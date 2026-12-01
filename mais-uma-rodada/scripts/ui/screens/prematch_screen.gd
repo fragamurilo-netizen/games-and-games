@@ -597,7 +597,7 @@ func _forecast_card(w: GameWorld, club: Club, f: Fixture) -> Control:
 	for d in [["Nosso ataque × defesa deles", "att", "def"], ["Meio-campo", "mid", "mid"], ["Nossa defesa × ataque deles", "def", "att"]]:
 		var a := float(me[d[1]])
 		var b := float(them[d[2]])
-		card.add_child(UIKit.versus_row(String(d[0]), "%d" % roundi(a), "%d" % roundi(b), maxf(1.0, a - 40.0), maxf(1.0, b - 40.0)))
+		card.add_child(UIKit.versus_row(String(d[0]), "%d" % roundi(a), "%d" % roundi(b), maxf(1.0, a - 30.0), maxf(1.0, b - 30.0)))
 	var xg: Array = fc["xg"]
 	card.add_child(UIKit.colored("Gols esperados %s × %s, posse %d%%" % [Fmt.dec(float(xg[0]), 1), Fmt.dec(float(xg[1]), 1), roundi(float(fc["poss"]) * 100.0)], UIColors.MUTED, "Small"))
 	return UIKit.card_panel(card)

@@ -359,6 +359,7 @@
 	},
 	"scripts/ui/screens/prematch_screen.gd": {
 		"match": "Technical literal or identity used by code; not a UI message",
+		"draw": "Technical literal or identity used by code; not a UI message",
 		"Section": "Technical literal or identity used by code; not a UI message"
 	},
 	"scripts/ui/components/player_row_view.gd": {

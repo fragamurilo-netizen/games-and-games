@@ -285,6 +285,9 @@ func _only_pass() -> void:
 		if spec == "!plan":
 			await _plan_shot(w)
 			continue
+		if spec == "!board":
+			await _board_shot(w)
+			continue
 		if spec == "!taps":
 			await _tap_check(w)
 			continue
@@ -434,6 +437,23 @@ func _plan_shot(w: GameWorld) -> void:
 	await _frames(6)
 	await _shot(prefix + "plan_02_aplicada")
 	UIManager.close_all_modals()
+
+
+## Prancheta tática: o menu de táticas antes e depois de uma mudança de mentalidade.
+func _board_shot(w: GameWorld) -> void:
+	UIManager.goto("tactics")
+	await _frames(10)
+	var screen := _screen()
+	var sc: ScrollContainer = screen.call("scroll")
+	sc.scroll_vertical = 640
+	await _frames(4)
+	await _shot(prefix + "board_01")
+	w.user_club().sheet.mentality = TeamSheet.MENT_OFENSIVA
+	screen.call("refresh")
+	await _frames(3)
+	sc.scroll_vertical = 640
+	await get_tree().create_timer(0.6).timeout
+	await _shot(prefix + "board_02")
 
 
 func _maps_match() -> void:
