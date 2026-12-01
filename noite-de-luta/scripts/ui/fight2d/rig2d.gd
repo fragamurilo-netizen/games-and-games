@@ -523,6 +523,23 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				td = td.lerp(flat, fwd).normalized()
 				toe = an + td * 0.55 * Uh
 			j[side + "_toe"] = toe
+	if true:
+		# Ajoelhado, sentado ou de bruços o pé não entra na lona: deita com o peito do pé no chão
+		# (segue a canela) ou, se nem assim couber, apoia na lona.
+		var lim := ground_y + 0.03 * Uh
+		var fl_len := 0.55 * Uh
+		for side: String in ["nl", "fl"]:
+			var an2: Vector2 = j[side + "_an"]
+			var toe2: Vector2 = j[side + "_toe"]
+			if toe2.y <= lim:
+				continue
+			var along := (an2 - (j[side + "_kn"] as Vector2)).normalized()
+			var cand := an2 + along * fl_len
+			if cand.y > lim:
+				var dyy := clampf(lim - an2.y, -fl_len, fl_len)
+				var sx := signf(along.x) if absf(along.x) > 0.05 else signf(toe2.x - an2.x)
+				cand = an2 + Vector2(sx * sqrt(maxf(0.0, fl_len * fl_len - dyy * dyy)), dyy)
+			j[side + "_toe"] = cand
 	return j
 
 

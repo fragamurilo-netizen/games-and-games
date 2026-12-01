@@ -132,6 +132,15 @@ const MOVES := {
 		[0.64, {"Ll_h": 86.0, "Ll_k": 6.0, "torso": -22.0, "head": 12.0, "x": 0.42}],
 		[0.82, {"Ll_h": 96.0, "Ll_k": 100.0, "torso": -6.0}], [1.0, {}]],
 }
+## Onde cada golpe encosta: [membro (L/R = da frente/de trás; a braço, l perna, k joelho, e cotovelo),
+## instante do contato, lado da dobra]. No contato a luva (ou a canela) vai até o corpo do outro.
+const CONTACT := {
+	"jab": ["La", 0.36, -1.0], "direto": ["Ra", 0.4, -1.0], "gancho": ["La", 0.42, 1.0], "uppercut": ["Ra", 0.42, -1.0], "overhand": ["Ra", 0.45, 1.0],
+	"backfist": ["La", 0.44, 1.0], "superman": ["Ra", 0.44, -1.0], "cotovelada": ["Le", 0.4, 1.0],
+	"joelhada": ["Rk", 0.42, 1.0], "joelhada_voadora": ["Rk", 0.44, 1.0],
+	"chute_baixo": ["Rl", 0.42, 1.0], "chute_panturrilha": ["Rl", 0.42, 1.0], "chute_corpo": ["Rl", 0.42, 1.0], "chute_alto": ["Rl", 0.44, 1.0],
+	"chute_frontal": ["Ll", 0.44, 1.0], "chute_obliquo": ["Ll", 0.44, 1.0], "chute_giratorio": ["Rl", 0.46, 1.0], "chute_rodado": ["Rl", 0.46, 1.0],
+}
 ## Quedas, quadro a quadro. Double leg: o nível desce, o joelho da frente vai à lona no passo de
 ## penetração, a cabeça encosta no peito, os braços fecham atrás dos joelhos e as pernas empurram.
 const TD_KIND := {"duas_pernas": "double", "baiana": "double", "corpo": "double", "levantamento": "double", "single": "single",
@@ -220,6 +229,12 @@ var _grab_e := 1.0
 var _grab_p := 1.0
 ## Pose das molas antes das pegadas: as mãos presas são só do desenho, a mola segue a dela.
 var _raw := [{}, {}]
+## Pegadas soltas do quadro, fora das cenas: {who, gr, e, w, direct}. As que não são "direct"
+## entram e saem aos poucos (a mão solta e pega de novo, em vez de pular).
+var _ik: Array = []
+var _ikw := {}
+## Ordem do desenho pedida pela posição de chão (como _sub_draw), quando não há finalização.
+var _hold_draw: Array = []
 ## O último lance foi pegar o pescoço na entrada de queda (a finalização continua dali).
 var _headlock := false
 var _push := [0.0, 0.0]
@@ -893,10 +908,45 @@ func _animate(dt: float) -> void:
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
 		r.step_feet(dt)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
-	if not _grabs.is_empty():
-		for i in 2:
-			_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
-		SubScenes.apply_grabs(_grab_who, _grabs, _grab_p, _grab_e, 1.0)
+	_apply_ik(dt)
+
+
+## Resolve as pegadas do quadro por cima da pose das molas (a pose crua volta no quadro seguinte).
+func _apply_ik(dt: float) -> void:
+	var want: Array = []
+	for gr: Array in _grabs:
+		var t0 := float(gr[7]) if gr.size() > 7 else 0.2
+		want.append({"who": _grab_who, "gr": gr, "e": _grab_e, "w": smoothstep(t0, t0 + 0.12, _grab_p), "direct": true})
+	want.append_array(_ik)
+	var next := {}
+	for it: Dictionary in want:
+		var gr: Array = it["gr"]
+		var who: Dictionary = it["who"]
+		var key := "%d:%s" % [rigs.find(who[String(gr[0])]), String(gr[1])]
+		var tgt := "%s:%s" % ["mat" if String(gr[2]) == "mat" else str(rigs.find(who[String(gr[2])])), String(gr[3])]
+		var w := float(it["w"])
+		if not bool(it["direct"]):
+			var old: Dictionary = _ikw.get(key, {})
+			var from := float(old.get("w", 0.0)) if String(old.get("tgt", "")) == tgt else 0.0
+			w = move_toward(from, w, 6.0 * dt)
+		var cp := it.duplicate()
+		cp["w"] = w
+		cp["tgt"] = tgt
+		next[key] = cp
+	for key: String in _ikw:
+		if not next.has(key):
+			var it2: Dictionary = _ikw[key]
+			it2["w"] = move_toward(float(it2["w"]), 0.0, 8.0 * dt)
+			if float(it2["w"]) > 0.001:
+				next[key] = it2
+	_ikw = next
+	if next.is_empty():
+		return
+	for i in 2:
+		_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
+	for key: String in next:
+		var it3: Dictionary = next[key]
+		SubScenes.apply_grab(it3["who"], it3["gr"], float(it3["e"]), float(it3["w"]))
 
 
 ## Um quadro das molas: cada junta persegue o alvo com massa, em vez de escorregar até ele. Cansado,
@@ -1129,12 +1179,82 @@ func _targets() -> Array:
 	var poses: Array = out[0]
 	_sub_draw = []
 	_grabs = []
+	_ik = []
+	_hold_draw = []
 	if not _ended:
 		_life(s, poses)
 	if not _act.is_empty():
 		_overlay(s, out)
 	_sub_stage(out)
+	if _sub_draw.is_empty():
+		_holds(s, out)
 	return out
+
+
+## Pegadas da posição: no chão e no clinch as mãos e as pernas agarram o outro de verdade, em vez
+## de pairar no ar. Quem está batendo solta o braço; nas transições a pegada afrouxa.
+func _holds(s: Dictionary, out: Array) -> void:
+	if _ended or _between or _corner_on() or _intro_p() >= 0.0:
+		return
+	var pos := String(s["pos"])
+	var type := String(_act.get("type", ""))
+	var p := float(_act.get("p", 0.0))
+	var a := clampi(int(_act.get("side", 0)), 0, 1)
+	if pos == "chao":
+		if type in ["levanta", "kd", "fim", "fin", "escapa", "pega_pescoco"] or (type in ["queda", "puxa_guarda", "mat_return"] and p < 0.62):
+			return
+		var tp := clampi(int(s["top"]), 0, 1)
+		var bt := 1 - tp
+		var e := 1.0 if bt == 0 else -1.0
+		var sc: Dictionary = SubScenes.SCENES.get("base_" + String(s["g"]), SubScenes.SCENES["base_guarda"])
+		var who := {"T": rigs[tp], "B": rigs[bt]}
+		var loose := 1.0
+		if type in ["passa", "raspa", "repoe"]:
+			loose = 1.0 - 0.75 * sin(p * PI)
+		var striking := type in ["gnp", "golpe"]
+		var arm := String(_act.get("arm", ""))
+		for gr: Array in sc["grab"]:
+			var i := tp if String(gr[0]) == "T" else bt
+			var limb := String(gr[1])
+			if striking and limb.ends_with("a"):
+				# O braço que bate fica livre; quem apanha larga a pegada para cobrir o rosto.
+				if (i == a and limb == arm) or (i != a and p > 0.1 and p < 0.75):
+					continue
+			_ik.append({"who": who, "gr": gr, "e": e, "w": loose, "direct": false})
+		for stp: Array in sc["draw"]:
+			_hold_draw.append([tp if String(stp[0]) == "T" else bt, int(stp[1])])
+	elif pos == "clinch":
+		if type in ["queda", "kd", "fim", "solta", "segura_chute", "pega_pescoco", "balanca"]:
+			return
+		var who2 := {"0": rigs[0], "1": rigs[1]}
+		var dirs: Array = out[2]
+		var grabs: Array = []
+		if _plum >= 0:
+			# Clinch do muay thai: as duas mãos cruzadas na nuca, cotovelos fechados; o outro segura o
+			# tronco para não levar o joelho.
+			var P := str(_plum)
+			var O := str(1 - _plum)
+			var rp: Rig2D = rigs[_plum]
+			var ro: Rig2D = rigs[1 - _plum]
+			grabs = [[P, rp.lead() + "a", O, "nape", 0.12, 0.05, -1.0], [P, rp.rear() + "a", O, "nape", -0.08, 0.16, -1.0],
+				[O, ro.lead() + "a", P, "belly", 0.0, 0.3, -1.0], [O, ro.rear() + "a", P, "back", 0.0, -0.5, -1.0]]
+		else:
+			# Clinch de luta: uma mão na nuca e a outra por baixo do braço, nas costas.
+			for i in 2:
+				var r: Rig2D = rigs[i]
+				grabs.append([str(i), r.lead() + "a", str(1 - i), "nape", 0.1, 0.0, -1.0])
+				grabs.append([str(i), r.rear() + "a", str(1 - i), "back", 0.0, -0.3, -1.0])
+		var free := ""
+		if type == "golpe" and p > 0.03 and p < 0.86:
+			var c: Array = CONTACT.get(String((_act["b"] as Dictionary).get("k", "")), [])
+			if not c.is_empty() and String(c[0]).substr(1, 1) in ["a", "e"]:
+				var ra: Rig2D = rigs[a]
+				free = (ra.lead() if String(c[0]).begins_with("L") else ra.rear()) + "a"
+		for gr: Array in grabs:
+			var i2 := int(String(gr[0]))
+			if i2 == a and String(gr[1]) == free:
+				continue
+			_ik.append({"who": who2, "gr": gr, "e": float(dirs[i2]), "w": 1.0, "direct": false})
 
 
 ## A cena de finalização por cima da posição de chão: enquanto ela é tentada, depois de encaixada
@@ -1376,6 +1496,18 @@ func _ground_base(s: Dictionary) -> Array:
 	pxs[tp] = pxs[bt] + dB * float(pair["off"])
 	poses[bt] = pair["B"]
 	poses[tp] = pair["T"]
+	var key := "base_" + String(s["g"])
+	if SubScenes.SCENES.has(key):
+		# A posição com as pegadas: a pose fina vem da cena de base.
+		var ev := SubScenes.eval(key, 1.0, String(s["g"]), false)
+		for role: String in ["T", "B"]:
+			var i := tp if role == "T" else bt
+			var pose: Dictionary = ev[role]
+			pxs[i] = pxs[bt] + dB * float(pose["px"])
+			dirs[i] = dB * float(pose["f"])
+			pose.erase("px")
+			pose.erase("f")
+			poses[i] = pose
 	return [poses, pxs, dirs]
 
 
@@ -1718,15 +1850,20 @@ func _overlay(s: Dictionary, out: Array) -> void:
 		"golpe":
 			var k := String(b.get("k", "jab"))
 			if pos == "chao":
-				_gnp(pa, pd, p, b, ra, float(dirs[a]))
+				_gnp(pa, pd, p, b, ra, float(dirs[a]), rd)
 				return
+			var face := float(dirs[a])
+			if not (k in SPINS):
+				_contact(a, d, k, b, p, face, face, pa)
 			if MOVES.has(k) and pos != "clinch":
 				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra), p)
 				_react(pd, rd, float(dirs[d]), b, p)
 				return
 			var e := _ext(p)
-			if k in SPINS and p > 0.12 and p < 0.82:
-				dirs[a] = -float(dirs[a])
+			if k in SPINS:
+				if p > 0.12 and p < 0.82:
+					dirs[a] = -float(dirs[a])
+				_contact(a, d, k, b, p, float(dirs[a]), face, pa)
 			# Antecipação: recolhe um instante antes de soltar o golpe.
 			_add(pa, {"x": -0.22, "crouch": 0.08, "torso": -5.0}, smoothstep(0.0, 0.1, p) * (1.0 - smoothstep(0.12, 0.26, p)))
 			if CHAMBER.has(k):
@@ -1795,7 +1932,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_grab_e = float(dirs[a])
 				_grab_p = p
 		"gnp":
-			_gnp(pa, pd, p, b, ra, float(dirs[a]))
+			_gnp(pa, pd, p, b, ra, float(dirs[a]), rd)
 		"passa", "repoe", "levanta":
 			_add(pa, {"crouch": 0.2, "torso": 10.0, "y": 0.25}, sin(p * PI))
 		"mat_return":
@@ -1819,8 +1956,49 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			pass
 
 
-## Reação de quem recebe o golpe: cabeça que estala, corpo que dobra, perna que cede; ou esquiva e
-## bloqueio quando erra.
+## Como este lutador se defende do golpe que não entrou, do jeito da escola dele: o boxeador
+## esquiva e rola, o tailandês recua o tronco e apara com a canela, o karateca sai do alcance, o
+## capoeirista desce na esquiva, o lutador de chão muda de nível.
+func _defense(b: Dictionary, rd: Rig2D) -> String:
+	var z := String(b.get("z", "head"))
+	var k := String(b.get("k", ""))
+	var n := int(float(b.get("t", 0.0)) * 7.0 + float(k.length()))
+	var kick := k.begins_with("chute") or k.begins_with("joelhada")
+	if z == "leg":
+		match rd.guard:
+			"thai", "dutch":
+				return "check"
+			"karate", "tkd", "capoeira":
+				return "legback"
+		return "check" if n % 3 != 2 else "legback"
+	if z == "body":
+		if kick:
+			match rd.guard:
+				"thai":
+					return "check" if n % 2 == 0 else "cover"
+				"karate", "tkd":
+					return "back" if n % 2 == 0 else "cover"
+				"capoeira":
+					return "back"
+		return "cover"
+	match rd.guard:
+		"boxe":
+			return ["slip", "roll", "block"][n % 3]
+		"dutch":
+			return ["block", "block", "slip"][n % 3]
+		"thai":
+			return ["lean", "block", "lean"][n % 3]
+		"karate", "tkd":
+			return ["back", "parry", "back"][n % 3]
+		"capoeira":
+			return ["esquiva", "esquiva", "back"][n % 3]
+		"wrestler", "bjj", "judo":
+			return ["duck", "block", "duck"][n % 3]
+	return ["duck", "block", "back"][n % 3]
+
+
+## Reação de quem recebe o golpe: cabeça que estala, corpo que dobra, perna que cede; ou a defesa
+## da escola dele quando o golpe não entra.
 func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> void:
 	var z := String(b.get("z", "head"))
 	var k := String(b.get("k", ""))
@@ -1835,36 +2013,175 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			_:
 				var up := -1.0 if k == "uppercut" else 1.0
 				_add(pd, {"head": -32.0 * pw * up, "torso": -14.0 * pw, "x": -0.45 * pw, "na_s": -15.0, "fa_s": -10.0}, amt)
-	else:
-		var amt2 := _ext(p, 0.15, 0.38, 0.65)
-		if z == "leg":
-			_mix(pd, _resolve(rd, dir, {"Ll_h": 70.0, "Ll_k": 95.0}), amt2)
-		elif z == "body":
+		return
+	var amt2 := _ext(p, 0.15, 0.38, 0.65)
+	match _defense(b, rd):
+		"check":
+			# Canela na canela: o joelho sobe para fora e a guarda fecha.
+			_mix(pd, _resolve(rd, dir, {"Ll_h": 76.0 if z == "body" else 66.0, "Ll_k": 104.0, "La_s": 52.0, "La_e": 132.0}), amt2)
+			_add(pd, {"torso": -6.0}, amt2)
+		"legback":
+			# Tira a perna da frente do caminho e o chute passa no vazio.
+			_mix(pd, _resolve(rd, dir, {"Ll_h": -4.0, "Ll_k": 34.0, "Rl_h": -30.0, "Rl_k": 16.0}), amt2)
+			_add(pd, {"x": -0.45}, amt2)
+		"cover":
 			_mix(pd, {"na_s": 25.0, "na_e": 140.0, "fa_s": 20.0, "fa_e": 145.0}, amt2)
-			_add(pd, {"x": -0.4}, amt2)
+			_add(pd, {"x": -0.3, "torso": 8.0, "crouch": 0.1}, amt2)
+		"duck":
+			_add(pd, {"head": 18.0, "torso": 18.0, "crouch": 0.34}, amt2)
+		"slip":
+			# Cabeça para fora da linha do soco, ombro da frente subindo, pronto para devolver.
+			_add(pd, {"head": 16.0, "torso": 22.0, "crouch": 0.2, "tw": -24.0, "x": 0.12}, amt2)
+		"roll":
+			# Pêndulo por baixo do cruzado: dobra os joelhos e passa de um lado para o outro.
+			_add(pd, {"crouch": 0.55, "torso": 24.0, "head": 8.0, "tw": 30.0 * sin(clampf((p - 0.15) / 0.5, 0.0, 1.0) * PI * 2.0)}, amt2)
+		"lean":
+			# Recuo do muay thai: o tronco vai para trás sem tirar os pés e o braço da frente mede a distância.
+			_add(pd, {"torso": -26.0, "head": -6.0, "x": -0.12}, amt2)
+			_mix(pd, _resolve(rd, dir, {"La_s": 96.0, "La_e": 12.0, "Rl_k": 30.0}), amt2)
+		"parry":
+			# Apara com a mão da frente e já sai de lado.
+			_mix(pd, _resolve(rd, dir, {"La_s": 82.0, "La_e": 62.0}), amt2)
+			_add(pd, {"x": -0.3, "torso": -4.0}, amt2)
+		"esquiva":
+			# Esquiva da capoeira: o corpo desce de lado, uma mão vai à lona e a outra protege o rosto.
+			_add(pd, {"crouch": 0.75, "torso": 46.0, "head": -22.0, "x": -0.2}, amt2)
+			_mix(pd, _resolve(rd, dir, {"La_s": 14.0, "La_e": 6.0, "Ra_s": 96.0, "Ra_e": 122.0}), amt2)
+		"block":
+			_mix(pd, {"na_s": 95.0, "na_e": 140.0, "fa_s": 85.0, "fa_e": 150.0}, amt2)
+			_add(pd, {"head": 10.0, "crouch": 0.06}, amt2)
+		_:
+			_add(pd, {"x": -0.7, "torso": -10.0}, amt2)
+
+
+## Contato do golpe: no instante em que ele chega, a mão (ou a canela, o joelho, o cotovelo) vai até
+## o ponto do corpo do outro onde bate; bloqueado, para na guarda ou na canela dele. Se faltar
+## alcance, o corpo entra mais um pouco.
+func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e: float, pa: Dictionary) -> void:
+	if not CONTACT.has(k):
+		return
+	var c: Array = CONTACT[k]
+	var t := float(c[1])
+	var w := smoothstep(t - 0.14, t - 0.02, p) * (1.0 - smoothstep(t + 0.06, t + 0.2, p))
+	if p > t + 0.36:
+		return
+	var ra: Rig2D = rigs[a]
+	var rd: Rig2D = rigs[d]
+	var code := String(c[0])
+	var side := "n" if (dir > 0.0) != ra.southpaw else "f"
+	if code.begins_with("R"):
+		side = "f" if side == "n" else "n"
+	var part := code.substr(1, 1)
+	var dl := rd.lead()
+	var z := String(b.get("z", "head"))
+	var tgt: Array = []
+	if bool(b.get("hit", false)):
+		if part == "e":
+			tgt = ["chin", -0.05, 0.1]
+		elif part == "a":
+			if z == "body":
+				tgt = ["belly", -0.3, 0.2]
+			elif k == "uppercut":
+				tgt = ["chin", -0.12, -0.32]
+			elif k == "overhand":
+				tgt = ["head", -0.3, 0.25]
+			else:
+				tgt = ["chin", -0.32, 0.14]
+		elif part == "k":
+			tgt = ["chin", -0.1, -0.25] if z == "head" else ["belly", -0.1, 0.0]
 		else:
-			match int(float(b["t"]) * 7.0 + float(k.length())) % 3:
-				0:
-					_add(pd, {"head": 18.0, "torso": 16.0, "crouch": 0.3}, amt2)
-				1:
-					_mix(pd, {"na_s": 95.0, "na_e": 140.0, "fa_s": 85.0, "fa_e": 150.0}, amt2)
-					_add(pd, {"head": 10.0}, amt2)
+			match k:
+				"chute_frontal":
+					tgt = ["chin", -0.55, -0.2] if z == "head" else ["belly", -0.55, -0.05]
+				"chute_obliquo":
+					tgt = [dl + "l_kn", -0.5, 0.15]
+				"chute_panturrilha":
+					tgt = [dl + "l_an", 0.3, 0.6]
+				"chute_giratorio":
+					# Calcanhar no fígado (ou no queixo, quando sobe).
+					tgt = ["chin", -0.4, 0.0] if z == "head" else ["belly", -0.45, 0.15]
+				"chute_rodado":
+					tgt = ["head", -0.35, 0.0]
 				_:
-					_add(pd, {"x": -0.7, "torso": -10.0}, amt2)
+					if z == "leg":
+						tgt = [dl + "l_kn", 0.3, 0.5]
+					elif z == "body":
+						tgt = ["belly", 0.38, 0.25]
+					else:
+						tgt = ["head", 0.32, -0.1]
+	else:
+		match _defense(b, rd):
+			"block":
+				tgt = [dl + "a_wr", -0.22, -0.08] if part in ["a", "e"] else [dl + "a_el", 0.3, 0.2]
+			"cover":
+				tgt = [dl + "a_el", -0.22, 0.1] if part in ["a", "e", "k"] else [dl + "a_el", 0.32, 0.0]
+			"check":
+				if part == "l":
+					tgt = [dl + "l_kn", 0.25, -0.5]
+			"parry":
+				if part == "a":
+					tgt = [dl + "a_wr", -0.25, 0.0]
+	if tgt.is_empty():
+		return
+	var limb := side + part
+	var who := {"A": ra, "D": rd}
+	if w > 0.0:
+		_ik.append({"who": who, "gr": ["A", limb, "D", tgt[0], tgt[1], tgt[2], float(c[2])], "e": e, "w": w * 0.92, "direct": true})
+	if not bool(b.get("hit", false)):
+		return
+	# Alcance: se o braço (ou a perna) esticado não vai chegar, o corpo entra o que falta (ou segura
+	# um pouco, se estiver em cima demais). A conta é feita desde o começo do golpe, com a pose que
+	# ele vai ter no contato, para o passo sair junto com o golpe.
+	var plan := _planned(k, ra, dir, t)
+	var ja := SubScenes.joints_of(ra)
+	var Uh := float(ja["U"])
+	var P := (SubScenes.joints_of(rd)[String(tgt[0])] as Vector2) + Vector2(float(tgt[1]) * e, -float(tgt[2]))
+	var root: Vector2 = ja["sh"] if part in ["a", "e"] else ja["hip"]
+	var sgn := signf(ra.dir * e)
+	var fwd := (P.x - root.x) * e + float(ra.pose.get("x", 0.0)) * sgn
+	if part in ["a", "e"]:
+		fwd -= (sin(deg_to_rad(float(plan["torso"]))) - sin(deg_to_rad(float(ra.pose.get("torso", 0.0))))) * Rig2D.L_TORSO * 0.9 * Uh * sgn
+	var dyp := P.y - root.y
+	var reach := ({"a": Rig2D.L_UARM + Rig2D.L_FARM, "e": Rig2D.L_UARM, "l": Rig2D.L_THIGH + Rig2D.L_SHIN, "k": Rig2D.L_THIGH}[part] as float) * Uh * 0.96
+	var need := fwd - sqrt(maxf(0.04, reach * reach - dyp * dyp))
+	var extra := clampf(need - float(plan["x"]) * sgn, -0.45 if part in ["a", "l"] else 0.0, 1.5)
+	if String(_prev.get("pos", "")) == "clinch" or String(st["pos"]) == "clinch":
+		extra = clampf(extra, 0.0, 0.5)
+	_act["reach"] = lerpf(float(_act.get("reach", extra)), extra, 0.25)
+	pa["x"] = float(pa.get("x", 0.0)) + float(_act["reach"]) * sgn * smoothstep(0.06, t - 0.04, p) * (1.0 - smoothstep(t + 0.1, t + 0.34, p))
 
 
-func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, dir: float) -> void:
-	var arm := "na" if int(float(b["t"]) * 13.0 + p) % 2 == 0 else "fa"
+## x e inclinação do tronco que o golpe terá no instante `t` (para medir o alcance antes da hora).
+func _planned(k: String, ra: Rig2D, dir: float, t: float) -> Dictionary:
+	if MOVES.has(k) and String(st["pos"]) != "clinch":
+		var tmp := ra.stance()
+		tmp["x"] = 0.0
+		_keyed(tmp, ra, dir, _moves_for(k, ra), t)
+		return {"x": float(tmp["x"]), "torso": float(tmp.get("torso", 0.0))}
+	var over: Dictionary = STRIKE.get(k, STRIKE["jab"])
+	return {"x": 0.0 if String(st["pos"]) == "clinch" else float(over.get("x", 0.0)), "torso": float(over.get("torso", 10.0))}
+
+
+## Ground and pound: o braço sobe atrás da orelha e desce com o peso do tronco até o rosto de quem
+## está embaixo, que cobre a cabeça com os antebraços.
+func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, dir: float, rd: Rig2D = null) -> void:
+	var arm := "na" if int(float(b["t"]) * 13.0) % 2 == 0 else "fa"
 	_act["arm"] = arm
 	var e := _ext(p, 0.12, 0.42, 0.55)
 	var cham := smoothstep(0.0, 0.15, p) * (1.0 - e)
-	_mix(pa, {arm + "_s": 150.0, arm + "_e": 35.0}, cham)
-	_mix(pa, {arm + "_s": 40.0, arm + "_e": 2.0, "torso": float(pa.get("torso", 0.0)) + 14.0}, e)
-	if bool(b.get("hit", true)):
-		var amt := _ext(p, 0.38, 0.45, 0.6)
-		_add(pd, {"head": -30.0, "torso": -4.0}, amt)
-	else:
-		_mix(pd, {"na_s": 120.0, "na_e": 120.0, "fa_s": 110.0, "fa_e": 130.0}, _ext(p, 0.1, 0.35, 0.6))
+	var lean := float(pa.get("torso", 0.0))
+	_mix(pa, {arm + "_s": 165.0, arm + "_e": 80.0, "torso": lean - 12.0}, cham)
+	_mix(pa, {arm + "_s": 40.0, arm + "_e": 2.0, "torso": lean + 16.0}, e)
+	var hit := bool(b.get("hit", true))
+	var cover := _ext(p, 0.08, 0.3, 0.7)
+	_mix(pd, {"na_s": 118.0, "na_e": 124.0, "fa_s": 108.0, "fa_e": 132.0}, cover * (0.55 if hit else 1.0))
+	if hit:
+		_add(pd, {"head": -26.0, "torso": -4.0}, _ext(p, 0.4, 0.47, 0.62))
+	if rd != null:
+		var w := smoothstep(0.3, 0.42, p) * (1.0 - smoothstep(0.5, 0.64, p))
+		if w > 0.0:
+			var tgt: Array = ["head", 0.0, 0.22] if hit else ["na_wr", 0.0, 0.2]
+			_ik.append({"who": {"A": ra, "D": rd}, "gr": ["A", arm, "D", tgt[0], tgt[1], tgt[2], -1.0], "e": dir, "w": w * 0.95, "direct": true})
 
 
 ## Queda: entrada nas pernas (baixa, joelho no chão) ou pegada de arremesso que levanta e derruba;
@@ -1879,6 +2196,23 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 		var ra: Rig2D = rigs[a]
 		var rd: Rig2D = rigs[d]
 		var dd := float(dirs[d])
+		# As mãos fecham onde a queda pede: atrás dos joelhos, na perna da frente, ou na gola e na manga.
+		var who := {"A": ra, "D": rd}
+		var dl := rd.lead()
+		var dr := rd.rear()
+		var ea := float(dirs[a])
+		var gw := smoothstep(0.2, 0.3, p)
+		match kind:
+			"double":
+				_ik.append({"who": who, "gr": ["A", "na", "D", dl + "l_kn", 0.3, 0.15, -1.0], "e": ea, "w": gw, "direct": true})
+				_ik.append({"who": who, "gr": ["A", "fa", "D", dr + "l_kn", 0.3, 0.2, -1.0], "e": ea, "w": gw, "direct": true})
+			"single":
+				_ik.append({"who": who, "gr": ["A", "na", "D", dl + "l_kn", 0.3, 0.1, -1.0], "e": ea, "w": gw, "direct": true})
+				_ik.append({"who": who, "gr": ["A", "fa", "D", dl + "l_kn", 0.05, -0.4, -1.0], "e": ea, "w": gw, "direct": true})
+			_:
+				gw = smoothstep(0.08, 0.18, p)
+				_ik.append({"who": who, "gr": ["A", "na", "D", "nape", 0.0, 0.0, -1.0], "e": ea, "w": gw, "direct": true})
+				_ik.append({"who": who, "gr": ["A", "fa", "D", dl + "a_el", 0.0, 0.0, -1.0], "e": ea, "w": gw, "direct": true})
 		match kind:
 			"double":
 				pxs[a] = float(pxs[d]) - da * lerpf(3.6, 1.25, smoothstep(0.08, 0.3, p))
@@ -2138,9 +2472,10 @@ func _draw() -> void:
 	elif not _act.is_empty() and int(_act["side"]) >= 0:
 		order = [1 - int(_act["side"]), int(_act["side"])]
 	# Quem sai do plano (zz) desce um pouco na tela: fica "na frente" do outro no chão.
-	if not _sub_draw.is_empty() and replay.is_empty():
-		# Finalização: a cena diz quem passa por cima de quem, membro a membro.
-		for stp: Array in _sub_draw:
+	var plan: Array = _sub_draw if not _sub_draw.is_empty() else _hold_draw
+	if not plan.is_empty() and replay.is_empty():
+		# Chão: a cena diz quem passa por cima de quem, membro a membro.
+		for stp: Array in plan:
 			var rs: Rig2D = rigs[int(stp[0])]
 			rs.draw(self, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]))
 	else:

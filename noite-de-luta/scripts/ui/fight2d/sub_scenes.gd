@@ -17,6 +17,50 @@ extends RefCounted
 ## "mirror": a mesma cena com os papéis trocados (quem ataca está por baixo) ganha esse nome.
 
 const SCENES := {
+	# --- Posições de base: a pose parada de cada posição de chão, com as pegadas. ---
+	# Guarda fechada: quem está por cima senta nos calcanhares, braços esticados na cintura do outro
+	# para manter a postura; o de baixo segura os punhos e fecha as pernas nas costas dele.
+	"base_guarda": {"g": "guarda", "att": "T",
+		"T": [[0.0, {"px": 1.85, "torso": 32.0, "head": 4.0, "nl_h": 58.0, "nl_k": 146.0, "fl_h": 50.0, "fl_k": 138.0, "na_s": 30.0, "na_e": 20.0, "fa_s": 20.0, "fa_e": 20.0}]],
+		"B": [[0.0, {"head": 34.0, "na_s": 60.0, "na_e": 80.0, "fa_s": 70.0, "fa_e": 70.0}]],
+		"grab": [["T", "na", "B", "belly", 0.25, 0.05, -1.0, 0.0], ["T", "fa", "B", "belly", -0.3, 0.05, -1.0, 0.0],
+			["B", "na", "T", "na_wr", 0.1, 0.2, -1.0, 0.0], ["B", "fa", "T", "fa_el", 0.0, 0.1, -1.0, 0.0],
+			["B", "nl", "T", "hip", 0.45, 0.5, 1.0, 0.0], ["B", "fl", "T", "hip", 0.7, 0.8, 1.0, 0.0]],
+		"draw": [["B", 5], ["T", 0], ["B", 2]]},
+	# Meia-guarda: peito com peito, antebraço cruzado no rosto; o de baixo prende uma perna entre as
+	# suas e busca a esgrima por baixo do braço.
+	"base_meia": {"g": "meia", "att": "T",
+		"T": [[0.0, {"px": 0.75, "torso": 85.0, "head": 14.0, "zz": 0.3, "nl_h": -56.0, "nl_k": 26.0, "fl_h": -62.0, "fl_k": 40.0}]],
+		"B": [[0.0, {"nl_h": 58.0, "nl_k": 100.0, "fl_h": 40.0, "fl_k": 70.0}]],
+		"grab": [["T", "na", "B", "nape", -0.35, -0.1, -1.0, 0.0], ["T", "fa", "mat", "sh", -0.5, 0.0, -1.0, 0.0],
+			["B", "na", "T", "back", 0.1, 0.1, -1.0, 0.0], ["B", "fa", "T", "chin", 0.1, -0.1, -1.0, 0.0],
+			["B", "nl", "T", "nl_kn", 0.35, 0.42, 1.0, 0.0], ["B", "fl", "T", "nl_kn", -0.1, -0.1, 1.0, 0.0]],
+		"draw": [["B", 5], ["T", 0], ["B", 2]]},
+	# Cem quilos: sentado de lado junto às costelas, peso no peito, um braço laça a cabeça e o outro
+	# prende o braço de perto; pernas abertas para não ser virado.
+	"base_lateral": {"g": "lateral", "att": "T",
+		"T": [[0.0, {"px": -0.75, "sit": 1.0, "torso": 56.0, "head": 14.0, "zz": 0.6, "nl_h": 112.0, "nl_k": 64.0, "fl_h": -74.0, "fl_k": 12.0}]],
+		"B": [[0.0, {"nl_h": 52.0, "nl_k": 100.0, "fl_h": 36.0, "fl_k": 80.0, "na_s": 100.0, "na_e": 40.0}]],
+		"grab": [["T", "na", "B", "crown", -0.2, -0.2, -1.0, 0.0], ["T", "fa", "B", "hip", 0.1, 0.35, -1.0, 0.0],
+			["B", "na", "T", "back", 0.0, 0.0, -1.0, 0.0], ["B", "fa", "T", "chin", 0.0, -0.2, -1.0, 0.0]],
+		"draw": [["B", 1], ["T", 0], ["B", 3]]},
+	# Montada: sentado na barriga, joelhos apertando as costelas, mãos pesando no peito; o de baixo
+	# empurra o quadril de quem está em cima e planta os pés para fazer a ponte.
+	"base_montada": {"g": "montada", "att": "T",
+		"T": [[0.0, {"torso": 24.0, "head": 10.0}]],
+		"B": [[0.0, {"nl_h": 50.0, "nl_k": 100.0, "fl_h": 38.0, "fl_k": 88.0}]],
+		"grab": [["T", "na", "B", "chest", 0.1, 0.05, -1.0, 0.0], ["T", "fa", "B", "chest", -0.35, 0.05, -1.0, 0.0],
+			["B", "na", "T", "hip", -0.15, 0.45, -1.0, 0.0], ["B", "fa", "T", "belly", 0.0, 0.0, -1.0, 0.0]],
+		"draw": [["B", 1], ["T", 0], ["B", 3]]},
+	# Costas: cinto de segurança (um braço por cima do ombro, outro por baixo da axila, mãos fechadas
+	# no peito) e os dois ganchos por dentro das coxas; o da frente briga com as mãos.
+	"base_costas": {"g": "costas", "att": "T",
+		"T": [[0.0, {}]],
+		"B": [[0.0, {}]],
+		"grab": [["T", "na", "B", "chest", 0.15, 0.1, -1.0, 0.0], ["T", "fa", "B", "chest", 0.1, -0.25, -1.0, 0.0],
+			["T", "nl", "B", "nl_kn", -0.55, 0.3, 1.0, 0.0], ["T", "fl", "B", "fl_kn", -0.7, 0.35, 1.0, 0.0],
+			["B", "na", "T", "na_wr", -0.05, 0.05, -1.0, 0.0], ["B", "fa", "T", "na_wr", 0.1, -0.15, -1.0, 0.0]],
+		"draw": [["T", 5], ["B", 1], ["T", 2], ["B", 3]]},
 	# Mata-leão: os dois caem para trás, antebraço por baixo do queixo, ganchos por dentro das coxas.
 	"mata_leao": {"g": "costas", "att": "T",
 		"T": [[0.25, {"px": -0.8, "sit": 1.0, "rot": 30.0, "torso": 0.0, "head": 24.0, "na_s": 74.0, "na_e": 130.0, "fa_s": 62.0, "fa_e": 118.0,
@@ -441,37 +485,61 @@ static func joints_of(r: Rig2D) -> Dictionary:
 static func apply_grabs(who: Dictionary, grabs: Array, p: float, e: float, w: float) -> void:
 	for gr: Array in grabs:
 		var t0 := float(gr[7]) if gr.size() > 7 else 0.2
-		var k := w * smoothstep(t0, t0 + 0.12, p)
-		if k <= 0.0:
-			continue
-		var r: Rig2D = who[String(gr[0])]
-		var jr := joints_of(r)
-		var limb := String(gr[1])
-		var arm := limb.ends_with("a")
-		var Uh: float = jr["U"]
-		var P := Vector2.ZERO
-		if String(gr[2]) == "mat":
-			# Na lona, na altura da junta dele mesmo.
-			P = Vector2((jr[String(gr[3])] as Vector2).x + float(gr[4]) * e, -float(gr[5]) - 0.12)
-		else:
-			P = (joints_of(who[String(gr[2])])[String(gr[3])] as Vector2) + Vector2(float(gr[4]) * e, -float(gr[5]))
-		var R: Vector2 = jr["sh"] if arm else jr["hip"]
-		var l1 := (Rig2D.L_UARM if arm else Rig2D.L_THIGH) * Uh
-		var l2 := (Rig2D.L_FARM if arm else Rig2D.L_SHIN) * Uh
-		var v := P - R
-		var d := clampf(v.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.005)
-		var to := rad_to_deg(atan2(v.x * r.dir, v.y))
-		var A := rad_to_deg(acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)))
-		var a1 := to + A * float(gr[6])
-		var el := R + Vector2(sin(deg_to_rad(a1)) * r.dir, cos(deg_to_rad(a1))) * l1
-		var v2 := R + v.normalized() * d - el
-		var a2 := rad_to_deg(atan2(v2.x * r.dir, v2.y))
-		var rot := float(r.pose.get("rot", 0.0))
-		var k1 := limb + ("_s" if arm else "_h")
-		var k2 := limb + ("_e" if arm else "_k")
-		var cur1 := float(r.pose.get(k1, 0.0))
-		var cur2 := float(r.pose.get(k2, 0.0))
-		var want1 := a1 - rot
-		var want2 := (a2 - a1) if arm else (a1 - a2)
-		r.pose[k1] = cur1 + wrapf(want1 - cur1, -180.0, 180.0) * k
-		r.pose[k2] = cur2 + wrapf(want2 - cur2, -180.0, 180.0) * k
+		apply_grab(who, gr, e, w * smoothstep(t0, t0 + 0.12, p))
+
+
+## Uma pegada, com peso `k` (0 = a pose como está, 1 = a mão na junta).
+static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
+	if k <= 0.0:
+		return
+	var r: Rig2D = who[String(gr[0])]
+	var jr := joints_of(r)
+	var limb := String(gr[1])
+	# "nk"/"fk": só o joelho vai ao alvo (joelhada); "ne"/"fe": só o cotovelo (cotovelada).
+	var single := limb.ends_with("k") or limb.ends_with("e")
+	if single:
+		limb = limb.substr(0, 1) + ("l" if limb.ends_with("k") else "a")
+	var arm := limb.ends_with("a")
+	var Uh: float = jr["U"]
+	var P := Vector2.ZERO
+	if String(gr[2]) == "mat":
+		# Na lona, na altura da junta dele mesmo.
+		P = Vector2((jr[String(gr[3])] as Vector2).x + float(gr[4]) * e, -float(gr[5]) - 0.12)
+	else:
+		P = (joints_of(who[String(gr[2])])[String(gr[3])] as Vector2) + Vector2(float(gr[4]) * e, -float(gr[5]))
+	var R: Vector2 = jr["sh"] if arm else jr["hip"]
+	var l1 := (Rig2D.L_UARM if arm else Rig2D.L_THIGH) * Uh
+	var l2 := (Rig2D.L_FARM if arm else Rig2D.L_SHIN) * Uh
+	var v := P - R
+	if single:
+		var k0 := limb + ("_s" if arm else "_h")
+		var c0 := float(r.pose.get(k0, 0.0))
+		var w0 := rad_to_deg(atan2(v.x * r.dir, v.y)) - float(r.pose.get("rot", 0.0))
+		if not arm:
+			var o0 := "fl" if limb == "nl" else "nl"
+			w0 -= float(r.pose.get("crouch", 0.0)) * (28.0 if c0 >= float(r.pose.get(o0 + "_h", 0.0)) else 8.0)
+		r.pose[k0] = c0 + wrapf(w0 - c0, -180.0, 180.0) * k
+		return
+	var d := clampf(v.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.005)
+	var to := rad_to_deg(atan2(v.x * r.dir, v.y))
+	var A := rad_to_deg(acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)))
+	var a1 := to + A * float(gr[6])
+	var el := R + Vector2(sin(deg_to_rad(a1)) * r.dir, cos(deg_to_rad(a1))) * l1
+	var v2 := R + v.normalized() * d - el
+	var a2 := rad_to_deg(atan2(v2.x * r.dir, v2.y))
+	var rot := float(r.pose.get("rot", 0.0))
+	var k1 := limb + ("_s" if arm else "_h")
+	var k2 := limb + ("_e" if arm else "_k")
+	var cur1 := float(r.pose.get(k1, 0.0))
+	var cur2 := float(r.pose.get(k2, 0.0))
+	var want1 := a1 - rot
+	var want2 := (a2 - a1) if arm else (a1 - a2)
+	if not arm:
+		# A pose dobra os joelhos sozinha no agachamento: desconta, para o pé chegar onde foi pedido.
+		var cr := float(r.pose.get("crouch", 0.0))
+		var other := "fl" if limb == "nl" else "nl"
+		var front := cur1 >= float(r.pose.get(other + "_h", 0.0))
+		want1 -= cr * (28.0 if front else 8.0)
+		want2 -= cr * (55.0 if front else 40.0)
+	r.pose[k1] = cur1 + wrapf(want1 - cur1, -180.0, 180.0) * k
+	r.pose[k2] = cur2 + wrapf(want2 - cur2, -180.0, 180.0) * k

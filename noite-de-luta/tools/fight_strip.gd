@@ -31,6 +31,7 @@ func _cases() -> Dictionary:
 		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
+		"defesas": _misses(),
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
 		"troca": [
 			_b("estudo", 0, S, {"t": 2.0, "dist": 0}),
@@ -127,6 +128,17 @@ func _tds(ks: Array) -> Array:
 		out.append({"wait": 0.8})
 		out.append(_b("levanta", 1, "solto"))
 		out.append({"wait": 0.6})
+	return out
+
+
+## Golpes que não entram, para ver a defesa de cada escola (o lutador 1 defende; use --bb).
+func _misses() -> Array:
+	var out: Array = []
+	var n := 0
+	for it: Array in [["jab", "head"], ["direto", "head"], ["gancho", "head"], ["chute_alto", "head"], ["chute_corpo", "body"], ["chute_baixo", "leg"]]:
+		n += 1
+		out.append(_b("golpe", 0, "solto", {"k": it[0], "z": it[1], "hit": false, "dist": 1, "t": 10.0 + float(n) / 7.0 + 0.01}))
+		out.append({"wait": 0.7})
 	return out
 
 
@@ -236,6 +248,9 @@ func _initialize() -> void:
 			if x.has("type") and (String(x.get("k", "")) in only.split(",") or String(x.get("td", "")) in only.split(",") or (String(x["type"]) == "puxa_guarda" and "puxar_guarda" in only.split(","))):
 				keep.append(x)
 				keep.append({"wait": 0.7})
+				if String(x["type"]) in ["queda", "puxa_guarda"]:
+					keep.append(_b("levanta", 1, "solto"))
+					keep.append({"wait": 0.6})
 		beats = keep
 	var shots: Array = []
 	var frame := 0
