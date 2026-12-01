@@ -28,6 +28,8 @@ func _cases() -> Dictionary:
 			_b("passa", 0, "chao:montada:0"), {"wait": 2.0},
 			_b("passa", 0, "chao:costas:0"), {"wait": 2.0},
 		],
+		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
 		"troca": [
 			_b("estudo", 0, S, {"t": 2.0, "dist": 0}),
@@ -80,6 +82,29 @@ func _cases() -> Dictionary:
 	}
 
 
+## Uma queda por vez; depois de cada uma os dois levantam.
+func _tds(ks: Array) -> Array:
+	var out: Array = []
+	for k: String in ks:
+		if k == "puxar_guarda":
+			out.append(_b("puxa_guarda", 0, "chao:guarda:1"))
+		else:
+			out.append(_b("queda", 0, "chao:guarda:0", {"td": k, "ok": true}))
+		out.append({"wait": 0.8})
+		out.append(_b("levanta", 1, "solto"))
+		out.append({"wait": 0.6})
+	return out
+
+
+## Um golpe por vez, todos acertando, com pausa entre eles (para --peak).
+func _each(ks: Array) -> Array:
+	var out: Array = []
+	for k: String in ks:
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal"] else ("leg" if k == "chute_baixo" else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append({"wait": 0.7})
+	return out
+
+
 func _initialize() -> void:
 	var out := "/tmp/tira.png"
 	var which := "troca"
@@ -92,6 +117,9 @@ func _initialize() -> void:
 	var tail := 1.2
 	var from := 0
 	var at: Array = []
+	var peaks: Array = []
+	var only := ""
+	var ptypes: Array = ["golpe"]
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
@@ -124,6 +152,13 @@ func _initialize() -> void:
 		elif a.begins_with("--at="):
 			for part in a.substr(5).split(","):
 				at.append(int(part))
+		elif a.begins_with("--peak="):
+			for part in a.substr(7).split(","):
+				peaks.append(float(part))
+		elif a.begins_with("--ptype="):
+			ptypes = Array(a.substr(8).split(","))
+		elif a.begins_with("--only="):
+			only = a.substr(7)
 		elif a == "--fem":
 			fem = true
 	if div == "":
@@ -150,6 +185,13 @@ func _initialize() -> void:
 	await process_frame
 	st.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()
+	if only != "":
+		var keep: Array = []
+		for x: Dictionary in beats:
+			if x.has("type") and (String(x.get("k", "")) in only.split(",") or String(x.get("td", "")) in only.split(",") or (String(x["type"]) == "puxa_guarda" and "puxar_guarda" in only.split(","))):
+				keep.append(x)
+				keep.append({"wait": 0.7})
+		beats = keep
 	var shots: Array = []
 	var frame := 0
 	var after := 0.0
@@ -169,8 +211,19 @@ func _initialize() -> void:
 			after += 1.0 / 60.0
 			if after > tail:
 				break
+		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
-		if (frame in at) if not at.is_empty() else (frame >= from and frame % every == 0):
+		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
+		var hit_peak := false
+		for pk: float in peaks:
+			if p0 >= 0.0 and p0 < pk and p1 >= pk:
+				hit_peak = true
+		if not peaks.is_empty():
+			if hit_peak:
+				await process_frame
+				await process_frame
+				shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))
+		elif (frame in at) if not at.is_empty() else (frame >= from and frame % every == 0):
 			await process_frame
 			await process_frame
 			shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))

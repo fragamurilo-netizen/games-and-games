@@ -63,6 +63,130 @@ const CHAMBER := {
 	"chute_rodado": {"Rl_h": -60.0, "Rl_k": 60.0, "torso": 25.0},
 }
 
+## Golpes quadro a quadro, como se ensina na academia. Cada golpe é uma lista de [momento do lance,
+## pose]; o que a pose não diz fica como está na base. L/R são braço/perna da frente/de trás.
+## Regras que valem para todos: a mão que não bate volta para o queixo, o golpe sai do chão (pé que
+## gira, quadril que vira, ombro que acompanha) e volta pelo mesmo caminho, sem cair a guarda.
+const MOVES := {
+	# Jab: passo curto com o pé da frente, ombro da frente sobe para cobrir o queixo, mão de trás fica no rosto.
+	"jab": [[0.0, {}], [0.12, {"tw": -6.0, "x": 0.04}],
+		[0.36, {"La_s": 92.0, "La_e": 3.0, "Ra_s": 42.0, "Ra_e": 135.0, "tw": 16.0, "torso": 12.0, "head": 14.0, "x": 0.35, "Ll_h": 24.0, "Ll_k": 16.0, "Rl_h": -24.0, "Rl_k": 14.0}],
+		[0.56, {"La_s": 90.0, "La_e": 8.0, "Ra_s": 42.0, "Ra_e": 135.0, "tw": 14.0, "torso": 12.0, "head": 14.0, "x": 0.33}],
+		[0.86, {"La_s": 58.0, "La_e": 118.0}], [1.0, {}]],
+	# Direto: o calcanhar de trás gira, o quadril e o ombro vão juntos, o peso passa para a perna da frente.
+	"direto": [[0.0, {}], [0.14, {"tw": -10.0, "crouch": 0.05}],
+		[0.4, {"Ra_s": 93.0, "Ra_e": 3.0, "La_s": 58.0, "La_e": 138.0, "tw": 58.0, "torso": 18.0, "head": 12.0, "x": 0.42, "Ll_h": 22.0, "Ll_k": 24.0, "Rl_h": -28.0, "Rl_k": 26.0}],
+		[0.6, {"Ra_s": 90.0, "Ra_e": 10.0, "La_s": 58.0, "La_e": 138.0, "tw": 52.0, "torso": 16.0, "head": 12.0, "x": 0.4}],
+		[0.88, {"Ra_s": 40.0, "Ra_e": 130.0, "tw": 6.0}], [1.0, {}]],
+	# Cruzado: carrega no lado de trás, o cotovelo sobe na altura do ombro e o corpo inteiro gira no pé da frente.
+	"gancho": [[0.0, {}], [0.16, {"tw": 22.0, "crouch": 0.16, "La_s": 64.0, "La_e": 70.0, "torso": 8.0}],
+		[0.42, {"La_s": 90.0, "La_e": 16.0, "Ra_s": 42.0, "Ra_e": 135.0, "tw": -50.0, "torso": 12.0, "head": 12.0, "crouch": 0.18, "x": 0.5, "Ll_h": 22.0, "Ll_k": 26.0}],
+		[0.62, {"La_s": 86.0, "La_e": 30.0, "tw": -40.0, "crouch": 0.16, "x": 0.45}], [1.0, {}]],
+	# Upper: desce nos joelhos, o ombro de trás cai um pouco e o soco sobe com as pernas, curto.
+	"uppercut": [[0.0, {}], [0.18, {"crouch": 0.42, "tw": 16.0, "Ra_s": 18.0, "Ra_e": 112.0, "torso": 20.0, "head": 14.0}],
+		[0.42, {"crouch": 0.08, "tw": 44.0, "Ra_s": 70.0, "Ra_e": 90.0, "La_s": 58.0, "La_e": 138.0, "torso": 6.0, "head": 8.0, "x": 0.62, "Rl_h": -24.0, "Rl_k": 24.0}],
+		[0.6, {"crouch": 0.1, "tw": 38.0, "Ra_s": 66.0, "Ra_e": 92.0, "x": 0.55}], [1.0, {}]],
+	# Overhand: o braço faz um arco por cima, o tronco mergulha para baixo da linha do jab.
+	"overhand": [[0.0, {}], [0.18, {"Ra_s": 112.0, "Ra_e": 72.0, "tw": 12.0, "crouch": 0.22, "torso": 18.0}],
+		[0.45, {"Ra_s": 128.0, "Ra_e": -38.0, "La_s": 52.0, "La_e": 140.0, "torso": 36.0, "tw": 62.0, "crouch": 0.32, "head": 18.0, "x": 0.62, "Rl_h": -32.0, "Rl_k": 30.0}],
+		[0.65, {"Ra_s": 95.0, "Ra_e": 10.0, "torso": 30.0, "tw": 50.0, "crouch": 0.28, "x": 0.55}], [1.0, {}]],
+	# Cotovelada: curta, na altura da cabeça, com o giro do corpo; a outra mão cobre o rosto.
+	"cotovelada": [[0.0, {}], [0.15, {"La_s": 78.0, "La_e": 150.0, "tw": 16.0}],
+		[0.4, {"La_s": 100.0, "La_e": 158.0, "Ra_s": 44.0, "Ra_e": 135.0, "tw": -46.0, "torso": 16.0, "head": 12.0, "x": 0.45}],
+		[0.62, {"La_s": 96.0, "La_e": 156.0, "tw": -36.0, "x": 0.38}], [1.0, {}]],
+	# Joelhada do muay thai: as mãos agarram e puxam a cabeça para baixo, o quadril vai para a frente, o
+	# corpo inclina para trás e o pé de apoio sobe na ponta.
+	"joelhada": [[0.0, {}], [0.16, {"La_s": 102.0, "La_e": 26.0, "Ra_s": 98.0, "Ra_e": 30.0, "x": 0.25}],
+		[0.42, {"Rl_h": 108.0, "Rl_k": 122.0, "Ll_h": -4.0, "Ll_k": 2.0, "y": 0.14, "torso": -16.0, "tw": 26.0, "x": 0.5, "La_s": 74.0, "La_e": 62.0, "Ra_s": 70.0, "Ra_e": 66.0, "head": 6.0}],
+		[0.62, {"Rl_h": 96.0, "Rl_k": 118.0, "y": 0.08, "torso": -12.0, "x": 0.45, "La_s": 78.0, "La_e": 58.0, "Ra_s": 74.0, "Ra_e": 62.0}],
+		[0.85, {"Rl_h": 20.0, "Rl_k": 60.0}], [1.0, {}]],
+	# Chute baixo: pisa para fora, gira na ponta do pé da frente, o quadril vira e a canela desce na coxa
+	# quase reta; o braço do mesmo lado vai para trás e a outra mão fica no rosto.
+	"chute_baixo": [[0.0, {}], [0.12, {"x": 0.12, "tw": 10.0, "Ll_h": 22.0}],
+		[0.24, {"Rl_h": 46.0, "Rl_k": 22.0, "tw": 36.0, "torso": -8.0, "Ra_s": 0.0, "Ra_e": 30.0, "La_s": 66.0, "La_e": 128.0}],
+		[0.42, {"Rl_h": 68.0, "Rl_k": 6.0, "tw": 58.0, "torso": -20.0, "Ra_s": -30.0, "Ra_e": 12.0, "La_s": 64.0, "La_e": 132.0, "Ll_h": 4.0, "Ll_k": 8.0, "x": 0.3, "head": 4.0}],
+		[0.58, {"Rl_h": 58.0, "Rl_k": 16.0, "tw": 48.0, "torso": -16.0, "Ra_s": -20.0, "Ra_e": 20.0, "x": 0.28}],
+		[0.8, {"Rl_h": 10.0, "Rl_k": 40.0, "tw": 16.0}], [1.0, {}]],
+	"chute_panturrilha": [[0.0, {}], [0.12, {"x": 0.1, "tw": 8.0}],
+		[0.24, {"Rl_h": 38.0, "Rl_k": 20.0, "tw": 30.0, "torso": -6.0, "Ra_s": 4.0, "Ra_e": 30.0}],
+		[0.42, {"Rl_h": 50.0, "Rl_k": 4.0, "tw": 52.0, "torso": -14.0, "Ra_s": -24.0, "Ra_e": 18.0, "La_s": 64.0, "La_e": 132.0, "x": 0.32}],
+		[0.62, {"Rl_h": 30.0, "Rl_k": 20.0, "tw": 40.0, "x": 0.28}], [1.0, {}]],
+	# Chute circular no corpo: o joelho sobe na diagonal com o quadril abrindo, a perna estica quase
+	# toda e bate com a canela; o tronco vai para trás em linha com a perna e o braço de trás desce.
+	"chute_corpo": [[0.0, {}], [0.1, {"x": 0.12, "tw": 10.0, "Ll_h": 20.0}],
+		[0.22, {"Rl_h": 72.0, "Rl_k": 26.0, "tw": 44.0, "torso": -12.0, "Ra_s": -6.0, "Ra_e": 18.0, "La_s": 66.0, "La_e": 128.0, "Ll_h": 8.0, "Ll_k": 6.0}],
+		[0.42, {"Rl_h": 94.0, "Rl_k": 6.0, "tw": 70.0, "torso": -30.0, "Ra_s": -36.0, "Ra_e": 10.0, "La_s": 64.0, "La_e": 132.0, "Ll_h": 4.0, "Ll_k": 4.0, "x": 0.36, "y": 0.06, "head": 6.0}],
+		[0.58, {"Rl_h": 86.0, "Rl_k": 16.0, "tw": 62.0, "torso": -26.0, "Ra_s": -26.0, "Ra_e": 16.0, "x": 0.34, "y": 0.04}],
+		[0.8, {"Rl_h": 40.0, "Rl_k": 70.0, "tw": 24.0, "torso": -8.0}], [1.0, {}]],
+	# Chute alto: o mesmo chute com o quadril todo virado, a perna sobe na linha do pescoço e o tronco
+	# deita para trás para equilibrar; o queixo fica atrás do ombro.
+	"chute_alto": [[0.0, {}], [0.1, {"x": 0.14, "tw": 12.0, "Ll_h": 20.0}],
+		[0.24, {"Rl_h": 100.0, "Rl_k": 34.0, "tw": 54.0, "torso": -22.0, "Ra_s": -10.0, "Ra_e": 16.0, "La_s": 70.0, "La_e": 128.0, "Ll_h": 6.0, "Ll_k": 4.0}],
+		[0.44, {"Rl_h": 146.0, "Rl_k": 8.0, "tw": 76.0, "torso": -46.0, "Ra_s": -40.0, "Ra_e": 10.0, "La_s": 74.0, "La_e": 130.0, "Ll_h": 2.0, "Ll_k": 2.0, "x": 0.4, "y": 0.08, "head": 18.0}],
+		[0.6, {"Rl_h": 132.0, "Rl_k": 20.0, "tw": 66.0, "torso": -40.0, "Ra_s": -30.0, "Ra_e": 16.0, "x": 0.38, "y": 0.05, "head": 14.0}],
+		[0.82, {"Rl_h": 60.0, "Rl_k": 80.0, "tw": 26.0, "torso": -12.0}], [1.0, {}]],
+	# Teep: o joelho sobe até o peito, o quadril empurra e a sola entra na barriga; o tronco inclina
+	# para trás e a guarda não sai do rosto.
+	"chute_frontal": [[0.0, {}], [0.24, {"Ll_h": 104.0, "Ll_k": 116.0, "torso": -6.0, "La_s": 66.0, "La_e": 125.0}],
+		[0.44, {"Ll_h": 88.0, "Ll_k": 2.0, "torso": -24.0, "head": 12.0, "x": 0.45, "Rl_h": -6.0, "Rl_k": 18.0, "La_s": 64.0, "La_e": 128.0}],
+		[0.64, {"Ll_h": 86.0, "Ll_k": 6.0, "torso": -22.0, "head": 12.0, "x": 0.42}],
+		[0.82, {"Ll_h": 96.0, "Ll_k": 100.0, "torso": -6.0}], [1.0, {}]],
+}
+## Quedas, quadro a quadro. Double leg: o nível desce, o joelho da frente vai à lona no passo de
+## penetração, a cabeça encosta no peito, os braços fecham atrás dos joelhos e as pernas empurram.
+const TD_KIND := {"duas_pernas": "double", "baiana": "double", "corpo": "double", "levantamento": "double", "single": "single",
+	"single_baixa": "single", "ankle_pick": "single", "quadril": "throw", "seoi": "throw", "uchi_mata": "throw", "harai": "throw",
+	"pegada_cinto": "throw", "trip": "throw"}
+const TD_DOUBLE_A := [[0.0, {}], [0.12, {"crouch": 0.55, "torso": 28.0, "head": -6.0, "La_s": 62.0, "La_e": 95.0, "Ra_s": 56.0, "Ra_e": 105.0}],
+	[0.3, {"crouch": 0.95, "torso": 50.0, "head": -16.0, "Ll_h": 72.0, "Ll_k": 138.0, "Rl_h": -52.0, "Rl_k": 28.0, "na_s": 88.0, "na_e": 18.0, "fa_s": 82.0, "fa_e": 24.0}],
+	[0.48, {"crouch": 0.75, "torso": 64.0, "head": -22.0, "Ll_h": 52.0, "Ll_k": 100.0, "Rl_h": -64.0, "Rl_k": 8.0, "na_s": 84.0, "na_e": 30.0, "fa_s": 80.0, "fa_e": 34.0, "x": 0.5}],
+	[1.0, {"crouch": 0.75, "torso": 64.0, "x": 0.5}]]
+const TD_DOUBLE_D := [[0.0, {}], [0.24, {"torso": 6.0, "na_s": 60.0, "na_e": 60.0, "fa_s": 50.0, "fa_e": 70.0}],
+	[0.36, {"torso": -16.0, "head": 12.0, "rot": 22.0, "y": 0.04, "na_s": 125.0, "na_e": 40.0, "fa_s": 140.0, "fa_e": 30.0, "nl_h": 30.0, "nl_k": 20.0, "fl_h": 10.0, "fl_k": 30.0}],
+	[0.5, {"torso": -8.0, "head": 24.0, "rot": 72.0, "y": 0.08, "na_s": 140.0, "na_e": 50.0, "fa_s": 150.0, "fa_e": 40.0, "nl_h": 70.0, "nl_k": 30.0, "fl_h": 50.0, "fl_k": 45.0}],
+	[1.0, {"rot": 72.0}]]
+## Single leg: entra baixo, abraça a perna da frente do outro, levanta a perna até o peito e
+## quem ficou num pé só pula até cair.
+const TD_SINGLE_A := [[0.0, {}], [0.12, {"crouch": 0.5, "torso": 26.0, "head": -6.0}],
+	[0.3, {"crouch": 0.75, "torso": 42.0, "head": -12.0, "Ll_h": 50.0, "Ll_k": 95.0, "Rl_h": -38.0, "Rl_k": 30.0, "na_s": 72.0, "na_e": 55.0, "fa_s": 66.0, "fa_e": 70.0}],
+	[0.46, {"crouch": 0.32, "torso": 18.0, "head": -4.0, "na_s": 82.0, "na_e": 95.0, "fa_s": 76.0, "fa_e": 100.0, "Ll_h": 26.0, "Ll_k": 30.0, "x": 0.4}],
+	[1.0, {"crouch": 0.32, "torso": 18.0}]]
+const TD_SINGLE_D := [[0.0, {}], [0.26, {"Ll_h": 40.0, "Ll_k": 50.0}],
+	[0.38, {"Ll_h": 88.0, "Ll_k": 40.0, "Rl_h": -6.0, "Rl_k": 6.0, "torso": -14.0, "na_s": 110.0, "na_e": 40.0, "fa_s": 70.0, "fa_e": 30.0, "head": 8.0}],
+	[0.5, {"Ll_h": 100.0, "Ll_k": 20.0, "torso": -20.0, "rot": 55.0, "y": 0.08, "na_s": 150.0, "na_e": 30.0, "fa_s": 130.0, "fa_e": 40.0, "head": 20.0}],
+	[1.0, {"rot": 60.0}]]
+## Projeções de judô (já de costas): o quadril desce abaixo do quadril do outro, a mão da manga puxa
+## por cima e a da gola empurra; no uchi mata a perna sobe entre as pernas dele; no seoi o ombro
+## entra embaixo do braço e o corpo dobra todo; no trip a perna passa por trás e varre.
+const TD_THROW_A := {
+	"quadril": [[0.0, {}], [0.14, {"La_s": 100.0, "La_e": 30.0, "Ra_s": 96.0, "Ra_e": 45.0, "torso": 10.0}],
+		[0.3, {"crouch": 0.6, "torso": 26.0, "head": 10.0, "na_s": 118.0, "na_e": 40.0, "fa_s": 60.0, "fa_e": 95.0, "nl_h": 30.0, "nl_k": 50.0, "fl_h": -10.0, "fl_k": 45.0}],
+		[0.46, {"crouch": 0.35, "torso": 62.0, "head": 25.0, "na_s": 60.0, "na_e": 30.0, "fa_s": 40.0, "fa_e": 70.0, "nl_h": 20.0, "nl_k": 20.0, "fl_h": -8.0, "fl_k": 20.0}],
+		[1.0, {"torso": 62.0, "crouch": 0.35}]],
+	"seoi": [[0.0, {}], [0.14, {"La_s": 100.0, "La_e": 30.0, "Ra_s": 96.0, "Ra_e": 45.0, "torso": 10.0}],
+		[0.3, {"crouch": 0.95, "torso": 34.0, "head": 8.0, "na_s": 150.0, "na_e": 55.0, "fa_s": 140.0, "fa_e": 70.0, "nl_h": 40.0, "nl_k": 90.0, "fl_h": 10.0, "fl_k": 90.0}],
+		[0.46, {"crouch": 0.6, "torso": 75.0, "head": 30.0, "na_s": 70.0, "na_e": 30.0, "fa_s": 60.0, "fa_e": 40.0, "nl_h": 30.0, "nl_k": 50.0, "fl_h": 0.0, "fl_k": 50.0}],
+		[1.0, {"torso": 75.0, "crouch": 0.6}]],
+	"uchi_mata": [[0.0, {}], [0.14, {"La_s": 100.0, "La_e": 30.0, "Ra_s": 96.0, "Ra_e": 45.0, "torso": 10.0}],
+		[0.3, {"crouch": 0.4, "torso": 30.0, "head": 8.0, "na_s": 118.0, "na_e": 40.0, "fa_s": 60.0, "fa_e": 95.0, "fl_h": -40.0, "fl_k": 60.0}],
+		[0.46, {"crouch": 0.15, "torso": 78.0, "head": 30.0, "na_s": 55.0, "na_e": 30.0, "fa_s": 40.0, "fa_e": 60.0, "fl_h": -125.0, "fl_k": 8.0, "nl_h": 4.0, "nl_k": 6.0}],
+		[1.0, {"torso": 70.0}]],
+	"trip": [[0.0, {}], [0.14, {"La_s": 100.0, "La_e": 30.0, "Ra_s": 96.0, "Ra_e": 45.0, "torso": 10.0}],
+		[0.3, {"crouch": 0.3, "torso": 20.0, "fl_h": -30.0, "fl_k": 30.0, "na_s": 100.0, "na_e": 60.0}],
+		[0.46, {"crouch": 0.25, "torso": 45.0, "fl_h": -70.0, "fl_k": 5.0, "na_s": 60.0, "na_e": 40.0, "head": 20.0}],
+		[1.0, {"torso": 45.0}]],
+}
+const TD_THROW_D := [[0.0, {}], [0.14, {"La_s": 95.0, "La_e": 40.0, "Ra_s": 90.0, "Ra_e": 50.0}],
+	[0.3, {"torso": 34.0, "head": 20.0, "y": 0.15, "na_s": 110.0, "na_e": 30.0, "fa_s": 70.0, "fa_e": 40.0, "nl_h": -10.0, "nl_k": 30.0, "fl_h": -20.0, "fl_k": 30.0}],
+	[0.45, {"torso": 80.0, "head": 35.0, "y": 0.9, "rot": -60.0, "na_s": 150.0, "na_e": 30.0, "fa_s": 120.0, "fa_e": 40.0, "nl_h": -80.0, "nl_k": 20.0, "fl_h": -100.0, "fl_k": 10.0}],
+	[1.0, {}]]
+
+
+## Quem vem do karatê e do taekwondo dobra o joelho bem alto antes de soltar o chute (e bate com o
+## peito do pé, menos girado); o soco sai de mais longe, num avanço explosivo.
+const KARATE_KICK := {"Rl_h": 92.0, "Rl_k": 112.0, "tw": 30.0, "torso": -8.0, "Ra_s": 30.0, "Ra_e": 100.0, "La_s": 60.0, "La_e": 125.0}
+
+
 ## Mola de cada junta: [frequência parado, frequência no lance, amortecimento]. Braço e cabeça passam
 ## do ponto e voltam (chicote); tronco e perna pesam.
 const SPRING := {
@@ -82,6 +206,8 @@ var _ko_kind := 0
 var _last_k := ""
 var _end_t := 0.0
 var _pv := [{}, {}]
+## Lutador que vai direto para a pose de chão neste quadro (o fim de uma projeção), ou -1.
+var _snap := -1
 var _push := [0.0, 0.0]
 var _push_v := [0.0, 0.0]
 var time_scale := 1.0
@@ -700,6 +826,14 @@ func _animate(dt: float) -> void:
 			r.plant = not floor_on
 			if r.plant:
 				r.reset_feet()
+		if _snap == i:
+			_snap = -1
+			r.dir = float(dirs[i])
+			r.pose = (poses[i] as Dictionary).duplicate()
+			r.px = float(pxs[i])
+			_pv[i] = {}
+			r.reset_feet()
+			continue
 		if not is_equal_approx(r.dir, float(dirs[i])):
 			r.dir = float(dirs[i])
 			r.pose = (poses[i] as Dictionary).duplicate()
@@ -1368,6 +1502,50 @@ func _resolve(r: Rig2D, dir: float, over: Dictionary) -> Dictionary:
 	return o
 
 
+## Os quadros do golpe para este lutador: karateca e taekwondista dobram o joelho alto no chute e
+## avançam mais no soco.
+func _moves_for(k: String, r: Rig2D) -> Array:
+	var keys: Array = MOVES[k]
+	if r.guard in ["karate", "tkd"]:
+		keys = keys.duplicate(true)
+		if k in ["chute_corpo", "chute_alto"]:
+			keys[2][1] = KARATE_KICK.duplicate()
+			var hit: Dictionary = keys[3][1]
+			hit["tw"] = float(hit["tw"]) - 22.0
+			hit["torso"] = float(hit["torso"]) * 0.6
+		elif k in ["jab", "direto"]:
+			for kf: Array in keys:
+				var d: Dictionary = kf[1]
+				if d.has("x"):
+					d["x"] = float(d["x"]) * 1.9
+				if d.has("Ll_h"):
+					d["Ll_h"] = float(d["Ll_h"]) + 10.0
+	return keys
+
+
+## Anda pelos quadros do golpe: entre um e outro a pose vai suave (para no contato, como o golpe de
+## verdade). x, y e agachamento somam na base; o resto troca o valor da base.
+func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float) -> void:
+	var i := 0
+	while i < keys.size() - 2 and p >= float(keys[i + 1][0]):
+		i += 1
+	var t0 := float(keys[i][0])
+	var t1 := float(keys[i + 1][0])
+	var f := smoothstep(0.0, 1.0, clampf((p - t0) / maxf(0.001, t1 - t0), 0.0, 1.0))
+	var A := _resolve(r, dir, keys[i][1])
+	var B := _resolve(r, dir, keys[i + 1][1])
+	var names := A.keys()
+	for n: String in B:
+		if not A.has(n):
+			names.append(n)
+	for n: String in names:
+		if n in ["x", "y", "crouch"]:
+			pa[n] = float(pa.get(n, 0.0)) + lerpf(float(A.get(n, 0.0)), float(B.get(n, 0.0)), f)
+		else:
+			var base := float(pa.get(n, 0.0))
+			pa[n] = lerpf(float(A.get(n, base)), float(B.get(n, base)), f)
+
+
 static func _mix(p: Dictionary, over: Dictionary, amt: float) -> void:
 	if amt <= 0.0:
 		return
@@ -1403,6 +1581,10 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			var k := String(b.get("k", "jab"))
 			if pos == "chao":
 				_gnp(pa, pd, p, b, ra, float(dirs[a]))
+				return
+			if MOVES.has(k) and pos != "clinch":
+				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra), p)
+				_react(pd, rd, float(dirs[d]), b, p)
 				return
 			var e := _ext(p)
 			if k in SPINS and p > 0.12 and p < 0.82:
@@ -1451,7 +1633,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_:
 					_add(pe, {"x": -0.6, "head": -6.0}, sin(p * PI))
 		"queda":
-			_takedown(pa, pd, p, b, pxs, a, d)
+			_takedown(pa, pd, p, b, pxs, a, d, dirs)
 		"puxa_guarda":
 			if p < 0.35:
 				_mix(pa, {"na_s": 110.0, "na_e": 40.0, "fa_s": 105.0, "fa_e": 50.0, "torso": 20.0}, p / 0.35)
@@ -1541,11 +1723,42 @@ func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, di
 
 ## Queda: entrada nas pernas (baixa, joelho no chão) ou pegada de arremesso que levanta e derruba;
 ## quando falha, o outro sprawla por cima.
-func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Array, a: int, d: int) -> void:
+func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Array, a: int, d: int, dirs: Array = []) -> void:
 	var td := String(b.get("td", ""))
 	var ok := bool(b.get("ok", false))
 	var throw := td in THROWS
 	var da := 1.0 if a == 0 else -1.0
+	var kind := String(TD_KIND.get(td, ""))
+	if ok and kind != "" and p < 0.5 and not dirs.is_empty():
+		var ra: Rig2D = rigs[a]
+		var rd: Rig2D = rigs[d]
+		var dd := float(dirs[d])
+		match kind:
+			"double":
+				pxs[a] = float(pxs[d]) - da * lerpf(3.6, 1.25, smoothstep(0.08, 0.3, p))
+				_keyed(pa, ra, float(dirs[a]), TD_DOUBLE_A, p)
+				_keyed(pd, rd, dd, TD_DOUBLE_D, p)
+			"single":
+				pxs[a] = float(pxs[d]) - da * lerpf(3.6, 1.5, smoothstep(0.08, 0.3, p))
+				_keyed(pa, ra, float(dirs[a]), TD_SINGLE_A, p)
+				_keyed(pd, rd, dd, TD_SINGLE_D, p)
+				pd["y"] = float(pd.get("y", 0.0)) + 0.12 * absf(sin(p * 30.0)) * smoothstep(0.3, 0.36, p)
+			_:
+				# Judô: pega na manga e na gola, gira de costas, quadril abaixo do quadril do outro e
+				# carrega por cima. De costas, a perna "de trás" do golpe é a que vai no outro.
+				var turned := p >= 0.18
+				if turned:
+					dirs[a] = -float(dirs[a])
+				pxs[a] = float(pxs[d]) - da * lerpf(3.0, 0.45, smoothstep(0.08, 0.3, p))
+				var keys: Array = TD_THROW_A.get(td, TD_THROW_A["quadril"])
+				_keyed(pa, ra, float(dirs[a]), keys, p)
+				_keyed(pd, rd, dd, TD_THROW_D, p)
+		return
+	if ok and kind == "throw" and p >= 0.5 and not bool(_act.get("snap", false)):
+		# A queda em si é um corte seco (tranco, poeira, clarão): ninguém gira ao contrário no ar.
+		_act["snap"] = true
+		_snap = d
+		_flash = maxf(_flash, 0.6)
 	if p < 0.5:
 		var u := smoothstep(0.0, 0.3, p)
 		if throw:
