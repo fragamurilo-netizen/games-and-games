@@ -2,7 +2,8 @@ extends SceneTree
 ## Cutouts grandes para conferir realismo: cabelos, barbas e camisa com a luz de estúdio.
 ## xvfb-run godot --path . --resolution 1280x660 --script res://tools/cutout_closeup.gd -- --out=/tmp/closeup.png
 ## --size=N (lado de cada retrato), --only=a,b (só esses casos), --clean (rostos limpos),
-## --classic (busto no círculo em vez do recorte FM), --cutout e --bg=#rrggbb (fundo da tela)
+## --classic (busto no círculo em vez do recorte FM), --cutout e --bg=#rrggbb (fundo da tela),
+## --ml=0 (sem a luz de estúdio por malha)
 
 var _out := "user://closeup.png"
 var _cut := false
@@ -46,6 +47,8 @@ func _initialize() -> void:
 			_bgc = Color(a.substr(5))
 		elif a == "--clean":
 			cases = CLEAN
+		elif a.begins_with("--ml="):
+			PortraitView.mesh_light_default = int(a.substr(5))
 		elif a.begins_with("--only="):
 			only = Array(a.substr(7).split(",")).map(func(x): return int(x))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
