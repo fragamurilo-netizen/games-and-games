@@ -13138,5 +13138,16 @@
 	"%s%d%% de vitória com a mudança": "%s%d%% de victoria con el cambio",
 	"Nosso ataque × defesa deles": "Nuestro ataque × su defensa",
 	"Nossa defesa × ataque deles": "Nuestra defensa × su ataque",
-	"Gols esperados %s × %s, posse %d%%": "Goles esperados %s × %s, posesión %d%%"
+	"Gols esperados %s × %s, posse %d%%": "Goles esperados %s × %s, posesión %d%%",
+	"%s emenda %d vitórias seguidas": "%s encadena %d victorias seguidas",
+	"%s não para: %d vitórias em sequência": "%s no para: %d victorias consecutivas",
+	"%s chega a %d vitórias seguidas e assusta os rivais": "%s llega a %d victorias seguidas y asusta a sus rivales",
+	"O time de %s é o %dº colocado.": "El equipo de %s es %dº.",
+	"O time é o %dº colocado.": "El equipo es %dº.",
+	" %s, com %d gols na temporada, puxa a fila.": " %s, con %d goles en la temporada, tira del carro.",
+	"%s chega a %d jogos sem vencer": "%s suma %d partidos sin ganar",
+	"Crise no %s: %d partidas sem vitória": "Crisis en el %s: %d partidos sin ganar",
+	"Seca de vitórias no %s já dura %d jogos": "La sequía de victorias del %s ya dura %d partidos",
+	" A cobrança sobre %s aumenta a cada rodada.": " La presión sobre %s crece cada jornada.",
+	" O cargo de %s está por um fio.": " El puesto de %s pende de un hilo."
 }

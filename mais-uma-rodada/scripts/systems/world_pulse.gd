@@ -826,6 +826,9 @@ static func after_matchday(world: GameWorld, entries: Array) -> void:
 					n.media = {"type": "crest", "club": first_down.id, "tb": table_rows(lg, ids, cut - 3, cut + 3), "lg": lg.id, "zc": cut + 1,
 						"hl": [safe.id, first_down.id]}
 					posted += 1
+		# Times embalados e times em crise (vale para todas as ligas acompanhadas, um por data)
+		if posted < 3 and _streaks(world, lg, imp):
+			posted += 1
 		# Prévia do clássico da próxima rodada
 		# (lá fora, só um por data e só entre clubes grandes; em casa, clássico de peso ou o do usuário)
 		var foreign := lg.nation != world.user_nation()
@@ -845,6 +848,74 @@ static func after_matchday(world: GameWorld, entries: Array) -> void:
 				break
 	world.stats["wp_tr"] = tr
 	world.stats["wp_dp"] = dp
+
+
+## Marcos de sequência que viram notícia: vitórias seguidas e jogos sem vencer.
+const WIN_MARKS := [5, 7, 10, 13]
+const WINLESS_MARKS := [7, 10, 14, 18]
+
+
+## O time que está voando e o que não vence há semanas, nas ligas que a imprensa acompanha. Cada
+## marco sai uma vez só por sequência (world.stats["wp_sk"]: clube → [marco das vitórias, marco da
+## seca]); sequência quebrada zera o marco. O próprio usuário fica de fora (ele tem os avisos dele).
+static func _streaks(world: GameWorld, lg: League, imp: int) -> bool:
+	var sk: Dictionary = world.stats.get("wp_sk", {})
+	world.stats["wp_sk"] = sk
+	var best: Array = [] # [peso, clube, tipo, marco]
+	# Na liga do usuário as vitórias seguidas e as derrotas seguidas já saem no fechamento da rodada.
+	var home_league := lg.id == world.user_league_id()
+	for cid in lg.table:
+		var c := world.club(int(cid))
+		if c == null or world.is_user_club(c.id):
+			continue
+		var key := str(c.id)
+		var mk: Array = sk.get(key, [0, 0])
+		if c.streak_wins < int(mk[0]):
+			mk[0] = 0
+		if c.streak_winless < int(mk[1]):
+			mk[1] = 0
+		sk[key] = mk
+		for m in ([] if home_league else WIN_MARKS):
+			if c.streak_wins >= m and int(mk[0]) < m:
+				var wgt := float(m) + c.reputation / 20.0
+				if best.is_empty() or wgt > float(best[0]):
+					best = [wgt, c, "w", m]
+		for m in WINLESS_MARKS:
+			if c.streak_winless >= m and int(mk[1]) < m and not (home_league and c.streak_losses >= 4):
+				var wgt2 := float(m) * 0.8 + c.reputation / 20.0
+				if best.is_empty() or wgt2 > float(best[0]):
+					best = [wgt2, c, "l", m]
+	if best.is_empty():
+		return false
+	var club: Club = best[1]
+	var n_streak: int = club.streak_wins if best[2] == "w" else club.streak_winless
+	var mk2: Array = sk[str(club.id)]
+	# Marca todos os marcos já passados (não noticia 5 e 7 vitórias na mesma semana).
+	for m in (WIN_MARKS if best[2] == "w" else WINLESS_MARKS):
+		if n_streak >= m:
+			mk2[0 if best[2] == "w" else 1] = m
+	var ids := CompetitionManager.sorted_ids(lg)
+	var pos := ids.find(club.id) + 1
+	var coach := People.coach_name(world, club.id)
+	var top := StoryHooks._top_scorer_of(world, club)
+	var title := ""
+	var body := ""
+	var cat := ""
+	if best[2] == "w":
+		cat = "sequencia_vitorias"
+		title = ["%s emenda %d vitórias seguidas", "%s não para: %d vitórias em sequência", "%s chega a %d vitórias seguidas e assusta os rivais"][n_streak % 3] % [club.short_name, n_streak]
+		body = ("O time de %s é o %dº colocado." % [coach, pos]) if coach != "" else ("O time é o %dº colocado." % pos)
+		if top != null and top.stats[Player.S_GOALS] >= 3:
+			body += " %s, com %d gols na temporada, puxa a fila." % [top.display_name(), top.stats[Player.S_GOALS]]
+	else:
+		cat = "sem_vencer"
+		title = ["%s chega a %d jogos sem vencer", "Crise no %s: %d partidas sem vitória", "Seca de vitórias no %s já dura %d jogos"][n_streak % 3] % [club.short_name, n_streak]
+		body = "O time é o %dº colocado." % pos
+		if coach != "":
+			body += " A cobrança sobre %s aumenta a cada rodada." % coach if n_streak < 10 else " O cargo de %s está por um fio." % coach
+	var n := NewsManager.post_raw(world, title, body, club.id, -1, imp, cat)
+	n.media = {"type": "crest", "club": club.id, "tb": table_rows(lg, ids, maxi(0, pos - 3), mini(ids.size(), pos + 2)), "lg": lg.id, "hl": [club.id]}
+	return true
 
 
 static func _derby_preview(world: GameWorld, lg: League, ids: Array, f: Fixture, imp: int) -> void:
