@@ -5,6 +5,7 @@ var opt_out := "/tmp/match_frames"
 var opt_n := "24"
 var opt_every := "6"
 var opt_skip := "0"
+var opt_cam := "0"
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _run() -> void:
 		if c.archetype == "tradicional_decadente" or club_id < 0:
 			club_id = c.id
 	AppSettings.tutorial_done = true
+	AppSettings.match_cam = int(opt_cam)
 	GameManager.start_career(w, club_id, "Murilo", GameWorld.DIFF_NORMAL, 5)
 	UIManager.goto("hub")
 	await _frames(10)
