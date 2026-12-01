@@ -26,7 +26,7 @@ const CORNER_X := 11.0
 ## Quanto cada efeito fica na tela, em segundos.
 const FX_LIFE := {"hit": 0.5, "blood": 0.9, "dust": 0.5, "ring": 0.42, "sweat": 0.7, "block": 0.3, "mouth": 1.3}
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
-const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3}
+const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
 const KICKS := ["chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora"]
 const SPINS := ["chute_giratorio", "chute_rodado"]
@@ -208,6 +208,20 @@ var _end_t := 0.0
 var _pv := [{}, {}]
 ## Lutador que vai direto para a pose de chão neste quadro (o fim de uma projeção), ou -1.
 var _snap := -1
+## Finalização em cena: {"key", "a" (quem ataca), "lock", "s" (estado de chão), "sprawl"}. Fica
+## guardada depois do encaixe, para o escape e a batida continuarem da mesma cena.
+var _sub := {}
+## Ordem do desenho pedida pela cena ([índice do lutador, camada]); vazia = a ordem normal.
+var _sub_draw: Array = []
+## Pegadas do quadro (SubScenes.apply_grabs) e a quem cada papel se refere.
+var _grabs: Array = []
+var _grab_who := {}
+var _grab_e := 1.0
+var _grab_p := 1.0
+## Pose das molas antes das pegadas: as mãos presas são só do desenho, a mola segue a dela.
+var _raw := [{}, {}]
+## O último lance foi pegar o pescoço na entrada de queda (a finalização continua dali).
+var _headlock := false
 var _push := [0.0, 0.0]
 var _push_v := [0.0, 0.0]
 var time_scale := 1.0
@@ -464,6 +478,10 @@ func _start(b: Dictionary) -> void:
 	if type == "golpe":
 		d = DUR["giro"] if k in SPINS else (DUR["chute"] if k in KICKS else DUR["golpe"])
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
+	if not type in ["fin", "escapa", "fim", "pega_pescoco"]:
+		_sub = {}
+	if not type in ["fin", "pega_pescoco"]:
+		_headlock = false
 	if type == "golpe" and bool(b.get("hit", false)):
 		_last_k = k
 	_act_n += 1
@@ -521,12 +539,26 @@ func _start(b: Dictionary) -> void:
 				_shake = 1.2
 				_flash = 1.0
 		"fin":
+			_begin_sub(b)
 			if bool(b.get("lock", false)):
 				_say("ENCAIXOU!", 1.3, true)
 				_hype = maxf(_hype, 0.7)
+		"pega_pescoco":
+			_headlock = true
+			_begin_sub(b)
 		"queda":
 			if bool(b.get("ok", false)) and String(b.get("td", "")) in THROWS:
 				_shake = 0.6
+
+
+## Prepara a cena da finalização do lance `b` (tentativa, ou a pegada de pescoço que vem antes).
+func _begin_sub(b: Dictionary) -> void:
+	_sub = {}
+	if String(st["pos"]) != "chao" or int(st["top"]) < 0:
+		return
+	var a := clampi(int(b["side"]), 0, 1)
+	var key := SubScenes.key_for(String(b.get("sub", "")), int(st["top"]) == a, String(st["g"]), _headlock)
+	_sub = {"key": key, "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
 
 
 func _caption_for(b: Dictionary) -> void:
@@ -812,8 +844,12 @@ func _animate(dt: float) -> void:
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
 	var dirs: Array = tg[2]
-	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd"]
+	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd", "pega_pescoco"]
 	var ap := 1.0 - exp(-(10.0 if fast else 4.5) * dt)
+	for i in 2:
+		if not (_raw[i] as Dictionary).is_empty():
+			(rigs[i] as Rig2D).pose = _raw[i]
+			_raw[i] = {}
 	_free_legs(dirs)
 	# No chão ninguém fica de pé plantado: o joelho e o quadril vão à lona como a pose manda.
 	var s_now: Dictionary = st
@@ -838,6 +874,9 @@ func _animate(dt: float) -> void:
 			r.dir = float(dirs[i])
 			r.pose = (poses[i] as Dictionary).duplicate()
 			_pv[i] = {}
+			if floor_on:
+				# No chão a virada é um corte: o corpo já aparece do outro lado.
+				r.px = float(pxs[i])
 			r.reset_feet()
 		else:
 			_spring(i, poses[i], dt, fast)
@@ -854,6 +893,10 @@ func _animate(dt: float) -> void:
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
 		r.step_feet(dt)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
+	if not _grabs.is_empty():
+		for i in 2:
+			_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
+		SubScenes.apply_grabs(_grab_who, _grabs, _grab_p, _grab_e, 1.0)
 
 
 ## Um quadro das molas: cada junta persegue o alvo com massa, em vez de escorregar até ele. Cansado,
@@ -1084,11 +1127,89 @@ func _targets() -> Array:
 		s = _prev
 	var out := _base(s)
 	var poses: Array = out[0]
+	_sub_draw = []
+	_grabs = []
 	if not _ended:
 		_life(s, poses)
 	if not _act.is_empty():
 		_overlay(s, out)
+	_sub_stage(out)
 	return out
+
+
+## A cena de finalização por cima da posição de chão: enquanto ela é tentada, depois de encaixada
+## (até o escape ou a batida) e no primeiro instante do fim de luta.
+func _sub_stage(out: Array) -> void:
+	if _sub.is_empty():
+		return
+	var type := String(_act.get("type", ""))
+	var p := 1.0
+	var lock := bool(_sub["lock"])
+	var tapping := false
+	var fight := 0.0
+	if type == "fin":
+		p = float(_act["p"])
+		if bool(_sub.get("sprawl", false)):
+			p = maxf(p, 0.32)
+		if not lock and p > 0.86:
+			_sub = {}
+			return
+		tapping = lock and p > 0.66
+	elif type == "pega_pescoco":
+		p = 0.32 * smoothstep(0.5, 1.0, float(_act["p"]))
+	elif type == "escapa":
+		if float(_act["p"]) > 0.42:
+			_sub = {}
+			return
+		fight = 1.0
+	elif _ended:
+		if _method != "FIN" or _end_t > 1.25:
+			return
+		tapping = _end_t < 0.8
+	elif not _act.is_empty():
+		return
+	var s: Dictionary = _sub["s"]
+	var tp := clampi(int(s["top"]), 0, 1)
+	var bt := 1 - tp
+	var e := 1.0 if bt == 0 else -1.0
+	var ev := SubScenes.eval(String(_sub["key"]), p, String(s["g"]), lock)
+	var poses: Array = out[0]
+	var pxs: Array = out[1]
+	var dirs: Array = out[2]
+	var x0 := _cx - e * 0.8
+	var idx := {"T": tp, "B": bt}
+	var att := String(ev["att"])
+	var dfn := "B" if att == "T" else "T"
+	# O aperto pulsa; quem está preso se debate e, se encaixou, bate.
+	var hold := smoothstep(0.35, 0.55, p)
+	var pulse := (0.5 + 0.5 * sin(_time * 9.0)) * hold
+	var sq: Dictionary = ev["sq"]
+	for role: String in ["T", "B"]:
+		var i: int = idx[role]
+		var pose: Dictionary = ev[role]
+		pxs[i] = x0 + e * float(pose["px"])
+		dirs[i] = e * float(pose["f"])
+		pose.erase("px")
+		pose.erase("f")
+		_add(pose, sq.get("A" if role == att else "D", {}), pulse)
+		if role == dfn and not tapping:
+			var kick := sin(_time * 13.0) * hold * (1.0 + fight)
+			_add(pose, {"nl_h": 7.0 * kick, "fl_h": -6.0 * kick, "rot": 2.5 * kick}, 1.0)
+		poses[i] = pose
+	_grabs = (ev["grab"] as Array).duplicate()
+	var tap: Array = ev["tap"]
+	if tapping and tap.size() >= 5:
+		var keep: Array = []
+		for gr: Array in _grabs:
+			if not (String(gr[0]) == dfn and String(gr[1]) == String(tap[0])):
+				keep.append(gr)
+		keep.append([dfn, tap[0], tap[1], tap[2], tap[3], float(tap[4]) + 0.3 * absf(sin(_time * 17.0)), 1.0, 0.0])
+		_grabs = keep
+	_grab_who = {"T": rigs[tp], "B": rigs[bt]}
+	_grab_e = e
+	_grab_p = p
+	for st: Array in ev["draw"]:
+		_sub_draw.append([idx[String(st[0])], int(st[1])])
 
 
 # --- Posições de base ----------------------------------------------------------------------
@@ -1196,18 +1317,14 @@ func _relaxed(_r: Rig2D) -> Dictionary:
 
 ## Chão: quem está por baixo deitado de costas (rot 90, pés para o outro), quem está por cima
 ## ajoelhado na guarda, mais deitado na meia e no cem quilos, sentado na montada, atrás nas costas.
-func _ground_base(s: Dictionary) -> Array:
-	var tp := clampi(int(s["top"]), 0, 1)
-	var bt := 1 - tp
-	var dB := 1.0 if bt == 0 else -1.0
-	var g := String(s["g"])
-	var poses := [{}, {}]
-	var pxs := [0.0, 0.0]
-	var dirs := [1.0, -1.0]
-	var base := {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0, "torso": 0.0, "head": 0.0}
+## As cinco posições de chão: pose de quem está por baixo (B) e por cima (T), a distância de T ao
+## quadril de B (para o lado das pernas de B) e para onde T olha (1 = mesmo lado de B).
+static func ground_pair(g: String) -> Dictionary:
+	var base := {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0, "torso": 0.0, "head": 0.0, "lz": 0.0, "az": 0.0, "zz": 0.0, "tw": 0.0}
 	var B := base.duplicate()
 	var T := base.duplicate()
 	var t_off := 2.0
+	var tf := -1.0
 	match g:
 		"meia":
 			B.merge({"sit": 1.0, "rot": 88.0, "head": 25.0, "na_s": 55.0, "na_e": 60.0, "fa_s": 70.0, "fa_e": 50.0, "nl_h": 35.0, "nl_k": 85.0, "fl_h": 12.0, "fl_k": 40.0}, true)
@@ -1229,7 +1346,7 @@ func _ground_base(s: Dictionary) -> Array:
 			B.merge({"sit": 1.0, "rot": 0.0, "torso": -6.0, "head": 14.0, "na_s": 75.0, "na_e": 80.0, "fa_s": 65.0, "fa_e": 85.0, "nl_h": 84.0, "nl_k": 25.0, "fl_h": 78.0, "fl_k": 15.0}, true)
 			T.merge({"sit": 1.0, "rot": -12.0, "torso": 10.0, "head": 28.0, "na_s": 48.0, "na_e": 75.0, "fa_s": 40.0, "fa_e": 80.0, "nl_h": 70.0, "nl_k": 45.0, "fl_h": 95.0, "fl_k": 20.0}, true)
 			t_off = -1.55
-			dirs[tp] = dB
+			tf = 1.0
 			T.merge({"lz": 1.5, "az": 0.25}, true)
 		_:
 			# Guarda fechada: quem está por cima ajoelha colado no quadril, mãos no peito;
@@ -1238,15 +1355,27 @@ func _ground_base(s: Dictionary) -> Array:
 			T.merge({"torso": 16.0, "head": 8.0, "na_s": 72.0, "na_e": 55.0, "fa_s": 62.0, "fa_e": 70.0, "nl_h": -2.0, "nl_k": 95.0, "fl_h": -12.0, "fl_k": 80.0, "lz": 0.7}, true)
 			B["lz"] = 1.4
 			t_off = 1.15
+	return {"B": B, "T": T, "off": t_off, "tf": tf}
+
+
+func _ground_base(s: Dictionary) -> Array:
+	var tp := clampi(int(s["top"]), 0, 1)
+	var bt := 1 - tp
+	var dB := 1.0 if bt == 0 else -1.0
+	var pair := ground_pair(String(s["g"]))
+	var poses := [{}, {}]
+	var pxs := [0.0, 0.0]
+	var dirs := [1.0, -1.0]
 	dirs[bt] = dB
+	dirs[tp] = dB * float(pair["tf"])
 	var target_cx := 0.0
 	if bool(s["cage"]):
 		target_cx = -dB * (ARENA - 4.0)
 	_cx = lerpf(_cx, target_cx, 0.02)
 	pxs[bt] = _cx - dB * 0.8
-	pxs[tp] = pxs[bt] + dB * t_off
-	poses[bt] = B
-	poses[tp] = T
+	pxs[tp] = pxs[bt] + dB * float(pair["off"])
+	poses[bt] = pair["B"]
+	poses[tp] = pair["T"]
 	return [poses, pxs, dirs]
 
 
@@ -1307,6 +1436,11 @@ func _end_pose(s: Dictionary) -> Array:
 				_:
 					poses[l] = {"sit": 1.0, "rot": 92.0, "torso": 0.0, "head": -10.0, "na_s": 8.0, "na_e": 15.0, "fa_s": -10.0, "fa_e": 20.0,
 						"nl_h": 15.0, "nl_k": 25.0, "fl_h": 5.0, "fl_k": 10.0, "x": 0.0, "y": 0.0, "crouch": 0.0}
+		elif _method == "FIN" and String(s["pos"]) == "chao":
+			# Bateu: fica sentado na lona, cabeça baixa, uma mão no pescoço.
+			poses[l] = {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 1.0, "rot": 14.0, "torso": 30.0, "head": 36.0, "na_s": 70.0, "na_e": 120.0, "fa_s": -24.0, "fa_e": 20.0,
+				"nl_h": 118.0, "nl_k": 96.0, "fl_h": 100.0, "fl_k": 60.0, "lz": 0.0, "az": 0.0, "zz": 0.0, "tw": 0.0}
+			away = 4.2
 		else:
 			poses[l] = _relaxed(rigs[l])
 			(poses[l] as Dictionary).merge({"head": 28.0, "torso": 14.0, "na_s": 20.0}, true)
@@ -1314,7 +1448,11 @@ func _end_pose(s: Dictionary) -> Array:
 	var c := _cx
 	if String(s["pos"]) == "chao" or _method in ["KO", "TKO"]:
 		pxs[l] = c - dl * 0.8
-		pxs[w] = pxs[l] + dl * away
+		# Quem venceu levanta do lado em que já está, sem atravessar o outro.
+		var side := dl
+		if _winner >= 0 and absf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px) > 0.6:
+			side = signf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px)
+		pxs[w] = pxs[l] + side * away
 	else:
 		pxs = [c - 2.2, c + 2.2]
 		if cele == "frio" and _winner >= 0:
@@ -1645,11 +1783,17 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			if p < 0.6:
 				pxs[a] = float(pxs[d]) - float(dirs[d]) * -2.8
 		"pega_pescoco":
-			var w3 := smoothstep(0.0, 0.3, p)
-			_mix(pa, {"na_s": 135.0, "na_e": 75.0, "fa_s": 125.0, "fa_e": 85.0, "torso": 22.0}, w3)
+			# Em pé: o outro entra de cabeça baixa, ele joga o quadril para trás e fecha o pescoço.
+			# Na segunda metade a cena da finalização assume (no chão).
 			if pos != "chao":
-				_mix(pd, {"torso": 70.0, "head": 30.0, "crouch": 0.3}, w3)
-				pxs[a] = float(pxs[d]) - float(dirs[d]) * -1.7
+				var w3 := smoothstep(0.0, 0.3, p)
+				_mix(pd, {"torso": 72.0, "head": 28.0, "crouch": 0.55, "na_s": 62.0, "na_e": 60.0, "fa_s": 50.0, "fa_e": 70.0}, w3)
+				_mix(pa, {"torso": 34.0, "head": 14.0, "crouch": 0.3, "x": -0.3}, w3)
+				pxs[a] = float(pxs[d]) + float(dirs[d]) * lerpf(absf(float(pxs[a]) - float(pxs[d])), 2.5, w3)
+				_grabs = [["A", "na", "D", "chin", 0.0, -0.2, -1.0, 0.15], ["A", "fa", "A", "na_wr", 0.1, 0.1, 1.0, 0.2]]
+				_grab_who = {"A": ra, "D": rd}
+				_grab_e = float(dirs[a])
+				_grab_p = p
 		"gnp":
 			_gnp(pa, pd, p, b, ra, float(dirs[a]))
 		"passa", "repoe", "levanta":
@@ -1666,9 +1810,11 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			_add(pa, {"y": 0.5, "rot": -25.0}, w5)
 			_add(pd, {"y": 0.9, "rot": 35.0}, w5)
 		"fin":
-			_submission(pa, pd, p, b, s)
+			if _sub.is_empty():
+				_submission(pa, pd, p, b, s)
 		"escapa":
-			_add(pa, {"x": -0.4, "torso": -12.0, "head": -15.0}, sin(p * PI))
+			if _sub.is_empty() or p > 0.42:
+				_add(pa, {"x": -0.4, "torso": -12.0, "head": -15.0}, sin(p * PI))
 		"fim":
 			pass
 
@@ -1992,11 +2138,17 @@ func _draw() -> void:
 	elif not _act.is_empty() and int(_act["side"]) >= 0:
 		order = [1 - int(_act["side"]), int(_act["side"])]
 	# Quem sai do plano (zz) desce um pouco na tela: fica "na frente" do outro no chão.
-	for i: int in order:
-		var rg: Rig2D = rigs[i]
-		rg.draw(self, ox, _ground + float(rg.pose.get("zz", 0.0)) * _U * 0.35, _U, 1 if i == layered else 0)
-	if layered >= 0:
-		(rigs[layered] as Rig2D).draw(self, ox, _ground, _U, 2)
+	if not _sub_draw.is_empty() and replay.is_empty():
+		# Finalização: a cena diz quem passa por cima de quem, membro a membro.
+		for stp: Array in _sub_draw:
+			var rs: Rig2D = rigs[int(stp[0])]
+			rs.draw(self, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]))
+	else:
+		for i: int in order:
+			var rg: Rig2D = rigs[i]
+			rg.draw(self, ox, _ground + float(rg.pose.get("zz", 0.0)) * _U * 0.35, _U, 1 if i == layered else 0)
+		if layered >= 0:
+			(rigs[layered] as Rig2D).draw(self, ox, _ground, _U, 2)
 	_draw_trail(ox)
 	_draw_fx(ox)
 	_draw_front_fence(w, h)

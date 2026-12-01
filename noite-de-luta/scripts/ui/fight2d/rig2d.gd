@@ -902,7 +902,9 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 	return pts
 
 
-## `layer`: 0 tudo, 1 tudo menos o braço near, 2 só o braço e a perna near (abraço por trás).
+## `layer`: 0 tudo, 1 tudo menos o braço near, 2 só o braço e a perna near (abraço por trás),
+## 3 só o braço near, 4 só a perna near, 5 tudo menos o braço e a perna near, 6 só o braço far,
+## 7 só a perna far. As finalizações montam a cena em camadas com isso.
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0) -> void:
 	var j := joints(origin_x, ground_y, U)
 	var Uh: float = j["U"]
@@ -911,7 +913,7 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	_mp = PackedVector2Array()
 	_mc = PackedColorArray()
 	_mu = PackedVector2Array()
-	if layer != 2:
+	if layer in [0, 1, 5]:
 		_shadow(j, ground_y, Uh)
 	# Contorno escuro primeiro (separa os dois corpos quando se embolam), depois o desenho.
 	_ol = maxf(1.0, Uh * 0.05)
@@ -954,10 +956,17 @@ func _pass(j: Dictionary, layer: int) -> void:
 	var turn := s_lead * sin(deg_to_rad(32.0 - tw))
 	var sho := tn * (turn * 0.2 * Uh * chest_k)
 	var hpo := tn * (s_lead * sin(deg_to_rad(32.0 - tw * 0.6)) * 0.09 * Uh)
-	if layer == 2:
+	if layer in [2, 4]:
 		_leg(j, "nl", hpo, sk, 1.0, Uh)
 		_shorts_leg(j, "nl", hpo, 1.0, Uh)
+	if layer in [2, 3]:
 		_arm(j, "na", sho, sk, 1.0, Uh)
+	if layer == 6:
+		_arm(j, "fa", -sho, sk, FAR, Uh)
+	if layer == 7:
+		_leg(j, "fl", -hpo, sk, FAR, Uh)
+		_shorts_leg(j, "fl", -hpo, FAR, Uh)
+	if layer >= 2 and layer != 5:
 		return
 	_leg(j, "fl", -hpo, sk, FAR, Uh)
 	_shorts_leg(j, "fl", -hpo, FAR, Uh)
@@ -965,8 +974,9 @@ func _pass(j: Dictionary, layer: int) -> void:
 	_neck(j, sk, tn, Uh)
 	_torso(j, sk, tdir, tn, -turn, Uh)
 	_head(j, Uh, sk)
-	_leg(j, "nl", hpo, sk, 1.0, Uh)
-	_shorts_leg(j, "nl", hpo, 1.0, Uh)
+	if layer != 5:
+		_leg(j, "nl", hpo, sk, 1.0, Uh)
+		_shorts_leg(j, "nl", hpo, 1.0, Uh)
 	if layer == 0:
 		_arm(j, "na", sho, sk, 1.0, Uh)
 

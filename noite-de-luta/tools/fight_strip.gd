@@ -28,6 +28,7 @@ func _cases() -> Dictionary:
 			_b("passa", 0, "chao:montada:0"), {"wait": 2.0},
 			_b("passa", 0, "chao:costas:0"), {"wait": 2.0},
 		],
+		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
@@ -82,6 +83,39 @@ func _cases() -> Dictionary:
 	}
 
 
+var subs_arg := "mata_leao:t:costas"
+
+
+## Finalizações: "sub:t|b:posição[:fim|solta|sprawl]", separadas por vírgula. Cada uma parte da
+## posição de chão, encaixa e o outro escapa ("fim": bate; "solta": não encaixa; "sprawl": vem de
+## pegar o pescoço em pé). Quem ataca é o lutador 0.
+func _fins(spec: String) -> Array:
+	var out: Array = []
+	for item: String in spec.split(","):
+		var parts := item.split(":")
+		var sub := parts[0]
+		var on_top := parts.size() < 2 or parts[1] == "t"
+		var g := parts[2] if parts.size() > 2 else "guarda"
+		var how := parts[3] if parts.size() > 3 else ""
+		var pos := "chao:%s:%d" % [g, 0 if on_top else 1]
+		if how == "sprawl":
+			out.append(_b("pega_pescoco", 0, pos, {"sub": sub}))
+		else:
+			out.append(_b("passa", 0 if on_top else 1, pos))
+			out.append({"wait": 0.6})
+		out.append(_b("fin", 0, pos, {"sub": sub, "lock": how != "solta"}))
+		if how == "fim":
+			out.append(_b("fim", 0, pos, {"m": "FIN"}))
+			out.append({"wait": 3.0})
+		elif how != "solta":
+			out.append(_b("escapa", 1, pos, {"sub": sub}))
+		out.append({"wait": 0.5})
+		if how != "fim":
+			out.append(_b("levanta", 1, "solto"))
+			out.append({"wait": 0.5})
+	return out
+
+
 ## Uma queda por vez; depois de cada uma os dois levantam.
 func _tds(ks: Array) -> Array:
 	var out: Array = []
@@ -113,6 +147,7 @@ func _initialize() -> void:
 	var cols := 6
 	var scale := 0.5
 	var fem := false
+	var tones := false
 	var div := ""
 	var tail := 1.2
 	var from := 0
@@ -159,8 +194,12 @@ func _initialize() -> void:
 			ptypes = Array(a.substr(8).split(","))
 		elif a.begins_with("--only="):
 			only = a.substr(7)
+		elif a.begins_with("--subs="):
+			subs_arg = a.substr(7)
 		elif a == "--fem":
 			fem = true
+		elif a == "--tones":
+			tones = true
 	if div == "":
 		div = "F57" if fem else "M77"
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -179,6 +218,12 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	if tones:
+		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
+		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")
+		(st.rigs[1] as Rig2D).skin = Color("#7A4A2C")
+		(st.rigs[0] as Rig2D).shorts = Color("#1F4FA8")
+		(st.rigs[1] as Rig2D).shorts = Color("#D9A521")
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)
 	root.add_child(st)
