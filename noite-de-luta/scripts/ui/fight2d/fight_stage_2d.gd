@@ -131,6 +131,45 @@ const MOVES := {
 		[0.44, {"Ll_h": 88.0, "Ll_k": 2.0, "torso": -24.0, "head": 12.0, "x": 0.45, "Rl_h": -6.0, "Rl_k": 18.0, "La_s": 64.0, "La_e": 128.0}],
 		[0.64, {"Ll_h": 86.0, "Ll_k": 6.0, "torso": -22.0, "head": 12.0, "x": 0.42}],
 		[0.82, {"Ll_h": 96.0, "Ll_k": 100.0, "torso": -6.0}], [1.0, {}]],
+	# Soco de costas da mão (uraken): o cotovelo sobe apontando para o alvo e o antebraço chicoteia.
+	"backfist": [[0.0, {}], [0.2, {"La_s": 84.0, "La_e": 132.0, "tw": 20.0, "torso": 6.0, "x": 0.1}],
+		[0.44, {"La_s": 96.0, "La_e": 4.0, "Ra_s": 42.0, "Ra_e": 135.0, "tw": -30.0, "torso": 2.0, "head": 8.0, "x": 0.42, "Ll_h": 24.0, "Ll_k": 18.0}],
+		[0.6, {"La_s": 92.0, "La_e": 24.0, "tw": -20.0, "x": 0.36}], [0.86, {"La_s": 60.0, "La_e": 116.0}], [1.0, {}]],
+	# Superman: finge o chute com a perna de trás, ela volta chicoteando e o corpo voa com o direto.
+	"superman": [[0.0, {}], [0.16, {"Rl_h": 58.0, "Rl_k": 84.0, "crouch": 0.2, "torso": 4.0, "Ra_s": 40.0, "Ra_e": 132.0}],
+		[0.3, {"Rl_h": 36.0, "Rl_k": 92.0, "Ll_h": 10.0, "Ll_k": 40.0, "y": 0.5, "x": 0.5, "torso": 14.0, "Ra_s": 62.0, "Ra_e": 112.0, "tw": 20.0}],
+		[0.44, {"Rl_h": -62.0, "Rl_k": 58.0, "Ll_h": 24.0, "Ll_k": 52.0, "y": 0.75, "x": 1.05, "torso": 28.0, "tw": 52.0, "Ra_s": 98.0, "Ra_e": 4.0, "La_s": 42.0, "La_e": 122.0, "head": 10.0}],
+		[0.6, {"Rl_h": -48.0, "Rl_k": 42.0, "Ll_h": 20.0, "Ll_k": 30.0, "y": 0.35, "x": 0.95, "torso": 24.0, "tw": 44.0, "Ra_s": 94.0, "Ra_e": 12.0}],
+		[0.84, {"x": 0.4, "crouch": 0.28, "torso": 14.0}], [1.0, {}]],
+	# Joelhada voadora: dois passos, o joelho da frente sobe primeiro para dar altura e o de trás entra.
+	"joelhada_voadora": [[0.0, {}], [0.16, {"crouch": 0.42, "torso": 12.0, "x": 0.2}],
+		[0.3, {"Ll_h": 82.0, "Ll_k": 104.0, "y": 0.5, "x": 0.6, "torso": 0.0, "La_s": 80.0, "La_e": 60.0, "Ra_s": 76.0, "Ra_e": 66.0}],
+		[0.44, {"Rl_h": 112.0, "Rl_k": 130.0, "Ll_h": -10.0, "Ll_k": 62.0, "y": 1.15, "x": 1.1, "torso": -10.0, "tw": 26.0, "La_s": 96.0, "La_e": 30.0, "Ra_s": 92.0, "Ra_e": 36.0, "head": 4.0}],
+		[0.6, {"Rl_h": 100.0, "Rl_k": 120.0, "Ll_h": -6.0, "Ll_k": 40.0, "y": 0.7, "x": 1.05, "torso": -6.0, "La_s": 84.0, "La_e": 50.0, "Ra_s": 80.0, "Ra_e": 56.0}],
+		[0.84, {"x": 0.5, "crouch": 0.32, "torso": 10.0}], [1.0, {}]],
+	# Chute oblíquo: o joelho sobe e a sola desce de lado na coxa ou no joelho do outro, para parar a entrada.
+	"chute_obliquo": [[0.0, {}], [0.22, {"Ll_h": 72.0, "Ll_k": 84.0, "torso": -6.0, "La_s": 66.0, "La_e": 125.0}],
+		[0.44, {"Ll_h": 52.0, "Ll_k": 4.0, "torso": -16.0, "head": 8.0, "x": 0.25, "Rl_h": -6.0, "Rl_k": 20.0, "La_s": 62.0, "La_e": 128.0}],
+		[0.62, {"Ll_h": 50.0, "Ll_k": 10.0, "torso": -14.0, "x": 0.22}], [0.84, {"Ll_h": 62.0, "Ll_k": 72.0, "torso": -4.0}], [1.0, {}]],
+	# Chute giratório para trás (ushiro geri): gira no pé da frente, olha por cima do ombro, o joelho
+	# recolhe e o calcanhar sai reto. Entre 0,12 e 0,82 ele está de costas: os quadros desse trecho
+	# são escritos de costas (frente = longe do outro).
+	"chute_giratorio": [[0.0, {}], [0.11, {"tw": -30.0, "torso": 6.0, "head": -10.0, "x": 0.1, "crouch": 0.1}],
+		[0.13, {"torso": 14.0, "head": -30.0, "Rl_h": 30.0, "Rl_k": 100.0, "crouch": 0.2, "La_s": 46.0, "La_e": 110.0, "Ra_s": 30.0, "Ra_e": 100.0}],
+		[0.3, {"torso": 28.0, "head": -34.0, "Rl_h": 40.0, "Rl_k": 116.0, "crouch": 0.25, "x": -0.15}],
+		[0.46, {"torso": 46.0, "head": -30.0, "Rl_h": -92.0, "Rl_k": 2.0, "Ll_h": 6.0, "Ll_k": 8.0, "crouch": 0.1, "x": -0.45, "La_s": 52.0, "La_e": 110.0, "Ra_s": 24.0, "Ra_e": 90.0}],
+		[0.62, {"torso": 42.0, "head": -28.0, "Rl_h": -84.0, "Rl_k": 12.0, "x": -0.4}],
+		[0.81, {"torso": 16.0, "Rl_h": -20.0, "Rl_k": 70.0, "x": -0.15}],
+		[0.83, {"tw": 22.0, "crouch": 0.1}], [1.0, {}]],
+	# Chute rodado (gancho giratório): mesmo giro, mas a perna sobe esticada por fora e o calcanhar
+	# varre na altura da cabeça; o tronco deita para a frente para a perna subir.
+	"chute_rodado": [[0.0, {}], [0.11, {"tw": -34.0, "torso": 8.0, "head": -12.0, "x": 0.12, "crouch": 0.12}],
+		[0.13, {"torso": 24.0, "head": -34.0, "Rl_h": -30.0, "Rl_k": 40.0, "crouch": 0.15, "La_s": 40.0, "La_e": 90.0, "Ra_s": 50.0, "Ra_e": 100.0}],
+		[0.3, {"torso": 40.0, "head": -36.0, "Rl_h": -74.0, "Rl_k": 30.0, "x": -0.2}],
+		[0.46, {"torso": 54.0, "head": -30.0, "Rl_h": -128.0, "Rl_k": 4.0, "Ll_h": 4.0, "Ll_k": 4.0, "x": -0.42, "y": 0.05, "La_s": 30.0, "La_e": 60.0, "Ra_s": 60.0, "Ra_e": 100.0}],
+		[0.6, {"torso": 48.0, "head": -28.0, "Rl_h": -112.0, "Rl_k": 26.0, "x": -0.38}],
+		[0.81, {"torso": 18.0, "Rl_h": -30.0, "Rl_k": 60.0, "x": -0.1}],
+		[0.83, {"tw": 24.0, "crouch": 0.1}], [1.0, {}]],
 }
 ## Onde cada golpe encosta: [membro (L/R = da frente/de trás; a braço, l perna, k joelho, e cotovelo),
 ## instante do contato, lado da dobra]. No contato a luva (ou a canela) vai até o corpo do outro.
@@ -859,7 +898,7 @@ func _animate(dt: float) -> void:
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
 	var dirs: Array = tg[2]
-	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd", "pega_pescoco"]
+	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd", "pega_pescoco", "passa", "repoe", "raspa"]
 	var ap := 1.0 - exp(-(10.0 if fast else 4.5) * dt)
 	for i in 2:
 		if not (_raw[i] as Dictionary).is_empty():
@@ -1205,7 +1244,7 @@ func _holds(s: Dictionary, out: Array) -> void:
 			return
 		var tp := clampi(int(s["top"]), 0, 1)
 		var bt := 1 - tp
-		var e := 1.0 if bt == 0 else -1.0
+		var e := _ground_e(s)
 		var sc: Dictionary = SubScenes.SCENES.get("base_" + String(s["g"]), SubScenes.SCENES["base_guarda"])
 		var who := {"T": rigs[tp], "B": rigs[bt]}
 		var loose := 1.0
@@ -1291,12 +1330,12 @@ func _sub_stage(out: Array) -> void:
 	var s: Dictionary = _sub["s"]
 	var tp := clampi(int(s["top"]), 0, 1)
 	var bt := 1 - tp
-	var e := 1.0 if bt == 0 else -1.0
+	var e := _ground_e(s)
 	var ev := SubScenes.eval(String(_sub["key"]), p, String(s["g"]), lock)
 	var poses: Array = out[0]
 	var pxs: Array = out[1]
 	var dirs: Array = out[2]
-	var x0 := _cx - e * 0.8
+	var x0 := _ground_x0(s)
 	var idx := {"T": tp, "B": bt}
 	var att := String(ev["att"])
 	var dfn := "B" if att == "T" else "T"
@@ -1478,10 +1517,24 @@ static func ground_pair(g: String) -> Dictionary:
 	return {"B": B, "T": T, "off": t_off, "tf": tf}
 
 
+## Para que lado apontam as pernas de quem está por baixo. Cada um fica do seu lado do octógono;
+## nas costas, quem deu as costas vira para o outro lado (quem pegou continua do lado dele, atrás).
+func _ground_e(s: Dictionary) -> float:
+	var e := 1.0 if clampi(int(s["top"]), 0, 1) == 1 else -1.0
+	return -e if String(s["g"]) == "costas" else e
+
+
+## Onde fica o quadril de quem está por baixo. Nas costas ele vai um pouco para o lado dele, para
+## quem pegou as costas não precisar atravessar o octógono.
+func _ground_x0(s: Dictionary) -> float:
+	var e := _ground_e(s)
+	return _cx + e * 2.4 if String(s["g"]) == "costas" else _cx - e * 0.8
+
+
 func _ground_base(s: Dictionary) -> Array:
 	var tp := clampi(int(s["top"]), 0, 1)
 	var bt := 1 - tp
-	var dB := 1.0 if bt == 0 else -1.0
+	var dB := _ground_e(s)
 	var pair := ground_pair(String(s["g"]))
 	var poses := [{}, {}]
 	var pxs := [0.0, 0.0]
@@ -1492,7 +1545,7 @@ func _ground_base(s: Dictionary) -> Array:
 	if bool(s["cage"]):
 		target_cx = -dB * (ARENA - 4.0)
 	_cx = lerpf(_cx, target_cx, 0.02)
-	pxs[bt] = _cx - dB * 0.8
+	pxs[bt] = _ground_x0(s)
 	pxs[tp] = pxs[bt] + dB * float(pair["off"])
 	poses[bt] = pair["B"]
 	poses[tp] = pair["T"]
@@ -1790,6 +1843,19 @@ func _moves_for(k: String, r: Rig2D) -> Array:
 					d["x"] = float(d["x"]) * 1.9
 				if d.has("Ll_h"):
 					d["Ll_h"] = float(d["Ll_h"]) + 10.0
+	elif r.guard == "capoeira" and k in SPINS:
+		# Meia-lua de compasso: o tronco desce até as mãos tocarem a lona e a perna roda por cima.
+		keys = (MOVES["chute_rodado"] as Array).duplicate(true)
+		for kf: Array in keys:
+			if float(kf[0]) > 0.2 and float(kf[0]) < 0.7:
+				(kf[1] as Dictionary).merge({"torso": 86.0, "crouch": 0.32, "head": -40.0, "La_s": 18.0, "La_e": 4.0, "Ra_s": 34.0, "Ra_e": 8.0}, true)
+	elif r.guard == "thai" and k in ["chute_corpo", "chute_alto", "chute_baixo"]:
+		# Muay thai: o chute sai sem dobrar o joelho, com o quadril todo virado e na ponta do pé de apoio.
+		keys = keys.duplicate(true)
+		var hit2: Dictionary = keys[3][1]
+		hit2["tw"] = float(hit2.get("tw", 0.0)) + 10.0
+		hit2["y"] = float(hit2.get("y", 0.0)) + 0.08
+		(keys[2][1] as Dictionary)["Rl_k"] = 10.0
 	return keys
 
 
@@ -1853,17 +1919,14 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_gnp(pa, pd, p, b, ra, float(dirs[a]), rd)
 				return
 			var face := float(dirs[a])
-			if not (k in SPINS):
-				_contact(a, d, k, b, p, face, face, pa)
+			if k in SPINS and p > 0.12 and p < 0.82:
+				dirs[a] = -face
+			_contact(a, d, k, b, p, float(dirs[a]), face, pa)
 			if MOVES.has(k) and pos != "clinch":
 				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra), p)
 				_react(pd, rd, float(dirs[d]), b, p)
 				return
 			var e := _ext(p)
-			if k in SPINS:
-				if p > 0.12 and p < 0.82:
-					dirs[a] = -float(dirs[a])
-				_contact(a, d, k, b, p, float(dirs[a]), face, pa)
 			# Antecipação: recolhe um instante antes de soltar o golpe.
 			_add(pa, {"x": -0.22, "crouch": 0.08, "torso": -5.0}, smoothstep(0.0, 0.1, p) * (1.0 - smoothstep(0.12, 0.26, p)))
 			if CHAMBER.has(k):
@@ -1933,19 +1996,39 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_grab_p = p
 		"gnp":
 			_gnp(pa, pd, p, b, ra, float(dirs[a]), rd)
-		"passa", "repoe", "levanta":
-			_add(pa, {"crouch": 0.2, "torso": 10.0, "y": 0.25}, sin(p * PI))
+		"passa", "repoe":
+			_add(pa, {"torso": 8.0, "head": 6.0}, sin(p * PI))
+		"levanta":
+			_add(pa, {"crouch": 0.2, "torso": 10.0}, sin(p * PI))
 		"mat_return":
-			var w4 := sin(clampf(p / 0.6, 0.0, 1.0) * PI)
-			_add(pd, {"y": 1.2, "rot": 40.0}, w4)
-			_mix(pa, {"na_s": 95.0, "na_e": 60.0, "fa_s": 90.0, "fa_e": 70.0, "torso": 30.0}, w4)
-			if p > 0.55 and not bool(_act.get("slam", false)):
+			# O de baixo tenta levantar: senta, apoia a mão atrás e sobe um joelho; o outro abraça a
+			# cintura e devolve à lona (o corte acontece na virada, com o tranco).
+			if p < 0.55:
+				var u4 := smoothstep(0.0, 0.45, p)
+				_mix(pd, {"rot": 26.0, "torso": 22.0, "head": 8.0, "nl_h": 78.0, "nl_k": 96.0, "fl_h": 40.0, "fl_k": 30.0, "na_s": -20.0, "na_e": 20.0, "fa_s": 50.0, "fa_e": 70.0}, u4)
+				_mix(pa, {"torso": 46.0, "head": 10.0}, u4)
+				var whom := {"A": ra, "D": rd}
+				_ik.append({"who": whom, "gr": ["A", "na", "D", "belly", 0.0, 0.0, -1.0], "e": float(dirs[a]), "w": u4, "direct": true})
+				_ik.append({"who": whom, "gr": ["A", "fa", "D", "back", 0.0, -0.3, -1.0], "e": float(dirs[a]), "w": u4, "direct": true})
+			elif not bool(_act.get("slam", false)):
 				_act["slam"] = true
 				_shake = 0.5
+				_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 0.8})
 		"raspa":
-			var w5 := sin(p * PI)
-			_add(pa, {"y": 0.5, "rot": -25.0}, w5)
-			_add(pd, {"y": 0.9, "rot": 35.0}, w5)
+			# Raspagem: o de baixo sobe o quadril e empurra com as pernas; o de cima perde a base e
+			# tomba para a frente. Na virada (corte) quem raspou já aparece por cima.
+			if p < 0.5:
+				var u5 := smoothstep(0.0, 0.5, p)
+				_add(pa, {"y": 0.3, "nl_h": 22.0, "fl_h": 18.0, "head": -10.0}, u5)
+				_add(pd, {"rot": 36.0, "torso": 16.0, "head": 14.0, "na_s": 30.0, "fa_s": 30.0}, u5)
+			else:
+				var w5 := 1.0 - smoothstep(0.5, 0.85, p)
+				_add(pa, {"torso": 14.0, "y": 0.15}, w5)
+				_add(pd, {"head": -12.0, "na_s": 20.0, "fa_s": 20.0}, w5)
+				if not bool(_act.get("slam", false)):
+					_act["slam"] = true
+					_shake = maxf(_shake, 0.3)
+					_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 0.7})
 		"fin":
 			if _sub.is_empty():
 				_submission(pa, pd, p, b, s)

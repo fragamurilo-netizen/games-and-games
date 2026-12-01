@@ -1,5 +1,22 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 21 de 01/12/2026: artes marciais de verdade na luta 2D (APK 1.5.0)
+
+O dono: "A jogabilidade me parece um pouco estranha e os desenhos não estão bons [...] é necessário estudar os movimentos das artes marciais envolvidas (karatê, judô, jiu jitsu, Muay-thai, Boxe e etc)" e "Muito mais realismo, muito mais profundidade nos movimentos e nas lutas, que reproduzam de vdd TODOS os estilos marciais, incluindo finalizaçoes". Só a luta 2D mudou; o motor (`fight_engine.gd`), as telas e os textos ficaram iguais (nada novo para traduzir).
+
+- **Golpes quadro a quadro** (`FightStage2D.MOVES`): cada golpe é uma lista de `[instante, pose]` como se ensina na academia (pé que gira, quadril, ombro, mão que volta para o queixo). Todos os golpes em pé têm quadros, inclusive backfist, superman, joelhada voadora, oblíquo, giratório e rodado. Nos giros o lutador fica de costas entre 0,12 e 0,82 do lance: os quadros desse trecho são escritos de costas. `_moves_for` troca os quadros por escola (karatê e taekwondo dobram o joelho alto e avançam no soco; muay thai chuta de perna reta na ponta do pé; capoeira troca os giros pela meia-lua de compasso).
+- **Contato** (`CONTACT`, `_contact`): no instante do contato a luva, a canela, o joelho ou o cotovelo vai por cinemática inversa até o ponto do corpo do outro (queixo, costelas, coxa, panturrilha); bloqueado, para na guarda ou na canela dele. `_planned` calcula desde o começo do golpe o passo que falta para alcançar (`_act["reach"]`).
+- **Defesa por escola** (`_defense`, `_react`): boxe esquiva e faz o pêndulo, holandês fecha a guarda, muay thai recua o tronco e apara com a canela, karatê e taekwondo saem do alcance ou aparam, capoeira desce na esquiva, quem vem da luta agarrada muda de nível.
+- **Quedas** (`TD_*`, `_takedown`): double e single com entrada de nível e as mãos atrás dos joelhos ou na perna; projeções de judô (quadril, seoi, uchi mata, trip) de costas, com pegada na gola e na manga. A queda da projeção é um corte seco (`_snap`).
+- **Chão** (`scripts/ui/fight2d/sub_scenes.gd`, classe `SubScenes`): cada posição (`base_guarda`, `base_meia`, `base_lateral`, `base_montada`, `base_costas`) e cada finalização é uma cena com quadros para quem está por cima (`T`) e por baixo (`B`), lista de pegadas (`grab`), aperto que pulsa (`sq`), batida (`tap`) e ordem de desenho por membro (`draw`, camadas 0 a 7 do `Rig2D.draw`). São 23 cenas de finalização mais as espelhadas de perna; `SubScenes.key_for` escolhe a cena pelo golpe do motor, por quem ataca e pela posição. O eixo da cena é `_ground_e` (para onde apontam as pernas de quem está embaixo); nas costas quem deu as costas vira para o outro lado, e ao levantar ele se vira em vez de atravessar o outro.
+- **Pegadas** (`_ik`, `_apply_ik`, `SubScenes.apply_grab`): formato `[quem, membro, em quem ou "mat", junta, dx, dy, dobra, t0]`. As da posição entram e saem aos poucos (`_holds`); as da cena e as do golpe têm peso direto. `"nk"/"fk"` leva só o joelho ao alvo e `"ne"/"fe"` só o cotovelo. A pose crua das molas é guardada em `_raw` e devolvida no quadro seguinte, então a cinemática nunca entra na mola.
+- **Clinch**: plum com as duas mãos na nuca, ou nuca e costas; quem bate solta só o braço do golpe.
+- **Transições**: raspagem (quadril sobe, o de cima tomba, corte), mat return (o de baixo senta para levantar e é puxado pela cintura), passagem e reposição mais rápidas e sem flutuar.
+- **Rig** (`Rig2D.joints`): pé que ficaria abaixo da lona deita seguindo a canela (ajoelhado, sentado, de bruços).
+- **Ferramentas**: `tools/pose_lab.gd` desenha as cenas de `SubScenes` numa régua em U, sem molas (`--only=base_guarda,armbar_t --ps=0.3,1.0 --u=62`). `tools/fight_strip.gd` ganhou `--peak`, `--ptype`, `--only`, `--tones`, `--ba/--bb`, `--sw/--sh` e os casos `fins` (`--subs="triangulo:b:guarda:fim,..."`), `quedas`, `golpes`, `golpes2`, `defesas`, `trans`.
+
+**Não feito**: a anaconda no chão usa a cena do d'arce; o cem quilos é desenhado como kesa gatame (o boneco é de perfil e não deita atravessado); depois da projeção o derrubado aparece de bruços um instante antes da guarda; sons continuam os mesmos; nada testado em celular de verdade.
+
 ## Rodada 20 de 25/11/2026: retoque na luta, nos bonecos e atalhos (APK 1.4.1)
 
 O dono: "Acho que podemos dar mais um retoque em todo o jogo e nas animações e lutas" e depois "Caprichar bastante nos bonecos 2d e em mecanicas de qualidade de vida".

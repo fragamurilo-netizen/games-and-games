@@ -31,7 +31,16 @@ func _cases() -> Dictionary:
 		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
+		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
 		"defesas": _misses(),
+		"trans": [
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
+			_b("raspa", 1, "chao:guarda:1"), {"wait": 0.9},
+			_b("passa", 1, "chao:lateral:1"), {"wait": 0.8},
+			_b("repoe", 0, "chao:meia:1"), {"wait": 0.8},
+			_b("mat_return", 1, "chao:costas:1"), {"wait": 0.9},
+			_b("levanta", 0, S), {"wait": 0.8},
+		],
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
 		"troca": [
 			_b("estudo", 0, S, {"t": 2.0, "dist": 0}),
@@ -146,7 +155,7 @@ func _misses() -> Array:
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
-		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal"] else ("leg" if k == "chute_baixo" else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
 		out.append({"wait": 0.7})
 	return out
 
