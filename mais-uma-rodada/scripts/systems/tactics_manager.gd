@@ -383,3 +383,46 @@ static func forecast(world: GameWorld, club: Club, f: Fixture, sheet: TeamSheet 
 		"sectors": [m, t],
 		"opp": opp, "opp_sheet": os, "home": home,
 	}
+
+
+## A previsão como o auxiliar enxerga: com margem de erro que depende do estudo dele (auxiliar
+## melhor e mais treino tático erram menos). O erro é fixo para o mesmo jogo e o mesmo plano, então
+## mexer e voltar dá a mesma leitura; mudança pequena pode parecer melhor ou pior do que é.
+## {win, draw, loss, band (meia largura da faixa), duels: [-1 deles, 0 parelho, 1 nosso] x3, bars: [[nós, eles] x3]}
+static func read_forecast(world: GameWorld, club: Club, f: Fixture, fc: Dictionary, sheet: TeamSheet = null) -> Dictionary:
+	sheet = sheet if sheet != null else club.sheet
+	var miss := 1.0 - TacticalScout.study(world, club)
+	var fx := [f.slot, f.home, f.away, world.year]
+	var sig := [sheet.formation, sheet.mentality, sheet.style, sheet.intensity, sheet.line, sheet.pressing, sheet.width, sheet.deep_values(), sheet.starters]
+	var u := func(salt: Variant) -> float: return float(absi(hash([fx, salt])) % 2001) / 1000.0 - 1.0
+	var bias := float(u.call("vies")) * miss * 0.10
+	var noise := float(absi(hash([fx, sig])) % 2001) / 1000.0 - 1.0
+	var shift := bias + noise * miss * 0.06
+	var win := clampf(float(fc["win"]) + shift, 0.02, 0.96)
+	var loss := clampf(float(fc["loss"]) - shift * 0.7, 0.02, 0.96)
+	var draw := maxf(0.04, 1.0 - win - loss)
+	var t := win + draw + loss
+	var duels: Array = []
+	var bars: Array = []
+	var sec: Array = fc["sectors"]
+	var pairs := [["att", "def"], ["mid", "mid"], ["def", "att"]]
+	for i in 3:
+		var a := float(sec[0][pairs[i][0]]) + float(u.call(["a", i])) * miss * 4.0
+		var b := float(sec[1][pairs[i][1]]) + float(u.call(["b", i])) * miss * 4.0
+		duels.append(1 if a - b > 3.0 else (-1 if b - a > 3.0 else 0))
+		bars.append([maxf(1.0, a - 30.0), maxf(1.0, b - 30.0)])
+	return {"win": win / t, "draw": draw / t, "loss": loss / t, "band": 0.04 + miss * 0.08, "duels": duels, "bars": bars}
+
+
+## Veredito curto da leitura: quem é favorito.
+static func verdict(read: Dictionary) -> String:
+	var d := float(read["win"]) - float(read["loss"])
+	if d > 0.3:
+		return "Somos favoritos"
+	if d > 0.1:
+		return "Leve vantagem nossa"
+	if d >= -0.1:
+		return "Jogo parelho"
+	if d >= -0.3:
+		return "Leve vantagem deles"
+	return "Eles são favoritos"
