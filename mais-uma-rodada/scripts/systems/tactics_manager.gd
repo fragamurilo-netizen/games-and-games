@@ -338,3 +338,48 @@ static func ai_deep(world: GameWorld, club: Club, sheet: TeamSheet, ph: Dictiona
 		sheet.corners = 1
 	elif sheet.corners == 0 and h >= 184.0 and roll < 0.6:
 		sheet.corners = 2
+
+
+# ---------------------------------------------------------------------------
+# Prancheta: o próximo jogo no papel, com a escalação e o plano atuais
+# ---------------------------------------------------------------------------
+
+## Como o adversário deve vir (escalação dele e o plano que a filosofia do clube indica para este
+## jogo, sem o estudo do nosso plano). Cópia: o time dele não muda.
+static func expected_opponent_sheet(world: GameWorld, opp: Club, vs: Club, opp_home: bool) -> TeamSheet:
+	var sheet: TeamSheet
+	if opp.sheet != null and opp.sheet.starters.size() >= 11 and DatabaseManager.has_formation(opp.sheet.formation):
+		sheet = opp.sheet.duplicate_sheet()
+	else:
+		sheet = TeamSheet.new()
+		sheet.formation = ClubAI.choose_formation(world, opp)
+		sheet.starters = ClubAI.best_eleven(world, opp, sheet.formation)
+	if not world.is_user_club(opp.id):
+		ClubPhilosophy.apply_match_plan(world, opp, vs, opp_home, sheet, false)
+	return sheet
+
+
+## O próximo jogo do clube no papel: {win, draw, loss, xg: [nós, eles], poss (nossa), sectors, opp}.
+## sectors: [nossos setores, os deles] ({att, mid, def, gk, fin}, a força de cada um no motor).
+## Vazio se não há jogo marcado ou falta gente para escalar.
+static func forecast(world: GameWorld, club: Club, f: Fixture, sheet: TeamSheet = null) -> Dictionary:
+	if f == null or club.sheet == null:
+		return {}
+	sheet = sheet if sheet != null else club.sheet
+	var opp := world.club(f.opponent_of(club.id))
+	if opp == null:
+		return {}
+	var home := f.home == club.id
+	var os := expected_opponent_sheet(world, opp, club, not home)
+	var ctx := {"neutral": f.neutral, "competition": f.comp, "derby": club.is_rival(opp.id) or opp.is_rival(club.id)}
+	var pv := QuickMatch.preview(world, club if home else opp, opp if home else club, sheet if home else os, os if home else sheet, ctx)
+	var me := 0 if home else 1
+	var sec: Array = pv["sectors"]
+	var m: Dictionary = sec[me]
+	var t: Dictionary = sec[1 - me]
+	return {
+		"win": float(pv["win"] if home else pv["loss"]), "draw": float(pv["draw"]), "loss": float(pv["loss"] if home else pv["win"]),
+		"xg": [float(pv["xg"][me]), float(pv["xg"][1 - me])], "poss": float(pv["poss"]) if home else 1.0 - float(pv["poss"]),
+		"sectors": [m, t],
+		"opp": opp, "opp_sheet": os, "home": home,
+	}

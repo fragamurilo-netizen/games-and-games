@@ -225,8 +225,10 @@ static func _ai_clubs(world: GameWorld) -> Array:
 ## Última data de liga antes de a janela fechar ("deadline day").
 static func _is_deadline(world: GameWorld) -> bool:
 	var end := world.window_end_day()
+	# Fim de semana de estadual também é data de mercado (janela de janeiro do calendário de ano civil):
+	# sem contar esses, toda data da janela parecia o último dia (mais tentativas e vendedor mais duro).
 	for i in range(world.current_day() + 1, end + 1):
-		if world.season.is_weekend(i):
+		if world.season.is_weekend(i) or world.season.is_state_weekend(i):
 			return false
 	return true
 
