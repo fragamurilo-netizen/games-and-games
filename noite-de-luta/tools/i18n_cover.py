@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, "tools")
 import i18n_check  # noqa: E402
 
-TOK = re.compile(r"%(?:\.\d+)?[sdf]|\{[A-Za-z_][A-Za-z0-9_]*\}")
+TOK = re.compile(r"%[+0-9]*(?:\.\d+)?[sdf]|\{[A-Za-z_][A-Za-z0-9_]*\}")
 WORD = re.compile(r"[^\W\d_]+")
 AFFIX = re.compile(r"^(.*?)( [-+]?[\d.,%]+| \([^()]*\)|[.!?:…]+)$")
 
@@ -33,7 +33,7 @@ class Matcher:
                 rx += re.escape(lit)
                 lits += " " + lit
                 t = m.group(0)
-                rx += r"(-?[\d.,]+)" if t in ("%d",) or t.endswith("f") and t.startswith("%") else "(.*?)"
+                rx += r"([-+−]?[\d.,]+)" if t.startswith("%") and t[-1] in "df" else "(.*?)"
                 last = m.end()
             rx += re.escape(k[last:].replace("%%", "%")) + "$"
             lits += " " + k[last:]

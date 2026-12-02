@@ -4195,7 +4195,7 @@
 	"Quarto com beliches": "Zimmer mit Stockbetten",
 	"Casa dos atletas": "Haus der Athleten",
 	"Alojamento com refeitório": "Unterkunft mit Kantine",
-	"Academia de bairro": "Kiezgym",
+	"Academia de bairro": "Stadtteil-Gym",
 	"Academia de luta": "Kampfsportgym",
 	"Centro de treinamento": "Trainingszentrum",
 	"Centro de alto rendimento": "Hochleistungszentrum",
@@ -4204,7 +4204,7 @@
 	"Falta caixa: a obra custa %s.": "Zu wenig Geld: der Umbau kostet %s.",
 	"Obra: %s": "Umbau: %s",
 	"Começou a obra na %s: %s, pronta em %s.": "Umbau bei %s gestartet: %s, fertig in %s.",
-	"Obra pronta: %s. A %s agora é %s.": "Umbau fertig: %s. %s ist jetzt %s.",
+	"Obra pronta: %s. A %s agora é %s.": "Umbau fertig: %s. %s ist jetzt ein %s.",
 	"+%d alunos atendidos, mensalidade %+d%%": "+%d Schüler mehr, Beitrag %+d%%",
 	"A casa atende só o que o staff dá conta": "Nur so viele Schüler, wie der Staff schafft",
 	"Treino técnico e camp rendem %+d%%": "Techniktraining und Camp %+d%%",
@@ -4217,7 +4217,7 @@
 	"Estrangeiro e gente de outra cidade pensam duas vezes": "Ausländer und Auswärtige überlegen zweimal",
 	"Cria da casa: treinou aqui como aluno.": "Eigengewächs: hat hier als Schüler trainiert.",
 	"Da mesma cidade da academia: assina mais fácil.": "Aus derselben Stadt wie das Gym: unterschreibt leichter.",
-	"Conterrâneo: assina mais fácil.": "Landsmann: unterschreibt leichter.",
+	"Conterrâneo: assina mais fácil.": "Aus deinem Land: unterschreibt leichter.",
 	"Vem de fora e a academia não tem alojamento.": "Kommt von weit her, und das Gym hat keine Unterkunft.",
 	"Vem de fora: o alojamento ajuda.": "Kommt von weit her: die Unterkunft hilft.",
 	"%s assina com %s: %d lutas, %d%% de comissão.": "%s unterschreibt bei %s: %d Kämpfe, %d%% Provision.",
@@ -4236,5 +4236,9 @@
 	"Obra começou: %s.": "Umbau gestartet: %s.",
 	"Uma obra por vez: a próxima começa quando esta acabar.": "Ein Umbau nach dem anderen: der nächste startet, wenn dieser fertig ist.",
 	"Todos os países": "Alle Länder",
-	"Conterrâneos": "Landsleute"
+	"Conterrâneos": "Landsleute",
+	"Team Ferro e Fuoco": "Team Ferro e Fuoco",
+	"Accademia Ferro e Fuoco": "Accademia Ferro e Fuoco",
+	"Palestra Ferro e Fuoco": "Palestra Ferro e Fuoco",
+	"sem.": "Wo."
 }

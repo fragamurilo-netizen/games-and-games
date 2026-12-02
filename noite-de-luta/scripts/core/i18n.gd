@@ -137,7 +137,33 @@ static func _build(code: String) -> PatternTranslation:
 	t.locale = _LOCALES[code]
 	t.lang = code
 	t.load_entries(parsed)
+	t.people = _people_names()
 	return t
+
+
+## Nomes e sobrenomes que o gerador usa (data/names): a tradução não mexe neles dentro das frases.
+static var _people: Dictionary = {}
+
+
+static func _people_names() -> Dictionary:
+	if _people.is_empty():
+		for path: String in ["res://data/names/names.json", "res://data/names/fight_names.json"]:
+			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if not j is Dictionary:
+				continue
+			var cult: Dictionary = (j as Dictionary).get("cultures", {})
+			for c in cult:
+				if cult[c] is Dictionary:
+					for list in ["first", "last", "compound"]:
+						for n in (cult[c] as Dictionary).get(list, []):
+							_people[String(n)] = true
+			var fem: Variant = (j as Dictionary).get("female", {})
+			if fem is Dictionary:
+				for c in fem:
+					if fem[c] is Array:
+						for n in fem[c]:
+							_people[String(n)] = true
+	return _people
 
 
 static func note_miss(src: String) -> void:

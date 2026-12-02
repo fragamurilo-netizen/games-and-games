@@ -46,6 +46,8 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var n := UIKit.label(f.short_name(), "H3")
+		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var sub := UIKit.label("%s · %s" % [w.rank_text(f), f.record_text()], "Small")
 		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

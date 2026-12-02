@@ -226,6 +226,8 @@ func _build_board(w: GameWorld) -> void:
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var n := UIKit.label(f.short_name(), "H3")
+		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var rk := w.rank_text(f)
 		var sub := UIKit.label("Sua equipe" if i == _side else ("%s · %s" % [rk, f.record_text()] if rk != "Sem ranking" else f.record_text()), "Meta")

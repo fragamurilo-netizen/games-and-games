@@ -9,7 +9,8 @@ extends Translation
 ## "[[masc|fem]]" na tradução escolhe pela concordância que o português marcou com {o}, {a},
 ## {ao} ou {um} (o trecho capturado é "o"/"a", "ão"/"ã", "um"/"uma").
 
-const _TOKEN := "%(?:\\.\\d+)?[sdf]|\\{[A-Za-z_][A-Za-z0-9_]*\\}"
+## "%s", "%d", "%.1f" e também os com sinal ou largura ("%+d", "%02d").
+const _TOKEN := "%[+0-9]*(?:\\.\\d+)?[sdf]|\\{[A-Za-z_][A-Za-z0-9_]*\\}"
 const _CACHE_MAX := 6000
 ## Moldes com até tantas letras fixas são fracos (ver `_lookup_uncached`).
 const _WEAK_LETTERS := 3
@@ -33,7 +34,7 @@ var _by_word: Dictionary = {}
 var _by_word_upper: Dictionary = {}
 var _cache: Dictionary = {}
 var _token_re := RegEx.create_from_string(_TOKEN)
-var _target_re := RegEx.create_from_string("%(?:\\.\\d+)?[sdf]|\\{[A-Za-z0-9_]+\\}")
+var _target_re := RegEx.create_from_string("%[+0-9]*(?:\\.\\d+)?[sdf]|\\{[A-Za-z0-9_]+\\}")
 var _letter_re := RegEx.create_from_string("\\p{L}")
 var _word_re := RegEx.create_from_string("\\p{L}+")
 var _ordinal_re := RegEx.create_from_string("(\\d+)[ºª]")
@@ -41,6 +42,9 @@ var _lead_num_re := RegEx.create_from_string("^([-+]?[\\d.,%]+ )(\\p{L}.*)$")
 var _punct_re := RegEx.create_from_string("^(.*?)([.!?:…]+)$")
 var _affix_re := RegEx.create_from_string("^(.*?)( [-+]?[\\d.,%]+| \\([^()]*\\)|[.!?:…]+)$")
 var _pattern_count := 0
+## Nomes e sobrenomes dos lutadores (I18n preenche): dentro de uma frase nunca se traduzem, mesmo
+## quando são também uma palavra do jogo ("Cruz", "Mercado", "Moreno", "Marco").
+var people: Dictionary = {}
 var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
 
 
@@ -63,8 +67,11 @@ func load_entries(entries: Dictionary) -> void:
 		if lf != src and not _exact_lower_first.has(lf):
 			_exact_lower_first[lf] = src
 		if has_tok:
-			_add_pattern(src, dst, false)
-			_add_pattern(src, dst, true)
+			# Molde de nome com duas formas ("Файт-клуб «{w}»|{w} Fight Club"): a segunda vale quando
+			# a palavra do nome não tem tradução (equipe estrangeira fica inteira no alfabeto dela).
+			var alt := String(_forms[src][1]) if _forms.has(src) and (_forms[src] as PackedStringArray).size() > 1 else ""
+			_add_pattern(src, dst, false, alt)
+			_add_pattern(src, dst, true, alt)
 	# Moldes mais longos primeiro: o mais específico vence.
 	for idx: Dictionary in [_by_word, _by_word_upper]:
 		for w in idx:
@@ -122,7 +129,9 @@ func _lookup_uncached(src: String, depth: int) -> String:
 		if hl != null:
 			return _cap_first(hl)
 	elif _exact_lower_first.has(src):
-		return _low_first(_exact[_exact_lower_first[src]])
+		# Em alemão o substantivo guarda a maiúscula no meio da frase ("ein Kampfsportgym").
+		var th := String(_exact[_exact_lower_first[src]])
+		return th if lang == "de" else _low_first(th)
 	if _letter_re.search(src) == null:
 		return ""
 	# Texto com quebra de linha: cada linha sozinha.
@@ -267,7 +276,7 @@ func _join_sentences(parts: PackedStringArray) -> String:
 	return out
 
 
-func _add_pattern(src: String, dst: String, upper: bool) -> void:
+func _add_pattern(src: String, dst: String, upper: bool, alt: String = "") -> void:
 	var rx := "^"
 	var names: Array = []
 	var last := 0
@@ -284,10 +293,8 @@ func _add_pattern(src: String, dst: String, upper: bool) -> void:
 		raw += lit
 		var tok := m.get_string()
 		names.append(tok)
-		if tok == "%d":
-			rx += "(-?[\\d.,]+)"
-		elif tok.ends_with("f"):
-			rx += "(-?[\\d.,]+)"
+		if tok.begins_with("%") and (tok.ends_with("d") or tok.ends_with("f")):
+			rx += "([-+−]?[\\d.,]+)"
 		elif tok in _GENDER_TOKENS:
 			rx += "(\\p{L}{0,4})"
 		else:
@@ -320,13 +327,15 @@ func _add_pattern(src: String, dst: String, upper: bool) -> void:
 			letters += 1
 	# "ord": no empate de tamanho vence o molde que veio antes no catálogo ("Desafio {c}" antes de "Desafio {w}").
 	_pattern_count += 1
-	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS, "ord": _pattern_count})
+	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS, "ord": _pattern_count, "alt": alt})
 
 
 func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 	var names: Array = p["names"]
 	var groups: Array = []
 	var fem := false
+	var named := false
+	var hit := false
 	for i in names.size():
 		var g := m.get_string(i + 1)
 		if names[i] in _GENDER_TOKENS or (g.length() <= 2 and g in ["a", "o", "ã", "ão"]):
@@ -336,19 +345,28 @@ func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 			groups.append(g)
 			continue
 		if _NAME_TOKENS.has(names[i]):
-			var nk := String(_NAME_TOKENS[names[i]]) + g
-			var tb := exact(nk)
-			if tb == "" and g == g.to_upper():
-				tb = String(_exact_upper.get(nk.to_upper(), ""))
+			# Nome próprio: a chave do contexto dele, a do outro (cidade no lugar da palavra em
+			# "{w} MMA") ou a chave exata ("Tóquio"). Nunca moldes nem pedaços: "Ferro e Fuoco"
+			# não vira "Ferro and Fuoco". Sem chave, fica como está.
+			named = true
+			var tb := _name_word(String(_NAME_TOKENS[names[i]]), g)
 			if tb != "":
-				groups.append(tb)
-				continue
+				# Chave que devolve a mesma palavra ("marca|Bulldog") não conta como tradução.
+				hit = hit or tb != g
+				g = tb
+			groups.append(g)
+			continue
+		if people.has(g):
+			groups.append(g)
+			continue
 		if depth < 4 and not g.is_valid_int() and _letter_re.search(g) != null:
 			var tg := lookup(g, depth + 1)
 			if tg != "":
 				g = tg
 		groups.append(g)
 	var target: String = p["target"]
+	if named and not hit and String(p["alt"]) != "":
+		target = p["alt"]
 	if target.contains("[["):
 		target = _gender(target, fem)
 	var out := ""
@@ -378,6 +396,16 @@ func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 		out += val
 		last = tm.get_end()
 	return (out + target.substr(last)).replace("%%", "%")
+
+
+func _name_word(ctx: String, g: String) -> String:
+	for c: String in [ctx, "cidade|" if ctx == "marca|" else "marca|", ""]:
+		var out := exact(c + g)
+		if out == "" and g == g.to_upper() and g != g.to_lower():
+			out = String(_exact_upper.get((c + g).to_upper(), ""))
+		if out != "":
+			return out
+	return ""
 
 
 func _gender(text: String, fem: bool) -> String:

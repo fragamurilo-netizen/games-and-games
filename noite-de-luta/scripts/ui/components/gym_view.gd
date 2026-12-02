@@ -59,7 +59,7 @@ func _draw() -> void:
 	draw_rect(Rect2(bx + bw * 0.12, sign_y, bw * 0.76, sign_h), Color("#141312") if not lit else c1.darkened(0.35))
 	var font := get_theme_font(&"font", &"Title")
 	var fs := int(clampf(sign_h * 0.62, 10.0, 26.0))
-	var nm := team.name.to_upper()
+	var nm := I18n.t(team.name).to_upper()
 	draw_string(font, Vector2(bx + bw * 0.12, sign_y + sign_h * 0.5 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_CENTER, bw * 0.76, fs,
 		gold if lit else UIColors.D_MUTED)
 	if lit:

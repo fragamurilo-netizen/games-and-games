@@ -78,12 +78,16 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	v.anchor_bottom = 1.0
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var over := UIKit.label(f.nickname if f.nickname != "" else f.first, "Kicker")
+	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+	over.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	over.uppercase = true
 	over.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if f.nickname == "":
 		over.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(over)
 	var nm := UIKit.label(f.short_name(), "Big")
+	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	nm.uppercase = true
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

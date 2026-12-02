@@ -435,6 +435,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if big:
 			var first := UIKit.label(f.nickname if f.nickname != "" else f.first, "Caps")
+			# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+			first.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			first.uppercase = true
 			first.horizontal_alignment = al
 			first.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -442,6 +444,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 				first.add_theme_color_override(&"font_color", UIColors.GOLD)
 			v.add_child(first)
 		var n := UIKit.label(f.short_name(), "Title" if px >= 126 else "Section")
+		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.horizontal_alignment = al
 		n.clip_text = true
 		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
