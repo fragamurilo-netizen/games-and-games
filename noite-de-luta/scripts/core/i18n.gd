@@ -85,6 +85,22 @@ static func tc(ctx: String, text: String) -> String:
 	return out if out != "" else t(text)
 
 
+## Só a chave com contexto "ctx|texto"; sem ela o texto volta como veio (e segue para a tradução
+## comum do Control, se for o caso). "nivel|Médio" (volume, ritmo) contra "Médio" (o peso).
+static func ctx(c: String, text: String) -> String:
+	var table: PatternTranslation = _tables.get(lang, null)
+	if lang == DEFAULT or table == null:
+		return text
+	var out := table.exact(c + "|" + text)
+	return out if out != "" else text
+
+
+## Palavra de marca (nome de equipe, organização ou arena): só a chave "marca|palavra", nunca o
+## sentido comum ("Samurai" o coque, "Âncora" a barba). Sem chave, fica como está.
+static func brand(word: String) -> String:
+	return ctx("marca", word)
+
+
 ## Formas da tradução separadas por "|" no catálogo ([texto] se não houver tradução).
 static func forms(text: String) -> PackedStringArray:
 	var table: PatternTranslation = _tables.get(lang, null)

@@ -39,7 +39,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	t.nation = nation
 	var cities: Array = DataDB.cities(nation)
 	t.city = city if city != "" else (String((cities[0] as Array)[0]) if not cities.is_empty() else "")
-	t.arena = arena if arena != "" else ("Arena %s" % t.city if t.city != "" else "")
+	t.arena = arena if arena != "" else (IdentityGen.default_arena(t.city) if t.city != "" else "")
 	t.color1 = c1
 	t.color2 = c2
 	t.reputation = 55.0

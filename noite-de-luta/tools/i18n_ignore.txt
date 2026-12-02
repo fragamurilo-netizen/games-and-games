@@ -169,3 +169,30 @@ flat top
 Noto Sans
 noto
 belts
+# 1.6.0: siglas barradas, sementes de sorteio, ids de escudo, de membros do boneco e de estado
+SS
+SA
+KKK
+SSS
+%s em %s.
+luta da liga
+liga antes do jogo
+depois da liga
+ex-campeão
+clássico
+octógono
+hexágono
+flâmula
+La
+Ra
+Le
+Rk
+Rl
+Ll
+B
+T
+Ll_h
+Rl_k
+A
+random
+typed

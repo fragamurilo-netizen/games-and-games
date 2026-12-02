@@ -39,7 +39,7 @@ func refresh() -> void:
 		sound.add_child(UIKit.label("Volume", "Muted"))
 		var items: Array = []
 		for v: Array in VOLUMES:
-			items.append([str(v[0]), String(v[1])])
+			items.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
 		sound.add_child(UIKit.segment(items, str(_volume_step()), func(k: String):
 			AppSettings.sfx_volume = int(k)
 			AppSettings.save_settings()

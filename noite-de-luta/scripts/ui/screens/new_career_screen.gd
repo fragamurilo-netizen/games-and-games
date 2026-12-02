@@ -27,6 +27,8 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Nova carreira"
 	show_nav = false
 	_rng.randomize()
+	# O nome vai para um campo de texto, que não é traduzido sozinho: já nasce no idioma do jogo.
+	_name = I18n.t(_name)
 
 
 func refresh() -> void:
@@ -36,7 +38,7 @@ func refresh() -> void:
 		if k == _role:
 			return
 		_role = k
-		_name = "Liga Global de Combate" if k == "presidente" else "Equipe Nova Era"
+		_name = I18n.t("Liga Global de Combate" if k == "presidente" else "Equipe Nova Era")
 		_funds = 1
 		refresh()))
 	c.add_child(UIKit.label("Dono de uma academia: contrata, treina, aceita lutas e leva alguém até o cinturão." if not pres else "Presidente da liga de elite: marca as noites, monta os cards, decide quem disputa o cinturão e cuida das contas.", "Small", true))
@@ -290,7 +292,7 @@ func _arena_follow() -> void:
 		"random":
 			_arena = IdentityGen.arena_name(_rng, _city, _name)
 		_:
-			_arena = "Arena %s" % _city
+			_arena = IdentityGen.default_arena(_city)
 
 
 func _start() -> void:
@@ -298,7 +300,7 @@ func _start() -> void:
 		UIManager.toast("Dê um nome à %s." % ("organização" if _role == "presidente" else "academia"), UIColors.RED)
 		return
 	if _arena.length() < 3:
-		_arena = "Arena %s" % _city
+		_arena = IdentityGen.default_arena(_city)
 	UIManager.toast("Criando o mundo do MMA…")
 	await get_tree().process_frame
 	await get_tree().process_frame

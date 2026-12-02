@@ -75,18 +75,36 @@ static func _make_teams(w: GameWorld) -> void:
 static func short_of(name: String) -> String:
 	var skip := ["equipe", "clube", "mma", "fight", "club", "academy", "combat", "team", "lutas", "de", "da", "do", "series"]
 	var words: Array = []
-	for p in name.split(" ", false):
+	var all: Array = []
+	for p0 in name.split(" ", false):
+		# Aspas e hifens de nomes em outros idiomas ("Лига боёв «Гром»") não entram na sigla.
+		var p := p0.lstrip("«»\"'“”„-–(").rstrip("«»\"'“”„-–)")
+		if p == "":
+			continue
+		all.append(p)
 		if not skip.has(p.to_lower()):
 			words.append(p)
 	if words.is_empty():
-		words = Array(name.split(" ", false))
+		words = all
+	if words.is_empty():
+		return ""
 	var out := ""
 	if words.size() == 1:
-		out = String(words[0]).substr(0, 3)
+		# Nome em ideogramas ("雷霆格斗联赛"): dois já enchem o escudo.
+		var first := String(words[0])
+		out = first.substr(0, 2 if first.unicode_at(0) >= 0x2E80 else 3)
 	else:
 		for p: String in words:
 			out += p.substr(0, 1)
 	out = out.to_upper().substr(0, 3)
+	# Sigla com dois alfabetos ("ГF" de "Горизонт FC"): fica o começo da primeira palavra.
+	var latin := 0
+	for i in out.length():
+		if out.unicode_at(i) < 0x250:
+			latin += 1
+	if latin > 0 and latin < out.length():
+		var w0 := String(words[0])
+		out = w0.substr(0, 2 if w0.unicode_at(0) >= 0x2E80 else 3).to_upper()
 	# Siglas que ninguém quer no peito.
 	if out in ["SS", "SA", "KKK", "SSS"]:
 		out = String(words[0]).substr(0, 3).to_upper()

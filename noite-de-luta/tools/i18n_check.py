@@ -31,7 +31,7 @@ SKIP_LINE = re.compile(
     r"ResourceLoader|FileAccess|DirAccess|ProjectSettings|cfg\.(?:get|set)_value"
 )
 # Arquivos que só formatam ou traduzem (os textos deles já são de cada idioma).
-SKIP_FILES = {"fmt.gd", "i18n.gd", "pattern_translation.gd", "fonts.gd", "data_db.gd", "hair_shape.gd"}
+SKIP_FILES = {"fmt.gd", "i18n.gd", "pattern_translation.gd", "fonts.gd", "data_db.gd", "hair_shape.gd", "identity_gen.gd"}
 DATA_TEXT_KEYS = {"name", "short", "desc", "region", "label", "title", "text", "texts", "t", "tag",
                   "adj", "names", "start", "start_by_culture", "jobs", "drive", "quirk", "heritage"}
 ID_RE = re.compile(r"[a-z0-9_./:%#-]+")
@@ -45,7 +45,7 @@ def looks_text(t):
     """Texto de tela: tem letra e não é chave/id/caminho/variação de tema."""
     if not t or not re.search(r"[^\W\d_]", t):
         return False
-    if t.startswith(("res://", "user://", "#", "uid://")):
+    if t.startswith(("res://", "user://", "#", "uid://", "<svg ")):
         return False
     if ID_RE.fullmatch(t):
         return False
@@ -386,6 +386,18 @@ def data_strings():
     for p in d.get("regional_patterns", []) + d.get("team_patterns", []):
         if looks_text(p.replace("{c}", "").replace("{w}", "")):
             found.setdefault(p, []).append("data/world/mma.json:patterns")
+    # Nomes sorteados (IdentityGen): os moldes precisam de chave ("Arena {o}" usa a de "Arena {w}")
+    # e cada palavra, da chave "marca|palavra", que também vale para as equipes do mundo.
+    for w in d.get("team_words", []):
+        found.setdefault("marca|" + w, []).append("data/world/mma.json:team_words")
+    gen = open("scripts/generation/identity_gen.gd", encoding="utf8").read()
+    for name in ("ORG_PATTERNS", "ARENA_PATTERNS", "ORG_WORDS", "ACADEMY_WORDS", "ARENA_WORDS"):
+        body = re.search(name + r" := \[(.*?)\]", gen, re.S).group(1)
+        for v in re.findall(r'"([^"]+)"', body):
+            key = v.replace("{o}", "{w}") if name.endswith("PATTERNS") else "marca|" + v
+            found.setdefault(key, []).append("scripts/generation/identity_gen.gd:" + name)
+    for v in re.findall(r'": "([^"]+)"', re.search(r"ARENA_MASC := \{(.*?)\}", gen, re.S).group(1)):
+        found.setdefault("marca|" + v, []).append("scripts/generation/identity_gen.gd:ARENA_MASC")
     d = json.load(open("data/world/nations.json", encoding="utf8"))
     for code, n in d.get("nations", {}).items():
         for k in ("name", "adj"):

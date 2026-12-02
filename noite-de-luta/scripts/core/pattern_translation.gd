@@ -14,6 +14,9 @@ const _CACHE_MAX := 6000
 ## Moldes com até tantas letras fixas são fracos (ver `_lookup_uncached`).
 const _WEAK_LETTERS := 3
 const _GENDER_TOKENS := ["{o}", "{a_}", "{ao}", "{um}", "{ele}", "{dele}"]
+## Trechos que são nome próprio: a palavra de uma equipe, organização ou arena ({w}) e a cidade
+## ({c}). Antes do sentido comum da palavra vale a chave "marca|palavra" ou "cidade|nome".
+const _NAME_TOKENS := {"{w}": "marca|", "{c}": "cidade|"}
 const _FEM_VALUES := ["a", "ã", "uma", "ela", "dela"]
 
 var lang := ""
@@ -37,6 +40,7 @@ var _ordinal_re := RegEx.create_from_string("(\\d+)[ºª]")
 var _lead_num_re := RegEx.create_from_string("^([-+]?[\\d.,%]+ )(\\p{L}.*)$")
 var _punct_re := RegEx.create_from_string("^(.*?)([.!?:…]+)$")
 var _affix_re := RegEx.create_from_string("^(.*?)( [-+]?[\\d.,%]+| \\([^()]*\\)|[.!?:…]+)$")
+var _pattern_count := 0
 var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
 
 
@@ -51,7 +55,10 @@ func load_entries(entries: Dictionary) -> void:
 			_forms[src] = dst.split("|")
 			dst = String(_forms[src][0])
 		_exact[src] = dst if has_tok else _finish(dst, false)
-		_exact_upper[src.to_upper()] = _exact[src].to_upper()
+		# "MÉDIO" em maiúsculas é o de "Médio" (o peso), não o de "médio" no meio de uma frase.
+		var up := src.to_upper()
+		if not _exact_upper.has(up) or src.substr(0, 1) != src.substr(0, 1).to_lower():
+			_exact_upper[up] = _exact[src].to_upper()
 		var lf := src.substr(0, 1).to_lower() + src.substr(1)
 		if lf != src and not _exact_lower_first.has(lf):
 			_exact_lower_first[lf] = src
@@ -61,7 +68,7 @@ func load_entries(entries: Dictionary) -> void:
 	# Moldes mais longos primeiro: o mais específico vence.
 	for idx: Dictionary in [_by_word, _by_word_upper]:
 		for w in idx:
-			(idx[w] as Array).sort_custom(func(a, b): return a["len"] > b["len"])
+			(idx[w] as Array).sort_custom(func(a, b): return a["len"] > b["len"] or (a["len"] == b["len"] and a["ord"] < b["ord"]))
 
 
 func _get_message(src_message: StringName, _context: StringName) -> StringName:
@@ -311,7 +318,9 @@ func _add_pattern(src: String, dst: String, upper: bool) -> void:
 	for ch in raw:
 		if _is_letter(ch):
 			letters += 1
-	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS})
+	# "ord": no empate de tamanho vence o molde que veio antes no catálogo ("Desafio {c}" antes de "Desafio {w}").
+	_pattern_count += 1
+	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS, "ord": _pattern_count})
 
 
 func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
@@ -326,6 +335,14 @@ func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 				fem = true
 			groups.append(g)
 			continue
+		if _NAME_TOKENS.has(names[i]):
+			var nk := String(_NAME_TOKENS[names[i]]) + g
+			var tb := exact(nk)
+			if tb == "" and g == g.to_upper():
+				tb = String(_exact_upper.get(nk.to_upper(), ""))
+			if tb != "":
+				groups.append(tb)
+				continue
 		if depth < 4 and not g.is_valid_int() and _letter_re.search(g) != null:
 			var tg := lookup(g, depth + 1)
 			if tg != "":

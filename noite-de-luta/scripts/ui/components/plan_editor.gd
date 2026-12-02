@@ -12,7 +12,7 @@ static func build(plan: Dictionary, on_change: Callable, with_help: bool = true)
 		var items: Array = []
 		var opts: Array = fd[2]
 		for i in opts.size():
-			items.append([str(i), String(opts[i])])
+			items.append([str(i), I18n.ctx("nivel", String(opts[i]))])
 		box.add_child(UIKit.segment(items, str(int(plan.get(key, 0))), func(k: String):
 			plan[key] = int(k)
 			on_change.call()))
