@@ -638,9 +638,17 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				continue
 			var along := (an2 - (j[side + "_kn"] as Vector2)).normalized()
 			var cand := an2 + along * fl_len
+			# Perna de pé (canela mais em pé que deitada) não deita o pé atrás dela: apoia a bola
+			# do pé na lona, com o calcanhar levantado, do lado para onde o pé já apontava.
+			if along.y > 0.5 and not sit:
+				cand.y = lim + 1.0
 			if cand.y > lim:
+				# A canela entra na lona (perna de pé): o pé fica do lado para onde já apontava, só sobe
+				# até a lona. Seguir a inclinação da canela virava o pé para trás em toda base com o
+				# joelho na frente do tornozelo.
 				var dyy := clampf(lim - an2.y, -fl_len, fl_len)
-				var sx := signf(along.x) if absf(along.x) > 0.05 else signf(toe2.x - an2.x)
+				var tx := toe2.x - an2.x
+				var sx := signf(tx) if absf(tx) > 0.05 * fl_len else (signf(along.x) if absf(along.x) > 0.05 else dir)
 				cand = an2 + Vector2(sx * sqrt(maxf(0.0, fl_len * fl_len - dyy * dyy)), dyy)
 			j[side + "_toe"] = cand
 	return j
