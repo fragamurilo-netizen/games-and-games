@@ -28,7 +28,7 @@ const DELEGATE_WEEKS := 3
 
 # --- Começo ------------------------------------------------------------------------------
 
-static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int) -> GameWorld:
+static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "") -> GameWorld:
 	var w := WorldGenerator.generate(seed_v)
 	w.role = "presidente"
 	var t := Team.new()
@@ -38,7 +38,8 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	t.short = short if short != "" else WorldGenerator.short_of(org_name)
 	t.nation = nation
 	var cities: Array = DataDB.cities(nation)
-	t.city = String((cities[0] as Array)[0]) if not cities.is_empty() else ""
+	t.city = city if city != "" else (String((cities[0] as Array)[0]) if not cities.is_empty() else "")
+	t.arena = arena if arena != "" else ("Arena %s" % t.city if t.city != "" else "")
 	t.color1 = c1
 	t.color2 = c2
 	t.reputation = 55.0
@@ -48,6 +49,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	w.user_team_id = t.id
 	t.ledger.append({"week": 0, "label": "Caixa inicial", "value": funds})
 	TVDeal.ensure(w)
+	LeaguePast.rename_lineage(w)
 	# As noites já marcadas pela gestão anterior passam a ter o nome da organização.
 	for e: FightEvent in w.events.values():
 		if e.tier == 2:

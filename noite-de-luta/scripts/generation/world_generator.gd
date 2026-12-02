@@ -30,6 +30,8 @@ static func generate(seed_v: int) -> GameWorld:
 	Rankings.rebuild(w)
 	_crown_champions(w)
 	Rankings.rebuild(w)
+	# As últimas lutas de cada um na liga, com adversários que existem (e a linhagem dos cinturões).
+	LeaguePast.build(w)
 	StaffMarket.refresh(w)
 	Calendar.ensure_events(w)
 	for _i in 2:
@@ -61,6 +63,9 @@ static func _make_teams(w: GameWorld) -> void:
 			ci += 1
 			t.color1 = Color(String(cc[0]))
 			t.color2 = Color(String(cc[1]))
+			var cr := IdentityGen.crest_of(t)
+			t.crest_shape = int(cr[0])
+			t.crest_pattern = int(cr[1])
 			t.reputation = clampf(w.rng.randfn(48.0, 14.0), 20.0, 88.0)
 			t.balance = t.reputation * 20000.0
 			w.teams[t.id] = t
@@ -68,7 +73,7 @@ static func _make_teams(w: GameWorld) -> void:
 
 ## Sigla de até 3 letras a partir das palavras que importam do nome.
 static func short_of(name: String) -> String:
-	var skip := ["equipe", "clube", "mma", "fight", "club", "academy", "combat", "team", "lutas", "de", "da", "do"]
+	var skip := ["equipe", "clube", "mma", "fight", "club", "academy", "combat", "team", "lutas", "de", "da", "do", "series"]
 	var words: Array = []
 	for p in name.split(" ", false):
 		if not skip.has(p.to_lower()):
@@ -81,7 +86,11 @@ static func short_of(name: String) -> String:
 	else:
 		for p: String in words:
 			out += p.substr(0, 1)
-	return out.to_upper().substr(0, 3)
+	out = out.to_upper().substr(0, 3)
+	# Siglas que ninguém quer no peito.
+	if out in ["SS", "SA", "KKK", "SSS"]:
+		out = String(words[0]).substr(0, 3).to_upper()
+	return out
 
 
 ## Do campeão ao estreante: o nível cai com a posição (poucos de elite, muitos medianos).

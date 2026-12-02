@@ -82,6 +82,28 @@ static func cities() -> Array:
 	return DataDB.mma()["lgc_cities"]
 
 
+## As cidades onde a organização do presidente pode fazer uma noite: as da liga e a sede dela.
+static func cities_for(w: GameWorld) -> Array:
+	var out: Array = cities().duplicate()
+	var t := w.user_team()
+	if w.is_president() and t != null and t.city != "" and not out.any(func(x: Array) -> bool: return String(x[0]) == t.city):
+		out.append([t.city, t.nation])
+	return out
+
+
+## A noite é na sede da organização do presidente.
+static func is_home(w: GameWorld, ev: FightEvent) -> bool:
+	var t := w.user_team()
+	return w.is_president() and t != null and t.city != "" and ev.city == t.city
+
+
+## O nome do lugar da noite quando ela é na arena da casa ("" nos outros casos).
+static func place(w: GameWorld, ev: FightEvent) -> String:
+	if not is_home(w, ev) or ev.venue != "arena":
+		return ""
+	return w.user_team().arena
+
+
 static func locked(w: GameWorld, ev: FightEvent) -> bool:
 	return ev.done or ev.closed or ev.week - w.week <= LOCK_WEEKS
 

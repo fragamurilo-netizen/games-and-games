@@ -31,7 +31,7 @@ func refresh() -> void:
 	cities.add_child(UIKit.section_header("Sede"))
 	cities.add_child(UIKit.label("Cada cidade com a conta desta noite: mercado, poder de compra, lutadores da casa no card e quantas vezes a liga passou por lá." if not locked else "Os ingressos já estão à venda: a sede não muda mais.", "Small", true))
 	var rows: Array = []
-	for it: Array in Venue.cities():
+	for it: Array in Venue.cities_for(w):
 		var city := String(it[0])
 		var nation := String(it[1])
 		var p2 := Venue.preview(w, ev, city, nation, ev.venue, ev.ticket)
@@ -48,7 +48,8 @@ func refresh() -> void:
 func _summary(w: GameWorld, ev: FightEvent, pr: Dictionary, locked: bool, frozen: bool) -> Control:
 	var card := UIKit.card("CardHighlight", UITokens.S1)
 	var head := UIKit.hbox(8)
-	var t := UIKit.label("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)], "Section")
+	var place := Venue.place(w, ev)
+	var t := UIKit.label(("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)]) if place == "" else "%s · %s" % [place, ev.city], "Section")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(t)
@@ -154,6 +155,11 @@ func _city_row(w: GameWorld, ev: FightEvent, city: String, nation: String, pr: D
 		var cur := UIKit.colored("Sede atual", UIColors.ACCENT, "Caps")
 		cur.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(cur)
+	var ut := w.user_team()
+	if ut != null and city == ut.city:
+		var home := UIKit.colored("Casa", UIColors.GOLD, "Caps")
+		home.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(home)
 	v.add_child(top)
 	var bits: Array = ["%s lugares" % Fmt.thousands(int(pr["capacity"]))]
 	if int(pr["crowd"]) < int(pr["capacity"]):

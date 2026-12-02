@@ -81,6 +81,10 @@ static func _new_event(w: GameWorld, wk: int, tier: int, name: String, city: Str
 static func _lgc(w: GameWorld, wk: int) -> void:
 	var cities: Array = DataDB.mma()["lgc_cities"]
 	var c: Array = cities[w.rng.randi_range(0, cities.size() - 1)]
+	var home := w.user_team()
+	if w.is_president() and wk % 16 == 0 and home != null and home.city != "":
+		# De tempos em tempos a organização luta em casa.
+		c = [home.city, home.nation]
 	if w.is_president():
 		# A organização do jogador: numeradas com pay-per-view a cada quatro semanas.
 		var e := _new_event(w, wk, 2, Org.event_name(w, wk), String(c[0]), String(c[1]), 11 if Org.is_ppv_week(wk) else 10)

@@ -11,6 +11,11 @@ var nation: String = "BRA"
 var city: String = ""
 var color1: Color = Color("#B3262E")
 var color2: Color = Color("#F1F0EC")
+## Escudo: formato (TeamBadge.SHAPES) e desenho na segunda cor (TeamBadge.PATTERNS).
+var crest_shape: int = 0
+var crest_pattern: int = 0
+## Só a organização do presidente: a arena da casa, onde ela luta quando a noite é na sede.
+var arena: String = ""
 ## Reputação 0–100: abre portas (lutadores aceitam assinar, propostas melhores chegam).
 var reputation: float = 20.0
 var balance: float = 0.0
@@ -69,6 +74,10 @@ func weekly_wages() -> float:
 func to_dict() -> Dictionary:
 	var d := {"id": id, "name": name, "short": short, "nation": nation, "city": city, "c1": color1.to_html(false),
 		"c2": color2.to_html(false), "rep": reputation, "bal": balance, "user": is_user, "staff": staff, "ledger": ledger, "kind": kind}
+	if crest_shape != 0 or crest_pattern != 0:
+		d["crest"] = [crest_shape, crest_pattern]
+	if arena != "":
+		d["arena"] = arena
 	if not cash_log.is_empty():
 		d["clog"] = cash_log
 		d["rlog"] = rep_log
@@ -90,6 +99,11 @@ static func from_dict(d: Dictionary) -> Team:
 	t.staff = d.get("staff", [])
 	t.ledger = d.get("ledger", [])
 	t.kind = String(d.get("kind", "academia"))
+	# Save de antes dos escudos: as equipes do mundo ganham o seu; a do jogador fica com o de sempre.
+	var cr: Array = d.get("crest", [0, 0] if t.is_user else IdentityGen.crest_of(t))
+	t.crest_shape = int(cr[0])
+	t.crest_pattern = int(cr[1])
+	t.arena = String(d.get("arena", ""))
 	t.cash_log = (d.get("clog", []) as Array).map(func(v): return int(v))
 	t.rep_log = (d.get("rlog", []) as Array).map(func(v): return float(v))
 	return t

@@ -1,5 +1,22 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 23 de 02/12/2026: o passado da liga com gente de verdade e o sorteio na criação (APK 1.6.0)
+
+O dono: "Poder Aleatorizar escudo, nome de organização, arena, pais, etc... Um problema bem ruim é que no historico dos atletas, há lutas anteriores na organização, mas os lutadores que eles lutaram não existem.. como foi feita luta por cinturão com alguém que nem está na organização".
+
+- **De onde vinha**: `PastFights` inventava todo o passado de cada lutador, inclusive as lutas na liga (tier 2) e as de cinturão, contra nomes que não existiam no mundo (`opp` -1).
+- **A liga antes do jogo** (`scripts/systems/league_past.gd`, classe `LeaguePast`; save `"lp"` em `GameWorld.league_past`): na criação do mundo (e ao abrir um save antigo sem `"lp"`) cada categoria ganha as lutas de elite de antes do jogo, uma vez só, com os dois lados de verdade: `[semana, vencedor, perdedor, tipo, cinturão]` (tipo `ko`/`sub`/`dec`/`e`/`nc`). Quem está entre os de cima tem as últimas lutas na liga (o campeão, as de cinturão: conquista e defesas); quem está mais embaixo pode ter passado pela liga, perdido e voltado para os circuitos (`kind` `cut`, as lutas depois da passagem são `after_count`); o resultado e o método de cada luta batem com o cartel dos dois e a sequência com que cada um chega ao jogo continua valendo.
+- **Quem fecha a conta**: o cartel dos lutadores de cima tem muito mais vitória que derrota, então os perdedores que faltam são veteranos gerados com ficha (rosto, cartel, aposentados logo depois da última luta; `_filler`, até 8 lutas na liga cada) e cada campeão tomou o cinturão de um ex-campeão aposentado (`_ex_champ`, com as defesas dele). Num mundo novo: ~1.650 lutas na liga, ~260 veteranos e 12 ex-campeões; ~500 lutas entre dois lutadores da ativa. O save novo cresce uns 12%.
+- **PastFights**: tira do cartel as lutas de `LeaguePast` e inventa só o resto, nos circuitos regional e continental (sem cinturão); as lutas da liga entram com o adversário de verdade (a linha abre a ficha dele) e o cartel que ele tinha naquela noite (`_rec_before`, pela lista crua `_raw`, sem recursão). `how()` dá método, detalhe, round e tempo.
+- **Linhagem** (`title_history`): o "campeão no começo da carreira" virou o começo de verdade (cinturão vago, ex-campeão, campeão de hoje), com o nome da noite; no presidente, `LeaguePast.rename_lineage` troca para o nome da organização.
+- **Save**: `Legacy._prune` não apaga quem aparece no histórico de alguém da ativa (dentro do jogo e na liga de antes); quem sai do save deixa o nome na luta (`LeaguePast.forget`).
+- **Sorteio na criação** (`new_career_screen.gd`, `scripts/generation/identity_gen.gd`): "Sortear tudo" e um "Sortear" em cada seção: nome (organização ou academia, nomes inventados), país, cidade (o presidente agora escolhe a cidade da sede), arena da casa (presidente; acompanha a cidade até ser digitada), escudo (6 formatos e 8 desenhos em `TeamBadge.SHAPES`/`PATTERNS`, cores dos pares prontos ou de uma paleta forte, "Inverter"). `Team.crest_shape`, `crest_pattern` e `arena` vão no save; as equipes do mundo ganham escudo próprio (`IdentityGen.crest_of`, também em save antigo). Sigla nunca sai "SS".
+- **Arena da casa**: a cidade da sede entra na lista de sedes (`Venue.cities_for`, marcada "Casa"), uma noite a cada 16 semanas é nela (`Calendar._lgc`) e, quando a noite é na arena da sede, a tela da noite e a de sede mostram o nome da arena (`Venue.place`).
+- **Texto novo** (chaves nos seis idiomas): "Sortear tudo", "Cidade da sede", "Arena da casa", "Escudo", "Formato do escudo", "Desenho", "Inverter", "Casa". O chinês usa só caracteres que já estão no recorte da fonte.
+- **Ferramentas**: `tools/origin_shots_runner.gd` (criação com sorteio nos dois papéis, campeão, ex-campeão, desafiante e cinturões).
+
+**Não feito**: uns poucos lutadores de baixo chegam à liga com 0 vitórias (0-1) na passagem pela liga; a cidade da sede pode ter grafia diferente da lista da liga (Warszawa e Varsóvia); nada testado em celular de verdade.
+
 ## Rodada 22 de 02/12/2026: corpos na lona, pés e bonecos (APK 1.5.1)
 
 O dono, depois da 1.5.0: "Corpos flutuando nas finalizaçoes, ajuste as animações e melhore os bonecos" e "Arrumar os pés tbm".

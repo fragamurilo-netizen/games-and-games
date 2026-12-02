@@ -45,6 +45,8 @@ var role: String = "empresario"
 var followed: Array = []
 ## História de cada cinturão: divisão → [{week, id, name, how, event}] (quem ganhou e quando).
 var title_history: Dictionary = {}
+## As lutas na liga de antes do jogo, com gente de verdade dos dois lados (LeaguePast).
+var league_past: Array = []
 ## Presidente: o matchmaker da organização completa sozinho as vagas que sobrarem nos cards
 ## duas semanas antes da noite (o jogador cuida das lutas grandes).
 var delegate_cards: bool = true
@@ -282,7 +284,7 @@ func to_dict() -> Dictionary:
 		"fighters": fs, "teams": ts, "events": es, "bouts": bs, "offers": offers, "news": news,
 		"champions": champions, "rankings": rankings, "user_team": user_team_id, "staff_market": staff_market,
 		"played": played_this_week, "ev_count": event_counters, "cal": calendar_weeks, "ch_block": challenge_block,
-		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history,
+		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
 		"rival": rivalries, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
@@ -360,6 +362,11 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.gala = d.get("gala", {})
 	# Save de antes do tutorial: quem já está jogando não volta para os primeiros passos.
 	w.tut = d.get("tut", Tutorial.for_old_save())
+	# Save de antes da liga de antes do jogo: monta agora, com quem está no mundo.
+	if d.has("lp"):
+		w.league_past = (d["lp"] as Array).map(func(e: Array) -> Array: return _lp_row(e))
+	else:
+		LeaguePast.build(w)
 	# Save de antes das metas: a temporada começa de onde o jogador está, e o que ele já tem
 	# (reputação, caixa, campeões) vira conquista sem foguetório.
 	var fresh := w.goals.is_empty()
@@ -369,3 +376,10 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	# Save de antes dos marcos de carreira: o passado de cada um entra sem data, de uma vez.
 	CareerStats.ensure_all_marks(w)
 	return w
+
+
+static func _lp_row(e: Array) -> Array:
+	var r: Array = [int(e[0]), int(e[1]), int(e[2]), String(e[3]), int(e[4])]
+	for i in range(5, e.size()):
+		r.append(String(e[i]))
+	return r

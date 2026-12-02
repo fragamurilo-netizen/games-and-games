@@ -30,7 +30,11 @@ func refresh() -> void:
 	hh.add_child(tl)
 	hh.add_child(UIKit.label("%d de %d lutas" % [lst.size(), ev.slots], "H3"))
 	head.add_child(hh)
-	head.add_child(UIKit.label("%s, %s · %s · %s" % [ev.city, DataDB.nation_name(ev.nation), Venue.type_name(ev).to_lower(), w.weeks_from_now(ev.week)], "Small", true))
+	var place := Venue.place(w, ev)
+	if place != "":
+		head.add_child(UIKit.label("%s, %s · %s" % [place, ev.city, w.weeks_from_now(ev.week)], "Small", true))
+	else:
+		head.add_child(UIKit.label("%s, %s · %s · %s" % [ev.city, DataDB.nation_name(ev.nation), Venue.type_name(ev).to_lower(), w.weeks_from_now(ev.week)], "Small", true))
 	c.add_child(UIKit.card_panel(head))
 	if ev.closed:
 		var hv := float(ev.report.get("draw", 0.0))

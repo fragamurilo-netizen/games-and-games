@@ -3936,5 +3936,13 @@
 	"uppercut": "uppercut",
 	"overhand": "overhand",
 	"joelhada": "knee",
-	"cotovelada": "elbow"
+	"cotovelada": "elbow",
+	"Sortear tudo": "Randomize all",
+	"Cidade da sede": "Headquarters city",
+	"Arena da casa": "Home arena",
+	"Escudo": "Crest",
+	"Formato do escudo": "Crest shape",
+	"Desenho": "Pattern",
+	"Inverter": "Swap",
+	"Casa": "Home"
 }

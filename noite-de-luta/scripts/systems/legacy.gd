@@ -275,15 +275,23 @@ static func _prune(w: GameWorld) -> void:
 	for a: Dictionary in w.awards:
 		for id: int in _award_ids(a["items"]):
 			keep[id] = true
-	var gone: Array = []
+	# Quem aparece no histórico de alguém que ainda luta continua no mundo (a linha abre a ficha).
+	for f0: Fighter in w.fighters.values():
+		if f0.retired:
+			continue
+		for h: Dictionary in f0.history:
+			keep[int(h.get("opp", -1))] = true
+	LeaguePast.keep_ids(w, keep)
+	var gone := {}
 	for f: Fighter in w.fighters.values():
 		if not f.retired or keep.has(f.id) or w.week - f.retired_week < PRUNE_AFTER:
 			continue
 		if f.titles_won > 0:
 			continue
-		gone.append(f.id)
+		gone[f.id] = f.display_name()
 	for fid: int in gone:
 		w.fighters.erase(fid)
+	LeaguePast.forget(w, gone)
 
 
 # --- Para as telas -----------------------------------------------------------------------
