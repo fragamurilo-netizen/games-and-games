@@ -320,6 +320,8 @@ func _board_done() -> void:
 func _build_stage(w: GameWorld) -> void:
 	_stage = FightStage2D.new()
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
+	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
+	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	if ev0 != null and ev0.name.rstrip("0123456789 ") != "":
 		_stage.logo = ev0.name.rstrip("0123456789 ").to_upper()
@@ -829,6 +831,10 @@ func _show_result(fresh: bool = false) -> void:
 	var result_panel := UIKit.card_panel(card)
 	c.add_child(result_panel)
 	var rest: Array = []
+	# A entrevista no octógono: uma fala logo depois do resultado (Press).
+	var talk := PressKit.talk_card(w, _b, fresh)
+	if talk != null:
+		rest.append(talk)
 	if not dec and has_cards:
 		var kc := UIKit.card("Card", UITokens.S1)
 		kc.add_child(UIKit.label("Como estava nos cartões", "Section"))

@@ -207,3 +207,5 @@ Team {c}
 THA
 equipe
 terra
+tag
+“%s”

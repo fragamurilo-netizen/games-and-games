@@ -24,6 +24,8 @@ const DUR := {"golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 
 const INTRO_S := 6.6
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
 const STARE_X := 1.3
+## Encarada de quem brigou na coletiva: mais perto, peito estufado, e ninguém toca as luvas.
+const STARE_X_HOT := 1.08
 const CORNER_X := 11.0
 ## Quanto cada efeito fica na tela, em segundos.
 const FX_LIFE := {"hit": 0.5, "blood": 0.9, "dust": 0.5, "ring": 0.42, "sweat": 0.7, "block": 0.3, "mouth": 1.3}
@@ -352,6 +354,8 @@ var _fclock := 0.0
 var intro := true
 ## Anúncio do vencedor (segundos desde que começou, -1 = nenhum): os dois vêm ao centro, o árbitro
 ## segura os pulsos e levanta o braço de quem venceu; na luta de cinturão ele vem na cintura.
+## Semana quente (provocação na coletiva): ver STARE_X_HOT.
+var heated := false
 var _ann := -1.0
 var _ann_on := false
 var _ann_belt := false
@@ -1534,14 +1538,15 @@ func _intro_base(p: float) -> Array:
 		# Encarada: peito para a frente, queixo baixo e os olhos no outro; punhos fechados na cintura,
 		# o corpo balançando de leve com a respiração.
 		var br := sin(_time * 2.2 + float(i) * 1.3)
-		var face_off := {"crouch": 0.02, "torso": 3.0 + 1.5 * br, "head": 9.0 + 2.0 * sin(_time * 1.3 + float(i)),
+		var face_off := {"crouch": 0.02, "torso": 3.0 + 1.5 * br + (4.0 if heated else 0.0), "head": 9.0 + 2.0 * sin(_time * 1.3 + float(i)) + (4.0 if heated else 0.0),
 			"na_s": 6.0 + 2.0 * br, "na_e": 28.0, "fa_s": -4.0 + 2.0 * br, "fa_e": 30.0, "y": 0.0}
 		_mix(warm, face_off, stare)
 		var pose := Rig2D.blend(warm, r.stance(), guard)
-		_mix(pose, _resolve(r, -sgn, {"La_s": 80.0, "La_e": 6.0, "torso": 10.0, "head": 4.0}), touch)
+		var tch := 0.0 if heated else touch
+		_mix(pose, _resolve(r, -sgn, {"La_s": 80.0, "La_e": 6.0, "torso": 10.0, "head": 4.0}), tch)
 		poses[i] = pose
-		var x := lerpf(CORNER_X, STARE_X, walk)
-		x = lerpf(x, GAP[1] * 0.5 + 0.3 * touch, back)
+		var x := lerpf(CORNER_X, STARE_X_HOT if heated else STARE_X, walk)
+		x = lerpf(x, GAP[1] * 0.5 + 0.3 * tch, back)
 		pxs[i] = sgn * x
 	return [poses, pxs, [1.0, -1.0]]
 

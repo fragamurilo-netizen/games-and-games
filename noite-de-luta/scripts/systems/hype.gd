@@ -131,7 +131,16 @@ static func _finisher(f: Fighter) -> bool:
 
 static func bout(w: GameWorld, b: Bout) -> Dictionary:
 	var ev := w.event(b.event_id)
-	return pair(w, w.fighter(b.a), w.fighter(b.b), b.title, b.interim, ev.nation if ev != null else "")
+	var h := pair(w, w.fighter(b.a), w.fighter(b.b), b.title, b.interim, ev.nation if ev != null else "")
+	# O que saiu da coletiva do lutador do jogador (Press).
+	var extra := Press.hype_reasons(b)
+	if not extra.is_empty() and b.status == "marcada":
+		var v := float(h["value"])
+		for r: Array in extra:
+			(h["reasons"] as Array).append(r)
+			v += float(r[1])
+		h["value"] = clampf(v, 0.0, 100.0)
+	return h
 
 
 static func bout_value(w: GameWorld, b: Bout) -> float:

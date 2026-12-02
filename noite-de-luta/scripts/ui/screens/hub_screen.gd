@@ -148,6 +148,11 @@ func _fight_night(w: GameWorld, b: Bout) -> Control:
 	card.add_child(UIKit.label("%s · %s · %s" % [GameWorld.fight_date_text(b.week), ev.city, Matchmaker.division_short(b.division)], "Small"))
 	card.add_child(UIKit.gap(4))
 	card.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 210))
+	# A coletiva da semana da luta: o adversário fala, o seu lutador responde (Press).
+	var press := PressKit.presser_block(w, b, refresh)
+	if press != null:
+		card.add_child(UIKit.gap(4))
+		card.add_child(press)
 	return UIKit.card_panel(card)
 
 

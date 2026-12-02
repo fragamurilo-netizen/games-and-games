@@ -201,7 +201,8 @@ static func shot_promised(w: GameWorld, f: Fighter) -> bool:
 		return false
 	if _last_opp(champ) == f.id and not Rivalry.rematch_ok(w, champ, f):
 		return false
-	return absi(hash([champ.id, champ.last_fight_week, f.id])) % 100 < int(SHOT_ODDS[r - 1])
+	# Quem pediu o cinturão (rivalidade com o campeão) entra na frente da fila.
+	return absi(hash([champ.id, champ.last_fight_week, f.id])) % 100 < int(SHOT_ODDS[r - 1]) + int(Rivalry.heat(w, champ, f) * 0.5)
 
 
 ## Lutador do jogador para quem a liga está segurando a disputa (pronto para lutar), ou null.
@@ -381,7 +382,7 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 		if not w.is_user_fighter(champ) and ready_to_book(w, champ, 4) and w.week - champ.last_fight_week >= 12 and can_face(w, f, champ):
 			title = true
 			opp = champ
-			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03][r]
+			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03][r] + Rivalry.heat(w, f, champ) * 0.004
 	if opp == null or w.rng.randf() >= chance:
 		return {}
 	var evs := Calendar.open_events(w, 2, w.week + 5, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e))

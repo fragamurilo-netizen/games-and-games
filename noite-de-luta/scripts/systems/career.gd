@@ -122,7 +122,15 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "luta"])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": wi.get("mods", [{}, {}]), "ko": float(DataDB.division(b.division).get("ko", 1.0))})
+	# Pesagem, camp e moral (guardados na pesagem) mais o que a coletiva deixou (Press).
+	var mods: Array = []
+	var pm := Press.fight_mods(w, b)
+	for i in 2:
+		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
+		for k: String in pm[i]:
+			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
+		mods.append(m)
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0))})
 	return e
 
 
@@ -213,6 +221,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if slot == "prelim" and tier == 2 and r_me >= 0 and r_me <= 10:
 			Morale.bump(w, f, -3.0, "Lutou nas preliminares")
 		f.camp = {}
+	Press.after_fight(w, b, winner_id, method)
 	_pay(w, b, winner_id)
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)

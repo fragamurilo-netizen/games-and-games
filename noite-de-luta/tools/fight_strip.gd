@@ -179,6 +179,7 @@ func _initialize() -> void:
 	var peaks: Array = []
 	var only := ""
 	var ptypes: Array = ["golpe"]
+	var hot := false
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
@@ -206,6 +207,9 @@ func _initialize() -> void:
 			ann = a.substr(11)
 		elif a.begins_with("--from="):
 			from = int(a.substr(7))
+		elif a == "--hot":
+			# Encarada de quem provocou na coletiva (mais perto, sem tocar as luvas).
+			hot = true
 		elif a.begins_with("--ba="):
 			base_a = a.get_slice("=", 1)
 		elif a.begins_with("--bb="):
@@ -256,6 +260,7 @@ func _initialize() -> void:
 		(st.rigs[1] as Rig2D).shorts = Color("#D9A521")
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)
+	st.heated = hot
 	root.add_child(st)
 	await process_frame
 	st.set_process(false)

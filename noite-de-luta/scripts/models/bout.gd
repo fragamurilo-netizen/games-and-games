@@ -30,6 +30,9 @@ var result: Dictionary = {}
 var weigh: Dictionary = {}
 ## Narração resumida das lutas da equipe do jogador (lances principais), para rever.
 var log: Array = []
+## Coletiva e entrevista do lutador do jogador (ver Press): {k, fid, ol, q, r, brawl, kind, fine,
+## paid, t, tq, tr}.
+var press: Dictionary = {}
 
 
 func other(fid: int) -> int:
@@ -100,6 +103,8 @@ func to_dict() -> Dictionary:
 		d["int"] = true
 	if billing != 0:
 		d["bill"] = billing
+	if not press.is_empty():
+		d["press"] = press
 	return d
 
 
@@ -125,4 +130,5 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.title_for = int(d.get("tf", -1))
 	x.interim = bool(d.get("int", false))
 	x.billing = int(d.get("bill", 0))
+	x.press = d.get("press", {})
 	return x
