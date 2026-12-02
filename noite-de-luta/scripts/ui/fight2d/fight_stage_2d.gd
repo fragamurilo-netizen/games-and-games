@@ -274,6 +274,11 @@ var _ik: Array = []
 var _ikw := {}
 ## Ordem do desenho pedida pela posição de chão (como _sub_draw), quando não há finalização.
 var _hold_draw: Array = []
+## Apoio de corpo em corpo do quadro (ver SubScenes.support): quem, os apoios e o peso, que entra
+## e sai aos poucos para o corpo não pular quando a posição muda.
+var _sup := {}
+var _sup_live := false
+var _sup_w := 0.0
 ## O último lance foi pegar o pescoço na entrada de queda (a finalização continua dali).
 var _headlock := false
 var _push := [0.0, 0.0]
@@ -744,7 +749,8 @@ func _record(dt: float) -> void:
 		fr["x"].append(r.px)
 		fr["d"].append(r.dir)
 		fr["f"].append(r.flash)
-		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"])])
+		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
+			float(r.hold["nl"]), float(r.hold["fl"])])
 	_hist.append(fr)
 	var total := 0.0
 	var cut_at := 0
@@ -786,6 +792,8 @@ func _play_replay(delta: float) -> void:
 		r.feet = {"nl": ft[0], "fl": ft[1]}
 		r.feet_up = {"nl": ft[2], "fl": ft[3]}
 		r._free_w = {"nl": ft[4], "fl": ft[5]}
+		r.hold = {"nl": ft[6], "fl": ft[7]}
+		r.swing = {"nl": 0.0, "fl": 0.0}
 		if i < 2:
 			r.flash = float(fr["f"][i])
 	_fx = (fr["fx"] as Array).duplicate(true)
@@ -934,6 +942,16 @@ func _animate(dt: float) -> void:
 			r.reset_feet()
 		else:
 			_spring(i, poses[i], dt, fast)
+		# No chão, a perna que ainda está longe de onde a posição pede está passando para o outro
+		# lado: enquanto passa, não segura o corpo.
+		for sd: String in ["nl", "fl"]:
+			var gap := 0.0
+			var asked := 0.0
+			if floor_on:
+				var tg_p: Dictionary = poses[i]
+				gap = absf(wrapf(float(tg_p.get(sd + "_h", 0.0)) + float(tg_p.get("rot", 0.0)) - float(r.pose.get(sd + "_h", 0.0)) - float(r.pose.get("rot", 0.0)), -180.0, 180.0))
+				asked = float(tg_p.get("sw_" + sd, 0.0))
+			r.swing[sd] = maxf(maxf(smoothstep(30.0, 60.0, gap), asked), float(r.swing[sd]) - dt * 3.0)
 		# Empurrão do golpe: o corpo vai para trás e volta para a distância com os próprios passos.
 		_push_v[i] = float(_push_v[i]) + (-36.0 * float(_push[i]) - 12.0 * float(_push_v[i])) * dt
 		_push[i] = clampf(float(_push[i]) + float(_push_v[i]) * dt, -2.2, 2.2)
@@ -952,6 +970,11 @@ func _animate(dt: float) -> void:
 
 ## Resolve as pegadas do quadro por cima da pose das molas (a pose crua volta no quadro seguinte).
 func _apply_ik(dt: float) -> void:
+	for i in 2:
+		(rigs[i] as Rig2D).hold = {"nl": 0.0, "fl": 0.0}
+	_sup_w = move_toward(_sup_w, 1.0 if _sup_live else 0.0, 6.0 * dt)
+	if _sup_w <= 0.0:
+		_sup = {}
 	var want: Array = []
 	for gr: Array in _grabs:
 		var t0 := float(gr[7]) if gr.size() > 7 else 0.2
@@ -979,13 +1002,22 @@ func _apply_ik(dt: float) -> void:
 			if float(it2["w"]) > 0.001:
 				next[key] = it2
 	_ikw = next
-	if next.is_empty():
+	var sup := not _sup.is_empty() and not ((_sup["on"] as Array).is_empty() and (_sup["lean"] as Array).is_empty())
+	if next.is_empty() and not sup:
 		return
 	for i in 2:
 		_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
+	# Primeiro o corpo assenta no outro, depois as mãos e as pernas agarram, e o apoio é conferido
+	# de novo (a pegada pode ter mexido em quem apoia).
+	var ref := {}
+	if sup:
+		ref = SubScenes.support_ref(_sup["who"])
+		SubScenes.support(_sup["who"], _sup["on"], _sup["lean"], ref, _sup_w)
 	for key: String in next:
 		var it3: Dictionary = next[key]
 		SubScenes.apply_grab(it3["who"], it3["gr"], float(it3["e"]), float(it3["w"]))
+	if sup:
+		SubScenes.support(_sup["who"], _sup["on"], _sup["lean"], ref, _sup_w)
 
 
 ## Um quadro das molas: cada junta persegue o alvo com massa, em vez de escorregar até ele. Cansado,
@@ -1220,6 +1252,7 @@ func _targets() -> Array:
 	_grabs = []
 	_ik = []
 	_hold_draw = []
+	_sup_live = false
 	if not _ended:
 		_life(s, poses)
 	if not _act.is_empty():
@@ -1262,6 +1295,8 @@ func _holds(s: Dictionary, out: Array) -> void:
 			_ik.append({"who": who, "gr": gr, "e": e, "w": loose, "direct": false})
 		for stp: Array in sc["draw"]:
 			_hold_draw.append([tp if String(stp[0]) == "T" else bt, int(stp[1])])
+		_sup = {"who": who, "on": sc.get("on", []), "lean": sc.get("lean", [])}
+		_sup_live = true
 	elif pos == "clinch":
 		if type in ["queda", "kd", "fim", "solta", "segura_chute", "pega_pescoco", "balanca"]:
 			return
@@ -1367,6 +1402,8 @@ func _sub_stage(out: Array) -> void:
 	_grab_who = {"T": rigs[tp], "B": rigs[bt]}
 	_grab_e = e
 	_grab_p = p
+	_sup = {"who": _grab_who, "on": ev["on"], "lean": ev["lean"]}
+	_sup_live = true
 	for st: Array in ev["draw"]:
 		_sub_draw.append([idx[String(st[0])], int(st[1])])
 

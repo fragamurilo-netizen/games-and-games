@@ -1,5 +1,20 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 22 de 02/12/2026: corpos na lona, pés e bonecos (APK 1.5.1)
+
+O dono, depois da 1.5.0: "Corpos flutuando nas finalizaçoes, ajuste as animações e melhore os bonecos" e "Arrumar os pés tbm".
+
+- **Por que flutuava**: a cena da finalização herdava a pose da posição em que a luta estava (`ground_pair(g)`), então uma cena escrita para a lateral, tocada da meia ou da montada, deixava os corpos inclinados no ar. Agora `SubScenes.eval` parte da posição do motor (`base_pose(g)`) e chega nos quadros da cena montados em cima da base da própria cena (`base_pose(sc["g"])`): a pose do encaixe é sempre a mesma, venha de onde vier.
+- **Apoio** (`Rig2D.joints`): cada parte encosta na lona pelo próprio raio (joelho `KNEE_R`, quadril, tronco e cabeça). Sentado ou deitado (`sit`) o pé não segura o corpo: a perna é que se ajeita (pé perto da lona pisa nela, perna ao comprido deita). Mão e cotovelo não entram na lona. `hold` (perna presa numa pegada não procura a lona e fica de ponta de pé) e `swing` (perna trocando de lado no chão não levanta o corpo nem atravessa a lona).
+- **Corpo em cima de corpo** (`SubScenes.support`, chaves `"on": [papel, modo, partes]` e `"lean": [papel, partes]` na cena): `"k"` abre ou fecha as coxas até o quadril sentar no outro com os joelhos na lona (montada, meia, chave de braço de cima); sem modo, deita em cima (`y` sobe o que entraria no outro); `lean` limita o tronco para o peito apoiar no de baixo. Roda antes e depois das pegadas em `_apply_ik` (`_sup`, `_sup_w`).
+- **Cenas refeitas**: mata-leão, neck crank e twister (os dois deitados, quem ataca por baixo), chave de braço de cima, as três chaves de perna (quem ataca deitado de costas, quem defende sentado com a mão na lona), guilhotina e kimura de baixo, katagatame, d'arce, anaconda, ezequiel e as bases da meia, lateral e montada.
+- **Quem levantava ficava "sentado"**: `Rig2D.stance()` não trazia `sit`, `zz`, `lz`, `az`, `tw`, e a mola só mexe no que o alvo traz, então quem saía do chão ficava com `sit = 1` para sempre (sem plantar os pés; com o apoio novo, ficava de joelho). `stance()` agora zera esses campos.
+- **Pé** (`FOOT_TAB`, `ANKLE_H`, `Rig2D._leg`): calcanhar redondo atrás da canela, peito do pé, arco, bola e dedos. Gira em volta do osso do tornozelo (acima da sola), é desenhado por baixo da canela e sem contorno entre os dois; de ponta esticada a canela termina no osso. No ar a ponta cai (`FOOT_DROP`).
+- **Bonecos**: perna e braço têm tabela própria do 2D (`LEG2D`, `ARM2D`: rótula, panturrilha, tornozelo fino, ponta do cotovelo, antebraço cheio) refinada em curva (`_profile(..., step)`, `_curve_at`). Os riscos de músculo viraram sombra e luz suaves: `_soft` (divisa que escurece para um lado e afina nas pontas) e `_glow` (mancha que some até a borda), com a transparência vinda das quatro últimas linhas da textura de sombreado (`V_FADE`), sem cor por vértice. Gomos do abdômen, peitoral, costelas, clavícula, costas, deltoide, bíceps, quadríceps, rótula e panturrilha usam isso. O 3D continua com as tabelas do `Body3D`.
+- **Ferramentas**: `tools/pose_lab.gd` roda o apoio e aceita `--from=g` (cena entrando de outra posição). `_at` usa busca binária.
+
+Custo: o desenho de um lutador passou de uns 0,49 ms para uns 0,67 ms no computador (mais vértices); a animação ficou igual. **Não feito**: omoplata e o cem quilos continuam difíceis de ler de perfil; o pé apoiado na ponta (calcanhar alto) dobra em quina; nada testado em celular de verdade.
+
 ## Rodada 21 de 01/12/2026: artes marciais de verdade na luta 2D (APK 1.5.0)
 
 O dono: "A jogabilidade me parece um pouco estranha e os desenhos não estão bons [...] é necessário estudar os movimentos das artes marciais envolvidas (karatê, judô, jiu jitsu, Muay-thai, Boxe e etc)" e "Muito mais realismo, muito mais profundidade nos movimentos e nas lutas, que reproduzam de vdd TODOS os estilos marciais, incluindo finalizaçoes". Só a luta 2D mudou; o motor (`fight_engine.gd`), as telas e os textos ficaram iguais (nada novo para traduzir).

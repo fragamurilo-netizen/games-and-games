@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bancada das cenas de chão: desenha cada cena de SubScenes em alguns instantes, com régua em U,
 ## sem molas nem câmera. Serve para acertar as poses das finalizações antes de ver no jogo.
-## xvfb-run -a -s "-screen 0 2400x2400x24" godot --path . --resolution 2200x2200 --script res://tools/pose_lab.gd -- --out=/tmp/lab.png [--only=mata_leao,armbar_t] [--ps=0.15,0.35,0.7,1.0] [--u=30] [--fem]
+## xvfb-run -a -s "-screen 0 2400x2400x24" godot --path . --resolution 2200x2200 --script res://tools/pose_lab.gd -- --out=/tmp/lab.png [--only=mata_leao,armbar_t] [--ps=0.15,0.35,0.7,1.0] [--u=30] [--fem] [--from=meia]
 
 
 class Board extends Control:
@@ -38,7 +38,12 @@ class Board extends Control:
 				r.dir = float(pose["f"])
 				r.pose = pose
 				r.plant = false
+				r.hold = {"nl": 0.0, "fl": 0.0}
+				r.swing = {"nl": float(pose.get("sw_nl", 0.0)), "fl": float(pose.get("sw_fl", 0.0))}
+			var ref := SubScenes.support_ref(who)
+			SubScenes.support(who, ev.get("on", []), ev.get("lean", []), ref)
 			SubScenes.apply_grabs(who, ev.get("grab", []), float(t["p"]), 1.0, 1.0)
+			SubScenes.support(who, ev.get("on", []), ev.get("lean", []), ref)
 			var solved := {"B": (who["B"] as Rig2D).pose.duplicate(), "T": (who["T"] as Rig2D).pose.duplicate()}
 			for role: String in ["B", "T"]:
 				solved[role]["px"] = ev[role]["px"]
@@ -52,8 +57,7 @@ class Board extends Control:
 				r.px = float(pose["px"])
 				r.dir = float(pose["f"])
 				r.pose = pose
-				var zz := float(pose.get("zz", 0.0)) if int(st[1]) in [0, 1, 5] else float(pose.get("zz", 0.0))
-				r.draw(self, ox, gy + zz * U * 0.35, U, int(st[1]))
+				r.draw(self, ox, gy + float(pose.get("zz", 0.0)) * U * 0.35, U, int(st[1]))
 
 
 func _initialize() -> void:
@@ -63,6 +67,7 @@ func _initialize() -> void:
 	var u := 30.0
 	var fem := false
 	var cols_arg := 0
+	var from_g := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -78,6 +83,8 @@ func _initialize() -> void:
 			cols_arg = int(a.substr(7))
 		elif a == "--fem":
 			fem = true
+		elif a.begins_with("--from="):
+			from_g = a.substr(7)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var w := GameWorld.new()
 	w.rng.seed = 5
@@ -106,7 +113,7 @@ func _initialize() -> void:
 		keys = Array(only.split(","))
 	for k: String in keys:
 		for p: float in ps:
-			board.tiles.append({"key": k, "p": p, "ev": SubScenes.eval(k, p, String((SubScenes.all()[k] as Dictionary)["g"]), true)})
+			board.tiles.append({"key": k, "p": p, "ev": SubScenes.eval(k, p, from_g if from_g != "" else String((SubScenes.all()[k] as Dictionary)["g"]), true)})
 	var W := int(4 + board.cols * (board.tw + 4))
 	var H := int(4 + ceil(float(board.tiles.size()) / board.cols) * (board.th + 4))
 	board.size = Vector2(W, H)
