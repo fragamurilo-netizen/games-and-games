@@ -1820,7 +1820,19 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		ecol = ecol.lerp(Color(0.62, 0.3, 0.28), 0.35)
 	# Barba.
 	if not _beard_tri.is_empty():
-		_push_flat(T * _beard_tri, Color(beard, 0.3 if beard_kind == HairShape.BD_STUBBLE else 0.92))
+		if beard_kind == HairShape.BD_STUBBLE:
+			# Barba por fazer: três camadas cada vez menores, para a borda sumir na pele em vez de
+			# virar uma mancha recortada no queixo.
+			var jc := Vector2(0.55, -0.6)
+			for q in 3:
+				var k := 1.0 - 0.11 * float(q)
+				var pts := PackedVector2Array()
+				pts.resize(_beard_tri.size())
+				for n in _beard_tri.size():
+					pts[n] = jc + (_beard_tri[n] - jc) * k
+				_push_flat(T * pts, Color(beard, 0.13))
+		else:
+			_push_flat(T * _beard_tri, Color(beard, 0.92))
 	if beard_kind == HairShape.BD_MUSTACHE or beard_kind == HairShape.BD_GOATEE:
 		_ln(c + X * 0.99 - Y * 0.4, c + X * 0.72 - Y * 0.45, beard, maxf(1.0, r * 0.11))
 	# Cabelo por cima do crânio, com um brilho no alto.

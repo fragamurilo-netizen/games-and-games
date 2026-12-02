@@ -1,5 +1,20 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 26 de 02/12/2026: rumo à 2.0, frente 1 (luta): encarada, anúncio do vencedor e cinturão (APK 1.9.0)
+
+O dono: "Vamos melhorar o jogo para chegar a versão 2.0 muito melhorado de vdd". Plano proposto no mesmo dia, quatro frentes com APK cada uma, 2.0 quando as quatro estiverem prontas: 1) luta e bonecos; 2) semana da luta com drama (encarada, coletiva com escolhas, provocação, revanche); 3) jogar fácil (semana em um toque, uma decisão por vez, menos telas e números); 4) acabamento (sons, música, celular). Esta rodada é a frente 1.
+
+- **Encarada** (`FightStage2D._intro_base`, `_staring`, `STARE_X`, `INTRO_S` 6,6 s): depois das placas de cada canto, os dois vêm ao centro, testa quase na testa, queixo baixo, punhos na cintura, o árbitro atrás no meio; a câmera fecha nos rostos (`_shot` [1,9, 0,34]); depois voltam um passo, tocam as luvas e armam a guarda.
+- **Anúncio do vencedor** (`announce`, `_tick_announce`, `_announce_pose`; o corpo antigo de `_end_pose` virou `_celebrate`): depois da comemoração e do replay, os dois vêm ao centro, quem caiu levanta e baixa a cabeça, o árbitro segura os pulsos e levanta o braço de quem venceu. Em luta de cinturão o cinturão aparece na cintura (`Rig2D.belt`, `_belt`: couro preto, placas laterais e a placa grande dourada com a pedra) e o locutor fala "E O NOVO CAMPEÃO!" / "E AINDA CAMPEÃO!" (e as femininas, e o interino). A tela da luta chama `_announce` quando o resultado aparece (depois dos cartões, na decisão) e guarda o campeão de antes da luta (`_champ_before`).
+- **Decisão** (`FightStage2D.decision`): o motor não manda lance "fim" quando a luta vai para os juízes; `_finish` avisa o palco, e os dois esperam os cartões lado a lado sem comemorar até o anúncio.
+- **Vista 3D fora** (`AppSettings.FIGHT_VIEWS` só "2d" e "texto"; um "3d" salvo volta para "2d"; `fight_view_3d.gd` continua no projeto).
+- **Câmera**: no fim por nocaute o quadro não desce mais (quem caiu não some atrás da borda); só no anúncio ele desce um pouco para caber o braço erguido.
+- **Rosto**: barba por fazer em três camadas, com a borda sumindo na pele.
+- **Texto novo** (seis idiomas): as seis frases do locutor. O chinês usa caracteres que já estão no recorte.
+- **Ferramentas**: `fight_strip.gd` com `--announce=cinturao|simples` e `--decision=N`; os runners que pegavam "lutador livre" agora pulam os aposentados (desde a 1.6.0 o passado da liga deixa veteranos aposentados sem equipe, e o `fight_clip_runner` quebrava).
+
+**Não feito**: rosto de perto continua no traço simples (só a barba mudou); entrada do lutador pelo túnel; frentes 2, 3 e 4; nada testado em celular de verdade.
+
 ## Rodada 25 de 02/12/2026: mundo de verdade, academia que cresce e o dono que também é empresário (APK 1.8.0)
 
 O dono, depois da 1.7.0: "As academias n deveria ser mais facil trazer pessoas do proprio pais? E os lutadores nao deveriam refletir mais o mundo real? tipo os russos, brasileiros, etc.. etc..? sem ficar repetitido? Faça um foco em realismo" e, um minuto depois, "e lutadores deveriam pagar pra estar nas academias nao? além de dono de academia, deveriamos poder ganhar como empresario dos atletas tbm né? e melhorar a academia tbm, ter esse senso de progressão".
