@@ -47,18 +47,23 @@ static func home(rng: RandomNumberGenerator, nation: String, cult: String) -> St
 
 
 static func region(f: Fighter) -> String:
-	var key := f.nation + ":" + f.city
+	return region_at(f.nation, f.city)
+
+
+## Região de uma cidade do país ("Makhachkala" → "Daguestão", "Recife" → "Nordeste"; "" sem região).
+static func region_at(nation: String, city: String) -> String:
+	var key := nation + ":" + city
 	if _region_of.has(key):
 		return _region_of[key]
 	var out := ""
-	var homes: Dictionary = (doc().get("homes", {}) as Dictionary).get(f.nation, {})
+	var homes: Dictionary = (doc().get("homes", {}) as Dictionary).get(nation, {})
 	for c: String in homes:
-		if ((homes[c] as Dictionary).get("cities", []) as Array).has(f.city):
+		if ((homes[c] as Dictionary).get("cities", []) as Array).has(city):
 			out = String((homes[c] as Dictionary).get("region", ""))
 			break
 	if out == "":
-		for c: Array in DataDB.cities(f.nation):
-			if String(c[0]) == f.city and c.size() > 2:
+		for c: Array in DataDB.cities(nation):
+			if String(c[0]) == city and c.size() > 2:
 				out = String(c[2])
 				break
 	_region_of[key] = out

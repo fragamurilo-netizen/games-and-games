@@ -197,3 +197,13 @@ A
 random
 typed
 M77
+# 1.8.0: moldes de nome próprio de equipe (não se traduzem), ids de filtro e de notícia
+{w}
+ {w}
+{c} MMA
+{c} Fight Club
+Team {c}
+%s Fight Club %d
+THA
+equipe
+terra

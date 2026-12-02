@@ -30,6 +30,10 @@ var ledger: Array = []
 ## inicial mostrar a tendência.
 var cash_log: Array = []
 var rep_log: Array = []
+## Só a academia do jogador: nível de cada parte da estrutura ({"tatame": 1, ...}, ver
+## Facilities) e a obra em andamento ({"key", "left", "to"}).
+var facilities: Dictionary = {}
+var works: Dictionary = {}
 
 
 func add_money(week: int, label: String, value: float) -> void:
@@ -81,6 +85,10 @@ func to_dict() -> Dictionary:
 	if not cash_log.is_empty():
 		d["clog"] = cash_log
 		d["rlog"] = rep_log
+	if not facilities.is_empty():
+		d["fac"] = facilities
+	if not works.is_empty():
+		d["obra"] = works
 	return d
 
 
@@ -106,4 +114,10 @@ static func from_dict(d: Dictionary) -> Team:
 	t.arena = String(d.get("arena", ""))
 	t.cash_log = (d.get("clog", []) as Array).map(func(v): return int(v))
 	t.rep_log = (d.get("rlog", []) as Array).map(func(v): return float(v))
+	var fac: Dictionary = d.get("fac", {})
+	for k in fac:
+		t.facilities[String(k)] = int(fac[k])
+	var ob: Dictionary = d.get("obra", {})
+	if not ob.is_empty():
+		t.works = {"key": String(ob.get("key", "")), "left": int(ob.get("left", 1)), "to": int(ob.get("to", 1))}
 	return t

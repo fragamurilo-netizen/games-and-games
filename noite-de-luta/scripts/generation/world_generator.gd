@@ -12,10 +12,13 @@ const TEAM_COLORS := [
 	["#8D0801", "#111111"], ["#0F4C5C", "#E36414"], ["#1B263B", "#E0E1DD"], ["#5F0F40", "#FB8B24"],
 ]
 
-## Quantas equipes rivais por país (o resto dos países divide as equipes internacionais).
-const TEAMS_BY_NATION := {"USA": 6, "BRA": 6, "RUS": 4, "ENG": 2, "POL": 2, "MEX": 2, "CAN": 2, "AUS": 2, "JPN": 2,
-	"CHN": 2, "KAZ": 1, "GEO": 1, "UKR": 1, "FRA": 1, "NED": 1, "SWE": 1, "GER": 1, "IRL": 1, "KOR": 1, "PER": 1,
-	"ARG": 1, "ESP": 1, "ITA": 1, "CZE": 1, "THA": 1, "NGA": 1, "RSA": 1, "UZB": 1, "NZL": 1}
+## Quantas equipes rivais por país (o resto dos países treina nos centros de fora, ver `team_for`).
+## Na Rússia, duas no Daguestão e uma na Chechênia; na Tailândia, os campos que recebem estrangeiros.
+const TEAMS_BY_NATION := {"USA": 8, "BRA": 6, "RUS": 5, "ENG": 2, "POL": 2, "MEX": 2, "CAN": 2, "AUS": 2, "JPN": 2,
+	"CHN": 2, "FRA": 2, "THA": 2, "KAZ": 1, "GEO": 1, "UKR": 1, "NED": 1, "SWE": 1, "GER": 1, "IRL": 1, "KOR": 1, "PER": 1,
+	"ARG": 1, "ESP": 1, "ITA": 1, "CZE": 1, "NGA": 1, "RSA": 1, "UZB": 1, "NZL": 1}
+## Cidades das equipes russas, na ordem: o Daguestão e a Chechênia formam a elite.
+const RUS_TEAM_CULT := ["dag", "dag", "chech", "ru", "ru"]
 
 
 static func generate(seed_v: int) -> GameWorld:
@@ -42,22 +45,49 @@ static func generate(seed_v: int) -> GameWorld:
 
 static func _make_teams(w: GameWorld) -> void:
 	var m: Dictionary = DataDB.mma()
-	var words: Array = (m["team_words"] as Array).duplicate()
-	RngUtil.shuffle(w.rng, words)
-	var pats: Array = m["team_patterns"]
-	var wi := 0
+	var local: Dictionary = m.get("team_local", {})
+	var famous := {}
+	for n in m.get("famous_teams", []):
+		famous[String(n).to_lower()] = true
+	var taken := {}
 	var ci := 0
 	for nat: String in TEAMS_BY_NATION:
-		for _k in int(TEAMS_BY_NATION[nat]):
+		var loc: Dictionary = local.get(nat, {})
+		var words: Array = (loc.get("w", []) as Array).duplicate()
+		RngUtil.shuffle(w.rng, words)
+		var cwords: Array = (loc.get("cauc", []) as Array).duplicate()
+		RngUtil.shuffle(w.rng, cwords)
+		var cities_used := {}
+		for k in int(TEAMS_BY_NATION[nat]):
 			var t := Team.new()
 			t.id = w.new_id()
 			t.nation = nat
-			var cities: Array = DataDB.cities(nat)
-			t.city = String((cities[w.rng.randi_range(0, mini(cities.size() - 1, 6))] as Array)[0]) if not cities.is_empty() else ""
-			var word := String(words[wi % words.size()])
-			wi += 1
-			var pat := String(pats[w.rng.randi_range(0, pats.size() - 1)])
-			t.name = pat.format({"w": word, "c": t.city if t.city != "" else word})
+			var cult := String(RUS_TEAM_CULT[k]) if nat == "RUS" and k < RUS_TEAM_CULT.size() else ""
+			t.city = _team_city(w, nat, cult, cities_used)
+			cities_used[t.city] = true
+			var cauc := cult == "dag" or cult == "chech"
+			var pats: Array = loc.get("cauc_p" if cauc else "p", ["{c} MMA", "{c} Fight Club", "{c} Combat Club", "Team {c}"])
+			var pool: Array = cwords if cauc else words
+			t.name = ""
+			for _try in 12:
+				var pat := String(pats[w.rng.randi_range(0, pats.size() - 1)])
+				var word := ""
+				if pat.contains("{w}"):
+					if pool.is_empty():
+						continue
+					word = String(pool.pop_back())
+					# Palavra solta começa em maiúscula; colada no prefixo ("Sit{w}") fica como está.
+					if pat.begins_with("{w}") or pat.contains(" {w}"):
+						word = word.substr(0, 1).to_upper() + word.substr(1)
+				var city := t.city if t.city != "" else DataDB.nation_name(nat)
+				var nm := pat.format({"w": word, "c": city})
+				if taken.has(nm.to_lower()) or famous.has(nm.to_lower()):
+					continue
+				t.name = nm
+				break
+			if t.name == "":
+				t.name = "%s Fight Club %d" % [t.city if t.city != "" else nat, k + 1]
+			taken[t.name.to_lower()] = true
 			t.short = short_of(t.name)
 			var cc: Array = TEAM_COLORS[ci % TEAM_COLORS.size()]
 			ci += 1
@@ -67,8 +97,28 @@ static func _make_teams(w: GameWorld) -> void:
 			t.crest_shape = int(cr[0])
 			t.crest_pattern = int(cr[1])
 			t.reputation = clampf(w.rng.randfn(48.0, 14.0), 20.0, 88.0)
+			# Os centros que recebem o mundo (EUA, Tailândia) e a elite do Daguestão têm nome.
+			if k == 0 and nat in ["USA", "THA", "RUS", "BRA"]:
+				t.reputation = clampf(t.reputation + 18.0, 55.0, 92.0)
 			t.balance = t.reputation * 20000.0
 			w.teams[t.id] = t
+
+
+## Cidade da equipe: na Rússia pela cultura (Makhachkala, Grozny, Moscou); no resto, uma das
+## maiores do país, sem repetir enquanto der.
+static func _team_city(w: GameWorld, nat: String, cult: String, used: Dictionary) -> String:
+	var opts: Array = []
+	if cult != "":
+		var homes: Dictionary = ((Bio.doc().get("homes", {}) as Dictionary).get(nat, {}) as Dictionary).get(cult, {})
+		opts = (homes.get("cities", []) as Array).slice(0, 3)
+	if opts.is_empty():
+		for c: Array in DataDB.cities(nat).slice(0, 7):
+			opts.append(String(c[0]))
+	if opts.is_empty():
+		return ""
+	var free := opts.filter(func(c) -> bool: return not used.has(String(c)))
+	var src: Array = free if not free.is_empty() else opts
+	return String(src[w.rng.randi_range(0, src.size() - 1)])
 
 
 ## Sigla de até 3 letras a partir das palavras que importam do nome.
@@ -127,33 +177,67 @@ static func _fill_division(w: GameWorld, d: Dictionary) -> void:
 		w.fighters[f.id] = f
 
 
-## Cada lutador fica numa equipe do país dele quando há; senão numa equipe forte de fora ou
-## fica sem equipe (mercado). Os melhores tendem às equipes de mais reputação.
+## Cada lutador fica numa equipe do país dele quando há (a da cidade ou da região antes); quem não
+## tem academia em casa treina nos centros de fora (ver `team_for`). Um em doze fica sem equipe.
 static func _assign_teams(w: GameWorld) -> void:
-	var by_nation := {}
-	var all_teams: Array = w.teams.values()
-	all_teams.sort_custom(func(a: Team, b: Team) -> bool: return a.reputation > b.reputation)
-	for t: Team in all_teams:
-		if not by_nation.has(t.nation):
-			by_nation[t.nation] = []
-		by_nation[t.nation].append(t)
-	var top_teams: Array = all_teams.slice(0, 10)
 	for f: Fighter in w.fighters.values():
 		if not f.is_pro():
 			continue # amadores começam sem equipe
-		var r := w.rng.randf()
-		if r < 0.1:
+		if w.rng.randf() < 0.08:
 			continue # sem equipe: está no mercado
-		var pool: Array = by_nation.get(f.nation, [])
-		var t: Team
-		if not pool.is_empty() and r < 0.82:
-			# Os melhores do país nas equipes de mais reputação.
-			var idx := 0 if f.level() >= 72 else w.rng.randi_range(0, pool.size() - 1)
-			t = pool[mini(idx, pool.size() - 1)]
-		else:
-			t = top_teams[w.rng.randi_range(0, top_teams.size() - 1)]
+		var t := team_for(w, f, w.rng)
+		if t == null:
+			continue
 		f.team_id = t.id
 		f.contract = {"cut": 0.2, "fights": w.rng.randi_range(2, 6)}
+
+
+## Equipes rivais do país (as de mais reputação primeiro).
+static func teams_of(w: GameWorld, nat: String) -> Array:
+	var out: Array = w.teams.values().filter(func(t: Team) -> bool: return t.nation == nat and not t.is_user)
+	out.sort_custom(func(a: Team, b: Team) -> bool: return a.reputation > b.reputation)
+	return out
+
+
+## A academia rival que um lutador procura, como na vida real: quase sempre uma do país dele, a da
+## cidade ou da região antes (o daguestanês treina em Makhachkala, o nordestino no Nordeste), os
+## melhores nas de mais nome. Quem não tem academia em casa vai para onde o país dele costuma ir
+## (o cubano para Miami, o camaronês para a França, o tadjique para a Rússia); um ou outro da
+## elite vai para um grande centro de fora.
+static func team_for(w: GameWorld, f: Fighter, rng: RandomNumberGenerator) -> Team:
+	var home := teams_of(w, f.nation)
+	var abroad := 0.05 + (0.07 if f.level() >= 74 else 0.0)
+	if not home.is_empty() and rng.randf() >= abroad:
+		return _pick_team(home, f, rng)
+	var nd: Dictionary = DataDB.fight_nations().get(f.nation, {})
+	var hub: Dictionary = nd.get("hub", DataDB.mma().get("default_hub", {"USA": 1}))
+	if not home.is_empty():
+		hub = DataDB.mma().get("default_hub", {"USA": 1})
+	for _i in 3:
+		var dest := String(RngUtil.weighted_key(rng, hub))
+		var pool := teams_of(w, dest)
+		if not pool.is_empty():
+			# Fora de casa, o lutador procura os grandes centros.
+			return _pick_team(pool.slice(0, 2), f, rng)
+	return null
+
+
+static func _pick_team(pool: Array, f: Fighter, rng: RandomNumberGenerator) -> Team:
+	if pool.size() == 1:
+		return pool[0]
+	var reg := Bio.region(f)
+	var ws: Array = []
+	for t: Team in pool:
+		var k := 1.0
+		if t.city != "" and t.city == f.city:
+			k *= 4.0
+		elif reg != "" and Bio.region_at(t.nation, t.city) == reg:
+			k *= 3.0
+		# Os melhores do país nas academias de mais nome.
+		if f.level() >= 70:
+			k *= pow(t.reputation / 50.0, 2.0)
+		ws.append(k)
+	return pool[maxi(0, RngUtil.weighted_index(rng, ws))]
 
 
 static func _crown_champions(w: GameWorld) -> void:

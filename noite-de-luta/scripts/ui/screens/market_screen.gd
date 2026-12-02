@@ -5,6 +5,8 @@ extends BaseScreen
 var _tab := "lutadores"
 var _stage := "amador"
 var _div := ""
+## "" todos os países; "terra" só os do país da academia.
+var _from := ""
 
 
 func setup(p: Dictionary) -> void:
@@ -31,10 +33,14 @@ func refresh() -> void:
 	c.add_child(UIKit.scroll_tabs(items, _div, func(k: String):
 		_div = k
 		refresh()))
+	var home := w.user_team().nation
+	c.add_child(UIKit.segment([["", "Todos os países"], ["terra", "Conterrâneos"]], _from, func(k: String):
+		_from = k
+		refresh()))
 	var y := w.year()
 	var m := w.month()
 	var lst: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
-		return not f.retired and f.team_id < 0 and f.stage(y, m) == _stage and (_div == "" or f.division == _div))
+		return not f.retired and f.team_id < 0 and f.stage(y, m) == _stage and (_div == "" or f.division == _div) and (_from == "" or f.nation == home))
 	lst.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	screen_subtitle = Fmt.plural(lst.size(), "lutador livre", "lutadores livres")
 	UIManager.refresh_chrome()
@@ -52,7 +58,7 @@ func refresh() -> void:
 	var deep := int(get_meta(&"scroll_y", 0)) > 400
 	UIKit.fill_rows(rows, mini(lst.size(), 80), func(i: int) -> Control:
 		var f: Fighter = lst[i]
-		var p := Signing.chance(w, f, 0.2, 5, 0.0)
+		var p := Signing.chance(w, f, 0.2, 5, 0.0, 0.5 if not f.is_pro() else 0.0)
 		var line := "%s · %d anos · %s · aceitaria: %s" % [Matchmaker.division_short(f.division), w.age_of(f), FightKit.record_detail(f).split(" · ")[0], Signing.chance_label(p).to_lower()]
 		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), 80 if deep else 12)
 	TutorialKit.tip(self, "market")

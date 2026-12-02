@@ -81,14 +81,14 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var o := w.fighter(b.b if i == 0 else b.a)
 		# Camp com foco no peso: a dieta começou cedo.
 		var relief := Camp.cut_relief(w, f, b)
-		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9), 0.002, 0.4)
+		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9) * Facilities.cut_k(team), 0.002, 0.4)
 		var kg := limit - r.randf_range(0.0, 0.4)
 		if r.randf() < miss_p:
 			kg = limit + r.randf_range(0.3, 2.4)
 			res["missed"].append(f.id)
 		res["kg"].append(snappedf(kg, 0.1))
 		# Corte pesado: fôlego e queixo cobram na luta.
-		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief)
+		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team)
 		var m := {}
 		if harsh > 0.0:
 			m["cardio"] = -harsh * 90.0
@@ -345,6 +345,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		# Presidente que deixou a semana andar sem fechar a noite: os bônus saem pela sugestão.
 		if org_night and not ev.closed:
 			Org.close_event(w, ev, Org.auto_bonuses(w, ev))
+		elif not w.is_president() and ev.tier >= 1:
+			_night_bonuses(w, ev)
 	_finances(w)
 	Development.week(w)
 	_contracts(w)
@@ -357,6 +359,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Season.year_end(w, y_now - 1)
 	if w.week % 4 == 0:
 		Development.month(w)
+		home_prospects(w)
 		StaffMarket.refresh(w)
 		Signing.cpu_signings(w)
 		Scouting.month(w)
@@ -392,7 +395,7 @@ static func student_demand(w: GameWorld) -> int:
 	if t == null or w.is_president():
 		return 0
 	var v := Season.value_of(w) if not w.support.is_empty() else 50.0
-	return int(clampf(round(60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8), SOLO, 400.0))
+	return int(clampf(round((60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8) * Facilities.demand_k(t)), SOLO, 520.0))
 
 
 ## Quantos alunos a casa consegue atender: o dono dá conta de `SOLO` sozinho e cada profissional
@@ -403,7 +406,7 @@ static func student_capacity(w: GameWorld) -> int:
 	var t := w.user_team()
 	if t == null:
 		return 0
-	var cap := SOLO
+	var cap := SOLO + Facilities.student_room(t)
 	for s: Dictionary in t.staff:
 		cap += 25.0 + float(s.get("quality", 50.0)) * 0.4
 	return int(round(cap))
@@ -415,7 +418,30 @@ static func students(w: GameWorld) -> int:
 
 
 static func tuition(w: GameWorld) -> float:
-	return float(students(w)) * FEE
+	return float(students(w)) * FEE * Facilities.fee_k(w.user_team())
+
+
+## O que os atletas da equipe pagam por semana para treinar aqui (o que cada um topou no contrato).
+static func athlete_fees(w: GameWorld) -> float:
+	var s := 0.0
+	for f: Fighter in w.user_fighters():
+		s += float(f.contract.get("fee", 0.0))
+	return s
+
+
+## Patrocínio pessoal de um atleta por semana: cresce com a fama (quem ninguém conhece não tem).
+static func sponsor_of(f: Fighter) -> float:
+	if not f.is_pro() or f.popularity < 15.0:
+		return 0.0
+	return snappedf(50.0 * pow(f.popularity / 10.0, 1.8), 10.0)
+
+
+## A comissão do empresário sobre os patrocínios de todos os atletas da equipe, por semana.
+static func sponsor_commission(w: GameWorld) -> float:
+	var s := 0.0
+	for f: Fighter in w.user_fighters():
+		s += sponsor_of(f) * float(f.contract.get("cut", 0.2))
+	return snappedf(s, 1.0)
 
 
 ## Quanto um lutador da equipe custa por semana no dia a dia do camp.
@@ -428,7 +454,7 @@ static func upkeep(w: GameWorld) -> float:
 	var camp := 0.0
 	for f: Fighter in w.user_fighters():
 		camp += fighter_cost(f)
-	return rent(w) + PER_STUDENT * float(students(w)) + camp
+	return rent(w) + PER_STUDENT * float(students(w)) + camp + Facilities.upkeep(w.user_team())
 
 
 static func rent(w: GameWorld) -> float:
@@ -441,7 +467,7 @@ static func weekly_net(w: GameWorld) -> float:
 	var t := w.user_team()
 	if t == null:
 		return 0.0
-	return tuition(w) + Season.sponsor(w) - upkeep(w) - t.weekly_wages()
+	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) - upkeep(w) - t.weekly_wages()
 
 
 ## Dívida a partir da qual o banco aperta: os salários atrasam e o staff começa a sair.
@@ -458,7 +484,14 @@ static func _finances(w: GameWorld) -> void:
 	if t == null:
 		return
 	t.add_money(w.week, "Mensalidades dos alunos", tuition(w))
+	var af := athlete_fees(w)
+	if af > 0.0:
+		t.add_money(w.week, "Mensalidades dos atletas", af)
+	var sc := sponsor_commission(w)
+	if sc > 0.0:
+		t.add_money(w.week, "Comissão nos patrocínios dos atletas", sc)
 	t.add_money(w.week, "Aluguel e despesas da academia", -upkeep(w))
+	Facilities.week(w)
 	var wages := t.weekly_wages()
 	if wages > 0.0:
 		t.add_money(w.week, "Salários do staff", -wages)
@@ -505,6 +538,54 @@ static func _bailout(w: GameWorld, t: Team) -> void:
 
 
 ## Fim de contrato: os da CPU renovam quase sempre; os do jogador avisam (renovação no perfil).
+## Bônus da noite (Luta da Noite e Performance da Noite) nas noites de circuito e da liga: o atleta
+## leva o bônus e o empresário, a comissão dele. Só os da equipe do jogador viram dinheiro aqui.
+const NIGHT_BONUS := [0.0, 10000.0, 50000.0]
+
+static func _night_bonuses(w: GameWorld, ev: FightEvent) -> void:
+	var t := w.user_team()
+	if t == null:
+		return
+	var bon := Org.auto_bonuses(w, ev)
+	var paid: Array = []
+	var fb := w.bout(int(bon.get("fotn", -1)))
+	if fb != null:
+		for fid: int in [fb.a, fb.b]:
+			paid.append([fid, "Luta da noite"])
+	for fid in bon.get("potn", []):
+		paid.append([int(fid), "Performance da noite"])
+	var amount: float = NIGHT_BONUS[clampi(ev.tier, 0, 2)]
+	for it: Array in paid:
+		var f := w.fighter(int(it[0]))
+		if f == null or not w.is_user_fighter(f):
+			continue
+		var com := amount * float(f.contract.get("cut", 0.2))
+		t.add_money(w.week, "%s: %s" % [String(it[1]), f.short_name()], com)
+		f.popularity = clampf(f.popularity + 2.0, 0.0, 100.0)
+		w.add_news("equipe", "%s leva o bônus de %s em %s: %s, e %s de comissão para a %s." % [f.display_name(), String(it[1]), ev.name, Fmt.money(amount), Fmt.money(com), t.name], [f.id], true)
+
+
+## Mensal: aluno da casa que pegou gosto e quer competir. Quanto mais gente no tatame, mais
+## chance; nasce na cidade da academia e assina com ela fácil ("cria da casa").
+static func home_prospects(w: GameWorld) -> void:
+	var t := w.user_team()
+	if t == null or w.is_president():
+		return
+	if w.rng.randf() >= clampf(float(students(w)) / 260.0, 0.05, 0.85):
+		return
+	var divs: Array = DataDB.divisions()
+	var ws: Array = []
+	for d: Dictionary in divs:
+		ws.append(float(d.get("count", 60)) * (0.35 if String(d.get("sex", "m")) == "f" else 1.0))
+	var div := String((divs[maxi(0, RngUtil.weighted_index(w.rng, ws))] as Dictionary)["id"])
+	var f := FighterGenerator.make(w, div, w.rng.randf_range(38.0, 54.0), w.rng.randi_range(18, 23), true, t.nation)
+	if t.city != "":
+		f.city = t.city
+	f.from_gym = t.id
+	w.fighters[f.id] = f
+	w.add_news("equipe", "Cria da casa: %s, %d anos, treina como aluno na %s e quer competir. Está no mercado." % [f.display_name(), w.age_of(f), t.name], [f.id], true)
+
+
 static func _contracts(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired or f.team_id < 0 or not f.contract.has("fights") or int(f.contract["fights"]) > 0:

@@ -137,6 +137,8 @@ var push_until: int = -999
 var known: float = 0.0
 ## Camp para a luta marcada: {bout, focus, place, spar, weeks, pts, study, cost, log}. Ver Camp.
 var camp: Dictionary = {}
+## Aluno da academia (id da equipe) que virou atleta: "cria da casa" assina mais fácil ali.
+var from_gym: int = -1
 
 
 func display_name() -> String:
@@ -378,6 +380,8 @@ func to_dict() -> Dictionary:
 		d["known"] = snappedf(known, 0.01)
 	if not camp.is_empty():
 		d["camp"] = camp
+	if from_gym >= 0:
+		d["fg"] = from_gym
 	return d
 
 
@@ -455,4 +459,5 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.push_until = int(d.get("push", -999))
 	f.known = float(d.get("known", 0.0))
 	f.camp = d.get("camp", {})
+	f.from_gym = int(d.get("fg", -1))
 	return f

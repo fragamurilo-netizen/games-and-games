@@ -46,14 +46,14 @@ static func week(w: GameWorld) -> void:
 static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
 	var physio := team.staff_quality("fisio") if team != null else 30.0
 	var fisico := team.staff_quality("fisico") if team != null else 30.0
-	var gain := 7.0 + (physio + fisico) / 40.0
+	var gain := 7.0 + (physio + fisico) / 40.0 + Facilities.recovery_bonus(team)
 	var cap := 100.0 if f.injury.is_empty() else 80.0
 	f.condition = minf(cap, f.condition + gain)
 	if f.suspension > 0:
 		f.suspension -= 1
 	if not f.injury.is_empty():
 		var wk := int(f.injury["weeks"]) - 1
-		if w.rng.randf() < physio / 250.0:
+		if w.rng.randf() < physio / 250.0 + Facilities.heal_chance(team):
 			wk -= 1
 		if wk <= 0:
 			if w.is_user_fighter(f):
@@ -71,6 +71,11 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O que não muda de um atributo para o outro sai do laço (são mil lutadores por semana).
 	var persona_k := Persona.train_k(f)
+	# Estrutura da academia do jogador: ringue para o técnico, preparação física para o físico.
+	var fac_k := {}
+	if team != null and team.is_user:
+		for g0: String in ["st", "wr", "jj", "ph"]:
+			fac_k[g0] = Facilities.train_k(team, g0)
 	var coach_of := {}
 	for k: String in Fighter.ATTRS:
 		if k == "queixo" or k == "coracao":
@@ -79,7 +84,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		if not coach_of.has(g):
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
 		var coach: float = coach_of[g]
-		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * w.rng.randf_range(0.4, 1.6) * persona_k
+		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
 		var p := float(f.progress.get(k, 0.0)) + amount
 		if p >= 1.0 and f.a(k) < 99.0:
 			f.attrs[k] = f.a(k) + 1.0
@@ -89,7 +94,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		f.condition = maxf(55.0, f.condition - 3.0)
 	# Lesão de treino
 	var physio := team.staff_quality("fisio") if team != null else 30.0
-	var risk: float = [0.0015, 0.004, 0.011][intensity] * (1.2 - physio / 150.0)
+	var risk: float = [0.0015, 0.004, 0.011][intensity] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
 	if w.rng.randf() < risk:
 		# Quase sempre é coisa pequena; uma em seis é séria (ombro ou joelho, meses fora).
 		var pool := [4, 5] if w.rng.randf() < 0.16 else [6, 7, 1, 3]
@@ -182,12 +187,12 @@ static func month(w: GameWorld) -> void:
 		for _i in n:
 			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true)
 			w.fighters[f.id] = f
-			# Metade vai direto para uma academia rival; a outra metade fica no mercado.
+			# Metade vai direto para uma academia rival (a da terra dele); a outra fica no mercado.
 			if w.rng.randf() < 0.5:
-				var teams: Array = w.teams.values().filter(func(t: Team) -> bool: return not t.is_user)
-				var t: Team = teams[w.rng.randi_range(0, teams.size() - 1)]
-				f.team_id = t.id
-				f.contract = {"cut": 0.2, "fights": 4}
+				var t := WorldGenerator.team_for(w, f, w.rng)
+				if t != null:
+					f.team_id = t.id
+					f.contract = {"cut": 0.2, "fights": 4}
 
 
 ## Troca de categoria: quem perde corte de peso desce, quem cresceu sobe. Campeão não troca.

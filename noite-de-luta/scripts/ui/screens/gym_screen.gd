@@ -1,5 +1,6 @@
 extends BaseScreen
-## Academia: identidade e reputação, caixa e lançamentos, staff contratado, opções e sair.
+## Academia: identidade e reputação, a estrutura (a maquete que cresce e as obras), caixa e
+## lançamentos, staff contratado, opções e sair.
 
 
 func setup(p: Dictionary) -> void:
@@ -31,11 +32,12 @@ func refresh() -> void:
 	h.add_child(v)
 	id.add_child(h)
 	c.add_child(UIKit.card_panel(id))
+	_structure(w, t, c)
 	# Finanças
 	var fin := UIKit.card("Card", UITokens.S1)
 	var net := Career.weekly_net(w)
 	var sp := Season.sponsor(w)
-	var income := Career.tuition(w) + sp
+	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + sp
 	var costs := Career.upkeep(w) + t.weekly_wages()
 	var fh := UIKit.hbox(8)
 	var ft := UIKit.label("Finanças", "Section")
@@ -54,9 +56,18 @@ func refresh() -> void:
 	fin.add_child(tiles)
 	fin.add_child(UIKit.separator())
 	fin.add_child(UIKit.kv("Mensalidades (%s)" % Fmt.plural(Career.students(w), "aluno", "alunos"), "+" + Fmt.money(Career.tuition(w)), UIColors.GREEN))
+	var af := Career.athlete_fees(w)
+	if af > 0.0:
+		fin.add_child(UIKit.kv("Mensalidades dos atletas", "+" + Fmt.money(af), UIColors.GREEN))
+	var spc := Career.sponsor_commission(w)
+	if spc > 0.0:
+		fin.add_child(UIKit.kv("Comissão nos patrocínios dos atletas", "+" + Fmt.money(spc), UIColors.GREEN))
 	if sp > 0.0:
 		fin.add_child(UIKit.kv("Patrocínio do comércio local", "+" + Fmt.money(sp), UIColors.GREEN))
-	fin.add_child(UIKit.kv("Aluguel e despesas", Fmt.money(-Career.upkeep(w))))
+	var fu := Facilities.upkeep(t)
+	fin.add_child(UIKit.kv("Aluguel e despesas", Fmt.money(-(Career.upkeep(w) - fu))))
+	if fu > 0.0:
+		fin.add_child(UIKit.kv("Manutenção da estrutura", Fmt.money(-fu)))
 	fin.add_child(UIKit.kv("Salários do staff", Fmt.money(-t.weekly_wages())))
 	var want := Career.student_demand(w)
 	var room := Career.student_capacity(w)
@@ -101,6 +112,75 @@ func refresh() -> void:
 	c.add_child(menu)
 	columnize(c, 1, 2, 1)
 	TutorialKit.tip(self, "gym")
+
+
+## Estrutura: a maquete da academia e as cinco partes, cada uma com o nível, o que faz agora e a
+## próxima obra (preço e semanas). Uma obra por vez.
+func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
+	var card := UIKit.card("Card", UITokens.S1)
+	var hh := UIKit.hbox(8)
+	var ht := UIKit.label("Estrutura", "Section")
+	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hh.add_child(ht)
+	hh.add_child(UIKit.label("%s · %d/15" % [Facilities.tier_name(t), Facilities.total(t)], "Caps"))
+	card.add_child(hh)
+	var gv := GymView.new()
+	gv.team = t
+	card.add_child(gv)
+	var ob := t.works
+	for key: String in Facilities.KEYS:
+		var lv := Facilities.level(t, key)
+		var row := UIKit.hbox(UITokens.S2)
+		var info := UIKit.vbox(2)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Nome em cima, nível (marcas e nome do nível) embaixo: tudo quebra linha, então o botão
+		# da obra nunca precisa encolher o preço.
+		info.add_child(UIKit.label(Facilities.part_name(key), "Body", true))
+		var lvl_row := UIKit.hbox(8)
+		lvl_row.add_child(_pips(lv))
+		var ln := UIKit.label(Facilities.level_name(key, lv), "Small", true)
+		ln.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lvl_row.add_child(ln)
+		info.add_child(lvl_row)
+		info.add_child(UIKit.colored(Facilities.effect_text(t, key), UIColors.ACCENT if lv > 0 else UIColors.MUTED, "Small", true))
+		row.add_child(info)
+		if String(ob.get("key", "")) == key:
+			row.add_child(UIKit.colored("Em obra · %s" % Fmt.plural(int(ob["left"]), "semana", "semanas"), UIColors.GOLD, "Small"))
+		elif lv < Facilities.MAX:
+			var nxt := lv + 1
+			var why := Facilities.block_reason(w, key)
+			var b := UIKit.button("%s · %d sem." % [Fmt.money(Facilities.cost(key, nxt)), Facilities.weeks(key, nxt)], "GhostButton", func():
+				var more := Facilities.upkeep_of(key, nxt) - Facilities.upkeep_of(key, lv)
+				UIManager.confirm("Obra: %s?" % Facilities.level_name(key, nxt), "Custa %s, leva %s e aumenta a manutenção em %s por semana." % [Fmt.money(Facilities.cost(key, nxt)), Fmt.plural(Facilities.weeks(key, nxt), "semana", "semanas"), Fmt.money(more)], "Começar a obra", func():
+					var err := Facilities.start(w, key)
+					if err != "":
+						UIManager.toast(err, UIColors.RED)
+					else:
+						Sfx.play("sign", -6.0)
+						UIManager.toast("Obra começou: %s." % Facilities.level_name(key, nxt).to_lower(), UIColors.GREEN)
+						GameManager.save_now()
+					UIManager.refresh_chrome()
+					refresh()))
+			b.disabled = why != ""
+			if why != "":
+				b.tooltip_text = why
+			row.add_child(b)
+		card.add_child(row)
+	if not ob.is_empty():
+		card.add_child(UIKit.colored("Uma obra por vez: a próxima começa quando esta acabar.", UIColors.MUTED, "Small", true))
+	c.add_child(UIKit.card_panel(card))
+
+
+## Nível da parte em três quadradinhos (cheios até o nível).
+func _pips(lv: int) -> Control:
+	var h := UIKit.hbox(3)
+	for i in Facilities.MAX:
+		var r := ColorRect.new()
+		r.custom_minimum_size = Vector2(12, 12)
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.color = UIColors.GOLD if i < lv else UIColors.LINE
+		h.add_child(r)
+	return h
 
 
 func _rep_text(r: float) -> String:

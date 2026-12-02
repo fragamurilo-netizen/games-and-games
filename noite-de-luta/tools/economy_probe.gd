@@ -7,6 +7,11 @@ extends "res://tools/season_probe.gd"
 ## Categoria de cada lançamento, pelo começo ou pelo miolo do rótulo (a primeira que casar).
 const CATS := [
 	["Caixa inicial", ""],
+	["Mensalidades dos atletas", "atletas"],
+	["Comissão nos patrocínios", "patroc_atletas"],
+	["Obra:", "obras"],
+	["Luta da noite", "bonus_noite"],
+	["Performance da noite", "bonus_noite"],
 	["Mensalidades", "alunos"],
 	["Juros da dívida", "juros"],
 	["Investidor local", "socorro"],
@@ -120,7 +125,7 @@ func _initialize() -> void:
 		else:
 			var mine := w.user_fighters()
 			print("   equipe (%d): %s" % [mine.size(), ", ".join(mine.map(func(f: Fighter) -> String: return "%s %s %s nv%d" % [f.short_name(), f.record_text(), w.rank_text(f), int(f.level())]))])
-			print("   staff %d (folha %s por semana) · patrocínio %s por semana" % [t.staff.size(), Fmt.money(t.weekly_wages()), Fmt.money(Season.sponsor(w))])
+			print("   staff %d (folha %s por semana) · patrocínio %s por semana · estrutura %d/15 %s %s" % [t.staff.size(), Fmt.money(t.weekly_wages()), Fmt.money(Season.sponsor(w)), Facilities.total(t), str(t.facilities), Facilities.tier_name(t)])
 		print("   ano: ", c)
 		print("   tempo por semana: média %.0f ms, pior %.0f ms" % [ms_sum / 52.0, ms_max])
 		var row := {"year": int(p["year"]), "cash": t.balance, "low": low, "in": inc, "out": -out, "rep": t.reputation, "v": float(p["v1"]), "met": int(p["met"])}

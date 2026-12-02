@@ -120,7 +120,7 @@ static func week_gain(w: GameWorld, f: Fighter, team: Team) -> float:
 		g *= 0.75
 	if bool(f.camp.get("spar", false)):
 		g *= 1.2
-	return g * Persona.train_k(f) * Morale.train_k(w, f)
+	return g * Persona.train_k(f) * Morale.train_k(w, f) * Facilities.camp_k(team)
 
 
 ## Uma semana de camp (equipe do jogador). Chamado antes do treino da semana.

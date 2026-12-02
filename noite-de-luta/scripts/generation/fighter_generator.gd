@@ -10,6 +10,8 @@ const ATTR_MAX := 99.0
 static var _nation_keys: Array = []
 static var _nation_w: Array = []
 static var _nation_w_f: Array = []
+static var _nation_elite: Array = []
+static var _nation_elite_f: Array = []
 
 
 static func _prepare_nations() -> void:
@@ -21,11 +23,29 @@ static func _prepare_nations() -> void:
 		var w := float(n[k]["w"])
 		_nation_w.append(w)
 		_nation_w_f.append(w * float(n[k].get("fem", 1.0)))
+		_nation_elite.append(float(n[k].get("elite", 0.7)))
+		_nation_elite_f.append(float(n[k].get("elite_f", n[k].get("elite", 0.7))))
 
 
-static func pick_nation(rng: RandomNumberGenerator, fem: bool) -> String:
+## O quanto o nível pesa na escolha do país: nada no amador, tudo na elite.
+static func elite_t(level: float) -> float:
+	return clampf((level - 62.0) / 22.0, 0.0, 1.0)
+
+
+## País de quem nasce no mundo do MMA. `level`: perto do topo das categorias, quem forma campeão
+## (EUA, Brasil, Daguestão, Geórgia, Cazaquistão) pesa mais; o resto do mundo chega como
+## prospecto e some antes da elite, como na vida real.
+static func pick_nation(rng: RandomNumberGenerator, fem: bool, level: float = 0.0) -> String:
 	_prepare_nations()
-	return _nation_keys[maxi(0, RngUtil.weighted_index(rng, _nation_w_f if fem else _nation_w))]
+	var base: Array = _nation_w_f if fem else _nation_w
+	var t := elite_t(level)
+	if t <= 0.0:
+		return _nation_keys[maxi(0, RngUtil.weighted_index(rng, base))]
+	var el: Array = _nation_elite_f if fem else _nation_elite
+	var ws: Array = []
+	for i in base.size():
+		ws.append(float(base[i]) * pow(float(el[i]), 3.0 * t))
+	return _nation_keys[maxi(0, RngUtil.weighted_index(rng, ws))]
 
 
 
@@ -49,10 +69,10 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.id = w.new_id()
 	f.sex = "f" if fem else "m"
 	f.division = div
-	f.nation = nation if nation != "" else pick_nation(rng, fem)
-	var origin := NameGenerator.pick_origin(rng, f.nation, fem)
+	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0)
+	var origin := NameGenerator.pick_origin(rng, f.nation, fem, elite_t(level) if not amateur else 0.0)
 	f.eth = int(origin["eth"])
-	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem)
+	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div))
 	f.first = String(nm["first"])
 	f.last = String(nm["last"])
 	f.family_first = bool(nm.get("family_first", false))
@@ -124,8 +144,8 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
 	f.rating += (int(f.record["w"]) - int(f.record["l"])) * 2.0
 	f.popularity = clampf((level - 45.0) * 1.3 + int(f.record["w"]) * 0.8 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
-	if not amateur and rng.randf() < clampf(0.25 + (level - 50.0) / 80.0, 0.2, 0.75):
-		f.nickname = _nickname(w, rng, String(origin["c"]))
+	if not amateur and rng.randf() < clampf(0.25 + (level - 50.0) / 80.0, 0.2, 0.75) * nick_rate(String(origin["c"])):
+		f.nickname = nickname(w, rng, String(origin["c"]), fem, float(d.get("wt", 0.5)))
 	f.condition = rng.randf_range(88.0, 100.0)
 	if f.is_pro():
 		f.last_fight_week = w.week - rng.randi_range(2, 22)
@@ -245,21 +265,72 @@ static func _used(w: GameWorld) -> Dictionary:
 	return w.get_meta(&"used_names")
 
 
-static func _nickname(w: GameWorld, rng: RandomNumberGenerator, culture: String) -> String:
+## Sobrenomes que já existem na categoria (ativos e aposentados): o gerador foge deles, para o
+## ranking não ter três Silva e o histórico não confundir um com o outro.
+static func _div_last(w: GameWorld, div: String) -> Dictionary:
+	if not w.has_meta(&"div_last"):
+		var m := {}
+		for f: Fighter in w.fighters.values():
+			if not m.has(f.division):
+				m[f.division] = {}
+			m[f.division][f.last] = true
+		w.set_meta(&"div_last", m)
+	var all: Dictionary = w.get_meta(&"div_last")
+	if not all.has(div):
+		all[div] = {}
+	return all[div]
+
+
+static func _lang_of(culture: String) -> String:
+	return String((DataDB.mma().get("nick_lang", {}) as Dictionary).get(NameGenerator.base_culture(culture), "en"))
+
+
+## Quanto a cultura usa apelido: quase todo brasileiro tem um; no Daguestão quase ninguém.
+static func nick_rate(culture: String) -> float:
+	return float((DataDB.mma().get("nick_rate", {}) as Dictionary).get(_lang_of(culture), 0.9))
+
+
+## Apelidos já usados no mundo (ativos e aposentados): nenhum se repete.
+static func _nick_used(w: GameWorld) -> Dictionary:
+	if not w.has_meta(&"nick_used"):
+		var u := {}
+		for f: Fighter in w.fighters.values():
+			if f.nickname != "":
+				u[f.nickname] = true
+		w.set_meta(&"nick_used", u)
+	return w.get_meta(&"nick_used")
+
+
+## Apelido de ringue na língua da cultura (às vezes em inglês, como muita gente usa no MMA), no
+## feminino para elas, sem apelido de gigante para peso-mosca nem de baixinho para pesado, e
+## nunca repetido no mundo. Sem nenhum livre, fica sem apelido.
+static func nickname(w: GameWorld, rng: RandomNumberGenerator, culture: String, fem: bool = false, wt: float = 0.5) -> String:
 	var m: Dictionary = DataDB.mma()
-	var lang := String((m.get("nick_lang", {}) as Dictionary).get(NameGenerator.base_culture(culture), "en"))
-	# Muita gente de fora usa apelido em inglês no MMA.
-	if lang != "en" and rng.randf() < 0.3:
-		lang = "en"
-	var pool: Array = (m.get("nicknames", {}) as Dictionary).get(lang, [])
-	if pool.is_empty():
-		return ""
-	var counts: Dictionary = w.get_meta(&"nick_counts") if w.has_meta(&"nick_counts") else {}
-	for _i in 6:
-		var n := String(pool[rng.randi_range(0, pool.size() - 1)])
-		if int(counts.get(n, 0)) < 2:
-			counts[n] = int(counts.get(n, 0)) + 1
-			w.set_meta(&"nick_counts", counts)
+	var lang := _lang_of(culture)
+	var src: Dictionary = m.get("nick_f" if fem else "nicknames", {})
+	var langs: Array = [lang]
+	if lang != "en":
+		if rng.randf() < 0.3:
+			langs = ["en", lang]
+		else:
+			langs.append("en")
+	var big: Array = m.get("nick_big", [])
+	var small: Array = m.get("nick_small", [])
+	var used := _nick_used(w)
+	for lg: String in langs:
+		var pool: Array = src.get(lg, [])
+		if pool.is_empty():
+			continue
+		var start := rng.randi_range(0, pool.size() - 1)
+		for i in pool.size():
+			var n := String(pool[(start + i) % pool.size()])
+			if used.has(n):
+				continue
+			if wt < 0.6 and big.has(n):
+				continue
+			if wt > 0.3 and small.has(n):
+				continue
+			used[n] = true
 			return n
 	return ""
 

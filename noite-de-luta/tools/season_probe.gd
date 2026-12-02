@@ -85,7 +85,16 @@ func _manager_turn(w: GameWorld, lazy: bool) -> void:
 		for f: Fighter in free.slice(0, want * 2):
 			if w.user_fighters().size() >= cap:
 				break
-			Signing.offer(w, f, 0.2, 5, 0.0)
+			Signing.offer(w, f, 0.2, 5, 0.0, 0.5 if not f.is_pro() else 0.0)
+	# Obra: o ativo investe na estrutura quando o caixa sobra (a parte mais barata primeiro).
+	if not lazy and t.works.is_empty() and w.week % 4 == 2:
+		var best := ""
+		for k: String in Facilities.KEYS:
+			var lv := Facilities.level(t, k)
+			if lv < Facilities.MAX and t.balance > Facilities.cost(k, lv + 1) * 2.5 and (best == "" or Facilities.cost(k, lv + 1) < Facilities.cost(best, Facilities.level(t, best) + 1)):
+				best = k
+		if best != "":
+			Facilities.start(w, best)
 	# Caixa curto: corta o profissional mais caro (o que um jogador atento faria).
 	var idle := Career.student_capacity(w) - Career.student_demand(w) >= 40 and Career.weekly_net(w) < 0.0
 	if not lazy and w.week % 8 == 0 and (t.balance < 25000.0 or idle) and not t.staff.is_empty():

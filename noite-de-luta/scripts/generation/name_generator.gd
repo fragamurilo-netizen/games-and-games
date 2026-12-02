@@ -33,14 +33,18 @@ static func ethnicity_index(key: String) -> int:
 ## Origem de quem nasceu em `nation_code`: {"c": cultura de nome, "eth": índice da etnia}.
 ## Com família de outra origem, "c" vem como "país+família" (ou "país+família+m"). `fem`: usa o
 ## peso feminino da origem ("fw"), quando houver (lutadoras do Daguestão são raras).
-static func pick_origin(rng: RandomNumberGenerator, nation_code: String, fem: bool = false) -> Dictionary:
+## `elite_t` (0 a 1): perto do topo, a origem que forma campeão pesa mais (o Daguestão na Rússia).
+static func pick_origin(rng: RandomNumberGenerator, nation_code: String, fem: bool = false, elite_t: float = 0.0) -> Dictionary:
 	_prepare()
 	var origins: Array = DataDB.origins(nation_code)
 	if origins.is_empty():
 		return {"c": "en", "eth": 1, "h": ""}
 	var weights: Array = []
 	for o in origins:
-		weights.append(float(o["w"]) * (float(o.get("fw", 1.0)) if fem else 1.0))
+		var ow := float(o["w"]) * (float(o.get("fw", 1.0)) if fem else 1.0)
+		if elite_t > 0.0 and o.has("elite") and not fem:
+			ow *= pow(float(o["elite"]), 3.0 * elite_t)
+		weights.append(ow)
 	var o: Dictionary = origins[maxi(0, RngUtil.weighted_index(rng, weights))]
 	var eth_key: Variant = RngUtil.weighted_key(rng, o["eth"])
 	var c := String(o["c"])
@@ -114,8 +118,9 @@ static func _first_culture(culture_id: String) -> String:
 
 
 ## Nome e sobrenome. `used` guarda os nomes completos já usados (é atualizado). Mulheres
-## usam a lista feminina da cultura (data/names/fight_names.json › female).
-static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false) -> Dictionary:
+## usam a lista feminina da cultura (data/names/fight_names.json › female). `avoid`: sobrenomes
+## que já existem na categoria; o gerador foge deles enquanto der (é atualizado).
+static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false, avoid: Variant = null) -> Dictionary:
 	_prepare()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_in.randi()
@@ -142,9 +147,13 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 				last = s1 + " " + s2
 				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
 		full = first + " " + last
-		if not used.has(full) and not _is_famous(first, main, last):
+		# Sobrenome repetido na categoria só quando a cultura tem poucos (Kim, Wang, Nguyen).
+		var clash := avoid is Dictionary and (avoid as Dictionary).has(last) and _i < MAX_TRIES - 20
+		if not used.has(full) and not _is_famous(first, main, last) and not clash:
 			break
 	used[full] = true
+	if avoid is Dictionary:
+		(avoid as Dictionary)[last] = true
 	# China e Coreia: sobrenome antes do nome ("Zhang Wei"), como nas transmissões.
 	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", false))}
 
