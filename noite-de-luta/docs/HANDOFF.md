@@ -1,5 +1,24 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 24 de 02/12/2026: pés para a frente, bonecos mais de verdade e menus com os bonecos vivos (APK 1.7.0)
+
+O dono, depois da 1.6.0: "Pés dos bonecos fica ao contrario, parece curupira e podemos tornar os bonecos bem mais realistas, tanto em desenho, quando em animações. Hora de caprichar absurdamente nas animações e nos menus".
+
+- **Curupira** (`Rig2D.joints`, bloco final "Ajoelhado, sentado ou de bruços"): quando a ponta do pé passava um pouco da lona, o ajuste deitava o pé seguindo a inclinação da canela; em toda base com o joelho na frente do tornozelo a canela inclina para trás e o pé virava para trás. Agora a perna de pé (canela mais em pé que deitada, `along.y > 0.5`) só sobe o pé até a lona do lado para onde ele já apontava (bola do pé na lona, calcanhar alto); seguir a canela ficou para quem está ajoelhado ou deitado. Varredura quadro a quadro de todos os casos da `fight_strip` (19.690 quadros, homens e mulheres): de 3.641 pés para trás em perna de pé a zero. Para conferir: `tools/feet_scan.gd`.
+- **Luz e contorno** (`rig2d.gd`): luz do ginásio com mais contraste (`LIGHT`, `AMB`, `DIF`), luz de recorte dos refletores (`RIM` na textura de sombreado e `_rim(t0, t1, a, w)`, faixa clara na beirada virada para `RIM_DIR`, nos braços, pernas, costas e calção) e contorno no tom escuro de cada peça (`_ol_of`) em vez de preto chapado.
+- **Desenho**: pé com peito alto e calcanhar redondo (`FOOT_TAB` novo), sem o ponto claro no tornozelo, e mais claro (`dim * 1.12`); orelha com aba, concha e lóbulo; órbita funda, têmpora em sombra e luz na testa; pescoço mais grosso com esternocleidomastoide e trapézio (`_neck`); músculos mais marcados, cotovelo e joelho avermelhados; dobras no calção (`_shorts_leg`).
+- **Vida na luta** (`FightStage2D._life`, `Rig2D.blink`, `Rig2D.gasp`): piscada de cada um no seu tempo, respiração que sobe os ombros sempre que estão de pé, boca aberta com o protetor bucal na cor do córner quando falta fôlego. Pé de apoio de quem chuta ou gira o quadril (`tw` alto com a outra perna no ar) aparece encurtado, girando para o alvo sem virar para trás.
+- **Bonecos nos menus** (`scripts/ui/components/fighter_stage.gd`, classe `FighterStage`): os mesmos bonecos da luta fora dela, na guarda da escola de cada um, balançando, respirando e piscando debaixo do refletor; enquadra pelo mais alto (`_tall`), `crop` corta embaixo (cartaz do joelho para cima), cada um entra do seu lado e com "Menos animação" fica parado. `FighterStage.of` (frente a frente) e `FighterStage.lineup` (fila).
+  - Abertura do menu: dois lutadores frente a frente, de calção vermelho e azul, no lugar dos três rostos.
+  - Cartaz grande da luta (`FightKit.faceoff` com `px >= 200`: Início e noite de luta): os dois de corpo sobre os campos do córner; o VS desce para a cintura e aparece depois que eles chegam. Os cartazes menores continuam com os rostos.
+  - Ficha, Físico: o lutador de lado na guarda dele, ao lado da pesagem de frente.
+  - Equipe: o vestiário, a academia em fila do mais leve ao mais pesado, com o calção da academia.
+  - A barra amarela da navegação desliza da aba de antes para a nova (`bottom_nav.gd`).
+- **Texto**: nada novo na tela. `M77` (código de categoria) entrou em `tools/i18n_ignore.txt`.
+- **Ferramentas**: `tools/menus_shots_runner.gd` (abertura, Início, Equipe, ficha, noite de luta; roda pelo `design_shots.gd`). A varredura de pés (`tools/feet_scan.gd`) roda todos os casos quadro a quadro, sem tela, e conta perna de pé (`(an - kn).normalized().y > 0.6`, tornozelo a menos de 0,6 U da lona) com o pé para trás (`(toe - an).normalized().x * dir < -0.2`).
+
+**Não feito**: rosto de perto ainda é simples (traço de perfil); a pesagem de frente (`BodyView`) ficou como estava; nada testado em celular de verdade.
+
 ## Rodada 23 de 02/12/2026: o passado da liga com gente de verdade e o sorteio na criação (APK 1.6.0)
 
 O dono: "Poder Aleatorizar escudo, nome de organização, arena, pais, etc... Um problema bem ruim é que no historico dos atletas, há lutas anteriores na organização, mas os lutadores que eles lutaram não existem.. como foi feita luta por cinturão com alguém que nem está na organização".
