@@ -50,7 +50,7 @@ func refresh() -> void:
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		left.add_child(_logo)
 		if not short:
-			left.add_child(_faces(190))
+			left.add_child(_faceoff(260))
 		actions.custom_minimum_size.x = 460.0 if short else 600.0
 		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var row := UIKit.hbox(UITokens.S8)
@@ -68,9 +68,7 @@ func refresh() -> void:
 			c.add_theme_constant_override(&"separation", UITokens.S2)
 		c.add_child(UIKit.gap(UITokens.S6 if tall else UITokens.S1))
 		c.add_child(_logo)
-		c.add_child(_stretch())
-		c.add_child(_faces(230 if big else (176 if tall else 148)))
-		c.add_child(_stretch())
+		c.add_child(_faceoff(int((230 if big else (176 if tall else 148)) * 1.35)))
 		c.add_child(actions)
 	_logo.resized.connect(_aim, CONNECT_DEFERRED)
 	_fit_height.call_deferred()
@@ -102,18 +100,27 @@ func _aim() -> void:
 	_back.focus = p / size
 
 
-## Três lutadores sob a luz do octógono: a cara do jogo antes de qualquer menu.
-func _faces(px: int) -> Control:
-	var row := UIKit.hbox(UITokens.S2)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var seeds := [[90210, 7, 27, {"wt": 0.55}], [4471, 1, 31, {"wt": 0.85}], [31337, 4, 25, {"wt": 0.3, "fem": 1}]]
-	for sd: Array in seeds:
-		var v := PortraitView.new()
-		v.custom_minimum_size = Vector2(px, px)
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.set_face(int(sd[0]), int(sd[1]), int(sd[2]), sd[3])
-		row.add_child(v)
-	return row
+## Dois lutadores frente a frente sob o refletor, na guarda de cada um, vivos: a cara do jogo
+## antes de qualquer menu. Ocupa o espaço que sobra entre a marca e os botões.
+func _faceoff(px: int) -> Control:
+	var w := GameWorld.new()
+	w.rng.seed = 90210
+	var fa := FighterGenerator.make(w, "M77", 78.0, 27, false, "BRA")
+	var fb := FighterGenerator.make(w, "M77", 78.0, 29, false, "USA")
+	fa.base = "muay_thai"
+	fb.base = "boxe"
+	var st := FighterStage.of(w, [fa, fb])
+	var kits := [[Color("#B3262E"), Color("#F1F0EC")], [Color("#1F3A6E"), Color("#F1F0EC")]]
+	for i in 2:
+		var r: Rig2D = st.rigs[i]
+		r.shorts = kits[i][0]
+		r.trim = kits[i][1]
+		r.corner = kits[i][0]
+		r.sheen = 0.5
+	st.gap = 4.7
+	st.custom_minimum_size = Vector2(0, px)
+	st.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return st
 
 
 func _actions() -> VBoxContainer:

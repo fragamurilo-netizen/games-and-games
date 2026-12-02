@@ -377,20 +377,35 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
 	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
 	stage.draw.connect(func(): _poster_fields(stage, ca, cb))
-	var side := roundi(px * 1.08)
-	var pair: Array = []
-	for i in 2:
-		var p := cutout(w, fa if i == 0 else fb, side, i == 1)
-		p.size = Vector2(side, side)
-		stage.add_child(p)
-		pair.append(p)
-	# Os dois ficam perto do meio mesmo em tela larga (deitado, tablet): frente a frente.
-	var place := func():
-		var off := minf(stage.size.x * 0.25, px * 1.15)
+	if px >= 200:
+		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
+		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
+		var live := FighterStage.of(w, [fa, fb])
+		live.crop = 0.66
+		live.gap = 5.4
+		live.need_w = 9.0
+		live.light_col = Color(1.0, 0.93, 0.8)
+		if corners:
+			for i in 2:
+				var r: Rig2D = live.rigs[i]
+				r.corner = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
+		live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stage.add_child(live)
+	else:
+		var side := roundi(px * 1.08)
+		var pair: Array = []
 		for i in 2:
-			(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - side * 0.5, stage.size.y - side + px * 0.04)
-	stage.resized.connect(place)
-	place.call()
+			var p := cutout(w, fa if i == 0 else fb, side, i == 1)
+			p.size = Vector2(side, side)
+			stage.add_child(p)
+			pair.append(p)
+		# Os dois ficam perto do meio mesmo em tela larga (deitado, tablet): frente a frente.
+		var place := func():
+			var off := minf(stage.size.x * 0.25, px * 1.15)
+			for i in 2:
+				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - side * 0.5, stage.size.y - side + px * 0.04)
+		stage.resized.connect(place)
+		place.call()
 	var vs := UIKit.label("VS", "Section" if not big else "Title")
 	vs.add_theme_color_override(&"font_color", UIColors.GOLD)
 	vs.add_theme_color_override(&"font_outline_color", UIColors.BG)
@@ -398,7 +413,19 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if px >= 200:
+		# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
+		vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		vs.offset_bottom = -px * 0.05
+		vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
 	stage.add_child(vs)
+	if Anim.on():
+		# O VS bate na tela depois que os dois chegam.
+		vs.modulate.a = 0.0
+		vs.pivot_offset = Vector2(0, 0)
+		var tw := vs.create_tween()
+		tw.tween_interval(0.38)
+		tw.tween_property(vs, "modulate:a", 1.0, 0.12)
 	box.add_child(stage)
 	var names := UIKit.hbox(UITokens.S2)
 	for i in 2:

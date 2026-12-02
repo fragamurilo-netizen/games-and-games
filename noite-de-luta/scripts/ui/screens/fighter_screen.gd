@@ -144,13 +144,16 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var body := UIKit.card("Card", UITokens.S1)
 	body.add_child(UIKit.label("Físico", "Section"))
+	# De frente na balança e de lado na guarda da escola dele, vivo (balança, respira, pisca).
 	var fig := UIKit.hbox(UITokens.S2)
 	fig.add_child(FightKit.body(w, f, 300))
-	var ft := UIKit.label(FightKit.physique_text(f), "Small", true)
-	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ft.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fig.add_child(ft)
+	var guard := FighterStage.of(w, [f])
+	guard.custom_minimum_size = Vector2(150, 300)
+	guard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guard.need_w = 5.2
+	fig.add_child(guard)
 	body.add_child(fig)
+	body.add_child(UIKit.label(FightKit.physique_text(f), "Small", true))
 	body.add_child(UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette"))
 	body.add_child(UIKit.kv("Estilo", f.style_label()))
 	body.add_child(UIKit.kv("Arte de base", Styles.describe(f)))
