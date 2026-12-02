@@ -21,7 +21,9 @@ const DUR := {"golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6}
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
-const INTRO_S := 4.4
+const INTRO_S := 6.6
+## Na encarada, a distância de cada um até o centro (testa quase na testa).
+const STARE_X := 1.3
 const CORNER_X := 11.0
 ## Quanto cada efeito fica na tela, em segundos.
 const FX_LIFE := {"hit": 0.5, "blood": 0.9, "dust": 0.5, "ring": 0.42, "sweat": 0.7, "block": 0.3, "mouth": 1.3}
@@ -348,6 +350,15 @@ var _rt := 0.0
 var _fclock := 0.0
 ## Apresentação do round 1 com as placas de nome (a tela desliga na vista 3D e no modo texto).
 var intro := true
+## Anúncio do vencedor (segundos desde que começou, -1 = nenhum): os dois vêm ao centro, o árbitro
+## segura os pulsos e levanta o braço de quem venceu; na luta de cinturão ele vem na cintura.
+var _ann := -1.0
+var _ann_on := false
+var _ann_belt := false
+var _ann_caption := ""
+var _ann_from := [0.0, 0.0]
+var _ann_c := 0.0
+var _ann_said := false
 var _info: Array = []
 ## Nome que vai pintado na lona (a tela põe o do evento).
 var logo := "NOITE DE LUTA"
@@ -659,6 +670,7 @@ func _process(delta: float) -> void:
 	_time += dt
 	if _ended:
 		_end_t += dt
+		_tick_announce(dt)
 	var speed := time_scale * (1.0 + 0.22 * float(_queue.size()))
 	if not _act.is_empty():
 		_act["p"] = float(_act["p"]) + dt * speed / float(_act["dur"])
@@ -839,6 +851,17 @@ func _animate_ref(dt: float) -> void:
 	if _between:
 		tx = 0.0
 		p = _relaxed(ref)
+	elif _ended and _method in ["DEC", "EMP"] and _ann <= 0.0:
+		tx = mid
+		p = _relaxed(ref)
+		p.merge({"torso": 2.0, "head": -6.0}, true)
+	elif _ann > 0.0 and _winner >= 0:
+		# Anúncio: no meio dos dois, de frente para o vencedor, uma mão em cada pulso; na hora
+		# levanta o braço de quem venceu.
+		var raise := smoothstep(2.4, 2.9, _ann)
+		tx = _ann_c
+		p = _relaxed(ref)
+		p.merge({"torso": 2.0, "head": -4.0 - 8.0 * raise, "na_s": lerpf(38.0, 150.0, raise), "na_e": lerpf(16.0, 8.0, raise), "fa_s": -36.0, "fa_e": 12.0}, true)
 	elif _ended and _winner >= 0:
 		var wr: Rig2D = rigs[_winner]
 		var lr: Rig2D = rigs[1 - _winner]
@@ -858,8 +881,8 @@ func _animate_ref(dt: float) -> void:
 		tx = mid
 		var intro_on := bool(_act.get("intro", false))
 		# Na apresentação ele espera no centro e só dá o sinal quando os dois chegam.
-		var up := smoothstep(0.8, 0.88, pa) if intro_on else 1.0
-		var chop := smoothstep(0.92, 0.98, pa) if intro_on else smoothstep(0.3, 0.6, pa)
+		var up := smoothstep(0.86, 0.92, pa) if intro_on else 1.0
+		var chop := smoothstep(0.94, 0.99, pa) if intro_on else smoothstep(0.3, 0.6, pa)
 		if intro_on:
 			tx = 0.0
 			p = _relaxed(ref)
@@ -891,6 +914,8 @@ func _animate_ref(dt: float) -> void:
 	var dirt := signf(mid - ref.px)
 	if _ended and _winner >= 0 and not (type == "fim" and pa < 0.7):
 		dirt = signf((rigs[_winner] as Rig2D).px - ref.px)
+		if _ann > 0.0:
+			dirt = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]) + 0.001)
 	if dirt != 0.0 and not is_equal_approx(dirt, ref.dir):
 		ref.dir = dirt
 		ref.pose = Rig2D.swap_sides(ref.pose)
@@ -1149,6 +1174,10 @@ func _shot() -> Array:
 		return [1.12, 0.06] if replay_take() == 0 else [1.32, 0.17]
 	if _focus >= 0:
 		return [1.34, 0.0] if _between else [1.24, 0.13]
+	if _staring():
+		return [1.9, 0.34]
+	if _ann > 0.6:
+		return [1.22, 0.1]
 	if _ended:
 		# No nocaute quem caiu tem de aparecer inteiro na lona: plano aberto, o chão quase não desce.
 		return [1.0, 0.0] if _method in ["KO", "TKO"] else [1.1, 0.05]
@@ -1214,7 +1243,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 		# Alguém na lona: o chão fica no quadro (quem caiu não pode sair pela borda de baixo).
 		drop = 0.0
 		# No fim o quadro desce um pouco mais: cabem as luvas de quem comemora e quem está deitado.
-		slack = 0.06 if (_ended and replay.is_empty()) else 0.02
+		slack = 0.06 if (_ended and replay.is_empty() and _ann > 0.0) else 0.0
 	var z := minf(float(shot[0]) * tall, (w / u0) / maxf(4.0, x1 - x0 + 3.4))
 	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), 1.0, 1.6 * tall)
 	if AppSettings.reduce_motion:
@@ -1478,15 +1507,18 @@ func _corner_base() -> Array:
 
 
 ## Apresentação do round 1: cada um solta o corpo no seu canto enquanto a câmera passa por ele;
-## depois os dois vêm ao centro, tocam as luvas e armam a guarda.
+## depois os dois vêm ao centro para a encarada (testa quase na testa, queixo baixo, o árbitro
+## atrás no meio), voltam um passo, tocam as luvas e armam a guarda.
 func _intro_base(p: float) -> Array:
-	_focus = 0 if p < 0.33 else (1 if p < 0.66 else -1)
-	var walk := smoothstep(0.68, 0.9, p)
-	var guard := smoothstep(0.78, 0.92, p)
-	var touch := smoothstep(0.85, 0.9, p) * (1.0 - smoothstep(0.93, 0.99, p))
+	_focus = 0 if p < 0.22 else (1 if p < 0.44 else -1)
+	var loose := 1.0 - smoothstep(0.44, 0.5, p)
+	var walk := smoothstep(0.46, 0.6, p)
+	var stare := smoothstep(0.56, 0.62, p) * (1.0 - smoothstep(0.78, 0.83, p))
+	var back := smoothstep(0.79, 0.87, p)
+	var guard := smoothstep(0.84, 0.92, p)
+	var touch := smoothstep(0.88, 0.92, p) * (1.0 - smoothstep(0.95, 0.99, p))
 	var poses := [{}, {}]
 	var pxs := [0.0, 0.0]
-	var loose := 1.0 - smoothstep(0.66, 0.74, p)
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var sgn := -1.0 if i == 0 else 1.0
@@ -1499,11 +1531,25 @@ func _intro_base(p: float) -> Array:
 		var sb := _time * 4.6 + float(i) * 2.4
 		_mix(warm, _resolve(r, -sgn, {"La_s": 92.0, "La_e": 6.0, "torso": 12.0}), pow(maxf(0.0, sin(sb)), 6.0) * 0.9 * loose)
 		_mix(warm, _resolve(r, -sgn, {"Ra_s": 90.0, "Ra_e": 8.0, "tw": 40.0, "torso": 18.0}), pow(maxf(0.0, sin(sb - 1.1)), 6.0) * 0.9 * loose)
+		# Encarada: peito para a frente, queixo baixo e os olhos no outro; punhos fechados na cintura,
+		# o corpo balançando de leve com a respiração.
+		var br := sin(_time * 2.2 + float(i) * 1.3)
+		var face_off := {"crouch": 0.02, "torso": 3.0 + 1.5 * br, "head": 9.0 + 2.0 * sin(_time * 1.3 + float(i)),
+			"na_s": 6.0 + 2.0 * br, "na_e": 28.0, "fa_s": -4.0 + 2.0 * br, "fa_e": 30.0, "y": 0.0}
+		_mix(warm, face_off, stare)
 		var pose := Rig2D.blend(warm, r.stance(), guard)
 		_mix(pose, _resolve(r, -sgn, {"La_s": 80.0, "La_e": 6.0, "torso": 10.0, "head": 4.0}), touch)
 		poses[i] = pose
-		pxs[i] = sgn * lerpf(CORNER_X, GAP[1] * 0.5 + 0.3 * touch, walk)
+		var x := lerpf(CORNER_X, STARE_X, walk)
+		x = lerpf(x, GAP[1] * 0.5 + 0.3 * touch, back)
+		pxs[i] = sgn * x
 	return [poses, pxs, [1.0, -1.0]]
+
+
+## Encarada em andamento (a câmera fecha nos rostos).
+func _staring() -> bool:
+	var p := _intro_p()
+	return p >= 0.58 and p <= 0.8
 
 
 func _relaxed(_r: Rig2D) -> Dictionary:
@@ -1601,8 +1647,93 @@ func _ground_base(s: Dictionary) -> Array:
 	return [poses, pxs, dirs]
 
 
-## Fim de luta: o vencedor comemora; no nocaute o outro fica no chão.
+## Fim de luta: o vencedor comemora (no nocaute o outro fica no chão); no anúncio os dois vão
+## para o centro.
 func _end_pose(s: Dictionary) -> Array:
+	var raw := _celebrate(s)
+	if _ann <= 0.0 or _winner < 0:
+		return raw
+	return _announce_pose(raw)
+
+
+## Pede o anúncio do vencedor. `belt`: ele sai com o cinturão; `caption`: a frase do locutor
+## ("E AINDA CAMPEÃO!"), vazia fora das lutas de cinturão. Espera a comemoração e o replay.
+func announce(belt: bool, caption: String = "") -> void:
+	if _winner < 0 or _ann_on:
+		return
+	_ann_on = true
+	_ann_belt = belt
+	_ann_caption = caption
+
+
+## Luta que foi para a decisão (o motor não manda o lance "fim"): os dois esperam no centro, sem
+## comemorar, até o anúncio. `side`: quem venceu (-1 = empate).
+func decision(side: int) -> void:
+	if _ended:
+		return
+	while _queue.size() > 0:
+		_apply_state(_queue.pop_front(), true)
+	_act = {}
+	_between = false
+	_ended = true
+	_winner = side
+	_method = "DEC" if side >= 0 else "EMP"
+	_end_t = 3.4
+
+
+func _tick_announce(dt: float) -> void:
+	if not _ann_on or not replay.is_empty() or _end_t < 3.4:
+		return
+	if _ann < 0.0:
+		_ann = 0.0
+		_ann_from = [(rigs[0] as Rig2D).px, (rigs[1] as Rig2D).px]
+		_ann_c = clampf((float(_ann_from[0]) + float(_ann_from[1])) * 0.5, -ARENA + 4.0, ARENA - 4.0)
+	var before := _ann
+	_ann += dt
+	if before < 2.55 and _ann >= 2.55 and not _ann_said:
+		_ann_said = true
+		if _ann_caption != "":
+			_say(_ann_caption, 3.2, true)
+		_sound("applause", -8.0)
+	if _ann_belt and _ann >= 3.0:
+		(rigs[_winner] as Rig2D).belt = minf(1.0, (_ann - 3.0) * 2.5)
+
+
+## Os dois no centro, o árbitro entre eles. Quem perdeu levanta (do chão, se caiu) e baixa a
+## cabeça; o braço do vencedor sobe com o do árbitro.
+func _announce_pose(raw: Array) -> Array:
+	var w := _winner
+	var l := 1 - w
+	var sw := signf(float(_ann_from[w]) - float(_ann_from[l]))
+	if sw == 0.0:
+		sw = 1.0 if w == 1 else -1.0
+	var k := smoothstep(0.0, 1.8, _ann)
+	var up := smoothstep(0.2, 1.7, _ann)
+	var raise := smoothstep(2.4, 2.9, _ann)
+	var poses := [{}, {}]
+	var pw := _relaxed(rigs[w])
+	pw.merge({"head": lerpf(-2.0, -18.0, raise), "torso": lerpf(2.0, -5.0, raise), "na_s": lerpf(30.0, 162.0, raise), "na_e": lerpf(18.0, 10.0, raise),
+		"fa_s": 12.0 + 6.0 * raise, "fa_e": 24.0, "y": 0.06 * raise * absf(sin(_time * 4.0))}, true)
+	var pl := _relaxed(rigs[l])
+	pl.merge({"head": 18.0, "torso": 8.0, "na_s": 26.0, "na_e": 16.0, "fa_s": 6.0, "fa_e": 22.0}, true)
+	poses[w] = Rig2D.blend(raw[0][w], pw, k)
+	poses[l] = Rig2D.blend(raw[0][l], pl, up)
+	var pxs := [0.0, 0.0]
+	pxs[w] = lerpf(float(_ann_from[w]), _ann_c + sw * 1.9, k)
+	pxs[l] = lerpf(float(_ann_from[l]), _ann_c - sw * 1.9, smoothstep(0.6, 2.0, _ann))
+	var dirs := [1.0, -1.0]
+	dirs[w] = -sw
+	dirs[l] = sw
+	return [poses, pxs, dirs]
+
+
+func _celebrate(s: Dictionary) -> Array:
+	if _method in ["DEC", "EMP"] and _ann <= 0.0:
+		# Decisão: os dois esperam os cartões lado a lado, olhando para o árbitro.
+		var wait := [_relaxed(rigs[0]), _relaxed(rigs[1])]
+		for i in 2:
+			(wait[i] as Dictionary).merge({"head": 6.0 + 2.0 * sin(_time * 1.1 + float(i)), "torso": 4.0, "na_s": 14.0, "na_e": 30.0}, true)
+		return [wait, [_cx - 2.4, _cx + 2.4], [1.0, -1.0]]
 	var w := clampi(_winner, 0, 1)
 	var l := 1 - w
 	var dirs := [1.0, -1.0]
@@ -2703,8 +2834,8 @@ func _draw_plates(w: float, h: float) -> void:
 	var p := _intro_p()
 	if p >= 0.0:
 		for i in 2:
-			var a0 := 0.03 if i == 0 else 0.36
-			var a1 := 0.33 if i == 0 else 0.66
+			var a0 := 0.02 if i == 0 else 0.24
+			var a1 := 0.22 if i == 0 else 0.44
 			var info: Dictionary = _info[i]
 			var tag := ("CANTO VERMELHO" if i == 0 else "CANTO AZUL")
 			if String(info["nick"]) != "":

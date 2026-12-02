@@ -37,7 +37,7 @@ func _run() -> void:
 	# Uma equipe pronta: dois profissionais e um amador.
 	var y := w.year()
 	var m := w.month()
-	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.stage(y, m) == "profissional")
+	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional")
 	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	var ams: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.is_pro())
 	for f: Fighter in [pros[2], pros[5], ams[0]]:
@@ -100,7 +100,10 @@ func _run() -> void:
 	fs.call("_toggle_view")
 	for i in 90:
 		await get_tree().process_frame
-	await _shot("13c_luta_3d")
+	await _shot("13c_luta_texto")
+	fs.call("_toggle_view")
+	for i in 30:
+		await get_tree().process_frame
 	var t0 := Time.get_ticks_msec()
 	while String(fs.get("_state")) == "round" and Time.get_ticks_msec() - t0 < 30000:
 		fs.set("_clock", 99999.0)

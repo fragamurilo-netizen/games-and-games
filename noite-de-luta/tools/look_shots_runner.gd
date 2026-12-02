@@ -32,7 +32,7 @@ func _run() -> void:
 	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	var y := w.year()
 	var m := w.month()
-	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.stage(y, m) == "profissional")
+	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional")
 	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	var fem: Array = pros.filter(func(f: Fighter) -> bool: return f.is_female())
 	var men: Array = pros.filter(func(f: Fighter) -> bool: return not f.is_female())

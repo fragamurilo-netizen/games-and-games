@@ -184,7 +184,7 @@ func _manager(weeks: int) -> void:
 	var w := Career.new_career("Equipe Sonda", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
 	var y := w.year()
 	var m := w.month()
-	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.stage(y, m) == "profissional")
+	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional")
 	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	w.user_team().balance += 3000000.0
 	for f: Fighter in [pros[0], pros[3], pros[8], pros[20]]:

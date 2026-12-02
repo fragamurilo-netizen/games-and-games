@@ -81,6 +81,8 @@ var gasp := 0.0
 var sheen := 0.0
 var eye_col := Color(0.25, 0.15, 0.08)
 var glove_blood := 0.0
+## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
+var belt := 0.0
 ## Castigo acumulado na luta (0 a 1): coxa da frente (chutes baixos) e costela.
 var leg_dmg := 0.0
 var body_dmg := 0.0
@@ -1486,6 +1488,8 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			var y := float(row[0])
 			_row(hip + tdir * (y * Uh), tn, float(row[1]) * Uh, float(row[2]) * Uh, zc[int(row[3])], y)
 	_emit("tronco", 1.0)
+	if belt > 0.0 and not is_ref:
+		_belt(Uh, tdir, tn)
 	if _ol > 0.0:
 		return
 	var lw := maxf(1.0, Uh * 0.04)
@@ -1585,6 +1589,33 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				_ln(_at(ty, clampf(tu - 0.3, -0.8, 0.45)), _at(ty - 0.03, clampf(tu - 0.02 - 0.05 * float(q % 2), -0.8, 0.7)), Color(tc, 0.42), tl)
 	if cut > 0.8:
 		_ln(_at(2.4, minf(0.8, uc)), _at(1.75, minf(0.9, uc + 0.1)), Color(0.55, 0.03, 0.03, clampf(cut - 0.7, 0.0, 0.7)), maxf(1.0, Uh * 0.1))
+
+
+## Cinturão: tira de couro preto em volta da cintura, placas laterais douradas e a placa grande
+## na frente (aro, centro mais claro e a pedra vermelha), com o brilho da luz de cima.
+func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
+	var a := clampf(belt, 0.0, 1.0)
+	var gold := Color("#D2A12A")
+	var gold_hi := Color("#F6DA78")
+	var lift := (1.0 - a) * 0.5
+	var y0 := 0.28 + lift
+	var y1 := 0.66 + lift
+	_cquad(PackedVector2Array([_at(y1, -1.06), _at(y1, 1.06), _at(y0, 1.06), _at(y0, -1.06)]), Color(Color("#17120D"), a))
+	if _ol <= 0.0:
+		_ln(_at(y1 - 0.03, -1.0), _at(y1 - 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
+		_ln(_at(y0 + 0.03, -1.0), _at(y0 + 0.03, 1.0), Color(gold, 0.9 * a), maxf(1.0, Uh * 0.035))
+		for u: float in [-0.62, -0.18]:
+			var c := _at((y0 + y1) * 0.5, u)
+			_cov(c, tdir * Uh * 0.13, tn * Uh * 0.11, 8, Color(gold.darkened(0.1), a))
+			_ov(c + tdir * Uh * 0.03, tdir * Uh * 0.05, tn * Uh * 0.05, 6, Color(gold_hi, 0.6 * a))
+	var pc := _at((y0 + y1) * 0.5, 0.52)
+	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.42, 16, Color(gold.darkened(0.25), a))
+	if _ol <= 0.0:
+		_ov(pc, tdir * Uh * 0.31, tn * Uh * 0.37, 16, Color(gold, a))
+		_ov(pc + tdir * Uh * 0.04, tdir * Uh * 0.21, tn * Uh * 0.25, 14, Color(gold_hi, a))
+		_ov(pc, tdir * Uh * 0.09, tn * Uh * 0.1, 10, Color(Color("#B0182A"), a))
+		_ov(pc + tdir * Uh * 0.03 + tn * Uh * 0.02, tdir * Uh * 0.03, tn * Uh * 0.03, 6, Color(1, 1, 1, 0.7 * a))
+		_arc(pc, Uh * 0.24, 0.0, TAU, 14, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.025))
 
 
 static func _skull(deg: float) -> Vector2:

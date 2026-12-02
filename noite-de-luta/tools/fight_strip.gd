@@ -3,7 +3,8 @@ extends SceneTree
 ## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
-## Casos: intro, troca, clinch, chao, intervalo, ko.
+## Casos: intro, troca, clinch, chao, intervalo, ko. Com --announce=cinturao|simples, o anúncio do
+## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
 var SH := 384
@@ -171,6 +172,8 @@ func _initialize() -> void:
 	var tones := false
 	var div := ""
 	var tail := 1.2
+	var ann := ""
+	var dec := -2
 	var from := 0
 	var at: Array = []
 	var peaks: Array = []
@@ -195,6 +198,12 @@ func _initialize() -> void:
 			div = a.substr(6)
 		elif a.begins_with("--tail="):
 			tail = float(a.substr(7))
+		elif a.begins_with("--decision="):
+			# Sem lance "fim": a luta vai para os juízes e quem vence é este lado (-1 = empate).
+			dec = int(a.substr(11))
+		elif a.begins_with("--announce="):
+			# Depois do fim, o anúncio do vencedor: --announce=cinturao (com cinturão) ou --announce=simples.
+			ann = a.substr(11)
 		elif a.begins_with("--from="):
 			from = int(a.substr(7))
 		elif a.begins_with("--ba="):
@@ -280,6 +289,10 @@ func _initialize() -> void:
 			after += 1.0 / 60.0
 			if after > tail:
 				break
+		if dec > -2 and beats.is_empty() and st.idle() and not st._ended:
+			st.decision(dec)
+		if ann != "" and st._ended and not st._ann_on:
+			st.announce(ann == "cinturao", "E O NOVO CAMPEÃO!" if ann == "cinturao" else "")
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
 		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0

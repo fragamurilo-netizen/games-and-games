@@ -37,6 +37,8 @@ const FEED_LINES := 3
 var _e: FightEngine
 var _b: Bout
 var _side := 0
+## Campeão da categoria antes da luta (para o anúncio: "e ainda" ou "e o novo").
+var _champ_before := -1
 var _state := "round" # round | corner | done
 var _events: Array = []
 var _shown := 0
@@ -120,6 +122,7 @@ func _ready() -> void:
 		# `fresh`: a luta acabou de ser simulada a pedido (o resultado ainda é novidade).
 		_show_result(bool(params.get("fresh", false)))
 		return
+	_champ_before = int(w.champions.get(_b.division, -1))
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
 	_e = Career.engine_for(w, _b, true)
 	if _side >= 0:
@@ -763,6 +766,9 @@ func _finish() -> void:
 	var res := _e.finalize()
 	var w := world()
 	Career.resolve(w, _b, res, _e)
+	if _stage != null and String(res.get("method", "")) in ["DEC", "EMP"]:
+		var dw := int(_b.result.get("winner_id", -1))
+		_stage.decision(-1 if dw < 0 else (0 if dw == _b.a else 1))
 	keep_log(_b, _e)
 	GameManager.save_now()
 	_pips.set_round(_e.round_no, _e.rounds, true)
@@ -860,6 +866,7 @@ func _show_result(fresh: bool = false) -> void:
 		_reveal_nodes = []
 		# Som e destaque só na hora em que a luta acaba; rever uma luta antiga é em silêncio.
 		if fresh:
+			_announce(w, wid)
 			if me == null:
 				Sfx.play("applause", -6.0)
 			elif wid == me.id:
@@ -882,6 +889,26 @@ func _show_result(fresh: bool = false) -> void:
 		done.call()
 		if fresh:
 			Anim.stagger(c.get_children())
+
+
+## No palco, o árbitro levanta o braço do vencedor; quem sai com o cinturão leva ele na cintura e
+## o locutor diz se é o novo campeão ou se o campeão continua.
+func _announce(w: GameWorld, wid: int) -> void:
+	if _stage == null or wid < 0:
+		return
+	var f := w.fighter(wid)
+	var belt := false
+	var caption := ""
+	if f != null and _b.title and int(w.champions.get(_b.division, -1)) == wid:
+		belt = true
+		if _champ_before == wid:
+			caption = "E AINDA CAMPEÃ!" if f.is_female() else "E AINDA CAMPEÃO!"
+		else:
+			caption = "E A NOVA CAMPEÃ!" if f.is_female() else "E O NOVO CAMPEÃO!"
+	elif f != null and _b.interim and Titles.interim_of(w, _b.division) == f:
+		belt = true
+		caption = "CAMPEÃ INTERINA!" if f.is_female() else "CAMPEÃO INTERINO!"
+	_stage.announce(belt, caption)
 
 
 ## Depois dos cartões, a rolagem desce o que faltar para o anúncio aparecer inteiro.
