@@ -74,6 +74,9 @@ var cut := 0.0
 var bruise := 0.0
 ## Apagado (olhos fechados) e sangue do outro nas luvas.
 var ko := false
+## Piscada (0 aberto, 1 fechado) e boca aberta de quem está sem fôlego (mostra o protetor bucal).
+var blink := 0.0
+var gasp := 0.0
 ## Suor na pele (0 seco, 1 encharcado): brilho na testa, no ombro e no peito.
 var sheen := 0.0
 var eye_col := Color(0.25, 0.15, 0.08)
@@ -693,28 +696,38 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 # com o lado da frente para a câmera mostra as costas, o outro mostra o peito.
 
 const OL_COL := Color(0.05, 0.04, 0.06, 0.92)
+
+
+## Contorno no tom escuro da própria peça (pele marrom-escura, calção na cor dele bem fechada), e
+## não preto chapado: separa os corpos sem cara de desenho animado.
+static func _ol_of(c: Color) -> Color:
+	return Color(0.03 + c.r * 0.2, 0.025 + c.g * 0.15, 0.03 + c.b * 0.16, 0.94)
 ## Luz do ginásio: de cima, um pouco de lado e de frente (x e y da tela, z saindo da tela).
-const LIGHT := Vector3(-0.2, -0.74, 0.64)
-const AMB := 0.56
-const DIF := 0.56
+const LIGHT := Vector3(-0.33, -0.82, 0.47)
+const AMB := 0.4
+const DIF := 0.76
+## Luz de recorte dos refletores atrás do octógono: uma beirada clara nos dois lados do volume,
+## mais forte no lado de cima. É o que tira o boneco do papel.
+const RIM := 0.42
 ## Quanto o lado de lá do corpo fica mais escuro.
 const FAR := 0.72
 ## Pé de lado: [para a frente, sola, peito do pé], em comprimentos do pé a partir do osso do
 ## tornozelo. Calcanhar redondo atrás da canela, arco, bola do pé e dedos de ponta arredondada.
 const FOOT_TAB := [
-	[-0.275, 0.05, 0.115],
-	[-0.25, 0.018, 0.175],
-	[-0.18, 0.0, 0.245],
-	[-0.08, 0.0, 0.3],
-	[0.04, 0.0, 0.33],
-	[0.14, 0.004, 0.3],
-	[0.25, 0.018, 0.245],
-	[0.37, 0.02, 0.19],
-	[0.49, 0.006, 0.148],
-	[0.59, 0.0, 0.12],
-	[0.68, 0.003, 0.1],
-	[0.75, 0.01, 0.092],
-	[0.8, 0.03, 0.07],
+	[-0.3, 0.075, 0.15],
+	[-0.285, 0.025, 0.215],
+	[-0.23, 0.003, 0.275],
+	[-0.14, 0.0, 0.325],
+	[-0.03, 0.002, 0.37],
+	[0.07, 0.008, 0.375],
+	[0.17, 0.016, 0.345],
+	[0.28, 0.02, 0.29],
+	[0.39, 0.012, 0.228],
+	[0.5, 0.002, 0.18],
+	[0.6, 0.0, 0.148],
+	[0.68, 0.002, 0.13],
+	[0.75, 0.01, 0.114],
+	[0.8, 0.032, 0.088],
 ]
 ## Altura do osso do tornozelo acima da sola (é em volta dele que o pé gira).
 const ANKLE_H := 0.28
@@ -990,6 +1003,7 @@ static func _shading() -> RID:
 			for x in w:
 				var u := (float(x) + 0.5) / float(w) * 2.0 - 1.0
 				var br := AMB + DIF * maxf(0.0, u * d + sqrt(1.0 - u * u) * LIGHT.z)
+				br += RIM * smoothstep(0.78, 0.985, absf(u)) * (0.35 + 0.65 * maxf(0.0, signf(u) * d))
 				var m := Vector3.ONE
 				if br <= 1.0:
 					m = Vector3(0.4, 0.33, 0.37).lerp(Vector3.ONE, clampf((br - 0.3) / 0.7, 0.0, 1.0))
@@ -1025,7 +1039,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 	if n < 2:
 		return
 	if _ol > 0.0:
-		_emit_edge(n, _ol, OL_COL, 0)
+		_emit_edge(n, _ol, _ol_of(_cl[n / 2]), 0)
 		_parts[key] = [_cs, _ns, _fr, _bk, _cl, _tt]
 		return
 	if edge > 0.0:
@@ -1234,8 +1248,9 @@ func _arm(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	if _ol <= 0.0 and not is_ref:
 		# Volume do braço em sombra e luz suaves: capa do deltoide, bíceps, tríceps e o antebraço.
 		var df := _def() * (1.0 if near else 0.6)
-		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.4 * df)
-		var hl := Color(_tone(sk, 1.3), (0.2 + 0.22 * sheen) * (dim if near else 0.5))
+		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.52 * df)
+		var hl := Color(_tone(sk, 1.3), (0.26 + 0.24 * sheen) * (dim if near else 0.5))
+		var ra := (0.5 + 0.2 * sheen) * (1.0 if near else 0.45)
 		var ua := (el - sh).normalized() * Uh
 		var ux := Vector2(ua.y, -ua.x) * dir
 		var fa := fd * Uh
@@ -1246,6 +1261,10 @@ func _arm(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(0.8, 0.42), ua * 0.26, ux * 0.11, Color(hl, hl.a * 0.85))
 		_glow(_at(1.68, 0.4), fa * 0.26, fn * Uh * 0.09, Color(hl, hl.a * 0.8))
 		_glow(_at(0.72, -0.62), ua * 0.28, ux * 0.1, Color(mc, mc.a * 0.45))
+		# Cotovelo mais vermelho (pele fina) e a luz de recorte dos refletores.
+		_glow(_at(1.36, -0.5), ua * 0.16, ux * 0.12, Color(0.85, 0.32, 0.26, 0.13 * dim), 8)
+		_rim(0.05, 1.22, ra, Uh * 0.11)
+		_rim(1.45, 2.35, ra, Uh * 0.09)
 	if is_ref:
 		# Mão do árbitro com luva de látex azul.
 		_cov(wr + fd * Uh * 0.17, fd * Uh * 0.22, fn * Uh * 0.13, 10, _tone(hand, dim))
@@ -1276,6 +1295,10 @@ func _arm(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_ln(wr - fd * Uh * 0.02 + fn * Uh * 0.04, wr - fd * Uh * 0.02 + fn * Uh * 0.14, Color(1, 1, 1, 0.55 * dim), maxf(1.0, Uh * 0.028))
 
 
+func sit_now() -> bool:
+	return float(pose.get("sit", 0.0)) > 0.5
+
+
 ## Definição muscular: some com barriga, é mais leve nas mulheres e cresce com o braço forte.
 func _def() -> float:
 	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.6 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
@@ -1304,6 +1327,13 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	org.y = minf(org.y, maxf(gy, an.y))
 	# Calcanhar levantado com a ponta na lona: o pé dobra na bola e os dedos ficam deitados.
 	var bent := gy - an.y > Uh * 0.1 and gy - toe.y < Uh * 0.08 and f.x * dir > 0.3 and upv.y < 0.0
+	# Pé de apoio de quem chuta ou gira o quadril: o calcanhar gira para o alvo e, de lado, o pé
+	# aparece encurtado (a ponta vem para a câmera), sem virar para trás.
+	var other := "fl" if side == "nl" else "nl"
+	var piv := 0.0
+	if not sit_now() and gy - an.y < Uh * 0.15 and gy - (j[other + "_an"] as Vector2).y > Uh * 0.8:
+		piv = smoothstep(22.0, 68.0, absf(float(pose.get("tw", 0.0))))
+	var fshort := 1.0 - 0.42 * piv
 	if not _load(side + "p"):
 		_begin()
 		var ball := org + f * (0.49 * fk)
@@ -1314,8 +1344,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			if bent and fx > 0.49:
 				_row(Vector2(ball.x + dir * (fx - 0.49) * fk, minf(ball.y, gy) - cy * 0.9), Vector2(0, -1), hr, hr, fcol)
 			else:
-				_row(org + f * (fx * fk) + upv * cy, upv, hr, hr, fcol)
-	_emit(side + "p", dim)
+				_row(org + f * (fx * fk * (fshort if fx > 0.0 else 1.0 - 0.2 * piv)) + upv * cy, upv, hr * (1.0 + 0.12 * piv), hr * (1.0 + 0.12 * piv), fcol)
+	# O pé pega a luz de cima de chapa (a tira é fina e ficaria só com o lado da sombra).
+	_emit(side + "p", minf(1.0, dim * 1.12))
 	# De ponta de pé esticada a canela termina no osso (sem sobrar toco embaixo do calcanhar).
 	var point := smoothstep(0.1, 0.6, f.dot(-kw))
 	var an_d := an.lerp(bone, point)
@@ -1334,8 +1365,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	if _ol <= 0.0 and not is_ref:
 		# Volume da perna em sombra e luz suaves: quadríceps, posterior, rótula, panturrilha e canela.
 		var df := _def() * (1.0 if near else 0.6)
-		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.36 * df)
-		var hl := Color(_tone(sk, 1.3), (0.18 + 0.2 * sheen) * (dim if near else 0.5))
+		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.48 * df)
+		var hl := Color(_tone(sk, 1.3), (0.24 + 0.22 * sheen) * (dim if near else 0.5))
+		var ra := (0.45 + 0.2 * sheen) * (1.0 if near else 0.45)
 		var ta := (kn - hip).normalized() * Uh
 		var tx := Vector2(ta.y, -ta.x) * dir
 		var sa := (an_d - kn).normalized() * Uh
@@ -1348,6 +1380,10 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(2.45, -0.5), sa * 0.3, sx * 0.11, Color(hl, hl.a * 0.7))
 		_glow(_at(2.7, 0.62), sa * 0.5, sx * 0.05, Color(hl, hl.a * 0.6), 8)
 		_glow(_at(1.0, -0.6), ta * 0.42, tx * 0.13, Color(mc, mc.a * 0.5))
+		# Joelho avermelhado e a luz de recorte.
+		_glow(_at(1.86, 0.55), ta * 0.14, tx * 0.13, Color(0.85, 0.32, 0.26, 0.14 * dim), 8)
+		_rim(0.95, 1.72, ra, Uh * 0.11)
+		_rim(2.0, 3.45, ra, Uh * 0.1)
 	if _ol <= 0.0 and not is_ref and leg_dmg > 0.1 and side.begins_with(lead()):
 		# Coxa castigada pelos chutes baixos: vermelhão que cresce e escurece.
 		var along := (kn - hip).normalized() * Uh
@@ -1360,7 +1396,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		# Osso do tornozelo, luz no peito do pé e as divisas dos dedos.
 		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.5 * dim)
 		var tw := maxf(1.0, Uh * 0.02)
-		_ov(bone + f * (0.03 * fk) - upv * (0.02 * fk), f * (0.055 * fk), upv * (0.06 * fk), 8, Color(_tone(sk, 1.16), 0.5 * dim))
+		_glow(bone + f * (0.02 * fk) - upv * (0.02 * fk), f * (0.09 * fk), upv * (0.08 * fk), Color(_tone(sk, 1.2), 0.32 * dim), 8)
 		_ln(bone - f * (0.03 * fk) - upv * (0.1 * fk), bone + f * (0.1 * fk) - upv * (0.1 * fk), Color(dkf, dkf.a * 0.45), tw)
 		if not bent:
 			_ln(org + f * (0.2 * fk) + upv * (0.225 * fk), org + f * (0.52 * fk) + upv * (0.115 * fk), Color(_tone(sk, 1.18), 0.42 * dim), maxf(1.0, Uh * 0.03))
@@ -1404,6 +1440,14 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 	_emit(side + "c", dim, 0.45 if dim >= 1.0 else 0.0, maxf(1.0, Uh * 0.03))
 	if _ol <= 0.0 and dim >= 1.0 and kit_stripe:
 		_ln(_at(-0.1, -0.12), _at(0.5 if fem or kit_cut != "medio" else 0.88, -0.15), Color(trim, 0.85), maxf(1.0, Uh * 0.09))
+	if _ol <= 0.0 and not fem and kit_cut != "sunga":
+		# Pano de verdade: dobras que saem da virilha e do joelho dobrado, luz no alto da coxa.
+		var dark := Color(shorts.r * 0.3, shorts.g * 0.3, shorts.b * 0.34, 0.5 * dim)
+		var bend := clampf(absf(d.angle_to(Vector2(0, 1))) / 1.6, 0.0, 1.0)
+		var end_t := 0.88 if kit_cut == "medio" else 0.6
+		_soft(PackedVector2Array([_at(0.05, -0.55), _at(end_t * 0.45, -0.2), _at(end_t * 0.8, 0.15)]), Color(dark, dark.a * (0.55 + 0.45 * bend)), Uh * 0.12, _at(0.4, 1.0))
+		_soft(PackedVector2Array([_at(end_t * 0.35, 0.6), _at(end_t * 0.62, 0.42), _at(end_t * 0.9, 0.55)]), Color(dark, dark.a * 0.6), Uh * 0.09, _at(end_t * 0.62, -1.0))
+		_rim(0.0, end_t * 0.95, 0.3 * dim, Uh * 0.12)
 
 
 func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
@@ -1416,10 +1460,18 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 	var k := Uh * neck_k
 	if not _load("pesc"):
 		_begin()
-		_row(neck - tdir * Uh * 0.2, tn, 0.29 * k, 0.33 * k, sk)
-		_row(neck + hd * Uh * 0.1, (tn + hn).normalized(), 0.25 * k, 0.29 * k, sk)
-		_row(neck + hd * Uh * 0.52, hn, 0.23 * k, 0.27 * k, sk)
+		var nk := 0.85 if fem else 1.0
+		_row(neck - tdir * Uh * 0.24, tn, 0.33 * k * nk, 0.42 * k * nk, sk)
+		_row(neck - tdir * Uh * 0.04, tn, 0.31 * k * nk, 0.38 * k * nk, sk)
+		_row(neck + hd * Uh * 0.16, (tn + hn).normalized(), 0.28 * k * nk, 0.33 * k * nk, sk)
+		_row(neck + hd * Uh * 0.52, hn, 0.26 * k * nk, 0.3 * k * nk, sk)
 	_emit("pesc", 0.88)
+	if _ol > 0.0 or outfit == "ref":
+		return
+	# Esternocleidomastóideo (de trás da orelha ao peito) e o trapézio descendo para o ombro.
+	var dk := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.32 * (0.6 if fem else 1.0))
+	_soft(PackedVector2Array([neck + hd * Uh * 0.5 - hn * Uh * 0.05, neck + hd * Uh * 0.18 + tn * Uh * 0.05, neck - tdir * Uh * 0.08 + tn * Uh * 0.2]), dk, Uh * 0.1, neck + tn * Uh * 0.4)
+	_glow(neck + hd * Uh * 0.2 - hn * Uh * 0.08, hd * Uh * 0.2, hn * Uh * 0.07, Color(_tone(sk, 1.25), 0.2 + 0.12 * sheen), 8)
 
 
 ## Tronco: perfil do 3D de lado, com as faixas de roupa e a musculatura que aparece conforme o
@@ -1452,9 +1504,10 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_ln(_at(2.19, -0.45), _at(2.5, -0.2), strap, maxf(1.5, Uh * 0.09))
 	# Musculatura em sombra e luz suaves (nada de risco): cada divisa escurece para o lado de baixo
 	# do músculo e a barriga dele pega luz.
-	var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.46 * def)
+	var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.58 * def)
 	var soft := Color(mc, mc.a * 0.65)
-	var hl := Color(_tone(sk, 1.3), 0.16 + 0.1 * def + 0.14 * sheen)
+	var hl := Color(_tone(sk, 1.3), 0.2 + 0.12 * def + 0.16 * sheen)
+	_rim(0.62, 2.42, 0.42 + 0.2 * sheen, Uh * 0.14)
 	var mx := tn * Uh
 	var my := tdir * Uh
 	if not fem:
@@ -1703,13 +1756,13 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var long_hair := not _hair_hang.is_empty() or not _hair_strands.is_empty() or float(hair_shape.get("side", 0.0)) >= 0.2
 	if not _hang_tri.is_empty():
 		if _ol > 0.0:
-			_push_flat(T * _hang_ring, OL_COL)
+			_push_flat(T * _hang_ring, _ol_of(hcol))
 		else:
 			_push_flat(T * _hang_tri, hcol.darkened(0.14))
 	if _ol > 0.0:
-		_push_flat(T * _hp_ring, OL_COL)
+		_push_flat(T * _hp_ring, _ol_of(sk))
 		if not _main_tri.is_empty():
-			_push_flat(T * _main_ring, OL_COL)
+			_push_flat(T * _main_ring, _ol_of(hcol))
 		for b: Array in _hair_balls:
 			_cdot(T * (b[0] as Vector2), float(b[1]) * r, hcol)
 		return
@@ -1751,8 +1804,12 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_dot(bc, br, hcol)
 		_dot(bc + Vector2(-0.2, -0.3) * br, br * 0.45, Color(hcol.lightened(0.2), 0.45))
 	if not long_hair:
-		_ov(ear_c, X * 0.13 - Y * 0.03, Y * 0.24 + X * 0.03, 10, ecol)
-		_ln(ear_c + Y * 0.12 + X * 0.03, ear_c - Y * 0.12, Color(dk, 0.5), maxf(1.0, r * 0.05))
+		# Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
+		_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
+		_ov(ear_c, X * 0.15 - Y * 0.03, Y * 0.255 + X * 0.03, 12, ecol)
+		_ov(ear_c + X * 0.02 + Y * 0.01, X * 0.075, Y * 0.14, 10, Color(dk, 0.42))
+		_ln(ear_c - X * 0.09 + Y * 0.17, ear_c - X * 0.12 - Y * 0.06, Color(_tone(sk, 1.15), 0.5), maxf(1.0, r * 0.045))
+		_ln(ear_c + Y * 0.12 + X * 0.05, ear_c - Y * 0.1 + X * 0.05, Color(dk, 0.55), maxf(1.0, r * 0.04))
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
 		_ln(T * (st[0] as Vector2), T * (st[1] as Vector2), hcol.darkened(0.12) if q % 2 == 0 else hcol.lightened(0.06), maxf(1.5, r * 0.17))
@@ -1768,6 +1825,9 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ln(c + X * 0.44 + Y * 0.3, c + X * 0.87 + Y * 0.25, Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.09))
 	if ko:
 		_ln(e - X * 0.12, e + X * 0.14, Color(0.08, 0.06, 0.05), maxf(1.0, r * 0.08))
+	elif blink > 0.5:
+		# Pálpebra fechada: um traço curvo no tom escuro da pele, com os cílios.
+		_pl(PackedVector2Array([e - X * 0.13 + Y * 0.02, e + Y * -0.01, e + X * 0.16 + Y * 0.02]), Color(dk, 0.95), maxf(1.0, r * 0.06))
 	else:
 		if r >= 9.0:
 			_ov(e + X * 0.02, X * 0.14, Y * 0.08, 8, Color(0.93, 0.92, 0.9))
@@ -1784,8 +1844,18 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	if fem:
 		var lipc := _tone(sk, 0.9).lerp(Color(0.72, 0.3, 0.33), 0.5).lerp(face.get("lip_tint", Color(0.72, 0.3, 0.33)) as Color, float(face.get("lip_tint_k", 0.3)))
 		_ov(T * Vector2(0.9, -0.51), X * 0.1, Y * 0.085, 8, lipc)
-	_ln(T * _hp[10] - X * 0.02, c + X * 0.72 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
+	if gasp > 0.15 and not ko:
+		# Sem fôlego: respira pela boca e aparece o protetor bucal na cor do córner.
+		var g := clampf(gasp, 0.0, 1.0)
+		_ov(T * Vector2(0.86, -0.53), X * 0.12, Y * (0.035 + 0.075 * g), 10, Color(0.16, 0.05, 0.06, 0.95))
+		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, corner.lightened(0.15))
+	else:
+		_ln(T * _hp[10] - X * 0.02, c + X * 0.72 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
 	_ln(T * _hp[8], c + X * 0.86 - Y * 0.3, Color(dk, 0.5), maxf(1.0, r * 0.05))
+	# Órbita funda embaixo da sobrancelha, têmpora e a lateral do rosto virando para a sombra.
+	_glow(c + X * 0.6 + Y * 0.15, X * 0.24, Y * 0.12, Color(dk, 0.28), 8)
+	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.2), 8)
+	_glow(c + X * 0.62 + Y * 0.62, X * 0.22, Y * 0.12, Color(_tone(sk, 1.25), 0.22), 8)
 	# Narina, maçã do rosto com luz e a sombra embaixo dela; o suor brilha na testa.
 	_dot(c + X * 0.9 - Y * 0.21, maxf(0.8, r * 0.035), Color(dk, 0.75))
 	_ov(c + X * 0.5 - Y * 0.08, X * 0.17, Y * 0.07, 8, Color(_tone(sk, 1.22), 0.3))
@@ -2099,6 +2169,30 @@ static func _soft_uv(n: int) -> PackedVector2Array:
 		u[r + 1] = Vector2(0.0, V_FADE)
 	_soft_uvs[n] = u
 	return u
+
+
+## Direção (na tela) de onde vêm os refletores de trás: a beirada do volume virada para ela acende.
+const RIM_DIR := Vector2(0.5, -0.866)
+const RIM_COL := Color(1.0, 0.92, 0.82)
+
+
+## Luz de recorte na tira montada, de `t0` a `t1`: uma faixa clara e suave na beirada virada para
+## os refletores, sumindo para dentro do volume. Em cada osso a beirada é escolhida de novo (o braço
+## dobrado acende por cima no braço e por baixo no antebraço, se for o caso).
+func _rim(t0: float, t1: float, a: float, w: float) -> void:
+	if a <= 0.01 or _tt.size() < 2:
+		return
+	var n := 6
+	var mid_i := clampi(_tt.bsearch((t0 + t1) * 0.5), 0, _tt.size() - 1)
+	var ns := _ns[mid_i]
+	var face := ns.dot(RIM_DIR)
+	if absf(face) < 0.12:
+		return
+	var side := 0.96 if face > 0.0 else -0.96
+	var pts := PackedVector2Array()
+	for q in n:
+		pts.append(_at(lerpf(t0, t1, float(q) / float(n - 1)), side))
+	_soft(pts, Color(RIM_COL, a * clampf((absf(face) - 0.12) * 2.2, 0.0, 1.0)), w, _at((t0 + t1) * 0.5, 0.0))
 
 
 ## Mancha suave (luz num músculo, sombra numa cava): cheia no centro e sumindo até a borda.

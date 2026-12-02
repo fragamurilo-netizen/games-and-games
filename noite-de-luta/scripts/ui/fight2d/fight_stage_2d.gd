@@ -1698,6 +1698,18 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var rr := r.rear()
 		r.feet_tap["nl"] = 0.0
 		r.feet_tap["fl"] = 0.0
+		# Piscada a cada três ou quatro segundos (cada um no seu tempo) e a boca que abre com o
+		# cansaço, no ritmo da respiração.
+		var bp := fmod(_time * (0.27 + 0.035 * float(i)) + float(m["phase"]) * 0.37, 1.0)
+		r.blink = 1.0 if bp < 0.045 or (bp > 0.5 and bp < 0.52 and int(_time * 0.27) % 3 == 0) else 0.0
+		var breath := sin(_time * (1.7 + 2.6 * tired) + float(i) * 1.9)
+		r.gasp = smoothstep(0.3, 0.75, tired) * (0.55 + 0.45 * breath) if not r.ko else 0.0
+		if pos == "solto" and not _between:
+			# Respiração de quem está de pé: o peito e os ombros sobem e descem, sempre.
+			p["na_s"] = float(p.get("na_s", 0.0)) + 1.6 * breath
+			p["fa_s"] = float(p.get("fa_s", 0.0)) + 1.6 * breath
+			p["torso"] = float(p.get("torso", 0.0)) - 1.1 * breath
+			p["head"] = float(p.get("head", 0.0)) + 0.8 * breath
 		if pos == "solto" and not _between:
 			match r.guard:
 				"boxe":
