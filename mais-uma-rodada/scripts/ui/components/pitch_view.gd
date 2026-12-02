@@ -74,6 +74,10 @@ var home_label: String = ""
 var away_label: String = ""
 ## Câmera da transmissão: aproxima no ataque perigoso, na comemoração e no replay.
 var cam_zoom := 1.0
+## Câmera de transmissão (Opções › Partidas): segue a bola de perto quando o campo é pequeno.
+var tv_camera := true
+const TV_ZOOM := 1.3
+var tv_zoom := TV_ZOOM
 var cam_focus := Vector2(PitchMotion.L * 0.5, PitchMotion.W * 0.5) # metros
 var _cam_xf := Transform2D.IDENTITY # transformação da câmera no _draw (desenhos girados compõem com ela)
 ## Letreiro que pisca sobre o campo ("NA TRAVE!", "QUE DEFESA!"): {text, color, t, dur}
@@ -158,27 +162,41 @@ func show_callout(text: String, col: Color, dur: float = 1.4) -> void:
 
 
 ## Zoom e foco da câmera: replay bem perto da bola, ataque perigoso perto da área,
-## comemoração acompanhando quem fez o gol; o resto do jogo com o campo inteiro.
+## comemoração acompanhando quem fez o gol. No resto do jogo, quando o campo é pequeno (celular),
+## a câmera de transmissão: um pouco mais perto, correndo pela lateral atrás da bola, como na TV.
+## Em tela grande, o campo inteiro.
 func _update_camera(delta: float) -> void:
 	var mm := motion
 	var target := 1.0
 	var focus := Vector2(PitchMotion.L * 0.5, PitchMotion.W * 0.5)
+	var tv := tv_camera and mode == "match" and pitch_rect().size.x < 640.0
+	if tv:
+		# O gramado ocupa a largura toda e ainda sobra campo para a câmera correr.
+		var pr := pitch_rect()
+		tv_zoom = clampf(size.x / maxf(1.0, pr.size.x if horizontal else pr.size.y) * TV_ZOOM, TV_ZOOM, 2.2) if horizontal else TV_ZOOM
+		target = tv_zoom
+		# A câmera segue a bola pelo comprimento e só acompanha metade do movimento lateral.
+		focus = Vector2(mm.ball.x, lerpf(PitchMotion.W * 0.5, mm.ball.y, 0.45))
 	if mm.replaying:
 		target = 1.75
 		focus = mm.ball
 	elif mm.mode == "goal" and mm.celebr_pos() != Vector2.INF:
-		target = 1.4
+		target = 1.4 if not tv else tv_zoom * 1.15
 		focus = mm.celebr_pos()
 	elif mm.chance_live and PitchMotion.depth(mm.poss, mm.ball) >= 0.62:
-		target = 1.3
+		target = 1.3 if not tv else tv_zoom * 1.1
 		focus = mm.ball.lerp(Vector2(PitchMotion.goal_x(mm.poss), PitchMotion.W * 0.5), 0.35)
-	if AppSettings.reduce_motion or classic:
+	# Visual clássico: só a câmera de transmissão (sem os closes da área e do replay).
+	if AppSettings.reduce_motion or (classic and not tv):
 		target = 1.0
+	elif classic:
+		target = tv_zoom
 	var k := clampf(delta * (4.0 if mm.replaying else 2.2), 0.0, 1.0)
 	cam_zoom = lerpf(cam_zoom, target, k)
 	if target <= 1.001 and cam_zoom < 1.01:
 		cam_zoom = 1.0
-	cam_focus = cam_focus.lerp(focus, clampf(delta * 3.0, 0.0, 1.0))
+	# Câmera de TV não dá tranco: anda devagar atrás da bola (lançamento longo vira um travelling).
+	cam_focus = cam_focus.lerp(focus, clampf(delta * (1.8 if tv and not mm.replaying else 3.0), 0.0, 1.0))
 
 # ---------------------------------------------------------------------------
 # Geometria
@@ -266,6 +284,13 @@ func _draw() -> void:
 		var fp := M(cam_focus, r)
 		fp.x = clampf(fp.x, size.x / (2.0 * z), size.x - size.x / (2.0 * z))
 		fp.y = clampf(fp.y, size.y / (2.0 * z), size.y - size.y / (2.0 * z))
+		# Câmera de transmissão não mostra além da linha de fundo: para na borda do gramado.
+		var half := size / (2.0 * z)
+		var vis := r.grow(r.size.y * 0.04)
+		if vis.size.x > half.x * 2.0:
+			fp.x = clampf(fp.x, vis.position.x + half.x, vis.end.x - half.x)
+		if vis.size.y > half.y * 2.0:
+			fp.y = clampf(fp.y, vis.position.y + half.y, vis.end.y - half.y)
 		_cam_xf = Transform2D(0.0, Vector2(z, z), 0.0, c - fp * z)
 	else:
 		_cam_xf = Transform2D.IDENTITY

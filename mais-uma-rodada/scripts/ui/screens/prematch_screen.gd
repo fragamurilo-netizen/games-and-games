@@ -13,6 +13,8 @@ var _bench_node: Control
 ## Quanto o campo encolhe para o banco caber acima do rodapé (medido por tamanho de tela).
 var _pitch_cut := 0.0
 var _fit_key := Vector2.ZERO
+## Prancheta: a última previsão mostrada para cada jogo (a seta de quanto a mudança rendeu).
+static var _fc_prev: Dictionary = {}
 
 
 func _init() -> void:
@@ -111,6 +113,9 @@ func refresh() -> void:
 	if f != null and not _edit:
 		right.add_child(_opponent_card(w, f))
 		right.add_child(_assistant_card(w, f))
+	var board := _forecast_card(w, club, f)
+	if board != null:
+		right.add_child(board)
 	# Plano de jogo: cada escolha é uma linha com o valor atual; tocar abre as opções numa folha.
 	var tac := DatabaseManager.tactics()
 	var base := DatabaseManager.formation_base(sheet.formation)
@@ -525,6 +530,95 @@ func _opponent_card(w: GameWorld, f: Fixture) -> Control:
 		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rrow.add_child(rl)
 		card.add_child(rrow)
+	return UIKit.card_panel(card)
+
+
+## Prancheta: o próximo jogo como o auxiliar lê, com a escalação e o plano de agora. Faixas e
+## palavras, nunca a conta exata: a margem depende do auxiliar, e a seta diz se ele gostou da mudança.
+func _forecast_card(w: GameWorld, club: Club, f: Fixture) -> Control:
+	var fc := TacticsManager.forecast(w, club, f)
+	if fc.is_empty():
+		return null
+	var rd := TacticsManager.read_forecast(w, club, f, fc)
+	var opp: Club = fc["opp"]
+	var key := "%d:%d:%d" % [f.slot, f.home, f.away]
+	var prev: Dictionary = _fc_prev.get(key, {})
+	_fc_prev[key] = {"win": rd["win"], "draw": rd["draw"], "loss": rd["loss"]}
+	var card := UIKit.card("Card", 10)
+	var head := UIKit.hbox(12)
+	head.add_child(UIKit.crest(opp, 40))
+	var hl := UIKit.label(("vs " if bool(fc["home"]) else "@ ") + opp.short_name, "H3")
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hl)
+	head.add_child(UIKit.colored("Leitura de %s" % Assistant.name_of(w), UIColors.MUTED, "Caps"))
+	card.add_child(head)
+	card.add_child(UIKit.label(TacticsManager.verdict(rd), "H3"))
+	# Vitória, empate e derrota numa barra só, como o "quem vence" da transmissão.
+	var vals: Array = [float(rd["win"]), float(rd["draw"]), float(rd["loss"])]
+	var cols: Array = [UIColors.GREEN, UIColors.SURFACE_3, UIColors.RED]
+	var bar := UIKit.hbox(3)
+	bar.custom_minimum_size.y = 14
+	for i in 3:
+		var seg := ColorRect.new()
+		seg.color = cols[i]
+		seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		seg.size_flags_stretch_ratio = maxf(0.02, float(vals[i]))
+		bar.add_child(seg)
+		# A barra anda da leitura anterior até a nova: dá para sentir o que a mudança fez.
+		if not prev.is_empty() and not AppSettings.reduce_motion:
+			var from := maxf(0.02, float(prev[["win", "draw", "loss"][i]]))
+			if absf(from - seg.size_flags_stretch_ratio) > 0.004:
+				var to := seg.size_flags_stretch_ratio
+				seg.size_flags_stretch_ratio = from
+				seg.create_tween().tween_property(seg, "size_flags_stretch_ratio", to, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	card.add_child(bar)
+	var band := float(rd["band"])
+	var nums := UIKit.hbox(8)
+	for i in [0, 2]:
+		var cell := UIKit.hbox(6)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.alignment = BoxContainer.ALIGNMENT_BEGIN if i == 0 else BoxContainer.ALIGNMENT_END
+		var lo := maxi(1, roundi((float(vals[i]) - band) * 20.0) * 5)
+		var hi := mini(99, roundi((float(vals[i]) + band) * 20.0) * 5)
+		var v := UIKit.label("%d–%d%%" % [lo, maxi(hi, lo + 5)], "H3")
+		v.add_theme_color_override(&"font_color", UIColors.GREEN if i == 0 else UIColors.RED)
+		cell.add_child(v)
+		cell.add_child(UIKit.colored("Vitória" if i == 0 else "Derrota", UIColors.MUTED, "Small"))
+		nums.add_child(cell)
+	card.add_child(nums)
+	if not prev.is_empty():
+		var dw := float(rd["win"]) - float(prev["win"])
+		if absf(dw) >= 0.03:
+			var up := dw > 0.0
+			var dl := UIKit.colored(("▲ O auxiliar gostou da mudança" if up else "▼ O auxiliar não gostou da mudança"), UIColors.GREEN if up else UIColors.RED, "Small")
+			card.add_child(dl)
+			dl.modulate.a = 0.0
+			dl.create_tween().tween_property(dl, "modulate:a", 1.0, 0.25)
+		elif absf(dw) > 0.0001:
+			card.add_child(UIKit.colored("Para o auxiliar, muda pouco", UIColors.MUTED, "Small"))
+	# Os três duelos que decidem, em palavras: quem ganha cada setor com essa escalação e formação.
+	var words := {1: ["Vantagem nossa", UIColors.GREEN], 0: ["Parelho", UIColors.MUTED], -1: ["Vantagem deles", UIColors.RED]}
+	var titles: Array = ["Nosso ataque × defesa deles", "Meio-campo", "Nossa defesa × ataque deles"]
+	for i in 3:
+		var row := UIKit.vbox(4)
+		var top := UIKit.hbox(8)
+		var t := UIKit.label(String(titles[i]), "Small")
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(t)
+		var wd: Array = words[int(rd["duels"][i])]
+		top.add_child(UIKit.colored(String(wd[0]), wd[1], "Small"))
+		row.add_child(top)
+		var split := UIKit.hbox(4)
+		var bv: Array = rd["bars"][i]
+		for k in 2:
+			var cr := ColorRect.new()
+			cr.color = (UIColors.ACCENT if k == 0 else UIColors.SURFACE_3)
+			cr.custom_minimum_size.y = 6
+			cr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cr.size_flags_stretch_ratio = float(bv[k])
+			split.add_child(cr)
+		row.add_child(split)
+		card.add_child(row)
 	return UIKit.card_panel(card)
 
 

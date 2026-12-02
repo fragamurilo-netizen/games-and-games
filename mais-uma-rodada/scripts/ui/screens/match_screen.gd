@@ -333,6 +333,7 @@ func _build() -> void:
 	StadiumStyle.apply_weather(_stadium, _sim.wx)
 	_pitch.stadium = _stadium
 	_pitch.classic = AppSettings.match_gfx == 0
+	_pitch.tv_camera = AppSettings.match_cam == 0
 	# Torcida: cada clube com o seu som, a visitante na fatia dela do estádio
 	Sfx.crowd_start(CrowdProfile.for_club(home), CrowdProfile.for_club(away), float(_stadium.get("fill", 0.7)), float(_stadium.get("away_share", 0.1)))
 	_add_field_node(UIKit.margin(_pitch, 0, 6, 0, 4))
@@ -1990,6 +1991,14 @@ func _open_view_sheet() -> void:
 		AppSettings.save_settings()
 		_pitch.classic = AppSettings.match_gfx == 0
 		_pitch.queue_redraw()))
+	v.add_child(UIKit.eyebrow("Câmera"))
+	var cams: Array = []
+	for i in AppSettings.MATCH_CAM_NAMES.size():
+		cams.append([str(i), AppSettings.MATCH_CAM_NAMES[i]])
+	v.add_child(UIKit.segment(cams, str(AppSettings.match_cam), func(k: String):
+		AppSettings.match_cam = int(k)
+		AppSettings.save_settings()
+		_pitch.tv_camera = AppSettings.match_cam == 0))
 	v.add_child(UIKit.eyebrow("Grafismo de TV"))
 	var tvg: Array = []
 	for i in AppSettings.TV_GRAPHICS_NAMES.size():

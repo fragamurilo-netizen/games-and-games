@@ -64,6 +64,7 @@ func _ready() -> void:
 		print("jogo %2d: %6.1f ms (escalar %.1f · montar %.1f · partida %.1f · data+avanço %.1f)" % [i + 1, (t4 - t0) / 1000.0, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
 	var total := (Time.get_ticks_usec() - t_all) / 1000.0
 	print("TOTAL: %.0f ms para %d jogos (%.1f ms/jogo)" % [total, times.size(), total / maxf(1, times.size())])
+	print("transferências: %d · valor: %d · empréstimos: %d" % [int(w.stats.get("transfers", 0)), int(w.stats.get("transfer_fees", 0)), int(w.stats.get("loans", 0))])
 	var keys := SeasonManager.timings.keys()
 	keys.sort_custom(func(a, b): return SeasonManager.timings[a] > SeasonManager.timings[b])
 	for k in keys:

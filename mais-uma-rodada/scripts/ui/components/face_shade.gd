@@ -72,6 +72,7 @@ var _h := PackedFloat32Array()
 var _reg := PackedByteArray()
 # Luz por ponto da grade: direta (sem sombra projetada nem oclusão), final, recorte e brilho
 var _lit := PackedFloat32Array()
+var _lit_set := PackedByteArray()
 var _lum := PackedFloat32Array()
 var _rim := PackedFloat32Array()
 var _spc := PackedFloat32Array()
@@ -678,6 +679,8 @@ func _run(masks: Array, beard: Array, back: Array) -> void:
 	_rim.resize(n)
 	_spc.resize(n)
 	_lit.fill(1.0)
+	_lit_set.resize(n)
+	_lit_set.fill(0)
 	_lum.fill(1.0)
 	_rim.fill(0.0)
 	_spc.fill(0.0)
@@ -756,6 +759,7 @@ func _run(masks: Array, beard: Array, back: Array) -> void:
 				var v := (p.y - pv._hc.y) / pv._fh
 				_spc[id] = pow(maxf(0.0, nrm.dot(Hv)), 24.0) * (1.0 - sh) * (1.0 - ao) * _oil(u, v)
 	tk = _tick("luz", tk)
+	_dilate_lit()
 	_smooth_mult()
 	_colors()
 	tk = _tick("suavizar", tk)
@@ -764,6 +768,33 @@ func _run(masks: Array, beard: Array, back: Array) -> void:
 	if debug == 0:
 		_draw_features(masks, beard)
 	tk = _tick("peças", tk)
+
+
+## Leva a luz direta dos pontos da borda do busto para os pontos de fora, logo ao lado. A barba
+## passa um pouco do contorno do rosto, e os vértices dela que caíam fora liam "luz cheia" ao lado
+## de vizinhos na sombra: a borda da barba no lado escuro saía pontilhada.
+func _dilate_lit() -> void:
+	for pass_i in 2:
+		var src := PackedFloat32Array(_lit)
+		var got := PackedByteArray()
+		got.resize(_reg.size())
+		for j in range(1, _ny - 1):
+			for i in range(1, _nx - 1):
+				var id := j * _nx + i
+				if _reg[id] != R_NONE or _lit_set[id] == 1:
+					continue
+				var acc := 0.0
+				var m := 0
+				for d: int in [-1, 1, -_nx, _nx]:
+					if _reg[id + d] != R_NONE or _lit_set[id + d] == 1:
+						acc += src[id + d]
+						m += 1
+				if m > 0:
+					_lit[id] = acc / m
+					got[id] = 1
+		for id in got.size():
+			if got[id] == 1:
+				_lit_set[id] = 1
 
 
 func _colors() -> void:
@@ -826,7 +857,7 @@ func _smooth_mult() -> void:
 			fk *= lerpf(0.25, 1.0, smoothstep(0.0, 0.35, _edge[id]))
 		mul[id] = (1.0 + fk * (lit / _front - 1.0)) * _lum[id] / lit
 		w[id] = 1.0
-	var r := maxi(1, int(round(0.03 * _pv._fw / _st)))
+	var r := maxi(2, int(round(0.07 * _pv._fw / _st)))
 	var bm := _blur(mul, r)
 	var bw := _blur(w, r)
 	_mul.resize(n)
@@ -921,6 +952,7 @@ func _draw_layers(shapes: Array) -> void:
 	var cl := PackedColorArray()
 	var cr := PackedColorArray()
 	var idx := PackedInt32Array()
+	var head_ok := _head.size() >= 3
 	for j in _ny - 1:
 		for i in _nx - 1:
 			var a := j * _nx + i
@@ -929,6 +961,62 @@ func _draw_layers(shapes: Array) -> void:
 			if cnt == 0:
 				continue
 			if cnt == 4:
+				# Célula que pega a pele do rosto e outra parte (cabelo de trás, pescoço, orelha): a
+				# sombra de uma vazava para a outra pela interpolação e a borda do rosto ganhava uma
+				# escadinha escura. A célula é cortada no contorno da cabeça e cada lado usa só as
+				# cores da sua parte.
+				var nf := 0
+				var bearded := false
+				for k in c4:
+					if _reg[k] == R_FACE:
+						nf += 1
+						if _soft[k] > 0.3:
+							bearded = true
+					elif _edge[k] > 0.0:
+						# Cabelo por cima da cabeça: a emenda não é o contorno do rosto
+						bearded = true
+				if nf > 0 and nf < 4 and not bearded and head_ok:
+					var hx0 := _o.x + i * _st
+					var hy0 := _o.y + j * _st
+					var hcell := PackedVector2Array([Vector2(hx0, hy0), Vector2(hx0 + _st, hy0), Vector2(hx0 + _st, hy0 + _st), Vector2(hx0, hy0 + _st)])
+					for side in 2:
+						var want_face := side == 0
+						var qd: Array = []
+						var ql: Array = []
+						var qr: Array = []
+						var ad := Color(0, 0, 0, 0)
+						var al := Color(0, 0, 0, 0)
+						var ar := Color(0, 0, 0, 0)
+						var m := 0
+						for k in c4:
+							if (_reg[k] == R_FACE) == want_face:
+								ad += ncd[k]
+								al += ncl[k]
+								ar += ncr[k]
+								m += 1
+						if m == 0:
+							continue
+						for k in c4:
+							var own := (_reg[k] == R_FACE) == want_face
+							qd.append(ncd[k] if own else ad / m)
+							ql.append(ncl[k] if own else al / m)
+							qr.append(ncr[k] if own else ar / m)
+						var parts: Array = Geometry2D.intersect_polygons(hcell, _head) if want_face else Geometry2D.clip_polygons(hcell, _head)
+						for piece: PackedVector2Array in parts:
+							if piece.size() < 3 or Geometry2D.is_polygon_clockwise(piece) != Geometry2D.is_polygon_clockwise(hcell):
+								continue
+							var tri := Geometry2D.triangulate_polygon(piece)
+							var base := pts.size()
+							for q in piece:
+								var fx := clampf((q.x - hx0) / _st, 0.0, 1.0)
+								var fy := clampf((q.y - hy0) / _st, 0.0, 1.0)
+								pts.append(q)
+								cd.append((qd[0] as Color).lerp(qd[1], fx).lerp((qd[3] as Color).lerp(qd[2], fx), fy))
+								cl.append((ql[0] as Color).lerp(ql[1], fx).lerp((ql[3] as Color).lerp(ql[2], fx), fy))
+								cr.append((qr[0] as Color).lerp(qr[1], fx).lerp((qr[3] as Color).lerp(qr[2], fx), fy))
+							for t in tri:
+								idx.append(base + t)
+					continue
 				for k in c4:
 					if vid[k] < 0:
 						vid[k] = pts.size()
@@ -936,7 +1024,12 @@ func _draw_layers(shapes: Array) -> void:
 						cd.append(ncd[k])
 						cl.append(ncl[k])
 						cr.append(ncr[k])
-				idx.append_array([vid[c4[0]], vid[c4[1]], vid[c4[2]], vid[c4[0]], vid[c4[2]], vid[c4[3]]])
+				# A diagonal de cada célula segue a borda da sombra (corta pelo par de cantos mais
+				# parecido): com a diagonal fixa, toda borda inclinada para o outro lado saía em dentes
+				if absf(ncd[c4[0]].a - ncd[c4[2]].a) <= absf(ncd[c4[1]].a - ncd[c4[3]].a):
+					idx.append_array([vid[c4[0]], vid[c4[1]], vid[c4[2]], vid[c4[0]], vid[c4[2]], vid[c4[3]]])
+				else:
+					idx.append_array([vid[c4[0]], vid[c4[1]], vid[c4[3]], vid[c4[1]], vid[c4[2]], vid[c4[3]]])
 				continue
 			# Borda: recorta a célula no contorno do busto
 			var x0 := _o.x + i * _st

@@ -122,13 +122,14 @@ static func _tactics(sheet: TeamSheet) -> Dictionary:
 
 
 ## Lado da partida: titulares com seus pesos, setores e o banco.
-static func _side(world: GameWorld, club: Club, sheet: TeamSheet, home_f: float, big: bool, rng: RandomNumberGenerator) -> Dictionary:
+static func _side(world: GameWorld, club: Club, sheet: TeamSheet, home_f: float, big: bool, rng: RandomNumberGenerator, calm: bool = false) -> Dictionary:
 	var tac := _tactics(sheet)
 	var slots: Array = DatabaseManager.formation(sheet.formation)["slots"]
 	var norms := DatabaseManager.formation_norms()
 	var team_f := MatchSimulation.damp(float(tac["i_perf"])) * MatchSimulation.damp((0.96 + clampf(club.cohesion, 0.0, 100.0) / 100.0 * 0.08) * TacticsManager.fam_factor(club, sheet)) * MatchSimulation.damp(home_f)
 	# Dia do time (mesmo sorteio do MatchSimulation.DAY_SIGMA).
-	team_f *= MatchSimulation.damp(clampf(rng.randfn(1.0, MatchSimulation.DAY_SIGMA), 0.93, 1.07))
+	if not calm:
+		team_f *= MatchSimulation.damp(clampf(rng.randfn(1.0, MatchSimulation.DAY_SIGMA), 0.93, 1.07))
 	team_f *= TeamEvolution.factor(world, club)
 	var pl: Array = [] # [Player, slot_pos, f, w_def, w_att, shoot_w, assist_w, foul_w, rating, c_fin]
 	var pw := {} # player_id -> pesos por modo de escolha (os mesmos do MatchTeam: chute, cabeça, de fora...)
@@ -155,7 +156,7 @@ static func _side(world: GameWorld, club: Club, sheet: TeamSheet, home_f: float,
 		var at := p.attrs
 		var c := clampf(p.condition, 0.0, 100.0) / 100.0
 		var sigma := 0.015 + (20 - p.consistency) * 0.0025
-		var perf := clampf(rng.randfn(1.0, sigma), 0.86, 1.14)
+		var perf := 1.0 if calm else clampf(rng.randfn(1.0, sigma), 0.86, 1.14)
 		var ctx := 1.0 + (p.trait_sum("big_game") if big else 0.0)
 		var morale_f := 0.96 + p.morale / 100.0 * 0.08
 		var form_f := clampf(1.0 + (p.form() - 6.5) * 0.012, 0.97, 1.03)
@@ -248,6 +249,69 @@ static func _lambda(att: Dictionary, dfn: Dictionary, poss: float, home: bool, c
 	var conv := CONV * clampf(exp(MatchSimulation.DELTA * diff), 0.6, 1.6) * float(ta["s_quality"]) * float(td["l_opp_quality"]) * float(ta["x_quality"]) * float(td["x_opp_quality"])
 	conv *= exp(MatchSimulation.EPS * (float(att["fin"]) - float(dfn["gk"])))
 	return MINUTES * poss * p * conv * CAL
+
+
+## Prancheta: o jogo "no papel", sem sorteio nenhum (sem dia bom ou ruim de ninguém), pelas mesmas
+## contas de play(): gols esperados de cada lado, posse e a chance de vitória, empate e derrota do
+## mandante (placares de Poisson). Também devolve os setores dos dois times (ataque, meio, defesa).
+static func preview(world: GameWorld, home: Club, away: Club, hs: TeamSheet, as_: TeamSheet, ctx: Dictionary = {}) -> Dictionary:
+	var neutral := bool(ctx.get("neutral", false))
+	var crowd := 0.0 if neutral else 0.6 + 0.4 * clampf(float(ctx.get("fill", 0.85)), 0.0, 1.0)
+	var cul := LeagueCulture.for_match(world, String(ctx.get("competition", "")), home)
+	crowd *= float(cul["home"])
+	if not neutral:
+		crowd *= Geo.travel_factor(world, home, away)
+	var adv := float(DatabaseManager.tactics().get("home_advantage", 0.05))
+	var big := bool(ctx.get("derby", false))
+	var rng := RandomNumberGenerator.new()
+	var sides: Array = [_side(world, home, hs, 1.0 + adv * crowd * 0.5, big, rng, true), _side(world, away, as_, 1.0, big, rng, true)]
+	var th: Dictionary = sides[0]["tac"]
+	var ta: Dictionary = sides[1]["tac"]
+	var tilt_h := float(th["m_poss"]) + float(th["s_poss"]) + float(th["l_poss"]) + (0.0 if bool(ta["ignores_press"]) else float(th["pr_poss"])) + float(th["x_poss"])
+	var tilt_a := float(ta["m_poss"]) + float(ta["s_poss"]) + float(ta["l_poss"]) + (0.0 if bool(th["ignores_press"]) else float(ta["pr_poss"])) + float(ta["x_poss"])
+	var x := MatchSimulation.GAMMA * (float(sides[0]["mid"]) - float(sides[1]["mid"]))
+	var mu := TacticalMatchup.edges(sides[0]["mu"], sides[1]["mu"])
+	var poss := clampf(1.0 / (1.0 + exp(-x)) + (tilt_h - tilt_a) * 0.8 + 0.02 * crowd + float(mu["poss"]), 0.25, 0.75)
+	var lam: Array = [_lambda(sides[0], sides[1], poss, true, crowd) * (1.0 + (HOME_BOOST - 1.0) * crowd / 0.9) * float(cul["goals"]), _lambda(sides[1], sides[0], 1.0 - poss, false, crowd) * float(cul["goals"])]
+	for s in 2:
+		var types := TacticalScout.style_types(int(sides[s]["mu"]["style"]))
+		var ex := TacticalScout.exploit(types, TacticalScout.vulnerability(world, sides[1 - s]["club"]), TacticalScout.study(world, sides[s]["club"]))
+		lam[s] = float(lam[s]) * float(ex[2]) * float(mu["rate_a" if s == 0 else "rate_b"])
+	var wdl := outcome_odds(float(lam[0]), float(lam[1]))
+	var sec: Array = []
+	for sd: Dictionary in sides:
+		sec.append({"att": float(sd["att"]), "mid": float(sd["mid"]), "def": float(sd["def"]), "gk": float(sd["gk"]), "fin": float(sd["fin"])})
+	return {"xg": lam, "poss": poss, "win": wdl[0], "draw": wdl[1], "loss": wdl[2], "sectors": sec, "mu": mu}
+
+
+## Vitória, empate e derrota do mandante com gols de Poisson (média lh contra la).
+static func outcome_odds(lh: float, la: float) -> Array:
+	var ph: Array = []
+	var pa: Array = []
+	for k in 11:
+		ph.append(exp(-lh) * pow(lh, k) / _fact(k))
+		pa.append(exp(-la) * pow(la, k) / _fact(k))
+	var w := 0.0
+	var d := 0.0
+	var l := 0.0
+	for i in 11:
+		for j in 11:
+			var v: float = float(ph[i]) * float(pa[j])
+			if i > j:
+				w += v
+			elif i == j:
+				d += v
+			else:
+				l += v
+	var t := maxf(0.0001, w + d + l)
+	return [w / t, d / t, l / t]
+
+
+static func _fact(k: int) -> float:
+	var f := 1.0
+	for i in range(2, k + 1):
+		f *= i
+	return f
 
 
 static func play(world: GameWorld, home: Club, away: Club, hs: TeamSheet, as_: TeamSheet, ctx: Dictionary, seed_value: int) -> Dictionary:
