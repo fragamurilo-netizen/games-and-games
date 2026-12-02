@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 27 de 02/12/2026: rumo à 2.0, frente 2 (semana da luta): coletiva e entrevista no octógono (APK 1.10.0)
+
+Frente 2 do plano da 2.0 (ver rodada 26): a semana da luta com drama, para o empresário. Tudo novo mora em `scripts/systems/press.gd` (classe `Press`, regras) e `scripts/ui/press_kit.gd` (classe `PressKit`, telas); a luta guarda o que foi dito em `Bout.press` (save `"press"`: `k`, `fid`, `ol`, `q`, `r`, `brawl`, `kind`, `fine`, `paid`, `t`, `tq`, `tr`).
+
+- **Coletiva** (semana da luta, no cartaz "Noite de luta" do Início, `PressKit.presser_block`): o adversário fala primeiro (`Press.opp_line`: rival com nome, campeão, desafiante do seu campeão, revanche ganha ou perdida, ou pelo jeito dele: esquentado provoca, humilde respeita, frio não fala; o resto, frase neutra) e o seu lutador responde de um jeito, num toque:
+  - *respeitar*: moral +3, e na luta QI +4 e defesa +1,5;
+  - *provocar*: rivalidade +16 (confusão +28), fama (×`Persona.fame_k`), hype da luta +5 (confusão +9, `Press.hype_reasons` entra em `Hype.bout`); na luta, coração +3 e QI -3 para ele, coração +3 e potência +1,5 para o adversário (menos o frio). Encrenqueiro parte para cima (50%, falastrão 15%, +25% com adversário esquentado): confusão, notícia e multa de 10% da bolsa de entrada. Humilde que provoca perde moral;
+  - *prometer nocaute* (ou *finalização*, para quem é do chão, `promise_kind`): fama agora, potência (ou finalização) +4 e cardio -4 na luta (nervoso ainda perde QI). Depois (`Press.after_fight`, chamado em `Career.resolve`): cumpriu, fama +5 e moral +3 com notícia; perdeu, fama -4 e moral -3 com notícia; ganhou de outro jeito, fama -1,5. Quem provocou e ganhou ganha fama e moral; quem provocou e perdeu perde.
+  - A folha da manchete mostra a frase, o que saiu dela e o que mexeu (verde para cima, vermelho para baixo). Os ajustes entram somados aos da pesagem em `Career.engine_for` (o cache da pesagem não muda).
+- **Entrevista no octógono** (no resultado, logo depois da luta, `PressKit.talk_card`; rever luta antiga só mostra o que foi dito): depois da vitória, pedir o cinturão (top 6 com campeão de fora), chamar o próximo (quem é campeão) ou chamar quem está logo acima no ranking (`_callout_target`), agradecer a equipe (moral +4, +1 para o resto da equipe, reputação +0,6); depois da derrota, pedir revanche (rivalidade +22, o bastante para destravar a revanche em `Rivalry.rematch_ok` junto com o que a luta já deu), reclamar dos juízes (só na decisão) ou reconhecer a derrota; no empate, revanche ou equipe. Chamar alguém esquenta a rivalidade, e rival já aparece mais nas propostas e paga mais pelo hype.
+- **Cinturão pedido pesa** (`Matchmaker.shot_promised` e a chance da proposta de cinturão): a rivalidade com o campeão soma na fila.
+- **Encarada quente** (`FightStage2D.heated`, `STARE_X_HOT` 1,08): quem provocou na coletiva chega cabeça com cabeça, peito estufado, e ninguém toca as luvas. `fight_strip.gd --hot` mostra.
+- **Equilíbrio** (`tools/press_probe.gd`, 6 anos, respostas em rodízio): as três respostas vencem ~60%; provocar finaliza um pouco menos, prometer cumpre ~1 em 3; confusão em ~1 de 4 provocações (multas de uns US$ 2 mil).
+- **Texto novo**: 99 chaves nos seis idiomas (falas, respostas, efeitos, manchetes, motivos). Frases citadas são traduzidas antes de ganhar as aspas (`PressKit.quote`). O chinês pede 13 caracteres novos no recorte da fonte.
+- **Ferramentas**: `tools/press_probe.gd` (`-- --years=N --pick=rot|respeito|provocar|prometer|nada`), `tools/press_shots_runner.gd` (coletiva, manchete, cartaz respondido, entrevista antes e depois; `-- --pick=... --talk=N`).
+
+**Não feito**: coletiva no papel de presidente continua a de antes (depois da noite); entrevista não muda a próxima proposta diretamente (só pela rivalidade); frentes 3 e 4; nada testado em celular de verdade.
+
 ## Rodada 26 de 02/12/2026: rumo à 2.0, frente 1 (luta): encarada, anúncio do vencedor e cinturão (APK 1.9.0)
 
 O dono: "Vamos melhorar o jogo para chegar a versão 2.0 muito melhorado de vdd". Plano proposto no mesmo dia, quatro frentes com APK cada uma, 2.0 quando as quatro estiverem prontas: 1) luta e bonecos; 2) semana da luta com drama (encarada, coletiva com escolhas, provocação, revanche); 3) jogar fácil (semana em um toque, uma decisão por vez, menos telas e números); 4) acabamento (sons, música, celular). Esta rodada é a frente 1.
