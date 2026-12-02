@@ -2,7 +2,7 @@ extends SceneTree
 ## Retratos nos tamanhos do jogo, ampliados como no celular: 4 de cabeçalho (132) e 10 de linha (56).
 ## xvfb-run godot --path . --resolution 1300x470 --script res://tools/portrait_polish.gd -- --out=/tmp/polish.png
 ## --seed=N muda o grupo de rostos; --big=N e --small=N mudam os tamanhos; --clean tira barba;
-## --ml=0 desliga a luz por malha; --zoom=N amplia os grandes; --from=N começa no retrato N.
+## --suit veste terno (técnicos); --age=N fixa a faixa de idade; --ml=0 desliga a luz por malha; --zoom=N amplia os grandes; --from=N começa no retrato N.
 
 var _out := "user://polish.png"
 var _frames := 0
@@ -16,6 +16,8 @@ func _initialize() -> void:
 	var zb := 2.4
 	var zs := 1.8
 	var first := 0
+	var suit := false
+	var age0 := -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
@@ -27,6 +29,10 @@ func _initialize() -> void:
 			small = int(a.substr(8))
 		elif a == "--clean":
 			clean = true
+		elif a == "--suit":
+			suit = true
+		elif a.begins_with("--age="):
+			age0 = int(a.substr(6))
 		elif a.begins_with("--ml="):
 			PortraitView.mesh_light_default = int(a.substr(5))
 		elif a.begins_with("--zoom="):
@@ -64,7 +70,8 @@ func _initialize() -> void:
 		pv.size = Vector2(px, px)
 		pv.face_seed = base + i * 7919
 		pv.eth = (i * 3 + base) % FaceGen.ETH_COUNT
-		pv.age = 18 + (i * 5 + base) % 18
+		pv.age = 18 + (i * 5 + base) % 18 if age0 < 0 else age0 + (i * 3) % 9
+		pv.suit = suit
 		if clean:
 			pv.look = {"bd": 0}
 		var k: Dictionary = kits[i % kits.size()].duplicate()

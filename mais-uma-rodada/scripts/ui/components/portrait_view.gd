@@ -95,8 +95,10 @@ var mesh_light: int = -1:
 	set(v):
 		mesh_light = v
 		queue_redraw()
-## No recorte FM a cabeça é desenhada como num busto deste tamanho relativo, com os olhos a 47%
-## da altura do quadro (medidas tiradas de cutouts de 250 px).
+## No recorte FM a cabeça é desenhada como num busto deste tamanho relativo, com os olhos a 43%
+## da altura do quadro: cabem a cabeça inteira, o pescoço, os ombros e a gola, com a camisa e o
+## escudo embaixo (DESIGN.md › Retrato). Mais fechado que isso o rosto colava nas bordas e a
+## camisa virava uma tira.
 const FM_ZOOM := 1.2
 const FM_EYE_Y := 0.43
 
@@ -1167,7 +1169,7 @@ func _skin_px(p: Vector2, t: float, i: int) -> Color:
 	# Forma larga do rosto: com a luz em 3/4, o lado direito inteiro cai um pouco, e a mandíbula
 	# vira para trás e para baixo (sem isto o rosto era um disco claro, largo no queixo)
 	lum -= 0.07 * smoothstep(0.05, 0.85, u) * smoothstep(-0.9, -0.2, v)
-	lum -= 0.1 * smoothstep(0.45, 1.0, t) * smoothstep(0.12, 0.75, v) * (0.55 + 0.45 * smoothstep(-0.3, 0.5, u))
+	lum -= 0.08 * smoothstep(0.5, 1.0, t) * smoothstep(0.12, 0.75, v) * (0.5 + 0.5 * smoothstep(-0.3, 0.5, u))
 	# Oclusão onde a cabeça vira para longe da câmera e luz de rebote no lado da sombra, que separa
 	# o rosto do fundo como numa foto
 	lum -= 0.06 * smoothstep(0.78, 1.0, t)
@@ -1759,7 +1761,11 @@ func _cloth_lum(p: Vector2, neck_low: float) -> float:
 	lum -= 0.28 * smoothstep(0.78, 1.04, absf(X)) * smoothstep(-0.4, 0.3, Y)
 	lum += 0.07 * _g2(absf(X) - 0.72, Y + 0.25, 0.18, 0.2) * (1.0 if X < 0 else 0.4)
 	# Sombra embaixo da gola e do queixo
-	lum -= 0.16 * _g2((p.x - _hc.x) / (_nwt * 1.5), (p.y - neck_low - s * 0.012) / (s * 0.035), 1.0, 1.0)
+	lum -= 0.2 * _g2((p.x - _hc.x) / (_nwt * 1.5), (p.y - neck_low - s * 0.012) / (s * 0.04), 1.0, 1.0)
+	# Peito: o tecido estica sobre os peitorais (mais luz do lado da luz) e afunda no meio
+	lum += _g2(absf(X) - 0.36, Y - 0.55, 0.26, 0.42) * (0.06 if X < 0.0 else 0.03)
+	# Trapézio e alto do ombro pegam a luz de cima
+	lum += 0.05 * _g2(absf(X) - 0.5, Y + 0.32, 0.3, 0.16) * (1.0 if X < 0.0 else 0.5)
 	# Dobras do tecido perto das axilas
 	lum += 0.035 * sin(X * 11.0 + Y * 6.0) * smoothstep(0.4, 0.85, absf(X)) * smoothstep(0.0, 0.6, Y)
 	lum -= 0.04 * _g(X, 0.04) * smoothstep(0.1, 0.5, Y) * 0.5

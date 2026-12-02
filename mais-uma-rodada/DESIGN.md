@@ -332,7 +332,9 @@ estado alternável.
   escurece para a cal continuar legível. **Sem faixas diagonais.** No perfil do jogador o
   recorte sai do degradê, encostado na base, como no FM.
 - **Retrato** (`UIKit.portrait`, `CoachScreen.portrait`): quadrado do tamanho pedido, que nunca
-  estica com a linha. A cabeça fica sempre na mesma altura e escala, com os olhos a 47% do quadro.
+  estica com a linha. A cabeça fica sempre na mesma altura e escala, com os olhos a 43% do quadro.
+  É foto de ficha de jogador, não rosto colado na borda: cabem a cabeça inteira, o pescoço, os
+  ombros e a gola, com a camisa e o escudo do clube aparecendo embaixo.
   E sempre tem chão: o busto encosta na base de um quadro de foto de ficha, sem raio. Até 64 px
   (linhas de lista) o quadro é `surface-raised` liso. Acima disso (cabeçalho, documento, comparação),
   o degradê do clube nasce atrás da cabeça e some para a base. Busto recortado solto, com o corte
