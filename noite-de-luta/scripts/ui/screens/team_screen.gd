@@ -17,6 +17,13 @@ func refresh() -> void:
 	if mine.is_empty():
 		c.add_child(UIKit.state_block("empty", "Nenhum lutador ainda", "Contrate no Mercado. Um amador com potencial e um profissional que já lute no regional é um bom começo.", "Ir ao Mercado", func(): UIManager.switch_area("market")))
 		return
+	# O vestiário: a equipe em fila, do mais leve ao mais pesado, cada um na sua guarda e com o
+	# calção da academia.
+	var line_up := mine.duplicate()
+	line_up.sort_custom(func(a: Fighter, b: Fighter) -> bool: return float(DataDB.division(a.division).get("limit_kg", 70.0)) < float(DataDB.division(b.division).get("limit_kg", 70.0)))
+	var room := FighterStage.lineup(w, line_up.slice(0, 6))
+	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
+	c.add_child(room)
 	for f: Fighter in mine:
 		var st := FightKit.status_text(w, f)
 		var div := Matchmaker.division_short(f.division)

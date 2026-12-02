@@ -21,6 +21,8 @@ var light_col := Color(1.0, 0.95, 0.86)
 var need_w := 8.2
 ## Entrada: cada um chega do seu lado até a marca, como na encarada da pesagem.
 var entry := true
+## Em fila (equipe), em vez de frente a frente.
+var row := false
 var _t := 0.0
 var _phase: Array = []
 var _tall := 0.0
@@ -31,6 +33,16 @@ static func of(w: GameWorld, fighters: Array) -> FighterStage:
 	var s := FighterStage.new()
 	for i in fighters.size():
 		s.add(Rig2D.from_fighter(w, fighters[i], 1.0 if i == 0 else -1.0))
+	return s
+
+
+## A equipe em fila, todos virados para o mesmo lado, cada um na sua guarda (o vestiário).
+static func lineup(w: GameWorld, fighters: Array) -> FighterStage:
+	var s := FighterStage.new()
+	s.row = true
+	for f: Fighter in fighters:
+		s.add(Rig2D.from_fighter(w, f, 1.0))
+	s.need_w = 2.7 * float(maxi(2, fighters.size())) + 1.6
 	return s
 
 
@@ -77,12 +89,17 @@ func _draw() -> void:
 	come = come * come * come
 	for i in n:
 		var x := size.x * 0.5
-		if n == 2:
+		if row:
+			# Fila: espaçados por igual, entrando da esquerda um logo depois do outro.
+			var ci := clampf(_in * 1.6 - float(i) * 0.12, 0.0, 1.0)
+			x += (float(i) - float(n - 1) * 0.5) * 2.7 * U - pow(1.0 - ci, 3.0) * 5.0 * U
+		elif n == 2:
 			x += (gap * 0.5 * U + come * 3.2 * U) * (-1.0 if i == 0 else 1.0)
 		xs.append(x)
 	if light:
+		var k := 1.0 if n <= 2 else 2.0 / float(n)
 		for i in n:
-			_spot(float(xs[i]), ground, U)
+			_spot(float(xs[i]), ground, U, k)
 	for i in n:
 		var r: Rig2D = rigs[i]
 		r.pose = _pose(i, r)
@@ -90,11 +107,11 @@ func _draw() -> void:
 
 
 ## Cone do refletor caindo de cima em cada um e a poça de luz na lona.
-func _spot(x: float, ground: float, U: float) -> void:
+func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 	# O cone nasce do escuro (sem quina no alto da área), clareia no meio e assenta na lona.
 	var c0 := Color(light_col, 0.0)
-	var c1 := Color(light_col, 0.09)
-	var c2 := Color(light_col, 0.03)
+	var c1 := Color(light_col, 0.09 * k)
+	var c2 := Color(light_col, 0.03 * k)
 	var w0 := U * 0.9
 	var w1 := U * 2.6
 	var ym := ground * 0.4
@@ -106,14 +123,14 @@ func _spot(x: float, ground: float, U: float) -> void:
 	var pool := PackedVector2Array()
 	var cols := PackedColorArray()
 	pool.append(Vector2(x, ground))
-	cols.append(Color(light_col, 0.16))
-	for k in 25:
-		var a := TAU * float(k) / 24.0
+	cols.append(Color(light_col, 0.16 * minf(1.0, k * 1.5)))
+	for q in 25:
+		var a := TAU * float(q) / 24.0
 		pool.append(Vector2(x + cos(a) * U * 2.9, ground + sin(a) * U * 0.5))
 		cols.append(Color(light_col, 0.0))
 	var fan := PackedInt32Array()
-	for k in 24:
-		fan.append_array([0, k + 1, k + 2])
+	for q in 24:
+		fan.append_array([0, q + 1, q + 2])
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), fan, pool, cols)
 
 

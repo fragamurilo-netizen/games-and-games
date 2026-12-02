@@ -107,14 +107,36 @@ func set_vertical(on: bool) -> void:
 func select(tab: String) -> void:
 	for k in _buttons:
 		_buttons[k].set_pressed_no_signal(k == tab)
+	# A barra amarela desliza da aba de antes até a nova.
+	if _buttons.has(_active) and _buttons.has(tab) and tab != _active and Anim.on() and is_visible_in_tree():
+		_from = _bar_rect(_active)
+		_slide = 0.0
+		if _slide_tw != null and _slide_tw.is_valid():
+			_slide_tw.kill()
+		_slide_tw = create_tween()
+		_slide_tw.tween_method(func(v: float):
+			_slide = v
+			queue_redraw(), 0.0, 1.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_active = tab
 	queue_redraw()
+
+
+var _slide := 1.0
+var _from := Rect2()
+var _slide_tw: Tween
+
+
+func _bar_rect(tab: String) -> Rect2:
+	var b: Button = _buttons[tab]
+	var r := Rect2(b.position + (get_node("Row") as Control).position, b.size)
+	return Rect2(r.position.x + 6.0, r.position.y, r.size.x - 12.0, 5.0)
 
 
 ## Aba ativa: uma barra amarela grossa no alto da aba (o ícone e o nome ficam amarelos).
 func _draw() -> void:
 	if not _buttons.has(_active):
 		return
-	var b: Button = _buttons[_active]
-	var r := Rect2(b.position + (get_node("Row") as Control).position, b.size)
-	draw_rect(Rect2(r.position.x + 6.0, r.position.y, r.size.x - 12.0, 5.0), UIColors.GOLD)
+	var to := _bar_rect(_active)
+	if _slide < 1.0:
+		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
+	draw_rect(to, UIColors.GOLD)
