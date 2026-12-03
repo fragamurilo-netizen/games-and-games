@@ -2097,7 +2097,7 @@ func _body() -> void:
 	var f := _f
 	var s := _s
 	_body_setup()
-	if fight_body and not suit:
+	if fight_body and not suit and Wardrobe.outfit(look) == 0:
 		_fight_body()
 		return
 	var layers := 4 if s < 90.0 else 7
@@ -2105,6 +2105,8 @@ func _body() -> void:
 	var collar := int(f["collar"])
 	var henley := false
 	var ck := String(kit.get("collar", kit_collar))
+	if Wardrobe.outfit(look) > 0:
+		ck = "zip" if Wardrobe.outfit(look) in [4, 5] else ("polo" if Wardrobe.outfit(look) == 6 else "round")
 	var ringer := false
 	var zip := false
 	match ck:
@@ -2132,7 +2134,7 @@ func _body() -> void:
 		return
 	var line := _neckline(collar)
 	var neck_low := line[line.size() / 2].y
-	var body_col := _kit_col("c1", shirt_color)
+	var body_col := Wardrobe.color(look) if Wardrobe.outfit(look) > 0 else _kit_col("c1", shirt_color)
 	var c2 := _kit_col("c2", trim_color)
 	var trim := _kit_col("c3", c2)
 	if trim.is_equal_approx(body_col):
@@ -2701,6 +2703,7 @@ func _fight_body_setup() -> void:
 		var bf: float = float(f.get("body_fat", 0.15))
 		_sw = s * (0.35 + 0.17 * build + 0.04 * mus + 0.02 * trap + 0.03 * maxf(0.0, bf - 0.25))
 		_ysp = _ynb + s * (0.11 - 0.03 * build * mus - 0.028 * trap)
+	_sw *= float((_f.get("anatomy", {}) as Dictionary).get("shoulders", 1.0))
 	_tside = _torso_side(0.0, true)
 	_tbot = _c.y + s * 0.56
 
@@ -4101,7 +4104,7 @@ func _beard_dens(u: float, v: float, P: Dictionary, patches: bool = true) -> flo
 		var nz := _vnoise(u * 6.5 + sd2 * 0.37, v * 6.5 - sd2 * 0.21) * 0.62 + _vnoise(u * 15.0 - sd2, v * 13.0 + sd2 * 0.5) * 0.38
 		var on_cheek := smoothstep(0.15, 0.45, au) * (1.0 - smoothstep(0.8, 1.0, v))
 		d *= lerpf(1.0, smoothstep(pt - 0.12, pt + 0.1, nz), on_cheek * minf(1.0, pt * 1.6))
-	return clampf(d, 0.0, 1.0)
+	return clampf(d * float(f.get("beard_density", 1.0)), 0.0, 1.0)
 
 
 ## Meia largura do pescoço em unidades do rosto (mesma conta do corpo, sem depender dele).
@@ -4438,7 +4441,7 @@ func _cap_alpha(p: Vector2, w: float) -> float:
 	var f := _f
 	var q := _uv(p)
 	var h := -q.y
-	var a: float = float(_hs("op", 1.0))
+	var a: float = float(_hs("op", 1.0)) * float(f.get("hair_density", 1.0))
 	match int(_hs("fd", 0)):
 		1:
 			a *= lerpf(0.5, 1.0, smoothstep(-0.05, 0.3, h))
@@ -4471,7 +4474,7 @@ func _cap_alpha(p: Vector2, w: float) -> float:
 ## Monta a calota: linha de fora (silhueta) e de dentro (linha do cabelo), da esquerda para a direita.
 func _build_cap() -> void:
 	var f := _f
-	var vol: float = f["vol"]
+	var vol: float = f["vol"] * float(f.get("hair_volume", 1.0))
 	var thin: bool = _hs("tx", "") in ["dots", "braid", "braid_zig", "waves"] or int(_hs("fd", 0)) == 3
 	var tp: float = (float(_hs("tp", 0.08)) + (0.0 if thin else 0.07)) * (0.85 + vol * 0.3)
 	var sd: float = (float(_hs("sd", 0.04)) + (0.0 if thin else 0.035)) * (0.85 + vol * 0.3)
@@ -4487,7 +4490,7 @@ func _build_cap() -> void:
 		var a := PI - d0 + (PI + 2.0 * d0) * float(i) / (n - 1)
 		var up := maxf(0.0, -sin(a))
 		# O volume de cima cobre toda a coroa (não só o ponto mais alto, que vira um "cone")
-		var ext := lerpf(sd, tp, smoothstep(0.05, 0.8, up))
+		var ext := lerpf(sd, tp, smoothstep(0.05, 0.8, up)) * float(f.get("hair_volume", 1.0))
 		if sp == 3:
 			ext += 0.035 * sin(a * 11.0 + seed) + 0.025 * sin(a * 17.0 + seed * 1.7)
 		var q: Vector2
@@ -4610,9 +4613,9 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 	if _s >= DETAIL_MIN:
 		var tname := String({"str": "hair_str", "wavy": "hair_wavy", "curl": "hair_curl", "dots": "hair_buzz"}.get(tex, "hair_coil"))
 		var strength := float({"braid": 0.5, "braid_zig": 0.5, "waves": 0.6, "locs": 0.6}.get(tex, 1.0))
-		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.74)
+		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.34)
 	var fiber_tile: int = {"str": 0, "wavy": 1, "waves": 1, "curl": 2, "coil": 3, "braid": 4, "braid_zig": 4, "locs": 4, "dots": 5}.get(tex, 2)
-	_fiber_surface(cap, fiber_tile, hair, 0.88)
+	_fiber_surface(cap, fiber_tile, hair, 0.60)
 	var nc := _cap_out.size()
 	_aa_edge(_cap_out, func(p: Vector2) -> Color:
 		var i := 0
@@ -4624,7 +4627,10 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 				i = k
 		var t := float(i) / maxf(1.0, nc - 1.0)
 		return Color(_hair_col(p, 1.0, t, gloss), _cap_alpha(p, 1.0)))
-	_cap_texture(rng, tex, hair)
+	if tex in ["str", "wavy", "curl", "coil"]:
+		_follicle_groom(rng, tex, hair)
+	else:
+		_cap_texture(rng, tex, hair)
 	var wr := RandomNumberGenerator.new()
 	wr.seed = int(f["texture_seed"]) + 31 # gerador próprio: não mexe nos sorteios das outras peças
 	_hairline_wisps(wr, tex, hair)
@@ -4878,7 +4884,7 @@ func _cap_texture(rng: RandomNumberGenerator, tex: String, hair: Color) -> void:
 				elif roll < 0.45:
 					c = _hair_col(pts[3], 0.6, t0, 0.3).lerp(hair.lightened(0.28), 0.12)
 				elif roll < 0.55:
-					c = hair.lightened(0.36)
+					c = hair.lightened(0.16)
 				else:
 					c = hair.darkened(rng.randf_range(0.2, 0.45))
 				var a := rng.randf_range(0.2, 0.45) if not streak else rng.randf_range(0.25, 0.42)
@@ -5472,7 +5478,8 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 		"long", "long_short", "curly_long", "mullet":
 			var kind := String(_hs("bk", ""))
 			var bottom := 1.3 if kind == "long" else (0.85 if kind == "long_short" else (1.35 if kind == "curly_long" else 1.1))
-			var width := 1.28 if kind != "curly_long" else 1.55
+			var width: float = (1.16 if kind != "curly_long" else 1.42) * float(f.get("hair_volume", 1.0)) * float(f["forehead"])
+			width = maxf(width, float(f["cheek_w"]) * 1.08)
 			if kind == "mullet":
 				# Mullet: de frente só aparece atrás do pescoço e abaixo das orelhas, não em volta
 				# do rosto inteiro como um capuz
@@ -5506,7 +5513,8 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 			_rim(lm, clean.size())
 			if _s >= DETAIL_MIN:
 				var ln_tex := "hair_ringlets" if curls else "hair_long"
-				_detail(lm, _planar_uvs(lm[1], ln_tex, DETAIL_DENS, _detail_off(6)), ln_tex)
+				_detail(lm, _planar_uvs(lm[1], ln_tex, DETAIL_DENS, _detail_off(6)), ln_tex, 0.42)
+				_fiber_surface(lm, 2 if curls else 1, hair, 0.65)
 			if kind == "curly_long":
 				for i in int(70 * clampf(_det, 0.4, 1.6)):
 					var p := _px(rng.randf_range(-width, width), rng.randf_range(-0.2, bottom))
@@ -5518,7 +5526,11 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 					var x := rng.randf_range(-width, width)
 					var a := _px(x, rng.randf_range(-0.1, 0.4))
 					var b := _px(x * 1.05 + rng.randf_range(-0.05, 0.05), bottom - rng.randf_range(0.0, 0.2))
-					_r_line(_cl(a), _cl(b), Color(hair.lightened(0.15) if rng.randf() < 0.5 else back_dark.darkened(0.2), 0.3), maxf(0.6, _s * 0.0035), true)
+					var strand := PackedVector2Array()
+					for knot in 9:
+						var t := float(knot) / 8.0
+						strand.append(_cl(a.lerp(b, t) + Vector2(_fw * 0.025 * sin(t * 5.0 + x) * t, 0)))
+					_r_polyline(strand, Color(hair.lightened(0.1) if rng.randf() < 0.5 else back_dark.darkened(0.12), 0.23), maxf(0.5, _s * 0.0022), true)
 		"afro":
 			var r := (1.5 + float(f["vol"]) * 0.2) * float(_hs("ar", 1.0))
 			var cen := _px(0.0, -0.32)
@@ -5679,8 +5691,8 @@ func _accessories() -> void:
 func _build_projection() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_f["texture_seed"]) ^ 0xd21a
-	_turn = deg_to_rad(rng.randf_range(9.0, 19.0)) * (-1.0 if rng.randf() < 0.5 else 1.0)
-	_roll = deg_to_rad(rng.randf_range(-3.8, 3.8))
+	_turn = deg_to_rad(rng.randf_range(1.0, 5.0)) * (-1.0 if rng.randf() < 0.5 else 1.0)
+	_roll = deg_to_rad(rng.randf_range(-0.8, 0.8))
 	_projection.resize(PROJ_COLS * PROJ_ROWS)
 	var cs := cos(_turn)
 	var sn := sin(_turn)
@@ -5925,3 +5937,45 @@ static func _ellipse(c: Vector2, rx: float, ry: float, n: int) -> PackedVector2A
 		var a := TAU * i / n
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	return pts
+
+
+## Fibras enraizadas na superfície do crânio, agrupadas em mechas com penteado comum.
+## Curvatura, espessura e cor variam por folículo; a ponta afina por transparência.
+func _follicle_groom(rng: RandomNumberGenerator, texture_kind: String, hair: Color) -> void:
+	var density := float(_f.get("hair_density", 0.9))
+	var count := int(270 * clampf(_det, 0.4, 1.65) * density)
+	var curl := float({"str": 0.0, "wavy": 0.3, "curl": 0.65, "coil": 1.0}.get(texture_kind, 0.0))
+	var part := 0.5 + float(_f["part_side"]) * 0.18
+	var flow := int(_hs("fl", 0))
+	var seed_phase := rng.randf() * TAU
+	for index in count:
+		var across := (float(index) + rng.randf()) / maxf(1, count)
+		var root_depth := rng.randf_range(0.01, 0.65)
+		var tip_depth := minf(1.035, root_depth + rng.randf_range(0.25, 0.65))
+		var phase := across * 32.0 + seed_phase
+		var group_flow := 0.04 * sin(across * 11.0 + seed_phase)
+		if flow == 1:
+			group_flow += (across - part) * 0.13
+		elif flow == 3:
+			group_flow += (across - 0.5) * 0.19
+		var points := PackedVector2Array()
+		var colors := PackedColorArray()
+		var pigment := hair.darkened(rng.randf_range(0.0, 0.32))
+		if rng.randf() < float(_f.get("gray", 0.0)) * 0.45:
+			pigment = pigment.lerp(Color("d4d0c6"), 0.35)
+		var width := maxf(0.4, _s * rng.randf_range(0.0012, 0.0021))
+		for step in 10:
+			var t := float(step) / 9.0
+			var depth := lerpf(root_depth, tip_depth, t)
+			var a := clampf(across + group_flow * sin(t * PI * 0.65) + curl * 0.012 * sin(t * (8 + curl * 12) + phase), 0.0, 1.0)
+			var p := _cap_pt(a, depth)
+			if curl > 0.5:
+				p += Vector2(cos(t * 15 + phase), sin(t * 15 + phase)) * _fw * curl * 0.016 * sin(PI * t)
+			var opacity := _cap_alpha(p, depth) * smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.68, 1.0, t))
+			var tangent := (_cap_pt(a, depth + 0.015) - p).normalized()
+			var sheen := pow(maxf(0, 1.0 - absf(tangent.dot(Vector2(-0.6, -0.8)))), 3) * 0.13
+			points.append(_cl(p))
+			colors.append(Color(pigment.lightened(sheen), opacity * 0.76))
+		_r_polyline_colors(points, colors, width, true)
+	if _s >= 100:
+		_cap_flyaways(hair)

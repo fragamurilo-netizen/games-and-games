@@ -141,9 +141,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 	var is_ref := r.outfit == "ref"
 	sw = 0.66 * r.chest_k * H
 	hw = 0.36 * H
-	var y_sh := (Rig2D.L_TORSO - 0.25) * H
-	var y_neck := Rig2D.L_TORSO * H
-	var y_head := (Rig2D.L_TORSO + Rig2D.L_NECK + Rig2D.R_HEAD) * H
+	var y_sh := (r.torso_length - 0.25) * H
+	var y_neck := r.torso_length * H
+	var y_head := (r.torso_length + r.neck_length + Rig2D.R_HEAD) * H
 	rest_pos.resize(NAMES.size())
 	rest_len.resize(NAMES.size())
 	rest_pos[B_PELVIS] = Vector3.ZERO
@@ -157,14 +157,14 @@ func _make(r: Rig2D, parent: Node) -> void:
 		var sh := Vector3(0, y_sh, z * sw)
 		var hip := Vector3(0, 0, z * hw)
 		rest_pos[side_bone(s, P_UARM)] = sh
-		rest_pos[side_bone(s, P_FARM)] = sh + Vector3(0, -Rig2D.L_UARM * H * r.reach_k, 0)
+		rest_pos[side_bone(s, P_FARM)] = sh + Vector3(0, -r.upper_arm * H * r.reach_k, 0)
 		rest_pos[side_bone(s, P_THIGH)] = hip
-		rest_pos[side_bone(s, P_SHIN)] = hip + Vector3(0, -Rig2D.L_THIGH * H, 0)
-		rest_pos[side_bone(s, P_FOOT)] = hip + Vector3(0, -(Rig2D.L_THIGH + Rig2D.L_SHIN) * H, 0)
-		rest_len[side_bone(s, P_UARM)] = Rig2D.L_UARM * H * r.reach_k
-		rest_len[side_bone(s, P_FARM)] = Rig2D.L_FARM * H * r.reach_k
-		rest_len[side_bone(s, P_THIGH)] = Rig2D.L_THIGH * H
-		rest_len[side_bone(s, P_SHIN)] = Rig2D.L_SHIN * H
+		rest_pos[side_bone(s, P_SHIN)] = hip + Vector3(0, -r.thigh_length * H, 0)
+		rest_pos[side_bone(s, P_FOOT)] = hip + Vector3(0, -(r.thigh_length + r.shin_length) * H, 0)
+		rest_len[side_bone(s, P_UARM)] = r.upper_arm * H * r.reach_k
+		rest_len[side_bone(s, P_FARM)] = r.forearm * H * r.reach_k
+		rest_len[side_bone(s, P_THIGH)] = r.thigh_length * H
+		rest_len[side_bone(s, P_SHIN)] = r.shin_length * H
 		rest_len[side_bone(s, P_FOOT)] = 0.55 * H
 	_torso(r, is_ref)
 	_head(r)
@@ -444,7 +444,7 @@ func _torso(r: Rig2D, is_ref: bool) -> void:
 			b0 = B_CHEST
 			b1 = B_HEAD
 			w1 = smoothstep(2.6, 2.95, y)
-		rings.append({"k": y, "c": Vector3(0, y * H, 0), "ax": Vector3.RIGHT, "az": Vector3.BACK, "rad": [f * H, bk * H, w * H, w * H],
+		rings.append({"k": y, "c": Vector3(0, (y * r.torso_length / Rig2D.L_TORSO if y <= Rig2D.L_TORSO else r.torso_length + (y - Rig2D.L_TORSO) * r.neck_length / Rig2D.L_NECK) * H, 0), "ax": Vector3.RIGHT, "az": Vector3.BACK, "rad": [f * H, bk * H, w * H, w * H],
 			"e": 0.86, "b0": b0, "b1": b1, "w1": w1, "mods": mods,
 			"v": V_WHITE if is_ref or y > 2.6 else lerpf(V_TORSO[0], V_TORSO[1], (y + 0.47) / 3.47)})
 	# Roupa por faixa de altura: calção, cós, camisa do árbitro, top das mulheres.
@@ -509,7 +509,7 @@ static func leg_scale(r: Rig2D) -> float:
 
 
 func _head(r: Rig2D) -> void:
-	var c := Vector3(0, (Rig2D.L_TORSO + Rig2D.L_NECK + Rig2D.R_HEAD) * H, 0)
+	var c := Vector3(0, (r.torso_length + r.neck_length + Rig2D.R_HEAD) * H, 0)
 	var jaw := 0.36 if not r.fem else 0.32
 	# [altura, lado, frente, trás]
 	var tab := [
@@ -556,7 +556,7 @@ func _arm(r: Rig2D, s: int, is_ref: bool) -> void:
 		var mods: Array = []
 		if t > 0.3 and t < 1.1 and not is_ref:
 			mods.append([PI * 0.5, 0.22, -0.03, 0.07]) # divisa bíceps/tríceps por fora
-		rings.append({"k": t, "c": sh + Vector3(0, -t * H * r.reach_k, 0), "ax": Vector3.RIGHT, "az": Vector3(0, 0, z),
+		rings.append({"k": t, "c": sh + Vector3(0, -(t * r.upper_arm / le if t <= le else r.upper_arm + (t - le) * r.forearm / Rig2D.L_FARM) * H * r.reach_k, 0), "ax": Vector3.RIGHT, "az": Vector3(0, 0, z),
 			"rad": [float(row[1]) * ak, float(row[2]) * ak, float(row[3]) * ak, float(row[4]) * ak], "e": 1.0,
 			"b0": bu, "b1": bf, "w1": smoothstep(le - 0.22, le + 0.18, t), "mods": mods,
 			"v": V_WHITE if is_ref else lerpf(V_ARM[0], V_ARM[1], (t + 0.1) / 2.76)})
@@ -571,7 +571,7 @@ func _arm(r: Rig2D, s: int, is_ref: bool) -> void:
 	var ends := _loft(rings, SEG, look)
 	_cap(ends[0], SEG, sh + Vector3(0, 0.15 * H, 0), shirt if is_ref else skin, bu)
 	_cap(ends[1], SEG, sh + Vector3(0, -(float(tab[tab.size() - 1][0]) + 0.06) * H * r.reach_k, 0), latex if is_ref else skin, bf)
-	_ball(sh + Vector3(0, -le * H * r.reach_k, 0), 0.185 * ak, skin, bf)
+	_ball(sh + Vector3(0, -r.upper_arm * H * r.reach_k, 0), 0.185 * ak, skin, bf)
 
 
 func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
@@ -588,7 +588,7 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 	for row: Array in tab:
 		var t := float(row[0])
 		var w1 := smoothstep(lt - 0.25, lt + 0.2, t)
-		var c := hip + Vector3(0, -t * H, 0)
+		var c := hip + Vector3(0, -(t * r.thigh_length / lt if t <= lt else r.thigh_length + (t - lt) * r.shin_length / Rig2D.L_SHIN) * H, 0)
 		var rad := [float(row[1]) * lk * cloth, float(row[2]) * lk * cloth, float(row[3]) * lk * cloth, float(row[4]) * lk * cloth]
 		var mods: Array = []
 		if t > 1.6 and t < 2.0 and not is_ref:
@@ -601,8 +601,8 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 		else:
 			_bridge(prev, st, SEG)
 		prev = st
-	_cap(prev, SEG, hip + Vector3(0, -3.74 * H, 0), col, bs)
-	_ball(hip + Vector3(0, -lt * H, 0), 0.2 * lk * cloth, col, bs)
+	_cap(prev, SEG, hip + Vector3(0, -(r.thigh_length + r.shin_length + 0.04) * H, 0), col, bs)
+	_ball(hip + Vector3(0, -r.thigh_length * H, 0), 0.2 * lk * cloth, col, bs)
 	if is_ref:
 		return
 	# Perna do calção: mais larga que a coxa, com barra e faixa lateral.
@@ -632,7 +632,7 @@ func _foot(r: Rig2D, s: int, is_ref: bool) -> void:
 	var an: Vector3 = rest_pos[side_bone(s, P_FOOT)]
 	var b := side_bone(s, P_FOOT)
 	var col := Color(0.07, 0.07, 0.08) if is_ref else skin_tone(r.skin)
-	var k := (1.12 if is_ref else 1.0) * H * (0.95 + 0.1 * r.leg_k)
+	var k := (1.12 if is_ref else 1.0) * H * r.foot_size * (0.95 + 0.1 * r.leg_k)
 	# [para a frente, altura do centro, cima, baixo, fora, dentro]
 	var tab := [
 		[-0.14, 0.10, 0.10, 0.09, 0.09, 0.09],

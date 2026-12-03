@@ -1,0 +1,131 @@
+class_name VisualIdentity
+extends RefCounted
+## Genoma visual versionado, independente de nacionalidade e do RNG da simulação.
+## Eixos locais variam em torno de proporções correlacionadas. Overrides an_* são absolutos.
+const VERSION := 1
+const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
+
+static func genome(seed_value: int, salt: int = 0) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "identity-v1", salt])
+	var g := {"v": VERSION}
+	for key: String in AXES:
+		g[key] = snappedf(clampf(r.randfn(0.0, 0.56), -1.0, 1.0), 0.001)
+	return g
+
+static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
+	var g: Dictionary = (look.get("dna", {}) as Dictionary).duplicate()
+	if g.is_empty():
+		g = genome(seed_value)
+	for key: String in AXES:
+		g[key] = clampf(float(look.get("an_" + key, g.get(key, 0.0))), -1.0, 1.0)
+	return g
+
+static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
+	var g := resolve(seed_value, look)
+	f["dna"] = g
+	# O neurocrânio, maxila e mandíbula conservam relações, sem prender a mesma silhueta.
+	var width := float(g.width)
+	var length := float(g.length)
+	var jaw := float(g.jaw)
+	f.fh *= 1.0 + length * 0.09
+	f.fw *= 1.0 + width * 0.15 - length * 0.035
+	f.fw = clampf(f.fw, f.fh * 0.69, f.fh * 0.91)
+	f.jaw = clampf(f.jaw + jaw * 0.13 + width * 0.025, 0.64, 0.94)
+	f.chin_width = clampf(float(f.get("chin_width", 1.0)) + g.chin * 0.23 + jaw * 0.08, 0.78, 1.23)
+	f.chin_len = clampf(float(f.get("chin_len", 0.0)) + g.chin * 0.065 + length * 0.03, -0.1, 0.14)
+	f.chin_sq = clampf(f.chin_sq, 1.15, 2.5)
+	f.jaw_v = clampf(f.jaw_v, 0.46, 0.65)
+	f.cheek_w = clampf(f.cheek_w + g.cheek * 0.085 + width * 0.025, 0.85, 1.16)
+	f.cheekbone = clampf(f.cheekbone + g.cheek * 0.22, 0.0, 1.0)
+	f.eye_dx = clampf(f.eye_dx + g.spacing * 0.065, 0.32, 0.56)
+	f.eye_w = clampf(f.eye_w * (1.0 + g.eyes * 0.19), 0.18, minf(0.32, f.eye_dx * 0.65))
+	f.eye_h = clampf(f.eye_h * (1.0 + g.lid * 0.26), 0.065, 0.17)
+	f.deep = clampf(f.deep + g.lid * 0.17, 0.0, 1.0)
+	f.nose_w = clampf(f.nose_w * (1.0 + g.nose * 0.28), 0.105, 0.35)
+	f.bridge = clampf(f.bridge + g.bridge * 0.22, 0.2, 1.4)
+	f.bridge_w = clampf(f.bridge_w * (1.0 + g.nose * 0.15), 0.04, 0.17)
+	f.nose_len = clampf(f.nose_len + g.bridge * 0.055 + length * 0.02, 0.21, 0.44)
+	f.nose_up = clampf(float(f.get("nose_up", 0.0)) + g.tip * 0.2, -0.16, 0.55)
+	f.nose_tip = clampf(f.nose_tip * (1.0 + g.tip * 0.23), 0.15, 1.3)
+	f.mouth_w = clampf(f.mouth_w * (1.0 + g.mouth * 0.22), maxf(0.24, f.nose_w * 1.1), 0.47)
+	f.mouth_y = clampf(f.mouth_y + length * 0.018, f.nose_len + 0.16, 0.68)
+	f.lip_u = clampf(f.lip_u * (1.0 + g.lips * 0.36), 0.015, 0.08)
+	f.lip_l = clampf(f.lip_l * (1.0 + g.lips * 0.32), 0.024, 0.11)
+	f.asym = float(f.get("asym", 0.0)) + g.asym * 0.65
+	f.neck_w *= 1.0 + g.neck * 0.11
+	var fat := float(f.get("body_fat", 0.15))
+	var height := maxf(1.4, float(look.get("body_h", 178)) / 100.0)
+	var bmi := float(look.get("body_kg", 77.0)) / (height * height)
+	if look.has("body_kg"):
+		f.build = clampf(f.build * 0.6 + (bmi - 18.0) / 18.0 * 0.4, 0.05, 1.0)
+		fat = clampf(fat + maxf(0.0, bmi - 30.0) * 0.008, 0.04, 0.65)
+		f.body_fat = fat
+	f.fat = clampf(f.fat + (fat - 0.16) * 0.45, 0.0, 0.85)
+	f["hair_density"] = clampf(0.82 + g.density * 0.22 - maxf(0.0, age - 37.0) * 0.003, 0.35, 1.0)
+	f["hair_volume"] = 1.0 + g.volume * 0.34
+	f["beard_density"] = clampf(0.76 + g.growth * 0.27 + minf(0.12, (age - 23.0) * 0.008), 0.25, 1.0)
+	f.beard_patch = clampf(float(f.get("beard_patch", 0.0)) + maxf(0.0, -g.growth) * 0.48, 0.0, 0.85)
+	# A proporção de pernas compensa o tronco. Altura total e envergadura continuam físicas.
+	var torso: float = 1.0 + g.torso * 0.12
+	f["anatomy"] = {
+		"shoulders": 1.0 + g.shoulders * 0.16, "chest": 1.0 + g.upper * 0.14,
+		"torso": torso, "leg_length": 1.0 - (torso - 1.0) * 2.55 / 3.7,
+		"arm_split": g.arms * 0.12, "leg_split": g.legs * 0.13,
+		"hips": 1.0 + g.hips * 0.15, "neck": 1.0 + g.neck * 0.23,
+		"hands": 1.0 + g.hands * 0.18, "feet": 1.0 + g.feet * 0.18,
+		"upper": 1.0 + g.upper * 0.18, "lower": 1.0 + g.lower * 0.2,
+		"abdomen": 1.0 + g.abdomen * (0.12 + fat * 0.3),
+	}
+
+static func signature(f: Dictionary) -> PackedFloat32Array:
+	return PackedFloat32Array([float(f.fw) / float(f.fh), f.jaw, f.chin_width * 0.7,
+		f.eye_dx * 2.0, f.eye_h * 5.0, f.nose_w * 2.0, f.nose_len * 2.0,
+		f.mouth_w * 2.0, f.lip_l * 7.0, f.cheek_w, float(f.skin_i) / 10.0])
+
+static func _bucket(s: PackedFloat32Array) -> Vector2i:
+	return Vector2i(floori(s[0] * 10), floori(s[10] * 10))
+
+static func _add(index: Dictionary, s: PackedFloat32Array) -> void:
+	var key := _bucket(s)
+	if not index.has(key):
+		index[key] = []
+	index[key].append(s)
+
+## Índice pertence ao mundo, nunca global. Saves antigos o reconstroem uma vez.
+static func assign(w: GameWorld, f: Fighter) -> void:
+	sync(f)
+	if not w.has_meta(&"visual_index"):
+		var initial := {}
+		for other: Fighter in w.fighters.values():
+			_add(initial, signature(FaceGen.features(other.face_seed, other.eth, w.age_of(other), other.look)))
+		w.set_meta(&"visual_index", initial)
+	var index: Dictionary = w.get_meta(&"visual_index")
+	var best := -1.0
+	var chosen := {}
+	var chosen_sig := PackedFloat32Array()
+	for attempt in 8:
+		f.look["dna"] = genome(f.face_seed, attempt)
+		var s := signature(FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look))
+		var bucket := _bucket(s)
+		var nearest := INF
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				for old: PackedFloat32Array in index.get(bucket + Vector2i(dx, dy), []):
+					var d := 0.0
+					for j in s.size():
+						d += pow(s[j] - old[j], 2)
+					nearest = minf(nearest, sqrt(d / s.size()))
+		if nearest > best:
+			best = nearest
+			chosen = f.look.dna
+			chosen_sig = s
+		if nearest >= 0.075:
+			break
+	f.look.dna = chosen
+	_add(index, chosen_sig)
+
+
+static func sync(f: Fighter) -> void:
+	f.look["body_h"] = f.height_cm
+	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)

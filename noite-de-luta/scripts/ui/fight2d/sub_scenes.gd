@@ -547,8 +547,8 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
 		# Perna presa no outro: não procura a lona.
 		r.hold[limb] = maxf(float(r.hold[limb]), k)
 	var R: Vector2 = jr[limb + "_sh"] if arm else jr["hip"]
-	var l1 := (Rig2D.L_UARM * r.reach_k if arm else Rig2D.L_THIGH) * Uh
-	var l2 := (Rig2D.L_FARM * r.reach_k if arm else Rig2D.L_SHIN) * Uh
+	var l1 := (r.upper_arm * r.reach_k if arm else r.thigh_length) * Uh
+	var l2 := (r.forearm * r.reach_k if arm else r.shin_length) * Uh
 	var v := P - R
 	if single:
 		var k0 := limb + ("_s" if arm else "_h")
@@ -656,7 +656,7 @@ static func support(who: Dictionary, on: Array, lean: Array, ref: Dictionary, w:
 			var gap := _clear(hip, 0.36 * Ur, jo, parts)
 			if gap < INF:
 				var H := float(jr["mat"]) - hip.y - gap
-				var th := rad_to_deg(acos(clampf((H - Rig2D.KNEE_R * Ur) / (Rig2D.L_THIGH * Ur), 0.0, 1.0)))
+				var th := rad_to_deg(acos(clampf((H - Rig2D.KNEE_R * Ur) / (r.thigh_length * Ur), 0.0, 1.0)))
 				var rot := float(r.pose.get("rot", 0.0))
 				for sd: String in ["nl", "fl"]:
 					var cur := wrapf(float(r.pose.get(sd + "_h", 0.0)) + rot, -180.0, 180.0)

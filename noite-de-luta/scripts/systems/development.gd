@@ -38,6 +38,7 @@ static func week(w: GameWorld) -> void:
 			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
 		Morale.week(w, f)
 		_age(w, f, f.age(y, m))
+		_physical_week(f, f.age(y, m))
 		if w.week - f.last_fight_week > 26:
 			f.popularity = maxf(1.0, f.popularity - 0.15)
 		Fame.week(w, f)
@@ -313,3 +314,22 @@ static func retire(w: GameWorld, f: Fighter) -> void:
 	var mine := w.is_user_fighter(f)
 	if f.level() >= 70 or mine or was_champ:
 		w.add_news("aposentadoria", "%s se aposenta aos %d anos, com cartel de %s%s." % [f.display_name(), w.age_of(f), f.record_text(), " e deixa o cinturão vago" if was_champ else ""], [f.id], mine or was_champ)
+
+
+## Adaptação gradual ao treino e à inatividade, sem gastar o RNG do mundo.
+static func _physical_week(f: Fighter, age: int) -> void:
+	var muscle := float(f.look.get("ms", 0.5))
+	var fat := float(f.look.get("bf", 0.16))
+	var injured := not f.injury.is_empty()
+	var focus := String(f.training.get("focus", "equilibrado"))
+	var muscle_target := clampf(0.25 + (f.a("forca") - 40.0) / 65.0 + (0.08 if focus == "fisico" else 0.0) - maxf(0, age - 36) * 0.004, 0.12, 0.95)
+	if injured:
+		muscle = maxf(0.1, muscle - 0.0015)
+		fat = minf(0.65, fat + 0.001)
+	else:
+		muscle = move_toward(muscle, muscle_target, 0.001)
+		if focus == "fisico":
+			fat = maxf(0.07 if not f.is_female() else 0.14, fat - 0.001)
+	f.look["ms"] = snappedf(muscle, 0.001)
+	f.look["bf"] = snappedf(fat, 0.001)
+	VisualIdentity.sync(f)

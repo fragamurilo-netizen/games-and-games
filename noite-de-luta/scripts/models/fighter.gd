@@ -460,4 +460,6 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.known = float(d.get("known", 0.0))
 	f.camp = d.get("camp", {})
 	f.from_gym = int(d.get("fg", -1))
+	f.look["body_h"] = f.height_cm
+	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
 	return f

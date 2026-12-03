@@ -21,6 +21,15 @@ const L_UARM := 1.35
 const L_FARM := 1.25
 const L_THIGH := 1.85
 const L_SHIN := 1.85
+## Medidas de repouso individuais. Comprimento total dos braços conserva envergadura.
+var torso_length := L_TORSO
+var neck_length := L_NECK
+var upper_arm := L_UARM
+var forearm := L_FARM
+var thigh_length := L_THIGH
+var shin_length := L_SHIN
+var hand_size := 1.0
+var foot_size := 1.0
 ## Raio do joelho (apoio na lona) e quanto a ponta do pé cai com a perna no ar, em graus.
 const KNEE_R := 0.2
 const FOOT_DROP := 34.0
@@ -155,6 +164,19 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.leg_k = 0.9 + 0.25 * build + 0.1 * ms
 	r.chest_k = 0.9 + 0.3 * build + 0.12 * ms + (0.0 if not r.fem else -0.12)
 	r.belly = maxf(0.0, bf - 0.18) * 2.2
+	var anatomy: Dictionary = r.face["anatomy"]
+	r.torso_length *= anatomy.torso
+	r.neck_length *= anatomy.neck
+	r.upper_arm += anatomy.arm_split
+	r.forearm -= anatomy.arm_split
+	r.thigh_length = (L_THIGH + anatomy.leg_split) * anatomy.leg_length
+	r.shin_length = (L_SHIN - anatomy.leg_split) * anatomy.leg_length
+	r.arm_k *= anatomy.upper
+	r.leg_k *= anatomy.lower
+	r.chest_k *= anatomy.shoulders * anatomy.chest
+	r.belly = maxf(0.0, (bf * anatomy.abdomen - 0.16)) * 2.2
+	r.hand_size = anatomy.hands
+	r.foot_size = anatomy.feet
 	r.tattoo = int(f.look.get("tt", 0))
 	r.height_k = clampf(f.height_cm / 178.0, 0.86, 1.14)
 	r.dir = facing
@@ -181,6 +203,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 		r.kit_band = true
 	elif Styles.family(f.base) == "agarrada" and kr.randf() < 0.55:
 		r.kit_cut = "sunga"
+	if f.look.has("kit_color"):
+		r.shorts = Wardrobe.color(f.look)
+	if f.look.has("kit_cut"):
+		r.kit_cut = ["medio", "curto", "sunga"][clampi(int(f.look.kit_cut), 0, 2)]
 	var fam := Styles.family(f.base)
 	if f.base in ["boxe"]:
 		r.guard = "boxe"
@@ -506,7 +532,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 	var pw := {"nl": 0.0, "fl": 0.0}
 	if planted:
 		# O quadril desce o que faltar para as duas pernas alcançarem onde os pés estão (passada larga).
-		var reach0 := (L_THIGH + L_SHIN) * Uh * 0.985
+		var reach0 := (thigh_length + shin_length) * Uh * 0.985
 		var drop := 0.0
 		for side: String in ["nl", "fl"]:
 			var h0 := (ground_y - (j[side + "_an"] as Vector2).y) / Uh
@@ -537,8 +563,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			if wp > 0.0:
 				# Pé plantado: a perna vai do quadril até onde ele pisou; esticada para trás, o
 				# calcanhar levanta e o apoio fica na ponta.
-				var l1p := L_THIGH * Uh
-				var l2p := L_SHIN * Uh
+				var l1p := thigh_length * Uh
+				var l2p := shin_length * Uh
 				var fx := origin_x + float(feet[side]) * U
 				var back := clampf(-(fx - hipj.x) * dir / (1.2 * Uh), 0.0, 1.0)
 				var far_k := clampf((Vector2(fx - hipj.x, ground_y - hipj.y).length() / (l1p + l2p) - 0.86) / 0.12, 0.0, 1.0)
@@ -564,8 +590,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			elif lift <= 0.0 and h > 0.02 and reach > 0.0:
 				var dx := clampf(an.x - hipj.x, -1.35 * Uh, 1.35 * Uh)
 				var tgt := an.lerp(Vector2(hipj.x + dx, ground_y - minf(0.3 * h, 0.2) * Uh), reach)
-				var l1 := L_THIGH * Uh
-				var l2 := L_SHIN * Uh
+				var l1 := thigh_length * Uh
+				var l2 := shin_length * Uh
 				var v := tgt - hipj
 				var d := clampf(v.length(), 0.05 * Uh, (l1 + l2) * 0.999)
 				var u := v.normalized()
@@ -599,14 +625,14 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			var kn: Vector2 = j[side + "_kn"]
 			var an: Vector2 = j[side + "_an"]
 			var h := (ground_y - an.y) / Uh
-			var stand := smoothstep(0.1, 0.4, (an.y - kn.y) / (L_SHIN * Uh))
+			var stand := smoothstep(0.1, 0.4, (an.y - kn.y) / (shin_length * Uh))
 			var wgt := stand * (1.0 - smoothstep(0.7, 1.2, h)) + (1.0 - stand) * (1.0 - smoothstep(0.3, 0.7, absf(h - 0.1)))
 			wgt *= 1.0 - float(hold[side]) * 2.0
 			if wgt <= 0.001:
 				continue
 			var tgt := an.lerp(Vector2(an.x, ground_y - (1.0 - stand) * 0.1 * Uh), wgt)
-			var l1 := L_THIGH * Uh
-			var l2 := L_SHIN * Uh
+			var l1 := thigh_length * Uh
+			var l2 := shin_length * Uh
 			var v := tgt - hipj
 			var d := clampf(v.length(), absf(l1 - l2) + 0.02 * Uh, (l1 + l2) * 0.999)
 			var u := v.normalized()
@@ -642,8 +668,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			continue
 		var shp: Vector2 = j[side + "_sh"]
 		var el: Vector2 = j[side + "_el"]
-		var la := L_UARM * Uh * reach_k
-		var lb := L_FARM * Uh * reach_k
+		var la := upper_arm * Uh * reach_k
+		var lb := forearm * Uh * reach_k
 		var va := Vector2(wr.x, hand_lim) - shp
 		var da := clampf(va.length(), absf(la - lb) + 0.02 * Uh, (la + lb) * 0.999)
 		var ua := va.normalized()
@@ -692,10 +718,10 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 	var torso_deg := 180.0 - float(p.get("torso", 0.0)) + rot
 	# Pelve, lombar e caixa torácica dobram em torno de centros distintos.
 	var flex := clampf(float(p.get("spine", 0)), -28.0, 34.0)
-	var waist := hip + _dirv(torso_deg + flex * 0.48) * L_TORSO * 0.42 * Uh
+	var waist := hip + _dirv(torso_deg + flex * 0.48) * torso_length * 0.42 * Uh
 	var chest_axis := _dirv(torso_deg - flex * 0.60)
-	var neck := waist + chest_axis * L_TORSO * 0.58 * Uh
-	var head_c := neck + _dirv(torso_deg - float(p.get("head", 0.0)) * 0.5) * (L_NECK + R_HEAD) * Uh
+	var neck := waist + chest_axis * torso_length * 0.58 * Uh
+	var head_c := neck + _dirv(torso_deg - float(p.get("head", 0.0)) * 0.5) * (neck_length + R_HEAD) * Uh
 	var sh := neck - chest_axis * (0.25 - 0.025 * float(p.get("rib", 0))) * Uh
 	var j := {"hip": hip, "waist": waist, "neck": neck, "head": head_c, "sh": sh, "U": Uh, "torso_deg": torso_deg}
 	for side: String in ["na", "fa"]:
@@ -707,8 +733,8 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 		var lift := smoothstep(40.0, 125.0, float(p.get(side + "_s", 40.0)))
 		var socket := sh + front * Uh * (turn * signed_side * chest_k * 0.36 + lift * 0.13) + chest_axis * Uh * lift * 0.14
 		j[side + "_sh"] = socket
-		var el := socket + _dirv(s_deg) * L_UARM * Uh * reach_k
-		var wr := el + _dirv(e_deg) * L_FARM * Uh * reach_k
+		var el := socket + _dirv(s_deg) * upper_arm * Uh * reach_k
+		var wr := el + _dirv(e_deg) * forearm * Uh * reach_k
 		j[side + "_el"] = el
 		j[side + "_wr"] = wr
 	# Base mais baixa: dobra os joelhos (a perna da frente mais que a de trás).
@@ -717,8 +743,8 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 		var front := float(p.get(side + "_h", 0.0)) >= float(p.get(("fl" if side == "nl" else "nl") + "_h", 0.0))
 		var h_deg := float(p.get(side + "_h", 0.0)) + rot + cr * (28.0 if front else 8.0)
 		var k_deg := h_deg - float(p.get(side + "_k", 0.0)) - cr * (55.0 if front else 40.0)
-		var kn := hip + _dirv(h_deg) * L_THIGH * Uh
-		var an := kn + _dirv(k_deg) * L_SHIN * Uh
+		var kn := hip + _dirv(h_deg) * thigh_length * Uh
+		var an := kn + _dirv(k_deg) * shin_length * Uh
 		j[side + "_kn"] = kn
 		j[side + "_an"] = an
 		j[side + "_toe"] = an + _dirv(k_deg + 90.0) * 0.55 * Uh
@@ -1360,6 +1386,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		# Mão do árbitro com luva de látex azul.
 		_cov(wr + fd * Uh * 0.17, fd * Uh * 0.22, fn * Uh * 0.13, 10, _tone(hand, dim))
 		return
+	Uh *= hand_size
 	# Luva de MMA: faixa do córner no punho, almofada nos nós dos dedos, dedos e polegar de fora.
 	var gc := glove.lerp(Color(0.42, 0.03, 0.03), clampf(glove_blood, 0.0, 0.8) * 0.6)
 	gc = _tone(gc, dim)
@@ -1410,7 +1437,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		f = Vector2(dir, 0)
 	var upv := Vector2(f.y, -f.x) * dir
 	var kw := (kn - an).normalized()
-	var fk := Uh * (0.95 + 0.1 * leg_k) * (1.12 if is_ref else 1.0)
+	var fk := Uh * foot_size * (0.95 + 0.1 * leg_k) * (1.12 if is_ref else 1.0)
 	var fcol := Color(0.07, 0.07, 0.08) if is_ref else sk
 	var gy := float(j.get("gy", an.y))
 	var bone := an + kw * (ANKLE_H * fk)
@@ -1578,7 +1605,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			var rib := smoothstep(0.4, 2.0, y)
 			var broad := 1.0 if is_ref else 1.0 + (0.36 * absf(open) + 0.045 * float(pose.get("rib", 0))) * rib
 			var shift := 0.11 * (0.4 + open) * rib
-			var center := hip + tdir * (y * Uh)
+			var center := hip + tdir * (y * Uh * torso_length / L_TORSO)
 			var waist: Vector2 = j["waist"]
 			var curve := waist - hip.lerp(j["neck"], 0.42)
 			center += curve * sin(PI * clampf(y / L_TORSO, 0, 1))
@@ -1726,6 +1753,14 @@ const JAW_SHADE := [Vector2(0.72, -0.2), Vector2(0.3, -0.36), Vector2(-0.02, -0.
 ## Cabeça, cabelo e barba de perfil, uma vez por lutador, já no formato da malha.
 func _prep_head() -> void:
 	_prep_head_shapes()
+	# Transformação comum mantém barba, cabelo e crânio no mesmo espaço anatômico.
+	var cranial_width := clampf(float(face.get("fw", 0.22)) / maxf(0.1, float(face.get("fh", 0.29))) / 0.78, 0.88, 1.14)
+	var cranial_height := 1.0 + float(face.get("chin_len", 0.0)) * 0.12
+	for key: String in ["_hp", "_beard_p", "_hair_main", "_hair_side", "_hair_hang", "_hair_skin"]:
+		var outline: PackedVector2Array = get(key)
+		for i in outline.size():
+			outline[i] *= Vector2(cranial_width, cranial_height)
+		set(key, outline)
 	var o := 0.065 / R_HEAD
 	_hp_fan = PackedVector2Array()
 	for i in _hp.size() + 1:
@@ -1814,8 +1849,8 @@ func _prep_head_shapes() -> void:
 	var hs := hair_shape
 	if hs.is_empty() or bool(hs["bald"]):
 		return
-	var top := float(hs["top"])
-	var side := float(hs["side"])
+	var top := float(hs["top"]) * float(face.get("hair_volume", 1.0))
+	var side := float(hs["side"]) * float(face.get("hair_volume", 1.0))
 	var back := float(hs["back"])
 	var front := float(hs["front"])
 	var lifted := float(hs["lift"]) > 0.0

@@ -22,9 +22,9 @@ const DEPTH := 1.1
 const PROFILE := 2.4
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
-const WRAP := 0.38
+const WRAP := 0.46
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
-const RELIEF := 1.6
+const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
@@ -220,7 +220,7 @@ func _relief(u: float, v: float) -> float:
 	h += 0.035 * k[1] * _g2(u, v - (E - 0.13), 0.12, 0.07)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
-	h -= (0.06 + 0.07 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
+	h -= (0.06 + 0.04 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
 	h -= 0.05 * k[0] * _g2(au - (X - 0.22), v - E, 0.07, 0.06)
 	h += 0.075 * _g2(au - X, v - (E + 0.01), 0.17, 0.075)
 	# Olheira funda, bolsas
@@ -328,7 +328,7 @@ func _nasolabial(au: float, v: float) -> float:
 	var w := 0.045
 	var x := d / w
 	var fade := pow(sin(PI * t), 0.6)
-	return 0.55 * k5 * x * exp(0.5 - 0.5 * x * x) * fade
+	return 0.32 * k5 * x * exp(0.5 - 0.5 * x * x) * fade
 
 
 ## Pele oleosa: onde o brilho aparece (zona T, maçãs, queixo, lábio de baixo).
@@ -415,11 +415,12 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := 1.22 * _relief(u, v) + 1.05 * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := 0.9 * _relief(u, v) + 0.38 * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
 				_h[id] = 0.0
+	_h = _blur(_h, 1)
 	var hb := _blur(_h, maxi(1, int(round(0.07 / _st))))
 	var val := PackedFloat32Array()
 	var spc := PackedFloat32Array()
@@ -479,7 +480,7 @@ func _run() -> void:
 			var bounce := 0.085 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
-			var ao := clampf((hb[id] - h0) * 6.0, 0.0, 0.55) * front if _in[id] == 1 else 0.0
+			var ao := clampf((hb[id] - h0) * 3.5, 0.0, 0.3) * front if _in[id] == 1 else 0.0
 			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara

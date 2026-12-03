@@ -2629,9 +2629,9 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 	var sgn := signf(ra.dir * e)
 	var fwd := (P.x - root.x) * e + float(ra.pose.get("x", 0.0)) * sgn
 	if part in ["a", "e"]:
-		fwd -= (sin(deg_to_rad(float(plan["torso"]))) - sin(deg_to_rad(float(ra.pose.get("torso", 0.0))))) * Rig2D.L_TORSO * 0.9 * Uh * sgn
+		fwd -= (sin(deg_to_rad(float(plan["torso"]))) - sin(deg_to_rad(float(ra.pose.get("torso", 0.0))))) * ra.torso_length * 0.9 * Uh * sgn
 	var dyp := P.y - root.y
-	var reach := ({"a": (Rig2D.L_UARM + Rig2D.L_FARM) * ra.reach_k, "e": Rig2D.L_UARM * ra.reach_k, "l": Rig2D.L_THIGH + Rig2D.L_SHIN, "k": Rig2D.L_THIGH}[part] as float) * Uh * 0.96
+	var reach := ({"a": (ra.upper_arm + ra.forearm) * ra.reach_k, "e": ra.upper_arm * ra.reach_k, "l": ra.thigh_length + ra.shin_length, "k": ra.thigh_length}[part] as float) * Uh * 0.96
 	var need := fwd - sqrt(maxf(0.04, reach * reach - dyp * dyp))
 	var extra := clampf(need - float(plan["x"]) * sgn, -0.45 if part in ["a", "l"] else 0.0, 1.5)
 	if String(_prev.get("pos", "")) == "clinch" or String(st["pos"]) == "clinch":

@@ -32,8 +32,8 @@ func _initialize() -> void:
 		var shoulder: Vector2 = joints[arm + "_sh"]
 		var elbow: Vector2 = joints[arm + "_el"]
 		var wrist: Vector2 = joints[arm + "_wr"]
-		check(is_equal_approx(shoulder.distance_to(elbow), Rig2D.L_UARM * attacker.reach_k * attacker.height_k), "comprimento do braço")
-		check(is_equal_approx(elbow.distance_to(wrist), Rig2D.L_FARM * attacker.reach_k * attacker.height_k), "comprimento do antebraço")
+		check(is_equal_approx(shoulder.distance_to(elbow), attacker.upper_arm * attacker.reach_k * attacker.height_k), "comprimento do braço")
+		check(is_equal_approx(elbow.distance_to(wrist), attacker.forearm * attacker.reach_k * attacker.height_k), "comprimento do antebraço")
 	var posture := attacker.stance()
 	stage._transfer_weight(posture, attacker, "chute_alto", 0.44, 0.44, 1.0, true)
 	check(maxf(posture["nl_pivot"], posture["fl_pivot"]) > 0.9 and posture["spine"] > 8, "pivô e tronco no chute")

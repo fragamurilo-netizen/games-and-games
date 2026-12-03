@@ -580,7 +580,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 	var breath := 1.0 + 0.014 * sin(_t * 2.6 + float(f["phase"]))
 	body.pose_block(Body3D.B_PELVIS, hip, bp)
 	body.pose_block(Body3D.B_CHEST, neck, bc, Vector3(breath, 1.0, breath))
-	var arm_len := (Rig2D.L_UARM + Rig2D.L_FARM) * Uh * r.reach_k
+	var arm_len := (r.upper_arm + r.forearm) * Uh * r.reach_k
 	for s in 2:
 		var zl := 1.0 if s == 0 else -1.0
 		var near := r.dir * zl > 0.0
