@@ -43,3 +43,19 @@ Para reproduzir o par, executar `tools/identity_visual_sheet.gd -- --mode=revisa
 As duas imagens foram abertas e inspecionadas. Santos tem menor exposição superior do branco dos olhos; as orelhas de Filippov/Sánchez perderam as pontas e Martin não apresenta mais o degrau horizontal da franja nem a cúpula dupla. O resultado segue em revisão: o corpo frontal ainda é rígido, a transição entre ombro e torso é pouco natural e o nariz muito claro de Filippov ainda merece atenção. Não se declara aceite visual nem melhoria final.
 
 Fotografia de referência de atleta real segue indisponível: a etapa anterior registrou bloqueio de Wikimedia/UFC (403) e nenhuma foto adequada foi fornecida. Não foi inventada nem substituída por IA. Nenhum teste em celular físico foi realizado.
+
+## Desempenho observado
+
+O probe monta os mesmos 40 retratos, com três tamanhos, em processos novos. Em seguida solicita 40 texturas de 220 px com diretório de cache novo e repete 4.000 solicitações ao cache em memória. Geração/reuso não alteraram os specs nem o RNG do mundo; 40 texturas foram geradas em cada fase e nenhuma textura adicional foi criada no reuso. Isso não é uma nova galeria visual de 40.
+
+| Tamanho | Base média / p95 (ms) | Revisão média / p95 (ms) |
+|---|---:|---:|
+| 64 px | 199.64 / 500.42 | 546.90 / 849.70 |
+| 112 px | 167.49 / 237.04 | 658.05 / 877.13 |
+| 220 px | 538.40 / 999.49 | 1437.66 / 1870.35 |
+
+As 40 texturas levaram 14.575 s na base e 32.402 s na revisão. As 4.000 solicitações de reuso levaram 10.585 ms e 75.921 ms, respectivamente, com zero novas texturas.
+
+**Carga concorrente diferente:** a base foi medida enquanto o editor e sondas externas trabalhavam; durante a revisão havia mais quatro processos de `fight_distribution` do agente principal. Os valores acima são tempos de parede observados, não uma comparação controlada. Não demonstram ganho nem quantificam uma regressão causada pelo patch. Na revisão, o processo acumulava cerca de 37 s de CPU em 153 s decorridos ao concluir a montagem, evidenciando a contenção. É necessário repetir em ambiente isolado para comparação de desempenho e em aparelho físico para avaliar Android.
+
+Relatórios brutos: [base](../imagens/1.16.0/visual/validacao/desempenho-antes.json) e [revisão, cache 11](../imagens/1.16.0/visual/validacao/desempenho-depois.json).
