@@ -1,0 +1,84 @@
+# AGENTS.md — Noite de Luta
+
+Jogo de gestão de MMA em Godot 4.7.2 (GDScript, renderizador "GL Compatibility"), feito para
+celular Android em pé (390x844 lógico). O jogador é dono de academia/empresário ou presidente de
+uma organização; as lutas são simuladas e mostradas num palco 2D com bonecos animados.
+
+## Leia primeiro
+
+- `docs/HANDOFF.md`: diário de bordo, uma "rodada" por versão, da mais nova (topo) para a mais
+  antiga. Diz o que cada versão fez, onde mora cada sistema e o que ficou por fazer. No fim tem a
+  lista de **Comandos** e os **Avisos**.
+- `docs/PRESIDENTE.md`: pesquisa e ideias para o modo presidente.
+- Versão atual em `project.godot` (`config/version`) e `export_presets.cfg`
+  (`version/name` e `version/code`). Toda versão nova sobe os três e ganha uma rodada no topo do
+  HANDOFF.
+
+## Ambiente
+
+`bash tools/setup_godot.sh` instala o Godot 4.7.2 em `~/.local/bin/godot` (baixa do GitHub) e faz
+a primeira importação. `TEMPLATES=1` baixa também os modelos de exportação Android. As
+capturas de tela precisam de `xvfb-run` (pacote `xvfb`); o resto roda com `--headless`.
+
+## Estrutura
+
+- `scenes/main.tscn` + `scripts/ui/main.gd`: entrada do jogo.
+- `scripts/autoload/`: `GameManager` (estado e save), `UIManager`, `AudioManager`, `Portraits`.
+- `scripts/core/`: utilidades, `I18n`, `AppSettings`, fontes, formatação.
+- `scripts/models/`: `Fighter`, `Bout`, `FightEvent`, `Team`, `GameWorld` (todos com
+  `to_dict`/`from_dict` para o save; chaves curtas, ver HANDOFF).
+- `scripts/generation/`: geração do mundo, lutadores, nomes, rostos, identidade.
+- `scripts/systems/`: regras do jogo (motor de luta `fight_engine.gd`, carreira `career.gd`,
+  ranking, contratos, academia `facilities.gd`, coletiva `press.gd`, passado da liga etc.).
+- `scripts/ui/`: telas (`screens/`), componentes (`components/`, `kit/`), palco da luta 2D
+  (`fight2d/`, `Rig2D` e `FightStage2D`).
+- `data/`: JSON do mundo (`world/mma.json`, nações, equipes), nomes, `credits.json` e os
+  catálogos de tradução `i18n/{en,es,de,fr,ru,zh}.json`.
+- `tools/`: scripts de teste, sondas de equilíbrio e geradores de imagens (ver HANDOFF).
+- `assets/`: tema, fontes, áudio, marca.
+
+## Como verificar uma mudança
+
+Rode na pasta `noite-de-luta/`:
+
+```
+godot --headless --path . --import                                   # depois de criar class_name nova
+godot --headless --path . --script res://tools/check_scripts.gd      # deve terminar com "com erro: 0"
+godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente]
+godot --headless --path . --script res://tools/fight_soak.gd -- --n=100 --seed=7
+python3 tools/i18n_check.py --list                                   # texto sem tradução nos seis idiomas
+```
+
+Conforme a área:
+- Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;
+  `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`).
+- Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`.
+- Telas: `tools/design_shots.gd` com `--runner=<algum>_shots_runner` grava capturas 390x844.
+- Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
+  sempre com valor padrão no `from_dict`).
+
+A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `docs/HANDOFF.md`.
+
+## Convenções
+
+- GDScript com tipos estáticos onde der, `class_name` para sistemas e componentes, tabs.
+- **`trait` é palavra reservada no Godot 4.7.** Não use como nome.
+- **Todo texto novo na tela** passa por `I18n.t("Texto em português")` e precisa de chave nos seis
+  JSON de `data/i18n/`. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
+  caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
+- **Identidade visual** (desde a 1.3.0): preto, amarelo de cartaz `#FFCF0D`, cantos de octógono
+  cortados, títulos pesados em maiúsculas. Nada de cartões arredondados, "pílulas" ou parágrafos
+  explicando a tela: o jogo ensina jogando.
+- O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista
+  (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
+- Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
+- Lutadoras: atletas adultas com roupa de luta, sem nudez.
+
+## Entrega
+
+- Commits e PRs em pt-BR, dizendo o que mudou para quem joga.
+- APK: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a). Para
+  exportar: modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com
+  `build-tools;34.0.0` e uma chave. A chave de teste do dono não está no git; sem ela, use
+  `--export-debug` com a chave de debug. O APK vai para `build/` (ignorado pelo git).
+- Nada foi testado num celular de verdade até hoje; diga isso ao entregar.
