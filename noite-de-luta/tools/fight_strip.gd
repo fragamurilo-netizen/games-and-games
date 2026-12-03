@@ -1,0 +1,331 @@
+extends SceneTree
+## Tira de quadros da luta 2D em movimento: um FightStage2D do tamanho que ele tem no celular toca
+## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
+## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
+## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
+## Casos: intro, troca, clinch, chao, intervalo, ko. Com --announce=cinturao|simples, o anúncio do
+## vencedor depois do fim (use --tail=9 para ver tudo).
+
+var SW := 568
+var SH := 384
+
+
+func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictionary:
+	var parts := pos.split(":")
+	var b := {"r": 1, "t": 12.3, "type": type, "side": side, "pos": parts[0], "g": parts[1] if parts.size() > 1 else "",
+		"top": int(parts[2]) if parts.size() > 2 else -1, "cage": parts.size() > 3 and parts[3] == "cage", "dist": 1}
+	b.merge(data, true)
+	return b
+
+
+func _cases() -> Dictionary:
+	var S := "solto"
+	return {
+		"parado": [{"wait": 30.0}],
+		"pos": [
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
+			_b("passa", 0, "chao:meia:0"), {"wait": 2.0},
+			_b("passa", 0, "chao:lateral:0"), {"wait": 2.0},
+			_b("passa", 0, "chao:montada:0"), {"wait": 2.0},
+			_b("passa", 0, "chao:costas:0"), {"wait": 2.0},
+		],
+		"fins": _fins(subs_arg),
+		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
+		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
+		"defesas": _misses(),
+		"trans": [
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
+			_b("raspa", 1, "chao:guarda:1"), {"wait": 0.9},
+			_b("passa", 1, "chao:lateral:1"), {"wait": 0.8},
+			_b("repoe", 0, "chao:meia:1"), {"wait": 0.8},
+			_b("mat_return", 1, "chao:costas:1"), {"wait": 0.9},
+			_b("levanta", 0, S), {"wait": 0.8},
+		],
+		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
+		"troca": [
+			_b("estudo", 0, S, {"t": 2.0, "dist": 0}),
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4, "dist": 1}),
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.0, "dist": 1}),
+			_b("golpe", 1, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.7, "dist": 1}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": false, "t": 3.0, "dist": 2}),
+			_b("golpe", 1, S, {"k": "chute_corpo", "z": "body", "hit": true, "dmg": 0.9, "dist": 1}),
+			_b("golpe", 1, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.8, "dist": 1}),
+			_b("golpe", 0, S, {"k": "overhand", "z": "head", "hit": true, "dmg": 1.6, "dist": 2, "cut": [0.0, 0.6], "head": [0.2, 1.4]}),
+			_b("balanca", 0, S, {"dist": 2}),
+			_b("golpe", 1, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 1.3, "dist": 1}),
+			_b("estudo", 1, S, {"t": 4.0, "dist": 0}),
+		],
+		"clinch": [
+			_b("clinch", 1, "clinch", {"plum": true}),
+			_b("golpe", 1, "clinch", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}),
+			_b("golpe", 0, "clinch", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}),
+			_b("clinch", 0, "clinch::-1:cage"),
+			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.6}),
+			_b("solta", 0, S),
+		],
+		"chao": [
+			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}),
+			_b("gnp", 0, "chao:guarda:0", {"hit": true, "dmg": 0.6}),
+			_b("gnp", 0, "chao:guarda:0", {"hit": true, "dmg": 0.9, "t": 12.4}),
+			_b("passa", 0, "chao:meia:0"),
+			_b("passa", 0, "chao:montada:0"),
+			_b("gnp", 0, "chao:montada:0", {"hit": true, "dmg": 1.0}),
+			_b("fin", 0, "chao:montada:0", {"sub": "chave_braco", "lock": true}),
+			_b("levanta", 1, S),
+			_b("queda", 1, "chao:guarda:1", {"td": "suplex", "ok": true}),
+		],
+		"intervalo": [
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.5}),
+			_b("queda", 1, "chao:guarda:1", {"td": "duas_pernas", "ok": true}),
+			_b("levanta", 0, S),
+			_b("fim_round", -1, S, {"n": 1}),
+			{"wait": 9.5},
+			_b("round", -1, S, {"n": 2}),
+			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+		],
+		"ko": [
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "cut": [0.5, 0.0], "head": [1.2, 0.3]}),
+			_b("kd", 1, S, {"k": "direto"}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 2.0, "dist": 2}),
+			_b("fim", 0, S, {"m": "KO"}),
+		],
+	}
+
+
+var subs_arg := "mata_leao:t:costas"
+
+
+## Finalizações: "sub:t|b:posição[:fim|solta|sprawl]", separadas por vírgula. Cada uma parte da
+## posição de chão, encaixa e o outro escapa ("fim": bate; "solta": não encaixa; "sprawl": vem de
+## pegar o pescoço em pé). Quem ataca é o lutador 0.
+func _fins(spec: String) -> Array:
+	var out: Array = []
+	for item: String in spec.split(","):
+		var parts := item.split(":")
+		var sub := parts[0]
+		var on_top := parts.size() < 2 or parts[1] == "t"
+		var g := parts[2] if parts.size() > 2 else "guarda"
+		var how := parts[3] if parts.size() > 3 else ""
+		var pos := "chao:%s:%d" % [g, 0 if on_top else 1]
+		if how == "sprawl":
+			out.append(_b("pega_pescoco", 0, pos, {"sub": sub}))
+		else:
+			out.append(_b("passa", 0 if on_top else 1, pos))
+			out.append({"wait": 0.6})
+		out.append(_b("fin", 0, pos, {"sub": sub, "lock": how != "solta"}))
+		if how == "fim":
+			out.append(_b("fim", 0, pos, {"m": "FIN"}))
+			out.append({"wait": 3.0})
+		elif how != "solta":
+			out.append(_b("escapa", 1, pos, {"sub": sub}))
+		out.append({"wait": 0.5})
+		if how != "fim":
+			out.append(_b("levanta", 1, "solto"))
+			out.append({"wait": 0.5})
+	return out
+
+
+## Uma queda por vez; depois de cada uma os dois levantam.
+func _tds(ks: Array) -> Array:
+	var out: Array = []
+	for k: String in ks:
+		if k == "puxar_guarda":
+			out.append(_b("puxa_guarda", 0, "chao:guarda:1"))
+		else:
+			out.append(_b("queda", 0, "chao:guarda:0", {"td": k, "ok": true}))
+		out.append({"wait": 0.8})
+		out.append(_b("levanta", 1, "solto"))
+		out.append({"wait": 0.6})
+	return out
+
+
+## Golpes que não entram, para ver a defesa de cada escola (o lutador 1 defende; use --bb).
+func _misses() -> Array:
+	var out: Array = []
+	var n := 0
+	for it: Array in [["jab", "head"], ["direto", "head"], ["gancho", "head"], ["chute_alto", "head"], ["chute_corpo", "body"], ["chute_baixo", "leg"]]:
+		n += 1
+		out.append(_b("golpe", 0, "solto", {"k": it[0], "z": it[1], "hit": false, "dist": 1, "t": 10.0 + float(n) / 7.0 + 0.01}))
+		out.append({"wait": 0.7})
+	return out
+
+
+## Um golpe por vez, todos acertando, com pausa entre eles (para --peak).
+func _each(ks: Array) -> Array:
+	var out: Array = []
+	for k: String in ks:
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append({"wait": 0.7})
+	return out
+
+
+func _initialize() -> void:
+	var out := "/tmp/tira.png"
+	var which := "troca"
+	var every := 5
+	var max_n := 48
+	var cols := 6
+	var scale := 0.5
+	var fem := false
+	var tones := false
+	var div := ""
+	var tail := 1.2
+	var ann := ""
+	var dec := -2
+	var from := 0
+	var at: Array = []
+	var peaks: Array = []
+	var only := ""
+	var ptypes: Array = ["golpe"]
+	var hot := false
+	var base_a := "boxe"
+	var base_b := "muay_thai"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		elif a.begins_with("--case="):
+			which = a.substr(7)
+		elif a.begins_with("--every="):
+			every = int(a.substr(8))
+		elif a.begins_with("--max="):
+			max_n = int(a.substr(6))
+		elif a.begins_with("--cols="):
+			cols = int(a.substr(7))
+		elif a.begins_with("--scale="):
+			scale = float(a.substr(8))
+		elif a.begins_with("--div="):
+			div = a.substr(6)
+		elif a.begins_with("--tail="):
+			tail = float(a.substr(7))
+		elif a.begins_with("--decision="):
+			# Sem lance "fim": a luta vai para os juízes e quem vence é este lado (-1 = empate).
+			dec = int(a.substr(11))
+		elif a.begins_with("--announce="):
+			# Depois do fim, o anúncio do vencedor: --announce=cinturao (com cinturão) ou --announce=simples.
+			ann = a.substr(11)
+		elif a.begins_with("--from="):
+			from = int(a.substr(7))
+		elif a == "--hot":
+			# Encarada de quem provocou na coletiva (mais perto, sem tocar as luvas).
+			hot = true
+		elif a.begins_with("--ba="):
+			base_a = a.get_slice("=", 1)
+		elif a.begins_with("--bb="):
+			base_b = a.get_slice("=", 1)
+		elif a.begins_with("--sw="):
+			SW = int(a.get_slice("=", 1))
+		elif a.begins_with("--sh="):
+			SH = int(a.get_slice("=", 1))
+		elif a.begins_with("--at="):
+			for part in a.substr(5).split(","):
+				at.append(int(part))
+		elif a.begins_with("--peak="):
+			for part in a.substr(7).split(","):
+				peaks.append(float(part))
+		elif a.begins_with("--ptype="):
+			ptypes = Array(a.substr(8).split(","))
+		elif a.begins_with("--only="):
+			only = a.substr(7)
+		elif a.begins_with("--subs="):
+			subs_arg = a.substr(7)
+		elif a == "--fem":
+			fem = true
+		elif a == "--tones":
+			tones = true
+	if div == "":
+		div = "F57" if fem else "M77"
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var w := GameWorld.new()
+	w.rng.seed = 5
+	var fa := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
+	var fb := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
+	fa.base = base_a
+	fb.base = base_b
+	fa.nickname = "Pitbull"
+	fa.record = {"w": 14, "l": 2, "d": 0}
+	fb.record = {"w": 9, "l": 3, "d": 1}
+	var bg := ColorRect.new()
+	bg.color = Color("#1A1B20")
+	bg.size = Vector2(4000, 4000)
+	root.add_child(bg)
+	var st := FightStage2D.new()
+	st.setup(w, fa, fb)
+	if tones:
+		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
+		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")
+		(st.rigs[1] as Rig2D).skin = Color("#7A4A2C")
+		(st.rigs[0] as Rig2D).shorts = Color("#1F4FA8")
+		(st.rigs[1] as Rig2D).shorts = Color("#D9A521")
+	st.position = Vector2.ZERO
+	st.size = Vector2(SW, SH)
+	st.heated = hot
+	root.add_child(st)
+	await process_frame
+	st.set_process(false)
+	var beats: Array = (_cases().get(which, []) as Array).duplicate()
+	if only != "":
+		var keep: Array = []
+		for x: Dictionary in beats:
+			if x.has("type") and (String(x.get("k", "")) in only.split(",") or String(x.get("td", "")) in only.split(",") or (String(x["type"]) == "puxa_guarda" and "puxar_guarda" in only.split(","))):
+				keep.append(x)
+				keep.append({"wait": 0.7})
+				if String(x["type"]) in ["queda", "puxa_guarda"]:
+					keep.append(_b("levanta", 1, "solto"))
+					keep.append({"wait": 0.6})
+		beats = keep
+	var shots: Array = []
+	var frame := 0
+	var after := 0.0
+	if which != "intro":
+		for k in 50:
+			st._process(1.0 / 60.0)
+	if not at.is_empty():
+		max_n = at.size()
+	while shots.size() < max_n:
+		if st.idle() and not beats.is_empty() and (beats[0] as Dictionary).has("wait"):
+			beats[0]["wait"] = float(beats[0]["wait"]) - 1.0 / 60.0
+			if float(beats[0]["wait"]) <= 0.0:
+				beats.pop_front()
+		elif st.idle() and not beats.is_empty():
+			st.add_beat(beats.pop_front())
+		elif st.idle():
+			after += 1.0 / 60.0
+			if after > tail:
+				break
+		if dec > -2 and beats.is_empty() and st.idle() and not st._ended:
+			st.decision(dec)
+		if ann != "" and st._ended and not st._ann_on:
+			st.announce(ann == "cinturao", "E O NOVO CAMPEÃO!" if ann == "cinturao" else "")
+		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
+		st._process(1.0 / 60.0)
+		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
+		var hit_peak := false
+		for pk: float in peaks:
+			if p0 >= 0.0 and p0 < pk and p1 >= pk:
+				hit_peak = true
+		if not peaks.is_empty():
+			if hit_peak:
+				await process_frame
+				await process_frame
+				shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))
+		elif (frame in at) if not at.is_empty() else (frame >= from and frame % every == 0):
+			await process_frame
+			await process_frame
+			shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))
+		frame += 1
+	var cw := int(SW * scale)
+	var ch := int(SH * scale)
+	var rows := int(ceil(float(shots.size()) / float(cols)))
+	var sheet := Image.create(cols * (cw + 4) + 4, rows * (ch + 4) + 4, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color("#1A1B20"))
+	for i in shots.size():
+		var im: Image = shots[i]
+		im.convert(Image.FORMAT_RGBA8)
+		if scale != 1.0:
+			im.resize(cw, ch, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(im, Rect2i(0, 0, cw, ch), Vector2i(4 + (i % cols) * (cw + 4), 4 + (i / cols) * (ch + 4)))
+	sheet.save_png(out)
+	print("ok ", out, " quadros=", shots.size(), " de ", frame)
+	quit()

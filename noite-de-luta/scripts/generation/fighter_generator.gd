@@ -1,0 +1,428 @@
+class_name FighterGenerator
+extends RefCounted
+## Cria lutadores coerentes: país → origem (nome e rosto) → arte marcial de base → atributos
+## puxados pela base e pelo físico da categoria → idade, potencial e cartel compatíveis com o
+## nível. O nível alvo vem de fora (o gerador do mundo distribui do campeão ao estreante).
+
+const ATTR_MIN := 18.0
+const ATTR_MAX := 99.0
+
+static var _nation_keys: Array = []
+static var _nation_w: Array = []
+static var _nation_w_f: Array = []
+static var _nation_elite: Array = []
+static var _nation_elite_f: Array = []
+
+
+static func _prepare_nations() -> void:
+	if not _nation_keys.is_empty():
+		return
+	var n: Dictionary = DataDB.fight_nations()
+	for k in n:
+		_nation_keys.append(String(k))
+		var w := float(n[k]["w"])
+		_nation_w.append(w)
+		_nation_w_f.append(w * float(n[k].get("fem", 1.0)))
+		_nation_elite.append(float(n[k].get("elite", 0.7)))
+		_nation_elite_f.append(float(n[k].get("elite_f", n[k].get("elite", 0.7))))
+
+
+## O quanto o nível pesa na escolha do país: nada no amador, tudo na elite.
+static func elite_t(level: float) -> float:
+	return clampf((level - 62.0) / 22.0, 0.0, 1.0)
+
+
+## País de quem nasce no mundo do MMA. `level`: perto do topo das categorias, quem forma campeão
+## (EUA, Brasil, Daguestão, Geórgia, Cazaquistão) pesa mais; o resto do mundo chega como
+## prospecto e some antes da elite, como na vida real.
+static func pick_nation(rng: RandomNumberGenerator, fem: bool, level: float = 0.0) -> String:
+	_prepare_nations()
+	var base: Array = _nation_w_f if fem else _nation_w
+	var t := elite_t(level)
+	if t <= 0.0:
+		return _nation_keys[maxi(0, RngUtil.weighted_index(rng, base))]
+	var el: Array = _nation_elite_f if fem else _nation_elite
+	var ws: Array = []
+	for i in base.size():
+		ws.append(float(base[i]) * pow(float(el[i]), 3.0 * t))
+	return _nation_keys[maxi(0, RngUtil.weighted_index(rng, ws))]
+
+
+
+
+static func _gauss(rng: RandomNumberGenerator, sd: float) -> float:
+	return rng.randfn(0.0, sd)
+
+
+## Altura média por categoria (homens) e por categoria feminina.
+const HEIGHT := {"M57": 165, "M61": 169, "M66": 173, "M70": 176, "M77": 180, "M84": 184, "M93": 188, "M120": 192,
+	"F52": 161, "F57": 165, "F61": 168, "F66": 171}
+
+
+## Um lutador da categoria `div` com nível alvo `level` e idade `age_` (0 = sorteia).
+## `amateur`: ainda sem luta profissional (prospecto do mercado).
+static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur: bool = false, nation: String = "") -> Fighter:
+	var rng := w.rng
+	var d := DataDB.division(div)
+	var fem := String(d.get("sex", "m")) == "f"
+	var f := Fighter.new()
+	f.id = w.new_id()
+	f.sex = "f" if fem else "m"
+	f.division = div
+	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0)
+	var origin := NameGenerator.pick_origin(rng, f.nation, fem, elite_t(level) if not amateur else 0.0)
+	f.eth = int(origin["eth"])
+	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div))
+	f.first = String(nm["first"])
+	f.last = String(nm["last"])
+	f.family_first = bool(nm.get("family_first", false))
+	var cities: Array = DataDB.cities(f.nation)
+	if not cities.is_empty():
+		f.city = String((cities[rng.randi_range(0, mini(cities.size() - 1, 14))] as Array)[0])
+	# Sorteio à parte para a terra, a arte rara e o dom (não mexe no resto do mundo gerado).
+	var vr := RandomNumberGenerator.new()
+	vr.seed = hash([f.id, f.first, f.last, "vida"])
+	var hm := Bio.home(vr, f.nation, String(origin["c"]))
+	if hm != "":
+		f.city = hm
+	f.base = Styles.pick_base(rng, f.nation, String(origin["c"]), fem)
+	var rare := Bio.rare_base(vr, fem)
+	if rare != "":
+		f.base = rare
+	f.base2 = Styles.pick_second(rng, f.base, fem)
+	# Idade
+	var age := age_
+	if age <= 0:
+		if amateur:
+			age = rng.randi_range(18, 24)
+		else:
+			# A elite já tem estrada: nível alto pede idade de quem lutou bastante.
+			var lo := 21 + int(clampf((level - 62.0) / 5.0, 0.0, 5.0))
+			age = clampi(int(round(rng.randfn(29.0 + maxf(0.0, level - 70.0) * 0.08, 4.0))), lo, 40)
+	f.birth_month = rng.randi_range(1, 12)
+	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
+	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
+	# Físico
+	var hmean: int = HEIGHT.get(div, 176)
+	f.height_cm = clampi(int(round(rng.randfn(hmean, 5.0))), hmean - 14, hmean + 14)
+	f.reach_cm = clampi(f.height_cm + int(round(rng.randfn(2.0, 5.0))), f.height_cm - 8, f.height_cm + 16)
+	f.southpaw = rng.randf() < (0.24 if Styles.family(f.base) == "trocacao" else 0.17)
+	var limit := float(d.get("limit_kg", 70.0))
+	if div == "M120":
+		f.natural_kg = snappedf(limit - rng.randf_range(0.0, 14.0), 0.1)
+	else:
+		f.natural_kg = snappedf(limit * (1.0 + rng.randf_range(0.04, 0.155)), 0.1)
+	_make_attrs(f, rng, level, age, d)
+	# Potencial: os jovens ainda têm para onde crescer.
+	var gap := 0.0
+	if age < 29:
+		gap = maxf(0.0, (29.0 - age) * rng.randf_range(0.6, 2.4))
+	f.potential = clampf(level + gap + rng.randf_range(0.0, 3.0), level, 96.0)
+	Bio.roll_gift(vr, f)
+	if amateur:
+		# Talento: entre os amadores, alguns nasceram para a elite (sorteio à parte, para o mundo
+		# gerado não mudar). Sem isso a elite envelhece e ninguém chega no lugar.
+		var trng := RandomNumberGenerator.new()
+		trng.seed = hash([f.id, level, "talento"])
+		var roll := trng.randf()
+		if roll < 0.04:
+			f.potential = clampf(f.potential + trng.randf_range(20.0, 32.0), level, 96.0)
+		elif roll < 0.16:
+			f.potential = clampf(f.potential + trng.randf_range(9.0, 20.0), level, 96.0)
+		elif roll < 0.45:
+			f.potential = clampf(f.potential + trng.randf_range(2.0, 9.0), level, 96.0)
+	# Rosto
+	f.face_seed = rng.randi()
+	f.look = {"wt": float(d.get("wt", 0.5))}
+	if fem:
+		f.look["fem"] = 1
+	# Cartel e fama
+	if amateur:
+		f.amateur = {"w": rng.randi_range(2, 11), "l": rng.randi_range(0, 3)}
+	else:
+		_make_record(f, rng, level, age)
+	f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
+	f.rating += (int(f.record["w"]) - int(f.record["l"])) * 2.0
+	f.popularity = clampf((level - 45.0) * 1.3 + int(f.record["w"]) * 0.8 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
+	if not amateur and rng.randf() < clampf(0.25 + (level - 50.0) / 80.0, 0.2, 0.75) * nick_rate(String(origin["c"])):
+		f.nickname = nickname(w, rng, String(origin["c"]), fem, float(d.get("wt", 0.5)))
+	f.condition = rng.randf_range(88.0, 100.0)
+	if f.is_pro():
+		f.last_fight_week = w.week - rng.randi_range(2, 22)
+	f.wear = maxf(0.0, f.fights() * rng.randf_range(0.02, 0.06))
+	f.look["cu"] = String(origin["c"])
+	_grooming(f, rng, String(origin["c"]))
+	_marks(f, rng)
+	physique(f, rng, String(origin["c"]))
+	Persona.make(f, rng, String(origin["c"]))
+	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
+	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
+	return f
+
+
+## Cabelo e barba de lutador, pela cultura (data/world/mma.json › grooming): no Daguestão e na
+## Chechênia, cabelo na máquina e barba cheia sem bigode; na Tailândia, rosto limpo; no resto,
+## muita gente com cabelo curto de quem treina todo dia. O resto fica com o gerador de rostos.
+static func _grooming(f: Fighter, rng: RandomNumberGenerator, culture: String) -> void:
+	if f.is_female():
+		return
+	var t := grooming_table(rng, culture)
+	var dflt: Dictionary = DataDB.mma().get("grooming", {}).get("*", {})
+	if rng.randf() < float(t.get("hair_p", dflt.get("hair_p", 0.0))):
+		var hw: Dictionary = t.get("hair", dflt.get("hair", {}))
+		if not hw.is_empty():
+			f.look["hs"] = int(RngUtil.weighted_key(rng, hw))
+	if rng.randf() < float(t.get("beard_p", 0.0)):
+		var bw: Dictionary = t.get("beard", {})
+		if not bw.is_empty():
+			f.look["bd"] = int(RngUtil.weighted_key(rng, bw))
+
+
+## Tabela de cabelo e barba da cultura (data/world/mma.json › grooming).
+static func grooming_table(rng: RandomNumberGenerator, culture: String) -> Dictionary:
+	var g: Dictionary = DataDB.mma().get("grooming", {})
+	var parts := culture.split("+")
+	var key := parts[0]
+	if parts.size() > 1 and g.has(parts[1]) and rng.randf() < 0.6:
+		key = parts[1]
+	return g.get(key, g.get("*", {}))
+
+
+## Marcas de quem luta: orelha de couve-flor em quem cresceu no tatame de luta agarrada, nariz
+## torto em quem trocou muito em pé ou foi nocauteado, cicatriz na sobrancelha de cotovelada.
+static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
+	var fam1 := Styles.family(f.base)
+	var fam2 := Styles.family(f.base2) if f.base2 != "" else ""
+	var years := clampf(float(f.fights() + int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0))) / 20.0, 0.3, 1.4)
+	var sexk := 0.35 if f.is_female() else 1.0
+	var ear: float = {"agarrada": 0.5, "completa": 0.12, "trocacao": 0.04}.get(fam1, 0.1)
+	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb"]:
+		ear = 0.62
+	if fam2 == "agarrada":
+		ear += 0.1
+	if rng.randf() < ear * years * sexk:
+		f.look["er"] = 6
+	var hits := float(f.record.get("ko_l", 0)) * 0.12 + (0.18 if fam1 == "trocacao" else 0.05) + (0.12 if f.base == "boxe" else 0.0)
+	if rng.randf() < hits * years * sexk:
+		f.look["ns"] = int(RngUtil.weighted_key(rng, {"23": 2.0, "30": 1.5, "9": 1.0}))
+	var cut := 0.22 if f.base == "muay_thai" else 0.06
+	if rng.randf() < cut * years:
+		f.look["sc"] = 1 if rng.randf() < 0.5 else -1
+
+
+## Físico (chaves de `look`): `ms` músculo aparente, `tr` trapézio e pescoço de quem vive no
+## clinch e na luta agarrada, `bf` gordura (pesados, pouco fôlego, veteranos), `tt` tatuagens no
+## tronco (0 a 3, pela cultura: comuns no Brasil, nos EUA e no México, raras no Daguestão e no Japão).
+static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "") -> void:
+	var wt := float(DataDB.division(f.division).get("wt", 0.5))
+	# A categoria mais pesada delas (66 kg) ainda é corpo de leve: a gordura não sobe como nos homens.
+	var wt_fat := wt * (0.55 if f.is_female() else 1.0)
+	var age := f.age(2027, 1) if f.birth_year > 0 else 28
+	var grap := 0.0
+	if f.base in ["wrestling", "folkstyle", "greco", "freestyle", "sambo", "sambo_combate", "judo", "kurash", "laamb", "catch"]:
+		grap = 1.0
+	elif Styles.family(f.base) == "agarrada":
+		grap = 0.5
+	var ms := 0.45 + (f.a("forca") - 55.0) / 45.0 + grap * 0.12 + rng.randf_range(-0.12, 0.12)
+	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.02 + rng.randf_range(-0.04, 0.08)
+	if wt > 0.85 and rng.randf() < 0.35:
+		var belly := rng.randf_range(0.12, 0.3) # o pesado de barriga (só nos homens; o sorteio fica igual)
+		if not f.is_female():
+			bf += belly
+	var tr := grap * rng.randf_range(0.45, 1.0) + (f.a("forca") - 60.0) / 80.0 + (0.15 if f.base == "muay_thai" else 0.0)
+	f.look["ms"] = snappedf(clampf(ms, 0.1, 1.0), 0.01)
+	f.look["bf"] = snappedf(clampf(bf, 0.04, 0.6), 0.01)
+	f.look["tr"] = snappedf(clampf(tr, 0.0, 1.0), 0.01)
+	var tat: Dictionary = {"BRA": 0.55, "USA": 0.5, "MEX": 0.55, "NZL": 0.6, "POL": 0.45, "AUS": 0.5, "GBR": 0.45, "IRL": 0.4,
+		"RUS": 0.3, "DAG": 0.03, "CHE": 0.03, "JPN": 0.12, "KOR": 0.12, "CHN": 0.12, "THA": 0.5, "NGA": 0.25, "KAZ": 0.12, "UZB": 0.08}
+	var p := float(tat.get(f.nation, 0.3)) * (0.6 if f.is_female() else 1.0)
+	for c: String in culture.split("+"):
+		if c in ["dag", "chech", "afg", "persian", "tj", "maghreb"]:
+			p = 0.04 # muçulmanos praticantes quase não tatuam
+		elif c in ["jp", "kr", "cn", "kz", "uz"]:
+			p = minf(p, 0.12)
+	if rng.randf() < p:
+		f.look["tt"] = 1 + int(rng.randf() < 0.45) + int(rng.randf() < 0.25)
+
+
+## Depois de cada luta, a marca pode chegar: o corte vira cicatriz, o nocaute entorta o nariz, o
+## tatame estoura a orelha.
+static func battle_marks(f: Fighter, rng: RandomNumberGenerator, cut: float, lost_by_ko: bool, grappled: bool) -> void:
+	if cut > 0.6 and not f.look.has("sc") and rng.randf() < 0.3:
+		f.look["sc"] = 1 if rng.randf() < 0.5 else -1
+	if lost_by_ko and not f.look.has("ns") and rng.randf() < (0.06 if f.is_female() else 0.12):
+		f.look["ns"] = 23 if rng.randf() < 0.6 else 9
+	if grappled and not f.look.has("er") and rng.randf() < (0.015 if f.is_female() else 0.04):
+		f.look["er"] = 6
+
+
+static func _used(w: GameWorld) -> Dictionary:
+	if not w.has_meta(&"used_names"):
+		var u := {}
+		for f: Fighter in w.fighters.values():
+			u[f.first + " " + f.last] = true
+		w.set_meta(&"used_names", u)
+	return w.get_meta(&"used_names")
+
+
+## Sobrenomes que já existem na categoria (ativos e aposentados): o gerador foge deles, para o
+## ranking não ter três Silva e o histórico não confundir um com o outro.
+static func _div_last(w: GameWorld, div: String) -> Dictionary:
+	if not w.has_meta(&"div_last"):
+		var m := {}
+		for f: Fighter in w.fighters.values():
+			if not m.has(f.division):
+				m[f.division] = {}
+			m[f.division][f.last] = true
+		w.set_meta(&"div_last", m)
+	var all: Dictionary = w.get_meta(&"div_last")
+	if not all.has(div):
+		all[div] = {}
+	return all[div]
+
+
+static func _lang_of(culture: String) -> String:
+	return String((DataDB.mma().get("nick_lang", {}) as Dictionary).get(NameGenerator.base_culture(culture), "en"))
+
+
+## Quanto a cultura usa apelido: quase todo brasileiro tem um; no Daguestão quase ninguém.
+static func nick_rate(culture: String) -> float:
+	return float((DataDB.mma().get("nick_rate", {}) as Dictionary).get(_lang_of(culture), 0.9))
+
+
+## Apelidos já usados no mundo (ativos e aposentados): nenhum se repete.
+static func _nick_used(w: GameWorld) -> Dictionary:
+	if not w.has_meta(&"nick_used"):
+		var u := {}
+		for f: Fighter in w.fighters.values():
+			if f.nickname != "":
+				u[f.nickname] = true
+		w.set_meta(&"nick_used", u)
+	return w.get_meta(&"nick_used")
+
+
+## Apelido de ringue na língua da cultura (às vezes em inglês, como muita gente usa no MMA), no
+## feminino para elas, sem apelido de gigante para peso-mosca nem de baixinho para pesado, e
+## nunca repetido no mundo. Sem nenhum livre, fica sem apelido.
+static func nickname(w: GameWorld, rng: RandomNumberGenerator, culture: String, fem: bool = false, wt: float = 0.5) -> String:
+	var m: Dictionary = DataDB.mma()
+	var lang := _lang_of(culture)
+	var src: Dictionary = m.get("nick_f" if fem else "nicknames", {})
+	var langs: Array = [lang]
+	if lang != "en":
+		if rng.randf() < 0.3:
+			langs = ["en", lang]
+		else:
+			langs.append("en")
+	var big: Array = m.get("nick_big", [])
+	var small: Array = m.get("nick_small", [])
+	var used := _nick_used(w)
+	for lg: String in langs:
+		var pool: Array = src.get(lg, [])
+		if pool.is_empty():
+			continue
+		var start := rng.randi_range(0, pool.size() - 1)
+		for i in pool.size():
+			var n := String(pool[(start + i) % pool.size()])
+			if used.has(n):
+				continue
+			if wt < 0.6 and big.has(n):
+				continue
+			if wt > 0.3 and small.has(n):
+				continue
+			used[n] = true
+			return n
+	return ""
+
+
+## Atributos: nível alvo + viés da arte marcial + físico da categoria + pontos fortes e fracos
+## individuais; depois um ajuste para o nível calculado bater com o alvo.
+static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, d: Dictionary) -> void:
+	var bias: Dictionary = Styles.attr_bias(f.base, f.base2)
+	var wt := float(d.get("wt", 0.5))
+	var ko := float(d.get("ko", 1.0))
+	var at := {}
+	for k: String in Fighter.ATTRS:
+		at[k] = level + float(bias.get(k, 0.0)) * rng.randf_range(0.6, 1.15) + _gauss(rng, 5.5)
+	# Físico pela categoria: pesados batem mais forte e cansam mais; leves são rápidos.
+	at["potencia"] += (ko - 1.0) * 22.0
+	at["velocidade"] -= (wt - 0.5) * 14.0
+	at["cardio"] -= (wt - 0.5) * 10.0
+	at["forca"] += (wt - 0.5) * 8.0
+	at["movimentacao"] -= (wt - 0.5) * 6.0
+	# Pontos fortes e fracos de cada um.
+	var keys: Array = Fighter.ATTRS.duplicate()
+	for _i in 2:
+		var k: String = keys[rng.randi_range(0, keys.size() - 1)]
+		at[k] += rng.randf_range(6.0, 14.0)
+	for _i in 2:
+		var k: String = keys[rng.randi_range(0, keys.size() - 1)]
+		at[k] -= rng.randf_range(5.0, 13.0)
+	# Idade: o jovem ainda não lê a luta; o veterano perdeu velocidade e fôlego.
+	if age < 24:
+		at["qi"] -= (24 - age) * 2.0
+	if age > 32:
+		var dec := float(age - 32)
+		at["velocidade"] -= dec * 1.8
+		at["cardio"] -= dec * 1.2
+		at["queixo"] -= dec * 1.0
+		at["qi"] += dec * 1.0
+	for k: String in at:
+		at[k] = clampf(at[k], ATTR_MIN, ATTR_MAX)
+	f.attrs = at
+	# Ajuste fino: desloca tudo até o nível calculado ficar perto do alvo.
+	for _i in 4:
+		var diff := level - float(f.level())
+		if absf(diff) < 0.6:
+			break
+		for k: String in at:
+			at[k] = clampf(float(at[k]) + diff, ATTR_MIN, ATTR_MAX)
+	for k: String in at:
+		at[k] = roundf(float(at[k]))
+	f.attrs = at
+
+
+## Cartel coerente com idade e nível: mais lutas para quem é mais velho, mais vitórias para
+## quem é melhor; os métodos seguem o estilo (pancadeiro nocauteia, faixa-preta finaliza).
+static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, age: int) -> void:
+	var debut := rng.randi_range(19, 25)
+	var years := maxf(0.4, age - debut + rng.randf())
+	var n := maxi(1, int(round(years * rng.randf_range(1.6, 3.0))))
+	n = maxi(n, int((level - 60.0) / 2.0))
+	n = mini(n, 42)
+	var p := clampf(0.36 + 0.62 * pow(clampf((level - 42.0) / 46.0, 0.0, 1.0), 0.85), 0.3, 0.93)
+	var rec := {"w": 0, "l": 0, "d": 0, "nc": 0, "ko_w": 0, "sub_w": 0, "dec_w": 0, "ko_l": 0, "sub_l": 0, "dec_l": 0}
+	var ko_share := clampf(0.18 + (f.a("potencia") - 55.0) / 90.0 + (f.a("maos") + f.a("chutes") - 110.0) / 300.0, 0.08, 0.6)
+	var sub_share := clampf(0.1 + (f.a("finalizacao") - 55.0) / 80.0, 0.03, 0.55)
+	if f.is_female():
+		ko_share *= 0.55
+	var streak := 0
+	for i in n:
+		var r := rng.randf()
+		if r < 0.012:
+			rec["d"] += 1
+			streak = 0
+			continue
+		if rng.randf() < p:
+			rec["w"] += 1
+			streak = streak + 1 if streak >= 0 else 1
+			var m := rng.randf()
+			if m < ko_share:
+				rec["ko_w"] += 1
+			elif m < ko_share + sub_share:
+				rec["sub_w"] += 1
+			else:
+				rec["dec_w"] += 1
+		else:
+			rec["l"] += 1
+			streak = streak - 1 if streak <= 0 else -1
+			var m2 := rng.randf()
+			if m2 < (0.32 if not f.is_female() else 0.18) + (55.0 - f.a("queixo")) / 200.0:
+				rec["ko_l"] += 1
+			elif m2 < 0.55:
+				rec["sub_l"] += 1
+			else:
+				rec["dec_l"] += 1
+	f.record = rec
+	f.streak = streak
+	f.amateur = {"w": rng.randi_range(2, 9), "l": rng.randi_range(0, 3)}

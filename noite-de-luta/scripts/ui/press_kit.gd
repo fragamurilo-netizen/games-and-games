@@ -1,0 +1,133 @@
+class_name PressKit
+extends RefCounted
+## Peças da semana da luta do empresário (regras em Press): a coletiva no cartaz da noite, no
+## Início, e a entrevista no octógono no resultado da luta. Cada uma é uma decisão de um toque:
+## quem fala, o que ele disse e, depois da escolha, a manchete e o que mexeu.
+
+
+## A fala de alguém: o rosto pequeno, o nome e a frase entre aspas.
+static func line(w: GameWorld, f: Fighter, text: String, tone: Color) -> HBoxContainer:
+	var h := UIKit.hbox(UITokens.S2)
+	var p := FightKit.portrait(w, f, 56, tone)
+	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(p)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var n := UIKit.colored(f.short_name(), tone, "Caps")
+	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(n)
+	v.add_child(quote(text, "Body"))
+	h.add_child(v)
+	return h
+
+
+## Frase entre aspas, traduzida antes de ganhar as aspas.
+static func quote(text: String, variation: String = "Small") -> Label:
+	var q := UIKit.label("“%s”" % I18n.t(text), variation, true)
+	q.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return q
+
+
+## O que a escolha mexeu: [[texto, bom?], ...] em fila, verde para cima e vermelho para baixo.
+static func effects(fx: Array) -> HFlowContainer:
+	var fl := UIKit.flow(UITokens.S2)
+	for e: Array in fx:
+		var good := bool(e[1])
+		var col := UIColors.GREEN if good else UIColors.RED
+		var h := UIKit.hbox(4)
+		var ic := UIKit.icon_rect("plus" if good else "minus", 18, col)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		h.add_child(UIKit.colored(String(e[0]), col, "Caps"))
+		fl.add_child(h)
+	return fl
+
+
+## As escolhas de uma decisão: título, a frase que ele vai dizer e o que ela mexe.
+static func _option(o: Dictionary, cb: Callable) -> PanelContainer:
+	var v := UIKit.vbox(2)
+	v.add_child(UIKit.label(String(o["title"]), "H3", true))
+	v.add_child(quote(String(o["quote"])))
+	v.add_child(UIKit.colored(String(o["tag"]), UIColors.MUTED, "Caps", true))
+	return UIKit.tap_row(v, cb)
+
+
+static func _tone(b: Bout, f: Fighter) -> Color:
+	return UIColors.CORNER_RED if f.id == b.a else UIColors.CORNER_BLUE
+
+
+# --- Coletiva ------------------------------------------------------------------------------
+
+## O bloco da coletiva para o cartaz da noite (vazio quando não há coletiva desta luta).
+static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control:
+	var me := Press.mine(w, b)
+	if me == null or (not Press.done(b) and not Press.presser_open(w, b)):
+		return null
+	var opp := w.fighter(b.other(me.id))
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.kicker("Coletiva", UIColors.GOLD))
+	v.add_child(line(w, opp, Press.opp_line(w, b), _tone(b, opp)))
+	if Press.done(b):
+		v.add_child(line(w, me, String(b.press.get("q", "")), _tone(b, me)))
+		v.add_child(UIKit.label(String(b.press.get("r", "")), "H3", true))
+		return v
+	v.add_child(UIKit.kicker("A resposta de %s" % me.short_name()))
+	for o: Dictionary in Press.presser_options(w, b):
+		var oo := o
+		v.add_child(_option(o, func():
+			var res := Press.presser_pick(w, b, String(oo["key"]))
+			GameManager.save_now()
+			if String(oo["key"]) == "provocar":
+				Sfx.play("applause", -8.0)
+			_result_sheet("Coletiva", me, w, String(oo["quote"]), res)
+			on_change.call()))
+	return v
+
+
+## A manchete depois da escolha, numa folha por cima: a frase, o que saiu dela e o que mexeu.
+static func _result_sheet(head: String, me: Fighter, w: GameWorld, said: String, res: Dictionary) -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 540
+	v.add_child(UIKit.label(head, "Section"))
+	v.add_child(line(w, me, said, UIColors.GOLD))
+	v.add_child(UIKit.label(String(res.get("text", "")), "H3", true))
+	v.add_child(effects(res.get("fx", [])))
+	v.add_child(UIKit.button("Continuar", "PrimaryButton", func(): UIManager.close_modal()))
+	UIManager.show_modal(v, true)
+
+
+# --- Entrevista no octógono ----------------------------------------------------------------
+
+## O cartão da entrevista no resultado (null quando não há o que falar). A escolha só vale logo
+## depois da luta (`live`); rever uma luta antiga mostra só o que foi dito.
+static func talk_card(w: GameWorld, b: Bout, live: bool) -> Control:
+	var me := Press.mine(w, b)
+	if me == null:
+		return null
+	var opts: Array = Press.talk_options(w, b) if live and not Press.talk_done(b) else []
+	if not Press.talk_done(b) and opts.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S2)
+	card.add_child(UIKit.label("Entrevista no octógono", "Section"))
+	var body := UIKit.vbox(UITokens.S2)
+	card.add_child(body)
+	_fill_talk(w, b, me, body, opts)
+	return UIKit.card_panel(card)
+
+
+static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, opts: Array) -> void:
+	UIKit.clear(body)
+	if Press.talk_done(b):
+		body.add_child(line(w, me, String(b.press.get("tq", "")), _tone(b, me)))
+		body.add_child(UIKit.label(String(b.press.get("tr", "")), "H3", true))
+		return
+	body.add_child(UIKit.kicker("O microfone é de %s" % me.short_name()))
+	for o: Dictionary in opts:
+		var oo := o
+		body.add_child(_option(o, func():
+			var res := Press.talk_pick(w, b, oo)
+			GameManager.save_now()
+			Sfx.play("applause", -8.0)
+			_fill_talk(w, b, me, body, [])
+			body.add_child(effects(res.get("fx", [])))
+			Anim.stagger(body.get_children())))
