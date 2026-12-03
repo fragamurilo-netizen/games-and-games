@@ -13,7 +13,7 @@ Frente 2 do plano da 2.0 (ver rodada 26): a semana da luta com drama, para o emp
 - **Cinturão pedido pesa** (`Matchmaker.shot_promised` e a chance da proposta de cinturão): a rivalidade com o campeão soma na fila.
 - **Encarada quente** (`FightStage2D.heated`, `STARE_X_HOT` 1,08): quem provocou na coletiva chega cabeça com cabeça, peito estufado, e ninguém toca as luvas. `fight_strip.gd --hot` mostra.
 - **Equilíbrio** (`tools/press_probe.gd`, 6 anos, respostas em rodízio): as três respostas vencem ~60%; provocar finaliza um pouco menos, prometer cumpre ~1 em 3; confusão em ~1 de 4 provocações (multas de uns US$ 2 mil).
-- **Texto novo**: 99 chaves nos seis idiomas (falas, respostas, efeitos, manchetes, motivos). Frases citadas são traduzidas antes de ganhar as aspas (`PressKit.quote`). O chinês pede 13 caracteres novos no recorte da fonte.
+- **Texto novo**: 99 chaves nos seis idiomas (falas, respostas, efeitos, manchetes, motivos). Frases citadas são traduzidas antes de ganhar as aspas (`PressKit.quote`). O recorte da fonte chinesa foi refeito com os 13 caracteres novos (a partir do NotoSansSC[wght].ttf 2.004 do google/fonts, mantendo tudo o que já estava no recorte).
 - **Ferramentas**: `tools/press_probe.gd` (`-- --years=N --pick=rot|respeito|provocar|prometer|nada`), `tools/press_shots_runner.gd` (coletiva, manchete, cartaz respondido, entrevista antes e depois; `-- --pick=... --talk=N`).
 
 **Não feito**: coletiva no papel de presidente continua a de antes (depois da noite); entrevista não muda a próxima proposta diretamente (só pela rivalidade); frentes 3 e 4; nada testado em celular de verdade.
