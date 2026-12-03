@@ -1,5 +1,18 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 31 de 03/12/2026: rumo à 2.0, retratos mais realistas (APK 1.14.0)
+
+O dono: "Melhorar retratos". Os rostos pareciam adesivo: volume fraco, contorno marcado, sombra do nariz em degraus, luzes de recorte vermelhas e azuis saturadas, boca e narinas com borda dura e o pescoço claro e chapado embaixo do queixo. Mexeu só no desenho (`portrait_view.gd` e `face_shade.gd`); o rosto de cada lutador continua o mesmo.
+
+- **Volume** (`FaceShade`, retratos de 50 px para cima): os volumes do rosto (nariz, órbitas, maçãs, boca, queixo) pesam mais no relevo (`RELIEF := 1.6`); a sombra projetada é calculada primeiro, suavizada (`_blur`, a grade de ~2,4 px deixava o nariz em degraus) e só então entra na luz; a sombra projetada usa uma luz mais alta que a do volume (`rise` × 1,6), senão o nariz jogava uma faixa escura comprida até a boca; força da sombra projetada `cast_k` 0,72 nos homens; a região da boca (focinho) e o sulco nasolabial ficaram mais leves que os outros volumes (com o relevo forte a boca saía com contorno). O piso da borda caiu (0,44 + 0,08) e o contorno ficou mais fino: o piso alto fazia uma faixa clara por dentro da mandíbula (rosto de máscara).
+- **Sombra do queixo no pescoço** (`_jaw_shadow`, só onde o contorno fica sobre o pescoço, para não sujar o fundo).
+- **Borda e luzes**: com a luz por malha, a borda chapada do rosto entra com metade da força (`_rim(..., 0.5)`); `RIM_RED` e `RIM_BLUE` em tom de foto (antes pintavam cabelo e pescoço).
+- **Narinas, lábios e olhos**: narinas mais claras e achatadas (eram dois pontos pretos); a borda de baixo do lábio inferior se perde na pele e os contornos dos lábios ficaram mais leves; branco do olho mais escuro embaixo da pálpebra de cima e com menos brilho por cima; nos homens a linha da pálpebra de baixo virou só a borda úmida no tom da pele, e o risco do canto de fora ficou mais fraco.
+- **Cache**: `Portraits.VERSION` subiu para 4 (os retratos guardados no aparelho são refeitos).
+- **Conferido**: folhas de rostos em 72, 160, 240 e 900 px (`tools/face_sheet.gd -- --mix --eth=1,7,4,8`), antes e depois; abaixo de 50 px nada mudou (luz antiga).
+
+**Não feito**: o cabelo (as mechas ainda parecem folha brilhante, código grande e arriscado); nada testado em celular de verdade.
+
 ## Rodada 30 de 03/12/2026: rumo à 2.0, o site Combate (APK 1.13.0)
 
 O dono: "criar um site dentro do jogo chamado combate com notícias matérias rankings listas matérias sobre promessas novas aposentadorias e outras coisas.... muitos frivolities e tal". As regras moram em `scripts/systems/combate.gd` (classe `Combate`; save em `GameWorld.site`, chave `"site"`) e a tela é `combate` (`scripts/ui/screens/combate_screen.gd`). Abre por um cartão "COMBATE" com a manchete da semana no Início dos dois papéis (`DashKit.combate_card`, antes das notícias).

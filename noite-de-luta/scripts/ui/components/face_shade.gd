@@ -13,7 +13,7 @@ extends RefCounted
 ## brilho) são desenhadas por cima da pele, dos olhos, da boca e da barba, e essas peças passam a
 ## fazer parte do mesmo volume. Por enquanto é um teste: liga com PortraitView.mesh_light.
 
-const LIGHT := Vector3(-0.4, -0.5, 0.77)
+const LIGHT := Vector3(-0.55, -0.55, 0.63)
 ## Luminância da pele chapada que fica embaixo da luz (a do rosto de frente no modelo antigo).
 const BASE := 0.97
 ## Profundidade da cabeça (em meias larguras do rosto) e expoente do perfil: a frente do rosto é
@@ -23,6 +23,8 @@ const PROFILE := 2.4
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
 const WRAP := 0.38
+## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
+const RELIEF := 1.6
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
@@ -137,7 +139,7 @@ func _height(u: float, v: float) -> float:
 	var d := _dome(u, v)
 	if d <= 0.0:
 		return 0.0
-	return DEPTH * d + _relief(u, v) * smoothstep(0.0, 0.4, d)
+	return DEPTH * d + RELIEF * _relief(u, v) * smoothstep(0.0, 0.4, d)
 
 
 ## Volumes do rosto por cima do perfil da cabeça.
@@ -175,14 +177,15 @@ func _relief(u: float, v: float) -> float:
 		h += 0.05 * k[20] * _g2(au - 0.55, v - 0.45, 0.22, 0.16)
 	if k[16] > 0.01:
 		h += 0.035 * k[16] * _g2(au - _MW * 1.7, v - 0.8, 0.1, 0.08)
-	# Arco dos dentes: a região da boca vem para a frente; queixo
-	h += 0.075 * _g2(u, v - (M - 0.04), 0.42, 0.21)
+	# Arco dos dentes: a região da boca vem para a frente; queixo (mais leve que os outros volumes:
+	# com o RELIEF forte o focinho saía com contorno)
+	h += 0.052 * _g2(u, v - (M - 0.04), 0.42, 0.21)
 	h += 0.07 * _g2(u, v - 0.86, 0.22, 0.1)
 	if k[9] > 0.0:
 		h -= 0.022 * k[9] * _g2(u, v - 0.9, 0.03, 0.06)
 	h += _nose(u, v)
 	h += _lips(u, v)
-	h += _nasolabial(au, v)
+	h += 0.7 * _nasolabial(au, v)
 	return h
 
 
@@ -349,7 +352,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				_h[id] = DEPTH * dm + _relief(u, v) * smoothstep(0.0, 0.4, dm)
+				_h[id] = DEPTH * dm + RELIEF * _relief(u, v) * smoothstep(0.0, 0.4, dm)
 			else:
 				_in[id] = 0
 				_h[id] = 0.0
@@ -362,25 +365,33 @@ func _run() -> void:
 	spc.fill(0.0)
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
-	var cast_k := lerpf(0.7, 0.32, _soft)
+	var cast_k := lerpf(0.72, 0.4, _soft)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
-	var rise := L.z / Vector2(L.x, L.y).length()
+	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
+	# desde que o relevo ganhou força) jogava uma faixa escura comprida até a boca
+	var rise := 1.6 * L.z / Vector2(L.x, L.y).length()
 	var steps := 14 if pv._s >= 140.0 else 8
 	var inv2 := 1.0 / (2.0 * _st)
+	# Primeiro a sombra projetada em cada ponto; depois ela é suavizada (a grade de ~2,4 px deixava
+	# a sombra do nariz em degraus) e só então entra na luz
+	var shd := PackedFloat32Array()
+	var nrms: Array[Vector3] = []
+	shd.resize(n)
+	shd.fill(0.0)
+	nrms.resize(n)
 	for j in range(1, _ny - 1):
 		for i in range(1, _nx - 1):
 			var id := j * _nx + i
 			var hx := (_h[id + 1] - _h[id - 1]) * inv2
 			var hy := (_h[id + _nx] - _h[id - _nx]) * inv2
 			var nrm := Vector3(-hx, -hy, 1.0).normalized()
+			nrms[id] = nrm
 			var ndl := nrm.dot(L)
-			var diff := clampf((ndl + WRAP) / (1.0 + WRAP), 0.0, 1.0)
-			var sh := 0.0
-			var h0 := _h[id]
-			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
 			if _in[id] == 1 and ndl > -WRAP:
+				var h0 := _h[id]
+				var p := Vector2(_o.x + i * _st, _o.y + j * _st)
 				var lit := 1.0
 				for s in steps:
 					var t := 0.015 + 0.5 * pow(float(s + 1) / steps, 1.6)
@@ -388,15 +399,26 @@ func _run() -> void:
 					lit = minf(lit, (h0 + rise * t + 0.004 - hq) / (pen * t) + 0.5)
 					if lit <= 0.0:
 						break
-				sh = 1.0 - clampf(lit, 0.0, 1.0)
+				shd[id] = 1.0 - clampf(lit, 0.0, 1.0)
+	shd = _blur(shd, maxi(1, int(round(0.018 / _st))))
+	for j in range(1, _ny - 1):
+		for i in range(1, _nx - 1):
+			var id := j * _nx + i
+			var nrm: Vector3 = nrms[id]
+			var ndl := nrm.dot(L)
+			var diff := clampf((ndl + WRAP) / (1.0 + WRAP), 0.0, 1.0)
+			var sh := shd[id] if _in[id] == 1 else 0.0
+			var h0 := _h[id]
+			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
 			var direct := diff * (1.0 - cast_k * sh)
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
 			var ao := clampf((hb[id] - h0) * 6.0, 0.0, 0.55) * front if _in[id] == 1 else 0.0
-			var lum := (0.5 + 0.55 * direct) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
-			lum = maxf(lum, 0.5 + 0.24 * (1.0 - front))
+			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
+			lum = maxf(lum, 0.44 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			val[id] = lum - BASE
@@ -457,4 +479,4 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		else:
 			var ad := clampf(-_at(val, q) / (BASE - 0.12), 0.0, 0.95)
 			lc.append(Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad))
-	pv._r_polyline_colors(line, lc, maxf(1.2, pv._s * 0.0065), true)
+	pv._r_polyline_colors(line, lc, maxf(1.2, pv._s * 0.0032), true)

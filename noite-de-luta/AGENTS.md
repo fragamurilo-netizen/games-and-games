@@ -75,6 +75,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
 - Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
+- Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
+  (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.
 
 ## Entrega
 
