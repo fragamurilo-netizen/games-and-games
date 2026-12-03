@@ -243,3 +243,12 @@ Bank
 Delivery
 mensalidade
 turma
+COMBATE
+Combate
+combate
+noticias
+bastidores
+fato
+ e 
+▲%d
+▼%d

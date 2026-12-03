@@ -217,6 +217,37 @@ static func awards_week(w: GameWorld) -> int:
 	return -1
 
 
+## O site Combate no Início: o logotipo e a manchete da semana, um toque abre o site.
+static func combate_card(w: GameWorld) -> Control:
+	var ed := Combate.latest(w)
+	var arts: Array = ed.get("a", [])
+	var card := UIKit.vbox(UITokens.S1)
+	var top := UIKit.hbox(UITokens.S1)
+	var logo := UIKit.colored("COMBATE", UIColors.ACCENT, "Section")
+	logo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(logo)
+	top.add_child(UIKit.icon_rect("news", 26, UIColors.ACCENT))
+	card.add_child(top)
+	if arts.is_empty():
+		card.add_child(UIKit.label("Semana calma no mundo do MMA.", "Muted", true))
+	else:
+		var a: Dictionary = arts[0]
+		var h := UIKit.hbox(UITokens.S2)
+		var ids: Array = a.get("f", [])
+		if not ids.is_empty() and w.fighter(int(ids[0])) != null:
+			var p := FightKit.portrait(w, w.fighter(int(ids[0])), 64)
+			p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			h.add_child(p)
+		var v := UIKit.vbox(2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UIKit.colored(Combate.kind_name(String(a["k"])), UIColors.MUTED, "Caps"))
+		v.add_child(UIKit.label(String(a["t"]), "H3", true))
+		h.add_child(v)
+		card.add_child(h)
+	return UIKit.tap_row(card, func(): UIManager.push("combate"), "Card")
+
+
 ## Notícias recentes (as mesmas dos dois papéis), em um bloco só.
 static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 8) -> void:
 	c.add_child(UIKit.section_header("Notícias", "Resultados", func(): UIManager.push("results")))

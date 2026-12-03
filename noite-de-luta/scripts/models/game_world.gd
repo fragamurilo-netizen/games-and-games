@@ -94,6 +94,8 @@ var tut: Dictionary = {}
 var assist: Dictionary = {}
 ## Negócios da academia (ver Business): preço, turmas, loja, patrocínio e seminários.
 var biz: Dictionary = {}
+## O site Combate: edições guardadas, ranking peso por peso da semana e quem já saiu (Combate).
+var site: Dictionary = {}
 ## O que a interface ainda tem para comemorar (meta cumprida, conquista): [{k, t, x}]. Não vai
 ## para o save: quem perdeu a festa encontra tudo na caixa de entrada.
 var pops: Array = []
@@ -293,7 +295,7 @@ func to_dict() -> Dictionary:
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
 		"rival": rivalries, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
-		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz}
+		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -368,6 +370,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.tut = d.get("tut", Tutorial.for_old_save())
 	w.assist = d.get("asst", {})
 	w.biz = d.get("biz", {})
+	w.site = d.get("site", {})
 	# Save de antes da liga de antes do jogo: monta agora, com quem está no mundo.
 	if d.has("lp"):
 		w.league_past = (d["lp"] as Array).map(func(e: Array) -> Array: return _lp_row(e))

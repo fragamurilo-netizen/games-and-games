@@ -74,6 +74,7 @@ func refresh() -> void:
 		UIKit.menu_row("trophy", "Legado", "", func(): UIManager.push("legacy")),
 		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 	]))
+	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
 	c.add_child(nb)

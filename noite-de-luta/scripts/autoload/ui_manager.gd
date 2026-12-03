@@ -24,6 +24,7 @@ const SCREENS := {
 	"titles": "res://scripts/ui/screens/titles_screen.gd",
 	"assistant": "res://scripts/ui/screens/assistant_screen.gd",
 	"business": "res://scripts/ui/screens/business_screen.gd",
+	"combate": "res://scripts/ui/screens/combate_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",

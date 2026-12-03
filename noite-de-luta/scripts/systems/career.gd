@@ -166,6 +166,10 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if pf.history.is_empty() and pf.pre_week < -900 and pf.last_fight_week > -900:
 			pf.pre_week = pf.last_fight_week
 			pf.pre_streak = pf.streak
+	# Para o site Combate: posição no ranking e vantagem de rating de antes da luta.
+	b.result["ra"] = ra
+	b.result["rb"] = rb
+	b.result["edge"] = snappedf(fa.rating - fb.rating, 1.0)
 	Rankings.apply_result(w, b)
 	for i in 2:
 		var f := fa if i == 0 else fb
@@ -399,6 +403,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		ut.log_week()
 	Season.week(w)
 	Achievements.check(w)
+	# A edição da semana do site Combate.
+	Combate.week(w)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
 	Assistant.run(w)
 	Inbox.scan(w)

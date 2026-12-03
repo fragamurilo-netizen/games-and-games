@@ -53,7 +53,8 @@ Conforme a área:
 - Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;
   `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
-  `assistant_probe.gd` (também mostra os negócios da academia por ano).
+  `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
+  site Combate como o jogador lê).
 - Telas: `tools/design_shots.gd` com `--runner=<algum>_shots_runner` grava capturas 390x844.
 - Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
   sempre com valor padrão no `from_dict`).

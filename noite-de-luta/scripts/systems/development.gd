@@ -294,6 +294,8 @@ static func yearly_look(w: GameWorld) -> void:
 				note = "mudou a barba" if note == "" else note + " e a barba"
 		if note != "" and not f.retired and (w.is_user_fighter(f) or w.is_followed(f)):
 			w.add_news("visual", "Visual novo: %s %s." % [f.display_name(), note], [f.id])
+		if note != "" and not f.retired:
+			Combate.visual(w, f, "ambos" if note.contains(" e ") else ("barba" if note.contains("barba") else "cabelo"))
 
 
 static func _culture_guess(f: Fighter) -> String:
