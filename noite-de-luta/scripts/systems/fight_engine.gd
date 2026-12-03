@@ -599,7 +599,9 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 	_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "ctr": counter})
 	var rock_p := clampf((shock - 0.64) * 0.5, 0.0, 0.6)
 	if rng.randf() < rock_p:
-		var ko_p := clampf((shock - 1.0) * 0.45 + float(s[d]["rock"]) * 0.14 - _at(d, "coracao") / 650.0, 0.0, 0.6)
+		# Perda de consciência depende do choque, do queixo e do dano acumulado.
+		# Coragem não protege o cérebro; continua influindo na recuperação e resistência.
+		var ko_p := clampf((shock - 1.0) * 0.45 + float(s[d]["rock"]) * 0.14, 0.0, 0.6)
 		if rng.randf() < ko_p:
 			_finish(att, "KO", "nocaute (%s)" % _strike_name(kind, false, att))
 			_log(att, "fim", _ko_text(att, kind))
@@ -1117,7 +1119,10 @@ func _sub_attempt(i: int, sid: String, announced: bool = false) -> void:
 	# Chave de perna contra quem nunca treinou isso: o calcanhar estoura antes de bater.
 	if bool(info.get("leg", false)):
 		bonus += 0.03 * _tr(i, "legs") + (0.05 if _tr(o, "legs") < 0.3 else -0.03)
-	var p_lock := clampf(0.17 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
+	# O atacante também precisa sustentar a pegada. Dois exaustos não equivalem
+	# a um atacante descansado finalizando um defensor sem fôlego.
+	var squeeze_fatigue := 1.0 - float(s[i]["st"])
+	var p_lock := clampf(0.17 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
 		_beat("fin", i, {"sub": sid, "lock": false})
@@ -1133,7 +1138,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false) -> void:
 	_beat("fin", i, {"sub": sid, "lock": true})
 	if not announced:
 		_log(i, "fin", "%s encaixa um%s %s!" % [f[i].short_name(), art, name])
-	var p_tap := clampf(0.32 + (off - dfn) / 120.0 + (1.0 - float(s[o]["st"])) * 0.2 + float(s[o]["rock"]) * 0.25 - _at(o, "coracao") / 900.0, 0.06, 0.85)
+	var p_tap := clampf(0.32 - squeeze_fatigue * 0.12 + (off - dfn) / 120.0 + (1.0 - float(s[o]["st"])) * 0.2 + float(s[o]["rock"]) * 0.25 - _at(o, "coracao") / 900.0, 0.06, 0.85)
 	if rng.randf() < p_tap:
 		_finish(i, "FIN", "finalização (%s)" % name)
 		_log(i, "fim", "%s bate! Vitória de %s por finalização." % [f[o].short_name(), f[i].short_name()])

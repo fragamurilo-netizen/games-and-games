@@ -6,6 +6,7 @@ extends SceneTree
 func _initialize() -> void:
 	var n := 2000
 	var seed_v := 7
+	var only: PackedStringArray = []
 	var out := "res://imagens/1.16.0/validacao/distribuicao.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--n="):
@@ -14,10 +15,14 @@ func _initialize() -> void:
 			seed_v = int(arg.substr(7))
 		elif arg.begins_with("--out="):
 			out = arg.substr(6)
+		elif arg.begins_with("--div="):
+			only = arg.substr(6).split(",")
 	var report := {"semente": seed_v, "por_divisao": n, "versao": ProjectSettings.get_setting("application/config/version"), "divisoes": [],
 		"metodo": "Confrontos gerados de nível próximo; suplemento independente com níveis separados. Rating registrado antes da luta; faixas usam a diferença absoluta observada, não o nível pedido ao gerador."}
 	var t0 := Time.get_ticks_msec()
 	for div: Dictionary in DataDB.divisions():
+		if not only.is_empty() and not String(div["id"]) in only:
+			continue
 		var w := GameWorld.new()
 		w.rng.seed = seed_v + int(hash(div["id"]))
 		var row := {"divisao": div["id"], "n": n, "metodos": {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0}, "rating_gap": {}}

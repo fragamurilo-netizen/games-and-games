@@ -25,6 +25,7 @@ func _initialize() -> void:
 	fb = FighterGenerator.make(world, "M70", 70.0)
 	_context()
 	_feints()
+	_submission_fatigue()
 	_panel()
 	_presentation()
 	_styles_and_transitions()
@@ -100,6 +101,27 @@ func _feints() -> void:
 	check(opened[0] > opened[1], "leitura do adversário muda sucesso da finta")
 	print("Fintas com leitura alta/baixa em 200 sementes: ", opened)
 
+func _submission_fatigue() -> void:
+	# Defensor idêntico e já cansado; só o fôlego de quem tenta finalizar muda.
+	var locks := [0, 0]
+	var taps := [0, 0]
+	for tired in 2:
+		for k in 1200:
+			var e := engine(16000 + k)
+			e.begin_round()
+			e.pos = "chao"
+			e.top = 0
+			e.gpos = "costas"
+			e.s[0]["st"] = 1.0 if tired == 0 else 0.15
+			e.s[1]["st"] = 0.25
+			e._sub_attempt(0, "mata_leao")
+			locks[tired] += int(e.s[0]["total"]["sub_lock"])
+			if e.finished:
+				taps[tired] += 1
+	check(locks[0] > locks[1] and taps[0] > taps[1], "atacante cansado sustenta menos finalizações contra o mesmo defensor")
+	print("Encaixes/finalizações em 1200 tentativas, descansado/exausto: ", locks, " / ", taps)
+
+
 func _panel() -> void:
 	var before := world.rng.state
 	var panel := FightJudges.panel(91)
@@ -158,6 +180,14 @@ func _presentation() -> void:
 	for k in 900:
 		stage._record(1.0 / 30)
 	check(stage._hist.size() <= 160 and stage._history_seconds < 4.24, "replay com memória limitada")
+	stage.announce(false)
+	check(stage._ann_on, "anúncio pode esperar a interrupção na fila")
+	var medical := {"r": 1, "t": 300.0, "type": "fim", "side": 0, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1, "m": "TKO", "medical": true}
+	stage._start(medical)
+	check(stage._method == "medical" and stage._slowmo <= 0.0, "interrupção médica sem queda de nocaute")
+	stage._end_t = 4.0
+	stage._tick_announce(0.1)
+	check(stage._ann >= 0.0, "anúncio médico não se perde na fila")
 	stage.free()
 
 func _styles_and_transitions() -> void:

@@ -611,6 +611,8 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"fim_round":
 			_between = true
 			_bt = 0.0
+		"medico":
+			_medical_side = side
 		"clinch":
 			_plum = side if bool(b.get("plum", false)) else -1
 		"solta":
@@ -1039,7 +1041,9 @@ func _animate_ref(dt: float) -> void:
 			if pa < 0.44:
 				var inspecting := 0 if pa < 0.22 else 1
 				var athlete: Rig2D = rigs[inspecting]
-				tx = athlete.px + (1.2 if inspecting == 0 else -1.2)
+				tx = athlete.px + (2.4 if inspecting == 0 else -2.4)
+				# A revista é um corte de apresentação em cada portão, antes da encarada.
+				ref.px = tx
 				p.merge({"torso": 18.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 72.0, "fa_e": 40.0}, true)
 		if up > 0.0:
 			p.merge({"na_s": lerpf(float(p.get("na_s", 12.0)), lerpf(165.0, 75.0, chop), up), "na_e": 5.0, "fa_s": 20.0, "torso": 6.0 + 14.0 * chop}, true)
@@ -1070,6 +1074,9 @@ func _animate_ref(dt: float) -> void:
 		tx = mid + off * 0.6
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
 	var dirt := signf(mid - ref.px)
+	if _intro_p() >= 0.0 and _intro_p() < 0.44:
+		var inspected := 0 if _intro_p() < 0.22 else 1
+		dirt = signf((rigs[inspected] as Rig2D).px - ref.px)
 	if _ended and _winner >= 0 and not (type == "fim" and pa < 0.7):
 		dirt = signf((rigs[_winner] as Rig2D).px - ref.px)
 		if _ann > 0.0:
@@ -1082,6 +1089,13 @@ func _animate_ref(dt: float) -> void:
 	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-8.0 * dt))
 	ref.px = lerpf(ref.px, tx, 1.0 - exp(-(4.0 if _ended else 2.2) * dt))
 	ref.step_feet(dt)
+	if _intro_p() >= 0.0 and _intro_p() < 0.44:
+		var inspected := 0 if _intro_p() < 0.22 else 1
+		var phase := fposmod(_intro_p(), 0.22) / 0.22
+		var weight := smoothstep(0.26, 0.35, phase) * (1.0 - smoothstep(0.60, 0.68, phase))
+		var who := {"T": ref, "B": rigs[inspected]}
+		SubScenes.apply_grab(who, ["T", "na", "B", "na_wr", 0.0, 0.0, 1.0], 1.0, weight)
+		SubScenes.apply_grab(who, ["T", "fa", "B", "chest", 0.0, 0.0, 1.0], 1.0, weight)
 
 
 func _animate(dt: float) -> void:
@@ -1369,7 +1383,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if _corner_on() and replay.is_empty():
 		# Intervalo: abre enquanto eles vão para os cantos, depois corta de um canto para o outro.
 		_bt += delta
-		var want := -1 if _bt < 0.8 else int((_bt - 0.8) / 3.8) % 2
+		var want := _medical_side if _medical_side >= 0 else (-1 if _bt < 0.8 else int((_bt - 0.8) / 3.8) % 2)
 		if want != _focus:
 			_focus = want
 			snap = snap or want >= 0
@@ -1397,6 +1411,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 			# Braços para o alto na comemoração.
 			for k: String in ["na_wr", "fa_wr"]:
 				top = maxf(top, -(j[k] as Vector2).y + 0.4)
+	if _corner_on() or (_method == "medical" and _ann <= 0.2):
+		# O enquadramento do atleta sentado também precisa incluir quem o atende em pé.
+		top = maxf(top, 8.3)
 	if _caption_t > 0.0 and _caption != "" and not _ended:
 		# Folga em cima para a faixa da legenda não tampar o rosto de ninguém.
 		top += 0.7
@@ -3031,6 +3048,8 @@ func _draw() -> void:
 			draw_rect(Rect2(sx - _U * 0.62, top - _U * 0.16, _U * 1.24, _U * 0.2), Color((UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE).darkened(0.35), sd))
 	var seen := size.x / maxf(1.0, _U) * 0.5 + 2.0
 	for c: Rig2D in coaches:
+		if _medical_side >= 0 and c == coaches[_medical_side]:
+			continue
 		if absf(c.px - _cam) < seen:
 			var uc := _U * 0.9
 			c.draw(self, ox + c.px * (_U - uc), _ground - _U * 0.36, uc)
@@ -3039,7 +3058,11 @@ func _draw() -> void:
 		doctor.dir = patient.dir * -1.0
 		doctor.px = patient.px + patient.dir * 1.5
 		doctor.pose.merge({"torso": 28.0, "crouch": 0.45, "na_s": 88.0, "na_e": 26.0, "head": 12.0}, true)
-		doctor.draw(self, ox, _ground - _U * 0.2, _U * 0.94)
+		var who := {"T": doctor, "B": patient}
+		SubScenes.apply_grab(who, ["T", "na", "B", "head", 0.0, 0.1, 1.0], 1.0, 1.0)
+		SubScenes.apply_grab(who, ["T", "fa", "B", "chin", 0.0, 0.0, 1.0], 1.0, 1.0)
+		var ud := _U * 0.94
+		doctor.draw(self, ox + doctor.px * (_U - ud), _ground - _U * 0.2, ud)
 	if _intro_p() >= 0.135 and _intro_p() < 0.55:
 		var ua := _U * 0.84
 		announcer.draw(self, ox, _ground - _U * 0.65, ua)
