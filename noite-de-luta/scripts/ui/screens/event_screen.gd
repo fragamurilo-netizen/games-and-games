@@ -28,6 +28,8 @@ func refresh() -> void:
 	hh.add_child(tl)
 	hh.add_child(UIKit.label(Fmt.plural(lst.size(), "luta", "lutas"), "H3"))
 	head.add_child(hh)
+	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
+	head.add_child(UIKit.label(broadcast, "Meta"))
 	head.add_child(UIKit.label("%s, %s · %s" % [ev.city, DataDB.nation_name(ev.nation), w.weeks_from_now(ev.week)], "Small", true))
 	c.add_child(UIKit.card_panel(head))
 	if lst.is_empty():

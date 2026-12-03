@@ -12,7 +12,7 @@ extends RefCounted
 ## e braços para os lados (0 = normal), zz tira o corpo todo do plano (para não embolar no chão) e
 ## tw gira ombros e quadril (graus; + leva o lado de trás para a frente, como na direita e no chute).
 
-const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag"]
+const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth"]
 ## Comprimentos em U (U = tamanho da cabeça).
 const L_TORSO := 2.55
 const L_NECK := 0.35
@@ -95,6 +95,7 @@ var gasp := 0.0
 var sheen := 0.0
 var eye_col := Color(0.25, 0.15, 0.08)
 var glove_blood := 0.0
+var _damage_alpha := 1.0
 ## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
 var belt := 0.0
 ## Castigo acumulado na luta (0 a 1): coxa da frente (chutes baixos) e costela.
@@ -313,7 +314,7 @@ func rear() -> String:
 func stance() -> Dictionary:
 	var p := _stance_raw()
 	# De pé nada fica do chão: sem isto quem levantava continuava "sentado" (sem plantar os pés).
-	for k: String in ["sit", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag"]:
+	for k: String in ["sit", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth"]:
 		if not p.has(k):
 			p[k] = 0.0
 	if lead() == "f":
@@ -594,7 +595,10 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			# De planta inteira na lona, apontando para a frente; com o calcanhar levantado a bola
 			# do pé fica na lona. No ar o pé segue a canela.
 			var toe := an + td * 0.55 * Uh
-			if lift <= 0.0 and h < 0.5 and fwd > 0.0 and (h < 0.1 or toe.y > ground_y - 0.12 * Uh):
+			# Com apoio integral, o antepé continua na lona mesmo enquanto o calcanhar
+			# pivota. A orientação bruta da canela não pode soltar esse contato.
+			var full_contact := wp > 0.999 and float(feet_up[side]) < 0.001 and float(feet_tap[side]) < 0.001
+			if lift <= 0.0 and h < 0.5 and fwd > 0.0 and (full_contact or h < 0.1 or toe.y > ground_y - 0.12 * Uh):
 				var hh := clampf(h, 0.0, 0.5)
 				var flat := Vector2(dir * sqrt(0.55 * 0.55 - hh * hh), hh) / 0.55
 				td = td.lerp(flat, fwd).normalized()
@@ -1150,7 +1154,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 			next_cols.fill(Color.TRANSPARENT)
 		for i in n:
 			var t := _tt[i]
-			if key == "tronco" and _cl[i] != skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35):
+			if key == "tronco" and _cl[i] != skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35 * _damage_alpha):
 				continue
 			var v := (2.56 - t) / 2.08 if key == "tronco" else t / (L_UARM + L_FARM if first == 4 else L_THIGH + L_SHIN)
 			var y := (24.5 + surface_row * 192.0 + clampf(v, 0, 1) * 191.0) / SHADE_H
@@ -1252,6 +1256,7 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 ## 3 só o braço near, 4 só a perna near, 5 tudo menos o braço e a perna near, 6 só o braço far,
 ## 7 só a perna far. As finalizações montam a cena em camadas com isso.
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0) -> void:
+	_damage_alpha = AppSettings.damage_scale()
 	var j := joints(origin_x, ground_y, U)
 	var Uh: float = j["U"]
 	_prep()
@@ -1297,7 +1302,7 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 
 func _pass(j: Dictionary, layer: int) -> void:
 	var Uh: float = j["U"]
-	var sk := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35)
+	var sk := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35 * _damage_alpha)
 	var hip: Vector2 = j["hip"]
 	var neck: Vector2 = j["neck"]
 	var tdir := (neck - hip).normalized()
@@ -1383,7 +1388,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		return
 	Uh *= hand_size
 	# Luva de MMA: faixa do córner no punho, almofada nos nós dos dedos, dedos e polegar de fora.
-	var gc := glove.lerp(Color(0.42, 0.03, 0.03), clampf(glove_blood, 0.0, 0.8) * 0.6)
+	var gc := glove.lerp(Color(0.42, 0.03, 0.03), clampf(glove_blood, 0.0, 0.8) * 0.6 if AppSettings.injuries == 0 else 0.0)
 	gc = _tone(gc, dim)
 	var cuff := _tone(corner, dim * 0.95)
 	_cquad(PackedVector2Array([wr - fd * Uh * 0.2 + fn * Uh * 0.2, wr + fd * Uh * 0.03 + fn * Uh * 0.22, wr + fd * Uh * 0.03 - fn * Uh * 0.21, wr - fd * Uh * 0.2 - fn * Uh * 0.19]), cuff)
@@ -1497,14 +1502,14 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(1.86, 0.55), ta * 0.14, tx * 0.13, Color(0.85, 0.32, 0.26, 0.14 * dim), 8)
 		_rim(0.95, 1.72, ra, Uh * 0.11)
 		_rim(2.0, 3.45, ra, Uh * 0.1)
-	if _ol <= 0.0 and not is_ref and leg_dmg > 0.1 and side.begins_with(lead()):
+	if _ol <= 0.0 and not is_ref and _damage_alpha > 0.0 and leg_dmg > 0.1 and side.begins_with(lead()):
 		# Coxa castigada pelos chutes baixos: vermelhão que cresce e escurece.
 		var along := (kn - hip).normalized() * Uh
 		var across := Vector2(-along.y, along.x)
-		var da := clampf((leg_dmg - 0.1) * 0.8, 0.0, 0.6) * (1.0 if near else 0.75)
+		var da := _damage_alpha * clampf((leg_dmg - 0.1) * 0.8, 0.0, 0.6) * (1.0 if near else 0.75)
 		_ov(_at(1.05, 0.15), along * (0.36 + 0.2 * leg_dmg), across * (0.2 + 0.08 * leg_dmg), 12, Color(0.78, 0.14, 0.12, da * 0.75))
 		if leg_dmg > 0.5:
-			_ov(_at(1.15, 0.25), along * 0.22, across * 0.13, 10, Color(0.42, 0.08, 0.2, (leg_dmg - 0.5) * 0.9 * (1.0 if near else 0.75)))
+			_ov(_at(1.15, 0.25), along * 0.22, across * 0.13, 10, Color(0.42, 0.08, 0.2, (leg_dmg - 0.5) * _damage_alpha * 0.9 * (1.0 if near else 0.75)))
 	if _ol <= 0.0 and not is_ref:
 		# Osso do tornozelo, luz no peito do pé e as divisas dos dedos.
 		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.5 * dim)
@@ -1547,7 +1552,9 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 			while i < ts.size() - 2 and ts[i + 1] < t:
 				i += 1
 			var k := clampf((t - ts[i]) / maxf(0.0001, ts[i + 1] - ts[i]), 0.0, 1.0)
-			var g := float(row[1]) * Uh
+			# Barra responde à rotação e respiração, sem alterar quadril ou contato dos pés.
+			var cloth := float(pose.get("cloth", 0.0)) * smoothstep(0.2, 0.9, t) * (0.25 if fem or kit_cut == "sunga" else 1.0)
+			var g := (float(row[1]) + cloth) * Uh
 			var pad := (0.012 if fem else 0.025) * Uh
 			_row(hip + seg * t, n, lerpf(fr[i], fr[i + 1], k) * g + pad, lerpf(bk[i], bk[i + 1], k) * g + pad, trim if int(row[2]) == 1 and kit_band else shorts, t)
 	_emit(side + "c", dim, 0.45 if dim >= 1.0 else 0.0, maxf(1.0, Uh * 0.03))
@@ -1664,13 +1671,13 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		for q in 3:
 			var ry := 1.5 - 0.15 * float(q)
 			_soft(PackedVector2Array([_at(ry, clampf(ou - 0.02, -0.9, 0.9)), _at(ry - 0.07, clampf(ou - 0.2, -0.9, 0.9))]), Color(soft, soft.a * 0.7), Uh * 0.08, _at(ry - 0.5, ou - 0.1))
-	if body_dmg > 0.12:
+	if body_dmg > 0.12 and _damage_alpha > 0.0:
 		# Costela marcada pelos golpes no corpo.
-		var ba := clampf((body_dmg - 0.12) * 0.7, 0.0, 0.5)
+		var ba := _damage_alpha * clampf((body_dmg - 0.12) * 0.7, 0.0, 0.5)
 		var bu := clampf(uc - 0.4, -0.75, 0.75)
 		_glow(_at(1.22, bu), tn * Uh * (0.30 + 0.1 * body_dmg), tdir * Uh * (0.38 + 0.12 * body_dmg), Color(0.70, 0.14, 0.12, ba))
 		if body_dmg > 0.55:
-			_glow(_at(1.3, bu), tn * Uh * 0.14, tdir * Uh * 0.2, Color(0.42, 0.08, 0.2, (body_dmg - 0.55) * 0.8))
+			_glow(_at(1.3, bu), tn * Uh * 0.14, tdir * Uh * 0.2, Color(0.42, 0.08, 0.2, (body_dmg - 0.55) * 0.8 * _damage_alpha))
 	if uc > 1.05:
 		# De costas para a câmera: dorsal, escápula, trapézio e o sulco da coluna.
 		_soft(PackedVector2Array([_at(1.98, -0.2), _at(1.45, -0.58), _at(0.95, -0.7)]), mc, Uh * 0.22, _at(1.2, 0.3))
@@ -1705,7 +1712,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			for q in 4:
 				var ty := 1.42 - 0.11 * float(q)
 				_ln(_at(ty, clampf(tu - 0.3, -0.8, 0.45)), _at(ty - 0.03, clampf(tu - 0.02 - 0.05 * float(q % 2), -0.8, 0.7)), Color(tc, 0.42), tl)
-	if cut > 0.8:
+	if cut > 0.8 and AppSettings.injuries == 0:
 		_ln(_at(2.4, minf(0.8, uc)), _at(1.75, minf(0.9, uc + 0.1)), Color(0.55, 0.03, 0.03, clampf(cut - 0.7, 0.0, 0.7)), maxf(1.0, Uh * 0.1))
 
 
@@ -2052,12 +2059,12 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
-	if bruise > 0.25:
-		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise))
-	if cut > 0.0:
+	if bruise > 0.25 and _damage_alpha > 0.0:
+		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise * _damage_alpha))
+	if cut > 0.0 and _damage_alpha > 0.0:
 		var start := T * wound
-		var length := clampf(bleed, 0.0, 1.0) * (0.39 + 0.24 * minf(cut, 1.2))
-		var mark := Color(0.40, 0.09, 0.105, minf(0.83, 0.4 + cut * 0.3))
+		var length := (clampf(bleed, 0.0, 1.0) if AppSettings.injuries == 0 else 0.0) * (0.39 + 0.24 * minf(cut, 1.2))
+		var mark := Color(0.40, 0.09, 0.105, minf(0.83, 0.4 + cut * 0.3) * _damage_alpha)
 		_glow(start, X * 0.17, Y * 0.09, mark)
 		_ln(start - X*0.10, start + X*0.08 + Y*0.025, mark.darkened(0.4), maxf(0.65, r*0.048))
 		if length > 0.025:

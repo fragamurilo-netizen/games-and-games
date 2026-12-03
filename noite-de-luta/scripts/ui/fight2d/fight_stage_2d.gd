@@ -17,11 +17,11 @@ extends Control
 const ARENA := 15.0 ## meia largura do octógono, em U
 const GAP := [5.4, 4.3, 3.3] ## distância entre as cinturas por distância do motor (longa, média, curta)
 ## Duração base de cada lance, em segundos de tela.
-const DUR := {"golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
+const DUR := {"finta": 0.46, "medico": 1.8, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6}
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
-const INTRO_S := 6.6
+const INTRO_S := 8.4
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
 const STARE_X := 1.3
 ## Encarada de quem brigou na coletiva: mais perto, peito estufado, e ninguém toca as luvas.
@@ -369,6 +369,12 @@ var _ann_said := false
 var _info: Array = []
 ## Nome que vai pintado na lona (a tela põe o do evento).
 var logo := "NOITE DE LUTA"
+var production := 1 # ginásio, arena, grande evento
+var announcer: Rig2D
+var doctor: Rig2D
+var _record_tick := 0.0
+var _history_seconds := 0.0
+var _medical_side := -1
 ## Intervalo no canto (só na vista 2D): tempo de intervalo, os técnicos e quanto cada um já sentou.
 var coaches: Array = []
 var _bt := 0.0
@@ -418,6 +424,18 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_rng.seed = hash(fa.id * 7919 + fb.id)
 	ref = Rig2D.referee(_rng)
 	ref.plant = true
+	announcer = Rig2D.referee(_rng)
+	announcer.shirt = Color("#1C2028")
+	announcer.shorts = Color("#12141A")
+	announcer.hand = announcer.skin
+	announcer.pose = _relaxed(announcer)
+	announcer.pose.merge({"na_s": 76.0, "na_e": 125.0, "fa_s": 35.0, "fa_e": 70.0}, true)
+	announcer.px = -3.0
+	doctor = Rig2D.referee(_rng)
+	doctor.shirt = Color("#DCE5E6")
+	doctor.shorts = Color("#24545C")
+	doctor.hand = Color("#C9E1ED")
+	doctor.pose = _relaxed(doctor)
 	for i in 170:
 		_crowd.append(Vector3(_rng.randf_range(-40.0, 40.0), _rng.randf(), _rng.randf()))
 	_crowd.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y < b.y)
@@ -433,6 +451,26 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.plant = true
 		c.reset_feet()
 		coaches.append(c)
+
+
+## Produção visual acompanha a organização; nenhuma escolha consome RNG da carreira.
+func set_event(w: GameWorld, ev: FightEvent) -> void:
+	if ev == null:
+		return
+	production = production_for(w, ev)
+	if ev.name.rstrip("0123456789 ") != "":
+		logo = ev.name.rstrip("0123456789 ").to_upper()
+	_bake_key = Vector2.ZERO
+
+
+static func production_for(w: GameWorld, ev: FightEvent) -> int:
+	if ev.tier == 0:
+		return 0
+	if ev.tier == 1:
+		return 1
+	if w.is_president() and w.user_team() != null:
+		return 2 if w.user_team().reputation >= 65.0 or ev.ppv else 1
+	return 2
 
 
 ## Altura do palco: maior nas telas altas, para os lutadores aparecerem grandes.
@@ -540,6 +578,11 @@ func _damage_state(b: Dictionary) -> void:
 func _apply_state(b: Dictionary, silent: bool) -> void:
 	var was_cage := bool(st.get("cage", false))
 	st = {"pos": String(b["pos"]), "g": String(b["g"]), "top": int(b["top"]), "cage": bool(b["cage"]), "dist": int(b["dist"])}
+	for field: String in ["space", "move", "mover"]:
+		if b.has(field):
+			st[field] = b[field]
+	if b.has("stamina"):
+		stamina = b["stamina"].duplicate()
 	var type := String(b["type"])
 	var side := int(b["side"])
 	if silent or type not in ["golpe", "gnp"] or not bool(b.get("hit", false)):
@@ -558,6 +601,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			if int(b.get("n", 1)) > 1:
 				_stat = [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
 			_between = false
+			_medical_side = -1
 			_ended = false
 			_replayed = false
 			_cx = 0.0
@@ -574,7 +618,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"fim":
 			_ended = true
 			_winner = side
-			_method = String(b.get("m", ""))
+			_method = "medical" if b.get("medical", false) else String(b.get("m", ""))
 	if silent and type == "fim":
 		_caption_for(b)
 
@@ -622,6 +666,11 @@ func _start(b: Dictionary) -> void:
 		"fim_round":
 			_say("FIM DO ROUND %d" % int(b.get("n", 1)), 1.3)
 			_sound("gongo", -8.0)
+		"medico":
+			_medical_side = int(b["side"])
+			_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
+		"finta":
+			_say("FINTA" if b.get("ok", false) else "BOA LEITURA", 0.8)
 		"aviso":
 			_say("O árbitro pede ação no chão.", 1.3)
 		"levanta":
@@ -681,6 +730,9 @@ func _begin_sub(b: Dictionary) -> void:
 
 
 func _caption_for(b: Dictionary) -> void:
+	if b.get("medical", false):
+		_say("O médico interrompe a luta." if _medical_side >= 0 else "FIM DE LUTA", 99.0)
+		return
 	var m := String(b.get("m", ""))
 	_say({"KO": "NOCAUTE!", "TKO": "NOCAUTE TÉCNICO!", "FIN": "FINALIZAÇÃO!"}.get(m, "FIM DE LUTA"), 99.0, true)
 
@@ -763,7 +815,12 @@ func _process(delta: float) -> void:
 	_kick = clampf(_kick + _kick_v * delta, -0.5, 0.5)
 	_caption_t -= delta
 	_tick_fx(delta)
-	_record(dt)
+	# Histórico em 30 amostras/s, limitado a 4,2 s; a animação segue a taxa da tela.
+	_record_tick += dt
+	if _record_tick >= 1.0 / 30.0 or _hist.is_empty():
+		if is_visible_in_tree():
+			_record(_record_tick)
+		_record_tick = 0.0
 	queue_redraw()
 
 
@@ -844,15 +901,10 @@ func _record(dt: float) -> void:
 	for r: Rig2D in rigs:
 		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink])
 	_hist.append(fr)
-	var total := 0.0
-	var cut_at := 0
-	for i in range(_hist.size() - 1, -1, -1):
-		total += float((_hist[i] as Dictionary)["dt"])
-		if total > 4.2:
-			cut_at = i
-			break
-	if cut_at > 0:
-		_hist = _hist.slice(cut_at)
+	_history_seconds += dt
+	while _hist.size() > 1 and (_history_seconds - float(_hist[0]["dt"]) > 4.2 or _hist.size() > 160):
+		_history_seconds -= float(_hist.pop_front()["dt"])
+
 
 
 ## O replay toca o nocaute duas vezes: o lance inteiro a 0,5× e depois o golpe final a 0,22×, de
@@ -984,6 +1036,11 @@ func _animate_ref(dt: float) -> void:
 		if intro_on:
 			tx = 0.0
 			p = _relaxed(ref)
+			if pa < 0.44:
+				var inspecting := 0 if pa < 0.22 else 1
+				var athlete: Rig2D = rigs[inspecting]
+				tx = athlete.px + (1.2 if inspecting == 0 else -1.2)
+				p.merge({"torso": 18.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 72.0, "fa_e": 40.0}, true)
 		if up > 0.0:
 			p.merge({"na_s": lerpf(float(p.get("na_s", 12.0)), lerpf(165.0, 75.0, chop), up), "na_e": 5.0, "fa_s": 20.0, "torso": 6.0 + 14.0 * chop}, true)
 	elif type == "balanca":
@@ -1276,6 +1333,8 @@ func _shot() -> Array:
 	if not replay.is_empty():
 		return [1.12, 0.06] if replay_take() == 0 else [1.32, 0.17]
 	if _focus >= 0:
+		if _intro_p() >= 0 and fposmod(_intro_p(), 0.22) < 0.14:
+			return [1.12, 0.0]
 		return [1.34, 0.0] if _between else [1.24, 0.13]
 	if _staring():
 		return [1.9, 0.34]
@@ -1356,7 +1415,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var cx := (x0 + x1) * 0.5
 	if _focus >= 0:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
-		cx += (3.0 if _focus == 0 else -3.0)
+		cx += (1.4 if _focus == 0 else -1.4)
 	if snap:
 		_vz_t = z
 		_vz = z
@@ -1613,6 +1672,11 @@ func _base(s: Dictionary) -> Array:
 	else:
 		gap += sin(_time * 0.9) * 0.3
 	var target_cx := sin(_time * 0.17) * 3.0 + (float(r0.manner["press"]) - float(r1.manner["press"])) * 3.2
+	if s.has("space"):
+		target_cx = float(s["space"]) * (ARENA - 4.5)
+		if s.get("move", "") == "circular":
+			# Arco curto projetado de lado: não simula um giro de câmera 3D.
+			target_cx += sin(_time * 0.8) * 0.45
 	if bool(s["cage"]):
 		target_cx = _cage_side * (ARENA - 1.4 - gap * 0.5)
 	_cx = lerpf(_cx, target_cx, 0.02)
@@ -1679,8 +1743,12 @@ func _intro_base(p: float) -> Array:
 		var pose := Rig2D.blend(warm, r.stance(), guard)
 		var tch := 0.0 if heated else touch
 		_mix(pose, _resolve(r, -sgn, {"La_s": 80.0, "La_e": 6.0, "torso": 10.0, "head": 4.0}), tch)
+		var entry_p := (p - float(i) * 0.22) / 0.22
+		var inspection := smoothstep(0.30, 0.38, entry_p) * (1.0 - smoothstep(0.58, 0.64, entry_p))
+		_mix(pose, {"na_s": 85.0, "na_e": 8.0, "fa_s": 80.0, "fa_e": 10.0, "torso": 0.0, "y": 0.0}, inspection)
 		poses[i] = pose
-		var x := lerpf(CORNER_X, STARE_X_HOT if heated else STARE_X, walk)
+		var entry_x := lerpf(ARENA + 1.2, CORNER_X, smoothstep(0.0, 0.30, entry_p))
+		var x := lerpf(entry_x, STARE_X_HOT if heated else STARE_X, walk)
 		x = lerpf(x, GAP[1] * 0.5 + 0.3 * tch, back)
 		pxs[i] = sgn * x
 	return [poses, pxs, [1.0, -1.0]]
@@ -1799,7 +1867,7 @@ func _end_pose(s: Dictionary) -> Array:
 ## Pede o anúncio do vencedor. `belt`: ele sai com o cinturão; `caption`: a frase do locutor
 ## ("E AINDA CAMPEÃO!"), vazia fora das lutas de cinturão. Espera a comemoração e o replay.
 func announce(belt: bool, caption: String = "") -> void:
-	if _winner < 0 or _ann_on:
+	if _ann_on:
 		return
 	_ann_on = true
 	_ann_belt = belt
@@ -1822,7 +1890,7 @@ func decision(side: int) -> void:
 
 
 func _tick_announce(dt: float) -> void:
-	if not _ann_on or not replay.is_empty() or _end_t < 3.4:
+	if not _ann_on or _winner < 0 or not replay.is_empty() or _end_t < 3.4:
 		return
 	if _ann < 0.0:
 		_ann = 0.0
@@ -1868,6 +1936,8 @@ func _announce_pose(raw: Array) -> Array:
 
 
 func _celebrate(s: Dictionary) -> Array:
+	if _method == "medical" and _ann <= 0.0:
+		return _corner_base()
 	if _method in ["DEC", "EMP"] and _ann <= 0.0:
 		# Decisão: os dois esperam os cartões lado a lado, olhando para o árbitro.
 		var wait := [_relaxed(rigs[0]), _relaxed(rigs[1])]
@@ -1959,6 +2029,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var p: Dictionary = poses[i]
+		p["cloth"] = sin(_time * 4.8 + float(i)) * 0.014 + sin(deg_to_rad(float(p.get("tw", 0.0)))) * 0.018
 		var m: Dictionary = r.manner
 		var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
 		var tempo := float(m["tempo"]) * (1.0 - 0.3 * tired)
@@ -2258,6 +2329,14 @@ func _overlay(s: Dictionary, out: Array) -> void:
 	var rd: Rig2D = rigs[d]
 	var pos := String(s["pos"])
 	match type:
+		"finta":
+			var pulse := sin(PI * clampf(p, 0.0, 1.0))
+			_add(pa, _resolve(ra, float(dirs[a]), {"La_s": 18.0, "La_e": -24.0, "tw": 9.0, "crouch": 0.11, "x": 0.12}), pulse)
+			if b.get("ok", false):
+				_add(pd, {"na_s": 12.0, "fa_s": 10.0, "head": -5.0, "x": -0.10}, pulse)
+		"estudo":
+			if b.get("move", "") == "circular":
+				_add(pa, {"tw": 8.0, "head": -4.0}, sin(PI * clampf(p, 0.0, 1.0)))
 		"golpe":
 			var k := String(b.get("k", "jab"))
 			if pos == "chao":
@@ -2418,6 +2497,8 @@ func _overlay(s: Dictionary, out: Array) -> void:
 ## esquiva e rola, o tailandês recua o tronco e apara com a canela, o karateca sai do alcance, o
 ## capoeirista desce na esquiva, o lutador de chão muda de nível.
 func _defense(b: Dictionary, rd: Rig2D) -> String:
+	if b.has("def"):
+		return String(b["def"])
 	var z := String(b.get("z", "head"))
 	var k := String(b.get("k", ""))
 	var n := int(float(b.get("t", 0.0)) * 7.0 + float(k.length()))
@@ -2928,6 +3009,8 @@ func _draw() -> void:
 	var ox := _origin_x()
 	# Sangue na lona.
 	for stn: Dictionary in stains:
+		if AppSettings.injuries != 0:
+			break
 		var sp := Vector2(ox + float(stn["x"]) * _U, _ground - _U * 0.55 + float(stn["z"]) * _U * 0.5)
 		var sw := float(stn["w"]) * _U
 		draw_colored_polygon(Rig2D._oval(sp, Vector2(sw, 0), Vector2(0, sw * 0.3), 12), Color(0.45, 0.03, 0.04, 0.55))
@@ -2951,6 +3034,19 @@ func _draw() -> void:
 		if absf(c.px - _cam) < seen:
 			var uc := _U * 0.9
 			c.draw(self, ox + c.px * (_U - uc), _ground - _U * 0.36, uc)
+	if _medical_side >= 0 and (_between or _method == "medical") and _ann <= 0.2:
+		var patient: Rig2D = rigs[_medical_side]
+		doctor.dir = patient.dir * -1.0
+		doctor.px = patient.px + patient.dir * 1.5
+		doctor.pose.merge({"torso": 28.0, "crouch": 0.45, "na_s": 88.0, "na_e": 26.0, "head": 12.0}, true)
+		doctor.draw(self, ox, _ground - _U * 0.2, _U * 0.94)
+	if _intro_p() >= 0.135 and _intro_p() < 0.55:
+		var ua := _U * 0.84
+		announcer.draw(self, ox, _ground - _U * 0.65, ua)
+		var aj := announcer.joints(ox, _ground - _U * 0.65, ua)
+		var mic: Vector2 = aj["na_wr"]
+		draw_line(mic, mic + Vector2(0, -ua * 0.35), Color("#444750"), maxf(2.0, ua * 0.09))
+		draw_circle(mic + Vector2(0, -ua * 0.35), ua * 0.12, Color("#121318"))
 	var order := [0, 1]
 	var layered := -1
 	if String(st["pos"]) == "chao" and not _ended:
@@ -2980,6 +3076,7 @@ func _draw() -> void:
 			rg.draw(self, ox, _ground + float(rg.pose.get("zz", 0.0)) * _U * 0.35, _U, 1 if i == layered else 0)
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(self, ox, _ground, _U, 2)
+	_draw_treatment(ox)
 	_draw_trail(ox)
 	_draw_fx(ox)
 	_draw_front_fence(w, h)
@@ -3014,10 +3111,30 @@ func _draw() -> void:
 		var blink := 0.6 + 0.4 * sin(_rt * 12.0)
 		var ty := bar * 0.5
 		draw_circle(Vector2(14 + _U * 0.2, ty), _U * 0.18, Color(0.9, 0.1, 0.1, blink))
-		var lbl := "REPLAY" if replay_take() == 0 else I18n.t("REPLAY · CÂMERA LENTA")
+		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
 	_draw_plates(w, h)
 	_draw_caption(w, h)
+
+
+## Gelo na nuca e gaze sobre o corte; o dano clínico continua no motor.
+func _draw_treatment(ox: float) -> void:
+	if not _corner_on() or _bt < 1.7:
+		return
+	for i in 2:
+		if float(_seated[i]) < 0.8:
+			continue
+		var athlete: Rig2D = rigs[i]
+		var j := athlete.joints(ox, _ground, _U)
+		var neck: Vector2 = j["neck"]
+		var ice := neck + Vector2(-athlete.dir * _U * 0.28, _U * 0.1)
+		draw_colored_polygon(Rig2D._oval(ice, Vector2(_U * 0.28, 0), Vector2(0, _U * 0.18), 8), Color("#BDD6E0"))
+		if athlete.cut > 0.25 and AppSettings.injuries < 2:
+			var head: Vector2 = j["head"]
+			draw_rect(Rect2(head + Vector2(athlete.dir * _U * 0.2, -_U * 0.15), Vector2(_U * 0.16, _U * 0.12)), Color("#EEEAE1"))
+		# Garrafa e balde ficam ao lado do banco, longe dos pés.
+		var foot := Vector2(ox + athlete.px * _U - athlete.dir * _U, _ground)
+		draw_rect(Rect2(foot - Vector2(_U * 0.12, _U * 0.5), Vector2(_U * 0.24, _U * 0.5)), Color("#96BCC6"))
 
 
 ## Tamanho de fonte que faz o texto caber em `maxw`.
@@ -3070,7 +3187,8 @@ func _draw_plates(w: float, h: float) -> void:
 			var a0 := 0.02 if i == 0 else 0.24
 			var a1 := 0.22 if i == 0 else 0.44
 			var info: Dictionary = _info[i]
-			var tag := ("CANTO VERMELHO" if i == 0 else "CANTO AZUL")
+			var ep := (p - float(i) * 0.22) / 0.22
+			var tag := I18n.t("CAMINHADA") if ep < 0.30 else (I18n.t("REVISTA") if ep < 0.64 else I18n.t("APRESENTAÇÃO"))
 			if String(info["nick"]) != "":
 				tag += "  ·  “%s”" % String(info["nick"])
 			_plate(w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)), tag, String(info["name"]), String(info["sub"]))
@@ -3145,7 +3263,8 @@ func _bake_arena(w: float, h: float) -> void:
 	var ring: Array = []
 	for i in 8:
 		ring.append(Vector2.RIGHT.rotated(TAU * float(i) / 8.0))
-	for c: Vector3 in _crowd:
+	for crowd_index in [65, 115, 170][production]:
+		var c: Vector3 = _crowd[crowd_index]
 		var dpt := c.y
 		var lay: Array = _crowd_layers[mini(2, int(dpt * 3.0))]
 		var pts: PackedVector2Array = lay[0]
@@ -3226,7 +3345,7 @@ func _draw_arena(w: float, h: float) -> void:
 	_view()
 	# Flashes das câmeras: poucos na luta morna, muitos quando o ginásio levanta.
 	for f: Array in _flashes:
-		if fmod(float(f[2]) * 97.0 + _fclock, 9.0) < 0.06 + 0.07 * _hype:
+		if production > 0 and fmod(float(f[2]) * 97.0 + _fclock, 9.0) < 0.06 + 0.07 * _hype:
 			var fp0: Vector2 = f[0]
 			var fx := fposmod(fp0.x + float(offs[int(f[3])]) + _U * 2.0, period) - _U * 2.0
 			draw_circle(Vector2(fx, fp0.y), float(f[1]) * 0.75, Color(1, 1, 1, 0.25))
@@ -3237,14 +3356,15 @@ func _draw_arena(w: float, h: float) -> void:
 		PackedColorArray([Color(0.02, 0.03, 0.05, 0.75), Color(0.02, 0.03, 0.05, 0.75), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
 	var truss_y := h * 0.035
 	var beam_c := PackedColorArray([Color(1.0, 0.96, 0.86, 0.075), Color(1.0, 0.96, 0.86, 0.075), Color(1.0, 0.96, 0.86, 0.0), Color(1.0, 0.96, 0.86, 0.0)])
-	for i in 5:
-		var lx := w * 0.5 + (float(i) - 2.0) * _U * 4.6 - _cam * _U * 0.12
-		var spread := _U * (3.4 + 0.6 * absf(float(i) - 2.0))
-		var tx := cx + (float(i) - 2.0) * _U * 2.2
+	var lamps: int = [2, 3, 5][production]
+	for i in lamps:
+		var lx := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
+		var spread := _U * (3.4 + 0.6 * absf(float(i) - float(lamps - 1) * 0.5))
+		var tx := cx + (float(i) - float(lamps - 1) * 0.5) * _U * 2.2
 		_quad(PackedVector2Array([Vector2(lx - _U * 0.2, truss_y), Vector2(lx + _U * 0.2, truss_y), Vector2(tx + spread, _ground), Vector2(tx - spread, _ground)]), beam_c)
 	draw_rect(Rect2(0, truss_y - _U * 0.22, w, _U * 0.2), Color("#0B0C10"))
-	for i in 5:
-		var lx2 := w * 0.5 + (float(i) - 2.0) * _U * 4.6 - _cam * _U * 0.12
+	for i in lamps:
+		var lx2 := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
 		draw_rect(Rect2(lx2 - _U * 0.32, truss_y - _U * 0.1, _U * 0.64, _U * 0.3), Color("#16181E"))
 		draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.55, Color(1.0, 0.95, 0.82, 0.1))
 		draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.2, Color(1.0, 0.97, 0.9, 0.9))
@@ -3367,6 +3487,8 @@ func _draw_fx(ox: float) -> void:
 		var p := Vector2(ox + float(f["x"]) * _U, _ground - float(f.get("y", 0.0)) * _U)
 		match String(f["kind"]):
 			"blood":
+				if AppSettings.injuries != 0:
+					continue
 				var sd := int(f["seed"])
 				for i in 2 + floori(5.0 * pw):
 					var v := _drop_velocity(sd, i, float(f["v"]), pw) * _U

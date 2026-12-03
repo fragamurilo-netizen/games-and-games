@@ -323,8 +323,7 @@ func _build_stage(w: GameWorld) -> void:
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
-	if ev0 != null and ev0.name.rstrip("0123456789 ") != "":
-		_stage.logo = ev0.name.rstrip("0123456789 ").to_upper()
+	_stage.set_event(w, ev0)
 	_stage_holder = MarginContainer.new()
 	_stage_holder.add_theme_constant_override(&"margin_left", UITokens.GUTTER_DENSE)
 	_stage_holder.add_theme_constant_override(&"margin_right", UITokens.GUTTER_DENSE)
@@ -642,6 +641,11 @@ func _add_line(ev: Dictionary) -> void:
 func _end_round() -> void:
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
+		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.
+		if _stage != null:
+			while _bi < _e.beats.size():
+				_stage.add_beat(_e.beats[_bi])
+				_bi += 1
 	if _e.finished or _e.round_no >= _e.rounds:
 		_finish()
 		return
@@ -752,6 +756,12 @@ func _corner_both() -> void:
 ## O que o corner `i` diz no intervalo, pelos números do round (o técnico chuta quem levou o
 ## round; não vê os cartões dos juízes).
 func _read_for(rs: Array, i: int) -> String:
+	if float(_e.s[i]["legs"]) > 0.75:
+		return I18n.t("“Protege essa perna. Encurta sem cruzar os pés.”")
+	if float(_e.s[i]["body"]) > 0.7:
+		return I18n.t("“Fecha o cotovelo e sai do golpe no corpo.”")
+	if float(_e.s[i]["st"]) < 0.55:
+		return I18n.t("“Respira. Golpes curtos e volta para a guarda.”")
 	var mine := FightHud.weight(rs[i])
 	var theirs := FightHud.weight(rs[1 - i])
 	if mine > theirs * 1.25:

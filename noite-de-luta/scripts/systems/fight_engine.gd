@@ -83,12 +83,27 @@ var ground_idle := 0.0
 var ground_warned := false
 var round_live := false
 var _last_strike := ""
+var space := 0.0 # centro da dupla, -1 a 1; a grade limita o recuo
+var movement := "circular"
+var mover := 0
+var _last_feint_comment := -99.0
 ## Repertório de cada lado (Styles.profile): golpes, quedas, finalizações e marcas da escola.
 var prof: Array = [{}, {}]
 
 
 ## `opts`: {narrate, mods: [{atributo: ajuste}, {}], ko (fator de nocaute da categoria)}
 func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNumberGenerator, opts: Dictionary = {}) -> void:
+	# Permite reutilizar o motor sem levar cartões/ferimentos da luta anterior.
+	round_no = 0
+	t = 0.0
+	finished = false
+	round_live = false
+	result = {}
+	cards = [[], [], []]
+	round_stats = []
+	events = []
+	beats = []
+	space = 0.0
 	f.assign([fa, fb])
 	rounds = n_rounds
 	title = is_title
@@ -112,10 +127,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	mods = m2
 	s = []
 	for i in 2:
-		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "kd": 0, "unans": 0,
+		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "opening": 0.0, "kd": 0, "unans": 0,
 			"total": _blank_stats()})
-	for _j in 3:
-		judges.append({"st": rng.randf_range(0.8, 1.2), "gr": rng.randf_range(0.55, 1.1), "ag": rng.randf_range(0.2, 0.55), "noise": rng.randf_range(0.6, 1.6)})
+	judges = FightJudges.panel(hash([r.state, fa.id, fb.id, "comissao"]))
 	# Árbitro: uns param cedo, outros deixam trabalhar.
 	ref_stop = rng.randf_range(0.75, 1.3)
 
@@ -170,8 +184,10 @@ func begin_round() -> Array:
 	gpos = ""
 	cage = false
 	dist = 1
+	space = 0.0
 	ground_idle = 0.0
 	ground_warned = false
+	_last_feint_comment = -99.0
 	_round_events = []
 	var rs: Array = [_blank_stats(), _blank_stats()]
 	round_stats.append(rs)
@@ -231,14 +247,18 @@ func between_rounds() -> void:
 		s[i]["st"] = minf(cap, float(s[i]["st"]) + 0.34 * (0.55 + _at(i, "cardio") / 220.0))
 		s[i]["rock"] = 0.0
 		s[i]["unans"] = 0
+		s[i]["opening"] = 0.0
 		var severity := float(s[i]["cut"])
 		var active := float(s[i]["bleed"])
 		var stop_chance := (severity - 1.05) * (0.32 + 0.48 * active)
 		s[i]["bleed"] = active * 0.35
 		if severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
+			_beat("medico", i, {"stop": true})
 			_finish(1 - i, "TKO", "interrupção médica (corte)")
 			_log(i, "fim", "O médico olha o corte de %s e não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
+		if severity > 0.5:
+			_beat("medico", i, {"stop": false})
 		if float(s[i]["head"]) > 2.6 and float(s[i]["st"]) < 0.45 and rng.randf() < 0.25:
 			_finish(1 - i, "TKO", "desistência no corner")
 			_log(i, "fim", "O corner de %s joga a toalha no intervalo." % f[i].short_name())
@@ -308,7 +328,7 @@ func _tr(i: int, t: String) -> float:
 
 func _tick_standing(dt: float) -> void:
 	# Distância: quem controla o espaço leva a luta para a sua.
-	var want := [int(plans[0]["distancia"]), int(plans[1]["distancia"])]
+	var want := [_wanted_distance(0), _wanted_distance(1)]
 	if want[0] == want[1]:
 		dist = want[0]
 	else:
@@ -324,6 +344,16 @@ func _tick_standing(dt: float) -> void:
 				c[i] += 6.0 * maxf(_tr(i, "cage"), _tr(i, "plum"))
 		var p0: float = pow(c[0], 2.0) / (pow(c[0], 2.0) + pow(c[1], 2.0))
 		dist = want[0] if rng.randf() < p0 else want[1]
+	# Pressão, recuo e saída lateral nascem da mesma disputa que decide a distância.
+	mover = 0 if _rate(0) >= _rate(1) else 1
+	var hurt := 1 - mover
+	movement = "recuar" if float(s[hurt]["rock"]) > 0.25 else ("cortar" if int(plans[mover]["postura"]) == 2 else "circular")
+	var direction := 1.0 if mover == 0 else -1.0
+	if movement == "circular":
+		space = move_toward(space, 0.0, dt * 0.012)
+	else:
+		space = clampf(space + direction * dt * 0.006 * (1.0 - 0.55 * minf(1.0, float(s[mover]["legs"]))), -1.0, 1.0)
+	cage = absf(space) > 0.83
 	# Quedas
 	var order := [0, 1] if rng.randf() < 0.5 else [1, 0]
 	for i: int in order:
@@ -349,6 +379,33 @@ func _tick_standing(dt: float) -> void:
 	_exchange()
 
 
+## Protege regiões castigadas sem apagar o plano nem a escola do atleta.
+func _wanted_distance(i: int) -> int:
+	if float(s[i]["rock"]) > 0.35:
+		return 0 if float(s[i]["legs"]) < 0.8 else 2
+	if float(s[i]["legs"]) > 0.85 and _at(i, "clinch") > _at(i, "movimentacao"):
+		return 2
+	return int(plans[i]["distancia"])
+
+
+func _feint(att: int) -> bool:
+	var d := 1 - att
+	_spend(att, 0.0012)
+	var read := 0.46 + (_at(att, "qi") - _at(d, "qi")) / 220.0 + 0.08 * _tr(att, "counter")
+	var fooled := rng.randf() < clampf(read, 0.15, 0.75)
+	s[d]["opening"] = 0.075 if fooled else 0.0
+	_beat("finta", att, {"ok": fooled, "z": "body" if int(plans[att]["alvo"]) == 2 else "head"})
+	if narrate and t - _last_feint_comment >= 24.0 and commentary_rng.randf() < 0.5:
+		_last_feint_comment = t
+		var lines := ["{a} finta e abre a guarda de {b}.", "{a} ameaça em cima e muda o alvo.", "{b} reage cedo à finta."] if fooled else ["{b} lê a finta e mantém a base.", "{b} espera sem abrir a guarda.", "{a} ameaça, mas {b} não compra a finta."]
+		_log(att, "info", I18n.t(_say(lines, att)))
+	# Uma finta lida pode ser interceptada; não é um bônus gratuito de precisão.
+	if not fooled and int(plans[d]["contra"]) == 1 and rng.randf() < 0.25:
+		_strike(d, 0, true, "jab")
+		return false
+	return true
+
+
 func _exchange() -> void:
 	var r: Array[float] = [_rate(0), _rate(1)]
 	var tot: float = r[0] + r[1]
@@ -360,7 +417,14 @@ func _exchange() -> void:
 		return
 	var att := 0 if rng.randf() < r[0] / tot else 1
 	var d := 1 - att
+	s[0]["opening"] = 0.0
+	s[1]["opening"] = 0.0
+	if rng.randf() < (0.07 + _at(att, "qi") / 650.0) * float(s[att]["st"]):
+		if not _feint(att) or finished or pos != "solto":
+			return
 	var combo: int = [1, rng.randi_range(2, 3), rng.randi_range(3, 5)][int(plans[att]["combinacoes"])]
+	if float(s[att]["st"]) < 0.3 or float(s[att]["rock"]) > 0.3:
+		combo = mini(combo, 2)
 	var landed_any := false
 	var missed_any := false
 	for k in combo:
@@ -408,6 +472,13 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			w *= 1.7
 		elif alvo == 3 and k == "chute_baixo":
 			w *= 3.0
+		# Golpe caro/circular perde prioridade sem base ou fôlego; explorar dano exige leitura.
+		var fatigue := 1.0 - float(s[i]["st"])
+		w *= maxf(0.2, 1.0 - fatigue * float(STRIKES[k]["cost"]) * 75.0)
+		if k.begins_with("chute"):
+			w *= maxf(0.25, 1.0 - float(s[i]["legs"]) * 0.45)
+		if alvo == 0:
+			w *= 1.0 + minf(0.4, float(s[1 - i].get(z, 0.0)) * _at(i, "qi") / 200.0)
 		pool[k] = w
 	return String(RngUtil.weighted_key(rng, pool))
 
@@ -444,11 +515,22 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		acc += 0.08
 	if kind in ["jab", "direto", "chute_baixo", "chute_corpo", "chute_frontal"] and dist == 0:
 		acc += clampf((f[att].reach_cm - f[d].reach_cm) / 400.0, -0.05, 0.05)
+	acc += float(s[d]["opening"])
+	s[d]["opening"] = 0.0
 	acc += _stance_edge(att, kind)
 	acc = clampf(acc, 0.05, 0.9)
 	if rng.randf() >= acc:
 		s[d]["unans"] = 0
-		_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter})
+		var defense := "block"
+		if zone == "legs":
+			defense = "check" if _tr(d, "low_kicks") > 0.3 and float(s[d]["legs"]) < 0.7 else "legback"
+		elif _tr(d, "head_movement") > 0.4 and zone == "head":
+			defense = "slip"
+		elif dist == 0 and _at(d, "movimentacao") > _at(d, "defesa") and not cage:
+			defense = "back"
+		elif zone == "body":
+			defense = "cover"
+		_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter, "def": defense})
 		if kind in CATCHABLE and _catch_kick(d, att, false):
 			return false
 		if narrate and (commentary_rng.randf() < 0.16 or kind in ["chute_alto", "overhand"] or kind in SPINNING):
@@ -1069,7 +1151,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false) -> void:
 func _finish(winner: int, method: String, detail: String) -> void:
 	finished = true
 	result = {"winner": winner, "method": method, "detail": detail, "round": round_no, "time": minf(ROUND_S, t)}
-	_beat("fim", winner, {"m": method})
+	_beat("fim", winner, {"m": method, "medical": detail.begins_with("interrupção médica") or detail == "desistência no corner"})
 
 
 func _score_round() -> void:
@@ -1104,6 +1186,7 @@ func _score_round() -> void:
 
 func finalize() -> Dictionary:
 	if finished:
+		result["judges"] = judges.duplicate(true)
 		result["stats"] = [s[0]["total"], s[1]["total"]]
 		if not (cards[0] as Array).is_empty():
 			result["rcards"] = cards.duplicate(true)
@@ -1136,7 +1219,7 @@ func finalize() -> Dictionary:
 		method = "EMP"
 		detail = "empate"
 	result = {"winner": winner, "method": method, "detail": detail, "round": rounds, "time": ROUND_S, "cards": totals,
-		"rcards": cards.duplicate(true), "stats": [s[0]["total"], s[1]["total"]]}
+		"judges": judges.duplicate(true), "rcards": cards.duplicate(true), "stats": [s[0]["total"], s[1]["total"]]}
 	return result
 
 
@@ -1146,6 +1229,7 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if not narrate:
 		return
 	var b := {"r": round_no, "t": t, "type": type, "side": side, "pos": pos, "g": gpos, "top": top, "cage": cage, "dist": dist,
+		"space": space, "move": movement, "mover": mover, "stamina": [float(s[0]["st"]), float(s[1]["st"])],
 		"bleed": [float(s[0]["bleed"]), float(s[1]["bleed"])],
 		"body": [float(s[0]["body"]), float(s[1]["body"])], "legs": [float(s[0]["legs"]), float(s[1]["legs"])],
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])]}
