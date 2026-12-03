@@ -1,5 +1,25 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 29 de 03/12/2026: rumo à 2.0, novas rendas da academia (APK 1.12.0)
+
+O dono: "Ganhar dinheiro de outras formas, tem alunos na academia tbm q precisam pagar né... patrocinios, eetc.". Tudo mora em `scripts/systems/business.gd` (classe `Business`, regras; save em `GameWorld.biz`, chave `"biz"`: `price`, `classes`, `store`, `sponsor`, `offers`, `next_offer`, `sem`) e na tela nova `business` (`scripts/ui/screens/business_screen.gd`, "Negócios").
+
+- **Preço da mensalidade** (`PRICES`): popular (mensalidade ×0,75, procura ×1,25), normal, premium (×1,4; a procura cai para 0,55 a 0,95 conforme estrutura e reputação, `price_demand_k`). Entra em `Career.student_demand` e `Career.tuition`. A tela mostra, para cada preço, quantos alunos e quanto entra (`preview`), e a fila de espera quando a procura passa das vagas: com fila, o premium rende mais.
+- **Turmas além da de MMA** (`CLASSES`): infantil, feminina e condicionamento. Cada uma custa para abrir, paga um professor por semana e tem procura própria (base + reputação, vezes a estrutura de apoio; condicionamento cresce com o físico). Vagas por turma: 25 + 20 por nível de tatame. A turma infantil aumenta a chance de aparecer promessa da casa e a feminina puxa mais meninas (`Career.home_prospects`).
+- **Loja** (`STORE`): lojinha no balcão (US$ 12 mil) e loja online (US$ 40 mil); vende pelo número de alunos, pela fama dos lutadores e pelos campeões (`store_income`).
+- **Patrocínio da academia**: de tempos em tempos chegam duas ou três marcas fictícias (`BRAND_WORDS` + `BRAND_KINDS`) com contratos diferentes (`DEALS`: valor fixo por 52 semanas, contrato curto que paga mais por 26, ou fixo menor com bônus por vitória). O valor sai de `sponsor_value` (reputação, campeões, o lutador mais famoso, alunos). As propostas vencem em 3 semanas; o pedido aparece na caixa de entrada (`patro:<id>`, "Comercial") e abre a tela Negócios. O bônus por vitória entra em `Career._pay` (`Business.on_win`).
+- **Seminários**: o profissional com popularidade 25+ dá um seminário (US$ 300 + pop^1,7), sem lesão, sem luta nas próximas 3 semanas e com 8 semanas entre um e outro (`seminar_block`). Perde a semana de treino, ganha um pouco de popularidade, e a moral sobe ou desce pelo jeito dele.
+- **Onde entra no caixa**: `Business.net` soma turmas, loja e patrocínio em `Career.weekly_net`; `Business.week` lança tudo no extrato toda semana (chamado em `Career._finances`). As Finanças da Academia mostram as linhas novas e um botão "Negócios" (amarelo quando há proposta na mesa).
+- **O assistente**: área nova "Negócios da academia" (gestão). Fecha a marca que paga mais no contrato inteiro, ajusta o preço todo mês pela prévia, abre a turma que se paga, abre a loja quando sobra caixa e marca seminário com quem pode. Errando, fecha a marca pior ("Tinha marca pagando mais."), põe o preço que menos rende ("Leu mal a procura...") ou abre turma que não se paga.
+- **Equilíbrio** (`tools/assistant_probe.gd`, agora com uma linha de negócios por ano; tudo delegado, 5 anos, oito sementes): os negócios rendem de US$ 4 mil por semana no primeiro ano a 9 a 16 mil no quinto. Assistente fraco (q 35): caixa médio US$ 358 mil, rep média 73, 20% a 25% de erros (10% nos negócios). Bom (q 83): caixa médio US$ 416 mil, rep média 74, 6% a 9% de erros, mais vitórias no córner. Ninguém quebrou.
+- **Texto novo**: 92 chaves nos seis idiomas. O nome do preço usa contexto (`I18n.tc("mensalidade", ...)`), porque "Popular" já era o preço de ingresso do evento. Nomes das marcas e sufixos ficam sem tradução (`tools/i18n_ignore.txt`).
+- **Conserto**: as metas do ano na caixa de entrada eram juntadas com "; " e saíam meio em português nas outras línguas; agora com " · ".
+- **Cuidado com o sorteio**: as propostas de marca têm numeração própria (`biz.seq`). Com `w.new_id()` o id das lutas seguintes mudava, e como o id semeia a luta (`Career.engine_for`), o mundo inteiro tomava outro rumo (a regressão pegou: o lutador do passeio de atletas se aposentava). Sistema novo não deve gastar `new_id` nem `w.rng` sem necessidade.
+- **Fonte chinesa**: recorte refeito com os 6 caracteres novos (剂品案舞莓讨).
+- **Ferramentas**: `tools/business_shots_runner.gd` (pedido das marcas no Início, a tela Negócios antes e depois de fechar a marca, as Finanças).
+
+**Não feito**: site Combate (pedido do dono, próximo); retratos; patrocínio e turmas no papel de presidente; nada testado em celular de verdade.
+
 ## Rodada 28 de 03/12/2026: rumo à 2.0, frente 3 (jogar fácil): o assistente (APK 1.11.0)
 
 O dono: "adicionar opçao de assistente para fazer tudo por vc automatico... nem tudo vai dar certo né, tem que ser realista e justo" e, logo depois, "O assistente vc bota por opçao e nao uma opçao unica. é tipo proposta voce delega, no camp vc delega pra ele e tal... e da para contratar assistentes melhores, ou com x atributos melhor ou pior".

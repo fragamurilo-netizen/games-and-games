@@ -213,3 +213,33 @@ Forte em %s
 Fraco em %s
 assistant
 areas
+preço
+setup
+financas
+business
+Trovão
+Garra
+Punho de Ferro
+Raiz
+Vulcão
+Aço
+Leão do Norte
+Cobra
+Tatame
+Bigorna
+Ciclone
+Ponte Alta
+Sol Nascente
+Muralha
+Pantera
+Rochedo
+Maré
+Cometa
+Nutrition
+Fight Wear
+Energy
+Motors
+Bank
+Delivery
+mensalidade
+turma

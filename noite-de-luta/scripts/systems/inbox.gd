@@ -245,6 +245,17 @@ static func _manager(w: GameWorld) -> Array:
 			var never := f.last_fight_week < 0
 			out.append(_c("parado:%d" % f.id, "luta", "Comissão técnica", "%s ainda não tem luta marcada" % f.short_name() if never else "%s está sem luta há %d semanas" % [f.short_name(), idle],
 				"Quem não luta não ganha ritmo nem nome. Desafie alguém pelo ranking ou espere uma proposta." if never else "Lutador parado perde ritmo e moral. Desafie alguém pelo ranking ou espere uma proposta.", [f.id], "fighter", {"id": f.id}, 30))
+	# Marcas querendo patrocinar a academia (ver Business).
+	var bo := Business.offers(w)
+	if not bo.is_empty() and not by["negocios"]:
+		var best := 0.0
+		for o: Dictionary in bo:
+			best = maxf(best, float(o["wk"]))
+		var left := int((bo[0] as Dictionary)["expires"]) - w.week
+		out.append(_c("patro:%d" % int((bo[0] as Dictionary)["id"]), "financas", "Comercial", "Marcas querem patrocinar a academia",
+			"%s. A maior paga %s por semana. %s" % [Fmt.plural(bo.size(), "proposta na mesa", "propostas na mesa"), Fmt.money(best),
+			"Responda nesta semana ou elas vencem." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")],
+			[], "business", {}, 64))
 	if t.balance < 0.0:
 		out.append(_c("caixa", "financas", "Financeiro", "Caixa no vermelho: %s" % Fmt.money(t.balance),
 			"Sem caixa, camp fora de casa e sparring param. Corte custos na Academia ou feche uma luta.", [], "gym", {}, 70))
@@ -265,7 +276,7 @@ static func _season(w: GameWorld, out: Array) -> void:
 	var gy := int(w.goals.get("year", 0))
 	var names: Array = Season.items(w).map(func(g: Dictionary) -> String: return String(g["t"]))
 	out.append(_c("metas:%d" % gy, "temporada", who, "Metas de %d" % gy,
-		"%s. Cada uma rende dinheiro, %s e %s." % ["; ".join(names), "prestígio" if pres else "reputação", "a confiança dos sócios" if pres else "o apoio da cidade"],
+		"%s. Cada uma rende dinheiro, %s e %s." % [" · ".join(names), "prestígio" if pres else "reputação", "a confiança dos sócios" if pres else "o apoio da cidade"],
 		[], "season", {"tab": "metas"}, 36))
 	var v := Season.value_of(w)
 	var ult: Dictionary = w.support.get("ult", {})

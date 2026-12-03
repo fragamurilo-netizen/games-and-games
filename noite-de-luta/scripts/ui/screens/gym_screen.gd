@@ -37,8 +37,12 @@ func refresh() -> void:
 	var fin := UIKit.card("Card", UITokens.S1)
 	var net := Career.weekly_net(w)
 	var sp := Season.sponsor(w)
-	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + sp
-	var costs := Career.upkeep(w) + t.weekly_wages()
+	var cls_in := Business.classes_fees(w)
+	var cls_out := Business.classes_wages(w)
+	var shop := Business.store_income(w)
+	var brand := Business.sponsor_weekly(w)
+	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + sp + cls_in + shop + brand
+	var costs := Career.upkeep(w) + t.weekly_wages() + cls_out
 	var fh := UIKit.hbox(8)
 	var ft := UIKit.label("Finanças", "Section")
 	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -64,11 +68,19 @@ func refresh() -> void:
 		fin.add_child(UIKit.kv("Comissão nos patrocínios dos atletas", "+" + Fmt.money(spc), UIColors.GREEN))
 	if sp > 0.0:
 		fin.add_child(UIKit.kv("Patrocínio do comércio local", "+" + Fmt.money(sp), UIColors.GREEN))
+	if brand > 0.0:
+		fin.add_child(UIKit.kv("Patrocínio: %s" % String(Business.sponsor(w)["name"]), "+" + Fmt.money(brand), UIColors.GREEN))
+	if cls_in > 0.0:
+		fin.add_child(UIKit.kv("Mensalidades das turmas (%s)" % Fmt.plural(Business.total_class_students(w), "aluno", "alunos"), "+" + Fmt.money(cls_in), UIColors.GREEN))
+	if shop > 0.0:
+		fin.add_child(UIKit.kv("Vendas da loja", "+" + Fmt.money(shop), UIColors.GREEN))
 	var fu := Facilities.upkeep(t)
 	fin.add_child(UIKit.kv("Aluguel e despesas", Fmt.money(-(Career.upkeep(w) - fu))))
 	if fu > 0.0:
 		fin.add_child(UIKit.kv("Manutenção da estrutura", Fmt.money(-fu)))
 	fin.add_child(UIKit.kv("Salários do staff", Fmt.money(-t.weekly_wages())))
+	if cls_out > 0.0:
+		fin.add_child(UIKit.kv("Professores das turmas", Fmt.money(-cls_out)))
 	var want := Career.student_demand(w)
 	var room := Career.student_capacity(w)
 	if want > room:
@@ -85,6 +97,8 @@ func refresh() -> void:
 		for e: Dictionary in recent:
 			var val := float(e["value"])
 			fin.add_child(UIKit.kv(String(e["label"]), ("+" if val > 0 else "") + Fmt.money(val), UIColors.GREEN if val > 0 else UIColors.MUTED))
+	var biz_n := Business.offers(w).size()
+	fin.add_child(UIKit.button(("Negócios · %s" % Fmt.plural(biz_n, "proposta", "propostas")) if biz_n > 0 else "Negócios", "PrimaryButton" if biz_n > 0 else "GhostButton", func(): UIManager.push("business")))
 	c.add_child(UIKit.card_panel(fin))
 	# Staff
 	var sc := UIKit.card("Card", UITokens.S1)

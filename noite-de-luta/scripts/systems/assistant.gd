@@ -24,6 +24,7 @@ const AREAS := [
 	["imprensa", "Coletiva e entrevista", "trato"],
 	["conversas", "Conversas com a equipe", "trato"],
 	["academia", "Staff e obras", "gestao"],
+	["negocios", "Negócios da academia", "gestao"],
 ]
 const LOG_MAX := 40
 ## Funções de staff que ele mesmo contrata quando toca a academia, na ordem.
@@ -211,6 +212,8 @@ static func run(w: GameWorld, only: String = "") -> void:
 				_talks(w)
 			"academia":
 				_gym(w, now)
+			"negocios":
+				_business(w, now)
 
 
 # --- Propostas -----------------------------------------------------------------------------
@@ -690,3 +693,86 @@ static func _gym(w: GameWorld, now: bool) -> void:
 				log_line(w, "Começou a obra com o caixa apertado: %s." % Facilities.level_name(best, to).to_lower(), -1, "academia")
 			else:
 				log_line(w, "Começou a obra: %s." % Facilities.level_name(best, to).to_lower(), 1, "academia")
+
+
+# --- Negócios da academia ------------------------------------------------------------------
+
+## Patrocínio, preço da mensalidade, turmas, loja e seminários (ver Business). Quem é bom de
+## gestão escolhe a marca que paga mais e só abre o que se paga; errando, fecha a pior marca ou
+## abre turma que dá prejuízo.
+static func _business(w: GameWorld, now: bool) -> void:
+	var t := w.user_team()
+	# Marca: a proposta que mais paga no contrato inteiro.
+	var bo := Business.offers(w)
+	if not bo.is_empty():
+		var val := func(o: Dictionary) -> float: return (float(o["wk"]) + float(o.get("bonus", 0.0)) * 0.35) * float(o["weeks"])
+		var lst: Array = bo.duplicate()
+		lst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return val.call(a) > val.call(b))
+		var slip := lst.size() > 1 and _slip(w, "negocios", ["marca", int(lst[0]["id"])])
+		var o: Dictionary = lst.back() if slip else lst.front()
+		Business.accept_offer(w, o)
+		log_line(w, "Fechou patrocínio com a %s: %s por semana." % [String(o["name"]), Fmt.money(float(o["wk"]))], 0 if slip else 1, "negocios")
+		if slip:
+			log_line(w, "Tinha marca pagando mais.", -1, "negocios")
+	if not now and w.week % 4 != 3:
+		_seminars(w)
+		return
+	# Preço: premium com a casa cheia, popular com o tatame vazio.
+	var dem := Career.student_demand(w)
+	var cap := Career.student_capacity(w)
+	var want := "normal"
+	var pv: Dictionary = {}
+	for p: String in Business.PRICE_ORDER:
+		pv[p] = float(Business.preview(w, p)[1])
+	for p: String in Business.PRICE_ORDER:
+		if float(pv[p]) > float(pv[want]) * 1.03:
+			want = p
+	# Errando, lê mal a procura e põe o preço que menos rende.
+	var worst := "normal"
+	for p: String in Business.PRICE_ORDER:
+		if float(pv[p]) < float(pv[worst]):
+			worst = p
+	var pslip := worst != want and float(pv[want]) - float(pv[worst]) > 150.0 and _slip(w, "negocios", ["preço", w.week / 4])
+	if pslip:
+		want = worst
+	if want != Business.price(w) and dem > 0 and cap > 0:
+		Business.set_price(w, want)
+		log_line(w, String(PRICE_LINES[want]), 0 if pslip else 1, "negocios")
+		if pslip:
+			log_line(w, "Leu mal a procura: o outro preço rendia mais.", -1, "negocios")
+	# Turmas que se pagam (errando, abre a que não se paga).
+	for k: String in Business.CLASS_ORDER:
+		if Business.class_open(w, k):
+			if Business.class_net(w, k) < -150.0:
+				Business.close_class(w, k)
+				log_line(w, String(CLASS_CLOSE[k]), 0, "negocios")
+			continue
+		var setup := float(Business.CLASSES[k]["setup"])
+		var slip2 := _slip(w, "negocios", ["turma", k])
+		var gain := Business.class_net(w, k, true)
+		if (gain > 60.0 or slip2) and t.balance > setup * 4.0 + CUSHION * 0.5:
+			if Business.open_class(w, k) == "":
+				log_line(w, String(CLASS_LINES[k]), -1 if gain <= 0.0 else 1, "negocios")
+				return
+	# Loja quando o caixa sobra.
+	var sc := Business.store_next_cost(w)
+	if sc > 0.0 and t.balance > sc * 3.0 + CUSHION and Business.store_income(w, Business.store_level(w) + 1) - Business.store_income(w) > sc / 80.0:
+		if Business.upgrade_store(w) == "":
+			log_line(w, String(STORE_LINES[Business.store_level(w)]), 1, "negocios")
+	_seminars(w)
+
+
+const PRICE_LINES := {"popular": "Baixou a mensalidade para o preço popular.", "normal": "Pôs a mensalidade no preço normal.", "premium": "Subiu a mensalidade para o preço premium."}
+const CLASS_LINES := {"kids": "Abriu a turma infantil.", "fem": "Abriu a turma feminina.", "fit": "Abriu a turma de condicionamento."}
+const CLASS_CLOSE := {"kids": "Fechou a turma infantil: dava prejuízo.", "fem": "Fechou a turma feminina: dava prejuízo.", "fit": "Fechou a turma de condicionamento: dava prejuízo."}
+const STORE_LINES := {1: "Abriu uma lojinha no balcão.", 2: "Abriu a loja online."}
+
+
+## Seminário com quem pode dar e não tem luta perto.
+static func _seminars(w: GameWorld) -> void:
+	for f: Fighter in w.user_fighters():
+		if Business.seminar_block(w, f) != "":
+			continue
+		var res := Business.seminar(w, f)
+		if float(res["fee"]) > 0.0:
+			log_line(w, "Seminário de %s: %s para a academia." % [f.short_name(), Fmt.money(float(res["fee"]))], 1, "negocios")

@@ -23,6 +23,7 @@ const SCREENS := {
 	# Os dois papéis (acompanhar o mundo como fã)
 	"titles": "res://scripts/ui/screens/titles_screen.gd",
 	"assistant": "res://scripts/ui/screens/assistant_screen.gd",
+	"business": "res://scripts/ui/screens/business_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",

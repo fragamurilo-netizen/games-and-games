@@ -84,6 +84,9 @@ func _initialize() -> void:
 			for k: String in Facilities.KEYS:
 				lv += Facilities.level(t, k)
 			print("%d: caixa %s · rep %.1f · elenco %d · cartel no córner %d-%d-%d · campeões %d · staff %d · estrutura %d · decisões %d, erros %d" % [y0, Fmt.money(t.balance), t.reputation, w.user_fighters().size(), wins, losses, draws, belts, t.staff.size(), lv, calls, slips])
+			var cls: Array = Business.CLASS_ORDER.filter(func(k: String) -> bool: return Business.class_open(w, k)).map(func(k: String) -> String: return "%s %d" % [k, Business.class_students(w, k)])
+			var sp := Business.sponsor(w)
+			print("   negócios: preço %s · alunos %d/%d · turmas %s · loja %d (%s) · patrocínio %s · líquido %s/sem · total %s/sem" % [Business.price(w), Career.students(w), Career.student_demand(w), str(cls), Business.store_level(w), Fmt.money(Business.store_income(w)), ("%s %s" % [String(sp["name"]), Fmt.money(Business.weekly(sp))]) if not sp.is_empty() else "-", Fmt.money(Business.net(w)), Fmt.money(Career.weekly_net(w))])
 			print("   equipe: ", ", ".join(w.user_fighters().map(func(f: Fighter) -> String: return "%s %s %s" % [f.short_name(), f.record_text(), w.rank_text(f)])))
 	print("por área [decisões, erros]: ", by_area)
 	print("últimas anotações:")
