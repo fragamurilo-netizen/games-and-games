@@ -67,8 +67,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--sim", type=Path, help="JSON final de tools/fight_distribution.gd")
     args = parser.parse_args()
     result = aggregate(args.csv)
+    if args.sim:
+        simulated = json.loads(args.sim.read_text(encoding="utf-8"))
+        comparison = []
+        for row in simulated["divisoes"]:
+            real = result["categorias"][row["divisao"]]
+            methods = row["metodos"]
+            count = {"KO_TKO": methods["KO"] + methods["TKO"], "FIN": methods["FIN"],
+                     "DEC": methods["DEC"] + methods["EMP"]}
+            if sum(count.values()) != row["n"]:
+                raise ValueError("Contagem de resultados não fecha com a amostra simulada")
+            percent = {key: 100 * value / row["n"] for key, value in count.items()}
+            comparison.append({"divisao": row["divisao"], "n_sim": row["n"], "n_ref": real["n"],
+                               "sim_percent": {key: round(value, 2) for key, value in percent.items()},
+                               "diferenca_pp": {key: round(percent[key] - real["percent"][key], 2)
+                                                for key in count},
+                               "amostra_real_pequena": real["n"] < 50})
+        result["comparacao"] = comparison
+        result["simulador"] = {key: simulated.get(key) for key in ("semente", "versao", "metodo")}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Referência: %d lutas, %d categorias, %d métodos excluídos." % (
