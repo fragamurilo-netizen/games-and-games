@@ -1739,9 +1739,9 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["bow"] = clampf(maxf(float(f["bow"]), r.randf_range(0.6, 0.9)), 0.0, 0.95)
 	f["eye_w"] = float(f["eye_w"]) * r.randf_range(1.07, 1.13)
 	# Olho amendoado: mais largo que alto (redondo demais vira olho de boneca)
-	f["eye_h"] = clampf(float(f["eye_h"]) * r.randf_range(1.03, 1.1), float(f["eye_w"]) * 0.4, float(f["eye_w"]) * 0.5)
+	f["eye_h"] = clampf(float(f["eye_h"]) * r.randf_range(1.03, 1.1), float(f["eye_w"]) * 0.27, float(f["eye_w"]) * 0.55)
 	f["lashes"] = r.randf_range(1.25, 1.6)
-	f["brow_t"] = clampf(float(f["brow_t"]) * r.randf_range(1.3, 1.5), 0.094, 0.116)
+	f["brow_t"] = clampf(float(f["brow_t"]) * r.randf_range(0.95, 1.4), 0.048, 0.125)
 	f["brow_arch"] = clampf(float(f["brow_arch"]) + r.randf_range(0.0, 0.025), 0.01, 0.15)
 	f["brow_gap"] = float(f["brow_gap"]) * 0.9
 	f["brow_dens"] = clampf(float(f["brow_dens"]) * 0.9 + 0.1, 0.5, 1.0)
@@ -1761,7 +1761,7 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["fat"] = float(f["fat"]) * 0.85
 	for k: String in ["heavy", "jowl"]:
 		if f.has(k):
-			f[k] = float(f[k]) * 0.45
+			f[k] = float(f[k]) * 0.78
 	f["wrinkles"] = float(f["wrinkles"]) * 0.9
 	f["aging"] = float(f["aging"]) * 0.9
 	f["skin_clear"] = clampf(float(f.get("skin_clear", 0.0)) + 0.2, 0.0, 1.0)
@@ -1800,44 +1800,15 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed_value, "glam"])
-	# Olhos: abertos, sem pálpebra caída nem olheira, cantos de fora um pouco para cima
-	f["eye_tilt"] = float(f["eye_tilt"]) + r.randf_range(0.006, 0.014)
-	f["lid"] = float(f.get("lid", 0.0)) * 0.85
-	f["hood_outer"] = float(f.get("hood_outer", 0.0)) * 0.8
-	f["squint"] = float(f.get("squint", 0.0)) * 0.4
-	f["eye_uneven"] = float(f.get("eye_uneven", 0.0)) * 0.6
-	f["iris_scale"] = float(f.get("iris_scale", 1.0)) * r.randf_range(1.02, 1.07)
-	for k: String in ["dark_circles", "eyebags", "under_line", "scleral", "bulge"]:
-		if f.has(k):
-			f[k] = float(f[k]) * 0.75
-	# Pele de quem se cuida: as linhas de expressão chegam mais tarde e mais leves
-	var late := 0.75 + 0.25 * clampf((age - 36.0) / 16.0, 0.0, 1.0)
-	for k: String in ["wrinkles", "jowl"]:
-		f[k] = float(f.get(k, 0.0)) * late
-	# Sobrancelha limpa e desenhada, boca cheia de contorno marcado
-	f["brow_messy"] = 0.0
-	f["brow_dens"] = clampf(float(f["brow_dens"]) + 0.15, 0.8, 1.0)
-	f["brow_clean"] = 1.0
-	# Expressão: confiante em vez de carrancuda (testa menos franzida, canto da boca para cima)
-	if float(f.get("brow_in", 0.0)) > 0.0:
-		f["brow_in"] = float(f["brow_in"]) * 0.35
-	if float(f["smile"]) < 0.0:
-		f["smile"] = float(f["smile"]) * 0.35
-	f["corner"] = minf(float(f.get("corner", 0.0)), 0.0) - r.randf_range(0.15, 0.4)
-	f["jaw_soft"] = r.randf_range(0.18, 0.62)
-	f["lip_line"] = maxf(float(f.get("lip_line", 0.0)), r.randf_range(0.5, 0.9))
-	f["pout"] = maxf(float(f.get("pout", 0.0)), r.randf_range(0.25, 0.6))
-	f["lip_asym"] = float(f.get("lip_asym", 0.0)) * 0.3
-	f["mouth_tilt"] = float(f.get("mouth_tilt", 0.0)) * 0.3
-	f["corner_lines"] = 0.0
-	# Rosto: bochecha cheia (sem cova de magreza), pele lisa
-	f["thin"] = float(f.get("thin", 0.0)) * 0.25
-	f["temple"] = float(f.get("temple", 0.0)) * 0.3
-	f["skin_clear"] = maxf(float(f.get("skin_clear", 0.0)), r.randf_range(0.25, 0.65))
-	f["blemish"] = float(f.get("blemish", 0.0)) * 0.3
-	f["soft_light"] = 1.0
+	# Apresentação esportiva: conservar expressão, idade e assimetria sorteadas.
+	# Os sorteios continuam isolados da carreira; maquiagem escolhida no editor prevalece.
+	f["eye_tilt"] = float(f["eye_tilt"]) + r.randf_range(-0.003, 0.006)
+	f["iris_scale"] = float(f.get("iris_scale", 1.0)) * r.randf_range(0.98, 1.04)
+	f["brow_clean"] = r.randf_range(0.15,0.75)
+	f["jaw_soft"] = r.randf_range(0.08,0.5)
+	f["soft_light"] = 0.18
 	# Maquiagem: a maioria se produz para a foto; depois dos 40 pesa menos
-	var mk := int(RngUtil.weighted_index(r, [4.0, 4.0, 1.5, 0.5]))
+	var mk := int(RngUtil.weighted_index(r, [7.0, 2.5, 0.4, 0.1]))
 	var lip_i := int(RngUtil.weighted_index(r, [3.0, 2.5, 2.0, 1.2, 1.0, 1.6, 1.0, 0.9, 0.6]))
 	var shadow_i := int(RngUtil.weighted_index(r, [3.0, 3.0, 2.0, 1.5, 1.0, 0.8, 0.4, 0.3]))
 	if mk <= 1 and lip_i > 4:
@@ -1854,15 +1825,15 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	f["lip_i"] = lip_i
 	f["shadow_i"] = shadow_i
 	f["lip_tint"] = LIP_COLORS[lip_i]
-	f["lip_tint_k"] = [0.0, 0.5, 0.68, 0.82][mk] if lip_i > 0 else [0.22, 0.4, 0.5, 0.55][mk]
+	f["lip_tint_k"] = [0.0, 0.5, 0.68, 0.82][mk] if lip_i > 0 else [0.0, 0.28, 0.5, 0.55][mk]
 	if look.has("lp") and lip_i > 0:
 		f["lip_tint_k"] = maxf(float(f["lip_tint_k"]), 0.6)
-	f["lip_gloss"] = [0.15, 0.4, 0.7, 1.0][mk]
-	f["liner"] = [0.12, 0.38, 0.72, 1.0][mk]
+	f["lip_gloss"] = [0.04, 0.25, 0.7, 1.0][mk]
+	f["liner"] = [0.0, 0.25, 0.72, 1.0][mk]
 	f["wing"] = [0.0, 0.15, 0.55, 1.0][mk]
 	f["shadow_k"] = [0.0, 0.22, 0.5, 0.85][mk]
 	f["shadow_col"] = SHADOW_COLORS[shadow_i]
-	f["blush"] = [0.04, 0.2, 0.45, 0.7][mk]
+	f["blush"] = [0.0, 0.12, 0.45, 0.7][mk]
 	f["lash_heavy"] = maxf(float(f.get("lash_heavy", 0.0)), [0.25, 0.55, 0.85, 1.0][mk])
 	f["lashes"] = float(f["lashes"]) * [0.95, 1.1, 1.3, 1.5][mk]
 	f["brow_fill"] = [0.0, 0.3, 0.6, 0.85][mk]
@@ -1870,8 +1841,8 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	var body := RandomNumberGenerator.new()
 	body.seed = hash([seed_value, "curvas"])
 	var bust := clampf(body.randfn(0.5, 0.2), 0.12, 0.95)
-	var waist := clampf(body.randfn(0.35, 0.16), 0.0, 0.8)
-	var hips := clampf(body.randfn(0.55, 0.18), 0.15, 1.0)
+	var waist := clampf(body.randfn(0.48, 0.24), 0.0, 0.8)
+	var hips := clampf(body.randfn(0.5, 0.24), 0.15, 1.0)
 	if look.has("bu"):
 		bust = clampf(float(look["bu"]), 0.0, 1.0)
 	if look.has("ws"):

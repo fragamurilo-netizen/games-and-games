@@ -160,53 +160,39 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	var build := float(r.face.get("build", 0.5))
 	r.reach_k = arm_ratio(f.height_cm, f.reach_cm)
 	r.inertia = clampf(pow(maxf(45.0, f.natural_kg) / 78.0, 0.36), 0.84, 1.22) if f.natural_kg > 0 else 1.0
-	r.arm_k = 0.85 + 0.35 * ms + 0.15 * build
-	r.leg_k = 0.9 + 0.25 * build + 0.1 * ms
+	r.arm_k = 0.85 + 0.35 * ms + 0.15 * build + 0.32 * bf
+	r.leg_k = 0.9 + 0.25 * build + 0.1 * ms + 0.22 * bf
 	r.chest_k = 0.9 + 0.3 * build + 0.12 * ms + (0.0 if not r.fem else -0.12)
 	r.belly = maxf(0.0, bf - 0.18) * 2.2
 	var anatomy: Dictionary = r.face["anatomy"]
-	r.torso_length *= anatomy.torso
-	r.neck_length *= anatomy.neck
-	r.upper_arm += anatomy.arm_split
-	r.forearm -= anatomy.arm_split
-	r.thigh_length = (L_THIGH + anatomy.leg_split) * anatomy.leg_length
-	r.shin_length = (L_SHIN - anatomy.leg_split) * anatomy.leg_length
-	r.arm_k *= anatomy.upper
-	r.leg_k *= anatomy.lower
-	r.chest_k *= anatomy.shoulders * anatomy.chest
-	r.belly = maxf(0.0, (bf * anatomy.abdomen - 0.16)) * 2.2
+	var skeleton := AthleteAnatomy.measure(r.face,f.height_cm,f.reach_cm)
+	r.torso_length = skeleton.torso
+	r.neck_length = skeleton.neck
+	r.upper_arm = skeleton.upper_arm
+	r.forearm = skeleton.forearm
+	r.thigh_length = skeleton.thigh
+	r.shin_length = skeleton.shin
+	# As medidas já resolvem a envergadura; não alongar o braço uma segunda vez.
+	r.reach_k = 1.0
+	var volumes: Dictionary = skeleton.volumes
+	r.arm_k = float(volumes.arm)/0.25
+	r.leg_k = float(volumes.thigh)/0.36
+	r.chest_k = float(volumes.chest)/0.85
+	r.belly = clampf((float(volumes.waist)-0.64)*1.7,0.0,0.8)
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
 	r.tattoo = int(f.look.get("tt", 0))
-	r.height_k = clampf(f.height_cm / 178.0, 0.86, 1.14)
+	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
 	r.dir = facing
 	r.southpaw = f.southpaw
 	# O calção é dele: cores da equipe para quem tem equipe, cores próprias para os outros; o corte
 	# vem da escola (o tailandês curto e de barra larga, a sunga de quem veio da luta agarrada).
-	var kr := RandomNumberGenerator.new()
-	kr.seed = hash([f.id, f.first, f.last, "kit"])
-	var t := w.team(f.team_id)
-	if t != null:
-		r.shorts = t.color1
-		r.trim = t.color2 if not t.color2.is_equal_approx(t.color1) else t.color1.lightened(0.4)
-	else:
-		var a := kr.randi() % KIT_COLORS.size()
-		var b := (a + 1 + kr.randi() % (KIT_COLORS.size() - 1)) % KIT_COLORS.size()
-		r.shorts = Color(KIT_COLORS[a])
-		r.trim = Color(KIT_COLORS[b])
-		if absf(r.shorts.get_luminance() - r.trim.get_luminance()) < 0.18:
-			r.trim = Color("#F1F0EC") if r.shorts.get_luminance() < 0.5 else Color("#16171B")
-	r.kit_stripe = kr.randf() < 0.6
-	r.kit_band = kr.randf() < 0.65
-	if f.base in ["muay_thai", "kickboxing", "dutch_kb", "sanda"]:
-		r.kit_cut = "curto"
-		r.kit_band = true
-	elif Styles.family(f.base) == "agarrada" and kr.randf() < 0.55:
-		r.kit_cut = "sunga"
-	if f.look.has("kit_color"):
-		r.shorts = Wardrobe.color(f.look)
-	if f.look.has("kit_cut"):
-		r.kit_cut = ["medio", "curto", "sunga"][clampi(int(f.look.kit_cut), 0, 2)]
+	var kit := Wardrobe.fight_kit(w,f)
+	r.shorts = kit.color
+	r.trim = kit.trim
+	r.kit_cut = ["medio","curto","sunga"][kit.cut]
+	r.kit_stripe = kit.stripe
+	r.kit_band = kit.band
 	var fam := Styles.family(f.base)
 	if f.base in ["boxe"]:
 		r.guard = "boxe"
@@ -722,7 +708,7 @@ func _joints_at(hip: Vector2, U: float) -> Dictionary:
 	var chest_axis := _dirv(torso_deg - flex * 0.60)
 	var neck := waist + chest_axis * torso_length * 0.58 * Uh
 	var head_c := neck + _dirv(torso_deg - float(p.get("head", 0.0)) * 0.5) * (neck_length + R_HEAD) * Uh
-	var sh := neck - chest_axis * (0.25 - 0.025 * float(p.get("rib", 0))) * Uh
+	var sh := neck - chest_axis * (0.12 - 0.025 * float(p.get("rib", 0))) * Uh
 	var j := {"hip": hip, "waist": waist, "neck": neck, "head": head_c, "sh": sh, "U": Uh, "torso_deg": torso_deg}
 	for side: String in ["na", "fa"]:
 		var s_deg := float(p.get(side + "_s", 40.0)) + rot
@@ -1233,15 +1219,24 @@ func _limb_rows(a: Vector2, b: Vector2, c: Vector2, prof: Array, l1: float, l2: 
 		var t := ts[i]
 		var f := fr[i] * k
 		var bb := bk[i] * k
-		if absf(t - l1) < 0.0005:
-			var ang := n1.angle_to(n2)
-			var steps := 1 + int(absf(ang) / 0.45)
-			for s in steps + 1:
-				_row(b, n1.rotated(ang * float(s) / float(steps)), f, bb, col, t)
+		var bend_zone := minf(0.22, minf(l1,l2)*0.18)
+		if absf(t-l1) <= bend_zone:
+			# Pele atravessa a articulação por uma curva tangente aos dois segmentos.
+			# O esqueleto/contacto continua em b; só o tecido distribui a dobra.
+			var u := clampf((t-l1+bend_zone)/(2.0*bend_zone),0.0,1.0)
+			var start := b-d1*((b-a).length()/l1)*bend_zone
+			var finish := b+d2*((c-b).length()/l2)*bend_zone
+			var center := start.lerp(b,u).lerp(b.lerp(finish,u),u)
+			var tangent := ((b-start)*(1.0-u)+(finish-b)*u).normalized()
+			var normal := Vector2(tangent.y,-tangent.x)*dir
+			var fold := sin(absf(d1.angle_to(d2))*0.5)*sin(PI*u)
+			var inner_front := d1.cross(d2)*dir > 0.0
+			_row(center,normal,f*(1.0-fold*(0.22 if inner_front else -0.045)),bb*(1.0-fold*(-0.045 if inner_front else 0.22)),col,t)
 		elif t < l1:
-			_row(a + (b - a) * (t / l1), n1, f, bb, col, t)
+			_row(a+(b-a)*(t/l1),n1,f,bb,col,t)
 		else:
-			_row(b + (c - b) * ((t - l1) / l2), n2, f, bb, col, t)
+			_row(b+(c-b)*((t-l1)/l2),n2,f,bb,col,t)
+
 
 
 static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVector2Array:
@@ -1346,7 +1341,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 	if not _load(side):
 		_limb_rows(sh, el, wr, _arm_p, L_UARM, L_FARM, Uh, sk)
 		# Bíceps contraído com o braço dobrado; manga do árbitro; braço fechado de tatuagem.
-		var flex := clampf(1.0 - sh.distance_to(wr) / ((L_UARM + L_FARM) * Uh * reach_k), 0.0, 1.0)
+		var flex := clampf(1.0 - sh.distance_to(wr) / ((upper_arm + forearm) * Uh * reach_k), 0.0, 1.0)
 		var ink := Color(0.1, 0.12, 0.17)
 		for i in _tt.size():
 			var t := _tt[i]
@@ -1471,7 +1466,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	if not _load(side):
 		_limb_rows(hip, kn, an_d, _leg_p, L_THIGH, L_SHIN, Uh, col)
 		# Panturrilha e coxa contraem com o joelho dobrado.
-		var flex := clampf(1.0 - hip.distance_to(an) / ((L_THIGH + L_SHIN) * Uh), 0.0, 1.0)
+		var flex := clampf(1.0 - hip.distance_to(an) / ((thigh_length + shin_length) * Uh), 0.0, 1.0)
 		if not is_ref:
 			for i in _tt.size():
 				var t := _tt[i]

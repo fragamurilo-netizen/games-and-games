@@ -225,7 +225,7 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "
 	elif Styles.family(f.base) == "agarrada":
 		grap = 0.5
 	var ms := 0.45 + (f.a("forca") - 55.0) / 45.0 + grap * 0.12 + rng.randf_range(-0.12, 0.12)
-	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.02 + rng.randf_range(-0.04, 0.08)
+	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.0035 + rng.randf_range(-0.04, 0.08)
 	if wt > 0.85 and rng.randf() < 0.35:
 		var belly := rng.randf_range(0.12, 0.3) # o pesado de barriga (só nos homens; o sorteio fica igual)
 		if not f.is_female():

@@ -2221,7 +2221,7 @@ func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float) -> void
 		var v1 := _tangent(slope, (float(N.get(n, rest)) - b) / maxf(0.001, float(keys[next][0])-float(keys[i+1][0]))) if next != i+1 else 0.0
 		# O peso chega antes do segmento distal, mas todos encontram o mesmo contato.
 		var phase := 0.115 if n in ["tw", "x", "crouch"] else (-0.10 if n.ends_with("_e") or n.ends_with("_k") else 0.0)
-		var t := u + phase * sin(PI * u)
+		var t := u + phase * 16.0 * u*u * (1.0-u)*(1.0-u)
 		var eased := t*t*(3.0-2.0*t)
 		var value := lerpf(a, b, eased) + span*t*(1.0-t)*((1.0-t)*v0 - t*v1)
 		pa[n] = float(pa.get(n, 0.0)) + value if additive else value

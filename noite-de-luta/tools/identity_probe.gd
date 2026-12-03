@@ -43,8 +43,9 @@ func _run() -> void:
 				var outline: PackedVector2Array = r.get(key)
 				check(outline.size() < 3 or not Geometry2D.triangulate_polygon(outline).is_empty(), "polígono inválido %d %s" % [i, key])
 			var j := r.joints(0, 0, 1)
-			check(is_equal_approx(r.upper_arm + r.forearm, Rig2D.L_UARM + Rig2D.L_FARM), "envergadura alterada pela proporção")
-			check(absf(r.torso_length + r.thigh_length + r.shin_length - 6.25) < 0.001, "tronco não compensa as pernas")
+			var measures := AthleteAnatomy.measure(features,copy.height_cm,copy.reach_cm)
+			check(is_equal_approx(r.upper_arm + r.forearm, float(measures.upper_arm)+float(measures.forearm)), "envergadura alterada pela proporção")
+			check(absf(r.torso_length + r.neck_length + r.thigh_length + r.shin_length + 1.2 - float(measures.heads)) < 0.001, "altura total não conserva unidades de cabeça")
 			check(is_equal_approx((j.na_el as Vector2).distance_to(j.na_wr), r.forearm * r.reach_k * r.height_k), "antebraço não segue o rig")
 		if i == 0:
 			saved = f

@@ -51,3 +51,9 @@ A V3 precisa substituir essa separação por uma superfície humana espacial pr�
 ## Critérios de saída
 
 A auditoria está concluída para iniciar a reconstrução. A V3 ainda não está implementada nesta etapa. A entrega depende de geometria nova em uso no jogo, integração, migração, testes e inspeção das duas galerias. Compilação, contagem de parâmetros ou número de personagens isoladamente não encerram a validação. Desempenho em celular físico continua exigindo teste no aparelho; resultados do computador serão identificados como tal.
+
+## Direção vigente — retorno à V2 (03/12/2026)
+
+O dono suspendeu a reconstrução V3 e pediu aprimorar diretamente a V2. Os experimentos 3D e vetorial foram retirados da implementação ativa. Este documento conserva a auditoria e a proposta histórica, sem representar o plano atual.
+
+A entrega pública passa a **1.15.0**, conforme pedido explícito mais recente. Os nomes 2.0/2.1/2.2 registram ensaios internos da V2; não há migração para identidade V3 nem etapa de aprovação de protótipo. O objetivo atual é corrigir cabelo translúcido, apresentação feminina padronizada, anatomia, equipamento e luz na biblioteca existente, com os mesmos 20 atletas no antes/depois.

@@ -3,12 +3,15 @@ extends SceneTree
 ## DISPLAY=:17 godot --resolution 1800x1000 --script tools/identity_gallery.gd -- --out=build/galeria --catalog
 var directory := "build/galeria"
 var catalog := false
+var roster_path := ""
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			directory = a.substr(6)
 		catalog = catalog or a == "--catalog"
+		if a.begins_with("--roster="):
+			roster_path = a.substr(9)
 	call_deferred("_run")
 
 func _run() -> void:
@@ -20,7 +23,7 @@ func _run() -> void:
 	var nations := ["BRA", "USA", "NGA", "JPN", "THA", "IND", "RUS", "MEX", "CHN", "GBR", "FRA", "KOR"]
 	var male := ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120"]
 	var female := ["F52", "F57", "F61", "F66"]
-	for i in 60:
+	for i in (60 if roster_path.is_empty() else 0):
 		var divs: Array = male if i < 30 else female
 		var f := FighterGenerator.make(w, divs[i % divs.size()], 65.0, 18 + (i * 7) % 49, false, nations[i % nations.size()])
 		if catalog:
@@ -32,8 +35,10 @@ func _run() -> void:
 			f.look["an_volume"] = (i % 5 - 2) / 2.0
 		w.fighters[f.id] = f
 		roster.append(f.to_dict())
+	if not roster_path.is_empty():
+		roster = JSON.parse_string(FileAccess.get_file_as_string(roster_path))
 	FileAccess.open(directory + "/roster.json", FileAccess.WRITE).store_string(JSON.stringify(roster, "\t"))
-	for page in 6:
+	for page in ceili(roster.size()/10.0):
 		var canvas := Control.new()
 		root.add_child(canvas)
 		var bg := ColorRect.new()
@@ -42,11 +47,16 @@ func _run() -> void:
 		canvas.add_child(bg)
 		for slot in 10:
 			var idx := page * 10 + slot
+			if idx>=roster.size():
+				break
 			var f := Fighter.from_dict(roster[idx])
 			var origin := Vector2((slot % 5) * 360, (slot / 5) * 500)
 			var v := PortraitView.new()
 			v.position = origin + Vector2(4, 46)
 			v.size = Vector2(220, 220)
+			var kit := Wardrobe.fight_kit(w,f)
+			v.gear_color = kit.color
+			v.gear_trim = kit.trim
 			v.set_face(f.face_seed, f.eth, w.age_of(f), f.look)
 			canvas.add_child(v)
 			var body := BodyView.new()
@@ -57,7 +67,7 @@ func _run() -> void:
 			canvas.add_child(body)
 			var label := Label.new()
 			label.position = origin + Vector2(8, 12)
-			label.text = "%02d  %s" % [idx + 1, f.short_name()]
+			label.text = "%02d  %s" % [int(roster[idx].get("reference",idx+1)), f.short_name()]
 			label.add_theme_font_size_override("font_size", 18)
 			canvas.add_child(label)
 			var meta := Label.new()

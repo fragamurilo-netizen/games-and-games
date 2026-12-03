@@ -64,6 +64,23 @@ static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
 			f.injury["weeks"] = wk
 
 
+## Potencial por habilidade. Técnica, velocidade e força não caminham todas até o mesmo teto.
+## O teto nunca rebaixa atributos de um save; só limita os próximos ganhos no treino.
+static func skill_ceiling(f: Fighter, skill: String) -> float:
+	var potential := snappedf(f.potential,0.01)
+	var key := hash([potential,f.base,f.base2])
+	if not f.has_meta(&"skill_caps") or f.get_meta(&"skill_caps_key",0)!=key:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([f.id,f.first,f.last,"aptitude-v1"])
+		var bias := Styles.attr_bias(f.base,f.base2)
+		var caps := {}
+		for attr: String in Fighter.ATTRS:
+			caps[attr] = clampf(potential+float(bias.get(attr,0))*0.35+r.randfn(0,4.0),25,99)
+		f.set_meta(&"skill_caps_key",key)
+		f.set_meta(&"skill_caps",caps)
+	return float((f.get_meta(&"skill_caps") as Dictionary).get(skill,f.potential))
+
+
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
 	var intensity := int(f.training.get("intensity", 1)) if w.is_user_fighter(f) else 1
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
@@ -86,11 +103,14 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
 		var coach: float = coach_of[g]
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
-		var p := float(f.progress.get(k, 0.0)) + amount
-		if p >= 1.0 and f.a(k) < 99.0:
+		var ceiling := skill_ceiling(f,k)
+		var room := maxf(0.0,ceiling-f.a(k))
+		amount *= smoothstep(0.0,8.0,room)
+		var p := minf(float(f.progress.get(k,0.0)),0.99)+amount
+		if p >= 1.0 and f.a(k)+1.0 <= ceiling:
 			f.attrs[k] = f.a(k) + 1.0
 			p -= 1.0
-		f.progress[k] = p
+		f.progress[k] = minf(p,0.99) if room<1.0 else p
 	if intensity == 2:
 		f.condition = maxf(55.0, f.condition - 3.0)
 	# Lesão de treino
