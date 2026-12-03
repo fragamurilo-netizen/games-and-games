@@ -1,5 +1,5 @@
 extends SceneTree
-## 60 identidades reais. Cada página junta dez retratos às respectivas pesagens.
+## Identidades fictícias persistidas. Cada página junta dez retratos às respectivas pesagens.
 ## DISPLAY=:17 godot --resolution 1800x1000 --script tools/identity_gallery.gd -- --out=build/galeria --catalog
 var directory := "build/galeria"
 var catalog := false
@@ -82,5 +82,5 @@ func _run() -> void:
 		root.get_texture().get_image().save_png(directory + "/%02d.png" % (page + 1))
 		canvas.queue_free()
 		await process_frame
-	print("GALERIA 60 — ", directory)
+	print("GALERIA ",roster.size()," — ", directory)
 	quit()

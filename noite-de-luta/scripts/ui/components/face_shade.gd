@@ -88,8 +88,8 @@ func _setup(pv: PortraitView) -> void:
 	_MW = pv._MW
 	_ND = pv._ND
 	_k = pv._k
-	_ul = float(f["lip_u"]) * 2.0
-	_ll = float(f["lip_l"]) * 2.0
+	_ul = float(f["lip_u"]) * 1.55
+	_ll = float(f["lip_l"]) * 1.7
 	_mw = _MW * (1.0 + maxf(0.0, float(f["smile"]) - 0.6) * 0.18)
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))
@@ -263,17 +263,18 @@ func _nose(u: float, v: float) -> float:
 	var proj := (0.11 + 0.19 * k[3]) * pow(t, 0.85)
 	proj *= 1.0 - 0.45 * k[25] * (1.0 - t)
 	proj += (0.03 * k[2] + 0.045 * k[26]) * exp(-pow((t - 0.5) / 0.17, 2.0))
-	var w := lerpf(_BW * 1.3, _NW * 0.52 * _tipw, smoothstep(0.3, 1.0, t))
-	var under := 1.0 - smoothstep(N - 0.05, N + 0.02, v)
-	var h := proj * exp(-pow(nu / w, 2.0)) * under
-	# Ponta (lóbulo), maior na ponta bulbosa e menor na afilada
-	h += (0.06 * k[4] + 0.04 * k[22]) * _g2(nu + 0.005, v - (N - 0.055), _NW * (0.42 + 0.12 * k[22] - 0.08 * k[23]) * _tipw, 0.055)
-	# Asas e o sulco que as separa da bochecha
-	var wing := _NW * (0.8 + 0.16 * k[24])
-	h += (0.1 + 0.03 * k[24]) * _g2(anu - wing, v - (N - 0.035), _NW * 0.3, 0.045)
-	h -= 0.035 * _g2(anu - wing * 1.38, v - (N - 0.03), _NW * 0.13, 0.06)
-	# Narinas e a base do nariz
-	h -= 0.04 * _g2(anu - _NW * 0.42, v - (N + 0.006), _NW * 0.2, 0.02)
+	# Dorso, ponta e asas compartilham uma seção contínua. A largura abre gradualmente
+	# na cartilagem; não somamos três esferas com sulcos entre elas.
+	var w := lerpf(_BW*1.35,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
+	var under := 1.0-smoothstep(N-0.045,N+0.035,v)
+	var tip_shape := 1.0+0.12*k[22]*exp(-pow((v-(N-0.06))/0.07,2))
+	var h := proj*exp(-pow(absf(nu)/w,2.4))*under*tip_shape
+	var wing := _NW*(0.80+0.16*k[24])
+	var alar := (0.065+0.018*k[24])*_g2(anu-wing,v-(N-0.025),_NW*0.44,0.065)
+	# União suave preserva a asa sem produzir uma bola destacada.
+	h = pow(pow(h,4.0)+pow(alar,4.0),0.25)
+	h -= 0.015*_g2(anu-wing*1.40,v-(N-0.01),_NW*0.16,0.04)
+	h -= 0.025*_g2(anu-_NW*0.44,v-(N+0.009),_NW*0.21,0.018)
 	return h
 
 
@@ -296,7 +297,7 @@ func _lips(u: float, v: float) -> float:
 	# Linha da boca, cantos e sulco mentolabial
 	h -= 0.02 * tp * exp(-pow((v - M) / 0.018, 2.0))
 	h -= 0.025 * _g2(au - mw * 1.02, v - M, 0.045, 0.04)
-	h -= 0.04 * _g2(u, v - (M + _ll + 0.05), mw * 0.85, 0.035)
+	h -= 0.017 * _g2(u, v - (M + _ll + 0.018), mw * 0.68, 0.025)
 	# Filtro: duas colunas e o sulco entre o nariz e o lábio
 	var pk := 0.4 + float(_k[27])
 	if v > _N and v < M:

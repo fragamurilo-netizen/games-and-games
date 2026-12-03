@@ -1,0 +1,31 @@
+{
+  "base": "7fe1f7d9f308c3dd98f3c0e85cd678555181671e",
+  "estado": "Proposta pontual V2 em revisão; direção quantizada rejeitada e arquivada fora da entrega.",
+  "roster_sha256": "2cee092403a0204f36c90486c7ad9c913d569a6b0e04bacd40561fb3ebf8f776",
+  "origem_60_sha256": "e017499f097757c36faa8b44dc8b16a63bfb0b80e1012721202bd7c3c218bf3e",
+  "nomes_anteriores_preservados": 20,
+  "homens": 20,
+  "mulheres": 20,
+  "amostra_indices_zero": [
+    0,
+    6,
+    24,
+    19
+  ],
+  "render_base_sha256": {
+    "scripts/ui/components/portrait_view.gd": "343c3762e78a13219cc4a00c4e9ef445ee3eb860a97c4516807dfc90d76a950a",
+    "scripts/ui/components/face_shade.gd": "01b438ec9726205caba6cbc12c2b4b9e3a5db8a529015606a112fcd81bd4a678",
+    "scripts/ui/components/body_view.gd": "fc690bd7b537ead1a8e7ea34e29e174886335f066578344b6a47c8672512593b"
+  },
+  "render_proposta_sha256": {
+    "scripts/ui/components/portrait_view.gd": "6d1c145512a68faee07922e08b178f57ebc35616d108a7dab61ea9dfb5c2ed97",
+    "scripts/ui/components/face_shade.gd": "aef43856be9da4aad652a622131dc53e9c781c9dc532acc11e8665c2eb759a12",
+    "scripts/ui/components/body_view.gd": "7051ff062fa022333def20c1509078fa6e67242549e4fc76a506bd041eabe56f"
+  },
+  "capturas_sha256": {
+    "revisao-base/antes/revisao.png": "29c4ad8a46102098c7e69219544d0eb4dedd55ccb3deb9008ce299efe251f596",
+    "revisao-base/depois/revisao.png": "570a1e3250818e68a26806aadee08207e1ede4cae4ab7c9f1567bf387b2428e5"
+  },
+  "cache_antes": 9,
+  "cache_depois": 11
+}

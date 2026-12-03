@@ -1,0 +1,4 @@
+EDITOR salvar/restaurar e arquivo em disco OK; dados=/workspace/ndl-visual/noite-de-luta/build/visual-1.16/runtime-v11-final/data/godot/app_userdata/Noite de Luta
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+Leaked instance: RefCounted:9223372164428728148 - Reference count: 0
+Leaked instance: RefCounted:9223372164797826904 - Reference count: 0

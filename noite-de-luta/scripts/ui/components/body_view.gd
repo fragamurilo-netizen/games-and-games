@@ -134,7 +134,8 @@ func _draw() -> void:
 		_limb(cl, wd, U * float(volumes.calf), y_knee + U * 0.5, _skin, sx, 5)
 		# Pé
 		var ft := Vector2(cx + sx * stance_x, feet - U * 0.08)
-		_foot(ft, U * anatomy.feet, sx)
+		if Wardrobe.outfit(look) not in [5,6]:
+			_foot(ft, U * anatomy.feet, sx)
 	# Braços (atrás do tronco: o ombro do tronco cobre o encontro)
 	var arm_joints: Array = []
 	for sx: float in [-1.0, 1.0]:
@@ -158,12 +159,14 @@ func _draw() -> void:
 			[ys + U * 0.6, sw * 0.95], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.5)], [y_waist, waist_w],
 			[lerpf(y_waist,y_hip,0.68), lerpf(waist_w, hip_w, 0.68)], [y_hip, hip_w], [y_crotch, hip_w]]
 	_torso(cx, rows, col_t, mus, bf, fem)
+	_tattoos(cx, sw, ys, y_chest, arm_w, chin, U)
 	if fem:
-		_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
+		if Wardrobe.outfit(look) not in [5,6]:
+			_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
 		_top_fem(cx, rows, ys, y_chest, nw, U, bust)
 	else:
-		_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
-	_tattoos(cx, sw, ys, y_chest, arm_w, chin, U)
+		if Wardrobe.outfit(look) not in [5,6]:
+			_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
 	_clothes(cx, rows, ys, y_hip, y_ankle, arm_w, arm_joints, leg_cl, leg_wd, U)
 	# Pescoço por cima dos ombros, até o queixo
 	var neck := PackedVector2Array()
@@ -655,6 +658,31 @@ func _foot(p: Vector2, u: float, sx: float) -> void:
 
 
 
+## Calçado fechado na escala individual do pé, com cabedal e sola.
+func _shoe(p: Vector2, u: float, sx: float, col: Color) -> void:
+	var shape := [Vector2(-0.17,-0.24),Vector2(0.12,-0.24),Vector2(0.25,-0.12),
+		Vector2(0.57,0.015),Vector2(0.79,0.11),Vector2(0.82,0.21),
+		Vector2(0.67,0.27),Vector2(0.12,0.19),Vector2(-0.19,0.12)]
+	var poly := PackedVector2Array()
+	for q: Vector2 in shape:
+		poly.append(p+Vector2(sx*q.x,q.y)*u)
+	_soft(p+Vector2(sx*0.30,0.24)*u,u*0.52,u*0.075,Color(0,0,0,0.34))
+	var tint := PackedColorArray()
+	for q: Vector2 in shape:
+		tint.append(_lit(col.lerp(Color("343640"),0.45),sx*q.x,q.y+0.1))
+	draw_polygon(poly,tint)
+	var outline := poly.duplicate()
+	outline.append(poly[0])
+	draw_polyline(outline,Color("20222a"),maxf(0.65,u*0.025),true)
+	var sole := PackedVector2Array()
+	for q: Vector2 in [Vector2(-0.17,0.095),Vector2(0.12,0.16),Vector2(0.66,0.24),Vector2(0.80,0.19)]:
+		sole.append(p+Vector2(sx*q.x,q.y)*u)
+	draw_polyline(sole,Color("b5b8bd"),maxf(1.0,u*0.05),true)
+	for i in 3:
+		var center := p+Vector2(sx*(0.15+i*0.09),-0.10+i*0.05)*u
+		draw_line(center+Vector2(-sx*0.08,0.015)*u,center+Vector2(sx*0.05,-0.025)*u,Color("d0d2d4"),maxf(0.55,u*0.018),true)
+
+
 ## Tecido com folga, mangas separadas e pregas nas articulações.
 func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w: float, arms: Array, legs: Array, widths: Array, u: float) -> void:
 	var mode := Wardrobe.outfit(look)
@@ -677,7 +705,6 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 			var light := _lit(col, x, 0.15 + t * 0.25).lightened(0.055 + 0.035 * folds)
 			row.append([Vector2(cx + x * width, y), light])
 		points.append(row)
-	_grid(points)
 	for sx: float in [-1.0, 1.0]:
 		if mode != 2:
 			var joints: PackedVector2Array = arms[0 if sx < 0 else 1]
@@ -685,9 +712,23 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 			var elbow: Vector2 = joints[1]
 			var wrist: Vector2 = joints[2]
 			var long_sleeve := mode in [3, 4, 5]
-			var centers := PackedVector2Array([shoulder, elbow if long_sleeve else shoulder.lerp(elbow, 0.42), wrist if long_sleeve else shoulder.lerp(elbow, 0.45)])
-			var sizes := PackedFloat32Array([arm_w * 1.15, arm_w * (0.98 if long_sleeve else 1.1), arm_w * (0.72 if long_sleeve else 1.1)])
-			_limb(centers, sizes, arm_w * 1.12, shoulder.y + u * 0.3, col, sx, -1)
+			# Cabeça da manga arredondada sobre o deltoide, presa às articulações.
+			var cap := shoulder+Vector2(-sx*arm_w*0.40,-u*0.28)
+			var end := wrist if long_sleeve else shoulder.lerp(elbow,0.48)
+			var centers := PackedVector2Array([cap,shoulder+Vector2(-sx*arm_w*0.10,-u*0.10),shoulder.lerp(elbow,0.20)])
+			var sizes := PackedFloat32Array([arm_w*0.20,arm_w*0.88,arm_w*1.12])
+			if long_sleeve:
+				centers.append(elbow)
+				sizes.append(arm_w*0.94)
+			centers.append(end)
+			sizes.append(arm_w*(0.66 if long_sleeve else 1.04))
+			_limb(centers,sizes,arm_w*1.10,shoulder.y+u*0.20,col,sx,-1)
+			var cuff := sizes[-1]
+			draw_line(end+Vector2(-cuff,0),end+Vector2(cuff,u*0.018),col.darkened(0.25),maxf(0.7,u*0.026),true)
+			if long_sleeve:
+				for fold in 2:
+					var at := elbow+Vector2(sx*arm_w*0.08,u*(fold*0.07-0.02))
+					draw_line(at-Vector2(arm_w*0.55,u*0.025),at+Vector2(arm_w*0.46,u*0.01),Color(col.darkened(0.35),0.32),maxf(0.6,u*0.018),true)
 		if mode in [5, 6]:
 			var n := 0 if sx < 0 else 1
 			var leg: PackedVector2Array = legs[n]
@@ -695,9 +736,17 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 			for k in wd.size():
 				wd[k] = maxf(wd[k] * 1.08, u * 0.17)
 			_limb(leg, wd, u * 0.31, ankle - u * 0.9, col.darkened(0.2), sx, -1)
-			var foot: Vector2 = leg[-1] + Vector2(sx * u * 0.08, u * 0.15)
-			_blob(foot, u * 0.25, u * 0.12, col.lightened(0.1), 0.85)
-			draw_line(foot + Vector2(-u * 0.23, u * 0.09), foot + Vector2(u * 0.23, u * 0.09), Color("d1d0c9"), u * 0.05, true)
+			# O calçado substitui o pé descalço e usa o mesmo eixo e escala individual.
+			_shoe(leg[-1]+Vector2(0,u*0.12),u*float(_f.anatomy.feet),sx,col)
+	# O torso cobre a costura interna da manga e a cintura da calça.
+	_grid(points)
+	# Gola acompanha o recorte do pescoço; a linha não cruza a cabeça.
+	var collar := PackedVector2Array()
+	for i in 17:
+		var x := lerpf(-0.42,0.42,i/16.0)
+		var y := ys+u*(0.16+0.28*exp(-pow(x/0.32,2)))
+		collar.append(Vector2(cx+x*_row_w(rows,y)*loose,y))
+	draw_polyline(collar,col.lightened(0.11),maxf(0.7,u*0.045),true)
 	if mode in [4, 5]:
 		draw_line(Vector2(cx, ys + u * 0.48), Vector2(cx, hip + u * 0.18), col.lightened(0.3), maxf(0.7, u * 0.018), true)
 		if mode == 4:
@@ -705,7 +754,12 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 
 
 func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) -> float:
-	var pectoral: float = 0.24 * anatomy.upper * exp(-pow((absf(x) - 0.42) / (0.36 * anatomy.chest), 2) - pow((y - 0.28) / 0.18, 2))
+	var lateral := absf(x)
+	var attachment := 0.30 - 0.12 * smoothstep(0.20,0.95,lateral)
+	var fan := exp(-pow((y-attachment)/(0.20+0.045*(1.0-lateral)),4))
+	var pectoral: float = 0.115*anatomy.upper*fan*(1.0-exp(-pow(lateral/0.14,2)))*(1.0-smoothstep(0.72,1.10,lateral))
+	# Caixa torácica sustenta o músculo; evita dois caroços sobre uma chapa plana.
+	var ribcage := 0.055*exp(-pow(x/0.86,4)-pow((y-0.38)/0.40,4))
 	var abdominal := 0.0
 	for row in 3:
 		abdominal += 0.065 * exp(-pow((absf(x) - 0.19) / 0.14, 2) - pow((y - 0.49 - row * 0.13) / 0.06, 2))
@@ -714,4 +768,4 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 	var clavicle := 0.022 * exp(-pow((y - 0.08 - absf(x)*0.055)/0.035,2))
 	var sternum := -0.022 * exp(-pow(x/0.09,2)-pow((y-0.3)/0.26,2))
 	var navel := -0.018 * exp(-pow(x/0.05,2)-pow((y-0.81)/0.025,2))
-	return pectoral * (0.38 + definition * 0.72) + (abdominal + oblique + sternum) * definition + belly + clavicle + navel
+	return ribcage + pectoral * (0.38 + definition * 0.72) + (abdominal + oblique + sternum) * definition + belly + clavicle + navel
