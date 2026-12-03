@@ -346,6 +346,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				continue
 			var mine := org_night or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b))
 			if mine and not auto:
+				# Com o córner delegado, o assistente resolve a luta da casa na virada da semana.
+				if not org_night and Assistant.on(w, "lutas"):
+					Assistant.fight(w, b)
 				continue
 			simulate(w, b)
 		ev.done = true
@@ -394,6 +397,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		ut.log_week()
 	Season.week(w)
 	Achievements.check(w)
+	# O assistente toca o que foi delegado, já com a semana nova na mesa.
+	Assistant.run(w)
 	Inbox.scan(w)
 
 
@@ -417,7 +422,8 @@ static func student_capacity(w: GameWorld) -> int:
 		return 0
 	var cap := SOLO + Facilities.student_room(t)
 	for s: Dictionary in t.staff:
-		cap += 25.0 + float(s.get("quality", 50.0)) * 0.4
+		if String(s["role"]) != "assistente":
+			cap += 25.0 + float(s.get("quality", 50.0)) * 0.4
 	return int(round(cap))
 
 
@@ -530,6 +536,8 @@ static func _debt(w: GameWorld, t: Team) -> void:
 		if float(s["wage"]) > float(out["wage"]):
 			out = s
 	t.staff.erase(out)
+	if String(out["role"]) == "assistente":
+		Assistant.log_line(w, "Saiu com os salários atrasados.", -1, "academia")
 	w.add_news("equipe", "Salários atrasados: %s deixou a %s. A dívida passou do limite do banco (%s)." % [String(out["name"]), t.name, Fmt.money(debt_limit(w))], [], true)
 
 

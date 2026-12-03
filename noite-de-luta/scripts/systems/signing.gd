@@ -124,10 +124,14 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 	return {"ok": true, "text": "%s agora é da %s!" % [f.display_name(), t.name]}
 
 
+## Chance de ele renovar com esses termos (0–1).
+static func renew_chance(w: GameWorld, f: Fighter, cut: float, fights: int) -> float:
+	return clampf(chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f), 0.05, 0.97)
+
+
 static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictionary:
 	var t := w.user_team()
-	var p := chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f)
-	if w.rng.randf() >= clampf(p, 0.05, 0.97):
+	if w.rng.randf() >= renew_chance(w, f, cut, fights):
 		release(w, f, false)
 		return {"ok": false, "text": "%s não renovou e saiu da equipe." % f.display_name()}
 	var fee := float(f.contract.get("fee", 0.0))

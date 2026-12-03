@@ -4,6 +4,7 @@ extends RefCounted
 ## mais (como no LEATHER). Os candidatos do mercado mudam todo mês.
 
 const ROLES := {
+	"assistente": {"name": "Assistente", "help": "Toca o que você delegar. Cada um é forte numa coisa e fraco em outra."},
 	"striking": {"name": "Técnico de striking", "help": "Treino de mãos, chutes, potência, clinch, movimentação e defesa."},
 	"wrestling": {"name": "Técnico de wrestling", "help": "Quedas, defesa de queda e jogo por cima."},
 	"jiujitsu": {"name": "Professor de jiu-jitsu", "help": "Jogo por baixo, finalização e defesa de finalização."},
@@ -12,7 +13,7 @@ const ROLES := {
 	"nutri": {"name": "Nutricionista", "help": "Corte de peso mais seguro: menos chance de errar o peso e menos fôlego perdido."},
 	"olheiro": {"name": "Olheiro", "help": "Dá a faixa do potencial de quem está fora da equipe, viaja para observar de perto e indica nomes do mercado todo mês."},
 }
-const ORDER := ["striking", "wrestling", "jiujitsu", "fisico", "fisio", "nutri", "olheiro"]
+const ORDER := ["assistente", "striking", "wrestling", "jiujitsu", "fisico", "fisio", "nutri", "olheiro"]
 
 
 static func role_name(role: String) -> String:
@@ -23,23 +24,56 @@ static func wage_for(quality: float) -> float:
 	return snappedf(250.0 + quality * quality * 0.32, 50.0)
 
 
-static func make(w: GameWorld, role: String, quality: float) -> Dictionary:
-	var nat := FighterGenerator.pick_nation(w.rng, false)
-	var origin := NameGenerator.pick_origin(w.rng, nat)
-	var fem := w.rng.randf() < 0.18
-	var nm := NameGenerator.generate(w.rng, String(origin["c"]), {}, fem)
+static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGenerator = null) -> Dictionary:
+	var r := rng if rng != null else w.rng
+	var nat := FighterGenerator.pick_nation(r, false)
+	var origin := NameGenerator.pick_origin(r, nat)
+	var fem := r.randf() < 0.18
+	var nm := NameGenerator.generate(r, String(origin["c"]), {}, fem)
 	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 	var q := clampf(quality, 15.0, 95.0)
-	var age := clampi(int(round(28.0 + q * 0.32 + w.rng.randfn(0.0, 6.0))), 26, 70)
-	return {"id": w.new_id(), "name": full, "role": role, "quality": roundf(q), "age": age, "wage": wage_for(q), "nation": nat,
-		"eth": int(origin["eth"]), "face": w.rng.randi(), "fem": fem}
+	var age := clampi(int(round(28.0 + q * 0.32 + r.randfn(0.0, 6.0))), 26, 70)
+	var s := {"id": w.new_id(), "name": full, "role": role, "quality": roundf(q), "age": age, "wage": wage_for(q), "nation": nat,
+		"eth": int(origin["eth"]), "face": r.randi(), "fem": fem}
+	if role == "assistente":
+		# Cada assistente tem um jeito: forte numa coisa, fraco em outra. A qualidade (e o salário)
+		# é a média dos cinco.
+		var dev: Array = []
+		var mean := 0.0
+		for k: String in Assistant.ATTRS:
+			dev.append(r.randfn(0.0, 15.0))
+			mean += float(dev.back()) / float(Assistant.ATTRS.size())
+		var at := {}
+		var sum := 0.0
+		for i in Assistant.ATTRS.size():
+			at[Assistant.ATTRS[i]] = int(clampf(round(q + float(dev[i]) - mean), 10.0, 98.0))
+			sum += float(at[Assistant.ATTRS[i]])
+		s["attrs"] = at
+		s["quality"] = roundf(sum / float(Assistant.ATTRS.size()))
+		s["wage"] = Assistant.wage_for(float(s["quality"]))
+	return s
 
 
 static func refresh(w: GameWorld) -> void:
 	w.staff_market = []
 	for role: String in ORDER:
+		if role == "assistente":
+			continue
 		for _i in 3:
 			w.staff_market.append(make(w, role, w.rng.randf_range(28.0, 90.0)))
+	ensure_assistants(w)
+
+
+## Candidatos a assistente (um gerador só deles, para não mexer no sorteio do resto do mundo).
+## Também completa o mercado de saves antigos, que não tinham assistente.
+static func ensure_assistants(w: GameWorld) -> void:
+	for c: Dictionary in w.staff_market:
+		if String(c["role"]) == "assistente":
+			return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, w.week, "assistente"])
+	for q: float in [r.randf_range(30.0, 50.0), r.randf_range(48.0, 70.0), r.randf_range(64.0, 90.0)]:
+		w.staff_market.append(make(w, "assistente", q, r))
 
 
 static func hire(w: GameWorld, cand: Dictionary) -> String:
@@ -54,6 +88,8 @@ static func hire(w: GameWorld, cand: Dictionary) -> String:
 	c["since"] = w.week
 	t.staff.append(c)
 	w.staff_market.erase(cand)
+	if String(c["role"]) == "assistente":
+		Assistant.hired(w)
 	w.add_news("equipe", "%s contrata %s como %s." % [t.name, String(c["name"]), role_name(String(c["role"])).to_lower()])
 	return ""
 
@@ -65,4 +101,6 @@ static func fire(w: GameWorld, staff_id: int) -> void:
 			# Multa: duas semanas de salário.
 			t.add_money(w.week, "Rescisão de %s" % String(s["name"]), -float(s["wage"]) * 2.0)
 			t.staff.erase(s)
+			if String(s["role"]) == "assistente":
+				Assistant.log_line(w, "Dispensado: tudo volta para as suas mãos.", 0, "")
 			return

@@ -94,6 +94,10 @@ func refresh() -> void:
 		sc.add_child(UIKit.button("Ver candidatos", "GhostButton", func(): UIManager.switch_area("market")))
 	for s: Dictionary in t.staff:
 		var sid := int(s["id"])
+		if String(s["role"]) == "assistente":
+			sc.add_child(StaffRow.make(w, s, func(): UIManager.push("assistant")))
+			sc.add_child(UIKit.label(StaffMarket.role_name("assistente"), "Caps"))
+			continue
 		var row := StaffRow.make(w, s, func():
 			UIManager.confirm("Dispensar %s?" % String(s["name"]), "Custa duas semanas de salário.", "Dispensar", func():
 				StaffMarket.fire(w, sid)

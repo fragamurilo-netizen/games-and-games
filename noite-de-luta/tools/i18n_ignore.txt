@@ -209,3 +209,7 @@ equipe
 terra
 tag
 “%s”
+Forte em %s
+Fraco em %s
+assistant
+areas
