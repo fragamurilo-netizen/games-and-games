@@ -112,7 +112,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	mods = m2
 	s = []
 	for i in 2:
-		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "rock": 0.0, "kd": 0, "unans": 0,
+		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "kd": 0, "unans": 0,
 			"total": _blank_stats()})
 	for _j in 3:
 		judges.append({"st": rng.randf_range(0.8, 1.2), "gr": rng.randf_range(0.55, 1.1), "ag": rng.randf_range(0.2, 0.55), "noise": rng.randf_range(0.6, 1.6)})
@@ -212,6 +212,7 @@ func step_round() -> bool:
 			ground_idle = 0.0
 			ground_warned = false
 		for i in 2:
+			s[i]["bleed"] = maxf(0.0, float(s[i]["bleed"]) - dt * 0.0016)
 			s[i]["rock"] = maxf(0.0, float(s[i]["rock"]) - dt * 0.011 * (0.6 + _at(i, "coracao") / 120.0))
 	if not (t < ROUND_S and not finished):
 		if not finished:
@@ -230,7 +231,11 @@ func between_rounds() -> void:
 		s[i]["st"] = minf(cap, float(s[i]["st"]) + 0.34 * (0.55 + _at(i, "cardio") / 220.0))
 		s[i]["rock"] = 0.0
 		s[i]["unans"] = 0
-		if float(s[i]["cut"]) > 1.15 and rng.randf() < (float(s[i]["cut"]) - 1.15) * 0.7:
+		var severity := float(s[i]["cut"])
+		var active := float(s[i]["bleed"])
+		var stop_chance := (severity - 1.05) * (0.32 + 0.48 * active)
+		s[i]["bleed"] = active * 0.35
+		if severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
 			_finish(1 - i, "TKO", "interrupção médica (corte)")
 			_log(i, "fim", "O médico olha o corte de %s e não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
@@ -259,6 +264,8 @@ func _at(i: int, key: String) -> float:
 	match key:
 		"movimentacao", "velocidade", "chutes":
 			v -= float(s[i]["legs"]) * 20.0
+		"defesa":
+			v -= minf(4.0, float(s[i]["bleed"]) * 4.0)
 		"cardio":
 			v -= float(s[i]["body"]) * 12.0
 		"queixo":
@@ -461,7 +468,6 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
-	_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "ctr": counter})
 	match zone:
 		"head":
 			return _head_hit(att, kind, dmg, counter)
@@ -469,6 +475,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			var bd := dmg * (1.0 - 0.2 * _tr(d, "tough"))
 			s[d]["body"] = float(s[d]["body"]) + bd * 0.1
 			s[d]["st"] = maxf(0.05, float(s[d]["st"]) - bd * 0.045 * (1.0 + 0.3 * _tr(att, "body")))
+			_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "ctr": counter})
 			if narrate and (dmg > 0.9 or commentary_rng.randf() < 0.45):
 				_log(att, "golpe" if dmg < 1.1 else "forte", _hit_text(att, kind, "body", dmg))
 			if float(s[d]["body"]) > 1.3 and rng.randf() < bd * 0.05:
@@ -479,12 +486,20 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		"legs":
 			var lk := (1.0 + 0.35 * _tr(att, "low_kicks")) * (1.3 if kind == "chute_panturrilha" else 1.0) * (1.15 if kind == "chute_baixo" else 1.0)
 			s[d]["legs"] = float(s[d]["legs"]) + dmg * 0.085 * lk
+			_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "ctr": counter})
 			if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.4):
 				_log(att, "golpe", _hit_text(att, kind, "legs", dmg))
 			if float(s[d]["legs"]) > 1.5 and rng.randf() < 0.05:
 				_finish(att, "TKO", "chutes nas pernas")
 				_log(att, "fim", "A perna de %s não aguenta mais. Interrompida!" % f[d].short_name())
 	return true
+
+
+## O corte persiste. O fluxo visível perde força entre ações e no intervalo.
+func _bleeding(i: int, power: float, new_cut: float = 0.0) -> void:
+	s[i]["cut"] = float(s[i]["cut"]) + new_cut
+	var renewed := minf(0.13, float(s[i]["cut"]) * power * 0.11)
+	s[i]["bleed"] = minf(1.0, float(s[i]["bleed"]) + new_cut * 1.6 + renewed)
 
 
 func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
@@ -494,9 +509,12 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 	s[d]["head"] = float(s[d]["head"]) + dmg * 0.09
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind == "cotovelada" else (1.6 if kind in ["joelhada_voadora", "backfist"] else 1.0)
 	if rng.randf() < dmg * 0.045 * cut_k:
-		s[d]["cut"] = float(s[d]["cut"]) + rng.randf_range(0.2, 0.45)
+		_bleeding(d, dmg, rng.randf_range(0.2, 0.45))
 		if narrate:
 			_log(att, "forte", "%s abre um corte em %s. O sangue escorre." % [f[att].short_name(), f[d].short_name()])
+	else:
+		_bleeding(d, dmg)
+	_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "ctr": counter})
 	var rock_p := clampf((shock - 0.64) * 0.5, 0.0, 0.6)
 	if rng.randf() < rock_p:
 		var ko_p := clampf((shock - 1.0) * 0.45 + float(s[d]["rock"]) * 0.14 - _at(d, "coracao") / 650.0, 0.0, 0.6)
@@ -850,7 +868,6 @@ func _gnp(tp: int) -> void:
 	var dmg := 0.55 * mult * (0.5 + _at(tp, "potencia") / 100.0 * 0.5 + _at(tp, "forca") / 250.0) * ko_factor * rng.randf_range(0.6, 1.3) * (1.0 + 0.25 * _tr(tp, "gnp"))
 	rs[tp]["dmg"] += dmg
 	s[tp]["total"]["dmg"] += dmg
-	_beat("gnp", tp, {"hit": true, "dmg": dmg})
 	s[bt]["unans"] = int(s[bt]["unans"]) + 1
 	if rng.randf() < 0.75:
 		rs[tp]["head"] += 1
@@ -861,7 +878,10 @@ func _gnp(tp: int) -> void:
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
 		if rng.randf() < dmg * 0.04 * (2.5 if rng.randf() < 0.25 else 1.0):
-			s[bt]["cut"] = float(s[bt]["cut"]) + rng.randf_range(0.15, 0.4)
+			_bleeding(bt, dmg, rng.randf_range(0.15, 0.4))
+		else:
+			_bleeding(bt, dmg)
+		_beat("gnp", tp, {"hit": true, "dmg": dmg, "z": "head"})
 		if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.3):
 			_log(tp, "golpe" if dmg < 0.95 else "forte", _say(["{a} castiga {b} com socos por cima.", "Cotovelada de {a} de cima para baixo em {b}!", "{a} solta o peso das mãos em {b}.", "Martelada de {a} na cabeça de {b}."], tp))
 		# No chão o árbitro para quando quem está embaixo não se defende mais.
@@ -876,6 +896,7 @@ func _gnp(tp: int) -> void:
 		s[tp]["total"]["body"] += 1
 		s[bt]["body"] = float(s[bt]["body"]) + dmg * 0.08
 		s[bt]["st"] = maxf(0.05, float(s[bt]["st"]) - dmg * 0.04)
+		_beat("gnp", tp, {"hit": true, "dmg": dmg, "z": "body"})
 
 
 func _advance(tp: int) -> void:
@@ -1125,6 +1146,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if not narrate:
 		return
 	var b := {"r": round_no, "t": t, "type": type, "side": side, "pos": pos, "g": gpos, "top": top, "cage": cage, "dist": dist,
+		"bleed": [float(s[0]["bleed"]), float(s[1]["bleed"])],
+		"body": [float(s[0]["body"]), float(s[1]["body"])], "legs": [float(s[0]["legs"]), float(s[1]["legs"])],
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])]}
 	b.merge(data)
 	beats.append(b)

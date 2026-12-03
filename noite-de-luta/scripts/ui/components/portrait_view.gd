@@ -430,6 +430,12 @@ var _s := 0.0
 var _c := Vector2.ZERO
 var _hc := Vector2.ZERO
 var _fw := 0.0
+var _turn := 0.0
+var _roll := 0.0
+var _projecting := false
+var _projection := PackedVector2Array()
+const PROJ_COLS := 39
+const PROJ_ROWS := 43
 var _fh := 0.0
 var _R := 0.0
 var _fm := false
@@ -677,6 +683,7 @@ func _paint(collect: bool) -> Array:
 				_setup(Vector2(c.x, o.y + s * lerpf(FM_EYE_Y, FM_EYE_Y_SMALL, tight) + sv * 0.105), sv)
 			else:
 				_setup(c, s)
+			_build_projection()
 			ready = true
 		_rec = []
 		_recording = true
@@ -710,7 +717,13 @@ func _layer_back() -> void:
 		_backdrop_depth()
 	elif _fm and stage:
 		_stage_background()
+	_projecting = true
 	_back_hair(rng)
+	_projecting = false
+
+
+const FIBERS := preload("res://assets/anatomy/fibers.png")
+const BODY_PLATE := preload("res://assets/anatomy/body.png")
 
 
 func _layer_front() -> void:
@@ -719,6 +732,7 @@ func _layer_front() -> void:
 	rng.seed = int(f["texture_seed"]) + 7
 	var style: int = f["style"]
 	var hair: Color = f["hair"]
+	_projecting = true
 	_ears()
 	# Rosto
 	var head := _head_contour(_contour_k())
@@ -756,6 +770,7 @@ func _layer_front() -> void:
 	else:
 		_scalp_shine()
 	_accessories()
+	_projecting = false
 	_light_pass()
 	if cutout or _fm:
 		return
@@ -1222,7 +1237,7 @@ func _hw(v: float) -> float:
 		# largura própria (mais largo no queixo quadrado) em vez de um "U" cheio
 		var q := clampf((v - jv) / (1.0 - jv), 0.0, 1.0)
 		var chin := jaw * lerpf(0.42, 0.58, clampf((sq - 1.25) / 1.6, 0.0, 1.0))
-		var e := 3.0 + sq
+		var e := 1.55 + 0.58 * sq
 		w = lerpf(jaw, chin, pow(q, 1.1)) * pow(maxf(0.0, 1.0 - pow(q, e)), 1.0 / e)
 	var oval: float = float(f.get("jaw_soft", 0.0))
 	if oval > 0.0 and v > 0.0:
@@ -2546,32 +2561,15 @@ func _stage_background() -> void:
 		var u := (p.x - r.position.x) / r.size.x
 		var v := (p.y - r.position.y) / r.size.y
 		var col := Color(0.05, 0.05, 0.058)
-		var du := (p.x - spot.x) / (r.size.x * 0.5)
-		var haze := 0.21 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
-		col = col.lerp(Color(0.62, 0.64, 0.7), haze)
+		var du := (p.x - spot.x + r.size.x * 0.22) / (r.size.x * 0.54)
+		var haze := 0.44 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
+		col = col.lerp(Color(0.43, 0.54, 0.65), haze)
 		col = col.lerp(RIM_RED.darkened(0.55), 0.16 * (1.0 - smoothstep(0.0, 0.32, u)) * (1.0 - v * 0.6))
 		col = col.lerp(RIM_BLUE.darkened(0.55), 0.16 * smoothstep(0.68, 1.0, u) * (1.0 - v * 0.6))
 		return col.darkened(0.35 * smoothstep(0.55, 1.0, v))
 	_rect_mesh(r, 8 if _s < 120.0 else 14, 8 if _s < 120.0 else 14, shader)
 	if _s < 70.0:
 		return
-	# Grade: losangos finos, só na metade de cima e sumindo para baixo
-	var step := r.size.x * 0.085
-	var lw := maxf(0.6, r.size.x * 0.0028)
-	var n := int(r.size.x * 2.0 / step) + 2
-	for dir: float in [1.0, -1.0]:
-		for k in n:
-			var x0 := r.position.x + (k - n * 0.5) * step + (r.size.x * 0.5 if dir < 0.0 else 0.0)
-			var a := Vector2(x0, r.position.y)
-			var b := a + Vector2(dir, 1.0) * r.size.y * 0.75
-			var seg := _clip_segment(a, b, r)
-			if seg.is_empty():
-				continue
-			var cols := PackedColorArray()
-			for q: Vector2 in seg:
-				var fade := 1.0 - smoothstep(0.05, 0.62, (q.y - r.position.y) / r.size.y)
-				cols.append(Color(0.75, 0.78, 0.85, 0.038 * fade))
-			_r_polyline_colors(seg, cols, lw, true)
 	# Brilho do refletor atrás da cabeça
 	var glow := _hc + Vector2(-_fw * 0.1, -_fh * 0.55)
 	_radial(glow, _ellipse(glow, _fw * 2.3, _fh * 1.7, 28), 4, func(_p: Vector2, t: float, _i: int) -> Color:
@@ -2717,6 +2715,18 @@ func _fight_body() -> void:
 	# (com poucas, as colunas do pescoço, mais compridas, desenhavam um retângulo no colo)
 	var m := _column_mesh(x_max, (52 if s >= 140.0 else 40) if big else 18, (48 if s >= 140.0 else 30) if big else 14, _torso_top_y, _bare_col)
 	var fem: bool = bool(_f.get("fem", false))
+	var uv := PackedVector2Array()
+	var tints := PackedColorArray()
+	var body_row := Rig2D.physique_row(_f)
+	for p: Vector2 in m[1]:
+		var side := (p.x - _hc.x) / maxf(1.0, _sw)
+		var v := (p.y - _ynotch) / (_s * 0.65)
+		uv.append(Vector2((0.5 + 127.0 * clampf(side * 0.48 + 0.5, 0, 1)) / 896.0,
+			(0.5 + 192.0 * body_row + 191.0 * clampf(v + 0.14, 0, 1)) / BODY_PLATE.get_height()))
+		var alpha := smoothstep(-0.13, 0.06, v) * (1.0 - smoothstep(0.78, 1.08, absf(side)))
+		var exposure := minf(1.21, 0.94 / maxf(0.01, _skin.r))
+		tints.append(Color(_skin.r * exposure, _skin.g * exposure, _skin.b * exposure, alpha * 0.86))
+	_r_tex_tri(m[0], m[1], tints, uv, BODY_PLATE)
 	if not fem:
 		_chest_hair(m)
 	_aa_edge(_tside, _bare_col)
@@ -3183,7 +3193,7 @@ func _ears() -> void:
 func _eyes() -> void:
 	var f := _f
 	var ew := _fw * float(f["eye_w"])
-	var eh := _fw * float(f["eye_h"])
+	var eh := _fw * float(f["eye_h"]) * 0.85
 	# Inclinação natural: o canto de fora um pouco acima do de dentro. Forte demais vira "olho de
 	# gato" (cara de réptil), então entra pouco mais da metade.
 	var tilt := _fw * float(f["eye_tilt"]) * 0.55
@@ -3222,7 +3232,7 @@ func _eyes() -> void:
 		var cx := _hc.x + sx * _X * _fw
 		var cy := _hc.y + _E * _fh + sx * asym * _fh * 0.012 + (uneven * _fh * 0.018 if sx > 0.0 else 0.0)
 		# Pálpebra de cima baixa (encapuzado, cansado, semicerrado) e de baixo subindo no sorriso
-		var up_k := (1.0 - lid * 0.55) * (1.0 - squint * 0.25)
+		var up_k := (0.95 - lid * 0.55) * (1.0 - squint * 0.25)
 		var lo_k := (1.0 + bulge * 0.4 + scleral * 0.3) * (1.0 - squint * 0.5)
 		var inner := Vector2(cx - sx * ew, cy + tilt * 0.35 + (eh * 0.12 if mono else 0.0))
 		var outer := Vector2(cx + sx * ew, cy - tilt)
@@ -3264,7 +3274,7 @@ func _eyes() -> void:
 			var shc: Color = (f.get("shadow_col", Color("#5A3A2A")) as Color).lerp(_skin.darkened(0.45), 0.25)
 			_strip(upper, sh_out, 3, func(_p: Vector2, t: float, w: float) -> Color:
 				return Color(shc, shadow_k * 0.42 * pow(1.0 - w, 1.4) * (0.35 + 0.65 * t) * smoothstep(0.0, 0.14, t)))
-		var sc_base := Color("#D9D2C8").lerp(_skin, 0.16).lightened(0.07 * _soft)
+		var sc_base := Color("#D3C8B8").lerp(_skin, 0.23).lightened(0.07 * _soft)
 		_radial(ecen, sclera, 2 if _s < 90.0 else 3, func(p: Vector2, t: float, _i: int) -> Color:
 			var lum := 0.97 - 0.32 * t * t - (0.36 if p.y < cy else 0.06) * t
 			return _shade(sc_base, lum))
@@ -4163,6 +4173,7 @@ func _beard_detail(P: Dictionary, op: float) -> void:
 		kind = "curly"
 	elif float(P["ln"]) >= 0.12:
 		kind = "long"
+	_fiber_surface(m, 5 if kind in ["stubble", "short"] else (3 if kind == "curly" else 1), _bcol, 0.76, true)
 	var sparse := PackedFloat32Array()
 	var dense := PackedFloat32Array()
 	sparse.resize(cols.size())
@@ -4568,6 +4579,24 @@ func _cap_pt(t: float, w: float) -> Vector2:
 	return a.lerp(b, w)
 
 
+## O material acompanha a testa e as têmporas. A mesma cor salva serve para
+## cabelo preto, grisalho, descolorido e tingido; os reflexos retêm luz ambiente.
+func _fiber_surface(m: Array, tile: int, dye: Color, strength: float, beard_area := false) -> void:
+	var uv := PackedVector2Array()
+	var cols := PackedColorArray()
+	var base := dye.lightened(0.14 + 0.12 * dye.get_luminance())
+	var offset := fposmod(float(face_seed % 991) / 991.0, 1.0) * 0.15
+	for i in (m[1] as PackedVector2Array).size():
+		var q := _uv(m[1][i])
+		var s := clampf(0.48 + q.x * 0.37 + q.y * 0.05, 0.01, 0.99)
+		var t := clampf(((q.y - 0.12) * 0.73 if beard_area else (q.y + 1.62) * 0.48) + offset + 0.05 * q.x * q.x, 0.01, 0.99)
+		uv.append(Vector2((float(tile % 3) + s) / 3.0, (float(tile / 3) + t) * 0.5))
+		var key := 1.18 - 0.34 * smoothstep(-0.45, 1.0, q.x)
+		var col: Color = m[2][i]
+		cols.append(Color(base.r * key, base.g * key, base.b * key, col.a * strength))
+	_r_tex_tri(m[0], m[1], cols, uv, FIBERS)
+
+
 func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 	var f := _f
 	_build_cap()
@@ -4582,6 +4611,8 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 		var tname := String({"str": "hair_str", "wavy": "hair_wavy", "curl": "hair_curl", "dots": "hair_buzz"}.get(tex, "hair_coil"))
 		var strength := float({"braid": 0.5, "braid_zig": 0.5, "waves": 0.6, "locs": 0.6}.get(tex, 1.0))
 		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.74)
+	var fiber_tile: int = {"str": 0, "wavy": 1, "waves": 1, "curl": 2, "coil": 3, "braid": 4, "braid_zig": 4, "locs": 4, "dots": 5}.get(tex, 2)
+	_fiber_surface(cap, fiber_tile, hair, 0.88)
 	var nc := _cap_out.size()
 	_aa_edge(_cap_out, func(p: Vector2) -> Color:
 		var i := 0
@@ -4940,13 +4971,13 @@ func _cap_texture(rng: RandomNumberGenerator, tex: String, hair: Color) -> void:
 						if zig:
 							tt2 += 0.028 * (1.0 if j % 4 < 2 else -1.0) * (1.0 if j % 2 == 0 else 0.5)
 						gap.append(_cl(_cap_pt(tt2, lerpf(0.0, 0.98, float(j) / 11.0))))
-					_r_polyline(gap, Color(_skin.darkened(0.12), 0.8), maxf(0.6, _fw * 0.022), true)
-				_r_polyline(pts, Color(hair.darkened(0.1), 0.95), _fw * 0.09, true)
+					_r_polyline(gap, Color(_skin.darkened(0.12), 0.34), maxf(0.5, _fw * 0.014), true)
+				_r_polyline(pts, Color(hair.darkened(0.1), 0.30), _fw * 0.07, true)
 				for j in 11:
 					var a := pts[j]
 					var b := pts[j + 1]
 					var side := (b - a).orthogonal().normalized() * _fw * 0.035
-					_r_line(a - side, b + side, Color(hair.lightened(0.25), 0.55), w * 1.3, true)
+					_r_line(a - side, b + side, Color(hair.lightened(0.17), 0.26), w, true)
 					_r_line(a + side * 0.6, b - side * 0.6, Color(hair.darkened(0.45), 0.35), w, true)
 		"waves":
 			# Arcos concêntricos a partir da coroa, só onde há cabelo (antes cruzavam a testa)
@@ -5643,7 +5674,55 @@ func _accessories() -> void:
 # Desenho gravado
 # ---------------------------------------------------------------------------
 
+## Projeção da cabeça ao redor da cervical. Orelhas recuam, o nariz avança e o
+## olho do lado distante encurta. O mapa é montado uma vez, antes de gravar as camadas.
+func _build_projection() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_f["texture_seed"]) ^ 0xd21a
+	_turn = deg_to_rad(rng.randf_range(9.0, 19.0)) * (-1.0 if rng.randf() < 0.5 else 1.0)
+	_roll = deg_to_rad(rng.randf_range(-3.8, 3.8))
+	_projection.resize(PROJ_COLS * PROJ_ROWS)
+	var cs := cos(_turn)
+	var sn := sin(_turn)
+	for j in PROJ_ROWS:
+		var v := lerpf(-1.8, 1.7, float(j) / (PROJ_ROWS - 1))
+		var hw := _hw(clampf(v, 0, 1)) if v > 0.0 else _skull_rx(clampf(-v, 0, 1))
+		for i in PROJ_COLS:
+			var u := lerpf(-1.7, 1.7, float(i) / (PROJ_COLS - 1))
+			var side := u / maxf(0.6, hw)
+			var depth := exp(-0.78 * side * side - 0.34 * v * v)
+			depth += (0.18 + 0.22 * float(_f["nose_tip"])) * _g2(u - _ND, v - _N + 0.04, _NW * 1.22, 0.24)
+			depth += 0.10 * _g2(u, v - _M, _MW * 1.3, 0.16)
+			depth -= 0.12 * _g2(absf(u) - _X, v - _E, 0.24, 0.12)
+			var source := Vector2(u * _fw, v * _fh)
+			var posed := Vector2((u * cs + sn * (depth - 0.32)) * _fw, v * _fh).rotated(_roll)
+			_projection[j * PROJ_COLS + i] = posed - source
+
+
+func _project_head(p: Vector2) -> Vector2:
+	var q := _uv(p)
+	var x := clampf((q.x + 1.7) * ((PROJ_COLS - 1) / 3.4), 0.0, PROJ_COLS - 1.001)
+	var y := clampf((q.y + 1.8) * ((PROJ_ROWS - 1) / 3.5), 0.0, PROJ_ROWS - 1.001)
+	var ix := int(x)
+	var iy := int(y)
+	var i := iy * PROJ_COLS + ix
+	return p + _projection[i].lerp(_projection[i+1], x-ix).lerp(_projection[i+PROJ_COLS].lerp(_projection[i+PROJ_COLS+1], x-ix), y-iy)
+
+
+func _project_points(points: PackedVector2Array) -> PackedVector2Array:
+	if not _projecting:
+		return points
+	var result := PackedVector2Array()
+	result.resize(points.size())
+	for i in points.size():
+		result[i] = _project_head(points[i])
+	return result
+
+
 func _r_line(a: Vector2, b: Vector2, col: Color, w: float = -1.0, aa: bool = false) -> void:
+	if _projecting:
+		a = _project_head(a)
+		b = _project_head(b)
 	if not _silent:
 		draw_line(a, b, col, w, aa)
 	if _recording:
@@ -5651,6 +5730,7 @@ func _r_line(a: Vector2, b: Vector2, col: Color, w: float = -1.0, aa: bool = fal
 
 
 func _r_polyline(pts: PackedVector2Array, col: Color, w: float = -1.0, aa: bool = false) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		draw_polyline(pts, col, w, aa)
 	if _recording:
@@ -5658,6 +5738,7 @@ func _r_polyline(pts: PackedVector2Array, col: Color, w: float = -1.0, aa: bool 
 
 
 func _r_polyline_colors(pts: PackedVector2Array, cols: PackedColorArray, w: float = -1.0, aa: bool = false) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		draw_polyline_colors(pts, cols, w, aa)
 	if _recording:
@@ -5665,6 +5746,8 @@ func _r_polyline_colors(pts: PackedVector2Array, cols: PackedColorArray, w: floa
 
 
 func _r_circle(p: Vector2, r: float, col: Color) -> void:
+	if _projecting:
+		p = _project_head(p)
 	if not _silent:
 		draw_circle(p, r, col, true, -1.0, true)
 	if _recording:
@@ -5672,6 +5755,8 @@ func _r_circle(p: Vector2, r: float, col: Color) -> void:
 
 
 func _r_arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: float = -1.0, aa: bool = false) -> void:
+	if _projecting:
+		c = _project_head(c)
 	if not _silent:
 		draw_arc(c, r, a0, a1, n, col, w, aa)
 	if _recording:
@@ -5679,6 +5764,7 @@ func _r_arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: f
 
 
 func _r_polygon(pts: PackedVector2Array, cols: PackedColorArray) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		draw_polygon(pts, cols)
 	if _recording:
@@ -5686,6 +5772,7 @@ func _r_polygon(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 
 
 func _r_colored_polygon(pts: PackedVector2Array, col: Color, uvs: PackedVector2Array = PackedVector2Array(), tex: Texture2D = null) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		draw_colored_polygon(pts, col, uvs, tex)
 	if _recording:
@@ -5700,6 +5787,7 @@ func _r_string(font: Font, pos: Vector2, text: String, fs: int, col: Color) -> v
 
 
 func _r_tri(idx: PackedInt32Array, pts: PackedVector2Array, cols: PackedColorArray) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
 	if _recording:
@@ -5707,6 +5795,7 @@ func _r_tri(idx: PackedInt32Array, pts: PackedVector2Array, cols: PackedColorArr
 
 
 func _r_tex_tri(idx: PackedInt32Array, pts: PackedVector2Array, cols: PackedColorArray, uvs: PackedVector2Array, tex: Texture2D) -> void:
+	pts = _project_points(pts)
 	if not _silent:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	if _recording:

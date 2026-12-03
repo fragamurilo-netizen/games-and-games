@@ -258,6 +258,7 @@ func _initialize() -> void:
 		(st.rigs[1] as Rig2D).skin = Color("#7A4A2C")
 		(st.rigs[0] as Rig2D).shorts = Color("#1F4FA8")
 		(st.rigs[1] as Rig2D).shorts = Color("#D9A521")
+	st.custom_minimum_size = Vector2.ZERO
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)
 	st.heated = hot

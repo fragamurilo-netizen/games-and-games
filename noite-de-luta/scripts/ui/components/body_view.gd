@@ -7,13 +7,16 @@ extends Control
 ## `ref_cm` comparam a altura de verdade). A cabeça é um PortraitView só de cabeça por cima.
 ##
 ## Luz igual à do retrato: refletor em cima, um pouco à esquerda. Cada parte é uma malha em faixas
-## com a normal de um cilindro, então braço, perna e tronco ganham volume sem textura.
+## com a normal de um cilindro, e recebe o relevo do físico correspondente.
+
+const BODY_TEXTURE := preload("res://assets/anatomy/body.png")
 
 var face_seed: int = 1
 var eth: int = 1
 var age: int = 26
 var look: Dictionary = {}
 var height_cm: int = 178
+var reach_cm: int = 0
 ## Altura que ocupa o quadro inteiro (a mesma nos dois lados de uma comparação).
 var ref_cm: int = 200
 var shorts: Color = Color("#16161A")
@@ -34,6 +37,7 @@ var _hair_back: PortraitView = null
 var _heads_for := 0
 var _warming := 0
 var _skin := Color.WHITE
+var _surface_row := 4
 var _key := 0
 
 
@@ -43,6 +47,7 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	age = w.age_of(f)
 	look = f.look
 	height_cm = f.height_cm
+	reach_cm = f.reach_cm
 	var t := w.team(f.team_id)
 	if t != null:
 		shorts = t.color1
@@ -67,6 +72,7 @@ func _draw() -> void:
 	if k != _key or _f.is_empty():
 		_f = FaceGen.features(face_seed, eth, age, look)
 		_key = k
+		_surface_row = Rig2D.physique_row(_f)
 	_skin = _f["skin"]
 	var f := _f
 	var fem: bool = bool(f.get("fem", false))
@@ -120,7 +126,7 @@ func _draw() -> void:
 	var leg_wd: Array = []
 	for sx: float in [-1.0, 1.0]:
 		var cl := PackedVector2Array([Vector2(cx + sx * leg_x, y_crotch - U * 0.3), Vector2(cx + sx * (leg_x + U * 0.02), y_knee),
-			Vector2(cx + sx * (leg_x + U * 0.03), y_ankle)])
+			Vector2(cx + sx * (leg_x + U * 0.11), y_ankle)])
 		var wd := PackedFloat32Array([thigh, U * (0.2 + 0.03 * mus), U * 0.12])
 		if fem:
 			# Coxa cheia que afina até o joelho, panturrilha marcada e tornozelo fino
@@ -129,7 +135,7 @@ func _draw() -> void:
 			wd = PackedFloat32Array([thigh, thigh * 0.9, U * (0.185 + 0.03 * mus + 0.02 * hips_k), U * 0.105])
 		leg_cl.append(cl)
 		leg_wd.append(wd)
-		_limb(cl, wd, U * ((0.245 + 0.045 * mus) if fem else (0.27 + 0.05 * mus)), y_knee + U * 0.5, _skin, sx)
+		_limb(cl, wd, U * ((0.245 + 0.045 * mus) if fem else (0.27 + 0.05 * mus)), y_knee + U * 0.5, _skin, sx, 5)
 		# Pé
 		var ft := Vector2(cx + sx * (leg_x + U * 0.05), feet - U * 0.08)
 		_blob(ft + Vector2(sx * U * 0.08, -U * 0.02), U * 0.17, U * 0.11, _skin, 0.75)
@@ -139,13 +145,16 @@ func _draw() -> void:
 		var sh := Vector2(cx + sx * (sw - arm_w * 0.55), ys + U * 0.32)
 		var el := Vector2(cx + sx * (sw + U * 0.08 + U * 0.1 * bf), chin + U * 2.05)
 		var wr := Vector2(cx + sx * (sw + U * 0.14 + U * 0.12 * bf), chin + U * 3.0)
+		var reach := Rig2D.arm_ratio(height_cm, reach_cm)
+		wr = sh.lerp(wr, reach)
+		el = sh.lerp(el, reach)
 		var cl2 := PackedVector2Array([sh + Vector2(-sx * arm_w * 0.3, -U * 0.02), sh + (el - sh) * 0.45, el, wr])
 		var wd2 := PackedFloat32Array([arm_w * 1.12, arm_w, arm_w * 0.82, arm_w * 0.62])
 		if fem:
 			# Ombro arredondado: o braço nasce estreito junto do trapézio e abre no deltoide
 			cl2 = PackedVector2Array([Vector2(cx + sx * (sw - arm_w * 1.0), ys + U * 0.1), sh + Vector2(-sx * arm_w * 0.2, U * 0.04), sh + (el - sh) * 0.5, el, wr])
 			wd2 = PackedFloat32Array([arm_w * 0.35, arm_w * 1.08, arm_w * 0.96, arm_w * 0.8, arm_w * 0.6])
-		_limb(cl2, wd2, arm_w * 1.08, (sh.y + el.y) * 0.5, _skin, sx)
+		_limb(cl2, wd2, arm_w * 1.08, (sh.y + el.y) * 0.5, _skin, sx, 4)
 		_glove(wr + Vector2(sx * U * 0.02, U * 0.22), U, sx)
 	# Tronco
 	var col_t := _skin
@@ -269,35 +278,45 @@ func _lit(base: Color, x: float, y: float) -> Color:
 
 ## Membro como uma faixa ao longo da linha central (`cl`) com meias larguras `wd`; `bulge` engrossa
 ## no ponto `bulge_y` (bíceps, panturrilha).
-func _limb(cl: PackedVector2Array, wd: PackedFloat32Array, bulge: float, bulge_y: float, base: Color, sx: float) -> void:
-	var n := 14
-	var cols := 6
-	var pts: Array = []
+func _limb(cl: PackedVector2Array, wd: PackedFloat32Array, bulge: float, bulge_y: float, base: Color, sx: float, tile: int) -> void:
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
 	var y0 := cl[0].y
-	var y1 := cl[cl.size() - 1].y
-	for i in n + 1:
-		var t := float(i) / n
-		var fp := t * (cl.size() - 1)
-		var j := mini(int(fp), cl.size() - 2)
-		var lt := fp - j
-		var c := cl[j].lerp(cl[j + 1], lt)
-		var w := lerpf(wd[j], wd[j + 1], lt)
-		w = maxf(w, lerpf(w, bulge, exp(-pow((c.y - bulge_y) / ((y1 - y0) * 0.18), 2.0))))
-		var dir := (cl[j + 1] - cl[j]).normalized()
-		var nrm := Vector2(-dir.y, dir.x)
-		if nrm.x < 0.0:
-			nrm = -nrm
-		var row: Array = []
-		for k in cols + 1:
-			var u := lerpf(-1.0, 1.0, float(k) / cols)
-			row.append([c + nrm * w * u, _lit(base, u, (c.y - y0) / maxf(1.0, size.y) * 2.5)])
-		pts.append(row)
-	_grid(pts)
-	# Contorno do lado da sombra
-	var edge := PackedVector2Array()
-	for row: Array in pts:
-		edge.append((row[cols] as Array)[0])
-	draw_polyline(edge, Color(base.darkened(0.6), 0.35), 1.0, true)
+	var y1 := cl[-1].y
+	var rows := 28
+	var mus := float(_f.get("muscle", 0.6))
+	var definition := clampf(mus * (1.1 - float(_f.get("body_fat", 0.15))), 0.15, 1.0)
+	for i in rows + 1:
+		var t := float(i) / rows
+		var y := lerpf(y0, y1, t)
+		var j := 0
+		while j < cl.size() - 2 and y > cl[j + 1].y:
+			j += 1
+		var f := inverse_lerp(cl[j].y, cl[j+1].y, y)
+		var c := cl[j].lerp(cl[j+1], f)
+		var w := lerpf(wd[j], wd[j+1], smoothstep(0.0, 1.0, f))
+		w = maxf(w, lerpf(w, bulge, exp(-pow((y-bulge_y)/((y1-y0)*0.15), 2.0))))
+		# A cabeça do deltoide e a panturrilha não são simétricas no perfil frontal.
+		var outer := (0.25 if tile == 4 else 0.18) * exp(-pow((t - (0.13 if tile == 4 else 0.66)) / 0.13, 2.0))
+		var inner := (0.17 if tile == 4 else 0.15) * exp(-pow((t - (0.34 if tile == 4 else 0.45)) / 0.15, 2.0))
+		for side: float in [-1.0, 1.0]:
+			points.append(c + Vector2(side*w*(1.0 + definition*(outer if side == sx else inner)), 0))
+			uvs.append(_surface_uv(tile, 0.0 if side == sx else 1.0, t))
+			colors.append(Color(base.r*1.25, base.g*1.25, base.b*1.25))
+	_skin_strip(points, colors, uvs, tile >= 0)
+
+
+func _surface_uv(tile: int, u: float, v: float) -> Vector2:
+	return Vector2((tile * 128.0 + 0.5 + clampf(u, 0, 1) * 127.0) / 896.0,
+		(_surface_row * 192.0 + 0.5 + clampf(v, 0, 1) * 191.0) / BODY_TEXTURE.get_height())
+
+
+func _skin_strip(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, textured := true) -> void:
+	var idx := PackedInt32Array()
+	for i in range(0, points.size() - 2, 2):
+		idx.append_array([i, i+1, i+2, i+2, i+1, i+3])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), BODY_TEXTURE.get_rid() if textured else RID())
 
 
 func _grid(pts: Array) -> void:
@@ -313,83 +332,29 @@ func _grid(pts: Array) -> void:
 ## Tronco: linhas [y, meia largura] de cima para baixo, com peitoral, abdômen e umbigo pela
 ## definição (músculo menos gordura).
 func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: bool) -> void:
-	var cols := 10
-	var pts: Array = []
-	var y_top: float = rows[0][0]
-	var y_bot: float = rows[rows.size() - 1][0]
-	var n := 22
-	for i in n + 1:
-		var y := lerpf(y_top, y_bot, float(i) / n)
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var tint := PackedColorArray()
+	var y0 := float(rows[0][0])
+	var y1 := float(rows[-1][0])
+	var clavicle := float(rows[2][0])
+	var waistband := lerpf(float(rows[8][0]), y1, 0.48 if fem else 0.18)
+	var definition := clampf(mus * (1.15 - 2.1 * bf), 0.05, 0.95)
+	for i in 49:
+		var y := lerpf(y0, y1, float(i) / 48.0)
 		var w := _row_w(rows, y)
-		var row: Array = []
-		for k in cols + 1:
-			var u := lerpf(-1.0, 1.0, float(k) / cols)
-			row.append([Vector2(cx + u * w, y), _lit(base, u * 0.8, (y - y_top) / (y_bot - y_top) * 0.7)])
-		pts.append(row)
-	_grid(pts)
-	var U := (y_bot - y_top) / 3.3
-	var defn := clampf(mus * (1.0 - bf * 1.8), 0.1, 1.0) * (0.5 if fem else 1.0)
-	var shade := Color(base.darkened(0.55), 0.0)
-	var y_chest: float = rows[6][0]
-	var cw: float = rows[6][1]
-	# Deltoide: a curva que separa o ombro do peitoral e a dobra da axila
-	var y_sh: float = rows[4][0]
-	var swd: float = float(rows[4][1]) / 1.08
-	for sx: float in [-1.0, 1.0]:
-		var dl := PackedVector2Array()
-		for i in 9:
-			var t := float(i) / 8.0
-			dl.append(Vector2(cx + sx * swd * lerpf(0.62, 0.86, t), y_sh - U * 0.12 + t * U * 0.62 - sin(t * PI) * U * 0.05))
-		draw_polyline(dl, Color(shade, 0.18 + 0.2 * defn), maxf(1.0, U * 0.03), true)
-		_soft(Vector2(cx + sx * swd * 0.93, y_sh + U * 0.55), U * 0.08, U * 0.16, Color(shade, 0.35))
-	if not fem:
-		# Dobra de baixo do peitoral e sulco do esterno
-		for sx: float in [-1.0, 1.0]:
-			var arc := PackedVector2Array()
-			for i in 9:
-				var t := float(i) / 8.0
-				arc.append(Vector2(cx + sx * lerpf(U * 0.04, cw * 0.78, t), y_chest + U * 0.12 + sin(t * PI * 0.85) * U * 0.12 - t * U * 0.12))
-			draw_polyline(arc, Color(shade, 0.35 * defn + 0.08), maxf(1.0, U * 0.035), true)
-		draw_line(Vector2(cx, y_chest - U * 0.35), Vector2(cx, y_chest + U * 0.15), Color(shade, 0.25 * defn), maxf(1.0, U * 0.025), true)
-		# Mamilos
-		for sx: float in [-1.0, 1.0]:
-			_soft(Vector2(cx + sx * cw * 0.5, y_chest + U * 0.12), U * 0.05, U * 0.04, Color(base.darkened(0.4), 0.6))
-		# Abdômen: linha alba e três linhas de gomos (só quem é seco)
-		if defn > 0.35:
-			var a := (defn - 0.35) / 0.65
-			var y_abs0 := y_chest + U * 0.35
-			draw_line(Vector2(cx, y_abs0), Vector2(cx, y_abs0 + U * 1.1), Color(shade, 0.3 * a), maxf(1.0, U * 0.022), true)
-			for r in 3:
-				var yy := y_abs0 + U * (0.25 + r * 0.3)
-				for sx: float in [-1.0, 1.0]:
-					draw_line(Vector2(cx + sx * U * 0.04, yy), Vector2(cx + sx * U * 0.26, yy - U * 0.03), Color(shade, 0.22 * a), maxf(1.0, U * 0.02), true)
-			# Oblíquos (o "V")
-			for sx: float in [-1.0, 1.0]:
-				draw_line(Vector2(cx + sx * U * 0.42, y_abs0 + U * 0.75), Vector2(cx + sx * U * 0.18, y_abs0 + U * 1.3), Color(shade, 0.25 * a), maxf(1.0, U * 0.025), true)
-	if fem:
-		# Barriga de atleta: a linha do meio até o umbigo, a lateral do abdômen e as covinhas do
-		# quadril por cima do cós; a cintura ganha sombra dos dois lados (volume da ampulheta)
-		var y_n := y_chest + U * 1.3
-		draw_line(Vector2(cx, y_chest + U * 0.5), Vector2(cx, y_n - U * 0.08), Color(shade, 0.1 + 0.2 * defn), maxf(1.0, U * 0.02), true)
-		for sx: float in [-1.0, 1.0]:
-			var wy := _row_w(rows, y_chest + U * 0.9)
-			draw_line(Vector2(cx + sx * wy * 0.55, y_chest + U * 0.55), Vector2(cx + sx * wy * 0.42, y_n + U * 0.1), Color(shade, 0.06 + 0.16 * defn), maxf(1.0, U * 0.022), true)
-			_soft(Vector2(cx + sx * wy * 0.9, y_chest + U * 0.92), wy * 0.22, U * 0.4, Color(shade, 0.22))
-			var hy := y_n + U * 0.22
-			var hw := _row_w(rows, hy)
-			draw_line(Vector2(cx + sx * hw * 0.78, hy - U * 0.04), Vector2(cx + sx * hw * 0.5, hy + U * 0.2), Color(shade, 0.14 + 0.12 * defn), maxf(1.0, U * 0.022), true)
-	# Barriga: brilho redondo e a sombra embaixo (pesado macio)
-	if bf > 0.22:
-		var b := clampf((bf - 0.22) / 0.3, 0.0, 1.0)
-		var yb := y_chest + U * 1.1
-		_soft(Vector2(cx - U * 0.08, yb - U * 0.1), U * 0.55, U * 0.4, Color(base.lightened(0.18), 0.25 * b))
-		draw_arc(Vector2(cx, yb - U * 0.2), U * 0.62, PI * 0.15, PI * 0.85, 16, Color(shade, 0.3 * b), maxf(1.0, U * 0.03), true)
-	# Umbigo
-	_soft(Vector2(cx, y_chest + U * 1.25), U * 0.035, U * 0.05, Color(base.darkened(0.5), 0.7))
-	# Clavículas
-	var yc: float = rows[1][0] + U * 0.16
-	for sx: float in [-1.0, 1.0]:
-		draw_line(Vector2(cx + sx * U * 0.06, yc), Vector2(cx + sx * float(rows[3][1]) * 0.62, yc - U * 0.04), Color(base.lightened(0.2), 0.3), maxf(1.0, U * 0.03), true)
+		var v := inverse_lerp(clavicle, waistband, y)
+		var shape := 1.0 + definition * 0.06 * exp(-pow((v - 0.30) / 0.17, 2))
+		for side: float in [-1.0, 1.0]:
+			pts.append(Vector2(cx + side * w * shape, y))
+			uv.append(_surface_uv(0, side * 0.5 + 0.5, v))
+			tint.append(Color(base.r * 1.25, base.g * 1.25, base.b * 1.25))
+	_skin_strip(pts, tint, uv)
+	# Em corpos com mais gordura a transição de luz no abdômen é contínua.
+	var softness := smoothstep(0.17, 0.43, bf) * (1.0 - 0.3 * mus)
+	if softness > 0.01:
+		var center := Vector2(cx, lerpf(clavicle, waistband, 0.72))
+		_soft(center, _row_w(rows, center.y), (waistband - clavicle) * 0.4, Color(base, 0.8 * softness))
 
 
 static func _row_w(rows: Array, y: float) -> float:
@@ -415,13 +380,17 @@ func _shorts(cx: float, y0: float, y_crotch: float, y1: float, hip_w: float, leg
 			var t := float(i) / n
 			var y := lerpf(y0, y1, t)
 			var outer := hip_w * 1.04 + U * 0.06 * t
-			var inner := 0.0 if y < y_crotch else (leg_x - thigh * 1.05) * smoothstep(y_crotch, y_crotch + U * 0.2, y)
+			var inner := maxf(U * 0.065, leg_x - thigh * 0.92) * smoothstep(y_crotch - U * 0.1, y1, y)
 			var row: Array = []
 			for k in cols / 2 + 1:
 				var u := float(k) / (cols / 2)
 				var x := lerpf(inner, outer, u)
 				var xn := sx * x / (hip_w * 1.1)
-				row.append([Vector2(cx + sx * x, y), _lit(shorts, xn, t * 0.6)])
+				var wrinkle := sin(13.0*u + 8.0*t) * exp(-pow((u - (0.24 + t*0.44)) / 0.24, 2))
+				var fabric := _lit(shorts, xn, t*0.6).lightened(0.035 + 0.03 * wrinkle)
+				fabric = fabric.darkened(0.22 * (1.0 - u) * t + 0.10 * (1.0 - wrinkle))
+				var hem := U * t*t*t * (0.13 * sin(u*PI) - 0.15 * smoothstep(0.78, 1.0, u))
+				row.append([Vector2(cx + sx * x, y + hem), fabric])
 			if sx < 0.0:
 				row.reverse()
 			pts.append(row)
@@ -466,7 +435,7 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 		var t := clampf((y1 - cl[0].y) / maxf(1.0, cl[1].y - cl[0].y), 0.0, 1.0)
 		var end := cl[0].lerp(cl[1], t)
 		var w_end := lerpf(wd[0], wd[1], t) * 1.03
-		_limb(PackedVector2Array([cl[0], end]), PackedFloat32Array([wd[0] * 1.03, w_end]), 0.0, 0.0, shorts, sx)
+		_limb(PackedVector2Array([cl[0], end]), PackedFloat32Array([wd[0] * 1.03, w_end]), 0.0, 0.0, shorts, sx, -1)
 		# Barra na cor de destaque
 		draw_line(end + Vector2(-w_end, 0), end + Vector2(w_end, 0), Color(trim, 0.9), maxf(1.5, U * 0.05), true)
 	# Quadril

@@ -546,9 +546,9 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
 	if not arm and String(gr[2]) != "mat":
 		# Perna presa no outro: não procura a lona.
 		r.hold[limb] = maxf(float(r.hold[limb]), k)
-	var R: Vector2 = jr["sh"] if arm else jr["hip"]
-	var l1 := (Rig2D.L_UARM if arm else Rig2D.L_THIGH) * Uh
-	var l2 := (Rig2D.L_FARM if arm else Rig2D.L_SHIN) * Uh
+	var R: Vector2 = jr[limb + "_sh"] if arm else jr["hip"]
+	var l1 := (Rig2D.L_UARM * r.reach_k if arm else Rig2D.L_THIGH) * Uh
+	var l2 := (Rig2D.L_FARM * r.reach_k if arm else Rig2D.L_SHIN) * Uh
 	var v := P - R
 	if single:
 		var k0 := limb + ("_s" if arm else "_h")

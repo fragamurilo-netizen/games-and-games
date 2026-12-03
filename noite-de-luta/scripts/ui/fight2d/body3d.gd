@@ -157,12 +157,12 @@ func _make(r: Rig2D, parent: Node) -> void:
 		var sh := Vector3(0, y_sh, z * sw)
 		var hip := Vector3(0, 0, z * hw)
 		rest_pos[side_bone(s, P_UARM)] = sh
-		rest_pos[side_bone(s, P_FARM)] = sh + Vector3(0, -Rig2D.L_UARM * H, 0)
+		rest_pos[side_bone(s, P_FARM)] = sh + Vector3(0, -Rig2D.L_UARM * H * r.reach_k, 0)
 		rest_pos[side_bone(s, P_THIGH)] = hip
 		rest_pos[side_bone(s, P_SHIN)] = hip + Vector3(0, -Rig2D.L_THIGH * H, 0)
 		rest_pos[side_bone(s, P_FOOT)] = hip + Vector3(0, -(Rig2D.L_THIGH + Rig2D.L_SHIN) * H, 0)
-		rest_len[side_bone(s, P_UARM)] = Rig2D.L_UARM * H
-		rest_len[side_bone(s, P_FARM)] = Rig2D.L_FARM * H
+		rest_len[side_bone(s, P_UARM)] = Rig2D.L_UARM * H * r.reach_k
+		rest_len[side_bone(s, P_FARM)] = Rig2D.L_FARM * H * r.reach_k
 		rest_len[side_bone(s, P_THIGH)] = Rig2D.L_THIGH * H
 		rest_len[side_bone(s, P_SHIN)] = Rig2D.L_SHIN * H
 		rest_len[side_bone(s, P_FOOT)] = 0.55 * H
@@ -556,7 +556,7 @@ func _arm(r: Rig2D, s: int, is_ref: bool) -> void:
 		var mods: Array = []
 		if t > 0.3 and t < 1.1 and not is_ref:
 			mods.append([PI * 0.5, 0.22, -0.03, 0.07]) # divisa bíceps/tríceps por fora
-		rings.append({"k": t, "c": sh + Vector3(0, -t * H, 0), "ax": Vector3.RIGHT, "az": Vector3(0, 0, z),
+		rings.append({"k": t, "c": sh + Vector3(0, -t * H * r.reach_k, 0), "ax": Vector3.RIGHT, "az": Vector3(0, 0, z),
 			"rad": [float(row[1]) * ak, float(row[2]) * ak, float(row[3]) * ak, float(row[4]) * ak], "e": 1.0,
 			"b0": bu, "b1": bf, "w1": smoothstep(le - 0.22, le + 0.18, t), "mods": mods,
 			"v": V_WHITE if is_ref else lerpf(V_ARM[0], V_ARM[1], (t + 0.1) / 2.76)})
@@ -570,8 +570,8 @@ func _arm(r: Rig2D, s: int, is_ref: bool) -> void:
 		return [skin]
 	var ends := _loft(rings, SEG, look)
 	_cap(ends[0], SEG, sh + Vector3(0, 0.15 * H, 0), shirt if is_ref else skin, bu)
-	_cap(ends[1], SEG, sh + Vector3(0, -(float(tab[tab.size() - 1][0]) + 0.06) * H, 0), latex if is_ref else skin, bf)
-	_ball(sh + Vector3(0, -le * H, 0), 0.185 * ak, skin, bf)
+	_cap(ends[1], SEG, sh + Vector3(0, -(float(tab[tab.size() - 1][0]) + 0.06) * H * r.reach_k, 0), latex if is_ref else skin, bf)
+	_ball(sh + Vector3(0, -le * H * r.reach_k, 0), 0.185 * ak, skin, bf)
 
 
 func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
