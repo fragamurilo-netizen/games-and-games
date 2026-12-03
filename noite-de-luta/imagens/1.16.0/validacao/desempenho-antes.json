@@ -1,0 +1,27 @@
+{
+  "draw_calls": {
+    "max": 119.0,
+    "mean": 105.683530678149,
+    "p50": 106.0,
+    "p95": 113.0,
+    "p99": 116.0
+  },
+  "frame_ms": {
+    "max": 74.752,
+    "mean": 19.8533885898816,
+    "p50": 18.725,
+    "p95": 28.59,
+    "p99": 35.87
+  },
+  "frames": 929,
+  "os": "Linux",
+  "phases": {
+    "round": 929
+  },
+  "physical_android": false,
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "version": "1.15.0",
+  "viewport": "(600.0, 1298.0)",
+  "window": "(390, 844)",
+  "context": "Renderização llvmpipe em computador compartilhado; 929 quadros de uma sequência de luta. Referência, não certificação de Android."
+}
