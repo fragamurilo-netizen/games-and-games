@@ -22,13 +22,20 @@ const DEPTH := 1.1
 const PROFILE := 2.4
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
-const WRAP := 0.38
+const WRAP := 0.46
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
-const RELIEF := 1.6
+const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
+const CRANIAL := preload("res://assets/anatomy/cranial.json")
+
+var _surface := PackedFloat32Array()
+var _surface_w := 0
+var _surface_h := 0
+var _asymmetry := 0.0
+var _lean := 0.0
 
 var _pv: PortraitView
 var _a := 1.4
@@ -87,11 +94,65 @@ func _setup(pv: PortraitView) -> void:
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))
 	_soft = pv._soft
+	_build_surface(f)
 	_hw_tab.resize(257)
 	_rx_tab.resize(257)
 	for i in 257:
 		_hw_tab[i] = pv._hw(float(i) / 256.0)
 		_rx_tab[i] = pv._skull_rx(float(i) / 256.0)
+
+
+## Cada identidade combina três volumes registrados na altura dos olhos, nariz e boca.
+## O campo guarda deslocamentos do osso e tecido. Cor, olhos e luz são calculados à parte.
+func _build_surface(f: Dictionary) -> void:
+	var data: Dictionary = CRANIAL.data
+	_surface_w = data["width"]
+	_surface_h = data["height"]
+	var start := 3 if f.get("fem", false) else 0
+	var a := Marshalls.base64_to_raw(data["forms"][start])
+	var b := Marshalls.base64_to_raw(data["forms"][start + 1])
+	var c := Marshalls.base64_to_raw(data["forms"][start + 2])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(f["texture_seed"]) ^ 0x5d41a9
+	var wa := rng.randf()
+	var wb := rng.randf()
+	if wa + wb > 1.0:
+		wa = 1.0 - wa
+		wb = 1.0 - wb
+	var wc := 1.0 - wa - wb
+	_surface.resize(a.size())
+	for i in a.size():
+		_surface[i] = (wa * a[i] + wb * b[i] + wc * c[i] - 128.0) / 345.0
+	_asymmetry = rng.randf_range(-0.032, 0.032)
+	_lean = clampf(1.15 - float(f.get("fat", 0.15)) * 0.8, 0.72, 1.12)
+
+
+func _registered_row(v: float) -> float:
+	if v < _E:
+		return 0.48 * inverse_lerp(-1.02, _E, v)
+	if v < _N:
+		return lerpf(0.48, 0.67, inverse_lerp(_E, _N, v))
+	if v < _M:
+		return lerpf(0.67, 0.79, inverse_lerp(_N, _M, v))
+	return lerpf(0.79, 1.0, inverse_lerp(_M, 1.0 + _chin_len, v))
+
+
+func _anatomy(u: float, v: float, row: float, half_width: float) -> float:
+	var x := u / maxf(0.06, half_width)
+	# O interior acompanha a distância dos olhos e a largura do nariz e da boca.
+	var eye_band := exp(-pow((v - _E) / 0.19, 2.0))
+	var nose_band := exp(-pow((v - _N) / 0.14, 2.0))
+	var lip_band := exp(-pow((v - _M) / 0.13, 2.0))
+	var shift := (0.414 - _X / maxf(0.4, half_width)) * eye_band
+	shift += (0.21 - _NW) * nose_band + (0.40 - _MW) * lip_band
+	x += signf(x) * shift * smoothstep(0.0, 0.24, absf(x)) * (1.0 - smoothstep(0.64, 1.0, absf(x)))
+	x -= _ND * nose_band
+	var sx := clampf((x * 0.5 + 0.5) * (_surface_w - 1), 0, _surface_w - 1.001)
+	var sy := clampf((row + _asymmetry * x * eye_band * 0.28) * (_surface_h - 1), 0, _surface_h - 1.001)
+	var ix := int(sx)
+	var iy := int(sy)
+	var i := iy * _surface_w + ix
+	return lerpf(lerpf(_surface[i], _surface[i+1], sx-ix), lerpf(_surface[i+_surface_w], _surface[i+_surface_w+1], sx-ix), sy-iy)
 
 
 static func _g2(x: float, y: float, sx: float, sy: float) -> float:
@@ -159,7 +220,7 @@ func _relief(u: float, v: float) -> float:
 	h += 0.035 * k[1] * _g2(u, v - (E - 0.13), 0.12, 0.07)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
-	h -= (0.06 + 0.07 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
+	h -= (0.06 + 0.04 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
 	h -= 0.05 * k[0] * _g2(au - (X - 0.22), v - E, 0.07, 0.06)
 	h += 0.075 * _g2(au - X, v - (E + 0.01), 0.17, 0.075)
 	# Olheira funda, bolsas
@@ -267,7 +328,7 @@ func _nasolabial(au: float, v: float) -> float:
 	var w := 0.045
 	var x := d / w
 	var fade := pow(sin(PI * t), 0.6)
-	return 0.55 * k5 * x * exp(0.5 - 0.5 * x * x) * fade
+	return 0.32 * k5 * x * exp(0.5 - 0.5 * x * x) * fade
 
 
 ## Pele oleosa: onde o brilho aparece (zona T, maçãs, queixo, lábio de baixo).
@@ -333,7 +394,7 @@ func _run() -> void:
 	for p in head:
 		poly.append((p - pv._hc) / pv._fw)
 	# Células de ~2,4 px no retrato grande; nas miniaturas a grade fica mais grossa
-	_st = clampf(2.4 / pv._fw, 0.028, 0.09)
+	_st = clampf(1.45 / pv._fw, 0.021, 0.08)
 	var bb := KitGeom.bounds(poly)
 	var m := 10
 	_o = bb.position - Vector2(m, m) * _st
@@ -345,6 +406,8 @@ func _run() -> void:
 	_d.resize(n)
 	for j in _ny:
 		var v := (_o.y + j * _st) / _a
+		var row := _registered_row(v)
+		var width := _tab(_hw_tab, v) if v >= 0.0 else _tab(_rx_tab, -v) * pow(maxf(0, 1.0 - pow(absf(v / 1.02), SKULL_N)), 1.0 / SKULL_N)
 		for i in _nx:
 			var u := _o.x + i * _st
 			var id := j * _nx + i
@@ -352,10 +415,12 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				_h[id] = DEPTH * dm + RELIEF * _relief(u, v) * smoothstep(0.0, 0.4, dm)
+				var relief := 0.9 * _relief(u, v) + 0.38 * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
 				_h[id] = 0.0
+	_h = _blur(_h, 1)
 	var hb := _blur(_h, maxi(1, int(round(0.07 / _st))))
 	var val := PackedFloat32Array()
 	var spc := PackedFloat32Array()
@@ -365,7 +430,8 @@ func _run() -> void:
 	spc.fill(0.0)
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
-	var cast_k := lerpf(0.72, 0.4, _soft)
+	L = L.rotated(Vector3.UP, -pv._turn)
+	var cast_k := lerpf(0.64, 0.38, _soft)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -411,10 +477,11 @@ func _run() -> void:
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
 			var direct := diff * (1.0 - cast_k * sh)
+			var bounce := 0.085 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
-			var ao := clampf((hb[id] - h0) * 6.0, 0.0, 0.55) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var ao := clampf((hb[id] - h0) * 3.5, 0.0, 0.3) * front if _in[id] == 1 else 0.0
+			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
@@ -423,7 +490,10 @@ func _run() -> void:
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			val[id] = lum - BASE
 			if _in[id] == 1:
-				spc[id] = pow(maxf(0.0, nrm.dot(Hv)), 36.0) * (1.0 - sh) * (1.0 - ao) * _oil(p.x, p.y / _a)
+				var oil := _oil(p.x, p.y / _a)
+				var half_dot := maxf(0.0, nrm.dot(Hv))
+				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
+				spc[id] = (0.17 * pow(half_dot, 9.0) + oil * pow(half_dot, 48.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 

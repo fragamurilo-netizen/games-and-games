@@ -9,7 +9,7 @@ const HAIR_CATS := [["sug", "Sugeridos"], ["longo", "Longos"], ["preso", "Presos
 const BEARD_CATS := [["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
 	["5", "Média"], ["6", "Longa"]]
 ## Cortes que mais se vê em lutador, para a aba Sugeridos deles.
-const MALE_HAIR := [1, 4, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
+const MALE_HAIR := [1, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
 const TATTOO_OPTS := [["0", "Sem"], ["1", "Ombro"], ["2", "Peito"], ["3", "Manga"]]
 const MAKEUP_OPTS := [["0", "Sem"], ["1", "Natural"], ["2", "Marcada"], ["3", "Gala"]]
 const TILE_SEP := 8
@@ -150,6 +150,7 @@ func refresh() -> void:
 	var tabs := [["cabelo", "Cabelo"], ["rosto", "Rosto"]]
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
+	tabs.append(["roupa", "Roupa"])
 	UIKit.clear(_tabs_host)
 	_tabs_host.add_child(UIKit.tabs(tabs, _tab, func(k: String):
 		_tab = k
@@ -166,6 +167,8 @@ func refresh() -> void:
 			_tab_makeup(c)
 		"barba":
 			_tab_beard(c)
+		"roupa":
+			_tab_clothes(c)
 		"corpo":
 			_tab_body(c, fem)
 		_:
@@ -206,7 +209,19 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if _f.look0.is_empty():
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
-	_f.look[key] = value
+		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
+	if key == "height_cm":
+		_f.height_cm = int(value)
+		_f.reach_cm = clampi(_f.reach_cm, _f.height_cm - 12, _f.height_cm + 25)
+	elif key == "reach_cm":
+		_f.reach_cm = int(value)
+	elif key == "natural_kg":
+		_f.natural_kg = float(value)
+	else:
+		_f.look[key] = value
+	VisualIdentity.sync(_f)
+	if world().has_meta(&"visual_index"):
+		world().remove_meta(&"visual_index")
 	_f.look["ed"] = 1
 	_dirty = true
 	if rebuild:
@@ -220,6 +235,12 @@ func _restore() -> void:
 		return
 	_f.look = _f.look0.duplicate(true)
 	_f.look.erase("o")
+	if _f.look.has("measurements"):
+		var measures: Array = _f.look["measurements"]
+		_f.height_cm = int(measures[0])
+		_f.reach_cm = int(measures[1])
+		_f.natural_kg = float(measures[2])
+		_f.look.erase("measurements")
 	_f.look0 = {}
 	_dirty = true
 	UIManager.toast("%s voltou ao visual original." % _f.short_name())
@@ -265,6 +286,8 @@ func _update_preview() -> void:
 # --- Abas ------------------------------------------------------------------------------------
 
 func _tab_hair(c: VBoxContainer, fem: bool) -> void:
+	_axis(c, "Densidade", "density")
+	_axis(c, "Volume", "volume")
 	var hc := int(_feat.get("hair_i", 0))
 	_swatches(c, "Cor do cabelo", FaceGen.HAIR_COLOR_NAMES, FaceGen.HAIR_COLORS, hc, "hc")
 	var cur := int(_feat.get("style", 1))
@@ -285,6 +308,7 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 
 
 func _tab_beard(c: VBoxContainer) -> void:
+	_axis(c, "Crescimento da barba", "growth")
 	var cur := int(_feat.get("beard", 0))
 	if _beard_cat == "":
 		_beard_cat = str(HairShape.beard(cur))
@@ -301,7 +325,7 @@ func _tab_beard(c: VBoxContainer) -> void:
 
 func _tab_face(c: VBoxContainer) -> void:
 	var fem := _f.is_female()
-	_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.3, 1.0,
+	_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.0, 1.0,
 		["comum", "boa aparência", "marcante", "de capa de revista"])
 	_slider(c, "Tom de pele", "sk", float(_feat.get("skin_i", 4.0)), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX,
 		["bem claro", "claro", "moreno", "escuro", "retinto"])
@@ -315,8 +339,9 @@ func _tab_face(c: VBoxContainer) -> void:
 	_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.get("chin_type", 0)))
 	_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.get("expr", 0)))
 	c.add_child(UIKit.card_panel(card))
-	if fem:
-		c.add_child(UIKit.label("Nas lutadoras o rosto sempre sai mais oval e suave do que o formato escolhido.", "Small", true))
+	for row: Array in [["Largura facial", "width"], ["Comprimento facial", "length"], ["Mandíbula", "jaw"], ["Queixo", "chin"], ["Maçãs do rosto", "cheek"], ["Tamanho dos olhos", "eyes"], ["Distância dos olhos", "spacing"], ["Pálpebras", "lid"], ["Largura do nariz", "nose"], ["Ponte nasal", "bridge"], ["Ponta do nariz", "tip"], ["Largura da boca", "mouth"], ["Volume dos lábios", "lips"], ["Assimetria", "asym"]]:
+		_axis(c, row[0], row[1])
+	_slider(c, "Massa do rosto", "fm", float(_f.look.get("fm", 0.0)), -1.0, 1.0, ["magro", "normal", "cheio"])
 
 
 func _tab_makeup(c: VBoxContainer) -> void:
@@ -330,6 +355,12 @@ func _tab_makeup(c: VBoxContainer) -> void:
 
 
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
+	_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
+	_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
+	var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
+	_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
+	for row: Array in [["Ombros", "shoulders"], ["Comprimento do tronco", "torso"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Estrutura do quadril", "hips"], ["Comprimento do pescoço", "neck"], ["Mãos", "hands"], ["Pés", "feet"], ["Musculatura superior", "upper"], ["Musculatura inferior", "lower"], ["Distribuição abdominal", "abdomen"]]:
+		_axis(c, row[0], row[1])
 	if fem:
 		_slider(c, "Busto", "bu", float(_feat.get("bust", 0.5)), 0.0, 1.0, ["pequeno", "médio", "cheio", "farto"])
 		_slider(c, "Cintura", "ws", float(_feat.get("waist", 0.4)), 0.0, 1.0, ["bem fina", "fina", "média", "reta"])
@@ -580,3 +611,32 @@ static func _hair_cat_of(i: int) -> String:
 	if has.call(["médio", "ondulado", "franja", "cortina", "tigela", "repartido", "desarrumado"]):
 		return "medio"
 	return "curto"
+
+
+func _axis(c: VBoxContainer, title: String, axis: String) -> void:
+	var dna := VisualIdentity.resolve(_f.face_seed, _f.look)
+	_slider(c, title, "an_" + axis, float(dna[axis]), -1.0, 1.0, ["−", "·", "+"])
+
+
+func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: float, hi: float, unit: String) -> void:
+	var head := _title(title, "%d %s" % [roundi(current), unit])
+	c.add_child(head)
+	var value := head.get_child(1) as Label
+	var control := HSlider.new()
+	control.min_value = lo
+	control.max_value = hi
+	control.step = 1.0
+	control.value = current
+	control.custom_minimum_size.y = 52
+	control.value_changed.connect(func(x: float):
+		value.text = "%d %s" % [roundi(x), unit]
+		_put(key, x, false))
+	c.add_child(control)
+
+
+func _tab_clothes(c: VBoxContainer) -> void:
+	var card := UIKit.card("Card", 0)
+	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
+	_stepper(card, "Shorts", "kit_cut", Wardrobe.CUTS, int(_f.look.get("kit_cut", 0)))
+	c.add_child(UIKit.card_panel(card))
+	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")

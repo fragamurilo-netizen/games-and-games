@@ -196,6 +196,8 @@ static func _recap(w: GameWorld) -> Variant:
 		if cards != "":
 			lede = _then(lede, "Os juízes marcaram %s." % cards)
 	var paras: Array = []
+	if method != "DEC" and _behind_on_all_cards(b, 0 if win_id == b.a else 1):
+		paras.append("Antes do desfecho, %s estava atrás nos três cartões." % wf.short_name())
 	var p1 := "Com a vitória, %s chega a %s." % [wf.short_name(), wf.record_text()]
 	if wf.streak >= 3:
 		p1 = _then(p1, "São %s seguidas." % Fmt.plural(wf.streak, "vitória", "vitórias"))
@@ -224,6 +226,19 @@ static func _recap(w: GameWorld) -> Variant:
 ## Duas frases num parágrafo (cada uma traduz sozinha).
 static func _then(a: String, b: String) -> String:
 	return a + " " + b
+
+
+static func _behind_on_all_cards(b: Bout, side: int) -> bool:
+	var cards: Array = b.result.get("rcards", [])
+	if cards.size() != 3:
+		return false
+	for card: Array in cards:
+		var margin := 0
+		for score: Array in card:
+			margin += int(score[side]) - int(score[1 - side])
+		if margin >= 0:
+			return false
+	return true
 
 
 ## Cartões dos juízes: "29-28, 29-28, 28-29".

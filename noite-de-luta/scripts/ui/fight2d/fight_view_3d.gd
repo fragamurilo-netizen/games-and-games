@@ -580,7 +580,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 	var breath := 1.0 + 0.014 * sin(_t * 2.6 + float(f["phase"]))
 	body.pose_block(Body3D.B_PELVIS, hip, bp)
 	body.pose_block(Body3D.B_CHEST, neck, bc, Vector3(breath, 1.0, breath))
-	var arm_len := (Rig2D.L_UARM + Rig2D.L_FARM) * Uh
+	var arm_len := (r.upper_arm + r.forearm) * Uh * r.reach_k
 	for s in 2:
 		var zl := 1.0 if s == 0 else -1.0
 		var near := r.dir * zl > 0.0
@@ -590,9 +590,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 		var fo := fw * sin(tw) * sw * sg
 		var z := (sw if near else -sw) * az * cos(tw)
 		var s0 := sh + bc * Vector3(0, 0, zl * sw)
-		var reach := clampf(((j[sd + "_wr"] as Vector2).distance_to(j["sh"]) / arm_len - 0.6) / 0.35, 0.0, 1.0)
-		var el := _v(j[sd + "_el"], zz + z * 1.08) + fo
-		var wr := _v(j[sd + "_wr"], zz + z * 0.85 * (1.0 - 0.85 * reach)) + fo
+		var reach := clampf(((j[sd + "_wr"] as Vector2).distance_to(j[sd + "_sh"]) / arm_len - 0.6) / 0.35, 0.0, 1.0)
+		var shift := _v(j[sd + "_sh"], 0) - _v(j["sh"], 0)
+		var el := _v(j[sd + "_el"], zz + z * 1.08) + fo - shift
+		var wr := _v(j[sd + "_wr"], zz + z * 0.85 * (1.0 - 0.85 * reach)) + fo - shift
 		var bend := (s0 + wr) * 0.5 - el
 		var hint := bend * 4.0 + fw * 0.2 + up * 0.1
 		var flex := clampf(1.0 - s0.distance_to(wr) / arm_len, 0.0, 1.0)

@@ -84,22 +84,35 @@ static func label(f: Fighter) -> String:
 	return " · ".join(f.traits.map(func(t: String) -> String: return name_of(t)))
 
 
-static func weight_k(f: Fighter) -> float:
-	var k := 1.0
-	if has(f, "disciplinado"):
-		k *= 0.3
-	if has(f, "preguicoso"):
-		k *= 2.0
-	return k
+## Intensidades individuais dos traços. Derivadas de dados persistidos, sem RNG do mundo.
+## Dois disciplinados não têm exatamente a mesma rotina nem a mesma resposta à pressão.
+static func profile(f: Fighter) -> Dictionary:
+	var key := hash([f.id,f.first,f.last,f.traits])
+	if f.has_meta(&"persona_profile") and f.get_meta(&"persona_key",0)==key:
+		return f.get_meta(&"persona_profile")
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([f.id,f.first,f.last,"persona-v1"])
+	var p := {}
+	for axis: String in ["discipline","composure","ambition","boldness","coachability"]:
+		p[axis] = r.randf_range(0.30,0.70)
+	var influences := {"disciplinado":{"discipline":0.35},"preguicoso":{"discipline":-0.35},
+		"frio":{"composure":0.35},"nervoso":{"composure":-0.35},
+		"guerreiro":{"boldness":0.30},"mercenario":{"ambition":0.25},
+		"humilde":{"coachability":0.28},"encrenqueiro":{"coachability":-0.24,"boldness":0.15},
+		"falastrao":{"ambition":0.15},"showman":{"boldness":0.18}}
+	for t: String in f.traits:
+		for axis: String in influences.get(t,{}):
+			p[axis] = clampf(float(p[axis])+float(influences[t][axis]),0.05,0.95)
+	f.set_meta(&"persona_key",key)
+	f.set_meta(&"persona_profile",p)
+	return p
 
+static func weight_k(f: Fighter) -> float:
+	return lerpf(1.95,0.30,float(profile(f).discipline))
 
 static func train_k(f: Fighter) -> float:
-	var k := 1.0
-	if has(f, "disciplinado"):
-		k *= 1.15
-	if has(f, "preguicoso"):
-		k *= 0.8
-	return k
+	var p := profile(f)
+	return 0.76+float(p.discipline)*0.42+float(p.coachability)*0.08
 
 
 static func fame_k(f: Fighter, finish: bool) -> float:
@@ -128,20 +141,24 @@ static func accept_mod(f: Fighter, rank_gap: int, mult: float, short_notice: boo
 		p -= 0.1
 	if has(f, "nervoso") and short_notice:
 		p -= 0.1
+	var temperament := profile(f)
+	p += (float(temperament.boldness)-0.5)*(0.1 if short_notice else 0.04)
+	p += (float(temperament.ambition)-0.5)*clampf(-rank_gap/10.0,-1.0,1.0)*0.08
 	return p
 
 
 ## Modificadores de atributo na noite (somados aos da pesagem).
 static func fight_mods(f: Fighter, big: bool) -> Dictionary:
 	var m := {}
-	if big and has(f, "frio"):
-		m["qi"] = 5.0
-		m["coracao"] = 3.0
-	if big and has(f, "nervoso"):
-		m["qi"] = -5.0
-		m["cardio"] = -3.0
-	if has(f, "guerreiro"):
-		m["coracao"] = float(m.get("coracao", 0.0)) + 4.0
+	var p := profile(f)
+	if big:
+		# Experiência amortece a reação à pressão, sem transformar nervosismo em incapacidade.
+		var experience := minf(0.35,f.fights()/100.0)
+		var response := (float(p.composure)-0.5)*(1.0-experience)
+		m["qi"] = response*10.0
+		m["cardio"] = minf(0.0,response)*6.0
+	if has(f,"guerreiro"):
+		m["coracao"] = 2.0+float(p.boldness)*3.0
 	return m
 
 

@@ -72,6 +72,7 @@ const HAIR_STYLES: Array[String] = [
 	"Wolf cut", "Franja vírgula", "Permanente coreana", "Flat top", "Penteado por cima", "Social clássico",
 	"Cortina anos 90", "Liso na altura do ombro", "Cacheado longo com undercut", "Skin fade com topete texturizado",
 	"Tranças finas presas",
+	"Nagô com coque baixo", "Mullet de cachos curtos", "Topete ondulado com risco", "Twists com faixa",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -442,6 +443,7 @@ const STYLE_TEX_W: Array = [
 	[0.0, 0.2, 1.0, 0.2], # cacheado longo com undercut
 	[1.0, 1.0, 0.3, 0.0], # skin fade com topete texturizado
 	[0.0, 0.0, 0.1, 0.5], # tranças finas presas
+	[0.1, 0.2, 0.6, 1.0], [0.0, 0.4, 1.0, 0.4], [0.6, 1.1, 0.25, 0.0], [0.0, 0.0, 0.45, 0.9],
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -458,7 +460,7 @@ const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRING
 	153, 154, 157, 158, 159, 160, 161, 162, 164, 165, 166, 167, 168, 170, 171, 172, 174, 175, 176, 177, 178, 179, 180, 181,
 	182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
 	211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224,
-	225, 226, 227, 228, 230, 231, 232, 233, 234, 235]
+	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239]
 
 # ---------------------------------------------------------------------------
 # Barbas
@@ -491,6 +493,7 @@ const BEARDS: Array[String] = [
 	# 149+ (08/10)
 	"Cheia curta com bochecha alta", "Longa com laterais curtas", "Cheia com pescoço por aparar", "Falhada de jovem",
 	"Bigode grosso com cavanhaque curto", "Bigode caído com barba curta",
+	"Bigode fino com mosca", "Barba curta em degradê", "Cavanhaque bifurcado",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -734,6 +737,9 @@ const BEARD_PARTS: Array = [
 	{"ch": 0.36, "sd": 0.6, "jw": 0.7, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.05, "ln": 0.02, "op": 0.5, "sh": 0.0, "pt": 0.9, "tx": 1}, # falhada de jovem
 	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.6, "mu": 1, "mw": 1.05, "mh": 1.12, "so": 1.0, "nk": 0.0, "ln": 0.02, "op": 0.84, "sh": 0.15, "pt": 0.05, "tx": 1}, # bigode grosso com cavanhaque curto
 	{"ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "mw": 1.12, "mh": 1.25, "so": 1.0, "nk": 0.0, "ln": 0.05, "op": 0.88, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0}, # bigode caído com barba curta
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "mh": 0.5, "mw": 0.86, "so": 1.0, "nk": 0.0, "ln": 0.0, "op": 0.83, "sh": 0.6, "pt": 0.0, "tx": 1},
+	{"ch": 0.24, "sd": 0.45, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.6, "nk": 0.06, "ln": 0.07, "op": 0.87, "sh": 0.65, "pt": 0.0, "tx": 1, "fd": 1.0},
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.75, "nk": 0.0, "ln": 0.28, "op": 0.92, "sh": 0.3, "pt": 0.0, "tx": 1, "fk": 1.0, "cnw": 1.45},
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140]
@@ -747,7 +753,7 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.5, 0.5, 0.4, 0.55, 0.6, 0.65, 0.6, 0.55, 0.5, 0.1, 0.55, 0.85, 0.7, 0.25, 0.45, 0.3, 0.9,
 	0.8, 0.6, 0.85, 0.45, 0.62, 0.45, 0.5, 0.5, 0.3, 0.42, 0.55, 0.5, 0.6, 0.5, 0.55, 0.85, 0.8, 0.78, 0.65, 0.8,
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
-	0.7, 0.82, 0.72, 0.25, 0.55, 0.6]
+	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -758,7 +764,7 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.9, 0.8, 0.5, 0.5, 1.2, 1.0, 0.2, 1.2, 0.5, 2.0, 0.2, 0.3, 0.6, 0.9, 0.1, 1.0, 0.25,
 	0.6, 1.0, 0.25, 0.4, 0.6, 0.5, 0.5, 0.2, 0.3, 0.08, 0.08, 0.06, 0.1, 0.1, 0.05, 0.04, 0.3, 0.3, 0.6, 0.2,
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
-	0.6, 0.2, 0.4, 0.8, 0.35, 0.4]
+	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1181,7 +1187,7 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	brng.seed = hash([seed_value, "beleza"])
 	# Pedido do dono (08/10): rostos mais bonitos e humanos. A maioria é de boa aparência, uma
 	# parte é bonita de verdade e poucos são comuns; ninguém sai com cara de caricatura.
-	var beauty := clampf((brng.randf() + brng.randf() + brng.randf()) / 3.0 * 0.85 + 0.32, 0.0, 1.0)
+	var beauty := clampf((brng.randf() + brng.randf() + brng.randf()) / 3.0 * 0.94 + 0.03, 0.0, 1.0)
 	var tail := brng.randf()
 	if tail < 0.12:
 		beauty = brng.randf_range(0.86, 1.0)
@@ -1596,6 +1602,7 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	_apply_physique(f, look)
 	if f["fem"]:
 		_fem_finish(f)
+	VisualIdentity.apply(f, seed_value, age, look)
 	return f
 
 
@@ -1652,11 +1659,11 @@ static func _fem_finish(f: Dictionary) -> void:
 	var beauty := float(f.get("beauty", 0.6))
 	f["fat"] = minf(float(f["fat"]), 0.22 + 0.5 * maxf(0.0, float(f.get("body_fat", 0.15)) - 0.24))
 	f["neck_w"] = clampf(float(f["neck_w"]), 0.5, 0.585 + 0.035 * trap)
-	f["fw"] = minf(float(f["fw"]), float(f["fh"]) * lerpf(0.765, 0.74, beauty))
-	f["jaw"] = minf(float(f["jaw"]), lerpf(0.84, 0.8, beauty))
-	f["eye_w"] = maxf(float(f["eye_w"]), lerpf(0.265, 0.285, beauty))
-	f["eye_h"] = maxf(float(f["eye_h"]), float(f["eye_w"]) * 0.4)
-	f["build"] = minf(float(f.get("build", 0.4)), 0.55)
+	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.64, float(f["fh"]) * 0.94)
+	f["jaw"] = clampf(float(f["jaw"]), 0.58, 0.98)
+	f["eye_w"] = clampf(float(f["eye_w"]), 0.19, 0.31)
+	f["eye_h"] = clampf(float(f["eye_h"]), 0.065, 0.16)
+	f["build"] = clampf(float(f.get("build", 0.4)), 0.08, 0.85)
 
 
 ## Físico do lutador (FighterGenerator.physique): músculo, gordura, trapézio e tatuagens do tronco.
@@ -1687,9 +1694,9 @@ const FEM_STYLE_W := [
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.2, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.3},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.0, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.3},
 	# cacheado
-	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8},
+	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8},
 	# crespo
-	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8},
+	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -1708,7 +1715,7 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["fh"] = float(f["fh"]) * r.randf_range(0.95, 0.98)
 	# Oval: a mandíbula afina pouco até a boca e fecha num queixo delicado (estreita demais na
 	# altura da boca, o rosto vira um triângulo de bochecha funda)
-	f["jaw"] = clampf(float(f["jaw"]) * r.randf_range(0.95, 1.0), 0.76, 0.86)
+	f["jaw"] = clampf(float(f["jaw"]) * r.randf_range(0.95, 1.0), 0.64, 0.94)
 	f["jaw_v"] = clampf(float(f["jaw_v"]) + 0.05, 0.52, 0.64)
 	f["chin_sq"] = lerpf(float(f["chin_sq"]), r.randf_range(0.9, 1.3), 0.7)
 	f["chin_width"] = float(f.get("chin_width", 1.0)) * r.randf_range(0.82, 0.92)
@@ -1725,17 +1732,17 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["aquiline"] = bool(f["aquiline"]) and r.randf() < 0.35
 	for k: String in ["nose_bulb", "nose_bump", "nose_hook"]:
 		if f.has(k):
-			f[k] = float(f[k]) * 0.35
+			f[k] = float(f[k]) * 0.755
 	f["lip_u"] = float(f["lip_u"]) * r.randf_range(1.14, 1.28)
 	f["lip_l"] = float(f["lip_l"]) * r.randf_range(1.04, 1.14)
 	f["mouth_w"] = float(f["mouth_w"]) * r.randf_range(0.9, 0.97)
 	f["bow"] = clampf(maxf(float(f["bow"]), r.randf_range(0.6, 0.9)), 0.0, 0.95)
 	f["eye_w"] = float(f["eye_w"]) * r.randf_range(1.07, 1.13)
 	# Olho amendoado: mais largo que alto (redondo demais vira olho de boneca)
-	f["eye_h"] = clampf(float(f["eye_h"]) * r.randf_range(1.03, 1.1), float(f["eye_w"]) * 0.4, float(f["eye_w"]) * 0.5)
+	f["eye_h"] = clampf(float(f["eye_h"]) * r.randf_range(1.03, 1.1), float(f["eye_w"]) * 0.27, float(f["eye_w"]) * 0.55)
 	f["lashes"] = r.randf_range(1.25, 1.6)
-	f["brow_t"] = clampf(float(f["brow_t"]) * r.randf_range(1.3, 1.5), 0.094, 0.116)
-	f["brow_arch"] = clampf(float(f["brow_arch"]) + r.randf_range(0.02, 0.04), 0.085, 0.125)
+	f["brow_t"] = clampf(float(f["brow_t"]) * r.randf_range(0.95, 1.4), 0.048, 0.125)
+	f["brow_arch"] = clampf(float(f["brow_arch"]) + r.randf_range(0.0, 0.025), 0.01, 0.15)
 	f["brow_gap"] = float(f["brow_gap"]) * 0.9
 	f["brow_dens"] = clampf(float(f["brow_dens"]) * 0.9 + 0.1, 0.5, 1.0)
 	f["unibrow"] = false
@@ -1754,9 +1761,9 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["fat"] = float(f["fat"]) * 0.85
 	for k: String in ["heavy", "jowl"]:
 		if f.has(k):
-			f[k] = float(f[k]) * 0.45
-	f["wrinkles"] = float(f["wrinkles"]) * 0.5
-	f["aging"] = float(f["aging"]) * 0.6
+			f[k] = float(f[k]) * 0.78
+	f["wrinkles"] = float(f["wrinkles"]) * 0.9
+	f["aging"] = float(f["aging"]) * 0.9
 	f["skin_clear"] = clampf(float(f.get("skin_clear", 0.0)) + 0.2, 0.0, 1.0)
 	f["blemish"] = float(f.get("blemish", 0.0)) * 0.5
 	f["rosy"] = float(f["rosy"]) * 1.1
@@ -1770,8 +1777,8 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 		f["hair"] = HAIR_COLORS[int(f["hair_i"])]
 	if float(f["gray"]) > 0.0 and not look.has("hc"):
 		var natural: Color = HAIR_COLORS[int(f["hair_i"]) if int(f["hair_i"]) != HC_TIPS else 0]
-		f["hair"] = (f["hair"] as Color).lerp(natural, 0.65)
-		f["gray"] = float(f["gray"]) * 0.35
+		f["hair"] = (f["hair"] as Color).lerp(natural, 0.2)
+		f["gray"] = float(f["gray"]) * 0.78
 	# Sobrancelha feita e pintada: não fica grisalha
 	f["brow_col"] = f.get("brow_nat", f["beard_col"])
 	if not look.has("hs"):
@@ -1782,7 +1789,7 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 		var st: int = int(RngUtil.weighted_key(hr, table))
 		f["style"] = st
 		f["crown"] = 0.0
-	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.74, float(f["fh"]) * 0.84)
+	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.68, float(f["fh"]) * 0.91)
 	_apply_glam(f, seed_value, age, look)
 
 
@@ -1793,44 +1800,15 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed_value, "glam"])
-	# Olhos: abertos, sem pálpebra caída nem olheira, cantos de fora um pouco para cima
-	f["eye_tilt"] = float(f["eye_tilt"]) + r.randf_range(0.006, 0.014)
-	f["lid"] = float(f.get("lid", 0.0)) * 0.4
-	f["hood_outer"] = float(f.get("hood_outer", 0.0)) * 0.3
-	f["squint"] = float(f.get("squint", 0.0)) * 0.4
-	f["eye_uneven"] = 0.0
-	f["iris_scale"] = float(f.get("iris_scale", 1.0)) * r.randf_range(1.02, 1.07)
-	for k: String in ["dark_circles", "eyebags", "under_line", "scleral", "bulge"]:
-		if f.has(k):
-			f[k] = float(f[k]) * 0.3
-	# Pele de quem se cuida: as linhas de expressão chegam mais tarde e mais leves
-	var late := 0.35 + 0.65 * clampf((age - 36.0) / 16.0, 0.0, 1.0)
-	for k: String in ["wrinkles", "jowl"]:
-		f[k] = float(f.get(k, 0.0)) * late
-	# Sobrancelha limpa e desenhada, boca cheia de contorno marcado
-	f["brow_messy"] = 0.0
-	f["brow_dens"] = clampf(float(f["brow_dens"]) + 0.15, 0.8, 1.0)
-	f["brow_clean"] = 1.0
-	# Expressão: confiante em vez de carrancuda (testa menos franzida, canto da boca para cima)
-	if float(f.get("brow_in", 0.0)) > 0.0:
-		f["brow_in"] = float(f["brow_in"]) * 0.35
-	if float(f["smile"]) < 0.0:
-		f["smile"] = float(f["smile"]) * 0.35
-	f["corner"] = minf(float(f.get("corner", 0.0)), 0.0) - r.randf_range(0.15, 0.4)
-	f["jaw_soft"] = r.randf_range(0.5, 0.8)
-	f["lip_line"] = maxf(float(f.get("lip_line", 0.0)), r.randf_range(0.5, 0.9))
-	f["pout"] = maxf(float(f.get("pout", 0.0)), r.randf_range(0.25, 0.6))
-	f["lip_asym"] = float(f.get("lip_asym", 0.0)) * 0.3
-	f["mouth_tilt"] = float(f.get("mouth_tilt", 0.0)) * 0.3
-	f["corner_lines"] = 0.0
-	# Rosto: bochecha cheia (sem cova de magreza), pele lisa
-	f["thin"] = float(f.get("thin", 0.0)) * 0.25
-	f["temple"] = float(f.get("temple", 0.0)) * 0.3
-	f["skin_clear"] = maxf(float(f.get("skin_clear", 0.0)), r.randf_range(0.7, 1.0))
-	f["blemish"] = float(f.get("blemish", 0.0)) * 0.3
-	f["soft_light"] = 1.0
+	# Apresentação esportiva: conservar expressão, idade e assimetria sorteadas.
+	# Os sorteios continuam isolados da carreira; maquiagem escolhida no editor prevalece.
+	f["eye_tilt"] = float(f["eye_tilt"]) + r.randf_range(-0.003, 0.006)
+	f["iris_scale"] = float(f.get("iris_scale", 1.0)) * r.randf_range(0.98, 1.04)
+	f["brow_clean"] = r.randf_range(0.15,0.75)
+	f["jaw_soft"] = r.randf_range(0.08,0.5)
+	f["soft_light"] = 0.18
 	# Maquiagem: a maioria se produz para a foto; depois dos 40 pesa menos
-	var mk := int(RngUtil.weighted_index(r, [1.2, 4.0, 3.5, 1.3]))
+	var mk := int(RngUtil.weighted_index(r, [7.0, 2.5, 0.4, 0.1]))
 	var lip_i := int(RngUtil.weighted_index(r, [3.0, 2.5, 2.0, 1.2, 1.0, 1.6, 1.0, 0.9, 0.6]))
 	var shadow_i := int(RngUtil.weighted_index(r, [3.0, 3.0, 2.0, 1.5, 1.0, 0.8, 0.4, 0.3]))
 	if mk <= 1 and lip_i > 4:
@@ -1847,15 +1825,15 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	f["lip_i"] = lip_i
 	f["shadow_i"] = shadow_i
 	f["lip_tint"] = LIP_COLORS[lip_i]
-	f["lip_tint_k"] = [0.0, 0.5, 0.68, 0.82][mk] if lip_i > 0 else [0.22, 0.4, 0.5, 0.55][mk]
+	f["lip_tint_k"] = [0.0, 0.5, 0.68, 0.82][mk] if lip_i > 0 else [0.0, 0.28, 0.5, 0.55][mk]
 	if look.has("lp") and lip_i > 0:
 		f["lip_tint_k"] = maxf(float(f["lip_tint_k"]), 0.6)
-	f["lip_gloss"] = [0.15, 0.4, 0.7, 1.0][mk]
-	f["liner"] = [0.12, 0.38, 0.72, 1.0][mk]
+	f["lip_gloss"] = [0.04, 0.25, 0.7, 1.0][mk]
+	f["liner"] = [0.0, 0.25, 0.72, 1.0][mk]
 	f["wing"] = [0.0, 0.15, 0.55, 1.0][mk]
 	f["shadow_k"] = [0.0, 0.22, 0.5, 0.85][mk]
 	f["shadow_col"] = SHADOW_COLORS[shadow_i]
-	f["blush"] = [0.25, 0.5, 0.75, 0.95][mk]
+	f["blush"] = [0.0, 0.12, 0.45, 0.7][mk]
 	f["lash_heavy"] = maxf(float(f.get("lash_heavy", 0.0)), [0.25, 0.55, 0.85, 1.0][mk])
 	f["lashes"] = float(f["lashes"]) * [0.95, 1.1, 1.3, 1.5][mk]
 	f["brow_fill"] = [0.0, 0.3, 0.6, 0.85][mk]
@@ -1863,8 +1841,8 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	var body := RandomNumberGenerator.new()
 	body.seed = hash([seed_value, "curvas"])
 	var bust := clampf(body.randfn(0.5, 0.2), 0.12, 0.95)
-	var waist := clampf(body.randfn(0.35, 0.16), 0.0, 0.8)
-	var hips := clampf(body.randfn(0.55, 0.18), 0.15, 1.0)
+	var waist := clampf(body.randfn(0.48, 0.24), 0.0, 0.8)
+	var hips := clampf(body.randfn(0.5, 0.24), 0.15, 1.0)
 	if look.has("bu"):
 		bust = clampf(float(look["bu"]), 0.0, 1.0)
 	if look.has("ws"):
@@ -2026,21 +2004,15 @@ static func _individuality(f: Dictionary, seed_value: int) -> void:
 	f["brow_t"] = clampf(float(f["brow_t"]), 0.03, 0.12)
 
 
-## Cabeça humana tem proporção: os ajustes (magro, rosto estreito, alongado, etnia) somados
-## deixavam alguns rostos finos demais. Largura mínima de ~73% da altura (rosto real fica
-## entre ~0,75 e 0,9) e mandíbula e maçãs sem afinar além do plausível.
+## Limites de segurança do desenho. Preserva rostos largos, estreitos e cheios.
 static func _proportion_floor(f: Dictionary) -> void:
 	var fh := float(f["fh"])
-	# Rosto de atleta (pedido do dono em 08/10): nada de cara larga e inchada com traços miúdos.
-	f["fw"] = clampf(float(f["fw"]), fh * 0.74, fh * 0.83)
-	f["jaw"] = clampf(float(f["jaw"]), 0.68, 0.9)
-	f["fat"] = clampf(float(f["fat"]), 0.0, 0.75)
-	if float(f.get("heavy", 0.0)) <= 0.0:
-		f["fat"] = minf(float(f["fat"]), 0.32)
-	# Lábios cheios sim, mas sem virar uma boca desenhada por cima do rosto
-	f["lip_u"] = minf(float(f["lip_u"]), 0.062)
-	f["lip_l"] = minf(float(f["lip_l"]), 0.088)
-	f["cheek_w"] = maxf(float(f["cheek_w"]), 0.96)
+	f["fw"] = clampf(float(f["fw"]), fh * 0.64, fh * 0.96)
+	f["jaw"] = clampf(float(f["jaw"]), 0.58, 1.02)
+	f["fat"] = clampf(float(f["fat"]), 0.0, 0.85)
+	f["lip_u"] = minf(float(f["lip_u"]), 0.078)
+	f["lip_l"] = minf(float(f["lip_l"]), 0.105)
+	f["cheek_w"] = clampf(float(f["cheek_w"]), 0.86, 1.14)
 
 
 ## Corpo: a maioria é atleta, mas há rostos muito finos (chupados, maçãs saltadas) e gordos
@@ -2050,8 +2022,8 @@ static func _apply_mass(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	r.seed = hash([seed_value, "massa"])
 	var older := clampf((age - 28.0) / 24.0, 0.0, 1.0)
 	# Rostos normais na grande maioria: magro ou cheio aparece pouco e sem exagero
-	var p_thin := 0.04 - older * 0.02
-	var p_heavy := 0.03 + older * 0.14
+	var p_thin := 0.18 - older * 0.08
+	var p_heavy := 0.14 + older * 0.18
 	var roll := r.randf()
 	var thin := 0.0
 	var heavy := 0.0
@@ -2062,7 +2034,7 @@ static func _apply_mass(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	elif r.randf() < 0.35:
 		thin = r.randf_range(0.0, 0.18)
 	var good := smoothstep(0.55, 1.0, float(f["beauty"]))
-	heavy *= 1.0 - good * 0.5
+	heavy *= 1.0 - good * 0.1
 	# `fm` (massa do rosto, -1 chupado a 1 cheio). Antes lia `ms`, que no lutador é o músculo do
 	# físico (FighterGenerator.physique): quem era forte saía de rosto gordo e pescoço largo.
 	if look.has("fm"):
@@ -2990,11 +2962,11 @@ static func _beard_realism() -> PackedFloat32Array:
 	classic.append_array([87, 88, 89, 90, 99, 102])
 	classic.append_array([104, 105, 106, 110, 112, 114, 118])
 	plain.append_array([142, 147])
-	beards.append_array([141, 143, 144, 148])
+	beards.append_array([141, 143, 144, 148, 156])
 	classic.append_array([145, 146])
 	plain.append_array([152])
 	beards.append_array([149, 151, 154])
-	classic.append_array([150, 153])
+	classic.append_array([150, 153, 155, 157])
 	for i in BEARDS.size():
 		if i in plain:
 			m[i] = 1.0
