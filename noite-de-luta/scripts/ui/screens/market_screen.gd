@@ -97,8 +97,14 @@ func _staff(w: GameWorld, c: VBoxContainer) -> void:
 	screen_subtitle = "Candidatos deste mês"
 	UIManager.refresh_chrome()
 	var t := w.user_team()
+	StaffMarket.ensure_assistants(w)
 	for role: String in StaffMarket.ORDER:
 		c.add_child(UIKit.section_header(StaffMarket.role_name(role)))
+		if role == "assistente":
+			# O assistente tem tela própria: os cinco atributos de cada candidato e o que delegar.
+			var a := Assistant.who(w)
+			c.add_child(UIKit.menu_group([UIKit.menu_row("user", String(a["name"]) if not a.is_empty() else "Ver candidatos", "Delegar" if not a.is_empty() else "", func(): UIManager.push("assistant"))]))
+			continue
 		var cur := t.staff_of(role)
 		var help := UIKit.label(String(StaffMarket.ROLES[role]["help"]), "Muted", true)
 		c.add_child(help)

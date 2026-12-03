@@ -8,7 +8,7 @@ const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olhe
 const MAIN_LABEL := {"offer": "Ver proposta", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
-	"season": "Ver a temporada", "gala": "Ir para a cerimônia"}
+	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas"}
 
 
 static func cat_color(cat: String) -> Color:
@@ -108,6 +108,8 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 			UIManager.push("night", {"id": _arg_id(m)})
 		"tv":
 			UIManager.push("tv")
+		"business":
+			UIManager.push("business")
 		"org_event":
 			UIManager.push("org_event", {"id": _arg_id(m)})
 		"venue":

@@ -53,6 +53,9 @@ func refresh() -> void:
 	if guide != null:
 		c.add_child(guide)
 	c.add_child(InboxKit.todo_block(w, refresh))
+	var asst := _assistant(w)
+	if asst != null:
+		c.add_child(asst)
 	c.add_child(DashKit.identity(w, t, "%s · %s" % [t.city, DataDB.nation_name(t.nation)], "Reputação", [
 		[str(mine.size()), "Lutadores"], [("+" if weekly > 0.0 else "") + Fmt.money(weekly), "Fixo por semana", UIColors.RED if weekly < 0.0 else Color(0, 0, 0, 0)], [best if best != "" else "sem", "Melhor ranking", UIColors.GOLD if best == "Campeão" else Color(0, 0, 0, 0)]], intro_pending))
 	if not mine.is_empty():
@@ -69,7 +72,9 @@ func refresh() -> void:
 		UIKit.menu_row("belt", "Cinturões", "", func(): UIManager.push("titles")),
 		UIKit.menu_row("list", "Resultados da semana", "", func(): UIManager.push("results")),
 		UIKit.menu_row("trophy", "Legado", "", func(): UIManager.push("legacy")),
+		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 	]))
+	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
 	c.add_child(nb)
@@ -92,6 +97,19 @@ func refresh() -> void:
 			adv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			arow.add_child(adv)
 			foot.add_child(arow)
+	elif Assistant.on(w, "lutas"):
+		# Córner com o assistente: a semana fecha e ele leva a luta; dá para ir assistir mesmo assim.
+		var b1: Bout = pending[0]
+		var row1 := UIKit.hbox(UITokens.S2)
+		var watch := UIKit.button("Ir para a luta", "GhostButton", func(): UIManager.push("fight_plan", {"bout": b1.id}))
+		watch.custom_minimum_size.y = 76
+		watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		watch.size_flags_stretch_ratio = 0.8
+		row1.add_child(watch)
+		var adv1 := UIKit.button("Avançar semana", "PrimaryButton", func(): DashKit.close_week(self, false), "fast")
+		adv1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row1.add_child(adv1)
+		foot.add_child(row1)
 	else:
 		# Luta da casa nesta semana: assistir (com o plano) ou resolver na hora. Sem botão travado.
 		var b0: Bout = pending[0]
@@ -111,6 +129,32 @@ func refresh() -> void:
 	for div: String in w.champions:
 		champs.append(w.fighter(int(w.champions[div])))
 	Portraits.prewarm(w, champs)
+
+
+## O assistente no Início: quem é e as duas últimas coisas que ele fez (toque abre a tela dele).
+## Só aparece com alguém contratado.
+func _assistant(w: GameWorld) -> Control:
+	var s := Assistant.who(w)
+	if s.is_empty():
+		return null
+	var v := UIKit.vbox(UITokens.S1)
+	var h := UIKit.hbox(UITokens.S2)
+	h.add_child(FightKit.staff_portrait(s, 56, w.user_team().color1))
+	var tv := UIKit.vbox(0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tv.add_child(UIKit.kicker("Assistente", UIColors.GOLD))
+	var n := UIKit.label(String(s["name"]), "H3")
+	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tv.add_child(n)
+	h.add_child(tv)
+	var on := Assistant.count_on(w)
+	h.add_child(UIKit.label("%d de %d áreas" % [on, Assistant.AREAS.size()], "Caps"))
+	v.add_child(h)
+	for e: Dictionary in Assistant.recent(w, 2):
+		v.add_child(UIKit.colored(String(e["t"]), UIColors.RED if int(e.get("k", 0)) < 0 else UIColors.TEXT, "Small", true))
+	return UIKit.tap_row(v, func(): UIManager.push("assistant"))
 
 
 ## Resolve a luta na hora, com o plano do técnico, e mostra o resultado.

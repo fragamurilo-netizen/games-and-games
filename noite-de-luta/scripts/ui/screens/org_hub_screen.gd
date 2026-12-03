@@ -67,6 +67,7 @@ func refresh() -> void:
 	c.add_child(_champions_strip(w))
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
+	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
 	c.add_child(nb)

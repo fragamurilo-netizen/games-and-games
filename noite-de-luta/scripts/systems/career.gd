@@ -166,6 +166,10 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if pf.history.is_empty() and pf.pre_week < -900 and pf.last_fight_week > -900:
 			pf.pre_week = pf.last_fight_week
 			pf.pre_streak = pf.streak
+	# Para o site Combate: posição no ranking e vantagem de rating de antes da luta.
+	b.result["ra"] = ra
+	b.result["rb"] = rb
+	b.result["edge"] = snappedf(fa.rating - fb.rating, 1.0)
 	Rankings.apply_result(w, b)
 	for i in 2:
 		var f := fa if i == 0 else fb
@@ -259,6 +263,8 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 			team.add_money(w.week, label, total * cut)
 			if team.is_user:
 				Season.bump(w, "purse", total * cut)
+				if winner_id == fid:
+					Business.on_win(w, f)
 
 
 static func _reputation(w: GameWorld, b: Bout, winner_id: int, ra: int, rb: int) -> void:
@@ -346,6 +352,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				continue
 			var mine := org_night or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b))
 			if mine and not auto:
+				# Com o córner delegado, o assistente resolve a luta da casa na virada da semana.
+				if not org_night and Assistant.on(w, "lutas"):
+					Assistant.fight(w, b)
 				continue
 			simulate(w, b)
 		ev.done = true
@@ -394,6 +403,10 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		ut.log_week()
 	Season.week(w)
 	Achievements.check(w)
+	# A edição da semana do site Combate.
+	Combate.week(w)
+	# O assistente toca o que foi delegado, já com a semana nova na mesa.
+	Assistant.run(w)
 	Inbox.scan(w)
 
 
@@ -404,7 +417,7 @@ static func student_demand(w: GameWorld) -> int:
 	if t == null or w.is_president():
 		return 0
 	var v := Season.value_of(w) if not w.support.is_empty() else 50.0
-	return int(clampf(round((60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8) * Facilities.demand_k(t)), SOLO, 520.0))
+	return int(clampf(round((60.0 + t.reputation * 2.2 + (v - 50.0) * 0.8) * Facilities.demand_k(t) * Business.price_demand_k(w)), SOLO * 0.6, 520.0))
 
 
 ## Quantos alunos a casa consegue atender: o dono dá conta de `SOLO` sozinho e cada profissional
@@ -417,7 +430,8 @@ static func student_capacity(w: GameWorld) -> int:
 		return 0
 	var cap := SOLO + Facilities.student_room(t)
 	for s: Dictionary in t.staff:
-		cap += 25.0 + float(s.get("quality", 50.0)) * 0.4
+		if String(s["role"]) != "assistente":
+			cap += 25.0 + float(s.get("quality", 50.0)) * 0.4
 	return int(round(cap))
 
 
@@ -427,7 +441,7 @@ static func students(w: GameWorld) -> int:
 
 
 static func tuition(w: GameWorld) -> float:
-	return float(students(w)) * FEE * Facilities.fee_k(w.user_team())
+	return float(students(w)) * FEE * Facilities.fee_k(w.user_team()) * Business.price_fee_k(w)
 
 
 ## O que os atletas da equipe pagam por semana para treinar aqui (o que cada um topou no contrato).
@@ -476,7 +490,7 @@ static func weekly_net(w: GameWorld) -> float:
 	var t := w.user_team()
 	if t == null:
 		return 0.0
-	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) - upkeep(w) - t.weekly_wages()
+	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) + Business.net(w) - upkeep(w) - t.weekly_wages()
 
 
 ## Dívida a partir da qual o banco aperta: os salários atrasam e o staff começa a sair.
@@ -509,6 +523,8 @@ static func _finances(w: GameWorld) -> void:
 	if sp > 0.0:
 		t.add_money(w.week, "Patrocínio do comércio local", sp)
 		Season.bump(w, "sponsor", sp)
+	# Turmas, loja e patrocínio da academia (ver Business).
+	Business.week(w)
 	_debt(w, t)
 
 
@@ -530,6 +546,8 @@ static func _debt(w: GameWorld, t: Team) -> void:
 		if float(s["wage"]) > float(out["wage"]):
 			out = s
 	t.staff.erase(out)
+	if String(out["role"]) == "assistente":
+		Assistant.log_line(w, "Saiu com os salários atrasados.", -1, "academia")
 	w.add_news("equipe", "Salários atrasados: %s deixou a %s. A dívida passou do limite do banco (%s)." % [String(out["name"]), t.name, Fmt.money(debt_limit(w))], [], true)
 
 
@@ -580,12 +598,15 @@ static func home_prospects(w: GameWorld) -> void:
 	var t := w.user_team()
 	if t == null or w.is_president():
 		return
-	if w.rng.randf() >= clampf(float(students(w)) / 260.0, 0.05, 0.85):
+	# A turma infantil forma gente; a feminina traz mais mulheres para competir (ver Business).
+	var kids := 0.12 if Business.class_open(w, "kids") else 0.0
+	if w.rng.randf() >= clampf(float(students(w)) / 260.0 + kids, 0.05, 0.85):
 		return
+	var fem_k := 0.9 if Business.class_open(w, "fem") else 0.35
 	var divs: Array = DataDB.divisions()
 	var ws: Array = []
 	for d: Dictionary in divs:
-		ws.append(float(d.get("count", 60)) * (0.35 if String(d.get("sex", "m")) == "f" else 1.0))
+		ws.append(float(d.get("count", 60)) * (fem_k if String(d.get("sex", "m")) == "f" else 1.0))
 	var div := String((divs[maxi(0, RngUtil.weighted_index(w.rng, ws))] as Dictionary)["id"])
 	var f := FighterGenerator.make(w, div, w.rng.randf_range(38.0, 54.0), w.rng.randi_range(18, 23), true, t.nation)
 	if t.city != "":

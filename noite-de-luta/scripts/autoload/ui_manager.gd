@@ -22,6 +22,9 @@ const SCREENS := {
 	"licenses": "res://scripts/ui/screens/licenses_screen.gd",
 	# Os dois papéis (acompanhar o mundo como fã)
 	"titles": "res://scripts/ui/screens/titles_screen.gd",
+	"assistant": "res://scripts/ui/screens/assistant_screen.gd",
+	"business": "res://scripts/ui/screens/business_screen.gd",
+	"combate": "res://scripts/ui/screens/combate_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
@@ -643,14 +646,23 @@ func banner(title: String, lines: Array = []) -> void:
 	var v := UIKit.vbox(0)
 	v.add_child(UIKit.kicker(title))
 	if not lines.is_empty():
+		# Os números curtos vão lado a lado; uma frase (a luta que o assistente levou) ganha a
+		# própria linha e quebra se precisar.
 		var row := UIKit.hbox(14)
+		var long: Array = []
 		for ln: Array in lines:
-			var l := UIKit.label(String(ln[0]), "H3")
+			var l := UIKit.label(String(ln[0]), "H3", String(ln[0]).length() > 28)
 			l.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 1)
 			if ln.size() > 1 and (ln[1] as Color).a > 0.0:
 				l.add_theme_color_override(&"font_color", ln[1])
-			row.add_child(l)
-		v.add_child(row)
+			if String(ln[0]).length() > 28:
+				long.append(l)
+			else:
+				row.add_child(l)
+		if row.get_child_count() > 0:
+			v.add_child(row)
+		for l: Label in long:
+			v.add_child(l)
 	p.add_child(v)
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)

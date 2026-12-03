@@ -217,6 +217,37 @@ static func awards_week(w: GameWorld) -> int:
 	return -1
 
 
+## O site Combate no Início: o logotipo e a manchete da semana, um toque abre o site.
+static func combate_card(w: GameWorld) -> Control:
+	var ed := Combate.latest(w)
+	var arts: Array = ed.get("a", [])
+	var card := UIKit.vbox(UITokens.S1)
+	var top := UIKit.hbox(UITokens.S1)
+	var logo := UIKit.colored("COMBATE", UIColors.ACCENT, "Section")
+	logo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(logo)
+	top.add_child(UIKit.icon_rect("news", 26, UIColors.ACCENT))
+	card.add_child(top)
+	if arts.is_empty():
+		card.add_child(UIKit.label("Semana calma no mundo do MMA.", "Muted", true))
+	else:
+		var a: Dictionary = arts[0]
+		var h := UIKit.hbox(UITokens.S2)
+		var ids: Array = a.get("f", [])
+		if not ids.is_empty() and w.fighter(int(ids[0])) != null:
+			var p := FightKit.portrait(w, w.fighter(int(ids[0])), 64)
+			p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			h.add_child(p)
+		var v := UIKit.vbox(2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(UIKit.colored(Combate.kind_name(String(a["k"])), UIColors.MUTED, "Caps"))
+		v.add_child(UIKit.label(String(a["t"]), "H3", true))
+		h.add_child(v)
+		card.add_child(h)
+	return UIKit.tap_row(card, func(): UIManager.push("combate"), "Card")
+
+
 ## Notícias recentes (as mesmas dos dois papéis), em um bloco só.
 static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 8) -> void:
 	c.add_child(UIKit.section_header("Notícias", "Resultados", func(): UIManager.push("results")))
@@ -327,11 +358,13 @@ static func needs_player(w: GameWorld, open_before: Array, cash_before: float) -
 		if Org.night_this_week(w) != null:
 			return true
 	else:
-		if not Career.pending_user_bouts(w).is_empty():
+		# Luta da casa e proposta no fim do prazo param o Adiantar, a não ser que estejam com o
+		# assistente (ver Assistant).
+		if not Career.pending_user_bouts(w).is_empty() and not Assistant.on(w, "lutas"):
 			return true
 		# Proposta de luta na última semana de validade: para aqui, para ela não vencer sozinha.
 		for o: Dictionary in w.offers:
-			if int(o.get("expires", w.week + 99)) <= w.week:
+			if int(o.get("expires", w.week + 99)) <= w.week and not Assistant.on(w, "propostas"):
 				return true
 	if not Season.event(w).is_empty() or Season.gala_pending(w):
 		return true
@@ -356,6 +389,16 @@ static func week_turn(w: GameWorld, cash_before: float, open_before: Array, week
 	var d := (t.balance - cash_before) if t != null else 0.0
 	if absf(d) >= 1.0:
 		lines.append(["%s%s no caixa" % ["+" if d >= 0.0 else "−", Fmt.money(absf(d))], UIColors.GREEN if d >= 0.0 else UIColors.RED])
+	# O que o assistente fez nessas semanas: as lutas que ele levou no córner e quantas decisões.
+	var did := Assistant.since(w, w.week - weeks + 1)
+	var calls := 0
+	for e: Dictionary in did:
+		if bool(e.get("r", false)):
+			lines.append([String(e["t"]), UIColors.GREEN if int(e["k"]) > 0 else (UIColors.RED if int(e["k"]) < 0 else UIColors.TEXT)])
+		elif String(e.get("a", "")) != "":
+			calls += 1
+	if calls > 0:
+		lines.append([Fmt.plural(calls, "decisão do assistente", "decisões do assistente"), UIColors.TEXT])
 	var fresh := 0
 	for m: Dictionary in Inbox.pending(w):
 		if not open_before.has(String(m.get("key", ""))):
