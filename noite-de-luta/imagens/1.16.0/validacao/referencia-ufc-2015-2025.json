@@ -1,0 +1,181 @@
+{
+  "source": "https://github.com/larissapavan/ufc-historical-fight-dataset/blob/320ecd525c448eec22df97db1923b9bb72d4593d/fights.csv",
+  "sha256": "2c8b2fb1757519a4a5aacc31a41d12a9f1cda134e96d9723eefdb14e0a9af701",
+  "periodo": [
+    "2015-01-01",
+    "2025-12-31"
+  ],
+  "categorias": {
+    "M57": {
+      "n": 329,
+      "counts": {
+        "KO_TKO": 77,
+        "FIN": 75,
+        "DEC": 177
+      },
+      "percent": {
+        "KO_TKO": 23.4,
+        "FIN": 22.8,
+        "DEC": 53.8
+      }
+    },
+    "M61": {
+      "n": 571,
+      "counts": {
+        "DEC": 314,
+        "FIN": 100,
+        "KO_TKO": 157
+      },
+      "percent": {
+        "DEC": 54.99,
+        "FIN": 17.51,
+        "KO_TKO": 27.5
+      }
+    },
+    "M66": {
+      "n": 620,
+      "counts": {
+        "KO_TKO": 187,
+        "DEC": 334,
+        "FIN": 99
+      },
+      "percent": {
+        "KO_TKO": 30.16,
+        "DEC": 53.87,
+        "FIN": 15.97
+      }
+    },
+    "M70": {
+      "n": 792,
+      "counts": {
+        "KO_TKO": 263,
+        "FIN": 143,
+        "DEC": 386
+      },
+      "percent": {
+        "KO_TKO": 33.21,
+        "FIN": 18.06,
+        "DEC": 48.74
+      }
+    },
+    "M77": {
+      "n": 761,
+      "counts": {
+        "FIN": 132,
+        "DEC": 368,
+        "KO_TKO": 261
+      },
+      "percent": {
+        "FIN": 17.35,
+        "DEC": 48.36,
+        "KO_TKO": 34.3
+      }
+    },
+    "M84": {
+      "n": 607,
+      "counts": {
+        "DEC": 255,
+        "FIN": 108,
+        "KO_TKO": 244
+      },
+      "percent": {
+        "DEC": 42.01,
+        "FIN": 17.79,
+        "KO_TKO": 40.2
+      }
+    },
+    "M93": {
+      "n": 398,
+      "counts": {
+        "DEC": 148,
+        "KO_TKO": 181,
+        "FIN": 69
+      },
+      "percent": {
+        "DEC": 37.19,
+        "KO_TKO": 45.48,
+        "FIN": 17.34
+      }
+    },
+    "M120": {
+      "n": 393,
+      "counts": {
+        "DEC": 152,
+        "KO_TKO": 187,
+        "FIN": 54
+      },
+      "percent": {
+        "DEC": 38.68,
+        "KO_TKO": 47.58,
+        "FIN": 13.74
+      }
+    },
+    "F52": {
+      "n": 343,
+      "counts": {
+        "DEC": 229,
+        "FIN": 67,
+        "KO_TKO": 47
+      },
+      "percent": {
+        "DEC": 66.76,
+        "FIN": 19.53,
+        "KO_TKO": 13.7
+      }
+    },
+    "F57": {
+      "n": 266,
+      "counts": {
+        "KO_TKO": 44,
+        "DEC": 169,
+        "FIN": 53
+      },
+      "percent": {
+        "KO_TKO": 16.54,
+        "DEC": 63.53,
+        "FIN": 19.92
+      }
+    },
+    "F61": {
+      "n": 203,
+      "counts": {
+        "DEC": 127,
+        "KO_TKO": 41,
+        "FIN": 35
+      },
+      "percent": {
+        "DEC": 62.56,
+        "KO_TKO": 20.2,
+        "FIN": 17.24
+      }
+    },
+    "F66": {
+      "n": 30,
+      "counts": {
+        "DEC": 17,
+        "FIN": 6,
+        "KO_TKO": 7
+      },
+      "percent": {
+        "DEC": 56.67,
+        "FIN": 20.0,
+        "KO_TKO": 23.33
+      }
+    }
+  },
+  "excluidos": {
+    "CNC": 24,
+    "Overturned": 19,
+    "DQ": 12,
+    "Overturned Guillotine Choke": 3,
+    "Overturned Punches": 2,
+    "Overturned Rear Naked Choke": 1,
+    "Overturned Knee": 1,
+    "Overturned Punch": 3,
+    "Overturned Arm Triangle": 1,
+    "Overturned D'Arce Choke": 1,
+    "Overturned Kick": 1,
+    "DQ Rear Naked Choke": 1,
+    "Overturned Triangle Choke": 1
+  }
+}
