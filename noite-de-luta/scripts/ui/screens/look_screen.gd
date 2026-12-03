@@ -9,7 +9,7 @@ const HAIR_CATS := [["sug", "Sugeridos"], ["longo", "Longos"], ["preso", "Presos
 const BEARD_CATS := [["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
 	["5", "Média"], ["6", "Longa"]]
 ## Cortes que mais se vê em lutador, para a aba Sugeridos deles.
-const MALE_HAIR := [1, 4, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
+const MALE_HAIR := [1, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
 const TATTOO_OPTS := [["0", "Sem"], ["1", "Ombro"], ["2", "Peito"], ["3", "Manga"]]
 const MAKEUP_OPTS := [["0", "Sem"], ["1", "Natural"], ["2", "Marcada"], ["3", "Gala"]]
 const TILE_SEP := 8

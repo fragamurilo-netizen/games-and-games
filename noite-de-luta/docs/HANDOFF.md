@@ -1,5 +1,14 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 32 de 03/12/2026 — Noite de Luta 2.0.0 (versionCode 34)
+
+- **Arbitragem.** Em guarda e meia-guarda, o juiz pede ação depois de cerca de 27 a 47 segundos sem progresso, conforme o perfil dele. Se a situação persistir mais 18 segundos, separa os dois. Golpe conectado, tentativa de finalização, queda ou mudança de posição reinicia a contagem. O juiz gesticula no palco. Nos cartões, contam primeiro impacto, knockdowns, finalizações encaixadas, avanços e reversões. Iniciativa e controle desempatam rounds próximos. Um 10–8 exige vantagem ampla e ameaça ou dano sustentado.
+- **Transmissão.** A cabine tem gerador aleatório próprio. Com os mesmos atletas, planos e semente, a luta rápida e a narrada dão os mesmos cartões, estatísticas e desfecho. O Combate consulta os cartões dos rounds completos para contar quando alguém conseguiu a interrupção depois de ficar atrás dos três juízes.
+- **Animação.** O palco reconhece o alvo de perna que o motor envia. O instante de reação e de som acompanha o contato de cada golpe. Um golpe no vazio carrega o tronco adiante, o bloqueio o freia e o cansaço atrasa o retorno. Coxa castigada reduz o balanço do corpo e muda o apoio; costela dolorida fecha o cotovelo. O impacto em 2D aparece na reação e nas gotas de suor.
+- **Arte.** Quatro cortes e três barbas acrescentados ao fim dos catálogos. No retrato, as mechas têm fibras curvas e brilho descontínuo, os pelos ganham gradação e a pele combina reflexo difuso com brilho localizado. No palco, cabelo e barba recebem luz por vértice, hematomas têm borda suave e cada pé projeta sombra de contato quando toca a lona. Cache de retratos na versão 5.
+- **Verificação no Godot 4.7.2.** 1.200 lutas de equilíbrio, 52 semanas nos dois papéis, 19.690 quadros com zero pés invertidos. A sonda `tools/fight_consistency.gd` compara 144 pares, confere o desempate por controle e encontra 132 avisos e 48 retomadas em pé. Um save da 1.14.0 avançou da semana 10 à 26 e recarregou com 1.244 atletas. Dez textos novos nos seis idiomas. O verificador continua apontando os dois artigos portugueses no catálogo russo registrados na 1.14.
+- **Entrega.** APK de debug para ARM64 e ARMv7, assinatura de teste. A instalação, o desempenho e a estabilidade em celular físico ainda precisam de teste.
+
 ## Rodada 31 de 03/12/2026: rumo à 2.0, retratos mais realistas (APK 1.14.0)
 
 O dono: "Melhorar retratos". Os rostos pareciam adesivo: volume fraco, contorno marcado, sombra do nariz em degraus, luzes de recorte vermelhas e azuis saturadas, boca e narinas com borda dura e o pescoço claro e chapado embaixo do queixo. Mexeu só no desenho (`portrait_view.gd` e `face_shade.gd`); o rosto de cada lutador continua o mesmo.

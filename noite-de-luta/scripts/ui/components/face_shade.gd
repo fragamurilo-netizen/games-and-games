@@ -423,7 +423,10 @@ func _run() -> void:
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			val[id] = lum - BASE
 			if _in[id] == 1:
-				spc[id] = pow(maxf(0.0, nrm.dot(Hv)), 36.0) * (1.0 - sh) * (1.0 - ao) * _oil(p.x, p.y / _a)
+				var oil := _oil(p.x, p.y / _a)
+				var half_dot := maxf(0.0, nrm.dot(Hv))
+				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
+				spc[id] = (0.17 * pow(half_dot, 9.0) + oil * pow(half_dot, 48.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 

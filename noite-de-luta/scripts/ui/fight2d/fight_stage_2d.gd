@@ -28,7 +28,7 @@ const STARE_X := 1.3
 const STARE_X_HOT := 1.08
 const CORNER_X := 11.0
 ## Quanto cada efeito fica na tela, em segundos.
-const FX_LIFE := {"hit": 0.5, "blood": 0.9, "dust": 0.5, "ring": 0.42, "sweat": 0.7, "block": 0.3, "mouth": 1.3}
+const FX_LIFE := {"hit": 0.5, "blood": 0.9, "dust": 0.5, "sweat": 0.7, "mouth": 1.3}
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
@@ -440,6 +440,10 @@ static func stage_height() -> float:
 ## Um lance do motor, na ordem. A fila acumulada demais (velocidade alta, "Pular") é resumida:
 ## os lances do começo só mudam o estado, sem animação.
 func add_beat(b: Dictionary) -> void:
+	# O motor conta "legs" nas estatísticas. O palco e os replays antigos usam "leg".
+	if b.get("z", "") == "legs":
+		b = b.duplicate()
+		b["z"] = "leg"
 	_queue.append(b)
 	while _queue.size() > 14:
 		_apply_state(_queue.pop_front(), true)
@@ -582,6 +586,11 @@ func _start(b: Dictionary) -> void:
 		"fim_round":
 			_say("FIM DO ROUND %d" % int(b.get("n", 1)), 1.3)
 			_sound("gongo", -8.0)
+		"aviso":
+			_say("O árbitro pede ação no chão.", 1.3)
+		"levanta":
+			if b.get("referee", false):
+				_say("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
 		"kd":
 			(rigs[1 - clampi(int(b["side"]), 0, 1)] as Rig2D).ko = true
 			_say("KNOCKDOWN!", 1.6, true)
@@ -896,7 +905,10 @@ func _animate_ref(dt: float) -> void:
 		var dfd: Rig2D = rigs[1 - clampi(int(_act.get("side", 0)), 0, 1)]
 		tx = dfd.px + off * 0.45
 		p.merge({"torso": 22.0, "head": 12.0, "na_s": 70.0, "na_e": 30.0}, true)
-	elif type == "solta":
+	elif type == "aviso":
+		tx = mid + off * 0.68
+		p.merge({"crouch": 0.42, "torso": 26.0, "na_s": 65.0 + 16.0 * sin(pa * TAU), "na_e": 24.0}, true)
+	elif type == "solta" or (type == "levanta" and _act["b"].get("referee", false)):
 		tx = mid
 		p.merge({"na_s": 92.0, "na_e": 6.0, "fa_s": 86.0, "fa_e": 10.0}, true)
 	elif type == "kd":
@@ -1827,7 +1839,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var m: Dictionary = r.manner
 		var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
 		var tempo := float(m["tempo"]) * (1.0 - 0.3 * tired)
-		var bn := float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
+		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
 		var sw := float(m["sway"])
 		var t := _time * tempo + float(m["phase"])
 		var ld := r.lead()
@@ -1841,6 +1853,12 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var breath := sin(_time * (1.7 + 2.6 * tired) + float(i) * 1.9)
 		r.gasp = smoothstep(0.3, 0.75, tired) * (0.55 + 0.45 * breath) if not r.ko else 0.0
 		if pos == "solto" and not _between:
+			# Transfere o apoio para trás e recolhe o cotovelo sobre a costela marcada.
+			var load_back := r.leg_dmg * (0.65 + 0.35 * sin(t * 2.1))
+			p[ld + "l_k"] = float(p.get(ld + "l_k", 0.0)) + 11.0 * load_back
+			p["x"] = float(p.get("x", 0.0)) - 0.16 * load_back
+			p[rr + "a_s"] = float(p.get(rr + "a_s", 0.0)) - 12.0 * r.body_dmg
+			p["torso"] = float(p.get("torso", 0.0)) + 5.0 * r.body_dmg
 			# Respiração de quem está de pé: o peito e os ombros sobem e descem, sempre.
 			p["na_s"] = float(p.get("na_s", 0.0)) + 1.6 * breath
 			p["fa_s"] = float(p.get("fa_s", 0.0)) + 1.6 * breath
@@ -2108,7 +2126,20 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				dirs[a] = -face
 			_contact(a, d, k, b, p, float(dirs[a]), face, pa)
 			if MOVES.has(k) and pos != "clinch":
-				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra), p)
+				var at := _contact_time(k)
+				var recovery := clampf((p - at) / (1.0 - at), 0.0, 1.0)
+				var blocked := not bool(b.get("hit", false)) and _defense(b, rd) in ["check", "block", "cover", "parry"]
+				var missed := not bool(b.get("hit", false)) and not blocked
+				# A guarda amortece o golpe. No vazio, o peso continua para a frente
+				# e o retorno à base leva mais tempo, especialmente no fim do round.
+				var carry := sin(PI * recovery)
+				var lag := (0.09 if missed else 0.02) + 0.05 * (1.0 - float(stamina[a]))
+				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra), p - lag * carry)
+				if missed:
+					var weight := 0.4 if k == "jab" else 1.0
+					_add(pa, {"x": 0.22, "torso": 6.0, "crouch": 0.06}, carry * weight)
+				elif blocked:
+					_add(pa, {"x": -0.12, "torso": -4.0}, carry)
 				_react(pd, rd, float(dirs[d]), b, p)
 				return
 			var e := _ext(p)
@@ -2271,7 +2302,8 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 	var z := String(b.get("z", "head"))
 	var k := String(b.get("k", ""))
 	if bool(b.get("hit", false)):
-		var amt := _ext(p, 0.4, 0.47, 0.62)
+		var contact := _contact_time(k)
+		var amt := _ext(p, contact, contact + 0.07, contact + 0.19)
 		var pw := clampf(0.6 + float(b.get("dmg", 0.3)) * 0.55, 0.6, 1.6)
 		match z:
 			"body":
@@ -2589,17 +2621,19 @@ func _sound(sound: String, db: float) -> void:
 	Sfx.play(sound, db)
 
 
-## Contato do golpe: brilho no ponto, onda de choque, suor que voa, o rosto/corpo avermelha; nos
-## fortes o quadro para um instante, a câmera dá um tranco e a torcida levanta. Bloqueio solta uma
-## faísca curta onde a defesa pegou.
+static func _contact_time(kind: String) -> float:
+	return float(CONTACT[kind][1]) if CONTACT.has(kind) else 0.42
+
+
+## Contato na pose de extensão: som, reação do corpo, suor e resposta da torcida.
 func _impact() -> void:
-	if bool(_act["hit"]) or float(_act["p"]) < 0.42:
+	var b: Dictionary = _act["b"]
+	if bool(_act["hit"]) or float(_act["p"]) < _contact_time(String(b.get("k", ""))):
 		return
 	_act["hit"] = true
 	var type := String(_act["type"])
 	if type not in ["golpe", "gnp"]:
 		return
-	var b: Dictionary = _act["b"]
 	var d := 1 - clampi(int(_act["side"]), 0, 1)
 	var rd: Rig2D = rigs[d]
 	var j := rd.joints(0.0, 0.0, 1.0)
@@ -2613,11 +2647,10 @@ func _impact() -> void:
 	var fy := -pt.y
 	if not bool(b.get("hit", false)):
 		var standing := String(st["pos"]) != "chao"
-		var blocked := z != "head" or int(float(b["t"]) * 7.0 + float(String(b.get("k", "")).length())) % 3 == 1
+		var blocked := _defense(b, rd) in ["check", "cover", "parry", "block"]
 		if type == "golpe" and standing and blocked:
 			_jolt(d, {"na_e": 150.0, "fa_e": 120.0, "x": -1.6, "torso": -50.0, "head": -90.0})
 			_push_v[d] = float(_push_v[d]) - rd.dir * 1.6
-			_fx.append({"t": 0.0, "kind": "block", "x": fx + rd.dir * 0.55, "y": fy - (0.3 if z == "leg" else 0.0), "pw": 0.5})
 			_sound("bloqueio", -14.0)
 		return
 	var dmg := float(b.get("dmg", 0.3))
@@ -2637,9 +2670,7 @@ func _impact() -> void:
 			_push_v[d] = float(_push_v[d]) + away * (0.9 + 2.6 * dmg) * (0.5 if z == "leg" else 1.0)
 			_cx = clampf(_cx + away * dmg * 0.35, -ARENA + 4.0, ARENA - 4.0)
 	_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": dmg, "z": z, "v": away})
-	if dmg > 0.7:
-		_fx.append({"t": 0.0, "kind": "ring", "x": fx, "y": fy, "pw": dmg})
-	if z == "head" and dmg > 0.45:
+	if (z == "head" and dmg > 0.45) or (rd.sheen > 0.55 and dmg > 0.65):
 		_fx.append({"t": 0.0, "kind": "sweat", "x": fx, "y": fy, "pw": clampf(0.4 + dmg * 0.5, 0.5, 1.4), "v": away, "seed": _rng.randi() % 1000})
 	if z == "head" and rd.cut > 0.3:
 		(rigs[1 - d] as Rig2D).glove_blood += 0.12
@@ -3149,7 +3180,7 @@ func _draw_fx(ox: float) -> void:
 						continue
 					draw_circle(q, _U * (0.07 + 0.05 * float(i % 3)) * pw, Color(0.6, 0.02, 0.03, clampf(1.0 - t, 0.0, 1.0)))
 			"sweat":
-				# Suor que voa da cabeça: gotas em leque para o lado da força, com um risquinho atrás.
+				# Suor que voa da cabeça: gotas em leque para o lado da força, com um risco curto na direção do movimento.
 				var sd2 := int(f["seed"])
 				var al2 := clampf(1.0 - t / 0.7, 0.0, 1.0)
 				for i in 11:
@@ -3160,20 +3191,8 @@ func _draw_fx(ox: float) -> void:
 					if q.y > _ground:
 						continue
 					var vel := v + Vector2(0, 22.0 * _U) * t
-					draw_line(q - vel.normalized() * _U * 0.2, q, Color(0.86, 0.94, 1.0, 0.8 * al2), maxf(1.0, _U * 0.055))
-			"ring":
-				# Onda de choque do golpe forte.
-				var k := clampf(t / 0.42, 0.0, 1.0)
-				var out := 1.0 - (1.0 - k) * (1.0 - k)
-				draw_arc(p, _U * (0.3 + (1.0 + minf(pw, 2.0) * 0.7) * out), 0.0, TAU, 32, Color(1.0, 0.97, 0.9, 0.42 * (1.0 - k)), maxf(1.0, _U * 0.1 * (1.0 - k)))
-			"block":
-				# Defesa: faísca curta e fria onde o golpe parou.
-				var k2 := clampf(t / 0.3, 0.0, 1.0)
-				var c2 := Color(0.8, 0.88, 1.0, 0.75 * (1.0 - k2))
-				for i in 5:
-					var a := TAU * float(i) / 5.0 + float(f["x"]) * 3.0
-					var dv := Vector2(cos(a), sin(a))
-					draw_line(p + dv * _U * (0.15 + 0.35 * k2), p + dv * _U * (0.32 + 0.55 * k2), c2, maxf(1.0, _U * 0.06))
+					var length := minf(vel.length() * 0.017, _U * 0.15)
+					draw_line(q - vel.normalized() * length, q, Color(0.83, 0.91, 0.98, (0.38 + 0.12 * (i % 3)) * al2), maxf(0.65, _U * 0.033), true)
 			"mouth":
 				# Protetor bucal: sai girando da boca e fica caído na lona.
 				var v2 := Vector2(float(f["v"]) * 3.4, -5.2) * _U
@@ -3188,24 +3207,3 @@ func _draw_fx(ox: float) -> void:
 					var a := PI + PI * float(i) / 5.0
 					var v := Vector2(cos(a), sin(a) * 0.4) * _U * (0.6 + t * 5.0)
 					draw_circle(Vector2(p.x, _ground) + v, _U * (0.35 - t * 0.5), Color(0.85, 0.82, 0.75, 0.6 * (1.0 - t * 2.0)))
-			_:
-				# Faísca do contato: clarão branco que fecha, brilho quente em volta e farpas afiadas
-				# de tamanhos desiguais; as do lado para onde o golpe empurra são mais compridas.
-				var k3 := clampf(t / 0.24, 0.0, 1.0)
-				if k3 >= 1.0:
-					continue
-				var grow := 1.0 - (1.0 - k3) * (1.0 - k3)
-				var r0 := _U * (0.26 + minf(pw, 2.0) * 0.26)
-				var vx := float(f.get("v", 0.0))
-				draw_circle(p, r0 * (1.6 + 0.8 * grow), Color(1.0, 0.82, 0.45, 0.2 * (1.0 - k3)))
-				var sd3 := int(absf(float(f["x"])) * 977.0) % 97
-				for i in 9:
-					var a := TAU * (float(i) + float((sd3 + i * 31) % 10) * 0.06) / 9.0
-					var dv := Vector2(cos(a), sin(a))
-					var push := maxf(0.0, dv.x * vx)
-					var ln := r0 * (1.3 + float((sd3 * 7 + i * 13) % 10) * 0.12 + 1.5 * push) * (0.45 + 0.75 * grow)
-					var hw := r0 * 0.2 * (1.0 - k3)
-					var nv := Vector2(-dv.y, dv.x)
-					var b0 := p + dv * r0 * 0.35 * grow
-					draw_colored_polygon(PackedVector2Array([b0 - nv * hw, b0 + dv * ln, b0 + nv * hw]), Color(1.0, 0.96, 0.8, 0.95 * (1.0 - k3 * k3)))
-				draw_circle(p, r0 * 0.8 * (1.0 - 0.75 * k3), Color(1, 1, 1, 0.95 * (1.0 - k3)))

@@ -818,7 +818,8 @@ var _hp_ring := PackedVector2Array()
 var _jaw_tri := PackedVector2Array()
 var _main_tri := PackedVector2Array()
 var _main_ring := PackedVector2Array()
-var _main_hi := PackedVector2Array()
+var _hair_colors := PackedColorArray()
+var _beard_colors := PackedColorArray()
 var _side_tri := PackedVector2Array()
 var _hang_tri := PackedVector2Array()
 var _hang_ring := PackedVector2Array()
@@ -996,7 +997,7 @@ static var _shade_tex: ImageTexture
 
 static func _shading() -> RID:
 	if _shade_tex == null:
-		var w := 32
+		var w := 64
 		var h := SHADE_ROWS
 		var img := Image.create(w, SHADE_H, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)
@@ -1180,8 +1181,14 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 	var cx := (x0 + x1) * 0.5
 	var rx := (x1 - x0) * 0.5 + Uh * (0.75 + 0.5 * lift)
 	var c := Vector2(cx, ground_y + Uh * 0.04)
-	_ov(c, Vector2(rx * 1.15, 0), Vector2(0, Uh * 0.3), 20, Color(0, 0, 0, 0.14 * (1.0 - 0.5 * lift)))
-	_ov(c, Vector2(rx * 0.82, 0), Vector2(0, Uh * 0.19), 18, Color(0, 0, 0, 0.2 * (1.0 - 0.6 * lift)))
+	# Penumbra projetada pelo refletor e oclusão local sob cada pé apoiado.
+	_glow(c + Vector2(Uh * (0.28 + lift), 0), Vector2(rx * 1.65, 0), Vector2(0, Uh * 0.39), Color(0.04, 0.035, 0.05, 0.33 - lift * 0.14), 20)
+	for side: String in ["nl", "fl"]:
+		var ankle: Vector2 = j[side + "_an"]
+		var toe: Vector2 = j[side + "_toe"]
+		var contact := 1.0 - smoothstep(0.12, 0.75, (ground_y - maxf(ankle.y, toe.y)) / Uh)
+		var foot := Vector2((ankle.x + toe.x) * 0.5, ground_y)
+		_glow(foot, Vector2(Uh * 0.65, 0), Vector2(0, Uh * 0.11), Color(0.07, 0.045, 0.055, 0.52 * contact), 12)
 
 
 func _pass(j: Dictionary, layer: int) -> void:
@@ -1550,9 +1557,9 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		# Costela marcada pelos golpes no corpo.
 		var ba := clampf((body_dmg - 0.12) * 0.7, 0.0, 0.5)
 		var bu := clampf(uc - 0.4, -0.75, 0.75)
-		_ov(_at(1.22, bu), tn * Uh * (0.24 + 0.1 * body_dmg), tdir * Uh * (0.34 + 0.12 * body_dmg), 12, Color(0.78, 0.14, 0.12, ba * 0.75))
+		_glow(_at(1.22, bu), tn * Uh * (0.30 + 0.1 * body_dmg), tdir * Uh * (0.38 + 0.12 * body_dmg), Color(0.70, 0.14, 0.12, ba))
 		if body_dmg > 0.55:
-			_ov(_at(1.3, bu), tn * Uh * 0.14, tdir * Uh * 0.2, 10, Color(0.42, 0.08, 0.2, (body_dmg - 0.55) * 0.8))
+			_glow(_at(1.3, bu), tn * Uh * 0.14, tdir * Uh * 0.2, Color(0.42, 0.08, 0.2, (body_dmg - 0.55) * 0.8))
 	if uc > 1.05:
 		# De costas para a câmera: dorsal, escápula, trapézio e o sulco da coluna.
 		_soft(PackedVector2Array([_at(1.98, -0.2), _at(1.45, -0.58), _at(0.95, -0.7)]), mc, Uh * 0.22, _at(1.2, 0.3))
@@ -1639,17 +1646,24 @@ func _prep_head() -> void:
 	_jaw_tri = _tri_rows(PackedVector2Array(JAW_SHADE))
 	_main_tri = _tri_rows(_hair_main)
 	_main_ring = _ring_rows(_hair_main, o)
-	_main_hi = PackedVector2Array()
-	if not _main_tri.is_empty():
-		# Brilho no alto do cabelo.
-		var hk := 1.0 + float(hair_shape.get("top", 0.1)) * 0.55
-		for d: float in [70.0, 88.0, 106.0, 124.0]:
-			_main_hi.append(_skull(d) * hk)
+	_hair_colors = _fiber_colors(_main_tri, hair)
 	_side_tri = _tri_rows(_hair_side)
 	_hang_tri = _tri_rows(_hair_hang)
 	_hang_ring = _ring_rows(_hair_hang, o)
 	_skin_tri = _tri_rows(_hair_skin)
 	_beard_tri = _tri_rows(_beard_p)
+	_beard_colors = _fiber_colors(_beard_tri, beard)
+
+
+## Cor por vértice em coordenadas da cabeça. A sombra na raiz e o brilho irregular
+## acompanham a pose, inclusive no replay, sem gerar textura a cada quadro.
+static func _fiber_colors(points: PackedVector2Array, base: Color) -> PackedColorArray:
+	var colors := PackedColorArray()
+	for p in points:
+		var light := smoothstep(-0.8, 1.4, p.y - p.x * 0.27)
+		var grain := 0.72 + 0.28 * sin(p.x * 22.0 + p.y * 7.0)
+		colors.append(base.darkened(0.26).lerp(base.lightened(0.15), light * grain))
+	return colors
 
 
 func _prep_head_shapes() -> void:
@@ -1832,20 +1846,19 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 					pts[n] = jc + (_beard_tri[n] - jc) * k
 				_push_flat(T * pts, Color(beard, 0.13))
 		else:
-			_push_flat(T * _beard_tri, Color(beard, 0.92))
+			_push(T * _beard_tri, _beard_colors, _flat_uv(_beard_tri.size()))
 	if beard_kind == HairShape.BD_MUSTACHE or beard_kind == HairShape.BD_GOATEE:
 		_ln(c + X * 0.99 - Y * 0.4, c + X * 0.72 - Y * 0.45, beard, maxf(1.0, r * 0.11))
 	# Cabelo por cima do crânio, com um brilho no alto.
 	if not _main_tri.is_empty():
-		_push_flat(T * _main_tri, hcol)
-		_pl(T * _main_hi, Color(hcol.lightened(0.25), 0.5), maxf(1.0, r * 0.07))
+		_push(T * _main_tri, _hair_colors, _flat_uv(_main_tri.size()))
 	if not _skin_tri.is_empty():
 		_push_flat(T * _skin_tri, _tone(sk, 1.03))
 	for b: Array in _hair_balls:
 		var bc := T * (b[0] as Vector2)
 		var br := float(b[1]) * r
 		_dot(bc, br, hcol)
-		_dot(bc + Vector2(-0.2, -0.3) * br, br * 0.45, Color(hcol.lightened(0.2), 0.45))
+		_glow(bc + Vector2(-0.16, -0.22) * br, Vector2(br * 0.76, 0), Vector2(0, br * 0.65), Color(hcol.lightened(0.24), 0.65))
 	if not long_hair:
 		# Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
 		_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
@@ -1907,7 +1920,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
 	if bruise > 0.25:
-		_dot(e + X * 0.02, r * (0.22 + 0.12 * bruise), Color(0.38, 0.12, 0.2, clampf((bruise - 0.25) * 0.7, 0.0, 0.5)))
+		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise))
 	if bruise > 0.6:
 		_ln(c + X * 0.98 - Y * 0.32, c + X * 0.92 - Y * (0.48 + 0.3 * bruise), Color(0.6, 0.03, 0.03, 0.85), maxf(1.0, r * 0.14))
 	if cut > 0.2:

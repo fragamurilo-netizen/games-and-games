@@ -72,6 +72,7 @@ const HAIR_STYLES: Array[String] = [
 	"Wolf cut", "Franja vírgula", "Permanente coreana", "Flat top", "Penteado por cima", "Social clássico",
 	"Cortina anos 90", "Liso na altura do ombro", "Cacheado longo com undercut", "Skin fade com topete texturizado",
 	"Tranças finas presas",
+	"Nagô com coque baixo", "Mullet de cachos curtos", "Topete ondulado com risco", "Twists com faixa",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -442,6 +443,7 @@ const STYLE_TEX_W: Array = [
 	[0.0, 0.2, 1.0, 0.2], # cacheado longo com undercut
 	[1.0, 1.0, 0.3, 0.0], # skin fade com topete texturizado
 	[0.0, 0.0, 0.1, 0.5], # tranças finas presas
+	[0.1, 0.2, 0.6, 1.0], [0.0, 0.4, 1.0, 0.4], [0.6, 1.1, 0.25, 0.0], [0.0, 0.0, 0.45, 0.9],
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -458,7 +460,7 @@ const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRING
 	153, 154, 157, 158, 159, 160, 161, 162, 164, 165, 166, 167, 168, 170, 171, 172, 174, 175, 176, 177, 178, 179, 180, 181,
 	182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
 	211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224,
-	225, 226, 227, 228, 230, 231, 232, 233, 234, 235]
+	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239]
 
 # ---------------------------------------------------------------------------
 # Barbas
@@ -491,6 +493,7 @@ const BEARDS: Array[String] = [
 	# 149+ (08/10)
 	"Cheia curta com bochecha alta", "Longa com laterais curtas", "Cheia com pescoço por aparar", "Falhada de jovem",
 	"Bigode grosso com cavanhaque curto", "Bigode caído com barba curta",
+	"Bigode fino com mosca", "Barba curta em degradê", "Cavanhaque bifurcado",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -734,6 +737,9 @@ const BEARD_PARTS: Array = [
 	{"ch": 0.36, "sd": 0.6, "jw": 0.7, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.05, "ln": 0.02, "op": 0.5, "sh": 0.0, "pt": 0.9, "tx": 1}, # falhada de jovem
 	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.6, "mu": 1, "mw": 1.05, "mh": 1.12, "so": 1.0, "nk": 0.0, "ln": 0.02, "op": 0.84, "sh": 0.15, "pt": 0.05, "tx": 1}, # bigode grosso com cavanhaque curto
 	{"ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "mw": 1.12, "mh": 1.25, "so": 1.0, "nk": 0.0, "ln": 0.05, "op": 0.88, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0}, # bigode caído com barba curta
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "mh": 0.5, "mw": 0.86, "so": 1.0, "nk": 0.0, "ln": 0.0, "op": 0.83, "sh": 0.6, "pt": 0.0, "tx": 1},
+	{"ch": 0.24, "sd": 0.45, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.6, "nk": 0.06, "ln": 0.07, "op": 0.87, "sh": 0.65, "pt": 0.0, "tx": 1, "fd": 1.0},
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.75, "nk": 0.0, "ln": 0.28, "op": 0.92, "sh": 0.3, "pt": 0.0, "tx": 1, "fk": 1.0, "cnw": 1.45},
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140]
@@ -747,7 +753,7 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.5, 0.5, 0.4, 0.55, 0.6, 0.65, 0.6, 0.55, 0.5, 0.1, 0.55, 0.85, 0.7, 0.25, 0.45, 0.3, 0.9,
 	0.8, 0.6, 0.85, 0.45, 0.62, 0.45, 0.5, 0.5, 0.3, 0.42, 0.55, 0.5, 0.6, 0.5, 0.55, 0.85, 0.8, 0.78, 0.65, 0.8,
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
-	0.7, 0.82, 0.72, 0.25, 0.55, 0.6]
+	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -758,7 +764,7 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.9, 0.8, 0.5, 0.5, 1.2, 1.0, 0.2, 1.2, 0.5, 2.0, 0.2, 0.3, 0.6, 0.9, 0.1, 1.0, 0.25,
 	0.6, 1.0, 0.25, 0.4, 0.6, 0.5, 0.5, 0.2, 0.3, 0.08, 0.08, 0.06, 0.1, 0.1, 0.05, 0.04, 0.3, 0.3, 0.6, 0.2,
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
-	0.6, 0.2, 0.4, 0.8, 0.35, 0.4]
+	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1687,9 +1693,9 @@ const FEM_STYLE_W := [
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.2, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.3},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.0, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.3},
 	# cacheado
-	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8},
+	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8},
 	# crespo
-	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8},
+	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -2990,11 +2996,11 @@ static func _beard_realism() -> PackedFloat32Array:
 	classic.append_array([87, 88, 89, 90, 99, 102])
 	classic.append_array([104, 105, 106, 110, 112, 114, 118])
 	plain.append_array([142, 147])
-	beards.append_array([141, 143, 144, 148])
+	beards.append_array([141, 143, 144, 148, 156])
 	classic.append_array([145, 146])
 	plain.append_array([152])
 	beards.append_array([149, 151, 154])
-	classic.append_array([150, 153])
+	classic.append_array([150, 153, 155, 157])
 	for i in BEARDS.size():
 		if i in plain:
 			m[i] = 1.0

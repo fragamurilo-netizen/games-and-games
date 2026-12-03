@@ -387,6 +387,10 @@ const STYLE_P: Array = [
 	{"tp": 0.32, "sd": 0.0, "fd": 3, "sp": 3, "tx": "curl", "hl": 0.05, "sa": 0.12}, # cacheado longo com undercut
 	{"tp": 0.17, "sd": 0.0, "fd": 5, "fr": "quiff", "sp": 5, "ph": 0.9, "lu": 1}, # skin fade com topete texturizado
 	{"tp": 0.04, "sd": 0.02, "tx": "braid", "op": 0.85, "bk": "pony", "lu": 1}, # tranças finas presas
+	{"tp": 0.045, "sd": 0.025, "tx": "braid_zig", "bk": "bun_low", "lu": 1},
+	{"tp": 0.17, "sd": 0.06, "sp": 3, "fd": 4, "tx": "curl", "bk": "mullet", "hl": 0.06},
+	{"tp": 0.2, "sd": 0.025, "fd": 2, "fl": 1, "tx": "wavy", "fr": "quiff", "fr2": "shaved_part"},
+	{"tp": 0.17, "sd": 0.08, "tx": "locs", "fr": "braid_locks", "lk": 0.45, "fr2": "band"},
 ]
 
 ## Luz de octógono (o clima das fotos oficiais e da entrada no cage): os refletores ficam logo
@@ -727,7 +731,7 @@ func _layer_front() -> void:
 	_rim(face, head.size(), 0.5 if _ml and _s >= 50.0 else 1.0)
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
-		var ka := 0.08 + 0.1 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
+		var ka := 0.12 + 0.1 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
 		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka, 0.04, 0.2))
 	_age_lines()
 	_marks(rng)
@@ -2543,7 +2547,7 @@ func _stage_background() -> void:
 		var v := (p.y - r.position.y) / r.size.y
 		var col := Color(0.05, 0.05, 0.058)
 		var du := (p.x - spot.x) / (r.size.x * 0.5)
-		var haze := 0.13 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
+		var haze := 0.21 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
 		col = col.lerp(Color(0.62, 0.64, 0.7), haze)
 		col = col.lerp(RIM_RED.darkened(0.55), 0.16 * (1.0 - smoothstep(0.0, 0.32, u)) * (1.0 - v * 0.6))
 		col = col.lerp(RIM_BLUE.darkened(0.55), 0.16 * smoothstep(0.68, 1.0, u) * (1.0 - v * 0.6))
@@ -2566,7 +2570,7 @@ func _stage_background() -> void:
 			var cols := PackedColorArray()
 			for q: Vector2 in seg:
 				var fade := 1.0 - smoothstep(0.05, 0.62, (q.y - r.position.y) / r.size.y)
-				cols.append(Color(0.75, 0.78, 0.85, 0.07 * fade))
+				cols.append(Color(0.75, 0.78, 0.85, 0.038 * fade))
 			_r_polyline_colors(seg, cols, lw, true)
 	# Brilho do refletor atrás da cabeça
 	var glow := _hc + Vector2(-_fw * 0.1, -_fh * 0.55)
@@ -4173,8 +4177,8 @@ func _beard_detail(P: Dictionary, op: float) -> void:
 	var a := "beard_%s_a" % kind
 	var b := "beard_%s_b" % kind
 	var density := BEARD_DENS * (1.45 if kind == "curly" else 1.15)
-	_detail(m, _planar_uvs(m[1], a, density, _detail_off(3)), a, 1.0, sparse)
-	_detail(m, _planar_uvs(m[1], b, density, _detail_off(4)), b, op, dense)
+	_detail(m, _planar_uvs(m[1], a, density, _detail_off(3)), a, 0.68, sparse)
+	_detail(m, _planar_uvs(m[1], b, density, _detail_off(4)), b, op * 0.76, dense)
 
 
 ## Cor da barba num ponto da malha (densidade no alfa).
@@ -4577,7 +4581,7 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 	if _s >= DETAIL_MIN:
 		var tname := String({"str": "hair_str", "wavy": "hair_wavy", "curl": "hair_curl", "dots": "hair_buzz"}.get(tex, "hair_coil"))
 		var strength := float({"braid": 0.5, "braid_zig": 0.5, "waves": 0.6, "locs": 0.6}.get(tex, 1.0))
-		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength)
+		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.74)
 	var nc := _cap_out.size()
 	_aa_edge(_cap_out, func(p: Vector2) -> Color:
 		var i := 0
@@ -4746,10 +4750,16 @@ func _tuft(base: Vector2, tip: Vector2, half_w: float, bend: float, col: Color) 
 	if Geometry2D.triangulate_polygon(pts).is_empty():
 		return
 	_r_polygon(pts, cols)
-	var w := maxf(0.8, _s * 0.004)
-	_r_polyline(left, Color(col.darkened(0.3), 0.45), w, true)
-	_r_polyline(right, Color(col.darkened(0.3), 0.45), w, true)
-	_r_polyline(mid.slice(1, n), Color(col.lightened(0.3), 0.35), w, true)
+	# Fibras interrompidas, seguindo a curvatura. O brilho fica só no lado
+	# voltado à luz e termina antes da ponta.
+	var shine := left if lit > 0.0 else right
+	var width := maxf(0.45, _s * 0.0022)
+	for j in 3:
+		var strand := PackedVector2Array()
+		for k in range(j % 2, n - j % 2):
+			var across := 0.15 + 0.24 * j + 0.07 * sin(float(k) * 0.9 + bend * 4.0)
+			strand.append(mid[k].lerp(shine[k], across))
+		_r_polyline(strand, Color(col.lightened(0.20), 0.16 + 0.05 * j), width, true)
 
 
 ## Sombra suave que o cabelo projeta na testa e nas têmporas (integra a calota ao rosto).
@@ -5394,7 +5404,8 @@ func _swoop(rng: RandomNumberGenerator, hair: Color, gloss: float, hl: float, lo
 		var pts := PackedVector2Array()
 		var end := n - rng.randi_range(0, 4)
 		for k in range(rng.randi_range(1, 4), end):
-			pts.append(_cl(lower[k].lerp(upper[k], ww)))
+			var drift := 0.045 * sin(k * 0.55 + j) * sin(PI * k / (n - 1.0))
+			pts.append(_cl(lower[k].lerp(upper[k], ww + drift)))
 		if pts.size() < 2:
 			continue
 		var c := hair.lightened(0.3) if j % 3 == 0 else hair.darkened(0.3)
@@ -5439,7 +5450,8 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 			for i in 30:
 				var a := PI + PI * i / 29.0
 				pts.append(_px(cos(a) * width, sin(a) * 1.12 - 0.3))
-			var lumpy := 1.0 if kind == "curly_long" else 0.0
+			var curls: bool = kind == "curly_long" or (kind == "mullet" and _hs("tx", "") == "curl")
+			var lumpy := 1.0 if curls else 0.0
 			var xb := width * (0.76 if kind == "mullet" else 0.78)
 			for i in 12:
 				var t := float(i + 1) / 12.0
@@ -5462,7 +5474,7 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 				return c.darkened(0.15 * t))
 			_rim(lm, clean.size())
 			if _s >= DETAIL_MIN:
-				var ln_tex := "hair_ringlets" if kind == "curly_long" else "hair_long"
+				var ln_tex := "hair_ringlets" if curls else "hair_long"
 				_detail(lm, _planar_uvs(lm[1], ln_tex, DETAIL_DENS, _detail_off(6)), ln_tex)
 			if kind == "curly_long":
 				for i in int(70 * clampf(_det, 0.4, 1.6)):
