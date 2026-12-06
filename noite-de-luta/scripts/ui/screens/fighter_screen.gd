@@ -172,9 +172,14 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if not f.retired:
 		cards.append(_potential_card(w, f))
 		cards.append(_moral_card(w, f))
+		cards.append(CareerKit.health_card(w, f))
 		var rv := _rivals_card(w, f)
 		if rv != null:
 			cards.append(rv)
+		var pc := CareerKit.promo_card(w, f)
+		if pc != null:
+			cards.append(pc)
+	cards.append(CareerKit.repute_card(w, f))
 	cards.append(UIKit.card_panel(body))
 	cards.append(_style_card(f))
 	for x: Control in cards:
@@ -424,6 +429,9 @@ func _style_card(f: Fighter) -> Control:
 		return ", ".join(names)
 	card.add_child(UIKit.kv("Quedas", fav.call(p["td"], 2, Styles.takedown)))
 	card.add_child(UIKit.kv("Finalizações", fav.call(p["subs"], 3, Styles.sub)))
+	# O que é só dele: o golpe da casa, o jeito na encarada e a comemoração.
+	for r: Control in CareerKit.signature_rows(f):
+		card.add_child(r)
 	return UIKit.card_panel(card)
 
 
@@ -452,6 +460,9 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		c.add_child(tl)
 	c.add_child(_fights_block(w, f))
 	c.add_child(_evolution_card(w, f))
+	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f), CareerKit.past_rivals_card(w, f), CareerKit.teams_card(w, f)]:
+		if x != null:
+			c.add_child(x)
 	if f.is_pro():
 		c.add_child(_marks_card(w, f))
 		c.add_child(_numbers_card(w, f))
@@ -692,6 +703,8 @@ func _treino(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		refresh()))
 	var txt: String = ["Evolui devagar, quase sem risco de lesão. Bom na semana antes da luta.", "O ritmo de sempre.", "Evolui mais rápido, mas a condição física cai e o risco de lesão sobe."][int(f.training.get("intensity", 1))]
 	c.add_child(UIKit.label(txt, "Small", true))
+	# Peso, dieta e a categoria: quanto ele corta e o que isso cobra.
+	c.add_child(CareerKit.diet_card(w, f, refresh))
 	var t := w.user_team()
 	var staff := UIKit.card("Card", UITokens.S1)
 	staff.add_child(UIKit.label("Quem treina", "Section"))

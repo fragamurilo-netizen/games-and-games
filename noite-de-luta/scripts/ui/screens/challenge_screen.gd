@@ -30,7 +30,7 @@ func refresh() -> void:
 		for m: Fighter in options:
 			c.add_child(FightKit.fighter_row(w, m, func():
 				_mine = m.id
-				refresh(), String(FightKit.status_text(w, m)[0])))
+				refresh(), String(FightKit.status_text(w, m, true)[0])))
 		return
 	var mine := w.fighter(_mine)
 	var title := w.rank_of(target) == 0

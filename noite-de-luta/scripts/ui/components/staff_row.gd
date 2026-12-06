@@ -22,7 +22,8 @@ static func make(w: GameWorld, s: Dictionary, cb: Callable) -> PanelContainer:
 	st.stars = StarsView.from_value(float(s["quality"]))
 	var line := UIKit.hbox(8)
 	line.add_child(st)
-	line.add_child(UIKit.label("%d anos" % int(s["age"]), "Small"))
+	# O jeito de cada um pesa no clima da academia (Crew).
+	line.add_child(UIKit.label("%d anos · %s" % [int(s["age"]), Crew.pers_name(s)], "Small"))
 	v.add_child(line)
 	h.add_child(v)
 	var wage := UIKit.label(Fmt.money(float(s["wage"])) + "/sem", "Caps")

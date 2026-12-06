@@ -42,7 +42,12 @@ func refresh() -> void:
 			_shown = 50
 			refresh()))
 	var limit := float(DataDB.division(_div).get("limit_kg", 0.0))
-	c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · os %d primeiros lutam na Liga Global" % [Fmt.kg(limit), (w.rankings.get(_div, []) as Array).size(), Rankings.lgc_size(_div)], "Small", true))
+	var roster_on := Promotions.ready(w)
+	var n_rank := (w.rankings.get(_div, []) as Array).size()
+	if roster_on:
+		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · %d com contrato no %s" % [Fmt.kg(limit), n_rank, Promotions.roster(w, _div).size(), Promotions.top_short()], "Small", true))
+	else:
+		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · os %d primeiros lutam na elite" % [Fmt.kg(limit), n_rank, Rankings.lgc_size(_div)], "Small", true))
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
 	if champ != null:
 		var card := UIKit.vbox(UITokens.S2)
@@ -62,10 +67,17 @@ func refresh() -> void:
 		card.add_child(h)
 		c.add_child(UIKit.tap_row(card, func(): _open(w, champ, challenger), "CardHighlight"))
 	else:
-		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam na próxima noite da Liga Global."))
+		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
 	var lst: Array = w.rankings.get(_div, [])
+	# Com o elenco do UFC montado, a fila vem em dois blocos: quem tem contrato e quem está fora.
+	var block := -1
 	for i in mini(_shown, lst.size()):
 		var f := w.fighter(int(lst[i]))
+		if roster_on:
+			var inside := 1 if Promotions.on_roster(w, f) else 0
+			if inside != block:
+				block = inside
+				c.add_child(UIKit.section_header(("Elenco do %s" if inside == 1 else "Fora do %s") % Promotions.top_short()))
 		var mine := w.is_user_fighter(f)
 		var line := "%s · %s" % [f.record_text(), w.team(f.team_id).short if w.team(f.team_id) != null else "sem equipe"]
 		var col := UIColors.ACCENT if mine else Color(0, 0, 0, 0)

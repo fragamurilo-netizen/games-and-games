@@ -369,6 +369,8 @@ var _ann_said := false
 var _info: Array = []
 ## Nome que vai pintado na lona (a tela põe o do evento).
 var logo := "NOITE DE LUTA"
+## Ringue com cordas (regras de ringue e asiáticas) em vez do octógono.
+var ring := false
 var production := 1 # ginásio, arena, grande evento
 var announcer: Rig2D
 var doctor: Rig2D
@@ -460,6 +462,11 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 	production = production_for(w, ev)
 	if ev.name.rstrip("0123456789 ") != "":
 		logo = ev.name.rstrip("0123456789 ").to_upper()
+	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
+	var ident := Promotions.identity(w, ev)
+	_org = ident.get("c1", _org)
+	logo = String(ident.get("logo", logo))
+	ring = not bool(Promotions.rules(w, ev).get("cage", true))
 	_bake_key = Vector2.ZERO
 
 
@@ -3395,9 +3402,17 @@ func _draw_arena(w: float, h: float) -> void:
 	draw_rect(Rect2(0, fence_top, w, fence_bot - fence_top), Color(0, 0, 0, 0.25))
 	var fp := 0.8
 	var step := _U * 0.55
-	_view(Vector2(fposmod(-_cam * fp * _U, step), 0))
-	draw_multiline(_fence_pts, Color(0.62, 0.64, 0.7, 0.16), 1.0)
-	_view()
+	if ring:
+		# Ringue: quatro cordas no fundo, na cor da organização alternada com branco.
+		for k in 4:
+			var ry := lerpf(fence_top + _U * 0.5, fence_bot - _U * 1.0, float(k) / 3.0)
+			var rc := _org if k % 2 == 0 else Color("#E8E6E0")
+			draw_rect(Rect2(0, ry - _U * 0.08, w, _U * 0.16), Color(rc, 0.8))
+			draw_rect(Rect2(0, ry - _U * 0.08, w, _U * 0.05), Color(1, 1, 1, 0.22))
+	else:
+		_view(Vector2(fposmod(-_cam * fp * _U, step), 0))
+		draw_multiline(_fence_pts, Color(0.62, 0.64, 0.7, 0.16), 1.0)
+		_view()
 	# Rodapé acolchoado da grade, com as placas dos patrocinadores.
 	var band_h := _U * 0.62
 	draw_rect(Rect2(0, fence_bot - band_h, w, band_h), Color("#0E1014"))
@@ -3416,14 +3431,17 @@ func _draw_arena(w: float, h: float) -> void:
 	var post_step := _U * 7.0
 	var poff := fposmod(w * 0.5 - _cam * fp * _U, post_step)
 	var px := poff - post_step
+	if ring:
+		px = w + post_step
 	while px < w + post_step:
 		draw_rect(Rect2(px - _U * 0.2, fence_top - _U * 0.3, _U * 0.4, fence_bot - fence_top + _U * 0.3), Color("#15171C"))
 		draw_rect(Rect2(px - _U * 0.2, fence_top - _U * 0.3, _U * 0.12, fence_bot - fence_top + _U * 0.3), Color(1, 1, 1, 0.05))
 		draw_rect(Rect2(px - _U * 0.2, fence_top - _U * 0.3, _U * 0.4, _U * 0.9), _org.darkened(0.35))
 		px += post_step
-	draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.4), Color("#1D1F25"))
-	draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.08), _org.darkened(0.2))
-	draw_rect(Rect2(0, fence_top - _U * 0.05, w, _U * 0.1), Color(0, 0, 0, 0.35))
+	if not ring:
+		draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.4), Color("#1D1F25"))
+		draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.08), _org.darkened(0.2))
+		draw_rect(Rect2(0, fence_top - _U * 0.05, w, _U * 0.1), Color(0, 0, 0, 0.35))
 	# Lona: clara no meio (onde a luz bate) e mais escura nas pontas; marca da liga no centro.
 	var floor_top := _ground - _U * 0.75
 	_quad(PackedVector2Array([Vector2(0, floor_top), Vector2(w, floor_top), Vector2(w, h), Vector2(0, h)]),
@@ -3467,6 +3485,14 @@ func _draw_front_fence(w: float, h: float) -> void:
 		if r.end.x < 0.0 or r.position.x > w:
 			continue
 		draw_rect(r, Color(0.04, 0.05, 0.07, 0.55))
+		if ring:
+			# Cordas da frente e o córner acolchoado.
+			for k in 4:
+				var ry := lerpf(_ground - _U * 6.6, _ground - _U * 1.2, float(k) / 3.0)
+				var rc := _org if k % 2 == 0 else Color("#E8E6E0")
+				draw_rect(Rect2(r.position.x, ry - _U * 0.1, r.size.x, _U * 0.2), Color(rc, 0.9))
+			draw_rect(Rect2(ex - _U * 0.35, _ground - _U * 7.2, _U * 0.7, _U * 7.2), Color("#15171C"))
+			continue
 		var step := _U * 0.5
 		var x := r.position.x
 		while x < r.end.x:

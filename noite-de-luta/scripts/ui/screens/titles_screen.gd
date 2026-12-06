@@ -55,6 +55,20 @@ func _division(w: GameWorld, div: String) -> Control:
 			if ib != null and ib.interim:
 				var iev := w.event(ib.event_id)
 				card.add_child(UIKit.colored("Cinturão interino em jogo: %s × %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
+	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
+	if Promotions.ready(w):
+		var cont: Array = []
+		for confed: String in (DataDB.mma()["continental"] as Dictionary):
+			var cc := Promotions.cont_champ(w, confed, div)
+			if cc != null:
+				cont.append([confed, cc])
+		if not cont.is_empty():
+			card.add_child(UIKit.label("Cinturões continentais", "Caps"))
+			for it: Array in cont:
+				var cf: Fighter = it[1]
+				var cfid := cf.id
+				var kv := UIKit.kv(Promotions.circuit_name(String(it[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
+				card.add_child(UIKit.tap_row(kv, func(): UIManager.push("fighter", {"id": cfid})))
 	var hist: Array = w.title_history.get(div, [])
 	if hist.size() > 1 or (hist.size() == 1 and champ == null):
 		card.add_child(UIKit.label("Linhagem", "Caps"))

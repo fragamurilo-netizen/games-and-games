@@ -79,6 +79,20 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
+	c.add_child(UIKit.section_header("Organização de topo"))
+	var org := UIKit.card()
+	org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
+		AppSettings.real_ufc = on
+		var cw := world()
+		if cw != null:
+			Promotions.apply_name(cw)
+			GameManager.save_now()
+		GameManager.rev += 1
+		UIManager.refresh_chrome()
+		refresh.call_deferred()))
+	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
+	c.add_child(UIKit.card_panel(org))
+
 	var w := world()
 	if w != null:
 		_career_help(c, w)

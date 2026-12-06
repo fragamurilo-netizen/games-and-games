@@ -188,14 +188,19 @@ static func ensure_season(w: GameWorld) -> void:
 	var y := str(w.year())
 	if String(w.season.get("year", "")) != y:
 		w.season = {"year": y}
-	if w.season.has("rk0"):
+	if w.season.has("rk0") and int(w.season.get("rk0v", 1)) >= 2:
 		return
+	# Mesma conta do `rank_of`: o campeão é 0 e o primeiro da fila é 1.
 	var rk := {}
 	for div: String in w.rankings:
 		var lst: Array = w.rankings[div]
 		for i in mini(60, lst.size()):
-			rk[str(int(lst[i]))] = i
+			rk[str(int(lst[i]))] = i + 1
+	for div: String in w.champions:
+		if int(w.champions[div]) >= 0:
+			rk[str(int(w.champions[div]))] = 0
 	w.season["rk0"] = rk
+	w.season["rk0v"] = 2
 
 
 static func _award_ids(items: Array) -> Array:

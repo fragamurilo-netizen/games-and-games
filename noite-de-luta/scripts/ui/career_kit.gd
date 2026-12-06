@@ -1,0 +1,303 @@
+class_name CareerKit
+extends RefCounted
+## Peças da ficha e da academia que vieram com a 1.22: saúde, reputação, o jeito único do
+## lutador, contrato com a organização, peso e dieta, diário dos atributos, notas das lutas,
+## rivalidades encerradas, passagens por equipes, ex-atletas e a comissão técnica.
+
+
+static func _head(card: VBoxContainer, title: String, tag: String = "", tag_color: Color = UIColors.MUTED) -> void:
+	var h := UIKit.hbox(8)
+	var t := UIKit.label(title, "Section")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	if tag != "":
+		h.add_child(UIKit.pill(tag, tag_color, 17))
+	card.add_child(h)
+
+
+# --- Saúde -----------------------------------------------------------------------------------
+
+## Lesão e tratamento, recaída, suspensões, nocautes recentes e sequelas.
+static func health_card(w: GameWorld, f: Fighter) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var st := FightKit.status_text(w, f)
+	var tag := "Machucada" if f.is_female() else "Machucado"
+	var tag_c := UIColors.RED
+	if f.injury.is_empty():
+		if int(f.dope.get("left", 0)) > 0 or f.suspension > 0:
+			tag = "Suspensa" if f.is_female() else "Suspenso"
+			tag_c = UIColors.ORANGE
+		else:
+			tag = "Saudável"
+			tag_c = UIColors.GREEN
+	_head(card, "Saúde", tag, tag_c)
+	if not f.injury.is_empty():
+		var inj := f.injury
+		card.add_child(UIKit.kv(String(inj.get("name", "Lesão")), Fmt.plural(int(inj.get("weeks", 1)), "semana", "semanas") + " fora", UIColors.RED))
+		var tr := String(inj.get("tr", ""))
+		if tr == "":
+			card.add_child(UIKit.colored("Esperando a decisão do tratamento.", UIColors.GOLD, "Small", true))
+		else:
+			card.add_child(UIKit.kv("Tratamento", Health.treat_name(tr)))
+	else:
+		card.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
+	var rel := Health.relapse_text(w, f)
+	if rel != "":
+		card.add_child(UIKit.kv("Recaída", rel.trim_prefix("risco de recaída "), UIColors.ORANGE))
+	if f.suspension > 0:
+		card.add_child(UIKit.kv("Suspensão médica", Fmt.plural(f.suspension, "semana", "semanas"), UIColors.ORANGE))
+	var dt := Doping.status_text(w, f)
+	if dt != "":
+		card.add_child(UIKit.colored(dt, UIColors.RED, "Small", true))
+	var kos := Health.recent_kos(w, f)
+	if kos > 0:
+		card.add_child(UIKit.kv("Nocautes sofridos em 18 meses", str(kos), UIColors.RED if kos >= 2 else UIColors.TEXT))
+	if not f.sequelae.is_empty():
+		var parts: Array = []
+		for s: Dictionary in f.sequelae:
+			var nm := Health.part_name(String(s.get("p", ""))).to_lower()
+			if not parts.has(nm):
+				parts.append(nm)
+		card.add_child(UIKit.kv("Sequelas", ", ".join(parts), UIColors.ORANGE))
+	if not f.inj_log.is_empty():
+		var last: Array = f.inj_log.back()
+		card.add_child(UIKit.kv("Lesões na carreira", "%d · última: %s" % [f.inj_log.size(), String(last[1]).to_lower()]))
+	return UIKit.card_panel(card)
+
+
+# --- Reputação e jeito -----------------------------------------------------------------------
+
+static func repute_card(w: GameWorld, f: Fighter) -> Control:
+	Repute.ensure(f)
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Reputação")
+	var row := UIKit.hbox(8)
+	var l1 := UIKit.label("Com o público", "Caps")
+	l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l1)
+	row.add_child(UIKit.colored(Repute.image_label(f), Repute.image_color(f), "H3"))
+	card.add_child(row)
+	card.add_child(UIKit.bar(f.image + 100.0, 200.0, Repute.image_color(f), 8))
+	var row2 := UIKit.hbox(8)
+	var l2 := UIKit.label("No meio da luta", "Caps")
+	l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(l2)
+	var rc := UIColors.GREEN if f.respect >= 60.0 else (UIColors.GOLD if f.respect >= 38.0 else UIColors.ORANGE)
+	row2.add_child(UIKit.colored(Repute.respect_label(f), rc, "H3"))
+	card.add_child(row2)
+	card.add_child(UIKit.bar(f.respect, 100.0, rc, 8))
+	var sk := Repute.sponsor_k(f)
+	if absf(sk - 1.0) >= 0.05:
+		card.add_child(UIKit.kv("Patrocínio", "%+d%%" % int(round((sk - 1.0) * 100.0)), UIColors.GREEN if sk > 1.0 else UIColors.RED))
+	return UIKit.card_panel(card)
+
+
+## Golpe da casa, jeito na encarada e comemoração (vai no cartão da personalidade).
+static func signature_rows(f: Fighter) -> Array:
+	return [UIKit.kv("Golpe da casa", Signature.name_of(f), UIColors.GOLD), UIKit.kv("Na encarada", Signature.habit(f)), UIKit.kv("Comemoração", Signature.celebration(f))]
+
+
+# --- Organização -----------------------------------------------------------------------------
+
+## Contrato com o UFC ou o caminho até ele.
+static func promo_card(w: GameWorld, f: Fighter) -> Control:
+	if not Promotions.ready(w) or not f.is_pro() or f.retired:
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	var top := Promotions.top_name()
+	if Promotions.on_roster(w, f):
+		_head(card, top, "Elenco", UIColors.GOLD)
+		card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, int(f.promo.get("n", 0))), "luta restante", "lutas restantes")))
+		var how: String = {"inicial": "já era do elenco", "ranking": "em alta no ranking", "cinturao": "campeão continental",
+			"dwcs": "Contender Series", "substituto": "substituto de última hora", "estreia": "venceu na estreia"}.get(String(f.promo.get("how", "")), "")
+		if how != "":
+			card.add_child(UIKit.kv("Como chegou", how))
+		var l := Promotions.ufc_losses(f)
+		if l > 0:
+			var limit := Promotions.CUT_STREAK + (1 if f.titles_won > 0 else 0)
+			card.add_child(UIKit.kv("Derrotas seguidas", "%d de %d" % [l, limit], UIColors.RED if l >= limit - 1 else UIColors.ORANGE))
+		return UIKit.card_panel(card)
+	var confed := Promotions.circuit_of(f)
+	_head(card, "Fora do %s" % top)
+	card.add_child(UIKit.kv("Circuito", Promotions.circuit_name(confed)))
+	var cc := Promotions.cont_champ(w, confed, f.division)
+	if cc != null and cc.id == f.id:
+		card.add_child(UIKit.colored("%s do circuito: o %s está de olho." % ["Campeã" if f.is_female() else "Campeão", top], UIColors.GOLD, "Small", true))
+	elif Promotions.dwcs_eligible(w, f):
+		card.add_child(UIKit.label("Pode ser chamado para o Contender Series (agosto e setembro).", "Small", true))
+	if f.promo.has("ex"):
+		card.add_child(UIKit.kv("Saiu do %s" % top, String(f.promo.get("why", ""))))
+	return UIKit.card_panel(card)
+
+
+# --- Peso e dieta ----------------------------------------------------------------------------
+
+static func diet_card(w: GameWorld, f: Fighter, on_change: Callable) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var c := WeightPlan.cut_for(f, f.division)
+	_head(card, "Peso e dieta", WeightPlan.cut_label(c), WeightPlan.cut_color(c))
+	card.add_child(UIKit.kv("Corte para a categoria", "%d%%" % int(round(c * 100.0)), WeightPlan.cut_color(c)))
+	var items: Array = []
+	for k: String in WeightPlan.DIETS:
+		items.append([k, WeightPlan.diet_name(k)])
+	card.add_child(UIKit.segment(items, f.diet, func(k: String):
+		WeightPlan.set_diet(w, f, k)
+		GameManager.save_now()
+		on_change.call()))
+	card.add_child(UIKit.label(String(WeightPlan.diet_of(f).get("desc", "")), "Small", true))
+	var why := WeightPlan.block_reason(w, f)
+	var btn := UIKit.button("Avaliar troca de categoria", "GhostButton", func():
+		var msg := WeightPlan.request(w, f)
+		GameManager.save_now()
+		var d := Decisions.find(w, "div", f.id)
+		if not d.is_empty():
+			DecisionSheet.open(w, int(d["id"]), on_change)
+		elif msg != "":
+			UIManager.info("Categoria", msg)
+		on_change.call())
+	btn.disabled = why != ""
+	card.add_child(btn)
+	if why != "":
+		card.add_child(UIKit.label(why, "Muted", true))
+	return UIKit.card_panel(card)
+
+
+# --- Evolução e lutas ------------------------------------------------------------------------
+
+## Diário dos atributos: o que subiu e caiu, e por quê (treino, camp, idade, sequela...).
+static func attr_log_card(w: GameWorld, f: Fighter) -> Control:
+	if f.alog.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Diário dos atributos")
+	var since := w.week - 26
+	var bc := Evolution.by_cause(f, since)
+	if not bc.is_empty():
+		var fl := UIKit.flow(8)
+		for k: String in bc:
+			var up := float(bc[k][0])
+			var dn := float(bc[k][1])
+			if up > 0.0:
+				fl.add_child(UIKit.colored("%s +%d" % [Evolution.cause_name(k), int(round(up))], UIColors.GREEN, "Small"))
+			if dn < 0.0:
+				fl.add_child(UIKit.colored("%s %d" % [Evolution.cause_name(k), int(round(dn))], UIColors.RED, "Small"))
+		card.add_child(UIKit.label("Últimos seis meses", "Caps"))
+		card.add_child(fl)
+	for e: Array in Evolution.recent(f, 8):
+		var d := float(e[2])
+		var nm := String(Fighter.ATTR_NAMES.get(String(e[1]), String(e[1])))
+		card.add_child(UIKit.kv("%s · %s" % [nm, Evolution.cause_name(String(e[3])).to_lower()], "%s · %s" % [Fmt.signed(int(round(d))), GameWorld.week_short(int(e[0]))], UIColors.GREEN if d > 0.0 else UIColors.RED))
+	return UIKit.card_panel(card)
+
+
+## Notas das últimas lutas (0 a 100) em barras, com a média.
+static func scores_card(f: Fighter) -> Control:
+	var sc := Evolution.scores(f, 12)
+	if sc.size() < 2:
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	var avg := Evolution.avg_score(f, 5)
+	_head(card, "Notas das lutas", Evolution.score_label(int(round(avg))), UIColors.GOLD if avg >= 55.0 else UIColors.MUTED)
+	var res: Array = []
+	for h: Dictionary in f.history:
+		if h.has("pf"):
+			res.append(String(h.get("res", "")))
+	res = res.slice(maxi(0, res.size() - sc.size()))
+	var bars := ScoreBars.new()
+	bars.scores = sc
+	bars.results = res
+	bars.custom_minimum_size = Vector2(0, 120)
+	card.add_child(bars)
+	card.add_child(UIKit.kv("Média das últimas cinco", str(int(round(avg)))))
+	return UIKit.card_panel(card)
+
+
+## Rivalidades que acabaram (aposentadoria, troca de categoria, alguém abriu vantagem).
+static func past_rivals_card(w: GameWorld, f: Fighter) -> Control:
+	var lst := Rivalry.past(f)
+	if lst.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Rivalidades encerradas")
+	for it: Dictionary in lst.slice(0, 5):
+		var oid := int(it.get("o", -1))
+		var o := w.fighter(oid)
+		var line := "%s · %s" % [Rivalry.label(float(it.get("h", 0.0))), String(it.get("why", ""))]
+		var end := "terminou: %s" % Rivalry.end_text(String(it.get("end", "")))
+		var h2h := Rivalry.h2h_text(f, oid)
+		if o != null:
+			card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("fighter", {"id": oid}), line + " · " + end, Color(0, 0, 0, 0), h2h))
+		else:
+			card.add_child(UIKit.kv(String(it.get("n", "")), line))
+	return UIKit.card_panel(card)
+
+
+## Por onde passou: as equipes antigas, com o cartel lá.
+static func teams_card(w: GameWorld, f: Fighter) -> Control:
+	if f.past_teams.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Passagens por equipes")
+	for i in range(f.past_teams.size() - 1, -1, -1):
+		var st: Dictionary = f.past_teams[i]
+		var y0 := int(GameWorld.date_of(maxi(0, int(st.get("s", 0))))["year"]) if int(st.get("s", -999)) > -900 else 0
+		var y1 := int(GameWorld.date_of(int(st.get("e", w.week)))["year"])
+		var when := ("%d–%d" % [y0, y1]) if y0 > 0 and y0 != y1 else str(y1)
+		card.add_child(UIKit.kv("%s · %s" % [String(st.get("n", "")), when], "%s · %s" % [Alumni.stint_text(st), Alumni.why_text(String(st.get("why", ""))).to_lower()]))
+	return UIKit.card_panel(card)
+
+
+# --- Academia --------------------------------------------------------------------------------
+
+## Ex-atletas da academia do jogador.
+static func alumni_block(w: GameWorld, limit: int = 30) -> Control:
+	var lst := Alumni.of_team(w, w.user_team_id)
+	var box := UIKit.vbox(UITokens.S1)
+	box.add_child(UIKit.section_header("Ex-atletas"))
+	if lst.is_empty():
+		box.add_child(UIKit.label("Ninguém saiu da academia ainda.", "Muted", true))
+		return box
+	for it: Array in lst.slice(0, limit):
+		var f: Fighter = it[0]
+		var st: Dictionary = it[1]
+		var fid := f.id
+		# Onde está hoje na linha; por que e quando saiu na etiqueta; a passagem à direita.
+		var d := GameWorld.date_of(int(st.get("e", w.week)))
+		var why := "%s · %s" % [Alumni.why_text(String(st.get("why", ""))), Fmt.month_year(int(d["month"]), int(d["year"]))]
+		box.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "Hoje: %s" % Alumni.now_text(w, f), Color(0, 0, 0, 0), Alumni.stint_text(st), null, why))
+	return box
+
+
+## Clima da comissão técnica e o jeito de cada um.
+static func crew_card(w: GameWorld) -> Control:
+	var t := w.user_team()
+	if t == null:
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Comissão técnica", Crew.climate_label(t.climate), Crew.climate_color(t.climate))
+	card.add_child(UIKit.bar(t.climate, 100.0, Crew.climate_color(t.climate), 8))
+	if t.staff.is_empty():
+		card.add_child(UIKit.label("Sem staff contratado.", "Muted", true))
+	for s: Dictionary in t.staff:
+		card.add_child(UIKit.kv("%s · %s" % [String(s["name"]), StaffMarket.role_name(String(s["role"])).to_lower()], Crew.pers_name(s)))
+	var pair := Crew.conflict_pair(t)
+	if not pair.is_empty():
+		card.add_child(UIKit.colored("%s e %s não se bicam." % [String((pair[0] as Dictionary)["name"]), String((pair[1] as Dictionary)["name"])], UIColors.ORANGE, "Small", true))
+	return UIKit.card_panel(card)
+
+
+## Programa antidoping da academia: liga e desliga, com o custo.
+static func dope_program_card(w: GameWorld, on_change: Callable) -> Control:
+	var t := w.user_team()
+	if t == null:
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Programa antidoping", "Ligado" if t.dope_prog else "Desligado", UIColors.GREEN if t.dope_prog else UIColors.MUTED)
+	var cost := Doping.PROGRAM_COST * maxi(1, w.user_fighters().size())
+	card.add_child(UIKit.kv("Custo por semana", Fmt.money(cost)))
+	card.add_child(UIKit.label("Suplementos testados e exames de rotina: menos risco de caso positivo e mais chance de provar contaminação.", "Small", true))
+	card.add_child(UIKit.button("Desligar" if t.dope_prog else "Ligar", "GhostButton", func():
+		t.dope_prog = not t.dope_prog
+		GameManager.save_now()
+		on_change.call()))
+	return UIKit.card_panel(card)

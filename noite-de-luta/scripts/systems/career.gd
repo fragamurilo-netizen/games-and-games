@@ -501,7 +501,8 @@ static func athlete_fees(w: GameWorld) -> float:
 static func sponsor_of(f: Fighter) -> float:
 	if not f.is_pro() or f.popularity < 15.0:
 		return 0.0
-	return snappedf(50.0 * pow(f.popularity / 10.0, 1.8), 10.0)
+	# Imagem e respeito mexem no patrocínio (ver Repute): querido e respeitado vende mais marca.
+	return snappedf(50.0 * pow(f.popularity / 10.0, 1.8) * Repute.sponsor_k(f), 10.0)
 
 
 ## A comissão do empresário sobre os patrocínios de todos os atletas da equipe, por semana.

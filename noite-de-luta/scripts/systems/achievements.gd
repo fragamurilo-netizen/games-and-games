@@ -33,8 +33,8 @@ const DEFS := [
 	["e_seq5", "e", "lutas", 2, "Embalado", "Um lutador da academia com 5 vitórias seguidas.", "life:streak", 5.0, false],
 	["e_seq10", "e", "lutas", 3, "Imparável", "Um lutador da academia com 10 vitórias seguidas.", "life:streak", 10.0, false],
 	["e_main", "e", "lutas", 2, "Luta principal", "Um lutador da academia na luta principal de uma noite.", "life:main", 1.0, false],
-	["e_elite", "e", "lutas", 1, "Na elite", "Um lutador da academia numa noite da Liga Global.", "life:t2_fights", 1.0, false],
-	["e_elite10", "e", "lutas", 2, "Casa na elite", "Some 10 vitórias na Liga Global.", "life:t2_wins", 10.0, false],
+	["e_elite", "e", "lutas", 1, "Na elite", "Um lutador da academia numa noite da organização de topo.", "life:t2_fights", 1.0, false],
+	["e_elite10", "e", "lutas", 2, "Casa na elite", "Some 10 vitórias na organização de topo.", "life:t2_wins", 10.0, false],
 	# Empresário: cinturões
 	["e_disputa", "e", "cinturoes", 2, "Chance de ouro", "Leve um lutador a uma disputa de cinturão.", "life:title_fights", 1.0, false],
 	["e_cinturao", "e", "cinturoes", 3, "Campeão do mundo", "Conquiste um cinturão.", "life:belts", 1.0, false],

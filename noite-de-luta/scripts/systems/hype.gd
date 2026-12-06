@@ -64,6 +64,11 @@ static func pair(w: GameWorld, fa: Fighter, fb: Fighter, title: bool = false, in
 	elif hi >= 40.0:
 		fame = "Nomes conhecidos de quem acompanha"
 	rs.append([fame, v])
+	# Imagem forte, para qualquer lado, vende: o vilão enche a arena tanto quanto o ídolo.
+	var hot := maxf(Repute.hype_k(fa), Repute.hype_k(fb)) - 1.0
+	if hot >= 0.12:
+		var who := fa if absf(fa.image) >= absf(fb.image) else fb
+		rs.append(["%s divide opiniões" % who.short_name() if who.image < 0.0 else ("%s é querida do público" if who.is_female() else "%s é querido do público") % who.short_name(), hot * 20.0])
 	if lo >= 85.0:
 		rs.append(["Superluta: os dois lotam arena sozinhos", 6.0])
 	# Cinturão.

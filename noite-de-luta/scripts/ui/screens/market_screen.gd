@@ -117,7 +117,7 @@ func _staff(w: GameWorld, c: VBoxContainer) -> void:
 
 
 func _hire(w: GameWorld, cand: Dictionary) -> void:
-	UIManager.confirm("Contratar %s?" % String(cand["name"]), "%s, %d anos. Salário de %s por semana." % [StaffMarket.role_name(String(cand["role"])), int(cand["age"]), Fmt.money(float(cand["wage"]))], "Contratar", func():
+	UIManager.confirm("Contratar %s?" % String(cand["name"]), "%s, %d anos. Salário de %s por semana." % [StaffMarket.role_name(String(cand["role"])), int(cand["age"]), Fmt.money(float(cand["wage"]))] + " " + Crew.pers_desc(cand), "Contratar", func():
 		var err := StaffMarket.hire(w, cand)
 		if err != "":
 			UIManager.toast(err, UIColors.RED)

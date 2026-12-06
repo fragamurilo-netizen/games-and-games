@@ -61,7 +61,12 @@ static func top_short() -> String:
 
 
 static func top_name() -> String:
-	return "UFC" if licensed() else String(((DataDB.mma()["promotions"] as Dictionary)["2"] as Dictionary)["name"])
+	return "UFC" if licensed() else fictional_name()
+
+
+## O nome inventado da organização de topo (de antes da licença), para a opção desligada.
+static func fictional_name() -> String:
+	return String(((DataDB.mma()["promotions"] as Dictionary)["2"] as Dictionary)["name"])
 
 
 ## Troca o nome da organização de topo nas noites e no histórico (o jogador mudou a opção, ou o

@@ -53,7 +53,8 @@ static func record_detail(f: Fighter) -> String:
 
 
 ## Situação do lutador para listas da equipe.
-static func status_text(w: GameWorld, f: Fighter) -> Array:
+## `short`: a versão da lista da equipe (a data fica na ficha).
+static func status_text(w: GameWorld, f: Fighter, short: bool = false) -> Array:
 	if f.retired:
 		return ["Aposentado", UIColors.DIM]
 	if not f.injury.is_empty():
@@ -69,7 +70,11 @@ static func status_text(w: GameWorld, f: Fighter) -> Array:
 	var from := Matchmaker.free_from(w, f)
 	if from > w.week:
 		if Matchmaker.bookable(w, f):
-			return ["Pode marcar luta · livre a partir de %s" % GameWorld.week_short(from), UIColors.GREEN]
+			if short:
+				return ["Já pode marcar luta", UIColors.GREEN]
+			return ["Já pode marcar luta · volta a lutar a partir de %s" % GameWorld.week_short(from), UIColors.GREEN]
+		if short:
+			return ["Descansando · %d sem." % (from - Matchmaker.BOOK_AHEAD - w.week), UIColors.MUTED]
 		return ["Descansando · pode marcar luta em %s" % Fmt.plural(from - Matchmaker.BOOK_AHEAD - w.week, "semana", "semanas"), UIColors.MUTED]
 	return ["Pode marcar luta · condição %d%%" % int(f.condition), UIColors.GREEN]
 

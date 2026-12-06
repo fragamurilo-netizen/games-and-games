@@ -22,12 +22,20 @@ func refresh() -> void:
 	var lst := Card.bouts(w, ev)
 	var head := UIKit.card("Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
-	var tl := UIKit.label(Rankings.tier_name(ev.tier), "Section")
+	# Identidade da organização: emblema, nome e as regras da casa.
+	var ident := Promotions.identity(w, ev)
+	hh.add_child(OrgBadge.make(ident, 40.0))
+	var tl := UIKit.label(String(ident.get("name", Rankings.tier_name(ev.tier))), "Section")
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hh.add_child(tl)
 	hh.add_child(UIKit.label(Fmt.plural(lst.size(), "luta", "lutas"), "H3"))
 	head.add_child(hh)
+	var stripe := ColorRect.new()
+	stripe.color = ident.get("c1", UIColors.GOLD)
+	stripe.custom_minimum_size = Vector2(0, 3)
+	head.add_child(stripe)
+	head.add_child(UIKit.label(" · ".join(Promotions.rules_lines(Promotions.rules(w, ev))), "Small", true))
 	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
 	head.add_child(UIKit.label(broadcast, "Meta"))
 	head.add_child(UIKit.label("%s, %s · %s" % [ev.city, DataDB.nation_name(ev.nation), w.weeks_from_now(ev.week)], "Small", true))
