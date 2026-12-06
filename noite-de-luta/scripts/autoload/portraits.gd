@@ -9,7 +9,7 @@ extends Node
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 12
+const VERSION := 13
 const DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]

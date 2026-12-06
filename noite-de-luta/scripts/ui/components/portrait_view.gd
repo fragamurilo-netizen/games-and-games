@@ -3209,14 +3209,17 @@ func _eyes() -> void:
 		var cx := _hc.x + sx * _X * _fw
 		var cy := _hc.y + _E * _fh + sx * asym * _fh * 0.012 + (uneven * _fh * 0.018 if sx > 0.0 else 0.0)
 		# Pálpebra de cima baixa (encapuzado, cansado, semicerrado) e de baixo subindo no sorriso
-		var up_k := (0.95 - lid * 0.55) * (1.0 - squint * 0.25)
+		var up_k := (1.0 - lid * 0.58) * (1.0 - squint * 0.25)
 		var lo_k := (1.0 + bulge * 0.4 + scleral * 0.3) * (1.0 - squint * 0.5)
 		var inner := Vector2(cx - sx * ew, cy + tilt * 0.35 + (eh * 0.12 if mono else 0.0))
 		var outer := Vector2(cx + sx * ew, cy - tilt)
 		# A pálpebra cobre o polo superior da íris; a abertura não cresce como um círculo.
 		var iris_radius := ew * clampf(0.405 * float(f.get("iris_scale",1.0)),0.35,0.47)
-		var upper_height := minf(eh*up_k,iris_radius*0.68)
-		var lower_height := minf(eh*float(f.get("eye_lower_depth",0.52))*lo_k,iris_radius*0.72)
+		# Olho de gente: a pálpebra de cima arqueia bem mais que a de baixo e as duas cobrem só a
+		# beirada da íris (com as duas rasas e iguais o olho virava uma fenda de desenho animado).
+		var upper_open := minf(eh * 1.15, iris_radius * 1.0)
+		var upper_height := upper_open * up_k
+		var lower_height := minf(eh * float(f.get("eye_lower_depth", 0.52)) * 1.4, iris_radius * 0.7) * lo_k
 		var upper := PackedVector2Array()
 		var lower := PackedVector2Array()
 		for i in 15:
@@ -3262,7 +3265,8 @@ func _eyes() -> void:
 		# Íris com anel escuro, centro claro e sombra da pálpebra
 		var iris_col := eye_b if het == 1 and sx == het_side else iris_main
 		var sector := het == 2 and sx == het_side
-		var ic := Vector2(cx + float(f["gaze"]) * ew * 0.3, cy + eh * 0.12 - bulge * eh * 0.08 - scleral * eh * 0.1)
+		# A íris fica presa no alto do olho: a pálpebra de cima cobre a beirada dela (mais quando cai)
+		var ic := Vector2(cx + float(f["gaze"]) * ew * 0.3, cy - upper_open + iris_radius * 0.86 - bulge * eh * 0.08 - scleral * eh * 0.1)
 		var ir := ew * clampf(0.405 * float(f.get("iris_scale", 1.0)), 0.35, 0.47)
 		for piece in Geometry2D.intersect_polygons(_ellipse(ic, ir, ir, 12 if _s < 90.0 else 20), sclera):
 			if not Geometry2D.is_point_in_polygon(ic, piece):
@@ -3321,6 +3325,12 @@ func _eyes() -> void:
 					_fill(piece, Color(1, 0.98, 0.94, 0.35))
 		elif Geometry2D.is_point_in_polygon(glint_center, sclera):
 			_r_circle(glint_center, maxf(0.25, ir * 0.1), Color(1, 0.98, 0.94, 0.65))
+		# Sombra da pálpebra de cima no globo: é ela que afunda o olho na órbita
+		var lid_sh := PackedVector2Array()
+		for i in upper.size():
+			lid_sh.append(upper[i] + Vector2(0, iris_radius * (0.42 + 0.3 * lid) * sin(PI * float(i) / 14.0) + lw * 0.4))
+		_strip(upper, lid_sh, 2, func(_p: Vector2, t: float, w: float) -> Color:
+			return Color(0.16, 0.08, 0.05, (0.34 + 0.2 * lid) * pow(1.0 - w, 1.5) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t)))
 		# Carúncula (a prega do canto interno cobre)
 		_r_circle(inner + Vector2(sx * ew * 0.1, eh * 0.05), maxf(0.6, eh * 0.18), Color(0.85, 0.5, 0.5, 0.55 * (1.0 - 0.8 * epi)))
 		# Linha dos cílios (mais grossa por fora) e cílios
@@ -3360,8 +3370,8 @@ func _eyes() -> void:
 			_r_polyline(lower.slice(8), Color(lash, 0.05 + 0.2 * liner), lw * (0.5 + 0.3 * liner), true)
 			_r_polyline(lower, Color(_skin.darkened(0.6), 0.2), lw * 0.55, true)
 		else:
-			_r_polyline(upper, Color(lash, minf(1.0, 0.47 + 0.25 * lash_k)), lw * (0.65 + 0.4 * lash_k), true)
-			_r_polyline(upper.slice(7), Color(lash, 0.35 + 0.25 * lash_k), lw * (0.85 + 0.5 * lash_k), true)
+			_r_polyline(upper, Color(lash, minf(1.0, 0.66 + 0.25 * lash_k)), lw * (0.85 + 0.4 * lash_k), true)
+			_r_polyline(upper.slice(5), Color(lash, 0.45 + 0.25 * lash_k), lw * (1.15 + 0.5 * lash_k), true)
 			for k in ((5 if lash_k > 0.0 else 3) if _s > (90.0 if lash_k > 0.0 else 110.0) else 0):
 				var t := 0.62 + k * 0.08
 				var i := int(t * 14.0)
@@ -3453,8 +3463,8 @@ func _eyes_finish() -> void:
 					return Color(glow, 0.36 * (1.0 - t * t)))
 		var gc := ic + Vector2(-ir * 0.3, -ir * 0.34)
 		if _s >= 110.0:
-			for piece in Geometry2D.intersect_polygons(_ellipse(gc, maxf(0.5, ir * 0.18), maxf(0.4, ir * 0.14), 10), sclera):
-				_fill(piece, Color(1.0, 0.99, 0.96, 0.92))
+			for piece in Geometry2D.intersect_polygons(_ellipse(gc, maxf(0.5, ir * 0.14), maxf(0.4, ir * 0.11), 10), sclera):
+				_fill(piece, Color(1.0, 0.99, 0.96, 0.88))
 			for piece in Geometry2D.intersect_polygons(_ellipse(ic + Vector2(ir * 0.36, ir * 0.3), maxf(0.3, ir * 0.075), maxf(0.3, ir * 0.075), 6), sclera):
 				_fill(piece, Color(1.0, 0.99, 0.96, 0.45))
 		elif Geometry2D.is_point_in_polygon(gc, sclera):
@@ -3482,7 +3492,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 	col = col.lerp(_skin, 0.12)
 	var ew := _fw * float(f["eye_w"])
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)
-	var th := _fw * float(f["brow_t"]) * (1.0 if bool(f.get("fem", false)) else 1.3)
+	var th := _fw * float(f["brow_t"]) * (1.08 if bool(f.get("fem", false)) else 1.45)
 	var arch := _fw * float(f["brow_arch"])
 	var tilt := _fw * float(f["brow_tilt"])
 	var blen := ew * 2.3 * (float(f["brow_len"]) / 0.45)
@@ -3535,7 +3545,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			cuts.append(g.x)
 			cuts.append(g.y)
 		cuts.append(1.0)
-		var base_a := 0.42 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean
+		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean
 		for c in range(0, cuts.size(), 2):
 			var ta: float = cuts[c]
 			var tb: float = cuts[c + 1]
@@ -3545,7 +3555,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			var bot := PackedVector2Array()
 			var steps := maxi(2, int((tb - ta) * 14.0) + 1)
 			# De perto o miolo da sobrancelha tem borda macia (a faixa chapada virava um bloco)
-			var spread := 0.62 if fine else 0.5
+			var spread := 0.7 if fine else 0.5
 			for j in steps + 1:
 				var t := lerpf(ta, tb, float(j) / steps)
 				var fi := t * 11.0
@@ -3557,7 +3567,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				top.append(p + Vector2(0, -tk * spread))
 				bot.append(p + Vector2(0, tk * spread))
 			if fine:
-				var ba := base_a * dens + 0.1
+				var ba := base_a * dens + 0.16
 				_strip(top, bot, 4, func(_p: Vector2, u: float, w: float) -> Color:
 					var t := lerpf(ta, tb, u)
 					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 2.5 + 2.0 * clean)
@@ -3594,8 +3604,8 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				# Desgrenhada: pelos longos apontando para todo lado
 				dir = dir.rotated(r.randf_range(-1.2, 1.2))
 				ln *= r.randf_range(1.3, 2.0)
-			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.35, 0.7)), wline, true)
-		var n := int(75 * dens * clampf(_det, 0.4, 1.6))
+			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.3, 0.62)), wline, true)
+		var n := int(110 * dens * clampf(_det, 0.4, 1.6))
 		for k in n:
 			hair_at.call(rng)
 		if fine:
@@ -3635,18 +3645,18 @@ func _nose() -> void:
 			var opening := _ellipse(nc + Vector2(sx * rx * 0.1, 0), rx * 1.05, ry * 0.85, 16)
 			for i in opening.size():
 				opening[i] = nc + (opening[i] - nc).rotated(sx * float(f.get("nostril_angle", 0.0)))
-			_fill(opening, Color(dark.darkened(0.1), 0.32 + 0.1 * septum))
-			_soft_spot(nc + Vector2(sx * rx * 0.15, ry * 0.15), rx * 0.75, ry * 0.65, Color(dark.darkened(0.3), 0.3 + 0.1 * septum))
+			_fill(opening, Color(dark.darkened(0.1), 0.42 + 0.1 * septum))
+			_soft_spot(nc + Vector2(sx * rx * 0.15, ry * 0.15), rx * 0.75, ry * 0.65, Color(dark.darkened(0.3), 0.42 + 0.1 * septum))
 		else:
 			_fill(_ellipse(nc, rx * 1.6, ry * 1.6, 12), Color(dark, 0.14))
-			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.38 + 0.1 * septum))
+			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.48 + 0.1 * septum))
 		# Asa do nariz (aberta, ou presa num sulco fundo na ponta afilada)
 		var crease := PackedVector2Array()
 		for i in 9:
 			var t := i/8.0
 			var u := sx*_NW*(0.76+0.16*flare+0.22*sin(PI*t))
 			crease.append(_pxn(u,_N-0.055+0.088*t))
-		_fade_line(crease,Color(_skin.darkened(0.4),0.16+0.07*pinch),lw*0.8)
+		_fade_line(crease,Color(_skin.darkened(0.42),0.24+0.07*pinch),lw*0.9)
 	if septum > 0.0:
 		# Columela: a pele clara entre as narinas
 		_fill(_ellipse(_pxn(0.0, _N + 0.008), _NW * _fw * 0.09, _fh * 0.022, 10), Color(_skin.lightened(0.06), 0.35 * septum))
@@ -3659,13 +3669,13 @@ func _nose() -> void:
 			var u := lerpf(_BW * 1.1, _NW * 0.75, t * t) + _BW * 0.2 * sin(PI * t)
 			u += _BW * 0.45 * bump * exp(-pow((t - 0.42) / 0.13, 2.0))
 			side.append(_pxn(u, lerpf(_E + 0.1, _N - 0.07, t)))
-	_r_polyline(side, Color(_skin.darkened(0.45), 0.2 + 0.06 * bump), lw * 1.2, true)
+	_r_polyline(side, Color(_skin.darkened(0.45), 0.24 + 0.06 * bump), lw * 1.3, true)
 	var tip := PackedVector2Array()
 	var tw := _NW * 0.35 * (1.0 - 0.3 * pinch + 0.25 * bulb) * float(f.get("nose_tip_width", 1.0))
 	for i in 9:
 		var t := float(i) / 8.0
 		tip.append(_pxn(lerpf(-tw, tw, t), _N + 0.018 + sin(PI * t) * (0.012 + 0.01 * bulb)))
-	_r_polyline(tip, Color(_skin.darkened(0.4), 0.25), lw, true)
+	_r_polyline(tip, Color(_skin.darkened(0.42), 0.32), lw * 1.1, true)
 
 
 

@@ -55,6 +55,8 @@ var _tipw := 1.0
 var _chin_len := 0.0
 ## Luz de beleza (rostos femininos): refletor mais de frente e sombra projetada mais leve.
 var _soft := 0.0
+var _anat_k := 0.27
+var _fem_k := 1.0
 var _hw_tab := PackedFloat32Array()
 var _rx_tab := PackedFloat32Array()
 # Grade em unidades do rosto (x = u, y = v * fh / fw: a mesma escala nos dois eixos)
@@ -94,6 +96,11 @@ func _setup(pv: PortraitView) -> void:
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))
 	_soft = pv._soft
+	# O relevo medido (crânios reais) marca bem osso e músculo, mas forte demais vira dobras
+	# atravessando as bochechas (rosto amassado), sobretudo nos rostos femininos
+	_anat_k = 0.2 if f.get("fem", false) else 0.27
+	# Atletas mulheres: sulcos e bochecha funda mais leves (no mesmo valor dos homens envelheciam o rosto)
+	_fem_k = 0.6 if f.get("fem", false) else 1.0
 	_build_surface(f)
 	_hw_tab.resize(257)
 	_rx_tab.resize(257)
@@ -231,7 +238,7 @@ func _relief(u: float, v: float) -> float:
 	# Maçãs (osso e a gordura logo à frente) e bochecha funda embaixo
 	h += 0.065 * k[6] * _g2(au - 0.55, v - 0.12, 0.26, 0.14)
 	h += 0.03 * _g2(au - 0.38, v - 0.25, 0.18, 0.12)
-	h -= 0.55 * k[7] * _g2(au - 0.62, v - 0.44, 0.16, 0.14)
+	h -= 0.55 * k[7] * _fem_k * _g2(au - 0.62, v - 0.44, 0.16, 0.14)
 	if k[19] > 0.01:
 		h += 0.035 * k[19] * _g2(au - 0.45, v - 0.2, 0.15, 0.09)
 	if k[20] > 0.01:
@@ -246,7 +253,7 @@ func _relief(u: float, v: float) -> float:
 		h -= 0.022 * k[9] * _g2(u, v - 0.9, 0.03, 0.06)
 	h += _nose(u, v)
 	h += _lips(u, v)
-	h += 0.7 * _nasolabial(au, v)
+	h += 0.7 * _fem_k * _nasolabial(au, v)
 	return h
 
 
@@ -416,7 +423,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := 0.9 * _relief(u, v) + 0.38 * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := 0.9 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
