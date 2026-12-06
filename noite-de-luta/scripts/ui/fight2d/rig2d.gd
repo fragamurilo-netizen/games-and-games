@@ -1890,8 +1890,15 @@ func _prep_head() -> void:
 	_head_uv.resize(_hp_fan.size())
 	for n in _hp_fan.size():
 		var q := _hp_fan[n]
-		_head_uv[n] = Vector2((768.5 + clampf((q.x + 1.0) / 2.15, 0, 1) * 127.0) / ATLAS_W,
-			(24.5 + surface_row * 192.0 + clampf((1.0 - q.y) * 0.5, 0, 1) * 191.0) / SHADE_H)
+		var vy := clampf((1.0 - q.y) * 0.5, 0, 1)
+		var vx := clampf((q.x + 1.0) / 2.15, 0, 1)
+		if fem:
+			# Lutadora: o rosto só usa o crânio liso da textura de luz. Fora dele vêm a mandíbula, o
+			# pescoço e o fundo riscado do modelo, que no rosto dela pareciam barba por fazer.
+			vy = 0.05 + 0.38 * vy
+			vx = 0.06 + 0.7 * vx
+		_head_uv[n] = Vector2((768.5 + vx * 127.0) / ATLAS_W,
+			(24.5 + surface_row * 192.0 + vy * 191.0) / SHADE_H)
 	_hp_ring = _ring_rows(_hp, o)
 	_jaw_tri = _tri_rows(PackedVector2Array(JAW_SHADE))
 	_main_tri = _tri_rows(_hair_main)
@@ -2084,8 +2091,10 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	cols.fill(Color(sk.r * 1.26, sk.g * 1.26, sk.b * 1.26))
 	_push(fan, cols, _head_uv)
 	var dk := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36)
-	_push_flat(T * _jaw_tri, Color(dk, 0.14))
-	if not _side_tri.is_empty():
+	if not fem:
+		_push_flat(T * _jaw_tri, Color(dk, 0.14))
+	if not _side_tri.is_empty() and not fem:
+		# Só nos homens: na lutadora a sombra da lateral raspada descia pelo rosto como barba.
 		_push_flat(T * _side_tri, Color(hcol, 0.34))
 	var ear_c := c - X * 0.1 - Y * 0.03
 	var ecol := _tone(sk, 0.84)
@@ -2108,6 +2117,9 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			_push(T * _beard_tri, _beard_colors, _beard_uv)
 	if beard_kind == HairShape.BD_MUSTACHE or beard_kind == HairShape.BD_GOATEE:
 		_ln(c + X * 0.99 - Y * 0.4, c + X * 0.72 - Y * 0.45, beard, maxf(1.0, r * 0.11))
+	if long_hair and fem:
+		# Lutadora de cabelo comprido: a orelha vai antes do cabelo, que a cobre onde passa por cima.
+		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	# Cabelo por cima do crânio, com um brilho no alto.
 	if not _main_tri.is_empty():
 		_push(T * _main_tri, _hair_colors, _scalp_uv)
@@ -2119,12 +2131,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_dot(bc, br, hcol)
 		_glow(bc + Vector2(-0.16, -0.22) * br, Vector2(br * 0.76, 0), Vector2(0, br * 0.65), Color(hcol.lightened(0.24), 0.65))
 	if not long_hair:
-		# Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
-		_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
-		_ov(ear_c, X * 0.15 - Y * 0.03, Y * 0.255 + X * 0.03, 12, ecol)
-		_ov(ear_c + X * 0.02 + Y * 0.01, X * 0.075, Y * 0.14, 10, Color(dk, 0.42))
-		_ln(ear_c - X * 0.09 + Y * 0.17, ear_c - X * 0.12 - Y * 0.06, Color(_tone(sk, 1.15), 0.5), maxf(1.0, r * 0.045))
-		_ln(ear_c + Y * 0.12 + X * 0.05, ear_c - Y * 0.1 + X * 0.05, Color(dk, 0.55), maxf(1.0, r * 0.04))
+		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
 		_ln(T * (st[0] as Vector2), T * (st[1] as Vector2) + X * lag * 0.35, hcol.darkened(0.12) if q % 2 == 0 else hcol.lightened(0.06), maxf(1.5, r * 0.17))
@@ -2134,7 +2141,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var e := c + X * 0.6 + Y * 0.1
 	if fem:
 		# Lutadora: blush, sobrancelha fina e arqueada, cílios e a boca com cor
-		_ov(c + X * 0.5 - Y * 0.2, X * 0.2, Y * 0.12, 8, Color(0.92, 0.42, 0.44, 0.1 + 0.16 * float(face.get("blush", 0.4))))
+		_glow(c + X * 0.5 - Y * 0.14, X * 0.24, Y * 0.15, Color(0.92, 0.42, 0.44, 0.14 + 0.2 * float(face.get("blush", 0.4))), 10)
 		_pl(PackedVector2Array([c + X * 0.9 + Y * 0.25, c + X * 0.66 + Y * 0.34, c + X * 0.4 + Y * 0.27]), Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.065))
 	else:
 		_ln(c + X * 0.44 + Y * 0.3, c + X * 0.87 + Y * 0.25, Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.09))
@@ -2165,16 +2172,24 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ov(T * Vector2(0.86, -0.53), X * 0.12, Y * (0.035 + 0.075 * g), 10, Color(0.16, 0.05, 0.06, 0.95))
 		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, corner.lightened(0.15))
 	else:
-		_ln(T * _hp[10] - X * 0.02, c + X * 0.72 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
-	_ln(T * _hp[8], c + X * 0.86 - Y * 0.3, Color(dk, 0.5), maxf(1.0, r * 0.05))
+		_ln(T * _hp[10] - X * 0.02, c + X * (0.78 if fem else 0.72) - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
+	# Asa do nariz; na lutadora curta e fraca, senão o traço vira um bigode fino.
+	if fem:
+		_ln(T * _hp[8], c + X * 0.93 - Y * 0.28, Color(dk, 0.22), maxf(1.0, r * 0.04))
+	else:
+		_ln(T * _hp[8], c + X * 0.86 - Y * 0.3, Color(dk, 0.5), maxf(1.0, r * 0.05))
 	# Órbita funda embaixo da sobrancelha, têmpora e a lateral do rosto virando para a sombra.
 	_glow(c + X * 0.6 + Y * 0.15, X * 0.24, Y * 0.12, Color(dk, 0.28), 8)
-	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.2), 8)
+	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.06 if fem else 0.2), 8)
 	_glow(c + X * 0.62 + Y * 0.62, X * 0.22, Y * 0.12, Color(_tone(sk, 1.25), 0.22), 8)
 	# Narina, maçã do rosto com luz e a sombra embaixo dela; o suor brilha na testa.
 	_dot(c + X * 0.9 - Y * 0.21, maxf(0.8, r * 0.035), Color(dk, 0.75))
-	_ov(c + X * 0.5 - Y * 0.08, X * 0.17, Y * 0.07, 8, Color(_tone(sk, 1.22), 0.3))
-	_ln(c + X * 0.34 - Y * 0.24, c + X * 0.62 - Y * 0.34, Color(dk, 0.22), maxf(1.0, r * 0.06))
+	_glow(c + X * 0.5 - Y * 0.08, X * 0.21, Y * 0.1, Color(_tone(sk, 1.22), 0.4), 8)
+	if fem:
+		# Na lutadora a sombra embaixo da maçã é difusa: um traço ali lia como cicatriz ou barba.
+		_glow(c + X * 0.5 - Y * 0.3, X * 0.24, Y * 0.11, Color(dk, 0.1), 8)
+	else:
+		_ln(c + X * 0.34 - Y * 0.24, c + X * 0.62 - Y * 0.34, Color(dk, 0.22), maxf(1.0, r * 0.06))
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
@@ -2320,6 +2335,15 @@ static func _zigzag(n: int) -> PackedVector2Array:
 		u.append(Vector2(cos(a), -sin(a)))
 	_zig[n] = u
 	return u
+
+
+## Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
+func _ear(ear_c: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: Color, ecol: Color) -> void:
+	_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
+	_ov(ear_c, X * 0.15 - Y * 0.03, Y * 0.255 + X * 0.03, 12, ecol)
+	_ov(ear_c + X * 0.02 + Y * 0.01, X * 0.075, Y * 0.14, 10, Color(dk, 0.42))
+	_ln(ear_c - X * 0.09 + Y * 0.17, ear_c - X * 0.12 - Y * 0.06, Color(_tone(sk, 1.15), 0.5), maxf(1.0, r * 0.045))
+	_ln(ear_c + Y * 0.12 + X * 0.05, ear_c - Y * 0.1 + X * 0.05, Color(dk, 0.55), maxf(1.0, r * 0.04))
 
 
 func _ov(c: Vector2, ax: Vector2, ay: Vector2, n: int, col: Color) -> void:

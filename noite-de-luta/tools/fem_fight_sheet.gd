@@ -1,7 +1,7 @@
 extends SceneTree
 ## Lutadoras grandes no boneco da luta (Rig2D), em guardas e giros diferentes, para conferir o
 ## corpo, o top e o rosto de perto.
-## xvfb-run -a -s "-screen 0 1700x1000x24" godot --path . --resolution 1600x900 --script res://tools/fem_fight_sheet.gd -- --out=/tmp/lutadoras.png [--seed=21]
+## xvfb-run -a -s "-screen 0 1700x1000x24" godot --path . --resolution 1600x900 --script res://tools/fem_fight_sheet.gd -- --out=/tmp/lutadoras.png [--seed=21] [--close]
 
 class Sheet extends Control:
 	var rigs: Array = []
@@ -15,7 +15,10 @@ class Sheet extends Control:
 func _initialize() -> void:
 	var out := "/tmp/lutadoras.png"
 	var seed := 21
+	var close := false
 	for a in OS.get_cmdline_user_args():
+		if a == "--close":
+			close = true
 		if a.begins_with("--out="):
 			out = a.substr(6)
 		elif a.begins_with("--seed="):
@@ -34,7 +37,8 @@ func _initialize() -> void:
 		f.base2 = String(sp[2])
 		var r := Rig2D.from_fighter(w, f, float(sp[3]))
 		r.pose["tw"] = float(r.pose.get("tw", 0.0)) + float(sp[4])
-		sh.rigs.append([r, x, 865.0, 60.0])
+		# --close: só do peito para cima, grande, para ver o rosto.
+		sh.rigs.append([r, x, 1180.0 if close else 865.0, 115.0 if close else 60.0])
 		x += 400.0
 	root.add_child(sh)
 	for i in 3:
