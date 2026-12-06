@@ -68,7 +68,7 @@ static func _matters(w: GameWorld, fa: Fighter, fb: Fighter) -> bool:
 
 ## Esquenta (ou cria) a rivalidade. `why` vira o motivo quando é o maior empurrão até aqui.
 ## Devolve true quando ela passa a ter nome (cruzou `NAMED`).
-static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: String) -> bool:
+static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: String, end_why: String = "") -> bool:
 	if fa == null or fb == null or fa.id == fb.id or amount == 0.0:
 		return false
 	var k := key(fa.id, fb.id)
@@ -83,11 +83,13 @@ static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: Stri
 		amount *= clampf(1.0 - before / 125.0, 0.3, 1.0)
 	e["heat"] = clampf(before + amount, 0.0, 100.0)
 	e["last"] = w.week
+	e["pk"] = maxf(float(e.get("pk", 0.0)), float(e["heat"]))
 	if amount >= float(e.get("top", 0.0)) and why != "":
 		e["why"] = why
 		e["top"] = amount
 	if float(e["heat"]) < 4.0:
 		w.rivalries.erase(k)
+		archive(w, fa, fb, e, end_why if end_why != "" else "esfriou")
 		return false
 	w.rivalries[k] = e
 	return before < NAMED and float(e["heat"]) >= NAMED
@@ -233,17 +235,38 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int
 	gain = minf(gain, 34.0)
 	# Quem abre dois de vantagem encerra o assunto, e a trilogia decidida também.
 	var r := h2h(fa, fb.id)
+	var end_why := ""
 	if absi(int(r[0]) - int(r[1])) >= 2:
 		gain = -30.0
 		why = ""
+		end_why = "abriu dois de vantagem"
 	elif n >= 3 and winner_id >= 0 and not close:
 		gain = -22.0
 		why = ""
+		end_why = "a trilogia decidiu"
 	elif gain == 0.0 and not entry(w, fa.id, fb.id).is_empty():
 		gain = 6.0 if method == "DEC" else -8.0
+	# Outras fontes: ex-companheiros de academia, a lesão que um deixou no outro e a provocação
+	# de quem ganhou.
+	if gain >= 0.0 and Alumni.were_teammates(w, fa, fb):
+		gain += 14.0
+		if why == "":
+			why = "ex-companheiros de academia"
+	if gain >= 0.0 and winner_id >= 0:
+		var loser := fb if winner_id == fa.id else fa
+		var winner := fa if winner_id == fa.id else fb
+		var inj: Dictionary = loser.injury
+		if not inj.is_empty() and int(inj.get("w0", -1)) == w.week and Health.severity(inj) >= 1:
+			gain += 8.0
+			if why == "":
+				why = "a lesão da última luta"
+		if method != "DEC" and (Persona.has(winner, "falastrao") or Persona.has(winner, "showman")) and absi(hash([b.id, "festa"])) % 100 < 45:
+			gain += 9.0
+			if why == "":
+				why = "a comemoração em cima de quem caiu"
 	if gain == 0.0:
 		return
-	if add(w, fa, fb, gain, why):
+	if add(w, fa, fb, gain, why, end_why):
 		_announce(w, fa, fb, why)
 
 
@@ -267,6 +290,8 @@ static func week(w: GameWorld) -> void:
 			var fb := w.fighter(int(parts[1]))
 			if fa == null or fb == null or fa.retired or fb.retired or fa.division != fb.division:
 				w.rivalries.erase(k)
+				if fa != null and fb != null:
+					archive(w, fa, fb, e, "aposentadoria" if fa.retired or fb.retired else "mudou de categoria")
 				continue
 			# Com luta marcada entre os dois não esfria.
 			if fa.bout_id >= 0 and fa.bout_id == fb.bout_id:
@@ -274,6 +299,7 @@ static func week(w: GameWorld) -> void:
 			e["heat"] = float(e["heat"]) - (1.0 if w.week - int(e.get("last", 0)) > 16 else 0.4)
 			if float(e["heat"]) < 4.0:
 				w.rivalries.erase(k)
+				archive(w, fa, fb, e, "esfriou")
 	_callouts(w)
 
 
@@ -314,3 +340,67 @@ static func _callouts(w: GameWorld) -> void:
 		w.add_news("rivalidade", String(lines[w.rng.randi_range(0, lines.size() - 1)]) % [loud.display_name(), target.display_name()], [loud.id, target.id], mine)
 		if named:
 			_announce(w, loud, target, "provocação pública")
+
+
+# --- Arquivo -----------------------------------------------------------------------------------
+
+## Quantas rivalidades encerradas cada lutador guarda (as mais quentes ficam).
+const ARCHIVE_MAX := 10
+## Abaixo disso a rivalidade não deixou história: não vai para o arquivo.
+const ARCHIVE_MIN := 20.0
+const END_TEXT := {
+	"esfriou": "esfriou com o tempo",
+	"aposentadoria": "um dos dois se aposentou",
+	"mudou de categoria": "um dos dois mudou de categoria",
+	"abriu dois de vantagem": "um abriu dois de vantagem",
+	"a trilogia decidiu": "a trilogia decidiu",
+}
+
+
+## Guarda a rivalidade na ficha dos dois: {o, n, h (pico), why, s (início), e (fim), end}.
+static func archive(w: GameWorld, fa: Fighter, fb: Fighter, e: Dictionary, end_why: String) -> void:
+	var peak := maxf(float(e.get("pk", 0.0)), float(e.get("heat", 0.0)))
+	if fa == null or fb == null or peak < ARCHIVE_MIN:
+		return
+	_archive_one(w, fa, fb, e, peak, end_why)
+	_archive_one(w, fb, fa, e, peak, end_why)
+
+
+static func _archive_one(w: GameWorld, f: Fighter, o: Fighter, e: Dictionary, peak: float, end_why: String) -> void:
+	var item := {"o": o.id, "n": o.display_name(), "h": snappedf(peak, 0.1), "why": String(e.get("why", "")), "s": int(e.get("since", w.week)), "e": w.week, "end": end_why}
+	for i in f.rivals_past.size():
+		var old: Dictionary = f.rivals_past[i]
+		if int(old.get("o", -1)) == o.id:
+			item["s"] = mini(int(old.get("s", w.week)), int(item["s"]))
+			item["h"] = maxf(float(old.get("h", 0.0)), peak)
+			if String(item["why"]) == "":
+				item["why"] = String(old.get("why", ""))
+			f.rivals_past[i] = item
+			return
+	f.rivals_past.append(item)
+	if f.rivals_past.size() > ARCHIVE_MAX:
+		f.rivals_past.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.get("h", 0.0)) > float(y.get("h", 0.0)))
+		f.rivals_past.resize(ARCHIVE_MAX)
+
+
+## Antes de mudar de categoria: as rivalidades vivas de `f` vão para o arquivo.
+static func archive_all(w: GameWorld, f: Fighter, end_why: String) -> void:
+	var me := str(f.id)
+	for k: String in w.rivalries.keys():
+		var parts := k.split(":")
+		if parts[0] != me and parts[1] != me:
+			continue
+		var o := w.fighter(int(parts[1] if parts[0] == me else parts[0]))
+		archive(w, f, o, w.rivalries[k], end_why)
+		w.rivalries.erase(k)
+
+
+## Arquivo de `f`, da mais recente para a mais antiga.
+static func past(f: Fighter) -> Array:
+	var out: Array = f.rivals_past.duplicate()
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x.get("e", 0)) > int(y.get("e", 0)))
+	return out
+
+
+static func end_text(key: String) -> String:
+	return String(END_TEXT.get(key, key))

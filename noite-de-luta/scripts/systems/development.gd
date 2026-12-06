@@ -37,6 +37,9 @@ static func week(w: GameWorld) -> void:
 		if f.injury.is_empty() and not fight_week and int(f.training.get("off", -1)) != w.week:
 			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
 		Morale.week(w, f)
+		if mine:
+			WeightPlan.week(w, f)
+		Repute.week(w, f)
 		_age(w, f, f.age(y, m))
 		_physical_week(f, f.age(y, m))
 		if w.week - f.last_fight_week > 26:
@@ -78,7 +81,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
 	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O que não muda de um atributo para o outro sai do laço (são mil lutadores por semana).
-	var persona_k := Persona.train_k(f)
+	var persona_k := Persona.train_k(f) * WeightPlan.train_k(f) * Crew.train_k(w, f)
 	# Estrutura da academia do jogador: ringue para o técnico, preparação física para o físico.
 	var fac_k := {}
 	if team != null and team.is_user:
@@ -172,6 +175,7 @@ static func month(w: GameWorld) -> void:
 				var t := WorldGenerator.team_for(w, f, w.rng)
 				if t != null:
 					f.team_id = t.id
+					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
 
 
@@ -208,13 +212,7 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 		why = "busca um segundo cinturão numa categoria acima"
 	if to < 0:
 		return
-	var nd: Dictionary = divs[to]
-	var old := f.division
-	f.division = String(nd["id"])
-	f.look["wt"] = float(nd.get("wt", 0.5))
-	f.rating -= 60.0 # recomeça um pouco abaixo no ranking novo
-	if f.level() >= 66 or w.is_user_fighter(f) or w.is_followed(f):
-		w.add_news("categoria", "%s sai dos %s para os %s: %s." % [f.display_name(), Matchmaker.division_name(old, true), Matchmaker.division_name(f.division, true), why], [f.id], w.is_user_fighter(f))
+	WeightPlan.change(w, f, String((divs[to] as Dictionary)["id"]), why)
 
 
 ## Uma vez por ano: o visual muda (penteado, barba, careca assumida) e o corpo acompanha a idade

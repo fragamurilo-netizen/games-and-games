@@ -248,7 +248,7 @@ static func week(w: GameWorld, f: Fighter) -> void:
 		if w.rng.randf() >= 0.08:
 			return
 		if not f.contract.has("fights") or int(f.contract["fights"]) <= 1:
-			Signing.release(w, f, false)
+			Signing.release(w, f, false, "infeliz")
 			f.morale = 45.0
 			w.add_news("equipe", "%s deixou a equipe: estava infeliz e não quis esperar o fim do contrato." % f.display_name(), [f.id], true)
 		elif w.week - int(f.contract.get("unhappy", -99)) >= 8:
@@ -257,6 +257,7 @@ static func week(w: GameWorld, f: Fighter) -> void:
 	elif w.rng.randf() < 0.03:
 		# Nas rivais: o infeliz larga a academia e vai para o mercado.
 		var t := w.team(f.team_id)
+		Alumni.left(w, f, "infeliz")
 		f.team_id = -1
 		f.contract = {}
 		f.morale = 45.0

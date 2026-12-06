@@ -50,6 +50,7 @@ const INJURIES := {
 	"tornozelo": ["Tornozelo torcido", "tornozelo", 2, 5, 0],
 	"distensao": ["Distensão muscular", "musculo", 1, 3, 0],
 	"hernia": ["Hérnia de disco", "coluna", 8, 16, 1],
+	"desidratacao": ["Desidratação", "musculo", 1, 2, 0],
 }
 ## Tratamentos: semanas (fator sobre a previsão), chance de recaída e de sequela, custo e moral.
 const TREATS := {
@@ -87,6 +88,14 @@ static func key_of(name: String) -> String:
 		if String((INJURIES[k] as Array)[0]) == name:
 			return k
 	return "distensao"
+
+
+## Gravidade da lesão atual (0 leve, 1 séria, 2 grave).
+static func severity(inj: Dictionary) -> int:
+	if inj.is_empty():
+		return -1
+	var k := String(inj.get("key", key_of(String(inj.get("name", "")))))
+	return int((INJURIES.get(k, INJURIES["distensao"]) as Array)[4])
 
 
 static func weeks_text(n: int) -> String:

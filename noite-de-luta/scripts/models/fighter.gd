@@ -161,9 +161,10 @@ var diet: String = "controlado"
 var dope: Dictionary = {}
 ## Contrato com organização (ver PromoDeal): {org, n (lutas restantes), tot, show, win, inc, since, bonus}.
 var promo: Dictionary = {}
-## Imagem pública (-100 vilão a 100 querido) e respeito no meio da luta (0 a 100). Ver Repute.
+## Imagem pública (-100 vilão a 100 querido) e respeito no meio da luta (0 a 100; -1 = ainda não
+## calculado, ver Repute.ensure).
 var image: float = 0.0
-var respect: float = 30.0
+var respect: float = -1.0
 ## Golpe característico (ver Signature): chave do golpe, da queda ou da finalização.
 var sig: String = ""
 ## Rivalidades que já esfriaram (ver Rivalry.archive): [{o, n, h, why, since, end, r}].
@@ -437,9 +438,8 @@ func to_dict() -> Dictionary:
 		d["dope"] = dope
 	if not promo.is_empty():
 		d["promo"] = promo
-	if image != 0.0:
+	if respect >= 0.0:
 		d["img"] = snappedf(image, 0.1)
-	if respect != 30.0:
 		d["resp"] = snappedf(respect, 0.1)
 	if sig != "":
 		d["sig"] = sig
@@ -539,7 +539,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.dope = d.get("dope", {})
 	f.promo = d.get("promo", {})
 	f.image = float(d.get("img", 0.0))
-	f.respect = float(d.get("resp", 30.0))
+	f.respect = float(d.get("resp", -1.0))
 	f.sig = String(d.get("sig", ""))
 	f.rivals_past = d.get("rpast", [])
 	f.past_teams = d.get("pteams", [])

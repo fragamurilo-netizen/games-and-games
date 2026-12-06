@@ -74,25 +74,30 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var team := w.team(f.team_id)
 		var nutri := team.staff_quality("nutri") if team != null else 30.0
-		var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
+		# Corte com a dieta de agora (ver WeightPlan).
+		var cut := WeightPlan.cut(f, limit)
 		res["cut"].append(cut)
 		# Cerca de 3% erram o peso (no MMA real, perto de uma luta por card); corte grande, nutricionista
 		# fraco e pouca cabeça pesam.
 		var o := w.fighter(b.b if i == 0 else b.a)
 		# Camp com foco no peso: a dieta começou cedo.
 		var relief := Camp.cut_relief(w, f, b)
-		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9) * Facilities.cut_k(team), 0.002, 0.4)
+		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9) * Facilities.cut_k(team) * WeightPlan.miss_k(f), 0.002, 0.4)
 		var kg := limit - r.randf_range(0.0, 0.4)
 		if r.randf() < miss_p:
 			kg = limit + r.randf_range(0.3, 2.4)
 			res["missed"].append(f.id)
 		res["kg"].append(snappedf(kg, 0.1))
 		# Corte pesado: fôlego e queixo cobram na luta.
-		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team)
+		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team) * WeightPlan.harsh_k(f)
 		var m := {}
 		if harsh > 0.0:
 			m["cardio"] = -harsh * 90.0
 			m["queixo"] = -harsh * 40.0
+		# Pequeno demais para a categoria: o tamanho do outro pesa.
+		var sm := WeightPlan.size_mods(f, limit)
+		for k0: String in sm:
+			m[k0] = float(m.get(k0, 0.0)) + float(sm[k0])
 		# Condição física abaixo de 100%.
 		var cond := (100.0 - f.condition) / 100.0
 		if cond > 0.0:
@@ -213,6 +218,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			f.popularity = maxf(1.0, f.popularity - (1.0 + f.popularity * 0.035))
 		var st: Dictionary = e.s[i] if e != null else {}
 		Health.after_fight(w, f, b, st, res_code, method, int(res.get("round", b.rounds)), float(res.get("time", 300.0)))
+		Repute.after_fight(w, f, o, b, res_code, method)
+		WeightPlan.after_fight(w, f)
 		var tot: Dictionary = st.get("total", {})
 		var grappled := float(tot.get("ctrl", 0.0)) + float(e.s[1 - i]["total"].get("ctrl", 0.0) if e != null else 0.0) > 120.0
 		FighterGenerator.battle_marks(f, w.rng, float(st.get("cut", 0.0)), res_code == "D" and method in ["KO", "TKO"], grappled)
@@ -384,6 +391,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Scouting.month(w)
 	Scouting.week(w)
 	_vacate_idle_champions(w)
+	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
+	WeightPlan.fight_week(w)
 	Rankings.rebuild(w)
 	Rivalry.week(w)
 	Titles.week(w)
@@ -629,11 +638,12 @@ static func _contracts(w: GameWorld) -> void:
 				f.contract["warned"] = true
 				w.add_news("equipe", "O contrato de %s acabou. Renove no perfil dele antes que outra academia leve." % f.display_name(), [f.id], true)
 			elif w.rng.randf() < 0.12 and f.bout_id < 0:
-				Signing.release(w, f, false)
+				Signing.release(w, f, false, "fim_contrato")
 				w.add_news("equipe", "Sem renovação, %s deixou a equipe." % f.display_name(), [f.id], true)
 		elif w.rng.randf() < 0.75:
 			f.contract["fights"] = w.rng.randi_range(3, 6)
 		elif f.bout_id < 0:
+			Alumni.left(w, f, "fim_contrato")
 			f.team_id = -1
 			f.contract = {}
 
