@@ -206,6 +206,8 @@ func _save() -> void:
 ## Grava um ajuste. Na primeira edição guarda o visual de antes (`look0`); a marca `ed` avisa a
 ## virada do ano (Development.yearly_look) para não trocar cabelo e barba de quem foi editado.
 func _put(key: String, value: Variant, rebuild: bool = true) -> void:
+	if key == "bd" and _f.is_female():
+		return
 	if _f.look0.is_empty():
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1

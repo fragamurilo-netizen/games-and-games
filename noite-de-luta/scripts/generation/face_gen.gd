@@ -1748,8 +1748,8 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 	f["unibrow"] = false
 	if int(f["brow_slit"]) != 0 and r.randf() < 0.7 and not look.has("sl"):
 		f["brow_slit"] = 0
-	if not look.has("bd"):
-		f["beard"] = B_NONE
+	# Mulher não tem barba, nem com "bd" no visual (save antigo ou editado)
+	f["beard"] = B_NONE
 	f["beard_cap"] = 0.0
 	f["beard_patch"] = 0.0
 	f["shadow"] = 0.0

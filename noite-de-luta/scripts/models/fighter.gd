@@ -546,4 +546,10 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.team_since = int(d.get("tsince", -999))
 	f.look["body_h"] = f.height_cm
 	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
+	# Lutadora nunca tem barba (saves antigos podiam trazer "bd" no visual dela) e o rosto
+	# feminino depende da marca "fem" no visual.
+	if f.sex == "f":
+		f.look["fem"] = 1
+		f.look.erase("bd")
+		f.look0.erase("bd")
 	return f
