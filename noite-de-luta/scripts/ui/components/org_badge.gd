@@ -9,7 +9,8 @@ var ident: Dictionary = {}
 static func make(id: Dictionary, size_px: float = 44.0) -> OrgBadge:
 	var b := OrgBadge.new()
 	b.ident = id
-	b.custom_minimum_size = Vector2(size_px * 1.25, size_px)
+	# A marca do UFC é escrita (larga), não um emblema
+	b.custom_minimum_size = Vector2(size_px * (2.3 if String(id.get("key", "")) == "ufc" else 1.25), size_px)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
@@ -41,8 +42,14 @@ static func shape_points(shape: String, c: Vector2, r: float) -> PackedVector2Ar
 	return pts
 
 
+static var _word_font: FontVariation = null
+
+
 func _draw() -> void:
 	if ident.is_empty():
+		return
+	if String(ident.get("key", "")) == "ufc":
+		_draw_wordmark(String(ident.get("logo", "UFC")), ident.get("c1", Color("#D20A0A")))
 		return
 	var c1: Color = ident.get("c1", Color("#C8102E"))
 	var c2: Color = ident.get("c2", Color("#101216"))
@@ -62,3 +69,21 @@ func _draw() -> void:
 	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var ink := Color.WHITE if c1.get_luminance() < 0.6 else Color("#101216")
 	draw_string(font, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+## O UFC licenciado não usa emblema genérico: é a sigla em letra pesada, larga e inclinada, em
+## vermelho com contorno escuro, como a marca aparece no octógono e na transmissão.
+func _draw_wordmark(logo: String, red: Color) -> void:
+	if _word_font == null:
+		_word_font = BrandLogo.font(900.0, 125.0, 0)
+	var fs := int(size.y * 0.92)
+	var tw := _word_font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	while fs > 6 and tw > size.x * 0.92:
+		fs -= 1
+		tw = _word_font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var base := Vector2((size.x - tw) * 0.5 + fs * 0.08, size.y * 0.5 + fs * 0.36)
+	# Inclinação para a frente, pela linha de base (a letra não sai do lugar)
+	draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.22, 1), Vector2(0.22 * base.y, 0)))
+	draw_string_outline(_word_font, base, logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.12)), Color("#0B0B0D"))
+	draw_string(_word_font, base, logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, red)
+	draw_set_transform_matrix(Transform2D.IDENTITY)

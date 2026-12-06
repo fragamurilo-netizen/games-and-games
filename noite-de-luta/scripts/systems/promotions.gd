@@ -35,12 +35,18 @@ const ORGS := {
 	"ufc": {"c1": "#D20A0A", "c2": "#0B0B0D", "shape": "octogono", "rules": "unificadas"},
 	"lgc": {"c1": "#C8102E", "c2": "#101216", "shape": "octogono", "rules": "unificadas"},
 	"dwcs": {"name": "Contender Series", "logo": "CONTENDER", "c1": "#C9A227", "c2": "#111214", "shape": "estrela", "rules": "unificadas"},
-	"UEFA": {"logo": "EURO", "c1": "#1F4FD1", "c2": "#F5C400", "shape": "escudo", "rules": "unificadas"},
-	"CONMEBOL": {"logo": "SUL", "c1": "#0E8A47", "c2": "#FFD100", "shape": "losango", "rules": "unificadas"},
-	"CONCACAF": {"logo": "NORTE", "c1": "#2B2F8F", "c2": "#E63946", "shape": "estrela", "rules": "unificadas"},
-	"AFC": {"logo": "ÁSIA", "c1": "#B3121F", "c2": "#F2C14E", "shape": "circulo", "rules": "asiaticas"},
-	"CAF": {"logo": "ÁFRICA", "c1": "#E07A1F", "c2": "#1E7F4F", "shape": "hexagono", "rules": "unificadas"},
-	"OFC": {"logo": "OCEANIA", "c1": "#0F8B8D", "c2": "#F4F1DE", "shape": "circulo", "rules": "ringue"},
+	"UEFA": {"logo": "IMPERIUM", "c1": "#1F3A8A", "c2": "#D4AF37", "shape": "escudo", "rules": "unificadas"},
+	"CONMEBOL": {"logo": "CONDOR", "c1": "#0E7A40", "c2": "#FFD100", "shape": "losango", "rules": "unificadas"},
+	"CONCACAF": {"logo": "FRONTIER", "c1": "#1D2A5C", "c2": "#E63946", "shape": "estrela", "rules": "unificadas"},
+	"AFC": {"logo": "LOTUS", "c1": "#9E1030", "c2": "#F2C14E", "shape": "circulo", "rules": "asiaticas"},
+	"CAF": {"logo": "SAVANNA", "c1": "#C8661A", "c2": "#14281D", "shape": "hexagono", "rules": "unificadas"},
+	"OFC": {"logo": "SXFC", "c1": "#0F6F8D", "c2": "#F4F1DE", "shape": "circulo", "rules": "ringue"},
+}
+## Ficha do UFC e do Contender Series (a dos circuitos continentais está em mma.json › circuits).
+const PROFILE := {
+	"ufc": {"desde": 1993, "sede": "Las Vegas", "lema": "A maior organização de MMA do mundo"},
+	"lgc": {"desde": 1993, "sede": "Las Vegas", "lema": "A maior organização de MMA do mundo"},
+	"dwcs": {"desde": 2017, "sede": "Las Vegas", "lema": "Uma vitória que impressiona vale um contrato"},
 }
 ## Séries regionais: o pedaço fixo do nome decide as regras (ver mma.json › regional_patterns).
 const REGIONAL := [["Fight Night", "unificadas"], ["Arena ", "unificadas"], ["Desafio ", "ringue"], [" Combat", "sem_cotovelo"],
@@ -167,6 +173,30 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["name"] = circuit_name(k)
 		out["logo"] = String(o.get("logo", k))
 	return out
+
+
+## Ano de fundação, sede e lema da organização da noite ({} nos eventos regionais).
+static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
+	var k := org_key(w, ev)
+	if k == "org":
+		var t := w.user_team()
+		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
+	if PROFILE.has(k):
+		return PROFILE[k]
+	return (DataDB.mma().get("circuits", {}) as Dictionary).get(k, {})
+
+
+## "Desde 2003 · Londres · A vitrine da Europa" (vazio nos eventos regionais).
+static func profile_line(w: GameWorld, ev: FightEvent) -> String:
+	var p := profile(w, ev)
+	if p.is_empty():
+		return ""
+	var parts: PackedStringArray = ["Desde %d" % int(p.get("desde", 1993))]
+	if String(p.get("sede", "")) != "":
+		parts.append(String(p["sede"]))
+	if String(p.get("lema", "")) != "":
+		parts.append(String(p["lema"]))
+	return " · ".join(parts)
 
 
 static func _initials(series: String) -> String:

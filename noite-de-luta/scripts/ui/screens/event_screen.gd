@@ -35,6 +35,11 @@ func refresh() -> void:
 	stripe.color = ident.get("c1", UIColors.GOLD)
 	stripe.custom_minimum_size = Vector2(0, 3)
 	head.add_child(stripe)
+	var pl := Promotions.profile_line(w, ev)
+	if pl != "":
+		var pll := UIKit.label(pl, "Meta", true)
+		pll.add_theme_color_override("font_color", (ident.get("c1", UIColors.GOLD) as Color).lerp(Color.WHITE, 0.45))
+		head.add_child(pll)
 	head.add_child(UIKit.label(" · ".join(Promotions.rules_lines(Promotions.rules(w, ev))), "Small", true))
 	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
 	head.add_child(UIKit.label(broadcast, "Meta"))

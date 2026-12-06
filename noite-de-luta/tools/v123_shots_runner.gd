@@ -40,6 +40,27 @@ func _scroll_to(text: String, offset: int = 40) -> bool:
 	return false
 
 
+## Só as telas novas da 1.23 que vêm depois da história: o evento do UFC com a marca e o de cada
+## circuito continental com ficha, e a caixa de entrada do primeiro dia.
+func _run_orgs(w: GameWorld) -> void:
+	var seen := {}
+	var evs: Array = w.events.values().filter(func(e: FightEvent) -> bool: return e.week >= w.week and e.tier >= 1)
+	evs.sort_custom(func(a: FightEvent, b: FightEvent) -> bool: return a.week < b.week)
+	for ev: FightEvent in evs:
+		var k := Promotions.org_key(w, ev)
+		if seen.has(k) or seen.size() >= 4:
+			continue
+		seen[k] = true
+		UIManager.push("event", {"id": ev.id})
+		await _shot("2%d-evento-%s" % [seen.size(), k.to_lower()])
+		UIManager.back()
+		await _frames(4)
+	UIManager.push("inbox")
+	await _shot("30-caixa-primeiro-dia")
+	UIManager.back()
+	await _frames(4)
+
+
 func _run() -> void:
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -48,6 +69,10 @@ func _run() -> void:
 	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
 	GameManager.start_career(w)
 	await _frames(10)
+	if OS.get_cmdline_user_args().has("--orgs"):
+		await _run_orgs(w)
+		get_tree().quit()
+		return
 	UIManager.push("history", {"tab": "campeoes", "div": "M93"})
 	await _shot("01-historia-campeoes-pesados-leves")
 	UIManager.current().scroll().scroll_vertical = 2600

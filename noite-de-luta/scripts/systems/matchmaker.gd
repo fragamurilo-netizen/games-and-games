@@ -67,19 +67,31 @@ static func ready_to_book(w: GameWorld, f: Fighter, margin: int = 0) -> bool:
 
 
 ## Bolsa pela camada, pelo ranking e pela fama: {show, win}.
+## Bolsa no UFC pela posição no ranking, como na vida real: o estreante assina o "12 e 12" (bolsa
+## e o mesmo de vitória), o meio do ranking fica entre 30 e 75 mil e o campeão, com a fama e a
+## luta de cinturão, passa de meio milhão (a estrela que vende pay-per-view passa de 1 milhão).
+## O total de uma noite fica perto do que a liga já pagava (uns 5 milhões): mais no topo, menos
+## na base.
+const UFC_PURSE := [[0, 300000.0], [1, 95000.0], [5, 70000.0], [10, 42000.0], [15, 28000.0]]
+const UFC_ENTRY := 12000.0
+
+
 static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionary:
-	var base: float = [2500.0, 10000.0, 30000.0][tier]
+	var base: float = [2500.0, 10000.0, UFC_ENTRY][tier]
 	var r := w.rank_of(f)
 	var mult := 1.0
 	if tier == 2:
-		if r == 0:
-			mult = 7.0
-		elif r <= 5:
-			mult = 2.8
-		elif r <= 15:
-			mult = 1.7
-	elif tier == 1 and r > 0 and r <= Rankings.lgc_size(f.division) + 10:
-		mult = 1.4
+		if r >= 0:
+			for step: Array in UFC_PURSE:
+				if r <= int(step[0]):
+					base = float(step[1])
+					break
+	elif tier == 1:
+		# Cada circuito paga do seu jeito (a liga asiática paga mais, a africana ainda engatinha)
+		var cd: Dictionary = (DataDB.mma().get("circuits", {}) as Dictionary).get(Promotions.circuit_of(f), {})
+		mult = float(cd.get("bolsa", 1.0))
+		if r > 0 and r <= Rankings.lgc_size(f.division) + 10:
+			mult *= 1.4
 	mult *= 1.0 + f.popularity / 70.0
 	if title:
 		mult *= 1.6
