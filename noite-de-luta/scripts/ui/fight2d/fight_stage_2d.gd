@@ -1000,10 +1000,13 @@ func _animate_ref(dt: float) -> void:
 	var r0: Rig2D = rigs[0]
 	var r1: Rig2D = rigs[1]
 	var mid := (r0.px + r1.px) * 0.5
-	var off := 3.4 if mid < 0.0 else -3.4
+	# Fora da linha dos golpes: um passo e meio além de quem está mais perto dele, do lado do
+	# centro do octógono (o árbitro de verdade nunca fica colado nas costas de um lutador).
+	var half := absf(r1.px - r0.px) * 0.5
+	var off := (half + 3.0) * (1.0 if mid < 0.0 else -1.0)
 	var pos := String(st.get("pos", "solto"))
 	var p := _relaxed(ref)
-	p.merge({"na_s": 45.0, "na_e": 70.0, "fa_s": 35.0, "fa_e": 80.0, "crouch": 0.12, "torso": 8.0}, true)
+	p.merge({"na_s": 28.0, "na_e": 62.0, "fa_s": 22.0, "fa_e": 68.0, "crouch": 0.14, "torso": 9.0}, true)
 	var tx := mid + off
 	var type := String(_act.get("type", ""))
 	var pa := float(_act.get("p", 0.0))
@@ -1078,7 +1081,7 @@ func _animate_ref(dt: float) -> void:
 			tx = rb.px - sd * 4.8
 		p.merge({"crouch": 0.55, "torso": 32.0, "na_s": 25.0, "na_e": 20.0, "fa_s": 20.0, "fa_e": 25.0}, true)
 	elif pos == "clinch":
-		tx = mid + off * 0.6
+		tx = mid + signf(off) * 3.0
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
 	var dirt := signf(mid - ref.px)
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
@@ -2087,7 +2090,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p["torso"] = float(p.get("torso", 0.0)) - 1.1 * breath
 			p["head"] = float(p.get("head", 0.0)) + 0.8 * breath
 		if pos == "solto" and not _between:
-			match r.guard:
+			match r.family():
 				"boxe":
 					# Cabeça que não para: pêndulo e mergulho, ombros rodando.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.07 * bn * sin(t * 5.5) + 0.1 * sw * maxf(0.0, sin(t * 1.3))
@@ -2117,7 +2120,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 					r.feet_tap["nl"] = 0.05 * bn * hop
 					r.feet_tap["fl"] = 0.05 * bn * hop
 					p["y"] = float(p.get("y", 0.0)) + 0.05 * bn * hop
-					p["x"] = float(p.get("x", 0.0)) + (0.5 if r.guard == "tkd" else 0.38) * sin(t * 2.1)
+					p["x"] = float(p.get("x", 0.0)) + (0.5 if r.family() == "tkd" else 0.38) * sin(t * 2.1)
 					p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + 6.0 * sin(t * 3.6)
 				"capoeira":
 					# Ginga: o corpo vai de um lado ao outro, um braço protege enquanto o outro abre.
@@ -2138,6 +2141,38 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["fa_e"] = float(p.get("fa_e", 0.0)) + 13.0 * sin(t * 3.9 + 1.6)
 					p["head"] = float(p.get("head", 0.0)) + 5.0 * sin(t * 2.4)
 					p["x"] = float(p.get("x", 0.0)) + 0.22 * sin(t * 1.5)
+				"kick":
+					# Kickboxing: passinhos leves para dentro e para fora, a mão da frente tateando.
+					var st2 := sin(t * 4.6)
+					p["crouch"] = float(p.get("crouch", 0.0)) + 0.045 * bn * st2
+					p["x"] = float(p.get("x", 0.0)) + 0.3 * sin(t * 1.9)
+					r.feet_tap[ld + "l"] = 0.05 * bn * maxf(0.0, st2)
+					p[ld + "a_e"] = float(p.get(ld + "a_e", 0.0)) - 14.0 * pow(maxf(0.0, sin(t * 2.3)), 4.0)
+					p["head"] = float(p.get("head", 0.0)) + 4.0 * sw * sin(t * 2.3)
+				"kyokushin":
+					# Kyokushin: parado na frente do outro, ombros balançando, joelhos soltos.
+					p["tw"] = float(p.get("tw", 0.0)) + 8.0 * sin(t * 2.0)
+					p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * bn * absf(sin(t * 2.0))
+					p["x"] = float(p.get("x", 0.0)) + 0.16 * sin(t * 0.9)
+					p["na_e"] = float(p.get("na_e", 0.0)) + 5.0 * sin(t * 2.0)
+					p["fa_e"] = float(p.get("fa_e", 0.0)) - 5.0 * sin(t * 2.0)
+				"greco":
+					# Greco: mãos abertas buscando o underhook, cabeça baixa, andando para a frente.
+					var reach := pow(maxf(0.0, sin(t * 1.7 + float(i))), 3.0)
+					p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + 14.0 * reach
+					p[ld + "a_e"] = float(p.get(ld + "a_e", 0.0)) - 24.0 * reach
+					p[rr + "a_s"] = float(p.get(rr + "a_s", 0.0)) + 8.0 * sin(t * 3.1)
+					p["torso"] = float(p.get("torso", 0.0)) + 5.0 * reach
+					p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * bn * sin(t * 4.2)
+					p["x"] = float(p.get("x", 0.0)) + 0.18 * sin(t * 1.2)
+				"sambo":
+					# Sambo: ameaça de entrar na pegada e de trocar de nível.
+					var lvl2 := pow(maxf(0.0, sin(t * 1.1 + float(i))), 6.0)
+					p["crouch"] = float(p.get("crouch", 0.0)) + 0.035 * bn * sin(t * 4.6) + 0.14 * lvl2
+					p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + 12.0 * sin(t * 2.9)
+					p[ld + "a_e"] = float(p.get(ld + "a_e", 0.0)) - 16.0 * maxf(0.0, sin(t * 2.9))
+					p["head"] = float(p.get("head", 0.0)) + 3.0 * sin(t * 2.2)
+					p["x"] = float(p.get("x", 0.0)) + 0.2 * sin(t * 1.4)
 				"judo":
 					# Em pé, as mãos buscando a pegada, uma de cada vez.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * bn * sin(t * 4.4)
@@ -2254,7 +2289,8 @@ func _resolve(r: Rig2D, dir: float, over: Dictionary) -> Dictionary:
 ## avançam mais no soco.
 func _moves_for(k: String, r: Rig2D) -> Array:
 	var keys: Array = MOVES[k]
-	if r.guard in ["karate", "tkd"]:
+	var fam := r.family()
+	if fam in ["karate", "tkd"]:
 		keys = keys.duplicate(true)
 		if k in ["chute_corpo", "chute_alto"]:
 			keys[2][1] = KARATE_KICK.duplicate()
@@ -2268,13 +2304,13 @@ func _moves_for(k: String, r: Rig2D) -> Array:
 					d["x"] = float(d["x"]) * 1.9
 				if d.has("Ll_h"):
 					d["Ll_h"] = float(d["Ll_h"]) + 10.0
-	elif r.guard == "capoeira" and k in SPINS:
+	elif fam == "capoeira" and k in SPINS:
 		# Meia-lua de compasso: o tronco desce até as mãos tocarem a lona e a perna roda por cima.
 		keys = (MOVES["chute_rodado"] as Array).duplicate(true)
 		for kf: Array in keys:
 			if float(kf[0]) > 0.2 and float(kf[0]) < 0.7:
 				(kf[1] as Dictionary).merge({"torso": 86.0, "crouch": 0.32, "head": -40.0, "La_s": 18.0, "La_e": 4.0, "Ra_s": 34.0, "Ra_e": 8.0}, true)
-	elif r.guard == "thai" and k in ["chute_corpo", "chute_alto", "chute_baixo"]:
+	elif fam in ["thai", "kyokushin"] and k in ["chute_corpo", "chute_alto", "chute_baixo"]:
 		# Muay thai: o chute sai sem dobrar o joelho, com o quadril todo virado e na ponta do pé de apoio.
 		keys = keys.duplicate(true)
 		var hit2: Dictionary = keys[3][1]
@@ -2528,34 +2564,44 @@ func _defense(b: Dictionary, rd: Rig2D) -> String:
 	var n := int(float(b.get("t", 0.0)) * 7.0 + float(k.length()))
 	var kick := k.begins_with("chute") or k.begins_with("joelhada")
 	if z == "leg":
-		match rd.guard:
-			"thai", "dutch":
+		match rd.family():
+			"thai", "dutch", "kyokushin":
 				return "check"
+			"kick":
+				return "check" if n % 2 == 0 else "legback"
 			"karate", "tkd", "capoeira":
 				return "legback"
 		return "check" if n % 3 != 2 else "legback"
 	if z == "body":
 		if kick:
-			match rd.guard:
-				"thai":
+			match rd.family():
+				"thai", "kyokushin":
 					return "check" if n % 2 == 0 else "cover"
+				"wrestler", "greco", "sambo", "judo":
+					# Quem vem da luta agarrada tenta segurar o chute no corpo.
+					return "cover"
 				"karate", "tkd":
 					return "back" if n % 2 == 0 else "cover"
 				"capoeira":
 					return "back"
 		return "cover"
-	match rd.guard:
+	match rd.family():
 		"boxe":
 			return ["slip", "roll", "block"][n % 3]
 		"dutch":
 			return ["block", "block", "slip"][n % 3]
+		"kick":
+			return ["block", "slip", "back"][n % 3]
+		"kyokushin":
+			# Kyokushin aguenta no braço e devolve, quase não sai da linha.
+			return ["block", "block", "lean"][n % 3]
 		"thai":
 			return ["lean", "block", "lean"][n % 3]
 		"karate", "tkd":
 			return ["back", "parry", "back"][n % 3]
 		"capoeira":
 			return ["esquiva", "esquiva", "back"][n % 3]
-		"wrestler", "bjj", "judo":
+		"wrestler", "bjj", "judo", "greco", "sambo":
 			return ["duck", "block", "duck"][n % 3]
 	return ["duck", "block", "back"][n % 3]
 

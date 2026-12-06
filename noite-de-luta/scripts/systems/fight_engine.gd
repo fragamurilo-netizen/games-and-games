@@ -41,6 +41,24 @@ const POOL := [
 		"chute_panturrilha": 0.5, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04},
 	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4},
 ]
+## Combinações de academia: depois de cada golpe, o que costuma vir em seguida (peso que multiplica
+## o do repertório). O jab abre o direto, o direto chama o gancho, o gancho de esquerda termina no
+## chute baixo (a escola holandesa) e o chute raramente é seguido de mais nada. O que não está na
+## lista ainda pode sair, com peso baixo.
+const FOLLOW := {
+	"jab": {"direto": 3.2, "jab": 1.2, "gancho": 1.0, "chute_baixo": 0.8, "chute_corpo": 0.6, "uppercut": 0.4, "overhand": 0.7, "chute_panturrilha": 0.6},
+	"direto": {"gancho": 3.0, "chute_baixo": 1.6, "uppercut": 0.9, "jab": 0.5, "chute_corpo": 0.9, "chute_alto": 0.5},
+	"gancho": {"direto": 1.8, "chute_baixo": 2.2, "uppercut": 1.2, "gancho": 0.6, "chute_corpo": 0.5},
+	"uppercut": {"gancho": 2.6, "direto": 1.0, "joelhada": 0.8},
+	"overhand": {"gancho": 1.2, "uppercut": 1.0},
+	"chute_baixo": {"direto": 1.0, "jab": 0.6, "chute_baixo": 0.5},
+	"chute_panturrilha": {"direto": 1.0, "jab": 0.8},
+	"chute_frontal": {"direto": 1.0, "jab": 0.8, "chute_baixo": 0.6},
+	"joelhada": {"cotovelada": 1.6, "gancho": 1.0, "joelhada": 1.4},
+	"cotovelada": {"joelhada": 1.4, "cotovelada": 0.8, "uppercut": 1.0},
+}
+const FOLLOW_OTHER := 0.3
+
 const GROUND_ORDER := ["guarda", "meia", "lateral", "montada"]
 const GPOS_NAME := {"guarda": "guarda", "meia": "meia-guarda", "lateral": "cem quilos", "montada": "montada", "costas": "pegada nas costas"}
 ## Como cada um fica depois da queda ({a} = quem derrubou, {b} = quem caiu).
@@ -439,12 +457,15 @@ func _exchange() -> void:
 		combo = mini(combo, 2)
 	var landed_any := false
 	var missed_any := false
+	_last_strike = ""
 	for k in combo:
 		var hit := _strike(att, k, false)
 		landed_any = landed_any or hit
 		missed_any = missed_any or not hit
 		if finished or pos != "solto":
+			_last_strike = ""
 			return
+	_last_strike = ""
 	# Resposta: contragolpe planejado ou a troca natural.
 	var counter_p := 0.0
 	if int(plans[d]["contra"]) == 1:
@@ -493,6 +514,8 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			w *= 1.0 + minf(0.4, float(s[1 - i].get(z, 0.0)) * _at(i, "qi") / 200.0)
 		if k == sigs[i]:
 			w *= 2.2
+		if _last_strike != "" and FOLLOW.has(_last_strike):
+			w *= float((FOLLOW[_last_strike] as Dictionary).get(k, FOLLOW_OTHER))
 		if k == "cotovelada" and not bool(rules.get("elbows", true)):
 			w = 0.0
 		pool[k] = w
@@ -503,6 +526,7 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: int = -1) -> bool:
 	var d := 1 - att
 	var kind := forced if forced != "" else _pick_strike(att, dist if zone_dist < 0 else zone_dist)
+	_last_strike = kind
 	var sp: Dictionary = STRIKES[kind]
 	var zone: String = sp["zone"]
 	if kind in ["gancho", "direto"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
@@ -911,6 +935,11 @@ func _tick_ground(dt: float) -> void:
 	if rng.randf() < p_top:
 		match int(plans[tp]["por_cima"]):
 			0:
+				# Quem bate por cima também aproveita as costas e a montada: o adversário que vira
+				# para fugir dos socos entrega o pescoço (o mata-leão do wrestler de controle).
+				if gpos in ["costas", "montada"] and rng.randf() < (0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back")):
+					_sub_attempt(tp, _pick_sub(tp, true))
+					return
 				for _k in rng.randi_range(1, 3):
 					_gnp(tp)
 					if finished:
@@ -1078,7 +1107,8 @@ func _get_up(bt: int) -> void:
 
 func _sweep(bt: int) -> void:
 	var tp := 1 - bt
-	var p := 0.17 + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0
+	# Guarda de jiu-jitsu: a raspagem é a outra metade da ameaça de finalização.
+	var p := 0.17 + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
 	_spend(bt, 0.01)
 	if rng.randf() < clampf(p, 0.03, 0.6):
 		top = bt

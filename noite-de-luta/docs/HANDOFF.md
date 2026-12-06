@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 37 de 06/12/2026 — Noite de Luta 1.22.1 (versionCode 46): lutas e estilos marciais
+
+**Origem.** Pedido do dono: "melhorar ainda mais a animação, simulação das lutas, gráfico dos lutadores e cada estilo marcial do jogo". Feito em cima da 1.22.0, só nos arquivos da luta (motor, palco 2D, boneco e estilos); retratos, nomes, torneios e o resto ficaram com a outra frente.
+
+**Guardas de cada escola** (`Rig2D.GUARDS`, `Rig2D.guard_of`, `Rig2D.family`). 14 guardas, cada uma com base de luta de verdade (pés na largura dos ombros, um à frente do outro) e o peito aberto ou de lado (`tw`): MMA, boxe (de perfil, queixo no ombro), muay thai (alto, quadrado, guarda longa), kickboxing (novo: kickboxing, sanda e savate), holandês, kyokushin (novo: de frente, mãos nas têmporas), caratê (de lado, base longa, mão da frente esticada), taekwondo (mãos baixas), capoeira, wrestling, greco-romana (nova: greco e laamb, mãos abertas para o underhook), judô (judô e kurash), sambo (novo: sambo e sambo de combate) e jiu-jitsu (corcunda, mãos como moldura). Quem é formado no MMA herda metade da postura da segunda arte (`mma_wrestler`, `mma_thai`...). Antes, o kickboxing usava a guarda do muay thai, o kyokushin a do caratê e greco e sambo a do judô; a base "kick_holandes" do mapa não existia. Ritmo próprio para as guardas novas em `FightStage2D._life` e defesa própria em `_defense` (kyokushin aguenta no braço, kick sai de lado, quem vem da luta agarrada fecha o corpo no chute).
+
+**Árbitro.** Fica três passos além de quem está mais perto dele (antes ficava colado nas costas de um dos lutadores em quase todo quadro), braços soltos e prontos.
+
+**Combinações** (`FightEngine.FOLLOW`). O motor escolhe o golpe seguinte de uma combinação pelo anterior, como se ensina na academia: jab-direto, direto-gancho, gancho-chute baixo (holandês), uppercut-gancho, joelhada-cotovelada no clinch. O repertório da escola continua pesando; o que não está na tabela sai com peso 0,3.
+
+**Simulação por estilo.** Por cima com plano de bater, quem está nas costas ou montado tenta a finalização (o mata-leão do wrestler de controle): as vitórias por finalização do wrestling foram de 5% para 15%. Muay thai defende melhor a queda (`def_queda` 3 → 7, potência 5 → 6) e passou de 39% para 43% de aproveitamento; jiu-jitsu ganhou queda 3, por cima 7, `def_queda` -1 e a guarda raspa mais (`_sweep` + 0,06 × traço `guard`): de 40% para 44%. Geral (`fight_soak` 3.600 lutas): KO 19%, TKO 9%, finalização 20%, decisão 50%, empate 2%.
+
+**Ferramentas.** `tools/guards_sheet.gd` desenha as 14 guardas lado a lado (`--fem` para lutadoras). `.github/workflows/apk-noite-de-luta-1.22.1.yml` gera o APK deste branch.
+
+**Verificação.** 242 scripts sem erro; `feet_scan` 19.684 quadros, zero pés para trás; `fight_consistency` 144 pares idênticos; `world_sim` 52 semanas.
+
+**Pendente.** Empates ainda em 2% (no UFC real, perto de 1%). Clinch de underhook para quem vem do wrestling e do greco (hoje todos usam a mesma pegada, com o plum à parte). Teste em celular de verdade.
+
 ## Rodada 36 de 06/12/2026 — Noite de Luta 1.22.0 (versionCode 45)
 
 **Origem.** O dono jogava a 1.21.1 (APK de 03/12, versionCode 44), mas o código das versões 1.17 a 1.21 não chegou ao git: o branch do Codex só tinha a 1.16.0. A 1.22.0 refaz aqueles sistemas em cima da 1.16.0, de forma mais ampla, e soma os pedidos novos do dono. O APK da 1.21.1 serviu de referência (textos traduzidos e a fonte chinesa recortada, extraída do próprio APK). Save da 1.21.1 não é garantido: o formato daquela versão não está no repositório.

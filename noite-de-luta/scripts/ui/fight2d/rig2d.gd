@@ -194,28 +194,58 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.kit_cut = ["medio","curto","sunga"][kit.cut]
 	r.kit_stripe = kit.stripe
 	r.kit_band = kit.band
-	var fam := Styles.family(f.base)
-	if f.base in ["boxe"]:
-		r.guard = "boxe"
-	elif f.base in ["dutch_kb", "kick_holandes"]:
-		r.guard = "dutch"
-	elif f.base in ["muay_thai", "kickboxing", "sanda"]:
-		r.guard = "thai"
-	elif f.base in ["taekwondo", "savate"]:
-		r.guard = "tkd"
-	elif f.base in ["karate", "kyokushin"]:
-		r.guard = "karate"
-	elif f.base == "capoeira":
-		r.guard = "capoeira"
-	elif f.base in ["judo", "sambo", "combat_sambo", "kurash", "laamb", "greco"]:
-		r.guard = "judo"
-	elif f.base in ["bjj", "nogi", "luta_livre", "catch"]:
-		r.guard = "bjj"
-	elif fam == "agarrada":
-		r.guard = "wrestler"
+	r.guard = guard_of(f)
 	r.manner = _manner_of(w, f)
 	r.pose = r.stance()
 	return r
+
+
+## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
+## arte (o "MMA" com base de wrestling fica baixo, o com base de muay thai fica alto e quadrado).
+static func guard_of(f: Fighter) -> String:
+	var g := _guard_for(f.base)
+	if g == "mma" and f.base2 != "" and f.base2 != "mma":
+		var g2 := _guard_for(f.base2)
+		# A postura de escola pura (caratê, taekwondo, capoeira) não vem só da segunda arte.
+		if g2 in ["boxe", "thai", "kick", "dutch", "wrestler", "bjj", "sambo"]:
+			return "mma_" + g2
+	return g
+
+
+static func _guard_for(base: String) -> String:
+	match base:
+		"boxe":
+			return "boxe"
+		"dutch_kb":
+			return "dutch"
+		"muay_thai":
+			return "thai"
+		"kickboxing", "sanda", "savate":
+			return "kick"
+		"kyokushin":
+			return "kyokushin"
+		"karate":
+			return "karate"
+		"taekwondo":
+			return "tkd"
+		"capoeira":
+			return "capoeira"
+		"judo", "kurash":
+			return "judo"
+		"greco", "laamb":
+			return "greco"
+		"sambo", "combat_sambo":
+			return "sambo"
+		"bjj", "nogi", "luta_livre":
+			return "bjj"
+		"wrestling", "folkstyle", "catch":
+			return "wrestler"
+	return "wrestler" if Styles.family(base) == "agarrada" else "mma"
+
+
+## Família de movimento da guarda: "mma_thai" se mexe como "thai", com a postura mais fechada.
+func family() -> String:
+	return guard.substr(4) if guard.begins_with("mma_") else guard
 
 
 ## O jeito de cada um na luta: ritmo, quanto balança, altura das mãos, um cacoete e a postura que
@@ -331,37 +361,66 @@ static func swap_sides(p: Dictionary) -> Dictionary:
 	return o
 
 
+## Guarda de cada escola, escrita com a frente no near. A distância entre os pés vem de nl_h/fl_h
+## (base de luta: os pés ficam mais ou menos na largura dos ombros, um à frente do outro); tw abre
+## ou fecha o peito para a câmera (quadrado no muay thai e no kyokushin, de lado no caratê).
+const GUARDS := {
+	# MMA: meio agachado, mão da frente medindo, a de trás no queixo, pronto para trocar ou entrar.
+	"mma": {"crouch": 0.24, "torso": 14.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
+		"nl_h": 27.0, "nl_k": 20.0, "fl_h": -25.0, "fl_k": 22.0, "tw": 4.0},
+	# Boxe: de perfil, queixo no ombro, mão de trás colada no rosto, joelhos soltos.
+	"boxe": {"crouch": 0.22, "torso": 15.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
+		"nl_h": 24.0, "nl_k": 18.0, "fl_h": -26.0, "fl_k": 24.0, "tw": -8.0},
+	# Muay thai: alto e de frente, guarda longa na altura da testa, peso na perna de trás.
+	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 96.0, "na_e": 70.0, "fa_s": 72.0, "fa_e": 100.0,
+		"nl_h": 21.0, "nl_k": 12.0, "fl_h": -23.0, "fl_k": 6.0, "tw": 22.0},
+	# Kickboxing (e sanda, savate): guarda de boxe mais alta, base mais estreita para chutar.
+	"kick": {"crouch": 0.14, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
+		"nl_h": 23.0, "nl_k": 14.0, "fl_h": -24.0, "fl_k": 14.0, "tw": 6.0},
+	# Holandês: guarda fechada e alta, cotovelos juntos, andando para a frente.
+	"dutch": {"crouch": 0.18, "torso": 11.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
+		"nl_h": 22.0, "nl_k": 18.0, "fl_h": -23.0, "fl_k": 22.0, "tw": 10.0},
+	# Kyokushin: de frente, mãos nas têmporas com os cotovelos abertos, bem perto para trocar.
+	"kyokushin": {"crouch": 0.12, "torso": 5.0, "head": 6.0, "na_s": 50.0, "na_e": 132.0, "fa_s": 46.0, "fa_e": 136.0,
+		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -21.0, "fl_k": 16.0, "tw": 26.0},
+	# Caratê: de lado e com base longa, a mão da frente esticada e baixa, a de trás no plexo.
+	"karate": {"crouch": 0.14, "torso": 2.0, "head": 0.0, "na_s": 62.0, "na_e": 50.0, "fa_s": 26.0, "fa_e": 112.0,
+		"nl_h": 33.0, "nl_k": 14.0, "fl_h": -32.0, "fl_k": 16.0, "tw": -14.0},
+	# Taekwondo: bem de lado, mãos baixas, pernas compridas e soltas.
+	"tkd": {"crouch": 0.08, "torso": -3.0, "head": -2.0, "na_s": 16.0, "na_e": 76.0, "fa_s": 26.0, "fa_e": 112.0,
+		"nl_h": 31.0, "nl_k": 10.0, "fl_h": -30.0, "fl_k": 12.0, "tw": -18.0},
+	# Capoeira: base da ginga (a ginga é a vida do palco que mexe).
+	"capoeira": {"crouch": 0.3, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
+		"nl_h": 26.0, "nl_k": 30.0, "fl_h": -27.0, "fl_k": 22.0, "tw": 8.0},
+	# Wrestling: base baixa, cabeça erguida à frente dos joelhos, mãos ciscando na frente.
+	"wrestler": {"crouch": 0.5, "torso": 33.0, "head": -16.0, "na_s": 72.0, "na_e": 52.0, "fa_s": 58.0, "fa_e": 70.0,
+		"nl_h": 33.0, "nl_k": 48.0, "fl_h": -22.0, "fl_k": 42.0, "tw": 14.0},
+	# Greco-romana (e laamb): de frente, mãos abertas na altura do peito para o underhook.
+	"greco": {"crouch": 0.3, "torso": 22.0, "head": -6.0, "na_s": 66.0, "na_e": 62.0, "fa_s": 60.0, "fa_e": 68.0,
+		"nl_h": 20.0, "nl_k": 28.0, "fl_h": -21.0, "fl_k": 28.0, "tw": 24.0},
+	# Judô: em pé, as mãos para a frente atrás da pegada.
+	"judo": {"crouch": 0.16, "torso": 10.0, "head": 0.0, "na_s": 58.0, "na_e": 70.0, "fa_s": 48.0, "fa_e": 78.0,
+		"nl_h": 19.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 20.0, "tw": 14.0},
+	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
+	"sambo": {"crouch": 0.3, "torso": 20.0, "head": -4.0, "na_s": 62.0, "na_e": 80.0, "fa_s": 44.0, "fa_e": 108.0,
+		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
+	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
+	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
+		"nl_h": 22.0, "nl_k": 32.0, "fl_h": -21.0, "fl_k": 30.0, "tw": 8.0},
+}
+
+
 func _stance_raw() -> Dictionary:
-	match guard:
-		"dutch":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.18, "rot": 0.0, "torso": 10.0, "head": 10.0, "na_s": 62.0, "na_e": 128.0, "fa_s": 48.0, "fa_e": 138.0,
-				"nl_h": 18.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 22.0}
-		"tkd":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.1, "rot": 0.0, "torso": -2.0, "head": -2.0, "na_s": 16.0, "na_e": 78.0, "fa_s": 30.0, "fa_e": 118.0,
-				"nl_h": 29.0, "nl_k": 9.0, "fl_h": -27.0, "fl_k": 12.0}
-		"capoeira":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.3, "rot": 0.0, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
-				"nl_h": 24.0, "nl_k": 30.0, "fl_h": -25.0, "fl_k": 22.0}
-		"judo":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.18, "rot": 0.0, "torso": 12.0, "head": 0.0, "na_s": 48.0, "na_e": 88.0, "fa_s": 36.0, "fa_e": 98.0,
-				"nl_h": 16.0, "nl_k": 18.0, "fl_h": -16.0, "fl_k": 20.0}
-		"bjj":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.3, "rot": 0.0, "torso": 22.0, "head": -6.0, "na_s": 42.0, "na_e": 94.0, "fa_s": 32.0, "fa_e": 102.0,
-				"nl_h": 22.0, "nl_k": 30.0, "fl_h": -18.0, "fl_k": 30.0}
-		"boxe":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.2, "rot": 0.0, "torso": 12.0, "head": 8.0, "na_s": 55.0, "na_e": 120.0, "fa_s": 35.0, "fa_e": 135.0,
-				"nl_h": 18.0, "nl_k": 18.0, "fl_h": -20.0, "fl_k": 22.0}
-		"thai":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.05, "rot": 0.0, "torso": 2.0, "head": 4.0, "na_s": 70.0, "na_e": 115.0, "fa_s": 50.0, "fa_e": 125.0,
-				"nl_h": 12.0, "nl_k": 10.0, "fl_h": -14.0, "fl_k": 8.0}
-		"karate":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.12, "rot": 0.0, "torso": 4.0, "head": 0.0, "na_s": 55.0, "na_e": 70.0, "fa_s": 30.0, "fa_e": 115.0,
-				"nl_h": 26.0, "nl_k": 12.0, "fl_h": -26.0, "fl_k": 14.0}
-		"wrestler":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.45, "rot": 0.0, "torso": 30.0, "head": -10.0, "na_s": 70.0, "na_e": 60.0, "fa_s": 55.0, "fa_e": 75.0,
-				"nl_h": 30.0, "nl_k": 45.0, "fl_h": -18.0, "fl_k": 40.0}
-	return {"x": 0.0, "y": 0.0, "crouch": 0.22, "rot": 0.0, "torso": 14.0, "head": 2.0, "na_s": 60.0, "na_e": 110.0, "fa_s": 40.0, "fa_e": 125.0,
-		"nl_h": 20.0, "nl_k": 20.0, "fl_h": -20.0, "fl_k": 24.0}
+	var g := guard
+	var mix := 0.0
+	if g.begins_with("mma_"):
+		g = g.substr(4)
+		mix = 0.5
+	var base: Dictionary = GUARDS.get(g, GUARDS["mma"])
+	var out := {"x": 0.0, "y": 0.0, "rot": 0.0}
+	for k: String in base:
+		out[k] = lerpf(float(base[k]), float((GUARDS["mma"] as Dictionary).get(k, 0.0)), mix)
+	return out
 
 
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:

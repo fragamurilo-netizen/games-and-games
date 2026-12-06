@@ -27,11 +27,11 @@ func _initialize() -> void:
 	var sh := Sheet.new()
 	sh.size = Vector2(1600, 900)
 	var specs := [["M61", "BRA", "boxe", 1.0], ["M77", "USA", "muay_thai", -1.0], ["M120", "NGA", "wrestling", 1.0], ["F57", "JPN", "karate", -1.0],
-		["M84", "RUS", "sambo", 1.0], ["M70", "IRL", "boxe", -1.0], ["M93", "BRA", "jiu_jitsu", 1.0], ["F61", "USA", "muay_thai", -1.0]]
+		["M84", "RUS", "sambo", 1.0], ["M70", "IRL", "boxe", -1.0], ["M93", "BRA", "bjj", 1.0], ["F61", "USA", "muay_thai", -1.0]]
 	if fem:
 		# Só lutadoras (--fem): as quatro categorias e as guardas, para afinar o corpo feminino.
 		specs = [["F52", "BRA", "boxe", 1.0], ["F57", "USA", "muay_thai", -1.0], ["F61", "NGA", "wrestling", 1.0], ["F66", "JPN", "karate", -1.0],
-			["F52", "RUS", "sambo", 1.0], ["F57", "IRL", "boxe", -1.0], ["F61", "BRA", "jiu_jitsu", 1.0], ["F66", "USA", "muay_thai", -1.0]]
+			["F52", "RUS", "sambo", 1.0], ["F57", "IRL", "boxe", -1.0], ["F61", "BRA", "bjj", 1.0], ["F66", "USA", "muay_thai", -1.0]]
 	var x := 170.0
 	for i in specs.size():
 		var sp: Array = specs[i]
