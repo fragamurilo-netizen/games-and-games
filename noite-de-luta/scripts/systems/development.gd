@@ -94,7 +94,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		var g := String(GROUP_OF[k])
 		if not coach_of.has(g):
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
-		var coach: float = coach_of[g]
+		var coach: float = Crew.coach_for(team, k, float(coach_of[g]))
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
 		var ceiling := skill_ceiling(f,k)
 		var room := maxf(0.0,ceiling-f.a(k))

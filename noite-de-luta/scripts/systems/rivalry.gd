@@ -124,7 +124,7 @@ static func h2h(f: Fighter, opp_id: int) -> Array:
 			r[0] += 1
 		elif res == "D":
 			r[1] += 1
-		else:
+		elif res == "E":
 			r[2] += 1
 	return r
 

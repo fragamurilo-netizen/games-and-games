@@ -22,9 +22,12 @@ static func ensure(f: Fighter) -> void:
 	if f.respect >= 0.0:
 		return
 	var img := 0.0
-	var bonus := {"falastrao": -18.0, "encrenqueiro": -26.0, "humilde": 18.0, "showman": 6.0, "guerreiro": 8.0, "mercenario": -6.0, "frio": -2.0}
+	var bonus := {"falastrao": -14.0, "encrenqueiro": -22.0, "humilde": 18.0, "showman": 8.0, "guerreiro": 9.0, "mercenario": -6.0, "frio": -2.0}
 	for t: String in f.traits:
 		img += float(bonus.get(t, 0.0))
+	# Quem tem torcida é, quase sempre, querido por ela.
+	img += clampf((f.popularity - 25.0) * 0.3, -4.0, 16.0)
+	img += float(f.titles_won) * 4.0
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.face_seed, "imagem"])
 	img += r.randfn(0.0, 9.0)
@@ -96,9 +99,13 @@ static func after_fight(w: GameWorld, f: Fighter, o: Fighter, b: Bout, res_code:
 	var img := 0.0
 	if res_code == "V":
 		resp += 1.0 + clampf(lvl_gap * 0.25, -1.0, 4.0) + (3.0 if b.title else (1.5 if b.interim else 0.0))
+		if b.title or b.interim:
+			img += 3.0
 		if method in ["KO", "TKO", "FIN"]:
 			resp += 0.8
-			img += 0.6
+			img += 1.0 + (1.0 if Persona.has(f, "showman") else 0.0)
+		if Persona.has(f, "humilde"):
+			img += 0.8
 	elif res_code == "D":
 		resp -= clampf(-lvl_gap * 0.2, 0.0, 3.5)
 		if method == "DEC":

@@ -89,6 +89,8 @@ var mover := 0
 var _last_feint_comment := -99.0
 ## Repertório de cada lado (Styles.profile): golpes, quedas, finalizações e marcas da escola.
 var prof: Array = [{}, {}]
+## Golpe da casa de cada lado (ver Signature): sai mais e acerta um pouco mais.
+var sigs: Array = ["", ""]
 
 
 ## `opts`: {narrate, mods: [{atributo: ajuste}, {}], ko (fator de nocaute da categoria)}
@@ -115,6 +117,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	ko_factor = 1.0 + (float(opts.get("ko", 1.0)) - 1.0) * 0.5
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
 	prof = [Styles.profile(fa), Styles.profile(fb)]
+	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
 	# Forma do dia: ninguém luta sempre igual (é o que faz a zebra existir).
 	var m2: Array = []
 	for i in 2:
@@ -479,6 +482,8 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			w *= maxf(0.25, 1.0 - float(s[i]["legs"]) * 0.45)
 		if alvo == 0:
 			w *= 1.0 + minf(0.4, float(s[1 - i].get(z, 0.0)) * _at(i, "qi") / 200.0)
+		if k == sigs[i]:
+			w *= 2.2
 		pool[k] = w
 	return String(RngUtil.weighted_key(rng, pool))
 
@@ -518,6 +523,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc += float(s[d]["opening"])
 	s[d]["opening"] = 0.0
 	acc += _stance_edge(att, kind)
+	if kind == sigs[att]:
+		acc += 0.03
 	acc = clampf(acc, 0.05, 0.9)
 	if rng.randf() >= acc:
 		s[d]["unans"] = 0
@@ -605,6 +612,8 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 		if rng.randf() < ko_p:
 			_finish(att, "KO", "nocaute (%s)" % _strike_name(kind, false, att))
 			_log(att, "fim", _ko_text(att, kind))
+			if kind == sigs[att] and narrate:
+				_log(att, "forte", "É o golpe da casa de %s!" % f[att].short_name())
 			return true
 		s[d]["rock"] = minf(1.0, float(s[d]["rock"]) + 0.25 + shock * 0.15)
 		if shock > 0.95 and rng.randf() < 0.4:
@@ -1085,7 +1094,7 @@ func _pick_sub(i: int, on_top: bool, legs_only: bool = false) -> String:
 		if legs_only and not bool(info.get("leg", false)):
 			continue
 		if gpos in (info.get(side, []) as Array):
-			w[k] = float(subs[k])
+			w[k] = float(subs[k]) * (3.0 if k == sigs[i] else 1.0)
 	if w.is_empty():
 		if legs_only:
 			return "chave_calcanhar" if gpos != "guarda" else "botinha"
@@ -1142,6 +1151,8 @@ func _sub_attempt(i: int, sid: String, announced: bool = false) -> void:
 	if rng.randf() < p_tap:
 		_finish(i, "FIN", "finalização (%s)" % name)
 		_log(i, "fim", "%s bate! Vitória de %s por finalização." % [f[o].short_name(), f[i].short_name()])
+		if sid == sigs[i] and narrate:
+			_log(i, "forte", "É a especialidade de %s!" % f[i].short_name())
 	else:
 		_spend(o, 0.05)
 		_beat("escapa", o, {"sub": sid})

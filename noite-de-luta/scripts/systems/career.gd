@@ -105,8 +105,13 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 			m["queixo"] = float(m.get("queixo", 0.0)) - cond * 10.0
 		# Personalidade na noite grande (frio cresce, nervoso trava, guerreiro aguenta).
 		var pm := Persona.fight_mods(f, b.title or b.main_event)
+		# Psicólogo do esporte amortece o nervosismo da noite grande.
+		var psy := Crew.psych(w, f)
 		for k: String in pm:
-			m[k] = float(m.get(k, 0.0)) + float(pm[k])
+			var v := float(pm[k])
+			if v < 0.0 and psy > 0.0:
+				v *= 1.0 - psy / 160.0
+			m[k] = float(m.get(k, 0.0)) + v
 		# Camp (o que ele treinou para esta luta) e moral.
 		var cm := Camp.mods(w, f, o, b)
 		for k: String in cm:
@@ -238,6 +243,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)
 	Rivalry.after_fight(w, b, winner_id, champ_before, ra, rb)
+	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
+	var ev_t := w.event(b.event_id)
+	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)
 	Legacy.on_bout(w, b, e)
 	CareerStats.on_bout(w, b, res, e)
 	CareerStats.check_marks(w, fa, b)
@@ -383,6 +391,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	if int(GameWorld.date_of(w.week - 1)["year"]) < y_now:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
+	Legacy.ensure_season(w)
 	if w.week % 4 == 0:
 		Development.month(w)
 		home_prospects(w)
@@ -393,6 +402,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	_vacate_idle_champions(w)
 	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
 	WeightPlan.fight_week(w)
+	Doping.week(w)
+	Crew.week(w)
 	Rankings.rebuild(w)
 	Rivalry.week(w)
 	Titles.week(w)
@@ -503,7 +514,7 @@ static func weekly_net(w: GameWorld) -> float:
 	var t := w.user_team()
 	if t == null:
 		return 0.0
-	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) + Business.net(w) - upkeep(w) - t.weekly_wages()
+	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) + Business.net(w) - upkeep(w) - t.weekly_wages() - Doping.program_cost(w)
 
 
 ## Dívida a partir da qual o banco aperta: os salários atrasam e o staff começa a sair.

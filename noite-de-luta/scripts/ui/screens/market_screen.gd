@@ -98,6 +98,7 @@ func _staff(w: GameWorld, c: VBoxContainer) -> void:
 	UIManager.refresh_chrome()
 	var t := w.user_team()
 	StaffMarket.ensure_assistants(w)
+	StaffMarket.ensure_late(w)
 	for role: String in StaffMarket.ORDER:
 		c.add_child(UIKit.section_header(StaffMarket.role_name(role)))
 		if role == "assistente":

@@ -12,8 +12,13 @@ const ROLES := {
 	"fisio": {"name": "Fisioterapeuta", "help": "Lesões saram mais rápido e acontecem menos no treino."},
 	"nutri": {"name": "Nutricionista", "help": "Corte de peso mais seguro: menos chance de errar o peso e menos fôlego perdido."},
 	"olheiro": {"name": "Olheiro", "help": "Dá a faixa do potencial de quem está fora da equipe, viaja para observar de perto e indica nomes do mercado todo mês."},
+	"boxe": {"name": "Técnico de boxe", "help": "Mãos, potência e defesa. Somado ao técnico de striking, rende mais."},
+	"muaythai": {"name": "Técnico de muay thai", "help": "Chutes e clinch. Somado ao técnico de striking, rende mais."},
+	"psicologo": {"name": "Psicólogo do esporte", "help": "Moral mais estável, menos nervosismo nas noites grandes e clima melhor na academia."},
 }
-const ORDER := ["assistente", "striking", "wrestling", "jiujitsu", "fisico", "fisio", "nutri", "olheiro"]
+const ORDER := ["assistente", "striking", "boxe", "muaythai", "wrestling", "jiujitsu", "fisico", "fisio", "nutri", "psicologo", "olheiro"]
+## Funções que chegaram depois (1.22): o mercado delas tem sorteio próprio.
+const LATE := ["boxe", "muaythai", "psicologo"]
 
 
 static func role_name(role: String) -> String:
@@ -24,7 +29,7 @@ static func wage_for(quality: float) -> float:
 	return snappedf(250.0 + quality * quality * 0.32, 50.0)
 
 
-static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGenerator = null) -> Dictionary:
+static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGenerator = null, fixed_id: int = -1) -> Dictionary:
 	var r := rng if rng != null else w.rng
 	var nat := FighterGenerator.pick_nation(r, false)
 	var origin := NameGenerator.pick_origin(r, nat)
@@ -33,7 +38,7 @@ static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGe
 	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 	var q := clampf(quality, 15.0, 95.0)
 	var age := clampi(int(round(28.0 + q * 0.32 + r.randfn(0.0, 6.0))), 26, 70)
-	var s := {"id": w.new_id(), "name": full, "role": role, "quality": roundf(q), "age": age, "wage": wage_for(q), "nation": nat,
+	var s := {"id": fixed_id if fixed_id >= 0 else w.new_id(), "name": full, "role": role, "quality": roundf(q), "age": age, "wage": wage_for(q), "nation": nat,
 		"eth": int(origin["eth"]), "face": r.randi(), "fem": fem}
 	if role == "assistente":
 		# Cada assistente tem um jeito: forte numa coisa, fraco em outra. A qualidade (e o salário)
@@ -57,11 +62,25 @@ static func make(w: GameWorld, role: String, quality: float, rng: RandomNumberGe
 static func refresh(w: GameWorld) -> void:
 	w.staff_market = []
 	for role: String in ORDER:
-		if role == "assistente":
+		if role == "assistente" or LATE.has(role):
 			continue
 		for _i in 3:
 			w.staff_market.append(make(w, role, w.rng.randf_range(28.0, 90.0)))
 	ensure_assistants(w)
+	ensure_late(w)
+
+
+## Candidatos das funções novas, com sorteio e números próprios (não mexem no resto do mundo).
+static func ensure_late(w: GameWorld) -> void:
+	for c: Dictionary in w.staff_market:
+		if LATE.has(String(c["role"])):
+			return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, w.week, "especialistas"])
+	for role: String in LATE:
+		for i in 2:
+			var s := make(w, role, r.randf_range(30.0, 88.0), r, 900000000 + absi(hash([w.seed, w.week, role, i])) % 99999999)
+			w.staff_market.append(s)
 
 
 ## Candidatos a assistente (um gerador só deles, para não mexer no sorteio do resto do mundo).

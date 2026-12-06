@@ -106,6 +106,37 @@ func _report() -> void:
 	print("disputas de cinturão feitas (no save): %d" % title_fights)
 	for k: String in stats:
 		print("  %s: %d" % [k, int(stats[k])])
+	# Antidoping e reputação.
+	var dope := {}
+	var nc := 0
+	var susp := 0
+	for f: Fighter in w.fighters.values():
+		if int(f.dope.get("cases", 0)) > 0:
+			var k := String(f.dope.get("sub", "?"))
+			dope[k] = int(dope.get(k, 0)) + 1
+			if int(f.dope.get("left", 0)) > 0:
+				susp += 1
+	for b: Bout in w.bouts.values():
+		if bool(b.result.get("overturned", false)):
+			nc += 1
+	print("antidoping: ", dope, " · suspensos agora: %d · vitórias anuladas: %d" % [susp, nc])
+	var imgs := {}
+	for f: Fighter in w.fighters.values():
+		if f.retired or f.respect < 0.0:
+			continue
+		var lb := Repute.image_label(f)
+		imgs[lb] = int(imgs.get(lb, 0)) + 1
+	print("imagem: ", imgs)
+	var arch := 0
+	for f: Fighter in w.fighters.values():
+		arch += f.rivals_past.size()
+	print("rivalidades vivas: %d · arquivadas (nas fichas): %d" % [w.rivalries.size(), arch])
+	for a: Dictionary in w.awards:
+		print("prêmios %d: %d" % [int(a["year"]), (a["items"] as Array).size()])
+		for it: Dictionary in a["items"]:
+			print("   %s: %s · %s" % [String(it["title"]), String(it.get("name", "")), String(it.get("text", ""))])
+	var t := w.user_team()
+	print("clima da comissão: %.0f (%s) · staff: %s" % [t.climate, Crew.climate_label(t.climate), ", ".join(t.staff.map(func(x: Dictionary) -> String: return "%s/%s" % [String(x["role"]), Crew.pers_of(x)]))])
 	print("decisões abertas: %d" % w.decisions.size())
 	for f: Fighter in w.user_fighters():
 		print("  * %s %s nível %d %s · livre a partir da semana %d (agora %d)" % [f.display_name(), f.record_text(), f.level(), w.rank_text(f), Matchmaker.free_from(w, f), w.week])

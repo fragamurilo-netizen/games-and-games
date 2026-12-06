@@ -34,6 +34,11 @@ var rep_log: Array = []
 ## Facilities) e a obra em andamento ({"key", "left", "to"}).
 var facilities: Dictionary = {}
 var works: Dictionary = {}
+## Programa antidoping da academia (só na do jogador; ver Doping).
+var dope_prog: bool = false
+## Clima da comissão técnica (0 a 100; ver Crew) e a semana da última reunião de conciliação.
+var climate: float = 60.0
+var crew_meet: int = -999
 
 
 func add_money(week: int, label: String, value: float) -> void:
@@ -89,6 +94,12 @@ func to_dict() -> Dictionary:
 		d["fac"] = facilities
 	if not works.is_empty():
 		d["obra"] = works
+	if dope_prog:
+		d["dprog"] = true
+	if is_user:
+		d["clima"] = snappedf(climate, 0.1)
+	if crew_meet > -900:
+		d["cmeet"] = crew_meet
 	return d
 
 
@@ -112,6 +123,9 @@ static func from_dict(d: Dictionary) -> Team:
 	t.crest_shape = int(cr[0])
 	t.crest_pattern = int(cr[1])
 	t.arena = String(d.get("arena", ""))
+	t.dope_prog = bool(d.get("dprog", false))
+	t.climate = float(d.get("clima", 60.0))
+	t.crew_meet = int(d.get("cmeet", -999))
 	t.cash_log = (d.get("clog", []) as Array).map(func(v): return int(v))
 	t.rep_log = (d.get("rlog", []) as Array).map(func(v): return float(v))
 	var fac: Dictionary = d.get("fac", {})

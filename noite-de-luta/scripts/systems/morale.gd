@@ -119,6 +119,9 @@ static func factors(w: GameWorld, f: Fighter, texts: bool = true) -> Array:
 			out.append(["Confia na comissão técnica", v])
 		elif v <= -1.5:
 			out.append(["Sente falta de técnicos melhores", v])
+		var cf := Crew.morale_factor(w, f)
+		if not cf.is_empty():
+			out.append([String(cf[0]) if texts else "", float(cf[1])])
 	# Contrato (só na equipe do jogador: as rivais usam o contrato padrão).
 	if mine:
 		var cut := float(f.contract.get("cut", 0.2))

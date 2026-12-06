@@ -165,3 +165,62 @@ static func fight_mods(f: Fighter, big: bool) -> Dictionary:
 ## Esquentado: arruma confusão na coletiva antes da luta.
 static func hothead(f: Fighter) -> bool:
 	return has(f, "falastrao") or has(f, "encrenqueiro")
+
+
+# --- Gente muda --------------------------------------------------------------------------------
+
+## Uma vez por ano a carreira mexe no jeito do lutador: o nervoso que virou campeão perde o medo,
+## o falastrão que só apanha baixa a bola, o encrenqueiro sossega com a idade, o veterano passa a
+## pensar no dinheiro, o preguiçoso pega no tranco com técnico exigente, o guerreiro que levou
+## nocautes demais passa a hesitar. Sorteio por hash (não mexe no sorteio do mundo).
+static func evolve(w: GameWorld, f: Fighter) -> void:
+	if f.retired or not f.is_pro() or f.traits.size() < 2:
+		return
+	var age := w.age_of(f)
+	var last: Array = f.history.slice(maxi(0, f.history.size() - 4))
+	var losses := last.filter(func(h: Dictionary) -> bool: return String(h.get("res", "")) == "D").size()
+	var title_fights := f.history.filter(func(h: Dictionary) -> bool: return bool(h.get("title", false))).size()
+	var champ := int(w.champions.get(f.division, -1)) == f.id
+	var r := float(absi(hash([w.seed, w.year(), f.id, "muda"])) % 1000) / 1000.0
+	var from := ""
+	var to := ""
+	var why := ""
+	if has(f, "nervoso") and (champ or title_fights >= 2) and r < 0.35:
+		from = "nervoso"
+		to = "frio"
+		why = "as noites grandes viraram rotina"
+	elif has(f, "falastrao") and losses >= 3 and r < 0.3:
+		from = "falastrao"
+		to = "humilde"
+		why = "as derrotas ensinaram"
+	elif has(f, "encrenqueiro") and age >= 33 and r < 0.25:
+		from = "encrenqueiro"
+		to = "frio"
+		why = "a idade acalmou"
+	elif has(f, "preguicoso") and w.is_user_fighter(f) and Crew.has_pers(w.team(f.team_id), "exigente") and r < 0.25:
+		from = "preguicoso"
+		to = "disciplinado"
+		why = "o técnico exigente pegou no pé"
+	elif has(f, "guerreiro") and Health.recent_kos(w, f) >= 2 and r < 0.25:
+		from = "guerreiro"
+		to = "nervoso" if not has(f, "frio") else "humilde"
+		why = "os nocautes deixaram marca"
+	elif age >= 33 and not has(f, "mercenario") and not has(f, "guerreiro") and r < 0.1:
+		from = String(f.traits[1])
+		to = "mercenario"
+		why = "começou a pensar no pé-de-meia"
+	elif champ and has(f, "humilde") and f.title_defenses >= 3 and r < 0.15:
+		from = "humilde"
+		to = "showman"
+		why = "o cinturão mudou o tamanho dele"
+	if from == "" or to == "" or has(f, to):
+		return
+	var other: Array = f.traits.filter(func(t: String) -> bool: return t != from)
+	if _clashes(to, other):
+		return
+	var i := f.traits.find(from)
+	if i < 0:
+		return
+	f.traits[i] = to
+	if w.is_user_fighter(f) or w.is_followed(f) or w.rank_of(f) <= 5:
+		w.add_news("perfil", "%s mudou: %s. Deixa de ser %s e passa a ser %s." % [f.display_name(), why, name_of(from).to_lower(), name_of(to).to_lower()], [f.id], w.is_user_fighter(f))

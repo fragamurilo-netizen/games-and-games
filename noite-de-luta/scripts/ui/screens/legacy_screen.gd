@@ -35,7 +35,7 @@ func refresh() -> void:
 func _awards(w: GameWorld, c: VBoxContainer) -> void:
 	if w.awards.is_empty():
 		var y := w.year()
-		c.add_child(UIKit.state_block("empty", "Os primeiros prêmios saem em janeiro de %d" % (y + 1), "No fim de cada ano a liga escolhe o lutador e a lutadora do ano, a revelação, a luta, o nocaute e a finalização do ano."))
+		c.add_child(UIKit.state_block("empty", "Os primeiros prêmios saem em janeiro de %d" % (y + 1), "No fim de cada ano saem os prêmios da temporada e os destaques de cada categoria."))
 		_season(w, c)
 		return
 	var years: Array = []
@@ -52,8 +52,14 @@ func _awards(w: GameWorld, c: VBoxContainer) -> void:
 	for a: Dictionary in w.awards:
 		if int(a["year"]) != _year:
 			continue
+		var divs: Array = []
 		for it: Dictionary in a["items"]:
-			c.add_child(award_card(w, it, _year))
+			if String(it.get("key", "")).begins_with("div:"):
+				divs.append(it)
+			else:
+				c.add_child(award_card(w, it, _year))
+		if not divs.is_empty():
+			c.add_child(_div_card(w, divs, _year))
 	if _year == int(years[0]):
 		_season(w, c)
 	columnize(c, 1, 2)
@@ -86,12 +92,30 @@ static func award_card(w: GameWorld, it: Dictionary, year: int) -> Control:
 	return UIKit.card_panel(card)
 
 
+## Destaques por categoria: uma linha por divisão, no mesmo cartão.
+static func _div_card(w: GameWorld, items: Array, year: int) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var head := UIKit.hbox(8)
+	head.add_child(UIKit.icon_rect("trophy", 22, UIColors.GOLD))
+	var t := UIKit.colored("Destaques por categoria %d" % year, UIColors.GOLD, "Section")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	card.add_child(head)
+	for it: Dictionary in items:
+		var f := w.fighter(int(it.get("id", -1)))
+		if f == null:
+			continue
+		var fid := f.id
+		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [Matchmaker.division_short(String(it.get("div", f.division))), String(it.get("text", ""))]))
+	return UIKit.card_panel(card)
+
+
 ## Ano em curso: quem está na frente na luta, no nocaute e na finalização do ano.
 func _season(w: GameWorld, c: VBoxContainer) -> void:
 	if String(w.season.get("year", "")) != str(w.year()):
 		return
 	var rows: Array = []
-	for k: Array in [["luta", "Luta do ano"], ["nocaute", "Nocaute do ano"], ["finalizacao", "Finalização do ano"]]:
+	for k: Array in [["luta", "Luta do ano"], ["nocaute", "Nocaute do ano"], ["finalizacao", "Finalização do ano"], ["atuacao", "Atuação do ano"], ["zebra", "Zebra do ano"], ["rivalidade", "Rivalidade do ano"]]:
 		if w.season.has(k[0]):
 			rows.append([String(k[1]), String((w.season[k[0]] as Dictionary).get("text", ""))])
 	if rows.is_empty():
