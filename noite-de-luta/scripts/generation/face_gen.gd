@@ -1421,6 +1421,19 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 		var r2 := crng.randf()
 		if r2 < clampf(thin * 0.9, 0.0, 0.7):
 			style = H_BALD if r2 < thin * 0.3 else H_BUZZ
+	# MMA tem mais cabelo do que o "máquina e pronto" do futebol: parte de quem saiu com corte
+	# curto comum troca por um penteado com volume, no mesmo sorteio da fase (sorteio à parte)
+	if style in PLAIN_SHORT and rec < 0.45 and crown < 0.3 and age < 36 and not look.has("hs"):
+		var volrng := RandomNumberGenerator.new()
+		volrng.seed = hash([seed_value, "volume", int(floor((age + phase_off) / 4.0))])
+		if volrng.randf() < 0.4:
+			var sw_vol := sw.duplicate()
+			for i in sw_vol.size():
+				if i in PLAIN_SHORT or i == H_BALD or (is_afro_style(i) and AFRO_STYLE_KEEP[e] < 0.5):
+					sw_vol[i] = 0.0
+			var alt2 := RngUtil.weighted_index(volrng, sw_vol)
+			if alt2 >= 0:
+				style = alt2
 	if look.has("hs"):
 		style = clampi(int(look["hs"]), 0, HAIR_STYLES.size() - 1)
 		crown = minf(crown, 0.3)
@@ -1530,6 +1543,19 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	if beard < 0:
 		beard = B_NONE
 	beard = _newer_pick(hash([seed_value, "bd2", int(floor((age + phase_off) / 4.0))]), bw, BD_V1, beard)
+	# No MMA a barba é mais comum que no futebol: parte de quem saiu de rosto limpo ou barba por
+	# fazer, e tem barba para isso, deixa crescer uma barba de verdade (sorteio à parte)
+	if beard in BEARD_PLAIN and cap >= 0.55 and not (e == E_EAS or e == E_SEA):
+		var fullrng := RandomNumberGenerator.new()
+		fullrng.seed = hash([seed_value, "barba", int(floor((age + phase_off) / 4.0))])
+		if fullrng.randf() < 0.38:
+			var bw_full: Array = bw.duplicate()
+			for i in bw_full.size():
+				if not i in BEARD_GROWN:
+					bw_full[i] = 0.0
+			var alt := RngUtil.weighted_index(fullrng, bw_full)
+			if alt >= 0:
+				beard = alt
 	if look.has("bd"):
 		beard = clampi(int(look["bd"]), 0, BEARDS.size() - 1)
 	f["beard"] = beard
@@ -2890,6 +2916,14 @@ static func _style_realism() -> PackedFloat32Array:
 		m[i] = 0.3 if n in FLASHY_STYLE_NAMES else (0.6 if n in LONG_STYLE_NAMES else 1.0)
 	_style_mult = m
 	return m
+
+
+## Cortes curtos comuns (os que mais se repetiam no elenco).
+const PLAIN_SHORT := [H_BUZZ, H_SHORT, H_CREW, H_CROP, H_BUZZ_FADE, H_SKIN_FADE, H_TAPER, H_BUZZ_HIGH, H_CAESAR]
+## Rosto limpo e barba por fazer; e as barbas de verdade, bem aparadas, que mais se veem no MMA.
+const BEARD_PLAIN := [B_NONE, B_STUBBLE, B_WISPY, B_PEACH, B_PATCHY]
+const BEARD_GROWN := [B_SHORT, B_FULL, B_BOXED, B_MEDIUM, B_TRIMMED, B_SQUARE, B_ROUNDED, B_SHORT_SHARP, B_LINE_CUT,
+	B_HEAVY_STUBBLE, B_DENSE_STUBBLE, B_WEEK, B_FADED, B_GOATEE, B_VANDYKE, B_CHINSTRAP, B_LUMBERJACK, B_HOLLYWOOD]
 
 
 static func _style_weights(e: int, tex: int, age: int) -> Array:
