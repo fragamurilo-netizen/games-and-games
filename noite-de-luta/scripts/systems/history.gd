@@ -903,3 +903,118 @@ static func legend_fighters(w: GameWorld) -> Array:
 			out.append(f)
 	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return Legacy.legacy_score(a) > Legacy.legacy_score(b))
 	return out
+
+
+# --- Começo de carreira ----------------------------------------------------------------------
+
+## Mensagens do primeiro dia: o que o jogador precisa saber da liga que encontra (quem tem
+## cinturão, quem domina, as lendas que ainda lutam, o recorde a bater e a luta que todo mundo
+## quer ver). Presidente: a carta do antecessor e o dossiê do matchmaker; empresário: a matéria do
+## Combate e o recado do olheiro. [{key, from, t, x, f (ids), act, arg}]
+static func briefing(w: GameWorld) -> Array:
+	var out: Array = []
+	var league := w.league_name()
+	var now_y := int(GameWorld.date_of(w.week)["year"])
+	var cur: Array = []
+	var record := {}
+	for div: String in w.champions.keys():
+		for r: Dictionary in reigns(w, div):
+			if bool(r["interim"]):
+				continue
+			if record.is_empty() or int(r["def"]) > int(record["def"]):
+				record = r.duplicate()
+				record["div"] = div
+			if int(r["end"]) == END_NOW and w.fighter(int(r["id"])) != null:
+				var x := r.duplicate()
+				x["div"] = div
+				cur.append(x)
+	cur.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["def"]) != int(b["def"]):
+			return int(a["def"]) > int(b["def"])
+		return int(a["start"]) < int(b["start"]))
+	var actives: Array = legend_fighters(w).filter(func(f: Fighter) -> bool: return not f.retired and f.titles_won > 0)
+	var champ_ids: Array = cur.slice(0, 3).map(func(r: Dictionary) -> int: return int(r["id"]))
+	# A luta que todo mundo quer: o campeão que mais defendeu contra o primeiro do ranking
+	var fight_txt := ""
+	for r: Dictionary in cur:
+		var lst: Array = w.rankings.get(String(r["div"]), [])
+		if lst.is_empty():
+			continue
+		var c := w.fighter(int(lst[0]))
+		var ch := w.fighter(int(r["id"]))
+		if c == null or ch == null:
+			continue
+		fight_txt = "%s contra %s (%s), pelo cinturão dos %s" % [ch.display_name(), c.display_name(), c.record_text(), Matchmaker.division_name(String(r["div"]), true)]
+		break
+	var lines: PackedStringArray = []
+	if not cur.is_empty():
+		var top: Dictionary = cur[0]
+		lines.append("%s domina os %s há %s, com %s." % [String(top["name"]), Matchmaker.division_name(String(top["div"]), true),
+			_span_txt(w.week - int(top["start"])), Fmt.plural(int(top["def"]), "defesa", "defesas")])
+		var newest: Dictionary = cur[cur.size() - 1]
+		for r: Dictionary in cur:
+			if int(r["start"]) > int(newest["start"]):
+				newest = r
+		if newest != top:
+			var nf := w.fighter(int(newest["id"]))
+			lines.append(("A campeã mais nova é %s, dos %s, com o cinturão há %s." if nf != null and nf.is_female() else "O campeão mais novo é %s, dos %s, com o cinturão há %s.") % [
+				String(newest["name"]), Matchmaker.division_name(String(newest["div"]), true), _span_txt(w.week - int(newest["start"]))])
+	if not actives.is_empty():
+		var a: Fighter = actives[0]
+		lines.append(("%s, ex-campeã e lenda da casa, ainda luta aos %d anos." if a.is_female() else "%s, ex-campeão e lenda da casa, ainda luta aos %d anos.") % [a.display_name(), w.age_of(a)])
+	if not record.is_empty():
+		lines.append("O recorde de defesas é de %s: %s nos %s." % [String(record["name"]), Fmt.plural(int(record["def"]), "defesa", "defesas"), Matchmaker.division_name(String(record["div"]), true)])
+	if w.is_president():
+		var o := org()
+		var memo := "Presidente, a %s é sua. Eu cheguei em %d, quando ninguém queria passar o nosso evento na TV, e saio com %s com dono." % [
+			league, int(o.get("pres_de", 2001)), Fmt.plural(cur.size(), "cinturão", "cinturões")]
+		if not lines.is_empty():
+			memo += " " + lines[0]
+		if fight_txt != "":
+			memo += " A luta que o público pede é %s." % fight_txt
+		memo += " Os cards das próximas semanas já estão fechados; os seguintes são seus. Boa sorte. W. B."
+		out.append({"key": "hist:carta", "from": String(o.get("presidente", "Walter Brandt")), "t": "Carta do presidente que sai",
+			"x": memo, "f": champ_ids, "act": "history", "arg": {"tab": "eras"}})
+		out.append({"key": "hist:dossie", "from": "Matchmaker", "t": "A liga que você recebe",
+			"x": "%s anos de história, %s. %s Toque para ver os campeões de cada categoria desde 1993." % [now_y - 1993, Fmt.plural(cur.size(), "campeão em atividade", "campeões em atividade"), " ".join(lines.slice(1))],
+			"f": actives.slice(0, 3).map(func(f: Fighter) -> int: return f.id), "act": "history", "arg": {"tab": "campeoes"}})
+	else:
+		var x := "O %s chega a %d com %d anos de história e %s em jogo. %s" % [league, now_y, now_y - 1993, Fmt.plural(cur.size(), "cinturão", "cinturões"), " ".join(lines)]
+		if fight_txt != "":
+			x += " A luta que todo mundo quer ver: %s." % fight_txt
+		out.append({"key": "hist:combate", "from": "Combate", "t": "A história até aqui", "x": x + " Toque para ver os campeões de cada categoria desde 1993.",
+			"f": champ_ids, "act": "history", "arg": {"tab": "campeoes"}})
+		# O olheiro aponta as promessas sem equipe: é por elas que uma academia nova começa
+		var free: Array = Combate.prospects(w, 30).filter(func(f: Fighter) -> bool: return f.team_id < 0).slice(0, 3)
+		if not free.is_empty():
+			var names: PackedStringArray = []
+			for f: Fighter in free:
+				names.append("%s (%d anos, %s)" % [f.display_name(), w.age_of(f), Matchmaker.division_name(f.division)])
+			out.append({"key": "hist:olheiro", "from": Scouting.scout_name(w), "t": "Promessas sem equipe",
+				"x": "Quase todo campeão da história começou numa academia pequena. Hoje, as melhores promessas sem contrato são %s. Quem chegar primeiro leva." % _join_e(names),
+				"f": free.map(func(f: Fighter) -> int: return f.id), "act": "market", "arg": {}})
+	return out
+
+
+static func _join_e(a: PackedStringArray) -> String:
+	if a.size() <= 1:
+		return "".join(a)
+	return ", ".join(a.slice(0, a.size() - 1)) + " e " + a[a.size() - 1]
+
+
+static func _span_txt(weeks: int) -> String:
+	var months := int(round(maxi(weeks, 1) / 4.345))
+	var y := months / 12
+	var m := months % 12
+	if y <= 0:
+		return Fmt.plural(maxi(1, m), "mês", "meses")
+	if m == 0:
+		return Fmt.plural(y, "ano", "anos")
+	return "%s e %s" % [Fmt.plural(y, "ano", "anos"), Fmt.plural(m, "mês", "meses")]
+
+
+## Põe as mensagens do primeiro dia na caixa de entrada (avisos, sem cobrar decisão).
+static func post_briefing(w: GameWorld) -> void:
+	for b: Dictionary in briefing(w):
+		Inbox._add(w, {"key": b["key"], "cat": "mundo", "from": b["from"], "t": b["t"], "x": b["x"], "f": b["f"], "act": b["act"],
+			"arg": b["arg"], "pri": 1}, false)

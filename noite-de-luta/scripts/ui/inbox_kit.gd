@@ -127,6 +127,8 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 			UIManager.push("season", {"tab": String((m.get("arg", {}) as Dictionary).get("tab", "metas"))})
 		"gala":
 			UIManager.push("gala", {"year": _arg_id(m, "year")})
+		"history":
+			UIManager.push("history", {"tab": String((m.get("arg", {}) as Dictionary).get("tab", "campeoes"))})
 		"book_div":
 			var ev := title_night(w)
 			if ev == null:

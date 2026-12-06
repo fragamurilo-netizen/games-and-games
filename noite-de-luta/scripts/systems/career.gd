@@ -43,6 +43,7 @@ static func new_career(team_name: String, short: String, nation: String, city: S
 	w.add_news("equipe", "Nasce a %s, em %s. Hora de montar a equipe." % [t.name, city if city != "" else DataDB.nation_name(nation)], [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
+	History.post_briefing(w)
 	return w
 
 

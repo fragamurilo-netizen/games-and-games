@@ -62,6 +62,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
+	History.post_briefing(w)
 	return w
 
 
