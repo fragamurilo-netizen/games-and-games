@@ -8,12 +8,12 @@ const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olhe
 const MAIN_LABEL := {"offer": "Ver proposta", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
-	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas"}
+	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir"}
 
 
 static func cat_color(cat: String) -> Color:
 	match cat:
-		"cinturao", "temporada":
+		"cinturao", "temporada", "decisao":
 			return UIColors.GOLD
 		"financas":
 			return UIColors.RED
@@ -104,6 +104,12 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 				on_change.call()
 			else:
 				WeekKit.open_incident(w, i, on_change)
+		"decision":
+			if Decisions.by_id(w, _arg_id(m)).is_empty():
+				UIManager.toast("Isso já foi resolvido.")
+				on_change.call()
+			else:
+				DecisionSheet.open(w, _arg_id(m), on_change)
 		"night":
 			UIManager.push("night", {"id": _arg_id(m)})
 		"tv":

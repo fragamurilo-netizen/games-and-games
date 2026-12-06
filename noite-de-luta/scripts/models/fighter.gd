@@ -139,6 +139,39 @@ var known: float = 0.0
 var camp: Dictionary = {}
 ## Aluno da academia (id da equipe) que virou atleta: "cria da casa" assina mais fácil ali.
 var from_gym: int = -1
+## Saúde (ver Health): semana a partir da qual pode lutar de novo (o descanso da última luta).
+var rest_until: int = -999
+## Última luta já avisada como "pode marcar a próxima" (ver Health.notify_free).
+var free_note: int = -999
+## Livro de lesões: [[semana, nome, semanas fora, tratamento]] (últimas 14).
+var inj_log: Array = []
+## Sequelas que as lesões deixaram: [{p (parte do corpo), w (semana)}].
+var sequelae: Array = []
+## Recaída em aberto depois de voltar de lesão: {part, until, p}.
+var relapse: Dictionary = {}
+## Nocautes sofridos (semanas), para o protocolo de concussão.
+var ko_log: Array = []
+## Até quando um novo nocaute deixa sequela (seguiu o prazo da comissão depois do segundo).
+var conc_until: int = -999
+## Diário de atributos (ver Evolution): [[semana, atributo, variação, causa]].
+var alog: Array = []
+## Dieta entre as lutas (ver WeightPlan): "relaxado", "controlado" ou "rigido".
+var diet: String = "controlado"
+## Antidoping (ver Doping): {left (semanas de suspensão), cases, last: {sub, w, weeks}}.
+var dope: Dictionary = {}
+## Contrato com organização (ver PromoDeal): {org, n (lutas restantes), tot, show, win, inc, since, bonus}.
+var promo: Dictionary = {}
+## Imagem pública (-100 vilão a 100 querido) e respeito no meio da luta (0 a 100). Ver Repute.
+var image: float = 0.0
+var respect: float = 30.0
+## Golpe característico (ver Signature): chave do golpe, da queda ou da finalização.
+var sig: String = ""
+## Rivalidades que já esfriaram (ver Rivalry.archive): [{o, n, h, why, since, end, r}].
+var rivals_past: Array = []
+## Academias por onde passou: [[id da equipe, nome, semana de entrada, semana de saída, motivo]].
+var past_teams: Array = []
+## Semana em que entrou na equipe atual (-999 = desde antes do jogo).
+var team_since: int = -999
 
 
 func display_name() -> String:
@@ -217,7 +250,7 @@ func stage(world_year: int, world_month: int) -> String:
 
 
 func available() -> bool:
-	return not retired and bout_id < 0 and injury.is_empty() and suspension <= 0
+	return not retired and bout_id < 0 and injury.is_empty() and suspension <= 0 and int(dope.get("left", 0)) <= 0
 
 
 ## Estilo de luta lido dos atributos (o que o jogador "deduz" olhando a ficha).
@@ -382,6 +415,40 @@ func to_dict() -> Dictionary:
 		d["camp"] = camp
 	if from_gym >= 0:
 		d["fg"] = from_gym
+	if rest_until > -900:
+		d["rst"] = rest_until
+	if free_note > -900:
+		d["fn"] = free_note
+	if not inj_log.is_empty():
+		d["ilog"] = inj_log
+	if not sequelae.is_empty():
+		d["seqs"] = sequelae
+	if not relapse.is_empty():
+		d["rel"] = relapse
+	if not ko_log.is_empty():
+		d["kol"] = ko_log
+	if conc_until > -900:
+		d["conc"] = conc_until
+	if not alog.is_empty():
+		d["alog"] = alog
+	if diet != "controlado":
+		d["diet"] = diet
+	if not dope.is_empty():
+		d["dope"] = dope
+	if not promo.is_empty():
+		d["promo"] = promo
+	if image != 0.0:
+		d["img"] = snappedf(image, 0.1)
+	if respect != 30.0:
+		d["resp"] = snappedf(respect, 0.1)
+	if sig != "":
+		d["sig"] = sig
+	if not rivals_past.is_empty():
+		d["rpast"] = rivals_past
+	if not past_teams.is_empty():
+		d["pteams"] = past_teams
+	if team_since > -900:
+		d["tsince"] = team_since
 	return d
 
 
@@ -460,6 +527,23 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.known = float(d.get("known", 0.0))
 	f.camp = d.get("camp", {})
 	f.from_gym = int(d.get("fg", -1))
+	f.rest_until = int(d.get("rst", -999))
+	f.free_note = int(d.get("fn", -999))
+	f.inj_log = d.get("ilog", [])
+	f.sequelae = d.get("seqs", [])
+	f.relapse = d.get("rel", {})
+	f.ko_log = (d.get("kol", []) as Array).map(func(v): return int(v))
+	f.conc_until = int(d.get("conc", -999))
+	f.alog = d.get("alog", [])
+	f.diet = String(d.get("diet", "controlado"))
+	f.dope = d.get("dope", {})
+	f.promo = d.get("promo", {})
+	f.image = float(d.get("img", 0.0))
+	f.respect = float(d.get("resp", 30.0))
+	f.sig = String(d.get("sig", ""))
+	f.rivals_past = d.get("rpast", [])
+	f.past_teams = d.get("pteams", [])
+	f.team_since = int(d.get("tsince", -999))
 	f.look["body_h"] = f.height_cm
 	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
 	return f

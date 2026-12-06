@@ -191,7 +191,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			f.challenge_lock = w.week + 8
 		f.history.append({"week": w.week, "opp": o.id, "opp_name": o.display_name(), "res": res_code, "method": method,
 			"detail": String(res.get("detail", "")), "round": int(res.get("round", b.rounds)), "time": float(res.get("time", 300.0)),
-			"event": ev.name if ev != null else "", "title": b.title, "tier": ev.tier if ev != null else 0, "bout": b.id})
+			"event": ev.name if ev != null else "", "title": b.title, "tier": ev.tier if ev != null else 0, "bout": b.id,
+			"pf": Evolution.fight_score(e, i, won, method)})
 		if dethroned:
 			(f.history.back() as Dictionary)["dethroned"] = true
 		if b.interim:
@@ -211,7 +212,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			# Derrota de nome grande pesa mais do que derrota de desconhecido.
 			f.popularity = maxf(1.0, f.popularity - (1.0 + f.popularity * 0.035))
 		var st: Dictionary = e.s[i] if e != null else {}
-		Development.after_fight(w, f, float(st.get("head", 0.5)), float(st.get("body", 0.2)), float(st.get("legs", 0.2)), float(st.get("cut", 0.0)), res_code == "D" and method in ["KO", "TKO"])
+		Health.after_fight(w, f, b, st, res_code, method, int(res.get("round", b.rounds)), float(res.get("time", 300.0)))
 		var tot: Dictionary = st.get("total", {})
 		var grappled := float(tot.get("ctrl", 0.0)) + float(e.s[1 - i]["total"].get("ctrl", 0.0) if e != null else 0.0) > 120.0
 		FighterGenerator.battle_marks(f, w.rng, float(st.get("cut", 0.0)), res_code == "D" and method in ["KO", "TKO"], grappled)
@@ -407,6 +408,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Combate.week(w)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
 	Assistant.run(w)
+	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
+	Decisions.week(w)
+	Health.notify_free(w)
 	Inbox.scan(w)
 
 

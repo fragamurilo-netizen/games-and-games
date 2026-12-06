@@ -25,6 +25,7 @@ const CARD_WEEKS := 6
 const CATS := {
 	"luta": "Lutas", "equipe": "Equipe", "contrato": "Contratos", "olheiro": "Olheiro", "financas": "Finanças",
 	"noite": "Noites", "tv": "TV", "cinturao": "Cinturões", "temporada": "Temporada", "mundo": "Mundo",
+	"decisao": "Decisões",
 }
 const NEWS_TITLES := {
 	"equipe": "Sua academia", "organizacao": "Sua organização", "olheiro": "Relatório do olheiro", "marco": "Marco de carreira",
@@ -204,6 +205,12 @@ static func _manager(w: GameWorld) -> Array:
 			"Responda nesta semana ou ela expira." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")]
 		out.append(_c("offer:%d" % int(o["id"]), "luta", _org_of(ev), "%s: %s × %s" % [head, f.short_name(), opp.short_name()], text,
 			[f.id, opp.id], "offer", {"id": int(o["id"])}, 92 if left <= 0 else (88 if belt or interim else 80)))
+	# Decisões com prazo (tratamento, concussão, antidoping, categoria, comissão, contrato).
+	for d: Dictionary in w.decisions:
+		var left := int(d["due"]) - w.week
+		var fid := int(d["f"])
+		out.append(_c("dec:%d" % int(d["id"]), "decisao", Decisions.sender(w, d), String(d["t"]),
+			"%s %s" % [String(d["x"]), Decisions.due_text(w, d)], [fid] if fid >= 0 else [], "decision", {"id": int(d["id"])}, 94 if left <= 0 else 84))
 	if mine.is_empty() and not by["contratacoes"]:
 		out.append(_c("vazio", "equipe", "Academia", "Sua academia ainda não tem lutadores",
 			"Amadores custam pouco e aceitam fácil. Profissionais rendem bolsas maiores, mas querem uma academia com nome.", [], "market", {}, 85))
@@ -241,6 +248,12 @@ static func _manager(w: GameWorld) -> Array:
 				"A liga sinalizou a disputa contra %s. Vale esperar a proposta em vez de aceitar outra luta." % (champ.short_name() if champ != null else "o campeão"),
 				[f.id], "fighter", {"id": f.id}, 45))
 		var idle := w.week - f.last_fight_week
+		# Terminou (ou está terminando) o descanso: já pode marcar a próxima luta.
+		if f.bout_id < 0 and f.last_fight_week >= 0 and idle < IDLE_WEEKS and not with_offer.has(f.id) and not by["propostas"] and Matchmaker.bookable(w, f):
+			var from := Matchmaker.free_from(w, f)
+			out.append(_c("livre:%d:%d" % [f.id, f.last_fight_week], "luta", "Comissão técnica", "%s já pode marcar luta" % f.short_name(),
+				("Livre para lutar já. " if from <= w.week + 1 else "Livre para lutar a partir de %s. " % GameWorld.week_short(from)) + "Aceite uma proposta ou desafie alguém pelo ranking.",
+				[f.id], "fighter", {"id": f.id}, 52))
 		if f.bout_id < 0 and f.available() and not with_offer.has(f.id) and not by["propostas"] and idle >= IDLE_WEEKS and Matchmaker.ready_to_book(w, f, 0):
 			var never := f.last_fight_week < 0
 			out.append(_c("parado:%d" % f.id, "luta", "Comissão técnica", "%s ainda não tem luta marcada" % f.short_name() if never else "%s está sem luta há %d semanas" % [f.short_name(), idle],

@@ -270,6 +270,12 @@ func _agenda(w: GameWorld, mine: Array, pending: Array) -> Array:
 		if not f.injury.is_empty():
 			items.append({"week": w.week + int(f.injury["weeks"]), "title": "%s volta da lesão" % f.short_name(), "text": String(f.injury["name"]),
 				"cb": func(): UIManager.push("fighter", {"id": fid})})
+		elif b == null and not Matchmaker.bookable(w, f):
+			# Descansando: o dia em que a luta seguinte já pode ser marcada.
+			var free := Matchmaker.free_from(w, f)
+			items.append({"week": maxi(w.week + 1, free - Matchmaker.BOOK_AHEAD), "title": "%s pode marcar luta" % f.short_name(),
+				"text": "Livre para lutar a partir de %s" % GameWorld.week_short(free), "color": UIColors.GREEN,
+				"cb": func(): UIManager.push("fighter", {"id": fid})})
 	for j: Dictionary in Scouting.jobs(w):
 		var sf := w.fighter(int(j["id"]))
 		if sf != null:
@@ -303,7 +309,7 @@ func _team_strip(w: GameWorld, mine: Array) -> Control:
 	var tiles: Array = []
 	for f: Fighter in order:
 		var fid := f.id
-		var line := "Livre"
+		var line := "Pode marcar luta"
 		var col := UIColors.GREEN
 		var b := Camp.bout_of(w, f)
 		if not f.injury.is_empty():
@@ -312,10 +318,13 @@ func _team_strip(w: GameWorld, mine: Array) -> Control:
 		elif b != null:
 			line = "Luta " + DashKit.short_when(w, b.week)
 			col = UIColors.TEXT
-		elif f.suspension > 0:
+		elif int(f.dope.get("left", 0)) > 0:
+			line = "Antidoping · %d sem." % int(f.dope["left"])
+			col = UIColors.RED
+		elif f.suspension > 0 and not Matchmaker.bookable(w, f):
 			line = "Suspenso · %d sem." % f.suspension
 			col = UIColors.ORANGE
-		elif not Matchmaker.ready_to_book(w, f, 0):
+		elif not Matchmaker.bookable(w, f):
 			line = "Descansando"
 			col = UIColors.MUTED
 		var tone := Morale.tone(f)

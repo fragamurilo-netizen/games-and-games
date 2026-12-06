@@ -24,8 +24,46 @@ static func rest_weeks(f: Fighter) -> int:
 	return base
 
 
+## Primeira semana em que o lutador pode lutar: o descanso da última luta (ver Health), a
+## suspensão médica, a lesão (mais duas semanas para voltar a treinar) e a suspensão do antidoping.
+static func free_from(w: GameWorld, f: Fighter) -> int:
+	if f == null or f.retired:
+		return 1 << 30
+	var wk := w.week
+	if f.rest_until > -900:
+		wk = maxi(wk, f.rest_until)
+	elif not f.history.is_empty():
+		# Save de antes do descanso inteligente: a regra antiga.
+		wk = maxi(wk, f.last_fight_week + rest_weeks(f))
+	if f.suspension > 0:
+		wk = maxi(wk, w.week + f.suspension)
+	if not f.injury.is_empty():
+		wk = maxi(wk, w.week + int(f.injury.get("weeks", 1)) + 2)
+	wk = maxi(wk, Doping.free_week(w, f))
+	return wk
+
+
+## Pode lutar na semana `week` (e não tem luta marcada)?
+static func can_fight_on(w: GameWorld, f: Fighter, week: int) -> bool:
+	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week
+
+
+## Janela de marcação: as noites fecham o card de três a nove semanas antes.
+const BOOK_AHEAD := 9
+
+
+## Já pode marcar a próxima luta? (Sem luta marcada, sem lesão séria e com data livre dentro da
+## janela de marcação: a luta fica para depois do descanso.)
+static func bookable(w: GameWorld, f: Fighter) -> bool:
+	if f == null or f.retired or f.bout_id >= 0:
+		return false
+	if not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2:
+		return false
+	return free_from(w, f) <= w.week + BOOK_AHEAD
+
+
 static func ready_to_book(w: GameWorld, f: Fighter, margin: int = 0) -> bool:
-	return f.available() and w.week + margin - f.last_fight_week >= rest_weeks(f) and f.condition >= 70.0
+	return f != null and f.injury.is_empty() and can_fight_on(w, f, w.week + margin)
 
 
 ## Bolsa pela camada, pelo ranking e pela fama: {show, win}.
@@ -116,6 +154,9 @@ static func book_cpu(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired or w.is_user_fighter(f) or not f.is_pro():
 			continue
+		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
+		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
+			continue
 		if not ready_to_book(w, f, 3):
 			continue
 		var tier := Rankings.tier_of(w, f)
@@ -156,11 +197,14 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	# Quem está parado há mais tempo luta primeiro (com um pouco de sorte no meio).
 	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
 	var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
+	if not can_fight_on(w, fa, ev.week):
+		pool.erase(fa)
+		return true
 	var ra := w.rank_of(fa)
 	var best: Fighter = null
 	var best_d := 9999.0
 	for fb: Fighter in pool:
-		if not can_face(w, fa, fb):
+		if not can_face(w, fa, fb) or not can_fight_on(w, fb, ev.week):
 			continue
 		var rb := w.rank_of(fb)
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
@@ -261,6 +305,19 @@ static func _title_fights(w: GameWorld) -> void:
 				break
 
 
+## O primeiro da fila espera a disputa em vez de arriscar a vaga noutra luta, quando o campeão
+## (ou o interino) vai poder defender logo.
+static func waiting_shot(w: GameWorld, f: Fighter) -> bool:
+	if w.rank_of(f) != 1 or Titles.booked(w, f.division) != null:
+		return false
+	var champ := w.fighter(int(w.champions.get(f.division, -1)))
+	if champ == null:
+		return false
+	var it := Titles.interim_of(w, f.division)
+	var holder := it if it != null and it.id != f.id else champ
+	return free_from(w, holder) <= w.week + 16 and can_face(w, f, holder)
+
+
 static func _title_booked(w: GameWorld, div: String) -> bool:
 	return Titles.booked(w, div) != null
 
@@ -315,7 +372,7 @@ static func user_offers(w: GameWorld) -> void:
 	if team == null:
 		return
 	for f: Fighter in w.user_fighters():
-		if not ready_to_book(w, f, 2):
+		if not bookable(w, f):
 			continue
 		var mine := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
 		if mine.size() >= 2:
@@ -385,7 +442,8 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03][r] + Rivalry.heat(w, f, champ) * 0.004
 	if opp == null or w.rng.randf() >= chance:
 		return {}
-	var evs := Calendar.open_events(w, 2, w.week + 5, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e))
+	var from := maxi(w.week + 5, maxi(free_from(w, f), free_from(w, opp)))
+	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e))
 	if evs.is_empty():
 		return {}
 	var ev: FightEvent = evs[0]
@@ -412,7 +470,7 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null) 
 		tier = 0
 	elif w.rng.randf() < 0.15 and tier < 2:
 		tier += 1 # chance de subir de nível
-	var evs := Calendar.open_events(w, tier, w.week + 3, w.week + 9)
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9)
 	if evs.is_empty():
 		return {}
 	var ev: FightEvent = evs[w.rng.randi_range(0, mini(evs.size() - 1, 3))]
@@ -425,7 +483,7 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null) 
 				continue
 			if w.rank_of(o) == 0:
 				continue # o campeão só luta valendo o cinturão (ver _belt_offer)
-			if not ready_to_book(w, o, 2) or not can_face(w, f, o):
+			if not o.injury.is_empty() or not can_fight_on(w, o, ev.week) or not can_face(w, f, o):
 				continue
 			var ro := w.rank_of(o)
 			var gap := absf(float(r if r >= 0 else 999) - float(ro if ro >= 0 else 999))
@@ -455,9 +513,9 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	w.offers.erase(offer)
 	if f == null or o == null or ev == null:
 		return "A proposta não vale mais."
-	if not f.available():
+	if f.bout_id >= 0 or not f.injury.is_empty() or not can_fight_on(w, f, ev.week):
 		return "%s não está disponível." % f.short_name()
-	if not o.available():
+	if o.bout_id >= 0 or not o.injury.is_empty() or not can_fight_on(w, o, ev.week):
 		return "%s já fechou outra luta. A proposta caiu." % o.display_name()
 	if ev.bouts.size() >= ev.slots or ev.done:
 		return "O card da %s fechou. A proposta caiu." % ev.name
@@ -486,11 +544,11 @@ static func challenge_block_reason(w: GameWorld, mine: Fighter, target: Fighter)
 		return "%s se aposentou." % target.display_name()
 	if w.is_user_fighter(target):
 		return "Os dois são da sua equipe."
-	if not mine.available():
+	if mine.bout_id >= 0 or (not mine.injury.is_empty() and int(mine.injury.get("weeks", 0)) > 2):
 		return "%s não está disponível (luta marcada, lesão ou suspensão)." % mine.short_name()
-	if not ready_to_book(w, mine, 4):
-		return "%s ainda precisa descansar antes de outra luta." % mine.short_name()
-	if not target.available():
+	if not bookable(w, mine):
+		return "%s ainda precisa descansar: pode lutar a partir de %s." % [mine.short_name(), GameWorld.week_short(free_from(w, mine))]
+	if target.bout_id >= 0 or not target.injury.is_empty() or free_from(w, target) > w.week + 10:
 		return "%s já tem luta marcada ou está machucado." % target.display_name()
 	if not mine.is_pro():
 		return "Amador não desafia: precisa estrear com uma proposta do circuito regional."
@@ -563,7 +621,7 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 	var tier := maxi(Rankings.tier_of(w, mine), Rankings.tier_of(w, target))
 	if title or interim:
 		tier = 2
-	var evs := Calendar.open_events(w, tier, w.week + 4, w.week + 10)
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 4, maxi(free_from(w, mine), free_from(w, target))), w.week + 10)
 	if title or interim:
 		evs = evs.filter(func(e: FightEvent) -> bool: return not _has_main(w, e))
 	if evs.is_empty():

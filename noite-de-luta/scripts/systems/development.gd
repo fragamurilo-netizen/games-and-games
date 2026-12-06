@@ -50,18 +50,8 @@ static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
 	var gain := 7.0 + (physio + fisico) / 40.0 + Facilities.recovery_bonus(team)
 	var cap := 100.0 if f.injury.is_empty() else 80.0
 	f.condition = minf(cap, f.condition + gain)
-	if f.suspension > 0:
-		f.suspension -= 1
-	if not f.injury.is_empty():
-		var wk := int(f.injury["weeks"]) - 1
-		if w.rng.randf() < physio / 250.0 + Facilities.heal_chance(team):
-			wk -= 1
-		if wk <= 0:
-			if w.is_user_fighter(f):
-				w.add_news("equipe", "%s está recuperado de: %s." % [f.display_name(), String(f.injury["name"]).to_lower()], [f.id])
-			f.injury = {}
-		else:
-			f.injury["weeks"] = wk
+	# Lesão, sequela, recaída e suspensão médica (ver Health).
+	Health.recover(w, f, team)
 
 
 ## Potencial por habilidade. Técnica, velocidade e força não caminham todas até o mesmo teto.
@@ -110,17 +100,12 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		if p >= 1.0 and f.a(k)+1.0 <= ceiling:
 			f.attrs[k] = f.a(k) + 1.0
 			p -= 1.0
+			Evolution.note(w, f, k, 1.0, "camp" if camp_k < 1.0 else "treino")
 		f.progress[k] = minf(p,0.99) if room<1.0 else p
 	if intensity == 2:
 		f.condition = maxf(55.0, f.condition - 3.0)
-	# Lesão de treino
-	var physio := team.staff_quality("fisio") if team != null else 30.0
-	var risk: float = [0.0015, 0.004, 0.011][intensity] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
-	if w.rng.randf() < risk:
-		# Quase sempre é coisa pequena; uma em seis é séria (ombro ou joelho, meses fora).
-		var pool := [4, 5] if w.rng.randf() < 0.16 else [6, 7, 1, 3]
-		var inj: Array = INJURIES[pool[w.rng.randi_range(0, pool.size() - 1)]]
-		injure(w, f, String(inj[0]), w.rng.randi_range(int(inj[1]), int(inj[2])), "no treino")
+	# Lesão de treino (ver Health).
+	Health.training_injury(w, f, team, intensity)
 
 
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
@@ -129,46 +114,20 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 		return
 	for k: String in ["velocidade", "cardio", "forca", "queixo", "potencia", "movimentacao"]:
 		if w.rng.randf() < over * 0.012:
-			f.attrs[k] = maxf(15.0, f.a(k) - 1.0)
+			var b0 := f.a(k)
+			f.attrs[k] = maxf(15.0, b0 - 1.0)
+			Evolution.note(w, f, k, f.a(k) - b0, "idade")
 	if over > 3:
 		for k: String in ["maos", "chutes", "defesa", "def_queda", "queda"]:
 			if w.rng.randf() < (over - 3) * 0.004:
-				f.attrs[k] = maxf(15.0, f.a(k) - 1.0)
+				var b1 := f.a(k)
+				f.attrs[k] = maxf(15.0, b1 - 1.0)
+				Evolution.note(w, f, k, f.a(k) - b1, "idade")
 
 
 static func injure(w: GameWorld, f: Fighter, name: String, weeks: int, where: String) -> void:
-	f.injury = {"name": name, "weeks": weeks}
-	f.condition = minf(f.condition, 70.0)
-	Morale.bump(w, f, -4.0, "Lesão %s" % where)
-	var b := w.bout(f.bout_id)
-	var ev := w.event(b.event_id) if b != null else null
-	if b != null and b.status == "marcada" and b.week - w.week < weeks + 1 and w.is_president() and ev != null and ev.tier == 2 and not ev.closed:
-		if not FightWeek.has_incident(w, b.id):
-			FightWeek.injury(w, b, f, name, where)
-	elif b != null and b.status == "marcada" and b.week - w.week < weeks + 1:
-		Career.cancel_bout(w, b, "%s se machucou %s (%s)" % [f.display_name(), where, name.to_lower()])
-	elif w.is_user_fighter(f):
-		w.add_news("equipe", "%s se machucou %s: %s, %d semanas fora." % [f.display_name(), where, name.to_lower(), weeks], [f.id], true)
-
-
-## Lesão depois da luta, pelo dano que levou.
-static func after_fight(w: GameWorld, f: Fighter, head: float, body: float, legs: float, cut: float, lost_by_ko: bool) -> void:
-	var dmg := head + body * 0.6 + legs * 0.5
-	f.condition = clampf(f.condition - 18.0 - dmg * 14.0, 20.0, 100.0)
-	f.wear += head * 0.5
-	if lost_by_ko:
-		f.suspension = maxi(f.suspension, w.rng.randi_range(6, 10))
-	var p := clampf(dmg * 0.12 + (0.3 if cut > 0.6 else 0.0), 0.0, 0.6)
-	if w.rng.randf() < p:
-		var pool := [0, 1, 3, 2, 6] if cut <= 0.6 else [0, 0, 1]
-		# De vez em quando a luta cobra caro: ombro ou joelho, meses fora (é daí que nasce o
-		# cinturão interino quando o machucado é o campeão).
-		if cut <= 0.6 and w.rng.randf() < 0.24:
-			pool = [4, 5]
-		var inj: Array = INJURIES[pool[w.rng.randi_range(0, pool.size() - 1)]]
-		f.injury = {"name": inj[0], "weeks": w.rng.randi_range(int(inj[1]), int(inj[2]))}
-		if w.is_user_fighter(f):
-			w.add_news("equipe", "%s saiu da luta com %s: %d semanas de recuperação." % [f.display_name(), String(inj[0]).to_lower(), int(f.injury["weeks"])], [f.id])
+	# A lesão pelo nome de antes: quem cuida agora é a Saúde (parte do corpo e tratamento).
+	Health.injure(w, f, Health.key_of(name), where, weeks)
 
 
 ## Mensal: aposentadorias, troca de categoria e a nova safra de amadores.
