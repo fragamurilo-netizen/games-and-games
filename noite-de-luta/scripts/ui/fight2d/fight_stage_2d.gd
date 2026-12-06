@@ -188,7 +188,7 @@ const CONTACT := {
 ## penetração, a cabeça encosta no peito, os braços fecham atrás dos joelhos e as pernas empurram.
 const TD_KIND := {"duas_pernas": "double", "baiana": "double", "corpo": "double", "levantamento": "double", "single": "single",
 	"single_baixa": "single", "ankle_pick": "single", "quadril": "throw", "seoi": "throw", "uchi_mata": "throw", "harai": "throw",
-	"pegada_cinto": "throw", "trip": "throw"}
+	"pegada_cinto": "throw", "trip": "reap"}
 const TD_DOUBLE_A := [[0.0, {}], [0.12, {"crouch": 0.55, "torso": 28.0, "head": -6.0, "La_s": 62.0, "La_e": 95.0, "Ra_s": 56.0, "Ra_e": 105.0}],
 	[0.3, {"crouch": 0.95, "torso": 50.0, "head": -16.0, "Ll_h": 72.0, "Ll_k": 138.0, "Rl_h": -52.0, "Rl_k": 28.0, "na_s": 88.0, "na_e": 18.0, "fa_s": 82.0, "fa_e": 24.0}],
 	[0.48, {"crouch": 0.75, "torso": 64.0, "head": -22.0, "Ll_h": 52.0, "Ll_k": 100.0, "Rl_h": -64.0, "Rl_k": 8.0, "na_s": 84.0, "na_e": 30.0, "fa_s": 80.0, "fa_e": 34.0, "x": 0.5}],
@@ -207,6 +207,19 @@ const TD_SINGLE_D := [[0.0, {}], [0.26, {"Ll_h": 40.0, "Ll_k": 50.0}],
 	[0.38, {"Ll_h": 88.0, "Ll_k": 40.0, "Rl_h": -6.0, "Rl_k": 6.0, "torso": -14.0, "na_s": 110.0, "na_e": 40.0, "fa_s": 70.0, "fa_e": 30.0, "head": 8.0}],
 	[0.5, {"Ll_h": 100.0, "Ll_k": 20.0, "torso": -20.0, "rot": 55.0, "y": 0.08, "na_s": 150.0, "na_e": 30.0, "fa_s": 130.0, "fa_e": 40.0, "head": 20.0}],
 	[1.0, {"rot": 60.0}]]
+## Calço por fora (o-soto-gari, o "trip" do MMA): de frente para o outro, uma mão no peito e a
+## outra na nuca, a perna da frente passa por fora da perna dele e varre para trás enquanto o
+## tronco empurra; quem leva cai de costas, a perna varrida subindo.
+const TD_REAP_A := [[0.0, {}], [0.14, {"La_s": 96.0, "La_e": 34.0, "Ra_s": 88.0, "Ra_e": 60.0, "torso": 12.0, "crouch": 0.12}],
+	[0.28, {"crouch": 0.18, "torso": 16.0, "head": 6.0, "Ll_h": 55.0, "Ll_k": 50.0, "Rl_h": -18.0, "Rl_k": 20.0, "La_s": 100.0, "La_e": 20.0, "Ra_s": 84.0, "Ra_e": 70.0, "tw": 14.0, "x": 0.2}],
+	[0.4, {"crouch": 0.22, "torso": 34.0, "head": 10.0, "Ll_h": -38.0, "Ll_k": 14.0, "Rl_h": 12.0, "Rl_k": 24.0, "La_s": 108.0, "La_e": 8.0, "Ra_s": 74.0, "Ra_e": 60.0, "tw": 20.0, "x": 0.5}],
+	[0.5, {"crouch": 0.45, "torso": 48.0, "head": 14.0, "Ll_h": 12.0, "Ll_k": 60.0, "Rl_h": -30.0, "Rl_k": 30.0, "La_s": 90.0, "La_e": 30.0, "x": 0.7}],
+	[1.0, {"crouch": 0.45, "torso": 48.0, "x": 0.7}]]
+const TD_REAP_D := [[0.0, {}], [0.16, {"La_s": 90.0, "La_e": 50.0, "Ra_s": 80.0, "Ra_e": 60.0}],
+	[0.32, {"torso": -10.0, "head": 8.0, "Ll_h": 30.0, "Ll_k": 10.0, "Rl_h": -10.0, "Rl_k": 30.0, "na_s": 110.0, "na_e": 40.0, "fa_s": 100.0, "fa_e": 50.0}],
+	[0.42, {"torso": -26.0, "head": 20.0, "rot": 36.0, "y": 0.05, "Ll_h": 70.0, "Ll_k": 10.0, "Rl_h": 20.0, "Rl_k": 30.0, "na_s": 118.0, "na_e": 40.0, "fa_s": 108.0, "fa_e": 50.0}],
+	[0.5, {"torso": -10.0, "head": 26.0, "rot": 76.0, "y": 0.1, "Ll_h": 80.0, "Ll_k": 20.0, "Rl_h": 60.0, "Rl_k": 40.0, "na_s": 124.0, "na_e": 50.0, "fa_s": 112.0, "fa_e": 60.0}],
+	[1.0, {"rot": 76.0}]]
 ## Projeções de judô (já de costas): o quadril desce abaixo do quadril do outro, a mão da manga puxa
 ## por cima e a da gola empurra; no uchi mata a perna sobe entre as pernas dele; no seoi o ombro
 ## entra embaixo do braço e o corpo dobra todo; no trip a perna passa por trás e varre.
@@ -1003,10 +1016,10 @@ func _animate_ref(dt: float) -> void:
 	# Fora da linha dos golpes: um passo e meio além de quem está mais perto dele, do lado do
 	# centro do octógono (o árbitro de verdade nunca fica colado nas costas de um lutador).
 	var half := absf(r1.px - r0.px) * 0.5
-	var off := (half + 3.0) * (1.0 if mid < 0.0 else -1.0)
+	var off := (half + 3.8) * (1.0 if mid < 0.0 else -1.0)
 	var pos := String(st.get("pos", "solto"))
 	var p := _relaxed(ref)
-	p.merge({"na_s": 28.0, "na_e": 62.0, "fa_s": 22.0, "fa_e": 68.0, "crouch": 0.14, "torso": 9.0}, true)
+	p.merge({"na_s": 22.0, "na_e": 44.0, "fa_s": 16.0, "fa_e": 50.0, "crouch": 0.14, "torso": 9.0}, true)
 	var tx := mid + off
 	var type := String(_act.get("type", ""))
 	var pa := float(_act.get("p", 0.0))
@@ -2850,6 +2863,10 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 			"single":
 				_ik.append({"who": who, "gr": ["A", "na", "D", dl + "l_kn", 0.3, 0.1, -1.0], "e": ea, "w": gw, "direct": true})
 				_ik.append({"who": who, "gr": ["A", "fa", "D", dl + "l_kn", 0.05, -0.4, -1.0], "e": ea, "w": gw, "direct": true})
+			"reap":
+				gw = smoothstep(0.06, 0.16, p) * (1.0 - smoothstep(0.42, 0.5, p))
+				_ik.append({"who": who, "gr": ["A", "na", "D", "chest", 0.0, 0.0, -1.0], "e": ea, "w": gw, "direct": true})
+				_ik.append({"who": who, "gr": ["A", "fa", "D", "nape", 0.0, 0.0, -1.0], "e": ea, "w": gw, "direct": true})
 			_:
 				gw = smoothstep(0.08, 0.18, p)
 				_ik.append({"who": who, "gr": ["A", "na", "D", "nape", 0.0, 0.0, -1.0], "e": ea, "w": gw, "direct": true})
@@ -2859,6 +2876,10 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 				pxs[a] = float(pxs[d]) - da * lerpf(3.6, 1.25, smoothstep(0.08, 0.3, p))
 				_keyed(pa, ra, float(dirs[a]), TD_DOUBLE_A, p)
 				_keyed(pd, rd, dd, TD_DOUBLE_D, p)
+			"reap":
+				pxs[a] = float(pxs[d]) - da * lerpf(3.4, 1.35, smoothstep(0.06, 0.28, p))
+				_keyed(pa, ra, float(dirs[a]), TD_REAP_A, p)
+				_keyed(pd, rd, dd, TD_REAP_D, p)
 			"single":
 				pxs[a] = float(pxs[d]) - da * lerpf(3.6, 1.5, smoothstep(0.08, 0.3, p))
 				_keyed(pa, ra, float(dirs[a]), TD_SINGLE_A, p)
@@ -2874,6 +2895,18 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 				var keys: Array = TD_THROW_A.get(td, TD_THROW_A["quadril"])
 				_keyed(pa, ra, float(dirs[a]), keys, p)
 				_keyed(pd, rd, dd, TD_THROW_D, p)
+		return
+	if not ok and kind == "reap" and not dirs.is_empty():
+		# Calço que não entra: a perna passa, ele tira a perna de trás e os dois se soltam.
+		var back := 1.0 - smoothstep(0.34, 0.75, p)
+		var tmp := pa.duplicate()
+		_keyed(tmp, rigs[a], float(dirs[a]), TD_REAP_A, minf(p, 0.3))
+		for k2: String in tmp:
+			pa[k2] = lerpf(float(pa.get(k2, 0.0)), float(tmp[k2]), back)
+		pxs[a] = float(pxs[d]) - da * lerpf(3.4, 1.6, smoothstep(0.06, 0.28, p) * back)
+		var dodge := smoothstep(0.2, 0.32, p) * back
+		_mix(pd, _resolve(rigs[d], float(dirs[d]), {"Ll_h": -4.0, "Ll_k": 34.0, "torso": 8.0}), dodge)
+		_add(pd, {"x": -0.35}, dodge)
 		return
 	if ok and kind == "throw" and p >= 0.5 and not bool(_act.get("snap", false)):
 		# A queda em si é um corte seco (tranco, poeira, clarão): ninguém gira ao contrário no ar.

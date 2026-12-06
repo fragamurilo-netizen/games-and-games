@@ -12,6 +12,14 @@
 
 **Simulação por estilo.** Por cima com plano de bater, quem está nas costas ou montado tenta a finalização (o mata-leão do wrestler de controle): as vitórias por finalização do wrestling foram de 5% para 15%. Muay thai defende melhor a queda (`def_queda` 3 → 7, potência 5 → 6) e passou de 39% para 43% de aproveitamento; jiu-jitsu ganhou queda 3, por cima 7, `def_queda` -1 e a guarda raspa mais (`_sweep` + 0,06 × traço `guard`): de 40% para 44%. Geral (`fight_soak` 3.600 lutas): KO 19%, TKO 9%, finalização 20%, decisão 50%, empate 2%.
 
+**Pernas tortas** (o dono mandou recortes do caratê e do taekwondo). Duas causas: os pés só podiam ficar a 1,35 U do quadril (`_foot_fk` e o alcance da perna em `joints`), então nas bases largas os pés eram puxados para perto e os joelhos arqueavam; e a perna de trás, mais curta que a da frente na pose, era esticada até a lona pelo IK. Agora o limite é `Rig2D.FOOT_SPAN` (1,85 U, base de uns 3,5 cabeças) e `Rig2D._level_rear` acerta o joelho de trás de cada guarda para o pé chegar à lona com o calcanhar um pouco levantado.
+
+**Calço por fora** (`TD_REAP_A/D`, tipo `reap` em `TD_KIND`). O "trip" era desenhado como projeção de judô (de costas para o outro). Agora é o o-soto: de frente, mão no peito e na nuca, a perna passa por fora e varre; quem leva cai de costas com a perna varrida subindo. O calço que não entra também tem desenho (a perna passa, o outro tira a perna). Caso `calco` na `fight_strip` e na `feet_scan`.
+
+**Lutadoras na luta.** Nunca têm barba no boneco (a mudança de visual em `Development` sorteava barba para lutadora também; avisado à frente dos retratos). Braço mais fino (`Body3D.arm_scale` × 0,83), costas e dorsal mais finas, quadril e glúteo mais cheios (`Body3D.torso_row`), ombro mais estreito (`chest_k` × 0,95), panturrilha menos saltada e definição muscular mais leve. `tools/fem_fight_sheet.gd` desenha quatro lutadoras grandes.
+
+**Borda macia.** O Compatibility não tem MSAA no 2D; cada contorno de membro e do tronco ganhou uma faixa fina que vai do tom do contorno ao transparente (`Rig2D._feather`), o que tira o serrilhado das pernas e braços na diagonal.
+
 **Ferramentas.** `tools/guards_sheet.gd` desenha as 14 guardas lado a lado (`--fem` para lutadoras). `.github/workflows/apk-noite-de-luta-1.22.1.yml` gera o APK deste branch.
 
 **Verificação.** 242 scripts sem erro; `feet_scan` 19.684 quadros, zero pés para trás; `fight_consistency` 144 pares idênticos; `world_sim` 52 semanas.

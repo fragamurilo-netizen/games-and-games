@@ -32,6 +32,10 @@ var hand_size := 1.0
 var foot_size := 1.0
 ## Raio do joelho (apoio na lona) e quanto a ponta do pé cai com a perna no ar, em graus.
 const KNEE_R := 0.2
+## Quanto cada pé pode ficar à frente ou atrás do quadril (U). A base de luta de verdade tem os pés
+## a uns 3,5 cabeças um do outro (a do caratê, mais); com 1,35 os pés das bases largas eram puxados
+## para perto e as pernas arqueavam para fora.
+const FOOT_SPAN := 1.85
 const FOOT_DROP := 34.0
 
 var face: Dictionary = {}
@@ -153,6 +157,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
 	if r.fem:
+		# Lutadora nunca tem barba no boneco, mesmo com um "bd" antigo no visual (a mudança de
+		# visual com o tempo sorteava barba para todo mundo).
+		r.beard_kind = HairShape.BD_NONE
+		r.has_beard = false
 		r.bust = float(r.face.get("bust", 0.5))
 		r.waist = float(r.face.get("waist", 0.4))
 		r.hips = float(r.face.get("hips", 0.5))
@@ -180,6 +188,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.leg_k = float(volumes.thigh)/0.36
 	r.chest_k = float(volumes.chest)/0.85
 	r.belly = clampf((float(volumes.waist)-0.64)*1.7,0.0,0.8)
+	if r.fem:
+		# Lutadora: ombro e caixa torácica mais estreitos que os do homem do mesmo peso.
+		r.chest_k *= 0.95
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
 	r.tattoo = int(f.look.get("tt", 0))
@@ -296,7 +307,7 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 ## Cabelo, barba e pescoço a partir do rosto gerado.
 func _read_face() -> void:
 	hair_shape = HairShape.of(int(face.get("style", 1)))
-	beard_kind = HairShape.beard(int(face.get("beard", 0)))
+	beard_kind = HairShape.beard(int(face.get("beard", 0))) if not bool(face.get("fem", false)) else HairShape.BD_NONE
 	has_beard = beard_kind >= HairShape.BD_GOATEE
 	bald = bool(hair_shape["bald"])
 	neck_k = clampf(float(face.get("neck_w", 0.7)) / 0.7, 0.88, 1.25)
@@ -372,7 +383,7 @@ const GUARDS := {
 	"boxe": {"crouch": 0.22, "torso": 15.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
 		"nl_h": 24.0, "nl_k": 18.0, "fl_h": -26.0, "fl_k": 24.0, "tw": -8.0},
 	# Muay thai: alto e de frente, guarda longa na altura da testa, peso na perna de trás.
-	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 96.0, "na_e": 70.0, "fa_s": 72.0, "fa_e": 100.0,
+	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 66.0, "na_e": 84.0, "fa_s": 50.0, "fa_e": 112.0,
 		"nl_h": 21.0, "nl_k": 12.0, "fl_h": -23.0, "fl_k": 6.0, "tw": 22.0},
 	# Kickboxing (e sanda, savate): guarda de boxe mais alta, base mais estreita para chutar.
 	"kick": {"crouch": 0.14, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
@@ -393,8 +404,8 @@ const GUARDS := {
 	"capoeira": {"crouch": 0.3, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
 		"nl_h": 26.0, "nl_k": 30.0, "fl_h": -27.0, "fl_k": 22.0, "tw": 8.0},
 	# Wrestling: base baixa, cabeça erguida à frente dos joelhos, mãos ciscando na frente.
-	"wrestler": {"crouch": 0.5, "torso": 33.0, "head": -16.0, "na_s": 72.0, "na_e": 52.0, "fa_s": 58.0, "fa_e": 70.0,
-		"nl_h": 33.0, "nl_k": 48.0, "fl_h": -22.0, "fl_k": 42.0, "tw": 14.0},
+	"wrestler": {"crouch": 0.4, "torso": 31.0, "head": -16.0, "na_s": 72.0, "na_e": 52.0, "fa_s": 58.0, "fa_e": 70.0,
+		"nl_h": 30.0, "nl_k": 40.0, "fl_h": -24.0, "fl_k": 30.0, "tw": 14.0},
 	# Greco-romana (e laamb): de frente, mãos abertas na altura do peito para o underhook.
 	"greco": {"crouch": 0.3, "torso": 22.0, "head": -6.0, "na_s": 66.0, "na_e": 62.0, "fa_s": 60.0, "fa_e": 68.0,
 		"nl_h": 20.0, "nl_k": 28.0, "fl_h": -21.0, "fl_k": 28.0, "tw": 24.0},
@@ -420,7 +431,31 @@ func _stance_raw() -> Dictionary:
 	var out := {"x": 0.0, "y": 0.0, "rot": 0.0}
 	for k: String in base:
 		out[k] = lerpf(float(base[k]), float((GUARDS["mma"] as Dictionary).get(k, 0.0)), mix)
+	_level_rear(out)
 	return out
+
+
+## Acerta o joelho de trás para o pé de trás chegar à lona sozinho, com o calcanhar um pouco
+## levantado (como na base de verdade). Sem isto, a perna mais curta era puxada até o chão e o
+## joelho da frente arqueava. Mesmas contas de `_joints_at` (o crouch dobra os dois joelhos).
+static func _level_rear(p: Dictionary) -> void:
+	var cr := float(p.get("crouch", 0.0))
+	var fh := deg_to_rad(float(p["nl_h"]) + cr * 28.0)
+	var fs := deg_to_rad(float(p["nl_h"]) + cr * 28.0 - float(p["nl_k"]) - cr * 55.0)
+	var height := cos(fh) + cos(fs)
+	# O calcanhar de trás levantado vale uns 0,25 U (0,13 do comprimento da coxa).
+	var target := height - 0.13
+	var rh_deg := float(p["fl_h"]) + cr * 8.0
+	var rh := deg_to_rad(rh_deg)
+	var need := target - cos(rh)
+	if need >= 1.0:
+		# Nem esticada a perna de trás chega: a coxa vem um pouco para baixo do quadril.
+		rh_deg = -rad_to_deg(acos(clampf(target - 1.0, -1.0, 1.0)))
+		p["fl_h"] = rh_deg - cr * 8.0
+		p["fl_k"] = -cr * 40.0 + 4.0
+		return
+	var shin := -rad_to_deg(acos(clampf(need, -1.0, 1.0)))
+	p["fl_k"] = clampf(rh_deg - cr * 40.0 - shin, 2.0, 70.0)
 
 
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
@@ -451,7 +486,7 @@ func _foot_fk() -> Dictionary:
 	var out := {"base": base}
 	for sd: String in ["nl", "fl"]:
 		var an: Vector2 = j[sd + "_an"]
-		out[sd] = [base + clampf(an.x, -1.35 * height_k, 1.35 * height_k), (low - an.y) / height_k]
+		out[sd] = [base + clampf(an.x, -FOOT_SPAN * height_k, FOOT_SPAN * height_k), (low - an.y) / height_k]
 	return out
 
 
@@ -634,7 +669,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				h = (ground_y - an.y) / Uh
 				fwd = maxf(fwd, wp)
 			elif lift <= 0.0 and h > 0.02 and reach > 0.0:
-				var dx := clampf(an.x - hipj.x, -1.35 * Uh, 1.35 * Uh)
+				var dx := clampf(an.x - hipj.x, -FOOT_SPAN * Uh, FOOT_SPAN * Uh)
 				var tgt := an.lerp(Vector2(hipj.x + dx, ground_y - minf(0.3 * h, 0.2) * Uh), reach)
 				var l1 := thigh_length * Uh
 				var l2 := shin_length * Uh
@@ -1029,8 +1064,10 @@ func _prep() -> void:
 		var lbk: PackedFloat32Array = _leg_p[2]
 		for i in lts.size():
 			var kk := 1.0 + (0.03 + 0.1 * hips) * (1.0 - smoothstep(0.6, 1.5, lts[i])) - 0.05 * smoothstep(2.9, 3.4, lts[i])
+			# Panturrilha menos saltada que a do homem.
+			var calf := 1.0 - 0.1 * exp(-pow((lts[i] - 2.5) / 0.35, 2.0))
 			lfr[i] *= kk
-			lbk[i] *= kk + 0.05 * hips * (1.0 - smoothstep(0.1, 0.7, lts[i]))
+			lbk[i] *= (kk + 0.05 * hips * (1.0 - smoothstep(0.1, 0.7, lts[i]))) * calf
 	# Tronco: [y, frente, trás, faixa]. Faixas: 0 calção, 1 cós, 2 pele, 3 top, 4 camisa.
 	var ys: Array = []
 	for row: Array in Body3D.TORSO_TAB:
@@ -1247,6 +1284,7 @@ func _emit_edge(n: int, o: float, col: Color, fade: int, tail: int = 0) -> void:
 		pts[i * 2 + 1] = c - _ns[i] * (_bk[i] + o)
 	if fade <= 0:
 		_push_flat(pts, col)
+		_feather(n, o, col)
 		return
 	var cols := PackedColorArray()
 	cols.resize(n * 2)
@@ -1261,6 +1299,28 @@ func _emit_edge(n: int, o: float, col: Color, fade: int, tail: int = 0) -> void:
 		cols[(n - 1 - i) * 2] = ct
 		cols[(n - 1 - i) * 2 + 1] = ct
 	_push(pts, cols, _flat_uv(n * 2))
+
+
+## Borda macia por fora do contorno: o renderizador do celular (Compatibility) não tem MSAA no 2D,
+## então a beirada de cada membro ganha uma faixa fina que vai do tom do contorno ao transparente.
+## Tira o serrilhado das pernas e dos braços na diagonal sem engrossar o traço.
+func _feather(n: int, o: float, col: Color) -> void:
+	var w := maxf(0.45, o * 0.55)
+	var clear := Color(col.r, col.g, col.b, 0.0)
+	for sgn: float in [1.0, -1.0]:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		pts.resize(n * 2)
+		cols.resize(n * 2)
+		for i in n:
+			var c := _cs[i]
+			var off := (_fr[i] if sgn > 0.0 else _bk[i]) + o
+			var nn := _ns[i] * sgn
+			pts[i * 2] = c + nn * off
+			pts[i * 2 + 1] = c + nn * (off + w)
+			cols[i * 2] = col
+			cols[i * 2 + 1] = clear
+		_push(pts, cols, _flat_uv(n * 2))
 
 
 ## Monta as linhas de um membro de dois ossos (a→b→c). O lado da frente do osso é o do bíceps e
@@ -1478,7 +1538,7 @@ func sit_now() -> bool:
 
 ## Definição muscular: some com barriga, é mais leve nas mulheres e cresce com o braço forte.
 func _def() -> float:
-	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.6 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
+	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
 
 
 func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: float) -> void:
