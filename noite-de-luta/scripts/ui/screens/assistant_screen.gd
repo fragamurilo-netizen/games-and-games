@@ -20,6 +20,9 @@ func refresh() -> void:
 	var c := reset()
 	if not s.is_empty():
 		c.add_child(_profile(w, s, true))
+		var adv := _advice(w)
+		if adv != null:
+			c.add_child(adv)
 		c.add_child(_areas(w, s))
 		var lg := _log(w)
 		if lg != null:
@@ -125,6 +128,43 @@ func _areas(w: GameWorld, s: Dictionary) -> Control:
 
 
 ## O diário: o que ele fez nas últimas semanas, o mais novo primeiro. Erro em vermelho.
+## O que ele recomenda nas áreas que continuam com o jogador (cada linha leva ao lugar certo).
+func _advice(w: GameWorld) -> Control:
+	var lst := Assistant.advice(w)
+	if lst.is_empty():
+		return null
+	var card := UIKit.card("CardHighlight", UITokens.S1)
+	card.add_child(UIKit.label("Recomendações", "Section"))
+	for a: Dictionary in lst:
+		var act := String(a["act"])
+		var arg: Dictionary = a["arg"]
+		var row := UIKit.hbox(8)
+		var l := UIKit.label(String(a["t"]), "Body", true)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		if act != "":
+			var ic := UIKit.icon_rect("forward", 18, UIColors.DIM)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(ic)
+		var cb := Callable()
+		if act != "":
+			cb = func(): _go(act, arg)
+		card.add_child(UIKit.tap_row(row, cb))
+	return UIKit.card_panel(card)
+
+
+static func _go(act: String, arg: Dictionary) -> void:
+	match act:
+		"offer":
+			UIManager.push("offer", {"id": int(arg["id"])})
+		"fighter":
+			UIManager.push("fighter", {"id": int(arg["id"])})
+		"gym":
+			UIManager.switch_area("gym")
+		"market":
+			UIManager.switch_area("market")
+
+
 func _log(w: GameWorld) -> Control:
 	var lst := Assistant.recent(w, 14)
 	if lst.is_empty():
