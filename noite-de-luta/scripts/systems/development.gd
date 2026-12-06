@@ -287,6 +287,7 @@ static func retire(w: GameWorld, f: Fighter) -> void:
 	f.retired_week = w.week
 	var was_champ := int(w.champions.get(f.division, -1)) == f.id
 	if was_champ:
+		Org.record_vacate(w, f.division, f, "se aposentou campeão")
 		w.champions[f.division] = -1
 	var mine := w.is_user_fighter(f)
 	if f.level() >= 70 or mine or was_champ:

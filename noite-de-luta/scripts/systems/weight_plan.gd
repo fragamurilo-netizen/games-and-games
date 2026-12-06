@@ -258,6 +258,7 @@ static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String
 	if div == old or div == "":
 		return ""
 	if int(w.champions.get(old, -1)) == f.id:
+		Org.record_vacate(w, old, f, "mudou de categoria e deixou o cinturão vago")
 		w.champions[old] = -1
 		w.add_news("cinturao", "%s deixa o cinturão dos %s vago para mudar de categoria." % [f.display_name(), Matchmaker.division_name(old, true)], [f.id], true)
 		Titles.promote(w, old)

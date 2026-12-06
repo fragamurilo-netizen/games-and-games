@@ -191,6 +191,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 func _story_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
 	var chips := UIKit.flow(6)
+	# Nome da história feita à mão: lenda aposentada ou ex-campeão que ainda luta.
+	if History.is_legend(w, f) and (f.retired or f.titles_won > 0):
+		chips.add_child(UIKit.pill("Lenda da liga" if f.retired else ("Ex-campeã" if f.is_female() else "Ex-campeão"), UIColors.GOLD, 16))
 	chips.add_child(UIKit.pill(Styles.name(f.base), UIColors.BLUE, 16))
 	var g := Bio.gift(f)
 	if not g.is_empty():

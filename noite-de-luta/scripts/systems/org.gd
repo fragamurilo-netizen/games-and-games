@@ -630,6 +630,19 @@ static func weekly(w: GameWorld) -> void:
 
 
 ## Registra um campeão novo na história do cinturão.
+## O cinturão ficou vago sem luta: a linhagem guarda quando e por quê (`fim`, `fim_w`).
+static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) -> void:
+	var hist: Array = w.title_history.get(div, [])
+	for i in range(hist.size() - 1, -1, -1):
+		var h: Dictionary = hist[i]
+		if String(h.get("how", "")).begins_with("interino,"):
+			continue
+		if int(h.get("id", -1)) == f.id and not h.has("fim_w"):
+			h["fim"] = why
+			h["fim_w"] = w.week
+		return
+
+
 static func record_title(w: GameWorld, div: String, f: Fighter, how: String, ev_name: String) -> void:
 	if not w.title_history.has(div):
 		w.title_history[div] = []

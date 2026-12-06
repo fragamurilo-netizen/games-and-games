@@ -685,6 +685,7 @@ static func _vacate_idle_champions(w: GameWorld) -> void:
 	for div: String in w.champions:
 		var c := w.fighter(int(w.champions[div]))
 		if c != null and (c.retired or w.week - c.last_fight_week > 60) and c.bout_id < 0:
+			Org.record_vacate(w, div, c, "se aposentou campeão" if c.retired else "ficou mais de um ano parado e perdeu o cinturão")
 			w.champions[div] = -1
 			w.add_news("cinturao", "%s fica longe do octógono e perde o cinturão dos %s." % [c.display_name(), Matchmaker.division_name(div, true)], [c.id], true)
 

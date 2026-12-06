@@ -281,6 +281,7 @@ static func release(w: GameWorld, f: Fighter, why: String) -> void:
 	f.promo = {"ex": w.week, "why": why}
 	var mine := w.is_user_fighter(f)
 	if was_champ:
+		Org.record_vacate(w, f.division, f, "saiu da organização e deixou o cinturão vago")
 		w.champions[f.division] = -1
 		Titles.promote(w, f.division)
 	# Luta marcada no UFC cai junto.

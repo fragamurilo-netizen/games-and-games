@@ -72,6 +72,7 @@ func refresh() -> void:
 		UIKit.menu_row("belt", "Cinturões", "", func(): UIManager.push("titles")),
 		UIKit.menu_row("list", "Resultados da semana", "", func(): UIManager.push("results")),
 		UIKit.menu_row("trophy", "Legado", "", func(): UIManager.push("legacy")),
+		UIKit.menu_row("book", "História da liga", "", func(): UIManager.push("history")),
 		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 	]))
 	c.add_child(DashKit.combate_card(w))

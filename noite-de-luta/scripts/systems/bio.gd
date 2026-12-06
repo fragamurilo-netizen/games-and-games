@@ -152,6 +152,10 @@ static func _fill(t: String, f: Fighter, age: int) -> String:
 
 ## De três a cinco frases curtas sobre ele: terra, começo, a vida antes, o que o move, a mania.
 static func lines(w: GameWorld, f: Fighter) -> Array:
+	# Lenda da história feita à mão: a biografia escrita para ela.
+	var hb := History.bio(w, f)
+	if not hb.is_empty():
+		return hb.duplicate()
 	var d := doc()
 	var rng := _rng(f, "vida")
 	var out: Array = []

@@ -220,6 +220,7 @@ static func _overturn(w: GameWorld, f: Fighter, b: Bout) -> void:
 			Org.record_title(w, b.division, o, "devolvido: %s pego no antidoping" % f.display_name(), "")
 			w.add_news("cinturao", "Resultado anulado: o cinturão dos %s volta para %s." % [Matchmaker.division_name(b.division, true), o.display_name()], [o.id, f.id], true)
 		else:
+			Org.record_vacate(w, b.division, f, "teve a vitória anulada no antidoping e o cinturão ficou vago")
 			w.champions[b.division] = -1
 			w.add_news("cinturao", "Resultado anulado: o cinturão dos %s fica vago." % Matchmaker.division_name(b.division, true), [f.id], true)
 			Titles.promote(w, b.division)
@@ -248,6 +249,7 @@ static func _mark_nc(f: Fighter, bout_id: int) -> void:
 ## Suspenso não segura cinturão: o campeão perde o título, o interino também.
 static func _drop_belts(w: GameWorld, f: Fighter) -> void:
 	if int(w.champions.get(f.division, -1)) == f.id:
+		Org.record_vacate(w, f.division, f, "perdeu o cinturão no escritório: suspenso no antidoping")
 		w.champions[f.division] = -1
 		w.add_news("cinturao", "%s perde o cinturão dos %s por causa do antidoping." % [f.display_name(), Matchmaker.division_name(f.division, true)], [f.id], true)
 		Titles.promote(w, f.division)

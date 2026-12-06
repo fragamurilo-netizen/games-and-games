@@ -15,7 +15,8 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(UIKit.menu_group([UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy"))]))
+	c.add_child(UIKit.menu_group([UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),
+		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy"))]))
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		c.add_child(_division(w, div))
@@ -81,4 +82,9 @@ func _division(w: GameWorld, div: String) -> Control:
 			var l := UIKit.label(txt, "Small", true)
 			var hid := int(h.get("id", -1))
 			card.add_child(UIKit.tap_row(l, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid})))
+		if hist.size() > 6:
+			var all := UIKit.button("Todos os %d campeões" % History.reigns(w, div).filter(func(r: Dictionary) -> bool: return int(r["n"]) > 0).size(), "GhostButton",
+				func(): UIManager.push("history", {"tab": "campeoes", "div": div}))
+			all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			card.add_child(all)
 	return UIKit.card_panel(card)

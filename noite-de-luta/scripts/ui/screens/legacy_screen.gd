@@ -46,7 +46,7 @@ func _awards(w: GameWorld, c: VBoxContainer) -> void:
 	if _year < 0 or not years.has(_year):
 		_year = int(years[0])
 	if years.size() > 1:
-		c.add_child(UIKit.scroll_tabs(years.slice(0, 12).map(func(y: int) -> Array: return [str(y), str(y)]), str(_year), func(k: String):
+		c.add_child(UIKit.scroll_tabs(years.map(func(y: int) -> Array: return [str(y), str(y)]), str(_year), func(k: String):
 			_year = int(k)
 			refresh()))
 	for a: Dictionary in w.awards:

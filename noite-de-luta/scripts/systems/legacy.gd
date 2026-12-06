@@ -415,6 +415,9 @@ static func _induct(w: GameWorld, year: int) -> void:
 	var cands: Array = []
 	for f: Fighter in w.fighters.values():
 		if f.retired and not in_hall(w, f.id) and legacy_score(f) >= HOF_MIN and w.week - f.retired_week >= 26:
+			# A turma de antes do jogo já está no Hall pela história (History._hall).
+			if f.retired_week < 0 and History.is_pre_game(w, f):
+				continue
 			cands.append(f)
 	cands.sort_custom(func(x: Fighter, y: Fighter) -> bool: return legacy_score(x) > legacy_score(y))
 	var names: Array = []
@@ -457,6 +460,7 @@ static func _prune(w: GameWorld) -> void:
 		for h: Dictionary in f0.history:
 			keep[int(h.get("opp", -1))] = true
 	LeaguePast.keep_ids(w, keep)
+	History.keep_ids(w, keep)
 	var gone := {}
 	for f: Fighter in w.fighters.values():
 		if not f.retired or keep.has(f.id) or w.week - f.retired_week < PRUNE_AFTER:

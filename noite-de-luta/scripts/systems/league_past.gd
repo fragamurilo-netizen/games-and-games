@@ -83,12 +83,17 @@ static func entry(w: GameWorld, e: Array, f: Fighter) -> Dictionary:
 	var h := PastFights.how(r, String(rk[0]), String(rk[1]), 5 if title else 3)
 	h.merge({"week": wk, "opp": oid, "opp_name": oname, "opp_nation": o.nation if o != null else "", "res": rk[0],
 		"event": event_name(w, wk, title), "tier": 2, "title": title, "bout": -1, "past": true}, true)
+	# Luta da história feita à mão: método, round e golpe da ficha; país de quem só tem nome.
+	History.entry_extra(e, h, me_a)
 	return h
 
 
 ## O nome da noite da liga numa semana de antes do jogo.
 static func event_name(w: GameWorld, wk: int, title: bool) -> String:
 	var short := w.league_short()
+	# Antes do fim de 2023 a numeração das noites numeradas é a da história (o número 1 em 1993).
+	if wk < History.NUM_W0 and (title or wk % 4 == 0):
+		return History.event_name(w, wk)
 	if w.is_president():
 		if title or Org.is_ppv_week(wk):
 			var np := Calendar.num_at(w, "ppv", "", wk)
@@ -139,8 +144,12 @@ static func forget(w: GameWorld, gone: Dictionary) -> void:
 static func rename_lineage(w: GameWorld) -> void:
 	for div: String in w.title_history:
 		for h: Dictionary in w.title_history[div]:
-			if bool(h.get("pre", false)):
+			if bool(h.get("pre", false)) or bool(h.get("hist", false)):
 				h["event"] = event_name(w, int(h["week"]), true)
+	for a: Dictionary in w.awards:
+		for it: Dictionary in a.get("items", []):
+			if it.has("week") and bool(a.get("hist", false)):
+				it["event"] = event_name(w, int(it["week"]), true)
 
 
 # --- Montagem --------------------------------------------------------------------------------
