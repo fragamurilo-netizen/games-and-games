@@ -146,7 +146,8 @@ func _run() -> void:
 	if ring_bout != null:
 		print("ringue: ", w.event(ring_bout.event_id).name)
 		UIManager.push("fight", {"bout": ring_bout.id, "spectator": true})
-		await _frames(150)
+		# Passa a apresentação do locutor: a captura pega a troca de golpes.
+		await _frames(480)
 		await _shot("v%02d_luta_ringue" % n)
 		n += 1
 	if cage_bout != null:
