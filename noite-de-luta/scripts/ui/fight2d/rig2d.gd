@@ -964,7 +964,6 @@ var _mu := PackedVector2Array()
 var _hp_fan := PackedVector2Array()
 var _head_uv := PackedVector2Array()
 var _hp_ring := PackedVector2Array()
-var _jaw_tri := PackedVector2Array()
 var _main_tri := PackedVector2Array()
 var _main_ring := PackedVector2Array()
 var _scalp_uv := PackedVector2Array()
@@ -1177,12 +1176,56 @@ static func _shading() -> RID:
 		var plate := BODY_TEXTURE.get_image()
 		plate.convert(Image.FORMAT_RGBA8)
 		img.blit_rect(plate, Rect2i(Vector2i.ZERO, plate.get_size()), Vector2i(0, 24))
+		# A cabeça não usa o quadro de `body.png`: ele traz mandíbula, pescoço e o fundo riscado do
+		# modelo, que no rosto viravam sombra suja (nas lutadoras, cara de barba). As fileiras
+		# ímpares são das lutadoras.
+		var heads := [_head_shade(false), _head_shade(true)]
+		for row in 10:
+			var hi: Image = heads[row % 2]
+			img.blit_rect(hi, Rect2i(Vector2i.ZERO, hi.get_size()), Vector2i(768, 24 + row * 192))
 		var fibers := FIBER_TEXTURE.get_image()
 		fibers.resize(768, 256, Image.INTERPOLATE_LANCZOS)
 		fibers.convert(Image.FORMAT_RGBA8)
 		img.blit_rect(fibers, Rect2i(Vector2i.ZERO, fibers.get_size()), Vector2i(0, FIBER_Y))
 		_shade_tex = ImageTexture.create_from_image(img)
 	return _shade_tex.get_rid()
+
+
+## Luz da cabeça de perfil no espaço dela (x para a frente, y para cima; u = (x + 1) / 2,15 e
+## v = (1 - y) / 2), como multiplicador da cor da pele dividido por SHADE_MAX. Volume de elipsoide
+## com luz de cima e da frente, que embrulha (o rosto de baixo não cai no escuro), mais a órbita
+## funda, a sobrancelha, a maçã com luz e, nos homens, a bochecha mais seca.
+static func _head_shade(fem_row: bool) -> Image:
+	var w := 64
+	var h := 96
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var light := Vector3(0.35, 0.75, 0.6).normalized()
+	var shadow := Vector3(0.4, 0.33, 0.37)
+	for y in h:
+		var qy := 1.0 - 2.0 * (float(y) + 0.5) / float(h)
+		for x in w:
+			var qx := (float(x) + 0.5) / float(w) * 2.15 - 1.0
+			var ex := (qx - 0.05) / 1.02
+			var ey := qy if qy > 0.0 else qy * (0.82 if fem_row else 0.9)
+			var nz := sqrt(maxf(0.04, 1.0 - ex * ex - ey * ey)) * 1.1
+			var n := Vector3(ex, ey, nz).normalized()
+			var lam := clampf((n.dot(light) + 0.5) / 1.5, 0.0, 1.0)
+			var br := 0.42 + 0.68 * lam
+			var socket := exp(-pow((qx - 0.62) / 0.16, 2.0) - pow((qy - 0.08) / 0.1, 2.0))
+			var brow := exp(-pow((qx - 0.66) / 0.2, 2.0) - pow((qy - 0.27) / 0.06, 2.0))
+			var cheek := exp(-pow((qx - 0.52) / 0.18, 2.0) - pow((qy + 0.08) / 0.08, 2.0))
+			var hollow := exp(-pow((qx - 0.42) / 0.22, 2.0) - pow((qy + 0.36) / 0.12, 2.0))
+			var temple := exp(-pow((qx - 0.35) / 0.2, 2.0) - pow((qy - 0.3) / 0.15, 2.0))
+			br *= (1.0 - (0.08 if fem_row else 0.14) * socket) * (1.0 + 0.06 * brow) * (1.0 + 0.08 * cheek)
+			br *= (1.0 - (0.03 if fem_row else 0.1) * hollow) * (1.0 - 0.05 * temple)
+			var m := Vector3.ONE
+			if br <= 1.0:
+				m = shadow.lerp(Vector3.ONE, clampf((br - 0.3) / 0.7, 0.0, 1.0))
+			else:
+				m = Vector3.ONE.lerp(Vector3(1.32, 1.3, 1.26), minf(1.0, (br - 1.0) * 8.0))
+			img.set_pixel(x, y, Color(m.x / SHADE_MAX, m.y / SHADE_MAX, m.z / SHADE_MAX, 1.0))
+	img.resize(128, 192, Image.INTERPOLATE_BILINEAR)
+	return img
 
 
 ## Tira já montada na passada de contorno: a passada do desenho reaproveita.
@@ -1867,10 +1910,6 @@ static func _skull(deg: float) -> Vector2:
 	return Vector2(0.97 * cos(a) - 0.02, sin(a))
 
 
-## Sombra embaixo da maçã do rosto e da mandíbula.
-const JAW_SHADE := [Vector2(0.72, -0.2), Vector2(0.3, -0.36), Vector2(-0.02, -0.2), Vector2(-0.1, -0.6), Vector2(0.12, -0.78), Vector2(0.5, -0.95), Vector2(0.62, -0.7)]
-
-
 ## Cabeça, cabelo e barba de perfil, uma vez por lutador, já no formato da malha.
 func _prep_head() -> void:
 	_prep_head_shapes()
@@ -1892,15 +1931,9 @@ func _prep_head() -> void:
 		var q := _hp_fan[n]
 		var vy := clampf((1.0 - q.y) * 0.5, 0, 1)
 		var vx := clampf((q.x + 1.0) / 2.15, 0, 1)
-		if fem:
-			# Lutadora: o rosto só usa o crânio liso da textura de luz. Fora dele vêm a mandíbula, o
-			# pescoço e o fundo riscado do modelo, que no rosto dela pareciam barba por fazer.
-			vy = 0.05 + 0.38 * vy
-			vx = 0.06 + 0.7 * vx
 		_head_uv[n] = Vector2((768.5 + vx * 127.0) / ATLAS_W,
 			(24.5 + surface_row * 192.0 + vy * 191.0) / SHADE_H)
 	_hp_ring = _ring_rows(_hp, o)
-	_jaw_tri = _tri_rows(PackedVector2Array(JAW_SHADE))
 	_main_tri = _tri_rows(_hair_main)
 	_main_ring = _ring_rows(_hair_main, o)
 	_hair_colors = _fiber_colors(_main_tri, hair.lightened(0.13))
@@ -2088,11 +2121,9 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var m := fan.size()
 	var cols := PackedColorArray()
 	cols.resize(m)
-	cols.fill(Color(sk.r * 1.26, sk.g * 1.26, sk.b * 1.26))
+	cols.fill(Color(sk.r * SHADE_MAX, sk.g * SHADE_MAX, sk.b * SHADE_MAX))
 	_push(fan, cols, _head_uv)
 	var dk := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36)
-	if not fem:
-		_push_flat(T * _jaw_tri, Color(dk, 0.14))
 	if not _side_tri.is_empty() and not fem:
 		# Só nos homens: na lutadora a sombra da lateral raspada descia pelo rosto como barba.
 		_push_flat(T * _side_tri, Color(hcol, 0.34))
@@ -2103,16 +2134,16 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	# Barba.
 	if not _beard_tri.is_empty():
 		if beard_kind == HairShape.BD_STUBBLE:
-			# Barba por fazer: três camadas cada vez menores, para a borda sumir na pele em vez de
+			# Barba por fazer: cinco camadas cada vez menores, para a borda sumir na pele em vez de
 			# virar uma mancha recortada no queixo.
 			var jc := Vector2(0.55, -0.6)
-			for q in 3:
-				var k := 1.0 - 0.11 * float(q)
+			for q in 5:
+				var k := 1.0 - 0.07 * float(q)
 				var pts := PackedVector2Array()
 				pts.resize(_beard_tri.size())
 				for n in _beard_tri.size():
 					pts[n] = jc + (_beard_tri[n] - jc) * k
-				_push_flat(T * pts, Color(beard, 0.13))
+				_push_flat(T * pts, Color(beard, 0.08))
 		else:
 			_push(T * _beard_tri, _beard_colors, _beard_uv)
 	if beard_kind == HairShape.BD_MUSTACHE or beard_kind == HairShape.BD_GOATEE:
@@ -2171,13 +2202,16 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		var g := clampf(gasp, 0.0, 1.0)
 		_ov(T * Vector2(0.86, -0.53), X * 0.12, Y * (0.035 + 0.075 * g), 10, Color(0.16, 0.05, 0.06, 0.95))
 		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, corner.lightened(0.15))
+	elif fem:
+		_ln(T * _hp[10] - X * 0.02, c + X * 0.78 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * 0.045))
 	else:
-		_ln(T * _hp[10] - X * 0.02, c + X * (0.78 if fem else 0.72) - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
+		# Boca fechada: o traço desce um pouco no canto, com o lábio de baixo pegando luz e a
+		# sombra embaixo dele (sem isso a boca era uma barra reta).
+		_pl(PackedVector2Array([T * _hp[10] - X * 0.02, c + X * 0.8 - Y * 0.5, c + X * 0.71 - Y * 0.515]), Color(dk, 0.78), maxf(1.0, r * 0.05))
+		_glow(c + X * 0.86 - Y * 0.57, X * 0.1, Y * 0.04, Color(_tone(sk, 1.15), 0.35), 8)
+		_glow(c + X * 0.82 - Y * 0.66, X * 0.13, Y * 0.05, Color(dk, 0.16), 8)
 	# Asa do nariz; na lutadora curta e fraca, senão o traço vira um bigode fino.
-	if fem:
-		_ln(T * _hp[8], c + X * 0.93 - Y * 0.28, Color(dk, 0.22), maxf(1.0, r * 0.04))
-	else:
-		_ln(T * _hp[8], c + X * 0.86 - Y * 0.3, Color(dk, 0.5), maxf(1.0, r * 0.05))
+	_ln(T * _hp[8], c + X * 0.92 - Y * 0.28, Color(dk, 0.22 if fem else 0.34), maxf(1.0, r * 0.04))
 	# Órbita funda embaixo da sobrancelha, têmpora e a lateral do rosto virando para a sombra.
 	_glow(c + X * 0.6 + Y * 0.15, X * 0.24, Y * 0.12, Color(dk, 0.28), 8)
 	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.06 if fem else 0.2), 8)
@@ -2185,11 +2219,8 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	# Narina, maçã do rosto com luz e a sombra embaixo dela; o suor brilha na testa.
 	_dot(c + X * 0.9 - Y * 0.21, maxf(0.8, r * 0.035), Color(dk, 0.75))
 	_glow(c + X * 0.5 - Y * 0.08, X * 0.21, Y * 0.1, Color(_tone(sk, 1.22), 0.4), 8)
-	if fem:
-		# Na lutadora a sombra embaixo da maçã é difusa: um traço ali lia como cicatriz ou barba.
-		_glow(c + X * 0.5 - Y * 0.3, X * 0.24, Y * 0.11, Color(dk, 0.1), 8)
-	else:
-		_ln(c + X * 0.34 - Y * 0.24, c + X * 0.62 - Y * 0.34, Color(dk, 0.22), maxf(1.0, r * 0.06))
+	# A sombra embaixo da maçã é difusa: um traço ali lia como cicatriz (e, nelas, como barba).
+	_glow(c + X * 0.48 - Y * 0.3, X * 0.25, Y * 0.11, Color(dk, 0.1 if fem else 0.18), 8)
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
