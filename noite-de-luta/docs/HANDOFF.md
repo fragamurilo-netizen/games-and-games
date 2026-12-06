@@ -1,5 +1,25 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 37 de 06/12/2026 — Noite de Luta 1.23.0 (versionCode 46)
+
+**Pedido do dono.** Liga mais realista e com mais personalidade (UFC continua o principal), nomes melhores, retratos e corpos muito melhores, pacote visual por torneio com o logo do UFC, Combate com mais cenários, campeões antigos de cada categoria, assistente mais esperto e um histórico feito à mão antes do início do jogo, caprichado nas duas carreiras. Só em português por enquanto: os textos novos não foram para os outros idiomas.
+
+**História antes do jogo** (`data/world/historia.json`, `history.gd`, `history_screen.gd`). Gerada por `tools/historia_build.py` a partir de `tools/historia/` (lendas, linhagem, extras; não edite o JSON à mão). Fundada em 1993 por Marty Kessler, comprada em 2000 pelos irmãos Castellano, presidida por Walter Brandt desde 2001. Oito eras, 86 lendas com biografia, a linhagem completa dos 12 cinturões, os torneios de 1993 a 1996, 292 lutas marcantes, prêmios e Hall da Fama. `History.build` põe a linha do tempo em `w.league_past` (linhas `[semana, vencedor, perdedor, tipo, título, nomeA, nomeB, ref]`) e as lendas ainda em atividade entram no elenco com cartel coerente. A tela História mostra campeões por categoria, eras, lendas e lutas, e o que o jogo escreve entra na mesma linha do tempo. `History.briefing`/`post_briefing` mandam a carta de boas-vindas na caixa de entrada: no modo presidente, "Carta do presidente que sai" (Walter Brandt) e "A liga que você recebe"; no empresário, "A história até aqui" (Combate) e "Promessas sem equipe" (olheiro, abre o mercado). Ação `history` no `InboxKit`.
+
+**Competições** (`mma.json`, `promotions.gd`, `matchmaker.gd`, `OrgBadge`). Circuitos continentais com nome e cara (Imperium FC, Condor FC, Frontier FC, Savanna FC, Lotus FC, Southern Cross FC), cada um com fundação, sede, lema e fator de bolsa. `Promotions.PROFILE`/`profile_line` para UFC, LGC e Contender Series, mostrados na tela do evento. Marca do UFC desenhada (`_draw_wordmark`). Bolsa do UFC na escala real (`UFC_PURSE`: 300 mil do campeão a 28 mil, 12 mil de estreia); o circuito multiplica o degrau 1. `economy_probe` presidente: cerca de 5,4 milhões por noite, academia segue solvente em 12 anos.
+
+**Nomes** (`name_generator.gd`, `fight_names.json`, `names.json`). Sobrenome feminino pela regra de cada língua (russo, búlgaro, polonês, tcheco, lituano, grego, islandês). Mais nomes e sobrenomes femininos; saíram sobrenomes de figuras reais conhecidas.
+
+**Combate e personalidades** (`combate.gd`, `combate_screen.gd`). Matérias novas de memória (revanche de luta antiga), rivalidade (placar entre os dois) e invencibilidade, com frases por traço (encrenqueiro e showman incluídos) e fofocas novas. Encarada nas matérias de rivalidade e memória. `fighter_generator._make_record` não gera mais 39-0: aproveitamento limitado e invicto com mais de 15 vitórias quase sempre leva uma derrota.
+
+**Assistente** (`assistant.gd`, `assistant_screen.gd`). `offer_verdict` explica cada proposta aceita ou recusada (cinturão, lesão, camp curto, promessa jovem, sequência de derrotas, subida no ranking, rival, diferença de ranking, tempo parado) e o diário traz o motivo. `advice` dá até quatro recomendações para as áreas não delegadas, no cartão "Recomendações" que leva direto à tela.
+
+**Retratos** (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`, cache versão 14). Olhos abertos de verdade (pálpebra de cima define a íris), sombra da pálpebra, cílios, sobrancelhas mais cheias, nariz marcado, rosto sem dobras. Lutadoras sem barba e corpo feminino refeito na pesagem. Mais barbas de verdade e mais cabelo com volume (sorteios à parte por fase, sem mudar o resto do rosto); barba mais cheia e escura, sem véu bege na barba rala e sem bloco sob o queixo; risco do cabelo, franja e coroa sem defeitos; queixo masculino menos em "V". Comparação em `/tmp` com `tools/face_sheet.gd -- --size=320 --cols=5 --eth=1,4,7,3,8 --seed=5100`.
+
+**Verificação.** 244 scripts compilam sem erro. `v123_shots_runner` (com `--orgs`) grava História, caixa de entrada, eventos e assistente. `economy_probe` presidente e academia com a bolsa nova. `career_probe` de 20 semanas sem erro.
+
+**Pendente.** Teste em celular de verdade (nunca foi feito). Textos novos só em português. O APK sai da Action `apk-noite-de-luta-1.23.yml` com chave de debug nova: para instalar é preciso desinstalar a versão anterior.
+
 ## Rodada 36 de 06/12/2026 — Noite de Luta 1.22.0 (versionCode 45)
 
 **Origem.** O dono jogava a 1.21.1 (APK de 03/12, versionCode 44), mas o código das versões 1.17 a 1.21 não chegou ao git: o branch do Codex só tinha a 1.16.0. A 1.22.0 refaz aqueles sistemas em cima da 1.16.0, de forma mais ampla, e soma os pedidos novos do dono. O APK da 1.21.1 serviu de referência (textos traduzidos e a fonte chinesa recortada, extraída do próprio APK). Save da 1.21.1 não é garantido: o formato daquela versão não está no repositório.
@@ -1370,6 +1390,8 @@ godot --headless --path . --script res://tools/save_migrate.gd -- --in=/tmp/save
 xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=events_shots_runner --out=/tmp/eventos [--part=empresario]
 godot --headless --path . --script res://tools/events_probe.gd -- --weeks=104 [--role=presidente]
 xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=ui_shots_runner --out=/tmp/ui [--part=presidente|luta] [--prefix=l_] [--tablet]   # deitado: --resolution 1688x780; tablet: 1280x800 com --tablet
+xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=v123_shots_runner --out=/tmp/v123 [--orgs]   # História, carta inicial, eventos e assistente
+python3 tools/historia_build.py   # gera data/world/historia.json a partir de tools/historia/
 godot --headless --path . --script res://tools/season_probe.gd -- --years=5 [--role=presidente] [--seed=2027] [--lazy]
 godot --headless --path . --script res://tools/assistant_probe.gd -- --years=5 --q=60 [--seed=2027] [--areas=propostas,camp]
 xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=season_shots_runner --out=/tmp/temporada [--part=presidente] [--tablet]
