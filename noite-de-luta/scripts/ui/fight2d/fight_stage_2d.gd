@@ -1580,11 +1580,17 @@ func _holds(s: Dictionary, out: Array) -> void:
 			grabs = [[P, rp.lead() + "a", O, "nape", 0.12, 0.05, -1.0], [P, rp.rear() + "a", O, "nape", -0.08, 0.16, -1.0],
 				[O, ro.lead() + "a", P, "belly", 0.0, 0.3, -1.0], [O, ro.rear() + "a", P, "back", 0.0, -0.5, -1.0]]
 		else:
-			# Clinch de luta: uma mão na nuca e a outra por baixo do braço, nas costas.
+			# Clinch de luta: uma mão na nuca e a outra por baixo do braço, nas costas. Quem vem do
+			# wrestling, do greco e do sambo entra com os dois braços por baixo (duplo underhook,
+			# mãos trancadas nas costas, cabeça no peito do outro).
 			for i in 2:
 				var r: Rig2D = rigs[i]
-				grabs.append([str(i), r.lead() + "a", str(1 - i), "nape", 0.1, 0.0, -1.0])
-				grabs.append([str(i), r.rear() + "a", str(1 - i), "back", 0.0, -0.3, -1.0])
+				if r.family() in ["wrestler", "greco", "sambo"]:
+					grabs.append([str(i), r.lead() + "a", str(1 - i), "back", 0.0, -0.15, -1.0])
+					grabs.append([str(i), r.rear() + "a", str(1 - i), "back", 0.0, -0.45, -1.0])
+				else:
+					grabs.append([str(i), r.lead() + "a", str(1 - i), "nape", 0.1, 0.0, -1.0])
+					grabs.append([str(i), r.rear() + "a", str(1 - i), "back", 0.0, -0.3, -1.0])
 		var free := ""
 		if type == "golpe" and p > 0.03 and p < 0.86:
 			var c: Array = CONTACT.get(String((_act["b"] as Dictionary).get("k", "")), [])
@@ -1709,6 +1715,9 @@ func _base(s: Dictionary) -> Array:
 				p.merge({"na_s": 80.0, "na_e": 12.0, "fa_s": 76.0, "fa_e": 16.0, "torso": 8.0}, true)
 			elif _plum == 1 - i:
 				p.merge({"torso": 50.0, "head": 25.0, "na_s": 80.0, "na_e": 70.0}, true)
+			elif _plum < 0 and (rigs[i] as Rig2D).family() in ["wrestler", "greco", "sambo"]:
+				# Base mais baixa e a cabeça encostada no peito do outro, quadril para trás.
+				p.merge({"crouch": 0.36, "torso": 32.0, "head": 22.0}, true)
 	else:
 		gap += sin(_time * 0.9) * 0.3
 	var target_cx := sin(_time * 0.17) * 3.0 + (float(r0.manner["press"]) - float(r1.manner["press"])) * 3.2

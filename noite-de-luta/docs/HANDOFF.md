@@ -24,7 +24,9 @@
 
 **Verificação.** 242 scripts sem erro; `feet_scan` 19.684 quadros, zero pés para trás; `fight_consistency` 144 pares idênticos; `world_sim` 52 semanas.
 
-**Pendente.** Empates ainda em 2% (no UFC real, perto de 1%). Clinch de underhook para quem vem do wrestling e do greco (hoje todos usam a mesma pegada, com o plum à parte). Teste em celular de verdade.
+**Clinch de quem vem da luta agarrada.** Wrestling, greco e sambo entram no clinch com duplo underhook (as duas mãos trancadas nas costas do outro), base mais baixa e a cabeça no peito dele; os outros seguem com nuca e costas, e o muay thai com o plum.
+
+**Pendente.** Empates ainda em 2% (no UFC real, perto de 1%). Teste em celular de verdade.
 
 ## Rodada 36 de 06/12/2026 — Noite de Luta 1.22.0 (versionCode 45)
 
