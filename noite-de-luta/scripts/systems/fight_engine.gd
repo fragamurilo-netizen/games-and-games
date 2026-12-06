@@ -91,6 +91,10 @@ var _last_feint_comment := -99.0
 var prof: Array = [{}, {}]
 ## Golpe da casa de cada lado (ver Signature): sai mais e acerta um pouco mais.
 var sigs: Array = ["", ""]
+## Regras da organização (ver Promotions): ringue ou gaiola, cotoveladas, joelhada no chão e
+## julgamento por round ou pela luta inteira.
+var rules: Dictionary = {}
+var ring := false
 
 
 ## `opts`: {narrate, mods: [{atributo: ajuste}, {}], ko (fator de nocaute da categoria)}
@@ -118,6 +122,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
 	prof = [Styles.profile(fa), Styles.profile(fb)]
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
+	rules = opts.get("rules", {})
+	ring = not bool(rules.get("cage", true))
 	# Forma do dia: ninguém luta sempre igual (é o que faz a zebra existir).
 	var m2: Array = []
 	for i in 2:
@@ -356,7 +362,10 @@ func _tick_standing(dt: float) -> void:
 		space = move_toward(space, 0.0, dt * 0.012)
 	else:
 		space = clampf(space + direction * dt * 0.006 * (1.0 - 0.55 * minf(1.0, float(s[mover]["legs"]))), -1.0, 1.0)
-	cage = absf(space) > 0.83
+	# No ringue não há grade para prensar: nas cordas o árbitro separa.
+	cage = absf(space) > 0.83 and not ring
+	if ring and absf(space) > 0.9:
+		space = 0.0
 	# Quedas
 	var order := [0, 1] if rng.randf() < 0.5 else [1, 0]
 	for i: int in order:
@@ -372,7 +381,7 @@ func _tick_standing(dt: float) -> void:
 		for i: int in order:
 			if int(plans[i]["distancia"]) == 2 and rng.randf() < 0.22 + (_at(i, "clinch") - _at(1 - i, "movimentacao")) / 250.0 + 0.06 * maxf(_tr(i, "cage"), _tr(i, "plum")):
 				pos = "clinch"
-				cage = rng.randf() < 0.55 + 0.3 * _tr(i, "cage")
+				cage = rng.randf() < 0.55 + 0.3 * _tr(i, "cage") and not ring
 				_beat("clinch", i, {"plum": _tr(i, "plum") >= 0.6 and not cage})
 				if _tr(i, "plum") >= 0.6 and not cage:
 					_log(i, "info", "%s prende %s pela nuca no clinch tailandês." % [f[i].short_name(), f[1 - i].short_name()])
@@ -484,6 +493,8 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			w *= 1.0 + minf(0.4, float(s[1 - i].get(z, 0.0)) * _at(i, "qi") / 200.0)
 		if k == sigs[i]:
 			w *= 2.2
+		if k == "cotovelada" and not bool(rules.get("elbows", true)):
+			w = 0.0
 		pool[k] = w
 	return String(RngUtil.weighted_key(rng, pool))
 
@@ -847,7 +858,8 @@ func _tick_clinch(dt: float) -> void:
 	var n := rng.randi_range(1, 3)
 	for k in n:
 		var dirty := 1.0 + _tr(att, "dirty")
-		var kind: String = RngUtil.weighted_key(rng, {"joelhada": 1.6 * (1.0 + _tr(att, "plum")), "cotovelada": 0.6 * (1.0 + _tr(att, "elbows") + 0.5 * _tr(att, "plum")),
+		var elb := 0.6 * (1.0 + _tr(att, "elbows") + 0.5 * _tr(att, "plum")) if bool(rules.get("elbows", true)) else 0.0
+		var kind: String = RngUtil.weighted_key(rng, {"joelhada": 1.6 * (1.0 + _tr(att, "plum")), "cotovelada": elb,
 			"gancho": 1.0 * dirty, "uppercut": 0.8 * dirty})
 		_strike(att, k, false, kind, 2)
 		if finished or pos != "clinch":
@@ -959,6 +971,12 @@ func _gnp(tp: int) -> void:
 	s[tp]["total"]["sig_land"] += 1
 	var mult: float = {"guarda": 0.75, "meia": 0.9, "lateral": 1.05, "montada": 1.3, "costas": 1.1}.get(gpos, 1.0)
 	var dmg := 0.55 * mult * (0.5 + _at(tp, "potencia") / 100.0 * 0.5 + _at(tp, "forca") / 250.0) * ko_factor * rng.randf_range(0.6, 1.3) * (1.0 + 0.25 * _tr(tp, "gnp"))
+	# Joelhada e tiro de meta no chão (regras de ringue e asiáticas) machucam mais; sem cotovelada,
+	# o ground and pound perde um pouco.
+	if bool(rules.get("ground_knees", false)):
+		dmg *= 1.2
+	if not bool(rules.get("elbows", true)):
+		dmg *= 0.9
 	rs[tp]["dmg"] += dmg
 	s[tp]["total"]["dmg"] += dmg
 	s[bt]["unans"] = int(s[bt]["unans"]) + 1
@@ -976,7 +994,12 @@ func _gnp(tp: int) -> void:
 			_bleeding(bt, dmg)
 		_beat("gnp", tp, {"hit": true, "dmg": dmg, "z": "head"})
 		if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.3):
-			_log(tp, "golpe" if dmg < 0.95 else "forte", _say(["{a} castiga {b} com socos por cima.", "Cotovelada de {a} de cima para baixo em {b}!", "{a} solta o peso das mãos em {b}.", "Martelada de {a} na cabeça de {b}."], tp))
+			var gl: Array = ["{a} castiga {b} com socos por cima.", "{a} solta o peso das mãos em {b}.", "Martelada de {a} na cabeça de {b}."]
+			if bool(rules.get("elbows", true)):
+				gl.append("Cotovelada de {a} de cima para baixo em {b}!")
+			if bool(rules.get("ground_knees", false)) and gpos in ["lateral", "meia"]:
+				gl.append("Joelhada de {a} na cabeça de {b} no chão!")
+			_log(tp, "golpe" if dmg < 0.95 else "forte", _say(gl, tp))
 		# No chão o árbitro para quando quem está embaixo não se defende mais.
 		if gpos in ["lateral", "montada", "costas"] or float(s[bt]["rock"]) > 0.55:
 			if float(s[bt]["rock"]) > 0.35 and int(s[bt]["unans"]) >= 4:
@@ -1222,6 +1245,18 @@ func finalize() -> Dictionary:
 	var method := "DEC"
 	var winner := -1
 	var detail := ""
+	# Julgamento pela luta inteira (regras asiáticas): cada juiz pesa o conjunto, sem round a round.
+	if String(rules.get("judging", "round")) == "luta":
+		votes = [0, 0]
+		for j in 3:
+			var jd: Dictionary = judges[j]
+			var imp := [0.0, 0.0]
+			for i in 2:
+				var st: Dictionary = s[i]["total"]
+				imp[i] = (float(st["dmg"]) + float(st["kd"]) * 4.0) * float(jd["st"]) + (float(st["sub_lock"]) * 3.0 + float(st["adv"]) * 0.7 + float(st["td"]) * 0.8) * float(jd["gr"])
+			var dj := float(imp[0]) - float(imp[1])
+			if absf(dj) > 0.6 * float(jd["noise"]):
+				votes[0 if dj > 0.0 else 1] += 1
 	if votes[0] >= 2 or votes[1] >= 2:
 		winner = 0 if votes[0] > votes[1] else 1
 		var against: int = votes[1 - winner]
@@ -1234,6 +1269,8 @@ func finalize() -> Dictionary:
 	else:
 		method = "EMP"
 		detail = "empate"
+	if String(rules.get("judging", "round")) == "luta" and winner >= 0:
+		detail += " (luta inteira)"
 	result = {"winner": winner, "method": method, "detail": detail, "round": rounds, "time": ROUND_S, "cards": totals,
 		"judges": judges.duplicate(true), "rcards": cards.duplicate(true), "stats": [s[0]["total"], s[1]["total"]]}
 	return result

@@ -35,6 +35,8 @@ static func generate(seed_v: int) -> GameWorld:
 	Rankings.rebuild(w)
 	# As últimas lutas de cada um na liga, com adversários que existem (e a linhagem dos cinturões).
 	LeaguePast.build(w)
+	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
+	Promotions.ensure(w)
 	StaffMarket.refresh(w)
 	Calendar.ensure_events(w)
 	for _i in 2:

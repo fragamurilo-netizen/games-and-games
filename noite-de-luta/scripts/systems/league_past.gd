@@ -95,8 +95,9 @@ static func event_name(w: GameWorld, wk: int, title: bool) -> String:
 			return "%s %d" % [short, np] if np >= 1 else short
 		var nf := Calendar.num_at(w, "fn", "", wk)
 		return "%s Fight Night %d" % [short, nf] if nf >= 1 else "%s Fight Night" % short
-	var n := Calendar.num_at(w, "lgc", "", wk)
-	return "%s %d" % [short, n] if n >= 1 else short
+	if title or wk % 4 == 0:
+		return "%s %d" % [short, Calendar.num_at(w, "ufc_ppv", "", wk)]
+	return "%s Fight Night %d" % [short, Calendar.num_at(w, "ufc_fn", "", wk)]
 
 
 # --- Save ------------------------------------------------------------------------------------

@@ -15,6 +15,8 @@ static func ensure_events(w: GameWorld) -> void:
 		w.calendar_weeks.append(wk)
 		if wk % 2 == 0:
 			_lgc(w, wk)
+		if Promotions.dwcs_week(w, wk):
+			Promotions.dwcs_event(w, wk)
 		_continental(w, wk)
 		for _i in 3:
 			_regional(w, wk)
@@ -38,6 +40,10 @@ static func start_num(w: GameWorld, kind: String, key: String = "") -> int:
 			return 150 if v2 else 40
 		"fn":
 			return 150 if v2 else 10
+		"ufc_ppv":
+			return 340
+		"ufc_fn":
+			return 262
 		"cont":
 			return int(CONT_START.get(key, 200)) if v2 else 20
 	return (125 + int(abs(hash(key)) % 40)) if v2 else 15
@@ -47,7 +53,7 @@ static func rate(kind: String, key: String = "") -> float:
 	match kind:
 		"lgc":
 			return 0.5
-		"ppv", "fn":
+		"ppv", "fn", "ufc_ppv", "ufc_fn":
 			return 0.25
 		"cont":
 			return float(CONT_ORDER.count(key)) / float(CONT_ORDER.size())
@@ -90,8 +96,9 @@ static func _lgc(w: GameWorld, wk: int) -> void:
 		var e := _new_event(w, wk, 2, Org.event_name(w, wk), String(c[0]), String(c[1]), 11 if Org.is_ppv_week(wk) else 10)
 		e.ppv = Org.is_ppv_week(wk)
 		return
-	var n := _next_num(w, "LGC", start_num(w, "lgc"))
-	_new_event(w, wk, 2, "LGC %d" % n, String(c[0]), String(c[1]), 11)
+	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras.
+	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk), String(c[0]), String(c[1]), 12 if wk % 4 == 0 else 11)
+	e2.ppv = wk % 4 == 0
 
 
 static func _continental(w: GameWorld, wk: int) -> void:

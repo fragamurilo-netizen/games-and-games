@@ -125,7 +125,7 @@ static func injure(w: GameWorld, f: Fighter, key: String, where: String, weeks: 
 		if not FightWeek.has_incident(w, b.id):
 			FightWeek.injury(w, b, f, String(inj[0]), where)
 	elif lost_bout:
-		Career.cancel_bout(w, b, "%s se machucou %s (%s)" % [f.display_name(), where, String(inj[0]).to_lower()])
+		Career.cancel_bout(w, b, "%s se machucou %s (%s)" % [f.display_name(), where, String(inj[0]).to_lower()], f.id)
 	elif w.is_user_fighter(f) and relapse:
 		w.add_news("equipe", "Recaída: %s volta a se machucar (%s)." % [f.display_name(), String(inj[0]).to_lower()], [f.id], true)
 	elif w.is_user_fighter(f):

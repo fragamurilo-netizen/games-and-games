@@ -17,6 +17,8 @@ static func score(w: GameWorld, f: Fighter) -> float:
 
 static func rebuild(w: GameWorld) -> void:
 	var by_div := {}
+	# O elenco do UFC vem antes no ranking: quem tem contrato está na frente da fila de fora.
+	var roster := Promotions.ready(w)
 	for f: Fighter in w.fighters.values():
 		if f.retired or not f.is_pro():
 			continue
@@ -25,7 +27,7 @@ static func rebuild(w: GameWorld) -> void:
 		if not by_div.has(f.division):
 			by_div[f.division] = []
 		# O campeão interino é o primeiro da fila.
-		by_div[f.division].append([score(w, f) + (100000.0 if w.is_interim(f) else 0.0), f.id])
+		by_div[f.division].append([score(w, f) + (100000.0 if w.is_interim(f) else 0.0) + (50000.0 if roster and Promotions.on_roster(w, f) else 0.0), f.id])
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		var lst: Array = by_div.get(div, [])
@@ -41,6 +43,12 @@ static func lgc_size(div: String) -> int:
 
 static func tier_of(w: GameWorld, f: Fighter) -> int:
 	var r := w.rank_of(f)
+	if Promotions.ready(w):
+		# Com o elenco montado, o UFC é de quem tem contrato (ver Promotions).
+		if r == 0 or Promotions.on_roster(w, f):
+			return 2
+		var n0: int = (w.rankings.get(f.division, []) as Array).size()
+		return 1 if r > 0 and r <= int(n0 * 0.62) else 0
 	if r == 0 or (r > 0 and r <= lgc_size(f.division)):
 		return 2
 	var n: int = (w.rankings.get(f.division, []) as Array).size()
@@ -50,6 +58,8 @@ static func tier_of(w: GameWorld, f: Fighter) -> int:
 
 
 static func tier_name(tier: int) -> String:
+	if tier == 2:
+		return Promotions.top_name()
 	return String(((DataDB.mma()["promotions"] as Dictionary)[str(tier)] as Dictionary)["name"])
 
 

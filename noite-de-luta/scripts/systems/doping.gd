@@ -169,7 +169,7 @@ static func positive(w: GameWorld, f: Fighter, sub: String, b: Bout) -> void:
 	# Sai da luta marcada.
 	var booked := w.bout(f.bout_id)
 	if booked != null and booked.status == "marcada":
-		Career.cancel_bout(w, booked, "%s foi suspenso no antidoping" % f.display_name())
+		Career.cancel_bout(w, booked, "%s foi suspenso no antidoping" % f.display_name(), f.id)
 	if b != null and int(b.result.get("winner_id", -1)) == f.id:
 		_overturn(w, f, b)
 	Repute.add(w, f, -14.0 if sub == "suplemento" else -24.0, -10.0 if sub == "suplemento" else -22.0, "antidoping")

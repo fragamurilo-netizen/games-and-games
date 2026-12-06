@@ -70,6 +70,9 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
 	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": []}
+	# Regras da organização: pesagem na véspera, no mesmo dia (o corte cobra mais na luta) ou com
+	# teste de hidratação (corte grande reprova).
+	var wrule := String(Promotions.rules_for_bout(w, b).get("weigh", "vespera"))
 	for i in 2:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var team := w.team(f.team_id)
@@ -83,6 +86,8 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		# Camp com foco no peso: a dieta começou cedo.
 		var relief := Camp.cut_relief(w, f, b)
 		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9) * Facilities.cut_k(team) * WeightPlan.miss_k(f), 0.002, 0.4)
+		if wrule == "hidratacao" and cut > 0.08:
+			miss_p = clampf(miss_p * 2.0 + (cut - 0.08) * 1.5, 0.002, 0.6)
 		var kg := limit - r.randf_range(0.0, 0.4)
 		if r.randf() < miss_p:
 			kg = limit + r.randf_range(0.3, 2.4)
@@ -90,6 +95,10 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		res["kg"].append(snappedf(kg, 0.1))
 		# Corte pesado: fôlego e queixo cobram na luta.
 		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team) * WeightPlan.harsh_k(f)
+		if wrule == "mesmo_dia":
+			harsh = maxf(0.0, cut - 0.06) * 1.6 * (1.0 - nutri / 200.0) * (1.0 - relief)
+		elif wrule == "hidratacao":
+			harsh *= 0.4
 		var m := {}
 		if harsh > 0.0:
 			m["cardio"] = -harsh * 90.0
@@ -140,7 +149,8 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		mods.append(m)
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0))})
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
+		"rules": Promotions.rules_for_bout(w, b)})
 	return e
 
 
@@ -246,6 +256,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
 	var ev_t := w.event(b.event_id)
 	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)
+	# Contratos: cinturão continental, Contender Series, substituto e a sequência no UFC.
+	Promotions.after_fight(w, b, winner_id)
 	Legacy.on_bout(w, b, e)
 	CareerStats.on_bout(w, b, res, e)
 	CareerStats.check_marks(w, fa, b)
@@ -335,7 +347,14 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 		w.add_news("resultado", "Luta principal da %s: %s vence %s por %s." % [ev.name, wf.display_name(), lf.display_name(), how], [wf.id, lf.id])
 
 
-static func cancel_bout(w: GameWorld, b: Bout, reason: String) -> void:
+static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
+	# Luta do UFC a poucas semanas: a organização tenta um substituto antes de cancelar.
+	if out_id >= 0:
+		var gone := w.fighter(out_id)
+		if gone != null and gone.bout_id == b.id:
+			gone.bout_id = -1
+		if Promotions.replace(w, b, out_id):
+			return
 	b.status = "cancelada"
 	var ev := w.event(b.event_id)
 	if ev != null:
@@ -392,7 +411,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
 	Legacy.ensure_season(w)
+	Promotions.ensure(w)
 	if w.week % 4 == 0:
+		Promotions.month(w)
 		Development.month(w)
 		home_prospects(w)
 		StaffMarket.refresh(w)

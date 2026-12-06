@@ -85,6 +85,9 @@ static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionar
 		mult *= 1.6
 	if not f.is_pro():
 		mult *= 0.6
+	# Contrato renovado com aumento (ver Promotions).
+	if tier == 2:
+		mult *= float(f.promo.get("k", 1.0))
 	var show := maxf(1000.0, snappedf(base * mult, 500.0))
 	return {"show": show, "win": show}
 
@@ -150,6 +153,9 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 ## Casamentos das equipes rivais para os eventos das próximas semanas.
 static func book_cpu(w: GameWorld) -> void:
 	_title_fights(w)
+	# Cinturões dos circuitos continentais e o Contender Series (ver Promotions).
+	Promotions.book_cont_titles(w)
+	Promotions.book_dwcs(w)
 	var pools := {}
 	for f: Fighter in w.fighters.values():
 		if f.retired or w.is_user_fighter(f) or not f.is_pro():
@@ -176,6 +182,8 @@ static func book_cpu(w: GameWorld) -> void:
 		if tier == 2 and w.is_president():
 			continue
 		for ev: FightEvent in Calendar.open_events(w, tier, w.week + 2, w.week + 8):
+			if ev.kind != "":
+				continue
 			var guard := 0
 			while ev.bouts.size() < ev.slots and guard < 40:
 				guard += 1
@@ -386,6 +394,12 @@ static func user_offers(w: GameWorld) -> void:
 		# Campeão só luta valendo o cinturão.
 		if w.rank_of(f) == 0:
 			continue
+		# Agosto e setembro: convite para o Contender Series (a vitrine de contratos do UFC).
+		if mine.filter(func(o: Dictionary) -> bool: return bool(o.get("dwcs", false))).is_empty() and absi(hash([w.week, f.id, "dwcs"])) % 100 < 35:
+			var dw := Promotions.dwcs_offer(w, f)
+			if not dw.is_empty():
+				w.offers.append(dw)
+				continue
 		if w.rng.randf() > 0.38 + team.reputation / 350.0:
 			continue
 		var o := _make_offer(w, f)
@@ -398,6 +412,9 @@ static func user_offers(w: GameWorld) -> void:
 static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 	var div := f.division
 	if not f.is_pro() or Titles.booked(w, div) != null:
+		return {}
+	# Cinturão do UFC é só para quem tem contrato.
+	if Promotions.ready(w) and not Promotions.on_roster(w, f):
 		return {}
 	var champ := w.fighter(int(w.champions.get(div, -1)))
 	var it := Titles.interim_of(w, div)
@@ -470,7 +487,7 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null) 
 		tier = 0
 	elif w.rng.randf() < 0.15 and tier < 2:
 		tier += 1 # chance de subir de nível
-	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9)
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "")
 	if evs.is_empty():
 		return {}
 	var ev: FightEvent = evs[w.rng.randi_range(0, mini(evs.size() - 1, 3))]
@@ -484,6 +501,9 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null) 
 			if w.rank_of(o) == 0:
 				continue # o campeão só luta valendo o cinturão (ver _belt_offer)
 			if not o.injury.is_empty() or not can_fight_on(w, o, ev.week) or not can_face(w, f, o):
+				continue
+			# No UFC só tem gente do elenco; nos circuitos, só quem não é do UFC.
+			if Promotions.ready(w) and (ev.tier == 2) != Promotions.on_roster(w, o):
 				continue
 			var ro := w.rank_of(o)
 			var gap := absf(float(r if r >= 0 else 999) - float(ro if ro >= 0 else 999))
@@ -523,15 +543,21 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	var interim := bool(offer.get("interim", false))
 	if (title or interim) and Titles.booked(w, f.division) != null:
 		return "Outra disputa de cinturão foi marcada antes. A proposta caiu."
-	var b := make_bout(w, ev, f, o, title, title)
+	var belt := String(offer.get("belt", ""))
+	var b := make_bout(w, ev, f, o, title, title or belt != "")
 	if interim:
 		Titles.mark_interim(w, b)
+	if belt != "":
+		b.belt = belt
+		b.rounds = 5
+	if bool(offer.get("substituto", false)):
+		b.short_notice = f.id
 	b.billing = int(offer.get("billing", 0))
 	b.purse_of(f.id)["show"] = float(offer["show"])
 	b.purse_of(f.id)["win"] = float(offer["win"])
 	Card.refresh(w, ev)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
-	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else "")
+	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else (" valendo o cinturão do %s" % Promotions.circuit_name(belt) if belt != "" else ""))
 	w.add_news("equipe", "%s enfrenta %s na %s (%s)%s." % [f.display_name(), o.display_name(), ev.name, GameWorld.fight_date_text(ev.week), what], [f.id, o.id], title or interim)
 	return ""
 
@@ -552,6 +578,14 @@ static func challenge_block_reason(w: GameWorld, mine: Fighter, target: Fighter)
 		return "%s já tem luta marcada ou está machucado." % target.display_name()
 	if not mine.is_pro():
 		return "Amador não desafia: precisa estrear com uma proposta do circuito regional."
+	# O UFC só casa gente do elenco; quem é do UFC não desce para os circuitos.
+	if Promotions.ready(w):
+		var m_in := Promotions.on_roster(w, mine)
+		var t_in := Promotions.on_roster(w, target)
+		if t_in and not m_in:
+			return "%s é do %s. Para enfrentar, primeiro é preciso um contrato." % [target.display_name(), Promotions.top_name()]
+		if m_in and not t_in:
+			return "%s não é do %s: quem tem contrato só luta no %s." % [target.display_name(), Promotions.top_name(), Promotions.top_name()]
 	var key := "%d:%d" % [mine.id, target.id]
 	if int(w.challenge_block.get(key, -1)) > w.week:
 		return "A equipe de %s já recusou. Tente de novo em %d semanas." % [target.short_name(), int(w.challenge_block[key]) - w.week]

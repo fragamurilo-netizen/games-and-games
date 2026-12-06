@@ -152,7 +152,7 @@ static func fight_week(w: GameWorld) -> void:
 
 static func _hospital(w: GameWorld, f: Fighter, b: Bout, c: float) -> void:
 	var dn := Matchmaker.division_name(f.division, true)
-	Career.cancel_bout(w, b, "%s passou mal no corte de peso" % f.display_name())
+	Career.cancel_bout(w, b, "%s passou mal no corte de peso" % f.display_name(), f.id)
 	w.add_news("equipe" if w.is_user_fighter(f) else "resultado", "%s passa mal no corte de peso e vai para o hospital. Corte de %d%% para os %s." % [f.display_name(), int(round(c * 100.0)), dn], [f.id], w.is_user_fighter(f))
 	Health.injure(w, f, "desidratacao", "no corte de peso")
 	Morale.bump(w, f, -6.0, "Passou mal no corte de peso")

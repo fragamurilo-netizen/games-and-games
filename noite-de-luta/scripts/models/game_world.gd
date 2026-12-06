@@ -64,6 +64,8 @@ var hall: Array = []
 ## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week}] (indicações)}. Ver Scouting.
 var scouting: Dictionary = {}
 ## Rivalidades: "id_menor:id_maior" → {heat (0 a 100), why, since, last}. Ver Rivalry.
+## Cinturões dos circuitos continentais: "UEFA|M70" → id do campeão. Ver Promotions.
+var cont_belts: Dictionary = {}
 var rivalries: Dictionary = {}
 ## Campeão interino de cada categoria (só existe a chave enquanto houver um). Ver Titles.
 var interim: Dictionary = {}
@@ -138,14 +140,14 @@ func league_name() -> String:
 	var t := user_team()
 	if is_president() and t != null:
 		return t.name
-	return Rankings.tier_name(2)
+	return Promotions.top_name()
 
 
 func league_short() -> String:
 	var t := user_team()
 	if is_president() and t != null:
 		return t.short
-	return String(((DataDB.mma()["promotions"] as Dictionary)["2"] as Dictionary)["short"])
+	return Promotions.top_short()
 
 
 func is_followed(f: Fighter) -> bool:
@@ -296,7 +298,7 @@ func to_dict() -> Dictionary:
 		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
 		"dec": decisions, "decq": decision_seq}
@@ -355,6 +357,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.hall = d.get("hall", [])
 	w.scouting = d.get("scouting", {})
 	w.rivalries = d.get("rival", {})
+	w.cont_belts = d.get("cbelt", {})
 	for k in (d.get("interim", {}) as Dictionary):
 		w.interim[String(k)] = int(d["interim"][k])
 	w.tv = d.get("tv", {})
