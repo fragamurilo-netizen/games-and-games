@@ -375,7 +375,7 @@ static func _renewal(w: GameWorld, f: Fighter) -> void:
 		f.promo["k"] = float(f.promo.get("k", 1.0)) + (0.15 if wins * 2 >= fights else 0.0)
 		return
 	var raise := 0.15 if wins * 2 >= fights else 0.0
-	var text := "O contrato de %s com o %s acabou. A proposta de renovação: %s%s." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas"), (", com bolsa %d%% maior" % int(round(raise * 100.0))) if raise > 0.0 else ", com a mesma bolsa"]
+	var text := ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com bolsa %d%% maior." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas"), int(round(raise * 100.0))]) if raise > 0.0 else ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com a mesma bolsa." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas")])
 	var opts := [
 		["Renovar", "Mais %s no %s." % [Fmt.plural(CONTRACT, "luta", "lutas"), top_name()]],
 		["Sair do %s" % top_name(), "Vira agente livre e volta para os circuitos."],

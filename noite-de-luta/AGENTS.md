@@ -74,6 +74,11 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista
   (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
 - Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
+  **Exceção (pedido do dono na 1.22.0):** o UFC é licenciado no jogo, que é próprio e não será
+  comercializado. A organização de topo do modo carreira se chama UFC (eventos "UFC 341" e
+  "UFC Fight Night 263", Contender Series). A opção "Nome real do UFC" (Opções) volta para a Liga
+  Global de Combate (`AppSettings.real_ufc`, `Promotions.apply_name`). Lutadores, equipes e os
+  outros eventos continuam fictícios.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.

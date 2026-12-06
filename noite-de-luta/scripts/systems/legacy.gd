@@ -87,6 +87,11 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 		var ek := str(ev.id)
 		evs[ek] = snappedf(float(evs.get(ek, 0.0)) + war * 0.6 + stage * 0.25 + (6.0 if method != "DEC" else 0.0), 0.1)
 		w.season["ev"] = evs
+		# Lutas e finalizações da noite contadas na hora: as lutas antigas saem do save.
+		var evn: Dictionary = w.season.get("evn", {})
+		var cnt: Array = evn.get(ek, [0, 0])
+		evn[ek] = [int(cnt[0]) + 1, int(cnt[1]) + (1 if method not in ["DEC", "EMP"] else 0)]
+		w.season["evn"] = evn
 	# Rivalidade do ano: a luta que mais tinha história.
 	var heat := Rivalry.heat(w, fa, fb)
 	if heat >= Rivalry.NAMED:
@@ -108,7 +113,7 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 	var rl := w.rank_of(lf)
 	var rgap := float((rw if rw >= 0 else 99) - (rl if rl >= 0 else 99))
 	if gap >= 4.0 or rgap >= 8.0:
-		_candidate(w, "zebra", gap * 2.0 + maxf(0.0, rgap) * 0.4 + stage + (6.0 if b.title else 0.0), b, winner, "%s vence %s%s, %s" % [wf.display_name(), lf.display_name(), " e leva o cinturão" if b.title else "", _how(b)])
+		_candidate(w, "zebra", gap * 2.0 + maxf(0.0, rgap) * 0.4 + stage + (6.0 if b.title else 0.0), b, winner, ("%s vence %s e leva o cinturão, %s" if b.title else "%s vence %s, %s") % [wf.display_name(), lf.display_name(), _how(b)])
 	if method in ["KO", "TKO"]:
 		var flair := 0.0
 		for k: String in ["girat", "rodado", "voador", "alto", "joelhada voadora", "superman", "cotovelada", "backfist"]:
@@ -353,13 +358,18 @@ static func _event_award(w: GameWorld, year: int) -> Dictionary:
 		return {}
 	var n := 0
 	var fin := 0
-	for bid: int in ev.bouts:
-		var b := w.bout(bid)
-		if b == null or b.result.is_empty():
-			continue
-		n += 1
-		if String(b.result.get("method", "DEC")) != "DEC":
-			fin += 1
+	var cnt: Array = (w.season.get("evn", {}) as Dictionary).get(top, [])
+	if cnt.size() == 2:
+		n = int(cnt[0])
+		fin = int(cnt[1])
+	else:
+		for bid: int in ev.bouts:
+			var b := w.bout(bid)
+			if b == null or b.result.is_empty():
+				continue
+			n += 1
+			if String(b.result.get("method", "DEC")) != "DEC":
+				fin += 1
 	return {"key": "evento", "title": "Evento do ano", "name": ev.name, "text": "%s, %s antes do fim" % [Fmt.plural(n, "luta", "lutas"), Fmt.plural(fin, "terminou", "terminaram")], "event": ev.name, "week": ev.week}
 
 

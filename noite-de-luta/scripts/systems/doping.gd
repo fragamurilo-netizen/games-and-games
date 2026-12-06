@@ -164,8 +164,13 @@ static func positive(w: GameWorld, f: Fighter, sub: String, b: Bout) -> void:
 	f.dope["sub"] = sub
 	f.dope["left"] = pen
 	var mine := w.is_user_fighter(f)
-	var where := "no exame depois da luta" if b != null else "num teste surpresa"
-	w.add_news("antidoping", "Antidoping: %s testa positivo para %s %s e está suspenso provisoriamente." % [f.display_name(), String(s["short"]), where] if not f.is_female() else "Antidoping: %s testa positivo para %s %s e está suspensa provisoriamente." % [f.display_name(), String(s["short"]), where], [f.id], true)
+	# Frases inteiras (sem pedaço colado): a tradução casa o molde certo.
+	var news := ""
+	if b != null:
+		news = "Antidoping: %s testa positivo para %s no exame depois da luta e está suspensa provisoriamente." if f.is_female() else "Antidoping: %s testa positivo para %s no exame depois da luta e está suspenso provisoriamente."
+	else:
+		news = "Antidoping: %s testa positivo para %s num teste surpresa e está suspensa provisoriamente." if f.is_female() else "Antidoping: %s testa positivo para %s num teste surpresa e está suspenso provisoriamente."
+	w.add_news("antidoping", news % [f.display_name(), String(s["short"])], [f.id], true)
 	# Sai da luta marcada.
 	var booked := w.bout(f.bout_id)
 	if booked != null and booked.status == "marcada":
@@ -265,7 +270,7 @@ static func _ask(w: GameWorld, f: Fighter, pen: int, repeat: bool) -> void:
 	var lose := int(s["lose"]) * k
 	var win_txt := "provar a contaminação" if sub == "suplemento" else "reduzir a pena"
 	var win_pen := 0 if sub == "suplemento" else int(round(pen * 0.5))
-	var text := "%s testou positivo para %s. A suspensão provisória já vale. Pena prevista: %s%s." % [f.display_name(), String(s["short"]), Health.weeks_text(pen), " (reincidente)" if repeat else ""]
+	var text := ("%s testou positivo para %s. A suspensão provisória já vale. Pena prevista: %s, por ser reincidente." if repeat else "%s testou positivo para %s. A suspensão provisória já vale. Pena prevista: %s.") % [f.display_name(), String(s["short"]), Health.weeks_text(pen)]
 	var opts := [
 		["Aceitar e colaborar", "A pena cai para %s. O caso fecha agora e a imagem sofre menos." % Health.weeks_text(coop), coop],
 		["Contestar com advogado", "Custa %s. Chance de %s: %d%%. Se perder, a pena sobe para %s." % [Fmt.money(LAWYER[sub]), win_txt, int(round(_win_chance(w, f, sub) * 100.0)), Health.weeks_text(lose)], win_pen],

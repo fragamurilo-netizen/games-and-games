@@ -1,5 +1,33 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 36 de 06/12/2026 — Noite de Luta 1.22.0 (versionCode 45)
+
+**Origem.** O dono jogava a 1.21.1 (APK de 03/12, versionCode 44), mas o código das versões 1.17 a 1.21 não chegou ao git: o branch do Codex só tinha a 1.16.0. A 1.22.0 refaz aqueles sistemas em cima da 1.16.0, de forma mais ampla, e soma os pedidos novos do dono. O APK da 1.21.1 serviu de referência (textos traduzidos e a fonte chinesa recortada, extraída do próprio APK). Save da 1.21.1 não é garantido: o formato daquela versão não está no repositório.
+
+**Saúde e descanso** (`health.gd`, `decisions.gd`, `DecisionSheet`). Lesão por parte do corpo, com tratamento à escolha (cirurgia, conservador ou infiltração), sequela que tira atributo, recaída e protocolo de concussão. O descanso depois da luta sai do que a luta cobrou (tempo de luta, dano, cinco rounds, idade, estrutura): vitória rápida volta em cerca de quatro semanas, guerra em até quatro meses. Aviso na caixa de entrada e na ficha quando o lutador já pode marcar a próxima luta (`FightKit.status_text`). Painel de decisões com prazo: sem resposta, vale a opção padrão.
+
+**Peso e dieta** (`weight_plan.gd`). Corte de peso por categoria, dieta relaxada, controlada ou rígida, troca de categoria pedida pelo jogador ou sugerida pela comissão, mal-estar no corte. Regras de pesagem de cada organização (véspera, mesmo dia, teste de hidratação).
+
+**Antidoping** (`doping.gd`). Teste depois da luta e teste surpresa no UFC; suplemento contaminado, diurético e anabolizante, com pena, colaboração, advogado e audiência. Resultado anulado devolve o cinturão. Programa antidoping da academia (custo semanal, menos risco). Anabolizante rescinde o contrato com o UFC.
+
+**Comissão técnica** (`crew.gd`, `staff_market.gd`). Cada membro tem personalidade (agregador, exigente, vaidoso, paizão, metódico, inovador, pavio curto), o clima da academia pesa no treino e na moral, brigas viram decisão e academias rivais tentam levar quem é bom. Novas funções: técnico de boxe, de muay thai e psicólogo do esporte.
+
+**Ex-atletas e rivalidades** (`alumni.gd`, `rivalry.gd`). Quem sai da academia fica na lista "Ex-atletas" (por que saiu, quando e onde está hoje) e cada lutador guarda as passagens por equipes. Rivalidades novas (ex-companheiros, lesão na última luta, comemoração provocativa) e as encerradas ficam guardadas na ficha.
+
+**Prêmios** (`legacy.gd`). 14 prêmios por ano (lutador, lutadora, revelação, retorno, evolução, favorito da torcida, luta, nocaute, finalização, atuação, zebra, rivalidade, evento e academia) e o destaque de cada categoria.
+
+**Lutadores únicos** (`persona.gd`, `repute.gd`, `signature.gd`). Personalidade muda com a carreira (derrotas, idade, cinturão). Reputação com o público (ídolo a vilão) e no meio da luta, que mexe no patrocínio e no hype. Golpe da casa (o motor usa mais e narra), jeito na encarada e comemoração.
+
+**Cinturões e UFC** (`promotions.gd`, `matchmaker.gd`, `rankings.gd`, `calendar.gd`). Campeão e interino só lutam valendo o cinturão. A organização de topo do modo carreira é o UFC (licença pedida pelo dono, ver AGENTS.md), com elenco por contrato de quatro lutas: só quem tem contrato luta no UFC e só contra o elenco. Entrada como na vida real: campeão continental, Contender Series (agosto e setembro), vitória em alta no ranking ou substituto de última hora. Três derrotas seguidas cortam (quatro para ex-campeão). Cinturões continentais nos circuitos. Eventos numerados ("UFC 341") a cada quatro semanas e "UFC Fight Night" nas outras.
+
+**Identidade de cada torneio** (`Promotions.identity`, `OrgBadge`, `fight_stage_2d.gd`). Cores, emblema e regras de cada organização (regras unificadas, asiáticas, de ringue, sem cotoveladas). O motor respeita as regras (cotovelada, joelhada no chão, juízes pela luta inteira) e o palco mostra ringue com cordas onde a luta é em ringue.
+
+**Telas** (`career_kit.gd`). Ficha: saúde, reputação, contrato com o UFC, golpe da casa. Carreira: notas das lutas em barras (`ScoreBars`), diário dos atributos, rivalidades encerradas, passagens por equipes. Treino: peso e dieta. Academia: clima da comissão e programa antidoping. Equipe: ex-atletas. Ranking dividido entre elenco do UFC e quem está fora; cinturões continentais na tela de cinturões; opção "Nome real do UFC".
+
+**Verificação.** 241 scripts compilam sem erro. `career_probe.gd` com 60 semanas: nenhum campeão em luta sem cinturão, descanso mediano de 10 semanas, 9 a 15 casos de antidoping por ano, cerca de 270 lutadores no elenco do UFC, Contender Series e cinturões continentais acontecendo. `v122_shots_runner` grava as telas novas. Textos novos nos seis idiomas (o dono pediu foco no português; o que já estava escrito ficou); a fonte chinesa passou a ser o recorte da 1.21.1, que já tem todos os caracteres usados.
+
+**Pendente.** Teste em celular de verdade (nunca foi feito). O APK sai da Action `apk-noite-de-luta-1.22.yml` com chave de debug nova: para instalar é preciso desinstalar a versão anterior (o save do aparelho se perde).
+
 ## Rodada 35 de 03/12/2026 — rascunho da 1.15.0 (versionCode 37)
 
 **Direção vigente.** Retorno à V2 por pedido do dono. Os experimentos V3 3D e vetorial foram retirados da implementação ativa. 2.0/2.1/2.2 permanecem registros dos ensaios internos V2; a numeração pública solicitada é 1.15.0. `docs/V3_AUDITORIA.md` registra que a proposta foi suspensa.

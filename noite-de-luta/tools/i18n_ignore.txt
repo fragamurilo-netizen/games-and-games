@@ -252,3 +252,27 @@ fato
  e 
 ▲%d
 ▼%d
+surpresa+
+médic
+due
+%dº
+%+d%%
+%d–%d
+%s · %d-%d
+%s +%d
+%s × %s: %s
+UFC
+Las Vegas
+Contender Series
+Contender Series %d
+Arena 
+Desafio 
+ Combat
+Cage Series
+Noite de Gala
+CONTENDER
+EURO
+favorito
+retorno
+evento
+contrato

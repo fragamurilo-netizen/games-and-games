@@ -52,7 +52,7 @@ func _draw() -> void:
 	var inner := shape_points(String(ident.get("shape", "octogono")), c, r * 0.84)
 	draw_colored_polygon(outer, c2)
 	draw_colored_polygon(inner, c1)
-	var logo := String(ident.get("logo", ""))
+	var logo := I18n.t(String(ident.get("logo", "")))
 	if logo == "":
 		return
 	var font := get_theme_default_font()

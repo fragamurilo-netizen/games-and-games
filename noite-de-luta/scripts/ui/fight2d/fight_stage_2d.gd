@@ -465,7 +465,7 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
 	var ident := Promotions.identity(w, ev)
 	_org = ident.get("c1", _org)
-	logo = String(ident.get("logo", logo))
+	logo = I18n.t(String(ident.get("logo", logo)))
 	ring = not bool(Promotions.rules(w, ev).get("cage", true))
 	_bake_key = Vector2.ZERO
 
