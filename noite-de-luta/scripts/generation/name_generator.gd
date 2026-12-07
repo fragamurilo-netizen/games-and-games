@@ -151,6 +151,17 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 		var clash := avoid is Dictionary and (avoid as Dictionary).has(last) and _i < MAX_TRIES - 20
 		if not used.has(full) and not _is_famous(first, main, last) and not clash:
 			break
+	if fem:
+		# Sobrenome no feminino onde a língua flexiona: Sokolov → Sokolova, Kowalski → Kowalska,
+		# Novák → Nováková, Papadopoulos → Papadopoulou, Jónsson → Jónsdóttir
+		var rule := _fem_rule(culture_id)
+		if rule != "":
+			var parts: PackedStringArray = []
+			for p: String in last.split(" "):
+				parts.append(feminine_surname(p, rule))
+			last = " ".join(parts)
+			main = feminine_surname(main, rule)
+			full = first + " " + last
 	used[full] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
@@ -164,3 +175,78 @@ static func _pick_list(rng: RandomNumberGenerator, arr: Array, zipf: float) -> S
 	if zipf <= 1.0:
 		return String(arr[rng.randi_range(0, arr.size() - 1)])
 	return String(arr[mini(arr.size() - 1, int(floor(arr.size() * pow(rng.randf(), zipf))))])
+
+
+## Culturas em que o sobrenome muda no feminino, e a regra de cada uma.
+const FEM_SURNAME := {
+	"ru": "ru", "east_slav": "ru", "ua": "ru", "kz": "ru", "uz": "ru", "kg": "ru", "tj": "ru", "az": "ru", "tatar": "ru",
+	"dag": "ru", "chech": "ru", "cauc": "ru", "bg": "bg", "mk": "bg", "pl": "pl", "west_slav": "pl", "cz": "cz", "sk": "cz",
+	"lt": "lt", "gr": "gr", "is": "is",
+}
+
+
+## A regra de uma origem ("br+ru" usa a da família quando ela flexiona).
+static func _fem_rule(culture_id: String) -> String:
+	var parts := culture_id.split("+")
+	for i in range(parts.size() - 1, -1, -1):
+		if FEM_SURNAME.has(parts[i]):
+			return String(FEM_SURNAME[parts[i]])
+	return ""
+
+
+static func _cut(s: String, n: int) -> String:
+	return s.substr(0, s.length() - n)
+
+
+## O sobrenome de família na forma feminina (o que não flexiona volta igual: Shevchenko, Kovalchuk,
+## Magomedova já pronta, Krejčí).
+static func feminine_surname(s: String, rule: String) -> String:
+	if s.length() < 3:
+		return s
+	match rule:
+		"ru", "bg":
+			if s.ends_with("skiy") or s.ends_with("skii"):
+				return _cut(s, 2) + "aya"
+			if s.ends_with("skyi"):
+				return _cut(s, 2) + "a"
+			if s.ends_with("sky") or s.ends_with("ski"):
+				return _cut(s, 1) + ("aya" if rule == "ru" else "a")
+			if s.ends_with("uly"):
+				return _cut(s, 3) + "kyzy"
+			if s.ends_with("oy") and rule == "ru":
+				return _cut(s, 2) + "aya"
+			for suf: String in ["ov", "ev", "ëv", "yov", "in", "yn"]:
+				if s.ends_with(suf):
+					return s + "a"
+		"pl":
+			if s.ends_with("ski") or s.ends_with("cki") or s.ends_with("dzki"):
+				return _cut(s, 1) + "a"
+		"cz":
+			if s.ends_with("ý"):
+				return _cut(s, 1) + "á"
+			var last_ch := s.substr(s.length() - 1)
+			if last_ch in ["í", "á", "é", "e", "ě", "i", "o", "u", "ú", "ů"]:
+				return s
+			if s.ends_with("a"):
+				return _cut(s, 1) + "ová"
+			if s.ends_with("ec") and s.length() > 4:
+				return _cut(s, 2) + "cová"
+			if s.ends_with("ek") and s.length() > 4:
+				return _cut(s, 2) + "ková"
+			return s + "ová"
+		"lt":
+			if s.ends_with("as"):
+				return _cut(s, 2) + "aitė"
+			if s.ends_with("is") or s.ends_with("ys"):
+				return _cut(s, 2) + "ytė"
+			if s.ends_with("us"):
+				return _cut(s, 2) + "utė"
+		"gr":
+			if s.ends_with("os"):
+				return _cut(s, 2) + "ou"
+			if s.ends_with("is") or s.ends_with("as") or s.ends_with("es"):
+				return _cut(s, 1)
+		"is":
+			if s.ends_with("son"):
+				return _cut(s, 3) + "dóttir"
+	return s

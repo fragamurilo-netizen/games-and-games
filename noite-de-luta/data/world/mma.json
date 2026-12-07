@@ -1,5 +1,5 @@
 {
-	"_doc": "Mundo do MMA do Noite de Luta. divisions: categorias (limit_kg = limite da pesagem; wt = físico do retrato, 0 leve a 1 pesado; count = lutadores gerados; ko = tendência a nocaute). nations: peso de cada país na geração (fem = multiplicador nas mulheres; elite = quanto o país pesa no topo das categorias, elite_f nas mulheres; hub = onde treina quem não tem equipe em casa; default_hub para os outros). As artes marciais e o repertório de cada uma ficam em data/world/styles.json. grooming: cabelo e barba de lutador por cultura. promotions: as três camadas de eventos. team_words/team_patterns: nomes das equipes (moldes e palavras com tradução, usados no Brasil e no sorteio da academia do jogador); team_local: nome próprio das equipes de cada país (não se traduz; cauc = equipes do Daguestão e da Chechênia); famous_teams: academias reais que o gerador nunca cria. nicknames/nick_f: apelidos de ringue por grupo de língua, de homens e de mulheres (únicos no mundo); nick_big/nick_small: só para pesados/leves; nick_rate: quanto cada língua usa apelido; nick_lang: cultura de nome → língua do apelido. famous: lutadores reais que o gerador nunca cria. Tudo fictício.",
+	"_doc": "Mundo do MMA do Noite de Luta. divisions: categorias (limit_kg = limite da pesagem; wt = físico do retrato, 0 leve a 1 pesado; count = lutadores gerados; ko = tendência a nocaute). nations: peso de cada país na geração (fem = multiplicador nas mulheres; elite = quanto o país pesa no topo das categorias, elite_f nas mulheres; hub = onde treina quem não tem equipe em casa; default_hub para os outros). As artes marciais e o repertório de cada uma ficam em data/world/styles.json. grooming: cabelo e barba de lutador por cultura. promotions: as três camadas de eventos. continental: o nome de cada circuito continental; circuits: ano de fundação, sede, lema e quanto a bolsa vale perto da tabela. team_words/team_patterns: nomes das equipes (moldes e palavras com tradução, usados no Brasil e no sorteio da academia do jogador); team_local: nome próprio das equipes de cada país (não se traduz; cauc = equipes do Daguestão e da Chechênia); famous_teams: academias reais que o gerador nunca cria. nicknames/nick_f: apelidos de ringue por grupo de língua, de homens e de mulheres (únicos no mundo); nick_big/nick_small: só para pesados/leves; nick_rate: quanto cada língua usa apelido; nick_lang: cultura de nome → língua do apelido. famous: lutadores reais que o gerador nunca cria. Tudo fictício.",
 	"divisions": [
 		{"id": "M57", "name": "Mosca", "sex": "m", "limit_kg": 56.7, "wt": 0.0, "count": 64, "ko": 0.82},
 		{"id": "M61", "name": "Galo", "sex": "m", "limit_kg": 61.2, "wt": 0.13, "count": 84, "ko": 0.85},
@@ -123,8 +123,16 @@
 		"2": {"name": "Liga Global de Combate", "short": "LGC", "purse": [30000, 120000], "rounds": 3}
 	},
 	"continental": {
-		"UEFA": "Circuito Europeu", "CONMEBOL": "Circuito Sul-Americano", "CONCACAF": "Circuito Norte-Americano",
-		"CAF": "Circuito Africano", "AFC": "Circuito Asiático", "OFC": "Circuito da Oceania"
+		"UEFA": "Imperium FC", "CONMEBOL": "Condor FC", "CONCACAF": "Frontier FC",
+		"CAF": "Savanna FC", "AFC": "Lotus FC", "OFC": "Southern Cross FC"
+	},
+	"circuits": {
+		"UEFA": {"desde": 2003, "sede": "Londres", "lema": "A vitrine da Europa", "bolsa": 1.0},
+		"CONMEBOL": {"desde": 2004, "sede": "São Paulo", "lema": "O caminho sul-americano até o UFC", "bolsa": 0.8},
+		"CONCACAF": {"desde": 2008, "sede": "Houston", "lema": "O celeiro dos estreantes do UFC", "bolsa": 1.1},
+		"CAF": {"desde": 2014, "sede": "Joanesburgo", "lema": "O MMA africano em horário nobre", "bolsa": 0.6},
+		"AFC": {"desde": 2009, "sede": "Singapura", "lema": "Ringue, regras asiáticas e produção de cinema", "bolsa": 1.3},
+		"OFC": {"desde": 2011, "sede": "Sydney", "lema": "Ringue e pesagem no dia, à moda da Oceania", "bolsa": 0.7}
 	},
 	"regional_patterns": ["{c} Fight Night", "Arena {c}", "Desafio {c}", "{c} Combat", "Cage Series {c}", "Noite de Gala {c}"],
 	"lgc_cities": [["Las Vegas", "USA"], ["Nova York", "USA"], ["Rio de Janeiro", "BRA"], ["São Paulo", "BRA"], ["Londres", "ENG"], ["Paris", "FRA"], ["Abu Dhabi", "UAE"], ["Tóquio", "JPN"], ["Sydney", "AUS"], ["Cidade do México", "MEX"], ["Toronto", "CAN"], ["Varsóvia", "POL"], ["Dublin", "IRL"], ["Xangai", "CHN"], ["Houston", "USA"], ["Chicago", "USA"], ["Miami", "USA"], ["Riad", "KSA"], ["Belo Horizonte", "BRA"], ["Manchester", "ENG"]],

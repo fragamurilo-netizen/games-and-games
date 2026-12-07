@@ -1,0 +1,295 @@
+class_name WeightPlan
+extends RefCounted
+## Peso entre as lutas e a categoria.
+##
+## - **Dieta** (`Fighter.diet`): relaxada (come o que quer entre as lutas: a moral agradece, mas o
+##   peso fora de luta sobe e o corte pesa mais), controlada (dieta de atleta) ou rígida (o corte
+##   fica bem mais leve, mas cansa a cabeça de quem não tem disciplina). As academias da CPU fazem
+##   a dieta controlada; o jogador escolhe na ficha (aba Treino).
+## - **Corte** (`cut`): quanto do peso de fora de luta precisa sair até a pesagem. Acima de 12% é
+##   perigoso: na semana da luta o atleta pode passar mal e ir para o hospital (a luta cai e a
+##   comissão quer que ele suba de categoria). O nutricionista avisa antes (decisão).
+## - **Categoria**: o jogador pode pedir para avaliar a troca (subir, descer ou ficar), sempre com o
+##   corte novo e o que muda: quem sobe pequeno perde força e queixo contra gente maior; quem troca
+##   recomeça um pouco abaixo no ranking; campeão deixa o cinturão vago.
+
+const DIETS := {
+	"relaxado": {"name": "Relaxado", "desc": "Come o que quer entre as lutas. A moral agradece, mas o corte pesa mais e errar o peso fica mais fácil.", "kg": 1.035, "miss": 1.6, "harsh": 1.3},
+	"controlado": {"name": "Controlado", "desc": "Dieta de atleta entre as lutas, sem exagero.", "kg": 1.0, "miss": 1.0, "harsh": 1.0},
+	"rigido": {"name": "Rígido", "desc": "Dieta apertada o ano todo. O corte fica bem mais leve, mas cansa a cabeça de quem não tem disciplina.", "kg": 0.975, "miss": 0.6, "harsh": 0.7},
+}
+const ORDER := ["relaxado", "controlado", "rigido"]
+## Corte a partir do qual o nutricionista se preocupa e o corpo pode não aguentar.
+const DANGER := 0.12
+const SAFE := 0.08
+
+
+static func diet_of(f: Fighter) -> Dictionary:
+	return DIETS.get(f.diet, DIETS["controlado"])
+
+
+static func diet_name(key: String) -> String:
+	return String((DIETS.get(key, {}) as Dictionary).get("name", key))
+
+
+## Peso de fora de luta com a dieta de agora.
+static func walk_kg(f: Fighter) -> float:
+	return f.natural_kg * float(diet_of(f)["kg"])
+
+
+static func limit_of(div: String) -> float:
+	return float(DataDB.division(div).get("limit_kg", 70.0))
+
+
+## Corte até o limite da categoria (0 a 1).
+static func cut(f: Fighter, limit: float) -> float:
+	var kg := walk_kg(f)
+	return maxf(0.0, (kg - limit) / kg)
+
+
+static func cut_for(f: Fighter, div: String) -> float:
+	return cut(f, limit_of(div))
+
+
+## Nome do risco do corte: seguro, duro ou perigoso.
+static func cut_label(c: float) -> String:
+	if c >= DANGER:
+		return "Perigoso"
+	if c >= SAFE:
+		return "Duro"
+	return "Seguro"
+
+
+static func cut_color(c: float) -> Color:
+	if c >= DANGER:
+		return UIColors.RED
+	if c >= SAFE:
+		return UIColors.ORANGE
+	return UIColors.GREEN
+
+
+## Multiplicador da chance de errar o peso e do castigo do corte (ver Career.weigh_in).
+static func miss_k(f: Fighter) -> float:
+	return float(diet_of(f)["miss"])
+
+
+static func harsh_k(f: Fighter) -> float:
+	return float(diet_of(f)["harsh"])
+
+
+## Quem sobe pequeno demais para a categoria sente o tamanho do outro: força e queixo caem.
+static func size_mods(f: Fighter, limit: float) -> Dictionary:
+	var gap := (limit * 0.99 - walk_kg(f)) / limit
+	if gap <= 0.0:
+		return {}
+	var k := clampf(gap * 40.0, 0.0, 6.0)
+	return {"forca": -k, "queixo": -k * 0.6}
+
+
+## Lesão de treino: dieta rígida com a cabeça cansada machuca mais.
+static func injury_k(f: Fighter) -> float:
+	if f.diet == "rigido" and f.morale < 45.0:
+		return 1.25
+	return 1.0
+
+
+## Treino: dieta rígida rende menos para quem não tem disciplina.
+static func train_k(f: Fighter) -> float:
+	if f.diet != "rigido":
+		return 1.0
+	return lerpf(0.9, 1.0, float(Persona.profile(f).get("discipline", 0.5)))
+
+
+## Semana a semana na equipe do jogador: a dieta mexe na moral e no corpo.
+static func week(w: GameWorld, f: Fighter) -> void:
+	if f.diet == "controlado":
+		return
+	var disc := float(Persona.profile(f).get("discipline", 0.5))
+	if f.diet == "relaxado":
+		if f.morale < 75.0 and w.week % 4 == 0:
+			Morale.bump(w, f, 1.0, "Folga na dieta")
+		f.look["bf"] = snappedf(clampf(float(f.look.get("bf", 0.15)) + 0.0006, 0.04, 0.6), 0.001)
+	else:
+		if w.week % 4 == 0 and disc < 0.55:
+			Morale.bump(w, f, -1.0 - (0.55 - disc) * 4.0, "Dieta rígida")
+		f.look["bf"] = snappedf(clampf(float(f.look.get("bf", 0.15)) - 0.0006, 0.05 if not f.is_female() else 0.12, 0.6), 0.001)
+
+
+static func set_diet(w: GameWorld, f: Fighter, key: String) -> void:
+	if not DIETS.has(key) or key == f.diet:
+		return
+	f.diet = key
+	if w.is_user_fighter(f):
+		w.add_news("equipe", "Dieta de %s: %s." % [f.short_name(), diet_name(key).to_lower()], [f.id])
+
+
+# --- Semana da luta ---------------------------------------------------------------------------
+
+## Começo da semana: quem tem luta no sábado e corte perigoso pode passar mal tentando bater o
+## peso. A luta cai, ele vai para o hospital e a comissão pede para subir de categoria.
+static func fight_week(w: GameWorld) -> void:
+	for b: Bout in w.bouts.values():
+		if b.status != "marcada" or b.week != w.week:
+			continue
+		var limit := limit_of(b.division) + (0.5 if not b.title else 0.0)
+		for fid: int in [b.a, b.b]:
+			var f := w.fighter(fid)
+			if f == null:
+				continue
+			var c := cut(f, limit)
+			if c < DANGER:
+				continue
+			var team := w.team(f.team_id)
+			var nutri := team.staff_quality("nutri") if team != null else 30.0
+			var p := (c - DANGER) * 1.8 * (1.3 - nutri / 100.0) * Persona.weight_k(f) * (1.0 - Camp.cut_relief(w, f, b) * 0.7) * Facilities.cut_k(team)
+			var r := RandomNumberGenerator.new()
+			r.seed = hash([w.seed, b.id, f.id, "hospital"])
+			if r.randf() >= clampf(p, 0.0, 0.35):
+				continue
+			_hospital(w, f, b, c)
+			break
+
+
+static func _hospital(w: GameWorld, f: Fighter, b: Bout, c: float) -> void:
+	var dn := Matchmaker.division_name(f.division, true)
+	Career.cancel_bout(w, b, "%s passou mal no corte de peso" % f.display_name(), f.id)
+	w.add_news("equipe" if w.is_user_fighter(f) else "resultado", "%s passa mal no corte de peso e vai para o hospital. Corte de %d%% para os %s." % [f.display_name(), int(round(c * 100.0)), dn], [f.id], w.is_user_fighter(f))
+	Health.injure(w, f, "desidratacao", "no corte de peso")
+	Morale.bump(w, f, -6.0, "Passou mal no corte de peso")
+	f.popularity = maxf(1.0, f.popularity - 1.0)
+	Repute.add(w, f, -3.0, -4.0, "Passou mal no corte de peso")
+	var up := neighbor(f, 1)
+	if up == "":
+		return
+	if w.is_user_fighter(f) and not w.is_president():
+		ask(w, f, "%s foi parar no hospital tentando bater o peso. A comissão quer subir de categoria." % f.short_name(), 1)
+	elif int(w.champions.get(f.division, -1)) != f.id:
+		change(w, f, up, "passou mal no corte de peso")
+
+
+# --- Categoria --------------------------------------------------------------------------------
+
+## A categoria vizinha (+1 acima, -1 abaixo) do mesmo sexo, ou "".
+static func neighbor(f: Fighter, step: int) -> String:
+	var divs := DataDB.divisions().filter(func(d: Dictionary) -> bool: return String(d.get("sex", "m")) == f.sex)
+	for i in divs.size():
+		if String(divs[i]["id"]) == f.division:
+			var j := i + step
+			if j >= 0 and j < divs.size():
+				return String(divs[j]["id"])
+	return ""
+
+
+## Por que não dá para trocar agora ("" = pode).
+static func block_reason(w: GameWorld, f: Fighter) -> String:
+	if f.bout_id >= 0:
+		return "Com luta marcada não dá para trocar de categoria."
+	if not f.injury.is_empty():
+		return "Machucada, ela não troca de categoria agora." if f.is_female() else "Machucado, ele não troca de categoria agora."
+	return ""
+
+
+## O que acontece em cada opção: [[rótulo, consequência, divisão], ...] (a última é ficar).
+static func options(w: GameWorld, f: Fighter) -> Array:
+	var out: Array = []
+	var champ := int(w.champions.get(f.division, -1)) == f.id
+	for step: int in [1, -1]:
+		var div := neighbor(f, step)
+		if div == "":
+			continue
+		var c := cut_for(f, div)
+		var dn := Matchmaker.division_name(div, true)
+		var label := ("Subir para os %s" if step > 0 else "Descer para os %s") % dn
+		var detail := ""
+		var small := not size_mods(f, limit_of(div)).is_empty()
+		if small:
+			detail = "Corte de %d%%. Fica pequeno para a categoria: perde força e queixo contra gente maior." % int(round(c * 100.0))
+		else:
+			detail = "Corte de %d%%, %s." % [int(round(c * 100.0)), cut_label(c).to_lower()]
+		if champ:
+			detail += " " + "O cinturão fica vago."
+		elif not small:
+			detail += " " + "Recomeça um pouco abaixo no ranking."
+		out.append([label, detail, div])
+	var c0 := cut_for(f, f.division)
+	out.append(["Ficar nos %s" % Matchmaker.division_name(f.division, true), "Segue com corte de %d%%." % int(round(c0 * 100.0)), f.division])
+	return out
+
+
+## Abre a decisão da categoria. `prefer` = 1 (subir) ou -1 (descer) vira a opção padrão quando
+## quem pede é a comissão ou o nutricionista; 0 deixa ficar como padrão.
+static func ask(w: GameWorld, f: Fighter, text: String, prefer: int = 0) -> void:
+	var opts := options(w, f)
+	var def := opts.size() - 1
+	if prefer != 0:
+		var want := neighbor(f, prefer)
+		for i in opts.size():
+			if String((opts[i] as Array)[2]) == want:
+				def = i
+	Decisions.add(w, "div", f.id, "Categoria de %s" % f.short_name(), text, opts, def, w.week + 1)
+
+
+## O jogador pediu para avaliar a troca (botão na ficha).
+static func request(w: GameWorld, f: Fighter) -> String:
+	var why := block_reason(w, f)
+	if why != "":
+		return why
+	ask(w, f, "Você pediu para avaliar a troca de categoria de %s." % f.short_name(), 0)
+	return ""
+
+
+static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> String:
+	var opts: Array = d.get("o", [])
+	if i < 0 or i >= opts.size():
+		return ""
+	var div := String((opts[i] as Array)[2])
+	if div == f.division:
+		var t := "%s segue na categoria." % f.display_name()
+		return t
+	if block_reason(w, f) != "":
+		return block_reason(w, f)
+	var up: bool = limit_of(div) > limit_of(f.division)
+	return change(w, f, div, "decidiu subir de categoria" if up else "decidiu descer de categoria")
+
+
+## Troca de categoria (de qualquer um): cinturão vago, rating um pouco abaixo, o físico do novo peso.
+static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String:
+	var old := f.division
+	if div == old or div == "":
+		return ""
+	if int(w.champions.get(old, -1)) == f.id:
+		Org.record_vacate(w, old, f, "mudou de categoria e deixou o cinturão vago")
+		w.champions[old] = -1
+		w.add_news("cinturao", "%s deixa o cinturão dos %s vago para mudar de categoria." % [f.display_name(), Matchmaker.division_name(old, true)], [f.id], true)
+		Titles.promote(w, old)
+	if int(w.interim.get(old, -1)) == f.id:
+		w.interim.erase(old)
+	for o: Dictionary in w.offers.duplicate():
+		if int(o["fighter"]) == f.id:
+			w.offers.erase(o)
+	Rivalry.archive_all(w, f, "mudou de categoria")
+	f.division = div
+	f.look["wt"] = float(DataDB.division(div).get("wt", 0.5))
+	f.rating -= 60.0
+	var t := "%s vai para os %s." % [f.display_name(), Matchmaker.division_name(div, true)]
+	if f.level() >= 66 or w.is_user_fighter(f) or w.is_followed(f):
+		w.add_news("categoria", "%s sai dos %s para os %s: %s." % [f.display_name(), Matchmaker.division_name(old, true), Matchmaker.division_name(div, true), why], [f.id], w.is_user_fighter(f))
+	return t
+
+
+## Depois da luta, na equipe do jogador: corte perigoso → o nutricionista sugere subir; três
+## derrotas seguidas com corte seguro na de baixo → sugere descer.
+static func after_fight(w: GameWorld, f: Fighter) -> void:
+	if not w.is_user_fighter(f) or w.is_president() or not Decisions.find(w, "div", f.id).is_empty():
+		return
+	var c := cut_for(f, f.division)
+	if c >= DANGER + 0.01 and neighbor(f, 1) != "":
+		ask(w, f, "O corte de %d%% está perigoso para %s. O nutricionista sugere subir de categoria." % [int(round(c * 100.0)), f.short_name()], 1)
+		return
+	var recent: Array = f.history.slice(maxi(0, f.history.size() - 3))
+	var losses := recent.filter(func(h: Dictionary) -> bool: return String(h.get("res", "")) == "D").size()
+	var down := neighbor(f, -1)
+	if losses >= 2 and down != "":
+		var cd := cut_for(f, down)
+		if cd < DANGER:
+			ask(w, f, "%s perdeu %d das últimas três. Na categoria de baixo, o corte seria de %d%%." % [f.short_name(), losses, int(round(cd * 100.0))], 0)

@@ -42,7 +42,7 @@ func refresh() -> void:
 	var shop := Business.store_income(w)
 	var brand := Business.sponsor_weekly(w)
 	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + sp + cls_in + shop + brand
-	var costs := Career.upkeep(w) + t.weekly_wages() + cls_out
+	var costs := Career.upkeep(w) + t.weekly_wages() + cls_out + Doping.program_cost(w)
 	var fh := UIKit.hbox(8)
 	var ft := UIKit.label("Finanças", "Section")
 	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,6 +79,8 @@ func refresh() -> void:
 	if fu > 0.0:
 		fin.add_child(UIKit.kv("Manutenção da estrutura", Fmt.money(-fu)))
 	fin.add_child(UIKit.kv("Salários do staff", Fmt.money(-t.weekly_wages())))
+	if Doping.program_cost(w) > 0.0:
+		fin.add_child(UIKit.kv("Programa antidoping", Fmt.money(-Doping.program_cost(w))))
 	if cls_out > 0.0:
 		fin.add_child(UIKit.kv("Professores das turmas", Fmt.money(-cls_out)))
 	var want := Career.student_demand(w)
@@ -120,7 +122,15 @@ func refresh() -> void:
 				refresh()))
 		sc.add_child(row)
 		sc.add_child(UIKit.label(StaffMarket.role_name(String(s["role"])), "Caps"))
+		sc.add_child(UIKit.label(Crew.pers_desc(s), "Muted", true))
 	c.add_child(UIKit.card_panel(sc))
+	# Clima da comissão e o programa antidoping da casa.
+	var cc := CareerKit.crew_card(w)
+	if cc != null:
+		c.add_child(cc)
+	var dp := CareerKit.dope_program_card(w, refresh)
+	if dp != null:
+		c.add_child(dp)
 	var menu := UIKit.menu_group([
 		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
 		UIKit.menu_row("save", "Salvar e sair", "", func():

@@ -18,7 +18,7 @@ const KEEP := 12
 ## Matérias por edição.
 const PER_EDITION := 4
 const KIND_NAMES := {"resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
-	"adeus": "Aposentadoria", "ano": "Retrospectiva"}
+	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência"}
 
 
 static func _rng(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
@@ -64,7 +64,7 @@ static func kind_name(k: String) -> String:
 static func week(w: GameWorld) -> void:
 	var ed: Array = editions(w).filter(func(e: Dictionary) -> bool: return int(e.get("wk", -1)) != w.week)
 	var lst: Array = []
-	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w)]:
+	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
@@ -73,7 +73,7 @@ static func week(w: GameWorld) -> void:
 	# Só marca como visto quem entrou de fato na edição.
 	var seen: Dictionary = w.site.get("seen", {})
 	for a: Dictionary in lst:
-		if String(a["k"]) in ["perfil", "promessa"] and not (a["f"] as Array).is_empty():
+		if String(a["k"]) in ["perfil", "promessa", "rivalidade", "invicto"] and not (a["f"] as Array).is_empty():
 			var m: Dictionary = seen.get(String(a["k"]), {})
 			m[str(int(a["f"][0]))] = w.week
 			seen[String(a["k"])] = m
@@ -106,29 +106,34 @@ static func _notable(w: GameWorld, f: Fighter) -> bool:
 
 const WIN_LINES := {"KO": "%s venceu %s por nocaute.", "TKO": "%s venceu %s por nocaute.", "FIN": "%s venceu %s por finalização.", "DEC": "%s venceu %s na decisão."}
 const QUOTE_WIN := {
-	"falastrao": "\"Eu avisei que ia acontecer e agora quero o cinturão\", disparou %s.",
-	"humilde": "\"Respeito total ao adversário, foi uma honra dividir o octógono\", disse %s.",
-	"frio": "\"Fiz o que treinei, nada além disso\", resumiu %s.",
-	"guerreiro": "\"Podem marcar a próxima, eu luto com qualquer um\", avisou %s.",
-	"mercenario": "\"Agora é sentar e conversar sobre uma bolsa à altura\", disse %s.",
-	"nervoso": "\"Confesso que a mão tremia na entrada, mas deu tudo certo\", contou %s.",
-	"disciplinado": "\"Foram meses acordando cedo e o resultado veio\", disse %s.",
-	"preguicoso": "\"Nem treinei tanto assim e olha no que deu\", brincou %s.",
-	"": "\"Essa vitória é da minha equipe e da minha família\", disse %s.",
+	"falastrao": ["\"Eu avisei que ia acontecer e agora quero o cinturão\", disparou %s.", "\"Mais um que falou demais e foi dormir cedo\", provocou %s.", "\"Coloquem o campeão na minha frente, chega de aquecimento\", cobrou %s."],
+	"humilde": ["\"Respeito total ao adversário, foi uma honra dividir o octógono\", disse %s.", "\"Ainda tenho muito a aprender, mas hoje deu certo\", disse %s.", "\"Agradeço a quem acordou cedo para ver a luta\", disse %s."],
+	"frio": ["\"Fiz o que treinei, nada além disso\", resumiu %s.", "\"Era o plano. Segunda-feira estou no treino\", resumiu %s."],
+	"guerreiro": ["\"Podem marcar a próxima, eu luto com qualquer um\", avisou %s.", "\"Apanhei, bati, é isso que eu amo\", disse %s, ainda sangrando."],
+	"mercenario": ["\"Agora é sentar e conversar sobre uma bolsa à altura\", disse %s.", "\"Meu empresário já pode atender o telefone\", brincou %s."],
+	"nervoso": ["\"Confesso que a mão tremia na entrada, mas deu tudo certo\", contou %s.", "\"Não dormi a semana inteira, agora vou dormir dois dias\", contou %s."],
+	"disciplinado": ["\"Foram meses acordando cedo e o resultado veio\", disse %s.", "\"A dieta foi dura, mas cada grama valeu\", disse %s."],
+	"preguicoso": ["\"Nem treinei tanto assim e olha no que deu\", brincou %s.", "\"Agora é churrasco, depois a gente pensa em treino\", brincou %s."],
+	"encrenqueiro": ["\"Falei que ia bater e bati. Quem mais quer?\", gritou %s, ainda no octógono.", "\"Ele me desrespeitou na coletiva e pagou caro\", disparou %s."],
+	"showman": ["\"Vocês vieram para ver espetáculo e eu entreguei\", disse %s, para a plateia.", "\"Esse nocaute vai rodar a internet a semana toda\", disse %s."],
+	"": ["\"Essa vitória é da minha equipe e da minha família\", disse %s.", "\"Trabalhamos muito para essa noite\", disse %s.", "\"Agora é descansar e voltar mais forte\", disse %s."],
 }
 
 
 const QUOTE_CHAMP := {
-	"falastrao": "\"Quem é o próximo? Esse cinturão não sai daqui\", disparou %s.",
-	"humilde": "\"O cinturão é de todo mundo que treinou comigo\", disse %s.",
-	"frio": "\"Ainda tem muito trabalho pela frente\", resumiu %s.",
-	"guerreiro": "\"Tragam o próximo, campeão luta com todo mundo\", avisou %s.",
-	"": "\"Esse cinturão é da minha equipe e da minha família\", disse %s.",
+	"falastrao": ["\"Quem é o próximo? Esse cinturão não sai daqui\", disparou %s.", "\"Eu disse que era o dono da categoria. Agora é oficial\", disparou %s."],
+	"humilde": ["\"O cinturão é de todo mundo que treinou comigo\", disse %s.", "\"Vou levar o cinturão para a academia onde comecei\", disse %s."],
+	"frio": ["\"Ainda tem muito trabalho pela frente\", resumiu %s.", "\"Cinturão é responsabilidade. Amanhã volto a treinar\", resumiu %s."],
+	"guerreiro": ["\"Tragam o próximo, campeão luta com todo mundo\", avisou %s.", "\"Quero defender em três meses, contra quem for\", avisou %s."],
+	"showman": ["\"Agora o show tem cinturão\", disse %s, desfilando com ele pelo octógono."],
+	"encrenqueiro": ["\"Quem duvidou de mim pode vir buscar\", provocou %s, de cinturão no ombro."],
+	"mercenario": ["\"Cinturão bonito. Agora a bolsa tem que ser de campeão\", disse %s."],
+	"": ["\"Esse cinturão é da minha equipe e da minha família\", disse %s.", "\"Sonhei com isso a vida inteira\", disse %s, chorando."],
 }
 
 
 static func _trait(f: Fighter) -> String:
-	for t: String in ["falastrao", "humilde", "frio", "guerreiro", "mercenario", "nervoso", "disciplinado", "preguicoso"]:
+	for t: String in ["falastrao", "encrenqueiro", "showman", "humilde", "frio", "guerreiro", "mercenario", "nervoso", "disciplinado", "preguicoso"]:
 		if Persona.has(f, t):
 			return t
 	return ""
@@ -196,6 +201,8 @@ static func _recap(w: GameWorld) -> Variant:
 		if cards != "":
 			lede = _then(lede, "Os juízes marcaram %s." % cards)
 	var paras: Array = []
+	if method != "DEC" and _behind_on_all_cards(b, 0 if win_id == b.a else 1):
+		paras.append("Antes do desfecho, %s estava atrás nos três cartões." % wf.short_name())
 	var p1 := "Com a vitória, %s chega a %s." % [wf.short_name(), wf.record_text()]
 	if wf.streak >= 3:
 		p1 = _then(p1, "São %s seguidas." % Fmt.plural(wf.streak, "vitória", "vitórias"))
@@ -212,7 +219,7 @@ static func _recap(w: GameWorld) -> Variant:
 			paras.append("No ranking, %s aparece agora em #%d." % [wf.short_name(), w.rank_of(wf)])
 		paras.append("%s cai para %s." % [lf.short_name(), lf.record_text()])
 	var quotes: Dictionary = QUOTE_CHAMP if b.title and w.rank_of(wf) == 0 else QUOTE_WIN
-	paras.append(String(quotes.get(_trait(wf), quotes[""])) % wf.short_name())
+	paras.append(_quote(quotes, _trait(wf), hash([b.id, "fala"])) % wf.short_name())
 	var ev := w.event(b.event_id)
 	var s := best_s + (20.0 if lost_belt else 0.0)
 	var art := _art("resultado", s, title, lede, paras, [wf.id, lf.id])
@@ -224,6 +231,19 @@ static func _recap(w: GameWorld) -> Variant:
 ## Duas frases num parágrafo (cada uma traduz sozinha).
 static func _then(a: String, b: String) -> String:
 	return a + " " + b
+
+
+static func _behind_on_all_cards(b: Bout, side: int) -> bool:
+	var cards: Array = b.result.get("rcards", [])
+	if cards.size() != 3:
+		return false
+	for card: Array in cards:
+		var margin := 0
+		for score: Array in card:
+			margin += int(score[side]) - int(score[1 - side])
+		if margin >= 0:
+			return false
+	return true
 
 
 ## Cartões dos juízes: "29-28, 29-28, 28-29".
@@ -322,16 +342,24 @@ static func _pick_method(f: Fighter) -> String:
 # --- Perfil de quem está em alta ---------------------------------------------------------------
 
 const QUOTE_PROFILE := {
-	"falastrao": "\"Não existe ninguém nessa categoria que me pare\", garante %s.",
-	"humilde": "\"Cada luta é uma prova nova e eu chego sempre para aprender\", diz %s.",
-	"frio": "\"Barulho não ganha luta, o treino ganha\", diz %s.",
-	"guerreiro": "\"Pode ser o primeiro do ranking, eu quero os melhores\", avisa %s.",
-	"mercenario": "\"Luta é trabalho e eu sei quanto valho\", diz %s.",
-	"nervoso": "\"A ansiedade aparece, mas eu aprendi a usar a favor\", conta %s.",
-	"disciplinado": "\"Rotina, dieta e treino, não tem segredo\", diz %s.",
-	"preguicoso": "\"Talento ajuda, mas sei que preciso treinar mais\", admite %s.",
-	"": "\"Quero chegar ao cinturão e ficar lá por muito tempo\", diz %s.",
+	"falastrao": ["\"Não existe ninguém nessa categoria que me pare\", garante %s.", "\"O campeão sabe que eu sou o pesadelo dele\", diz %s."],
+	"humilde": ["\"Cada luta é uma prova nova e eu chego sempre para aprender\", diz %s.", "\"Meu sonho é dar uma casa para a minha mãe\", conta %s."],
+	"frio": ["\"Barulho não ganha luta, o treino ganha\", diz %s.", "\"Eu não leio o que falam de mim\", diz %s."],
+	"guerreiro": ["\"Pode ser o primeiro do ranking, eu quero os melhores\", avisa %s.", "\"Prefiro perder numa guerra do que ganhar sem lutar\", diz %s."],
+	"mercenario": ["\"Luta é trabalho e eu sei quanto valho\", diz %s.", "\"Paixão não paga as contas\", diz %s."],
+	"nervoso": ["\"A ansiedade aparece, mas eu aprendi a usar a favor\", conta %s.", "\"Faço terapia e não tenho vergonha de dizer\", conta %s."],
+	"disciplinado": ["\"Rotina, dieta e treino, não tem segredo\", diz %s.", "\"Durmo às nove e acordo às cinco, há dez anos\", diz %s."],
+	"preguicoso": ["\"Talento ajuda, mas sei que preciso treinar mais\", admite %s.", "\"Treino pesado é bom, mas descanso também ganha luta\", diz %s, rindo."],
+	"encrenqueiro": ["\"Se me olhar torto na pesagem, a luta começa ali\", avisa %s.", "\"Não vim fazer amigos\", diz %s."],
+	"showman": ["\"Luta é entretenimento. Eu vendo ingresso\", diz %s.", "\"Quero que a criança na arquibancada saia imitando meu golpe\", diz %s."],
+	"": ["\"Quero chegar ao cinturão e ficar lá por muito tempo\", diz %s.", "\"Cada vitória me deixa mais perto do topo\", diz %s."],
 }
+
+
+## Uma das falas do traço (sorteio fixo pela semente: a matéria não muda ao reabrir).
+static func _quote(table: Dictionary, tr: String, seed_v: int) -> String:
+	var opts: Array = table.get(tr, table[""])
+	return String(opts[absi(seed_v) % opts.size()])
 
 
 static func _profile(w: GameWorld) -> Variant:
@@ -377,7 +405,7 @@ static func _profile(w: GameWorld) -> Variant:
 			paras.append("%s defendeu o cinturão %s." % [f.short_name(), Fmt.plural(f.title_defenses, "vez", "vezes")])
 	elif rk > 0:
 		paras.append("No ranking, %s aparece em #%d." % [f.short_name(), rk])
-	paras.append(String(QUOTE_PROFILE.get(_trait(f), QUOTE_PROFILE[""])) % f.short_name())
+	paras.append(_quote(QUOTE_PROFILE, _trait(f), hash([f.id, w.week, "perfil"])) % f.short_name())
 	var nb := w.bout(f.bout_id)
 	if nb != null and nb.status == "marcada":
 		var o := w.fighter(nb.other(f.id))
@@ -505,6 +533,159 @@ static func _best_win(w: GameWorld, f: Fighter) -> Dictionary:
 	return best
 
 
+# --- Memória, rivalidade e sequência -----------------------------------------------------------
+
+## "Há 12 anos": uma luta marcante da história da liga feita no mesmo mês, de vez em quando.
+static func _memory(w: GameWorld) -> Variant:
+	if w.week % 3 != 1:
+		return null
+	var y := w.year()
+	var m := w.month()
+	var pick: Array = []
+	for e: Array in History.memorable(w):
+		var d := GameWorld.date_of(int(e[0]))
+		if int(d["month"]) == m and y - int(d["year"]) >= 3 and not _was_seen(w, "memoria", absi(hash(e[7])) % 1000000, 300):
+			pick.append(e)
+	if pick.is_empty():
+		return null
+	var r := _rng(w, "memoria")
+	var e: Array = pick[r.randi_range(0, pick.size() - 1)]
+	var idx := int(String(e[7]).substr(2))
+	if idx < 0 or idx >= History.fights().size():
+		return null
+	var it: Dictionary = History.fights()[idx]
+	var years := y - int(GameWorld.date_of(int(e[0]))["year"])
+	var wa := w.fighter(int(e[1]))
+	var wb := w.fighter(int(e[2]))
+	var na := wa.display_name() if wa != null else String(e[5])
+	var nb := wb.display_name() if wb != null else String(e[6])
+	var title_fight := int(e[4]) == 1
+	var paras: Array = ["%s venceu %s no %s: %s." % [na, nb, LeaguePast.event_name(w, int(e[0]), title_fight), History.fight_how(it)]]
+	for f: Fighter in [wa, wb]:
+		if f == null:
+			continue
+		if not f.retired:
+			paras.append(("%s ainda luta, aos %d anos." if f.titles_won == 0 else "%s, ex-campeão, ainda luta aos %d anos.") % [f.short_name(), w.age_of(f)] if not f.is_female() else ("%s ainda luta, aos %d anos." if f.titles_won == 0 else "%s, ex-campeã, ainda luta aos %d anos.") % [f.short_name(), w.age_of(f)])
+		elif Legacy.in_hall(w, f.id):
+			paras.append("%s está no Hall da Fama." % f.short_name())
+	var ids: Array = []
+	for f: Fighter in [wa, wb]:
+		if f != null:
+			ids.append(f.id)
+	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s × %s" % [years, na, nb], History.note_of(e), paras, ids)
+	# Marca a luta (não o lutador) como lembrada
+	var seen: Dictionary = w.site.get("seen", {})
+	var mm: Dictionary = seen.get("memoria", {})
+	mm[str(absi(hash(e[7])) % 1000000)] = w.week
+	seen["memoria"] = mm
+	w.site["seen"] = seen
+	return a
+
+
+## A rivalidade mais quente entre nomes da liga: quem provocou, o histórico entre os dois e a fala
+## de cada um pelo jeito dele.
+static func _rivalry(w: GameWorld) -> Variant:
+	var best: Array = []
+	var best_h := 0.0
+	for k: String in w.rivalries:
+		var e: Dictionary = w.rivalries[k]
+		var h := float(e.get("heat", 0.0))
+		if h < 40.0 or int(e.get("last", -99)) < w.week - 3:
+			continue
+		var parts := k.split(":")
+		var fa := w.fighter(int(parts[0]))
+		var fb := w.fighter(int(parts[1]))
+		if fa == null or fb == null or fa.retired or fb.retired or not (_notable(w, fa) and _notable(w, fb)):
+			continue
+		if _was_seen(w, "rivalidade", mini(fa.id, fb.id), 10):
+			continue
+		if h > best_h:
+			best_h = h
+			best = [fa, fb, e]
+	if best.is_empty():
+		return null
+	var fa: Fighter = best[0]
+	var fb: Fighter = best[1]
+	var e: Dictionary = best[2]
+	var paras: Array = []
+	var why := String(e.get("why", ""))
+	if why != "":
+		paras.append("Motivo da rivalidade: %s." % why)
+	var hh := Rivalry.h2h(fa, fb.id)
+	var lead := fa if int(hh[0]) >= int(hh[1]) else fb
+	var trail := fb if lead == fa else fa
+	var h2h := Rivalry.h2h_text(lead, trail.id)
+	if h2h == "":
+		paras.append("Os dois ainda não se enfrentaram.")
+	elif int(hh[0]) == int(hh[1]):
+		paras.append("No retrospecto, empate: %s." % h2h)
+	else:
+		paras.append("No retrospecto, %s leva %s sobre %s." % [lead.short_name(), h2h, trail.short_name()])
+	for f: Fighter in [fa, fb]:
+		var tr := _trait(f)
+		paras.append(_quote(RIVAL_QUOTES, tr, hash([f.id, w.week, "rival"])) % f.short_name())
+	var ids: Array = [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
+	var first := fa if fa.id == ids[0] else fb
+	var other := fb if first == fa else fa
+	return _art("rivalidade", 40.0 + best_h * 0.4, "%s e %s: a rivalidade esquenta" % [first.display_name(), other.display_name()],
+		"%s contra %s virou a briga mais falada da semana." % [first.short_name(), other.short_name()], paras, ids)
+
+
+const RIVAL_QUOTES := {
+	"falastrao": ["\"Ele sabe que eu sou o pior pesadelo dele\", disparou %s.", "\"Marca a luta que eu resolvo em um round\", provocou %s."],
+	"encrenqueiro": ["\"Se encontrar na rua, já era\", ameaçou %s.", "\"Ele que não apareça na minha frente antes da luta\", avisou %s."],
+	"humilde": ["\"Respeito ele, mas quero a vitória\", disse %s.", "\"Rivalidade é para a imprensa. No octógono é esporte\", disse %s."],
+	"frio": ["\"Não penso nele\", resumiu %s.", "\"Falar é fácil\", respondeu %s."],
+	"showman": ["\"Isso vai vender muito ingresso\", sorriu %s.", "\"Que venha o maior evento do ano\", disse %s."],
+	"guerreiro": ["\"Pode marcar para amanhã\", disse %s.", "\"Eu luto com ele em qualquer lugar\", disse %s."],
+	"mercenario": ["\"Paguem o que eu valho e a luta sai\", disse %s."],
+	"": ["\"Isso se resolve no octógono\", disse %s.", "\"Não tenho nada contra ele, mas vou vencer\", disse %s."],
+}
+
+
+## Sequência: o invicto ou a maior série de vitórias em aberto entre os nomes da liga.
+static func _streak(w: GameWorld) -> Variant:
+	if w.week % 2 != 0:
+		return null
+	var best: Fighter = null
+	var best_n := 0
+	for f: Fighter in w.fighters.values():
+		if f.retired or not f.is_pro() or not _notable(w, f) or _was_seen(w, "invicto", f.id, 30):
+			continue
+		if f.fights() < 6:
+			continue
+		# A série conta as lutas de antes do jogo também (o cartel guardado em PastFights)
+		var all: Array = PastFights.of(w, f) + f.history
+		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("week", 0)) < int(b.get("week", 0)))
+		var n := 0
+		for i in range(all.size() - 1, -1, -1):
+			var res := String((all[i] as Dictionary).get("res", ""))
+			if res == "V":
+				n += 1
+			elif res in ["D", "E"]:
+				break
+		var unbeaten := int(f.record["l"]) == 0
+		var score := n + (4 if unbeaten else 0)
+		if n >= 6 and score > best_n:
+			best_n = score
+			best = f
+	if best == null:
+		return null
+	var f := best
+	var unbeaten := int(f.record["l"]) == 0
+	var n := best_n - (4 if unbeaten else 0)
+	var title := ("%s segue invicto: %s" if not f.is_female() else "%s segue invicta: %s") % [f.display_name(), f.record_text()] if unbeaten else "%s não para: %s seguidas" % [f.display_name(), Fmt.plural(n, "vitória", "vitórias")]
+	var paras: Array = []
+	var rk := w.rank_of(f)
+	if rk == 0:
+		paras.append("Ainda por cima é o dono do cinturão dos %s." % Matchmaker.division_name(f.division, true) if not f.is_female() else "Ainda por cima é a dona do cinturão dos %s." % Matchmaker.division_name(f.division, true))
+	elif rk > 0:
+		paras.append("A sequência levou ao %dº lugar do ranking dos %s." % [rk, Matchmaker.division_name(f.division, true)])
+	paras.append("Na carreira, são %s e %s." % [Fmt.plural(int(f.record.get("ko_w", 0)), "nocaute", "nocautes"), Fmt.plural(int(f.record.get("sub_w", 0)), "finalização", "finalizações")])
+	paras.append(_quote(QUOTE_PROFILE, _trait(f), hash([f.id, w.week, "serie"])) % f.short_name())
+	return _art("invicto", 38.0 + n * 2.0 + (8.0 if unbeaten else 0.0), title, "Aos %d anos, %s é o assunto da categoria." % [w.age_of(f), f.short_name()], paras, [f.id])
+
+
 # --- Retrospectiva (primeira edição do ano) ------------------------------------------------------
 
 static func _year_review(w: GameWorld) -> Variant:
@@ -536,20 +717,40 @@ static func _year_review(w: GameWorld) -> Variant:
 # --- Bastidores ---------------------------------------------------------------------------------
 
 const GOSSIP_TRAIT := {
-	"falastrao": ["%s provocou %s nas redes sociais e a resposta veio rápida.", "%s diz que ninguém da categoria aguenta três rounds na frente."],
-	"humilde": ["%s voltou à academia onde começou e deu aula para as crianças.", "%s pagou o almoço de toda a equipe depois do treino."],
-	"disciplinado": ["%s chega ao treino todo dia às seis da manhã.", "%s cortou o açúcar de vez, até no aniversário."],
-	"preguicoso": ["Flagra: %s num churrasco em plena semana de treino.", "%s faltou ao treino de cardio e culpou o despertador."],
-	"mercenario": ["%s avisou que só volta a lutar por uma bolsa maior.", "%s fechou mais um patrocínio e já usa o boné em todo lugar."],
-	"guerreiro": ["%s pediu luta contra qualquer um, em qualquer data.", "%s quer lutar duas vezes no mesmo mês."],
-	"nervoso": ["%s contou que não consegue dormir na semana da luta.", "%s disse que roe as unhas vendo as lutas dos outros."],
-	"frio": ["%s passou a sessão de fotos inteira sem dar um sorriso.", "%s respondeu a entrevista inteira com uma palavra por pergunta."],
+	"falastrao": ["%s provocou %s nas redes sociais e a resposta veio rápida.", "%s diz que ninguém da categoria aguenta três rounds na frente.",
+		"%s chamou %s de \"campeão de papel\" num podcast.", "%s postou uma montagem com o cinturão de %s na própria cintura.",
+		"%s apareceu na pesagem dos outros só para encarar %s."],
+	"humilde": ["%s voltou à academia onde começou e deu aula para as crianças.", "%s pagou o almoço de toda a equipe depois do treino.",
+		"%s visitou um hospital infantil com o cinturão da academia.", "%s mandou flores para o técnico que o descobriu.",
+		"%s respondeu um por um os fãs que mandaram mensagem."],
+	"disciplinado": ["%s chega ao treino todo dia às seis da manhã.", "%s cortou o açúcar de vez, até no aniversário.",
+		"%s mostrou a planilha do camp: 14 semanas, nenhum dia de folga.", "%s já está no peso da próxima luta, com dois meses de antecedência."],
+	"preguicoso": ["Flagra: %s num churrasco em plena semana de treino.", "%s faltou ao treino de cardio e culpou o despertador.",
+		"%s apareceu na academia com dez quilos acima do peso da categoria.", "%s foi visto na balada às três da manhã, a um mês da luta."],
+	"mercenario": ["%s avisou que só volta a lutar por uma bolsa maior.", "%s fechou mais um patrocínio e já usa o boné em todo lugar.",
+		"%s recusou uma luta por causa de 5 mil de diferença na bolsa.", "%s lançou uma linha de roupas com o próprio apelido."],
+	"guerreiro": ["%s pediu luta contra qualquer um, em qualquer data.", "%s quer lutar duas vezes no mesmo mês.",
+		"%s se ofereceu como substituto de qualquer luta do próximo card.", "%s treinou com o nariz quebrado e só contou depois."],
+	"nervoso": ["%s contou que não consegue dormir na semana da luta.", "%s disse que roe as unhas vendo as lutas dos outros.",
+		"%s começou a meditar antes dos treinos.", "%s vomitou de nervoso no vestiário e venceu mesmo assim."],
+	"frio": ["%s passou a sessão de fotos inteira sem dar um sorriso.", "%s respondeu a entrevista inteira com uma palavra por pergunta.",
+		"%s dormiu no vestiário meia hora antes de entrar.", "%s nem olhou para %s na encarada."],
+	"encrenqueiro": ["%s e %s tiveram que ser separados no hotel do evento.", "%s foi multado pela comissão atlética por xingar o árbitro.",
+		"%s jogou uma garrafa de água em direção a %s na coletiva.", "%s brigou com um fã no aeroporto e o vídeo já tem um milhão de visualizações."],
+	"showman": ["%s entrou no treino aberto fantasiado e parou a imprensa.", "%s prometeu um mortal na comemoração se vencer por nocaute.",
+		"%s vai entrar na próxima luta com uma bateria de escola de samba.", "%s gravou um videoclipe com a música de entrada."],
 }
 const GOSSIP_ANY := ["%s adotou um cachorro e já levou para o treino.", "%s abriu uma lanchonete no bairro onde cresceu.",
 	"%s lançou um podcast sobre luta.", "%s gravou um comercial de TV para uma marca de suplementos.",
 	"%s virou meme depois de errar o nome do adversário na entrevista.", "%s passou o fim de semana ensinando defesa pessoal numa escola.",
 	"%s começou a aprender violão para relaxar no camp.", "%s doou a bolsa da última luta para um projeto social da cidade natal.",
-	"%s parou o aeroporto: fila de fãs pedindo foto.", "%s apareceu no estádio e a torcida aplaudiu de pé."]
+	"%s parou o aeroporto: fila de fãs pedindo foto.", "%s apareceu no estádio e a torcida aplaudiu de pé.",
+	"%s vai ser pai pela primeira vez.", "%s se formou na faculdade de educação física entre um camp e outro.",
+	"%s trocou de técnico de boxe e está treinando em outro país.", "%s fez a primeira tatuagem: o nome da avó.",
+	"%s foi chamado para o elenco de um filme de ação.", "%s está passando férias na cidade natal e foi recebido com carreata.",
+	"%s ganhou um prêmio de esportista do ano no estado.", "%s apareceu de faixa nova: virou faixa-preta de jiu-jitsu.",
+	"%s ensinou o filho de seis anos a dar o primeiro golpe e o vídeo viralizou.", "%s decidiu morar na academia durante o camp.",
+	"%s abriu a própria academia, a primeira da carreira.", "%s está estudando inglês para as entrevistas."]
 const VIS_LINES := {"cabelo": "%s apareceu de cabelo novo.", "barba": "%s mudou a barba.", "ambos": "%s mudou o cabelo e a barba."}
 
 

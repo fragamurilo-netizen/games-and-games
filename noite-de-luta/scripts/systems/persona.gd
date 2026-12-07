@@ -84,22 +84,35 @@ static func label(f: Fighter) -> String:
 	return " · ".join(f.traits.map(func(t: String) -> String: return name_of(t)))
 
 
-static func weight_k(f: Fighter) -> float:
-	var k := 1.0
-	if has(f, "disciplinado"):
-		k *= 0.3
-	if has(f, "preguicoso"):
-		k *= 2.0
-	return k
+## Intensidades individuais dos traços. Derivadas de dados persistidos, sem RNG do mundo.
+## Dois disciplinados não têm exatamente a mesma rotina nem a mesma resposta à pressão.
+static func profile(f: Fighter) -> Dictionary:
+	var key := hash([f.id,f.first,f.last,f.traits])
+	if f.has_meta(&"persona_profile") and f.get_meta(&"persona_key",0)==key:
+		return f.get_meta(&"persona_profile")
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([f.id,f.first,f.last,"persona-v1"])
+	var p := {}
+	for axis: String in ["discipline","composure","ambition","boldness","coachability"]:
+		p[axis] = r.randf_range(0.30,0.70)
+	var influences := {"disciplinado":{"discipline":0.35},"preguicoso":{"discipline":-0.35},
+		"frio":{"composure":0.35},"nervoso":{"composure":-0.35},
+		"guerreiro":{"boldness":0.30},"mercenario":{"ambition":0.25},
+		"humilde":{"coachability":0.28},"encrenqueiro":{"coachability":-0.24,"boldness":0.15},
+		"falastrao":{"ambition":0.15},"showman":{"boldness":0.18}}
+	for t: String in f.traits:
+		for axis: String in influences.get(t,{}):
+			p[axis] = clampf(float(p[axis])+float(influences[t][axis]),0.05,0.95)
+	f.set_meta(&"persona_key",key)
+	f.set_meta(&"persona_profile",p)
+	return p
 
+static func weight_k(f: Fighter) -> float:
+	return lerpf(1.95,0.30,float(profile(f).discipline))
 
 static func train_k(f: Fighter) -> float:
-	var k := 1.0
-	if has(f, "disciplinado"):
-		k *= 1.15
-	if has(f, "preguicoso"):
-		k *= 0.8
-	return k
+	var p := profile(f)
+	return 0.76+float(p.discipline)*0.42+float(p.coachability)*0.08
 
 
 static func fame_k(f: Fighter, finish: bool) -> float:
@@ -128,23 +141,86 @@ static func accept_mod(f: Fighter, rank_gap: int, mult: float, short_notice: boo
 		p -= 0.1
 	if has(f, "nervoso") and short_notice:
 		p -= 0.1
+	var temperament := profile(f)
+	p += (float(temperament.boldness)-0.5)*(0.1 if short_notice else 0.04)
+	p += (float(temperament.ambition)-0.5)*clampf(-rank_gap/10.0,-1.0,1.0)*0.08
 	return p
 
 
 ## Modificadores de atributo na noite (somados aos da pesagem).
 static func fight_mods(f: Fighter, big: bool) -> Dictionary:
 	var m := {}
-	if big and has(f, "frio"):
-		m["qi"] = 5.0
-		m["coracao"] = 3.0
-	if big and has(f, "nervoso"):
-		m["qi"] = -5.0
-		m["cardio"] = -3.0
-	if has(f, "guerreiro"):
-		m["coracao"] = float(m.get("coracao", 0.0)) + 4.0
+	var p := profile(f)
+	if big:
+		# Experiência amortece a reação à pressão, sem transformar nervosismo em incapacidade.
+		var experience := minf(0.35,f.fights()/100.0)
+		var response := (float(p.composure)-0.5)*(1.0-experience)
+		m["qi"] = response*10.0
+		m["cardio"] = minf(0.0,response)*6.0
+	if has(f,"guerreiro"):
+		m["coracao"] = 2.0+float(p.boldness)*3.0
 	return m
 
 
 ## Esquentado: arruma confusão na coletiva antes da luta.
 static func hothead(f: Fighter) -> bool:
 	return has(f, "falastrao") or has(f, "encrenqueiro")
+
+
+# --- Gente muda --------------------------------------------------------------------------------
+
+## Uma vez por ano a carreira mexe no jeito do lutador: o nervoso que virou campeão perde o medo,
+## o falastrão que só apanha baixa a bola, o encrenqueiro sossega com a idade, o veterano passa a
+## pensar no dinheiro, o preguiçoso pega no tranco com técnico exigente, o guerreiro que levou
+## nocautes demais passa a hesitar. Sorteio por hash (não mexe no sorteio do mundo).
+static func evolve(w: GameWorld, f: Fighter) -> void:
+	if f.retired or not f.is_pro() or f.traits.size() < 2:
+		return
+	var age := w.age_of(f)
+	var last: Array = f.history.slice(maxi(0, f.history.size() - 4))
+	var losses := last.filter(func(h: Dictionary) -> bool: return String(h.get("res", "")) == "D").size()
+	var title_fights := f.history.filter(func(h: Dictionary) -> bool: return bool(h.get("title", false))).size()
+	var champ := int(w.champions.get(f.division, -1)) == f.id
+	var r := float(absi(hash([w.seed, w.year(), f.id, "muda"])) % 1000) / 1000.0
+	var from := ""
+	var to := ""
+	var why := ""
+	if has(f, "nervoso") and (champ or title_fights >= 2) and r < 0.35:
+		from = "nervoso"
+		to = "frio"
+		why = "as noites grandes viraram rotina"
+	elif has(f, "falastrao") and losses >= 3 and r < 0.3:
+		from = "falastrao"
+		to = "humilde"
+		why = "as derrotas ensinaram"
+	elif has(f, "encrenqueiro") and age >= 33 and r < 0.25:
+		from = "encrenqueiro"
+		to = "frio"
+		why = "a idade acalmou"
+	elif has(f, "preguicoso") and w.is_user_fighter(f) and Crew.has_pers(w.team(f.team_id), "exigente") and r < 0.25:
+		from = "preguicoso"
+		to = "disciplinado"
+		why = "o técnico exigente pegou no pé"
+	elif has(f, "guerreiro") and Health.recent_kos(w, f) >= 2 and r < 0.25:
+		from = "guerreiro"
+		to = "nervoso" if not has(f, "frio") else "humilde"
+		why = "os nocautes deixaram marca"
+	elif age >= 33 and not has(f, "mercenario") and not has(f, "guerreiro") and r < 0.1:
+		from = String(f.traits[1])
+		to = "mercenario"
+		why = "começou a pensar no pé-de-meia"
+	elif champ and has(f, "humilde") and f.title_defenses >= 3 and r < 0.15:
+		from = "humilde"
+		to = "showman"
+		why = "o cinturão mudou o tamanho dele"
+	if from == "" or to == "" or has(f, to):
+		return
+	var other: Array = f.traits.filter(func(t: String) -> bool: return t != from)
+	if _clashes(to, other):
+		return
+	var i := f.traits.find(from)
+	if i < 0:
+		return
+	f.traits[i] = to
+	if w.is_user_fighter(f) or w.is_followed(f) or w.rank_of(f) <= 5:
+		w.add_news("perfil", "%s mudou: %s. Deixa de ser %s e passa a ser %s." % [f.display_name(), why, name_of(from).to_lower(), name_of(to).to_lower()], [f.id], w.is_user_fighter(f))

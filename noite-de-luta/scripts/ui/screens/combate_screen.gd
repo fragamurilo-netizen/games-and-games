@@ -133,7 +133,7 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 func _headline(w: GameWorld, a: Dictionary) -> Control:
 	var card := UIKit.vbox(UITokens.S2)
 	var ids: Array = a.get("f", [])
-	if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
+	if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
 		card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 120, false))
 	elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
 		var h := UIKit.hbox(UITokens.S2)
@@ -181,7 +181,7 @@ func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 		var f := w.fighter(int(id))
 		if f != null:
 			fs.append(f)
-	if fs.size() >= 2 and String(a["k"]) in ["resultado", "previa"]:
+	if fs.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"]:
 		card.add_child(FightKit.faceoff(w, fs[0], fs[1], 150, false))
 	elif not fs.is_empty():
 		var pr := FightKit.portrait(w, fs[0], 160, FightKit.tone_of(w, fs[0]))

@@ -78,7 +78,9 @@ static func of(style: int) -> Dictionary:
 		s["top"] = 0.045
 		s["side"] = 0.04
 		s["front"] = 0.0
-		if _has(n, ["rabo"]):
+		if n.contains("coque baixo"):
+			s["bun"] = BUN_LOW
+		elif _has(n, ["rabo"]):
 			s["bun"] = BUN_TAIL
 	elif _has(n, ["dreads", "locs", "tranças", "braids", "twist", "freeform", "tufinhos"]):
 		s["strands"] = true
@@ -109,7 +111,7 @@ static func of(style: int) -> Dictionary:
 		s["top"] = 0.13
 		s["side"] = 0.06
 		s["back"] = 0.6
-		s["curly"] = n.contains("cachead")
+		s["curly"] = _has(n, ["cachead", "cachos"])
 	elif _has(n, ["longo", "longa", "ombro", "chanel"]):
 		s["top"] = 0.12
 		s["side"] = 0.13
@@ -173,6 +175,8 @@ static func beard(i: int) -> int:
 		k = BD_NONE
 	elif _has(n, ["por fazer", "três dias", "penugem", "sombra", "buço", "falhada", "sombreado"]) or n == "rala" or n == "rala desigual":
 		k = BD_STUBBLE
+	elif n == "bigode fino com mosca":
+		k = BD_MUSTACHE
 	elif _has(n, ["longa", "lenhador", "garibaldi", "verdi", "bifurcada", "comprida", "volumosa", "desgrenhada"]) and not _has(n, ["cavanhaque", "mosca", "costeletas"]):
 		k = BD_LONG
 	elif _has(n, ["cavanhaque", "mosca", "âncora", "balbo", "imperial", "queixo", "tufo", "círculo"]) and not _has(n, ["mandíbula", "cheio", "curta com"]):

@@ -36,6 +36,7 @@ func _initialize() -> void:
 			v.age = w.age_of(f)
 			v.look = f.look
 			v.height_cm = f.height_cm
+			v.reach_cm = f.reach_cm
 			v.shorts = Color.from_hsv(w.rng.randf(), 0.7, 0.55)
 			v.trim = Color("#F1F0EC")
 			root.add_child(v)

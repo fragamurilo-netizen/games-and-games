@@ -25,7 +25,7 @@ func refresh() -> void:
 	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
 	c.add_child(room)
 	for f: Fighter in mine:
-		var st := FightKit.status_text(w, f)
+		var st := FightKit.status_text(w, f, true)
 		var div := Matchmaker.division_short(f.division)
 		# O humor só aparece quando pede atenção (ou quando ele está voando), ao lado do nome.
 		var mood := ""
@@ -47,4 +47,6 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("swap", "Buscar reforço", "", func(): UIManager.switch_area("market")),
 	]))
+	# Quem passou pela casa e saiu (ou pendurou as luvas aqui).
+	c.add_child(CareerKit.alumni_block(w))
 	TutorialKit.tip(self, "team")

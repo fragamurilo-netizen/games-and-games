@@ -9,7 +9,7 @@ extends Node
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 4
+const VERSION := 14
 const DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]
@@ -94,14 +94,14 @@ static func bucket_for(px: int) -> int:
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
 static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
-	var t := w.team(f.team_id) if w != null else null
+	var kit := Wardrobe.fight_kit(w,f)
 	return {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": f.look,
-		"trim": t.color1 if t != null else Color("#C8102E")}
+		"trim": kit.trim, "gear": kit.color}
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
 	return hash([VERSION, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
-		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK)])
+		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a"))])
 
 
 ## A textura, se já estiver na memória.
@@ -187,6 +187,7 @@ func _view(spec: Dictionary, logical: int) -> PortraitView:
 		v.set_person(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 40)), spec.get("accent", Color("#C8102E")), spec.get("look", {}))
 	else:
 		v.gear_trim = spec.get("trim", Color("#C8102E"))
+		v.gear_color = spec.get("gear",Color("16161a"))
 		v.set_face(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 28)), spec.get("look", {}))
 	return v
 

@@ -16,6 +16,10 @@ const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd"
 
 
 static func judge_names(b: Bout) -> Array:
+	var saved: Array = b.result.get("judges", [])
+	if saved.size() == 3:
+		return saved.map(func(j: Dictionary) -> String: return String(j.get("name", "")))
+	# Resultados anteriores à 1.16 conservam os nomes que já apareciam na ficha.
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([b.id, b.a, b.b, "juizes"])
 	var pool: Array = JUDGES.duplicate()

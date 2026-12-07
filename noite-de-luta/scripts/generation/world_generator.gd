@@ -29,12 +29,18 @@ static func generate(seed_v: int) -> GameWorld:
 	_make_teams(w)
 	for d: Dictionary in DataDB.divisions():
 		_fill_division(w, d)
+	# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
+	History.add_active(w)
 	_assign_teams(w)
 	Rankings.rebuild(w)
 	_crown_champions(w)
 	Rankings.rebuild(w)
 	# As últimas lutas de cada um na liga, com adversários que existem (e a linhagem dos cinturões).
 	LeaguePast.build(w)
+	# A história feita à mão antes disso: lendas, linhagem desde 1993, Hall e prêmios.
+	History.build(w)
+	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
+	Promotions.ensure(w)
 	StaffMarket.refresh(w)
 	Calendar.ensure_events(w)
 	for _i in 2:

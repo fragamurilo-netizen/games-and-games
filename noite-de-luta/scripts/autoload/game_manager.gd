@@ -153,6 +153,8 @@ func load_save() -> bool:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(BACKUP_PATH))
 	_dirty = false
 	world = GameWorld.from_dict(d)
+	# Saves antigos: monta o elenco do UFC e acerta o nome da organização já na abertura.
+	Promotions.ensure(world)
 	rev += 1
 	world_changed.emit()
 	return true

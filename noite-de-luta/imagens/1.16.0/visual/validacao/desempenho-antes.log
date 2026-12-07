@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+MONTAGEM 64px { "n": 40, "total_ms": 7985.699, "media_ms": 199.642475, "p50_ms": 138.854, "p95_ms": 500.417 }
+MONTAGEM 112px { "n": 40, "total_ms": 6699.552, "media_ms": 167.4888, "p50_ms": 158.023, "p95_ms": 237.043 }
+MONTAGEM 220px { "n": 40, "total_ms": 21535.91, "media_ms": 538.39775, "p50_ms": 477.968, "p95_ms": 999.487 }
+RENDER/CACHE OK {"atletas":40,"cache_frio_40_ms":14575.061,"cache_version":9,"celular_fisico":false,"cpu":"AMD EPYC 9V74 80-Core Processor","godot":"4.7.2-stable (official)","montagem":{"112":{"media_ms":167.4888,"n":40,"p50_ms":158.023,"p95_ms":237.043,"total_ms":6699.552},"220":{"media_ms":538.39775,"n":40,"p50_ms":477.968,"p95_ms":999.487,"total_ms":21535.91},"64":{"media_ms":199.642475,"n":40,"p50_ms":138.854,"p95_ms":500.417,"total_ms":7985.699}},"renderizador":"llvmpipe (LLVM 19.1.7, 256 bits)","reuso_4000_ms":10.585,"reuso_novas_texturas":0,"texturas_geradas":40}

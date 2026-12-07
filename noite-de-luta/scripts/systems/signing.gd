@@ -108,6 +108,7 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 		w.sign_block[f.id] = w.week + 4
 		return {"ok": false, "text": "%s recusou a proposta." % f.display_name()}
 	f.team_id = t.id
+	Alumni.joined(w, f)
 	f.contract = {"cut": cut, "fights": fights}
 	if fee_share > 0.0:
 		f.contract["fee"] = fee_value(w, fee_share)
@@ -132,7 +133,7 @@ static func renew_chance(w: GameWorld, f: Fighter, cut: float, fights: int) -> f
 static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictionary:
 	var t := w.user_team()
 	if w.rng.randf() >= renew_chance(w, f, cut, fights):
-		release(w, f, false)
+		release(w, f, false, "nao_renovou")
 		return {"ok": false, "text": "%s não renovou e saiu da equipe." % f.display_name()}
 	var fee := float(f.contract.get("fee", 0.0))
 	f.contract = {"cut": cut, "fights": fights}
@@ -142,10 +143,11 @@ static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictiona
 	return {"ok": true, "text": "%s renovou com a %s." % [f.display_name(), t.name]}
 
 
-static func release(w: GameWorld, f: Fighter, by_user: bool = true) -> void:
+static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String = "") -> void:
 	var b := w.bout(f.bout_id)
 	if b != null and b.status == "marcada":
 		Career.cancel_bout(w, b, "%s saiu da equipe" % f.display_name())
+	Alumni.left(w, f, why if why != "" else ("dispensado" if by_user else "saiu"))
 	f.team_id = -1
 	f.contract = {}
 	w.offers = w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) != f.id)
@@ -165,4 +167,5 @@ static func cpu_signings(w: GameWorld) -> void:
 			var t := WorldGenerator.team_for(w, f, w.rng)
 			if t != null:
 				f.team_id = t.id
+				Alumni.joined(w, f)
 				f.contract = {"cut": 0.2, "fights": 4}

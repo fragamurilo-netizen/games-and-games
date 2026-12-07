@@ -62,6 +62,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
+	History.post_briefing(w)
 	return w
 
 
@@ -630,6 +631,19 @@ static func weekly(w: GameWorld) -> void:
 
 
 ## Registra um campeão novo na história do cinturão.
+## O cinturão ficou vago sem luta: a linhagem guarda quando e por quê (`fim`, `fim_w`).
+static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) -> void:
+	var hist: Array = w.title_history.get(div, [])
+	for i in range(hist.size() - 1, -1, -1):
+		var h: Dictionary = hist[i]
+		if String(h.get("how", "")).begins_with("interino,"):
+			continue
+		if int(h.get("id", -1)) == f.id and not h.has("fim_w"):
+			h["fim"] = why
+			h["fim_w"] = w.week
+		return
+
+
 static func record_title(w: GameWorld, div: String, f: Fighter, how: String, ev_name: String) -> void:
 	if not w.title_history.has(div):
 		w.title_history[div] = []

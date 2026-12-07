@@ -780,7 +780,7 @@ static func _pick_manager(w: GameWorld, r: RandomNumberGenerator, frac: float, l
 		var purse_goal := snappedf(maxf(8000.0, float((last.get("c", {}) as Dictionary).get("purse", 0.0)) * 1.15) * frac, 1000.0)
 		house.append(_g("purse", "Faturar %s em bolsas" % Fmt.money(purse_goal), "A fatia da academia nas bolsas do ano. Evento maior e luta de cinturão pagam muito mais.", purse_goal, "c", prize, 1.0))
 		if top == 0 and best <= 45:
-			house.append(_g("t2_fights", "Estrear na Liga Global", "Um lutador da academia numa noite da liga de elite.", 1.0, "c", prize * 1.5, 2.0))
+			house.append(_g("t2_fights", ("Estrear no %s" % Promotions.top_short()) if Promotions.licensed() else "Estrear na Liga Global", "Um lutador da academia numa noite da liga de elite.", 1.0, "c", prize * 1.5, 2.0))
 	out.append(_choose(r, house, avoid))
 	return out
 

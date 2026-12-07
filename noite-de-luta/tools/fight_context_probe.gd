@@ -1,0 +1,219 @@
+extends SceneTree
+## Regressões causais: mesmas identidades/sementes, alterando só a condição sob teste.
+
+var failures := 0
+var world := GameWorld.new()
+var fa: Fighter
+var fb: Fighter
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("Falha: ", label)
+
+func engine(seed_value: int = 41) -> FightEngine:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var e := FightEngine.new()
+	e.setup(fa, fb, 3, false, rng)
+	e.mods = [{}, {}]
+	return e
+
+func _initialize() -> void:
+	world.rng.seed = 116
+	fa = FighterGenerator.make(world, "M70", 70.0)
+	fb = FighterGenerator.make(world, "M70", 70.0)
+	_context()
+	_feints()
+	_submission_fatigue()
+	_panel()
+	_presentation()
+	_styles_and_transitions()
+	print("Sonda contextual: ", failures, " falhas")
+	quit(int(failures > 0))
+
+func _context() -> void:
+	var e := engine()
+	var fresh := e._rate(0)
+	var move := e._at(0, "movimentacao")
+	var cardio := e._at(0, "cardio")
+	e.s[0]["st"] = 0.2
+	check(e._rate(0) < fresh * 0.8, "fadiga reduz ritmo efetivo")
+	e.s[0]["st"] = 1.0
+	e.s[0]["legs"] = 1.0
+	check(e._at(0, "movimentacao") < move - 15, "perna castigada reduz mobilidade")
+	e.s[0]["body"] = 1.0
+	check(e._at(0, "cardio") < cardio - 10, "corpo castigado reduz cardio")
+	e.s[0]["legs"] = 0.0
+	e.s[0]["rock"] = 0.6
+	e.plans[0]["distancia"] = 2
+	check(e._wanted_distance(0) == 0, "abalado busca distância")
+	e.s[0]["legs"] = 1.0
+	check(e._wanted_distance(0) == 2, "abalado sem perna busca amarrar")
+	var kicks := [0, 0]
+	for damaged in 2:
+		e = engine()
+		e.s[0]["legs"] = float(damaged)
+		for _k in 1000:
+			if e._pick_strike(0, 0).begins_with("chute"):
+				kicks[damaged] += 1
+	check(kicks[1] < kicks[0], "seleção de golpes respeita a perna ferida")
+	print("Chutes em 1000 escolhas, íntegro/ferido: ", kicks)
+	var body_hits := [0, 0]
+	for target in 2:
+		e = engine()
+		e.plans[0]["alvo"] = 0 if target == 0 else 2
+		for _k in 1000:
+			if FightEngine.STRIKES[e._pick_strike(0, 0)]["zone"] == "body":
+				body_hits[target] += 1
+	check(body_hits[1] > body_hits[0], "plano de alvo muda a seleção")
+	# A defesa identificada no motor chega à reação do palco.
+	e = engine()
+	e.begin_round()
+	var defended := false
+	for _k in 40:
+		if not e._strike(0, 0, false, "jab"):
+			var b: Dictionary = e.beats.back()
+			if b.get("type", "") == "golpe":
+				var stage := FightStage2D.new()
+				stage.setup(world, fa, fb)
+				check(b.has("def") and stage._defense(b, stage.rigs[1]) == b.get("def"), "motor e animação usam a mesma defesa")
+				stage.free()
+				defended = true
+				break
+	check(defended, "amostra encontrou defesa")
+
+func _feints() -> void:
+	var opened := [0, 0]
+	for reader in 2:
+		for k in 200:
+			var e := engine(2000 + k)
+			e.mods = [{"qi": 35.0 if reader == 0 else -35.0}, {}]
+			e.plans[1]["contra"] = 0
+			e.begin_round()
+			e._feint(0)
+			var beat: Dictionary = e.beats.back()
+			check(beat["type"] == "finta", "finta cria ação própria")
+			if e.s[1]["opening"] > 0.0:
+				opened[reader] += 1
+				e._strike(0, 0, false, "jab")
+				check(e.s[1]["opening"] == 0.0, "abertura vale só o primeiro golpe")
+	check(opened[0] > opened[1], "leitura do adversário muda sucesso da finta")
+	print("Fintas com leitura alta/baixa em 200 sementes: ", opened)
+
+func _submission_fatigue() -> void:
+	# Defensor idêntico e já cansado; só o fôlego de quem tenta finalizar muda.
+	var locks := [0, 0]
+	var taps := [0, 0]
+	for tired in 2:
+		for k in 1200:
+			var e := engine(16000 + k)
+			e.begin_round()
+			e.pos = "chao"
+			e.top = 0
+			e.gpos = "costas"
+			e.s[0]["st"] = 1.0 if tired == 0 else 0.15
+			e.s[1]["st"] = 0.25
+			e._sub_attempt(0, "mata_leao")
+			locks[tired] += int(e.s[0]["total"]["sub_lock"])
+			if e.finished:
+				taps[tired] += 1
+	check(locks[0] > locks[1] and taps[0] > taps[1], "atacante cansado sustenta menos finalizações contra o mesmo defensor")
+	print("Encaixes/finalizações em 1200 tentativas, descansado/exausto: ", locks, " / ", taps)
+
+
+func _panel() -> void:
+	var before := world.rng.state
+	var panel := FightJudges.panel(91)
+	check(world.rng.state == before and panel == FightJudges.panel(91), "painel não consome RNG de carreira")
+	var ids := {}
+	for j: Dictionary in panel:
+		ids[j["id"]] = true
+	check(ids.size() == 3, "três juízes distintos")
+	var e := engine()
+	var b := Bout.new()
+	b.result = e.run_all()
+	b.status = "feita"
+	var restored := Bout.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	check(restored.result["judges"] == b.result["judges"], "IDs e perfis persistem pelo JSON")
+	check(FightHud.judge_names(restored) == e.judges.map(func(j: Dictionary): return j["name"]), "cartões mostram quem julgou")
+	var old := Bout.new()
+	check(FightHud.judge_names(old).size() == 3, "fallback de resultado antigo")
+	# Reuso do motor não acrescenta cartões ou juízes da luta anterior.
+	var r := RandomNumberGenerator.new()
+	r.seed = 41
+	e.setup(fa, fb, 3, false, r)
+	check(e.cards == [[], [], []] and e.judges.size() == 3 and e.round_no == 0, "reuso limpa a luta")
+	# Domínio sem ameaça não vira 10–8; finalização profunda supera volume inefetivo.
+	var red := e._blank_stats()
+	var blue := e._blank_stats()
+	red["sig_att"] = 80
+	red["ctrl"] = 220.0
+	blue["sub_lock"] = 2
+	e.round_stats.append([red, blue])
+	e._score_round()
+	check(e.cards.all(func(c: Array): return c.back() == [9, 10]), "grappling efetivo precede volume e controle")
+
+func _presentation() -> void:
+	var expected := {}
+	for mode in 3:
+		AppSettings.injuries = mode
+		var e := engine(76)
+		var result := e.run_all()
+		if mode == 0:
+			expected = result
+		else:
+			check(expected == result, "preferência de ferimentos não altera luta")
+	AppSettings.injuries = 0
+	var stage := FightStage2D.new()
+	var before := world.rng.state
+	stage.setup(world, fa, fb)
+	check(world.rng.state == before, "staff e arena não consomem RNG de carreira")
+	var ev := FightEvent.new()
+	ev.tier = 0
+	stage.set_event(world, ev)
+	check(stage.production == 0, "produção regional")
+	ev.tier = 2
+	stage.set_event(world, ev)
+	check(stage.production == 2, "produção da liga")
+	# Trinta segundos de gravação não podem manter trinta segundos de dicionários.
+	for k in 900:
+		stage._record(1.0 / 30)
+	check(stage._hist.size() <= 160 and stage._history_seconds < 4.24, "replay com memória limitada")
+	stage.announce(false)
+	check(stage._ann_on, "anúncio pode esperar a interrupção na fila")
+	var medical := {"r": 1, "t": 300.0, "type": "fim", "side": 0, "pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1, "m": "TKO", "medical": true}
+	stage._start(medical)
+	check(stage._method == "medical" and stage._slowmo <= 0.0, "interrupção médica sem queda de nocaute")
+	stage._end_t = 4.0
+	stage._tick_announce(0.1)
+	check(stage._ann >= 0.0, "anúncio médico não se perde na fila")
+	stage.free()
+
+func _styles_and_transitions() -> void:
+	var actions := {}
+	var guards := {}
+	for style: String in ["boxe", "muay_thai", "wrestling", "bjj", "judo", "karate"]:
+		fa.base = style
+		fa.base2 = ""
+		var rig := Rig2D.from_fighter(world, fa, 1.0)
+		guards[rig.guard] = true
+		for k in 12:
+			var e := engine(500 + k)
+			e.run_all()
+			for beat: Dictionary in e.beats:
+				actions[beat["type"]] = int(actions.get(beat["type"], 0)) + 1
+	# Cenários de guarda específicos: o plano sugerido pode preferir levantar em toda a amostra.
+	for k in 40:
+		var e := engine(9000 + k)
+		e.begin_round()
+		e.pos = "chao"
+		e.top = 0
+		e.gpos = "guarda" if k % 2 == 0 else "montada"
+		e._sweep(1) if k % 2 == 0 else e._recover(1)
+		for beat: Dictionary in e.beats:
+			actions[beat["type"]] = int(actions.get(beat["type"], 0)) + 1
+	check(guards.size() == 6, "seis bases visuais distintas")
+	for action: String in ["finta", "golpe", "queda", "clinch", "passa", "raspa", "repoe", "levanta", "fin"]:
+		check(actions.has(action), "fluxo completo: " + action)
+	print("Ações observadas: ", actions)

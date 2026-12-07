@@ -98,6 +98,7 @@ func _staff(w: GameWorld, c: VBoxContainer) -> void:
 	UIManager.refresh_chrome()
 	var t := w.user_team()
 	StaffMarket.ensure_assistants(w)
+	StaffMarket.ensure_late(w)
 	for role: String in StaffMarket.ORDER:
 		c.add_child(UIKit.section_header(StaffMarket.role_name(role)))
 		if role == "assistente":
@@ -116,7 +117,7 @@ func _staff(w: GameWorld, c: VBoxContainer) -> void:
 
 
 func _hire(w: GameWorld, cand: Dictionary) -> void:
-	UIManager.confirm("Contratar %s?" % String(cand["name"]), "%s, %d anos. Salário de %s por semana." % [StaffMarket.role_name(String(cand["role"])), int(cand["age"]), Fmt.money(float(cand["wage"]))], "Contratar", func():
+	UIManager.confirm("Contratar %s?" % String(cand["name"]), "%s, %d anos. Salário de %s por semana." % [StaffMarket.role_name(String(cand["role"])), int(cand["age"]), Fmt.money(float(cand["wage"]))] + " " + Crew.pers_desc(cand), "Contratar", func():
 		var err := StaffMarket.hire(w, cand)
 		if err != "":
 			UIManager.toast(err, UIColors.RED)

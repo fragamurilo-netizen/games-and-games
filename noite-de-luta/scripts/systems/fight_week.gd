@@ -138,6 +138,7 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 
 ## Campeão fora do peso: o cinturão fica vago e só o adversário pode ganhá-lo nessa luta.
 static func _strip(w: GameWorld, b: Bout, f: Fighter) -> void:
+	Org.record_vacate(w, b.division, f, "não bateu o peso e perdeu o cinturão na balança")
 	w.champions[b.division] = -1
 	b.title_for = b.other(f.id)
 

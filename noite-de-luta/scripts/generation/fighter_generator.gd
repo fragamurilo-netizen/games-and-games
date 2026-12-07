@@ -157,6 +157,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	Persona.make(f, rng, String(origin["c"]))
 	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
 	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
+	VisualIdentity.assign(w, f)
 	return f
 
 
@@ -224,7 +225,7 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "
 	elif Styles.family(f.base) == "agarrada":
 		grap = 0.5
 	var ms := 0.45 + (f.a("forca") - 55.0) / 45.0 + grap * 0.12 + rng.randf_range(-0.12, 0.12)
-	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.02 + rng.randf_range(-0.04, 0.08)
+	var bf := 0.08 + wt_fat * 0.16 + maxf(0.0, 60.0 - f.a("cardio")) / 90.0 + maxf(0.0, age - 32.0) * 0.0035 + rng.randf_range(-0.04, 0.08)
 	if wt > 0.85 and rng.randf() < 0.35:
 		var belly := rng.randf_range(0.12, 0.3) # o pesado de barriga (só nos homens; o sorteio fica igual)
 		if not f.is_female():
@@ -390,7 +391,8 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 	var n := maxi(1, int(round(years * rng.randf_range(1.6, 3.0))))
 	n = maxi(n, int((level - 60.0) / 2.0))
 	n = mini(n, 42)
-	var p := clampf(0.36 + 0.62 * pow(clampf((level - 42.0) / 46.0, 0.0, 1.0), 0.85), 0.3, 0.93)
+	# Até a elite perde: o teto de 88% de vitórias põe os melhores entre 85% e 90% na carreira
+	var p := clampf(0.36 + 0.57 * pow(clampf((level - 42.0) / 46.0, 0.0, 1.0), 0.85), 0.3, 0.88)
 	var rec := {"w": 0, "l": 0, "d": 0, "nc": 0, "ko_w": 0, "sub_w": 0, "dec_w": 0, "ko_l": 0, "sub_l": 0, "dec_l": 0}
 	var ko_share := clampf(0.18 + (f.a("potencia") - 55.0) / 90.0 + (f.a("maos") + f.a("chutes") - 110.0) / 300.0, 0.08, 0.6)
 	var sub_share := clampf(0.1 + (f.a("finalizacao") - 55.0) / 80.0, 0.03, 0.55)
@@ -423,6 +425,13 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 				rec["sub_l"] += 1
 			else:
 				rec["dec_l"] += 1
+	# Invicto depois de 15 vitórias é raríssimo (um em cada geração): quase sempre houve uma
+	# derrota no começo da carreira, longe da série atual
+	if int(rec["l"]) == 0 and int(rec["w"]) >= 15 and rng.randf() < 0.85:
+		rec["w"] -= 1
+		rec["dec_w" if int(rec["dec_w"]) > 0 else ("ko_w" if int(rec["ko_w"]) > 0 else "sub_w")] -= 1
+		rec["l"] += 1
+		rec["dec_l" if rng.randf() < 0.5 else ("ko_l" if rng.randf() < 0.5 else "sub_l")] += 1
 	f.record = rec
 	f.streak = streak
 	f.amateur = {"w": rng.randi_range(2, 9), "l": rng.randi_range(0, 3)}

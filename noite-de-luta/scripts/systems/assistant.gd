@@ -231,13 +231,43 @@ static func _offer_rank(o: Dictionary) -> float:
 ## Luta boa para ele? Cinturão sempre; senão, adversário no máximo um pouco acima, ou o lutador
 ## parado há tempo demais.
 static func good_offer(w: GameWorld, o: Dictionary) -> bool:
+	return bool(offer_verdict(w, o)["ok"])
+
+
+## A leitura da proposta, com o motivo (vai para o diário e para as recomendações):
+## cinturão sempre; lesão, camp curto contra alguém acima, promessa ainda verde e quem vem de
+## derrotas seguidas recusam; chance de subir no ranking, rivalidade quente e adversário do mesmo
+## nível aceitam; parado há quatro meses aceita quase tudo. {ok, why}
+static func offer_verdict(w: GameWorld, o: Dictionary) -> Dictionary:
 	var me := w.fighter(int(o["fighter"]))
 	var opp := w.fighter(int(o["opp"]))
+	var ev := w.event(int(o.get("event", -1)))
 	if me == null or opp == null:
-		return false
+		return {"ok": false, "why": "a proposta não vale mais"}
 	if bool(o.get("title", false)) or bool(o.get("interim", false)):
-		return true
-	return opp.level() - me.level() <= 3 or w.week - me.last_fight_week >= 16
+		return {"ok": true, "why": "é disputa de cinturão"}
+	var gap := opp.level() - me.level()
+	var idle := w.week - me.last_fight_week
+	var weeks := (ev.week - w.week) if ev != null else 8
+	if not me.injury.is_empty():
+		return {"ok": false, "why": "%s ainda se recupera de lesão" % me.short_name()}
+	if weeks < 3 and gap > 0:
+		return {"ok": false, "why": "luta daqui a %s, sem camp, contra alguém acima" % Fmt.plural(maxi(weeks, 1), "semana", "semanas")}
+	if w.age_of(me) <= 24 and me.fights() < 8 and gap > 1:
+		return {"ok": false, "why": "promessa de %d anos ainda não deve pegar adversário acima" % w.age_of(me)}
+	if me.streak <= -2 and gap > 0:
+		return {"ok": false, "why": "vem de %s seguidas e precisa de uma luta para se reerguer" % Fmt.plural(-me.streak, "derrota", "derrotas")}
+	var rm := w.rank_of(me)
+	var ro := w.rank_of(opp)
+	if ro > 0 and (rm < 0 or ro < rm) and gap <= 5:
+		return {"ok": true, "why": "vencer o %dº do ranking faz %s subir" % [ro, me.short_name()]}
+	if Rivalry.heat(w, me, opp) >= 40.0 and gap <= 6:
+		return {"ok": true, "why": "a rivalidade vende a luta e aumenta a bolsa"}
+	if gap <= 3:
+		return {"ok": true, "why": "adversário do nível dele"}
+	if idle >= 16:
+		return {"ok": true, "why": "%s está parado há %s e precisa lutar" % [me.short_name(), Fmt.plural(idle, "semana", "semanas")]}
+	return {"ok": false, "why": "adversário acima demais"}
 
 
 static func _offers(w: GameWorld) -> void:
@@ -252,7 +282,8 @@ static func _offers(w: GameWorld) -> void:
 		if me == null or opp == null or ev == null:
 			continue
 		var belt := bool(o.get("title", false)) or bool(o.get("interim", false))
-		var good := good_offer(w, o)
+		var verdict := offer_verdict(w, o)
+		var good := bool(verdict["ok"])
 		var slip := not belt and _slip(w, "propostas", int(o["id"]))
 		var left := int(o["expires"]) - w.week
 		if good != slip:
@@ -262,18 +293,19 @@ static func _offers(w: GameWorld) -> void:
 				o["win"] = snappedf(float(o["win"]) * k, 100.0)
 			if Matchmaker.accept_offer(w, o) != "":
 				continue
+			var why := String(verdict["why"])
 			if slip:
 				log_line(w, "Fechou %s × %s na %s, contra alguém bem acima." % [me.short_name(), opp.short_name(), ev.name], -1, "propostas")
 			elif k >= 1.02:
-				log_line(w, "Fechou %s × %s na %s, com %d%% a mais na bolsa." % [me.short_name(), opp.short_name(), ev.name, int(round((k - 1.0) * 100.0))], 1, "propostas")
+				log_line(w, "Fechou %s × %s na %s, com %d%% a mais na bolsa: %s." % [me.short_name(), opp.short_name(), ev.name, int(round((k - 1.0) * 100.0)), why], 1, "propostas")
 			else:
-				log_line(w, "Fechou %s × %s na %s." % [me.short_name(), opp.short_name(), ev.name], 1, "propostas")
+				log_line(w, "Fechou %s × %s na %s: %s." % [me.short_name(), opp.short_name(), ev.name, why], 1, "propostas")
 		elif left <= 0:
 			w.offers.erase(o)
 			if slip:
 				log_line(w, "Deixou passar a proposta de %s × %s." % [me.short_name(), opp.short_name()], -1, "propostas")
 			else:
-				log_line(w, "Recusou %s × %s: adversário acima demais." % [me.short_name(), opp.short_name()], 1, "propostas")
+				log_line(w, "Recusou %s × %s: %s." % [me.short_name(), opp.short_name(), String(verdict["why"])], 1, "propostas")
 
 
 ## Lutador parado há três meses, sem proposta: ele desafia alguém pelo ranking.
@@ -776,3 +808,51 @@ static func _seminars(w: GameWorld) -> void:
 		var res := Business.seminar(w, f)
 		if float(res["fee"]) > 0.0:
 			log_line(w, "Seminário de %s: %s para a academia." % [f.short_name(), Fmt.money(float(res["fee"]))], 1, "negocios")
+
+
+# --- Recomendações -------------------------------------------------------------------------
+
+## O que ele recomenda nas áreas que o jogador não delegou, da mais urgente para a menos:
+## propostas na mesa (aceitar ou recusar, com o motivo), renovação, lutador parado, moral baixa,
+## o caixa e vaga no elenco. [{t, act, arg}] (act: "offer", "fighter", "market", "gym" ou "").
+static func advice(w: GameWorld, n: int = 4) -> Array:
+	var out: Array = []
+	if who(w).is_empty():
+		return out
+	var t := w.user_team()
+	if not on(w, "propostas"):
+		var offs: Array = w.offers.duplicate()
+		offs.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["expires"]) < int(y["expires"]))
+		for o: Dictionary in offs.slice(0, 2):
+			var me := w.fighter(int(o["fighter"]))
+			var opp := w.fighter(int(o["opp"]))
+			if me == null or opp == null:
+				continue
+			var v := offer_verdict(w, o)
+			out.append({"t": ("Aceite %s × %s: %s." if bool(v["ok"]) else "Recuse %s × %s: %s.") % [me.short_name(), opp.short_name(), String(v["why"])],
+				"act": "offer", "arg": {"id": int(o["id"])}})
+	if not on(w, "contratos"):
+		for f: Fighter in w.user_fighters():
+			if f.contract.has("fights") and int(f.contract["fights"]) <= 0:
+				out.append({"t": "Renove com %s: o contrato acabou e outras equipes já ligaram." % f.short_name(), "act": "fighter", "arg": {"id": f.id}})
+	if not on(w, "propostas"):
+		for f: Fighter in w.user_fighters():
+			var idle := w.week - f.last_fight_week
+			if f.is_pro() and f.bout_id < 0 and f.available() and idle >= 12 and idle < 500 \
+					and not w.offers.any(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id):
+				out.append({"t": "%s está parado há %s: desafie alguém do ranking." % [f.short_name(), Fmt.plural(idle, "semana", "semanas")], "act": "fighter", "arg": {"id": f.id}})
+	if not on(w, "conversas"):
+		for f: Fighter in w.user_fighters():
+			if f.morale < 40.0:
+				out.append({"t": "Converse com %s: anda %s." % [f.short_name(), Morale.label(f).to_lower()], "act": "fighter", "arg": {"id": f.id}})
+	if not on(w, "negocios") and t != null:
+		var net := Career.weekly_net(w)
+		if net < 0.0 and t.balance > 0.0 and t.balance / -net < 16.0:
+			out.append({"t": "O caixa aguenta %s no ritmo atual: feche lutas ou corte custos." % Fmt.plural(int(t.balance / -net), "semana", "semanas"), "act": "gym", "arg": {}})
+	if not on(w, "contratacoes") and w.user_fighters().size() < roster_target(w):
+		var free: Array = Combate.prospects(w, 30).filter(func(f: Fighter) -> bool: return f.team_id < 0)
+		if not free.is_empty():
+			var f: Fighter = free[0]
+			out.append({"t": "Cabe mais gente na equipe. A promessa sem contrato que eu olharia: %s, %d anos, %s." % [f.display_name(), w.age_of(f), Matchmaker.division_name(f.division)],
+				"act": "fighter", "arg": {"id": f.id}})
+	return out.slice(0, n)

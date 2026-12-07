@@ -18,10 +18,22 @@ const AWARDS := [
 	["lutador", "Lutador do ano"],
 	["lutadora", "Lutadora do ano"],
 	["revelacao", "Revelação do ano"],
+	["retorno", "Retorno do ano"],
+	["evolucao", "Evolução do ano"],
+	["favorito", "Favorito da torcida"],
 	["luta", "Luta do ano"],
 	["nocaute", "Nocaute do ano"],
 	["finalizacao", "Finalização do ano"],
+	["atuacao", "Atuação do ano"],
+	["zebra", "Zebra do ano"],
+	["rivalidade", "Rivalidade do ano"],
+	["evento", "Evento do ano"],
+	["academia", "Academia do ano"],
 ]
+## Prêmios que saem dos candidatos guardados luta a luta (`w.season`).
+const BOUT_AWARDS := ["luta", "nocaute", "finalizacao", "atuacao", "zebra", "rivalidade"]
+## Prêmios de lutador (saem da conta do ano inteiro).
+const FIGHTER_AWARDS := ["lutador", "lutadora", "revelacao", "retorno", "evolucao", "favorito"]
 
 
 # --- Durante o ano ---------------------------------------------------------------------
@@ -69,11 +81,39 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 		war += 4.0 if split else 0.0
 		war += 2.0 if b.rounds == 5 else 0.0
 	_candidate(w, "luta", war + stage, b, winner, "%s × %s, %s" % [fa.display_name(), fb.display_name(), _how(b)])
+	# Evento do ano: a soma das lutas da noite.
+	if ev != null:
+		var evs: Dictionary = w.season.get("ev", {})
+		var ek := str(ev.id)
+		evs[ek] = snappedf(float(evs.get(ek, 0.0)) + war * 0.6 + stage * 0.25 + (6.0 if method != "DEC" else 0.0), 0.1)
+		w.season["ev"] = evs
+		# Lutas e finalizações da noite contadas na hora: as lutas antigas saem do save.
+		var evn: Dictionary = w.season.get("evn", {})
+		var cnt: Array = evn.get(ek, [0, 0])
+		evn[ek] = [int(cnt[0]) + 1, int(cnt[1]) + (1 if method not in ["DEC", "EMP"] else 0)]
+		w.season["evn"] = evn
+	# Rivalidade do ano: a luta que mais tinha história.
+	var heat := Rivalry.heat(w, fa, fb)
+	if heat >= Rivalry.NAMED:
+		var re := Rivalry.entry(w, fa.id, fb.id)
+		_candidate(w, "rivalidade", heat + stage * 0.6 + war * 0.3, b, winner, "%s × %s: %s" % [fa.display_name(), fb.display_name(), String(re.get("why", "eles têm história"))])
 	if winner < 0:
 		return
 	var wf := w.fighter(winner)
 	var lf := w.fighter(b.other(winner))
 	var detail := String(res.get("detail", "")).to_lower()
+	# Atuação do ano: a nota de quem venceu (ver Evolution.fight_score), pesada pelo palco.
+	if e != null:
+		var side := 0 if winner == b.a else 1
+		var pf := Evolution.fight_score(e, side, true, method)
+		_candidate(w, "atuacao", float(pf) + stage * 0.8 + maxf(0.0, lf.level() - 60.0) * 0.4, b, winner, "%s contra %s: nota %d, %s" % [wf.display_name(), lf.display_name(), pf, _how(b)])
+	# Zebra do ano: o azarão que ganhou (diferença de nível e de ranking).
+	var gap := float(lf.level() - wf.level())
+	var rw := w.rank_of(wf)
+	var rl := w.rank_of(lf)
+	var rgap := float((rw if rw >= 0 else 99) - (rl if rl >= 0 else 99))
+	if gap >= 4.0 or rgap >= 8.0:
+		_candidate(w, "zebra", gap * 2.0 + maxf(0.0, rgap) * 0.4 + stage + (6.0 if b.title else 0.0), b, winner, ("%s vence %s e leva o cinturão, %s" if b.title else "%s vence %s, %s") % [wf.display_name(), lf.display_name(), _how(b)])
 	if method in ["KO", "TKO"]:
 		var flair := 0.0
 		for k: String in ["girat", "rodado", "voador", "alto", "joelhada voadora", "superman", "cotovelada", "backfist"]:
@@ -138,9 +178,34 @@ static func year_end(w: GameWorld, year: int) -> void:
 				lines.append("%s: %s" % [String(it["title"]), String(it["name"])])
 		w.add_news("premio", "Prêmios de %d. %s." % [year, ". ".join(lines)], _award_ids(items), true)
 	_induct(w, year)
+	# Gente muda: a carreira do ano mexe na personalidade (ver Persona.evolve).
+	for f: Fighter in w.fighters.values():
+		if not f.retired and f.is_pro():
+			Persona.evolve(w, f)
 	Development.yearly_look(w)
 	_prune(w)
 	w.season = {"year": str(year + 1)}
+	ensure_season(w)
+
+
+## Foto do ranking no começo do ano (para a Evolução do ano). Barata: só quem está ranqueado.
+static func ensure_season(w: GameWorld) -> void:
+	var y := str(w.year())
+	if String(w.season.get("year", "")) != y:
+		w.season = {"year": y}
+	if w.season.has("rk0") and int(w.season.get("rk0v", 1)) >= 2:
+		return
+	# Mesma conta do `rank_of`: o campeão é 0 e o primeiro da fila é 1.
+	var rk := {}
+	for div: String in w.rankings:
+		var lst: Array = w.rankings[div]
+		for i in mini(60, lst.size()):
+			rk[str(int(lst[i]))] = i + 1
+	for div: String in w.champions:
+		if int(w.champions[div]) >= 0:
+			rk[str(int(w.champions[div]))] = 0
+	w.season["rk0"] = rk
+	w.season["rk0v"] = 2
 
 
 static func _award_ids(items: Array) -> Array:
@@ -154,7 +219,12 @@ static func _award_ids(items: Array) -> Array:
 
 static func _awards(w: GameWorld, year: int) -> Array:
 	var items: Array = []
-	var best := {"lutador": [null, 0.0, ""], "lutadora": [null, 0.0, ""], "revelacao": [null, 0.0, ""]}
+	var best := {}
+	for k: String in FIGHTER_AWARDS:
+		best[k] = [null, 0.0, ""]
+	var by_div := {}
+	var gyms := {}
+	var rk0: Dictionary = w.season.get("rk0", {}) if String(w.season.get("year", "")) == str(year) else {}
 	for f: Fighter in w.fighters.values():
 		if f.history.is_empty():
 			continue
@@ -164,11 +234,21 @@ static func _awards(w: GameWorld, year: int) -> Array:
 		var belts := 0
 		var fins := 0
 		var first_year := 9999
+		var first_wk := -1
+		var prev_wk := -1
+		var streak_before := 0
 		for h: Dictionary in f.history:
-			var hy := int(GameWorld.date_of(int(h["week"]))["year"])
+			var hw := int(h["week"])
+			var hy := int(GameWorld.date_of(hw)["year"])
 			first_year = mini(first_year, hy)
+			if hy < year:
+				prev_wk = hw
+				var r0 := String(h["res"])
+				streak_before = streak_before - 1 if r0 == "D" and streak_before <= 0 else (0 if r0 != "D" else -1)
 			if hy != year:
 				continue
+			if first_wk < 0:
+				first_wk = hw
 			var res := String(h["res"])
 			var tier := int(h.get("tier", 0))
 			if res == "V":
@@ -186,6 +266,17 @@ static func _awards(w: GameWorld, year: int) -> Array:
 			elif res == "D":
 				losses += 1
 				score -= 4.0
+		if wins + losses == 0:
+			continue
+		# Academia do ano: o que a casa somou com quem está nela hoje.
+		if f.team_id >= 0 and not f.retired:
+			var g: Array = gyms.get(f.team_id, [0.0, 0, 0])
+			gyms[f.team_id] = [float(g[0]) + wins * 3.0 + belts * 8.0 - losses * 1.0, int(g[1]) + wins, int(g[2]) + belts]
+		# Favorito da torcida: imagem e fama de quem lutou no ano.
+		if f.respect >= 0.0 and f.popularity >= 25.0:
+			var fav := f.image + f.popularity * 0.5 + wins * 2.0
+			if fav > float(best["favorito"][1]):
+				best["favorito"] = [f, fav, "%s com o público, %s no ano" % [Repute.image_label(f), Fmt.plural(wins, "vitória", "vitórias")]]
 		if wins < 2:
 			continue
 		var why := "%d %s em %d%s%s" % [wins, "vitória" if wins == 1 else "vitórias", year, ", %d %s" % [belts, "luta de cinturão vencida" if belts == 1 else "lutas de cinturão vencidas"] if belts > 0 else "", ", %d antes do fim" % fins if fins > 0 else ""]
@@ -197,6 +288,24 @@ static func _awards(w: GameWorld, year: int) -> Array:
 		# Revelação: primeiro ou segundo ano de profissional, sem derrota no ano.
 		if year - first_year <= 1 and losses == 0 and wins >= 2 and score > float(best["revelacao"][1]):
 			best["revelacao"] = [f, score, why]
+		# Retorno: voltou depois de quase um ano parado (lesão, suspensão) ou de uma fase ruim.
+		var away := first_wk - prev_wk if prev_wk >= 0 and first_wk >= 0 else 0
+		if (away >= 40 or streak_before <= -2) and losses <= 1:
+			var cs := score + float(away) * 0.12 + (6.0 if streak_before <= -2 else 0.0)
+			if cs > float(best["retorno"][1]):
+				best["retorno"] = [f, cs, ("voltou depois de %s parado, " % Fmt.plural(int(round(away / 4.35)), "mês", "meses") if away >= 40 else "saiu de uma fase de derrotas, ") + why]
+		# Evolução: quem mais subiu no ranking desde janeiro.
+		var r_now := w.rank_of(f)
+		if r_now >= 0 and r_now <= 15:
+			var r_then := int(rk0.get(str(f.id), 61))
+			var jump := float(r_then - r_now)
+			if jump >= 10.0 and jump + score * 0.3 > float(best["evolucao"][1]):
+				best["evolucao"] = [f, jump + score * 0.3, "do %s ao %s no ranking dos %s" % ["fim da fila" if r_then >= 61 else "%dº" % r_then, "título" if r_now == 0 else "%dº" % r_now, Matchmaker.division_name(f.division, true)]]
+		# Destaque de cada categoria.
+		var dv: Array = by_div.get(f.division, [null, 0.0, ""])
+		if score > float(dv[1]):
+			by_div[f.division] = [f, score, why]
+	var used := {}
 	for a: Array in AWARDS:
 		var key2 := String(a[0])
 		if best.has(key2):
@@ -206,7 +315,8 @@ static func _awards(w: GameWorld, year: int) -> Array:
 			if key2 == "revelacao" and (best["lutador"][0] == f2 or best["lutadora"][0] == f2):
 				continue
 			items.append({"key": key2, "title": String(a[1]), "id": f2.id, "name": f2.display_name(), "text": String(best[key2][2])})
-		elif w.season.has(key2) and String(w.season.get("year", "")) == str(year):
+			used[f2.id] = true
+		elif BOUT_AWARDS.has(key2) and w.season.has(key2) and String(w.season.get("year", "")) == str(year):
 			var c: Dictionary = w.season[key2]
 			var it := {"key": key2, "title": String(a[1]), "a": int(c["a"]), "b": int(c["b"]), "text": String(c["text"]), "event": String(c.get("event", "")), "week": int(c.get("week", 0))}
 			var wid := int(c.get("winner", -1))
@@ -217,7 +327,72 @@ static func _awards(w: GameWorld, year: int) -> Array:
 			else:
 				it["name"] = String(c["text"]).get_slice(",", 0)
 			items.append(it)
+		elif key2 == "evento":
+			var ev_it := _event_award(w, year)
+			if not ev_it.is_empty():
+				items.append(ev_it)
+		elif key2 == "academia":
+			var g_it := _gym_award(w, gyms)
+			if not g_it.is_empty():
+				items.append(g_it)
+	# Destaques por categoria (quem já levou prêmio de lutador do ano aparece igual: é o melhor dali).
+	for d: Dictionary in DataDB.divisions():
+		var div := String(d["id"])
+		if not by_div.has(div):
+			continue
+		var f3: Fighter = by_div[div][0]
+		items.append({"key": "div:" + div, "title": "Destaque dos %s" % Matchmaker.division_name(div, true), "id": f3.id, "name": f3.display_name(), "text": String(by_div[div][2]), "div": div})
 	return items
+
+
+static func _event_award(w: GameWorld, year: int) -> Dictionary:
+	var evs: Dictionary = w.season.get("ev", {}) if String(w.season.get("year", "")) == str(year) else {}
+	var top := ""
+	var topv := 0.0
+	for k: String in evs:
+		if float(evs[k]) > topv:
+			topv = float(evs[k])
+			top = k
+	var ev := w.event(int(top)) if top != "" else null
+	if ev == null:
+		return {}
+	var n := 0
+	var fin := 0
+	var cnt: Array = (w.season.get("evn", {}) as Dictionary).get(top, [])
+	if cnt.size() == 2:
+		n = int(cnt[0])
+		fin = int(cnt[1])
+	else:
+		for bid: int in ev.bouts:
+			var b := w.bout(bid)
+			if b == null or b.result.is_empty():
+				continue
+			n += 1
+			if String(b.result.get("method", "DEC")) != "DEC":
+				fin += 1
+	return {"key": "evento", "title": "Evento do ano", "name": ev.name, "text": "%s, %s antes do fim" % [Fmt.plural(n, "luta", "lutas"), Fmt.plural(fin, "terminou", "terminaram")], "event": ev.name, "week": ev.week}
+
+
+static func _gym_award(w: GameWorld, gyms: Dictionary) -> Dictionary:
+	var top := -1
+	var topv := 0.0
+	for k: int in gyms:
+		if float(gyms[k][0]) > topv:
+			topv = float(gyms[k][0])
+			top = k
+	var t := w.team(top)
+	if t == null:
+		return {}
+	var mine := t.is_user
+	if mine:
+		t.reputation = clampf(t.reputation + 3.0, 0.0, 100.0)
+	var g: Array = gyms[top]
+	var txt := Fmt.plural(int(g[1]), "vitória", "vitórias") + " no ano"
+	if int(g[2]) > 0:
+		txt += ", " + Fmt.plural(int(g[2]), "luta de cinturão vencida", "lutas de cinturão vencidas")
+	if mine:
+		w.add_news("premio", "A %s é a academia do ano!" % t.name, [], true)
+	return {"key": "academia", "title": "Academia do ano", "name": t.name, "team": t.id, "text": txt}
 
 
 ## Pontos de legado de uma carreira (Hall da Fama).
@@ -240,6 +415,9 @@ static func _induct(w: GameWorld, year: int) -> void:
 	var cands: Array = []
 	for f: Fighter in w.fighters.values():
 		if f.retired and not in_hall(w, f.id) and legacy_score(f) >= HOF_MIN and w.week - f.retired_week >= 26:
+			# A turma de antes do jogo já está no Hall pela história (History._hall).
+			if f.retired_week < 0 and History.is_pre_game(w, f):
+				continue
 			cands.append(f)
 	cands.sort_custom(func(x: Fighter, y: Fighter) -> bool: return legacy_score(x) > legacy_score(y))
 	var names: Array = []
@@ -282,6 +460,7 @@ static func _prune(w: GameWorld) -> void:
 		for h: Dictionary in f0.history:
 			keep[int(h.get("opp", -1))] = true
 	LeaguePast.keep_ids(w, keep)
+	History.keep_ids(w, keep)
 	var gone := {}
 	for f: Fighter in w.fighters.values():
 		if not f.retired or keep.has(f.id) or w.week - f.retired_week < PRUNE_AFTER:

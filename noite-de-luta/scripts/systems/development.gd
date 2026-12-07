@@ -37,7 +37,11 @@ static func week(w: GameWorld) -> void:
 		if f.injury.is_empty() and not fight_week and int(f.training.get("off", -1)) != w.week:
 			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
 		Morale.week(w, f)
+		if mine:
+			WeightPlan.week(w, f)
+		Repute.week(w, f)
 		_age(w, f, f.age(y, m))
+		_physical_week(f, f.age(y, m))
 		if w.week - f.last_fight_week > 26:
 			f.popularity = maxf(1.0, f.popularity - 0.15)
 		Fame.week(w, f)
@@ -49,18 +53,25 @@ static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
 	var gain := 7.0 + (physio + fisico) / 40.0 + Facilities.recovery_bonus(team)
 	var cap := 100.0 if f.injury.is_empty() else 80.0
 	f.condition = minf(cap, f.condition + gain)
-	if f.suspension > 0:
-		f.suspension -= 1
-	if not f.injury.is_empty():
-		var wk := int(f.injury["weeks"]) - 1
-		if w.rng.randf() < physio / 250.0 + Facilities.heal_chance(team):
-			wk -= 1
-		if wk <= 0:
-			if w.is_user_fighter(f):
-				w.add_news("equipe", "%s está recuperado de: %s." % [f.display_name(), String(f.injury["name"]).to_lower()], [f.id])
-			f.injury = {}
-		else:
-			f.injury["weeks"] = wk
+	# Lesão, sequela, recaída e suspensão médica (ver Health).
+	Health.recover(w, f, team)
+
+
+## Potencial por habilidade. Técnica, velocidade e força não caminham todas até o mesmo teto.
+## O teto nunca rebaixa atributos de um save; só limita os próximos ganhos no treino.
+static func skill_ceiling(f: Fighter, skill: String) -> float:
+	var potential := snappedf(f.potential,0.01)
+	var key := hash([potential,f.base,f.base2])
+	if not f.has_meta(&"skill_caps") or f.get_meta(&"skill_caps_key",0)!=key:
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([f.id,f.first,f.last,"aptitude-v1"])
+		var bias := Styles.attr_bias(f.base,f.base2)
+		var caps := {}
+		for attr: String in Fighter.ATTRS:
+			caps[attr] = clampf(potential+float(bias.get(attr,0))*0.35+r.randfn(0,4.0),25,99)
+		f.set_meta(&"skill_caps_key",key)
+		f.set_meta(&"skill_caps",caps)
+	return float((f.get_meta(&"skill_caps") as Dictionary).get(skill,f.potential))
 
 
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
@@ -70,7 +81,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
 	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O que não muda de um atributo para o outro sai do laço (são mil lutadores por semana).
-	var persona_k := Persona.train_k(f)
+	var persona_k := Persona.train_k(f) * WeightPlan.train_k(f) * Crew.train_k(w, f)
 	# Estrutura da academia do jogador: ringue para o técnico, preparação física para o físico.
 	var fac_k := {}
 	if team != null and team.is_user:
@@ -83,23 +94,21 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		var g := String(GROUP_OF[k])
 		if not coach_of.has(g):
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
-		var coach: float = coach_of[g]
+		var coach: float = Crew.coach_for(team, k, float(coach_of[g]))
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
-		var p := float(f.progress.get(k, 0.0)) + amount
-		if p >= 1.0 and f.a(k) < 99.0:
+		var ceiling := skill_ceiling(f,k)
+		var room := maxf(0.0,ceiling-f.a(k))
+		amount *= smoothstep(0.0,8.0,room)
+		var p := minf(float(f.progress.get(k,0.0)),0.99)+amount
+		if p >= 1.0 and f.a(k)+1.0 <= ceiling:
 			f.attrs[k] = f.a(k) + 1.0
 			p -= 1.0
-		f.progress[k] = p
+			Evolution.note(w, f, k, 1.0, "camp" if camp_k < 1.0 else "treino")
+		f.progress[k] = minf(p,0.99) if room<1.0 else p
 	if intensity == 2:
 		f.condition = maxf(55.0, f.condition - 3.0)
-	# Lesão de treino
-	var physio := team.staff_quality("fisio") if team != null else 30.0
-	var risk: float = [0.0015, 0.004, 0.011][intensity] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
-	if w.rng.randf() < risk:
-		# Quase sempre é coisa pequena; uma em seis é séria (ombro ou joelho, meses fora).
-		var pool := [4, 5] if w.rng.randf() < 0.16 else [6, 7, 1, 3]
-		var inj: Array = INJURIES[pool[w.rng.randi_range(0, pool.size() - 1)]]
-		injure(w, f, String(inj[0]), w.rng.randi_range(int(inj[1]), int(inj[2])), "no treino")
+	# Lesão de treino (ver Health).
+	Health.training_injury(w, f, team, intensity)
 
 
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
@@ -108,46 +117,20 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 		return
 	for k: String in ["velocidade", "cardio", "forca", "queixo", "potencia", "movimentacao"]:
 		if w.rng.randf() < over * 0.012:
-			f.attrs[k] = maxf(15.0, f.a(k) - 1.0)
+			var b0 := f.a(k)
+			f.attrs[k] = maxf(15.0, b0 - 1.0)
+			Evolution.note(w, f, k, f.a(k) - b0, "idade")
 	if over > 3:
 		for k: String in ["maos", "chutes", "defesa", "def_queda", "queda"]:
 			if w.rng.randf() < (over - 3) * 0.004:
-				f.attrs[k] = maxf(15.0, f.a(k) - 1.0)
+				var b1 := f.a(k)
+				f.attrs[k] = maxf(15.0, b1 - 1.0)
+				Evolution.note(w, f, k, f.a(k) - b1, "idade")
 
 
 static func injure(w: GameWorld, f: Fighter, name: String, weeks: int, where: String) -> void:
-	f.injury = {"name": name, "weeks": weeks}
-	f.condition = minf(f.condition, 70.0)
-	Morale.bump(w, f, -4.0, "Lesão %s" % where)
-	var b := w.bout(f.bout_id)
-	var ev := w.event(b.event_id) if b != null else null
-	if b != null and b.status == "marcada" and b.week - w.week < weeks + 1 and w.is_president() and ev != null and ev.tier == 2 and not ev.closed:
-		if not FightWeek.has_incident(w, b.id):
-			FightWeek.injury(w, b, f, name, where)
-	elif b != null and b.status == "marcada" and b.week - w.week < weeks + 1:
-		Career.cancel_bout(w, b, "%s se machucou %s (%s)" % [f.display_name(), where, name.to_lower()])
-	elif w.is_user_fighter(f):
-		w.add_news("equipe", "%s se machucou %s: %s, %d semanas fora." % [f.display_name(), where, name.to_lower(), weeks], [f.id], true)
-
-
-## Lesão depois da luta, pelo dano que levou.
-static func after_fight(w: GameWorld, f: Fighter, head: float, body: float, legs: float, cut: float, lost_by_ko: bool) -> void:
-	var dmg := head + body * 0.6 + legs * 0.5
-	f.condition = clampf(f.condition - 18.0 - dmg * 14.0, 20.0, 100.0)
-	f.wear += head * 0.5
-	if lost_by_ko:
-		f.suspension = maxi(f.suspension, w.rng.randi_range(6, 10))
-	var p := clampf(dmg * 0.12 + (0.3 if cut > 0.6 else 0.0), 0.0, 0.6)
-	if w.rng.randf() < p:
-		var pool := [0, 1, 3, 2, 6] if cut <= 0.6 else [0, 0, 1]
-		# De vez em quando a luta cobra caro: ombro ou joelho, meses fora (é daí que nasce o
-		# cinturão interino quando o machucado é o campeão).
-		if cut <= 0.6 and w.rng.randf() < 0.24:
-			pool = [4, 5]
-		var inj: Array = INJURIES[pool[w.rng.randi_range(0, pool.size() - 1)]]
-		f.injury = {"name": inj[0], "weeks": w.rng.randi_range(int(inj[1]), int(inj[2]))}
-		if w.is_user_fighter(f):
-			w.add_news("equipe", "%s saiu da luta com %s: %d semanas de recuperação." % [f.display_name(), String(inj[0]).to_lower(), int(f.injury["weeks"])], [f.id])
+	# A lesão pelo nome de antes: quem cuida agora é a Saúde (parte do corpo e tratamento).
+	Health.injure(w, f, Health.key_of(name), where, weeks)
 
 
 ## Mensal: aposentadorias, troca de categoria e a nova safra de amadores.
@@ -192,6 +175,7 @@ static func month(w: GameWorld) -> void:
 				var t := WorldGenerator.team_for(w, f, w.rng)
 				if t != null:
 					f.team_id = t.id
+					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
 
 
@@ -228,13 +212,7 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 		why = "busca um segundo cinturão numa categoria acima"
 	if to < 0:
 		return
-	var nd: Dictionary = divs[to]
-	var old := f.division
-	f.division = String(nd["id"])
-	f.look["wt"] = float(nd.get("wt", 0.5))
-	f.rating -= 60.0 # recomeça um pouco abaixo no ranking novo
-	if f.level() >= 66 or w.is_user_fighter(f) or w.is_followed(f):
-		w.add_news("categoria", "%s sai dos %s para os %s: %s." % [f.display_name(), Matchmaker.division_name(old, true), Matchmaker.division_name(f.division, true), why], [f.id], w.is_user_fighter(f))
+	WeightPlan.change(w, f, String((divs[to] as Dictionary)["id"]), why)
 
 
 ## Uma vez por ano: o visual muda (penteado, barba, careca assumida) e o corpo acompanha a idade
@@ -309,7 +287,27 @@ static func retire(w: GameWorld, f: Fighter) -> void:
 	f.retired_week = w.week
 	var was_champ := int(w.champions.get(f.division, -1)) == f.id
 	if was_champ:
+		Org.record_vacate(w, f.division, f, "se aposentou campeão")
 		w.champions[f.division] = -1
 	var mine := w.is_user_fighter(f)
 	if f.level() >= 70 or mine or was_champ:
 		w.add_news("aposentadoria", "%s se aposenta aos %d anos, com cartel de %s%s." % [f.display_name(), w.age_of(f), f.record_text(), " e deixa o cinturão vago" if was_champ else ""], [f.id], mine or was_champ)
+
+
+## Adaptação gradual ao treino e à inatividade, sem gastar o RNG do mundo.
+static func _physical_week(f: Fighter, age: int) -> void:
+	var muscle := float(f.look.get("ms", 0.5))
+	var fat := float(f.look.get("bf", 0.16))
+	var injured := not f.injury.is_empty()
+	var focus := String(f.training.get("focus", "equilibrado"))
+	var muscle_target := clampf(0.25 + (f.a("forca") - 40.0) / 65.0 + (0.08 if focus == "fisico" else 0.0) - maxf(0, age - 36) * 0.004, 0.12, 0.95)
+	if injured:
+		muscle = maxf(0.1, muscle - 0.0015)
+		fat = minf(0.65, fat + 0.001)
+	else:
+		muscle = move_toward(muscle, muscle_target, 0.001)
+		if focus == "fisico":
+			fat = maxf(0.07 if not f.is_female() else 0.14, fat - 0.001)
+	f.look["ms"] = snappedf(muscle, 0.001)
+	f.look["bf"] = snappedf(fat, 0.001)
+	VisualIdentity.sync(f)

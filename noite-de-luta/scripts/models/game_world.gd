@@ -47,6 +47,8 @@ var followed: Array = []
 var title_history: Dictionary = {}
 ## As lutas na liga de antes do jogo, com gente de verdade dos dois lados (LeaguePast).
 var league_past: Array = []
+## A história feita à mão (History): {v, ids: chave da lenda → id, fill: campeões dos anos do meio}.
+var lore: Dictionary = {}
 ## Presidente: o matchmaker da organização completa sozinho as vagas que sobrarem nos cards
 ## duas semanas antes da noite (o jogador cuida das lutas grandes).
 var delegate_cards: bool = true
@@ -64,6 +66,8 @@ var hall: Array = []
 ## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week}] (indicações)}. Ver Scouting.
 var scouting: Dictionary = {}
 ## Rivalidades: "id_menor:id_maior" → {heat (0 a 100), why, since, last}. Ver Rivalry.
+## Cinturões dos circuitos continentais: "UEFA|M70" → id do campeão. Ver Promotions.
+var cont_belts: Dictionary = {}
 var rivalries: Dictionary = {}
 ## Campeão interino de cada categoria (só existe a chave enquanto houver um). Ver Titles.
 var interim: Dictionary = {}
@@ -96,6 +100,9 @@ var assist: Dictionary = {}
 var biz: Dictionary = {}
 ## O site Combate: edições guardadas, ranking peso por peso da semana e quem já saiu (Combate).
 var site: Dictionary = {}
+## Decisões com prazo da equipe do jogador (ver Decisions) e a numeração delas.
+var decisions: Array = []
+var decision_seq: int = 0
 ## O que a interface ainda tem para comemorar (meta cumprida, conquista): [{k, t, x}]. Não vai
 ## para o save: quem perdeu a festa encontra tudo na caixa de entrada.
 var pops: Array = []
@@ -135,14 +142,14 @@ func league_name() -> String:
 	var t := user_team()
 	if is_president() and t != null:
 		return t.name
-	return Rankings.tier_name(2)
+	return Promotions.top_name()
 
 
 func league_short() -> String:
 	var t := user_team()
 	if is_president() and t != null:
 		return t.short
-	return String(((DataDB.mma()["promotions"] as Dictionary)["2"] as Dictionary)["short"])
+	return Promotions.top_short()
 
 
 func is_followed(f: Fighter) -> bool:
@@ -290,12 +297,13 @@ func to_dict() -> Dictionary:
 		"fighters": fs, "teams": ts, "events": es, "bouts": bs, "offers": offers, "news": news,
 		"champions": champions, "rankings": rankings, "user_team": user_team_id, "staff_market": staff_market,
 		"played": played_this_week, "ev_count": event_counters, "cal": calendar_weeks, "ch_block": challenge_block,
-		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past,
+		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
-		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site}
+		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
+		"dec": decisions, "decq": decision_seq}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -351,6 +359,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.hall = d.get("hall", [])
 	w.scouting = d.get("scouting", {})
 	w.rivalries = d.get("rival", {})
+	w.cont_belts = d.get("cbelt", {})
 	for k in (d.get("interim", {}) as Dictionary):
 		w.interim[String(k)] = int(d["interim"][k])
 	w.tv = d.get("tv", {})
@@ -371,11 +380,16 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.assist = d.get("asst", {})
 	w.biz = d.get("biz", {})
 	w.site = d.get("site", {})
+	w.decisions = d.get("dec", [])
+	w.decision_seq = int(d.get("decq", 0))
 	# Save de antes da liga de antes do jogo: monta agora, com quem está no mundo.
 	if d.has("lp"):
 		w.league_past = (d["lp"] as Array).map(func(e: Array) -> Array: return _lp_row(e))
 	else:
 		LeaguePast.build(w)
+	# Save de antes da história feita à mão: as lendas aposentadas, a linhagem antiga e o Hall.
+	w.lore = d.get("lore", {})
+	History.build(w)
 	# Save de antes das metas: a temporada começa de onde o jogador está, e o que ele já tem
 	# (reputação, caixa, campeões) vira conquista sem foguetório.
 	var fresh := w.goals.is_empty()

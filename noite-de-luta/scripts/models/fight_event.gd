@@ -27,6 +27,8 @@ var venue: String = "arena"
 var ticket: int = 2
 ## A ordem do card foi mexida à mão: o matchmaker não reordena mais (ver Card).
 var manual: bool = false
+## Série especial: "dwcs" (Contender Series, a vitrine de contratos do UFC) ou "".
+var kind: String = ""
 
 
 func to_dict() -> Dictionary:
@@ -38,6 +40,8 @@ func to_dict() -> Dictionary:
 		d["ticket"] = ticket
 	if manual:
 		d["manual"] = true
+	if kind != "":
+		d["kind"] = kind
 	return d
 
 
@@ -58,5 +62,6 @@ static func from_dict(d: Dictionary) -> FightEvent:
 	e.report = d.get("report", {})
 	e.venue = String(d.get("venue", "arena"))
 	e.ticket = int(d.get("ticket", 2))
+	e.kind = String(d.get("kind", ""))
 	e.manual = bool(d.get("manual", false))
 	return e

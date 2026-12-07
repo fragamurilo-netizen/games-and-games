@@ -17,6 +17,9 @@ static var fight_speed: int = 1
 const FIGHT_VIEWS: Array[String] = ["2d", "texto"]
 const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto"]
 static var fight_view: String = "2d"
+## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
+static var injuries: int = 0 # normal, reduzido, desligado
+
 ## Transições mais curtas.
 static var reduce_motion: bool = false
 ## A abertura animada ao abrir o app (ferramentas e passeios de telas desligam; não é salvo).
@@ -24,7 +27,13 @@ static var intro: bool = true
 ## Idioma do jogo (I18n.LANGS). Vazio: o do aparelho na primeira abertura do app instalado;
 ## rodando do editor ou das ferramentas, português. `--lang=xx` na linha de comando vale antes.
 static var lang: String = ""
+## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
+static var real_ufc: bool = true
 static var _loaded := false
+
+
+static func damage_scale() -> float:
+	return [1.0, 0.3, 0.0][clampi(injuries, 0, 2)]
 
 
 static func load_settings() -> void:
@@ -43,11 +52,13 @@ static func _read() -> void:
 	vibration = bool(cfg.get_value("audio", "vibration", vibration))
 	sfx_volume = int(cfg.get_value("audio", "sfx_volume", sfx_volume))
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
+	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
 	fight_view = String(cfg.get_value("jogo", "fight_view", fight_view))
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
+	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
 
 
 ## Idioma salvo, o da linha de comando ou o do aparelho; aplica no TranslationServer.
@@ -71,7 +82,9 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "vibration", vibration)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("jogo", "fight_speed", fight_speed)
+	cfg.set_value("jogo", "injuries", injuries)
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
+	cfg.set_value("jogo", "real_ufc", real_ufc)
 	cfg.save(PATH)

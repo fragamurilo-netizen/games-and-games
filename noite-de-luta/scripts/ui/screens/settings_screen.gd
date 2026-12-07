@@ -67,6 +67,10 @@ func refresh() -> void:
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
 	fight.add_child(UIKit.label("As duas escolhas também podem ser trocadas durante a luta.", "Meta", true))
+	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
+	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
+		AppSettings.injuries = int(k)
+		AppSettings.save_settings()))
 	c.add_child(UIKit.card_panel(fight))
 
 	c.add_child(UIKit.section_header("Tela"))
@@ -74,6 +78,20 @@ func refresh() -> void:
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
+
+	c.add_child(UIKit.section_header("Organização de topo"))
+	var org := UIKit.card()
+	org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
+		AppSettings.real_ufc = on
+		var cw := world()
+		if cw != null:
+			Promotions.apply_name(cw)
+			GameManager.save_now()
+		GameManager.rev += 1
+		UIManager.refresh_chrome()
+		refresh.call_deferred()))
+	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
+	c.add_child(UIKit.card_panel(org))
 
 	var w := world()
 	if w != null:

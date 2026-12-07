@@ -23,6 +23,10 @@ var purse_a: Dictionary = {"show": 0.0, "win": 0.0}
 var purse_b: Dictionary = {"show": 0.0, "win": 0.0}
 ## marcada | feita | cancelada
 var status: String = "marcada"
+## Cinturão continental em jogo: a confederação do circuito ("UEFA", "AFC"...), ou "".
+var belt: String = ""
+## Substituto de última hora (ver Promotions): quem entrou com poucas semanas de aviso.
+var short_notice: int = -1
 ## {winner (id ou -1), method (KO, TKO, FIN, DEC, EMP, SR), detail, round, time (s no round),
 ##  cards [[a, b] por juiz], stats {a: {...}, b: {...}}, missed_weight [ids]}
 var result: Dictionary = {}
@@ -105,6 +109,10 @@ func to_dict() -> Dictionary:
 		d["bill"] = billing
 	if not press.is_empty():
 		d["press"] = press
+	if belt != "":
+		d["belt"] = belt
+	if short_notice >= 0:
+		d["sn"] = short_notice
 	return d
 
 
@@ -131,4 +139,6 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.interim = bool(d.get("int", false))
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
+	x.belt = String(d.get("belt", ""))
+	x.short_notice = int(d.get("sn", -1))
 	return x
