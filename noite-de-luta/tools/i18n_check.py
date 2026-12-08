@@ -24,6 +24,8 @@ import sys
 from collections import OrderedDict
 
 LANGS = ["en", "es", "de", "fr", "ru", "zh"]
+# Textos em minúscula que o jogo também acha pela chave com maiúscula ("guilhotina" -> "Guilhotina").
+LOWER_OK = set()
 
 # Linhas cujas strings nunca chegam à tela.
 SKIP_LINE = re.compile(
@@ -403,7 +405,46 @@ def data_strings():
         for k in ("name", "adj"):
             if n.get(k):
                 found.setdefault(n[k], []).append(f"data/world/nations.json:{code}")
+        # Região da cidade ("Recife" fica no "Nordeste"): aparece na terra do lutador.
+        for c in n.get("cities", []):
+            if len(c) > 2 and c[2]:
+                found.setdefault(c[2], []).append(f"data/world/nations.json:{code}.cities")
+    for text, where in history_strings():
+        found.setdefault(text, []).append(where)
     return found
+
+
+def history_strings():
+    """A prosa do passado da liga (data/world/historia.json): eras, organização, Hall da Fama,
+    fim de reinado, nota de luta, biografia de lenda e o golpe que acabou a luta. Cada frase é
+    uma chave inteira nos catálogos; nome de gente, cidade e apelido ficam como estão."""
+    d = json.load(open("data/world/historia.json", encoding="utf8"))
+    src = "data/world/historia.json:"
+    org = d.get("org", {})
+    for k in ("donos", "texto"):
+        if org.get(k):
+            yield org[k], src + "org." + k
+    for e in d.get("eras", []):
+        for k in ("nome", "texto"):
+            if e.get(k):
+                yield e[k], src + "eras." + k
+    for who, v in d.get("hall", {}).items():
+        if len(v) > 1 and v[1]:
+            yield v[1], src + "hall." + who
+    for div, reigns in d.get("linhagem", {}).items():
+        for r in reigns:
+            txt = (r.get("fim") or {}).get("txt")
+            if txt:
+                yield txt, src + "linhagem." + div
+    for it in d.get("lutas", []):
+        if it.get("nota"):
+            yield it["nota"], src + "lutas.nota"
+        if it.get("det"):
+            LOWER_OK.add(it["det"])
+            yield it["det"], src + "lutas.det"
+    for who, v in d.get("lendas", {}).items():
+        for line in v.get("bio", []):
+            yield line, src + "lendas." + who + ".bio"
 
 
 def not_text_names():
@@ -444,7 +485,7 @@ def main():
             table = json.load(open(path, encoding="utf8"))
         except FileNotFoundError:
             table = {}
-        missing = [s for s in strings if not table.get(s)]
+        missing = [s for s in strings if not table.get(s) and not (s in LOWER_OK and table.get(s[:1].upper() + s[1:]))]
         print(f"{lang}: {len(strings) - len(missing)}/{len(strings)} traduzidos, {len(missing)} faltando")
         if "--list" in arg:
             for s in missing:

@@ -138,6 +138,8 @@ static func _build(code: String) -> PatternTranslation:
 	t.lang = code
 	t.load_entries(parsed)
 	t.people = _people_names()
+	t.places = _place_names()
+	t.regions = _regions
 	return t
 
 
@@ -164,6 +166,45 @@ static func _people_names() -> Dictionary:
 						for n in fem[c]:
 							_people[String(n)] = true
 	return _people
+
+
+## Cidades de onde vêm os lutadores (nações, terras da biografia e lendas): a tradução não mexe
+## nelas ("Rio de Janeiro", "Juiz de Fora").
+static var _places: Dictionary = {}
+static var _regions: Dictionary = {}
+
+
+static func _place_names() -> Dictionary:
+	if _places.is_empty():
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/nations.json"))
+		if j is Dictionary:
+			var nats: Dictionary = (j as Dictionary).get("nations", {})
+			for code in nats:
+				for c in (nats[code] as Dictionary).get("cities", []):
+					if c is Array and not (c as Array).is_empty():
+						_places[String(c[0])] = true
+						if (c as Array).size() > 2 and String(c[2]) != "":
+							_regions[String(c[2])] = true
+		j = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/bio.json"))
+		if j is Dictionary:
+			var homes: Dictionary = (j as Dictionary).get("homes", {})
+			for nat in homes:
+				if not homes[nat] is Dictionary:
+					continue
+				for c in homes[nat]:
+					if homes[nat][c] is Dictionary:
+						for city in (homes[nat][c] as Dictionary).get("cities", []):
+							_places[String(city)] = true
+						if String((homes[nat][c] as Dictionary).get("region", "")) != "":
+							_regions[String(homes[nat][c]["region"])] = true
+		j = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/historia.json"))
+		if j is Dictionary:
+			var legs: Dictionary = (j as Dictionary).get("lendas", {})
+			for k in legs:
+				var city := String((legs[k] as Dictionary).get("c", ""))
+				if city != "":
+					_places[city] = true
+	return _places
 
 
 static func note_miss(src: String) -> void:

@@ -47,6 +47,7 @@ godot --headless --path . --script res://tools/check_scripts.gd      # deve term
 godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente]
 godot --headless --path . --script res://tools/fight_soak.gd -- --n=100 --seed=7
 python3 tools/i18n_check.py --list                                   # texto sem tradução nos seis idiomas
+godot --headless --path . --script res://tools/i18n_world_probe.gd -- --lang=en --weeks=60   # texto que o jogo monta sozinho, traduzido (SEM/MEIO = sobrou português)
 ```
 
 Conforme a área:
@@ -68,6 +69,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - **Todo texto novo na tela** passa por `I18n.t("Texto em português")` e precisa de chave nos seis
   JSON de `data/i18n/`. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
   caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
+  Frase nova em `data/world/historia.json` (era, biografia, nota de luta) também é chave. Nos
+  catálogos, acrescente perto do fim e não na última linha, para não bater com outro PR.
 - **Identidade visual** (desde a 1.3.0): preto, amarelo de cartaz `#FFCF0D`, cantos de octógono
   cortados, títulos pesados em maiúsculas. Nada de cartões arredondados, "pílulas" ou parágrafos
   explicando a tela: o jogo ensina jogando.

@@ -121,6 +121,9 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 		card.add_child(UIKit.label(label, "Small"))
 	var how := String(r["how"])
 	if how != "":
+		# Traduz antes de pôr a maiúscula e o evento: a frase inteira tem chave ("cinturão vago,
+		# venceu %s"); com o evento colado, um molde mais curto pegava o começo.
+		how = I18n.t(how)
 		var line := how.substr(0, 1).to_upper() + how.substr(1)
 		if String(r["event"]) != "":
 			line += " · " + String(r["event"])
@@ -166,7 +169,7 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 	var y0 := int(e.get("de", 1993))
 	var y1 := int(e.get("ate", y0))
 	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.kicker("%d a %d" % [y0, y1], UIColors.GOLD))
+	card.add_child(UIKit.kicker(I18n.tc("anos", "%d a %d") % [y0, y1], UIColors.GOLD))
 	card.add_child(UIKit.label(String(e.get("nome", "")), "Section", true))
 	card.add_child(UIKit.label(String(e.get("texto", "")), "Small", true))
 	if y0 <= 1996:

@@ -306,7 +306,7 @@ static func _season(w: GameWorld, out: Array) -> void:
 			"encerram o seu mandato" if int(w.support.get("strikes", 0)) >= 1 else "intervêm na organização"], [], "season", {"tab": "apoio"}, 86))
 	elif v < Season.COLD:
 		out.append(_c("apoio:baixo", "temporada", who, "Os sócios estão inquietos" if pres else "A cidade está desconfiada da academia",
-			"%s em %d.%s" % ["Confiança" if pres else "Apoio", int(round(v)), (" O que mais pesou: %s." % worst.to_lower()) if worst != "" else ""],
+			"%s em %d.%s" % ["Confiança" if pres else "Apoio", int(round(v)), (" O que mais pesou: %s." % _reason_txt(worst)) if worst != "" else ""],
 			[], "season", {"tab": "apoio"}, 46))
 
 
@@ -441,3 +441,12 @@ static func _import_news(w: GameWorld) -> int:
 		(w.inbox.back() as Dictionary)["wk"] = int(n["week"])
 		added += 1
 	return added
+
+
+## O motivo dentro da frase: só a primeira letra desce, e só quando o motivo começa por palavra
+## comum ("caixa no vermelho"). Nome de lutador ou de evento guarda a caixa ("LT Fight Night 162
+## cancelada", "Silva perdeu para Santos").
+static func _reason_txt(s: String) -> String:
+	if s.get_slice(" ", 0) in ["Academia", "Cinturão", "Caixa", "Prestígio", "Meta", "Ano"]:
+		return s.substr(0, 1).to_lower() + s.substr(1)
+	return s

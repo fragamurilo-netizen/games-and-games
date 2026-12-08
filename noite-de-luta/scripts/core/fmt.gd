@@ -181,7 +181,8 @@ static func percent(x: float) -> String:
 static func plural(n: int, singular: String, plural_form: String) -> String:
 	if I18n.is_pt():
 		return thousands(n) + " " + (singular if n == 1 else plural_form)
-	var word := I18n.t(singular if n == 1 else plural_form)
+	# Chinês não tem plural: a forma de contar, com o classificador, é sempre a do plural ("1条金腰带").
+	var word := I18n.t(plural_form if I18n.lang == "zh" or n != 1 else singular)
 	if I18n.lang == "ru":
 		word = _ru_plural(n, I18n.t(singular), "|".join(I18n.forms(plural_form)))
 	if I18n.lang == "zh":
