@@ -78,6 +78,14 @@ static func hometown(f: Fighter) -> String:
 	return "%s, %s" % [f.city, r] if r != "" else f.city
 
 
+## A terra do lutador já no idioma do jogo, para um rótulo sem tradução automática: a cidade fica
+## como é ("Loja" é do Equador, não a loja; "Rio de Janeiro" não passa por molde), a região traduz.
+static func hometown_local(f: Fighter) -> String:
+	if f.city != "" and region(f) == "":
+		return I18n.tc("cidade", f.city)
+	return I18n.t(hometown(f))
+
+
 ## "chechena" para quem tem nome de uma cultura que não é a do país (a família veio de fora).
 static func heritage(f: Fighter) -> String:
 	var her: Dictionary = doc().get("heritage", {})

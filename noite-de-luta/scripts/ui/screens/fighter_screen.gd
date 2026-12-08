@@ -94,7 +94,8 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	v.add_child(nm)
 	var nat := UIKit.hbox(8)
 	nat.add_child(UIKit.flag(f.nation, 34))
-	var home := UIKit.label("%s · %d anos" % [Bio.hometown(f), w.age_of(f)], "Small")
+	var home := UIKit.label(I18n.t("%s · %d anos") % [Bio.hometown_local(f), w.age_of(f)], "Small")
+	home.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	home.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	home.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nat.add_child(home)

@@ -140,7 +140,8 @@ func _last(w: GameWorld, f: Fighter) -> String:
 	if h.is_empty():
 		return "sem luta na liga ainda"
 	var tpl: String = {"V": "venceu %s", "D": "perdeu %s", "E": "empatou %s"}.get(String(h.get("res", "")), "%s")
-	return tpl % w.weeks_from_now(int(h.get("week", w.week)))
+	# "venceu há 3 semanas": aqui o que vem depois é quando, não quem ("venceu Fulano" na linhagem).
+	return I18n.tc("quando", tpl) % I18n.t(w.weeks_from_now(int(h.get("week", w.week))))
 
 
 ## A oferta: cinturão ou interino (quando pode), luta principal e a bolsa, com o hype que a

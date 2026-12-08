@@ -604,6 +604,10 @@ static func _num(key: String, v: float) -> String:
 
 ## Número grande em poucas letras: 1,8 mi, 450 mil, 8.200.
 static func _short(v: float) -> String:
+	if I18n.lang == "zh" and v >= 10000.0:
+		# Em chinês a conta é em 万 (dez mil): "4.5万", não "45 mil".
+		var wan := v / 10000.0
+		return Fmt.dec(wan, 1 if wan < 100.0 and fmod(v, 10000.0) >= 500.0 else 0) + "万"
 	if v >= 1000000.0:
 		return "%s mi" % Fmt.dec(v / 1000000.0, 1 if fmod(v, 1000000.0) >= 50000.0 else 0)
 	if v >= 10000.0:

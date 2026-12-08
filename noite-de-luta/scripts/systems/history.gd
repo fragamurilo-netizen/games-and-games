@@ -989,7 +989,9 @@ static func briefing(w: GameWorld) -> Array:
 		if not free.is_empty():
 			var names: PackedStringArray = []
 			for f: Fighter in free:
-				names.append("%s (%d anos, %s)" % [f.display_name(), w.age_of(f), Matchmaker.division_name(f.division)])
+				# Cada nome já sai no idioma do jogo (como os plurais): a lista "A, B e C" com vírgula
+				# dentro dos parênteses não tem como ser traduzida depois, na tela.
+				names.append(I18n.t("%s (%d anos, %s)" % [f.display_name(), w.age_of(f), Matchmaker.division_name(f.division)]))
 			out.append({"key": "hist:olheiro", "from": Scouting.scout_name(w), "t": "Promessas sem equipe",
 				"x": "Quase todo campeão da história começou numa academia pequena. Hoje, as melhores promessas sem contrato são %s. Quem chegar primeiro leva." % _join_e(names),
 				"f": free.map(func(f: Fighter) -> int: return f.id), "act": "market", "arg": {}})

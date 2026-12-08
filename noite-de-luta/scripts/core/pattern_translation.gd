@@ -41,10 +41,18 @@ var _ordinal_re := RegEx.create_from_string("(\\d+)[ºª]")
 var _lead_num_re := RegEx.create_from_string("^([-+]?[\\d.,%]+ )(\\p{L}.*)$")
 var _punct_re := RegEx.create_from_string("^(.*?)([.!?:…]+)$")
 var _affix_re := RegEx.create_from_string("^(.*?)( [-+]?[\\d.,%]+| \\([^()]*\\)|[.!?:…]+)$")
+## Fim de uma frase e começo de outra: ponto e espaço antes de maiúscula, número ou aspas.
+var _cut_re := RegEx.create_from_string("[.!?] (?=[\\p{Lu}\\d\"“«„¿¡(])")
+var _lower_re := RegEx.create_from_string("\\p{Ll}")
 var _pattern_count := 0
 ## Nomes e sobrenomes dos lutadores (I18n preenche): dentro de uma frase nunca se traduzem, mesmo
 ## quando são também uma palavra do jogo ("Cruz", "Mercado", "Moreno", "Marco").
 var people: Dictionary = {}
+## Cidades do jogo (I18n preenche): "Rio de Janeiro" não vira "Rio of Janeiro" nem "Juiz de Fora"
+## passa por molde. Só a chave "cidade|Nome" ou a exata ("Londres") muda uma cidade.
+var places: Dictionary = {}
+## Regiões dessas cidades ("Sudeste", "Daguestão"): com a cidade formam a terra do lutador.
+var regions: Dictionary = {}
 var _gender_re := RegEx.create_from_string("\\[\\[([^|\\]]*)\\|([^\\]]*)\\]\\]")
 
 
@@ -134,6 +142,24 @@ func _lookup_uncached(src: String, depth: int) -> String:
 		return th if lang == "de" else _low_first(th)
 	if _letter_re.search(src) == null:
 		return ""
+	if places.has(src):
+		return exact("cidade|" + src)
+	# "Cidade, Região" (a terra do lutador): a cidade fica, a região traduz. Vale também para a
+	# cidade que é palavra do jogo ("Vitória, Sudeste" não vira "Win, Southeast").
+	var comma := src.find(", ")
+	if comma > 0 and places.has(src.left(comma)) and regions.has(src.substr(comma + 2)) and _exact.has(src.substr(comma + 2)):
+		var city := src.left(comma)
+		var tcity := exact("cidade|" + city)
+		if tcity == "" and not _exact.has(city):
+			tcity = city
+		elif tcity == "":
+			tcity = String(_exact[city]) if city == "Londres" else city
+		return tcity + ("，" if lang == "zh" else ", ") + String(_exact[src.substr(comma + 2)])
+	# Frase que está no catálogo sem o ponto ("Deixou o cinturão vago e não voltou." da história).
+	if src.right(1) in [".", "!", "?"] and src.length() > 1:
+		var eb := _exact_any(src.left(-1))
+		if eb != "":
+			return eb if eb.right(1) in [".", "!", "?", "。", "！", "？"] else eb + ("。" if lang == "zh" and src.right(1) == "." else src.right(1))
 	# Texto com quebra de linha: cada linha sozinha.
 	if src.contains("\n") and depth < 2:
 		var lines := src.split("\n")
@@ -150,13 +176,32 @@ func _lookup_uncached(src: String, depth: int) -> String:
 		var low := _match_patterns(lf, depth, false, false)
 		if low != "":
 			out = _cap_first(low)
+	# Parágrafo: se cada frase tem a sua chave, vale frase por frase. Só depois disso um molde pode
+	# engolir várias frases num trecho só ("%s venceu %s" pegando o parágrafo inteiro).
+	var cuts := _cuts(src)
+	if out == "" and (not cuts.is_empty() or src.right(1) in [".", "!", "?"]):
+		if depth < 4 and not cuts.is_empty():
+			out = _sentences(src, depth, cuts, true)
+		if out == "":
+			out = _match_patterns(src, depth, upper, false, true)
+		if out == "" and lf != src:
+			var low2 := _match_patterns(lf, depth, false, false, true)
+			if low2 != "":
+				out = _cap_first(low2)
+	# Frase que perdeu a maiúscula ("teto entre %s e %s." de "Teto entre %s e %s.").
+	if out == "" and lf == src and not upper:
+		var capd := _cap_first(src)
+		if capd != src:
+			var hc := _match_patterns(capd, depth, false, false, true)
+			if hc != "":
+				out = hc if lang == "de" else _low_first(hc)
 	if out == "" and depth < 4:
 		out = _split_compound(src, depth)
 	if out == "" and depth < 5:
 		out = _strip_affix(src, depth)
 	# Moldes quase sem texto fixo ("%s a %s", "%s e %s") só por último: pegam quase qualquer frase.
 	if out == "":
-		out = _match_patterns(src, depth, upper, true)
+		out = _match_patterns(src, depth, upper, true, true)
 	return out
 
 
@@ -190,8 +235,13 @@ func _strip_affix(src: String, depth: int) -> String:
 	return th + tail
 
 
-func _match_patterns(src: String, depth: int, upper: bool, weak: bool) -> String:
+## `cross`: aceita molde em que um trecho capturado atravessa o fim de uma frase ou engole o
+## ponto final (molde de pedaço, como "%s contra %s", pegando a frase inteira).
+## `closed`: o texto é uma frase que perdeu o ponto; molde que acaba num trecho capturado não vale.
+func _match_patterns(src: String, depth: int, upper: bool, weak: bool, cross: bool = false, closed: bool = false) -> String:
 	var idx: Dictionary = _by_word_upper if upper else _by_word
+	var ends := closed or src.strip_edges(false, true).right(1) in [".", "!", "?"]
+	var guard := not cross and (ends or not _cuts(src).is_empty())
 	var tried := {}
 	var best: Dictionary = {}
 	var best_m: RegExMatch = null
@@ -211,6 +261,9 @@ func _match_patterns(src: String, depth: int, upper: bool, weak: bool) -> String
 			var m: RegExMatch = p["re"].search(src)
 			if m == null:
 				continue
+			var pn: int = (p["names"] as Array).size()
+			if guard and ((ends and bool(p["open"]) and m.get_string(pn).strip_edges() != "") or _crosses(m, pn)):
+				continue
 			best = p
 			best_m = m
 			break
@@ -225,8 +278,31 @@ func _match_patterns(src: String, depth: int, upper: bool, weak: bool) -> String
 	return out
 
 
-## "Rodada 3 · Brasil A", "Vitória / Derrota": cada parte sozinha.
+## "Rodada 3 · Brasil A", "Vitória / Derrota", "Meta um; Meta dois": cada parte sozinha.
 func _split_compound(src: String, depth: int) -> String:
+	# Lista colada com "; " (as metas do ano na caixa de entrada): vale quando cada parte tem
+	# tradução inteira (chave ou molde, sem pedaços; prosa com ponto e vírgula segue adiante), e
+	# vem antes das frases porque "US$ 120 Tsd." e "тыс." parecem fim de frase.
+	if src.contains("; "):
+		var items := src.split("; ")
+		var whole := true
+		for j in items.size():
+			var it := items[j].strip_edges()
+			if _letter_re.search(it) == null:
+				continue
+			var ti := _whole(it, depth + 1)
+			if ti == "":
+				whole = false
+				break
+			items[j] = ti
+		if whole:
+			return ("；" if lang == "zh" else "; ").join(items)
+	# Parágrafo de três frases ou mais: cada frase sozinha (a que não tem tradução fica como veio).
+	var cuts := _cuts(src)
+	if cuts.size() >= 2:
+		var st := _sentences(src, depth, cuts, false)
+		if st != "":
+			return st
 	# Frases coladas no código ("Ajuda." + " Outra frase."): tenta cortar em dois pedaços inteiros.
 	var at := src.find(". ")
 	while at >= 0:
@@ -234,13 +310,20 @@ func _split_compound(src: String, depth: int) -> String:
 		if left != "":
 			var right := src.substr(at + 1)
 			var tr: Variant = _exact.get(right, null)
-			var tr2 := String(tr) if tr != null else lookup(right.strip_edges(), depth + 1)
+			# " O que mais pesou: %s.": o molde que já vem com o espaço da frente vale antes.
+			var tr2 := String(tr) if tr != null else _whole(right, depth + 1)
+			if tr2 == "":
+				tr2 = lookup(right.strip_edges(), depth + 1)
 			if tr2 != "":
 				if left.right(1) in ["。", "！", "？"]:
 					return left + tr2.strip_edges(true, false)
 				return left + (tr2 if tr2.begins_with(" ") else " " + tr2)
 		at = src.find(". ", at + 1)
-	for sep in [" · ", " — ", " / ", ": ", " | ", ". ", ", "]:
+	if cuts.size() == 1:
+		var st1 := _sentences(src, depth, cuts, false)
+		if st1 != "":
+			return st1
+	for sep in [" · ", " — ", " / ", "; ", ": ", " | ", ". ", ", "]:
 		if not src.contains(sep):
 			continue
 		var parts := src.split(sep)
@@ -259,6 +342,122 @@ func _split_compound(src: String, depth: int) -> String:
 				return _join_sentences(parts)
 			return sep.join(parts)
 	return ""
+
+
+## Onde uma frase acaba e outra começa. A inicial de um nome ("J. Silva", "W. B.") e a abreviação
+## no meio da frase ("120 Tsd. em caixa") não contam.
+func _cuts(src: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if not (src.contains(". ") or src.contains("! ") or src.contains("? ")):
+		return out
+	for m in _cut_re.search_all(src):
+		var i := m.get_start()
+		if i < 1:
+			continue
+		if src[i] == "." and src[i - 1] != src[i - 1].to_lower() and (i < 2 or src[i - 2] in [" ", "(", "\"", "“", "«", "„"]):
+			continue
+		out.append(i)
+	return out
+
+
+func _crosses(m: RegExMatch, n: int) -> bool:
+	for i in range(1, n + 1):
+		var g := m.get_string(i)
+		if g.length() > 3 and not _cuts(g).is_empty():
+			return true
+	return false
+
+
+## Texto de várias frases: cada frase sozinha, ou o grupo de até três que é uma chave só (a fala
+## com ponto no meio). `strict`: só vale se toda frase tem chave ou molde inteiro; sem ele, a frase
+## sem tradução fica como veio.
+func _sentences(src: String, depth: int, cuts: PackedInt32Array, strict: bool) -> String:
+	var parts := PackedStringArray()
+	var from := 0
+	for at in cuts:
+		parts.append(src.substr(from, at + 1 - from))
+		from = at + 2
+	parts.append(src.substr(from))
+	var out := PackedStringArray()
+	var any := false
+	var i := 0
+	while i < parts.size():
+		var done := false
+		for n in range(mini(3, parts.size() - i), 0, -1):
+			if n == parts.size():
+				continue
+			var seg := " ".join(parts.slice(i, i + n))
+			var t := _piece(seg, depth)
+			if t == "" and n == 1 and not strict:
+				t = lookup(seg, depth + 1)
+			if t != "":
+				out.append(t)
+				any = true
+				i += n
+				done = true
+				break
+		if done:
+			continue
+		# Só iniciais e números ("W. B.", "30-27."): passa como está.
+		if strict and _lower_re.search(parts[i]) != null:
+			return ""
+		out.append(parts[i])
+		i += 1
+	return _join_sentences(out) if any else ""
+
+
+## Uma frase inteira: chave exata (também a que o código cola com espaço antes ou depois, como
+## " O que mais pesou: %s.", e a que está no catálogo sem o ponto) ou molde forte. As chaves exatas
+## valem antes de qualquer molde.
+func _piece(seg: String, depth: int) -> String:
+	var last := seg.right(1)
+	var bare := seg.left(-1) if last in [".", "!", "?"] and seg.length() > 1 else ""
+	var alts: Array = [seg, " " + seg, seg + " "]
+	for alt: String in alts:
+		var e := _exact_any(alt)
+		if e != "":
+			return e.strip_edges()
+	if bare != "":
+		var eb := _exact_any(bare)
+		if eb != "":
+			return eb if eb.right(1) in [".", "!", "?", "。", "！", "？"] else eb + ("。" if lang == "zh" and last == "." else last)
+	for alt: String in alts:
+		var t := _strong(alt, depth + 1)
+		if t != "":
+			return t.strip_edges()
+	if bare != "":
+		var tb := _strong(bare, depth + 1, true)
+		if tb != "":
+			return tb if tb.right(1) in [".", "!", "?", "。", "！", "？"] else tb + last
+	return ""
+
+
+## Chave exata, também a do texto que ganhou maiúscula no começo da frase.
+func _exact_any(src: String) -> String:
+	var hit: Variant = _exact.get(src, null)
+	if hit != null:
+		return hit
+	var lf := src.substr(0, 1).to_lower() + src.substr(1)
+	if lf != src and _exact.has(lf):
+		return _cap_first(_exact[lf])
+	return ""
+
+
+## Molde forte que casa com o texto inteiro, sem atravessar frases.
+func _strong(src: String, depth: int, closed: bool = false) -> String:
+	var out := _match_patterns(src, depth, false, false, false, closed)
+	var lf := src.substr(0, 1).to_lower() + src.substr(1)
+	if out == "" and lf != src:
+		var low := _match_patterns(lf, depth, false, false, false, closed)
+		if low != "":
+			out = _cap_first(low)
+	return out
+
+
+## Tradução de um item inteiro: chave exata ou molde forte, sem cortar em pedaços.
+func _whole(src: String, depth: int) -> String:
+	var e := _exact_any(src)
+	return e if e != "" else _strong(src, depth)
 
 
 ## Junta frases que já trazem a própria pontuação ("。", "!", ".") sem repetir o ponto.
@@ -327,7 +526,7 @@ func _add_pattern(src: String, dst: String, upper: bool, alt: String = "") -> vo
 			letters += 1
 	# "ord": no empate de tamanho vence o molde que veio antes no catálogo ("Desafio {c}" antes de "Desafio {w}").
 	_pattern_count += 1
-	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS, "ord": _pattern_count, "alt": alt})
+	idx[key].append({"re": re, "names": names, "target": dst, "len": literal_len, "weak": letters <= _WEAK_LETTERS, "ord": _pattern_count, "alt": alt, "open": tail == ""})
 
 
 func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
@@ -336,8 +535,19 @@ func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 	var fem := false
 	var named := false
 	var hit := false
+	var caps: PackedStringArray = []
 	for i in names.size():
-		var g := m.get_string(i + 1)
+		caps.append(m.get_string(i + 1))
+	# "De Rio de Janeiro, Sudeste, Arruda soma…": o molde corta na primeira vírgula; a região que
+	# vem depois da cidade volta para o trecho da cidade.
+	for i in names.size() - 1:
+		if places.has(caps[i]) and m.get_start(i + 2) - m.get_end(i + 1) == 2 and m.subject.substr(m.get_end(i + 1), 2) == ", ":
+			var c2 := caps[i + 1].find(", ")
+			if c2 > 0 and regions.has(caps[i + 1].left(c2)):
+				caps[i] = caps[i] + ", " + caps[i + 1].left(c2)
+				caps[i + 1] = caps[i + 1].substr(c2 + 2)
+	for i in names.size():
+		var g := caps[i]
 		if names[i] in _GENDER_TOKENS or (g.length() <= 2 and g in ["a", "o", "ã", "ão"]):
 			# Marca de gênero do português ("Nascid%s", "campe{ao}"): decide o [[m|f]].
 			if g in _FEM_VALUES:
@@ -359,6 +569,14 @@ func _render(p: Dictionary, m: RegExMatch, depth: int) -> String:
 		if people.has(g):
 			groups.append(g)
 			continue
+		if places.has(g):
+			# Cidade que também é palavra do jogo ("Loja", "Granada"): depois de "de" ou "em" é a
+			# cidade ("Vem de Loja."), e aí vale a chave "cidade|Loja".
+			var ck := exact("cidade|" + g)
+			var st := m.get_start(i + 1)
+			if not _exact.has(g) or (ck != "" and st >= 3 and m.subject.substr(st - 3, 3).to_lower() in ["de ", "em "]):
+				groups.append(ck if ck != "" else g)
+				continue
 		if depth < 4 and not g.is_valid_int() and _letter_re.search(g) != null:
 			var tg := lookup(g, depth + 1)
 			if tg != "":
