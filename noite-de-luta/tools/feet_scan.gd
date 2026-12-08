@@ -28,6 +28,8 @@ func _cases() -> Dictionary:
 		],
 		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
+			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
 		"defesas": _misses(),
@@ -159,7 +161,7 @@ func _each(ks: Array) -> Array:
 
 
 func _initialize() -> void:
-	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "defesas", "trans", "fins", "intervalo"]
+	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "defesas", "trans", "fins", "intervalo", "calco"]
 	var bad_total := 0
 	var frames_total := 0
 	for which: String in cases:

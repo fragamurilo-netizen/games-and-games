@@ -493,15 +493,16 @@ static func torso_row(r: Rig2D, y: float) -> Array:
 		var rib := smoothstep(1.3, 1.7, y) * (1.0 - smoothstep(2.3, 2.5, y))
 		f += (0.02 + 0.12 * r.bust) * bust_t
 		f *= 1.0 - (0.1 - 0.05 * r.waist) * waist_g
-		w *= (1.0 - (0.15 - 0.09 * r.waist) * waist_g) * (1.0 - 0.05 * rib) * (1.0 + (0.02 + 0.09 * r.hips) * hip_g)
-		bk *= (1.0 - 0.07 * waist_g) * (1.0 - 0.06 * rib)
-		bk += (0.03 + 0.08 * r.hips) * hip_g
+		# Costas e dorsal mais finas que as do homem (sem o "V" largo) e quadril e glúteo mais cheios.
+		w *= (1.0 - (0.15 - 0.09 * r.waist) * waist_g) * (1.0 - 0.08 * rib) * (1.0 + (0.04 + 0.11 * r.hips) * hip_g)
+		bk *= (1.0 - 0.07 * waist_g) * (1.0 - 0.11 * rib)
+		bk += (0.05 + 0.1 * r.hips) * hip_g
 	return [w, f, bk]
 
 
 ## Escala de grossura do braço e da perna pelo físico (a mesma no 2D e no 3D).
 static func arm_scale(r: Rig2D) -> float:
-	return (1.1 + 0.5 * (r.arm_k - 0.85)) * (0.9 if r.fem else 1.0)
+	return (1.1 + 0.5 * (r.arm_k - 0.85)) * (0.83 if r.fem else 1.0)
 
 
 static func leg_scale(r: Rig2D) -> float:
