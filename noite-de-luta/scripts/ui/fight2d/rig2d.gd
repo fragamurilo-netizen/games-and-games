@@ -109,6 +109,11 @@ var body_dmg := 0.0
 ## Pés plantados (palco 2D): cada pé fica onde pisou e a perna se resolve do quadril até ele, então o
 ## corpo anda em passos em vez de deslizar. `feet`: x de cada pé (U, no palco); `feet_up`: altura do
 ## passo; `free`: perna solta da lona por um lance (chute, joelhada), que segue a pose.
+## Recorte da luz dos refletores por fora do contorno (só no palco da luta): a silhueta ganha um
+## filete claro nas bordas de cima. Transparente = desligado. `view` é a transformação de desenho
+## em vigor no palco (câmera), para o filete sair deslocado do contorno sem copiar a malha.
+var rim_light := Color(0, 0, 0, 0)
+var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
@@ -1432,8 +1437,38 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	_ol = maxf(1.0, Uh * 0.05)
 	_pass(j, layer)
 	_ol = 0.0
+	var ol_rows := _mp.size() >> 1
 	_pass(j, layer)
+	if rim_light.a > 0.0 and layer in [0, 1, 5]:
+		_rim_pass(ci, ol_rows, Vector2(0.0, -Uh * 0.045), (j["hip"] as Vector2).y, (j["neck"] as Vector2).y)
 	_flush(ci)
+
+
+## A passada de contorno de novo, deslocada para cima e numa cor clara, antes de tudo (só a
+## sobra fora da silhueta aparece: o contorno e o corpo cobrem o resto). Usa a mesma malha.
+func _rim_pass(ci: CanvasItem, rows: int, off: Vector2, hip_y: float, neck_y: float) -> void:
+	if rows < 2:
+		return
+	var rid := ci.get_canvas_item()
+	var nv := rows * 2
+	var need := (rows - 1) * 6
+	_ensure_idx(need)
+	# A luz vem de cima: cabeça, ombros e braços levantados ganham o filete, que some na cintura
+	# (nas pernas e nos pés ele aparecia através das peças com transparência).
+	var rc := PackedColorArray()
+	rc.resize(nv)
+	rc.fill(Color(rim_light, 0.0))
+	var inv := 1.0 / maxf(1.0, (hip_y - neck_y) * 0.6)
+	var a := rim_light.a
+	for i in nv:
+		var k := (hip_y - _mp[i].y) * inv
+		if k >= 1.0:
+			rc[i] = rim_light
+		elif k > 0.0:
+			rc[i] = Color(rim_light, a * k * k * (3.0 - 2.0 * k))
+	RenderingServer.canvas_item_add_set_transform(rid, view * Transform2D(0.0, off))
+	RenderingServer.canvas_item_add_triangle_array(rid, _strip_idx.slice(0, need), _mp.slice(0, nv), rc)
+	RenderingServer.canvas_item_add_set_transform(rid, view)
 
 
 ## Sombra de contato na lona: acompanha o corpo (mais larga com ele deitado).
@@ -2299,9 +2334,15 @@ func _flush(ci: CanvasItem) -> void:
 	if rows < 2:
 		return
 	var need := (rows - 1) * 6
+	_ensure_idx(need)
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
+
+
+## Índices da fita (dois triângulos por fileira), crescendo quando precisa.
+static func _ensure_idx(need: int) -> void:
 	if _strip_idx.size() < need:
 		var q0 := _strip_idx.size() / 6
-		var q1 := maxi(rows + 512, q0 * 2)
+		var q1 := maxi(need / 6 + 513, q0 * 2)
 		_strip_idx.resize(q1 * 6)
 		for q in range(q0, q1):
 			var a := q * 2
@@ -2312,7 +2353,6 @@ func _flush(ci: CanvasItem) -> void:
 			_strip_idx[k + 3] = a + 1
 			_strip_idx[k + 4] = a + 3
 			_strip_idx[k + 5] = a + 2
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
 
 
 ## Polígono qualquer (em coordenadas locais) já quebrado em triângulos, no formato de fita.

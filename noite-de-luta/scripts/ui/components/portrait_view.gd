@@ -5454,6 +5454,10 @@ func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: 
 ## Franja jogada de lado: nasce no risco (dentro do cabelo), cruza a testa numa curva e afina até a
 ## ponta; a longa desce até a sobrancelha do outro lado.
 func _swoop(rng: RandomNumberGenerator, hair: Color, gloss: float, hl: float, long: bool, curtain: float = 0.0) -> void:
+	# Mecha penteada de lado (ou as duas metades da franja cortina). Até a 1.23 era uma lâmina lisa,
+	# mais brilhante e escura que o resto do cabelo, terminando em ponta: parecia uma folha colada
+	# na testa. Agora tem a cor e o brilho da calota, fios por cima, a raiz some dentro do cabelo e
+	# a ponta abre em tufos desencontrados.
 	var sx := float(_f["part_side"])
 	var w := maxf(0.6, _s * 0.0036)
 	var p0 := Vector2(sx * 0.5, hl - 0.3)
@@ -5466,6 +5470,7 @@ func _swoop(rng: RandomNumberGenerator, hair: Color, gloss: float, hl: float, lo
 	var n := 16
 	var lower := PackedVector2Array()
 	var upper := PackedVector2Array()
+	var dirs := PackedVector2Array()
 	for i in n:
 		var t := float(i) / (n - 1)
 		var c := p0.lerp(p1, t).lerp(p1.lerp(p2, t), t)
@@ -5473,28 +5478,64 @@ func _swoop(rng: RandomNumberGenerator, hair: Color, gloss: float, hl: float, lo
 		var nrm := Vector2(-d.y, d.x)
 		if nrm.y < 0.0:
 			nrm = -nrm
-		var th := lerpf(0.2 if long else 0.17, 0.02, pow(t, 1.6))
+		# Afina menos: a ponta fica com corpo para abrir nos tufos.
+		var th := lerpf(0.2 if long else 0.17, 0.05, pow(t, 1.3))
 		lower.append(_px(c.x + nrm.x * th * 0.6, c.y + nrm.y * th * 0.6))
 		upper.append(_px(c.x - nrm.x * th * 1.6, c.y - nrm.y * th * 1.6))
+		dirs.append(d)
 	# Sombra na testa, logo abaixo da mecha
 	var sh := PackedVector2Array()
-	for k in range(3, n - 2):
+	for k in range(3, n - 1):
 		sh.append(_cl(lower[k] + Vector2(0, _fh * 0.03)))
-	_fade_line(sh, Color(0, 0, 0, 0.1), _fh * 0.045)
-	_strip(lower, upper, 4, func(p: Vector2, t: float, ww: float) -> Color:
-		var c := _hair_col(p, 0.85 + ww * 0.15, t, gloss + 0.3).lightened(0.06)
-		return Color(c.darkened(0.08 * (1.0 - ww)), smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.88, 1.0, t) * 0.5)))
-	for j in int(24 * clampf(_det, 0.3, 1.6)):
-		var ww := rng.randf_range(0.08, 0.92)
+	_fade_line(sh, Color(0, 0, 0, 0.08), _fh * 0.045)
+	var layers := 4
+	var m := _strip(lower, upper, layers, func(p: Vector2, t: float, ww: float) -> Color:
+		# Mesma luz da calota; a mecha levantada pega um pouco mais de luz em cima e o lado de baixo
+		# (virado para a testa) cai na sombra.
+		var c := _hair_col(p, 0.7 + ww * 0.3, t, gloss)
+		c = c.lightened(0.07 * ww).darkened(0.1 * (1.0 - ww) * (1.0 - ww))
+		# A raiz entra no cabelo sem borda; a borda de cima se funde à calota e a de baixo não é
+		# um corte reto na testa.
+		var a := smoothstep(0.0, 0.22, t) * (1.0 - 0.45 * smoothstep(0.7, 1.0, ww)) * lerpf(0.4, 1.0, smoothstep(0.0, 0.2, ww))
+		return Color(c, a * (1.0 - smoothstep(0.86, 1.0, t) * 0.4)))
+	# A mesma camada de fibras da calota (mais fraca: a mecha já tem os fios dela).
+	_fiber_surface(m, 1 if _hs("tx", "") == "wavy" else 0, hair, 0.12)
+	# A borda de baixo vira pontas de mecha caindo na direção do penteado, não um corte reto.
+	var down := -1.0 if sx > 0.0 else 1.0
+	if curtain != 0.0:
+		down = 1.0 if curtain > 0.0 else -1.0
+	for k in range(4, n - 2, 2):
+		var d: Vector2 = dirs[k]
+		var base := lower[k].lerp(upper[k], rng.randf_range(0.1, 0.22))
+		var reach := _fw * rng.randf_range(0.1, 0.17)
+		var tip := base + d.rotated(down * rng.randf_range(0.3, 0.55)) * reach
+		var tc := _hair_col(base, 0.8, float(k) / n, gloss).darkened(rng.randf_range(0.04, 0.1))
+		_tuft(base, tip, _fw * rng.randf_range(0.03, 0.045), rng.randf_range(-0.12, 0.12), tc, true)
+	# Tufos na ponta: três a cinco mechas que continuam a direção do penteado, com comprimentos e
+	# aberturas diferentes (a ponta de uma lâmina era o que mais denunciava a "folha").
+	var tips := 3 + int(clampf(_det, 0.0, 1.0) * 2.0)
+	for k in tips:
+		var at := n - 4 + mini(k % 3, 2)
+		var wb := (float(k) + 0.5) / float(tips)
+		var base := lower[at].lerp(upper[at], lerpf(0.15, 0.85, wb))
+		var d: Vector2 = dirs[at]
+		var reach := _fw * rng.randf_range(0.12, 0.22) * (1.25 if long else 1.0)
+		var tip := base + (d.rotated(rng.randf_range(-0.18, 0.22) * (1.0 if sx > 0.0 else -1.0)) * reach)
+		var tc := _hair_col(base, 0.85, 0.9, gloss).lightened(rng.randf_range(0.0, 0.06))
+		_tuft(base, tip, _fw * rng.randf_range(0.028, 0.045), rng.randf_range(-0.15, 0.15), tc, true)
+	# Fios: finos, muitos, com começo e fim desencontrados; os claros só do lado da luz.
+	for j in int(40 * clampf(_det, 0.3, 1.6)):
+		var ww := rng.randf_range(0.06, 0.94)
 		var pts := PackedVector2Array()
-		var end := n - rng.randi_range(0, 4)
-		for k in range(rng.randi_range(1, 4), end):
-			var drift := 0.045 * sin(k * 0.55 + j) * sin(PI * k / (n - 1.0))
-			pts.append(_cl(lower[k].lerp(upper[k], ww + drift)))
+		var end := n - rng.randi_range(0, 3)
+		for k in range(rng.randi_range(1, 5), end):
+			var drift := 0.05 * sin(k * 0.55 + j) * sin(PI * k / (n - 1.0))
+			pts.append(_cl(lower[k].lerp(upper[k], clampf(ww + drift, 0.0, 1.0))))
 		if pts.size() < 2:
 			continue
-		var c := hair.lightened(0.3) if j % 3 == 0 else hair.darkened(0.3)
-		_r_polyline(pts, Color(c, 0.22 if j % 3 == 0 else 0.3), w, true)
+		var light := j % 3 == 0 and ww > 0.35
+		var c := hair.lightened(0.28) if light else hair.darkened(0.3)
+		_r_polyline(pts, Color(c, 0.15 if light else 0.11), w * (0.8 if light else 1.0), true)
 
 
 ## Bola de cabelo crespo (afro puff).

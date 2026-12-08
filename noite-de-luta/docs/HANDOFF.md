@@ -1,5 +1,33 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 39 de 08/12/2026 — Noite de Luta 1.24.1 (versionCode 49): salto visual
+
+**Origem.** Pedido do dono: "dar um pulo na qualidade visual do jogo como um todo". Feito em cima da 1.23.1 (main depois do PR #84), em paralelo com a 1.24.0 (versionCode 48) da outra frente; pela regra de quem junta por último, esta é a 1.24.1. Só aparência: nenhuma regra, texto ou formato de save mudou. O APK sai da Action `apk-noite-de-luta-1.24.1.yml`.
+
+**Tema** (`tools/build_theme_runner.gd`, refeito em `assets/theme/main_theme.tres`). Cartões (`Card`, `CardFlat`) viraram placas com degradê de cima para baixo e um filete de luz de 2 px na borda de cima (`plate()`, StyleBoxTexture em 9 partes), em vez da cor chapada. `CardHighlight` com fundo mais quente e um brilho dourado fraco em volta. Botão amarelo (`PrimaryButton`) com lábio escuro embaixo (5 px) que some quando apertado, e o texto desce junto; botões comuns e fantasmas com o mesmo filete de luz em cima. Continua sem canto arredondado.
+
+**Títulos de seção** (`UIKit.section_header`). Linha de 3 px embaixo do título, com os primeiros 64 px em amarelo, como marca de cartaz.
+
+**Placar da luta** (`fight_screen.gd`). Cada canto do placar ganha um degradê da cor do lado (vermelho e azul) que some até o meio; o relógio fica numa caixa preta com filete amarelo em cima e canto cortado. O palco vai de ponta a ponta da tela (sem margem lateral).
+
+**Palco maior** (`FightStage2D.stage_height`). Em celular alto o palco cresce até 53% da altura, deixando sempre 640 px para o resto (lance a lance e botões); no 16:9 fica como era.
+
+**Arena** (`FightStage2D._bake_arena`, `_draw_arena`, `_draw`). Torcida na penumbra, mais escura e azulada no fundo, com um filete da luz dos refletores no alto da cabeça e dos ombros. Fachos com um miolo mais forte e uma faixa de fumaça acesa logo acima da grade. Lona com degradê mais marcado, faixa escura na borda do fundo e poça de luz em seis anéis que somem aos poucos. Vinheta nas quatro bordas (antes só nas laterais).
+
+**Recorte de luz nos lutadores** (`Rig2D.rim_light`, `Rig2D._rim_pass`). A passada de contorno é desenhada de novo, deslocada para cima e numa cor clara, por baixo do corpo: sobra um filete de luz na cabeça, nos ombros e nos braços, que some da cintura para baixo (nas pernas ele aparecia através das peças com transparência). Só com os dois em pé (`FightStage2D.RIM_LIGHT`; no chão fica desligado, porque o filete cruzaria um corpo por cima do outro). `Rig2D._ensure_idx` cresce os índices da fita para as duas passadas.
+
+**Cabelo dos retratos** (`PortraitView._swoop`, cache `Portraits.VERSION` 15). A franja de lado parecia uma folha brilhante: um bloco liso com reflexo forte. Agora tem luz de calota (mais clara no alto, sem faixa branca), raiz, topo e ponta com borda macia, afina até a ponta, textura de fios (`_fiber_surface`), mechas soltas na borda de baixo e na ponta e 40 fios finos, com uma sombra leve na testa. `tools/hair_sheet.gd` desenha um penteado (e uma barba) em várias peles para conferir.
+
+**Fundo dos retratos** (`Portrait`, `SHADER_TILE`). Luz de estúdio: foco claro atrás da cabeça, que escurece nas bordas e embaixo, e um chanfro na borda do quadro (claro em cima, escuro embaixo).
+
+**Detalhes.** Barra de baixo com um cone de luz amarela saindo da aba ativa (`BottomNav`); refletor dos bonecos do menu e da equipe um pouco mais forte (`FighterStage._spot`).
+
+**Antes e depois** em `imagens/1.24.1/`: luta, início e menu, equipe e perfil, decisão e legado, resultado e ficha, franja.
+
+**Verificação.** 248 scripts sem erro; `feet_scan` com 20.534 quadros e nenhum ruim; `fight_strip` e `hair_sheet` conferidos a olho; capturas de `design_shots` (padrão, `ui_shots_runner`, `--part=luta`, `v123_shots_runner`) antes e depois. `broadcast_perf_runner` neste computador (llvmpipe, desenho por software): quadro médio de 16,0 ms para 17,9 ms e chamadas de desenho de 105 para 127, quase tudo das camadas transparentes novas da arena e do palco maior; o recorte de luz custa cerca de 85 µs por lutador por quadro. Isso não mede celular.
+
+**Pendente.** Teste em celular de verdade (nunca foi feito), principalmente o desempenho da luta em aparelho fraco. Comparar os retratos com fotos de referência. Para instalar o APK é preciso desinstalar a versão anterior (chave de debug da Action).
+
 ## Rodada 38 de 08/12/2026 — Noite de Luta 1.23.1 (versionCode 47): lutas e estilos marciais
 
 **Integração.** Este trabalho saiu como 1.22.1 (PR #83, feito em cima da 1.22.0, com o mesmo versionCode 46 da 1.23.0). Foi juntado à 1.23.0 sem conflito de código (só versão e este diário) e publicado como 1.23.1, versionCode 47. O APK sai da Action `apk-noite-de-luta-1.23.1.yml`.
@@ -1406,6 +1434,7 @@ godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--rol
 godot --headless --path . --script res://tools/fight_soak.gd -- --n=300 --seed=7
 godot --headless --path . --script res://tools/style_lab.gd -- --a=wrestling --b=muay_thai --log=1   # ou --world
 xvfb-run -a -s "-screen 0 1600x1600x24" godot --path . --resolution 1400x1300 --script res://tools/face_sheet.gd -- --out=/tmp/rostos.png --nations=RUS,KAZ,GEO
+xvfb-run -a -s "-screen 0 1700x1500x24" godot --path . --resolution 1600x1300 --script res://tools/hair_sheet.gd -- --out=/tmp/cabelos.png --hs=44,82,83 [--bd=1,10] [--eth=1,4,7,3,8] [--size=260] [--fem]   # um penteado por linha, em várias peles
 xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --out=/tmp/telas [--role=presidente]
 xvfb-run -a -s "-screen 0 2100x3200x24" godot --path . --resolution 2020x3110 --script res://tools/stage_sheet.gd -- --out=/tmp/palco.png [--3d]
 xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--at=30,90] [--cols=6] [--scale=0.5] [--tail=1.2] [--fem]   # intro, troca, clinch, chao, intervalo, ko

@@ -495,7 +495,10 @@ static func production_for(w: GameWorld, ev: FightEvent) -> int:
 
 ## Altura do palco: maior nas telas altas, para os lutadores aparecerem grandes.
 static func stage_height() -> float:
-	return clampf(UILayout.viewport.y * 0.47, 300.0, 860.0)
+	# Celular alto ganha um palco maior (sobrava um vão vazio embaixo do lance a lance); no 16:9
+	# continua como era, para o lance a lance e os botões caberem.
+	var vy := UILayout.viewport.y
+	return clampf(maxf(vy * 0.47, minf(vy * 0.53, vy - 640.0)), 300.0, 860.0)
 
 
 ## Um lance do motor, na ordem. A fila acumulada demais (velocidade alta, "Pular") é resumida:
@@ -3183,6 +3186,12 @@ func _draw() -> void:
 		order = [1 - int(_act["side"]), int(_act["side"])]
 	# Quem sai do plano (zz) desce um pouco na tela: fica "na frente" do outro no chão.
 	var plan: Array = _sub_draw if not _sub_draw.is_empty() else _hold_draw
+	# Recorte de luz dos refletores na silhueta dos dois (em pé; no chão, embolados, o filete
+	# cruzaria um corpo por cima do outro).
+	var xf := Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
+	for rr: Rig2D in rigs:
+		rr.view = xf
+		rr.rim_light = RIM_LIGHT if plan.is_empty() and String(st["pos"]) != "chao" else Color(0, 0, 0, 0)
 	if not plan.is_empty() and replay.is_empty():
 		# Chão: a cena diz quem passa por cima de quem, membro a membro.
 		for stp: Array in plan:
@@ -3200,10 +3209,15 @@ func _draw() -> void:
 	_draw_front_fence(w, h)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Vinheta: bordas do quadro mais escuras, como na transmissão.
-	var vg := Color(0.01, 0.01, 0.03, 0.38)
+	var vg := Color(0.01, 0.01, 0.03, 0.5)
 	var v0 := Color(0.01, 0.01, 0.03, 0.0)
-	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.16, 0), Vector2(w * 0.16, h), Vector2(0, h)]), PackedColorArray([vg, v0, v0, vg]))
-	_quad(PackedVector2Array([Vector2(w, 0), Vector2(w * 0.84, 0), Vector2(w * 0.84, h), Vector2(w, h)]), PackedColorArray([vg, v0, v0, vg]))
+	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.2, 0), Vector2(w * 0.2, h), Vector2(0, h)]), PackedColorArray([vg, v0, v0, vg]))
+	_quad(PackedVector2Array([Vector2(w, 0), Vector2(w * 0.8, 0), Vector2(w * 0.8, h), Vector2(w, h)]), PackedColorArray([vg, v0, v0, vg]))
+	# Em cima e embaixo também: o olho vai para o meio do quadro, onde estão os dois.
+	var vt := Color(0.01, 0.01, 0.03, 0.5)
+	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.2), Vector2(0, h * 0.2)]), PackedColorArray([vt, vt, v0, v0]))
+	var vb := Color(0.01, 0.01, 0.03, 0.22)
+	_quad(PackedVector2Array([Vector2(0, h * 0.9), Vector2(w, h * 0.9), Vector2(w, h), Vector2(0, h)]), PackedColorArray([v0, v0, vb, vb]))
 	if _flash > 0.0:
 		# Clarão do golpe que entra limpo na cabeça.
 		draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.98, 0.94, 0.16 * _flash))
@@ -3356,6 +3370,8 @@ const CROWD_SKIN := [Color("#C99E7C"), Color("#8E6243"), Color("#E0B896"), Color
 
 ## Quadrilátero com cor por vértice, sem triangulação.
 const QUAD_IDX := [0, 1, 2, 0, 2, 3]
+## Cor do recorte de luz dos refletores nos lutadores (Rig2D.rim_light).
+const RIM_LIGHT := Color(1.0, 0.94, 0.82, 0.32)
 var _bake_key := Vector2.ZERO
 ## Torcida pronta em três camadas de profundidade: [pontos, cores, índices] cada.
 var _crowd_layers: Array = []
@@ -3391,13 +3407,25 @@ func _bake_arena(w: float, h: float) -> void:
 		var x := fposmod(w * 0.5 + c.x * _U, period) - _U * 2.0
 		var r := _U * (0.2 + dpt * 0.22)
 		var y := h * 0.1 + dpt * h * 0.4
-		var lum := lerpf(0.34, 0.8, dpt)
+		# A torcida fica na penumbra (silhuetas pouco saturadas, mais escuras e azuladas lá no fundo)
+		# e recebe um filete da luz dos refletores no alto da cabeça e dos ombros.
+		var lum := lerpf(0.2, 0.56, dpt)
 		var shirt: Color = CROWD_SHIRTS[int(c.z * 7.99)]
 		var skin: Color = CROWD_SKIN[int(fposmod(c.z * 31.0, 1.0) * 4.99)]
-		shirt = Color(shirt.r * lum, shirt.g * lum, shirt.b * lum * 1.08)
-		skin = Color(skin.r * lum * 0.62, skin.g * lum * 0.6, skin.b * lum * 0.66)
-		# Ombros e tronco.
+		var fog := Color(0.07, 0.08, 0.12)
+		shirt = Color(shirt.r * lum, shirt.g * lum, shirt.b * lum * 1.08).lerp(fog, 0.35 * (1.0 - dpt))
+		shirt = shirt.lerp(Color(shirt.get_luminance(), shirt.get_luminance(), shirt.get_luminance()), 0.3)
+		skin = Color(skin.r * lum * 0.62, skin.g * lum * 0.6, skin.b * lum * 0.66).lerp(fog, 0.3 * (1.0 - dpt))
+		var rim := Color(1.0, 0.93, 0.8).lerp(fog, 0.62).lerp(shirt, 0.4) * lerpf(0.45, 0.8, dpt)
+		rim.a = 1.0
+		# Ombros e tronco: o recorte de luz vem antes, um pouco acima, e o tronco cobre o resto.
 		var b0 := pts.size()
+		for q: Vector2 in [Vector2(-0.75, 0.8), Vector2(0.75, 0.8), Vector2(1.35, 1.5), Vector2(1.35, 2.6), Vector2(-1.35, 2.6), Vector2(-1.35, 1.5)]:
+			pts.append(Vector2(x, y - r * 0.07) + q * r * 1.0)
+			cols.append(rim)
+		for t in 4:
+			idx.append_array([b0, b0 + t + 1, b0 + t + 2])
+		b0 = pts.size()
 		for q: Vector2 in [Vector2(-0.75, 0.8), Vector2(0.75, 0.8), Vector2(1.35, 1.5), Vector2(1.35, 2.6), Vector2(-1.35, 2.6), Vector2(-1.35, 1.5)]:
 			pts.append(Vector2(x, y) + q * r)
 			cols.append(shirt)
@@ -3410,12 +3438,12 @@ func _bake_arena(w: float, h: float) -> void:
 				pts.append(Vector2(x, y) + q * r)
 				cols.append(skin)
 			idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-		# Cabeça e cabelo.
-		for part in 2:
+		# Cabeça e cabelo, com o recorte de luz por trás do alto da cabeça.
+		for part in 3:
 			b0 = pts.size()
-			var hc := Vector2(x, y) if part == 0 else Vector2(x, y - r * 0.28)
-			var hr := r if part == 0 else r * 0.86
-			var hcol := skin if part == 0 else skin.darkened(0.45)
+			var hc := Vector2(x, y - r * 0.36) if part == 0 else (Vector2(x, y) if part == 1 else Vector2(x, y - r * 0.28))
+			var hr := r * 0.86 if part == 0 else (r if part == 1 else r * 0.86)
+			var hcol := rim if part == 0 else (skin if part == 1 else skin.darkened(0.45))
 			for v: Vector2 in ring:
 				pts.append(hc + v * hr)
 				cols.append(hcol)
@@ -3473,13 +3501,21 @@ func _draw_arena(w: float, h: float) -> void:
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, fence_bot), Vector2(0, fence_bot)]),
 		PackedColorArray([Color(0.02, 0.03, 0.05, 0.75), Color(0.02, 0.03, 0.05, 0.75), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
 	var truss_y := h * 0.035
-	var beam_c := PackedColorArray([Color(1.0, 0.96, 0.86, 0.075), Color(1.0, 0.96, 0.86, 0.075), Color(1.0, 0.96, 0.86, 0.0), Color(1.0, 0.96, 0.86, 0.0)])
+	# Fachos dos refletores na fumaça do ginásio: um cone largo e fraco e um miolo mais estreito.
+	var beam_c := PackedColorArray([Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.0), Color(1.0, 0.95, 0.84, 0.0)])
+	var core_c := PackedColorArray([Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.015), Color(1.0, 0.97, 0.9, 0.015)])
 	var lamps: int = [2, 3, 5][production]
 	for i in lamps:
 		var lx := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
 		var spread := _U * (3.4 + 0.6 * absf(float(i) - float(lamps - 1) * 0.5))
 		var tx := cx + (float(i) - float(lamps - 1) * 0.5) * _U * 2.2
 		_quad(PackedVector2Array([Vector2(lx - _U * 0.2, truss_y), Vector2(lx + _U * 0.2, truss_y), Vector2(tx + spread, _ground), Vector2(tx - spread, _ground)]), beam_c)
+		_quad(PackedVector2Array([Vector2(lx - _U * 0.08, truss_y), Vector2(lx + _U * 0.08, truss_y), Vector2(tx + spread * 0.4, _ground), Vector2(tx - spread * 0.4, _ground)]), core_c)
+	# Onde a luz encontra a fumaça, logo acima da grade, o ar acende um pouco.
+	var haze := Color(1.0, 0.92, 0.78, 0.09)
+	var haze0 := Color(1.0, 0.92, 0.78, 0.0)
+	_quad(PackedVector2Array([Vector2(0, fence_top - _U * 2.6), Vector2(w, fence_top - _U * 2.6), Vector2(w, fence_top), Vector2(0, fence_top)]), PackedColorArray([haze0, haze0, haze, haze]))
+	_quad(PackedVector2Array([Vector2(0, fence_top), Vector2(w, fence_top), Vector2(w, fence_top + _U * 2.0), Vector2(0, fence_top + _U * 2.0)]), PackedColorArray([haze, haze, haze0, haze0]))
 	draw_rect(Rect2(0, truss_y - _U * 0.22, w, _U * 0.2), Color("#0B0C10"))
 	for i in lamps:
 		var lx2 := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
@@ -3533,12 +3569,18 @@ func _draw_arena(w: float, h: float) -> void:
 	# Lona: clara no meio (onde a luz bate) e mais escura nas pontas; marca da liga no centro.
 	var floor_top := _ground - _U * 0.75
 	_quad(PackedVector2Array([Vector2(0, floor_top), Vector2(w, floor_top), Vector2(w, h), Vector2(0, h)]),
-		PackedColorArray([Color("#9D9A93"), Color("#9D9A93"), Color("#DEDBD3"), Color("#DEDBD3")]))
-	draw_rect(Rect2(0, h, w, _U), Color("#DEDBD3"))
-	draw_rect(Rect2(0, floor_top, w, maxf(1.0, _U * 0.08)), Color(0, 0, 0, 0.3))
+		PackedColorArray([Color("#8E8A82"), Color("#8E8A82"), Color("#DAD6CC"), Color("#DAD6CC")]))
+	draw_rect(Rect2(0, h, w, _U), Color("#DAD6CC"))
+	# Faixa escura da borda da lona, junto da grade do fundo (onde a pintura do octógono termina).
+	var band := Color(0.09, 0.09, 0.11, 0.62)
+	var band0 := Color(0.09, 0.09, 0.11, 0.0)
+	_quad(PackedVector2Array([Vector2(0, floor_top), Vector2(w, floor_top), Vector2(w, floor_top + _U * 0.42), Vector2(0, floor_top + _U * 0.42)]), PackedColorArray([band, band, band0, band0]))
+	draw_rect(Rect2(0, floor_top, w, maxf(1.0, _U * 0.08)), Color(0, 0, 0, 0.4))
 	var ec := Vector2(cx, _ground + _U * 0.15)
 	_view(ec, Vector2(1.0, 0.12))
-	draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
+	# Poça de luz dos refletores: forte no meio e sumindo aos poucos (anéis sobrepostos).
+	for k in 6:
+		draw_circle(Vector2.ZERO, _U * (12.5 - float(k) * 1.6), Color(1.0, 0.97, 0.88, 0.05))
 	draw_circle(Vector2.ZERO, _U * 5.9, Color(_org, 0.5))
 	draw_circle(Vector2.ZERO, _U * 4.6, Color(_org.lerp(Color("#E4E1D9"), 0.72), 0.95))
 	draw_arc(Vector2.ZERO, _U * 4.6, 0.0, TAU, 40, Color(1, 1, 1, 0.55), maxf(1.0, _U * 0.2))

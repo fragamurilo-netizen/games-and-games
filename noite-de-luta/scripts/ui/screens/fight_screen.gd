@@ -253,6 +253,21 @@ func _build_board(w: GameWorld) -> void:
 		if i == 0:
 			var mid := UIKit.vbox(-4)
 			mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var clock_box := PanelContainer.new()
+			var cb := StyleBoxFlat.new()
+			cb.bg_color = Color("#070707")
+			cb.border_color = UIColors.D_GOLD
+			cb.border_width_top = 3
+			cb.set_corner_radius_all(UITokens.CUT_SM)
+			cb.corner_detail = 1
+			cb.anti_aliasing = true
+			cb.content_margin_left = 14
+			cb.content_margin_right = 14
+			cb.content_margin_top = 6
+			cb.content_margin_bottom = 8
+			clock_box.add_theme_stylebox_override(&"panel", cb)
+			clock_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			clock_box.add_child(mid)
 			_round_lbl = UIKit.label("R1", "Caps")
 			_round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			mid.add_child(_round_lbl)
@@ -264,7 +279,7 @@ func _build_board(w: GameWorld) -> void:
 			_pips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			_pips.set_round(1, _b.rounds)
 			mid.add_child(UIKit.margin(_pips, 0, 4, 0, 0))
-			top.add_child(mid)
+			top.add_child(clock_box)
 	v.add_child(top)
 	# Fôlego e dano: uma linha para cada, com o rótulo no meio (vermelho à esquerda, azul à direita).
 	var bars := UIKit.vbox(4)
@@ -296,6 +311,16 @@ func _build_board(w: GameWorld) -> void:
 	_pos_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_pos_lbl)
 	_board.add_child(v)
+	# Placar de transmissão: a cor de cada corner vem da sua ponta e some antes do meio.
+	_board.draw.connect(func():
+		var sz := _board.size
+		var reach := sz.x * 0.46
+		for i in 2:
+			var c := FightHud.corner_color(i)
+			var x0 := 0.0 if i == 0 else sz.x
+			var x1 := reach if i == 0 else sz.x - reach
+			_board.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, sz.y), Vector2(x0, sz.y)]),
+				PackedColorArray([Color(c, 0.26), Color(c, 0.0), Color(c, 0.0), Color(c, 0.26)])))
 	_board_holder = UIKit.margin(_board, UITokens.GUTTER_DENSE, UITokens.S2, UITokens.GUTTER_DENSE, 0)
 
 
@@ -325,8 +350,9 @@ func _build_stage(w: GameWorld) -> void:
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
 	_stage_holder = MarginContainer.new()
-	_stage_holder.add_theme_constant_override(&"margin_left", UITokens.GUTTER_DENSE)
-	_stage_holder.add_theme_constant_override(&"margin_right", UITokens.GUTTER_DENSE)
+	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
+	_stage_holder.add_theme_constant_override(&"margin_left", 0)
+	_stage_holder.add_theme_constant_override(&"margin_right", 0)
 	_stage_holder.add_theme_constant_override(&"margin_top", UITokens.S2)
 	_mount_view()
 
