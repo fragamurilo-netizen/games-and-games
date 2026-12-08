@@ -32,6 +32,10 @@ var hand_size := 1.0
 var foot_size := 1.0
 ## Raio do joelho (apoio na lona) e quanto a ponta do pé cai com a perna no ar, em graus.
 const KNEE_R := 0.2
+## Quanto cada pé pode ficar à frente ou atrás do quadril (U). A base de luta de verdade tem os pés
+## a uns 3,5 cabeças um do outro (a do caratê, mais); com 1,35 os pés das bases largas eram puxados
+## para perto e as pernas arqueavam para fora.
+const FOOT_SPAN := 1.85
 const FOOT_DROP := 34.0
 
 var face: Dictionary = {}
@@ -153,6 +157,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.surface_row = physique_row(r.face)
 	r.fem = f.is_female()
 	if r.fem:
+		# Lutadora nunca tem barba no boneco, mesmo com um "bd" antigo no visual (a mudança de
+		# visual com o tempo sorteava barba para todo mundo).
+		r.beard_kind = HairShape.BD_NONE
+		r.has_beard = false
 		r.bust = float(r.face.get("bust", 0.5))
 		r.waist = float(r.face.get("waist", 0.4))
 		r.hips = float(r.face.get("hips", 0.5))
@@ -180,6 +188,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.leg_k = float(volumes.thigh)/0.36
 	r.chest_k = float(volumes.chest)/0.85
 	r.belly = clampf((float(volumes.waist)-0.64)*1.7,0.0,0.8)
+	if r.fem:
+		# Lutadora: ombro e caixa torácica mais estreitos que os do homem do mesmo peso.
+		r.chest_k *= 0.95
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
 	r.tattoo = int(f.look.get("tt", 0))
@@ -194,28 +205,58 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.kit_cut = ["medio","curto","sunga"][kit.cut]
 	r.kit_stripe = kit.stripe
 	r.kit_band = kit.band
-	var fam := Styles.family(f.base)
-	if f.base in ["boxe"]:
-		r.guard = "boxe"
-	elif f.base in ["dutch_kb", "kick_holandes"]:
-		r.guard = "dutch"
-	elif f.base in ["muay_thai", "kickboxing", "sanda"]:
-		r.guard = "thai"
-	elif f.base in ["taekwondo", "savate"]:
-		r.guard = "tkd"
-	elif f.base in ["karate", "kyokushin"]:
-		r.guard = "karate"
-	elif f.base == "capoeira":
-		r.guard = "capoeira"
-	elif f.base in ["judo", "sambo", "combat_sambo", "kurash", "laamb", "greco"]:
-		r.guard = "judo"
-	elif f.base in ["bjj", "nogi", "luta_livre", "catch"]:
-		r.guard = "bjj"
-	elif fam == "agarrada":
-		r.guard = "wrestler"
+	r.guard = guard_of(f)
 	r.manner = _manner_of(w, f)
 	r.pose = r.stance()
 	return r
+
+
+## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
+## arte (o "MMA" com base de wrestling fica baixo, o com base de muay thai fica alto e quadrado).
+static func guard_of(f: Fighter) -> String:
+	var g := _guard_for(f.base)
+	if g == "mma" and f.base2 != "" and f.base2 != "mma":
+		var g2 := _guard_for(f.base2)
+		# A postura de escola pura (caratê, taekwondo, capoeira) não vem só da segunda arte.
+		if g2 in ["boxe", "thai", "kick", "dutch", "wrestler", "bjj", "sambo"]:
+			return "mma_" + g2
+	return g
+
+
+static func _guard_for(base: String) -> String:
+	match base:
+		"boxe":
+			return "boxe"
+		"dutch_kb":
+			return "dutch"
+		"muay_thai":
+			return "thai"
+		"kickboxing", "sanda", "savate":
+			return "kick"
+		"kyokushin":
+			return "kyokushin"
+		"karate":
+			return "karate"
+		"taekwondo":
+			return "tkd"
+		"capoeira":
+			return "capoeira"
+		"judo", "kurash":
+			return "judo"
+		"greco", "laamb":
+			return "greco"
+		"sambo", "combat_sambo":
+			return "sambo"
+		"bjj", "nogi", "luta_livre":
+			return "bjj"
+		"wrestling", "folkstyle", "catch":
+			return "wrestler"
+	return "wrestler" if Styles.family(base) == "agarrada" else "mma"
+
+
+## Família de movimento da guarda: "mma_thai" se mexe como "thai", com a postura mais fechada.
+func family() -> String:
+	return guard.substr(4) if guard.begins_with("mma_") else guard
 
 
 ## O jeito de cada um na luta: ritmo, quanto balança, altura das mãos, um cacoete e a postura que
@@ -266,7 +307,7 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 ## Cabelo, barba e pescoço a partir do rosto gerado.
 func _read_face() -> void:
 	hair_shape = HairShape.of(int(face.get("style", 1)))
-	beard_kind = HairShape.beard(int(face.get("beard", 0)))
+	beard_kind = HairShape.beard(int(face.get("beard", 0))) if not bool(face.get("fem", false)) else HairShape.BD_NONE
 	has_beard = beard_kind >= HairShape.BD_GOATEE
 	bald = bool(hair_shape["bald"])
 	neck_k = clampf(float(face.get("neck_w", 0.7)) / 0.7, 0.88, 1.25)
@@ -331,37 +372,90 @@ static func swap_sides(p: Dictionary) -> Dictionary:
 	return o
 
 
+## Guarda de cada escola, escrita com a frente no near. A distância entre os pés vem de nl_h/fl_h
+## (base de luta: os pés ficam mais ou menos na largura dos ombros, um à frente do outro); tw abre
+## ou fecha o peito para a câmera (quadrado no muay thai e no kyokushin, de lado no caratê).
+const GUARDS := {
+	# MMA: meio agachado, mão da frente medindo, a de trás no queixo, pronto para trocar ou entrar.
+	"mma": {"crouch": 0.24, "torso": 14.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
+		"nl_h": 27.0, "nl_k": 20.0, "fl_h": -25.0, "fl_k": 22.0, "tw": 4.0},
+	# Boxe: de perfil, queixo no ombro, mão de trás colada no rosto, joelhos soltos.
+	"boxe": {"crouch": 0.22, "torso": 15.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
+		"nl_h": 24.0, "nl_k": 18.0, "fl_h": -26.0, "fl_k": 24.0, "tw": -8.0},
+	# Muay thai: alto e de frente, guarda longa na altura da testa, peso na perna de trás.
+	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 66.0, "na_e": 84.0, "fa_s": 50.0, "fa_e": 112.0,
+		"nl_h": 21.0, "nl_k": 12.0, "fl_h": -23.0, "fl_k": 6.0, "tw": 22.0},
+	# Kickboxing (e sanda, savate): guarda de boxe mais alta, base mais estreita para chutar.
+	"kick": {"crouch": 0.14, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
+		"nl_h": 23.0, "nl_k": 14.0, "fl_h": -24.0, "fl_k": 14.0, "tw": 6.0},
+	# Holandês: guarda fechada e alta, cotovelos juntos, andando para a frente.
+	"dutch": {"crouch": 0.18, "torso": 11.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
+		"nl_h": 22.0, "nl_k": 18.0, "fl_h": -23.0, "fl_k": 22.0, "tw": 10.0},
+	# Kyokushin: de frente, mãos nas têmporas com os cotovelos abertos, bem perto para trocar.
+	"kyokushin": {"crouch": 0.12, "torso": 5.0, "head": 6.0, "na_s": 50.0, "na_e": 132.0, "fa_s": 46.0, "fa_e": 136.0,
+		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -21.0, "fl_k": 16.0, "tw": 26.0},
+	# Caratê: de lado e com base longa, a mão da frente esticada e baixa, a de trás no plexo.
+	"karate": {"crouch": 0.14, "torso": 2.0, "head": 0.0, "na_s": 62.0, "na_e": 50.0, "fa_s": 26.0, "fa_e": 112.0,
+		"nl_h": 33.0, "nl_k": 14.0, "fl_h": -32.0, "fl_k": 16.0, "tw": -14.0},
+	# Taekwondo: bem de lado, mãos baixas, pernas compridas e soltas.
+	"tkd": {"crouch": 0.08, "torso": -3.0, "head": -2.0, "na_s": 16.0, "na_e": 76.0, "fa_s": 26.0, "fa_e": 112.0,
+		"nl_h": 31.0, "nl_k": 10.0, "fl_h": -30.0, "fl_k": 12.0, "tw": -18.0},
+	# Capoeira: base da ginga (a ginga é a vida do palco que mexe).
+	"capoeira": {"crouch": 0.3, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
+		"nl_h": 26.0, "nl_k": 30.0, "fl_h": -27.0, "fl_k": 22.0, "tw": 8.0},
+	# Wrestling: base baixa, cabeça erguida à frente dos joelhos, mãos ciscando na frente.
+	"wrestler": {"crouch": 0.4, "torso": 31.0, "head": -16.0, "na_s": 72.0, "na_e": 52.0, "fa_s": 58.0, "fa_e": 70.0,
+		"nl_h": 30.0, "nl_k": 40.0, "fl_h": -24.0, "fl_k": 30.0, "tw": 14.0},
+	# Greco-romana (e laamb): de frente, mãos abertas na altura do peito para o underhook.
+	"greco": {"crouch": 0.3, "torso": 22.0, "head": -6.0, "na_s": 66.0, "na_e": 62.0, "fa_s": 60.0, "fa_e": 68.0,
+		"nl_h": 20.0, "nl_k": 28.0, "fl_h": -21.0, "fl_k": 28.0, "tw": 24.0},
+	# Judô: em pé, as mãos para a frente atrás da pegada.
+	"judo": {"crouch": 0.16, "torso": 10.0, "head": 0.0, "na_s": 58.0, "na_e": 70.0, "fa_s": 48.0, "fa_e": 78.0,
+		"nl_h": 19.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 20.0, "tw": 14.0},
+	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
+	"sambo": {"crouch": 0.3, "torso": 20.0, "head": -4.0, "na_s": 62.0, "na_e": 80.0, "fa_s": 44.0, "fa_e": 108.0,
+		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
+	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
+	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
+		"nl_h": 22.0, "nl_k": 32.0, "fl_h": -21.0, "fl_k": 30.0, "tw": 8.0},
+}
+
+
 func _stance_raw() -> Dictionary:
-	match guard:
-		"dutch":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.18, "rot": 0.0, "torso": 10.0, "head": 10.0, "na_s": 62.0, "na_e": 128.0, "fa_s": 48.0, "fa_e": 138.0,
-				"nl_h": 18.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 22.0}
-		"tkd":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.1, "rot": 0.0, "torso": -2.0, "head": -2.0, "na_s": 16.0, "na_e": 78.0, "fa_s": 30.0, "fa_e": 118.0,
-				"nl_h": 29.0, "nl_k": 9.0, "fl_h": -27.0, "fl_k": 12.0}
-		"capoeira":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.3, "rot": 0.0, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
-				"nl_h": 24.0, "nl_k": 30.0, "fl_h": -25.0, "fl_k": 22.0}
-		"judo":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.18, "rot": 0.0, "torso": 12.0, "head": 0.0, "na_s": 48.0, "na_e": 88.0, "fa_s": 36.0, "fa_e": 98.0,
-				"nl_h": 16.0, "nl_k": 18.0, "fl_h": -16.0, "fl_k": 20.0}
-		"bjj":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.3, "rot": 0.0, "torso": 22.0, "head": -6.0, "na_s": 42.0, "na_e": 94.0, "fa_s": 32.0, "fa_e": 102.0,
-				"nl_h": 22.0, "nl_k": 30.0, "fl_h": -18.0, "fl_k": 30.0}
-		"boxe":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.2, "rot": 0.0, "torso": 12.0, "head": 8.0, "na_s": 55.0, "na_e": 120.0, "fa_s": 35.0, "fa_e": 135.0,
-				"nl_h": 18.0, "nl_k": 18.0, "fl_h": -20.0, "fl_k": 22.0}
-		"thai":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.05, "rot": 0.0, "torso": 2.0, "head": 4.0, "na_s": 70.0, "na_e": 115.0, "fa_s": 50.0, "fa_e": 125.0,
-				"nl_h": 12.0, "nl_k": 10.0, "fl_h": -14.0, "fl_k": 8.0}
-		"karate":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.12, "rot": 0.0, "torso": 4.0, "head": 0.0, "na_s": 55.0, "na_e": 70.0, "fa_s": 30.0, "fa_e": 115.0,
-				"nl_h": 26.0, "nl_k": 12.0, "fl_h": -26.0, "fl_k": 14.0}
-		"wrestler":
-			return {"x": 0.0, "y": 0.0, "crouch": 0.45, "rot": 0.0, "torso": 30.0, "head": -10.0, "na_s": 70.0, "na_e": 60.0, "fa_s": 55.0, "fa_e": 75.0,
-				"nl_h": 30.0, "nl_k": 45.0, "fl_h": -18.0, "fl_k": 40.0}
-	return {"x": 0.0, "y": 0.0, "crouch": 0.22, "rot": 0.0, "torso": 14.0, "head": 2.0, "na_s": 60.0, "na_e": 110.0, "fa_s": 40.0, "fa_e": 125.0,
-		"nl_h": 20.0, "nl_k": 20.0, "fl_h": -20.0, "fl_k": 24.0}
+	var g := guard
+	var mix := 0.0
+	if g.begins_with("mma_"):
+		g = g.substr(4)
+		mix = 0.5
+	var base: Dictionary = GUARDS.get(g, GUARDS["mma"])
+	var out := {"x": 0.0, "y": 0.0, "rot": 0.0}
+	for k: String in base:
+		out[k] = lerpf(float(base[k]), float((GUARDS["mma"] as Dictionary).get(k, 0.0)), mix)
+	_level_rear(out)
+	return out
+
+
+## Acerta o joelho de trás para o pé de trás chegar à lona sozinho, com o calcanhar um pouco
+## levantado (como na base de verdade). Sem isto, a perna mais curta era puxada até o chão e o
+## joelho da frente arqueava. Mesmas contas de `_joints_at` (o crouch dobra os dois joelhos).
+static func _level_rear(p: Dictionary) -> void:
+	var cr := float(p.get("crouch", 0.0))
+	var fh := deg_to_rad(float(p["nl_h"]) + cr * 28.0)
+	var fs := deg_to_rad(float(p["nl_h"]) + cr * 28.0 - float(p["nl_k"]) - cr * 55.0)
+	var height := cos(fh) + cos(fs)
+	# O calcanhar de trás levantado vale uns 0,25 U (0,13 do comprimento da coxa).
+	var target := height - 0.13
+	var rh_deg := float(p["fl_h"]) + cr * 8.0
+	var rh := deg_to_rad(rh_deg)
+	var need := target - cos(rh)
+	if need >= 1.0:
+		# Nem esticada a perna de trás chega: a coxa vem um pouco para baixo do quadril.
+		rh_deg = -rad_to_deg(acos(clampf(target - 1.0, -1.0, 1.0)))
+		p["fl_h"] = rh_deg - cr * 8.0
+		p["fl_k"] = -cr * 40.0 + 4.0
+		return
+	var shin := -rad_to_deg(acos(clampf(need, -1.0, 1.0)))
+	p["fl_k"] = clampf(rh_deg - cr * 40.0 - shin, 2.0, 70.0)
 
 
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
@@ -392,7 +486,7 @@ func _foot_fk() -> Dictionary:
 	var out := {"base": base}
 	for sd: String in ["nl", "fl"]:
 		var an: Vector2 = j[sd + "_an"]
-		out[sd] = [base + clampf(an.x, -1.35 * height_k, 1.35 * height_k), (low - an.y) / height_k]
+		out[sd] = [base + clampf(an.x, -FOOT_SPAN * height_k, FOOT_SPAN * height_k), (low - an.y) / height_k]
 	return out
 
 
@@ -575,7 +669,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				h = (ground_y - an.y) / Uh
 				fwd = maxf(fwd, wp)
 			elif lift <= 0.0 and h > 0.02 and reach > 0.0:
-				var dx := clampf(an.x - hipj.x, -1.35 * Uh, 1.35 * Uh)
+				var dx := clampf(an.x - hipj.x, -FOOT_SPAN * Uh, FOOT_SPAN * Uh)
 				var tgt := an.lerp(Vector2(hipj.x + dx, ground_y - minf(0.3 * h, 0.2) * Uh), reach)
 				var l1 := thigh_length * Uh
 				var l2 := shin_length * Uh
@@ -870,7 +964,6 @@ var _mu := PackedVector2Array()
 var _hp_fan := PackedVector2Array()
 var _head_uv := PackedVector2Array()
 var _hp_ring := PackedVector2Array()
-var _jaw_tri := PackedVector2Array()
 var _main_tri := PackedVector2Array()
 var _main_ring := PackedVector2Array()
 var _scalp_uv := PackedVector2Array()
@@ -970,8 +1063,10 @@ func _prep() -> void:
 		var lbk: PackedFloat32Array = _leg_p[2]
 		for i in lts.size():
 			var kk := 1.0 + (0.03 + 0.1 * hips) * (1.0 - smoothstep(0.6, 1.5, lts[i])) - 0.05 * smoothstep(2.9, 3.4, lts[i])
+			# Panturrilha menos saltada que a do homem.
+			var calf := 1.0 - 0.1 * exp(-pow((lts[i] - 2.5) / 0.35, 2.0))
 			lfr[i] *= kk
-			lbk[i] *= kk + 0.05 * hips * (1.0 - smoothstep(0.1, 0.7, lts[i]))
+			lbk[i] *= (kk + 0.05 * hips * (1.0 - smoothstep(0.1, 0.7, lts[i]))) * calf
 	# Tronco: [y, frente, trás, faixa]. Faixas: 0 calção, 1 cós, 2 pele, 3 top, 4 camisa.
 	var ys: Array = []
 	for row: Array in Body3D.TORSO_TAB:
@@ -1081,12 +1176,56 @@ static func _shading() -> RID:
 		var plate := BODY_TEXTURE.get_image()
 		plate.convert(Image.FORMAT_RGBA8)
 		img.blit_rect(plate, Rect2i(Vector2i.ZERO, plate.get_size()), Vector2i(0, 24))
+		# A cabeça não usa o quadro de `body.png`: ele traz mandíbula, pescoço e o fundo riscado do
+		# modelo, que no rosto viravam sombra suja (nas lutadoras, cara de barba). As fileiras
+		# ímpares são das lutadoras.
+		var heads := [_head_shade(false), _head_shade(true)]
+		for row in 10:
+			var hi: Image = heads[row % 2]
+			img.blit_rect(hi, Rect2i(Vector2i.ZERO, hi.get_size()), Vector2i(768, 24 + row * 192))
 		var fibers := FIBER_TEXTURE.get_image()
 		fibers.resize(768, 256, Image.INTERPOLATE_LANCZOS)
 		fibers.convert(Image.FORMAT_RGBA8)
 		img.blit_rect(fibers, Rect2i(Vector2i.ZERO, fibers.get_size()), Vector2i(0, FIBER_Y))
 		_shade_tex = ImageTexture.create_from_image(img)
 	return _shade_tex.get_rid()
+
+
+## Luz da cabeça de perfil no espaço dela (x para a frente, y para cima; u = (x + 1) / 2,15 e
+## v = (1 - y) / 2), como multiplicador da cor da pele dividido por SHADE_MAX. Volume de elipsoide
+## com luz de cima e da frente, que embrulha (o rosto de baixo não cai no escuro), mais a órbita
+## funda, a sobrancelha, a maçã com luz e, nos homens, a bochecha mais seca.
+static func _head_shade(fem_row: bool) -> Image:
+	var w := 64
+	var h := 96
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var light := Vector3(0.35, 0.75, 0.6).normalized()
+	var shadow := Vector3(0.4, 0.33, 0.37)
+	for y in h:
+		var qy := 1.0 - 2.0 * (float(y) + 0.5) / float(h)
+		for x in w:
+			var qx := (float(x) + 0.5) / float(w) * 2.15 - 1.0
+			var ex := (qx - 0.05) / 1.02
+			var ey := qy if qy > 0.0 else qy * (0.82 if fem_row else 0.9)
+			var nz := sqrt(maxf(0.04, 1.0 - ex * ex - ey * ey)) * 1.1
+			var n := Vector3(ex, ey, nz).normalized()
+			var lam := clampf((n.dot(light) + 0.5) / 1.5, 0.0, 1.0)
+			var br := 0.42 + 0.68 * lam
+			var socket := exp(-pow((qx - 0.62) / 0.16, 2.0) - pow((qy - 0.08) / 0.1, 2.0))
+			var brow := exp(-pow((qx - 0.66) / 0.2, 2.0) - pow((qy - 0.27) / 0.06, 2.0))
+			var cheek := exp(-pow((qx - 0.52) / 0.18, 2.0) - pow((qy + 0.08) / 0.08, 2.0))
+			var hollow := exp(-pow((qx - 0.42) / 0.22, 2.0) - pow((qy + 0.36) / 0.12, 2.0))
+			var temple := exp(-pow((qx - 0.35) / 0.2, 2.0) - pow((qy - 0.3) / 0.15, 2.0))
+			br *= (1.0 - (0.08 if fem_row else 0.14) * socket) * (1.0 + 0.06 * brow) * (1.0 + 0.08 * cheek)
+			br *= (1.0 - (0.03 if fem_row else 0.1) * hollow) * (1.0 - 0.05 * temple)
+			var m := Vector3.ONE
+			if br <= 1.0:
+				m = shadow.lerp(Vector3.ONE, clampf((br - 0.3) / 0.7, 0.0, 1.0))
+			else:
+				m = Vector3.ONE.lerp(Vector3(1.32, 1.3, 1.26), minf(1.0, (br - 1.0) * 8.0))
+			img.set_pixel(x, y, Color(m.x / SHADE_MAX, m.y / SHADE_MAX, m.z / SHADE_MAX, 1.0))
+	img.resize(128, 192, Image.INTERPOLATE_BILINEAR)
+	return img
 
 
 ## Tira já montada na passada de contorno: a passada do desenho reaproveita.
@@ -1188,6 +1327,7 @@ func _emit_edge(n: int, o: float, col: Color, fade: int, tail: int = 0) -> void:
 		pts[i * 2 + 1] = c - _ns[i] * (_bk[i] + o)
 	if fade <= 0:
 		_push_flat(pts, col)
+		_feather(n, o, col)
 		return
 	var cols := PackedColorArray()
 	cols.resize(n * 2)
@@ -1202,6 +1342,28 @@ func _emit_edge(n: int, o: float, col: Color, fade: int, tail: int = 0) -> void:
 		cols[(n - 1 - i) * 2] = ct
 		cols[(n - 1 - i) * 2 + 1] = ct
 	_push(pts, cols, _flat_uv(n * 2))
+
+
+## Borda macia por fora do contorno: o renderizador do celular (Compatibility) não tem MSAA no 2D,
+## então a beirada de cada membro ganha uma faixa fina que vai do tom do contorno ao transparente.
+## Tira o serrilhado das pernas e dos braços na diagonal sem engrossar o traço.
+func _feather(n: int, o: float, col: Color) -> void:
+	var w := maxf(0.45, o * 0.55)
+	var clear := Color(col.r, col.g, col.b, 0.0)
+	for sgn: float in [1.0, -1.0]:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		pts.resize(n * 2)
+		cols.resize(n * 2)
+		for i in n:
+			var c := _cs[i]
+			var off := (_fr[i] if sgn > 0.0 else _bk[i]) + o
+			var nn := _ns[i] * sgn
+			pts[i * 2] = c + nn * off
+			pts[i * 2 + 1] = c + nn * (off + w)
+			cols[i * 2] = col
+			cols[i * 2 + 1] = clear
+		_push(pts, cols, _flat_uv(n * 2))
 
 
 ## Monta as linhas de um membro de dois ossos (a→b→c). O lado da frente do osso é o do bíceps e
@@ -1419,7 +1581,7 @@ func sit_now() -> bool:
 
 ## Definição muscular: some com barriga, é mais leve nas mulheres e cresce com o braço forte.
 func _def() -> float:
-	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.6 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
+	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
 
 
 func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: float) -> void:
@@ -1748,10 +1910,6 @@ static func _skull(deg: float) -> Vector2:
 	return Vector2(0.97 * cos(a) - 0.02, sin(a))
 
 
-## Sombra embaixo da maçã do rosto e da mandíbula.
-const JAW_SHADE := [Vector2(0.72, -0.2), Vector2(0.3, -0.36), Vector2(-0.02, -0.2), Vector2(-0.1, -0.6), Vector2(0.12, -0.78), Vector2(0.5, -0.95), Vector2(0.62, -0.7)]
-
-
 ## Cabeça, cabelo e barba de perfil, uma vez por lutador, já no formato da malha.
 func _prep_head() -> void:
 	_prep_head_shapes()
@@ -1771,10 +1929,11 @@ func _prep_head() -> void:
 	_head_uv.resize(_hp_fan.size())
 	for n in _hp_fan.size():
 		var q := _hp_fan[n]
-		_head_uv[n] = Vector2((768.5 + clampf((q.x + 1.0) / 2.15, 0, 1) * 127.0) / ATLAS_W,
-			(24.5 + surface_row * 192.0 + clampf((1.0 - q.y) * 0.5, 0, 1) * 191.0) / SHADE_H)
+		var vy := clampf((1.0 - q.y) * 0.5, 0, 1)
+		var vx := clampf((q.x + 1.0) / 2.15, 0, 1)
+		_head_uv[n] = Vector2((768.5 + vx * 127.0) / ATLAS_W,
+			(24.5 + surface_row * 192.0 + vy * 191.0) / SHADE_H)
 	_hp_ring = _ring_rows(_hp, o)
-	_jaw_tri = _tri_rows(PackedVector2Array(JAW_SHADE))
 	_main_tri = _tri_rows(_hair_main)
 	_main_ring = _ring_rows(_hair_main, o)
 	_hair_colors = _fiber_colors(_main_tri, hair.lightened(0.13))
@@ -1962,11 +2121,11 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var m := fan.size()
 	var cols := PackedColorArray()
 	cols.resize(m)
-	cols.fill(Color(sk.r * 1.26, sk.g * 1.26, sk.b * 1.26))
+	cols.fill(Color(sk.r * SHADE_MAX, sk.g * SHADE_MAX, sk.b * SHADE_MAX))
 	_push(fan, cols, _head_uv)
 	var dk := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36)
-	_push_flat(T * _jaw_tri, Color(dk, 0.14))
-	if not _side_tri.is_empty():
+	if not _side_tri.is_empty() and not fem:
+		# Só nos homens: na lutadora a sombra da lateral raspada descia pelo rosto como barba.
 		_push_flat(T * _side_tri, Color(hcol, 0.34))
 	var ear_c := c - X * 0.1 - Y * 0.03
 	var ecol := _tone(sk, 0.84)
@@ -1975,20 +2134,23 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	# Barba.
 	if not _beard_tri.is_empty():
 		if beard_kind == HairShape.BD_STUBBLE:
-			# Barba por fazer: três camadas cada vez menores, para a borda sumir na pele em vez de
+			# Barba por fazer: cinco camadas cada vez menores, para a borda sumir na pele em vez de
 			# virar uma mancha recortada no queixo.
 			var jc := Vector2(0.55, -0.6)
-			for q in 3:
-				var k := 1.0 - 0.11 * float(q)
+			for q in 5:
+				var k := 1.0 - 0.07 * float(q)
 				var pts := PackedVector2Array()
 				pts.resize(_beard_tri.size())
 				for n in _beard_tri.size():
 					pts[n] = jc + (_beard_tri[n] - jc) * k
-				_push_flat(T * pts, Color(beard, 0.13))
+				_push_flat(T * pts, Color(beard, 0.08))
 		else:
 			_push(T * _beard_tri, _beard_colors, _beard_uv)
 	if beard_kind == HairShape.BD_MUSTACHE or beard_kind == HairShape.BD_GOATEE:
 		_ln(c + X * 0.99 - Y * 0.4, c + X * 0.72 - Y * 0.45, beard, maxf(1.0, r * 0.11))
+	if long_hair and fem:
+		# Lutadora de cabelo comprido: a orelha vai antes do cabelo, que a cobre onde passa por cima.
+		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	# Cabelo por cima do crânio, com um brilho no alto.
 	if not _main_tri.is_empty():
 		_push(T * _main_tri, _hair_colors, _scalp_uv)
@@ -2000,12 +2162,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_dot(bc, br, hcol)
 		_glow(bc + Vector2(-0.16, -0.22) * br, Vector2(br * 0.76, 0), Vector2(0, br * 0.65), Color(hcol.lightened(0.24), 0.65))
 	if not long_hair:
-		# Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
-		_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
-		_ov(ear_c, X * 0.15 - Y * 0.03, Y * 0.255 + X * 0.03, 12, ecol)
-		_ov(ear_c + X * 0.02 + Y * 0.01, X * 0.075, Y * 0.14, 10, Color(dk, 0.42))
-		_ln(ear_c - X * 0.09 + Y * 0.17, ear_c - X * 0.12 - Y * 0.06, Color(_tone(sk, 1.15), 0.5), maxf(1.0, r * 0.045))
-		_ln(ear_c + Y * 0.12 + X * 0.05, ear_c - Y * 0.1 + X * 0.05, Color(dk, 0.55), maxf(1.0, r * 0.04))
+		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
 		_ln(T * (st[0] as Vector2), T * (st[1] as Vector2) + X * lag * 0.35, hcol.darkened(0.12) if q % 2 == 0 else hcol.lightened(0.06), maxf(1.5, r * 0.17))
@@ -2015,7 +2172,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var e := c + X * 0.6 + Y * 0.1
 	if fem:
 		# Lutadora: blush, sobrancelha fina e arqueada, cílios e a boca com cor
-		_ov(c + X * 0.5 - Y * 0.2, X * 0.2, Y * 0.12, 8, Color(0.92, 0.42, 0.44, 0.1 + 0.16 * float(face.get("blush", 0.4))))
+		_glow(c + X * 0.5 - Y * 0.14, X * 0.24, Y * 0.15, Color(0.92, 0.42, 0.44, 0.14 + 0.2 * float(face.get("blush", 0.4))), 10)
 		_pl(PackedVector2Array([c + X * 0.9 + Y * 0.25, c + X * 0.66 + Y * 0.34, c + X * 0.4 + Y * 0.27]), Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.065))
 	else:
 		_ln(c + X * 0.44 + Y * 0.3, c + X * 0.87 + Y * 0.25, Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.09))
@@ -2045,17 +2202,25 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		var g := clampf(gasp, 0.0, 1.0)
 		_ov(T * Vector2(0.86, -0.53), X * 0.12, Y * (0.035 + 0.075 * g), 10, Color(0.16, 0.05, 0.06, 0.95))
 		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, corner.lightened(0.15))
+	elif fem:
+		_ln(T * _hp[10] - X * 0.02, c + X * 0.78 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * 0.045))
 	else:
-		_ln(T * _hp[10] - X * 0.02, c + X * 0.72 - Y * 0.5, Color(dk, 0.85), maxf(1.0, r * (0.045 if fem else 0.06)))
-	_ln(T * _hp[8], c + X * 0.86 - Y * 0.3, Color(dk, 0.5), maxf(1.0, r * 0.05))
+		# Boca fechada: o traço desce um pouco no canto, com o lábio de baixo pegando luz e a
+		# sombra embaixo dele (sem isso a boca era uma barra reta).
+		_pl(PackedVector2Array([T * _hp[10] - X * 0.02, c + X * 0.8 - Y * 0.5, c + X * 0.71 - Y * 0.515]), Color(dk, 0.78), maxf(1.0, r * 0.05))
+		_glow(c + X * 0.86 - Y * 0.57, X * 0.1, Y * 0.04, Color(_tone(sk, 1.15), 0.35), 8)
+		_glow(c + X * 0.82 - Y * 0.66, X * 0.13, Y * 0.05, Color(dk, 0.16), 8)
+	# Asa do nariz; na lutadora curta e fraca, senão o traço vira um bigode fino.
+	_ln(T * _hp[8], c + X * 0.92 - Y * 0.28, Color(dk, 0.22 if fem else 0.34), maxf(1.0, r * 0.04))
 	# Órbita funda embaixo da sobrancelha, têmpora e a lateral do rosto virando para a sombra.
 	_glow(c + X * 0.6 + Y * 0.15, X * 0.24, Y * 0.12, Color(dk, 0.28), 8)
-	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.2), 8)
+	_glow(c + X * 0.05 - Y * 0.38, X * 0.34, Y * 0.3, Color(dk, 0.06 if fem else 0.2), 8)
 	_glow(c + X * 0.62 + Y * 0.62, X * 0.22, Y * 0.12, Color(_tone(sk, 1.25), 0.22), 8)
 	# Narina, maçã do rosto com luz e a sombra embaixo dela; o suor brilha na testa.
 	_dot(c + X * 0.9 - Y * 0.21, maxf(0.8, r * 0.035), Color(dk, 0.75))
-	_ov(c + X * 0.5 - Y * 0.08, X * 0.17, Y * 0.07, 8, Color(_tone(sk, 1.22), 0.3))
-	_ln(c + X * 0.34 - Y * 0.24, c + X * 0.62 - Y * 0.34, Color(dk, 0.22), maxf(1.0, r * 0.06))
+	_glow(c + X * 0.5 - Y * 0.08, X * 0.21, Y * 0.1, Color(_tone(sk, 1.22), 0.4), 8)
+	# A sombra embaixo da maçã é difusa: um traço ali lia como cicatriz (e, nelas, como barba).
+	_glow(c + X * 0.48 - Y * 0.3, X * 0.25, Y * 0.11, Color(dk, 0.1 if fem else 0.18), 8)
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
@@ -2201,6 +2366,15 @@ static func _zigzag(n: int) -> PackedVector2Array:
 		u.append(Vector2(cos(a), -sin(a)))
 	_zig[n] = u
 	return u
+
+
+## Orelha: aba com borda, concha funda e o lóbulo; do lutador de agarrão, inchada.
+func _ear(ear_c: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: Color, ecol: Color) -> void:
+	_ov(ear_c - X * 0.01, X * 0.165 - Y * 0.035, Y * 0.27 + X * 0.035, 12, Color(_ol_of(sk), 0.55))
+	_ov(ear_c, X * 0.15 - Y * 0.03, Y * 0.255 + X * 0.03, 12, ecol)
+	_ov(ear_c + X * 0.02 + Y * 0.01, X * 0.075, Y * 0.14, 10, Color(dk, 0.42))
+	_ln(ear_c - X * 0.09 + Y * 0.17, ear_c - X * 0.12 - Y * 0.06, Color(_tone(sk, 1.15), 0.5), maxf(1.0, r * 0.045))
+	_ln(ear_c + Y * 0.12 + X * 0.05, ear_c - Y * 0.1 + X * 0.05, Color(dk, 0.55), maxf(1.0, r * 0.04))
 
 
 func _ov(c: Vector2, ax: Vector2, ay: Vector2, n: int, col: Color) -> void:

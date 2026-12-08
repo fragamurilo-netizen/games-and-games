@@ -1,5 +1,37 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 38 de 08/12/2026 — Noite de Luta 1.23.1 (versionCode 47): lutas e estilos marciais
+
+**Integração.** Este trabalho saiu como 1.22.1 (PR #83, feito em cima da 1.22.0, com o mesmo versionCode 46 da 1.23.0). Foi juntado à 1.23.0 sem conflito de código (só versão e este diário) e publicado como 1.23.1, versionCode 47. O APK sai da Action `apk-noite-de-luta-1.23.1.yml`.
+
+**Origem.** Pedido do dono: "melhorar ainda mais a animação, simulação das lutas, gráfico dos lutadores e cada estilo marcial do jogo". Feito em cima da 1.22.0, só nos arquivos da luta (motor, palco 2D, boneco e estilos); retratos, nomes, torneios e o resto ficaram com a outra frente.
+
+**Guardas de cada escola** (`Rig2D.GUARDS`, `Rig2D.guard_of`, `Rig2D.family`). 14 guardas, cada uma com base de luta de verdade (pés na largura dos ombros, um à frente do outro) e o peito aberto ou de lado (`tw`): MMA, boxe (de perfil, queixo no ombro), muay thai (alto, quadrado, guarda longa), kickboxing (novo: kickboxing, sanda e savate), holandês, kyokushin (novo: de frente, mãos nas têmporas), caratê (de lado, base longa, mão da frente esticada), taekwondo (mãos baixas), capoeira, wrestling, greco-romana (nova: greco e laamb, mãos abertas para o underhook), judô (judô e kurash), sambo (novo: sambo e sambo de combate) e jiu-jitsu (corcunda, mãos como moldura). Quem é formado no MMA herda metade da postura da segunda arte (`mma_wrestler`, `mma_thai`...). Antes, o kickboxing usava a guarda do muay thai, o kyokushin a do caratê e greco e sambo a do judô; a base "kick_holandes" do mapa não existia. Ritmo próprio para as guardas novas em `FightStage2D._life` e defesa própria em `_defense` (kyokushin aguenta no braço, kick sai de lado, quem vem da luta agarrada fecha o corpo no chute).
+
+**Árbitro.** Fica três passos além de quem está mais perto dele (antes ficava colado nas costas de um dos lutadores em quase todo quadro), braços soltos e prontos.
+
+**Combinações** (`FightEngine.FOLLOW`). O motor escolhe o golpe seguinte de uma combinação pelo anterior, como se ensina na academia: jab-direto, direto-gancho, gancho-chute baixo (holandês), uppercut-gancho, joelhada-cotovelada no clinch. O repertório da escola continua pesando; o que não está na tabela sai com peso 0,3.
+
+**Simulação por estilo.** Por cima com plano de bater, quem está nas costas ou montado tenta a finalização (o mata-leão do wrestler de controle): as vitórias por finalização do wrestling foram de 5% para 15%. Muay thai defende melhor a queda (`def_queda` 3 → 7, potência 5 → 6) e passou de 39% para 43% de aproveitamento; jiu-jitsu ganhou queda 3, por cima 7, `def_queda` -1 e a guarda raspa mais (`_sweep` + 0,06 × traço `guard`): de 40% para 44%. Geral (`fight_soak` 3.600 lutas): KO 19%, TKO 9%, finalização 20%, decisão 50%, empate 2%.
+
+**Pernas tortas** (o dono mandou recortes do caratê e do taekwondo). Duas causas: os pés só podiam ficar a 1,35 U do quadril (`_foot_fk` e o alcance da perna em `joints`), então nas bases largas os pés eram puxados para perto e os joelhos arqueavam; e a perna de trás, mais curta que a da frente na pose, era esticada até a lona pelo IK. Agora o limite é `Rig2D.FOOT_SPAN` (1,85 U, base de uns 3,5 cabeças) e `Rig2D._level_rear` acerta o joelho de trás de cada guarda para o pé chegar à lona com o calcanhar um pouco levantado.
+
+**Calço por fora** (`TD_REAP_A/D`, tipo `reap` em `TD_KIND`). O "trip" era desenhado como projeção de judô (de costas para o outro). Agora é o o-soto: de frente, mão no peito e na nuca, a perna passa por fora e varre; quem leva cai de costas com a perna varrida subindo. O calço que não entra também tem desenho (a perna passa, o outro tira a perna). Caso `calco` na `fight_strip` e na `feet_scan`.
+
+**Lutadoras na luta.** Nunca têm barba no boneco (a mudança de visual em `Development` sorteava barba para lutadora também; avisado à frente dos retratos). Braço mais fino (`Body3D.arm_scale` × 0,83), costas e dorsal mais finas, quadril e glúteo mais cheios (`Body3D.torso_row`), ombro mais estreito (`chest_k` × 0,95), panturrilha menos saltada e definição muscular mais leve. `tools/fem_fight_sheet.gd` desenha quatro lutadoras grandes (`--close` só do peito para cima).
+
+**Rosto na luta.** A cabeça não usa mais o quadro dela em `body.png`: a metade de baixo dele traz mandíbula, pescoço e o fundo riscado do modelo, que no rosto viravam sombra cinza (nas lutadoras, cara de barba; nos homens, rosto sujo e mais escuro que o pescoço). `Rig2D._head_shade` gera em `_shading()` uma luz de elipsoide com luz de cima e da frente que embrulha, órbita funda, sobrancelha, maçã com luz e, nos homens, bochecha mais seca; as fileiras ímpares (lutadoras) são mais suaves. Saiu a sombra recortada da mandíbula (`JAW_SHADE`); a sombra embaixo da maçã é difusa para todos; a asa do nariz é curta (era um bigode fino); a boca dos homens desce um pouco no canto, com o lábio de baixo pegando luz; a barba por fazer tem cinco camadas mais leves. Nas lutadoras também saiu a sombra da lateral raspada, e a de cabelo comprido tem orelha desenhada por baixo do cabelo (`_ear`). `tools/face_close_sheet.gd` desenha oito rostos grandes (`--fem` para lutadoras).
+
+**Borda macia.** O Compatibility não tem MSAA no 2D; cada contorno de membro e do tronco ganhou uma faixa fina que vai do tom do contorno ao transparente (`Rig2D._feather`), o que tira o serrilhado das pernas e braços na diagonal.
+
+**Ferramentas.** `tools/guards_sheet.gd` desenha as 14 guardas lado a lado (`--fem` para lutadoras). `.github/workflows/apk-noite-de-luta-1.23.1.yml` gera o APK.
+
+**Verificação.** 242 scripts sem erro; `feet_scan` 19.684 quadros, zero pés para trás; `fight_consistency` 144 pares idênticos; `world_sim` 52 semanas.
+
+**Clinch de quem vem da luta agarrada.** Wrestling, greco e sambo entram no clinch com duplo underhook (as duas mãos trancadas nas costas do outro), base mais baixa e a cabeça no peito dele; os outros seguem com nuca e costas, e o muay thai com o plum.
+
+**Pendente.** Empates ainda em 2% (no UFC real, perto de 1%). Teste em celular de verdade.
+
 ## Rodada 37 de 06/12/2026 — Noite de Luta 1.23.0 (versionCode 46)
 
 **Pedido do dono.** Liga mais realista e com mais personalidade (UFC continua o principal), nomes melhores, retratos e corpos muito melhores, pacote visual por torneio com o logo do UFC, Combate com mais cenários, campeões antigos de cada categoria, assistente mais esperto e um histórico feito à mão antes do início do jogo, caprichado nas duas carreiras. Só em português por enquanto: os textos novos não foram para os outros idiomas.
