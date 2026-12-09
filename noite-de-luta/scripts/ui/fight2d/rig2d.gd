@@ -110,6 +110,9 @@ var gasp := 0.0
 var sheen := 0.0
 var eye_col := Color(0.25, 0.15, 0.08)
 var glove_blood := 0.0
+## Sangue do outro no corpo (quem bateu por cima, testa com testa no clinch): manchas no peito,
+## no ombro e na barriga.
+var smear := 0.0
 var _damage_alpha := 1.0
 ## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
 var belt := 0.0
@@ -2075,6 +2078,17 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_glow(_at(1.22, bu), tn * Uh * (0.30 + 0.1 * body_dmg), tdir * Uh * (0.38 + 0.12 * body_dmg), Color(0.70, 0.14, 0.12, ba))
 		if body_dmg > 0.55:
 			_glow(_at(1.3, bu), tn * Uh * 0.14, tdir * Uh * 0.2, Color(0.42, 0.08, 0.2, (body_dmg - 0.55) * 0.8 * _damage_alpha))
+	if smear > 0.05 and _damage_alpha > 0.0 and AppSettings.injuries == 0 and uc < 1.05:
+		# Sangue do outro: borrões que escorrem no peito e na barriga (mais escuros onde secou).
+		var sa := clampf(smear, 0.0, 1.0) * _damage_alpha
+		var su := clampf(uc - 0.15, -0.8, 0.8)
+		_glow(_at(2.05, su), tn * Uh * 0.15, tdir * Uh * 0.11, Color(0.45, 0.03, 0.045, 0.5 * sa), 8)
+		_soft(PackedVector2Array([_at(2.05, su), _at(1.75, su + 0.06), _at(1.45, su + 0.02)]), Color(0.42, 0.03, 0.045, 0.45 * sa), Uh * 0.05, _at(1.75, su))
+		if smear > 0.3:
+			var sb := clampf(uc - 0.45, -0.8, 0.8)
+			_glow(_at(1.35, sb), tn * Uh * 0.12, tdir * Uh * 0.17, Color(0.36, 0.025, 0.04, 0.45 * sa), 8)
+		if smear > 0.6:
+			_glow(_at(0.85, clampf(uc - 0.2, -0.8, 0.8)), tn * Uh * 0.1, tdir * Uh * 0.07, Color(0.33, 0.02, 0.035, 0.4 * sa), 8)
 	if uc > 1.05:
 		# De costas para a câmera: dorsal, escápula, trapézio e o sulco da coluna.
 		_soft(PackedVector2Array([_at(1.98, -0.2), _at(1.45, -0.58), _at(0.95, -0.7)]), mc, Uh * 0.22, _at(1.2, 0.3))

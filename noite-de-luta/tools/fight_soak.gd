@@ -20,6 +20,8 @@ func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = seed_v
 	var all := {"KO": 0, "TKO": 0, "FIN": 0, "DEC": 0, "EMP": 0}
+	# Como acabou, pelo detalhe: o jeito do fim (bateu, apagou, lesão, olho, corte, árbitro).
+	var how := {}
 	var t0 := Time.get_ticks_msec()
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
@@ -42,6 +44,16 @@ func _initialize() -> void:
 			var m := String(res["method"])
 			cnt[m] += 1
 			all[m] += 1
+			var det := String(res.get("detail", ""))
+			var key := det
+			if m == "KO":
+				key = "nocaute"
+			elif m == "FIN":
+				key = "finalização técnica (apagou)" if det.begins_with("finalização técnica") else ("finalização com lesão" if det.contains("lesão") else "finalização (bateu)")
+			elif m in ["DEC", "EMP"]:
+				key = ""
+			if key != "":
+				how[key] = int(how.get(key, 0)) + 1
 			if absi(fa.level() - fb.level()) >= 5 and int(res["winner"]) >= 0:
 				fav_n += 1
 				var fav := 0 if fa.level() > fb.level() else 1
@@ -63,5 +75,9 @@ func _initialize() -> void:
 	var T := 0.0
 	for k in all:
 		T += all[k]
+	var keys := how.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return int(how[a]) > int(how[b]))
+	for k: String in keys:
+		print("  %-40s %5d" % [k, int(how[k])])
 	print("TOTAL KO %4.1f%% TKO %4.1f%% FIN %4.1f%% DEC %4.1f%% EMP %3.1f%%  (%d lutas, %d ms)" % [all["KO"] * 100.0 / T, all["TKO"] * 100.0 / T, all["FIN"] * 100.0 / T, all["DEC"] * 100.0 / T, all["EMP"] * 100.0 / T, int(T), Time.get_ticks_msec() - t0])
 	quit()
