@@ -28,7 +28,7 @@
 
 **Texto novo** nos seis idiomas (19 chaves da base segura e 33 do ritmo). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
 
-**Verificação.** `check_scripts` 282 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. A impressão digital do mundo não mudou (o camp padrão novo só vale quando a caixa de entrada roda, na interface). Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+**Verificação.** `check_scripts` 280 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. A impressão digital do mundo não mudou (o camp padrão novo só vale quando a caixa de entrada roda, na interface). Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
