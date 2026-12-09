@@ -66,25 +66,24 @@ func refresh() -> void:
 func _masthead() -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.INK if UIColors.light else UIColors.ACCENT
+	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
 	sb.set_content_margin_all(UITokens.S2)
 	sb.content_margin_left = UITokens.S3
-	sb.border_color = UIColors.ACCENT
-	sb.border_width_bottom = 6 if UIColors.light else 0
+	sb.border_color = UIColors.L_RED
+	sb.border_width_bottom = 6
 	p.add_theme_stylebox_override(&"panel", sb)
 	var h := UIKit.hbox(UITokens.S2)
 	var tick := ColorRect.new()
-	tick.color = UIColors.ACCENT
+	tick.color = UIColors.L_RED
 	tick.custom_minimum_size = Vector2(14, 44)
 	tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tick.visible = UIColors.light
 	h.add_child(tick)
 	var logo := UIKit.label("COMBATE", "Display")
 	logo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	logo.add_theme_color_override(&"font_color", UIColors.ON_INK if UIColors.light else UIColors.ON_ACCENT)
+	logo.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(logo)
-	var ic := UIKit.icon_rect("news", 40, UIColors.ON_INK if UIColors.light else UIColors.ON_ACCENT)
+	var ic := UIKit.icon_rect("news", 40, UIColors.ON_INK)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
 	p.add_child(h)
@@ -180,7 +179,7 @@ func _top_list(w: GameWorld, arts: Array) -> Control:
 		var a: Dictionary = arts[i]
 		if i > 0:
 			var line := ColorRect.new()
-			line.color = UIColors.ACCENT
+			line.color = UIColors.L_RED
 			line.custom_minimum_size.y = 2
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(line)
@@ -188,7 +187,7 @@ func _top_list(w: GameWorld, arts: Array) -> Control:
 		h.custom_minimum_size.y = 96
 		var sq := PanelContainer.new()
 		var sqs := StyleBoxFlat.new()
-		sqs.bg_color = UIColors.ACCENT
+		sqs.bg_color = UIColors.L_RED
 		sq.add_theme_stylebox_override(&"panel", sqs)
 		sq.custom_minimum_size = Vector2(52, 60)
 		sq.size_flags_vertical = Control.SIZE_SHRINK_CENTER
