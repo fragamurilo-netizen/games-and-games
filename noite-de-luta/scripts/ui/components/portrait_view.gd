@@ -749,10 +749,10 @@ func _layer_front() -> void:
 	# A malha continua radial e entra no mesmo cache; miniaturas mantêm o custo anterior.
 	var face := _radial(_hc, head, _rings(20 if _s >= 140.0 else 11), _skin_px)
 	# Com a luz por malha a borda chapada do rosto ficava clara por fora da sombra (rosto de máscara)
-	_rim(face, head.size(), 0.5 if _ml and _s >= 50.0 else 1.0)
+	_rim(face, head.size(), 0.3 if _ml and _s >= 50.0 else 1.0)
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
-		var ka := 0.1 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
+		var ka := 0.125 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
 		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka, 0.06, 0.16))
 	_age_lines()
 	_marks(rng)
@@ -775,7 +775,7 @@ func _layer_front() -> void:
 		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
 		var brng := RandomNumberGenerator.new()
 		brng.seed = face_seed + 7177
-		_brow_k = 0.5
+		_brow_k = 0.2 if bool(f.get("fem", false)) else 0.5
 		_brows(brng)
 		_brow_k = 1.0
 		# Os fios da barba vêm depois da luz: com o brilho da pele por cima, a barba virava uma
@@ -3227,7 +3227,7 @@ func _ears() -> void:
 func _eyes() -> void:
 	var f := _f
 	var ew := _fw * float(f["eye_w"])
-	var eh := _fw * float(f["eye_h"]) * 0.85
+	var eh := _fw * float(f["eye_h"]) * 0.92 # 1.28.2: olho um pouco mais aberto (era 0,85, olhar miúdo)
 	# Inclinação natural: o canto de fora um pouco acima do de dentro. Forte demais vira "olho de
 	# gato" (cara de réptil), então entra pouco mais da metade.
 	var tilt := _fw * float(f["eye_tilt"]) * 0.55
@@ -3274,7 +3274,7 @@ func _eyes() -> void:
 		var iris_radius := ew * clampf(0.405 * float(f.get("iris_scale",1.0)),0.35,0.47)
 		# Olho de gente: a pálpebra de cima arqueia bem mais que a de baixo e as duas cobrem só a
 		# beirada da íris (com as duas rasas e iguais o olho virava uma fenda de desenho animado).
-		var upper_open := minf(eh * 1.15, iris_radius * 1.0)
+		var upper_open := minf(eh * 1.15, iris_radius * 1.07)
 		var upper_height := upper_open * up_k
 		var lower_height := minf(eh * float(f.get("eye_lower_depth", 0.52)) * 1.4, iris_radius * 0.7) * lo_k
 		var upper := PackedVector2Array()
@@ -3604,7 +3604,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			cuts.append(g.x)
 			cuts.append(g.y)
 		cuts.append(1.0)
-		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean + 0.08 + 0.3 * float(f.get("brow_bold", 0.0))
+		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean + (0.0 if bool(f.get("fem", false)) else 0.08) + 0.3 * float(f.get("brow_bold", 0.0))
 		for c in range(0, cuts.size(), 2):
 			var ta: float = cuts[c]
 			var tb: float = cuts[c + 1]

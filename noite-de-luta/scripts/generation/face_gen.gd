@@ -1799,7 +1799,7 @@ static func _morphology(f: Dictionary, seed_value: int, look: Dictionary) -> voi
 		f["head_k"] = float(f["head_k"]) * 0.96
 		# Sobrancelha cheia da cor do cabelo (a fina e acinzentada parecia desenhada), queixo um
 		# pouco mais longo e menos bochecha: o rosto de boneca redondo é o que mais lia como "cabeçuda"
-		f["brow_bold"] = maxf(float(f.get("brow_bold", 0.0)), r.randf_range(0.25, 0.6))
+		f["brow_bold"] = minf(float(f.get("brow_bold", 0.0)), 0.15)
 		f["brow_t"] = clampf(float(f["brow_t"]) * r.randf_range(1.0, 1.15), 0.048, 0.13)
 		f["chin_len"] = clampf(float(f.get("chin_len", 0.0)) + r.randf_range(0.01, 0.035), -0.1, 0.14)
 		f["cheek_w"] = float(f["cheek_w"]) * 0.97

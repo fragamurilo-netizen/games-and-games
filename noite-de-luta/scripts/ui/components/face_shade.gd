@@ -223,11 +223,12 @@ func _relief(u: float, v: float) -> float:
 	h += 0.025 * _g2(au - 0.3, v + 0.55, 0.24, 0.2)
 	h -= (0.04 + 0.07 * k[18] + 0.04 * k[15]) * _g2(au - 0.9, v + 0.28, 0.14, 0.22)
 	# Arco das sobrancelhas e glabela (entre elas); logo acima, um leve afundamento
-	h += 0.06 * k[1] * _g2(au - 0.36, v - (E - 0.165), 0.27, 0.06)
+	h += 0.07 * k[1] * _g2(au - 0.36, v - (E - 0.165), 0.27, 0.06)
 	h += 0.035 * k[1] * _g2(u, v - (E - 0.13), 0.12, 0.07)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
-	h -= (0.06 + 0.04 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
+	# 1.28.2: órbita mais funda (o olho boiava na pele lisa, cara de desenho); mais leve nelas
+	h -= (0.26 + 0.08 * k[0]) * (0.7 + 0.3 * _fem_k) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
 	h -= 0.05 * k[0] * _g2(au - (X - 0.22), v - E, 0.07, 0.06)
 	h += 0.075 * _g2(au - X, v - (E + 0.01), 0.17, 0.075)
 	# Olheira funda, bolsas
@@ -275,7 +276,8 @@ func _nose(u: float, v: float) -> float:
 	var w := lerpf(_BW*1.35,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
 	var under := 1.0-smoothstep(N-0.045,N+0.035,v)
 	var tip_shape := 1.0+0.12*k[22]*exp(-pow((v-(N-0.06))/0.07,2))
-	var h := proj*exp(-pow(absf(nu)/w,2.4))*under*tip_shape
+	# 1.28.2: flanco do nariz mais gradual (com 2,4 a sombra do lado virava uma dobra de papel)
+	var h := proj*exp(-pow(absf(nu)/(w*1.12),1.9))*under*tip_shape
 	var wing := _NW*(0.80+0.16*k[24])
 	var alar := (0.065+0.018*k[24])*_g2(anu-wing,v-(N-0.025),_NW*0.44,0.065)
 	# União suave preserva a asa sem produzir uma bola destacada.
@@ -439,7 +441,7 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(0.74, 0.42, _soft)
+	var cast_k := lerpf(0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -500,7 +502,8 @@ func _run() -> void:
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara
 			# nas maçãs, na têmpora e na mandíbula, que separa o rosto do fundo
-			lum += 0.15 * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh)
+			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
+			lum += 0.12 * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.8 * smoothstep(0.35, 0.85, p.y / _a))
 			val[id] = lum - BASE
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
@@ -563,6 +566,6 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			var ad := clampf(-_at(val, q) / (BASE - 0.12), 0.0, 0.95)
 			# Embaixo do queixo e na mandíbula o pescoço está atrás: a borda perde força em vez
 			# de virar um traço escuro de contorno
-			ad *= 1.0 - 0.6 * smoothstep(0.35, 0.8, q.y / _a)
+			ad *= 1.0 - 0.35 * smoothstep(0.35, 0.8, q.y / _a)
 			lc.append(Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad))
 	pv._r_polyline_colors(line, lc, maxf(1.2, pv._s * 0.0032), true)

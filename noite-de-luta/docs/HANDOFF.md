@@ -1,5 +1,9 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 46 de 09/12/2026 — Noite de Luta 1.28.3 (versionCode 56): rosto menos de desenho
+
+**Pedido do dono.** "Conseguimos melhorar os rostos tbm?". Só luz e desenho (`face_shade.gd`, `portrait_view.gd`), cache 21. Órbita mais funda (`_relief`, 0,26 + 0,08·fundura; mais leve nelas) e arco da sobrancelha um pouco mais alto: o olho não boia mais na pele lisa. Flanco do nariz mais gradual (expoente 1,9, largura ×1,12) e sombra projetada mais fraca (`cast_k` 0,62): o lado do nariz não vira mais dobra de papel. A luz de recorte some embaixo da mandíbula, a borda da sombra e o contorno do rosto pesam menos ali: acabou o contorno claro de adesivo. Olho um pouco mais aberto (`upper_open` até 1,07 do raio da íris), poros um pouco mais visíveis. Sobrancelha delas: sem o reforço dos homens, segunda passada leve (0,2) e `brow_bold` até 0,15.
+
 ## Rodada 45 de 09/12/2026 — Noite de Luta 1.28.2 (versionCode 55): menos "cabeçudo", mais variedade
 
 **Pedido do dono.** "Ainda parecem uns cabeçudos e variam pouco... estamos no caminho certo e faltou as mulheres tbm". Cabeça menor no quadro (`HEAD_SCALE` 0,88 → 0,8, centro um pouco mais baixo) e de tamanho próprio por pessoa (`head_k`, menor nos pesados; `BodyView` usa o mesmo fator). Em `_morphology`, sorteios novos no fim (o que existia não muda): comprimento e largura do nariz, largura da boca, lábios, tamanho e distância dos olhos, altura da boca, sobrancelha e orelha. Delas: rosto 3,5% mais estreito, olho 8% mais aberto, cabeça 4% menor, queixo um pouco mais longo, menos bochecha e sobrancelha mais cheia. Sobrancelha: o `FaceShade` clareava o pelo escuro até um cinza de lápis; depois da luz entra uma segunda passada leve (`_brow_k` 0,5, sorteio próprio `face_seed + 7177`) que devolve a cor. Limites para o `identity_probe` (largura ≥ 0,662, nariz longe da boca). Cache de retratos 20.
