@@ -36,6 +36,8 @@ static func week(w: GameWorld) -> void:
 			f.camp = {}
 		if f.injury.is_empty() and not fight_week and int(f.training.get("off", -1)) != w.week:
 			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
+		elif not f.injury.is_empty():
+			AttrModel.idle_week(w, f)
 		Morale.week(w, f)
 		if mine:
 			WeightPlan.week(w, f)
@@ -96,7 +98,9 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
 		var coach: float = Crew.coach_for(team, k, float(coach_of[g]))
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
-		var ceiling := skill_ceiling(f,k)
+		# Técnica se aprende; velocidade e potência são quase de nascença (ver AttrModel).
+		amount *= AttrModel.train_k(k, age)
+		var ceiling := AttrModel.innate_cap(f, k, skill_ceiling(f,k))
 		var room := maxf(0.0,ceiling-f.a(k))
 		amount *= smoothstep(0.0,8.0,room)
 		var p := minf(float(f.progress.get(k,0.0)),0.99)+amount
@@ -118,7 +122,7 @@ const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0
 
 
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
-	if age >= 25 and age <= 37 and f.fights() >= 6 and f.a("qi") < 92.0 and w.rng.randf() < 0.004:
+	if age >= 25 and age <= 37 and f.fights() >= 6 and f.a("qi") < 92.0 and w.rng.randf() < 0.002:
 		var q0 := f.a("qi")
 		f.attrs["qi"] = q0 + 1.0
 		Evolution.note(w, f, "qi", 1.0, "experiência")

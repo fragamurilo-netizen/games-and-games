@@ -7,7 +7,7 @@ extends RefCounted
 ##   conectados e sofridos, quedas, controle, dano e o resultado. A carreira mostra a curva das
 ##   notas e a média das últimas lutas.
 
-const CAUSES := {"treino": "Treino", "camp": "Camp", "idade": "Idade", "sequela": "Sequela", "lesao": "Lesão", "editor": "Editor"}
+const CAUSES := {"treino": "Treino", "camp": "Camp", "idade": "Idade", "sequela": "Sequela", "lesao": "Lesão", "editor": "Editor", "luta": "Lição da luta"}
 const MAX_LOG := 90
 
 

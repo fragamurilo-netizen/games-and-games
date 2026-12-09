@@ -235,6 +235,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			f.popularity = maxf(1.0, f.popularity - (1.0 + f.popularity * 0.035))
 		var st: Dictionary = e.s[i] if e != null else {}
 		Health.after_fight(w, f, b, st, res_code, method, int(res.get("round", b.rounds)), float(res.get("time", 300.0)))
+		AttrModel.after_fight(w, f, o, st, e.s[1 - i] if e != null else {}, res_code, method, int(res.get("round", b.rounds)))
 		Repute.after_fight(w, f, o, b, res_code, method)
 		WeightPlan.after_fight(w, f)
 		var tot: Dictionary = st.get("total", {})

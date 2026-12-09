@@ -24,7 +24,31 @@
 
 **Pendente.** Texto novo só em português (como pedido para as versões do UFC). Teste em celular de verdade. APK com a chave de debug: desinstalar a versão anterior antes.
 
-## Rodada 44 (paralela, outra frente) de 09/12/2026 — corpo da pesagem (em andamento, sem versão nova)
+## Rodada 45 de 09/12/2026 — Noite de Luta 1.31.0 (versionCode 56): atributos realistas
+
+**Pedido do dono.** "Deixar sistema de atributos dos lutadores mais realista e condizente com a vida real". Feito em cima da 1.28.0 (branch `claude/project-thread-r04llf`, a partir do PR 87, já com a rodada 44 do corpo em andamento). Número 1.31.0 para não colidir com a 1.29.0 (mundo vivo, PR 91) e a 1.30.0 (luta 2D), que correm em paralelo; quem integrar escolhe o número final.
+
+**O que estava irreal** (medido com a sonda nova `tools/attr_probe.gd`):
+- Queixo e coração saíam do nível. A safra nova nasce amadora (nível 36 a 56) e queixo não se treina, então em três anos de jogo os profissionais de 18 a 22 anos tinham queixo médio 42 (os veteranos, 58): a nova geração inteira com queixo de vidro.
+- Velocidade, força e QI cresciam no treino no mesmo ritmo da técnica (+6,5 de velocidade e +8 de QI por ano dos 18 aos 21).
+- Envergadura, altura e peso natural não mexiam em atributo nenhum (correlação 0,0).
+- Mulheres com potência quase igual à dos homens do mesmo peso.
+- O ajuste fino do nível empurrava todos os atributos juntos: só 4 de 200 lutadores de nível 75+ tinham algum ponto fraco abaixo de 45.
+
+**Novo `AttrModel`** (`scripts/systems/attr_model.gd`):
+- `gene(f, k)`: queixo, coração, velocidade e potência de nascença, fixos pelo lutador (rng próprio, não gasta o do mundo). No sorteio (`roll_innate`) o nível pesa 0% no queixo, 15% no coração, 45% na velocidade e 50% na potência; o ajuste fino do nível em `FighterGenerator._make_attrs` mexe nesses só nessa proporção. Mulheres −4 de potência.
+- `body_mods(f)`: envergadura acima da altura ajuda mãos, movimentação e defesa; o alto da categoria chuta e faz clinch melhor e é mais fácil de derrubar; quem anda acima do limite é mais forte, bate um pouco mais e cansa um pouco mais.
+- `TRAIN_K` e `train_k(k, idade)` em `Development._train`: técnica 1,05; cardio 1,3; força 0,8 (metade depois dos 27); velocidade 0,3 (0,12 depois dos 26); potência 0,4; QI 0,35. `innate_cap` limita velocidade e potência perto do que ele nasceu com.
+- `after_fight` (chamado em `Career` depois de `Health.after_fight`): QI vem das lutas (mais nas primeiras 8, mais contra gente melhor e em luta longa); derrota ensina 45% das vezes (finalizado → defesa de finalização; derrubado 3+ vezes → defesa de queda; nocauteado → defesa em pé; controlado 4+ min → jogo por baixo); quem caiu ou quase apagou e venceu ganha coração. Causa nova `luta` ("Lição da luta") no histórico de evolução, nos seis idiomas.
+- `idle_week`: lesionado perde fôlego aos poucos (volta rápido no treino).
+- O ganho de QI "de experiência" aleatório do `_age` caiu pela metade (agora vem das lutas).
+- Save antigo: `GameWorld.attr_v` (chave `attr_v`); abaixo de `AttrModel.VERSION`, `migrate` dá queixo e coração de nascença a quem tem até 12 lutas (menos o dano e os nocautes que já levou). Ninguém perde ponto.
+
+**Depois** (sonda, semente 2027): 3 anos de mundo com queixo de 61 em todas as idades; velocidade cresce +1,8/ano nos novinhos e cai a partir dos 28; nível dos jovens sobe no mesmo ritmo de antes (+5,3/ano aos 18-21); potência delas 48 a 54 contra 55 a 67 deles; 22 de 200 da elite com um ponto fraco abaixo de 45. `fight_soak` 300 lutas por categoria: nocaute de 22% (mosca) a 48% (pesado) nos homens e 13% a 18% nas mulheres, perto do UFC real.
+
+**Verificação.** `check_scripts` 263 scripts, 0 erros; `world_sim` 52 semanas como empresário e como presidente, com save recarregado; migração testada com save sem `attr_v`. Nada de rig ou palco mudou (sem `feet_scan`). Nada testado em celular de verdade.
+
+## Rodada 44 de 09/12/2026 — corpo da pesagem (em andamento, sem versão nova)
 
 **Pedido da dona** (com a imagem do corpo de frente da pesagem): "Conseguimos caprichar e melhorar o corpo e a textura e a morfologia desses bonecos? Em todos pesos e feminino e masculino?" A dona pediu para parar no meio e deixar a passagem pronta. Nada disto tem número de versão nem APK: o commit leva `[skip ci]` para a Action da 1.28.0 não gerar um APK com o trabalho pela metade. A 1.28.0 (rodada 43) continua sendo a versão entregue.
 
