@@ -49,7 +49,13 @@ uniform float unit = 20.0;
 // Quanto a altura muda a luz (1 em pé; menos com os dois embolados no chão, que a luz de cima
 // pega por inteiro) e quanto brilho de suor (sobe com os rounds).
 uniform float falloff = 1.0;
+// Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
+uniform float lift = 1.08;
 uniform float sweat = 0.3;
+// Relevo fino da anatomia (detail_rig.png, 128 = neutro) por cima dos quadros do body.png: as
+// seis primeiras colunas do atlas, nas fileiras 24 a 1943.
+uniform sampler2D relief : filter_linear, repeat_disable;
+uniform float relief_k = 0.0;
 varying vec2 wpos;
 void vertex() {
 	wpos = VERTEX;
@@ -58,10 +64,21 @@ void fragment() {
 	if (abs(TEXTURE_PIXEL_SIZE.x - 1.0 / 896.0) < 0.000001) {
 		float h = clamp((ground_y - wpos.y) / (unit * 7.0), -0.2, 1.2);
 		float lit = smoothstep(-0.05, 0.9, h);
-		COLOR.rgb *= mix(1.0, mix(0.86, 1.08, lit), falloff);
+		COLOR.rgb *= mix(1.0, mix(0.86, lift, lit), falloff);
 		// Brilho só nas fileiras de volume e nos quadros de anatomia (as lisas, as de borda e as
 		// fibras ficam de fora: lá branco é cor, não luz).
 		float row = UV.y / TEXTURE_PIXEL_SIZE.y;
+		float px = UV.x / TEXTURE_PIXEL_SIZE.x;
+		if (relief_k > 0.0 && row > 24.0 && row < 1944.0 && px < 768.0) {
+			float d = (texture(relief, vec2(px / 768.0, (row - 24.0) / 1920.0)).r - 0.5) * 2.0 * relief_k;
+			// O sulco escurece; o alto do músculo clareia mais onde a pele é escura e quase nada onde
+			// já é clara (a pele clara não estoura).
+			if (d < 0.0) {
+				COLOR.rgb *= 1.0 + d;
+			} else {
+				COLOR.rgb += (vec3(1.0) - clamp(COLOR.rgb, 0.0, 1.0)) * d;
+			}
+		}
 		if (row < 16.0 || (row > 24.5 && row < 1943.5)) {
 			vec4 t = texture(TEXTURE, UV);
 			float m = max(t.r, max(t.g, t.b));
@@ -124,11 +141,17 @@ static func dof() -> ShaderMaterial:
 	return m
 
 
+const RELIEF := preload("res://assets/anatomy/detail_rig.png")
+const RELIEF_K := 0.8
+
+
 static func actors() -> ShaderMaterial:
 	if _sh_actors == null:
 		_sh_actors = _make(ACTORS)
 	var m := ShaderMaterial.new()
 	m.shader = _sh_actors
+	m.set_shader_parameter("relief", RELIEF)
+	m.set_shader_parameter("relief_k", RELIEF_K)
 	return m
 
 

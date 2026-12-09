@@ -96,6 +96,19 @@ func _draw() -> void:
 		elif n == 2:
 			x += (gap * 0.5 * U + come * 3.2 * U) * (-1.0 if i == 0 else 1.0)
 		xs.append(x)
+	# A mesma luz de cima e o relevo da anatomia da luta (ver StageFX), sem o suor: fora da luta a
+	# pele clara estourava no alto das costas.
+	if AppSettings.cinema:
+		if not (material is ShaderMaterial):
+			material = StageFX.actors()
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("ground_y", ground)
+		m.set_shader_parameter("unit", U)
+		m.set_shader_parameter("sweat", 0.0)
+		m.set_shader_parameter("lift", 1.0)
+		m.set_shader_parameter("falloff", 0.7 if light else 0.4)
+	elif material != null:
+		material = null
 	if light:
 		var k := 1.0 if n <= 2 else 2.0 / float(n)
 		for i in n:
