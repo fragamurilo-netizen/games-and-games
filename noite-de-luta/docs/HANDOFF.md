@@ -1,5 +1,17 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 43 de 09/12/2026 — Noite de Luta 1.28.0 (versionCode 53): versão final com as três frentes
+
+**Pedido da dona.** "Sim quero a versão final": uma versão só com tudo da segunda leva do UFC. Este branch (`claude/project-thread-1l6sbs`, PR #87) recebeu, por merge, a 1.26.0 (lutas 2D, estilos reais e estilo de jogo, PR #89) e a 1.27.0 (rostos e lutadores, PR #88), as duas feitas em cima da 1.24.0. As rodadas 40 a 42 abaixo dizem o que cada uma fez.
+
+**Integração.** Conflito só em versão (`project.godot`, `export_presets.cfg`) e neste diário; `rig2d.gd`, `fight_stage_2d.gd`, `fighter_screen.gd`, `development.gd`, `fight_strip.gd` e `mma.json` juntaram sozinhos (cada frente mexeu em partes diferentes). Número final 1.28.0 com versionCode 53 (a 1.27.0 já usava o 52). A Action do APK é `apk-noite-de-luta-1.28.0.yml`, no lugar da 1.25.0; as da 1.26.0 e 1.27.0 rodam só nos branches delas.
+
+**Texto novo** das três frentes nos seis idiomas (mais 70 chaves: estilos de jogo, escolas novas, golpes novos e narração). O chinês usa só caracteres que já estão no recorte da fonte (onde faltava, outra palavra). "Re" é código de quadro, não texto (`i18n_ignore.txt`).
+
+**Verificação.** 261 scripts sem erro; `world_sim` 52 semanas como empresário e como presidente, com o save recarregado; `feet_scan` 20.534 quadros sem pé para trás; `fight_soak` 1.200 lutas por categoria (ver PR).
+
+**Pendente.** Teste em celular de verdade. Os retratos de quem já existe no save mudam (rosto, cabelo e barba novos da 1.27.0). APK com a chave de debug: desinstalar a versão anterior antes.
+
 ## Rodada 42 de 09/12/2026 — Noite de Luta 1.27.0 (versionCode 52): rostos e lutadores mais variados e realistas
 
 **Pedido da dona.** Muito mais variação de rostos, cabelos, barbas e etnias, mais realismo e sombra melhor no retrato e no boneco 2D, mulheres mais realistas e lutadores gerados mais variados. Feito em cima da 1.24.0 (PR #87). A 1.25 e a frente das lutas estão em outros branches; quem juntar por último sobe para o próximo número livre. Nenhum rosto de lutador real foi usado.
