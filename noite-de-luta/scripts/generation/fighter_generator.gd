@@ -201,6 +201,10 @@ static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
 		ear = 0.62
 	if fam2 == "agarrada":
 		ear += 0.1
+	# Daguestão e Chechênia: quase todo mundo passou a infância no tapete de luta livre
+	for c: String in String(f.look.get("cu", "")).split("+"):
+		if c in ["dag", "chech"]:
+			ear = maxf(ear * 1.35, 0.4)
 	if rng.randf() < ear * years * sexk:
 		f.look["er"] = 6
 	var hits := float(f.record.get("ko_l", 0)) * 0.12 + (0.18 if fam1 == "trocacao" else 0.05) + (0.12 if f.base == "boxe" else 0.0)
