@@ -509,7 +509,7 @@ func _run() -> void:
 			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
 			# (1.37.0: as duas barras de recorte das fotos oficiais, bem mais fortes, dos dois lados)
 			lum += (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
-			val[id] = lum * 0.95 - BASE # 1.41.0: o rosto um pouco abaixo (ficava mais claro que o peito)
+			val[id] = lum * 0.91 - BASE # 1.41.0: o rosto um pouco abaixo (ficava mais claro que o peito); 1.53: mais um pouco
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
@@ -530,7 +530,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	var warm := PortraitView._shade(skin, lerpf(0.42, 0.6, dark_k)).lerp(Color(0.55, 0.12, 0.08), 0.22 - 0.08 * dark_k)
 	# 1.41.0: pele clara não estoura na luz (o rosto virava uma máscara branca sobre o pescoço rosado)
 	var light_k := smoothstep(0.5, 0.82, skin.get_luminance())
-	var lift := PortraitView._shade(skin, lerpf(1.38, 1.12, light_k))
+	# 1.53: a luz clareia a pele mantendo o tom (o _shade acima de 1 puxava para o amarelo-acinzentado
+	# e o rosto ficava pálido sobre o pescoço rosado: o "rosto de máscara")
+	var lk := lerpf(1.32, 1.1, light_k)
+	var lift := Color(minf(skin.r * lk, 1.0), minf(skin.g * lk * 0.985, 1.0), minf(skin.b * lk * 0.96, 1.0))
 	var lift_cap := lerpf(0.7, 0.38, light_k)
 	var spec_c := Color(1.0, 0.98, 0.95)
 	var spec_k := 0.3 + 0.14 * dark_k
