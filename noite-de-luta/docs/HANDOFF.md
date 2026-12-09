@@ -1,5 +1,9 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 45 de 09/12/2026 — Noite de Luta 1.28.2 (versionCode 55): menos "cabeçudo", mais variedade
+
+**Pedido do dono.** "Ainda parecem uns cabeçudos e variam pouco... estamos no caminho certo e faltou as mulheres tbm". Cabeça menor no quadro (`HEAD_SCALE` 0,88 → 0,8, centro um pouco mais baixo) e de tamanho próprio por pessoa (`head_k`, menor nos pesados; `BodyView` usa o mesmo fator). Em `_morphology`, sorteios novos no fim (o que existia não muda): comprimento e largura do nariz, largura da boca, lábios, tamanho e distância dos olhos, altura da boca, sobrancelha e orelha. Delas: rosto 3,5% mais estreito, olho 8% mais aberto e cabeça 4% menor. Sobrancelha um pouco mais marcada em todo mundo. Limites para o `identity_probe` (largura ≥ 0,662, nariz longe da boca). Cache de retratos 20.
+
 ## Rodada 44 de 09/12/2026 — Noite de Luta 1.28.1 (versionCode 54): retratos 2D caprichados
 
 **Pedido do dono.** "Abrir uma frente só para os retratos 2d. Estão bons, mas podemos caprichar bem mais neles, com mais cabelos, barbas, rostos mais realistas, mais variados". Só desenho e catálogo (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`, `hair_shape.gd`); cache de retratos versão 19.

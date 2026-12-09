@@ -96,8 +96,8 @@ func _draw() -> void:
 	var top := feet - fig_h
 	var cx := size.x * 0.5
 	var fh_px := U / (2.02 + float(f.get("chin_len",0.0)))
-	var s := fh_px / (float(f["fh"]) * PortraitView.HEAD_SCALE)
-	var fw_px := float(f["fw"]) * s * PortraitView.HEAD_SCALE * PortraitView.HEAD_W
+	var s := fh_px / (float(f["fh"]) * PortraitView.HEAD_SCALE * float(f.get("head_k", 1.0)))
+	var fw_px := float(f["fw"]) * s * PortraitView.HEAD_SCALE * PortraitView.HEAD_W * float(f.get("head_k", 1.0))
 	var hc := Vector2(cx, top + fh_px * 1.02)
 	var chin := top + U
 	var nw := U*float(volumes.neck)

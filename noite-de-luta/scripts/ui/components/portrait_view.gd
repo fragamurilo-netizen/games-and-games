@@ -424,7 +424,7 @@ static func _rim_add(col: Color, side: float, amount: float) -> Color:
 	var rim: Color = RIM_RED if side < 0.0 else RIM_BLUE
 	var a := clampf(amount, 0.0, 1.0)
 	return Color(col.r + (1.0 - col.r) * rim.r * a, col.g + (1.0 - col.g) * rim.g * a, col.b + (1.0 - col.b) * rim.b * a, col.a)
-const HEAD_SCALE := 0.88
+const HEAD_SCALE := 0.8
 ## Rosto um pouco mais estreito que o gerado: a proporção largura/altura fica mais perto da de
 ## uma cabeça real e o retrato perde o ar "inchado".
 const HEAD_W := 0.93
@@ -859,9 +859,10 @@ func _setup(c: Vector2, s: float) -> void:
 	_c = c
 	_R = s * 0.5
 	# Cabeça um pouco menor e mais alta, para caber pescoço e ombros como numa foto de ficha
-	_fw = float(f["fw"]) * s * HEAD_SCALE * HEAD_W
-	_fh = float(f["fh"]) * s * HEAD_SCALE
-	_hc = c + Vector2(0, -s * 0.1)
+	var hk := float(f.get("head_k", 1.0))
+	_fw = float(f["fw"]) * s * HEAD_SCALE * HEAD_W * hk
+	_fh = float(f["fh"]) * s * HEAD_SCALE * hk
+	_hc = c + Vector2(0, -s * 0.085)
 	_det = clampf(s / 140.0, 0.3, 2.0)
 	_soft = float(f.get("soft_light", 0.0))
 	_light = LIGHT.lerp(Vector3(-0.16, -0.46, 0.87), _soft * 0.75).normalized()
@@ -3595,7 +3596,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			cuts.append(g.x)
 			cuts.append(g.y)
 		cuts.append(1.0)
-		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean + 0.3 * float(f.get("brow_bold", 0.0))
+		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean + 0.08 + 0.3 * float(f.get("brow_bold", 0.0))
 		for c in range(0, cuts.size(), 2):
 			var ta: float = cuts[c]
 			var tb: float = cuts[c + 1]

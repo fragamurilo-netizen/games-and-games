@@ -1776,6 +1776,30 @@ static func _morphology(f: Dictionary, seed_value: int, look: Dictionary) -> voi
 	# Pescoço de lutador: grosso nos pesados, mais fino nos leves e nas mulheres
 	var neck_t: float = (0.6 + 0.07 * wt) if fem else (0.72 + 0.17 * wt)
 	f["neck_w"] = clampf(lerpf(float(f["neck_w"]), neck_t + g.call(0.03), 0.65), 0.52 if fem else 0.62, 0.68 if fem else 1.0)
+	# 1.28.1: traços com tamanho próprio (antes todo mundo tinha olho, nariz e boca quase do mesmo
+	# tamanho e o que mudava era o cabelo) e cabeça de tamanho próprio no quadro. Sorteios depois
+	# dos de cima: o que já existia nesta função não muda.
+	f["nose_len"] = clampf(float(f["nose_len"]) * (1.0 + g.call(0.07)), 0.22, 0.4)
+	f["nose_w"] = float(f["nose_w"]) * clampf(1.0 + g.call(0.09), 0.8, 1.25)
+	f["mouth_w"] = float(f["mouth_w"]) * clampf(1.0 + g.call(0.07), 0.84, 1.18)
+	f["eye_w"] = float(f["eye_w"]) * clampf(1.0 + g.call(0.05), 0.9, 1.12)
+	f["eye_dx"] = clampf(float(f["eye_dx"]) + g.call(0.018), 0.38, 0.5)
+	f["brow_gap"] = clampf(float(f["brow_gap"]) + g.call(0.018), 0.14, 0.26)
+	f["mouth_y"] = clampf(float(f["mouth_y"]) + g.call(0.014), 0.53, 0.64)
+	f["lip_u"] = float(f["lip_u"]) * clampf(1.0 + g.call(0.12), 0.75, 1.3)
+	f["lip_l"] = float(f["lip_l"]) * clampf(1.0 + g.call(0.12), 0.75, 1.3)
+	f["ear"] = float(f["ear"]) * clampf(1.0 + g.call(0.06), 0.88, 1.14)
+	# Cabeça em relação aos ombros: pesado tem cabeça menor no quadro (ombro e pescoço maiores)
+	f["head_k"] = clampf(1.0 - 0.05 * wt + g.call(0.035), 0.88, 1.08)
+	if fem:
+		# Delas: rosto um pouco mais estreito, olho mais aberto e cabeça menor no quadro (o rosto
+		# largo de olho miúdo é o que dava o ar de "cabeçuda")
+		f["fw"] = float(f["fw"]) * 0.965
+		f["eye_h"] = float(f["eye_h"]) * 1.08
+		f["head_k"] = float(f["head_k"]) * 0.96
+	f["fw"] = maxf(float(f["fw"]), float(f["fh"]) * 0.662)
+	f["nose_len"] = minf(float(f["nose_len"]), float(f["mouth_y"]) - 0.16)
+	f["eye_w"] = minf(float(f["eye_w"]), float(f["eye_dx"]) - 0.02)
 
 
 ## Formato do rosto, num sorteio próprio (o resto da pessoa não muda): oval, comprido, redondo,
