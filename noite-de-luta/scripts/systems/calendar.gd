@@ -96,9 +96,19 @@ static func _lgc(w: GameWorld, wk: int) -> void:
 		var e := _new_event(w, wk, 2, Org.event_name(w, wk), String(c[0]), String(c[1]), 11 if Org.is_ppv_week(wk) else 10)
 		e.ppv = Org.is_ppv_week(wk)
 		return
-	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras.
-	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk), String(c[0]), String(c[1]), 12 if wk % 4 == 0 else 11)
-	e2.ppv = wk % 4 == 0
+	# Recesso de fim de ano: o UFC não faz evento entre o Natal e o Ano-Novo.
+	if Vida.holiday(wk):
+		return
+	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras. As datas
+	# fixas do ano (Semana Internacional em Las Vegas, Abu Dhabi, Nova York) são numeradas; quase
+	# metade das Fight Nights é na casa, em Las Vegas.
+	var fx := Vida.fixed_of(wk)
+	var ppv := wk % 4 == 0 or (not fx.is_empty() and bool(fx[6]))
+	var sede := Vida.ufc_city(w, wk, ppv)
+	if not sede.is_empty():
+		c = sede
+	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk, ppv), String(c[0]), String(c[1]), 12 if ppv else 11)
+	e2.ppv = ppv
 
 
 ## Onde o circuito continental monta a noite: quase sempre nos mercados grandes da região (o
@@ -143,6 +153,19 @@ static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
 		if home != "" and w.rng.randf() < 0.5:
 			nat = home
 	var city := _city(w, nat)
+	# Os países grandes do MMA têm as promoções deles, numeradas há anos e quase sempre na sede
+	# (sorteio próprio: o sorteio do mundo anda igual).
+	var promos: Array = (DataDB.mma().get("national_promos", {}) as Dictionary).get(nat, [])
+	if not promos.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([w.seed, wk, nat, city, "promo"])
+		var pr: Array = promos[r.randi_range(0, promos.size() - 1)]
+		if r.randf() < 0.65:
+			city = String(pr[1])
+		var pkey := String(pr[0])
+		var pn := _next_num(w, pkey, int(pr[3]) + int(floor(float(wk) * 0.25)) - 1)
+		_new_event(w, wk, 0, "%s %d" % [pkey, pn], city, nat, 6)
+		return
 	var pats: Array = DataDB.mma()["regional_patterns"]
 	var key := String(pats[abs(hash(city)) % pats.size()]).format({"c": city})
 	var n := _next_num(w, key, start_num(w, "reg", key) + w.rng.randi_range(0, 3))

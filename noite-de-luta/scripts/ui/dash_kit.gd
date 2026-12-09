@@ -254,6 +254,9 @@ static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 
 		var n: Dictionary = w.news[i]
 		if w.week - int(n["week"]) > 6 or rows.size() >= limit:
 			break
+		# O noticiário do mundo mora no Combate; no Início só o que é grande.
+		if String(n.get("kind", "")) in ["noite", "circuito", "anuncio", "ranking", "baixa", "vida"] and not bool(n.get("important", false)):
+			continue
 		rows.append(_news_row(w, n, hats))
 	if rows.is_empty():
 		c.add_child(UIKit.label("Semana calma no mundo do MMA.", "Muted"))

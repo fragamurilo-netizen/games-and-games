@@ -490,6 +490,9 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var tl := _timeline_card(w, f)
 	if tl != null:
 		c.add_child(tl)
+	var bonds := _bonds_card(w, f)
+	if bonds != null:
+		c.add_child(bonds)
 	c.add_child(_fights_block(w, f))
 	c.add_child(_evolution_card(w, f))
 	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f), CareerKit.past_rivals_card(w, f), CareerKit.teams_card(w, f)]:
@@ -498,6 +501,52 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if f.is_pro():
 		c.add_child(_marks_card(w, f))
 		c.add_child(_numbers_card(w, f))
+
+
+## Os laços: equipe e treinador, família no MMA, companheiros e conterrâneos. Cada nome abre a ficha.
+func _bonds_card(w: GameWorld, f: Fighter) -> Control:
+	var rows: Array = []
+	var t := w.team(f.team_id)
+	if t != null and not f.retired:
+		var coach := Vida.head_coach(w, t)
+		var th := UIKit.hbox(UITokens.S2)
+		var tb := TeamBadge.new()
+		tb.team = t
+		tb.custom_minimum_size = Vector2(56, 56)
+		th.add_child(tb)
+		var tv := UIKit.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tv.add_child(UIKit.label(t.name, "H3", true))
+		if coach != "":
+			tv.add_child(UIKit.label("Treinador: %s" % coach, "Small", true))
+		th.add_child(tv)
+		rows.append(th)
+	if f.retired and Vida.path_name(f) != "":
+		rows.append(UIKit.label("Hoje: %s" % Vida.path_name(f).to_lower() + ((" (%s)" % String(f.vida["gym"])) if String(f.vida.get("path", "")) == "academia" and f.vida.has("gym") else ""), "H3", true))
+	var people: Array = []
+	for s: Fighter in Vida.siblings(w, f):
+		people.append([s, "Irmã" if s.is_female() else "Irmão"])
+	for o: Fighter in Vida.teammates(w, f).slice(0, 3):
+		if not Vida.are_siblings(f, o):
+			people.append([o, "Equipe"])
+	for o: Fighter in Vida.countrymen(w, f, 2):
+		people.append([o, Bio.region(f) if Bio.region(f) != "" else "Conterrâneo"])
+	if rows.is_empty() and people.is_empty():
+		return null
+	var card := UIKit.card("Card", UITokens.S2)
+	card.add_child(UIKit.label("Laços", "Section"))
+	for r: Control in rows:
+		card.add_child(r)
+	c_people(w, card, people)
+	return UIKit.card_panel(card)
+
+
+func c_people(w: GameWorld, card: Control, people: Array) -> void:
+	for it: Array in people:
+		var o: Fighter = it[0]
+		var oid := o.id
+		card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("fighter", {"id": oid}), "%s · %s" % [String(it[1]), o.record_text()]))
 
 
 ## A carreira em marcos: a estreia, a primeira derrota, o cinturão, a maior vitória.

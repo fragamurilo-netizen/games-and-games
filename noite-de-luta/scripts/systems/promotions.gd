@@ -49,7 +49,7 @@ const PROFILE := {
 	"dwcs": {"desde": 2017, "sede": "Las Vegas", "lema": "Uma vitória que impressiona vale um contrato"},
 }
 ## Séries regionais: o pedaço fixo do nome decide as regras (ver mma.json › regional_patterns).
-const REGIONAL := [["Fight Night", "unificadas"], ["Arena ", "unificadas"], ["Desafio ", "ringue"], [" Combat", "sem_cotovelo"],
+const REGIONAL := [["Tenka Fighting", "ringue"], ["Shinsei Ring", "ringue"], ["Fight Night", "unificadas"], ["Arena ", "unificadas"], ["Desafio ", "ringue"], [" Combat", "sem_cotovelo"],
 	["Cage Series", "unificadas"], ["Noite de Gala", "ringue"]]
 const PALETTE := ["#2D6CDF", "#D94F30", "#1E9E6A", "#8E44AD", "#E0A100", "#16A3B8", "#C2185B", "#5D6D7E", "#7CB342", "#F4511E"]
 const SHAPES := ["escudo", "losango", "estrela", "circulo", "hexagono"]
@@ -96,9 +96,9 @@ static func apply_name(w: GameWorld) -> void:
 
 
 ## "UFC 341" nas numeradas (a cada quatro semanas) e "UFC Fight Night 263" nas outras.
-static func event_name(w: GameWorld, wk: int) -> String:
+static func event_name(w: GameWorld, wk: int, ppv: bool = false) -> String:
 	var short := top_short()
-	if wk % 4 == 0:
+	if wk % 4 == 0 or ppv:
 		var n := int(w.event_counters.get("UFC_PPV", Calendar.num_at(w, "ufc_ppv", "", wk) - 1)) + 1
 		w.event_counters["UFC_PPV"] = n
 		return "%s %d" % [short, n]
@@ -183,6 +183,16 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if PROFILE.has(k):
 		return PROFILE[k]
+	if k == "reg":
+		# As promoções de cada país (ver `national_promos` em mma.json).
+		var series := _series(ev)
+		for nat: String in DataDB.mma().get("national_promos", {}):
+			if nat.begins_with("_"):
+				continue
+			for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
+				if String(pr[0]) == series:
+					return {"desde": int(pr[2]), "sede": String(pr[1]), "lema": ""}
+		return {}
 	return (DataDB.mma().get("circuits", {}) as Dictionary).get(k, {})
 
 

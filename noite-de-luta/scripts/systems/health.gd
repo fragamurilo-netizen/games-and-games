@@ -51,6 +51,7 @@ const INJURIES := {
 	"distensao": ["Distensão muscular", "musculo", 1, 3, 0],
 	"hernia": ["Hérnia de disco", "coluna", 8, 16, 1],
 	"desidratacao": ["Desidratação", "musculo", 1, 2, 0],
+	"infeccao": ["Infecção de pele", "musculo", 2, 4, 0],
 }
 ## Tratamentos: semanas (fator sobre a previsão), chance de recaída e de sequela, custo e moral.
 const TREATS := {

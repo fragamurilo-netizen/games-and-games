@@ -45,7 +45,7 @@ static func free_from(w: GameWorld, f: Fighter) -> int:
 
 ## Pode lutar na semana `week` (e não tem luta marcada)?
 static func can_fight_on(w: GameWorld, f: Fighter, week: int) -> bool:
-	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week
+	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week and not Vida.blocked(f, week)
 
 
 ## Janela de marcação: as noites fecham o card de três a nove semanas antes.
@@ -151,6 +151,10 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 		return "Os dois precisam ser da mesma categoria."
 	if fa.team_id >= 0 and fa.team_id == fb.team_id:
 		return "Os dois são da mesma academia."
+	if Vida.are_siblings(fa, fb):
+		return "Os dois são irmãos."
+	if Vida.same_clan(fa, fb) and w.rank_of(fa) != 0 and w.rank_of(fb) != 0:
+		return "Os dois são da mesma terra e não aceitam lutar entre si."
 	var last := _last_opp(fa) == fb.id or _last_opp(fb) == fa.id
 	if not last and fa.history.size() < 4 and fb.history.size() < 4:
 		return ""

@@ -191,6 +191,7 @@ static func month(w: GameWorld) -> void:
 					f.team_id = t.id
 					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
+			Vida.on_new_fighter(w, f)
 
 
 ## Parte da safra nova que nasce no país da academia do jogador (o resto vem do mundo todo).
@@ -338,6 +339,7 @@ static func _culture_guess(f: Fighter) -> String:
 static func retire(w: GameWorld, f: Fighter) -> void:
 	f.retired = true
 	f.retired_week = w.week
+	Vida.on_retire(w, f)
 	var was_champ := int(w.champions.get(f.division, -1)) == f.id
 	if was_champ:
 		Org.record_vacate(w, f.division, f, "se aposentou campeão")
