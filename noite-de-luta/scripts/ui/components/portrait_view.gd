@@ -408,8 +408,10 @@ const LIGHT := Vector3(-0.2, -0.8, 0.57)
 const AMBIENT := 0.4
 const KEY := 0.74
 ## Luzes de recorte dos corners: tom de foto (antes saturadas, pintavam cabelo e pescoço de vermelho e azul)
-const RIM_RED := Color(0.86, 0.5, 0.44)
-const RIM_BLUE := Color(0.5, 0.62, 0.86)
+## Luzes de recorte (1.37.0: quase brancas, como as barras de estúdio das fotos oficiais; antes uma
+## vermelha e uma azul de cartaz)
+const RIM_RED := Color(0.9, 0.84, 0.78)
+const RIM_BLUE := Color(0.8, 0.86, 0.94)
 const SHEEN := 1.8
 ## Quanto as sombras de cima (órbitas, embaixo do nariz, do lábio e do queixo) pesam a mais que
 ## na luz de estúdio.
@@ -1167,7 +1169,9 @@ func _fuzz(inner: PackedVector2Array, outer: PackedVector2Array, color_at: Calla
 	var m := _strip(inner, outer, 3, func(p: Vector2, _t: float, w: float) -> Color:
 		var c: Color = color_at.call(p)
 		return Color(c, c.a * (1.0 - w * w)), false)
-	_detail(m, _strip_uvs(inner, outer, 3, "hair_fuzz", 7), "hair_fuzz", 0.6) # inteira, a franja virava purpurina cinza
+	# inteira, a franja virava purpurina cinza (no cabelo escuro, mais fraca ainda)
+	var hk := lerpf(0.55, 1.0, clampf((_f["hair"] as Color).get_luminance() * 3.0, 0.0, 1.0))
+	_detail(m, _strip_uvs(inner, outer, 3, "hair_fuzz", 7), "hair_fuzz", 0.6 * hk)
 
 
 ## Borda crespa em volta de um contorno fechado (bola de cabelo).
@@ -2076,8 +2080,9 @@ func _skin_torso_col(p: Vector2) -> Color:
 		var b := Vector2(_hc.x + sx * _nwt * 0.16, _ynotch - s * 0.004)
 		var d := _seg_dist(p, a, b)
 		var inner := signf((b - a).cross(p - a)) * sx
-		lum += ms * _g(d, s * 0.012) * (1.0 if sx < 0 else 0.5)
-		lum -= ms * 0.8 * _g(d - s * 0.018, s * 0.01) * (1.0 if inner < 0 else 0.0)
+		# (1.37.0: músculo largo e macio; estreito, virava duas linhas claras no pescoço)
+		lum += ms * 0.75 * _g(d, s * 0.022) * (1.0 if sx < 0 else 0.5)
+		lum -= ms * 0.7 * _g(d - s * 0.026, s * 0.016) * (1.0 if inner < 0 else 0.0)
 	# Pomo de adão
 	if age >= 17 and not bool(f.get("fem", false)):
 		var ay := _chin_y + s * 0.055
@@ -2656,13 +2661,14 @@ func _stage_background() -> void:
 	var shader := func(p: Vector2) -> Color:
 		var u := (p.x - r.position.x) / r.size.x
 		var v := (p.y - r.position.y) / r.size.y
-		var col := Color(0.05, 0.05, 0.058)
-		var du := (p.x - spot.x + r.size.x * 0.22) / (r.size.x * 0.54)
-		var haze := 0.44 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
-		col = col.lerp(Color(0.43, 0.54, 0.65), haze)
-		col = col.lerp(RIM_RED.darkened(0.55), 0.16 * (1.0 - smoothstep(0.0, 0.32, u)) * (1.0 - v * 0.6))
-		col = col.lerp(RIM_BLUE.darkened(0.55), 0.16 * smoothstep(0.68, 1.0, u) * (1.0 - v * 0.6))
-		return col.darkened(0.35 * smoothstep(0.55, 1.0, v))
+		# Fundo de estúdio (1.37.0): quase preto e neutro, com um halo cinza atrás da cabeça e os
+		# cantos caindo no preto (o azulado de antes parecia ilustração)
+		var col := Color(0.035, 0.035, 0.04)
+		var du := (p.x - spot.x + r.size.x * 0.22) / (r.size.x * 0.6)
+		var haze := 0.3 * exp(-du * du * 1.4) * pow(clampf(1.0 - v, 0.0, 1.0), 1.2)
+		col = col.lerp(Color(0.36, 0.37, 0.4), haze)
+		var cu := (u - 0.5) * 2.0
+		return col.darkened(0.3 * smoothstep(0.55, 1.0, v) + 0.25 * smoothstep(0.5, 1.0, absf(cu)))
 	_rect_mesh(r, 8 if _s < 120.0 else 14, 8 if _s < 120.0 else 14, shader)
 	if _s < 70.0:
 		return
@@ -2932,6 +2938,9 @@ func _bare_col(p: Vector2) -> Color:
 	var lum := AMBIENT + KEY * diff
 	# O refletor fica em cima: o peito escurece para baixo
 	lum -= 0.3 * smoothstep(0.0, 0.4, Y)
+	# 1.37.0: luz de foto oficial, da frente: o tronco cai para os lados antes do recorte (chapado,
+	# o peito ficava mais claro que o rosto)
+	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
 	# Alto do trapézio e do peitoral pegam a luz
 	lum += 0.13 * trap * mus
 	if not fem:
@@ -2975,7 +2984,7 @@ func _bare_col(p: Vector2) -> Color:
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
 	# Recorte dos corners nas laterais dos ombros e dos braços
-	col = _rim_add(col, sx, 0.5 * smoothstep(0.84, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.6))
+	col = _rim_add(col, sx, 0.72 * smoothstep(0.86, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
 	return neck.lerp(col, w_body)
 
 
@@ -3706,7 +3715,11 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				# Desgrenhada: pelos longos apontando para todo lado
 				dir = dir.rotated(r.randf_range(-1.2, 1.2))
 				ln *= r.randf_range(1.3, 2.0)
-			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.3, 0.62) * _brow_k), wline, true)
+			# Pelo que afina na ponta (1.37.0: o traço reto de tinta deixava a sobrancelha desenhada)
+			var hc := col.darkened(r.randf_range(0.0, 0.2))
+			var ha := r.randf_range(0.3, 0.62) * _brow_k
+			var e := p + dir.normalized() * ln
+			_r_polyline_colors(PackedVector2Array([p, p.lerp(e, 0.55), e]), PackedColorArray([Color(hc, ha * 0.8), Color(hc, ha), Color(hc, ha * 0.15)]), wline, true)
 		var n := int(110 * dens * clampf(_det, 0.4, 1.6))
 		for k in n:
 			hair_at.call(rng)
@@ -4478,8 +4491,10 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 		return
 	var patchy := minf(1.0, _beard_patchiness(P) * 1.6)
 	# Muitos fios finos: poucos e grossos davam barba de pontinhos
-	var n := int((1100 if tx == 0 else 720 + ln * 700.0) * clampf(_det, 0.35, 1.8) * (0.6 + op * 0.6) * (1.0 + patchy * 0.4))
-	var w := maxf(0.4, _s * 0.0024)
+	# (1.37.0: mais fios e mais finos, cada um sumindo na ponta: de longe a barba vira massa de pelo,
+	# de perto cada fio aparece, como numa foto; antes eram tracinhos de tinta iguais)
+	var n := int((1700 if tx == 0 else 1100 + ln * 1000.0) * clampf(_det, 0.35, 1.8) * (0.6 + op * 0.6) * (1.0 + patchy * 0.4))
+	var w := maxf(0.4, _s * 0.0019)
 	# Estilos de contorno marcado espalham menos: o fio não "vaza" para fora do desenho
 	var jit := _fw * lerpf(0.045, 0.014, float(P["sh"]))
 	for k in n:
@@ -4497,8 +4512,10 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			continue
 		if tx == 0:
 			# Pelos curtos: tracinhos finos e claros, não pontos grossos
-			var dd := Vector2(rng.randf_range(-0.3, 0.3) + qp.x * 0.25, 1.0).normalized() * _s * rng.randf_range(0.0035, 0.0075)
-			_r_line(p, p + dd, Color(col.darkened(0.22), rng.randf_range(0.28, 0.52) * (0.5 + op)), maxf(0.45, _s * 0.0019), true)
+			var dd := Vector2(rng.randf_range(-0.3, 0.3) + qp.x * 0.25, 1.0).normalized() * _s * rng.randf_range(0.0025, 0.0055)
+			var sa := rng.randf_range(0.22, 0.45) * (0.5 + op)
+			var sc := col.darkened(0.22)
+			_r_polyline_colors(PackedVector2Array([p, p + dd * 0.5, p + dd]), PackedColorArray([Color(sc, sa), Color(sc, sa * 0.8), Color(sc, 0.0)]), maxf(0.4, _s * 0.0015), true)
 			continue
 		var u := qp.x
 		var v := qp.y
@@ -4521,7 +4538,9 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			bend *= 0.4
 			tip = p + dir * length + bend * 0.4
 		var light := rng.randf() < 0.4
-		var c := col.lightened(rng.randf_range(0.05, 0.2)) if light else col.darkened(rng.randf_range(0.05, 0.25))
+		var c := _hl(col, rng.randf_range(0.05, 0.2)) if light else col.darkened(rng.randf_range(0.05, 0.25))
+		# o lado da luz (esquerda) brilha um pouco mais
+		c = c.lerp(_hl(col, 0.3), 0.25 * clampf(-u, 0.0, 1.0))
 		var mid := p + dir * length * 0.5 + bend
 		var a := rng.randf_range(0.3, 0.62) * op * (0.45 + 0.55 * minf(dp, maxf(dt, 0.2)))
 		if float(P.get("cr", 0.0)) > 0.0:
@@ -4530,7 +4549,7 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			var a0 := rng.randf() * TAU
 			_r_arc(p + dir * r, r, a0, a0 + PI * 1.15, 6, Color(c, minf(1.0, a * 1.2)), w, true)
 			continue
-		_r_polyline(PackedVector2Array([p, mid, tip]), Color(c, a), w * 0.85, true)
+		_r_polyline_colors(PackedVector2Array([p, mid, tip]), PackedColorArray([Color(c, a * 0.7), Color(c, a), Color(c, a * 0.1)]), w * 0.85, true)
 
 
 ## Trança pendurada no queixo (cavanhaque ou barba longa trançada).
@@ -5314,7 +5333,9 @@ func _blob(center: Vector2, rx: float, ry: float, gloss: float, lumpy: float, se
 ## Textura de fios planos sobre a última bola de cabelo (_blob).
 func _blob_detail(name: String, alpha: float = 1.0) -> void:
 	if _s >= DETAIL_MIN and _blob_m.size() == 3:
-		_detail(_blob_m, _planar_uvs(_blob_m[1], name, DETAIL_DENS, _detail_off(5)), name, alpha)
+		# Cabelo escuro: textura mais fraca (com o recorte claro da borda, virava purpurina cinza)
+		var hk := lerpf(0.5, 1.0, clampf((_f["hair"] as Color).get_luminance() * 3.0, 0.0, 1.0))
+		_detail(_blob_m, _planar_uvs(_blob_m[1], name, DETAIL_DENS, _detail_off(5)), name, alpha * hk)
 
 
 func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: float) -> void:
