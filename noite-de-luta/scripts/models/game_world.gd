@@ -24,6 +24,9 @@ var news: Array = []
 var champions: Dictionary = {}
 ## Ranking de cada categoria: ids do melhor para o pior (refeito toda semana).
 var rankings: Dictionary = {}
+## O topo do ranking como estava na semana anterior (para "Subiu 2", "Desceu 1", "Novo").
+var rank_prev: Dictionary = {}
+var rank_week: int = -1
 var user_team_id: int = -1
 ## Candidatos a staff no mercado: [{id, name, role, quality, age, wage, nation}]
 var staff_market: Array = []
@@ -302,7 +305,7 @@ func to_dict() -> Dictionary:
 		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
 		"dec": decisions, "decq": decision_seq, "attr_v": attr_v}
@@ -371,6 +374,9 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.tv = d.get("tv", {})
 	w.tv_offers = d.get("tv_offers", [])
 	w.belt_wait = d.get("belt_wait", {})
+	for k in (d.get("rprev", {}) as Dictionary):
+		w.rank_prev[String(k)] = (d["rprev"][k] as Array).map(func(v): return int(v))
+	w.rank_week = int(d.get("rweek", -1))
 	w.inbox = d.get("inbox", [])
 	w.inbox_seq = int(d.get("inbox_seq", 0))
 	w.inbox_news_week = int(d.get("inbox_nw", w.week))

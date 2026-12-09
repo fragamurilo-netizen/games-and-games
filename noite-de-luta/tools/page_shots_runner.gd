@@ -7,6 +7,8 @@ extends Node
 var out_dir := "user://shots"
 var prefix := ""
 var _only: Array = []
+## --pages=N: quantas telas rolar em cada página (padrão: o que cada página pede).
+var _pages := 0
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func _snap(name: String) -> void:
 func _page(name: String, max_pages: int = 4) -> void:
 	if not _only.is_empty() and not _only.has(name):
 		return
+	if _pages > 0:
+		max_pages = _pages
 	await _frames(4)
 	var cur := UIManager.current()
 	if cur == null:
@@ -60,6 +64,10 @@ func _run() -> void:
 			in_path = a.substr(5)
 		if a.begins_with("--only="):
 			_only = Array(a.substr(7).split(","))
+		if a == "--tablet":
+			UILayout.force_tablet = true
+		if a.begins_with("--pages="):
+			_pages = int(a.substr(8))
 	var raw := FileAccess.get_file_as_string(in_path)
 	if raw.find("\n") > 0 and raw.find("\n") < 400:
 		raw = raw.substr(raw.find("\n") + 1)
