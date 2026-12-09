@@ -50,6 +50,10 @@
 
 **Verificação até aqui.** Só `check_scripts` (261 scripts, 0 erros) e as folhas de corpo. Nada testado em celular de verdade.
 
+## Rodada 47 de 09/12/2026 — Noite de Luta 1.28.4 (versionCode 57): sem cabeçudos nem cabeças miúdas, mais textura
+
+**Pedido do dono.** "Melhorar ainda mais, melhor textura no cabelo pele e barba, melhor rostos e ainda tem cabeçudos ou mini cabeças" (com prints de lutadoras dos EUA e do Brasil). Cache 22. Tamanho da cabeça no quadro varia bem menos (`head_k` 0,96 a 1,03, antes 0,88 a 1,08: os dois extremos lado a lado é que davam "cabeçudo" e "cabeça miúda"); nelas ×0,985 em vez de ×0,96. Delas: pescoço de atleta (`neck_w` +0,06, 0,6 a 0,7; `_neck_cap` 1,0) e ombro no mínimo `s*0,44` (`_body_setup`): a cabeça não fica grande em cima de pescoço fino e ombro estreito. Textura: poros e granulado mais fortes (`ka*1,2`) e uma segunda passada de poros por cima da luz (`FaceShade.paint` alisava as partes claras), fio de cabelo mais visível (`_fiber_surface` 0,34, detalhe da calota 0,3, mechas longas 0,32/0,4), barba com mais fio (0,42 e detalhes 0,5). Tranças nelas com peso menor (240/241/242/244): saíam demais. Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 10 semanas sem erro.
+
 ## Rodada 46 de 09/12/2026 — Noite de Luta 1.28.3 (versionCode 56): rosto menos de desenho
 
 **Pedido do dono.** "Conseguimos melhorar os rostos tbm?". Só luz e desenho (`face_shade.gd`, `portrait_view.gd`), cache 21. Órbita mais funda (`_relief`, 0,26 + 0,08·fundura; mais leve nelas) e arco da sobrancelha um pouco mais alto: o olho não boia mais na pele lisa. Flanco do nariz mais gradual (expoente 1,9, largura ×1,12) e sombra projetada mais fraca (`cast_k` 0,62): o lado do nariz não vira mais dobra de papel. A luz de recorte some embaixo da mandíbula, a borda da sombra e o contorno do rosto pesam menos ali: acabou o contorno claro de adesivo. Olho um pouco mais aberto (`upper_open` até 1,07 do raio da íris), poros um pouco mais visíveis. Sobrancelha delas: sem o reforço dos homens, segunda passada leve (0,2) e `brow_bold` até 0,15.
