@@ -102,14 +102,14 @@ static func _weights(w: GameWorld, f: Fighter, age: int) -> Dictionary:
 	var grap := maxf(f.a("finalizacao"), f.a("por_baixo"))
 	if not f.vida.has("bb") and age >= 21 and (f.base in ["bjj", "nogi", "luta_livre", "judo", "karate", "kyokushin", "taekwondo"] or grap >= 66.0):
 		out["faixa"] = 0.7
-	out["luto"] = 0.3
+	out["luto"] = 0.22
 	var bad := Persona.has(f, "encrenqueiro") or Persona.hothead(f)
-	out["policia"] = 0.9 if bad else 0.06
+	out["policia"] = 0.5 if bad else 0.03
 	out["polemica"] = 0.9 if (Persona.has(f, "falastrao") or Persona.has(f, "showman") or Persona.has(f, "encrenqueiro")) else 0.15
 	if f.popularity >= 12.0:
 		out["viral"] = 0.45 + (0.5 if Persona.has(f, "showman") else 0.0)
 	out["social"] = 0.7 if (Persona.has(f, "humilde") or Persona.has(f, "disciplinado")) else 0.25
-	out["infeccao"] = 0.25
+	out["infeccao"] = 0.15
 	if f.level() >= 58 and f.bout_id < 0:
 		out["fora"] = 0.55
 	if f.popularity >= 42.0:
@@ -265,9 +265,12 @@ static func _police(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 		t = _pick(r, ["Foi parado em alta velocidade e perdeu a carteira de motorista.",
 			"Foi multado por dirigir sem habilitação. O caso virou piada nas redes."])
 	if f.is_female():
-		t = t.replace("detido", "detida").replace("liberado", "liberada")
+		t = t.replace("detido", "detida").replace("liberado", "liberada").replace("multado", "multada").replace("parado", "parada")
 	Repute.add(w, f, -9.0 if fight else -4.0, -3.0 if fight else -1.0, "polícia")
-	record(w, f, "policia", "Na delegacia", t, "bad", fight)
+	if fight:
+		record(w, f, "policia", "Na delegacia", t, "bad", true)
+	else:
+		record(w, f, "transito", "No trânsito", t, "bad")
 	if not fight:
 		return
 	var weeks := r.randi_range(4, 9)
@@ -609,7 +612,7 @@ static func _coaches(w: GameWorld) -> void:
 		if w.week - f.retired_week > 260 or f.level() < 55:
 			continue
 		var role := _role_for(f)
-		var q := clampf(f.level() * 0.85 + f.a("qi") * 0.15 + f.titles_won * 4.0, 30.0, 92.0)
+		var q := clampf(f.level() * 0.8 + f.a("qi") * 0.15 + f.titles_won * 3.0, 30.0, 86.0)
 		var r := _rng(w, f.id, "tecnico")
 		var s := StaffMarket.make(w, role, q, r)
 		s["name"] = f.display_name()
@@ -638,13 +641,14 @@ static func _role_for(f: Fighter) -> String:
 	return "striking"
 
 
-## O comentarista mais conhecido (para as prévias do Combate).
+## Um dos comentaristas mais conhecidos (a bancada reveza nas prévias do Combate).
 static func pundit(w: GameWorld) -> Fighter:
-	var best: Fighter = null
-	for f: Fighter in w.fighters.values():
-		if f.retired and String(f.vida.get("path", "")) == "comentarista" and (best == null or f.popularity > best.popularity):
-			best = f
-	return best
+	var lst: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.retired and String(f.vida.get("path", "")) == "comentarista")
+	if lst.is_empty():
+		return null
+	lst.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity or (a.popularity == b.popularity and a.id < b.id))
+	lst = lst.slice(0, 4)
+	return lst[absi(hash([w.seed, w.week, "bancada"])) % lst.size()]
 
 
 # --- Calendário de verdade --------------------------------------------------------------------

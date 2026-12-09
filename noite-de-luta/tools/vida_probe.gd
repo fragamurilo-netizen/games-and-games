@@ -39,7 +39,7 @@ func _initialize() -> void:
 		for ed: Dictionary in Combate.editions(w):
 			if int(ed["wk"]) == w.week:
 				for a: Dictionary in ed["a"]:
-					if String(a["k"]) == "vida" or (String(a["k"]) == "previa" and String(a["p"]).contains("comentarista")):
+					if String(a["k"]) == "vida" or (String(a["k"]) == "previa" and str(a["p"]).contains("comentarista")):
 						arts[String(a["t"])] = String(a["l"]) if String(a["k"]) == "vida" else String(a["p"][-1])
 	var kinds := {}
 	var paths := {}

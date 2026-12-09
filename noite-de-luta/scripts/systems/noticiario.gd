@@ -97,9 +97,9 @@ static func _outside(w: GameWorld) -> void:
 			if bs.is_empty():
 				continue
 			var main: Bout = bs[0]
-			var t := "Fora do UFC, %s em %s: %s." % [ev.name, ev.city, _line(w, main)]
+			var t := "Fora do %s, %s em %s: %s." % [w.league_short(), ev.name, ev.city, _line(w, main)]
 			if main.belt != "" or main.title:
-				t = "Fora do UFC, %s em %s, valendo o cinturão: %s." % [ev.name, ev.city, _line(w, main)]
+				t = "Fora do %s, %s em %s, valendo o cinturão: %s." % [w.league_short(), ev.name, ev.city, _line(w, main)]
 			w.add_news("circuito", t, [main.a, main.b])
 		elif ev.tier == 0:
 			for bid: int in ev.bouts:

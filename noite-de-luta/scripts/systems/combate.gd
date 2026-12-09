@@ -587,7 +587,10 @@ static func _life(w: GameWorld) -> Variant:
 			paras.append("Enquanto não houver acordo, a categoria anda sem ele.")
 		"policia":
 			paras.append("A comissão atlética abriu processo e a suspensão pode tirar %s do próximo evento." % f.short_name())
-	var art := _art("vida", best_s, String(LIFE_TITLES[k]) % f.display_name(), String(best[2]), paras, [f.id])
+	var ttl := String(LIFE_TITLES[k]) % f.display_name()
+	if k == "boxe_res":
+		ttl = ("%s vence no boxe" if String((f.vida.get("box", {}) as Dictionary).get("res", "")) == "V" else "%s perde no boxe") % f.display_name()
+	var art := _art("vida", best_s, ttl, String(best[2]), paras, [f.id])
 	return art
 
 
