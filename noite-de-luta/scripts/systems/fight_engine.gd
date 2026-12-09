@@ -63,16 +63,18 @@ const CATCHABLE := ["chute_corpo", "chute_alto", "chute_frontal", "chute_girator
 ## Golpes de cotovelo (proibidos onde a regra não deixa).
 const ELBOWS := ["cotovelada", "cotovelada_giratoria", "cotovelada_ascendente"]
 ## Peso de cada golpe por distância (0 longa, 1 média, 2 curta).
+## 1.52.0: mais perto do MMA de verdade (o jab é o golpe mais usado, o chute baixo e o chute na
+## panturrilha aparecem bem mais; o gancho é de meia e curta distância). Ver tools/fight_pace_probe.gd.
 const POOL := [
-	{"jab": 3.0, "direto": 2.0, "chute_baixo": 1.8, "chute_corpo": 1.4, "chute_alto": 0.5, "chute_frontal": 0.8,
-		"chute_panturrilha": 0.5, "chute_obliquo": 0.2, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
+	{"jab": 4.4, "direto": 1.6, "chute_baixo": 2.1, "chute_corpo": 1.25, "chute_alto": 0.45, "chute_frontal": 0.9,
+		"chute_panturrilha": 1.0, "chute_obliquo": 0.25, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
 		"chute_lateral": 0.12, "chute_machado": 0.03, "chute_troca": 0.35, "chute_frontal_rosto": 0.03,
-		"chute_pergunta": 0.05, "chute_interno": 0.35, "chute_meia_lua": 0.02, "chute_voador": 0.012},
-	{"jab": 2.2, "direto": 2.2, "gancho": 2.0, "uppercut": 0.5, "overhand": 0.8, "chute_baixo": 1.0, "chute_corpo": 0.8, "chute_alto": 0.25,
-		"chute_panturrilha": 0.5, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
-		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.9, "chute_troca": 0.3,
-		"chute_pergunta": 0.04, "chute_interno": 0.3, "chute_meia_lua": 0.02, "chute_voador": 0.01},
-	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05, "gancho_tras": 1.2,
+		"chute_pergunta": 0.05, "chute_interno": 0.4, "chute_meia_lua": 0.02, "chute_voador": 0.012},
+	{"jab": 3.1, "direto": 2.0, "gancho": 1.5, "uppercut": 0.45, "overhand": 0.6, "chute_baixo": 1.35, "chute_corpo": 0.8, "chute_alto": 0.25,
+		"chute_panturrilha": 0.85, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
+		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.7, "chute_troca": 0.3,
+		"chute_pergunta": 0.04, "chute_interno": 0.32, "chute_meia_lua": 0.02, "chute_voador": 0.01},
+	{"gancho": 2.1, "uppercut": 1.5, "direto": 1.0, "jab": 0.9, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05, "gancho_tras": 1.1,
 		"cotovelada_ascendente": 0.3, "joelhada_coxa": 0.2},
 ]
 ## Combinações de academia: depois de cada golpe, o que costuma vir em seguida (peso que multiplica
@@ -80,8 +82,8 @@ const POOL := [
 ## chute baixo (a escola holandesa) e o chute raramente é seguido de mais nada. O que não está na
 ## lista ainda pode sair, com peso baixo.
 const FOLLOW := {
-	"jab": {"direto": 3.2, "jab": 1.2, "gancho": 1.0, "chute_baixo": 0.8, "chute_corpo": 0.6, "uppercut": 0.4, "overhand": 0.7, "chute_panturrilha": 0.6},
-	"direto": {"gancho": 3.0, "chute_baixo": 1.6, "uppercut": 0.9, "jab": 0.5, "chute_corpo": 0.9, "chute_alto": 0.5},
+	"jab": {"direto": 3.2, "jab": 1.7, "gancho": 0.9, "chute_baixo": 0.9, "chute_corpo": 0.6, "uppercut": 0.4, "overhand": 0.7, "chute_panturrilha": 0.8},
+	"direto": {"gancho": 2.5, "chute_baixo": 1.9, "uppercut": 0.9, "jab": 0.6, "chute_corpo": 0.9, "chute_alto": 0.5},
 	"gancho": {"direto": 1.8, "chute_baixo": 2.2, "uppercut": 1.2, "gancho": 0.6, "chute_corpo": 0.5, "gancho_tras": 1.4},
 	"gancho_tras": {"gancho": 2.2, "chute_baixo": 1.4, "uppercut": 0.8},
 	"chute_troca": {"direto": 1.2, "jab": 0.8},
@@ -681,6 +683,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	var zone: String = sp["zone"]
 	if kind in ["gancho", "direto", "gancho_tras"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
 		zone = "body"
+	elif kind == "jab" and rng.randf() < (0.3 if int(plans[att]["alvo"]) == 2 else 0.06) + 0.1 * _tr(att, "body"):
+		# Jab na linha da cintura: mede, baixa a guarda do outro e abre a cabeça para depois.
+		zone = "body"
 	elif kind in ["gancho", "direto", "uppercut"] and rng.randf() < 0.3 * _tr(att, "body"):
 		zone = "body"
 	if kind == "joelhada" and rng.randf() < 0.35:
@@ -804,7 +809,9 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 	if rng.randf() < rock_p:
 		# Perda de consciência depende do choque, do queixo e do dano acumulado.
 		# Coragem não protege o cérebro; continua influindo na recuperação e resistência.
-		var ko_p := clampf((shock - 1.0) * 0.45 + float(s[d]["rock"]) * 0.14, 0.0, 0.6)
+		# 1.52.0: a luta passa mais tempo em pé (mais golpes); o apagão ficou um pouco mais raro para
+		# a divisão de resultados continuar perto do MMA de verdade.
+		var ko_p := clampf((shock - 1.0) * 0.38 + float(s[d]["rock"]) * 0.12, 0.0, 0.6)
 		if rng.randf() < ko_p:
 			_finish(att, "KO", "nocaute (%s)" % _strike_name(kind, false, att), _ko_scene(att, kind, shock))
 			_log(att, "fim", _ko_text(att, kind))
@@ -1102,8 +1109,8 @@ func _watch_ground(dt: float, active: bool) -> void:
 		ground_warned = false
 		return
 	ground_idle += dt
-	var patience := 35.0 / ref_stop
-	if ground_warned and ground_idle >= patience + 18.0:
+	var patience := 30.0 / ref_stop
+	if ground_warned and ground_idle >= patience + 14.0:
 		pos = "solto"
 		top = -1
 		gpos = ""
@@ -1123,7 +1130,7 @@ func _tick_ground(dt: float) -> void:
 	var rs: Array = round_stats.back()
 	rs[tp]["ctrl"] += dt
 	s[tp]["total"]["ctrl"] += dt
-	var p_top := 0.6 + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
+	var p_top := 0.56 + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
 	if rng.randf() < p_top:
 		match int(plans[tp]["por_cima"]):
 			0:
@@ -1174,6 +1181,19 @@ func _tick_ground(dt: float) -> void:
 					_recover(bt)
 	_spend(tp, 0.003)
 	_spend(bt, 0.005)
+	# 1.52.0: embaralhada. No MMA de verdade quase ninguém passa minutos preso por baixo: a cada
+	# trecho a posição pode se perder e os dois voltam em pé (mais na guarda, perto da grade e com o
+	# de baixo inteiro; menos contra quem sabe cavalgar).
+	if pos == "chao" and not finished:
+		var esc := 0.05 + (0.05 if gpos in ["guarda", "meia"] else 0.0) + (0.03 if cage else 0.0)
+		esc *= clampf(0.5 + float(s[bt]["st"]) * 0.7, 0.45, 1.2)
+		esc = maxf(0.01, esc - 0.03 * _tr(tp, "ride") + 0.03 * _tr(bt, "scramble"))
+		if rng.randf() < esc:
+			pos = "solto"
+			dist = 1
+			_beat("levanta", bt)
+			if narrate and commentary_rng.randf() < 0.6:
+				_log(bt, "info", _say(["{a} embaralha e volta a ficar de pé.", "Na troca de posição, {a} se levanta.", "{a} usa a grade e fica de pé."], bt))
 
 
 func _gnp(tp: int) -> void:
@@ -1279,7 +1299,7 @@ func _advance(tp: int) -> void:
 func _get_up(bt: int) -> void:
 	var tp := 1 - bt
 	var pen: float = {"guarda": 0.05, "meia": 0.0, "lateral": -0.08, "montada": -0.13, "costas": -0.1}.get(gpos, 0.0)
-	var p := 0.22 + (_at(bt, "por_baixo") * 0.4 + _at(bt, "forca") * 0.3 + _at(bt, "velocidade") * 0.3 - _at(tp, "por_cima") * 0.7 - _at(tp, "forca") * 0.3) / 120.0 + pen
+	var p := 0.33 + (_at(bt, "por_baixo") * 0.4 + _at(bt, "forca") * 0.3 + _at(bt, "velocidade") * 0.3 - _at(tp, "por_cima") * 0.7 - _at(tp, "forca") * 0.3) / 120.0 + pen
 	p += 0.06 * _tr(bt, "scramble") - 0.05 * _tr(tp, "ride")
 	_spend(bt, 0.012)
 	if rng.randf() < clampf(p, 0.04, 0.75):
@@ -1392,7 +1412,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	# O atacante também precisa sustentar a pegada. Dois exaustos não equivalem
 	# a um atacante descansado finalizando um defensor sem fôlego.
 	var squeeze_fatigue := 1.0 - float(s[i]["st"])
-	var p_lock := clampf(0.17 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
+	var p_lock := clampf(0.19 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
 		_beat("fin", i, {"sub": sid, "lock": false, "chain": depth})
