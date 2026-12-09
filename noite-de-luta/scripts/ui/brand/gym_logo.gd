@@ -12,15 +12,21 @@ extends RefCounted
 ## símbolo em 100x100 (os simétricos guardam só a metade da esquerda e saem espelhados).
 
 ## Os símbolos, na ordem dos botões da criação.
+## Os novos entram no fim (o save guarda o índice em `Team.logo_icon`).
 const ICONS := ["lobo", "leao", "aguia", "cobra", "touro", "urso", "tubarao", "escorpiao", "felino", "punho", "elmo",
-	"kabuto", "coroa", "raio", "montanha", "fenix"]
+	"kabuto", "coroa", "raio", "montanha", "fenix", "dragao", "bulldog", "espadas", "tigre"]
 const ICON_NAMES := {"lobo": "Lobo", "leao": "Leão", "aguia": "Águia", "cobra": "Cobra", "touro": "Touro", "urso": "Urso",
 	"tubarao": "Tubarão", "escorpiao": "Escorpião", "felino": "Onça", "punho": "Luva", "elmo": "Elmo", "kabuto": "Samurai",
-	"coroa": "Coroa", "raio": "Raio", "montanha": "Montanha", "fenix": "Fênix"}
+	"coroa": "Coroa", "raio": "Raio", "montanha": "Montanha", "fenix": "Fênix", "dragao": "Dragão", "bulldog": "Buldogue",
+	"espadas": "Espadas", "tigre": "Tigre"}
 ## As molduras.
-const STYLES := ["selo", "brasao", "mascote", "hexagono", "octogono", "monograma"]
+const STYLES := ["selo", "brasao", "mascote", "hexagono", "octogono", "monograma", "asas"]
 const STYLE_NAMES := {"selo": "Selo", "brasao": "Brasão", "mascote": "Mascote", "hexagono": "Hexágono", "octogono": "Octógono",
-	"monograma": "Monograma"}
+	"monograma": "Monograma", "asas": "Asas"}
+## As molduras de liga, da organização inventada pelo presidente (1.54; ver OrgEmblems): o mesmo
+## `Team.logo_style` escolhe entre elas quando a equipe é uma organização.
+const ORG_STYLES := ["louros", "estrela", "cinturao", "coroa"]
+const ORG_STYLE_NAMES := {"louros": "Louros", "estrela": "Estrela", "cinturao": "Cinturão", "coroa": "Coroa"}
 
 ## O símbolo pelo nome da equipe (como as academias de verdade: o bicho ou a coisa do nome).
 const ICON_WORDS := {
@@ -34,7 +40,11 @@ const ICON_WORDS := {
 	"tubarao": ["tubarão", "tubarao", "shark", "barracuda", "maré", "tide", "saltwater", "harbor", "harbour", "bayou", "gulf", "docklands", "mangue",
 		"pororoca", "akula", "tasman", "maritime"],
 	"escorpiao": ["escorpião", "escorpiao", "scorpion", "skorpion", "badlands", "mesa", "deserto", "desert", "caatinga", "sertão", "red centre", "outback"],
-	"felino": ["pantera", "panther", "jaguar", "onça", "onca", "tigre", "tiger", "lince", "lynx", "rys", "puma", "leopard", "bars", "cerrado", "tigr"],
+	"tigre": ["tigre", "tiger", "tigr", "bengal"],
+	"felino": ["pantera", "panther", "jaguar", "onça", "onca", "jaguatirica", "lince", "lynx", "rys", "puma", "leopard", "bars", "cerrado"],
+	"dragao": ["dragão", "dragao", "dragon", "drakon", "ryu", "wyvern", "serpe", "taniwha"],
+	"bulldog": ["bulldog", "buldogue", "pitbull", "mastiff", "bulldogue", "rottweiler", "black shuck", " dog"],
+	"espadas": ["gladius", "cimitarra", "espada", "sword", "katana", "sabre", "blade", "lâmina", "legião", "legion", "templário", "templar", "cavaleiro", "knight"],
 	"punho": ["punho", "fist", "martelo", "hammer", "molot", "bigorna", "anvil", "iron", "aço", "steel", "forge", "forja", "ferro", "granito", "granite",
 		"brickyard", "steelworks", "rust", "copper", "ironbound", "ironbark", "ironside", "ironbridge", "black country", "grindhouse", "kremen", "punch"],
 	"elmo": ["spartan", "gladius", "coliseu", "legado", "vanguarda", "sentinela", "bastião", "fortaleza", "muralha", "centurião", "legião", "saxon",
@@ -70,10 +80,25 @@ static func icon_for_name(n0: String) -> String:
 	return String(["punho", "lobo", "aguia", "felino", "touro", "elmo", "raio", "leao"][absi(hash(n0)) % 8])
 
 
+## As molduras que a equipe pode usar: as de liga para a organização do presidente.
+static func styles_for(t: Team) -> Array:
+	return ORG_STYLES if t != null and t.kind == "organizacao" else STYLES
+
+
+static func is_league(style: String) -> bool:
+	return ORG_STYLES.has(style)
+
+
+static func style_name(style: String) -> String:
+	return String(ORG_STYLE_NAMES.get(style, STYLE_NAMES.get(style, style)))
+
+
 ## A moldura: a escolhida (`Team.logo_style`) ou a que vem do formato antigo do escudo.
 static func style_of(t: Team) -> String:
 	if t == null:
 		return "brasao"
+	if t.kind == "organizacao":
+		return String(ORG_STYLES[posmod(t.logo_style, ORG_STYLES.size())]) if t.logo_style >= 0 else "louros"
 	if t.logo_style >= 0 and t.logo_style < STYLES.size():
 		return String(STYLES[t.logo_style])
 	return String(["brasao", "monograma", "selo", "octogono", "hexagono", "mascote"][clampi(t.crest_shape, 0, 5)])
@@ -88,13 +113,23 @@ static func palette(c1: Color, c2: Color) -> Dictionary:
 	var m := c2
 	if UIColors.contrast(c2, c1) < 2.2:
 		m = Color("#F4F1EA") if c1.get_luminance() < 0.55 else Color("#18181C")
-	var shade := m.darkened(0.3) if m.get_luminance() > 0.25 else m.lightened(0.28)
+	# Bicho preto: um grafite, para a sombra (mais escura) e a luz aparecerem.
+	if m.get_luminance() < 0.08:
+		m = Color("#3A3B42")
+	var shade := m.darkened(0.3) if m.get_luminance() > 0.25 else m.darkened(0.42)
 	var light := m.lightened(0.55) if m.get_luminance() < 0.8 else Color("#FFFFFF")
 	var acc := Color("#F2B632")
 	if UIColors.contrast(acc, m) < 1.6:
 		acc = Color("#D7263D")
 	var trim := c2 if UIColors.contrast(c2, c1) >= 1.5 else (Color("#F4F1EA") if c1.get_luminance() < 0.55 else Color("#18181C"))
-	return {"c1": c1, "c2": trim, "m": m, "shade": shade, "light": light, "ink": ink, "acc": acc}
+	var deep := shade.darkened(0.35) if m.get_luminance() > 0.25 else m.darkened(0.45)
+	if UIColors.contrast(deep, m) < 1.3:
+		deep = ink.lightened(0.15)
+	var gold := Color("#E7B84A")
+	if UIColors.contrast(gold, c1) < 1.4:
+		gold = Color("#F6E2A0") if c1.get_luminance() < 0.55 else Color("#8A6516")
+	return {"c1": c1, "c2": trim, "m": m, "mid": m.lerp(shade, 0.5), "shade": shade, "deep": deep, "light": light, "ink": ink,
+		"acc": acc, "white": Color("#FFFFFF") if m.get_luminance() < 0.85 else Color("#F2EEE4"), "gold": gold}
 
 
 static func _h(c: Color) -> String:
@@ -110,6 +145,9 @@ static func texture(t: Team, px: int, mode: int = 1) -> Texture2D:
 
 
 static func texture_for(icon: String, style: String, c1: Color, c2: Color, px: int, mode: int = 1) -> Texture2D:
+	if is_league(style):
+		# Moldura de liga: 1,2 de largura por 1 de altura (`px` é a altura).
+		return OrgEmblems.league_texture(icon, style, c1, c2, px)
 	var key := "%s|%s|%s|%s|%d|%d" % [icon, style, c1.to_html(false), c2.to_html(false), px, mode]
 	if _cache.has(key):
 		return _cache[key]
@@ -141,6 +179,8 @@ static func layout(style: String) -> Dictionary:
 			return {"band": Rect2(0.15, 0.72, 0.7, 0.12), "band_fs": 0.1}
 		"monograma":
 			return {"letters": Rect2(0.2, 0.43, 0.6, 0.3), "letters_fs": 0.25}
+		"asas":
+			return {"band": Rect2(0.13, 0.735, 0.74, 0.13), "band_fs": 0.105}
 	return {}
 
 
@@ -167,73 +207,174 @@ static func _defs(p: Dictionary) -> String:
 	return ('<defs><linearGradient id="fld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="0.55" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % [_h(c1.lightened(0.18)), _h(c1), _h(c1.darkened(0.32))]
 		+ '<radialGradient id="glow" cx="0.5" cy="0.42" r="0.6"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></radialGradient>' % [_h(c1.lightened(0.22)), _h(c1.darkened(0.3))]
 		+ '<linearGradient id="met" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/><stop offset="0.35" stop-color="%s"/><stop offset="0.6" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % [_h(c2.lightened(0.4)), _h(c2), _h(c2.darkened(0.28)), _h(c2.lightened(0.12))]
+		+ '<linearGradient id="gls" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/><stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.06"/><stop offset="0.6" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.22"/></linearGradient>'
 		+ '<linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs>' % [_h(c1.darkened(0.15)), _h(c1.darkened(0.45))])
 
 
 ## [o que vai antes do símbolo, onde vai o símbolo [cx, cy, lado] ou null, o que vai por cima].
+## Cada moldura tem contorno grosso, aro de metal com luz, filete na cor de acabamento, rebites ou
+## estrelas e um brilho de vidro por cima do campo.
 static func _frame(style: String, p: Dictionary, mode: int) -> Array:
 	var ink := _h(p["ink"])
 	var c2 := _h(p["c2"])
 	var c1d := _h((p["c1"] as Color).darkened(0.45))
-	var gloss := '<path d="%s" fill="#FFFFFF" fill-opacity="0.07"/>'
+	var gloss := '<path d="%s" fill="#FFFFFF" fill-opacity="0.08"/>'
 	match style:
 		"selo":
-			var a := '<circle cx="100" cy="100" r="98" fill="%s"/><circle cx="100" cy="100" r="93" fill="url(#met)"/>' % ink
-			a += '<circle cx="100" cy="100" r="86" fill="url(#band)"/><circle cx="100" cy="100" r="86" fill="none" stroke="%s" stroke-width="2"/>' % c2
-			a += '<circle cx="100" cy="100" r="62" fill="%s"/><circle cx="100" cy="100" r="59" fill="url(#glow)"/><circle cx="100" cy="100" r="64" fill="none" stroke="%s" stroke-width="2.5"/>' % [ink, c2]
+			var a := '<circle cx="100" cy="100" r="98" fill="%s"/><circle cx="100" cy="100" r="94" fill="url(#met)"/>' % ink
+			a += '<circle cx="100" cy="100" r="94" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>'
+			a += '<circle cx="100" cy="100" r="88" fill="%s"/><circle cx="100" cy="100" r="86" fill="url(#band)"/>' % ink
+			a += '<circle cx="100" cy="100" r="83" fill="none" stroke="%s" stroke-opacity="0.55" stroke-width="0.9" stroke-dasharray="2.2 2.6"/>' % c2
+			a += '<circle cx="100" cy="100" r="66" fill="%s"/><circle cx="100" cy="100" r="63.5" fill="url(#met)"/>' % ink
+			a += '<circle cx="100" cy="100" r="60" fill="%s"/><circle cx="100" cy="100" r="58.5" fill="url(#glow)"/>' % ink
+			a += _rays(100.0, 100.0, 58.0, 24, p)
 			for sx: float in [-1.0, 1.0]:
-				a += _star(100.0 + sx * 74.0, 100.0, 6.0, c2)
-			var top := gloss % "M 100 41 A 59 59 0 0 1 159 100 L 141 100 A 41 41 0 0 0 100 59 Z"
-			return [a, [100.0, 100.0, 104.0] if mode >= 1 else null, top]
+				a += _star(100.0 + sx * 75.0, 100.0, 6.5, ink)
+				a += _star(100.0 + sx * 75.0, 100.0, 5.0, c2)
+			var top := gloss % "M 100 41.5 A 58.5 58.5 0 0 1 158.5 100 L 140 100 A 40 40 0 0 0 100 60 Z"
+			return [a, [100.0, 100.0, 102.0] if mode >= 1 else null, top]
 		"brasao":
 			var sh := "M 22 14 L 178 14 L 178 92 C 178 140 146 170 100 192 C 54 170 22 140 22 92 Z"
-			var inner := "M 31 23 L 169 23 L 169 92 C 169 134 141 160 100 181 C 59 160 31 134 31 92 Z"
-			var a := '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/><path d="%s" fill="url(#met)"/><path d="%s" fill="url(#fld)"/>' % [sh, ink, ink, sh, inner]
-			a += '<path d="M 31 23 L 169 23 L 169 40 L 31 40 Z" fill="%s" fill-opacity="0.35"/>' % c1d
-			a += gloss % "M 31 23 L 120 23 L 60 160 C 44 146 31 124 31 92 Z"
+			var mid := "M 28 20 L 172 20 L 172 92 C 172 136 143 163 100 185 C 57 163 28 136 28 92 Z"
+			var inner := "M 33 25 L 167 25 L 167 92 C 167 132 140 158 100 179 C 60 158 33 132 33 92 Z"
+			var a := '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/><path d="%s" fill="url(#met)"/>' % [sh, ink, ink, sh]
+			a += '<path d="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>' % sh
+			a += '<path d="%s" fill="%s"/><path d="%s" fill="url(#fld)"/>' % [mid, ink, inner]
+			a += _rays_clip("bcl", inner, 100.0, 92.0, 120.0, 18, p)
+			a += '<path d="M 33 25 L 167 25 L 167 44 L 33 44 Z" fill="%s" fill-opacity="0.55"/>' % c1d
+			a += '<path d="M 33 44 L 167 44" stroke="%s" stroke-width="1.6"/>' % c2
+			for k in 3:
+				a += _star(76.0 + k * 24.0, 34.5, 4.6, c2)
+			a += gloss % "M 33 25 L 120 25 L 60 158 C 44 146 33 124 33 92 Z"
+			for sx: float in [26.0, 174.0]:
+				a += _rivet(sx, 20.0, 2.6, p)
 			var b := _ribbon(16.0, 184.0, 145.0, 26.0, p)
-			return [a, [100.0, 82.0, 116.0] if mode >= 1 else null, b if mode >= 1 else ""]
+			return [a, [100.0, 86.0, 112.0] if mode >= 1 else null, b if mode >= 1 else ""]
 		"mascote":
-			var a := '<circle cx="100" cy="90" r="80" fill="%s"/><circle cx="100" cy="90" r="75" fill="url(#met)"/><circle cx="100" cy="90" r="68" fill="url(#glow)"/>' % ink
-			a += '<path d="M 100 22 L 108 30 L 92 30 Z" fill="%s"/>' % c2
+			var a := '<circle cx="100" cy="90" r="82" fill="%s"/>' % ink
+			a += _gear(100.0, 90.0, 80.0, 75.0, 40, "url(#met)")
+			a += '<circle cx="100" cy="90" r="72" fill="%s"/><circle cx="100" cy="90" r="69" fill="url(#met)"/>' % ink
+			a += '<circle cx="100" cy="90" r="66" fill="%s"/><circle cx="100" cy="90" r="64.5" fill="url(#glow)"/>' % ink
+			a += _rays(100.0, 90.0, 64.0, 20, p)
+			a += '<circle cx="100" cy="90" r="69" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>'
+			a += _star(100.0, 14.0, 7.5, ink) + _star(100.0, 14.0, 5.8, c2)
 			var b := _ribbon(8.0, 192.0, 148.0, 30.0, p)
-			return [a, [100.0, 84.0, 134.0] if mode >= 1 else null, b if mode >= 1 else ""]
+			return [a, [100.0, 84.0, 132.0] if mode >= 1 else null, b if mode >= 1 else ""]
 		"hexagono":
 			var hx := "M 100 4 L 184 52 L 184 148 L 100 196 L 16 148 L 16 52 Z"
-			var hi := "M 100 15 L 175 58 L 175 142 L 100 185 L 25 142 L 25 58 Z"
+			var hm := "M 100 11 L 178 56 L 178 144 L 100 189 L 22 144 L 22 56 Z"
+			var hi := "M 100 17 L 173 59 L 173 141 L 100 183 L 27 141 L 27 59 Z"
 			var a := '<path d="%s" fill="%s" stroke="%s" stroke-width="6" stroke-linejoin="round"/><path d="%s" fill="url(#met)"/>' % [hx, ink, ink, hx]
-			a += '<path d="%s" fill="url(#fld)"/>' % hi
-			a += '<path d="M 25 128 L 100 104 L 175 128 L 175 142 L 100 185 L 25 142 Z" fill="%s"/>' % ink
-			a += '<path d="M 25 132 L 100 109 L 175 132 L 175 142 L 100 185 L 25 142 Z" fill="url(#met)"/>'
-			a += '<path d="M 25 140 L 100 117 L 175 140 L 175 142 L 100 185 L 25 142 Z" fill="url(#band)"/>'
-			a += gloss % "M 100 15 L 175 58 L 175 75 L 25 120 L 25 58 Z"
-			return [a, [100.0, 76.0, 108.0] if mode >= 1 else null, ""]
+			a += '<path d="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>' % hx
+			a += '<path d="%s" fill="%s"/><path d="%s" fill="url(#fld)"/>' % [hm, ink, hi]
+			a += _rays_clip("hcl", hi, 100.0, 80.0, 110.0, 18, p)
+			a += '<path d="M 27 128 L 100 104 L 173 128 L 173 141 L 100 183 L 27 141 Z" fill="%s"/>' % ink
+			a += '<path d="M 27 132 L 100 109 L 173 132 L 173 141 L 100 183 L 27 141 Z" fill="url(#met)"/>'
+			a += '<path d="M 27 140 L 100 117 L 173 140 L 173 141 L 100 183 L 27 141 Z" fill="url(#band)"/>'
+			a += gloss % "M 100 17 L 173 59 L 173 75 L 27 120 L 27 59 Z"
+			for v: Vector2 in [Vector2(100, 11), Vector2(178, 56), Vector2(178, 144), Vector2(100, 189), Vector2(22, 144), Vector2(22, 56)]:
+				a += _rivet(v.x, v.y, 2.6, p)
+			return [a, [100.0, 76.0, 106.0] if mode >= 1 else null, ""]
 		"octogono":
 			var o1 := _oct(100.0, 100.0, 97.0)
-			var o2 := _oct(100.0, 100.0, 90.0)
+			var o2 := _oct(100.0, 100.0, 91.0)
 			var o3 := _oct(100.0, 100.0, 80.0)
-			var o4 := _oct(100.0, 100.0, 76.0)
-			var a := '<path d="%s" fill="%s"/><path d="%s" fill="url(#met)"/><path d="%s" fill="%s"/><path d="%s" fill="url(#glow)"/>' % [o1, ink, o2, o3, ink, o4]
-			# A grade do octógono por trás do símbolo.
-			for k in 7:
-				var x := 40.0 + k * 20.0
-				a += '<line x1="%.1f" y1="30" x2="%.1f" y2="170" stroke="%s" stroke-opacity="0.12" stroke-width="1.2"/>' % [x, x, c2]
-			for k in 7:
-				var y := 40.0 + k * 20.0
-				a += '<line x1="30" y1="%.1f" x2="170" y2="%.1f" stroke="%s" stroke-opacity="0.12" stroke-width="1.2"/>' % [y, y, c2]
-			var b := '<rect x="26" y="142" width="148" height="28" rx="3" fill="%s"/><rect x="29" y="145" width="142" height="22" rx="2" fill="url(#met)"/>' % ink
-			return [a, [100.0, 86.0, 112.0] if mode >= 1 else null, b if mode >= 1 else ""]
+			var o4 := _oct(100.0, 100.0, 76.5)
+			var a := '<path d="%s" fill="%s"/><path d="%s" fill="url(#met)"/>' % [o1, ink, o2]
+			a += '<path d="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>' % o2
+			# Os acolchoados da grade: uma faixa escura em cada lado.
+			a += '<path d="%s" fill="none" stroke="%s" stroke-opacity="0.35" stroke-width="5"/>' % [_oct(100.0, 100.0, 85.5), ink]
+			a += '<path d="%s" fill="%s"/><path d="%s" fill="url(#glow)"/>' % [o3, ink, o4]
+			# A grade do octógono (losangos de alambrado) por trás do símbolo.
+			a += '<clipPath id="ocl"><path d="%s"/></clipPath><g clip-path="url(#ocl)" stroke="%s" stroke-opacity="0.16" stroke-width="1.1">' % [o4, c2]
+			for k in 15:
+				var x := -40.0 + k * 20.0
+				a += '<line x1="%.1f" y1="0" x2="%.1f" y2="200"/><line x1="%.1f" y1="200" x2="%.1f" y2="0"/>' % [x, x + 200.0, x, x + 200.0]
+			a += "</g>"
+			for k in 8:
+				var ang := PI / 8.0 + k * TAU / 8.0
+				a += _rivet(100.0 + cos(ang) * 91.0, 100.0 + sin(ang) * 91.0, 2.8, p)
+			var b := '<rect x="24" y="142" width="152" height="30" rx="3" fill="%s"/><rect x="27" y="145" width="146" height="24" rx="2" fill="url(#met)"/>' % ink
+			b += '<path d="M 29 147.5 L 171 147.5" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.2"/>'
+			return [a, [100.0, 88.0, 110.0] if mode >= 1 else null, b if mode >= 1 else ""]
 		"monograma":
 			var sh := "M 100 50 L 172 64 L 172 120 C 172 154 140 178 100 194 C 60 178 28 154 28 120 L 28 64 Z"
-			var inner := "M 100 59 L 164 71 L 164 120 C 164 148 136 170 100 184 C 64 170 36 148 36 120 L 36 71 Z"
-			var a := '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/><path d="%s" fill="url(#met)"/><path d="%s" fill="url(#fld)"/>' % [sh, ink, ink, sh, inner]
+			var mid := "M 100 55.5 L 167 68.5 L 167 120 C 167 151 138 173 100 188 C 62 173 33 151 33 120 L 33 68.5 Z"
+			var inner := "M 100 60 L 163 72 L 163 120 C 163 148 136 169 100 183 C 64 169 37 148 37 120 L 37 72 Z"
+			var a := '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/><path d="%s" fill="url(#met)"/>' % [sh, ink, ink, sh]
+			a += '<path d="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>' % sh
+			a += '<path d="%s" fill="%s"/><path d="%s" fill="url(#fld)"/>' % [mid, ink, inner]
 			a += '<clipPath id="mclip"><path d="%s"/></clipPath><g clip-path="url(#mclip)">' % inner
 			for k in 3:
 				var x0 := 48.0 + k * 40.0
 				a += '<path d="M %.1f 184 L %.1f 59 L %.1f 59 L %.1f 184 Z" fill="#000000" fill-opacity="0.13"/>' % [x0 - 40.0, x0 + 14.0, x0 + 26.0, x0 - 28.0]
 			a += "</g>"
-			return [a, [100.0, 32.0, 74.0] if mode >= 1 else null, ""]
+			a += '<path d="M 56 168 L 144 168" stroke="%s" stroke-opacity="0.7" stroke-width="1.4"/>' % c2
+			a += _star(100.0, 168.0, 5.0, c2)
+			return [a, [100.0, 34.0, 76.0] if mode >= 1 else null, ""]
+		"asas":
+			# Escudo redondo com asas abertas dos dois lados e a faixa embaixo.
+			var a := _wings(p)
+			a += '<circle cx="100" cy="88" r="62" fill="%s"/><circle cx="100" cy="88" r="58" fill="url(#met)"/>' % ink
+			a += '<circle cx="100" cy="88" r="58" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>'
+			a += '<circle cx="100" cy="88" r="52" fill="%s"/><circle cx="100" cy="88" r="50" fill="url(#glow)"/>' % ink
+			a += _rays(100.0, 88.0, 50.0, 18, p)
+			a += _star(100.0, 22.0, 7.0, ink) + _star(100.0, 22.0, 5.4, c2)
+			var b := _ribbon(18.0, 182.0, 146.0, 28.0, p)
+			return [a, [100.0, 86.0, 98.0] if mode >= 1 else null, b if mode >= 1 else ""]
 	return ["", null, ""]
+
+
+## Raios de luz saindo do centro, bem fracos (o fundo dos logos de esporte).
+static func _rays(cx: float, cy: float, r: float, n: int, p: Dictionary) -> String:
+	var d := ""
+	for k in n:
+		var a0 := TAU * float(k) / float(n)
+		var a1 := a0 + TAU / float(n) * 0.5
+		d += "M %.1f %.1f L %.1f %.1f L %.1f %.1f Z " % [cx, cy, cx + cos(a0) * r, cy + sin(a0) * r, cx + cos(a1) * r, cy + sin(a1) * r]
+	var col := "#FFFFFF" if (p["c1"] as Color).get_luminance() < 0.6 else "#000000"
+	return '<path d="%s" fill="%s" fill-opacity="0.06"/>' % [d, col]
+
+
+static func _rays_clip(id: String, clip: String, cx: float, cy: float, r: float, n: int, p: Dictionary) -> String:
+	return '<clipPath id="%s"><path d="%s"/></clipPath><g clip-path="url(#%s)">%s</g>' % [id, clip, id, _rays(cx, cy, r, n, p)]
+
+
+## Rebite de metal (bolinha com luz em cima).
+static func _rivet(x: float, y: float, r: float, p: Dictionary) -> String:
+	return '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#FFFFFF" fill-opacity="0.7"/>' % [
+		x, y, r + 0.9, _h(p["ink"]), x, y, r, _h((p["c2"] as Color).darkened(0.1)), x - r * 0.3, y - r * 0.35, r * 0.38]
+
+
+## Aro serrilhado (como engrenagem/medalha).
+static func _gear(cx: float, cy: float, ro: float, ri: float, n: int, fill: String) -> String:
+	var d := ""
+	for k in n * 2:
+		var a := TAU * float(k) / float(n * 2)
+		var rr := ro if k % 2 == 0 else ri
+		d += ("M" if k == 0 else " L") + " %.1f %.1f" % [cx + cos(a) * rr, cy + sin(a) * rr]
+	return '<path d="%s Z" fill="%s"/>' % [d, fill]
+
+
+## Asas abertas atrás do escudo da moldura "asas": penas em leque, de metal, com contorno.
+static func _wings(p: Dictionary) -> String:
+	var ink := _h(p["ink"])
+	var s := ""
+	for sd: float in [-1.0, 1.0]:
+		var g := '<g transform="translate(100 0) scale(%.0f 1)">' % sd
+		# Cinco penas, da de cima (a mais longa) para a de baixo.
+		for k in 5:
+			var y0 := 52.0 + k * 15.0
+			var ln := 92.0 - k * 9.0
+			var tip := Vector2(-ln, y0 - 26.0 + k * 3.0)
+			var d := "M -40 %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f -40 %.1f Z" % [
+				y0, -60.0, y0 - 4.0, tip.x + 14.0, tip.y + 4.0, tip.x, tip.y, tip.x + 10.0, tip.y + 12.0, -64.0, y0 + 14.0, y0 + 14.0]
+			g += '<path d="%s" fill="%s" stroke="%s" stroke-width="5" stroke-linejoin="round"/>' % [d, ink, ink]
+			g += '<path d="%s" fill="url(#met)"/>' % d
+			g += '<path d="M -44 %.1f C %.1f %.1f %.1f %.1f %.1f %.1f" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.2"/>' % [
+				y0 + 3.0, -62.0, y0 + 1.0, tip.x + 18.0, tip.y + 8.0, tip.x + 6.0, tip.y + 4.0]
+		s += g + "</g>"
+	return s
 
 
 static func _oct(cx: float, cy: float, r: float) -> String:
@@ -274,216 +415,42 @@ static func _ribbon(x0: float, x1: float, y: float, h: float, p: Dictionary) -> 
 
 # --- Símbolos --------------------------------------------------------------------------------
 
-## Camadas de cada símbolo: [tom, caminho]. Tons: m (o bicho), shade, light, ink (contorno e
-## detalhe escuro), acc (olho, bico, língua), c1 (a cor do campo). Os simétricos ("sym") guardam a
-## metade da esquerda (x de 0 a 50) e saem espelhados.
-const ICON_DEF := {
-	"lobo": {"sym": true, "sil": "M 50 26 L 41 27 L 26 4 L 17 33 L 7 44 L 15 50 L 4 60 L 16 65 L 11 76 L 30 85 L 50 96 Z",
-		"layers": [
-			["m", "M 50 26 L 41 27 L 26 4 L 17 33 L 7 44 L 15 50 L 4 60 L 16 65 L 11 76 L 30 85 L 50 96 Z"],
-			["shade", "M 17 33 L 29 47 L 33 70 L 30 85 L 11 76 L 16 65 L 4 60 L 15 50 L 7 44 Z"],
-			["ink", "M 39 28 L 27 12 L 23 31 Z"],
-			["light", "M 50 33 L 45 36 L 50 54 Z"],
-			["light", "M 50 56 L 41 58 L 37 70 L 43 84 L 50 89 Z"],
-			["ink", "M 28 47 L 44 50 L 42 55 L 33 53 Z"],
-			["acc", "M 33 50 L 41 51 L 40 53 L 34 52 Z"],
-			["ink", "M 50 68 L 42 68 L 44 74 L 50 77 Z"],
-			["ink", "M 50 80 L 44 82 L 46 84 L 50 83 Z"],
-		]},
-	"leao": {"sym": true, "sil": "M 50 3 L 39 10 L 29 3 L 25 14 L 13 12 L 15 24 L 3 28 L 11 38 L 1 48 L 11 56 L 3 68 L 15 72 L 11 84 L 25 84 L 27 96 L 39 90 L 50 98 Z",
-		"layers": [
-			["shade", "M 50 3 L 39 10 L 29 3 L 25 14 L 13 12 L 15 24 L 3 28 L 11 38 L 1 48 L 11 56 L 3 68 L 15 72 L 11 84 L 25 84 L 27 96 L 39 90 L 50 98 Z"],
-			["m", "M 50 12 L 40 18 L 32 14 L 30 22 L 21 22 L 23 31 L 14 36 L 20 44 L 13 52 L 21 58 L 16 68 L 26 71 L 25 80 L 35 80 L 38 89 L 50 88 Z"],
-			["light", "M 50 22 L 38 24 L 29 34 L 27 50 L 32 65 L 40 78 L 50 82 Z"],
-			["m", "M 29 34 L 35 47 L 36 63 L 40 78 L 32 65 L 27 50 Z"],
-			["ink", "M 31 44 L 44 46 L 42 51 L 34 49 Z"],
-			["acc", "M 35 46 L 42 47 L 41 49 L 36 48 Z"],
-			["ink", "M 50 55 L 42 55 L 40 59 L 46 65 L 50 65 Z"],
-			["ink", "M 50 70 L 43 74 L 44 76 L 50 73 Z"],
-			["ink", "M 50 30 L 47 31 L 48 41 L 50 42 Z"],
-		]},
-	"aguia": {"sym": true, "sil": "M 50 8 L 43 11 L 39 21 L 38 27 L 30 24 L 3 12 L 9 23 L 3 29 L 11 35 L 5 43 L 15 47 L 9 55 L 21 57 L 19 66 L 31 62 L 39 70 L 38 84 L 44 97 L 50 91 Z",
-		"layers": [
-			["m", "M 50 36 L 38 27 L 30 24 L 3 12 L 9 23 L 3 29 L 11 35 L 5 43 L 15 47 L 9 55 L 21 57 L 19 66 L 31 62 L 39 70 L 38 84 L 44 97 L 50 91 Z"],
-			["shade", "M 38 27 L 30 24 L 3 12 L 9 23 L 3 29 L 11 35 L 21 34 L 31 33 L 40 38 Z"],
-			["shade", "M 50 60 L 42 60 L 39 70 L 38 84 L 44 97 L 50 91 Z"],
-			["light", "M 50 8 L 43 11 L 39 21 L 40 32 L 50 38 Z"],
-			["acc", "M 50 22 L 46 23 L 46 29 L 48 32 L 50 30 Z"],
-			["ink", "M 42 18 L 48 19 L 47 22 L 43 21 Z"],
-			["ink", "M 29 41 L 18 45 L 30 46 Z"],
-			["ink", "M 31 50 L 22 56 L 33 54 Z"],
-		]},
-	"cobra": {"sym": true, "sil": "M 50 5 L 42 7 L 36 15 L 30 27 L 21 40 L 19 52 L 25 63 L 37 71 L 44 78 L 44 83 L 30 86 L 18 94 L 50 98 Z",
-		"layers": [
-			["m", "M 50 5 L 42 7 L 36 15 L 30 27 L 21 40 L 19 52 L 25 63 L 37 71 L 44 78 L 44 83 L 30 86 L 18 94 L 50 98 Z"],
-			["shade", "M 30 27 L 21 40 L 19 52 L 25 63 L 37 71 L 32 58 L 30 44 L 34 32 Z"],
-			["shade", "M 44 83 L 30 86 L 18 94 L 50 98 L 50 92 L 32 91 Z"],
-			["light", "M 50 30 L 44 34 L 43 56 L 45 74 L 50 80 Z"],
-			["ink", "M 50 40 L 44 41 L 44 43 L 50 42 Z"],
-			["ink", "M 50 50 L 44 51 L 44 53 L 50 52 Z"],
-			["ink", "M 50 60 L 44 61 L 44 63 L 50 62 Z"],
-			["ink", "M 29 42 L 37 37 L 40 48 L 33 53 Z"],
-			["acc", "M 32 43 L 36 41 L 37 47 L 34 49 Z"],
-			["shade", "M 50 7 L 43 9 L 40 17 L 43 25 L 50 27 Z"],
-			["acc", "M 42 15 L 47 16 L 46 19 L 43 18 Z"],
-			["ink", "M 44 16 L 45 16 L 45 18 L 44 18 Z"],
-			["acc", "M 50 26 L 49 26 L 49 32 L 47 35 L 48 36 L 50 34 Z"],
-		]},
-	"touro": {"sym": true, "sil": "M 50 25 L 40 28 L 34 32 L 24 31 L 12 24 L 3 6 L 6 21 L 13 32 L 24 39 L 19 41 L 24 47 L 32 49 L 34 63 L 38 80 L 43 91 L 50 93 Z",
-		"layers": [
-			["light", "M 34 32 L 24 31 L 12 24 L 3 6 L 6 21 L 13 32 L 24 39 L 34 38 Z"],
-			["shade", "M 24 31 L 12 24 L 3 6 L 9 20 L 16 28 L 26 34 Z"],
-			["m", "M 50 25 L 40 28 L 33 35 L 24 39 L 19 41 L 24 47 L 32 49 L 34 63 L 38 80 L 43 91 L 50 93 Z"],
-			["shade", "M 33 35 L 24 39 L 19 41 L 24 47 L 32 49 L 34 63 L 38 80 L 36 60 L 37 44 Z"],
-			["ink", "M 50 25 L 44 27 L 46 34 L 50 31 Z"],
-			["ink", "M 34 51 L 45 55 L 43 59 L 36 57 Z"],
-			["acc", "M 37 54 L 43 56 L 42 57 L 38 56 Z"],
-			["light", "M 50 69 L 42 71 L 39 83 L 44 92 L 50 93 Z"],
-			["ink", "M 44 81 L 48 81 L 47 86 L 44 85 Z"],
-		]},
-	"urso": {"sym": true, "sil": "M 50 17 L 38 18 C 34 8 18 6 16 18 C 14 26 20 30 22 30 L 18 42 L 17 58 L 23 72 L 35 84 L 50 89 Z",
-		"layers": [
-			["m", "M 50 17 L 38 18 C 34 8 18 6 16 18 C 14 26 20 30 22 30 L 18 42 L 17 58 L 23 72 L 35 84 L 50 89 Z"],
-			["ink", "M 31 17 C 29 12 22 13 22 19 C 22 23 26 25 28 24 Z"],
-			["shade", "M 22 30 L 18 42 L 17 58 L 23 72 L 35 84 L 30 68 L 28 50 L 30 34 Z"],
-			["light", "M 50 56 L 40 58 L 35 69 L 41 80 L 50 82 Z"],
-			["ink", "M 50 58 L 42 58 L 43 64 L 50 67 Z"],
-			["ink", "M 33 44 L 43 46 L 41 50 L 34 49 Z"],
-			["acc", "M 36 46 L 41 47 L 40 48 L 37 48 Z"],
-			["ink", "M 50 72 L 44 75 L 45 76 L 50 74 Z"],
-		]},
-	"tubarao": {"sym": false, "sil": "M 97 50 L 82 38 L 63 34 L 52 6 L 44 34 L 25 40 L 5 21 L 12 49 L 3 74 L 22 59 L 44 67 L 50 78 L 58 67 L 72 67 L 87 59 L 93 56 Z",
-		"layers": [
-			["m", "M 97 50 L 82 38 L 63 34 L 52 6 L 44 34 L 25 40 L 5 21 L 12 49 L 3 74 L 22 59 L 44 67 L 50 78 L 58 67 L 72 67 L 87 59 L 93 56 Z"],
-			["shade", "M 63 34 L 52 6 L 44 34 Z"],
-			["shade", "M 25 40 L 5 21 L 12 49 L 3 74 L 22 59 L 18 50 Z"],
-			["light", "M 22 58 L 44 64 L 72 64 L 86 58 L 72 55 L 44 56 Z"],
-			["ink", "M 95 52 L 80 60 L 74 58 L 86 54 Z"],
-			["light", "M 91 54 L 89 57 L 87 55 L 85 58 L 83 56 L 81 59 L 80 57 L 89 53 Z"],
-			["ink", "M 79 42 L 85 44 L 80 46 Z"],
-			["ink", "M 66 44 L 64 54 L 66 54 L 68 44 Z"],
-			["ink", "M 61 44 L 59 54 L 61 54 L 63 44 Z"],
-		]},
-	"escorpiao": {"sym": true, "sil": "M 50 2 L 44 6 L 45 14 L 41 20 L 42 30 L 38 36 L 30 38 L 22 32 L 14 34 L 6 26 L 4 14 L 10 4 L 16 12 L 18 20 L 24 24 L 30 28 L 38 30 L 40 42 L 26 44 L 22 50 L 36 50 L 22 58 L 24 64 L 37 58 L 26 70 L 30 74 L 40 66 L 42 76 L 50 80 Z",
-		"layers": [
-			["m", "M 50 2 L 44 6 L 45 14 L 41 20 L 42 30 L 38 36 L 30 38 L 22 32 L 14 34 L 6 26 L 4 14 L 10 4 L 16 12 L 18 20 L 24 24 L 30 28 L 38 30 L 40 42 L 26 44 L 22 50 L 36 50 L 22 58 L 24 64 L 37 58 L 26 70 L 30 74 L 40 66 L 42 76 L 50 80 Z"],
-			["shade", "M 14 34 L 6 26 L 4 14 L 10 4 L 12 16 L 16 24 Z"],
-			["shade", "M 50 40 L 42 44 L 40 60 L 42 76 L 50 80 Z"],
-			["light", "M 50 42 L 46 46 L 46 70 L 50 74 Z"],
-			["acc", "M 50 2 L 46 5 L 47 10 L 50 12 Z"],
-			["ink", "M 41 34 L 45 34 L 44 37 Z"],
-		]},
-	"felino": {"sym": true, "sil": "M 50 23 L 38 22 L 30 9 L 17 9 L 15 25 L 13 40 L 9 52 L 17 64 L 25 76 L 37 86 L 50 90 Z",
-		"layers": [
-			["m", "M 50 23 L 38 22 L 30 9 L 17 9 L 15 25 L 13 40 L 9 52 L 17 64 L 25 76 L 37 86 L 50 90 Z"],
-			["ink", "M 28 13 L 20 13 L 19 24 L 27 20 Z"],
-			["shade", "M 15 25 L 13 40 L 9 52 L 17 64 L 25 76 L 37 86 L 29 70 L 25 52 L 21 36 Z"],
-			["ink", "M 50 25 L 46 26 L 48 38 L 50 40 Z"],
-			["ink", "M 38 25 L 35 27 L 40 35 Z"],
-			["ink", "M 26 43 L 42 46 L 40 52 L 31 50 Z"],
-			["acc", "M 30 45 L 41 47 L 40 50 L 32 49 Z"],
-			["ink", "M 36 46 L 37 46 L 37 50 L 36 50 Z"],
-			["light", "M 50 62 L 42 62 L 34 70 L 40 82 L 50 84 Z"],
-			["ink", "M 50 57 L 44 57 L 46 62 L 50 64 Z"],
-			["ink", "M 50 68 L 40 69 L 40 78 L 50 80 Z"],
-			["light", "M 44 69 L 41 69 L 42 78 Z"],
-			["ink", "M 22 58 L 28 60 L 24 62 Z"],
-		]},
-	"punho": {"sym": false, "sil": "M 24 16 C 24 10 30 8 36 8 L 70 8 C 77 8 80 12 80 18 L 82 56 C 82 63 78 68 72 70 L 72 94 L 30 94 L 30 72 C 22 70 18 64 18 56 L 18 34 C 18 26 22 22 24 22 Z",
-		"layers": [
-			["m", "M 24 16 C 24 10 30 8 36 8 L 70 8 C 77 8 80 12 80 18 L 82 56 C 82 63 78 68 72 70 L 72 94 L 30 94 L 30 72 C 22 70 18 64 18 56 L 18 34 C 18 26 22 22 24 22 Z"],
-			["shade", "M 80 18 L 82 56 C 82 63 78 68 72 70 L 72 94 L 64 94 L 64 68 C 72 64 74 58 74 50 L 72 14 Z"],
-			["light", "M 30 12 L 66 12 C 70 12 72 14 72 16 L 30 18 Z"],
-			["ink", "M 37 12 L 39 12 L 39 40 L 37 40 Z"],
-			["ink", "M 51 12 L 53 12 L 53 40 L 51 40 Z"],
-			["ink", "M 65 12 L 67 12 L 67 40 L 65 40 Z"],
-			["shade", "M 18 40 C 30 40 50 42 58 46 C 62 50 60 56 54 58 C 44 58 28 58 18 56 Z"],
-			["ink", "M 20 42 C 32 42 50 44 57 47 L 56 48 C 48 46 32 44 20 44 Z"],
-			["acc", "M 28 72 L 74 72 L 74 84 L 28 84 Z"],
-			["ink", "M 28 72 L 74 72 L 74 74 L 28 74 Z"],
-			["ink", "M 28 82 L 74 82 L 74 84 L 28 84 Z"],
-		]},
-	"elmo": {"sym": true, "sil": "M 50 1 L 30 5 L 17 15 L 24 21 L 33 20 L 22 33 L 17 55 L 21 80 L 35 94 L 44 88 L 46 60 L 50 60 Z",
-		"layers": [
-			["acc", "M 50 1 L 30 5 L 17 15 L 24 21 L 50 17 Z"],
-			["ink", "M 30 5 L 24 9 L 28 18 Z"],
-			["ink", "M 38 3 L 34 5 L 37 17 L 40 17 Z"],
-			["m", "M 50 15 L 35 19 L 22 33 L 17 55 L 21 80 L 35 94 L 44 88 L 46 60 L 50 60 Z"],
-			["shade", "M 22 33 L 17 55 L 21 80 L 35 94 L 29 76 L 27 52 L 30 36 Z"],
-			["light", "M 50 18 L 41 21 L 35 30 L 46 26 L 50 26 Z"],
-			["ink", "M 24 45 L 50 44 L 50 53 L 46 53 L 46 88 L 44 88 L 43 56 L 28 57 Z"],
-			["shade", "M 50 26 L 47 27 L 47 43 L 50 43 Z"],
-		]},
-	"kabuto": {"sym": true, "sil": "M 47 34 L 36 22 L 20 6 L 14 1 L 22 14 L 31 28 L 30 40 L 22 52 L 7 62 L 9 69 L 24 63 L 9 74 L 13 80 L 28 72 L 33 86 L 43 92 L 50 92 Z",
-		"layers": [
-			["acc", "M 47 34 L 36 22 L 20 6 L 14 1 L 22 14 L 31 28 L 44 38 Z"],
-			["m", "M 50 24 L 37 28 L 29 38 L 26 52 L 50 52 Z"],
-			["shade", "M 37 28 L 29 38 L 26 52 L 33 52 L 33 40 Z"],
-			["ink", "M 50 24 L 47 25 L 47 52 L 50 52 Z"],
-			["acc", "M 50 30 L 45 33 L 47 40 L 50 42 Z"],
-			["m", "M 26 52 L 7 62 L 9 69 L 24 63 L 9 74 L 13 80 L 28 72 L 31 56 Z"],
-			["shade", "M 24 63 L 9 74 L 13 80 L 28 72 L 26 62 Z"],
-			["ink", "M 50 54 L 32 55 L 31 70 L 36 84 L 44 90 L 50 90 Z"],
-			["light", "M 50 74 L 40 74 L 41 77 L 50 77 Z"],
-			["shade", "M 47 58 L 36 59 L 35 64 L 46 64 Z"],
-		]},
-	"coroa": {"sym": true, "sil": "M 50 14 L 42 26 L 34 46 L 22 24 L 18 30 L 20 70 L 16 74 L 16 90 L 50 90 Z",
-		"layers": [
-			["m", "M 50 14 L 42 26 L 34 46 L 22 24 L 18 30 L 20 70 L 50 70 Z"],
-			["shade", "M 22 24 L 18 30 L 20 70 L 28 70 L 26 40 Z"],
-			["light", "M 50 18 L 44 28 L 40 44 L 50 30 Z"],
-			["m", "M 16 72 L 50 72 L 50 90 L 16 90 Z"],
-			["shade", "M 16 84 L 50 84 L 50 90 L 16 90 Z"],
-			["acc", "M 50 75 L 45 81 L 50 87 L 55 81 Z"],
-			["acc", "M 30 77 L 27 81 L 30 85 L 33 81 Z"],
-			["acc", "M 50 52 L 46 58 L 50 64 L 54 58 Z"],
-			["ink", "M 16 70 L 50 70 L 50 72 L 16 72 Z"],
-		]},
-	"raio": {"sym": false, "sil": "M 62 3 L 22 54 L 46 54 L 32 97 L 80 38 L 55 38 L 72 3 Z",
-		"layers": [
-			["m", "M 62 3 L 22 54 L 46 54 L 32 97 L 80 38 L 55 38 L 72 3 Z"],
-			["shade", "M 72 3 L 55 38 L 80 38 L 32 97 L 50 46 L 34 46 L 62 3 Z"],
-			["light", "M 62 6 L 30 49 L 36 49 L 64 9 Z"],
-			["acc", "M 14 18 L 20 22 L 16 24 Z"],
-			["acc", "M 84 64 L 92 66 L 86 70 Z"],
-			["acc", "M 88 16 L 94 12 L 92 20 Z"],
-		]},
-	"montanha": {"sym": false, "sil": "M 2 88 L 30 40 L 40 52 L 58 14 L 78 46 L 86 38 L 98 88 Z",
-		"layers": [
-			["acc", "M 78 30 m -12 0 a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0 Z"],
-			["m", "M 2 88 L 30 40 L 40 52 L 58 14 L 78 46 L 86 38 L 98 88 Z"],
-			["shade", "M 58 14 L 78 46 L 86 38 L 98 88 L 62 88 L 64 52 Z"],
-			["shade", "M 30 40 L 40 52 L 34 88 L 22 88 L 32 56 Z"],
-			["light", "M 58 14 L 48 34 L 54 30 L 58 36 L 63 30 L 68 31 Z"],
-			["light", "M 30 40 L 23 52 L 28 50 L 32 54 L 36 47 Z"],
-			["c1", "M 2 88 L 98 88 L 98 92 L 2 92 Z"],
-		]},
-	"fenix": {"sym": true, "sil": "M 50 10 L 46 20 L 45 34 L 38 30 L 26 12 L 21 2 L 21 18 L 13 10 L 13 26 L 5 22 L 9 38 L 1 40 L 11 50 L 25 54 L 38 58 L 42 70 L 33 80 L 39 82 L 30 96 L 44 88 L 50 98 Z",
-		"layers": [
-			["acc", "M 50 60 L 42 70 L 33 80 L 39 82 L 30 96 L 44 88 L 50 98 Z"],
-			["m", "M 46 44 L 38 30 L 26 12 L 21 2 L 21 18 L 13 10 L 13 26 L 5 22 L 9 38 L 1 40 L 11 50 L 25 54 L 38 58 L 44 62 Z"],
-			["shade", "M 38 30 L 26 12 L 21 2 L 21 18 L 13 10 L 13 26 L 5 22 L 9 38 L 20 40 L 30 44 L 42 48 Z"],
-			["m", "M 50 18 L 45 24 L 44 46 L 42 62 L 50 70 Z"],
-			["light", "M 50 30 L 47 34 L 47 58 L 50 64 Z"],
-			["acc", "M 50 10 L 46 20 L 50 18 Z"],
-			["ink", "M 46 25 L 49 25 L 48 27 Z"],
-		]},
-}
 
-
-## O símbolo em SVG, centrado em (cx, cy) com lado `side` (o desenho é 100x100).
+## O símbolo em SVG, centrado em (cx, cy) com lado `side` (o desenho é 100x100, ver GymLogoArt):
+## sombra no chão, contorno grosso por fora (o "keyline" dos logos de esporte), as camadas, um
+## filete claro por dentro do contorno e o brilho de cima, preso à silhueta.
 static func _icon_svg(icon: String, p: Dictionary, cx: float, cy: float, side: float) -> String:
-	var d: Dictionary = ICON_DEF.get(icon, ICON_DEF["punho"])
+	var d: Dictionary = GymLogoArt.ICON_DEF.get(icon, GymLogoArt.ICON_DEF["punho"])
 	var k := side / 100.0
 	var ink := _h(p["ink"])
+	var uid := "i" + icon
 	var out := '<g transform="translate(%.2f %.2f) scale(%.4f)">' % [cx - side * 0.5, cy - side * 0.5, k]
 	var halves := ['<g>', '<g transform="translate(100 0) scale(-1 1)">'] if bool(d["sym"]) else ['<g>']
-	# Contorno grosso por fora (o "keyline" dos logos de esporte), depois as camadas.
+	var sil := String(d["sil"])
+	# A silhueta inteira (as duas metades), para recortar o brilho.
+	var clip := '<clipPath id="%s">' % uid
+	clip += '<path d="%s"/>' % sil
+	if bool(d["sym"]):
+		clip += '<path d="%s" transform="translate(100 0) scale(-1 1)"/>' % sil
+	clip += "</clipPath>"
+	out += clip
 	for hv: String in halves:
-		out += hv + '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/></g>' % [d["sil"], ink, ink]
+		out += hv + '<path d="%s" transform="translate(1.6 2.6)" fill="#000000" fill-opacity="0.38" stroke="#000000" stroke-opacity="0.38" stroke-width="8" stroke-linejoin="round"/></g>' % sil
+	for hv: String in halves:
+		out += hv + '<path d="%s" fill="%s" stroke="%s" stroke-width="7" stroke-linejoin="round"/></g>' % [sil, ink, ink]
 	for hv: String in halves:
 		out += hv
 		for l: Array in d["layers"]:
-			out += '<path d="%s" fill="%s"/>' % [l[1], _h(p.get(String(l[0]), p["m"]))]
+			var col := _h(p.get(String(l[0]), p["m"]))
+			if l.size() > 2:
+				out += '<path d="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round"/>' % [l[1], col, float(l[2])]
+			else:
+				out += '<path d="%s" fill="%s"/>' % [l[1], col]
 		out += "</g>"
+	# Brilho de cima para baixo e o filete claro junto do contorno, presos à silhueta.
+	out += '<g clip-path="url(#%s)"><rect x="0" y="0" width="100" height="100" fill="url(#gls)"/>' % uid
+	var edge := sil.trim_suffix("Z").strip_edges() if bool(d["sym"]) else sil
+	for hv: String in halves:
+		out += hv + '<path d="%s" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2.2" stroke-linejoin="round" transform="translate(0.6 0.9)"/></g>' % edge
+	out += "</g>"
 	return out + "</g>"

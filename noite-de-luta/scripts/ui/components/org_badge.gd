@@ -61,10 +61,15 @@ func _draw() -> void:
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var r := minf(size.x / 1.25, size.y) * 0.5
 	var c := size * 0.5
-	# Os circuitos têm emblema próprio (ver OrgEmblems); o regional fica com forma e sigla.
-	if OrgEmblems.has(String(ident.get("key", ""))):
-		OrgEmblems.draw(self, String(ident["key"]), c, r * 0.98, c1, c2)
+	# Os circuitos têm emblema próprio (ver OrgEmblems); as séries regionais e a organização do
+	# presidente, a moldura de liga com o símbolo e a sigla na faixa.
+	var key := String(ident.get("key", ""))
+	if OrgEmblems.has(key):
+		OrgEmblems.draw(self, key, c, r * 0.98, c1, c2)
 		return
+	if key == "reg" or key == "org":
+		if _draw_league(key, c, r * 0.98, c1, c2):
+			return
 	var outer := shape_points(String(ident.get("shape", "octogono")), c, r)
 	var inner := shape_points(String(ident.get("shape", "octogono")), c, r * 0.84)
 	draw_colored_polygon(outer, c2)
@@ -79,6 +84,47 @@ func _draw() -> void:
 	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var ink := Color.WHITE if c1.get_luminance() < 0.6 else Color("#101216")
 	draw_string(font, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+## Moldura de liga (OrgEmblems.league_texture): a série regional pelo nome, a organização do
+## presidente pelo logo escolhido na criação. Falso quando não há o que desenhar.
+func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bool:
+	var icon := ""
+	var frame := ""
+	if key == "org":
+		var w: GameWorld = GameManager.world
+		var t: Team = w.user_team() if w != null else null
+		if t == null:
+			return false
+		icon = GymLogo.icon_of(t)
+		frame = GymLogo.style_of(t)
+		if not GymLogo.is_league(frame):
+			frame = "louros"
+	else:
+		var series := String(ident.get("name", ""))
+		icon = OrgEmblems.series_icon(series)
+		frame = OrgEmblems.series_frame(series)
+	var px := OrgEmblems._px_for(self, r * 2.0)
+	var tex := OrgEmblems.league_texture(icon, frame, c1, c2, px)
+	if tex == null:
+		return false
+	var rect := Rect2(c - Vector2(r * 1.2, r), Vector2(r * 2.4, r * 2.0))
+	draw_texture_rect(tex, rect, false)
+	var logo := I18n.t(String(ident.get("logo", "")))
+	if logo == "" or r < 16.0:
+		return true
+	var band := OrgEmblems.league_band(frame)
+	var bc := rect.position + (band.position + band.size * 0.5) * rect.size
+	var font := get_theme_default_font()
+	var fs := int(band.size.y * rect.size.y * 0.85)
+	while fs > 6 and font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > band.size.x * rect.size.x * 0.9:
+		fs -= 1
+	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var trim: Color = GymLogo.palette(c1, c2)["c2"]
+	if trim.get_luminance() < 0.12:
+		trim = Color("#D3A94A")
+	draw_string(font, Vector2(bc.x - tw * 0.5, bc.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIColors.on_color(trim))
+	return true
 
 
 ## O UFC licenciado não usa emblema genérico: é a sigla em letra pesada, larga e inclinada, em

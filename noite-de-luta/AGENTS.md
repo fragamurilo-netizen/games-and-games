@@ -72,6 +72,10 @@ Conforme a área:
   sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
   sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
   `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
+- Logos e marcas (1.54): símbolos das academias em `GymLogoArt` (curvas em SVG, `tools/logo_sheet.gd`),
+  molduras em `GymLogo`, emblemas das organizações e molduras de liga em `OrgEmblems`
+  (`tools/org_sheet.gd`), emblema do jogo em `GameEmblem` (`tools/gera_emblema.gd` grava os PNG do ícone
+  e da abertura). Nada de logo real além do UFC licenciado.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

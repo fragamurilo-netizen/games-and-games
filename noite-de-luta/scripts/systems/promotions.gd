@@ -135,6 +135,13 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 	return "reg"
 
 
+## Identidade de um circuito continental (para o emblema fora da noite: cinturões, rankings).
+static func circuit_ident(confed: String) -> Dictionary:
+	var o: Dictionary = ORGS.get(confed, ORGS["lgc"])
+	return {"key": confed, "name": circuit_name(confed), "logo": String(o.get("logo", confed)), "c1": Color(String(o["c1"])),
+		"c2": Color(String(o["c2"])), "shape": String(o["shape"])}
+
+
 static func _series(ev: FightEvent) -> String:
 	return ev.name.rstrip("0123456789 ").strip_edges()
 

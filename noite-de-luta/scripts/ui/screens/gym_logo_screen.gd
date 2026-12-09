@@ -14,7 +14,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Logo da casa"
 	var t := world().user_team()
-	_style = GymLogo.STYLES.find(GymLogo.style_of(t))
+	_style = GymLogo.styles_for(t).find(GymLogo.style_of(t))
 	_icon = GymLogo.ICONS.find(GymLogo.icon_of(t))
 	_c1 = t.color1
 	_c2 = t.color2
@@ -30,6 +30,7 @@ func _draft() -> Team:
 	t.color2 = _c2
 	t.logo_style = _style
 	t.logo_icon = _icon
+	t.kind = src.kind
 	return t
 
 
@@ -50,7 +51,7 @@ func refresh() -> void:
 	c.add_child(UIKit.card_panel(prev))
 	c.add_child(UIKit.section_header("Moldura"))
 	var sg := _grid(6)
-	for i in GymLogo.STYLES.size():
+	for i in GymLogo.styles_for(t).size():
 		var d := _draft()
 		d.logo_style = i
 		var idx := i
@@ -63,7 +64,7 @@ func refresh() -> void:
 	for i in GymLogo.ICONS.size():
 		var d2 := _draft()
 		d2.logo_icon = i
-		d2.logo_style = GymLogo.STYLES.find("mascote")
+		d2.logo_style = GymLogo.STYLES.find("mascote") if t.kind != "organizacao" else _style
 		var idx2 := i
 		var b := _swatch(d2, i == _icon, 52, func():
 			_icon = idx2

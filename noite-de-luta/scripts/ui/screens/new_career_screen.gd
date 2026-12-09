@@ -144,11 +144,12 @@ func refresh() -> void:
 		refresh()))
 	c.add_child(UIKit.label("Moldura", "Caps"))
 	var sg := _swatch_grid(6)
-	for i in GymLogo.STYLES.size():
+	var cur_style := GymLogo.styles_for(_preview_team()).find(GymLogo.style_of(_preview_team()))
+	for i in GymLogo.styles_for(_preview_team()).size():
 		var t := _preview_team()
 		t.logo_style = i
 		var idx := i
-		sg.add_child(_swatch(t, i == _style, 64, func():
+		sg.add_child(_swatch(t, i == cur_style, 64, func():
 			_style = idx
 			refresh()))
 	c.add_child(sg)
@@ -158,7 +159,7 @@ func refresh() -> void:
 	for i in GymLogo.ICONS.size():
 		var t2 := _preview_team()
 		t2.logo_icon = i
-		t2.logo_style = GymLogo.STYLES.find("mascote")
+		t2.logo_style = GymLogo.STYLES.find("mascote") if not pres else _style
 		var idx2 := i
 		var sw := _swatch(t2, i == cur_icon, 56, func():
 			_icon = idx2
@@ -186,6 +187,7 @@ func refresh() -> void:
 		t3.crest_shape = _shape
 		t3.crest_pattern = _pattern
 		t3.logo_style = _style
+		t3.kind = _preview_team().kind
 		t3.logo_icon = GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
 		var on := t3.color1 == _c1 and t3.color2 == _c2
 		grid.add_child(_swatch(t3, on, 56, func():
@@ -261,6 +263,8 @@ func _preview_team() -> Team:
 	t.crest_pattern = _pattern
 	t.logo_style = _style
 	t.logo_icon = _icon
+	if _role == "presidente":
+		t.kind = "organizacao"
 	t.name = _name
 	t.short = WorldGenerator.short_of(_name if _name != "" else "Equipe")
 	return t
