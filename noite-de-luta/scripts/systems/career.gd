@@ -255,6 +255,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)
 	Rivalry.after_fight(w, b, winner_id, champ_before, ra, rb)
+	Vida.after_fight(w, b, winner_id, champ_before)
 	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
 	var ev_t := w.event(b.event_id)
 	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)

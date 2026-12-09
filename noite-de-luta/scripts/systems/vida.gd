@@ -744,3 +744,198 @@ static func gossip_lines(w: GameWorld) -> Array:
 		elif who.size() == 1:
 			out.append({"k": "fato", "t": "Começa o Ramadã: %s só volta a lutar depois do Eid." % (who[0] as Fighter).display_name(), "f": [(who[0] as Fighter).id]})
 	return out
+
+
+# --- Laços entre lutadores --------------------------------------------------------------------
+# Irmãos (o mais novo herda sobrenome, cidade e equipe), o treinador principal de cada equipe, os
+# grupos de origem (quem é do Daguestão e da Chechênia não aceita lutar entre si, como na vida
+# real) e a equipe que cobra a derrota de um companheiro.
+
+## Chance de um lutador novo da safra ser irmão de alguém que já luta.
+const SIBLING_P := 0.05
+## Grupos de origem que não se enfrentam (fora de disputa de cinturão).
+const CLAN := ["dag", "chech"]
+
+
+static func siblings(w: GameWorld, f: Fighter) -> Array:
+	var out: Array = []
+	for id: Variant in f.vida.get("sib", []):
+		var s := w.fighter(int(id))
+		if s != null:
+			out.append(s)
+	return out
+
+
+static func are_siblings(fa: Fighter, fb: Fighter) -> bool:
+	return (fa.vida.get("sib", []) as Array).has(fb.id)
+
+
+static func same_clan(fa: Fighter, fb: Fighter) -> bool:
+	var ca := Bio.culture(fa)
+	return ca in CLAN and ca == Bio.culture(fb)
+
+
+## Faz de `young` o irmão (ou irmã) mais novo de `old`.
+static func make_siblings(w: GameWorld, old: Fighter, young: Fighter) -> void:
+	young.last = old.last
+	young.family_first = old.family_first
+	young.city = old.city
+	young.look["cu"] = old.look.get("cu", young.look.get("cu", ""))
+	var a: Array = old.vida.get("sib", [])
+	if not a.has(young.id):
+		a.append(young.id)
+	old.vida["sib"] = a
+	var b: Array = young.vida.get("sib", [])
+	if not b.has(old.id):
+		b.append(old.id)
+	young.vida["sib"] = b
+	if old.team_id >= 0 and not w.is_user_fighter(old) and not w.is_user_fighter(young) and young.team_id != old.team_id:
+		young.team_id = old.team_id
+		Alumni.joined(w, young)
+
+
+## Quem pode ser o irmão mais velho do novato: mesmo sexo, mesmo país e mesma origem, mais velho.
+static func _older_for(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> Fighter:
+	var y := w.year()
+	var m := w.month()
+	var pool: Array = []
+	for o: Fighter in w.fighters.values():
+		if o.id == f.id or o.retired or o.sex != f.sex or o.nation != f.nation or o.eth != f.eth:
+			continue
+		if not (o.vida.get("sib", []) as Array).is_empty():
+			continue
+		var gap := o.age(y, m) - f.age(y, m)
+		if gap >= 2 and gap <= 12 and o.is_pro():
+			pool.append(o)
+	if pool.is_empty():
+		return null
+	pool.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.id < b.id)
+	return pool[r.randi_range(0, pool.size() - 1)]
+
+
+## Novato da safra: às vezes é o irmão de alguém que já luta.
+static func on_new_fighter(w: GameWorld, f: Fighter) -> void:
+	var r := _rng(w, f.id, "irmao")
+	if r.randf() >= SIBLING_P:
+		return
+	var o := _older_for(w, f, r)
+	if o == null:
+		return
+	make_siblings(w, o, f)
+	var who := "irmã" if f.is_female() else "irmão"
+	var t := "%s, %s mais nov%s de %s, começa a carreira%s." % [f.display_name(), who, "a" if f.is_female() else "o", o.display_name(),
+		(" na mesma equipe" if f.team_id >= 0 and f.team_id == o.team_id else "")]
+	if w.is_user_fighter(o):
+		w.add_news("equipe", t + " Está no mercado.", [f.id, o.id], true)
+	elif notable(w, o):
+		w.add_news("vida", t, [f.id, o.id])
+		var lg: Array = o.vida.get("log", [])
+		lg.append([w.week, "irmao", "Família no MMA", "%s, %s mais nov%s, começou a lutar." % [f.display_name(), who, "a" if f.is_female() else "o"], "good"])
+		o.vida["log"] = lg
+
+
+## Mundo novo: algumas famílias de lutadores desde o começo.
+static func seed_families(w: GameWorld) -> void:
+	var ids: Array = w.fighters.keys()
+	ids.sort()
+	var made := 0
+	# As lendas feitas à mão não trocam de nome.
+	var lore: Array = (w.lore.get("ids", {}) as Dictionary).values()
+	for fid: int in ids:
+		var f: Fighter = w.fighters[fid]
+		if f.retired or not (f.vida.get("sib", []) as Array).is_empty() or lore.has(fid):
+			continue
+		var r := _rng(w, f.id, "familia")
+		if r.randf() >= 0.025:
+			continue
+		var o := _older_for(w, f, r)
+		if o == null:
+			continue
+		make_siblings(w, o, f)
+		made += 1
+
+
+## O treinador principal de uma equipe (o da academia do jogador é o técnico de striking ou de
+## wrestling contratado). Nome fixo por equipe, sem gastar sorteio.
+static func head_coach(w: GameWorld, t: Team) -> String:
+	if t == null:
+		return ""
+	if t.is_user:
+		for role: String in ["striking", "wrestling", "jiujitsu", "boxe", "muaythai"]:
+			var s := t.staff_of(role)
+			if not s.is_empty():
+				return String(s["name"])
+		return ""
+	if t.has_meta("coach"):
+		return String(t.get_meta("coach"))
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, t.id, t.name, "treinador"])
+	var origin := NameGenerator.pick_origin(r, t.nation)
+	var nm := NameGenerator.generate(r, String(origin["c"]), {}, false)
+	var full := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
+	t.set_meta("coach", full)
+	return full
+
+
+## Os companheiros de equipe em atividade, do mais conhecido para o menos.
+static func teammates(w: GameWorld, f: Fighter) -> Array:
+	if f.team_id < 0:
+		return []
+	var out: Array = w.team_fighters(f.team_id).filter(func(o: Fighter) -> bool: return o.id != f.id and not o.retired and o.is_pro())
+	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity)
+	return out
+
+
+## Conterrâneos de destaque (mesma região, senão a mesma cidade), fora da equipe.
+static func countrymen(w: GameWorld, f: Fighter, n: int = 3) -> Array:
+	var reg := Bio.region(f)
+	var out: Array = []
+	for o: Fighter in w.fighters.values():
+		if o.id == f.id or o.retired or not o.is_pro() or o.nation != f.nation or (f.team_id >= 0 and o.team_id == f.team_id):
+			continue
+		if (reg != "" and Bio.region(o) == reg) or (reg == "" and o.city != "" and o.city == f.city):
+			if o.popularity >= 25.0 or w.rank_of(o) >= 0:
+				out.append(o)
+	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.popularity > b.popularity)
+	return out.slice(0, n)
+
+
+## Depois de cada luta: a equipe de quem perdeu cobra a derrota, e o cinturão de um levanta a
+## academia inteira.
+static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int) -> void:
+	if winner_id < 0:
+		return
+	var wf := w.fighter(winner_id)
+	var lf := w.fighter(b.other(winner_id))
+	if wf == null or lf == null or not lf.is_pro():
+		return
+	var ev := w.event(b.event_id)
+	if ev == null or ev.tier < 1:
+		return
+	# O companheiro de equipe da mesma categoria quer a revanche pela equipe.
+	for o: Fighter in teammates(w, lf):
+		if o.division == wf.division and o.id != wf.id and w.rank_of(o) >= 0 and (wf.team_id < 0 or o.team_id != wf.team_id):
+			Rivalry.add(w, o, wf, 10.0 if same_clan(o, lf) or are_siblings(o, lf) else 6.0, "derrota do companheiro de equipe")
+			break
+	# Cinturão novo: a academia inteira comemora.
+	if b.title and champ_before != winner_id:
+		for o: Fighter in teammates(w, wf):
+			Morale.bump(w, o, 3.0, "Companheiro de equipe campeão")
+	# Irmão que perde: o outro sente.
+	for s: Fighter in siblings(w, lf):
+		if not s.retired:
+			Morale.bump(w, s, -3.0, "Derrota do irmão")
+
+
+## Uma frase para as matérias: quem estava no córner.
+static func corner_line(w: GameWorld, f: Fighter) -> String:
+	for s: Fighter in siblings(w, f):
+		if not s.retired and s.is_pro():
+			return "No córner, %s, %s e companheiro de treino." % [s.display_name(), "irmã" if s.is_female() else "irmão"]
+	var mates := teammates(w, f)
+	var coach := head_coach(w, w.team(f.team_id))
+	if not mates.is_empty() and (mates[0] as Fighter).popularity >= 40.0:
+		return "No córner, o treinador %s e %s, companheiro de equipe." % [coach, (mates[0] as Fighter).display_name()] if coach != "" else "No córner, %s, companheiro de equipe." % (mates[0] as Fighter).display_name()
+	if coach != "":
+		return "No córner, o treinador %s." % coach
+	return ""

@@ -212,6 +212,9 @@ static func _recap(w: GameWorld) -> Variant:
 	if wf.streak >= 3:
 		p1 = _then(p1, "São %s seguidas." % Fmt.plural(wf.streak, "vitória", "vitórias"))
 	paras.append(p1)
+	var corner := Vida.corner_line(w, wf)
+	if corner != "":
+		paras.append(corner)
 	if lost_belt:
 		paras.append("%s perde o cinturão e cai para %s." % [lf.short_name(), lf.record_text()])
 	elif defended and wf.title_defenses > 0:

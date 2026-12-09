@@ -191,6 +191,7 @@ static func month(w: GameWorld) -> void:
 					f.team_id = t.id
 					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
+			Vida.on_new_fighter(w, f)
 
 
 ## Parte da safra nova que nasce no país da academia do jogador (o resto vem do mundo todo).
