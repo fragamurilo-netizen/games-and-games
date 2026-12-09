@@ -56,7 +56,7 @@ func _init(p_emblem := 200.0, p_big := 118, p_side := false, with_tagline := fal
 	word_a = _word("NOITE DE", int(round(big_px * 0.39)), 800.0, maxi(1, int(round(big_px * 0.022))))
 	word_b = _word("LUTA", big_px, 900.0, 1)
 	bar = ColorRect.new()
-	bar.color = UIColors.D_GOLD
+	bar.color = UIColors.L_RED
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	tagline = UIKit.label(TAGLINE, "Muted")

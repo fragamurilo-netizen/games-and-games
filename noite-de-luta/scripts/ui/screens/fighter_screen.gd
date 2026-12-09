@@ -216,6 +216,10 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	card.add_child(chips)
 	if not g.is_empty():
 		card.add_child(UIKit.colored(String(g.get("desc", "")), UIColors.GOLD, "Small", true))
+	# O jeito dele além dos dois traços, em palavras (só o que foge do comum).
+	var temper: Array = Persona.temper_lines(f) if not f.traits.is_empty() else []
+	if not temper.is_empty():
+		card.add_child(UIKit.colored(" · ".join(temper), UIColors.ORANGE, "Small", true))
 	var lines: Array = Bio.lines(w, f)
 	for i in lines.size():
 		if i >= 2 and not _story_open:

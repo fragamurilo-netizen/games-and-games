@@ -12,7 +12,7 @@ extends Control
 		star_size = v
 		custom_minimum_size = Vector2(star_size * 5 + 4 * 3, star_size)
 		queue_redraw()
-@export var color: Color = UIColors.D_GOLD
+@export var color: Color = Color("#D99A00") if UIColors.light else UIColors.D_GOLD
 ## Borda de cima de uma avaliação incerta (o olheiro não sabe ao certo). Negativo = estrelas comuns.
 var upper_stars: float = -1.0
 
