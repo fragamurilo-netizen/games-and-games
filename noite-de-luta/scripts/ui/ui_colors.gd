@@ -1,7 +1,10 @@
 class_name UIColors
 extends RefCounted
-## Paleta do jogo: cartaz de luta. Preto neutro em degraus (sem azul), texto cor de papel, o
-## amarelo de cartaz para o que é ação e destaque, e os estados em cores vivas.
+## Paleta do jogo. Desde a 1.35 os menus são claros, como o site de uma liga grande: papel
+## branco sobre cinza bem claro, tinta quase preta, um vermelho só para ação e destaque e faixas
+## pretas onde a tela quer peso (a próxima luta, o cartaz). As telas de noite (luta, gala,
+## transmissão, abertura) seguem no escuro: `set_dark(true)` troca a paleta inteira enquanto uma
+## delas é montada e está à vista (UIManager cuida disso).
 ## Vermelho e azul dos corners (CORNER_RED / CORNER_BLUE) marcam os dois lados de uma luta. As
 ## cores da equipe do jogador aparecem no escudo e nos retratos da casa. Telas não escrevem cor
 ## solta.
@@ -21,39 +24,87 @@ const D_RED := Color("#F0555D")
 const D_BLUE := Color("#5B9BF0")
 const D_ORANGE := Color("#F5A342")
 
-static var BG := D_BG
-static var SURFACE := D_SURFACE
-static var SURFACE_2 := D_SURFACE_2
-static var SURFACE_3 := D_SURFACE_3
-static var LINE := D_LINE
-static var TEXT := D_TEXT
-static var MUTED := D_MUTED
-static var DIM := D_DIM
-static var GOLD := D_GOLD
-static var GOLD_DARK := D_GOLD_DARK
-const ON_GOLD := Color("#0A0A0A")
-static var GREEN := D_GREEN
-static var RED := D_RED
-static var BLUE := D_BLUE
-static var ORANGE := D_ORANGE
+## Vermelho de ação no escuro: um pouco mais claro que o dos menus, para ler no preto.
+const D_ACCENT := Color("#EE2A2A")
+
+## Modo claro (menus): papel, tinta e o vermelho de ação.
+const L_BG := Color("#EFEFEF")
+const L_SURFACE := Color("#FFFFFF")
+const L_SURFACE_2 := Color("#F5F5F5")
+const L_SURFACE_3 := Color("#E4E4E4")
+const L_LINE := Color("#D6D6D6")
+const L_TEXT := Color("#111111")
+const L_MUTED := Color("#4A4A4A")
+const L_DIM := Color("#6E6E6E")
+const L_RED := Color("#D20A0A")
+const L_RED_DARK := Color("#9E0707")
+const L_GREEN := Color("#16803C")
+const L_LOSS := Color("#B3121B")
+const L_BLUE := Color("#1F5FBF")
+const L_ORANGE := Color("#B95E00")
+## Faixa preta (cabeçalho de destaque, cartão da próxima luta) e o texto dela.
+const INK := Color("#111111")
+const INK_2 := Color("#1E1E1E")
+const ON_INK := Color("#FFFFFF")
+
+# Começa no claro (menus); UIManager troca para o escuro nas telas de noite.
+static var BG := L_BG
+static var SURFACE := L_SURFACE
+static var SURFACE_2 := L_SURFACE_2
+static var SURFACE_3 := L_SURFACE_3
+static var LINE := L_LINE
+static var TEXT := L_TEXT
+static var MUTED := L_MUTED
+static var DIM := L_DIM
+static var GOLD := L_RED
+static var GOLD_DARK := L_RED_DARK
+static var ON_GOLD := Color.WHITE
+static var GREEN := L_GREEN
+static var RED := L_LOSS
+static var BLUE := L_BLUE
+static var ORANGE := L_ORANGE
 ## Fundo neutro dos retratos (o quadro em degradê do Portrait).
-static var PORTRAIT := Color("#4A4641")
-## Modo claro ainda não existe neste jogo; o nome fica para o código portado do MUR.
-static var light := false
+static var PORTRAIT := Color("#3A3A3A")
+## Verdadeiro nos menus (paleta clara); falso nas telas de noite.
+static var light := true
 
 ## Corners da luta: vermelho (esquerda) e azul (direita).
 const CORNER_RED := Color("#C42B35")
 const CORNER_BLUE := Color("#2F68C4")
 
 ## Destaque da interface: o dourado da marca, em todas as telas.
-static var ACCENT := D_GOLD
-static var ACCENT_DARK := D_GOLD_DARK
-static var ON_ACCENT := ON_GOLD
+static var ACCENT := L_RED
+static var ACCENT_DARK := L_RED_DARK
+static var ON_ACCENT := Color.WHITE
 ## Cores da equipe (escudo, retratos da casa); transparentes fora de uma carreira.
 static var TEAM_1 := Color(0, 0, 0, 0)
 static var TEAM_2 := Color(0, 0, 0, 0)
 ## Tom da equipe para fundos de retrato e faixas: a mais viva das duas cores, visível no escuro.
 static var TEAM_TONE := PORTRAIT
+
+
+## Troca a paleta inteira: claro (menus) ou escuro (luta, gala, transmissão, abertura).
+static func set_dark(dark: bool) -> void:
+	light = not dark
+	if dark:
+		BG = D_BG; SURFACE = D_SURFACE; SURFACE_2 = D_SURFACE_2; SURFACE_3 = D_SURFACE_3
+		LINE = D_LINE; TEXT = D_TEXT; MUTED = D_MUTED; DIM = D_DIM
+		# Desde a 1.35 a noite também usa o vermelho da marca (o amarelo ficou só nos cinturões).
+		GOLD = D_ACCENT; GOLD_DARK = L_RED_DARK; ON_GOLD = Color.WHITE
+		GREEN = D_GREEN; RED = D_RED; BLUE = D_BLUE; ORANGE = D_ORANGE
+		ACCENT = D_ACCENT; ACCENT_DARK = L_RED_DARK; ON_ACCENT = Color.WHITE
+		PORTRAIT = Color("#4A4641")
+	else:
+		BG = L_BG; SURFACE = L_SURFACE; SURFACE_2 = L_SURFACE_2; SURFACE_3 = L_SURFACE_3
+		LINE = L_LINE; TEXT = L_TEXT; MUTED = L_MUTED; DIM = L_DIM
+		GOLD = L_RED; GOLD_DARK = L_RED_DARK; ON_GOLD = Color.WHITE
+		GREEN = L_GREEN; RED = L_LOSS; BLUE = L_BLUE; ORANGE = L_ORANGE
+		ACCENT = L_RED; ACCENT_DARK = L_RED_DARK; ON_ACCENT = Color.WHITE
+		PORTRAIT = Color("#3A3A3A")
+	if TEAM_1.a > 0.0:
+		TEAM_TONE = team_accent(TEAM_1, TEAM_2)
+	else:
+		TEAM_TONE = PORTRAIT
 
 
 ## Guarda as cores da equipe do jogador (c1 nulo = fora de uma carreira). O destaque da interface
@@ -69,16 +120,21 @@ static func apply_colors(c1: Variant, c2: Variant) -> void:
 		TEAM_TONE = team_accent(c1, c2)
 
 
-## A mais viva das duas cores, clareada até aparecer bem no fundo escuro.
+## A mais viva das duas cores, clareada (no escuro) ou escurecida (no claro) até aparecer bem.
 static func team_accent(c1: Color, c2: Color) -> Color:
-	var best := D_GOLD
+	var best := ACCENT
 	var best_score := -1.0
 	for c: Color in [c1, c2]:
 		var col := c
 		for _i in 10:
-			if col.get_luminance() >= 0.34:
-				break
-			col = col.lightened(0.14)
+			if light:
+				if col.get_luminance() <= 0.42:
+					break
+				col = col.darkened(0.14)
+			else:
+				if col.get_luminance() >= 0.34:
+					break
+				col = col.lightened(0.14)
 		var score := col.s * 1.4 + (0.35 if c.get_luminance() > 0.12 else 0.0) - absf(col.get_luminance() - 0.55) * 0.5
 		if c.get_luminance() > 0.93 and c.s < 0.08:
 			score = 0.25
@@ -180,6 +236,16 @@ static func tone_of(a: Color, b: Color) -> Color:
 
 ## Escala de atributos e notas: verde, lima, dourado, laranja, vermelho.
 static func attr_color(v: float) -> Color:
+	if light:
+		if v >= 80.0:
+			return Color("#16803C")
+		if v >= 70.0:
+			return Color("#4F8A12")
+		if v >= 60.0:
+			return Color("#A87200")
+		if v >= 50.0:
+			return Color("#C25400")
+		return Color("#C8102E")
 	if v >= 80.0:
 		return Color("#3FC380")
 	if v >= 70.0:

@@ -1,5 +1,27 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 51 de 09/12/2026 — Noite de Luta 1.35.0 (versionCode 63): interface no estilo de um site de liga grande e o dia de luta
+
+**Pedido do dono.** "Melhorar e remodelar a UI para ficar mais proxima disso https://www.ufc.com.br/, incluindo o Combate", com: menos cara de IA e mais de empresa (EA, Sports Interactive), hierarquia clara, navegação intuitiva, pouco atrito entre ações, retorno forte a cada decisão e tela pequena usável. Depois: "É para ficar MUITO mais proxima daquilo" e "Better presentation and fight day experience too". Feito a partir da 1.33.0 (PR 95) em paralelo com a 1.34.0 da frente 2.0; por isso 1.35.0, código 63. Só o site como referência de estilo: nenhum logo, marca ou arte de lá.
+
+**Paleta e tema** (`scripts/ui/ui_colors.gd`, `tools/build_theme_runner.gd`). Menus claros: fundo `L_BG` cinza bem claro, cartões brancos com sombra curta, tinta quase preta, vermelho de ação `L_RED` (`ACCENT` e `GOLD` apontam para ele no claro; `ON_ACCENT`/`ON_GOLD` brancos), verdes e laranjas mais escuros para ler no branco (`attr_color` também). `UIColors.set_dark(bool)` troca a paleta inteira; no escuro o destaque também é vermelho (`D_ACCENT`), o amarelo ficou só em cinturões e arte. O gerador do tema faz dois arquivos: `main_theme.tres` (claro, o do projeto) e `dark_theme.tres`. Botões retos: principal vermelho chapado que afunda ao apertar, secundário com contorno preto, chip escolhido preto, aba ativa com régua vermelha. `CardHighlight` no claro é papel branco com régua vermelha grossa à esquerda; variação nova `InkBand` (faixa preta). Títulos em Saira peso 820, largura 72.
+
+**Telas de noite no escuro** (`UIManager.DARK_SCREENS` = luta, gala, menu, noite do presidente). `_instance` troca a paleta antes de montar a tela e põe o tema escuro nela; `_apply_chrome` troca de volta para a tela que aparece. `main.gd` acende o fundo da noite e escurece a barra de cima só nelas; a cápsula do caixa acompanha (`TopBar.set_state`).
+
+**Faixa preta no meio da tela clara** (`UIKit.ink_card(build)`): monta o conteúdo com a paleta e o tema escuros e devolve a faixa preta com filete vermelho em cima. Usada na luta da noite e na próxima luta do Início, na capa do Combate e na página da noite antes da luta.
+
+**Combate** (`combate_screen.gd`). Cabeçalho preto com o nome em branco e régua vermelha; manchete em faixa preta com rosto ou encontro, tipo em vermelho e título grande em maiúsculas; as outras matérias numa lista preta numerada (número branco em quadrado vermelho, tipo em cinza, título em maiúsculas, fio vermelho entre elas); peso por peso com número grande, categoria em vermelho, nome em maiúsculas e o rosto grande à direita.
+
+**Retorno das decisões** (`UIManager.toast`). Faixa preta com régua e ícone na cor do resultado (visto verde = feito, cruz vermelha = não deu, "i" = neutro), entra descendo com um tranco curto e, no celular, vibra de leve (18 ms bom, 40 ms ruim; desliga com "reduzir movimento"). `_ink` deixa o texto dos avisos branco no claro. Cabeçalho de seção com fio cinza fino e a marca vermelha; barra de baixo branca com a régua vermelha na aba ativa (sem o facho no claro); interruptores vermelhos.
+
+**Dia de luta.** Página da noite (`fight_plan_screen.gd`): faixa preta com "Hoje · cidade", o nome da noite grande, categoria e rounds e os dois frente a frente; embaixo o "Plano de jogo" (leitura do técnico e o plano) e o botão "Entrar no octógono". Resultado (`fight_screen._show_result`): placa com a régua na cor do corner de quem venceu, o rosto, "Vitória da sua equipe" / "Derrota" / "Vencedor", o nome grande e como acabou; para a sua equipe, os três números lado a lado (para a academia, cartel, ranking).
+
+**Texto novo** nos seis idiomas: "Entrar no octógono", "Mudar o plano e ver a pesagem", "Hoje · %s", "Plano de jogo", "Vitória da sua equipe", "Vencedor" (caracteres do chinês já no recorte).
+
+**Verificação.** `check_scripts` 274 scripts, 0 erros; `world_sim` 52 semanas como empresário e como presidente; capturas `ui_shots_runner` (empresário e `--part=luta`), `page_shots_runner` (agora com o Combate), `events_shots_runner`, `menus_shots_runner` em 780x1688 e 720x1280 (360 dp de largura), olhadas uma a uma. Imagens em `imagens/1.35.0/` dos arquivos do projeto, com antes e depois. APK assinado com a chave estável (SHA-256 9315de2c...). Nada testado em celular de verdade.
+
+**Falta.** Telas menos usadas foram vistas só nas capturas das ferramentas (assistente, negócios, visual, história); alguma cor fixa pensada para o escuro pode ter sobrado nelas. A 1.34.0 da frente 2.0 precisa ser juntada com esta antes do próximo APK consolidado (conflitos esperados só em versão, este diário e nos JSON de tradução).
+
 ## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): clinch de verdade, golpes pesados, golpes novos, nocaute e treino duro
 
 **Pedido do dono.** "Clinch, arqueada e eles se segurando ainda é muito irrealista no 2D, melhore isso e adicione mais golpes, da para melhorar muito o chão também. soco e chute fraco ainda. e melhorar nocautes + hard work sometimes pay off too, not only talent. make it realistic + eventually generational fighters, but i think hthis happen already right?"

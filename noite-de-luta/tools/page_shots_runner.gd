@@ -90,7 +90,7 @@ func _run() -> void:
 			UIManager.goto("hub")
 			UIManager.push("fighter", {"id": who.id, "tab": tab})
 			await _page("fighter_" + tab, 4)
-	for s: String in ["inbox", "season", "titles", "results", "legacy", "settings"]:
+	for s: String in ["combate", "inbox", "season", "titles", "results", "legacy", "settings"]:
 		UIManager.goto("hub")
 		UIManager.push(s)
 		await _page(s, 3)

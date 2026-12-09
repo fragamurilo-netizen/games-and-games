@@ -257,7 +257,7 @@ func _build_board(w: GameWorld) -> void:
 			var clock_box := PanelContainer.new()
 			var cb := StyleBoxFlat.new()
 			cb.bg_color = Color("#070707")
-			cb.border_color = UIColors.D_GOLD
+			cb.border_color = UIColors.ACCENT
 			cb.border_width_top = 3
 			cb.set_corner_radius_all(UITokens.CUT_SM)
 			cb.corner_detail = 1
@@ -903,12 +903,38 @@ func _show_result(fresh: bool = false) -> void:
 		jc.add_child(table)
 		judge_rows = table.get_meta(&"rows")
 		c.add_child(UIKit.card_panel(jc))
+	# Placa do resultado, como na transmissão: a régua na cor do corner de quem venceu, o rosto, o
+	# "VENCEDOR" pequeno em cima, o nome grande e o jeito que acabou.
 	var card := UIKit.card("CardHighlight", UITokens.S2)
-	var hl := UIKit.label("Empate" if wid < 0 else "Vitória de %s!" % w.fighter(wid).display_name(), "Title", true)
-	if wid >= 0 and (me != null and wid == me.id or me == null and _b.title):
-		hl.add_theme_color_override(&"font_color", UIColors.GOLD)
-	card.add_child(hl)
-	card.add_child(UIKit.label(FightKit.result_text(_b), "H3", true))
+	var win_side := -1 if wid < 0 else (0 if wid == _b.a else 1)
+	var plate := (card.get_parent() as PanelContainer)
+	var psb := get_theme_stylebox(&"panel", &"CardHighlight")
+	if psb is StyleBoxFlat:
+		psb = (psb as StyleBoxFlat).duplicate()
+		(psb as StyleBoxFlat).border_color = FightHud.corner_color(win_side) if win_side >= 0 else UIColors.DIM
+		(psb as StyleBoxFlat).set_border_width_all(0)
+		(psb as StyleBoxFlat).border_width_left = 10
+		plate.add_theme_stylebox_override(&"panel", psb)
+	var hrow := UIKit.hbox(UITokens.S3)
+	if wid >= 0:
+		var wf := w.fighter(wid)
+		var pr := FightKit.portrait(w, wf, 112, FightKit.tone_of(w, wf))
+		pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hrow.add_child(pr)
+	var hv := UIKit.vbox(0)
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var mine_won := me != null and wid == me.id
+	var kick := "Empate" if wid < 0 else ("Vitória da sua equipe" if mine_won else ("Derrota" if me != null else "Vencedor"))
+	hv.add_child(UIKit.kicker(kick, Color("#3FC380") if mine_won else (UIColors.RED if me != null and wid >= 0 else Color(0, 0, 0, 0))))
+	var hl := UIKit.label("Empate" if wid < 0 else w.fighter(wid).display_name(), "Title", true)
+	hl.uppercase = true
+	hl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if wid >= 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
+	hv.add_child(hl)
+	hv.add_child(UIKit.label(FightKit.result_text(_b), "H3", true))
+	hrow.add_child(hv)
+	card.add_child(hrow)
+	card.add_child(UIKit.separator())
 	if dec and not has_cards:
 		card.add_child(UIKit.kv("Juízes", FightKit.cards_text(_b)))
 	if me != null:
@@ -1026,9 +1052,13 @@ func _show_headline(panel: Control) -> void:
 func _result_mine(w: GameWorld, card: VBoxContainer, me: Fighter, wid: int) -> void:
 	var p := _b.purse_of(me.id)
 	var earned := (float(p["show"]) + (float(p["win"]) if wid == me.id else 0.0)) * float(me.contract.get("cut", 0.2))
-	card.add_child(UIKit.kv("Para a academia", Fmt.money(earned), UIColors.GREEN))
-	card.add_child(UIKit.kv("Cartel de %s" % me.short_name(), me.record_text()))
-	card.add_child(UIKit.kv("Ranking", w.rank_text(me)))
+	# Os três números que importam depois da luta, lado a lado.
+	var g := UIKit.hbox(UITokens.S2)
+	for st: Array in [[Fmt.money(earned), "Para a academia", UIColors.GREEN], [me.record_text(), "Cartel", UIColors.TEXT], [w.rank_text(me), "Ranking", UIColors.TEXT]]:
+		var sv := UIKit.stat(String(st[0]), String(st[1]), st[2])
+		sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(sv)
+	card.add_child(g)
 	# Marcos que chegaram com esta luta e como ficou a moral.
 	for mk: Array in me.marks:
 		if int(mk[1]) == w.week and String(mk[0]) != "estreia":

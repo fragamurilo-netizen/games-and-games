@@ -75,9 +75,15 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - **Todo texto novo na tela** passa por `I18n.t("Texto em português")` e precisa de chave nos seis
   JSON de `data/i18n/`. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
   caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
-- **Identidade visual** (desde a 1.3.0): preto, amarelo de cartaz `#FFCF0D`, cantos de octógono
-  cortados, títulos pesados em maiúsculas. Nada de cartões arredondados, "pílulas" ou parágrafos
-  explicando a tela: o jogo ensina jogando.
+- **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
+  IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação
+  `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas para o que pesa na tela
+  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate), cantos retos, títulos em
+  Saira bem comprimida e pesada, em maiúsculas. As telas de noite (luta, gala, menu inicial, noite
+  do presidente) ficam no escuro com o mesmo vermelho: `UIManager.DARK_SCREENS` troca a paleta
+  (`UIColors.set_dark`) e põe `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
+  (nunca `D_*` solto em menu claro). Tema: `tools/build_theme.gd` gera os dois `.tres`. Nada de
+  cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista
   (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
 - Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
