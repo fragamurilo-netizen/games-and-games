@@ -197,7 +197,7 @@ static func _lit(s: StyleBoxFlat, edge: Color) -> StyleBoxFlat:
 
 func _buttons(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
-	var c: int = lv(0, UITokens.CUT)
+	var c: int = 0
 	if UIColors.light:
 		# Claro: botão secundário de contorno preto, reto, como nos sites das ligas.
 		_button_states(th, "Button",
@@ -222,7 +222,7 @@ func _buttons(th: Theme) -> void:
 	th.set_type_variation("PrimaryButton", "Button")
 	# Chapa com aba: 5 px de dourado escuro embaixo e um filete claro em cima. Apertado, a aba some e
 	# o texto desce (o botão afunda).
-	var pc: int = lv(0, c + 2)
+	var pc: int = 0
 	var lip := func(bg: Color, edge: Color, down: bool) -> StyleBoxFlat:
 		var s := sb(bg, pc, edge, 0, 24, 14)
 		if not down:
@@ -297,11 +297,11 @@ func _buttons(th: Theme) -> void:
 	# escolhido vira chapa amarela.
 	th.add_type("ChipButton")
 	th.set_type_variation("ChipButton", "Button")
-	var cs: int = lv(0, UITokens.CUT_SM + 2)
+	var cs: int = 0
 	_button_states(th, "ChipButton",
 		sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), cs, UIColors.LINE, 2, 16, 6),
 		sb(UIColors.SURFACE_3, cs, UIColors.LINE, 2, 16, 6),
-		sb(lv(UIColors.TEXT, UIColors.ACCENT), cs, clear, 0, 16, 6),
+		sb(lv(UIColors.TEXT, UIColors.L_RED), cs, clear, 0, 16, 6),
 		sb(UIColors.SURFACE, cs, lv(UIColors.LINE, UITokens.HAIRLINE), 2, 16, 6))
 	_button_colors(th, "ChipButton", UIColors.TEXT, Color.WHITE)
 	th.set_font(&"font", "ChipButton", f_cond)
@@ -432,11 +432,11 @@ func _panels(th: Theme) -> void:
 	row.border_color = hair
 	row.border_width_bottom = 2
 	_panel_var(th, "RowPanel", row)
-	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, lv(0, UITokens.CUT_SM), clear, 0, 10, 2))
+	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
 	_panel_var(th, "Segment", sb(UIColors.SURFACE_2, 0, clear, 0, 3, 3))
 	# Ladrilho do ícone nas linhas de menu
-	_panel_var(th, "IconTile", sb(lv(UIColors.SURFACE_2, UIColors.SURFACE_3), lv(0, UITokens.CUT_SM + 2), clear, 0, 10, 10))
+	_panel_var(th, "IconTile", sb(lv(UIColors.SURFACE_2, UIColors.SURFACE_3), 0, clear, 0, 10, 10))
 	# Claro: barra de cima branca com sombra, como o cabeçalho de um site de liga.
 	var top := sb(lv(UIColors.SURFACE, clear), 0, clear, 0, UITokens.GUTTER, 8)
 	if UIColors.light:
@@ -452,10 +452,10 @@ func _panels(th: Theme) -> void:
 	sheet.border_color = UIColors.ACCENT
 	sheet.border_width_top = 4
 	_panel_var(th, "Sheet", sheet)
-	_panel_var(th, "Dialog", sb(UIColors.SURFACE, lv(0, UITokens.CUT_LG), UIColors.LINE, 2, 24, 22))
-	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), lv(0, UITokens.CUT), UIColors.LINE, 2, 18, 14))
+	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
+	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
 	# Aviso: no claro, faixa preta com régua vermelha à esquerda (aparece por cima de tudo).
-	var toast := sb(lv(UIColors.INK, UIColors.SURFACE_3), lv(0, UITokens.CUT), lv(UIColors.L_RED, UIColors.LINE), 2, 18, 12)
+	var toast := sb(lv(UIColors.INK, UIColors.SURFACE_3), 0, lv(UIColors.L_RED, UIColors.LINE), 2, 18, 12)
 	if UIColors.light:
 		toast.set_border_width_all(0)
 		toast.border_width_left = 6

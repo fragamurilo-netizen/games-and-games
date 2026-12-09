@@ -14,6 +14,7 @@ var _keyboard_up := false
 var _shadow: TextureRect
 var _fade: TextureRect
 var _night: TextureRect
+var _was_dark := false
 var _size_class := -1
 var _live := false
 var _lp_wanted := true
@@ -298,7 +299,15 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	$Background.color = UIColors.BG
 	if _night != null:
 		_night.visible = dark
-	top_bar.theme = UIManager.dark_theme() if dark else null
+	# O tema escuro vale para tudo o que fica por cima da tela: barras, janelas e avisos.
+	var th: Theme = UIManager.dark_theme() if dark else null
+	theme = th
+	# A camada de cima (janelas e avisos) é um CanvasLayer: não herda o tema da raiz.
+	modal_host.theme = th
+	(toast_host.get_parent() as Control).theme = th
+	if dark != _was_dark:
+		_was_dark = dark
+		bottom_nav.set_vertical(bottom_nav.vertical)
 	for pair in [[_shadow, 0.9, 0.0], [_fade, 0.0, 0.92]]:
 		var r: TextureRect = pair[0]
 		if r != null:

@@ -101,7 +101,7 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			res = ResourceLoader.load_threaded_get(path)
 		_script_cache[real] = res if res != null else load(path)
-	var dark := real in DARK_SCREENS
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
 	_set_palette(dark)
 	var node: BaseScreen = _script_cache[real].new()
 	node.screen_name = name
@@ -331,6 +331,19 @@ func _set_palette(dark: bool) -> void:
 
 func is_dark(screen: Node) -> bool:
 	return screen != null and screen.has_meta(&"dark")
+
+
+## Troca de aparência (Opções): remonta todas as telas no modo novo e volta para as Opções.
+func restyle() -> void:
+	close_all_modals()
+	var a := area
+	for k in stacks.keys():
+		_free_stack(k)
+	if GameManager.has_career():
+		goto(a if a in tabs() else "hub")
+	else:
+		goto("menu")
+	push("settings")
 
 
 func _apply_chrome(screen: BaseScreen) -> void:
