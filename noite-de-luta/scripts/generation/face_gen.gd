@@ -79,6 +79,11 @@ const HAIR_STYLES: Array[String] = [
 	# 245+ (1.41.0): os cortes de barbearia que mais aparecem no UFC, com degradê navalhado
 	"Militar com degradê navalhado", "Topete curto com degradê navalhado", "Franja curta com degradê navalhado",
 	"Ondulado para trás com degradê navalhado", "Crespo curto com degradê navalhado e contorno",
+	# 250+ (1.48.0): os cortes de barbearia que mais se pedem hoje, com o low taper (degradê baixo só
+	# na costeleta e na nuca) no lugar do degradê alto
+	"Low taper com franja texturizada", "Cachos no alto com low taper", "Crespo curto com low taper e contorno",
+	"Curto para a frente com entradas", "Médio para trás com taper", "Ondulado médio de lado com taper",
+	"Crop texturizado com mid fade", "Máquina 2 com low taper",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -454,6 +459,9 @@ const STYLE_TEX_W: Array = [
 	[0.06, 0.06, 0.05, 0.05], [0.04, 0.04, 0.04, 0.04], [0.0, 0.05, 0.35, 1.1], [0.12, 0.12, 0.25, 0.5], [0.03, 0.03, 0.03, 0.03],
 	# 245+ (1.41.0)
 	[2.6, 2.6, 1.0, 0.6], [2.0, 1.8, 0.4, 0.0], [1.6, 1.6, 0.6, 0.0], [0.6, 2.0, 0.8, 0.0], [0.0, 0.0, 0.6, 3.0],
+	# 250+ (1.48.0)
+	[2.4, 2.2, 0.6, 0.0], [0.0, 0.8, 2.6, 0.5], [0.0, 0.0, 0.5, 2.8], [1.2, 1.2, 0.5, 0.2],
+	[1.0, 1.6, 0.4, 0.0], [0.6, 1.8, 0.5, 0.0], [2.0, 1.8, 0.6, 0.0], [1.8, 1.8, 1.2, 1.6],
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -3235,6 +3243,21 @@ static func _newer_pick(seed_h: int, weights: Array, first: int, current: int) -
 	return current if idx < 0 else first + idx
 
 
+## 1.48.0: cortes que quase ninguém usa hoje ou que ficam feios no desenho saem quase todo do
+## sorteio (continuam no editor de visual e em quem já tinha). Peso multiplicado pelo valor.
+const RARE_STYLE_MULT := {
+	H_BOWL: 0.15, H_FRINGE: 0.45, H_HIGHTOP: 0.3, 167: 0.3, H_TWO_PUFFS: 0.2, 207: 0.15, 206: 0.25,
+	H_FROSTED: 0.35, H_SPIKY_HAWK: 0.35, H_DREAD_HAWK: 0.35, 178: 0.3, H_BOB: 0.35, H_MOHAWK: 0.5,
+	H_BRAID_HAWK: 0.4, H_CURLY_MOHAWK: 0.5, 194: 0.4, 195: 0.5, 196: 0.5, 188: 0.4, 203: 0.4,
+	H_GEL_SPIKES: 0.5, H_SPIKY: 0.6, H_MULLET: 0.6, H_CURLY_MULLET: 0.6, H_POMPADOUR: 0.6, H_BUZZ_DESIGN: 0.6,
+}
+## E os cortes de barbearia mais pedidos hoje (com degradê, curtos e texturizados) aparecem mais.
+const COMMON_STYLE_MULT := {
+	H_CROP: 1.3, H_TEXT_FRINGE: 1.3, H_TEXT_QUIFF: 1.2, H_SKIN_FADE: 1.2, H_FADE_PART: 1.2, H_CURLY_FADE: 1.3,
+	H_CURLY_TAPER: 1.3, H_WAVES_FADE: 1.2, 120: 1.2, 130: 1.2, 161: 1.3, 164: 1.2, 213: 1.2, 216: 1.2,
+}
+
+
 static func _style_realism() -> PackedFloat32Array:
 	if _style_mult.size() == HAIR_STYLES.size():
 		return _style_mult
@@ -3243,6 +3266,7 @@ static func _style_realism() -> PackedFloat32Array:
 	for i in HAIR_STYLES.size():
 		var n: String = HAIR_STYLES[i]
 		m[i] = 0.3 if n in FLASHY_STYLE_NAMES else (0.6 if n in LONG_STYLE_NAMES else 1.0)
+		m[i] *= float(RARE_STYLE_MULT.get(i, 1.0)) * float(COMMON_STYLE_MULT.get(i, 1.0))
 	_style_mult = m
 	return m
 
@@ -3281,6 +3305,10 @@ static func _style_weights(e: int, tex: int, age: int) -> Array:
 		# Leste europeu, Bálcãs e Cáucaso: máquina, militar e curto batido são a regra no futebol
 		for i in [H_BUZZ, H_CREW, H_SHORT, H_BUZZ_FADE, H_SKIN_FADE, H_CAESAR]:
 			sw[i] = float(sw[i]) * 1.4
+	if age >= 30:
+		sw[253] = float(sw[253]) * 2.2
+	else:
+		sw[253] = float(sw[253]) * 0.4
 	if age >= 32:
 		for i in [H_MOHAWK, H_HIGHTOP, H_BRAIDS, H_TWISTS, H_SPIKY, H_BOWL, H_TOPKNOT, H_MULLET, H_EDGAR,
 				H_BLEACHED, H_FADE_MULLET, H_FAUX_HAWK, H_CURLY_FRINGE, H_GEL_SPIKES, H_BRAID_HAWK, H_SIDECUT,
@@ -3344,6 +3372,9 @@ static func _beard_realism() -> PackedFloat32Array:
 			m[i] = 0.6 # 1.41.0: cavanhaque e bigode sozinhos são minoria no UFC (era 0,9)
 		else:
 			m[i] = 0.18
+		# 1.48.0: ferradura, Fu Manchu, guidão e cavanhaque fechado são raros e ficam duros no desenho
+		if i in [B_HORSESHOE, B_FU_MANCHU, B_HANDLEBAR, 70, 39, 63, 64, 73, B_CIRCLE, 23]:
+			m[i] *= 0.4
 	_beard_mult = m
 	return m
 

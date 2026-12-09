@@ -17,6 +17,29 @@
 **Verificação.** `check_scripts` 292, 0 erros; `world_sim` 52 semanas como empresário, presidente e UFC; `fight_soak --n=100 --seed=7` (KO 18,8%, TKO 8,8%, finalização 21,8%, decisão 49,4%); capturas `v150_shots_runner` em 390x844. Imagens em `imagens/1.50.0/`. Não testado em celular de verdade.
 
 **Falta**: as molduras do logo para a organização inventada do presidente (ela ainda usa o escudo novo de academia); emblemas de outras organizações continuam os da 1.25.
+## Rodada 60 de 09/12/2026 — Noite de Luta 1.48.0 (versionCode 79): cabelos, barbas e texturas mais reais
+
+**Pedido do dono**: "Melhore cabelos, texturas, mais cabelos usados na vida real, barbas e correção de cabelos pouco usados ou feios". Feito sobre a 1.47.0 (rodada 59, PR 98, branch `claude/project-thread-cbowjz`); número 1.48.0/79 dado pelo coordenador (a luta 2D ficou com a 1.49.0 e academias/empresário com a 1.50.0). Leitura escolhida: consertar os cortes feios e tirar do sorteio os raros ou pouco reais, sem apagar nenhum (continuam no editor de visual; os índices não mudam, para não quebrar saves). `Portraits.VERSION` 27.
+
+**Retrato** (`PortraitView`):
+- Têmporas do cabelo curto (`_build_cap` e `_cap_alpha`): o canto da testa fica mais para dentro e mais alto quando o lado é curto (`sb` < 0,2), e a borda ali se esfuma (`temple`). Antes o cabelo curto descia reto pela têmpora como um capacete.
+- Topete e pompadour (`_front_piece`, quiff/pomp): pico com forma de mecha (gaussiana + seno), cor pelo brilho, borda esfumada em volta toda, textura (`_detail` "hair_str" e `_fiber_surface`) e mais fios. O triângulo claro sumiu.
+- Black power (`_back_hair` "afro" e `_build_cap` com `round_top`): a massa de trás usa a mesma conta do topo e do lado da calota, então fica redonda e não mais em forma de balde; `_hair_col` corta o brilho da borda além de |x| 1,18 (era a nuvem cinza em volta).
+- Twists e locs no alto (`"twists"`, `"locs_top"`): 64 tubos finos, de trás para frente, caindo para a testa e os lados (antes pareciam pernas de aranha). Franja de cachos (`"curl_fringe"`): 9 a 18 cachos de mola pendurados (`_loc_tube`) sobre uma sombra (era uma fila de bolinhas).
+- Cabelo liso e ondulado: mechas (`_hair_clumps`, sorteio próprio pela semente do cabelo + 4409): 18 a 56 mechas que seguem o penteado, cada uma com o meio mais claro e um vinco escuro. Antes parecia pintado.
+- Bigode (`_beard_dens`, parte `mu`): termina perto do canto da boca (largura 1,07 × boca), afina só perto das pontas (`side_k`) e as pontas são arredondadas. As quedas nos cantos ficaram estreitas e só abaixo da borda de baixo (antes saía um bloco quadrado de cada lado).
+
+**Cortes novos** (`FaceGen.HAIR_STYLES` 250 a 257, com `STYLE_P` e `STYLE_TEX_W`): low taper com franja texturizada, cachos no alto com low taper, crespo curto com low taper e contorno, curto para a frente com entradas (mais em quem tem 30 anos ou mais), médio para trás com taper, ondulado médio de lado com taper, crop texturizado com mid fade, máquina 2 com low taper.
+
+**Sorteio**: `RARE_STYLE_MULT` derruba cortes pouco usados na vida real (tigela 0,15, franja reta, high top, dois puffs e outros) e `COMMON_STYLE_MULT` sobe crop e franja texturizada (1,2 a 1,3), os dois em `_style_realism()`. Em `_beard_realism`, ferradura, fu manchu, guidão, círculo e mais 5 barbas de pouco uso ficam ×0,4. `groom_probe`: 199 tipos de corte em uso e os novos aparecendo (máquina 2 com low taper 0,8%).
+
+**Luta 2D** (`HairShape._from_portrait`): o volume do cabelo do boneco agora sai das medidas do retrato (`STYLE_P`: topo, lado, degradê, franja, topete, cacho), e o degradê corta o lado por tipo (degradê/undercut ×0,28, taper/laterais curtas ×0,55). O boneco ainda desenha o cabelo do jeito dele; só as medidas batem.
+
+**Ferramenta**: `tools/hair_catalog.gd -- --out=... [--from=0 --to=60 | --list=1,4,17] [--beards] [--eth=1] [--cols=10] [--size=200] [--fem] [--age=27] [--seed=N]` desenha os cortes (ou barbas) com o nome embaixo; serve para achar os feios.
+
+**Verificação.** `check_scripts` (289, 0 erros), `world_sim --weeks=52` sem erro, `fight_soak --n=100` sem erro, `identity_probe` (1000 únicos, falhas=0). Imagens antes/depois em `imagens/1.48.0/`. Não testado em celular de verdade.
+
+**Falta**: o boneco da luta 2D usar o mesmo desenho de cabelo do retrato (hoje só as medidas); testar num celular de verdade.
 
 ## Rodada 59 de 09/12/2026 — Noite de Luta 1.47.0 (versionCode 78): APK definitivo com corpos, cabelos, técnico e locutor
 

@@ -164,11 +164,56 @@ static func of(style: int) -> Dictionary:
 		s["side"] = 0.07
 		s["front"] = 0.0
 		s["back"] = 0.1
+	_from_portrait(style, s)
 	# Laterais raspadas ou em degradê: o cabelo fica só no alto.
-	if _has(n, ["degradê", "fade", "undercut", "navalhad", "sidecut", "taper", "laterais curtas", "two block", "edgar"]) and float(s["side"]) > 0.0:
+	if _has(n, ["degradê", "fade", "undercut", "navalhad", "sidecut", "edgar"]) and float(s["side"]) > 0.0:
 		s["side"] = maxf(0.015, float(s["side"]) * 0.28)
+	elif _has(n, ["taper", "laterais curtas", "two block"]) and float(s["side"]) > 0.0:
+		# Low taper: só a costeleta e a nuca vão rente; a lateral de cima continua
+		s["side"] = maxf(0.02, float(s["side"]) * 0.55)
 	_cache[style] = s
 	return s
+
+
+## 1.48.0: o boneco usa as mesmas medidas do penteado do retrato (`PortraitView.STYLE_P`): volume
+## no alto e nos lados, franja, topete e penteado para trás. O nome continua dizendo o que o
+## retrato desenha à parte (coque, rabo, tranças, crista, black power).
+static func _from_portrait(style: int, s: Dictionary) -> void:
+	if bool(s["bald"]) or style < 0 or style >= PortraitView.STYLE_P.size():
+		return
+	var p: Dictionary = PortraitView.STYLE_P[style]
+	if p.is_empty():
+		return
+	var tp := float(p.get("tp", 0.08))
+	var sd := float(p.get("sd", 0.04))
+	var thin: bool = String(p.get("tx", "")) in ["dots", "braid", "braid_zig", "waves"]
+	var fr := String(p.get("fr", ""))
+	var ridge := bool(s["ridge"])
+	var big_afro := String(p.get("bk", "")) in ["afro", "afro_curl"]
+	if not ridge and not big_afro and int(s["bun"]) == BUN_NONE:
+		# Mesma conta da calota do retrato, em raios da cabeça (um pouco menor: o boneco é pequeno)
+		var top := tp * 0.85 + (0.012 if thin else 0.03)
+		var side := sd * 0.8 + (0.01 if thin else 0.025)
+		s["top"] = lerpf(float(s["top"]), top, 0.75)
+		s["side"] = lerpf(float(s["side"]), side, 0.75)
+	if fr in ["quiff", "pomp"]:
+		s["lift"] = 1.0
+		s["top"] = maxf(float(s["top"]), tp * 0.85 + 0.1 * float(p.get("ph", 1.0)) + (0.06 if fr == "pomp" else 0.0))
+		s["front"] = 0.0
+	var hl := float(p.get("hl", 0.0))
+	if hl >= 0.1 or fr in ["fringe", "crop", "curl_fringe", "side_fringe", "side_fringe_long", "curtain", "edgar"]:
+		s["front"] = maxf(float(s["front"]), clampf(0.3 + hl * 2.0, 0.35, 0.85))
+	elif int(p.get("fl", -1)) == 0 and fr == "":
+		s["front"] = minf(float(s["front"]), 0.05) # penteado para trás: testa livre
+	match int(p.get("fd", 0)):
+		2, 4, 5:
+			s["side"] = minf(float(s["side"]), 0.03)
+		3:
+			s["side"] = minf(float(s["side"]), 0.015)
+		1:
+			s["side"] = float(s["side"]) * 0.75
+	if int(p.get("sp", 0)) == 3:
+		s["curly"] = true
 
 
 static func beard(i: int) -> int:
