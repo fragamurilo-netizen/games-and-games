@@ -77,6 +77,8 @@ func refresh() -> void:
 	var screen := UIKit.card()
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
+	screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))
+	screen.add_child(UIKit.label("Desligado, a luta fica mais leve em celulares mais simples.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
 	c.add_child(UIKit.section_header("Organização de topo"))

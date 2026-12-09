@@ -193,8 +193,9 @@ func _draw() -> void:
 	if fem:
 		# Trapézio baixo e em rampa até um ombro redondo (sem a "ombreira" quadrada), costelas
 		# afinando até a cintura e o quadril abrindo logo abaixo dela.
+		# Como neles, o trapézio desce em rampa do pescoço até o acrômio, mais baixo e mais fino.
 		rows = [
-			[chin - U * 0.25, nw], [ys - U * 0.02, nw * 1.04], [ys + U * 0.1, lerpf(nw, sw, 0.36)], [ys + U * 0.23, sw * 0.8], [ys + U * 0.42, sw * 0.98],
+			[chin - U * 0.25, nw], [ys + U * 0.02, nw * 1.05], [ys + U * (0.13 - 0.03 * trap), lerpf(nw * 1.05, acr, 0.46 + 0.08 * trap)], [ys + U * 0.26, acr], [ys + U * 0.44, sw * 0.97],
 			[ys + U * 0.64, sw * 0.93], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.62)], [y_waist, waist_w],
 			[lerpf(y_waist,y_hip,0.55), lerpf(waist_w, hip_w, 0.8)], [y_hip, hip_w], [y_crotch, hip_w * 0.97]]
 	_torso(cx, rows, col_t, mus, bf, fem)
@@ -686,6 +687,7 @@ func _top(cx: float, ys: float, y_chest: float, cw: float, sw: float, U: float) 
 ## quadril e a coxa; a de dentro desce do meio do corpo e abre na virilha pela borda de dentro da
 ## coxa. A barra sobe um pouco do lado de fora, como num calção de luta cortado.
 func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs: Array, U: float) -> void:
+	var y_hip := float(rows[-2][0])
 	var cols := 10
 	var n := 14
 	for k in 2:
@@ -703,7 +705,10 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 				var w_i := _row_w(shape[2], y)
 				var body := _row_w(rows, minf(y, y_crotch))
 				var crotch := smoothstep(y_crotch - U * 0.14, y_crotch + U * 0.08, y)
-				var outer := lerpf(maxf(body, lc + w_o), lc + w_o, crotch) * 1.02 + U * 0.008
+				# No alto o tecido veste só o quadril: a coxa só conta abaixo dele (antes o cós
+				# saía da largura da coxa e virava um retângulo mais largo que a cintura).
+				var thigh_k := smoothstep(y_hip - U * 0.05, y_crotch, y)
+				var outer := lerpf(lerpf(body, maxf(body, lc + w_o), thigh_k), lc + w_o, crotch) * 1.02 + U * 0.008
 				var inner := maxf(0.0, lc - w_i * 0.98) * crotch
 				var d := lerpf(inner, outer, u)
 				# Luz: cilindro do quadril em cima, da coxa embaixo.
@@ -733,8 +738,8 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 		if kit_stripe:
 			draw_polyline(side, Color(trim, 0.85), maxf(0.9, U * 0.055), true)
 	# Cós
-	var w0 := _row_w(rows, y0) * 1.03
-	var w1 := _row_w(rows, y0 + U * 0.12) * 1.03
+	var w0 := _row_w(rows, y0) * 1.02 + U * 0.008
+	var w1 := _row_w(rows, y0 + U * 0.12) * 1.02 + U * 0.008
 	var band := PackedVector2Array([Vector2(cx - w0, y0), Vector2(cx + w0, y0), Vector2(cx + w1, y0 + U * 0.12), Vector2(cx - w1, y0 + U * 0.12)])
 	var bc := trim if kit_band else shorts.lightened(0.09)
 	draw_polygon(band, PackedColorArray([_lit(bc, -0.9, 0.0), _lit(bc, 0.9, 0.0), _lit(bc.darkened(0.08), 0.9, 0.1), _lit(bc.darkened(0.08), -0.9, 0.1)]))

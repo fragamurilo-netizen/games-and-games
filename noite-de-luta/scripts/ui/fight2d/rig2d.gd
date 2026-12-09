@@ -865,7 +865,9 @@ const OL_COL := Color(0.05, 0.04, 0.06, 0.92)
 ## Contorno no tom escuro da própria peça (pele marrom-escura, calção na cor dele bem fechada), e
 ## não preto chapado: separa os corpos sem cara de desenho animado.
 static func _ol_of(c: Color) -> Color:
-	return Color(0.03 + c.r * 0.2, 0.025 + c.g * 0.15, 0.03 + c.b * 0.16, 0.94)
+	# Beirada da silhueta: a cor da peça bem escura e um pouco transparente (separa os dois corpos
+	# embolados sem virar o traço preto de desenho animado).
+	return Color(0.02 + c.r * 0.3, 0.018 + c.g * 0.24, 0.02 + c.b * 0.25, 0.8)
 ## Luz do ginásio: de cima, um pouco de lado e de frente (x e y da tela, z saindo da tela).
 const LIGHT := Vector3(-0.33, -0.82, 0.47)
 const AMB := 0.4
@@ -1447,7 +1449,7 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	if layer in [0, 1, 5]:
 		_shadow(j, ground_y, Uh)
 	# Contorno escuro primeiro (separa os dois corpos quando se embolam), depois o desenho.
-	_ol = maxf(1.0, Uh * 0.05)
+	_ol = maxf(1.0, Uh * 0.034)
 	_pass(j, layer)
 	_ol = 0.0
 	var ol_rows := _mp.size() >> 1
@@ -1923,7 +1925,11 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				var ty := 1.42 - 0.11 * float(q)
 				_ln(_at(ty, clampf(tu - 0.3, -0.8, 0.45)), _at(ty - 0.03, clampf(tu - 0.02 - 0.05 * float(q % 2), -0.8, 0.7)), Color(tc, 0.42), tl)
 	if cut > 0.8 and AppSettings.injuries == 0:
-		_ln(_at(2.4, minf(0.8, uc)), _at(1.75, minf(0.9, uc + 0.1)), Color(0.55, 0.03, 0.03, clampf(cut - 0.7, 0.0, 0.7)), maxf(1.0, Uh * 0.1))
+		# Sangue que desceu do rosto: dois filetes finos, escuros e meio secos (não uma faixa).
+		var ba2 := clampf(cut - 0.7, 0.0, 0.6)
+		var u0 := minf(0.8, uc)
+		_pl(PackedVector2Array([_at(2.4, u0), _at(2.12, u0 + 0.05), _at(1.8, u0 + 0.02)]), Color(0.36, 0.025, 0.035, ba2), maxf(0.7, Uh * 0.032))
+		_pl(PackedVector2Array([_at(2.36, u0 - 0.1), _at(2.18, u0 - 0.06)]), Color(0.36, 0.025, 0.035, ba2 * 0.6), maxf(0.6, Uh * 0.022))
 
 
 ## Cinturão: tira de couro preto em volta da cintura, placas laterais douradas e a placa grande
@@ -2337,8 +2343,29 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
+	if bruise > 0.12 and _damage_alpha > 0.0:
+		# A pele apanhando: maçã e testa avermelham primeiro (o sangue sobe para a pele batida).
+		var flush := clampf((bruise - 0.12) * 1.3, 0.0, 0.8) * _damage_alpha
+		_glow(c + X * 0.52 - Y * 0.1, X * 0.3, Y * 0.2, Color(0.78, 0.2, 0.16, 0.22 * flush), 8)
+		_glow(c + X * 0.45 + Y * 0.42, X * 0.3, Y * 0.13, Color(0.75, 0.22, 0.18, 0.14 * flush), 8)
 	if bruise > 0.25 and _damage_alpha > 0.0:
 		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise * _damage_alpha))
+	if bruise > 0.5 and _damage_alpha > 0.0:
+		# Inchaço de verdade: o volume embaixo do olho cresce para fora do rosto (calombo com luz em
+		# cima e sombra embaixo) e a pálpebra vai fechando.
+		var sw := clampf((bruise - 0.5) * 2.0, 0.0, 1.0) * _damage_alpha
+		var bump := e + X * (0.1 + 0.05 * sw) - Y * 0.17
+		_ov(bump, X * (0.2 + 0.1 * sw), Y * (0.11 + 0.05 * sw), 12, Color(_tone(sk, 0.92).lerp(Color(0.5, 0.18, 0.26), 0.35), 0.9 * sw))
+		_glow(bump + Y * 0.04, X * 0.14, Y * 0.04, Color(_tone(sk, 1.25), 0.35 * sw), 8)
+		_glow(bump - Y * 0.08, X * 0.18, Y * 0.04, Color(0.25, 0.06, 0.12, 0.4 * sw), 8)
+		_ln(e - X * 0.1 + Y * 0.0, e + X * 0.12 - Y * 0.02, Color(dk, 0.55 * sw), maxf(1.0, r * 0.06))
+	if bleed > 0.2 and bruise > 0.45 and _damage_alpha > 0.0 and AppSettings.injuries == 0:
+		# Nariz sangrando: escorre da narina pelo lábio até o queixo.
+		var nb := clampf((bleed - 0.2) * 1.4, 0.0, 1.0)
+		var nose := c + X * 0.86 - Y * 0.27
+		var lip := c + X * 0.83 - Y * 0.47
+		var red := Color(0.36, 0.025, 0.035, 0.7 * nb)
+		_pl(PackedVector2Array([nose, nose.lerp(lip, 0.55) + X * 0.015, lip + (c + X * 0.76 - Y * 0.74 - lip) * nb * 0.8]), red, maxf(0.7, r * 0.045))
 	if cut > 0.0 and _damage_alpha > 0.0:
 		var start := T * wound
 		var length := (clampf(bleed, 0.0, 1.0) if AppSettings.injuries == 0 else 0.0) * (0.39 + 0.24 * minf(cut, 1.2))
@@ -2349,9 +2376,19 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			var down := Vector2.DOWN.lerp(-up, 0.46).normalized()
 			var mid_pt := start + down*r*length*0.48 + X*0.05
 			var end := start + down*r*length + X*0.09
-			var wet := Color(0.55, 0.065, 0.065, minf(0.9, 0.3 + bleed))
-			_pl(PackedVector2Array([start, mid_pt, end]), wet, maxf(0.65, r*0.065))
+			var wet := Color(0.43, 0.035, 0.045, minf(0.85, 0.3 + bleed))
+			_pl(PackedVector2Array([start, mid_pt, end]), wet, maxf(0.65, r*0.05))
 			_dot(end, maxf(0.45, r*0.038), wet.darkened(0.22))
+			if bleed > 0.45:
+				# Corte aberto de verdade: o sangue desce pelo rosto, pinga do queixo e risca o peito.
+				var run := clampf((bleed - 0.45) * 1.8, 0.0, 1.0)
+				var chin2 := c + X * 0.68 - Y * 0.84
+				var chest := chin2 + Vector2.DOWN * r * (0.6 + 1.0 * run) + fw * r * 0.08
+				var dried := Color(0.34, 0.03, 0.04, 0.5 * run)
+				_pl(PackedVector2Array([end, end.lerp(chin2, 0.5) + X * 0.03, chin2]), Color(0.42, 0.03, 0.045, 0.55 * run), maxf(0.6, r * 0.04))
+				_pl(PackedVector2Array([chin2, chin2.lerp(chest, 0.45) + fw * r * 0.03, chest]), dried, maxf(0.5, r * 0.03))
+				_pl(PackedVector2Array([chin2 - fw * r * 0.06, chin2.lerp(chest, 0.6) - fw * r * 0.04, chest.lerp(chin2, 0.3) - fw * r * 0.07]), Color(dried, dried.a * 0.6), maxf(0.5, r * 0.022))
+				_glow(chest, X * 0.05, Y * 0.07, Color(0.34, 0.03, 0.04, 0.3 * run), 8)
 
 
 # --- Malha única ---------------------------------------------------------------------------
