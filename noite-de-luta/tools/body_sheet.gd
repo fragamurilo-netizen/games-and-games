@@ -1,12 +1,13 @@
 extends SceneTree
 ## Corpos inteiros gerados como no jogo, uma categoria por coluna (mosca → pesado).
-## xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png [--fem] [--nations=BRA,RUS]
+## xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png [--fem] [--nations=BRA,RUS] [--h=380] [--divs=M57,M77]
 
 func _initialize() -> void:
 	var out := "/tmp/corpos.png"
 	var fem := false
 	var nations := ["BRA", "USA"]
 	var h := 380
+	var only: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -16,6 +17,8 @@ func _initialize() -> void:
 			nations = Array(a.substr(10).split(","))
 		elif a.begins_with("--h="):
 			h = int(a.substr(4))
+		elif a.begins_with("--divs="):
+			only = Array(a.substr(7).split(","))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var bg := ColorRect.new()
 	bg.color = Color("#1A1B20")
@@ -24,6 +27,8 @@ func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 11
 	var divs := ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120"] if not fem else ["F52", "F57", "F61", "F66"]
+	if not only.is_empty():
+		divs = only
 	var colw := int(h * 0.42)
 	for r in nations.size():
 		for k in divs.size():

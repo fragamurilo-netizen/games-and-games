@@ -24,6 +24,32 @@
 
 **Pendente.** Texto novo só em português (como pedido para as versões do UFC). Teste em celular de verdade. APK com a chave de debug: desinstalar a versão anterior antes.
 
+## Rodada 44 (paralela, outra frente) de 09/12/2026 — corpo da pesagem (em andamento, sem versão nova)
+
+**Pedido da dona** (com a imagem do corpo de frente da pesagem): "Conseguimos caprichar e melhorar o corpo e a textura e a morfologia desses bonecos? Em todos pesos e feminino e masculino?" A dona pediu para parar no meio e deixar a passagem pronta. Nada disto tem número de versão nem APK: o commit leva `[skip ci]` para a Action da 1.28.0 não gerar um APK com o trabalho pela metade. A 1.28.0 (rodada 43) continua sendo a versão entregue.
+
+**Feito, só em `scripts/ui/components/body_view.gd`** (o retrato e o rig não mudaram; `Portraits.VERSION` fica igual).
+- `_limb` virou casca de `_limb_mesh(eixo, fora, dentro, ...)`: o membro tem contorno de fora e de dentro próprios, em linhas [y, meia largura]. Com `shaped` o contorno já traz os músculos (sem o inchaço genérico das bordas) e a malha é mais fina (48×12).
+- **Pernas** (`_leg_rows`): coxa com vasto lateral alto por fora e vasto medial em gota por dentro logo acima do joelho, joelho ósseo (cresce pouco com a coxa e mais com a gordura), panturrilha lateral mais alta que a medial, tornozelo que abre nos maléolos. Relevo novo em `_limb_relief` (tile 5, usa `_tk`, a altura do joelho na malha): sulco do sartório, patela e tendão, tibial, gastrocnêmios, maléolos. Nos homens a coxa ficou 8 a 14% mais grossa (`thigh *= 1.08+0.06*mus`) e a base um pouco mais fechada (`stance_x` 0,37 da envergadura de ombro, era 0,40). Pesado e gordo têm perna mais lisa (`drop`).
+- **Braços** (`_arm_rows`): agora desenhados depois do tronco (de frente o braço fica na frente do dorsal). Deltoide redondo que começa na linha do trapézio e afina na inserção, bíceps por dentro, braquial por fora, braquiorradial e flexores no antebraço. Relevo do tile 4 usa `_te` (altura do cotovelo). `_arm_shadow` escurece o tronco junto da borda de dentro do braço (axila e dorsal).
+- **Tronco masculino**: o trapézio desce em rampa do pescoço até o acrômio (`acr`), no lugar da "ombreira" quadrada; o pescoço desce um pouco mais (`ys+0,08U`). O feminino ainda usa as linhas antigas.
+- **Pele**: `_skin_light` ganhou brilho largo e fraco nos volumes virados para o refletor e luz de recorte no lado da sombra; `_skin_tone` deixa joelho e cotovelo mais rosados, canela e antebraço de fora um pouco mais escuros e o lado de dentro dos membros mais claro.
+- **Shorts das lutadoras** (`_shorts_fem`): uma peça só, que segue o maior entre o quadril e a coxa e abre na virilha pela borda de dentro da coxa (antes era um bloco de quadril com dois canos por baixo). Barra sobe um pouco do lado de fora. Recebe as formas das pernas (`leg_shapes`), não mais `leg_cl`/`leg_wd`.
+- `tools/body_sheet.gd` aceita `--divs=M61,M77` para escolher categorias.
+
+**Imagens** em `imagens/corpo-em-andamento/` (antes e depois, homens M61/M77/M93/M120 e mulheres F52/F57/F61/F66, Brasil). Para refazer:
+`xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png --h=820 --nations=BRA --divs=M61,M77,M93,M120` (com `--fem --divs=F52,F57,F61,F66` para elas). O sorteio é fixo, então antes e depois mostram as mesmas pessoas.
+
+**Falta, na ordem.**
+1. Shorts das lutadoras: o cós ficou um retângulo mais largo que o quadril no alto (ver `mulheres_depois.png`); fazer o cós seguir a mesma borda da malha. Conferir os três comprimentos de `kit_cut`.
+2. Tronco feminino: trapézio em rampa até o acrômio como no masculino (as linhas `rows` do `if fem`) e conferir o alto do deltoide com as alças do top.
+3. Roupas por cima (`_clothes`, `Wardrobe.outfit` 1 a 6: camiseta, agasalho, calça): o braço agora vem depois do tronco e a camiseta é desenhada por cima de tudo; conferir na tela de visual se a manga e o tronco da roupa ainda cobrem o braço novo direito. Calça (modos 5 e 6) ainda usa `leg_cl`/`leg_wd` antigos.
+4. Retoques vistos na última folha: sombra do joelho um pouco manchada em quem tem pouca gordura (M61); braço do pesado (M120) meio inchado; revisar todas as categorias (`--divs` vazio) e outras nações (pele clara e bem escura).
+5. Mesmo cuidado no boneco da luta 2D (`scripts/ui/fight2d/rig2d.gd`: `_leg`, `_arm`, `_torso`, tabelas de `_profile`). Ainda não começou.
+6. Fechar como 1.29.0 (versionCode 54): `project.godot`, `export_presets.cfg`, renomear a Action para `apk-noite-de-luta-1.29.0.yml`, rodada nova neste diário, `check_scripts`, `world_sim` 52 semanas, `feet_scan` (e `fight_soak` se mexer no rig), push sem `[skip ci]` e o link do APK no PR 87. Não há texto novo na tela até aqui (nada de i18n).
+
+**Verificação até aqui.** Só `check_scripts` (261 scripts, 0 erros) e as folhas de corpo. Nada testado em celular de verdade.
+
 ## Rodada 43 de 09/12/2026 — Noite de Luta 1.28.0 (versionCode 53): versão final com as três frentes
 
 **Pedido da dona.** "Sim quero a versão final": uma versão só com tudo da segunda leva do UFC. Este branch (`claude/project-thread-1l6sbs`, PR #87) recebeu, por merge, a 1.26.0 (lutas 2D, estilos reais e estilo de jogo, PR #89) e a 1.27.0 (rostos e lutadores, PR #88), as duas feitas em cima da 1.24.0. As rodadas 40 a 42 abaixo dizem o que cada uma fez.
