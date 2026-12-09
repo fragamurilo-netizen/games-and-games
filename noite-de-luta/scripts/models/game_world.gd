@@ -143,8 +143,16 @@ func is_president() -> bool:
 
 
 ## Nome da Liga Global: no papel de presidente é a organização do jogador.
+## Presidente do próprio UFC (licenciado), não de uma liga inventada (1.50).
+func plays_ufc() -> bool:
+	var t := user_team()
+	return is_president() and t != null and t.is_ufc and Promotions.licensed()
+
+
 func league_name() -> String:
 	var t := user_team()
+	if plays_ufc():
+		return Promotions.top_name()
 	if is_president() and t != null:
 		return t.name
 	return Promotions.top_name()
@@ -152,6 +160,8 @@ func league_name() -> String:
 
 func league_short() -> String:
 	var t := user_team()
+	if plays_ufc():
+		return Promotions.top_short()
 	if is_president() and t != null:
 		return t.short
 	return Promotions.top_short()

@@ -203,71 +203,117 @@ func _arc_text(font: Font, txt: String, c: Vector2, rad: float, fs: int, col: Co
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+static var _font: Font = null
+const UFC_WHITE := "res://assets/brand/ufc/ufc_branco.png"
+static var _ufc_cache := {}
+
+
+## A marca branca já reduzida (as mipmaps da importação perdem o vazado das letras em tamanho pequeno).
+static func _ufc_tex(w: int) -> Texture2D:
+	var k := clampi(int(ceil(float(w) * 2.0 / 32.0)) * 32, 32, 512)
+	if not _ufc_cache.has(k):
+		var img: Image = (load(UFC_WHITE) as Texture2D).get_image()
+		img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(k, int(round(float(k) * img.get_height() / img.get_width())), Image.INTERPOLATE_LANCZOS)
+		_ufc_cache[k] = ImageTexture.create_from_image(img)
+	return _ufc_cache[k]
+
+
+static func logo_font() -> Font:
+	if _font == null:
+		# A Saira da marca, pesada e comprimida (como BrandLogo.font, sem puxar a UI inteira).
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/Saira-Variable.ttf")
+		f.variation_opentype = {"weight": 860.0, "width": 78.0}
+		f.spacing_glyph = 1
+		_font = Fonts.add_fallbacks(f, 860.0, 78.0)
+	return _font
+
+
+## O logo desenhado (GymLogo) e as letras por cima: nome em arco no selo, nome na faixa do brasão,
+## da mascote e do octógono, sigla no hexágono e no monograma. Pequeno (< 30 px) fica só a
+## moldura com a sigla; até 72 px, moldura e símbolo sem letras.
 func _draw() -> void:
 	var s := minf(size.x, size.y)
+	if s < 4.0:
+		return
 	var r := Rect2((size.x - s) * 0.5, (size.y - s) * 0.5, s, s)
-	var c1 := team.color1 if team != null else UIColors.SURFACE_3
-	var c2 := team.color2 if team != null else UIColors.LINE
-	var shape := team.crest_shape if team != null else 0
-	var pattern := team.crest_pattern if team != null else 0
-	var big := s >= 44.0
-	var font := get_theme_font(&"font", &"Title")
-	# Logo grande e redondo: o selo das academias (aro com o nome em volta e o símbolo no meio).
-	if s >= 72.0 and shape == 2 and team != null:
+	# O UFC do presidente (licenciado): a marca oficial branca no quadrado vermelho.
+	if team != null and team.is_ufc and AppSettings.real_ufc and ResourceLoader.exists(UFC_WHITE):
+		draw_rect(r, Color("#D20A0A"))
+		draw_rect(r, Color(0, 0, 0, 0.35), false, maxf(1.0, s * 0.03))
+		var lt := _ufc_tex(int(s * 0.82))
+		var tw := s * 0.82
+		var th := tw * float(lt.get_height()) / float(lt.get_width())
+		draw_texture_rect(lt, Rect2(r.get_center() - Vector2(tw, th) * 0.5, Vector2(tw, th)), false)
+		return
+	var k := 2.0
+	if is_inside_tree():
+		k = clampf(get_viewport().get_screen_transform().get_scale().x * get_global_transform_with_canvas().get_scale().x, 1.0, 3.0) * 1.25
+	var px := clampi(int(ceil(s * k / 16.0)) * 16, 32, 512)
+	var mode := 1 if s >= 30.0 else 0
+	var tex: Texture2D
+	if team == null:
+		tex = GymLogo.texture_for("punho", "brasao", UIColors.SURFACE_3, UIColors.LINE, px, 0)
+	else:
+		tex = GymLogo.texture(team, px, mode)
+	if tex != null:
+		draw_texture_rect(tex, r, false)
+	if team == null:
+		return
+	var style := GymLogo.style_of(team)
+	var pal := GymLogo.palette(team.color1, team.color2)
+	var font := logo_font()
+	var short := team.short.to_upper()
+	if mode == 0:
+		if short == "":
+			return
+		var cy := 0.6 if style == "monograma" else (0.45 if style == "brasao" else 0.5)
+		_text_center(font, short, Vector2(r.get_center().x, r.position.y + s * cy), s * 0.7, int(s * 0.34), UIColors.on_color(team.color1))
+		return
+	var lay := GymLogo.layout(style)
+	if style == "monograma" and short != "":
+		var lr: Rect2 = lay["letters"]
+		var fs0 := int(s * float(lay["letters_fs"]) * (1.0 if short.length() <= 2 else 0.85))
+		var cpos := r.position + (lr.position + lr.size * 0.5) * s
+		_text_center(font, short, cpos + Vector2(s * 0.012, s * 0.014), lr.size.x * s, fs0, Color(0, 0, 0, 0.45))
+		_text_center(font, short, cpos, lr.size.x * s, fs0, UIColors.on_color(team.color1))
+		return
+	if s < 72.0:
+		return
+	var nm := team.name.to_upper()
+	if lay.has("arc"):
 		var c := r.get_center()
-		draw_circle(c, s * 0.48, c2)
-		draw_circle(c, s * 0.455, c1)
-		draw_circle(c, s * 0.33, c2)
-		draw_circle(c, s * 0.31, c1)
-		var fs0 := int(maxf(7.0, s * 0.085))
-		var ink0 := UIColors.on_color(c1)
-		_arc_text(font, team.name.to_upper(), c, s * 0.39, fs0, ink0, true)
-		var city := team.city.to_upper() if team.city != "" else team.short
-		_arc_text(font, city, c, s * 0.39, fs0, ink0, false)
-		_glyph(self, glyph_of(team), c + Vector2(0, -s * 0.06), s * 0.15, c2)
-		var fs1 := int(s * 0.12)
-		var tw1 := font.get_string_size(team.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1)
-		draw_string(font, Vector2(c.x - tw1.x * 0.5, c.y + s * 0.2), team.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, ink0)
-		draw_arc(c, s * 0.48, 0.0, TAU, 64, Color(0, 0, 0, 0.35), maxf(1.0, s * 0.02), true)
-		return
-	var poly := outline(r, shape)
-	draw_colored_polygon(poly, c1)
-	for band: PackedVector2Array in _pieces(r, pattern):
-		for piece in Geometry2D.intersect_polygons(poly, band):
-			draw_colored_polygon(piece, c2)
-	if pattern == 4:
-		# Aro: o mesmo formato por dentro, num fio da segunda cor.
-		var inner := outline(r.grow(-s * 0.09), shape)
-		inner.append(inner[0])
-		draw_polyline(inner, c2, maxf(1.5, s * 0.05), true)
-	var edge := poly.duplicate()
-	edge.append(poly[0])
-	# Fio de acabamento na segunda cor (como a borda bordada de um patch).
-	var trim := outline(r.grow(-s * 0.045), shape)
-	trim.append(trim[0])
-	draw_polyline(trim, Color(c2, 0.9), maxf(1.0, s * 0.022), true)
-	if pattern == 7:
-		draw_polyline(edge, c2, maxf(1.5, s * 0.06), true)
-	draw_polyline(edge, Color(0, 0, 0, 0.35), maxf(1.0, s * 0.03), true)
-	if team == null or team.short == "":
-		return
-	var ink := UIColors.on_color(c1)
-	var cy := 0.5 if shape in [2, 3, 4] else (0.46 if shape == 5 else 0.5)
-	if big:
-		# Logo grande: o símbolo em cima e a sigla numa faixa embaixo.
-		var gc := Vector2(r.get_center().x, r.position.y + s * 0.34)
-		_glyph(self, glyph_of(team), gc + Vector2(s * 0.012, s * 0.012), s * 0.17, Color(0, 0, 0, 0.3))
-		_glyph(self, glyph_of(team), gc, s * 0.17, ink)
-		var fsb := int(s * 0.2)
-		var twb := font.get_string_size(team.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fsb)
-		var by := r.position.y + s * 0.66
-		var band := Rect2(r.position.x + s * 0.16, by - fsb * 0.95, s * 0.68, fsb * 1.25)
-		draw_rect(band, c2)
-		draw_string(font, Vector2(r.get_center().x - twb.x * 0.5, by), team.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fsb, UIColors.on_color(c2))
-		return
-	var fs := int(s * (0.3 if shape in [2, 4] else 0.34))
-	var txt := team.short
-	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var pos := Vector2(r.get_center().x - tw.x * 0.5, r.position.y + s * cy + fs * 0.32)
-	draw_string(font, pos + Vector2(0, maxf(1.0, s * 0.02)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.35))
-	draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		var ink := pal["c2"] as Color
+		if UIColors.contrast(ink, team.color1.darkened(0.3)) < 2.5:
+			ink = UIColors.on_color(team.color1.darkened(0.3))
+		var fs := int(maxf(7.0, s * float(lay["arc_fs"])))
+		while fs > 6 and font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > s * float(lay["arc"]) * 2.6:
+			fs -= 1
+		_arc_text(font, nm, c, s * float(lay["arc"]) - fs * 0.35, fs, ink, true)
+		var low := team.city.to_upper() if team.city != "" else short
+		_arc_text(font, low, c, s * float(lay["arc"]) - fs * 0.35, fs, ink, false)
+	elif lay.has("band"):
+		var br: Rect2 = lay["band"]
+		var col := UIColors.on_color(pal["c2"] as Color)
+		var bfs := int(s * float(lay["band_fs"]))
+		var txt := nm if font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(bfs * 0.78)).x <= br.size.x * s * 0.8 else short
+		var cpos := r.position + (br.position + br.size * 0.5) * s
+		_text_center(font, txt, cpos, br.size.x * s * 0.8, bfs, col)
+	elif lay.has("short") and short != "":
+		var sr: Rect2 = lay["short"]
+		var cpos2 := r.position + (sr.position + sr.size * 0.5) * s
+		_text_center(font, short, cpos2, sr.size.x * s, int(s * float(lay["short_fs"])), pal["c2"] as Color)
+
+
+## Escreve `txt` centrado em `c` (no meio da altura), encolhendo até caber em `max_w`.
+func _text_center(font: Font, txt: String, c: Vector2, max_w: float, fs: int, col: Color) -> void:
+	var f := maxi(6, fs)
+	var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f)
+	while f > 6 and sz.x > max_w:
+		f -= 1
+		sz = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f)
+	var asc := font.get_ascent(f)
+	var desc := font.get_descent(f)
+	draw_string(font, Vector2(c.x - sz.x * 0.5, c.y + (asc - desc) * 0.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, col)

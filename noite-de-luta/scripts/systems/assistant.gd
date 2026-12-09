@@ -379,7 +379,7 @@ static func _contracts(w: GameWorld) -> void:
 ## Quantos lutadores a casa comporta: cresce com a estrutura e com o nome.
 static func roster_target(w: GameWorld) -> int:
 	var t := w.user_team()
-	return clampi(4 + Facilities.total(t) / 3 + int(t.reputation / 30.0), 4, 8)
+	return clampi(4 + Facilities.total(t) / 5 + int(t.reputation / 30.0), 4, 8)
 
 
 ## Quanto ele acha que o lutador vale (o nível, um pouco do teto que a casa enxerga e o erro do
@@ -485,7 +485,7 @@ static func _camp(w: GameWorld) -> void:
 			# Fora de casa quando os técnicos da academia são fracos; sparring quando o caixa deixa.
 			var weeks := maxi(1, left)
 			var away := Morale.gym_quality(w, t) < Camp.AWAY_QUALITY - 12.0 and t.balance > Camp.away_cost(w, f) * weeks * 4.0
-			c["place"] = "fora" if away else "casa"
+			c["place"] = Camp.suggest_place(f, w.fighter(b.other(f.id)), focus) if away else "casa"
 			c["spar"] = t.balance > (Camp.weekly_cost(w, f) + Camp.spar_cost(w, f)) * weeks * 4.0
 			# Errar a mão no fim do camp (chegar cansado na luta) é o outro erro comum.
 			c["taper_slip"] = _slip(w, "camp", [b.id, "fim"])

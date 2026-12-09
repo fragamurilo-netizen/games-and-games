@@ -237,7 +237,7 @@ static func sponsor_weekly(w: GameWorld) -> float:
 	var s := sponsor(w)
 	if s.is_empty() or int(s.get("until", 0)) < w.week:
 		return 0.0
-	return weekly(s)
+	return weekly(s) * Facilities.media_k(w.user_team())
 
 
 ## Nova leva de propostas quando não há marca (ou a atual está acabando) e o tempo chegou.

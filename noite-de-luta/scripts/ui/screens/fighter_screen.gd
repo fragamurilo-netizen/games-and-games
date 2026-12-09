@@ -808,6 +808,7 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 	var wait := Camp.starts_in(w, f)
 	if wait > 0:
 		card.add_child(UIKit.label("O camp começa em %s." % Fmt.plural(wait, "semana", "semanas"), "Small", true))
+	card.add_child(_camp_timeline(left))
 	card.add_child(UIKit.kv("Forma até aqui", "%d%%" % int(round(pts))))
 	card.add_child(UIKit.bar(pts, 100.0, UIColors.GOLD, 10))
 	if left > 0:
@@ -822,27 +823,88 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 		cp["focus"] = k
 		refresh(), 1))
 	card.add_child(UIKit.label("Onde", "Caps"))
-	card.add_child(UIKit.segment([["casa", "Em casa"], ["fora", "Fora · %s/sem" % Fmt.money(Camp.away_cost(w, f))]], String(cp.get("place", "casa")), func(k: String):
+	var pitems: Array = []
+	for k: String in Camp.PLACE_ORDER:
+		var pd: Dictionary = Camp.PLACES[k]
+		var sub := String(pd["help"])
+		if k != "casa":
+			var teach: PackedStringArray = []
+			for a: String in (pd["bonus"] as Dictionary):
+				teach.append(String(Fighter.ATTR_NAMES.get(a, a)).to_lower().replace("qi de luta", "QI de luta"))
+			sub = "%s · %s/sem · técnicos %d · ensina %s" % [String(pd["where"]).get_slice(",", 1).strip_edges(), Fmt.money(Camp.away_cost(w, f, k)), int(pd["q"]), ", ".join(teach)]
+		else:
+			sub = "Técnicos da casa, nível %d. De graça." % int(round(Morale.gym_quality(w, team)))
+		pitems.append([k, String(pd["name"]), sub])
+	card.add_child(UIKit.option_grid(pitems, Camp.place_of(cp), func(k: String):
 		cp["place"] = k
-		refresh()))
-	var home_q := int(round(Morale.gym_quality(w, team)))
-	card.add_child(UIKit.label("Técnicos de nível %d." % int(Camp.AWAY_QUALITY) if String(cp.get("place", "casa")) == "fora" else "Técnicos da casa, nível %d." % home_q, "Small", true))
+		refresh(), 1))
+	var sug := Camp.suggest_place(f, o, String(cp.get("focus", "plano")))
+	if Camp.place_of(cp) != sug and sug != "casa":
+		card.add_child(UIKit.colored("Para este foco e este adversário, o técnico indica: %s." % Camp.place_name(sug), UIColors.ACCENT, "Small", true))
+	# Parceiro de sparring da casa (de graça).
+	var opts := Camp.partner_options(w, f, o)
+	if not opts.is_empty():
+		card.add_child(UIKit.label("Parceiro da casa", "Caps"))
+		var pseg: Array = [["-1", "Ninguém"]]
+		for m: Fighter in opts.slice(0, 3):
+			pseg.append([str(m.id), m.short_name()])
+		var cur_p := Camp.partner(w, f)
+		card.add_child(UIKit.segment(pseg, str(cur_p.id) if cur_p != null else "-1", func(k: String):
+			cp["partner"] = int(k)
+			refresh()))
+		if cur_p != null:
+			var fit := Camp.partner_fit(cur_p, o)
+			card.add_child(UIKit.label("%s: forma %+d%% por semana%s." % [cur_p.short_name(), int(round((fit - 1.0) * 100.0)), ", luta parecido com %s" % o.short_name() if fit >= 1.12 else ""], "Small", true))
 	card.add_child(UIKit.label("Sparring", "Caps"))
 	card.add_child(UIKit.segment([["0", "Só os da casa"], ["1", "Contratado · %s/sem" % Fmt.money(Camp.spar_cost(w, f))]], "1" if bool(cp.get("spar", false)) else "0", func(k: String):
 		cp["spar"] = k == "1"
 		refresh()))
 	card.add_child(UIKit.label("Imitam %s: forma 20%% mais rápida, pequeno risco de lesão." % o.short_name(), "Small", true))
+	card.add_child(UIKit.label("Polimento", "Caps"))
+	card.add_child(UIKit.segment([["1", "Treino leve no fim"], ["0", "Manter o ritmo"]], "1" if bool(cp.get("taper", true)) else "0", func(k: String):
+		cp["taper"] = k == "1"
+		refresh()))
 	# O que isso rende na noite.
 	var focus := String(cp.get("focus", "plano"))
-	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, bool(cp.get("spar", false))))
+	var at_proj: Dictionary = (cp.get("at", {}) as Dictionary).duplicate()
+	var pl_now := Camp.place_of(cp)
+	at_proj[pl_now] = int(at_proj.get(pl_now, 0)) + left
+	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, bool(cp.get("spar", false)), Facilities.video_k(team), at_proj))
 	if focus == "peso":
 		lines.insert(0, "corte de peso %d%% mais leve" % int(round(clampf((proj if left > 0 else pts) / 100.0, 0.0, 1.0) * 80.0)))
 	card.add_child(UIKit.label("O que rende na noite", "Caps"))
 	card.add_child(UIKit.label(", ".join(lines) + "." if not lines.is_empty() else "Quase nada: o camp está curto demais.", "", true))
 	if float(cp.get("cost", 0.0)) > 0.0:
 		card.add_child(UIKit.kv("Gasto até aqui", Fmt.money(float(cp["cost"]))))
+	var lg: Array = cp.get("log", [])
+	if not lg.is_empty():
+		card.add_child(UIKit.label("Diário do camp", "Caps"))
+		var recent := lg.slice(maxi(0, lg.size() - 3))
+		recent.reverse()
+		for e: Array in recent:
+			card.add_child(UIKit.kv("%s · %s" % [String(e[3]), Camp.place_name(String(e[2]))], "+%d de forma" % int(round(float(e[1])))))
 	card.add_child(UIKit.label("Condição física hoje: %d%%." % int(f.condition), "Small", true))
 	return UIKit.card_panel(card)
+
+
+## As oito semanas do camp em três fases (base, específico, polimento), com a semana de hoje.
+func _camp_timeline(left: int) -> Control:
+	var h := UIKit.hbox(3)
+	var now := Camp.WEEKS - left
+	for i in Camp.WEEKS:
+		var wl := Camp.WEEKS - i
+		var ph := Camp.phase(wl)
+		var col: Color = {"Base": UIColors.BLUE, "Específico": UIColors.ACCENT, "Polimento": UIColors.GREEN}.get(ph, UIColors.LINE)
+		var r := ColorRect.new()
+		r.custom_minimum_size = Vector2(0, 10)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.color = col if i < now else Color(col, 0.25)
+		r.tooltip_text = I18n.t(ph)
+		h.add_child(r)
+	var v := UIKit.vbox(2)
+	v.add_child(h)
+	v.add_child(UIKit.label("Fase: %s · base, específico e polimento" % Camp.phase(left).to_lower(), "Small", true))
+	return v
 
 
 func _contrato(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:

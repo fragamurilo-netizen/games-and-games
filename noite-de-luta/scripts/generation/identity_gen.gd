@@ -42,13 +42,27 @@ static func org_name(rng: RandomNumberGenerator, avoid: String = "") -> String:
 	return I18n.t("Liga Global de Combate")
 
 
+## O nome lembra uma academia de verdade? (palavras de `mma.json › real_gym_words` e os nomes de
+## `famous_teams`). Nome inventado não pode parecer o de uma equipe real.
+static func looks_real(n: String) -> bool:
+	var low := " " + n.to_lower() + " "
+	for f in DataDB.mma().get("famous_teams", []):
+		if low.contains(String(f).to_lower()):
+			return true
+	for wd in DataDB.mma().get("real_gym_words", []):
+		var k := String(wd).to_lower()
+		if low.contains(" " + k + " ") or (k.length() > 5 and low.contains(k)):
+			return true
+	return false
+
+
 static func academy_name(rng: RandomNumberGenerator, city: String, avoid: String = "") -> String:
 	var words: Array = (DataDB.mma()["team_words"] as Array) + ACADEMY_WORDS
 	var pats: Array = DataDB.mma()["team_patterns"]
 	for _i in 30:
 		var w := I18n.brand(String(words[rng.randi_range(0, words.size() - 1)]))
 		var n := I18n.t(String(pats[rng.randi_range(0, pats.size() - 1)])).format({"w": w, "c": I18n.t(city) if city != "" else w})
-		if n.length() <= MAX_NAME and n != avoid:
+		if n.length() <= MAX_NAME and n != avoid and not looks_real(n):
 			return n
 	return I18n.t("Equipe Nova Era")
 
