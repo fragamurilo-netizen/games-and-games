@@ -16,16 +16,17 @@ const D_SURFACE_3 := Color("#2F2C29")
 const D_LINE := Color("#3D3935")
 const D_TEXT := Color("#F3EEE4")
 const D_MUTED := Color("#B9B2A6")
-const D_DIM := Color("#8A837A")
+const D_DIM := Color("#A39C93")
 const D_GOLD := Color("#FFCF0D")
 const D_GOLD_DARK := Color("#C99B00")
 const D_GREEN := Color("#3FC380")
-const D_RED := Color("#F0555D")
+const D_RED := Color("#FF6B72")
 const D_BLUE := Color("#5B9BF0")
 const D_ORANGE := Color("#F5A342")
 
-## Vermelho de ação no escuro: um pouco mais claro que o dos menus, para ler no preto.
-const D_ACCENT := Color("#EE2A2A")
+## Vermelho de ação no escuro: mais claro que o dos menus, para o texto ler no preto com 4,5:1
+## (as chapas com letra branca, como o botão principal, usam L_RED nos dois modos).
+const D_ACCENT := Color("#FF5A5A")
 
 ## Modo claro (menus): papel, tinta e o vermelho de ação.
 const L_BG := Color("#EFEFEF")
@@ -35,13 +36,13 @@ const L_SURFACE_3 := Color("#E4E4E4")
 const L_LINE := Color("#D6D6D6")
 const L_TEXT := Color("#111111")
 const L_MUTED := Color("#4A4A4A")
-const L_DIM := Color("#6E6E6E")
-const L_RED := Color("#D20A0A")
+const L_DIM := Color("#5C5C5C")
+const L_RED := Color("#C40A0A")
 const L_RED_DARK := Color("#9E0707")
-const L_GREEN := Color("#16803C")
-const L_LOSS := Color("#B3121B")
-const L_BLUE := Color("#1F5FBF")
-const L_ORANGE := Color("#B95E00")
+const L_GREEN := Color("#0E6B30")
+const L_LOSS := Color("#A3101A")
+const L_BLUE := Color("#1A55AD")
+const L_ORANGE := Color("#934A00")
 ## Faixa preta (cabeçalho de destaque, cartão da próxima luta) e o texto dela.
 const INK := Color("#111111")
 const INK_2 := Color("#1E1E1E")
@@ -238,14 +239,14 @@ static func tone_of(a: Color, b: Color) -> Color:
 static func attr_color(v: float) -> Color:
 	if light:
 		if v >= 80.0:
-			return Color("#16803C")
+			return Color("#0E6B30")
 		if v >= 70.0:
-			return Color("#4F8A12")
+			return Color("#3A6A0E")
 		if v >= 60.0:
-			return Color("#A87200")
+			return Color("#7E5600")
 		if v >= 50.0:
-			return Color("#C25400")
-		return Color("#C8102E")
+			return Color("#A04400")
+		return Color("#A3101A")
 	if v >= 80.0:
 		return Color("#3FC380")
 	if v >= 70.0:

@@ -75,6 +75,19 @@ func refresh() -> void:
 
 	c.add_child(UIKit.section_header("Tela"))
 	var screen := UIKit.card()
+	# Aparência dos menus: claro, escuro ou como o celular estiver. Trocar remonta as telas.
+	screen.add_child(UIKit.label("Aparência", "H3"))
+	var looks: Array = [["claro", I18n.t("Claro")], ["escuro", I18n.t("Escuro")]]
+	if DisplayServer.is_dark_mode_supported():
+		looks.append(["auto", I18n.t("Do celular")])
+	screen.add_child(UIKit.segment(looks, AppSettings.appearance, func(k: String):
+		if k == AppSettings.appearance:
+			return
+		var was := AppSettings.dark_ui()
+		AppSettings.appearance = k
+		AppSettings.save_settings()
+		if AppSettings.dark_ui() != was:
+			UIManager.restyle.call_deferred()))
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 	screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))

@@ -220,21 +220,28 @@ static func install_switches() -> void:
 	var th := ThemeDB.get_project_theme()
 	if th == null:
 		return
-	for dis: bool in [false, true]:
-		var suffix := "_disabled" if dis else ""
-		var on := _switch_texture(true, dis)
-		var off := _switch_texture(false, dis)
-		for mirrored: String in ["", "_mirrored"]:
-			th.set_icon("checked" + suffix + mirrored, "CheckButton", on)
-			th.set_icon("unchecked" + suffix + mirrored, "CheckButton", off)
+	# Um par para o tema claro (o do projeto) e outro para o escuro.
+	for pair: Array in [[th, false], [UIManager.dark_theme(), true]]:
+		var t: Theme = pair[0]
+		if t == null:
+			continue
+		for dis: bool in [false, true]:
+			var suffix := "_disabled" if dis else ""
+			var on := _switch_texture(true, dis, pair[1])
+			var off := _switch_texture(false, dis, pair[1])
+			for mirrored: String in ["", "_mirrored"]:
+				t.set_icon("checked" + suffix + mirrored, "CheckButton", on)
+				t.set_icon("unchecked" + suffix + mirrored, "CheckButton", off)
 
 
-static func _switch_texture(on: bool, disabled: bool) -> Texture2D:
+static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Texture2D:
 	var a := "0.45" if disabled else "1"
 	var svg := ""
-	# Menus claros: ligado é a chapa vermelha com o pino branco; desligado, cinza claro.
-	if on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#D20A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
+	if dark and not on:
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2F2C29' stroke='#7A746C' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C9C3B9'/></svg>" % a
+	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
+	elif on:
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
 	else:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#E4E4E4' stroke='#B5B5B5' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#FFFFFF' stroke='#B5B5B5' stroke-width='2'/></svg>" % a
 	var img := Image.new()
@@ -595,7 +602,7 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	# filete escuro logo abaixo para o fio "assentar" no fundo.
 	# No claro: filete cinza fino e o trecho do começo em vermelho, como nos sites das ligas.
 	var lit := UIColors.light
-	var mark := UIColors.ACCENT if lit else UIColors.D_GOLD
+	var mark := UIColors.ACCENT if lit else UIColors.L_RED
 	h.draw.connect(func():
 		if lit:
 			var yl := h.size.y - 2.0

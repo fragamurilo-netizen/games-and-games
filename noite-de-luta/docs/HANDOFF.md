@@ -1,5 +1,17 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 54 de 09/12/2026 — Noite de Luta 1.38.0 (versionCode 66): modo claro e escuro e a coletiva caprichada
+
+**Pedido do dono** (depois da 1.35.0; feito sobre a 1.36.0 da rodada 52, que já junta a 1.34.0 e a 1.35.0): "Modo claro e escuro, com bom contraste ok?" e, com um print das respostas da coletiva, "Caprichar mais nestes textos também!". (O pedido de retratos da mesma mensagem foi para a frente dos retratos.)
+
+**Aparência** (Opções › Tela): Claro, Escuro ou Do celular (`AppSettings.appearance`, `AppSettings.dark_ui()`, `--escuro` na linha de comando para as ferramentas). No escuro, `UIManager._instance` marca toda tela como de noite; `UIManager.restyle()` remonta todas as pilhas e volta às Opções. `main.apply_chrome` põe o tema escuro na raiz e também no `ModalHost` e no `ToastBox`, que ficam num CanvasLayer e não herdam o tema (antes disso, janelas abertas na luta saíam no tema claro). Interruptores têm par claro e escuro (`UIKit.install_switches`).
+
+**Contraste.** Todas as cores de texto passam de 4,5:1 sobre o fundo e os cartões nos dois modos (medido com a fórmula do WCAG): no claro `L_DIM` #5C5C5C, `L_RED` #C40A0A, `L_GREEN` #0E6B30, `L_LOSS` #A3101A, `L_BLUE` #1A55AD, `L_ORANGE` #934A00 e a escala de `attr_color`; no escuro `D_DIM` #A39C93, `D_RED` #FF6B72 e o destaque `D_ACCENT` #FF5A5A para texto. Chapas com letra branca (botão principal, chip escolhido, quadrados do Combate, ícones da coletiva) usam `L_RED` nos dois modos.
+
+**Coletiva** (`Press.presser_options`). Cada postura tem uma lista geral e listas por contexto (adversário esquentado, campeão, luta em casa, veterano, vindo de derrota, de luta agarrada ou de trocação, o seu lutador esquentado); a luta sorteia uma frase fixa pelo hash, preferindo o contexto 7 em 10 vezes (`_line`). As falas do adversário ganharam mais variações. As opções viraram cartões com ícone (escudo, raio, luva), o nome em caixa alta, a frase grande e os efeitos antes da escolha (`fx`, em chips verdes e vermelhos). 30 falas novas nos seis idiomas; o russo evita concordância de caso em volta do nome, o chinês só usa caracteres do recorte.
+
+**Verificação.** `check_scripts` 278, 0 erros; capturas `page_shots_runner` e `menus_shots_runner` com `--escuro` e sem, em 780x1688 e 720x1280.
+
 ## Rodada 53 de 09/12/2026 — Noite de Luta 1.39.0 (versionCode 67): retratos com cara de foto oficial de atleta
 
 **Pedido do dono.** "deixar os retratos mais proximo dos lutadores ali do UFC em questão de estética, iluminação, sombra e textura... Melhorar muito os cabelos e barbas também! e os rostos também!". Parte da 1.36.0 (PR 95, que já tem a interface da 1.35.0); 1.37.0 e 1.38.0 são de outras frentes. Cache 25.
@@ -7,6 +19,7 @@
 - **Luz de estúdio:** no rosto (`FaceShade`) a luz principal vem da frente e de cima (prato de beleza), o rosto cai para os lados e as duas barras de recorte ficam bem mais fortes; brilho de suor maior nos pontos altos. Recortes quase brancos (`RIM_RED`/`RIM_BLUE`, antes vermelho e azul de cartaz) e mais fortes no tronco, que também cai para os lados. Fundo de palco quase preto e neutro, com halo cinza atrás da cabeça.
 - **Pelos:** fios da barba mais numerosos e finos, cada um sumindo na ponta (`_r_polyline_colors`), e o lado da luz mais claro; pelos da sobrancelha também afinam na ponta. Textura de afro, puff e franja de fuzz mais fraca no cabelo escuro (virava purpurina cinza com o recorte). Esternocleidomastoide largo e macio (eram duas linhas claras no pescoço).
 Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semanas sem erro; o caminho real do cache (Portraits.want) testado com fundo transparente.
+
 ## Rodada 52 de 09/12/2026 — Noite de Luta 1.36.0 (versionCode 64): golpes reais por estilo, personalidade, trajetórias, histórias e apelidos, com a interface da 1.35.0
 
 **Pedido do dono.** "Better names and better system that create new fighters + better stories + more realistic fighters and 2d", "Mais golpes que existem na vida real e nao tem no jogo também", "Bem mais golpes reais", "Tem que refletir o MMA de verdade", "E os golpes de acordo com o estilo marcial do lutador né e bem mais apelidos" e "Better personality system too". No meio do trabalho: "Pode deixar só no portugues" (o texto novo desta versão não tem tradução nos seis catálogos). Esta versão é a 1.34.0 desta frente somada à 1.35.0 da frente de interface (PR 96, rodada 51), num APK só; temas refeitos com `tools/build_theme.gd` depois da junção.
