@@ -110,8 +110,8 @@ func _draw() -> void:
 func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 	# O cone nasce do escuro (sem quina no alto da área), clareia no meio e assenta na lona.
 	var c0 := Color(light_col, 0.0)
-	var c1 := Color(light_col, 0.09 * k)
-	var c2 := Color(light_col, 0.03 * k)
+	var c1 := Color(light_col, 0.12 * k)
+	var c2 := Color(light_col, 0.045 * k)
 	var w0 := U * 0.9
 	var w1 := U * 2.6
 	var ym := ground * 0.4
@@ -123,7 +123,7 @@ func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 	var pool := PackedVector2Array()
 	var cols := PackedColorArray()
 	pool.append(Vector2(x, ground))
-	cols.append(Color(light_col, 0.16 * minf(1.0, k * 1.5)))
+	cols.append(Color(light_col, 0.24 * minf(1.0, k * 1.5)))
 	for q in 25:
 		var a := TAU * float(q) / 24.0
 		pool.append(Vector2(x + cos(a) * U * 2.9, ground + sin(a) * U * 0.5))

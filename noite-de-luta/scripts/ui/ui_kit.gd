@@ -564,7 +564,12 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
-	h.draw.connect(func(): h.draw_rect(Rect2(0.0, h.size.y - 3.0, h.size.x, 3.0), UIColors.TEXT))
+	# Fio grosso de cartaz em grafite, com o trecho do começo em amarelo (a marca da seção), e um
+	# filete escuro logo abaixo para o fio "assentar" no fundo.
+	h.draw.connect(func():
+		var y := h.size.y - 3.0
+		h.draw_rect(Rect2(0.0, y, h.size.x, 3.0), Color("#4A4540"))
+		h.draw_rect(Rect2(0.0, y - 1.0, minf(64.0, h.size.x), 4.0), UIColors.D_GOLD))
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

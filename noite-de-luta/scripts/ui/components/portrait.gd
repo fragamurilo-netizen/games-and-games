@@ -40,9 +40,13 @@ void fragment() {
 		t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 	}
 	vec3 base = tint.rgb;
-	vec3 bg = mix(base * 1.25, base * 0.42, smoothstep(0.0, 1.0, UV.y));
-	float glow = max(0.0, 1.0 - length((UV - vec2(0.5, 0.2)) * vec2(1.25, 1.5)));
-	bg += vec3(0.14) * glow * glow;
+	// Fundo de estúdio: a luz bate atrás da cabeça e cai para as bordas e para baixo, onde o
+	// busto assenta numa faixa mais escura.
+	float r = length((UV - vec2(0.5, 0.36)) * vec2(1.1, 1.0));
+	float spot = 1.0 - smoothstep(0.0, 0.78, r);
+	vec3 bg = base * mix(0.36, 1.32, spot);
+	bg *= mix(1.0, 0.68, smoothstep(0.55, 1.0, UV.y));
+	bg += vec3(0.1) * spot * spot;
 	if (empty > 0.5) {
 		vec2 hp = (UV - vec2(0.5, 0.42)) * vec2(1.0, 0.86);
 		float head = 1.0 - smoothstep(0.17, 0.19, length(hp));
@@ -55,6 +59,10 @@ void fragment() {
 	vec2 q = abs(UV - 0.5);
 	float d = max(max(q.x, q.y) - 0.5, (q.x + q.y - (1.0 - radius)) * 0.7071);
 	float aa = fwidth(d) + 0.0005;
+	// Moldura de chapa: filete de luz nas bordas de cima, sombra nas de baixo.
+	float band = smoothstep(-0.03, -0.004, d);
+	rgb += vec3(0.16) * band * (1.0 - smoothstep(0.2, 0.6, UV.y));
+	rgb *= 1.0 - 0.35 * band * smoothstep(0.4, 1.0, UV.y);
 	COLOR = vec4(rgb, (1.0 - smoothstep(-aa, aa, d)) * tint.a);
 }
 "
