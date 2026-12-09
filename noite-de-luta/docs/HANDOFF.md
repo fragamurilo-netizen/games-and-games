@@ -1,8 +1,8 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 56 de 09/12/2026 — Noite de Luta 1.45.0 (versionCode 76): página de atleta, rankings com movimento, resultados como nos sites, muito mais falas, e tudo junto
+## Rodada 58 de 09/12/2026 — Noite de Luta 1.46.0 (versionCode 77): página de atleta, rankings com movimento, resultados como nos sites, muito mais falas, e tudo junto
 
-**Pedido do dono** (depois da 1.38.0): "pode subir e analisar como podemos deixar ainda mais proximo do site e refinado e mais falas ok? muito mais" e "Tudo adaptado a celular e se virar a tela a tablet ok?". O PR 96 foi mesclado na main (be988cbd). Esta versão junta também a 1.43.0 (ring girls, com os retratos da 1.39.0, PR 98) e a 1.44.0 (gerador de lutadores, PR 99), para o dono ter tudo num APK só.
+**Pedido do dono** (depois da 1.38.0): "pode subir e analisar como podemos deixar ainda mais proximo do site e refinado e mais falas ok? muito mais" e "Tudo adaptado a celular e se virar a tela a tablet ok?". O PR 96 foi mesclado na main (be988cbd). Esta versão junta também a 1.45.0 dos retratos (tatuagens, cortes e barbas, PR 100), que já traz a 1.43.0 (ring girls, com os retratos da 1.39.0, PR 98) e a 1.44.0 (gerador de lutadores, PR 99), para o dono ter tudo num APK só.
 
 **Comparação com o site** (só referência de estilo, nada de marca ou arte dele): a página de atleta tem os três números grandes, o cartel "V-D-E", precisão com barra e contas, médias por minuto em quadros e vitórias por método; o ranking numera em coluna e mostra "Subiu N / Desceu N / NR"; a página do evento traz bandeira, etiqueta de vitória e round · tempo · método.
 
@@ -16,19 +16,18 @@
 
 **Verificação.** `check_scripts`, `world_sim` 52 semanas, `press_probe --years=4`, `rank_move_probe`; capturas `page_shots_runner` (agora com `--tablet` e `--pages=N`) em 780x1688, 720x1280, 1688x780 (celular deitado), 1600x1000 e 1000x1600 com `--tablet`, no claro e com `--escuro`.
 
-## Rodada 55 de 09/12/2026 — Noite de Luta 1.43.0 (versionCode 71): ring girls no intervalo
+## Rodada 57 de 09/12/2026 — Noite de Luta 1.45.0 (versionCode 76): tatuagens de estúdio, cortes e barbas do UFC
 
-**Pedido do dono.** "Faça as ring girls tbm, com corpos esculturais e bonitas de vdd". Mesma linha das lutadoras: mulheres adultas, bonitas e atléticas, de top e shortinho com a marca do evento, sem nudez. Parte da main 1.38.0 (que já tem a 1.36.0) com os retratos 1.39.0 (PR 97) juntados; 1.40 a 1.42 são de outras frentes.
+**Pedido do dono.** "Melhorar MUITO o 2d também ok? E cabelos e barbas novos e mais usados com base nos lutadores do UFC de vdd" e "Mais tatuagens e tatuagens mais realistas também". Feito sobre a 1.43.0 (rodada 55) e a 1.44.0 (rodada 56), com a main 1.38.0; `Portraits.VERSION` 26.
 
-**Boneco** (`Rig2D.ring_girl(rng)`, `outfit = "ring"`). Rosto do `FaceGen` de mulher de 22 a 30 anos com maquiagem de evento (`mk` 2 ou 3), curvas sorteadas altas (`bu`, `hp`) e cintura fina (`ws`), músculo e gordura de quem treina; altura 165 a 176 cm e esqueleto do `AthleteAnatomy.measure`. Cabelo longo solto (liso, ondulado ou cacheado conforme o fio) que desce pelas costas (`hair_len`, novo, em raios da cabeça). Roupa: top curto com alça fina e barra clara, shortinho de cintura baixa (`_shorts_leg` com corte próprio), o losango da marca no peito e no quadril, tênis branco com faixa na cor da casa, mãos de fora. Definição muscular mais leve (`_def`) e sem o bíceps inchado do braço dobrado. `head_last`: a cabeça vai por cima do braço de cá (de braços erguidos o rosto não some atrás do braço).
+- **Tatuagens** (`scripts/generation/ink_art.gd`, classe `InkArt`): 20 desenhos de estúdio em coordenadas próprias (rosa, leão, caveira, asas, águia, letras góticas, escrita cursiva com pressão na pena, tribal polinésio, mandala, relógio, bússola, andorinha, estrela náutica, cruz com raios, ondas japonesas, arame farpado, coração em chamas, coroa, ramo, números romanos, terço). `InkArt.pieces(seed, quantidade, pescoço, mulher, idade, polinésio)` espalha as peças por ombro, manga fechada, peitoral, peito de lado a lado, esterno, clavícula e pescoço sem sobrepor. No retrato (`PortraitView._ink_piece`) a tinta multiplica a pele já iluminada (`_bare_col`), espalha um pouco embaixo da pele, desbota e azula com a idade, segue a curva do tronco e do deltoide e some fora do corpo; traços com largura variável em faixa de triângulos (`_ink_ribbon`). A figura da luta (`Rig2D`) e o corpo inteiro (`BodyView`) desenham o mesmo desenho em traço (`InkArt.outlines`). `look.tt` continua sendo a quantidade (0 a 3, editor de visual); não força mais a tatuagem do pescoço. Quem não tem `tt` ganha uma chance a mais por origem (`FaceGen.tattoo_amount`, sorteio à parte; Cáucaso, Ásia Central e mundo árabe quase não tatuam). `FaceGen` põe `ink_seed` no rosto.
+- **Cortes e barbas:** 5 cortes novos (245 a 249: militar, topete curto, franja curta, ondulado para trás e crespo com contorno, todos com degradê navalhado) e 4 barbas (165 a 168: cheia aparada com bigode cheio, curta com degradê alto, bigodão com barba de uma semana, longa do Cáucaso sem bigode). Cabeça raspada por escolha num sorteio à parte (`raspa`); mais barba de verdade (troca de rosto limpo para barba a partir de capacidade 0,45, chance 0,62) e cavanhaque e bigode sozinhos mais raros. Tabelas de `mma.json › grooming` com careca e os cortes novos; Daguestão e Chechênia com a barba longa sem bigode. Sonda `tools/groom_probe.gd` (2000 homens): máquina e militar 23%, curto com degradê 41%, careca 7%, longo 2,5%; barba por fazer 38%, barba de verdade 24%, rosto limpo 18%.
+- **Luz:** pele clara não estoura mais no rosto (`FaceShade`: brilho limitado pela claridade da pele, rosto ×0,95) e o pescoço e o tronco ficaram um pouco mais claros, para o rosto não parecer uma máscara.
+- Ferramentas: `tools/ink_sheet.gd` (lutadores tatuados com a revelação de foto), `tools/ink_motifs_sheet.gd` (catálogo dos desenhos), `tools/groom_probe.gd`.
 
-**Palco** (`fight_stage_2d.gd`). Criada no `setup` com sorteio próprio (`hash([fa.id, fb.id, "ring_girl"])`), sem mexer no `_rng` do palco; `_tint_girl` veste a cor da casa (`_org`, detalhe claro ou escuro). No intervalo (`_bt` de 0,8 em diante, nunca com o médico) ela entra por um lado (alterna a cada round), anda a 4,6 U/s, freia, para no meio um segundo (peito aberto para o público, quadril para o lado) e sai pelo outro lado. Passada de quem anda: `Rig2D.step_k` (1 = base de luta, inalterado; ela usa 2,3). A placa (`_draw_girl`) vai por cima das mãos: faixa na cor da casa com a sigla, "ROUND" e o número do próximo round (`_girl_n`, do lance `fim_round`). Câmera (`_girl_cam`) fica nela por `GIRL_T` = 5,2 s, de corpo inteiro (o palco do canto encolhe para metade da altura, então só nesse plano o zoom pode abrir até 0,7); depois corta para os cantos como antes, com as placas atrasadas do mesmo tempo.
+Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semanas sem erro. Texto novo só em português (nomes de corte e barba).
 
-**Verificação.** `check_scripts` 279, 0 erros; `feet_scan` e `world_sim` (abaixo); `fight_strip --case=intervalo` em 780x430 (o tamanho do palco do canto) e `tools/ring_girl_sheet.gd`.
-
-**Falta.** Pedido seguinte do dono (1.43.1, código 72): corpos da luta 2D melhores (textura, sombra, modelagem, cabelos mais reais) para homens e mulheres, um técnico de verdade e um locutor de transmissão fictício (nome, visual e bordão próprios, nada de pessoa real).
-
-## Rodada 55 de 09/12/2026 — Noite de Luta 1.44.0 (versionCode 75): lutadores gerados como na vida real
+## Rodada 56 de 09/12/2026 — Noite de Luta 1.44.0 (versionCode 75): lutadores gerados como na vida real
 
 **Pedido do dono.** "Improve VERY MUCH the fighter gen system ok? para ficar mais em linha com a vida real". Feito sobre a main 1.38.0 (que já tem a 1.36.0: caminhos até o MMA, traços, apelidos; e os atributos de nascença da 1.31.0). Número 1.44.0/75 dado pelo coordenador (1.40 a 1.43.1 estão com outras threads).
 
@@ -41,6 +40,18 @@
 - **Cartel amador** (`_amateur_record`): quem veio de seleção, faculdade ou estádio quase não fez MMA amador. `Trajetoria.assign` agora roda antes do cartel (o caminho diz a estreia); usa o mesmo sorteio à parte de antes.
 
 **Verificação.** `check_scripts` 280, 0 erros; `world_sim` 52 semanas; `gen_probe` em 3 sementes e com 156 semanas; `attr_probe`; `first_fight_probe` (4,4 semanas). Mundo novo muda (outro sorteio); save antigo abre igual (nenhum campo novo).
+
+## Rodada 55 de 09/12/2026 — Noite de Luta 1.43.0 (versionCode 71): ring girls no intervalo
+
+**Pedido do dono.** "Faça as ring girls tbm, com corpos esculturais e bonitas de vdd". Mesma linha das lutadoras: mulheres adultas, bonitas e atléticas, de top e shortinho com a marca do evento, sem nudez. Parte da main 1.38.0 (que já tem a 1.36.0) com os retratos 1.39.0 (PR 97) juntados; 1.40 a 1.42 são de outras frentes.
+
+**Boneco** (`Rig2D.ring_girl(rng)`, `outfit = "ring"`). Rosto do `FaceGen` de mulher de 22 a 30 anos com maquiagem de evento (`mk` 2 ou 3), curvas sorteadas altas (`bu`, `hp`) e cintura fina (`ws`), músculo e gordura de quem treina; altura 165 a 176 cm e esqueleto do `AthleteAnatomy.measure`. Cabelo longo solto (liso, ondulado ou cacheado conforme o fio) que desce pelas costas (`hair_len`, novo, em raios da cabeça). Roupa: top curto com alça fina e barra clara, shortinho de cintura baixa (`_shorts_leg` com corte próprio), o losango da marca no peito e no quadril, tênis branco com faixa na cor da casa, mãos de fora. Definição muscular mais leve (`_def`) e sem o bíceps inchado do braço dobrado. `head_last`: a cabeça vai por cima do braço de cá (de braços erguidos o rosto não some atrás do braço).
+
+**Palco** (`fight_stage_2d.gd`). Criada no `setup` com sorteio próprio (`hash([fa.id, fb.id, "ring_girl"])`), sem mexer no `_rng` do palco; `_tint_girl` veste a cor da casa (`_org`, detalhe claro ou escuro). No intervalo (`_bt` de 0,8 em diante, nunca com o médico) ela entra por um lado (alterna a cada round), anda a 4,6 U/s, freia, para no meio um segundo (peito aberto para o público, quadril para o lado) e sai pelo outro lado. Passada de quem anda: `Rig2D.step_k` (1 = base de luta, inalterado; ela usa 2,3). A placa (`_draw_girl`) vai por cima das mãos: faixa na cor da casa com a sigla, "ROUND" e o número do próximo round (`_girl_n`, do lance `fim_round`). Câmera (`_girl_cam`) fica nela por `GIRL_T` = 5,2 s, de corpo inteiro (o palco do canto encolhe para metade da altura, então só nesse plano o zoom pode abrir até 0,7); depois corta para os cantos como antes, com as placas atrasadas do mesmo tempo.
+
+**Verificação.** `check_scripts` 279, 0 erros; `feet_scan` e `world_sim` (abaixo); `fight_strip --case=intervalo` em 780x430 (o tamanho do palco do canto) e `tools/ring_girl_sheet.gd`.
+
+**Falta.** Pedido seguinte do dono (1.43.1, código 72): corpos da luta 2D melhores (textura, sombra, modelagem, cabelos mais reais) para homens e mulheres, um técnico de verdade e um locutor de transmissão fictício (nome, visual e bordão próprios, nada de pessoa real).
 
 ## Rodada 54 de 09/12/2026 — Noite de Luta 1.38.0 (versionCode 66): modo claro e escuro e a coletiva caprichada
 
@@ -61,6 +72,7 @@
 - **Luz de estúdio:** no rosto (`FaceShade`) a luz principal vem da frente e de cima (prato de beleza), o rosto cai para os lados e as duas barras de recorte ficam bem mais fortes; brilho de suor maior nos pontos altos. Recortes quase brancos (`RIM_RED`/`RIM_BLUE`, antes vermelho e azul de cartaz) e mais fortes no tronco, que também cai para os lados. Fundo de palco quase preto e neutro, com halo cinza atrás da cabeça.
 - **Pelos:** fios da barba mais numerosos e finos, cada um sumindo na ponta (`_r_polyline_colors`), e o lado da luz mais claro; pelos da sobrancelha também afinam na ponta. Textura de afro, puff e franja de fuzz mais fraca no cabelo escuro (virava purpurina cinza com o recorte). Esternocleidomastoide largo e macio (eram duas linhas claras no pescoço).
 Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semanas sem erro; o caminho real do cache (Portraits.want) testado com fundo transparente.
+
 ## Rodada 52 de 09/12/2026 — Noite de Luta 1.36.0 (versionCode 64): golpes reais por estilo, personalidade, trajetórias, histórias e apelidos, com a interface da 1.35.0
 
 **Pedido do dono.** "Better names and better system that create new fighters + better stories + more realistic fighters and 2d", "Mais golpes que existem na vida real e nao tem no jogo também", "Bem mais golpes reais", "Tem que refletir o MMA de verdade", "E os golpes de acordo com o estilo marcial do lutador né e bem mais apelidos" e "Better personality system too". No meio do trabalho: "Pode deixar só no portugues" (o texto novo desta versão não tem tradução nos seis catálogos). Esta versão é a 1.34.0 desta frente somada à 1.35.0 da frente de interface (PR 96, rodada 51), num APK só; temas refeitos com `tools/build_theme.gd` depois da junção.
