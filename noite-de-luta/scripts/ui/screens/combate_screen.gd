@@ -61,21 +61,29 @@ func refresh() -> void:
 			_front(w, c)
 
 
-## O logotipo do site: faixa amarela com o nome em preto, pesado.
+## O logotipo do site: faixa preta com o nome em branco, pesado e comprimido, e a régua vermelha
+## embaixo (cabeçalho de portal esportivo).
 func _masthead() -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.ACCENT
+	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
 	sb.set_content_margin_all(UITokens.S2)
 	sb.content_margin_left = UITokens.S3
+	sb.border_color = UIColors.L_RED
+	sb.border_width_bottom = 6
 	p.add_theme_stylebox_override(&"panel", sb)
 	var h := UIKit.hbox(UITokens.S2)
+	var tick := ColorRect.new()
+	tick.color = UIColors.L_RED
+	tick.custom_minimum_size = Vector2(14, 44)
+	tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tick)
 	var logo := UIKit.label("COMBATE", "Display")
 	logo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	logo.add_theme_color_override(&"font_color", UIColors.ON_ACCENT)
+	logo.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(logo)
-	var ic := UIKit.icon_rect("news", 40, UIColors.ON_ACCENT)
+	var ic := UIKit.icon_rect("news", 40, UIColors.ON_INK)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
 	p.add_child(h)
@@ -95,18 +103,16 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 		c.add_child(UIKit.state_block("empty", "Semana calma no mundo do MMA."))
 	else:
 		c.add_child(_headline(w, arts[0]))
-		var rows: Array = []
-		for i in range(1, arts.size()):
-			rows.append(article_row(w, arts[i]))
-		# Semana com pouca matéria: a capa completa com as da edição anterior.
+		# As outras da semana; semana com pouca matéria completa com as da edição anterior.
+		var lst: Array = arts.slice(1)
 		var eds := Combate.editions(w)
-		if rows.size() < 4 and eds.size() >= 2:
+		if lst.size() < 4 and eds.size() >= 2:
 			for a: Dictionary in (eds[eds.size() - 2] as Dictionary).get("a", []):
-				if rows.size() >= 4:
+				if lst.size() >= 4:
 					break
-				rows.append(article_row(w, a))
-		if not rows.is_empty():
-			c.add_child(UIKit.menu_group(rows))
+				lst.append(a)
+		if not lst.is_empty():
+			c.add_child(_top_list(w, lst))
 	var news := _news_rows(w, 4)
 	if not news.is_empty():
 		c.add_child(UIKit.section_header("Últimas notícias", "Ver todas", func():
@@ -131,28 +137,86 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 	columnize(c, 2, 2)
 
 
-## A manchete: rosto (ou o encontro dos dois), o tipo, o título e a linha fina.
+## A manchete: bloco preto de capa, com o encontro dos dois (ou o rosto), o tipo em vermelho, o
+## título grande em caixa alta e a linha fina.
 func _headline(w: GameWorld, a: Dictionary) -> Control:
-	var card := UIKit.vbox(UITokens.S2)
-	var ids: Array = a.get("f", [])
-	if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
-		card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 120, false))
-	elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
-		var h := UIKit.hbox(UITokens.S2)
-		h.add_child(FightKit.portrait(w, w.fighter(int(ids[0])), 120, FightKit.tone_of(w, w.fighter(int(ids[0])))))
-		var v := UIKit.vbox(4)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(UIKit.colored(Combate.kind_name(String(a["k"])), UIColors.ACCENT, "Caps"))
-		v.add_child(UIKit.label(String(a["t"]), "Section", true))
-		h.add_child(v)
-		card.add_child(h)
-		card.add_child(UIKit.label(String(a["l"]), "", true))
-		return UIKit.tap_row(card, func(): _open(a), "Card")
-	card.add_child(UIKit.colored(Combate.kind_name(String(a["k"])), UIColors.ACCENT, "Caps"))
-	card.add_child(UIKit.label(String(a["t"]), "Section", true))
-	card.add_child(UIKit.label(String(a["l"]), "", true))
-	return UIKit.tap_row(card, func(): _open(a), "Card")
+	var p := UIKit.ink_card(func(card: VBoxContainer):
+		var ids: Array = a.get("f", [])
+		if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
+			card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 150, false))
+		elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
+			var pr := FightKit.portrait(w, w.fighter(int(ids[0])), 190, FightKit.tone_of(w, w.fighter(int(ids[0]))))
+			pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			card.add_child(pr)
+		card.add_child(UIKit.colored(Combate.kind_name(String(a["k"])).to_upper(), Color("#FF4A4A"), "Kicker"))
+		var t := UIKit.label(String(a["t"]), "Title", true)
+		t.uppercase = true
+		card.add_child(t)
+		card.add_child(UIKit.label(String(a["l"]), "Muted", true)), UITokens.S2)
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.pressed.connect(func():
+		Sfx.click()
+		_open(a))
+	UIKit.attach_row_overlay(p, tap)
+	return p
+
+
+## As outras matérias da capa: lista numerada em bloco preto, número branco em quadrado vermelho,
+## o tipo em cinza e o título em caixa alta, com um fio vermelho entre uma e outra.
+func _top_list(w: GameWorld, arts: Array) -> Control:
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	box.add_theme_stylebox_override(&"panel", sb)
+	var v := UIKit.vbox(0)
+	box.add_child(v)
+	for i in arts.size():
+		var a: Dictionary = arts[i]
+		if i > 0:
+			var line := ColorRect.new()
+			line.color = UIColors.L_RED
+			line.custom_minimum_size.y = 2
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(line)
+		var h := UIKit.hbox(UITokens.S3)
+		h.custom_minimum_size.y = 96
+		var sq := PanelContainer.new()
+		var sqs := StyleBoxFlat.new()
+		sqs.bg_color = UIColors.L_RED
+		sq.add_theme_stylebox_override(&"panel", sqs)
+		sq.custom_minimum_size = Vector2(52, 60)
+		sq.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var num := UIKit.label(str(i + 2), "Section")
+		num.add_theme_color_override(&"font_color", Color.WHITE)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sq.add_child(num)
+		h.add_child(sq)
+		var tv := UIKit.vbox(2)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var k := UIKit.label(Combate.kind_name(String(a["k"])).to_upper(), "Caps")
+		k.add_theme_color_override(&"font_color", Color("#B5B5B5"))
+		tv.add_child(k)
+		var t := UIKit.label(String(a["t"]), "H3", true)
+		t.uppercase = true
+		t.add_theme_color_override(&"font_color", Color.WHITE)
+		t.add_theme_font_override(&"font", get_theme_font(&"font", &"Section"))
+		t.add_theme_font_size_override(&"font_size", 25)
+		tv.add_child(t)
+		h.add_child(tv)
+		var row := UIKit.tap_row(h, func(): _open(a))
+		var clear := StyleBoxEmpty.new()
+		clear.content_margin_top = 12
+		clear.content_margin_bottom = 12
+		row.add_theme_stylebox_override(&"panel", clear)
+		v.add_child(row)
+	return box
 
 
 ## Uma matéria em lista: rosto, tipo e quando, título.
@@ -176,7 +240,9 @@ static func article_row(w: GameWorld, a: Dictionary) -> PanelContainer:
 func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 	var card := UIKit.card("Card", UITokens.S2)
 	card.add_child(UIKit.colored("%s · %s" % [Combate.kind_name(String(a["k"])), GameWorld.week_short(int(a.get("wk", w.week)))], UIColors.ACCENT, "Caps"))
-	card.add_child(UIKit.label(String(a["t"]), "Title", true))
+	var rt := UIKit.label(String(a["t"]), "Title", true)
+	rt.uppercase = true
+	card.add_child(rt)
 	var ids: Array = a.get("f", [])
 	var fs: Array = []
 	for id: Variant in ids:
@@ -273,20 +339,22 @@ func _p4p(w: GameWorld, c: VBoxContainer) -> void:
 ## Linha do peso por peso: posição, rosto, nome, cartel e categoria, e a seta do mês.
 func _rank_row(w: GameWorld, f: Fighter, i: int, fem: bool) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
-	var num := UIKit.colored(str(i + 1), UIColors.ACCENT if i < 3 else UIColors.MUTED, "Section")
-	num.custom_minimum_size.x = 44
+	var num := UIKit.colored(str(i + 1), UIColors.TEXT if i < 3 else UIColors.DIM, "Big")
+	num.add_theme_font_size_override(&"font_size", 44)
+	num.custom_minimum_size.x = 48
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(num)
-	h.add_child(FightKit.portrait(w, f, 56, FightKit.tone_of(w, f)))
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var n := UIKit.label(f.display_name(), "H3")
+	v.add_child(UIKit.kicker(Matchmaker.division_name(f.division)))
+	var n := UIKit.label(f.display_name(), "Section")
+	n.uppercase = true
 	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(n)
-	v.add_child(UIKit.label("%s · %s" % [f.record_text(), Matchmaker.division_name(f.division)], "Small"))
+	v.add_child(UIKit.label(f.record_text(), "Small"))
 	h.add_child(v)
 	var mv := Combate.p4p_move(w, fem, f, i)
 	var mt := "Novo" if mv == 99 else ("▲%d" % mv if mv > 0 else ("▼%d" % -mv if mv < 0 else "–"))
@@ -294,6 +362,8 @@ func _rank_row(w: GameWorld, f: Fighter, i: int, fem: bool) -> PanelContainer:
 	var ml := UIKit.colored(mt, mc, "Caps")
 	ml.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ml)
+	# O rosto à direita, grande, como nas páginas de ranking das ligas.
+	h.add_child(FightKit.portrait(w, f, 84, FightKit.tone_of(w, f)))
 	var fid := f.id
 	return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
 

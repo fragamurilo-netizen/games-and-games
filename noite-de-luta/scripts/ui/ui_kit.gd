@@ -220,22 +220,30 @@ static func install_switches() -> void:
 	var th := ThemeDB.get_project_theme()
 	if th == null:
 		return
-	for dis: bool in [false, true]:
-		var suffix := "_disabled" if dis else ""
-		var on := _switch_texture(true, dis)
-		var off := _switch_texture(false, dis)
-		for mirrored: String in ["", "_mirrored"]:
-			th.set_icon("checked" + suffix + mirrored, "CheckButton", on)
-			th.set_icon("unchecked" + suffix + mirrored, "CheckButton", off)
+	# Um par para o tema claro (o do projeto) e outro para o escuro.
+	for pair: Array in [[th, false], [UIManager.dark_theme(), true]]:
+		var t: Theme = pair[0]
+		if t == null:
+			continue
+		for dis: bool in [false, true]:
+			var suffix := "_disabled" if dis else ""
+			var on := _switch_texture(true, dis, pair[1])
+			var off := _switch_texture(false, dis, pair[1])
+			for mirrored: String in ["", "_mirrored"]:
+				t.set_icon("checked" + suffix + mirrored, "CheckButton", on)
+				t.set_icon("unchecked" + suffix + mirrored, "CheckButton", off)
 
 
-static func _switch_texture(on: bool, disabled: bool) -> Texture2D:
+static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Texture2D:
 	var a := "0.45" if disabled else "1"
 	var svg := ""
-	if on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#F1F0EC'/><circle cx='43' cy='17' r='12' fill='#1A1D20'/></svg>" % a
+	if dark and not on:
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2F2C29' stroke='#7A746C' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C9C3B9'/></svg>" % a
+	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
+	elif on:
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
 	else:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2F3439' stroke='#6B747D' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#B7BCC2'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#E4E4E4' stroke='#B5B5B5' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#FFFFFF' stroke='#B5B5B5' stroke-width='2'/></svg>" % a
 	var img := Image.new()
 	if img.load_svg_from_string(svg, 3.0) != OK:
 		return null
@@ -267,6 +275,32 @@ static func card(variation: String = "Card", sep: int = 10) -> VBoxContainer:
 
 static func card_panel(v: VBoxContainer) -> PanelContainer:
 	return v.get_parent() as PanelContainer
+
+
+## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate): faixa preta com o
+## conteúdo montado na paleta escura, no meio de uma tela clara. `build` recebe a coluna e a
+## enche; a paleta volta a ser a de antes no fim. Nas telas de noite vira um cartão comum.
+static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
+	var was_light := UIColors.light
+	if was_light:
+		UIColors.set_dark(true)
+	var v := card("InkBand" if was_light else "CardHighlight", sep)
+	var p := card_panel(v)
+	if was_light:
+		p.theme = UIManager.dark_theme()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UIColors.INK
+		sb.content_margin_left = 20
+		sb.content_margin_right = 20
+		sb.content_margin_top = 18
+		sb.content_margin_bottom = 20
+		sb.border_color = UIColors.L_RED
+		sb.border_width_top = 6
+		p.add_theme_stylebox_override(&"panel", sb)
+	build.call(v)
+	if was_light:
+		UIColors.set_dark(false)
+	return p
 
 
 static func spacer() -> Control:
@@ -473,11 +507,11 @@ static var _pill_boxes: Dictionary = {}
 ## do estado e o texto na mesma cor. Para estado, não para qualquer palavra.
 static func pill(text: String, color: Color, font_size: int = 18) -> PanelContainer:
 	var p := PanelContainer.new()
-	var key := color.to_html(false)
+	var key := color.to_html(false) + ("L" if UIColors.light else "D")
 	if not _pill_boxes.has(key):
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(color, 0.2)
-		box.set_corner_radius_all(UITokens.CUT_SM)
+		box.bg_color = Color(color, 0.14 if UIColors.light else 0.2)
+		box.set_corner_radius_all(0 if UIColors.light else UITokens.CUT_SM)
 		box.corner_detail = 1
 		box.content_margin_left = 10
 		box.content_margin_right = 10
@@ -566,10 +600,18 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	h.custom_minimum_size.y = 46
 	# Fio grosso de cartaz em grafite, com o trecho do começo em amarelo (a marca da seção), e um
 	# filete escuro logo abaixo para o fio "assentar" no fundo.
+	# No claro: filete cinza fino e o trecho do começo em vermelho, como nos sites das ligas.
+	var lit := UIColors.light
+	var mark := UIColors.ACCENT if lit else UIColors.L_RED
 	h.draw.connect(func():
+		if lit:
+			var yl := h.size.y - 2.0
+			h.draw_rect(Rect2(0.0, yl, h.size.x, 2.0), Color("#D0D0D0"))
+			h.draw_rect(Rect2(0.0, yl - 2.0, minf(48.0, h.size.x), 4.0), mark)
+			return
 		var y := h.size.y - 3.0
 		h.draw_rect(Rect2(0.0, y, h.size.x, 3.0), Color("#4A4540"))
-		h.draw_rect(Rect2(0.0, y - 1.0, minf(64.0, h.size.x), 4.0), UIColors.D_GOLD))
+		h.draw_rect(Rect2(0.0, y - 1.0, minf(64.0, h.size.x), 4.0), mark))
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

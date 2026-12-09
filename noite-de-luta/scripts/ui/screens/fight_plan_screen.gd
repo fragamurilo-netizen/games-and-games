@@ -29,13 +29,27 @@ func refresh() -> void:
 	var ev := w.event(b.event_id)
 	screen_subtitle = "%s · %s" % [ev.name, ev.city]
 	UIManager.refresh_chrome()
-	var top := UIKit.card("CardHighlight", UITokens.S2)
-	top.add_child(UIKit.label("%s · %d rounds%s" % [Matchmaker.division_short(b.division), b.rounds, " · valendo o cinturão" if b.title else ""], "Caps"))
-	top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))
-	c.add_child(UIKit.card_panel(top))
+	# Capa da noite, como a página de um evento: faixa preta, o nome da noite grande, a cidade, a
+	# categoria e os dois frente a frente.
+	c.add_child(UIKit.ink_card(func(top: VBoxContainer):
+		var head := UIKit.hbox(8)
+		var k := UIKit.kicker("Hoje · %s" % ev.city)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(k)
+		if b.title or b.interim:
+			head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
+		top.add_child(head)
+		var en := UIKit.label(ev.name, "Big")
+		en.uppercase = true
+		en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		top.add_child(en)
+		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
+		top.add_child(UIKit.gap(4))
+		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220)), UITokens.S1))
 	# A noite da luta cabe numa tela: os dois frente a frente, o que o técnico viu e o botão de
 	# lutar. O plano inteiro, a pesagem e os números ficam a um toque para quem quiser.
 	var quick := UIKit.card("Card", UITokens.S2)
+	quick.add_child(UIKit.kicker("Plano de jogo"))
 	var qr := UIKit.hbox(UITokens.S2)
 	var qi := UIKit.icon_rect("whistle", 24, UIColors.ACCENT)
 	qi.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -43,7 +57,7 @@ func refresh() -> void:
 	qr.add_child(UIKit.label(PlanEditor.coach_read(me, opp), "", true))
 	quick.add_child(qr)
 	quick.add_child(UIKit.kv("Plano", FightPlan.summary(_plan)))
-	var more := UIKit.button("Fechar" if _open else "Plano e detalhes", "TextButton", func():
+	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "TextButton", func():
 		_open = not _open
 		refresh())
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -126,7 +140,7 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.size_flags_stretch_ratio = 0.6
 	row.add_child(sim)
-	var go := UIKit.button("Ir para a luta", "PrimaryButton", func():
+	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
 		plans[b.id] = _plan.duplicate()
 		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate()}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL

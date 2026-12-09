@@ -47,6 +47,11 @@ const TABS_BY_ROLE := {
 	"empresario": ["hub", "team", "rankings", "market", "gym"],
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
+## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
+const DARK_SCREENS := ["fight", "gala", "menu", "night"]
+const DARK_THEME := "res://assets/theme/dark_theme.tres"
+var _dark_theme: Theme = null
+
 ## O Início do presidente é outra tela, com o mesmo nome de área.
 const ROLE_SCREENS := {"presidente": {"hub": "org_hub"}}
 
@@ -96,8 +101,13 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			res = ResourceLoader.load_threaded_get(path)
 		_script_cache[real] = res if res != null else load(path)
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
+	_set_palette(dark)
 	var node: BaseScreen = _script_cache[real].new()
 	node.screen_name = name
+	if dark:
+		node.theme = dark_theme()
+		node.set_meta(&"dark", true)
 	node.setup(params)
 	return node
 
@@ -307,7 +317,37 @@ func _stop_nav_tween(screen: Control) -> void:
 		screen.remove_meta(&"nav_tw")
 
 
+## Tema das telas de noite (carregado uma vez).
+func dark_theme() -> Theme:
+	if _dark_theme == null and ResourceLoader.exists(DARK_THEME):
+		_dark_theme = load(DARK_THEME)
+	return _dark_theme
+
+
+func _set_palette(dark: bool) -> void:
+	if UIColors.light == dark:
+		UIColors.set_dark(dark)
+
+
+func is_dark(screen: Node) -> bool:
+	return screen != null and screen.has_meta(&"dark")
+
+
+## Troca de aparência (Opções): remonta todas as telas no modo novo e volta para as Opções.
+func restyle() -> void:
+	close_all_modals()
+	var a := area
+	for k in stacks.keys():
+		_free_stack(k)
+	if GameManager.has_career():
+		goto(a if a in tabs() else "hub")
+	else:
+		goto("menu")
+	push("settings")
+
+
 func _apply_chrome(screen: BaseScreen) -> void:
+	_set_palette(is_dark(screen))
 	if main == null:
 		return
 	main.apply_chrome(screen, stack.size() > 1)
@@ -590,6 +630,9 @@ var _toast_live: Control
 
 
 ## Aviso curto no alto da tela. Um de cada vez: o novo toma o lugar do anterior.
+## É o retorno de cada decisão: a régua e o ícone dizem o tipo (verde = feito, vermelho = não deu,
+## vermelho da marca = neutro), o aviso desce do alto com um tranco curto e, no celular, o
+## aparelho dá um toque leve.
 func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	if main == null:
 		print(text)
@@ -597,25 +640,43 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	_toast_sound(color)
 	if is_instance_valid(_toast_live):
 		_toast_live.queue_free()
+	var good := color == UIColors.GREEN
+	var bad := color == UIColors.RED
 	var p := PanelContainer.new()
 	_toast_live = p
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A bolinha de cor diz o tipo do aviso (verde bom, vermelho ruim, dourado neutro).
-	var row := UIKit.hbox(12)
-	var dot := Dot.new()
-	dot.color = color if color != UIColors.TEXT else UIColors.ACCENT
-	row.add_child(dot)
-	var l := UIKit.label(text, "", true)
-	l.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 1)
+	if UIColors.light:
+		var sb := (p.get_theme_stylebox(&"panel", &"Toast") as StyleBoxFlat)
+		if sb != null:
+			sb = sb.duplicate()
+			sb.border_color = Color("#22C55E") if good else (Color("#FF3B3B") if bad else UIColors.ACCENT)
+			p.add_theme_stylebox_override(&"panel", sb)
+	var row := UIKit.hbox(14)
+	var ic_name := "check" if good else ("cross" if bad else "info")
+	var ic_col := (Color("#22C55E") if good else (Color("#FF5A5A") if bad else Color.WHITE)) if UIColors.light else (color if color != UIColors.TEXT else UIColors.ACCENT)
+	var ic := UIKit.icon_rect(ic_name, 30, ic_col)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+	var l := UIKit.label(text, "H3", true)
+	l.add_theme_font_size_override(&"font_size", UITokens.F_BODY_SMALL + 2)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	p.add_child(row)
+	_ink(p)
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)
+	if (good or bad) and OS.has_feature("mobile") and not AppSettings.reduce_motion:
+		Input.vibrate_handheld(18 if good else 40)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.1)
+	if Anim.on():
+		# Desce do alto e assenta (o VBox reposiciona os filhos; o tranco vai no deslocamento do
+		# desenho, sem mexer no layout).
+		p.pivot_offset = Vector2(0, 0)
+		p.scale = Vector2(1.0, 0.6)
+		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(clampf(1.3 + text.length() * 0.022, 1.6, 3.2))
 	tw.tween_property(p, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(p.queue_free)
@@ -631,6 +692,28 @@ class Dot extends Control:
 
 	func _draw() -> void:
 		draw_circle(size * 0.5, 6.0, color, true, -1.0, true)
+
+
+## Aviso no modo claro: a faixa é preta, então o texto vira branco (as cores de estado ficam,
+## clareadas para ler no preto) e o título pequeno fica no vermelho claro.
+func _ink(n: Node) -> void:
+	if not UIColors.light:
+		return
+	for c in n.get_children():
+		if c is Label:
+			var l := c as Label
+			if l.theme_type_variation == &"Kicker":
+				l.add_theme_color_override(&"font_color", Color("#FF5A5A"))
+			elif l.has_theme_color_override(&"font_color"):
+				var col := l.get_theme_color(&"font_color")
+				l.add_theme_color_override(&"font_color", UIColors.readable_on(col, [UIColors.INK], 4.5) if col.get_luminance() > 0.15 or col.s > 0.3 else UIColors.ON_INK)
+			else:
+				l.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		elif c is TextureRect:
+			var t := c as TextureRect
+			if t.modulate.get_luminance() < 0.2:
+				t.modulate = UIColors.ON_INK
+		_ink(c)
 
 
 ## A semana que começou, com o que mudou, num aviso só no alto da tela: o título e, embaixo, os
@@ -665,6 +748,7 @@ func banner(title: String, lines: Array = []) -> void:
 		for l: Label in long:
 			v.add_child(l)
 	p.add_child(v)
+	_ink(p)
 	main.toast_host.add_child(p)
 	main.toast_host.move_child(p, 0)
 	p.modulate.a = 0.0
@@ -820,6 +904,7 @@ func _award_show(title: String, text: String, icon_name: String, hold: float) ->
 	v.add_child(tl)
 	row.add_child(v)
 	p.add_child(row)
+	_ink(p)
 	main.toast_host.add_child(p)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()

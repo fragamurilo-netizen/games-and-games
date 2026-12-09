@@ -126,7 +126,7 @@ static func factors(w: GameWorld, f: Fighter, texts: bool = true) -> Array:
 	if mine:
 		var cut := float(f.contract.get("cut", 0.2))
 		if cut > 0.21:
-			out.append(["A equipe fica com %d%% das bolsas" % int(round(cut * 100.0)), -(cut - 0.2) * 80.0 * (2.0 if Persona.has(f, "mercenario") else 1.0)])
+			out.append(["A equipe fica com %d%% das bolsas" % int(round(cut * 100.0)), -(cut - 0.2) * 80.0 * (2.0 if Persona.has(f, "mercenario") else (0.5 if Persona.has(f, "leal") else 1.0))])
 		elif cut < 0.19:
 			out.append(["Contrato generoso: %d%% para a equipe" % int(round(cut * 100.0)), (0.2 - cut) * 50.0])
 		if f.contract.has("fights") and int(f.contract["fights"]) <= 0:
@@ -227,7 +227,7 @@ static func fight_mods(f: Fighter) -> Dictionary:
 
 ## Chance a mais (ou a menos) de renovar o contrato.
 static func renew_mod(f: Fighter) -> float:
-	return clampf((f.morale - 55.0) / 100.0, -0.4, 0.3)
+	return clampf((f.morale - 55.0) / 100.0, -0.4, 0.3) + (0.12 if Persona.has(f, "leal") else 0.0)
 
 
 # --- Semana -------------------------------------------------------------------------------

@@ -13,6 +13,8 @@ var _safe := Rect2()
 var _keyboard_up := false
 var _shadow: TextureRect
 var _fade: TextureRect
+var _night: TextureRect
+var _was_dark := false
 var _size_class := -1
 var _live := false
 var _lp_wanted := true
@@ -27,6 +29,7 @@ const MOBILE_PORTRAIT_LAYERS := 240
 
 
 func _ready() -> void:
+	UIColors.set_dark(false)
 	UIManager.register_main(self)
 	_lp_wanted = OS.low_processor_usage_mode
 	if OS.has_feature("mobile"):
@@ -75,7 +78,7 @@ func _add_night() -> void:
 	var w := 48
 	var h := 96
 	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var bg := UIColors.BG
+	var bg := UIColors.D_BG
 	for y in h:
 		for x in w:
 			var u := float(x) / float(w - 1)
@@ -98,6 +101,7 @@ func _add_night() -> void:
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(r)
 	move_child(r, $Background.get_index() + 1)
+	_night = r
 
 
 func _configure_window() -> bool:
@@ -290,6 +294,26 @@ func _update_safe_area() -> void:
 
 
 func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
+	# Menus claros; telas de noite no escuro, com a barra de cima no mesmo tom.
+	var dark := UIManager.is_dark(screen)
+	$Background.color = UIColors.BG
+	if _night != null:
+		_night.visible = dark
+	# O tema escuro vale para tudo o que fica por cima da tela: barras, janelas e avisos.
+	var th: Theme = UIManager.dark_theme() if dark else null
+	theme = th
+	# A camada de cima (janelas e avisos) é um CanvasLayer: não herda o tema da raiz.
+	modal_host.theme = th
+	(toast_host.get_parent() as Control).theme = th
+	if dark != _was_dark:
+		_was_dark = dark
+		bottom_nav.set_vertical(bottom_nav.vertical)
+	for pair in [[_shadow, 0.9, 0.0], [_fade, 0.0, 0.92]]:
+		var r: TextureRect = pair[0]
+		if r != null:
+			var g: Gradient = (r.texture as GradientTexture2D).gradient
+			g.set_color(0, Color(UIColors.BG, pair[1]))
+			g.set_color(1, Color(UIColors.BG, pair[2]))
 	var team: Team = GameManager.user_team() if GameManager.has_career() else null
 	if team != null:
 		UIColors.apply_colors(team.color1, team.color2)

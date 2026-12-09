@@ -151,6 +151,11 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 		f.last_fight_week = w.week - rng.randi_range(2, 22)
 	f.wear = maxf(0.0, f.fights() * rng.randf_range(0.02, 0.06))
 	f.look["cu"] = String(origin["c"])
+	# Apelido de verdade pelo nome, pelo tamanho ou pela terra (Dudu, Marcão, Baiano), às vezes.
+	if not amateur:
+		f.nickname = Apelido.contextual(w, f, float(d.get("wt", 0.5)), age, f.nickname)
+	# O caminho até o MMA (seleção, faculdade, estádio, faixa-preta...) mexe no perfil.
+	Trajetoria.assign(f, vr, level, age, amateur)
 	_grooming(f, rng, String(origin["c"]))
 	_marks(f, rng)
 	physique(f, rng, String(origin["c"]))
@@ -315,7 +320,7 @@ static func nickname(w: GameWorld, rng: RandomNumberGenerator, culture: String, 
 	var src: Dictionary = m.get("nick_f" if fem else "nicknames", {})
 	var langs: Array = [lang]
 	if lang != "en":
-		if rng.randf() < 0.3:
+		if rng.randf() < (0.15 if lang in ["pt", "es"] else 0.3):
 			langs = ["en", lang]
 		else:
 			langs.append("en")

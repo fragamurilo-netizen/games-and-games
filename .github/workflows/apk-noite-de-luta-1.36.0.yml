@@ -1,0 +1,52 @@
+name: APK Android do Noite de Luta 1.36.0
+on:
+  push:
+    branches: [claude/project-thread-cbowjz]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Preparar Godot e Android
+        shell: bash
+        run: |
+          trap 'echo "::error::Falha na preparação na linha $LINENO: $BASH_COMMAND"' ERR
+          if [[ ! -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" || ! -d "$ANDROID_HOME/platforms/android-36" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;34.0.0'
+          fi
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<CONFIG
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          CONFIG
+          TEMPLATES=1 bash noite-de-luta/tools/setup_godot.sh
+      - name: Exportar e conferir o APK
+        working-directory: noite-de-luta
+        shell: bash
+        run: |
+          mkdir -p build
+          "$HOME/.local/bin/godot" --headless --path . --export-debug Android build/NoiteDeLuta-1.36.0.apk
+          apk=build/NoiteDeLuta-1.36.0.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='64' versionName='1.36.0'"
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: noite-de-luta/build/NoiteDeLuta-1.36.0.apk
+          if-no-files-found: error
+          retention-days: 14

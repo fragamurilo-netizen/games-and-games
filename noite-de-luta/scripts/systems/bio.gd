@@ -37,7 +37,8 @@ static func family_culture(f: Fighter) -> String:
 
 ## Cidade natal de quem tem a cultura `cult` no país `nation` ("" = a lista comum do país).
 static func home(rng: RandomNumberGenerator, nation: String, cult: String) -> String:
-	var h: Dictionary = ((doc().get("homes", {}) as Dictionary).get(nation, {}) as Dictionary).get(cult.split("+")[0], {})
+	var hn: Dictionary = (doc().get("homes", {}) as Dictionary).get(nation, {})
+	var h: Dictionary = hn.get(cult.split("+")[0], hn.get("*", {}))
 	var cities: Array = h.get("cities", [])
 	if cities.is_empty():
 		return ""
@@ -147,10 +148,11 @@ static func roll_gift(rng: RandomNumberGenerator, f: Fighter) -> void:
 static func _fill(t: String, f: Fighter, age: int) -> String:
 	var fem := f.is_female()
 	return t.format({"age": age, "city": f.city if f.city != "" else DataDB.nation_name(f.nation), "art": Styles.name(f.base) if I18n.lang == "de" else Styles.name(f.base).to_lower(),
-		"o": "a" if fem else "o", "ao": "ã" if fem else "ão"})
+		"o": "a" if fem else "o", "ao": "ã" if fem else "ão", "ele": "ela" if fem else "ele", "dele": "dela" if fem else "dele"})
 
 
-## De três a cinco frases curtas sobre ele: terra, começo, a vida antes, o que o move, a mania.
+## De três a seis frases curtas sobre ele: terra, começo, o caminho até o MMA (Trajetoria), a vida
+## antes, uma virada ou a família, o que o move (pela idade) e a mania.
 static func lines(w: GameWorld, f: Fighter) -> Array:
 	# Lenda da história feita à mão: a biografia escrita para ela.
 	var hb := History.bio(w, f)
@@ -172,12 +174,31 @@ static func lines(w: GameWorld, f: Fighter) -> Array:
 	var debut := debut_age(w, f)
 	var age := mini(rng.randi_range(int(ages[0]), int(ages[1])), maxi(5, debut - 2))
 	var ls: Array = st.get("lines", [])
-	if not ls.is_empty():
-		out.append(_fill(String(ls[rng.randi() % ls.size()]), f, age))
+	# O caminho: quem chegou tarde ou é prodígio conta o começo do jeito dele; os outros contam o
+	# começo e, depois, o que conquistaram antes do MMA (seleção, faculdade, estádio, faixa).
+	var kind := String(Trajetoria.of(f)[0])
+	var path := Trajetoria.line(f, _rng(f, "caminho"), debut)
+	if kind in ["tardio", "prodigio"] and path != "":
+		out.append(path)
+	else:
+		if not ls.is_empty():
+			out.append(_fill(String(ls[rng.randi() % ls.size()]), f, age))
+		if path != "":
+			out.append(path)
 	var jobs: Array = d.get("jobs", [])
-	if not jobs.is_empty() and rng.randf() < 0.6:
+	if not jobs.is_empty() and kind != "prodigio" and rng.randf() < (0.35 if path != "" else 0.6):
 		out.append(_fill(String(jobs[rng.randi() % jobs.size()]), f, age))
+	# Uma virada na vida ou a família (sorteio à parte: não muda as frases de antes).
+	var r2 := _rng(f, "virada")
+	var life: Array = d.get("turn" if r2.randf() < 0.5 else "family", [])
+	if not life.is_empty() and r2.randf() < 0.55:
+		out.append(_fill(String(life[r2.randi() % life.size()]), f, age))
+	var now := w.age_of(f)
 	var drive: Array = d.get("drive", [])
+	if now <= 23 and r2.randf() < 0.5:
+		drive = d.get("drive_young", drive)
+	elif now >= 33 and r2.randf() < 0.6:
+		drive = d.get("drive_vet", drive)
 	var quirk: Array = d.get("quirk", [])
 	var r := rng.randf()
 	if not drive.is_empty() and r < 0.7:
