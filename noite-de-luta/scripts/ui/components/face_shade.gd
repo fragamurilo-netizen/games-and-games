@@ -13,16 +13,16 @@ extends RefCounted
 ## brilho) são desenhadas por cima da pele, dos olhos, da boca e da barba, e essas peças passam a
 ## fazer parte do mesmo volume. Por enquanto é um teste: liga com PortraitView.mesh_light.
 
-const LIGHT := Vector3(-0.55, -0.55, 0.63)
+const LIGHT := Vector3(-0.74, -0.46, 0.5)
 ## Luminância da pele chapada que fica embaixo da luz (a do rosto de frente no modelo antigo).
 const BASE := 0.97
 ## Profundidade da cabeça (em meias larguras do rosto) e expoente do perfil: a frente do rosto é
 ## mais plana que uma esfera e vira rápido nas laterais.
 const DEPTH := 1.1
-const PROFILE := 2.4
+const PROFILE := 1.75
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
-const WRAP := 0.46
+const WRAP := 0.32
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
 const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
@@ -490,12 +490,12 @@ func _run() -> void:
 			var front := smoothstep(0.1, 0.5, _d[id])
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
-			var ao := clampf((hb[id] - h0) * 4.4, 0.0, 0.38) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(0.31, 0.42, _soft) + lerpf(0.84, 0.68, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var ao := clampf((hb[id] - h0) * 5.6, 0.0, 0.48) * front if _in[id] == 1 else 0.0
+			var lum := (lerpf(0.23, 0.36, _soft) + lerpf(0.97, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
-			lum = maxf(lum, 0.44 + 0.08 * (1.0 - front))
+			lum = maxf(lum, 0.36 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara

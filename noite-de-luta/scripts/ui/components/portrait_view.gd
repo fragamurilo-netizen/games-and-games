@@ -745,8 +745,8 @@ func _layer_front() -> void:
 	_rim(face, head.size(), 0.5 if _ml and _s >= 50.0 else 1.0)
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
-		var ka := 0.065 + 0.035 * float(f["aging"]) - 0.018 * float(f.get("skin_clear", 0.0))
-		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka, 0.035, 0.11))
+		var ka := 0.1 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
+		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka, 0.06, 0.16))
 	_age_lines()
 	_marks(rng)
 	# Barba (malha com densidade suave), depois os traços por cima
@@ -1242,20 +1242,23 @@ func _hw(v: float) -> float:
 	jaw *= 0.95
 	var w: float
 	if v <= jv:
-		# Começa a afinar já abaixo das maçãs, sem a lateral reta de "caixa"
-		w = lerpf(cw, jaw, smoothstep(-0.2, jv, v))
+		# Começa a afinar já abaixo das maçãs, sem a lateral reta de "caixa". Mandíbula de quina
+		# (`jaw_box`, 1.27): a lateral desce mais reta e só fecha perto do ângulo.
+		var box := float(f.get("jaw_box", 0.0))
+		w = lerpf(cw, jaw, smoothstep(lerpf(-0.2, 0.12, box), jv, v))
 	else:
 		# Da mandíbula ao queixo em linha quase reta, com a ponta arredondada: o queixo tem
 		# largura própria (mais largo no queixo quadrado) em vez de um "U" cheio
 		var q := clampf((v - jv) / (1.0 - jv), 0.0, 1.0)
 		# Homem: queixo um pouco mais largo (o mínimo de antes dava queixos em "V" bem pontudos)
-		var chin := jaw * lerpf(0.42 if bool(f.get("fem", false)) else 0.5, 0.6, clampf((sq - 1.25) / 1.6, 0.0, 1.0))
+		var chin := jaw * lerpf(0.52 if bool(f.get("fem", false)) else 0.5, 0.62, clampf((sq - 1.25) / 1.6, 0.0, 1.0))
 		var e := 1.55 + 0.58 * sq
 		w = lerpf(jaw, chin, pow(q, 1.1)) * pow(maxf(0.0, 1.0 - pow(q, e)), 1.0 / e)
 	var oval: float = float(f.get("jaw_soft", 0.0))
 	if oval > 0.0 and v > 0.0:
 		# Rosto oval (mulheres): a lateral desce numa curva só até o queixo, sem a quina da mandíbula
-		var on := 1.74 + 0.3 * clampf(sq - 1.2, 0.0, 1.0)
+		# Expoente maior que a elipse (1.27): a elipse pura fechava num "V" logo abaixo da boca
+		var on := 2.25 + 0.4 * clampf(sq - 1.2, 0.0, 1.0)
 		var ov := cw * pow(maxf(0.0, 1.0 - pow(minf(v, 1.0), on)), 1.0 / on)
 		w = lerpf(w, ov, oval * smoothstep(0.0, 0.25, v))
 	w += 0.03 * float(f["cheekbone"]) * _g(v - 0.08, 0.16)
@@ -1609,7 +1612,28 @@ func _skin_flat(u: float, v: float) -> Color:
 	if lum > _lum_knee:
 		var room := _lum_top - _lum_knee
 		lum = _lum_knee + room * (1.0 - exp(-(lum - _lum_knee) / room))
+	# Pele de verdade (1.27): manchas médias de tom (a pele não é lisa como plástico), mais
+	# fortes com a idade e mais leves em quem tem pele limpa
+	var sd := float(int(_f["blotch_seed"]) % 997)
+	var mott := _vnoise(u * 7.0 + sd * 0.31, v * 7.0 - sd * 0.17) - 0.5
+	mott += 0.6 * (_vnoise(u * 17.0 - sd * 0.7, v * 17.0 + sd * 0.4) - 0.5)
+	lum += mott * (0.05 + 0.04 * k[10]) * (1.0 - 0.55 * k[21])
 	var col := _shade(_skin, lum)
+	var dark := clampf(float(_f["skin_i"]) / 9.0, 0.0, 1.0)
+	# Zonas de cor do rosto: testa mais amarelada, meio do rosto (maçãs, nariz e orelhas) mais
+	# vermelho, em volta dos olhos um pouco mais escuro e frio, e a boca mais escura na pele negra
+	a = (u + 0.05) / 0.55
+	b = (v + 0.5) / 0.25
+	col = col.lerp(Color(col.r * 1.02, col.g * 1.0, col.b * 0.9), 0.5 * exp(-a * a - b * b))
+	a = (au - 0.42) / 0.3
+	b = (v - 0.12) / 0.2
+	col = col.lerp(Color(col.r * 1.04, col.g * 0.93, col.b * 0.9), (0.55 - 0.3 * dark) * exp(-a * a - b * b))
+	a = (au - _X) / 0.22
+	b = (v - (_E + 0.06)) / 0.1
+	col = col.lerp(Color(col.r * 0.9, col.g * 0.88, col.b * 0.92), 0.45 * exp(-a * a - b * b))
+	a = u / (_MW * 1.25)
+	b = (v - _M) / 0.14
+	col = col.lerp(col.darkened(0.14), dark * 0.55 * exp(-a * a - b * b))
 	# Rubor nas bochechas, nariz e queixo
 	a = (au - 0.52) / 0.22
 	b = (v - 0.25) / 0.13
@@ -1861,7 +1885,7 @@ func _body_setup() -> void:
 	_nwt = _fw * float(f.get("neck_w", 0.68)) * (1.0 + 0.1 * float(f["fat"]))
 	# Pescoço de atleta: nunca um "palito" embaixo de um rosto fino, mas também nunca mais largo que
 	# a mandíbula (aí vira uma "coluna")
-	_nwt = minf(maxf(_nwt, _fw * 0.6), _fw * float(f["jaw"]) * 0.95 * (0.92 + 0.16 * float(f.get("trap", 0.0))))
+	_nwt = minf(maxf(_nwt, _fw * 0.6), _fw * float(f["jaw"]) * 0.95 * _neck_cap())
 	_ynb = _chin_y + s * (0.048 + 0.01 * build)
 	_ynotch = _chin_y + s * (0.088 + 0.01 * build)
 	_sw = s * (0.41 + 0.07 * build)
@@ -3707,7 +3731,7 @@ func _mouth() -> void:
 	var red := Color("#A8585A")
 	var rr := sk.get_luminance() / maxf(0.05, red.get_luminance())
 	# Homens: lábio mais perto do tom da pele (rosa vivo em homem parece batom)
-	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), (0.38 if bool(f.get("fem", false)) else 0.27) - darkness * 0.12).darkened(0.06 + darkness * 0.06)
+	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), (0.5 if bool(f.get("fem", false)) else 0.27) - darkness * 0.12).darkened(0.06 + darkness * 0.06)
 	var lip_up := lip.darkened((0.08 if bool(f.get("fem", false)) else 0.12) + darkness * 0.08)
 	# Em pele escura o lábio de baixo puxa para o rosado, mas no mesmo brilho do lábio (clarear
 	# demais parece boca aberta)
@@ -4113,7 +4137,14 @@ func _beard_dens(u: float, v: float, P: Dictionary, patches: bool = true) -> flo
 func _neck_half() -> float:
 	var f := _f
 	var nw := float(f.get("neck_w", 0.68)) * (1.0 + 0.1 * float(f["fat"]))
-	return minf(maxf(nw, 0.6), float(f["jaw"]) * 0.95 * 0.92)
+	return minf(maxf(nw, 0.6), float(f["jaw"]) * 0.95 * _neck_cap())
+
+
+## Até onde o pescoço chega perto da mandíbula: nos pesados e de trapézio alto ele quase a alcança.
+func _neck_cap() -> float:
+	if bool(_f.get("fem", false)):
+		return 0.92
+	return 0.92 + 0.12 * smoothstep(0.75, 0.98, float(_f.get("neck_w", 0.7))) + 0.16 * float(_f.get("trap", 0.0))
 
 
 func _beard_patchiness(P: Dictionary) -> float:

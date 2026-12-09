@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 40 de 09/12/2026 — Noite de Luta 1.27.0 (versionCode 52): rostos e lutadores mais variados e realistas
+
+**Pedido da dona.** Muito mais variação de rostos, cabelos, barbas e etnias, mais realismo e sombra melhor no retrato e no boneco 2D, mulheres mais realistas e lutadores gerados mais variados. Feito em cima da 1.24.0 (PR #87). A 1.25 e a frente das lutas estão em outros branches; quem juntar por último sobe para o próximo número livre. Nenhum rosto de lutador real foi usado.
+
+**Morfologia** (`FaceGen._morphology`, sorteio próprio `morfologia-127`, roda depois de `VisualIdentity.apply`). A largura do rosto saía quase toda colada no piso de 0,69 da altura (todo mundo comprido e estreito). Agora sai de uma média por origem (`ETH_FACE_RATIO`: Ásia Central, leste da Ásia, Andes e Pacífico mais largos; Nilo, Sahel e Mediterrâneo mais longos), mais larga nos pesados e em quem tem rosto cheio, faixa 0,66 a 0,98. Mandíbula, altura do ângulo, queixo, maçãs, testa e têmporas com mais espalhamento, um em cada cinco com traços bem marcados. Mandíbula de quina nos homens (`jaw_box`, usado em `PortraitView._hw`). Pescoço de lutador pela categoria (`neck_w` de 0,72 no leve a 0,89 no pesado); `PortraitView._neck_cap` deixa o pescoço chegar perto da mandíbula nos pesados. `identity_probe` com a faixa nova.
+
+**Luz e pele** (`FaceShade`, `PortraitView._skin_flat`). Luz principal mais de lado (`LIGHT` -0,74/-0,46/0,5), menos "enrolada" (`WRAP` 0,32) e rosto menos chapado na frente (`PROFILE` 1,75): o lado da sombra, o nariz e as órbitas ganham volume de foto. Base mais baixa, oclusão mais funda. Pele com manchas de tom em duas escalas (mais com a idade), zonas de cor (testa amarelada, meio do rosto avermelhado, olheira fria, boca mais escura na pele negra) e poros mais visíveis. Cache dos retratos na versão 17.
+
+**Lutadoras.** Queixo arredondado (o oval era uma elipse que fechava em "V"; expoente 2,25+ em `_hw`, `jaw_v` 0,56 a 0,66, `chin_sq` perto de 1,5), olhos um pouco maiores, lábios mais cheios e com cor natural, maquiagem leve mais comum (`mk` 4/4/1,2/0,2). Novos cortes na tabela `FEM_STYLE_W`: crop, undercut, franja lateral e texturizada, wolf cut, cortina, coque com undercut, cacheado com franja, locs e dreads presos.
+
+**Cabelo e barba dos homens.** A tabela `grooming` "*" (`mma.json`) mandava 40% de todo mundo para máquina e raspado; agora 25% e com degradês, topetes e crops; Rússia, Ucrânia, Japão, Coreia, China, Filipinas e Magreb também menos forçados (Ásia com two block, franja vírgula e franja reta). `PLAIN_SHORT` inclui degradê baixo, raspado rente e máquina 1; mais chance de trocar por penteado com volume (0,55) e de barba de verdade (0,45). Num grupo de 600 lutadores: 153 cortes diferentes (eram 138) e a família máquina/raspado caiu de ~38% para ~20%.
+
+**Boneco 2D** (`Rig2D._prep_head_shapes`, `_head`). Perfil de cada um: testa reta ou inclinada, nariz aquilino, arrebitado, largo e achatado ou de ponta grande, queixo para frente ou recuado, mandíbula de quina, lábio de cima cheio. Sobrancelha com a espessura e a cor do retrato. Cabelo solto e rabo de cavalo com a textura de fios e contorno arredondado (`_smooth_loop`), no lugar do bloco chapado; rabo de cavalo novo, preso no alto da nuca e afinando. Tranças mais finas e em maior número, com curva e brilho.
+
+**Verificação.** 253 scripts sem erro; `world_sim` 52 semanas; `fight_soak` 1.200 lutas; `feet_scan` 20.534 quadros sem pé para trás; `identity_probe` 1.000 identidades únicas, 0 falhas; `anatomy_probe` 0 falhas. Antes e depois em `imagens/1.27.0/` (`face_sheet --nations=BRA,USA,RUS,NGA,JPN,MEX --seed=300`, `face_close_sheet`).
+
+**Pendente.** Teste em celular de verdade. Os retratos de quem já existe no save mudam (rosto, cabelo e barba novos). O APK sai da Action `apk-noite-de-luta-1.27.0.yml` (chave de debug: desinstalar a versão anterior antes).
+
 ## Rodada 39 de 09/12/2026 — Noite de Luta 1.24.0 (versionCode 48): identidade do UFC e mundo mais realista
 
 **Pedido da dona.** "Identidade visual licenciada para o UFC e mundo mais realista." Ela informou que assinou a licença e mandou o logo oficial (PNG), a fonte (Sternbach Bold Italic) e referências das páginas oficiais: campeões com o cinturão no ombro, retratos em busto de estúdio, lista de lutadores em cards, card da noite com os dois bustos, "C"/"#3", VS, país e cotação, e a etiqueta VITÓRIA. Nenhuma foto ou rosto de lutador real entrou no jogo: as fotos serviram só de referência de enquadramento e luz.
