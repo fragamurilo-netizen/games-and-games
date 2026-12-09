@@ -30,7 +30,8 @@ func _run() -> void:
 		widths.y = maxf(widths.y, features.fw / features.fh)
 		check(features.mouth_y > features.nose_len + 0.15, "nariz invade a boca")
 		check(features.eye_w < features.eye_dx, "olhos se cruzam")
-		check(features.fw / features.fh >= 0.689 and features.fw / features.fh <= 0.911, "crânio fora de limites")
+		# 1.27: faixa mais larga (rostos estreitos do Nilo aos largos da Ásia Central), ver FaceGen._morphology
+		check(features.fw / features.fh >= 0.659 and features.fw / features.fh <= 0.981, "crânio fora de limites")
 		var copy := Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
 		var restored := FaceGen.features(copy.face_seed, copy.eth, age, copy.look)
 		check(VisualIdentity.signature(restored) == signature, "identidade muda no JSON %d" % i)

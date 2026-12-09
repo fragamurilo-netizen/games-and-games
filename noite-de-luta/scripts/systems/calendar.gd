@@ -18,8 +18,8 @@ static func ensure_events(w: GameWorld) -> void:
 		if Promotions.dwcs_week(w, wk):
 			Promotions.dwcs_event(w, wk)
 		_continental(w, wk)
-		for _i in 3:
-			_regional(w, wk)
+		for i in 3:
+			_regional(w, wk, i == 0)
 	# Semanas antigas saem da lista (o calendário só precisa do que vem pela frente).
 	w.calendar_weeks = w.calendar_weeks.filter(func(x: int) -> bool: return x >= w.week - 1)
 
@@ -96,26 +96,76 @@ static func _lgc(w: GameWorld, wk: int) -> void:
 		var e := _new_event(w, wk, 2, Org.event_name(w, wk), String(c[0]), String(c[1]), 11 if Org.is_ppv_week(wk) else 10)
 		e.ppv = Org.is_ppv_week(wk)
 		return
-	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras.
-	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk), String(c[0]), String(c[1]), 12 if wk % 4 == 0 else 11)
-	e2.ppv = wk % 4 == 0
+	# Recesso de fim de ano: o UFC não faz evento entre o Natal e o Ano-Novo.
+	if Vida.holiday(wk):
+		return
+	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras. As datas
+	# fixas do ano (Semana Internacional em Las Vegas, Abu Dhabi, Nova York) são numeradas; quase
+	# metade das Fight Nights é na casa, em Las Vegas.
+	var fx := Vida.fixed_of(wk)
+	var ppv := wk % 4 == 0 or (not fx.is_empty() and bool(fx[6]))
+	var sede := Vida.ufc_city(w, wk, ppv)
+	if not sede.is_empty():
+		c = sede
+	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk, ppv), String(c[0]), String(c[1]), 12 if ppv else 11)
+	e2.ppv = ppv
 
 
+## Onde o circuito continental monta a noite: quase sempre nos mercados grandes da região (o
+## Condor FC vive no Brasil e na Argentina, o Imperium na Inglaterra e na Polônia), um terço das
+## vezes na sede, e de vez em quando no país da academia do jogador.
 static func _continental(w: GameWorld, wk: int) -> void:
 	var confed: String = CONT_ORDER[wk % CONT_ORDER.size()]
 	var name := String((DataDB.mma()["continental"] as Dictionary).get(confed, "Circuito Continental"))
+	var cd: Dictionary = (DataDB.mma().get("circuits", {}) as Dictionary).get(confed, {})
+	var fn: Dictionary = DataDB.fight_nations()
 	var nations: Array = []
-	for code in DataDB.fight_nations():
+	var ws: Array = []
+	var total := 0.0
+	for code in fn:
 		if String(DataDB.nation(code).get("confed", "")) == confed:
 			nations.append(code)
-	var nat: String = nations[w.rng.randi_range(0, nations.size() - 1)] if not nations.is_empty() else "USA"
-	var n := _next_num(w, name, start_num(w, "cont", confed))
-	_new_event(w, wk, 1, "%s %d" % [name, n], _city(w, nat), nat, 8)
-
-
-static func _regional(w: GameWorld, wk: int) -> void:
-	var nat := FighterGenerator.pick_nation(w.rng, false)
+			ws.append(pow(float((fn[code] as Dictionary).get("w", 1.0)), 1.3))
+			total += float(ws[-1])
+	var casa := String(cd.get("casa", ""))
+	if casa != "":
+		if not nations.has(casa):
+			nations.append(casa)
+			ws.append(0.0)
+		ws[nations.find(casa)] = float(ws[nations.find(casa)]) + total * 0.5
+	var home := Development.local_nation(w)
+	if nations.has(home):
+		ws[nations.find(home)] = float(ws[nations.find(home)]) + total * 0.2
+	var nat: String = nations[maxi(0, RngUtil.weighted_index(w.rng, ws))] if not nations.is_empty() else "USA"
 	var city := _city(w, nat)
+	if nat == casa and String(cd.get("sede", "")) != "" and w.rng.randf() < 0.6:
+		city = String(cd["sede"])
+	var n := _next_num(w, name, start_num(w, "cont", confed))
+	_new_event(w, wk, 1, "%s %d" % [name, n], city, nat, int(cd.get("card", 8)))
+
+
+## Três noites regionais por semana. Uma delas, metade das vezes, é no país da academia do
+## jogador: o regional é onde o amador da casa estreia.
+static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
+	var nat := FighterGenerator.pick_nation(w.rng, false)
+	if local:
+		var home := Development.local_nation(w)
+		if home != "" and w.rng.randf() < 0.5:
+			nat = home
+	var city := _city(w, nat)
+	# Os países grandes do MMA têm as promoções deles, numeradas há anos e quase sempre na sede
+	# (sorteio próprio: o sorteio do mundo anda igual).
+	var promos: Array = (DataDB.mma().get("national_promos", {}) as Dictionary).get(nat, [])
+	if not promos.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([w.seed, wk, nat, city, "promo"])
+		var pr: Array = promos[r.randi_range(0, promos.size() - 1)]
+		if r.randf() < 0.65:
+			city = String(pr[1])
+		var pkey := String(pr[0])
+		var pn := _next_num(w, pkey, int(pr[3]) + int(floor(float(wk) * 0.25)) - 1)
+		_new_event(w, wk, 0, "%s %d" % [pkey, pn], city, nat, 6)
+		return
 	var pats: Array = DataDB.mma()["regional_patterns"]
 	var key := String(pats[abs(hash(city)) % pats.size()]).format({"c": city})
 	var n := _next_num(w, key, start_num(w, "reg", key) + w.rng.randi_range(0, 3))

@@ -109,10 +109,19 @@ var body_dmg := 0.0
 ## Pés plantados (palco 2D): cada pé fica onde pisou e a perna se resolve do quadril até ele, então o
 ## corpo anda em passos em vez de deslizar. `feet`: x de cada pé (U, no palco); `feet_up`: altura do
 ## passo; `free`: perna solta da lona por um lance (chute, joelhada), que segue a pose.
+## Recorte da luz dos refletores por fora do contorno (só no palco da luta): a silhueta ganha um
+## filete claro nas bordas de cima. Transparente = desligado. `view` é a transformação de desenho
+## em vigor no palco (câmera), para o filete sair deslocado do contorno sem copiar a malha.
+var rim_light := Color(0, 0, 0, 0)
+var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
+## O quanto o pé plantado deixa o corpo se afastar antes de vir arrastado (U). No golpe o palco
+## baixa isto: o pé de trás desliza atrás do quadril, como no passo de boxe, em vez de ficar
+## cravado e virar um afundo.
+var slide_max := 2.4
 var feet := {"nl": 0.0, "fl": 0.0}
 var feet_up := {"nl": 0.0, "fl": 0.0}
 var free := {"nl": false, "fl": false}
@@ -229,24 +238,28 @@ static func _guard_for(base: String) -> String:
 			return "boxe"
 		"dutch_kb":
 			return "dutch"
-		"muay_thai":
+		"muay_thai", "lethwei":
 			return "thai"
 		"kickboxing", "sanda", "savate":
 			return "kick"
-		"kyokushin":
+		"kyokushin", "kudo":
 			return "kyokushin"
-		"karate":
+		"karate", "kenpo":
 			return "karate"
 		"taekwondo":
 			return "tkd"
 		"capoeira":
 			return "capoeira"
-		"judo", "kurash":
+		"judo", "kurash", "shuai_jiao":
 			return "judo"
-		"greco", "laamb":
+		"greco", "laamb", "bokh":
 			return "greco"
-		"sambo", "combat_sambo":
+		"sumo":
+			return "sumo"
+		"sambo", "combat_sambo", "shootfighting":
 			return "sambo"
+		"kushti":
+			return "wrestler"
 		"bjj", "nogi", "luta_livre":
 			return "bjj"
 		"wrestling", "folkstyle", "catch":
@@ -415,6 +428,9 @@ const GUARDS := {
 	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
 	"sambo": {"crouch": 0.3, "torso": 20.0, "head": -4.0, "na_s": 62.0, "na_e": 80.0, "fa_s": 44.0, "fa_e": 108.0,
 		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
+	# Sumô (shikiri): bem baixo e largo, de frente, mãos abertas na altura do peito para empurrar.
+	"sumo": {"crouch": 0.44, "torso": 26.0, "head": -12.0, "na_s": 70.0, "na_e": 40.0, "fa_s": 64.0, "fa_e": 46.0,
+		"nl_h": 22.0, "nl_k": 34.0, "fl_h": -22.0, "fl_k": 34.0, "tw": 28.0},
 	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
 	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
 		"nl_h": 22.0, "nl_k": 32.0, "fl_h": -21.0, "fl_k": 30.0, "tw": 8.0},
@@ -548,8 +564,8 @@ func step_feet(dt: float) -> void:
 				busy = maxf(busy, 1.0 - t)
 		# Longe demais (o corpo foi levado): o pé vem arrastado.
 		var far := home - float(feet[sd])
-		if absf(far) > 2.4:
-			feet[sd] = home - signf(far) * 2.4
+		if absf(far) > slide_max:
+			feet[sd] = home - signf(far) * slide_max
 	# Correndo, o segundo pé sai antes do primeiro pousar.
 	if busy > (0.45 if absf(vel) > 6.0 else 0.0):
 		return
@@ -849,7 +865,9 @@ const OL_COL := Color(0.05, 0.04, 0.06, 0.92)
 ## Contorno no tom escuro da própria peça (pele marrom-escura, calção na cor dele bem fechada), e
 ## não preto chapado: separa os corpos sem cara de desenho animado.
 static func _ol_of(c: Color) -> Color:
-	return Color(0.03 + c.r * 0.2, 0.025 + c.g * 0.15, 0.03 + c.b * 0.16, 0.94)
+	# Beirada da silhueta: a cor da peça bem escura e um pouco transparente (separa os dois corpos
+	# embolados sem virar o traço preto de desenho animado).
+	return Color(0.02 + c.r * 0.3, 0.018 + c.g * 0.24, 0.02 + c.b * 0.25, 0.8)
 ## Luz do ginásio: de cima, um pouco de lado e de frente (x e y da tela, z saindo da tela).
 const LIGHT := Vector3(-0.33, -0.82, 0.47)
 const AMB := 0.4
@@ -973,6 +991,8 @@ var _beard_colors := PackedColorArray()
 var _side_tri := PackedVector2Array()
 var _hang_tri := PackedVector2Array()
 var _hang_ring := PackedVector2Array()
+var _hang_colors := PackedColorArray()
+var _hang_uv := PackedVector2Array()
 var _skin_tri := PackedVector2Array()
 var _beard_tri := PackedVector2Array()
 static var _strip_idx := PackedInt32Array()
@@ -1429,11 +1449,41 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	if layer in [0, 1, 5]:
 		_shadow(j, ground_y, Uh)
 	# Contorno escuro primeiro (separa os dois corpos quando se embolam), depois o desenho.
-	_ol = maxf(1.0, Uh * 0.05)
+	_ol = maxf(1.0, Uh * 0.034)
 	_pass(j, layer)
 	_ol = 0.0
+	var ol_rows := _mp.size() >> 1
 	_pass(j, layer)
+	if rim_light.a > 0.0 and layer in [0, 1, 5]:
+		_rim_pass(ci, ol_rows, Vector2(0.0, -Uh * 0.045), (j["hip"] as Vector2).y, (j["neck"] as Vector2).y)
 	_flush(ci)
+
+
+## A passada de contorno de novo, deslocada para cima e numa cor clara, antes de tudo (só a
+## sobra fora da silhueta aparece: o contorno e o corpo cobrem o resto). Usa a mesma malha.
+func _rim_pass(ci: CanvasItem, rows: int, off: Vector2, hip_y: float, neck_y: float) -> void:
+	if rows < 2:
+		return
+	var rid := ci.get_canvas_item()
+	var nv := rows * 2
+	var need := (rows - 1) * 6
+	_ensure_idx(need)
+	# A luz vem de cima: cabeça, ombros e braços levantados ganham o filete, que some na cintura
+	# (nas pernas e nos pés ele aparecia através das peças com transparência).
+	var rc := PackedColorArray()
+	rc.resize(nv)
+	rc.fill(Color(rim_light, 0.0))
+	var inv := 1.0 / maxf(1.0, (hip_y - neck_y) * 0.6)
+	var a := rim_light.a
+	for i in nv:
+		var k := (hip_y - _mp[i].y) * inv
+		if k >= 1.0:
+			rc[i] = rim_light
+		elif k > 0.0:
+			rc[i] = Color(rim_light, a * k * k * (3.0 - 2.0 * k))
+	RenderingServer.canvas_item_add_set_transform(rid, view * Transform2D(0.0, off))
+	RenderingServer.canvas_item_add_triangle_array(rid, _strip_idx.slice(0, need), _mp.slice(0, nv), rc)
+	RenderingServer.canvas_item_add_set_transform(rid, view)
 
 
 ## Sombra de contato na lona: acompanha o corpo (mais larga com ele deitado).
@@ -1875,7 +1925,11 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				var ty := 1.42 - 0.11 * float(q)
 				_ln(_at(ty, clampf(tu - 0.3, -0.8, 0.45)), _at(ty - 0.03, clampf(tu - 0.02 - 0.05 * float(q % 2), -0.8, 0.7)), Color(tc, 0.42), tl)
 	if cut > 0.8 and AppSettings.injuries == 0:
-		_ln(_at(2.4, minf(0.8, uc)), _at(1.75, minf(0.9, uc + 0.1)), Color(0.55, 0.03, 0.03, clampf(cut - 0.7, 0.0, 0.7)), maxf(1.0, Uh * 0.1))
+		# Sangue que desceu do rosto: dois filetes finos, escuros e meio secos (não uma faixa).
+		var ba2 := clampf(cut - 0.7, 0.0, 0.6)
+		var u0 := minf(0.8, uc)
+		_pl(PackedVector2Array([_at(2.4, u0), _at(2.12, u0 + 0.05), _at(1.8, u0 + 0.02)]), Color(0.36, 0.025, 0.035, ba2), maxf(0.7, Uh * 0.032))
+		_pl(PackedVector2Array([_at(2.36, u0 - 0.1), _at(2.18, u0 - 0.06)]), Color(0.36, 0.025, 0.035, ba2 * 0.6), maxf(0.6, Uh * 0.022))
 
 
 ## Cinturão: tira de couro preto em volta da cintura, placas laterais douradas e a placa grande
@@ -1895,14 +1949,17 @@ func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
 			var c := _at((y0 + y1) * 0.5, u)
 			_cov(c, tdir * Uh * 0.13, tn * Uh * 0.11, 8, Color(gold.darkened(0.1), a))
 			_ov(c + tdir * Uh * 0.03, tdir * Uh * 0.05, tn * Uh * 0.05, 6, Color(gold_hi, 0.6 * a))
+	# Placa no desenho do cinturão oficial (1.25): octógono com aro cromado, aro dourado, fundo
+	# preto e a faixa dourada atravessada no meio.
 	var pc := _at((y0 + y1) * 0.5, 0.52)
-	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.42, 16, Color(gold.darkened(0.25), a))
+	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.44, 8, Color("#8E939B", a))
 	if _ol <= 0.0:
-		_ov(pc, tdir * Uh * 0.31, tn * Uh * 0.37, 16, Color(gold, a))
-		_ov(pc + tdir * Uh * 0.04, tdir * Uh * 0.21, tn * Uh * 0.25, 14, Color(gold_hi, a))
-		_ov(pc, tdir * Uh * 0.09, tn * Uh * 0.1, 10, Color(Color("#B0182A"), a))
-		_ov(pc + tdir * Uh * 0.03 + tn * Uh * 0.02, tdir * Uh * 0.03, tn * Uh * 0.03, 6, Color(1, 1, 1, 0.7 * a))
-		_arc(pc, Uh * 0.24, 0.0, TAU, 14, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.025))
+		_ov(pc + tdir * Uh * 0.02, tdir * Uh * 0.3, tn * Uh * 0.37, 8, Color("#E3E6EA", a))
+		_ov(pc, tdir * Uh * 0.27, tn * Uh * 0.33, 8, Color(gold, a))
+		_ov(pc, tdir * Uh * 0.2, tn * Uh * 0.25, 8, Color("#0D0D0F", a))
+		_cquad(PackedVector2Array([pc - tn * Uh * 0.3 - tdir * Uh * 0.08, pc + tn * Uh * 0.3 - tdir * Uh * 0.08,
+			pc + tn * Uh * 0.3 + tdir * Uh * 0.08, pc - tn * Uh * 0.3 + tdir * Uh * 0.08]), Color(gold_hi, a))
+		_ln(pc - tn * Uh * 0.3 + tdir * Uh * 0.07, pc + tn * Uh * 0.3 + tdir * Uh * 0.07, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.02))
 
 
 static func _skull(deg: float) -> Vector2:
@@ -1939,8 +1996,13 @@ func _prep_head() -> void:
 	_hair_colors = _fiber_colors(_main_tri, hair.lightened(0.13))
 	_scalp_uv = _fiber_uv(_main_tri, clampi(int(face.get("texture", 0)), 0, 3))
 	_side_tri = _tri_rows(_hair_side)
+	_hair_hang = _smooth_loop(_hair_hang, 2)
 	_hang_tri = _tri_rows(_hair_hang)
 	_hang_ring = _ring_rows(_hair_hang, o)
+	# Cabelo solto e rabo de cavalo com a mesma textura de fios do alto da cabeça (1.27): antes era
+	# um bloco chapado de uma cor só
+	_hang_colors = _fiber_colors(_hang_tri, hair.lightened(0.06))
+	_hang_uv = _fiber_uv(_hang_tri, clampi(int(face.get("texture", 0)), 0, 3))
 	_skin_tri = _tri_rows(_hair_skin)
 	_beard_tri = _tri_rows(_beard_p)
 	_beard_colors = _fiber_colors(_beard_tri, beard.lightened(0.10))
@@ -1956,6 +2018,23 @@ static func _fiber_uv(points: PackedVector2Array, tile: int) -> PackedVector2Arr
 		var y := clampf((1.4 - q.y) * 0.40, 0.01, 0.99)
 		uv.append(Vector2((tile % 3 + x) * 256.0 / ATLAS_W, (FIBER_Y + (tile / 3 + y) * 128.0) / SHADE_H))
 	return uv
+
+
+## Contorno fechado arredondado (Chaikin): tira as quinas do cabelo solto e do rabo de cavalo.
+static func _smooth_loop(poly: PackedVector2Array, iters: int) -> PackedVector2Array:
+	var cur := poly
+	if cur.size() < 3:
+		return cur
+	for _it in iters:
+		var out := PackedVector2Array()
+		var n := cur.size()
+		for i in n:
+			var a := cur[i]
+			var b := cur[(i + 1) % n]
+			out.append(a.lerp(b, 0.25))
+			out.append(a.lerp(b, 0.75))
+		cur = out
+	return cur
 
 
 static func _fiber_colors(points: PackedVector2Array, base: Color) -> PackedColorArray:
@@ -1987,6 +2066,31 @@ func _prep_head_shapes() -> void:
 	p[15] += Vector2(0, -0.05 * fat - 0.02 * jw)
 	p[16] += Vector2(0, -0.07 * fat - 0.03 * jw)
 	p[17] += Vector2(-0.05 * jw, -0.06 * jw - 0.03 * fat)
+	# Perfil de cada um (1.27): testa reta ou inclinada, nariz aquilino, arrebitado, largo e
+	# achatado ou fino, queixo para a frente ou recuado, mandíbula de quina. Antes só o tamanho do
+	# nariz, os lábios e a mandíbula mudavam e todo mundo tinha o mesmo perfil.
+	var fh := clampf((float(face.get("forehead", 0.94)) - 0.94) / 0.05, -1.0, 1.0)
+	var aq := (1.0 if bool(face.get("aquiline", false)) else 0.0) + clampf(float(face.get("nose_bump", 0.0)), 0.0, 1.0)
+	var upt := clampf(float(face.get("nose_up", 0.0)), -0.2, 0.55)
+	var nw := clampf((float(face.get("nose_w", 0.18)) - 0.18) / 0.06, -1.0, 1.5)
+	var tip := clampf(float(face.get("nose_tip", 1.0)) - 1.0, -0.4, 0.4)
+	var cl := clampf(float(face.get("chin_len", 0.0)), -0.1, 0.14)
+	var cwd := clampf(float(face.get("chin_width", 1.0)) - 1.0, -0.25, 0.3)
+	var box := clampf(float(face.get("jaw_box", 0.0)), 0.0, 1.0)
+	var lipu := clampf((float(face.get("lip_u", 0.045)) - 0.045) / 0.02, -1.0, 1.5)
+	p[1] += Vector2(0.03 * fh, 0)
+	p[2] += Vector2(0.04 * fh, 0)
+	p[3] += Vector2(0.025 * fh, 0)
+	p[6] += Vector2(0.035 * aq - 0.025 * maxf(0.0, nw), 0.015 * aq)
+	p[7] += Vector2(-0.04 * upt - 0.035 * maxf(0.0, nw) + 0.03 * tip, 0.07 * upt - 0.02 * aq)
+	p[8] += Vector2(-0.02 * upt + 0.015 * nw, 0.02 * upt - 0.015 * nw)
+	p[9] += Vector2(0.02 * lipu, 0)
+	p[10] += Vector2(0.025 * lipu, 0)
+	p[12] += Vector2(0.03 * cwd + 0.2 * cl, -0.15 * cl)
+	p[13] += Vector2(0.05 * cwd + 0.35 * cl, -0.4 * cl)
+	p[14] += Vector2(0.03 * cwd + 0.15 * cl, -0.45 * cl)
+	p[15] += Vector2(0, -0.3 * cl)
+	p[16] += Vector2(-0.06 * box, -0.05 * box - 0.1 * cl)
 	_hp = p
 	# Barba: acompanha a mandíbula; a média e a longa descem do queixo.
 	_beard_p = PackedVector2Array()
@@ -2072,7 +2176,7 @@ func _prep_head_shapes() -> void:
 		_hair_hang = PackedVector2Array([Vector2(-0.3, 0.35), Vector2(-1.0 - side, 0.2), Vector2(-1.04 - side * 0.6, -0.25 - back * 0.55), Vector2(-0.8, -0.42 - back),
 			Vector2(-0.3, -0.4 - back * 0.85), Vector2(-0.1, -0.3)])
 	if bool(hs["strands"]):
-		var n := 7
+		var n := 11 # 1.27: mais tranças, mais finas (as 7 grossas pareciam tábuas)
 		for i in n:
 			var sp2 := _skull(96.0 + 104.0 * float(i) / float(n - 1)) * (1.0 + side * 0.5)
 			var ln := 0.35 + back * (0.75 + 0.25 * sin(float(i) * 2.3 + seed_f))
@@ -2086,7 +2190,9 @@ func _prep_head_shapes() -> void:
 			_hair_balls.append([_skull(72.0) * 1.28, 0.3])
 			_hair_balls.append([_skull(128.0) * 1.3, 0.34])
 		HairShape.BUN_TAIL:
-			_hair_hang = PackedVector2Array([Vector2(-0.8, 0.56), Vector2(-1.2, 0.5), Vector2(-1.38, 0.0), Vector2(-1.3, -0.6), Vector2(-1.12, -0.8), Vector2(-1.08, -0.2), Vector2(-0.9, 0.2)])
+			# Rabo de cavalo: preso no alto da nuca, sai para trás e cai afinando até a ponta
+			_hair_hang = PackedVector2Array([Vector2(-0.74, 0.58), Vector2(-1.06, 0.6), Vector2(-1.26, 0.38), Vector2(-1.34, 0.02), Vector2(-1.3, -0.42),
+				Vector2(-1.2, -0.8), Vector2(-1.1, -1.02), Vector2(-1.06, -0.7), Vector2(-1.04, -0.3), Vector2(-0.98, 0.1), Vector2(-0.86, 0.36)])
 
 
 func _head(j: Dictionary, Uh: float, sk: Color) -> void:
@@ -2108,7 +2214,13 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			var q := hair_mesh[n]
 			var freedom := smoothstep(0.18, 1.5, 0.5 - q.y) * smoothstep(0.2, 1.0, -q.x)
 			hanging[n] += X * lag * 0.52 * freedom + Y * absf(lag) * 0.16 * freedom
-		_push_flat(hanging, _ol_of(hcol) if _ol > 0.0 else hcol.darkened(0.14))
+		if _ol > 0.0 or _hang_colors.size() != hanging.size():
+			_push_flat(hanging, _ol_of(hcol) if _ol > 0.0 else hcol.darkened(0.14))
+		else:
+			var hc := _hang_colors.duplicate()
+			for n in hc.size():
+				hc[n] = hc[n].darkened(0.1)
+			_push(hanging, hc, _hang_uv)
 	if _ol > 0.0:
 		_push_flat(T * _hp_ring, _ol_of(sk))
 		if not _main_tri.is_empty():
@@ -2165,7 +2277,12 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
-		_ln(T * (st[0] as Vector2), T * (st[1] as Vector2) + X * lag * 0.35, hcol.darkened(0.12) if q % 2 == 0 else hcol.lightened(0.06), maxf(1.5, r * 0.17))
+		var a0 := T * (st[0] as Vector2)
+		var a1 := T * (st[1] as Vector2) + X * lag * 0.35
+		var mid := a0.lerp(a1, 0.5) - X * 0.04 * (1.0 + lag)
+		var tone := hcol.darkened(0.16) if q % 2 == 0 else hcol.lightened(0.04)
+		_pl(PackedVector2Array([a0, mid, a1]), tone, maxf(1.2, r * 0.115))
+		_pl(PackedVector2Array([a0.lerp(mid, 0.3), mid, a1.lerp(mid, 0.3)]), Color(hcol.lightened(0.22), 0.35), maxf(0.6, r * 0.035))
 	if bool(face.get("headband", false)) and not bald:
 		_ln(c + X * 0.86 + Y * 0.5, c - X * 0.95 + Y * 0.38, corner, maxf(1.5, r * 0.14))
 	# Sobrancelha, olho e boca.
@@ -2175,7 +2292,9 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * 0.5 - Y * 0.14, X * 0.24, Y * 0.15, Color(0.92, 0.42, 0.44, 0.14 + 0.2 * float(face.get("blush", 0.4))), 10)
 		_pl(PackedVector2Array([c + X * 0.9 + Y * 0.25, c + X * 0.66 + Y * 0.34, c + X * 0.4 + Y * 0.27]), Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.065))
 	else:
-		_ln(c + X * 0.44 + Y * 0.3, c + X * 0.87 + Y * 0.25, Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.09))
+		var bt := clampf(float(face.get("brow_t", 0.06)) / 0.06, 0.7, 1.6)
+		var bc: Color = face.get("brow_col", beard)
+		_pl(PackedVector2Array([c + X * 0.42 + Y * 0.28, c + X * 0.66 + Y * 0.31, c + X * 0.88 + Y * 0.24]), Color(bc.darkened(0.2), 0.95), maxf(1.0, r * 0.08 * bt))
 	if ko:
 		_ln(e - X * 0.12, e + X * 0.14, Color(0.08, 0.06, 0.05), maxf(1.0, r * 0.08))
 	elif blink > 0.5:
@@ -2224,8 +2343,29 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	if sheen > 0.05 and not long_hair:
 		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
 	# Olho inchado, nariz sangrando e corte.
+	if bruise > 0.12 and _damage_alpha > 0.0:
+		# A pele apanhando: maçã e testa avermelham primeiro (o sangue sobe para a pele batida).
+		var flush := clampf((bruise - 0.12) * 1.3, 0.0, 0.8) * _damage_alpha
+		_glow(c + X * 0.52 - Y * 0.1, X * 0.3, Y * 0.2, Color(0.78, 0.2, 0.16, 0.22 * flush), 8)
+		_glow(c + X * 0.45 + Y * 0.42, X * 0.3, Y * 0.13, Color(0.75, 0.22, 0.18, 0.14 * flush), 8)
 	if bruise > 0.25 and _damage_alpha > 0.0:
 		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise * _damage_alpha))
+	if bruise > 0.5 and _damage_alpha > 0.0:
+		# Inchaço de verdade: o volume embaixo do olho cresce para fora do rosto (calombo com luz em
+		# cima e sombra embaixo) e a pálpebra vai fechando.
+		var sw := clampf((bruise - 0.5) * 2.0, 0.0, 1.0) * _damage_alpha
+		var bump := e + X * (0.1 + 0.05 * sw) - Y * 0.17
+		_ov(bump, X * (0.2 + 0.1 * sw), Y * (0.11 + 0.05 * sw), 12, Color(_tone(sk, 0.92).lerp(Color(0.5, 0.18, 0.26), 0.35), 0.9 * sw))
+		_glow(bump + Y * 0.04, X * 0.14, Y * 0.04, Color(_tone(sk, 1.25), 0.35 * sw), 8)
+		_glow(bump - Y * 0.08, X * 0.18, Y * 0.04, Color(0.25, 0.06, 0.12, 0.4 * sw), 8)
+		_ln(e - X * 0.1 + Y * 0.0, e + X * 0.12 - Y * 0.02, Color(dk, 0.55 * sw), maxf(1.0, r * 0.06))
+	if bleed > 0.2 and bruise > 0.45 and _damage_alpha > 0.0 and AppSettings.injuries == 0:
+		# Nariz sangrando: escorre da narina pelo lábio até o queixo.
+		var nb := clampf((bleed - 0.2) * 1.4, 0.0, 1.0)
+		var nose := c + X * 0.86 - Y * 0.27
+		var lip := c + X * 0.83 - Y * 0.47
+		var red := Color(0.36, 0.025, 0.035, 0.7 * nb)
+		_pl(PackedVector2Array([nose, nose.lerp(lip, 0.55) + X * 0.015, lip + (c + X * 0.76 - Y * 0.74 - lip) * nb * 0.8]), red, maxf(0.7, r * 0.045))
 	if cut > 0.0 and _damage_alpha > 0.0:
 		var start := T * wound
 		var length := (clampf(bleed, 0.0, 1.0) if AppSettings.injuries == 0 else 0.0) * (0.39 + 0.24 * minf(cut, 1.2))
@@ -2236,9 +2376,19 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			var down := Vector2.DOWN.lerp(-up, 0.46).normalized()
 			var mid_pt := start + down*r*length*0.48 + X*0.05
 			var end := start + down*r*length + X*0.09
-			var wet := Color(0.55, 0.065, 0.065, minf(0.9, 0.3 + bleed))
-			_pl(PackedVector2Array([start, mid_pt, end]), wet, maxf(0.65, r*0.065))
+			var wet := Color(0.43, 0.035, 0.045, minf(0.85, 0.3 + bleed))
+			_pl(PackedVector2Array([start, mid_pt, end]), wet, maxf(0.65, r*0.05))
 			_dot(end, maxf(0.45, r*0.038), wet.darkened(0.22))
+			if bleed > 0.45:
+				# Corte aberto de verdade: o sangue desce pelo rosto, pinga do queixo e risca o peito.
+				var run := clampf((bleed - 0.45) * 1.8, 0.0, 1.0)
+				var chin2 := c + X * 0.68 - Y * 0.84
+				var chest := chin2 + Vector2.DOWN * r * (0.6 + 1.0 * run) + fw * r * 0.08
+				var dried := Color(0.34, 0.03, 0.04, 0.5 * run)
+				_pl(PackedVector2Array([end, end.lerp(chin2, 0.5) + X * 0.03, chin2]), Color(0.42, 0.03, 0.045, 0.55 * run), maxf(0.6, r * 0.04))
+				_pl(PackedVector2Array([chin2, chin2.lerp(chest, 0.45) + fw * r * 0.03, chest]), dried, maxf(0.5, r * 0.03))
+				_pl(PackedVector2Array([chin2 - fw * r * 0.06, chin2.lerp(chest, 0.6) - fw * r * 0.04, chest.lerp(chin2, 0.3) - fw * r * 0.07]), Color(dried, dried.a * 0.6), maxf(0.5, r * 0.022))
+				_glow(chest, X * 0.05, Y * 0.07, Color(0.34, 0.03, 0.04, 0.3 * run), 8)
 
 
 # --- Malha única ---------------------------------------------------------------------------
@@ -2299,9 +2449,15 @@ func _flush(ci: CanvasItem) -> void:
 	if rows < 2:
 		return
 	var need := (rows - 1) * 6
+	_ensure_idx(need)
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
+
+
+## Índices da fita (dois triângulos por fileira), crescendo quando precisa.
+static func _ensure_idx(need: int) -> void:
 	if _strip_idx.size() < need:
 		var q0 := _strip_idx.size() / 6
-		var q1 := maxi(rows + 512, q0 * 2)
+		var q1 := maxi(need / 6 + 513, q0 * 2)
 		_strip_idx.resize(q1 * 6)
 		for q in range(q0, q1):
 			var a := q * 2
@@ -2312,7 +2468,6 @@ func _flush(ci: CanvasItem) -> void:
 			_strip_idx[k + 3] = a + 1
 			_strip_idx[k + 4] = a + 3
 			_strip_idx[k + 5] = a + 2
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _strip_idx.slice(0, need), _mp, _mc, _mu, PackedInt32Array(), PackedFloat32Array(), _shading())
 
 
 ## Polígono qualquer (em coordenadas locais) já quebrado em triângulos, no formato de fita.

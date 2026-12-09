@@ -23,6 +23,7 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var lst := Org.event_bouts(w, ev)
 	var open := not (ev.closed or ev.done)
+	c.add_child(EventPoster.make(w, ev))
 	var head := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
 	var tl := UIKit.label("Evento numerado" if ev.ppv else "Fight Night", "Section")

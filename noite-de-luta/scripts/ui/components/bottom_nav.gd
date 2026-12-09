@@ -139,4 +139,13 @@ func _draw() -> void:
 	var to := _bar_rect(_active)
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
+	# Facho de refletor saindo da barra e acendendo a aba (só na barra de baixo, em pé).
+	if not UILayout.is_wide():
+		var top := to.position.y + to.size.y
+		var depth := minf(size.y - top, 74.0)
+		var lit := Color(UIColors.GOLD, 0.16)
+		var off := Color(UIColors.GOLD, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(to.position.x, top), Vector2(to.end.x, top),
+			Vector2(to.end.x + 10.0, top + depth), Vector2(to.position.x - 10.0, top + depth)]),
+			PackedColorArray([lit, lit, off, off]))
 	draw_rect(to, UIColors.GOLD)

@@ -1,0 +1,163 @@
+class_name StageFX
+extends RefCounted
+## Imagem de transmissão da luta 2D, em três shaders pequenos (ver as camadas em FightStage2D):
+## - foco: o fundo (torcida, grade do fundo, fachos) sai desfocado como numa lente de TV, a lona
+##   onde eles pisam fica nítida;
+## - lutadores: a luz vem de cima (pernas na meia-luz, ombros e rosto no cheio) e o suor brilha
+##   onde o volume já pega luz. Só mexe nos triângulos do atlas do Rig2D (896 px de largura);
+## - cor: brilho em volta do que é muito claro (refletores, lona branca, clarão), sombras um
+##   pouco frias e luzes quentes, contraste de cinema, vinheta e um grão fino que anda.
+## Tudo depende de AppSettings.cinema: desligado, a luta volta ao desenho simples (mais leve).
+
+static var _sh_dof: Shader
+static var _sh_actors: Shader
+static var _sh_grade: Shader
+
+const DOF := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+// Alturas no quadro (0 em cima, 1 embaixo): onde eles pisam, o pé da grade do fundo e o alto dela.
+uniform float y_feet = 0.86;
+uniform float y_base = 0.8;
+uniform float y_top = 0.2;
+uniform float max_lod = 2.6;
+void fragment() {
+	float lod = 0.0;
+	if (UV.y < y_feet) {
+		float k = clamp((y_feet - UV.y) / max(0.001, y_feet - y_base), 0.0, 1.0);
+		lod = 0.85 * k * k;
+		lod = mix(lod, max_lod, smoothstep(y_top + 0.03, y_top - 0.14, UV.y));
+	}
+	if (lod < 0.05) {
+		COLOR = vec4(texture(screen_tex, SCREEN_UV).rgb, 1.0);
+	} else {
+		vec2 px = SCREEN_PIXEL_SIZE * exp2(lod) * 0.75;
+		vec3 c = textureLod(screen_tex, SCREEN_UV + vec2(px.x, 0.35 * px.y), lod).rgb;
+		c += textureLod(screen_tex, SCREEN_UV + vec2(-0.35 * px.x, px.y), lod).rgb;
+		c += textureLod(screen_tex, SCREEN_UV + vec2(-px.x, -0.35 * px.y), lod).rgb;
+		c += textureLod(screen_tex, SCREEN_UV + vec2(0.35 * px.x, -px.y), lod).rgb;
+		COLOR = vec4(c * 0.25, 1.0);
+	}
+}
+"""
+
+const ACTORS := """
+shader_type canvas_item;
+// Coordenadas do palco (as mesmas do Rig2D antes da câmera): linha do chão e tamanho da unidade.
+uniform float ground_y = 100.0;
+uniform float unit = 20.0;
+// Quanto a altura muda a luz (1 em pé; menos com os dois embolados no chão, que a luz de cima
+// pega por inteiro) e quanto brilho de suor (sobe com os rounds).
+uniform float falloff = 1.0;
+// Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
+uniform float lift = 1.08;
+uniform float sweat = 0.3;
+// Relevo fino da anatomia (detail_rig.png, 128 = neutro) por cima dos quadros do body.png: as
+// seis primeiras colunas do atlas, nas fileiras 24 a 1943.
+uniform sampler2D relief : filter_linear, repeat_disable;
+uniform float relief_k = 0.0;
+varying vec2 wpos;
+void vertex() {
+	wpos = VERTEX;
+}
+void fragment() {
+	if (abs(TEXTURE_PIXEL_SIZE.x - 1.0 / 896.0) < 0.000001) {
+		float h = clamp((ground_y - wpos.y) / (unit * 7.0), -0.2, 1.2);
+		float lit = smoothstep(-0.05, 0.9, h);
+		COLOR.rgb *= mix(1.0, mix(0.86, lift, lit), falloff);
+		// Brilho só nas fileiras de volume e nos quadros de anatomia (as lisas, as de borda e as
+		// fibras ficam de fora: lá branco é cor, não luz).
+		float row = UV.y / TEXTURE_PIXEL_SIZE.y;
+		float px = UV.x / TEXTURE_PIXEL_SIZE.x;
+		if (relief_k > 0.0 && row > 24.0 && row < 1944.0 && px < 768.0) {
+			float d = (texture(relief, vec2(px / 768.0, (row - 24.0) / 1920.0)).r - 0.5) * 2.0 * relief_k;
+			// O sulco escurece; o alto do músculo clareia mais onde a pele é escura e quase nada onde
+			// já é clara (a pele clara não estoura).
+			if (d < 0.0) {
+				COLOR.rgb *= 1.0 + d;
+			} else {
+				COLOR.rgb += (vec3(1.0) - clamp(COLOR.rgb, 0.0, 1.0)) * d;
+			}
+		}
+		if (row < 16.0 || (row > 24.5 && row < 1943.5)) {
+			vec4 t = texture(TEXTURE, UV);
+			float m = max(t.r, max(t.g, t.b));
+			float s = smoothstep(0.8, 0.98, m) * (0.4 + 0.6 * lit);
+			COLOR.rgb += vec3(1.0, 0.96, 0.9) * s * sweat * COLOR.a;
+		}
+	}
+}
+"""
+
+const GRADE := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform float bloom = 0.5;
+uniform float grain = 0.03;
+uniform float vig = 0.34;
+uniform vec2 focus = vec2(0.5, 0.58);
+uniform float time_s = 0.0;
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+vec3 over(vec3 c, float t) {
+	float m = max(c.r, max(c.g, c.b));
+	return c * smoothstep(t, t + 0.3, m);
+}
+void fragment() {
+	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
+	vec3 b = over(textureLod(screen_tex, SCREEN_UV, 2.0).rgb, 0.78) * 0.5;
+	b += over(textureLod(screen_tex, SCREEN_UV, 3.5).rgb, 0.7) * 0.45;
+	b += over(textureLod(screen_tex, SCREEN_UV, 5.0).rgb, 0.62) * 0.4;
+	c += b * bloom;
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	// Sombras um pouco frias, luzes quentes (refletor de tungstênio sobre o ginásio escuro).
+	c = mix(c * vec3(0.93, 0.98, 1.07), c * vec3(1.05, 1.0, 0.93), smoothstep(0.12, 0.72, l));
+	c = clamp(c, 0.0, 1.0);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.26);
+	c = c * 1.04 + 0.006;
+	float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(vec3(l2), c, 1.08);
+	vec2 d = (UV - focus) * vec2(1.2, 1.0);
+	c *= 1.0 - vig * smoothstep(0.32, 0.98, length(d));
+	float g = hash(floor(FRAGCOORD.xy * 0.5) + fract(time_s * 7.0) * vec2(113.0, 71.0)) - 0.5;
+	c += g * grain * (1.0 - 0.6 * l2);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+static func _make(code: String) -> Shader:
+	var s := Shader.new()
+	s.code = code
+	return s
+
+
+static func dof() -> ShaderMaterial:
+	if _sh_dof == null:
+		_sh_dof = _make(DOF)
+	var m := ShaderMaterial.new()
+	m.shader = _sh_dof
+	return m
+
+
+const RELIEF := preload("res://assets/anatomy/detail_rig.png")
+const RELIEF_K := 0.8
+
+
+static func actors() -> ShaderMaterial:
+	if _sh_actors == null:
+		_sh_actors = _make(ACTORS)
+	var m := ShaderMaterial.new()
+	m.shader = _sh_actors
+	m.set_shader_parameter("relief", RELIEF)
+	m.set_shader_parameter("relief_k", RELIEF_K)
+	return m
+
+
+static func grade() -> ShaderMaterial:
+	if _sh_grade == null:
+		_sh_grade = _make(GRADE)
+	var m := ShaderMaterial.new()
+	m.shader = _sh_grade
+	return m

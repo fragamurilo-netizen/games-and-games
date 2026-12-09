@@ -13,16 +13,16 @@ extends RefCounted
 ## brilho) são desenhadas por cima da pele, dos olhos, da boca e da barba, e essas peças passam a
 ## fazer parte do mesmo volume. Por enquanto é um teste: liga com PortraitView.mesh_light.
 
-const LIGHT := Vector3(-0.55, -0.55, 0.63)
+const LIGHT := Vector3(-0.74, -0.46, 0.5)
 ## Luminância da pele chapada que fica embaixo da luz (a do rosto de frente no modelo antigo).
 const BASE := 0.97
 ## Profundidade da cabeça (em meias larguras do rosto) e expoente do perfil: a frente do rosto é
 ## mais plana que uma esfera e vira rápido nas laterais.
 const DEPTH := 1.1
-const PROFILE := 2.4
+const PROFILE := 1.75
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
-const WRAP := 0.46
+const WRAP := 0.32
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
 const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
@@ -223,11 +223,12 @@ func _relief(u: float, v: float) -> float:
 	h += 0.025 * _g2(au - 0.3, v + 0.55, 0.24, 0.2)
 	h -= (0.04 + 0.07 * k[18] + 0.04 * k[15]) * _g2(au - 0.9, v + 0.28, 0.14, 0.22)
 	# Arco das sobrancelhas e glabela (entre elas); logo acima, um leve afundamento
-	h += 0.06 * k[1] * _g2(au - 0.36, v - (E - 0.165), 0.27, 0.06)
+	h += 0.07 * k[1] * _g2(au - 0.36, v - (E - 0.165), 0.27, 0.06)
 	h += 0.035 * k[1] * _g2(u, v - (E - 0.13), 0.12, 0.07)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
-	h -= (0.06 + 0.04 * k[0]) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
+	# 1.28.2: órbita mais funda (o olho boiava na pele lisa, cara de desenho); mais leve nelas
+	h -= (0.26 + 0.08 * k[0]) * (0.7 + 0.3 * _fem_k) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
 	h -= 0.05 * k[0] * _g2(au - (X - 0.22), v - E, 0.07, 0.06)
 	h += 0.075 * _g2(au - X, v - (E + 0.01), 0.17, 0.075)
 	# Olheira funda, bolsas
@@ -275,7 +276,8 @@ func _nose(u: float, v: float) -> float:
 	var w := lerpf(_BW*1.35,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
 	var under := 1.0-smoothstep(N-0.045,N+0.035,v)
 	var tip_shape := 1.0+0.12*k[22]*exp(-pow((v-(N-0.06))/0.07,2))
-	var h := proj*exp(-pow(absf(nu)/w,2.4))*under*tip_shape
+	# 1.28.2: flanco do nariz mais gradual (com 2,4 a sombra do lado virava uma dobra de papel)
+	var h := proj*exp(-pow(absf(nu)/(w*1.12),1.9))*under*tip_shape
 	var wing := _NW*(0.80+0.16*k[24])
 	var alar := (0.065+0.018*k[24])*_g2(anu-wing,v-(N-0.025),_NW*0.44,0.065)
 	# União suave preserva a asa sem produzir uma bola destacada.
@@ -423,7 +425,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := 0.9 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := 1.0 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
@@ -439,7 +441,7 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(0.64, 0.38, _soft)
+	var cast_k := lerpf(0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -488,20 +490,26 @@ func _run() -> void:
 			var bounce := 0.085 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
-			var ao := clampf((hb[id] - h0) * 3.5, 0.0, 0.3) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
+			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
+			var ao := clampf((hb[id] - h0) * 5.6, 0.0, 0.48) * front if _in[id] == 1 else 0.0
+			var lum := (lerpf(0.23, 0.36, _soft) + lerpf(0.97, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
-			lum = maxf(lum, 0.44 + 0.08 * (1.0 - front))
+			lum = maxf(lum, 0.36 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
+			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara
+			# nas maçãs, na têmpora e na mandíbula, que separa o rosto do fundo
+			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
+			lum += 0.12 * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.8 * smoothstep(0.35, 0.85, p.y / _a))
 			val[id] = lum - BASE
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
 				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
-				spc[id] = (0.17 * pow(half_dot, 9.0) + oil * pow(half_dot, 48.0)) * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (0.21 * pow(half_dot, 9.0) + 1.25 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 
@@ -516,7 +524,12 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	var warm := PortraitView._shade(skin, lerpf(0.42, 0.6, dark_k)).lerp(Color(0.55, 0.12, 0.08), 0.22 - 0.08 * dark_k)
 	var lift := PortraitView._shade(skin, 1.38)
 	var spec_c := Color(1.0, 0.98, 0.95)
-	var spec_k := 0.24 + 0.12 * dark_k
+	var spec_k := 0.3 + 0.14 * dark_k
+	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
+	# em manchas no lado da luz e virava máscara marrom na sombra
+	var has_beard := int(pv._f["beard"]) != FaceGen.B_NONE
+	var b_dark: Color = pv._bcol.darkened(0.55)
+	var b_lift: Color = pv._bcol.lightened(0.08)
 	var mesh := KitGeom.grid_mesh(poly, _st)
 	var pts: PackedVector2Array = mesh[0]
 	var idx: PackedInt32Array = mesh[1]
@@ -539,9 +552,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			c_spec[i] = Color(1, 1, 1, clampf(_at(spc, q) * spec_k, 0.0, 0.6))
 			continue
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
-		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad)
-		c_lift[i] = Color(lift, clampf(vv / 0.4, 0.0, 0.7))
-		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6))
+		var bd := pv._beard_cover(px[i]) if has_beard else 0.0
+		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
+		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, 0.7) * (1.0 - 0.9 * bd))
+		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)
 	pv._r_tri(idx, px, c_spec)
@@ -556,5 +570,8 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			lc.append(Color(g, g, g, 1.0))
 		else:
 			var ad := clampf(-_at(val, q) / (BASE - 0.12), 0.0, 0.95)
+			# Embaixo do queixo e na mandíbula o pescoço está atrás: a borda perde força em vez
+			# de virar um traço escuro de contorno
+			ad *= 1.0 - 0.35 * smoothstep(0.35, 0.8, q.y / _a)
 			lc.append(Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad))
 	pv._r_polyline_colors(line, lc, maxf(1.2, pv._s * 0.0032), true)

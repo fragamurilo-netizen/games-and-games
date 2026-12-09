@@ -40,6 +40,7 @@ static func new_career(team_name: String, short: String, nation: String, city: S
 	w.teams[t.id] = t
 	w.user_team_id = t.id
 	t.ledger.append({"week": 0, "label": "Caixa inicial", "value": funds})
+	Development.seed_local_scene(w)
 	w.add_news("equipe", "Nasce a %s, em %s. Hora de montar a equipe." % [t.name, city if city != "" else DataDB.nation_name(nation)], [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
@@ -234,6 +235,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			f.popularity = maxf(1.0, f.popularity - (1.0 + f.popularity * 0.035))
 		var st: Dictionary = e.s[i] if e != null else {}
 		Health.after_fight(w, f, b, st, res_code, method, int(res.get("round", b.rounds)), float(res.get("time", 300.0)))
+		AttrModel.after_fight(w, f, o, st, e.s[1 - i] if e != null else {}, res_code, method, int(res.get("round", b.rounds)))
 		Repute.after_fight(w, f, o, b, res_code, method)
 		WeightPlan.after_fight(w, f)
 		var tot: Dictionary = st.get("total", {})
@@ -254,6 +256,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)
 	Rivalry.after_fight(w, b, winner_id, champ_before, ra, rb)
+	Vida.after_fight(w, b, winner_id, champ_before)
 	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
 	var ev_t := w.event(b.event_id)
 	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)
@@ -349,6 +352,15 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
+	# Quem sai de uma luta do UFC que importa vira notícia (a da equipe do jogador já sai abaixo).
+	var ev0 := w.event(b.event_id)
+	var fa0 := w.fighter(b.a)
+	var fb0 := w.fighter(b.b)
+	var gone0 := w.fighter(out_id)
+	if ev0 != null and ev0.tier == 2 and gone0 != null and fa0 != null and fb0 != null and not w.is_user_fighter(fa0) and not w.is_user_fighter(fb0) \
+			and (b.main_event or b.title or w.rank_of(fa0) >= 0 or w.rank_of(fb0) >= 0):
+		var stay0 := fb0 if gone0.id == fa0.id else fa0
+		w.add_news("baixa", "%s está fora do %s: %s. %s espera um substituto." % [gone0.display_name(), ev0.name, reason.replace(gone0.display_name() + " ", ""), stay0.display_name()], [gone0.id, stay0.id], b.title or b.main_event)
 	# Luta do UFC a poucas semanas: a organização tenta um substituto antes de cancelar.
 	if out_id >= 0:
 		var gone := w.fighter(out_id)
@@ -418,9 +430,11 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Development.month(w)
 		home_prospects(w)
 		StaffMarket.refresh(w)
+		Vida.month(w)
 		Signing.cpu_signings(w)
 		Scouting.month(w)
 	Scouting.week(w)
+	Vida.week(w)
 	_vacate_idle_champions(w)
 	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
 	WeightPlan.fight_week(w)
@@ -452,6 +466,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Assistant.run(w)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
+	Vida.clear_ask(w)
 	Health.notify_free(w)
 	Inbox.scan(w)
 

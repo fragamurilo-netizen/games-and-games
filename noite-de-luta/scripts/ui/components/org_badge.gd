@@ -49,12 +49,22 @@ func _draw() -> void:
 	if ident.is_empty():
 		return
 	if String(ident.get("key", "")) == "ufc":
+		# Logo oficial (licença): ocupa a altura toda, centrado; sem ele, a sigla desenhada.
+		var tex := OrgMarks.logo(ident)
+		if tex != null:
+			var lh := minf(size.y * 0.86, size.x * 0.94 / OrgMarks.aspect(tex))
+			OrgMarks.draw_centered(self, tex, size * 0.5, lh)
+			return
 		_draw_wordmark(String(ident.get("logo", "UFC")), ident.get("c1", Color("#D20A0A")))
 		return
 	var c1: Color = ident.get("c1", Color("#C8102E"))
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var r := minf(size.x / 1.25, size.y) * 0.5
 	var c := size * 0.5
+	# Os circuitos têm emblema próprio (ver OrgEmblems); o regional fica com forma e sigla.
+	if OrgEmblems.has(String(ident.get("key", ""))):
+		OrgEmblems.draw(self, String(ident["key"]), c, r * 0.98, c1, c2)
+		return
 	var outer := shape_points(String(ident.get("shape", "octogono")), c, r)
 	var inner := shape_points(String(ident.get("shape", "octogono")), c, r * 0.84)
 	draw_colored_polygon(outer, c2)

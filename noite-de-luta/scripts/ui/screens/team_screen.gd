@@ -24,6 +24,8 @@ func refresh() -> void:
 	var room := FighterStage.lineup(w, line_up.slice(0, 6))
 	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
 	c.add_child(room)
+	c.add_child(RosterKit.view_switch(func(): refresh()))
+	var cards: Array = []
 	for f: Fighter in mine:
 		var st := FightKit.status_text(w, f, true)
 		var div := Matchmaker.division_short(f.division)
@@ -43,7 +45,12 @@ func refresh() -> void:
 		if b != null and f.injury.is_empty() and f.suspension <= 0:
 			var left := b.week - w.week
 			line = "%s · contra %s · %s" % [rec, w.fighter(b.other(f.id)).short_name(), "sábado" if left <= 0 else "em %d sem." % left]
-		c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, st[1], "", null, mood, mood_col))
+		if RosterKit.cards_on():
+			cards.append(RosterKit.fighter_card(w, f, func(): UIManager.push("fighter", {"id": f.id}), "", String(st[0]), st[1]))
+		else:
+			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, st[1], "", null, mood, mood_col))
+	if not cards.is_empty():
+		c.add_child(RosterKit.grid(cards))
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("swap", "Buscar reforço", "", func(): UIManager.switch_area("market")),
 	]))

@@ -22,20 +22,24 @@ class Sheet extends Control:
 func _initialize() -> void:
 	var out := "/tmp/guardas.png"
 	var fem := false
+	var bases: Array = BASES
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
 		elif a == "--fem":
 			fem = true
+		elif a == "--novas":
+			# As escolas da 1.26.0.
+			bases = ["lethwei", "kudo", "kenpo", "shootfighting", "shuai_jiao", "kushti", "bokh", "sumo"]
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var w := GameWorld.new()
 	w.rng.seed = 33
 	var sh := Sheet.new()
 	sh.size = Vector2(1600, 900)
-	for i in BASES.size():
+	for i in bases.size():
 		var f := FighterGenerator.make(w, "F57" if fem else "M77", 72.0, 27, false, "BRA")
-		f.base = String(BASES[i])
-		f.base2 = String(BASES[i])
+		f.base = String(bases[i])
+		f.base2 = String(bases[i])
 		f.southpaw = false
 		var r := Rig2D.from_fighter(w, f, 1.0)
 		var col := i % 7
@@ -43,7 +47,7 @@ func _initialize() -> void:
 		var x := 110.0 + col * 225.0
 		var y := 425.0 + row * 440.0
 		sh.rigs.append([r, x, y, 26.0])
-		sh.labels.append([Vector2(x - 70.0, y - 370.0), "%s (%s)" % [BASES[i], r.guard]])
+		sh.labels.append([Vector2(x - 70.0, y - 370.0), "%s (%s)" % [bases[i], r.guard]])
 	root.add_child(sh)
 	for i in 3:
 		await process_frame

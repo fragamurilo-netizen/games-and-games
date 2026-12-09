@@ -1,12 +1,14 @@
 extends SceneTree
 ## Corpos inteiros gerados como no jogo, uma categoria por coluna (mosca → pesado).
-## xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png [--fem] [--nations=BRA,RUS]
+## xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png [--fem] [--nations=BRA,RUS] [--h=380] [--divs=M57,M77]
 
 func _initialize() -> void:
 	var out := "/tmp/corpos.png"
 	var fem := false
 	var nations := ["BRA", "USA"]
 	var h := 380
+	var only: Array = []
+	var outfits: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -16,6 +18,12 @@ func _initialize() -> void:
 			nations = Array(a.substr(10).split(","))
 		elif a.begins_with("--h="):
 			h = int(a.substr(4))
+		elif a.begins_with("--divs="):
+			only = Array(a.substr(7).split(","))
+		elif a.begins_with("--outfits="):
+			# A mesma pessoa com cada roupa de apresentação (Wardrobe.NAMES), uma por coluna.
+			for o in a.substr(10).split(","):
+				outfits.append(int(o))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var bg := ColorRect.new()
 	bg.color = Color("#1A1B20")
@@ -24,24 +32,33 @@ func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 11
 	var divs := ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120"] if not fem else ["F52", "F57", "F61", "F66"]
+	if not only.is_empty():
+		divs = only
 	var colw := int(h * 0.42)
+	var cols := divs.size() if outfits.is_empty() else outfits.size()
 	for r in nations.size():
-		for k in divs.size():
-			var f := FighterGenerator.make(w, divs[k], w.rng.randf_range(58.0, 80.0), 0, false, String(nations[r]))
+		var first: Fighter = null
+		for k in cols:
+			var f: Fighter = first
+			if f == null or outfits.is_empty():
+				f = FighterGenerator.make(w, divs[k % divs.size()], w.rng.randf_range(58.0, 80.0), 0, false, String(nations[r]))
+				first = f
 			var v := BodyView.new()
 			v.position = Vector2(6 + k * (colw + 6), 6 + r * (h + 40))
 			v.size = Vector2(colw, h)
 			v.face_seed = f.face_seed
 			v.eth = f.eth
 			v.age = w.age_of(f)
-			v.look = f.look
+			v.look = f.look.duplicate()
+			if not outfits.is_empty():
+				v.look["outfit"] = int(outfits[k])
 			v.height_cm = f.height_cm
 			v.reach_cm = f.reach_cm
 			v.shorts = Color.from_hsv(w.rng.randf(), 0.7, 0.55)
 			v.trim = Color("#F1F0EC")
 			root.add_child(v)
 			var l := Label.new()
-			l.text = "%s %s %dcm\n%s ms%.1f bf%.2f tr%.1f" % [divs[k], f.short_name(), f.height_cm, Styles.short(f.base), float(f.look.get("ms", 0)), float(f.look.get("bf", 0)), float(f.look.get("tr", 0))]
+			l.text = "%s %s %dcm\n%s ms%.1f bf%.2f tr%.1f" % [divs[k % divs.size()], f.short_name(), f.height_cm, Styles.short(f.base), float(f.look.get("ms", 0)), float(f.look.get("bf", 0)), float(f.look.get("tr", 0))]
 			l.position = v.position + Vector2(0, h)
 			l.add_theme_font_size_override(&"font_size", 10)
 			root.add_child(l)

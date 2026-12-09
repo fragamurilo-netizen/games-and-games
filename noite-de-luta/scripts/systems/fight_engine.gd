@@ -29,17 +29,30 @@ const STRIKES := {
 	"backfist": {"acc": 0.24, "pow": 1.1, "skill": "maos", "zone": "head", "cost": 0.0050},
 	"superman": {"acc": 0.30, "pow": 1.0, "skill": "maos", "zone": "head", "cost": 0.0045},
 	"joelhada_voadora": {"acc": 0.22, "pow": 1.7, "skill": "clinch", "zone": "head", "cost": 0.0070},
+	# Chute lateral (yoko geri do caratê, yop chagi do taekwondo, chassé do savate): sola ou calcanhar
+	# na linha da cintura, de lado, para parar quem entra.
+	"chute_lateral": {"acc": 0.46, "pow": 0.8, "skill": "chutes", "zone": "body", "cost": 0.0046},
+	# Chute machado (kakato otoshi do kyokushin, naeryo chagi do taekwondo): a perna sobe esticada e o
+	# calcanhar desce na cabeça.
+	"chute_machado": {"acc": 0.17, "pow": 1.55, "skill": "chutes", "zone": "head", "cost": 0.0066},
+	# Cotovelada giratória (sok klap do muay thai e do lethwei): gira de costas e a ponta do cotovelo
+	# chega na têmpora.
+	"cotovelada_giratoria": {"acc": 0.22, "pow": 1.45, "skill": "clinch", "zone": "head", "cost": 0.0058},
 }
-const SPINNING := ["chute_giratorio", "chute_rodado", "backfist"]
+const SPINNING := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria"]
 ## Chutes que dá para segurar (o chute baixo e o oblíquo não).
-const CATCHABLE := ["chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio", "chute_rodado"]
+const CATCHABLE := ["chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio", "chute_rodado", "chute_lateral"]
+## Golpes de cotovelo (proibidos onde a regra não deixa).
+const ELBOWS := ["cotovelada", "cotovelada_giratoria"]
 ## Peso de cada golpe por distância (0 longa, 1 média, 2 curta).
 const POOL := [
 	{"jab": 3.0, "direto": 2.0, "chute_baixo": 1.8, "chute_corpo": 1.4, "chute_alto": 0.5, "chute_frontal": 0.8,
-		"chute_panturrilha": 0.5, "chute_obliquo": 0.2, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05},
+		"chute_panturrilha": 0.5, "chute_obliquo": 0.2, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
+		"chute_lateral": 0.12, "chute_machado": 0.03},
 	{"jab": 2.2, "direto": 2.2, "gancho": 2.0, "uppercut": 0.5, "overhand": 0.8, "chute_baixo": 1.0, "chute_corpo": 0.8, "chute_alto": 0.25,
-		"chute_panturrilha": 0.5, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04},
-	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4},
+		"chute_panturrilha": 0.5, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
+		"chute_lateral": 0.06, "chute_machado": 0.03},
+	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05},
 ]
 ## Combinações de academia: depois de cada golpe, o que costuma vir em seguida (peso que multiplica
 ## o do repertório). O jab abre o direto, o direto chama o gancho, o gancho de esquerda termina no
@@ -55,7 +68,9 @@ const FOLLOW := {
 	"chute_panturrilha": {"direto": 1.0, "jab": 0.8},
 	"chute_frontal": {"direto": 1.0, "jab": 0.8, "chute_baixo": 0.6},
 	"joelhada": {"cotovelada": 1.6, "gancho": 1.0, "joelhada": 1.4},
-	"cotovelada": {"joelhada": 1.4, "cotovelada": 0.8, "uppercut": 1.0},
+	"cotovelada": {"joelhada": 1.4, "cotovelada": 0.8, "uppercut": 1.0, "cotovelada_giratoria": 0.6},
+	"chute_lateral": {"jab": 0.8, "direto": 0.8, "chute_lateral": 0.5},
+	"cotovelada_giratoria": {"joelhada": 1.0, "gancho": 0.8},
 }
 const FOLLOW_OTHER := 0.3
 
@@ -138,7 +153,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# Fator de nocaute da categoria, achatado: o pesado nocauteia mais, mas o mosca também derruba.
 	ko_factor = 1.0 + (float(opts.get("ko", 1.0)) - 1.0) * 0.5
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
-	prof = [Styles.profile(fa), Styles.profile(fb)]
+	# Repertório da escola com as marcas do estilo de jogo (pressão, contra-ataque, sprawl...).
+	prof = [Archetype.profile(fa), Archetype.profile(fb)]
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
 	rules = opts.get("rules", {})
 	ring = not bool(rules.get("cage", true))
@@ -329,6 +345,8 @@ func _rate(i: int) -> float:
 	var r: float = [0.55, 0.85, 1.15][int(p["ritmo"])] * [0.78, 1.0, 1.28][int(p["postura"])]
 	r *= (0.55 + 0.45 * float(s[i]["st"])) * (0.85 + _at(i, "velocidade") / 300.0)
 	r *= 1.0 - float(s[i]["rock"]) * 0.6
+	# Quem é de volume solta mais golpes por lance.
+	r *= 1.0 + 0.14 * _tr(i, "volume")
 	return r
 
 
@@ -338,7 +356,7 @@ func _drain(dt: float) -> void:
 		var base: float = [0.55, 0.85, 1.2][int(p["ritmo"])] * [0.85, 1.0, 1.18][int(p["postura"])]
 		if pos == "chao":
 			base = 0.9 if i == top else 1.1
-		var cost := dt / ROUND_S * 0.24 * base * (1.35 - _at(i, "cardio") / 160.0)
+		var cost := dt / ROUND_S * 0.24 * base * (1.35 - _at(i, "cardio") / 160.0) * (1.0 - 0.08 * _tr(i, "volume"))
 		s[i]["st"] = maxf(0.05, float(s[i]["st"]) - cost)
 
 
@@ -489,10 +507,10 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 		var w: float = pool[k] * Styles.strike_mult(prof[i], k)
 		if k.begins_with("chute"):
 			w *= kick_pref
-		if k in ["joelhada", "cotovelada", "joelhada_voadora"]:
+		if k in ["joelhada", "cotovelada", "joelhada_voadora", "cotovelada_giratoria"]:
 			w *= clampf(_at(i, "clinch") / 60.0, 0.3, 1.8)
 		# Giratório e voador só saem de quem tem técnica para isso.
-		if k in SPINNING or k in ["joelhada_voadora", "superman"]:
+		if k in SPINNING or k in ["joelhada_voadora", "superman", "chute_machado"]:
 			w *= clampf((_at(i, String(STRIKES[k]["skill"])) - 45.0) / 30.0, 0.05, 1.5)
 		if k in ["chute_baixo", "chute_panturrilha"]:
 			w *= 1.0 + 0.8 * _tr(i, "low_kicks")
@@ -516,7 +534,7 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			w *= 2.2
 		if _last_strike != "" and FOLLOW.has(_last_strike):
 			w *= float((FOLLOW[_last_strike] as Dictionary).get(k, FOLLOW_OTHER))
-		if k == "cotovelada" and not bool(rules.get("elbows", true)):
+		if k in ELBOWS and not bool(rules.get("elbows", true)):
 			w = 0.0
 		pool[k] = w
 	return String(RngUtil.weighted_key(rng, pool))
@@ -588,6 +606,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	var dmg := float(sp["pow"]) * (0.5 + _at(att, "potencia") / 100.0 * 0.6 + _at(att, "forca") / 1000.0) * ko_factor * rng.randf_range(0.5, 1.5) * 0.9
 	if counter:
 		dmg *= 1.25
+	# Mão pesada do nocauteador; o volume troca força por quantidade.
+	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
 	if float(s[d]["rock"]) > 0.0:
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
 	rs[att]["dmg"] += dmg
@@ -631,7 +651,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 	var chin := _at(d, "queixo")
 	var shock := dmg * (1.0 + float(s[d]["head"]) * 0.55) * (1.3 - chin / 100.0 * 0.6)
 	s[d]["head"] = float(s[d]["head"]) + dmg * 0.09
-	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind == "cotovelada" else (1.6 if kind in ["joelhada_voadora", "backfist"] else 1.0)
+	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
 	if rng.randf() < dmg * 0.045 * cut_k:
 		_bleeding(d, dmg, rng.randf_range(0.2, 0.45))
 		if narrate:
@@ -731,7 +751,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0) -> void:
 	rs[i]["td_att"] += 1
 	s[i]["total"]["td_att"] += 1
 	var off := _at(i, "queda") * 0.65 + _at(i, "forca") * 0.15 + _at(i, "velocidade") * 0.2
-	var dfn := _at(o, "def_queda") * 0.7 + _at(o, "forca") * 0.15 + _at(o, "movimentacao") * 0.15
+	var dfn := _at(o, "def_queda") * 0.7 + _at(o, "forca") * 0.15 + _at(o, "movimentacao") * 0.15 + 6.0 * _tr(o, "sprawl")
 	var p := 0.36 + (off - dfn) / 150.0 + float(s[o]["legs"]) * 0.1 + float(s[o]["rock"]) * 0.3
 	p += (float(s[i]["st"]) - float(s[o]["st"])) * 0.15
 	if from_clinch:
@@ -1342,7 +1362,8 @@ const STRIKE_NAMES := {"jab": "o jab", "direto": "um direto", "gancho": "um ganc
 	"overhand": "um overhand", "chute_baixo": "um chute baixo", "chute_corpo": "um chute no corpo",
 	"chute_alto": "um chute alto", "chute_frontal": "um chute frontal", "joelhada": "uma joelhada", "cotovelada": "uma cotovelada",
 	"chute_panturrilha": "um chute na panturrilha", "chute_obliquo": "um chute oblíquo no joelho", "chute_giratorio": "um chute giratório",
-	"chute_rodado": "um chute rodado", "backfist": "um backfist giratório", "superman": "um superman punch", "joelhada_voadora": "uma joelhada voadora"}
+	"chute_rodado": "um chute rodado", "backfist": "um backfist giratório", "superman": "um superman punch", "joelhada_voadora": "uma joelhada voadora",
+	"chute_lateral": "um chute lateral", "chute_machado": "um chute machado", "cotovelada_giratoria": "uma cotovelada giratória"}
 
 
 ## Nome do golpe ("um chute circular" para o tailandês, "uma meia-lua de compasso" para o capoeirista).
@@ -1418,6 +1439,12 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 			t2 = "%s salta num superman punch e acerta %s." % [a, b]
 		"joelhada_voadora":
 			t2 = "%s voa com a joelhada e acerta o rosto de %s!" % [a, b]
+		"chute_lateral":
+			t2 = _pick(["%s para a entrada de %s com um chute lateral na cintura.", "Chute lateral de %s empurra %s para trás."]) % [a, b]
+		"chute_machado":
+			t2 = "%s sobe a perna esticada e desce o calcanhar na cabeça de %s!" % [a, b]
+		"cotovelada_giratoria":
+			t2 = "%s gira e acerta a cotovelada giratória na têmpora de %s!" % [a, b]
 		_:
 			t2 = "%s acerta %s." % [a, b]
 	if counter:

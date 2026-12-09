@@ -59,6 +59,28 @@ static func sb(bg: Color, cut: int = 0, border: Color = Color(0, 0, 0, 0), bw: i
 	return s
 
 
+## Chapa com volume: degradê vertical bem leve (mais clara em cima, onde bate o refletor) e um
+## filete de luz de 2 px na borda de cima. Feita como textura de 9 partes: o filete não estica
+## com a altura do cartão, e desenhar continua custando um quadrilátero por fatia.
+static func plate(top: Color, bottom: Color, edge: Color, mx: int = 18, my: int = 16) -> StyleBoxTexture:
+	var h := 66
+	var img := Image.create(4, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		var c := edge if y < 2 else top.lerp(bottom, smoothstep(0.0, 1.0, float(y - 2) / float(h - 3)))
+		for x in 4:
+			img.set_pixel(x, y, c)
+	var s := StyleBoxTexture.new()
+	s.texture = ImageTexture.create_from_image(img)
+	s.texture_margin_top = 2
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.content_margin_left = mx
+	s.content_margin_right = mx
+	s.content_margin_top = my
+	s.content_margin_bottom = my
+	return s
+
+
 func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) -> void:
 	th.add_type(name)
 	th.set_type_variation(name, "Label")
@@ -151,13 +173,20 @@ func _button_colors(th: Theme, name: String, fg: Color, pressed_fg: Color) -> vo
 	th.set_color(&"icon_disabled_color", name, UIColors.DIM)
 
 
+## Filete de luz de 2 px na borda de cima (o resto da borda fica sem traço).
+static func _lit(s: StyleBoxFlat, edge: Color) -> StyleBoxFlat:
+	s.border_color = edge
+	s.border_width_top = 2
+	return s
+
+
 func _buttons(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
 	var c := UITokens.CUT
 	# Botão padrão (secundário): chapa cinza lisa, cantos cortados.
 	_button_states(th, "Button",
-		sb(UIColors.SURFACE_3, c, clear, 0, 20, 14),
-		sb(Color("#3A3632"), c, clear, 0, 20, 14),
+		_lit(sb(UIColors.SURFACE_3, c, clear, 0, 20, 14), Color("#47423C")),
+		_lit(sb(Color("#3A3632"), c, clear, 0, 20, 14), Color("#57514A")),
 		sb(Color("#4A4540"), c, clear, 0, 20, 14),
 		sb(UIColors.SURFACE, c, clear, 0, 20, 14))
 	_button_colors(th, "Button", UIColors.TEXT, UIColors.TEXT)
@@ -168,10 +197,22 @@ func _buttons(th: Theme) -> void:
 	# Primário: chapa amarela de cartaz, letra preta pesada em caixa alta. Uma por tela.
 	th.add_type("PrimaryButton")
 	th.set_type_variation("PrimaryButton", "Button")
+	# Chapa com aba: 5 px de dourado escuro embaixo e um filete claro em cima. Apertado, a aba some e
+	# o texto desce (o botão afunda).
+	var lip := func(bg: Color, edge: Color, down: bool) -> StyleBoxFlat:
+		var s := sb(bg, c + 2, edge, 0, 24, 14)
+		if not down:
+			s.border_width_bottom = 5
+			s.border_color = edge
+			s.content_margin_bottom = 9
+		else:
+			s.content_margin_top = 17
+			s.content_margin_bottom = 6
+		return s
 	_button_states(th, "PrimaryButton",
-		sb(UIColors.D_GOLD, c + 2, clear, 0, 24, 14),
-		sb(Color("#FFDB45"), c + 2, clear, 0, 24, 14),
-		sb(UIColors.D_GOLD_DARK, c + 2, clear, 0, 24, 14),
+		lip.call(UIColors.D_GOLD, Color("#B98E00"), false),
+		lip.call(Color("#FFDB45"), Color("#C79B00"), false),
+		lip.call(UIColors.D_GOLD_DARK, Color("#8E6D00"), true),
 		sb(UIColors.SURFACE_2, c + 2, clear, 0, 24, 14))
 	_button_colors(th, "PrimaryButton", UIColors.ON_GOLD, UIColors.ON_GOLD)
 	th.set_color(&"font_disabled_color", "PrimaryButton", UIColors.DIM)
@@ -182,8 +223,8 @@ func _buttons(th: Theme) -> void:
 	th.add_type("GhostButton")
 	th.set_type_variation("GhostButton", "Button")
 	_button_states(th, "GhostButton",
-		sb(UIColors.SURFACE_3, c, clear, 0, 18, 12),
-		sb(Color("#3A3632"), c, clear, 0, 18, 12),
+		_lit(sb(UIColors.SURFACE_3, c, clear, 0, 18, 12), Color("#47423C")),
+		_lit(sb(Color("#3A3632"), c, clear, 0, 18, 12), Color("#57514A")),
 		sb(Color("#4A4540"), c, clear, 0, 18, 12),
 		sb(UIColors.SURFACE, c, clear, 0, 18, 12))
 	_button_colors(th, "GhostButton", UIColors.TEXT, UIColors.TEXT)
@@ -305,10 +346,15 @@ func _panels(th: Theme) -> void:
 	th.set_stylebox(&"panel", "Panel", sb(UIColors.SURFACE, 0))
 	# Bloco: chapa lisa um tom acima do preto, sem contorno e sem canto redondo. Quem separa um
 	# bloco do outro é o espaço e o título pesado, não uma moldura.
-	_panel_var(th, "Card", sb(UIColors.SURFACE, 0, clear, 0, 18, 16))
-	_panel_var(th, "CardFlat", sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12))
-	# Destaque (a luta da noite, o passo da vez): moldura amarela de cantos cortados.
-	_panel_var(th, "CardHighlight", sb(UIColors.SURFACE, UITokens.CUT_LG, UIColors.D_GOLD, 3, 20, 18))
+	# Desde a 1.24 a chapa tem volume: um degradê curto (mais clara em cima) e o filete de luz.
+	_panel_var(th, "Card", plate(Color("#1C1A18"), Color("#121110"), Color("#2C2925"), 18, 16))
+	_panel_var(th, "CardFlat", plate(Color("#25221F"), Color("#1C1A18"), Color("#35312C"), 16, 12))
+	# Destaque (a luta da noite, o passo da vez): moldura amarela de cantos cortados, com um brilho
+	# dourado bem fraco em volta (a peça "acesa" da tela).
+	var hi := sb(Color("#17150F"), UITokens.CUT_LG, UIColors.D_GOLD, 3, 20, 18)
+	hi.shadow_color = Color(1.0, 0.81, 0.05, 0.10)
+	hi.shadow_size = 12
+	_panel_var(th, "CardHighlight", hi)
 	_panel_var(th, "CardInset", sb(Color("#0F0E0D"), 0, clear, 0, 16, 12))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
 	var row := sb(clear, 0, clear, 0, 4, 10)
