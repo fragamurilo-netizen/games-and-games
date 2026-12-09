@@ -17,6 +17,7 @@
 **Verificação.** `check_scripts` 292, 0 erros; `world_sim` 52 semanas como empresário, presidente e UFC; `fight_soak --n=100 --seed=7` (KO 18,8%, TKO 8,8%, finalização 21,8%, decisão 49,4%); capturas `v150_shots_runner` em 390x844. Imagens em `imagens/1.50.0/`. Não testado em celular de verdade.
 
 **Falta**: as molduras do logo para a organização inventada do presidente (ela ainda usa o escudo novo de academia); emblemas de outras organizações continuam os da 1.25.
+
 ## Rodada 60 de 09/12/2026 — Noite de Luta 1.48.0 (versionCode 79): cabelos, barbas e texturas mais reais
 
 **Pedido do dono**: "Melhore cabelos, texturas, mais cabelos usados na vida real, barbas e correção de cabelos pouco usados ou feios". Feito sobre a 1.47.0 (rodada 59, PR 98, branch `claude/project-thread-cbowjz`); número 1.48.0/79 dado pelo coordenador (a luta 2D ficou com a 1.49.0 e academias/empresário com a 1.50.0). Leitura escolhida: consertar os cortes feios e tirar do sorteio os raros ou pouco reais, sem apagar nenhum (continuam no editor de visual; os índices não mudam, para não quebrar saves). `Portraits.VERSION` 27.
