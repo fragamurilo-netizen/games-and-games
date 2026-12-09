@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 40 de 09/12/2026 — Noite de Luta 1.26.0 (versionCode 50): lutas 2D, estilos reais e estilo de jogo
+
+**Pedido da dona.** "Melhore as animações e as lutas 2D, além dos bonecos", "mais estilos de luta com base na vida real" e "melhorar o sistema de atributos". Feito em cima da 1.24.0 (PR 87), só nos arquivos da luta, dos estilos e dos atributos; rostos, lutadores gerados, UFC e telas ficaram com as outras frentes. A 1.25.0 é de outra frente: esta é a 1.26.0 (versionCode 50).
+
+**Golpe com passo** (`FightStage2D._contact`, `STEP_FREE`, `Rig2D.slide_max`). O alcance que faltava era todo empurrado no quadril sobre os pés cravados, e o soco virava um afundo com o joelho de trás quase na lona. Agora só 0,32 U vai no quadril; o resto vira passo (o corpo entra e o pé de trás desliza atrás, como no boxe). No soco o pé de trás desliza a até 0,3 U de onde a base pede (1,2 nos chutes). Chute baixo bate no meio da coxa (antes no joelho) e o tronco deita menos.
+
+**Golpes de escola novos** (motor e palco): chute lateral (yoko geri, yop chagi, chassé), chute machado (kakato otoshi, naeryo chagi) e cotovelada giratória (sok klap). Quadros próprios em `MOVES`, contato, narração, golpe da casa (só para quem vem da escola que ensina) e regra sem cotoveladas (`FightEngine.ELBOWS`). Caso `golpes3` na `fight_strip` e na `feet_scan`.
+
+**Oito escolas reais novas** (`styles.json`, `Rig2D._guard_for`): lethwei (Tailândia; guarda thai), kudo (Japão e Rússia; kyokushin), kenpo americano (EUA; caratê), shootfighting (Japão e Holanda; sambo), shuai jiao (China e Taiwan; judô), kushti/pehlwani (Índia e Irã; wrestling), bökh (Mongólia, que antes caía no padrão; greco) e sumô (Japão e Mongólia; guarda nova `sumo`, baixa e de frente, com o tsuppari no ritmo). Taekwondo, kyokushin, caratê, savate, sanda, kickboxing, capoeira e muay thai passaram a usar os golpes novos.
+
+**Estilo de jogo** (`scripts/systems/archetype.gd`). Doze perfis que saem dos atributos e das marcas da escola (nada salvo, acompanha a evolução): pressão e volume, contra-atacador, nocauteador, chutador de distância, sprawl and brawl, wrestle-boxer, clinch e grade, pressão no chão, controle por cima, caçador de finalização, brigador e completo. `Fighter.style_label()` passou a ser o estilo de jogo. O motor soma marcas ao repertório (`Archetype.profile`): `volume` (mais golpes por lance, cansa menos, bate um pouco mais fraco), `power` (dano maior), `sprawl` (defesa de queda); o plano sugerido puxa para o jeito dele (`Archetype.plan`, no fim de `FightPlan._school`). Ficha: o cartão "Estilo de luta" abre com o estilo de jogo, "Melhor em" (três atributos) e "Ponto fraco". Distribuição num mundo gerado (`tools/archetype_probe.gd`): finalizador 19%, pressão no chão 14%, chutador 13%, contra-atacador 12%, controle 10%, clinch 8%, nocauteador 7%, pressão 6%, sprawl 5%, brigador, wrestle-boxer e completo 2% cada.
+
+**Atributos por idade** (`Development._age`, `AGE_DROP`). Velocidade e movimentação começam a cair dois anos antes do fim do auge; fôlego, força e queixo no fim do auge; potência dois anos depois. O QI de luta sobe devagar entre 25 e 37 anos para quem tem seis lutas ou mais.
+
+**Verificação.** 255 scripts sem erro. `fight_soak` 600 lutas por categoria, antes e depois, quase igual (M57: KO/TKO 22,8% → 24,7%, finalização 24,3% → 23,8%, decisão 50% → 50,3%; o melhor vence 80% → 81%). `feet_scan` 20.534 quadros, zero pés para trás. `world_sim` 52 semanas sem erro. Capturas em `/mnt/project-files/v1.26/`.
+
+**Pendente.** Textos novos só em português. Teste em celular de verdade. O APK sai da Action `apk-noite-de-luta-1.26.0.yml` (chave de debug: desinstalar a versão anterior antes). Juntar com a 1.25.0 quando as duas forem aprovadas (conflito esperado só em versão e neste diário).
+
 ## Rodada 39 de 09/12/2026 — Noite de Luta 1.24.0 (versionCode 48): identidade do UFC e mundo mais realista
 
 **Pedido da dona.** "Identidade visual licenciada para o UFC e mundo mais realista." Ela informou que assinou a licença e mandou o logo oficial (PNG), a fonte (Sternbach Bold Italic) e referências das páginas oficiais: campeões com o cinturão no ombro, retratos em busto de estúdio, lista de lutadores em cards, card da noite com os dois bustos, "C"/"#3", VS, país e cotação, e a etiqueta VITÓRIA. Nenhuma foto ou rosto de lutador real entrou no jogo: as fotos serviram só de referência de enquadramento e luz.

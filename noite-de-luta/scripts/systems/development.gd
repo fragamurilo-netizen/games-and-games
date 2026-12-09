@@ -111,12 +111,23 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	Health.training_injury(w, f, team, intensity)
 
 
+## Cada atributo envelhece no seu tempo, como na vida real: a velocidade e as pernas vão primeiro
+## (dois anos antes do auge acabar), fôlego, força e queixo no fim do auge, a potência por último
+## (o veterano ainda derruba). A leitura de luta (QI) cresce com as lutas até perto dos 37.
+const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 0, "potencia": 2}
+
+
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
+	if age >= 25 and age <= 37 and f.fights() >= 6 and f.a("qi") < 92.0 and w.rng.randf() < 0.004:
+		var q0 := f.a("qi")
+		f.attrs["qi"] = q0 + 1.0
+		Evolution.note(w, f, "qi", 1.0, "experiência")
 	var over := age - f.peak_age - 1
-	if over <= 0:
+	if over <= -2:
 		return
-	for k: String in ["velocidade", "cardio", "forca", "queixo", "potencia", "movimentacao"]:
-		if w.rng.randf() < over * 0.012:
+	for k: String in AGE_DROP:
+		var o2 := over - int(AGE_DROP[k])
+		if o2 > 0 and w.rng.randf() < o2 * 0.012:
 			var b0 := f.a(k)
 			f.attrs[k] = maxf(15.0, b0 - 1.0)
 			Evolution.note(w, f, k, f.a(k) - b0, "idade")
