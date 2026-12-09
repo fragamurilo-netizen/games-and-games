@@ -345,12 +345,18 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 	var at := {}
 	for k: String in Fighter.ATTRS:
 		at[k] = level + float(bias.get(k, 0.0)) * rng.randf_range(0.6, 1.15) + _gauss(rng, 5.5)
+	# Queixo, coração, velocidade e potência: mais nascença do que nível (ver AttrModel).
+	AttrModel.roll_innate(f, at, level, bias)
 	# Físico pela categoria: pesados batem mais forte e cansam mais; leves são rápidos.
 	at["potencia"] += (ko - 1.0) * 22.0
 	at["velocidade"] -= (wt - 0.5) * 14.0
 	at["cardio"] -= (wt - 0.5) * 10.0
 	at["forca"] += (wt - 0.5) * 8.0
 	at["movimentacao"] -= (wt - 0.5) * 6.0
+	# O corpo: envergadura, altura na categoria e quanto ele anda acima do limite.
+	var bm := AttrModel.body_mods(f)
+	for k: String in bm:
+		at[k] += float(bm[k])
 	# Pontos fortes e fracos de cada um.
 	var keys: Array = Fighter.ATTRS.duplicate()
 	for _i in 2:
@@ -372,12 +378,13 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 		at[k] = clampf(at[k], ATTR_MIN, ATTR_MAX)
 	f.attrs = at
 	# Ajuste fino: desloca tudo até o nível calculado ficar perto do alvo.
-	for _i in 4:
+	for _i in 6:
 		var diff := level - float(f.level())
 		if absf(diff) < 0.6:
 			break
+		# O ajuste mexe no que se aprende; o que é de nascença fica (ou quase).
 		for k: String in at:
-			at[k] = clampf(float(at[k]) + diff, ATTR_MIN, ATTR_MAX)
+			at[k] = clampf(float(at[k]) + diff * float(AttrModel.LEVEL_SHARE.get(k, 1.0)), ATTR_MIN, ATTR_MAX)
 	for k: String in at:
 		at[k] = roundf(float(at[k]))
 	f.attrs = at
