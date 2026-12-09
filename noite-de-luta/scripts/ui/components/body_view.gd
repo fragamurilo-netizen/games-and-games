@@ -46,6 +46,29 @@ var _tk := 0.5
 var _te := 0.55
 
 
+## Relevo fino de anatomia assado do MakeHuman (tools/bake_detail.py): tronco de frente, braço e
+## perna, uma fileira por físico (homem nas pares, mulher nas ímpares; definição de 0 a 1 em cinco
+## passos). 128 é neutro: a cor do vértice dobra para o meio-tom voltar à luz calculada aqui.
+const DETAIL := preload("res://assets/anatomy/detail.png")
+const DETAIL_W := 384.0
+const DETAIL_H := 1920.0
+const DETAIL_GAIN := 255.0 / 128.0
+## Fileira do físico (0 a 9) deste corpo; -1 sem relevo assado.
+var _drow := -1
+
+
+## UV no quadro de detalhe: `col` 0 tronco, 1 braço, 2 perna; `u` de 0 a 1 de uma borda à outra
+## e `v` de 0 a 1 ao longo da peça.
+func _duv(col: int, u: float, v: float) -> Vector2:
+	var row := maxi(0, _drow)
+	return Vector2((float(col) * 128.0 + 1.0 + clampf(u, 0.0, 1.0) * 126.0) / DETAIL_W,
+		(float(row) * 192.0 + 1.0 + clampf(v, 0.0, 1.0) * 190.0) / DETAIL_H)
+
+
+static func _gain(c: Color) -> Color:
+	return Color(c.r * DETAIL_GAIN, c.g * DETAIL_GAIN, c.b * DETAIL_GAIN, c.a)
+
+
 func set_fighter(w: GameWorld, f: Fighter) -> void:
 	face_seed = f.face_seed
 	eth = f.eth
@@ -86,6 +109,8 @@ func _draw() -> void:
 	var mus: float = float(f.get("muscle", 0.6))
 	var bf: float = float(f.get("body_fat", 0.15))
 	var trap: float = float(f.get("trap", 0.0))
+	var def_mh := clampf(mus * (1.15 - 2.1 * bf), 0.0, 1.0)
+	_drow = (1 if fem else 0) + 2 * clampi(roundi(def_mh * 4.0), 0, 4)
 	# Curvas das lutadoras (FaceGen._apply_glam): busto, cintura (0 fina) e quadril, de 0 a 1.
 	var bust: float = float(f.get("bust", 0.5))
 	var waist_k: float = float(f.get("waist", 0.4))
@@ -217,7 +242,7 @@ func _draw() -> void:
 	else:
 		if Wardrobe.outfit(look) not in [5,6]:
 			_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
-	_clothes(cx, rows, ys, y_hip, y_ankle, arm_w, arm_joints, leg_cl, leg_wd, U)
+	_clothes(cx, rows, ys, y_hip, y_ankle, arm_w, arm_joints, leg_cl, leg_wd, U, leg_shapes)
 	# Pescoço por cima dos ombros, até o queixo
 	var neck := PackedVector2Array()
 	var ncols := PackedColorArray()
@@ -348,6 +373,9 @@ func _limb(cl: PackedVector2Array, wd: PackedFloat32Array, bulge: float, bulge_y
 func _limb_mesh(rows_x: Array, rows_o: Array, rows_i: Array, base: Color, sx: float, tile: int, shaped: bool) -> void:
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	# Relevo assado só nos membros desenhados por anatomia (braço 4, perna 5).
+	var baked := shaped and tile in [4, 5] and _drow >= 0
 	var y0: float = float(rows_x[0][0])
 	var y1: float = float(rows_x[-1][0])
 	var rows := 48 if shaped else 36
@@ -377,14 +405,26 @@ func _limb_mesh(rows_x: Array, rows_o: Array, rows_i: Array, base: Color, sx: fl
 			var dy := (_limb_relief(across,t+eps,tile,sx)-_limb_relief(across,t-eps,tile,sx))/(2*eps)
 			var cap := -0.75 * exp(-pow(t/0.10,2)) if tile == 4 else 0.0
 			var lean := 0.55 if shaped else 0.3
-			var normal := Vector3(across*0.78-dx*definition,-0.12+cap-dy*lean*definition,sqrt(maxf(0.09,1-across*across*0.82))).normalized()
-			colors.append(_skin_tone(_skin_light(base,normal),across,t,tile,sx))
+			var rk := 0.6 if baked else 1.0
+			var normal := Vector3(across*0.78-dx*definition*rk,-0.12+cap-dy*lean*definition*rk,sqrt(maxf(0.09,1-across*across*0.82))).normalized()
+			var lit := _skin_tone(_skin_light(base,normal),across,t,tile,sx)
+			if baked:
+				# Cotovelo e joelho do corpo caem no meio do quadro (0,5 e 0,52 do MakeHuman).
+				var mid := _te if tile == 4 else _tk
+				var at := 0.5 if tile == 4 else 0.52
+				var v := at * t / maxf(0.05, mid) if t <= mid else at + (1.0 - at) * (t - mid) / maxf(0.05, 0.97 - mid)
+				uvs.append(_duv(1 if tile == 4 else 2, (across * sx + 1.0) * 0.5, v))
+				lit = _gain(lit)
+			colors.append(lit)
 	var triangles := PackedInt32Array()
 	for row in rows:
 		for column in columns:
 			var first := row*(columns+1)+column
 			triangles.append_array([first,first+1,first+columns+1,first+1,first+columns+2,first+columns+1])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colors)
+	if baked and uvs.size() == points.size():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colors,uvs,PackedInt32Array(),PackedFloat32Array(),DETAIL.get_rid())
+	else:
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colors)
 
 
 ## Mesma luz para tronco e membros. Os volumes mudam a normal, não a cor da pele.
@@ -556,6 +596,7 @@ func _grid(pts: Array) -> void:
 func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: bool) -> void:
 	var pts := PackedVector2Array()
 	var tint := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var y0 := float(rows[0][0])
 	var y1 := float(rows[-1][0])
 	var clavicle := float(rows[2][0])
@@ -575,20 +616,22 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			var epsilon := 0.025
 			var dx := (_body_relief(x + epsilon, v, anatomy, definition) - _body_relief(x - epsilon, v, anatomy, definition)) / (epsilon * 2)
 			var dy := (_body_relief(x, v + epsilon, anatomy, definition) - _body_relief(x, v - epsilon, anatomy, definition)) / (epsilon * 2)
-			var normal := Vector3(x * 0.82 - dx, -0.12 - dy * 0.68, sqrt(maxf(0.08, 1.0 - x*x*0.76))).normalized()
+			# O relevo fino (peitoral, abdômen, umbigo) vem do quadro assado; aqui fica só a forma
+			# larga (o volume do peito e da barriga), para os dois não brigarem.
+			var normal := Vector3(x * 0.82 - dx * 0.6, -0.12 - dy * 0.68 * 0.6, sqrt(maxf(0.08, 1.0 - x*x*0.76))).normalized()
 			pts.append(Vector2(cx + x * w * shape, y))
-			var color := _skin_light(base, normal)
 			# O deltoide está sob esta borda: transição de pele, sem costura de dois cilindros.
 			var shoulder_blend := smoothstep(float(rows[3][0]),float(rows[4][0]),y)*(1.0-smoothstep(float(rows[6][0]),float(rows[7][0]),y))
 			normal.x *= 1.0-shoulder_blend*0.5
-			color = _skin_light(base,normal.normalized())
-			tint.append(color)
+			tint.append(_gain(_skin_light(base,normal.normalized())))
+			# Clavícula a 0,08 e umbigo a 0,81 do relevo caem a 0,08 e 0,76 do quadro do MakeHuman.
+			uvs.append(_duv(0, (x + 1.0) * 0.5, 0.005 + 0.93 * v))
 	var triangles := PackedInt32Array()
 	for row in 64:
 		for column in columns:
 			var a0 := row * (columns + 1) + column
 			triangles.append_array([a0, a0 + 1, a0 + columns + 1, a0 + 1, a0 + columns + 2, a0 + columns + 1])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, tint)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, tint, uvs, PackedInt32Array(), PackedFloat32Array(), DETAIL.get_rid())
 
 
 ## Primeira altura entre `y0` e `y1` em que o tronco tem pelo menos `half_w` de meia largura.
@@ -931,7 +974,7 @@ func _shoe(p: Vector2, u: float, sx: float, col: Color) -> void:
 
 
 ## Tecido com folga, mangas separadas e pregas nas articulações.
-func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w: float, arms: Array, legs: Array, widths: Array, u: float) -> void:
+func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w: float, arms: Array, legs: Array, widths: Array, u: float, shapes: Array = []) -> void:
 	var mode := Wardrobe.outfit(look)
 	if mode == 0:
 		return
@@ -979,10 +1022,22 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 		if mode in [5, 6]:
 			var n := 0 if sx < 0 else 1
 			var leg: PackedVector2Array = legs[n]
-			var wd: PackedFloat32Array = widths[n].duplicate()
-			for k in wd.size():
-				wd[k] = maxf(wd[k] * 1.08, u * 0.17)
-			_limb(leg, wd, u * 0.31, ankle - u * 0.9, col.darkened(0.2), sx, -1)
+			if shapes.size() == 2:
+				# A calça veste a perna desenhada por anatomia (coxa, joelho e panturrilha de agora):
+				# o contorno dela um pouco maior, sem a pele escapando pelas bordas.
+				var shape: Array = shapes[n]
+				var o2: Array = []
+				var i2: Array = []
+				for q: Array in shape[1]:
+					o2.append([q[0], maxf(float(q[1]) * 1.1 + u * 0.025, u * 0.17)])
+				for q: Array in shape[2]:
+					i2.append([q[0], maxf(float(q[1]) * 1.1 + u * 0.025, u * 0.17)])
+				_limb_mesh(shape[0], o2, i2, col.darkened(0.2), sx, -1, false)
+			else:
+				var wd: PackedFloat32Array = widths[n].duplicate()
+				for k in wd.size():
+					wd[k] = maxf(wd[k] * 1.08, u * 0.17)
+				_limb(leg, wd, u * 0.31, ankle - u * 0.9, col.darkened(0.2), sx, -1)
 			# O calçado substitui o pé descalço e usa o mesmo eixo e escala individual.
 			_shoe(leg[-1]+Vector2(0,u*0.12),u*float(_f.anatomy.feet),sx,col)
 	# O torso cobre a costura interna da manga e a cintura da calça.
