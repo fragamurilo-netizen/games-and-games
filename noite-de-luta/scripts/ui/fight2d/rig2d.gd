@@ -984,6 +984,8 @@ var _beard_colors := PackedColorArray()
 var _side_tri := PackedVector2Array()
 var _hang_tri := PackedVector2Array()
 var _hang_ring := PackedVector2Array()
+var _hang_colors := PackedColorArray()
+var _hang_uv := PackedVector2Array()
 var _skin_tri := PackedVector2Array()
 var _beard_tri := PackedVector2Array()
 static var _strip_idx := PackedInt32Array()
@@ -1953,8 +1955,13 @@ func _prep_head() -> void:
 	_hair_colors = _fiber_colors(_main_tri, hair.lightened(0.13))
 	_scalp_uv = _fiber_uv(_main_tri, clampi(int(face.get("texture", 0)), 0, 3))
 	_side_tri = _tri_rows(_hair_side)
+	_hair_hang = _smooth_loop(_hair_hang, 2)
 	_hang_tri = _tri_rows(_hair_hang)
 	_hang_ring = _ring_rows(_hair_hang, o)
+	# Cabelo solto e rabo de cavalo com a mesma textura de fios do alto da cabeça (1.27): antes era
+	# um bloco chapado de uma cor só
+	_hang_colors = _fiber_colors(_hang_tri, hair.lightened(0.06))
+	_hang_uv = _fiber_uv(_hang_tri, clampi(int(face.get("texture", 0)), 0, 3))
 	_skin_tri = _tri_rows(_hair_skin)
 	_beard_tri = _tri_rows(_beard_p)
 	_beard_colors = _fiber_colors(_beard_tri, beard.lightened(0.10))
@@ -1970,6 +1977,23 @@ static func _fiber_uv(points: PackedVector2Array, tile: int) -> PackedVector2Arr
 		var y := clampf((1.4 - q.y) * 0.40, 0.01, 0.99)
 		uv.append(Vector2((tile % 3 + x) * 256.0 / ATLAS_W, (FIBER_Y + (tile / 3 + y) * 128.0) / SHADE_H))
 	return uv
+
+
+## Contorno fechado arredondado (Chaikin): tira as quinas do cabelo solto e do rabo de cavalo.
+static func _smooth_loop(poly: PackedVector2Array, iters: int) -> PackedVector2Array:
+	var cur := poly
+	if cur.size() < 3:
+		return cur
+	for _it in iters:
+		var out := PackedVector2Array()
+		var n := cur.size()
+		for i in n:
+			var a := cur[i]
+			var b := cur[(i + 1) % n]
+			out.append(a.lerp(b, 0.25))
+			out.append(a.lerp(b, 0.75))
+		cur = out
+	return cur
 
 
 static func _fiber_colors(points: PackedVector2Array, base: Color) -> PackedColorArray:
@@ -2001,6 +2025,31 @@ func _prep_head_shapes() -> void:
 	p[15] += Vector2(0, -0.05 * fat - 0.02 * jw)
 	p[16] += Vector2(0, -0.07 * fat - 0.03 * jw)
 	p[17] += Vector2(-0.05 * jw, -0.06 * jw - 0.03 * fat)
+	# Perfil de cada um (1.27): testa reta ou inclinada, nariz aquilino, arrebitado, largo e
+	# achatado ou fino, queixo para a frente ou recuado, mandíbula de quina. Antes só o tamanho do
+	# nariz, os lábios e a mandíbula mudavam e todo mundo tinha o mesmo perfil.
+	var fh := clampf((float(face.get("forehead", 0.94)) - 0.94) / 0.05, -1.0, 1.0)
+	var aq := (1.0 if bool(face.get("aquiline", false)) else 0.0) + clampf(float(face.get("nose_bump", 0.0)), 0.0, 1.0)
+	var upt := clampf(float(face.get("nose_up", 0.0)), -0.2, 0.55)
+	var nw := clampf((float(face.get("nose_w", 0.18)) - 0.18) / 0.06, -1.0, 1.5)
+	var tip := clampf(float(face.get("nose_tip", 1.0)) - 1.0, -0.4, 0.4)
+	var cl := clampf(float(face.get("chin_len", 0.0)), -0.1, 0.14)
+	var cwd := clampf(float(face.get("chin_width", 1.0)) - 1.0, -0.25, 0.3)
+	var box := clampf(float(face.get("jaw_box", 0.0)), 0.0, 1.0)
+	var lipu := clampf((float(face.get("lip_u", 0.045)) - 0.045) / 0.02, -1.0, 1.5)
+	p[1] += Vector2(0.03 * fh, 0)
+	p[2] += Vector2(0.04 * fh, 0)
+	p[3] += Vector2(0.025 * fh, 0)
+	p[6] += Vector2(0.035 * aq - 0.025 * maxf(0.0, nw), 0.015 * aq)
+	p[7] += Vector2(-0.04 * upt - 0.035 * maxf(0.0, nw) + 0.03 * tip, 0.07 * upt - 0.02 * aq)
+	p[8] += Vector2(-0.02 * upt + 0.015 * nw, 0.02 * upt - 0.015 * nw)
+	p[9] += Vector2(0.02 * lipu, 0)
+	p[10] += Vector2(0.025 * lipu, 0)
+	p[12] += Vector2(0.03 * cwd + 0.2 * cl, -0.15 * cl)
+	p[13] += Vector2(0.05 * cwd + 0.35 * cl, -0.4 * cl)
+	p[14] += Vector2(0.03 * cwd + 0.15 * cl, -0.45 * cl)
+	p[15] += Vector2(0, -0.3 * cl)
+	p[16] += Vector2(-0.06 * box, -0.05 * box - 0.1 * cl)
 	_hp = p
 	# Barba: acompanha a mandíbula; a média e a longa descem do queixo.
 	_beard_p = PackedVector2Array()
@@ -2086,7 +2135,7 @@ func _prep_head_shapes() -> void:
 		_hair_hang = PackedVector2Array([Vector2(-0.3, 0.35), Vector2(-1.0 - side, 0.2), Vector2(-1.04 - side * 0.6, -0.25 - back * 0.55), Vector2(-0.8, -0.42 - back),
 			Vector2(-0.3, -0.4 - back * 0.85), Vector2(-0.1, -0.3)])
 	if bool(hs["strands"]):
-		var n := 7
+		var n := 11 # 1.27: mais tranças, mais finas (as 7 grossas pareciam tábuas)
 		for i in n:
 			var sp2 := _skull(96.0 + 104.0 * float(i) / float(n - 1)) * (1.0 + side * 0.5)
 			var ln := 0.35 + back * (0.75 + 0.25 * sin(float(i) * 2.3 + seed_f))
@@ -2100,7 +2149,9 @@ func _prep_head_shapes() -> void:
 			_hair_balls.append([_skull(72.0) * 1.28, 0.3])
 			_hair_balls.append([_skull(128.0) * 1.3, 0.34])
 		HairShape.BUN_TAIL:
-			_hair_hang = PackedVector2Array([Vector2(-0.8, 0.56), Vector2(-1.2, 0.5), Vector2(-1.38, 0.0), Vector2(-1.3, -0.6), Vector2(-1.12, -0.8), Vector2(-1.08, -0.2), Vector2(-0.9, 0.2)])
+			# Rabo de cavalo: preso no alto da nuca, sai para trás e cai afinando até a ponta
+			_hair_hang = PackedVector2Array([Vector2(-0.74, 0.58), Vector2(-1.06, 0.6), Vector2(-1.26, 0.38), Vector2(-1.34, 0.02), Vector2(-1.3, -0.42),
+				Vector2(-1.2, -0.8), Vector2(-1.1, -1.02), Vector2(-1.06, -0.7), Vector2(-1.04, -0.3), Vector2(-0.98, 0.1), Vector2(-0.86, 0.36)])
 
 
 func _head(j: Dictionary, Uh: float, sk: Color) -> void:
@@ -2122,7 +2173,13 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			var q := hair_mesh[n]
 			var freedom := smoothstep(0.18, 1.5, 0.5 - q.y) * smoothstep(0.2, 1.0, -q.x)
 			hanging[n] += X * lag * 0.52 * freedom + Y * absf(lag) * 0.16 * freedom
-		_push_flat(hanging, _ol_of(hcol) if _ol > 0.0 else hcol.darkened(0.14))
+		if _ol > 0.0 or _hang_colors.size() != hanging.size():
+			_push_flat(hanging, _ol_of(hcol) if _ol > 0.0 else hcol.darkened(0.14))
+		else:
+			var hc := _hang_colors.duplicate()
+			for n in hc.size():
+				hc[n] = hc[n].darkened(0.1)
+			_push(hanging, hc, _hang_uv)
 	if _ol > 0.0:
 		_push_flat(T * _hp_ring, _ol_of(sk))
 		if not _main_tri.is_empty():
@@ -2179,7 +2236,12 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
-		_ln(T * (st[0] as Vector2), T * (st[1] as Vector2) + X * lag * 0.35, hcol.darkened(0.12) if q % 2 == 0 else hcol.lightened(0.06), maxf(1.5, r * 0.17))
+		var a0 := T * (st[0] as Vector2)
+		var a1 := T * (st[1] as Vector2) + X * lag * 0.35
+		var mid := a0.lerp(a1, 0.5) - X * 0.04 * (1.0 + lag)
+		var tone := hcol.darkened(0.16) if q % 2 == 0 else hcol.lightened(0.04)
+		_pl(PackedVector2Array([a0, mid, a1]), tone, maxf(1.2, r * 0.115))
+		_pl(PackedVector2Array([a0.lerp(mid, 0.3), mid, a1.lerp(mid, 0.3)]), Color(hcol.lightened(0.22), 0.35), maxf(0.6, r * 0.035))
 	if bool(face.get("headband", false)) and not bald:
 		_ln(c + X * 0.86 + Y * 0.5, c - X * 0.95 + Y * 0.38, corner, maxf(1.5, r * 0.14))
 	# Sobrancelha, olho e boca.
@@ -2189,7 +2251,9 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * 0.5 - Y * 0.14, X * 0.24, Y * 0.15, Color(0.92, 0.42, 0.44, 0.14 + 0.2 * float(face.get("blush", 0.4))), 10)
 		_pl(PackedVector2Array([c + X * 0.9 + Y * 0.25, c + X * 0.66 + Y * 0.34, c + X * 0.4 + Y * 0.27]), Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.065))
 	else:
-		_ln(c + X * 0.44 + Y * 0.3, c + X * 0.87 + Y * 0.25, Color(beard.darkened(0.2), 0.95), maxf(1.0, r * 0.09))
+		var bt := clampf(float(face.get("brow_t", 0.06)) / 0.06, 0.7, 1.6)
+		var bc: Color = face.get("brow_col", beard)
+		_pl(PackedVector2Array([c + X * 0.42 + Y * 0.28, c + X * 0.66 + Y * 0.31, c + X * 0.88 + Y * 0.24]), Color(bc.darkened(0.2), 0.95), maxf(1.0, r * 0.08 * bt))
 	if ko:
 		_ln(e - X * 0.12, e + X * 0.14, Color(0.08, 0.06, 0.05), maxf(1.0, r * 0.08))
 	elif blink > 0.5:
