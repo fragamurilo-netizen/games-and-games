@@ -52,6 +52,7 @@ func refresh() -> void:
 	c.add_child(DashKit.world_row(w, func(): UIManager.push("hub_world")))
 	columnize(c, 0, 2, pending.size() + hero)
 	SeasonKit.celebrate(w)
+	DashKit.scenario_end(w)
 	var foot := footer()
 	if pending.is_empty():
 		# Semana sem luta: fechar uma, ou adiantar até aparecer algo para decidir. (Com o guia dos
@@ -197,3 +198,4 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 		UIManager.push("fighter", {"id": fid, "tab": "treino"}))
 	UIKit.attach_row_overlay(p, tap)
 	return p
+

@@ -288,3 +288,13 @@ Tela %s · semana do jogo %s
 SOUTHERN CROSS
 calcao
 Re
+livre
+cenario
+blurb
+goal
+Academia Maré Alta
+Equipe Serra Azul
+Liga Atlântica
+Recife
+Miami
+Belo Horizonte

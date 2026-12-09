@@ -484,7 +484,11 @@ static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UIKit.label("Mundo", "H3"))
-	var sub := UIKit.label("Temporada, agenda, Combate e notícias", "Small")
+	# Num cenário, a linha diz quanto falta para a meta (Scenarios.line).
+	var scn := Scenarios.line(w)
+	var sub := UIKit.label(scn if scn != "" else "Temporada, agenda, Combate e notícias", "Small")
+	if scn != "":
+		sub.add_theme_color_override(&"font_color", UIColors.GOLD if Scenarios.state(w) == "ok" else UIColors.ACCENT)
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sub)
 	h.add_child(v)
@@ -492,3 +496,38 @@ static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(go)
 	return UIKit.tap_row(h, cb, "Card")
+
+
+## Cartão do cenário no Mundo: o nome, a meta, quanto falta e o prazo (ou como terminou).
+static func scenario_card(w: GameWorld) -> Control:
+	if not Scenarios.active(w):
+		return null
+	var d := Scenarios.info(Scenarios.id_of(w))
+	var card := UIKit.card("CardHighlight", UITokens.S1)
+	var head := UIKit.hbox(8)
+	var k := UIKit.kicker("Cenário", UIColors.GOLD)
+	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(k)
+	var st := Scenarios.state(w)
+	head.add_child(UIKit.label("Cumprido" if st == "ok" else ("Encerrado" if st == "falhou" else "Faltam %s" % Fmt.plural(Scenarios.weeks_left(w), "semana", "semanas")), "Caps"))
+	card.add_child(head)
+	card.add_child(UIKit.label(String(d.get("name", "")), "Section"))
+	card.add_child(UIKit.colored(Scenarios.goal(Scenarios.id_of(w)), UIColors.ACCENT, "", true))
+	card.add_child(UIKit.label(Scenarios.progress(w), "Small", true))
+	return UIKit.card_panel(card)
+
+
+## O cenário acabou nesta semana (cumprido ou não): avisa uma vez, com a medalha se veio.
+static func scenario_end(w: GameWorld) -> void:
+	var st := Scenarios.state(w)
+	if st == "" or bool(w.scenario.get("seen", false)):
+		return
+	w.scenario["seen"] = true
+	GameManager.save_now()
+	var d := Scenarios.info(Scenarios.id_of(w))
+	var weeks := int(w.scenario.get("at", w.week)) - int(w.scenario.get("start", 0))
+	if st == "ok":
+		Sfx.play("win", -4.0)
+		UIManager.info("Medalha: %s" % String(d.get("name", "")), "%s Cumprido em %s. A carreira continua daqui." % [Scenarios.goal(Scenarios.id_of(w)), Fmt.plural(weeks, "semana", "semanas")])
+	else:
+		UIManager.info("Cenário encerrado", "A meta não saiu desta vez. %s. A carreira continua daqui, e dá para tentar de novo numa carreira nova." % Scenarios.progress(w))

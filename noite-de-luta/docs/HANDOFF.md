@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário, caminhos de luta, Início de uma dobra, contagem de toques, três carreiras e gancho no fim da sessão
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário, caminhos de luta, Início de uma dobra, contagem de toques, três carreiras, gancho no fim da sessão e cenários com objetivo
 
 **Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
 
@@ -55,14 +55,28 @@
 
 **Gancho no fim da sessão** (`scripts/ui/components/session_hook.gd`, classe `SessionHook`). Sair da carreira (voltar do Android no Início, "Sair para o menu" nas Opções, "Salvar e sair" na Academia) abre uma folha "Até a próxima" com a próxima luta da casa (ou o próximo evento da organização), a manchete que o Combate deve dar na semana que vem (`Combate.teaser`, a prévia da luta mais esperada das duas semanas seguintes) e quantas decisões esperam. No voltar do Início, sem luta pendente, o outro botão é "Mais uma semana", que fecha a semana dali.
 
-**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário, 35 dos caminhos de luta, 1 do Início, 10 das três carreiras e 11 do gancho). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+**Cenários com objetivo** (`scripts/systems/scenarios.gd`, classe `Scenarios`; `GameWorld.scenario`, salvo em "scn"). A Nova carreira ganhou "Carreira livre" e "Cenário". São três inícios prontos, cada um com meta, prazo e medalha. A medalha vale para o aparelho (`user://medalhas.cfg`, com a melhor marca em semanas) e aparece no cartão da escolha.
+- **Academia no vermelho** (empresário, 3 anos). Recife, tatame grande, um professor, dois lutadores medianos e US$ 40 mil de dívida. A meta é US$ 150 mil em caixa. Se o banco socorrer, o cenário acaba.
+- **A promessa de 19 anos** (empresário, 5 anos). Um amador de nível 58 com potencial 92 e US$ 100 mil. A meta é levar ele ao top 15 do UFC (`PROMESSA_TOP`; o nome muda com a opção do UFC, `Scenarios.goal`).
+- **A liga quase falida** (presidente, 4 anos). US$ 1,2 milhão em caixa e prestígio 25. A meta é prestígio 60 sem o caixa ficar negativo.
 
-**Verificação.** `check_scripts` 292 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+`Scenarios.week` confere a meta na virada de cada semana (`Career.advance_week`). O Início mostra quanto falta na linha do Mundo. O Mundo (e o Início do presidente) tem o cartão do cenário. Quando termina, cumprido ou não, aparece um aviso uma vez (`DashKit.scenario_end`), e a carreira continua depois.
+
+Calibração com `tools/scenario_probe.gd`, o jogador ativo da sonda da temporada, que escolhe a luta segura enquanto o atleta cresce:
+- academia: cumpriu nas três sementes, em 100, 114 e 127 semanas. Com dívida de US$ 70 mil e reputação 6 ninguém saía do vermelho;
+- liga: cumpriu nas duas sementes medidas, em 175 e 201 semanas. O caixa da liga nunca chegou perto de zero, porque uma noite rende milhões;
+- promessa: cumpriu numa das três sementes (191 semanas); nas outras duas terminou em 19º e 39º. Ser campeão (a primeira ideia) não saiu em nenhuma, e o top 10 também não, porque a fila do elenco do UFC segura o ranking (item 5 do Falta).
+
+`tools/scenario_test.gd` (na verificação) confere o começo de cada cenário, 4 semanas, a volta pelo save e as três saídas.
+
+**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário, 35 dos caminhos de luta, 1 do Início, 10 das três carreiras, 11 do gancho e 33 dos cenários). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 296 scripts, 0 erros; `scenario_test` 27 de 27; capturas do `scenario_shots_runner` olhadas (escolha, Início e Mundo da promessa, aviso da medalha, Mundo da academia, Início da liga); `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
 2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
-3. Próximas etapas do roteiro (2.0): cenários com objetivo, semana a 150 ms no servidor e o equilíbrio de dez anos como portão. A primeira luta mais cedo já entrou na 1.32.0.
+3. Próximas etapas do roteiro (2.0): semana a 150 ms no servidor e o equilíbrio de dez anos como portão. A primeira luta mais cedo já entrou na 1.32.0. Nos cenários, a liga quase falida não corre risco de caixa de verdade. Para isso, o custo da noite teria que vir antes da receita.
 4. A leitura do adversário ainda não aparece no intervalo da luta (o editor de plano do intervalo não mostra as tendências) nem na ficha do adversário.
 5. Caminhos de luta: o ranking anda pouco dentro do elenco do UFC (a fila de quem tem contrato vem na frente), então ali os três caminhos às vezes mostram o mesmo lugar se vencer. Vencer quem está bem acima não toma o lugar dele (o rating é tipo Elo); mexer nisso muda o equilíbrio do ranking todo.
 6. A chance dos caminhos é a das apostas, um número só; o estudo pedia uma faixa que estreita com olheiro melhor. Fica para quando a chance do olheiro puder sair de algo além das apostas (o motor confirma que elas acertam, `odds_calib_probe`).

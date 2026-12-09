@@ -85,6 +85,10 @@ Conforme a área:
 - Toques: `godot --headless --path . --script res://tools/design_shots.gd -- --runner=tap_count_runner`
   conta toques e telas dos caminhos comuns (roda na Action). Mudou um botão desses caminhos? Ajuste o
   texto procurado ou o teto em `LIMITS`; subir o teto pede um motivo no PR.
+- Cenários (`Scenarios`): `tools/scenario_test.gd` é o teste rápido (roda na Action);
+  `tools/scenario_probe.gd -- --id=<id> --from=N --seeds=K` joga até o prazo e diz se a meta saiu.
+  Uma semente por processo para rodar em paralelo. Mexeu na economia, no ranking ou no matchmaker?
+  Confira se as metas ainda saem em parte das sementes. Capturas: `scenario_shots_runner`.
 - Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
   sempre com valor padrão no `from_dict`).
 

@@ -53,6 +53,8 @@ jobs:
           done
       - name: Três espaços de carreira
         run: bash tools/ci_run.sh espacos res://tools/slots_test.gd
+      - name: Cenários com objetivo
+        run: bash tools/ci_run.sh cenarios res://tools/scenario_test.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner

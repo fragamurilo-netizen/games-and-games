@@ -25,6 +25,9 @@ func refresh() -> void:
 	var mine := w.user_fighters()
 	var pending := Career.pending_user_bouts(w)
 	var weekly := Career.weekly_net(w)
+	var scn := DashKit.scenario_card(w)
+	if scn != null:
+		c.add_child(scn)
 	c.add_child(DashKit.shortcuts([
 		["belt", "Cinturões", func(): UIManager.push("titles")],
 		["list", "Resultados", func(): UIManager.push("results")],

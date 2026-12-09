@@ -471,6 +471,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		ut.log_week()
 	Season.week(w)
 	Achievements.check(w)
+	# Cenário com objetivo: cumpriu, passou do prazo ou segue (Scenarios).
+	Scenarios.week(w)
 	# A edição da semana do site Combate.
 	Combate.week(w)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
