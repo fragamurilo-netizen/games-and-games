@@ -36,6 +36,8 @@ static var perf_panel: bool = false
 static var cinema: bool = true
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
+## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
+static var last_slot: int = 1
 static var _loaded := false
 
 
@@ -69,6 +71,7 @@ static func _read() -> void:
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
+	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 
 
 ## Idioma salvo, o da linha de comando ou o do aparelho; aplica no TranslationServer.
@@ -100,4 +103,5 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.save(PATH)

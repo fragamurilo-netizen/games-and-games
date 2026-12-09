@@ -51,6 +51,8 @@ jobs:
           for s in "${saves[@]}"; do
             bash tools/ci_run.sh "save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
           done
+      - name: Três espaços de carreira
+        run: bash tools/ci_run.sh espacos res://tools/slots_test.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner

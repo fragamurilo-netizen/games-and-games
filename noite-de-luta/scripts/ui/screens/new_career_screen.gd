@@ -304,6 +304,8 @@ func _start() -> void:
 	UIManager.toast("Criando o mundo do MMA…")
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# O espaço que o menu escolheu (um vazio, ou o que o jogador mandou trocar).
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.delete_save()
 	var seed_v := int(Time.get_unix_time_from_system()) % 100000
 	var w: GameWorld

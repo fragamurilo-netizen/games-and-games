@@ -1,5 +1,5 @@
 extends Node
-## Carreira em andamento: o mundo, começar, salvar e carregar (um save só).
+## Carreira em andamento: o mundo, começar, salvar e carregar, em três espaços de carreira.
 ##
 ## Salvar monta o mundo inteiro em texto, e isso pesa em celular fraco. Por isso as telas só
 ## avisam que há o que salvar (`save_now`); o arquivo é escrito de fato quando o jogador fica
@@ -11,6 +11,11 @@ extends Node
 ## a compressão e a escrita vão para outra thread (`_write_async`). Ao pausar ou fechar o app
 ## a escrita é feita na hora, inteira (`flush`). O `carreira.json` das versões antigas continua
 ## abrindo; a primeira gravação já sai no formato novo e apaga o antigo.
+##
+## Três espaços de carreira (`slot`, 1 a 3): o 1 é o `carreira.sav` de sempre (o das versões
+## antigas, da exportação e do backup), os outros são `carreira_2.sav` e `carreira_3.sav`, cada um
+## com a sua cópia de segurança. Tudo que lê ou grava o save usa o espaço atual; o menu escolhe
+## o espaço (`use_slot`) e o `Continuar` abre o último jogado (`AppSettings.last_slot`).
 
 signal world_changed
 
@@ -21,6 +26,9 @@ const LEGACY_PATH := "user://carreira.json"
 ## de importar outra carreira). Segue o formato do arquivo copiado.
 const BACKUP_PATH := "user://carreira_anterior.sav"
 const LEGACY_BACKUP := "user://carreira_anterior.json"
+const SLOTS := 3
+## Espaço de carreira em uso (1 a 3). Estático: as funções de arquivo também são.
+static var slot := 1
 ## Marca da segunda linha do formato comprimido.
 const MAGIC := "NDL1"
 ## Tempo sem toque para escrever o que está pendente.
@@ -112,21 +120,75 @@ func close_career() -> void:
 	world = null
 
 
+# --- Espaços de carreira ----------------------------------------------------------------------
+
+## Arquivo do save de um espaço (o 1 é o de sempre).
+static func slot_path(n: int) -> String:
+	return SAVE_PATH if n <= 1 else "user://carreira_%d.sav" % n
+
+
+static func slot_backup(n: int) -> String:
+	return BACKUP_PATH if n <= 1 else "user://carreira_%d_anterior.sav" % n
+
+
+## O espaço tem carreira? (o 1 também com o JSON de antes da 1.33)
+static func slot_used(n: int) -> bool:
+	return FileAccess.file_exists(slot_path(n)) or (n <= 1 and FileAccess.file_exists(LEGACY_PATH))
+
+
+## Resumo do save de um espaço ({} se vazio).
+static func slot_summary(n: int) -> Dictionary:
+	if not slot_used(n):
+		return {}
+	var p := slot_path(n)
+	return save_summary(p if FileAccess.file_exists(p) else LEGACY_PATH)
+
+
+## O primeiro espaço vazio, ou -1.
+static func free_slot() -> int:
+	for n in range(1, SLOTS + 1):
+		if not slot_used(n):
+			return n
+	return -1
+
+
+static func any_save() -> bool:
+	for n in range(1, SLOTS + 1):
+		if slot_used(n):
+			return true
+	return false
+
+
+## Troca o espaço em uso (fora de uma carreira aberta). `remember` guarda como o último jogado.
+func use_slot(n: int, remember: bool = true) -> void:
+	_wait_task()
+	slot = clampi(n, 1, SLOTS)
+	if remember and AppSettings.last_slot != slot:
+		AppSettings.last_slot = slot
+		AppSettings.save_settings()
+
+
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_PATH)
+	return slot_used(slot)
 
 
-## O arquivo do save que vale: o novo, ou o JSON de antes da 1.33.
+## O arquivo do save que vale no espaço atual: o novo, ou (no espaço 1) o JSON de antes da 1.33.
 static func save_path() -> String:
-	return SAVE_PATH if FileAccess.file_exists(SAVE_PATH) or not FileAccess.file_exists(LEGACY_PATH) else LEGACY_PATH
+	var p := slot_path(slot)
+	if slot > 1:
+		return p
+	return p if FileAccess.file_exists(p) or not FileAccess.file_exists(LEGACY_PATH) else LEGACY_PATH
 
 
 static func has_backup() -> bool:
-	return FileAccess.file_exists(BACKUP_PATH) or FileAccess.file_exists(LEGACY_BACKUP)
+	return FileAccess.file_exists(slot_backup(slot)) or (slot <= 1 and FileAccess.file_exists(LEGACY_BACKUP))
 
 
 static func backup_path() -> String:
-	return BACKUP_PATH if FileAccess.file_exists(BACKUP_PATH) or not FileAccess.file_exists(LEGACY_BACKUP) else LEGACY_BACKUP
+	var p := slot_backup(slot)
+	if slot > 1:
+		return p
+	return p if FileAccess.file_exists(p) or not FileAccess.file_exists(LEGACY_BACKUP) else LEGACY_BACKUP
 
 
 ## Põe a cópia de antes da atualização no lugar do save (Opções, no menu). A cópia continua
@@ -136,11 +198,12 @@ func restore_backup() -> bool:
 		return false
 	_dirty = false
 	var src := backup_path()
-	var dst := SAVE_PATH if src == BACKUP_PATH else LEGACY_PATH
+	var dst := LEGACY_PATH if src == LEGACY_BACKUP else slot_path(slot)
 	if DirAccess.copy_absolute(ProjectSettings.globalize_path(src), ProjectSettings.globalize_path(dst)) != OK:
 		return false
 	# O outro formato sairia na frente (ou ficaria para trás) na hora de abrir: fica só a cópia.
-	_remove(LEGACY_PATH if dst == SAVE_PATH else SAVE_PATH)
+	if slot <= 1:
+		_remove(LEGACY_PATH if dst == SAVE_PATH else SAVE_PATH)
 	return true
 
 
@@ -175,7 +238,7 @@ func flush() -> void:
 func _meta() -> Dictionary:
 	var t := world.user_team()
 	return {"team": t.name if t != null else "", "week": world.week, "balance": t.balance if t != null else 0.0,
-		"date": GameWorld.week_text(world.week), "app": app_version()}
+		"date": GameWorld.week_text(world.week), "app": app_version(), "role": world.role}
 
 
 ## Gravação inteira na hora.
@@ -186,7 +249,7 @@ func _write() -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	var bytes := encode(_meta(), world.to_dict())
-	if _store(bytes):
+	if _store(bytes, slot_path(slot)):
 		save_kb = int(bytes.size() / 1024)
 	last_save_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	last_save_bg_ms = 0.0
@@ -203,6 +266,7 @@ func _write_async() -> void:
 	_weeks_pending = 0
 	var t0 := Time.get_ticks_usec()
 	var meta := _meta()
+	var path := slot_path(slot)
 	var d := world.to_dict().duplicate(true)
 	last_save_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_last_write = Time.get_ticks_msec()
@@ -210,7 +274,7 @@ func _write_async() -> void:
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var t1 := Time.get_ticks_usec()
 		var bytes := encode(meta, d)
-		if _store(bytes):
+		if _store(bytes, path):
 			_task_kb = int(bytes.size() / 1024)
 		_task_ms = (Time.get_ticks_usec() - t1) / 1000.0, false, "gravar a carreira")
 	set_process(true)
@@ -268,17 +332,17 @@ static func read_file(path: String) -> Dictionary:
 
 ## Escreve num temporário e troca pelo save (o arquivo nunca fica pela metade). Roda também na
 ## thread da gravação em segundo plano: não toca no mundo.
-static func _store(bytes: PackedByteArray) -> bool:
-	var tmp := SAVE_PATH + ".tmp"
+static func _store(bytes: PackedByteArray, path: String = SAVE_PATH) -> bool:
+	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("não salvou: %s" % error_string(FileAccess.get_open_error()))
 		return false
 	f.store_buffer(bytes)
 	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(SAVE_PATH))
-	# O JSON antigo sai de cena assim que o novo existe.
-	if FileAccess.file_exists(LEGACY_PATH):
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	# O JSON antigo (só o do espaço 1) sai de cena assim que o novo existe.
+	if path == SAVE_PATH and FileAccess.file_exists(LEGACY_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_PATH))
 	return true
 
@@ -318,16 +382,18 @@ static func _backup_current() -> void:
 	var src := save_path()
 	if not FileAccess.file_exists(src):
 		return
-	var dst := BACKUP_PATH if src == SAVE_PATH else LEGACY_BACKUP
-	_remove(LEGACY_BACKUP if dst == BACKUP_PATH else BACKUP_PATH)
+	var dst := LEGACY_BACKUP if src == LEGACY_PATH else slot_backup(slot)
+	if slot <= 1:
+		_remove(LEGACY_BACKUP if dst == BACKUP_PATH else BACKUP_PATH)
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(src), ProjectSettings.globalize_path(dst))
 
 
 func delete_save() -> void:
 	_wait_task()
 	_dirty = false
-	_remove(SAVE_PATH)
-	_remove(LEGACY_PATH)
+	_remove(slot_path(slot))
+	if slot <= 1:
+		_remove(LEGACY_PATH)
 
 
 # --- Exportar e importar (Opções) ------------------------------------------------------------
@@ -368,7 +434,7 @@ func import_from(path: String) -> String:
 	if got.is_empty():
 		return "Este arquivo não é uma carreira do Noite de Luta."
 	_backup_current()
-	if not _store(encode(got["meta"], got["data"])):
+	if not _store(encode(got["meta"], got["data"]), slot_path(slot)):
 		return "Não foi possível gravar a carreira importada."
 	return ""
 

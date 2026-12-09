@@ -127,7 +127,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   Modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com `build-tools;34.0.0` e
   uma chave (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` para `--export-release`;
   sem chave, `--export-debug`). O APK vai para `build/` (ignorado pelo git).
-- Save (`GameManager`): `user://carreira.sav`, uma linha de resumo em JSON (o menu lê só ela),
+- Save (`GameManager`): três espaços de carreira (`GameManager.slot`; o 1 é `user://carreira.sav`,
+  os outros `carreira_2.sav` e `carreira_3.sav`). Cada arquivo tem uma linha de resumo em JSON (o menu lê só ela),
   uma linha `NDL1 <tamanho>` e o JSON do mundo compactado em zstd. A semana grava em segundo plano
   (`_write_async`: só o `to_dict` e a cópia ficam na thread principal). O `carreira.json` das
   versões até a 1.32 ainda abre e some na primeira gravação. Exportar e importar carreira ficam nas

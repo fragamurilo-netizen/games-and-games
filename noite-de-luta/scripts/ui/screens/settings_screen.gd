@@ -155,8 +155,7 @@ func _career_help(c: VBoxContainer, w: GameWorld) -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("archive", "Exportar carreira", "Guarda uma cópia da carreira num arquivo fora do jogo.", _export),
 		UIKit.menu_row("home", "Sair para o menu", "O progresso é salvo sozinho.", func():
-			GameManager.close_career()
-			UIManager.goto("menu")),
+			SessionHook.open(world(), func(): UIManager.goto("menu"))),
 	]))
 
 
@@ -183,7 +182,7 @@ func _saved_career(c: VBoxContainer) -> void:
 				refresh())))
 	if GameManager.has_save():
 		rows.append(UIKit.menu_row("archive", "Exportar carreira", "Guarda uma cópia da carreira num arquivo fora do jogo.", _export))
-	rows.append(UIKit.menu_row("book", "Importar carreira", "Troca a carreira deste aparelho pela de um arquivo exportado.", _import))
+	rows.append(UIKit.menu_row("book", "Importar carreira", "Traz a carreira de um arquivo exportado para um espaço livre.", _import))
 	c.add_child(UIKit.section_header("Carreira salva"))
 	c.add_child(UIKit.menu_group(rows))
 
@@ -251,8 +250,12 @@ func _import() -> void:
 
 
 func _import_confirm(path: String) -> void:
-	var body := "A carreira salva neste aparelho vira a cópia de segurança e a do arquivo entra no lugar." if GameManager.has_save() else "A carreira do arquivo passa a ser a deste aparelho."
+	# Com espaço livre, a importada entra nele e nada é trocado.
+	var free := GameManager.free_slot()
+	var body := ("A carreira do arquivo entra no espaço %d, que está livre." % free) if free > 0 else "A carreira salva neste aparelho vira a cópia de segurança e a do arquivo entra no lugar."
 	UIManager.confirm("Importar esta carreira?", body, "Importar", func():
+		if free > 0:
+			GameManager.use_slot(free)
 		var err := GameManager.import_from(path)
 		if err == "":
 			UIManager.toast("Carreira importada. Use Continuar no menu.", UIColors.GREEN)

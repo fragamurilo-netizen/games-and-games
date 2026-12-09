@@ -98,5 +98,11 @@ func _run() -> void:
 		Inbox.scan(w)
 		UIManager.goto("hub")
 		c = await _pages("02-inicio-luta")
+	# Gancho do fim da sessão (o voltar do Android no Início).
+	UIManager.goto("hub")
+	await _frames(6)
+	UIManager.handle_back()
+	await _shot("03-sair")
+	UIManager.close_modal()
 	print("[dobras] Início %.1f · Mundo %.1f · Início na semana de luta %.1f · pendências %d" % [a, b, c, Inbox.pending(w).size()])
 	get_tree().quit()

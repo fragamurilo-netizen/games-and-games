@@ -343,9 +343,13 @@ func handle_back() -> void:
 	elif area != "hub" and GameManager.has_career() and cur.screen_name == area:
 		switch_area("hub")
 	elif cur.screen_name == "hub":
-		confirm("Sair para o menu?", "Seu progresso é salvo automaticamente.", "Sair", func():
-			GameManager.close_career()
-			goto("menu"))
+		# Gancho do fim da sessão: o que vem pela frente, e "Mais uma semana" vira a semana daqui.
+		var w := GameManager.world
+		var hub := cur
+		var stay := Callable()
+		if w != null and Career.pending_user_bouts(w).is_empty() and (not w.is_president() or Org.pending_bouts(w).is_empty()):
+			stay = func(): DashKit.close_week(hub, false)
+		SessionHook.open(w, func(): goto("menu"), stay)
 	elif cur.screen_name == "fight":
 		toast("A luta está em andamento.")
 
