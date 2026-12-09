@@ -1,0 +1,780 @@
+class_name InkArt
+extends RefCounted
+## Tatuagens de verdade (1.41.0): motivos de estúdio (rosa, leão, caveira, asas, letras góticas,
+## escrita cursiva, tribal polinésio, mandala, relógio, andorinha, ondas japonesas...) desenhados
+## como traço com pressão, preenchimento sólido, sombreado preto e cinza e um pouco de cor.
+## Coordenadas: y de -1 a 1 (para baixo), x de -asp a asp. Quem desenha projeta no corpo e
+## multiplica a tinta pela pele (a luz e a sombra do corpo passam por cima da tinta).
+## Tudo sai da semente: o mesmo lutador tem as mesmas tatuagens no retrato e na luta.
+
+const STROKE := 0
+const FILL := 1
+const BLOB := 2
+
+## Tintas: 0 preto, 1 vermelho, 2 verde, 3 amarelo, 4 azul.
+const INK_MULT: Array[Color] = [Color(0.15, 0.17, 0.21), Color(0.86, 0.22, 0.2), Color(0.32, 0.56, 0.34),
+	Color(0.97, 0.76, 0.3), Color(0.28, 0.38, 0.66)]
+
+## Lugares no corpo: pescoço, ombro (deltoide), manga fechada no ombro, peitoral, peito de lado a
+## lado, esterno, clavícula.
+const ZONES := ["neck", "delt", "sleeve", "pec", "chest", "sternum", "clav"]
+const ZONE_ASP := {"neck": 0.75, "delt": 0.95, "sleeve": 1.0, "pec": 1.0, "chest": 4.2, "sternum": 0.55, "clav": 5.5}
+
+const MOTIF_W := {
+	"delt": {"tribal": 3.0, "mandala": 1.5, "rose": 1.5, "lion": 1.2, "skull": 1.0, "clock": 1.0, "barbed": 0.6, "star": 0.6, "compass": 0.8, "heart": 0.6},
+	"sleeve": {"tribal": 2.0, "waves": 2.0, "mandala": 1.0},
+	"pec": {"rose": 2.0, "clock": 1.5, "lion": 1.5, "skull": 1.0, "swallow": 1.2, "star": 0.8, "mandala": 1.0, "heart": 1.0, "script": 1.5, "compass": 0.8, "crown": 0.5},
+	"chest": {"wings": 2.0, "eagle": 1.5, "blackletter": 2.5, "script": 1.5},
+	"sternum": {"cross": 2.0, "mandala": 1.0, "rosary": 0.6, "compass": 0.5},
+	"clav": {"script": 3.0, "roman": 1.0},
+}
+## Tatuagem do pescoço (FaceGen.TATTOOS) → motivo.
+const NECK_MOTIF := ["", "script", "tribal", "star", "wings", "rose", "cross", "crown", "roman", "rosary", "leaves", "tribal", "script"]
+const COLOR_OK := ["rose", "swallow", "heart", "star"]
+
+
+## As peças de um lutador. `amount` 1 a 3 (um ombro, ombro e peito, manga fechada); `neck_kind` a
+## tatuagem do pescoço (0 nenhuma); `pac` para polinésios e melanésios (tribal de verdade).
+static func pieces(seed_value: int, amount: int, neck_kind: int, fem: bool, age: int, pac: bool = false) -> Array:
+	var out: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "tinta", amount])
+	var first := side(seed_value)
+	var aging := clampf((age - 24.0) / 26.0, 0.0, 0.6)
+	var add := func(zone: String, sx: float) -> void:
+		var w: Dictionary = (MOTIF_W[zone] as Dictionary).duplicate()
+		if pac and w.has("tribal"):
+			w["tribal"] = float(w["tribal"]) * 5.0
+		var m := _pick(r, w)
+		out.append({"z": zone, "m": m, "sx": sx, "sd": r.randi(), "fade": clampf(r.randf() * 0.4 + aging, 0.0, 0.8),
+			"col": m in COLOR_OK and r.randf() < 0.22})
+	if amount >= 1:
+		if fem:
+			var zf := _pick(r, {"delt": 3.0, "clav": 3.0, "chest": 0.8})
+			add.call(zf, first)
+			if amount >= 2:
+				add.call("clav" if zf != "clav" else "delt", -first if zf == "clav" else first)
+			if amount >= 3:
+				add.call("sleeve", first)
+		elif amount == 1:
+			add.call(_pick(r, {"delt": 4.0, "pec": 2.5, "clav": 1.5, "chest": 1.5, "sternum": 0.6}), first)
+		else:
+			var main := _pick(r, {"chest": 2.0, "pec": 2.5, "sternum": 0.8})
+			if amount >= 3:
+				add.call("sleeve", first)
+			else:
+				add.call("delt", first)
+			add.call(main, -first)
+			var pec2 := main == "pec" and r.randf() < 0.45
+			if pec2:
+				add.call("pec", first)
+			if r.randf() < (0.35 if amount == 2 else 0.5):
+				add.call("delt", -first)
+			# Escrita na clavícula só onde o peito está livre
+			if main == "sternum" and r.randf() < 0.4:
+				add.call("clav", first)
+			elif main == "pec" and not pec2 and r.randf() < (0.3 if amount == 2 else 0.45):
+				add.call("clav", first)
+	if neck_kind > 0 and neck_kind < NECK_MOTIF.size():
+		var nr := RandomNumberGenerator.new()
+		nr.seed = hash([seed_value, "pescoço"])
+		out.append({"z": "neck", "m": NECK_MOTIF[neck_kind], "sx": -first, "sd": nr.randi(), "fade": clampf(nr.randf() * 0.3 + aging, 0.0, 0.7),
+			"col": NECK_MOTIF[neck_kind] in COLOR_OK and nr.randf() < 0.2})
+	return out
+
+
+static func side(seed_value: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "tatuagem"])
+	return -1.0 if r.randf() < 0.5 else 1.0
+
+
+static func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
+	var keys := w.keys()
+	var total := 0.0
+	for k in keys:
+		total += float(w[k])
+	var x := r.randf() * total
+	for k in keys:
+		x -= float(w[k])
+		if x <= 0.0:
+			return String(k)
+	return String(keys[keys.size() - 1])
+
+
+## O desenho de uma peça: lista de {k, p, w|a, c} (ver STROKE, FILL, BLOB).
+static func motif(piece: Dictionary) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(piece.get("sd", 1))
+	var zone := String(piece.get("z", "pec"))
+	var asp: float = float(piece.get("asp", ZONE_ASP.get(zone, 1.0)))
+	var colored: bool = bool(piece.get("col", false))
+	var o: Array = []
+	match String(piece.get("m", "rose")):
+		"script":
+			_script(o, r, asp, 1 if asp > 3.0 else (2 if zone == "neck" else r.randi_range(2, 3)), zone == "chest")
+		"rose":
+			_rose(o, r, colored)
+		"blackletter":
+			_blackletter(o, r, asp)
+		"wings":
+			_wings(o, r, asp, r.randi_range(0, 3))
+		"eagle":
+			_wings(o, r, asp, 4)
+		"skull":
+			_skull(o, r)
+		"lion":
+			_lion(o, r)
+		"tribal":
+			_tribal(o, r, asp, zone == "sleeve")
+		"mandala":
+			_mandala(o, r)
+		"clock":
+			_clock(o, r)
+		"compass":
+			_compass(o, r)
+		"swallow":
+			_swallow(o, r, -1.0 if float(piece.get("sx", 1.0)) > 0.0 else 1.0, colored)
+		"star":
+			_star(o, r, colored)
+		"cross":
+			_cross(o, r, true)
+		"waves":
+			_waves(o, r, asp)
+		"barbed":
+			_barbed(o, r, asp)
+		"heart":
+			_heart(o, r, colored)
+		"crown":
+			_crown(o, r)
+		"leaves":
+			_leaves(o, r)
+		"roman":
+			_roman(o, r, asp)
+		"rosary":
+			_rosary(o, r)
+	return o
+
+
+## Só o traço (polilinhas), para a figura da luta, que é pequena e desenha com linhas.
+static func outlines(items: Array) -> Array:
+	var out: Array = []
+	for it: Dictionary in items:
+		var k := int(it["k"])
+		if k == STROKE:
+			out.append(it["p"])
+		elif k == FILL and float(it.get("a", 1.0)) >= 0.7:
+			var p: PackedVector2Array = (it["p"] as PackedVector2Array).duplicate()
+			p.append(p[0])
+			out.append(p)
+	return out
+
+
+# --- Primitivas --------------------------------------------------------------------------------
+
+## Traço com afinamento nas pontas e pressão (mais grosso nas descidas, como na escrita à mão).
+static func _st(o: Array, pts: PackedVector2Array, w: float, taper := true, pressure := false, ink := 0) -> void:
+	if pts.size() < 2:
+		return
+	var ws := PackedFloat32Array()
+	ws.resize(pts.size())
+	var n := pts.size()
+	for i in n:
+		var t := float(i) / float(n - 1)
+		var k := 1.0
+		if taper:
+			k *= lerpf(0.3, 1.0, smoothstep(0.0, 0.18, t)) * lerpf(0.3, 1.0, smoothstep(1.0, 0.82, t))
+		if pressure:
+			var d := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
+			k *= 0.5 + 0.9 * clampf(d.y, 0.0, 1.0)
+		ws[i] = w * k
+	o.append({"k": STROKE, "p": pts, "w": ws, "c": ink})
+
+
+static func _fl(o: Array, pts: PackedVector2Array, a := 1.0, ink := 0) -> void:
+	if pts.size() >= 3:
+		o.append({"k": FILL, "p": pts, "a": a, "c": ink})
+
+
+static func _bl(o: Array, c: Vector2, rad: Vector2, a: float, ink := 0) -> void:
+	o.append({"k": BLOB, "o": c, "r": rad, "a": a, "c": ink})
+
+
+## Catmull-Rom pelos pontos de controle.
+static func _spline(ctrl: PackedVector2Array, per := 6, closed := false) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := ctrl.size()
+	if n < 2:
+		return ctrl
+	var segs := n if closed else n - 1
+	for i in segs:
+		var p0 := ctrl[(i - 1 + n) % n] if closed else ctrl[maxi(i - 1, 0)]
+		var p1 := ctrl[i]
+		var p2 := ctrl[(i + 1) % n]
+		var p3 := ctrl[(i + 2) % n] if closed else ctrl[mini(i + 2, n - 1)]
+		for j in per:
+			var t := float(j) / per
+			var t2 := t * t
+			var t3 := t2 * t
+			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	out.append(ctrl[0] if closed else ctrl[n - 1])
+	return out
+
+
+static func _ellipse(c: Vector2, rad: Vector2, n := 20, rot := 0.0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		out.append(c + Vector2(cos(a) * rad.x, sin(a) * rad.y).rotated(rot))
+	return out
+
+
+static func _arc_pts(c: Vector2, rad: Vector2, a0: float, a1: float, n := 14) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var a := lerpf(a0, a1, float(i) / n)
+		out.append(c + Vector2(cos(a) * rad.x, sin(a) * rad.y))
+	return out
+
+
+static func _closed(p: PackedVector2Array) -> PackedVector2Array:
+	var q := p.duplicate()
+	q.append(p[0])
+	return q
+
+
+static func _mirror_x(p: PackedVector2Array) -> PackedVector2Array:
+	var q := PackedVector2Array()
+	for v in p:
+		q.append(Vector2(-v.x, v.y))
+	return q
+
+
+# --- Motivos -----------------------------------------------------------------------------------
+
+## Escrita cursiva: laços altos e baixos, descendentes, maiúscula com floreio e pressão na pena.
+static func _script(o: Array, r: RandomNumberGenerator, asp: float, lines: int, arched: bool) -> void:
+	var lh := 2.0 / lines
+	var h := lh * 0.26
+	var all_lines: Array = []
+	var max_w := 0.0
+	for j in lines:
+		var strokes: Array = []
+		var x := 0.0
+		var b := 0.0
+		var words := r.randi_range(1, 2) if asp < 3.0 else r.randi_range(1, 3)
+		for wi in words:
+			var ctrl := PackedVector2Array()
+			if wi == 0 and r.randf() < 0.75:
+				# Maiúscula com laço grande e floreio
+				ctrl.append(Vector2(x - 0.3 * h, b - 0.5 * h))
+				ctrl.append(Vector2(x + 0.6 * h, b - 3.0 * h))
+				ctrl.append(Vector2(x + 0.15 * h, b - 2.8 * h))
+				ctrl.append(Vector2(x + 0.35 * h, b + 0.15 * h))
+				x += 0.9 * h
+			ctrl.append(Vector2(x, b))
+			var nlet := r.randi_range(3, 7)
+			for li in nlet:
+				var a := h * r.randf_range(0.75, 1.1)
+				var kind := r.randf()
+				if kind < 0.22: # laço alto (l, h, b)
+					ctrl.append(Vector2(x + 0.6 * a, b - 2.3 * h))
+					ctrl.append(Vector2(x + 0.3 * a, b - 2.1 * h))
+					ctrl.append(Vector2(x + 0.45 * a, b))
+				elif kind < 0.34: # descendente (g, j, y)
+					ctrl.append(Vector2(x + 0.5 * a, b - h))
+					ctrl.append(Vector2(x + 0.45 * a, b + 1.5 * h))
+					ctrl.append(Vector2(x + 0.15 * a, b + 1.2 * h))
+					ctrl.append(Vector2(x + 0.65 * a, b))
+				elif kind < 0.62: # corcova (n, m)
+					ctrl.append(Vector2(x + 0.25 * a, b - h))
+					ctrl.append(Vector2(x + 0.55 * a, b))
+				else: # laço baixo (e, o)
+					ctrl.append(Vector2(x + 0.6 * a, b - h))
+					ctrl.append(Vector2(x + 0.3 * a, b - 0.85 * h))
+					ctrl.append(Vector2(x + 0.5 * a, b))
+				x += a
+			ctrl.append(Vector2(x + 0.35 * h, b - 0.45 * h))
+			# Inclinação da letra
+			for i in ctrl.size():
+				ctrl[i].x += 0.32 * (b - ctrl[i].y)
+			strokes.append(_spline(ctrl, 5))
+			x += h * 1.1
+		max_w = maxf(max_w, x - h * 1.1)
+		all_lines.append(strokes)
+	var k := minf((2.0 * asp * 0.92) / maxf(0.01, max_w), 1.0 / (h * 3.6) * (lh * 0.95))
+	for j in lines:
+		var by := -1.0 + lh * (j + 0.68)
+		for st: PackedVector2Array in all_lines[j]:
+			var q := PackedVector2Array()
+			for p in st:
+				var v := Vector2(-max_w * 0.5 * k + p.x * k, by + p.y * k)
+				if arched:
+					v.y += 0.45 * pow(v.x / asp, 2.0) - 0.2
+				q.append(v)
+			_st(o, q, 0.06 * k * h * 4.0, true, true)
+
+
+## Rosa: botão em espiral, pétalas em concha, folhas com nervura e sombreado no miolo.
+static func _rose(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var c := Vector2(r.randf_range(-0.05, 0.05), -0.18)
+	if colored:
+		_bl(o, c + Vector2(0, 0.05), Vector2(0.62, 0.5), 0.55, 1)
+	_bl(o, c, Vector2(0.2, 0.15), 0.75)
+	var sp := PackedVector2Array()
+	for i in 34:
+		var t := float(i) / 33.0
+		var a := t * TAU * 2.1 + 0.4
+		sp.append(c + Vector2(cos(a), sin(a) * 0.75) * (0.04 + 0.26 * t))
+	_st(o, sp, 0.035)
+	var n := r.randi_range(4, 6)
+	for k in n:
+		var a := -PI * 0.5 + TAU * k / n + r.randf_range(-0.2, 0.2)
+		var d := Vector2(cos(a), sin(a) * 0.8)
+		var pc := c + d * 0.26
+		var arc := _arc_pts(pc, Vector2(0.3, 0.26), a - 1.15, a + 1.15, 12)
+		_st(o, arc, 0.04)
+		_bl(o, c + d * 0.24, Vector2(0.11, 0.08), 0.35)
+	_st(o, _arc_pts(c + Vector2(0, -0.05), Vector2(0.62, 0.52), 0.2 * PI, 0.8 * PI, 16), 0.045)
+	_bl(o, c + Vector2(0, 0.4), Vector2(0.36, 0.1), 0.35)
+	for sgn: float in [-1.0, 1.0]:
+		var base := c + Vector2(sgn * 0.38, 0.42)
+		var tip := base + Vector2(sgn * 0.5, 0.32).rotated(sgn * r.randf_range(-0.2, 0.25))
+		var d := (tip - base)
+		var nn := Vector2(-d.y, d.x).normalized()
+		var mid := base + d * 0.5
+		var leaf := _spline(PackedVector2Array([base, mid + nn * 0.17, tip, mid - nn * 0.17]), 6, true)
+		if colored:
+			_fl(o, leaf, 0.45, 2)
+		_st(o, leaf, 0.03, false)
+		_st(o, PackedVector2Array([base, mid + nn * 0.02, tip]), 0.018)
+		_bl(o, mid - nn * 0.07, Vector2(0.14, 0.07), 0.4)
+	if r.randf() < 0.6:
+		_st(o, _spline(PackedVector2Array([c + Vector2(0, 0.5), c + Vector2(0.06, 0.8), c + Vector2(0.02, 1.08)])), 0.035)
+
+
+## Letras góticas: hastes grossas com pontas em losango, finos ligando em cima e embaixo.
+static func _blackletter(o: Array, r: RandomNumberGenerator, asp: float) -> void:
+	var n := r.randi_range(5, 9)
+	var stems: Array = [] # [x, larg, topo, base]
+	var x := 0.0
+	var t := 0.17
+	for i in n:
+		var cap := i == 0
+		var count := 2 if r.randf() < 0.55 else (1 if r.randf() < 0.6 else 3)
+		var top := -0.5 - (0.35 if cap or r.randf() < 0.18 else 0.0)
+		var bot := 0.5 + (0.3 if r.randf() < 0.1 else 0.0)
+		for s in count:
+			stems.append([x, t * (1.25 if cap else 1.0), top, bot, s == 0])
+			x += t * 1.9
+		x += t * 1.2
+	var total := x - t * 1.2
+	var k := minf(2.0 * asp * 0.92 / total, 1.35)
+	var off := -total * 0.5
+	var bend := func(v: Vector2) -> Vector2:
+		var q := Vector2((v.x + off) * k, v.y * k)
+		q.y += 0.38 * pow(q.x / asp, 2.0) - 0.15
+		return q
+	for i in stems.size():
+		var s: Array = stems[i]
+		var sx := float(s[0])
+		var sw := float(s[1])
+		var top := float(s[2])
+		var bot := float(s[3])
+		var poly := PackedVector2Array([Vector2(sx, top + 0.08), Vector2(sx + sw * 0.55, top - 0.06), Vector2(sx + sw, top + 0.04),
+			Vector2(sx + sw, bot - 0.06), Vector2(sx + sw * 0.45, bot + 0.08), Vector2(sx, bot - 0.02)])
+		var q := PackedVector2Array()
+		for v in poly:
+			q.append(bend.call(v))
+		_fl(o, q, 1.0)
+		if i + 1 < stems.size() and not bool((stems[i + 1] as Array)[4]):
+			var nx := float((stems[i + 1] as Array)[0])
+			_st(o, PackedVector2Array([bend.call(Vector2(sx + sw, top + 0.06)), bend.call(Vector2(nx, top + 0.14))]), 0.07 * k, false)
+			_st(o, PackedVector2Array([bend.call(Vector2(sx + sw, bot - 0.05)), bend.call(Vector2(nx + sw * 0.3, bot - 0.02))]), 0.03 * k, false)
+	# Floreio da maiúscula
+	var s0: Array = stems[0]
+	_st(o, _spline(PackedVector2Array([bend.call(Vector2(float(s0[0]), float(s0[2]) + 0.3)), bend.call(Vector2(float(s0[0]) - 0.35, float(s0[2]) + 0.1)),
+		bend.call(Vector2(float(s0[0]) - 0.25, 0.35)), bend.call(Vector2(float(s0[0]) + 0.1, 0.55))])), 0.035 * k)
+
+
+## Asas abertas de penas em três fileiras; no meio uma cruz, um coração, um relógio, nada ou a águia.
+static func _wings(o: Array, r: RandomNumberGenerator, asp: float, center: int) -> void:
+	var span := minf(asp * 0.95, 3.6)
+	for sgn: float in [-1.0, 1.0]:
+		var f := func(v: Vector2) -> Vector2:
+			return Vector2(v.x * sgn, v.y)
+		var top := _spline(PackedVector2Array([Vector2(0.22, 0.0), Vector2(span * 0.35, -0.72), Vector2(span * 0.75, -0.92), Vector2(span, -0.7)]), 12)
+		# Penas primárias: longas, abrindo em leque para fora e para baixo
+		var np := 8
+		for i in np:
+			var u := 0.25 + 0.75 * float(i) / (np - 1)
+			var b := top[clampi(int(u * (top.size() - 1)), 0, top.size() - 1)] + Vector2(0, 0.42)
+			var th := lerpf(1.75, 0.35, u)
+			var d := Vector2(cos(th), sin(th))
+			var ln := lerpf(0.45, 0.85, u)
+			var nn := Vector2(-d.y, d.x)
+			var fe := _spline(PackedVector2Array([b - nn * 0.07, b + d * ln * 0.6 - nn * 0.09, b + d * ln, b + d * ln * 0.6 + nn * 0.08, b + nn * 0.07]), 4)
+			var q := PackedVector2Array()
+			for v in fe:
+				q.append(f.call(v))
+			_st(o, q, 0.024, false)
+			_st(o, PackedVector2Array([f.call(b + d * 0.05), f.call(b + d * ln * 0.85)]), 0.012)
+			_bl(o, f.call(b + d * ln * 0.3 + nn * 0.03), Vector2(0.06, 0.06) + Vector2(0.04, 0.04) * u, 0.32)
+		# Três fileiras de penas curtas em escama, da borda de cima para baixo
+		for row in 3:
+			var line := PackedVector2Array()
+			for v in top:
+				line.append(v + Vector2(0, 0.1 + 0.15 * row))
+			var cnt := 7 + row * 2
+			for i in cnt:
+				var u0 := float(i) / cnt
+				var u1 := float(i + 1) / cnt
+				var A := line[int(u0 * (line.size() - 1))]
+				var B := line[int(u1 * (line.size() - 1))]
+				var m := (A + B) * 0.5
+				var rad := A.distance_to(B) * 0.55
+				var ang := (B - A).angle()
+				var arc := PackedVector2Array()
+				for k in 9:
+					var t := ang + PI * float(k) / 8.0
+					arc.append(f.call(m + Vector2(cos(t), sin(t)) * Vector2(rad, rad * 1.15)))
+				_st(o, arc, 0.02, false)
+				_bl(o, f.call(m + Vector2(0, rad * 0.2)), Vector2(rad * 0.8, rad * 0.5), 0.28)
+		var tq := PackedVector2Array()
+		for v in top:
+			tq.append(f.call(v))
+		_st(o, tq, 0.05)
+	match center:
+		0:
+			_cross(o, r, false, Vector2(0, -0.05), 0.55)
+		1:
+			_heart(o, r, false, Vector2(0, -0.1), 0.45)
+		2:
+			_clock(o, r, Vector2(0, -0.1), 0.42)
+		4: # cabeça da águia de perfil e a cauda em leque
+			var head := _spline(PackedVector2Array([Vector2(-0.16, 0.05), Vector2(-0.14, -0.4), Vector2(0.05, -0.62), Vector2(0.28, -0.56), Vector2(0.44, -0.42),
+				Vector2(0.3, -0.36), Vector2(0.16, -0.2), Vector2(0.14, 0.05)]), 4, true)
+			_st(o, head, 0.035, false)
+			_fl(o, PackedVector2Array([Vector2(0.3, -0.52), Vector2(0.5, -0.42), Vector2(0.44, -0.3), Vector2(0.34, -0.38)]), 0.95)
+			_fl(o, _ellipse(Vector2(0.12, -0.46), Vector2(0.045, 0.03), 8), 1.0)
+			_st(o, _spline(PackedVector2Array([Vector2(0.0, -0.52), Vector2(0.16, -0.5), Vector2(0.24, -0.44)])), 0.025)
+			for k in 4:
+				_st(o, _spline(PackedVector2Array([Vector2(-0.1 + 0.07 * k, -0.25 + 0.04 * k), Vector2(-0.05 + 0.07 * k, -0.05 + 0.04 * k)])), 0.016)
+			_bl(o, Vector2(-0.02, -0.2), Vector2(0.12, 0.2), 0.3)
+			for k in 5:
+				var th := lerpf(1.25, 1.9, float(k) / 4.0)
+				var d := Vector2(cos(th), sin(th))
+				_st(o, _closed(PackedVector2Array([Vector2(0, 0.12) - Vector2(-d.y, d.x) * 0.05, Vector2(0, 0.12) + d * 0.7, Vector2(0, 0.12) + Vector2(-d.y, d.x) * 0.05])), 0.02, false)
+
+
+static func _skull(o: Array, r: RandomNumberGenerator) -> void:
+	var half := PackedVector2Array([Vector2(0, -0.95), Vector2(0.55, -0.82), Vector2(0.78, -0.3), Vector2(0.66, 0.12), Vector2(0.48, 0.3),
+		Vector2(0.44, 0.55), Vector2(0.3, 0.84), Vector2(0.0, 0.92)])
+	var outline := half.duplicate()
+	var m := _mirror_x(half)
+	for i in range(m.size() - 2, 0, -1):
+		outline.append(m[i])
+	_st(o, _spline(outline, 4, true), 0.04, false)
+	for sgn: float in [-1.0, 1.0]:
+		_fl(o, _ellipse(Vector2(sgn * 0.28, -0.08), Vector2(0.2, 0.17), 14, sgn * 0.25), 1.0)
+		_bl(o, Vector2(sgn * 0.56, -0.35), Vector2(0.16, 0.3), 0.42)
+		_bl(o, Vector2(sgn * 0.42, 0.34), Vector2(0.12, 0.12), 0.45)
+	_fl(o, PackedVector2Array([Vector2(0, 0.1), Vector2(0.1, 0.3), Vector2(0.03, 0.34), Vector2(0, 0.3), Vector2(-0.03, 0.34), Vector2(-0.1, 0.3)]), 1.0)
+	_st(o, PackedVector2Array([Vector2(-0.32, 0.56), Vector2(0.32, 0.56)]), 0.025, false)
+	for i in 7:
+		var x := -0.3 + 0.1 * i
+		_st(o, PackedVector2Array([Vector2(x, 0.46), Vector2(x, 0.7)]), 0.02, false)
+	if r.randf() < 0.5:
+		_st(o, PackedVector2Array([Vector2(0.1, -0.92), Vector2(0.18, -0.72), Vector2(0.1, -0.6), Vector2(0.22, -0.45)]), 0.018)
+	_bl(o, Vector2(0, -0.55), Vector2(0.35, 0.15), 0.2)
+
+
+static func _lion(o: Array, r: RandomNumberGenerator) -> void:
+	# Juba em mechas: cada uma sai rente ao rosto e ondula para fora em S, afinando na ponta
+	var n := 26
+	for layer in 2:
+		for i in n:
+			var a := TAU * (i + 0.5 * layer) / n + r.randf_range(-0.05, 0.05)
+			var d := Vector2(cos(a), sin(a))
+			var r0 := 0.44 + 0.08 * layer
+			var r1 := (0.98 if layer == 0 else 0.78) + r.randf_range(-0.07, 0.05) - 0.12 * maxf(0.0, d.y)
+			var ctrl := PackedVector2Array([d * r0, d.rotated(0.22) * lerpf(r0, r1, 0.4), d.rotated(-0.05) * lerpf(r0, r1, 0.75), d.rotated(0.18) * r1])
+			_st(o, _spline(ctrl, 5), 0.05 if layer == 0 else 0.035)
+	_bl(o, Vector2.ZERO, Vector2(0.75, 0.75), 0.22)
+	var face := _spline(PackedVector2Array([Vector2(-0.4, -0.3), Vector2(-0.36, 0.2), Vector2(-0.18, 0.55), Vector2(0, 0.62), Vector2(0.18, 0.55), Vector2(0.36, 0.2), Vector2(0.4, -0.3)]), 5)
+	_st(o, face, 0.03)
+	for sgn: float in [-1.0, 1.0]:
+		_st(o, _arc_pts(Vector2(sgn * 0.33, -0.45), Vector2(0.09, 0.08), PI, TAU, 8), 0.03)
+		_fl(o, _spline(PackedVector2Array([Vector2(sgn * 0.08, -0.04), Vector2(sgn * 0.18, -0.1), Vector2(sgn * 0.3, -0.06), Vector2(sgn * 0.18, -0.01)]), 3, true), 1.0)
+		_st(o, _spline(PackedVector2Array([Vector2(sgn * 0.06, -0.15), Vector2(sgn * 0.2, -0.2), Vector2(sgn * 0.34, -0.14)])), 0.035)
+		_st(o, PackedVector2Array([Vector2(sgn * 0.07, -0.02), Vector2(sgn * 0.1, 0.14)]), 0.022)
+		_st(o, _spline(PackedVector2Array([Vector2(0, 0.38), Vector2(sgn * 0.1, 0.44), Vector2(sgn * 0.22, 0.42)])), 0.026)
+		_bl(o, Vector2(sgn * 0.22, 0.2), Vector2(0.12, 0.12), 0.35)
+		_bl(o, Vector2(sgn * 0.19, -0.08), Vector2(0.12, 0.07), 0.4)
+	_fl(o, _spline(PackedVector2Array([Vector2(-0.14, 0.14), Vector2(0.14, 0.14), Vector2(0.08, 0.3), Vector2(0, 0.33), Vector2(-0.08, 0.3)]), 3, true), 0.95)
+	_st(o, PackedVector2Array([Vector2(0, 0.33), Vector2(0, 0.4)]), 0.025)
+	_bl(o, Vector2(0, -0.28), Vector2(0.06, 0.16), 0.35)
+
+
+## Tribal polinésio: faixas, dentes de tubarão, lanças e ganchos em preto sólido.
+static func _tribal(o: Array, r: RandomNumberGenerator, asp: float, dense: bool) -> void:
+	var w := asp * 1.05
+	var band := func(y: float, th: float) -> void:
+		var top := PackedVector2Array()
+		var bot := PackedVector2Array()
+		for i in 13:
+			var x := lerpf(-w, w, float(i) / 12.0)
+			var yy := y + 0.15 * pow(x / w, 2.0)
+			top.append(Vector2(x, yy))
+			bot.append(Vector2(x, yy + th))
+		bot.reverse()
+		top.append_array(bot)
+		_fl(o, top, 1.0)
+	var teeth := func(y: float, hgt: float, count: int, down: bool) -> void:
+		for i in count:
+			var x0 := lerpf(-w, w, float(i) / count)
+			var x1 := lerpf(-w, w, float(i + 1) / count)
+			var yy := y + 0.15 * pow((x0 + x1) * 0.5 / w, 2.0)
+			if down:
+				_fl(o, PackedVector2Array([Vector2(x0, yy), Vector2(x1, yy), Vector2((x0 + x1) * 0.5, yy + hgt)]), 1.0)
+			else:
+				_fl(o, PackedVector2Array([Vector2(x0, yy + hgt), Vector2((x0 + x1) * 0.5, yy), Vector2(x1, yy + hgt)]), 1.0)
+	band.call(-0.78, 0.12)
+	teeth.call(-0.66, 0.22, 9, true)
+	band.call(-0.38, 0.05)
+	for i in 6:
+		var x := lerpf(-w * 0.85, w * 0.85, float(i) / 5.0)
+		var y := -0.12 + 0.15 * pow(x / w, 2.0)
+		_fl(o, PackedVector2Array([Vector2(x, y), Vector2(x + 0.12, y + 0.14), Vector2(x, y + 0.28), Vector2(x - 0.12, y + 0.14)]), 1.0 if i % 2 == 0 else 0.0)
+		_st(o, _closed(PackedVector2Array([Vector2(x, y), Vector2(x + 0.12, y + 0.14), Vector2(x, y + 0.28), Vector2(x - 0.12, y + 0.14)])), 0.025, false)
+	band.call(0.22, 0.05)
+	teeth.call(0.3, 0.2, 7, false)
+	band.call(0.52, 0.1)
+	if dense:
+		for i in 4:
+			var x := lerpf(-w * 0.75, w * 0.75, float(i) / 3.0)
+			var y := 0.7 + 0.15 * pow(x / w, 2.0)
+			var hook := _spline(PackedVector2Array([Vector2(x - 0.2, y), Vector2(x + 0.05, y + 0.08), Vector2(x + 0.18, y + 0.25), Vector2(x + 0.02, y + 0.3),
+				Vector2(x + 0.05, y + 0.18), Vector2(x - 0.12, y + 0.08)]), 3, true)
+			_fl(o, hook, 1.0)
+		teeth.call(-1.0, 0.16, 11, true)
+
+
+static func _mandala(o: Array, r: RandomNumberGenerator) -> void:
+	_st(o, _closed(_ellipse(Vector2.ZERO, Vector2(0.95, 0.95), 40)), 0.02, false)
+	_st(o, _closed(_ellipse(Vector2.ZERO, Vector2(0.84, 0.84), 40)), 0.03, false)
+	var n: int = [10, 12, 14][r.randi_range(0, 2)]
+	for k in n:
+		var a := TAU * k / n
+		var d := Vector2(cos(a), sin(a))
+		var nn := Vector2(-d.y, d.x)
+		var pet := _spline(PackedVector2Array([d * 0.48 - nn * 0.13, d * 0.68 - nn * 0.1, d * 0.84, d * 0.68 + nn * 0.1, d * 0.48 + nn * 0.13]), 4)
+		_st(o, pet, 0.025, false)
+		_st(o, PackedVector2Array([d * 0.52, d * 0.72]), 0.014)
+		_bl(o, d * 0.54, Vector2(0.06, 0.06), 0.4)
+	for k in n * 2:
+		var a := TAU * (k + 0.5) / (n * 2)
+		_bl(o, Vector2(cos(a), sin(a)) * 0.9, Vector2(0.028, 0.028), 0.95)
+	_st(o, _closed(_ellipse(Vector2.ZERO, Vector2(0.45, 0.45), 30)), 0.025, false)
+	for k in 8:
+		var a := TAU * k / 8.0
+		var d := Vector2(cos(a), sin(a))
+		var nn := Vector2(-d.y, d.x)
+		_fl(o, _spline(PackedVector2Array([d * 0.12, d * 0.25 + nn * 0.09, d * 0.4, d * 0.25 - nn * 0.09]), 3, true), 0.55 if k % 2 == 0 else 0.9)
+	_bl(o, Vector2.ZERO, Vector2(0.1, 0.1), 0.9)
+	_bl(o, Vector2.ZERO, Vector2(0.5, 0.5), 0.15)
+
+
+static func _clock(o: Array, r: RandomNumberGenerator, c := Vector2.ZERO, s := 1.0) -> void:
+	_st(o, _closed(_ellipse(c, Vector2(0.85, 0.85) * s, 36)), 0.05 * s, false)
+	_st(o, _closed(_ellipse(c, Vector2(0.76, 0.76) * s, 36)), 0.018 * s, false)
+	for k in 12:
+		var a := TAU * k / 12.0
+		var d := Vector2(cos(a), sin(a))
+		var marks := 1 + (k % 3)
+		for m in marks:
+			var off := Vector2(-d.y, d.x) * (float(m) - (marks - 1) * 0.5) * 0.045 * s
+			_st(o, PackedVector2Array([c + d * 0.58 * s + off, c + d * 0.7 * s + off]), 0.02 * s, false)
+	var ha := r.randf() * TAU
+	var ma := r.randf() * TAU
+	_st(o, PackedVector2Array([c, c + Vector2(cos(ha), sin(ha)) * 0.32 * s]), 0.05 * s)
+	_st(o, PackedVector2Array([c, c + Vector2(cos(ma), sin(ma)) * 0.52 * s]), 0.035 * s)
+	_bl(o, c, Vector2(0.05, 0.05) * s, 1.0)
+	_bl(o, c + Vector2(0.25, 0.3) * s, Vector2(0.5, 0.42) * s, 0.25)
+	_bl(o, c + Vector2(-0.3, -0.3) * s, Vector2(0.3, 0.2) * s, 0.12)
+
+
+static func _compass(o: Array, r: RandomNumberGenerator) -> void:
+	_st(o, _closed(_ellipse(Vector2.ZERO, Vector2(0.62, 0.62), 32)), 0.03, false)
+	for k in 8:
+		var a := -PI * 0.5 + TAU * k / 8.0
+		var d := Vector2(cos(a), sin(a))
+		var nn := Vector2(-d.y, d.x)
+		var ln := 0.95 if k % 2 == 0 else 0.55
+		var tip := d * ln
+		_st(o, _closed(PackedVector2Array([nn * 0.1, tip, -nn * 0.1])), 0.022, false)
+		_fl(o, PackedVector2Array([Vector2.ZERO, tip, nn * 0.1]), 0.95)
+	for k in 32:
+		var a := TAU * k / 32.0
+		var d := Vector2(cos(a), sin(a))
+		_st(o, PackedVector2Array([d * 0.62, d * (0.68 if k % 4 == 0 else 0.65)]), 0.015, false)
+	_bl(o, Vector2.ZERO, Vector2(0.7, 0.7), 0.12)
+
+
+static func _swallow(o: Array, r: RandomNumberGenerator, face: float, colored: bool) -> void:
+	var f := func(v: Vector2) -> Vector2:
+		return Vector2(v.x * face, v.y)
+	var body := PackedVector2Array()
+	for v in [Vector2(0.78, -0.32), Vector2(0.55, -0.42), Vector2(0.38, -0.32), Vector2(0.0, -0.14), Vector2(-0.45, 0.0), Vector2(-0.85, -0.1),
+			Vector2(-0.55, 0.1), Vector2(-0.88, 0.32), Vector2(-0.35, 0.18), Vector2(0.15, 0.14), Vector2(0.45, -0.18)]:
+		body.append(f.call(v))
+	var wing := PackedVector2Array()
+	for v in [Vector2(0.18, -0.2), Vector2(-0.1, -0.6), Vector2(-0.38, -0.92), Vector2(-0.05, -0.82), Vector2(0.38, -0.3)]:
+		wing.append(f.call(v))
+	_fl(o, _spline(body, 3, true), 0.95, 4 if colored else 0)
+	_fl(o, _spline(wing, 3, true), 1.0, 4 if colored else 0)
+	if colored:
+		_bl(o, f.call(Vector2(0.45, -0.2)), Vector2(0.1, 0.08), 0.8, 1)
+	_st(o, _closed(_spline(body, 3, true)), 0.02, false)
+	_st(o, _closed(_spline(wing, 3, true)), 0.02, false)
+	_bl(o, f.call(Vector2(0.52, -0.33)), Vector2(0.03, 0.03), 1.0)
+
+
+static func _star(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for k in 5:
+		var a := -PI * 0.5 + TAU * k / 5.0
+		outer.append(Vector2(cos(a), sin(a)) * 0.92)
+		inner.append(Vector2(cos(a + PI / 5.0), sin(a + PI / 5.0)) * 0.38)
+	var star := PackedVector2Array()
+	for k in 5:
+		star.append(outer[k])
+		star.append(inner[k])
+		_fl(o, PackedVector2Array([Vector2.ZERO, outer[k], inner[k]]), 0.95, 1 if colored else 0)
+	_st(o, _closed(star), 0.035, false)
+	for k in 5:
+		_st(o, PackedVector2Array([Vector2.ZERO, outer[k]]), 0.015, false)
+
+
+static func _cross(o: Array, r: RandomNumberGenerator, rays: bool, c := Vector2.ZERO, s := 1.0) -> void:
+	var w := 0.13
+	var pts := PackedVector2Array([Vector2(-w, -0.95), Vector2(w, -0.95), Vector2(w, -0.52), Vector2(0.55, -0.52), Vector2(0.55, -0.28), Vector2(w, -0.28),
+		Vector2(w, 0.95), Vector2(-w, 0.95), Vector2(-w, -0.28), Vector2(-0.55, -0.28), Vector2(-0.55, -0.52), Vector2(-w, -0.52)])
+	for i in pts.size():
+		pts[i] = c + pts[i] * s
+	if rays:
+		for k in 18:
+			var a := TAU * k / 18.0
+			var d := Vector2(cos(a), sin(a))
+			_st(o, PackedVector2Array([c + Vector2(0, -0.4) * s + d * 0.62 * s, c + Vector2(0, -0.4) * s + d * (0.82 + 0.12 * (k % 2)) * s]), 0.012 * s)
+	_st(o, _closed(pts), 0.04 * s, false)
+	_bl(o, c + Vector2(0.05, 0.25) * s, Vector2(0.07, 0.55) * s, 0.45)
+	_bl(o, c + Vector2(0.22, -0.4) * s, Vector2(0.25, 0.07) * s, 0.4)
+	if rays and r.randf() < 0.5:
+		_fl(o, pts, 0.85)
+
+
+static func _waves(o: Array, r: RandomNumberGenerator, asp: float) -> void:
+	var step := 0.34
+	var row := 0
+	var y := -1.05
+	while y < 1.15:
+		var x := -asp - (step * 0.5 if row % 2 == 1 else 0.0)
+		while x < asp + step:
+			_bl(o, Vector2(x, y + 0.04), Vector2(0.16, 0.08), 0.25)
+			for k in 3:
+				var rad := 0.17 - 0.055 * k
+				_st(o, _arc_pts(Vector2(x, y), Vector2(rad, rad), PI, TAU, 10), 0.022, false)
+			x += step
+		y += step * 0.5
+		row += 1
+
+
+static func _barbed(o: Array, r: RandomNumberGenerator, asp: float) -> void:
+	var y0 := 0.55
+	for ph: float in [0.0, PI]:
+		var line := PackedVector2Array()
+		for i in 40:
+			var x := lerpf(-asp, asp, float(i) / 39.0)
+			line.append(Vector2(x, y0 + 0.1 * pow(x / asp, 2.0) + 0.07 * sin(x * 9.0 + ph)))
+		_st(o, line, 0.035, false)
+	var x := -asp * 0.85
+	while x < asp * 0.85:
+		var c := Vector2(x, y0 + 0.1 * pow(x / asp, 2.0))
+		_st(o, PackedVector2Array([c + Vector2(-0.07, -0.1), c + Vector2(0.07, 0.1)]), 0.025, false)
+		_st(o, PackedVector2Array([c + Vector2(0.07, -0.1), c + Vector2(-0.07, 0.1)]), 0.025, false)
+		x += 0.35
+
+
+static func _heart(o: Array, r: RandomNumberGenerator, colored: bool, c := Vector2(0, 0.1), s := 1.0) -> void:
+	var h := PackedVector2Array()
+	for i in 40:
+		var t := TAU * i / 40.0
+		var v := Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))) / 17.0
+		h.append(c + v * 0.75 * s)
+	if colored:
+		_fl(o, h, 0.6, 1)
+	_st(o, _closed(h), 0.045 * s, false)
+	_bl(o, c + Vector2(0.2, 0.2) * s, Vector2(0.3, 0.3) * s, 0.35)
+	for k in 3:
+		var x := (-0.2 + 0.2 * k) * s
+		_st(o, _spline(PackedVector2Array([c + Vector2(x, -0.42 * s), c + Vector2(x + 0.08 * s, -0.62 * s), c + Vector2(x - 0.04 * s, -0.82 * s), c + Vector2(x + 0.03 * s, -0.98 * s)])), 0.04 * s)
+
+
+static func _crown(o: Array, r: RandomNumberGenerator) -> void:
+	var pts := PackedVector2Array([Vector2(-0.8, 0.45), Vector2(-0.9, -0.35), Vector2(-0.45, 0.05), Vector2(0, -0.6), Vector2(0.45, 0.05), Vector2(0.9, -0.35), Vector2(0.8, 0.45)])
+	_st(o, _closed(pts), 0.045, false)
+	_fl(o, PackedVector2Array([Vector2(-0.8, 0.3), Vector2(0.8, 0.3), Vector2(0.8, 0.6), Vector2(-0.8, 0.6)]), 0.9)
+	for p in [Vector2(-0.9, -0.45), Vector2(0, -0.72), Vector2(0.9, -0.45)]:
+		_bl(o, p, Vector2(0.07, 0.07), 1.0)
+	_bl(o, Vector2(0.2, 0.0), Vector2(0.3, 0.2), 0.3)
+
+
+static func _leaves(o: Array, r: RandomNumberGenerator) -> void:
+	var stem := _spline(PackedVector2Array([Vector2(0, 0.95), Vector2(0.15, 0.3), Vector2(-0.1, -0.3), Vector2(0.05, -0.95)]), 6)
+	_st(o, stem, 0.03)
+	for i in 6:
+		var q := stem[3 + i * 3]
+		var sg := 1.0 if i % 2 == 0 else -1.0
+		var tip := q + Vector2(sg * 0.42, -0.22)
+		var nn := Vector2(0.1, sg * 0.2).normalized() * 0.08
+		_fl(o, _spline(PackedVector2Array([q, (q + tip) * 0.5 + nn, tip, (q + tip) * 0.5 - nn]), 3, true), 0.85)
+
+
+static func _roman(o: Array, r: RandomNumberGenerator, asp: float) -> void:
+	var glyphs := "XIIVMDIXVII"
+	var n := r.randi_range(6, 10)
+	var cw := minf(2.0 * asp * 0.9 / (n + 2), 0.9)
+	var x := -cw * (n + 2) * 0.5
+	var hgt := minf(0.85, cw * 1.6)
+	for i in n:
+		if i == 2 or i == 5:
+			_bl(o, Vector2(x + cw * 0.3, hgt * 0.5), Vector2(0.04, 0.04), 1.0)
+			x += cw * 0.7
+		var g := glyphs[r.randi_range(0, glyphs.length() - 1)]
+		var t := -hgt
+		var b := hgt
+		match g:
+			"I":
+				_st(o, PackedVector2Array([Vector2(x + cw * 0.3, t), Vector2(x + cw * 0.3, b)]), 0.14 * cw, false)
+				x += cw * 0.6
+			"V":
+				_st(o, PackedVector2Array([Vector2(x, t), Vector2(x + cw * 0.4, b), Vector2(x + cw * 0.8, t)]), 0.12 * cw, false)
+				x += cw * 1.0
+			"X":
+				_st(o, PackedVector2Array([Vector2(x, t), Vector2(x + cw * 0.8, b)]), 0.12 * cw, false)
+				_st(o, PackedVector2Array([Vector2(x + cw * 0.8, t), Vector2(x, b)]), 0.12 * cw, false)
+				x += cw * 1.0
+			_:
+				_st(o, PackedVector2Array([Vector2(x, b), Vector2(x, t), Vector2(x + cw * 0.45, b * 0.4), Vector2(x + cw * 0.9, t), Vector2(x + cw * 0.9, b)]), 0.12 * cw, false)
+				x += cw * 1.2
+
+
+static func _rosary(o: Array, r: RandomNumberGenerator) -> void:
+	var path := _spline(PackedVector2Array([Vector2(-0.55, -0.95), Vector2(-0.35, -0.1), Vector2(0, 0.35), Vector2(0.35, -0.1), Vector2(0.55, -0.95)]), 8)
+	for i in range(0, path.size(), 2):
+		_st(o, _closed(_ellipse(path[i], Vector2(0.05, 0.05), 8)), 0.022, false)
+		_bl(o, path[i] + Vector2(0.015, 0.015), Vector2(0.035, 0.035), 0.4)
+	_st(o, PackedVector2Array([Vector2(0, 0.35), Vector2(0, 0.5)]), 0.02, false)
+	_cross(o, r, false, Vector2(0, 0.78), 0.28)

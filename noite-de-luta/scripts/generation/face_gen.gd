@@ -76,6 +76,9 @@ const HAIR_STYLES: Array[String] = [
 	# 240+ (1.15)
 	"Duas tranças boxeadoras", "Trança única no meio", "Nagô grosso para trás", "Duas tranças com degradê",
 	"Trança no meio com coque",
+	# 245+ (1.41.0): os cortes de barbearia que mais aparecem no UFC, com degradê navalhado
+	"Militar com degradê navalhado", "Topete curto com degradê navalhado", "Franja curta com degradê navalhado",
+	"Ondulado para trás com degradê navalhado", "Crespo curto com degradê navalhado e contorno",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -449,6 +452,8 @@ const STYLE_TEX_W: Array = [
 	[0.1, 0.2, 0.6, 1.0], [0.0, 0.4, 1.0, 0.4], [0.6, 1.1, 0.25, 0.0], [0.0, 0.0, 0.45, 0.9],
 	# 240+ (1.15): tranças embutidas (raras em homem; nelas o peso vem de FEM_STYLE_W)
 	[0.06, 0.06, 0.05, 0.05], [0.04, 0.04, 0.04, 0.04], [0.0, 0.05, 0.35, 1.1], [0.12, 0.12, 0.25, 0.5], [0.03, 0.03, 0.03, 0.03],
+	# 245+ (1.41.0)
+	[2.6, 2.6, 1.0, 0.6], [2.0, 1.8, 0.4, 0.0], [1.6, 1.6, 0.6, 0.0], [0.6, 2.0, 0.8, 0.0], [0.0, 0.0, 0.6, 3.0],
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -504,6 +509,9 @@ const BEARDS: Array[String] = [
 	"Cheia aparada rente",
 	# 163+ (1.28.1): a barba do Daguestão e da Chechênia, cheia e escura com o buço raspado
 	"Cheia do Cáucaso sem bigode", "Cheia do Cáucaso com bigode aparado",
+	# 165+ (1.41.0): as barbas que mais se veem no UFC de hoje
+	"Cheia aparada com bigode cheio", "Curta com degradê alto", "Bigode grosso com barba de uma semana",
+	"Longa do Cáucaso sem bigode",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -757,6 +765,10 @@ const BEARD_PARTS: Array = [
 	{"ch": 0.22, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.04, "ln": 0.025, "op": 0.8, "sh": 0.7, "pt": 0.0, "tx": 1, "cl": 1.0}, # cheia aparada rente
 	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 1.0, "nk": 0.2, "ln": 0.11, "op": 0.97, "sh": 0.25, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.0, "hw": 0.9, "cnw": 1.45}, # cáucaso sem bigode
 	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 5, "so": 1.0, "nk": 0.2, "ln": 0.1, "op": 0.96, "sh": 0.25, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.0, "hw": 0.9, "cnw": 1.45}, # cáucaso com bigode aparado
+	{"ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.05, "ln": 0.09, "op": 0.96, "sh": 0.45, "pt": 0.0, "tx": 1, "cl": 1.0, "hw": 0.95, "cnw": 1.3}, # cheia aparada com bigode cheio
+	{"ch": 0.22, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.0, "ln": 0.04, "op": 0.92, "sh": 0.7, "pt": 0.0, "tx": 1, "fd": 1.0, "cl": 1.0}, # curta com degradê alto
+	{"ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.2, "ln": 0.0, "op": 0.55, "sh": 0.1, "pt": 0.05, "tx": 0, "ov": 21}, # bigode grosso com barba de uma semana
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 1.0, "nk": 0.25, "ln": 0.22, "op": 0.97, "sh": 0.2, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.0, "hw": 0.9, "cnw": 1.5}, # longa do cáucaso sem bigode
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140]
@@ -770,7 +782,8 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.5, 0.5, 0.4, 0.55, 0.6, 0.65, 0.6, 0.55, 0.5, 0.1, 0.55, 0.85, 0.7, 0.25, 0.45, 0.3, 0.9,
 	0.8, 0.6, 0.85, 0.45, 0.62, 0.45, 0.5, 0.5, 0.3, 0.42, 0.55, 0.5, 0.6, 0.5, 0.55, 0.85, 0.8, 0.78, 0.65, 0.8,
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
-	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6, 0.6, 0.6]
+	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6, 0.6, 0.6,
+	0.72, 0.55, 0.5, 0.82]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -781,7 +794,8 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.9, 0.8, 0.5, 0.5, 1.2, 1.0, 0.2, 1.2, 0.5, 2.0, 0.2, 0.3, 0.6, 0.9, 0.1, 1.0, 0.25,
 	0.6, 1.0, 0.25, 0.4, 0.6, 0.5, 0.5, 0.2, 0.3, 0.08, 0.08, 0.06, 0.1, 0.1, 0.05, 0.04, 0.3, 0.3, 0.6, 0.2,
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
-	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1, 0.12, 0.12]
+	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1, 0.12, 0.12,
+	1.5, 1.4, 0.9, 0.4]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1156,6 +1170,7 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	var f := {}
 	f["eth"] = e
 	f["age"] = age
+	f["ink_seed"] = seed_value
 	var youth := clampf((21.0 - age) / 6.0, 0.0, 1.0) # traços mais suaves no adolescente
 	var aging := clampf((age - 28.0) / 20.0, 0.0, 1.0)
 
@@ -1463,6 +1478,18 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 			var alt2 := RngUtil.weighted_index(volrng, sw_vol)
 			if alt2 >= 0:
 				style = alt2
+	# 1.41.0: cabeça raspada por escolha, comum no UFC (careca na navalha ou máquina zero), mais entre
+	# africanos, caribenhos, eslavos, balcânicos e caucasianos. Sorteio à parte.
+	if style != H_BALD and age >= 23 and not look.has("hs"):
+		var raspa := RandomNumberGenerator.new()
+		raspa.seed = hash([seed_value, "raspa", int(floor((age + phase_off) / 4.0))])
+		var pb := 0.07 + 0.04 * clampf((age - 27.0) / 8.0, 0.0, 1.0)
+		if e in [E_AFR, E_NIL, E_SAH, E_HAE, E_MIX, E_SLV, E_BAL, E_CAU]:
+			pb += 0.06
+		elif e in [E_EAS, E_SEA]:
+			pb -= 0.05
+		if raspa.randf() < pb:
+			style = H_BALD if raspa.randf() < 0.6 else 133
 	if look.has("hs"):
 		style = clampi(int(look["hs"]), 0, HAIR_STYLES.size() - 1)
 		crown = minf(crown, 0.3)
@@ -1513,8 +1540,13 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	elif e in [E_EAS, E_SEA, E_ARB, E_SAS, E_CAS]:
 		tat_p *= 0.45
 	var tattoo := 1 + RngUtil.weighted_index(xrng, [0.16, 0.12, 0.1, 0.08, 0.1, 0.09, 0.07, 0.07, 0.06, 0.05, 0.06, 0.04]) if xrng.randf() < tat_p else 0
-	if look.has("tt"):
-		tattoo = clampi(int(look["tt"]), 0, TATTOOS.size() - 1)
+	# 1.41.0: o "tt" do visual é a quantidade de tatuagem no corpo (0 a 3), não o desenho do pescoço;
+	# quem tem manga fechada costuma subir a tinta pelo pescoço (sorteio à parte)
+	if int(look.get("tt", 0)) >= 3 and tattoo == 0:
+		var nrng := RandomNumberGenerator.new()
+		nrng.seed = hash([seed_value, "pescoço fechado"])
+		if nrng.randf() < 0.35:
+			tattoo = 1 + nrng.randi_range(0, TATTOOS.size() - 2)
 	f["tattoo"] = tattoo
 	f["tattoo_side"] = -1.0 if xrng.randf() < 0.5 else 1.0
 	f["tattoo_seed"] = xrng.randi()
@@ -1574,10 +1606,10 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	beard = _newer_pick(hash([seed_value, "bd2", int(floor((age + phase_off) / 4.0))]), bw, BD_V1, beard)
 	# No MMA a barba é mais comum que no futebol: parte de quem saiu de rosto limpo ou barba por
 	# fazer, e tem barba para isso, deixa crescer uma barba de verdade (sorteio à parte)
-	if beard in BEARD_PLAIN and cap >= 0.55 and not (e == E_EAS or e == E_SEA):
+	if beard in BEARD_PLAIN and cap >= 0.45 and not (e == E_EAS or e == E_SEA): # 1.41.0: era 0,55
 		var fullrng := RandomNumberGenerator.new()
 		fullrng.seed = hash([seed_value, "barba", int(floor((age + phase_off) / 4.0))])
-		if fullrng.randf() < 0.45: # 1.27: mais barba de verdade (era 0,38)
+		if fullrng.randf() < 0.62: # 1.41.0: barba de verdade como no UFC (era 0,45)
 			var bw_full: Array = bw.duplicate()
 			for i in bw_full.size():
 				if not i in BEARD_GROWN:
@@ -1900,7 +1932,31 @@ static func _apply_physique(f: Dictionary, look: Dictionary) -> void:
 	if tr > 0.0:
 		f["build"] = clampf(float(f.get("build", 0.5)) + 0.12 * tr * (0.35 if fem else 1.0), 0.0, 1.0)
 		f["neck_w"] = float(f["neck_w"]) + 0.07 * tr * (0.3 if fem else 1.0)
-	f["body_tat"] = int(look.get("tt", 0))
+	f["body_tat"] = tattoo_amount(look, int(f.get("tattoo_seed", 0)), int(f.get("eth", 0)), int(f.get("age", 27)))
+
+
+## Chance a mais de tatuagem para quem saiu sem nenhuma (1.41.0): no UFC a maioria tem pelo menos
+## uma. Sorteio à parte; quem pratica o islã (Cáucaso, Ásia Central, mundo árabe) quase não tatua.
+const TAT_EXTRA: Array[float] = [0.3, 0.3, 0.25, 0.04, 0.35, 0.25, 0.35, 0.22, 0.1, 0.06, 0.25, 0.6, 0.15, 0.25, 0.2, 0.32, 0.05, 0.05, 0.04, 0.12, 0.45, 0.06]
+const NO_INK_CU := ["dag", "chech", "cauc", "az", "afg", "persian", "tj", "maghreb", "uz", "kz"]
+
+
+static func tattoo_amount(look: Dictionary, seed_value: int, eth: int, age: int) -> int:
+	if look.has("tt"):
+		return clampi(int(look["tt"]), 0, 3)
+	for c: String in String(look.get("cu", "")).split("+"):
+		if c in NO_INK_CU:
+			return 0
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "mais tinta"])
+	var p := TAT_EXTRA[clampi(eth, 0, TAT_EXTRA.size() - 1)]
+	if int(look.get("fem", 0)) == 1:
+		p *= 0.7
+	if age < 22:
+		p *= 0.6
+	if r.randf() >= p:
+		return 0
+	return 1 + int(r.randf() < 0.4) + int(r.randf() < 0.18)
 
 
 ## Lutadora: o mesmo sorteio de pele, olhos e etnia, com o rosto de mulher. Mandíbula e queixo
@@ -3276,6 +3332,8 @@ static func _beard_realism() -> PackedFloat32Array:
 	beards.append_array([149, 151, 154])
 	classic.append_array([150, 153, 155, 157])
 	beards.append_array([158, 159, 160, 162, 163, 164])
+	beards.append_array([165, 166, 168]) # 1.41.0
+	plain.append_array([167])
 	classic.append_array([161])
 	for i in BEARDS.size():
 		if i in plain:
@@ -3283,7 +3341,7 @@ static func _beard_realism() -> PackedFloat32Array:
 		elif i in beards:
 			m[i] = 1.5
 		elif i in classic:
-			m[i] = 0.9
+			m[i] = 0.6 # 1.41.0: cavanhaque e bigode sozinhos são minoria no UFC (era 0,9)
 		else:
 			m[i] = 0.18
 	_beard_mult = m

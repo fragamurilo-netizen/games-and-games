@@ -509,7 +509,7 @@ func _run() -> void:
 			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
 			# (1.37.0: as duas barras de recorte das fotos oficiais, bem mais fortes, dos dois lados)
 			lum += (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
-			val[id] = lum - BASE
+			val[id] = lum * 0.95 - BASE # 1.41.0: o rosto um pouco abaixo (ficava mais claro que o peito)
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
@@ -528,7 +528,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	# Pele escura: a sombra não vai ao preto (os traços sumiam no rosto todo escuro)
 	var deep := PortraitView._shade(skin, lerpf(0.12, 0.32, dark_k))
 	var warm := PortraitView._shade(skin, lerpf(0.42, 0.6, dark_k)).lerp(Color(0.55, 0.12, 0.08), 0.22 - 0.08 * dark_k)
-	var lift := PortraitView._shade(skin, 1.38)
+	# 1.41.0: pele clara não estoura na luz (o rosto virava uma máscara branca sobre o pescoço rosado)
+	var light_k := smoothstep(0.5, 0.82, skin.get_luminance())
+	var lift := PortraitView._shade(skin, lerpf(1.38, 1.12, light_k))
+	var lift_cap := lerpf(0.7, 0.38, light_k)
 	var spec_c := Color(1.0, 0.98, 0.95)
 	var spec_k := 0.3 + 0.14 * dark_k
 	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
@@ -560,7 +563,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
 		var bd := pv._beard_cover(px[i]) if has_beard else 0.0
 		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
-		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, 0.7) * (1.0 - 0.9 * bd))
+		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, lift_cap) * (1.0 - 0.9 * bd))
 		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)

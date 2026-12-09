@@ -213,7 +213,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 		r.chest_k *= 0.95
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
-	r.tattoo = int(f.look.get("tt", 0))
+	r.tattoo = int(r.face.get("body_tat", 0))
 	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
 	r.dir = facing
 	r.southpaw = f.southpaw
@@ -2071,21 +2071,26 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		var tu := clampf(uc - 0.45, -0.55, 0.6) if uc <= 1.05 else -0.5
 		var tp := _at(2.0, tu)
 		var tl := maxf(1.0, Uh * 0.035)
-		match int(face.get("tattoo_seed", face.get("hair_seed", 0))) % 3:
-			0:
-				_arc(tp, Uh * 0.17, 0.5, 3.9, 9, tc, tl)
-				_arc(tp, Uh * 0.1, 3.4, 6.6, 7, tc, tl)
-				_ln(tp - tdir * Uh * 0.2, tp + tdir * Uh * 0.2, tc, tl)
-				_ln(tp - tn * Uh * 0.12 + tdir * Uh * 0.1, tp + tn * Uh * 0.12 + tdir * Uh * 0.1, tc, tl)
-			1:
-				for q in 3:
-					var o := tdir * Uh * (0.14 - 0.12 * float(q))
-					_pl(PackedVector2Array([tp + o - tn * Uh * 0.18, tp + o - tdir * Uh * 0.09, tp + o + tn * Uh * 0.18]), tc, tl)
-			_:
-				_arc(tp, Uh * 0.09, 0.0, TAU, 9, tc, tl)
-				for q in 8:
-					var rv := Vector2.RIGHT.rotated(TAU * float(q) / 8.0)
-					_ln(tp + rv * Uh * 0.13, tp + rv * Uh * 0.21, tc, tl)
+		# 1.41.0: o mesmo desenho do retrato (InkArt), em traço, na peça do peito ou no ombro
+		var e := int(face.get("eth", 0))
+		var ink_set := InkArt.pieces(int(face.get("ink_seed", 0)), tattoo, 0, fem, int(face.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+		var front: Dictionary = {}
+		for pc: Dictionary in ink_set:
+			if String(pc["z"]) in ["pec", "chest", "sternum"]:
+				front = pc
+				break
+		if front.is_empty() and not ink_set.is_empty():
+			front = (ink_set[0] as Dictionary).duplicate()
+			front["z"] = "pec"
+		if not front.is_empty():
+			var pc2 := front.duplicate()
+			pc2["asp"] = 1.6 if String(front["z"]) == "chest" else 1.0
+			var sc := Uh * (0.12 if String(front["z"]) == "chest" else 0.17)
+			for path: PackedVector2Array in InkArt.outlines(InkArt.motif(pc2)):
+				var q := PackedVector2Array()
+				for v in path:
+					q.append(tp - tdir * v.y * sc + tn * v.x * sc)
+				_pl(q, tc, maxf(0.8, tl * 0.6))
 		if tattoo >= 2:
 			# Escrita nas costelas.
 			for q in 4:
