@@ -1073,6 +1073,15 @@ var _hang_colors := PackedColorArray()
 var _hang_uv := PackedVector2Array()
 var _skin_tri := PackedVector2Array()
 var _beard_tri := PackedVector2Array()
+# Cabelo de verdade (1.46): contorno de fora do volume, mechas que seguem o penteado, cachos que
+# quebram a silhueta, pontas soltas e a faixa de brilho. Tudo em raios da cabeça, pronto uma vez.
+var _hair_outer := PackedVector2Array()
+var _hair_flow: Array = []
+var _hair_tuft: Array = []
+var _hair_tips: Array = []
+var _hair_sheen := PackedVector2Array()
+var _hang_flow: Array = []
+var _hair_edge := PackedVector2Array()
 static var _strip_idx := PackedInt32Array()
 static var _flat_uvs := {}
 static var _zig := {}
@@ -2131,7 +2140,7 @@ func _prep_head() -> void:
 	# Transformação comum mantém barba, cabelo e crânio no mesmo espaço anatômico.
 	var cranial_width := clampf(float(face.get("fw", 0.22)) / maxf(0.1, float(face.get("fh", 0.29))) / 0.78, 0.88, 1.14)
 	var cranial_height := 1.0 + float(face.get("chin_len", 0.0)) * 0.12
-	for key: String in ["_hp", "_beard_p", "_hair_main", "_hair_side", "_hair_hang", "_hair_skin"]:
+	for key: String in ["_hp", "_beard_p", "_hair_main", "_hair_side", "_hair_hang", "_hair_skin", "_hair_outer", "_hair_edge"]:
 		var outline: PackedVector2Array = get(key)
 		for i in outline.size():
 			outline[i] *= Vector2(cranial_width, cranial_height)
@@ -2165,6 +2174,119 @@ func _prep_head() -> void:
 	_beard_tri = _tri_rows(_beard_p)
 	_beard_colors = _fiber_colors(_beard_tri, beard.lightened(0.10))
 	_beard_uv = _fiber_uv(_beard_tri, 5)
+	_prep_hair_detail(Vector2(cranial_width, cranial_height))
+
+
+## Mechas, cachos, pontas e brilho do cabelo (1.46). Antes o cabelo era um capacete liso de uma cor
+## com contorno redondo; agora o liso mostra os fios correndo do redemoinho para a nuca, com pontas
+## soltas na franja e na nuca, e o crespo quebra a silhueta em tufos. Sorteio próprio, com semente
+## do rosto: não mexe no sorteio da luta.
+func _prep_hair_detail(sc: Vector2) -> void:
+	_hair_flow = []
+	_hair_tuft = []
+	_hair_tips = []
+	_hair_sheen = PackedVector2Array()
+	_hang_flow = []
+	if _hair_outer.size() < 3:
+		return
+	var tex := clampi(int(face.get("texture", 0)), 0, 3)
+	var hs := hair_shape
+	var short := float(hs.get("top", 0.0)) < 0.12 and float(hs.get("side", 0.0)) < 0.1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(face.get("hair_seed", 7)), tex, int(face.get("hs", 0)), "fios"])
+	var n_out := _hair_outer.size()
+	# Raio do volume em cada ponto do contorno, para as mechas andarem por dentro dele.
+	var outer_r := PackedFloat32Array()
+	var outer_a := PackedFloat32Array()
+	for q in _hair_outer:
+		var u := q / sc
+		outer_r.append(u.length())
+		outer_a.append(atan2(u.y, u.x + 0.02))
+	var buzz := float(hs.get("top", 0.0)) < 0.06 and float(hs.get("side", 0.0)) < 0.06
+	if tex >= 2 and not buzz:
+		# Crespo e cacheado: tufos pela borda (a silhueta deixa de ser um arco liso) e cachinhos por
+		# dentro, cada um com um lado de luz e outro de sombra. No curtinho os tufos são miúdos.
+		var tsz := clampf(float(hs.get("top", 0.1)) * 0.55, 0.035, 1.0)
+		var step := (0.075 if tex == 3 else 0.095) * minf(1.0, tsz / 0.06 * 0.8 + 0.2)
+		var acc := 0.0
+		for i in range(1, n_out):
+			var a := _hair_outer[i - 1]
+			var b := _hair_outer[i]
+			var seg := a.distance_to(b)
+			while acc < seg:
+				var p := a.lerp(b, acc / maxf(seg, 0.0001))
+				var nrm := (p / sc).normalized() * sc
+				var rr := minf(tsz, 0.06 if tex == 3 else 0.075) * rng.randf_range(0.85, 1.3)
+				_hair_tuft.append([p - nrm * rr * 0.55, rr, rng.randf_range(-1.0, 1.0)])
+				acc += step * rng.randf_range(0.8, 1.2)
+			acc -= seg
+		var coils := (26 if tex == 3 else 18) / (2 if short else 1)
+		for _k in coils:
+			var i2 := rng.randi_range(0, n_out - 1)
+			var depth := rng.randf_range(0.25, 0.85)
+			var p2 := (_hair_outer[i2] / sc).normalized() * lerpf(1.0, outer_r[i2], depth) * sc
+			var ang := rng.randf() * TAU
+			var cr := minf(tsz * 0.8, 0.045 if tex == 3 else 0.06) * rng.randf_range(0.8, 1.25)
+			var arc := PackedVector2Array()
+			for s in 4:
+				var aa := ang + float(s) * 1.25
+				arc.append(p2 + Vector2(cos(aa), sin(aa)) * cr * sc)
+			_hair_flow.append([arc, rng.randf_range(-1.0, 1.0), 0.6])
+	else:
+		# Liso e ondulado: mechas em camadas, paralelas ao contorno, cada uma começando e terminando
+		# num ponto diferente, afinando nas pontas. A ondulada balança um pouco.
+		var layers := 0 if buzz else (3 if short else 5)
+		var per := 3 if short else 4
+		for L in layers:
+			var depth2 := (float(L) + 0.5) / float(layers)
+			for _m in per:
+				var i0 := rng.randi_range(0, maxi(0, n_out - 4))
+				var span := rng.randi_range(3, maxi(3, n_out / 2))
+				var i1 := mini(n_out - 1, i0 + span)
+				var line := PackedVector2Array()
+				var jit := rng.randf_range(-0.06, 0.06)
+				for i3 in range(i0, i1 + 1):
+					var u2 := _hair_outer[i3] / sc
+					var rad := lerpf(1.0, outer_r[i3], clampf(depth2 + jit, 0.08, 0.92))
+					var wav := 0.0
+					if tex == 1:
+						wav = 0.03 * sin(float(i3) * 1.3 + float(L) * 2.0)
+					line.append(u2.normalized() * (rad + wav) * sc)
+				if line.size() >= 2:
+					_hair_flow.append([line, rng.randf_range(-1.0, 1.0), 1.0])
+		if not short:
+			# Pontas soltas: na franja (frente) e na nuca (atrás), mechas finas saindo do volume.
+			for e2 in 2:
+				var base_i := 0 if e2 == 0 else n_out - 1
+				var inward := 1 if e2 == 0 else -1
+				for _t in (3 if e2 == 0 else 4):
+					var bi := clampi(base_i + inward * rng.randi_range(0, 2), 0, n_out - 1)
+					var p3 := _hair_outer[bi]
+					var nn := (p3 / sc).normalized()
+					var tang := Vector2(-nn.y, nn.x) * float(-inward)
+					var ln := rng.randf_range(0.1, 0.2)
+					var tip := (p3 / sc + (tang * 0.7 + nn * 0.1 + Vector2(0, -0.35)).normalized() * ln) * sc
+					_hair_tips.append([p3 - nn * sc * 0.04 - tang * sc * 0.035, p3 - nn * sc * 0.04 + tang * sc * 0.035, tip])
+		# Faixa de brilho: um arco claro no alto do volume, onde a luz de cima bate de chapa.
+		for i4 in n_out:
+			var ang2 := outer_a[i4]
+			if ang2 > deg_to_rad(62.0) and ang2 < deg_to_rad(132.0):
+				var u3 := _hair_outer[i4] / sc
+				_hair_sheen.append(u3.normalized() * lerpf(1.0, outer_r[i4], 0.62) * sc)
+	# Cabelo solto pelas costas: fios descendo do alto até as pontas, por dentro da mecha.
+	if not _hair_hang.is_empty() and hair_len > 0.0:
+		var bot := 0.0
+		for q2 in _hair_hang:
+			bot = minf(bot, q2.y)
+		for k2 in 7:
+			var x0 := lerpf(-1.08, -0.42, (float(k2) + rng.randf_range(0.2, 0.8)) / 7.0) * sc.x
+			var y1 := lerpf(-0.45 * sc.y, bot, rng.randf_range(0.72, 0.92))
+			var bend := rng.randf_range(-0.05, 0.05) * (2.0 if tex >= 1 else 1.0)
+			var line2 := PackedVector2Array()
+			for s2 in 5:
+				var f := float(s2) / 4.0
+				line2.append(Vector2(x0 + bend * sin(f * PI * (1.5 if tex >= 1 else 1.0)) * sc.x - f * 0.04, lerpf(0.05 * sc.y, y1, f)))
+			_hang_flow.append([line2, rng.randf_range(-1.0, 1.0), 1.0])
 
 
 ## Cor por vértice em coordenadas da cabeça. A sombra na raiz e o brilho irregular
@@ -2267,6 +2389,8 @@ func _prep_head_shapes() -> void:
 	_hair_side = PackedVector2Array()
 	_hair_hang = PackedVector2Array()
 	_hair_skin = PackedVector2Array()
+	_hair_outer = PackedVector2Array()
+	_hair_edge = PackedVector2Array()
 	_hair_balls = []
 	_hair_strands = []
 	var hs := hair_shape
@@ -2308,6 +2432,7 @@ func _prep_head_shapes() -> void:
 			break
 		deg = minf(a1, deg + 8.0)
 	_hair_main = outer.duplicate()
+	_hair_outer = outer.duplicate()
 	var side_line := [Vector2(-0.5, -0.44), Vector2(-0.3, -0.12), Vector2(-0.15, 0.24), Vector2(0.06, 0.27), Vector2(0.12, 0.0), Vector2(0.24, 0.04), Vector2(0.33, 0.38), Vector2(0.6, 0.5 - 0.2 * front)]
 	if ridge:
 		var d2 := a1
@@ -2316,6 +2441,7 @@ func _prep_head_shapes() -> void:
 			d2 -= 12.0
 	elif full:
 		_hair_main.append_array(PackedVector2Array(side_line))
+		_hair_edge = PackedVector2Array(side_line)
 	else:
 		_hair_main.append_array(PackedVector2Array([Vector2(-0.8, 0.42), Vector2(-0.3, 0.55), Vector2(0.3, 0.58), Vector2(0.62, 0.56)]))
 	if not full:
@@ -2362,6 +2488,58 @@ func _prep_head_shapes() -> void:
 				Vector2(-1.2, -0.8), Vector2(-1.1, -1.02), Vector2(-1.06, -0.7), Vector2(-1.04, -0.3), Vector2(-0.98, 0.1), Vector2(-0.86, 0.36)])
 
 
+## Cor de um fio: os claros pegam a luz (no cabelo preto viram o reflexo azulado), os escuros são a
+## sombra entre as mechas.
+static func _strand_col(hcol: Color, tone: float) -> Color:
+	if tone > 0.0:
+		var lit := hcol.lightened(0.2 + 0.16 * tone)
+		if hcol.get_luminance() < 0.2:
+			lit = lit.lerp(Color(0.55, 0.6, 0.68), 0.25)
+		return Color(lit, 0.28 + 0.2 * tone)
+	return Color(hcol.darkened(0.42), 0.3 - 0.18 * tone)
+
+
+## Mechas, cachos, pontas soltas e o brilho por cima do volume do cabelo.
+func _hair_detail(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color) -> void:
+	if _hair_edge.size() >= 4:
+		# Linha do cabelo esfumada: na nuca e em volta da orelha o cabelo afina até a pele, e na
+		# testa os fios da frente são ralos. Antes era um recorte seco, cara de capacete.
+		var e := T * _hair_edge
+		var below := T * Vector2(0.0, -1.2)
+		_soft(PackedVector2Array([e[0], e[1], e[2]]), Color(hcol, 0.42), r * 0.2, below)
+		_soft(PackedVector2Array([e[2], e[3], e[4]]), Color(hcol, 0.3), r * 0.12, below)
+		var face_side := T * Vector2(0.4, -0.4)
+		_soft(PackedVector2Array([e[e.size() - 3], e[e.size() - 2], e[e.size() - 1]]), Color(hcol, 0.3), r * 0.08, face_side)
+	for tf: Array in _hair_tuft:
+		var p: Vector2 = tf[0]
+		var rr := float(tf[1]) * r
+		var lt := clampf(0.5 + p.y * 0.45 + float(tf[2]) * 0.18, 0.0, 1.0)
+		var tc := hcol.darkened(0.22).lerp(hcol.lightened(0.12), lt)
+		var cp := T * p
+		_dot(cp, rr, tc)
+		if rr > 1.6:
+			_glow(cp + (Y * 0.5 + X * 0.2).normalized() * rr * 0.35, X.normalized() * rr * 0.55, Y.normalized() * rr * 0.4, Color(_strand_col(hcol, 0.6), 0.32 * lt), 8)
+	for fl: Array in _hair_flow:
+		var tone := float(fl[1])
+		_pl(T * (fl[0] as PackedVector2Array), _strand_col(hcol, tone), maxf(0.6, r * 0.032 * float(fl[2]) * (1.4 if float(fl[2]) < 1.0 else 1.0)))
+	for tp: Array in _hair_tips:
+		var a: Vector2 = T * (tp[0] as Vector2)
+		var b: Vector2 = T * (tp[1] as Vector2)
+		var c: Vector2 = T * (tp[2] as Vector2)
+		_push_flat(PackedVector2Array([a, b, c, c]), hcol.darkened(0.06))
+	if _hair_sheen.size() >= 2:
+		# Brilho difuso (manchas suaves em fila), não um traço: o traço lia como tiara ou fone.
+		var shc := hcol.lightened(0.4)
+		if hcol.get_luminance() < 0.2:
+			shc = shc.lerp(Color(0.6, 0.66, 0.76), 0.3)
+		var m := _hair_sheen.size()
+		for i in range(0, m, 2):
+			var p := _hair_sheen[i]
+			var tg := (_hair_sheen[mini(i + 1, m - 1)] - _hair_sheen[maxi(i - 1, 0)]).normalized()
+			var k := sin(PI * (float(i) + 0.5) / float(m))
+			_glow(T * p, (X * tg.x + Y * tg.y) * 0.2, (X * -tg.y + Y * tg.x) * 0.075, Color(shc, 0.2 * k), 8)
+
+
 func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	var c: Vector2 = j["head"]
 	var neck: Vector2 = j["neck"]
@@ -2388,10 +2566,20 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 			for n in hc.size():
 				hc[n] = hc[n].darkened(0.1)
 			_push(hanging, hc, _hang_uv)
+			# Fios descendo pelas costas, com o mesmo balanço da mecha.
+			for fl: Array in _hang_flow:
+				var src: PackedVector2Array = fl[0]
+				var ln2 := PackedVector2Array()
+				for q2 in src:
+					var fr2 := smoothstep(0.18, 1.5, 0.5 - q2.y) * smoothstep(0.2, 1.0, -q2.x)
+					ln2.append(T * q2 + X * lag * 0.52 * fr2 + Y * absf(lag) * 0.16 * fr2)
+				_pl(ln2, _strand_col(hcol, float(fl[1])), maxf(0.7, r * 0.035))
 	if _ol > 0.0:
 		_push_flat(T * _hp_ring, _ol_of(sk))
 		if not _main_tri.is_empty():
 			_push_flat(T * _main_ring, _ol_of(hcol))
+		for tf: Array in _hair_tuft:
+			_dot(T * (tf[0] as Vector2), float(tf[1]) * r + _ol, _ol_of(hcol))
 		for b: Array in _hair_balls:
 			_cdot(T * (b[0] as Vector2), float(b[1]) * r, hcol)
 		return
@@ -2433,6 +2621,7 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 	# Cabelo por cima do crânio, com um brilho no alto.
 	if not _main_tri.is_empty():
 		_push(T * _main_tri, _hair_colors, _scalp_uv)
+		_hair_detail(T, X, Y, r, hcol)
 	if not _skin_tri.is_empty():
 		_push_flat(T * _skin_tri, _tone(sk, 1.03))
 	for b: Array in _hair_balls:
