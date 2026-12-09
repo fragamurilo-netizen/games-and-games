@@ -80,8 +80,17 @@ var px := 0.0
 var guard := "mma"
 ## Pisca vermelho quando apanha.
 var flash := 0.0
-## "ref" veste o árbitro (camisa e calça escuras, sem luvas).
+## "ref" veste o árbitro (camisa e calça escuras, sem luvas); "ring" é a ring girl (top e
+## shortinho com as cores do evento, tênis, mãos de fora).
 var outfit := ""
+## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
+## anda (a ring girl desfilando).
+var step_k := 1.0
+## Cabeça por último (por cima do braço de cá): quem anda de braços erguidos não esconde o rosto
+## atrás do próprio braço.
+var head_last := false
+## Comprimento extra do cabelo solto atrás (em raios da cabeça): o da ring girl desce pelas costas.
+var hair_len := 0.0
 ## Mão de quem veste roupa (árbitro: luva de látex azul; técnico: a pele).
 var hand := Color("#8DB6DA")
 var shirt := Color("#16171B")
@@ -357,6 +366,70 @@ static func referee(rng: RandomNumberGenerator) -> Rig2D:
 	return r
 
 
+## Ring girl do intervalo (pedido do dono, 09/12): mulher adulta, bonita e atlética, de top curto,
+## shortinho e tênis nas cores do evento (o palco troca `shorts`/`trim` pela marca da casa), cabelo
+## longo solto e maquiagem de evento. Tudo sai de `rng`, que o palco semeia à parte para não mexer
+## nos sorteios da luta.
+static func ring_girl(rng: RandomNumberGenerator) -> Rig2D:
+	var r := Rig2D.new()
+	var eth: int = [FaceGen.E_LAT, FaceGen.E_LAT, FaceGen.E_EUR, FaceGen.E_MIX, FaceGen.E_MED, FaceGen.E_NOR, FaceGen.E_SLV, FaceGen.E_AFR, FaceGen.E_EAS][rng.randi() % 9]
+	var seed_v := rng.randi()
+	var age := rng.randi_range(22, 30)
+	var look := {"fem": 1, "mk": [2, 2, 3][rng.randi() % 3], "bu": rng.randf_range(0.6, 0.85), "ws": rng.randf_range(0.03, 0.18),
+		"hp": rng.randf_range(0.62, 0.9), "ms": rng.randf_range(0.36, 0.5), "bf": rng.randf_range(0.17, 0.21)}
+	var probe := FaceGen.features(seed_v, eth, age, look)
+	# Cabelo longo e solto (liso, ondulado ou cacheado conforme o fio dela).
+	var tex := int(probe.get("texture", 0))
+	var long_hair: Array = [8, 76, 142, 98, 210] if tex <= 1 else [32, 108, 151]
+	look["hs"] = long_hair[rng.randi() % long_hair.size()]
+	r.face = FaceGen.features(seed_v, eth, age, look)
+	var height := rng.randf_range(165.0, 176.0)
+	r.face["weight_kg"] = height - 108.0 + rng.randf_range(-2.0, 2.0)
+	r.skin = r.face["skin"]
+	r.hair = r.face.get("hair", Color("#2A1D16"))
+	r.beard = r.hair
+	r._read_face()
+	r.fem = true
+	r.bust = float(r.face.get("bust", 0.7))
+	r.waist = float(r.face.get("waist", 0.1))
+	r.hips = float(r.face.get("hips", 0.75))
+	r.surface_row = physique_row(r.face)
+	var anatomy: Dictionary = r.face["anatomy"]
+	var sk := AthleteAnatomy.measure(r.face, height, height * 1.0)
+	r.torso_length = sk.torso
+	r.neck_length = sk.neck
+	r.upper_arm = sk.upper_arm
+	r.forearm = sk.forearm
+	r.thigh_length = sk.thigh
+	r.shin_length = sk.shin
+	var vol: Dictionary = sk.volumes
+	r.arm_k = float(vol.arm) / 0.25
+	r.leg_k = float(vol.thigh) / 0.36
+	r.chest_k = float(vol.chest) / 0.85 * 0.95
+	r.belly = 0.0
+	r.hand_size = anatomy.hands
+	r.foot_size = anatomy.feet
+	r.height_k = height / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(sk.heads)
+	r.outfit = "ring"
+	r.kit_cut = "curto"
+	r.kit_stripe = false
+	r.kit_band = true
+	r.shorts = Color("#C8102E")
+	r.trim = Color("#F1F0EC")
+	r.hand = r.skin
+	r.step_k = 2.3
+	r.slide_max = 3.4
+	r.head_last = true
+	r.hair_len = rng.randf_range(1.6, 2.4)
+	r.dir = 1.0
+	# Lado da câmera: o peito fica aberto para o público enquanto ela anda.
+	r.southpaw = true
+	r.manner = {"tempo": 1.0, "bounce": 0.0, "sway": 0.0, "hands": 0.0, "habit": "", "every": 9.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
+	r.pose = {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0, "torso": -3.0, "head": -2.0, "na_s": 160.0, "na_e": 26.0, "fa_s": 152.0, "fa_e": 30.0,
+		"nl_h": 6.0, "nl_k": 3.0, "fl_h": -6.0, "fl_k": 4.0, "tw": 0.0}
+	return r
+
+
 ## Lado (n = near, f = far) do braço e da perna da frente. Ortodoxo olhando para a direita mostra o
 ## lado esquerdo para a câmera, então a frente é o near.
 func lead() -> String:
@@ -542,7 +615,7 @@ func step_feet(dt: float) -> void:
 		return
 	var moving := absf(vel) > 0.6
 	_frest = 0.0 if moving else _frest + dt
-	var thr := 0.16 if _frest > 0.22 else 0.5
+	var thr := (0.16 if _frest > 0.22 else 0.5) * step_k
 	var busy := 0.0
 	for sd: String in ["nl", "fl"]:
 		var home := float(fk[sd][0])
@@ -557,7 +630,7 @@ func step_feet(dt: float) -> void:
 			var dur := float(stp["dur"])
 			stp["t"] = float(stp["t"]) + dt / dur
 			var t := minf(1.0, float(stp["t"]))
-			var to := home + clampf(vel * dur * 0.6, -1.1, 1.1)
+			var to := home + clampf(vel * dur * 0.6, -1.1 * step_k, 1.1 * step_k)
 			feet[sd] = lerpf(float(stp["from"]), to, t * t * (3.0 - 2.0 * t))
 			feet_up[sd] = sin(t * PI) * float(stp["h"])
 			if t >= 1.0:
@@ -586,8 +659,8 @@ func step_feet(dt: float) -> void:
 	if pick != "":
 		var e := absf(float(fk[pick][0]) - float(feet[pick]))
 		var quick := clampf(absf(vel) / 9.0, 0.0, 1.0)
-		_fstep[pick] = {"from": float(feet[pick]), "t": 0.0, "dur": clampf(0.12 + 0.07 * e, 0.12, 0.25) * (1.0 - 0.35 * quick),
-			"h": clampf(0.06 + 0.2 * e, 0.08, 0.42)}
+		_fstep[pick] = {"from": float(feet[pick]), "t": 0.0, "dur": clampf(0.12 + 0.07 * e, 0.12, 0.25) * (1.0 - 0.35 * quick) * (1.0 + (step_k - 1.0) * 0.55),
+			"h": clampf(0.06 + 0.2 * e, 0.08, 0.42) * (1.0 if step_k <= 1.0 else 0.55)}
 
 
 ## Juntas em coordenadas do palco (pixels). `ground_y`: linha do chão; `U`: pixels por U. O ponto
@@ -1070,7 +1143,7 @@ static func _curve_at(tab: Array, t: float, col: int) -> float:
 
 
 func _prep() -> void:
-	var key := arm_k * 3.1 + leg_k * 5.3 + chest_k * 7.7 + belly * 11.0 + (100.0 if fem else 0.0) + (1000.0 if outfit == "ref" else 0.0) + float(tattoo) * 10000.0
+	var key := arm_k * 3.1 + leg_k * 5.3 + chest_k * 7.7 + belly * 11.0 + (100.0 if fem else 0.0) + (1000.0 if outfit == "ref" else (2000.0 if outfit == "ring" else 0.0)) + float(tattoo) * 10000.0
 	if fem:
 		key += bust * 13.0 + waist * 17.0 + hips * 19.0
 	if is_equal_approx(key, _ready_k):
@@ -1098,20 +1171,22 @@ func _prep() -> void:
 	for c: float in [0.38, 0.48]:
 		if not ys.has(c):
 			ys.append(c)
+	var ring := outfit == "ring"
 	if fem and not is_ref:
 		ys.append(2.19)
-		for c: float in [1.72, 1.9, 2.09, 1.0, 0.0]:
+		for c: float in [1.72, 1.9, 2.09, 1.0, 0.0] + ([1.64, 0.3] if ring else []):
 			if not ys.has(c):
 				ys.append(c)
 	ys.sort()
 	var zone := func(y: float) -> int:
-		if y <= 0.38:
+		# Ring girl: shortinho de cintura baixa e top curto (barriga de fora).
+		if y <= (0.3 if ring else 0.38):
 			return 0
-		if y <= 0.48:
+		if y <= (0.38 if ring else 0.48):
 			return 1
 		if is_ref:
 			return 4
-		if fem and y >= 1.5 and y <= 2.19:
+		if fem and y >= (1.64 if ring else 1.5) and y <= 2.19:
 			return 3
 		return 2
 	_tor_p = []
@@ -1544,12 +1619,16 @@ func _pass(j: Dictionary, layer: int) -> void:
 	_arm(j, "fa", sk, FAR, Uh)
 	_neck(j, sk, tn, Uh)
 	_torso(j, sk, tdir, tn, -turn, Uh)
-	_head(j, Uh, sk)
+	var late := head_last and layer == 0
+	if not late:
+		_head(j, Uh, sk)
 	if layer != 5:
 		_leg(j, "nl", hpo, sk, 1.0, Uh)
 		_shorts_leg(j, "nl", hpo, 1.0, Uh)
 	if layer == 0:
 		_arm(j, "na", sk, 1.0, Uh)
+	if late:
+		_head(j, Uh, sk)
 
 
 func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void:
@@ -1565,7 +1644,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var ink := Color(0.1, 0.12, 0.17)
 		for i in _tt.size():
 			var t := _tt[i]
-			if t > 0.35 and t < 1.15:
+			if t > 0.35 and t < 1.15 and outfit != "ring":
 				_fr[i] += Uh * 0.11 * flex * sin(PI * (t - 0.35) / 0.8)
 			if is_ref:
 				if t <= 0.75:
@@ -1602,6 +1681,15 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_cov(wr + fd * Uh * 0.17, fd * Uh * 0.22, fn * Uh * 0.13, 10, _tone(hand, dim))
 		return
 	Uh *= hand_size
+	if outfit == "ring":
+		# Mão de fora (segura a placa): palma, dedos juntos, polegar e unha pintada.
+		var hk := _tone(sk, dim)
+		_cov(wr + fd * Uh * 0.13, fd * Uh * 0.15, fn * Uh * 0.105, 10, hk)
+		_cov(wr + fd * Uh * 0.3 + fn * Uh * 0.01, fd * Uh * 0.11, fn * Uh * 0.08, 8, hk)
+		_cov(wr + fd * Uh * 0.12 + fn * Uh * 0.12, fd * Uh * 0.1, fn * Uh * 0.045, 8, _tone(sk, dim * 0.95))
+		if _ol <= 0.0:
+			_ov(wr + fd * Uh * 0.39 + fn * Uh * 0.02, fd * Uh * 0.035, fn * Uh * 0.05, 6, _tone(trim, dim))
+		return
 	# Luva de MMA: faixa do córner no punho, almofada nos nós dos dedos, dedos e polegar de fora.
 	var gc := glove.lerp(Color(0.42, 0.03, 0.03), clampf(glove_blood, 0.0, 0.8) * 0.6 if AppSettings.injuries == 0 else 0.0)
 	gc = _tone(gc, dim)
@@ -1634,7 +1722,7 @@ func sit_now() -> bool:
 
 ## Definição muscular: some com barriga, é mais leve nas mulheres e cresce com o braço forte.
 func _def() -> float:
-	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
+	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.55 if outfit == "ring" else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
 
 
 func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: float) -> void:
@@ -1652,8 +1740,10 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		f = Vector2(dir, 0)
 	var upv := Vector2(f.y, -f.x) * dir
 	var kw := (kn - an).normalized()
-	var fk := Uh * foot_size * (0.95 + 0.1 * leg_k) * (1.12 if is_ref else 1.0)
-	var fcol := Color(0.07, 0.07, 0.08) if is_ref else sk
+	var ring := outfit == "ring"
+	var fk := Uh * foot_size * (0.95 + 0.1 * leg_k) * (1.12 if is_ref else (1.06 if ring else 1.0))
+	# Calçado: sapato preto do árbitro, tênis branco da ring girl; lutador descalço.
+	var fcol := Color(0.07, 0.07, 0.08) if is_ref else (Color("#F1EFEA") if ring else sk)
 	var gy := float(j.get("gy", an.y))
 	var bone := an + kw * (ANKLE_H * fk)
 	var org := bone - upv * (ANKLE_H * fk)
@@ -1725,7 +1815,11 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_ov(_at(1.05, 0.15), along * (0.36 + 0.2 * leg_dmg), across * (0.2 + 0.08 * leg_dmg), 12, Color(0.78, 0.14, 0.12, da * 0.75))
 		if leg_dmg > 0.5:
 			_ov(_at(1.15, 0.25), along * 0.22, across * 0.13, 10, Color(0.42, 0.08, 0.2, (leg_dmg - 0.5) * _damage_alpha * 0.9 * (1.0 if near else 0.75)))
-	if _ol <= 0.0 and not is_ref:
+	if _ol <= 0.0 and ring:
+		# Sola e a faixa do tênis na cor do evento.
+		_ln(org + f * (-0.12 * fk) + upv * (0.02 * fk), org + f * (0.78 * fk) + upv * (0.02 * fk), _tone(trim, dim * 0.9), maxf(1.0, Uh * 0.04))
+		_ln(org + f * (0.05 * fk) + upv * (0.2 * fk), org + f * (0.4 * fk) + upv * (0.12 * fk), _tone(shorts, dim), maxf(1.0, Uh * 0.05))
+	if _ol <= 0.0 and not is_ref and not ring:
 		# Osso do tornozelo, luz no peito do pé e as divisas dos dedos.
 		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.5 * dim)
 		var tw := maxf(1.0, Uh * 0.02)
@@ -1755,7 +1849,10 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 	if not _load(side + "c"):
 		_begin()
 		var cut: Array = [[-0.14, 1.04, 0], [0.12, 1.1, 0], [0.45, 1.14, 0], [0.8, 1.2, 0], [0.9, 1.23, 0], [0.9, 1.23, 1], [0.98, 1.25, 1]]
-		if fem or kit_cut == "sunga":
+		if outfit == "ring":
+			# Shortinho da ring girl: cava alta, só cobre o quadril.
+			cut = [[-0.14, 1.03, 0], [0.08, 1.04, 0], [0.2, 1.05, 0], [0.2, 1.06, 1], [0.25, 1.06, 1]]
+		elif fem or kit_cut == "sunga":
 			# Shorts justo das lutadoras (e a sunga de quem veio da luta agarrada), até o alto da coxa
 			cut = [[-0.14, 1.03, 0], [0.12, 1.04, 0], [0.36, 1.05, 0], [0.52, 1.05, 0], [0.52, 1.06, 1], [0.6, 1.06, 1]]
 		elif kit_cut == "curto":
@@ -1773,7 +1870,7 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 			var pad := (0.012 if fem else 0.025) * Uh
 			_row(hip + seg * t, n, lerpf(fr[i], fr[i + 1], k) * g + pad, lerpf(bk[i], bk[i + 1], k) * g + pad, trim if int(row[2]) == 1 and kit_band else shorts, t)
 	_emit(side + "c", dim, 0.45 if dim >= 1.0 else 0.0, maxf(1.0, Uh * 0.03))
-	if _ol <= 0.0 and dim >= 1.0 and kit_stripe:
+	if _ol <= 0.0 and dim >= 1.0 and kit_stripe and outfit != "ring":
 		_ln(_at(-0.1, -0.12), _at(0.5 if fem or kit_cut != "medio" else 0.88, -0.15), Color(trim, 0.85), maxf(1.0, Uh * 0.09))
 	if _ol <= 0.0 and not fem and kit_cut != "sunga":
 		# Pano de verdade: dobras que saem da virilha e do joelho dobrado, luz no alto da coxa.
@@ -1837,11 +1934,25 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		# Botões e gola da camisa.
 		_ln(_at(2.5, 0.75), _at(0.55, 0.8), Color(shirt.lightened(0.16), 0.7), lw)
 		return
-	# Listra lateral do calção.
-	_ln(_at(0.36, -0.12), _at(-0.3, -0.12), Color(trim, 0.85), maxf(1.0, Uh * 0.09))
 	var def := _def()
 	var uc := 0.92 - 0.75 * open
-	if fem:
+	if outfit == "ring":
+		# Roupa de ring girl: alça fina, barra do top e cós na cor do detalhe, e a marca do evento
+		# (o losango claro) no peito e no quadril.
+		var band := Color(trim, 0.95)
+		var bw := maxf(1.0, Uh * 0.055)
+		_ln(_at(2.19, 0.38), _at(2.5, 0.18), _tone(shorts.darkened(0.15), 0.9), maxf(1.0, Uh * 0.06))
+		_ln(_at(2.19, -0.42), _at(2.5, -0.22), _tone(shorts.darkened(0.15), 0.9), maxf(1.0, Uh * 0.06))
+		_ln(_at(1.67, -0.98), _at(1.67, 0.98), band, bw)
+		_ln(_at(0.35, -0.98), _at(0.35, 0.98), band, bw)
+		var lc := _at(1.93, clampf(uc - 0.35, -0.6, 0.75))
+		_cquad(PackedVector2Array([lc + tdir * Uh * 0.11, lc + tn * Uh * 0.13, lc - tdir * Uh * 0.11, lc - tn * Uh * 0.13]), Color(trim, 0.9))
+		var lh := _at(0.17, clampf(uc - 0.2, -0.5, 0.8))
+		_cquad(PackedVector2Array([lh + tdir * Uh * 0.07, lh + tn * Uh * 0.09, lh - tdir * Uh * 0.07, lh - tn * Uh * 0.09]), Color(trim, 0.85))
+	else:
+		# Listra lateral do calção.
+		_ln(_at(0.36, -0.12), _at(-0.3, -0.12), Color(trim, 0.85), maxf(1.0, Uh * 0.09))
+	if fem and outfit != "ring":
 		# Alças do top.
 		var strap := _tone(shorts.darkened(0.15), 0.9)
 		_ln(_at(2.19, 0.4), _at(2.5, 0.15), strap, maxf(1.5, Uh * 0.09))
@@ -2175,7 +2286,16 @@ func _prep_head_shapes() -> void:
 		for d4: float in [150.0, 130.0, 110.0, 90.0, 70.0, 56.0]:
 			_hair_skin.append(_skull(d4) * 1.0)
 		_hair_skin.append_array(PackedVector2Array([Vector2(0.4, 0.52), Vector2(-0.1, 0.5), Vector2(-0.62, 0.42)]))
-	if back >= 0.2 and not bool(hs["strands"]):
+	if back >= 0.2 and not bool(hs["strands"]) and hair_len > 0.0:
+		# Cabelo longo solto: cai por trás do pescoço e pelas costas, abrindo um pouco e com as
+		# pontas desencontradas (mais curto por dentro, perto da nuca).
+		var L := hair_len
+		var wv := 0.08 if curly else 0.03
+		_hair_hang = PackedVector2Array([Vector2(-0.3, 0.35), Vector2(-1.0 - side, 0.2), Vector2(-1.16 - side * 0.5, -0.45),
+			Vector2(-1.22 - wv, -1.2 - L * 0.35), Vector2(-1.18 + wv, -1.0 - back - L * 0.7), Vector2(-1.08, -1.1 - back - L),
+			Vector2(-0.86, -1.02 - back - L * 0.93), Vector2(-0.66, -1.12 - back - L * 0.97), Vector2(-0.44, -0.98 - back - L * 0.86),
+			Vector2(-0.34, -0.7 - L * 0.55), Vector2(-0.28, -0.5), Vector2(-0.12, -0.3)])
+	elif back >= 0.2 and not bool(hs["strands"]):
 		_hair_hang = PackedVector2Array([Vector2(-0.3, 0.35), Vector2(-1.0 - side, 0.2), Vector2(-1.04 - side * 0.6, -0.25 - back * 0.55), Vector2(-0.8, -0.42 - back),
 			Vector2(-0.3, -0.4 - back * 0.85), Vector2(-0.1, -0.3)])
 	if bool(hs["strands"]):

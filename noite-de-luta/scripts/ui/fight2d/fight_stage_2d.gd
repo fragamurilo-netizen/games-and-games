@@ -502,6 +502,14 @@ var _medical_side := -1
 var coaches: Array = []
 var _bt := 0.0
 var _seated := [0.0, 0.0]
+## Ring girl do intervalo (pedido do dono, 09/12): depois que os dois sentam ela atravessa o
+## octógono pela frente com a placa do próximo round no alto, para no meio virada para o público e
+## sai pelo outro lado. A câmera fica nela por `GIRL_T` segundos; depois corta para os cantos.
+const GIRL_T := 5.2
+var girl: Rig2D = null
+var _girl_n := 2
+var _girl_live := false
+var _girl_cam := false
 ## Números do round que a placa do canto mostra: golpes certos e quedas de cada um.
 var _stat := [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
 ## Quadro de impacto do golpe enorme: ponto (em U), tempo que falta.
@@ -595,6 +603,15 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.plant = true
 		c.reset_feet()
 		coaches.append(c)
+	# Sorteio à parte: a ring girl não mexe no `_rng` do palco (torcida, técnicos, árbitro).
+	var gr := RandomNumberGenerator.new()
+	gr.seed = hash([fa.id, fb.id, "ring_girl"])
+	girl = Rig2D.ring_girl(gr)
+	girl.plant = true
+	girl.px = -(ARENA + 9.0)
+	girl.reset_feet()
+	_girl_live = false
+	_tint_girl()
 
 
 ## Produção visual acompanha a organização; nenhuma escolha consome RNG da carreira.
@@ -619,6 +636,15 @@ func apply_identity(ident: Dictionary) -> void:
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
 	_bake_key = Vector2.ZERO
+	_tint_girl()
+
+
+## Roupa da ring girl na cor da casa, com o detalhe claro (ou escuro, se a casa for clara).
+func _tint_girl() -> void:
+	if girl == null:
+		return
+	girl.shorts = _org
+	girl.trim = Color("#F1F0EC") if _org.get_luminance() < 0.55 else Color("#16171B")
 
 
 static func production_for(w: GameWorld, ev: FightEvent) -> int:
@@ -773,6 +799,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"fim_round":
 			_between = true
 			_bt = 0.0
+			_girl_n = int(b.get("n", 1)) + 1
 		"medico":
 			_medical_side = side
 		"clinch":
@@ -978,6 +1005,7 @@ func _process(delta: float) -> void:
 		_animate(dt)
 	_animate_ref(dt)
 	_animate_coaches(delta)
+	_animate_girl(delta)
 	_tick_trail(dt)
 	_director(delta)
 	_camera(delta)
@@ -1489,6 +1517,77 @@ func _animate_coaches(delta: float) -> void:
 		c.step_feet(delta)
 
 
+## Quanto do intervalo é da ring girl (0 quando o médico entra: aí a câmera é do atendimento).
+func _girl_span() -> float:
+	return GIRL_T if girl != null and _medical_side < 0 else 0.0
+
+
+## Onde ela está `t` segundos depois de entrar: vem desacelerando até o meio, para, e sai
+## acelerando para o outro lado (e continua andando para fora depois que a câmera corta).
+func _girl_x(t: float) -> float:
+	var s := _girl_side()
+	const RUN := 11.5
+	const V := 4.6
+	const BRAKE := 0.6
+	const T_STOP := 1.0
+	var t_in := RUN / V + BRAKE * 0.5
+	if t < t_in:
+		var d := V * minf(t, t_in - BRAKE)
+		var tau := t - (t_in - BRAKE)
+		if tau > 0.0:
+			d += V * (tau - tau * tau / (2.0 * BRAKE))
+		return s * (RUN - d)
+	t -= t_in + T_STOP
+	if t <= 0.0:
+		return 0.0
+	if t < BRAKE:
+		return -s * V * t * t / (2.0 * BRAKE)
+	return -s * V * (t - BRAKE * 0.5)
+
+
+## Lado por onde ela entra: alterna a cada intervalo.
+func _girl_side() -> float:
+	return -1.0 if _girl_n % 2 == 0 else 1.0
+
+
+func _animate_girl(delta: float) -> void:
+	if girl == null:
+		return
+	var gt := _bt - 0.8
+	var on := _corner_on() and _girl_span() > 0.0 and gt >= 0.0 and replay.is_empty()
+	if on and absf(_girl_x(gt)) > ARENA + 8.0:
+		on = false
+	if not on:
+		_girl_live = false
+		girl.px = -(ARENA + 9.0)
+		return
+	var x := _girl_x(gt)
+	var face := -_girl_side()
+	if not _girl_live:
+		# Entra já andando, de frente para o outro lado, o peito aberto para a câmera.
+		_girl_live = true
+		girl.px = x
+		girl.dir = face
+		girl.southpaw = face > 0.0
+		girl.pose = girl.pose.duplicate()
+		girl.reset_feet()
+	var vx := (x - girl.px) / maxf(0.0001, delta)
+	girl.px = x
+	var speed := clampf(absf(vx) / 6.0, 0.0, 1.0)
+	var ph := x * 1.35
+	# Parada no meio: vira o peito para o público, sobe a placa e joga o quadril.
+	var stop := 1.0 - smoothstep(0.08, 0.45, speed)
+	var p := {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0,
+		"torso": -3.0 - 3.0 * stop, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
+		# Placa no alto com os cotovelos abertos para os lados (de lado, um cotovelo fica na frente e o
+		# outro atrás, os antebraços em pé e as mãos nas laterais da placa).
+		"na_s": 138.0, "na_e": 42.0, "fa_s": 222.0, "fa_e": -42.0,
+		"nl_h": 6.0 + 6.0 * stop, "nl_k": 3.0, "fl_h": -6.0 + 4.0 * stop, "fl_k": 4.0 + 10.0 * stop,
+		"tw": 7.0 * speed * sin(ph) - 26.0 * stop, "hair_lag": -0.45 * speed + 0.1 * sin(ph * 2.0) + 0.12 * stop * sin(_rt * 3.0)}
+	girl.pose = Rig2D.blend(girl.pose, p, 1.0 - exp(-10.0 * delta))
+	girl.step_feet(delta)
+
+
 ## O intervalo no canto só acontece com a vista 2D na tela (a 3D lê as poses e segue como era).
 func _corner_on() -> bool:
 	return _between and not _ended and is_visible_in_tree()
@@ -1612,6 +1711,9 @@ func _draw_cage_cam(w: float, h: float) -> void:
 func _shot() -> Array:
 	if not replay.is_empty():
 		return [1.12, 0.06] if replay_take() == 0 else [1.32, 0.17]
+	if _girl_cam:
+		# A ring girl inteira, do tênis à placa.
+		return [1.3, 0.0]
 	if _focus >= 0:
 		if _intro_p() >= 0 and fposmod(_intro_p(), 0.22) < 0.14:
 			return [1.12, 0.0]
@@ -1658,13 +1760,19 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var h := size.y
 	if w < 10.0 or h < 10.0 or rigs.is_empty() or not is_visible_in_tree():
 		return
+	var girl_was := _girl_cam
+	_girl_cam = false
 	if _corner_on() and replay.is_empty():
-		# Intervalo: abre enquanto eles vão para os cantos, depois corta de um canto para o outro.
+		# Intervalo: abre enquanto eles vão para os cantos, fica na ring girl enquanto ela passa com a
+		# placa e depois corta de um canto para o outro.
 		_bt += delta
-		var want := _medical_side if _medical_side >= 0 else (-1 if _bt < 0.8 else int((_bt - 0.8) / 3.8) % 2)
+		var gs := _girl_span()
+		_girl_cam = _girl_live and gs > 0.0 and _bt >= 0.8 and _bt < 0.8 + gs
+		var want := _medical_side if _medical_side >= 0 else (-1 if _bt < 0.8 + gs else int((_bt - 0.8 - gs) / 3.8) % 2)
 		if want != _focus:
 			_focus = want
 			snap = snap or want >= 0
+		snap = snap or (_girl_cam and not girl_was)
 	# Num quadro alto (celular em pé) a escala vem da largura: sobra altura, e a câmera pode
 	# fechar mais (`tall`), até os lutadores encherem o palco.
 	var u0 := minf(h / 9.6, w / 12.5)
@@ -1674,8 +1782,16 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var x1 := -INF
 	var top := 0.0
 	var down := false
+	if _girl_cam:
+		var gj := girl.joints(0.0, 0.0, 1.0)
+		for k: String in ["hip", "head", "nl_toe", "fl_toe", "na_wr", "fa_wr"]:
+			var q: Vector2 = gj[k]
+			x0 = minf(x0, q.x)
+			x1 = maxf(x1, q.x)
+		# A placa fica acima das mãos.
+		top = maxf(-(gj["na_wr"] as Vector2).y, -(gj["fa_wr"] as Vector2).y) + 1.55
 	for i in 2:
-		if _focus >= 0 and i != _focus:
+		if _girl_cam or (_focus >= 0 and i != _focus):
 			continue
 		var r: Rig2D = rigs[i]
 		var j := r.joints(0.0, 0.0, 1.0)
@@ -1704,9 +1820,11 @@ func _camera(delta: float, snap: bool = false) -> void:
 		# No fim o quadro desce um pouco mais: cabem as luvas de quem comemora e quem está deitado.
 		slack = 0.06 if (_ended and replay.is_empty() and _ann > 0.0) else 0.0
 	var z := minf(float(shot[0]) * tall, (w / u0) / maxf(4.0, x1 - x0 + 3.4))
-	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), 1.0, 1.6 * tall)
+	# A ring girl de braços para cima com a placa é mais alta que o quadro do intervalo (o palco
+	# encolhe na tela do canto): só nela a câmera abre além do plano normal.
+	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), 0.7 if _girl_cam else 1.0, 1.6 * tall)
 	if AppSettings.reduce_motion:
-		z = 1.0
+		z = minf(z, 1.0) if _girl_cam else 1.0
 	var cx := (x0 + x1) * 0.5
 	if _focus >= 0:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
@@ -1723,7 +1841,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var half := w / u0 * 0.5 / _vz
 	var lim := maxf(0.0, ARENA + 1.0 - half)
 	var pan := 3.0
-	if _focus >= 0 or _intro_p() >= 0.0:
+	if _focus >= 0 or _intro_p() >= 0.0 or _girl_cam:
 		pan = 5.5
 	cx = clampf(cx, -lim, lim)
 	_cam = cx if snap else lerpf(_cam, cx, 1.0 - exp(-pan * delta))
@@ -3644,6 +3762,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 			rg.draw(_ci, ox, _ground + float(rg.pose.get("zz", 0.0)) * _U * 0.35, _U, 1 if i == layered else 0)
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(_ci, ox, _ground, _U, 2)
+	_draw_girl(ox, xf)
 	_draw_treatment(ox)
 	_draw_trail(ox)
 	_draw_fx(ox)
@@ -3673,6 +3792,8 @@ func _fx_params(ox: float) -> void:
 		var mid := 0.0
 		for r: Rig2D in rigs:
 			mid += r.px * 0.5
+		if _girl_cam:
+			mid = girl.px
 		var fp := _vo + Vector2(ox + mid * _U, _ground - _U * 3.2) * _vzd
 		g.set_shader_parameter("focus", Vector2(clampf(fp.x / w, 0.3, 0.7), clampf(fp.y / h, 0.35, 0.7)))
 		g.set_shader_parameter("time_s", _rt)
@@ -3870,6 +3991,39 @@ func _draw_bug(w: float, _h: float) -> void:
 	_ci.draw_texture_rect(_mark_w, Rect2(at, Vector2(bw, bh)), false, Color(1, 1, 1, a))
 
 
+## A ring girl na frente do octógono com a placa do round no alto. A placa vai por cima das mãos
+## (ela segura por trás, só os antebraços aparecem embaixo).
+func _draw_girl(ox: float, xf: Transform2D) -> void:
+	if girl == null or not _girl_live:
+		return
+	var seen := size.x / maxf(1.0, _U) * 0.5 + 4.0
+	if absf(girl.px - _cam) > seen:
+		return
+	girl.view = xf
+	girl.rim_light = RIM_LIGHT
+	girl.draw(_ci, ox, _ground, _U)
+	var j := girl.joints(ox, _ground, _U)
+	var a: Vector2 = j["na_wr"]
+	var b: Vector2 = j["fa_wr"]
+	var cw := maxf(_U * 2.3, absf(a.x - b.x) + _U * 0.7)
+	var ch := _U * 1.45
+	var c := (a + b) * 0.5 + Vector2(0.0, -_U * 0.47)
+	var r := Rect2(c - Vector2(cw, ch) * 0.5, Vector2(cw, ch))
+	var font := get_theme_default_font()
+	# Sombra, borda e faixa de cima na cor da casa (com a sigla), "ROUND" e o número grande.
+	_ci.draw_rect(Rect2(r.position + Vector2(_U * 0.08, _U * 0.1), r.size), Color(0, 0, 0, 0.35))
+	_ci.draw_rect(r, _org.darkened(0.15))
+	var inner := r.grow(-_U * 0.07)
+	_ci.draw_rect(inner, Color("#F4F2EC"))
+	var band := Rect2(inner.position, Vector2(inner.size.x, _U * 0.34))
+	_ci.draw_rect(band, _org)
+	var ink := Color("#F4F2EC") if _org.get_luminance() < 0.55 else Color("#16171B")
+	_ci.draw_string(font, Vector2(band.position.x, band.position.y + _U * 0.26), logo, HORIZONTAL_ALIGNMENT_CENTER, band.size.x, int(_U * 0.24), ink)
+	_ci.draw_string(font, Vector2(inner.position.x, inner.position.y + _U * 0.6), "ROUND", HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, int(_U * 0.24), Color("#1A1B20"))
+	var num := _org.darkened(0.1) if _org.get_luminance() > 0.08 and _org.get_luminance() < 0.75 else Color("#1A1B20")
+	_ci.draw_string(font, Vector2(inner.position.x, inner.end.y - _U * 0.1), str(_girl_n), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, int(_U * 0.66), num)
+
+
 ## Gelo na nuca e gaze sobre o corte; o dano clínico continua no motor.
 func _draw_treatment(ox: float) -> void:
 	if not _corner_on() or _bt < 1.7:
@@ -4011,7 +4165,7 @@ func _draw_plates(w: float, h: float) -> void:
 				tag += "  ·  “%s”" % String(info["nick"])
 			_plate(w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)), tag, String(info["name"]), String(info["sub"]))
 	elif _corner_on() and _focus >= 0 and replay.is_empty():
-		var t := fmod(_bt - 0.8, 3.8)
+		var t := fmod(_bt - 0.8 - _girl_span(), 3.8)
 		var stt: Dictionary = _stat[_focus]
 		_plate(w, h, _focus, smoothstep(0.7, 0.95, t) * (1.0 - smoothstep(3.5, 3.75, t)), "NO CANTO VERMELHO" if _focus == 0 else "NO CANTO AZUL",
 			String((_info[_focus] as Dictionary)["name"]), "No round:  %s   ·   %s" % [Fmt.plural(int(stt["g"]), "golpe certo", "golpes certos"), Fmt.plural(int(stt["q"]), "queda", "quedas")])

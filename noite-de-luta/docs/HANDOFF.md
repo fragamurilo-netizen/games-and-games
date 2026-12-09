@@ -1,5 +1,17 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 55 de 09/12/2026 — Noite de Luta 1.43.0 (versionCode 71): ring girls no intervalo
+
+**Pedido do dono.** "Faça as ring girls tbm, com corpos esculturais e bonitas de vdd". Mesma linha das lutadoras: mulheres adultas, bonitas e atléticas, de top e shortinho com a marca do evento, sem nudez. Parte da main 1.38.0 (que já tem a 1.36.0) com os retratos 1.39.0 (PR 97) juntados; 1.40 a 1.42 são de outras frentes.
+
+**Boneco** (`Rig2D.ring_girl(rng)`, `outfit = "ring"`). Rosto do `FaceGen` de mulher de 22 a 30 anos com maquiagem de evento (`mk` 2 ou 3), curvas sorteadas altas (`bu`, `hp`) e cintura fina (`ws`), músculo e gordura de quem treina; altura 165 a 176 cm e esqueleto do `AthleteAnatomy.measure`. Cabelo longo solto (liso, ondulado ou cacheado conforme o fio) que desce pelas costas (`hair_len`, novo, em raios da cabeça). Roupa: top curto com alça fina e barra clara, shortinho de cintura baixa (`_shorts_leg` com corte próprio), o losango da marca no peito e no quadril, tênis branco com faixa na cor da casa, mãos de fora. Definição muscular mais leve (`_def`) e sem o bíceps inchado do braço dobrado. `head_last`: a cabeça vai por cima do braço de cá (de braços erguidos o rosto não some atrás do braço).
+
+**Palco** (`fight_stage_2d.gd`). Criada no `setup` com sorteio próprio (`hash([fa.id, fb.id, "ring_girl"])`), sem mexer no `_rng` do palco; `_tint_girl` veste a cor da casa (`_org`, detalhe claro ou escuro). No intervalo (`_bt` de 0,8 em diante, nunca com o médico) ela entra por um lado (alterna a cada round), anda a 4,6 U/s, freia, para no meio um segundo (peito aberto para o público, quadril para o lado) e sai pelo outro lado. Passada de quem anda: `Rig2D.step_k` (1 = base de luta, inalterado; ela usa 2,3). A placa (`_draw_girl`) vai por cima das mãos: faixa na cor da casa com a sigla, "ROUND" e o número do próximo round (`_girl_n`, do lance `fim_round`). Câmera (`_girl_cam`) fica nela por `GIRL_T` = 5,2 s, de corpo inteiro (o palco do canto encolhe para metade da altura, então só nesse plano o zoom pode abrir até 0,7); depois corta para os cantos como antes, com as placas atrasadas do mesmo tempo.
+
+**Verificação.** `check_scripts` 279, 0 erros; `feet_scan` e `world_sim` (abaixo); `fight_strip --case=intervalo` em 780x430 (o tamanho do palco do canto) e `tools/ring_girl_sheet.gd`.
+
+**Falta.** Pedido seguinte do dono (1.43.1, código 72): corpos da luta 2D melhores (textura, sombra, modelagem, cabelos mais reais) para homens e mulheres, um técnico de verdade e um locutor de transmissão fictício (nome, visual e bordão próprios, nada de pessoa real).
+
 ## Rodada 54 de 09/12/2026 — Noite de Luta 1.38.0 (versionCode 66): modo claro e escuro e a coletiva caprichada
 
 **Pedido do dono** (depois da 1.35.0; feito sobre a 1.36.0 da rodada 52, que já junta a 1.34.0 e a 1.35.0): "Modo claro e escuro, com bom contraste ok?" e, com um print das respostas da coletiva, "Caprichar mais nestes textos também!". (O pedido de retratos da mesma mensagem foi para a frente dos retratos.)
@@ -12,6 +24,13 @@
 
 **Verificação.** `check_scripts` 278, 0 erros; capturas `page_shots_runner` e `menus_shots_runner` com `--escuro` e sem, em 780x1688 e 720x1280.
 
+## Rodada 53 de 09/12/2026 — Noite de Luta 1.39.0 (versionCode 67): retratos com cara de foto oficial de atleta
+
+**Pedido do dono.** "deixar os retratos mais proximo dos lutadores ali do UFC em questão de estética, iluminação, sombra e textura... Melhorar muito os cabelos e barbas também! e os rostos também!". Parte da 1.36.0 (PR 95, que já tem a interface da 1.35.0); 1.37.0 e 1.38.0 são de outras frentes. Cache 25.
+- **Revelação de foto:** `assets/portrait/photo_grade.gdshader` (lê a tela, `blend_disabled`, mantém o alfa): microcontraste nos meios-tons, curva em S, meios-tons um pouco dessaturados, sombra levemente fria, grão fino. Entra no SubViewport do cache (`Portraits.photo_grade(px)`, raio 0,6% do lado, menos forte nas miniaturas). As folhas de `tools/face_sheet.gd` aplicam a mesma revelação (`FS_RAW=1` mostra o desenho cru). O `BodyView` (corpo inteiro) não passa por ela.
+- **Luz de estúdio:** no rosto (`FaceShade`) a luz principal vem da frente e de cima (prato de beleza), o rosto cai para os lados e as duas barras de recorte ficam bem mais fortes; brilho de suor maior nos pontos altos. Recortes quase brancos (`RIM_RED`/`RIM_BLUE`, antes vermelho e azul de cartaz) e mais fortes no tronco, que também cai para os lados. Fundo de palco quase preto e neutro, com halo cinza atrás da cabeça.
+- **Pelos:** fios da barba mais numerosos e finos, cada um sumindo na ponta (`_r_polyline_colors`), e o lado da luz mais claro; pelos da sobrancelha também afinam na ponta. Textura de afro, puff e franja de fuzz mais fraca no cabelo escuro (virava purpurina cinza com o recorte). Esternocleidomastoide largo e macio (eram duas linhas claras no pescoço).
+Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semanas sem erro; o caminho real do cache (Portraits.want) testado com fundo transparente.
 ## Rodada 52 de 09/12/2026 — Noite de Luta 1.36.0 (versionCode 64): golpes reais por estilo, personalidade, trajetórias, histórias e apelidos, com a interface da 1.35.0
 
 **Pedido do dono.** "Better names and better system that create new fighters + better stories + more realistic fighters and 2d", "Mais golpes que existem na vida real e nao tem no jogo também", "Bem mais golpes reais", "Tem que refletir o MMA de verdade", "E os golpes de acordo com o estilo marcial do lutador né e bem mais apelidos" e "Better personality system too". No meio do trabalho: "Pode deixar só no portugues" (o texto novo desta versão não tem tradução nos seis catálogos). Esta versão é a 1.34.0 desta frente somada à 1.35.0 da frente de interface (PR 96, rodada 51), num APK só; temas refeitos com `tools/build_theme.gd` depois da junção.
