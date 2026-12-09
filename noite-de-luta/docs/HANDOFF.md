@@ -1,5 +1,32 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa)
+
+**Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
+
+**Save** (`scripts/autoload/game_manager.gd`).
+- Formato novo `user://carreira.sav`: linha 1 é o resumo em JSON (o menu lê só ela, como antes), linha 2 é `NDL1 <tamanho>` e o resto é o JSON do mundo compactado em zstd (`encode`, `decode`, estáticos). Um save de 26 semanas cai de 3,2 MB para 0,67 MB; o de 5 anos fica em 1,4 MB. O `carreira.json` das versões anteriores abre normalmente (`decode` reconhece os dois) e é apagado na primeira gravação nova; a cópia de segurança de outra versão vira `carreira_anterior.sav` (ou `.json`, se veio de um save antigo).
+- Gravação em segundo plano (`_write_async`): na thread principal ficam só o `to_dict` e a cópia funda (cerca de 260 ms num save de 5 anos, antes eram 675 ms com o texto e a escrita); o JSON, a compactação e a escrita no disco vão para o `WorkerThreadPool`. Toda gravação espera a anterior (`_wait_task`) e o jogo espera a gravação antes de fechar, pausar ou perder o foco (`flush`). Escrita num `.tmp` e troca do arquivo, como antes.
+- Exportar e importar carreira (Configurações): durante a carreira, "Exportar carreira"; no menu, "Exportar carreira" e "Importar carreira". Usa o seletor de arquivos do sistema (`DisplayServer.file_dialog_show`; no Android devolve um `content://` que o `FileAccess` lê); sem ele, grava e procura em Documentos/NoiteDeLuta. Importar transforma a carreira do aparelho em cópia de segurança antes de trocar.
+- Android: `package/retain_data_on_uninstall=true` (o sistema oferece manter os dados ao desinstalar) e `user_data_backup/allow=true` (o backup do Google leva o `user://`). Para caber no limite de 25 MB do backup, os retratos saíram do `user://`: no Android ficam em `OS.get_cache_dir()/retratos` (`Portraits.DIR`, a pasta velha é apagada uma vez).
+
+**Painel de medição** (`scripts/ui/components/perf_panel.gd`, classe `PerfPanel`; Configurações › Tela › "Painel de medição", `AppSettings.perf_panel`). Mostra no alto da tela quadros por segundo, memória, a última tela aberta e quanto ela levou (`BaseScreen.on_show` mede o `refresh`), o tempo da última semana, do save (parte na thread principal + parte em segundo plano), o tamanho do save e o tempo de abrir a carreira. Um toque copia um relatório com versão, aparelho, CPU, GPU e tela para colar numa conversa.
+
+**Verificação automática** (`.github/workflows/verificar-noite-de-luta.yml`, em cada PR e push na `main` que mexa no jogo, cerca de 5 minutos): `check_scripts`, `fight_soak` (60 por categoria), `world_sim` 52 semanas nos dois papéis, `feet_scan`, os saves de `tests/saves/` e a impressão digital do mundo (só aviso), mais o resumo das traduções. `tools/ci_run.sh` falha quando aparece `SCRIPT ERROR` ou `ERROR:` no meio da saída (o Godot sai com código 0 nesses casos).
+- `tests/saves/`: saves de 26 semanas da 1.23.1 (empresário e presidente), no formato do aparelho, em `.gz`. `tools/release_compat_probe.gd` agora lê qualquer formato (aparelho antigo, `.sav`, JSON puro, `.gz`), confere que nada muda ao abrir, passa pelo formato novo e avança 4 semanas.
+- `tools/world_fingerprint.gd`: 26 semanas com a semente 2027 resumidas num código (`tests/mundo_26sem.txt`). Muda quando a simulação muda; se foi de propósito, `--write`.
+
+**APK** (`.github/workflows/apk-noite-de-luta.yml`). Uma Action só para todas as versões: quando a versão muda na `main`, gera o APK e publica a Release `noite-de-luta-v<versão>` no GitHub. Com os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, exporta em release com a chave fixa (instala por cima, a carreira fica); sem eles, chave de debug e Release marcada como prévia. Uma chave nova ficou nos arquivos do projeto, em `noite-de-luta-chave/` (fora do git, com um LEIA.md); se a chave estável da 1.32.0 ainda existir, ela pode ir nos segredos no lugar desta.
+
+**Texto novo** nos seis idiomas (19 chaves). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 275 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+
+**Falta.**
+1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
+2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
+3. Próximas etapas do roteiro: rotina com resposta padrão, "Adiantar até a próxima luta" com resumo, "por que ganhou ou perdeu" no resultado; depois plano de luta como leitura do adversário, ofertas com dilema e contraproposta, cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo
 
 **Pedido do dono.** "Resolve tudo e siga o handoff do colega + melhorar os menus + melhorar muito luta 2d"; "E lutas ainda começam muito para serem agendadas no inicio do jogo"; sobre a rodada 44 do corpo: "Aqui tem que evoluir DE VERDADE, TIPO MUITO, e a Luta 2d também MUITO MAIS REALISTA, animações, gráficos, texturas, movimentos, sombras, iluminação"; "cortes de camera tbm... socos e chutes que encaixam melhor, jogo de chão mais realista, luta na grade mais realista, danos mais realistas, texturas melhores"; "Quando está no UFC, abertura e transmissão igual o UFC"; "Dps que terminar tudo quero o apk novo consolidado".

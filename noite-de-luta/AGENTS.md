@@ -49,6 +49,20 @@ godot --headless --path . --script res://tools/fight_soak.gd -- --n=100 --seed=7
 python3 tools/i18n_check.py --list                                   # texto sem tradução nos seis idiomas
 ```
 
+A Action `verificar-noite-de-luta.yml` roda isso tudo em cada PR e em cada push na `main` (mais
+`feet_scan`, os saves antigos e a impressão digital do mundo) e falha em erro de script
+(`tools/ci_run.sh` procura `SCRIPT ERROR` no meio da saída, já que o Godot sai com código 0).
+
+- **Saves antigos** (`tests/saves/`, pasta fora da exportação): cada arquivo é um save de verdade
+  de uma versão anterior, em `.gz`. `tools/release_compat_probe.gd -- --in=res://tests/saves/X`
+  abre, confere que nada mudou, avança 4 semanas e regrava. Mudou o formato do save ou as chaves de
+  `to_dict`? Junte um save da versão de antes (`tools/save_dump.gd` no commit anterior, com a linha
+  de resumo na frente) e não apague os que já estão lá.
+- **Impressão digital do mundo** (`tools/world_fingerprint.gd`, referência em
+  `tests/mundo_26sem.txt`): 26 semanas com a semente 2027 resumidas num código. Mudou de propósito
+  o resultado da simulação? Rode com `--write` e junte o arquivo ao PR. Na Action, diferença é só
+  aviso.
+
 Conforme a área:
 - Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;
   `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`). Os shaders da
@@ -92,8 +106,20 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 ## Entrega
 
 - Commits e PRs em pt-BR, dizendo o que mudou para quem joga.
-- APK: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a). Para
-  exportar: modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com
-  `build-tools;34.0.0` e uma chave. A chave de teste do dono não está no git; sem ela, use
-  `--export-debug` com a chave de debug. O APK vai para `build/` (ignorado pelo git).
+- APK do dono: sai da `main` pela Action `apk-noite-de-luta.yml`, que roda sozinha quando a versão
+  muda no `project.godot` e publica a Release `noite-de-luta-v<versão>` com o APK. Ela assina com a
+  chave fixa dos segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS` (a chave
+  mora fora do git, nos arquivos do projeto); sem eles, sai com chave de debug e a Release fica como
+  prévia. APK de um branch antes do PR: rode a mesma Action à mão nesse branch (sai só como
+  artefato). Não precisa mais de uma Action por versão.
+- Exportar à mão: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a).
+  Modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com `build-tools;34.0.0` e
+  uma chave (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` para `--export-release`;
+  sem chave, `--export-debug`). O APK vai para `build/` (ignorado pelo git).
+- Save (`GameManager`): `user://carreira.sav`, uma linha de resumo em JSON (o menu lê só ela),
+  uma linha `NDL1 <tamanho>` e o JSON do mundo compactado em zstd. A semana grava em segundo plano
+  (`_write_async`: só o `to_dict` e a cópia ficam na thread principal). O `carreira.json` das
+  versões até a 1.32 ainda abre e some na primeira gravação. Exportar e importar carreira ficam nas
+  Configurações; o Android também faz backup do `user://` (os retratos ficam na pasta de cache do
+  sistema, fora do backup).
 - Nada foi testado num celular de verdade até hoje; diga isso ao entregar.

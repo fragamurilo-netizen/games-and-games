@@ -5,7 +5,7 @@ extends Node
 ## avisam que há o que salvar (`save_now`); o arquivo é escrito de fato quando o jogador fica
 ## alguns segundos sem tocar na tela, na virada da semana e quando o app sai de cena.
 ##
-## Desde a 1.24 o save é `carreira.sav`: a primeira linha é o resumo para o menu (JSON), a
+## Desde a 1.33 o save é `carreira.sav`: a primeira linha é o resumo para o menu (JSON), a
 ## segunda é `NDL1 <tamanho>` e o resto é o mundo em JSON comprimido com zstd (cerca de um
 ## quinto do tamanho). Na linha principal só se monta o dicionário e uma cópia dele; o texto,
 ## a compressão e a escrita vão para outra thread (`_write_async`). Ao pausar ou fechar o app
@@ -15,7 +15,7 @@ extends Node
 signal world_changed
 
 const SAVE_PATH := "user://carreira.sav"
-## Save das versões até a 1.23 (JSON puro, mesma primeira linha de resumo).
+## Save das versões até a 1.32 (JSON puro, mesma primeira linha de resumo).
 const LEGACY_PATH := "user://carreira.json"
 ## Cópia do save como ele estava antes de ser aberto por uma versão diferente do jogo (ou antes
 ## de importar outra carreira). Segue o formato do arquivo copiado.
@@ -116,7 +116,7 @@ static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(LEGACY_PATH)
 
 
-## O arquivo do save que vale: o novo, ou o JSON de antes da 1.24.
+## O arquivo do save que vale: o novo, ou o JSON de antes da 1.33.
 static func save_path() -> String:
 	return SAVE_PATH if FileAccess.file_exists(SAVE_PATH) or not FileAccess.file_exists(LEGACY_PATH) else LEGACY_PATH
 

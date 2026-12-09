@@ -2,7 +2,7 @@ extends SceneTree
 ## Confere que carregar uma carreira antiga não troca atletas, contratos, placares ou sorteio, que
 ## ela segue andando por algumas semanas e que passa pelo formato de save atual sem perder nada.
 ## godot --headless --path . --script res://tools/release_compat_probe.gd -- --in=SAVE [--weeks=4]
-## SAVE pode ser o arquivo do aparelho (carreira.json até a 1.23, carreira.sav a partir da 1.24),
+## SAVE pode ser o arquivo do aparelho (carreira.json até a 1.32, carreira.sav a partir da 1.33),
 ## um JSON puro (tools/save_dump.gd) ou qualquer um deles em .gz (os saves de tests/saves).
 
 const GM := preload("res://scripts/autoload/game_manager.gd")
