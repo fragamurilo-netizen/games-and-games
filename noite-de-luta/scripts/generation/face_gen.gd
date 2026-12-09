@@ -502,6 +502,8 @@ const BEARDS: Array[String] = [
 	# 158+ (1.15)
 	"Cheia com bigode grosso", "Curta com bochecha baixa", "Média com contorno arredondado", "Cavanhaque largo com bigode",
 	"Cheia aparada rente",
+	# 163+ (1.28.1): a barba do Daguestão e da Chechênia, cheia e escura com o buço raspado
+	"Cheia do Cáucaso sem bigode", "Cheia do Cáucaso com bigode aparado",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -753,6 +755,8 @@ const BEARD_PARTS: Array = [
 	{"ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.08, "ln": 0.17, "op": 0.9, "sh": 0.2, "pt": 0.0, "tx": 1, "rd": 0.6, "cl": 1.0, "hw": 0.25}, # média arredondada
 	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "ci": 1.0, "cnw": 1.35, "nk": 0.0, "ln": 0.05, "op": 0.88, "sh": 0.5, "pt": 0.0, "tx": 1}, # cavanhaque largo com bigode
 	{"ch": 0.22, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.04, "ln": 0.025, "op": 0.8, "sh": 0.7, "pt": 0.0, "tx": 1, "cl": 1.0}, # cheia aparada rente
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 1.0, "nk": 0.2, "ln": 0.11, "op": 0.97, "sh": 0.25, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.0, "hw": 0.9, "cnw": 1.45}, # cáucaso sem bigode
+	{"ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 5, "so": 1.0, "nk": 0.2, "ln": 0.1, "op": 0.96, "sh": 0.25, "pt": 0.0, "tx": 1, "cl": 1.0, "rd": 1.0, "hw": 0.9, "cnw": 1.45}, # cáucaso com bigode aparado
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140]
@@ -766,7 +770,7 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.5, 0.5, 0.4, 0.55, 0.6, 0.65, 0.6, 0.55, 0.5, 0.1, 0.55, 0.85, 0.7, 0.25, 0.45, 0.3, 0.9,
 	0.8, 0.6, 0.85, 0.45, 0.62, 0.45, 0.5, 0.5, 0.3, 0.42, 0.55, 0.5, 0.6, 0.5, 0.55, 0.85, 0.8, 0.78, 0.65, 0.8,
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
-	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6]
+	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6, 0.6, 0.6]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -777,7 +781,7 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.9, 0.8, 0.5, 0.5, 1.2, 1.0, 0.2, 1.2, 0.5, 2.0, 0.2, 0.3, 0.6, 0.9, 0.1, 1.0, 0.25,
 	0.6, 1.0, 0.25, 0.4, 0.6, 0.5, 0.5, 0.2, 0.3, 0.08, 0.08, 0.06, 0.1, 0.1, 0.05, 0.04, 0.3, 0.3, 0.6, 0.2,
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
-	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1]
+	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1, 0.12, 0.12]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1636,6 +1640,7 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	_individuality(f, seed_value)
 	_pleasant(f)
 	_proportion_floor(f)
+	_regional(f, seed_value, look)
 	f["fem"] = int(look.get("fem", 0)) == 1
 	if f["fem"]:
 		_apply_female(f, seed_value, age, look)
@@ -1648,6 +1653,79 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	VisualIdentity.apply(f, seed_value, age, look)
 	_morphology(f, seed_value, look)
 	return f
+
+
+## Traços de origem pela cultura do lutador (`look.cu`), por cima da etnia (1.28.1). A etnia
+## "Cáucaso" junta turcos, georgianos, iranianos, daguestaneses e chechenos; quem é do Daguestão e
+## da Chechênia tem uma cara própria: cabelo e barba bem escuros, sobrancelha grossa e reta, nariz
+## alto e marcado, olho escuro na grande maioria. No leste asiático o cabelo é preto quase sempre,
+## a sobrancelha é reta, a pálpebra é lisa na maioria, o nariz é baixo e as maçãs largas.
+## Sorteio à parte: o resto do rosto não muda. O que veio do editor (`hc`, `ey`) é respeitado.
+const CAUCASUS_CU := ["dag", "chech", "cauc", "az"]
+const EAST_ASIA_CU := ["jp", "kr", "cn", "mn"]
+
+static func _regional(f: Dictionary, seed_value: int, look: Dictionary) -> void:
+	var cus := String(look.get("cu", "")).split("+")
+	var cauc := false
+	var asia := false
+	for c: String in cus:
+		cauc = cauc or c in CAUCASUS_CU
+		asia = asia or c in EAST_ASIA_CU
+	if not cauc and not asia:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "regiao"])
+	var fem := int(look.get("fem", 0)) == 1
+	var hc: int = f["hair_i"]
+	var style: int = f["style"]
+	var gray: float = f.get("gray", 0.0)
+	var free_hair := not look.has("hc") and not hc in DYED and hc != HC_TIPS and not STYLE_DYE_COLOR.has(style) and not STYLE_DYE.has(style)
+	if free_hair:
+		var nh: int = RngUtil.weighted_index(r, [6.0, 1.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6] if cauc else [6.0, 0.9, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5])
+		if asia and not fem and int(f["age"]) < 30 and r.randf() < 0.08:
+			nh = 3 # castanho de tinta, comum entre os jovens no Japão e na Coreia
+		f["hair_i"] = nh
+		var hair := HAIR_COLORS[nh].lerp(Color.from_hsv(r.randf_range(0.02, 0.08), 0.45, HAIR_COLORS[nh].v), r.randf_range(0.0, 0.1))
+		f["hair"] = hair.lerp(Color("#C8C5C0"), gray * 0.72)
+		var nat := 1 if nh == 3 else nh
+		var bc := HAIR_COLORS[nat].darkened(0.06)
+		if cauc and r.randf() < 0.07:
+			bc = bc.lerp(HAIR_COLORS[6], 0.3) # barba puxando ao ruivo, que aparece por lá
+		f["beard_col"] = bc.lerp(Color("#D2CFCA"), clampf(gray * 1.15, 0.0, 0.92))
+		f["brow_nat"] = bc
+		f["brow_col"] = bc.lerp(Color("#D2CFCA"), clampf(gray * 0.4 - 0.08, 0.0, 0.4))
+		f["shadow"] = maxf(float(f["shadow"]), float(f["beard_cap"]) * 0.3) if cauc else float(f["shadow"])
+	if not look.has("ey"):
+		var light := r.randf() < (0.12 if cauc else 0.0)
+		var ei: int = [3, 5, 8, 11][r.randi_range(0, 3)] if light else RngUtil.weighted_index(r, [4.0, 2.0, 0.2, 0, 0, 0, 2.5 if asia else 0.8, 0.0, 0.4])
+		var ec := EYE_COLORS[ei]
+		f["eye_i"] = ei
+		f["eye"] = Color.from_hsv(ec.h, clampf(ec.s * r.randf_range(0.9, 1.1), 0.0, 1.0), clampf(ec.v * r.randf_range(0.9, 1.08), 0.0, 1.0))
+		if not light:
+			f["eye_ring"] = 0.0
+	if cauc:
+		# Sobrancelha cheia, baixa e reta; nariz alto e comprido (muitos aquilinos); osso da testa forte
+		f["brow_t"] = float(f["brow_t"]) * r.randf_range(1.15, 1.35) * (0.8 if fem else 1.0)
+		f["brow_dens"] = maxf(float(f["brow_dens"]), r.randf_range(0.85, 1.0))
+		f["brow_bold"] = r.randf_range(0.6, 1.0) * (0.5 if fem else 1.0)
+		f["brow_arch"] = float(f["brow_arch"]) * 0.6
+		f["brow_gap"] = float(f["brow_gap"]) * 0.88
+		f["bridge"] = clampf(float(f["bridge"]) * r.randf_range(1.08, 1.25), 0.2, 1.4)
+		f["aquiline"] = bool(f["aquiline"]) or r.randf() < 0.4
+		f["nose_len"] = float(f["nose_len"]) * r.randf_range(1.03, 1.1)
+		f["ridge"] = float(f["ridge"]) * 1.12
+		f["deep"] = float(f["deep"]) * 1.1
+	else:
+		f["brow_arch"] = float(f["brow_arch"]) * 0.4
+		f["brow_bold"] = r.randf_range(0.2, 0.6) * (0.5 if fem else 1.0)
+		f["brow_tilt"] = float(f["brow_tilt"]) * 0.6 + 0.008
+		if not bool(f["monolid"]) and r.randf() < 0.4:
+			f["monolid"] = true
+		if r.randf() < 0.65:
+			f["epicanthic"] = maxf(float(f.get("epicanthic", 0.0)), r.randf_range(0.45, 0.85))
+		f["bridge"] = clampf(float(f["bridge"]) * 0.85, 0.2, 1.4)
+		f["cheekbone"] = float(f["cheekbone"]) * 1.06
+		f["aquiline"] = false
 
 
 ## Proporção média largura/altura do rosto por origem (1.27): rostos largos e de maçã alta no
@@ -3075,7 +3153,7 @@ static func _beard_realism() -> PackedFloat32Array:
 	plain.append_array([152])
 	beards.append_array([149, 151, 154])
 	classic.append_array([150, 153, 155, 157])
-	beards.append_array([158, 159, 160, 162])
+	beards.append_array([158, 159, 160, 162, 163, 164])
 	classic.append_array([161])
 	for i in BEARDS.size():
 		if i in plain:

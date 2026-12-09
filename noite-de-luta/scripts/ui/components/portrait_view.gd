@@ -1569,7 +1569,8 @@ func _skin_px(p: Vector2, t: float, i: int) -> Color:
 	a = u / 0.2
 	b = (v - 0.9) / 0.08
 	blush += 0.2 * exp(-a * a - b * b)
-	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * k[11] * 0.18, 0.0, 0.3))
+	# 1.28.1: rubor mais contido (ficava com cara de blush nos homens de pele clara)
+	col = col.lerp(Color(0.8, 0.36, 0.32), clampf(blush * k[11] * (0.15 if bool(_f.get("fem", false)) else 0.1), 0.0, 0.2))
 	if k[30] > 0.0:
 		# Blush de maquiagem: na maçã do rosto, subindo na diagonal para a têmpora
 		a = ((au - 0.57) * 0.83 - (v - 0.2) * 0.55) / 0.21
@@ -1636,7 +1637,7 @@ func _skin_flat(u: float, v: float) -> Color:
 	col = col.lerp(Color(col.r * 1.02, col.g * 1.0, col.b * 0.9), 0.5 * exp(-a * a - b * b))
 	a = (au - 0.42) / 0.3
 	b = (v - 0.12) / 0.2
-	col = col.lerp(Color(col.r * 1.04, col.g * 0.93, col.b * 0.9), (0.55 - 0.3 * dark) * exp(-a * a - b * b))
+	col = col.lerp(Color(col.r * 1.03, col.g * 0.95, col.b * 0.92), (0.32 - 0.18 * dark) * exp(-a * a - b * b))
 	a = (au - _X) / 0.22
 	b = (v - (_E + 0.06)) / 0.1
 	col = col.lerp(Color(col.r * 0.9, col.g * 0.88, col.b * 0.92), 0.45 * exp(-a * a - b * b))
@@ -3561,7 +3562,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 	# Sobrancelha feita (mulheres): formato limpo, cauda fina, pelos alinhados e preenchida de lápis
 	var clean: float = float(f.get("brow_clean", 0.0))
 	var bfill: float = float(f.get("brow_fill", 0.0))
-	col = col.darkened(0.12 * bfill)
+	col = col.darkened(0.12 * bfill + 0.2 * float(f.get("brow_bold", 0.0)))
 	var slit_n := slit % 10
 	var slit_side := slit / 10
 	for sx: float in [-1.0, 1.0]:
@@ -3594,7 +3595,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			cuts.append(g.x)
 			cuts.append(g.y)
 		cuts.append(1.0)
-		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean
+		var base_a := 0.5 + (0.3 if _s < 90.0 else 0.0) + 0.3 * bfill + 0.08 * clean + 0.3 * float(f.get("brow_bold", 0.0))
 		for c in range(0, cuts.size(), 2):
 			var ta: float = cuts[c]
 			var tb: float = cuts[c + 1]
@@ -4515,6 +4516,10 @@ func _cap_alpha(p: Vector2, w: float) -> float:
 	var q := _uv(p)
 	var h := -q.y
 	var a: float = float(_hs("op", 1.0))
+	if String(_hs("tx", "")) == "dots" and a < 0.95:
+		# Máquina em cabelo preto: o pelo curto e grosso cobre mais o couro (no claro a mistura
+		# com a pele dava cabeça castanha em quem tem cabelo preto)
+		a = minf(0.95, a + 0.3 * (1.0 - clampf((_f["hair"] as Color).v * 2.0, 0.0, 1.0)))
 	match int(_hs("fd", 0)):
 		1:
 			a *= lerpf(0.5, 1.0, smoothstep(-0.05, 0.3, h))
