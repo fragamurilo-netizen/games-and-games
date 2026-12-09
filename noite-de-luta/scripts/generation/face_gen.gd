@@ -831,7 +831,8 @@ const EYE_SHAPES: Array[String] = ["Amendoado", "Grande", "Estreito", "Caído", 
 	"Amêndoa de arco interno alto", "Amêndoa de arco externo alto", "Pálpebra reta e canto aberto", "Pálpebra arredondada baixa",
 	"Olho longo de canto fino", "Olho curto de canto arredondado", "Prega alta com arco baixo", "Prega baixa com arco cheio",
 	"Canto interno profundo", "Canto externo alongado", "Pálpebra inferior cheia", "Pálpebra inferior plana",
-	"Íris ampla e pálpebra baixa", "Íris pequena e arco aberto", "Prega interna suave", "Olho profundo de arco assimétrico"]
+	"Íris ampla e pálpebra baixa", "Íris pequena e arco aberto", "Prega interna suave", "Olho profundo de arco assimétrico",
+	"Amendoado alongado de canto erguido", "Redondo e aberto", "Pálpebra única reta", "Encoberto e fundo", "Canto de fora caído", "Fresta estreita", "Grande de cílios cheios", "Afastado e puxado", "Próximo e fundo", "Arco alto no meio", "Pálpebra de baixo marcada", "Prega interna e canto aberto", "Olho saltado de branco à mostra", "Pequeno e vivo"]
 const EYE_SHAPE_W: Array[float] = [4.0, 1.2, 1.2, 0.8, 0.8, 0.8, 0.6, 0.6, 1.0, 0.5, 0.7, 0.5, 0.5, 0.6, 1.4, 0.9, 1.0, 0.8, 1.0, 0.7, 0.7, 1.2]
 const NOSE_TYPES: Array[String] = ["Reto", "Arrebitado", "Batatudo", "Aquilino", "Largo", "Fino", "Achatado", "Grego",
 	"Adunco", "Quebrado", "Pontudo", "Comprido", "Pequeno", "Narinas largas",
@@ -842,7 +843,8 @@ const NOSE_TYPES: Array[String] = ["Reto", "Arrebitado", "Batatudo", "Aquilino",
 	"Dorso reto e ponta dividida", "Ponta larga e asas estreitas", "Ponta estreita e asas arredondadas", "Columela aparente",
 	"Dorso estreito e base larga", "Dorso largo e ponta fina", "Ponta redonda projetada", "Narinas oblíquas",
 	"Asas baixas e ponta alta", "Asas altas e ponta baixa", "Dorso côncavo suave", "Dorso convexo suave",
-	"Ponta assimétrica suave", "Base curta arredondada", "Ponte alta e base compacta", "Ponte baixa e asas suaves"]
+	"Ponta assimétrica suave", "Base curta arredondada", "Ponte alta e base compacta", "Ponte baixa e asas suaves",
+	"Reto de ponta fina", "Batata larga", "Adunco marcado", "Achatado de ponte baixa", "Arrebitado curto", "Comprido de ponta caída", "Quebrado de lutador", "Asas largas e ponta curta", "Dorso alto e fino", "Ponta dupla larga", "Narinas redondas à mostra", "Base estreita e comprida", "Grego reto", "Carnudo de ponta caída"]
 const MOUTH_TYPES: Array[String] = ["Comum", "Lábio de cima fino", "Lábios cheios", "Boca larga", "Boca pequena",
 	"Lábio de baixo carnudo", "Cantos caídos", "Arco marcado", "Boca fina e reta", "Lábios grossos",
 	"Lábio de cima cheio", "Média carnuda", "Coração", "Estreita e cheia", "Larga e fina", "Lábio de baixo fino",
@@ -852,7 +854,8 @@ const MOUTH_TYPES: Array[String] = ["Comum", "Lábio de cima fino", "Lábios che
 	"Arco duplo com centro cheio", "Arco largo de filtro suave", "Lábio superior reto e inferior redondo", "Centro estreito e laterais cheias",
 	"Arco alto e lábio inferior fino", "Arco baixo e centro proeminente", "Lábios largos de cantos finos", "Lábios curtos arredondados",
 	"Superior cheio de arco suave", "Inferior cheio com sulco central", "Lábios de contorno arredondado", "Lábios finos de centro definido",
-	"Cantos baixos e arco largo", "Cantos altos e arco estreito", "Centro assimétrico suave", "Arco marcado de lobos separados"]
+	"Cantos baixos e arco largo", "Cantos altos e arco estreito", "Centro assimétrico suave", "Arco marcado de lobos separados",
+	"Carnuda de arco alto", "Fina e larga", "Superior fino e inferior cheio", "Superior proeminente", "Pequena e redonda", "Cantos para baixo", "Larga de arco plano", "Inferior com sulco", "Coração cheio", "Torta para um lado", "Larga e carnuda", "Filtro fundo", "Linha reta fina", "Lábio de baixo caído"]
 const BROW_TYPES: Array[String] = ["Comum", "Reta", "Arqueada", "Grossa", "Fina", "Caída", "Reta e grossa", "Rala",
 	"Angulosa", "Baixa e pesada", "Alta", "Desgrenhada",
 	"Curva suave", "Grossa arqueada", "Fina e reta", "Curta", "Longa", "Cheia e baixa", "Caída e grossa", "Pico suave",
@@ -1360,11 +1363,20 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 		_restore(f, eye0)
 		f["eye_shape"] = eye2
 		_eye_v2(f, eye2)
-	var eye3 := _anatomy_type(hash([seed_value, "es3"]), 30, ANATOMY_EYES.size(), int(f["eye_shape"]), look.has("es"))
-	if eye3 >= 30:
+	var eye4 := _anatomy_type4(hash([seed_value, "es4"]), EYE_V4, ANATOMY_EYES4.size(), int(f["eye_shape"]), look.has("es"))
+	# Pálpebra única só no leste e no centro da Ásia (um europeu com ela não parece europeu)
+	if eye4 == EYE_V4 + 2 and not look.has("es") and ETH_GROUP[e] not in [4, 10]:
+		eye4 = int(f["eye_shape"])
+	if eye4 >= EYE_V4:
 		_restore(f, eye0)
-		f["eye_shape"] = eye3
-		_traits(f, ANATOMY_EYES[eye3 - 30])
+		f["eye_shape"] = eye4
+		_traits(f, ANATOMY_EYES4[eye4 - EYE_V4])
+	else:
+		var eye3 := _anatomy_type(hash([seed_value, "es3"]), 30, ANATOMY_EYES.size(), int(f["eye_shape"]), look.has("es"))
+		if eye3 >= 30:
+			_restore(f, eye0)
+			f["eye_shape"] = eye3
+			_traits(f, ANATOMY_EYES[eye3 - 30])
 	f["fw"] = float(f["fw"]) * vrng.randf_range(0.95, 1.06)
 	f["fh"] = float(f["fh"]) * vrng.randf_range(0.965, 1.045)
 	f["nose_w"] = float(f["nose_w"]) * vrng.randf_range(0.88, 1.16)
@@ -1988,8 +2000,9 @@ static func _apply_female(f: Dictionary, seed_value: int, age: int, look: Dictio
 		f["hair"] = HAIR_COLORS[int(f["hair_i"])]
 	if float(f["gray"]) > 0.0 and not look.has("hc"):
 		var natural: Color = HAIR_COLORS[int(f["hair_i"]) if int(f["hair_i"]) != HC_TIPS else 0]
-		f["hair"] = (f["hair"] as Color).lerp(natural, 0.2)
-		f["gray"] = float(f["gray"]) * 0.78
+		# (1.28.5: quase todas pintam; o grisalho uniforme virava um cabelo cinza de peruca)
+		f["hair"] = (f["hair"] as Color).lerp(natural, 0.65)
+		f["gray"] = float(f["gray"]) * 0.4
 	# Sobrancelha feita e pintada: não fica grisalha
 	f["brow_col"] = f.get("brow_nat", f["beard_col"])
 	if not look.has("hs"):
@@ -2552,11 +2565,17 @@ static func _apply_shape(f: Dictionary, r: RandomNumberGenerator, look: Dictiona
 		_restore(f, nose0)
 		f["nose_type"] = nose2
 		_nose_v2(f, nose2)
-	var nose3 := _anatomy_type(hash([int(f["texture_seed"]), "ns3"]), 32, ANATOMY_NOSES.size(), int(f["nose_type"]), look.has("ns"))
-	if nose3 >= 32:
+	var nose4 := _anatomy_type4(hash([int(f["texture_seed"]), "ns4"]), NOSE_V4, ANATOMY_NOSES4.size(), int(f["nose_type"]), look.has("ns"))
+	if nose4 >= NOSE_V4:
 		_restore(f, nose0)
-		f["nose_type"] = nose3
-		_traits(f, ANATOMY_NOSES[nose3 - 32])
+		f["nose_type"] = nose4
+		_traits(f, ANATOMY_NOSES4[nose4 - NOSE_V4])
+	else:
+		var nose3 := _anatomy_type(hash([int(f["texture_seed"]), "ns3"]), 32, ANATOMY_NOSES.size(), int(f["nose_type"]), look.has("ns"))
+		if nose3 >= 32:
+			_restore(f, nose0)
+			f["nose_type"] = nose3
+			_traits(f, ANATOMY_NOSES[nose3 - 32])
 	var brow := RngUtil.weighted_index(r, [3.0, 2.0, 1.5, 1.2, 0.8, 0.6, 0.9, 0.7, 0.7, 0.7, 0.5, 0.5,
 		1.4, 0.9, 0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.6, 0.5])
 	if look.has("bw"):
@@ -2682,11 +2701,17 @@ static func _apply_shape(f: Dictionary, r: RandomNumberGenerator, look: Dictiona
 		_restore(f, mouth0)
 		f["mouth_type"] = mouth2
 		_mouth_v2(f, mouth2)
-	var mouth3 := _anatomy_type(hash([int(f["texture_seed"]), "mt3"]), 26, ANATOMY_MOUTHS.size(), int(f["mouth_type"]), look.has("mt"))
-	if mouth3 >= 26:
+	var mouth4 := _anatomy_type4(hash([int(f["texture_seed"]), "mt4"]), MOUTH_V4, ANATOMY_MOUTHS4.size(), int(f["mouth_type"]), look.has("mt"))
+	if mouth4 >= MOUTH_V4:
 		_restore(f, mouth0)
-		f["mouth_type"] = mouth3
-		_traits(f, ANATOMY_MOUTHS[mouth3 - 26])
+		f["mouth_type"] = mouth4
+		_traits(f, ANATOMY_MOUTHS4[mouth4 - MOUTH_V4])
+	else:
+		var mouth3 := _anatomy_type(hash([int(f["texture_seed"]), "mt3"]), 26, ANATOMY_MOUTHS.size(), int(f["mouth_type"]), look.has("mt"))
+		if mouth3 >= 26:
+			_restore(f, mouth0)
+			f["mouth_type"] = mouth3
+			_traits(f, ANATOMY_MOUTHS[mouth3 - 26])
 	# Orelhas
 	var ear := RngUtil.weighted_index(r, [5.0, 1.2, 0.8, 0.9, 1.0, 0.4, 0.15, 1.5, 0.8, 0.7, 1.0, 0.8])
 	if look.has("er"):
@@ -2848,6 +2873,69 @@ const ANATOMY_FACES: Array = [
 	{"fh": 1.05, "chin_width": 1.12, "jaw": 1.03},
 	{"fh": 0.97, "temple_width": 1.05, "cheek_w": 1.03, "fat": 1.08},
 ]
+
+
+## 1.28.5: mais olhos, narizes e bocas (índices 46+, 48+ e 42+), com sorteio próprio: quem
+## ficou num tipo antigo não muda, e cerca de um rosto em quatro pega um tipo novo.
+const EYE_V4 := 46
+const NOSE_V4 := 48
+const MOUTH_V4 := 42
+const ANATOMY_EYES4: Array = [
+	{"eye_w": 1.12, "eye_h": 0.86, "eye_tilt_add": 0.03, "eye_upper": 0.7, "eye_canthal": 0.18}, # Amendoado alongado de canto erguido
+	{"eye_h": 1.15, "eye_w": 0.95, "eye_upper": 0.98, "eye_lower": 0.9, "scleral": 0.15}, # Redondo e aberto
+	{"epicanthic": 0.9, "crease2": 0.0, "eye_h": 0.84, "eye_w": 1.06, "eye_upper": 1.05, "hooded": false}, # Pálpebra única reta
+	{"hooded": true, "lid": 0.3, "deep": 1.25, "eye_h": 0.9}, # Encoberto e fundo
+	{"eye_tilt_add": -0.035, "hood_outer": 0.32, "eye_upper": 0.85}, # Canto de fora caído
+	{"eye_h": 0.76, "eye_w": 1.04, "lid": 0.22, "eye_upper": 0.9}, # Fresta estreita
+	{"eye_h": 1.1, "lash_heavy": 0.9, "iris_scale": 1.05, "crease2": 0.6}, # Grande de cílios cheios
+	{"eye_dx_add": 0.02, "eye_tilt_add": 0.025, "eye_h": 0.9}, # Afastado e puxado
+	{"eye_dx_add": -0.018, "deep": 1.2, "eye_canthal": 0.22}, # Próximo e fundo
+	{"eye_upper": 1.25, "eye_lower": 1.25, "eye_h": 1.04}, # Arco alto no meio
+	{"under_line": 0.6, "eye_lower_depth": 0.5, "eye_lower": 0.85}, # Pálpebra de baixo marcada
+	{"epicanthic": 0.45, "eye_canthal": 0.3, "eye_tilt_add": 0.012, "eye_h": 0.92}, # Prega interna e canto aberto
+	{"bulge": 0.8, "scleral": 0.25, "eye_h": 1.08}, # Olho saltado de branco à mostra
+	{"eye_w": 0.88, "eye_h": 0.9, "iris_scale": 0.92, "eye_canthal": 0.1}, # Pequeno e vivo
+]
+const ANATOMY_NOSES4: Array = [
+	{"nose_tip_width": 0.78, "bridge_w": 0.85, "nose_w": 0.92, "bridge": 1.1}, # Reto de ponta fina
+	{"nose_bulb": 0.8, "nose_tip_width": 1.3, "nose_w": 1.12}, # Batata larga
+	{"nose_hook": 0.35, "aquiline": true, "nose_bump": 0.4, "nose_len": 1.08}, # Adunco marcado
+	{"bridge_low": 0.8, "nose_w": 1.18, "nose_tip_projection": 0.8, "nose_flare": 0.5}, # Achatado de ponte baixa
+	{"nose_up": 0.35, "nose_len": 0.88, "nose_tip_width": 0.95, "nose_columella": 1.0}, # Arrebitado curto
+	{"nose_len": 1.1, "nose_w": 0.88, "nose_hook": 0.15, "alar_height": -0.02}, # Comprido de ponta caída
+	{"nose_dx_t_add": 0.025, "nose_bump": 0.45, "bridge_w": 1.15, "nose_asym": 0.25}, # Quebrado de lutador
+	{"nose_flare": 0.55, "nose_w": 1.15, "nose_len": 0.94, "alar_round": 1.25}, # Asas largas e ponta curta
+	{"bridge": 1.3, "bridge_w": 0.82, "nose_tip_projection": 1.2}, # Dorso alto e fino
+	{"nose_tip_split": 1.0, "nose_tip_width": 1.2}, # Ponta dupla larga
+	{"nostril": 1.3, "nose_up": 0.22, "nostril_angle": 0.25}, # Narinas redondas à mostra
+	{"nose_w": 0.85, "nose_len": 1.06, "nose_pinch": 0.45}, # Base estreita e comprida
+	{"bridge": 1.15, "bridge_low": 0.0, "nose_bump": 0.0, "nose_tip_projection": 1.05, "nose_len": 1.04}, # Grego reto
+	{"nose_bulb": 0.6, "nose_hook": 0.2, "nose_tip_width": 1.15, "alar_height": -0.015}, # Carnudo de ponta caída
+]
+const ANATOMY_MOUTHS4: Array = [
+	{"lip_u": 1.2, "lip_l": 1.2, "bow": 1.3, "lip_tubercle": 0.5}, # Carnuda de arco alto
+	{"lip_u": 0.75, "lip_l": 0.8, "mouth_w": 1.1, "bow": 0.4}, # Fina e larga
+	{"lip_u": 0.75, "lip_l": 1.3, "lip_lower_curve": 0.8}, # Superior fino e inferior cheio
+	{"lip_u": 1.3, "lip_l": 0.9, "lip_tubercle": 0.4}, # Superior proeminente
+	{"mouth_w": 0.86, "lip_upper_curve": 0.8, "lip_lower_curve": 0.75, "lip_l": 1.1}, # Pequena e redonda
+	{"corner_add": -0.25, "bow": 0.8, "lip_l": 1.05}, # Cantos para baixo
+	{"bow": 0.2, "lip_upper_curve": 1.2, "mouth_w": 1.08}, # Larga de arco plano
+	{"lip_lower_groove": 0.7, "lip_l": 1.15}, # Inferior com sulco
+	{"bow": 1.5, "lip_lobes": 0.8, "lip_tubercle": 0.6, "mouth_w": 0.92}, # Coração cheio
+	{"lip_asym": 0.4, "lip_center_shift": 0.04, "corner_add": 0.08}, # Torta para um lado
+	{"mouth_w": 1.15, "lip_u": 1.15, "lip_l": 1.2}, # Larga e carnuda
+	{"philtrum": 0.9, "bow": 1.2, "lip_u": 0.95}, # Filtro fundo
+	{"lip_u": 0.7, "lip_l": 0.75, "bow": 0.15, "lip_lobes": 0.0}, # Linha reta fina
+	{"lip_l": 1.25, "lip_lower_curve": 0.7, "corner_add": -0.1}, # Lábio de baixo caído
+]
+
+
+static func _anatomy_type4(seed_h: int, first: int, count: int, current: int, chosen: bool) -> int:
+	if chosen:
+		return current
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_h
+	return first + r.randi_range(0, count - 1) if r.randf() < 0.25 else current
 
 
 static func _anatomy_type(seed_h: int, first: int, count: int, current: int, chosen: bool) -> int:

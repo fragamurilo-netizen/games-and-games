@@ -525,6 +525,11 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	var lift := PortraitView._shade(skin, 1.38)
 	var spec_c := Color(1.0, 0.98, 0.95)
 	var spec_k := 0.3 + 0.14 * dark_k
+	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
+	# em manchas no lado da luz e virava máscara marrom na sombra
+	var has_beard := int(pv._f["beard"]) != FaceGen.B_NONE
+	var b_dark: Color = pv._bcol.darkened(0.55)
+	var b_lift: Color = pv._bcol.lightened(0.08)
 	var mesh := KitGeom.grid_mesh(poly, _st)
 	var pts: PackedVector2Array = mesh[0]
 	var idx: PackedInt32Array = mesh[1]
@@ -547,9 +552,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			c_spec[i] = Color(1, 1, 1, clampf(_at(spc, q) * spec_k, 0.0, 0.6))
 			continue
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
-		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad)
-		c_lift[i] = Color(lift, clampf(vv / 0.4, 0.0, 0.7))
-		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6))
+		var bd := pv._beard_cover(px[i]) if has_beard else 0.0
+		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
+		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, 0.7) * (1.0 - 0.9 * bd))
+		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)
 	pv._r_tri(idx, px, c_spec)
