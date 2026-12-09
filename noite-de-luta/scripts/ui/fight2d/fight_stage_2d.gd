@@ -502,6 +502,19 @@ var _medical_side := -1
 var coaches: Array = []
 var _bt := 0.0
 var _seated := [0.0, 0.0]
+## Locutor oficial (pedido do dono, 09/12: "tipo o Bruce Buffer", mas personagem do jogo, com nome,
+## rosto e bordão próprios): abre a apresentação no meio do octógono, de smoking, com o bordão
+## "É NOITE DE LUTA!" e o giro, e depois anuncia cada lutador apontando para o canto dele.
+const ANN_NAME := "Dario Valença"
+const ANN_SEED := 731215
+const LOC_S := 3.6
+var _loc_t := 0.0
+var _loc_said := 0
+var _loc_cam := false
+var _intro_said := 0
+## Técnicos: nome e rosto do treinador da equipe (`Vida.head_coach`), sempre o mesmo de uma luta
+## para a outra; no intervalo cada um fala com o seu lutador (legenda) quando a câmera vai ao canto.
+var _coach_names := ["", ""]
 ## Ring girl do intervalo (pedido do dono, 09/12): depois que os dois sentam ela atravessa o
 ## octógono pela frente com a placa do próximo round no alto, para no meio virada para o público e
 ## sai pelo outro lado. A câmera fica nela por `GIRL_T` segundos; depois corta para os cantos.
@@ -577,11 +590,9 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	ref = Rig2D.referee(_rng)
 	ref.plant = true
 	announcer = Rig2D.referee(_rng)
-	announcer.shirt = Color("#1C2028")
-	announcer.shorts = Color("#12141A")
-	announcer.hand = announcer.skin
+	_dress_announcer()
 	announcer.pose = _relaxed(announcer)
-	announcer.pose.merge({"na_s": 76.0, "na_e": 125.0, "fa_s": 35.0, "fa_e": 70.0}, true)
+	announcer.pose.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 35.0, "na_e": 70.0}, true)
 	announcer.px = -3.0
 	doctor = Rig2D.referee(_rng)
 	doctor.shirt = Color("#DCE5E6")
@@ -602,6 +613,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.dir = 1.0 if i == 0 else -1.0
 		c.plant = true
 		c.reset_feet()
+		_dress_coach(c, w, [fa, fb][i], i)
 		coaches.append(c)
 	# Sorteio à parte: a ring girl não mexe no `_rng` do palco (torcida, técnicos, árbitro).
 	var gr := RandomNumberGenerator.new()
@@ -637,6 +649,59 @@ func apply_identity(ident: Dictionary) -> void:
 	_org2 = ident.get("c2", _org2)
 	_bake_key = Vector2.ZERO
 	_tint_girl()
+	if announcer != null:
+		announcer.trim = _org
+
+
+## O locutor oficial: mesmo rosto em toda luta (semente fixa), grisalho penteado para trás, bigode,
+## smoking com o lenço do bolso na cor da casa.
+func _dress_announcer() -> void:
+	var a := announcer
+	a.face = FaceGen.features(ANN_SEED, FaceGen.E_MED, 56, {"hs": 90, "hc": 9, "bd": FaceGen.B_MUSTACHE})
+	a.skin = a.face["skin"]
+	a.hair = a.face.get("hair", Color("#BDB8AE"))
+	a.beard = a.face.get("beard_col", a.hair)
+	a._read_face()
+	a.outfit = "suit"
+	a.shirt = Color("#17181D")
+	a.shorts = Color("#121318")
+	a.trim = _org
+	a.hand = a.skin
+	a.head_last = true
+	a.arm_k = 1.0
+	a.chest_k = 1.0
+	a.belly = 0.12
+
+
+## Técnico de cada canto: o treinador da equipe (nome fixo por equipe), com o rosto sorteado pelo
+## nome (o mesmo em todas as lutas), da mesma origem do lutador, e a polo nas cores da equipe.
+func _dress_coach(c: Rig2D, w: GameWorld, f: Fighter, i: int) -> void:
+	var t: Team = w.team(f.team_id) if w != null and f.team_id >= 0 else null
+	var nm := Vida.head_coach(w, t) if t != null else ""
+	_coach_names[i] = nm
+	c.outfit = "polo"
+	c.shorts = Color("#1E2027")
+	c.shirt = t.color1 if t != null else (rigs[i] as Rig2D).shorts
+	c.trim = t.color2 if t != null else Color("#F1F0EC")
+	if c.trim.get_luminance() > 0.0 and absf(c.trim.get_luminance() - c.shirt.get_luminance()) < 0.12:
+		c.trim = Color("#F1F0EC") if c.shirt.get_luminance() < 0.5 else Color("#16171B")
+	if nm != "":
+		var hv := hash([nm, "tecnico"])
+		var look := {}
+		var fem := false
+		if t != null and t.is_user:
+			for sd: Dictionary in t.staff:
+				if String(sd.get("name", "")) == nm:
+					fem = bool(sd.get("fem", false))
+		if fem:
+			look["fem"] = 1
+		c.face = FaceGen.features(hv, f.eth, 36 + absi(hv) % 24, look)
+		c.skin = c.face["skin"]
+		c.hair = c.face.get("hair", Color("#2A1D16"))
+		c.beard = c.face.get("beard_col", c.hair)
+		c._read_face()
+	c.hand = c.skin
+	c.belly = 0.1 + float(absi(hash([nm, "barriga"])) % 30) / 100.0
 
 
 ## Roupa da ring girl na cor da casa, com o detalhe claro (ou escuro, se a casa for clara).
@@ -709,6 +774,35 @@ func idle() -> bool:
 ## Apresentação em andamento: a tela segura o relógio do round até ela acabar.
 func holding() -> bool:
 	return _intro_p() >= 0.0
+
+
+## O locutor abrindo a noite no meio do octógono (antes da apresentação dos lutadores).
+func _loc_on() -> bool:
+	return not _act.is_empty() and float(_act.get("pre", 0.0)) > 0.0
+
+
+func _loc_tick(d: float) -> void:
+	_loc_t += d
+	if _loc_said == 0 and _loc_t > 0.05:
+		_loc_said = 1
+		var title := String(bug.get("title", ""))
+		_say("“Senhoras e senhores... esta luta vale o cinturão!”" if title.contains("CINTURÃO") else "“Senhoras e senhores... chegou a hora!”", 1.5)
+	elif _loc_said == 1 and _loc_t > 1.55:
+		_loc_said = 2
+		_say("“É NOITE DE LUTAAA!”", 1.9, true)
+
+
+## Na apresentação o locutor anuncia cada um quando a câmera chega no canto dele.
+func _intro_calls(p: float) -> void:
+	for i in 2:
+		var ep := (p - float(i) * 0.22) / 0.22
+		if ep < 0.3 or (_intro_said & (1 << i)) != 0:
+			continue
+		_intro_said |= 1 << i
+		var info: Dictionary = _info[i]
+		var nick := String(info["nick"])
+		var corner := "No canto vermelho" if i == 0 else "No canto azul"
+		_say("“%s... %s%s!”" % [corner, ("“%s”... " % nick) if nick != "" else "", String(info["name"])], 1.6)
 
 
 ## Progresso da apresentação do round 1 (0 a 1), ou -1 fora dela.
@@ -843,6 +937,11 @@ func _start(b: Dictionary) -> void:
 				# Apresentação: cada um no seu canto, a câmera passa pelos dois, eles vêm ao centro.
 				_act["dur"] = INTRO_S
 				_act["intro"] = true
+				# Antes de tudo, o locutor no meio do octógono (fora dos eventos de academia).
+				_act["pre"] = LOC_S if production >= 1 else 0.0
+				_loc_t = 0.0
+				_loc_said = 0
+				_intro_said = 0
 				for i in 2:
 					var r: Rig2D = rigs[i]
 					r.px = (-CORNER_X if i == 0 else CORNER_X)
@@ -970,6 +1069,11 @@ func _process(delta: float) -> void:
 	var posed_at_contact := false
 	if not _act.is_empty():
 		var adv := dt * speed / float(_act["dur"])
+		if float(_act.get("pre", 0.0)) > 0.0:
+			# Abertura do locutor: a apresentação espera ele terminar.
+			_act["pre"] = maxf(0.0, float(_act["pre"]) - dt * speed)
+			_loc_tick(dt * speed)
+			adv = 0.0
 		if bool(_act.get("intro", false)) and _ufc() and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# Transmissão do UFC: a encarada segura mais, com a ficha técnica na tela.
 			adv *= 0.42
@@ -1005,7 +1109,10 @@ func _process(delta: float) -> void:
 		_animate(dt)
 	_animate_ref(dt)
 	_animate_coaches(delta)
+	_animate_announcer(delta)
 	_animate_girl(delta)
+	if _intro_p() >= 0.0 and not _loc_on():
+		_intro_calls(_intro_p())
 	_tick_trail(dt)
 	_director(delta)
 	_camera(delta)
@@ -1545,9 +1652,72 @@ func _girl_x(t: float) -> float:
 	return -s * V * (t - BRAKE * 0.5)
 
 
+## O técnico fala com o lutador dele no intervalo (legenda com o nome do técnico): a frase sai do
+## que aconteceu no round (golpes, quedas, corte, fôlego).
+func _coach_say(i: int) -> void:
+	var me: Dictionary = _stat[i]
+	var op: Dictionary = _stat[1 - i]
+	var r: Rig2D = rigs[i]
+	var lines: Array = []
+	if r.cut > 0.6:
+		lines.append("Fecha a guarda alta, protege esse corte!")
+	if float(stamina[i]) < 0.45:
+		lines.append("Respira fundo. Controla o ritmo e deixa ele vir.")
+	if int(op["q"]) >= 1:
+		lines.append("Não deixa ele te levar pro chão! Quadril pra trás e mão na cabeça dele.")
+	if int(me["q"]) >= 1:
+		lines.append("Ele não segura a queda. Leva pro chão de novo!")
+	if int(me["g"]) >= int(op["g"]) + 3:
+		lines.append("Tá funcionando! Mesma coisa: jab e sai pro lado.")
+	if int(op["g"]) >= int(me["g"]) + 3:
+		lines.append("Tá tomando muito na cabeça. Mexe essa cabeça e encurta a distância!")
+	if lines.is_empty():
+		lines = ["Round parelho. Esse aqui tem que ser seu!", "Mais volume! Os juízes precisam ver você trabalhando.",
+			"Fecha a guarda e responde sempre com dois golpes.", "Ele cansa primeiro. Pressiona e não deixa ele respirar."]
+	var line := String(lines[absi(hash([i, _girl_n, r.px])) % lines.size()])
+	var who := String(_coach_names[i])
+	_say(("%s: “%s”" % [who, line]) if who != "" else "“%s”" % line, 3.4)
+
+
 ## Lado por onde ela entra: alterna a cada intervalo.
 func _girl_side() -> float:
 	return -1.0 if _girl_n % 2 == 0 else 1.0
+
+
+## Locutor: na abertura abre o braço para o público com o microfone na boca, dá o giro (vira de
+## costas e volta) e solta o bordão inclinado para trás com o braço apontando para o alto; na
+## apresentação fica atrás, de frente para quem está sendo anunciado e apontando para ele.
+func _animate_announcer(delta: float) -> void:
+	if announcer == null:
+		return
+	var a := announcer
+	var p := _intro_p()
+	var want := _relaxed(a)
+	var d := a.dir
+	if _loc_on():
+		a.px = 0.0
+		var t := _loc_t
+		var spin := t > 1.3 and t < 1.62
+		d = -1.0 if spin else 1.0
+		var roar := smoothstep(1.65, 1.95, t)
+		var wide := smoothstep(0.1, 0.5, t) * (1.0 - smoothstep(1.2, 1.35, t))
+		want.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 35.0 + 62.0 * wide + 108.0 * roar, "na_e": 70.0 - 58.0 * wide - 64.0 * roar,
+			"torso": 5.0 - 15.0 * roar + 3.0 * sin(t * 6.0) * wide, "head": -4.0 - 12.0 * roar, "crouch": 0.14 if spin else 0.03 * roar,
+			"nl_h": 10.0 + 6.0 * roar, "fl_h": -10.0 - 4.0 * roar}, true)
+	elif p >= 0.0 and p < 0.55:
+		a.px = -3.0
+		var who := 0 if p < 0.22 else 1
+		var ep := (p - float(who) * 0.22) / 0.22
+		d = -1.0 if who == 0 else 1.0
+		var point := smoothstep(0.25, 0.4, ep) * (1.0 - smoothstep(0.95, 1.0, ep))
+		want.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 35.0 + 58.0 * point, "na_e": 70.0 - 64.0 * point, "torso": 6.0 - 6.0 * point}, true)
+	else:
+		return
+	if not is_equal_approx(d, a.dir):
+		a.dir = d
+		a.pose = Rig2D.swap_sides(a.pose)
+		a.reset_feet()
+	a.pose = Rig2D.blend(a.pose, want, 1.0 - exp(-11.0 * delta))
 
 
 func _animate_girl(delta: float) -> void:
@@ -1714,6 +1884,9 @@ func _shot() -> Array:
 	if _girl_cam:
 		# A ring girl inteira, do tênis à placa.
 		return [1.3, 0.0]
+	if _loc_cam:
+		# O locutor da cintura para cima, como na transmissão.
+		return [1.6, 0.26]
 	if _focus >= 0:
 		if _intro_p() >= 0 and fposmod(_intro_p(), 0.22) < 0.14:
 			return [1.12, 0.0]
@@ -1762,6 +1935,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 		return
 	var girl_was := _girl_cam
 	_girl_cam = false
+	var loc_was := _loc_cam
+	_loc_cam = _loc_on() and replay.is_empty()
+	snap = snap or loc_was != _loc_cam
 	if _corner_on() and replay.is_empty():
 		# Intervalo: abre enquanto eles vão para os cantos, fica na ring girl enquanto ela passa com a
 		# placa e depois corta de um canto para o outro.
@@ -1772,6 +1948,8 @@ func _camera(delta: float, snap: bool = false) -> void:
 		if want != _focus:
 			_focus = want
 			snap = snap or want >= 0
+			if want >= 0 and _medical_side < 0:
+				_coach_say(want)
 		snap = snap or (_girl_cam and not girl_was)
 	# Num quadro alto (celular em pé) a escala vem da largura: sobra altura, e a câmera pode
 	# fechar mais (`tall`), até os lutadores encherem o palco.
@@ -1790,8 +1968,15 @@ func _camera(delta: float, snap: bool = false) -> void:
 			x1 = maxf(x1, q.x)
 		# A placa fica acima das mãos.
 		top = maxf(-(gj["na_wr"] as Vector2).y, -(gj["fa_wr"] as Vector2).y) + 1.55
+	if _loc_cam:
+		var aj := announcer.joints(0.0, 0.0, 1.0)
+		for k: String in ["hip", "head", "na_wr", "fa_wr", "nl_toe", "fl_toe"]:
+			var q: Vector2 = aj[k]
+			x0 = minf(x0, q.x)
+			x1 = maxf(x1, q.x)
+		top = maxf(-(aj["head"] as Vector2).y + 0.9, maxf(-(aj["na_wr"] as Vector2).y, -(aj["fa_wr"] as Vector2).y) + 0.5)
 	for i in 2:
-		if _girl_cam or (_focus >= 0 and i != _focus):
+		if _girl_cam or _loc_cam or (_focus >= 0 and i != _focus):
 			continue
 		var r: Rig2D = rigs[i]
 		var j := r.joints(0.0, 0.0, 1.0)
@@ -1826,7 +2011,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if AppSettings.reduce_motion:
 		z = minf(z, 1.0) if _girl_cam else 1.0
 	var cx := (x0 + x1) * 0.5
-	if _focus >= 0:
+	if _focus >= 0 and not _loc_cam:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
 		cx += (1.4 if _focus == 0 else -1.4)
 	if snap:
@@ -1841,7 +2026,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var half := w / u0 * 0.5 / _vz
 	var lim := maxf(0.0, ARENA + 1.0 - half)
 	var pan := 3.0
-	if _focus >= 0 or _intro_p() >= 0.0 or _girl_cam:
+	if _focus >= 0 or _intro_p() >= 0.0 or _girl_cam or _loc_cam:
 		pan = 5.5
 	cx = clampf(cx, -lim, lim)
 	_cam = cx if snap else lerpf(_cam, cx, 1.0 - exp(-pan * delta))
@@ -3720,11 +3905,15 @@ func _paint_actors(ci: CanvasItem) -> void:
 		SubScenes.apply_grab(who, ["T", "fa", "B", "chin", 0.0, 0.0, 1.0], 1.0, 1.0)
 		var ud := _U * 0.94
 		doctor.draw(_ci, ox + doctor.px * (_U - ud), _ground - _U * 0.2, ud)
-	if _intro_p() >= 0.135 and _intro_p() < 0.55:
-		var ua := _U * 0.84
-		announcer.draw(_ci, ox, _ground - _U * 0.65, ua)
-		var aj := announcer.joints(ox, _ground - _U * 0.65, ua)
-		var mic: Vector2 = aj["na_wr"]
+	if _loc_on() or (_intro_p() >= 0.135 and _intro_p() < 0.55):
+		# Na abertura ele está no meio, na frente; na apresentação, atrás (menor e mais alto).
+		var ua := _U if _loc_on() else _U * 0.84
+		var ag := _ground if _loc_on() else _ground - _U * 0.65
+		announcer.view = Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
+		announcer.rim_light = RIM_LIGHT if _loc_on() else Color(0, 0, 0, 0)
+		announcer.draw(_ci, ox + announcer.px * (_U - ua), ag, ua)
+		var aj := announcer.joints(ox + announcer.px * (_U - ua), ag, ua)
+		var mic: Vector2 = aj["fa_wr"]
 		_ci.draw_line(mic, mic + Vector2(0, -ua * 0.35), Color("#444750"), maxf(2.0, ua * 0.09))
 		_ci.draw_circle(mic + Vector2(0, -ua * 0.35), ua * 0.12, Color("#121318"))
 	var order := [0, 1]
@@ -4152,6 +4341,9 @@ func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
 		return
 	var p := _intro_p()
+	if _loc_on():
+		_plate(w, h, 0, smoothstep(0.35, 0.6, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), "LOCUTOR OFICIAL", ANN_NAME.to_upper(),
+			"A voz do ringue" if ring else "A voz do octógono")
 	if p >= 0.0 and _ufc():
 		_draw_tape(w, h, smoothstep(0.585, 0.615, p) * (1.0 - smoothstep(0.775, 0.795, p)))
 	if p >= 0.0:

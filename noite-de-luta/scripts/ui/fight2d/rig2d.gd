@@ -80,8 +80,10 @@ var px := 0.0
 var guard := "mma"
 ## Pisca vermelho quando apanha.
 var flash := 0.0
-## "ref" veste o árbitro (camisa e calça escuras, sem luvas); "ring" é a ring girl (top e
-## shortinho com as cores do evento, tênis, mãos de fora).
+## "ref" veste o árbitro (camisa e calça escuras, sem luvas); "suit" o locutor (smoking: paletó,
+## camisa branca, gravata-borboleta e o lenço do bolso na cor de `trim`); "polo" o técnico (camisa
+## polo da equipe com gola e o escudo em `trim`, calça de agasalho com listra); "ring" é a ring
+## girl (top e shortinho com as cores do evento, tênis, mãos de fora).
 var outfit := ""
 ## Passada: 1 é a base de luta (passos curtos e rápidos); maior dá o passo largo e calmo de quem
 ## anda (a ring girl desfilando).
@@ -1143,14 +1145,17 @@ static func _curve_at(tab: Array, t: float, col: int) -> float:
 
 
 func _prep() -> void:
-	var key := arm_k * 3.1 + leg_k * 5.3 + chest_k * 7.7 + belly * 11.0 + (100.0 if fem else 0.0) + (1000.0 if outfit == "ref" else (2000.0 if outfit == "ring" else 0.0)) + float(tattoo) * 10000.0
+	var key := arm_k * 3.1 + leg_k * 5.3 + chest_k * 7.7 + belly * 11.0 + (100.0 if fem else 0.0) + float(["", "ref", "ring", "suit", "polo"].find(outfit)) * 1000.0 + float(tattoo) * 10000.0
 	if fem:
 		key += bust * 13.0 + waist * 17.0 + hips * 19.0
 	if is_equal_approx(key, _ready_k):
 		return
 	_ready_k = key
-	var is_ref := outfit == "ref"
-	_arm_p = _profile(ARM2D, Body3D.arm_scale(self), [0.75] if is_ref else ([0.12, 2.25] if tattoo >= 3 else []), 0.19)
+	var is_ref := _clothed()
+	var cuts: Array = [0.12, 2.25] if tattoo >= 3 else []
+	if is_ref:
+		cuts = [2.18, 2.3] if outfit == "suit" else ([0.75, 0.84] if outfit == "polo" else [0.75])
+	_arm_p = _profile(ARM2D, Body3D.arm_scale(self), cuts, 0.19)
 	_leg_p = _profile(LEG2D, Body3D.leg_scale(self) * (1.07 if is_ref else 1.0), [], 0.21)
 	if fem and not is_ref:
 		# Coxa cheia e tornozelo fino
@@ -1635,7 +1640,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 	var sh: Vector2 = j[side + "_sh"]
 	var el: Vector2 = j[side + "_el"]
 	var wr: Vector2 = j[side + "_wr"]
-	var is_ref := outfit == "ref"
+	var is_ref := _clothed()
 	var near := dim >= 1.0
 	if not _load(side):
 		_limb_rows(sh, el, wr, _arm_p, L_UARM, L_FARM, Uh, sk)
@@ -1647,10 +1652,18 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 			if t > 0.35 and t < 1.15 and outfit != "ring":
 				_fr[i] += Uh * 0.11 * flex * sin(PI * (t - 0.35) / 0.8)
 			if is_ref:
-				if t <= 0.75:
+				# Manga curta (árbitro, técnico) ou paletó até o punho com o punho branco (locutor).
+				var sleeve := 2.18 if outfit == "suit" else 0.75
+				if t <= sleeve:
 					_cl[i] = shirt
 					_fr[i] *= 1.12
 					_bk[i] *= 1.12
+				elif outfit == "suit" and t <= 2.3:
+					_cl[i] = Color("#ECEBE6")
+					_fr[i] *= 1.04
+					_bk[i] *= 1.04
+				elif outfit == "polo" and t <= 0.84:
+					_cl[i] = trim
 			elif tattoo >= 3 and near and t > 0.12 and t <= 2.25:
 				_cl[i] = sk.lerp(ink, 0.4)
 	_emit(side, dim, 0.38 if near else 0.0, maxf(0.6, Uh * 0.024), 0, -1.0 if is_ref else 4.0)
@@ -1716,6 +1729,11 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_ln(wr - fd * Uh * 0.02 + fn * Uh * 0.04, wr - fd * Uh * 0.02 + fn * Uh * 0.14, Color(1, 1, 1, 0.55 * dim), maxf(1.0, Uh * 0.028))
 
 
+## Gente vestida (árbitro, locutor, técnico): manga, calça e sapato no lugar de pele e calção.
+func _clothed() -> bool:
+	return outfit == "ref" or outfit == "suit" or outfit == "polo"
+
+
 func sit_now() -> bool:
 	return float(pose.get("sit", 0.0)) > 0.5
 
@@ -1730,7 +1748,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	var kn: Vector2 = (j[side + "_kn"] as Vector2) + off * 0.3
 	var an: Vector2 = j[side + "_an"]
 	var toe: Vector2 = j[side + "_toe"]
-	var is_ref := outfit == "ref"
+	var is_ref := _clothed()
 	var near := dim >= 1.0
 	var col := shorts if is_ref else sk
 	# Pé: gira em volta do osso do tornozelo (acima da sola), com o peito do pé para o lado da frente
@@ -1834,7 +1852,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 
 ## Perna do calção: mais larga que a coxa, com barra na cor do detalhe e listra lateral.
 func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: float) -> void:
-	if outfit == "ref":
+	if _clothed():
 		return
 	var hip: Vector2 = (j["hip"] as Vector2) + off
 	var kn: Vector2 = (j[side + "_kn"] as Vector2) + off * 0.3
@@ -1898,7 +1916,7 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 		_row(neck + hd * Uh * 0.16, (tn + hn).normalized(), 0.28 * k * nk, 0.33 * k * nk, sk)
 		_row(neck + hd * Uh * 0.52, hn, 0.26 * k * nk, 0.3 * k * nk, sk)
 	_emit("pesc", 0.88)
-	if _ol > 0.0 or outfit == "ref":
+	if _ol > 0.0 or _clothed():
 		return
 	# Esternocleidomastóideo (de trás da orelha ao peito) e o trapézio descendo para o ombro.
 	var dk := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.32 * (0.6 if fem else 1.0))
@@ -1910,7 +1928,7 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 ## giro. `open` > 0: peito virado para a câmera; < 0: costas.
 func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, Uh: float) -> void:
 	var hip: Vector2 = j["hip"]
-	var is_ref := outfit == "ref"
+	var is_ref := _clothed()
 	var zc := [shorts, shirt.lightened(0.1) if is_ref else trim, sk, shorts.darkened(0.15), shirt]
 	if not _load("tronco"):
 		_begin()
@@ -1930,6 +1948,32 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 	if _ol > 0.0:
 		return
 	var lw := maxf(1.0, Uh * 0.04)
+	if outfit == "suit":
+		# Smoking: a camisa branca em V na frente, a lapela, a gravata-borboleta, os botões do
+		# paletó e o lenço do bolso.
+		var white := Color("#F1F0EC")
+		_cquad(PackedVector2Array([_at(2.53, 1.0), _at(2.53, 0.3), _at(1.42, 0.8), _at(1.42, 1.0)]), white)
+		_ln(_at(2.52, 0.28), _at(1.4, 0.78), Color(shirt.lightened(0.25), 0.95), maxf(1.0, Uh * 0.06))
+		var bt := _at(2.34, 0.97)
+		var bd := tdir * Uh * 0.09
+		var bn := tn * Uh * 0.05
+		_cquad(PackedVector2Array([bt + bd + bn, bt, bt - bd + bn, bt + bn * 0.6]), Color("#0C0C0E"))
+		_cquad(PackedVector2Array([bt + bd - bn, bt, bt - bd - bn, bt - bn * 0.6]), Color("#0C0C0E"))
+		for q in 2:
+			_ov(_at(1.25 - 0.3 * float(q), 0.93), tdir * Uh * 0.035, tn * Uh * 0.035, 6, Color("#2A2C33"))
+		var pk := _at(1.98, 0.08)
+		_cquad(PackedVector2Array([pk + tn * Uh * 0.14, pk + tn * Uh * 0.02 + tdir * Uh * 0.13, pk - tn * Uh * 0.08 + tdir * Uh * 0.06, pk - tn * Uh * 0.1]), trim)
+		return
+	if outfit == "polo":
+		# Polo da equipe: gola e vista em `trim`, dois botões e o escudo no peito.
+		_ln(_at(2.55, 0.25), _at(2.5, 1.0), trim, maxf(1.0, Uh * 0.09))
+		_ln(_at(2.5, 0.88), _at(2.05, 0.9), Color(trim, 0.9), maxf(1.0, Uh * 0.05))
+		for q in 2:
+			_ov(_at(2.38 - 0.18 * float(q), 0.92), tdir * Uh * 0.03, tn * Uh * 0.03, 6, Color(trim.lightened(0.3), 0.9))
+		var em := _at(2.02, 0.45)
+		_cquad(PackedVector2Array([em + tdir * Uh * 0.13, em + tn * Uh * 0.11 + tdir * Uh * 0.05, em - tdir * Uh * 0.12, em - tn * Uh * 0.11 + tdir * Uh * 0.05]), trim)
+		_ln(_at(0.62, -0.95), _at(0.62, 0.98), Color(shirt.darkened(0.25), 0.6), maxf(1.0, Uh * 0.04))
+		return
 	if is_ref:
 		# Botões e gola da camisa.
 		_ln(_at(2.5, 0.75), _at(0.55, 0.8), Color(shirt.lightened(0.16), 0.7), lw)
