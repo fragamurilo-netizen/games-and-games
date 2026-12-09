@@ -230,6 +230,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			var seen := Card.fame_k(slot) * (TVDeal.fame_k(w) if tier == 2 else 1.0)
 			# Quanto mais perto do teto do ranking, mais difícil crescer (ver Fame).
 			Fame.add(w, f, (1.5 + tier * 1.5 + (2.0 if method != "DEC" else 0.0) + (8.0 if b.title else (4.0 if b.interim else 0.0))) * Persona.fame_k(f, method != "DEC") * seen)
+			# Quem ainda não tem apelido pode ganhar um da torcida pelo jeito de vencer.
+			Apelido.after_win(w, f, method)
 		elif res_code == "D":
 			# Derrota de nome grande pesa mais do que derrota de desconhecido.
 			f.popularity = maxf(1.0, f.popularity - (1.0 + f.popularity * 0.035))
