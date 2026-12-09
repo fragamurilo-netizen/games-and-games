@@ -1,5 +1,20 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 44 de 09/12/2026 — Noite de Luta 1.28.1 (versionCode 54): retratos 2D caprichados
+
+**Pedido do dono.** "Abrir uma frente só para os retratos 2d. Estão bons, mas podemos caprichar bem mais neles, com mais cabelos, barbas, rostos mais realistas, mais variados". Só desenho e catálogo (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`, `hair_shape.gd`); cache de retratos versão 18.
+
+**Rosto.** Queixo mais largo nos dois sexos (`_hw`: mínimo 0,58 da mandíbula nos homens, 0,5 nelas) e o oval das lutadoras com expoente perto de 2 (com 1,74 fechava em "V"). A borda escura do `FaceShade` perde força embaixo do queixo e a sombra do queixo no pescoço (`_jaw_shadow`) ficou mais forte e mais longa: o queixo não parece mais contornado a lápis. Sulco da bochecha mais leve nelas. Cílios delas: franja de muitos fios curtos (antes, poucos e longos, pareciam patas de aranha). Pele escura com pelo natural claro ganha sobrancelha e barba escuras.
+
+**Barba.** O recorte da boca segue o formato dos lábios (em cima o bigode cobre o terço de cima do lábio); a elipse larga de antes deixava um anel de pele clara em volta da boca. Lábio dos homens mais perto do tom da pele, lábio de baixo menos claro. Borda de cima da barba na bochecha irregular e mais macia.
+
+**Cabelo.** Brilho da careca macio (eram duas elipses chapadas, um adesivo oval). Franja de lado (`_swoop`) sem a placa brilhante: brilho numa faixa estreita, borda de baixo que se desfaz e pontas em tufos. Mechas da frente (`locks`) sem contorno escuro, sem a quina na altura do queixo e com pontas desfiadas.
+
+**Catálogo.** Penteados 240 a 244: duas tranças boxeadoras, trança única no meio, nagô grosso para trás, duas tranças com degradê, trança no meio com coque (peça `dutch` com `bn` tranças e `_braid`, que desenha gomos de três mechas). Entram no sorteio delas (`FEM_STYLE_W`) e raramente neles. Barbas 158 a 162: cheia com bigode grosso, curta com bochecha baixa, média com contorno arredondado, cavanhaque largo com bigode, cheia aparada rente. Nomes nos seis idiomas. `tools/look_catalog_sheet.gd -- --hs=240,241 --bd=158 [--fem]` desenha estilos escolhidos; `tools/portrait_pick.gd` desenha grandes os lutadores escolhidos de uma folha por país.
+
+**Verificação.** 249 scripts sem erro; `identity_probe` 1000 identidades únicas, 0 falhas; `world_sim` 20 semanas. APK assinado com a chave de teste dos arquivos do projeto (`chave-teste/`), gerado no contêiner (apksigner do uber-apk-signer num SDK mínimo).
+
+**Pendente.** Teste em celular de verdade. Cabelo loiro preso bem rente ainda mostra fios escuros na calota.
 ## Rodada 43 de 09/12/2026 — Noite de Luta 1.28.0 (versionCode 53): versão final com as três frentes
 
 **Pedido da dona.** "Sim quero a versão final": uma versão só com tudo da segunda leva do UFC. Este branch (`claude/project-thread-1l6sbs`, PR #87) recebeu, por merge, a 1.26.0 (lutas 2D, estilos reais e estilo de jogo, PR #89) e a 1.27.0 (rostos e lutadores, PR #88), as duas feitas em cima da 1.24.0. As rodadas 40 a 42 abaixo dizem o que cada uma fez.

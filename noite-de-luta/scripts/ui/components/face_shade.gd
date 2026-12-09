@@ -561,5 +561,8 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			lc.append(Color(g, g, g, 1.0))
 		else:
 			var ad := clampf(-_at(val, q) / (BASE - 0.12), 0.0, 0.95)
+			# Embaixo do queixo e na mandíbula o pescoço está atrás: a borda perde força em vez
+			# de virar um traço escuro de contorno
+			ad *= 1.0 - 0.6 * smoothstep(0.35, 0.8, q.y / _a)
 			lc.append(Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)), ad))
 	pv._r_polyline_colors(line, lc, maxf(1.2, pv._s * 0.0032), true)

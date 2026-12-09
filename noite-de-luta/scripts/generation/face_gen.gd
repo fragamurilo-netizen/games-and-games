@@ -73,6 +73,9 @@ const HAIR_STYLES: Array[String] = [
 	"Cortina anos 90", "Liso na altura do ombro", "Cacheado longo com undercut", "Skin fade com topete texturizado",
 	"Tranças finas presas",
 	"Nagô com coque baixo", "Mullet de cachos curtos", "Topete ondulado com risco", "Twists com faixa",
+	# 240+ (1.15)
+	"Duas tranças boxeadoras", "Trança única no meio", "Nagô grosso para trás", "Duas tranças com degradê",
+	"Trança no meio com coque",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -444,6 +447,8 @@ const STYLE_TEX_W: Array = [
 	[1.0, 1.0, 0.3, 0.0], # skin fade com topete texturizado
 	[0.0, 0.0, 0.1, 0.5], # tranças finas presas
 	[0.1, 0.2, 0.6, 1.0], [0.0, 0.4, 1.0, 0.4], [0.6, 1.1, 0.25, 0.0], [0.0, 0.0, 0.45, 0.9],
+	# 240+ (1.15): tranças embutidas (raras em homem; nelas o peso vem de FEM_STYLE_W)
+	[0.06, 0.06, 0.05, 0.05], [0.04, 0.04, 0.04, 0.04], [0.0, 0.05, 0.35, 1.1], [0.12, 0.12, 0.25, 0.5], [0.03, 0.03, 0.03, 0.03],
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -460,7 +465,7 @@ const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRING
 	153, 154, 157, 158, 159, 160, 161, 162, 164, 165, 166, 167, 168, 170, 171, 172, 174, 175, 176, 177, 178, 179, 180, 181,
 	182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
 	211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224,
-	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239]
+	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244]
 
 # ---------------------------------------------------------------------------
 # Barbas
@@ -494,6 +499,9 @@ const BEARDS: Array[String] = [
 	"Cheia curta com bochecha alta", "Longa com laterais curtas", "Cheia com pescoço por aparar", "Falhada de jovem",
 	"Bigode grosso com cavanhaque curto", "Bigode caído com barba curta",
 	"Bigode fino com mosca", "Barba curta em degradê", "Cavanhaque bifurcado",
+	# 158+ (1.15)
+	"Cheia com bigode grosso", "Curta com bochecha baixa", "Média com contorno arredondado", "Cavanhaque largo com bigode",
+	"Cheia aparada rente",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -740,6 +748,11 @@ const BEARD_PARTS: Array = [
 	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "mh": 0.5, "mw": 0.86, "so": 1.0, "nk": 0.0, "ln": 0.0, "op": 0.83, "sh": 0.6, "pt": 0.0, "tx": 1},
 	{"ch": 0.24, "sd": 0.45, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.6, "nk": 0.06, "ln": 0.07, "op": 0.87, "sh": 0.65, "pt": 0.0, "tx": 1, "fd": 1.0},
 	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.75, "nk": 0.0, "ln": 0.28, "op": 0.92, "sh": 0.3, "pt": 0.0, "tx": 1, "fk": 1.0, "cnw": 1.45},
+	{"ch": 0.32, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "mw": 1.16, "mh": 1.3, "so": 1.0, "nk": 0.1, "ln": 0.1, "op": 0.92, "sh": 0.3, "pt": 0.0, "tx": 1, "cl": 1.0}, # cheia com bigode grosso
+	{"ch": 0.1, "sd": 0.85, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.05, "ln": 0.04, "op": 0.86, "sh": 0.55, "pt": 0.0, "tx": 1, "cl": 1.0}, # curta com bochecha baixa
+	{"ch": 0.3, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.08, "ln": 0.17, "op": 0.9, "sh": 0.2, "pt": 0.0, "tx": 1, "rd": 0.6, "cl": 1.0, "hw": 0.25}, # média arredondada
+	{"ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 1.0, "ci": 1.0, "cnw": 1.35, "nk": 0.0, "ln": 0.05, "op": 0.88, "sh": 0.5, "pt": 0.0, "tx": 1}, # cavanhaque largo com bigode
+	{"ch": 0.22, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 1.0, "nk": 0.04, "ln": 0.025, "op": 0.8, "sh": 0.7, "pt": 0.0, "tx": 1, "cl": 1.0}, # cheia aparada rente
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
 const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140]
@@ -753,7 +766,7 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.5, 0.5, 0.4, 0.55, 0.6, 0.65, 0.6, 0.55, 0.5, 0.1, 0.55, 0.85, 0.7, 0.25, 0.45, 0.3, 0.9,
 	0.8, 0.6, 0.85, 0.45, 0.62, 0.45, 0.5, 0.5, 0.3, 0.42, 0.55, 0.5, 0.6, 0.5, 0.55, 0.85, 0.8, 0.78, 0.65, 0.8,
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
-	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65]
+	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -764,7 +777,7 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.9, 0.8, 0.5, 0.5, 1.2, 1.0, 0.2, 1.2, 0.5, 2.0, 0.2, 0.3, 0.6, 0.9, 0.1, 1.0, 0.25,
 	0.6, 1.0, 0.25, 0.4, 0.6, 0.5, 0.5, 0.2, 0.3, 0.08, 0.08, 0.06, 0.1, 0.1, 0.05, 0.04, 0.3, 0.3, 0.6, 0.2,
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
-	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25]
+	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1573,6 +1586,10 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	var beard_col := HAIR_COLORS[natural].darkened(0.06)
 	if hc_i == 6 or (hc_i >= 4 and rng.randf() < 0.3):
 		beard_col = beard_col.lerp(HAIR_COLORS[6], 0.35) # barba puxando ao ruivo
+	if float(f["skin_i"]) >= 5.5 and HAIR_COLORS[natural].v > 0.38:
+		# Pele escura com pelo natural claro (careca com cor de cabelo sorteada loira): a
+		# sobrancelha e a barba loiras pareciam pintadas no rosto
+		beard_col = HAIR_COLORS[1].lerp(HAIR_COLORS[natural], 0.15).darkened(0.06)
 	f["beard_col"] = beard_col.lerp(Color("#D2CFCA"), clampf(gray * 1.15, 0.0, 0.92))
 	# A sobrancelha embranquece bem depois da barba e do cabelo
 	f["brow_nat"] = beard_col
@@ -1770,15 +1787,15 @@ const FEM_STYLE_W := [
 	# liso e ondulado (1.27: mais cabelo curto, undercut, franja e coque com laterais raspadas,
 	# como se vê nas lutadoras de verdade)
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.6, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.6,
-		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5},
+		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 3.0, 241: 1.5, 244: 1.2},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
-		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6},
+		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 3.0, 241: 1.5, 244: 1.2},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
-		212: 1.5, 57: 1.0, 5: 1.0},
+		212: 1.5, 57: 1.0, 5: 1.0, 240: 2.0, 241: 1.0, 244: 0.8},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
-		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0},
+		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 1.8, 242: 1.0, 244: 0.8},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
@@ -3058,6 +3075,8 @@ static func _beard_realism() -> PackedFloat32Array:
 	plain.append_array([152])
 	beards.append_array([149, 151, 154])
 	classic.append_array([150, 153, 155, 157])
+	beards.append_array([158, 159, 160, 162])
+	classic.append_array([161])
 	for i in BEARDS.size():
 		if i in plain:
 			m[i] = 1.0
