@@ -326,6 +326,10 @@ var _time := 0.0
 var _U := 20.0
 var _ground := 100.0
 var _org := Color("#C8102E")
+## Logo oficial da organização (só as licenciadas): vermelho para a lona e o fundo claro,
+## branco para as placas escuras e a marca d'água da transmissão.
+var _mark: Texture2D = null
+var _mark_w: Texture2D = null
 var _crowd: Array = []
 var _rng := RandomNumberGenerator.new()
 ## Árbitro: terceiro boneco, atrás da dupla.
@@ -477,9 +481,16 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		logo = ev.name.rstrip("0123456789 ").to_upper()
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
 	var ident := Promotions.identity(w, ev)
+	ring = not bool(Promotions.rules(w, ev).get("cage", true))
+	apply_identity(ident)
+
+
+## Cor, sigla e logo oficial da casa (ver Promotions.identity). As ferramentas chamam direto.
+func apply_identity(ident: Dictionary) -> void:
 	_org = ident.get("c1", _org)
 	logo = I18n.t(String(ident.get("logo", logo)))
-	ring = not bool(Promotions.rules(w, ev).get("cage", true))
+	_mark = OrgMarks.logo(ident)
+	_mark_w = OrgMarks.logo(ident, true)
 	_bake_key = Vector2.ZERO
 
 
@@ -3231,8 +3242,21 @@ func _draw() -> void:
 		draw_circle(Vector2(14 + _U * 0.2, ty), _U * 0.18, Color(0.9, 0.1, 0.1, blink))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
+	_draw_bug(w, h)
 	_draw_plates(w, h)
 	_draw_caption(w, h)
+
+
+## Marca d'água da transmissão no canto de cima: o logo branco, discreto, como na TV. Some no
+## replay (que tem a própria faixa) e na apresentação (as placas já dizem quem é quem).
+func _draw_bug(w: float, _h: float) -> void:
+	if _mark_w == null or not replay.is_empty():
+		return
+	var a := 0.55 if _intro_p() < 0.0 else 0.3
+	var bh := _U * 0.62
+	var bw := bh * OrgMarks.aspect(_mark_w)
+	var at := Vector2(w - bw - _U * 0.45, _U * 0.4)
+	draw_texture_rect(_mark_w, Rect2(at, Vector2(bw, bh)), false, Color(1, 1, 1, a))
 
 
 ## Gelo na nuca e gaze sobre o corte; o dano clínico continua no motor.
@@ -3512,9 +3536,14 @@ func _draw_arena(w: float, h: float) -> void:
 		ad_i += 1
 		var light := posmod(ad_i, 2) == 0
 		var ar := Rect2(ax + _U * 0.5, fence_bot - band_h + _U * 0.16, _U * 2.6, band_h - _U * 0.26)
-		draw_rect(ar, Color(_org.darkened(0.25), 0.9) if light else Color(0.86, 0.85, 0.82, 0.85))
-		draw_rect(Rect2(ar.position + Vector2(_U * 0.25, ar.size.y * 0.3), Vector2(_U * 1.3, ar.size.y * 0.4)), Color(1, 1, 1, 0.8) if light else Color(_org.darkened(0.4), 0.85))
-		draw_rect(Rect2(ar.position + Vector2(_U * 1.75, ar.size.y * 0.3), Vector2(_U * 0.55, ar.size.y * 0.4)), Color(1, 1, 1, 0.45) if light else Color(0.1, 0.1, 0.12, 0.6))
+		if _mark != null and posmod(ad_i, 3) == 0:
+			# Placa da casa: preta com o logo oficial em vermelho, a cada três.
+			draw_rect(ar, Color(0.04, 0.04, 0.05, 0.95))
+			OrgMarks.draw_centered(self, _mark, ar.get_center(), ar.size.y * 0.62)
+		else:
+			draw_rect(ar, Color(_org.darkened(0.25), 0.9) if light else Color(0.86, 0.85, 0.82, 0.85))
+			draw_rect(Rect2(ar.position + Vector2(_U * 0.25, ar.size.y * 0.3), Vector2(_U * 1.3, ar.size.y * 0.4)), Color(1, 1, 1, 0.8) if light else Color(_org.darkened(0.4), 0.85))
+			draw_rect(Rect2(ar.position + Vector2(_U * 1.75, ar.size.y * 0.3), Vector2(_U * 0.55, ar.size.y * 0.4)), Color(1, 1, 1, 0.45) if light else Color(0.1, 0.1, 0.12, 0.6))
 		ax += ad_step
 	var post_step := _U * 7.0
 	var poff := fposmod(w * 0.5 - _cam * fp * _U, post_step)
@@ -3530,6 +3559,13 @@ func _draw_arena(w: float, h: float) -> void:
 		draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.4), Color("#1D1F25"))
 		draw_rect(Rect2(0, fence_top - _U * 0.35, w, _U * 0.08), _org.darkened(0.2))
 		draw_rect(Rect2(0, fence_top - _U * 0.05, w, _U * 0.1), Color(0, 0, 0, 0.35))
+		if _mark_w != null:
+			# A marca no acolchoado de cima da grade, entre os postes.
+			var lh := _U * 0.26
+			var mx := poff - post_step * 0.5
+			while mx < w + post_step:
+				OrgMarks.draw_centered(self, _mark_w, Vector2(mx, fence_top - _U * 0.15), lh, Color(1, 1, 1, 0.7))
+				mx += post_step
 	# Lona: clara no meio (onde a luz bate) e mais escura nas pontas; marca da liga no centro.
 	var floor_top := _ground - _U * 0.75
 	_quad(PackedVector2Array([Vector2(0, floor_top), Vector2(w, floor_top), Vector2(w, h), Vector2(0, h)]),
@@ -3537,17 +3573,20 @@ func _draw_arena(w: float, h: float) -> void:
 	draw_rect(Rect2(0, h, w, _U), Color("#DEDBD3"))
 	draw_rect(Rect2(0, floor_top, w, maxf(1.0, _U * 0.08)), Color(0, 0, 0, 0.3))
 	var ec := Vector2(cx, _ground + _U * 0.15)
-	_view(ec, Vector2(1.0, 0.12))
-	draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
-	draw_circle(Vector2.ZERO, _U * 5.9, Color(_org, 0.5))
-	draw_circle(Vector2.ZERO, _U * 4.6, Color(_org.lerp(Color("#E4E1D9"), 0.72), 0.95))
-	draw_arc(Vector2.ZERO, _U * 4.6, 0.0, TAU, 40, Color(1, 1, 1, 0.55), maxf(1.0, _U * 0.2))
-	var font := get_theme_default_font()
-	var fs := _fit(font, logo, maxi(8, int(_U * 1.1)), _U * 8.4)
-	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_view(ec + Vector2(0, _U * 0.2), Vector2(1.0, 0.34))
-	draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_org.darkened(0.3), 0.6))
-	_view()
+	if _mark != null:
+		# Lona da casa licenciada: o octógono pintado em preto, a linha de dentro em branco e o
+		# logo oficial grande no centro, deitado na perspectiva da câmera.
+		_view(ec, Vector2(1.0, 0.12))
+		draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
+		draw_colored_polygon(OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 7.2), Color(0.06, 0.06, 0.07, 0.22))
+		var octo := OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 6.4)
+		octo.append(octo[0])
+		draw_polyline(octo, Color(1, 1, 1, 0.5), maxf(1.0, _U * 0.12))
+		_view(ec + Vector2(0, _U * 0.12), Vector2(1.0, 0.3))
+		OrgMarks.draw_centered(self, _mark, Vector2.ZERO, _U * 3.0, Color(1, 1, 1, 0.82))
+		_view()
+	else:
+		_draw_mat_seal(ec)
 	# Pontas da lona na penumbra.
 	for sgn2: float in [-1.0, 1.0]:
 		var e0 := cx + sgn2 * _U * 8.0
@@ -3561,6 +3600,22 @@ func _draw_arena(w: float, h: float) -> void:
 		var col := UIColors.CORNER_RED if sgn < 0.0 else UIColors.CORNER_BLUE
 		draw_rect(Rect2(ex - _U * 0.3, fence_top - _U * 0.4, _U * 0.6, _ground - fence_top + _U * 0.4), Color("#101216"))
 		draw_rect(Rect2(ex - _U * 0.3, fence_top - _U * 0.4, _U * 0.6, _U * 1.4), col)
+
+
+## Selo pintado no centro da lona das organizações sem logo oficial: círculo na cor da casa e a
+## sigla escrita.
+func _draw_mat_seal(ec: Vector2) -> void:
+	_view(ec, Vector2(1.0, 0.12))
+	draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
+	draw_circle(Vector2.ZERO, _U * 5.9, Color(_org, 0.5))
+	draw_circle(Vector2.ZERO, _U * 4.6, Color(_org.lerp(Color("#E4E1D9"), 0.72), 0.95))
+	draw_arc(Vector2.ZERO, _U * 4.6, 0.0, TAU, 40, Color(1, 1, 1, 0.55), maxf(1.0, _U * 0.2))
+	var font := get_theme_default_font()
+	var fs := _fit(font, logo, maxi(8, int(_U * 1.1)), _U * 8.4)
+	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_view(ec + Vector2(0, _U * 0.2), Vector2(1.0, 0.34))
+	draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_org.darkened(0.3), 0.6))
+	_view()
 
 
 ## Grade da frente nas pontas: o alambrado por cima de quem está encostado.

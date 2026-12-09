@@ -216,6 +216,7 @@ func _build_board(w: GameWorld) -> void:
 	_board = PanelContainer.new()
 	_board.theme_type_variation = "Card"
 	var v := UIKit.vbox(UITokens.S1)
+	v.add_child(_broadcast_strip(w))
 	var top := UIKit.hbox(UITokens.S2)
 	for i in 2:
 		var f := w.fighter(_b.a if i == 0 else _b.b)
@@ -297,6 +298,42 @@ func _build_board(w: GameWorld) -> void:
 	v.add_child(_pos_lbl)
 	_board.add_child(v)
 	_board_holder = UIKit.margin(_board, UITokens.GUTTER_DENSE, UITokens.S2, UITokens.GUTTER_DENSE, 0)
+
+
+## Faixa de cima do placar, como na transmissão: o logo da casa (oficial no UFC), o nome da
+## noite e a luta (cinturão, categoria, rounds) e a etiqueta AO VIVO.
+func _broadcast_strip(w: GameWorld) -> Control:
+	var ev := w.event(_b.event_id)
+	var h := UIKit.hbox(8)
+	if ev != null:
+		var ident := Promotions.identity(w, ev)
+		var tex := OrgMarks.logo(ident, true)
+		if tex != null:
+			var tr := TextureRect.new()
+			tr.texture = tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(16.0 * OrgMarks.aspect(tex), 16.0)
+			h.add_child(tr)
+		else:
+			h.add_child(OrgBadge.make(ident, 18.0))
+	var what := "%s · %s" % [ev.name if ev != null else "", ("Cinturão " + Matchmaker.division_short(_b.division)) if _b.title else Matchmaker.division_short(_b.division)]
+	var l := UIKit.label(what.to_upper(), "Caps")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if _b.title else UIColors.MUTED)
+	h.add_child(l)
+	var live := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = OrgMarks.UFC_RED
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	live.add_theme_stylebox_override(&"panel", sb)
+	var ll := UIKit.label(I18n.t("AO VIVO") if _b.status != "feita" else I18n.t("REPRISE"), "Caps")
+	ll.add_theme_color_override(&"font_color", Color.WHITE)
+	live.add_child(ll)
+	h.add_child(live)
+	return h
 
 
 ## Luta que já acabou sem passar na tela (simulada): o placar mostra onde ela terminou, sem as

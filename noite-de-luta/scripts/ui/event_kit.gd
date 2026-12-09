@@ -139,13 +139,16 @@ static func card_blocks(w: GameWorld, ev: FightEvent, cb: Callable, with_hype: b
 		var title := Card.slot_name(s)
 		if s == "prelim" or (s == "card" and group.size() > 1):
 			title = "%s · %s" % [title, Fmt.plural(group.size(), "luta", "lutas")]
+		# Hora local em que o bloco entra no ar (a luta principal abre o card principal).
+		if not ev.done and s in ["principal", "prelim"]:
+			title = "%s · %dh" % [I18n.t(title), Broadcast.block_hour(ev, "prelim" if s == "prelim" else "main")]
 		box.add_child(UIKit.section_header(title))
 		for b: Bout in group:
 			var bb := b
 			var row_cb := Callable()
 			if cb.is_valid():
 				row_cb = func(): cb.call(bb)
-			box.add_child(OrgKit.bout_row(w, b, row_cb, true, Hype.bout_value(w, b) if with_hype and b.status == "marcada" else -1.0, false))
+			box.add_child(RosterKit.bout_card(w, b, row_cb, Hype.bout_value(w, b) if with_hype and b.status == "marcada" else -1.0))
 	return box
 
 

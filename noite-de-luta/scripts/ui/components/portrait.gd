@@ -14,6 +14,20 @@ shader_type canvas_item;
 uniform float radius = 0.13;
 uniform float empty = 0.0;
 varying vec4 tint;
+// Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
+// pouco mais de cor, sobre a cor sem a opacidade.
+// Luz de estúdio sobre o quadro: a principal vem do alto à esquerda e cai no peito, que fica
+// mais escuro que o rosto (como nas fotos oficiais, o olho vai direto para a cara).
+float falloff(vec2 uv) {
+	float k = 1.0 - 0.32 * smoothstep(0.5, 1.0, uv.y) - 0.08 * (uv.x - 0.5);
+	return k + 0.06 * max(0.0, 1.0 - length((uv - vec2(0.42, 0.3)) * vec2(1.6, 1.8)));
+}
+vec3 grade(vec3 c) {
+	vec3 s = c * c * (3.0 - 2.0 * c);
+	c = mix(c, s, 0.42);
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	return clamp(mix(vec3(l), c, 1.1), 0.0, 1.0);
+}
 void vertex() {
 	tint = COLOR;
 }
@@ -22,6 +36,9 @@ void fragment() {
 	// O arquivo em disco é comprimido: cor que sobra onde a opacidade é zero é ruído, e sai aqui.
 	vec4 t = texture(TEXTURE, UV) * (1.0 - empty);
 	t.rgb = min(t.rgb, vec3(t.a));
+	if (t.a > 0.004) {
+		t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+	}
 	vec3 base = tint.rgb;
 	vec3 bg = mix(base * 1.25, base * 0.42, smoothstep(0.0, 1.0, UV.y));
 	float glow = max(0.0, 1.0 - length((UV - vec2(0.5, 0.2)) * vec2(1.25, 1.5)));
@@ -45,12 +62,30 @@ const SHADER_CUT := "
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 varying vec4 tint;
+// Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
+// pouco mais de cor, sobre a cor sem a opacidade.
+// Luz de estúdio sobre o quadro: a principal vem do alto à esquerda e cai no peito, que fica
+// mais escuro que o rosto (como nas fotos oficiais, o olho vai direto para a cara).
+float falloff(vec2 uv) {
+	float k = 1.0 - 0.32 * smoothstep(0.5, 1.0, uv.y) - 0.08 * (uv.x - 0.5);
+	return k + 0.06 * max(0.0, 1.0 - length((uv - vec2(0.42, 0.3)) * vec2(1.6, 1.8)));
+}
+vec3 grade(vec3 c) {
+	vec3 s = c * c * (3.0 - 2.0 * c);
+	c = mix(c, s, 0.42);
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	return clamp(mix(vec3(l), c, 1.1), 0.0, 1.0);
+}
 void vertex() {
 	tint = COLOR;
 }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	t.rgb = min(t.rgb, vec3(t.a)) * tint.rgb;
+	t.rgb = min(t.rgb, vec3(t.a));
+	if (t.a > 0.004) {
+		t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+	}
+	t.rgb *= tint.rgb;
 	COLOR = t * (smoothstep(1.0, 0.84, UV.y) * tint.a);
 }
 "
@@ -74,6 +109,30 @@ var cutout := false:
 var flip := false:
 	set(v):
 		flip = v
+		if _belt != null:
+			_belt.mirror = v
+		queue_redraw()
+## Campeão: o cinturão por cima do ombro (ChampBelt, num nó filho).
+var belt := false:
+	set(v):
+		belt = v
+		if v and _belt == null:
+			_belt = ChampBelt.new()
+			_belt.mirror = flip
+			_belt.zoom = zoom
+			_belt.gem = OrgMarks.UFC_RED if Promotions.licensed() else UIColors.GOLD
+			add_child(_belt)
+		elif not v and _belt != null:
+			_belt.queue_free()
+			_belt = null
+var _belt: ChampBelt = null
+## Recorte mais fechado no busto (só no `cutout`): 1 é o quadro inteiro; 1,25 corta os lados e a
+## barriga e deixa a cabeça e os ombros maiores, como nas fotos das páginas oficiais.
+var zoom := 1.0:
+	set(v):
+		zoom = maxf(1.0, v)
+		if _belt != null:
+			_belt.zoom = zoom
 		queue_redraw()
 
 var _spec: Dictionary = {}
@@ -137,7 +196,8 @@ func _ask() -> void:
 	if _asked and _tex == null:
 		Portraits.release(_key, self)
 	_asked = true
-	_key = Portraits.want(_spec, _px, self)
+	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
+	_key = Portraits.want(_spec, int(_px * zoom) if cutout else _px, self)
 	_tex = Portraits.texture(_key)
 	_pick_material()
 	queue_redraw()
@@ -165,7 +225,14 @@ func _draw() -> void:
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:
-			draw_texture_rect(_tex, r, false)
+			if zoom > 1.0:
+				var ts := _tex.get_size()
+				var cw := ts / zoom
+				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.
+				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, ts.y * 0.04), cw)
+				draw_texture_rect_region(_tex, r, src)
+			else:
+				draw_texture_rect(_tex, r, false)
 		return
 	var base := tone if tone.a > 0.0 else UIColors.PORTRAIT
 	draw_texture_rect(_tex if _tex != null else _blank, r, false, Color(base.r, base.g, base.b, 1.0))

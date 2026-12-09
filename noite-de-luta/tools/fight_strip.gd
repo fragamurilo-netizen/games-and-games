@@ -182,6 +182,7 @@ func _initialize() -> void:
 	var only := ""
 	var ptypes: Array = ["golpe"]
 	var hot := false
+	var org_arg := ""
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
@@ -236,6 +237,9 @@ func _initialize() -> void:
 			fem = true
 		elif a == "--tones":
 			tones = true
+		elif a.begins_with("--org="):
+			# Identidade da organização na lona e na grade (--org=ufc mostra o logo oficial).
+			org_arg = a.get_slice("=", 1)
 	if div == "":
 		div = "F57" if fem else "M77"
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -254,6 +258,10 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	if org_arg != "":
+		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
+		st.production = 2
+		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"]))})
 	if tones:
 		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
 		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")

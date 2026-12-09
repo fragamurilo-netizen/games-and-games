@@ -423,7 +423,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := 0.9 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := 1.0 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
@@ -439,7 +439,7 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(0.64, 0.38, _soft)
+	var cast_k := lerpf(0.74, 0.42, _soft)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -488,20 +488,25 @@ func _run() -> void:
 			var bounce := 0.085 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
-			var ao := clampf((hb[id] - h0) * 3.5, 0.0, 0.3) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(0.36, 0.46, _soft) + lerpf(0.74, 0.62, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
+			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
+			var ao := clampf((hb[id] - h0) * 4.4, 0.0, 0.38) * front if _in[id] == 1 else 0.0
+			var lum := (lerpf(0.31, 0.42, _soft) + lerpf(0.84, 0.68, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
 			lum = maxf(lum, 0.44 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
+			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara
+			# nas maçãs, na têmpora e na mandíbula, que separa o rosto do fundo
+			lum += 0.15 * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh)
 			val[id] = lum - BASE
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
 				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
-				spc[id] = (0.17 * pow(half_dot, 9.0) + oil * pow(half_dot, 48.0)) * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (0.21 * pow(half_dot, 9.0) + 1.25 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 
@@ -516,7 +521,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	var warm := PortraitView._shade(skin, lerpf(0.42, 0.6, dark_k)).lerp(Color(0.55, 0.12, 0.08), 0.22 - 0.08 * dark_k)
 	var lift := PortraitView._shade(skin, 1.38)
 	var spec_c := Color(1.0, 0.98, 0.95)
-	var spec_k := 0.24 + 0.12 * dark_k
+	var spec_k := 0.3 + 0.14 * dark_k
 	var mesh := KitGeom.grid_mesh(poly, _st)
 	var pts: PackedVector2Array = mesh[0]
 	var idx: PackedInt32Array = mesh[1]

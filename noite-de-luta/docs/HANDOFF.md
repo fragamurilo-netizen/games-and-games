@@ -1,5 +1,29 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 39 de 09/12/2026 — Noite de Luta 1.24.0 (versionCode 48): identidade do UFC e mundo mais realista
+
+**Pedido da dona.** "Identidade visual licenciada para o UFC e mundo mais realista." Ela informou que assinou a licença e mandou o logo oficial (PNG), a fonte (Sternbach Bold Italic) e referências das páginas oficiais: campeões com o cinturão no ombro, retratos em busto de estúdio, lista de lutadores em cards, card da noite com os dois bustos, "C"/"#3", VS, país e cotação, e a etiqueta VITÓRIA. Nenhuma foto ou rosto de lutador real entrou no jogo: as fotos serviram só de referência de enquadramento e luz.
+
+**Marca oficial** (`assets/brand/ufc/`, `assets/fonts/ufc/`, `OrgMarks`). O logo enviado foi recortado em vermelho e branco com transparência. `OrgMarks.logo(ident)` só devolve o logo com a opção "Nome real do UFC" ligada (desligada, volta a Liga Global de Combate com o emblema desenhado). Onde aparece: `OrgBadge` (troca a sigla desenhada), lona do octógono (octógono pintado e o logo grande deitado na perspectiva), acolchoado de cima da grade, uma em cada três placas de patrocínio, marca d'água no canto da transmissão (`FightStage2D._draw_bug`), cartaz do evento, faixa do placar e card "Última luta". `FightStage2D.apply_identity` separa a identidade do evento (as ferramentas chamam direto; `fight_strip.gd -- --org=ufc`). A fonte Sternbach é só para títulos grandes do UFC (nome do evento no cartaz, VS); nomes de lutador usam a Saira pesada e estreita (`RosterKit.name_font`), que se lê em tamanho pequeno. Ver `assets/fonts/ufc/LEIAME.txt`.
+
+**Cartaz da noite** (`EventPoster`, telas de evento do empresário e do presidente). Fundo preto com a cor da casa subindo, faixas inclinadas e canto de octógono; logo, tipo de noite (Pay-per-view, Fight Night, Contender Series), nome do evento, os dois da luta principal recortados frente a frente, cinturão em jogo, data e sede.
+
+**Mundo mais realista** (`Broadcast`). Grade da transmissão em hora local por confederação da sede: card principal às 22h nas Américas, 21h na Europa, África e Oriente Médio, 11h no leste da Ásia e 12h na Oceania (horário nobre americano); numerados têm preliminares iniciais. A hora entra no cartaz e no cabeçalho de cada bloco do card ("Luta principal · 22h", "Preliminares · 20h"). Semana da luta no cartaz (coletiva na quinta, pesagem conforme a regra da casa). Cotação no estilo das casas de aposta (-150/+125) a partir de `Combate.odds`, com a margem da casa (`RosterKit.american_odds`).
+
+**Card da noite no estilo oficial** (`RosterKit.bout_card`, usado por `EventKit.card_blocks`). Os dois bustos nas pontas, "C" dourado do campeão ou "#n" do ranking, primeiro nome e sobrenome, VS, e a faixa de baixo com bandeira, país e a cotação (ou o método e o round quando já foi). Quem venceu ganha a etiqueta VITÓRIA; quem perdeu fica apagado.
+
+**Lutadores em card** (`RosterKit.fighter_card`, `RosterKit.grid`). Chave "Lista | Cards" no Ranking e na Equipe, guardada nas opções (`AppSettings.roster_view`). Card com busto recortado, apelido entre aspas, nome, categoria e cartel "(V-D-E)"; duas colunas no celular, três ou quatro no tablet.
+
+**Cinturão no ombro** (`ChampBelt`, `Portrait.belt`). Todo retrato de campeão com 48 px ou mais (`FightKit.portrait` e `cutout`) ganha o cinturão: tira de couro com costura dourada na diagonal do peito, placa lateral no ombro e a placa central de metal com miolo preto e o ponto vermelho (dourado sem a licença). Fica num nó filho, fora do material do retrato.
+
+**Retratos.** `Portrait.zoom` (só no recorte) corta mais perto, com cabeça e ombros maiores, e pede o tamanho guardado maior para não borrar. Acabamento de foto no shader do retrato (curva em S, um pouco mais de cor e a luz de estúdio caindo no peito). `FaceShade`: luz principal mais forte e base mais baixa, vincos mais fundos, sombra projetada mais marcada, luzes de recorte nas maçãs e na mandíbula e brilho de pele mais visível. Cache de retratos na versão 15.
+
+**Última luta** (`RosterKit.last_fight_card`) no topo das lutas da ficha: os dois bustos, VITÓRIA embaixo de quem venceu, "SOBRENOME VS SOBRENOME", como acabou, evento e data. **Placar da luta**: faixa de cima com o logo, o evento e a luta (cinturão em dourado) e a etiqueta AO VIVO.
+
+**Verificação.** 253 scripts sem erro. `v124_shots_runner` grava cartaz, card, resultados, ranking em cards e em lista, ficha do campeão e a última luta; `fight_strip -- --org=ufc` mostra o octógono com a marca.
+
+**Pendente.** Textos novos só em português. Teste em celular de verdade. O APK sai da Action `apk-noite-de-luta-1.24.0.yml` (chave de debug: desinstalar a versão anterior antes).
+
 ## Rodada 38 de 08/12/2026 — Noite de Luta 1.23.1 (versionCode 47): lutas e estilos marciais
 
 **Integração.** Este trabalho saiu como 1.22.1 (PR #83, feito em cima da 1.22.0, com o mesmo versionCode 46 da 1.23.0). Foi juntado à 1.23.0 sem conflito de código (só versão e este diário) e publicado como 1.23.1, versionCode 47. O APK sai da Action `apk-noite-de-luta-1.23.1.yml`.

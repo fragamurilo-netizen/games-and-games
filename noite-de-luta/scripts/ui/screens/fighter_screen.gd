@@ -513,6 +513,11 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 	if all.is_empty():
 		box.add_child(UIKit.label("Ainda não lutou como profissional.", "Muted", true))
 		return box
+	if not f.history.is_empty():
+		var last := RosterKit.last_fight_card(w, f, f.history.back())
+		if last != null:
+			box.add_child(last)
+			box.add_child(UIKit.gap(UITokens.S2))
 	var shown := all.size() if _all_fights else mini(all.size(), 8)
 	for i in shown:
 		box.add_child(_fight_row(w, all[i]))

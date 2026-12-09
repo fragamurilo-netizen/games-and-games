@@ -49,6 +49,12 @@ func _draw() -> void:
 	if ident.is_empty():
 		return
 	if String(ident.get("key", "")) == "ufc":
+		# Logo oficial (licença): ocupa a altura toda, centrado; sem ele, a sigla desenhada.
+		var tex := OrgMarks.logo(ident)
+		if tex != null:
+			var lh := minf(size.y * 0.86, size.x * 0.94 / OrgMarks.aspect(tex))
+			OrgMarks.draw_centered(self, tex, size * 0.5, lh)
+			return
 		_draw_wordmark(String(ident.get("logo", "UFC")), ident.get("c1", Color("#D20A0A")))
 		return
 	var c1: Color = ident.get("c1", Color("#C8102E"))

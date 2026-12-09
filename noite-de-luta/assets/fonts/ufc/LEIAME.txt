@@ -1,0 +1,5 @@
+Identidade do UFC no jogo (1.24.0), enviada pela dona da licença:
+- sternbach_bold_italic.otf: Sternbach Bold Italic, (c) Neale Davidson 2013-2014. Fonte de
+  títulos de tudo que é do UFC (cartaz do evento, placas da transmissão, placar).
+- ../../brand/ufc/: logo oficial do UFC em vermelho e branco, recortado do arquivo enviado.
+Uso pessoal, num jogo que não é vendido. Não reaproveitar fora do Noite de Luta.

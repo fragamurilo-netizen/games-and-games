@@ -20,21 +20,18 @@ func refresh() -> void:
 	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)
+	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da
+	# organização com as regras da casa.
+	c.add_child(EventPoster.make(w, ev))
+	var ident := Promotions.identity(w, ev)
 	var head := UIKit.card("Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
-	# Identidade da organização: emblema, nome e as regras da casa.
-	var ident := Promotions.identity(w, ev)
-	hh.add_child(OrgBadge.make(ident, 40.0))
 	var tl := UIKit.label(String(ident.get("name", Rankings.tier_name(ev.tier))), "Section")
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hh.add_child(tl)
 	hh.add_child(UIKit.label(Fmt.plural(lst.size(), "luta", "lutas"), "H3"))
 	head.add_child(hh)
-	var stripe := ColorRect.new()
-	stripe.color = ident.get("c1", UIColors.GOLD)
-	stripe.custom_minimum_size = Vector2(0, 3)
-	head.add_child(stripe)
 	var pl := Promotions.profile_line(w, ev)
 	if pl != "":
 		var pll := UIKit.label(pl, "Meta", true)
@@ -42,8 +39,7 @@ func refresh() -> void:
 		head.add_child(pll)
 	head.add_child(UIKit.label(" · ".join(Promotions.rules_lines(Promotions.rules(w, ev))), "Small", true))
 	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
-	head.add_child(UIKit.label(broadcast, "Meta"))
-	head.add_child(UIKit.label("%s, %s · %s" % [ev.city, DataDB.nation_name(ev.nation), w.weeks_from_now(ev.week)], "Small", true))
+	head.add_child(UIKit.label("%s · %s" % [broadcast, I18n.t(w.weeks_from_now(ev.week))], "Meta"))
 	c.add_child(UIKit.card_panel(head))
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Card ainda vazio", "As lutas desta noite ainda não foram anunciadas."))
