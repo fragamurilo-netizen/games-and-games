@@ -1796,7 +1796,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			else:
 				_row(org + f * (fx * fk * (fshort if fx > 0.0 else 1.0 - 0.2 * piv)) + upv * cy, upv, hr * (1.0 + 0.12 * piv), hr * (1.0 + 0.12 * piv), fcol)
 	# O pé pega a luz de cima de chapa (a tira é fina e ficaria só com o lado da sombra).
-	_emit(side + "p", minf(1.0, dim * 1.12))
+	_emit(side + "p", minf(1.0, dim * 1.0))
 	# De ponta de pé esticada a canela termina no osso (sem sobrar toco embaixo do calcanhar).
 	var point := smoothstep(0.1, 0.6, f.dot(-kw))
 	var an_d := an.lerp(bone, point)
@@ -1830,6 +1830,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(2.45, -0.5), sa * 0.3, sx * 0.11, Color(hl, hl.a * 0.7))
 		_glow(_at(2.7, 0.62), sa * 0.5, sx * 0.05, Color(hl, hl.a * 0.6), 8)
 		_glow(_at(1.0, -0.6), ta * 0.42, tx * 0.13, Color(mc, mc.a * 0.5))
+		# Sombra da barra do calção na coxa (1.46): o pano fica um pouco afastado da pele e faz sombra.
+		var hem_t := 0.25 if ring else (0.6 if fem or kit_cut == "sunga" else (0.68 if kit_cut == "curto" else 0.98))
+		_soft(PackedVector2Array([_at(hem_t + 0.07, -0.98), _at(hem_t + 0.09, 0.0), _at(hem_t + 0.07, 0.98)]), Color(sk.r * 0.26, sk.g * 0.18, sk.b * 0.22, 0.4 * (1.0 if near else 0.7)), Uh * 0.2, _at(hem_t + 0.6, 0.0))
 		# Joelho avermelhado e a luz de recorte.
 		_glow(_at(1.86, 0.55), ta * 0.14, tx * 0.13, Color(0.85, 0.32, 0.26, 0.14 * dim), 8)
 		_rim(0.95, 1.72, ra, Uh * 0.11)
@@ -1848,15 +1851,27 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_ln(org + f * (0.05 * fk) + upv * (0.2 * fk), org + f * (0.4 * fk) + upv * (0.12 * fk), _tone(shorts, dim), maxf(1.0, Uh * 0.05))
 	if _ol <= 0.0 and not is_ref and not ring:
 		# Osso do tornozelo, luz no peito do pé e as divisas dos dedos.
-		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.5 * dim)
-		var tw := maxf(1.0, Uh * 0.02)
+		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.68 * dim)
+		var tw := maxf(1.0, Uh * 0.024)
 		_glow(bone + f * (0.02 * fk) - upv * (0.02 * fk), f * (0.09 * fk), upv * (0.08 * fk), Color(_tone(sk, 1.2), 0.32 * dim), 8)
 		_ln(bone - f * (0.03 * fk) - upv * (0.1 * fk), bone + f * (0.1 * fk) - upv * (0.1 * fk), Color(dkf, dkf.a * 0.45), tw)
+		# Pé de verdade (1.46): sola na sombra, arco do pé, calcanhar com luz, dedos separados com a
+		# unha do dedão. Antes era uma sapatilha lisa de uma cor só.
+		var sole := Color(sk.r * 0.3, sk.g * 0.22, sk.b * 0.25, 0.5 * dim)
+		_soft(PackedVector2Array([org + f * (-0.26 * fk) + upv * (0.04 * fk), org + f * (0.15 * fk) + upv * (0.0 * fk), org + f * (0.74 * fk) + upv * (0.012 * fk)]), sole, fk * 0.1, org + upv * (0.4 * fk))
+		_glow(org + f * (0.24 * fk) + upv * (0.05 * fk), f * (0.2 * fk), upv * (0.05 * fk), Color(sole, sole.a * 0.55), 8)
+		_glow(org - f * (0.2 * fk) + upv * (0.14 * fk), f * (0.08 * fk), upv * (0.07 * fk), Color(_tone(sk, 1.22), 0.3 * dim), 8)
+		if sk.get_luminance() < 0.36:
+			# Sola mais clara na pele escura.
+			_ln(org + f * (-0.2 * fk) + upv * (0.012 * fk), org + f * (0.66 * fk) + upv * (0.008 * fk), Color(sk.lerp(Color(0.86, 0.68, 0.58), 0.42), 0.5 * dim), maxf(1.0, fk * 0.035))
 		if not bent:
 			_ln(org + f * (0.2 * fk) + upv * (0.225 * fk), org + f * (0.52 * fk) + upv * (0.115 * fk), Color(_tone(sk, 1.18), 0.42 * dim), maxf(1.0, Uh * 0.03))
-			for q in 2:
-				var tx := 0.655 + 0.075 * float(q)
-				_ln(org + f * (tx * fk) + upv * (0.03 * fk), org + f * ((tx + 0.012) * fk) + upv * ((0.094 - 0.01 * float(q)) * fk), dkf, tw)
+			for q in 3:
+				var tx := 0.62 + 0.055 * float(q)
+				_ln(org + f * (tx * fk) + upv * (0.02 * fk), org + f * ((tx + 0.01) * fk) + upv * ((0.11 - 0.012 * float(q)) * fk), dkf, tw)
+				_glow(org + f * ((tx + 0.03) * fk) + upv * ((0.08 - 0.012 * float(q)) * fk), f * (0.02 * fk), upv * (0.018 * fk), Color(_tone(sk, 1.25), 0.3 * dim), 6)
+			var nail := _tone(sk, 1.3).lerp(Color(0.96, 0.84, 0.8), 0.45)
+			_ov(org + f * (0.775 * fk) + upv * (0.062 * fk), f * (0.026 * fk), upv * (0.02 * fk), 8, Color(nail, 0.75 * dim))
 
 
 ## Perna do calção: mais larga que a coxa, com barra na cor do detalhe e listra lateral.
@@ -1931,6 +1946,9 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 	var dk := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.32 * (0.6 if fem else 1.0))
 	_soft(PackedVector2Array([neck + hd * Uh * 0.5 - hn * Uh * 0.05, neck + hd * Uh * 0.18 + tn * Uh * 0.05, neck - tdir * Uh * 0.08 + tn * Uh * 0.2]), dk, Uh * 0.1, neck + tn * Uh * 0.4)
 	_glow(neck + hd * Uh * 0.2 - hn * Uh * 0.08, hd * Uh * 0.2, hn * Uh * 0.07, Color(_tone(sk, 1.25), 0.2 + 0.12 * sheen), 8)
+	# Sombra da mandíbula no pescoço (1.46): a cabeça tapa a luz de cima e o pescoço escurece logo
+	# embaixo do queixo; sem ela a cabeça parecia colada em cima de um cilindro.
+	_glow(neck + hd * Uh * 0.36 + hn * Uh * 0.1, hn * Uh * 0.3, hd * Uh * 0.16, Color(sk.r * 0.28, sk.g * 0.2, sk.b * 0.24, 0.46), 10)
 
 
 ## Tronco: perfil do 3D de lado, com as faixas de roupa e a musculatura que aparece conforme o
@@ -2221,8 +2239,8 @@ func _prep_hair_detail(sc: Vector2) -> void:
 			while acc < seg:
 				var p := a.lerp(b, acc / maxf(seg, 0.0001))
 				var nrm := (p / sc).normalized() * sc
-				var rr := minf(tsz, 0.06 if tex == 3 else 0.075) * rng.randf_range(0.85, 1.3)
-				_hair_tuft.append([p - nrm * rr * 0.55, rr, rng.randf_range(-1.0, 1.0)])
+				var rr := minf(tsz, 0.06 if tex == 3 else 0.075) * rng.randf_range(0.7, 1.45)
+				_hair_tuft.append([p - nrm * rr * rng.randf_range(0.2, 0.6), rr, rng.randf_range(-1.0, 1.0)])
 				acc += step * rng.randf_range(0.8, 1.2)
 			acc -= seg
 		var coils := (26 if tex == 3 else 18) / (2 if short else 1)
@@ -2515,18 +2533,12 @@ func _hair_detail(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color)
 		_soft(PackedVector2Array([e[2], e[3], e[4]]), Color(hcol, 0.3), r * 0.12, below)
 		var face_side := T * Vector2(0.4, -0.4)
 		_soft(PackedVector2Array([e[e.size() - 3], e[e.size() - 2], e[e.size() - 1]]), Color(hcol, 0.3), r * 0.08, face_side)
-	for tf: Array in _hair_tuft:
-		var p: Vector2 = tf[0]
-		var rr := float(tf[1]) * r
-		var lt := clampf(0.5 + p.y * 0.45 + float(tf[2]) * 0.18, 0.0, 1.0)
-		var tc := hcol.darkened(0.22).lerp(hcol.lightened(0.12), lt)
-		var cp := T * p
-		_dot(cp, rr, tc)
-		if rr > 1.6:
-			_glow(cp + (Y * 0.5 + X * 0.2).normalized() * rr * 0.35, X.normalized() * rr * 0.55, Y.normalized() * rr * 0.4, Color(_strand_col(hcol, 0.6), 0.32 * lt), 8)
 	for fl: Array in _hair_flow:
 		var tone := float(fl[1])
-		_pl(T * (fl[0] as PackedVector2Array), _strand_col(hcol, tone), maxf(0.6, r * 0.032 * float(fl[2]) * (1.4 if float(fl[2]) < 1.0 else 1.0)))
+		var sc := _strand_col(hcol, tone)
+		if float(fl[2]) < 1.0:
+			sc.a *= 0.55
+		_pl(T * (fl[0] as PackedVector2Array), sc, maxf(0.6, r * 0.032))
 	for tp: Array in _hair_tips:
 		var a: Vector2 = T * (tp[0] as Vector2)
 		var b: Vector2 = T * (tp[1] as Vector2)
@@ -2625,6 +2637,11 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 		_ear(ear_c, X, Y, r, sk, dk, ecol)
 	# Cabelo por cima do crânio, com um brilho no alto.
 	if not _main_tri.is_empty():
+		# Tufos do crespo por baixo do volume: só a metade de fora aparece, quebrando a silhueta.
+		for tf: Array in _hair_tuft:
+			var tp: Vector2 = tf[0]
+			var lt := clampf(0.45 + tp.y * 0.4 + float(tf[2]) * 0.15, 0.0, 1.0)
+			_dot(T * tp, float(tf[1]) * r, hcol.darkened(0.3).lerp(hcol.lightened(0.04), lt))
 		_push(T * _main_tri, _hair_colors, _scalp_uv)
 		_hair_detail(T, X, Y, r, hcol)
 	if not _skin_tri.is_empty():
