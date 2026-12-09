@@ -59,6 +59,9 @@ Conforme a área:
 - Evolução: `tools/grind_probe.gd` mostra quanto o teto dos jovens disciplinados sobe com o treino
   duro (`Development._grind`) contra os preguiçosos. Golpe novo precisa entrar no engine
   (`STRIKES`, `POOL`, `STRIKE_NAMES`, narração) e no palco (`STRIKE`, `CONTACT`, `KICKS`/`LEG_FREE`).
+- Lutadores novos: `tools/name_sample.gd -- --n=40 --bio [--nation=BRA]` mostra nome, apelido,
+  caminho e história; `tools/persona_probe.gd` conta traços, caminhos (`Trajetoria`) e apelidos
+  dados pela torcida (`Apelido`). Desde a 1.34.0 o dono pediu texto novo só em português.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
@@ -72,8 +75,9 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 
 - GDScript com tipos estáticos onde der, `class_name` para sistemas e componentes, tabs.
 - **`trait` é palavra reservada no Godot 4.7.** Não use como nome.
-- **Todo texto novo na tela** passa por `I18n.t("Texto em português")` e precisa de chave nos seis
-  JSON de `data/i18n/`. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
+- **Todo texto novo na tela** passa por `I18n.t("Texto em português")`. Desde a 1.34.0 o dono
+  pediu texto novo só em português ("Pode deixar só no portugues"): as chaves nos seis JSON de
+  `data/i18n/` ficam para quando ele pedir tradução de novo. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
   caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
 - **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
   IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação

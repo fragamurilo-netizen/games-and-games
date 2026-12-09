@@ -83,7 +83,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
 	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O que não muda de um atributo para o outro sai do laço (são mil lutadores por semana).
-	var persona_k := Persona.train_k(f) * WeightPlan.train_k(f) * Crew.train_k(w, f)
+	var persona_k := Persona.train_k(f) * WeightPlan.train_k(f) * Crew.train_k(w, f) * Persona.team_k(w, f)
 	# Estrutura da academia do jogador: ringue para o técnico, preparação física para o físico.
 	var fac_k := {}
 	if team != null and team.is_user:

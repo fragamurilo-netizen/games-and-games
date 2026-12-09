@@ -473,7 +473,7 @@ static func training_injury(w: GameWorld, f: Fighter, team: Team, intensity: int
 	var physio := team.staff_quality("fisio") if team != null else 30.0
 	var risk: float = [0.0015, 0.004, 0.011][clampi(intensity, 0, 2)] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
 	# Quem treina pesado demais com a dieta apertada e a moral baixa se machuca mais.
-	risk *= WeightPlan.injury_k(f) * Crew.injury_k(w, f)
+	risk *= WeightPlan.injury_k(f) * Crew.injury_k(w, f) * Persona.injury_k(f)
 	if w.rng.randf() >= risk:
 		return
 	var serious := w.rng.randf() < 0.16

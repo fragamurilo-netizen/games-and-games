@@ -1,5 +1,5 @@
 {
-	"_doc": "Vida dos lutadores (ver scripts/systems/bio.gd). homes: cidades e região por cultura dentro de um país (quem é daguestanês nasce no Daguestão, não em Moscou). heritage: como chamar a família de quem tem cultura diferente do país. start: como começou, por arte de base (age = faixa de idade; frases com {age}, {city}, {art}, {o} = o/a, {ao} = ão/ã). start_by_culture: frases próprias de uma cultura, usadas quando a arte bate com `arts`. jobs, drive, quirk: a vida fora do cage. Tudo fictício. rare_bases: artes que de vez em quando aparecem em qualquer país (o irlandês do sambo, o japonês da capoeira). gifts: dons raros, um por lutador no máximo (name, desc curta, fam = família da arte que combina ou '' para todas, attrs = pontos somados na geração, strikes/td/subs/traits = somam ao repertório como uma arte a mais; w = peso no sorteio).",
+	"_doc": "Vida dos lutadores (ver scripts/systems/bio.gd). homes: cidades e região por cultura dentro de um país (quem é daguestanês nasce no Daguestão, não em Moscou). heritage: como chamar a família de quem tem cultura diferente do país. start: como começou, por arte de base (age = faixa de idade; frases com {age}, {city}, {art}, {o} = o/a, {ao} = ão/ã). start_by_culture: frases próprias de uma cultura, usadas quando a arte bate com `arts`. jobs, drive, quirk: a vida fora do cage. Tudo fictício. rare_bases: artes que de vez em quando aparecem em qualquer país (o irlandês do sambo, o japonês da capoeira). gifts: dons raros, um por lutador no máximo (name, desc curta, fam = família da arte que combina ou '' para todas, attrs = pontos somados na geração, strikes/td/subs/traits = somam ao repertório como uma arte a mais; w = peso no sorteio). paths: o caminho até o MMA (Trajetoria: seleção, universitário, estádio, faixa-preta, prodígio, tardio, rua; by_pres por prestígio 0 nacional, 1 continental, 2 mundial). art_words: a arte como palavra de frase. late_sports: o esporte de antes de quem chegou tarde (país, cultura ou *). drive_young/drive_vet: o que move os novos (até 23) e os veteranos (33 ou mais). turn: uma virada na vida. family: a família. homes[país][*]: cidades de quem não tem lista por cultura.",
 	"homes": {
 		"RUS": {
 			"dag": {
@@ -70,6 +70,21 @@
 					"Aktobe",
 					"Taraz"
 				]
+			},
+			"*": {
+				"region": "",
+				"cities": [
+					"Almaty",
+					"Astana",
+					"Shymkent",
+					"Karaganda",
+					"Aktobe",
+					"Taraz",
+					"Pavlodar",
+					"Oskemen",
+					"Semey",
+					"Kyzylorda"
+				]
 			}
 		},
 		"GEO": {
@@ -108,6 +123,242 @@
 					"Malmö",
 					"Uppsala",
 					"Västerås"
+				]
+			}
+		},
+		"UZB": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Tashkent",
+					"Samarkand",
+					"Namangan",
+					"Andijan",
+					"Fergana",
+					"Bukhara",
+					"Nukus",
+					"Qarshi"
+				]
+			}
+		},
+		"KGZ": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Bishkek",
+					"Osh",
+					"Jalal-Abad",
+					"Karakol",
+					"Tokmok"
+				]
+			}
+		},
+		"AZE": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Baku",
+					"Ganja",
+					"Sumqayit",
+					"Mingachevir",
+					"Lankaran",
+					"Shaki"
+				]
+			}
+		},
+		"ARM": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Yerevan",
+					"Gyumri",
+					"Vanadzor",
+					"Abovyan"
+				]
+			}
+		},
+		"THA": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Bangkok",
+					"Chiang Mai",
+					"Khon Kaen",
+					"Nakhon Ratchasima",
+					"Udon Thani",
+					"Buriram",
+					"Pattaya",
+					"Phuket",
+					"Surin",
+					"Ubon Ratchathani"
+				]
+			}
+		},
+		"TJK": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Dushanbe",
+					"Khujand",
+					"Kulob",
+					"Bokhtar"
+				]
+			}
+		},
+		"BLR": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Minsk",
+					"Gomel",
+					"Mogilev",
+					"Vitebsk",
+					"Grodno",
+					"Brest"
+				]
+			}
+		},
+		"CUB": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Havana",
+					"Santiago de Cuba",
+					"Camagüey",
+					"Holguín",
+					"Santa Clara",
+					"Guantánamo",
+					"Pinar del Río"
+				]
+			}
+		},
+		"PHI": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Manila",
+					"Quezon City",
+					"Cebu",
+					"Davao",
+					"Baguio",
+					"General Santos",
+					"Iloilo",
+					"Cagayan de Oro"
+				]
+			}
+		},
+		"MDA": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Chișinău",
+					"Bălți",
+					"Tiraspol",
+					"Cahul"
+				]
+			}
+		},
+		"LTU": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Vilnius",
+					"Kaunas",
+					"Klaipėda",
+					"Šiauliai",
+					"Panevėžys"
+				]
+			}
+		},
+		"BUL": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Sófia",
+					"Plovdiv",
+					"Varna",
+					"Burgas",
+					"Ruse",
+					"Stara Zagora"
+				]
+			}
+		},
+		"DOM": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Santo Domingo",
+					"Santiago de los Caballeros",
+					"San Pedro de Macorís",
+					"La Romana",
+					"San Cristóbal"
+				]
+			}
+		},
+		"PUR": {
+			"*": {
+				"region": "",
+				"cities": [
+					"San Juan",
+					"Bayamón",
+					"Carolina",
+					"Ponce",
+					"Caguas",
+					"Mayagüez"
+				]
+			}
+		},
+		"AFG": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Cabul",
+					"Herat",
+					"Mazar-i-Sharif",
+					"Kandahar",
+					"Jalalabad"
+				]
+			}
+		},
+		"IND": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Nova Délhi",
+					"Mumbai",
+					"Bangalore",
+					"Chandigarh",
+					"Ludhiana",
+					"Jalandhar",
+					"Calcutá",
+					"Hyderabad",
+					"Chennai",
+					"Imphal"
+				]
+			}
+		},
+		"TPE": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Taipé",
+					"Kaohsiung",
+					"Taichung",
+					"Tainan",
+					"Hsinchu"
+				]
+			}
+		},
+		"VIE": {
+			"*": {
+				"region": "",
+				"cities": [
+					"Hanói",
+					"Cidade de Ho Chi Minh",
+					"Da Nang",
+					"Hai Phong",
+					"Hue",
+					"Can Tho"
 				]
 			}
 		}
@@ -533,7 +784,17 @@
 		"Trabalhou em frigorífico e diz que foi o melhor preparo físico da vida.",
 		"Estudou engenharia e largou no último ano.",
 		"Carregava caminhão de madrugada no começo da carreira.",
-		"Já dormiu no tatame da academia por falta de onde morar."
+		"Já dormiu no tatame da academia por falta de onde morar.",
+		"Foi pedreiro, garçom e motorista antes de viver da luta.",
+		"Entregava pizza de moto e treinava de madrugada.",
+		"Era pescador, como o pai e o avô.",
+		"Dirigiu ônibus por cinco anos e treinava no turno da noite.",
+		"Conheceu a luta no quartel, quando servia o exército.",
+		"Trabalhou em mina até conseguir a primeira bolsa boa.",
+		"Dava aula de educação física numa escola pública.",
+		"Vendia roupa na feira com a mãe nos fins de semana.",
+		"Foi instrutor de musculação antes de lutar.",
+		"Trabalhou de bombeiro civil e treinava nas folgas."
 	],
 	"drive": [
 		"Diz que luta para dar uma casa para a mãe.",
@@ -545,7 +806,11 @@
 		"Diz que só tem medo de uma coisa: voltar para a vida de antes.",
 		"Luta para provar que o primeiro treinador estava errado.",
 		"Quer se aposentar em casa, diante da torcida de {city}.",
-		"Diz que cada luta é uma prestação da casa dos pais."
+		"Diz que cada luta é uma prestação da casa dos pais.",
+		"Quer provar que a cidade {dele} também tem campeão.",
+		"Luta para pagar a faculdade do irmão mais novo.",
+		"Quer abrir a própria academia quando parar.",
+		"Ainda pensa todo dia na derrota mais doída da carreira."
 	],
 	"quirk": [
 		"Entra para lutar sempre com a mesma música.",
@@ -563,7 +828,15 @@
 		"Treina de madrugada porque diz que a academia vazia rende mais.",
 		"Assiste à própria derrota antes de toda luta.",
 		"Leva a mãe para o córner da torcida em toda luta.",
-		"Cumprimenta todo mundo da arena, do segurança ao locutor."
+		"Cumprimenta todo mundo da arena, do segurança ao locutor.",
+		"Faz o sinal da cruz três vezes antes de entrar no octógono.",
+		"Não come doce desde a primeira luta profissional.",
+		"Anota cada luta num caderno, round por round.",
+		"Raspa a cabeça na véspera de cada luta.",
+		"Visita a academia onde começou antes de viajar para lutar.",
+		"Assiste às lutas do adversário sem som, para não ouvir a narração.",
+		"Leva a luva da primeira luta em todas as viagens.",
+		"Corre na praia ou no parque de madrugada na semana da luta."
 	],
 	"rare_bases": {
 		"capoeira": 3,
@@ -784,6 +1057,306 @@
 			"w": 7,
 			"attrs": {},
 			"potential": 12
+		}
+	},
+	"drive_young": [
+		"Diz que o cinturão é questão de tempo.",
+		"Ainda mora com os pais e guarda cada centavo das bolsas.",
+		"Quer chegar ao topo antes dos 25 anos."
+	],
+	"drive_vet": [
+		"Sabe que o tempo está acabando e quer uma última chance de cinturão.",
+		"Diz que vai lutar enquanto o corpo deixar.",
+		"Quer se aposentar com a casa quitada e a academia própria aberta."
+	],
+	"turn": [
+		"Pensou em parar depois de uma lesão no joelho e voltou mais forte.",
+		"Mudou de academia três vezes até achar o técnico certo.",
+		"Viajou dois dias de ônibus para a primeira luta profissional.",
+		"Dormiu no colchonete da academia por meses quando chegou na cidade grande.",
+		"Quase desistiu da luta depois de um corte de peso que deu errado.",
+		"Treinou meses sozinh{o}, com vídeo no celular, antes de ter um técnico.",
+		"Vendeu o carro para pagar o primeiro camp.",
+		"Fez as primeiras lutas sem receber nada, só pela experiência."
+	],
+	"family": [
+		"Tem dois filhos e leva os dois para todas as pesagens.",
+		"Casou cedo, e a família inteira trabalha na equipe {dele}.",
+		"O irmão mais novo também luta, e os dois treinam juntos.",
+		"A mãe nunca viu uma luta {dele} ao vivo: reza em casa até o telefone tocar.",
+		"Divide o tempo entre a luta e a faculdade de fisioterapia.",
+		"É {o} primeir{o} da família a terminar a escola.",
+		"Dá aula de graça para crianças do bairro onde cresceu.",
+		"Manda metade de cada bolsa para os pais."
+	],
+	"paths": {
+		"selecao": {
+			"by_pres": [
+				[
+					"Foi da seleção de base de {art} do país antes de trocar o tatame pelo octógono.",
+					"Brigou anos por uma vaga na seleção de {art} e cansou de bater na trave.",
+					"Campe{ao} nacional de {art} ainda adolescente."
+				],
+				[
+					"Medalhista em campeonato continental de {art} antes de virar profissional.",
+					"Foi da seleção principal de {art} e rodou o mundo em torneios antes do MMA.",
+					"Campe{ao} continental de {art}, chegou ao MMA com nome feito."
+				],
+				[
+					"Medalhista em Mundial de {art}: chegou ao MMA como estrela da seleção.",
+					"Campe{ao} mundial de {art} antes de trocar de esporte.",
+					"Passou anos entre os melhores do mundo em {art} antes de lutar MMA."
+				]
+			],
+			"olympic": [
+				"Foi aos Jogos Olímpicos pela seleção de {art}.",
+				"Disputou uma Olimpíada em {art} e voltou sem medalha, com fome de outra luta."
+			]
+		},
+		"universitario": {
+			"by_pres": [
+				[
+					"Lutou wrestling pela faculdade com bolsa de estudos e nunca passou das eliminatórias nacionais.",
+					"Wrestler de faculdade pequena, chegou ao MMA pelas mãos do preparador físico da universidade."
+				],
+				[
+					"All-American {n} vezes no wrestling universitário.",
+					"Titular da equipe de wrestling da universidade por quatro anos."
+				],
+				[
+					"Campe{ao} nacional universitário de wrestling, um dos nomes mais disputados pelas academias de MMA.",
+					"All-American {n} vezes e campe{ao} da conferência no wrestling universitário."
+				]
+			]
+		},
+		"estadio": {
+			"by_pres": [
+				[
+					"Fez {n} lutas de {art} em eventos pequenos antes do MMA.",
+					"Lutava {art} por pouco dinheiro em festas de cidade do interior."
+				],
+				[
+					"Fez {n} lutas de {art} e chegou a disputar cinturão regional.",
+					"Campe{ao} regional de {art}, com {n} lutas no cartel."
+				],
+				[
+					"Campe{ao} mundial de {art}, com {n} lutas antes de trocar de esporte.",
+					"Nome grande do {art} com {n} lutas, veio para o MMA atrás de uma bolsa maior."
+				]
+			],
+			"thai": [
+				"Fez {n} lutas nos estádios de Bangkok antes do MMA.",
+				"Começou a lutar por dinheiro em festa de templo e somou {n} lutas de muay thai.",
+				"Morou num acampamento de muay thai desde criança: {n} lutas e a família sustentada com as bolsas."
+			]
+		},
+		"faixa_preta": {
+			"by_pres": [
+				[
+					"Faixa-preta de {art}, competia nos fins de semana enquanto dava aula.",
+					"Ganhou a faixa-preta de {art} dando aula para pagar o aluguel."
+				],
+				[
+					"Faixa-preta de {art} com títulos continentais antes do MMA.",
+					"Medalhista em campeonato pan-americano de {art}."
+				],
+				[
+					"Campe{ao} mundial de {art} na faixa-preta: chegou ao MMA como um dos melhores do mundo no chão.",
+					"Multicampe{ao} de {art}, trocou o tatame das competições pelo octógono."
+				]
+			]
+		},
+		"prodigio": {
+			"lines": [
+				"Treina desde os {n} anos e nunca fez outra coisa da vida.",
+				"Já era chamad{o} de prodígio na academia aos {n} anos.",
+				"Competia em torneio infantil desde os {n} anos e cresceu dentro da academia.",
+				"Filh{o} de treinador, começou no tatame aos {n} anos."
+			]
+		},
+		"tardio": {
+			"lines": [
+				"Jogava {sport} até os {n} e só então entrou numa academia de luta.",
+				"Largou o {sport} aos {n} anos para lutar.",
+				"Ex-atleta de {sport}, começou a lutar tarde, aos {n}, e compensou na força.",
+				"Só calçou a primeira luva aos {n}, depois de anos de {sport}."
+			]
+		},
+		"rua": {
+			"lines": [
+				"Brigava na rua até um professor de {art} chamar para treinar de graça.",
+				"Foi expuls{o} de duas escolas por briga antes de encontrar a academia.",
+				"Lutava em ringue improvisado no bairro, valendo dinheiro, antes de ter técnico.",
+				"Cresceu em bairro difícil e diz que a luta tirou {ele} do caminho errado."
+			]
+		}
+	},
+	"art_words": {
+		"wrestling": "wrestling",
+		"greco": "luta greco-romana",
+		"folkstyle": "wrestling",
+		"judo": "judô",
+		"boxe": "boxe",
+		"taekwondo": "taekwondo",
+		"karate": "caratê",
+		"kenpo": "kenpo",
+		"muay_thai": "muay thai",
+		"lethwei": "lethwei",
+		"kickboxing": "kickboxing",
+		"dutch_kb": "kickboxing",
+		"sanda": "sanda",
+		"kyokushin": "caratê kyokushin",
+		"savate": "savate",
+		"kudo": "kudo",
+		"bjj": "jiu-jitsu",
+		"nogi": "jiu-jitsu sem kimono",
+		"luta_livre": "luta livre esportiva",
+		"catch": "catch wrestling",
+		"sambo": "sambo",
+		"combat_sambo": "sambo de combate",
+		"kurash": "kurash",
+		"bokh": "luta mongol",
+		"kushti": "kushti",
+		"laamb": "luta senegalesa",
+		"shuai_jiao": "shuai jiao",
+		"sumo": "sumô",
+		"capoeira": "capoeira",
+		"mma": "MMA",
+		"shootfighting": "shootfighting"
+	},
+	"late_sports": {
+		"*": {
+			"futebol": 3,
+			"basquete": 1,
+			"atletismo": 1,
+			"fisiculturismo": 0.6,
+			"vôlei": 0.6,
+			"handebol": 0.4
+		},
+		"BRA": {
+			"futebol": 5,
+			"vôlei": 1,
+			"fisiculturismo": 1,
+			"basquete": 0.5,
+			"atletismo": 0.5
+		},
+		"USA": {
+			"futebol americano": 5,
+			"basquete": 2,
+			"beisebol": 1.5,
+			"atletismo": 0.6
+		},
+		"CAN": {
+			"hóquei": 4,
+			"futebol americano": 1,
+			"basquete": 1,
+			"rúgbi": 0.6
+		},
+		"AUS": {
+			"rúgbi": 5,
+			"futebol australiano": 2,
+			"críquete": 0.6
+		},
+		"NZL": {
+			"rúgbi": 6,
+			"críquete": 0.6
+		},
+		"GBR": {
+			"futebol": 4,
+			"rúgbi": 2,
+			"críquete": 0.6
+		},
+		"IRL": {
+			"futebol gaélico": 3,
+			"rúgbi": 2,
+			"futebol": 2,
+			"hurling": 1
+		},
+		"FRA": {
+			"futebol": 3,
+			"rúgbi": 2,
+			"handebol": 1
+		},
+		"RUS": {
+			"futebol": 2,
+			"hóquei": 2,
+			"levantamento de peso": 1,
+			"atletismo": 0.6
+		},
+		"POL": {
+			"futebol": 3,
+			"vôlei": 1,
+			"levantamento de peso": 1
+		},
+		"SWE": {
+			"hóquei": 3,
+			"futebol": 2,
+			"handebol": 1
+		},
+		"NOR": {
+			"futebol": 2,
+			"hóquei": 1,
+			"handebol": 1
+		},
+		"NGA": {
+			"futebol": 4,
+			"atletismo": 1,
+			"basquete": 1
+		},
+		"CMR": {
+			"futebol": 4,
+			"basquete": 1
+		},
+		"IND": {
+			"críquete": 4,
+			"futebol": 1,
+			"kabaddi": 2
+		},
+		"JPN": {
+			"beisebol": 3,
+			"rúgbi": 1,
+			"futebol": 1
+		},
+		"KOR": {
+			"beisebol": 2,
+			"futebol": 2
+		},
+		"CHN": {
+			"basquete": 3,
+			"futebol": 1,
+			"levantamento de peso": 1
+		},
+		"MEX": {
+			"futebol": 4,
+			"beisebol": 1,
+			"basquete": 0.6
+		},
+		"CUB": {
+			"beisebol": 4,
+			"atletismo": 1,
+			"vôlei": 0.6
+		},
+		"DOM": {
+			"beisebol": 5,
+			"basquete": 1
+		},
+		"PUR": {
+			"beisebol": 3,
+			"basquete": 2
+		},
+		"VEN": {
+			"beisebol": 4,
+			"futebol": 1
+		},
+		"ARG": {
+			"futebol": 4,
+			"rúgbi": 1,
+			"basquete": 0.6
+		},
+		"RSA": {
+			"rúgbi": 4,
+			"futebol": 1,
+			"críquete": 1
 		}
 	}
 }
