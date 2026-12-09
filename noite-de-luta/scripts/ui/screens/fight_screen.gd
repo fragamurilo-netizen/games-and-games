@@ -216,6 +216,7 @@ func _build_board(w: GameWorld) -> void:
 	_board = PanelContainer.new()
 	_board.theme_type_variation = "Card"
 	var v := UIKit.vbox(UITokens.S1)
+	v.add_child(_broadcast_strip(w))
 	var top := UIKit.hbox(UITokens.S2)
 	for i in 2:
 		var f := w.fighter(_b.a if i == 0 else _b.b)
@@ -253,6 +254,21 @@ func _build_board(w: GameWorld) -> void:
 		if i == 0:
 			var mid := UIKit.vbox(-4)
 			mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var clock_box := PanelContainer.new()
+			var cb := StyleBoxFlat.new()
+			cb.bg_color = Color("#070707")
+			cb.border_color = UIColors.D_GOLD
+			cb.border_width_top = 3
+			cb.set_corner_radius_all(UITokens.CUT_SM)
+			cb.corner_detail = 1
+			cb.anti_aliasing = true
+			cb.content_margin_left = 14
+			cb.content_margin_right = 14
+			cb.content_margin_top = 6
+			cb.content_margin_bottom = 8
+			clock_box.add_theme_stylebox_override(&"panel", cb)
+			clock_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			clock_box.add_child(mid)
 			_round_lbl = UIKit.label("R1", "Caps")
 			_round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			mid.add_child(_round_lbl)
@@ -264,7 +280,7 @@ func _build_board(w: GameWorld) -> void:
 			_pips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			_pips.set_round(1, _b.rounds)
 			mid.add_child(UIKit.margin(_pips, 0, 4, 0, 0))
-			top.add_child(mid)
+			top.add_child(clock_box)
 	v.add_child(top)
 	# Fôlego e dano: uma linha para cada, com o rótulo no meio (vermelho à esquerda, azul à direita).
 	var bars := UIKit.vbox(4)
@@ -296,7 +312,53 @@ func _build_board(w: GameWorld) -> void:
 	_pos_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_pos_lbl)
 	_board.add_child(v)
+	# Placar de transmissão: a cor de cada corner vem da sua ponta e some antes do meio.
+	_board.draw.connect(func():
+		var sz := _board.size
+		var reach := sz.x * 0.46
+		for i in 2:
+			var c := FightHud.corner_color(i)
+			var x0 := 0.0 if i == 0 else sz.x
+			var x1 := reach if i == 0 else sz.x - reach
+			_board.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, sz.y), Vector2(x0, sz.y)]),
+				PackedColorArray([Color(c, 0.26), Color(c, 0.0), Color(c, 0.0), Color(c, 0.26)])))
 	_board_holder = UIKit.margin(_board, UITokens.GUTTER_DENSE, UITokens.S2, UITokens.GUTTER_DENSE, 0)
+
+
+## Faixa de cima do placar, como na transmissão: o logo da casa (oficial no UFC), o nome da
+## noite e a luta (cinturão, categoria, rounds) e a etiqueta AO VIVO.
+func _broadcast_strip(w: GameWorld) -> Control:
+	var ev := w.event(_b.event_id)
+	var h := UIKit.hbox(8)
+	if ev != null:
+		var ident := Promotions.identity(w, ev)
+		var tex := OrgMarks.logo(ident, true)
+		if tex != null:
+			var tr := TextureRect.new()
+			tr.texture = tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(16.0 * OrgMarks.aspect(tex), 16.0)
+			h.add_child(tr)
+		else:
+			h.add_child(OrgBadge.make(ident, 18.0))
+	var what := "%s · %s" % [OrgMarks.short_event_name(Promotions.identity(w, ev), ev.name) if ev != null else "", ("Cinturão " + Matchmaker.division_short(_b.division)) if _b.title else Matchmaker.division_short(_b.division)]
+	var l := UIKit.label(what.to_upper(), "Caps")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if _b.title else UIColors.MUTED)
+	h.add_child(l)
+	var live := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = OrgMarks.UFC_RED
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	live.add_theme_stylebox_override(&"panel", sb)
+	var ll := UIKit.label(I18n.t("AO VIVO") if _b.status != "feita" else I18n.t("REPRISE"), "Caps")
+	ll.add_theme_color_override(&"font_color", Color.WHITE)
+	live.add_child(ll)
+	h.add_child(live)
+	return h
 
 
 ## Luta que já acabou sem passar na tela (simulada): o placar mostra onde ela terminou, sem as
@@ -324,9 +386,22 @@ func _build_stage(w: GameWorld) -> void:
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
+	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
+	var fa := w.fighter(_b.a)
+	var fb := w.fighter(_b.b)
+	var title := ""
+	if _b.title:
+		title = ("Cinturão %s do %s" % [Matchmaker.division_name(_b.division), Promotions.top_short()]).to_upper()
+	elif _b.belt != "":
+		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Promotions.circuit_name(_b.belt)]).to_upper()
+	elif _b.main_event:
+		title = ("Luta principal · %s" % Matchmaker.division_name(_b.division)).to_upper()
+	_stage.set_scorebug({"a": (fa.last if fa.last != "" else fa.short_name()).to_upper(), "b": (fb.last if fb.last != "" else fb.short_name()).to_upper(),
+		"ta": RosterKit.rank_tag(w, fa).trim_prefix("#"), "tb": RosterKit.rank_tag(w, fb).trim_prefix("#"), "title": title, "rounds": _b.rounds})
 	_stage_holder = MarginContainer.new()
-	_stage_holder.add_theme_constant_override(&"margin_left", UITokens.GUTTER_DENSE)
-	_stage_holder.add_theme_constant_override(&"margin_right", UITokens.GUTTER_DENSE)
+	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
+	_stage_holder.add_theme_constant_override(&"margin_left", 0)
+	_stage_holder.add_theme_constant_override(&"margin_right", 0)
 	_stage_holder.add_theme_constant_override(&"margin_top", UITokens.S2)
 	_mount_view()
 
@@ -602,6 +677,8 @@ func _process(delta: float) -> void:
 	if _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	if _stage != null:
+		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
 	if not _e.round_live and _shown >= _events.size() and (_clock >= FightEngine.ROUND_S or _e.finished) and not stage_busy:
 		set_process(false)

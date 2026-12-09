@@ -82,6 +82,13 @@ static func of(style: int) -> Dictionary:
 			s["bun"] = BUN_LOW
 		elif _has(n, ["rabo"]):
 			s["bun"] = BUN_TAIL
+	elif _has(n, ["boxeadoras", "trança única", "trança no meio", "duas tranças com"]):
+		# Tranças embutidas: rente à cabeça, com o rabo da trança atrás (ou coque baixo)
+		s["top"] = 0.06
+		s["side"] = 0.04
+		s["front"] = 0.0
+		s["back"] = 0.0
+		s["bun"] = BUN_LOW if n.contains("coque") else (BUN_NONE if n.contains("degradê") else BUN_TAIL)
 	elif _has(n, ["dreads", "locs", "tranças", "braids", "twist", "freeform", "tufinhos"]):
 		s["strands"] = true
 		s["top"] = 0.13

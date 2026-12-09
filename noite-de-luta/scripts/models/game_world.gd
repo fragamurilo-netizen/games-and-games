@@ -103,6 +103,8 @@ var site: Dictionary = {}
 ## Decisões com prazo da equipe do jogador (ver Decisions) e a numeração delas.
 var decisions: Array = []
 var decision_seq: int = 0
+## Versão do modelo de atributos do save (ver AttrModel). Mundo novo já nasce no modelo atual.
+var attr_v: int = AttrModel.VERSION
 ## O que a interface ainda tem para comemorar (meta cumprida, conquista): [{k, t, x}]. Não vai
 ## para o save: quem perdeu a festa encontra tudo na caixa de entrada.
 var pops: Array = []
@@ -303,7 +305,7 @@ func to_dict() -> Dictionary:
 		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -328,6 +330,10 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	for td: Dictionary in d.get("teams", []):
 		var t := Team.from_dict(td)
 		w.teams[t.id] = t
+	w.attr_v = int(d.get("attr_v", 0))
+	if w.attr_v < AttrModel.VERSION:
+		AttrModel.migrate(w)
+		w.attr_v = AttrModel.VERSION
 	for ed: Dictionary in d.get("events", []):
 		var e := FightEvent.from_dict(ed)
 		w.events[e.id] = e

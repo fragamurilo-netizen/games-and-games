@@ -31,6 +31,11 @@ static var lang: String = ""
 static var real_ufc: bool = true
 ## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
 static var perf_panel: bool = false
+## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
+## Desligado fica o desenho simples, mais leve para celulares fracos.
+static var cinema: bool = true
+## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
+static var roster_view: String = "lista"
 static var _loaded := false
 
 
@@ -62,6 +67,8 @@ static func _read() -> void:
 	lang = String(cfg.get_value("jogo", "lang", lang))
 	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
+	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
+	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 
 
 ## Idioma salvo, o da linha de comando ou o do aparelho; aplica no TranslationServer.
@@ -91,4 +98,6 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "real_ufc", real_ufc)
 	cfg.set_value("jogo", "perf_panel", perf_panel)
+	cfg.set_value("jogo", "roster_view", roster_view)
+	cfg.set_value("jogo", "cinema", cinema)
 	cfg.save(PATH)

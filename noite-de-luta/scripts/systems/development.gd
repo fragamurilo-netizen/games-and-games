@@ -36,6 +36,8 @@ static func week(w: GameWorld) -> void:
 			f.camp = {}
 		if f.injury.is_empty() and not fight_week and int(f.training.get("off", -1)) != w.week:
 			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
+		elif not f.injury.is_empty():
+			AttrModel.idle_week(w, f)
 		Morale.week(w, f)
 		if mine:
 			WeightPlan.week(w, f)
@@ -96,7 +98,9 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
 		var coach: float = Crew.coach_for(team, k, float(coach_of[g]))
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
-		var ceiling := skill_ceiling(f,k)
+		# Técnica se aprende; velocidade e potência são quase de nascença (ver AttrModel).
+		amount *= AttrModel.train_k(k, age)
+		var ceiling := AttrModel.innate_cap(f, k, skill_ceiling(f,k))
 		var room := maxf(0.0,ceiling-f.a(k))
 		amount *= smoothstep(0.0,8.0,room)
 		var p := minf(float(f.progress.get(k,0.0)),0.99)+amount
@@ -111,12 +115,23 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	Health.training_injury(w, f, team, intensity)
 
 
+## Cada atributo envelhece no seu tempo, como na vida real: a velocidade e as pernas vão primeiro
+## (dois anos antes do auge acabar), fôlego, força e queixo no fim do auge, a potência por último
+## (o veterano ainda derruba). A leitura de luta (QI) cresce com as lutas até perto dos 37.
+const AGE_DROP := {"velocidade": -2, "movimentacao": -2, "cardio": 0, "forca": 0, "queixo": 0, "potencia": 2}
+
+
 static func _age(w: GameWorld, f: Fighter, age: int) -> void:
+	if age >= 25 and age <= 37 and f.fights() >= 6 and f.a("qi") < 92.0 and w.rng.randf() < 0.002:
+		var q0 := f.a("qi")
+		f.attrs["qi"] = q0 + 1.0
+		Evolution.note(w, f, "qi", 1.0, "experiência")
 	var over := age - f.peak_age - 1
-	if over <= 0:
+	if over <= -2:
 		return
-	for k: String in ["velocidade", "cardio", "forca", "queixo", "potencia", "movimentacao"]:
-		if w.rng.randf() < over * 0.012:
+	for k: String in AGE_DROP:
+		var o2 := over - int(AGE_DROP[k])
+		if o2 > 0 and w.rng.randf() < o2 * 0.012:
 			var b0 := f.a(k)
 			f.attrs[k] = maxf(15.0, b0 - 1.0)
 			Evolution.note(w, f, k, f.a(k) - b0, "idade")
@@ -162,13 +177,16 @@ static func month(w: GameWorld) -> void:
 		_maybe_change_division(w, f, age)
 		active[f.division] = int(active.get(f.division, 0)) + 1
 	# Safra nova: cada categoria repõe o que perdeu (o mundo não incha nem esvazia).
+	var home := local_nation(w)
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		var target := int(d.get("count", 60)) + maxi(4, int(int(d.get("count", 60)) * 0.14))
 		var gap := float(target - int(active.get(div, 0)))
 		var n := clampi(int(round(gap * 0.2 + w.rng.randf_range(-0.3, 1.0))), 0, 5)
 		for _i in n:
-			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true)
+			# A cena local: boa parte de quem aparece no mercado é da terra da academia.
+			var nat := home if home != "" and w.rng.randf() < LOCAL_SHARE else ""
+			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true, nat)
 			w.fighters[f.id] = f
 			# Metade vai direto para uma academia rival (a da terra dele); a outra fica no mercado.
 			if w.rng.randf() < 0.5:
@@ -177,6 +195,46 @@ static func month(w: GameWorld) -> void:
 					f.team_id = t.id
 					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
+			Vida.on_new_fighter(w, f)
+
+
+## Parte da safra nova que nasce no país da academia do jogador (o resto vem do mundo todo).
+const LOCAL_SHARE := 0.4
+## No começo da carreira, a fatia de conterrâneos entre os amadores do mercado.
+const LOCAL_START := 0.32
+
+
+## O país da academia do jogador, quando ele forma lutadores ("" no modo presidente).
+static func local_nation(w: GameWorld) -> String:
+	var t := w.user_team()
+	if t == null or w.is_president() or not DataDB.fight_nations().has(t.nation):
+		return ""
+	return t.nation
+
+
+## Cena local: quem abre academia no Brasil encontra mais brasileiros no mercado, quem abre em
+## Portugal encontra mais portugueses. Completa os amadores sem equipe até `LOCAL_START` serem
+## da terra, espalhados pelas categorias como o resto do mundo.
+static func seed_local_scene(w: GameWorld) -> void:
+	var home := local_nation(w)
+	if home == "":
+		return
+	var total := 0
+	var mine := 0
+	for f: Fighter in w.fighters.values():
+		if f.retired or f.team_id >= 0 or f.is_pro():
+			continue
+		total += 1
+		mine += 1 if f.nation == home else 0
+	var n := clampi(int(ceil((LOCAL_START * total - mine) / (1.0 - LOCAL_START))), 0, 30)
+	var divs: Array = DataDB.divisions()
+	var ws: Array = []
+	for d: Dictionary in divs:
+		ws.append(float(d.get("count", 60)) * (0.6 if String(d.get("sex", "m")) == "f" else 1.0))
+	for _i in n:
+		var div := String((divs[maxi(0, RngUtil.weighted_index(w.rng, ws))] as Dictionary)["id"])
+		var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 54.0), 0, true, home)
+		w.fighters[f.id] = f
 
 
 ## Troca de categoria: quem perde corte de peso desce, quem cresceu sobe. Campeão não troca.
@@ -285,6 +343,7 @@ static func _culture_guess(f: Fighter) -> String:
 static func retire(w: GameWorld, f: Fighter) -> void:
 	f.retired = true
 	f.retired_week = w.week
+	Vida.on_retire(w, f)
 	var was_champ := int(w.champions.get(f.division, -1)) == f.id
 	if was_champ:
 		Org.record_vacate(w, f.division, f, "se aposentou campeão")

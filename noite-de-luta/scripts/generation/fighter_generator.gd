@@ -197,16 +197,20 @@ static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
 	var years := clampf(float(f.fights() + int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0))) / 20.0, 0.3, 1.4)
 	var sexk := 0.35 if f.is_female() else 1.0
 	var ear: float = {"agarrada": 0.5, "completa": 0.12, "trocacao": 0.04}.get(fam1, 0.1)
-	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb"]:
+	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb", "kushti", "bokh", "sumo"]:
 		ear = 0.62
 	if fam2 == "agarrada":
 		ear += 0.1
+	# Daguestão e Chechênia: quase todo mundo passou a infância no tapete de luta livre
+	for c: String in String(f.look.get("cu", "")).split("+"):
+		if c in ["dag", "chech"]:
+			ear = maxf(ear * 1.35, 0.4)
 	if rng.randf() < ear * years * sexk:
 		f.look["er"] = 6
 	var hits := float(f.record.get("ko_l", 0)) * 0.12 + (0.18 if fam1 == "trocacao" else 0.05) + (0.12 if f.base == "boxe" else 0.0)
 	if rng.randf() < hits * years * sexk:
 		f.look["ns"] = int(RngUtil.weighted_key(rng, {"23": 2.0, "30": 1.5, "9": 1.0}))
-	var cut := 0.22 if f.base == "muay_thai" else 0.06
+	var cut := 0.22 if f.base in ["muay_thai", "lethwei"] else 0.06
 	if rng.randf() < cut * years:
 		f.look["sc"] = 1 if rng.randf() < 0.5 else -1
 
@@ -220,7 +224,7 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "
 	var wt_fat := wt * (0.55 if f.is_female() else 1.0)
 	var age := f.age(2027, 1) if f.birth_year > 0 else 28
 	var grap := 0.0
-	if f.base in ["wrestling", "folkstyle", "greco", "freestyle", "sambo", "sambo_combate", "judo", "kurash", "laamb", "catch"]:
+	if f.base in ["wrestling", "folkstyle", "greco", "freestyle", "sambo", "sambo_combate", "judo", "kurash", "laamb", "catch", "kushti", "bokh", "sumo", "shuai_jiao"]:
 		grap = 1.0
 	elif Styles.family(f.base) == "agarrada":
 		grap = 0.5
@@ -345,12 +349,18 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 	var at := {}
 	for k: String in Fighter.ATTRS:
 		at[k] = level + float(bias.get(k, 0.0)) * rng.randf_range(0.6, 1.15) + _gauss(rng, 5.5)
+	# Queixo, coração, velocidade e potência: mais nascença do que nível (ver AttrModel).
+	AttrModel.roll_innate(f, at, level, bias)
 	# Físico pela categoria: pesados batem mais forte e cansam mais; leves são rápidos.
 	at["potencia"] += (ko - 1.0) * 22.0
 	at["velocidade"] -= (wt - 0.5) * 14.0
 	at["cardio"] -= (wt - 0.5) * 10.0
 	at["forca"] += (wt - 0.5) * 8.0
 	at["movimentacao"] -= (wt - 0.5) * 6.0
+	# O corpo: envergadura, altura na categoria e quanto ele anda acima do limite.
+	var bm := AttrModel.body_mods(f)
+	for k: String in bm:
+		at[k] += float(bm[k])
 	# Pontos fortes e fracos de cada um.
 	var keys: Array = Fighter.ATTRS.duplicate()
 	for _i in 2:
@@ -372,12 +382,13 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 		at[k] = clampf(at[k], ATTR_MIN, ATTR_MAX)
 	f.attrs = at
 	# Ajuste fino: desloca tudo até o nível calculado ficar perto do alvo.
-	for _i in 4:
+	for _i in 6:
 		var diff := level - float(f.level())
 		if absf(diff) < 0.6:
 			break
+		# O ajuste mexe no que se aprende; o que é de nascença fica (ou quase).
 		for k: String in at:
-			at[k] = clampf(float(at[k]) + diff, ATTR_MIN, ATTR_MAX)
+			at[k] = clampf(float(at[k]) + diff * float(AttrModel.LEVEL_SHARE.get(k, 1.0)), ATTR_MIN, ATTR_MAX)
 	for k: String in at:
 		at[k] = roundf(float(at[k]))
 	f.attrs = at

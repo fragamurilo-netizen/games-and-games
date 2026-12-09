@@ -12,12 +12,19 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.tone = tone
 	v.setup(Portraits.spec_of(w, f), px)
+	# Campeão aparece com o cinturão no ombro (em miniatura não cabe).
+	if px >= 48 and w != null and f != null and w.rank_of(f) == 0:
+		v.belt = true
+		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
+		if not w.is_president():
+			v.set_belt_logo(OrgMarks.ufc(true))
 	return v
 
 
 ## O lutador recortado, sem quadro (cartazes, cabeçalho da ficha).
-static func cutout(w: GameWorld, f: Fighter, px: int, flip: bool = false) -> Portrait:
+static func cutout(w: GameWorld, f: Fighter, px: int, flip: bool = false, zoom: float = 1.0) -> Portrait:
 	var v := portrait(w, f, px)
+	v.zoom = zoom
 	v.cutout = true
 	v.flip = flip
 	return v
@@ -265,6 +272,16 @@ static func result_text(b: Bout, fid: int = -1) -> String:
 
 
 ## Cartões dos juízes: "29-28, 29-28, 28-29".
+## Como acabou uma luta do histórico ("Nocaute, 2º round", "Decisão unânime").
+static func result_text_hist(hst: Dictionary) -> String:
+	var how := String(hst.get("detail", ""))
+	if how == "":
+		how = String(hst.get("method", ""))
+	if not String(hst.get("method", "")) in ["DEC", "EMP"]:
+		how += ", %dº round" % int(hst.get("round", 1))
+	return how
+
+
 static func cards_text(b: Bout) -> String:
 	var cards: Array = b.result.get("cards", [])
 	var parts: Array = []

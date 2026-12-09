@@ -69,6 +69,24 @@ func refresh() -> void:
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
 	var lst: Array = w.rankings.get(_div, [])
+	c.add_child(RosterKit.view_switch(func(): refresh()))
+	if RosterKit.cards_on():
+		# Grade de cards: o busto, o apelido, o nome, a categoria e o cartel de cada um.
+		var cards: Array = []
+		for i in mini(_shown, lst.size()):
+			var cf := w.fighter(int(lst[i]))
+			if cf == null:
+				continue
+			var mine_c := w.is_user_fighter(cf)
+			cards.append(RosterKit.fighter_card(w, cf, func(): _open(w, cf, challenger), "#%d" % (i + 1),
+				I18n.t("Sua equipe") if mine_c else "", UIColors.ACCENT))
+		c.add_child(RosterKit.grid(cards))
+		if _shown < lst.size():
+			c.add_child(UIKit.button("Mostrar mais", "TextButton", func():
+				_shown += 50
+				refresh()))
+		TutorialKit.tip(self, "rankings")
+		return
 	# Com o elenco do UFC montado, a fila vem em dois blocos: quem tem contrato e quem está fora.
 	var block := -1
 	for i in mini(_shown, lst.size()):

@@ -35,6 +35,7 @@ func _cases() -> Dictionary:
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
+		"golpes3": _each(["chute_lateral", "chute_machado", "cotovelada_giratoria"]),
 		"defesas": _misses(),
 		"trans": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
@@ -85,6 +86,19 @@ func _cases() -> Dictionary:
 			{"wait": 9.5},
 			_b("round", -1, S, {"n": 2}),
 			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+		],
+		"grade": [
+			_b("clinch", 0, "clinch::-1:cage"), {"wait": 2.5},
+			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}), {"wait": 1.0},
+			_b("golpe", 0, "clinch::-1:cage", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}), {"wait": 1.5},
+		],
+		"dano": [
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.0, "cut": [0.0, 0.9], "head": [0.0, 1.6]}),
+			_b("golpe", 0, S, {"k": "chute_corpo", "z": "body", "hit": true, "dmg": 0.9, "body": [0.0, 0.8]}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.2, "cut": [0.0, 1.3], "head": [0.0, 2.4]}),
+			_b("golpe", 0, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.8}),
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.7, "cut": [0.0, 1.4], "head": [0.0, 2.6]}),
+			{"wait": 3.0},
 		],
 		"ko": [
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
@@ -158,7 +172,7 @@ func _misses() -> Array:
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
-		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio", "chute_lateral"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
 		out.append({"wait": 0.7})
 	return out
 
@@ -182,6 +196,7 @@ func _initialize() -> void:
 	var only := ""
 	var ptypes: Array = ["golpe"]
 	var hot := false
+	var org_arg := ""
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
@@ -236,6 +251,9 @@ func _initialize() -> void:
 			fem = true
 		elif a == "--tones":
 			tones = true
+		elif a.begins_with("--org="):
+			# Identidade da organização na lona e na grade (--org=ufc mostra o logo oficial).
+			org_arg = a.get_slice("=", 1)
 	if div == "":
 		div = "F57" if fem else "M77"
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -254,6 +272,12 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	if org_arg != "":
+		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
+		st.production = 2
+		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"])), "c2": Color(String(o["c2"]))})
+		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "4", "title": ("CINTURÃO PESO-MEIO-MÉDIO DO UFC" if org_arg in ["ufc", "lgc"] else "CINTURÃO PESO-MEIO-MÉDIO · " + Promotions.circuit_name(org_arg).to_upper()), "rounds": 5})
+		st.set_clock(2, "3:45")
 	if tones:
 		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
 		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")

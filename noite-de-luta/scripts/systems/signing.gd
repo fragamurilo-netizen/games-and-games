@@ -122,6 +122,8 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 	w.add_news("equipe", "%s assina com %s: %d lutas, %d%% de comissão." % [f.display_name(), t.name, fights, int(round(cut * 100.0))], [f.id], true)
 	Season.bump(w, "signed")
 	Season.check(w)
+	# A primeira luta pela equipe já chega com a assinatura (ver Matchmaker.first_offer).
+	Matchmaker.first_offer(w, f)
 	return {"ok": true, "text": "%s agora é da %s!" % [f.display_name(), t.name]}
 
 

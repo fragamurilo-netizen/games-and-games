@@ -94,8 +94,6 @@ static func _cash(t: Team, intro: bool) -> Control:
 			v.add_child(UIKit.colored(txt, UIColors.GREEN if d >= 0.0 else UIColors.RED, "Caps"))
 		if intro:
 			Anim.count(val, ref, t.balance, func(x: float) -> String: return Fmt.money(x))
-	else:
-		v.add_child(UIKit.label("A tendência aparece com as semanas", "Caps"))
 	h.add_child(v)
 	if n >= 3:
 		var sp := Sparkline.new()
@@ -256,6 +254,9 @@ static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 
 		var n: Dictionary = w.news[i]
 		if w.week - int(n["week"]) > 6 or rows.size() >= limit:
 			break
+		# O noticiário do mundo mora no Combate; no Início só o que é grande.
+		if String(n.get("kind", "")) in ["noite", "circuito", "anuncio", "ranking", "baixa", "vida"] and not bool(n.get("important", false)):
+			continue
 		rows.append(_news_row(w, n, hats))
 	if rows.is_empty():
 		c.add_child(UIKit.label("Semana calma no mundo do MMA.", "Muted"))
@@ -416,3 +417,26 @@ static func later(delay: float, sound: String, db: float = 0.0) -> void:
 		return
 	tree.create_timer(delay).timeout.connect(func(): Sfx.play(sound, db))
 
+
+## Atalhos do Início (1.25): as telas que antes ficavam numa lista no fim da página, numa fileira
+## de ícones logo abaixo do que pede decisão. `items`: [ícone, rótulo, callable].
+static func shortcuts(items: Array) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = items.size()
+	grid.add_theme_constant_override(&"h_separation", UITokens.S1)
+	for it: Array in items:
+		var v := UIKit.vbox(4)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := UIKit.icon_rect(String(it[0]), 26, UIColors.ACCENT)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		var l := UIKit.label(String(it[1]), "Caps")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(l)
+		var tile := UIKit.tap_row(v, it[2], "Card")
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.custom_minimum_size.y = 78
+		grid.add_child(tile)
+	return grid

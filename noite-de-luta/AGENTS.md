@@ -51,7 +51,11 @@ python3 tools/i18n_check.py --list                                   # texto sem
 
 Conforme a área:
 - Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;
-  `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`).
+  `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`). Os shaders da
+  luta (foco, luz dos atores, cor de cinema) moram em `scripts/ui/fight2d/stage_fx.gd`; o relevo de
+  anatomia (`assets/anatomy/detail.png` e `detail_rig.png`) sai de `python3 tools/bake_detail.py`.
+- Começo de carreira: `tools/first_fight_probe.gd` mede em quantas semanas sai a primeira luta de
+  quem assina (hoje perto de 4).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
@@ -82,6 +86,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.
+- Várias frentes trabalham em paralelo, cada uma no seu branch e PR. Ao juntar, o `version/code`
+  fica acima do maior já entregue ao dono e o `Portraits.VERSION` acima do maior das duas linhas.
 
 ## Entrega
 

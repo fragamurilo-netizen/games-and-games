@@ -28,7 +28,7 @@ func refresh() -> void:
 	st.star_size = 20
 	st.stars = StarsView.from_value(t.reputation)
 	v.add_child(st)
-	v.add_child(UIKit.label(_rep_text(t.reputation), "Small", true))
+	v.add_child(UIKit.label(_rep_text(t.reputation), "Small"))
 	h.add_child(v)
 	id.add_child(h)
 	c.add_child(UIKit.card_panel(id))
@@ -106,7 +106,7 @@ func refresh() -> void:
 	var sc := UIKit.card("Card", UITokens.S1)
 	sc.add_child(UIKit.label("Staff", "Section"))
 	if t.staff.is_empty():
-		sc.add_child(UIKit.label("Ninguém contratado. Sem técnicos, seus lutadores evoluem bem devagar.", "Muted", true))
+		sc.add_child(UIKit.label("Sem técnicos, o treino rende pouco.", "Muted", true))
 		sc.add_child(UIKit.button("Ver candidatos", "GhostButton", func(): UIManager.switch_area("market")))
 	for s: Dictionary in t.staff:
 		var sid := int(s["id"])
@@ -121,8 +121,10 @@ func refresh() -> void:
 				UIManager.refresh_chrome()
 				refresh()))
 		sc.add_child(row)
-		sc.add_child(UIKit.label(StaffMarket.role_name(String(s["role"])), "Caps"))
-		sc.add_child(UIKit.label(Crew.pers_desc(s), "Muted", true))
+		var role := UIKit.label(StaffMarket.role_name(String(s["role"])), "Caps")
+		role.tooltip_text = Crew.pers_desc(s)
+		role.mouse_filter = Control.MOUSE_FILTER_PASS
+		sc.add_child(role)
 	c.add_child(UIKit.card_panel(sc))
 	# Clima da comissão e o programa antidoping da casa.
 	var cc := CareerKit.crew_card(w)
@@ -132,6 +134,7 @@ func refresh() -> void:
 	if dp != null:
 		c.add_child(dp)
 	var menu := UIKit.menu_group([
+		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
 		UIKit.menu_row("save", "Salvar e sair", "", func():
 			GameManager.close_career()
@@ -170,7 +173,12 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 		ln.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lvl_row.add_child(ln)
 		info.add_child(lvl_row)
-		info.add_child(UIKit.colored(Facilities.effect_text(t, key), UIColors.ACCENT if lv > 0 else UIColors.MUTED, "Small", true))
+		# O efeito só aparece quando a parte já faz alguma coisa; no nível zero vira dica ao tocar.
+		if lv > 0:
+			info.add_child(UIKit.colored(Facilities.effect_text(t, key), UIColors.ACCENT, "Small", true))
+		else:
+			info.tooltip_text = Facilities.effect_text(t, key)
+			info.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(info)
 		if String(ob.get("key", "")) == key:
 			row.add_child(UIKit.colored("Em obra · %s" % Fmt.plural(int(ob["left"]), "semana", "semanas"), UIColors.GOLD, "Small"))
@@ -194,8 +202,6 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 				b.tooltip_text = why
 			row.add_child(b)
 		card.add_child(row)
-	if not ob.is_empty():
-		card.add_child(UIKit.colored("Uma obra por vez: a próxima começa quando esta acabar.", UIColors.MUTED, "Small", true))
 	c.add_child(UIKit.card_panel(card))
 
 
@@ -213,11 +219,11 @@ func _pips(lv: int) -> Control:
 
 func _rep_text(r: float) -> String:
 	if r < 20:
-		return "Academia desconhecida. Só amadores e gente sem opção atendem o telefone."
+		return "Desconhecida: só amadores atendem"
 	if r < 40:
-		return "Começando a ser notada no circuito regional."
+		return "Notada no regional"
 	if r < 60:
-		return "Respeitada: profissionais aceitam conversar."
+		return "Respeitada pelos profissionais"
 	if r < 80:
-		return "Uma das grandes. Bons lutadores querem treinar aqui."
-	return "Referência mundial."
+		return "Uma das grandes"
+	return "Referência mundial"

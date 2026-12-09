@@ -96,6 +96,19 @@ func _draw() -> void:
 		elif n == 2:
 			x += (gap * 0.5 * U + come * 3.2 * U) * (-1.0 if i == 0 else 1.0)
 		xs.append(x)
+	# A mesma luz de cima e o relevo da anatomia da luta (ver StageFX), sem o suor: fora da luta a
+	# pele clara estourava no alto das costas.
+	if AppSettings.cinema:
+		if not (material is ShaderMaterial):
+			material = StageFX.actors()
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("ground_y", ground)
+		m.set_shader_parameter("unit", U)
+		m.set_shader_parameter("sweat", 0.0)
+		m.set_shader_parameter("lift", 1.0)
+		m.set_shader_parameter("falloff", 0.7 if light else 0.4)
+	elif material != null:
+		material = null
 	if light:
 		var k := 1.0 if n <= 2 else 2.0 / float(n)
 		for i in n:
@@ -110,8 +123,8 @@ func _draw() -> void:
 func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 	# O cone nasce do escuro (sem quina no alto da área), clareia no meio e assenta na lona.
 	var c0 := Color(light_col, 0.0)
-	var c1 := Color(light_col, 0.09 * k)
-	var c2 := Color(light_col, 0.03 * k)
+	var c1 := Color(light_col, 0.12 * k)
+	var c2 := Color(light_col, 0.045 * k)
 	var w0 := U * 0.9
 	var w1 := U * 2.6
 	var ym := ground * 0.4
@@ -123,7 +136,7 @@ func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 	var pool := PackedVector2Array()
 	var cols := PackedColorArray()
 	pool.append(Vector2(x, ground))
-	cols.append(Color(light_col, 0.16 * minf(1.0, k * 1.5)))
+	cols.append(Color(light_col, 0.24 * minf(1.0, k * 1.5)))
 	for q in 25:
 		var a := TAU * float(q) / 24.0
 		pool.append(Vector2(x + cos(a) * U * 2.9, ground + sin(a) * U * 0.5))

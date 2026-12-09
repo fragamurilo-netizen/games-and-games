@@ -253,10 +253,10 @@ static func teams_card(w: GameWorld, f: Fighter) -> Control:
 static func alumni_block(w: GameWorld, limit: int = 30) -> Control:
 	var lst := Alumni.of_team(w, w.user_team_id)
 	var box := UIKit.vbox(UITokens.S1)
-	box.add_child(UIKit.section_header("Ex-atletas"))
+	# Sem ex-atletas a seção nem aparece (uma frase dizendo que está vazia não ajuda ninguém).
 	if lst.is_empty():
-		box.add_child(UIKit.label("Ninguém saiu da academia ainda.", "Muted", true))
 		return box
+	box.add_child(UIKit.section_header("Ex-atletas"))
 	for it: Array in lst.slice(0, limit):
 		var f: Fighter = it[0]
 		var st: Dictionary = it[1]

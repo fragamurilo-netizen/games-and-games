@@ -32,6 +32,8 @@ static func generate(seed_v: int) -> GameWorld:
 	# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
 	History.add_active(w)
 	_assign_teams(w)
+	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
+	Vida.seed_families(w)
 	Rankings.rebuild(w)
 	_crown_champions(w)
 	Rankings.rebuild(w)

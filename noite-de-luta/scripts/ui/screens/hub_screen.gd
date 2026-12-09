@@ -5,7 +5,8 @@ extends BaseScreen
 
 const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Sua academia", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "premio": "Prêmios", "hall": "Hall da Fama",
-	"categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista"}
+	"categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
+	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato"}
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
@@ -53,6 +54,12 @@ func refresh() -> void:
 	if guide != null:
 		c.add_child(guide)
 	c.add_child(InboxKit.todo_block(w, refresh))
+	c.add_child(DashKit.shortcuts([
+		["belt", "Cinturões", func(): UIManager.push("titles")],
+		["list", "Resultados", func(): UIManager.push("results")],
+		["trophy", "Legado", func(): UIManager.push("legacy")],
+		["book", "História", func(): UIManager.push("history")],
+	]))
 	var asst := _assistant(w)
 	if asst != null:
 		c.add_child(asst)
@@ -68,13 +75,6 @@ func refresh() -> void:
 		c.add_child(ag)
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
-	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("belt", "Cinturões", "", func(): UIManager.push("titles")),
-		UIKit.menu_row("list", "Resultados da semana", "", func(): UIManager.push("results")),
-		UIKit.menu_row("trophy", "Legado", "", func(): UIManager.push("legacy")),
-		UIKit.menu_row("book", "História da liga", "", func(): UIManager.push("history")),
-		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
-	]))
 	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)

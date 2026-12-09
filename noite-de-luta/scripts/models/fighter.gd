@@ -173,6 +173,8 @@ var rivals_past: Array = []
 var past_teams: Array = []
 ## Semana em que entrou na equipe atual (-999 = desde antes do jogo).
 var team_since: int = -999
+## Vida fora do octógono (ver Vida): acontecimentos, família, faixa, rumo depois de parar.
+var vida: Dictionary = {}
 
 
 func display_name() -> String:
@@ -255,25 +257,9 @@ func available() -> bool:
 
 
 ## Estilo de luta lido dos atributos (o que o jogador "deduz" olhando a ficha).
+## Estilo de jogo (ver Archetype): "Pressão e volume", "Contra-atacador", "Sprawl and brawl"...
 func style_label() -> String:
-	var st := avg(["maos", "chutes", "potencia", "clinch"])
-	var gr := avg(["queda", "por_cima"])
-	var jj := avg(["finalizacao", "por_baixo"])
-	var top := maxf(st, maxf(gr, jj))
-	var spread := top - minf(st, minf(gr, jj))
-	if spread < 7.0:
-		return "Completo"
-	if top == st:
-		if a("chutes") > a("maos") + 6.0:
-			return "Chutador" if a("clinch") < a("chutes") - 4.0 else "Muay thai"
-		if a("potencia") >= 72.0 and a("defesa") < a("potencia") - 8.0:
-			return "Pancadeiro"
-		if a("movimentacao") >= a("maos") and a("defesa") >= 65.0:
-			return "Trocador técnico"
-		return "Boxeador"
-	if top == gr:
-		return "Wrestler" if a("por_cima") < a("queda") + 4.0 else "Pressão no chão"
-	return "Finalizador"
+	return Archetype.name_of(Archetype.of(self))
 
 
 ## Ordem dos números da carreira no save (lista em vez de dicionário: o save agradece).
@@ -449,6 +435,8 @@ func to_dict() -> Dictionary:
 		d["pteams"] = past_teams
 	if team_since > -900:
 		d["tsince"] = team_since
+	if not vida.is_empty():
+		d["vida"] = vida
 	return d
 
 
@@ -544,6 +532,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.rivals_past = d.get("rpast", [])
 	f.past_teams = d.get("pteams", [])
 	f.team_since = int(d.get("tsince", -999))
+	f.vida = d.get("vida", {})
 	f.look["body_h"] = f.height_cm
 	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
 	# Lutadora nunca tem barba (saves antigos podiam trazer "bd" no visual dela) e o rosto

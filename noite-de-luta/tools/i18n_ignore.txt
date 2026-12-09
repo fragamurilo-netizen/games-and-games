@@ -285,3 +285,6 @@ Noite de Luta %s · %s · %s
 CPU %s (%d núcleos) · GPU %s
 Tela %s · semana do jogo %s
 %d ms
+SOUTHERN CROSS
+calcao
+Re
