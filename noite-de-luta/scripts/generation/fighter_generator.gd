@@ -197,7 +197,7 @@ static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
 	var years := clampf(float(f.fights() + int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0))) / 20.0, 0.3, 1.4)
 	var sexk := 0.35 if f.is_female() else 1.0
 	var ear: float = {"agarrada": 0.5, "completa": 0.12, "trocacao": 0.04}.get(fam1, 0.1)
-	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb"]:
+	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb", "kushti", "bokh", "sumo"]:
 		ear = 0.62
 	if fam2 == "agarrada":
 		ear += 0.1
@@ -206,7 +206,7 @@ static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
 	var hits := float(f.record.get("ko_l", 0)) * 0.12 + (0.18 if fam1 == "trocacao" else 0.05) + (0.12 if f.base == "boxe" else 0.0)
 	if rng.randf() < hits * years * sexk:
 		f.look["ns"] = int(RngUtil.weighted_key(rng, {"23": 2.0, "30": 1.5, "9": 1.0}))
-	var cut := 0.22 if f.base == "muay_thai" else 0.06
+	var cut := 0.22 if f.base in ["muay_thai", "lethwei"] else 0.06
 	if rng.randf() < cut * years:
 		f.look["sc"] = 1 if rng.randf() < 0.5 else -1
 
@@ -220,7 +220,7 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "
 	var wt_fat := wt * (0.55 if f.is_female() else 1.0)
 	var age := f.age(2027, 1) if f.birth_year > 0 else 28
 	var grap := 0.0
-	if f.base in ["wrestling", "folkstyle", "greco", "freestyle", "sambo", "sambo_combate", "judo", "kurash", "laamb", "catch"]:
+	if f.base in ["wrestling", "folkstyle", "greco", "freestyle", "sambo", "sambo_combate", "judo", "kurash", "laamb", "catch", "kushti", "bokh", "sumo", "shuai_jiao"]:
 		grap = 1.0
 	elif Styles.family(f.base) == "agarrada":
 		grap = 0.5

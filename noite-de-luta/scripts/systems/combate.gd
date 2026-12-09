@@ -305,7 +305,7 @@ static func _preview(w: GameWorld) -> Variant:
 	var lede := ("O cinturão está em jogo no %s." % evn) if b.title else ("%s e %s fazem a luta principal do %s." % [fa.short_name(), fb.short_name(), evn] if b.main_event else "%s e %s se enfrentam no %s." % [fa.short_name(), fb.short_name(), evn])
 	var paras: Array = []
 	paras.append("%s chega com cartel de %s; %s, com %s." % [fa.short_name(), fa.record_text(), fb.short_name(), fb.record_text()])
-	paras.append("No papel, é %s contra %s." % [fa.style_label(), fb.style_label()])
+	paras.append("No papel, é %s contra %s." % [Archetype.noun_of(Archetype.of(fa)), Archetype.noun_of(Archetype.of(fb))])
 	var dr := fa.reach_cm - fb.reach_cm
 	if absi(dr) >= 8:
 		paras.append("%s leva vantagem de %d cm na envergadura." % [(fa if dr > 0 else fb).short_name(), absi(dr)])

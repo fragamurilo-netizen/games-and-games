@@ -127,6 +127,8 @@ static func _school(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		p["contra"] = 1
 	if Styles.mark(pr, "chain") >= 0.6 and int(p["jogo"]) == 1 and me.a("queda") >= opp.a("def_queda"):
 		p["jogo"] = 2
+	# Por último o estilo de jogo de hoje (pressão, contra-ataque, sprawl and brawl...).
+	Archetype.plan(p, me, opp)
 
 
 ## Ajuste do corner entre rounds (o que a IA rival faz, como no LEATHER: quem está perdendo
