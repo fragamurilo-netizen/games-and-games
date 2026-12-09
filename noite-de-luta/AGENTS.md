@@ -62,6 +62,9 @@ Conforme a área:
 - Lutadores novos: `tools/name_sample.gd -- --n=40 --bio [--nation=BRA]` mostra nome, apelido,
   caminho e história; `tools/persona_probe.gd` conta traços, caminhos (`Trajetoria`) e apelidos
   dados pela torcida (`Apelido`). Desde a 1.34.0 o dono pediu texto novo só em português.
+- Gente que não luta no palco 2D (árbitro, técnicos, médico, locutor, ring girl) é `Rig2D` com
+  `outfit` próprio e sorteio à parte (nunca o `_rng` do palco nem o da carreira). Ring girl:
+  `Rig2D.ring_girl`, `tools/ring_girl_sheet.gd` (folha) e `fight_strip.gd --case=intervalo`.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
