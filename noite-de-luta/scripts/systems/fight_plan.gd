@@ -129,6 +129,8 @@ static func _school(p: Dictionary, me: Fighter, opp: Fighter) -> void:
 		p["jogo"] = 2
 	# Por último o estilo de jogo de hoje (pressão, contra-ataque, sprawl and brawl...).
 	Archetype.plan(p, me, opp)
+	# E o temperamento dele (o matador sai para acabar, o cauteloso espera).
+	Persona.plan(p, me)
 
 
 ## Ajuste do corner entre rounds (o que a IA rival faz, como no LEATHER: quem está perdendo

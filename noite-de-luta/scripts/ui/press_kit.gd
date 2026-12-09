@@ -34,22 +34,69 @@ static func effects(fx: Array) -> HFlowContainer:
 	for e: Array in fx:
 		var good := bool(e[1])
 		var col := UIColors.GREEN if good else UIColors.RED
+		var chip := PanelContainer.new()
+		var cs := StyleBoxFlat.new()
+		cs.bg_color = Color(col, 0.12)
+		cs.content_margin_left = 8
+		cs.content_margin_right = 10
+		cs.content_margin_top = 2
+		cs.content_margin_bottom = 2
+		chip.add_theme_stylebox_override(&"panel", cs)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := UIKit.hbox(4)
-		var ic := UIKit.icon_rect("plus" if good else "minus", 18, col)
+		var ic := UIKit.icon_rect("plus" if good else "minus", 16, col)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		h.add_child(UIKit.colored(String(e[0]), col, "Caps"))
-		fl.add_child(h)
+		chip.add_child(h)
+		fl.add_child(chip)
 	return fl
 
 
 ## As escolhas de uma decisão: título, a frase que ele vai dizer e o que ela mexe.
+## Cada uma é um cartão de toque: o ícone da postura, o nome em caixa alta, a frase grande entre
+## aspas e, embaixo, o que ela mexe (verde sobe, vermelho desce), antes de escolher.
 static func _option(o: Dictionary, cb: Callable) -> PanelContainer:
-	var v := UIKit.vbox(2)
-	v.add_child(UIKit.label(String(o["title"]), "H3", true))
-	v.add_child(quote(String(o["quote"])))
-	v.add_child(UIKit.colored(String(o["tag"]), UIColors.MUTED, "Caps", true))
-	return UIKit.tap_row(v, cb)
+	var h := UIKit.hbox(UITokens.S2)
+	var tile := PanelContainer.new()
+	var ts := StyleBoxFlat.new()
+	ts.bg_color = UIColors.L_RED
+	tile.add_theme_stylebox_override(&"panel", ts)
+	tile.custom_minimum_size = Vector2(52, 52)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var ic := UIKit.icon_rect(String(o.get("icon", "chat")), 28, Color.WHITE)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.add_child(ic)
+	h.add_child(tile)
+	var v := UIKit.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := UIKit.label(String(o["title"]), "Section", true)
+	t.uppercase = true
+	t.add_theme_font_size_override(&"font_size", 26)
+	v.add_child(t)
+	v.add_child(quote(String(o["quote"]), "Body"))
+	var fx: Array = o.get("fx", [])
+	if not fx.is_empty():
+		v.add_child(effects(fx))
+	elif String(o.get("tag", "")) != "":
+		v.add_child(UIKit.colored(String(o["tag"]), UIColors.MUTED, "Caps", true))
+	h.add_child(v)
+	var arrow := UIKit.icon_rect("forward", 24, UIColors.DIM)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(arrow)
+	var row := UIKit.tap_row(h, cb)
+	# Cartão com contorno fino: parece botão, não texto solto.
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.04) if not UIColors.light else UIColors.SURFACE
+	sb.border_color = UIColors.LINE
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	row.add_theme_stylebox_override(&"panel", sb)
+	return row
 
 
 static func _tone(b: Bout, f: Fighter) -> Color:

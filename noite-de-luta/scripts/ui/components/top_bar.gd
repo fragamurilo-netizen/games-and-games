@@ -13,6 +13,7 @@ var money_lbl: Label
 var mail_btn: Button
 var _mail_badge: CountBadge
 var _money_box: PanelContainer
+var _coin: TextureRect
 var _cash := 0.0
 var _cash_team := -1
 
@@ -81,6 +82,7 @@ func _ready() -> void:
 	var mr := UIKit.hbox(6)
 	mr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var coin := UIKit.icon_rect("money", 24, UIColors.GOLD)
+	_coin = coin
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mr.add_child(coin)
 	money_lbl = UIKit.label("", "Stat")
@@ -100,6 +102,15 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> 
 	subtitle_lbl.visible = subtitle != ""
 	badge.visible = team != null and not show_back
 	_money_box.visible = team != null
+	# A cápsula do caixa acompanha a paleta da tela (claro nos menus, escuro na luta).
+	var mb := _money_box.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if mb != null:
+		mb.bg_color = UIColors.SURFACE_2 if UIColors.light else UIColors.SURFACE_3
+		mb.border_color = UIColors.LINE
+		mb.set_border_width_all(1 if UIColors.light else 0)
+		mb.set_corner_radius_all(0 if UIColors.light else UITokens.CUT_SM + 2)
+	if _coin != null:
+		_coin.modulate = UIColors.GOLD
 	if team != null:
 		badge.team = team
 		var base := UIColors.TEXT if team.balance >= 0 else UIColors.RED

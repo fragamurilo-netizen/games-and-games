@@ -91,6 +91,9 @@ var last_fight_week: int = -999
 var pre_week: int = -999
 ## Dom raro (ver Bio e data/world/bio.json → gifts). "" = não tem.
 var gift: String = ""
+## Caminho até o MMA ("selecao:2", "estadio:1", "tardio:0"...; ver Trajetoria). "" = save antigo
+## (a Trajetoria deduz um caminho só para o texto).
+var path: String = ""
 var pre_streak: int = 0
 ## Condição física (0–100): cai com a luta e o treino pesado, volta com descanso.
 var condition: float = 100.0
@@ -385,6 +388,8 @@ func to_dict() -> Dictionary:
 	# O que quase ninguém tem só entra no save quando existe.
 	if gift != "":
 		d["gift"] = gift
+	if path != "":
+		d["tj"] = path
 	if pre_week > -900:
 		d["pw"] = pre_week
 		d["ps"] = pre_streak
@@ -476,6 +481,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.streak = int(d.get("streak", 0))
 	f.last_fight_week = int(d.get("last_fw", -999))
 	f.gift = String(d.get("gift", ""))
+	f.path = String(d.get("tj", ""))
 	f.pre_week = int(d.get("pw", -999))
 	f.pre_streak = int(d.get("ps", 0))
 	f.condition = float(d.get("cond", 100.0))

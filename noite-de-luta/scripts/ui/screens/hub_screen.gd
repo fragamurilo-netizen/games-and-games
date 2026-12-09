@@ -123,8 +123,11 @@ func _simulate(b: Bout) -> void:
 
 
 func _fight_night(w: GameWorld, b: Bout) -> Control:
+	return UIKit.ink_card(func(card: VBoxContainer): _fight_night_body(w, b, card), UITokens.S1)
+
+
+func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	var ev := w.event(b.event_id)
-	var card := UIKit.card("CardHighlight", UITokens.S1)
 	var head := UIKit.hbox(8)
 	var k := UIKit.kicker("Noite de luta")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,7 +136,8 @@ func _fight_night(w: GameWorld, b: Bout) -> Control:
 		head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
 	head.add_child(UIKit.pill("Hoje", UIColors.RED))
 	card.add_child(head)
-	var t := UIKit.label(ev.name, "Section")
+	var t := UIKit.label(ev.name, "Title")
+	t.uppercase = true
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(t)
 	card.add_child(UIKit.label("%s · %s · %s" % [GameWorld.fight_date_text(b.week), ev.city, Matchmaker.division_short(b.division)], "Small"))
@@ -144,7 +148,6 @@ func _fight_night(w: GameWorld, b: Bout) -> Control:
 	if press != null:
 		card.add_child(UIKit.gap(4))
 		card.add_child(press)
-	return UIKit.card_panel(card)
 
 
 ## Sem luta nesta semana: a próxima da equipe, com a contagem e o camp.
@@ -160,7 +163,18 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 		return null
 	var ev := w.event(best.event_id)
 	var left := best.week - w.week
-	var card := UIKit.card("Card", UITokens.S1)
+	var p := UIKit.ink_card(func(card: VBoxContainer): _next_fight_body(w, best, who, ev, left, card), UITokens.S1)
+	var fid := who.id
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.pressed.connect(func():
+		Sfx.click()
+		UIManager.push("fighter", {"id": fid, "tab": "treino"}))
+	UIKit.attach_row_overlay(p, tap)
+	return p
+
+
+func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, left: int, card: VBoxContainer) -> void:
 	var head := UIKit.hbox(8)
 	var el := UIKit.kicker("Próxima luta")
 	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -169,7 +183,12 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 		head.add_child(UIKit.pill("Cinturão" if best.title else "Interino", UIColors.GOLD))
 	head.add_child(UIKit.pill("Faltam %s" % Fmt.plural(left, "semana", "semanas"), UIColors.BLUE))
 	card.add_child(head)
-	var info := UIKit.label("%s · %s" % [ev.name if ev != null else "", GameWorld.fight_date_text(best.week, false)], "Small")
+	if ev != null:
+		var en := UIKit.label(ev.name, "Section")
+		en.uppercase = true
+		en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.add_child(en)
+	var info := UIKit.label("%s · %s" % [GameWorld.fight_date_text(best.week, false), ev.city if ev != null else ""], "Small")
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(info)
 	card.add_child(UIKit.gap(2))
@@ -189,13 +208,4 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 		var cl := UIKit.label("O camp de %s começa em %s." % [who.short_name(), Fmt.plural(Camp.starts_in(w, who), "semana", "semanas")], "Small")
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.add_child(cl)
-	var fid := who.id
-	var p := UIKit.card_panel(card)
-	var tap := Button.new()
-	tap.theme_type_variation = "RowOverlay"
-	tap.pressed.connect(func():
-		Sfx.click()
-		UIManager.push("fighter", {"id": fid, "tab": "treino"}))
-	UIKit.attach_row_overlay(p, tap)
-	return p
 

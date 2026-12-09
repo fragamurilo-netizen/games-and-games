@@ -38,6 +38,10 @@ static var cinema: bool = true
 static var roster_view: String = "lista"
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
+## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
+## abertura ficam sempre no escuro.
+static var appearance: String = "claro"
+const APPEARANCES := ["claro", "escuro", "auto"]
 static var _loaded := false
 
 
@@ -72,6 +76,9 @@ static func _read() -> void:
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
+	appearance = String(cfg.get_value("jogo", "appearance", appearance))
+	if appearance not in APPEARANCES:
+		appearance = "claro"
 
 
 ## Idioma salvo, o da linha de comando ou o do aparelho; aplica no TranslationServer.
@@ -104,4 +111,17 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "cinema", cinema)
 	cfg.set_value("jogo", "last_slot", last_slot)
+	cfg.set_value("jogo", "appearance", appearance)
 	cfg.save(PATH)
+
+
+## Menus no escuro? (opção "Aparência"; "auto" pergunta ao sistema, quando ele sabe dizer.)
+static func dark_ui() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a == "--escuro":
+			return true
+	if appearance == "escuro":
+		return true
+	if appearance == "auto" and DisplayServer.is_dark_mode_supported():
+		return DisplayServer.is_dark_mode()
+	return false

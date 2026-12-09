@@ -140,7 +140,7 @@ func _draw() -> void:
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
 	# Facho de refletor saindo da barra e acendendo a aba (só na barra de baixo, em pé).
-	if not UILayout.is_wide():
+	if not UILayout.is_wide() and not UIColors.light:
 		var top := to.position.y + to.size.y
 		var depth := minf(size.y - top, 74.0)
 		var lit := Color(UIColors.GOLD, 0.16)
