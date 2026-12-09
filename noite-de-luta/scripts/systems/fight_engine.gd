@@ -38,6 +38,12 @@ const STRIKES := {
 	# Cotovelada giratória (sok klap do muay thai e do lethwei): gira de costas e a ponta do cotovelo
 	# chega na têmpora.
 	"cotovelada_giratoria": {"acc": 0.22, "pow": 1.45, "skill": "clinch", "zone": "head", "cost": 0.0058},
+	# Cruzado de trás em arco (o gancho da mão de trás): mais lento que o direto, mas desliga.
+	"gancho_tras": {"acc": 0.31, "pow": 1.1, "skill": "maos", "zone": "head", "cost": 0.0038},
+	# Chute de troca (switch kick): troca a base num pulinho e chuta o fígado com a perna da frente.
+	"chute_troca": {"acc": 0.5, "pow": 0.8, "skill": "chutes", "zone": "body", "cost": 0.0050},
+	# Chute frontal no rosto (mae geri jodan): raro, mas quando entra apaga.
+	"chute_frontal_rosto": {"acc": 0.14, "pow": 1.6, "skill": "chutes", "zone": "head", "cost": 0.0062},
 }
 const SPINNING := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria"]
 ## Chutes que dá para segurar (o chute baixo e o oblíquo não).
@@ -48,11 +54,11 @@ const ELBOWS := ["cotovelada", "cotovelada_giratoria"]
 const POOL := [
 	{"jab": 3.0, "direto": 2.0, "chute_baixo": 1.8, "chute_corpo": 1.4, "chute_alto": 0.5, "chute_frontal": 0.8,
 		"chute_panturrilha": 0.5, "chute_obliquo": 0.2, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
-		"chute_lateral": 0.12, "chute_machado": 0.03},
+		"chute_lateral": 0.12, "chute_machado": 0.03, "chute_troca": 0.35, "chute_frontal_rosto": 0.03},
 	{"jab": 2.2, "direto": 2.2, "gancho": 2.0, "uppercut": 0.5, "overhand": 0.8, "chute_baixo": 1.0, "chute_corpo": 0.8, "chute_alto": 0.25,
 		"chute_panturrilha": 0.5, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
-		"chute_lateral": 0.06, "chute_machado": 0.03},
-	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05},
+		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.9, "chute_troca": 0.3},
+	{"gancho": 2.4, "uppercut": 1.6, "direto": 1.0, "jab": 0.7, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05, "gancho_tras": 1.2},
 ]
 ## Combinações de academia: depois de cada golpe, o que costuma vir em seguida (peso que multiplica
 ## o do repertório). O jab abre o direto, o direto chama o gancho, o gancho de esquerda termina no
@@ -61,7 +67,9 @@ const POOL := [
 const FOLLOW := {
 	"jab": {"direto": 3.2, "jab": 1.2, "gancho": 1.0, "chute_baixo": 0.8, "chute_corpo": 0.6, "uppercut": 0.4, "overhand": 0.7, "chute_panturrilha": 0.6},
 	"direto": {"gancho": 3.0, "chute_baixo": 1.6, "uppercut": 0.9, "jab": 0.5, "chute_corpo": 0.9, "chute_alto": 0.5},
-	"gancho": {"direto": 1.8, "chute_baixo": 2.2, "uppercut": 1.2, "gancho": 0.6, "chute_corpo": 0.5},
+	"gancho": {"direto": 1.8, "chute_baixo": 2.2, "uppercut": 1.2, "gancho": 0.6, "chute_corpo": 0.5, "gancho_tras": 1.4},
+	"gancho_tras": {"gancho": 2.2, "chute_baixo": 1.4, "uppercut": 0.8},
+	"chute_troca": {"direto": 1.2, "jab": 0.8},
 	"uppercut": {"gancho": 2.6, "direto": 1.0, "joelhada": 0.8},
 	"overhand": {"gancho": 1.2, "uppercut": 1.0},
 	"chute_baixo": {"direto": 1.0, "jab": 0.6, "chute_baixo": 0.5},
@@ -510,7 +518,7 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 		if k in ["joelhada", "cotovelada", "joelhada_voadora", "cotovelada_giratoria"]:
 			w *= clampf(_at(i, "clinch") / 60.0, 0.3, 1.8)
 		# Giratório e voador só saem de quem tem técnica para isso.
-		if k in SPINNING or k in ["joelhada_voadora", "superman", "chute_machado"]:
+		if k in SPINNING or k in ["joelhada_voadora", "superman", "chute_machado", "chute_frontal_rosto"]:
 			w *= clampf((_at(i, String(STRIKES[k]["skill"])) - 45.0) / 30.0, 0.05, 1.5)
 		if k in ["chute_baixo", "chute_panturrilha"]:
 			w *= 1.0 + 0.8 * _tr(i, "low_kicks")
@@ -547,7 +555,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	_last_strike = kind
 	var sp: Dictionary = STRIKES[kind]
 	var zone: String = sp["zone"]
-	if kind in ["gancho", "direto"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
+	if kind in ["gancho", "direto", "gancho_tras"] and int(plans[att]["alvo"]) == 2 and rng.randf() < 0.45:
 		zone = "body"
 	elif kind in ["gancho", "direto", "uppercut"] and rng.randf() < 0.3 * _tr(att, "body"):
 		zone = "body"
@@ -1363,7 +1371,8 @@ const STRIKE_NAMES := {"jab": "o jab", "direto": "um direto", "gancho": "um ganc
 	"chute_alto": "um chute alto", "chute_frontal": "um chute frontal", "joelhada": "uma joelhada", "cotovelada": "uma cotovelada",
 	"chute_panturrilha": "um chute na panturrilha", "chute_obliquo": "um chute oblíquo no joelho", "chute_giratorio": "um chute giratório",
 	"chute_rodado": "um chute rodado", "backfist": "um backfist giratório", "superman": "um superman punch", "joelhada_voadora": "uma joelhada voadora",
-	"chute_lateral": "um chute lateral", "chute_machado": "um chute machado", "cotovelada_giratoria": "uma cotovelada giratória"}
+	"chute_lateral": "um chute lateral", "chute_machado": "um chute machado", "cotovelada_giratoria": "uma cotovelada giratória",
+	"gancho_tras": "um cruzado de direita", "chute_troca": "um chute de troca", "chute_frontal_rosto": "um chute frontal no rosto"}
 
 
 ## Nome do golpe ("um chute circular" para o tailandês, "uma meia-lua de compasso" para o capoeirista).
@@ -1445,6 +1454,15 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 			t2 = "%s sobe a perna esticada e desce o calcanhar na cabeça de %s!" % [a, b]
 		"cotovelada_giratoria":
 			t2 = "%s gira e acerta a cotovelada giratória na têmpora de %s!" % [a, b]
+		"gancho_tras":
+			if zone == "head":
+				t2 = _pick(["Cruzado de direita de %s explode no queixo de %s!", "%s vira o quadril e acerta o cruzado em %s."]) % [a, b]
+			else:
+				t2 = "%s afunda o cruzado de direita nas costelas de %s." % [a, b]
+		"chute_troca":
+			t2 = _pick(["%s troca a base e crava o chute no fígado de %s.", "Chute de troca de %s estala nas costelas de %s."]) % [a, b]
+		"chute_frontal_rosto":
+			t2 = "%s sobe o chute frontal e acerta a sola no rosto de %s!" % [a, b]
 		_:
 			t2 = "%s acerta %s." % [a, b]
 	if counter:

@@ -109,10 +109,45 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 			p -= 1.0
 			Evolution.note(w, f, k, 1.0, "camp" if camp_k < 1.0 else "treino")
 		f.progress[k] = minf(p,0.99) if room<1.0 else p
+	var coach_avg := 40.0
+	if not coach_of.is_empty():
+		coach_avg = 0.0
+		for g1: String in coach_of:
+			coach_avg += float(coach_of[g1])
+		coach_avg /= float(coach_of.size())
+	_grind(w, f, age, intensity, coach_avg, camp_k)
 	if intensity == 2:
 		f.condition = maxf(55.0, f.condition - 3.0)
 	# Lesão de treino (ver Health).
 	Health.training_injury(w, f, team, intensity)
+
+
+## Treino duro também rende, não só o talento. Quem já encostou no próprio teto e é disciplinado
+## às vezes passa um pouco dele: o teto sobe meio ponto a um ponto (um bom técnico e a carga alta
+## ajudam). Na média, um atleta muito disciplinado ganha por volta de um ponto por ano enquanto é
+## jovem; o preguiçoso que já chegou lá às vezes perde um pouco (o talento desperdiçado).
+## Sorteio próprio (semente do lutador e da semana): não mexe no `w.rng` do mundo.
+static func _grind(w: GameWorld, f: Fighter, age: int, intensity: int, coach: float, camp_k: float) -> void:
+	if age >= 31 or age < 17 or not f.injury.is_empty():
+		return
+	var lvl := float(f.level())
+	if lvl < f.potential - 3.0:
+		return
+	var disc := float(Persona.profile(f).discipline)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([f.id, w.week, "grind-v1"])
+	var roll := r.randf()
+	var youth := 1.35 if age < 24 else (1.0 if age < 28 else 0.6)
+	var chance: float = 0.024 * smoothstep(0.35, 0.85, disc) * [0.6, 1.0, 1.45][clampi(intensity, 0, 2)] * (0.55 + coach / 100.0) * youth
+	if camp_k < 1.0:
+		chance *= 1.2
+	if roll < chance and f.potential < 96.0:
+		var up := r.randf_range(0.5, 1.2)
+		f.potential = minf(96.0, f.potential + up)
+		if w.is_user_fighter(f) and r.randf() < 0.35:
+			w.add_news("equipe", "O treino duro está pagando: %s rende mais do que se esperava dele." % f.display_name(), [f.id])
+	elif disc < 0.3 and age >= 22 and roll > 1.0 - 0.006 * (0.3 - disc) / 0.3:
+		f.potential = maxf(lvl, f.potential - 0.5)
 
 
 ## Cada atributo envelhece no seu tempo, como na vida real: a velocidade e as pernas vão primeiro

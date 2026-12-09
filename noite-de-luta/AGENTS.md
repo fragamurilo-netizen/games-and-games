@@ -56,6 +56,9 @@ Conforme a área:
   anatomia (`assets/anatomy/detail.png` e `detail_rig.png`) sai de `python3 tools/bake_detail.py`.
 - Começo de carreira: `tools/first_fight_probe.gd` mede em quantas semanas sai a primeira luta de
   quem assina (hoje perto de 4).
+- Evolução: `tools/grind_probe.gd` mostra quanto o teto dos jovens disciplinados sobe com o treino
+  duro (`Development._grind`) contra os preguiçosos. Golpe novo precisa entrar no engine
+  (`STRIKES`, `POOL`, `STRIKE_NAMES`, narração) e no palco (`STRIKE`, `CONTACT`, `KICKS`/`LEG_FREE`).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

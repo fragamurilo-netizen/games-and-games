@@ -1,5 +1,22 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): clinch de verdade, golpes pesados, golpes novos, nocaute e treino duro
+
+**Pedido do dono.** "Clinch, arqueada e eles se segurando ainda é muito irrealista no 2D, melhore isso e adicione mais golpes, da para melhorar muito o chão também. soco e chute fraco ainda. e melhorar nocautes + hard work sometimes pay off too, not only talent. make it realistic + eventually generational fighters, but i think hthis happen already right?"
+
+**Luta 2D** (`scripts/ui/fight2d/fight_stage_2d.gd`).
+- **Clinch**: os dois se inclinam um no outro (tronco 30°, quadril recuado, cabeças encostadas) a uma distância de 2,05 U; no clinch tailandês (`_plum`) quem segura fica alto e quem é segurado dobra (tronco 40°, cabeça baixa) com as mãos no braço e na cintura de quem segura; lutadores de luta agarrada ficam mais baixos (pegada de cintura).
+- **Golpe pesado**: a reação (`_react`) cresce com o dano (`pw` de 0,7 a 1,9): cabeça que vira de lado nos ganchos, chutes altos e cotoveladas; corpo que dobra no golpe na linha da cintura; perna que cede no chute baixo. Pausa de impacto maior no golpe forte e também no médio; tranco da câmera (`_kick_v`) e soco de tela acima de 0,35 de dano.
+- **Golpes novos** (engine e palco): `gancho_tras` (cruzado de direita), `chute_troca` (switch kick no fígado) e `chute_frontal_rosto` (raro, exige técnica como os giratórios). Entraram em `FightEngine.STRIKES`, `POOL`, `FOLLOW`, `STRIKE_NAMES`, narração, `Signature.NAMES` (não em `STRIKE_SIGS`, para não mudar a marca registrada de quem já existe), e no palco em `STRIKE`, `MOVES`, `CONTACT`, `KICKS`, `LEG_FREE`. Caso `golpes4` em `tools/fight_strip.gd`.
+- **Chão**: o ground and pound varia por lance (`_gnp`, variante pelo hash do instante): soco, cotovelada curta (cotovelo sobe e desce) e martelo.
+- **Nocaute**: o "braço travado no ar" (resposta de esgrima) agora é um braço só e dura de 1,3 a 2,6 s; depois ele desaba mole. Cruzado de direita derruba de cara; chute de troca e frontal no rosto, de costas.
+
+**Treino duro também rende** (`Development._grind`, chamado no fim de `_train`). Quem tem menos de 31 anos, está a 3 pontos do próprio teto e é disciplinado (`Persona.profile(f).discipline`) às vezes passa dele: +0,5 a +1,2 de potencial (máx. 96), com chance que cresce com a disciplina, a carga de treino, o técnico, a juventude e o camp. O preguiçoso (disciplina < 0,3) que já chegou ao teto às vezes perde 0,5. Sorteio próprio (`hash(id, semana)`), não mexe no `w.rng`. Notícia para os atletas do jogador. Sonda nova `tools/grind_probe.gd`: em 2 anos, disciplinados +0,29 de teto em média (36 de 160 subiram), médios +0,06, preguiçosos 0. Os fora de série já existiam (amadores com 4% de chance de +20 a +32 de potencial, `fighter_generator.gd`); a sonda conta 32 com teto 90 ou mais.
+
+**Verificação.** `check_scripts` 273 scripts, 0 erros; `world_sim` 52 semanas como empresário e como presidente; `feet_scan` 20.738 quadros, 0 pés para trás; `fight_soak` 4.800 lutas (KO 19%, TKO 10%, finalização 21,5%, decisão 47,9%); `grind_probe` 104 semanas. Tiras olhadas: clinch, troca, golpes novos, chão, nocaute. Imagens em `imagens/1.33.0/`. Nada testado em celular de verdade.
+
+**Falta.** Pedido seguinte do dono (para a 1.34.0): "Better names and better system that create new fighters + better stories + more realistic fighters and 2d" e "Mais golpes que existem na vida real e nao tem no jogo também".
+
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo
 
 **Pedido do dono.** "Resolve tudo e siga o handoff do colega + melhorar os menus + melhorar muito luta 2d"; "E lutas ainda começam muito para serem agendadas no inicio do jogo"; sobre a rodada 44 do corpo: "Aqui tem que evoluir DE VERDADE, TIPO MUITO, e a Luta 2d também MUITO MAIS REALISTA, animações, gráficos, texturas, movimentos, sombras, iluminação"; "cortes de camera tbm... socos e chutes que encaixam melhor, jogo de chão mais realista, luta na grade mais realista, danos mais realistas, texturas melhores"; "Quando está no UFC, abertura e transmissão igual o UFC"; "Dps que terminar tudo quero o apk novo consolidado".

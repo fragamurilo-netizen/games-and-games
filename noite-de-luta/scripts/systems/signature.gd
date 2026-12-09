@@ -15,7 +15,8 @@ const NAMES := {"jab": "Jab", "direto": "Direto", "gancho": "Gancho", "uppercut"
 	"joelhada": "Joelhada", "cotovelada": "Cotovelada", "chute_panturrilha": "Chute na panturrilha", "chute_obliquo": "Chute oblíquo",
 	"chute_giratorio": "Chute giratório", "chute_rodado": "Chute rodado", "backfist": "Backfist giratório", "superman": "Superman punch",
 	"joelhada_voadora": "Joelhada voadora", "chute_lateral": "Chute lateral", "chute_machado": "Chute machado",
-	"cotovelada_giratoria": "Cotovelada giratória", "mata_leao": "Mata-leão", "chave_braco": "Chave de braço", "triangulo": "Triângulo",
+	"cotovelada_giratoria": "Cotovelada giratória", "gancho_tras": "Cruzado de direita", "chute_troca": "Chute de troca",
+	"chute_frontal_rosto": "Chute frontal no rosto", "mata_leao": "Mata-leão", "chave_braco": "Chave de braço", "triangulo": "Triângulo",
 	"guilhotina": "Guilhotina", "kimura": "Kimura", "americana": "Americana", "katagatame": "Katagatame", "darce": "D'arce",
 	"anaconda": "Anaconda", "omoplata": "Omoplata", "chave_calcanhar": "Chave de calcanhar", "chave_joelho": "Chave de joelho",
 	"botinha": "Botinha", "norte_sul": "Estrangulamento norte-sul", "neck_crank": "Chave de pescoço", "ezekiel": "Ezequiel", "twister": "Twister"}
