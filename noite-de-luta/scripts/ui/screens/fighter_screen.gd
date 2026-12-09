@@ -438,6 +438,14 @@ func _persona_card(f: Fighter) -> Control:
 func _style_card(f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S1)
 	card.add_child(UIKit.label("Estilo de luta", "Section"))
+	# Primeiro como ele luta hoje (estilo de jogo), depois de onde veio (a escola).
+	var arch := Archetype.of(f)
+	card.add_child(UIKit.label(Archetype.name_of(arch), "H3"))
+	card.add_child(UIKit.label(Archetype.desc_of(arch), "Small", true))
+	var sw: Array = Archetype.strengths(f)
+	card.add_child(UIKit.kv("Melhor em", ", ".join(sw[0])))
+	card.add_child(UIKit.kv("Ponto fraco", String(sw[1])))
+	card.add_child(UIKit.label(Styles.name(f.base), "H3"))
 	card.add_child(UIKit.label(String(Styles.base(f.base).get("desc", "")), "Small", true))
 	if f.base2 != "" and f.base2 != f.base:
 		card.add_child(UIKit.label("Completou o jogo com %s." % Styles.name(f.base2).to_lower(), "Small", true))

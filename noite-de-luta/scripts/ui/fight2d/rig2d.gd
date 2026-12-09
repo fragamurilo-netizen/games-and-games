@@ -113,6 +113,10 @@ var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": 
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
+## O quanto o pé plantado deixa o corpo se afastar antes de vir arrastado (U). No golpe o palco
+## baixa isto: o pé de trás desliza atrás do quadril, como no passo de boxe, em vez de ficar
+## cravado e virar um afundo.
+var slide_max := 2.4
 var feet := {"nl": 0.0, "fl": 0.0}
 var feet_up := {"nl": 0.0, "fl": 0.0}
 var free := {"nl": false, "fl": false}
@@ -229,24 +233,28 @@ static func _guard_for(base: String) -> String:
 			return "boxe"
 		"dutch_kb":
 			return "dutch"
-		"muay_thai":
+		"muay_thai", "lethwei":
 			return "thai"
 		"kickboxing", "sanda", "savate":
 			return "kick"
-		"kyokushin":
+		"kyokushin", "kudo":
 			return "kyokushin"
-		"karate":
+		"karate", "kenpo":
 			return "karate"
 		"taekwondo":
 			return "tkd"
 		"capoeira":
 			return "capoeira"
-		"judo", "kurash":
+		"judo", "kurash", "shuai_jiao":
 			return "judo"
-		"greco", "laamb":
+		"greco", "laamb", "bokh":
 			return "greco"
-		"sambo", "combat_sambo":
+		"sumo":
+			return "sumo"
+		"sambo", "combat_sambo", "shootfighting":
 			return "sambo"
+		"kushti":
+			return "wrestler"
 		"bjj", "nogi", "luta_livre":
 			return "bjj"
 		"wrestling", "folkstyle", "catch":
@@ -415,6 +423,9 @@ const GUARDS := {
 	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
 	"sambo": {"crouch": 0.3, "torso": 20.0, "head": -4.0, "na_s": 62.0, "na_e": 80.0, "fa_s": 44.0, "fa_e": 108.0,
 		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
+	# Sumô (shikiri): bem baixo e largo, de frente, mãos abertas na altura do peito para empurrar.
+	"sumo": {"crouch": 0.44, "torso": 26.0, "head": -12.0, "na_s": 70.0, "na_e": 40.0, "fa_s": 64.0, "fa_e": 46.0,
+		"nl_h": 22.0, "nl_k": 34.0, "fl_h": -22.0, "fl_k": 34.0, "tw": 28.0},
 	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
 	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
 		"nl_h": 22.0, "nl_k": 32.0, "fl_h": -21.0, "fl_k": 30.0, "tw": 8.0},
@@ -548,8 +559,8 @@ func step_feet(dt: float) -> void:
 				busy = maxf(busy, 1.0 - t)
 		# Longe demais (o corpo foi levado): o pé vem arrastado.
 		var far := home - float(feet[sd])
-		if absf(far) > 2.4:
-			feet[sd] = home - signf(far) * 2.4
+		if absf(far) > slide_max:
+			feet[sd] = home - signf(far) * slide_max
 	# Correndo, o segundo pé sai antes do primeiro pousar.
 	if busy > (0.45 if absf(vel) > 6.0 else 0.0):
 		return

@@ -255,25 +255,9 @@ func available() -> bool:
 
 
 ## Estilo de luta lido dos atributos (o que o jogador "deduz" olhando a ficha).
+## Estilo de jogo (ver Archetype): "Pressão e volume", "Contra-atacador", "Sprawl and brawl"...
 func style_label() -> String:
-	var st := avg(["maos", "chutes", "potencia", "clinch"])
-	var gr := avg(["queda", "por_cima"])
-	var jj := avg(["finalizacao", "por_baixo"])
-	var top := maxf(st, maxf(gr, jj))
-	var spread := top - minf(st, minf(gr, jj))
-	if spread < 7.0:
-		return "Completo"
-	if top == st:
-		if a("chutes") > a("maos") + 6.0:
-			return "Chutador" if a("clinch") < a("chutes") - 4.0 else "Muay thai"
-		if a("potencia") >= 72.0 and a("defesa") < a("potencia") - 8.0:
-			return "Pancadeiro"
-		if a("movimentacao") >= a("maos") and a("defesa") >= 65.0:
-			return "Trocador técnico"
-		return "Boxeador"
-	if top == gr:
-		return "Wrestler" if a("por_cima") < a("queda") + 4.0 else "Pressão no chão"
-	return "Finalizador"
+	return Archetype.name_of(Archetype.of(self))
 
 
 ## Ordem dos números da carreira no save (lista em vez de dicionário: o save agradece).

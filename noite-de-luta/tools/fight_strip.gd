@@ -35,6 +35,7 @@ func _cases() -> Dictionary:
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
+		"golpes3": _each(["chute_lateral", "chute_machado", "cotovelada_giratoria"]),
 		"defesas": _misses(),
 		"trans": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
@@ -158,7 +159,7 @@ func _misses() -> Array:
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
-		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio", "chute_lateral"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
 		out.append({"wait": 0.7})
 	return out
 
