@@ -96,9 +96,9 @@ static func apply_name(w: GameWorld) -> void:
 
 
 ## "UFC 341" nas numeradas (a cada quatro semanas) e "UFC Fight Night 263" nas outras.
-static func event_name(w: GameWorld, wk: int) -> String:
+static func event_name(w: GameWorld, wk: int, ppv: bool = false) -> String:
 	var short := top_short()
-	if wk % 4 == 0:
+	if wk % 4 == 0 or ppv:
 		var n := int(w.event_counters.get("UFC_PPV", Calendar.num_at(w, "ufc_ppv", "", wk) - 1)) + 1
 		w.event_counters["UFC_PPV"] = n
 		return "%s %d" % [short, n]

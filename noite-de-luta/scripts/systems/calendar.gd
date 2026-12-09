@@ -96,9 +96,19 @@ static func _lgc(w: GameWorld, wk: int) -> void:
 		var e := _new_event(w, wk, 2, Org.event_name(w, wk), String(c[0]), String(c[1]), 11 if Org.is_ppv_week(wk) else 10)
 		e.ppv = Org.is_ppv_week(wk)
 		return
-	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras.
-	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk), String(c[0]), String(c[1]), 12 if wk % 4 == 0 else 11)
-	e2.ppv = wk % 4 == 0
+	# Recesso de fim de ano: o UFC não faz evento entre o Natal e o Ano-Novo.
+	if Vida.holiday(wk):
+		return
+	# O UFC: numeradas (pay-per-view) a cada quatro semanas e Fight Night nas outras. As datas
+	# fixas do ano (Semana Internacional em Las Vegas, Abu Dhabi, Nova York) são numeradas; quase
+	# metade das Fight Nights é na casa, em Las Vegas.
+	var fx := Vida.fixed_of(wk)
+	var ppv := wk % 4 == 0 or (not fx.is_empty() and bool(fx[6]))
+	var sede := Vida.ufc_city(w, wk, ppv)
+	if not sede.is_empty():
+		c = sede
+	var e2 := _new_event(w, wk, 2, Promotions.event_name(w, wk, ppv), String(c[0]), String(c[1]), 12 if ppv else 11)
+	e2.ppv = ppv
 
 
 ## Onde o circuito continental monta a noite: quase sempre nos mercados grandes da região (o

@@ -205,6 +205,9 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 	var all: Array = PastFights.of(w, f).duplicate()
 	all.append_array(f.history)
 	var out: Array = []
+	# A vida fora do octógono (casamento, filho, faixa, a volta...) entra na mesma linha do tempo.
+	for e: Array in Vida.log_of(f):
+		out.append({"week": int(e[0]), "year": int(GameWorld.date_of(int(e[0]))["year"]), "title": String(e[2]), "text": String(e[3]), "tone": String(e[4])})
 	if all.is_empty():
 		return out
 	var add := func(h: Dictionary, title: String, text: String, tone: String) -> void:

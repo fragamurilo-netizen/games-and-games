@@ -45,7 +45,7 @@ static func free_from(w: GameWorld, f: Fighter) -> int:
 
 ## Pode lutar na semana `week` (e não tem luta marcada)?
 static func can_fight_on(w: GameWorld, f: Fighter, week: int) -> bool:
-	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week
+	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week and not Vida.blocked(f, week)
 
 
 ## Janela de marcação: as noites fecham o card de três a nove semanas antes.

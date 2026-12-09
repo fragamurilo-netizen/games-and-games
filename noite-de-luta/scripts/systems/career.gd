@@ -419,9 +419,11 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Development.month(w)
 		home_prospects(w)
 		StaffMarket.refresh(w)
+		Vida.month(w)
 		Signing.cpu_signings(w)
 		Scouting.month(w)
 	Scouting.week(w)
+	Vida.week(w)
 	_vacate_idle_champions(w)
 	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
 	WeightPlan.fight_week(w)
@@ -453,6 +455,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Assistant.run(w)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
+	Vida.clear_ask(w)
 	Health.notify_free(w)
 	Inbox.scan(w)
 

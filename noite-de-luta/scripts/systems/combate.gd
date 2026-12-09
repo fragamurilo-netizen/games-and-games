@@ -18,7 +18,7 @@ const KEEP := 12
 ## Matérias por edição.
 const PER_EDITION := 4
 const KIND_NAMES := {"resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
-	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência"}
+	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida"}
 
 
 static func _rng(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
@@ -64,7 +64,7 @@ static func kind_name(k: String) -> String:
 static func week(w: GameWorld) -> void:
 	var ed: Array = editions(w).filter(func(e: Dictionary) -> bool: return int(e.get("wk", -1)) != w.week)
 	var lst: Array = []
-	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w)]:
+	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
@@ -81,6 +81,7 @@ static func week(w: GameWorld) -> void:
 	ed.append({"wk": w.week, "a": lst, "g": _gossip(w)})
 	w.site["ed"] = ed.slice(maxi(0, ed.size() - KEEP))
 	w.site["vis"] = []
+	w.site["life"] = []
 	w.site["last"] = w.week
 	# A seta do peso por peso compara com o mês passado.
 	if w.week % 4 == 0 or not w.site.has("p4p0"):
@@ -321,6 +322,15 @@ static func _preview(w: GameWorld) -> Variant:
 	else:
 		paras.append("As apostas favorecem %s." % fav.short_name())
 	paras.append(String(PICK_LINES[_pick_method(fav)]) % fav.short_name())
+	var tag := Vida.event_tag(ev)
+	if tag != "":
+		paras.insert(0, "É %s." % tag)
+	var pd := Vida.pundit(w)
+	if pd != null and pd.id != fa.id and pd.id != fb.id:
+		var pr := _rng(w, "comentarista")
+		var pick := fa if pr.randf() < p else fb
+		var who := ("ex-campe%s e comentarista" % ("ã" if pd.is_female() else "ão")) if pd.titles_won > 0 else "comentarista"
+		paras.append("Para %s, %s, quem leva é %s." % [pd.display_name(), who, pick.short_name()])
 	var s := 45.0 + (50.0 if b.title else 0.0) + (15.0 if b.main_event else 0.0) + ((25.0 if w.is_user_fighter(fa) or w.is_user_fighter(fb) else 0.0))
 	var art := _art("previa", s, title, lede, paras, [fa.id, fb.id])
 	art["ev"] = evn
@@ -516,6 +526,62 @@ static func _farewell(w: GameWorld) -> Variant:
 		paras.append(("A vitória mais lembrada: %s, no %s." % [String(bw["opp_name"]), String(bw["event"])]) if String(bw.get("event", "")) != "" else ("A vitória mais lembrada: %s." % String(bw["opp_name"])))
 	paras.append("O Hall da Fama é questão de tempo." if Legacy.legacy_score(f) >= Legacy.HOF_MIN else "Fica o respeito de quem acompanhou cada luta.")
 	return _art("adeus", best_s, title, lede, paras, [f.id])
+
+
+# --- Vida fora do octógono ------------------------------------------------------------------------
+
+## Os acontecimentos que viram matéria (o resto vai para os bastidores), com o peso de cada um.
+const LIFE_STORY := {"volta": 92.0, "boxe_res": 86.0, "boxe": 80.0, "greve": 72.0, "policia": 62.0}
+const LIFE_TITLES := {
+	"volta": "%s anuncia a volta",
+	"boxe_res": "%s no ringue de boxe: o resultado",
+	"boxe": "%s vai lutar boxe",
+	"greve": "%s cruza os braços e cobra bolsa maior",
+	"policia": "%s vai parar na delegacia",
+}
+
+
+static func _life(w: GameWorld) -> Variant:
+	var best: Array = []
+	var best_s := 0.0
+	for it: Array in w.site.get("life", []):
+		var k := String(it[1])
+		if not LIFE_STORY.has(k):
+			continue
+		var f := w.fighter(int(it[0]))
+		if f == null:
+			continue
+		var sc := float(LIFE_STORY[k]) + f.popularity * 0.3 + (15.0 if f.titles_won > 0 else 0.0) + (20.0 if w.is_user_fighter(f) else 0.0)
+		if sc > best_s:
+			best_s = sc
+			best = it
+	if best.is_empty():
+		return null
+	var f := w.fighter(int(best[0]))
+	var k := String(best[1])
+	var paras: Array = []
+	var rk := w.rank_of(f)
+	if f.retired:
+		paras.append("Parou com cartel de %s." % f.record_text())
+	elif rk == 0:
+		paras.append("É o dono do cinturão, com cartel de %s." % f.record_text())
+	elif rk > 0:
+		paras.append("Está em %dº no ranking, com cartel de %s." % [rk, f.record_text()])
+	else:
+		paras.append("Tem cartel de %s." % f.record_text())
+	match k:
+		"volta":
+			paras.append("O retorno pede exame médico e um tempo de camp antes da primeira luta.")
+			if f.titles_won > 0:
+				paras.append("Ex-campe%s, já pensa em brigar pelo cinturão de novo." % ("ã" if f.is_female() else "ão"))
+		"boxe":
+			paras.append("A bolsa é maior do que qualquer luta no octógono. Os fãs de MMA torcem o nariz; a organização não gostou.")
+		"greve":
+			paras.append("Enquanto não houver acordo, a categoria anda sem ele.")
+		"policia":
+			paras.append("A comissão atlética abriu processo e a suspensão pode tirar %s do próximo evento." % f.short_name())
+	var art := _art("vida", best_s, String(LIFE_TITLES[k]) % f.display_name(), String(best[2]), paras, [f.id])
+	return art
 
 
 ## A vitória que mais pesa no histórico: cinturão primeiro, depois o adversário mais forte.
@@ -767,6 +833,17 @@ static func _gossip(w: GameWorld) -> Array:
 	var r := _rng(w, "bastidores")
 	var out: Array = []
 	var used := {}
+	# O calendário (Ramadã) e a vida de quem tem nome (o que não virou matéria).
+	for g: Dictionary in Vida.gossip_lines(w):
+		out.append(g)
+	for it: Array in w.site.get("life", []):
+		if out.size() >= 3:
+			break
+		var lf := w.fighter(int(it[0]))
+		if lf == null or used.has(lf.id) or String(it[1]) in LIFE_STORY:
+			continue
+		out.append({"k": "fato", "t": "%s: %s" % [lf.display_name(), String(it[2])], "f": [lf.id]})
+		used[lf.id] = true
 	# Visual novo de quem tem nome.
 	for it: Array in w.site.get("vis", []):
 		var f := w.fighter(int(it[0]))
