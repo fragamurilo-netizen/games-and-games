@@ -1,5 +1,21 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 56 de 09/12/2026 — Noite de Luta 1.45.0 (versionCode 76): página de atleta, rankings com movimento, resultados como nos sites, muito mais falas, e tudo junto
+
+**Pedido do dono** (depois da 1.38.0): "pode subir e analisar como podemos deixar ainda mais proximo do site e refinado e mais falas ok? muito mais" e "Tudo adaptado a celular e se virar a tela a tablet ok?". O PR 96 foi mesclado na main (be988cbd). Esta versão junta também a 1.43.0 (ring girls, com os retratos da 1.39.0, PR 98) e a 1.44.0 (gerador de lutadores, PR 99), para o dono ter tudo num APK só.
+
+**Comparação com o site** (só referência de estilo, nada de marca ou arte dele): a página de atleta tem os três números grandes, o cartel "V-D-E", precisão com barra e contas, médias por minuto em quadros e vitórias por método; o ranking numera em coluna e mostra "Subiu N / Desceu N / NR"; a página do evento traz bandeira, etiqueta de vitória e round · tempo · método.
+
+**Página do lutador** (`AthleteKit`, `scripts/ui/athlete_kit.gd`): `counters` no topo da ficha (nocaute, finalização, vitórias no 1º round, contadas no histórico e em `PastFights`), `stats_card` na Carreira no lugar dos "Números da carreira" (precisão de golpes e de quedas com barra, dez quadros com a média da categoria embaixo e verde/vermelho quando passa de 10%, vitórias por método em barras), `result_tag` e `rtm`/`rtm_hist` nas lutas do histórico. A Carreira agora usa `columnize` como a Ficha (duas colunas no tablet e no celular deitado).
+
+**Rankings**: `GameWorld.rank_prev` guarda o top 20 de cada categoria na primeira reconstrução de cada semana (`rank_week`, save `rprev`/`rweek`, padrão vazio); `Rankings.move` dá a diferença (`MOVE_NEW` para quem entrou no top 15; ex-campeão volta sem "Novo"). A lista mostra a posição grande à esquerda (`FightKit.fighter_row(..., lead)`) e o movimento à direita. `tools/rank_move_probe.gd -- --weeks=8` conta quem subiu, desceu e entrou.
+
+**Resultados** (`OrgKit.bout_row`, usado nos resultados e na noite): bandeira ao lado do nome, etiqueta VITÓRIA no vencedor, faixa round · tempo · método e os cartões dos juízes.
+
+**Falas** (`Press`): as listas de contexto agora se somam (todas as que valem entram no sorteio) em vez de uma só por prioridade. Novos contextos: revanche (venceu ou perdeu a anterior), adversário em sequência de vitórias, jovem, luta principal, campeão, luta em casa. O adversário ganhou falas pelo momento dele (`OPP_STREAK`, `OPP_AFTER_LOSS`, `OPP_HOME`, `OPP_VET`, `OPP_YOUNG`, `OPP_MAIN`), as manchetes da coletiva variam (`NEWS_*`) e a entrevista no octógono sorteia entre 4 e 8 falas por escolha (`TALK_*`). `{o|a}` concorda com o gênero de quem fala (`Press._say`). Em 4 temporadas de `press_probe`: 335 respostas e entrevistas diferentes e 60 falas de adversário, nenhuma com marca sobrando. Texto novo só em português, como o dono pediu.
+
+**Verificação.** `check_scripts`, `world_sim` 52 semanas, `press_probe --years=4`, `rank_move_probe`; capturas `page_shots_runner` (agora com `--tablet` e `--pages=N`) em 780x1688, 720x1280, 1688x780 (celular deitado), 1600x1000 e 1000x1600 com `--tablet`, no claro e com `--escuro`.
+
 ## Rodada 55 de 09/12/2026 — Noite de Luta 1.43.0 (versionCode 71): ring girls no intervalo
 
 **Pedido do dono.** "Faça as ring girls tbm, com corpos esculturais e bonitas de vdd". Mesma linha das lutadoras: mulheres adultas, bonitas e atléticas, de top e shortinho com a marca do evento, sem nudez. Parte da main 1.38.0 (que já tem a 1.36.0) com os retratos 1.39.0 (PR 97) juntados; 1.40 a 1.42 são de outras frentes.
@@ -11,6 +27,20 @@
 **Verificação.** `check_scripts` 279, 0 erros; `feet_scan` e `world_sim` (abaixo); `fight_strip --case=intervalo` em 780x430 (o tamanho do palco do canto) e `tools/ring_girl_sheet.gd`.
 
 **Falta.** Pedido seguinte do dono (1.43.1, código 72): corpos da luta 2D melhores (textura, sombra, modelagem, cabelos mais reais) para homens e mulheres, um técnico de verdade e um locutor de transmissão fictício (nome, visual e bordão próprios, nada de pessoa real).
+
+## Rodada 55 de 09/12/2026 — Noite de Luta 1.44.0 (versionCode 75): lutadores gerados como na vida real
+
+**Pedido do dono.** "Improve VERY MUCH the fighter gen system ok? para ficar mais em linha com a vida real". Feito sobre a main 1.38.0 (que já tem a 1.36.0: caminhos até o MMA, traços, apelidos; e os atributos de nascença da 1.31.0). Número 1.44.0/75 dado pelo coordenador (1.40 a 1.43.1 estão com outras threads).
+
+**Medido contra dados reais** (`GenReal`, `scripts/generation/gen_real.gd`; fontes: AgentMMA 2016-2026 para altura, envergadura e como acabam as lutas por categoria; idade do top 15 por categoria; índice de países da ESPN 2026). Sonda nova `tools/gen_probe.gd -- [--seed=] [--weeks=] [--list=N]` compara o mundo gerado com esses números por faixa do ranking e por categoria.
+
+- **Idade** (`GenReal.age_for`): pelo nível e pela categoria, com cauda para cima. Top 15 com 32 anos em média (antes 30,3; real 32,3), mais velhos no pesado, mais novos no mosca; o meio da tabela com 30.
+- **Corpo** (`GenReal.body`): altura média por categoria do UFC atual, com o jeito do país (holandês e croata mais altos, mexicano, peruano, filipino e japonês mais baixos), teto de altura por categoria (nada de 1,96 m no meio-médio). Envergadura passa a altura em +3 (mosca) a +6 cm (médio e pesado) nos homens e quase empata nelas (antes +2 em todo mundo); origem africana com braço mais longo, leste da Ásia mais curto. Peso de fora da balança ligado à altura (o alto da categoria corta mais); o pesado anda de 100 a 120 kg pela altura. `AttrModel.body_mods` mede a envergadura contra a média da categoria e `FighterGenerator.HEIGHT` aponta para `GenReal.HEIGHT` (só vale na geração; save antigo não muda).
+- **País pela categoria** (`mma.json › nations › sz`, `GenReal.size_mult`, `pick_nation(..., wt)`): o mexicano, o japonês, o chinês, o tailandês e o filipino aparecem mais nas leves; o croata, o holandês, o sérvio, o camaronês, o nigeriano e o neozelandês nas pesadas; o russo sobe um pouco. Elite revisada pela ESPN 2026: Brasil, Inglaterra, França, Nova Zelândia e Rússia sobem.
+- **Cartel luta a luta** (`GenReal.career`, chamado por `_make_record`): estreia na idade do caminho (prodígio 19, academia 22, universitário 23,6, seleção 24, estádio 24,5, tardio 26,5), começo contra gente mais fraca (o cartel "inflado" dos circuitos), subida até o auge (`peak_age`) e queda do veterano, que vira degrau. Ritmo de 3,4 lutas por ano no começo e 2,3 depois, elas um pouco menos, pausas de lesão. Quem perde muito some dos cartazes. Nível alto pede estrada (mínimo de lutas). Sequência atual sai da ordem das lutas. Métodos pela categoria (nocaute no pesado, decisão no mosca e nelas) e pelo jeito de cada um medido contra o próprio nível: antes o top 15 finalizava 79% das vitórias e a base 20% (invertido); agora 56% e 63%. Vitórias: top 15 80%, meio 67%, base 53% (antes 81/64/49 com cartel sem forma). Invicto com 10+ vitórias no topo é raro.
+- **Cartel amador** (`_amateur_record`): quem veio de seleção, faculdade ou estádio quase não fez MMA amador. `Trajetoria.assign` agora roda antes do cartel (o caminho diz a estreia); usa o mesmo sorteio à parte de antes.
+
+**Verificação.** `check_scripts` 280, 0 erros; `world_sim` 52 semanas; `gen_probe` em 3 sementes e com 156 semanas; `attr_probe`; `first_fight_probe` (4,4 semanas). Mundo novo muda (outro sorteio); save antigo abre igual (nenhum campo novo).
 
 ## Rodada 54 de 09/12/2026 — Noite de Luta 1.38.0 (versionCode 66): modo claro e escuro e a coletiva caprichada
 
