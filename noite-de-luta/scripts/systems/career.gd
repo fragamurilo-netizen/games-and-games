@@ -40,6 +40,7 @@ static func new_career(team_name: String, short: String, nation: String, city: S
 	w.teams[t.id] = t
 	w.user_team_id = t.id
 	t.ledger.append({"week": 0, "label": "Caixa inicial", "value": funds})
+	Development.seed_local_scene(w)
 	w.add_news("equipe", "Nasce a %s, em %s. Hora de montar a equipe." % [t.name, city if city != "" else DataDB.nation_name(nation)], [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)

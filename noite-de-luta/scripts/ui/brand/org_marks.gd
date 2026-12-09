@@ -59,7 +59,16 @@ static func title_font(ident: Dictionary, fallback: Font) -> Font:
 		var f := ufc_font()
 		if f != null:
 			return f
-	return fallback
+	var own := OrgEmblems.font(String(ident.get("key", "")))
+	return own if own != null else fallback
+
+
+## Nome da noite sem a sigla quando o logo já aparece do lado ("UFC 343" vira "343", "UFC Fight
+## Night 263" vira "Fight Night 263"): com o logo e a sigla juntos, o UFC aparecia três vezes.
+static func short_event_name(ident: Dictionary, event_name: String) -> String:
+	if logo(ident) != null and event_name.begins_with("UFC "):
+		return event_name.substr(4)
+	return event_name
 
 
 ## Proporção largura/altura do logo (para reservar espaço antes de desenhar).

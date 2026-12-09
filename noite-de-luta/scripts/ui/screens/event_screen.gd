@@ -26,7 +26,9 @@ func refresh() -> void:
 	var ident := Promotions.identity(w, ev)
 	var head := UIKit.card("Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
-	var tl := UIKit.label(String(ident.get("name", Rankings.tier_name(ev.tier))), "Section")
+	# Com o logo no cartaz, o nome da organização não se repete aqui: fica a contagem de lutas.
+	var org_name := String(ident.get("name", Rankings.tier_name(ev.tier)))
+	var tl := UIKit.label("Card da noite" if OrgMarks.logo(ident) != null else org_name, "Section")
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hh.add_child(tl)

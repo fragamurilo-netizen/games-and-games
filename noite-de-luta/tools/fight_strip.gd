@@ -261,7 +261,9 @@ func _initialize() -> void:
 	if org_arg != "":
 		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
 		st.production = 2
-		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"]))})
+		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"])), "c2": Color(String(o["c2"]))})
+		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "4", "title": ("CINTURÃO PESO-MEIO-MÉDIO DO UFC" if org_arg in ["ufc", "lgc"] else "CINTURÃO PESO-MEIO-MÉDIO · " + Promotions.circuit_name(org_arg).to_upper()), "rounds": 5})
+		st.set_clock(2, "3:45")
 	if tones:
 		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
 		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")

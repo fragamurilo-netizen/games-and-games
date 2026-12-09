@@ -1895,14 +1895,17 @@ func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
 			var c := _at((y0 + y1) * 0.5, u)
 			_cov(c, tdir * Uh * 0.13, tn * Uh * 0.11, 8, Color(gold.darkened(0.1), a))
 			_ov(c + tdir * Uh * 0.03, tdir * Uh * 0.05, tn * Uh * 0.05, 6, Color(gold_hi, 0.6 * a))
+	# Placa no desenho do cinturão oficial (1.25): octógono com aro cromado, aro dourado, fundo
+	# preto e a faixa dourada atravessada no meio.
 	var pc := _at((y0 + y1) * 0.5, 0.52)
-	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.42, 16, Color(gold.darkened(0.25), a))
+	_cov(pc, tdir * Uh * 0.36, tn * Uh * 0.44, 8, Color("#8E939B", a))
 	if _ol <= 0.0:
-		_ov(pc, tdir * Uh * 0.31, tn * Uh * 0.37, 16, Color(gold, a))
-		_ov(pc + tdir * Uh * 0.04, tdir * Uh * 0.21, tn * Uh * 0.25, 14, Color(gold_hi, a))
-		_ov(pc, tdir * Uh * 0.09, tn * Uh * 0.1, 10, Color(Color("#B0182A"), a))
-		_ov(pc + tdir * Uh * 0.03 + tn * Uh * 0.02, tdir * Uh * 0.03, tn * Uh * 0.03, 6, Color(1, 1, 1, 0.7 * a))
-		_arc(pc, Uh * 0.24, 0.0, TAU, 14, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.025))
+		_ov(pc + tdir * Uh * 0.02, tdir * Uh * 0.3, tn * Uh * 0.37, 8, Color("#E3E6EA", a))
+		_ov(pc, tdir * Uh * 0.27, tn * Uh * 0.33, 8, Color(gold, a))
+		_ov(pc, tdir * Uh * 0.2, tn * Uh * 0.25, 8, Color("#0D0D0F", a))
+		_cquad(PackedVector2Array([pc - tn * Uh * 0.3 - tdir * Uh * 0.08, pc + tn * Uh * 0.3 - tdir * Uh * 0.08,
+			pc + tn * Uh * 0.3 + tdir * Uh * 0.08, pc - tn * Uh * 0.3 + tdir * Uh * 0.08]), Color(gold_hi, a))
+		_ln(pc - tn * Uh * 0.3 + tdir * Uh * 0.07, pc + tn * Uh * 0.3 + tdir * Uh * 0.07, Color(gold.darkened(0.35), 0.8 * a), maxf(1.0, Uh * 0.02))
 
 
 static func _skull(deg: float) -> Vector2:

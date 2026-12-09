@@ -362,6 +362,8 @@ static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Contro
 	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(names)
 	var how := FightKit.result_text_hist(hst)
+	if evn.begins_with("UFC ") and OrgMarks.ufc(true) != null:
+		evn = evn.substr(4)
 	var sub := UIKit.label("%s · %s · %s" % [how, evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)

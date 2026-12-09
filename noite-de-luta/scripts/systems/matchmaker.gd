@@ -203,20 +203,53 @@ static func book_cpu(w: GameWorld) -> void:
 					break
 
 
+## O quanto o lutador é "da casa" numa noite: no regional, quem é do país do evento (ou treina
+## numa academia de lá) e, menos, quem é da mesma região; no continental, quem é da região do
+## circuito. O UFC é do mundo todo.
+static func locality(w: GameWorld, ev: FightEvent, f: Fighter) -> float:
+	if ev == null or ev.tier >= 2:
+		return 1.0
+	var t := w.team(f.team_id)
+	var here := ev.nation
+	if f.nation == here or (t != null and t.nation == here):
+		return 1.0
+	var region := Promotions.circuit_of_nation(here)
+	if Promotions.circuit_of(f) == region or (t != null and Promotions.circuit_of_nation(t.nation) == region):
+		return 1.0 if ev.tier == 1 else 0.5
+	return 0.0
+
+
+## Quanto pesa (em posições de ranking) casar alguém de fora da casa, por camada.
+const AWAY_COST := [14.0, 9.0, 0.0]
+
+
 static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary) -> bool:
 	var keys: Array = []
 	var weights: Array = []
 	for key: String in pools:
 		if key.begins_with("%d|" % tier) and (pools[key] as Array).size() >= 2:
 			keys.append(key)
-			weights.append(float((pools[key] as Array).size()))
+			# A categoria com mais gente da casa disponível tem mais chance de entrar no card.
+			var local := 0.0
+			if tier < 2:
+				for f: Fighter in pools[key]:
+					local += locality(w, ev, f)
+			weights.append(float((pools[key] as Array).size()) * (0.35 if tier < 2 else 1.0) + local)
 	if keys.is_empty():
 		return false
 	var key: String = keys[RngUtil.weighted_index(w.rng, weights)]
 	var pool: Array = pools[key]
-	# Quem está parado há mais tempo luta primeiro (com um pouco de sorte no meio).
-	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
+	# Quem está parado há mais tempo luta primeiro (com um pouco de sorte no meio); quem é da casa
+	# passa na frente, como se esperasse dois meses a mais.
+	var wait := {}
+	for f: Fighter in pool:
+		wait[f.id] = float(f.last_fight_week) - (locality(w, ev, f) * 14.0 if tier < 2 else 0.0)
+	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return float(wait[x.id]) < float(wait[y.id]))
 	var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
+	if tier < 2:
+		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return locality(w, ev, x) >= 0.5)
+		if not home.is_empty():
+			fa = home[mini(home.size() - 1, w.rng.randi_range(0, 1))]
 	if not can_fight_on(w, fa, ev.week):
 		pool.erase(fa)
 		return true
@@ -228,6 +261,7 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 			continue
 		var rb := w.rank_of(fb)
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
+		d += (1.0 - locality(w, ev, fb)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo.
 		d -= Rivalry.heat(w, fa, fb) * 0.06
 		if d < best_d:

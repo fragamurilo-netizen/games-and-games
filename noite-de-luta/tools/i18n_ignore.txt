@@ -276,3 +276,5 @@ favorito
 retorno
 evento
 contrato
+SOUTHERN CROSS
+calcao

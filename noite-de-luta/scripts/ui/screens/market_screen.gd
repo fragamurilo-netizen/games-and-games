@@ -47,10 +47,6 @@ func refresh() -> void:
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Ninguém livre aqui agora", "Contratos acabam e novos amadores aparecem todo mês."))
 		return
-	var hint := {"amador": "Baratos e dispostos; quase todos precisam de anos.", "profissional": "Já rendem bolsas, mas olham a reputação da casa.", "veterano": "Experiência e cartel, pouco tempo pela frente."}
-	var hl := UIKit.label(String(hint[_stage]), "Muted")
-	hl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	c.add_child(hl)
 	# A lista é comprida: as primeiras linhas saem na hora e o resto chega nos quadros seguintes
 	# (inteira de uma vez só quando a tela volta já rolada lá para baixo).
 	var rows := UIKit.vbox(c.get_theme_constant(&"separation"))
@@ -59,7 +55,8 @@ func refresh() -> void:
 	UIKit.fill_rows(rows, mini(lst.size(), 80), func(i: int) -> Control:
 		var f: Fighter = lst[i]
 		var p := Signing.chance(w, f, 0.2, 5, 0.0, 0.5 if not f.is_pro() else 0.0)
-		var line := "%s · %d anos · %s · aceitaria: %s" % [Matchmaker.division_short(f.division), w.age_of(f), FightKit.record_detail(f).split(" · ")[0], Signing.chance_label(p).to_lower()]
+		# Quem tende a aceitar aparece em verde; a chance exata fica na proposta.
+		var line := "%s · %d anos · %s" % [Matchmaker.division_short(f.division), w.age_of(f), FightKit.record_detail(f).split(" · ")[0]]
 		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": f.id}), line, UIColors.GREEN if p >= 0.5 else Color(0, 0, 0, 0), "", FightKit.potential_stars(w, f)), 80 if deep else 12)
 	TutorialKit.tip(self, "market")
 

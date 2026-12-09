@@ -7,6 +7,8 @@ var _f: Fighter
 ## A lista do que pesa na moral está aberta.
 var _moral_open := false
 var _attrs_open := false
+## A história de vida inteira (fechada mostra só as duas primeiras frases).
+var _story_open := false
 
 
 func setup(p: Dictionary) -> void:
@@ -158,7 +160,14 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	fig.add_child(guard)
 	body.add_child(fig)
 	body.add_child(UIKit.label(FightKit.physique_text(f), "Small", true))
-	body.add_child(UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette"))
+	var looks := UIKit.hbox(UITokens.S2)
+	var ev := UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette")
+	ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	looks.add_child(ev)
+	var sh := UIKit.button("Calção", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "calcao"}), "palette")
+	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	looks.add_child(sh)
+	body.add_child(looks)
 	body.add_child(UIKit.kv("Estilo", f.style_label()))
 	body.add_child(UIKit.kv("Arte de base", Styles.describe(f)))
 	body.add_child(UIKit.kv("Altura · envergadura", "%s · %d cm" % [Fmt.height(f.height_cm), f.reach_cm]))
@@ -167,8 +176,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
 	body.add_child(UIKit.kv("Peso fora de luta", "%s (corte de %d%%)" % [Fmt.kg(f.natural_kg), int(round(cut * 100.0))], UIColors.ORANGE if cut > 0.11 else UIColors.TEXT))
 	body.add_child(UIKit.kv("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
-	# Primeiro quem ele é e como luta; os dezoito atributos ficam a um toque.
-	var cards: Array = [_story_card(w, f), _skills_card(f)]
+	# Primeiro como ele luta e o boneco (de frente e na guarda); depois o momento (potencial,
+	# moral, saúde) e, por último, a história e a reputação. Os dezoito atributos ficam a um toque.
+	var cards: Array = [_skills_card(f), UIKit.card_panel(body)]
 	if not f.retired:
 		cards.append(_potential_card(w, f))
 		cards.append(_moral_card(w, f))
@@ -179,8 +189,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		var pc := CareerKit.promo_card(w, f)
 		if pc != null:
 			cards.append(pc)
+	cards.append(_story_card(w, f))
 	cards.append(CareerKit.repute_card(w, f))
-	cards.append(UIKit.card_panel(body))
 	cards.append(_style_card(f))
 	for x: Control in cards:
 		c.add_child(x)
@@ -206,8 +216,17 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	card.add_child(chips)
 	if not g.is_empty():
 		card.add_child(UIKit.colored(String(g.get("desc", "")), UIColors.GOLD, "Small", true))
-	for ln: String in Bio.lines(w, f):
-		card.add_child(UIKit.label(ln, "", true))
+	var lines: Array = Bio.lines(w, f)
+	for i in lines.size():
+		if i >= 2 and not _story_open:
+			break
+		card.add_child(UIKit.label(String(lines[i]), "", true))
+	if lines.size() > 2:
+		var more := UIKit.button("Menos" if _story_open else "Mais", "TextButton", func():
+			_story_open = not _story_open
+			refresh())
+		more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		card.add_child(more)
 	return UIKit.card_panel(card)
 
 
@@ -294,11 +313,13 @@ func _moral_card(w: GameWorld, f: Fighter) -> Control:
 	var t := UIKit.label("Moral", "Section")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	head.add_child(UIKit.pill(Morale.label(f), col, 20))
+	var tr := Morale.trend(w, f)
+	# A tendência vai numa seta ao lado do humor; a frase do efeito só quando ele pesa na luta.
+	head.add_child(UIKit.pill(Morale.label(f) + (" ▲" if tr > 0 else (" ▼" if tr < 0 else "")), col, 20))
 	card.add_child(head)
 	card.add_child(UIKit.bar(f.morale, 100.0, col, 10))
-	var tr := Morale.trend(w, f)
-	card.add_child(UIKit.label(Morale.effect_text(f) + (" Está subindo." if tr > 0 else (" Está caindo." if tr < 0 else "")), "Small", true))
+	if Morale.tone(f) != 0:
+		card.add_child(UIKit.label(Morale.effect_text(f), "Small", true))
 	if mine:
 		if not f.promise.is_empty():
 			card.add_child(UIKit.label("Promessa em aberto: luta marcada em até %s." % Fmt.plural(maxi(0, int(f.promise.get("until", w.week)) - w.week), "semana", "semanas"), "Small", true))

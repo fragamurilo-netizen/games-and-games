@@ -126,6 +126,13 @@ var belt := false:
 			_belt.queue_free()
 			_belt = null
 var _belt: ChampBelt = null
+
+
+## Marca gravada na placa do cinturão (o logo do UFC no campeão do UFC licenciado).
+func set_belt_logo(tex: Texture2D) -> void:
+	if _belt != null:
+		_belt.logo = tex
+		_belt.queue_redraw()
 ## Recorte mais fechado no busto (só no `cutout`): 1 é o quadro inteiro; 1,25 corta os lados e a
 ## barriga e deixa a cabeça e os ombros maiores, como nas fotos das páginas oficiais.
 var zoom := 1.0:

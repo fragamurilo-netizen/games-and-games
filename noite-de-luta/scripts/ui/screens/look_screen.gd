@@ -150,7 +150,7 @@ func refresh() -> void:
 	var tabs := [["cabelo", "Cabelo"], ["rosto", "Rosto"]]
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
-	tabs.append(["roupa", "Roupa"])
+	tabs.append(["calcao", "Roupa"])
 	UIKit.clear(_tabs_host)
 	_tabs_host.add_child(UIKit.tabs(tabs, _tab, func(k: String):
 		_tab = k
@@ -167,7 +167,8 @@ func refresh() -> void:
 			_tab_makeup(c)
 		"barba":
 			_tab_beard(c)
-		"roupa":
+		"calcao", "roupa":
+			_tab_shorts(c)
 			_tab_clothes(c)
 		"corpo":
 			_tab_body(c, fem)
@@ -221,6 +222,10 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.natural_kg = float(value)
 	else:
 		_f.look[key] = value
+	# A cor da roupa de apresentação deixou de pintar o calção (1.25): quem tinha as duas juntas
+	# fica com o calção da equipe até escolher um na aba Calção.
+	if key == "kit_color" and not _f.look.has("sh_c"):
+		_f.look["sh_c"] = -1
 	VisualIdentity.sync(_f)
 	if world().has_meta(&"visual_index"):
 		world().remove_meta(&"visual_index")
@@ -637,8 +642,51 @@ func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: 
 
 
 func _tab_clothes(c: VBoxContainer) -> void:
+	c.add_child(UIKit.gap(UITokens.S3))
+	c.add_child(UIKit.label("Apresentação", "Section"))
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
-	_stepper(card, "Shorts", "kit_cut", Wardrobe.CUTS, int(_f.look.get("kit_cut", 0)))
 	c.add_child(UIKit.card_panel(card))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
+
+
+## O calção de luta: desenho, corte, cor e detalhe. "Da equipe" segue as cores da academia.
+func _tab_shorts(c: VBoxContainer) -> void:
+	var w := world()
+	var design := Wardrobe.design_of(w, _f)
+	c.add_child(UIKit.label("Calção de luta", "Section"))
+	var card := UIKit.card("Card", 0)
+	_stepper(card, "Desenho", "sh_d", Wardrobe.DESIGNS, design)
+	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, int(_f.look.get("kit_cut", 0)))
+	c.add_child(UIKit.card_panel(card))
+	if design == 4:
+		c.add_child(_title("Cor", DataDB.nation_name(_f.nation)))
+		return
+	# A amostra "da equipe" mostra a cor que o calção teria sem escolha.
+	var free := _f.look.duplicate()
+	free.erase("sh_c")
+	free.erase("sh_t")
+	free.erase("kit_color")
+	var real := _f.look
+	_f.look = free
+	var auto: Dictionary = Wardrobe.fight_kit(w, _f)
+	_f.look = real
+	var own := "Da equipe" if w.team(_f.team_id) != null else "Padrão"
+	_kit_swatches(c, "Cor", "sh_c", own, auto.color)
+	_kit_swatches(c, "Detalhe", "sh_t", own, auto.trim)
+
+
+func _kit_swatches(c: VBoxContainer, title: String, key: String, auto_name: String, auto_col: Color) -> void:
+	var cur := int(_f.look.get(key, -1))
+	var names: Array = [auto_name] + Wardrobe.SHORTS_COLOR_NAMES
+	var colors: Array = [auto_col] + Wardrobe.SHORTS_COLORS
+	c.add_child(_title(title, String(names[clampi(cur + 1, 0, names.size() - 1)])))
+	var fl := UIKit.flow(4)
+	for i in colors.size():
+		var s := Swatch.new(colors[i], i == cur + 1)
+		s.tooltip_text = String(names[i])
+		s.pressed.connect(func():
+			Sfx.play("tab", -6.0)
+			_put(key, i - 1))
+		fl.add_child(s)
+	c.add_child(fl)

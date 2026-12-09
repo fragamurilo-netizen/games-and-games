@@ -317,7 +317,7 @@ func _broadcast_strip(w: GameWorld) -> Control:
 			h.add_child(tr)
 		else:
 			h.add_child(OrgBadge.make(ident, 18.0))
-	var what := "%s · %s" % [ev.name if ev != null else "", ("Cinturão " + Matchmaker.division_short(_b.division)) if _b.title else Matchmaker.division_short(_b.division)]
+	var what := "%s · %s" % [OrgMarks.short_event_name(Promotions.identity(w, ev), ev.name) if ev != null else "", ("Cinturão " + Matchmaker.division_short(_b.division)) if _b.title else Matchmaker.division_short(_b.division)]
 	var l := UIKit.label(what.to_upper(), "Caps")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -361,6 +361,18 @@ func _build_stage(w: GameWorld) -> void:
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
+	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
+	var fa := w.fighter(_b.a)
+	var fb := w.fighter(_b.b)
+	var title := ""
+	if _b.title:
+		title = ("Cinturão %s do %s" % [Matchmaker.division_name(_b.division), Promotions.top_short()]).to_upper()
+	elif _b.belt != "":
+		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Promotions.circuit_name(_b.belt)]).to_upper()
+	elif _b.main_event:
+		title = ("Luta principal · %s" % Matchmaker.division_name(_b.division)).to_upper()
+	_stage.set_scorebug({"a": (fa.last if fa.last != "" else fa.short_name()).to_upper(), "b": (fb.last if fb.last != "" else fb.short_name()).to_upper(),
+		"ta": RosterKit.rank_tag(w, fa).trim_prefix("#"), "tb": RosterKit.rank_tag(w, fb).trim_prefix("#"), "title": title, "rounds": _b.rounds})
 	_stage_holder = MarginContainer.new()
 	_stage_holder.add_theme_constant_override(&"margin_left", UITokens.GUTTER_DENSE)
 	_stage_holder.add_theme_constant_override(&"margin_right", UITokens.GUTTER_DENSE)
@@ -639,6 +651,8 @@ func _process(delta: float) -> void:
 	if _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	if _stage != null:
+		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
 	if not _e.round_live and _shown >= _events.size() and (_clock >= FightEngine.ROUND_S or _e.finished) and not stage_busy:
 		set_process(false)

@@ -127,12 +127,12 @@
 		"CAF": "Savanna FC", "AFC": "Lotus FC", "OFC": "Southern Cross FC"
 	},
 	"circuits": {
-		"UEFA": {"desde": 2003, "sede": "Londres", "lema": "A vitrine da Europa", "bolsa": 1.0},
-		"CONMEBOL": {"desde": 2004, "sede": "São Paulo", "lema": "O caminho sul-americano até o UFC", "bolsa": 0.8},
-		"CONCACAF": {"desde": 2008, "sede": "Houston", "lema": "O celeiro dos estreantes do UFC", "bolsa": 1.1},
-		"CAF": {"desde": 2014, "sede": "Joanesburgo", "lema": "O MMA africano em horário nobre", "bolsa": 0.6},
-		"AFC": {"desde": 2009, "sede": "Singapura", "lema": "Ringue, regras asiáticas e produção de cinema", "bolsa": 1.3},
-		"OFC": {"desde": 2011, "sede": "Sydney", "lema": "Ringue e pesagem no dia, à moda da Oceania", "bolsa": 0.7}
+		"UEFA": {"desde": 2003, "sede": "Londres", "lema": "A vitrine da Europa", "bolsa": 1.0, "casa": "ENG", "card": 9},
+		"CONMEBOL": {"desde": 2004, "sede": "São Paulo", "lema": "O caminho sul-americano até o UFC", "bolsa": 0.8, "casa": "BRA", "card": 8},
+		"CONCACAF": {"desde": 2008, "sede": "Houston", "lema": "O celeiro dos estreantes do UFC", "bolsa": 1.1, "casa": "USA", "card": 8},
+		"CAF": {"desde": 2014, "sede": "Joanesburgo", "lema": "O MMA africano em horário nobre", "bolsa": 0.6, "casa": "RSA", "card": 7},
+		"AFC": {"desde": 2009, "sede": "Singapura", "lema": "Ringue, regras asiáticas e produção de cinema", "bolsa": 1.3, "casa": "SGP", "card": 9},
+		"OFC": {"desde": 2011, "sede": "Sydney", "lema": "Ringue e pesagem no dia, à moda da Oceania", "bolsa": 0.7, "casa": "AUS", "card": 7}
 	},
 	"regional_patterns": ["{c} Fight Night", "Arena {c}", "Desafio {c}", "{c} Combat", "Cage Series {c}", "Noite de Gala {c}"],
 	"lgc_cities": [["Las Vegas", "USA"], ["Nova York", "USA"], ["Rio de Janeiro", "BRA"], ["São Paulo", "BRA"], ["Londres", "ENG"], ["Paris", "FRA"], ["Abu Dhabi", "UAE"], ["Tóquio", "JPN"], ["Sydney", "AUS"], ["Cidade do México", "MEX"], ["Toronto", "CAN"], ["Varsóvia", "POL"], ["Dublin", "IRL"], ["Xangai", "CHN"], ["Houston", "USA"], ["Chicago", "USA"], ["Miami", "USA"], ["Riad", "KSA"], ["Belo Horizonte", "BRA"], ["Manchester", "ENG"]],

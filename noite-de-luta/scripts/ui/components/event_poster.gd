@@ -19,6 +19,11 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	ident = Promotions.identity(w, ev)
 	var ufc := OrgMarks.logo(ident) != null
 	_accent = OrgMarks.UFC_GOLD if ufc else UIColors.GOLD
+	if OrgEmblems.has(String(ident.get("key", ""))):
+		# Circuito: o destaque é a segunda cor da casa (o dourado do Imperium, o amarelo do Condor).
+		var c1: Color = ident.get("c1", UIColors.GOLD)
+		var c2: Color = ident.get("c2", UIColors.GOLD)
+		_accent = c2 if c2.get_luminance() > 0.45 else c1.lightened(0.35)
 	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	var bg := _Bg.new()
 	bg.poster = self
@@ -40,11 +45,15 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	else:
 		top.add_child(OrgBadge.make(ident, 30.0))
 	top.add_child(UIKit.spacer())
-	var kind := UIKit.label(Broadcast.night_kind(w, ev).to_upper(), "Caps")
-	kind.add_theme_color_override(&"font_color", _accent)
-	top.add_child(kind)
+	var short := OrgMarks.short_event_name(ident, ev.name)
+	var kind_t := Broadcast.night_kind(w, ev)
+	# "Fight Night" já está no nome: a etiqueta não repete.
+	if not short.to_lower().contains(kind_t.to_lower()):
+		var kind := UIKit.label(kind_t.to_upper(), "Caps")
+		kind.add_theme_color_override(&"font_color", _accent)
+		top.add_child(kind)
 	v.add_child(top)
-	var name_l := UIKit.label(ev.name.to_upper(), "")
+	var name_l := UIKit.label(short.to_upper(), "")
 	name_l.add_theme_font_override(&"font", title_font)
 	name_l.add_theme_font_size_override(&"font_size", 34)
 	name_l.add_theme_color_override(&"font_color", Color.WHITE)
@@ -125,5 +134,9 @@ class _Bg:
 			var bw := 10.0 + 8.0 * float(k)
 			draw_colored_polygon(PackedVector2Array([Vector2(x + sl, 0), Vector2(x + sl + bw, 0), Vector2(x + bw - sl * 2.7, h), Vector2(x - sl * 2.7, h)]),
 				Color(1, 1, 1, 0.035 + 0.015 * float(k)))
+		# O emblema do circuito, grande e apagado, no alto à direita.
+		var key := String(poster.ident.get("key", ""))
+		if OrgEmblems.has(key):
+			OrgEmblems.draw(self, key, Vector2(w * 0.84, h * 0.2), h * 0.22, c1, poster.ident.get("c2", c1), Color(1, 1, 1, 0.07))
 		draw_line(Vector2(cut, 1), Vector2(w, 1), poster._accent, 2.0)
 		draw_line(Vector2(0, h - 1), Vector2(w - cut, h - 1), Color(c1, 0.9), 3.0)

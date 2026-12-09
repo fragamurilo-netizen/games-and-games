@@ -162,13 +162,16 @@ static func month(w: GameWorld) -> void:
 		_maybe_change_division(w, f, age)
 		active[f.division] = int(active.get(f.division, 0)) + 1
 	# Safra nova: cada categoria repõe o que perdeu (o mundo não incha nem esvazia).
+	var home := local_nation(w)
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		var target := int(d.get("count", 60)) + maxi(4, int(int(d.get("count", 60)) * 0.14))
 		var gap := float(target - int(active.get(div, 0)))
 		var n := clampi(int(round(gap * 0.2 + w.rng.randf_range(-0.3, 1.0))), 0, 5)
 		for _i in n:
-			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true)
+			# A cena local: boa parte de quem aparece no mercado é da terra da academia.
+			var nat := home if home != "" and w.rng.randf() < LOCAL_SHARE else ""
+			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true, nat)
 			w.fighters[f.id] = f
 			# Metade vai direto para uma academia rival (a da terra dele); a outra fica no mercado.
 			if w.rng.randf() < 0.5:
@@ -177,6 +180,45 @@ static func month(w: GameWorld) -> void:
 					f.team_id = t.id
 					Alumni.joined(w, f)
 					f.contract = {"cut": 0.2, "fights": 4}
+
+
+## Parte da safra nova que nasce no país da academia do jogador (o resto vem do mundo todo).
+const LOCAL_SHARE := 0.4
+## No começo da carreira, a fatia de conterrâneos entre os amadores do mercado.
+const LOCAL_START := 0.32
+
+
+## O país da academia do jogador, quando ele forma lutadores ("" no modo presidente).
+static func local_nation(w: GameWorld) -> String:
+	var t := w.user_team()
+	if t == null or w.is_president() or not DataDB.fight_nations().has(t.nation):
+		return ""
+	return t.nation
+
+
+## Cena local: quem abre academia no Brasil encontra mais brasileiros no mercado, quem abre em
+## Portugal encontra mais portugueses. Completa os amadores sem equipe até `LOCAL_START` serem
+## da terra, espalhados pelas categorias como o resto do mundo.
+static func seed_local_scene(w: GameWorld) -> void:
+	var home := local_nation(w)
+	if home == "":
+		return
+	var total := 0
+	var mine := 0
+	for f: Fighter in w.fighters.values():
+		if f.retired or f.team_id >= 0 or f.is_pro():
+			continue
+		total += 1
+		mine += 1 if f.nation == home else 0
+	var n := clampi(int(ceil((LOCAL_START * total - mine) / (1.0 - LOCAL_START))), 0, 30)
+	var divs: Array = DataDB.divisions()
+	var ws: Array = []
+	for d: Dictionary in divs:
+		ws.append(float(d.get("count", 60)) * (0.6 if String(d.get("sex", "m")) == "f" else 1.0))
+	for _i in n:
+		var div := String((divs[maxi(0, RngUtil.weighted_index(w.rng, ws))] as Dictionary)["id"])
+		var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 54.0), 0, true, home)
+		w.fighters[f.id] = f
 
 
 ## Troca de categoria: quem perde corte de peso desce, quem cresceu sobe. Campeão não troca.

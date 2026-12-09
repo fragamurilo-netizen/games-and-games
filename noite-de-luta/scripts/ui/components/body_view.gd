@@ -23,6 +23,7 @@ var trim: Color = Color("#C8102E")
 var glove: Color = Color("#141416")
 var kit_cut := 0
 var kit_stripe := true
+var kit_band := false
 
 ## Verdadeiro (o padrão: editor de visual e folhas de teste): a cabeça é refeita na hora a cada
 ## mudança. Falso (a ficha do lutador, por `FightKit.body`): a cabeça é montada em outra thread e
@@ -53,6 +54,7 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	trim = kit.trim
 	kit_cut = kit.cut
 	kit_stripe = kit.stripe
+	kit_band = kit.band
 	queue_redraw()
 
 
@@ -75,8 +77,6 @@ func _draw() -> void:
 		_key = k
 	_skin = _f["skin"]
 	var f := _f
-	if look.has("kit_color"):
-		shorts = Wardrobe.color(look)
 	var fem: bool = bool(f.get("fem", false))
 	var build: float = float(f.get("build", 0.5))
 	var mus: float = float(f.get("muscle", 0.6))
@@ -474,9 +474,10 @@ func _shorts(cx: float, y0: float, y_crotch: float, y1: float, hip_w: float, leg
 		draw_line(Vector2(cx + sx * hip_w * 0.99, y1 - U * 0.20), Vector2(cx + sx * hip_w * 0.94, y1 - U * 0.03), Color(shorts.lightened(0.22),0.75), maxf(0.6,U*0.018), true)
 	# Cós
 	var band := PackedVector2Array([Vector2(cx - hip_w * 1.03, y0), Vector2(cx + hip_w * 1.03, y0), Vector2(cx + hip_w * 1.03, y0 + U * 0.13), Vector2(cx - hip_w * 1.03, y0 + U * 0.13)])
-	draw_polygon(band, PackedColorArray([_lit(shorts.lightened(0.09), -0.9, 0.0), _lit(shorts.lightened(0.09), 0.9, 0.0), _lit(shorts, 0.9, 0.1), _lit(shorts, -0.9, 0.1)]))
+	var bc := trim if kit_band else shorts.lightened(0.09)
+	draw_polygon(band, PackedColorArray([_lit(bc, -0.9, 0.0), _lit(bc, 0.9, 0.0), _lit(bc.darkened(0.08), 0.9, 0.1), _lit(bc.darkened(0.08), -0.9, 0.1)]))
 	# Fecho e duas costuras do cós.
-	draw_line(Vector2(cx-U*0.12,y0+U*0.035),Vector2(cx+U*0.12,y0+U*0.035),trim,maxf(0.7,U*0.025),true)
+	draw_line(Vector2(cx-U*0.12,y0+U*0.035),Vector2(cx+U*0.12,y0+U*0.035),shorts if kit_band else trim,maxf(0.7,U*0.025),true)
 	draw_line(Vector2(cx,y0+U*0.04),Vector2(cx,y0+U*0.13),shorts.lightened(0.35),maxf(0.6,U*0.02),true)
 	# Dobra entre as pernas
 	draw_line(Vector2(cx, y_crotch - U * 0.25), Vector2(cx, y1 - U * 0.1), Color(shorts.darkened(0.6), 0.5), maxf(1.0, U * 0.03), true)
@@ -534,13 +535,15 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 	var w0 := _row_w(rows, y0) * 1.03
 	var w1 := _row_w(rows, y0 + U * 0.12) * 1.03
 	var band := PackedVector2Array([Vector2(cx - w0, y0), Vector2(cx + w0, y0), Vector2(cx + w1, y0 + U * 0.12), Vector2(cx - w1, y0 + U * 0.12)])
-	draw_polygon(band, PackedColorArray([_lit(shorts.lightened(0.09), -0.9, 0.0), _lit(shorts.lightened(0.09), 0.9, 0.0), _lit(shorts, 0.9, 0.1), _lit(shorts, -0.9, 0.1)]))
+	var bc := trim if kit_band else shorts.lightened(0.09)
+	draw_polygon(band, PackedColorArray([_lit(bc, -0.9, 0.0), _lit(bc, 0.9, 0.0), _lit(bc.darkened(0.08), 0.9, 0.1), _lit(bc.darkened(0.08), -0.9, 0.1)]))
 	for sx: float in [-1.0, 1.0]:
 		var side := PackedVector2Array()
 		for i in 7:
 			var y := lerpf(y0 + U * 0.12, y_crotch, float(i) / 6.0)
 			side.append(Vector2(cx + sx * _row_w(rows, y) * 0.93, y))
-		draw_polyline(side, Color(trim, 0.65), maxf(0.7, U * 0.035), true)
+		if kit_stripe:
+			draw_polyline(side, Color(trim, 0.85), maxf(0.9, U * 0.06), true)
 	# Dobras: o meio e o encontro da coxa com o quadril
 	draw_line(Vector2(cx, y_crotch - U * 0.22), Vector2(cx, y_crotch + U * 0.06), Color(shorts.darkened(0.6), 0.5), maxf(1.0, U * 0.03), true)
 	for sx: float in [-1.0, 1.0]:

@@ -330,6 +330,12 @@ var _org := Color("#C8102E")
 ## branco para as placas escuras e a marca d'água da transmissão.
 var _mark: Texture2D = null
 var _mark_w: Texture2D = null
+## Circuito com emblema desenhado (ver OrgEmblems) e a segunda cor da casa.
+var _org_key := ""
+var _org2 := Color("#101216")
+## Placar da transmissão (só nas noites com marca oficial): sobrenomes, etiqueta de ranking ("C",
+## "4"), linha do cinturão, relógio e round. A tela da luta preenche (`set_scorebug`, `set_clock`).
+var bug := {}
 var _crowd: Array = []
 var _rng := RandomNumberGenerator.new()
 ## Árbitro: terceiro boneco, atrás da dupla.
@@ -491,6 +497,8 @@ func apply_identity(ident: Dictionary) -> void:
 	logo = I18n.t(String(ident.get("logo", logo)))
 	_mark = OrgMarks.logo(ident)
 	_mark_w = OrgMarks.logo(ident, true)
+	_org_key = String(ident.get("key", ""))
+	_org2 = ident.get("c2", _org2)
 	_bake_key = Vector2.ZERO
 
 
@@ -3243,16 +3251,134 @@ func _draw() -> void:
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
 	_draw_bug(w, h)
+	_draw_scorebug(w, h)
 	_draw_plates(w, h)
 	_draw_caption(w, h)
+
+
+## A tela da luta diz quem são e o que vale a luta: {"a", "b", "ta", "tb", "title", "rounds"}.
+func set_scorebug(d: Dictionary) -> void:
+	bug = d
+	bug["clock"] = "5:00"
+	bug["r"] = 1
+
+
+func set_clock(round_no: int, clock: String) -> void:
+	if bug.is_empty():
+		return
+	if int(bug.get("r", 0)) != round_no or String(bug.get("clock", "")) != clock:
+		bug["r"] = round_no
+		bug["clock"] = clock
+		queue_redraw()
+
+
+static var _bug_font: Font = null
+
+
+## Placar da transmissão do UFC, embaixo do quadro: faixa escura com o sobrenome de cada um e a
+## etiqueta do ranking ("C" dourado do campeão), a cor de cada canto, o logo, o relógio, o round
+## com os riscos dos rounds e, embaixo, a placa da luta de cinturão.
+func _draw_scorebug(w: float, h: float) -> void:
+	if bug.is_empty() or (_mark_w == null and not _emblem()) or not replay.is_empty() or _intro_p() >= 0.0 or _ended:
+		return
+	if _bug_font == null:
+		_bug_font = BrandLogo.font(760.0, 88.0)
+	var font := _bug_font
+	var bh := _U * 0.66
+	var bw := minf(w - _U * 0.4, _U * 12.6)
+	var x0 := (w - bw) * 0.5
+	var y0 := h - bh - _U * 0.22
+	var has_title := String(bug.get("title", "")) != ""
+	if has_title:
+		y0 -= _U * 0.42
+	var fs := int(bh * 0.56)
+	var mid_w := bh * 5.3
+	var side_w := (bw - mid_w) * 0.5
+	var dark := Color(0.13, 0.13, 0.15, 0.93)
+	var black := Color(0.03, 0.03, 0.04, 0.97)
+	# Circuito: o miolo na cor da casa e o destaque na segunda cor (o UFC é preto e dourado).
+	var hi := OrgMarks.UFC_GOLD
+	if _mark_w == null:
+		black = Color(_org.darkened(0.5), 0.97)
+		hi = _org2 if _org2.get_luminance() > 0.45 else _org.lightened(0.35)
+	draw_rect(Rect2(x0, y0, side_w, bh), dark)
+	draw_rect(Rect2(x0 + side_w + mid_w, y0, side_w, bh), dark)
+	draw_rect(Rect2(x0 + side_w, y0, mid_w, bh), black)
+	# Cor de cada canto encostada no miolo.
+	var cw := bh * 0.14
+	draw_rect(Rect2(x0 + side_w - cw, y0, cw, bh), UIColors.CORNER_RED)
+	draw_rect(Rect2(x0 + side_w + mid_w, y0, cw, bh), UIColors.CORNER_BLUE)
+	for i in 2:
+		var tag := String(bug.get("ta" if i == 0 else "tb", ""))
+		var nm := String(bug.get("a" if i == 0 else "b", ""))
+		var chip := bh * 0.62
+		var cy := y0 + (bh - chip) * 0.5
+		var tx := 0.0
+		var max_w := side_w - bh * 0.5 - (chip + bh * 0.25 if tag != "" else 0.0) - cw
+		var nfs := fs
+		while nfs > 8 and font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > max_w:
+			nfs -= 1
+		var nw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+		if i == 0:
+			tx = x0 + bh * 0.3
+		else:
+			tx = x0 + bw - bh * 0.3 - nw - (chip + bh * 0.25 if tag != "" else 0.0)
+		if tag != "":
+			var champ := tag == "C" or tag == "IC"
+			draw_rect(Rect2(tx, cy, chip if tag.length() < 2 else chip * 1.5, chip), OrgMarks.UFC_GOLD if champ else Color(0.36, 0.36, 0.38))
+			var tfs := int(chip * 0.8)
+			var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+			var cwid := chip if tag.length() < 2 else chip * 1.5
+			draw_string(font, Vector2(tx + (cwid - tw) * 0.5, cy + chip * 0.8), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(0.08, 0.08, 0.08) if champ else Color.WHITE)
+			tx += cwid + bh * 0.25
+		draw_string(font, Vector2(tx, y0 + bh * 0.5 + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0.95, 0.95, 0.95))
+	# Miolo: logo, relógio e round.
+	var mx := x0 + side_w + cw + bh * 0.2
+	var lh := bh * 0.5
+	var lw := lh * 1.0
+	if _mark_w != null:
+		lw = lh * OrgMarks.aspect(_mark_w)
+		draw_texture_rect(_mark_w, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
+	else:
+		lw = bh * 0.76
+		OrgEmblems.draw(self, _org_key, Vector2(mx + lw * 0.5, y0 + bh * 0.5), bh * 0.38, _org, _org2)
+	var clock := String(bug.get("clock", ""))
+	var cfs := int(bh * 0.66)
+	var cx := mx + lw + bh * 0.3
+	draw_string(font, Vector2(cx, y0 + bh * 0.5 + cfs * 0.36), clock, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color.WHITE)
+	var rx := cx + font.get_string_size("0:00", HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x + bh * 0.25
+	var rtag := "R%d" % int(bug.get("r", 1))
+	var rfs := int(bh * 0.44)
+	var rw := font.get_string_size(rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x + bh * 0.24
+	draw_rect(Rect2(rx, y0 + bh * 0.2, rw, bh * 0.6), hi)
+	draw_string(font, Vector2(rx + bh * 0.12, y0 + bh * 0.5 + rfs * 0.36), rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, Color(0.08, 0.08, 0.08))
+	var rounds := int(bug.get("rounds", 3))
+	for k in rounds:
+		var px := rx + rw + bh * 0.14 + float(k) * bh * 0.14
+		if px + bh * 0.06 > x0 + side_w + mid_w - bh * 0.1:
+			break
+		var lit := k < int(bug.get("r", 1))
+		draw_rect(Rect2(px, y0 + bh * 0.24, bh * 0.06, bh * 0.52), Color(1, 1, 1, 0.85 if lit else 0.3))
+	if has_title:
+		var tt := String(bug["title"])
+		var tfs2 := int(bh * 0.4)
+		var ttw := font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2).x
+		var pw := ttw + bh * 0.6
+		var pr := Rect2(w * 0.5 - pw * 0.5, y0 + bh, pw, _U * 0.42)
+		draw_rect(pr, Color(0.24, 0.24, 0.26, 0.92) if _mark_w != null else Color(_org.darkened(0.3), 0.92))
+		draw_string(font, Vector2(pr.position.x + bh * 0.3, pr.position.y + pr.size.y * 0.5 + tfs2 * 0.36), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2, Color(0.9, 0.9, 0.9))
 
 
 ## Marca d'água da transmissão no canto de cima: o logo branco, discreto, como na TV. Some no
 ## replay (que tem a própria faixa) e na apresentação (as placas já dizem quem é quem).
 func _draw_bug(w: float, _h: float) -> void:
-	if _mark_w == null or not replay.is_empty():
+	if not replay.is_empty():
 		return
 	var a := 0.55 if _intro_p() < 0.0 else 0.3
+	if _mark_w == null:
+		if _emblem():
+			OrgEmblems.draw(self, _org_key, Vector2(w - _U * 0.9, _U * 0.75), _U * 0.36, _org, _org2, Color(1, 1, 1, a))
+		return
 	var bh := _U * 0.62
 	var bw := bh * OrgMarks.aspect(_mark_w)
 	var at := Vector2(w - bw - _U * 0.45, _U * 0.4)
@@ -3540,6 +3666,15 @@ func _draw_arena(w: float, h: float) -> void:
 			# Placa da casa: preta com o logo oficial em vermelho, a cada três.
 			draw_rect(ar, Color(0.04, 0.04, 0.05, 0.95))
 			OrgMarks.draw_centered(self, _mark, ar.get_center(), ar.size.y * 0.62)
+		elif _emblem() and posmod(ad_i, 3) == 0:
+			# Placa do circuito: o emblema e a palavra da marca na letra da casa.
+			draw_rect(ar, Color(_org.darkened(0.45), 0.95))
+			var er := ar.size.y * 0.4
+			OrgEmblems.draw(self, _org_key, ar.position + Vector2(er * 1.25, ar.size.y * 0.5), er, _org, _org2)
+			var wf := OrgEmblems.font(_org_key)
+			var wd := OrgEmblems.word(_org_key)
+			var wfs := _fit(wf, wd, maxi(6, int(ar.size.y * 0.42)), ar.size.x - er * 3.0)
+			draw_string(wf, Vector2(ar.position.x + er * 2.6, ar.position.y + ar.size.y * 0.5 + wfs * 0.36), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs, Color(1, 1, 1, 0.9))
 		else:
 			draw_rect(ar, Color(_org.darkened(0.25), 0.9) if light else Color(0.86, 0.85, 0.82, 0.85))
 			draw_rect(Rect2(ar.position + Vector2(_U * 0.25, ar.size.y * 0.3), Vector2(_U * 1.3, ar.size.y * 0.4)), Color(1, 1, 1, 0.8) if light else Color(_org.darkened(0.4), 0.85))
@@ -3566,6 +3701,11 @@ func _draw_arena(w: float, h: float) -> void:
 			while mx < w + post_step:
 				OrgMarks.draw_centered(self, _mark_w, Vector2(mx, fence_top - _U * 0.15), lh, Color(1, 1, 1, 0.7))
 				mx += post_step
+		elif _emblem():
+			var mx2 := poff - post_step * 0.5
+			while mx2 < w + post_step:
+				OrgEmblems.draw(self, _org_key, Vector2(mx2, fence_top - _U * 0.15), _U * 0.16, _org, _org2, Color(1, 1, 1, 0.7))
+				mx2 += post_step
 	# Lona: clara no meio (onde a luz bate) e mais escura nas pontas; marca da liga no centro.
 	var floor_top := _ground - _U * 0.75
 	_quad(PackedVector2Array([Vector2(0, floor_top), Vector2(w, floor_top), Vector2(w, h), Vector2(0, h)]),
@@ -3605,6 +3745,20 @@ func _draw_arena(w: float, h: float) -> void:
 ## Selo pintado no centro da lona das organizações sem logo oficial: círculo na cor da casa e a
 ## sigla escrita.
 func _draw_mat_seal(ec: Vector2) -> void:
+	if _emblem():
+		# Circuito: o emblema pintado grande no centro, deitado na perspectiva, com a palavra
+		# da marca embaixo.
+		_view(ec, Vector2(1.0, 0.12))
+		draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
+		_view(ec + Vector2(0, _U * 0.05), Vector2(1.0, 0.3))
+		OrgEmblems.draw(self, _org_key, Vector2(0, -_U * 0.5), _U * 2.1, Color(_org, 0.85), Color(_org2, 0.85))
+		var wf := OrgEmblems.font(_org_key)
+		var wd := OrgEmblems.word(_org_key)
+		var wfs := _fit(wf, wd, maxi(8, int(_U * 1.0)), _U * 7.0)
+		var tw := wf.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs).x
+		draw_string(wf, Vector2(-tw * 0.5, _U * 2.5), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs, Color(_org.darkened(0.3), 0.7))
+		_view()
+		return
 	_view(ec, Vector2(1.0, 0.12))
 	draw_circle(Vector2.ZERO, _U * 9.5, Color(1.0, 0.98, 0.92, 0.16))
 	draw_circle(Vector2.ZERO, _U * 5.9, Color(_org, 0.5))
@@ -3718,3 +3872,8 @@ func _draw_fx(ox: float) -> void:
 					var a := PI + PI * float(i) / 5.0
 					var v := Vector2(cos(a), sin(a) * 0.4) * _U * (0.6 + t * 5.0)
 					draw_circle(Vector2(p.x, _ground) + v, _U * (0.35 - t * 0.5), Color(0.85, 0.82, 0.75, 0.6 * (1.0 - t * 2.0)))
+
+
+## A noite é de um circuito com emblema desenhado (e não do UFC licenciado)?
+func _emblem() -> bool:
+	return _mark == null and OrgEmblems.has(_org_key)
