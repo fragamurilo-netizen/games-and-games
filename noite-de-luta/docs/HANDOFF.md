@@ -1,5 +1,13 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 52 de 09/12/2026 — Noite de Luta 1.37.0 (versionCode 66): retratos com cara de foto oficial de atleta
+
+**Pedido do dono.** "deixar os retratos mais proximo dos lutadores ali do UFC em questão de estética, iluminação, sombra e textura... Melhorar muito os cabelos e barbas também! e os rostos também!". Parte da 1.35.0 (PR 96); 1.35.1 e 1.36.0 estão reservadas para outras frentes. Cache 25.
+- **Revelação de foto:** `assets/portrait/photo_grade.gdshader` (lê a tela, `blend_disabled`, mantém o alfa): microcontraste nos meios-tons, curva em S, meios-tons um pouco dessaturados, sombra levemente fria, grão fino. Entra no SubViewport do cache (`Portraits.photo_grade(px)`, raio 0,6% do lado, menos forte nas miniaturas). As folhas de `tools/face_sheet.gd` aplicam a mesma revelação (`FS_RAW=1` mostra o desenho cru). O `BodyView` (corpo inteiro) não passa por ela.
+- **Luz de estúdio:** no rosto (`FaceShade`) a luz principal vem da frente e de cima (prato de beleza), o rosto cai para os lados e as duas barras de recorte ficam bem mais fortes; brilho de suor maior nos pontos altos. Recortes quase brancos (`RIM_RED`/`RIM_BLUE`, antes vermelho e azul de cartaz) e mais fortes no tronco, que também cai para os lados. Fundo de palco quase preto e neutro, com halo cinza atrás da cabeça.
+- **Pelos:** fios da barba mais numerosos e finos, cada um sumindo na ponta (`_r_polyline_colors`), e o lado da luz mais claro; pelos da sobrancelha também afinam na ponta. Textura de afro, puff e franja de fuzz mais fraca no cabelo escuro (virava purpurina cinza com o recorte). Esternocleidomastoide largo e macio (eram duas linhas claras no pescoço).
+Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semanas sem erro; o caminho real do cache (Portraits.want) testado com fundo transparente.
+
 ## Rodada 51 de 09/12/2026 — Noite de Luta 1.35.0 (versionCode 63): interface no estilo de um site de liga grande e o dia de luta
 
 **Pedido do dono.** "Melhorar e remodelar a UI para ficar mais proxima disso https://www.ufc.com.br/, incluindo o Combate", com: menos cara de IA e mais de empresa (EA, Sports Interactive), hierarquia clara, navegação intuitiva, pouco atrito entre ações, retorno forte a cada decisão e tela pequena usável. Depois: "É para ficar MUITO mais proxima daquilo" e "Better presentation and fight day experience too". Feito a partir da 1.33.0 (PR 95) em paralelo com a 1.34.0 da frente 2.0; por isso 1.35.0, código 63. Só o site como referência de estilo: nenhum logo, marca ou arte de lá.

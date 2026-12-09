@@ -49,6 +49,7 @@ func _initialize() -> void:
 	bg.color = Color("#0B0B0D")
 	bg.size = Vector2(4000, 4000)
 	root.add_child(bg)
+	_grade_px = px
 	if not _nations.is_empty():
 		_by_nation(px, cols, seed_base, fem_mode == 1)
 		process_frame.connect(_shot, CONNECT_ONE_SHOT)
@@ -100,7 +101,14 @@ func _by_nation(px: int, cols: int, seed_base: int, fem: bool) -> void:
 			root.add_child(l)
 
 
+var _grade_px := 0
+
+
 func _shot() -> void:
+	# A mesma revelação de foto do cache de retratos (FS_RAW=1 mostra o desenho cru)
+	if OS.get_environment("FS_RAW") == "" and _grade_px > 0:
+		var g: ColorRect = load("res://scripts/autoload/portraits.gd").photo_grade(_grade_px, Vector2(4000, 4000))
+		root.add_child(g)
 	await process_frame
 	await process_frame
 	var img := root.get_texture().get_image()
