@@ -658,6 +658,8 @@ func apply_identity(ident: Dictionary) -> void:
 func _dress_announcer() -> void:
 	var a := announcer
 	a.face = FaceGen.features(ANN_SEED, FaceGen.E_MED, 56, {"hs": 90, "hc": 9, "bd": FaceGen.B_MUSTACHE})
+	# Grisalho penteado para trás com gel: fio liso, com as mechas e o brilho (não tufos de crespo).
+	a.face["texture"] = 0
 	a.skin = a.face["skin"]
 	a.hair = a.face.get("hair", Color("#BDB8AE"))
 	a.beard = a.face.get("beard_col", a.hair)
@@ -4255,6 +4257,8 @@ func _draw_caption(w: float, h: float) -> void:
 	var a := clampf(_caption_t * 3.0, 0.0, 1.0)
 	var grow := 1.0 if still else smoothstep(0.0, 0.14, _cap_age)
 	var pop := 1.0 if still else 1.0 + 0.6 * exp(-_cap_age * 12.0)
+	# Frase comprida (fala do técnico) não estoura a tela no pulo de entrada.
+	pop = minf(pop, maxf(1.0, w * 0.96 / maxf(1.0, tw)))
 	var c := Vector2(w * 0.5, h * lerpf(0.33, 0.078, dock))
 	var bw := (tw * 0.5 + _U * 0.8) * grow
 	var bh := float(fs) * 0.74

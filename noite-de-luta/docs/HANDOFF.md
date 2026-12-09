@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 59 de 09/12/2026 — Noite de Luta 1.47.0 (versionCode 78): APK definitivo com corpos, cabelos, técnico e locutor
+
+**Pedidos do dono**: "Melhorar ainda mais os corpos da luta 2d, melhor textura, cabelos mais proximos dos reais, sombra, modelagem (ta boa, da para melhorar), dos homens e das mulheres. Tem que criar o treinador e tbm tipo o Bruce Buffer para a transmissão" e, depois, "Dps que terminar tudo, apk definitivo". Esta versão parte da 1.46.0 da interface (PR 101, que já junta os PRs 96, 98, 99 e 100) e é o APK definitivo, com um PR só para a main.
+
+**Locutor** (`FightStage2D`, `ANN_NAME` "Dario Valença", `ANN_SEED`): fictício, com nome, rosto e bordão próprios (nunca o de um locutor real). Continua saindo de `Rig2D.referee(_rng)` para não mudar a sequência do sorteio do palco, e `_dress_announcer` troca rosto (grisalho de gel, fio liso, bigode), terno (`outfit` "suit": paletó até o punho, punho branco, camisa em V, gravata-borboleta, lenço na cor do evento) e o microfone na mão de lá. Na abertura, com produção ≥ 1, o ato "round" ganha `LOC_S` 3,6 s antes de andar: câmera nele (`_loc_cam`), placa "LOCUTOR OFICIAL", "Senhoras e senhores... chegou a hora!" (ou "esta luta vale o cinturão!") e o grito "É NOITE DE LUTAAA!" com giro e braço para cima. Na apresentação, `_intro_calls` dá "No canto vermelho/azul... “Apelido”... NOME!" e ele aponta para quem chama.
+
+**Técnicos** (`_dress_coach`): o treinador da equipe (`Vida.head_coach`), rosto sorteado pelo nome (o mesmo toda luta), da mesma origem do lutador, polo nas cores da equipe (`outfit` "polo", gola e botões). No intervalo, a cada troca de canto, `_coach_say` dá uma fala pelo round (corte, fôlego, quedas sofridas, quem bateu mais). Legenda comprida não estoura mais a tela no pulo de entrada (`_draw_caption` limita o `pop`).
+
+**Cabelo** (`Rig2D._prep_hair_detail` e `_hair_detail`, uma vez por lutador, sorteio próprio pela semente do rosto): o contorno de fora do volume (`_hair_outer`) guia tudo. Crespo e cacheado (`texture` ≥ 2): tufos por baixo do volume que quebram a silhueta (miúdos no cabelo curto) e cachinhos por dentro. Liso e ondulado: mechas em camadas paralelas ao contorno, pontas soltas na franja e na nuca e brilho difuso no alto (manchas em fila; um traço lia como tiara). Linha do cabelo esfumada na nuca, em volta da orelha e na testa (`_hair_edge`). Cabelo solto pelas costas ganhou fios que balançam com a mecha (`_hang_flow`). Raspado (topo e lado < 0,06) fica sem mechas.
+
+**Sombras e modelagem**: sombra da mandíbula no pescoço (`_neck`), da barra do calção na coxa (`_leg`, altura da barra por corte), e o pé ganhou sola na sombra, arco, calcanhar com luz, três divisas de dedo com luz em cada um, a unha do dedão e, na pele escura, a sola mais clara; o pé não fica mais mais claro que a canela (a emenda lia como sapatilha). Tudo no `Rig2D`, então o cartaz, o menu, a ficha e o vestiário (`FighterStage`) também pegam (conferido pela thread da interface no commit dc5cf053). Uma sombra do braço da guarda no tronco foi tentada e tirada: de perfil ela caía fora do corpo.
+
+**Ferramenta**: `tools/fight_body_sheet.gd -- --out=... [--n=6] [--seed=N] [--fem] [--head]` desenha lutadores da luta 2D grandes, lado a lado (o `tools/body_sheet.gd` continua sendo o da pesagem).
+
+**Verificação.** `check_scripts` (288, 0 erros), `feet_scan` (20738 quadros, 0 ruins), `world_sim --weeks=26` sem erro, faixas `fight_strip --case=intro|intervalo|parado` e as folhas de perto. Imagens em `imagens/1.47.0/`. Não testado em celular de verdade.
+
+**Falta**: testar num celular de verdade; sombra de um corpo no outro no clinche; cabelo do retrato e do boneco ainda são desenhos separados.
+
 ## Rodada 58 de 09/12/2026 — Noite de Luta 1.46.0 (versionCode 77): página de atleta, rankings com movimento, resultados como nos sites, muito mais falas, e tudo junto
 
 **Pedido do dono** (depois da 1.38.0): "pode subir e analisar como podemos deixar ainda mais proximo do site e refinado e mais falas ok? muito mais" e "Tudo adaptado a celular e se virar a tela a tablet ok?". O PR 96 foi mesclado na main (be988cbd). Esta versão junta também a 1.45.0 dos retratos (tatuagens, cortes e barbas, PR 100), que já traz a 1.43.0 (ring girls, com os retratos da 1.39.0, PR 98) e a 1.44.0 (gerador de lutadores, PR 99), para o dono ter tudo num APK só.

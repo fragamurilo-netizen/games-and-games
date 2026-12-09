@@ -65,6 +65,13 @@ Conforme a área:
 - Gente que não luta no palco 2D (árbitro, técnicos, médico, locutor, ring girl) é `Rig2D` com
   `outfit` próprio e sorteio à parte (nunca o `_rng` do palco nem o da carreira). Ring girl:
   `Rig2D.ring_girl`, `tools/ring_girl_sheet.gd` (folha) e `fight_strip.gd --case=intervalo`.
+  Locutor fictício (Dario Valença, `ANN_*` no `FightStage2D`, nunca um locutor real) e técnicos
+  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo".
+- Corpo da luta 2D de perto: `tools/fight_body_sheet.gd -- --out=... [--fem] [--head] [--seed=N]`.
+  Cabelo (tufos do crespo, mechas do liso, pontas, brilho, linha esfumada, fios do cabelo solto)
+  sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
+  sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
+  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
