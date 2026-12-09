@@ -1,5 +1,9 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 61 de 09/12/2026 — Noite de Luta 1.51.0 (versionCode 82): APK definitivo com tudo junto
+
+**Pedido do dono**: "Mande o apk definitivo do Noite de Luta". Junta numa versão só as três frentes feitas sobre a 1.47.0 (PR 98): 1.48.0 cabelos, barbas e texturas (PR 103), 1.49.0 luta mais viva (PR 104) e 1.50.0 logos, academia, camp e presidente do UFC (PR 102). Os três branches não se tocavam no código; só versão e HANDOFF entraram em conflito. `Portraits.VERSION` 27 (o da 1.48.0). As três rodadas 60 abaixo descrevem cada parte. Não testado em celular de verdade.
+
 ## Rodada 60 de 09/12/2026 — Noite de Luta 1.50.0 (versionCode 81): logos desenhados, academia maior, camp de verdade e o presidente do UFC
 
 **Pedido da dona**: "Better camp, better gym system, more improvements to the gym, option to play as ufc in promoter mode, better gym names and logos (really better logos)". Parte da 1.47.0 (PR 98); 1.48.0 (cabelos) e 1.49.0 (luta 2D) são de outras frentes, por isso 1.50.0/81. Não mexe em `fight_engine`, `fight_stage_2d`, `rig2d`, `face_gen`, `portrait_view` nem `face_shade`.
