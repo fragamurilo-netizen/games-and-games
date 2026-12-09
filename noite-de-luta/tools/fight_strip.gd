@@ -90,7 +90,7 @@ func _cases() -> Dictionary:
 			_b("queda", 1, "chao:guarda:1", {"td": "duas_pernas", "ok": true}),
 			_b("levanta", 0, S),
 			_b("fim_round", -1, S, {"n": 1}),
-			{"wait": 9.5},
+			{"wait": 12.0},
 			_b("round", -1, S, {"n": 2}),
 			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 		],
