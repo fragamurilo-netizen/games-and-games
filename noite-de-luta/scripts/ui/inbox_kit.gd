@@ -323,6 +323,61 @@ static func todo_block(w: GameWorld, on_change: Callable, limit: int = 4) -> Con
 	return v
 
 
+## "Para resolver" no Início de uma dobra: as `limit` pendências mais urgentes em cartões curtos
+## com os botões da decisão (a principal à direita, já marcada), para resolver sem sair do Início.
+## `skip`: prefixos de chave que o Início já mostra em cima (a noite de luta, "noite:").
+static func decide_block(w: GameWorld, on_change: Callable, limit: int = 3, skip: Array = []) -> Control:
+	var pend := Inbox.pending(w).filter(func(m: Dictionary) -> bool: return not skip.has(String(m.get("key", "")).get_slice(":", 0)))
+	var v := UIKit.vbox(UITokens.S1)
+	v.add_child(UIKit.section_header("Para resolver" + (" (%d)" % pend.size() if not pend.is_empty() else ""), "Caixa de entrada", func(): UIManager.push("inbox")))
+	if pend.is_empty():
+		var ok := UIKit.hbox(UITokens.S2)
+		ok.add_child(UIKit.icon_rect("check", 24, UIColors.GREEN))
+		var l := UIKit.label("Nada esperando decisão.", "Small", true)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ok.add_child(l)
+		v.add_child(ok)
+		return v
+	for m: Dictionary in pend.slice(0, limit):
+		v.add_child(decide_card(w, m, on_change))
+	if pend.size() > limit:
+		v.add_child(UIKit.button("Mais %s na caixa de entrada" % Fmt.plural(pend.size() - limit, "pendência", "pendências"), "TextButton", func(): UIManager.push("inbox")))
+	return v
+
+
+## Cartão curto de uma pendência: quem manda, o título, uma linha do texto e os botões. O toque no
+## texto abre a ação principal (ou a mensagem inteira, se não houver ação).
+static func decide_card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelContainer:
+	var c := UIKit.card("Card", 4)
+	var h := UIKit.hbox(UITokens.S2)
+	h.add_child(_faces(w, m, 44))
+	var v := UIKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_head(w, m))
+	var t := UIKit.label(String(m["t"]), "H3")
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var x := UIKit.label(String(m["x"]), "Small")
+	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(x)
+	h.add_child(v)
+	var btns := buttons(w, m, on_change)
+	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" else Callable()
+	c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
+	if not btns.is_empty():
+		var bar := UIKit.hbox(UITokens.S1)
+		for b: Dictionary in btns:
+			var cb: Callable = b["cb"]
+			var btn := UIKit.button(String(b["text"]), String(b["style"]), cb)
+			btn.custom_minimum_size.y = UITokens.H_BUTTON_SM
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.size_flags_stretch_ratio = 1.4 if String(b["style"]) == "PrimaryButton" else 1.0
+			btn.clip_text = true
+			bar.add_child(btn)
+		c.add_child(bar)
+	return UIKit.card_panel(c)
+
+
 ## Pontinho de mensagem não lida.
 class UnreadDot extends Control:
 	func _init() -> void:

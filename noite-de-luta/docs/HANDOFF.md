@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário e caminhos de luta
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário, caminhos de luta, Início de uma dobra e contagem de toques
 
 **Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
 
@@ -41,16 +41,24 @@
 - `rhythm_probe` (104 semanas): o Adiantar para em 81% das semanas (era 86%); proposta no fim do prazo caiu de 15 paradas para 3, e as semanas com luta da casa subiram para 51.
 - A impressão digital do mundo mudou de novo, de propósito (os lotes usam o sorteio do mundo).
 
-**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário e 35 dos caminhos de luta). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+**Início de uma dobra** (última parte da etapa de decisões; `hub_screen.gd`, `hub_world_screen.gd` nova, `InboxKit.decide_block`). O Início do empresário ocupava 3,6 telas de rolagem num começo de carreira; agora cabe numa (0,8 de dobra em semana comum, `tools/inicio_shots_runner.gd`).
+- Em cima, a próxima ação: a noite de luta (com a coletiva) ou a próxima luta. Depois "Para resolver" com as pendências mais urgentes em cartões curtos com os botões da decisão (Aceitar, Recusar, Comparar...): resolver não precisa sair do Início. São duas sem luta em cima e uma com luta; a pendência "Noite de luta" some dali quando a noite já está em cima. Depois três números (caixa, fixo por semana, melhor ranking) e a linha "Mundo".
+- **Mundo** (tela nova, `hub_world`): os atalhos (Cinturões, Resultados, Legado, História), o assistente, o cartão da academia com o gráfico do caixa, a faixa da equipe, a temporada com as metas, a agenda, os prêmios, quem você segue, o Combate e as notícias. Tudo como estava, só mudou de lugar. O presidente não mudou (`org_hub_screen.gd`).
+- Na semana de luta a coletiva deixa o Início com 1,7 dobra; compactar a coletiva fica para a frente visual.
 
-**Verificação.** `check_scripts` 286 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+**Contagem de toques** (`tools/tap_count_runner.gd`, roda sem tela). Percorre a interface de verdade, procurando cada botão pelo texto como o jogador veria, e conta toques e telas de seis caminhos: fechar a semana (1 toque), aceitar uma proposta no Início (1; antes eram 2, abrindo a proposta), escolher um caminho de luta (2), simular a luta da semana (2), plano de luta e simular (3) e abrir o treino de um lutador (3). Cada caminho tem um teto (`LIMITS`); passar dele, ou um botão sumir, reprova. Entrou na Action de verificação, com o resumo na página da execução. `tools/ci_run.sh` deixou de reprovar o aviso "resources still in use at exit" (vazamento no fechamento do Godot quando a interface abre).
+
+**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário, 35 dos caminhos de luta e 1 do Início). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 289 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
 2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
-3. Próximas etapas do roteiro: Início de uma dobra com as decisões nos cartões e a contagem de toques; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
-5. Caminhos de luta: o ranking anda pouco dentro do elenco do UFC (a fila de quem tem contrato vem na frente), então ali os três caminhos às vezes mostram o mesmo lugar se vencer. Vencer quem está bem acima não toma o lugar dele (o rating é tipo Elo); mexer nisso muda o equilíbrio do ranking todo.
+3. Próximas etapas do roteiro (2.0): cenários com objetivo, três carreiras salvas, gancho no fim da sessão, semana a 150 ms no servidor e o equilíbrio de dez anos como portão. A primeira luta mais cedo já entrou na 1.32.0.
 4. A leitura do adversário ainda não aparece no intervalo da luta (o editor de plano do intervalo não mostra as tendências) nem na ficha do adversário.
+5. Caminhos de luta: o ranking anda pouco dentro do elenco do UFC (a fila de quem tem contrato vem na frente), então ali os três caminhos às vezes mostram o mesmo lugar se vencer. Vencer quem está bem acima não toma o lugar dele (o rating é tipo Elo); mexer nisso muda o equilíbrio do ranking todo.
+6. A chance dos caminhos é a das apostas, um número só; o estudo pedia uma faixa que estreita com olheiro melhor. Fica para quando a chance do olheiro puder sair de algo além das apostas (o motor confirma que elas acertam, `odds_calib_probe`).
 
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo
 

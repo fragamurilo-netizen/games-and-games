@@ -81,6 +81,10 @@ Conforme a área:
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
 - Telas: `tools/design_shots.gd` com `--runner=<algum>_shots_runner` grava capturas 390x844.
+  `inicio_shots_runner` diz quantas dobras o Início ocupa (meta: uma).
+- Toques: `godot --headless --path . --script res://tools/design_shots.gd -- --runner=tap_count_runner`
+  conta toques e telas dos caminhos comuns (roda na Action). Mudou um botão desses caminhos? Ajuste o
+  texto procurado ou o teto em `LIMITS`; subir o teto pede um motivo no PR.
 - Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
   sempre com valor padrão no `from_dict`).
 

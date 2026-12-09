@@ -452,3 +452,43 @@ static func shortcuts(items: Array) -> Control:
 		tile.custom_minimum_size.y = 78
 		grid.add_child(tile)
 	return grid
+
+
+## Melhor lugar da equipe no ranking: "Campeão", "#6" ou "sem".
+static func best_rank(w: GameWorld, mine: Array) -> String:
+	var best := -1
+	for f: Fighter in mine:
+		var r := w.rank_of(f)
+		if r >= 0 and (best < 0 or r < best):
+			best = r
+	if best == 0:
+		return "Campeão"
+	return "#%d" % best if best > 0 else "sem"
+
+
+## Três números da casa numa faixa (Início de uma dobra). `tiles`: [valor, rótulo, cor]; o toque
+## abre o Mundo, onde fica o cartão inteiro da academia.
+static func numbers(w: GameWorld, tiles: Array, cb: Callable) -> PanelContainer:
+	var stats := UIKit.hbox(0)
+	for it: Array in tiles:
+		stats.add_child(UIKit.stat_tile(String(it[0]), String(it[1]), it[2] if it.size() > 2 else Color(0, 0, 0, 0)))
+	return UIKit.tap_row(stats, cb, "Card")
+
+
+## Entrada do Mundo no Início: temporada, agenda, Combate e notícias, com a manchete da semana.
+static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
+	var h := UIKit.hbox(UITokens.S2)
+	var ic := UIKit.icon_rect("globe", 28, UIColors.ACCENT)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var v := UIKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UIKit.label("Mundo", "H3"))
+	var sub := UIKit.label("Temporada, agenda, Combate e notícias", "Small")
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(sub)
+	h.add_child(v)
+	var go := UIKit.icon_rect("forward", 20, UIColors.DIM)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(go)
+	return UIKit.tap_row(h, cb, "Card")

@@ -51,6 +51,10 @@ jobs:
           for s in "${saves[@]}"; do
             bash tools/ci_run.sh "save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
           done
+      - name: Contagem de toques (caminhos comuns na interface)
+        run: |
+          bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
+          grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Impressão digital do mundo (só aviso)
         run: |
           bash tools/ci_run.sh impressao res://tools/world_fingerprint.gd

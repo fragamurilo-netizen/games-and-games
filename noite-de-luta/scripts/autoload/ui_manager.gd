@@ -6,6 +6,7 @@ const SCREENS := {
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
+	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
 	"rankings": "res://scripts/ui/screens/rankings_screen.gd",
 	"market": "res://scripts/ui/screens/market_screen.gd",
