@@ -918,6 +918,15 @@ func _show_result(fresh: bool = false) -> void:
 	var result_panel := UIKit.card_panel(card)
 	c.add_child(result_panel)
 	var rest: Array = []
+	# Por que ganhou ou perdeu: o plano ligado ao que aconteceu (FightReading).
+	var why := FightReading.lines_of(_b) if me != null else []
+	if not why.is_empty():
+		var yc := UIKit.card("Card", UITokens.S1)
+		yc.add_child(UIKit.label(FightReading.title(_b, me.id), "Section"))
+		for ln: Array in why:
+			var tone := int(ln[1])
+			yc.add_child(UIKit.colored(String(ln[0]), UIColors.GREEN if tone > 0 else (UIColors.RED if tone < 0 else UIColors.TEXT), "Body", true))
+		rest.append(UIKit.card_panel(yc))
 	# A entrevista no octógono: uma fala logo depois do resultado (Press).
 	var talk := PressKit.talk_card(w, _b, fresh)
 	if talk != null:

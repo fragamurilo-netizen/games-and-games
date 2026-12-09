@@ -311,8 +311,10 @@ static var closing := false
 
 
 ## Fecha a semana a partir do Início (dos dois papéis). Com `many`, segue fechando até aparecer
-## algo que peça o jogador: uma luta da casa ou uma noite da liga, uma novidade na caixa de
-## entrada, a gala, os sócios ou o caixa no vermelho. A conta roda fora da tela (o aviso anima).
+## algo que peça o jogador: uma luta da casa ou uma noite da liga, uma novidade com prazo ou peso
+## na caixa de entrada (Inbox.interrupts; no presidente, qualquer novidade), a gala, os sócios ou
+## o caixa no vermelho. A conta roda fora da tela (o aviso anima). No empresário, duas semanas ou
+## mais terminam no resumo do período (PeriodSheet).
 static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if closing or GameManager.world == null:
 		return
@@ -323,8 +325,9 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 		UIManager.toast("Caixa negativo e ninguém para lutar. Corte custos na Academia.", UIColors.RED)
 	var cash := t.balance
 	var keys := open_keys(w)
+	var snap := PeriodSheet.take(w) if many and not w.is_president() else {}
 	if many:
-		await UIManager.busy("Adiantando…", "Para na próxima novidade. Toque para parar.")
+		await UIManager.busy("Adiantando…", "Para na próxima luta ou no que tiver prazo. Toque para parar." if not w.is_president() else "Para na próxima novidade. Toque para parar.")
 	else:
 		await UIManager.busy("Fechando a semana…")
 	GameManager.batch = many
@@ -349,6 +352,8 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	screen.play_intro()
 	screen.scroll_to_top()
 	SeasonKit.after_week(w, screen.refresh)
+	if many and not snap.is_empty():
+		PeriodSheet.open(w, snap, n)
 
 
 ## Há algo novo que pede o jogador? (É o que faz o Adiantar parar.)
@@ -367,14 +372,21 @@ static func needs_player(w: GameWorld, open_before: Array, cash_before: float) -
 		for o: Dictionary in w.offers:
 			if int(o.get("expires", w.week + 99)) <= w.week and not Assistant.on(w, "propostas"):
 				return true
+		# Patrocínio no fim do prazo: idem.
+		if not Assistant.on(w, "negocios"):
+			for o: Dictionary in Business.offers(w):
+				if int(o.get("expires", w.week + 99)) <= w.week:
+					return true
 	if not Season.event(w).is_empty() or Season.gala_pending(w):
 		return true
 	var t := w.user_team()
 	if t != null and t.balance < 0.0 and cash_before >= 0.0:
 		return true
+	# Pendência nova só para o Adiantar se tiver prazo ou pesar (Inbox.interrupts); a proposta
+	# comum e os lembretes esperam a próxima parada.
 	Inbox.scan(w)
 	for m: Dictionary in Inbox.pending(w):
-		if not open_before.has(String(m.get("key", ""))):
+		if not open_before.has(String(m.get("key", ""))) and (w.is_president() or Inbox.interrupts(m)):
 			return true
 	return false
 

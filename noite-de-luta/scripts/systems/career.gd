@@ -172,6 +172,13 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.result = res.duplicate(true)
 	b.result["winner_id"] = winner_id
 	b.status = "feita"
+	# Luta da equipe do jogador: o porquê do resultado, do lado dele (ver FightReading).
+	if e != null and not w.is_president():
+		var my_side := 0 if w.is_user_fighter(fa) else (1 if w.is_user_fighter(fb) else -1)
+		if my_side >= 0:
+			var why := FightReading.explain(e, my_side)
+			if not why.is_empty():
+				b.result["why"] = why
 	var ev := w.event(b.event_id)
 	var champ_before := int(w.champions.get(b.division, -1))
 	var ra := w.rank_of(fa)

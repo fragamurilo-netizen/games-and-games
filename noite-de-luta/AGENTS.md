@@ -69,7 +69,9 @@ Conforme a área:
   luta (foco, luz dos atores, cor de cinema) moram em `scripts/ui/fight2d/stage_fx.gd`; o relevo de
   anatomia (`assets/anatomy/detail.png` e `detail_rig.png`) sai de `python3 tools/bake_detail.py`.
 - Começo de carreira: `tools/first_fight_probe.gd` mede em quantas semanas sai a primeira luta de
-  quem assina (hoje perto de 4).
+  quem assina (hoje perto de 4). Ritmo: `tools/rhythm_probe.gd` conta as pendências novas por
+  semana e por que o Adiantar para (a regra mora em `Inbox.interrupts` e `DashKit.needs_player`).
+- "Por que ganhou ou perdeu": `FightReading` (`tools/fight_reading_probe.gd` mostra as frases).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

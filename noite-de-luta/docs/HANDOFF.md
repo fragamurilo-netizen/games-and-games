@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa)
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) e ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar)
 
 **Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
 
@@ -18,14 +18,22 @@
 
 **APK** (`.github/workflows/apk-noite-de-luta.yml`). Uma Action só para todas as versões: quando a versão muda na `main`, gera o APK e publica a Release `noite-de-luta-v<versão>` no GitHub. Com os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, exporta em release com a chave fixa (instala por cima, a carreira fica); sem eles, chave de debug e Release marcada como prévia. Uma chave nova ficou nos arquivos do projeto, em `noite-de-luta-chave/` (fora do git, com um LEIA.md); se a chave estável da 1.32.0 ainda existir, ela pode ir nos segredos no lugar desta.
 
-**Texto novo** nos seis idiomas (19 chaves). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+**Ritmo** (segunda etapa do roteiro, na mesma versão).
+- **Por que ganhou ou perdeu** (`scripts/systems/fight_reading.gd`, classe `FightReading`). Até três frases que ligam o plano de luta ao que aconteceu: "Levar ao chão funcionou: 4 de 6 quedas", "O ritmo alto esvaziou o tanque no 3º round", "A pressão abriu a guarda: foi ao chão 2 vezes", mais trocação, controle no chão e knockdowns. Lê o plano final, os números e o fôlego do motor, sem sorteio. `Career.resolve` guarda as frases em `Bout.result["why"]` (só nas lutas da equipe do jogador, `[texto, tom]`), e o resultado da luta mostra o cartão "Por que ganhou" / "Por que perdeu" logo abaixo do placar. Na derrota vem primeiro o que faltou; na vitória, o que deu certo (`tools/fight_reading_probe.gd`: 81% das lutas abrem com uma frase no tom do resultado, 7% ficam sem frase e sem cartão).
+- **Rotina com resposta padrão** (`Inbox.ROUTINE`). O camp e o "lutador livre para lutar" viram aviso, não pendência: o camp começa no padrão (foco que a comissão escolheria, `Camp.auto_focus`, em casa, sem sparring) e o aviso diz isso; o lutador livre espera as propostas. Quem quiser mexe na aba Treino.
+- **Adiantar até a próxima luta** (`Inbox.interrupts`, `DashKit.needs_player`). No empresário, a pendência nova só para o Adiantar se tiver prazo ou peso (luta, decisão, contrato que acabou, lutador muito infeliz, proposta de cinturão, proposta ou patrocínio no fim do prazo). Proposta comum, lutador parado e lembretes esperam a parada. O presidente não mudou.
+- **Resumo do período** (`scripts/ui/components/period_sheet.gd`, classe `PeriodSheet`). Duas semanas ou mais de Adiantar terminam numa folha com as lutas da equipe (com uma frase do porquê), quem subiu ou caiu no ranking, as lesões novas e o caixa do período. Sem nada disso, a folha não abre.
+- `tools/rhythm_probe.gd` (empresário ativo, 104 semanas, até seis lutadores): pendências novas por semana caíram de 3,0 para 2,0. O Adiantar para em 86% das semanas (era 98%), quase sempre por luta da casa (45), temporada (16) ou algo no fim do prazo (25). O que sobra é proposta: 106 em dois anos, assunto da próxima etapa (propostas com dilema).
+- `tools/ritmo_shots_runner.gd` grava a caixa, a folha do Adiantar e o cartão do porquê.
 
-**Verificação.** `check_scripts` 275 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+**Texto novo** nos seis idiomas (19 chaves da base segura e 33 do ritmo). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 282 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. A impressão digital do mundo não mudou (o camp padrão novo só vale quando a caixa de entrada roda, na interface). Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
 2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
-3. Próximas etapas do roteiro: rotina com resposta padrão, "Adiantar até a próxima luta" com resumo, "por que ganhou ou perdeu" no resultado; depois plano de luta como leitura do adversário, ofertas com dilema e contraproposta, cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+3. Próximas etapas do roteiro: plano de luta como leitura do adversário (o olheiro revela tendências e o plano que responde a elas vale mais), propostas com dilema e contraproposta (menos propostas, cada uma com a chance estimada), Início de uma dobra; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
 
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo
 
