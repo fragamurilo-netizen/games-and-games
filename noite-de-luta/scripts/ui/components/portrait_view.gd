@@ -397,6 +397,12 @@ const STYLE_P: Array = [
 	{"tp": 0.03, "sd": 0.0, "fd": 2, "fr": "dutch", "bn": 4, "lu": 1}, # nagô grosso para trás
 	{"tp": 0.03, "sd": 0.0, "fd": 2, "fr": "dutch", "bn": 2, "tl": 0.0}, # duas tranças com degradê
 	{"tp": 0.06, "sd": 0.03, "fl": 0, "gl": 0.2, "fr": "dutch", "bn": 1, "bk": "bun_low"}, # trança no meio com coque
+	# 245+ (1.41.0): barbearia de lutador, laterais na navalha
+	{"tp": 0.06, "sd": 0.0, "fd": 5, "fl": 1, "op": 0.95}, # militar com degradê navalhado
+	{"tp": 0.1, "sd": 0.0, "fd": 5, "fr": "quiff", "fl": 0, "gl": 0.1}, # topete curto com degradê navalhado
+	{"tp": 0.08, "sd": 0.0, "fd": 5, "hl": 0.14, "fr": "fringe", "fl": 2}, # franja curta com degradê navalhado
+	{"tp": 0.11, "sd": 0.0, "fd": 5, "tx": "wavy", "fl": 0, "gl": 0.15}, # ondulado para trás com degradê navalhado
+	{"tp": 0.06, "sd": 0.0, "fd": 5, "tx": "coil", "lu": 1, "op": 0.95}, # crespo curto com degradê navalhado e contorno
 ]
 
 ## Luz de octógono (o clima das fotos oficiais e da entrada no cage): os refletores ficam logo
@@ -2062,10 +2068,10 @@ func _skin_torso_col(p: Vector2) -> Color:
 	var lum: float
 	if y < _ynb:
 		var dx := x / _nwt
-		lum = 0.84 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx))
+		lum = 0.9 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx)) # 1.41.0: pescoço na luz do rosto
 	else:
 		var dx := x / _sw
-		lum = 0.84 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
+		lum = 0.9 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
 	# Sombra do queixo e da mandíbula sobre o pescoço
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
 	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
@@ -2481,111 +2487,172 @@ func _supplier_logo(c: Vector2, u: float, logo: String, name: String, col: Color
 
 ## Tatuagem na lateral do pescoço (escrita, tribal, estrela ou asas).
 func _neck_tattoo() -> void:
-	var f := _f
-	var kind := int(f.get("tattoo", 0))
-	if kind <= 0 or _s < 60.0:
+	if int(_f.get("tattoo", 0)) <= 0 or _s < 60.0:
 		return
-	var sx := float(f.get("tattoo_side", 1.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(f.get("tattoo_seed", 1))
-	var dark := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
-	var ink := Color(0.1, 0.12, 0.17, lerpf(0.6, 0.42, dark))
-	var lw := maxf(0.7, _s * 0.0045)
-	var cx := _hc.x + sx * _nwt * 0.52
-	var top := _chin_y + _s * 0.035
-	var bot := _ynb - _s * 0.004
-	var mid := (top + bot) * 0.5
-	match kind:
-		1: # escrita: linhas cursivas inclinadas
-			for k in 3:
-				var yy := lerpf(top, bot, 0.2 + k * 0.27)
-				var pts := PackedVector2Array()
-				var ln := rng.randf_range(0.55, 0.8)
+	for pc: Dictionary in _ink_pieces():
+		if String(pc["z"]) == "neck":
+			_ink_piece(pc)
+
+
+## Peças de tatuagem do lutador (InkArt), as mesmas da figura da luta.
+func _ink_pieces() -> Array:
+	var e := int(_f.get("eth", 0))
+	return InkArt.pieces(face_seed, int(_f.get("body_tat", 0)), int(_f.get("tattoo", 0)), bool(_f.get("fem", false)),
+		int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+
+
+## Onde a peça fica no corpo: centro, escala (meia altura em px), giro e o tipo de curvatura.
+func _ink_frame(pc: Dictionary) -> Dictionary:
+	var s := _s
+	var sx: float = float(pc.get("sx", 1.0))
+	match String(pc["z"]):
+		"neck":
+			var top := _chin_y + s * 0.03
+			return {"c": Vector2(_hc.x + sx * _nwt * 0.4, lerpf(top, _ynb, 0.56)), "h": maxf(4.0, (_ynb - top) * 0.5), "rot": -sx * 0.12, "cyl": _nwt * 1.05}
+		"delt":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.8, _ysp + s * 0.06), "h": s * 0.08, "rot": sx * 0.15, "bulge": true}
+		"sleeve":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.84, _ysp + s * 0.12), "h": s * 0.14, "rot": sx * 0.12, "bulge": true}
+		"pec":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.42, _ynotch + s * 0.13), "h": s * 0.075, "rot": 0.0, "cyl": _sw * 1.1}
+		"chest":
+			var h := s * 0.07
+			return {"c": Vector2(_hc.x, _ynotch + s * 0.11), "h": h, "rot": 0.0, "cyl": _sw * 1.1, "asp": _sw * 0.8 / h}
+		"sternum":
+			return {"c": Vector2(_hc.x, _ynotch + s * 0.15), "h": s * 0.085, "rot": 0.0, "cyl": _sw * 1.1}
+		_: # clavícula
+			var h := s * 0.019
+			return {"c": Vector2(_hc.x + sx * _sw * 0.38, _ynotch + s * 0.05), "h": h, "rot": sx * 0.13, "cyl": _sw * 1.1, "asp": _sw * 0.26 / h}
+
+
+## Desenha uma peça: a tinta multiplica a pele já iluminada (o brilho e a sombra do corpo passam
+## por ela), espalha um pouco embaixo da pele, desbota e azula com os anos.
+func _ink_piece(pc: Dictionary) -> void:
+	var fr := _ink_frame(pc)
+	var c: Vector2 = fr["c"]
+	var h: float = fr["h"]
+	if h * 2.0 < 7.0:
+		return
+	var rot: float = fr["rot"]
+	var zone := String(pc["z"])
+	var asp: float = float(InkArt.ZONE_ASP.get(zone, 1.0))
+	var piece := pc.duplicate()
+	if fr.has("asp"):
+		# A largura real do lugar manda no desenho (o peito largo de um pesado cabe mais letras)
+		asp = clampf(float(fr["asp"]), 1.0, 8.0)
+		piece["asp"] = asp
+	var items := InkArt.motif(piece)
+	var fade: float = float(pc.get("fade", 0.2))
+	var dark := clampf(float(_f.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+	var strength := (0.92 - 0.3 * fade) * (1.0 - 0.15 * dark)
+	var proj := func(v: Vector2) -> Vector2:
+		var q := v * h
+		if fr.has("bulge"):
+			var vv := v / maxf(1.0, asp)
+			q *= 1.0 - 0.16 * minf(vv.length_squared(), 1.6)
+		var p := c + q.rotated(rot)
+		if fr.has("cyl"):
+			var R: float = fr["cyl"]
+			var cx := _hc.x
+			var ax := clampf((p.x - cx) / R, -1.45, 1.45)
+			p.x = cx + R * sin(ax)
+		return p
+	var mask := func(p: Vector2) -> float:
+		if not _inside(p, 1.0):
+			return 0.0
+		if zone == "neck":
+			return (1.0 - smoothstep(_nwt * 0.8, _nwt * 0.98, absf(p.x - _hc.x))) * smoothstep(_chin_y, _chin_y + _s * 0.02, p.y) * (1.0 - smoothstep(_ynb, _ynb + _s * 0.03, p.y))
+		var ax := absf(p.x - _hc.x)
+		var x_max := _tside[_tside.size() - 1].x - _hc.x
+		return smoothstep(0.0, _s * 0.012, p.y - _torso_top_y(ax)) * (1.0 - smoothstep(x_max - _s * 0.02, x_max, ax))
+	var inkcol := func(p: Vector2, ink: int, a: float) -> Color:
+		var m: Color = InkArt.INK_MULT[ink]
+		if ink == 0:
+			m = m.lerp(Color(0.26, 0.33, 0.36), fade * 0.7)
+		var sk := _bare_col(p)
+		return Color(sk.r * m.r, sk.g * m.g, sk.b * m.b, clampf(a, 0.0, 1.0) * float(mask.call(p)))
+	for it: Dictionary in items:
+		match int(it["k"]):
+			InkArt.BLOB:
+				var o: Vector2 = it["o"]
+				var rr: Vector2 = it["r"]
+				var a := float(it["a"]) * 0.75 * strength
+				var pts := PackedVector2Array([proj.call(o)])
+				var cols := PackedColorArray([inkcol.call(pts[0], int(it["c"]), a)])
+				var idx := PackedInt32Array()
 				for i in 14:
-					var t := float(i) / 13.0
-					pts.append(Vector2(cx - sx * _nwt * 0.3 + sx * _nwt * ln * t, yy + _s * 0.0055 * sin(t * 22.0 + k * 2.0 + rng.randf() * 0.5) - t * _s * 0.012))
-				_r_polyline(pts, ink, lw, true)
-		2: # tribal: pontas curvas
-			for k in 4:
-				var a := Vector2(cx - sx * _nwt * 0.25, lerpf(top, bot, 0.1 + k * 0.22))
-				var b := a + Vector2(sx * _nwt * 0.55, -_s * 0.02)
-				var c := a + Vector2(sx * _nwt * 0.25, _s * 0.015)
-				var pts := PackedVector2Array([a, a.lerp(c, 0.5) + Vector2(0, -_s * 0.006), b, c, a])
-				_fill(pts, ink)
-		3: # estrela
-			var r := _s * 0.024
-			var pts := PackedVector2Array()
-			for i in 11:
-				var rr := r if i % 2 == 0 else r * 0.42
-				var a := -PI / 2.0 + i * PI / 5.0
-				pts.append(Vector2(cx, mid) + Vector2(cos(a), sin(a)) * rr)
-			_r_polyline(pts, ink, lw * 1.1, true)
-		4: # asas
-			for k in 4:
-				var base := Vector2(cx - sx * _nwt * 0.2, mid + _s * 0.012)
-				var tip := base + Vector2(sx * _nwt * (0.35 + k * 0.1), -_s * (0.035 - k * 0.006))
-				_r_polyline(PackedVector2Array([base, base.lerp(tip, 0.5) + Vector2(0, -_s * 0.01), tip]), ink, lw, true)
-		5: # rosa: espiral de pétalas e duas folhas
-			var cen := Vector2(cx, mid)
-			var pts5 := PackedVector2Array()
-			for i in 26:
-				var t := float(i) / 25.0
-				var a := t * TAU * 2.2
-				pts5.append(cen + Vector2(cos(a), sin(a)) * _s * (0.004 + 0.02 * t))
-			_r_polyline(pts5, ink, lw, true)
-			for sgn: float in [-1.0, 1.0]:
-				var lf := cen + Vector2(sgn * _s * 0.02, _s * 0.022)
-				_fill(PackedVector2Array([cen + Vector2(0, _s * 0.018), lf + Vector2(0, -_s * 0.006), lf, lf + Vector2(-sgn * _s * 0.008, _s * 0.004)]), ink)
-		6: # cruz
-			var c6 := Vector2(cx, mid)
-			_r_line(c6 + Vector2(0, -_s * 0.03), c6 + Vector2(0, _s * 0.03), ink, lw * 1.6, true)
-			_r_line(c6 + Vector2(-_s * 0.016, -_s * 0.012), c6 + Vector2(_s * 0.016, -_s * 0.012), ink, lw * 1.6, true)
-		7: # coroa
-			var b7 := Vector2(cx - _s * 0.024, mid + _s * 0.012)
-			var w7 := _s * 0.048
-			_r_polyline(PackedVector2Array([b7, b7 + Vector2(0, -_s * 0.024), b7 + Vector2(w7 * 0.25, -_s * 0.012), b7 + Vector2(w7 * 0.5, -_s * 0.03),
-				b7 + Vector2(w7 * 0.75, -_s * 0.012), b7 + Vector2(w7, -_s * 0.024), b7 + Vector2(w7, 0), b7]), ink, lw, true)
-		8: # números romanos (uma data)
-			var y8 := mid
-			var x8 := cx - sx * _nwt * 0.3
-			for i in 9:
-				var tall := rng.randf() < 0.7
-				var px := x8 + sx * i * _s * 0.007
-				if tall:
-					_r_line(Vector2(px, y8 - _s * 0.009), Vector2(px, y8 + _s * 0.009), ink, lw, true)
-				else:
-					_r_line(Vector2(px - _s * 0.004, y8 - _s * 0.009), Vector2(px + _s * 0.004, y8 + _s * 0.009), ink, lw, true)
-		9: # terço: contas descendo pelo pescoço e a cruz
-			for i in 9:
-				var t9 := float(i) / 8.0
-				var p9 := Vector2(cx - sx * _nwt * 0.15 * sin(t9 * PI), lerpf(top, bot - _s * 0.012, t9))
-				_r_circle(p9, maxf(0.7, _s * 0.0032), ink)
-			var cb := Vector2(cx, bot - _s * 0.004)
-			_r_line(cb + Vector2(0, -_s * 0.01), cb + Vector2(0, _s * 0.006), ink, lw, true)
-			_r_line(cb + Vector2(-_s * 0.005, -_s * 0.004), cb + Vector2(_s * 0.005, -_s * 0.004), ink, lw, true)
-		10: # ramo de folhas subindo pelo pescoço
-			var stem := PackedVector2Array()
-			for i in 12:
-				var t10 := float(i) / 11.0
-				stem.append(Vector2(cx + sx * _nwt * 0.12 * sin(t10 * 3.0), lerpf(bot, top, t10)))
-			_r_polyline(stem, ink, lw, true)
-			for i in 5:
-				var q := stem[2 + i * 2]
-				var sgn2 := 1.0 if i % 2 == 0 else -1.0
-				_fill(PackedVector2Array([q, q + Vector2(sgn2 * _s * 0.014, -_s * 0.006), q + Vector2(sgn2 * _s * 0.018, -_s * 0.014), q + Vector2(sgn2 * _s * 0.004, -_s * 0.008)]), ink)
-		11: # manga no ombro: padrão denso aparecendo na borda da camisa
-			var sh := Vector2(_hc.x + sx * _nwt * 1.9, bot + _s * 0.01)
-			for k in 7:
-				var a0 := -PI * 0.5 + sx * (0.2 + k * 0.18)
-				var r0 := _s * (0.018 + (k % 3) * 0.008)
-				_r_polyline(PackedVector2Array([sh + Vector2(cos(a0), sin(a0)) * r0 * 0.4, sh + Vector2(cos(a0 + 0.3), sin(a0 + 0.3)) * r0, sh + Vector2(cos(a0 + 0.6), sin(a0 + 0.6)) * r0 * 0.6]), ink, lw, true)
-		12: # nome do filho em letra cursiva grande, na lateral do pescoço
-			var pts12 := PackedVector2Array()
-			var x0 := cx - sx * _nwt * 0.35
-			for i in 22:
-				var t12 := float(i) / 21.0
-				pts12.append(Vector2(x0 + sx * _nwt * 0.8 * t12, mid + _s * 0.01 * sin(t12 * 26.0) - t12 * _s * 0.018))
-			_r_polyline(pts12, ink, lw * 1.2, true)
+					var ang := TAU * i / 14.0
+					var q: Vector2 = proj.call(o + Vector2(cos(ang) * rr.x, sin(ang) * rr.y))
+					pts.append(q)
+					cols.append(Color(inkcol.call(q, int(it["c"]), 0.0)))
+					idx.append_array([0, 1 + i, 1 + (i + 1) % 14])
+				_r_tri(idx, pts, cols)
+			InkArt.FILL:
+				var src: PackedVector2Array = it["p"]
+				var pts := PackedVector2Array()
+				for v in src:
+					pts.append(proj.call(v))
+				var tri := Geometry2D.triangulate_polygon(pts)
+				if tri.is_empty():
+					continue
+				var a := float(it["a"]) * 0.88 * strength
+				if a <= 0.01:
+					continue
+				var cols := PackedColorArray()
+				for q in pts:
+					cols.append(inkcol.call(q, int(it["c"]), a))
+				_r_tri(tri, pts, cols)
+				var ring := pts.duplicate()
+				ring.append(pts[0])
+				var ws := PackedFloat32Array()
+				ws.resize(ring.size())
+				ws.fill(0.0)
+				_ink_ribbon(ring, ws, inkcol, int(it["c"]), a)
+			_:
+				var src: PackedVector2Array = it["p"]
+				var pts := PackedVector2Array()
+				for v in src:
+					pts.append(proj.call(v))
+				var ws: PackedFloat32Array = (it["w"] as PackedFloat32Array).duplicate()
+				for i in ws.size():
+					ws[i] *= h
+				# Tinta que espalha um pouco embaixo da pele (mais nas antigas)
+				var wide := ws.duplicate()
+				for i in wide.size():
+					wide[i] = wide[i] * 2.2 + 1.2
+				_ink_ribbon(pts, wide, inkcol, int(it["c"]), (0.1 + 0.12 * fade) * strength)
+				_ink_ribbon(pts, ws, inkcol, int(it["c"]), 0.95 * strength)
+
+
+## Traço de largura variável como faixa de triângulos com 0,8 px de borda suave (o GLES3 não faz
+## antisserrilhado em 2D). Abaixo de 0,8 px o traço afina na transparência, não na largura.
+func _ink_ribbon(pts: PackedVector2Array, ws: PackedFloat32Array, inkcol: Callable, ink: int, a: float) -> void:
+	var n := pts.size()
+	if n < 2 or a <= 0.005:
+		return
+	var vs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in n:
+		var d := pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]
+		if d.length_squared() < 0.0001:
+			d = Vector2.RIGHT
+		var nn := Vector2(-d.y, d.x).normalized()
+		var w := ws[i] * 0.5
+		var ai := a
+		if w < 0.4:
+			ai *= maxf(0.15, w / 0.4)
+			w = 0.4
+		var core: Color = inkcol.call(pts[i], ink, ai)
+		var edge := Color(core, 0.0)
+		vs.append_array([pts[i] + nn * (w + 0.8), pts[i] + nn * w, pts[i] - nn * w, pts[i] - nn * (w + 0.8)])
+		cols.append_array([edge, core, core, edge])
+		if i > 0:
+			var b := (i - 1) * 4
+			var q := i * 4
+			for k in 3:
+				idx.append_array([b + k, q + k, q + k + 1, b + k, q + k + 1, b + k + 1])
+	_r_tri(idx, vs, cols)
 
 
 static func _ink_on(sp: Dictionary, bg: Color) -> Color:
@@ -2937,7 +3004,7 @@ func _bare_col(p: Vector2) -> Color:
 	var diff := clampf((nrm.dot(l) + 0.25) / 1.25, 0.0, 1.0)
 	var lum := AMBIENT + KEY * diff
 	# O refletor fica em cima: o peito escurece para baixo
-	lum -= 0.3 * smoothstep(0.0, 0.4, Y)
+	lum -= 0.2 * smoothstep(0.0, 0.4, Y) # 1.41.0: era 0,3 (o peito ficava bem mais escuro que o rosto)
 	# 1.37.0: luz de foto oficial, da frente: o tronco cai para os lados antes do recorte (chapado,
 	# o peito ficava mais claro que o rosto)
 	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
@@ -2980,7 +3047,7 @@ func _bare_col(p: Vector2) -> Color:
 	if lum > _lum_knee:
 		var room := _lum_top - _lum_knee
 		lum = _lum_knee + room * (1.0 - exp(-(lum - _lum_knee) / room))
-	var col := _shade(_skin, lum * 0.92)
+	var col := _shade(_skin, lum * 0.98) # 1.41.0: era 0,92 (tronco mais apagado que o rosto)
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
 	# Recorte dos corners nas laterais dos ombros e dos braços
@@ -2988,28 +3055,14 @@ func _bare_col(p: Vector2) -> Color:
 	return neck.lerp(col, w_body)
 
 
-## Tatuagens do tronco (`body_tat` 1 a 3): 1 = um ombro, 2 = os dois ombros e uma escrita no peito,
-## 3 = manga fechada num braço e peito. Desenho em traço de tinta, que acompanha a luz.
+## Tatuagens do tronco (`body_tat` 1 a 3: um ombro; ombro e peito; manga fechada), com os desenhos
+## do InkArt espalhados por ombro, peitoral, peito, esterno e clavícula (ver InkArt.pieces).
 func _body_tattoos() -> void:
-	var n := int(_f.get("body_tat", 0))
-	if n <= 0 or _s < 50.0:
+	if int(_f.get("body_tat", 0)) <= 0 or _s < 50.0:
 		return
-	var ink := Color(_skin.darkened(0.68).lerp(Color("293138"),0.3),0.62)
-	var first := AthleteInk.side(face_seed)
-	var sides: Array = [first] if n==1 else [first,-first]
-	for sx: float in sides:
-		var center := Vector2(_hc.x+sx*_sw*0.85,_ysp+_s*0.09)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,0):
-			_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.13,_s*0.067),sx),ink,maxf(0.55,_s*0.003),true)
-	if n>=2:
-		var center := Vector2(_hc.x-first*_sw*0.4,_ynotch+_s*0.14)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,1):
-			_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.22,_s*0.055),-first),ink,maxf(0.5,_s*0.0027),true)
-	if n>=3:
-		for row in 3:
-			var center := Vector2(_hc.x+first*_sw*0.93,_ysp+_s*(0.2+row*0.09))
-			for path: PackedVector2Array in AthleteInk.paths(face_seed,2):
-				_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.1,_s*0.04),first),Color(ink,0.48),maxf(0.5,_s*0.0028),true)
+	for pc: Dictionary in _ink_pieces():
+		if String(pc["z"]) != "neck":
+			_ink_piece(pc)
 
 
 ## Pelos do peito (genética da barba): densos no meio do peito e entre os peitorais.
