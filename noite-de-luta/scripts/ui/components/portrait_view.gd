@@ -430,6 +430,7 @@ const HEAD_SCALE := 0.8
 const HEAD_W := 0.93
 
 var _f: Dictionary = {}
+var _brow_k := 1.0
 var _dirty := true
 # Geometria do retrato atual (em pixels)
 var _s := 0.0
@@ -770,6 +771,13 @@ func _layer_front() -> void:
 		# Luz por malha por cima de pele, olhos, boca e da massa da barba: tudo no mesmo volume
 		FaceShade.paint(self)
 		_eyes_finish()
+		# 1.28.1: a luz clareava a sobrancelha escura até um cinza (parecia desenhada a lápis);
+		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
+		var brng := RandomNumberGenerator.new()
+		brng.seed = face_seed + 7177
+		_brow_k = 0.5
+		_brows(brng)
+		_brow_k = 1.0
 		# Os fios da barba vêm depois da luz: com o brilho da pele por cima, a barba virava uma
 		# mancha marrom pontilhada (cara de sujeira) em vez de pelo
 		if int(f["beard"]) != FaceGen.B_NONE:
@@ -3618,7 +3626,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				top.append(p + Vector2(0, -tk * spread))
 				bot.append(p + Vector2(0, tk * spread))
 			if fine:
-				var ba := base_a * dens + 0.16
+				var ba := (base_a * dens + 0.16) * _brow_k
 				_strip(top, bot, 4, func(_p: Vector2, u: float, w: float) -> Color:
 					var t := lerpf(ta, tb, u)
 					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 2.5 + 2.0 * clean)
@@ -3628,7 +3636,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			bot.reverse()
 			var poly := PackedVector2Array(top)
 			poly.append_array(bot)
-			_fill(poly, Color(col, base_a * dens + 0.1))
+			_fill(poly, Color(col, (base_a * dens + 0.1) * _brow_k))
 		var hair_at := func(r: RandomNumberGenerator) -> void:
 			var t := pow(r.randf(), 0.85)
 			for g: Vector2 in gaps:
@@ -3655,7 +3663,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				# Desgrenhada: pelos longos apontando para todo lado
 				dir = dir.rotated(r.randf_range(-1.2, 1.2))
 				ln *= r.randf_range(1.3, 2.0)
-			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.3, 0.62)), wline, true)
+			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.3, 0.62) * _brow_k), wline, true)
 		var n := int(110 * dens * clampf(_det, 0.4, 1.6))
 		for k in n:
 			hair_at.call(rng)

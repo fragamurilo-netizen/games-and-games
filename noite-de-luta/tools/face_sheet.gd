@@ -90,7 +90,7 @@ func _by_nation(px: int, cols: int, seed_base: int, fem: bool) -> void:
 			v.set_face(f.face_seed, f.eth, w.age_of(f), f.look)
 			if OS.get_environment("FS_DEBUG") != "":
 				var ff := FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look)
-				print("dbg ", f.short_name(), " eth=", f.eth, " cu=", f.look.get("cu", ""), " hs=", ff["style"], " hc=", ff["hair_i"], " bd=", ff["beard"], " hair=", ff["hair"].to_html(false))
+				print("dbg ", f.short_name(), " eth=", f.eth, " cu=", f.look.get("cu", ""), " hs=", ff["style"], " hc=", ff["hair_i"], " bd=", ff["beard"], " hair=", ff["hair"].to_html(false), " brow=", ff["brow_col"].to_html(false), " bb=", ff.get("brow_bold",0), " bt=", ff["brow_t"], " clean=", ff.get("brow_clean",0), " fill=", ff.get("brow_fill",0))
 			root.add_child(v)
 			var l := Label.new()
 			l.text = "%s %s\n%s" % [nat, f.short_name(), Styles.short(f.base)]
