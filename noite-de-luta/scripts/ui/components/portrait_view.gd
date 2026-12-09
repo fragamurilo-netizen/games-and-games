@@ -753,7 +753,7 @@ func _layer_front() -> void:
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
 		var ka := 0.125 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
-		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka, 0.06, 0.16))
+		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka * 1.2, 0.07, 0.2))
 	_age_lines()
 	_marks(rng)
 	# Barba (malha com densidade suave), depois os traços por cima
@@ -770,6 +770,10 @@ func _layer_front() -> void:
 	if lit_beard:
 		# Luz por malha por cima de pele, olhos, boca e da massa da barba: tudo no mesmo volume
 		FaceShade.paint(self)
+		if _s >= DETAIL_MIN:
+			# 1.28.4: poros e granulado também por cima da luz (embaixo dela a pele saía lisa de
+			# plástico nas partes claras do rosto)
+			_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.09 + 0.04 * float(f["aging"]))
 		_eyes_finish()
 		# 1.28.1: a luz clareava a sobrancelha escura até um cinza (parecia desenhada a lápis);
 		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
@@ -1908,6 +1912,8 @@ func _body_setup() -> void:
 	_ynb = _chin_y + s * (0.048 + 0.01 * build)
 	_ynotch = _chin_y + s * (0.088 + 0.01 * build)
 	_sw = s * (0.41 + 0.07 * build)
+	if bool(f.get("fem", false)):
+		_sw = maxf(_sw, s * 0.44) # ombro de atleta: a cabeça não fica grande em cima de ombro estreito
 	_ysp = _ynb + s * (0.085 - 0.02 * build)
 
 
@@ -4170,7 +4176,7 @@ func _neck_half() -> float:
 ## Até onde o pescoço chega perto da mandíbula: nos pesados e de trapézio alto ele quase a alcança.
 func _neck_cap() -> float:
 	if bool(_f.get("fem", false)):
-		return 0.92
+		return 1.0
 	return 0.92 + 0.12 * smoothstep(0.75, 0.98, float(_f.get("neck_w", 0.7))) + 0.16 * float(_f.get("trap", 0.0))
 
 
@@ -4256,7 +4262,7 @@ func _beard_detail(P: Dictionary, op: float) -> void:
 		kind = "long"
 	# Barba rala ou falhada: a textura de fios vira um véu bege sobre a pele; quase some
 	var thin_k := 1.0 - 0.8 * minf(1.0, _beard_patchiness(P) * 1.6)
-	_fiber_surface(m, 5 if kind in ["stubble", "short"] else (3 if kind == "curly" else 1), _bcol, 0.32 * thin_k, true)
+	_fiber_surface(m, 5 if kind in ["stubble", "short"] else (3 if kind == "curly" else 1), _bcol, 0.42 * thin_k, true)
 	var sparse := PackedFloat32Array()
 	var dense := PackedFloat32Array()
 	sparse.resize(cols.size())
@@ -4271,8 +4277,8 @@ func _beard_detail(P: Dictionary, op: float) -> void:
 	var a := "beard_%s_a" % kind
 	var b := "beard_%s_b" % kind
 	var density := BEARD_DENS * (1.45 if kind == "curly" else 1.15)
-	_detail(m, _planar_uvs(m[1], a, density, _detail_off(3)), a, 0.4 * thin_k, sparse)
-	_detail(m, _planar_uvs(m[1], b, density, _detail_off(4)), b, op * 0.4 * thin_k, dense)
+	_detail(m, _planar_uvs(m[1], a, density, _detail_off(3)), a, 0.5 * thin_k, sparse)
+	_detail(m, _planar_uvs(m[1], b, density, _detail_off(4)), b, op * 0.5 * thin_k, dense)
 
 
 ## Cor da barba num ponto da malha (densidade no alfa).
@@ -4702,9 +4708,9 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 	if _s >= DETAIL_MIN:
 		var tname := String({"str": "hair_str", "wavy": "hair_wavy", "curl": "hair_curl", "dots": "hair_buzz"}.get(tex, "hair_coil"))
 		var strength := float({"braid": 0.5, "braid_zig": 0.5, "waves": 0.6, "locs": 0.6}.get(tex, 1.0))
-		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.18)
+		_detail(cap, _strip_uvs(_cap_in, _cap_out, cap_layers, tname, 1), tname, strength * 0.3)
 	var fiber_tile: int = {"str": 0, "wavy": 1, "waves": 1, "curl": 2, "coil": 3, "braid": 4, "braid_zig": 4, "locs": 4, "dots": 5}.get(tex, 2)
-	_fiber_surface(cap, fiber_tile, hair, 0.24)
+	_fiber_surface(cap, fiber_tile, hair, 0.34) # 1.28.4: mais fio visível (o cabelo parecia pintado)
 	var nc := _cap_out.size()
 	_aa_edge(_cap_out, func(p: Vector2) -> Color:
 		var i := 0
@@ -5713,8 +5719,8 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 			_rim(lm, clean.size())
 			if _s >= DETAIL_MIN:
 				var ln_tex := "hair_ringlets" if curls else "hair_long"
-				_detail(lm, _planar_uvs(lm[1], ln_tex, DETAIL_DENS, _detail_off(6)), ln_tex, 0.22)
-				_fiber_surface(lm, 2 if curls else 1, hair, 0.3)
+				_detail(lm, _planar_uvs(lm[1], ln_tex, DETAIL_DENS, _detail_off(6)), ln_tex, 0.32)
+				_fiber_surface(lm, 2 if curls else 1, hair, 0.4)
 			# Mechas compartilham fluxo, mas diferem na curvatura e no afunilamento.
 			for strand_id in 34:
 				var u := lerpf(-width,width,(float(strand_id)+0.5)/34.0)

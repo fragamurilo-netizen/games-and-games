@@ -1790,13 +1790,16 @@ static func _morphology(f: Dictionary, seed_value: int, look: Dictionary) -> voi
 	f["lip_l"] = float(f["lip_l"]) * clampf(1.0 + g.call(0.12), 0.75, 1.3)
 	f["ear"] = float(f["ear"]) * clampf(1.0 + g.call(0.06), 0.88, 1.14)
 	# Cabeça em relação aos ombros: pesado tem cabeça menor no quadro (ombro e pescoço maiores)
-	f["head_k"] = clampf(1.0 - 0.05 * wt + g.call(0.035), 0.88, 1.08)
+	# (variação pequena: com ±7% saíam cabeçudos e cabeças miúdas lado a lado)
+	f["head_k"] = clampf(1.0 - 0.025 * wt + g.call(0.015), 0.96, 1.03)
 	if fem:
 		# Delas: rosto um pouco mais estreito, olho mais aberto e cabeça menor no quadro (o rosto
 		# largo de olho miúdo é o que dava o ar de "cabeçuda")
 		f["fw"] = float(f["fw"]) * 0.965
 		f["eye_h"] = float(f["eye_h"]) * 1.08
-		f["head_k"] = float(f["head_k"]) * 0.96
+		f["head_k"] = float(f["head_k"]) * 0.985
+		# Pescoço de atleta (o fino de antes fazia a cabeça parecer grande demais em cima dele)
+		f["neck_w"] = clampf(float(f["neck_w"]) + 0.06, 0.6, 0.7)
 		# Sobrancelha cheia da cor do cabelo (a fina e acinzentada parecia desenhada), queixo um
 		# pouco mais longo e menos bochecha: o rosto de boneca redondo é o que mais lia como "cabeçuda"
 		f["brow_bold"] = minf(float(f.get("brow_bold", 0.0)), 0.15)
@@ -1896,15 +1899,15 @@ const FEM_STYLE_W := [
 	# liso e ondulado (1.27: mais cabelo curto, undercut, franja e coque com laterais raspadas,
 	# como se vê nas lutadoras de verdade)
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.6, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.6,
-		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 3.0, 241: 1.5, 244: 1.2},
+		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 1.0, 241: 0.5, 244: 0.5},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
-		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 3.0, 241: 1.5, 244: 1.2},
+		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
-		212: 1.5, 57: 1.0, 5: 1.0, 240: 2.0, 241: 1.0, 244: 0.8},
+		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
-		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 1.8, 242: 1.0, 244: 0.8},
+		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]
