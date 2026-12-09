@@ -53,12 +53,26 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if w.rank_of(f) == 0:
 			sub.add_theme_color_override(&"font_color", UIColors.GOLD)
-		if wid == f.id:
-			n.add_theme_color_override(&"font_color", UIColors.GREEN)
-		elif wid >= 0:
+		if wid >= 0 and wid != f.id:
 			n.add_theme_color_override(&"font_color", UIColors.MUTED)
-		tv.add_child(n)
+		# O nome com a bandeira, como nas fichas de evento dos sites.
+		var nr := UIKit.hbox(6)
+		var fl := UIKit.flag(f.nation, 22)
+		fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if i == 1:
+			nr.add_child(n)
+			nr.add_child(fl)
+		else:
+			nr.add_child(fl)
+			nr.add_child(n)
+		tv.add_child(nr)
 		tv.add_child(sub)
+		if wid == f.id:
+			var tg := AthleteKit.result_tag("V")
+			if i == 1:
+				tg.size_flags_horizontal = Control.SIZE_SHRINK_END
+			tv.add_child(tg)
 		if i == 1:
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -77,12 +91,19 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 			h.add_child(vs)
 	v.add_child(h)
 	if with_result and b.status == "feita":
-		var rt := FightKit.result_text(b)
-		if wid >= 0:
-			rt = "%s venceu: %s" % [w.fighter(wid).short_name(), rt.substr(0, 1).to_lower() + rt.substr(1)]
-		if String(b.result.get("method", "")) == "DEC":
-			rt += " (%s)" % FightKit.cards_text(b)
-		v.add_child(UIKit.label(rt, "Small", true))
+		# Round · tempo · método, e os cartões dos juízes quando foi para a decisão.
+		var m := String(b.result.get("method", ""))
+		var how := AthleteKit.method_text(String(b.result.get("detail", "")), m)
+		if wid < 0:
+			how = "Empate" + ((" (%s)" % String(b.result.get("detail", ""))) if String(b.result.get("detail", "")) not in ["", "empate"] else "")
+		var rnd := int(b.result.get("round", b.rounds))
+		var tm := float(b.result.get("time", 300.0))
+		if m in ["DEC", "EMP"] or wid < 0:
+			rnd = b.rounds
+			tm = 300.0
+		v.add_child(AthleteKit.rtm(rnd, tm, how))
+		if m == "DEC" or (wid < 0 and not (b.result.get("cards", []) as Array).is_empty()):
+			v.add_child(UIKit.label("Juízes: %s" % FightKit.cards_text(b), "Small", true))
 	var row := UIKit.tap_row(v, cb)
 	return row
 

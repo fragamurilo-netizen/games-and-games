@@ -1,0 +1,242 @@
+class_name AthleteKit
+extends RefCounted
+## Peças da página de atleta no padrão dos sites das ligas grandes: os três números grandes do
+## topo (nocaute, finalização, 1º round), o bloco de estatísticas (precisão com barra, médias por
+## minuto em quadros, vitórias por método), a etiqueta do resultado e a faixa round · tempo ·
+## método das lutas.
+
+
+## Fundo dos quadros de número: a superfície da tela com um fio em volta.
+static func _tile_box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.SURFACE_2
+	sb.border_color = UIColors.LINE
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	return sb
+
+
+## Vitórias no 1º round (nocaute ou finalização), das lutas do jogo e das de antes.
+static func first_round_wins(w: GameWorld, f: Fighter) -> int:
+	var n := 0
+	for src: Array in [f.history, PastFights.of(w, f)]:
+		for h: Dictionary in src:
+			if String(h.get("res", "")) == "V" and not String(h.get("method", "")) in ["DEC", "EMP", "SR"] and int(h.get("round", 9)) == 1:
+				n += 1
+	return n
+
+
+## Os três números grandes do topo da página, separados por fios.
+static func counters(w: GameWorld, f: Fighter) -> HBoxContainer:
+	var r := f.record
+	var items := [
+		[int(r["ko_w"]), "Vitórias por nocaute"],
+		[int(r["sub_w"]), "Vitórias por finalização"],
+		[first_round_wins(w, f), "Vitórias no 1º round"],
+	]
+	var h := UIKit.hbox(0)
+	for i in items.size():
+		if i > 0:
+			var sep := ColorRect.new()
+			sep.color = UIColors.LINE
+			sep.custom_minimum_size = Vector2(1, 0)
+			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(sep)
+		var v := UIKit.vbox(0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var n := UIKit.label(str(int(items[i][0])), "Big")
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		var c := UIKit.label(String(items[i][1]), "Caps", true)
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(c)
+		h.add_child(v)
+	return h
+
+
+## Etiqueta cheia do resultado: VITÓRIA verde, DERROTA vermelha, EMPATE cinza.
+static func result_tag(res: String) -> PanelContainer:
+	var txt := "Vitória"
+	var col := UIColors.L_GREEN
+	match res:
+		"D":
+			txt = "Derrota"
+			col = UIColors.L_LOSS
+		"E":
+			txt = "Empate"
+			col = UIColors.L_DIM
+		"NC", "SR":
+			txt = "Sem resultado"
+			col = UIColors.L_DIM
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := UIKit.label(txt, "Chip")
+	l.uppercase = true
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	l.add_theme_font_size_override(&"font_size", 17)
+	p.add_child(l)
+	return p
+
+
+## Faixa de três colunas: ROUND · TEMPO · MÉTODO (como acabou a luta).
+static func rtm(rnd: int, time_s: float, method_text: String) -> HBoxContainer:
+	var h := UIKit.hbox(UITokens.S3)
+	var cols := [["Round", str(maxi(1, rnd)), false], ["Tempo", Fmt.elapsed(time_s), false], ["Método", method_text, true]]
+	for c: Array in cols:
+		var v := UIKit.vbox(0)
+		if bool(c[2]):
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			v.custom_minimum_size.x = 76
+		v.add_child(UIKit.label(String(c[0]), "Caps"))
+		var val := UIKit.label(String(c[1]), "Small", bool(c[2]))
+		val.add_theme_color_override(&"font_color", UIColors.TEXT)
+		v.add_child(val)
+		h.add_child(v)
+	return h
+
+
+## Como acabou, com a primeira letra maiúscula ("Nocaute (cruzado)", "Decisão unânime").
+static func method_text(detail: String, method: String) -> String:
+	var how := detail if detail != "" else method
+	if how == "":
+		return ""
+	return how.substr(0, 1).to_upper() + how.substr(1)
+
+
+## A faixa de uma luta do histórico (a de decisão vai até o fim do último round).
+static func rtm_hist(hst: Dictionary, rounds_default: int = 3) -> HBoxContainer:
+	var m := String(hst.get("method", ""))
+	var rnd := int(hst.get("round", rounds_default))
+	var t := float(hst.get("time", 300.0))
+	if m in ["DEC", "EMP"]:
+		t = 300.0
+	return rtm(rnd, t, method_text(String(hst.get("detail", "")), m))
+
+
+## Um quadro de número: o valor grande, o que ele mede e, embaixo, a média da categoria.
+static func num_tile(value: String, caption: String, foot: String = "", value_color: Color = Color(0, 0, 0, 0)) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override(&"panel", _tile_box())
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UIKit.vbox(0)
+	var n := UIKit.label(value, "Big")
+	if value_color.a > 0.0:
+		n.add_theme_color_override(&"font_color", UIColors.ink(value_color))
+	v.add_child(n)
+	var c := UIKit.label(caption, "Caps", true)
+	v.add_child(c)
+	if foot != "":
+		v.add_child(UIKit.label(foot, "Small", true))
+	p.add_child(v)
+	return p
+
+
+## Precisão: o percentual grande, a barra e as duas contas embaixo ("Conectados 482 · Desferidos 1.022").
+static func accuracy_block(title: String, pct: float, a_cap: String, a_val: int, b_cap: String, b_val: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override(&"panel", _tile_box())
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UIKit.vbox(6)
+	v.add_child(UIKit.kicker(title, UIColors.ACCENT))
+	var n := UIKit.label(Fmt.percent(pct), "Big")
+	v.add_child(n)
+	v.add_child(UIKit.bar(clampf(pct, 0.0, 1.0) * 100.0, 100.0, UIColors.ACCENT, 8))
+	var h := UIKit.hbox(UITokens.S3)
+	for it: Array in [[a_cap, a_val], [b_cap, b_val]]:
+		var col := UIKit.vbox(0)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(UIKit.label(String(it[0]), "Caps"))
+		col.add_child(UIKit.label(Fmt.thousands(int(it[1])), "H3"))
+		h.add_child(col)
+	v.add_child(h)
+	p.add_child(v)
+	return p
+
+
+## Uma linha de método: nome, barra e "6 (40%)".
+static func method_row(caption: String, n: int, total: int, color: Color) -> VBoxContainer:
+	var v := UIKit.vbox(4)
+	var h := UIKit.hbox(8)
+	var c := UIKit.label(caption, "H3")
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(c)
+	var pct := float(n) / float(maxi(1, total))
+	h.add_child(UIKit.label("%d (%s)" % [n, Fmt.percent(pct)], "H3"))
+	v.add_child(h)
+	v.add_child(UIKit.bar(pct * 100.0, 100.0, color, 8))
+	return v
+
+
+## O bloco "Estatísticas" da página do atleta.
+static func stats_card(w: GameWorld, f: Fighter) -> Control:
+	var card := UIKit.card("Card", UITokens.S2)
+	card.add_child(UIKit.label("Estatísticas", "Section"))
+	var r := CareerStats.rates(f)
+	if int(r["n"]) <= 0:
+		card.add_child(UIKit.label("Sem lutas contadas ainda.", "Muted", true))
+		return UIKit.card_panel(card)
+	var st := CareerStats.ensure(f)
+	var d := CareerStats.division_rates(w, f.division)
+	var acc := UIKit.vbox(UITokens.S2)
+	acc.add_child(accuracy_block("Precisão de golpes", float(r["acc"]), "Conectados", int(st["sl"]), "Desferidos", int(st["sa"])))
+	acc.add_child(accuracy_block("Precisão de quedas", float(r["tdacc"]), "Aplicadas", int(st["td"]), "Tentadas", int(st["ta"])))
+	card.add_child(acc)
+	# [chave, rótulo, formato, sentido] (1 = mais é melhor, -1 = menos é melhor, 0 = neutro)
+	var tiles := [
+		["slpm", "Golpes certos por minuto", "dec", 1], ["sapm", "Golpes sofridos por minuto", "dec", -1],
+		["td15", "Quedas a cada 15 min", "dec", 1], ["sub15", "Finalizações tentadas a cada 15 min", "dec", 1],
+		["def", "Defesa de golpes", "pct", 1], ["tddef", "Defesa de quedas", "pct", 1],
+		["kd", "Knockdowns por luta", "dec", 1], ["ctrl15", "Controle a cada 15 min", "time", 1],
+		["avg_t", "Tempo médio de luta", "time", 0], ["n", "Lutas contadas", "int", 0],
+	]
+	var fmt := func(v: float, kind: String) -> String:
+		match kind:
+			"pct":
+				return Fmt.percent(v)
+			"time":
+				return Fmt.elapsed(v)
+			"int":
+				return str(int(v))
+		return Fmt.dec(v, 2)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", UITokens.S2)
+	grid.add_theme_constant_override(&"v_separation", UITokens.S2)
+	for it: Array in tiles:
+		var k := String(it[0])
+		var mine := float(r[k])
+		var foot := ""
+		var col := Color(0, 0, 0, 0)
+		if d.has(k) and String(it[2]) != "int":
+			var avg := float(d[k])
+			foot = "Média %s" % fmt.call(avg, String(it[2]))
+			var rel := (mine - avg) / maxf(0.05, absf(avg))
+			if int(it[3]) != 0 and absf(rel) >= 0.1:
+				col = UIColors.GREEN if rel * int(it[3]) > 0.0 else UIColors.RED
+		grid.add_child(num_tile(fmt.call(mine, String(it[2])), String(it[1]), foot, col))
+	card.add_child(grid)
+	# Vitórias por método.
+	var rec := f.record
+	var wins := int(rec["w"])
+	if wins > 0:
+		card.add_child(UIKit.gap(UITokens.S1))
+		card.add_child(UIKit.kicker("Vitórias por método", UIColors.ACCENT))
+		card.add_child(method_row("Nocaute", int(rec["ko_w"]), wins, UIColors.ACCENT))
+		card.add_child(method_row("Finalização", int(rec["sub_w"]), wins, UIColors.TEXT))
+		card.add_child(method_row("Decisão", int(rec["dec_w"]), wins, UIColors.DIM))
+	return UIKit.card_panel(card)

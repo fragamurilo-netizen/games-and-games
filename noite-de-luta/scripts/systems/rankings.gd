@@ -6,6 +6,30 @@ extends RefCounted
 ## o resto, nos eventos regionais (0).
 
 
+## Quantos do topo entram na comparação com a semana anterior.
+const PREV_TOP := 20
+## Movimento de quem não estava no topo da semana anterior.
+const MOVE_NEW := 999
+
+
+## Quanto ele andou no ranking desde a semana anterior: positivo subiu, negativo desceu,
+## MOVE_NEW entrou agora, 0 parado (ou sem base para comparar).
+static func move(w: GameWorld, f: Fighter) -> int:
+	if f == null or not w.rank_prev.has(f.division):
+		return 0
+	var now := w.rank_of(f)
+	if now < 1 or now > 15:
+		return 0
+	var prev: Array = w.rank_prev[f.division]
+	if prev.is_empty():
+		return 0
+	var i := prev.find(f.id)
+	if i < 0:
+		# O campeão que perdeu o cinturão volta ao ranking: não é "novo".
+		return 0 if f.titles_won > 0 else MOVE_NEW
+	return (i + 1) - now
+
+
 static func score(w: GameWorld, f: Fighter) -> float:
 	var sc := f.rating
 	var idle := w.week - f.last_fight_week
@@ -16,6 +40,12 @@ static func score(w: GameWorld, f: Fighter) -> float:
 
 
 static func rebuild(w: GameWorld) -> void:
+	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
+	if w.week != w.rank_week:
+		w.rank_week = w.week
+		w.rank_prev = {}
+		for div: String in w.rankings:
+			w.rank_prev[div] = (w.rankings[div] as Array).slice(0, PREV_TOP)
 	var by_div := {}
 	# O elenco do UFC vem antes no ranking: quem tem contrato está na frente da fila de fora.
 	var roster := Promotions.ready(w)

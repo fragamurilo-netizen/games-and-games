@@ -69,6 +69,10 @@ Conforme a área:
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
 - Telas: `tools/design_shots.gd` com `--runner=<algum>_shots_runner` grava capturas 390x844.
+  Celular deitado: `--resolution 1688x780`; tablet: `1600x1000` ou `1000x1600` com `--tablet`
+  (`page_shots_runner` também aceita `--pages=N`). Toda tela nova precisa funcionar nos três.
+- Página de atleta (`AthleteKit`) e ranking com movimento (`Rankings.move`,
+  `tools/rank_move_probe.gd`): o estilo vem das páginas de atleta e de ranking dos sites de liga.
 - Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
   sempre com valor padrão no `from_dict`).
 

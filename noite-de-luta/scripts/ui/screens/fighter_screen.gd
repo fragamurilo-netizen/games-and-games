@@ -101,7 +101,7 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	home.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nat.add_child(home)
 	v.add_child(nat)
-	var rec := UIKit.label(FightKit.record_detail(f), "H3")
+	var rec := UIKit.label(("%s (V-D-E)" % f.record_text()) if f.is_pro() else FightKit.record_detail(f), "H3")
 	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(rec)
 	var t := w.team(f.team_id)
@@ -113,6 +113,9 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 		(n as Label).add_theme_constant_override(&"outline_size", 8)
 	stage.add_child(v)
 	card.add_child(stage)
+	# Os três números grandes do topo da página de atleta: nocaute, finalização, 1º round.
+	if f.is_pro() and int(f.record["w"]) > 0:
+		card.add_child(AthleteKit.counters(w, f))
 	var rk := UIKit.hbox(12)
 	var r := UIKit.label(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Eyebrow")
 	r.uppercase = true
@@ -485,9 +488,6 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	g.add_child(UIKit.stat_tile(str(int(r["l"])), "Derrotas", UIColors.RED))
 	g.add_child(UIKit.stat_tile(str(int(r["d"])), "Empates"))
 	sum.add_child(g)
-	sum.add_child(UIKit.kv("Vitórias por nocaute", str(int(r["ko_w"]))))
-	sum.add_child(UIKit.kv("Vitórias por finalização", str(int(r["sub_w"]))))
-	sum.add_child(UIKit.kv("Vitórias por decisão", str(int(r["dec_w"]))))
 	sum.add_child(UIKit.kv("Cartel amador", "%d-%d" % [int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))]))
 	if f.titles_won > 0:
 		sum.add_child(UIKit.kv("Cinturões", "%d (%d defesas)" % [f.titles_won, f.title_defenses], UIColors.GOLD))
@@ -503,13 +503,16 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if bonds != null:
 		c.add_child(bonds)
 	c.add_child(_fights_block(w, f))
+	if f.is_pro():
+		c.add_child(AthleteKit.stats_card(w, f))
 	c.add_child(_evolution_card(w, f))
 	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f), CareerKit.past_rivals_card(w, f), CareerKit.teams_card(w, f)]:
 		if x != null:
 			c.add_child(x)
 	if f.is_pro():
 		c.add_child(_marks_card(w, f))
-		c.add_child(_numbers_card(w, f))
+	# Tablet e celular deitado: os cartões da carreira em duas colunas, como na ficha.
+	columnize(c, 2, 2)
 
 
 ## Os laços: equipe e treinador, família no MMA, companheiros e conterrâneos. Cada nome abre a ficha.
@@ -616,38 +619,42 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 
 
 func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
-	var h := UIKit.hbox(UITokens.S2)
+	# Linha do histórico no padrão das páginas de atleta: a etiqueta do resultado, o adversário,
+	# o evento e a data, e a faixa round · tempo · método.
+	var v := UIKit.vbox(6)
 	var res := String(hst["res"])
-	var rl := UIKit.label(res, "Section")
-	rl.custom_minimum_size.x = 40
-	rl.add_theme_color_override(&"font_color", UIColors.ink(UIColors.result_color(res)))
-	h.add_child(rl)
-	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIKit.hbox(UITokens.S2)
+	top.add_child(AthleteKit.result_tag(res))
+	if bool(hst.get("title", false)):
+		top.add_child(UIKit.kicker("Cinturão", UIColors.ACCENT))
+	var when := UIKit.label(GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, "), "Small")
+	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(when)
+	v.add_child(top)
 	var who := "contra " + String(hst["opp_name"])
 	if hst.has("opp_rec"):
 		who += " (%s)" % String(hst["opp_rec"])
-	var t := UIKit.label(("Cinturão · " if bool(hst.get("title", false)) else "") + who, "H3")
+	var t := UIKit.label(who, "H3")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(t)
-	var how := String(hst.get("detail", ""))
-	if not String(hst["method"]) in ["DEC", "EMP"]:
-		how += ", %dº round" % int(hst.get("round", 1))
-	# Quebra em duas linhas quando não cabe: aqui o detalhe vale mais do que a altura da linha.
-	var sub := UIKit.label("%s · %s · %s" % [how, String(hst.get("event", "")), GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
-	v.add_child(sub)
+	var ev := String(hst.get("event", ""))
+	if ev != "":
+		var el := UIKit.label(ev, "Small")
+		el.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(el)
+	v.add_child(AthleteKit.rtm_hist(hst))
 	# Os números dele naquela luta.
 	var nums := CareerStats.bout_line(hst)
 	if nums != "":
 		v.add_child(UIKit.label(nums, "Caps", true))
-	h.add_child(v)
 	var oid := int(hst["opp"])
 	if oid < 0 or w.fighter(oid) == null:
 		var pc := PanelContainer.new()
 		pc.theme_type_variation = "RowPanel"
-		pc.add_child(h)
+		pc.add_child(v)
 		return pc
-	return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": oid}))
+	return UIKit.tap_row(v, func(): UIManager.push("fighter", {"id": oid}))
 
 
 ## Evolução: o nível pela idade, com as lutas do jogo, o auge e o teto que o olheiro enxerga, e
@@ -705,42 +712,6 @@ func _evolution_card(w: GameWorld, f: Fighter) -> Control:
 
 
 ## Números da carreira, no padrão das estatísticas do MMA, ao lado da média da categoria.
-func _numbers_card(w: GameWorld, f: Fighter) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.label("Números da carreira", "Section"))
-	var r := CareerStats.rates(f)
-	if int(r["n"]) <= 0:
-		card.add_child(UIKit.label("Sem lutas contadas ainda.", "Muted", true))
-		return UIKit.card_panel(card)
-	var d := CareerStats.division_rates(w, f.division)
-	card.add_child(UIKit.label("Em %s. Ao lado, a média dos %s." % [Fmt.plural(int(r["n"]), "luta", "lutas"), Matchmaker.division_name(f.division, true)], "Small", true))
-	# [chave, rótulo, formato, sentido] (sentido: 1 = mais é melhor, -1 = menos é melhor, 0 = neutro)
-	var rows := [
-		["slpm", "Golpes certos por minuto", "dec", 1], ["acc", "Precisão dos golpes", "pct", 1],
-		["sapm", "Golpes sofridos por minuto", "dec", -1], ["def", "Defesa de golpes", "pct", 1],
-		["td15", "Quedas a cada 15 min", "dec", 1], ["tdacc", "Precisão de quedas", "pct", 1],
-		["tddef", "Defesa de quedas", "pct", 1], ["sub15", "Finalizações tentadas/15 min", "dec", 1],
-		["kd", "Knockdowns por luta", "dec", 1], ["ctrl15", "Controle a cada 15 min", "time", 1],
-		["avg_t", "Tempo médio de luta", "time", 0],
-	]
-	var fmt := func(v: float, kind: String) -> String:
-		if kind == "pct":
-			return Fmt.percent(v)
-		if kind == "time":
-			return Fmt.elapsed(v)
-		return Fmt.dec(v, 2)
-	for it: Array in rows:
-		var k := String(it[0])
-		var mine := float(r[k])
-		var avg := float(d.get(k, mine))
-		var col := UIColors.TEXT
-		var rel := (mine - avg) / maxf(0.05, absf(avg))
-		if int(it[3]) != 0 and absf(rel) >= 0.1:
-			col = UIColors.GREEN if rel * int(it[3]) > 0.0 else UIColors.RED
-		card.add_child(UIKit.kv(String(it[1]), "%s · média %s" % [fmt.call(mine, String(it[2])), fmt.call(avg, String(it[2]))], col))
-	return UIKit.card_panel(card)
-
-
 ## Marcos: os que chegaram no jogo (com data), o que ele já trazia e os próximos ao alcance.
 func _marks_card(w: GameWorld, f: Fighter) -> Control:
 	CareerStats.ensure_marks(w, f)

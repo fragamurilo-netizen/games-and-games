@@ -1,5 +1,21 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 58 de 09/12/2026 — Noite de Luta 1.46.0 (versionCode 77): página de atleta, rankings com movimento, resultados como nos sites, muito mais falas, e tudo junto
+
+**Pedido do dono** (depois da 1.38.0): "pode subir e analisar como podemos deixar ainda mais proximo do site e refinado e mais falas ok? muito mais" e "Tudo adaptado a celular e se virar a tela a tablet ok?". O PR 96 foi mesclado na main (be988cbd). Esta versão junta também a 1.45.0 dos retratos (tatuagens, cortes e barbas, PR 100), que já traz a 1.43.0 (ring girls, com os retratos da 1.39.0, PR 98) e a 1.44.0 (gerador de lutadores, PR 99), para o dono ter tudo num APK só.
+
+**Comparação com o site** (só referência de estilo, nada de marca ou arte dele): a página de atleta tem os três números grandes, o cartel "V-D-E", precisão com barra e contas, médias por minuto em quadros e vitórias por método; o ranking numera em coluna e mostra "Subiu N / Desceu N / NR"; a página do evento traz bandeira, etiqueta de vitória e round · tempo · método.
+
+**Página do lutador** (`AthleteKit`, `scripts/ui/athlete_kit.gd`): `counters` no topo da ficha (nocaute, finalização, vitórias no 1º round, contadas no histórico e em `PastFights`), `stats_card` na Carreira no lugar dos "Números da carreira" (precisão de golpes e de quedas com barra, dez quadros com a média da categoria embaixo e verde/vermelho quando passa de 10%, vitórias por método em barras), `result_tag` e `rtm`/`rtm_hist` nas lutas do histórico. A Carreira agora usa `columnize` como a Ficha (duas colunas no tablet e no celular deitado).
+
+**Rankings**: `GameWorld.rank_prev` guarda o top 20 de cada categoria na primeira reconstrução de cada semana (`rank_week`, save `rprev`/`rweek`, padrão vazio); `Rankings.move` dá a diferença (`MOVE_NEW` para quem entrou no top 15; ex-campeão volta sem "Novo"). A lista mostra a posição grande à esquerda (`FightKit.fighter_row(..., lead)`) e o movimento à direita. `tools/rank_move_probe.gd -- --weeks=8` conta quem subiu, desceu e entrou.
+
+**Resultados** (`OrgKit.bout_row`, usado nos resultados e na noite): bandeira ao lado do nome, etiqueta VITÓRIA no vencedor, faixa round · tempo · método e os cartões dos juízes.
+
+**Falas** (`Press`): as listas de contexto agora se somam (todas as que valem entram no sorteio) em vez de uma só por prioridade. Novos contextos: revanche (venceu ou perdeu a anterior), adversário em sequência de vitórias, jovem, luta principal, campeão, luta em casa. O adversário ganhou falas pelo momento dele (`OPP_STREAK`, `OPP_AFTER_LOSS`, `OPP_HOME`, `OPP_VET`, `OPP_YOUNG`, `OPP_MAIN`), as manchetes da coletiva variam (`NEWS_*`) e a entrevista no octógono sorteia entre 4 e 8 falas por escolha (`TALK_*`). `{o|a}` concorda com o gênero de quem fala (`Press._say`). Em 4 temporadas de `press_probe`: 335 respostas e entrevistas diferentes e 60 falas de adversário, nenhuma com marca sobrando. Texto novo só em português, como o dono pediu.
+
+**Verificação.** `check_scripts`, `world_sim` 52 semanas, `press_probe --years=4`, `rank_move_probe`; capturas `page_shots_runner` (agora com `--tablet` e `--pages=N`) em 780x1688, 720x1280, 1688x780 (celular deitado), 1600x1000 e 1000x1600 com `--tablet`, no claro e com `--escuro`.
+
 ## Rodada 57 de 09/12/2026 — Noite de Luta 1.45.0 (versionCode 76): tatuagens de estúdio, cortes e barbas do UFC
 
 **Pedido do dono.** "Melhorar MUITO o 2d também ok? E cabelos e barbas novos e mais usados com base nos lutadores do UFC de vdd" e "Mais tatuagens e tatuagens mais realistas também". Feito sobre a 1.43.0 (rodada 55) e a 1.44.0 (rodada 56), com a main 1.38.0; `Portraits.VERSION` 26.
