@@ -45,12 +45,15 @@ static func of(f: Fighter) -> Array:
 	for t: Array in LIST:
 		var v := f.a(String(t[1]))
 		var gap := (mean - v - WEAK_GAP) if bool(t[2]) else (v - mean - STRONG_GAP)
-		if gap > 0.0:
-			rows.append([String(t[0]), gap])
+		rows.append([String(t[0]), gap])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]) or (float(a[1]) == float(b[1]) and String(a[0]) < String(b[0])))
 	var out: Array = []
 	for r: Array in rows.slice(0, MAX):
-		out.append(String(r[0]))
+		if float(r[1]) > 0.0:
+			out.append(String(r[0]))
+	# Até o lutador mais completo tem um jeito: a tendência mais marcada dele, mesmo que leve.
+	if out.is_empty() and not rows.is_empty():
+		out.append(String(rows[0][0]))
 	return out
 
 
@@ -121,7 +124,7 @@ static func gain(id: String) -> Array:
 		"power":
 			return [{"defesa": 6.0}, {}]
 		"subs":
-			return [{"def_finalizacao": 8.0}, {}]
+			return [{"def_finalizacao": 4.0}, {}]
 		"kicks":
 			return [{"clinch": 4.0, "defesa": 3.0}, {}]
 		"wrestle":

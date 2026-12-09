@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) e ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar)
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar) e leitura do adversário
 
 **Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
 
@@ -26,14 +26,22 @@
 - `tools/rhythm_probe.gd` (empresário ativo, 104 semanas, até seis lutadores): pendências novas por semana caíram de 3,0 para 2,0. O Adiantar para em 86% das semanas (era 98%), quase sempre por luta da casa (45), temporada (16) ou algo no fim do prazo (25). O que sobra é proposta: 106 em dois anos, assunto da próxima etapa (propostas com dilema).
 - `tools/ritmo_shots_runner.gd` grava a caixa, a folha do Adiantar e o cartão do porquê.
 
-**Texto novo** nos seis idiomas (19 chaves da base segura e 33 do ritmo). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+**Leitura do adversário** (primeira parte da etapa de decisões; `scripts/systems/fight_tells.gd`, classe `FightTells`). Antes, aceitar o plano do técnico já ficava perto do melhor possível. Agora cada lutador tem até três tendências tiradas dos atributos dele, comparados à média dele mesmo (`of`): o ponto fraco bem abaixo da média ("Cansa no fim da luta", "Defende mal a queda", "Queixo duvidoso", "Sofre no clinch"...) e a arma bem acima ("Mão pesada", "Derruba bem"...). Até o lutador mais completo tem a tendência mais marcada dele.
+- O plano que responde a uma tendência (`answered`: ritmo alto contra quem cansa, levar ao chão contra quem defende mal a queda, postura cautelosa ou distância longa contra a mão pesada...) ganha um pouco no atributo da resposta (`gain`) e +4 em todos os atributos menos o queixo (`general`), somados em `FightEngine._at` por `tell_mods`. O motor recalcula a cada round e a cada troca de plano.
+- O plano do técnico (`coach_plan`, usado em `Career.engine_for` para os dois córneres e como padrão na noite da luta) responde a cada tendência com chance pela qualidade do técnico (`staff_quality("striking")`; a das equipes da CPU vem da reputação). Sem sorteio: a mesma luta tem sempre a mesma sugestão.
+- Noite da luta (`fight_plan_screen.gd`): cartão "Leitura de <adversário>" com as tendências que o jogador enxerga (`known`: uma sempre, duas com olheiro de 25+, três com 55+) e a dica de cada uma; fica verde a que o plano atual já explora. "Plano do técnico" volta ao `coach_plan`.
+- O porquê do resultado ganhou "<tendência>: o plano explorou isso." e "<tendência>: o outro córner explorou isso.".
+- Calibragem (`tools/plan_read_probe.gd`, 200 pares do mesmo nível, 6 sementes): plano sugerido 47,5%, técnico fraco 50%, médio 52%, bom 56%, quem responde a tudo 64%, plano oposto 30% (alvo do estudo: 65% e 53%). `world_sim` 52 semanas: KO e TKO 31%, finalização 16%, decisão 52% (antes 27%, 17% e 54%). A impressão digital do mundo mudou de propósito (`tests/mundo_26sem.txt`).
 
-**Verificação.** `check_scripts` 280 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. A impressão digital do mundo não mudou (o camp padrão novo só vale quando a caixa de entrada roda, na interface). Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo e 27 da leitura do adversário). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 282 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
 2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
-3. Próximas etapas do roteiro: plano de luta como leitura do adversário (o olheiro revela tendências e o plano que responde a elas vale mais), propostas com dilema e contraproposta (menos propostas, cada uma com a chance estimada), Início de uma dobra; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+3. Próximas etapas do roteiro: propostas com dilema e contraproposta (menos propostas, cada uma com a chance estimada), Início de uma dobra; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+4. A leitura do adversário ainda não aparece no intervalo da luta (o editor de plano do intervalo não mostra as tendências) nem na ficha do adversário.
 
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo
 

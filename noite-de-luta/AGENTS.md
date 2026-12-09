@@ -72,6 +72,8 @@ Conforme a área:
   quem assina (hoje perto de 4). Ritmo: `tools/rhythm_probe.gd` conta as pendências novas por
   semana e por que o Adiantar para (a regra mora em `Inbox.interrupts` e `DashKit.needs_player`).
 - "Por que ganhou ou perdeu": `FightReading` (`tools/fight_reading_probe.gd` mostra as frases).
+- Plano e leitura do adversário: `FightTells`; mexeu no peso das respostas ou no motor? Rode
+  `tools/plan_read_probe.gd` (alvo: quem responde a tudo perto de 65%, técnico médio perto de 53%).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

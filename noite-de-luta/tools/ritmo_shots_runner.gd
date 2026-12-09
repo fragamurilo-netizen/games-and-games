@@ -1,6 +1,6 @@
 extends Node
-## Capturas do ritmo: o "por que ganhou ou perdeu" no resultado, a folha de resumo do Adiantar e
-## a caixa de entrada com o camp e o lutador livre como aviso.
+## Capturas do ritmo e das decisões: a noite da luta com a leitura do adversário, o "por que ganhou
+## ou perdeu" no resultado, a folha de resumo do Adiantar e a caixa de entrada.
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=ritmo_shots_runner --out=DIR
 
 var out_dir := "user://shots"
@@ -53,6 +53,14 @@ func _run() -> void:
 	GameManager.start_career(w)
 	await _frames(10)
 	_advance(w, 3)
+	# A noite da luta com a leitura do adversário (a primeira luta marcada da equipe).
+	for b: Bout in w.bouts.values():
+		if b.status == "marcada" and (w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b))):
+			UIManager.push("fight_plan", {"bout": b.id})
+			await _shot("00-noite-leitura")
+			UIManager.back()
+			await _frames(4)
+			break
 	UIManager.push("inbox")
 	await _shot("01-caixa-avisos")
 	UIManager.back()
