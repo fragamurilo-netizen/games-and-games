@@ -55,6 +55,16 @@ func refresh() -> void:
 		card.add_child(UIKit.colored("A liga sinalizou a próxima disputa de cinturão para %s. Aceitar esta luta tira a vez %s." % [f.short_name(), "dela" if f.is_female() else "dele"], UIColors.GOLD, "Small", true))
 	c.add_child(UIKit.card_panel(card))
 	c.add_child(EventKit.thermometer(Hype.pair(w, f, opp, title, interim, ev.nation), "Hype da luta", "Luta quente paga melhor e dá força para negociar.", true, 5))
+	var stake := UIKit.card("Card", UITokens.S1)
+	var path := String(o.get("path", ""))
+	stake.add_child(UIKit.label("Em jogo" if path == "" else OfferRead.path_name(path), "Section"))
+	for r: Array in OfferRead.rows(w, o):
+		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder"]:
+			stake.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
+	var lot := OfferRead.siblings(w, o)
+	if lot.size() >= 2:
+		stake.add_child(UIKit.colored("Um de %d caminhos: aceitar este recusa os outros." % lot.size(), UIColors.MUTED, "Small", true))
+	c.add_child(UIKit.card_panel(stake))
 	var money := UIKit.card("Card", UITokens.S1)
 	money.add_child(UIKit.label("Bolsa", "Section"))
 	var cut := float(f.contract.get("cut", 0.2))

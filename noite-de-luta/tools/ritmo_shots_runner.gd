@@ -1,6 +1,7 @@
 extends Node
 ## Capturas do ritmo e das decisões: a noite da luta com a leitura do adversário, o "por que ganhou
-## ou perdeu" no resultado, a folha de resumo do Adiantar e a caixa de entrada.
+## ou perdeu" no resultado, a folha de resumo do Adiantar, a caixa de entrada e os caminhos de luta
+## (um lote de propostas lado a lado).
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=ritmo_shots_runner --out=DIR
 
 var out_dir := "user://shots"
@@ -84,6 +85,36 @@ func _run() -> void:
 			UIManager.back()
 			await _frames(4)
 			shown += 1
+	# Caminhos de luta: espera um lote de propostas (sem aceitar) e mostra a caixa, a comparação e
+	# uma proposta com o que está em jogo.
+	var sid := -1
+	for i in 16:
+		for o: Dictionary in w.offers:
+			if OfferRead.siblings(w, o).size() >= 2:
+				sid = OfferRead.set_of(o)
+		if sid >= 0:
+			break
+		for o: Dictionary in w.offers.duplicate():
+			if w.offers.has(o) and OfferRead.set_of(o) < 0:
+				Matchmaker.accept_offer(w, o)
+		Career.advance_week(w, true)
+	if sid >= 0:
+		Inbox.scan(w)
+		UIManager.goto("hub")
+		await _frames(8)
+		UIManager.push("inbox")
+		await _shot("05-caixa-caminhos")
+		UIManager.back()
+		await _frames(4)
+		UIManager.push("offer_set", {"set": sid})
+		await _shot("06-caminhos")
+		var s := UIManager.current()
+		s.scroll().scroll_vertical = 700
+		await _shot("07-caminhos-fim")
+		UIManager.push("offer", {"id": int((OfferRead.of_set(w, sid)[0] as Dictionary)["id"])})
+		await _shot("08-proposta-em-jogo")
+	else:
+		print("[tela] nenhum lote de propostas em 16 semanas")
 	get_tree().quit()
 
 

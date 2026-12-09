@@ -5,7 +5,7 @@ extends RefCounted
 
 const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olheiro": "search", "financas": "money",
 	"noite": "bell", "tv": "play", "cinturao": "belt", "temporada": "trophy", "mundo": "globe"}
-const MAIN_LABEL := {"offer": "Ver proposta", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
+const MAIN_LABEL := {"offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir"}
@@ -73,6 +73,12 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 				on_change.call()
 			else:
 				UIManager.push("offer", {"id": _arg_id(m)})
+		"offer_set":
+			if OfferRead.of_set(w, _arg_id(m, "set")).is_empty():
+				UIManager.toast("Essas propostas não estão mais na mesa.")
+				on_change.call()
+			else:
+				UIManager.push("offer_set", {"set": _arg_id(m, "set")})
 		"fight_plan":
 			UIManager.push("fight_plan", {"bout": _arg_id(m, "bout")})
 		"talk":
@@ -164,6 +170,18 @@ static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 				UIManager.toast("Luta fechada: %s × %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
 			GameManager.save_now()
 			on_change.call()})
+		return out
+	if act == "offer_set":
+		var lot := OfferRead.of_set(w, _arg_id(m, "set"))
+		if lot.is_empty():
+			return out
+		out.append({"text": "Recusar todas", "style": "GhostButton", "cb": func():
+			for o: Dictionary in lot:
+				w.offers.erase(o)
+			GameManager.save_now()
+			UIManager.toast("Propostas recusadas.")
+			on_change.call()})
+		out.append({"text": "Comparar", "style": "PrimaryButton", "cb": func(): run(w, m, on_change)})
 		return out
 	if act == "renew":
 		var rf := w.fighter(_arg_id(m))

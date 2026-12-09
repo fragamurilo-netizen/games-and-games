@@ -283,11 +283,21 @@ func _agenda(w: GameWorld, mine: Array, pending: Array) -> Array:
 			var sid := sf.id
 			items.append({"week": w.week + int(j.get("left", 1)), "title": "Relatório do olheiro", "text": "%s (%s)" % [sf.display_name(), Matchmaker.division_short(sf.division)],
 				"cb": func(): UIManager.push("fighter", {"id": sid})})
+	var lots := {}
 	for o: Dictionary in w.offers:
 		var of := w.fighter(int(o["fighter"]))
 		var oo := w.fighter(int(o["opp"]))
 		if of != null and oo != null and int(o["expires"]) > w.week:
 			var oid := int(o["id"])
+			var lot := OfferRead.siblings(w, o)
+			if lot.size() >= 2:
+				var sid := int(o["set"])
+				if lots.has(sid):
+					continue
+				lots[sid] = true
+				items.append({"week": int(o["expires"]), "title": "Vencem as propostas para %s" % of.short_name(), "text": Fmt.plural(lot.size(), "caminho", "caminhos"),
+					"cb": func(): UIManager.push("offer_set", {"set": sid})})
+				continue
 			items.append({"week": int(o["expires"]), "title": "Vence a proposta para %s" % of.short_name(), "text": "Contra %s" % oo.short_name(),
 				"cb": func(): UIManager.push("offer", {"id": oid})})
 	var aw := DashKit.awards_week(w)

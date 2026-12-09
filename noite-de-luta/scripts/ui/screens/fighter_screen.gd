@@ -896,7 +896,12 @@ func _actions(w: GameWorld, f: Fighter) -> void:
 	if w.is_user_fighter(f):
 		var offers := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
 		if not offers.is_empty():
-			foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
+			var lot := OfferRead.siblings(w, offers[0])
+			if lot.size() >= 2:
+				var sid := OfferRead.set_of(offers[0])
+				foot.add_child(UIKit.button("Comparar caminhos (%d)" % lot.size(), "PrimaryButton", func(): UIManager.push("offer_set", {"set": sid})))
+			else:
+				foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
 		elif f.bout_id < 0 and f.is_pro():
 			foot.add_child(UIKit.button("Desafiar alguém", "PrimaryButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division})))
 		else:

@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar) e leitura do adversário
+## Rodada 50 de 09/12/2026 — Noite de Luta 1.33.0 (versionCode 61): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário e caminhos de luta
 
 **Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
 
@@ -33,14 +33,23 @@
 - O porquê do resultado ganhou "<tendência>: o plano explorou isso." e "<tendência>: o outro córner explorou isso.".
 - Calibragem (`tools/plan_read_probe.gd`, 200 pares do mesmo nível, 6 sementes): plano sugerido 47,5%, técnico fraco 50%, médio 52%, bom 56%, quem responde a tudo 64%, plano oposto 30% (alvo do estudo: 65% e 53%). `world_sim` 52 semanas: KO e TKO 31%, finalização 16%, decisão 52% (antes 27%, 17% e 54%). A impressão digital do mundo mudou de propósito (`tests/mundo_26sem.txt`).
 
-**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo e 27 da leitura do adversário). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+**Caminhos de luta** (segunda parte da etapa de decisões; `scripts/systems/offer_read.gd`, classe `OfferRead`, e `Matchmaker._offer_set`). As propostas comuns chegavam uma a uma, com adversário sorteado, e a única pergunta era aceitar ou não. Agora chegam em lote: até três caminhos com adversários diferentes, cada um numa noite, e aceitar um recusa os outros.
+- **Degrau acima**: o adversário com a chance mais perto de 36% (entre 22% e 50%), na noite mais distante (camp inteiro) e às vezes numa camada acima; bolsa 15% maior. **Luta segura**: a maior chance (50% ou mais), na noite mais próxima da camada do lutador; bolsa 10% menor. **Luta grande**: a de mais hype entre as que sobraram, de preferência na noite maior; com 4 semanas ou menos até a luta, mais 15% pelo aviso curto. Com um caminho só, sai a proposta comum de antes. A estreia pela equipe, o cinturão, o Contender Series e o cinturão continental continuam como eram.
+- Cada caminho mostra a chance pelas apostas (`Combate.odds`), onde o lutador fica no ranking se vencer e se perder (`OfferRead.rank_after`: a conta do `Rankings.apply_result` por decisão, com o adversário no lugar novo dele e a fila do UFC na frente), a bolsa e o tempo de camp.
+- Caixa de entrada: um lote vira uma pendência só ("3 caminhos para Ferrari", `offer:s<lote>`), com "Recusar todas" e "Comparar". A tela nova `offer_set_screen.gd` põe os caminhos um embaixo do outro (em colunas na tela larga); "Negociar" abre a proposta inteira, com a contraproposta de sempre (`Negotiation`), e o rodapé tem "Pedir outro adversário" (o desafio pelo ranking). A proposta (`offer_screen.gd`) ganhou o cartão "Em jogo" com a chance e o ranking, também nas de cinturão. Agenda do Início e ficha do lutador abrem o lote.
+- `tools/offer_paths_probe.gd` (2 anos, 3 sementes, um caminho por sorteio): 2,9 caminhos por lote. Chance prevista × vencida: degrau 36% × 41%, segura 68% × 60%, grande 41% × 52%. Se vencer, o degrau sobe 3,8 posições e a segura 2,8; se perder, o degrau cai 3,6 e a segura 4,9. O ranking previsto erra 1,9 posição em média (o resto da fila também luta até lá). `tools/odds_calib_probe.gd` confere a chance das apostas contra o motor: bate em todas as faixas.
+- `rhythm_probe` (104 semanas): o Adiantar para em 81% das semanas (era 86%); proposta no fim do prazo caiu de 15 paradas para 3, e as semanas com luta da casa subiram para 51.
+- A impressão digital do mundo mudou de novo, de propósito (os lotes usam o sorteio do mundo).
 
-**Verificação.** `check_scripts` 282 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário e 35 dos caminhos de luta). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 286 scripts, 0 erros; `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
 
 **Falta.**
 1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
 2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números.
-3. Próximas etapas do roteiro: propostas com dilema e contraproposta (menos propostas, cada uma com a chance estimada), Início de uma dobra; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+3. Próximas etapas do roteiro: Início de uma dobra com as decisões nos cartões e a contagem de toques; depois cenários com objetivo e três carreiras salvas. A primeira luta mais cedo já entrou na 1.32.0.
+5. Caminhos de luta: o ranking anda pouco dentro do elenco do UFC (a fila de quem tem contrato vem na frente), então ali os três caminhos às vezes mostram o mesmo lugar se vencer. Vencer quem está bem acima não toma o lugar dele (o rating é tipo Elo); mexer nisso muda o equilíbrio do ranking todo.
 4. A leitura do adversário ainda não aparece no intervalo da luta (o editor de plano do intervalo não mostra as tendências) nem na ficha do adversário.
 
 ## Rodada 49 de 09/12/2026 — Noite de Luta 1.32.0 (versionCode 60): versão unificada, luta 2D de transmissão e primeira luta mais cedo

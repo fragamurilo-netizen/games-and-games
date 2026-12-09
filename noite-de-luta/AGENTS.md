@@ -74,6 +74,9 @@ Conforme a área:
 - "Por que ganhou ou perdeu": `FightReading` (`tools/fight_reading_probe.gd` mostra as frases).
 - Plano e leitura do adversário: `FightTells`; mexeu no peso das respostas ou no motor? Rode
   `tools/plan_read_probe.gd` (alvo: quem responde a tudo perto de 65%, técnico médio perto de 53%).
+- Propostas em caminhos (degrau acima, luta segura, luta grande): `OfferRead` e `Matchmaker._offer_set`.
+  `tools/offer_paths_probe.gd` mostra, por caminho, a chance prevista contra a vencida e o ranking
+  previsto contra o real; `tools/odds_calib_probe.gd` confere a chance das apostas contra o motor.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

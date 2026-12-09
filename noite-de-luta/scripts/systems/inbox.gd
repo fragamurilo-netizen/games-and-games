@@ -222,6 +222,7 @@ static func _manager(w: GameWorld) -> Array:
 			"%s, em %s. Monte o plano de luta e vá para o corner." % [ev.name if ev != null else "Evento", ev.city if ev != null else ""],
 			[f.id, o.id], "fight_plan", {"bout": b.id}, 100))
 	var with_offer := {}
+	var sets_done := {}
 	for o: Dictionary in w.offers:
 		var f := w.fighter(int(o["fighter"]))
 		var opp := w.fighter(int(o["opp"]))
@@ -229,6 +230,20 @@ static func _manager(w: GameWorld) -> Array:
 		if f == null or opp == null or by["propostas"]:
 			continue
 		with_offer[f.id] = true
+		# Lote de caminhos (OfferRead): uma pendência só, para comparar na mesma tela.
+		var sib := OfferRead.siblings(w, o)
+		if sib.size() >= 2:
+			var sid := int(o["set"])
+			if sets_done.has(sid):
+				continue
+			sets_done[sid] = true
+			var sleft := int(o["expires"]) - w.week
+			var names: Array = sib.map(func(x: Dictionary) -> String: return w.fighter(int(x["opp"])).short_name() if w.fighter(int(x["opp"])) != null else "?")
+			var stext := "Contra %s. Compare a chance, o ranking e a bolsa de cada caminho. %s" % [", ".join(names),
+				"Responda nesta semana ou elas expiram." if sleft <= 0 else "Responda em até %s." % Fmt.plural(sleft, "semana", "semanas")]
+			out.append(_c("offer:s%d" % sid, "luta", _org_of(ev), "%d caminhos para %s" % [sib.size(), f.short_name()], stext,
+				[f.id], "offer_set", {"set": sid}, 92 if sleft <= 0 else 80))
+			continue
 		var belt := bool(o.get("title", false))
 		var interim := bool(o.get("interim", false))
 		var left := int(o["expires"]) - w.week

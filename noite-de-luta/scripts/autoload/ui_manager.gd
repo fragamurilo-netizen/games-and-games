@@ -13,6 +13,7 @@ const SCREENS := {
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
 	"offer": "res://scripts/ui/screens/offer_screen.gd",
+	"offer_set": "res://scripts/ui/screens/offer_set_screen.gd",
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
 	"fight_plan": "res://scripts/ui/screens/fight_plan_screen.gd",
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
