@@ -5,7 +5,9 @@ extends BaseScreen
 
 const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
-	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista"}
+	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
+	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato",
+	"antidoping": "Antidoping"}
 const GOSSIP_HATS := {"fato": "Curiosidade", "fofoca": "Fofoca", "enquete": "Enquete"}
 const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["materias", "Matérias"], ["p4p", "Peso por peso"], ["listas", "Listas"],
 	["promessas", "Promessas"], ["aposentados", "Aposentados"], ["bastidores", "Bastidores"]]

@@ -255,6 +255,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)
 	Rivalry.after_fight(w, b, winner_id, champ_before, ra, rb)
+	Vida.after_fight(w, b, winner_id, champ_before)
 	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
 	var ev_t := w.event(b.event_id)
 	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)
@@ -350,6 +351,15 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
+	# Quem sai de uma luta do UFC que importa vira notícia (a da equipe do jogador já sai abaixo).
+	var ev0 := w.event(b.event_id)
+	var fa0 := w.fighter(b.a)
+	var fb0 := w.fighter(b.b)
+	var gone0 := w.fighter(out_id)
+	if ev0 != null and ev0.tier == 2 and gone0 != null and fa0 != null and fb0 != null and not w.is_user_fighter(fa0) and not w.is_user_fighter(fb0) \
+			and (b.main_event or b.title or w.rank_of(fa0) >= 0 or w.rank_of(fb0) >= 0):
+		var stay0 := fb0 if gone0.id == fa0.id else fa0
+		w.add_news("baixa", "%s está fora do %s: %s. %s espera um substituto." % [gone0.display_name(), ev0.name, reason.replace(gone0.display_name() + " ", ""), stay0.display_name()], [gone0.id, stay0.id], b.title or b.main_event)
 	# Luta do UFC a poucas semanas: a organização tenta um substituto antes de cancelar.
 	if out_id >= 0:
 		var gone := w.fighter(out_id)
@@ -419,9 +429,11 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Development.month(w)
 		home_prospects(w)
 		StaffMarket.refresh(w)
+		Vida.month(w)
 		Signing.cpu_signings(w)
 		Scouting.month(w)
 	Scouting.week(w)
+	Vida.week(w)
 	_vacate_idle_champions(w)
 	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
 	WeightPlan.fight_week(w)
@@ -453,6 +465,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Assistant.run(w)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
+	Vida.clear_ask(w)
 	Health.notify_free(w)
 	Inbox.scan(w)
 

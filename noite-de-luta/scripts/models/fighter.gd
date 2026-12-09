@@ -173,6 +173,8 @@ var rivals_past: Array = []
 var past_teams: Array = []
 ## Semana em que entrou na equipe atual (-999 = desde antes do jogo).
 var team_since: int = -999
+## Vida fora do octógono (ver Vida): acontecimentos, família, faixa, rumo depois de parar.
+var vida: Dictionary = {}
 
 
 func display_name() -> String:
@@ -433,6 +435,8 @@ func to_dict() -> Dictionary:
 		d["pteams"] = past_teams
 	if team_since > -900:
 		d["tsince"] = team_since
+	if not vida.is_empty():
+		d["vida"] = vida
 	return d
 
 
@@ -528,6 +532,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.rivals_past = d.get("rpast", [])
 	f.past_teams = d.get("pteams", [])
 	f.team_since = int(d.get("tsince", -999))
+	f.vida = d.get("vida", {})
 	f.look["body_h"] = f.height_cm
 	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
 	# Lutadora nunca tem barba (saves antigos podiam trazer "bd" no visual dela) e o rosto
