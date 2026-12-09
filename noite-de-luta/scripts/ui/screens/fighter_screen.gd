@@ -431,6 +431,11 @@ func _persona_card(f: Fighter) -> Control:
 		card.add_child(UIKit.label(Persona.desc_of(t), "Small", true))
 	if f.traits.is_empty():
 		card.add_child(UIKit.label("Ainda não deu para conhecer.", "Muted"))
+	else:
+		# O jeito dele além dos dois traços: só o que foge do comum, em palavras.
+		var temper: Array = Persona.temper_lines(f)
+		if not temper.is_empty():
+			card.add_child(UIKit.colored(" · ".join(temper.map(func(x: String) -> String: return I18n.t(x))), UIColors.ORANGE, "Small", true))
 	return UIKit.card_panel(card)
 
 

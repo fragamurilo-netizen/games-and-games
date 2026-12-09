@@ -287,11 +287,11 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 	}
 	if Persona.has(f, "humilde"):
 		m["cele"] = "humilde"
-	elif Persona.has(f, "frio"):
+	elif Persona.has(f, "frio") or Persona.has(f, "cauteloso") or Persona.has(f, "estrategista"):
 		m["cele"] = "frio"
 	elif Persona.has(f, "showman") or Persona.has(f, "falastrao"):
 		m["cele"] = "show"
-	elif Persona.has(f, "guerreiro") or Persona.has(f, "encrenqueiro"):
+	elif Persona.has(f, "guerreiro") or Persona.has(f, "encrenqueiro") or Persona.has(f, "matador"):
 		m["cele"] = "guerra"
 	if Persona.has(f, "nervoso"):
 		m["tempo"] = float(m["tempo"]) + 0.14
@@ -303,8 +303,11 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 		m["show"] = 1.0
 		m["hands"] = float(m["hands"]) - 12.0
 		m["habit"] = "mao_baixa"
-	if Persona.has(f, "guerreiro") or Persona.has(f, "encrenqueiro"):
+	if Persona.has(f, "guerreiro") or Persona.has(f, "encrenqueiro") or Persona.has(f, "matador"):
 		m["press"] = 1.0
+	if Persona.has(f, "cauteloso"):
+		m["bounce"] = float(m["bounce"]) * 0.85
+		m["hands"] = float(m["hands"]) + 6.0
 	match f.gift:
 		"intocavel":
 			m["sway"] = float(m["sway"]) * 1.5 + 0.4

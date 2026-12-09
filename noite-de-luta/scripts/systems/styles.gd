@@ -8,7 +8,7 @@ extends RefCounted
 
 const SECOND_WEIGHT := 0.5
 const SECOND_ATTRS := 0.45
-const SPIN := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria"]
+const SPIN := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 
 static var _doc: Dictionary = {}
 static var _cache: Dictionary = {}
