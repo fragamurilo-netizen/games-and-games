@@ -84,6 +84,17 @@ static func explain(e: FightEngine, side: int) -> Array:
 		out.append(_line("Foi ao chão %d vezes." % downs, -1, 5.0 + downs))
 	if int(ta["kd"]) >= 2:
 		out.append(_line("Derrubou %d vezes." % int(ta["kd"]), 1, 5.0 + int(ta["kd"])))
+	# Leitura do adversário (FightTells): a tendência que o plano explorou, e a nossa que o outro
+	# córner explorou.
+	for id: String in (e.tells[op] as Array):
+		if FightTells.answered(id, plan):
+			out.append(_line("%s: o plano explorou isso." % FightTells.name_of(id), 1, 6.5))
+			break
+	var their_plan: Dictionary = e.plans[op] if op < e.plans.size() else {}
+	for id: String in (e.tells[me] as Array):
+		if FightTells.answered(id, their_plan):
+			out.append(_line("%s: o outro córner explorou isso." % FightTells.name_of(id), -1, 6.0))
+			break
 	# O que explica o resultado vem primeiro: no triunfo, o que deu certo; na derrota, o que faltou.
 	var want := 1 if won else (-1 if lost else 0)
 	for it: Dictionary in out:

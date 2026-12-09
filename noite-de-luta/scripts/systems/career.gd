@@ -153,6 +153,10 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		mods.append(m)
 	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
 		"rules": Promotions.rules_for_bout(w, b)})
+	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
+	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
+	for i in 2:
+		e.set_plan(i, FightTells.coach_plan(w, e.f[i], e.f[1 - i], b))
 	return e
 
 

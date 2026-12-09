@@ -84,6 +84,9 @@ var f: Array[Fighter] = [] # [vermelho, azul]
 var rounds: int = 3
 var title := false
 var plans: Array = [{}, {}]
+## Tendências de cada lado (FightTells) e o que os planos tiram delas, somado aos atributos.
+var tells: Array = [[], []]
+var tell_mods: Array = [{}, {}]
 var narrate := true
 var commentary_rng := RandomNumberGenerator.new()
 var rng: RandomNumberGenerator
@@ -153,6 +156,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# Fator de nocaute da categoria, achatado: o pesado nocauteia mais, mas o mosca também derruba.
 	ko_factor = 1.0 + (float(opts.get("ko", 1.0)) - 1.0) * 0.5
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
+	tells = [FightTells.of(fa), FightTells.of(fb)]
+	_reread()
 	# Repertório da escola com as marcas do estilo de jogo (pressão, contra-ataque, sprawl...).
 	prof = [Archetype.profile(fa), Archetype.profile(fb)]
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
@@ -187,6 +192,12 @@ func ref_label() -> String:
 
 func set_plan(side: int, plan: Dictionary) -> void:
 	plans[side] = plan.duplicate()
+	_reread()
+
+
+## Recalcula o que cada plano tira das tendências do outro (o plano muda no intervalo e no grito).
+func _reread() -> void:
+	tell_mods = FightTells.effects(plans, tells)
 
 
 func _blank_stats() -> Dictionary:
@@ -234,6 +245,7 @@ func begin_round() -> Array:
 	_round_events = []
 	var rs: Array = [_blank_stats(), _blank_stats()]
 	round_stats.append(rs)
+	_reread()
 	_log(-1, "info", "Começa o %dº round." % round_no)
 	_beat("round", -1, {"n": round_no})
 	round_live = true
@@ -322,7 +334,8 @@ func _rounds_lost(i: int) -> int:
 # --- Atributos efetivos -------------------------------------------------------------------
 
 func _at(i: int, key: String) -> float:
-	var v := f[i].a(key) + float(mods[i].get(key, 0.0))
+	var tm: Dictionary = tell_mods[i]
+	var v := f[i].a(key) + float(mods[i].get(key, 0.0)) + float(tm.get(key, 0.0)) + (float(tm.get("*", 0.0)) if key != "queixo" else 0.0)
 	var st := float(s[i]["st"])
 	match key:
 		"movimentacao", "velocidade", "chutes":
