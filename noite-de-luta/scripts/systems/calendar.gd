@@ -153,6 +153,19 @@ static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
 		if home != "" and w.rng.randf() < 0.5:
 			nat = home
 	var city := _city(w, nat)
+	# Os países grandes do MMA têm as promoções deles, numeradas há anos e quase sempre na sede
+	# (sorteio próprio: o sorteio do mundo anda igual).
+	var promos: Array = (DataDB.mma().get("national_promos", {}) as Dictionary).get(nat, [])
+	if not promos.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([w.seed, wk, nat, city, "promo"])
+		var pr: Array = promos[r.randi_range(0, promos.size() - 1)]
+		if r.randf() < 0.65:
+			city = String(pr[1])
+		var pkey := String(pr[0])
+		var pn := _next_num(w, pkey, int(pr[3]) + int(floor(float(wk) * 0.25)) - 1)
+		_new_event(w, wk, 0, "%s %d" % [pkey, pn], city, nat, 6)
+		return
 	var pats: Array = DataDB.mma()["regional_patterns"]
 	var key := String(pats[abs(hash(city)) % pats.size()]).format({"c": city})
 	var n := _next_num(w, key, start_num(w, "reg", key) + w.rng.randi_range(0, 3))

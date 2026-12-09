@@ -49,7 +49,7 @@ const PROFILE := {
 	"dwcs": {"desde": 2017, "sede": "Las Vegas", "lema": "Uma vitória que impressiona vale um contrato"},
 }
 ## Séries regionais: o pedaço fixo do nome decide as regras (ver mma.json › regional_patterns).
-const REGIONAL := [["Fight Night", "unificadas"], ["Arena ", "unificadas"], ["Desafio ", "ringue"], [" Combat", "sem_cotovelo"],
+const REGIONAL := [["Tenka Fighting", "ringue"], ["Shinsei Ring", "ringue"], ["Fight Night", "unificadas"], ["Arena ", "unificadas"], ["Desafio ", "ringue"], [" Combat", "sem_cotovelo"],
 	["Cage Series", "unificadas"], ["Noite de Gala", "ringue"]]
 const PALETTE := ["#2D6CDF", "#D94F30", "#1E9E6A", "#8E44AD", "#E0A100", "#16A3B8", "#C2185B", "#5D6D7E", "#7CB342", "#F4511E"]
 const SHAPES := ["escudo", "losango", "estrela", "circulo", "hexagono"]
@@ -183,6 +183,16 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if PROFILE.has(k):
 		return PROFILE[k]
+	if k == "reg":
+		# As promoções de cada país (ver `national_promos` em mma.json).
+		var series := _series(ev)
+		for nat: String in DataDB.mma().get("national_promos", {}):
+			if nat.begins_with("_"):
+				continue
+			for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
+				if String(pr[0]) == series:
+					return {"desde": int(pr[2]), "sede": String(pr[1]), "lema": ""}
+		return {}
 	return (DataDB.mma().get("circuits", {}) as Dictionary).get(k, {})
 
 

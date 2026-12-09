@@ -18,7 +18,7 @@ const KEEP := 12
 ## Matérias por edição.
 const PER_EDITION := 4
 const KIND_NAMES := {"resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
-	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida"}
+	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida", "noite": "A noite", "coluna": "Coluna"}
 
 
 static func _rng(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
@@ -63,8 +63,12 @@ static func kind_name(k: String) -> String:
 ## Fecha a edição da semana (chamado no fim de `Career.advance_week`).
 static func week(w: GameWorld) -> void:
 	var ed: Array = editions(w).filter(func(e: Dictionary) -> bool: return int(e.get("wk", -1)) != w.week)
+	# O noticiário da semana (resultados de todas as noites, lutas anunciadas, ranking, fora do UFC).
+	if int(w.site.get("wire", -1)) != w.week:
+		w.site["wire"] = w.week
+		Noticiario.week(w)
 	var lst: Array = []
-	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w)]:
+	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), Noticiario.night_article(w), Noticiario.column(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
