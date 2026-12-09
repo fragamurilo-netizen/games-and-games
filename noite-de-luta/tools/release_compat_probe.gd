@@ -1,6 +1,11 @@
 extends SceneTree
-## Confere que carregar uma carreira antiga não troca atletas, contratos, placares ou sorteio.
-## godot --headless --path . --script res://tools/release_compat_probe.gd -- --in=SAVE.json
+## Confere que carregar uma carreira antiga não troca atletas, contratos, placares ou sorteio, que
+## ela segue andando por algumas semanas e que passa pelo formato de save atual sem perder nada.
+## godot --headless --path . --script res://tools/release_compat_probe.gd -- --in=SAVE [--weeks=4]
+## SAVE pode ser o arquivo do aparelho (carreira.json até a 1.23, carreira.sav a partir da 1.24),
+## um JSON puro (tools/save_dump.gd) ou qualquer um deles em .gz (os saves de tests/saves).
+
+const GM := preload("res://scripts/autoload/game_manager.gd")
 
 var failures := 0
 
@@ -13,17 +18,30 @@ func _check(ok: bool, message: String) -> void:
 
 func _initialize() -> void:
 	var path := ""
+	var weeks := 4
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--in="):
 			path = arg.substr(5)
+		elif arg.begins_with("--weeks="):
+			weeks = int(arg.substr(8))
+	if path.begins_with("res://"):
+		path = ProjectSettings.globalize_path(path)
 	if path.is_empty() or not FileAccess.file_exists(path):
-		push_error("Informe --in com um save JSON de versão anterior")
+		push_error("Informe --in com um save de versão anterior")
 		quit(1)
 		return
-	var text := FileAccess.get_file_as_string(path)
-	var raw: Variant = JSON.parse_string(text)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if path.ends_with(".gz"):
+		bytes = bytes.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var raw: Variant = null
+	var decoded: Dictionary = GM.decode(bytes)
+	if not decoded.is_empty():
+		raw = decoded["data"]
+		print("formato do aparelho, versão ", (decoded["meta"] as Dictionary).get("app", "?"))
+	else:
+		raw = JSON.parse_string(bytes.get_string_from_utf8())
 	if not raw is Dictionary:
-		push_error("Save JSON inválido")
+		push_error("Save inválido")
 		quit(1)
 		return
 	var world := GameWorld.from_dict(raw.duplicate(true))
@@ -59,7 +77,25 @@ func _initialize() -> void:
 				_check(_same(old[key], actual.get(key)), "Luta existente alterada ao carregar: %s" % key)
 	var stable := JSON.stringify(reloaded.to_dict())
 	_check(stable == JSON.stringify(GameWorld.from_dict(JSON.parse_string(stable)).to_dict()), "Save não estabiliza após migração")
-	print("COMPATIBILIDADE: atletas=%d lutas=%d semana=%d falhas=%d" % [world.fighters.size(), world.bouts.size(), world.week, failures])
+	# O formato atual (resumo + JSON compactado) devolve exatamente o mesmo mundo.
+	var packed := GM.encode({"app": "teste", "week": reloaded.week}, reloaded.to_dict())
+	var back: Dictionary = GM.decode(packed)
+	_check(not back.is_empty(), "O formato de save atual não abre o que acabou de gravar")
+	if not back.is_empty():
+		_check(JSON.stringify(GameWorld.from_dict(back["data"]).to_dict()) == stable, "O formato de save atual mudou dados da carreira")
+	# A carreira antiga segue andando: abre como o jogo abre e avança algumas semanas.
+	var live := GameWorld.from_dict(JSON.parse_string(stable))
+	Promotions.ensure(live)
+	var start_week := live.week
+	for i in weeks:
+		for o: Dictionary in live.offers.duplicate():
+			if live.offers.has(o):
+				Matchmaker.accept_offer(live, o)
+		Career.advance_week(live, true)
+	_check(live.week == start_week + weeks, "A carreira antiga não avançou as semanas")
+	var after := GM.decode(GM.encode({}, live.to_dict()))
+	_check(not after.is_empty() and GameWorld.from_dict(after["data"]).week == live.week, "A carreira antiga não grava depois de avançar")
+	print("COMPATIBILIDADE: atletas=%d lutas=%d semana=%d (+%d) save=%d KB falhas=%d" % [world.fighters.size(), world.bouts.size(), world.week, weeks, packed.size() / 1024, failures])
 	quit(1 if failures else 0)
 
 

@@ -129,8 +129,12 @@ func on_show() -> void:
 	var st := _stamp()
 	if st == _built_stamp and _content_node != null and _content_node.get_child_count() > 0:
 		return
+	var t0 := Time.get_ticks_usec()
 	refresh()
 	_built_stamp = _stamp()
+	# Para o painel de medição (Opções): quanto a última tela levou para se montar.
+	GameManager.last_screen_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	GameManager.last_screen = String(name)
 
 
 func _stamp() -> String:

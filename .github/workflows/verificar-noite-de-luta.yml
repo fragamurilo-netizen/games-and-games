@@ -1,0 +1,66 @@
+name: Verificar Noite de Luta
+# Roda em cada PR e em cada push na main que mexa no jogo. Falha se algum script não compilar, se
+# aparecer erro de script nas simulações ou se um save de versão anterior deixar de abrir.
+on:
+  pull_request:
+    paths: ['noite-de-luta/**', '.github/workflows/verificar-noite-de-luta.yml']
+  push:
+    branches: [main]
+    paths: ['noite-de-luta/**', '.github/workflows/verificar-noite-de-luta.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificar-ndl-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Compilar todos os scripts
+        run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
+      - name: Lutas (amostra do motor)
+        run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Mundo por um ano (empresário)
+        run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
+      - name: Mundo por um ano (presidente)
+        run: bash tools/ci_run.sh mundo-presidente res://tools/world_sim.gd -- --weeks=52 --role=presidente
+      - name: Pés no chão nas animações
+        run: |
+          bash tools/ci_run.sh pes res://tools/feet_scan.gd
+          grep -qE "TOTAL quadros=[0-9]+ ruins=0$" "$RUNNER_TEMP/ndl-pes.log" || { echo "::error title=pes::há quadros com o pé para trás"; exit 1; }
+      - name: Saves de versões anteriores
+        run: |
+          shopt -s nullglob
+          saves=(tests/saves/*.gz tests/saves/*.sav)
+          [[ ${#saves[@]} -gt 0 ]] || { echo "::error::nenhum save em tests/saves"; exit 1; }
+          for s in "${saves[@]}"; do
+            bash tools/ci_run.sh "save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
+          done
+      - name: Impressão digital do mundo (só aviso)
+        run: |
+          bash tools/ci_run.sh impressao res://tools/world_fingerprint.gd
+          if grep -q "IMPRESSAO DIFERENTE" "$RUNNER_TEMP/ndl-impressao.log"; then
+            echo "::warning title=Simulação mudou::O resultado de 26 semanas com a semente 2027 mudou. Se foi de propósito, rode tools/world_fingerprint.gd com --write e junte o tests/mundo_26sem.txt ao PR."
+          fi
+      - name: Traduções (só relatório)
+        run: |
+          python3 tools/i18n_check.py | tee "$RUNNER_TEMP/i18n.txt" || true
+          echo '### Traduções' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/i18n.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

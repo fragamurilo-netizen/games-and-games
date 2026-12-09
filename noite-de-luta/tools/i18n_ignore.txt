@@ -276,3 +276,12 @@ favorito
 retorno
 evento
 contrato
+NDL1
+gravar a carreira
+%d qps · %d MB · tela %s %d ms
+%d+%d ms
+semana %d ms · save %s · %d KB · abrir %d ms
+Noite de Luta %s · %s · %s
+CPU %s (%d núcleos) · GPU %s
+Tela %s · semana do jogo %s
+%d ms
