@@ -1185,7 +1185,7 @@ func _tick_ground(dt: float) -> void:
 	# trecho a posição pode se perder e os dois voltam em pé (mais na guarda, perto da grade e com o
 	# de baixo inteiro; menos contra quem sabe cavalgar).
 	if pos == "chao" and not finished:
-		var esc := 0.05 + (0.05 if gpos in ["guarda", "meia"] else 0.0) + (0.03 if cage else 0.0)
+		var esc := 0.1 + (0.07 if gpos in ["guarda", "meia"] else 0.0) + (0.04 if cage else 0.0)
 		esc *= clampf(0.5 + float(s[bt]["st"]) * 0.7, 0.45, 1.2)
 		esc = maxf(0.01, esc - 0.03 * _tr(tp, "ride") + 0.03 * _tr(bt, "scramble"))
 		if rng.randf() < esc:
@@ -1412,7 +1412,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	# O atacante também precisa sustentar a pegada. Dois exaustos não equivalem
 	# a um atacante descansado finalizando um defensor sem fôlego.
 	var squeeze_fatigue := 1.0 - float(s[i]["st"])
-	var p_lock := clampf(0.19 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
+	var p_lock := clampf(0.23 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
 		_beat("fin", i, {"sub": sid, "lock": false, "chain": depth})
