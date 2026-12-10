@@ -4,6 +4,10 @@
 
 **Pedido do dono** (10/12, 15:37 de Brasília): "Se atualize das mudanças que colega fez" e "Ja tem a 1.70.0". A 1.70.0/102 (PR 120, branch `waz28h`, rodadas 75 a 78 abaixo: interface mais perto do site, modo claro e escuro, ficha de corpo inteiro, roupas vestidas, tatuagens e pés) foi feita sobre a `main` 1.67.0 e não tinha a 1.68.0/99 da `main` (PR 119, rodada 75 da `cbowjz`: menus mais rápidos e rivalidades). As duas foram juntadas na branch `cbowjz` como **1.71.0/103**. Choque só nos números de versão e neste diário. Atenção aos nomes repetidos: a 1.68.0 da `waz28h` (código 99, só APK de teste) não é a 1.68.0 da `main`. Não testado em celular de verdade.
 
+**Verificação** (commit `bf73a14b`): `check_scripts` 373 scripts, 0 erros; o aquecimento das telas gerado de novo saiu igual (170 classes, 40 telas). Pista A: pés 21.500 quadros, 0 ruins; 60 lutas. Pista B: os dois mundos de 52 semanas, os seis saves antigos, espaços, cenários, plano, troca, rival, rivalidades, reality e contagem de toques passam; impressão do mundo igual à referência (`f31668f744d68d51`, 619 lutas) e paralelo igual ao sequencial. Dez anos: passa nos dois papéis com os mesmos números da 1.68.0 (empresário: top 5 em 81,8, caixa US$ 2,98 mi; presidente: top 5 em 83,4, caixa US$ 92,2 mi). A junção só mexeu em desenho e telas, então os resultados do mundo não mudam.
+
+**APK**: `NoiteDeLuta-1.71.0.apk` na pasta de arquivos do projeto (`noite-de-luta/`), chave estável (certificado SHA-256 `9315de2c…`), SHA-256 do arquivo `5179e226…971b`. Próxima versão desta frente: 1.71.x com código 104; a frente "Aprimorar interface e navegação do jogo" (branch `g4cc2b`) fica com 1.72.0/105.
+
 ## Rodada 78 de 10/12/2026 — Noite de Luta 1.70.0 (versionCode 102): tatuagens de verdade e pés no boneco de corpo inteiro
 
 **Pedido do dono** (10/12, com dois recortes da 1.69.0: o tronco de um pesado tatuado e os pés de vários bonecos): "Corrigir essas tatuagens e pés". No recorte, a manga do braço era um quadrado quadriculado colado no ombro, as asas do peito pareciam uma costura e os pés pareciam cascos. Mesmo branch e PR 120. Não testado em celular de verdade.
