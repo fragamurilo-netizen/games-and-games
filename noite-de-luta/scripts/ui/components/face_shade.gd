@@ -26,6 +26,8 @@ const SKULL_N := 2.35
 ## cara no escuro. Testado por população na folha `tools/portrait_eth_sheet.gd`.
 const WRAP := 0.26
 const KEY := Vector3(-0.4, -0.6, 0.7)
+## Elas continuam com a luz de antes, mais de frente (com a luz alta o rosto delas endurecia).
+const KEY_FEM := Vector3(-0.42, -0.5, 0.76)
 const CAST := 0.68
 const AMB := 0.27
 ## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
@@ -508,7 +510,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := FACE_RELIEF * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := (FACE_RELIEF if _fem_k >= 1.0 else 1.05) * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
@@ -524,10 +526,11 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	# 1.37.0: luz de foto oficial de atleta (prato de beleza na frente e um pouco acima): o rosto
 	# acende no meio e cai para os lados, em vez da luz de lado que deixava meia cara no escuro
-	var L := KEY.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	var L := (KEY if _fem_k >= 1.0 else KEY_FEM).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(CAST, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,68 com a luz mais alta
+	var cast_k := lerpf(CAST if _fem_k >= 1.0 else 0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,68 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
+	var wrap := WRAP if _fem_k >= 1.0 else 0.32
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
@@ -567,7 +570,7 @@ func _run() -> void:
 			var id := j * _nx + i
 			var nrm: Vector3 = nrms[id]
 			var ndl := nrm.dot(L)
-			var diff := clampf((ndl + WRAP) / (1.0 + WRAP), 0.0, 1.0)
+			var diff := clampf((ndl + wrap) / (1.0 + wrap), 0.0, 1.0)
 			var sh := shd[id] if _in[id] == 1 else 0.0
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)

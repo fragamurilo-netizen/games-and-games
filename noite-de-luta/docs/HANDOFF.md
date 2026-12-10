@@ -1,68 +1,59 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 66 de 10/12/2026 — EM ANDAMENTO — retratos: olhos esculpidos na luz, realismo, populações e bustos (sobre a 1.55.0; número 1.58.0 reservado)
-
-> Frente aberta, ainda sem PR. Branch `claude/project-thread-lhakn5`, feito sobre o branch da 1.53.0
-> (rodada 62, PR 107), porque a `main` ainda está na 1.38.0 e a junção 1.55.0 não tinha entrado.
-> Esta rodada é o passe de bastão: diz o que já foi feito, o que falta e como continuar. Atualizada a
-> cada etapa (commits "Retratos (em andamento)").
+## Rodada 66 de 10/12/2026 — Noite de Luta 1.58.0 (versionCode 89): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos com anatomia
 
 **Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
 conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
 próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
-Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto". Começado no branch
+`claude/project-thread-lhakn5` sobre a 1.53.0 e terminado no `claude/project-thread-5zv32w`, sobre a
+1.55.0 (PR 109): os dois commits da frente entraram por cherry-pick (conflito só neste diário).
+Número dado pelo coordenador: 1.58.0/89 (1.56.0/87 é o mundo fora do octógono, rodada 65; 1.57.0/88
+os sons, rodada 67). `Portraits.VERSION` 30. Só retrato: `face_shade`, `portrait_view`, `face_gen`.
 
 **Decisões**
 - Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
-  faz a luz por relevo, `FaceGen.features` sorteia os traços).
-- Rosto de quem já existe pode mudar de desenho (como em toda rodada de retrato), mas cada traço novo
-  sai de sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda
-  (os traços são derivados da semente, da etnia, da idade e do `look`).
-- Número da versão e `version/code` só na entrega: acima do maior já entregue (1.53.0 = 84; a junção
-  1.55.0 de outra frente pode ter subido) e `Portraits.VERSION` acima do maior das linhas (28 na 1.53.0).
+  faz a luz por relevo, `FaceGen.features` sorteia os traços). Save não muda (os traços saem da
+  semente, da etnia, da idade e do `look`); os retratos de quem já existe mudam de desenho.
 
-**Feito até agora**
-- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: a luz é
-  calculada uma vez por ponto da grade numa malha de vértices compartilhados (`_shared_mesh`); antes
-  cada ponto virava quatro vértices e a cobertura da barba era recalculada em todos.
-- Olhos esculpidos no relevo da luz (`FaceShade._eye_relief`, com a abertura real do olho que o
-  `PortraitView._eyes` guarda em `_eye_up_u`/`_eye_lo_u`): órbita funda embaixo do arco da
-  sobrancelha (mais no canto de dentro), pálpebra de cima estufada sobre o globo até a dobra, vinco
-  da dobra, pálpebra encapuzada descendo sobre a dobra, pálpebra única sem dobra e mais cheia, prega
-  do canto de dentro (epicanto), borda da pálpebra de baixo e sulco da olheira. Antes era um buraco
-  liso com uma bola no meio.
-- Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`),
-  com lutadores gerados de todas as nações do MMA. Serve para comparar antes e depois e para ver se
-  cada população parece com gente de lá.
+**Feito**
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande): malha de vértices compartilhados
+  (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- Olhos esculpidos no relevo (`FaceShade._eye_relief`, com a abertura real do olho que o
+  `PortraitView._eyes` guarda): órbita funda embaixo do arco, pálpebra estufada sobre o globo até a
+  dobra, vinco da dobra, pálpebra encapuzada, pálpebra única, epicanto, borda de baixo e olheira.
+- Luz final: principal mais alta e mais de lado (`KEY` −0,4/−0,6/0,7, `WRAP` 0,26, `CAST` 0,68,
+  `AMB` 0,27, `FACE_RELIEF` 1,3), só nos homens: nas mulheres a luz alta endurecia o rosto, então
+  elas ficam com a luz de antes (`KEY_FEM`, wrap 0,32, sombra 0,62, relevo 1,05). Os ganchos de teste
+  `FaceShade.tune`/`tv()` saíram.
+- Relevo do nariz (ponta redonda dos domos, columela, vinco em volta da asa), da boca (crista da
+  borda do lábio de cima com o arco do cupido, degrau embaixo do lábio de baixo) e almofada do queixo.
+- Menos traço desenhado com a luz por malha: lado do nariz, vinco da asa, ponta e contorno do lábio
+  mais leves; sobrancelha de perto com o miolo mais leve e 1,5x mais fios por cima.
+- Pele: fundo de sangue em todo mundo (nariz, maçãs e queixo mais quentes, menos na pele escura) e
+  brilho da pele quebrado pelos poros (ruído no especular).
+- Populações: `FaceGen._population_tails` no fim do `features`. Os sorteios em cadeia jogavam ~10%
+  dos narizes no piso (0,22, cara de bebê) e o filtro de 0,17 a 0,36. Agora os extremos são puxados
+  de leve (tanh) para a mediana de cada etnia (`ETH_NOSE_MED`, `ETH_PHIL_MED`): nariz de ±25% para
+  ±12%, filtro de ±33% para ±15%; o meio não muda. Sonda: `tools/face_proportion_probe.gd`.
+- Bustos: o brilho claro de contorno nos ombros caiu de 0,72 para 0,34; esternocleidomastoide mais
+  marcado (0,095 → 0,14) com a garganta funda entre os dois; vinco do trapézio no pescoço; bola do
+  deltoide com luz em cima e sombra embaixo; clavículas mais marcadas.
+- Ferramenta `tools/portrait_eth_sheet.gd` (uma fileira por população, 22 etnias).
 
-**Falta (nesta ordem)**
-1. Luz final do `FaceShade`: testes com a luz principal mais alta e mais de lado
-   (lx −0,4, ly −0,66, lz 0,64, wrap 0,2, sombra projetada 0,72, relevo × 1,35) deram rosto com
-   muito mais forma. Fixar os valores e tirar os ganchos de teste `FaceShade.tune`/`tv()`.
-2. Relevo do nariz (ponta redonda, asas com o vinco em volta, columela) e da boca (arco do cupido,
-   borda do lábio de cima pegando luz, lábio de baixo com a borda de baixo marcada, cantos), queixo.
-3. Menos traço desenhado: linha do lado do nariz, vinco da asa e contornos da boca mais leves quando a
-   luz por malha está ligada (o relevo já faz o trabalho); cílios e branco do olho menos "adesivo";
-   sobrancelha em fios.
-4. Cor da pele por zonas (bochecha, nariz e orelha mais quentes; sombra da barba; olheira) e brilho
-   quebrado pelos poros.
-5. Populações e variação (`FaceGen`): proporções que hoje fogem do real (ex.: nariz muito curto em
-   parte dos leste-asiáticos, filtro curto em parte dos africanos e latinos), traços médios por
-   população e mais variação dentro de cada uma.
-6. Bustos (`_fight_body`, `_bare_col`, `_clavicles`): pescoço com esternocleidomastoide, trapézio e
-   pomo de adão, clavícula, deltoide e peitoral, e sem o brilho branco de contorno nos ombros.
-7. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
-8. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
-   verificações e PR.
+**Verificação.** Ver o fim desta rodada (preenchido na entrega).
+
+**Falta (para o colega)**
+1. Variação dentro de cada população: hoje vem dos eixos de `_individuality`; faltam traços médios
+   próprios por população nas etnias 0 a 12 (as tabelas `ETH_*` novas só valem da 13 em diante).
+2. Bustos: peitoral e serrátil nos pesos leves e secos; pescoço das mulheres.
+3. `_beard_mesh` ainda custa ~150 ms no retrato grande.
+4. Teste em celular de verdade (retrato pequeno das listas com a luz nova).
 
 **Como continuar**
-- Folha por população (antes/depois):
-  `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
-  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw` sem a revelação de foto).
-- Rostos grandes de perto: `tools/portrait_hd_sheet.gd` (rodada 62).
-- `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
-- Verificações de sempre (check_scripts com 0 erros, `identity_probe`, `world_sim --weeks=52`,
-  `fight_soak --n=100 --seed=7`).
+- Folha por população: `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8`, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw`, `--time`).
+- Rostos grandes: `tools/portrait_hd_sheet.gd`. `FaceShade.debug = 1` desenha só a luz em cinza.
 
 ## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
 
