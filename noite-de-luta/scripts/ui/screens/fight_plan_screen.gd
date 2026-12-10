@@ -48,7 +48,11 @@ func refresh() -> void:
 		top.add_child(en)
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
 		top.add_child(UIKit.gap(4))
-		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220)), UITokens.S1))
+		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))
+		# Momento para mostrar: o cartaz vira imagem (Moment).
+		var share := UIKit.button("Salvar o cartaz", "GhostButton", func(): Moment.save(func() -> Control: return Moment.fight_poster(w, b), "cartaz-" + ev.name), "save")
+		share.size_flags_horizontal = Control.SIZE_SHRINK_END
+		top.add_child(share), UITokens.S1))
 	# A noite da luta cabe numa tela: os dois frente a frente, o que o técnico viu e o botão de
 	# lutar. O plano inteiro, a pesagem e os números ficam a um toque para quem quiser.
 	var quick := UIKit.card("Card", UITokens.S2)

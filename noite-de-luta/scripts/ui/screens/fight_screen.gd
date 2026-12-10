@@ -941,6 +941,12 @@ func _show_result(fresh: bool = false) -> void:
 		_result_mine(w, card, me, wid)
 	else:
 		_result_neutral(w, card, wid)
+	if mine_won:
+		# Momento para mostrar: a vitória (ou o cinturão) vira imagem (Moment).
+		var bb := _b
+		var share := UIKit.button("Salvar imagem", "GhostButton", func(): Moment.save(func() -> Control: return Moment.win_poster(w, bb), "vitoria-" + me.short_name()), "save")
+		share.size_flags_horizontal = Control.SIZE_SHRINK_END
+		card.add_child(share)
 	var result_panel := UIKit.card_panel(card)
 	c.add_child(result_panel)
 	var rest: Array = []
