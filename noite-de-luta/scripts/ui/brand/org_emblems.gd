@@ -14,7 +14,8 @@ extends RefCounted
 ## - Contender Series: placa preta com a estrela e "CONTENDER / SERIES".
 ## - Liga Global de Combate (o topo sem o nome do UFC): octógono preto, "LGC" e o meridiano.
 ##
-## As séries regionais e a organização do presidente usam a marca de liga (`mark_texture`): a
+## As promoções nacionais e as séries regionais têm marca própria em PromoMarks (ver
+## Promotions.series_mark). A organização do presidente usa a marca de liga (`mark_texture`): a
 ## sigla na forma escolhida (octógono, escudo, faixa, círculo, losango, hexágono) e um detalhe.
 ##
 ## `draw` mantém a assinatura antiga (centro, raio, cores, `mono`): o emblema ocupa 2,4 raios de
@@ -111,6 +112,12 @@ static func mark_texture(letters: String, frame: String, c1: Color, c2: Color, p
 ## Marca de uma série regional (identidade de Promotions.identity com a chave "reg").
 static func series_texture(ident: Dictionary, px: int) -> Texture2D:
 	var name := String(ident.get("name", ""))
+	# A marca própria da promoção (PromoMarks); a ficha vem de Promotions.series_mark.
+	var mk: Dictionary = ident.get("mark", {})
+	if mk.is_empty() and name != "":
+		mk = Promotions.series_mark(name)
+	if not mk.is_empty():
+		return PromoMarks.texture(mk, px)
 	return mark_texture(String(ident.get("logo", "")), series_frame(ident), ident.get("c1", Color("#2D6CDF")), ident.get("c2", Color("#101216")), px, false, series_accent(name))
 
 
