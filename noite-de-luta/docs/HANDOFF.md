@@ -41,7 +41,11 @@ os sons, rodada 67). `Portraits.VERSION` 30. Só retrato: `face_shade`, `portrai
   deltoide com luz em cima e sombra embaixo; clavículas mais marcadas.
 - Ferramenta `tools/portrait_eth_sheet.gd` (uma fileira por população, 22 etnias).
 
-**Verificação.** Ver o fim desta rodada (preenchido na entrega).
+**Verificação.** `check_scripts` 348 scripts, 0 erros; `fight_soak` 60 lutas; `world_sim` 52 semanas como
+empresário e como presidente; `identity_probe`; `world_fingerprint`; os dois saves da 1.23.1 abrem,
+avançam e regravam. Folhas antes/depois (1.55.0 × 1.58.0) por população, homens e mulheres, em
+`imagens/1.58.0/` dos arquivos do projeto. APK `NoiteDeLuta-1.58.0.apk` (código 89) assinado com a chave
+de teste estável (SHA-256 9315de2c...), instala por cima da 1.55.0. Nada testado em celular de verdade.
 
 **Falta (para o colega)**
 1. Variação dentro de cada população: hoje vem dos eixos de `_individuality`; faltam traços médios
