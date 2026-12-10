@@ -3,7 +3,7 @@ extends SceneTree
 ## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
-## Casos: intro, troca, clinch, chao, intervalo, ko. Com --announce=cinturao|simples, o anúncio do
+## Casos: intro, troca, clinch, chao, intervalo, ko, golpes (golpes2..5), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
@@ -44,6 +44,15 @@ func _cases() -> Dictionary:
 			_b("gnp", 0, "chao:lateral:0", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head", "t": 3.0}), {"wait": 0.3},
 			_b("gnp", 0, "chao:lateral:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "t": 4.0}), {"wait": 0.6}],
 		"defesas": _misses(),
+		# Socos na linha da cintura (troca de nível) e o estalo de cada um no corpo.
+		"corpo": [_b("golpe", 0, "solto", {"k": "jab", "z": "body", "hit": true, "dmg": 0.4, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "direto", "z": "body", "hit": true, "dmg": 0.6, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "body", "hit": true, "dmg": 0.8, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "uppercut", "z": "body", "hit": true, "dmg": 0.6, "dist": 1}), {"wait": 0.7}],
+		# Do jab fraco à bomba: o estalo do contato cresce com o estrago.
+		"estalo": [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.2, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.7, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "head", "hit": true, "dmg": 1.3, "dist": 1}), {"wait": 0.9}],
 		"trans": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
 			_b("raspa", 1, "chao:guarda:1"), {"wait": 0.9},

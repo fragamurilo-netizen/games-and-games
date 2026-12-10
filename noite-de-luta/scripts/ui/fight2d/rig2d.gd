@@ -470,21 +470,22 @@ static func swap_sides(p: Dictionary) -> Dictionary:
 ## (base de luta: os pés ficam mais ou menos na largura dos ombros, um à frente do outro); tw abre
 ## ou fecha o peito para a câmera (quadrado no muay thai e no kyokushin, de lado no caratê).
 const GUARDS := {
-	# MMA: meio agachado, mão da frente medindo, a de trás no queixo, pronto para trocar ou entrar.
-	"mma": {"crouch": 0.24, "torso": 14.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
-		"nl_h": 27.0, "nl_k": 20.0, "fl_h": -25.0, "fl_k": 22.0, "tw": 4.0},
+	# MMA: joelhos soltos e base na largura dos ombros (mais em pé que um afundo), mão da frente
+	# medindo, a de trás no queixo, pronto para trocar ou entrar.
+	"mma": {"crouch": 0.18, "torso": 12.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
+		"nl_h": 23.0, "nl_k": 18.0, "fl_h": -21.0, "fl_k": 20.0, "tw": 4.0},
 	# Boxe: de perfil, queixo no ombro, mão de trás colada no rosto, joelhos soltos.
-	"boxe": {"crouch": 0.22, "torso": 15.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
-		"nl_h": 24.0, "nl_k": 18.0, "fl_h": -26.0, "fl_k": 24.0, "tw": -8.0},
+	"boxe": {"crouch": 0.17, "torso": 13.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
+		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -22.0, "fl_k": 22.0, "tw": -8.0},
 	# Muay thai: alto e de frente, guarda longa na altura da testa, peso na perna de trás.
 	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 66.0, "na_e": 84.0, "fa_s": 50.0, "fa_e": 112.0,
 		"nl_h": 21.0, "nl_k": 12.0, "fl_h": -23.0, "fl_k": 6.0, "tw": 22.0},
 	# Kickboxing (e sanda, savate): guarda de boxe mais alta, base mais estreita para chutar.
-	"kick": {"crouch": 0.14, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
-		"nl_h": 23.0, "nl_k": 14.0, "fl_h": -24.0, "fl_k": 14.0, "tw": 6.0},
+	"kick": {"crouch": 0.12, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
+		"nl_h": 20.0, "nl_k": 13.0, "fl_h": -21.0, "fl_k": 13.0, "tw": 6.0},
 	# Holandês: guarda fechada e alta, cotovelos juntos, andando para a frente.
-	"dutch": {"crouch": 0.18, "torso": 11.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
-		"nl_h": 22.0, "nl_k": 18.0, "fl_h": -23.0, "fl_k": 22.0, "tw": 10.0},
+	"dutch": {"crouch": 0.15, "torso": 11.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
+		"nl_h": 20.0, "nl_k": 16.0, "fl_h": -20.0, "fl_k": 20.0, "tw": 10.0},
 	# Kyokushin: de frente, mãos nas têmporas com os cotovelos abertos, bem perto para trocar.
 	"kyokushin": {"crouch": 0.12, "torso": 5.0, "head": 6.0, "na_s": 50.0, "na_e": 132.0, "fa_s": 46.0, "fa_e": 136.0,
 		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -21.0, "fl_k": 16.0, "tw": 26.0},
