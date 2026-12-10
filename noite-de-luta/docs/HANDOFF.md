@@ -1,5 +1,20 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
+
+**Pedido do dono**: "Junte todos e continue o pr 108" e "é para juntar tudo na main". Junta numa versão só as frentes que estavam abertas: 1.52.0 (luta 2D: octógono, contato, chão vivo, replay, pés, sprawl e clinch, PR 108, que já trazia a 1.51.0 do PR 105 e, dentro dela, a 1.44.0 a 1.50.0), 1.53.0 (retratos, PR 107), 1.54.0 (logos e emblemas, PR 106) e 1.39.0 (base segura, ritmo, plano de carreira, cenários e três carreiras salvas, PR 94). A continuação da luta 2D (o "Falta" da rodada 63 abaixo) ficou para outra frente, que parte desta main. Não testado em celular de verdade.
+
+**Conflitos e como ficaram.**
+- `FightEngine`: a 1.39.0 trouxe a leitura do adversário (`FightTells`, `tell_mods`, `_reread`), os caches (`_base` no `_at`, `_trait` no `_tr`, `_strike_table` com a parte fixa do peso de cada golpe) e o `if narrate:` antes de cada `_beat`; a linha 1.44–1.52 trouxe a IA da luta. Ficou a tabela da 1.39.0, e o que muda no lance entra no laço do `_pick_strike`: a caça ao balançado (`hunt`, marcas `SK_POWER` e `SK_MEASURE`) e a leitura do golpe repetido (`seen`, `wits`). Olho fechado no intervalo, urgência na intenção de queda (`TD_INTENT`/`TD_DIST` × `_urgency`), corrente da finalização (`chain`) e cena do fim (`_finish(..., scene)`) continuam, todos com o `_beat` só quando narra (nenhum sorteio dentro do `if narrate`).
+- `Camp.ensure`: o foco do camp novo começa no da comissão (`auto_focus`, 1.39.0) e o resto vem do camp anterior (lugar, sparring, parceiro e polimento da 1.50.0).
+- Nova carreira: "Carreira livre / Cenário" (1.39.0) em cima e, no presidente, "Comandar o UFC" (1.50.0). O UFC também respeita o espaço de save escolhido (`GameManager.use_slot`).
+- `Portraits`: pasta de cache fora do `user://` no Android (1.39.0) e `VERSION` 29 (acima do 28 da 1.53.0 e do 24 da 1.39.0).
+- `export_presets.cfg`: 1.55.0/86 com o backup e a retenção de dados ligados da 1.39.0.
+
+**Correção achada na junção.** A contagem de toques falhou em "Escolher um caminho de luta": o lote de propostas (1.39.0) oferecia uma noite no Ramadã para quem guarda o jejum (`Vida.blocked`), e o Aceitar respondia "não está disponível". Agora `_offer_set`, `_make_offer`, a proposta de cinturão e o desafio aceito pulam as noites em que um dos dois não luta. A impressão do mundo de 26 semanas mudou com a junção (`tests/mundo_26sem.txt` regravado: da2f75d5b9e84cff, 744 lutas).
+
+**Verificação.** `check_scripts` 336, 0 erros; `fight_soak --n=60` (720 lutas: KO 22,4%, TKO 11,9%, finalização 17,1%, decisão 47,4%); `world_sim --weeks=52` como empresário e presidente sem erro; `feet_scan` 21.552 quadros, 0 ruins; `fight_consistency` 144 pares idênticos; saves da 1.23.1 (empresário e presidente) abrem; `slots_test`, `scenario_test` e `plan_test` sem falha; contagem de toques 12 em 6 caminhos, 0 falhas; impressão do mundo igual em sequência e em paralelo. O portão de dez anos (`decade_gate`) fica para a Action. Não testado em celular de verdade.
+
 ## Rodada 63 de 10/12/2026 — continuação da 1.52.0 (mesmo PR 108, branch `claude/project-thread-izdnr3`): pés de verdade, sprawl e clinch sem corpos fundidos
 
 **Pedido do dono** (com 3 capturas do vídeo DEPOIS da 1.52.0): "pé muito mais mais realista e corrigir isso do clinch". Nas capturas: (1) e (2) uma queda que não entra, perto da grade: quem entrou e quem defendeu esticam os dois braços retos para a frente no ar, sem pegar em nada, e os corpos se atravessam; (3) clinch com a cabeça e o tronco de um enfiados no outro. Os pés pareciam sapatilhas/blocos. Depois pediu: "deixe handoff pro colega conseguir continuar". Versão continua 1.52.0/83 (o CI do branch gera o APK de novo a cada push, `.github/workflows/apk-noite-de-luta-1.52.0.yml`). Motor não mudou (`fight_consistency` não precisa rodar de novo). Não testado em celular de verdade.

@@ -553,7 +553,7 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 	if opp == null or w.rng.randf() >= chance:
 		return {}
 	var from := maxi(w.week + 5, maxi(free_from(w, f), free_from(w, opp)))
-	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e))
+	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e) and not Vida.blocked(f, e.week) and not Vida.blocked(opp, e.week))
 	if evs.is_empty():
 		return {}
 	var ev: FightEvent = evs[0]
@@ -582,7 +582,8 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null, 
 		tier = 0
 	elif w.rng.randf() < 0.15 and tier < 2:
 		tier += 1 # chance de subir de nível
-	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "")
+	# Sem noite na semana em que ele não luta (Ramadã): a proposta cairia ao aceitar.
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week))
 	if evs.is_empty():
 		return {}
 	var pick := w.rng.randi_range(0, mini(evs.size() - 1, 3))
@@ -627,10 +628,10 @@ static func _offer_set(w: GameWorld, f: Fighter) -> Array:
 	if not f.is_pro():
 		tier = 0
 	var lo := maxi(w.week + 3, free_from(w, f))
-	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "").slice(0, 4)
+	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 4)
 	var up: Array = []
 	if f.is_pro() and tier < 2 and w.rng.randf() < 0.3:
-		up = Calendar.open_events(w, tier + 1, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "").slice(0, 3)
+		up = Calendar.open_events(w, tier + 1, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 3)
 	if evs.is_empty() and up.is_empty():
 		return []
 	# Cada adversário possível com as noites em que ele pode lutar.
@@ -852,6 +853,7 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 	if title or interim:
 		tier = 2
 	var evs := Calendar.open_events(w, tier, maxi(w.week + 4, maxi(free_from(w, mine), free_from(w, target))), w.week + 10)
+	evs = evs.filter(func(e: FightEvent) -> bool: return not Vida.blocked(mine, e.week) and not Vida.blocked(target, e.week))
 	if title or interim:
 		evs = evs.filter(func(e: FightEvent) -> bool: return not _has_main(w, e))
 	if evs.is_empty():
