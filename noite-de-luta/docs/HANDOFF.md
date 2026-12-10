@@ -1,5 +1,9 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 61 de 09/12/2026 — Noite de Luta 1.51.0 (versionCode 82): tudo junto num APK
+
+**Pedido da dona**: "Junte e mande o apk". Junta as três frentes da rodada 60 sobre a 1.47.0 (PR 98): academias, camp e presidente do UFC (1.50.0, PR 102, `claude/project-thread-9uaa7k`), cabelos e barbas (1.48.0, `claude/project-thread-62mk76`) e luta 2D (1.49.0, `claude/project-thread-ra7gq2`). Os únicos conflitos foram número de versão e este arquivo; o código não se sobrepôs. Workflow `apk-noite-de-luta-1.51.0.yml` na branch `claude/project-thread-huzy1b`.
+
 ## Rodada 60 de 09/12/2026 — Noite de Luta 1.50.0 (versionCode 81): logos desenhados, academia maior, camp de verdade e o presidente do UFC
 
 **Pedido da dona**: "Better camp, better gym system, more improvements to the gym, option to play as ufc in promoter mode, better gym names and logos (really better logos)". Parte da 1.47.0 (PR 98); 1.48.0 (cabelos) e 1.49.0 (luta 2D) são de outras frentes, por isso 1.50.0/81. Não mexe em `fight_engine`, `fight_stage_2d`, `rig2d`, `face_gen`, `portrait_view` nem `face_shade`.
@@ -41,6 +45,7 @@
 **Verificação.** `check_scripts` (289, 0 erros), `world_sim --weeks=52` sem erro, `fight_soak --n=100` sem erro, `identity_probe` (1000 únicos, falhas=0). Imagens antes/depois em `imagens/1.48.0/`. Não testado em celular de verdade.
 
 **Falta**: o boneco da luta 2D usar o mesmo desenho de cabelo do retrato (hoje só as medidas); testar num celular de verdade.
+
 ## Rodada 60 de 09/12/2026 — Noite de Luta 1.49.0 (versionCode 80): luta mais viva (IA, finalizações, nocautes, sangue e replay)
 
 **Pedido da dona**: "Melhor muito as animações, o contato, clinch, dano, sangue, movimentação, simulação, AI, chão, submissões, finalizações, nocautes e replay FOCAR EM". Feito sobre a 1.47.0 (PR 98, branch `claude/project-thread-cbowjz`). Número 1.49.0/80 dado pelo coordenador (1.48.0 é a de cabelos e barbas, 1.50.0 a das academias).
