@@ -1,5 +1,5 @@
 extends BaseScreen
-## Rivalidades (1.67). Sem parâmetros: as rivalidades vivas do mundo, da mais quente para a mais
+## Rivalidades (1.68). Sem parâmetros: as rivalidades vivas do mundo, da mais quente para a mais
 ## fria, e as que marcaram época. Com {a, b}: a página de uma rivalidade, com a encarada, o
 ## termômetro, o confronto direto, a história dos dois capítulo a capítulo e o que o jogador
 ## pode fazer (botar lenha, baixar o tom, desafiar; o presidente lança o vídeo ou casa a luta).

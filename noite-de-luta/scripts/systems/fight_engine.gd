@@ -258,7 +258,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_trait = [prof[0]["traits"], prof[1]["traits"]]
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
 	pers = [Persona.profile(fa), Persona.profile(fb)]
-	# 1.67: rivalidade quente (0 a 1) tira o sangue-frio e empurra para a troca; o esquentado
+	# 1.68: rivalidade quente (0 a 1) tira o sangue-frio e empurra para a troca; o esquentado
 	# sente mais, o cauteloso menos.
 	grudge = float(opts.get("grudge", 0.0))
 	if grudge > 0.0:

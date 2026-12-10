@@ -94,7 +94,7 @@ static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: Stri
 	if amount >= float(e.get("top", 0.0)) and why != "":
 		e["why"] = why
 		e["top"] = amount
-	# 1.67: cada empurrão vira um capítulo da história dos dois (a página da rivalidade conta).
+	# 1.68: cada empurrão vira um capítulo da história dos dois (a página da rivalidade conta).
 	chapter(w, e, story if story != "" else (_cap(why) if amount > 0.0 else ""))
 	if float(e["heat"]) < 4.0:
 		w.rivalries.erase(k)
@@ -163,7 +163,7 @@ static func hottest(w: GameWorld, min_heat: float = 20.0) -> Array:
 	return out
 
 
-# --- O jogador mexe na rivalidade (1.67) ------------------------------------------------------
+# --- O jogador mexe na rivalidade (1.68) ------------------------------------------------------
 
 ## Semanas entre um movimento do jogador e o próximo na mesma rivalidade.
 const ACT_WEEKS := 4
@@ -376,7 +376,7 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int
 		end_why = "a trilogia decidiu"
 	elif gain == 0.0 and not entry(w, fa.id, fb.id).is_empty():
 		gain = 6.0 if method == "DEC" else -8.0
-	# 1.67: a luta entra na história dos dois. E rivalidade com nome às vezes acaba em abraço:
+	# 1.68: a luta entra na história dos dois. E rivalidade com nome às vezes acaba em abraço:
 	# depois de uma guerra (ou de um nocaute), quem não é esquentado reconhece o outro.
 	var story := _fight_story(w, b, winner_id)
 	var respect := false

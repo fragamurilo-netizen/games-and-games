@@ -26,7 +26,9 @@ const MOTIF_W := {
 	"sleeve": {"tribal": 2.0, "waves": 2.0, "mandala": 1.0, "geo": 1.0},
 	"pec": {"rose": 2.0, "clock": 1.3, "lion": 1.5, "skull": 1.0, "swallow": 1.2, "star": 0.6, "mandala": 1.0, "heart": 0.9, "script": 1.5, "compass": 0.8, "crown": 0.5,
 		"snake": 1.1, "dagger": 1.0, "anchor": 0.8, "sun": 0.7, "geo": 0.8},
-	"chest": {"wings": 2.0, "eagle": 1.5, "blackletter": 2.5, "script": 1.5},
+	# 1.64: letra gótica era 2,5 (lia como código de barras no peito, agora 0,35); asas e águia (o mesmo par
+	# de asas) eram 3,5 de 5,7 e o peito com a fileira de penas aparecia em um de cada três lutadores
+	"chest": {"wings": 1.0, "eagle": 0.9, "blackletter": 0.35, "script": 1.8},
 	"sternum": {"cross": 2.0, "mandala": 1.0, "rosary": 0.6, "compass": 0.5, "dagger": 1.2, "geo": 0.8, "sun": 0.5},
 	"clav": {"script": 3.0, "roman": 1.0},
 }
@@ -61,7 +63,7 @@ static func pieces(seed_value: int, amount: int, neck_kind: int, fem: bool, age:
 		elif amount == 1:
 			add.call(_pick(r, {"delt": 4.0, "pec": 2.5, "clav": 1.5, "chest": 1.5, "sternum": 0.6}), first)
 		else:
-			var main := _pick(r, {"chest": 2.0, "pec": 2.5, "sternum": 0.8})
+			var main := _pick(r, {"chest": 1.3, "pec": 3.0, "sternum": 0.9}) # 1.64: peito inteiro era 2,0
 			if amount >= 3:
 				add.call("sleeve", first)
 			else:

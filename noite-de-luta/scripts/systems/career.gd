@@ -72,7 +72,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
 	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": []}
-	# 1.67: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
+	# 1.68: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
 	var hg := Rivalry.heat(w, w.fighter(b.a), w.fighter(b.b))
 	if hg >= 20.0:
 		res["grudge"] = snappedf(hg / 100.0, 0.01)

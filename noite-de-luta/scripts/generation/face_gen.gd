@@ -1236,7 +1236,8 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	f["chin_cleft"] = rng.randf() < 0.12
 	f["forehead"] = rng.randf_range(0.9, 0.98)
 	# Atletas: a maioria tem rosto de peso normal (nem chupado nem cheio)
-	f["fat"] = clampf(rng.randf_range(0.05, 0.4) + youth * 0.1 + aging * 0.12, 0.0, 1.0)
+	# (1.64: o jovem ganha 0,04 de bochecha, era 0,1: atleta de 18 a 20 anos saía de rosto redondo)
+	f["fat"] = clampf(rng.randf_range(0.05, 0.4) + youth * 0.04 + aging * 0.12, 0.0, 1.0)
 	f["cheekbone"] = rng.randf_range(0.6, 1.2) * float(ETH_CHEEK[e])
 	f["ridge"] = rng.randf_range(0.6, 1.2) * float(ETH_RIDGE[e]) * (1.0 - youth * 0.4)
 	f["ear"] = rng.randf_range(0.88, 1.12) + aging * 0.06
@@ -1741,7 +1742,9 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	VisualIdentity.apply(f, seed_value, age, look)
 	_morphology(f, seed_value, look)
+	_variety(f, seed_value)
 	_population_tails(f)
+	_proportion_guard(f)
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
@@ -2389,6 +2392,134 @@ static func _individuality(f: Dictionary, seed_value: int) -> void:
 	f["jaw_v"] = clampf(float(f["jaw_v"]), 0.42, 0.72)
 	f["hairline"] = clampf(float(f["hairline"]), -0.7, -0.44)
 	f["brow_t"] = clampf(float(f["brow_t"]), 0.03, 0.12)
+
+
+## Mais variação dentro de cada população (1.64, pedido da dona: "ampliar muito a variação"), num
+## sorteio próprio, por cima de tudo. O genoma visual (`VisualIdentity`) já espalha largura,
+## comprimento, mandíbula, olhos, nariz e boca; o que ficava igual em quase todo mundo era o resto:
+## sobrancelha (espessura, altura, arco, inclinação, densidade), olho mais fundo ou mais à flor do
+## rosto, arco da testa, inclinação do olho, arco do cupido e orelha. Esses ganham o desvio que se vê
+## entre pessoas da mesma origem; olho, nariz e boca só um pouco mais. Uma parte das pessoas tem
+## traços bem marcados. Os limites de rosto de gente vêm logo depois, em `_proportion_guard`.
+static func _variety(f: Dictionary, seed_value: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value, "variedade-156"])
+	var fem: bool = bool(f.get("fem", false))
+	var amp := r.randf_range(0.7, 1.15)
+	if r.randf() < 0.18:
+		amp = r.randf_range(1.2, 1.6)
+	# Os muito bonitos ficam um pouco mais perto da média (beleza também é proporção)
+	amp *= lerpf(1.0, 0.82, smoothstep(0.8, 1.0, float(f.get("beauty", 0.6))))
+	var g := func(sd: float) -> float: return clampf(r.randfn(0.0, 1.0), -2.0, 2.0) * sd * amp
+	# Sobrancelha
+	f["brow_t"] = float(f["brow_t"]) * (1.0 + g.call(0.12 if fem else 0.2))
+	f["brow_gap"] = float(f["brow_gap"]) + g.call(0.018)
+	f["brow_arch"] = maxf(0.0, float(f["brow_arch"]) + g.call(0.016))
+	f["brow_tilt"] = float(f["brow_tilt"]) + g.call(0.014)
+	f["brow_len"] = float(f["brow_len"]) * (1.0 + g.call(0.06))
+	f["brow_dens"] = clampf(float(f["brow_dens"]) + g.call(0.14), 0.35, 1.0)
+	# Olho fundo ou à flor do rosto, arco da testa, inclinação e altura do olho
+	f["deep"] = float(f["deep"]) * (1.0 + g.call(0.15))
+	f["ridge"] = float(f["ridge"]) * (1.0 + g.call(0.15))
+	f["eye_tilt"] = float(f["eye_tilt"]) + g.call(0.012)
+	f["eye_y"] = float(f["eye_y"]) + g.call(0.01)
+	f["forehead"] = clampf(float(f["forehead"]) + g.call(0.015), 0.84, 1.02)
+	f["bow"] = clampf(float(f["bow"]) + g.call(0.15), 0.1, 1.2)
+	f["ear"] = float(f["ear"]) * (1.0 + g.call(0.05))
+	# Olho, nariz, boca e formato: só um pouco além do genoma
+	f["eye_w"] = float(f["eye_w"]) * (1.0 + g.call(0.025))
+	f["eye_h"] = float(f["eye_h"]) * (1.0 + g.call(0.05))
+	f["nose_w"] = float(f["nose_w"]) * (1.0 + g.call(0.035))
+	f["nose_len"] = float(f["nose_len"]) * (1.0 + g.call(0.03))
+	f["nose_tip"] = float(f["nose_tip"]) * (1.0 + g.call(0.08))
+	f["mouth_w"] = float(f["mouth_w"]) * (1.0 + g.call(0.03))
+	f["lip_u"] = float(f["lip_u"]) * (1.0 + g.call(0.07))
+	f["lip_l"] = float(f["lip_l"]) * (1.0 + g.call(0.07))
+	f["cheekbone"] = clampf(float(f["cheekbone"]) * (1.0 + g.call(0.1)), 0.0, 1.5)
+	f["cheek_w"] = clampf(float(f["cheek_w"]) + g.call(0.015), 0.86, 1.16)
+	f["jaw"] = float(f["jaw"]) + g.call(0.015 if fem else 0.02)
+	f["chin_len"] = float(f.get("chin_len", 0.0)) + g.call(0.01)
+	f["chin_width"] = float(f.get("chin_width", 1.0)) * (1.0 + g.call(0.03))
+
+
+## Lábio de cima e de baixo como o `PortraitView._mouth` e o `FaceShade` desenham (em alturas do
+## rosto). 1.64: nas populações de lábio cheio o teto sobe (0,09 → 0,105 em cima e 0,125 → 0,145
+## embaixo): metade dos rostos africanos batia no teto de cima e quatro em cinco no de baixo, e os
+## lábios cheios saíam todos iguais e mais finos que os de verdade. Nas outras fica como era.
+const LIP_U_RANGE := Vector2(0.055, 0.09) # 1.63: mínimo 0,055 (era 0,045)
+const LIP_L_RANGE := Vector2(0.075, 0.125)
+## Filtro mínimo (da base do nariz à borda do lábio de cima), em alturas do rosto: uns 9 mm.
+const PHILTRUM_MIN := 0.085
+
+
+static func lip_heights(f: Dictionary) -> Vector2:
+	var full := clampf((float(ETH_LIPS[clampi(int(f.get("eth", 0)), 0, ETH_COUNT - 1)]) - 1.05) / 0.3, 0.0, 1.0)
+	return Vector2(_soft_cap(float(f["lip_u"]) * 1.55, LIP_U_RANGE.x, LIP_U_RANGE.y + 0.015 * full, 0.02),
+		_soft_cap(float(f["lip_l"]) * 1.7, LIP_L_RANGE.x, LIP_L_RANGE.y + 0.02 * full, 0.03))
+
+
+## Teto macio: perto do teto o valor vai encostando nele sem parar de crescer (com o teto duro, um
+## terço dos rostos saía com o mesmo lábio, o do teto).
+static func _soft_cap(x: float, lo: float, hi: float, knee: float) -> float:
+	var k := hi - knee
+	if x <= k:
+		return maxf(lo, x)
+	return k + knee * (1.0 - exp(-(x - k) / knee))
+
+
+## Limite macio dos dois lados: dentro da faixa não muda nada; perto das pontas o valor é
+## comprimido e nunca passa delas. Um corte seco empilhava muita gente no mesmo valor (um em cada oito
+## rostos com o mesmo olho no teto) e tirava variação.
+static func _soft_range(x: float, lo: float, hi: float, knee: float) -> float:
+	if x > hi - knee:
+		return hi - knee + knee * (1.0 - exp(-(x - (hi - knee)) / knee))
+	if x < lo + knee:
+		return lo + knee - knee * (1.0 - exp(-((lo + knee) - x) / knee))
+	return x
+
+
+## Limites de rosto de gente depois de todos os sorteios (1.64). O filtro chegava a ficar negativo
+## (o lábio de cima subia por cima da base do nariz) em parte dos rostos de quase todas as
+## populações; agora a boca desce, o nariz encurta ou o lábio afina, nessa ordem. Medido como o
+## `PortraitView` desenha: nariz em `_E + (nose_len - _E) * 1,22`, boca em `mouth_y`.
+static func _proportion_guard(f: Dictionary) -> void:
+	f["eye_dx"] = _soft_range(float(f["eye_dx"]), 0.36, 0.52, 0.02)
+	f["eye_w"] = _soft_range(minf(float(f["eye_w"]), float(f["eye_dx"]) - 0.02), 0.18, 0.3, 0.012)
+	f["eye_h"] = _soft_range(float(f["eye_h"]), 0.066, 0.18, 0.02)
+	f["eye_y"] = clampf(float(f["eye_y"]), -0.09, 0.05)
+	f["nose_len"] = _soft_range(float(f["nose_len"]), 0.22, 0.4, 0.02)
+	f["nose_w"] = _soft_range(float(f["nose_w"]), 0.1, 0.33, 0.02)
+	f["mouth_w"] = clampf(float(f["mouth_w"]), 0.22, 0.43)
+	# Boca contra as pupilas (no desenho, a meia largura da boca é mouth_w × 1,265 e a pupila fica em
+	# eye_dx, × 1,06 neles): a boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez a
+	# distância dela ao meio (boca de fenda); em gente fica perto de 0,85 e raramente passa dela.
+	var px := float(f["eye_dx"]) * (1.0 if bool(f.get("fem", false)) else 1.06)
+	var mr := _soft_range(_soft_cap(float(f["mouth_w"]) * 1.265 / px, -1.0, 1.03, 0.16), 0.6, 2.0, 0.05)
+	f["mouth_w"] = mr * px / 1.265
+	f["brow_t"] = _soft_range(float(f["brow_t"]), 0.03, 0.13, 0.012)
+	f["brow_gap"] = _soft_range(float(f["brow_gap"]), 0.13, 0.27, 0.02)
+	f["lip_u"] = _soft_range(float(f["lip_u"]), 0.018, 0.078, 0.01)
+	# (o desenho ainda passa os lábios pelo teto de cada população em `lip_heights`)
+	f["lip_l"] = _soft_range(float(f["lip_l"]), 0.028, 0.125, 0.015)
+	f["jaw"] = _soft_range(float(f["jaw"]), 0.58, 1.02, 0.04)
+	f["chin_len"] = _soft_range(float(f["chin_len"]), -0.1, 0.14, 0.03)
+	f["chin_width"] = _soft_range(float(f["chin_width"]), 0.74, 1.3, 0.06)
+	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.64, float(f["fh"]) * 0.98)
+	var e := float(f["eye_y"])
+	var nose := e + (float(f["nose_len"]) - e) * 1.22
+	var ul := lip_heights(f).x
+	var need := nose + ul + PHILTRUM_MIN
+	if float(f["mouth_y"]) < need:
+		var m := minf(need, 0.66)
+		f["mouth_y"] = m
+		var short := need - m
+		if short > 0.0:
+			var nl := maxf(0.22, float(f["nose_len"]) - short / 1.22)
+			f["nose_len"] = nl
+			nose = e + (nl - e) * 1.22
+			short = nose + ul + PHILTRUM_MIN - m
+			if short > 0.0:
+				f["lip_u"] = maxf(0.018, (ul - short) / 1.55)
 
 
 ## Limites de segurança do desenho. Preserva rostos largos, estreitos e cheios.

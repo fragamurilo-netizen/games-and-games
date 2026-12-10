@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste rápido das rivalidades (1.67): capítulos, arquivo com a história, botar lenha e baixar o
+## Teste rápido das rivalidades (1.68): capítulos, arquivo com a história, botar lenha e baixar o
 ## tom (com o intervalo entre movimentos), o vídeo do presidente, o puxão no casamento de lutas, a
 ## rivalidade entrando no motor da luta e a volta pelo save.
 ## godot --headless --path . --script res://tools/rivalry_test.gd

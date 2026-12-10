@@ -77,7 +77,7 @@ var nav_frame := -1
 func register_main(m: Node) -> void:
 	main = m
 	# Os scripts das telas são compilados em segundo plano logo na abertura: a primeira visita a
-	# cada tela não paga a compilação. 1.67: tudo num script só, gerado por
+	# cada tela não paga a compilação. 1.68: tudo num script só, gerado por
 	# tools/gen_screen_warmup.py, que segura todas as classes globais enquanto compila as telas;
 	# uma a uma, cada tela relia os mesmos kits e a preparação levava quase três vezes mais.
 	# Começa depois do primeiro quadro: o menu compila antes, sem esperar.
