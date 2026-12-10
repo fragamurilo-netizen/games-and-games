@@ -31,29 +31,44 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
   da dobra, pálpebra encapuzada descendo sobre a dobra, pálpebra única sem dobra e mais cheia, prega
   do canto de dentro (epicanto), borda da pálpebra de baixo e sulco da olheira. Antes era um buraco
   liso com uma bola no meio.
+- Nariz e boca no relevo: ponta do nariz como volume próprio, vinco em volta da asa, dorso de topo
+  mais largo; borda do lábio de cima no desenho do arco do cupido (com a quina que pega luz),
+  tubérculo, lábio de baixo que cai rápido na borda de baixo, colunas do filtro até os picos do arco.
+- **"Cara de máscara"** (pedido da dona: "Tirar a cara de máscara e de palhaço também"), com medição
+  de cor e luz na folha por população (rosto × orelha × pescoço × peito):
+  - a revelação de foto (`assets/portrait/photo_grade.gdshader`) realçava os contornos fortes e fazia
+    um fio claro em volta do rosto, do cabelo e dos ombros: agora o microcontraste só pega textura
+    fina e a média local é pesada pelo alfa;
+  - a linha escura de contorno do `FaceShade` saiu; a borda do rosto é refeita depois da luz, na cor
+    já iluminada (`FaceShade.lit`), e a luz de fora do contorno copia a de dentro (a borda
+    interpolava com o "fora" claro);
+  - poros e granulado por cima da luz agora na cor iluminada (antes clareavam as sombras em
+    pontinhos: pele de lixa só no rosto) e mais leves;
+  - cabeça mais redonda na luz (`_prof` 1,4, queda lateral 0,42, piso 0,34) com a luz principal em
+    (−0,38, −0,56, 0,74), enrolamento 0,22, sombra projetada 0,7 e relevo × 1,3; orelha mais baixa e
+    escurecendo junto da cabeça; pescoço mais baixo que a frente do rosto, com a sombra do queixo
+    mais larga; o tom do rosto voltou para o do pescoço e do peito (o puxão amarelado de 1.53 ficou
+    forte com a luz nova).
+- **"Cara de palhaço"**: lábio dos homens menos vermelho e com menos brilho, marcas de acne macias e no
+  tom da pele (eram pontos vermelhos vivos), rubor de bochecha e nariz mais leve neles, branco do
+  olho mais baixo, linha dos cílios mais fina, dobra da pálpebra desenhada mais leve (o relevo já faz),
+  sobrancelha com miolo mais leve e borda macia (barra preta de tinta) e misturada à pele.
 - Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`),
   com lutadores gerados de todas as nações do MMA. Serve para comparar antes e depois e para ver se
   cada população parece com gente de lá.
 
 **Falta (nesta ordem)**
-1. Luz final do `FaceShade`: testes com a luz principal mais alta e mais de lado
-   (lx −0,4, ly −0,66, lz 0,64, wrap 0,2, sombra projetada 0,72, relevo × 1,35) deram rosto com
-   muito mais forma. Fixar os valores e tirar os ganchos de teste `FaceShade.tune`/`tv()`.
-2. Relevo do nariz (ponta redonda, asas com o vinco em volta, columela) e da boca (arco do cupido,
-   borda do lábio de cima pegando luz, lábio de baixo com a borda de baixo marcada, cantos), queixo.
-3. Menos traço desenhado: linha do lado do nariz, vinco da asa e contornos da boca mais leves quando a
-   luz por malha está ligada (o relevo já faz o trabalho); cílios e branco do olho menos "adesivo";
-   sobrancelha em fios.
-4. Cor da pele por zonas (bochecha, nariz e orelha mais quentes; sombra da barba; olheira) e brilho
-   quebrado pelos poros.
-5. Populações e variação (`FaceGen`): proporções que hoje fogem do real (ex.: nariz muito curto em
-   parte dos leste-asiáticos, filtro curto em parte dos africanos e latinos), traços médios por
-   população e mais variação dentro de cada uma.
-6. Bustos (`_fight_body`, `_bare_col`, `_clavicles`): pescoço com esternocleidomastoide, trapézio e
-   pomo de adão, clavícula, deltoide e peitoral, e sem o brilho branco de contorno nos ombros.
-7. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
-8. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
+1. Fixar a luz e tirar os ganchos de teste `FaceShade.tune`/`tv()` (e o `litrim` no `PortraitView`).
+2. Bustos: brilho branco nas bordas dos ombros (`_rim_add` no `_bare_col`), tatuagem com cara de
+   tinta curada (preto azulado, macio) e letreiros grandes no peito, pescoço e trapézio.
+3. Populações e variação (`FaceGen`): proporções que fogem do real (nariz curto demais em parte dos
+   leste-asiáticos, filtro curto em parte dos africanos e latinos), nariz e lábios por população e
+   mais variação de formato dentro de cada uma.
+4. Revisão final olhando as folhas inteiras (homens, mulheres, bustos, miniaturas) até dizer "ok,
+   temos variação e parecem humanos" (pedido da dona: "você mesmo tem que olhar e dizer").
+5. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
    verificações e PR.
+6. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
 
 **Como continuar**
 - Folha por população (antes/depois):
