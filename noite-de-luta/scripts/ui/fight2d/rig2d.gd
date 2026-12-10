@@ -590,14 +590,20 @@ func _dirv(deg: float) -> Vector2:
 func pivot_x(p: Dictionary, what: String) -> float:
 	if what == "quadril":
 		return 0.0
-	var keep := pose
-	pose = p
-	var j := _joints_at(Vector2.ZERO, 1.0)
-	pose = keep
+	var j := joints_for(p)
 	if what == "cabeca":
 		return (j["head"] as Vector2).x
 	var k := "_kn" if what == "joelhos" else "_an"
 	return ((j["nl" + k] as Vector2).x + (j["fl" + k] as Vector2).x) * 0.5
+
+
+## Juntas da pose `p` (sem mexer na pose atual), em U, com o quadril na origem e x para a frente.
+func joints_for(p: Dictionary) -> Dictionary:
+	var keep := pose
+	pose = p
+	var j := _joints_at(Vector2.ZERO, 1.0)
+	pose = keep
+	return j
 
 
 ## Corpo de pé na lona (dá para plantar os pés).

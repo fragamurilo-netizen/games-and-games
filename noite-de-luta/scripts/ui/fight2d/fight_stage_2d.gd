@@ -1837,7 +1837,8 @@ func _animate_ref(dt: float) -> void:
 		var ready := 1.0 if type in ["gnp", "fin", "aperta"] else 0.0
 		p.merge({"crouch": 0.9, "torso": 50.0, "head": -30.0, "na_s": lerpf(4.0, 58.0, ready), "na_e": lerpf(4.0, 34.0, ready), "fa_s": 0.0, "fa_e": 6.0}, true)
 	elif pos == "clinch":
-		tx = mid + signf(off) * 3.0
+		# Perto o bastante para separar, mas um passo longe: antes ficava colado nas costas de um deles.
+		tx = mid + signf(off) * (half + 3.2)
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
 	var dirt := signf(mid - ref.px)
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
@@ -2815,6 +2816,18 @@ func _base(s: Dictionary) -> Array:
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * pummel
 		if _plum >= 0:
 			gap = 2.85
+		# Cabeça baixa na altura do pescoço do outro (o preso no clinch tailandês, quem empurra na
+		# grade): o centro dela fica meia cabeça à frente do peito do outro. Antes, no clinch
+		# tailandês, ela entrava no pescoço de quem segurava e sumia atrás do peito dele.
+		for i in 2:
+			var ri: Rig2D = rigs[i]
+			var ro: Rig2D = rigs[1 - i]
+			var ji := ri.joints_for(poses[i])
+			var jo := ro.joints_for(poses[1 - i])
+			var head_f := (ji["head"] as Vector2).x * ri.dir + float((poses[i] as Dictionary).get("x", 0.0))
+			var neck_f := (jo["neck"] as Vector2).x * ro.dir + float((poses[1 - i] as Dictionary).get("x", 0.0))
+			var low_w := smoothstep(-0.6, -0.2, (ji["head"] as Vector2).y - (jo["neck"] as Vector2).y)
+			gap = maxf(gap, lerpf(gap, head_f + neck_f + 0.5, low_w))
 	else:
 		gap += sin(_time * 0.9) * 0.25
 		# Quem caça encurta: o balançado não consegue manter a distância.
