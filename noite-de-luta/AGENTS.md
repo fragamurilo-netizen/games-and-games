@@ -130,6 +130,9 @@ Conforme a área:
   `tools/plan_probe.gd -- --years=4 [--seguro]` diz quanto cada meta sai com o jogador da sonda
   (alvo: a meta que o lutador quer saindo em perto de metade das vezes). Meta nova precisa de
   `options`, `met`, `progress`, `status_text` e `offer_text`. Capturas: `plan_shots_runner`.
+- Momentos para mostrar (`Moment`): `fight_poster`, `win_poster` e `combate_cover` montam o miolo;
+  `Moment.save(build, slug)` monta fora da tela e oferece para guardar. Momento novo: uma função que
+  devolve o miolo (até 600 x 750) e um botão "Salvar ..." na tela. Capturas: `moment_shots_runner`.
 - Cenários (`Scenarios`): `tools/scenario_test.gd` é o teste rápido (roda na Action);
   `tools/scenario_probe.gd -- --id=<id> --from=N --seeds=K` joga até o prazo e diz se a meta saiu.
   Uma semente por processo para rodar em paralelo. Mexeu na economia, no ranking ou no matchmaker?
