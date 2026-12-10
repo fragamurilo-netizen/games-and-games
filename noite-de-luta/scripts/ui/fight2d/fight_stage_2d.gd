@@ -388,6 +388,8 @@ var rock := [0.0, 0.0]
 ## melhor momento do round (o replay do intervalo): {score, at, until, frames}.
 var _rec_clock := 0.0
 var _ko_at := -1.0
+## Relógio da gravação no último golpe que entrou (o replay do nocaute desacelera ali).
+var _last_hit_at := -1.0
 var _best := {}
 var _hl_pending := {}
 ## Sangue que pinga e empoça na lona (relógio de cada lutador) e na vista do chão.
@@ -474,6 +476,10 @@ var stains: Array = []
 var _hist: Array = []
 var replay: Dictionary = {}
 var _replayed := false
+## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
+## tomada e a volta ao vivo.
+const WIPE_S := 0.55
+var _wipe := 0.0
 ## Tremor da câmera no golpe forte (deslocamento do quadro).
 var _sh := Vector2.ZERO
 ## Câmera: zoom do quadro (alvo e valor suave), quanto o chão desce (fração da altura), o empurrão
@@ -779,12 +785,14 @@ func add_beat(b: Dictionary) -> void:
 
 ## Pula para o fim do que já chegou (botão "Pular").
 func skip() -> void:
+	_wipe = 0.0
 	if not replay.is_empty():
 		var snap: Dictionary = replay.get("snap", {})
 		if not snap.is_empty():
 			_apply_frame(snap)
 		else:
-			_restore_damage(replay["frames"][-1])
+			# O último quadro ao vivo inteiro (a tomada espelhada não pode ficar na tela).
+			_apply_frame(replay["frames"][-1])
 	if not _act.is_empty() and _act["type"] in ["golpe", "gnp"] and not bool(_act["hit"]) and bool(_act["b"].get("hit", false)):
 		_damage_state(_act["b"])
 	var last_big: Dictionary = {}
@@ -1130,6 +1138,7 @@ func _process(delta: float) -> void:
 	_rt += delta
 	_fclock += delta * (0.7 + 4.0 * _hype)
 	_flash = maxf(0.0, _flash - delta * 5.0)
+	_wipe = maxf(0.0, _wipe - delta)
 	_slam_t = maxf(0.0, _slam_t - delta)
 	_snd_t = maxf(0.0, _snd_t - delta)
 	_punch = maxf(0.0, _punch - delta * 3.5)
@@ -1143,7 +1152,7 @@ func _process(delta: float) -> void:
 			and production >= 1 and time_scale < 2.0 and not AppSettings.reduce_motion and _medical_side < 0:
 		_best["played"] = true
 		var at := float(_best["at"])
-		_start_replay(_best["frames"], [[at - 1.4, at + 1.3, 0.42]], {"hl": true, "snap": _frame(0.0)})
+		_start_replay(_best["frames"], [[at - 1.4, at + 1.3, 0.42, at - 0.1]], {"hl": true, "snap": _frame(0.0)})
 		if not replay.is_empty():
 			_caption_t = 0.0
 			return
@@ -1194,10 +1203,12 @@ func _process(delta: float) -> void:
 				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
 				if _method == "FIN":
 					# A finalização: o aperto e a batida; depois, de perto, a mão batendo (ou o apagão).
-					_start_replay(_hist.duplicate(), [[at - 2.6, _rec_clock, 0.5], [at - 1.0, at + 1.1, 0.3]])
+					_start_replay(_hist.duplicate(), [[at - 2.6, _rec_clock, 0.5], [at - 1.0, at + 1.1, 0.3, at]])
 				else:
-					# O golpe, a queda e os golpes depois do apagão; depois só o golpe, bem devagar.
-					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + 2.8), 0.5], [at - 0.55, at + 1.15, 0.25]])
+					# O golpe, a queda e os golpes depois do apagão; depois só o golpe, bem devagar e do
+					# outro lado do octógono, com a câmera lenta afundando no contato.
+					var hit_at := _ko_hit_at(at)
+					_start_replay(_hist.duplicate(), [[at - 1.5, minf(_rec_clock, at + 2.8), 0.5, hit_at], [at - 0.55, at + 1.15, 0.25, hit_at, true]])
 				_caption_t = 0.0
 	if _act.is_empty() and _queue.size() > 0:
 		_start(_queue.pop_front())
@@ -1419,11 +1430,18 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 		var a0 := clampf(float(wn[0]), first, last)
 		var a1 := clampf(float(wn[1]), a0, last)
 		if a1 - a0 > 0.2:
-			ws.append([a0, a1, float(wn[2])])
+			# [de, até, velocidade, instante do golpe (a câmera lenta afunda ali; -1 = sem rampa),
+			# ângulo invertido (a câmera do outro lado do octógono)].
+			ws.append([a0, a1, float(wn[2]), float(wn[3]) if wn.size() > 3 else -1.0, bool(wn[4]) if wn.size() > 4 else false])
 	if ws.is_empty():
 		return
 	replay = {"frames": frames, "t": 0.0, "take": 0, "win": ws}
 	replay.merge(extra)
+	if not AppSettings.reduce_motion:
+		# A faixa entra por cima do ao vivo; o replay começa quando ela cobre a tela.
+		_wipe = WIPE_S
+		replay["hold"] = WIPE_S * 0.5
+		replay["pend"] = "start"
 
 
 ## O replay toca o nocaute (e a finalização) em duas tomadas: o lance inteiro a 0,5× e depois o
@@ -1447,61 +1465,162 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.smear = float(state[10]) if state.size() > 10 else 0.0
 
 
-## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos).
-func _apply_frame(fr: Dictionary) -> void:
+## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
+## entre este quadro e o seguinte (a gravação é de 30 por segundo; sem isso a câmera lenta saía aos
+## pulos). Com `mirror`, o quadro é visto do outro lado do octógono, espelhado em volta de `mc`:
+## quem estava à esquerda aparece à direita e o braço que estava perto da câmera fica longe.
+func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: bool = false, mc: float = 0.0) -> void:
 	_restore_damage(fr)
 	var all := [rigs[0], rigs[1], ref]
+	var blend := not nxt.is_empty() and f > 0.001
 	for i in 3:
 		var r: Rig2D = all[i]
 		r.pose = (fr["p"][i] as Dictionary).duplicate()
 		r.px = float(fr["x"][i])
 		r.dir = float(fr["d"][i])
-		var ft: Array = fr["ft"][i]
-		r.feet = {"nl": ft[0], "fl": ft[1]}
-		r.feet_up = {"nl": ft[2], "fl": ft[3]}
-		r._free_w = {"nl": ft[4], "fl": ft[5]}
-		r.hold = {"nl": ft[6], "fl": ft[7]}
+		var ft: Array = (fr["ft"][i] as Array).duplicate()
+		if blend and is_equal_approx(float(nxt["d"][i]), r.dir):
+			var pb: Dictionary = nxt["p"][i]
+			for k: String in r.pose:
+				if pb.has(k):
+					var a := float(r.pose[k])
+					var b := float(pb[k])
+					r.pose[k] = a + wrapf(b - a, -180.0, 180.0) * f if k == "rot" else lerpf(a, b, f)
+			r.px = lerpf(r.px, float(nxt["x"][i]), f)
+			var fb: Array = nxt["ft"][i]
+			for n in mini(ft.size(), fb.size()):
+				ft[n] = lerpf(float(ft[n]), float(fb[n]), f)
+		if mirror:
+			r.px = 2.0 * mc - r.px
+			r.dir = -r.dir
+			r.pose = Rig2D.swap_sides(r.pose)
+			r.feet = {"nl": 2.0 * mc - float(ft[1]), "fl": 2.0 * mc - float(ft[0])}
+			r.feet_up = {"nl": ft[3], "fl": ft[2]}
+			r._free_w = {"nl": ft[5], "fl": ft[4]}
+			r.hold = {"nl": ft[7], "fl": ft[6]}
+		else:
+			r.feet = {"nl": ft[0], "fl": ft[1]}
+			r.feet_up = {"nl": ft[2], "fl": ft[3]}
+			r._free_w = {"nl": ft[4], "fl": ft[5]}
+			r.hold = {"nl": ft[6], "fl": ft[7]}
 		r.swing = {"nl": 0.0, "fl": 0.0}
 		if i < 2:
 			r.flash = float(fr["f"][i])
 	_fx = (fr["fx"] as Array).duplicate(true)
 	_trail = (fr.get("tr", []) as Array).duplicate(true)
+	if blend:
+		# Os efeitos andam junto: o estalo cresce, o sangue voa, sem pular de quadro em quadro.
+		var gap := maxf(0.0, float(nxt.get("at", 0.0)) - float(fr.get("at", 0.0)))
+		for fxd: Dictionary in _fx:
+			fxd["t"] = float(fxd["t"]) + gap * f
+	if mirror:
+		for fxd: Dictionary in _fx:
+			fxd["x"] = 2.0 * mc - float(fxd["x"])
+			fxd["v"] = -float(fxd.get("v", 1.0))
+		for tp: Dictionary in _trail:
+			tp["x"] = 2.0 * mc - float(tp["x"])
+		for stn: Dictionary in stains:
+			stn["x"] = 2.0 * mc - float(stn["x"])
 
 
 func _play_replay(delta: float) -> void:
+	if float(replay.get("hold", 0.0)) > 0.0:
+		# A vinheta está passando: o quadro espera embaixo dela e o corte sai quando ela cobre a tela.
+		replay["hold"] = float(replay["hold"]) - delta
+		if float(replay["hold"]) > 0.0:
+			_camera(delta)
+			queue_redraw()
+			return
+		var pend := String(replay.get("pend", ""))
+		replay.erase("pend")
+		if pend == "next":
+			replay["take"] = int(replay.get("take", 0)) + 1
+			replay["t"] = 0.0
+		elif pend == "end":
+			_end_replay()
+			_camera(delta)
+			queue_redraw()
+			return
 	var frames: Array = replay["frames"]
 	var wins: Array = replay["win"]
 	var take := int(replay.get("take", 0))
 	var wn: Array = wins[take]
-	replay["t"] = float(replay["t"]) + delta * float(wn[2])
+	# Rampa: perto do golpe a câmera lenta afunda (até um terço da velocidade da tomada) e depois
+	# volta, como na transmissão.
+	var speed := float(wn[2])
+	var focus := float(wn[3]) if wn.size() > 3 else -1.0
+	if focus >= 0.0:
+		var near := absf(float(wn[0]) + float(replay["t"]) - focus)
+		speed *= lerpf(0.34, 1.0, smoothstep(0.06, 0.55, near))
+	replay["t"] = float(replay["t"]) + delta * speed
 	var want := float(wn[0]) + float(replay["t"])
 	var idx := frames.size() - 1
 	for i in frames.size():
 		if float((frames[i] as Dictionary).get("at", 0.0)) >= want:
 			idx = i
 			break
-	_apply_frame(frames[idx])
+	var mirror := wn.size() > 4 and bool(wn[4]) and is_visible_in_tree()
+	if mirror and not replay.has("mc%d" % take):
+		# Centro do espelho: o meio da dupla no instante do golpe (os dois ficam no quadro).
+		var fi := idx
+		for i in frames.size():
+			if float((frames[i] as Dictionary).get("at", 0.0)) >= (focus if focus >= 0.0 else want):
+				fi = i
+				break
+		var fx0: Array = (frames[fi] as Dictionary)["x"]
+		replay["mc%d" % take] = (float(fx0[0]) + float(fx0[1])) * 0.5
+	var mc := float(replay.get("mc%d" % take, 0.0))
+	if idx > 0:
+		var fa: Dictionary = frames[idx - 1]
+		var fb: Dictionary = frames[idx]
+		var span := float(fb.get("at", 0.0)) - float(fa.get("at", 0.0))
+		var f := clampf((want - float(fa.get("at", 0.0))) / span, 0.0, 1.0) if span > 0.0001 else 1.0
+		_apply_frame(fa, fb, f, mirror, mc)
+	else:
+		_apply_frame(frames[idx], {}, 0.0, mirror, mc)
 	_time += delta * 0.3
 	# O intervalo acabou antes do replay (o próximo round já chegou): corta de volta ao vivo.
 	var cut_short := bool(replay.get("hl", false)) and not _queue.is_empty()
 	if want >= float(wn[1]) or idx >= frames.size() - 1 or cut_short:
-		if take + 1 < wins.size() and not cut_short:
+		var more := take + 1 < wins.size() and not cut_short
+		if not AppSettings.reduce_motion and not cut_short:
+			# A vinheta cobre a troca de tomada (e a volta ao vivo): o corte sai embaixo dela.
+			_wipe = WIPE_S
+			replay["hold"] = WIPE_S * 0.5
+			replay["pend"] = "next" if more else "end"
+		elif more:
 			replay["take"] = take + 1
 			replay["t"] = 0.0
 		else:
-			var snap: Dictionary = replay.get("snap", {})
-			replay = {}
-			_fx = []
-			_trail = []
-			if not snap.is_empty():
-				_apply_frame(snap)
-				_fx = []
-				_trail = []
-			else:
-				_caption_t = 99.0
-				_cap_age = 0.0
+			_end_replay()
 	_camera(delta)
 	queue_redraw()
+
+
+## Fim do replay: volta ao quadro ao vivo guardado (no intervalo) ou ao fim da luta.
+func _end_replay() -> void:
+	var snap: Dictionary = replay.get("snap", {})
+	var frames: Array = replay.get("frames", [])
+	replay = {}
+	_fx = []
+	_trail = []
+	if not snap.is_empty():
+		_apply_frame(snap)
+		_fx = []
+		_trail = []
+	else:
+		# Volta ao último quadro ao vivo, do lado de sempre (a segunda tomada pode ter sido espelhada).
+		if not frames.is_empty():
+			_apply_frame(frames[-1])
+			_fx = []
+			_trail = []
+		_caption_t = 99.0
+		_cap_age = 0.0
+
+
+## Instante do golpe que derrubou: o último que entrou pouco antes da queda (ou a própria queda).
+func _ko_hit_at(at: float) -> float:
+	return _last_hit_at if _last_hit_at >= at - 2.0 and _last_hit_at <= at + 0.1 else at
 
 
 func replay_take() -> int:
@@ -4229,6 +4348,7 @@ func _impact() -> void:
 				_shake = maxf(_shake, 0.12)
 		return
 	_damage_state(b)
+	_last_hit_at = _rec_clock
 	var dmg := float(b.get("dmg", 0.3))
 	var away := -rd.dir
 	if bool(st.get("cage", false)):
@@ -4559,7 +4679,7 @@ func _draw() -> void:
 			var r1 := diag * (0.24 + 0.14 * absf(sin(float(i) * 78.233)))
 			var wd := diag * (0.006 + 0.012 * absf(sin(float(i) * 37.7)))
 			_ci.draw_colored_polygon(PackedVector2Array([sp2 + dv * diag - nv * wd, sp2 + dv * r1, sp2 + dv * diag + nv * wd]), Color(1, 1, 1, 0.5 * ks))
-	if not replay.is_empty():
+	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
 		var bar := h * 0.07
 		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
 		_ci.draw_rect(Rect2(0, h - bar, w, bar), Color(0, 0, 0, 0.92))
@@ -4569,13 +4689,63 @@ func _draw() -> void:
 		var ty := bar * 0.5
 		_ci.draw_circle(Vector2(14 + _U * 0.2, ty), _U * 0.18, Color(0.9, 0.1, 0.1, blink))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
+		var wins: Array = replay.get("win", [])
+		var tk := replay_take()
+		if tk >= 0 and tk < wins.size() and (wins[tk] as Array).size() > 4 and bool((wins[tk] as Array)[4]) and is_visible_in_tree():
+			lbl = I18n.t("REPLAY · DO OUTRO LADO, EM CÂMERA LENTA")
 		if bool(replay.get("hl", false)):
 			lbl = I18n.t("REPLAY · MELHOR MOMENTO DO ROUND")
 		_ci.draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
+	if _wipe > 0.0:
+		_draw_wipe(w, h)
 	_draw_bug(w, h)
 	_draw_scorebug(w, h)
 	_draw_plates(w, h)
 	_draw_caption(w, h)
+
+
+## Vinheta do replay: uma faixa inclinada na cor da organização, com a marca da noite, atravessa a
+## tela da esquerda para a direita e cobre o corte (para o replay, entre as tomadas e de volta ao
+## vivo), como a vinheta de replay da TV.
+func _draw_wipe(w: float, h: float) -> void:
+	var k := 1.0 - _wipe / WIPE_S
+	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
+	var slant := h * 0.22
+	# Larga o bastante para cobrir a tela inteira no meio da passagem (é ali que o corte acontece).
+	var bw := w + 2.0 * slant + w * 0.12
+	var cx := lerpf(-bw * 0.5 - slant - w * 0.1, w + bw * 0.5 + slant + w * 0.1, e)
+	var band := PackedVector2Array([Vector2(cx - bw * 0.5 + slant, 0), Vector2(cx + bw * 0.5 + slant, 0),
+		Vector2(cx + bw * 0.5 - slant, h), Vector2(cx - bw * 0.5 - slant, h)])
+	# Rastro escuro na frente e atrás da faixa, e dois filetes brancos nas bordas.
+	for sd: float in [-1.0, 1.0]:
+		var off := sd * bw * 0.5
+		var shade := PackedVector2Array([Vector2(cx + off + slant, 0), Vector2(cx + off + sd * w * 0.08 + slant, 0),
+			Vector2(cx + off + sd * w * 0.08 - slant, h), Vector2(cx + off - slant, h)])
+		_ci.draw_colored_polygon(shade, Color(0.02, 0.02, 0.03, 0.55))
+	_ci.draw_colored_polygon(band, _org.darkened(0.08))
+	var inner := PackedVector2Array([Vector2(cx - bw * 0.42 + slant, 0), Vector2(cx + bw * 0.42 + slant, 0),
+		Vector2(cx + bw * 0.42 - slant, h), Vector2(cx - bw * 0.42 - slant, h)])
+	_ci.draw_colored_polygon(inner, _org.lightened(0.06))
+	for sd2: float in [-1.0, 1.0]:
+		var ex := cx + sd2 * bw * 0.5
+		_ci.draw_line(Vector2(ex + slant, 0), Vector2(ex - slant, h), Color(1, 1, 1, 0.9), maxf(2.0, _U * 0.08))
+	var mid := Vector2(cx, h * 0.5)
+	if _mark_w != null:
+		var mh := _U * 1.1
+		var mw := mh * OrgMarks.aspect(_mark_w)
+		_ci.draw_texture_rect(_mark_w, Rect2(mid - Vector2(mw, mh) * 0.5, Vector2(mw, mh)), false)
+	elif _emblem():
+		OrgEmblems.draw(_ci, _org_key, mid, _U * 0.75, _org, _org2, Color.WHITE)
+	else:
+		var font := get_theme_default_font()
+		var fs := _fit(font, logo, int(_U * 0.85), w * 0.8)
+		var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_ci.draw_string(font, mid + Vector2(-tw * 0.5, fs * 0.35), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	var font2 := get_theme_default_font()
+	var sub := I18n.t("REPLAY")
+	var fs2 := int(_U * 0.42)
+	var tw2 := font2.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+	_ci.draw_string(font2, mid + Vector2(-tw2 * 0.5, _U * 1.05), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 1, 1, 0.85))
 
 
 ## Vinheta desenhada (sem a imagem de cinema, que faz a dela no shader): bordas do quadro mais
