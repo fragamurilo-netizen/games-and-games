@@ -750,7 +750,8 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	w.offers.erase(offer)
 	if f == null or o == null or ev == null:
 		return "A proposta não vale mais."
-	if f.bout_id >= 0 or not f.injury.is_empty() or not can_fight_on(w, f, ev.week):
+	# Lesão leve (até duas semanas) não impede: a proposta foi feita contando com a volta (`bookable`).
+	if f.bout_id >= 0 or (not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2) or not can_fight_on(w, f, ev.week):
 		return "%s não está disponível." % f.short_name()
 	if o.bout_id >= 0 or not o.injury.is_empty() or not can_fight_on(w, o, ev.week):
 		return "%s já fechou outra luta. A proposta caiu." % o.display_name()

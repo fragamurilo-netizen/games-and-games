@@ -43,11 +43,16 @@
 - O feed não repete a mesma frase em dois atletas na mesma semana (`Social._recent`, só texto).
 - Capturas: `tools/mundo_shots_runner.gd` (`design_shots.gd -- --runner=mundo_shots_runner --out=DIR`), telas 80 a 85 em `/mnt/project-files/noite-de-luta/imagens/1.56.0/`.
 
-**Verificação.** `check_scripts` 351, 0 erros. `decade_gate` passou nos dois papéis (empresário: top 5 81,9 contra 84,0 no ano 1, livres 115, decisão 47%, nocaute 36%; presidente: top 5 83,0, nocaute 40%, livres 118). A 1.55.0 pura, medida igual, terminava com top 5 81,6 e 1.600 lutas por ano; a 1.56.0 fica em ~1.280. `gen_probe --weeks=260`: top 15 com 30,1 anos (1.55.0: 30,4; real 32,3), Brasil 19% dos profissionais (era 27,9%), estreia estimada ~22. Impressão digital regravada (`c539a9453ffe47ab`, igual em sequencial). Saves 1.23.1, 1.38.0 e 1.55.0 (novos em `tests/saves/`) abrem sem falha; `rival_test`, `swap_test`, `slots_test`, `scenario_test`, `plan_test` sem falha. `tap_count_runner`: 11 toques em 5 caminhos, 0 falhas (na semente do teste não apareceu proposta avulsa em 20 semanas, só lotes; a 1.55.0 mostrava uma). APK `NoiteDeLuta-1.56.0.apk` (code 87) assinado com a chave de teste (SHA-256 9315de2c), nos arquivos do projeto. Não testado em celular de verdade.
+- Juntou também o commit que a sessão original pôs depois na `s0jsu3` (43719d3e: mata-mata da VFL que não trava com luta caída, `Leagues._settle`; @ sem acento em mais línguas; `tools/v156_shots_runner.gd`). Os saves da 1.55.0 ficaram os desta branch.
+- Elite: quem está no top 5 e não vem perdendo tem 0,3 da chance de aposentar por idade (o resto do top 15, 0,5). Foi o que deu folga ao nível do top 5 no portão.
+- Correções achadas na contagem de toques: `Matchmaker.accept_offer` recusava a proposta de quem tinha lesão leve (até 2 semanas), que o próprio `bookable` deixa receber proposta (o lote de caminhos ficava sem poder aceitar). `Leagues.join` agora também tira as propostas em que o atleta que assinou é o adversário.
+
+**Verificação.** `check_scripts` 352, 0 erros. `decade_gate` passou nos dois papéis (empresário: top 5 81,9 contra ~84 no ano 1, livres 109, decisão 44%, nocaute 40%; presidente: top 5 82,1, nocaute 39%, livres 115); a mesma regulagem com a safra a 1,2 ponto por ano também passou. A 1.55.0 pura, medida igual, terminava com top 5 81,6 e 1.600 lutas por ano; a 1.56.0 fica em ~1.250 a 1.300. `gen_probe --weeks=260`: top 15 com 30,0 anos (1.55.0: 30,4; real 32,3), Brasil 19,8% dos profissionais numa carreira brasileira (era 27,9%), estreia estimada ~22. Impressão digital regravada (`076b6474b4177cfa`). Saves 1.23.1, 1.38.0 e 1.55.0 abrem sem falha; `rival_test`, `swap_test`, `slots_test`, `scenario_test`, `plan_test` sem falha. `tap_count_runner`: 12 toques em 6 caminhos, 0 falhas. APK `NoiteDeLuta-1.56.0.apk` (code 87) assinado com a chave de teste (SHA-256 9315de2c), nos arquivos do projeto. Não testado em celular de verdade.
 
 **Falta (para quem continuar).**
 1. O top 15 ainda envelhece pouco (30 anos contra 32 real) e o Brasil fica em 16 a 19% numa carreira brasileira: o que segura isso é o crescimento rápido dos jovens (`Development`, `age_k`), fora desta frente.
-2. Ideias que cabem depois: superluta de dinheiro (BMF), ranking próprio das ligas rivais, a proposta avulsa que sumiu da contagem de toques (ver se é só a semente).
+2. O portão de dez anos fica perto da régua no nível do top 5 e no nocaute (a semente 2027 é caótica: qualquer mudança no sorteio mexe 1 a 2 pontos). Mudou o mundo? Rode os dois papéis antes de abrir PR.
+3. Ideias que cabem depois: superluta de dinheiro (BMF), ranking próprio das ligas rivais.
 
 ## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
 
