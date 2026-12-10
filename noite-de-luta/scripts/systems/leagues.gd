@@ -489,6 +489,10 @@ static func book(w: GameWorld) -> void:
 		return
 	_check_champs(w)
 	_season(w)
+	if woy(w.week) > VFL_F:
+		for br: Dictionary in (season(w).get("b", {}) as Dictionary).values():
+			if int(br.get("ch", -1)) < 0 and br.has("f"):
+				_settle(w, br, "f")
 	for ev: FightEvent in w.events.values():
 		if not is_league_event(ev) or ev.done or ev.week < w.week + 1 or ev.week > w.week + 8:
 			continue
@@ -671,6 +675,9 @@ static func _book_stage(w: GameWorld, ev: FightEvent) -> void:
 		if not br.has(st):
 			var src: Array = br.get("q", []) if st == "qf" else _winners(br.get("qf" if st == "sf" else "sf", []))
 			if st != "qf" and src.size() < (br.get("qf" if st == "sf" else "sf", []) as Array).size():
+				_settle(w, br, "qf" if st == "sf" else "sf")
+				src = _winners(br.get("qf" if st == "sf" else "sf", []))
+			if st != "qf" and src.size() < (br.get("qf" if st == "sf" else "sf", []) as Array).size():
 				continue # a fase de antes ainda não acabou
 			if st == "qf":
 				br[st] = _pairs(src)
@@ -706,6 +713,32 @@ static func _book_stage(w: GameWorld, ev: FightEvent) -> void:
 				continue
 			var b := _book(w, ev, fa, fb, "vfl:" + st, st == "f", false)
 			m["bt"] = b.id
+
+
+## Fase que já passou com luta caída e sem remarcação: segue quem está inteiro (ou o cabeça de chave),
+## para a categoria não travar no meio da temporada.
+static func _settle(w: GameWorld, br: Dictionary, st: String) -> void:
+	var last := VFL_F if st == "f" else int((VFL_QF if st == "qf" else VFL_SF).back())
+	if woy(w.week) <= last:
+		return
+	for m: Dictionary in br.get(st, []):
+		if int(m.get("w", -1)) >= 0:
+			continue
+		var bt := w.bout(int(m.get("bt", -1)))
+		if bt != null and bt.status == "marcada":
+			continue
+		var fa := w.fighter(int(m.get("a", -1)))
+		var fb := w.fighter(int(m.get("b", -1)))
+		var ok_a := fa != null and not fa.retired and fa.injury.is_empty() and signed(fa)
+		var ok_b := fb != null and not fb.retired and fb.injury.is_empty() and signed(fb)
+		m["w"] = fa.id if ok_a or (not ok_b and fa != null) else (fb.id if fb != null else -1)
+		if st == "f" and int(m["w"]) >= 0 and int(br.get("ch", -1)) < 0:
+			var wf := w.fighter(int(m["w"]))
+			br["ch"] = wf.id
+			state(w, "vfl")["champ"][wf.division] = wf.id
+			_hist(w, "vfl", wf.division, wf, "campeão da temporada sem a final")
+			Fortuna.prize(w, wf, PRIZE, "Prêmio da temporada da VFL")
+			w.add_news("liga", "Sem final na VFL (%s): %s fica com o título da temporada e o US$ 1 milhão." % [Matchmaker.division_name(wf.division, true), wf.display_name()], [wf.id])
 
 
 static func _winners(ms: Array) -> Array:
