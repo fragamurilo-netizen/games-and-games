@@ -407,6 +407,10 @@ func _build_stage(w: GameWorld) -> void:
 		title = ("Luta principal · %s" % Matchmaker.division_name(_b.division)).to_upper()
 	_stage.set_scorebug({"a": (fa.last if fa.last != "" else fa.short_name()).to_upper(), "b": (fb.last if fb.last != "" else fb.short_name()).to_upper(),
 		"ta": RosterKit.rank_tag(w, fa).trim_prefix("#"), "tb": RosterKit.rank_tag(w, fb).trim_prefix("#"), "title": title, "rounds": _b.rounds})
+	# Faixa da luta na apresentação (TvGfx.bumper): que luta é, a categoria, os rounds e o cinturão.
+	if ev0 != null:
+		_stage.bout_info = {"event": ev0.name, "slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != ""}
 	_stage_holder = MarginContainer.new()
 	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
 	_stage_holder.add_theme_constant_override(&"margin_left", 0)
@@ -1067,6 +1071,18 @@ func _announce(w: GameWorld, wid: int) -> void:
 	elif f != null and _b.interim and Titles.interim_of(w, _b.division) == f:
 		belt = true
 		caption = "CAMPEÃ INTERINA!" if f.is_female() else "CAMPEÃO INTERINO!"
+	# Resultado oficial e cartões dos juízes na tela da transmissão (TvGfx).
+	var cards: Array = []
+	var names := FightHud.judge_names(_b)
+	var tot: Array = _b.result.get("cards", [])
+	for j in mini(names.size(), tot.size()):
+		cards.append([String(names[j]), int((tot[j] as Array)[0]), int((tot[j] as Array)[1])])
+	var how := String(_b.result.get("detail", ""))
+	var when := ""
+	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
+		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
+	_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
+		"when": when, "caption": caption, "cards": cards}
 	_stage.announce(belt, caption)
 
 

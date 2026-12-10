@@ -528,6 +528,15 @@ var _mark_w: Texture2D = null
 ## Circuito com emblema desenhado (ver OrgEmblems) e a segunda cor da casa.
 var _org_key := ""
 var _org2 := Color("#101216")
+## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
+## organização; `_brand` é a marca colorida das ligas sem emblema próprio (promoções, séries,
+## liga do presidente e liga rival) e `_brand_w`, a branca, para a lona e a marca d'água.
+var _look := {}
+var _brand: Texture2D = null
+var _brand_w: Texture2D = null
+## Gráficos de TV (TvGfx): a faixa da luta na apresentação e o resultado oficial com os cartões.
+var bout_info := {}
+var result_info := {}
 ## Placar da transmissão (só nas noites com marca oficial): sobrenomes, etiqueta de ranking ("C",
 ## "4"), linha do cinturão, relógio e round. A tela da luta preenche (`set_scorebug`, `set_clock`).
 var bug := {}
@@ -625,7 +634,8 @@ var _girl_n := 2
 var _girl_live := false
 var _girl_cam := false
 ## Números do round que a placa do canto mostra: golpes certos e quedas de cada um.
-var _stat := [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
+var _stat := [{"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}, {"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}]
+var _stat_r := 1
 ## Quadro de impacto do golpe enorme: ponto (em U), tempo que falta.
 var _slam := Vector2.ZERO
 var _slam_t := 0.0
@@ -756,6 +766,12 @@ func apply_identity(ident: Dictionary) -> void:
 	_mark_w = OrgMarks.logo(ident, true)
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
+	_look = OrgLook.of(ident)
+	_brand = null
+	_brand_w = null
+	if _mark == null and not OrgEmblems.has(_org_key):
+		_brand = OrgLook.mark(_look, 160)
+		_brand_w = OrgLook.mark(_look, 128, true)
 	_bake_key = Vector2.ZERO
 	_tint_girl()
 	if announcer != null:
@@ -999,8 +1015,14 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		# Quem leva para a grade empurra o outro: a grade fica atrás de quem é empurrado.
 		_cage_side = -1.0 if side == 1 else 1.0
 		_fence_wob = 0.5
+	if side >= 0 and type in ["golpe", "gnp"]:
+		_stat[side]["a"] = int(_stat[side].get("a", 0)) + 1
+	if side >= 0 and type == "kd":
+		_stat[side]["kd"] = int(_stat[side].get("kd", 0)) + 1
 	if side >= 0 and type in ["golpe", "gnp"] and bool(b.get("hit", type == "gnp")):
 		_stat[side]["g"] = int(_stat[side]["g"]) + 1
+		var zk := String({"head": "h", "body": "c", "legs": "p"}.get(String(b.get("z", "head")), "h"))
+		_stat[side][zk] = int(_stat[side].get(zk, 0)) + 1
 	elif side >= 0 and type == "queda" and bool(b.get("ok", false)):
 		_stat[side]["q"] = int(_stat[side]["q"]) + 1
 	match type:
@@ -1008,7 +1030,8 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			for r: Rig2D in rigs:
 				r.ko = false
 			if int(b.get("n", 1)) > 1:
-				_stat = [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
+				_stat = [{"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}, {"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}]
+			_stat_r = int(b.get("n", 1))
 			rock = [0.0, 0.0]
 			_best = {}
 			_hl_pending = {}
@@ -5369,7 +5392,7 @@ static var _bug_font: Font = null
 ## etiqueta do ranking ("C" dourado do campeão), a cor de cada canto, o logo, o relógio, o round
 ## com os riscos dos rounds e, embaixo, a placa da luta de cinturão.
 func _draw_scorebug(w: float, h: float) -> void:
-	if bug.is_empty() or (_mark_w == null and not _emblem()) or not replay.is_empty() or _intro_p() >= 0.0 or _ended:
+	if bug.is_empty() or (_mark_w == null and not _emblem() and _brand_w == null) or not replay.is_empty() or _intro_p() >= 0.0 or _ended:
 		return
 	if _bug_font == null:
 		_bug_font = BrandLogo.font(760.0, 88.0)
@@ -5389,8 +5412,10 @@ func _draw_scorebug(w: float, h: float) -> void:
 	# Circuito: o miolo na cor da casa e o destaque na segunda cor (o UFC é preto e dourado).
 	var hi := OrgMarks.UFC_GOLD
 	if _mark_w == null:
-		black = Color(_org.darkened(0.5), 0.97)
-		hi = _org2 if _org2.get_luminance() > 0.45 else _org.lightened(0.35)
+		# Cada casa com o painel e o destaque do pacote dela (OrgLook).
+		black = Color((_look.get("panel", _org.darkened(0.5)) as Color).lightened(0.04), 0.97)
+		hi = _look.get("accent", _org2 if _org2.get_luminance() > 0.45 else _org.lightened(0.35))
+		dark = Color((_look.get("panel", dark) as Color).lerp(Color(0.13, 0.13, 0.15), 0.6), 0.93)
 	_ci.draw_rect(Rect2(x0, y0, side_w, bh), dark)
 	_ci.draw_rect(Rect2(x0 + side_w + mid_w, y0, side_w, bh), dark)
 	_ci.draw_rect(Rect2(x0 + side_w, y0, mid_w, bh), black)
@@ -5429,6 +5454,11 @@ func _draw_scorebug(w: float, h: float) -> void:
 	if _mark_w != null:
 		lw = lh * OrgMarks.aspect(_mark_w)
 		_ci.draw_texture_rect(_mark_w, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
+	elif _brand != null:
+		lh = bh * 0.78
+		lw = minf(lh * OrgMarks.aspect(_brand), bh * 1.6)
+		lh = lw / OrgMarks.aspect(_brand)
+		_ci.draw_texture_rect(_brand, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
 	else:
 		lw = bh * 0.76
 		OrgEmblems.draw(_ci, _org_key, Vector2(mx + lw * 0.5, y0 + bh * 0.5), bh * 0.38, _org, _org2)
@@ -5468,6 +5498,11 @@ func _draw_bug(w: float, _h: float) -> void:
 	if _mark_w == null:
 		if _emblem():
 			OrgEmblems.draw(_ci, _org_key, Vector2(w - _U * 0.9, _U * 0.75), _U * 0.36, _org, _org2, Color(1, 1, 1, a))
+		elif _brand_w != null:
+			var bh2 := _U * 0.8
+			var bw2 := minf(bh2 * OrgMarks.aspect(_brand_w), _U * 2.2)
+			bh2 = bw2 / OrgMarks.aspect(_brand_w)
+			_ci.draw_texture_rect(_brand_w, Rect2(Vector2(w - bw2 - _U * 0.45, _U * 0.35), Vector2(bw2, bh2)), false, Color(1, 1, 1, a))
 		return
 	var bh := _U * 0.62
 	var bw := bh * OrgMarks.aspect(_mark_w)
@@ -5502,7 +5537,15 @@ func _draw_girl(ox: float, xf: Transform2D) -> void:
 	var band := Rect2(inner.position, Vector2(inner.size.x, _U * 0.34))
 	_ci.draw_rect(band, _org)
 	var ink := Color("#F4F2EC") if _org.get_luminance() < 0.55 else Color("#16171B")
-	_ci.draw_string(font, Vector2(band.position.x, band.position.y + _U * 0.26), logo, HORIZONTAL_ALIGNMENT_CENTER, band.size.x, int(_U * 0.24), ink)
+	var gm := _tv_mark()
+	if gm != null and _mark_w == null:
+		# 1.62.0: a marca da casa na faixa da placa (branca sobre a cor da casa).
+		var gh := band.size.y * 0.78
+		var gw := minf(gh * OrgMarks.aspect(gm), band.size.x * 0.8)
+		gh = gw / OrgMarks.aspect(gm)
+		_ci.draw_texture_rect(gm, Rect2(band.get_center() - Vector2(gw, gh) * 0.5, Vector2(gw, gh)), false, Color(ink, 0.95))
+	else:
+		_ci.draw_string(font, Vector2(band.position.x, band.position.y + _U * 0.26), logo, HORIZONTAL_ALIGNMENT_CENTER, band.size.x, int(_U * 0.24), ink)
 	_ci.draw_string(font, Vector2(inner.position.x, inner.position.y + _U * 0.6), "ROUND", HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, int(_U * 0.24), Color("#1A1B20"))
 	var num := _org.darkened(0.1) if _org.get_luminance() > 0.08 and _org.get_luminance() < 0.75 else Color("#1A1B20")
 	_ci.draw_string(font, Vector2(inner.position.x, inner.end.y - _U * 0.1), str(_girl_n), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, int(_U * 0.66), num)
@@ -5580,6 +5623,18 @@ func _ufc() -> bool:
 	return _mark_w != null
 
 
+## A marca branca da casa para os gráficos de TV: o logo oficial, a marca da promoção ou o
+## emblema do circuito numa cor só.
+func _tv_mark() -> Texture2D:
+	if _mark_w != null:
+		return _mark_w
+	if _brand_w != null:
+		return _brand_w
+	if _emblem():
+		return OrgEmblems.texture(_org_key, 96, _org, _org2, true)
+	return null
+
+
 ## Ficha técnica (o "tale of the tape" da transmissão): na encarada, sobe do pé do quadro uma
 ## faixa preta com os dois lados frente a frente, cartel, idade, altura, envergadura e base.
 func _draw_tape(w: float, h: float, k: float) -> void:
@@ -5596,18 +5651,22 @@ func _draw_tape(w: float, h: float, k: float) -> void:
 	var x0 := (w - pw) * 0.5
 	var y0 := h - ph - _U * 0.3 + (1.0 - k) * (ph + _U * 0.5)
 	var a := clampf(k * 1.4, 0.0, 1.0)
-	_ci.draw_rect(Rect2(x0, y0, pw, ph), Color(0.02, 0.02, 0.025, 0.93 * a))
-	_ci.draw_rect(Rect2(x0, y0, pw, maxf(2.0, _U * 0.06)), Color(OrgMarks.UFC_RED, a))
+	var tpanel := Color(0.02, 0.02, 0.025) if _ufc() else (_look.get("panel", Color(0.02, 0.02, 0.025)) as Color)
+	var tline: Color = OrgMarks.UFC_RED if _ufc() else _look.get("stripe", _org)
+	_ci.draw_rect(Rect2(x0, y0, pw, ph), Color(tpanel, 0.93 * a))
+	_ci.draw_rect(Rect2(x0, y0, pw, maxf(2.0, _U * 0.06)), Color(tline, a))
 	_ci.draw_rect(Rect2(x0, y0, _U * 0.12, ph), Color(UIColors.CORNER_RED, a))
 	_ci.draw_rect(Rect2(x0 + pw - _U * 0.12, y0, _U * 0.12, ph), Color(UIColors.CORNER_BLUE, a))
 	# Cabeçalho: a marca e o título no meio, os dois nomes nas pontas.
 	var title := I18n.t("FICHA TÉCNICA")
 	var tfs := _fit(_bug_font, title, int(_U * 0.42), pw * 0.36)
 	var tw := _bug_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-	var mh := _U * 0.34
-	var mw := mh * OrgMarks.aspect(_mark_w)
+	var tvm := _tv_mark()
+	var mh := _U * 0.34 if _ufc() else _U * 0.5
+	var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.6)
+	mh = mw / OrgMarks.aspect(tvm)
 	var cx := w * 0.5
-	_ci.draw_texture_rect(_mark_w, Rect2(cx - (mw + _U * 0.15 + tw) * 0.5, y0 + (head - mh) * 0.5 + _U * 0.03, mw, mh), false, Color(1, 1, 1, a))
+	_ci.draw_texture_rect(tvm, Rect2(cx - (mw + _U * 0.15 + tw) * 0.5, y0 + (head - mh) * 0.5 + _U * 0.03, mw, mh), false, Color(1, 1, 1, a))
 	_ci.draw_string(_bug_font, Vector2(cx - (mw + _U * 0.15 + tw) * 0.5 + mw + _U * 0.15, y0 + head * 0.5 + tfs * 0.4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(1, 1, 1, a))
 	for i in 2:
 		var nm := String((_info[i] as Dictionary)["name"]).get_slice(" ", String((_info[i] as Dictionary)["name"]).get_slice_count(" ") - 1)
@@ -5632,17 +5691,42 @@ func _draw_tape(w: float, h: float, k: float) -> void:
 			_ci.draw_string(font, Vector2(vx, ry + rh * 0.5 + vfs * 0.36), v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(0.96, 0.96, 0.96, a))
 
 
+## Quanto tempo os números do round ficam na tela no intervalo.
+const STATS_S := 4.6
+
+
+## Os sobrenomes do placar (ou os nomes da apresentação).
+func _short_names() -> Array:
+	if not bug.is_empty():
+		return [String(bug.get("a", "")), String(bug.get("b", ""))]
+	return [String((_info[0] as Dictionary)["name"]), String((_info[1] as Dictionary)["name"])]
+
+
+## Depois do fim: na decisão, os três juízes um por vez; depois, o resultado oficial.
+func _draw_result_gfx(w: float, h: float) -> void:
+	if not _ann_on or result_info.is_empty() or not replay.is_empty() or _ann < 0.0:
+		return
+	var cards: Array = result_info.get("cards", [])
+	if _method in ["DEC", "EMP"] and not cards.is_empty():
+		var kc := smoothstep(0.0, 0.3, _ann) * (1.0 - smoothstep(2.55, 2.8, _ann))
+		TvGfx.scorecards(_ci, w, h, _U, kc, _look, _tv_mark(), _short_names(), cards, clampi(int((_ann - 0.35) / 0.6) + 1, 0, cards.size()))
+	TvGfx.result(_ci, w, h, _U, smoothstep(2.75, 3.15, _ann), _look, _tv_mark(), result_info)
+
+
 ## Placas: na apresentação, canto, nome e cartel de cada um enquanto a câmera está nele; no
 ## intervalo, os números do round de quem está em quadro.
 func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
 		return
+	_draw_result_gfx(w, h)
 	var p := _intro_p()
 	if _loc_on():
 		_plate(w, h, 0, smoothstep(0.35, 0.6, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), "LOCUTOR OFICIAL", ANN_NAME.to_upper(),
 			"A voz do ringue" if ring else "A voz do octógono")
-	if p >= 0.0 and _ufc():
+	if p >= 0.0 and (_ufc() or _tv_mark() != null):
 		_draw_tape(w, h, smoothstep(0.585, 0.615, p) * (1.0 - smoothstep(0.775, 0.795, p)))
+	if p >= 0.0 and not bout_info.is_empty():
+		TvGfx.bumper(_ci, w, h, _U, smoothstep(0.455, 0.48, p) * (1.0 - smoothstep(0.555, 0.575, p)), _look, _tv_mark(), bout_info)
 	if p >= 0.0:
 		for i in 2:
 			var a0 := 0.02 if i == 0 else 0.24
@@ -5653,8 +5737,12 @@ func _draw_plates(w: float, h: float) -> void:
 			if String(info["nick"]) != "":
 				tag += "  ·  “%s”" % String(info["nick"])
 			_plate(w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)), tag, String(info["name"]), String(info["sub"]))
+	elif _corner_on() and replay.is_empty() and _bt - 0.8 - _girl_span() >= 0.0 and _bt - 0.8 - _girl_span() < STATS_S:
+		# 1.62.0: depois da placa do round, os números do round lado a lado, como na TV.
+		var t0 := _bt - 0.8 - _girl_span()
+		TvGfx.round_stats(_ci, w, h, _U, smoothstep(0.0, 0.3, t0) * (1.0 - smoothstep(STATS_S - 0.4, STATS_S, t0)), _look, _tv_mark(), _short_names(), _stat, _stat_r)
 	elif _corner_on() and _focus >= 0 and replay.is_empty():
-		var t := fmod(_bt - 0.8 - _girl_span(), 3.8)
+		var t := fmod(_bt - 0.8 - _girl_span() - STATS_S, 3.8)
 		var stt: Dictionary = _stat[_focus]
 		_plate(w, h, _focus, smoothstep(0.7, 0.95, t) * (1.0 - smoothstep(3.5, 3.75, t)), "NO CANTO VERMELHO" if _focus == 0 else "NO CANTO AZUL",
 			String((_info[_focus] as Dictionary)["name"]), "No round:  %s   ·   %s" % [Fmt.plural(int(stt["g"]), "golpe certo", "golpes certos"), Fmt.plural(int(stt["q"]), "queda", "quedas")])
@@ -5679,31 +5767,40 @@ func _plate(w: float, h: float, i: int, k: float, tag: String, title: String, su
 	var ufc := _ufc()
 	var name_font: Font = font
 	var panel := Color(0.04, 0.045, 0.06, 0.9)
+	var tvm := _tv_mark()
+	var line_col := OrgMarks.UFC_RED
 	if ufc:
 		# Placa da casa: preta, filete vermelho em cima, nome na letra pesada do placar.
 		if _bug_font == null:
 			_bug_font = BrandLogo.font(760.0, 88.0)
 		name_font = _bug_font
 		panel = Color(0.015, 0.015, 0.02, 0.94)
+	elif not _look.is_empty():
+		# 1.62.0: toda organização com o pacote dela (painel, filete, letra e marca).
+		name_font = OrgLook.title_font(_look)
+		panel = Color(_look.get("panel", panel) as Color, 0.94)
+		line_col = _look.get("stripe", _org)
+		ufc = tvm != null
 	if i == 0:
 		var x := w - pw + slide
 		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(w + slide + 2.0, y), Vector2(w + slide + 2.0, y + ph), Vector2(x, y + ph)]), panel)
 		if ufc:
-			_ci.draw_rect(Rect2(x + sl, y, w + slide + 2.0 - x - sl, maxf(2.0, _U * 0.06)), OrgMarks.UFC_RED)
+			_ci.draw_rect(Rect2(x + sl, y, w + slide + 2.0 - x - sl, maxf(2.0, _U * 0.06)), line_col)
 		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(x + sl + _U * 0.2, y), Vector2(x + _U * 0.2, y + ph), Vector2(x, y + ph)]), col)
 		tx = x + sl + _U * 0.5
 	else:
 		var x2 := pw - slide
 		_ci.draw_colored_polygon(PackedVector2Array([Vector2(-slide - 2.0, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(-slide - 2.0, y + ph)]), panel)
 		if ufc:
-			_ci.draw_rect(Rect2(-slide - 2.0, y, x2 + slide + 2.0, maxf(2.0, _U * 0.06)), OrgMarks.UFC_RED)
+			_ci.draw_rect(Rect2(-slide - 2.0, y, x2 + slide + 2.0, maxf(2.0, _U * 0.06)), line_col)
 		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x2 - _U * 0.2, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(x2 - sl - _U * 0.2, y + ph)]), col)
 		tx = _U * 0.4 - slide
 	var maxw := pw - sl - _U * 1.2
 	if ufc:
-		var mh := _U * 0.3
-		var mw := mh * OrgMarks.aspect(_mark_w)
-		_ci.draw_texture_rect(_mark_w, Rect2(tx, y + _U * 0.3, mw, mh), false)
+		var mh := _U * 0.3 if _mark_w != null else _U * 0.42
+		var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.4)
+		mh = mw / OrgMarks.aspect(tvm)
+		_ci.draw_texture_rect(tvm, Rect2(tx, y + _U * 0.45 - mh * 0.5, mw, mh), false)
 		var tfs := _fit(font, tag, int(_U * 0.36), maxw - mw - _U * 0.2)
 		_ci.draw_string(font, Vector2(tx + mw + _U * 0.2, y + _U * 0.58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, col.lightened(0.45))
 	else:
@@ -6000,6 +6097,11 @@ func _canvas_marks() -> void:
 			_view(p, Vector2(s * along, sq * 2.4))
 			OrgEmblems.draw(_ci, _org_key, Vector2.ZERO, _U * 0.42, Color(_org, 0.8), Color(_org2, 0.8), Color(1, 1, 1, 0.55))
 			_view()
+		elif _brand_w != null:
+			# Promoção e séries: a marca da casa, branca, pintada na faixa.
+			_view(p, Vector2(s * along, sq * 2.4))
+			OrgMarks.draw_centered(_ci, _brand_w, Vector2.ZERO, _U * 0.8, Color(1, 1, 1, 0.5))
+			_view()
 		else:
 			var font := get_theme_default_font()
 			var fs := maxi(8, int(_U * 0.9))
@@ -6027,6 +6129,10 @@ func _canvas_front_logos() -> void:
 		elif _emblem():
 			_view(p, Vector2(s, sq * 2.0))
 			OrgEmblems.draw(_ci, _org_key, Vector2.ZERO, _U * 1.2, Color(_org, 0.5), Color(_org2, 0.5), Color(1, 1, 1, 0.4))
+			_view()
+		elif _brand != null:
+			_view(p, Vector2(s, sq * 2.0))
+			OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, _U * 2.0, Color(1, 1, 1, 0.5))
 			_view()
 		else:
 			var font := get_theme_default_font()
@@ -6134,6 +6240,9 @@ func _skirt_ads(a: Vector2, b: Vector2) -> void:
 		elif i == 1 and _emblem():
 			_ci.draw_rect(r, Color(_org.darkened(0.45), 0.95))
 			OrgEmblems.draw(_ci, _org_key, r.get_center(), r.size.y * 0.4, _org, _org2)
+		elif i == 1 and _brand != null:
+			_ci.draw_rect(r, Color((_look.get("panel", Color(0.04, 0.04, 0.05)) as Color), 0.95))
+			OrgMarks.draw_centered(_ci, _brand, r.get_center(), r.size.y * 0.8)
 		else:
 			var light := i % 2 == 0
 			_ci.draw_rect(r, Color(_org.darkened(0.25), 0.9) if light else Color(0.86, 0.85, 0.82, 0.85))
@@ -6165,6 +6274,8 @@ func _draw_post(v: Vector2, k: int) -> void:
 	_ci.draw_colored_polygon(Rig2D._oval(top, Vector2(hw, 0), Vector2(0, hw * 0.32), 10), cap_col.lightened(0.25))
 	if k in [1, 2] and _mark_w != null:
 		OrgMarks.draw_centered(_ci, _mark_w, cr.get_center(), cr.size.y * 0.32, Color(1, 1, 1, 0.75))
+	elif k in [1, 2] and _brand_w != null:
+		OrgMarks.draw_centered(_ci, _brand_w, cr.get_center(), minf(cr.size.y * 0.5, cr.size.x * 0.8 / OrgMarks.aspect(_brand_w)), Color(1, 1, 1, 0.75))
 
 
 ## Ringue (ligas de boxe e kickboxing): a lona quadrada em perspectiva, as cordas do fundo e os
@@ -6223,6 +6334,12 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	_ci.draw_circle(Vector2.ZERO, _U * 5.0, Color(_org, 0.42))
 	_ci.draw_circle(Vector2.ZERO, _U * 4.55, Color(_org.lerp(Color("#E4E1D9"), 0.86), 0.9))
 	_ci.draw_arc(Vector2.ZERO, _U * 4.1, 0.0, TAU, 48, Color(_org, 0.35), maxf(1.0, _U * 0.12))
+	if _brand != null:
+		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
+		_view(ec + Vector2(0, _U * 0.12), Vector2(1.0, sq * 2.0))
+		OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(_brand)), Color(1, 1, 1, 0.78))
+		_view()
+		return
 	var font := get_theme_default_font()
 	var fs := _fit(font, logo, maxi(8, int(_U * 1.0)), _U * 7.0)
 	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

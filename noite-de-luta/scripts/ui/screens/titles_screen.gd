@@ -16,7 +16,8 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(UIKit.menu_group([UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),
-		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy"))]))
+		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
+		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		c.add_child(_division(w, div))
@@ -33,6 +34,10 @@ func _division(w: GameWorld, div: String) -> Control:
 	head.add_child(UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps"))
 	card.add_child(head)
 	var champ := w.fighter(int(w.champions.get(div, -1)))
+	# 1.62.0: o cinturão da casa desenhado (vago fica em prata apagada).
+	var belt := BeltArt.make(OrgLook.top(w), 170.0, champ == null)
+	belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.add_child(belt)
 	if champ == null:
 		card.add_child(UIKit.colored("Cinturão vago", UIColors.GOLD, "H3"))
 	else:
@@ -72,7 +77,7 @@ func _division(w: GameWorld, div: String) -> Control:
 				kv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				# O emblema do circuito ao lado do cinturão.
 				var row := UIKit.hbox(8)
-				var eb := OrgBadge.make(Promotions.circuit_ident(String(it[0])), 26.0)
+				var eb := BeltArt.make(OrgLook.of(Promotions.circuit_ident(String(it[0]))), 72.0)
 				eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				row.add_child(eb)
 				row.add_child(kv)
