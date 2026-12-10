@@ -1016,7 +1016,9 @@ func _start(b: Dictionary) -> void:
 			else:
 				_say("O médico interrompe a luta." if b.get("stop", false) else "O médico libera a volta.", 2.0)
 		"finta":
-			_say("FINTA" if b.get("ok", false) else "BOA LEITURA", 0.8)
+			# Finta não ganha legenda (a transmissão não escreve isso na tela): quem lê é o corpo de
+			# quem caiu nela, que fecha a guarda e recua.
+			pass
 		"aviso":
 			_say("O árbitro pede ação no chão.", 1.3)
 		"levanta":
@@ -2791,9 +2793,59 @@ func _ground_base(s: Dictionary) -> Array:
 		var bot_pose: Dictionary = (poses[bt] as Dictionary).duplicate()
 		_add(top_pose, {"torso": 4.0 * sin(t * 1.3), "head": 6.0 * sin(t * 0.9 + 1.0), "y": 0.03 * sin(t * 2.1)}, 1.0)
 		_add(bot_pose, {"head": 5.0 * sin(t * 1.1 + 2.0), "y": 0.03 * maxf(0.0, sin(t * 0.7)), "nl_k": 7.0 * sin(t * 1.5), "fl_k": 6.0 * sin(t * 1.2 + 1.7)}, 1.0)
+		if _act.is_empty():
+			_ground_work(top_pose, bot_pose, String(s["g"]), t, tp)
 		poses[tp] = top_pose
 		poses[bt] = bot_pose
 	return [poses, pxs, dirs]
+
+
+## Trabalho de chão entre um lance e outro: a cada ciclo (1,5 a 2,6 s, cada um no seu tempo) cada
+## um faz uma coisa do jogo de chão de verdade. Por cima: sobe a postura e arma a mão, pesa o
+## quadril e cola a cabeça no peito, troca o quadril de lado, procura o pulso. Por baixo: enquadra
+## com os antebraços, foge com o quadril, sobe a guarda, mexe a cabeça para fora da linha. O cansaço
+## deixa tudo mais lento e mais curto. Sem golpe nenhum: soco que entra é lance do motor.
+func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int) -> void:
+	for role in 2:
+		var who := tp if role == 0 else 1 - tp
+		var tired := clampf(1.0 - float(stamina[who]), 0.0, 1.0)
+		var per := (1.55 + 0.45 * float(role) + 0.25 * _hash01(who, 41)) * (1.0 + 0.6 * tired)
+		var c := t / per + 0.37 * float(role)
+		var k := int(floor(c))
+		var u := c - float(k)
+		# Sobe depressa, segura, volta; um ciclo em cada quatro é de respiro.
+		var env := smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.62, 1.0, u)) * (1.0 - 0.45 * tired)
+		var pick := int(_hash01(k, 11 + role) * 5.0)
+		if pick == 4:
+			continue
+		if role == 0:
+			match pick:
+				0:
+					# Postura: o tronco sobe e a mão de trás arma (ameaça o soco de cima).
+					_add(top, {"torso": -13.0, "head": -9.0, "fa_s": 34.0, "fa_e": -26.0, "y": 0.05}, env)
+				1:
+					# Pressão: quadril pesado, cabeça colada no peito do outro.
+					_add(top, {"torso": 9.0, "head": 13.0, "y": -0.04, "nl_k": 6.0}, env)
+				2:
+					# Troca o quadril de lado (a base gira para não ser raspado).
+					_add(top, {"tw": 20.0, "nl_h": 12.0, "fl_h": -9.0, "head": 5.0}, env)
+				_:
+					# Procura o pulso: as mãos trocam de lugar.
+					_add(top, {"na_s": 18.0, "na_e": -14.0, "fa_s": -12.0, "fa_e": 16.0}, env)
+		else:
+			match pick:
+				0:
+					# Enquadra: antebraços esticados no quadril (ou no pescoço) de quem está em cima.
+					_add(bot, {"na_s": 24.0, "na_e": -36.0, "fa_s": 18.0, "fa_e": -30.0, "head": -6.0}, env)
+				1:
+					# Fuga de quadril: levanta e escapa de lado, o joelho entra no espaço aberto.
+					_add(bot, {"y": 0.09, "nl_k": 28.0, "fl_k": -8.0, "head": 8.0}, env)
+				2:
+					# Guarda alta: os joelhos sobem para as costas do outro (na meia, a perna presa aperta).
+					_add(bot, {"nl_h": 16.0 if g != "costas" else 6.0, "fl_h": 12.0, "nl_k": -10.0, "head": 6.0}, env)
+				_:
+					# A cabeça sai da linha e as mãos brigam pelo pulso.
+					_add(bot, {"head": -13.0, "na_s": 14.0, "fa_s": -10.0}, env)
 
 
 ## Fim de luta: o vencedor comemora (no nocaute o outro fica no chão); no anúncio os dois vão
@@ -3271,6 +3323,21 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p["x"] = float(p.get("x", 0.0)) + 0.12 * sin(_time * 1.6 + float(i) * 2.0)
 			p["crouch"] = float(p.get("crouch", 0.0)) + 0.04 * sin(_time * 3.1 + float(i) * 1.3)
 			p["torso"] = float(p.get("torso", 0.0)) + 3.0 * tired * sin(_time * 4.2 + float(i))
+			if pos == "clinch" and _act.is_empty():
+				# Briga no clinch: os braços trocam por dentro (a disputa do underhook), a cabeça
+				# empurra a do outro e o quadril entra; quem cansou briga menos.
+				var cper := (1.3 + 0.35 * float(i)) * (1.0 + 0.5 * tired)
+				var cc := _time / cper + 0.5 * float(i)
+				var ck := int(floor(cc))
+				var cu := cc - float(ck)
+				var cenv := smoothstep(0.0, 0.35, cu) * (1.0 - smoothstep(0.6, 1.0, cu)) * (1.0 - 0.5 * tired)
+				match int(_hash01(ck, 21 + i) * 4.0):
+					0:
+						_add(p, {"na_s": 22.0, "na_e": -16.0, "tw": 9.0, "head": 4.0}, cenv)
+					1:
+						_add(p, {"fa_s": 22.0, "fa_e": -16.0, "tw": -9.0, "head": 4.0}, cenv)
+					2:
+						_add(p, {"head": 12.0, "torso": 7.0, "x": 0.14, "crouch": 0.06}, cenv)
 
 
 ## Cacoete de cada lutador, de tempos em tempos: bate as luvas, solta os ombros, estala o pescoço,
