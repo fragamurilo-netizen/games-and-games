@@ -29,6 +29,9 @@ const RELIEF := 1.22
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
+static var tune := {}
+static func tv(k: String, d: float) -> float:
+	return float(tune.get(k, d))
 const CRANIAL := preload("res://assets/anatomy/cranial.json")
 
 var _surface := PackedFloat32Array()
@@ -425,7 +428,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := 1.0 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := tv("relief", 1.0) * _relief(u, v) + tv("anat", 1.0) * _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
@@ -441,9 +444,9 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	# 1.37.0: luz de foto oficial de atleta (prato de beleza na frente e um pouco acima): o rosto
 	# acende no meio e cai para os lados, em vez da luz de lado que deixava meia cara no escuro
-	var L := Vector3(-0.42, -0.5, 0.76).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	var L := Vector3(tv("lx", -0.42), tv("ly", -0.5), tv("lz", 0.76)).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
+	var cast_k := lerpf(tv("cast", 0.62), 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -484,7 +487,7 @@ func _run() -> void:
 			var id := j * _nx + i
 			var nrm: Vector3 = nrms[id]
 			var ndl := nrm.dot(L)
-			var diff := clampf((ndl + WRAP) / (1.0 + WRAP), 0.0, 1.0)
+			var diff := clampf((ndl + tv("wrap", WRAP)) / (1.0 + tv("wrap", WRAP)), 0.0, 1.0)
 			var sh := shd[id] if _in[id] == 1 else 0.0
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
@@ -495,7 +498,7 @@ func _run() -> void:
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
 			var ao := clampf((hb[id] - h0) * 5.6, 0.0, 0.48) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(0.23, 0.36, _soft) + lerpf(0.97, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var lum := (lerpf(tv("amb", 0.23), 0.36, _soft) + lerpf(tv("key", 0.97), 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
@@ -517,6 +520,73 @@ func _run() -> void:
 				# (1.37.0: pele de atleta suada sob a luz de estúdio: brilho mais vivo nos pontos altos)
 				spc[id] = (0.25 * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
+
+
+## Malha da própria grade, com vértices compartilhados (1.56): cada ponto da grade vira um vértice
+## só e leva a luz calculada nele. A malha de células soltas (`KitGeom.grid_mesh`) repetia cada
+## ponto quatro vezes, interpolava a luz em cada cópia e refazia a cobertura da barba em todas:
+## era mais de dois terços do custo do retrato. Só as células da borda são recortadas pelo
+## contorno. Devolve [pontos, índices, ponto da grade de cada vértice (-1 nos da borda)].
+func _shared_mesh(poly: PackedVector2Array) -> Array:
+	var bb := KitGeom.bounds(poly)
+	var i0 := clampi(floori((bb.position.x - _o.x) / _st), 0, _nx - 2)
+	var i1 := clampi(ceili((bb.end.x - _o.x) / _st), i0 + 1, _nx - 1)
+	var j0 := clampi(floori((bb.position.y - _o.y) / _st), 0, _ny - 2)
+	var j1 := clampi(ceili((bb.end.y - _o.y) / _st), j0 + 1, _ny - 1)
+	var inside := PackedByteArray()
+	inside.resize(_nx * _ny)
+	inside.fill(0)
+	for j in range(j0, j1 + 1):
+		var y := _o.y + j * _st
+		for i in range(i0, i1 + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(_o.x + i * _st, y), poly):
+				inside[j * _nx + i] = 1
+	# Células com um vértice do contorno dentro: recortadas mesmo com os quatro cantos dentro
+	# (o contorno pode entrar e sair dentro de uma célula)
+	var edge := PackedByteArray()
+	edge.resize(_nx * _ny)
+	edge.fill(0)
+	for p in poly:
+		var ci := clampi(floori((p.x - _o.x) / _st), 0, _nx - 2)
+		var cj := clampi(floori((p.y - _o.y) / _st), 0, _ny - 2)
+		edge[cj * _nx + ci] = 1
+	var vid := PackedInt32Array()
+	vid.resize(_nx * _ny)
+	vid.fill(-1)
+	var pts := PackedVector2Array()
+	var gid := PackedInt32Array()
+	var idx := PackedInt32Array()
+	for j in range(j0, j1):
+		for i in range(i0, i1):
+			var a := j * _nx + i
+			var n_in := inside[a] + inside[a + 1] + inside[a + _nx] + inside[a + _nx + 1]
+			if n_in == 0 and edge[a] == 0:
+				continue
+			if n_in == 4 and edge[a] == 0:
+				var q := PackedInt32Array([a, a + 1, a + _nx + 1, a + _nx])
+				for k in 4:
+					var g := q[k]
+					if vid[g] < 0:
+						vid[g] = pts.size()
+						pts.append(Vector2(_o.x + (g % _nx) * _st, _o.y + (g / _nx) * _st))
+						gid.append(g)
+					q[k] = vid[g]
+				idx.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
+				continue
+			var x0 := _o.x + i * _st
+			var y0 := _o.y + j * _st
+			var cell := PackedVector2Array([Vector2(x0, y0), Vector2(x0 + _st, y0), Vector2(x0 + _st, y0 + _st), Vector2(x0, y0 + _st)])
+			for piece: PackedVector2Array in Geometry2D.intersect_polygons(cell, poly):
+				if piece.size() < 3:
+					continue
+				var tri := Geometry2D.triangulate_polygon(piece)
+				var base := pts.size()
+				pts.append_array(piece)
+				for k in piece.size():
+					gid.append(-1)
+				for t in tri:
+					idx.append(base + t)
+	return [pts, idx, gid]
 
 
 func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32Array) -> void:
@@ -545,9 +615,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	# 1.53: barba preta também pega luz (cinza-azulado de pelo brilhando); clarear o preto não
 	# aparecia e a barba virava uma máscara chapada
 	b_lift = b_lift.lerp(Color(0.5, 0.48, 0.47), 0.35 * (1.0 - clampf(pv._bcol.get_luminance() * 4.0, 0.0, 1.0)))
-	var mesh := KitGeom.grid_mesh(poly, _st)
+	var mesh := _shared_mesh(poly)
 	var pts: PackedVector2Array = mesh[0]
 	var idx: PackedInt32Array = mesh[1]
+	var gid: PackedInt32Array = mesh[2]
 	var px := PackedVector2Array()
 	var c_dark := PackedColorArray()
 	var c_lift := PackedColorArray()
@@ -556,21 +627,25 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	c_dark.resize(pts.size())
 	c_lift.resize(pts.size())
 	c_spec.resize(pts.size())
+	# A barba só existe da costeleta para baixo: acima dela a cobertura nem é calculada
+	var beard_top := -0.42 * _a
 	for i in pts.size():
 		var q := pts[i]
 		px[i] = pv._cl(pv._hc + q * pv._fw)
-		var vv := _at(val, q)
+		var g_i := gid[i]
+		var vv := val[g_i] if g_i >= 0 else _at(val, q)
+		var sp := spc[g_i] if g_i >= 0 else _at(spc, q)
 		if debug == 1:
 			var g := clampf(BASE + vv, 0.0, 1.2) * 0.8
 			c_dark[i] = Color(g, g, g, 1.0)
 			c_lift[i] = Color(0, 0, 0, 0)
-			c_spec[i] = Color(1, 1, 1, clampf(_at(spc, q) * spec_k, 0.0, 0.6))
+			c_spec[i] = Color(1, 1, 1, clampf(sp * spec_k, 0.0, 0.6))
 			continue
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
-		var bd := pv._beard_cover(px[i]) if has_beard else 0.0
+		var bd := pv._beard_cover(px[i]) if has_beard and q.y > beard_top else 0.0
 		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
 		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, lift_cap) * (1.0 - 0.75 * bd))
-		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
+		c_spec[i] = Color(spec_c, clampf(sp * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)
 	pv._r_tri(idx, px, c_spec)
