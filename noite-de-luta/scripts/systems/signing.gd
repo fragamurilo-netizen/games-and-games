@@ -162,6 +162,11 @@ static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String 
 ## Fatia dos lutadores em atividade que as academias rivais seguram (é a do mundo novo). Abaixo
 ## dela, elas contratam profissionais livres para repor o elenco.
 const CPU_SHARE := 0.8
+## Fatia dos profissionais que pode ficar sem equipe e em atividade (no mundo novo é uns 11%).
+## Acima dela, as rivais contratam os melhores desses livres: o número de profissionais cresce com
+## os anos e a fatia das rivais, presa aos ativos, não acompanhava (o mercado de livres passava de
+## 1,5 vez o do ano 2 no portão de dez anos do presidente).
+const FREE_PRO_SHARE := 0.14
 ## Amador sem equipe a partir desta idade: a academia da terra dele chama para treinar (os mais
 ## novos ficam no mercado, para o jogador).
 const AMATEUR_GYM_AGE := 23
@@ -181,10 +186,13 @@ static func cpu_signings(w: GameWorld) -> void:
 	# Reposição: profissionais livres em atividade, do melhor para baixo.
 	var active := 0
 	var cpu := 0
+	var pros := 0
 	for f: Fighter in w.fighters.values():
 		if f.retired:
 			continue
 		active += 1
+		if f.is_pro():
+			pros += 1
 		if f.team_id >= 0 and not w.is_user_fighter(f):
 			cpu += 1
 	var deficit := int(active * CPU_SHARE) - cpu
@@ -197,6 +205,16 @@ static func cpu_signings(w: GameWorld) -> void:
 				continue
 			if _cpu_sign(w, f):
 				want -= 1
+	# Mercado cheio: profissionais livres em atividade acima da fatia, do melhor para baixo.
+	var free_act: Array = free.filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.is_pro() and w.week - f.last_fight_week <= 52)
+	var extra := free_act.size() - int(pros * FREE_PRO_SHARE)
+	if extra > 0:
+		var want2 := mini(25, int(ceil(extra * 0.3)))
+		for f: Fighter in free_act:
+			if want2 <= 0:
+				break
+			if _cpu_sign(w, f):
+				want2 -= 1
 	# Amadores que passaram da idade de promessa sem equipe vão treinar numa academia da terra.
 	var y := w.year()
 	var m := w.month()
