@@ -101,6 +101,8 @@ static func signature_rows(f: Fighter) -> Array:
 
 ## Contrato com o UFC ou o caminho até ele.
 static func promo_card(w: GameWorld, f: Fighter) -> Control:
+	if Leagues.signed(f) and f.is_pro():
+		return league_card(w, f)
 	if not Promotions.ready(w) or not f.is_pro() or f.retired:
 		return null
 	var card := UIKit.card("Card", UITokens.S1)
@@ -127,6 +129,57 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 		card.add_child(UIKit.label("Pode ser chamado para o Contender Series (agosto e setembro).", "Small", true))
 	if f.promo.has("ex"):
 		card.add_child(UIKit.kv("Saiu do %s" % top, String(f.promo.get("why", ""))))
+	return UIKit.card_panel(card)
+
+
+## Contrato com uma liga rival (VFL ou Zenith): lutas, bolsa, cinturão e a temporada.
+static func league_card(w: GameWorld, f: Fighter) -> Control:
+	var o := Leagues.org_of(f)
+	var card := UIKit.card("Card", UITokens.S1)
+	var ch := Leagues.champion(w, o, f.division)
+	_head(card, Leagues.name_of(o), ("Campeã" if f.is_female() else "Campeão") if ch != null and ch.id == f.id else "Elenco", UIColors.GOLD if ch != null and ch.id == f.id else UIColors.MUTED)
+	card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, int(f.league.get("n", 0))), "luta restante", "lutas restantes")))
+	card.add_child(UIKit.kv("Bolsa por luta", Fmt.money(float(f.league.get("pay", 0.0)))))
+	if o == "vfl":
+		var s := Leagues.season(w)
+		var br: Dictionary = (s.get("b", {}) as Dictionary).get(f.division, {})
+		if not br.is_empty():
+			var alive := Leagues._alive(br)
+			var txt := "Fora do mata-mata"
+			if int(br.get("ch", -1)) == f.id:
+				txt = "Campeão da temporada" if not f.is_female() else "Campeã da temporada"
+			elif alive.has(f.id):
+				txt = "Vivo na temporada %d" % int(s.get("y", w.year())) if not f.is_female() else "Viva na temporada %d" % int(s.get("y", w.year()))
+			card.add_child(UIKit.kv("Temporada", txt, UIColors.GOLD if alive.has(f.id) else UIColors.TEXT))
+	elif ch != null and ch.id != f.id:
+		card.add_child(UIKit.kv("Cinturão", ch.display_name()))
+	return UIKit.card_panel(card)
+
+
+## Redes e dinheiro: seguidores, publis, quanto ganhou e os últimos posts.
+static func social_money_card(w: GameWorld, f: Fighter) -> Control:
+	if not f.is_pro():
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	_head(card, "Redes e dinheiro", Social.handle(f), UIColors.MUTED)
+	card.add_child(UIKit.kv("Seguidores", Social.followers_text(f)))
+	var pb := Social.publi(f)
+	if pb > 0.0:
+		card.add_child(UIKit.kv("Publis", "%s por semana" % Fmt.money(pb), UIColors.GREEN))
+	card.add_child(UIKit.kv("Ganhou na carreira", Fmt.money(Fortuna.career_total(f))))
+	var y := Fortuna.year_total(f, w.year())
+	if y > 0.0:
+		card.add_child(UIKit.kv("Em %d" % w.year(), Fmt.money(y)))
+	if float(f.earn.get("big", 0.0)) > 0.0:
+		card.add_child(UIKit.kv("Maior contrato", Fmt.money(float(f.earn["big"]))))
+	if not f.retired:
+		if Fortuna.broke(f):
+			card.add_child(UIKit.colored("Precisa lutar para pagar as contas.", UIColors.ORANGE, "Small", true))
+		elif Fortuna.rich(f):
+			card.add_child(UIKit.colored("Fez a vida: não precisa mais lutar por dinheiro.", UIColors.GOLD, "Small", true))
+	var posts: Array = Social.feed(w).filter(func(p: Dictionary) -> bool: return int(p["f"]) == f.id)
+	for p: Dictionary in posts.slice(maxi(0, posts.size() - 2)):
+		card.add_child(UIKit.label("\"%s\"" % String(p["t"]), "Small", true))
 	return UIKit.card_panel(card)
 
 

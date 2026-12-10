@@ -201,7 +201,7 @@ static func cpu_signings(w: GameWorld) -> void:
 	var y := w.year()
 	var m := w.month()
 	for f: Fighter in free:
-		if f.team_id < 0 and not f.is_pro() and f.age(y, m) >= AMATEUR_GYM_AGE and w.rng.randf() < AMATEUR_GYM_CHANCE:
+		if f.team_id < 0 and not f.is_pro() and not f.vida.has("cena") and f.age(y, m) >= AMATEUR_GYM_AGE and w.rng.randf() < AMATEUR_GYM_CHANCE:
 			_cpu_sign(w, f)
 
 
@@ -213,3 +213,53 @@ static func _cpu_sign(w: GameWorld, f: Fighter) -> bool:
 	Alumni.joined(w, f)
 	f.contract = {"cut": 0.2, "fights": 4}
 	return true
+
+
+## Mensal (1.56.0): as academias rivais também se mexem, como no MMA de verdade. Quem sobe no
+## ranking numa academia pequena vai para um grande centro (do país ou de fora, os campos de
+## elite) para o camp do cinturão; quem perde três seguidas troca de ares. Sorteio próprio do mês.
+static func cpu_moves(w: GameWorld) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([w.seed, w.week, "trocas"])
+	var elite: Array = w.teams.values().filter(func(t: Team) -> bool: return not t.is_user and t.kind == "academia")
+	elite.sort_custom(func(a: Team, b: Team) -> bool: return a.reputation > b.reputation)
+	elite = elite.slice(0, 10)
+	if elite.is_empty():
+		return
+	var ids: Array = w.fighters.keys()
+	ids.sort()
+	var moved := 0
+	for fid: int in ids:
+		if moved >= 6:
+			break
+		var f: Fighter = w.fighters[fid]
+		if f.retired or not f.is_pro() or f.team_id < 0 or w.is_user_fighter(f) or f.bout_id >= 0:
+			continue
+		var t := w.team(f.team_id)
+		if t == null or t.is_user:
+			continue
+		var age := w.age_of(f)
+		var rk := w.rank_of(f)
+		var why := ""
+		var dest: Team = null
+		if rk >= 1 and rk <= 20 and age <= 32 and not elite.has(t) and r.randf() < 0.025:
+			# Para o grande centro: do país dele se houver entre os de elite; senão os de fora.
+			var ws: Array = []
+			for e: Team in elite:
+				ws.append((3.0 if e.nation == f.nation else 1.0) * e.reputation)
+			dest = elite[maxi(0, RngUtil.weighted_index(r, ws))]
+			why = "vai treinar num grande centro para brigar pelo topo"
+		elif f.streak <= -3 and age <= 34 and r.randf() < 0.05:
+			var home := WorldGenerator.teams_of(w, f.nation).filter(func(x: Team) -> bool: return x.id != t.id)
+			if home.is_empty():
+				continue
+			dest = home[r.randi_range(0, mini(home.size() - 1, 5))]
+			why = "troca de ares depois de %d derrotas seguidas" % -f.streak
+		if dest == null or dest.id == t.id:
+			continue
+		Alumni.left(w, f, "saiu")
+		f.team_id = dest.id
+		Alumni.joined(w, f)
+		moved += 1
+		if rk >= 1 and rk <= 15 or w.is_followed(f):
+			w.add_news("mercado", "%s deixa a %s e %s: agora é da %s." % [f.display_name(), t.name, why, dest.name], [f.id])

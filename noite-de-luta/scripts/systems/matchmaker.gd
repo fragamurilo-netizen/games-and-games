@@ -153,6 +153,9 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 		return "Os dois são da mesma academia."
 	if Vida.are_siblings(fa, fb):
 		return "Os dois são irmãos."
+	if Leagues.org_of(fa) != Leagues.org_of(fb):
+		var x := fa if Leagues.signed(fa) else fb
+		return "%s tem contrato com a %s." % [x.short_name(), Leagues.name_of(Leagues.org_of(x))]
 	if Vida.same_clan(fa, fb) and w.rank_of(fa) != 0 and w.rank_of(fb) != 0:
 		return "Os dois são da mesma terra e não aceitam lutar entre si."
 	var last := _last_opp(fa) == fb.id or _last_opp(fb) == fa.id
@@ -166,6 +169,15 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 	return ""
 
 
+## Intervalo que as academias rivais deixam entre uma luta e a próxima (1.56.0): um camp inteiro,
+## de 12 a 18 semanas (no UFC de 14 a 21), como no MMA de verdade, onde quase ninguém luta mais de
+## três vezes por ano. Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
+## as lutas e os profissionais fora do UFC lutavam mais de quatro vezes por ano.
+static func camp_gap(w: GameWorld, f: Fighter) -> int:
+	var base := 14 if Promotions.on_roster(w, f) else 12
+	return base + absi(hash([f.id, f.last_fight_week, "camp"])) % 7
+
+
 ## Casamentos das equipes rivais para os eventos das próximas semanas.
 static func book_cpu(w: GameWorld) -> void:
 	_title_fights(w)
@@ -174,7 +186,7 @@ static func book_cpu(w: GameWorld) -> void:
 	Promotions.book_dwcs(w)
 	var pools := {}
 	for f: Fighter in w.fighters.values():
-		if f.retired or w.is_user_fighter(f) or not f.is_pro():
+		if f.retired or w.is_user_fighter(f) or not f.is_pro() or Leagues.signed(f):
 			continue
 		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
@@ -290,14 +302,14 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return locality(w, ev, x) >= 0.5)
 		if not home.is_empty():
 			fa = home[mini(home.size() - 1, w.rng.randi_range(0, 1))]
-	if not can_fight_on(w, fa, ev.week):
+	if not can_fight_on(w, fa, ev.week) or ev.week - fa.last_fight_week < camp_gap(w, fa):
 		pool.erase(fa)
 		return true
 	var ra := w.rank_of(fa)
 	var best: Fighter = null
 	var best_d := 9999.0
 	for fb: Fighter in pool:
-		if not can_face(w, fa, fb) or not can_fight_on(w, fb, ev.week):
+		if not can_face(w, fa, fb) or not can_fight_on(w, fb, ev.week) or ev.week - fb.last_fight_week < camp_gap(w, fb):
 			continue
 		var rb := w.rank_of(fb)
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
@@ -466,7 +478,8 @@ static func user_offers(w: GameWorld) -> void:
 	if team == null:
 		return
 	for f: Fighter in w.user_fighters():
-		if not bookable(w, f):
+		# Com contrato numa liga rival, quem marca as lutas é a liga (Leagues).
+		if not bookable(w, f) or Leagues.signed(f):
 			continue
 		var mine := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
 		if mine.size() >= 4:
@@ -702,7 +715,7 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 	var r := w.rank_of(f)
 	var cands: Array = []
 	for o: Fighter in w.in_division(f.division):
-		if w.is_user_fighter(o) or (not o.is_pro() and f.is_pro()):
+		if w.is_user_fighter(o) or (not o.is_pro() and f.is_pro()) or Leagues.signed(o):
 			continue
 		if w.rank_of(o) == 0:
 			continue # o campeão só luta valendo o cinturão (ver _belt_offer)

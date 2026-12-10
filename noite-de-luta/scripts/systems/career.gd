@@ -290,6 +290,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	Doping.after_fight(w, b, ev_t.tier if ev_t != null else 0)
 	# Contratos: cinturão continental, Contender Series, substituto e a sequência no UFC.
 	Promotions.after_fight(w, b, winner_id)
+	Leagues.after_fight(w, b, winner_id)
 	Legacy.on_bout(w, b, e)
 	CareerStats.on_bout(w, b, res, e)
 	CareerStats.check_marks(w, fa, b)
@@ -310,6 +311,11 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 		var f := w.fighter(fid)
 		var p := b.purse_of(fid)
 		var total := float(p["show"]) + (float(p["win"]) if winner_id == fid else 0.0)
+		# Pontos de pay-per-view do campeão e da estrela da luta principal (Fortuna).
+		var ppv := Fortuna.ppv_bonus(w, b, fid)
+		if ppv > 0.0:
+			b.result["ppv_" + str(fid)] = ppv
+			total += ppv
 		var missed: Array = wi.get("missed", [])
 		if missed.has(fid):
 			total -= float(p["show"]) * 0.2
@@ -317,6 +323,7 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 		if missed.has(other):
 			total += float(b.purse_of(other)["show"]) * 0.2
 		var team := w.team(f.team_id)
+		Fortuna.earn(w, f, total * (1.0 - (float(f.contract.get("cut", 0.2)) if team != null else 0.0)))
 		if team != null:
 			var cut := float(f.contract.get("cut", 0.2))
 			var label := "%s × %s" % [f.short_name(), w.fighter(other).short_name()]
@@ -538,18 +545,24 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	if int(GameWorld.date_of(w.week - 1)["year"]) < y_now:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
+		Fortuna.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
 	Legacy.ensure_season(w)
 	t = _lap("legado", t)
 	Promotions.ensure(w)
+	Leagues.ensure(w)
 	t = _lap("elenco do UFC", t)
 	if w.week % 4 == 0:
 		Promotions.month(w)
+		Leagues.month(w)
+		Fortuna.month(w)
+		Social.month(w)
 		Development.month(w)
 		home_prospects(w)
 		StaffMarket.refresh(w)
 		Vida.month(w)
 		Signing.cpu_signings(w)
+		Signing.cpu_moves(w)
 		Scouting.month(w)
 		t = _lap("mês (elenco, base, mercado, vida)", t)
 	Scouting.week(w)
@@ -580,6 +593,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		t = _lap("amostra de carreira", t)
 	Calendar.ensure_events(w)
 	t = _lap("calendário", t)
+	Leagues.book(w)
+	t = _lap("ligas rivais", t)
 	Matchmaker.book_cpu(w)
 	t = _lap("casar lutas (CPU)", t)
 	if w.is_president():
@@ -603,6 +618,9 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	# Plano de carreira de cada lutador da equipe: cumpriu, venceu ou segue (CareerPlan).
 	CareerPlan.week(w)
 	t = _lap("cenário", t)
+	# O que os atletas postaram na semana (Social).
+	Social.week(w)
+	t = _lap("redes sociais", t)
 	# A edição da semana do site Combate.
 	Combate.week(w)
 	t = _lap("Combate", t)

@@ -20,6 +20,8 @@ static func ensure_events(w: GameWorld) -> void:
 		_continental(w, wk)
 		for i in 3:
 			_regional(w, wk, i == 0)
+		# As ligas rivais (Leagues): a Zenith a cada quatro semanas e a temporada da VFL.
+		Leagues.calendar(w, wk)
 	# Semanas antigas saem da lista (o calendário só precisa do que vem pela frente).
 	w.calendar_weeks = w.calendar_weeks.filter(func(x: int) -> bool: return x >= w.week - 1)
 
@@ -188,11 +190,12 @@ static func events_in_week(w: GameWorld, wk: int) -> Array:
 	return out
 
 
-## Eventos futuros com vaga numa camada, entre as semanas `from` e `to`.
+## Eventos futuros com vaga numa camada, entre as semanas `from` e `to`. As noites das ligas
+## rivais ficam de fora: quem marca as lutas delas é a própria liga (Leagues).
 static func open_events(w: GameWorld, tier: int, from: int, to: int) -> Array:
 	var out: Array = []
 	for e: FightEvent in w.events.values():
-		if e.tier == tier and e.week >= from and e.week <= to and not e.done and e.bouts.size() < e.slots:
+		if e.tier == tier and e.week >= from and e.week <= to and not e.done and e.bouts.size() < e.slots and not Leagues.is_league_event(e):
 			out.append(e)
 	out.sort_custom(func(a: FightEvent, b: FightEvent) -> bool: return a.week < b.week)
 	return out

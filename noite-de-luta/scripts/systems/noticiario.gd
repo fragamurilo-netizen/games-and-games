@@ -21,6 +21,8 @@ const RANK_MAX := 4
 
 static func week(w: GameWorld) -> void:
 	_nights(w)
+	# As bolsas da noite, como a comissão atlética divulga (Fortuna).
+	Fortuna.disclose(w)
 	_outside(w)
 	_announce(w)
 	_ranking(w)

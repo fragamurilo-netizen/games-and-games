@@ -105,7 +105,7 @@ static func capacity(city: String) -> int:
 ## Pode lutar na liga: está entre os de elite da categoria, é o campeão ou vem do topo do circuito
 ## continental (estreia na liga).
 static func eligible(w: GameWorld, f: Fighter) -> bool:
-	if f == null or f.retired or not f.is_pro():
+	if f == null or f.retired or not f.is_pro() or Leagues.signed(f):
 		return false
 	var r := w.rank_of(f)
 	return r == 0 or (r > 0 and r <= Rankings.lgc_size(f.division) + 15)
