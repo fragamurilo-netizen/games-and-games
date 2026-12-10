@@ -26,7 +26,7 @@ const DUR := {"finta": 0.46, "medico": 1.8, "golpe": 0.42, "chute": 0.58, "giro"
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
-const INTRO_S := 8.4
+const INTRO_S := 11.2
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
 const STARE_X := 1.3
 ## Encarada de quem brigou na coletiva: mais perto, peito estufado, e ninguém toca as luvas.
@@ -601,6 +601,12 @@ var wipe_text := "REPLAY"
 ## Semana quente (provocação na coletiva): ver STARE_X_HOT.
 var heated := false
 var _ann := -1.0
+## Entrevista no octógono depois do anúncio (1.73, CageInterview): quem conduz, o corte de câmera
+## na troca de quem fala, se a câmera está nela e a fala que o jogador já escolheu (lado → texto).
+var _iv: CageInterview = null
+var _iv_cut := false
+var _iv_cam := false
+var _iv_pick := {}
 var _ann_on := false
 var _ann_belt := false
 var _ann_caption := ""
@@ -720,7 +726,10 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 			nm = f.first.get_slice(" ", 0) + " " + f.last
 		if nm.length() > 22:
 			nm = f.short_name()
-		_info.append({"name": nm.to_upper(), "nick": f.nickname, "sub": "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, f.style_label()]})
+		var tm: Team = w.team(f.team_id) if w != null and f.team_id >= 0 else null
+		_info.append({"name": nm.to_upper(), "nick": f.nickname, "sub": "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, f.style_label()],
+			"ritual": String(Signature.night(f)["ritual"]), "city": f.city, "land": DataDB.nation_name(f.nation), "team": tm.name if tm != null else "",
+			"champ": w != null and int(w.champions.get(f.division, -1)) == f.id, "fem": f.is_female()})
 		# Ficha técnica da transmissão do UFC (na encarada).
 		_tape.append([f.record_text() if f.is_pro() else I18n.t("Amador"), str(w.age_of(f)) if w != null else "", Fmt.height(f.height_cm),
 			"%d cm" % f.reach_cm, I18n.t("Canhota") if f.southpaw else I18n.t("Ortodoxa")])
@@ -971,18 +980,39 @@ func _loc_tick(d: float) -> void:
 		_crowd_react("grito", -4.0)
 
 
-## Na apresentação o locutor anuncia cada um quando a câmera chega no canto dele.
+## Na apresentação o locutor anuncia cada um quando a câmera chega no canto dele, em duas
+## falas (1.73): primeiro o canto, de onde vem e por quem luta; depois o apelido e o nome, com a
+## torcida e o gesto dele no canto (o ritual de cada um, ver `_ritual_pose`).
 func _intro_calls(p: float) -> void:
 	for i in 2:
 		var ep := (p - float(_slot(i)) * 0.22) / 0.22
-		if ep < 0.3 or (_intro_said & (1 << i)) != 0:
-			continue
-		_intro_said |= 1 << i
 		var info: Dictionary = _info[i]
-		var nick := String(info["nick"])
-		var corner := "No canto vermelho" if i == 0 else "No canto azul"
-		_say("“%s... %s%s!”" % [corner, ("“%s”... " % nick) if nick != "" else "", String(info["name"])], 1.6)
-		_crowd_react("aplauso", -7.0)
+		if ep >= 0.5 and (_intro_said & (1 << i)) == 0:
+			_intro_said |= 1 << i
+			_say(_call_line(i), 1.3)
+		elif ep >= 0.72 and (_intro_said & (1 << (i + 2))) == 0:
+			_intro_said |= 1 << (i + 2)
+			var nick := String(info["nick"])
+			_say("“%s%s!”" % [(nick.to_upper() + "... ") if nick != "" else "", String(info["name"])], 1.5)
+			_crowd_react("grito" if bool(info.get("champ", false)) or i == 0 else "aplauso", -6.0)
+
+
+## Primeira fala do locutor: o canto, o campeão, de onde vem e a equipe.
+func _call_line(i: int) -> String:
+	var info: Dictionary = _info[i]
+	var parts: Array = ["No canto vermelho" if i == 0 else "No canto azul"]
+	if bool(info.get("champ", false)):
+		parts.append("a atual campeã" if bool(info.get("fem", false)) else "o atual campeão")
+	var city := String(info.get("city", ""))
+	var land := String(info.get("land", ""))
+	if city != "" and land != "":
+		parts.append("de %s, %s" % [city, land])
+	elif land != "":
+		parts.append("de %s" % land)
+	var team := String(info.get("team", ""))
+	if team != "":
+		parts.append("lutando pela %s" % team)
+	return "“%s...”" % "... ".join(parts)
 
 
 ## Vez de cada um na apresentação (1.64.0, como na vida real): o canto azul entra e é anunciado
@@ -1379,7 +1409,7 @@ func _process(delta: float) -> void:
 			adv = 0.0
 		if bool(_act.get("intro", false)) and _ufc() and float(_act["p"]) > 0.56 and float(_act["p"]) < 0.8:
 			# Transmissão do UFC: a encarada segura mais, com a ficha técnica na tela.
-			adv *= 0.42
+			adv *= 0.5
 		_act["p"] = float(_act["p"]) + adv
 		if not bool(_act["hit"]) and _act["type"] in ["golpe", "gnp"] and float(_act["p"]) >= _contact_time(String(_act["b"].get("k", ""))):
 			_animate(dt)
@@ -1425,6 +1455,8 @@ func _process(delta: float) -> void:
 	_animate_coaches(delta)
 	_animate_announcer(delta)
 	_animate_girl(delta)
+	if _iv != null:
+		_iv.animate(delta)
 	if _intro_p() >= 0.0 and not _loc_on() and not _walk_on():
 		_intro_calls(_intro_p())
 	_tick_trail(dt)
@@ -1871,6 +1903,14 @@ func _animate_ref(dt: float) -> void:
 		tx = _ann_c
 		p = _relaxed(ref)
 		p.merge({"torso": 2.0, "head": -4.0 - 8.0 * raise, "na_s": lerpf(38.0, 150.0, raise), "na_e": lerpf(16.0, 8.0, raise), "fa_s": -36.0, "fa_e": 12.0}, true)
+		if _iv != null:
+			# Entrevista (1.73): o árbitro sai do quadro pelo lado de quem perdeu.
+			var sw := signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))
+			tx = clampf(_ann_c - (sw if sw != 0.0 else 1.0) * 8.5, -ARENA + 0.8, ARENA - 0.8)
+			p = _relaxed(ref)
+			if absf(tx - ref.px) > 0.3:
+				face = signf(tx - ref.px)
+				p.merge({"torso": 6.0, "na_s": 12.0 + 14.0 * sin(ref.px * 2.2), "fa_s": -6.0 - 14.0 * sin(ref.px * 2.2)}, true)
 	elif _ended and _winner >= 0 and _method in ["KO", "TKO"] and not (_method == "TKO" and _ko_kind == 4):
 		# Nocaute (1.56.0): acena o fim com os braços cruzando no alto enquanto entra, e ajoelha ao
 		# lado do peito de quem caiu, uma mão nele e o outro braço esticado segurando quem venceu.
@@ -1926,10 +1966,16 @@ func _animate_ref(dt: float) -> void:
 			if pa < 0.44:
 				var inspecting := _intro_who(pa)
 				var athlete: Rig2D = rigs[inspecting]
-				tx = athlete.px + (2.4 if inspecting == 0 else -2.4)
-				# A revista é um corte de apresentação em cada portão, antes da encarada.
-				ref.px = tx
-				p.merge({"torso": 18.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 72.0, "fa_e": 40.0}, true)
+				var sd := 1.0 if inspecting == 0 else -1.0
+				if fposmod(pa, 0.22) / 0.22 < 0.5:
+					tx = athlete.px + 2.4 * sd
+					# A revista é um corte de apresentação em cada portão, antes da encarada.
+					ref.px = tx
+					p.merge({"torso": 18.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 72.0, "fa_e": 40.0}, true)
+				else:
+					# Revista feita (1.73): ele sai do quadro e o canto fica só com o lutador, que é
+					# chamado pelo locutor e faz o gesto dele.
+					tx = athlete.px + 7.5 * sd
 		if up > 0.0:
 			p.merge({"na_s": lerpf(float(p.get("na_s", 12.0)), lerpf(165.0, 75.0, chop), up), "na_e": 5.0, "fa_s": 20.0, "torso": 6.0 + 14.0 * chop}, true)
 	elif type == "balanca":
@@ -1991,7 +2037,7 @@ func _animate_ref(dt: float) -> void:
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
 		var inspected := _intro_who(_intro_p())
 		var phase := fposmod(_intro_p(), 0.22) / 0.22
-		var weight := smoothstep(0.26, 0.35, phase) * (1.0 - smoothstep(0.60, 0.68, phase))
+		var weight := smoothstep(0.25, 0.31, phase) * (1.0 - smoothstep(0.42, 0.48, phase))
 		var who := {"T": ref, "B": rigs[inspected]}
 		SubScenes.apply_grab(who, ["T", "na", "B", "na_wr", 0.0, 0.0, 1.0], 1.0, weight)
 		SubScenes.apply_grab(who, ["T", "fa", "B", "chest", 0.0, 0.0, 1.0], 1.0, weight)
@@ -2498,11 +2544,14 @@ func _shot() -> Array:
 		# O locutor da cintura para cima, como na transmissão.
 		return [1.6, 0.26]
 	if _focus >= 0:
-		if _intro_p() >= 0 and fposmod(_intro_p(), 0.22) < 0.14:
+		if _intro_p() >= 0 and fposmod(_intro_p(), 0.22) < 0.11:
 			return [1.12, 0.0]
 		return [1.34, 0.0] if _between else [1.24, 0.13]
 	if _staring():
 		return [1.9, 0.34]
+	if _iv_cam:
+		# A entrevista: quem fala e o repórter, da cintura para cima.
+		return [1.5, 0.22]
 	if _ann > 0.6:
 		return [1.22, 0.1]
 	if _ended:
@@ -2548,6 +2597,11 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var loc_was := _loc_cam
 	_loc_cam = _loc_on() and replay.is_empty()
 	snap = snap or loc_was != _loc_cam
+	# Entrevista: corta para o plano dela quando começa e a cada troca de quem fala.
+	var iv_was := _iv_cam
+	_iv_cam = _iv != null and _iv.active() and replay.is_empty()
+	snap = snap or iv_was != _iv_cam or (_iv_cam and _iv_cut)
+	_iv_cut = false
 	if _corner_on() and replay.is_empty():
 		# Intervalo: abre enquanto eles vão para os cantos, fica na ring girl enquanto ela passa com a
 		# placa e depois corta de um canto para o outro.
@@ -2585,8 +2639,13 @@ func _camera(delta: float, snap: bool = false) -> void:
 			x0 = minf(x0, q.x)
 			x1 = maxf(x1, q.x)
 		top = maxf(-(aj["head"] as Vector2).y + 0.9, maxf(-(aj["na_wr"] as Vector2).y, -(aj["fa_wr"] as Vector2).y) + 0.5)
+	if _iv_cam:
+		var fr: Array = _iv.frame()
+		x0 = float(fr[0])
+		x1 = float(fr[1])
+		top = float(fr[2])
 	for i in 2:
-		if _girl_cam or _loc_cam or (_focus >= 0 and i != _focus):
+		if _girl_cam or _loc_cam or _iv_cam or (_focus >= 0 and i != _focus):
 			continue
 		var r: Rig2D = rigs[i]
 		var j := r.joints(0.0, 0.0, 1.0)
@@ -2603,9 +2662,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if _corner_on() or (_method == "medical" and _ann <= 0.2):
 		# O enquadramento do atleta sentado também precisa incluir quem o atende em pé.
 		top = maxf(top, 8.3)
-	if _caption_t > 0.0 and _caption != "" and not _ended:
+	if _caption_t > 0.0 and _caption != "" and (not _ended or _iv_cam):
 		# Folga em cima para a faixa da legenda não tampar o rosto de ninguém.
-		top += 0.7
+		top += 0.7 if not _iv_cam else 1.1
 	var shot := _shot()
 	var drop := float(shot[1])
 	var slack := 0.06
@@ -3098,14 +3157,68 @@ func _intro_base(p: float) -> Array:
 		var tch := 0.0 if heated else touch
 		_mix(pose, _resolve(r, -sgn, {"La_s": 80.0, "La_e": 6.0, "torso": 10.0, "head": 4.0}), tch)
 		var entry_p := (p - float(_slot(i)) * 0.22) / 0.22
-		var inspection := smoothstep(0.30, 0.38, entry_p) * (1.0 - smoothstep(0.58, 0.64, entry_p))
+		var inspection := smoothstep(0.25, 0.31, entry_p) * (1.0 - smoothstep(0.44, 0.5, entry_p))
 		_mix(pose, {"na_s": 85.0, "na_e": 8.0, "fa_s": 80.0, "fa_e": 10.0, "torso": 0.0, "y": 0.0}, inspection)
+		# 1.73: chamado pelo locutor, cada um faz o gesto dele no canto (o sinal da cruz, o dedo para
+		# o céu, a reverência, o wai kru do muay thai, o grito, os pulos, o tapa no peito...).
+		var rk := smoothstep(0.55, 0.62, entry_p) * (1.0 - smoothstep(0.93, 1.0, entry_p)) * loose
+		if rk > 0.0:
+			var rt := (entry_p - 0.55) * 0.22 * INTRO_S
+			var rp := _ritual_pose(String((_info[i] as Dictionary).get("ritual", "")), rt)
+			# Os pulinhos do aquecimento param durante o gesto (no ritual, altura e base são dele).
+			var y0 := float(pose.get("y", 0.0))
+			var c0 := float(pose.get("crouch", 0.0))
+			_mix(pose, rp, rk)
+			pose["y"] = lerpf(y0, float(rp.get("y", y0)), rk)
+			pose["crouch"] = lerpf(c0, float(rp.get("crouch", c0)), rk)
 		poses[i] = pose
-		var entry_x := lerpf(ARENA + 1.2, CORNER_X, smoothstep(0.0, 0.30, entry_p))
+		var entry_x := lerpf(ARENA + 1.2, CORNER_X, smoothstep(0.0, 0.25, entry_p))
 		var x := lerpf(entry_x, STARE_X_HOT if heated else STARE_X, walk)
 		x = lerpf(x, GAP[1] * 0.5 + 0.3 * tch, back)
 		pxs[i] = sgn * x
 	return [poses, pxs, [1.0, -1.0]]
+
+
+## O gesto no canto (Signature.night → ritual), `t` segundos depois de começar. Braços em
+## "na"/"fa" (o de cá e o de lá da câmera); as pernas de joelho seguem a do árbitro na contagem.
+static func _ritual_pose(kind: String, t: float) -> Dictionary:
+	match kind:
+		"sinal_da_cruz":
+			# Testa, peito e ombros; depois beija a mão e aponta para o alto.
+			var k := smoothstep(0.0, 0.35, t)
+			if t < 0.6:
+				return {"na_s": lerpf(150.0, 70.0, k), "na_e": lerpf(150.0, 112.0, k), "head": 10.0, "torso": 6.0}
+			return {"na_s": 165.0, "na_e": 10.0, "head": -22.0, "torso": -4.0}
+		"aponta_ceu":
+			return {"na_s": 162.0, "na_e": 14.0, "fa_s": 154.0, "fa_e": 18.0, "head": -24.0, "torso": -6.0, "y": 0.0}
+		"ajoelha":
+			# De joelho, inclina e encosta a mão na lona; depois volta com o punho no peito.
+			var touch := smoothstep(0.3, 0.6, t) * (1.0 - smoothstep(1.3, 1.6, t))
+			return {"crouch": 0.0, "torso": 30.0 + 22.0 * touch, "head": 22.0 + 10.0 * touch, "nl_h": 84.0, "nl_k": 88.0, "fl_h": -6.0, "fl_k": 100.0,
+				"na_s": lerpf(60.0, 18.0, touch), "na_e": lerpf(118.0, 4.0, touch), "fa_s": 22.0, "fa_e": 56.0, "y": 0.0}
+		"reverencia":
+			var b := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.75, 1.0, t))
+			return {"torso": 4.0 + 44.0 * b, "head": 4.0 + 20.0 * b, "na_s": -2.0, "na_e": 6.0, "fa_s": -4.0, "fa_e": 8.0, "y": 0.0}
+		"wai_kru":
+			# De joelho, mãos juntas na frente do rosto, e a reverência até a lona.
+			var bow := smoothstep(0.25, 0.55, t) * (1.0 - smoothstep(0.85, 1.05, t))
+			return {"crouch": 0.0, "torso": 20.0 + 34.0 * bow, "head": 14.0 + 12.0 * bow, "nl_h": 84.0, "nl_k": 88.0, "fl_h": -6.0, "fl_k": 100.0,
+				"na_s": 72.0, "na_e": 120.0, "fa_s": 70.0, "fa_e": 122.0, "y": 0.0}
+		"tapa":
+			var hit := absf(sin(t * 9.0))
+			return {"na_s": 40.0 + 34.0 * hit, "na_e": 124.0, "fa_s": 30.0 + 30.0 * (1.0 - hit), "fa_e": 126.0, "head": -10.0, "torso": -4.0, "y": 0.0}
+		"grito":
+			# Peito estufado, punhos fechados na frente do peito tremendo, cabeça para trás.
+			var roar := sin(t * 11.0)
+			return {"na_s": 34.0 + 8.0 * roar, "na_e": 104.0, "fa_s": 22.0 - 6.0 * roar, "fa_e": 112.0, "torso": -10.0 + 2.0 * roar,
+				"head": -24.0, "spine": -10.0, "y": 0.0}
+		"pulos":
+			# Pulos altos com os joelhos no peito.
+			var hop := absf(sin(t * 6.0))
+			var tuck := smoothstep(0.35, 0.9, hop)
+			return {"y": 0.6 * hop, "crouch": 0.25 * (1.0 - hop), "na_s": 30.0, "na_e": 100.0, "fa_s": 20.0, "fa_e": 104.0,
+				"nl_h": 8.0 + 62.0 * tuck, "nl_k": 4.0 + 96.0 * tuck, "fl_h": -8.0 + 50.0 * tuck, "fl_k": 6.0 + 90.0 * tuck}
+	return {}
 
 
 ## Encarada em andamento (a câmera fecha nos rostos).
@@ -3368,6 +3481,25 @@ func _tick_announce(dt: float) -> void:
 		_sound("applause", -8.0)
 	if _ann_belt and _ann >= 3.0:
 		(rigs[_winner] as Rig2D).belt = minf(1.0, (_ann - 3.0) * 2.5)
+	if _iv == null and _ann >= CageInterview.T0 and _iv_ok():
+		_iv = CageInterview.new(self, _winner)
+		_iv_cut = true
+	if _iv != null:
+		_iv.tick(dt)
+
+
+## A entrevista acontece onde há transmissão (produção 1 ou mais) e alguém venceu.
+func _iv_ok() -> bool:
+	return production >= 1 and _winner >= 0 and _fgt.size() == 2 and _info.size() == 2 and is_visible_in_tree()
+
+
+## A fala que o jogador escolheu no cartão da entrevista (lado 0/1): sai da boca do lutador no palco.
+func interview_say(side: int, text: String) -> void:
+	if side < 0 or side > 1 or text == "":
+		return
+	_iv_pick[side] = text
+	if _iv != null:
+		_iv.user_said(side, text)
 
 
 ## Os dois no centro, o árbitro entre eles. Quem perdeu levanta (do chão, se caiu) e baixa a
@@ -3381,6 +3513,9 @@ func _announce_pose(raw: Array) -> Array:
 	var k := smoothstep(0.0, 1.8, _ann)
 	var up := smoothstep(0.2, 1.7, _ann)
 	var raise := smoothstep(2.4, 2.9, _ann)
+	if _iv_ok():
+		# O braço desce antes de o repórter chegar.
+		raise *= 1.0 - smoothstep(6.3, 7.0, _ann)
 	var poses := [{}, {}]
 	var pw := _relaxed(rigs[w])
 	pw.merge({"head": lerpf(-2.0, -18.0, raise), "torso": lerpf(2.0, -5.0, raise), "na_s": lerpf(30.0, 162.0, raise), "na_e": lerpf(18.0, 10.0, raise),
@@ -3395,6 +3530,8 @@ func _announce_pose(raw: Array) -> Array:
 	var dirs := [1.0, -1.0]
 	dirs[w] = -sw
 	dirs[l] = sw
+	if _iv != null and _iv.active():
+		_iv.adjust(poses, pxs, dirs)
 	return [poses, pxs, dirs]
 
 
@@ -5546,6 +5683,8 @@ func _paint_actors(ci: CanvasItem) -> void:
 		var mic: Vector2 = aj["fa_wr"]
 		_ci.draw_line(mic, mic + Vector2(0, -ua * 0.35), Color("#444750"), maxf(2.0, ua * 0.09))
 		_ci.draw_circle(mic + Vector2(0, -ua * 0.35), ua * 0.12, Color("#121318"))
+	if _iv != null and replay.is_empty():
+		_iv.paint(_ci, ox, _U, _ground, Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo))
 	var order := [0, 1]
 	var layered := -1
 	if String(st["pos"]) == "chao" and not _ended:
@@ -6187,13 +6326,19 @@ func _draw_result_gfx(w: float, h: float) -> void:
 			rd["nat"] = _nat(side)
 			rd["rank"] = _rank_tag(side)
 		UfcTv.result(_ci, w, h, _U, smoothstep(2.75, 3.25, _ann) * (1.0 - smoothstep(6.6, 6.9, _ann)), _mark_w, rd, _flagp)
-		if side >= 0:
+		if _iv != null and _iv.active():
+			UfcTv.interview(_ci, w, h, _U, smoothstep(7.0, 7.5, _ann), _mark_w, _iv.plate_name(), _iv.side)
+		elif side >= 0:
 			UfcTv.interview(_ci, w, h, _U, smoothstep(7.0, 7.5, _ann), _mark_w, String(result_info.get("name", "")), side)
 		return
 	if _method in ["DEC", "EMP"] and not cards.is_empty():
 		var kc := smoothstep(0.0, 0.3, _ann) * (1.0 - smoothstep(2.55, 2.8, _ann))
 		TvGfx.scorecards(_ci, w, h, _U, kc, _look, _tv_mark(), _short_names(), cards, clampi(int((_ann - 0.35) / 0.6) + 1, 0, cards.size()))
-	TvGfx.result(_ci, w, h, _U, smoothstep(2.75, 3.15, _ann), _look, _tv_mark(), result_info)
+	var out := (1.0 - smoothstep(6.6, 6.9, _ann)) if _iv_ok() else 1.0
+	TvGfx.result(_ci, w, h, _U, smoothstep(2.75, 3.15, _ann) * out, _look, _tv_mark(), result_info)
+	if _iv != null and _iv.active():
+		TvGfx.interview(_ci, w, h, _U, smoothstep(7.1, 7.6, _ann), _look, _tv_mark(), "ENTREVISTA NO RINGUE" if ring else "ENTREVISTA NO OCTÓGONO",
+			_iv.plate_name(), _iv.side, String((_info[_iv.side] as Dictionary).get("sub", "")))
 
 
 ## Placas: na apresentação, canto, nome e cartel de cada um enquanto a câmera está nele; no
@@ -6240,7 +6385,7 @@ func _draw_plates(w: float, h: float) -> void:
 ## apresentação do locutor.
 func _walk_tag(p: float, i: int) -> String:
 	var ep := (p - float(_slot(i)) * 0.22) / 0.22
-	return I18n.t("CAMINHADA") if ep < 0.30 else (I18n.t("REVISTA") if ep < 0.64 else I18n.t("APRESENTAÇÃO"))
+	return I18n.t("CAMINHADA") if ep < 0.25 else (I18n.t("REVISTA") if ep < 0.5 else I18n.t("APRESENTAÇÃO"))
 
 
 ## Retratos da ficha técnica do UFC: dois recortes (FightKit.cutout) postos por cima do painel,

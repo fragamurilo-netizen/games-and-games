@@ -994,7 +994,10 @@ func _show_result(fresh: bool = false) -> void:
 			yc.add_child(UIKit.colored(String(ln[0]), UIColors.GREEN if tone > 0 else (UIColors.RED if tone < 0 else UIColors.TEXT), "Body", true))
 		rest.append(UIKit.card_panel(yc))
 	# A entrevista no octógono: uma fala logo depois do resultado (Press).
-	var talk := PressKit.talk_card(w, _b, fresh)
+	# 1.73: a fala escolhida também sai da boca do lutador na entrevista do palco.
+	var talk := PressKit.talk_card(w, _b, fresh, func(q: String):
+		if _stage != null and is_instance_valid(_stage) and _side >= 0:
+			_stage.interview_say(_side, q))
 	if talk != null:
 		rest.append(talk)
 	if not dec and has_cards:
@@ -1087,7 +1090,7 @@ func _announce(w: GameWorld, wid: int) -> void:
 	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
 		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
 	_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
-		"when": when, "caption": caption, "cards": cards}
+		"when": when, "caption": caption, "cards": cards, "round": int(_b.result.get("round", 1)), "secs": float(_b.result.get("time", 0.0)), "rounds": _b.rounds}
 	_stage.announce(belt, caption)
 
 

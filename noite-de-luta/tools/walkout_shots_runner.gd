@@ -54,6 +54,22 @@ func _ready() -> void:
 	var b: Bout = Career.pending_user_bouts(w)[0]
 	for f: Fighter in [w.fighter(b.a), w.fighter(b.b)]:
 		print("[noite] %s  %s  %s" % [f.display_name(), f.nation, Signature.night(f)])
+	if _arg("ficha", "") != "":
+		# --ficha=1: a ficha do lutador da casa, no bloco "Noite de luta".
+		var me: Fighter = w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
+		UIManager.goto("hub")
+		UIManager.push("fighter", {"id": me.id})
+		await _frames(20)
+		var sc := UIManager.current()
+		for l: Node in sc.find_children("*", "Label", true, false):
+			if (l as Label).text == "Noite de luta" and (l as Label).is_visible_in_tree():
+				sc.scroll().scroll_vertical = int((l as Label).global_position.y - sc.scroll().global_position.y + sc.scroll().scroll_vertical) - 300
+				break
+		await _frames(10)
+		await _shot("ficha_noite")
+		GameManager.delete_save()
+		get_tree().quit()
+		return
 	UIManager.goto("hub")
 	UIManager.push("fight", {"bout": b.id})
 	var fs := UIManager.current()
@@ -72,9 +88,53 @@ func _ready() -> void:
 		await get_tree().process_frame
 		g += 1
 	print("[noite] caminhada: ", st._walk_on() if st != null else false, " depois de ", g, " quadros")
+	# --rito=a,b troca o gesto no canto de cada um (para conferir todos os gestos).
+	var rito := _arg("rito", "")
+	if rito != "" and st != null:
+		var rs := rito.split(",")
+		for i in mini(2, rs.size()):
+			(st._info[i] as Dictionary)["ritual"] = rs[i]
 	var a0 := int(_arg("a", "0"))
 	var n := int(_arg("n", "24"))
 	var every := int(_arg("every", "15"))
+	if _arg("fim", "") != "":
+		# --fim=SEG: pula a luta até o fim e fotografa a partir de SEG segundos depois do anúncio
+		# (a entrevista começa em CageInterview.T0). --fala=1 escolhe a primeira fala do cartão.
+		var ann0 := float(_arg("fim", "6.5"))
+		g = 0
+		while String(fs.get("_state")) != "done" and g < 20000:
+			if String(fs.get("_state")) == "round":
+				fs.set("_clock", 99999.0)
+				fs.set("_skip", true)
+			elif String(fs.get("_state")) == "corner":
+				fs.call("_start_round")
+			await get_tree().process_frame
+			g += 1
+		print("[noite] fim: ", fs.get("_state"), " método ", st._method, " vencedor ", st._winner, " depois de ", g, " quadros")
+		g = 0
+		while st._ann < ann0 and g < 3000:
+			await get_tree().process_frame
+			g += 1
+		if _arg("fala", "") != "":
+			var w2 := GameManager.world
+			var opts := Press.talk_options(w2, b)
+			if not opts.is_empty():
+				var o: Dictionary = opts[0]
+				Press.talk_pick(w2, b, o)
+				st.interview_say(int(fs.get("_side")), String(o.get("quote", "")))
+				print("[noite] fala escolhida: ", o.get("quote", ""))
+		print("[noite] anúncio em ", st._ann, " entrevista ", st._iv != null)
+		for k in n:
+			await _shot("noite_%03d" % (k * every))
+			if k == 0 or k % 4 == 0:
+				print("[noite] q%d ann=%.2f legenda=%s" % [k, st._ann, st._caption])
+				if st._iv != null:
+					print("[noite]   x: ", [snappedf(st.rigs[0].px, 0.01), snappedf(st.rigs[1].px, 0.01)], " repórter ", snappedf(st._iv.rep.px, 0.01),
+						" alvo ", snappedf(st._iv.x_to, 0.01), " c ", snappedf(st._ann_c, 0.01), " sw ", st._iv._sw, " dir ", [st.rigs[0].dir, st.rigs[1].dir, st._iv.rep.dir])
+			await _frames(every - 1)
+		GameManager.delete_save()
+		get_tree().quit()
+		return
 	await _frames(a0)
 	for k in n:
 		await _shot("noite_%03d" % (a0 + k * every))

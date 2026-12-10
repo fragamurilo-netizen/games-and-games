@@ -225,6 +225,7 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		if pc != null:
 			cards.append(pc)
 	cards.append(_story_card(w, f))
+	cards.append(_night_card(f))
 	cards.append(CareerKit.repute_card(w, f))
 	var sm := CareerKit.social_money_card(w, f)
 	if sm != null:
@@ -493,6 +494,23 @@ func _potential_card(w: GameWorld, f: Fighter) -> Control:
 			refresh(), "search"))
 	elif not f.retired:
 		card.add_child(UIKit.label(why, "Muted", true))
+	return UIKit.card_panel(card)
+
+
+## Noite de luta (1.73): a música de entrada, o jeito de atravessar a arena, o gesto no canto, o
+## jeito no microfone e a frase de sempre (Signature.night, o mesmo que o palco faz na luta).
+func _night_card(f: Fighter) -> Control:
+	var n := Signature.night(f)
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label("Noite de luta", "Section"))
+	var song := UIKit.kv("Música de entrada", "“%s”, de %s (%s)" % [String(n["song"]), String(n["artist"]), String(n["genre"])])
+	card.add_child(song)
+	for k: String in [Signature.entrance_text(String(n["entrance"])), Signature.ritual_text(String(n["ritual"])), Signature.voice_text(String(n["voice"]))]:
+		if k != "":
+			card.add_child(UIKit.label(I18n.t(k) + ".", "Small", true))
+	var ph := UIKit.label("“%s”" % String(n["phrase"]), "H3", true)
+	ph.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	card.add_child(ph)
 	return UIKit.card_panel(card)
 
 
