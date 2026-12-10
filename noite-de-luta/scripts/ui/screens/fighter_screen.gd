@@ -117,7 +117,12 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	if f.is_pro() and int(f.record["w"]) > 0:
 		card.add_child(AthleteKit.counters(w, f))
 	var rk := UIKit.hbox(12)
-	var r := UIKit.label(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Eyebrow")
+	var rtxt := w.rank_text(f) + " · " + Matchmaker.division_short(f.division)
+	# Como nas páginas de atleta do UFC: a posição no peso por peso, quando está na lista.
+	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
+	if pfp > 0:
+		rtxt += " · #%d peso por peso" % pfp
+	var r := UIKit.label(rtxt, "Eyebrow")
 	r.uppercase = true
 	if w.rank_of(f) == 0:
 		r.add_theme_color_override(&"font_color", UIColors.GOLD)
@@ -640,9 +645,16 @@ func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
 	v.add_child(t)
 	var ev := String(hst.get("event", ""))
 	if ev != "":
+		# O evento com a marca da organização na frente (UFC, circuito ou promoção do país).
+		var eh := UIKit.hbox(UITokens.S1)
+		var ident := Promotions.ident_of_name(w, ev)
+		if not ident.is_empty():
+			eh.add_child(OrgBadge.make(ident, 22.0))
 		var el := UIKit.label(ev, "Small")
 		el.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(el)
+		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eh.add_child(el)
+		v.add_child(eh)
 	v.add_child(AthleteKit.rtm_hist(hst))
 	# Os números dele naquela luta.
 	var nums := CareerStats.bout_line(hst)

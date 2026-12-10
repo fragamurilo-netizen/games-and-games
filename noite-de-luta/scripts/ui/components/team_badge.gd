@@ -258,6 +258,9 @@ func _draw() -> void:
 		tex = GymLogo.texture_for("punho", "brasao", UIColors.SURFACE_3, UIColors.LINE, px, 0)
 	else:
 		tex = GymLogo.texture(team, px, mode)
+	if team != null and GymLogo.is_league(GymLogo.style_of(team)):
+		_draw_league(r, px, mode)
+		return
 	if tex != null:
 		draw_texture_rect(tex, r, false)
 	if team == null:
@@ -305,6 +308,15 @@ func _draw() -> void:
 		var sr: Rect2 = lay["short"]
 		var cpos2 := r.position + (sr.position + sr.size * 0.5) * s
 		_text_center(font, short, cpos2, sr.size.x * s, int(s * float(lay["short_fs"])), pal["c2"] as Color)
+
+
+## A organização do presidente: a marca de liga (a sigla numa forma chapada, mais larga que alta).
+func _draw_league(r: Rect2, px: int, _mode: int) -> void:
+	var s := r.size.x
+	var lr := Rect2(r.position + Vector2(0, (s - s / 1.2) * 0.5), Vector2(s, s / 1.2))
+	var tex := GymLogo.texture(team, px)
+	if tex != null:
+		draw_texture_rect(tex, lr, false)
 
 
 ## Escreve `txt` centrado em `c` (no meio da altura), encolhendo até caber em `max_w`.
