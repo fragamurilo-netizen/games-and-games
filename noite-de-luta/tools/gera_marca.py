@@ -1,7 +1,8 @@
-"""Marca do jogo, desenhada por código: o emblema (octógono com o canto vermelho e o azul e a
-lua da "noite"), o ícone do app (antigo, adaptável e de uma cor só), a imagem de abertura e as
-peças da loja. Precisa de Pillow e numpy.
+"""Peças da marca feitas em Python: o facho de luz da abertura e as peças da loja. Precisa de
+Pillow e numpy.
 Uso: python3 tools/gera_marca.py assets/brand [PASTA_DA_LOJA]
+Desde a 1.54 o emblema, os ícones e a abertura saem de `tools/gera_emblema.gd` (o emblema é
+desenhado em SVG por `GameEmblem`); este script só lê o `emblema.png` pronto para a loja.
 As peças da loja (ícone de 512 sem cantos e a faixa de destaque de 1024×500) não entram no
 jogo: só saem se a segunda pasta for dada."""
 import math
@@ -184,18 +185,21 @@ def beam(w=192, h=768):
     return img
 
 
+def drawn_emblem(size, radius, out="assets/brand"):
+    """O emblema pronto (de `gera_emblema.gd`), com raio de fora `radius` num quadro size×size."""
+    src = Image.open(out + "/emblema.png").convert("RGBA")
+    # No emblema.png o raio de fora é 47% do lado.
+    k = radius / (src.width * 0.47)
+    e = src.resize((max(1, int(src.width * k)), max(1, int(src.height * k))), Image.LANCZOS)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    img.paste(e, ((size - e.width) // 2, (size - e.height) // 2), e)
+    return img
+
+
 def main(out, store=""):
-    emblem(768, 768 * 0.47).save(out + "/emblema.png")
+    global emblem
+    emblem = lambda size, radius, mono=False: drawn_emblem(size, radius, out)  # noqa: E731
     beam().save(out + "/facho.png")
-    legacy_icon(512).save(out + "/icone.png")
-    legacy_icon(192).save(out + "/icone_192.png")
-    # Ícone adaptável do Android: 432 px, e só o miolo de 264 px aparece com certeza.
-    emblem(432, 432 * 0.275).save(out + "/icone_frente_432.png")
-    backdrop(432).convert("RGBA").save(out + "/icone_fundo_432.png")
-    emblem(432, 432 * 0.275, mono=True).save(out + "/icone_mono_432.png")
-    # Abertura: a engine encaixa o quadrado na tela, e o emblema ocupa 40% do lado menor
-    # (o mesmo tamanho com que a abertura do jogo começa).
-    emblem(1024, 1024 * 0.20).save(out + "/abertura.png")
     if store:
         legacy_icon(512, rounded=False).convert("RGB").save(store + "/icone_loja_512.png")
         feature_graphic().save(store + "/destaque_1024x500.png")

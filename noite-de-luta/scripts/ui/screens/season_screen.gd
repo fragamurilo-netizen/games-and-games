@@ -72,7 +72,35 @@ func _goals(w: GameWorld, c: VBoxContainer) -> void:
 		var card := UIKit.card("Card", UITokens.S1)
 		card.add_child(SeasonKit.goal_row(w, g, true, intro_pending))
 		c.add_child(UIKit.card_panel(card))
+	if not pres and not w.swap.has("from") and int(w.swap.get("no", 0)) < RoleSwap.MAX_NO and not (Scenarios.active(w) and Scenarios.state(w) == ""):
+		c.add_child(UIKit.card_panel(_swap_card(w)))
 	columnize(c, 1, 2, 1)
+
+
+## O fim de jogo do empresário: o que falta para o convite de presidir o UFC (RoleSwap).
+func _swap_card(w: GameWorld) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label("Presidir o %s" % RoleSwap.org_short(), "Section"))
+	if RoleSwap.open(w):
+		card.add_child(UIKit.label("O convite está na mesa até %s." % GameWorld.week_text(RoleSwap.deadline(w)), "Small", true))
+		card.add_child(UIKit.button("Ver o convite", "PrimaryButton", func(): SwapSheet.open(w, refresh)))
+		return card
+	card.add_child(UIKit.label("Com anos de sucesso, os donos do %s chamam você para a presidência, no mesmo mundo." % RoleSwap.org_short(), "Small", true))
+	for s: Array in RoleSwap.steps(w):
+		var h := UIKit.hbox(UITokens.S1)
+		var ok := bool(s[1])
+		var ic := UIKit.icon_rect("check" if ok else "clock", 20, UIColors.GREEN if ok else UIColors.MUTED)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var l := UIKit.label(String(s[0]), "Small", true)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		if not ok:
+			h.add_child(UIKit.label("%d de %d" % [int(s[2]), int(s[3])], "Caps"))
+		card.add_child(h)
+	if RoleSwap.missing(w).is_empty():
+		card.add_child(UIKit.label("Tudo pronto: o convite chega na virada do ano.", "Muted", true))
+	return card
 
 
 # --- Cidade ou sócios --------------------------------------------------------------------

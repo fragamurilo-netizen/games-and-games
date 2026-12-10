@@ -109,6 +109,10 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 	screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))
 	screen.add_child(UIKit.label("Desligado, a luta fica mais leve em celulares mais simples.", "Meta", true))
+	screen.add_child(_toggle("Painel de medição", AppSettings.perf_panel, func(on: bool):
+		AppSettings.perf_panel = on
+		PerfPanel.sync(self)))
+	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
 	c.add_child(UIKit.section_header("Organização de topo"))
@@ -187,9 +191,9 @@ func _career_help(c: VBoxContainer, w: GameWorld) -> void:
 	c.add_child(UIKit.card_panel(card))
 	c.add_child(UIKit.section_header("Carreira"))
 	c.add_child(UIKit.menu_group([
+		UIKit.menu_row("archive", "Exportar carreira", "Guarda uma cópia da carreira num arquivo fora do jogo.", _export),
 		UIKit.menu_row("home", "Sair para o menu", "O progresso é salvo sozinho.", func():
-			GameManager.close_career()
-			UIManager.goto("menu")),
+			SessionHook.open(world(), func(): UIManager.goto("menu"))),
 	]))
 
 
@@ -197,7 +201,7 @@ func _career_help(c: VBoxContainer, w: GameWorld) -> void:
 func _saved_career(c: VBoxContainer) -> void:
 	var rows: Array = []
 	if GameManager.has_backup():
-		var meta := GameManager.save_summary(GameManager.BACKUP_PATH)
+		var meta := GameManager.save_summary(GameManager.backup_path())
 		var what := "%s, semana de %s" % [String(meta.get("team", "")), String(meta.get("date", ""))] if not meta.is_empty() else "Guardada quando o jogo foi atualizado"
 		rows.append(UIKit.menu_row("archive", "Voltar à cópia de antes da atualização", what, func():
 			UIManager.confirm("Voltar à cópia guardada?", "A carreira salva hoje será trocada pela cópia de quando o jogo foi atualizado (%s). O que foi jogado depois se perde." % what, "Voltar à cópia", func():
@@ -214,10 +218,88 @@ func _saved_career(c: VBoxContainer) -> void:
 				GameManager.delete_save()
 				UIManager.toast("Carreira apagada.")
 				refresh())))
-	if rows.is_empty():
-		return
+	if GameManager.has_save():
+		rows.append(UIKit.menu_row("archive", "Exportar carreira", "Guarda uma cópia da carreira num arquivo fora do jogo.", _export))
+	rows.append(UIKit.menu_row("book", "Importar carreira", "Traz a carreira de um arquivo exportado para um espaço livre.", _import))
 	c.add_child(UIKit.section_header("Carreira salva"))
 	c.add_child(UIKit.menu_group(rows))
+
+
+# --- Exportar e importar ---------------------------------------------------------------------
+
+## Nome sugerido para o arquivo: noite-de-luta-<academia>-<data>.ndl
+static func _export_name() -> String:
+	var meta := GameManager.save_summary()
+	var team := String(meta.get("team", "carreira")).to_lower().validate_filename().replace(" ", "-")
+	var d := Time.get_date_dict_from_system()
+	return "noite-de-luta-%s-%04d%02d%02d.ndl" % [team, int(d["year"]), int(d["month"]), int(d["day"])]
+
+
+## Pasta usada quando o aparelho não tem seletor de arquivos nativo.
+static func _fallback_dir() -> String:
+	var dir := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	if dir == "":
+		dir = OS.get_user_data_dir()
+	return dir.path_join("NoiteDeLuta")
+
+
+static func _native_dialog() -> bool:
+	return DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+
+
+func _export() -> void:
+	var file := _export_name()
+	if _native_dialog():
+		DisplayServer.file_dialog_show(I18n.t("Exportar carreira"), _fallback_dir(), file, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_export_done(GameManager.export_to(paths[0])))
+		return
+	DirAccess.make_dir_recursive_absolute(_fallback_dir())
+	var path := _fallback_dir().path_join(file)
+	_export_done(GameManager.export_to(path), path)
+
+
+func _export_done(ok: bool, where: String = "") -> void:
+	if ok:
+		UIManager.toast(I18n.t("Carreira exportada.") + ("" if where == "" else " " + where), UIColors.GREEN)
+	else:
+		UIManager.toast("Não foi possível exportar a carreira.", UIColors.RED)
+
+
+func _import() -> void:
+	if _native_dialog():
+		# Sem filtro: no Android um filtro de extensão desconhecida deixa os arquivos apagados.
+		DisplayServer.file_dialog_show(I18n.t("Importar carreira"), _fallback_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_import_confirm.call_deferred(paths[0]))
+		return
+	# Sem seletor: o arquivo exportado mais novo da pasta do jogo.
+	var dir := _fallback_dir()
+	var newest := ""
+	for f: String in DirAccess.get_files_at(dir):
+		if f.ends_with(".ndl") and (newest == "" or FileAccess.get_modified_time(dir.path_join(f)) > FileAccess.get_modified_time(dir.path_join(newest))):
+			newest = f
+	if newest == "":
+		UIManager.toast("Nenhuma carreira exportada encontrada.", UIColors.RED)
+		return
+	_import_confirm(dir.path_join(newest))
+
+
+func _import_confirm(path: String) -> void:
+	# Com espaço livre, a importada entra nele e nada é trocado.
+	var free := GameManager.free_slot()
+	var body := ("A carreira do arquivo entra no espaço %d, que está livre." % free) if free > 0 else "A carreira salva neste aparelho vira a cópia de segurança e a do arquivo entra no lugar."
+	UIManager.confirm("Importar esta carreira?", body, "Importar", func():
+		if free > 0:
+			GameManager.use_slot(free)
+		var err := GameManager.import_from(path)
+		if err == "":
+			UIManager.toast("Carreira importada. Use Continuar no menu.", UIColors.GREEN)
+		else:
+			UIManager.toast(err, UIColors.RED)
+		refresh())
 
 
 func _toggle(text: String, on: bool, cb: Callable) -> Control:

@@ -103,6 +103,10 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 		c.add_child(UIKit.state_block("empty", "Semana calma no mundo do MMA."))
 	else:
 		c.add_child(_headline(w, arts[0]))
+		# Momento para mostrar: a capa da semana vira imagem (Moment).
+		var share := UIKit.button("Salvar a capa", "GhostButton", func(): Moment.save(func() -> Control: return Moment.combate_cover(w), "combate"), "save")
+		share.size_flags_horizontal = Control.SIZE_SHRINK_END
+		c.add_child(share)
 		# As outras da semana; semana com pouca matéria completa com as da edição anterior.
 		var lst: Array = arts.slice(1)
 		var eds := Combate.editions(w)

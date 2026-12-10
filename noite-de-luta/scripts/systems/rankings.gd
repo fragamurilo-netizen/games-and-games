@@ -50,7 +50,8 @@ static func rebuild(w: GameWorld) -> void:
 	# O elenco do UFC vem antes no ranking: quem tem contrato está na frente da fila de fora.
 	var roster := Promotions.ready(w)
 	for f: Fighter in w.fighters.values():
-		if f.retired or not f.is_pro():
+		# Quem está na liga rival sai do ranking até o contrato acabar (Rival).
+		if f.retired or not f.is_pro() or f.promo.has("rv"):
 			continue
 		if int(w.champions.get(f.division, -1)) == f.id:
 			continue
@@ -63,6 +64,58 @@ static func rebuild(w: GameWorld) -> void:
 		var lst: Array = by_div.get(div, [])
 		lst.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 		w.rankings[div] = lst.map(func(x: Array) -> int: return int(x[1]))
+
+
+## Ranking peso por peso (como o da página de rankings do UFC): os 15 melhores de todas as
+## categorias de um sexo, entre os campeões e os cinco primeiros de cada fila. Pesa o rating
+## público, o cinturão, as defesas e a sequência; com o elenco do UFC montado, só quem tem
+## contrato. Guardado por semana.
+const P4P_N := 15
+static var _p4p_cache := {}
+
+
+static func p4p(w: GameWorld, sex: String) -> Array:
+	var ck := "%d|%d|%s" % [w.get_instance_id(), w.week, sex]
+	if _p4p_cache.has(ck):
+		return _p4p_cache[ck]
+	if _p4p_cache.size() > 8:
+		_p4p_cache.clear()
+	var roster := Promotions.ready(w)
+	var pool: Array = []
+	for d: Dictionary in DataDB.divisions():
+		if String(d["sex"]) != sex:
+			continue
+		var div := String(d["id"])
+		var ids: Array = []
+		var ch := int(w.champions.get(div, -1))
+		if ch >= 0:
+			ids.append(ch)
+		var lst: Array = w.rankings.get(div, [])
+		ids.append_array(lst.slice(0, 5))
+		for fid: int in ids:
+			var f := w.fighter(fid)
+			if f == null or f.retired or not f.is_pro():
+				continue
+			if roster and not Promotions.on_roster(w, f) and fid != ch:
+				continue
+			var sc := score(w, f)
+			if fid == ch:
+				sc += 50.0 + float(mini(f.title_defenses, 6)) * 10.0
+			elif w.is_interim(f):
+				sc += 40.0
+			sc += float(mini(f.titles_won, 3)) * 10.0
+			pool.append([sc, fid])
+	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var out: Array = pool.slice(0, P4P_N).map(func(x: Array) -> int: return int(x[1]))
+	_p4p_cache[ck] = out
+	return out
+
+
+## Posição dele no peso por peso (1 a 15) ou 0 fora da lista.
+static func p4p_rank(w: GameWorld, f: Fighter) -> int:
+	if f == null:
+		return 0
+	return p4p(w, "f" if f.is_female() else "m").find(f.id) + 1
 
 
 ## Quantos lutam na Liga Global por categoria (além do campeão).

@@ -1,0 +1,130 @@
+name: Verificar Noite de Luta
+# Roda em cada PR e em cada push na main que mexa no jogo. Falha se algum script não compilar, se
+# aparecer erro de script nas simulações ou se um save de versão anterior deixar de abrir.
+on:
+  pull_request:
+    paths: ['noite-de-luta/**', '.github/workflows/verificar-noite-de-luta.yml']
+  push:
+    branches: [main]
+    paths: ['noite-de-luta/**', '.github/workflows/verificar-noite-de-luta.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificar-ndl-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Compilar todos os scripts
+        run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
+      - name: Lutas (amostra do motor)
+        run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Mundo por um ano (empresário)
+        run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
+      - name: Mundo por um ano (presidente)
+        run: bash tools/ci_run.sh mundo-presidente res://tools/world_sim.gd -- --weeks=52 --role=presidente
+      - name: Pés no chão nas animações
+        run: |
+          bash tools/ci_run.sh pes res://tools/feet_scan.gd
+          grep -qE "TOTAL quadros=[0-9]+ ruins=0$" "$RUNNER_TEMP/ndl-pes.log" || { echo "::error title=pes::há quadros com o pé para trás"; exit 1; }
+      - name: Saves de versões anteriores
+        run: |
+          shopt -s nullglob
+          saves=(tests/saves/*.gz tests/saves/*.sav)
+          [[ ${#saves[@]} -gt 0 ]] || { echo "::error::nenhum save em tests/saves"; exit 1; }
+          for s in "${saves[@]}"; do
+            bash tools/ci_run.sh "save-$(basename "$s")" res://tools/release_compat_probe.gd -- --in="res://$s"
+          done
+      - name: Três espaços de carreira
+        run: bash tools/ci_run.sh espacos res://tools/slots_test.gd
+      - name: Cenários com objetivo
+        run: bash tools/ci_run.sh cenarios res://tools/scenario_test.gd
+      - name: Plano de carreira
+        run: bash tools/ci_run.sh plano res://tools/plan_test.gd
+      - name: Troca de papel
+        run: bash tools/ci_run.sh troca res://tools/swap_test.gd
+      - name: Liga rival
+        run: bash tools/ci_run.sh rival res://tools/rival_test.gd
+      - name: Contagem de toques (caminhos comuns na interface)
+        run: |
+          bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
+          grep "^\[toques\]" "$RUNNER_TEMP/ndl-toques.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Impressão digital do mundo (só aviso)
+        run: |
+          bash tools/ci_run.sh impressao res://tools/world_fingerprint.gd
+          if grep -q "IMPRESSAO DIFERENTE" "$RUNNER_TEMP/ndl-impressao.log"; then
+            echo "::warning title=Simulação mudou::O resultado de 26 semanas com a semente 2027 mudou. Se foi de propósito, rode tools/world_fingerprint.gd com --write e junte o tests/mundo_26sem.txt ao PR."
+          fi
+      - name: Lutas em paralelo dão o mesmo mundo
+        run: |
+          bash tools/ci_run.sh impressao-seq res://tools/world_fingerprint.gd -- --sequencial
+          bash tools/ci_run.sh impressao-par res://tools/world_fingerprint.gd -- --paralelo
+          a=$(grep -m1 "^IMPRESSAO:" "$RUNNER_TEMP/ndl-impressao-seq.log")
+          b=$(grep -m1 "^IMPRESSAO:" "$RUNNER_TEMP/ndl-impressao-par.log")
+          echo "sequencial: $a"; echo "paralelo:   $b"
+          [[ -n "$a" && "$a" == "$b" ]] || { echo "::error title=paralelo::as lutas da semana em paralelo mudaram o resultado (ver Career._run_week_fights)"; exit 1; }
+      - name: Tempo da virada de semana (só relatório)
+        run: |
+          bash tools/ci_run.sh tempo res://tools/perf_probe.gd -- --weeks=26 || true
+          echo '### Virada de semana (26 semanas, empresário)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E "^virada de semana|^por parte|^   " "$RUNNER_TEMP/ndl-tempo.log" | head -10; grep -E "refeitas|núcleos" "$RUNNER_TEMP/ndl-tempo.log"; } >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Traduções (só relatório)
+        run: |
+          python3 tools/i18n_check.py | tee "$RUNNER_TEMP/i18n.txt" || true
+          echo '### Traduções' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/i18n.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+  # Portão de dez anos (tools/decade_gate.gd): o mundo anda dez anos sozinho nos dois papéis e
+  # reprova se a população, o mercado de livres, a fama, o nível dos campeões, o jeito como as lutas
+  # terminam, o tempo da semana ou o save saírem da régua. Corre ao lado da verificação.
+  dez-anos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Dez anos nos dois papéis
+        env:
+          CI_TIMEOUT: "2400"
+        run: |
+          bash tools/ci_run.sh dez-empresario res://tools/decade_gate.gd -- --years=10 > /dev/null 2>&1 & a=$!
+          bash tools/ci_run.sh dez-presidente res://tools/decade_gate.gd -- --years=10 --role=presidente > /dev/null 2>&1 & b=$!
+          wait $a; ra=$?
+          wait $b; rb=$?
+          for r in empresario presidente; do
+            cat "$RUNNER_TEMP/ndl-dez-$r.log"
+            { echo "### Dez anos ($r)"; echo '```'; grep -E "^ano |^ *[0-9]+ \||^PORTÃO|^  - " "$RUNNER_TEMP/ndl-dez-$r.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          [[ $ra -eq 0 ]] || echo "::error title=dez anos (empresário)::o portão reprovou ou deu erro (ver o resumo)"
+          [[ $rb -eq 0 ]] || echo "::error title=dez anos (presidente)::o portão reprovou ou deu erro (ver o resumo)"
+          [[ $ra -eq 0 && $rb -eq 0 ]]

@@ -32,11 +32,15 @@ static var intro: bool = true
 static var lang: String = ""
 ## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
 static var real_ufc: bool = true
+## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
+static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
+## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
+static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
 ## abertura ficam sempre no escuro.
 static var appearance: String = "claro"
@@ -73,8 +77,10 @@ static func _read() -> void:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
 	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
+	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
+	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
 		appearance = "claro"
@@ -108,8 +114,10 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "real_ufc", real_ufc)
+	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.save(PATH)
 

@@ -176,6 +176,9 @@ static func book_cpu(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired or w.is_user_fighter(f) or not f.is_pro():
 			continue
+		# Quem assinou com a liga rival só luta nas noites dela (Rival.book).
+		if f.promo.has("rv"):
+			continue
 		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
 			continue
@@ -206,6 +209,7 @@ static func book_cpu(w: GameWorld) -> void:
 				guard += 1
 				if not _fill_one(w, ev, tier, pools):
 					break
+	Rival.book(w)
 
 
 ## Vaga da casa: cada noite guarda uma luta para as propostas das academias de fora (a do
@@ -469,7 +473,7 @@ static func user_offers(w: GameWorld) -> void:
 		if not bookable(w, f):
 			continue
 		var mine := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
-		if mine.size() >= 2:
+		if mine.size() >= 4:
 			continue
 		var belt := mine.filter(func(o: Dictionary) -> bool: return bool(o.get("title", false)) or bool(o.get("interim", false)))
 		if belt.is_empty():
@@ -486,12 +490,18 @@ static func user_offers(w: GameWorld) -> void:
 			if not dw.is_empty():
 				w.offers.append(dw)
 				continue
+		# Uma proposta comum (ou um lote) por vez: as próximas chegam quando esta sair da mesa.
+		if mine.any(func(o: Dictionary) -> bool: return not bool(o.get("title", false)) and not bool(o.get("interim", false)) and not bool(o.get("dwcs", false)) and String(o.get("belt", "")) == ""):
+			continue
 		var first := first_for_team(f)
 		if w.rng.randf() > 0.38 + team.reputation / 350.0 and not first:
 			continue
-		var o := _make_offer(w, f, null, first)
-		if not o.is_empty():
-			w.offers.append(o)
+		if first:
+			var o := _make_offer(w, f, null, true)
+			if not o.is_empty():
+				w.offers.append(o)
+			continue
+		w.offers.append_array(_offer_set(w, f))
 
 
 ## Proposta que vale cinturão para o lutador do jogador, quando é a vez dele: defesa (ele é o
@@ -547,7 +557,7 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 	if opp == null or w.rng.randf() >= chance:
 		return {}
 	var from := maxi(w.week + 5, maxi(free_from(w, f), free_from(w, opp)))
-	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e))
+	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return not Card.has_belt(w, e) and not Vida.blocked(f, e.week) and not Vida.blocked(opp, e.week))
 	if evs.is_empty():
 		return {}
 	var ev: FightEvent = evs[0]
@@ -576,7 +586,8 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null, 
 		tier = 0
 	elif w.rng.randf() < 0.15 and tier < 2:
 		tier += 1 # chance de subir de nível
-	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "")
+	# Sem noite na semana em que ele não luta (Ramadã): a proposta cairia ao aceitar.
+	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week))
 	if evs.is_empty():
 		return {}
 	var pick := w.rng.randi_range(0, mini(evs.size() - 1, 3))
@@ -591,16 +602,107 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null, 
 			break
 	if opp == null:
 		return {}
+	return _offer_dict(w, f, opp, ev)
+
+
+## A proposta comum: a bolsa da camada da noite, mais alta quando o público quer ver a luta.
+## `path` é o caminho dentro de um lote (OfferRead.PATHS).
+static func _offer_dict(w: GameWorld, f: Fighter, opp: Fighter, ev: FightEvent, path: String = "", sid: int = -1) -> Dictionary:
 	var p := purse(w, f, ev.tier, false)
 	# Luta que o público quer ver paga mais.
 	var hv := float(Hype.pair(w, f, opp, false, false, ev.nation)["value"])
-	var k := 1.0 + maxf(0.0, hv - 40.0) / 150.0
-	return {"id": w.new_id(), "fighter": f.id, "opp": opp.id, "event": ev.id, "week": ev.week,
+	var k := (1.0 + maxf(0.0, hv - 40.0) / 150.0) * float(OfferRead.PURSE_K.get(path, 1.0))
+	# Luta grande em cima da hora paga o aviso curto.
+	if path == "grande" and ev.week - w.week <= 4:
+		k *= 1.15
+	var o := {"id": w.new_id(), "fighter": f.id, "opp": opp.id, "event": ev.id, "week": ev.week,
 		"rounds": 3, "show": snappedf(float(p["show"]) * k, 100.0), "win": snappedf(float(p["win"]) * k, 100.0), "expires": w.week + 2, "kind": "proposta"}
+	if sid >= 0:
+		o["set"] = sid
+		o["path"] = path
+	return o
+
+
+## Lote de propostas comuns: até três caminhos com adversários diferentes, cada um numa noite
+## (ver OfferRead): o degrau acima (o mais forte que ainda dá para vencer, na noite mais distante,
+## às vezes numa camada acima), a luta segura (a maior chance) e a luta grande (a de mais hype,
+## na noite maior ou na mais próxima). Com um caminho só, sai uma proposta comum, sem lote.
+static func _offer_set(w: GameWorld, f: Fighter) -> Array:
+	var tier := Rankings.tier_of(w, f)
+	if not f.is_pro():
+		tier = 0
+	var lo := maxi(w.week + 3, free_from(w, f))
+	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 4)
+	var up: Array = []
+	if f.is_pro() and tier < 2 and w.rng.randf() < 0.3:
+		up = Calendar.open_events(w, tier + 1, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 3)
+	if evs.is_empty() and up.is_empty():
+		return []
+	# Cada adversário possível com as noites em que ele pode lutar.
+	var pool := {}
+	for pair: Array in [[evs, tier], [up, tier + 1]]:
+		for e: FightEvent in pair[0]:
+			for c: Array in _cands(w, f, e, int(pair[1]), 6.0):
+				var o: Fighter = c[1]
+				if not pool.has(o.id):
+					pool[o.id] = {"f": o, "evs": [], "odds": OfferRead.chance(f, o), "hype": float(Hype.pair(w, f, o, false, false, e.nation)["value"]) - c[0] * 0.3}
+				(pool[o.id]["evs"] as Array).append(e)
+	if pool.is_empty():
+		return []
+	var left: Array = pool.values()
+	var picks: Array = []
+	# Degrau acima: a chance mais perto de STEP_AIM entre o mínimo e a luta parelha, na noite mais
+	# distante (camp inteiro).
+	var step: Dictionary = {}
+	for c: Dictionary in left:
+		var p := float(c["odds"])
+		if p >= OfferRead.STEP_MIN and p < OfferRead.SAFE_MIN and (step.is_empty() or absf(p - OfferRead.STEP_AIM) < absf(float(step["odds"]) - OfferRead.STEP_AIM)):
+			step = c
+	if not step.is_empty():
+		var se: Array = step["evs"]
+		se.sort_custom(func(a: FightEvent, b: FightEvent) -> bool: return a.tier > b.tier or (a.tier == b.tier and a.week > b.week))
+		picks.append(["degrau", step, se[0]])
+		left.erase(step)
+	# Luta segura: a maior chance, numa noite da camada do lutador.
+	var safe: Dictionary = {}
+	for c: Dictionary in left:
+		if float(c["odds"]) >= OfferRead.SAFE_MIN and (safe.is_empty() or float(c["odds"]) > float(safe["odds"])):
+			safe = c
+	if not safe.is_empty():
+		var sv: Array = safe["evs"]
+		sv.sort_custom(func(a: FightEvent, b: FightEvent) -> bool: return a.tier < b.tier or (a.tier == b.tier and a.week < b.week))
+		picks.append(["segura", safe, sv[0]])
+		left.erase(safe)
+	# Luta grande: a de mais hype entre as que sobraram, na noite maior (ou na mais próxima).
+	var big: Dictionary = {}
+	for c: Dictionary in left:
+		if big.is_empty() or float(c["hype"]) > float(big["hype"]):
+			big = c
+	if not big.is_empty():
+		var bv: Array = big["evs"]
+		bv.sort_custom(func(a: FightEvent, b: FightEvent) -> bool: return int(a.ppv) > int(b.ppv) or (a.ppv == b.ppv and (a.tier > b.tier or (a.tier == b.tier and a.week < b.week))))
+		picks.append(["grande", big, bv[0]])
+	if picks.size() == 1:
+		return [_offer_dict(w, f, (picks[0][1] as Dictionary)["f"], picks[0][2])]
+	var sid := w.new_id()
+	var out: Array = []
+	for pk: Array in picks:
+		out.append(_offer_dict(w, f, (pk[1] as Dictionary)["f"], pk[2], String(pk[0]), sid))
+	return out
 
 
 ## Adversário para o lutador do jogador numa noite (fora a equipe dele), ou null.
 static func _opp_for(w: GameWorld, f: Fighter, ev: FightEvent, tier: int) -> Fighter:
+	var cands := _cands(w, f, ev, tier)
+	if cands.is_empty():
+		return null
+	cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	return (cands[mini(cands.size() - 1, w.rng.randi_range(0, 2))] as Array)[1]
+
+
+## Quem pode enfrentar o lutador do jogador numa noite: [[distância no ranking com sorteio, lutador]].
+## `extra` alarga a janela do ranking (o lote de propostas procura também um degrau acima).
+static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: float = 2.0) -> Array:
 	var r := w.rank_of(f)
 	var cands: Array = []
 	for o: Fighter in w.in_division(f.division):
@@ -618,13 +720,10 @@ static func _opp_for(w: GameWorld, f: Fighter, ev: FightEvent, tier: int) -> Fig
 		if not f.is_pro():
 			# Estreia: contra outro amador ou um profissional de poucas lutas.
 			gap = o.fights() * 2.5 + absf(o.level() - f.level()) * 0.6
-		if gap <= WINDOW[tier] + 2:
+		if gap <= WINDOW[tier] + extra:
 			# Rival tem preferência: a organização quer vender a história.
 			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.heat(w, f, o) * 0.08, o])
-	if cands.is_empty():
-		return null
-	cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	return (cands[mini(cands.size() - 1, w.rng.randi_range(0, 2))] as Array)[1]
+	return cands
 
 
 ## Aceita uma proposta: confere se o adversário e a vaga ainda existem. Devolve o erro ou "".
@@ -758,6 +857,7 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 	if title or interim:
 		tier = 2
 	var evs := Calendar.open_events(w, tier, maxi(w.week + 4, maxi(free_from(w, mine), free_from(w, target))), w.week + 10)
+	evs = evs.filter(func(e: FightEvent) -> bool: return not Vida.blocked(mine, e.week) and not Vida.blocked(target, e.week))
 	if title or interim:
 		evs = evs.filter(func(e: FightEvent) -> bool: return not _has_main(w, e))
 	if evs.is_empty():

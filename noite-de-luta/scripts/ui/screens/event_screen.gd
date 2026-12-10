@@ -17,7 +17,8 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
 	screen_title = ev.name
-	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
+	var venue := Promotions.venue(w, ev)
+	screen_subtitle = "%s · %s" % [("%s, %s" % [venue, ev.city]) if venue != "" else ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)
 	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da

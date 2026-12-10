@@ -69,7 +69,14 @@ func _division(w: GameWorld, div: String) -> Control:
 				var cf: Fighter = it[1]
 				var cfid := cf.id
 				var kv := UIKit.kv(Promotions.circuit_name(String(it[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
-				card.add_child(UIKit.tap_row(kv, func(): UIManager.push("fighter", {"id": cfid})))
+				kv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				# O emblema do circuito ao lado do cinturão.
+				var row := UIKit.hbox(8)
+				var eb := OrgBadge.make(Promotions.circuit_ident(String(it[0])), 26.0)
+				eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				row.add_child(eb)
+				row.add_child(kv)
+				card.add_child(UIKit.tap_row(row, func(): UIManager.push("fighter", {"id": cfid})))
 	var hist: Array = w.title_history.get(div, [])
 	if hist.size() > 1 or (hist.size() == 1 and champ == null):
 		card.add_child(UIKit.label("Linhagem", "Caps"))
