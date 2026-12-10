@@ -1,11 +1,9 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 71 de 10/12/2026 — EM ANDAMENTO — retratos: realismo, variação, populações e bustos (número reservado 1.64.0, versionCode 95)
+## Rodada 71 de 10/12/2026 — Noite de Luta 1.64.0 (versionCode 95): retratos mais humanos e mais variados, sem cara de máscara nem de palhaço, e bustos
 
-> Frente aberta, ainda sem PR. Branch `claude/project-thread-lhakn5`. Começou por cima da 1.53.0
-> (rodada 62) e foi juntada com a `main` 1.63.0 (5cafd710, rodada 70): esta rodada vale por cima da 70.
-> É o passe de bastão: diz o que já foi feito, o que falta e como continuar. Atualizada a cada etapa
-> (commits "Retratos (em andamento)").
+> Branch `claude/project-thread-lhakn5`. Começou por cima da 1.53.0 (rodada 62) e foi juntada com a
+> `main` 1.63.0 (5cafd710, rodada 70): esta rodada vale por cima da 70. `Portraits.VERSION` 33.
 
 **Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
 conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
@@ -16,77 +14,90 @@ palhaço também... você mesmo tem que olhar e dizer ok, temos variação e par
 **Decisões**
 - Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
   faz a luz por relevo, `FaceGen.features` sorteia os traços).
-- Rosto de quem já existe pode mudar de desenho (como em toda rodada de retrato), mas cada traço novo
-  sai de sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda
-  (os traços são derivados da semente, da etnia, da idade e do `look`).
-- Número: 1.64.0 / versionCode 95 e `Portraits.VERSION` 33 (a 1.63.0 é 94 e 32). Se outra frente
-  entregar antes com 95, subir para o próximo livre na entrega.
-- **Junção com a 1.63.0.** A rodada 70 trouxe do meu commit 16b38779 só o que não dependia da luz nova,
-  porque "inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura". Essa metade
-  escura era a cunha que achei e consertei depois (ver "meia cara escura em cunha" abaixo): o perfil da
-  cabeça e a luz de lado. Na junção ficaram: a luz e o relevo desta frente (`_round_dome`, luz de frente,
-  `FaceShade.lit`, borda e poros na cor iluminada), o relevo de nariz e boca da 1.63.0 com o arco do
-  cupido e o lábio de baixo desta frente por cima, e as passadas `_nose_finish`/`_mouth_finish`,
-  sobrancelha com corpo, `_population_tails`, `_neck_jaw` e os motivos novos de tatuagem da 1.63.0
-  inteiros. Valores que as duas frentes mudaram ficaram com a 1.63.0 (poros, rubor somado, esclera,
-  orelha, pescoço), menos o que a luz nova exige.
+- Rosto de quem já existe muda de desenho (como em toda rodada de retrato), mas cada traço novo sai de
+  sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda (os traços
+  são derivados da semente, da etnia, da idade e do `look`), e a impressão do mundo também não.
+- **Junção com a 1.63.0.** A rodada 70 trouxe do commit 16b38779 desta branch só o que não dependia da
+  luz nova, porque "inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura". Essa
+  metade escura era a cunha que esta frente achou e consertou depois (perfil da cabeça e luz de lado, ver
+  abaixo); nas folhas lado a lado a 1.63.0 ainda mostra meia cara escura e a 1.64.0 não. Na junção
+  ficaram a luz e o relevo desta frente (`_round_dome`, luz de frente, `FaceShade.lit`, borda e poros na
+  cor iluminada), o relevo de nariz e boca da 1.63.0 com o arco do cupido e o lábio de baixo desta frente
+  por cima, e inteiros da 1.63.0: `_nose_finish`/`_mouth_finish`, sobrancelha com corpo,
+  `_population_tails`, `_neck_jaw` e os motivos novos de tatuagem. Valores que as duas frentes mudaram
+  ficaram com a 1.63.0 (poros de baixo, rubor somado, esclera, orelha, pescoço), menos o que a luz nova
+  exige.
+- Limites de rosto de gente (`FaceGen._proportion_guard`) são macios (`_soft_range`): perto das pontas o
+  valor é comprimido em vez de cortado. O corte seco empilhava um em cada oito rostos no mesmo olho.
 
-**Feito até agora** (por cima da 1.63.0)
-- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: a luz é
-  calculada uma vez por ponto da grade numa malha de vértices compartilhados (`_shared_mesh`); antes
-  cada ponto virava quatro vértices e a cobertura da barba era recalculada em todos.
-- Olhos esculpidos no relevo da luz (`FaceShade._eye_relief`, com a abertura real do olho que o
-  `PortraitView._eyes` guarda em `_eye_up_u`/`_eye_lo_u`): órbita funda embaixo do arco da
-  sobrancelha, pálpebra de cima estufada sobre o globo até a dobra, vinco da dobra, pálpebra
-  encapuzada, pálpebra única sem dobra e mais cheia, epicanto, borda da pálpebra de baixo e olheira.
-- Nariz e boca no relevo: ponta do nariz como volume próprio, vinco em volta da asa, dorso de topo
-  mais largo; borda do lábio de cima no desenho do arco do cupido (com a quina que pega luz),
-  tubérculo, lábio de baixo que afina para os cantos, colunas do filtro até os picos do arco.
-- **Meia cara escura em cunha** (achada olhando a luz isolada, `FaceShade.debug = 1`): o perfil da
-  cabeça virava cada linha a partir da largura dela, e no queixo, que afina, as curvas de mesma
-  altura desciam em V; com a luz de lado, a bochecha do lado da sombra apagava inteira numa cunha do
-  nariz até a mandíbula. Agora a altura sai da distância até o contorno (`_round_dome`, faixa de
-  borda `DOME_R` = 0,6: frente larga e lisa, sem vinco no meio) e a luz principal é mais de frente
-  (−0,2; −0,5; 0,84), com base 0,3, principal 0,9, enrolamento 0,3 e queda lateral 0,25.
-- **Cara de máscara**: a borda do rosto é refeita depois da luz, na cor já iluminada (`FaceShade.lit`),
-  e a luz de fora do contorno copia a de dentro (a borda interpolava com o "fora" claro); poros e
-  granulado por cima da luz na cor iluminada (antes clareavam as sombras em pontinhos). A revelação
-  de foto sem o fio claro já estava na 1.63.0.
-- **Cara de palhaço**: nariz e boca sem contorno a traço quando a luz por relevo está ligada (`_ml`):
-  narina sem o contorno do furo, vinco da asa largo e leve, borda do lábio de cima quase só na cor,
-  lábio de baixo que some na pele antes da borda; lábio, acne, rubor, esclera, cílios e sobrancelha
-  mais leves (boa parte já entrou na 1.63.0).
-- **Filtro e lábios** (`FaceGen._proportion_guard`, `FaceGen.lip_heights`): o lábio de cima não sobe
-  mais por cima da base do nariz (antes o filtro chegava a −0,03 da altura do rosto em quase todas as
-  populações; agora o mínimo é 0,085, uns 9 mm); desenho e luz usam os mesmos limites de lábio, e nas
-  populações de lábio cheio o teto sobe e encosta macio (antes metade dos rostos africanos tinha o
-  mesmo lábio, o do teto).
-- **Mais variação dentro de cada população** (`FaceGen._variety`, sorteio próprio
-  `hash([semente, "variedade-156"])`): sobrancelha (grossura, distância, arco, inclinação, comprimento,
-  densidade), olho fundo, arco da testa, inclinação e altura do olho, testa, arco do cupido e orelha
-  variam como entre pessoas da mesma origem; olho, nariz, boca, maçã e mandíbula só um pouco além do
-  genoma visual. 18% das pessoas têm traços mais marcados; beleza alta segura um pouco.
-- Tatuagem de asas e de letreiro gótico no peito mais raras (em fileira liam como centopeia e código
-  de barras).
-- Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`), com
-  lutadores gerados de todas as nações do MMA.
+**Luz e pele** (`face_shade.gd`, `portrait_view.gd`)
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: malha de vértices
+  compartilhados (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- **Meia cara escura em cunha** (achada com `FaceShade.debug = 1`): o perfil da cabeça virava cada linha
+  a partir da largura dela e, no queixo, as curvas de mesma altura desciam em V; com a luz de lado a
+  bochecha do lado da sombra apagava numa cunha do nariz até a mandíbula. Agora a altura sai da
+  distância até o contorno (`_round_dome`) e a luz principal é mais de frente (−0,2; −0,5; 0,84), base
+  0,3, principal 0,9, enrolamento 0,3, queda lateral 0,25.
+- **Rosto de prato** (cara de máscara): com a faixa de borda estreita (0,6) o meio do rosto ficava claro
+  e chapado até a borda e trocava de uma vez para a orelha e o pescoço. Agora a cabeça vira desde as
+  maçãs (`DOME_R` 1,1) e a distância é alisada mais (`DOME_BLUR` 0,2, que apaga o vinco no meio da
+  testa e do queixo).
+- Borda do rosto refeita depois da luz, na cor iluminada, e a luz de fora do contorno copia a de dentro
+  (era um fio claro em volta do rosto). Poros e granulado por cima da luz na cor iluminada (clareavam as
+  sombras em pontinhos) e mais leves nas duas camadas (pele de couro de perto).
+- Olhos esculpidos no relevo (`_eye_relief`, com a abertura real do olho em `_eye_up_u`/`_eye_lo_u`):
+  órbita, pálpebra estufada, vinco da dobra, pálpebra encapuzada e única, epicanto, olheira. Nariz com
+  ponta como volume próprio e vinco da asa; boca com arco do cupido, tubérculo, lábio de baixo que afina
+  para os cantos e colunas do filtro.
+- **Cara de palhaço**: nariz e boca sem contorno a traço quando a luz por relevo está ligada (narina sem
+  contorno, asa larga e leve, lábio de baixo que some na pele antes da borda); lábio, acne, rubor,
+  esclera, cílios e sobrancelha mais leves (boa parte já tinha entrado na 1.63.0). Sobrancelha de ruivo e
+  acaju acobreada: a conta da cor puxava o azul até metade do vermelho e a sobrancelha ruiva saía rosa.
 
-**Falta (nesta ordem)**
-1. Conferir a junção nas folhas (homens, mulheres, bustos, miniaturas): sem faixas, sem metade escura.
-2. Pontos fracos da rodada 70 que cabem aqui: pele com textura de couro de perto, rostos jovens
-   redondos demais.
-3. Revisão final olhando as folhas inteiras até dizer "ok, temos variação e parecem humanos".
-4. Entrega: versão 1.64.0/95, `Portraits.VERSION` 33, esta rodada fechada, imagens em
-   `imagens/1.64.0/`, verificações e PR.
+**Traços e variação** (`face_gen.gd`)
+- **Mais variação dentro de cada população** (`_variety`, sorteio `hash([semente, "variedade-156"])`):
+  sobrancelha (grossura, distância, arco, inclinação, comprimento, densidade), olho fundo, arco da testa,
+  inclinação e altura do olho, testa, arco do cupido e orelha variam como entre pessoas da mesma origem;
+  olho, nariz, boca, maçã e mandíbula só um pouco além do genoma visual. 18% têm traços mais marcados.
+- **Filtro**: o lábio de cima não sobe mais por cima da base do nariz (o filtro chegava a −0,03 da altura
+  do rosto em quase todas as populações; agora o mínimo é 0,085, uns 9 mm).
+- **Lábios**: desenho e luz usam os mesmos limites (`lip_heights`); nas populações de lábio cheio o teto
+  sobe e encosta macio (antes metade dos rostos africanos tinha o mesmo lábio, o do teto).
+- **Boca de fenda**: a meia largura da boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez
+  a distância da pupila ao meio. Agora fica até perto de 1,0 (mediana 0,87; 0,80 nos nórdicos e 0,93 nos
+  africanos).
+- Lutador de 18 a 20 anos com menos bochecha (0,04, era 0,1: rosto redondo de criança).
+
+**Bustos**: tatuagem de asas e de letreiro gótico no peito mais raras (em fileira liam como centopeia e
+código de barras); o resto do busto (ombro de atleta, pescoço dentro da mandíbula) é o da 1.63.0, agora
+com a luz nova no rosto.
+
+**Revisão olhando** (pedido da dona): folhas por população de homens, mulheres, bustos, retrato grande
+de perto e miniaturas, lado a lado com a 1.63.0 nas mesmas sementes (`imagens/1.64.0/`). Temos variação
+(formato de rosto, pele, cabelo, barba, olhos, nariz, boca e sobrancelha mudam dentro de cada
+população) e os rostos leem como gente: sem meia cara escura, sem rosto de prato colado e sem boca de
+fenda. Continua um retrato desenhado em 3D, não foto.
+
+**Verificação**
+- `check_scripts`: 356 scripts, 0 erros.
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. `fight_soak --n=100 --seed=7`:
+  1.200 lutas sem erro (KO 20,2%, TKO 7,5%, finalização 19,3%, decisão 51,5%).
+- Impressão do mundo igual à referência (`bc59171bd9e9f331`): retrato não mexe na simulação.
+- `identity_probe`: 1.000 identidades únicas, 0 falhas. As 11 medidas que o jogo usa para separar rostos
+  (`VisualIdentity.signature`) ficaram 5% mais perto na média (vizinho mais próximo 0,064 contra 0,067;
+  mínimo 0,045 contra 0,051), quase tudo pela boca de fenda que saiu. Nas 28 medidas que o desenho usa,
+  17 variam mais que na 1.63.0 (sobrancelha até +37%, olho fundo +22%, orelha +9%).
+- Não testado em celular de verdade.
 
 **Como continuar**
 - Folha por população (antes/depois):
   `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
-  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw` sem a revelação de foto).
-- Rostos grandes de perto: `tools/portrait_hd_sheet.gd` (rodada 62).
+  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--logical=64` miniatura, `--raw`
+  sem a revelação de foto). Rostos grandes de perto: `tools/portrait_hd_sheet.gd`.
 - `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
-- Verificações de sempre (check_scripts com 0 erros, `identity_probe`, `world_sim --weeks=52`,
-  `fight_soak --n=100 --seed=7`) e os passos da Action `verificar-noite-de-luta`.
+- Pontos fracos que ficaram: olhos ainda parecem colados (falta a sombra da pálpebra de cima no globo),
+  orelha chapada, dreads e tranças como fitas retas, algumas barbas pontilhadas, o retrato grande custa
+  ~830 ms sem cache (`_beard_mesh` ~150 ms).
 
 ## Rodada 70 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
 
