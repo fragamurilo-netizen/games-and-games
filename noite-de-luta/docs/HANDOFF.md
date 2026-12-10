@@ -1,5 +1,46 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 73 de 10/12/2026 — Noite de Luta 1.66.0 (versionCode 97): a junção final, otimizada e revisada
+
+**Pedido do dono** (10/12): "Dps que terminar tudo, otimizar o.jogo e corrigir bugs" (antes: "Dps que terminar tudo, apk definitivo"). O coordenador pediu juntar as frentes feitas sobre a 1.59.0, fazer por último o passe de otimização e de bugs e sair um APK só. Branch `claude/project-thread-cbowjz`, PR 98 para a `main`. Começou numerada 1.64.0/95; a transmissão do UFC (1.65.0/96, rodada 72) foi feita por cima desta branch e já tinha APK na pasta do projeto, então a junção final saiu como **1.66.0/97**. Não testado em celular de verdade.
+
+**O que entrou** (por cima da `main` 1.63.0/94, merge 5cafd710 do PR 117, que já traz a 1.59.0, os estilos 1.61.0, as competições 1.62.0 e a frente da `fnjukf` com a liga rival que não fica sem noite, 18b9f4ae):
+- Mundo fora do octógono 1.56.0/87 (rodada 65, PR 115, branch `7jlxz0` até 68d3feee), com o commit da `s0jsu3` 43719d3e (só código: `Leagues._settle`, @ sem acento, `tap_count_runner`, `v156_shots_runner`).
+- "A Casa da Luta", o reality do presidente (`scripts/systems/reality.gd`, chave `rs` no save), da `nzy34c` (986c2574 e a6438e9c). Ficou exclusivo com as ligas: quem tem contrato com a VFL/Zenith não entra na casa, e quem está na casa não assina com liga nem com a rival (`Reality.busy` em `Leagues` e `Rival`, `Leagues.signed` em `Reality`).
+- Da `lu0b78`, só o que a 1.61.0 não tinha: jeito feminino (`rig2d._manner_of`; base mais estreita e mãos mais altas em `_stance_raw`; balanço em `fight_stage_2d._life`), árbitro agachado no chão no ground and pound e na finalização (`_animate_ref`), árbitro ao lado no clinch e folga entre cabeça e pescoço no clinch (`Rig2D.joints_for`, laço em `_base`).
+- Transmissão do UFC 1.65.0/96 (rodada 72, branch `hh0ogd` 4c6726b9), feita em cima desta branch (fast-forward).
+
+**O que ficou de fora, e por quê:**
+- `lhakn5` 16b38779 (retoque da luz dos retratos, feito antes da 1.58): por cima da 1.58 dava faixas e rostos meio acesos. Remendo e comparação em `/mnt/project-files/noite-de-luta/remendos/`; a 1.63.0 já aproveitou o que servia (`Portraits.VERSION` 32).
+- `lu0b78` 87b66f7a (uma segunda versão do nocaute e do árbitro) e os socos por escola dela: a 1.57.0 e a 1.61.0 já fazem isso, e as duas juntas brigavam.
+
+**Otimização** (resultados idênticos; servidor de 4 núcleos com llvmpipe, não é número de celular):
+- **Carreira nova: 8,0 s para 3,9 s** (empresário, semente 7) e 8,6 s para 4,2 s (presidente). 80% do tempo ia em `VisualIdentity.assign`, que sorteia até oito genomas por lutador e montava o rosto inteiro em cada um (`FaceGen.features`, ~0,5 ms). Agora `features` = `features_base` (tudo que não lê `look.dna`, uma vez por lutador) + `features_finish` (genoma, morfologia e pontas, por tentativa), e a busca do vizinho mais perto (`_nearest_sq`) para a conta de cada vizinho assim que passa do menor já achado. O hash de todos os `look` das duas carreiras de teste e de 200 rostos ficou igual.
+- **Save aberto sem o engasgo**: o primeiro lutador novo depois de abrir um save remontava o índice visual, um rosto por lutador do mundo (1.490 num save de dois anos, ~1 s no meio da semana; no celular, vários). `_build_index` faz os rostos em paralelo com quatro núcleos ou mais (mesma ordem de entrada no índice, conferido igual): ~0,5 s.
+- **Casamento de lutas da CPU** (`Matchmaker.book_cpu`): `locality` era refeita para todos os lutadores da camada a cada luta casada; agora fica guardada por noite (`_loc`). 77,7 para 45,9 ms por chamada num save de dois anos, com as mesmas lutas.
+- Medido e deixado como está: virada de semana ~465 ms na média de dois anos (a 1.59.0 media 511 ms; motor das lutas, já em paralelo, treino e casamento são os maiores); save de dois anos com 4,5 MB e escrita em segundo plano; quadro da luta 43 ms com ~200 chamadas de desenho no llvmpipe (era 54,6 ms na 1.59.0).
+
+**Bugs corrigidos:**
+- `fight_stage_2d` passou a puxar `org_look`/`org_badge`/`ui_kit`, que chamavam os autoloads `GameManager`/`UIManager` pelo nome; rodando como ferramenta (`--script`, como o `fight_strip`), isso dava SCRIPT ERROR na compilação. `scripts/core/autoloads.gd` (`Autoloads.world()`, `Autoloads.dark_theme()`) busca na árvore.
+- Reality e ligas disputavam o mesmo lutador (ver acima).
+- **Elite que enfraquecia em carreira longa.** Com o mundo 1.56.0 junto da geração da 1.63.0, o top 5 perdia 3,6 pontos em dez anos e sobravam profissionais sem equipe: o `decade_gate` do empresário reprovou na CI (e, com outro ajuste, o do presidente por 0,1). Quem aparece mais velho volta a chegar mais pronto (`Development.month`, `lv0`: 1,6 por ano acima dos 20; era 1,0 na 1.56.0 e 1,4 antes dela). Com isso os dez anos passam nos dois papéis na semente da CI: empresário top 5 83,7 para 81,2, livres 99 para 112; presidente 83,5 para 82,4, caixa US$ 61,2 mi.
+
+**Varredura das telas:** os roteiros de captura (`design_shots.gd -- --runner=...`) passaram por todas as telas com `DISPLAY` virtual atrás de erro de script. 34 roteiros rodaram sem erro de script no jogo (assistente, atletas, marcas, negócios, Combate, desenho, eventos, luta ao vivo, academia, editor de identidade, Início, visual, menus, momentos, mundo, origem, plano, presidente, coletiva, reality, ritmo, rival, fluxo de save, cenários, temporada, espaços e outros). Uma rodada inicial acusou `UfcTv` não declarado: era o cache de classes antes do `--import` depois de juntar a 1.65.0, não erro do jogo. Não rodaram nesta passada: troca de papel, transmissão, `ui_shots_runner` e os das versões (`v122` a `v164`). `org_sheet_runner`, `promo_sheet_runner`, `past_probe_runner` e `page_shots_runner` não são roteiros de tela desse jeito (folhas soltas, sonda, ou pedem um save de entrada) e não contam.
+
+**Ainda aberto:** o caixa do presidente depende da semente. Com o piloto passivo do `decade_gate`, a semente 7 fecha o ano 10 em -US$ 3,5 mi (na 1.59.0 também ficava negativa); o `economy_probe` com jogador ativo, na mesma semente, fecha em US$ 43,8 mi, e os sócios intervêm quando o caixa afunda. A semente da CI (2027) passa.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui):
+- `check_scripts`: 369 scripts, 0 erros.
+- `feet_scan`: 21.552 quadros, 0 ruins. `fight_soak --n=60`: 720 lutas sem erro (KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3%).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. Saves da 1.23.1, 1.38.0 e 1.55.0, nos dois papéis: abrem e seguem.
+- Espaços de carreira, cenários, plano, troca de papel, liga rival e reality: passam. Contagem de toques: 12 toques em 6 caminhos, 0 falhas.
+- `decade_gate` (semente 2027): passa nos dois papéis (números acima).
+- Impressão do mundo regravada: `009a0cc95440b71e` (26 semanas, 632 lutas; a 1.56.0 já tinha baixado de ~745 para ~633 por causa do intervalo de camp fora do UFC, de propósito). Lutas em paralelo dão o mesmo mundo.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.66.0 e código 97 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.66.0.apk`. Instala por cima da 1.59.0 a 1.65.0 sem perder a carreira.
+- Workflow do APK desta branch: `.github/workflows/apk-noite-de-luta-1.66.0.yml`. Os antigos da `cbowjz` (1.32.0, 1.33.0, 1.36.0, 1.43.0, 1.47.0) falham de propósito porque procuram a própria versão.
+
+**Como continuar.** Próxima versão com `version/code` 98 ou mais (acima do maior APK em `/mnt/project-files/noite-de-luta`) e `Portraits.VERSION` 33 ou mais se o retrato mudar. Partir da `cbowjz` enquanto o PR 98 não entrar na `main`; depois, da `main`. Depois de juntar uma branch com `class_name` novo, rodar `godot --headless --path . --import` antes das ferramentas (sem isso o cache de classes não conhece a classe e a luta 2D não compila nas ferramentas).
+
 ## Rodada 72 de 10/12/2026 — Noite de Luta 1.65.0 (versionCode 96): transmissão do UFC na estrutura da TV de verdade
 
 **Pedido do dono** (10/12): "Para o UFC a identidade visual já estava boa, melhore e reproduza 1:1 como é na vida real, incluindo a transmissão". Branch `claude/project-thread-hh0ogd`, feita sobre a `cbowjz` 1.64.0/95 (ff7a1986, já com a 1.63.0, o mundo fora do octógono e as otimizações), por isso 1.65.0/96. Só a estrutura e o jeito da TV de verdade: nada de arte, letra ou gráfico copiado da transmissão real; tudo desenhado, com a marca do UFC que o jogo já tinha. Outras ligas continuam com o pacote da 1.62.0 (`TvGfx`, `OrgLook`). Não testado em celular de verdade.

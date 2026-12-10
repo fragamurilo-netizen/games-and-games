@@ -276,8 +276,10 @@ static func month(w: GameWorld) -> void:
 			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
 			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
 			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).
+			# 1.66: 1,6 por ano acima dos 20. Com 1,0 (1.56.0) somado à geração da 1.63.0, o top 5
+			# perdia 3,6 pontos em dez anos e o `decade_gate` reprovava; com 1,6 fica em ~2.
 			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
-			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.0
+			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.6
 			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":
