@@ -439,7 +439,9 @@ func _run() -> void:
 	val.fill(0.0)
 	spc.fill(0.0)
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
-	var L := LIGHT.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	# 1.37.0: luz de foto oficial de atleta (prato de beleza na frente e um pouco acima): o rosto
+	# acende no meio e cai para os lados, em vez da luz de lado que deixava meia cara no escuro
+	var L := Vector3(-0.42, -0.5, 0.76).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
 	var cast_k := lerpf(0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
@@ -497,19 +499,23 @@ func _run() -> void:
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
-			lum = maxf(lum, 0.36 + 0.08 * (1.0 - front))
+			# Queda para as laterais: o rosto vira para longe da luz da frente
+			lum *= 1.0 - 0.3 * pow(clampf(1.0 - nrm.z, 0.0, 1.0), 1.3) * (1.0 - 0.4 * _soft)
+			lum = maxf(lum, 0.32 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara
 			# nas maçãs, na têmpora e na mandíbula, que separa o rosto do fundo
 			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
-			lum += 0.12 * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.8 * smoothstep(0.35, 0.85, p.y / _a))
-			val[id] = lum - BASE
+			# (1.37.0: as duas barras de recorte das fotos oficiais, bem mais fortes, dos dois lados)
+			lum += (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
+			val[id] = lum * 0.95 - BASE # 1.41.0: o rosto um pouco abaixo (ficava mais claro que o peito)
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
 				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
-				spc[id] = (0.21 * pow(half_dot, 9.0) + 1.25 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
+				# (1.37.0: pele de atleta suada sob a luz de estúdio: brilho mais vivo nos pontos altos)
+				spc[id] = (0.25 * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 
@@ -522,7 +528,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	# Pele escura: a sombra não vai ao preto (os traços sumiam no rosto todo escuro)
 	var deep := PortraitView._shade(skin, lerpf(0.12, 0.32, dark_k))
 	var warm := PortraitView._shade(skin, lerpf(0.42, 0.6, dark_k)).lerp(Color(0.55, 0.12, 0.08), 0.22 - 0.08 * dark_k)
-	var lift := PortraitView._shade(skin, 1.38)
+	# 1.41.0: pele clara não estoura na luz (o rosto virava uma máscara branca sobre o pescoço rosado)
+	var light_k := smoothstep(0.5, 0.82, skin.get_luminance())
+	var lift := PortraitView._shade(skin, lerpf(1.38, 1.12, light_k))
+	var lift_cap := lerpf(0.7, 0.38, light_k)
 	var spec_c := Color(1.0, 0.98, 0.95)
 	var spec_k := 0.3 + 0.14 * dark_k
 	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
@@ -554,7 +563,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
 		var bd := pv._beard_cover(px[i]) if has_beard else 0.0
 		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
-		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, 0.7) * (1.0 - 0.9 * bd))
+		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, lift_cap) * (1.0 - 0.9 * bd))
 		c_spec[i] = Color(spec_c, clampf(_at(spc, q) * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)

@@ -61,7 +61,8 @@ static func roll_innate(f: Fighter, at: Dictionary, level: float, bias: Dictiona
 ## O corpo no atributo: envergadura, altura na categoria e peso fora da balança.
 static func body_mods(f: Fighter) -> Dictionary:
 	var hm := float(FighterGenerator.HEIGHT.get(f.division, 176))
-	var ape := clampf(float(f.reach_cm - f.height_cm) - 2.0, -10.0, 14.0)
+	# Envergadura contra a média da categoria (no UFC ela passa a altura em 3 a 6 cm nos homens).
+	var ape := clampf(float(f.reach_cm - f.height_cm) - float(GenReal.APE.get(f.division, 2.0)), -10.0, 14.0)
 	var tall := clampf(float(f.height_cm) - hm, -14.0, 14.0)
 	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
 	# Quanto ele anda acima do limite (o peso-pesado não corta: conta o quanto falta).

@@ -27,6 +27,103 @@ const FOCUS := {
 }
 const FOCUS_ORDER := ["plano", "forte", "folego", "peso"]
 
+## Onde fazer o camp (1.50): em casa ou num dos campos de fora, cada um com o seu forte (como os
+## campos de altitude, de muay thai na Tailândia e de wrestling no Daguestão da vida real). Nomes
+## inventados. q: nível dos técnicos; cost: peso do preço por semana; bonus: atributos que o
+## lugar ensina na noite (cheio com o camp inteiro lá); spar: já tem parceiro de nível.
+const PLACES := {
+	"casa": {"name": "Em casa", "where": "", "q": 0.0, "cost": 0.0, "bonus": {}, "help": "Os técnicos da academia. De graça."},
+	"centro": {"name": "Desert Peak Performance", "where": "Las Vegas, EUA", "q": 86.0, "cost": 1.35, "bonus": {"qi": 1.0, "defesa": 1.0},
+		"help": "Centro de alto rendimento: os melhores técnicos e ciência do esporte."},
+	"altitude": {"name": "Serra Alta Camp", "where": "Toluca, México", "q": 72.0, "cost": 0.95, "bonus": {"cardio": 3.0, "coracao": 1.5},
+		"help": "Treino na altitude: o fôlego chega lá em cima na noite."},
+	"thai": {"name": "Baan Sila Muay Thai", "where": "Phuket, Tailândia", "q": 78.0, "cost": 0.8, "bonus": {"chutes": 2.0, "clinch": 2.0},
+		"help": "Duas sessões por dia com veteranos do estádio: chute e clinch."},
+	"dag": {"name": "Kaspiy Wrestling", "where": "Makhachkala, Rússia", "q": 80.0, "cost": 0.85, "bonus": {"queda": 2.0, "def_queda": 2.0, "por_cima": 1.0},
+		"help": "Tatame de wrestling sem fim: quedas e defesa de queda."},
+	"rio": {"name": "Casa do Tatame", "where": "Rio de Janeiro, Brasil", "q": 76.0, "cost": 0.7, "bonus": {"finalizacao": 2.0, "def_finalizacao": 2.0, "por_baixo": 1.0},
+		"help": "Faixas-pretas de competição: finalização e defesa no chão."},
+}
+const PLACE_ORDER := ["casa", "centro", "altitude", "thai", "dag", "rio"]
+## Polimento: nas duas últimas semanas o treino fica leve sozinho (condição cheia na noite).
+const TAPER_WEEKS := 2
+
+
+## O lugar do camp (save de antes da 1.50 guardava só "fora").
+static func place_of(c: Dictionary) -> String:
+	var p := String(c.get("place", "casa"))
+	if p == "fora":
+		return "centro"
+	return p if PLACES.has(p) else "casa"
+
+
+static func place_name(key: String) -> String:
+	return String((PLACES.get(key, PLACES["casa"]) as Dictionary)["name"])
+
+
+## O campo de fora que mais combina com o foco e com o adversário.
+static func suggest_place(f: Fighter, opp: Fighter, focus: String) -> String:
+	if focus == "folego":
+		return "altitude"
+	if focus == "forte":
+		var sa: Array = strong_attrs(f)
+		if sa.has("queda"):
+			return "dag"
+		if sa.has("finalizacao"):
+			return "rio"
+		return "thai"
+	if opp != null:
+		match counter_attr(opp):
+			"def_queda":
+				return "dag"
+			"def_finalizacao":
+				return "rio"
+	return "centro"
+
+
+## Fase do camp pelas semanas que faltam.
+static func phase(left: int) -> String:
+	if left <= 0:
+		return "Semana da luta"
+	if left <= TAPER_WEEKS:
+		return "Polimento"
+	if left <= 5:
+		return "Específico"
+	return "Base"
+
+
+## Parceiro de sparring da própria equipe (o id, ou -1): de graça, rende mais quando ele luta
+## parecido com o adversário.
+static func partner(w: GameWorld, f: Fighter) -> Fighter:
+	var p := w.fighter(int(f.camp.get("partner", -1)))
+	if p == null or p.retired or p.team_id != f.team_id or p.id == f.id or not p.injury.is_empty():
+		return null
+	return p
+
+
+## Colegas de equipe que servem de parceiro (categoria vizinha, sem lesão), os mais parecidos
+## com o adversário primeiro.
+static func partner_options(w: GameWorld, f: Fighter, opp: Fighter) -> Array:
+	var out: Array = []
+	var di := DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
+	var my := di.find(f.division)
+	for m: Fighter in w.user_fighters():
+		if m.id == f.id or not m.injury.is_empty() or m.retired:
+			continue
+		if absi(di.find(m.division) - my) > 1 or m.division.substr(0, 1) != f.division.substr(0, 1):
+			continue
+		out.append(m)
+	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return partner_fit(a, opp) > partner_fit(b, opp))
+	return out
+
+
+## Quanto o parceiro rende (1,05 a 1,18): luta parecido com o adversário e é bom.
+static func partner_fit(p: Fighter, opp: Fighter) -> float:
+	if p == null:
+		return 1.0
+	var same := opp != null and strong_attrs(p) == strong_attrs(opp)
+	return 1.05 + (0.08 if same else 0.0) + clampf((p.level() - 50.0) / 400.0, 0.0, 0.05)
+
 
 ## A luta marcada para a qual o camp vale (ou null).
 static func bout_of(w: GameWorld, f: Fighter) -> Bout:
@@ -35,7 +132,7 @@ static func bout_of(w: GameWorld, f: Fighter) -> Bout:
 
 
 static func blank(b: Bout, week: int) -> Dictionary:
-	return {"bout": b.id, "focus": "plano", "place": "casa", "spar": false, "weeks": 0, "pts": 0.0, "cost": 0.0, "start": week}
+	return {"bout": b.id, "focus": "plano", "place": "casa", "spar": false, "weeks": 0, "pts": 0.0, "cost": 0.0, "start": week, "taper": true}
 
 
 ## Camp do lutador para a luta marcada (cria na primeira vez; vazio se não há luta).
@@ -43,14 +140,18 @@ static func ensure(w: GameWorld, f: Fighter) -> Dictionary:
 	var b := bout_of(w, f)
 	if b == null:
 		if not f.camp.is_empty():
+			_restore(f)
 			f.camp = {}
 		return {}
 	if int(f.camp.get("bout", -1)) != b.id:
 		var c := blank(b, w.week)
-		# Mantém o jeito de trabalhar do camp anterior (onde e sparring), menos o foco.
+		# Mantém o jeito de trabalhar do camp anterior (onde, sparring, parceiro), menos o foco.
 		if not f.camp.is_empty():
-			c["place"] = String(f.camp.get("place", "casa"))
+			_restore(f)
+			c["place"] = place_of(f.camp)
 			c["spar"] = bool(f.camp.get("spar", false))
+			c["partner"] = int(f.camp.get("partner", -1))
+			c["taper"] = bool(f.camp.get("taper", true))
 		f.camp = c
 	return f.camp
 
@@ -89,15 +190,18 @@ static func spar_cost(w: GameWorld, f: Fighter) -> float:
 	return maxf(60.0, snappedf(_show(w, f) * 0.012, 10.0))
 
 
-static func away_cost(w: GameWorld, f: Fighter) -> float:
-	return maxf(100.0, snappedf(_show(w, f) * 0.02, 10.0))
+static func away_cost(w: GameWorld, f: Fighter, place: String = "centro") -> float:
+	var k := float((PLACES.get(place, PLACES["centro"]) as Dictionary)["cost"])
+	if k <= 0.0:
+		return 0.0
+	return maxf(100.0, snappedf(_show(w, f) * 0.02 * k, 10.0))
 
 
 static func weekly_cost(w: GameWorld, f: Fighter) -> float:
 	var c := f.camp
 	if c.is_empty():
 		return 0.0
-	return (away_cost(w, f) if String(c.get("place", "casa")) == "fora" else 0.0) + (spar_cost(w, f) if bool(c.get("spar", false)) else 0.0)
+	return away_cost(w, f, place_of(c)) + (spar_cost(w, f) if bool(c.get("spar", false)) else 0.0)
 
 
 # --- Semana -------------------------------------------------------------------------------
@@ -105,8 +209,9 @@ static func weekly_cost(w: GameWorld, f: Fighter) -> float:
 ## Qualidade dos técnicos que tocam o camp.
 static func coach_quality(w: GameWorld, f: Fighter, team: Team) -> float:
 	var home := Morale.gym_quality(w, team)
-	if String(f.camp.get("place", "casa")) == "fora":
-		return maxf(home, AWAY_QUALITY)
+	var pl := place_of(f.camp)
+	if pl != "casa":
+		return maxf(home, float(PLACES[pl]["q"]))
 	return home
 
 
@@ -120,6 +225,7 @@ static func week_gain(w: GameWorld, f: Fighter, team: Team) -> float:
 		g *= 0.75
 	if bool(f.camp.get("spar", false)):
 		g *= 1.2
+	g *= partner_fit(partner(w, f), w.fighter(bout_of(w, f).other(f.id)) if bout_of(w, f) != null else null)
 	return g * Persona.train_k(f) * Morale.train_k(w, f) * Facilities.camp_k(team)
 
 
@@ -129,6 +235,11 @@ static func week(w: GameWorld, f: Fighter, team: Team) -> void:
 	if c.is_empty() or not in_window(w, f):
 		return
 	var cost := weekly_cost(w, f)
+	var left := weeks_left(w, f)
+	# Polimento: treino leve sozinho nas últimas semanas (volta ao que era depois da luta).
+	if bool(c.get("taper", true)) and left <= TAPER_WEEKS and int(f.training.get("intensity", 1)) > 0 and not c.has("prev_int"):
+		c["prev_int"] = int(f.training.get("intensity", 1))
+		f.training["intensity"] = 0
 	if cost > 0.0 and team != null:
 		if team.balance < cost:
 			c["place"] = "casa"
@@ -138,7 +249,19 @@ static func week(w: GameWorld, f: Fighter, team: Team) -> void:
 			team.add_money(w.week, "Camp de %s" % f.short_name(), -cost)
 			c["cost"] = float(c.get("cost", 0.0)) + cost
 	c["weeks"] = int(c.get("weeks", 0)) + 1
-	c["pts"] = minf(100.0, float(c.get("pts", 0.0)) + week_gain(w, f, team))
+	var gain := week_gain(w, f, team)
+	c["pts"] = minf(100.0, float(c.get("pts", 0.0)) + gain)
+	var pl := place_of(c)
+	var at: Dictionary = c.get("at", {})
+	at[pl] = int(at.get(pl, 0)) + 1
+	c["at"] = at
+	var lg: Array = c.get("log", [])
+	lg.append([w.week, snappedf(gain, 0.1), pl, phase(left)])
+	c["log"] = lg.slice(maxi(0, lg.size() - 8))
+	# Parceiro da casa: de vez em quando um dos dois se machuca no sparring duro.
+	var pt := partner(w, f)
+	if pt != null and w.rng.randf() < 0.004:
+		Development.injure(w, pt, "Mão inchada", w.rng.randi_range(1, 3), "no sparring de %s" % f.short_name())
 	# Sparring duro machuca de vez em quando.
 	if bool(c.get("spar", false)) and f.injury.is_empty() and w.rng.randf() < 0.006:
 		Development.injure(w, f, "Corte no supercílio", w.rng.randi_range(2, 4), "no sparring")
@@ -203,15 +326,32 @@ static func strong_attrs(f: Fighter) -> Array:
 
 ## Ajustes de atributo que o camp dá na noite da luta.
 static func mods(w: GameWorld, f: Fighter, opp: Fighter, b: Bout) -> Dictionary:
-	return mods_for(points(w, f, b), focus_of(w, f, b), f, opp, b, has_own(w, f, b) and bool(f.camp.get("spar", false)))
+	var own := has_own(w, f, b)
+	var vk := Facilities.video_k(w.team(f.team_id)) if own else 1.0
+	return mods_for(points(w, f, b), focus_of(w, f, b), f, opp, b, own and bool(f.camp.get("spar", false)), vk, f.camp.get("at", {}) if own else {})
 
 
-static func mods_for(pts: float, focus: String, f: Fighter, opp: Fighter, b: Bout, spar: bool) -> Dictionary:
+## Volta o treino ao que era antes do polimento.
+static func _restore(f: Fighter) -> void:
+	if f.camp.has("prev_int"):
+		f.training["intensity"] = int(f.camp["prev_int"])
+		f.camp.erase("prev_int")
+
+
+static func mods_for(pts: float, focus: String, f: Fighter, opp: Fighter, b: Bout, spar: bool, video_k: float = 1.0, at: Dictionary = {}) -> Dictionary:
 	var k := clampf(pts / 100.0, 0.0, 1.0)
 	var m := {"cardio": 2.0 * k, "velocidade": 1.0 * k}
+	# O que cada campo de fora ensina, pelo tempo que ele passou lá (cheio com o camp inteiro).
+	for pl: String in at:
+		if not PLACES.has(pl) or pl == "casa":
+			continue
+		var share := clampf(float(at[pl]) / float(WEEKS - TAPER_WEEKS), 0.0, 1.0)
+		var bonus: Dictionary = PLACES[pl]["bonus"]
+		for a: String in bonus:
+			m[a] = float(m.get(a, 0.0)) + float(bonus[a]) * share * k
 	match focus:
 		"plano":
-			var s := 1.25 if spar else 1.0
+			var s := (1.25 if spar else 1.0) * video_k
 			m["qi"] = 4.0 * k * s
 			var ca := counter_attr(opp)
 			m[ca] = float(m.get(ca, 0.0)) + 4.0 * k * s

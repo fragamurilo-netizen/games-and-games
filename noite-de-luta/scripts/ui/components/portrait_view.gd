@@ -397,6 +397,21 @@ const STYLE_P: Array = [
 	{"tp": 0.03, "sd": 0.0, "fd": 2, "fr": "dutch", "bn": 4, "lu": 1}, # nagô grosso para trás
 	{"tp": 0.03, "sd": 0.0, "fd": 2, "fr": "dutch", "bn": 2, "tl": 0.0}, # duas tranças com degradê
 	{"tp": 0.06, "sd": 0.03, "fl": 0, "gl": 0.2, "fr": "dutch", "bn": 1, "bk": "bun_low"}, # trança no meio com coque
+	# 245+ (1.41.0): barbearia de lutador, laterais na navalha
+	{"tp": 0.06, "sd": 0.0, "fd": 5, "fl": 1, "op": 0.95}, # militar com degradê navalhado
+	{"tp": 0.1, "sd": 0.0, "fd": 5, "fr": "quiff", "fl": 0, "gl": 0.1}, # topete curto com degradê navalhado
+	{"tp": 0.08, "sd": 0.0, "fd": 5, "hl": 0.14, "fr": "fringe", "fl": 2}, # franja curta com degradê navalhado
+	{"tp": 0.11, "sd": 0.0, "fd": 5, "tx": "wavy", "fl": 0, "gl": 0.15}, # ondulado para trás com degradê navalhado
+	{"tp": 0.06, "sd": 0.0, "fd": 5, "tx": "coil", "lu": 1, "op": 0.95}, # crespo curto com degradê navalhado e contorno
+	# 250+ (1.48.0): low taper (degradê só na costeleta e na nuca) e cortes de barbearia de hoje
+	{"tp": 0.12, "sd": 0.04, "fd": 1, "hl": 0.13, "fr": "fringe", "fl": 2, "sp": 5}, # low taper com franja texturizada
+	{"tp": 0.26, "sd": 0.04, "fd": 1, "sp": 3, "tx": "curl", "hl": 0.07, "fr": "curl_fringe"}, # cachos no alto com low taper
+	{"tp": 0.13, "sd": 0.04, "fd": 1, "sp": 3, "tx": "coil", "lu": 1}, # crespo curto com low taper e contorno
+	{"tp": 0.07, "sd": 0.03, "fd": 1, "fl": 2, "hl": 0.06, "fr": "crop", "fc": 0.55, "op": 0.95}, # curto para a frente com entradas
+	{"tp": 0.15, "sd": 0.05, "fd": 1, "sb": 0.06, "fl": 0, "gl": 0.25, "tx": "wavy"}, # médio para trás com taper
+	{"tp": 0.17, "sd": 0.07, "fd": 1, "sb": 0.06, "tx": "wavy", "fr": "side_fringe", "fl": 1}, # ondulado médio de lado com taper
+	{"tp": 0.11, "sd": 0.0, "fd": 2, "hl": 0.13, "fr": "crop", "fl": 2, "sp": 5, "fc": 0.8}, # crop texturizado com mid fade
+	{"tp": 0.04, "sd": 0.01, "fd": 1, "tx": "dots", "op": 0.9}, # máquina 2 com low taper
 ]
 
 ## Luz de octógono (o clima das fotos oficiais e da entrada no cage): os refletores ficam logo
@@ -408,8 +423,10 @@ const LIGHT := Vector3(-0.2, -0.8, 0.57)
 const AMBIENT := 0.4
 const KEY := 0.74
 ## Luzes de recorte dos corners: tom de foto (antes saturadas, pintavam cabelo e pescoço de vermelho e azul)
-const RIM_RED := Color(0.86, 0.5, 0.44)
-const RIM_BLUE := Color(0.5, 0.62, 0.86)
+## Luzes de recorte (1.37.0: quase brancas, como as barras de estúdio das fotos oficiais; antes uma
+## vermelha e uma azul de cartaz)
+const RIM_RED := Color(0.9, 0.84, 0.78)
+const RIM_BLUE := Color(0.8, 0.86, 0.94)
 const SHEEN := 1.8
 ## Quanto as sombras de cima (órbitas, embaixo do nariz, do lábio e do queixo) pesam a mais que
 ## na luz de estúdio.
@@ -1167,7 +1184,9 @@ func _fuzz(inner: PackedVector2Array, outer: PackedVector2Array, color_at: Calla
 	var m := _strip(inner, outer, 3, func(p: Vector2, _t: float, w: float) -> Color:
 		var c: Color = color_at.call(p)
 		return Color(c, c.a * (1.0 - w * w)), false)
-	_detail(m, _strip_uvs(inner, outer, 3, "hair_fuzz", 7), "hair_fuzz", 0.6) # inteira, a franja virava purpurina cinza
+	# inteira, a franja virava purpurina cinza (no cabelo escuro, mais fraca ainda)
+	var hk := lerpf(0.55, 1.0, clampf((_f["hair"] as Color).get_luminance() * 3.0, 0.0, 1.0))
+	_detail(m, _strip_uvs(inner, outer, 3, "hair_fuzz", 7), "hair_fuzz", 0.6 * hk)
 
 
 ## Borda crespa em volta de um contorno fechado (bola de cabelo).
@@ -2058,10 +2077,10 @@ func _skin_torso_col(p: Vector2) -> Color:
 	var lum: float
 	if y < _ynb:
 		var dx := x / _nwt
-		lum = 0.84 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx))
+		lum = 0.9 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx)) # 1.41.0: pescoço na luz do rosto
 	else:
 		var dx := x / _sw
-		lum = 0.84 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
+		lum = 0.9 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
 	# Sombra do queixo e da mandíbula sobre o pescoço
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
 	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
@@ -2076,8 +2095,9 @@ func _skin_torso_col(p: Vector2) -> Color:
 		var b := Vector2(_hc.x + sx * _nwt * 0.16, _ynotch - s * 0.004)
 		var d := _seg_dist(p, a, b)
 		var inner := signf((b - a).cross(p - a)) * sx
-		lum += ms * _g(d, s * 0.012) * (1.0 if sx < 0 else 0.5)
-		lum -= ms * 0.8 * _g(d - s * 0.018, s * 0.01) * (1.0 if inner < 0 else 0.0)
+		# (1.37.0: músculo largo e macio; estreito, virava duas linhas claras no pescoço)
+		lum += ms * 0.75 * _g(d, s * 0.022) * (1.0 if sx < 0 else 0.5)
+		lum -= ms * 0.7 * _g(d - s * 0.026, s * 0.016) * (1.0 if inner < 0 else 0.0)
 	# Pomo de adão
 	if age >= 17 and not bool(f.get("fem", false)):
 		var ay := _chin_y + s * 0.055
@@ -2476,111 +2496,172 @@ func _supplier_logo(c: Vector2, u: float, logo: String, name: String, col: Color
 
 ## Tatuagem na lateral do pescoço (escrita, tribal, estrela ou asas).
 func _neck_tattoo() -> void:
-	var f := _f
-	var kind := int(f.get("tattoo", 0))
-	if kind <= 0 or _s < 60.0:
+	if int(_f.get("tattoo", 0)) <= 0 or _s < 60.0:
 		return
-	var sx := float(f.get("tattoo_side", 1.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(f.get("tattoo_seed", 1))
-	var dark := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
-	var ink := Color(0.1, 0.12, 0.17, lerpf(0.6, 0.42, dark))
-	var lw := maxf(0.7, _s * 0.0045)
-	var cx := _hc.x + sx * _nwt * 0.52
-	var top := _chin_y + _s * 0.035
-	var bot := _ynb - _s * 0.004
-	var mid := (top + bot) * 0.5
-	match kind:
-		1: # escrita: linhas cursivas inclinadas
-			for k in 3:
-				var yy := lerpf(top, bot, 0.2 + k * 0.27)
-				var pts := PackedVector2Array()
-				var ln := rng.randf_range(0.55, 0.8)
+	for pc: Dictionary in _ink_pieces():
+		if String(pc["z"]) == "neck":
+			_ink_piece(pc)
+
+
+## Peças de tatuagem do lutador (InkArt), as mesmas da figura da luta.
+func _ink_pieces() -> Array:
+	var e := int(_f.get("eth", 0))
+	return InkArt.pieces(face_seed, int(_f.get("body_tat", 0)), int(_f.get("tattoo", 0)), bool(_f.get("fem", false)),
+		int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+
+
+## Onde a peça fica no corpo: centro, escala (meia altura em px), giro e o tipo de curvatura.
+func _ink_frame(pc: Dictionary) -> Dictionary:
+	var s := _s
+	var sx: float = float(pc.get("sx", 1.0))
+	match String(pc["z"]):
+		"neck":
+			var top := _chin_y + s * 0.03
+			return {"c": Vector2(_hc.x + sx * _nwt * 0.4, lerpf(top, _ynb, 0.56)), "h": maxf(4.0, (_ynb - top) * 0.5), "rot": -sx * 0.12, "cyl": _nwt * 1.05}
+		"delt":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.8, _ysp + s * 0.06), "h": s * 0.08, "rot": sx * 0.15, "bulge": true}
+		"sleeve":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.84, _ysp + s * 0.12), "h": s * 0.14, "rot": sx * 0.12, "bulge": true}
+		"pec":
+			return {"c": Vector2(_hc.x + sx * _sw * 0.42, _ynotch + s * 0.13), "h": s * 0.075, "rot": 0.0, "cyl": _sw * 1.1}
+		"chest":
+			var h := s * 0.07
+			return {"c": Vector2(_hc.x, _ynotch + s * 0.11), "h": h, "rot": 0.0, "cyl": _sw * 1.1, "asp": _sw * 0.8 / h}
+		"sternum":
+			return {"c": Vector2(_hc.x, _ynotch + s * 0.15), "h": s * 0.085, "rot": 0.0, "cyl": _sw * 1.1}
+		_: # clavícula
+			var h := s * 0.019
+			return {"c": Vector2(_hc.x + sx * _sw * 0.38, _ynotch + s * 0.05), "h": h, "rot": sx * 0.13, "cyl": _sw * 1.1, "asp": _sw * 0.26 / h}
+
+
+## Desenha uma peça: a tinta multiplica a pele já iluminada (o brilho e a sombra do corpo passam
+## por ela), espalha um pouco embaixo da pele, desbota e azula com os anos.
+func _ink_piece(pc: Dictionary) -> void:
+	var fr := _ink_frame(pc)
+	var c: Vector2 = fr["c"]
+	var h: float = fr["h"]
+	if h * 2.0 < 7.0:
+		return
+	var rot: float = fr["rot"]
+	var zone := String(pc["z"])
+	var asp: float = float(InkArt.ZONE_ASP.get(zone, 1.0))
+	var piece := pc.duplicate()
+	if fr.has("asp"):
+		# A largura real do lugar manda no desenho (o peito largo de um pesado cabe mais letras)
+		asp = clampf(float(fr["asp"]), 1.0, 8.0)
+		piece["asp"] = asp
+	var items := InkArt.motif(piece)
+	var fade: float = float(pc.get("fade", 0.2))
+	var dark := clampf(float(_f.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+	var strength := (0.92 - 0.3 * fade) * (1.0 - 0.15 * dark)
+	var proj := func(v: Vector2) -> Vector2:
+		var q := v * h
+		if fr.has("bulge"):
+			var vv := v / maxf(1.0, asp)
+			q *= 1.0 - 0.16 * minf(vv.length_squared(), 1.6)
+		var p := c + q.rotated(rot)
+		if fr.has("cyl"):
+			var R: float = fr["cyl"]
+			var cx := _hc.x
+			var ax := clampf((p.x - cx) / R, -1.45, 1.45)
+			p.x = cx + R * sin(ax)
+		return p
+	var mask := func(p: Vector2) -> float:
+		if not _inside(p, 1.0):
+			return 0.0
+		if zone == "neck":
+			return (1.0 - smoothstep(_nwt * 0.8, _nwt * 0.98, absf(p.x - _hc.x))) * smoothstep(_chin_y, _chin_y + _s * 0.02, p.y) * (1.0 - smoothstep(_ynb, _ynb + _s * 0.03, p.y))
+		var ax := absf(p.x - _hc.x)
+		var x_max := _tside[_tside.size() - 1].x - _hc.x
+		return smoothstep(0.0, _s * 0.012, p.y - _torso_top_y(ax)) * (1.0 - smoothstep(x_max - _s * 0.02, x_max, ax))
+	var inkcol := func(p: Vector2, ink: int, a: float) -> Color:
+		var m: Color = InkArt.INK_MULT[ink]
+		if ink == 0:
+			m = m.lerp(Color(0.26, 0.33, 0.36), fade * 0.7)
+		var sk := _bare_col(p)
+		return Color(sk.r * m.r, sk.g * m.g, sk.b * m.b, clampf(a, 0.0, 1.0) * float(mask.call(p)))
+	for it: Dictionary in items:
+		match int(it["k"]):
+			InkArt.BLOB:
+				var o: Vector2 = it["o"]
+				var rr: Vector2 = it["r"]
+				var a := float(it["a"]) * 0.75 * strength
+				var pts := PackedVector2Array([proj.call(o)])
+				var cols := PackedColorArray([inkcol.call(pts[0], int(it["c"]), a)])
+				var idx := PackedInt32Array()
 				for i in 14:
-					var t := float(i) / 13.0
-					pts.append(Vector2(cx - sx * _nwt * 0.3 + sx * _nwt * ln * t, yy + _s * 0.0055 * sin(t * 22.0 + k * 2.0 + rng.randf() * 0.5) - t * _s * 0.012))
-				_r_polyline(pts, ink, lw, true)
-		2: # tribal: pontas curvas
-			for k in 4:
-				var a := Vector2(cx - sx * _nwt * 0.25, lerpf(top, bot, 0.1 + k * 0.22))
-				var b := a + Vector2(sx * _nwt * 0.55, -_s * 0.02)
-				var c := a + Vector2(sx * _nwt * 0.25, _s * 0.015)
-				var pts := PackedVector2Array([a, a.lerp(c, 0.5) + Vector2(0, -_s * 0.006), b, c, a])
-				_fill(pts, ink)
-		3: # estrela
-			var r := _s * 0.024
-			var pts := PackedVector2Array()
-			for i in 11:
-				var rr := r if i % 2 == 0 else r * 0.42
-				var a := -PI / 2.0 + i * PI / 5.0
-				pts.append(Vector2(cx, mid) + Vector2(cos(a), sin(a)) * rr)
-			_r_polyline(pts, ink, lw * 1.1, true)
-		4: # asas
-			for k in 4:
-				var base := Vector2(cx - sx * _nwt * 0.2, mid + _s * 0.012)
-				var tip := base + Vector2(sx * _nwt * (0.35 + k * 0.1), -_s * (0.035 - k * 0.006))
-				_r_polyline(PackedVector2Array([base, base.lerp(tip, 0.5) + Vector2(0, -_s * 0.01), tip]), ink, lw, true)
-		5: # rosa: espiral de pétalas e duas folhas
-			var cen := Vector2(cx, mid)
-			var pts5 := PackedVector2Array()
-			for i in 26:
-				var t := float(i) / 25.0
-				var a := t * TAU * 2.2
-				pts5.append(cen + Vector2(cos(a), sin(a)) * _s * (0.004 + 0.02 * t))
-			_r_polyline(pts5, ink, lw, true)
-			for sgn: float in [-1.0, 1.0]:
-				var lf := cen + Vector2(sgn * _s * 0.02, _s * 0.022)
-				_fill(PackedVector2Array([cen + Vector2(0, _s * 0.018), lf + Vector2(0, -_s * 0.006), lf, lf + Vector2(-sgn * _s * 0.008, _s * 0.004)]), ink)
-		6: # cruz
-			var c6 := Vector2(cx, mid)
-			_r_line(c6 + Vector2(0, -_s * 0.03), c6 + Vector2(0, _s * 0.03), ink, lw * 1.6, true)
-			_r_line(c6 + Vector2(-_s * 0.016, -_s * 0.012), c6 + Vector2(_s * 0.016, -_s * 0.012), ink, lw * 1.6, true)
-		7: # coroa
-			var b7 := Vector2(cx - _s * 0.024, mid + _s * 0.012)
-			var w7 := _s * 0.048
-			_r_polyline(PackedVector2Array([b7, b7 + Vector2(0, -_s * 0.024), b7 + Vector2(w7 * 0.25, -_s * 0.012), b7 + Vector2(w7 * 0.5, -_s * 0.03),
-				b7 + Vector2(w7 * 0.75, -_s * 0.012), b7 + Vector2(w7, -_s * 0.024), b7 + Vector2(w7, 0), b7]), ink, lw, true)
-		8: # números romanos (uma data)
-			var y8 := mid
-			var x8 := cx - sx * _nwt * 0.3
-			for i in 9:
-				var tall := rng.randf() < 0.7
-				var px := x8 + sx * i * _s * 0.007
-				if tall:
-					_r_line(Vector2(px, y8 - _s * 0.009), Vector2(px, y8 + _s * 0.009), ink, lw, true)
-				else:
-					_r_line(Vector2(px - _s * 0.004, y8 - _s * 0.009), Vector2(px + _s * 0.004, y8 + _s * 0.009), ink, lw, true)
-		9: # terço: contas descendo pelo pescoço e a cruz
-			for i in 9:
-				var t9 := float(i) / 8.0
-				var p9 := Vector2(cx - sx * _nwt * 0.15 * sin(t9 * PI), lerpf(top, bot - _s * 0.012, t9))
-				_r_circle(p9, maxf(0.7, _s * 0.0032), ink)
-			var cb := Vector2(cx, bot - _s * 0.004)
-			_r_line(cb + Vector2(0, -_s * 0.01), cb + Vector2(0, _s * 0.006), ink, lw, true)
-			_r_line(cb + Vector2(-_s * 0.005, -_s * 0.004), cb + Vector2(_s * 0.005, -_s * 0.004), ink, lw, true)
-		10: # ramo de folhas subindo pelo pescoço
-			var stem := PackedVector2Array()
-			for i in 12:
-				var t10 := float(i) / 11.0
-				stem.append(Vector2(cx + sx * _nwt * 0.12 * sin(t10 * 3.0), lerpf(bot, top, t10)))
-			_r_polyline(stem, ink, lw, true)
-			for i in 5:
-				var q := stem[2 + i * 2]
-				var sgn2 := 1.0 if i % 2 == 0 else -1.0
-				_fill(PackedVector2Array([q, q + Vector2(sgn2 * _s * 0.014, -_s * 0.006), q + Vector2(sgn2 * _s * 0.018, -_s * 0.014), q + Vector2(sgn2 * _s * 0.004, -_s * 0.008)]), ink)
-		11: # manga no ombro: padrão denso aparecendo na borda da camisa
-			var sh := Vector2(_hc.x + sx * _nwt * 1.9, bot + _s * 0.01)
-			for k in 7:
-				var a0 := -PI * 0.5 + sx * (0.2 + k * 0.18)
-				var r0 := _s * (0.018 + (k % 3) * 0.008)
-				_r_polyline(PackedVector2Array([sh + Vector2(cos(a0), sin(a0)) * r0 * 0.4, sh + Vector2(cos(a0 + 0.3), sin(a0 + 0.3)) * r0, sh + Vector2(cos(a0 + 0.6), sin(a0 + 0.6)) * r0 * 0.6]), ink, lw, true)
-		12: # nome do filho em letra cursiva grande, na lateral do pescoço
-			var pts12 := PackedVector2Array()
-			var x0 := cx - sx * _nwt * 0.35
-			for i in 22:
-				var t12 := float(i) / 21.0
-				pts12.append(Vector2(x0 + sx * _nwt * 0.8 * t12, mid + _s * 0.01 * sin(t12 * 26.0) - t12 * _s * 0.018))
-			_r_polyline(pts12, ink, lw * 1.2, true)
+					var ang := TAU * i / 14.0
+					var q: Vector2 = proj.call(o + Vector2(cos(ang) * rr.x, sin(ang) * rr.y))
+					pts.append(q)
+					cols.append(Color(inkcol.call(q, int(it["c"]), 0.0)))
+					idx.append_array([0, 1 + i, 1 + (i + 1) % 14])
+				_r_tri(idx, pts, cols)
+			InkArt.FILL:
+				var src: PackedVector2Array = it["p"]
+				var pts := PackedVector2Array()
+				for v in src:
+					pts.append(proj.call(v))
+				var tri := Geometry2D.triangulate_polygon(pts)
+				if tri.is_empty():
+					continue
+				var a := float(it["a"]) * 0.88 * strength
+				if a <= 0.01:
+					continue
+				var cols := PackedColorArray()
+				for q in pts:
+					cols.append(inkcol.call(q, int(it["c"]), a))
+				_r_tri(tri, pts, cols)
+				var ring := pts.duplicate()
+				ring.append(pts[0])
+				var ws := PackedFloat32Array()
+				ws.resize(ring.size())
+				ws.fill(0.0)
+				_ink_ribbon(ring, ws, inkcol, int(it["c"]), a)
+			_:
+				var src: PackedVector2Array = it["p"]
+				var pts := PackedVector2Array()
+				for v in src:
+					pts.append(proj.call(v))
+				var ws: PackedFloat32Array = (it["w"] as PackedFloat32Array).duplicate()
+				for i in ws.size():
+					ws[i] *= h
+				# Tinta que espalha um pouco embaixo da pele (mais nas antigas)
+				var wide := ws.duplicate()
+				for i in wide.size():
+					wide[i] = wide[i] * 2.2 + 1.2
+				_ink_ribbon(pts, wide, inkcol, int(it["c"]), (0.1 + 0.12 * fade) * strength)
+				_ink_ribbon(pts, ws, inkcol, int(it["c"]), 0.95 * strength)
+
+
+## Traço de largura variável como faixa de triângulos com 0,8 px de borda suave (o GLES3 não faz
+## antisserrilhado em 2D). Abaixo de 0,8 px o traço afina na transparência, não na largura.
+func _ink_ribbon(pts: PackedVector2Array, ws: PackedFloat32Array, inkcol: Callable, ink: int, a: float) -> void:
+	var n := pts.size()
+	if n < 2 or a <= 0.005:
+		return
+	var vs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in n:
+		var d := pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]
+		if d.length_squared() < 0.0001:
+			d = Vector2.RIGHT
+		var nn := Vector2(-d.y, d.x).normalized()
+		var w := ws[i] * 0.5
+		var ai := a
+		if w < 0.4:
+			ai *= maxf(0.15, w / 0.4)
+			w = 0.4
+		var core: Color = inkcol.call(pts[i], ink, ai)
+		var edge := Color(core, 0.0)
+		vs.append_array([pts[i] + nn * (w + 0.8), pts[i] + nn * w, pts[i] - nn * w, pts[i] - nn * (w + 0.8)])
+		cols.append_array([edge, core, core, edge])
+		if i > 0:
+			var b := (i - 1) * 4
+			var q := i * 4
+			for k in 3:
+				idx.append_array([b + k, q + k, q + k + 1, b + k, q + k + 1, b + k + 1])
+	_r_tri(idx, vs, cols)
 
 
 static func _ink_on(sp: Dictionary, bg: Color) -> Color:
@@ -2656,13 +2737,14 @@ func _stage_background() -> void:
 	var shader := func(p: Vector2) -> Color:
 		var u := (p.x - r.position.x) / r.size.x
 		var v := (p.y - r.position.y) / r.size.y
-		var col := Color(0.05, 0.05, 0.058)
-		var du := (p.x - spot.x + r.size.x * 0.22) / (r.size.x * 0.54)
-		var haze := 0.44 * exp(-du * du * 1.6) * pow(clampf(1.0 - v, 0.0, 1.0), 1.4)
-		col = col.lerp(Color(0.43, 0.54, 0.65), haze)
-		col = col.lerp(RIM_RED.darkened(0.55), 0.16 * (1.0 - smoothstep(0.0, 0.32, u)) * (1.0 - v * 0.6))
-		col = col.lerp(RIM_BLUE.darkened(0.55), 0.16 * smoothstep(0.68, 1.0, u) * (1.0 - v * 0.6))
-		return col.darkened(0.35 * smoothstep(0.55, 1.0, v))
+		# Fundo de estúdio (1.37.0): quase preto e neutro, com um halo cinza atrás da cabeça e os
+		# cantos caindo no preto (o azulado de antes parecia ilustração)
+		var col := Color(0.035, 0.035, 0.04)
+		var du := (p.x - spot.x + r.size.x * 0.22) / (r.size.x * 0.6)
+		var haze := 0.3 * exp(-du * du * 1.4) * pow(clampf(1.0 - v, 0.0, 1.0), 1.2)
+		col = col.lerp(Color(0.36, 0.37, 0.4), haze)
+		var cu := (u - 0.5) * 2.0
+		return col.darkened(0.3 * smoothstep(0.55, 1.0, v) + 0.25 * smoothstep(0.5, 1.0, absf(cu)))
 	_rect_mesh(r, 8 if _s < 120.0 else 14, 8 if _s < 120.0 else 14, shader)
 	if _s < 70.0:
 		return
@@ -2931,7 +3013,10 @@ func _bare_col(p: Vector2) -> Color:
 	var diff := clampf((nrm.dot(l) + 0.25) / 1.25, 0.0, 1.0)
 	var lum := AMBIENT + KEY * diff
 	# O refletor fica em cima: o peito escurece para baixo
-	lum -= 0.3 * smoothstep(0.0, 0.4, Y)
+	lum -= 0.2 * smoothstep(0.0, 0.4, Y) # 1.41.0: era 0,3 (o peito ficava bem mais escuro que o rosto)
+	# 1.37.0: luz de foto oficial, da frente: o tronco cai para os lados antes do recorte (chapado,
+	# o peito ficava mais claro que o rosto)
+	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
 	# Alto do trapézio e do peitoral pegam a luz
 	lum += 0.13 * trap * mus
 	if not fem:
@@ -2971,36 +3056,22 @@ func _bare_col(p: Vector2) -> Color:
 	if lum > _lum_knee:
 		var room := _lum_top - _lum_knee
 		lum = _lum_knee + room * (1.0 - exp(-(lum - _lum_knee) / room))
-	var col := _shade(_skin, lum * 0.92)
+	var col := _shade(_skin, lum * 0.98) # 1.41.0: era 0,92 (tronco mais apagado que o rosto)
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
 	# Recorte dos corners nas laterais dos ombros e dos braços
-	col = _rim_add(col, sx, 0.5 * smoothstep(0.84, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.6))
+	col = _rim_add(col, sx, 0.72 * smoothstep(0.86, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
 	return neck.lerp(col, w_body)
 
 
-## Tatuagens do tronco (`body_tat` 1 a 3): 1 = um ombro, 2 = os dois ombros e uma escrita no peito,
-## 3 = manga fechada num braço e peito. Desenho em traço de tinta, que acompanha a luz.
+## Tatuagens do tronco (`body_tat` 1 a 3: um ombro; ombro e peito; manga fechada), com os desenhos
+## do InkArt espalhados por ombro, peitoral, peito, esterno e clavícula (ver InkArt.pieces).
 func _body_tattoos() -> void:
-	var n := int(_f.get("body_tat", 0))
-	if n <= 0 or _s < 50.0:
+	if int(_f.get("body_tat", 0)) <= 0 or _s < 50.0:
 		return
-	var ink := Color(_skin.darkened(0.68).lerp(Color("293138"),0.3),0.62)
-	var first := AthleteInk.side(face_seed)
-	var sides: Array = [first] if n==1 else [first,-first]
-	for sx: float in sides:
-		var center := Vector2(_hc.x+sx*_sw*0.85,_ysp+_s*0.09)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,0):
-			_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.13,_s*0.067),sx),ink,maxf(0.55,_s*0.003),true)
-	if n>=2:
-		var center := Vector2(_hc.x-first*_sw*0.4,_ynotch+_s*0.14)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,1):
-			_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.22,_s*0.055),-first),ink,maxf(0.5,_s*0.0027),true)
-	if n>=3:
-		for row in 3:
-			var center := Vector2(_hc.x+first*_sw*0.93,_ysp+_s*(0.2+row*0.09))
-			for path: PackedVector2Array in AthleteInk.paths(face_seed,2):
-				_r_polyline(AthleteInk.project(path,center,Vector2(_sw*0.1,_s*0.04),first),Color(ink,0.48),maxf(0.5,_s*0.0028),true)
+	for pc: Dictionary in _ink_pieces():
+		if String(pc["z"]) != "neck":
+			_ink_piece(pc)
 
 
 ## Pelos do peito (genética da barba): densos no meio do peito e entre os peitorais.
@@ -3706,7 +3777,11 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				# Desgrenhada: pelos longos apontando para todo lado
 				dir = dir.rotated(r.randf_range(-1.2, 1.2))
 				ln *= r.randf_range(1.3, 2.0)
-			_r_line(p, p + dir.normalized() * ln, Color(col.darkened(r.randf_range(0.0, 0.2)), r.randf_range(0.3, 0.62) * _brow_k), wline, true)
+			# Pelo que afina na ponta (1.37.0: o traço reto de tinta deixava a sobrancelha desenhada)
+			var hc := col.darkened(r.randf_range(0.0, 0.2))
+			var ha := r.randf_range(0.3, 0.62) * _brow_k
+			var e := p + dir.normalized() * ln
+			_r_polyline_colors(PackedVector2Array([p, p.lerp(e, 0.55), e]), PackedColorArray([Color(hc, ha * 0.8), Color(hc, ha), Color(hc, ha * 0.15)]), wline, true)
 		var n := int(110 * dens * clampf(_det, 0.4, 1.6))
 		for k in n:
 			hair_at.call(rng)
@@ -4098,28 +4173,37 @@ func _beard_dens(u: float, v: float, P: Dictionary, patches: bool = true) -> flo
 		elif mu == 8:
 			top_y = _N + 0.02
 			bot_y = _M + lip_l * 0.25
-		var wx := _MW * (0.95 if mu == 2 else (1.16 if mu == 4 else (1.22 if mu == 5 else (1.3 if mu == 8 else (1.0 if mu == 7 else 1.08))))) * float(P.get("mw", 1.0))
+		# 1.48: o bigode termina perto do canto da boca (passava bem dele e acabava num bloco reto)
+		var wx := _MW * (0.95 if mu == 2 else (1.07 if mu == 4 else (1.22 if mu == 5 else (1.3 if mu == 8 else (1.0 if mu == 7 else 1.07))))) * float(P.get("mw", 1.0))
 		top_y -= (bot_y - top_y) * (float(P.get("mh", 1.0)) - 1.0)
 		if mu in [1, 4, 6]:
 			# O filtro abre uma separação suave no meio do bigode cheio.
 			top_y += 0.025 * _g(au, 0.065)
 		# 1.28.5: o bigode afina para os lados (a borda de cima desce) e as pontas são arredondadas;
 		# o retângulo de antes parecia uma peça colada sobre o lábio
-		var side_k := smoothstep(wx * 0.3, wx, au)
-		var top_e := top_y + (bot_y - top_y) * 0.4 * side_k
+		var side_k := pow(smoothstep(wx * 0.4, wx, au), 1.6)
+		# 1.48: afina mais para os lados e a borda de cima nasce aos poucos embaixo do nariz (o
+		# bigode grosso era um bloco de pelo de bordas retas colado no lábio)
+		var top_e := top_y + (bot_y - top_y) * 0.34 * side_k
 		var bot_e := bot_y + 0.012 * side_k
-		var yr := smoothstep(top_e - soft, top_e + soft, v) * (1.0 - smoothstep(bot_e - soft * 0.5, bot_e + soft * 0.5, v + au * 0.1))
+		var soft_top := soft * 1.7
+		var yr := smoothstep(top_e - soft_top, top_e + soft_top, v) * (1.0 - smoothstep(bot_e - soft * 0.5, bot_e + soft * 0.5, v + au * 0.1))
 		var mid := (top_e + bot_e) * 0.5
 		var half := maxf(0.01, (bot_e - top_e) * 0.5)
-		var wx_e := wx * (1.0 - 0.18 * pow(clampf((v - mid) / half, -1.0, 1.0), 2.0))
-		var xr := 1.0 - smoothstep(wx_e - soft * 1.4, wx_e + soft, au)
+		var wx_e := wx * (1.0 - 0.12 * pow(clampf((v - mid) / half, -1.0, 1.0), 2.0))
+		var xr := 1.0 - smoothstep(wx_e - soft * 1.7, wx_e + soft, au)
 		var dm := yr * xr
 		if mu == 2 or mu == 5:
 			dm *= lerpf(0.55, 1.0, smoothstep(0.0, 0.035, au))
 		# Pontas do bigode descendo nos cantos: afinam e somem embaixo (não uma coluna reta)
-		var tip_v := smoothstep(_N + 0.06, _N + 0.1, v) * (1.0 - smoothstep(_M - 0.01, _M + 0.06, v))
-		var tip_w := 0.04 * (1.0 - 0.5 * smoothstep(_M - 0.04, _M + 0.05, v))
-		dm = maxf(dm, 0.85 * (1.0 - smoothstep(tip_w, tip_w + soft * 1.3, absf(au - _MW * 1.02))) * tip_v * (0.0 if mu == 2 or mu == 5 else 1.0))
+		# 1.48: pontas curtas e em cunha (as colunas até o queixo fechavam um retângulo com o bigode)
+		var tip_v := smoothstep(_N + 0.07, _N + 0.11, v) * (1.0 - smoothstep(_M - 0.03, _M + 0.025, v))
+		var tip_w := 0.034 * (1.0 - 0.75 * smoothstep(_M - 0.06, _M + 0.02, v))
+		# (a largura da queda era tip_w + 1,5 × soft: com a borda macia virava um bloco de cada lado)
+		# Só desce abaixo da borda de baixo do bigode (por cima dela, com a ponta afinada, a queda
+		# ficava de pé como um toco)
+		tip_v *= smoothstep(bot_e - 0.02, bot_e + 0.01, v)
+		dm = maxf(dm, 0.55 * (1.0 - smoothstep(tip_w, tip_w + 0.035, absf(au - _MW * 0.98))) * tip_v * (0.0 if mu in [2, 4, 5] else 1.0))
 		if mu == 5:
 			# Bigode inglês: pontas finas que sobem para os lados
 			var k := clampf((au - _MW * 1.1) / (_MW * 0.45), 0.0, 1.0)
@@ -4478,8 +4562,10 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 		return
 	var patchy := minf(1.0, _beard_patchiness(P) * 1.6)
 	# Muitos fios finos: poucos e grossos davam barba de pontinhos
-	var n := int((1100 if tx == 0 else 720 + ln * 700.0) * clampf(_det, 0.35, 1.8) * (0.6 + op * 0.6) * (1.0 + patchy * 0.4))
-	var w := maxf(0.4, _s * 0.0024)
+	# (1.37.0: mais fios e mais finos, cada um sumindo na ponta: de longe a barba vira massa de pelo,
+	# de perto cada fio aparece, como numa foto; antes eram tracinhos de tinta iguais)
+	var n := int((1700 if tx == 0 else 1100 + ln * 1000.0) * clampf(_det, 0.35, 1.8) * (0.6 + op * 0.6) * (1.0 + patchy * 0.4))
+	var w := maxf(0.4, _s * 0.0019)
 	# Estilos de contorno marcado espalham menos: o fio não "vaza" para fora do desenho
 	var jit := _fw * lerpf(0.045, 0.014, float(P["sh"]))
 	for k in n:
@@ -4497,8 +4583,10 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			continue
 		if tx == 0:
 			# Pelos curtos: tracinhos finos e claros, não pontos grossos
-			var dd := Vector2(rng.randf_range(-0.3, 0.3) + qp.x * 0.25, 1.0).normalized() * _s * rng.randf_range(0.0035, 0.0075)
-			_r_line(p, p + dd, Color(col.darkened(0.22), rng.randf_range(0.28, 0.52) * (0.5 + op)), maxf(0.45, _s * 0.0019), true)
+			var dd := Vector2(rng.randf_range(-0.3, 0.3) + qp.x * 0.25, 1.0).normalized() * _s * rng.randf_range(0.0025, 0.0055)
+			var sa := rng.randf_range(0.22, 0.45) * (0.5 + op)
+			var sc := col.darkened(0.22)
+			_r_polyline_colors(PackedVector2Array([p, p + dd * 0.5, p + dd]), PackedColorArray([Color(sc, sa), Color(sc, sa * 0.8), Color(sc, 0.0)]), maxf(0.4, _s * 0.0015), true)
 			continue
 		var u := qp.x
 		var v := qp.y
@@ -4521,7 +4609,9 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			bend *= 0.4
 			tip = p + dir * length + bend * 0.4
 		var light := rng.randf() < 0.4
-		var c := col.lightened(rng.randf_range(0.05, 0.2)) if light else col.darkened(rng.randf_range(0.05, 0.25))
+		var c := _hl(col, rng.randf_range(0.05, 0.2)) if light else col.darkened(rng.randf_range(0.05, 0.25))
+		# o lado da luz (esquerda) brilha um pouco mais
+		c = c.lerp(_hl(col, 0.3), 0.25 * clampf(-u, 0.0, 1.0))
 		var mid := p + dir * length * 0.5 + bend
 		var a := rng.randf_range(0.3, 0.62) * op * (0.45 + 0.55 * minf(dp, maxf(dt, 0.2)))
 		if float(P.get("cr", 0.0)) > 0.0:
@@ -4530,7 +4620,7 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 			var a0 := rng.randf() * TAU
 			_r_arc(p + dir * r, r, a0, a0 + PI * 1.15, 6, Color(c, minf(1.0, a * 1.2)), w, true)
 			continue
-		_r_polyline(PackedVector2Array([p, mid, tip]), Color(c, a), w * 0.85, true)
+		_r_polyline_colors(PackedVector2Array([p, mid, tip]), PackedColorArray([Color(c, a * 0.7), Color(c, a), Color(c, a * 0.1)]), w * 0.85, true)
 
 
 ## Trança pendurada no queixo (cavanhaque ou barba longa trançada).
@@ -4592,6 +4682,9 @@ func _hair_col(p: Vector2, w: float, t: float, gloss: float) -> Color:
 		c = c.lerp(Color("#E2C98C"), smoothstep(0.35, 0.95, w) * 0.85)
 	# Recorte frio mais fraco no cabelo claro (no loiro volumoso metade do afro ficava cinza-branca)
 	var rim_k := 1.0 - 0.7 * smoothstep(0.25, 0.6, hair.get_luminance())
+	# 1.48: o recorte é uma faixa junto da cabeça; num black power ele pintava toda a lateral da
+	# bola de cinza (a "nuvem" dos dois lados do rosto)
+	rim_k *= 1.0 - smoothstep(1.18, 1.4, absf(q.x))
 	c = _rim_add(c, q.x, 0.2 * rim_k * smoothstep(0.82, 1.12, absf(q.x)) * (1.0 - smoothstep(0.1, 0.9, q.y)))
 	var dz := int(_hs("dz", 0))
 	if dz > 0:
@@ -4640,7 +4733,13 @@ func _cap_alpha(p: Vector2, w: float) -> float:
 	# A faixa rala tem largura parecida em qualquer volume: num black power (calota grossa) 30% da
 	# calota virava um véu translúcido enorme sobre a testa.
 	var ramp := 0.12 * clampf(0.14 / (maxf(float(_hs("tp", 0.1)), float(_hs("sd", 0.0))) + 0.05), 0.3, 1.0)
-	a *= lerpf(0.9 if sharp else 0.0, 1.0, smoothstep(0.0, 0.08 if sharp else ramp, w))
+	# 1.48: na têmpora o cabelo curto nasce mais ralo (a borda dura recortava a testa como máscara)
+	var temple := smoothstep(0.62, 0.86, absf(q.x)) * smoothstep(-0.62, -0.3, q.y) * (1.0 - smoothstep(0.08, 0.2, float(_hs("sb", 0.0))))
+	if sharp:
+		# Contorno de navalha: nítido na testa, mas com meio-tom (não um degrau de régua)
+		a *= lerpf(lerpf(0.5, 0.0, temple), 1.0, smoothstep(0.0, lerpf(0.035, ramp * 1.6, temple), w))
+	else:
+		a *= lerpf(0.0, 1.0, smoothstep(0.0, ramp * (1.0 + 1.2 * temple), w))
 	# Costeletas afinam até sumir. Em line-up/tranças/waves a ponta fica um pouco mais marcada.
 	var sb: float = float(_hs("sb", 0.0))
 	if absf(q.x) > 0.5:
@@ -4661,6 +4760,7 @@ func _build_cap() -> void:
 	var fore: float = f["forehead"]
 	var seed := float(int(f["hair_seed"]) % 1000)
 	var n := clampi(int(40 * _det), 18, 48)
+	var round_top := sp == 3 and float(_hs("tp", 0.08)) >= 0.28
 	var outer := PackedVector2Array()
 	var d0 := asin(clampf(sb, 0.0, 0.9))
 	for i in n:
@@ -4671,7 +4771,11 @@ func _build_cap() -> void:
 		if sp == 3:
 			ext += 0.035 * sin(a * 11.0 + seed) + 0.025 * sin(a * 17.0 + seed * 1.7)
 		var q: Vector2
-		if sin(a) < 0.0:
+		if round_top and sin(a) < 0.0:
+			# Black power e cacheado volumoso: domo redondo (a superelipse do crânio crescida virava
+			# um balde de lados retos)
+			q = Vector2(cos(a) * (cw * 1.035 + lerpf(sd, tp, up) * 0.9), sin(a) * (1.03 + ext))
+		elif sin(a) < 0.0:
 			# Alto da cabeça: mesma superelipse do crânio, crescida pelo volume do cabelo
 			q = _skull_pt(a, 0.035 + ext * 0.9, 0.01 + ext)
 		else:
@@ -4686,10 +4790,16 @@ func _build_cap() -> void:
 	var hl: float = float(f["hairline"]) + float(_hs("hl", 0.0))
 	var fringe := float(_hs("hl", 0.0)) > 0.1
 	var inner_raw := PackedVector2Array()
-	# A base das laterais encosta na silhueta: a costeleta afina em vez de acabar num degrau
-	inner_raw.append(Vector2(-cw * 0.96, sb))
-	inner_raw.append(Vector2(-cw * 0.89, -0.12))
-	inner_raw.append(Vector2(-0.8, hl * 0.62 - rec * 0.25))
+	# 1.48: no cabelo curto a têmpora recua e a costeleta fica fina, rente à orelha (antes a calota
+	# descia como a aba de um capacete até a altura dos olhos). Cabelo comprido mantém o desenho.
+	var short_k := 1.0 - smoothstep(0.08, 0.2, sb)
+	var lined := bool(f["lineup"]) or int(_hs("lu", 0)) == 1
+	var tx_side := lerpf(0.89, 0.935, short_k)
+	var ty_side := lerpf(-0.12, -0.2, short_k)
+	var tcorner := Vector2(lerpf(0.8, 0.83, short_k), hl * 0.62 - rec * 0.25 - (0.05 if lined else 0.0) * short_k)
+	inner_raw.append(Vector2(-cw * lerpf(0.96, 0.985, short_k), sb))
+	inner_raw.append(Vector2(-cw * tx_side, ty_side))
+	inner_raw.append(Vector2(-tcorner.x, tcorner.y))
 	for i in 13:
 		var t := float(i) / 12.0
 		var u := lerpf(-0.66, 0.66, t)
@@ -4704,16 +4814,16 @@ func _build_cap() -> void:
 			# Repartido ao meio: o cabelo cai para os lados e deixa um "V" de testa no centro
 			y = hl + 0.2 - 0.1 * absf(u) / 0.66 - 0.2 * _g(u, 0.16) + 0.08 * smoothstep(0.3, 0.66, absf(u))
 		inner_raw.append(Vector2(u, y))
-	inner_raw.append(Vector2(0.8, hl * 0.62 - rec * 0.25))
-	inner_raw.append(Vector2(cw * 0.89, -0.12))
-	inner_raw.append(Vector2(cw * 0.96, sb))
+	inner_raw.append(Vector2(tcorner.x, tcorner.y))
+	inner_raw.append(Vector2(cw * tx_side, ty_side))
+	inner_raw.append(Vector2(cw * lerpf(0.96, 0.985, short_k), sb))
 	var inner := _resample(inner_raw, n)
 	_cap_in = PackedVector2Array()
 	_cap_out = PackedVector2Array()
 	for i in n:
 		# As pontas da calota (costeletas) afinam até quase nada: sem o "bloco" reto ao lado dos olhos
 		var e := minf(float(i), float(n - 1 - i)) / float(n - 1)
-		var o := inner[i].lerp(outer[i], lerpf(0.12, 1.0, smoothstep(0.0, 0.2, e)))
+		var o := inner[i].lerp(outer[i], lerpf(0.5, 1.0, smoothstep(0.0, 0.3, e)) if round_top else lerpf(0.12, 1.0, smoothstep(0.0, 0.2, e)))
 		_cap_in.append(_px(inner[i].x, inner[i].y))
 		_cap_out.append(_px(o.x, o.y))
 
@@ -4806,6 +4916,8 @@ func _front_hair(rng: RandomNumberGenerator, hair: Color) -> void:
 		return Color(_hair_col(p, 1.0, t, gloss), _cap_alpha(p, 1.0)))
 	if tex in ["str", "wavy", "curl", "coil"]:
 		_follicle_groom(rng, tex, hair)
+		if tex != "coil":
+			_hair_clumps(tex, hair)
 	else:
 		_cap_texture(rng, tex, hair)
 	var wr := RandomNumberGenerator.new()
@@ -5205,6 +5317,58 @@ func _cap_texture(rng: RandomNumberGenerator, tex: String, hair: Color) -> void:
 					_r_line(m - side, m + side, Color(lc.darkened(0.35), 0.45), w, true)
 
 
+## Mechas (1.48): o cabelo de verdade se junta em grupos de fios, com um meio-tom mais claro no
+## alto de cada mecha e um vinco escuro entre elas. Os fios soltos sozinhos ficavam abaixo de um
+## pixel e o cabelo curto parecia pintado (um capacete liso). Sorteio próprio: não muda o resto.
+func _hair_clumps(texture_kind: String, hair: Color) -> void:
+	if _s < 90.0 or _cap_in.size() < 3:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_f["hair_seed"]) + 4409
+	var flow := int(_hs("fl", 0))
+	var part := 0.5 + float(_f["part_side"]) * 0.18
+	var wave := float({"str": 0.0, "wavy": 1.0, "curl": 1.8}.get(texture_kind, 0.0))
+	var dark_k := 1.0 - clampf(hair.get_luminance() * 2.2, 0.0, 1.0)
+	var count := int(clampf(34.0 * _det, 18.0, 56.0))
+	var width := _fw * (0.05 if texture_kind == "str" else 0.06)
+	for i in count:
+		var a0 := (float(i) + rng.randf_range(0.15, 0.85)) / count
+		var d0 := rng.randf_range(0.02, 0.3)
+		var d1 := rng.randf_range(0.72, 1.0)
+		var bend := rng.randf_range(-0.03, 0.03)
+		var mid := PackedVector2Array()
+		var side := PackedVector2Array()
+		var lit := PackedColorArray()
+		var crease := PackedColorArray()
+		var ok := 0
+		for k in 9:
+			var t := float(k) / 8.0
+			var d := lerpf(d0, d1, t)
+			var a := a0 + bend * sin(PI * t)
+			if flow == 1:
+				a += (a0 - part) * 0.12 * t
+			elif flow == 3:
+				a += (a0 - 0.5) * 0.18 * t
+			a += wave * 0.012 * sin(t * 7.0 + a0 * 31.0)
+			a = clampf(a, 0.0, 1.0)
+			var p := _cap_pt(a, d)
+			var nx := _cap_pt(clampf(a + 0.02, 0.0, 1.0), d) - p
+			var cap_a := _cap_alpha(p, d)
+			if cap_a > 0.5:
+				ok += 1
+			var env := sin(PI * t)
+			var hw := width * pow(env, 0.6)
+			mid.append(_cl(p))
+			side.append(_cl(p + nx.normalized() * hw * 0.55))
+			var base := _hair_col(p, d, a, 0.0)
+			lit.append(Color(base.lightened(lerpf(0.1, 0.2, dark_k)), 0.2 * env * cap_a))
+			crease.append(Color(base.darkened(0.45), 0.26 * env * cap_a))
+		if ok < 5:
+			continue
+		_r_polyline_colors(mid, lit, maxf(0.8, width * 0.7), true)
+		_r_polyline_colors(side, crease, maxf(0.5, width * 0.16), true)
+
+
 ## Poucos fios finos quebram a borda perfeita dos cabelos lisos. O sorteio é
 ## separado: acrescentar esse acabamento não muda os fios nem a identidade.
 func _cap_flyaways(hair: Color) -> void:
@@ -5314,7 +5478,9 @@ func _blob(center: Vector2, rx: float, ry: float, gloss: float, lumpy: float, se
 ## Textura de fios planos sobre a última bola de cabelo (_blob).
 func _blob_detail(name: String, alpha: float = 1.0) -> void:
 	if _s >= DETAIL_MIN and _blob_m.size() == 3:
-		_detail(_blob_m, _planar_uvs(_blob_m[1], name, DETAIL_DENS, _detail_off(5)), name, alpha)
+		# Cabelo escuro: textura mais fraca (com o recorte claro da borda, virava purpurina cinza)
+		var hk := lerpf(0.5, 1.0, clampf((_f["hair"] as Color).get_luminance() * 3.0, 0.0, 1.0))
+		_detail(_blob_m, _planar_uvs(_blob_m[1], name, DETAIL_DENS, _detail_off(5)), name, alpha * hk)
 
 
 func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: float) -> void:
@@ -5334,21 +5500,26 @@ func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: 
 				var t := float(i) / 14.0
 				var u := lerpf(-0.64, 0.64, t)
 				pts.append(_px(u, _hairline_v(u) - 0.035))
+			# 1.48: volume largo e arredondado (o pico estreito virava uma barbatana clara e lisa)
 			for i in 17:
 				var t := float(i) / 16.0
 				var u := lerpf(0.66, -0.66, t)
-				var peak := _g(u + sx * 0.12, 0.42 * float(_hs("ph", 1.0)))
-				pts.append(_px(u * (1.0 + 0.04 * sin(PI * t)), hl0 - 0.06 - hh * peak - 0.12 * sin(PI * t)))
+				var peak := 0.55 * _g(u + sx * 0.12, 0.62 * float(_hs("ph", 1.0))) + 0.45 * pow(sin(PI * t), 0.7)
+				pts.append(_px(u * (1.0 + 0.04 * sin(PI * t)), hl0 - 0.06 - hh * peak - 0.1 * sin(PI * t)))
 			var clean := PackedVector2Array()
 			for p in pts:
 				clean.append(_cl(p))
 			var cen := _px(-sx * 0.1, hl0 - 0.12 - hh * 0.4)
-			_radial(cen, clean, _rings(5), func(p: Vector2, t: float, _i: int) -> Color:
+			var qm := _radial(cen, clean, _rings(5), func(p: Vector2, t: float, _i: int) -> Color:
 				var q := _uv(p)
 				var up := clampf((hl0 - q.y) / (hh + 0.2), 0.0, 1.0)
-				var c := _hair_col(p, 0.35 + up * 0.6, float(_i) / 32.0, gloss + 0.25)
-				return Color(c, 1.0 - smoothstep(0.7, 1.0, t) * (1.0 if _i < 15 else 0.0)))
-			_strands_in_poly(rng, clean, hair, Vector2(-sx * 0.25, -1.0), 30 if big else 22)
+				var c := _hair_col(p, 0.35 + up * 0.6, float(_i) / 32.0, gloss + 0.06)
+				# Borda some em toda a volta: a mecha se funde com a calota em vez de ter contorno
+				return Color(c, 1.0 - smoothstep(0.55 if _i >= 15 else 0.7, 1.0, t)))
+			if _s >= DETAIL_MIN:
+				_detail(qm, _planar_uvs(qm[1], "hair_str", DETAIL_DENS, _detail_off(11)), "hair_str", 0.3)
+			_fiber_surface(qm, 0, hair, 0.34)
+			_strands_in_poly(rng, clean, hair, Vector2(-sx * 0.25, -1.0), 44 if big else 36)
 		"fringe", "crop":
 			# Mechas que caem sobre a testa: duas fileiras de tufos curvos que se sobrepõem (a de trás
 			# mais escura), pontas desencontradas e sombra suave embaixo (não um serrote de triângulos)
@@ -5493,22 +5664,32 @@ func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: 
 				sheen.append(lower[i].lerp(upper[i], 0.62))
 			_r_polyline(sheen, Color(_hl(hair, 0.45), 0.18), _fh * 0.03, true)
 		"curl_fringe":
-			# Cachos caindo na testa
-			# duas fileiras que se sobrepõem, a de trás mais escura
-			for row in 2:
-				var cn := 8 - row
-				for i in cn:
-					var t := (float(i) + 0.5 * row) / 7.5
-					var u := lerpf(-0.6, 0.6, t) + rng.randf_range(-0.03, 0.03)
-					var v := hl - 0.1 + row * 0.08 + rng.randf_range(-0.015, 0.03) - 0.06 * pow(absf(u) / 0.6, 2.0)
-					var cp := _px(u, v)
-					var r := _fw * rng.randf_range(0.09, 0.12) * (1.0 - row * 0.1)
-					var cc := _hair_col(cp, 0.75 - row * 0.1, t, gloss)
-					_fill(_ellipse(cp + Vector2(r * 0.1, r * 0.3), r, r * 0.8, 10), Color(0, 0, 0, 0.1))
-					_fill(_ellipse(cp, r, r * 0.9, 12), cc.darkened(0.1 + 0.08 * row))
-					var a0 := rng.randf_range(0.0, TAU)
-					_r_arc(cp, r * 0.55, a0, a0 + PI * 1.4, 8, Color(cc.lightened(0.3), 0.6), maxf(0.6, _s * 0.004), true)
-					_r_arc(cp + Vector2(r * 0.1, 0), r * 0.85, PI * 0.15, PI * 0.85, 6, Color(cc.darkened(0.35), 0.35), maxf(0.6, _s * 0.004), true)
+			# 1.48: cachos que caem na testa como molas soltas, de comprimentos desencontrados (as duas
+			# fileiras de bolinhas iguais pareciam contas enfileiradas na testa)
+			var cnt := int(clampf(14.0 * _det, 9.0, 18.0))
+			var items: Array = []
+			for i in cnt:
+				items.append([(float(i) + rng.randf_range(0.1, 0.9)) / cnt, rng.randf(), rng.randf(), rng.randf() * TAU])
+			# os mais curtos (de trás) primeiro, os compridos por cima
+			items.sort_custom(func(x: Array, y: Array) -> bool: return float(x[1]) < float(y[1]))
+			for it: Array in items:
+				var t := float(it[0])
+				var u := lerpf(-0.62, 0.62, t)
+				var edge := pow(absf(u) / 0.62, 2.0)
+				var v0 := _hairline_v(u) - 0.13
+				var v1 := hl + lerpf(-0.05, 0.06, float(it[1])) - edge * 0.09
+				var amp := _fw * lerpf(0.03, 0.048, float(it[2]))
+				var path := PackedVector2Array()
+				for j in 10:
+					var k := float(j) / 9.0
+					var sway := amp * sin(k * TAU * 1.4 + float(it[3])) * minf(1.0, k * 1.6)
+					path.append(_cl(_px(u + 0.03 * sin(k * 2.0 + float(it[3])), lerpf(v0, v1, k)) + Vector2(sway, 0.0)))
+				var cc := _hair_col(path[5], 0.8, t, gloss)
+				var shadow := PackedVector2Array()
+				for q in path:
+					shadow.append(q + Vector2(_fw * 0.012, _fh * 0.02))
+				_r_polyline(shadow, Color(0, 0, 0, 0.1), _fw * 0.08, true)
+				_loc_tube(path, _fw * lerpf(0.038, 0.05, float(it[2])), cc.darkened(0.04), false, float(it[3]))
 		"top_knot":
 			var bc := _px(0.05, -1.24 - float(_hs("tp", 0.1)) * 0.5)
 			var br := _fw * 0.24
@@ -5630,23 +5811,36 @@ func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: 
 					_braid(tail, bw * 1.05, 0.0, true)
 		"twists", "locs_top":
 			# Mechas curtas torcidas, caindo a partir do alto da cabeça
-			var n := int(34 * clampf(_det, 0.5, 1.4))
-			var th := _fw * (0.12 if kind == "twists" else 0.1)
+			# 1.48: mais mechas, mais finas e curtas, desenhadas de trás para a frente e caindo para a
+			# testa e para os lados (as 34 compridas apontando para fora pareciam patas de aranha)
+			var n := int(64 * clampf(_det, 0.5, 1.4))
+			var th := _fw * (0.085 if kind == "twists" else 0.075)
+			var items: Array = []
 			for i in n:
-				var t := rng.randf_range(0.08, 0.92)
-				var ww := rng.randf_range(0.45, 0.95)
+				items.append([rng.randf_range(0.05, 0.95), rng.randf_range(0.35, 0.97), rng.randf(), rng.randf_range(-0.15, 0.15), rng.randf() * TAU])
+			items.sort_custom(func(x: Array, y: Array) -> bool: return float(x[1]) > float(y[1]))
+			var hl_v := float(f["hairline"]) + 0.1
+			for it: Array in items:
+				var t := float(it[0])
+				var ww := float(it[1])
 				var base := _cap_pt(t, ww)
+				var q := _uv(base)
+				var side := smoothstep(0.35, 0.95, absf(q.x))
 				var out := (base - _px(0.0, -0.3)).normalized()
-				var tip := base + (out * 0.6 + Vector2(0, 0.5)).normalized() * _fw * rng.randf_range(0.14, 0.26)
+				var dir := out.lerp(Vector2(0, 1), lerpf(0.72, 0.3, side)).normalized()
+				var tip := base + dir * _fw * lerpf(0.09, 0.19, float(it[2])) * lerpf(1.0, 0.8, side)
+				var tq := _uv(tip)
+				if absf(tq.x) < 0.75 and tq.y > hl_v:
+					tip = _px(tq.x, hl_v + (tq.y - hl_v) * 0.25)
 				var bc := _hair_col(base, ww, t, 0.05)
 				# 1.28.5: mecha torcida com volume e gomos em diagonal (antes um retângulo com riscos
 				# claros por cima, que parecia hachura)
-				var bend := (tip - base).orthogonal() * rng.randf_range(-0.15, 0.15)
+				var bend := (tip - base).orthogonal() * float(it[3])
 				var path := PackedVector2Array()
 				for j in 7:
 					var u := float(j) / 6.0
 					path.append(base.lerp(tip, u) + bend * sin(PI * u))
-				_loc_tube(path, th * 0.5, bc.darkened(0.1), kind == "twists", rng.randf() * TAU)
+				_loc_tube(path, th * 0.5, bc.darkened(0.1), kind == "twists", float(it[4]))
 
 
 ## Franja jogada de lado: nasce no risco (dentro do cabelo), cruza a testa numa curva e afina até a
@@ -5891,8 +6085,14 @@ func _back_hair(rng: RandomNumberGenerator) -> void:
 					_r_polyline(strand, Color(_hl(hair, 0.1) if rng.randf() < 0.5 else back_dark.darkened(0.12), 0.23), maxf(0.5, _s * 0.0022), true)
 		"afro":
 			var r := (1.5 + float(f["vol"]) * 0.2) * float(_hs("ar", 1.0))
-			var cen := _px(0.0, -0.32)
-			var pts := _blob(cen, _fw * r, _fw * r * 0.95, 0.0, 1.0, float(int(f["hair_seed"]) % 100), true)
+			# 1.48: a bola cobre a calota inteira (antes a calota passava por cima dela como um balde)
+			var vk := 0.85 + float(f["vol"]) * 0.3
+			var top_v := 1.03 + (float(_hs("tp", 0.5)) + 0.07) * vk * float(f.get("hair_volume", 1.0)) * float(_hs("ar", 1.0))
+			var side_u := float(f["cheek_w"]) * 1.035 + (float(_hs("sd", 0.4)) + 0.035) * vk * 0.9
+			r = maxf(r, side_u * 1.08)
+			var ry_v := (top_v * 1.02 + 0.3) * 0.5
+			var cen := _px(0.0, 0.3 - ry_v)
+			var pts := _blob(cen, _fw * r, _fh * ry_v, 0.0, 1.0, float(int(f["hair_seed"]) % 100), true)
 			if _s >= DETAIL_MIN:
 				_blob_detail("hair_afro")
 				_fuzz_ring(cen, pts, 0.04, 0.07, func(p: Vector2) -> Color: return _hair_col(p, 0.9, 0.5, 0.0))

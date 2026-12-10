@@ -6,8 +6,10 @@ extends RefCounted
 ## estrangeiro que topa vir morar e treinar aqui. As equipes rivais não têm obra: a reputação faz
 ## as vezes da estrutura delas.
 
-const KEYS := ["tatame", "ringue", "fisico", "recup", "aloja"]
+const KEYS := ["tatame", "ringue", "fisico", "recup", "aloja", "video", "nutri", "midia"]
 const MAX := 3
+## Soma de todos os níveis no máximo (8 partes × 3).
+const MAX_TOTAL := 24
 
 ## name: a parte; levels: como ela fica em cada nível (0 a 3); cost/weeks/upkeep: do nível 1 ao 3.
 const DEF := {
@@ -21,10 +23,30 @@ const DEF := {
 		"cost": [40000.0, 130000.0, 350000.0], "weeks": [2, 4, 7], "upkeep": [120.0, 300.0, 600.0]},
 	"aloja": {"name": "Alojamento", "levels": ["Sem alojamento", "Quarto com beliches", "Casa dos atletas", "Alojamento com refeitório"],
 		"cost": [60000.0, 160000.0, 400000.0], "weeks": [4, 6, 9], "upkeep": [200.0, 450.0, 800.0]},
+	"video": {"name": "Sala de vídeo", "levels": ["Celular e paciência", "TV e notebook no canto", "Sala de análise com telão", "Análise com dados de cada luta"],
+		"cost": [20000.0, 70000.0, 190000.0], "weeks": [1, 3, 5], "upkeep": [80.0, 200.0, 420.0]},
+	"nutri": {"name": "Nutrição", "levels": ["Cada um come o que dá", "Nutricionista uma vez por semana", "Cozinha com cardápio dos atletas", "Laboratório de nutrição e hidratação"],
+		"cost": [25000.0, 80000.0, 220000.0], "weeks": [1, 3, 5], "upkeep": [150.0, 350.0, 650.0]},
+	"midia": {"name": "Estúdio de mídia", "levels": ["Fotos de celular", "Redes sociais com fotógrafo", "Estúdio de vídeo e podcast", "Produtora própria"],
+		"cost": [18000.0, 65000.0, 180000.0], "weeks": [1, 3, 5], "upkeep": [100.0, 260.0, 520.0]},
 }
 
+## Especialidade da casa: o que a academia ensina melhor (como as escolas de verdade, de trocação,
+## de wrestling ou de jiu-jítsu). Mexe no rendimento do treino por área e na procura de alunos.
+## Trocar custa e leva um mês para a casa se acostumar (meia vantagem nesse tempo).
+const SPECS := {
+	"completo": {"name": "MMA completo", "help": "Um pouco melhor em tudo, sem ponto fraco.", "k": {"st": 1.03, "wr": 1.03, "jj": 1.03, "ph": 1.0}, "demand": 1.0},
+	"trocacao": {"name": "Escola de trocação", "help": "Boxe, muay thai e chute: a casa forma trocadores. Chão fica para trás.", "k": {"st": 1.12, "wr": 0.96, "jj": 0.96, "ph": 1.0}, "demand": 1.06},
+	"wrestling": {"name": "Escola de wrestling", "help": "Queda, controle e pressão na grade. Quem chega aqui aprende a derrubar.", "k": {"st": 0.96, "wr": 1.12, "jj": 0.98, "ph": 1.03}, "demand": 0.94},
+	"jiujitsu": {"name": "Escola de jiu-jítsu", "help": "Finalização e jogo por baixo. Enche o tatame de alunos.", "k": {"st": 0.96, "wr": 0.98, "jj": 1.12, "ph": 1.0}, "demand": 1.12},
+	"fisico": {"name": "Escola de preparo físico", "help": "Atleta forte, rápido e com fôlego. Técnica no ritmo normal.", "k": {"st": 0.99, "wr": 0.99, "jj": 0.99, "ph": 1.14}, "demand": 1.03},
+}
+const SPEC_ORDER := ["completo", "trocacao", "wrestling", "jiujitsu", "fisico"]
+const SPEC_COST := 15000.0
+const SPEC_WEEKS := 4
+
 ## Porte da academia pela soma dos níveis (0 a 15).
-const TIERS := [[0, "Academia de bairro"], [3, "Academia de luta"], [6, "Centro de treinamento"], [10, "Centro de alto rendimento"], [14, "Referência mundial"]]
+const TIERS := [[0, "Academia de bairro"], [4, "Academia de luta"], [9, "Centro de treinamento"], [15, "Centro de alto rendimento"], [21, "Referência mundial"]]
 
 
 static func level(t: Team, key: String) -> int:
@@ -38,6 +60,11 @@ static func total(t: Team) -> int:
 	for k: String in KEYS:
 		n += level(t, k)
 	return n
+
+
+## Peso de uma parte na reputação e no porte (as três novas da 1.50 contam igual).
+static func max_total() -> int:
+	return MAX_TOTAL
 
 
 static func tier_name(t: Team) -> String:
@@ -111,7 +138,11 @@ static func start(w: GameWorld, key: String) -> String:
 ## Semanal: a obra anda; pronta, a academia ganha a parte nova e um pouco de nome.
 static func week(w: GameWorld) -> void:
 	var t := w.user_team()
-	if t == null or w.is_president() or t.works.is_empty():
+	if t == null or w.is_president():
+		return
+	if spec_settling(t) > 0:
+		t.facilities["_spec_left"] = spec_settling(t) - 1
+	if t.works.is_empty():
 		return
 	t.works["left"] = int(t.works["left"]) - 1
 	if int(t.works["left"]) > 0:
@@ -132,18 +163,62 @@ static func student_room(t: Team) -> float:
 
 
 static func demand_k(t: Team) -> float:
-	return 1.0 + 0.08 * level(t, "tatame") + 0.02 * total(t)
+	return (1.0 + 0.08 * level(t, "tatame") + 0.015 * total(t) + 0.05 * level(t, "midia")) * spec_demand_k(t)
 
 
 static func fee_k(t: Team) -> float:
-	return 1.0 + 0.1 * level(t, "tatame") + 0.02 * total(t)
+	return 1.0 + 0.1 * level(t, "tatame") + 0.015 * total(t)
 
 
-## Treino técnico (ringue e octógono) e físico (preparação física): quanto rende a mais.
+## Treino técnico (ringue e octógono) e físico (preparação física): quanto rende a mais, com a
+## especialidade da casa.
 static func train_k(t: Team, group: String) -> float:
-	if group == "ph":
-		return 1.0 + 0.15 * level(t, "fisico")
-	return 1.0 + 0.12 * level(t, "ringue")
+	var base := 1.0 + 0.15 * level(t, "fisico") if group == "ph" else 1.0 + 0.12 * level(t, "ringue")
+	return base * spec_k(t, group)
+
+
+# --- Especialidade ---------------------------------------------------------------------------
+
+static func spec(t: Team) -> String:
+	if t == null or not t.is_user or not SPECS.has(t.spec):
+		return "completo"
+	return t.spec
+
+
+static func spec_name(key: String) -> String:
+	return String((SPECS.get(key, SPECS["completo"]) as Dictionary)["name"])
+
+
+## Semanas que faltam para a especialidade nova valer inteira (0 = já vale).
+static func spec_settling(t: Team) -> int:
+	return maxi(0, int(t.facilities.get("_spec_left", 0))) if t != null else 0
+
+
+static func spec_k(t: Team, group: String) -> float:
+	var k := float(((SPECS[spec(t)] as Dictionary)["k"] as Dictionary).get(group, 1.0))
+	if spec_settling(t) > 0:
+		k = lerpf(1.0, k, 0.5)
+	return k
+
+
+static func spec_demand_k(t: Team) -> float:
+	return float((SPECS[spec(t)] as Dictionary)["demand"])
+
+
+## Troca a especialidade ("" = trocou; senão, o motivo).
+static func set_spec(w: GameWorld, key: String) -> String:
+	var t := w.user_team()
+	if not SPECS.has(key) or spec(t) == key:
+		return ""
+	var first := not t.facilities.has("_spec_left")
+	if not first and t.balance < SPEC_COST:
+		return "Falta caixa: mudar a casa custa %s." % Fmt.money(SPEC_COST)
+	if not first:
+		t.add_money(w.week, "Nova especialidade: %s" % spec_name(key).to_lower(), -SPEC_COST)
+	t.spec = key
+	t.facilities["_spec_left"] = 0 if first else SPEC_WEEKS
+	w.add_news("equipe", "A %s agora é %s." % [t.name, spec_name(key).to_lower()], [], true)
+	return ""
 
 
 ## Camp: sparring de verdade rende mais forma por semana.
@@ -153,7 +228,7 @@ static func camp_k(t: Team) -> float:
 
 ## Peso: a preparação física e a nutrição ajudam a bater o peso sem sofrer.
 static func cut_k(t: Team) -> float:
-	return 1.0 - 0.18 * level(t, "fisico")
+	return maxf(0.3, 1.0 - 0.15 * level(t, "fisico") - 0.12 * level(t, "nutri"))
 
 
 ## Lesão de treino (multiplica o risco) e recuperação (condição a mais por semana).
@@ -162,7 +237,17 @@ static func injury_k(t: Team) -> float:
 
 
 static func recovery_bonus(t: Team) -> float:
-	return 1.5 * level(t, "recup")
+	return 1.5 * level(t, "recup") + 0.5 * level(t, "nutri")
+
+
+## Sala de vídeo: o camp que estuda o adversário rende mais (multiplica o ganho do foco "plano").
+static func video_k(t: Team) -> float:
+	return 1.0 + 0.12 * level(t, "video")
+
+
+## Estúdio de mídia: os patrocínios da casa e dos atletas valem mais.
+static func media_k(t: Team) -> float:
+	return 1.0 + 0.08 * level(t, "midia")
 
 
 static func heal_chance(t: Team) -> float:
@@ -179,7 +264,7 @@ static func lodging_bonus(t: Team) -> float:
 const ATHLETE_FEE := 150.0
 
 static func athlete_fee(t: Team) -> float:
-	return snappedf(ATHLETE_FEE * (1.0 + 0.12 * total(t)), 5.0)
+	return snappedf(ATHLETE_FEE * (1.0 + 0.075 * total(t)), 5.0)
 
 
 ## O que a parte faz agora, em uma linha.
@@ -196,4 +281,10 @@ static func effect_text(t: Team, key: String) -> String:
 			return "Lesão de treino %d%% menor, volta mais rápido" % int(round((1.0 - injury_k(t)) * 100.0)) if lv > 0 else "Lesão e cansaço sem ajuda"
 		"aloja":
 			return "Quem vem de fora assina mais fácil" if lv > 0 else "Estrangeiro e gente de outra cidade pensam duas vezes"
+		"video":
+			return "Camp de estudo do adversário rende %+d%%" % int(round((video_k(t) - 1.0) * 100.0)) if lv > 0 else "Estudar o adversário rende o básico"
+		"nutri":
+			return "Corte de peso mais leve, recupera mais rápido" if lv > 0 else "Dieta por conta de cada um"
+		"midia":
+			return "Patrocínios %+d%%, mais gente quer treinar aqui" % int(round((media_k(t) - 1.0) * 100.0)) if lv > 0 else "Ninguém vê o que acontece na casa"
 	return ""

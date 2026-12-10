@@ -1,7 +1,7 @@
 extends SceneTree
 ## Teste do mundo andando sozinho: cria uma carreira e avança N semanas (as lutas da equipe do
 ## jogador simuladas), mostrando lutas por semana, campeões, cinturões, aposentados e o save.
-## godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente]
+## godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente|ufc]
 
 
 func _initialize() -> void:
@@ -12,7 +12,7 @@ func _initialize() -> void:
 			weeks = int(a.substr(8))
 		elif a.begins_with("--role="):
 			role = a.substr(7)
-	if role == "presidente":
+	if role == "presidente" or role == "ufc":
 		_president(weeks)
 		quit()
 		return
@@ -79,8 +79,10 @@ func _initialize() -> void:
 ## sozinhas (bônus sugeridos).
 func _president(weeks: int) -> void:
 	var t0 := Time.get_ticks_msec()
-	var w := Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
+	var ufc := "--role=ufc" in OS.get_cmdline_user_args()
+	var w := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[1], 2027, "Las Vegas", "UFC APEX", true) if ufc else Org.new_career("Liga Teste", "LT", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
 	print("presidente: %d lutadores, %d eventos da liga à frente (%d ms)" % [w.fighters.size(), Org.upcoming_events(w).size(), Time.get_ticks_msec() - t0])
+	print("liga: %s · próximas: %s" % [w.league_name(), ", ".join(Org.upcoming_events(w).slice(0, 3).map(func(e: FightEvent) -> String: return e.name))])
 	var offers := 0
 	var accepted := 0
 	var titles := 0

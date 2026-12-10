@@ -528,7 +528,7 @@ static func sponsor_commission(w: GameWorld) -> float:
 	var s := 0.0
 	for f: Fighter in w.user_fighters():
 		s += sponsor_of(f) * float(f.contract.get("cut", 0.2))
-	return snappedf(s, 1.0)
+	return snappedf(s * Facilities.media_k(w.user_team()), 1.0)
 
 
 ## Quanto um lutador da equipe custa por semana no dia a dia do camp.

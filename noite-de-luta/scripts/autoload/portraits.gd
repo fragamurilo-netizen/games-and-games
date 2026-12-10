@@ -9,7 +9,7 @@ extends Node
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 24
+const VERSION := 27
 const DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]
@@ -328,6 +328,7 @@ func _render(job: Job) -> void:
 	r.size = Vector2(logical, logical)
 	r.scale = Vector2(px / logical, px / logical)
 	vp.add_child(r)
+	vp.add_child(photo_grade(px))
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img: Image = null
@@ -343,6 +344,25 @@ func _render(job: Job) -> void:
 		return
 	made += 1
 	_finish(job, img, true)
+
+
+## Revelação de foto por cima do retrato desenhado (1.37.0): microcontraste, curva em S, meios-tons
+## menos saturados e grão fino, no lugar do acabamento liso de ilustração. `px` é o lado em pixels.
+const GRADE := preload("res://assets/portrait/photo_grade.gdshader")
+
+
+static func photo_grade(px: int, rect_size := Vector2.ZERO) -> ColorRect:
+	var g := ColorRect.new()
+	g.size = rect_size if rect_size != Vector2.ZERO else Vector2(px, px)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = GRADE
+	m.set_shader_parameter(&"radius_px", maxf(0.8, px * 0.006))
+	# Miniatura: menos microcontraste (com poucos pixels ele vira serrilhado)
+	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
+	m.set_shader_parameter(&"grain", 0.012 if px < 200 else 0.02)
+	g.material = m
+	return g
 
 
 func _finish(job: Job, img: Image, fresh: bool) -> void:

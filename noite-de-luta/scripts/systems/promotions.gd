@@ -126,7 +126,7 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 		return "lgc"
 	if ev.tier == 2:
 		if w.is_president():
-			return "org"
+			return "ufc" if w.plays_ufc() else "org"
 		return "ufc" if licensed() else "lgc"
 	if ev.kind == "dwcs":
 		return "dwcs"

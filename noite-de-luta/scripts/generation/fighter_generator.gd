@@ -12,6 +12,7 @@ static var _nation_w: Array = []
 static var _nation_w_f: Array = []
 static var _nation_elite: Array = []
 static var _nation_elite_f: Array = []
+static var _nation_sz: Array = []
 
 
 static func _prepare_nations() -> void:
@@ -25,6 +26,7 @@ static func _prepare_nations() -> void:
 		_nation_w_f.append(w * float(n[k].get("fem", 1.0)))
 		_nation_elite.append(float(n[k].get("elite", 0.7)))
 		_nation_elite_f.append(float(n[k].get("elite_f", n[k].get("elite", 0.7))))
+		_nation_sz.append(float(n[k].get("sz", 0.0)))
 
 
 ## O quanto o nível pesa na escolha do país: nada no amador, tudo na elite.
@@ -35,16 +37,18 @@ static func elite_t(level: float) -> float:
 ## País de quem nasce no mundo do MMA. `level`: perto do topo das categorias, quem forma campeão
 ## (EUA, Brasil, Daguestão, Geórgia, Cazaquistão) pesa mais; o resto do mundo chega como
 ## prospecto e some antes da elite, como na vida real.
-static func pick_nation(rng: RandomNumberGenerator, fem: bool, level: float = 0.0) -> String:
+## `wt`: o peso da categoria (0 o mosca, 1 o pesado; -1 sem categoria): cada país tem o seu tamanho
+## (o mexicano e o japonês nas leves, o croata e o camaronês nas pesadas).
+static func pick_nation(rng: RandomNumberGenerator, fem: bool, level: float = 0.0, wt: float = -1.0) -> String:
 	_prepare_nations()
 	var base: Array = _nation_w_f if fem else _nation_w
 	var t := elite_t(level)
-	if t <= 0.0:
+	if t <= 0.0 and wt < 0.0:
 		return _nation_keys[maxi(0, RngUtil.weighted_index(rng, base))]
 	var el: Array = _nation_elite_f if fem else _nation_elite
 	var ws: Array = []
 	for i in base.size():
-		ws.append(float(base[i]) * pow(float(el[i]), 3.0 * t))
+		ws.append(float(base[i]) * pow(float(el[i]), 3.0 * t) * GenReal.size_mult(float(_nation_sz[i]), wt))
 	return _nation_keys[maxi(0, RngUtil.weighted_index(rng, ws))]
 
 
@@ -54,9 +58,8 @@ static func _gauss(rng: RandomNumberGenerator, sd: float) -> float:
 	return rng.randfn(0.0, sd)
 
 
-## Altura média por categoria (homens) e por categoria feminina.
-const HEIGHT := {"M57": 165, "M61": 169, "M66": 173, "M70": 176, "M77": 180, "M84": 184, "M93": 188, "M120": 192,
-	"F52": 161, "F57": 165, "F61": 168, "F66": 171}
+## Altura média por categoria (homens e mulheres), medida no UFC: ver GenReal.
+const HEIGHT := GenReal.HEIGHT
 
 
 ## Um lutador da categoria `div` com nível alvo `level` e idade `age_` (0 = sorteia).
@@ -69,7 +72,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.id = w.new_id()
 	f.sex = "f" if fem else "m"
 	f.division = div
-	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0)
+	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0, float(d.get("wt", 0.5)))
 	var origin := NameGenerator.pick_origin(rng, f.nation, fem, elite_t(level) if not amateur else 0.0)
 	f.eth = int(origin["eth"])
 	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div))
@@ -96,22 +99,14 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 		if amateur:
 			age = rng.randi_range(18, 24)
 		else:
-			# A elite já tem estrada: nível alto pede idade de quem lutou bastante.
-			var lo := 21 + int(clampf((level - 62.0) / 5.0, 0.0, 5.0))
-			age = clampi(int(round(rng.randfn(29.0 + maxf(0.0, level - 70.0) * 0.08, 4.0))), lo, 40)
+			# Idade de quem está nesse degrau, pela categoria (ver GenReal: top 15 do UFC com 32 anos).
+			age = GenReal.age_for(rng, level, div, fem)
 	f.birth_month = rng.randi_range(1, 12)
 	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
 	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
 	# Físico
-	var hmean: int = HEIGHT.get(div, 176)
-	f.height_cm = clampi(int(round(rng.randfn(hmean, 5.0))), hmean - 14, hmean + 14)
-	f.reach_cm = clampi(f.height_cm + int(round(rng.randfn(2.0, 5.0))), f.height_cm - 8, f.height_cm + 16)
-	f.southpaw = rng.randf() < (0.24 if Styles.family(f.base) == "trocacao" else 0.17)
-	var limit := float(d.get("limit_kg", 70.0))
-	if div == "M120":
-		f.natural_kg = snappedf(limit - rng.randf_range(0.0, 14.0), 0.1)
-	else:
-		f.natural_kg = snappedf(limit * (1.0 + rng.randf_range(0.04, 0.155)), 0.1)
+	# Altura, envergadura e peso de fora da balança medidos no UFC, com o jeito de cada país.
+	GenReal.body(f, rng, div)
 	_make_attrs(f, rng, level, age, d)
 	# Potencial: os jovens ainda têm para onde crescer.
 	var gap := 0.0
@@ -136,9 +131,12 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.look = {"wt": float(d.get("wt", 0.5))}
 	if fem:
 		f.look["fem"] = 1
+	# O caminho até o MMA (seleção, faculdade, estádio, faixa-preta...) mexe no perfil e diz quando
+	# ele estreou.
+	Trajetoria.assign(f, vr, level, age, amateur)
 	# Cartel e fama
 	if amateur:
-		f.amateur = {"w": rng.randi_range(2, 11), "l": rng.randi_range(0, 3)}
+		f.amateur = _amateur_record(f, rng)
 	else:
 		_make_record(f, rng, level, age)
 	f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
@@ -154,8 +152,6 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	# Apelido de verdade pelo nome, pelo tamanho ou pela terra (Dudu, Marcão, Baiano), às vezes.
 	if not amateur:
 		f.nickname = Apelido.contextual(w, f, float(d.get("wt", 0.5)), age, f.nickname)
-	# O caminho até o MMA (seleção, faculdade, estádio, faixa-preta...) mexe no perfil.
-	Trajetoria.assign(f, vr, level, age, amateur)
 	_grooming(f, rng, String(origin["c"]))
 	_marks(f, rng)
 	physique(f, rng, String(origin["c"]))
@@ -399,55 +395,34 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 	f.attrs = at
 
 
-## Cartel coerente com idade e nível: mais lutas para quem é mais velho, mais vitórias para
-## quem é melhor; os métodos seguem o estilo (pancadeiro nocauteia, faixa-preta finaliza).
+## Cartel montado luta a luta como uma carreira de verdade (ver `GenReal.career`): estreia na idade
+## do caminho de cada um, começo contra gente mais fraca, subida, auge e, para o veterano, a queda.
+## Os métodos seguem a categoria (o pesado nocauteia, o mosca e elas vão mais para a decisão).
 static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, age: int) -> void:
-	var debut := rng.randi_range(19, 25)
-	var years := maxf(0.4, age - debut + rng.randf())
-	var n := maxi(1, int(round(years * rng.randf_range(1.6, 3.0))))
-	n = maxi(n, int((level - 60.0) / 2.0))
-	n = mini(n, 42)
-	# Até a elite perde: o teto de 88% de vitórias põe os melhores entre 85% e 90% na carreira
-	var p := clampf(0.36 + 0.57 * pow(clampf((level - 42.0) / 46.0, 0.0, 1.0), 0.85), 0.3, 0.88)
-	var rec := {"w": 0, "l": 0, "d": 0, "nc": 0, "ko_w": 0, "sub_w": 0, "dec_w": 0, "ko_l": 0, "sub_l": 0, "dec_l": 0}
-	var ko_share := clampf(0.18 + (f.a("potencia") - 55.0) / 90.0 + (f.a("maos") + f.a("chutes") - 110.0) / 300.0, 0.08, 0.6)
-	var sub_share := clampf(0.1 + (f.a("finalizacao") - 55.0) / 80.0, 0.03, 0.55)
-	if f.is_female():
-		ko_share *= 0.55
-	var streak := 0
-	for i in n:
-		var r := rng.randf()
-		if r < 0.012:
-			rec["d"] += 1
-			streak = 0
-			continue
-		if rng.randf() < p:
-			rec["w"] += 1
-			streak = streak + 1 if streak >= 0 else 1
-			var m := rng.randf()
-			if m < ko_share:
-				rec["ko_w"] += 1
-			elif m < ko_share + sub_share:
-				rec["sub_w"] += 1
-			else:
-				rec["dec_w"] += 1
-		else:
-			rec["l"] += 1
-			streak = streak - 1 if streak <= 0 else -1
-			var m2 := rng.randf()
-			if m2 < (0.32 if not f.is_female() else 0.18) + (55.0 - f.a("queixo")) / 200.0:
-				rec["ko_l"] += 1
-			elif m2 < 0.55:
-				rec["sub_l"] += 1
-			else:
-				rec["dec_l"] += 1
+	var c := GenReal.career(f, rng, level, age, f.path)
+	var rec: Dictionary = c["record"]
 	# Invicto depois de 15 vitórias é raríssimo (um em cada geração): quase sempre houve uma
 	# derrota no começo da carreira, longe da série atual
-	if int(rec["l"]) == 0 and int(rec["w"]) >= 15 and rng.randf() < 0.85:
+	# (e no topo do ranking quase ninguém chega sem ter perdido).
+	var keep := 0.15 if int(rec["w"]) >= 15 else (0.45 if int(rec["w"]) >= 10 and level >= 70.0 else 1.0)
+	if int(rec["l"]) == 0 and int(rec["w"]) >= 10 and rng.randf() >= keep:
 		rec["w"] -= 1
 		rec["dec_w" if int(rec["dec_w"]) > 0 else ("ko_w" if int(rec["ko_w"]) > 0 else "sub_w")] -= 1
 		rec["l"] += 1
 		rec["dec_l" if rng.randf() < 0.5 else ("ko_l" if rng.randf() < 0.5 else "sub_l")] += 1
 	f.record = rec
-	f.streak = streak
-	f.amateur = {"w": rng.randi_range(2, 9), "l": rng.randi_range(0, 3)}
+	f.streak = int(c["streak"])
+	f.amateur = _amateur_record(f, rng)
+
+
+## Cartel amador: quem veio da luta olímpica, do judô ou do muay thai de estádio quase não fez
+## MMA amador (já chegou pronto); o garoto de academia fez de 3 a 10 lutas.
+static func _amateur_record(f: Fighter, rng: RandomNumberGenerator) -> Dictionary:
+	var kind := f.path.split(":")[0] if f.path != "" else "academia"
+	if kind in ["selecao", "universitario", "estadio"]:
+		return {"w": rng.randi_range(0, 3), "l": rng.randi_range(0, 1)}
+	if kind == "tardio":
+		return {"w": rng.randi_range(1, 5), "l": rng.randi_range(0, 2)}
+	var n := rng.randi_range(3, 11)
+	var l := mini(n - 1, int(round(absf(rng.randfn(0.0, 1.3)))))
+	return {"w": n - l, "l": l}

@@ -378,13 +378,23 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 		_concussion(w, f, r)
 	elif dmg > 1.6:
 		f.suspension = maxi(f.suspension, r.randi_range(4, 6))
+	# Finalização em que não bateu: apagou no estrangulamento (a comissão suspende como um
+	# nocaute leve) ou teve a articulação estourada (lesão certa: joelho na chave de perna, ombro
+	# e cotovelo nas de braço).
+	var det := String(b.result.get("detail", ""))
+	var sub_injury := ""
+	if res_code == "D" and method == "FIN":
+		if det.begins_with("finalização técnica"):
+			f.suspension = maxi(f.suspension, r.randi_range(4, 6))
+		elif det.contains("lesão"):
+			sub_injury = "joelho" if (det.contains("calcanhar") or det.contains("joelho") or det.contains("botinha")) else "ombro"
 	if cut > 0.6:
 		f.suspension = maxi(f.suspension, r.randi_range(3, 5))
 	# Lesão da luta: pelo dano que levou (corte feio abre o supercílio).
 	var p := clampf(dmg * 0.12 + (0.3 if cut > 0.6 else 0.0), 0.0, 0.6)
 	if not f.relapse.is_empty():
 		p += float(f.relapse.get("p", 0.0)) * 0.35
-	if r.randf() < p:
+	if sub_injury == "" and r.randf() < p:
 		var pool: Array = ["corte", "nariz", "costela", "mao", "tornozelo"] if cut <= 0.6 else ["corte", "corte", "nariz"]
 		if cut <= 0.6 and r.randf() < 0.24:
 			pool = ["ombro", "joelho", "orbita", "mao", "lca"] if r.randf() < 0.25 else ["ombro", "joelho"]
@@ -393,6 +403,8 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 		var key := String(pool[r.randi_range(0, pool.size() - 1)])
 		f.relapse = {}
 		injure(w, f, key, "na luta")
+	elif sub_injury != "":
+		injure(w, f, sub_injury, "na luta")
 	f.rest_until = w.week + rest_weeks(w, f, b, dmg, res_code, method, rounds_done, last_time)
 
 

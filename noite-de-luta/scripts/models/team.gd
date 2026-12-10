@@ -14,6 +14,14 @@ var color2: Color = Color("#F1F0EC")
 ## Escudo: formato (TeamBadge.SHAPES) e desenho na segunda cor (TeamBadge.PATTERNS).
 var crest_shape: int = 0
 var crest_pattern: int = 0
+## Logo (1.50, ver GymLogo): símbolo (GymLogo.ICONS) e moldura (GymLogo.STYLES); -1 = pelo nome
+## e pelo formato antigo do escudo.
+var logo_icon: int = -1
+var logo_style: int = -1
+## Especialidade da casa (só a academia do jogador; ver Facilities.SPECS).
+var spec: String = "completo"
+## Só a organização do presidente: é o próprio UFC (licenciado), não uma liga inventada.
+var is_ufc: bool = false
 ## Só a organização do presidente: a arena da casa, onde ela luta quando a noite é na sede.
 var arena: String = ""
 ## Reputação 0–100: abre portas (lutadores aceitam assinar, propostas melhores chegam).
@@ -87,6 +95,12 @@ func to_dict() -> Dictionary:
 		d["crest"] = [crest_shape, crest_pattern]
 	if arena != "":
 		d["arena"] = arena
+	if logo_icon >= 0 or logo_style >= 0:
+		d["logo"] = [logo_icon, logo_style]
+	if spec != "completo":
+		d["spec"] = spec
+	if is_ufc:
+		d["ufc"] = true
 	if not cash_log.is_empty():
 		d["clog"] = cash_log
 		d["rlog"] = rep_log
@@ -123,6 +137,11 @@ static func from_dict(d: Dictionary) -> Team:
 	t.crest_shape = int(cr[0])
 	t.crest_pattern = int(cr[1])
 	t.arena = String(d.get("arena", ""))
+	var lg: Array = d.get("logo", [-1, -1])
+	t.logo_icon = int(lg[0]) if lg.size() > 0 else -1
+	t.logo_style = int(lg[1]) if lg.size() > 1 else -1
+	t.spec = String(d.get("spec", "completo"))
+	t.is_ufc = bool(d.get("ufc", false))
 	t.dope_prog = bool(d.get("dprog", false))
 	t.climate = float(d.get("clima", 60.0))
 	t.crew_meet = int(d.get("cmeet", -999))
