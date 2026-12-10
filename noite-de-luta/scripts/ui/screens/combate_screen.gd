@@ -21,7 +21,6 @@ var _art: Dictionary = {}
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Combate"
-	show_nav = false
 	_tab = String(p.get("tab", "capa"))
 	_art = p.get("art", {})
 

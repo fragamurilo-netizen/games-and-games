@@ -180,7 +180,10 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
   noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
   pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
-  (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). As telas de noite (luta,
+  (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). Navegação (1.72): o
+  Menu do cabeçalho (`TopBar.menu_btn`, tela `secoes`) leva busca de atletas e todas as seções;
+  seção nova do jogo entra num grupo dele. Página de leitura mostra a barra de baixo (`show_nav`);
+  só tela de fluxo (proposta, plano, luta) esconde. As telas de noite (luta,
   gala, menu inicial, noite do presidente) ficam no escuro com o mesmo vermelho:
   `UIManager.DARK_SCREENS` troca a paleta (`UIColors.set_dark`) e põe
   `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`

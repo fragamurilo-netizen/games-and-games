@@ -10,7 +10,6 @@ var _cat := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Temporada"
-	show_nav = false
 	_tab = String(p.get("tab", "metas"))
 
 

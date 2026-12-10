@@ -1,5 +1,20 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 80 de 10/12/2026 — Noite de Luta 1.72.0 (versionCode 105): Menu com busca de atletas e navegação de site
+
+**Pedido do dono** (10/12, numa lista maior): "Frente nova só para melhorar ainda mais UI, UX, navegabilidade e design do site do UFC". Thread "Aprimorar interface e navegação do jogo", branch `claude/project-thread-g4cc2b`, feita sobre a 1.71.0/103 (cbowjz bf73a14). Numeração combinada com a thread de menus e rivalidades (ela fica com 1.71.x e os códigos 103 e 104). Não testado em celular de verdade.
+
+**O que mudou para quem joga**
+- **Menu no cabeçalho** (três tracinhos no canto direito do `TopBar`, sinal `menu_pressed`, `set_menu`): aparece em toda tela de menu com a barra de baixo. Abre a tela nova `secoes` (`sections_screen.gd`), como o menu do site: a busca no topo, "Vistos por último" e todas as seções em grupos (A liga: Combate, Resultados, Cinturões, Rivalidades, Legado, História, Organizações do mundo; Sua academia ou Organização: Caixa de entrada com o número de pendências, Mundo, Temporada, Negócios, Assistente ou Transmissão; Jogo: Opções e Créditos). Antes as Opções ficavam no pé da Academia e Combate, Legado e História só pelo fim do Início, dentro do Mundo. No tablet e deitado, os grupos vão em duas colunas.
+- **Busca de atletas**: o mundo inteiro, ativos e aposentados, por nome, sobrenome, apelido, equipe ou país; sem acento e sem diferença de maiúscula ("zuk" acha Žukauskas), cada palavra tem de começar uma palavra do atleta. Ordena por onde bateu (nome vale mais que equipe ou país), ativo antes de aposentado, ranqueado antes, depois o nível; até 30. O índice é montado na primeira letra e refeito quando a semana muda.
+- **Vistos por último**: `UIManager.recent_fighters` guarda os 12 últimos atletas abertos (toda `push("fighter")`) nesta sessão; o Menu mostra 5.
+- **Barra de baixo nas páginas de leitura**: Combate, Temporada, Resultados, Legado, História e Organizações (competição) deixaram de esconder a barra de abas (`show_nav`); as telas de fluxo (proposta, plano, luta, caixa de entrada, opções) continuam sem.
+- **Cabeçalho mais folgado**: nos menus, o caixa vai só com o número (sem a moeda), ícones de 56 px e espaço de 6 entre as peças, para o título e o subtítulo ("Semana de 5 jul 2027") não cortarem com reticências.
+
+**Verificação**: `check_scripts` 375 scripts, 0 erros; `tap_count_runner` 12 toques em 6 caminhos, 0 falhas. Capturas: `tools/nav_shots_runner.gd` (Menu, busca por sobrenome, por país, sem resultado, e as páginas de leitura com a barra) em 780x1688, 1688x780 e 1600x1000 com `--tablet`, nos dois papéis.
+
+**Ficou para depois**: os avisos (passo concluído, semana nova) ainda passam por cima da barra do topo; os "vistos por último" não são guardados no save.
+
 ## Rodada 79 de 10/12/2026 — Noite de Luta 1.71.0 (versionCode 103): a interface da 1.70.0 junto com os menus rápidos e as rivalidades da 1.68.0
 
 **Pedido do dono** (10/12, 15:37 de Brasília): "Se atualize das mudanças que colega fez" e "Ja tem a 1.70.0". A 1.70.0/102 (PR 120, branch `waz28h`, rodadas 75 a 78 abaixo: interface mais perto do site, modo claro e escuro, ficha de corpo inteiro, roupas vestidas, tatuagens e pés) foi feita sobre a `main` 1.67.0 e não tinha a 1.68.0/99 da `main` (PR 119, rodada 75 da `cbowjz`: menus mais rápidos e rivalidades). As duas foram juntadas na branch `cbowjz` como **1.71.0/103**. Choque só nos números de versão e neste diário. Atenção aos nomes repetidos: a 1.68.0 da `waz28h` (código 99, só APK de teste) não é a 1.68.0 da `main`. Não testado em celular de verdade.
@@ -2819,6 +2834,7 @@ godot --headless --path . --script res://tools/save_migrate.gd -- --in=/tmp/save
 xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=events_shots_runner --out=/tmp/eventos [--part=empresario]
 godot --headless --path . --script res://tools/events_probe.gd -- --weeks=104 [--role=presidente]
 xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=ui_shots_runner --out=/tmp/ui [--part=presidente|luta] [--prefix=l_] [--tablet]   # deitado: --resolution 1688x780; tablet: 1280x800 com --tablet
+xvfb-run -a -s "-screen 0 1900x1900x24" godot --path . --resolution 780x1688 --script res://tools/design_shots.gd -- --runner=nav_shots_runner --out=/tmp/nav --in=SAVE.json [--tablet]   # Menu do cabeçalho, busca e páginas com a barra (1.72)
 xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=v123_shots_runner --out=/tmp/v123 [--orgs]   # História, carta inicial, eventos e assistente
 python3 tools/historia_build.py   # gera data/world/historia.json a partir de tools/historia/
 godot --headless --path . --script res://tools/season_probe.gd -- --years=5 [--role=presidente] [--seed=2027] [--lazy]
