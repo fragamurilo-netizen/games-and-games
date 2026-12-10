@@ -56,6 +56,13 @@ var _ll := 0.0
 var _mw := 0.0
 var _tipw := 1.0
 var _chin_len := 0.0
+# Olho (1.56): meia largura, abertura de cima e de baixo (meias larguras do rosto) e o tipo de pálpebra
+var _ew := 0.2
+var _eup := 0.085
+var _elo := 0.055
+var _mono := 0.0
+var _hood := 0.0
+var _epi := 0.0
 ## Luz de beleza (rostos femininos): refletor mais de frente e sombra projetada mais leve.
 var _soft := 0.0
 var _anat_k := 0.27
@@ -98,6 +105,12 @@ func _setup(pv: PortraitView) -> void:
 	_mw = _MW * (1.0 + maxf(0.0, float(f["smile"]) - 0.6) * 0.18)
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))
+	_ew = maxf(0.08, pv._EW)
+	_eup = clampf(pv._eye_up_u, 0.03, 0.16)
+	_elo = clampf(pv._eye_lo_u, 0.02, 0.1)
+	_mono = 1.0 if bool(f.get("monolid", false)) else 0.0
+	_hood = clampf((0.6 if bool(f.get("hooded", false)) else 0.0) + float(f.get("lid", 0.0)) + 0.6 * float(f.get("hood_outer", 0.0)), 0.0, 1.0)
+	_epi = clampf(float(f.get("epicanthic", 0.0)) + 0.5 * _mono, 0.0, 1.0)
 	_soft = pv._soft
 	# O relevo medido (crânios reais) marca bem osso e músculo, mas forte demais vira dobras
 	# atravessando as bochechas (rosto amassado), sobretudo nos rostos femininos
@@ -231,9 +244,8 @@ func _relief(u: float, v: float) -> float:
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
 	# 1.28.2: órbita mais funda (o olho boiava na pele lisa, cara de desenho); mais leve nelas
-	h -= (0.26 + 0.08 * k[0]) * (0.7 + 0.3 * _fem_k) * _g2(au - (X - 0.03), v - (E - 0.02), 0.25, 0.12)
-	h -= 0.05 * k[0] * _g2(au - (X - 0.22), v - E, 0.07, 0.06)
-	h += 0.075 * _g2(au - X, v - (E + 0.01), 0.17, 0.075)
+	# 1.56: órbita, globo e pálpebras esculpidos em volta da abertura de verdade do olho (_eye_relief)
+	h += _eye_relief(au, v)
 	# Olheira funda, bolsas
 	if k[28] > 0.0:
 		h -= 0.03 * k[28] * _g2(au - X * 0.8, v - (E + 0.16), 0.14, 0.03)
@@ -258,6 +270,55 @@ func _relief(u: float, v: float) -> float:
 	h += _nose(u, v)
 	h += _lips(u, v)
 	h += 0.7 * _fem_k * _nasolabial(au, v)
+	return h
+
+
+## Órbita, globo ocular e pálpebras (1.56), em unidades do olho: `ex` vai de -1 no canto de dentro a
+## 1 no de fora e `ey` (mesma escala) cresce para baixo, 0 no meio do olho. Numa foto de frente com a
+## luz de cima é isso que dá vida ao olhar: o arco da sobrancelha acende, logo abaixo dele a órbita
+## cai na sombra (mais funda no canto de dentro, ao lado da raiz do nariz), a pálpebra de cima
+## estufa sobre o globo até a dobra, a de baixo faz uma borda e embaixo dela vem o sulco da olheira.
+## Pálpebra única: sem dobra, mais cheia e a órbita rasa. Encapuzada: a pele da dobra desce sobre
+## a pálpebra. Antes era uma depressão larga e um calombo redondo (o olho boiava num buraco liso).
+func _eye_relief(au: float, v: float) -> float:
+	var ex := (au - _X) / _ew
+	var ey := (v - _E) * _a / _ew
+	if ey < -3.2 or ey > 2.6 or ex < -2.2 or ex > 2.4:
+		return 0.0
+	var k := _k
+	var deep := clampf(k[0], 0.2, 1.8)
+	var up := _eup / _ew
+	var lo := _elo / _ew
+	var mono := _mono
+	var fem := 1.0 - _fem_k
+	var h := 0.0
+	# Fossa da órbita (larga) e o bolso escuro no alto do canto de dentro
+	var sock := (0.15 + 0.07 * deep) * (1.0 - 0.45 * mono) * (1.0 - 0.25 * fem)
+	h -= sock * exp(-pow((ex + 0.12) / 1.45, 2.0) - pow((ey + 0.35) / 1.05, 2.0))
+	h -= (0.045 + 0.04 * deep) * (1.0 - 0.5 * mono) * exp(-pow((ex + 1.05) / 0.45, 2.0) - pow((ey + 0.6) / 0.6, 2.0))
+	# Globo e pálpebra de cima: uma cúpula da linha dos cílios até a dobra. A borda de cima da cúpula
+	# é a dobra; embaixo ela se perde na pálpebra de baixo
+	var crease := up + lerpf(0.5, 0.36, _hood) + 0.12 * mono
+	var ry_up := crease + 0.1
+	var ry_lo := lo + 0.55
+	var yy := ey + 0.04
+	var r2 := pow(ex / 1.12, 2.0) + pow(yy / (ry_up if yy < 0.0 else ry_lo), 2.0)
+	if r2 < 1.0:
+		var cap := sqrt(1.0 - r2) if yy < 0.0 and mono < 0.5 else (1.0 - r2) * (1.0 - r2 * 0.35)
+		h += (0.1 + 0.025 * mono) * cap
+	# Dobra da pálpebra: um vinco estreito ao longo da borda de cima da cúpula (some na pálpebra única)
+	var arc := ey + crease * sqrt(maxf(0.0, 1.0 - pow(ex / 1.15, 2.0)))
+	if mono < 0.5:
+		h -= (0.018 + 0.01 * deep) * (1.0 - 0.5 * _hood) * exp(-pow(arc / 0.13, 2.0)) * exp(-pow(ex / 1.05, 4.0))
+		# Encapuzada: a pele acima da dobra desce como um rolo sobre ela
+		if _hood > 0.0:
+			h += 0.03 * _hood * exp(-pow((arc + 0.2) / 0.22, 2.0)) * exp(-pow((ex - 0.2) / 1.0, 4.0))
+	# Prega do canto de dentro (epicanto): a pele cobre o canto e o vale ali fica raso
+	if _epi > 0.0:
+		h += 0.035 * _epi * exp(-pow((ex + 0.95) / 0.28, 2.0) - pow((ey + 0.05) / 0.45, 2.0))
+	# Borda da pálpebra de baixo e, logo abaixo, o sulco da olheira (mais no canto de dentro)
+	h += 0.012 * exp(-pow(ex / 0.85, 2.0) - pow((ey - lo - 0.12) / 0.16, 2.0))
+	h -= (0.016 + 0.02 * float(k[14]) + 0.02 * float(k[10])) * exp(-pow((ex + 0.3) / 0.75, 2.0) - pow((ey - lo - 0.7) / 0.28, 2.0))
 	return h
 
 

@@ -1,5 +1,69 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 66 de 10/12/2026 — EM ANDAMENTO — retratos: olhos esculpidos na luz, realismo, populações e bustos (sobre a 1.55.0; número 1.58.0 reservado)
+
+> Frente aberta, ainda sem PR. Branch `claude/project-thread-lhakn5`, feito sobre o branch da 1.53.0
+> (rodada 62, PR 107), porque a `main` ainda está na 1.38.0 e a junção 1.55.0 não tinha entrado.
+> Esta rodada é o passe de bastão: diz o que já foi feito, o que falta e como continuar. Atualizada a
+> cada etapa (commits "Retratos (em andamento)").
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços).
+- Rosto de quem já existe pode mudar de desenho (como em toda rodada de retrato), mas cada traço novo
+  sai de sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda
+  (os traços são derivados da semente, da etnia, da idade e do `look`).
+- Número da versão e `version/code` só na entrega: acima do maior já entregue (1.53.0 = 84; a junção
+  1.55.0 de outra frente pode ter subido) e `Portraits.VERSION` acima do maior das linhas (28 na 1.53.0).
+
+**Feito até agora**
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: a luz é
+  calculada uma vez por ponto da grade numa malha de vértices compartilhados (`_shared_mesh`); antes
+  cada ponto virava quatro vértices e a cobertura da barba era recalculada em todos.
+- Olhos esculpidos no relevo da luz (`FaceShade._eye_relief`, com a abertura real do olho que o
+  `PortraitView._eyes` guarda em `_eye_up_u`/`_eye_lo_u`): órbita funda embaixo do arco da
+  sobrancelha (mais no canto de dentro), pálpebra de cima estufada sobre o globo até a dobra, vinco
+  da dobra, pálpebra encapuzada descendo sobre a dobra, pálpebra única sem dobra e mais cheia, prega
+  do canto de dentro (epicanto), borda da pálpebra de baixo e sulco da olheira. Antes era um buraco
+  liso com uma bola no meio.
+- Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`),
+  com lutadores gerados de todas as nações do MMA. Serve para comparar antes e depois e para ver se
+  cada população parece com gente de lá.
+
+**Falta (nesta ordem)**
+1. Luz final do `FaceShade`: testes com a luz principal mais alta e mais de lado
+   (lx −0,4, ly −0,66, lz 0,64, wrap 0,2, sombra projetada 0,72, relevo × 1,35) deram rosto com
+   muito mais forma. Fixar os valores e tirar os ganchos de teste `FaceShade.tune`/`tv()`.
+2. Relevo do nariz (ponta redonda, asas com o vinco em volta, columela) e da boca (arco do cupido,
+   borda do lábio de cima pegando luz, lábio de baixo com a borda de baixo marcada, cantos), queixo.
+3. Menos traço desenhado: linha do lado do nariz, vinco da asa e contornos da boca mais leves quando a
+   luz por malha está ligada (o relevo já faz o trabalho); cílios e branco do olho menos "adesivo";
+   sobrancelha em fios.
+4. Cor da pele por zonas (bochecha, nariz e orelha mais quentes; sombra da barba; olheira) e brilho
+   quebrado pelos poros.
+5. Populações e variação (`FaceGen`): proporções que hoje fogem do real (ex.: nariz muito curto em
+   parte dos leste-asiáticos, filtro curto em parte dos africanos e latinos), traços médios por
+   população e mais variação dentro de cada uma.
+6. Bustos (`_fight_body`, `_bare_col`, `_clavicles`): pescoço com esternocleidomastoide, trapézio e
+   pomo de adão, clavícula, deltoide e peitoral, e sem o brilho branco de contorno nos ombros.
+7. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
+8. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
+   verificações e PR.
+
+**Como continuar**
+- Folha por população (antes/depois):
+  `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw` sem a revelação de foto).
+- Rostos grandes de perto: `tools/portrait_hd_sheet.gd` (rodada 62).
+- `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
+- Verificações de sempre (check_scripts com 0 erros, `identity_probe`, `world_sim --weeks=52`,
+  `fight_soak --n=100 --seed=7`).
+
 ## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
 
 **Objetivo** (pedido do dono): "Junte todos e continue o pr 108", "é para juntar tudo na main" e "Siga, mas deixe handoff pronto". Uma versão só com as frentes que estavam abertas, verificada e juntada na `main` pelo PR 109 (branch `claude/project-thread-7sabq1`). A continuação da luta 2D (o "Falta" da rodada 63) foi para outra frente, que parte desta main: lutas, animações, pés, chão, clinch, ground and pound, golpes, contato, sons, músicas e toques de MMA, quedas de nocaute, corpos e animações por estilo e sexo.
