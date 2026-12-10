@@ -1,5 +1,29 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 69 de 10/12/2026 — Noite de Luta 1.61.0 (versionCode 92): estilos de luta, golpes e movimentação de cada escola
+
+**Pedido do dono** (10/12): "Abrir uma frente apenas para aperfeiçoar movimentações, movimentos, golpes, estilos de luta, reprodução dos estilos. golpes de cada estilo, como luta e se comporta cada estilo" e depois "Melhorar, ampliar e caprichar". Branch `claude/project-thread-igqenv`, a partir da 1.59.0 (cbowjz e241ca2). A 1.60.0/91 é da frente "Melhorar bastante o Noite de Luta" (branch fnjukf), que mexe em câmera, sangue, replay e retratos; a divisão combinada foi: esta frente fica com `styles.json`/`styles.gd`, a escolha de golpes e o comportamento por estilo no `fight_engine.gd`, as guardas do `rig2d.gd` e, no `fight_stage_2d.gd`, só golpes, guarda, estudo e deslocamento.
+
+**Como medir**: `tools/style_dna_probe.gd` (novo). Cada arte de base luta N vezes contra lutadores do mundo e a sonda mostra a mistura de golpes, o alvo, o tempo em pé/clinch/chão, quedas e finalizações por 15 minutos, golpes dentro de combinações da escola, contragolpes, giros e como vence; `DNA` lista as marcas que cada arte tem de mostrar (o boxeador quase não chuta, o taekwondista luta com as pernas, o wrestler derruba, o jiu-jiteiro finaliza). Antes: 46 de 54 marcas. Depois: 53 ou 54 de 54 (a do caratê oscila com a semente). O que estava errado: caratê, taekwondo e capoeira tinham jab e direto como golpes mais usados; o kenpo não soltava backfist; a capoeira quase não girava (4% dos golpes, agora perto de 20%).
+
+**Motor** (`fight_engine.gd`):
+- **Combinações de academia** (`styles.json › bases › combos`, lidas por `Styles.profile`, a segunda arte entra com metade do peso): `_school_combo` escolhe (mais para quem tem QI de luta e plano de combinações), `_exchange` solta os golpes na ordem (`golpe@body` manda no corpo), o último golpe ganha abertura (a combinação existe para ele entrar) e `_school_after` emenda o que a escola emenda: `shot` (o wrestler troca de nível depois do jab ou do overhand), `clinch` (greco, judô, sumô, laamb amarram). Quem caça um adversário balançado não faz sequência de academia. O lance leva `ci` (posição na combinação) e `sc` (é da escola).
+- **Defesas que contam**: a defesa da escola agora é decidida com e sem animação. Canela que apara (`check`: muay thai, holandês, kyokushin) machuca a perna de quem chutou; a esquiva do boxeador (`slip`) abre o contragolpe de gancho ou direto; quem entra e sai (`blitz`) leva menos contragolpe e é mais difícil de derrubar de longe.
+- **Teep de parada** (`_teep_stop`, marca nova `teep`): quem tem o chute frontal da escola para a entrada de quem pressiona.
+- **Pressão**: holandês, kyokushin, wrestler e greco cortam o octógono mesmo sem plano agressivo.
+- **Três golpes novos**: `chute_gancho` (ura mawashi/huryeo chagi/gancho da capoeira), `cotovelada_descendente` (sok tong) e `palmada` (tsuppari do sumô, empurra o outro para a grade). Entraram em `STRIKES`, `POOL`, nomes, narração, `Signature`, `Persona.FLASHY` e no palco (`STRIKE`, `MOVES`, `CONTACT`, `KICKS`, `LEG_FREE`).
+- Repertório: caratê, taekwondo e capoeira chutam e giram mais, o holandês bate mais com as mãos, o tailandês chuta mais.
+- Equilíbrio conferido: `fight_soak` com KO+TKO em 31,7% e 32,2% (antes 34,2% e 32,3% nas mesmas sementes), `plan_read_probe` no mesmo desenho, portão de dez anos passou nos dois papéis. `tests/mundo_26sem.txt` regravado (o resultado das lutas mudou de propósito); sequencial e paralelo iguais.
+
+**Palco 2D**:
+- **Estudo por escola** (`_study`): havia dois ramos `"estudo"` no mesmo `match` e o segundo nunca rodava. Agora cada escola tem a sua movimentação entre os ataques: o karateca entra e sai num pulo, o taekwondista levanta a perna da frente, o boxeador mergulha, finta de ombro e faz pivô, o tailandês levanta o joelho e mede com a mão longa, o holandês anda para dentro, o capoeirista desce na ginga, o lutador de agarre troca de nível, o judoca procura a pegada.
+- **Técnica da escola no golpe** (`_school_touch`, só no que não bate, para o contato não sair do lugar): reto do boxeador com a cabeça fora da linha, chute tailandês com o braço do chute descendo e a outra mão cobrindo, teep com o tronco deitado, sumotori empurrando com o corpo, overhand mergulhado de quem vem do agarre.
+- **Combinação emendada**: golpe com `ci > 0` dura menos e sai da pose do anterior.
+- **Guardas** (`Rig2D.GUARDS`): wrestling mais baixo e de mãos baixas, greco em pé de cotovelos fechados, judô ereto com a mão da frente na gola, sambo com a mão de trás no queixo, sumô bem baixo. `tools/guard_sheet.gd` (novo) desenha as 16 lado a lado.
+- `fight_strip.gd` ganhou os casos `estudo`, `combo`, `chutes` e `golpes6`.
+
+**Não feito / próximos passos**: os bonecos ainda ficam perto demais na hora do chute (`HIT_GAP`, da frente da câmera); rasteira como queda própria da capoeira e do caratê; o perfil do lutador não mostra as combinações da casa; texto novo só em português. Nada foi testado num celular de verdade.
+
 ## Rodada 68 de 10/12/2026 — Noite de Luta 1.59.0 (versionCode 90): o APK com tudo junto
 
 **Pedido do dono** (10/12): "Manda o apk com tudo ali já". O coordenador pediu um APK só, por cima da 1.55.0 (PR 109), com os sons da 1.57.0 (PR 112) e os retratos da 1.58.0 (PR 113), e o mundo fora do octógono (1.56.0/87, rodada 65) só se estivesse pronto. Branch `claude/project-thread-cbowjz`, PR 98 para a `main` (o único PR desta versão; ele contém e substitui os PRs 109, 112 e 113, que ficaram abertos). Não testado em celular de verdade, e ninguém ouviu os sons da 1.57.0.
@@ -2293,6 +2317,8 @@ godot --headless --path . --script res://tools/check_scripts.gd
 godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente]
 godot --headless --path . --script res://tools/fight_soak.gd -- --n=300 --seed=7
 godot --headless --path . --script res://tools/style_lab.gd -- --a=wrestling --b=muay_thai --log=1   # ou --world
+godot --headless --path . --script res://tools/style_dna_probe.gd -- [--n=60] [--only=boxe,muay_thai]   # como cada arte luta e quantas marcas da escola passam
+xvfb-run -a -s "-screen 0 1900x1300x24" godot --path . --resolution 1800x1200 --script res://tools/guard_sheet.gd -- --out=/tmp/guardas.png [--fem]   # a guarda de cada escola
 xvfb-run -a -s "-screen 0 1600x1600x24" godot --path . --resolution 1400x1300 --script res://tools/face_sheet.gd -- --out=/tmp/rostos.png --nations=RUS,KAZ,GEO
 xvfb-run -a -s "-screen 0 1700x1500x24" godot --path . --resolution 1600x1300 --script res://tools/hair_sheet.gd -- --out=/tmp/cabelos.png --hs=44,82,83 [--bd=1,10] [--eth=1,4,7,3,8] [--size=260] [--fem]   # um penteado por linha, em várias peles
 xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --out=/tmp/telas [--role=presidente]
