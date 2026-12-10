@@ -465,11 +465,12 @@ static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var ppv_buys := 0
 	var ppv_k := TVDeal.ppv_k(w)
 	if ev.ppv and ppv_k > 0.0:
-		ppv_buys = int(10000.0 + 300000.0 * pow(dr / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7))
+		# A liga rival, com estrelas, come parte das compras e do patrocínio (Rival.market_k).
+		ppv_buys = int((10000.0 + 300000.0 * pow(dr / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w))
 	var ppv := ppv_buys * 64.99 * 0.5 * ppv_k
 	var tvf := TVDeal.night_fee(w, ev, dr)
 	var tv := float(tvf["fee"]) + float(tvf["bonus"])
-	var sponsors := 400000.0 * (0.5 + rep / 100.0) * TVDeal.sponsor_k(w)
+	var sponsors := 400000.0 * (0.5 + rep / 100.0) * TVDeal.sponsor_k(w) * Rival.market_k(w)
 	var purses := 0.0
 	for b: Bout in event_bouts(w, ev):
 		for p: Dictionary in [b.purse_a, b.purse_b]:

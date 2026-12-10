@@ -127,11 +127,22 @@ static func join(w: GameWorld, f: Fighter, o: String, pay: float, n: int = CONTR
 		Promotions.release(w, f, "assinou com a %s" % short_of(o))
 	f.promo.erase("decl")
 	Promotions._drop_cont_belt(w, f)
+	# Campeão da liga do jogador (presidente) que sai deixa o cinturão vago, como na liga rival.
+	if int(w.champions.get(f.division, -1)) == f.id:
+		Org.record_vacate(w, f.division, f, "foi para a %s" % name_of(o))
+		w.champions[f.division] = -1
+		Titles.promote(w, f.division)
+	if w.is_interim(f):
+		w.interim.erase(f.division)
 	f.league = {"o": o, "n": n, "s": w.week, "pay": pay, "why": why}
 	# Luta marcada fora da liga cai: agora ele só luta nela.
 	var b := w.bout(f.bout_id)
 	if b != null and b.status == "marcada" and not is_league_event(w.event(b.event_id)):
-		Career.cancel_bout(w, b, "%s assinou com a %s" % [f.display_name(), short_of(o)], f.id)
+		var bev := w.event(b.event_id)
+		if w.is_president() and bev != null and bev.tier == 2:
+			Org.cancel(w, b)
+		else:
+			Career.cancel_bout(w, b, "%s assinou com a %s" % [f.display_name(), short_of(o)], f.id)
 	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
 	Fortuna.note_contract(w, f, pay * 2.0 * float(n))
 	if not announce:
@@ -279,7 +290,7 @@ static func month(w: GameWorld) -> void:
 
 
 static func _wants(w: GameWorld, o: String, f: Fighter, initial: bool) -> float:
-	if f.retired or not f.is_pro() or signed(f) or Promotions.on_roster(w, f) or w.is_user_fighter(f):
+	if f.retired or not f.is_pro() or signed(f) or Rival.signed(f) or Promotions.on_roster(w, f) or w.is_user_fighter(f):
 		return -1.0
 	if w.is_president() and Org.eligible(w, f):
 		return -1.0
@@ -378,14 +389,15 @@ static func _offer_user(w: GameWorld, f: Fighter, o: String) -> void:
 
 
 static func _poach_president(w: GameWorld, r: RandomNumberGenerator) -> void:
-	if r.randf() > 0.25 or not Decisions.find(w, "liga", -1).is_empty():
+	# Com a liga rival do presidente (Rival) fazendo oferta, uma proposta de cada vez.
+	if r.randf() > 0.25 or not Decisions.find(w, "liga", -1).is_empty() or w.rival.has("raid"):
 		return
 	var cands: Array = []
 	for div: String in w.rankings:
 		var lst: Array = w.rankings[div]
 		for i in mini(8, lst.size()):
 			var f := w.fighter(int(lst[i]))
-			if f != null and not signed(f) and f.popularity >= 35.0 and w.age_of(f) <= 34 and w.week - int(f.league.get("ask", -99)) >= 40:
+			if f != null and not signed(f) and not Rival.signed(f) and f.popularity >= 35.0 and w.age_of(f) <= 34 and w.week - int(f.league.get("ask", -99)) >= 40:
 				cands.append(f)
 	if cands.is_empty():
 		return

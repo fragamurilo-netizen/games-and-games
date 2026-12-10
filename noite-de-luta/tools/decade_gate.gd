@@ -67,7 +67,7 @@ func _initialize() -> void:
 			var row := _sample(w, role, float(ms_year) / 1000.0 / maxf(1.0, weeks_year), methods)
 			row["ano"] = rows.size() + 1
 			rows.append(row)
-			_print_row(row, rows.size() == 1)
+			_print_row(row, rows.size() == 1, role)
 			ms_year = 0
 			weeks_year = 0
 			methods = {}
@@ -147,10 +147,13 @@ func _sample(w: GameWorld, role: String, week_ms: float, methods: Dictionary) ->
 		"dec": 100.0 * int(methods.get("dec", 0)) / maxf(1.0, n),
 		"save_kb": js.length() / 1024, "noticias": w.news.size(), "lutas_guardadas": w.bouts.size(),
 		"caixa": t.balance if t != null else 0.0, "reputacao": t.reputation if t != null else 0.0,
+		"rival_estado": ("viva" if Rival.alive(w) else ("fechou" if not w.rival.is_empty() else "-")), "rival_prestigio": Rival.pres(w),
+		"rival_caixa": float(w.rival.get("cash", 0.0)), "rival_elenco": Rival.roster(w).size(),
+		"rival_levou": int(w.rival.get("taken", 0)), "rival_segurou": int(w.rival.get("kept", 0)),
 	}
 
 
-func _print_row(r: Dictionary, header: bool) -> void:
+func _print_row(r: Dictionary, header: bool, role: String = "") -> void:
 	if header:
 		print("ano | semana | ativos  pros livres apos | fama méd p90 estrelas | nível pros top5 campeões (idade) | lutas  KO%  FIN% DEC% | save KB | caixa  rep")
 	print("%3d | %4.0f ms | %5d %5d %5d %5d | %5.1f %5.1f %4d | %5.1f %5.1f %5.1f (%4.1f) | %5d %4.0f %4.0f %4.0f | %6d | %s %4.0f" % [
@@ -158,7 +161,8 @@ func _print_row(r: Dictionary, header: bool) -> void:
 		float(r["fama_media"]), float(r["fama_p90"]), int(r["estrelas"]),
 		float(r["nivel_pros"]), float(r["nivel_top5"]), float(r["nivel_campeoes"]), float(r["idade_campeoes"]),
 		int(r["lutas"]), float(r["ko"]), float(r["fin"]), float(r["dec"]), int(r["save_kb"]),
-		Fmt.money(float(r["caixa"])), float(r["reputacao"])])
+		Fmt.money(float(r["caixa"])), float(r["reputacao"])] + (" | rival %s %.0f %s %d lut. levou %d segurou %d" % [String(r["rival_estado"]), float(r["rival_prestigio"]), Fmt.money(float(r["rival_caixa"])),
+			int(r["rival_elenco"]), int(r["rival_levou"]), int(r["rival_segurou"])] if role == "presidente" else ""))
 
 
 ## As réguas do portão. Devolve a lista do que passou do limite (vazia = passou).

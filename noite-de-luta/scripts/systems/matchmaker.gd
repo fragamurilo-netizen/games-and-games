@@ -188,6 +188,9 @@ static func book_cpu(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired or w.is_user_fighter(f) or not f.is_pro() or Leagues.signed(f):
 			continue
+		# Quem assinou com a liga rival só luta nas noites dela (Rival.book).
+		if f.promo.has("rv"):
+			continue
 		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
 			continue
@@ -218,6 +221,7 @@ static func book_cpu(w: GameWorld) -> void:
 				guard += 1
 				if not _fill_one(w, ev, tier, pools):
 					break
+	Rival.book(w)
 
 
 ## Vaga da casa: cada noite guarda uma luta para as propostas das academias de fora (a do

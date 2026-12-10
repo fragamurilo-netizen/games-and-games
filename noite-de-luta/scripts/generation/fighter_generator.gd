@@ -114,12 +114,14 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 		gap = maxf(0.0, (29.0 - age) * rng.randf_range(0.6, 2.4))
 	f.potential = clampf(level + gap + rng.randf_range(0.0, 3.0), level, 96.0)
 	Bio.roll_gift(vr, f)
-	if amateur or age <= 24:
+	if amateur or age <= 26:
 		# Talento: entre os amadores e os profissionais novos, alguns nasceram para a elite (sorteio
 		# à parte). Sem isso a elite envelhece e ninguém chega no lugar. Um em cada dez (eram 4%, e só
 		# entre os amadores): com menos, 3,5% da safra tinha potencial 85 ou mais, contra 8% a 13% das
 		# idades do mundo inicial, e o top 5 das categorias perdia 4 a 5 pontos em dez anos
-		# (tools/decade_gate.gd). Os profissionais novos do mundo inicial são a primeira leva.
+		# (tools/decade_gate.gd). Os profissionais novos do mundo inicial são a primeira leva: até
+		# 26 anos desde a 1.55.0, porque as idades reais da 1.44.0 (top 15 com 32) deixaram menos
+		# gente com 24 ou menos na elite inicial.
 		var trng := RandomNumberGenerator.new()
 		trng.seed = hash([f.id, level, "talento"])
 		var roll := trng.randf()

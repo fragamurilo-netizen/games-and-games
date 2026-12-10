@@ -159,6 +159,18 @@ func _president_turn(w: GameWorld) -> void:
 				if bool(Org.offer_bout(w, ev, champ, c, true, true, 1.25)["ok"]):
 					belts += 1
 					break
+	# Liga rival: cobre a oferta pelas estrelas grandes quando o caixa aguenta, oferece metade pelas
+	# outras e deixa ir quando não dá.
+	var rf := Rival.raid_fighter(w)
+	if rf != null:
+		var bonus := float(Rival.raid(w)["bonus"])
+		var cash := w.user_team().balance
+		if cash >= bonus * 3.0 and (w.rank_of(rf) == 0 or rf.popularity >= 70.0):
+			Rival.answer(w, "cobrir")
+		elif cash >= bonus:
+			Rival.answer(w, "metade")
+		else:
+			Rival.answer(w, "deixar")
 	for inc: Dictionary in FightWeek.pending(w):
 		if String(inc["kind"]) == "lesao":
 			var done := false

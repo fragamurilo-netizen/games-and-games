@@ -137,6 +137,8 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 		return "dwcs"
 	if Leagues.is_league_event(ev):
 		return ev.kind
+	if ev.kind == "rival":
+		return "rival"
 	if ev.tier == 1:
 		return circuit_of_nation(ev.nation)
 	return "reg"
@@ -168,6 +170,14 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		k = "reg"
 		out["key"] = "reg"
 		out["league"] = ev.kind
+	if k == "rival":
+		# A liga rival do presidente (Rival): preto e dourado, escudo.
+		out["name"] = Rival.name(w)
+		out["logo"] = Rival.short(w).to_upper()
+		out["c1"] = Color("#C9A227")
+		out["c2"] = Color("#101216")
+		out["shape"] = "escudo"
+		return out
 	if k == "reg":
 		var series := _series(ev)
 		var mk := series_mark(series)
@@ -248,6 +258,8 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		return {"desde": int(od["desde"]), "sede": String(od["sede"]), "lema": String(od["lema"])}
 	if PROFILE.has(k):
 		return PROFILE[k]
+	if k == "rival":
+		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Miami", "lema": "Bolsas maiores"}
 	if k == "reg":
 		# As promoções de cada país (ver `national_promos` em mma.json).
 		var series := _series(ev)

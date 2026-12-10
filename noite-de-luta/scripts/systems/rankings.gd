@@ -50,7 +50,8 @@ static func rebuild(w: GameWorld) -> void:
 	# O elenco do UFC vem antes no ranking: quem tem contrato está na frente da fila de fora.
 	var roster := Promotions.ready(w)
 	for f: Fighter in w.fighters.values():
-		if f.retired or not f.is_pro():
+		# Quem está na liga rival sai do ranking até o contrato acabar (Rival).
+		if f.retired or not f.is_pro() or f.promo.has("rv"):
 			continue
 		if int(w.champions.get(f.division, -1)) == f.id:
 			continue
