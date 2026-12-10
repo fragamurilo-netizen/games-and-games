@@ -138,8 +138,7 @@ func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	card.add_child(head)
 	var t := UIKit.label(ev.name, "Title")
 	t.uppercase = true
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	card.add_child(t)
+	card.add_child(UIKit.fit_font(t, 28))
 	card.add_child(UIKit.label("%s · %s · %s" % [GameWorld.fight_date_text(b.week), ev.city, Matchmaker.division_short(b.division)], "Small"))
 	card.add_child(UIKit.gap(4))
 	card.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 210))
@@ -186,8 +185,7 @@ func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, le
 	if ev != null:
 		var en := UIKit.label(ev.name, "Section")
 		en.uppercase = true
-		en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		card.add_child(en)
+		card.add_child(UIKit.fit_font(en, 22))
 	var info := UIKit.label("%s · %s" % [GameWorld.fight_date_text(best.week, false), ev.city if ev != null else ""], "Small")
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(info)

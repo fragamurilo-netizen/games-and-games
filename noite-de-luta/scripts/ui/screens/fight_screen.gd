@@ -631,8 +631,9 @@ func _fill_shouts() -> void:
 		var on := _shout_on(sh)
 		var b := UIKit.chip(String(sh[1]), on, null, func(): _shout(sh))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 56
-		b.add_theme_font_size_override(&"font_size", 17)
+		# Grito do corner na hora certa pede alvo grande e letra que se lê de relance (era 56 e 17).
+		b.custom_minimum_size.y = UITokens.H_BUTTON_SM
+		b.add_theme_font_size_override(&"font_size", 20)
 		_shout_row.add_child(b)
 
 

@@ -1,6 +1,10 @@
 class_name TopBar
 extends PanelContainer
 ## Barra superior: voltar, selo da equipe, título e saldo. Montada em código.
+## Desde a 1.67 é sempre preta, como o cabeçalho do site de uma liga grande: nos menus é uma faixa
+## preta (tema escuro e as cores ON_INK/INK_* de UIColors; desde a 1.68 também nos menus do modo
+## escuro, com um filete grafite embaixo); nas telas de noite fica transparente sobre o fundo da
+## noite, como antes.
 
 signal back_pressed
 signal mail_pressed
@@ -16,12 +20,17 @@ var _money_box: PanelContainer
 var _coin: TextureRect
 var _cash := 0.0
 var _cash_team := -1
+## Tela de noite à vista (luta, gala, abertura): a barra fica transparente sobre a arena. Nos menus,
+## claros ou escuros, ela é a faixa preta.
+var night := false
 
 const TITLE_MAX := 34
 const TITLE_MIN := 24
 
 
 func _ready() -> void:
+	# Letra clara e ícones brancos em qualquer tela: a barra usa o tema escuro.
+	theme = Autoloads.dark_theme()
 	var row := UIKit.hbox(12)
 	add_child(row)
 	back_btn = Button.new()
@@ -46,6 +55,10 @@ func _ready() -> void:
 	title_lbl = UIKit.label("Noite de Luta", "Screen")
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_size_override(&"font_size", TITLE_MAX)
+	# A letra de cartaz dos menus (Saira mais comprimida que a do tema escuro): o nome inteiro cabe.
+	var menus_theme := ThemeDB.get_project_theme()
+	if menus_theme != null and menus_theme.has_font(&"font", &"Screen"):
+		title_lbl.add_theme_font_override(&"font", menus_theme.get_font(&"font", &"Screen"))
 	title_lbl.resized.connect(_fit_title)
 	titles.add_child(title_lbl)
 	subtitle_lbl = UIKit.label("", "Small")
@@ -88,6 +101,8 @@ func _ready() -> void:
 	money_lbl = UIKit.label("", "Stat")
 	money_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	money_lbl.add_theme_font_size_override(&"font_size", 23)
+	if menus_theme != null and menus_theme.has_font(&"font", &"Stat"):
+		money_lbl.add_theme_font_override(&"font", menus_theme.get_font(&"font", &"Stat"))
 	mr.add_child(money_lbl)
 	_money_box.add_child(mr)
 	row.add_child(_money_box)
@@ -102,25 +117,17 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> 
 	subtitle_lbl.visible = subtitle != ""
 	badge.visible = team != null and not show_back
 	_money_box.visible = team != null
-	# A cápsula do caixa acompanha a paleta da tela (claro nos menus, escuro na luta).
-	var mb := _money_box.get_theme_stylebox(&"panel") as StyleBoxFlat
-	if mb != null:
-		mb.bg_color = UIColors.SURFACE_2 if UIColors.light else UIColors.SURFACE_3
-		mb.border_color = UIColors.LINE
-		mb.set_border_width_all(1 if UIColors.light else 0)
-		mb.set_corner_radius_all(0 if UIColors.light else UITokens.CUT_SM + 2)
-	if _coin != null:
-		_coin.modulate = UIColors.GOLD
+	_paint()
 	if team != null:
 		badge.team = team
-		var base := UIColors.TEXT if team.balance >= 0 else UIColors.RED
+		var base := UIColors.ON_INK if team.balance >= 0 else UIColors.INK_LOSS
 		money_lbl.add_theme_color_override(&"font_color", base)
 		# O saldo mudou com a barra à vista (mesma equipe): o número conta até o valor novo e
 		# pisca verde ou vermelho. Entrar dinheiro tem som; sair, não.
 		if _cash_team == team.id and absf(team.balance - _cash) >= 1.0 and is_visible_in_tree() and Anim.on():
 			var up := team.balance > _cash
 			Anim.count(money_lbl, _cash, team.balance, func(v: float) -> String: return Fmt.money(v), 0.6)
-			Anim.flash(money_lbl, UIColors.GREEN if up else UIColors.RED, base, 1.0)
+			Anim.flash(money_lbl, UIColors.INK_GAIN if up else UIColors.INK_LOSS, base, 1.0)
 			if up:
 				DashKit.later(0.25, "cash", -11.0)
 		else:
@@ -129,6 +136,35 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> 
 		_cash_team = team.id
 	else:
 		_cash_team = -1
+
+
+## Faixa preta nos menus (claros e escuros); transparente sobre a arena nas telas de noite. A
+## cápsula do caixa, a moeda e a bolinha do envelope acompanham.
+func _paint() -> void:
+	var menus := not night
+	if menus:
+		var bar := StyleBoxFlat.new()
+		bar.bg_color = UIColors.INK
+		bar.content_margin_left = UITokens.GUTTER
+		bar.content_margin_right = UITokens.GUTTER
+		bar.content_margin_top = 8
+		bar.content_margin_bottom = 8
+		if not UIColors.light:
+			# No modo escuro o papel também é quase preto: um filete grafite separa a barra.
+			bar.border_color = UIColors.INK_LINE
+			bar.border_width_bottom = 1
+		add_theme_stylebox_override(&"panel", bar)
+	else:
+		remove_theme_stylebox_override(&"panel")
+	var mb := _money_box.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if mb != null:
+		mb.bg_color = UIColors.INK_2 if menus else UIColors.SURFACE_3
+		mb.border_color = UIColors.INK_LINE
+		mb.set_border_width_all(1 if menus else 0)
+		mb.set_corner_radius_all(0 if menus else UITokens.CUT_SM + 2)
+	if _coin != null:
+		_coin.modulate = UIColors.INK_ACCENT
+	_mail_badge.ring = UIColors.INK if menus else UIColors.BG
 
 
 ## Título longo no celular: a letra encolhe até 24 px antes de cortar com reticências.
@@ -159,6 +195,12 @@ class CountBadge extends Control:
 			if v != count:
 				count = v
 				queue_redraw()
+	## Contorno da bolinha: a cor da barra por trás dela (preta nos menus).
+	var ring := UIColors.INK:
+		set(v):
+			if v != ring:
+				ring = v
+				queue_redraw()
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -174,8 +216,8 @@ class CountBadge extends Control:
 		var w := maxf(24.0, tw + 12.0)
 		var r := Rect2(size.x - w - 2.0, 4.0, w, 24.0)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = UIColors.RED
-		sb.border_color = UIColors.BG
+		sb.bg_color = UIColors.L_RED
+		sb.border_color = ring
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(6)
 		sb.corner_detail = 1

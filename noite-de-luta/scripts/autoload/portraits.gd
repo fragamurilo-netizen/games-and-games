@@ -9,7 +9,7 @@ extends Node
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 34
+const VERSION := 35
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -74,6 +74,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Cabeças e retratos montados em outra thread fora desta fila: encerrar antes de fechar.
+	BodyView.drain()
+	PortraitView.drain_async()
 	_exit = true
 	for t: Thread in _threads:
 		_sem.post()

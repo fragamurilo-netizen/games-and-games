@@ -137,6 +137,8 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	if dark:
 		node.theme = dark_theme()
 		node.set_meta(&"dark", true)
+	if real in DARK_SCREENS:
+		node.set_meta(&"night", true)
 	node.setup(params)
 	return node
 
@@ -368,6 +370,12 @@ func _set_palette(dark: bool) -> void:
 
 func is_dark(screen: Node) -> bool:
 	return screen != null and screen.has_meta(&"dark")
+
+
+## Tela de noite (luta, gala, abertura, transmissão): fundo de arena e barra de cima transparente.
+## Os menus no modo escuro são escuros mas não são noite: fundo chapado e barra preta.
+func is_night(screen: Node) -> bool:
+	return screen != null and screen.has_meta(&"night")
 
 
 ## Troca de aparência (Opções): remonta todas as telas no modo novo e volta para as Opções.
@@ -687,15 +695,15 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	_toast_live = p
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if UIColors.light:
-		var sb := (p.get_theme_stylebox(&"panel", &"Toast") as StyleBoxFlat)
-		if sb != null:
-			sb = sb.duplicate()
-			sb.border_color = Color("#22C55E") if good else (Color("#FF3B3B") if bad else UIColors.ACCENT)
-			p.add_theme_stylebox_override(&"panel", sb)
+	# A mesma faixa grafite nos dois modos: a régua da esquerda diz se foi bom, ruim ou só aviso.
+	var sb := (p.get_theme_stylebox(&"panel", &"Toast") as StyleBoxFlat)
+	if sb != null:
+		sb = sb.duplicate()
+		sb.border_color = Color("#22C55E") if good else (Color("#FF3B3B") if bad else UIColors.L_RED)
+		p.add_theme_stylebox_override(&"panel", sb)
 	var row := UIKit.hbox(14)
 	var ic_name := "check" if good else ("cross" if bad else "info")
-	var ic_col := (Color("#22C55E") if good else (Color("#FF5A5A") if bad else Color.WHITE)) if UIColors.light else (color if color != UIColors.TEXT else UIColors.ACCENT)
+	var ic_col := Color("#22C55E") if good else (Color("#FF5A5A") if bad else Color.WHITE)
 	var ic := UIKit.icon_rect(ic_name, 30, ic_col)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(ic)

@@ -410,7 +410,10 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
 	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	stage.draw.connect(func(): _poster_fields(stage, ca, cb))
+	# O fundo para onde os campos escurecem sai agora: dentro de uma faixa preta (UIKit.ink_card) é a
+	# noite; na hora de desenhar a paleta já voltou para a dos menus.
+	var night := UIColors.BG
+	stage.draw.connect(func(): _poster_fields(stage, ca, cb, night))
 	if px >= 200:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
@@ -481,9 +484,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.horizontal_alignment = al
-		n.clip_text = true
-		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(n)
+		# Sobrenome comprido ("Vasconcelos Leite") encolhe a letra antes de cortar.
+		v.add_child(UIKit.fit_font(n, 22 if px >= 126 else 20))
 		var fl := UIKit.hbox(6)
 		fl.alignment = BoxContainer.ALIGNMENT_BEGIN if i == 0 else BoxContainer.ALIGNMENT_END
 		var fg := UIKit.flag(f.nation, 28)
@@ -502,11 +504,10 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 
 
 ## Fundo do cartaz: o campo de cada corner, cortado em diagonal no meio, escurecendo para baixo.
-static func _poster_fields(c: Control, ca: Color, cb: Color) -> void:
+static func _poster_fields(c: Control, ca: Color, cb: Color, dark: Color) -> void:
 	var sz := c.size
 	var mid := sz.x * 0.5
 	var k := sz.y * 0.16
-	var dark := UIColors.BG
 	var a_top := ca.lerp(dark, 0.1)
 	var a_bot := ca.lerp(dark, 0.72)
 	var b_top := cb.lerp(dark, 0.1)

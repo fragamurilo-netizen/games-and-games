@@ -168,10 +168,22 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
   IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação
   `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas para o que pesa na tela
-  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate), cantos retos, títulos em
-  Saira bem comprimida e pesada, em maiúsculas. As telas de noite (luta, gala, menu inicial, noite
-  do presidente) ficam no escuro com o mesmo vermelho: `UIManager.DARK_SCREENS` troca a paleta
-  (`UIColors.set_dark`) e põe `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
+  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o topo da ficha do atleta,
+  o campeão do ranking), cantos retos, títulos em Saira bem comprimida e pesada, em maiúsculas.
+  Desde a 1.67.0 o topo (`TopBar`) e a barra de abas (`BottomNav`) são pretos nos menus claros, como
+  o cabeçalho do site, e o vermelho cheio fica só para a ação principal da tela (o botão do rodapé):
+  botão de ação dentro de cartão é preto (`InkButton`; `InboxKit.card_style` troca o
+  `PrimaryButton` das pendências). Texto sobre o preto usa `UIColors.ON_INK*`/`INK_*`. Nome que
+  pode ser comprido (atleta, evento) passa por `UIKit.fit_font`, que encolhe a letra antes de cortar
+  com reticências. Desde a 1.68.0 o modo escuro dos menus (opção Aparência) segue o mesmo jeito:
+  fundo preto chapado, barras pretas, cinzas neutros, `InkButton` em chapa branca com letra preta;
+  o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
+  noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
+  pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
+  (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). As telas de noite (luta,
+  gala, menu inicial, noite do presidente) ficam no escuro com o mesmo vermelho:
+  `UIManager.DARK_SCREENS` troca a paleta (`UIColors.set_dark`) e põe
+  `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
   (nunca `D_*` solto em menu claro). Tema: `tools/build_theme.gd` gera os dois `.tres`. Nada de
   cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista

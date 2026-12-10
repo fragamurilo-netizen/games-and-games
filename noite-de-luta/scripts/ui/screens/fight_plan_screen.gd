@@ -44,8 +44,7 @@ func refresh() -> void:
 		top.add_child(head)
 		var en := UIKit.label(ev.name, "Big")
 		en.uppercase = true
-		en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		top.add_child(en)
+		top.add_child(UIKit.fit_font(en, 32))
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
 		top.add_child(UIKit.gap(4))
 		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))

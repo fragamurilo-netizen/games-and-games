@@ -84,7 +84,7 @@ func _reality_card(w: GameWorld) -> Control:
 	match st:
 		"escolha":
 			card.add_child(UIKit.label("Escolha a dupla de técnicos até %s. Sem escolha, vai a primeira." % GameWorld.week_text(int(s["until"])), "Small", true))
-			card.add_child(UIKit.button("Escolher os técnicos", "PrimaryButton", func(): RealitySheet.open(w, refresh)))
+			card.add_child(UIKit.button("Escolher os técnicos", "InkButton", func(): RealitySheet.open(w, refresh)))
 		"casa", "final":
 			var ca := w.fighter(int(s["c"][0]))
 			var cb := w.fighter(int(s["c"][1]))

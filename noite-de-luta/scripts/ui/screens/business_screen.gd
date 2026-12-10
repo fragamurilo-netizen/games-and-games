@@ -77,7 +77,7 @@ func _sponsor(w: GameWorld) -> Control:
 		var oo := o
 		var v := UIKit.vbox(UITokens.S1)
 		v.add_child(_brand(o, true))
-		v.add_child(UIKit.button("Fechar com a marca", "PrimaryButton", func():
+		v.add_child(UIKit.button("Fechar com a marca", "InkButton", func():
 			Business.accept_offer(w, oo)
 			_done("", "Patrocínio fechado.")))
 		card.add_child(v)
@@ -137,7 +137,7 @@ func _classes(w: GameWorld, t: Team) -> Control:
 				Business.close_class(w, key)
 				_done("")))
 		else:
-			h.add_child(UIKit.button(I18n.tc("turma", "Abrir"), "PrimaryButton", func(): _done(Business.open_class(w, key), "Turma aberta.")))
+			h.add_child(UIKit.button(I18n.tc("turma", "Abrir"), "InkButton", func(): _done(Business.open_class(w, key), "Turma aberta.")))
 		card.add_child(h)
 	return UIKit.card_panel(card)
 
@@ -150,7 +150,7 @@ func _store(w: GameWorld) -> Control:
 	if l + 1 < Business.STORE.size():
 		var nxt := String((Business.STORE[l + 1] as Array)[0])
 		card.add_child(UIKit.label("%s: cerca de +%s/sem" % [nxt, Fmt.money(Business.store_income(w, l + 1))], "Small"))
-		card.add_child(UIKit.button("Abrir por %s" % Fmt.money(Business.store_next_cost(w)), "PrimaryButton", func(): _done(Business.upgrade_store(w), "Loja aberta.")))
+		card.add_child(UIKit.button("Abrir por %s" % Fmt.money(Business.store_next_cost(w)), "InkButton", func(): _done(Business.upgrade_store(w), "Loja aberta.")))
 	return UIKit.card_panel(card)
 
 
@@ -179,7 +179,7 @@ func _seminars(w: GameWorld) -> Control:
 			v.add_child(UIKit.label(why, "Muted", true))
 		h.add_child(v)
 		if why == "":
-			h.add_child(UIKit.button("Marcar", "PrimaryButton", func():
+			h.add_child(UIKit.button("Marcar", "InkButton", func():
 				var res := Business.seminar(w, ff)
 				_done("", String(res["text"]))))
 		card.add_child(h)
