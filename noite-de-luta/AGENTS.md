@@ -113,6 +113,9 @@ Conforme a área:
   `-- --semanas=104` para dois anos de presidente depois da posse). Mexeu na carreira nova de
   presidente (`Org.new_career`)? Veja se `RoleSwap.accept` precisa do mesmo passo. Capturas:
   `swap_shots_runner`.
+- Liga rival do presidente (`Rival`): `tools/rival_test.gd` é o teste rápido (roda na Action). Mexeu
+  na economia do presidente ou nas ofertas? Rode o `decade_gate --role=presidente` (a linha de cada
+  ano mostra a rival). Capturas: `rival_shots_runner`.
 - Cenários (`Scenarios`): `tools/scenario_test.gd` é o teste rápido (roda na Action);
   `tools/scenario_probe.gd -- --id=<id> --from=N --seeds=K` joga até o prazo e diz se a meta saiu.
   Uma semente por processo para rodar em paralelo. Mexeu na economia, no ranking ou no matchmaker?

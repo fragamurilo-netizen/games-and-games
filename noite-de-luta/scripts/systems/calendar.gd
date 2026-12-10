@@ -17,6 +17,7 @@ static func ensure_events(w: GameWorld) -> void:
 			_lgc(w, wk)
 		if Promotions.dwcs_week(w, wk):
 			Promotions.dwcs_event(w, wk)
+		Rival.make_event(w, wk)
 		_continental(w, wk)
 		for i in 3:
 			_regional(w, wk, i == 0)

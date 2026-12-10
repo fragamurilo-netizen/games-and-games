@@ -393,6 +393,13 @@ static func _president(w: GameWorld) -> Array:
 		out.append(_c("tv:%d" % int(w.tv.get("until", 0)), "tv", String(TVDeal.partner_of(w).get("name", "TV")),
 			"Contrato de TV: %s na mesa" % Fmt.plural(w.tv_offers.size(), "proposta", "propostas"),
 			"O contrato atual termina em %s. Sem decisão, ele renova por seis meses pagando menos." % Fmt.plural(left, "semana", "semanas"), [], "tv", {}, 90 if left <= 2 else 72))
+	# Liga rival: a oferta a uma estrela, com prazo (sem resposta, ela vai).
+	var rf := Rival.raid_fighter(w)
+	if rf != null:
+		var rr := Rival.raid(w)
+		out.append(_c("rival:%d:%d" % [rf.id, int(rr["w0"])], "contrato", Rival.name(w), "A %s quer levar %s" % [Rival.short(w), rf.short_name()],
+			"Ofereceu %s de luvas. Responda até %s; sem resposta, %s vai." % [Fmt.money(float(rr["bonus"])), GameWorld.week_text(int(rr["until"])), "ela" if rf.is_female() else "ele"],
+			[rf.id], "rival", {}, 92))
 	for ev: FightEvent in Org.upcoming_events(w):
 		if ev == night or ev.done:
 			continue
