@@ -155,6 +155,11 @@ var _px := 64
 var _key := 0
 var _tex: Texture2D
 var _asked := false
+## A textura na tela é a do tamanho pedido (sem isso é a de outro tamanho, posta no lugar enquanto a
+## certa fica pronta, ou nenhuma).
+var _real := false
+## Duração do surgimento quando o retrato chega depois da silhueta (some a silhueta por cima).
+const FADE := 0.16
 
 
 static func _prepare() -> void:
@@ -202,18 +207,24 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	if _asked and _tex == null:
+	if _asked and not _real:
 		Portraits.release(_key, self)
 	_asked = false
 
 
 func _ask() -> void:
-	if _asked and _tex == null:
+	if _asked and not _real:
 		Portraits.release(_key, self)
 	_asked = true
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
-	_key = Portraits.want(_spec, int(_px * zoom) if cutout else _px, self)
+	var px := int(_px * zoom) if cutout else _px
+	_key = Portraits.want(_spec, px, self)
 	_tex = Portraits.texture(_key)
+	_real = _tex != null
+	if _tex == null:
+		# O mesmo rosto em outro tamanho, se estiver na memória (veio de uma lista ou da ficha):
+		# aparece já, e o do tamanho certo troca por cima quando ficar pronto.
+		_tex = Portraits.stand_in(_spec, px)
 	_pick_material()
 	queue_redraw()
 
@@ -226,9 +237,62 @@ func _retry() -> void:
 
 
 func _on_texture(tex: Texture2D) -> void:
+	var was_empty := _tex == null
+	_tex = tex
+	_real = true
+	_pick_material()
+	queue_redraw()
+	if was_empty and is_visible_in_tree():
+		_reveal()
+
+
+## O desenho de uma versão anterior do jogo (do disco), enquanto o novo é montado.
+func _on_stand_in(tex: Texture2D) -> void:
+	if _real:
+		return
+	var was_empty := _tex == null
 	_tex = tex
 	_pick_material()
 	queue_redraw()
+	if was_empty and is_visible_in_tree():
+		_reveal()
+
+
+## O retrato chega por cima da silhueta num esmaecer curto, em vez de pular de uma vez.
+func _reveal() -> void:
+	var tw := create_tween()
+	if cutout:
+		self_modulate.a = 0.0
+		tw.tween_property(self, ^"self_modulate:a", 1.0, FADE)
+		return
+	var veil := Veil.new()
+	veil.tone = tone
+	veil.flip = flip
+	veil.material = _mat_empty
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(veil)
+	move_child(veil, 0)
+	tw.tween_property(veil, ^"modulate:a", 0.0, FADE)
+	tw.tween_callback(veil.queue_free)
+
+
+## A silhueta de espera desenhada por cima durante o surgimento (mesmo quadro e mesmo tom).
+class Veil extends Control:
+	var tone := Color(0, 0, 0, 0)
+	var flip := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var s := minf(size.x, size.y)
+		if s <= 2.0:
+			return
+		var r := Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s))
+		if flip:
+			r = Rect2(r.position, Vector2(-s, s))
+		var base := tone if tone.a > 0.0 else UIColors.PORTRAIT
+		draw_texture_rect(Portrait._blank, r, false, Color(base.r, base.g, base.b, 1.0))
 
 
 func _draw() -> void:
