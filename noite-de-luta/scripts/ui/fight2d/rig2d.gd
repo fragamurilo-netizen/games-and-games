@@ -146,6 +146,8 @@ var hold := {"nl": 0.0, "fl": 0.0}
 var swing := {"nl": 0.0, "fl": 0.0}
 var _free_w := {"nl": 0.0, "fl": 0.0}
 var _fstep := {"nl": {}, "fl": {}}
+## Passos que pousaram desde a última leitura (o palco toca o arrasto do pé na lona).
+var steps_landed := 0
 var _frest := 0.0
 var _fbase := 0.0
 var _fbase_ok := false
@@ -640,6 +642,8 @@ func step_feet(dt: float) -> void:
 			feet[sd] = lerpf(float(stp["from"]), to, t * t * (3.0 - 2.0 * t))
 			feet_up[sd] = sin(t * PI) * float(stp["h"])
 			if t >= 1.0:
+				if float(stp["h"]) > 0.1:
+					steps_landed += 1
 				_fstep[sd] = {}
 				feet_up[sd] = 0.0
 			else:
