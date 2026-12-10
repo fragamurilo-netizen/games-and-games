@@ -410,6 +410,15 @@ var rigs: Array = []
 ## e o árbitro abraça, 5 ajoelhado segurando a costela, 6 sentado segurando a perna) e há quanto
 ## tempo acabou.
 var _ko_kind := 0
+## Queda do nocaute com peso: quem caiu (-1 = ninguém), a pose em que estava quando apagou e se
+## o corpo já bateu na lona (o som sai no instante do impacto, não por tempo fixo).
+var _fall_i := -1
+var _fall_from: Dictionary = {}
+var _fall_hit := false
+## Onde estavam os pés quando apagou: o corpo tomba girando sobre eles (a mola giraria pelo quadril
+## e os pés escorregariam para a frente) e o quanto o corpo andou com isso.
+var _fall_ax := 0.0
+var _fall_x := 0.0
 ## Cena do fim que o motor mandou: golpes que ainda entram antes de o árbitro chegar, se quem
 ## venceu já sai andando e como a finalização acabou ("tap" bateu, "sleep" apagou, "break" lesão).
 var _follow := 0
@@ -984,6 +993,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_between = false
 			_medical_side = -1
 			_ended = false
+			_fall_i = -1
 			_replayed = false
 			_cx = 0.0
 			_plum = -1
@@ -1128,8 +1138,12 @@ func _start(b: Dictionary) -> void:
 				_shake = 1.2
 				_flash = 1.0
 				_crowd_react("explode", 0.0)
-				if _ko_kind not in [4]:
-					_sound_later(0.5 if _ko_kind != 5 and _ko_kind != 6 else 0.35, "queda_ko", -4.0, "lona")
+				if _ko_kind not in [4] and int(b["side"]) >= 0:
+					_fall_i = 1 - int(b["side"])
+					_fall_from = (rigs[_fall_i] as Rig2D).pose.duplicate()
+					_fall_hit = false
+					_fall_ax = _feet_x(rigs[_fall_i])
+					_fall_x = float(_fall_from.get("x", 0.0))
 			elif _method == "FIN":
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
@@ -1226,6 +1240,10 @@ func _process(delta: float) -> void:
 	_time += dt
 	if _ended:
 		_end_t += dt
+		if _fall_i >= 0 and not _fall_hit and _end_t >= _fall_impact():
+			_fall_hit = true
+			_sound("queda_ko", -4.0 if _ko_kind != 2 else -6.0, "lona")
+			_shake = maxf(_shake, 0.5)
 		_tick_announce(dt)
 		_tick_follow()
 	var speed := time_scale * (1.0 + 0.22 * float(_queue.size()))
@@ -1709,6 +1727,7 @@ func _animate_ref(dt: float) -> void:
 	var half := absf(r1.px - r0.px) * 0.5
 	var off := (half + 3.8) * (1.0 if mid < 0.0 else -1.0)
 	var pos := String(st.get("pos", "solto"))
+	var ref_face := 0.0
 	var p := _relaxed(ref)
 	p.merge({"na_s": 22.0, "na_e": 44.0, "fa_s": 16.0, "fa_e": 50.0, "crouch": 0.14, "torso": 9.0}, true)
 	var tx := mid + off
@@ -1731,10 +1750,11 @@ func _animate_ref(dt: float) -> void:
 	elif _ended and _winner >= 0:
 		var wr: Rig2D = rigs[_winner]
 		var lr: Rig2D = rigs[1 - _winner]
-		if type == "fim" and pa < 0.7 and _method in ["KO", "TKO", "FIN"]:
-			# Entra correndo e abraça/protege quem perdeu.
-			tx = lr.px + (wr.px - lr.px) * 0.25
-			p.merge({"crouch": 0.5, "torso": 45.0, "na_s": 110.0 + 35.0 * sin(_time * 14.0), "na_e": 20.0, "fa_s": 95.0 - 35.0 * sin(_time * 14.0), "fa_e": 25.0}, true)
+		if _method in ["KO", "TKO", "FIN"] and _end_t < 4.0:
+			var st2 := _ref_stop(wr, lr)
+			tx = float(st2[0])
+			p = st2[1]
+			ref_face = float(st2[2])
 		else:
 			# Mão do vencedor para o alto.
 			tx = wr.px - signf(wr.px - lr.px + 0.001) * 1.3
@@ -1788,10 +1808,12 @@ func _animate_ref(dt: float) -> void:
 		tx = mid + signf(off) * 3.0
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
 	var dirt := signf(mid - ref.px)
+	if ref_face != 0.0:
+		dirt = ref_face
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
 		var inspected := 0 if _intro_p() < 0.22 else 1
 		dirt = signf((rigs[inspected] as Rig2D).px - ref.px)
-	if _ended and _winner >= 0 and not (type == "fim" and pa < 0.7):
+	if _ended and _winner >= 0 and ref_face == 0.0:
 		dirt = signf((rigs[_winner] as Rig2D).px - ref.px)
 		if _ann > 0.0:
 			dirt = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]) + 0.001)
@@ -1810,6 +1832,43 @@ func _animate_ref(dt: float) -> void:
 		var who := {"T": ref, "B": rigs[inspected]}
 		SubScenes.apply_grab(who, ["T", "na", "B", "na_wr", 0.0, 0.0, 1.0], 1.0, weight)
 		SubScenes.apply_grab(who, ["T", "fa", "B", "chest", 0.0, 0.0, 1.0], 1.0, weight)
+
+
+## O árbitro para a luta como na TV: entra com passo largo, uma mão no peito de quem venceu e a
+## outra cobrindo quem caiu; com o nocaute no chão, ajoelha ao lado de quem caiu e põe a mão nele;
+## no nocaute técnico em pé, abraça. Devolve [onde fica, pose, para onde olha].
+func _ref_stop(wr: Rig2D, lr: Rig2D) -> Array:
+	var side := signf(wr.px - lr.px + 0.001)
+	var p := _relaxed(ref)
+	var t := _end_t
+	# Onde o corpo de quem caiu está de verdade (deitado, o peito fica longe do ponto dos pés).
+	var jl := lr.joints(0.0, 0.0, 1.0)
+	var chest := ((jl["neck"] as Vector2).x + (jl["hip"] as Vector2).x) * 0.5
+	var between := lerpf(chest, wr.px, 0.5)
+	if _method == "TKO" and _ko_kind == 4:
+		# Abraça quem não responde, de frente para ele, entre os dois.
+		var hug := smoothstep(0.15, 0.6, t)
+		p.merge({"crouch": 0.18, "torso": 12.0 * hug, "head": 8.0, "na_s": lerpf(40.0, 96.0, hug), "na_e": lerpf(30.0, 74.0, hug),
+			"fa_s": lerpf(30.0, 88.0, hug), "fa_e": lerpf(30.0, 80.0, hug)}, true)
+		return [lr.px + side * 1.05, p, -side]
+	var in_t := 0.5 if _method != "FIN" else 0.3
+	if t < in_t:
+		# Entra: tronco à frente, os braços já subindo (sem abrir os braços como asas).
+		var k := smoothstep(0.0, in_t, t)
+		p.merge({"crouch": 0.16, "torso": 14.0, "head": 4.0, "na_s": lerpf(30.0, 80.0, k), "na_e": lerpf(40.0, 12.0, k), "fa_s": lerpf(20.0, -20.0, k), "fa_e": 16.0}, true)
+		return [between, p, side]
+	var kneel_at := 0.95
+	if t < kneel_at:
+		# Entre os dois: a mão de perto no peito de quem venceu, a outra para trás, sobre quem caiu.
+		var push := sin(minf(1.0, (t - in_t) * 3.0) * PI) * 6.0
+		p.merge({"crouch": 0.2, "torso": 8.0 + push * 0.5, "head": 2.0, "na_s": 74.0, "na_e": 22.0 + push, "fa_s": 8.0, "fa_e": 30.0}, true)
+		return [between, p, side]
+	# Ajoelha ao lado de quem caiu, de frente para ele, a mão no peito; a outra no joelho.
+	var down := smoothstep(kneel_at + 0.2, kneel_at + 0.7, t)
+	p.merge({"crouch": lerpf(0.2, 1.0, down), "torso": lerpf(8.0, 34.0, down), "head": lerpf(2.0, 22.0, down),
+		"na_s": lerpf(74.0, 64.0, down), "na_e": lerpf(22.0, 34.0, down), "fa_s": lerpf(8.0, 20.0, down), "fa_e": lerpf(12.0, 70.0, down),
+		"nl_h": 34.0 * down, "nl_k": 64.0 * down, "fl_h": -28.0 * down, "fl_k": 84.0 * down}, true)
+	return [chest + side * 0.5, p, -side]
 
 
 func _animate(dt: float) -> void:
@@ -1853,6 +1912,10 @@ func _animate(dt: float) -> void:
 				# No chão a virada é um corte: o corpo já aparece do outro lado.
 				r.px = float(pxs[i])
 			r.reset_feet()
+		elif _falling(i):
+			# Queda com peso: a pose é a da queda, sem mola (a mola tira o peso do corpo).
+			r.pose = _ko_fall(_fall_from, poses[i], _end_t)
+			_pv[i] = {}
 		else:
 			_spring(i, poses[i], dt, fast)
 		# No chão, a perna que ainda está longe de onde a posição pede está passando para o outro
@@ -1877,6 +1940,14 @@ func _animate(dt: float) -> void:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
 		r.step_feet(dt)
+		if _falling(i) and _end_t < _fall_impact():
+			# Gira sobre os pés: o quadril vai para trás (ou para a frente) e os pés ficam onde estavam.
+			var x0 := float(_fall_from.get("x", 0.0))
+			r.pose["x"] = x0
+			r.pose["x"] = x0 + 0.6 * (_fall_ax - _feet_x(r)) * r.dir
+			_fall_x = float(r.pose["x"])
+		elif _falling(i):
+			r.pose["x"] = _fall_x
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 	_apply_ik(dt)
 
@@ -3046,6 +3117,132 @@ func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int
 					_add(bot, {"head": -13.0, "na_s": 14.0, "fa_s": -10.0}, env)
 
 
+const FALL_SETTLE := 0.9
+
+
+func _falling(i: int) -> bool:
+	return i == _fall_i and _ended and _end_t < _fall_impact() + FALL_SETTLE
+
+
+## Meio dos dois tornozelos, em unidades do palco.
+func _feet_x(r: Rig2D) -> float:
+	var j := r.joints(0.0, 0.0, 1.0)
+	return ((j["nl_an"] as Vector2).x + (j["fl_an"] as Vector2).x) * 0.5
+
+
+## Quando o corpo bate na lona, contado do lance "fim": o apagão duro cai como uma árvore, o de
+## costas e o de cara dobram os joelhos antes, e quem desaba senta primeiro e deita depois.
+func _fall_impact() -> float:
+	match _ko_kind:
+		3:
+			return 0.46
+		1:
+			return 0.58
+		2:
+			return 0.86
+		5, 6:
+			return 0.5
+	return 0.62
+
+
+## A queda do nocaute com gravidade, de `from` (como estava quando apagou) até `lying` (a pose
+## no chão de `_celebrate`). Os joelhos cedem, o tronco gira cada vez mais rápido, o corpo bate,
+## a cabeça quica e os braços, soltos, chegam por último.
+func _ko_fall(from: Dictionary, lying: Dictionary, t: float) -> Dictionary:
+	var hit := _fall_impact()
+	var p := from.duplicate()
+	for k: String in Rig2D.KEYS:
+		if not p.has(k):
+			p[k] = float(lying.get(k, 0.0))
+	var kind := _ko_kind
+	# Quanto tempo os joelhos levam para ceder antes de o tronco tombar.
+	var buckle := {3: 0.06, 1: 0.2, 2: 0.0, 5: 0.0, 6: 0.0}.get(kind, 0.22) as float
+	var arms := ["na_s", "na_e", "fa_s", "fa_e"]
+	var legs := ["nl_h", "nl_k", "fl_h", "fl_k"]
+	if kind in [5, 6]:
+		# Costela ou perna: dobra e cai sentado/ajoelhado, sem girar o corpo.
+		var u := clampf(t / hit, 0.0, 1.0)
+		u = u * u
+		var q := Rig2D.blend(from, lying, u)
+		q["sit"] = float(lying.get("sit", 0.0)) if u > 0.7 else float(from.get("sit", 0.0))
+		return q
+	if kind == 2:
+		# Desaba: os joelhos somem e o quadril bate na lona (0,36 s), depois tomba para trás.
+		var seat := 0.36
+		if t < seat:
+			var u2 := t / seat
+			u2 = u2 * u2
+			p["crouch"] = lerpf(float(from.get("crouch", 0.0)), 1.0, u2)
+			p["nl_k"] = lerpf(float(from.get("nl_k", 0.0)), 120.0, u2)
+			p["fl_k"] = lerpf(float(from.get("fl_k", 0.0)), 110.0, u2)
+			p["nl_h"] = lerpf(float(from.get("nl_h", 0.0)), 70.0, u2)
+			p["fl_h"] = lerpf(float(from.get("fl_h", 0.0)), 55.0, u2)
+			p["head"] = lerpf(float(from.get("head", 0.0)), 24.0, u2)
+			p["torso"] = lerpf(float(from.get("torso", 0.0)), 14.0, u2)
+			for a: String in arms:
+				p[a] = lerpf(float(from.get(a, 0.0)), 12.0 if a.ends_with("_s") else 18.0, u2)
+			return p
+		var u3 := clampf((t - seat) / (hit - seat), 0.0, 1.0)
+		var sat := {"sit": 1.0, "crouch": 0.0, "rot": 22.0, "torso": 14.0, "head": 24.0, "na_s": 12.0, "na_e": 18.0, "fa_s": 12.0, "fa_e": 18.0,
+			"nl_h": 62.0, "nl_k": 105.0, "fl_h": 48.0, "fl_k": 90.0, "x": 0.0, "y": 0.0}
+		var q2 := Rig2D.blend(sat, lying, u3 * u3)
+		q2["sit"] = 1.0
+		_fall_bounce(q2, lying, t - hit)
+		return q2
+	if t < buckle:
+		# Os joelhos cedem e os braços caem: a guarda some antes do corpo.
+		var b := smoothstep(0.0, buckle, t)
+		p["crouch"] = lerpf(float(from.get("crouch", 0.0)), 0.3, b)
+		p["nl_k"] = lerpf(float(from.get("nl_k", 0.0)), 32.0, b)
+		p["fl_k"] = lerpf(float(from.get("fl_k", 0.0)), 28.0, b)
+		p["head"] = lerpf(float(from.get("head", 0.0)), 20.0 if kind == 1 else -16.0, b)
+		for a: String in arms:
+			p[a] = lerpf(float(from.get(a, 0.0)), 6.0 if a.ends_with("_s") else 14.0, b)
+		return p
+	# Tomba: o giro acelera (queda livre) até a lona.
+	var top := p.duplicate()
+	top["crouch"] = 0.3 if kind != 3 else float(from.get("crouch", 0.0))
+	top["nl_k"] = 32.0 if kind != 3 else float(from.get("nl_k", 0.0))
+	top["fl_k"] = 28.0 if kind != 3 else float(from.get("fl_k", 0.0))
+	top["head"] = 20.0 if kind == 1 else -16.0
+	for a: String in arms:
+		top[a] = 6.0 if a.ends_with("_s") else 14.0
+	var u4 := clampf((t - buckle) / (hit - buckle), 0.0, 1.0)
+	var g := u4 * u4
+	var q3 := Rig2D.blend(top, lying, g)
+	q3["sit"] = 1.0 if absf(float(q3["rot"])) > 76.0 else 0.0
+	q3["crouch"] = lerpf(float(top["crouch"]), 0.0, g)
+	# Os braços ficam para trás do corpo que cai (o ar segura) e chegam depois da batida.
+	for a: String in arms:
+		q3[a] = lerpf(float(top[a]), float(lying.get(a, 0.0)), clampf(g * 0.6, 0.0, 1.0))
+	if kind == 3 and u4 > 0.2:
+		# Apagão duro: o braço de perto trava no ar já na queda (resposta de esgrima).
+		q3["na_s"] = lerpf(float(q3["na_s"]), float(lying.get("na_s", 84.0)), smoothstep(0.2, 0.8, u4))
+	_fall_bounce(q3, lying, t - hit)
+	return q3
+
+
+## Depois da batida: o corpo assenta com um repique pequeno, a cabeça quica duas vezes e os braços
+## soltos caem na lona.
+func _fall_bounce(q: Dictionary, lying: Dictionary, after: float) -> void:
+	if after < 0.0:
+		return
+	var e := exp(-7.0 * after)
+	var osc := sin(after * 26.0) * e
+	var rot_l := float(lying.get("rot", 0.0))
+	q["rot"] = rot_l - signf(rot_l) * 5.0 * osc
+	q["head"] = float(lying.get("head", 0.0)) - signf(rot_l) * 16.0 * absf(sin(after * 19.0)) * exp(-6.0 * after)
+	q["y"] = 0.05 * absf(osc)
+	var land := smoothstep(0.0, 0.32, after)
+	for a: String in ["na_s", "na_e", "fa_s", "fa_e"]:
+		var want := float(lying.get(a, 0.0))
+		q[a] = lerpf(float(q.get(a, want)), want, land) + 7.0 * sin(after * 20.0 + float(a.length())) * exp(-8.0 * after) * land
+	for k: String in ["nl_h", "nl_k", "fl_h", "fl_k", "torso"]:
+		q[k] = float(lying.get(k, 0.0))
+	q["sit"] = 1.0
+	q["crouch"] = 0.0
+
+
 ## Fim de luta: o vencedor comemora (no nocaute o outro fica no chão); no anúncio os dois vão
 ## para o centro.
 func _end_pose(s: Dictionary) -> Array:
@@ -3236,6 +3433,9 @@ func _celebrate(s: Dictionary) -> Array:
 		else:
 			poses[l] = _relaxed(rigs[l])
 			(poses[l] as Dictionary).merge({"head": 28.0, "torso": 14.0, "na_s": 20.0}, true)
+	if _fall_i == l and _winner >= 0 and _method in ["KO", "TKO"]:
+		# Fica deitado onde caiu (a queda girou sobre os pés).
+		(poses[l] as Dictionary)["x"] = _fall_x
 	var pxs := [0.0, 0.0]
 	var c := _cx
 	if _method == "TKO" and _ko_kind == 4:

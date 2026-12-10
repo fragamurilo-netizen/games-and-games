@@ -136,6 +136,15 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 2.1}),
 			_b("fim", 0, S, {"m": "KO", "ko": "apaga", "walk": true}),
 		],
+		# 1.57.0: a queda com peso de cada jeito de cair (de costas e desabando).
+		"ko_costas": [
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.9, "dist": 2}),
+			_b("fim", 0, S, {"m": "KO", "ko": "costas"}),
+		],
+		"ko_desaba": [
+			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.9, "dist": 2}),
+			_b("fim", 0, S, {"m": "KO", "ko": "desaba"}),
+		],
 		"tkope": [
 			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "rock": [0.0, 0.7], "dist": 2}),
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.8, "rock": [0.0, 0.75], "dist": 2}),
