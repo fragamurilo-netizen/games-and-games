@@ -102,7 +102,11 @@ Conforme a área:
   `outfit` próprio e sorteio à parte (nunca o `_rng` do palco nem o da carreira). Ring girl:
   `Rig2D.ring_girl`, `tools/ring_girl_sheet.gd` (folha) e `fight_strip.gd --case=intervalo`.
   Locutor fictício (Dario Valença, `ANN_*` no `FightStage2D`, nunca um locutor real) e técnicos
-  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo".
+  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo". O repórter da
+  entrevista no octógono (`CageInterview`, nome inventado e rosto fixos por organização) e a
+  comitiva do walkout (`Walkout`) seguem a mesma regra; a noite de cada lutador (música, entrada,
+  gesto no canto, microfone, frase) sai de `Signature.night`, num sorteio próprio por lutador.
+  Capturas da noite da luta: `tools/walkout_shots_runner.gd` (caminhada, `--rito`, `--fim`, `--ficha`).
 - Corpo da luta 2D de perto: `tools/fight_body_sheet.gd -- --out=... [--fem] [--head] [--seed=N]`.
   Cabelo (tufos do crespo, mechas do liso, pontas, brilho, linha esfumada, fios do cabelo solto)
   sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
