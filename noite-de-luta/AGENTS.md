@@ -61,7 +61,13 @@ A Action `verificar-noite-de-luta.yml` roda isso tudo em cada PR e em cada push 
 - **Impressão digital do mundo** (`tools/world_fingerprint.gd`, referência em
   `tests/mundo_26sem.txt`): 26 semanas com a semente 2027 resumidas num código. Mudou de propósito
   o resultado da simulação? Rode com `--write` e junte o arquivo ao PR. Na Action, diferença é só
-  aviso.
+  aviso. A Action também roda com `--sequencial` e `--paralelo` e reprova se os dois códigos
+  saírem diferentes: as lutas da semana correm juntas (`Career._run_week_fights`), então o motor
+  não pode ler nada do mundo depois do `setup` nem escrever fora dele, e tudo o que entra numa
+  luta tem de estar em `Career.fight_inputs`.
+- **Tempo da semana**: `tools/perf_probe.gd -- --weeks=52 [--role=presidente]` mostra a virada de
+  semana por parte (a Action põe as 26 semanas no resumo). Mexeu em algo que roda para os mil
+  lutadores toda semana? Compare antes e depois.
 
 Conforme a área:
 - Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;

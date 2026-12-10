@@ -2,7 +2,9 @@ extends SceneTree
 ## Impressão digital do mundo: cria a carreira de teste (semente 2027), avança N semanas aceitando as
 ## ofertas e resume campeões, resultados e sorteio num código. Se o código mudar, a mudança mexeu no
 ## resultado da simulação (de propósito ou não). Compara com tests/mundo_26sem.txt.
-## godot --headless --path . --script res://tools/world_fingerprint.gd -- [--weeks=26] [--write]
+## godot --headless --path . --script res://tools/world_fingerprint.gd -- [--weeks=26] [--write] [--sequencial|--paralelo]
+## --sequencial desliga as lutas em paralelo e --paralelo liga mesmo com poucos núcleos: o código
+## tem de sair igual nos dois (ver Career.parallel_fights).
 
 const REF := "res://tests/mundo_26sem.txt"
 
@@ -15,6 +17,10 @@ func _initialize() -> void:
 			weeks = int(a.substr(8))
 		elif a == "--write":
 			write = true
+		elif a == "--sequencial":
+			Career.parallel_fights = false
+		elif a == "--paralelo":
+			Career.parallel_fights = true
 	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
 	var y := w.year()
 	var m := w.month()

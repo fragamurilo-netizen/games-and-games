@@ -743,16 +743,10 @@ static func _streak(w: GameWorld) -> Variant:
 			continue
 		if f.fights() < 6:
 			continue
-		# A série conta as lutas de antes do jogo também (o cartel guardado em PastFights)
-		var all: Array = PastFights.of(w, f) + f.history
-		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("week", 0)) < int(b.get("week", 0)))
-		var n := 0
-		for i in range(all.size() - 1, -1, -1):
-			var res := String((all[i] as Dictionary).get("res", ""))
-			if res == "V":
-				n += 1
-			elif res in ["D", "E"]:
-				break
+		# A série conta as lutas de antes do jogo também: `Fighter.streak` já vem do cartel todo
+		# (LeaguePast/History) e o ranking atualiza a cada luta. Remontar o cartel de cada um com
+		# PastFights custava perto de 700 ms nesta edição.
+		var n := maxi(0, f.streak)
 		var unbeaten := int(f.record["l"]) == 0
 		var score := n + (4 if unbeaten else 0)
 		if n >= 6 and score > best_n:
