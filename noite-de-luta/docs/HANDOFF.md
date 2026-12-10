@@ -1,5 +1,22 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 78 de 10/12/2026 — Noite de Luta 1.70.0 (versionCode 102): tatuagens de verdade e pés no boneco de corpo inteiro
+
+**Pedido do dono** (10/12, com dois recortes da 1.69.0: o tronco de um pesado tatuado e os pés de vários bonecos): "Corrigir essas tatuagens e pés". No recorte, a manga do braço era um quadrado quadriculado colado no ombro, as asas do peito pareciam uma costura e os pés pareciam cascos. Mesmo branch e PR 120. Não testado em celular de verdade.
+
+**O que mudou para quem joga** (boneco de frente da ficha, do Físico e do editor de visual)
+- **Tatuagens inteiras** (`BodyView._ink_pieces`, `_torso_ink`, `_arm_ink`, `_neck_ink`, `_ink_draw`, `_ink_ribbon`; sai o `_tattoos`): o boneco de frente usava só o contorno das peças (`InkArt.outlines`, feito para o boneco da luta), sem preenchimento e num retângulo reto. Agora desenha as mesmas peças do retrato, com preenchimento, traço com pressão, tinta que escurece a pele (multiplica, como no retrato) e o desbotado da idade. Cada peça é dobrada no corpo: a manga e o ombro dão a volta no braço (somem na beira de trás, acompanham a largura do braço e param no ombro e acima do cotovelo), o peito e o esterno curvam no tronco, a clavícula vai inclinada e o pescoço contorna o pescoço. A tatuagem é desenhada antes das luvas, do calção e da cabeça.
+- **Asas do peito** (`InkArt._wings`, também no retrato e no boneco da luta): eram a borda e penas de traço fino penduradas nela. Agora cada asa sobe do esterno até o ombro com três camadas de penas preenchidas (longas na ponta, médias por toda a asa e as curtas em escama junto à borda), com contorno e haste; onde as penas se cobrem a tinta escurece. Como o retrato mudou, o `Portraits.VERSION` foi para 35 (os retratos guardados são montados de novo).
+- **Pés** (`BodyView._foot` e `_toe`, refeitos): eram uma pilha de bolinhas (tornozelo, peito do pé, antepé e dedos) que lia como casco. Agora é uma peça só do tornozelo até a base dos dedos, abrindo para baixo e um pouco virada para fora, com a luz de cima no peito do pé e as beiradas escuras, e os cinco dedos curtos na frente (em escorço), encostados, o dedão maior do lado de dentro e os outros diminuindo para fora, com sulcos e unhas; embaixo, a sombra no chão.
+- **Faixa clara no tornozelo**: as últimas fileiras do quadro da perna na textura de detalhe saíram claras no cozimento e viravam uma faixa clara cortada reto logo acima do pé; `_limb_mesh` não lê mais essas fileiras na perna (`v` até 0,94).
+- `tools/body_sheet.gd` ganhou `--tt=N` (tatuagem em todos, como `look.tt`) e `--seed=N` (outros lutadores).
+
+**Verificação**: `check_scripts` 370 scripts, 0 erros; contagem de toques 12 em 6 caminhos, 0 falhas (sai sozinha em 21 s); espaços, plano e troca de papel passam; folhas de corpo (eles M57 a M120 com e sem tatuagem em todos, elas F52 a F66), folha de tatuagens do retrato (`tools/ink_sheet.gd`) e capturas da ficha (claro e escuro) e do editor de visual sem erro de script. Antes e depois em `imagens/1.70.0/` (tatuagens de perto, pés e corpo inteiro).
+
+**Falha intermitente vista na verificação automática** (não é deste branch): na 1.69.0 (`b0cc255`), o teste de compatibilidade do save `1.55.0-presidente-26sem` caiu uma vez com sinal 11 dentro de `FightEngine._strike`, nas lutas da semana corridas em paralelo (`Career._run_week_fights`, `WorkerThreadPool`). Rodando o mesmo teste 8 vezes aqui (4 núcleos, lutas em paralelo ligadas), passou todas. O motor da luta e as lutas em paralelo vêm da `main` (desde a 1.39.0) e não mudaram aqui. Se voltar a aparecer, o primeiro suspeito é algo compartilhado entre motores sendo escrito durante a luta.
+
+**Como continuar.** Próxima versão com `version/code` 103 ou mais e `Portraits.VERSION` 36 se o retrato mudar.
+
 ## Rodada 77 de 10/12/2026 — Noite de Luta 1.69.0 (versionCode 101): o calção e as luvas vestem o corpo, junto com a main 1.67.0
 
 **Pedido do dono** (10/12, sobre a ficha da 1.68.0, com o recorte do calção e das luvas): "pode arrumar as roupas em cima e não no corpo?". Entendido como: o calção e as luvas pareciam colados por cima do corpo, e deviam parecer vestidos. Mesmo branch e PR 120; a versão subiu para dar para saber qual APK está no celular. Não testado em celular de verdade.

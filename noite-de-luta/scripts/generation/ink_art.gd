@@ -415,51 +415,77 @@ static func _blackletter(o: Array, r: RandomNumberGenerator, asp: float) -> void
 
 ## Asas abertas de penas em três fileiras; no meio uma cruz, um coração, um relógio, nada ou a águia.
 static func _wings(o: Array, r: RandomNumberGenerator, asp: float, center: int) -> void:
+	# 1.70: asa cheia, em preto e cinza, como as asas de peito de estúdio. Cada asa sobe do esterno
+	# até a ponta, no ombro, e as penas pendem dela em três camadas: as longas (primárias) atrás,
+	# abrindo em leque na metade de fora, as médias (secundárias) por toda a asa e as curtas, em
+	# escama, junto à borda de cima. Pena é preenchida, com contorno e haste; onde as camadas se
+	# cobrem a tinta soma e escurece. Antes era só a borda e penas de traço fino pendurados nela:
+	# no peito lia como uma costura.
 	var span := minf(asp * 0.95, 3.6)
+	var top := _spline(PackedVector2Array([Vector2(0.2, 0.05), Vector2(span * 0.28, -0.42), Vector2(span * 0.62, -0.8), Vector2(span, -0.88)]), 14)
+	var at := func(u: float) -> Vector2:
+		return top[clampi(int(round(u * (top.size() - 1))), 0, top.size() - 1)]
+	var feather := func(base: Vector2, d: Vector2, ln: float, wd: float) -> PackedVector2Array:
+		var n := Vector2(-d.y, d.x)
+		return _spline(PackedVector2Array([base - n * wd * 0.45, base + d * ln * 0.3 - n * wd * 0.55, base + d * ln * 0.78 - n * wd * 0.34, base + d * ln,
+			base + d * ln * 0.78 + n * wd * 0.34, base + d * ln * 0.3 + n * wd * 0.55, base + n * wd * 0.45]), 3, true)
 	for sgn: float in [-1.0, 1.0]:
 		var f := func(v: Vector2) -> Vector2:
 			return Vector2(v.x * sgn, v.y)
-		var top := _spline(PackedVector2Array([Vector2(0.22, 0.0), Vector2(span * 0.35, -0.72), Vector2(span * 0.75, -0.92), Vector2(span, -0.7)]), 12)
-		# Penas primárias: longas, abrindo em leque para fora e para baixo
+		var put := func(pts: PackedVector2Array, a: float, line: float) -> void:
+			var q := PackedVector2Array()
+			for v in pts:
+				q.append(f.call(v))
+			_fl(o, q, a)
+			_st(o, _closed(q), line, false)
+		# Primárias: da metade de fora até a ponta, longas, em leque para fora e para baixo.
 		var np := 8
 		for i in np:
-			var u := 0.25 + 0.75 * float(i) / (np - 1)
-			var b := top[clampi(int(u * (top.size() - 1)), 0, top.size() - 1)] + Vector2(0, 0.42)
-			var th := lerpf(1.75, 0.35, u)
+			var k := float(i) / (np - 1)
+			var u := lerpf(0.42, 1.0, k)
+			var th := lerpf(1.42, 0.5, k) + r.randf_range(-0.03, 0.03)
 			var d := Vector2(cos(th), sin(th))
-			var ln := lerpf(0.45, 0.85, u)
-			var nn := Vector2(-d.y, d.x)
-			var fe := _spline(PackedVector2Array([b - nn * 0.07, b + d * ln * 0.6 - nn * 0.09, b + d * ln, b + d * ln * 0.6 + nn * 0.08, b + nn * 0.07]), 4)
-			var q := PackedVector2Array()
-			for v in fe:
-				q.append(f.call(v))
-			_st(o, q, 0.024, false)
-			_st(o, PackedVector2Array([f.call(b + d * 0.05), f.call(b + d * ln * 0.85)]), 0.012)
-			_bl(o, f.call(b + d * ln * 0.3 + nn * 0.03), Vector2(0.06, 0.06) + Vector2(0.04, 0.04) * u, 0.32)
-		# Três fileiras de penas curtas em escama, da borda de cima para baixo
-		for row in 3:
-			var line := PackedVector2Array()
-			for v in top:
-				line.append(v + Vector2(0, 0.1 + 0.15 * row))
-			var cnt := 7 + row * 2
+			var b: Vector2 = at.call(u) + Vector2(0, 0.26)
+			var ln := lerpf(1.2, 1.55, k) * (1.0 - 0.25 * k * k)
+			put.call(feather.call(b, d, ln, 0.42), 0.48, 0.022)
+			_st(o, PackedVector2Array([f.call(b + d * 0.08), f.call(b + d * ln * 0.88)]), 0.012)
+		# Secundárias: a asa toda, médias, quase retas para baixo, encostadas umas nas outras.
+		var ns := 12
+		for i in ns:
+			var k := float(i) / (ns - 1)
+			var u := lerpf(0.04, 0.8, k)
+			var th := lerpf(1.62, 1.15, k) + r.randf_range(-0.03, 0.03)
+			var d := Vector2(cos(th), sin(th))
+			var b: Vector2 = at.call(u) + Vector2(0, 0.14)
+			var ln := lerpf(0.8, 1.05, k)
+			put.call(feather.call(b, d, ln, 0.4), 0.4, 0.02)
+			_st(o, PackedVector2Array([f.call(b + d * 0.06), f.call(b + d * ln * 0.85)]), 0.01)
+		# O braço da asa, sombreado: a faixa entre a borda de cima e as penas.
+		var band := PackedVector2Array()
+		for v in top:
+			band.append(f.call(v + Vector2(0, 0.02)))
+		for j in range(top.size() - 1, -1, -1):
+			band.append(f.call(top[j] + Vector2(0, 0.34 - 0.1 * float(j) / (top.size() - 1))))
+		_fl(o, band, 0.32)
+		# Coberteiras: escamas junto à borda de cima, duas fileiras.
+		for row in 2:
+			var cnt := 10 - row * 2
 			for i in cnt:
-				var u0 := float(i) / cnt
-				var u1 := float(i + 1) / cnt
-				var A := line[int(u0 * (line.size() - 1))]
-				var B := line[int(u1 * (line.size() - 1))]
-				var m := (A + B) * 0.5
-				var rad := A.distance_to(B) * 0.55
-				var ang := (B - A).angle()
-				var arc := PackedVector2Array()
-				for k in 9:
-					var t := ang + PI * float(k) / 8.0
-					arc.append(f.call(m + Vector2(cos(t), sin(t)) * Vector2(rad, rad * 1.15)))
-				_st(o, arc, 0.02, false)
-				_bl(o, f.call(m + Vector2(0, rad * 0.2)), Vector2(rad * 0.8, rad * 0.5), 0.28)
+				var u := (float(i) + 0.5) / cnt * (0.96 - 0.12 * row)
+				var c: Vector2 = at.call(u) + Vector2(0, 0.08 + 0.14 * row)
+				var rad := 0.13 - 0.02 * row
+				var sc := PackedVector2Array()
+				for k in 11:
+					var t := PI * 0.05 + PI * 0.9 * float(k) / 10.0
+					sc.append(c + Vector2(cos(t) * rad, sin(t) * rad * 1.25))
+				sc.append(c + Vector2(-rad * 0.95, -rad * 0.2))
+				sc.append(c + Vector2(rad * 0.95, -rad * 0.2))
+				put.call(sc, 0.3, 0.018)
+		# A borda de cima, grossa, por cima de tudo.
 		var tq := PackedVector2Array()
 		for v in top:
 			tq.append(f.call(v))
-		_st(o, tq, 0.05)
+		_st(o, tq, 0.06)
 	match center:
 		0:
 			_cross(o, r, false, Vector2(0, -0.05), 0.55)
