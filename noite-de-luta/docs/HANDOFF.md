@@ -1,6 +1,64 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-<<<<<<< HEAD
+## Rodada 66 de 10/12/2026 — Noite de Luta 1.58.0 (versionCode 89): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos com anatomia
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto". Começado no branch
+`claude/project-thread-lhakn5` sobre a 1.53.0 e terminado no `claude/project-thread-5zv32w`, sobre a
+1.55.0 (PR 109): os dois commits da frente entraram por cherry-pick (conflito só neste diário).
+Número dado pelo coordenador: 1.58.0/89 (1.56.0/87 é o mundo fora do octógono, rodada 65; 1.57.0/88
+os sons, rodada 67). `Portraits.VERSION` 30. Só retrato: `face_shade`, `portrait_view`, `face_gen`.
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços). Save não muda (os traços saem da
+  semente, da etnia, da idade e do `look`); os retratos de quem já existe mudam de desenho.
+
+**Feito**
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande): malha de vértices compartilhados
+  (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- Olhos esculpidos no relevo (`FaceShade._eye_relief`, com a abertura real do olho que o
+  `PortraitView._eyes` guarda): órbita funda embaixo do arco, pálpebra estufada sobre o globo até a
+  dobra, vinco da dobra, pálpebra encapuzada, pálpebra única, epicanto, borda de baixo e olheira.
+- Luz final: principal mais alta e mais de lado (`KEY` −0,4/−0,6/0,7, `WRAP` 0,26, `CAST` 0,68,
+  `AMB` 0,27, `FACE_RELIEF` 1,3), só nos homens: nas mulheres a luz alta endurecia o rosto, então
+  elas ficam com a luz de antes (`KEY_FEM`, wrap 0,32, sombra 0,62, relevo 1,05). Os ganchos de teste
+  `FaceShade.tune`/`tv()` saíram.
+- Relevo do nariz (ponta redonda dos domos, columela, vinco em volta da asa), da boca (crista da
+  borda do lábio de cima com o arco do cupido, degrau embaixo do lábio de baixo) e almofada do queixo.
+- Menos traço desenhado com a luz por malha: lado do nariz, vinco da asa, ponta e contorno do lábio
+  mais leves; sobrancelha de perto com o miolo mais leve e 1,5x mais fios por cima.
+- Pele: fundo de sangue em todo mundo (nariz, maçãs e queixo mais quentes, menos na pele escura) e
+  brilho da pele quebrado pelos poros (ruído no especular).
+- Populações: `FaceGen._population_tails` no fim do `features`. Os sorteios em cadeia jogavam ~10%
+  dos narizes no piso (0,22, cara de bebê) e o filtro de 0,17 a 0,36. Agora os extremos são puxados
+  de leve (tanh) para a mediana de cada etnia (`ETH_NOSE_MED`, `ETH_PHIL_MED`): nariz de ±25% para
+  ±12%, filtro de ±33% para ±15%; o meio não muda. Sonda: `tools/face_proportion_probe.gd`.
+- Bustos: o brilho claro de contorno nos ombros caiu de 0,72 para 0,34; esternocleidomastoide mais
+  marcado (0,095 → 0,14) com a garganta funda entre os dois; vinco do trapézio no pescoço; bola do
+  deltoide com luz em cima e sombra embaixo; clavículas mais marcadas.
+- Ferramenta `tools/portrait_eth_sheet.gd` (uma fileira por população, 22 etnias).
+
+**Verificação.** `check_scripts` 348 scripts, 0 erros; `fight_soak` 60 lutas; `world_sim` 52 semanas como
+empresário e como presidente; `identity_probe`; `world_fingerprint`; os dois saves da 1.23.1 abrem,
+avançam e regravam. Folhas antes/depois (1.55.0 × 1.58.0) por população, homens e mulheres, em
+`imagens/1.58.0/` dos arquivos do projeto. APK `NoiteDeLuta-1.58.0.apk` (código 89) assinado com a chave
+de teste estável (SHA-256 9315de2c...), instala por cima da 1.55.0. Nada testado em celular de verdade.
+
+**Falta (para o colega)**
+1. Variação dentro de cada população: hoje vem dos eixos de `_individuality`; faltam traços médios
+   próprios por população nas etnias 0 a 12 (as tabelas `ETH_*` novas só valem da 13 em diante).
+2. Bustos: peitoral e serrátil nos pesos leves e secos; pescoço das mulheres.
+3. `_beard_mesh` ainda custa ~150 ms no retrato grande.
+4. Teste em celular de verdade (retrato pequeno das listas com a luz nova).
+
+**Como continuar**
+- Folha por população: `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8`, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw`, `--time`).
+- Rostos grandes: `tools/portrait_hd_sheet.gd`. `FaceShade.debug = 1` desenha só a luz em cinza.
+
 ## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
 
 **Objetivo** (pedido do dono): "Junte todos e continue o pr 108", "é para juntar tudo na main" e "Siga, mas deixe handoff pronto". Uma versão só com as frentes que estavam abertas, verificada e juntada na `main` pelo PR 109 (branch `claude/project-thread-7sabq1`). A continuação da luta 2D (o "Falta" da rodada 63) foi para outra frente, que parte desta main: lutas, animações, pés, chão, clinch, ground and pound, golpes, contato, sons, músicas e toques de MMA, quedas de nocaute, corpos e animações por estilo e sexo.
@@ -28,7 +86,6 @@
 4. Testar num celular de verdade: o APK sai da Action `apk-noite-de-luta.yml` quando a versão muda na main (Release `noite-de-luta-v1.55.0`).
 
 **Como continuar.** Partir da `main` (1.55.0/86). Próxima versão: 1.56.0 com `version/code` 87 ou mais (acima do maior já entregue) e `Portraits.VERSION` acima de 29 se o retrato mudar. Antes de abrir o PR, rodar os passos da Action `verificar-noite-de-luta` (lista no topo do arquivo dela) e, se mexer em mundo, mercado, evolução ou motor, o `decade_gate` nos dois papéis (uns 7 minutos cada). Mudou o resultado do mundo de propósito? `world_fingerprint.gd -- --write`.
-=======
 ## Rodada 67 de 10/12/2026 — Noite de Luta 1.57.0 (versionCode 88; começou como 1.56.0/87 na branch lu0b78): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
 
 **Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, feito sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`); quando a 1.55.0 (que junta todos os PRs) entrar na `main`, juntar a `main` aqui. Número 1.56.0/87 escolhido por esta frente (1.53.0 = 84, 1.54.0 = 85, 1.55.0 deve ser 86): confirmar com o coordenador ao juntar. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.56.0.yml`. Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
@@ -68,7 +125,6 @@ python3 tools/gera_sons_mma.py [--so=luta|torcida|ui]   # imprime duração, pic
 python3 tools/gera_musica.py [--so=tema|noite|entrada|vinhetas]
 godot --headless --path . --import       # gera os .import dos arquivos novos
 ```
->>>>>>> origin/claude/project-thread-lu0b78
 
 ## Rodada 63 de 10/12/2026 — continuação da 1.52.0 (mesmo PR 108, branch `claude/project-thread-izdnr3`): pés de verdade, sprawl e clinch sem corpos fundidos
 

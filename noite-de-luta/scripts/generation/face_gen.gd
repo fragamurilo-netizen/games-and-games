@@ -1727,7 +1727,36 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 		_fem_finish(f)
 	VisualIdentity.apply(f, seed_value, age, look)
 	_morphology(f, seed_value, look)
+	_population_tails(f)
 	return f
+
+
+## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
+## medidas com `tools/face_proportion_probe.gd` na 1.58 (homens, 400 rostos por etnia).
+const ETH_NOSE_MED: Array[float] = [0.295, 0.295, 0.299, 0.299, 0.293, 0.297, 0.29, 0.289, 0.288, 0.297, 0.289,
+	0.292, 0.289, 0.28, 0.315, 0.29, 0.318, 0.305, 0.28, 0.29, 0.285, 0.294]
+const ETH_PHIL_MED: Array[float] = [0.268, 0.268, 0.262, 0.263, 0.268, 0.266, 0.271, 0.276, 0.274, 0.263, 0.275,
+	0.274, 0.275, 0.284, 0.25, 0.273, 0.247, 0.257, 0.284, 0.274, 0.279, 0.269]
+
+
+## Pontas das proporções (1.58). Os sorteios em cadeia (forma, beleza, massa, idade, etnia,
+## individualidade, região, morfologia) somavam desvios e uns 10% dos rostos saíam com o nariz
+## curtinho (no piso de 0,22, a cara de bebê que aparecia em parte dos asiáticos e latinos) ou
+## com o filtro comprido ou curto demais. Gente de verdade varia uns 7% nisso. O meio continua
+## igual; só os extremos são puxados de volta, de leve (tanh), para perto da mediana da população.
+static func _population_tails(f: Dictionary) -> void:
+	var e := clampi(int(f.get("eth", 0)), 0, ETH_COUNT - 1)
+	var fem := bool(f.get("fem", false))
+	var nm := ETH_NOSE_MED[e] * (0.97 if fem else 1.0)
+	var pm := ETH_PHIL_MED[e]
+	var nl := float(f["nose_len"])
+	var ph := float(f["mouth_y"]) - nl
+	var dn := nl / nm - 1.0
+	var dp := ph / pm - 1.0
+	nl = nm * (1.0 + 0.13 * tanh(dn / 0.13))
+	ph = pm * (1.0 + 0.16 * tanh(dp / 0.16))
+	f["nose_len"] = clampf(nl, 0.22, 0.4)
+	f["mouth_y"] = clampf(float(f["nose_len"]) + maxf(ph, 0.17), 0.5, 0.68)
 
 
 ## Traços de origem pela cultura do lutador (`look.cu`), por cima da etnia (1.28.1). A etnia
