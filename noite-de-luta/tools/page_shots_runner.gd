@@ -26,6 +26,14 @@ func _snap(name: String) -> void:
 	while Portraits.pending() > 0 and guard < 1200:
 		await get_tree().process_frame
 		guard += 1
+	# Os avisos (passo concluído, conquista) cobrem a barra de cima: a captura espera eles saírem.
+	var host: Node = UIManager.main.toast_host if UIManager.main != null else null
+	guard = 0
+	while host != null and host.get_child_count() > 0 and guard < 600:
+		await get_tree().process_frame
+		guard += 1
+	# O VS do cartaz e os cartões entram com animação: a captura espera tudo assentar.
+	await get_tree().create_timer(0.8).timeout
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out_dir, prefix, name])

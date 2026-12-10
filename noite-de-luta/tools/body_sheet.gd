@@ -1,6 +1,7 @@
 extends SceneTree
 ## Corpos inteiros gerados como no jogo, uma categoria por coluna (mosca → pesado).
 ## xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --resolution 1500x900 --script res://tools/body_sheet.gd -- --out=/tmp/corpos.png [--fem] [--nations=BRA,RUS] [--h=380] [--divs=M57,M77]
+## `--tt=3` põe tatuagem em todos (0 a 3 peças, como `look.tt`); `--seed=N` sorteia outros lutadores.
 
 func _initialize() -> void:
 	var out := "/tmp/corpos.png"
@@ -9,6 +10,8 @@ func _initialize() -> void:
 	var h := 380
 	var only: Array = []
 	var outfits: Array = []
+	var tt := -1
+	var seed_value := 11
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -20,6 +23,10 @@ func _initialize() -> void:
 			h = int(a.substr(4))
 		elif a.begins_with("--divs="):
 			only = Array(a.substr(7).split(","))
+		elif a.begins_with("--tt="):
+			tt = int(a.substr(5))
+		elif a.begins_with("--seed="):
+			seed_value = int(a.substr(7))
 		elif a.begins_with("--outfits="):
 			# A mesma pessoa com cada roupa de apresentação (Wardrobe.NAMES), uma por coluna.
 			for o in a.substr(10).split(","):
@@ -30,7 +37,7 @@ func _initialize() -> void:
 	bg.size = Vector2(4000, 4000)
 	root.add_child(bg)
 	var w := GameWorld.new()
-	w.rng.seed = 11
+	w.rng.seed = seed_value
 	var divs := ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120"] if not fem else ["F52", "F57", "F61", "F66"]
 	if not only.is_empty():
 		divs = only
@@ -52,6 +59,8 @@ func _initialize() -> void:
 			v.look = f.look.duplicate()
 			if not outfits.is_empty():
 				v.look["outfit"] = int(outfits[k])
+			if tt >= 0:
+				v.look["tt"] = tt
 			v.height_cm = f.height_cm
 			v.reach_cm = f.reach_cm
 			v.shorts = Color.from_hsv(w.rng.randf(), 0.7, 0.55)

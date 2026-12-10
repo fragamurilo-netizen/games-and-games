@@ -59,6 +59,6 @@ const H_ROW := 84
 const H_NAV := 96
 
 ## Divisor fino dentro de superfícies (mapeado no modo claro em UIColors.LIGHT_EXTRA).
-const HAIRLINE := Color("#2A2725")
+const HAIRLINE := Color("#2A2A2A")
 ## Fundo das barras (superior, navegação, rodapés).
 const BAR := Color("#050505")

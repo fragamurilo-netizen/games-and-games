@@ -9,7 +9,6 @@ var _year := -1
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Legado"
-	show_nav = false
 	_tab = String(p.get("tab", "premios"))
 
 

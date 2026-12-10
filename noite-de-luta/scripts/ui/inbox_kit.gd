@@ -158,6 +158,12 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 				UIManager.push("book", {"event": ev.id, "div": String((m.get("arg", {}) as Dictionary).get("div", ""))})
 
 
+## Botão de um cartão: a ação principal do cartão é a chapa preta (InkButton); o vermelho fica
+## só para o botão principal da tela, no rodapé (Avançar semana, Ir para a luta).
+static func card_style(style: String) -> String:
+	return "InkButton" if style == "PrimaryButton" else style
+
+
 ## Botões da mensagem: [{text, style, cb}], o principal por último (fica à direita).
 static func buttons(w: GameWorld, m: Dictionary, on_change: Callable) -> Array:
 	var out: Array = []
@@ -303,7 +309,7 @@ static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelConta
 			var bar := UIKit.hbox(UITokens.S1)
 			for b: Dictionary in btns:
 				var cb: Callable = b["cb"]
-				var btn := UIKit.button(String(b["text"]), String(b["style"]), cb)
+				var btn := UIKit.button(String(b["text"]), card_style(String(b["style"])), cb)
 				btn.custom_minimum_size.y = UITokens.H_BUTTON_SM
 				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				btn.size_flags_stretch_ratio = 1.4 if String(b["style"]) == "PrimaryButton" else 1.0
@@ -383,7 +389,7 @@ static func decide_card(w: GameWorld, m: Dictionary, on_change: Callable) -> Pan
 		var bar := UIKit.hbox(UITokens.S1)
 		for b: Dictionary in btns:
 			var cb: Callable = b["cb"]
-			var btn := UIKit.button(String(b["text"]), String(b["style"]), cb)
+			var btn := UIKit.button(String(b["text"]), card_style(String(b["style"])), cb)
 			btn.custom_minimum_size.y = UITokens.H_BUTTON_SM
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.size_flags_stretch_ratio = 1.4 if String(b["style"]) == "PrimaryButton" else 1.0

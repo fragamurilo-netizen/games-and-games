@@ -23,7 +23,7 @@ static func incident_card(w: GameWorld, i: Dictionary, on_change: Callable) -> P
 	card.add_child(UIKit.label(FightWeek.incident_title(w, i), "H3", true))
 	card.add_child(FightKit.faceoff(w, w.fighter(int(i["fighter"])), w.fighter(int(i["opp"])), 72))
 	card.add_child(UIKit.label(FightWeek.incident_text(w, i), "Small", true))
-	card.add_child(UIKit.button("Decidir", "PrimaryButton", func(): open_incident(w, i, on_change)))
+	card.add_child(UIKit.button("Decidir", "InkButton", func(): open_incident(w, i, on_change)))
 	return UIKit.card_panel(card)
 
 

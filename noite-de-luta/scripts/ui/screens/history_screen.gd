@@ -10,7 +10,6 @@ var _div := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "História"
-	show_nav = false
 	_tab = String(p.get("tab", "campeoes"))
 	_div = String(p.get("div", ""))
 

@@ -10,7 +10,6 @@ var _cat := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Temporada"
-	show_nav = false
 	_tab = String(p.get("tab", "metas"))
 
 
@@ -54,7 +53,7 @@ func _goals(w: GameWorld, c: VBoxContainer) -> void:
 		var gc := UIKit.card("CardHighlight", UITokens.S1)
 		gc.add_child(UIKit.colored("Noite de gala de %d" % y, UIColors.GOLD, "Section"))
 		gc.add_child(UIKit.label("Os prêmios do ano, o balanço da sua temporada e as metas novas.", "Small", true))
-		gc.add_child(UIKit.button("Ir para a cerimônia", "PrimaryButton", func(): UIManager.push("gala", {"year": y})))
+		gc.add_child(UIKit.button("Ir para a cerimônia", "InkButton", func(): UIManager.push("gala", {"year": y})))
 		c.add_child(UIKit.card_panel(gc))
 	var items := Season.items(w)
 	var met := 0
@@ -83,7 +82,7 @@ func _swap_card(w: GameWorld) -> Control:
 	card.add_child(UIKit.label("Presidir o %s" % RoleSwap.org_short(), "Section"))
 	if RoleSwap.open(w):
 		card.add_child(UIKit.label("O convite está na mesa até %s." % GameWorld.week_text(RoleSwap.deadline(w)), "Small", true))
-		card.add_child(UIKit.button("Ver o convite", "PrimaryButton", func(): SwapSheet.open(w, refresh)))
+		card.add_child(UIKit.button("Ver o convite", "InkButton", func(): SwapSheet.open(w, refresh)))
 		return card
 	card.add_child(UIKit.label("Com anos de sucesso, os donos do %s chamam você para a presidência, no mesmo mundo." % RoleSwap.org_short(), "Small", true))
 	for s: Array in RoleSwap.steps(w):

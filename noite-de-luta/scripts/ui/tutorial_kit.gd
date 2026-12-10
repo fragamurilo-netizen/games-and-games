@@ -47,7 +47,7 @@ static func hub_card(w: GameWorld, on_change: Callable) -> Control:
 	body.add_child(tv)
 	var dest := String(cur[4])
 	if dest != "":
-		var go := UIKit.button(String(cur[3]), "PrimaryButton", func(): _go(w, dest))
+		var go := UIKit.button(String(cur[3]), "InkButton", func(): _go(w, dest))
 		go.custom_minimum_size.y = UITokens.H_BUTTON_SM
 		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		body.add_child(go)

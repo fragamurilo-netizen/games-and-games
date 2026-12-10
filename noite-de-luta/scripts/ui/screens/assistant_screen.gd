@@ -200,7 +200,7 @@ func _candidate(w: GameWorld, cand: Dictionary, swap: bool) -> Control:
 	var box := UIKit.vbox(UITokens.S1)
 	box.add_child(_profile(w, cand, false))
 	var cur := Assistant.who(w)
-	var b := UIKit.button("Trocar por %s" % String(cand["name"]).split(" ")[0] if swap else "Contratar", "PrimaryButton" if not swap else "GhostButton", func():
+	var b := UIKit.button("Trocar por %s" % String(cand["name"]).split(" ")[0] if swap else "Contratar", "InkButton" if not swap else "GhostButton", func():
 		var body := "Salário de %s por semana." % Fmt.money(float(cand["wage"]))
 		if swap:
 			body = "%s sai e recebe duas semanas de salário. %s" % [String(cur["name"]), body]

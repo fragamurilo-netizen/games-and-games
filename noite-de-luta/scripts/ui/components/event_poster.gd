@@ -118,7 +118,10 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 			var chl := UIKit.label(I18n.t("Ao vivo: %s") % ch, "Small")
 			chl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
 			v.add_child(chl)
-		v.add_child(UIKit.label(Broadcast.week_line(w, ev), "Small", true))
+		# Branco apagado sobre o preto do cartaz (no tema claro o texto vinha escuro e sumia).
+		var wl := UIKit.label(Broadcast.week_line(w, ev), "Small", true)
+		wl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
+		v.add_child(wl)
 		# Contagem regressiva, como a página de evento dos sites das ligas.
 		if ev.week >= w.week:
 			v.add_child(_countdown(w, ev))
@@ -182,10 +185,11 @@ class _Bg:
 		var cut := 14.0
 		var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w, 0), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h), Vector2(0, cut)])
 		draw_colored_polygon(shape, Color("#0B0B0D"))
-		# A cor da casa sobe de baixo, como a luz de palco do cartaz.
-		var glow := PackedColorArray([Color(c1, 0.0), Color(c1, 0.0), Color(c1.darkened(0.2), 0.55), Color(c1.darkened(0.2), 0.55)])
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
-			PackedVector2Array([Vector2(0, h * 0.35), Vector2(w, h * 0.35), Vector2(w, h - cut), Vector2(0, h)]), glow)
+		# A cor da casa numa faixa chapada e inclinada no pé do cartaz (desde a 1.68 sem o degradê
+		# que subia de baixo: cor lisa, como as artes de evento do site).
+		var band_h := h * 0.16
+		draw_colored_polygon(PackedVector2Array([Vector2(0, h - band_h), Vector2(w, h - band_h * 1.9), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h)]),
+			Color(c1.darkened(0.35), 0.9))
 		# Faixas inclinadas (15°) atrás dos lutadores.
 		var sl := h * 0.27
 		for k in 3:

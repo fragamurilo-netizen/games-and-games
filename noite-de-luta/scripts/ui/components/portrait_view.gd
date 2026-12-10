@@ -548,6 +548,8 @@ func set_face(seed_value: int, eth_: int, age_: int, look_: Dictionary = {}) -> 
 
 ## Retratos sendo montados em outra thread por `set_face_async` (as capturas esperam zerar).
 static var async_pending := 0
+## Números dessas tarefas no WorkerThreadPool, para `drain_async` encerrar ao fechar o jogo.
+static var _async_tasks: Array[int] = []
 var _async_want := 0
 ## Não desenha nada (o retrato ainda não tem rosto: o primeiro vem por `set_face_async`).
 var blank := false:
@@ -587,11 +589,15 @@ func set_face_async(seed_value: int, eth_: int, age_: int, look_: Dictionary = {
 	task[0] = WorkerThreadPool.add_task(func() -> void:
 		var out := twin.build_layers()
 		PortraitView._async_done.call_deferred(id, want, out, twin, task, face), false, "retrato do editor")
+	_async_tasks.append(int(task[0]))
 
 
 static func _async_done(id: int, want: int, pairs: Array, twin: PortraitView, task: Array, face: Array) -> void:
-	if int(task[0]) >= 0:
-		WorkerThreadPool.wait_for_task_completion(int(task[0]))
+	# Se `drain_async` já encerrou esta tarefa (o jogo fechando), não encerra de novo.
+	var tid := int(task[0])
+	if tid >= 0 and _async_tasks.has(tid):
+		WorkerThreadPool.wait_for_task_completion(tid)
+		_async_tasks.erase(tid)
 	async_pending = maxi(0, async_pending - 1)
 	cache_store(pairs)
 	twin.free()
@@ -599,6 +605,14 @@ static func _async_done(id: int, want: int, pairs: Array, twin: PortraitView, ta
 	if pv != null and is_instance_valid(pv) and pv._async_want == want:
 		pv.blank = false
 		pv.set_face(int(face[0]), int(face[1]), int(face[2]), face[3])
+
+
+## Encerra os retratos de `set_face_async` ainda em montagem. Chamado ao fechar o jogo
+## (`Portraits._exit_tree`), como `BodyView.drain`: tarefa sem encerrar trava a saída.
+static func drain_async() -> void:
+	for tid: int in _async_tasks:
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_async_tasks.clear()
 
 
 ## Dirigente, técnico ou cornerman de terno (o presidente da organização usa este).

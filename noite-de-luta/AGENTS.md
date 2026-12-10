@@ -102,12 +102,20 @@ Conforme a área:
   `outfit` próprio e sorteio à parte (nunca o `_rng` do palco nem o da carreira). Ring girl:
   `Rig2D.ring_girl`, `tools/ring_girl_sheet.gd` (folha) e `fight_strip.gd --case=intervalo`.
   Locutor fictício (Dario Valença, `ANN_*` no `FightStage2D`, nunca um locutor real) e técnicos
-  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo".
+  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo". O repórter da
+  entrevista no octógono (`CageInterview`, nome inventado e rosto fixos por organização) e a
+  comitiva do walkout (`Walkout`) seguem a mesma regra; a noite de cada lutador (música, entrada,
+  gesto no canto, microfone, frase) sai de `Signature.night`, num sorteio próprio por lutador.
+  Capturas da noite da luta: `tools/walkout_shots_runner.gd` (caminhada, `--rito`, `--fim`, `--ficha`).
 - Corpo da luta 2D de perto: `tools/fight_body_sheet.gd -- --out=... [--fem] [--head] [--seed=N]`.
   Cabelo (tufos do crespo, mechas do liso, pontas, brilho, linha esfumada, fios do cabelo solto)
   sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
   sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
-  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
+  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega. Corte (degradê,
+  máquina, risca, flat top) em `HairShape._cut_of`; cabelo comprido preso na luta (tranças, coque,
+  rabo) em `Rig2D.tie_of` e `_prep_braids`. Tatuagens da luta (1.74): `RigInk` (as peças do `InkArt`
+  mais antebraço e costas, assadas em fita de triângulos por escala, uma por quadro depois da
+  primeira) e `Rig2D._ink_put`, `_arm_ink`, `_torso_ink`, `_neck_ink`.
 - Retratos de perto: `tools/portrait_hd_sheet.gd -- --out=... [--nations=BRA,RUS] [--looks=hs:bd,...]
   [--fem] [--age=N]` (precisa de `xvfb-run`) monta os retratos como o cache maior do jogo. As
   texturas de fio, barba e poros (`assets/portrait/*.png`) saem de `python3 tools/portrait_textures/gen.py`
@@ -168,10 +176,25 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 - **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
   IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação
   `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas para o que pesa na tela
-  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate), cantos retos, títulos em
-  Saira bem comprimida e pesada, em maiúsculas. As telas de noite (luta, gala, menu inicial, noite
-  do presidente) ficam no escuro com o mesmo vermelho: `UIManager.DARK_SCREENS` troca a paleta
-  (`UIColors.set_dark`) e põe `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
+  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o topo da ficha do atleta,
+  o campeão do ranking), cantos retos, títulos em Saira bem comprimida e pesada, em maiúsculas.
+  Desde a 1.67.0 o topo (`TopBar`) e a barra de abas (`BottomNav`) são pretos nos menus claros, como
+  o cabeçalho do site, e o vermelho cheio fica só para a ação principal da tela (o botão do rodapé):
+  botão de ação dentro de cartão é preto (`InkButton`; `InboxKit.card_style` troca o
+  `PrimaryButton` das pendências). Texto sobre o preto usa `UIColors.ON_INK*`/`INK_*`. Nome que
+  pode ser comprido (atleta, evento) passa por `UIKit.fit_font`, que encolhe a letra antes de cortar
+  com reticências. Desde a 1.68.0 o modo escuro dos menus (opção Aparência) segue o mesmo jeito:
+  fundo preto chapado, barras pretas, cinzas neutros, `InkButton` em chapa branca com letra preta;
+  o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
+  noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
+  pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
+  (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). Navegação (1.72): o
+  Menu do cabeçalho (`TopBar.menu_btn`, tela `secoes`) leva busca de atletas e todas as seções;
+  seção nova do jogo entra num grupo dele. Página de leitura mostra a barra de baixo (`show_nav`);
+  só tela de fluxo (proposta, plano, luta) esconde. As telas de noite (luta,
+  gala, menu inicial, noite do presidente) ficam no escuro com o mesmo vermelho:
+  `UIManager.DARK_SCREENS` troca a paleta (`UIColors.set_dark`) e põe
+  `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
   (nunca `D_*` solto em menu claro). Tema: `tools/build_theme.gd` gera os dois `.tres`. Nada de
   cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista

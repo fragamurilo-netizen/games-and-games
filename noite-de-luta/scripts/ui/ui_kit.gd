@@ -28,6 +28,30 @@ static func label(text: String, variation: String = "", wrap: bool = false) -> L
 	return l
 
 
+## Título de uma linha que encolhe a letra até caber na largura (até `min_px`) antes de cortar com
+## reticências: o nome da noite ("AZERBAIJÃO COMBAT 133"), o sobrenome no cartaz. O tamanho de
+## partida é o do tema na primeira medida, com o rótulo já na tela.
+static func fit_font(l: Label, min_px: int) -> Label:
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.clip_text = true
+	var fit := func():
+		if not is_instance_valid(l) or not l.is_inside_tree() or l.size.x <= 8.0:
+			return
+		if not l.has_meta(&"fit_max"):
+			l.set_meta(&"fit_max", l.get_theme_font_size(&"font_size"))
+		var top := int(l.get_meta(&"fit_max"))
+		var font := l.get_theme_font(&"font")
+		var txt := l.text.to_upper() if l.uppercase else l.text
+		var fs := top
+		while fs > min_px and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x:
+			fs -= 2
+		fs = maxi(fs, min_px)
+		if l.get_theme_font_size(&"font_size") != fs:
+			l.add_theme_font_size_override(&"font_size", fs)
+	l.resized.connect(fit)
+	return l
+
+
 ## Texto em caixa alta vira caixa normal, já traduzido ("EM CASA" -> "Em casa"). Siglas curtas
 ## (UEFA, MLS, VAR) ficam como estão. Quem usa desliga a tradução automática do nó.
 static func soften(text: String) -> String:
@@ -43,17 +67,22 @@ static func colored(text: String, color: Color, variation: String = "", wrap: bo
 	return l
 
 
+## Botões de chapa (o principal vermelho do rodapé e o preto dos cartões): letra de cartaz em
+## caixa alta, sem ícone.
+const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
+
+
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
-	if variation == "PrimaryButton":
+	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
 		b.text = text.to_upper()
 	if variation != "":
 		b.theme_type_variation = variation
 	# O primário é só o texto; nos outros o ícone anda junto do texto, à esquerda (ícone colado na
 	# borda com o texto centralizado solto no meio é cara de modelo pronto).
-	if icon_name != "" and variation != "PrimaryButton":
+	if icon_name != "" and not variation in PLATE_BUTTONS:
 		b.icon = icon(icon_name)
 		b.expand_icon = false # largura limitada por icon_max_width do tema
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -61,7 +90,7 @@ static func button(text: String, variation: String = "", cb: Callable = Callable
 		b.pressed.connect(func():
 			Sfx.click()
 			cb.call())
-	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else 68) if variation != "ChipButton" else 52
+	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else (UITokens.H_BUTTON if variation == "InkButton" else 68)) if variation != "ChipButton" else 52
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b)
@@ -238,7 +267,7 @@ static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Tex
 	var a := "0.45" if disabled else "1"
 	var svg := ""
 	if dark and not on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2F2C29' stroke='#7A746C' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C9C3B9'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2E2E2E' stroke='#6E6E6E' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C4C4C4'/></svg>" % a
 	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
 	elif on:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
@@ -277,30 +306,53 @@ static func card_panel(v: VBoxContainer) -> PanelContainer:
 	return v.get_parent() as PanelContainer
 
 
-## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate): faixa preta com o
-## conteúdo montado na paleta escura, no meio de uma tela clara. `build` recebe a coluna e a
-## enche; a paleta volta a ser a de antes no fim. Nas telas de noite vira um cartão comum.
+## Cor de fundo da faixa preta em montagem (o contorno de um texto sobre uma figura usa ela).
+static var ink_bg := UIColors.INK
+
+
+## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate, o topo da ficha):
+## faixa preta com a régua vermelha em cima e o conteúdo montado na paleta escura. `build` recebe a
+## coluna e a enche; a paleta volta a ser a de antes no fim. No modo escuro dos menus é a mesma
+## faixa, em preto puro sobre o fundo quase preto.
 static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	var was_light := UIColors.light
 	if was_light:
 		UIColors.set_dark(true)
-	var v := card("InkBand" if was_light else "CardHighlight", sep)
+	var v := card("InkBand", sep)
 	var p := card_panel(v)
 	if was_light:
 		p.theme = Autoloads.dark_theme()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UIColors.INK
-		sb.content_margin_left = 20
-		sb.content_margin_right = 20
-		sb.content_margin_top = 18
-		sb.content_margin_bottom = 20
-		sb.border_color = UIColors.L_RED
-		sb.border_width_top = 6
-		p.add_theme_stylebox_override(&"panel", sb)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.INK if was_light else Color("#000000")
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 20
+	sb.border_color = UIColors.L_RED
+	sb.border_width_top = 6
+	p.add_theme_stylebox_override(&"panel", sb)
+	ink_bg = sb.bg_color
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
 	return p
+
+
+## Faixa preta inteira tocável (o campeão do ranking, a última luta): o conteúdo não pega toque e
+## um botão transparente por cima de tudo chama `cb`, como numa linha de lista.
+static func ink_link(build: Callable, cb: Callable, sep: int = 10) -> PanelContainer:
+	var band := ink_card(build, sep)
+	_ignore_mouse(band)
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.focus_mode = Control.FOCUS_ALL
+	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tap.set_meta("row_overlay", true)
+	tap.pressed.connect(func():
+		Sfx.click()
+		cb.call())
+	attach_row_overlay(band, tap)
+	return band
 
 
 static func spacer() -> Control:

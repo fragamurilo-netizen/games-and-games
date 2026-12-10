@@ -29,6 +29,8 @@ var role := ""
 
 
 func _ready() -> void:
+	# Barra preta em todas as telas (desde a 1.67): ícones e nomes claros do tema escuro.
+	theme = Autoloads.dark_theme()
 	set_role("empresario")
 
 
@@ -92,6 +94,9 @@ func set_vertical(on: bool) -> void:
 	custom_minimum_size = Vector2(UILayout.RAIL_W, 0) if on else Vector2.ZERO
 	remove_theme_stylebox_override(&"panel")
 	var sb := (get_theme_stylebox(&"panel", &"BottomBar") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	# A faixa preta do rodapé do site nos dois modos, com um filete grafite separando do papel.
+	sb.bg_color = UIColors.INK
+	sb.border_color = UIColors.INK_LINE
 	if on:
 		sb.border_width_top = 0
 		sb.border_width_right = 1
@@ -107,7 +112,7 @@ func set_vertical(on: bool) -> void:
 func select(tab: String) -> void:
 	for k in _buttons:
 		_buttons[k].set_pressed_no_signal(k == tab)
-	# A barra amarela desliza da aba de antes até a nova.
+	# A barra vermelha desliza da aba de antes até a nova.
 	if _buttons.has(_active) and _buttons.has(tab) and tab != _active and Anim.on() and is_visible_in_tree():
 		_from = _bar_rect(_active)
 		_slide = 0.0
@@ -132,20 +137,12 @@ func _bar_rect(tab: String) -> Rect2:
 	return Rect2(r.position.x + 6.0, r.position.y, r.size.x - 12.0, 5.0)
 
 
-## Aba ativa: uma barra amarela grossa no alto da aba (o ícone e o nome ficam amarelos).
+## Aba ativa: uma barra vermelha grossa no alto da aba e o nome em branco, como o sublinhado do
+## menu do site. Sem facho nem brilho (desde a 1.68): a barra basta.
 func _draw() -> void:
 	if not _buttons.has(_active):
 		return
 	var to := _bar_rect(_active)
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
-	# Facho de refletor saindo da barra e acendendo a aba (só na barra de baixo, em pé).
-	if not UILayout.is_wide() and not UIColors.light:
-		var top := to.position.y + to.size.y
-		var depth := minf(size.y - top, 74.0)
-		var lit := Color(UIColors.GOLD, 0.16)
-		var off := Color(UIColors.GOLD, 0.0)
-		draw_polygon(PackedVector2Array([Vector2(to.position.x, top), Vector2(to.end.x, top),
-			Vector2(to.end.x + 10.0, top + depth), Vector2(to.position.x - 10.0, top + depth)]),
-			PackedColorArray([lit, lit, off, off]))
-	draw_rect(to, UIColors.GOLD)
+	draw_rect(to, UIColors.L_RED)

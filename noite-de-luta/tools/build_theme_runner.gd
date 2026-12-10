@@ -254,6 +254,31 @@ func _buttons(th: Theme) -> void:
 	th.set_color(&"icon_disabled_color", "PrimaryButton", UIColors.DIM)
 	th.set_font(&"font", "PrimaryButton", _spaced(f_head, 1))
 	th.set_font_size(&"font_size", "PrimaryButton", lv(28, 30))
+	# Ação dentro de um cartão (a pendência, o passo do guia): chapa preta reta de letra branca,
+	# como os botões dos cartões de evento dos sites de liga. O vermelho fica só no botão
+	# principal da tela (o do rodapé). Nas telas de noite e nas faixas pretas vira o vermelho.
+	th.add_type("InkButton")
+	th.set_type_variation("InkButton", "Button")
+	var ink_flat := func(bg: Color, down: bool) -> StyleBoxFlat:
+		var s := sb(bg, 0, clear, 0, 22, 14)
+		if down:
+			s.content_margin_top = 17
+			s.content_margin_bottom = 11
+		return s
+	if UIColors.light:
+		_button_states(th, "InkButton", ink_flat.call(UIColors.INK, false), ink_flat.call(Color("#2E2E2E"), false),
+			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
+	else:
+		# No escuro (Aparência escura, telas de noite e faixas pretas) a chapa é branca de letra
+		# preta, como os botões do site sobre fundo preto: o vermelho continua só no rodapé.
+		_button_states(th, "InkButton", ink_flat.call(Color("#F2F2F2"), false), ink_flat.call(Color("#FFFFFF"), false),
+			ink_flat.call(Color("#CFCFCF"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_colors(th, "InkButton", UIColors.INK, UIColors.INK)
+	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
+	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
+	th.set_font(&"font", "InkButton", _spaced(f_head, 1))
+	th.set_font_size(&"font_size", "InkButton", lv(25, 27))
 	# Secundário explícito: igual ao padrão, um pouco mais justo.
 	th.add_type("GhostButton")
 	th.set_type_variation("GhostButton", "Button")
@@ -388,9 +413,8 @@ func _panels(th: Theme) -> void:
 	var hair: Color = lv(Color("#E3E3E3"), UITokens.HAIRLINE)
 	th.set_stylebox(&"panel", "PanelContainer", StyleBoxEmpty.new())
 	th.set_stylebox(&"panel", "Panel", sb(UIColors.SURFACE, 0))
-	# Bloco: chapa lisa um tom acima do preto, sem contorno e sem canto redondo. Quem separa um
-	# bloco do outro é o espaço e o título pesado, não uma moldura.
-	# Desde a 1.24 a chapa tem volume: um degradê curto (mais clara em cima) e o filete de luz.
+	# Bloco: chapa lisa, sem contorno e sem canto redondo. Quem separa um bloco do outro é o espaço
+	# e o título pesado, não uma moldura. Desde a 1.68 nenhum bloco tem degradê nem brilho.
 	if UIColors.light:
 		# Claro: papel branco liso com uma sombra curta embaixo, como os cartões de notícia.
 		var card := sb(UIColors.SURFACE, 0, clear, 0, 18, 16)
@@ -403,10 +427,13 @@ func _panels(th: Theme) -> void:
 		flat.set_border_width_all(1)
 		_panel_var(th, "CardFlat", flat)
 	else:
-		_panel_var(th, "Card", plate(Color("#1C1A18"), Color("#121110"), Color("#2C2925"), 18, 16))
-		_panel_var(th, "CardFlat", plate(Color("#25221F"), Color("#1C1A18"), Color("#35312C"), 16, 12))
-	# Destaque (a luta da noite, o passo da vez): moldura amarela de cantos cortados, com um brilho
-	# dourado bem fraco em volta (a peça "acesa" da tela).
+		# Escuro: chapa grafite lisa, sem degradê nem filete de luz (como os blocos escuros do site).
+		_panel_var(th, "Card", sb(UIColors.D_SURFACE, 0, clear, 0, 18, 16))
+		var flat_d := sb(UIColors.D_SURFACE_2, 0, clear, 0, 16, 12)
+		flat_d.border_color = UIColors.D_LINE
+		flat_d.set_border_width_all(1)
+		_panel_var(th, "CardFlat", flat_d)
+	# Destaque (a luta da noite, o passo da vez): a régua vermelha grossa à esquerda.
 	if UIColors.light:
 		# Destaque no claro: papel branco com a régua vermelha grossa à esquerda.
 		var hil := sb(UIColors.SURFACE, 0, clear, 0, 22, 18)
@@ -418,13 +445,12 @@ func _panels(th: Theme) -> void:
 		_panel_var(th, "CardHighlight", hil)
 		_panel_var(th, "CardInset", sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12))
 	else:
-		var hi := sb(Color("#151313"), 0, Color(0, 0, 0, 0), 0, 20, 18)
+		# Destaque no escuro: a mesma régua vermelha à esquerda, sem o brilho em volta.
+		var hi := sb(UIColors.D_SURFACE, 0, Color(0, 0, 0, 0), 0, 20, 18)
 		hi.border_color = UIColors.ACCENT
 		hi.border_width_left = 6
-		hi.shadow_color = Color(0.93, 0.16, 0.16, 0.08)
-		hi.shadow_size = 12
 		_panel_var(th, "CardHighlight", hi)
-		_panel_var(th, "CardInset", sb(Color("#0F0E0D"), 0, clear, 0, 16, 12))
+		_panel_var(th, "CardInset", sb(Color("#0F0F0F"), 0, clear, 0, 16, 12))
 	# Faixa preta (a próxima luta, o cartaz da semana): no claro é o bloco de peso da tela.
 	_panel_var(th, "InkBand", sb(UIColors.INK, 0, clear, 0, 20, 18))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
@@ -435,8 +461,9 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
 	_panel_var(th, "Segment", sb(UIColors.SURFACE_2, 0, clear, 0, 3, 3))
-	# Ladrilho do ícone nas linhas de menu
-	_panel_var(th, "IconTile", sb(lv(UIColors.SURFACE_2, UIColors.SURFACE_3), 0, clear, 0, 10, 10))
+	# Ícone das linhas de menu: solto, sem o ladrilho cinza atrás (o quadradinho de fundo é cara de
+	# modelo pronto); a margem continua para o texto não andar.
+	_panel_var(th, "IconTile", sb(clear, 0, clear, 0, 6, 10))
 	# Claro: barra de cima branca com sombra, como o cabeçalho de um site de liga.
 	var top := sb(lv(UIColors.SURFACE, clear), 0, clear, 0, UITokens.GUTTER, 8)
 	if UIColors.light:
@@ -454,11 +481,11 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "Sheet", sheet)
 	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
-	# Aviso: no claro, faixa preta com régua vermelha à esquerda (aparece por cima de tudo).
-	var toast := sb(lv(UIColors.INK, UIColors.SURFACE_3), 0, lv(UIColors.L_RED, UIColors.LINE), 2, 18, 12)
-	if UIColors.light:
-		toast.set_border_width_all(0)
-		toast.border_width_left = 6
+	# Aviso: faixa grafite com régua vermelha à esquerda nos dois modos (aparece por cima de tudo,
+	# até da barra de cima, que é preta: o grafite um tom acima separa o aviso dela).
+	var toast := sb(Color("#232323"), 0, UIColors.L_RED, 2, 18, 12)
+	toast.set_border_width_all(0)
+	toast.border_width_left = 6
 	toast.shadow_color = Color(0, 0, 0, lv(0.25, 0.5))
 	toast.shadow_size = 8
 	toast.shadow_offset = Vector2(0, 4)

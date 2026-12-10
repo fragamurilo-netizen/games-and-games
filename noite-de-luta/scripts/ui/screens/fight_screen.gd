@@ -395,6 +395,10 @@ func _build_stage(w: GameWorld) -> void:
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
+	# 1.73: a caminhada até o octógono nas lutas que merecem: card principal, cinturão e a luta de
+	# quem joga (nas preliminares dos outros ela cansaria).
+	_stage.walkout = AppSettings.fight_view == "2d" and (_b.title or _b.interim or _b.belt != "" or not _spectator
+		or Card.slot(w, ev0, _b) != "prelim")
 	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
@@ -631,8 +635,9 @@ func _fill_shouts() -> void:
 		var on := _shout_on(sh)
 		var b := UIKit.chip(String(sh[1]), on, null, func(): _shout(sh))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 56
-		b.add_theme_font_size_override(&"font_size", 17)
+		# Grito do corner na hora certa pede alvo grande e letra que se lê de relance (era 56 e 17).
+		b.custom_minimum_size.y = UITokens.H_BUTTON_SM
+		b.add_theme_font_size_override(&"font_size", 20)
 		_shout_row.add_child(b)
 
 
@@ -989,7 +994,10 @@ func _show_result(fresh: bool = false) -> void:
 			yc.add_child(UIKit.colored(String(ln[0]), UIColors.GREEN if tone > 0 else (UIColors.RED if tone < 0 else UIColors.TEXT), "Body", true))
 		rest.append(UIKit.card_panel(yc))
 	# A entrevista no octógono: uma fala logo depois do resultado (Press).
-	var talk := PressKit.talk_card(w, _b, fresh)
+	# 1.73: a fala escolhida também sai da boca do lutador na entrevista do palco.
+	var talk := PressKit.talk_card(w, _b, fresh, func(q: String):
+		if _stage != null and is_instance_valid(_stage) and _side >= 0:
+			_stage.interview_say(_side, q))
 	if talk != null:
 		rest.append(talk)
 	if not dec and has_cards:
@@ -1082,7 +1090,7 @@ func _announce(w: GameWorld, wid: int) -> void:
 	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
 		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
 	_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
-		"when": when, "caption": caption, "cards": cards}
+		"when": when, "caption": caption, "cards": cards, "round": int(_b.result.get("round", 1)), "secs": float(_b.result.get("time", 0.0)), "rounds": _b.rounds}
 	_stage.announce(belt, caption)
 
 

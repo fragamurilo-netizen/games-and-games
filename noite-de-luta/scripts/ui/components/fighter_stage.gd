@@ -16,6 +16,8 @@ var crop := 1.0
 var gap := 4.4
 ## Refletor de cima e a poça de luz na lona.
 var light := true
+## O cone e a poça desenhados (só na noite). Nos menus fica a luz no corpo, sem o degradê no fundo.
+var cone := true
 var light_col := Color(1.0, 0.95, 0.86)
 ## Encolhe o boneco (U) para caber na largura: quantos U de largura a cena precisa.
 var need_w := 8.2
@@ -109,7 +111,7 @@ func _draw() -> void:
 		m.set_shader_parameter("falloff", 0.7 if light else 0.4)
 	elif material != null:
 		material = null
-	if light:
+	if light and cone:
 		var k := 1.0 if n <= 2 else 2.0 / float(n)
 		for i in n:
 			_spot(float(xs[i]), ground, U, k)

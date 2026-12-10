@@ -62,7 +62,7 @@ func _path_card(w: GameWorld, o: Dictionary) -> PanelContainer:
 	var neg := UIKit.button("Negociar", "GhostButton", func(): UIManager.push("offer", {"id": int(o["id"])}))
 	neg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(neg)
-	var yes := UIKit.button("Aceitar", "PrimaryButton", func():
+	var yes := UIKit.button("Aceitar", "InkButton", func():
 		var f := w.fighter(int(o["fighter"]))
 		var err := Matchmaker.accept_offer(w, o)
 		if err != "":
