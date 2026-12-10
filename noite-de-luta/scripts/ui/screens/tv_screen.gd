@@ -140,7 +140,7 @@ func _offer_card(w: GameWorld, o: Dictionary) -> Control:
 	card.add_child(row)
 	if asked > 0:
 		card.add_child(UIKit.colored("Você já pediu mais uma vez. No segundo não, o parceiro sai da mesa.", UIColors.ORANGE, "Small", true))
-	card.add_child(UIKit.button("Assinar com a %s" % String(p["name"]), "PrimaryButton", func():
+	card.add_child(UIKit.button("Assinar com a %s" % String(p["name"]), "InkButton", func():
 		var cur := TVDeal.offer(w, oid)
 		if cur.is_empty():
 			return

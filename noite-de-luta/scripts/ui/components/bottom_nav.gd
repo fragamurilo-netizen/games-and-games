@@ -29,6 +29,8 @@ var role := ""
 
 
 func _ready() -> void:
+	# Barra preta em todas as telas (desde a 1.67): ícones e nomes claros do tema escuro.
+	theme = Autoloads.dark_theme()
 	set_role("empresario")
 
 
@@ -92,6 +94,10 @@ func set_vertical(on: bool) -> void:
 	custom_minimum_size = Vector2(UILayout.RAIL_W, 0) if on else Vector2.ZERO
 	remove_theme_stylebox_override(&"panel")
 	var sb := (get_theme_stylebox(&"panel", &"BottomBar") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	if UIColors.light:
+		# Menus claros: a faixa preta do rodapé do site, com um filete grafite separando do papel.
+		sb.bg_color = UIColors.INK
+		sb.border_color = UIColors.INK_LINE
 	if on:
 		sb.border_width_top = 0
 		sb.border_width_right = 1
@@ -139,13 +145,15 @@ func _draw() -> void:
 	var to := _bar_rect(_active)
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
-	# Facho de refletor saindo da barra e acendendo a aba (só na barra de baixo, em pé).
-	if not UILayout.is_wide() and not UIColors.light:
+	# Facho de refletor saindo da barra e acendendo a aba (só na barra de baixo, em pé). Desde a
+	# 1.67 a barra é preta também nos menus, então o facho vale nos dois.
+	var red := UIColors.L_RED if UIColors.light else UIColors.GOLD
+	if not UILayout.is_wide():
 		var top := to.position.y + to.size.y
 		var depth := minf(size.y - top, 74.0)
-		var lit := Color(UIColors.GOLD, 0.16)
-		var off := Color(UIColors.GOLD, 0.0)
+		var lit := Color(red, 0.2 if UIColors.light else 0.16)
+		var off := Color(red, 0.0)
 		draw_polygon(PackedVector2Array([Vector2(to.position.x, top), Vector2(to.end.x, top),
 			Vector2(to.end.x + 10.0, top + depth), Vector2(to.position.x - 10.0, top + depth)]),
 			PackedColorArray([lit, lit, off, off]))
-	draw_rect(to, UIColors.GOLD)
+	draw_rect(to, red)

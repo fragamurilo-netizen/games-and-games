@@ -14,6 +14,9 @@ var _keyboard_up := false
 var _shadow: TextureRect
 var _fade: TextureRect
 var _night: TextureRect
+## Faixas pretas nas bordas que o sistema reserva (recorte da câmera, barras), coladas na barra
+## de cima e na navegação, que são pretas nos menus desde a 1.67.
+var _insets: Control
 var _was_dark := false
 var _size_class := -1
 var _live := false
@@ -40,6 +43,12 @@ func _ready() -> void:
 	UILayout.viewport = get_viewport_rect().size
 	$Background.color = UIColors.BG
 	_add_night()
+	_insets = Control.new()
+	_insets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_insets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_insets.draw.connect(_draw_insets)
+	add_child(_insets)
+	move_child(_insets, _night.get_index() + 1)
 	# Avisos no alto da tela, por cima da barra: embaixo eles cobriam o botão principal.
 	toast_host.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	toast_host.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -103,6 +112,22 @@ func _add_night() -> void:
 	add_child(r)
 	move_child(r, $Background.get_index() + 1)
 	_night = r
+
+
+## Pinta de preto as bordas reservadas pelo sistema que encostam numa barra preta: em cima da barra
+## superior, embaixo da navegação e, com o trilho lateral (deitado, tablet), à esquerda dele.
+func _draw_insets() -> void:
+	if not UIColors.light:
+		return
+	var sz := _insets.size
+	var s := _safe
+	if top_bar.visible and s.position.y > 0.0:
+		_insets.draw_rect(Rect2(0, 0, sz.x, s.position.y), UIColors.INK)
+	if bottom_nav.visible:
+		if s.size.y > 0.0:
+			_insets.draw_rect(Rect2(0, sz.y - s.size.y, sz.x, s.size.y), UIColors.INK)
+		if bottom_nav.vertical and s.position.x > 0.0:
+			_insets.draw_rect(Rect2(0, 0, s.position.x, sz.y), UIColors.INK)
 
 
 func _configure_window() -> bool:
@@ -243,6 +268,8 @@ func _apply_layout() -> void:
 		if wide:
 			target.move_child(bottom_nav, 0)
 	bottom_nav.set_vertical(wide)
+	if _insets != null:
+		_insets.queue_redraw()
 	if not first and not _refresh_pending:
 		_refresh_pending = true
 		_refresh_current_layout.call_deferred()
@@ -292,6 +319,8 @@ func _update_safe_area() -> void:
 		var value := int(entry[1])
 		if safe_area.get_theme_constant(entry[0]) != value:
 			safe_area.add_theme_constant_override(entry[0], value)
+	if _insets != null:
+		_insets.queue_redraw()
 
 
 func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
@@ -315,6 +344,12 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 			var g: Gradient = (r.texture as GradientTexture2D).gradient
 			g.set_color(0, Color(UIColors.BG, pair[1]))
 			g.set_color(1, Color(UIColors.BG, pair[2]))
+	if _shadow != null and not dark:
+		# Nos menus a barra de cima é preta: o conteúdo que passa por baixo dela ganha uma sombra
+		# curta, em vez de sumir num degradê da cor do papel.
+		var sg: Gradient = (_shadow.texture as GradientTexture2D).gradient
+		sg.set_color(0, Color(0, 0, 0, 0.22))
+		sg.set_color(1, Color(0, 0, 0, 0.0))
 	var team: Team = GameManager.user_team() if GameManager.has_career() else null
 	if team != null:
 		UIColors.apply_colors(team.color1, team.color2)
@@ -330,6 +365,8 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)
 	bottom_nav.queue_redraw()
+	if _insets != null:
+		_insets.queue_redraw()
 
 
 func _notification(what: int) -> void:

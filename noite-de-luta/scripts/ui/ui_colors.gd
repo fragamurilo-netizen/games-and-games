@@ -47,6 +47,14 @@ const L_ORANGE := Color("#934A00")
 const INK := Color("#111111")
 const INK_2 := Color("#1E1E1E")
 const ON_INK := Color("#FFFFFF")
+## Desde a 1.67 a barra de cima e a navegação são pretas em todas as telas, como o cabeçalho de
+## um site de liga: o texto apagado, o filete, o vermelho e as cores de ganho e perda que leem no
+## preto (o vermelho de ação dos menus, L_RED, fica escuro demais para letra no preto).
+const ON_INK_MUTED := Color("#B4B4B4")
+const INK_LINE := Color("#343434")
+const INK_ACCENT := Color("#FF4A4A")
+const INK_GAIN := Color("#3FC380")
+const INK_LOSS := Color("#FF6B72")
 
 # Começa no claro (menus); UIManager troca para o escuro nas telas de noite.
 static var BG := L_BG

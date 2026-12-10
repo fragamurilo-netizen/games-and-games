@@ -47,8 +47,13 @@ func refresh() -> void:
 
 
 func _header(w: GameWorld, f: Fighter) -> Control:
-	# Cartaz do lutador: ele recortado sobre o campo da sua cor, o sobrenome em letra de cartaz.
-	var card := UIKit.card("Card", UITokens.S2)
+	# Página de atleta no jeito do site de uma liga grande (desde a 1.67): faixa preta no topo,
+	# ele recortado sobre o campo da sua cor, o apelido entre aspas, o sobrenome em letra de
+	# cartaz, o cartel e os números grandes, tudo na paleta da noite (UIKit.ink_card).
+	return UIKit.ink_card(func(card: VBoxContainer): _header_body(w, f, card), UITokens.S2)
+
+
+func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(0, 264)
 	stage.clip_contents = true
@@ -56,17 +61,20 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	var tone := FightKit.tone_of(w, f)
 	if tone.a <= 0.0:
 		tone = UIColors.SURFACE_3
+	# As cores do campo saem agora, com a paleta da faixa preta: na hora de desenhar a tela já voltou
+	# para a paleta clara dos menus.
+	var top := tone.lerp(UIColors.BG, 0.05)
+	var bot := tone.lerp(UIColors.BG, 0.78)
 	stage.draw.connect(func():
 		var sz := stage.size
 		var x0 := sz.x * 0.5
 		var k := sz.y * 0.16
-		var top := tone.lerp(UIColors.BG, 0.05)
-		var bot := tone.lerp(UIColors.BG, 0.7)
 		stage.draw_polygon(PackedVector2Array([Vector2(x0 + k, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(x0 - k, sz.y)]),
 			PackedColorArray([top, top, bot, bot])))
 	var cut := FightKit.cutout(w, f, 280)
-	cut.anchor_left = 0.76
-	cut.anchor_right = 0.76
+	# Um pouco mais à direita: o cinturão no ombro do campeão cobre menos o nome da equipe.
+	cut.anchor_left = 0.8
+	cut.anchor_right = 0.8
 	cut.anchor_top = 1.0
 	cut.anchor_bottom = 1.0
 	cut.offset_left = -140
@@ -79,7 +87,8 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	v.anchor_right = 0.6
 	v.anchor_bottom = 1.0
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var over := UIKit.label(f.nickname if f.nickname != "" else f.first, "Kicker")
+	# O apelido entre aspas, como nas páginas de atleta; sem apelido, o primeiro nome apagado.
+	var over := UIKit.label("“%s”" % f.nickname if f.nickname != "" else f.first, "Kicker")
 	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 	over.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	over.uppercase = true
@@ -91,9 +100,7 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	nm.uppercase = true
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(nm)
+	v.add_child(UIKit.fit_font(nm, 34))
 	var nat := UIKit.hbox(8)
 	nat.add_child(UIKit.flag(f.nation, 34))
 	var home := UIKit.label("%s · %d anos" % [Bio.hometown(f), w.age_of(f)], "Small")
@@ -126,8 +133,9 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	r.uppercase = true
 	if w.rank_of(f) == 0:
 		r.add_theme_color_override(&"font_color", UIColors.GOLD)
-	rk.add_child(r)
-	rk.add_child(UIKit.spacer())
+	# "Campeão · Meio-médio · #3 peso por peso" encolhe a letra antes de cortar.
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rk.add_child(UIKit.fit_font(r, 15))
 	var nl := UIKit.label("Nível", "Eyebrow")
 	nl.uppercase = true
 	rk.add_child(nl)
@@ -152,7 +160,6 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(lb)
 	card.add_child(srow)
-	return UIKit.card_panel(card)
 
 
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:

@@ -28,6 +28,30 @@ static func label(text: String, variation: String = "", wrap: bool = false) -> L
 	return l
 
 
+## Título de uma linha que encolhe a letra até caber na largura (até `min_px`) antes de cortar com
+## reticências: o nome da noite ("AZERBAIJÃO COMBAT 133"), o sobrenome no cartaz. O tamanho de
+## partida é o do tema na primeira medida, com o rótulo já na tela.
+static func fit_font(l: Label, min_px: int) -> Label:
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.clip_text = true
+	var fit := func():
+		if not is_instance_valid(l) or not l.is_inside_tree() or l.size.x <= 8.0:
+			return
+		if not l.has_meta(&"fit_max"):
+			l.set_meta(&"fit_max", l.get_theme_font_size(&"font_size"))
+		var top := int(l.get_meta(&"fit_max"))
+		var font := l.get_theme_font(&"font")
+		var txt := l.text.to_upper() if l.uppercase else l.text
+		var fs := top
+		while fs > min_px and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x:
+			fs -= 2
+		fs = maxi(fs, min_px)
+		if l.get_theme_font_size(&"font_size") != fs:
+			l.add_theme_font_size_override(&"font_size", fs)
+	l.resized.connect(fit)
+	return l
+
+
 ## Texto em caixa alta vira caixa normal, já traduzido ("EM CASA" -> "Em casa"). Siglas curtas
 ## (UEFA, MLS, VAR) ficam como estão. Quem usa desliga a tradução automática do nó.
 static func soften(text: String) -> String:
@@ -43,17 +67,22 @@ static func colored(text: String, color: Color, variation: String = "", wrap: bo
 	return l
 
 
+## Botões de chapa (o principal vermelho do rodapé e o preto dos cartões): letra de cartaz em
+## caixa alta, sem ícone.
+const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
+
+
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
-	if variation == "PrimaryButton":
+	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
 		b.text = text.to_upper()
 	if variation != "":
 		b.theme_type_variation = variation
 	# O primário é só o texto; nos outros o ícone anda junto do texto, à esquerda (ícone colado na
 	# borda com o texto centralizado solto no meio é cara de modelo pronto).
-	if icon_name != "" and variation != "PrimaryButton":
+	if icon_name != "" and not variation in PLATE_BUTTONS:
 		b.icon = icon(icon_name)
 		b.expand_icon = false # largura limitada por icon_max_width do tema
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -61,7 +90,7 @@ static func button(text: String, variation: String = "", cb: Callable = Callable
 		b.pressed.connect(func():
 			Sfx.click()
 			cb.call())
-	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else 68) if variation != "ChipButton" else 52
+	b.custom_minimum_size.y = (76 if variation == "PrimaryButton" else (UITokens.H_BUTTON if variation == "InkButton" else 68)) if variation != "ChipButton" else 52
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	press_fx(b)

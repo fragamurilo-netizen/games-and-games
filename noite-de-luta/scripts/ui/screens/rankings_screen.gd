@@ -57,25 +57,20 @@ func refresh() -> void:
 		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · os %d primeiros lutam na elite" % [Fmt.kg(limit), n_rank, Rankings.lgc_size(_div)], "Small", true))
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
 	if champ != null:
-		var card := UIKit.vbox(UITokens.S2)
-		var h := UIKit.hbox(UITokens.S3)
-		h.add_child(FightKit.portrait(w, champ, 120))
-		var v := UIKit.vbox(2)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(UIKit.kicker("Campeão", UIColors.ACCENT))
-		var cn := UIKit.label(champ.display_name(), "Big", true)
-		cn.uppercase = true
-		cn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		v.add_child(cn)
-		var fl := UIKit.hbox(8)
-		fl.add_child(UIKit.flag(champ.nation, 30))
-		fl.add_child(UIKit.label(FightKit.record_detail(champ), "Small"))
-		v.add_child(fl)
-		v.add_child(UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), w.team(champ.team_id).name if w.team(champ.team_id) != null else "sem equipe"], "Small"))
-		h.add_child(v)
-		card.add_child(h)
-		c.add_child(UIKit.tap_row(card, func(): _open(w, champ, challenger), "CardHighlight"))
+		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
+		# liga: o rosto com o cinturão, o nome em letra de cartaz, o cartel e as defesas.
+		var band := UIKit.ink_card(func(card: VBoxContainer): _champ_body(w, champ, card), UITokens.S1)
+		UIKit._ignore_mouse(band)
+		var tap := Button.new()
+		tap.theme_type_variation = "RowOverlay"
+		tap.focus_mode = Control.FOCUS_ALL
+		tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tap.set_meta("row_overlay", true)
+		tap.pressed.connect(func():
+			Sfx.click()
+			_open(w, champ, challenger))
+		UIKit.attach_row_overlay(band, tap)
+		c.add_child(band)
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
 	var lst: Array = w.rankings.get(_div, [])
@@ -120,6 +115,31 @@ func refresh() -> void:
 			_shown += 50
 			refresh()))
 	TutorialKit.tip(self, "rankings")
+
+
+## O miolo da faixa do campeão (montado na paleta da noite por UIKit.ink_card).
+func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
+	var h := UIKit.hbox(UITokens.S3)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(UIKit.kicker("%s · %s" % ["Campeão", Matchmaker.division_title(champ.division)]))
+	var cn := UIKit.label(champ.display_name(), "Big", true)
+	cn.uppercase = true
+	cn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	cn.add_theme_constant_override(&"line_spacing", -14)
+	v.add_child(cn)
+	var fl := UIKit.hbox(8)
+	var fg := UIKit.flag(champ.nation, 30)
+	fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fl.add_child(fg)
+	fl.add_child(UIKit.label(FightKit.record_detail(champ), "Small"))
+	v.add_child(fl)
+	var team := w.team(champ.team_id)
+	v.add_child(UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), team.name if team != null else "sem equipe"], "Small", true))
+	h.add_child(v)
+	h.add_child(FightKit.portrait(w, champ, 132, FightKit.tone_of(w, champ)))
+	card.add_child(h)
 
 
 ## Peso por peso: os 15 melhores de todas as categorias do sexo escolhido (Rankings.p4p).

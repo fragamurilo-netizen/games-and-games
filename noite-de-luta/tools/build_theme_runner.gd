@@ -254,6 +254,28 @@ func _buttons(th: Theme) -> void:
 	th.set_color(&"icon_disabled_color", "PrimaryButton", UIColors.DIM)
 	th.set_font(&"font", "PrimaryButton", _spaced(f_head, 1))
 	th.set_font_size(&"font_size", "PrimaryButton", lv(28, 30))
+	# Ação dentro de um cartão (a pendência, o passo do guia): chapa preta reta de letra branca,
+	# como os botões dos cartões de evento dos sites de liga. O vermelho fica só no botão
+	# principal da tela (o do rodapé). Nas telas de noite e nas faixas pretas vira o vermelho.
+	th.add_type("InkButton")
+	th.set_type_variation("InkButton", "Button")
+	var ink_flat := func(bg: Color, down: bool) -> StyleBoxFlat:
+		var s := sb(bg, 0, clear, 0, 22, 14)
+		if down:
+			s.content_margin_top = 17
+			s.content_margin_bottom = 11
+		return s
+	if UIColors.light:
+		_button_states(th, "InkButton", ink_flat.call(UIColors.INK, false), ink_flat.call(Color("#2E2E2E"), false),
+			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+	else:
+		_button_states(th, "InkButton", ink_flat.call(UIColors.L_RED, false), ink_flat.call(Color("#E21B1B"), false),
+			ink_flat.call(UIColors.L_RED_DARK, true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+	_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
+	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
+	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
+	th.set_font(&"font", "InkButton", _spaced(f_head, 1))
+	th.set_font_size(&"font_size", "InkButton", lv(25, 27))
 	# Secundário explícito: igual ao padrão, um pouco mais justo.
 	th.add_type("GhostButton")
 	th.set_type_variation("GhostButton", "Button")
@@ -454,8 +476,9 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "Sheet", sheet)
 	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
-	# Aviso: no claro, faixa preta com régua vermelha à esquerda (aparece por cima de tudo).
-	var toast := sb(lv(UIColors.INK, UIColors.SURFACE_3), 0, lv(UIColors.L_RED, UIColors.LINE), 2, 18, 12)
+	# Aviso: no claro, faixa grafite com régua vermelha à esquerda (aparece por cima de tudo, até
+	# da barra de cima, que é preta: o grafite um tom acima separa o aviso dela).
+	var toast := sb(lv(Color("#232323"), UIColors.SURFACE_3), 0, lv(UIColors.L_RED, UIColors.LINE), 2, 18, 12)
 	if UIColors.light:
 		toast.set_border_width_all(0)
 		toast.border_width_left = 6

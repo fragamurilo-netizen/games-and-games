@@ -1,5 +1,33 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): interface mais perto do site do UFC
+
+**Pedido do dono** (10/12): "Better ui, ux, usability e interface mais proxima do site do UFC https://www.ufc.com.br/" e, depois, "Usar no max". Branch `claude/project-thread-waz28h`, sobre a `main` 9eb60df (PR 98, 1.66.0/97). Do site veio só o jeito: cabeçalho preto, contraste alto, títulos comprimidos em maiúsculas, vermelho só no que importa, página de atleta e ranking com o campeão em destaque. Nada de logo, foto, letra ou arte copiada. Não testado em celular de verdade.
+
+**O que mudou para quem joga**
+- **Topo e barra de abas pretos** nos menus claros (`TopBar._paint`, `BottomNav.set_vertical` e `_draw`), como o cabeçalho do site. A barra usa o tema escuro, mas o título e o saldo ficam com a letra comprimida dos menus (com a do tema escuro, "HIROTO NISHIMURA" cortava). Cores para texto sobre o preto em `UIColors` (`ON_INK_MUTED`, `INK_LINE`, `INK_ACCENT`, `INK_GAIN`, `INK_LOSS`); a bolinha do envelope tem contorno da cor da barra (`CountBadge.ring`). As faixas do recorte da câmera e da barra do sistema também ficam pretas (`main._insets`), e a sombra sob o topo é escura. A aba ativa ganha o facho de luz e a barra vermelha também nos menus claros; deitado, o trilho de abas da esquerda é preto. As telas de noite (luta, gala, menu, noite do presidente) continuam como estavam.
+- **Vermelho só para a ação principal da tela.** Botão de ação dentro de cartão virou preto (`InkButton`, no tema; letra branca, altura 72): pendências do Início e da caixa de entrada (`InboxKit.card_style`), "Primeiros passos", "Decidir" da semana, negócios da academia, "Aceitar" de cada caminho de luta, "Negócios", "Contratar" do assistente, "Escolher os técnicos", "Assinar com a TV", cerimônia e convite da temporada. O rodapé (Avançar semana, Ir para a luta, Desafiar alguém, Aceitar a proposta, Entrar no octógono) segue vermelho. Antes o Início chegava a ter três botões vermelhos na mesma dobra. No tema escuro o `InkButton` sai vermelho.
+- **Ficha do atleta** com o topo numa faixa preta, como as páginas de atleta: apelido entre aspas, sobrenome que encolhe a letra antes de cortar ("QUINTERO R..." agora sai inteiro), linha "Campeão · Meio-médio · #6 peso por peso" inteira e retrato um pouco mais à direita (o cinturão cobre menos o nome da equipe).
+- **Rankings**: o campeão da categoria numa faixa preta, com "CAMPEÃO · PESO-LEVE", o nome grande, cartel, defesas, equipe e o retrato à direita (`RankingsScreen._champ_body`); o toque abre a ficha como antes.
+- **Nomes que cabem** (`UIKit.fit_font`, que encolhe a letra até um mínimo antes das reticências): cartaz frente a frente (Combate, luta da semana: "VASCONCELO..." agora sai "VASCONCELOS LEITE"), "Noite de luta" e "Próxima luta" do Início, plano de luta.
+- **Cartaz dentro da faixa preta** (Combate, Início): os campos dos dois cantos escurecem para o preto da faixa. Antes escureciam para o cinza claro dos menus, porque a cor era lida na hora de desenhar, quando a paleta já tinha voltado. Mesmo conserto no topo da ficha.
+- **Luta ao vivo**: os botões de grito do córner ficaram maiores (66 px e letra 20; eram 56 e 17), melhores para o polegar.
+- Aviso (toast) em cinza `#232323`, para não sumir no topo preto.
+
+**Ferramentas**: `page_shots_runner` e `menus_shots_runner` esperam os avisos saírem antes de gravar (eles cobriam o topo), e o `page_shots_runner` espera 0,8 s para o VS do cartaz e os cartões assentarem.
+
+**Verificação**
+- `check_scripts`: 369 scripts, 0 erros.
+- Espaços, cenários, plano, troca de papel, liga rival e reality: passam. Contagem de toques: 12 toques em 6 caminhos, 0 falhas (os textos dos botões não mudaram).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. Saves da 1.23.1, 1.38.0 e 1.55.0 nos dois papéis: abrem e seguem (falhas 0).
+- Impressão do mundo igual à referência (`009a0cc95440b71e`). `fight_soak --n=60`: 720 lutas, KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3% (igual à 1.66.0).
+- `i18n_check`: nenhum texto novo sem tradução (o rótulo do campeão reaproveita "Campeão").
+- Capturas sem erro de script: páginas em pé (390x844), deitado (1688x780) e tablet (1600x1000 com `--tablet`), menus, eventos e ranking (`v124_shots_runner`) e luta ao vivo (`fight_live_runner`). Antes e depois em `imagens/1.67.0/`.
+
+**Ficou para depois**: título muito comprido no topo ainda corta com reticências depois de encolher até 24 px; na ficha, o cinturão do campeão ainda encosta no fim de um nome de equipe comprido (o texto passa por cima, com contorno). Nas capturas em 390 px alguns fios de 1 px (os divisores dos números da ficha) somem porque a tela lógica tem 600 de largura; no celular eles aparecem.
+
+**Como continuar.** Próxima versão com `version/code` 99 ou mais; `Portraits.VERSION` continua 32 (suba para 33 se o retrato mudar). A regra de cor dos menus está em `AGENTS.md` (Identidade visual).
+
 ## Rodada 73 de 10/12/2026 — Noite de Luta 1.66.0 (versionCode 97): a junção final, otimizada e revisada
 
 **Pedido do dono** (10/12): "Dps que terminar tudo, otimizar o.jogo e corrigir bugs" (antes: "Dps que terminar tudo, apk definitivo"). O coordenador pediu juntar as frentes feitas sobre a 1.59.0, fazer por último o passe de otimização e de bugs e sair um APK só. Branch `claude/project-thread-cbowjz`, PR 98 para a `main`. Começou numerada 1.64.0/95; a transmissão do UFC (1.65.0/96, rodada 72) foi feita por cima desta branch e já tinha APK na pasta do projeto, então a junção final saiu como **1.66.0/97**. Não testado em celular de verdade.

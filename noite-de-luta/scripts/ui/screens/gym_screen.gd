@@ -106,7 +106,7 @@ func refresh() -> void:
 			var val := float(e["value"])
 			fin.add_child(UIKit.kv(String(e["label"]), ("+" if val > 0 else "") + Fmt.money(val), UIColors.GREEN if val > 0 else UIColors.MUTED))
 	var biz_n := Business.offers(w).size()
-	fin.add_child(UIKit.button(("Negócios · %s" % Fmt.plural(biz_n, "proposta", "propostas")) if biz_n > 0 else "Negócios", "PrimaryButton" if biz_n > 0 else "GhostButton", func(): UIManager.push("business")))
+	fin.add_child(UIKit.button(("Negócios · %s" % Fmt.plural(biz_n, "proposta", "propostas")) if biz_n > 0 else "Negócios", "InkButton" if biz_n > 0 else "GhostButton", func(): UIManager.push("business")))
 	c.add_child(UIKit.card_panel(fin))
 	# Staff
 	var sc := UIKit.card("Card", UITokens.S1)
