@@ -960,23 +960,36 @@ const RIM := 0.42
 ## Quanto o lado de lá do corpo fica mais escuro.
 const FAR := 0.72
 ## Pé de lado: [para a frente, sola, peito do pé], em comprimentos do pé a partir do osso do
-## tornozelo. Calcanhar redondo atrás da canela, arco, bola do pé e dedos de ponta arredondada.
+## tornozelo. 1.52.1: calcanhar redondo saindo atrás da canela, o arco de fora quase encostando, a
+## bola do pé, o vinco por baixo dos dedos e a ponta grossa e arredondada do dedão (antes a ponta
+## afinava como uma sapatilha).
 const FOOT_TAB := [
-	[-0.3, 0.075, 0.15],
-	[-0.285, 0.025, 0.215],
-	[-0.23, 0.003, 0.275],
-	[-0.14, 0.0, 0.325],
-	[-0.03, 0.002, 0.37],
-	[0.07, 0.008, 0.375],
-	[0.17, 0.016, 0.345],
-	[0.28, 0.02, 0.29],
-	[0.39, 0.012, 0.228],
-	[0.5, 0.002, 0.18],
-	[0.6, 0.0, 0.148],
-	[0.68, 0.002, 0.13],
-	[0.75, 0.01, 0.114],
-	[0.8, 0.032, 0.088],
+	[-0.31, 0.1, 0.175],
+	[-0.3, 0.055, 0.21],
+	[-0.27, 0.02, 0.24],
+	[-0.22, 0.004, 0.27],
+	[-0.15, 0.0, 0.325],
+	[-0.06, 0.0, 0.37],
+	[0.03, 0.004, 0.385],
+	[0.11, 0.012, 0.375],
+	[0.19, 0.02, 0.345],
+	[0.27, 0.022, 0.305],
+	[0.35, 0.016, 0.265],
+	[0.43, 0.006, 0.228],
+	[0.5, 0.0, 0.2],
+	[0.56, 0.0, 0.181],
+	[0.61, 0.013, 0.168],
+	[0.66, 0.006, 0.17],
+	[0.71, 0.002, 0.165],
+	[0.75, 0.006, 0.152],
+	[0.785, 0.022, 0.134],
+	[0.805, 0.05, 0.108],
+	[0.812, 0.078, 0.084],
 ]
+## Arco de dentro: o pé de lá mostra o lado de dentro (arco alto, o dedão inteiro).
+const FOOT_ARCH := 0.05
+## Altura da perna (em U, do quadril) cuja pele o pé usa: a do tornozelo.
+const FOOT_T := 3.5
 ## Altura do osso do tornozelo acima da sola (é em volta dele que o pé gira).
 const ANKLE_H := 0.28
 ## Perna de lado, só do 2D: [do quadril, frente, trás]. Quadríceps, rótula para a frente, panturrilha
@@ -1418,7 +1431,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				var k := i * 2 + j
 				uvs[k] = Vector2((128.0 * first + (127.5 if j == 0 else 0.5)) / ATLAS_W, y)
 				var tint := cols[k] * light
-				tint.a = 1.0
+				tint.a = _cl[i].a
 				cols[k] = tint
 				if blend > 0.001:
 					next_uv[k] = uvs[k] + Vector2(128.0 / ATLAS_W, 0.0)
@@ -1793,19 +1806,32 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		var ball := org + f * (0.49 * fk)
 		for row: Array in FOOT_TAB:
 			var fx := float(row[0])
-			var cy := (float(row[1]) + float(row[2])) * 0.5 * fk
-			var hr := (float(row[2]) - float(row[1])) * 0.5 * fk
+			var sole_y := float(row[1]) + (0.0 if near else FOOT_ARCH * _arch_k(fx))
+			var cy := (sole_y + float(row[2])) * 0.5 * fk
+			var hr := (float(row[2]) - sole_y) * 0.5 * fk
+			# Descalço, a normal aponta para a sola: na textura da perna o lado claro é o de trás, que
+			# assim fica no peito do pé (a luz vem de cima) e a sola fica na sombra.
+			var nf := upv if is_ref or ring else -upv
 			if bent and fx > 0.49:
-				_row(Vector2(ball.x + dir * (fx - 0.49) * fk, minf(ball.y, gy) - cy * 0.9), Vector2(0, -1), hr, hr, fcol)
+				_row(Vector2(ball.x + dir * (fx - 0.49) * fk, minf(ball.y, gy) - cy * 0.9), Vector2(0, -1) if is_ref or ring else Vector2(0, 1), hr, hr, fcol, FOOT_T)
 			else:
-				_row(org + f * (fx * fk * (fshort if fx > 0.0 else 1.0 - 0.2 * piv)) + upv * cy, upv, hr * (1.0 + 0.12 * piv), hr * (1.0 + 0.12 * piv), fcol)
-	# O pé pega a luz de cima de chapa (a tira é fina e ficaria só com o lado da sombra).
-	_emit(side + "p", minf(1.0, dim * 1.0))
+				_row(org + f * (fx * fk * (fshort if fx > 0.0 else 1.0 - 0.2 * piv)) + upv * cy, nf, hr * (1.0 + 0.12 * piv), hr * (1.0 + 0.12 * piv), fcol, FOOT_T)
+	if is_ref or ring:
+		# Calçado: luz de cima de chapa (a tira é fina e ficaria só com o lado da sombra).
+		_emit(side + "p", minf(1.0, dim * 1.0))
+	else:
+		# Pé descalço com a mesma pele da canela (a textura da perna na altura do tornozelo): antes o
+		# pé tinha um sombreado liso próprio e parecia uma sapatilha de outro material.
+		_emit(side + "p", dim, 0.0, 1.0, 0, 5.0)
 	# De ponta de pé esticada a canela termina no osso (sem sobrar toco embaixo do calcanhar).
 	var point := smoothstep(0.1, 0.6, f.dot(-kw))
 	var an_d := an.lerp(bone, point)
 	if not _load(side):
 		_limb_rows(hip, kn, an_d, _leg_p, L_THIGH, L_SHIN, Uh, col)
+		if not is_ref and not ring:
+			# 1.52.1: a canela acaba no osso do tornozelo e some dentro do pé, em vez de descer como
+			# um tubo até a sola e deixar um retângulo por cima do pé (o "pé de bloco").
+			_cut_shin(kn, an_d, bone, fk)
 		# Panturrilha e coxa contraem com o joelho dobrado.
 		var flex := clampf(1.0 - hip.distance_to(an) / ((thigh_length + shin_length) * Uh), 0.0, 1.0)
 		if not is_ref:
@@ -1854,28 +1880,137 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_ln(org + f * (-0.12 * fk) + upv * (0.02 * fk), org + f * (0.78 * fk) + upv * (0.02 * fk), _tone(trim, dim * 0.9), maxf(1.0, Uh * 0.04))
 		_ln(org + f * (0.05 * fk) + upv * (0.2 * fk), org + f * (0.4 * fk) + upv * (0.12 * fk), _tone(shorts, dim), maxf(1.0, Uh * 0.05))
 	if _ol <= 0.0 and not is_ref and not ring:
-		# Osso do tornozelo, luz no peito do pé e as divisas dos dedos.
-		var dkf := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36, 0.68 * dim)
-		var tw := maxf(1.0, Uh * 0.024)
-		_glow(bone + f * (0.02 * fk) - upv * (0.02 * fk), f * (0.09 * fk), upv * (0.08 * fk), Color(_tone(sk, 1.2), 0.32 * dim), 8)
-		_ln(bone - f * (0.03 * fk) - upv * (0.1 * fk), bone + f * (0.1 * fk) - upv * (0.1 * fk), Color(dkf, dkf.a * 0.45), tw)
-		# Pé de verdade (1.46): sola na sombra, arco do pé, calcanhar com luz, dedos separados com a
-		# unha do dedão. Antes era uma sapatilha lisa de uma cor só.
-		var sole := Color(sk.r * 0.3, sk.g * 0.22, sk.b * 0.25, 0.5 * dim)
-		_soft(PackedVector2Array([org + f * (-0.26 * fk) + upv * (0.04 * fk), org + f * (0.15 * fk) + upv * (0.0 * fk), org + f * (0.74 * fk) + upv * (0.012 * fk)]), sole, fk * 0.1, org + upv * (0.4 * fk))
-		_glow(org + f * (0.24 * fk) + upv * (0.05 * fk), f * (0.2 * fk), upv * (0.05 * fk), Color(sole, sole.a * 0.55), 8)
-		_glow(org - f * (0.2 * fk) + upv * (0.14 * fk), f * (0.08 * fk), upv * (0.07 * fk), Color(_tone(sk, 1.22), 0.3 * dim), 8)
-		if sk.get_luminance() < 0.36:
-			# Sola mais clara na pele escura.
-			_ln(org + f * (-0.2 * fk) + upv * (0.012 * fk), org + f * (0.66 * fk) + upv * (0.008 * fk), Color(sk.lerp(Color(0.86, 0.68, 0.58), 0.42), 0.5 * dim), maxf(1.0, fk * 0.035))
-		if not bent:
-			_ln(org + f * (0.2 * fk) + upv * (0.225 * fk), org + f * (0.52 * fk) + upv * (0.115 * fk), Color(_tone(sk, 1.18), 0.42 * dim), maxf(1.0, Uh * 0.03))
-			for q in 3:
-				var tx := 0.62 + 0.055 * float(q)
-				_ln(org + f * (tx * fk) + upv * (0.02 * fk), org + f * ((tx + 0.01) * fk) + upv * ((0.11 - 0.012 * float(q)) * fk), dkf, tw)
-				_glow(org + f * ((tx + 0.03) * fk) + upv * ((0.08 - 0.012 * float(q)) * fk), f * (0.02 * fk), upv * (0.018 * fk), Color(_tone(sk, 1.25), 0.3 * dim), 6)
-			var nail := _tone(sk, 1.3).lerp(Color(0.96, 0.84, 0.8), 0.45)
-			_ov(org + f * (0.775 * fk) + upv * (0.062 * fk), f * (0.026 * fk), upv * (0.02 * fk), 8, Color(nail, 0.75 * dim))
+		_foot_detail(org, bone, f, upv, fk, sk, dim, near, bent, Vector2(fshort, 1.0 - 0.2 * piv))
+
+
+## Corta a tira da perna um pouco abaixo do osso do tornozelo (a parte de baixo já é o pé) e vai
+## apagando a pele nos últimos centímetros, já por cima do pé, para a canela entrar nele sem emenda.
+func _cut_shin(kn: Vector2, an_d: Vector2, bone: Vector2, fk: float) -> void:
+	var full := kn.distance_to(an_d)
+	if full < 0.001 or _tt.size() < 3:
+		return
+	var per := L_SHIN / full
+	var t_bone := L_THIGH + clampf(kn.distance_to(bone), 0.0, full) * per
+	var t_end := minf(L_THIGH + L_SHIN, t_bone + 0.07 * fk * per)
+	var t_top := t_bone - 0.07 * fk * per
+	# Fileiras novas no começo e no fim do esmaecido (as da tabela são espaçadas demais ali).
+	var cs := PackedVector2Array()
+	var ns := PackedVector2Array()
+	var fr := PackedFloat32Array()
+	var bk := PackedFloat32Array()
+	var cl := PackedColorArray()
+	var tt := PackedFloat32Array()
+	var n := _tt.size()
+	var marks := [t_top, (t_top + t_end) * 0.5, t_end]
+	var mi := 0
+	for i in n:
+		while mi < marks.size() and float(marks[mi]) <= _tt[i] and i > 0:
+			var tm := float(marks[mi])
+			var k := clampf((tm - _tt[i - 1]) / maxf(0.0001, _tt[i] - _tt[i - 1]), 0.0, 1.0)
+			cs.append(_cs[i - 1].lerp(_cs[i], k))
+			ns.append(_ns[i - 1].lerp(_ns[i], k).normalized())
+			fr.append(lerpf(_fr[i - 1], _fr[i], k))
+			bk.append(lerpf(_bk[i - 1], _bk[i], k))
+			cl.append(_cl[i])
+			tt.append(tm)
+			mi += 1
+		if _tt[i] >= t_end:
+			break
+		cs.append(_cs[i])
+		ns.append(_ns[i])
+		fr.append(_fr[i])
+		bk.append(_bk[i])
+		cl.append(_cl[i])
+		tt.append(_tt[i])
+	if tt.size() < 3:
+		return
+	for i in tt.size():
+		if tt[i] > t_top:
+			var a := 1.0 - smoothstep(t_top, t_end, tt[i])
+			cl[i] = Color(cl[i], a)
+	_cs = cs
+	_ns = ns
+	_fr = fr
+	_bk = bk
+	_cl = cl
+	_tt = tt
+
+
+## Altura do peito do pé e da sola (em comprimentos do pé) em `fx`, pela tabela do perfil.
+static func _foot_at(fx: float, col: int) -> float:
+	for i in FOOT_TAB.size() - 1:
+		var a: Array = FOOT_TAB[i]
+		var b: Array = FOOT_TAB[i + 1]
+		if fx <= float(b[0]):
+			var k := clampf((fx - float(a[0])) / maxf(0.0001, float(b[0]) - float(a[0])), 0.0, 1.0)
+			return lerpf(float(a[col]), float(b[col]), k)
+	return float((FOOT_TAB[FOOT_TAB.size() - 1] as Array)[col])
+
+
+## Quanto o arco de dentro levanta a sola em `fx` (0 no calcanhar e na bola do pé, 1 no meio).
+static func _arch_k(fx: float) -> float:
+	var t := clampf((fx + 0.02) / 0.5, 0.0, 1.0)
+	return pow(sin(PI * t), 1.4)
+
+
+## Pé descalço de verdade (1.52.1). O pé de cá mostra o lado de fora: osso do tornozelo baixo e
+## atrás, arco quase no chão e os dedos menores em degrau na frente, cada um com o vão escuro e a
+## junta com luz. O de lá mostra o lado de dentro: osso mais alto, arco com sombra embaixo e o
+## dedão inteiro com a unha. Calcanhar com luz, tendão de Aquiles marcado, sola na sombra e o peito
+## do pé com uma luz larga (antes era uma faixa clara que parecia a tira de uma sandália).
+func _foot_detail(org: Vector2, bone: Vector2, f: Vector2, upv: Vector2, fk: float, sk: Color, dim: float, near: bool, bent: bool, short: Vector2) -> void:
+	var dkf := Color(sk.r * 0.4, sk.g * 0.3, sk.b * 0.33, 0.7 * dim)
+	var hi := _tone(sk, 1.24)
+	var tw := maxf(1.0, fk * 0.026)
+	# Com o pé girado (pivô) a ponta vem para a câmera e o pé encurta: os detalhes encurtam junto.
+	var P := func(fx: float, fy: float) -> Vector2:
+		return org + f * (fx * fk * (short.x if fx > 0.0 else short.y)) + upv * (fy * fk)
+	var fr_end := 0.47 if bent else 0.76
+	# Sola na sombra (mais clara na pele escura) e o calcanhar redondo com luz.
+	var sole := Color(sk.r * 0.3, sk.g * 0.22, sk.b * 0.25, 0.55 * dim)
+	_soft(PackedVector2Array([P.call(-0.27, 0.035), P.call(0.1, 0.012 + (0.0 if near else FOOT_ARCH * 0.6)), P.call(fr_end, 0.02)]), sole, fk * 0.1, P.call(0.2, 0.4))
+	if sk.get_luminance() < 0.36:
+		# Sola mais clara na pele escura: só a beirada de baixo, no calcanhar e na bola do pé.
+		var pale := Color(sk.lerp(Color(0.86, 0.68, 0.58), 0.4), 0.3 * dim)
+		_soft(PackedVector2Array([P.call(-0.27, 0.03), P.call(-0.12, 0.006), P.call(0.02, 0.012)]), pale, fk * 0.035, P.call(-0.1, 0.3))
+		_soft(PackedVector2Array([P.call(0.4, 0.014), P.call(0.5, 0.004), P.call(fr_end - 0.04, 0.012)]), pale, fk * 0.03, P.call(0.5, 0.3))
+	_glow(P.call(-0.2, 0.12), f * (0.08 * fk), upv * (0.07 * fk), Color(hi, 0.22 * dim), 10)
+	_soft(PackedVector2Array([P.call(-0.29, 0.07), P.call(-0.22, 0.025), P.call(-0.1, 0.02)]), Color(dkf, dkf.a * 0.35), fk * 0.04, P.call(-0.15, 0.3))
+	# Osso do tornozelo: calombo com luz por cima e sombra embaixo e atrás.
+	var mb := bone + f * ((0.03 if not near else -0.025) * fk) + upv * ((0.03 if not near else -0.015) * fk)
+	_glow(mb + upv * (0.03 * fk) - f * (0.01 * fk), f * (0.075 * fk), upv * (0.065 * fk), Color(hi, 0.4 * dim), 10)
+	_soft(PackedVector2Array([mb - f * (0.1 * fk) + upv * (0.0 * fk), mb - f * (0.02 * fk) - upv * (0.08 * fk), mb + f * (0.09 * fk) - upv * (0.06 * fk)]), Color(dkf, dkf.a * 0.6), fk * 0.06, mb - upv * (0.3 * fk))
+	# Tendão de Aquiles: o vinco entre o osso e o calcanhar.
+	_soft(PackedVector2Array([bone - f * (0.12 * fk) + upv * (0.14 * fk), bone - f * (0.16 * fk) + upv * (0.0 * fk), P.call(-0.21, 0.2)]), Color(dkf, dkf.a * 0.45), fk * 0.05, bone + f * (0.1 * fk))
+	# Peito do pé: luz larga dos tendões, a sombra da dobra do tornozelo e a sombra do arco.
+	_glow(P.call(0.3, 0.27), f * (0.2 * fk), upv * (0.055 * fk), Color(hi, 0.22 * dim), 10)
+	_soft(PackedVector2Array([P.call(0.06, 0.37), P.call(0.13, 0.32), P.call(0.15, 0.25)]), Color(dkf, dkf.a * 0.3), fk * 0.05, P.call(0.3, 0.3))
+	if not near:
+		_soft(PackedVector2Array([P.call(-0.04, 0.03), P.call(0.2, 0.075), P.call(0.44, 0.03)]), Color(dkf, dkf.a * 0.55), fk * 0.07, P.call(0.2, 0.3))
+	if bent:
+		# Na ponta do pé os dedos dobram na lona: só a dobra da bola do pé.
+		_soft(PackedVector2Array([P.call(0.46, 0.21), P.call(0.5, 0.12), P.call(0.5, 0.03)]), Color(dkf, dkf.a * 0.6), fk * 0.05, P.call(0.3, 0.1))
+		return
+	# Juntas dos dedos: a dobra no peito do pé onde os dedos começam.
+	_soft(PackedVector2Array([P.call(0.53, _foot_at(0.53, 2) - 0.005), P.call(0.58, 0.14), P.call(0.6, 0.06)]), Color(dkf, dkf.a * 0.42), fk * 0.05, P.call(0.4, 0.15))
+	var toes: Array = [[0.615, 0.66], [0.665, 0.71], [0.712, 0.75]] if near else [[0.63, 0.79]]
+	var nail := _tone(sk, 1.32).lerp(Color(0.96, 0.85, 0.8), 0.45)
+	for q in toes.size():
+		var t0 := float(toes[q][0])
+		var t1 := float(toes[q][1])
+		var top := _foot_at(t0, 2)
+		# O vão até o dedo seguinte: sombra que desce do peito do pé curvando para a frente e some
+		# perto da sola; a luz fica no dedo de trás.
+		_soft(PackedVector2Array([P.call(t0 - 0.006, top - 0.004), P.call(t0 + 0.006, top * 0.62), P.call(t0 + 0.026, top * 0.22)]), Color(dkf, dkf.a * 0.8), fk * 0.035, P.call(t0 + 0.08, top * 0.5))
+		# Cada dedo é um volume: luz na junta de cima e a pontinha.
+		var mid := (t0 + t1) * 0.5
+		_glow(P.call(mid, _foot_at(mid, 2) - 0.035), f * ((t1 - t0) * 0.45 * fk), upv * (0.03 * fk), Color(hi, 0.36 * dim), 8)
+		if near and q < toes.size() - 1:
+			_ov(P.call(t1 - 0.02, _foot_at(t1, 2) - 0.02), f * (0.014 * fk), upv * (0.01 * fk), 8, Color(nail, 0.22 * dim))
+	# A unha do dedão em cima, perto da ponta (do lado de dentro ela aparece inteira).
+	var nw := 0.034 if not near else 0.024
+	_ov(P.call(0.77, _foot_at(0.77, 2) - 0.018), f * (nw * fk), upv * (nw * 0.6 * fk), 10, Color(nail, 0.8 * dim))
+	_ln(P.call(0.735, _foot_at(0.735, 2) - 0.035), P.call(0.735, _foot_at(0.735, 2) - 0.002), Color(dkf, dkf.a * 0.45), tw)
 
 
 ## Perna do calção: mais larga que a coxa, com barra na cor do detalhe e listra lateral.

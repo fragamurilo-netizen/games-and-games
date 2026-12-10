@@ -309,6 +309,40 @@ const TD_SINGLE_D := [[0.0, {}], [0.26, {"Ll_h": 40.0, "Ll_k": 50.0}],
 	[0.38, {"Ll_h": 88.0, "Ll_k": 40.0, "Rl_h": -6.0, "Rl_k": 6.0, "torso": -14.0, "na_s": 110.0, "na_e": 40.0, "fa_s": 70.0, "fa_e": 30.0, "head": 8.0}],
 	[0.5, {"Ll_h": 100.0, "Ll_k": 20.0, "torso": -20.0, "rot": 55.0, "y": 0.08, "na_s": 150.0, "na_e": 30.0, "fa_s": 130.0, "fa_e": 40.0, "head": 20.0}],
 	[1.0, {"rot": 60.0}]]
+## Queda que não entra (1.52.1): ele entra baixo e abraça as coxas; o outro joga as pernas para
+## trás e desce o quadril em cima dos ombros dele, o peito por cima das costas. Quem entrou acaba de
+## joelhos, de cabeça baixa, segurando o quadril do outro; no fim os dois se soltam e levantam.
+## Antes os dois esticavam os braços para a frente no ar e os corpos se atravessavam.
+const SPRAWL_A := [[0.0, {}], [0.12, {"crouch": 0.5, "torso": 28.0, "head": -6.0}],
+	[0.28, {"crouch": 0.85, "torso": 50.0, "head": -14.0, "Ll_h": 70.0, "Ll_k": 130.0, "Rl_h": -50.0, "Rl_k": 30.0, "x": 0.2}],
+	[0.44, {"crouch": 0.35, "torso": 74.0, "head": 12.0, "Ll_h": 18.0, "Ll_k": 96.0, "Rl_h": 6.0, "Rl_k": 104.0, "x": 0.3}],
+	[0.74, {"crouch": 0.35, "torso": 70.0, "head": 8.0, "Ll_h": 22.0, "Ll_k": 92.0, "Rl_h": 8.0, "Rl_k": 100.0, "x": 0.2}],
+	[1.0, {}]]
+const SPRAWL_D := [[0.0, {}], [0.2, {"torso": 12.0, "crouch": 0.15, "head": 6.0}],
+	[0.34, {"torso": 52.0, "crouch": 0.1, "head": 12.0, "Ll_h": -26.0, "Ll_k": 22.0, "Rl_h": -42.0, "Rl_k": 14.0, "x": -0.7}],
+	[0.46, {"torso": 70.0, "crouch": 0.0, "head": 6.0, "Ll_h": -48.0, "Ll_k": 8.0, "Rl_h": -60.0, "Rl_k": 4.0, "x": -1.1}],
+	[0.74, {"torso": 66.0, "crouch": 0.0, "head": 2.0, "Ll_h": -44.0, "Ll_k": 10.0, "Rl_h": -56.0, "Rl_k": 6.0, "x": -1.0}],
+	[1.0, {}]]
+## Com as costas na grade não dá para jogar as pernas para trás: ele fica em pé, quadril encostado
+## na tela, por cima da cabeça de quem entrou, e quem entrou continua empurrando com o joelho na lona.
+const SPRAWL_FENCE_A := [[0.0, {}], [0.12, {"crouch": 0.5, "torso": 28.0, "head": -6.0}],
+	[0.3, {"crouch": 0.8, "torso": 48.0, "head": -10.0, "Ll_h": 66.0, "Ll_k": 124.0, "Rl_h": -48.0, "Rl_k": 28.0, "x": 0.25}],
+	[0.74, {"crouch": 0.75, "torso": 54.0, "head": 2.0, "Ll_h": 60.0, "Ll_k": 118.0, "Rl_h": -44.0, "Rl_k": 30.0, "x": 0.3}],
+	[1.0, {}]]
+const SPRAWL_FENCE_D := [[0.0, {}], [0.2, {"torso": 10.0, "crouch": 0.2, "head": 6.0}],
+	[0.36, {"torso": 36.0, "crouch": 0.3, "head": 16.0, "Ll_h": -10.0, "Ll_k": 16.0, "Rl_h": -22.0, "Rl_k": 12.0, "x": -0.25}],
+	[0.74, {"torso": 32.0, "crouch": 0.28, "head": 12.0, "Ll_h": -8.0, "Ll_k": 14.0, "Rl_h": -20.0, "Rl_k": 10.0, "x": -0.25}],
+	[1.0, {}]]
+## Arremesso que não entra: ele pega na gola e no braço e gira para dentro, o outro desce o quadril
+## para trás e empurra as costas dele; ele desfaz o giro e os dois se soltam.
+const THROW_FAIL_A := [[0.0, {}], [0.18, {"torso": 12.0, "crouch": 0.2}],
+	[0.36, {"torso": 22.0, "crouch": 0.45, "tw": 34.0, "head": 6.0, "x": 0.45}],
+	[0.6, {"torso": 16.0, "crouch": 0.35, "tw": 18.0, "x": 0.2}],
+	[1.0, {}]]
+const THROW_FAIL_D := [[0.0, {}], [0.28, {"torso": 10.0, "crouch": 0.2}],
+	[0.42, {"torso": 28.0, "crouch": 0.5, "head": 10.0, "x": -0.45}],
+	[0.7, {"torso": 20.0, "crouch": 0.4, "head": 6.0, "x": -0.3}],
+	[1.0, {}]]
 ## Calço por fora (o-soto-gari, o "trip" do MMA): de frente para o outro, uma mão no peito e a
 ## outra na nuca, a perna da frente passa por fora da perna dele e varre para trás enquanto o
 ## tronco empurra; quem leva cai de costas, a perna varrida subindo.
@@ -2632,34 +2666,48 @@ func _base(s: Dictionary) -> Array:
 		return _ground_base(s)
 	var gap: float = GAP[clampi(int(s["dist"]), 0, 2)]
 	if pos == "clinch":
-		# Clinch de verdade: os dois inclinados um contra o outro (testa no ombro/têmpora do outro),
-		# quadril para trás, pés afastados e joelhos dobrados; ninguém fica reto nem arqueado.
-		gap = 2.05
+		# Clinch de verdade (1.52.1): quadris afastados e peitos encostados, como um "A" visto de lado.
+		# Antes os dois ficavam a 2 U um do outro e inclinados 30 graus, e os troncos e as cabeças se
+		# atravessavam. As cabeças ficam desencontradas: uma enfiada no peito/queixo do outro, a
+		# outra mais alta olhando por cima do ombro, e trocam de lugar na briga pela posição. Na
+		# grade quem empurra é que fica com a cabeça baixa.
+		gap = 3.05
 		var breath := sin(_time * 1.7)
+		var low := smoothstep(-0.35, 0.35, sin(_time * 0.32 + 0.7))
+		if bool(s.get("cage", false)):
+			low = 1.0 if _cage_side > 0.0 else 0.0
 		for i in 2:
 			var p: Dictionary = poses[i]
-			p.merge({"crouch": 0.32, "torso": 30.0 + breath * 2.0, "head": 14.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 70.0, "fa_e": 42.0}, true)
+			var down := low if i == 0 else 1.0 - low
+			p.merge({"crouch": 0.3, "torso": 22.0 + breath * 2.0, "head": 8.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 70.0, "fa_e": 42.0}, true)
+			if _plum < 0:
+				# Cabeça baixa: tronco mais deitado, testa no peito do outro. Cabeça alta: tronco
+				# mais em pé, o queixo por cima do ombro.
+				p["torso"] = float(p["torso"]) + lerpf(-5.0, 9.0, down)
+				p["head"] = float(p["head"]) + lerpf(-8.0, 20.0, down)
+				p["crouch"] = float(p["crouch"]) + 0.08 * down
 			if _plum == i:
 				# Quem segura a nuca fica um pouco mais alto, mas debruçado, puxando a cabeça para baixo.
-				p.merge({"na_s": 70.0, "na_e": 24.0, "fa_s": 68.0, "fa_e": 28.0, "torso": 22.0, "head": 20.0, "crouch": 0.26}, true)
+				p.merge({"na_s": 70.0, "na_e": 24.0, "fa_s": 68.0, "fa_e": 28.0, "torso": 18.0, "head": 14.0, "crouch": 0.24}, true)
 			elif _plum == 1 - i:
 				# Quem está preso: cabeça baixa, quadril para trás, as mãos empurrando o peito/bíceps.
 				p.merge({"torso": 40.0, "head": 26.0, "crouch": 0.38, "na_s": 62.0, "na_e": 64.0, "fa_s": 58.0, "fa_e": 70.0}, true)
 			elif _plum < 0 and (rigs[i] as Rig2D).family() in ["wrestler", "greco", "sambo", "sumo"]:
-				# Base mais baixa e a cabeça encostada no peito do outro, quadril para trás.
-				p.merge({"crouch": 0.42, "torso": 38.0, "head": 24.0}, true)
+				# Base mais baixa e o quadril para trás.
+				p["crouch"] = float(p["crouch"]) + 0.1
+				p["torso"] = float(p["torso"]) + 6.0
 			if _plum < 0:
 				# Briga pela posição: os dois trocam o peso e a cabeça de lado enquanto as mãos
 				# disputam por dentro (ver _holds); quem perde a pegada sobe um pouco.
 				var cyc := _time * 0.55 + float(i) * 0.5
 				var fr := fposmod(cyc, 1.0)
 				var pummel := sin(fr * PI) if fr < 0.22 else 0.0
-				p["torso"] = float(p.get("torso", 0.0)) + 4.0 * sin(_time * 1.1 + float(i) * PI) - 6.0 * pummel
+				p["torso"] = float(p.get("torso", 0.0)) + 3.0 * sin(_time * 1.1 + float(i) * PI) - 5.0 * pummel
 				p["x"] = float(p.get("x", 0.0)) + 0.1 * sin(_time * 0.9 + float(i) * PI)
-				p["head"] = float(p.get("head", 0.0)) + 5.0 * sin(_time * 0.7 + float(i))
+				p["head"] = float(p.get("head", 0.0)) + 4.0 * sin(_time * 0.7 + float(i))
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * pummel
 		if _plum >= 0:
-			gap = 2.2
+			gap = 2.85
 	else:
 		gap += sin(_time * 0.9) * 0.25
 		# Quem caça encurta: o balançado não consegue manter a distância.
@@ -4178,6 +4226,12 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 				_keyed(pa, ra, float(dirs[a]), keys, p)
 				_keyed(pd, rd, dd, TD_THROW_D, p)
 		return
+	if not ok and kind in ["double", "single"] and not dirs.is_empty():
+		_sprawl(pa, pd, p, pxs, a, d, dirs)
+		return
+	if not ok and kind == "throw" and not dirs.is_empty():
+		_throw_stuffed(pa, pd, p, pxs, a, d, dirs)
+		return
 	if not ok and kind == "reap" and not dirs.is_empty():
 		# Calço que não entra: a perna passa, ele tira a perna de trás e os dois se soltam.
 		var back := 1.0 - smoothstep(0.34, 0.75, p)
@@ -4225,6 +4279,68 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 			_punch = 1.0 if throw else 0.5
 			_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 1.0})
 			_sound("queda", -6.0 if throw else -10.0)
+
+
+## Queda que não entra: o sprawl (ou, de costas na grade, o quadril para trás por cima da cabeça
+## dele). As mãos fecham de verdade: quem entrou segura o quadril e as coxas do outro, quem defende
+## abraça a cintura por cima e empurra a nuca. O braço de cá de cada um passa na frente do outro.
+func _sprawl(pa: Dictionary, pd: Dictionary, p: float, pxs: Array, a: int, d: int, dirs: Array) -> void:
+	var ra: Rig2D = rigs[a]
+	var rd: Rig2D = rigs[d]
+	var ea := float(dirs[a])
+	var ed := float(dirs[d])
+	var da := signf(float(pxs[d]) - float(pxs[a]))
+	if da == 0.0:
+		da = ea
+	# De costas na grade: a tela está atrás de quem defende.
+	var fence := bool(st.get("cage", false)) and signf(_cage_side) == da
+	_keyed(pa, ra, ea, SPRAWL_FENCE_A if fence else SPRAWL_A, p)
+	_keyed(pd, rd, ed, SPRAWL_FENCE_D if fence else SPRAWL_D, p)
+	var near := smoothstep(0.04, 0.28, p) * (1.0 - smoothstep(0.8, 1.0, p))
+	pxs[a] = lerpf(float(pxs[a]), float(pxs[d]) - da * (2.2 if fence else 2.75), near)
+	var who := {"A": ra, "D": rd}
+	var ga := smoothstep(0.2, 0.3, p) * (1.0 - smoothstep(0.76, 0.9, p))
+	var gd := smoothstep(0.32, 0.44, p) * (1.0 - smoothstep(0.74, 0.88, p))
+	if fence:
+		# Double leg na grade: as mãos atrás dos joelhos; ele empurra a nuca e passa o braço por cima.
+		_ik.append({"who": who, "gr": ["A", "na", "D", "nl_kn", 0.25, 0.35, -1.0], "e": ea, "w": ga, "direct": true})
+		_ik.append({"who": who, "gr": ["A", "fa", "D", "fl_kn", 0.3, 0.4, -1.0], "e": ea, "w": ga, "direct": true})
+		_ik.append({"who": who, "gr": ["D", "na", "A", "nape", 0.0, 0.05, 1.0], "e": ed, "w": gd, "direct": true})
+		_ik.append({"who": who, "gr": ["D", "fa", "A", "back", 0.1, 0.0, 1.0], "e": ed, "w": gd, "direct": true})
+	else:
+		# As coxas fogem para trás: as mãos dele escorregam para o quadril. As dele fecham na cintura
+		# (por cima das costas) e a outra prende a nuca.
+		_ik.append({"who": who, "gr": ["A", "na", "D", "hip", 0.15, -0.25, -1.0], "e": ea, "w": ga, "direct": true})
+		_ik.append({"who": who, "gr": ["A", "fa", "D", "hip", 0.4, -0.1, -1.0], "e": ea, "w": ga, "direct": true})
+		_ik.append({"who": who, "gr": ["D", "na", "A", "belly", 0.0, -0.25, 1.0], "e": ed, "w": gd, "direct": true})
+		_ik.append({"who": who, "gr": ["D", "fa", "A", "back", 0.25, 0.05, 1.0], "e": ed, "w": gd, "direct": true})
+	if near > 0.3:
+		# Camadas: os corpos, e por cima o braço de cá de quem abraça (na cintura dele) e o de quem
+		# segura as pernas.
+		_hold_draw = [[d, 1], [a, 1], [d, 3], [a, 3]]
+
+
+## Arremesso que não entra: pega de gola e manga, giro curto para dentro, o outro senta o quadril
+## para trás e empurra; o giro se desfaz.
+func _throw_stuffed(pa: Dictionary, pd: Dictionary, p: float, pxs: Array, a: int, d: int, dirs: Array) -> void:
+	var ra: Rig2D = rigs[a]
+	var rd: Rig2D = rigs[d]
+	var ea := float(dirs[a])
+	var ed := float(dirs[d])
+	var da := signf(float(pxs[d]) - float(pxs[a]))
+	if da == 0.0:
+		da = ea
+	_keyed(pa, ra, ea, THROW_FAIL_A, p)
+	_keyed(pd, rd, ed, THROW_FAIL_D, p)
+	var near := smoothstep(0.05, 0.3, p) * (1.0 - smoothstep(0.75, 1.0, p))
+	pxs[a] = lerpf(float(pxs[a]), float(pxs[d]) - da * 2.5, near)
+	var who := {"A": ra, "D": rd}
+	var ga := smoothstep(0.1, 0.22, p) * (1.0 - smoothstep(0.7, 0.86, p))
+	var gd := smoothstep(0.34, 0.44, p) * (1.0 - smoothstep(0.68, 0.82, p))
+	_ik.append({"who": who, "gr": ["A", "na", "D", "nape", 0.0, 0.0, -1.0], "e": ea, "w": ga, "direct": true})
+	_ik.append({"who": who, "gr": ["A", "fa", "D", rd.lead() + "a_el", 0.0, 0.0, -1.0], "e": ea, "w": ga, "direct": true})
+	_ik.append({"who": who, "gr": ["D", "na", "A", "back", 0.0, -0.2, 1.0], "e": ed, "w": gd, "direct": true})
+	_ik.append({"who": who, "gr": ["D", "fa", "A", "belly", 0.2, 0.0, 1.0], "e": ed, "w": gd, "direct": true})
 
 
 func _submission(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, s: Dictionary) -> void:

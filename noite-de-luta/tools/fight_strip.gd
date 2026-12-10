@@ -31,6 +31,13 @@ func _cases() -> Dictionary:
 		],
 		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
+		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
+			_b("clinch", 0, "clinch::-1:cage"), {"wait": 3.0},
+			_b("queda", 0, "clinch::-1:cage", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 1, "clinch::-1:cage", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 0, "clinch::-1:cage", {"td": "quadril", "ok": false}), {"wait": 1.0}],
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
