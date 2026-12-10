@@ -41,6 +41,18 @@ static func train_k(k: String, age: int) -> float:
 
 ## Valor de nascença de `k` (fixo pelo lutador; não gasta o sorteio do mundo).
 static func gene(f: Fighter, k: String) -> float:
+	# Guardado no lutador: o treino pede velocidade e potência de mil lutadores toda semana.
+	var key := "%d|%s|%s" % [f.id, f.first, f.last]
+	if f.get_meta(&"genes_key", "") != key:
+		f.set_meta(&"genes_key", key)
+		f.set_meta(&"genes", {})
+	var memo: Dictionary = f.get_meta(&"genes")
+	if not memo.has(k):
+		memo[k] = _gene(f, k)
+	return float(memo[k])
+
+
+static func _gene(f: Fighter, k: String) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.first, f.last, "genes", k])
 	var g: Array = GENE.get(k, [60.0, 9.0])
@@ -61,7 +73,8 @@ static func roll_innate(f: Fighter, at: Dictionary, level: float, bias: Dictiona
 ## O corpo no atributo: envergadura, altura na categoria e peso fora da balança.
 static func body_mods(f: Fighter) -> Dictionary:
 	var hm := float(FighterGenerator.HEIGHT.get(f.division, 176))
-	var ape := clampf(float(f.reach_cm - f.height_cm) - 2.0, -10.0, 14.0)
+	# Envergadura contra a média da categoria (no UFC ela passa a altura em 3 a 6 cm nos homens).
+	var ape := clampf(float(f.reach_cm - f.height_cm) - float(GenReal.APE.get(f.division, 2.0)), -10.0, 14.0)
 	var tall := clampf(float(f.height_cm) - hm, -14.0, 14.0)
 	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
 	# Quanto ele anda acima do limite (o peso-pesado não corta: conta o quanto falta).

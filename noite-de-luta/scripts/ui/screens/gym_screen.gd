@@ -18,7 +18,7 @@ func refresh() -> void:
 	var h := UIKit.hbox(UITokens.S3)
 	var badge := TeamBadge.new()
 	badge.team = t
-	badge.custom_minimum_size = Vector2(96, 96)
+	badge.custom_minimum_size = Vector2(112, 112)
 	h.add_child(badge)
 	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -29,10 +29,13 @@ func refresh() -> void:
 	st.stars = StarsView.from_value(t.reputation)
 	v.add_child(st)
 	v.add_child(UIKit.label(_rep_text(t.reputation), "Small"))
+	v.add_child(UIKit.colored(Facilities.spec_name(Facilities.spec(t)), UIColors.ACCENT, "Caps"))
 	h.add_child(v)
 	id.add_child(h)
+	id.add_child(UIKit.button("Refazer o logo", "TextButton", func(): UIManager.push("gym_logo"), "swap"))
 	c.add_child(UIKit.card_panel(id))
 	_structure(w, t, c)
+	_spec_card(w, t, c)
 	# Finanças
 	var fin := UIKit.card("Card", UITokens.S1)
 	var net := Career.weekly_net(w)
@@ -137,8 +140,7 @@ func refresh() -> void:
 		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
 		UIKit.menu_row("save", "Salvar e sair", "", func():
-			GameManager.close_career()
-			UIManager.goto("menu")),
+			SessionHook.open(world(), func(): UIManager.goto("menu"))),
 	])
 	c.add_child(menu)
 	columnize(c, 1, 2, 1)
@@ -153,7 +155,7 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	var ht := UIKit.label("Estrutura", "Section")
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(ht)
-	hh.add_child(UIKit.label("%s · %d/15" % [Facilities.tier_name(t), Facilities.total(t)], "Caps"))
+	hh.add_child(UIKit.label("%s · %d/%d" % [Facilities.tier_name(t), Facilities.total(t), Facilities.MAX_TOTAL], "Caps"))
 	card.add_child(hh)
 	var gv := GymView.new()
 	gv.team = t
@@ -202,6 +204,45 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 				b.tooltip_text = why
 			row.add_child(b)
 		card.add_child(row)
+	c.add_child(UIKit.card_panel(card))
+
+
+## Especialidade da casa: o que a academia ensina melhor.
+func _spec_card(w: GameWorld, t: Team, c: VBoxContainer) -> void:
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label("Especialidade da casa", "Section"))
+	var cur := Facilities.spec(t)
+	var items: Array = []
+	for k: String in Facilities.SPEC_ORDER:
+		items.append([k, Facilities.spec_name(k), String(Facilities.SPECS[k]["help"])])
+	card.add_child(UIKit.option_grid(items, cur, func(k: String):
+		if k == Facilities.spec(t):
+			return
+		var first := not t.facilities.has("_spec_left")
+		var go := func():
+			var err := Facilities.set_spec(w, k)
+			if err != "":
+				UIManager.toast(err, UIColors.RED)
+			else:
+				Sfx.play("sign", -6.0)
+				UIManager.toast("A casa agora é %s." % Facilities.spec_name(k).to_lower(), UIColors.GREEN)
+				GameManager.save_now()
+			UIManager.refresh_chrome()
+			refresh()
+		if first:
+			go.call()
+		else:
+			UIManager.confirm("Mudar para %s?" % Facilities.spec_name(k).to_lower(), "Custa %s e a casa leva %s para pegar o jeito novo." % [Fmt.money(Facilities.SPEC_COST), Fmt.plural(Facilities.SPEC_WEEKS, "semana", "semanas")], "Mudar", go), 1))
+	var left := Facilities.spec_settling(t)
+	if left > 0:
+		card.add_child(UIKit.colored("Pegando o jeito: rende metade por mais %s." % Fmt.plural(left, "semana", "semanas"), UIColors.ORANGE, "Small", true))
+	var parts: PackedStringArray = []
+	for g: Array in [["st", "trocação"], ["wr", "wrestling"], ["jj", "jiu-jítsu"], ["ph", "físico"]]:
+		var k2 := Facilities.spec_k(t, String(g[0]))
+		if absf(k2 - 1.0) >= 0.01:
+			parts.append("%s %+d%%" % [String(g[1]), int(round((k2 - 1.0) * 100.0))])
+	if not parts.is_empty():
+		card.add_child(UIKit.label("Treino: " + ", ".join(parts) + ".", "Small", true))
 	c.add_child(UIKit.card_panel(card))
 
 

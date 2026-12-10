@@ -3,7 +3,7 @@ extends SceneTree
 ## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
-## Casos: intro, troca, clinch, chao, intervalo, ko. Com --announce=cinturao|simples, o anúncio do
+## Casos: intro, troca, clinch, chao, intervalo, ko, golpes (golpes2..5), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
@@ -31,6 +31,13 @@ func _cases() -> Dictionary:
 		],
 		"fins": _fins(subs_arg),
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
+		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
+		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
+			_b("clinch", 0, "clinch::-1:cage"), {"wait": 3.0},
+			_b("queda", 0, "clinch::-1:cage", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 1, "clinch::-1:cage", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
+			_b("queda", 0, "clinch::-1:cage", {"td": "quadril", "ok": false}), {"wait": 1.0}],
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
@@ -44,6 +51,15 @@ func _cases() -> Dictionary:
 			_b("gnp", 0, "chao:lateral:0", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head", "t": 3.0}), {"wait": 0.3},
 			_b("gnp", 0, "chao:lateral:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "t": 4.0}), {"wait": 0.6}],
 		"defesas": _misses(),
+		# Socos na linha da cintura (troca de nível) e o estalo de cada um no corpo.
+		"corpo": [_b("golpe", 0, "solto", {"k": "jab", "z": "body", "hit": true, "dmg": 0.4, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "direto", "z": "body", "hit": true, "dmg": 0.6, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "body", "hit": true, "dmg": 0.8, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "uppercut", "z": "body", "hit": true, "dmg": 0.6, "dist": 1}), {"wait": 0.7}],
+		# Do jab fraco à bomba: o estalo do contato cresce com o estrago.
+		"estalo": [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.2, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.7, "dist": 1}), {"wait": 0.7},
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "head", "hit": true, "dmg": 1.3, "dist": 1}), {"wait": 0.9}],
 		"trans": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.8},
 			_b("raspa", 1, "chao:guarda:1"), {"wait": 0.9},
@@ -90,7 +106,7 @@ func _cases() -> Dictionary:
 			_b("queda", 1, "chao:guarda:1", {"td": "duas_pernas", "ok": true}),
 			_b("levanta", 0, S),
 			_b("fim_round", -1, S, {"n": 1}),
-			{"wait": 9.5},
+			{"wait": 12.0},
 			_b("round", -1, S, {"n": 2}),
 			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 		],
@@ -106,6 +122,64 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, S, {"k": "chute_baixo", "z": "leg", "hit": true, "dmg": 0.8}),
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.7, "cut": [0.0, 1.4], "head": [0.0, 2.6]}),
 			{"wait": 3.0},
+		],
+		# 1.49.0: nocaute com golpes depois do apagão, nocaute limpo (sai andando), nocaute técnico em
+		# pé (o árbitro abraça), balançado, finalização em etapas (apagou / lesão), sangue no chão e o
+		# melhor momento do round no intervalo.
+		"ko2": [
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.5, "rock": [0.0, 0.3]}),
+			_b("golpe", 0, S, {"k": "overhand", "z": "head", "hit": true, "dmg": 1.7, "dist": 2, "rock": [0.0, 0.6]}),
+			_b("fim", 0, S, {"m": "KO", "ko": "cara", "follow": 3}),
+		],
+		"walk": [
+			_b("golpe", 1, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 2.1}),
+			_b("fim", 0, S, {"m": "KO", "ko": "apaga", "walk": true}),
+		],
+		"tkope": [
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "rock": [0.0, 0.7], "dist": 2}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.8, "rock": [0.0, 0.75], "dist": 2}),
+			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 0.8, "rock": [0.0, 0.8], "dist": 2}),
+			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.9, "rock": [0.0, 0.85], "dist": 2}),
+			_b("fim", 0, S, {"m": "TKO", "ko": "em_pe"}),
+		],
+		"balancado": [
+			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.3, "rock": [0.0, 0.75]}),
+			_b("balanca", 0, S, {"rock": [0.0, 0.75]}),
+			_b("estudo", 0, S, {"t": 3.0, "rock": [0.0, 0.7], "dist": 1}), {"wait": 3.0},
+			_b("clinch", 1, "clinch", {"survive": true, "rock": [0.0, 0.6]}), {"wait": 2.5},
+		],
+		"apaga": [
+			_b("passa", 0, "chao:costas:0"), {"wait": 0.6},
+			_b("fin", 0, "chao:costas:0", {"sub": "mata_leao", "lock": true}),
+			_b("aperta", 0, "chao:costas:0", {"sub": "mata_leao", "n": 1, "of": 3}),
+			_b("aperta", 0, "chao:costas:0", {"sub": "mata_leao", "n": 2, "of": 3}),
+			_b("aperta", 0, "chao:costas:0", {"sub": "mata_leao", "n": 3, "of": 3}),
+			_b("fim", 0, "chao:costas:0", {"m": "FIN", "sub": "mata_leao", "how": "sleep"}),
+		],
+		"lesao": [
+			_b("passa", 0, "chao:montada:0"), {"wait": 0.6},
+			_b("fin", 0, "chao:montada:0", {"sub": "chave_braco", "lock": false}),
+			_b("fin", 0, "chao:montada:0", {"sub": "americana", "lock": true, "chain": 1}),
+			_b("aperta", 0, "chao:montada:0", {"sub": "americana", "n": 1, "of": 2}),
+			_b("aperta", 0, "chao:montada:0", {"sub": "americana", "n": 2, "of": 2}),
+			_b("fim", 0, "chao:montada:0", {"m": "FIN", "sub": "americana", "how": "break"}),
+		],
+		"sangue": [
+			_b("golpe", 0, S, {"k": "cotovelada", "z": "head", "hit": true, "dmg": 1.2, "cut": [0.0, 1.0], "bleed": [0.0, 0.9], "head": [0.0, 1.6]}),
+			_b("queda", 0, "chao:montada:0", {"td": "duas_pernas", "ok": true}),
+			_b("gnp", 0, "chao:montada:0", {"gk": "soco", "hit": true, "dmg": 0.8, "z": "head", "t": 1.0}), {"wait": 0.4},
+			_b("gnp", 0, "chao:montada:0", {"gk": "cotovelada", "hit": true, "dmg": 0.9, "z": "head", "t": 2.0}), {"wait": 0.4},
+			_b("gnp", 0, "chao:montada:0", {"gk": "soco", "hit": true, "dmg": 0.8, "z": "head", "t": 3.0}), {"wait": 3.0},
+			_b("levanta", 1, S), {"wait": 2.5},
+		],
+		"melhor": [
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+			_b("golpe", 1, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.4, "rock": [0.6, 0.0], "dist": 2}),
+			_b("kd", 1, S, {"k": "gancho"}),
+			_b("estudo", 0, S, {"t": 5.0}), {"wait": 1.5},
+			_b("fim_round", -1, S, {"n": 1}),
+			{"wait": 9.0},
 		],
 		"ko": [
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),

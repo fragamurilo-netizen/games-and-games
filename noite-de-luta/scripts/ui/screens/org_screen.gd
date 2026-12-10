@@ -47,6 +47,8 @@ func refresh() -> void:
 		fin.add_child(UIKit.kv("Últimas %d noites" % mini(6, past.size()), Fmt.money(total), UIColors.GREEN if total >= 0.0 else UIColors.RED))
 	c.add_child(UIKit.card_panel(fin))
 	c.add_child(EventKit.tv_card(w, func(): UIManager.push("tv")))
+	if not w.rival.is_empty():
+		c.add_child(UIKit.card_panel(_rival_card(w)))
 	if not past.is_empty():
 		c.add_child(UIKit.section_header("Últimas noites", "Todas", func(): UIManager.switch_area("events")))
 		for ev: FightEvent in past.slice(0, 3):
@@ -63,3 +65,36 @@ func refresh() -> void:
 			break
 	columnize(c, 0, 2, 1)
 	TutorialKit.tip(self, "org")
+
+
+## A liga rival (Rival): prestígio, caixa, quem ela levou da organização e a próxima noite.
+func _rival_card(w: GameWorld) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var head := UIKit.hbox(UITokens.S1)
+	var nm := UIKit.label("Liga rival", "Section")
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nm)
+	head.add_child(UIKit.pill(Rival.name(w) if Rival.alive(w) else "Fechou", UIColors.RED if Rival.alive(w) else UIColors.MUTED))
+	card.add_child(head)
+	if not Rival.alive(w):
+		card.add_child(UIKit.label("A %s fechou as portas em %s. Quem lutava lá voltou ao ranking." % [Rival.name(w), GameWorld.week_text(int(w.rival["closed"]))], "Small", true))
+		return card
+	var lst := Rival.roster(w)
+	var mine: Array = lst.filter(func(f: Fighter) -> bool: return f.promo.has("rvo"))
+	card.add_child(UIKit.kv("Prestígio", str(int(round(Rival.pres(w))))))
+	card.add_child(UIKit.kv("Caixa", Fmt.money(float(w.rival.get("cash", 0.0)))))
+	card.add_child(UIKit.kv("Elenco", Fmt.plural(lst.size(), "lutador", "lutadores")))
+	card.add_child(UIKit.kv("Estrelas levadas e seguradas", "%d e %d" % [int(w.rival.get("taken", 0)), int(w.rival.get("kept", 0))]))
+	var k := Rival.market_k(w)
+	if k < 0.999:
+		card.add_child(UIKit.kv("Pay-per-view e patrocínio", "-%d%%" % int(round((1.0 - k) * 100.0)), UIColors.RED))
+	for f: Fighter in mine.slice(0, 3):
+		var id := f.id
+		card.add_child(UIKit.tap_row(UIKit.label("%s · volta em %s" % [f.display_name(), GameWorld.week_text(int(f.promo["rv"]))], "Small", true), func(): UIManager.push("fighter", {"id": id}), "CardFlat"))
+	var nxt: FightEvent = null
+	for e: FightEvent in w.events.values():
+		if e.kind == "rival" and e.week >= w.week and not e.done and (nxt == null or e.week < nxt.week):
+			nxt = e
+	if nxt != null:
+		card.add_child(UIKit.label("Próxima noite: %s, %s, em %s." % [nxt.name, GameWorld.fight_date_text(nxt.week), nxt.city], "Muted", true))
+	return card

@@ -25,6 +25,8 @@ func _initialize() -> void:
 	var talks := {}
 	var titles := 0
 	var lines := {}
+	var quotes := {}
+	var bad: Array = []
 	var n := 0
 	for i in years * 52:
 		_manager_turn(w, false)
@@ -40,6 +42,11 @@ func _initialize() -> void:
 				var opts := Press.presser_options(w, b)
 				if opts.size() != 3:
 					print("opções erradas: %d" % opts.size())
+				for o0: Dictionary in opts:
+					var qt := String(o0["quote"])
+					quotes[qt] = true
+					if qt.contains("%") or qt.contains("{") or qt.contains("|"):
+						bad.append(qt)
 				var res := Press.presser_pick(w, b, k)
 				if String(res["text"]) == "":
 					print("sem manchete: %s" % k)
@@ -69,6 +76,11 @@ func _initialize() -> void:
 			s["fine"] += float(b.press.get("fine", 0.0))
 			var opts2 := Press.talk_options(w, b)
 			if not opts2.is_empty():
+				for o1: Dictionary in opts2:
+					var qt2 := String(o1["quote"])
+					quotes[qt2] = true
+					if qt2.contains("%") or qt2.contains("{") or qt2.contains("|"):
+						bad.append(qt2)
 				var o: Dictionary = opts2[n % opts2.size()]
 				var r2 := Press.talk_pick(w, b, o)
 				talks[String(o["key"])] = int(talks.get(String(o["key"]), 0)) + 1
@@ -85,6 +97,7 @@ func _initialize() -> void:
 	for f: Fighter in w.user_fighters():
 		riv += Rivalry.of(w, f, Rivalry.NAMED).size()
 	print("  rivalidades com nome na equipe agora: %d" % riv)
+	print("  respostas e entrevistas: %d frases diferentes; com marca sobrando: %s" % [quotes.size(), str(bad)])
 	print("  falas do adversário (%d diferentes):" % lines.size())
 	for l: String in lines:
 		print("    %3d  %s" % [int(lines[l]), l])

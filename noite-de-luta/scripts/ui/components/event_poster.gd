@@ -95,7 +95,9 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		row.add_child(FightKit.cutout(w, fb, 118, true, 1.3))
 		v.add_child(row)
 	# Rodapé: data e sede, grade da transmissão e a semana da luta.
-	var when := UIKit.label("%s · %s, %s" % [GameWorld.fight_date_text(ev.week), ev.city, DataDB.nation_name(ev.nation)], "Meta")
+	var venue := Promotions.venue(w, ev)
+	var where := ("%s, %s" % [venue, ev.city]) if venue != "" else ("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)])
+	var when := UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), where], "Meta")
 	when.add_theme_color_override(&"font_color", Color.WHITE)
 	when.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(when)

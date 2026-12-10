@@ -1,20 +1,28 @@
 class_name OrgEmblems
 extends RefCounted
-## Emblemas desenhados dos circuitos (1.25): cada organização tem o seu símbolo, a sua letra e
-## as suas cores, como as marcas de verdade, em vez de uma forma genérica com a sigla.
+## Emblemas das organizações e campeonatos (1.54), no jeito das marcas de liga de verdade: letras
+## fortes (a sigla desenhada com o contorno da Saira, dentro do próprio SVG), cores chapadas, filete
+## de contorno, cortes e um símbolo simples. Nada de mascote ou brilho de desenho animado. Tudo
+## inventado: nenhuma marca real além do UFC licenciado (que não passa por aqui).
 ##
-## - Imperium FC (Europa): escudo azul com louros e a coluna romana em dourado.
-## - Condor FC (América do Sul): losango verde e o condor de asas abertas, gola branca.
-## - Frontier FC (América do Norte): distintivo de xerife, estrela sobre as montanhas.
-## - Savanna FC (África): hexágono com o sol se pondo e a acácia.
-## - Lotus FC (Ásia): círculo carmim com a flor de lótus dourada.
-## - Southern Cross FC (Oceania): as cinco estrelas do Cruzeiro do Sul sobre o mar.
-## - Contender Series: estrela dourada entre louros, no preto.
+## - Imperium FC (Europa): escudo azul com filete dourado, coroa chapada e "IFC".
+## - Condor FC (América do Sul): condor geométrico de asas abertas sobre a placa inclinada "CFC".
+## - Frontier FC (América do Norte): placa inclinada azul, estrela vermelha e "FFC" com o risco.
+## - Savanna FC (África): o sol de raios nascendo atrás da placa "SFC", com a acácia.
+## - Lotus FC (Ásia): círculo carmim, a flor de lótus em pétalas chapadas e "LFC" espaçado.
+## - Southern Cross FC (Oceania): "SXFC" no meio das quatro estrelas do Cruzeiro do Sul.
+## - Contender Series: placa preta com a estrela e "CONTENDER / SERIES".
+## - Liga Global de Combate (o topo sem o nome do UFC): octógono preto, "LGC" e o meridiano.
 ##
-## Tudo em coordenadas de raio 1 (y para baixo). `mono` pinta tudo numa cor só (a lona e a marca
-## d'água da transmissão).
+## As promoções nacionais e as séries regionais têm marca própria em PromoMarks (ver
+## Promotions.series_mark). A organização do presidente usa a marca de liga (`mark_texture`): a
+## sigla na forma escolhida (octógono, escudo, faixa, círculo, losango, hexágono) e um detalhe.
+##
+## `draw` mantém a assinatura antiga (centro, raio, cores, `mono`): o emblema ocupa 2,4 raios de
+## largura e 2 de altura. `mono` pinta numa cor só, guardando o desenho pela claridade (a lona e a
+## marca d'água da transmissão).
 
-const KEYS := ["UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC", "dwcs"]
+const KEYS := ["UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC", "dwcs", "lgc"]
 ## Letra de cada casa (peso, largura, espaçamento, inclinação) sobre a Saira.
 const TYPE := {
 	"UEFA": [720.0, 125.0, 3, 0.0],
@@ -24,12 +32,25 @@ const TYPE := {
 	"AFC": [520.0, 100.0, 5, 0.0],
 	"OFC": [800.0, 92.0, 1, 0.1],
 	"dwcs": [900.0, 118.0, 1, 0.12],
+	"lgc": [900.0, 100.0, 2, 0.14],
 }
 ## A palavra da marca, sem o "FC".
 const WORD := {"UEFA": "IMPERIUM", "CONMEBOL": "CONDOR", "CONCACAF": "FRONTIER", "CAF": "SAVANNA", "AFC": "LOTUS",
-	"OFC": "SOUTHERN CROSS", "dwcs": "CONTENDER"}
+	"OFC": "SOUTHERN CROSS", "dwcs": "CONTENDER", "lgc": "LIGA GLOBAL"}
+
+## As formas da marca de liga (séries regionais e organização do presidente).
+const MARK_FRAMES := ["octogono", "escudo", "faixa", "circulo", "losango", "hexagono"]
+## O detalhe da marca das séries regionais pelo pedaço do nome.
+const SERIES_ACCENT := {"fight night": "lua", "arena": "arco", "desafio": "riscos", "combat": "riscos", "cage": "grade", "gala": "estrela",
+	"ring": "sol", "league": "estrela", "series": "riscos", "fight": "riscos"}
+
+const SAIRA := "res://assets/fonts/Saira-Variable.ttf"
+const INK := "#0D0E12"
 
 static var _fonts := {}
+static var _cache := {}
+static var _glyphs := {}
+static var _mark_fonts := {}
 
 
 static func has(key: String) -> bool:
@@ -46,255 +67,559 @@ static func font(key: String) -> Font:
 		return null
 	if not _fonts.has(key):
 		var t: Array = TYPE[key]
-		var f := BrandLogo.font(float(t[0]), float(t[1]), int(t[2]))
+		# Carregada na hora: a BrandLogo puxa o UIKit (e os autoloads), e este arquivo é lido também
+		# pela geração do mundo (GymLogo) nas sondas sem tela.
+		var f: FontVariation = load("res://scripts/ui/brand/brand_logo.gd").font(float(t[0]), float(t[1]), int(t[2]))
 		if float(t[3]) != 0.0:
 			f.variation_transform = Transform2D(Vector2(1, 0), Vector2(float(t[3]), 1), Vector2.ZERO)
 		_fonts[key] = f
 	return _fonts[key]
 
 
-## Desenha o emblema de `key` com centro `c` e raio `r`.
+## Desenha o emblema de `key` com centro `c` e raio `r` (a altura é 2r; a largura, até 2,4r).
 static func draw(ci: CanvasItem, key: String, c: Vector2, r: float, c1: Color, c2: Color, mono: Color = Color(0, 0, 0, 0)) -> void:
+	if not has(key) or r < 1.0:
+		return
 	var m := mono.a > 0.0
-	var e := _E.new(ci, c, r, mono)
-	match key:
-		"UEFA":
-			_imperium(e, c1, c2, m)
-		"CONMEBOL":
-			_condor(e, c1, c2, m)
-		"CONCACAF":
-			_frontier(e, c1, c2, m)
-		"CAF":
-			_savanna(e, c1, c2, m)
-		"AFC":
-			_lotus(e, c1, c2, m)
-		"OFC":
-			_cross(e, c1, c2, m)
-		"dwcs":
-			_contender(e, c1, c2, m)
+	var px := _px_for(ci, r * 2.0)
+	var tex := texture(key, px, Color(c1, 1.0), Color(c2, 1.0), m)
+	if tex == null:
+		return
+	var tint := mono if m else Color(1, 1, 1, minf(c1.a, c2.a))
+	ci.draw_texture_rect(tex, Rect2(c - Vector2(r * 1.2, r), Vector2(r * 2.4, r * 2.0)), false, tint)
 
 
-## Pincel em coordenadas do emblema.
-class _E:
-	var ci: CanvasItem
-	var c: Vector2
-	var r: float
-	var mono: Color
-
-	func _init(p_ci: CanvasItem, p_c: Vector2, p_r: float, p_mono: Color) -> void:
-		ci = p_ci
-		c = p_c
-		r = p_r
-		mono = p_mono
-
-	func col(k: Color) -> Color:
-		return Color(mono, mono.a * k.a) if mono.a > 0.0 else k
-
-	func at(p: Vector2) -> Vector2:
-		return c + p * r
-
-	func poly(pts: PackedVector2Array, k: Color) -> void:
-		var out := PackedVector2Array()
-		for p in pts:
-			out.append(at(p))
-		ci.draw_colored_polygon(out, col(k))
-
-	func circle(p: Vector2, rad: float, k: Color) -> void:
-		ci.draw_circle(at(p), rad * r, col(k))
-
-	func ring(p: Vector2, rad: float, wd: float, k: Color) -> void:
-		ci.draw_arc(at(p), rad * r, 0.0, TAU, 48, col(k), maxf(1.0, wd * r), true)
-
-	func line(a: Vector2, b: Vector2, wd: float, k: Color) -> void:
-		ci.draw_line(at(a), at(b), col(k), maxf(1.0, wd * r), true)
-
-	func rect(p: Vector2, s: Vector2, k: Color) -> void:
-		poly(PackedVector2Array([p, p + Vector2(s.x, 0), p + s, p + Vector2(0, s.y)]), k)
+## Altura da textura para desenhar `h` unidades na tela (com a escala da tela e uma folga).
+static func _px_for(ci: CanvasItem, h: float) -> int:
+	var k := 2.0
+	if ci != null and ci.is_inside_tree():
+		k = clampf(ci.get_viewport().get_screen_transform().get_scale().x * ci.get_global_transform_with_canvas().get_scale().y, 1.0, 3.0) * 1.25
+	return clampi(int(ceil(h * k / 32.0)) * 32, 32, 640)
 
 
-static func _star(cx: Vector2, ro: float, ri: float, n: int = 5, rot: float = -PI * 0.5) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in n * 2:
-		var a := rot + PI * float(i) / float(n)
-		pts.append(cx + Vector2(cos(a), sin(a)) * (ro if i % 2 == 0 else ri))
-	return pts
+## O emblema rasterizado com `px` de altura (a largura é 1,2 vez). `mono`: branco, com o alfa
+## guardando o desenho pela claridade.
+static func texture(key: String, px: int, c1: Color, c2: Color, mono: bool = false) -> Texture2D:
+	return _tex("%s|%d|%s|%s|%s" % [key, px, c1.to_html(false), c2.to_html(false), mono], func() -> String: return svg(key, c1, c2), px, mono)
 
 
-static func _ngon(cx: Vector2, rad: float, n: int, rot: float = 0.0, sx: float = 1.0) -> PackedVector2Array:
+## Marca de liga: a sigla `letters` na forma `frame`, com o detalhe `accent` ("" = estrela).
+static func mark_texture(letters: String, frame: String, c1: Color, c2: Color, px: int, mono: bool = false, accent: String = "") -> Texture2D:
+	var k := "M|%s|%s|%s|%d|%s|%s|%s" % [letters, frame, accent, px, c1.to_html(false), c2.to_html(false), mono]
+	return _tex(k, func() -> String: return mark_svg(letters, frame, c1, c2, accent), px, mono)
+
+
+## Marca de uma série regional (identidade de Promotions.identity com a chave "reg").
+static func series_texture(ident: Dictionary, px: int) -> Texture2D:
+	var name := String(ident.get("name", ""))
+	# A marca própria da promoção (PromoMarks); a ficha vem de Promotions.series_mark.
+	var mk: Dictionary = ident.get("mark", {})
+	if mk.is_empty() and name != "":
+		mk = Promotions.series_mark(name)
+	if not mk.is_empty():
+		return PromoMarks.texture(mk, px)
+	return mark_texture(String(ident.get("logo", "")), series_frame(ident), ident.get("c1", Color("#2D6CDF")), ident.get("c2", Color("#101216")), px, false, series_accent(name))
+
+
+static func series_frame(ident: Dictionary) -> String:
+	match String(ident.get("shape", "")):
+		"escudo":
+			return "escudo"
+		"losango":
+			return "losango"
+		"hexagono":
+			return "hexagono"
+		"estrela":
+			return "faixa"
+		"circulo":
+			return "circulo"
+	return "octogono"
+
+
+static func series_accent(series: String) -> String:
+	var n := series.to_lower()
+	for k: String in SERIES_ACCENT:
+		if n.contains(k):
+			return String(SERIES_ACCENT[k])
+	return String(["estrela", "riscos", "sol", "arco"][absi(series.hash()) % 4])
+
+
+## A marca gravada na placa do cinturão de campeão (branca, para o ouro tingir): a LGC quando o
+## topo não usa o nome do UFC, a liga do presidente na organização inventada; null no UFC.
+static func belt_logo(w: GameWorld) -> Texture2D:
+	if w == null:
+		return null
+	if w.is_president():
+		var t := w.user_team()
+		if t == null or w.plays_ufc():
+			return null
+		return mark_texture(t.short.to_upper(), GymLogo.style_of(t), t.color1, t.color2, 160, true)
+	if Promotions.licensed():
+		return null
+	var o: Dictionary = Promotions.ORGS["lgc"]
+	return texture("lgc", 160, Color(String(o["c1"])), Color(String(o["c2"])), true)
+
+
+static func _tex(cache_key: String, make: Callable, px: int, mono: bool) -> Texture2D:
+	if _cache.has(cache_key):
+		return _cache[cache_key]
+	if _cache.size() > 160:
+		_cache.clear()
+	var img := Image.new()
+	var tex: Texture2D = null
+	if img.load_svg_from_string(String(make.call()), float(px) / 200.0) == OK:
+		img.convert(Image.FORMAT_RGBA8)
+		if mono:
+			for y in img.get_height():
+				for x in img.get_width():
+					var p := img.get_pixel(x, y)
+					if p.a > 0.0:
+						img.set_pixel(x, y, Color(1, 1, 1, p.a * (0.25 + 0.75 * p.get_luminance())))
+		img.generate_mipmaps()
+		tex = ImageTexture.create_from_image(img)
+	_cache[cache_key] = tex
+	return tex
+
+
+# --- Letras em SVG ---------------------------------------------------------------------------
+
+## A Saira com peso e largura (o contorno das letras sai daqui).
+static func _mark_font(weight: float, width: float) -> FontVariation:
+	var k := "%d|%d" % [int(weight), int(width)]
+	if not _mark_fonts.has(k):
+		var f := FontVariation.new()
+		f.base_font = load(SAIRA)
+		f.variation_opentype = {"weight": weight, "width": width}
+		_mark_fonts[k] = f
+	return _mark_fonts[k]
+
+
+## Contorno de um caractere (tamanho 100, y para baixo, linha de base em 0): [contornos, avanço].
+## Cada contorno é uma lista de [ponto, tipo] (1 = na curva, 0 = controle quadrático, 2 = cúbico).
+static func _glyph(ch: String, weight: float, width: float) -> Array:
+	var k := "%s|%d|%d" % [ch, int(weight), int(width)]
+	if _glyphs.has(k):
+		return _glyphs[k]
+	var ts := TextServerManager.get_primary_interface()
+	var rid: RID = _mark_font(weight, width).get_rids()[0]
+	var g := ts.font_get_glyph_index(rid, 100, ch.unicode_at(0), 0)
+	var adv := ts.font_get_glyph_advance(rid, 100, g).x
+	var out: Array = []
+	var d: Dictionary = ts.font_get_glyph_contours(rid, 100, g)
+	if not d.is_empty():
+		var pts: PackedVector3Array = d["points"]
+		var start := 0
+		for end: int in d["contours"]:
+			var c: Array = []
+			for i in range(start, end + 1):
+				c.append([Vector2(pts[i].x, pts[i].y), int(pts[i].z) & 3])
+			out.append(c)
+			start = end + 1
+	_glyphs[k] = [out, adv]
+	return _glyphs[k]
+
+
+## Um contorno de fonte (pontos já transformados) em comandos de caminho SVG.
+static func _contour_d(c: Array) -> String:
+	var n := c.size()
+	if n < 2:
+		return ""
+	# Começa num ponto da curva (ou no meio de dois controles quadráticos).
+	var first := -1
+	for i in n:
+		if int(c[i][1]) == 1:
+			first = i
+			break
+	var start: Vector2
+	var order: Array = []
+	if first < 0:
+		start = ((c[0][0] as Vector2) + (c[n - 1][0] as Vector2)) * 0.5
+		order = c.duplicate()
+	else:
+		start = c[first][0]
+		for i in range(1, n + 1):
+			order.append(c[(first + i) % n])
+	var d := "M %.2f %.2f" % [start.x, start.y]
+	var ctrl: Array = []
+	for it: Array in order:
+		var p: Vector2 = it[0]
+		var tag := int(it[1])
+		if tag == 1:
+			if ctrl.size() == 1:
+				d += " Q %.2f %.2f %.2f %.2f" % [ctrl[0].x, ctrl[0].y, p.x, p.y]
+			elif ctrl.size() == 2:
+				d += " C %.2f %.2f %.2f %.2f %.2f %.2f" % [ctrl[0].x, ctrl[0].y, ctrl[1].x, ctrl[1].y, p.x, p.y]
+			else:
+				d += " L %.2f %.2f" % [p.x, p.y]
+			ctrl.clear()
+		elif tag == 0:
+			if ctrl.size() == 1:
+				var mid := ((ctrl[0] as Vector2) + p) * 0.5
+				d += " Q %.2f %.2f %.2f %.2f" % [ctrl[0].x, ctrl[0].y, mid.x, mid.y]
+				ctrl.clear()
+			ctrl.append(p)
+		else:
+			ctrl.append(p)
+	if ctrl.size() == 1:
+		d += " Q %.2f %.2f %.2f %.2f" % [ctrl[0].x, ctrl[0].y, start.x, start.y]
+	elif ctrl.size() == 2:
+		d += " C %.2f %.2f %.2f %.2f %.2f %.2f" % [ctrl[0].x, ctrl[0].y, ctrl[1].x, ctrl[1].y, start.x, start.y]
+	return d + " Z"
+
+
+## A sigla `text` em caminho SVG, encaixada (sem distorcer) na caixa `box` e centrada nela.
+## `spec`: [peso, largura, inclinação, espaço entre letras em fração da altura].
+## Com `stroke`, desenha antes o contorno grosso (o filete das letras de marca).
+static func _letters(text: String, spec: Array, box: Rect2, fill: String, stroke: String = "", sw: float = 0.0) -> String:
+	if text == "":
+		return ""
+	var weight := float(spec[0])
+	var width := float(spec[1])
+	var skew := float(spec[2]) if spec.size() > 2 else 0.0
+	var track := float(spec[3]) if spec.size() > 3 else 0.0
+	var contours: Array = []
+	var x := 0.0
+	for i in text.length():
+		var ch := text.substr(i, 1)
+		var g := _glyph(ch, weight, width)
+		for cont: Array in g[0]:
+			var moved: Array = []
+			for it: Array in cont:
+				var p: Vector2 = it[0]
+				moved.append([Vector2(p.x + x - skew * p.y, p.y), it[1]])
+			contours.append(moved)
+		x += float(g[1]) + track * 70.0
+	if contours.is_empty():
+		return ""
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for cont: Array in contours:
+		for it: Array in cont:
+			lo = Vector2(minf(lo.x, it[0].x), minf(lo.y, it[0].y))
+			hi = Vector2(maxf(hi.x, it[0].x), maxf(hi.y, it[0].y))
+	var sz := hi - lo
+	var k := minf(box.size.x / maxf(1.0, sz.x), box.size.y / maxf(1.0, sz.y))
+	var off := box.position + (box.size - sz * k) * 0.5
+	var d := ""
+	for cont: Array in contours:
+		var tc: Array = []
+		for it: Array in cont:
+			tc.append([off + ((it[0] as Vector2) - lo) * k, it[1]])
+		d += _contour_d(tc) + " "
+	var s := ""
+	if stroke != "" and sw > 0.0:
+		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % [d, stroke, stroke, sw]
+	s += '<path d="%s" fill="%s"/>' % [d, fill]
+	return s
+
+
+# --- Formas ----------------------------------------------------------------------------------
+
+static func _h(c: Color) -> String:
+	return "#" + c.to_html(false)
+
+
+static func _open() -> String:
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">'
+
+
+static func _poly(pts: PackedVector2Array) -> String:
+	var d := ""
+	for i in pts.size():
+		d += ("M" if i == 0 else " L") + " %.1f %.1f" % [pts[i].x, pts[i].y]
+	return d + " Z"
+
+
+static func _ngon(c: Vector2, r: float, n: int, rot: float = 0.0, sx: float = 1.0) -> String:
 	var pts := PackedVector2Array()
 	for i in n:
 		var a := rot + TAU * float(i) / float(n)
-		pts.append(cx + Vector2(cos(a) * sx, sin(a)) * rad)
-	return pts
+		pts.append(c + Vector2(cos(a) * sx, sin(a)) * r)
+	return _poly(pts)
 
 
-## Folha (elipse pontuda) de comprimento `ln` e largura `wd`, na direção `ang`.
-static func _leaf(base: Vector2, ang: float, ln: float, wd: float) -> PackedVector2Array:
-	var d := Vector2(cos(ang), sin(ang))
-	var n := Vector2(-d.y, d.x)
+static func _oct(c: Vector2, r: float, sx: float = 1.0) -> String:
+	return _ngon(c, r, 8, PI / 8.0, sx)
+
+
+static func _circle(c: Vector2, r: float) -> String:
+	return "M %.1f %.1f A %.1f %.1f 0 1 0 %.1f %.1f A %.1f %.1f 0 1 0 %.1f %.1f Z" % [c.x - r, c.y, r, r, c.x + r, c.y, r, r, c.x - r, c.y]
+
+
+static func _star_pts(c: Vector2, ro: float, ri: float, n: int = 5, rot: float = -PI * 0.5) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	for i in 9:
-		var t := float(i) / 8.0
-		pts.append(base + d * ln * t + n * wd * sin(PI * t))
-	for i in range(7, 0, -1):
-		var t := float(i) / 8.0
-		pts.append(base + d * ln * t - n * wd * sin(PI * t))
+	for i in n * 2:
+		var a := rot + PI * float(i) / float(n)
+		pts.append(c + Vector2(cos(a), sin(a)) * (ro if i % 2 == 0 else ri))
 	return pts
 
 
-## Ramo de louro: folhas alternadas ao longo de um arco, do pé até em cima.
-static func _laurel(e: _E, side: float, rad: float, k: Color, a0: float = 0.62, a1: float = 1.55, leaves: int = 7) -> void:
-	for i in leaves:
-		var t := float(i) / float(leaves - 1)
-		var a := lerpf(a0, a1, t) * PI * 0.5
-		var p := Vector2(side * sin(a) * rad, cos(a) * rad)
-		var tang := Vector2(side * cos(a), -sin(a)).angle()
-		# Um par de folhas por nó, abertas para fora e para dentro do arco, apontando para cima.
-		for out: float in [0.7, -0.35]:
-			e.poly(_leaf(p, tang - side * out, 0.34 * rad, 0.11 * rad), k)
-	var stem := PackedVector2Array()
-	for i in 9:
-		var a := lerpf(a0, a1, float(i) / 8.0) * PI * 0.5
-		stem.append(e.at(Vector2(side * sin(a) * rad, cos(a) * rad)))
-	e.ci.draw_polyline(stem, e.col(k), maxf(1.0, 0.05 * rad * e.r), true)
+static func _star(c: Vector2, ro: float, col: String, n: int = 5, ri_k: float = 0.4) -> String:
+	return '<path d="%s" fill="%s"/>' % [_poly(_star_pts(c, ro, ro * ri_k, n)), col]
 
 
-static func _shield(sz: float) -> PackedVector2Array:
-	var pts := PackedVector2Array([Vector2(-0.86, -0.9) * sz, Vector2(0.86, -0.9) * sz, Vector2(0.86, 0.05) * sz])
-	for i in range(1, 8):
-		var t := float(i) / 8.0
-		pts.append(Vector2(0.86 * cos(t * PI * 0.5), 0.05 + 0.95 * sin(t * PI * 0.5)) * sz)
-	pts.append(Vector2(0, 1.0) * sz)
-	for i in range(7, 0, -1):
-		var t := float(i) / 8.0
-		pts.append(Vector2(-0.86 * cos(t * PI * 0.5), 0.05 + 0.95 * sin(t * PI * 0.5)) * sz)
-	pts.append(Vector2(-0.86, 0.05) * sz)
-	return pts
+## Paralelogramo inclinado (a "faixa" das marcas de esporte), de `x0` a `x1`, `y0` a `y1`.
+static func _slant(x0: float, y0: float, x1: float, y1: float, lean: float) -> String:
+	return _poly(PackedVector2Array([Vector2(x0 + lean, y0), Vector2(x1 + lean, y0), Vector2(x1 - lean, y1), Vector2(x0 - lean, y1)]))
 
 
-static func _imperium(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.poly(_shield(1.0), c2)
-		e.poly(_shield(0.88), c1)
-	var gold := c2 if not m else Color.WHITE
-	for s: float in [-1.0, 1.0]:
-		_laurel(e, s, 0.62, gold, 0.55, 1.6, 7)
-	# A coluna: capitel, fuste com caneluras e base.
-	e.rect(Vector2(-0.26, -0.5), Vector2(0.52, 0.1), gold)
-	e.rect(Vector2(-0.2, -0.4), Vector2(0.4, 0.05), gold)
-	for i in 3:
-		e.rect(Vector2(-0.15 + 0.11 * float(i), -0.33), Vector2(0.075, 0.62), gold)
-	e.rect(Vector2(-0.2, 0.3), Vector2(0.4, 0.06), gold)
-	e.rect(Vector2(-0.27, 0.36), Vector2(0.54, 0.1), gold)
-	# Coroa de três pontas no alto.
-	e.poly(PackedVector2Array([Vector2(-0.2, -0.56), Vector2(-0.2, -0.72), Vector2(-0.1, -0.62), Vector2(0, -0.78), Vector2(0.1, -0.62), Vector2(0.2, -0.72), Vector2(0.2, -0.56)]), gold)
+## Forma cheia com filete: o contorno `d_out` na cor do filete e `d_in` (por dentro) no campo.
+static func _keyed(d_out: String, d_in: String, key: String, field: String) -> String:
+	return '<path d="%s" fill="%s"/><path d="%s" fill="%s"/>' % [d_out, key, d_in, field]
 
 
-static func _condor(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.poly(PackedVector2Array([Vector2(0, -1), Vector2(1.18, 0), Vector2(0, 1), Vector2(-1.18, 0)]), c2)
-		e.poly(PackedVector2Array([Vector2(0, -0.86), Vector2(1.0, 0), Vector2(0, 0.86), Vector2(-1.0, 0)]), c1)
-	var bird := Color("#101214") if not m else Color.WHITE
-	for s: float in [-1.0, 1.0]:
-		# Asa aberta, com as penas da ponta separadas como dedos.
-		var wing := PackedVector2Array([Vector2(0.06, -0.1), Vector2(0.3, -0.24), Vector2(0.6, -0.3), Vector2(0.92, -0.26),
-			Vector2(0.98, -0.16), Vector2(0.84, -0.15), Vector2(0.92, -0.06), Vector2(0.76, -0.06), Vector2(0.82, 0.04),
-			Vector2(0.64, 0.02), Vector2(0.66, 0.11), Vector2(0.46, 0.08), Vector2(0.24, 0.12), Vector2(0.06, 0.12)])
-		for i in wing.size():
-			wing[i] = Vector2(wing[i].x * s, wing[i].y)
-		e.poly(wing, bird)
-		if not m:
-			# Faixa branca das asas do condor.
-			e.line(Vector2(0.3 * s, -0.08), Vector2(0.62 * s, -0.12), 0.05, Color("#F1F0EC"))
-	e.poly(PackedVector2Array([Vector2(-0.09, -0.08), Vector2(0.09, -0.08), Vector2(0.11, 0.26), Vector2(0.0, 0.4), Vector2(-0.11, 0.26)]), bird)
-	e.poly(PackedVector2Array([Vector2(-0.1, 0.32), Vector2(0.1, 0.32), Vector2(0.16, 0.52), Vector2(-0.16, 0.52)]), bird)
-	# Gola branca e a cabeça.
-	e.circle(Vector2(0, -0.15), 0.12, Color("#F1F0EC") if not m else Color.WHITE)
-	e.circle(Vector2(0, -0.22), 0.09, bird if not m else Color(1, 1, 1, 1))
-	e.poly(PackedVector2Array([Vector2(0.06, -0.26), Vector2(0.17, -0.22), Vector2(0.07, -0.18)]), c2 if not m else Color.WHITE)
+static func _shield(x0: float, y0: float, x1: float, y1: float) -> String:
+	var cx := (x0 + x1) * 0.5
+	var w := x1 - x0
+	var mid := y0 + (y1 - y0) * 0.45
+	return "M %.1f %.1f L %.1f %.1f L %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z" % [
+		x0, y0, x1, y0, x1, mid, x1, mid + (y1 - mid) * 0.62, cx + w * 0.26, y1 - (y1 - mid) * 0.12, cx, y1,
+		cx - w * 0.26, y1 - (y1 - mid) * 0.12, x0, mid + (y1 - mid) * 0.62, x0, mid]
 
 
-static func _frontier(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.poly(_star(Vector2.ZERO, 1.0, 0.8, 7, -PI * 0.5), c2)
-		e.circle(Vector2.ZERO, 0.78, c1)
-		e.ring(Vector2.ZERO, 0.72, 0.03, Color("#F1F0EC"))
-	var ink := Color("#F1F0EC") if not m else Color.WHITE
-	# Montanhas e o horizonte listrado.
-	e.poly(PackedVector2Array([Vector2(-0.66, 0.2), Vector2(-0.34, -0.12), Vector2(-0.18, 0.02), Vector2(0.06, -0.26), Vector2(0.38, 0.06),
-		Vector2(0.5, -0.04), Vector2(0.66, 0.2)]), ink)
-	for i in 3:
-		var y := 0.28 + 0.12 * float(i)
-		var hw := sqrt(maxf(0.0, 0.7 * 0.7 - y * y)) * 0.96
-		e.rect(Vector2(-hw, y), Vector2(hw * 2.0, 0.06), c2 if not m else Color.WHITE)
-	e.poly(_star(Vector2(0, -0.42), 0.24, 0.1), c2 if not m else Color.WHITE)
+# --- Os emblemas -----------------------------------------------------------------------------
+
+static func svg(key: String, c1: Color, c2: Color) -> String:
+	var body := ""
+	match key:
+		"UEFA":
+			body = _imperium(c1, c2)
+		"CONMEBOL":
+			body = _condor(c1, c2)
+		"CONCACAF":
+			body = _frontier(c1, c2)
+		"CAF":
+			body = _savanna(c1, c2)
+		"AFC":
+			body = _lotus(c1, c2)
+		"OFC":
+			body = _cross(c1, c2)
+		"dwcs":
+			body = _contender(c1, c2)
+		"lgc":
+			body = _lgc(c1, c2)
+	return _open() + body + "</svg>"
 
 
-static func _savanna(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.poly(_ngon(Vector2.ZERO, 1.0, 6, 0.0, 1.1), c2)
-		e.poly(_ngon(Vector2.ZERO, 0.86, 6, 0.0, 1.1), c1)
-	var sun := Color("#F6B33E") if not m else Color.WHITE
-	e.circle(Vector2(0, -0.08), 0.46, sun if not m else Color(1, 1, 1, 0.55))
-	# Chão da savana (a parte de baixo do hexágono) e a acácia.
-	var dark := c2 if not m else Color.WHITE
-	e.poly(PackedVector2Array([Vector2(-0.82, 0.26), Vector2(0.82, 0.26), Vector2(0.47, 0.86), Vector2(-0.47, 0.86)]), dark)
-	e.poly(PackedVector2Array([Vector2(0.2, 0.28), Vector2(0.26, -0.06), Vector2(0.3, -0.06), Vector2(0.27, 0.28)]), dark)
-	e.line(Vector2(0.27, 0.02), Vector2(0.44, -0.12), 0.04, dark)
-	e.line(Vector2(0.27, 0.0), Vector2(0.1, -0.13), 0.04, dark)
-	var canopy := PackedVector2Array()
-	for i in 16:
-		var a := PI + PI * float(i) / 15.0
-		canopy.append(Vector2(0.27 + cos(a) * 0.46, -0.14 + sin(a) * 0.12))
-	e.poly(canopy, dark)
-	e.rect(Vector2(-0.19, -0.155), Vector2(0.92, 0.04), dark)
+static func _imperium(c1: Color, c2: Color) -> String:
+	var gold := _h(c2)
+	var navy := _h(c1)
+	var s := _keyed(_shield(42, 6, 198, 196), _shield(50, 13, 190, 186), gold, navy)
+	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_shield(57, 20, 183, 177), gold]
+	# Coroa chapada de três pontas, com a faixa vazada.
+	s += '<path d="M 94 52 L 90 28 L 104 38 L 120 22 L 136 38 L 150 28 L 146 52 Z" fill="%s"/>' % gold
+	s += '<path d="M 96 45 L 144 45" stroke="%s" stroke-width="2.4"/>' % navy
+	for x: float in [107.0, 120.0, 133.0]:
+		s += '<circle cx="%.1f" cy="49" r="1.6" fill="%s"/>' % [x, navy]
+	s += _letters("IFC", [820.0, 118.0, 0.0, 0.04], Rect2(66, 64, 108, 58), gold)
+	# Filete com o losango no meio e o "rabo" do escudo.
+	s += '<path d="M 76 140 L 110 140 M 130 140 L 164 140" stroke="%s" stroke-width="2.6"/>' % gold
+	s += '<path d="M 120 133 L 127 140 L 120 147 L 113 140 Z" fill="%s"/>' % gold
+	s += '<path d="M 104 156 L 120 168 L 136 156" fill="none" stroke="%s" stroke-width="2.6" stroke-linejoin="miter"/>' % gold
+	return s
 
 
-static func _lotus(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.circle(Vector2.ZERO, 1.0, c2)
-		e.circle(Vector2.ZERO, 0.88, c1)
-	var gold := c2 if not m else Color.WHITE
-	var base := Vector2(0, 0.38)
-	# Das pétalas de fora para a do meio; cada uma com um contorno na cor de fundo, para as
-	# pétalas não virarem uma mancha só.
-	for k: Array in [[-1.25, 0.56], [1.25, 0.56], [-0.66, 0.72], [0.66, 0.72], [0.0, 0.86]]:
-		var ang := -PI * 0.5 + float(k[0]) * 0.62
-		if not m:
-			e.poly(_leaf(base + Vector2(0, 0.02), ang, float(k[1]) + 0.06, 0.19), c1)
-		e.poly(_leaf(base, ang, float(k[1]), 0.15), gold)
-		if not m:
-			e.line(base + Vector2(cos(ang), sin(ang)) * 0.14, base + Vector2(cos(ang), sin(ang)) * float(k[1]) * 0.72, 0.025, c1.lightened(0.1))
-	# A água.
-	for i in 2:
-		var y := 0.5 + 0.14 * float(i)
-		e.line(Vector2(-0.5 + 0.12 * float(i), y), Vector2(0.5 - 0.12 * float(i), y), 0.05, gold)
+static func _condor(c1: Color, c2: Color) -> String:
+	var green := _h(c1)
+	var yellow := _h(c2)
+	var bird := "#111214"
+	var s := ""
+	# O condor geométrico: asas com as primárias abertas, faixa branca, gola e a cabeça.
+	var wing := PackedVector2Array([Vector2(114, 82), Vector2(96, 60), Vector2(70, 46), Vector2(36, 38), Vector2(8, 42), Vector2(30, 48),
+		Vector2(14, 54), Vector2(38, 56), Vector2(24, 63), Vector2(48, 63), Vector2(40, 70), Vector2(66, 69), Vector2(62, 76), Vector2(88, 74)])
+	var bar := PackedVector2Array([Vector2(98, 66), Vector2(72, 54), Vector2(42, 50), Vector2(68, 60), Vector2(94, 72)])
+	for sd: float in [1.0, -1.0]:
+		var wp := PackedVector2Array()
+		for p in wing:
+			wp.append(Vector2(120.0 + (p.x - 120.0) * sd, p.y))
+		var bp := PackedVector2Array()
+		for p in bar:
+			bp.append(Vector2(120.0 + (p.x - 120.0) * sd, p.y))
+		s += '<path d="%s" fill="%s"/><path d="%s" fill="#F4F2EC"/>' % [_poly(wp), bird, _poly(bp)]
+	s += '<path d="M 108 58 L 132 58 L 128 96 L 112 96 Z" fill="%s"/>' % bird
+	s += '<path d="M 104 58 L 112 50 L 128 50 L 136 58 L 128 64 L 112 64 Z" fill="#F4F2EC"/>'
+	s += '<path d="M 112 50 L 114 34 L 124 30 L 130 38 L 128 50 Z" fill="%s"/>' % bird
+	s += '<path d="M 124 33 L 136 40 L 128 44 Z" fill="%s"/>' % yellow
+	# A placa inclinada com filete amarelo e os riscos de velocidade.
+	s += _keyed(_slant(26, 92, 222, 182, 14), _slant(32, 98, 216, 176, 13), yellow, green)
+	s += _letters("CFC", [900.0, 92.0, 0.22, 0.02], Rect2(46, 106, 148, 60), yellow, INK, 7.0)
+	return s
 
 
-static func _cross(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.circle(Vector2.ZERO, 1.0, c2)
-		e.circle(Vector2.ZERO, 0.88, c1)
-	var ink := c2 if not m else Color.WHITE
-	for s: Array in [[Vector2(0, -0.56), 0.2], [Vector2(0, 0.36), 0.22], [Vector2(-0.42, -0.12), 0.17], [Vector2(0.4, -0.22), 0.15], [Vector2(0.2, 0.06), 0.09]]:
-		e.poly(_star(s[0], float(s[1]), float(s[1]) * 0.42, 7), ink)
-	# Onda no pé do emblema.
-	var wave := PackedVector2Array()
-	for i in 13:
-		var x := lerpf(-0.62, 0.62, float(i) / 12.0)
-		wave.append(Vector2(x, 0.68 + 0.04 * sin(x * 12.0)))
-	for i in range(12, -1, -1):
-		var x := lerpf(-0.62, 0.62, float(i) / 12.0)
-		wave.append(Vector2(x, 0.74 + 0.04 * sin(x * 12.0)))
-	e.poly(wave, ink)
+static func _frontier(c1: Color, c2: Color) -> String:
+	var navy := _h(c1)
+	var red := _h(c2)
+	var s := _keyed(_slant(30, 52, 230, 166, 14), _slant(36, 58, 224, 160, 13), "#FFFFFF", navy)
+	# A estrela vermelha com filete branco, saindo pelo canto.
+	s += '<path d="%s" fill="#FFFFFF"/>' % _poly(_star_pts(Vector2(54, 58), 50.0, 21.0))
+	s += '<path d="%s" fill="%s"/>' % [_poly(_star_pts(Vector2(54, 58), 42.0, 17.0)), red]
+	s += _letters("FFC", [900.0, 112.0, 0.18, 0.03], Rect2(88, 72, 124, 62), "#FFFFFF")
+	# O risco vermelho embaixo das letras.
+	s += '<path d="%s" fill="%s"/>' % [_slant(86, 142, 210, 150, 2), red]
+	return s
 
 
-static func _contender(e: _E, c1: Color, c2: Color, m: bool) -> void:
-	if not m:
-		e.circle(Vector2.ZERO, 1.0, c1)
-		e.circle(Vector2.ZERO, 0.88, c2)
-	var gold := c1 if not m else Color.WHITE
-	for s: float in [-1.0, 1.0]:
-		_laurel(e, s, 0.66, gold, 0.6, 1.5, 6)
-	e.poly(_star(Vector2(0, -0.04), 0.44, 0.18), gold)
-	e.rect(Vector2(-0.3, 0.46), Vector2(0.6, 0.07), gold)
+static func _savanna(c1: Color, c2: Color) -> String:
+	var orange := _h(c1)
+	var green := _h(c2)
+	var cream := "#F6E7C8"
+	var s := ""
+	# O sol de raios cortado pela placa.
+	var rays := ""
+	for k in 11:
+		var a := PI + PI * (float(k) + 0.5) / 11.0
+		var b0 := a - 0.07
+		var b1 := a + 0.07
+		rays += "M %.1f %.1f L %.1f %.1f L %.1f %.1f Z " % [120.0 + cos(b0) * 62.0, 104.0 + sin(b0) * 62.0, 120.0 + cos(a) * 96.0, 104.0 + sin(a) * 96.0, 120.0 + cos(b1) * 62.0, 104.0 + sin(b1) * 62.0]
+	s += '<path d="%s" fill="%s"/>' % [rays, orange]
+	s += '<path d="M 64 104 A 56 56 0 0 1 176 104 Z" fill="%s"/>' % orange
+	# A acácia na frente do sol.
+	s += '<path d="M 142 104 L 145 80 L 138 72 L 141 71 L 147 77 L 152 70 L 155 71 L 149 80 L 147 104 Z" fill="%s"/>' % green
+	s += '<path d="M 124 74 C 130 64 150 62 160 66 C 172 62 186 66 190 72 C 178 77 160 76 150 75 C 140 78 130 78 124 74 Z" fill="%s"/>' % green
+	# A placa com os cantos cortados.
+	var plate := _poly(PackedVector2Array([Vector2(22, 104), Vector2(218, 104), Vector2(232, 118), Vector2(232, 172), Vector2(218, 186), Vector2(22, 186), Vector2(8, 172), Vector2(8, 118)]))
+	var inner := _poly(PackedVector2Array([Vector2(25, 110), Vector2(215, 110), Vector2(226, 121), Vector2(226, 169), Vector2(215, 180), Vector2(25, 180), Vector2(14, 169), Vector2(14, 121)]))
+	s += _keyed(plate, inner, orange, green)
+	s += _letters("SFC", [860.0, 108.0, 0.08, 0.06], Rect2(42, 118, 156, 54), cream)
+	return s
+
+
+static func _lotus(c1: Color, c2: Color) -> String:
+	var red := _h(c1)
+	var gold := _h(c2)
+	var c := Vector2(120, 100)
+	var s := _keyed(_circle(c, 98.0), _circle(c, 91.0), gold, red)
+	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_circle(c, 84.0), gold]
+	# A lótus em pétalas chapadas, com o vão na cor do fundo entre elas.
+	var base := Vector2(120, 94)
+	for pk: Array in [[-1.15, 40.0, 13.0], [1.15, 40.0, 13.0], [-0.55, 52.0, 15.0], [0.55, 52.0, 15.0], [0.0, 64.0, 17.0]]:
+		var ang := -PI * 0.5 + float(pk[0])
+		var dv := Vector2(cos(ang), sin(ang))
+		var n := Vector2(-dv.y, dv.x)
+		var ln := float(pk[1])
+		var wd := float(pk[2])
+		var tip := base + dv * ln
+		var a1 := base + dv * ln * 0.35 + n * wd
+		var a2 := base + dv * ln * 0.8 + n * wd * 0.55
+		var b2 := base + dv * ln * 0.8 - n * wd * 0.55
+		var b1 := base + dv * ln * 0.35 - n * wd
+		var d := "M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z" % [base.x, base.y, a1.x, a1.y, a2.x, a2.y, tip.x, tip.y, b2.x, b2.y, b1.x, b1.y, base.x, base.y]
+		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="3.5" stroke-linejoin="round"/>' % [d, gold, red]
+	s += '<path d="M 72 104 L 168 104" stroke="%s" stroke-width="2.4"/>' % gold
+	s += _letters("LFC", [560.0, 112.0, 0.0, 0.45], Rect2(68, 114, 104, 36), gold)
+	s += '<path d="M 104 160 L 136 160" stroke="%s" stroke-width="2.4"/>' % gold
+	return s
+
+
+static func _cross(c1: Color, c2: Color) -> String:
+	var teal := _h(c1)
+	var cream := _h(c2)
+	var c := Vector2(120, 100)
+	var s := _keyed(_circle(c, 98.0), _circle(c, 91.0), cream, teal)
+	# O Cruzeiro do Sul em volta da sigla: as quatro estrelas e a pequena.
+	for st: Array in [[Vector2(120, 26), 13.0], [Vector2(120, 172), 14.0], [Vector2(46, 92), 11.0], [Vector2(194, 80), 10.0], [Vector2(170, 140), 6.0]]:
+		s += _star(st[0], st[1], cream, 7, 0.45)
+	s += _letters("SXFC", [900.0, 96.0, 0.12, 0.02], Rect2(62, 72, 116, 50), cream)
+	s += '<path d="M 70 132 Q 95 124 120 132 T 170 132" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % cream
+	return s
+
+
+static func _contender(c1: Color, c2: Color) -> String:
+	var gold := _h(c1)
+	var black := _h(c2)
+	var plate := _poly(PackedVector2Array([Vector2(36, 6), Vector2(204, 6), Vector2(226, 28), Vector2(226, 172), Vector2(204, 194), Vector2(36, 194), Vector2(14, 172), Vector2(14, 28)]))
+	var inner := _poly(PackedVector2Array([Vector2(39, 12), Vector2(201, 12), Vector2(220, 31), Vector2(220, 169), Vector2(201, 188), Vector2(39, 188), Vector2(20, 169), Vector2(20, 31)]))
+	var s := _keyed(plate, inner, gold, black)
+	s += _star(Vector2(120, 56), 34.0, gold, 5, 0.42)
+	s += _letters("CONTENDER", [900.0, 96.0, 0.12, 0.02], Rect2(32, 102, 176, 40), gold)
+	s += _letters("SERIES", [700.0, 118.0, 0.12, 0.5], Rect2(82, 152, 76, 18), gold)
+	s += '<path d="M 36 161 L 72 161 M 168 161 L 204 161" stroke="%s" stroke-width="2.6"/>' % gold
+	return s
+
+
+static func _lgc(c1: Color, c2: Color) -> String:
+	var red := _h(c1)
+	var black := _h(c2)
+	var c := Vector2(120, 100)
+	var s := _keyed(_oct(c, 99.0, 1.18), _oct(c, 92.0, 1.18), red, black)
+	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_oct(c, 85.0, 1.18), red]
+	# O meridiano por cima e o risco embaixo.
+	s += '<path d="M 62 66 Q 120 30 178 66" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % red
+	s += '<path d="M 84 58 Q 120 40 156 58" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % red
+	s += _letters("LGC", [900.0, 116.0, 0.16, 0.02], Rect2(52, 70, 136, 58), "#FFFFFF")
+	s += '<path d="%s" fill="%s"/>' % [_slant(62, 136, 178, 145, 3), red]
+	s += _star(Vector2(120, 160), 7.0, red)
+	return s
+
+
+# --- Marca de liga (séries regionais e organização do presidente) ----------------------------
+
+## A sigla `letters` na forma `frame` com as cores da casa e o detalhe `accent`.
+static func mark_svg(letters: String, frame: String, c1: Color, c2: Color, accent: String = "") -> String:
+	var field := _h(c1)
+	var trim: Color = c2 if UIColors.contrast(c2, c1) >= 1.6 else (Color("#F1F0EC") if c1.get_luminance() < 0.55 else Color("#111111"))
+	var key := _h(trim)
+	var ink := trim if UIColors.contrast(trim, c1) >= 2.6 else (Color("#FFFFFF") if c1.get_luminance() < 0.55 else Color("#111111"))
+	var txt := _h(ink)
+	var t := letters.to_upper().substr(0, 4)
+	var s := _open()
+	var box := Rect2(58, 70, 124, 56)
+	var cc := Vector2(120, 100)
+	match frame:
+		"escudo":
+			s += _keyed(_shield(46, 8, 194, 194), _shield(54, 15, 186, 184), key, field)
+			box = Rect2(66, 56, 108, 54)
+			cc = Vector2(120, 132)
+		"faixa":
+			s += _keyed(_slant(24, 44, 216, 158, 16), _slant(31, 51, 209, 151, 15), key, field)
+			box = Rect2(50, 66, 140, 52)
+			cc = Vector2(120, 135)
+		"circulo":
+			s += _keyed(_circle(Vector2(120, 100), 98.0), _circle(Vector2(120, 100), 91.0), key, field)
+			s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_circle(Vector2(120, 100), 84.0), key]
+			box = Rect2(58, 72, 124, 52)
+			cc = Vector2(120, 146)
+		"losango":
+			s += _keyed(_poly(PackedVector2Array([Vector2(120, 2), Vector2(238, 100), Vector2(120, 198), Vector2(2, 100)])),
+				_poly(PackedVector2Array([Vector2(120, 12), Vector2(226, 100), Vector2(120, 188), Vector2(14, 100)])), key, field)
+			box = Rect2(62, 76, 116, 46)
+			cc = Vector2(120, 146)
+		"hexagono":
+			s += _keyed(_ngon(Vector2(120, 100), 99.0, 6, 0.0, 1.18), _ngon(Vector2(120, 100), 91.0, 6, 0.0, 1.18), key, field)
+			box = Rect2(50, 72, 140, 54)
+			cc = Vector2(120, 148)
+		_:
+			s += _keyed(_oct(Vector2(120, 100), 99.0, 1.18), _oct(Vector2(120, 100), 92.0, 1.18), key, field)
+			s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_oct(Vector2(120, 100), 85.0, 1.18), key]
+			box = Rect2(52, 70, 136, 56)
+			cc = Vector2(120, 148)
+	if t.length() >= 4:
+		box = box.grow_individual(8, 2, 8, 2)
+	var acc := accent if accent != "" else "estrela"
+	# Na faixa não cabe nada em cima das letras: o detalhe vai embaixo.
+	if frame == "faixa" and not acc in ["riscos", "grade"]:
+		acc = "riscos"
+	s += _accent(acc, cc, key, box)
+	s += _letters(t, [900.0, 104.0, 0.16, 0.03], box, txt)
+	return s + "</svg>"
+
+
+## O detalhe da marca: em cima das letras (lua, arco, estrela, sol) ou embaixo (riscos, grade).
+static func _accent(kind: String, low: Vector2, key: String, box: Rect2) -> String:
+	var top := Vector2(120, box.position.y - 16.0)
+	match kind:
+		"lua":
+			return '<path d="M %.1f %.1f A 12 12 0 1 0 %.1f %.1f A 9 9 0 1 1 %.1f %.1f Z" fill="%s"/>' % [top.x + 2.0, top.y - 11.0, top.x + 2.0, top.y + 11.0, top.x + 2.0, top.y - 11.0, key]
+		"arco":
+			return '<path d="M %.1f %.1f Q %.1f %.1f %.1f %.1f" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % [box.position.x + 10.0, box.position.y - 6.0, 120.0, box.position.y - 30.0, box.end.x - 10.0, box.position.y - 6.0, key]
+		"sol":
+			var rays := ""
+			for k in 7:
+				var a := PI + PI * (float(k) + 0.5) / 7.0
+				rays += "M %.1f %.1f L %.1f %.1f " % [top.x + cos(a) * 9.0, top.y + 6.0 + sin(a) * 9.0, top.x + cos(a) * 17.0, top.y + 6.0 + sin(a) * 17.0]
+			return '<path d="M %.1f %.1f A 7 7 0 0 1 %.1f %.1f Z" fill="%s"/><path d="%s" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % [top.x - 7.0, top.y + 6.0, top.x + 7.0, top.y + 6.0, key, rays, key]
+		"riscos":
+			return '<path d="%s" fill="%s"/>' % [_slant(low.x - 44.0, low.y - 8.0, low.x + 44.0, low.y - 1.0, 2), key] + '<path d="%s" fill="%s"/>' % [_slant(low.x - 26.0, low.y + 3.0, low.x + 26.0, low.y + 8.0, 1.5), key]
+		"grade":
+			return '<path d="%s" fill="none" stroke="%s" stroke-width="3"/>' % [_oct(low, 11.0, 1.2), key] + '<path d="M %.1f %.1f L %.1f %.1f M %.1f %.1f L %.1f %.1f" stroke="%s" stroke-width="2.4"/>' % [low.x - 40.0, low.y, low.x - 20.0, low.y, low.x + 20.0, low.y, low.x + 40.0, low.y, key]
+	return _star(top, 11.0, key)

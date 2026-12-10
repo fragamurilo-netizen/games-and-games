@@ -269,10 +269,11 @@ const PICK_LINES := {"KO": "O palpite do Combate: %s por nocaute.", "FIN": "O pa
 
 
 ## A luta mais esperada da semana que começa (liga principal: cinturão ou luta principal).
-static func big_bout(w: GameWorld) -> Bout:
+## `wk` escolhe outra semana (o gancho do fim da sessão olha a seguinte).
+static func big_bout(w: GameWorld, wk: int = -1) -> Bout:
 	var best: Bout = null
 	var best_s := 0.0
-	for ev: FightEvent in Calendar.events_in_week(w, w.week):
+	for ev: FightEvent in Calendar.events_in_week(w, w.week if wk < 0 else wk):
 		for bid: int in ev.bouts:
 			var b := w.bout(bid)
 			if b == null or b.status != "marcada":
@@ -293,6 +294,18 @@ static func big_bout(w: GameWorld) -> Bout:
 				best_s = s
 				best = b
 	return best
+
+
+## A manchete que o Combate deve dar na semana que vem (a prévia da luta mais esperada), ou "".
+static func teaser(w: GameWorld) -> String:
+	for wk in [w.week + 1, w.week + 2]:
+		var b := big_bout(w, wk)
+		if b == null:
+			continue
+		var fa := w.fighter(b.a)
+		var fb := w.fighter(b.b)
+		return ("%s × %s vale o cinturão" if b.title else "%s × %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
+	return ""
 
 
 ## Chance (0 a 1) de `a` vencer `b` pelo que o público enxerga: rating e nível.
@@ -730,16 +743,10 @@ static func _streak(w: GameWorld) -> Variant:
 			continue
 		if f.fights() < 6:
 			continue
-		# A série conta as lutas de antes do jogo também (o cartel guardado em PastFights)
-		var all: Array = PastFights.of(w, f) + f.history
-		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("week", 0)) < int(b.get("week", 0)))
-		var n := 0
-		for i in range(all.size() - 1, -1, -1):
-			var res := String((all[i] as Dictionary).get("res", ""))
-			if res == "V":
-				n += 1
-			elif res in ["D", "E"]:
-				break
+		# A série conta as lutas de antes do jogo também: `Fighter.streak` já vem do cartel todo
+		# (LeaguePast/History) e o ranking atualiza a cada luta. Remontar o cartel de cada um com
+		# PastFights custava perto de 700 ms nesta edição.
+		var n := maxi(0, f.streak)
 		var unbeaten := int(f.record["l"]) == 0
 		var score := n + (4 if unbeaten else 0)
 		if n >= 6 and score > best_n:

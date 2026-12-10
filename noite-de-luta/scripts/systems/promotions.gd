@@ -53,6 +53,11 @@ const REGIONAL := [["Tenka Fighting", "ringue"], ["Shinsei Ring", "ringue"], ["F
 	["Cage Series", "unificadas"], ["Noite de Gala", "ringue"]]
 const PALETTE := ["#2D6CDF", "#D94F30", "#1E9E6A", "#8E44AD", "#E0A100", "#16A3B8", "#C2185B", "#5D6D7E", "#7CB342", "#F4511E"]
 const SHAPES := ["escudo", "losango", "estrela", "circulo", "hexagono"]
+## A forma da marca (PromoMarks) para quem só desenha o contorno simples.
+const MARK_SHAPE := {"placa": "losango", "escudo": "escudo", "circulo": "circulo", "octogono": "octogono", "hexagono": "hexagono", "losango": "losango", "palavra": "circulo"}
+## As séries de nome genérico: o pedaço fixo do nome decide a forma e o símbolo da marca.
+const SERIES_LOOK := [[" Fight Night", "octogono", "lua"], ["Arena ", "circulo", "arena"], ["Desafio ", "escudo", "cinturao"], [" Combat", "placa", "raio"],
+	["Cage Series ", "hexagono", "grade"], ["Noite de Gala ", "losango", "louros"]]
 const WEIGH_TEXT := {"vespera": "Pesagem na véspera", "mesmo_dia": "Pesagem no dia da luta", "hidratacao": "Teste de hidratação na pesagem"}
 
 
@@ -126,13 +131,22 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 		return "lgc"
 	if ev.tier == 2:
 		if w.is_president():
-			return "org"
+			return "ufc" if w.plays_ufc() else "org"
 		return "ufc" if licensed() else "lgc"
 	if ev.kind == "dwcs":
 		return "dwcs"
+	if ev.kind == "rival":
+		return "rival"
 	if ev.tier == 1:
 		return circuit_of_nation(ev.nation)
 	return "reg"
+
+
+## Identidade de um circuito continental (para o emblema fora da noite: cinturões, rankings).
+static func circuit_ident(confed: String) -> Dictionary:
+	var o: Dictionary = ORGS.get(confed, ORGS["lgc"])
+	return {"key": confed, "name": circuit_name(confed), "logo": String(o.get("logo", confed)), "c1": Color(String(o["c1"])),
+		"c2": Color(String(o["c2"])), "shape": String(o["shape"])}
 
 
 static func _series(ev: FightEvent) -> String:
@@ -150,14 +164,23 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["c2"] = t.color2
 		out["shape"] = "octogono"
 		return out
+	if k == "rival":
+		# A liga rival do presidente (Rival): preto e dourado, escudo.
+		out["name"] = Rival.name(w)
+		out["logo"] = Rival.short(w).to_upper()
+		out["c1"] = Color("#C9A227")
+		out["c2"] = Color("#101216")
+		out["shape"] = "escudo"
+		return out
 	if k == "reg":
 		var series := _series(ev)
-		var hsh := absi(series.hash())
+		var mk := series_mark(series)
 		out["name"] = series
 		out["logo"] = _initials(series)
-		out["c1"] = Color(String(PALETTE[hsh % PALETTE.size()]))
-		out["c2"] = Color("#101216") if hsh % 3 != 0 else Color("#F1F0EC")
-		out["shape"] = String(SHAPES[(hsh / 7) % SHAPES.size()])
+		out["c1"] = Color(String(mk["c1"]))
+		out["c2"] = Color(String(mk["c2"]))
+		out["shape"] = String(MARK_SHAPE.get(String(mk["f"]), "octogono"))
+		out["mark"] = mk
 		return out
 	var o: Dictionary = ORGS.get(k, ORGS["lgc"])
 	out["c1"] = Color(String(o["c1"]))
@@ -175,6 +198,46 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 	return out
 
 
+## A casa da noite do UFC, como nos cartazes oficiais: as Fight Nights de Las Vegas no UFC APEX
+## e a data fixa de Nova York no Madison Square Garden. "" nas outras (fica só a cidade).
+static func venue(w: GameWorld, ev: FightEvent) -> String:
+	if ev == null or ev.tier != 2 or not licensed() or org_key(w, ev) != "ufc":
+		return ""
+	if ev.city == "Las Vegas" and not ev.ppv:
+		return "UFC APEX"
+	if ev.city == "Nova York" and not Vida.fixed_of(ev.week).is_empty():
+		return "Madison Square Garden"
+	return ""
+
+
+## Identidade pelo nome da noite (o histórico do lutador só guarda o nome): o topo (UFC ou LGC),
+## a liga do presidente, o Contender, um circuito continental ou a série regional.
+static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
+	var series := ev_name.rstrip("0123456789 ").strip_edges()
+	if series == "":
+		return {}
+	var first := series.get_slice(" ", 0)
+	if w != null and w.is_president() and not w.plays_ufc() and first == w.league_short():
+		var t := w.user_team()
+		if t != null:
+			return {"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"}
+	if first in ["UFC", "LGC", top_short()]:
+		var k := "ufc" if first == "UFC" and licensed() else "lgc"
+		var o: Dictionary = ORGS[k]
+		return {"key": k, "name": "UFC" if k == "ufc" else fictional_name(), "logo": "UFC" if k == "ufc" else "LGC",
+			"c1": Color(String(o["c1"])), "c2": Color(String(o["c2"])), "shape": "octogono"}
+	if series.begins_with("Contender Series"):
+		var d: Dictionary = ORGS["dwcs"]
+		return {"key": "dwcs", "name": String(d["name"]), "logo": String(d["logo"]), "c1": Color(String(d["c1"])), "c2": Color(String(d["c2"])), "shape": "estrela"}
+	var cont: Dictionary = DataDB.mma()["continental"]
+	for confed: String in cont:
+		if String(cont[confed]) == series:
+			return circuit_ident(confed)
+	var mk := series_mark(series)
+	return {"key": "reg", "name": series, "logo": _initials(series), "c1": Color(String(mk["c1"])), "c2": Color(String(mk["c2"])),
+		"shape": String(MARK_SHAPE.get(String(mk["f"]), "octogono")), "mark": mk}
+
+
 ## Ano de fundação, sede e lema da organização da noite ({} nos eventos regionais).
 static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var k := org_key(w, ev)
@@ -183,6 +246,8 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if PROFILE.has(k):
 		return PROFILE[k]
+	if k == "rival":
+		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Nova York", "lema": "Bolsas maiores"}
 	if k == "reg":
 		# As promoções de cada país (ver `national_promos` em mma.json).
 		var series := _series(ev)
@@ -216,6 +281,39 @@ static func _initials(series: String) -> String:
 		if p.length() > 2:
 			t += p.substr(0, 1).to_upper()
 	return t.substr(0, 3) if t != "" else series.substr(0, 3).to_upper()
+
+
+## Ficha da marca de uma série regional (ver PromoMarks): a das promoções nacionais vem de
+## mma.json › promo_marks, com o nome e a sede em volta do selo; as de nome genérico ("Curitiba
+## Fight Night") saem do pedaço fixo do nome e de uma cor sorteada pelo nome.
+static func series_mark(series: String) -> Dictionary:
+	var marks: Dictionary = DataDB.mma().get("promo_marks", {})
+	if marks.has(series):
+		var mk: Dictionary = (marks[series] as Dictionary).duplicate()
+		mk["r1"] = series
+		for nat: String in DataDB.mma().get("national_promos", {}):
+			if nat.begins_with("_"):
+				continue
+			for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
+				if String(pr[0]) == series:
+					mk["r2"] = "%s · %d" % [String(pr[1]), int(pr[2])]
+		return mk
+	var hsh := absi(series.hash())
+	var c1 := String(PALETTE[hsh % PALETTE.size()])
+	var light := hsh % 3 == 0
+	var mk := {"s": _initials(series), "sub": "", "f": String(MARK_SHAPE.keys()[(hsh / 7) % 6]), "m": "estrela", "c1": c1,
+		"c2": "#F1F0EC" if not light else "#101216", "c3": "#F1F0EC" if not light else "#101216"}
+	for look: Array in SERIES_LOOK:
+		var part := String(look[0])
+		if series.begins_with(part.strip_edges() + " ") or series.ends_with(" " + part.strip_edges()):
+			mk["f"] = String(look[1])
+			mk["m"] = String(look[2])
+			mk["sub"] = series.replace(part.strip_edges(), "").strip_edges()
+			if mk["f"] == "circulo":
+				mk["r1"] = series
+				mk["r2"] = "MMA"
+			break
+	return mk
 
 
 static func rules_key(w: GameWorld, ev: FightEvent) -> String:

@@ -10,6 +10,8 @@ extends RefCounted
 ## O matchmaker da organização pode completar sozinho as vagas que sobrarem (delegate_cards).
 
 const START_FUNDS := [6000000.0, 12000000.0, 25000000.0]
+## Caixa inicial de quem assume o próprio UFC.
+const UFC_FUNDS := [25000000.0, 50000000.0, 100000000.0]
 ## Folha da organização (escritório, staff, marketing) por semana.
 const OVERHEAD := 650000.0
 ## O que cada ponto de prestígio acrescenta à folha por semana: liga maior tem mais gente, mais
@@ -28,10 +30,11 @@ const DELEGATE_WEEKS := 3
 
 # --- Começo ------------------------------------------------------------------------------
 
-static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "") -> GameWorld:
+static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "", ufc: bool = false) -> GameWorld:
 	var w := WorldGenerator.generate(seed_v)
 	w.role = "presidente"
 	var t := Team.new()
+	t.is_ufc = ufc
 	t.id = w.new_id()
 	t.kind = "organizacao"
 	t.name = org_name
@@ -42,24 +45,31 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	t.arena = arena if arena != "" else (IdentityGen.default_arena(t.city) if t.city != "" else "")
 	t.color1 = c1
 	t.color2 = c2
-	t.reputation = 55.0
+	# O UFC já é a maior organização do mundo: começa com nome feito.
+	t.reputation = 82.0 if ufc else 55.0
 	t.balance = funds
 	t.is_user = true
 	w.teams[t.id] = t
 	w.user_team_id = t.id
 	t.ledger.append({"week": 0, "label": "Caixa inicial", "value": funds})
 	TVDeal.ensure(w)
-	LeaguePast.rename_lineage(w)
+	# No UFC a linhagem e as noites já têm o nome certo (o mundo nasce com o UFC).
+	if not w.plays_ufc():
+		LeaguePast.rename_lineage(w)
 	# As noites já marcadas pela gestão anterior passam a ter o nome da organização.
 	for e: FightEvent in w.events.values():
 		if e.tier == 2:
-			e.name = event_name(w, e.week)
+			if not w.plays_ufc():
+				e.name = event_name(w, e.week)
 			e.ppv = is_ppv_week(e.week)
 	# A gestão anterior deixou as noites das próximas semanas fechadas (a primeira é já no sábado).
 	for e: FightEvent in upcoming_events(w):
 		if e.week - w.week < 4:
 			auto_fill(w, e)
-	w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
+	if ufc:
+		w.add_news("organizacao", "Você assume a presidência do UFC. Os primeiros cards já estão anunciados; os próximos são seus.", [], true)
+	else:
+		w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
 	History.post_briefing(w)
@@ -72,6 +82,9 @@ static func is_ppv_week(wk: int) -> bool:
 
 ## "XYZ 41" nas numeradas (pay-per-view) e "XYZ Fight Night 17" nas outras.
 static func event_name(w: GameWorld, wk: int) -> String:
+	# Presidente do UFC: a numeração de verdade (UFC 341, UFC Fight Night 263).
+	if w.plays_ufc():
+		return Promotions.event_name(w, wk, is_ppv_week(wk))
 	var short := w.league_short()
 	if is_ppv_week(wk):
 		var n := int(w.event_counters.get("ORG_PPV", Calendar.start_num(w, "ppv"))) + 1
@@ -452,11 +465,12 @@ static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var ppv_buys := 0
 	var ppv_k := TVDeal.ppv_k(w)
 	if ev.ppv and ppv_k > 0.0:
-		ppv_buys = int(10000.0 + 300000.0 * pow(dr / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7))
+		# A liga rival, com estrelas, come parte das compras e do patrocínio (Rival.market_k).
+		ppv_buys = int((10000.0 + 300000.0 * pow(dr / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w))
 	var ppv := ppv_buys * 64.99 * 0.5 * ppv_k
 	var tvf := TVDeal.night_fee(w, ev, dr)
 	var tv := float(tvf["fee"]) + float(tvf["bonus"])
-	var sponsors := 400000.0 * (0.5 + rep / 100.0) * TVDeal.sponsor_k(w)
+	var sponsors := 400000.0 * (0.5 + rep / 100.0) * TVDeal.sponsor_k(w) * Rival.market_k(w)
 	var purses := 0.0
 	for b: Bout in event_bouts(w, ev):
 		for p: Dictionary in [b.purse_a, b.purse_b]:

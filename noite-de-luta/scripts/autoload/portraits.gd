@@ -5,12 +5,16 @@ extends Node
 ## montado uma vez, fora da tela e em outra thread, vira uma imagem e fica guardado na memória e
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
-## Caminho de um pedido: memória → arquivo em `user://cache/retratos` → montar (thread) e
+## Caminho de um pedido: memória → arquivo em disco (`DIR`) → montar (thread) e
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 24
-const DIR := "user://cache/retratos"
+const VERSION := 29
+## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
+## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
+## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
+static var DIR: String = _dir()
+const OLD_DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]
 ## Memória de textura que os retratos podem ocupar.
@@ -251,7 +255,22 @@ func _pick() -> Job:
 	return out
 
 
+static func _dir() -> String:
+	if OS.get_name() == "Android":
+		var c := OS.get_cache_dir()
+		if not c.is_empty():
+			return c.path_join("retratos")
+	return OLD_DIR
+
+
 func _trim_disk() -> void:
+	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
+	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
+		var old := DirAccess.open(OLD_DIR)
+		if old != null:
+			for name in old.get_files():
+				old.remove(name)
+			DirAccess.remove_absolute(OLD_DIR)
 	var d := DirAccess.open(DIR)
 	if d == null:
 		return
@@ -328,6 +347,7 @@ func _render(job: Job) -> void:
 	r.size = Vector2(logical, logical)
 	r.scale = Vector2(px / logical, px / logical)
 	vp.add_child(r)
+	vp.add_child(photo_grade(px))
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img: Image = null
@@ -343,6 +363,25 @@ func _render(job: Job) -> void:
 		return
 	made += 1
 	_finish(job, img, true)
+
+
+## Revelação de foto por cima do retrato desenhado (1.37.0): microcontraste, curva em S, meios-tons
+## menos saturados e grão fino, no lugar do acabamento liso de ilustração. `px` é o lado em pixels.
+const GRADE := preload("res://assets/portrait/photo_grade.gdshader")
+
+
+static func photo_grade(px: int, rect_size := Vector2.ZERO) -> ColorRect:
+	var g := ColorRect.new()
+	g.size = rect_size if rect_size != Vector2.ZERO else Vector2(px, px)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = GRADE
+	m.set_shader_parameter(&"radius_px", maxf(0.8, px * 0.006))
+	# Miniatura: menos microcontraste (com poucos pixels ele vira serrilhado)
+	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
+	m.set_shader_parameter(&"grain", 0.012 if px < 200 else 0.02)
+	g.material = m
+	return g
 
 
 func _finish(job: Job, img: Image, fresh: bool) -> void:

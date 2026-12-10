@@ -101,6 +101,14 @@ static func signature_rows(f: Fighter) -> Array:
 
 ## Contrato com o UFC ou o caminho até ele.
 static func promo_card(w: GameWorld, f: Fighter) -> Control:
+	if Rival.signed(f) and not f.retired and not w.rival.is_empty():
+		# Na liga rival do presidente (Rival): fora do ranking até o contrato acabar.
+		var rc := UIKit.card("Card", UITokens.S1)
+		_head(rc, Rival.name(w), "Contrato", UIColors.RED)
+		rc.add_child(UIKit.kv("Volta a poder lutar na %s" % w.league_short(), GameWorld.week_text(int(f.promo["rv"]))))
+		if f.promo.has("rvo"):
+			rc.add_child(UIKit.label("Saiu da %s atrás de luvas e bolsas maiores." % w.league_short(), "Small", true))
+		return UIKit.card_panel(rc)
 	if not Promotions.ready(w) or not f.is_pro() or f.retired:
 		return null
 	var card := UIKit.card("Card", UITokens.S1)

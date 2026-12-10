@@ -49,23 +49,101 @@ godot --headless --path . --script res://tools/fight_soak.gd -- --n=100 --seed=7
 python3 tools/i18n_check.py --list                                   # texto sem tradução nos seis idiomas
 ```
 
+A Action `verificar-noite-de-luta.yml` roda isso tudo em cada PR e em cada push na `main` (mais
+`feet_scan`, os saves antigos e a impressão digital do mundo) e falha em erro de script
+(`tools/ci_run.sh` procura `SCRIPT ERROR` no meio da saída, já que o Godot sai com código 0).
+
+- **Saves antigos** (`tests/saves/`, pasta fora da exportação): cada arquivo é um save de verdade
+  de uma versão anterior, em `.gz`. `tools/release_compat_probe.gd -- --in=res://tests/saves/X`
+  abre, confere que nada mudou, avança 4 semanas e regrava. Mudou o formato do save ou as chaves de
+  `to_dict`? Junte um save da versão de antes (`tools/save_dump.gd` no commit anterior, com a linha
+  de resumo na frente) e não apague os que já estão lá.
+- **Impressão digital do mundo** (`tools/world_fingerprint.gd`, referência em
+  `tests/mundo_26sem.txt`): 26 semanas com a semente 2027 resumidas num código. Mudou de propósito
+  o resultado da simulação? Rode com `--write` e junte o arquivo ao PR. Na Action, diferença é só
+  aviso. A Action também roda com `--sequencial` e `--paralelo` e reprova se os dois códigos
+  saírem diferentes: as lutas da semana correm juntas (`Career._run_week_fights`), então o motor
+  não pode ler nada do mundo depois do `setup` nem escrever fora dele, e tudo o que entra numa
+  luta tem de estar em `Career.fight_inputs`.
+- **Portão de dez anos** (`tools/decade_gate.gd -- --years=10 [--role=presidente] [--seed=N]`): o
+  mundo anda dez anos e reprova se população, livres, fama, nível do top 5 e dos campeões, métodos,
+  tempo da semana ou save saírem da régua (`_check`). Roda na Action num trabalho à parte. Mexeu em
+  contratação, aposentadoria, safra nova, treino, fama ou motor? Rode antes de subir (perto de 3
+  minutos por papel) e não afrouxe uma régua sem dizer no PR por quê.
+- **Tempo da semana**: `tools/perf_probe.gd -- --weeks=52 [--role=presidente]` mostra a virada de
+  semana por parte (a Action põe as 26 semanas no resumo). Mexeu em algo que roda para os mil
+  lutadores toda semana? Compare antes e depois.
+
 Conforme a área:
 - Bonecos e palco da luta: `tools/feet_scan.gd` precisa continuar em 0 pés virados para trás;
   `tools/fight_strip.gd` gera tiras de quadros para olhar (precisa de `xvfb-run`). Os shaders da
   luta (foco, luz dos atores, cor de cinema) moram em `scripts/ui/fight2d/stage_fx.gd`; o relevo de
   anatomia (`assets/anatomy/detail.png` e `detail_rig.png`) sai de `python3 tools/bake_detail.py`.
 - Começo de carreira: `tools/first_fight_probe.gd` mede em quantas semanas sai a primeira luta de
-  quem assina (hoje perto de 4).
+  quem assina (hoje perto de 4). Ritmo: `tools/rhythm_probe.gd` conta as pendências novas por
+  semana e por que o Adiantar para (a regra mora em `Inbox.interrupts` e `DashKit.needs_player`).
+- "Por que ganhou ou perdeu": `FightReading` (`tools/fight_reading_probe.gd` mostra as frases).
+- Plano e leitura do adversário: `FightTells`; mexeu no peso das respostas ou no motor? Rode
+  `tools/plan_read_probe.gd` (alvo: quem responde a tudo perto de 65%, técnico médio perto de 53%).
+- Propostas em caminhos (degrau acima, luta segura, luta grande): `OfferRead` e `Matchmaker._offer_set`.
+  `tools/offer_paths_probe.gd` mostra, por caminho, a chance prevista contra a vencida e o ranking
+  previsto contra o real; `tools/odds_calib_probe.gd` confere a chance das apostas contra o motor.
 - Evolução: `tools/grind_probe.gd` mostra quanto o teto dos jovens disciplinados sobe com o treino
   duro (`Development._grind`) contra os preguiçosos. Golpe novo precisa entrar no engine
   (`STRIKES`, `POOL`, `STRIKE_NAMES`, narração) e no palco (`STRIKE`, `CONTACT`, `KICKS`/`LEG_FREE`).
 - Lutadores novos: `tools/name_sample.gd -- --n=40 --bio [--nation=BRA]` mostra nome, apelido,
   caminho e história; `tools/persona_probe.gd` conta traços, caminhos (`Trajetoria`) e apelidos
   dados pela torcida (`Apelido`). Desde a 1.34.0 o dono pediu texto novo só em português.
+- Gente que não luta no palco 2D (árbitro, técnicos, médico, locutor, ring girl) é `Rig2D` com
+  `outfit` próprio e sorteio à parte (nunca o `_rng` do palco nem o da carreira). Ring girl:
+  `Rig2D.ring_girl`, `tools/ring_girl_sheet.gd` (folha) e `fight_strip.gd --case=intervalo`.
+  Locutor fictício (Dario Valença, `ANN_*` no `FightStage2D`, nunca um locutor real) e técnicos
+  (`_dress_coach`, nome de `Vida.head_coach`) vestem `outfit` "suit" e "polo".
+- Corpo da luta 2D de perto: `tools/fight_body_sheet.gd -- --out=... [--fem] [--head] [--seed=N]`.
+  Cabelo (tufos do crespo, mechas do liso, pontas, brilho, linha esfumada, fios do cabelo solto)
+  sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
+  sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
+  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
+- Retratos de perto: `tools/portrait_hd_sheet.gd -- --out=... [--nations=BRA,RUS] [--looks=hs:bd,...]
+  [--fem] [--age=N]` (precisa de `xvfb-run`) monta os retratos como o cache maior do jogo. As
+  texturas de fio, barba e poros (`assets/portrait/*.png`) saem de `python3 tools/portrait_textures/gen.py`
+  (`--only=hair_str,beard_long_a` refaz só algumas; `--preview=/tmp/x.png` mostra todas).
+- Logos e marcas (1.54): símbolos das academias em `GymLogoArt` (curvas em SVG, `tools/logo_sheet.gd`),
+  molduras em `GymLogo`, emblemas das organizações e marcas de liga em `OrgEmblems` (estilo de marca
+  de liga real: sigla em SVG pelo contorno da fonte, cores chapadas; `tools/org_sheet.gd`), marcas das
+  promoções do mundo em `PromoMarks` (ficha em `mma.json › promo_marks`, `tools/promo_sheet.gd`), emblema do
+  jogo em `GameEmblem` (`tools/gera_emblema.gd` grava os PNG do ícone e da abertura). Nada de logo real além
+  do UFC licenciado. Peso por peso: `Rankings.p4p`.
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).
 - Telas: `tools/design_shots.gd` com `--runner=<algum>_shots_runner` grava capturas 390x844.
+  Celular deitado: `--resolution 1688x780`; tablet: `1600x1000` ou `1000x1600` com `--tablet`
+  (`page_shots_runner` também aceita `--pages=N`). Toda tela nova precisa funcionar nos três.
+  `inicio_shots_runner` diz quantas dobras o Início ocupa (meta: uma).
+- Página de atleta (`AthleteKit`) e ranking com movimento (`Rankings.move`,
+  `tools/rank_move_probe.gd`): o estilo vem das páginas de atleta e de ranking dos sites de liga.
+- Toques: `godot --headless --path . --script res://tools/design_shots.gd -- --runner=tap_count_runner`
+  conta toques e telas dos caminhos comuns (roda na Action). Mudou um botão desses caminhos? Ajuste o
+  texto procurado ou o teto em `LIMITS`; subir o teto pede um motivo no PR.
+- Plano de carreira (`CareerPlan`): `tools/plan_test.gd` é o teste rápido (roda na Action);
+  `tools/plan_probe.gd -- --years=4 [--seguro]` diz quanto cada meta sai com o jogador da sonda
+  (alvo: a meta que o lutador quer saindo em perto de metade das vezes). Meta nova precisa de
+  `options`, `met`, `progress`, `status_text` e `offer_text`. Capturas: `plan_shots_runner`.
+- Momentos para mostrar (`Moment`): `fight_poster`, `win_poster` e `combate_cover` montam o miolo;
+  `Moment.save(build, slug)` monta fora da tela e oferece para guardar. Momento novo: uma função que
+  devolve o miolo (até 600 x 750) e um botão "Salvar ..." na tela. Capturas: `moment_shots_runner`.
+- Troca de papel (`RoleSwap`): `tools/swap_test.gd` é o teste rápido (roda na Action;
+  `-- --semanas=104` para dois anos de presidente depois da posse). Mexeu na carreira nova de
+  presidente (`Org.new_career`)? Veja se `RoleSwap.accept` precisa do mesmo passo. Capturas:
+  `swap_shots_runner`.
+- Liga rival do presidente (`Rival`): `tools/rival_test.gd` é o teste rápido (roda na Action). Mexeu
+  na economia do presidente ou nas ofertas? Rode o `decade_gate --role=presidente` (a linha de cada
+  ano mostra a rival). Capturas: `rival_shots_runner`.
+- Cenários (`Scenarios`): `tools/scenario_test.gd` é o teste rápido (roda na Action);
+  `tools/scenario_probe.gd -- --id=<id> --from=N --seeds=K` joga até o prazo e diz se a meta saiu.
+  Uma semente por processo para rodar em paralelo. Mexeu na economia, no ranking ou no matchmaker?
+  Confira se as metas ainda saem em parte das sementes. Capturas: `scenario_shots_runner`.
 - Save: `save_dump.gd` e `save_migrate.gd`. Save antigo precisa continuar abrindo (campo novo
   sempre com valor padrão no `from_dict`).
 
@@ -105,8 +183,21 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
 ## Entrega
 
 - Commits e PRs em pt-BR, dizendo o que mudou para quem joga.
-- APK: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a). Para
-  exportar: modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com
-  `build-tools;34.0.0` e uma chave. A chave de teste do dono não está no git; sem ela, use
-  `--export-debug` com a chave de debug. O APK vai para `build/` (ignorado pelo git).
+- APK do dono: sai da `main` pela Action `apk-noite-de-luta.yml`, que roda sozinha quando a versão
+  muda no `project.godot` e publica a Release `noite-de-luta-v<versão>` com o APK. Ela assina com a
+  chave fixa dos segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS` (a chave
+  mora fora do git, nos arquivos do projeto); sem eles, sai com chave de debug e a Release fica como
+  prévia. APK de um branch antes do PR: rode a mesma Action à mão nesse branch (sai só como
+  artefato). Não precisa mais de uma Action por versão.
+- Exportar à mão: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a).
+  Modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com `build-tools;34.0.0` e
+  uma chave (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` para `--export-release`;
+  sem chave, `--export-debug`). O APK vai para `build/` (ignorado pelo git).
+- Save (`GameManager`): três espaços de carreira (`GameManager.slot`; o 1 é `user://carreira.sav`,
+  os outros `carreira_2.sav` e `carreira_3.sav`). Cada arquivo tem uma linha de resumo em JSON (o menu lê só ela),
+  uma linha `NDL1 <tamanho>` e o JSON do mundo compactado em zstd. A semana grava em segundo plano
+  (`_write_async`: só o `to_dict` e a cópia ficam na thread principal). O `carreira.json` das
+  versões até a 1.32 ainda abre e some na primeira gravação. Exportar e importar carreira ficam nas
+  Configurações; o Android também faz backup do `user://` (os retratos ficam na pasta de cache do
+  sistema, fora do backup).
 - Nada foi testado num celular de verdade até hoje; diga isso ao entregar.

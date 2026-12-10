@@ -45,7 +45,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, ground, W, H - ground), Color("#1A1816"))
 	draw_line(Vector2(0, ground), Vector2(W, ground), Color("#3D3935"), 2.0)
 	# O prédio cresce para os lados com a estrutura e ganha um andar com o alojamento.
-	var bw := W * (0.52 + 0.46 * float(tot) / 15.0)
+	var bw := W * (0.5 + 0.3 * float(tot) / float(Facilities.MAX_TOTAL))
 	var bx := (W - bw) * 0.5
 	var floor_h := H * 0.5
 	var hall_top := ground - floor_h
@@ -64,6 +64,26 @@ func _draw() -> void:
 		gold if lit else UIColors.D_MUTED)
 	if lit:
 		draw_rect(Rect2(bx + bw * 0.12, sign_y, bw * 0.76, sign_h), Color(gold, 0.55), false, 2.0)
+	# O logo da casa pendurado na fachada, ao lado do letreiro (1.50).
+	var lg_s := sign_h * 1.9
+	var lg := GymLogo.texture(team, int(clampf(lg_s * 2.0, 32.0, 256.0)), 1)
+	if lg != null:
+		draw_texture_rect(lg, Rect2(bx + bw * 0.12 - lg_s * 0.55, sign_y + sign_h * 0.5 - lg_s * 0.5, lg_s, lg_s), false)
+	# Anexos (1.50): estúdio de mídia à esquerda, cozinha da nutrição à direita.
+	var aw := W * 0.12
+	var ah := floor_h * 0.62
+	var mid := _lv("midia")
+	var nut := _lv("nutri")
+	if mid > 0 or _works("midia"):
+		var ar := Rect2(bx - aw, ground - ah, aw, ah)
+		_annex(ar, "ESTÚDIO", mid, true)
+		if _works("midia"):
+			_obra(ar, ar.position.y, ground)
+	if nut > 0 or _works("nutri"):
+		var ar2 := Rect2(bx + bw, ground - ah, aw, ah)
+		_annex(ar2, "NUTRIÇÃO", nut, false)
+		if _works("nutri"):
+			_obra(ar2, ar2.position.y, ground)
 	# Andar de cima: alojamento (janelas acesas, beliches, o refeitório no último nível).
 	if aloja > 0:
 		draw_line(Vector2(bx, hall_top), Vector2(bx + bw, hall_top), Color("#3D3935"), 3.0)
@@ -124,10 +144,43 @@ func _draw() -> void:
 		if _works(String(p[0])):
 			_obra(r, hall_top, ground)
 		x += pw
+	# Sala de vídeo: telas na parede do salão com a luta do adversário rodando.
+	var vid := _lv("video")
+	for i in vid:
+		var sr := Rect2(bx + 10.0 + i * 44.0, hall_top + 16.0, 38.0, 22.0)
+		draw_rect(sr, Color("#0E141C"))
+		var ph := fmod(_t * 0.8 + i, 2.0)
+		draw_rect(Rect2(sr.position.x + 8.0 + ph * 4.0, sr.position.y + 6.0, 5.0, 13.0), Color("#D7263D", 0.9))
+		draw_rect(Rect2(sr.position.x + 24.0 - ph * 3.0, sr.position.y + 6.0, 5.0, 13.0), Color("#5B9BF0", 0.9))
+		draw_rect(sr, Color("#3D3935"), false, 1.5)
+	if _works("video"):
+		_obra(Rect2(bx, hall_top, minf(bw, 140.0), floor_h * 0.4), hall_top, hall_top + floor_h * 0.4)
 	if _works("aloja"):
 		_obra(Rect2(bx, top - (H * 0.26 if aloja == 0 else 0.0), bw, H * 0.26), top, hall_top)
 	# Paredes do prédio por cima de tudo.
 	draw_rect(Rect2(bx, top, bw, ground - top), Color("#0B0B0C"), false, 3.0)
+
+
+## Anexo do prédio: estúdio (câmera no tripé e luz de anel) ou cozinha (geladeira, bancada).
+func _annex(r: Rect2, word: String, lv: int, studio: bool) -> void:
+	draw_rect(r, Color("#1C1A18").lerp(team.color1, 0.06))
+	draw_rect(r, Color("#0B0B0C"), false, 3.0)
+	var small := get_theme_font(&"font", &"Label")
+	draw_string(small, Vector2(r.position.x, r.position.y - 4.0), I18n.t(word), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 10, Color(UIColors.D_GOLD, 0.85))
+	var fl := r.end.y - 4.0
+	var cx := r.position.x + r.size.x * 0.5
+	if studio:
+		draw_arc(Vector2(cx - r.size.x * 0.15, r.position.y + r.size.y * 0.32), r.size.x * 0.16, 0.0, TAU, 20, Color("#F3EEE4", 0.9), 2.0)
+		draw_line(Vector2(cx + r.size.x * 0.12, fl), Vector2(cx + r.size.x * 0.2, r.position.y + r.size.y * 0.5), Color("#8A837A"), 2.0)
+		draw_line(Vector2(cx + r.size.x * 0.28, fl), Vector2(cx + r.size.x * 0.2, r.position.y + r.size.y * 0.5), Color("#8A837A"), 2.0)
+		draw_rect(Rect2(cx + r.size.x * 0.08, r.position.y + r.size.y * 0.4, r.size.x * 0.24, r.size.y * 0.12), Color("#111111"))
+		if lv >= 2:
+			draw_circle(Vector2(cx + r.size.x * 0.33, r.position.y + r.size.y * 0.46), 2.5, Color("#D7263D"))
+	else:
+		draw_rect(Rect2(r.position.x + 5.0, r.position.y + r.size.y * 0.3, r.size.x * 0.3, fl - r.position.y - r.size.y * 0.3), Color("#D8D4CC"))
+		draw_rect(Rect2(cx - 2.0, fl - r.size.y * 0.28, r.size.x * 0.42, r.size.y * 0.28), Color("#5A3A1A"))
+		for k in mini(lv, 3):
+			draw_circle(Vector2(cx + 4.0 + k * 7.0, fl - r.size.y * 0.32), 3.0, [Color("#7CB342"), Color("#E07A1F"), Color("#D7263D")][k])
 
 
 func _works(key: String) -> bool:

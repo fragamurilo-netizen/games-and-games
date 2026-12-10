@@ -24,6 +24,9 @@ var news: Array = []
 var champions: Dictionary = {}
 ## Ranking de cada categoria: ids do melhor para o pior (refeito toda semana).
 var rankings: Dictionary = {}
+## O topo do ranking como estava na semana anterior (para "Subiu 2", "Desceu 1", "Novo").
+var rank_prev: Dictionary = {}
+var rank_week: int = -1
 var user_team_id: int = -1
 ## Candidatos a staff no mercado: [{id, name, role, quality, age, wage, nation}]
 var staff_market: Array = []
@@ -94,6 +97,14 @@ var feats: Dictionary = {}
 var gala: Dictionary = {}
 ## Tutorial guiado: {on, done: {passo: semana}, tips: {dica: true}, seen: {tela: true}}. Ver Tutorial.
 var tut: Dictionary = {}
+## Cenário com objetivo (Scenarios): {id, start, due, fid, state ("" em jogo, "ok", "falhou"), at}.
+## Vazio na carreira livre.
+var scenario: Dictionary = {}
+## Troca de papel no fim de jogo (RoleSwap): o convite para presidir o UFC e, depois de aceitar, a
+## academia de onde o presidente veio. Vazio enquanto não houve convite.
+var swap: Dictionary = {}
+## Liga rival do presidente (Rival): nome, caixa, prestígio, a oferta em aberto. Vazio antes dela.
+var rival: Dictionary = {}
 ## O assistente do empresário (ver Assistant): as áreas delegadas e o que ele fez.
 var assist: Dictionary = {}
 ## Negócios da academia (ver Business): preço, turmas, loja, patrocínio e seminários.
@@ -140,8 +151,16 @@ func is_president() -> bool:
 
 
 ## Nome da Liga Global: no papel de presidente é a organização do jogador.
+## Presidente do próprio UFC (licenciado), não de uma liga inventada (1.50).
+func plays_ufc() -> bool:
+	var t := user_team()
+	return is_president() and t != null and t.is_ufc and Promotions.licensed()
+
+
 func league_name() -> String:
 	var t := user_team()
+	if plays_ufc():
+		return Promotions.top_name()
 	if is_president() and t != null:
 		return t.name
 	return Promotions.top_name()
@@ -149,6 +168,8 @@ func league_name() -> String:
 
 func league_short() -> String:
 	var t := user_team()
+	if plays_ufc():
+		return Promotions.top_short()
 	if is_president() and t != null:
 		return t.short
 	return Promotions.top_short()
@@ -302,10 +323,10 @@ func to_dict() -> Dictionary:
 		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq, "attr_v": attr_v}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "swap": swap, "rv": rival}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -371,6 +392,9 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.tv = d.get("tv", {})
 	w.tv_offers = d.get("tv_offers", [])
 	w.belt_wait = d.get("belt_wait", {})
+	for k in (d.get("rprev", {}) as Dictionary):
+		w.rank_prev[String(k)] = (d["rprev"][k] as Array).map(func(v): return int(v))
+	w.rank_week = int(d.get("rweek", -1))
 	w.inbox = d.get("inbox", [])
 	w.inbox_seq = int(d.get("inbox_seq", 0))
 	w.inbox_news_week = int(d.get("inbox_nw", w.week))
@@ -386,6 +410,9 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.assist = d.get("asst", {})
 	w.biz = d.get("biz", {})
 	w.site = d.get("site", {})
+	w.scenario = d.get("scn", {})
+	w.swap = d.get("swap", {})
+	w.rival = d.get("rv", {})
 	w.decisions = d.get("dec", [])
 	w.decision_seq = int(d.get("decq", 0))
 	# Save de antes da liga de antes do jogo: monta agora, com quem está no mundo.

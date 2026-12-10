@@ -6,6 +6,7 @@ const SCREENS := {
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
+	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
 	"rankings": "res://scripts/ui/screens/rankings_screen.gd",
 	"market": "res://scripts/ui/screens/market_screen.gd",
@@ -13,6 +14,7 @@ const SCREENS := {
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
 	"offer": "res://scripts/ui/screens/offer_screen.gd",
+	"offer_set": "res://scripts/ui/screens/offer_set_screen.gd",
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
 	"fight_plan": "res://scripts/ui/screens/fight_plan_screen.gd",
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
@@ -24,6 +26,7 @@ const SCREENS := {
 	"titles": "res://scripts/ui/screens/titles_screen.gd",
 	"assistant": "res://scripts/ui/screens/assistant_screen.gd",
 	"business": "res://scripts/ui/screens/business_screen.gd",
+	"gym_logo": "res://scripts/ui/screens/gym_logo_screen.gd",
 	"combate": "res://scripts/ui/screens/combate_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
@@ -127,6 +130,14 @@ func goto(name: String, params: Dictionary = {}) -> void:
 		_free_stack(a)
 	_set_area("hub")
 	_show(_instance(name, params), 0.0)
+
+
+## Troca de papel (RoleSwap): as abas mudam, então nenhuma pilha do papel antigo sobra.
+func restart_career() -> void:
+	close_all_modals()
+	for a in stacks.keys():
+		_free_stack(a)
+	goto("hub")
 
 
 ## Toque na barra de navegação: volta à área como ela estava. Tocar na área atual sobe
@@ -381,9 +392,13 @@ func handle_back() -> void:
 	elif area != "hub" and GameManager.has_career() and cur.screen_name == area:
 		switch_area("hub")
 	elif cur.screen_name == "hub":
-		confirm("Sair para o menu?", "Seu progresso é salvo automaticamente.", "Sair", func():
-			GameManager.close_career()
-			goto("menu"))
+		# Gancho do fim da sessão: o que vem pela frente, e "Mais uma semana" vira a semana daqui.
+		var w := GameManager.world
+		var hub := cur
+		var stay := Callable()
+		if w != null and Career.pending_user_bouts(w).is_empty() and (not w.is_president() or Org.pending_bouts(w).is_empty()):
+			stay = func(): DashKit.close_week(hub, false)
+		SessionHook.open(w, func(): goto("menu"), stay)
 	elif cur.screen_name == "fight":
 		toast("A luta está em andamento.")
 

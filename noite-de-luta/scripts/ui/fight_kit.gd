@@ -16,8 +16,11 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 	if px >= 48 and w != null and f != null and w.rank_of(f) == 0:
 		v.belt = true
 		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
-		if not w.is_president():
+		if not w.is_president() and Promotions.licensed():
 			v.set_belt_logo(OrgMarks.ufc(true))
+		else:
+			# Fora do UFC licenciado: o emblema da LGC ou da liga do presidente gravado no ouro.
+			v.set_belt_logo(OrgEmblems.belt_logo(w))
 	return v
 
 
@@ -100,8 +103,11 @@ static func tone_of(w: GameWorld, f: Fighter) -> Color:
 
 ## Linha de lista: retrato, nome e segunda linha; à direita o ranking e o nível num quadrinho.
 ## `right_node` troca o ranking por outra coisa (as estrelas do olheiro, no mercado).
-static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0)) -> PanelContainer:
+static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
+	if lead != null:
+		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(lead)
 	h.add_child(portrait(w, f, 72, tone_of(w, f)))
 	var tv := UIKit.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

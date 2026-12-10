@@ -89,7 +89,7 @@ static func _make_teams(w: GameWorld) -> void:
 						word = word.substr(0, 1).to_upper() + word.substr(1)
 				var city := t.city if t.city != "" else DataDB.nation_name(nat)
 				var nm := pat.format({"w": word, "c": city})
-				if taken.has(nm.to_lower()) or famous.has(nm.to_lower()):
+				if taken.has(nm.to_lower()) or famous.has(nm.to_lower()) or IdentityGen.looks_real(nm):
 					continue
 				t.name = nm
 				break
@@ -104,6 +104,8 @@ static func _make_teams(w: GameWorld) -> void:
 			var cr := IdentityGen.crest_of(t)
 			t.crest_shape = int(cr[0])
 			t.crest_pattern = int(cr[1])
+			# Logo (1.50): o símbolo sai do nome (GymLogo.icon_for_name); a moldura, do hash do nome.
+			t.logo_style = absi(hash(t.name + "logo")) % GymLogo.STYLES.size()
 			t.reputation = clampf(w.rng.randfn(48.0, 14.0), 20.0, 88.0)
 			# Os centros que recebem o mundo (EUA, Tailândia) e a elite do Daguestão têm nome.
 			if k == 0 and nat in ["USA", "THA", "RUS", "BRA"]:

@@ -125,8 +125,9 @@ func _draw() -> void:
 	var top := feet - fig_h
 	var cx := size.x * 0.5
 	var fh_px := U / (2.02 + float(f.get("chin_len",0.0)))
-	var s := fh_px / (float(f["fh"]) * PortraitView.HEAD_SCALE * float(f.get("head_k", 1.0)))
-	var fw_px := float(f["fw"]) * s * PortraitView.HEAD_SCALE * PortraitView.HEAD_W * float(f.get("head_k", 1.0))
+	var asp := PortraitView.face_aspect(f)
+	var s := fh_px / (float(f["fh"]) * PortraitView.HEAD_SCALE * float(f.get("head_k", 1.0)) * asp.y)
+	var fw_px := float(f["fw"]) * s * PortraitView.HEAD_SCALE * PortraitView.HEAD_W * float(f.get("head_k", 1.0)) * asp.x
 	var hc := Vector2(cx, top + fh_px * 1.02)
 	var chin := top + U
 	var nw := U*float(volumes.neck)
@@ -907,27 +908,47 @@ func _soft(c: Vector2, rx: float, ry: float, col: Color) -> void:
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
 
 
-## Tatuagens (`body_tat`): 1 ombro; 2 os dois ombros e escrita no peito; 3 manga fechada num braço.
+## Tatuagens (`body_tat`, InkArt): os mesmos desenhos do retrato, em traço, nos ombros e no peito.
 func _tattoos(cx: float, sw: float, ys: float, y_chest: float, arm_w: float, chin: float, U: float) -> void:
 	var n := int(_f.get("body_tat", 0))
 	if n <= 0:
 		return
-	var ink := Color(_skin.darkened(0.68).lerp(Color("293138"),0.3),0.62)
-	var first := AthleteInk.side(face_seed)
-	var sides: Array = [first] if n==1 else [first,-first]
-	for sx: float in sides:
-		var center := Vector2(cx+sx*(sw-arm_w*0.18),ys+U*0.65)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,0):
-			draw_polyline(AthleteInk.project(path,center,Vector2(arm_w*0.68,U*0.23),sx),ink,maxf(0.55,U*0.016),true)
-	if n>=2:
-		var center := Vector2(cx-first*sw*0.39,y_chest-U*0.11)
-		for path: PackedVector2Array in AthleteInk.paths(face_seed,1):
-			draw_polyline(AthleteInk.project(path,center,Vector2(sw*0.22,U*0.19),-first),ink,maxf(0.5,U*0.015),true)
-	if n>=3:
-		for row in 3:
-			var center := Vector2(cx+first*(sw+U*0.04*row),ys+U*(1.03+row*0.27))
-			for path: PackedVector2Array in AthleteInk.paths(face_seed,2):
-				draw_polyline(AthleteInk.project(path,center,Vector2(arm_w*0.62,U*0.12),first),Color(ink,0.48),maxf(0.5,U*0.014),true)
+	var ink := Color(_skin.darkened(0.68).lerp(Color("293138"),0.3),0.7)
+	var e := int(_f.get("eth", 0))
+	for pc: Dictionary in InkArt.pieces(face_seed, n, 0, bool(_f.get("fem", false)), int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL):
+		var sx: float = float(pc.get("sx", 1.0))
+		var center := Vector2(cx, y_chest)
+		var sc := U * 0.2
+		var asp := 1.0
+		match String(pc["z"]):
+			"delt", "sleeve":
+				center = Vector2(cx + sx * (sw - arm_w * 0.18), ys + U * (0.65 if pc["z"] == "delt" else 0.8))
+				sc = arm_w * (0.6 if pc["z"] == "delt" else 0.8)
+				asp = 0.9
+			"pec":
+				center = Vector2(cx + sx * sw * 0.42, y_chest - U * 0.1)
+				sc = U * 0.17
+			"chest":
+				center = Vector2(cx, y_chest - U * 0.22)
+				sc = U * 0.11
+				asp = sw * 0.8 / sc
+			"sternum":
+				center = Vector2(cx, y_chest)
+				sc = U * 0.2
+				asp = 0.55
+			"clav":
+				center = Vector2(cx + sx * sw * 0.4, y_chest - U * 0.42)
+				sc = U * 0.035
+				asp = sw * 0.28 / sc
+			_:
+				continue
+		var p2 := pc.duplicate()
+		p2["asp"] = asp
+		for path: PackedVector2Array in InkArt.outlines(InkArt.motif(p2)):
+			var q := PackedVector2Array()
+			for v in path:
+				q.append(center + v * sc)
+			draw_polyline(q, ink, maxf(0.5, U * 0.012), true)
 
 
 ## Pé descalço visto de frente, como na pesagem: tornozelo, peito do pé descendo na direção de

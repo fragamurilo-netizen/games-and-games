@@ -22,80 +22,425 @@ const OPP_HOT := [
 	"Pode avisar a família de %s: não passa do segundo round.",
 	"Olha a cara de %s. Já está com medo.",
 	"Sábado eu tiro esse sorriso da cara de %s.",
+	"Me deram %s de presente. Vou abrir sábado à noite.",
+	"%s é bom de treino. Luta de verdade é outra coisa.",
+	"Depois de sábado todo mundo vai lembrar de %s, mas pelo motivo errado.",
+	"Eu vou bater até o árbitro ficar com pena.",
+	"Pode trazer a equipe inteira. Vai precisar de mais gente para apanhar.",
+	"Já mandei fazer o pôster da minha próxima luta. %s não está nele.",
+	"Sábado eu faço %s pedir para sair da categoria.",
+	"Não vim para coletiva. Vim avisar o que vai acontecer.",
+	"%s treinou para uma luta. Eu treinei para uma demolição.",
 ]
 const OPP_HUMBLE := [
 	"Respeito muito %s. Treinei duro e que vença o melhor.",
 	"É uma honra dividir o octógono com %s.",
 	"%s é duro. Vai ser uma guerra bonita.",
+	"Cada luta é um aprendizado. Sábado eu quero aprender e vencer.",
+	"Admiro o caminho de %s. Por isso me preparei tanto.",
+	"Não tenho nada de ruim para falar. Que seja uma noite bonita para os dois.",
+	"Agradeço a %s por aceitar. Quero uma luta que o público lembre.",
+	"Minha família vai estar aqui. Vou dar o meu melhor por eles.",
+	"Sei que %s vem forte. Respeito, mas não vou recuar.",
+	"Sou grat{o|a} por estar nesse card. Sábado é dar tudo.",
+	"Deus no comando e muito treino nas costas. É isso.",
 ]
 const OPP_COLD := [
 	"Não tenho nada a dizer. Sábado eu falo lá dentro.",
 	"Palavra não ganha luta.",
 	"Treinei. Agora é lutar.",
+	"Sábado.",
+	"Perguntas sobre a luta? Respondo no octógono.",
+	"Não assisto às lutas de %s. Não precisa.",
+	"Eu não faço show. Eu faço trabalho.",
+	"Peso batido, camp feito. Mais nada.",
+	"Vocês vão ver. Eu não preciso falar.",
+	"Tanto faz quem está do outro lado.",
 ]
 const OPP_PLAIN := [
 	"Chegou a hora. Sábado vocês vão ver a minha melhor versão.",
 	"Fiz o melhor camp da minha vida.",
 	"Vim para vencer, o resto é conversa.",
-	"Não importa quem está do outro lado. Eu estou pronto.",
+	"Não importa quem está do outro lado. Eu estou pront{o|a}.",
 	"Sábado é dia de trabalho. Vou bater o ponto e ir para casa com a vitória.",
+	"Mudei muita coisa nesse camp. Sábado vocês vão ver outra versão de mim.",
+	"%s é duro, mas eu estou num momento muito bom.",
+	"Treinei cada situação dessa luta. Não tem surpresa.",
+	"O plano está pronto. É só executar.",
+	"Fiquei tempo demais esperando essa luta. Estou com fome.",
+	"Ganhar é o mínimo. Quero ganhar bonito.",
+	"Essa luta me coloca onde eu mereço estar.",
+	"Quero a vitória e quero o bônus da noite.",
+	"Corte de peso tranquilo, cabeça boa. Sábado é festa.",
+]
+## O que o momento do adversário puxa para a fala dele (somado ao jeito dele).
+const OPP_STREAK := [
+	"Ninguém me para faz tempo. Sábado não vai ser diferente.",
+	"Venho ganhando de todo mundo. %s é só o próximo da fila.",
+	"Sequência boa não é sorte. É trabalho.",
+	"Cada vitória me deixa com mais fome. Sábado tem mais uma.",
+]
+const OPP_AFTER_LOSS := [
+	"Perdi a última e não dormi direito desde então. Sábado eu me recupero.",
+	"Derrota ensina. Eu aprendi tudo que precisava.",
+	"Todo mundo me deu como acabad{o|a}. Sábado eu respondo.",
+	"Voltei para a academia no dia seguinte da derrota. Estou com sangue no olho.",
+	"A última ficou para trás. %s vai pagar por ela.",
+]
+const OPP_HOME := [
+	"Aqui é a minha casa. Ninguém vem aqui e sai com a vitória.",
+	"Essa torcida vai me carregar. %s vai sentir o barulho.",
+	"Lutar em casa me dá outro gás. Sábado é a minha noite.",
+	"Minha cidade inteira vai estar aqui. Não tem como perder.",
+]
+const OPP_VET := [
+	"Tenho mais luta do que %s tem de treino.",
+	"Juventude não ganha luta. Experiência ganha.",
+	"Já vi muita promessa chegar e sumir. Sábado %s entra na lista.",
+	"Os novatos sempre acham que é a vez deles. Ainda não é.",
+]
+const OPP_YOUNG := [
+	"Meu tempo é agora. %s já teve o seu.",
+	"Cheguei para ficar. Sábado é só o começo.",
+	"Pode me chamar de novato. Sábado eu sou o novato que venceu.",
+	"Tenho fôlego para cinco rounds e vontade para dez.",
+]
+const OPP_MAIN := [
+	"Luta principal é lugar de quem decide. Eu decido.",
+	"Fechar a noite é responsabilidade. Eu gosto disso.",
+	"O povo pagou para ver a luta principal. Vou entregar.",
+	"Último a entrar, primeiro a sair com o braço levantado.",
 ]
 
 ## As respostas da coletiva, por postura e por contexto (quem é o adversário, onde é a luta). Cada
-## luta sorteia uma frase fixa (hash da luta), preferindo a que cabe no contexto.
+## luta sorteia uma frase fixa (hash da luta), preferindo as que cabem no contexto (todas as que
+## valem entram juntas no sorteio).
 const RESPECT := [
 	"Respeito todo adversário. Sábado vence quem treinou mais.",
 	"%s merece estar aqui. Eu também. Sábado a gente resolve com respeito.",
 	"Não tenho nada contra %s. É trabalho, e eu levo o meu trabalho a sério.",
 	"Fiz a minha parte no camp. Agora é entrar, lutar e apertar a mão depois.",
 	"Grande atleta. Por isso mesmo eu treinei como nunca.",
+	"Respeito muito o que %s construiu. Sábado eu quero construir o meu.",
+	"Não preciso diminuir ninguém para acreditar em mim.",
+	"Que seja uma grande luta. O resto a gente vê sábado.",
+	"O trabalho foi feito em silêncio. Sábado ele aparece.",
+	"Estou focad{o|a} em mim, não em %s.",
+	"Agradeço pela oportunidade. Vou honrar cada minuto dela.",
+	"Cada um tem o seu jogo. Sábado o melhor jogo vence.",
+	"Não tem inimigo aqui. Tem dois atletas querendo a mesma coisa.",
+	"Treinei para tudo que %s faz bem. Agora é mostrar.",
+	"Respeito fora, guerra dentro. É assim que eu sou.",
 ]
 const RESPECT_HOT := [
 	"Fala o que quiser. Eu vim para lutar.",
 	"Grito não ganha round. Sábado a conversa é outra.",
 	"Deixa %s falar. Quem fala muito costuma cansar antes.",
+	"Quem grita é quem tem medo. Eu estou tranquil{o|a}.",
+	"Pode falar o que quiser. Eu escuto o meu treinador.",
+	"Tanta energia gasta aqui vai faltar no terceiro round.",
+	"Não vou descer para esse nível. Sábado eu subo.",
+	"Fica nervoso agora. Sábado eu fico calm{o|a}.",
 ]
-const RESPECT_VET := ["Cresci vendo %s lutar. Vai ser uma honra, mas eu vim para vencer."]
-const RESPECT_CHAMP := ["O cinturão está em boas mãos. Sábado ele muda de dono."]
-const RESPECT_HOME := ["Lutar em casa é outra coisa. Vou dar orgulho para essa gente."]
+const RESPECT_VET := [
+	"Cresci vendo %s lutar. Vai ser uma honra, mas eu vim para vencer.",
+	"%s abriu caminho para gente como eu. Por isso mesmo eu quero vencer.",
+	"Experiência ganha luta. Mas fome também.",
+	"Lutar com %s é uma prova. Quero passar nela.",
+	"Respeito a história de %s. Sábado eu escrevo a minha.",
+]
+const RESPECT_CHAMP := [
+	"O cinturão está em boas mãos. Sábado ele muda de dono.",
+	"%s honrou esse cinturão. Agora é a minha vez.",
+	"Campeão merece respeito. Eu vim tirar o cinturão com respeito.",
+	"Sábado eu luto contra o melhor da categoria. É assim que eu queria.",
+	"Não estou aqui para tirar foto com o cinturão. Vim levar.",
+	"O cinturão pesa. Eu treinei para carregar.",
+]
+const RESPECT_HOME := [
+	"Lutar em casa é outra coisa. Vou dar orgulho para essa gente.",
+	"Minha cidade me criou. Sábado eu devolvo com vitória.",
+	"Vou ouvir essa torcida e vou lutar por cada um deles.",
+	"Lutar perto da família muda tudo. Vou dar orgulho.",
+	"Essa arena vai tremer. E eu vou estar pront{o|a}.",
+	"Cresci sonhando lutar aqui. Não vou desperdiçar.",
+]
+const RESPECT_REMATCH := [
+	"Da primeira vez foi duro. Dessa vez vai ser também.",
+	"A gente se conhece bem. Vai ser uma luta de xadrez.",
+	"Ninguém faz revanche à toa. É porque a primeira foi grande.",
+	"Assisti a nossa primeira luta muitas vezes. Estou pront{o|a} para a segunda.",
+	"O que passou, passou. Sábado é outra história.",
+]
+const RESPECT_STREAK := [
+	"%s vem numa sequência bonita. Toda sequência acaba um dia.",
+	"Ganhar seguido é difícil. Por isso quero ser quem interrompe.",
+	"Respeito a fase de %s. Mas a minha também é boa.",
+	"Sequência é estatística. Sábado é luta.",
+]
+const RESPECT_YOUNG := [
+	"%s tem futuro. Sábado eu mostro que o presente é meu.",
+	"Promessa boa. Mas promessa não ganha round.",
+	"Gosto de ver gente nova chegando. Só não vou facilitar.",
+	"Já fui jovem e com pressa. A pressa costuma perder.",
+]
+const RESPECT_MAIN := [
+	"Fechar a noite é um privilégio. Vou fazer valer.",
+	"Luta principal é o lugar que eu sempre quis. Vou honrar.",
+	"Todo mundo vai estar olhando. Melhor ainda.",
+	"O card inteiro vai esperar por nós. Que seja a melhor luta da noite.",
+]
 const TAUNT := [
 	"Pode treinar o quanto quiser. Sábado não vai adiantar.",
 	"%s é bom de entrevista. Pena que a luta não é no microfone.",
 	"Assisti às lutas de %s. Dormi no segundo round.",
 	"Sábado eu mostro para %s por que ninguém quis essa luta comigo.",
+	"Fizeram o pôster com nós dois do mesmo tamanho. Foi generosidade.",
+	"%s tem um bom treinador. Pena que o treinador não luta no sábado.",
+	"Vi o camp de %s nas redes. Muita foto, pouco treino.",
+	"Sábado vai ser rápido. Pode deixar o carro ligado.",
+	"%s está aqui para completar o card.",
+	"Não vou nem suar. Pode guardar a toalha.",
+	"Escolhi essa luta. Escolhi porque é fácil.",
+	"Assisti %s treinar. Fiquei com sono de novo.",
+	"Pode vir com o plano que quiser. Eu já sei todos.",
+	"%s é a última parada antes do que eu quero de verdade.",
 ]
 const TAUNT_VS_GRAPPLER := [
 	"Quero ver %s me derrubar. Vai ter que me carregar no colo.",
 	"Se %s quiser abraço, que procure a família. Comigo é trocação.",
+	"%s vai passar a luta olhando para as minhas pernas. E levando joelhada.",
+	"Tenta a queda, %s. O uppercut fica esperando.",
+	"Abraço é para o fim da luta, quando eu ajudar %s a levantar.",
+	"Sem chão, %s não tem nada. E eu não vou dar chão.",
+	"Pode tentar agarrar. Vai ser a coisa mais cansativa que %s já fez.",
 ]
 const TAUNT_VS_STRIKER := [
 	"%s só sabe lutar em pé. No chão eu mostro o resto do esporte.",
 	"Mão pesada não serve de nada de costas para a lona.",
+	"Na primeira queda %s vai lembrar que MMA não é kickboxing.",
+	"Mão pesada só serve de pé. Eu não vou deixar %s ficar de pé.",
+	"%s nunca sentiu peso em cima. Sábado vai sentir o meu.",
+	"Pode chutar o ar. Eu entro na cintura e acabou.",
+	"Já finalizei gente mais perigosa em pé do que %s.",
 ]
-const TAUNT_AFTER_LOSS := ["%s ainda não se recuperou da última. Sábado vai lembrar dela."]
-const TAUNT_VET := ["Respeito a carreira de %s. Sábado eu aposento."]
-const TAUNT_HOT := ["Fala bastante. Sábado quem fala sou eu."]
+const TAUNT_AFTER_LOSS := [
+	"%s ainda não se recuperou da última. Sábado vai lembrar dela.",
+	"%s vem de derrota e vai sair com outra.",
+	"Ainda dá tempo de desistir da luta, %s.",
+	"A última derrota foi aviso. A de sábado vai ser certeza.",
+	"Sei que %s ainda sonha com a última luta. Sábado tem pesadelo novo.",
+]
+const TAUNT_VET := [
+	"Respeito a carreira de %s. Sábado eu aposento.",
+	"%s já foi bom de luta. Já foi.",
+	"Sábado eu faço a festa de despedida de %s.",
+	"Respeito os mais velhos. Por isso vou acabar rápido.",
+	"%s tem mais cicatriz que futuro.",
+	"Sábado eu pego o bastão. Pena que vai ser no queixo.",
+]
+const TAUNT_HOT := [
+	"Fala bastante. Sábado quem fala sou eu.",
+	"Grita mais alto, %s. Sábado não vai ter voz.",
+	"Quanto mais %s fala, mais eu quero que chegue sábado.",
+	"Esse showzinho é medo. Todo mundo aqui sabe.",
+	"Guarda a raiva para o octógono. Vai precisar.",
+]
 const TAUNT_ME_HOT := [
 	"Pode ir se despedindo do ranking, %s.",
 	"Olha bem para mim, %s. É a última coisa que você vai ver de pé.",
+	"Olha para mim quando eu falo com você, %s.",
+	"Vou bater tanto que a sua família vai me pedir desculpa, %s.",
+	"Sábado eu te pego, %s. E ninguém vai separar.",
+	"Vem aqui agora, %s. Não precisa esperar sábado.",
+	"Não suporto nada em você, %s. Sábado eu resolvo.",
+]
+const TAUNT_REMATCH_WON := [
+	"Já te venci uma vez, %s. Vou repetir para você decorar.",
+	"%s pediu revanche. Eu dou: mesmo resultado, menos tempo.",
+	"Não sei o que %s espera de diferente. Eu continuo igual. Melhor.",
+	"Da primeira vez eu fui educad{o|a}. Dessa vez não.",
+]
+const TAUNT_REMATCH_LOST := [
+	"%s ganhou uma. Não vai contar essa história duas vezes.",
+	"Aquela vitória subiu à cabeça de %s. Sábado eu desço.",
+	"Você teve sorte, %s. Sorte não dura.",
+	"Sonho com essa luta desde o dia da derrota. Sábado eu acordo vencendo.",
+]
+const TAUNT_CHAMP := [
+	"Esse cinturão está bonito em %s. Vai ficar melhor em mim.",
+	"%s defendeu o cinturão contra gente fraca. Agora chegou gente de verdade.",
+	"Campeão de papel. Sábado eu rasgo.",
+	"Pode polir o cinturão, %s. Quero ele brilhando quando eu levar.",
+	"%s está no topo porque ainda não lutou comigo.",
+]
+const TAUNT_HOME := [
+	"Você veio na minha casa, %s. Aqui a regra é minha.",
+	"Essa torcida vai te engolir antes de mim, %s.",
+	"Ninguém sai daqui com vitória sobre mim. Nem %s.",
+	"Aproveita a vista da minha cidade, %s. É a última coisa bonita do fim de semana.",
+]
+const TAUNT_YOUNG := [
+	"%s ainda está aprendendo. Sábado eu dou a aula.",
+	"Vou ensinar para %s o que a academia não ensinou.",
+	"Promessa? Sábado eu cancelo.",
+	"%s chegou cedo demais na luta errada.",
 ]
 const PROMISE_KO := [
 	"Não passa do segundo round. Pode escrever.",
 	"Primeiro round. Uma mão certa e acabou.",
 	"Avisa o árbitro para ficar perto. Vai acabar cedo.",
 	"Os juízes podem tirar folga sábado.",
+	"Sábado eu durmo cedo. A luta não vai demorar.",
+	"Contei: três golpes. Não preciso de mais.",
+	"%s não vai ouvir o gongo do segundo round.",
+	"Vai ter nocaute e vai ser bonito. Tira o celular do bolso.",
+	"Minha mão direita já sabe o endereço.",
+	"Vou apagar a luz de %s antes do intervalo.",
+	"Pode reservar o bônus de nocaute da noite. É meu.",
+	"Uma entrada certa e %s acorda no vestiário.",
 ]
 const PROMISE_SUB := [
 	"Vai bater antes do terceiro round. Pode escrever.",
 	"Quando a luta for para o chão, %s vai bater. É só questão de tempo.",
 	"Já escolhi o braço. Só falta %s descobrir qual.",
 	"Os juízes podem tirar folga sábado.",
+	"Sábado %s vai bater. Braço ou pescoço, eu decido lá.",
+	"Quando eu pegar as costas, acabou.",
+	"Vou finalizar e ainda vou ajudar %s a levantar.",
+	"Já ensaiei a finalização mil vezes. Sábado é a mil e uma.",
+	"No chão eu sou outro esporte. %s vai descobrir.",
+	"%s vai bater tão rápido que o árbitro nem chega perto.",
+	"Triângulo, chave de braço ou mata-leão. %s escolhe, eu executo.",
+	"Pode mandar o bônus de finalização para a minha conta.",
 ]
-const OPP_RIVAL := ["Dessa vez não tem desculpa, %s.", "Eu não esqueci. Sábado a conta chega."]
-const OPP_REMATCH_LOST := "Da última vez foi detalhe. Agora é diferente."
-const OPP_REMATCH_WON := "Já ganhei uma vez. Vou ganhar de novo."
-const OPP_CHAMP := "O cinturão é meu e vai continuar comigo."
-const OPP_CHALLENGER := "%s só está guardando o cinturão para mim."
+const OPP_RIVAL := [
+	"Dessa vez não tem desculpa, %s.",
+	"Eu não esqueci. Sábado a conta chega.",
+	"%s falou demais nos últimos meses. Sábado acaba o assunto.",
+	"Isso aqui é pessoal. Não vou fingir que não é.",
+	"Não gosto de %s e nunca vou gostar. Sábado todo mundo vai ver.",
+	"Tem coisa que só se resolve dentro do octógono. Essa é uma delas.",
+]
+const OPP_REMATCH_LOST := [
+	"Da última vez foi detalhe. Agora é diferente.",
+	"Assisti àquela luta cem vezes. Sei exatamente o que mudar.",
+	"%s teve uma noite boa. Não vai ter duas.",
+	"Eu pedi essa revanche. Agora é cobrar.",
+	"Aquela derrota me ensinou mais do que muita vitória.",
+]
+const OPP_REMATCH_WON := [
+	"Já ganhei uma vez. Vou ganhar de novo.",
+	"O resultado não muda. Só a data.",
+	"%s quer revanche? Vai levar a segunda.",
+	"Fiz uma vez, faço de novo e mais rápido.",
+	"Nada mudou desde a última. Eu só melhorei.",
+]
+const OPP_CHAMP := [
+	"O cinturão é meu e vai continuar comigo.",
+	"Todo mundo quer o que é meu. Ninguém leva.",
+	"Já defendi esse cinturão antes. Sábado é mais uma.",
+	"%s está ótimo para desafiante. Para campeão, falta muito.",
+	"Quem quiser esse cinturão vai ter que arrancar de mim.",
+]
+const OPP_CHALLENGER := [
+	"%s só está guardando o cinturão para mim.",
+	"Faz tempo que eu espero essa chance. Não vou desperdiçar.",
+	"Sábado tem campeão novo.",
+	"%s vai lembrar desse cinturão com saudade.",
+	"Eu nasci para esse cinturão.",
+]
+
+## O que sai na imprensa depois de cada resposta (%s = o seu lutador; na provocação, o adversário).
+const NEWS_RESPECT := [
+	"%s não entra no jogo e sai da coletiva com a cabeça no lugar.",
+	"%s responde com calma e a coletiva acaba sem confusão.",
+	"A imprensa queria briga, mas %s não morde a isca. A equipe gosta.",
+	"%s fala pouco, sorri para as câmeras e vai embora pensando só na luta.",
+]
+const NEWS_TAUNT := [
+	"A provocação vira manchete e a luta contra %s ganha interesse.",
+	"As redes compram a briga: todo mundo quer ver a luta contra %s.",
+	"A provocação a %s corre o país e os ingressos começam a sumir.",
+	"%s não gosta do que ouve, e a luta vira o assunto da semana.",
+]
+const NEWS_PROMISE_KO := [
+	"%s promete nocaute e a imprensa compra a promessa.",
+	"%s crava o nocaute ao vivo. Agora vai ter que cumprir.",
+	"Promessa feita: %s garante que a luta não chega aos juízes.",
+]
+const NEWS_PROMISE_SUB := [
+	"%s promete finalização e a imprensa compra a promessa.",
+	"%s garante que a luta termina com alguém batendo.",
+	"Promessa feita: %s diz que a luta acaba no chão.",
+]
+
+## Entrevista no octógono: as falas de cada escolha (%s = quem é chamado, a equipe ou o adversário).
+const TALK_BELT := [
+	"Eu quero o cinturão. %s, você sabe onde me achar.",
+	"%s, chega de fugir. O próximo sou eu.",
+	"Já fiz tudo que tinha que fazer. %s, agora é você e eu.",
+	"Ninguém na categoria quer me enfrentar. Então me dá o campeão: %s.",
+	"%s, guarda bem esse cinturão. Ele já tem dono novo.",
+	"Presidente, está vendo? Me coloca com %s.",
+	"Essa foi a última parada antes do título. %s, se prepara.",
+	"Eu pedi, eu mereci, eu vou buscar. %s, nos vemos.",
+]
+const TALK_CALL_TOP := [
+	"Quem é o próximo? %s, estou esperando.",
+	"%s, você é o próximo da fila? Então vem.",
+	"Limpei a categoria. Falta %s.",
+	"%s, eu sei que você assistiu. Quero você.",
+	"Mais um na conta. %s, a sua vez chegou.",
+]
+const TALK_CALL := [
+	"%s, a sua vez está chegando.",
+	"%s, eu vi você rindo na plateia. Agora fala aqui.",
+	"Quero %s. Ninguém mais.",
+	"%s, você está na minha frente no ranking. Não por muito tempo.",
+	"Me dá %s na próxima. Pode ser em casa ou fora.",
+	"%s, para de me provocar nas redes e assina o contrato.",
+]
+const TALK_TEAM := [
+	"Essa vitória é da minha equipe. Obrigad{o|a}, %s!",
+	"Ninguém ganha sozinho. %s, isso aqui é de vocês!",
+	"Meu treinador acreditou quando ninguém acreditava. Valeu, %s!",
+	"Cada round foi ensaiado na academia. %s, esse braço levantado é nosso!",
+	"Quero agradecer a todo mundo da %s. Vocês aguentaram o meu humor no corte de peso.",
+	"Família, equipe e torcida. %s, a gente chegou!",
+]
+const TALK_TEAM_DRAW := [
+	"Não foi o resultado que eu queria, mas a minha equipe foi gigante. Obrigad{o|a}, %s!",
+	"Empate dói, mas eu saio de cabeça erguida. %s, valeu por tudo.",
+]
+const TALK_REMATCH := [
+	"Quero a revanche. Essa história não acabou.",
+	"%s, essa não acabou. Quero de novo.",
+	"Uma noite ruim não define nada. Me dá a revanche.",
+	"Quero %s de novo, no mesmo lugar, o quanto antes.",
+	"Vou voltar e vou cobrar essa, %s.",
+]
+const TALK_REMATCH_DRAW := [
+	"Empate não resolve nada. Quero de novo.",
+	"Ninguém saiu daqui satisfeito. %s, vamos de novo.",
+	"Essa luta merece um vencedor. Quero de novo.",
+	"Mais um round e eu ganhava. %s, me dá a revanche.",
+]
+const TALK_JUDGES := [
+	"Eu ganhei essa luta. Os juízes viram outra coisa.",
+	"Todo mundo aqui viu quem ganhou. Menos três pessoas.",
+	"Respeito %s, mas não esse resultado.",
+	"Eu vi a luta de dentro e eu venci. Quero que revisem.",
+	"Essa decisão é ruim para o esporte.",
+]
+const TALK_ACCEPT := [
+	"Hoje não foi o meu dia. Volto mais forte.",
+	"Parabéns para %s. Mereceu.",
+	"Perdi para alguém muito bom. Amanhã eu volto para a academia.",
+	"Dói, mas faz parte. Obrigad{o|a} a quem ficou comigo.",
+	"Não tem desculpa. Hoje %s estava melhor.",
+	"Vou assistir, aprender e voltar. Isso não termina aqui.",
+]
 
 ## Rivalidade que a provocação acende (com confusão, mais).
 const TAUNT_HEAT := 16.0
@@ -140,7 +485,41 @@ static func _pick(lst: Array, seed_v: int) -> String:
 	return String(lst[absi(seed_v) % lst.size()])
 
 
-## O que o adversário diz primeiro (pelo jeito dele e pela história dos dois).
+static var _sx: RegEx
+
+
+## A frase pronta: "%s" vira o nome de quem é citado e "{o|a}" concorda com quem fala.
+static func _say(line: String, speaker: Fighter, who: String) -> String:
+	if line.contains("%s"):
+		line = line % who
+	if line.contains("|"):
+		if _sx == null:
+			_sx = RegEx.create_from_string("\\{([^{}|]*)\\|([^{}|]*)\\}")
+		var fem := speaker != null and speaker.is_female()
+		line = _sx.sub(line, "$2" if fem else "$1", true)
+	return line
+
+
+## Junta as listas de contexto que valem nesta luta (vazia se nenhuma).
+static func _ctx(pairs: Array) -> Array:
+	var out: Array = []
+	for pr: Array in pairs:
+		if bool(pr[0]):
+			out.append_array(pr[1])
+	return out
+
+
+## Se a luta é revanche: 0 não, 1 o meu lutador venceu a última, -1 perdeu a última, 2 empate.
+static func _rematch(me: Fighter, opp: Fighter) -> int:
+	var r := 0
+	for h: Dictionary in me.history:
+		if int(h.get("opp", -1)) == opp.id:
+			var res := String(h.get("res", ""))
+			r = 1 if res == "V" else (-1 if res == "D" else 2)
+	return r
+
+
+## O que o adversário diz primeiro (pelo jeito dele, pela história dos dois e pelo momento dele).
 static func opp_line(w: GameWorld, b: Bout) -> String:
 	if b.press.has("ol"):
 		return String(b.press["ol"])
@@ -149,19 +528,19 @@ static func opp_line(w: GameWorld, b: Bout) -> String:
 		return ""
 	var opp := w.fighter(b.other(me.id))
 	var s := hash([b.id, "fala"])
+	var who := me.short_name()
 	if Rivalry.heat(w, me, opp) >= Rivalry.NAMED:
-		var l := _pick(OPP_RIVAL, s)
-		return l % me.short_name() if l.contains("%s") else l
+		return _say(_pick(OPP_RIVAL, s), opp, who)
 	if b.title and w.rank_of(opp) == 0:
-		return OPP_CHAMP
+		return _say(_pick(OPP_CHAMP, s), opp, who)
 	if b.title and w.rank_of(me) == 0:
-		return OPP_CHALLENGER % me.short_name()
+		return _say(_pick(OPP_CHALLENGER, s), opp, who)
 	if Rivalry.meetings(opp, me.id) > 0:
 		var won_last := false
 		for h: Dictionary in opp.history:
 			if int(h.get("opp", -1)) == me.id:
 				won_last = String(h.get("res", "")) == "V"
-		return OPP_REMATCH_WON if won_last else OPP_REMATCH_LOST
+		return _say(_pick(OPP_REMATCH_WON if won_last else OPP_REMATCH_LOST, s), opp, who)
 	var lst: Array = OPP_PLAIN
 	if Persona.hothead(opp):
 		lst = OPP_HOT
@@ -169,8 +548,19 @@ static func opp_line(w: GameWorld, b: Bout) -> String:
 		lst = OPP_HUMBLE
 	elif Persona.has(opp, "frio"):
 		lst = OPP_COLD
-	var l2 := _pick(lst, s)
-	return l2 % me.short_name() if l2.contains("%s") else l2
+	# O momento dele entra às vezes (o frio quase nunca fala disso).
+	var ev := w.event(b.event_id)
+	var lost_last := not opp.history.is_empty() and String((opp.history.back() as Dictionary).get("res", "")) == "D"
+	var ctx := _ctx([
+		[opp.streak >= 3, OPP_STREAK], [lost_last, OPP_AFTER_LOSS],
+		[ev != null and ev.nation == opp.nation and ev.nation != me.nation, OPP_HOME],
+		[w.age_of(opp) >= 34 and w.age_of(me) <= w.age_of(opp) - 5, OPP_VET],
+		[w.age_of(opp) <= 24, OPP_YOUNG], [b.main_event, OPP_MAIN],
+	])
+	var share := 2 if lst == OPP_COLD else 5
+	if not ctx.is_empty() and absi(s) % 10 < share:
+		lst = ctx
+	return _say(_pick(lst, s / 10), opp, who)
 
 
 ## Nocaute ou finalização: o que ele promete é o que ele sabe fazer.
@@ -194,48 +584,40 @@ static func presser_options(w: GameWorld, b: Bout) -> Array:
 	var opp_fam := Styles.family(opp.base)
 	var my_fam := Styles.family(me.base)
 	var lost_last := not opp.history.is_empty() and String((opp.history[opp.history.size() - 1] as Dictionary).get("res", "")) == "D"
-	# Respeitar
-	var resp_ctx: Array = []
-	if Persona.hothead(opp):
-		resp_ctx = RESPECT_HOT
-	elif b.title and w.rank_of(opp) == 0:
-		resp_ctx = RESPECT_CHAMP
-	elif ev != null and ev.nation == me.nation:
-		resp_ctx = RESPECT_HOME
-	elif opp_age >= 34:
-		resp_ctx = RESPECT_VET
-	# Provocar
-	var taunt_ctx: Array = []
-	if Persona.hothead(me):
-		taunt_ctx = TAUNT_ME_HOT
-	elif Persona.hothead(opp):
-		taunt_ctx = TAUNT_HOT
-	elif lost_last:
-		taunt_ctx = TAUNT_AFTER_LOSS
-	elif opp_fam == "agarrada" and my_fam != "agarrada":
-		taunt_ctx = TAUNT_VS_GRAPPLER
-	elif opp_fam == "trocacao" and my_fam == "agarrada":
-		taunt_ctx = TAUNT_VS_STRIKER
-	elif opp_age >= 35:
-		taunt_ctx = TAUNT_VET
+	var home := ev != null and ev.nation == me.nation
+	var rm := _rematch(me, opp)
+	var opp_champ := b.title and w.rank_of(opp) == 0
+	# Respeitar: tudo o que cabe nesta luta entra junto no sorteio.
+	var resp_ctx := _ctx([
+		[Persona.hothead(opp), RESPECT_HOT], [opp_champ, RESPECT_CHAMP], [home, RESPECT_HOME],
+		[opp_age >= 34, RESPECT_VET], [rm != 0, RESPECT_REMATCH], [opp.streak >= 3, RESPECT_STREAK],
+		[opp_age <= 24, RESPECT_YOUNG], [b.main_event, RESPECT_MAIN],
+	])
+	# Provocar: o seu lutador esquentado fala do jeito dele; senão, o que cabe na luta.
+	var taunt_ctx: Array = TAUNT_ME_HOT if Persona.hothead(me) else _ctx([
+		[Persona.hothead(opp), TAUNT_HOT], [lost_last, TAUNT_AFTER_LOSS],
+		[opp_fam == "agarrada" and my_fam != "agarrada", TAUNT_VS_GRAPPLER],
+		[opp_fam == "trocacao" and my_fam == "agarrada", TAUNT_VS_STRIKER],
+		[opp_age >= 35, TAUNT_VET], [rm == 1, TAUNT_REMATCH_WON], [rm == -1, TAUNT_REMATCH_LOST],
+		[opp_champ, TAUNT_CHAMP], [home, TAUNT_HOME], [opp_age <= 24, TAUNT_YOUNG],
+	])
 	var taunt_fx: Array = [["Hype", true], ["Rivalidade", true], ["Fama", true], ["Adversário mais motivado", false]]
 	if Persona.has(me, "humilde"):
 		taunt_fx.append(["Moral", false])
 	return [
 		{"key": "respeito", "title": "Respeitar", "tag": "Cabeça fria", "icon": "shield",
-			"quote": _line(RESPECT, resp_ctx, s, opp), "fx": [["Moral", true], ["Cabeça fria na luta", true]]},
+			"quote": _line(RESPECT, resp_ctx, s, opp, me), "fx": [["Moral", true], ["Cabeça fria na luta", true]]},
 		{"key": "provocar", "title": "Provocar", "tag": "Vende a luta e esquenta a rivalidade", "icon": "bolt",
-			"quote": _line(TAUNT, taunt_ctx, s + 1, opp), "fx": taunt_fx},
+			"quote": _line(TAUNT, taunt_ctx, s + 1, opp, me), "fx": taunt_fx},
 		{"key": "prometer", "title": "Prometer nocaute" if ko else "Prometer finalização", "tag": "Fama agora, cobrança depois", "icon": "glove",
-			"quote": _line(PROMISE_KO if ko else PROMISE_SUB, [], s + 2, opp), "fx": [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]},
+			"quote": _line(PROMISE_KO if ko else PROMISE_SUB, [], s + 2, opp, me), "fx": [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]},
 	]
 
 
 ## Uma frase do contexto (7 em 10 vezes, quando há) ou da lista geral, com o nome de quem leva.
-static func _line(base: Array, ctx: Array, seed_v: int, opp: Fighter) -> String:
+static func _line(base: Array, ctx: Array, seed_v: int, opp: Fighter, me: Fighter = null) -> String:
 	var lst := ctx if not ctx.is_empty() and absi(seed_v) % 10 < 7 else base
-	var l := _pick(lst, seed_v / 10)
-	return l % opp.short_name() if l.contains("%s") else l
+	return _say(_pick(lst, seed_v / 10), me, opp.short_name())
 
 
 ## A resposta escolhida: aplica o efeito, guarda na luta e devolve {text, fx: [[texto, bom?], ...]}.
@@ -256,7 +638,7 @@ static func presser_pick(w: GameWorld, b: Bout, key: String) -> Dictionary:
 	match key:
 		"respeito":
 			Morale.bump(w, me, 3.0, "Coletiva tranquila")
-			text = "%s não entra no jogo e sai da coletiva com a cabeça no lugar." % me.short_name()
+			text = _say(_pick(NEWS_RESPECT, hash([b.id, "manchete"])), me, me.short_name())
 			fx = [["Moral", true], ["Cabeça fria na luta", true]]
 		"provocar":
 			var r := _rng(w, b, "coletiva")
@@ -288,13 +670,13 @@ static func presser_pick(w: GameWorld, b: Bout, key: String) -> Dictionary:
 				text = "Confusão na coletiva! %s parte para cima de %s e os seguranças separam." % [me.short_name(), opp.short_name()]
 				w.add_news("rivalidade", "Confusão na coletiva da %s: %s parte para cima de %s e os seguranças separam. A luta vira assunto e os ingressos voam." % [evn, me.display_name(), opp.display_name()], [me.id, opp.id], true)
 			else:
-				text = "A provocação vira manchete e a luta contra %s ganha interesse." % opp.short_name()
+				text = _say(_pick(NEWS_TAUNT, hash([b.id, "manchete"])), me, opp.short_name())
 				w.add_news("rivalidade", "%s provoca %s na coletiva da %s." % [me.display_name(), opp.display_name(), evn], [me.id, opp.id], true)
 		"prometer":
 			var kind := promise_kind(me)
 			p["kind"] = kind
 			Fame.add(w, me, 2.0 * Persona.fame_k(me, false))
-			text = ("%s promete nocaute e a imprensa compra a promessa." if kind == "ko" else "%s promete finalização e a imprensa compra a promessa.") % me.short_name()
+			text = _say(_pick(NEWS_PROMISE_KO if kind == "ko" else NEWS_PROMISE_SUB, hash([b.id, "manchete"])), me, me.short_name())
 			fx = [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]
 	p["r"] = text
 	b.press = p
@@ -403,17 +785,22 @@ static func _callout_target(w: GameWorld, me: Fighter) -> Fighter:
 	return null
 
 
-## As falas possíveis depois do resultado: [{key, title, quote, tag, target}].
+## As falas possíveis depois do resultado: [{key, title, quote, tag, target}]. Cada escolha
+## sorteia uma fala fixa da luta.
 static func talk_options(w: GameWorld, b: Bout) -> Array:
 	var me := mine(w, b)
 	if me == null or b.status != "feita":
 		return []
 	var team := w.team(me.team_id)
+	var tn := team.name if team != null else I18n.t("minha equipe")
 	var wid := int(b.result.get("winner_id", -1))
 	var opp := w.fighter(b.other(me.id))
+	var s := hash([b.id, "entrevista"])
+	var q := func(lst: Array, salt: int, who: String) -> String:
+		return _say(_pick(lst, s + salt * 7), me, who)
 	var out: Array = []
 	var thanks := {"key": "equipe", "title": "Agradecer a equipe", "tag": "Moral e reputação da academia",
-		"quote": ("Essa vitória é da minha equipe. Obrigada, %s!" if me.is_female() else "Essa vitória é da minha equipe. Obrigado, %s!") % (team.name if team != null else "")}
+		"quote": q.call(TALK_TEAM if wid == me.id else TALK_TEAM_DRAW, 1, tn)}
 	if wid == me.id:
 		var champ := w.fighter(int(w.champions.get(me.division, -1)))
 		var r := w.rank_of(me)
@@ -421,26 +808,26 @@ static func talk_options(w: GameWorld, b: Bout) -> Array:
 			var nxt := w.fighter(int((w.rankings.get(me.division, []) as Array).front())) if not (w.rankings.get(me.division, []) as Array).is_empty() else null
 			if nxt != null and nxt.id != opp.id and not w.is_user_fighter(nxt):
 				out.append({"key": "chamar", "title": "Chamar %s" % nxt.short_name(), "tag": "Fama e rivalidade", "target": nxt.id,
-					"quote": "Quem é o próximo? %s, estou esperando." % nxt.short_name()})
+					"quote": q.call(TALK_CALL_TOP, 2, nxt.short_name())})
 		elif champ != null and not w.is_user_fighter(champ) and r >= 1 and r <= 6:
 			out.append({"key": "cinturao", "title": "Pedir o cinturão", "tag": "Fama e rivalidade pelo cinturão", "target": champ.id,
-				"quote": "Eu quero o cinturão. %s, você sabe onde me achar." % champ.short_name()})
+				"quote": q.call(TALK_BELT, 3, champ.short_name())})
 		var tgt := _callout_target(w, me)
 		if tgt != null and tgt.id != opp.id and (champ == null or tgt.id != champ.id) and out.size() < 2:
 			out.append({"key": "chamar", "title": "Chamar %s" % tgt.short_name(), "tag": "Fama e rivalidade", "target": tgt.id,
-				"quote": "%s, a sua vez está chegando." % tgt.short_name()})
+				"quote": q.call(TALK_CALL, 4, tgt.short_name())})
 		out.append(thanks)
 	elif wid >= 0:
 		out.append({"key": "revanche", "title": "Pedir revanche", "tag": "Rivalidade e moral", "target": opp.id,
-			"quote": "Quero a revanche. Essa história não acabou."})
+			"quote": q.call(TALK_REMATCH, 5, opp.short_name())})
 		if String(b.result.get("method", "")) == "DEC":
 			out.append({"key": "juizes", "title": "Reclamar dos juízes", "tag": "Polêmica e rivalidade", "target": opp.id,
-				"quote": "Eu ganhei essa luta. Os juízes viram outra coisa."})
+				"quote": q.call(TALK_JUDGES, 6, opp.short_name())})
 		out.append({"key": "aceitar", "title": "Reconhecer a derrota", "tag": "Respeito do público",
-			"quote": "Hoje não foi o meu dia. Volto mais forte."})
+			"quote": q.call(TALK_ACCEPT, 7, opp.short_name())})
 	else:
 		out.append({"key": "revanche", "title": "Pedir revanche", "tag": "Rivalidade e moral", "target": opp.id,
-			"quote": "Empate não resolve nada. Quero de novo."})
+			"quote": q.call(TALK_REMATCH_DRAW, 8, opp.short_name())})
 		out.append(thanks)
 	return out
 

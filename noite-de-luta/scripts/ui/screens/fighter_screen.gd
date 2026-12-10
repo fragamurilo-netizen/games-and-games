@@ -101,7 +101,7 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	home.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nat.add_child(home)
 	v.add_child(nat)
-	var rec := UIKit.label(FightKit.record_detail(f), "H3")
+	var rec := UIKit.label(("%s (V-D-E)" % f.record_text()) if f.is_pro() else FightKit.record_detail(f), "H3")
 	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(rec)
 	var t := w.team(f.team_id)
@@ -113,8 +113,16 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 		(n as Label).add_theme_constant_override(&"outline_size", 8)
 	stage.add_child(v)
 	card.add_child(stage)
+	# Os três números grandes do topo da página de atleta: nocaute, finalização, 1º round.
+	if f.is_pro() and int(f.record["w"]) > 0:
+		card.add_child(AthleteKit.counters(w, f))
 	var rk := UIKit.hbox(12)
-	var r := UIKit.label(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Eyebrow")
+	var rtxt := w.rank_text(f) + " · " + Matchmaker.division_short(f.division)
+	# Como nas páginas de atleta do UFC: a posição no peso por peso, quando está na lista.
+	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
+	if pfp > 0:
+		rtxt += " · #%d peso por peso" % pfp
+	var r := UIKit.label(rtxt, "Eyebrow")
 	r.uppercase = true
 	if w.rank_of(f) == 0:
 		r.add_theme_color_override(&"font_color", UIColors.GOLD)
@@ -182,6 +190,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if not f.retired:
 		cards.append(_potential_card(w, f))
 		cards.append(_moral_card(w, f))
+		if w.is_user_fighter(f):
+			cards.append(_plan_card(w, f))
 		cards.append(CareerKit.health_card(w, f))
 		var rv := _rivals_card(w, f)
 		if rv != null:
@@ -369,6 +379,37 @@ func _moral_card(w: GameWorld, f: Fighter) -> Control:
 	return UIKit.card_panel(card)
 
 
+## Plano de carreira (CareerPlan): a meta de doze meses, onde ele está e quanto falta; sem plano
+## (ou com o último terminado), o botão para combinar.
+func _plan_card(w: GameWorld, f: Fighter) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var head := UIKit.hbox(8)
+	var t := UIKit.label("Plano de carreira", "Section")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var p := f.plan
+	if CareerPlan.active(f):
+		var ok := CareerPlan.on_track(w, f)
+		head.add_child(UIKit.pill("Em dia" if ok else "Atrasado", UIColors.GREEN if ok else UIColors.ORANGE, 20))
+		card.add_child(head)
+		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "H3", true))
+		card.add_child(UIKit.bar(CareerPlan.progress(w, f), 1.0, UIColors.GREEN if ok else UIColors.ORANGE, 8))
+		card.add_child(UIKit.kv("Agora", CareerPlan.status_text(w, f)))
+		card.add_child(UIKit.kv("Prazo", "%s (%s)" % [Fmt.plural(CareerPlan.weeks_left(w, f), "semana", "semanas"), GameWorld.week_short(int(p["e"]))]))
+		return UIKit.card_panel(card)
+	if p.has("res"):
+		var won := String(p["res"]) == "ok"
+		head.add_child(UIKit.pill("Cumpriu" if won else "Não saiu", UIColors.GREEN if won else UIColors.RED, 20))
+		card.add_child(head)
+		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "Small", true))
+	else:
+		card.add_child(head)
+		card.add_child(UIKit.label("Uma meta para os próximos doze meses.", "Small", true))
+	var b := UIKit.button("Combinar o próximo plano" if p.has("res") else "Combinar um plano", "GhostButton", func(): PlanSheet.open(w, f, func(): refresh()), "star")
+	card.add_child(b)
+	return UIKit.card_panel(card)
+
+
 ## Potencial: a faixa de estrelas que a equipe enxerga, o relatório em frases e o olheiro.
 func _potential_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S1)
@@ -485,9 +526,6 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	g.add_child(UIKit.stat_tile(str(int(r["l"])), "Derrotas", UIColors.RED))
 	g.add_child(UIKit.stat_tile(str(int(r["d"])), "Empates"))
 	sum.add_child(g)
-	sum.add_child(UIKit.kv("Vitórias por nocaute", str(int(r["ko_w"]))))
-	sum.add_child(UIKit.kv("Vitórias por finalização", str(int(r["sub_w"]))))
-	sum.add_child(UIKit.kv("Vitórias por decisão", str(int(r["dec_w"]))))
 	sum.add_child(UIKit.kv("Cartel amador", "%d-%d" % [int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))]))
 	if f.titles_won > 0:
 		sum.add_child(UIKit.kv("Cinturões", "%d (%d defesas)" % [f.titles_won, f.title_defenses], UIColors.GOLD))
@@ -503,13 +541,16 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if bonds != null:
 		c.add_child(bonds)
 	c.add_child(_fights_block(w, f))
+	if f.is_pro():
+		c.add_child(AthleteKit.stats_card(w, f))
 	c.add_child(_evolution_card(w, f))
 	for x: Control in [CareerKit.scores_card(f), CareerKit.attr_log_card(w, f), CareerKit.past_rivals_card(w, f), CareerKit.teams_card(w, f)]:
 		if x != null:
 			c.add_child(x)
 	if f.is_pro():
 		c.add_child(_marks_card(w, f))
-		c.add_child(_numbers_card(w, f))
+	# Tablet e celular deitado: os cartões da carreira em duas colunas, como na ficha.
+	columnize(c, 2, 2)
 
 
 ## Os laços: equipe e treinador, família no MMA, companheiros e conterrâneos. Cada nome abre a ficha.
@@ -616,38 +657,49 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 
 
 func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
-	var h := UIKit.hbox(UITokens.S2)
+	# Linha do histórico no padrão das páginas de atleta: a etiqueta do resultado, o adversário,
+	# o evento e a data, e a faixa round · tempo · método.
+	var v := UIKit.vbox(6)
 	var res := String(hst["res"])
-	var rl := UIKit.label(res, "Section")
-	rl.custom_minimum_size.x = 40
-	rl.add_theme_color_override(&"font_color", UIColors.ink(UIColors.result_color(res)))
-	h.add_child(rl)
-	var v := UIKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIKit.hbox(UITokens.S2)
+	top.add_child(AthleteKit.result_tag(res))
+	if bool(hst.get("title", false)):
+		top.add_child(UIKit.kicker("Cinturão", UIColors.ACCENT))
+	var when := UIKit.label(GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, "), "Small")
+	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(when)
+	v.add_child(top)
 	var who := "contra " + String(hst["opp_name"])
 	if hst.has("opp_rec"):
 		who += " (%s)" % String(hst["opp_rec"])
-	var t := UIKit.label(("Cinturão · " if bool(hst.get("title", false)) else "") + who, "H3")
+	var t := UIKit.label(who, "H3")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(t)
-	var how := String(hst.get("detail", ""))
-	if not String(hst["method"]) in ["DEC", "EMP"]:
-		how += ", %dº round" % int(hst.get("round", 1))
-	# Quebra em duas linhas quando não cabe: aqui o detalhe vale mais do que a altura da linha.
-	var sub := UIKit.label("%s · %s · %s" % [how, String(hst.get("event", "")), GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
-	v.add_child(sub)
+	var ev := String(hst.get("event", ""))
+	if ev != "":
+		# O evento com a marca da organização na frente (UFC, circuito ou promoção do país).
+		var eh := UIKit.hbox(UITokens.S1)
+		var ident := Promotions.ident_of_name(w, ev)
+		if not ident.is_empty():
+			eh.add_child(OrgBadge.make(ident, 22.0))
+		var el := UIKit.label(ev, "Small")
+		el.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eh.add_child(el)
+		v.add_child(eh)
+	v.add_child(AthleteKit.rtm_hist(hst))
 	# Os números dele naquela luta.
 	var nums := CareerStats.bout_line(hst)
 	if nums != "":
 		v.add_child(UIKit.label(nums, "Caps", true))
-	h.add_child(v)
 	var oid := int(hst["opp"])
 	if oid < 0 or w.fighter(oid) == null:
 		var pc := PanelContainer.new()
 		pc.theme_type_variation = "RowPanel"
-		pc.add_child(h)
+		pc.add_child(v)
 		return pc
-	return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": oid}))
+	return UIKit.tap_row(v, func(): UIManager.push("fighter", {"id": oid}))
 
 
 ## Evolução: o nível pela idade, com as lutas do jogo, o auge e o teto que o olheiro enxerga, e
@@ -705,42 +757,6 @@ func _evolution_card(w: GameWorld, f: Fighter) -> Control:
 
 
 ## Números da carreira, no padrão das estatísticas do MMA, ao lado da média da categoria.
-func _numbers_card(w: GameWorld, f: Fighter) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.label("Números da carreira", "Section"))
-	var r := CareerStats.rates(f)
-	if int(r["n"]) <= 0:
-		card.add_child(UIKit.label("Sem lutas contadas ainda.", "Muted", true))
-		return UIKit.card_panel(card)
-	var d := CareerStats.division_rates(w, f.division)
-	card.add_child(UIKit.label("Em %s. Ao lado, a média dos %s." % [Fmt.plural(int(r["n"]), "luta", "lutas"), Matchmaker.division_name(f.division, true)], "Small", true))
-	# [chave, rótulo, formato, sentido] (sentido: 1 = mais é melhor, -1 = menos é melhor, 0 = neutro)
-	var rows := [
-		["slpm", "Golpes certos por minuto", "dec", 1], ["acc", "Precisão dos golpes", "pct", 1],
-		["sapm", "Golpes sofridos por minuto", "dec", -1], ["def", "Defesa de golpes", "pct", 1],
-		["td15", "Quedas a cada 15 min", "dec", 1], ["tdacc", "Precisão de quedas", "pct", 1],
-		["tddef", "Defesa de quedas", "pct", 1], ["sub15", "Finalizações tentadas/15 min", "dec", 1],
-		["kd", "Knockdowns por luta", "dec", 1], ["ctrl15", "Controle a cada 15 min", "time", 1],
-		["avg_t", "Tempo médio de luta", "time", 0],
-	]
-	var fmt := func(v: float, kind: String) -> String:
-		if kind == "pct":
-			return Fmt.percent(v)
-		if kind == "time":
-			return Fmt.elapsed(v)
-		return Fmt.dec(v, 2)
-	for it: Array in rows:
-		var k := String(it[0])
-		var mine := float(r[k])
-		var avg := float(d.get(k, mine))
-		var col := UIColors.TEXT
-		var rel := (mine - avg) / maxf(0.05, absf(avg))
-		if int(it[3]) != 0 and absf(rel) >= 0.1:
-			col = UIColors.GREEN if rel * int(it[3]) > 0.0 else UIColors.RED
-		card.add_child(UIKit.kv(String(it[1]), "%s · média %s" % [fmt.call(mine, String(it[2])), fmt.call(avg, String(it[2]))], col))
-	return UIKit.card_panel(card)
-
-
 ## Marcos: os que chegaram no jogo (com data), o que ele já trazia e os próximos ao alcance.
 func _marks_card(w: GameWorld, f: Fighter) -> Control:
 	CareerStats.ensure_marks(w, f)
@@ -837,6 +853,7 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 	var wait := Camp.starts_in(w, f)
 	if wait > 0:
 		card.add_child(UIKit.label("O camp começa em %s." % Fmt.plural(wait, "semana", "semanas"), "Small", true))
+	card.add_child(_camp_timeline(left))
 	card.add_child(UIKit.kv("Forma até aqui", "%d%%" % int(round(pts))))
 	card.add_child(UIKit.bar(pts, 100.0, UIColors.GOLD, 10))
 	if left > 0:
@@ -851,27 +868,88 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 		cp["focus"] = k
 		refresh(), 1))
 	card.add_child(UIKit.label("Onde", "Caps"))
-	card.add_child(UIKit.segment([["casa", "Em casa"], ["fora", "Fora · %s/sem" % Fmt.money(Camp.away_cost(w, f))]], String(cp.get("place", "casa")), func(k: String):
+	var pitems: Array = []
+	for k: String in Camp.PLACE_ORDER:
+		var pd: Dictionary = Camp.PLACES[k]
+		var sub := String(pd["help"])
+		if k != "casa":
+			var teach: PackedStringArray = []
+			for a: String in (pd["bonus"] as Dictionary):
+				teach.append(String(Fighter.ATTR_NAMES.get(a, a)).to_lower().replace("qi de luta", "QI de luta"))
+			sub = "%s · %s/sem · técnicos %d · ensina %s" % [String(pd["where"]).get_slice(",", 1).strip_edges(), Fmt.money(Camp.away_cost(w, f, k)), int(pd["q"]), ", ".join(teach)]
+		else:
+			sub = "Técnicos da casa, nível %d. De graça." % int(round(Morale.gym_quality(w, team)))
+		pitems.append([k, String(pd["name"]), sub])
+	card.add_child(UIKit.option_grid(pitems, Camp.place_of(cp), func(k: String):
 		cp["place"] = k
-		refresh()))
-	var home_q := int(round(Morale.gym_quality(w, team)))
-	card.add_child(UIKit.label("Técnicos de nível %d." % int(Camp.AWAY_QUALITY) if String(cp.get("place", "casa")) == "fora" else "Técnicos da casa, nível %d." % home_q, "Small", true))
+		refresh(), 1))
+	var sug := Camp.suggest_place(f, o, String(cp.get("focus", "plano")))
+	if Camp.place_of(cp) != sug and sug != "casa":
+		card.add_child(UIKit.colored("Para este foco e este adversário, o técnico indica: %s." % Camp.place_name(sug), UIColors.ACCENT, "Small", true))
+	# Parceiro de sparring da casa (de graça).
+	var opts := Camp.partner_options(w, f, o)
+	if not opts.is_empty():
+		card.add_child(UIKit.label("Parceiro da casa", "Caps"))
+		var pseg: Array = [["-1", "Ninguém"]]
+		for m: Fighter in opts.slice(0, 3):
+			pseg.append([str(m.id), m.short_name()])
+		var cur_p := Camp.partner(w, f)
+		card.add_child(UIKit.segment(pseg, str(cur_p.id) if cur_p != null else "-1", func(k: String):
+			cp["partner"] = int(k)
+			refresh()))
+		if cur_p != null:
+			var fit := Camp.partner_fit(cur_p, o)
+			card.add_child(UIKit.label("%s: forma %+d%% por semana%s." % [cur_p.short_name(), int(round((fit - 1.0) * 100.0)), ", luta parecido com %s" % o.short_name() if fit >= 1.12 else ""], "Small", true))
 	card.add_child(UIKit.label("Sparring", "Caps"))
 	card.add_child(UIKit.segment([["0", "Só os da casa"], ["1", "Contratado · %s/sem" % Fmt.money(Camp.spar_cost(w, f))]], "1" if bool(cp.get("spar", false)) else "0", func(k: String):
 		cp["spar"] = k == "1"
 		refresh()))
 	card.add_child(UIKit.label("Imitam %s: forma 20%% mais rápida, pequeno risco de lesão." % o.short_name(), "Small", true))
+	card.add_child(UIKit.label("Polimento", "Caps"))
+	card.add_child(UIKit.segment([["1", "Treino leve no fim"], ["0", "Manter o ritmo"]], "1" if bool(cp.get("taper", true)) else "0", func(k: String):
+		cp["taper"] = k == "1"
+		refresh()))
 	# O que isso rende na noite.
 	var focus := String(cp.get("focus", "plano"))
-	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, bool(cp.get("spar", false))))
+	var at_proj: Dictionary = (cp.get("at", {}) as Dictionary).duplicate()
+	var pl_now := Camp.place_of(cp)
+	at_proj[pl_now] = int(at_proj.get(pl_now, 0)) + left
+	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, bool(cp.get("spar", false)), Facilities.video_k(team), at_proj))
 	if focus == "peso":
 		lines.insert(0, "corte de peso %d%% mais leve" % int(round(clampf((proj if left > 0 else pts) / 100.0, 0.0, 1.0) * 80.0)))
 	card.add_child(UIKit.label("O que rende na noite", "Caps"))
 	card.add_child(UIKit.label(", ".join(lines) + "." if not lines.is_empty() else "Quase nada: o camp está curto demais.", "", true))
 	if float(cp.get("cost", 0.0)) > 0.0:
 		card.add_child(UIKit.kv("Gasto até aqui", Fmt.money(float(cp["cost"]))))
+	var lg: Array = cp.get("log", [])
+	if not lg.is_empty():
+		card.add_child(UIKit.label("Diário do camp", "Caps"))
+		var recent := lg.slice(maxi(0, lg.size() - 3))
+		recent.reverse()
+		for e: Array in recent:
+			card.add_child(UIKit.kv("%s · %s" % [String(e[3]), Camp.place_name(String(e[2]))], "+%d de forma" % int(round(float(e[1])))))
 	card.add_child(UIKit.label("Condição física hoje: %d%%." % int(f.condition), "Small", true))
 	return UIKit.card_panel(card)
+
+
+## As oito semanas do camp em três fases (base, específico, polimento), com a semana de hoje.
+func _camp_timeline(left: int) -> Control:
+	var h := UIKit.hbox(3)
+	var now := Camp.WEEKS - left
+	for i in Camp.WEEKS:
+		var wl := Camp.WEEKS - i
+		var ph := Camp.phase(wl)
+		var col: Color = {"Base": UIColors.BLUE, "Específico": UIColors.ACCENT, "Polimento": UIColors.GREEN}.get(ph, UIColors.LINE)
+		var r := ColorRect.new()
+		r.custom_minimum_size = Vector2(0, 10)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.color = col if i < now else Color(col, 0.25)
+		r.tooltip_text = I18n.t(ph)
+		h.add_child(r)
+	var v := UIKit.vbox(2)
+	v.add_child(h)
+	v.add_child(UIKit.label("Fase: %s · base, específico e polimento" % Camp.phase(left).to_lower(), "Small", true))
+	return v
 
 
 func _contrato(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
@@ -905,7 +983,12 @@ func _actions(w: GameWorld, f: Fighter) -> void:
 	if w.is_user_fighter(f):
 		var offers := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
 		if not offers.is_empty():
-			foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
+			var lot := OfferRead.siblings(w, offers[0])
+			if lot.size() >= 2:
+				var sid := OfferRead.set_of(offers[0])
+				foot.add_child(UIKit.button("Comparar caminhos (%d)" % lot.size(), "PrimaryButton", func(): UIManager.push("offer_set", {"set": sid})))
+			else:
+				foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
 		elif f.bout_id < 0 and f.is_pro():
 			foot.add_child(UIKit.button("Desafiar alguém", "PrimaryButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division})))
 		else:

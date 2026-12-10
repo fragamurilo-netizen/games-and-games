@@ -22,18 +22,22 @@ func setup(p: Dictionary) -> void:
 func refresh() -> void:
 	var w := world()
 	var challenger := w.fighter(int(params.get("challenger", -1)))
-	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else Matchmaker.division_title(_div)
+	if challenger != null and _div == "p4p":
+		_div = challenger.division
+	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else ("Peso por peso" if _div == "p4p" else Matchmaker.division_title(_div))
 	UIManager.refresh_chrome()
 	var c := reset()
 	if challenger == null:
 		c.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(k: String):
 			_sex = k
-			for d: Dictionary in DataDB.divisions():
-				if String(d["sex"]) == k:
-					_div = String(d["id"])
-					break
+			if _div != "p4p":
+				for d: Dictionary in DataDB.divisions():
+					if String(d["sex"]) == k:
+						_div = String(d["id"])
+						break
 			refresh()))
-		var items: Array = []
+		# O peso por peso vem antes das categorias, como na página de rankings do UFC.
+		var items: Array = [["p4p", "Peso por peso"]]
 		for d: Dictionary in DataDB.divisions():
 			if String(d["sex"]) == _sex:
 				items.append([String(d["id"]), String(d["name"])])
@@ -41,6 +45,9 @@ func refresh() -> void:
 			_div = k
 			_shown = 50
 			refresh()))
+	if _div == "p4p":
+		_p4p(c, w)
+		return
 	var limit := float(DataDB.division(_div).get("limit_kg", 0.0))
 	var roster_on := Promotions.ready(w)
 	var n_rank := (w.rankings.get(_div, []) as Array).size()
@@ -56,8 +63,11 @@ func refresh() -> void:
 		var v := UIKit.vbox(2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(UIKit.colored("Campeão", UIColors.GOLD, "Caps"))
-		v.add_child(UIKit.label(champ.display_name(), "Section", true))
+		v.add_child(UIKit.kicker("Campeão", UIColors.ACCENT))
+		var cn := UIKit.label(champ.display_name(), "Big", true)
+		cn.uppercase = true
+		cn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		v.add_child(cn)
 		var fl := UIKit.hbox(8)
 		fl.add_child(UIKit.flag(champ.nation, 30))
 		fl.add_child(UIKit.label(FightKit.record_detail(champ), "Small"))
@@ -104,12 +114,63 @@ func refresh() -> void:
 			if why == "":
 				line = "Pode desafiar · " + line
 				col = UIColors.GREEN
-		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, challenger), line, col, "#%d" % (i + 1)))
+		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, challenger), line, col, "", _move_label(w, f), "", Color(0, 0, 0, 0), _rank_number(i + 1, mine)))
 	if _shown < lst.size():
 		c.add_child(UIKit.button("Mostrar mais", "TextButton", func():
 			_shown += 50
 			refresh()))
 	TutorialKit.tip(self, "rankings")
+
+
+## Peso por peso: os 15 melhores de todas as categorias do sexo escolhido (Rankings.p4p).
+func _p4p(c: VBoxContainer, w: GameWorld) -> void:
+	var lst := Rankings.p4p(w, _sex)
+	if lst.is_empty():
+		c.add_child(UIKit.state_block("empty", "Lista vazia", "Ninguém com cartel para entrar no peso por peso ainda."))
+		return
+	c.add_child(UIKit.label("Os %d melhores do %s, de todas as categorias." % [lst.size(), Promotions.top_short()], "Small", true))
+	for i in lst.size():
+		var f := w.fighter(int(lst[i]))
+		if f == null:
+			continue
+		var mine := w.is_user_fighter(f)
+		var champ := w.rank_of(f) == 0
+		var line := "%s · %s" % [Matchmaker.division_title(f.division), f.record_text()]
+		if not champ:
+			line = "#%d %s" % [w.rank_of(f), line]
+		var col := UIColors.ACCENT if mine else (UIColors.GOLD if champ else Color(0, 0, 0, 0))
+		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, null), line, col, "", null, "", Color(0, 0, 0, 0), _rank_number(i + 1, mine)))
+
+
+## A posição em número grande, na coluna da esquerda, como nas tabelas de ranking dos sites.
+func _rank_number(pos: int, mine: bool) -> Label:
+	var l := UIKit.label(str(pos), "Section")
+	l.custom_minimum_size.x = 44
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override(&"font_size", 34 if pos < 100 else 26)
+	if mine:
+		l.add_theme_color_override(&"font_color", UIColors.ACCENT)
+	return l
+
+
+## "Subiu 2", "Desceu 1" ou "Novo" desde a semana anterior (vazio se ficou parado).
+func _move_label(w: GameWorld, f: Fighter) -> Control:
+	var m := Rankings.move(w, f)
+	var txt := ""
+	var col := UIColors.DIM
+	if m == Rankings.MOVE_NEW:
+		txt = "Novo"
+		col = UIColors.ACCENT
+	elif m > 0:
+		txt = "Subiu %d" % m
+		col = UIColors.GREEN
+	elif m < 0:
+		txt = "Desceu %d" % -m
+		col = UIColors.RED
+	var l := UIKit.label(txt, "Caps")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.add_theme_color_override(&"font_color", UIColors.ink(col))
+	return l
 
 
 func _open(w: GameWorld, f: Fighter, challenger: Fighter) -> void:

@@ -61,10 +61,15 @@ func _draw() -> void:
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var r := minf(size.x / 1.25, size.y) * 0.5
 	var c := size * 0.5
-	# Os circuitos têm emblema próprio (ver OrgEmblems); o regional fica com forma e sigla.
-	if OrgEmblems.has(String(ident.get("key", ""))):
-		OrgEmblems.draw(self, String(ident["key"]), c, r * 0.98, c1, c2)
+	# Os circuitos têm emblema próprio (ver OrgEmblems); as séries regionais e a organização do
+	# presidente, a moldura de liga com o símbolo e a sigla na faixa.
+	var key := String(ident.get("key", ""))
+	if OrgEmblems.has(key):
+		OrgEmblems.draw(self, key, c, r * 0.98, c1, c2)
 		return
+	if key == "reg" or key == "org":
+		if _draw_league(key, c, r * 0.98, c1, c2):
+			return
 	var outer := shape_points(String(ident.get("shape", "octogono")), c, r)
 	var inner := shape_points(String(ident.get("shape", "octogono")), c, r * 0.84)
 	draw_colored_polygon(outer, c2)
@@ -79,6 +84,25 @@ func _draw() -> void:
 	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var ink := Color.WHITE if c1.get_luminance() < 0.6 else Color("#101216")
 	draw_string(font, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+## Marca de liga (OrgEmblems.mark_texture): a série regional pela identidade, a organização do
+## presidente pela forma escolhida na criação. Falso quando não há o que desenhar.
+func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bool:
+	var px := OrgEmblems._px_for(self, r * 2.0)
+	var tex: Texture2D = null
+	if key == "org":
+		var w: GameWorld = GameManager.world
+		var t: Team = w.user_team() if w != null else null
+		if t == null:
+			return false
+		tex = OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px)
+	else:
+		tex = OrgEmblems.series_texture(ident, px)
+	if tex == null:
+		return false
+	draw_texture_rect(tex, Rect2(c - Vector2(r * 1.2, r), Vector2(r * 2.4, r * 2.0)), false)
+	return true
 
 
 ## O UFC licenciado não usa emblema genérico: é a sigla em letra pesada, larga e inclinada, em
