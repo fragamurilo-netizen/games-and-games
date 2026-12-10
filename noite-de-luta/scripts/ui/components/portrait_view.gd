@@ -1743,7 +1743,9 @@ func _skin_flat(u: float, v: float) -> Color:
 	a = u / 0.2
 	b = (v - 0.9) / 0.08
 	blush += 0.2 * exp(-a * a - b * b)
-	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * k[11] * 0.18, 0.0, 0.3))
+	# 1.58: um fundo de sangue sob a pele em todo mundo (nariz, maçãs e queixo mais quentes), mesmo
+	# sem rubor sorteado; menor na pele escura, onde vira só um tom mais quente
+	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * (k[11] * 0.18 + 0.07 - 0.04 * dark), 0.0, 0.3))
 	if k[30] > 0.0:
 		# Blush de maquiagem: na maçã do rosto, subindo na diagonal para a têmpora
 		a = ((au - 0.57) * 0.83 - (v - 0.2) * 0.55) / 0.21
@@ -3819,7 +3821,8 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				top.append(p + Vector2(0, -tk * spread))
 				bot.append(p + Vector2(0, tk * spread))
 			if fine:
-				var ba := (base_a * dens + 0.16) * _brow_k
+				# 1.58: o miolo mais leve e mais pelos por cima: a sobrancelha é feita de fios
+				var ba := (base_a * dens + 0.16) * _brow_k * lerpf(0.48, 0.9, bfill)
 				_strip(top, bot, 4, func(_p: Vector2, u: float, w: float) -> Color:
 					var t := lerpf(ta, tb, u)
 					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 2.5 + 2.0 * clean)
@@ -3865,7 +3868,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		for k in n:
 			hair_at.call(rng)
 		if fine:
-			for k in int(n * 0.9):
+			for k in int(n * 1.5):
 				hair_at.call(xr)
 	if bool(f["unibrow"]):
 		for k in int(10 * clampf(_det, 0.5, 1.5)):
@@ -3920,7 +3923,7 @@ func _nose() -> void:
 			var t := i/8.0
 			var u := sx*_NW*(0.76+0.16*flare+0.22*sin(PI*t))
 			crease.append(_pxn(u,_N-0.055+0.088*t))
-		_fade_line(crease,Color(_skin.darkened(0.42),0.3+0.07*pinch),lw*0.9)
+		_fade_line(crease,Color(_skin.darkened(0.42),(0.3+0.07*pinch)*(0.6 if _ml else 1.0)),lw*0.9)
 		if _s >= 140.0:
 			# Asa do nariz pega luz em cima da dobra (volume da cartilagem)
 			var wing_hl := PackedVector2Array()
@@ -3939,7 +3942,9 @@ func _nose() -> void:
 			var u := lerpf(_BW * 1.1, _NW * 0.75, t * t) + _BW * 0.2 * sin(PI * t)
 			u += _BW * 0.45 * bump * exp(-pow((t - 0.42) / 0.13, 2.0))
 			side.append(_pxn(u, lerpf(_E + 0.1, _N - 0.07, t)))
-	_fade_line(side, Color(_skin.darkened(0.45), 0.16 + 0.06 * bump), lw * 1.3)
+	# 1.58: com a luz por malha o relevo já faz o lado do nariz, a asa e a ponta: os traços ficam leves
+	var drawn := 0.5 if _ml else 1.0
+	_fade_line(side, Color(_skin.darkened(0.45), (0.16 + 0.06 * bump) * drawn), lw * 1.3)
 	var tip := PackedVector2Array()
 	var tw := _NW * 0.35 * (1.0 - 0.3 * pinch + 0.25 * bulb) * float(f.get("nose_tip_width", 1.0))
 	for i in 9:
@@ -3947,7 +3952,7 @@ func _nose() -> void:
 		tip.append(_pxn(lerpf(-tw, tw, t), _N + 0.018 + sin(PI * t) * (0.012 + 0.01 * bulb)))
 	# 1.53: embaixo da ponta só uma sombra macia da columela (a linha escura desenhava um anel
 	# em volta do fundo do nariz)
-	_fade_line(tip, Color(_skin.darkened(0.42), 0.12), lw * 1.1)
+	_fade_line(tip, Color(_skin.darkened(0.42), 0.12 * drawn), lw * 1.1)
 	if _s >= 90.0:
 		_soft_spot(_pxn(0.0, _N + 0.022), _NW * _fw * 0.32, _fh * 0.016, Color(_skin.darkened(0.5), 0.16))
 
@@ -4088,7 +4093,7 @@ func _mouth() -> void:
 	var ol := PackedVector2Array(up)
 	# 1.53: borda de cima macia (meio tom entre o lábio e a pele) e um traço fino só no meio;
 	# a borda dura serrilhada parecia um adesivo de boca
-	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.55), lw * 1.3, true)
+	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.36 if _ml else 0.55), lw * 1.3, true) # 1.58: o relevo faz a borda
 	_fade_line(ol, Color(lip_up.darkened(0.1), 0.14 + 0.2 * lip_line), lw * 0.7)
 	if lip_line > 0.0:
 		# Contorno definido: a borda clara da pele logo acima do lábio de cima

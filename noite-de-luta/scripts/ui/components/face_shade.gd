@@ -21,17 +21,21 @@ const BASE := 0.97
 const DEPTH := 1.1
 const PROFILE := 1.75
 const SKULL_N := 2.35
-## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
-const WRAP := 0.32
+## Quanto a luz "enrola" além do terminador (espalhamento sob a pele). 1.58: 0,26 (era 0,32), com a
+## luz principal mais alta e mais de lado: o rosto ganha forma (órbitas, maçãs, nariz) sem virar meia
+## cara no escuro. Testado por população na folha `tools/portrait_eth_sheet.gd`.
+const WRAP := 0.26
+const KEY := Vector3(-0.4, -0.6, 0.7)
+const CAST := 0.68
+const AMB := 0.25
+## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
+const FACE_RELIEF := 1.3
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
 const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
-static var tune := {}
-static func tv(k: String, d: float) -> float:
-	return float(tune.get(k, d))
 const CRANIAL := preload("res://assets/anatomy/cranial.json")
 
 var _surface := PackedFloat32Array()
@@ -265,6 +269,8 @@ func _relief(u: float, v: float) -> float:
 	# com o RELIEF forte o focinho saía com contorno)
 	h += 0.052 * _g2(u, v - (M - 0.04), 0.42, 0.21)
 	h += 0.07 * _g2(u, v - 0.86, 0.22, 0.1)
+	# 1.58: almofada do queixo (o músculo mentual), uma bola baixa logo acima da ponta
+	h += 0.022 * _g2(u, v - 0.83, 0.13, 0.055)
 	if k[9] > 0.0:
 		h -= 0.022 * k[9] * _g2(u, v - 0.9, 0.03, 0.06)
 	h += _nose(u, v)
@@ -348,6 +354,13 @@ func _nose(u: float, v: float) -> float:
 	h = pow(pow(h,4.0)+pow(alar,4.0),0.25)
 	h -= 0.015*_g2(anu-wing*1.40,v-(N-0.01),_NW*0.16,0.04)
 	h -= 0.025*_g2(anu-_NW*0.44,v-(N+0.009),_NW*0.21,0.018)
+	# 1.58: ponta redonda (os dois domos da cartilagem formam uma bola que pega luz em cima e faz
+	# sombra embaixo), a columela entre as narinas e o vinco em volta da asa, que separa a asa da
+	# bochecha. Antes a ponta era o fim do dorso e o nariz parecia de massinha.
+	var tw := _NW*0.36*_tipw*(1.0+0.15*k[22])
+	h += (0.026+0.012*k[22])*_g2(nu,v-(N-0.052),tw,0.05)
+	h += 0.012*_g2(nu,v-(N+0.004),_NW*0.12,0.022)
+	h -= 0.02*exp(-pow((sqrt(pow((anu-wing)/(_NW*0.5),2.0)+pow((v-(N-0.02))/0.075,2.0))-1.0)/0.22,2.0))*smoothstep(N-0.11,N-0.06,v)
 	return h
 
 
@@ -367,6 +380,12 @@ func _lips(u: float, v: float) -> float:
 	# Lábio de baixo: cheio no meio, voltando para a linha da boca e para o sulco embaixo
 	var s2 := (v - M) / maxf(_ll, 0.01)
 	h += (0.05 + 0.03 * pout) * tp * exp(-pow((s2 - 0.45) / 0.45, 2.0))
+	# 1.58: a borda do lábio de cima é uma crista fina que pega a luz (o "rolo branco"), com o arco
+	# do cupido: dois picos e o vale no meio. O lábio de baixo cai num degrau na borda de baixo
+	var bow := 0.35 * exp(-pow((au - mw * 0.22) / (mw * 0.16), 2.0)) - 0.25 * exp(-pow(u / (mw * 0.08), 2.0))
+	var edge_v := M - _ul * tp * (1.0 + bow)
+	h += 0.012 * tp * exp(-pow((v - edge_v) / 0.012, 2.0))
+	h -= 0.012 * tp * exp(-pow((v - (M + _ll * 1.02)) / 0.022, 2.0))
 	# Linha da boca, cantos e sulco mentolabial
 	h -= 0.02 * tp * exp(-pow((v - M) / 0.018, 2.0))
 	h -= 0.025 * _g2(au - mw * 1.02, v - M, 0.045, 0.04)
@@ -489,7 +508,7 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := tv("relief", 1.0) * _relief(u, v) + tv("anat", 1.0) * _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var relief := FACE_RELIEF * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
 			else:
 				_in[id] = 0
@@ -505,9 +524,9 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	# 1.37.0: luz de foto oficial de atleta (prato de beleza na frente e um pouco acima): o rosto
 	# acende no meio e cai para os lados, em vez da luz de lado que deixava meia cara no escuro
-	var L := Vector3(tv("lx", -0.42), tv("ly", -0.5), tv("lz", 0.76)).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	var L := KEY.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(tv("cast", 0.62), 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
+	var cast_k := lerpf(CAST, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,68 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -548,7 +567,7 @@ func _run() -> void:
 			var id := j * _nx + i
 			var nrm: Vector3 = nrms[id]
 			var ndl := nrm.dot(L)
-			var diff := clampf((ndl + tv("wrap", WRAP)) / (1.0 + tv("wrap", WRAP)), 0.0, 1.0)
+			var diff := clampf((ndl + WRAP) / (1.0 + WRAP), 0.0, 1.0)
 			var sh := shd[id] if _in[id] == 1 else 0.0
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
@@ -559,7 +578,7 @@ func _run() -> void:
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
 			var ao := clampf((hb[id] - h0) * 5.6, 0.0, 0.48) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(tv("amb", 0.23), 0.36, _soft) + lerpf(tv("key", 0.97), 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var lum := (lerpf(AMB, 0.36, _soft) + lerpf(0.97, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
@@ -579,7 +598,9 @@ func _run() -> void:
 				var half_dot := maxf(0.0, nrm.dot(Hv))
 				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
 				# (1.37.0: pele de atleta suada sob a luz de estúdio: brilho mais vivo nos pontos altos)
-				spc[id] = (0.25 * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
+				# 1.58: o brilho quebra nos poros (um reflexo liso parecia plástico)
+				var pore := 0.55 + 0.9 * PortraitView._vnoise(p.x * 90.0 + 13.1, p.y * 90.0 - 7.3) * (0.6 + 0.4 * PortraitView._vnoise(p.x * 31.0, p.y * 31.0))
+				spc[id] = (0.25 * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0) * pore) * (1.0 - sh) * (1.0 - ao)
 	_draw(poly, val, spc)
 
 
