@@ -69,8 +69,11 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	var top := Control.new()
 	top.custom_minimum_size = Vector2(0, 132)
 	top.clip_contents = true
-	var bg := _CardGlow.new()
-	bg.tone = FightKit.tone_of(w, f)
+	# Fundo chapado atrás do busto, como o cinza das fotos de atleta do site (sem halo de luz).
+	var bg := ColorRect.new()
+	bg.color = UIColors.SURFACE_2
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top.add_child(bg)
 	var bust := FightKit.cutout(w, f, 132, false, 1.3)
 	bust.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -192,16 +195,18 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 	var row := UIKit.hbox(0)
 	for i in 2:
 		var f := fa if i == 0 else fb
+		# Os dois recortados nas pontas, do peito para cima e cortados pela beira de baixo, como no
+		# card da página oficial.
 		var bust_box := Control.new()
-		bust_box.custom_minimum_size = Vector2(92, 96)
+		bust_box.custom_minimum_size = Vector2(112, 120)
 		bust_box.clip_contents = true
-		var bust := FightKit.cutout(w, f, 96, i == 1, 1.3)
-		bust.position = Vector2(-2, 2)
-		bust.size = Vector2(96, 96)
+		var bust := FightKit.cutout(w, f, 124, i == 1, 1.3)
+		bust.position = Vector2(-6, 6)
+		bust.size = Vector2(124, 124)
 		bust_box.add_child(bust)
 		if wid == f.id:
 			var win := _win_tag()
-			win.position = Vector2(14, 74)
+			win.position = Vector2(22, 96)
 			bust_box.add_child(win)
 		elif wid >= 0:
 			bust.modulate = Color(0.62, 0.62, 0.62)
@@ -216,15 +221,16 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		var first := f.first.get_slice(" ", 0) if not f.family_first else f.last
 		var last := f.last if not f.family_first else f.first.get_slice(" ", 0)
 		for k in 2:
-			var nl := _name_label(w, first if k == 0 else last, 15 if k == 0 else 20, UIColors.MUTED if k == 0 else UIColors.TEXT)
+			var nl := _name_label(w, first if k == 0 else last, 17 if k == 0 else 26, UIColors.MUTED if k == 0 else UIColors.TEXT)
 			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-			nv.add_child(nl)
+			# Sobrenome comprido encolhe a letra antes de cortar.
+			nv.add_child(UIKit.fit_font(nl, 14 if k == 0 else 18))
 		if i == 0:
 			row.add_child(bust_box)
 			row.add_child(nv)
 			var vs := UIKit.label("VS", "")
 			vs.add_theme_font_override(&"font", name_font(w))
-			vs.add_theme_font_size_override(&"font_size", 16)
+			vs.add_theme_font_size_override(&"font_size", 20)
 			vs.add_theme_color_override(&"font_color", UIColors.DIM)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(UIKit.margin(vs, 4, 0, 4, 0))
@@ -297,36 +303,25 @@ static func _win_tag() -> PanelContainer:
 	return p
 
 
-## Luz de estúdio atrás do busto do card: um halo suave no tom do lutador, sumindo para o fundo.
-class _CardGlow:
-	extends Control
-	var tone := Color("#4A4641")
-
-	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, size.y * 0.42)
-		for k in 6:
-			var r := size.y * (0.75 - 0.1 * float(k))
-			draw_circle(c, r, Color(tone, 0.035 + 0.012 * float(k)))
-
-
 # --- Última luta ---------------------------------------------------------------------------
 
-## Card "Última luta" da ficha: os dois bustos lado a lado, VITÓRIA embaixo de quem venceu,
-## "SOBRENOME VS SOBRENOME", o evento e a data. null quando a última luta não é do jogo (sem o
-## adversário no mundo).
+## Card "Última luta" da ficha, numa faixa preta como no alto da página de atleta do site: os dois
+## bustos lado a lado e cortados pela beira, VITÓRIA embaixo de quem venceu, "SOBRENOME VS
+## SOBRENOME", o evento e a data. null quando a última luta não é do jogo (sem o adversário no
+## mundo).
 static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Control:
 	var o := w.fighter(int(hst.get("opp", -1)))
 	if o == null:
 		return null
+	var oid := o.id
+	return UIKit.ink_link(func(v: VBoxContainer): _last_fight_body(w, f, o, hst, v), func(): UIManager.push("fighter", {"id": oid}), UITokens.S1)
+
+
+static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictionary, v: VBoxContainer) -> void:
 	var res := String(hst.get("res", ""))
-	var v := UIKit.vbox(UITokens.S1)
 	var top := UIKit.hbox(8)
 	var tl := UIKit.label(I18n.t("ÚLTIMA LUTA"), "Caps")
-	tl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD)
+	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tl)
 	var evn := String(hst.get("event", ""))
@@ -338,34 +333,44 @@ static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Contro
 		tr.custom_minimum_size = Vector2(18.0 * OrgMarks.aspect(tr.texture), 18.0)
 		top.add_child(tr)
 	v.add_child(top)
-	var row := UIKit.hbox(0)
+	# Frente a frente e grandes, cortados pela beira de baixo, como a dupla do card de evento.
+	var px := 188
+	var row := UIKit.hbox(UITokens.S1)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in 2:
 		var who := f if i == 0 else o
 		var box := Control.new()
-		box.custom_minimum_size = Vector2(118, 112)
+		box.custom_minimum_size = Vector2(px, px - 16)
 		box.clip_contents = true
-		var bust := FightKit.cutout(w, who, 112, i == 1, 1.3)
-		bust.position = Vector2(3, 0)
-		bust.size = Vector2(112, 112)
+		var bust := FightKit.cutout(w, who, px, i == 1, 1.25)
+		bust.position = Vector2(0, 4)
+		bust.size = Vector2(px, px)
 		box.add_child(bust)
 		var won := (res == "V" and i == 0) or (res == "D" and i == 1)
 		if won:
+			# VITÓRIA no pé do busto de quem venceu, no meio.
 			var tag := _win_tag()
-			tag.position = Vector2(30, 90)
+			tag.anchor_left = 0.5
+			tag.anchor_right = 0.5
+			tag.anchor_top = 1.0
+			tag.anchor_bottom = 1.0
+			tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			tag.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			tag.offset_bottom = -6
 			box.add_child(tag)
+		elif res in ["V", "D"]:
+			bust.modulate = Color(0.7, 0.7, 0.7)
 		row.add_child(box)
 	v.add_child(row)
 	var ln := f.last if f.last != "" else f.short_name()
 	var lo := o.last if o.last != "" else o.short_name()
-	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 20)
+	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 24)
 	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(names)
+	v.add_child(UIKit.fit_font(names, 18))
 	var how := FightKit.result_text_hist(hst)
 	if evn.begins_with("UFC ") and OrgMarks.ufc(true) != null:
 		evn = evn.substr(4)
 	var sub := UIKit.label("%s · %s · %s" % [how, evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(sub)
-	var oid := o.id
-	return UIKit.tap_row(UIKit.margin(v, 4, 4, 4, 4), func(): UIManager.push("fighter", {"id": oid}), "Card")

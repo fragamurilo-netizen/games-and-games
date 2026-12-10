@@ -175,9 +175,15 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   botão de ação dentro de cartão é preto (`InkButton`; `InboxKit.card_style` troca o
   `PrimaryButton` das pendências). Texto sobre o preto usa `UIColors.ON_INK*`/`INK_*`. Nome que
   pode ser comprido (atleta, evento) passa por `UIKit.fit_font`, que encolhe a letra antes de cortar
-  com reticências. As telas de noite (luta, gala, menu inicial, noite
-  do presidente) ficam no escuro com o mesmo vermelho: `UIManager.DARK_SCREENS` troca a paleta
-  (`UIColors.set_dark`) e põe `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
+  com reticências. Desde a 1.68.0 o modo escuro dos menus (opção Aparência) segue o mesmo jeito:
+  fundo preto chapado, barras pretas, cinzas neutros, `InkButton` em chapa branca com letra preta;
+  o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
+  noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
+  pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
+  (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). As telas de noite (luta,
+  gala, menu inicial, noite do presidente) ficam no escuro com o mesmo vermelho:
+  `UIManager.DARK_SCREENS` troca a paleta (`UIColors.set_dark`) e põe
+  `assets/theme/dark_theme.tres` na tela. Cor sempre de `UIColors`
   (nunca `D_*` solto em menu claro). Tema: `tools/build_theme.gd` gera os dois `.tres`. Nada de
   cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista

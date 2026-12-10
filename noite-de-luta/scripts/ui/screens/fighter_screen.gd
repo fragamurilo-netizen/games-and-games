@@ -47,118 +47,138 @@ func refresh() -> void:
 
 
 func _header(w: GameWorld, f: Fighter) -> Control:
-	# Página de atleta no jeito do site de uma liga grande (desde a 1.67): faixa preta no topo,
-	# ele recortado sobre o campo da sua cor, o apelido entre aspas, o sobrenome em letra de
-	# cartaz, o cartel e os números grandes, tudo na paleta da noite (UIKit.ink_card).
+	# Página de atleta no jeito do site de uma liga grande (desde a 1.67): faixa preta no topo, o
+	# corpo inteiro à direita como a foto oficial (campeão de cinturão na cintura), à esquerda a
+	# categoria, o apelido entre aspas, o nome e o cartel; embaixo os números grandes. Tudo na
+	# paleta da noite (UIKit.ink_card).
 	return UIKit.ink_card(func(card: VBoxContainer): _header_body(w, f, card), UITokens.S2)
 
 
 func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(0, 264)
+	stage.custom_minimum_size = Vector2(0, 330)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tone := FightKit.tone_of(w, f)
-	if tone.a <= 0.0:
-		tone = UIColors.SURFACE_3
-	# As cores do campo saem agora, com a paleta da faixa preta: na hora de desenhar a tela já voltou
-	# para a paleta clara dos menus.
-	var top := tone.lerp(UIColors.BG, 0.05)
-	var bot := tone.lerp(UIColors.BG, 0.78)
-	stage.draw.connect(func():
-		var sz := stage.size
-		var x0 := sz.x * 0.5
-		var k := sz.y * 0.16
-		stage.draw_polygon(PackedVector2Array([Vector2(x0 + k, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(x0 - k, sz.y)]),
-			PackedColorArray([top, top, bot, bot])))
-	var cut := FightKit.cutout(w, f, 280)
-	# Um pouco mais à direita: o cinturão no ombro do campeão cobre menos o nome da equipe.
-	cut.anchor_left = 0.8
-	cut.anchor_right = 0.8
-	cut.anchor_top = 1.0
-	cut.anchor_bottom = 1.0
-	cut.offset_left = -140
-	cut.offset_right = 140
-	cut.offset_top = -270
-	cut.offset_bottom = 10
-	stage.add_child(cut)
+	# O corpo de frente, do alto da cabeça até a coxa (o resto passa da beira, como na foto do
+	# site), sobre o preto liso da faixa.
+	var bh := 620.0
+	var body := FightKit.body(w, f, int(bh))
+	if w.rank_of(f) == 0:
+		body.belt = true
+		if not w.is_president() and Promotions.licensed():
+			body.belt_logo = OrgMarks.ufc(true)
+		else:
+			body.belt_logo = OrgEmblems.belt_logo(w)
+	var bw := bh * 0.48
+	body.anchor_left = 0.77
+	body.anchor_right = 0.77
+	body.offset_left = -bw * 0.5
+	body.offset_right = bw * 0.5
+	body.offset_top = 2
+	body.offset_bottom = 2 + bh
+	stage.add_child(body)
 	var v := UIKit.vbox(2)
-	v.alignment = BoxContainer.ALIGNMENT_END
-	v.anchor_right = 0.6
+	v.anchor_right = 0.62
 	v.anchor_bottom = 1.0
+	v.offset_top = 6
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# O apelido entre aspas, como nas páginas de atleta; sem apelido, o primeiro nome apagado.
-	var over := UIKit.label("“%s”" % f.nickname if f.nickname != "" else f.first, "Kicker")
-	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
-	over.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	over.uppercase = true
-	over.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if f.nickname == "":
-		over.add_theme_color_override(&"font_color", UIColors.MUTED)
-	v.add_child(over)
-	var nm := UIKit.label(f.short_name(), "Big")
-	# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+	# Em cima, como as etiquetas do site: a categoria e a posição (campeão em destaque) e, se
+	# estiver na lista, o peso por peso.
+	var champ := w.rank_of(f) == 0
+	var tag := UIKit.label(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Eyebrow")
+	tag.uppercase = true
+	# Campeão no dourado do cinturão; o vermelho fica só para a ação principal da página.
+	tag.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.MUTED)
+	v.add_child(UIKit.fit_font(tag, 15))
+	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
+	if pfp > 0:
+		var pl := UIKit.label("#%d peso por peso" % pfp, "Eyebrow")
+		pl.uppercase = true
+		pl.add_theme_color_override(&"font_color", UIColors.MUTED)
+		v.add_child(pl)
+	v.add_child(UIKit.gap(10))
+	var labels: Array = []
+	if f.nickname != "":
+		# O apelido entre aspas, como nas páginas de atleta.
+		var nick := UIKit.label("“%s”" % f.nickname, "Kicker")
+		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
+		nick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nick.uppercase = true
+		nick.add_theme_color_override(&"font_color", UIColors.MUTED)
+		v.add_child(UIKit.fit_font(nick, 14))
+		labels.append(nick)
+	# O nome em duas linhas, como no site: o primeiro nome menor e o sobrenome em letra de cartaz.
+	var first := f.first.get_slice(" ", 0) if not f.family_first else f.last
+	var fl := UIKit.label(first, "H2")
+	fl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	fl.uppercase = true
+	v.add_child(UIKit.fit_font(fl, 18))
+	var nm := UIKit.label(f.short_name() if not f.family_first else f.first, "Big")
 	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	nm.uppercase = true
-	v.add_child(UIKit.fit_font(nm, 34))
+	v.add_child(UIKit.fit_font(nm, 30))
+	var rec := UIKit.label(("%s (V-D-E)" % f.record_text()) if f.is_pro() else FightKit.record_detail(f), "H3")
+	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(rec)
+	v.add_child(UIKit.gap(6))
 	var nat := UIKit.hbox(8)
-	nat.add_child(UIKit.flag(f.nation, 34))
+	nat.add_child(UIKit.flag(f.nation, 30))
 	var home := UIKit.label("%s · %d anos" % [Bio.hometown(f), w.age_of(f)], "Small")
 	home.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	home.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nat.add_child(home)
 	v.add_child(nat)
-	var rec := UIKit.label(("%s (V-D-E)" % f.record_text()) if f.is_pro() else FightKit.record_detail(f), "H3")
-	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(rec)
 	var t := w.team(f.team_id)
 	var tl := UIKit.label(t.name if t != null else "Sem equipe", "Small")
 	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(tl)
-	for n in [over, nm, home, rec, tl]:
-		(n as Label).add_theme_color_override(&"font_outline_color", UIColors.SURFACE)
+	labels.append_array([fl, nm, rec, home, tl])
+	# O braço do corpo passa por trás do texto: um contorno da cor da faixa mantém a leitura.
+	for n in labels:
+		(n as Label).add_theme_color_override(&"font_outline_color", UIKit.ink_bg)
 		(n as Label).add_theme_constant_override(&"outline_size", 8)
 	stage.add_child(v)
 	card.add_child(stage)
 	# Os três números grandes do topo da página de atleta: nocaute, finalização, 1º round.
 	if f.is_pro() and int(f.record["w"]) > 0:
 		card.add_child(AthleteKit.counters(w, f))
+	# Como ele está agora (luta marcada, lesão, livre) e o nível geral à direita.
+	var st := FightKit.status_text(w, f)
 	var rk := UIKit.hbox(12)
-	var rtxt := w.rank_text(f) + " · " + Matchmaker.division_short(f.division)
-	# Como nas páginas de atleta do UFC: a posição no peso por peso, quando está na lista.
-	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
-	if pfp > 0:
-		rtxt += " · #%d peso por peso" % pfp
-	var r := UIKit.label(rtxt, "Eyebrow")
-	r.uppercase = true
-	if w.rank_of(f) == 0:
-		r.add_theme_color_override(&"font_color", UIColors.GOLD)
-	# "Campeão · Meio-médio · #3 peso por peso" encolhe a letra antes de cortar.
-	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rk.add_child(UIKit.fit_font(r, 15))
+	var sl := UIKit.colored(String(st[0]), st[1], "Small", true)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rk.add_child(sl)
 	var nl := UIKit.label("Nível", "Eyebrow")
 	nl.uppercase = true
+	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rk.add_child(nl)
 	rk.add_child(FightKit.level_label(f.level(), "Stat"))
 	card.add_child(rk)
-	var st := FightKit.status_text(w, f)
 	var srow := UIKit.hbox(8)
-	var sl := UIKit.colored(String(st[0]), st[1], "Small", true)
-	srow.add_child(sl)
 	var following := w.is_followed(f)
 	var fb := UIKit.button("Seguindo" if following else "Seguir", "TextButton", func():
 		w.toggle_follow(f)
 		GameManager.save_now()
 		UIManager.toast(("Você acompanha %s: a próxima luta e o último resultado aparecem no Início." % f.short_name()) if w.is_followed(f) else "Você deixou de acompanhar %s." % f.short_name())
 		refresh(), "star")
-	if following:
-		fb.add_theme_color_override(&"font_color", UIColors.GOLD)
-		fb.add_theme_color_override(&"icon_normal_color", UIColors.GOLD)
 	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(fb)
 	var lb := UIKit.button("Visual", "TextButton", func(): UIManager.push("look", {"id": f.id}), "palette")
 	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(lb)
+	# Ações de apoio em branco sobre o preto (o vermelho é do botão de baixo); seguindo, a estrela
+	# fica dourada.
+	for b: Button in [fb, lb]:
+		for k: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+			b.add_theme_color_override(k, UIColors.TEXT)
+		for k: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color"]:
+			b.add_theme_color_override(k, UIColors.TEXT)
+	if following:
+		fb.add_theme_color_override(&"icon_normal_color", ChampBelt.GOLD)
+		fb.add_theme_color_override(&"icon_hover_color", ChampBelt.GOLD)
+		fb.add_theme_color_override(&"icon_pressed_color", ChampBelt.GOLD)
 	card.add_child(srow)
 
 
@@ -169,6 +189,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var fig := UIKit.hbox(UITokens.S2)
 	fig.add_child(FightKit.body(w, f, 300))
 	var guard := FighterStage.of(w, [f])
+	# Nos menus, sem o cone do refletor: o boneco fica sobre o papel, como o recorte do site.
+	guard.cone = false
 	guard.custom_minimum_size = Vector2(150, 300)
 	guard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guard.need_w = 5.2

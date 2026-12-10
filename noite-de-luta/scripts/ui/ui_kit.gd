@@ -267,7 +267,7 @@ static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Tex
 	var a := "0.45" if disabled else "1"
 	var svg := ""
 	if dark and not on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2F2C29' stroke='#7A746C' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C9C3B9'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2E2E2E' stroke='#6E6E6E' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C4C4C4'/></svg>" % a
 	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
 	elif on:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
@@ -306,30 +306,53 @@ static func card_panel(v: VBoxContainer) -> PanelContainer:
 	return v.get_parent() as PanelContainer
 
 
-## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate): faixa preta com o
-## conteúdo montado na paleta escura, no meio de uma tela clara. `build` recebe a coluna e a
-## enche; a paleta volta a ser a de antes no fim. Nas telas de noite vira um cartão comum.
+## Cor de fundo da faixa preta em montagem (o contorno de um texto sobre uma figura usa ela).
+static var ink_bg := UIColors.INK
+
+
+## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate, o topo da ficha):
+## faixa preta com a régua vermelha em cima e o conteúdo montado na paleta escura. `build` recebe a
+## coluna e a enche; a paleta volta a ser a de antes no fim. No modo escuro dos menus é a mesma
+## faixa, em preto puro sobre o fundo quase preto.
 static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	var was_light := UIColors.light
 	if was_light:
 		UIColors.set_dark(true)
-	var v := card("InkBand" if was_light else "CardHighlight", sep)
+	var v := card("InkBand", sep)
 	var p := card_panel(v)
 	if was_light:
 		p.theme = Autoloads.dark_theme()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UIColors.INK
-		sb.content_margin_left = 20
-		sb.content_margin_right = 20
-		sb.content_margin_top = 18
-		sb.content_margin_bottom = 20
-		sb.border_color = UIColors.L_RED
-		sb.border_width_top = 6
-		p.add_theme_stylebox_override(&"panel", sb)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.INK if was_light else Color("#000000")
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 20
+	sb.border_color = UIColors.L_RED
+	sb.border_width_top = 6
+	p.add_theme_stylebox_override(&"panel", sb)
+	ink_bg = sb.bg_color
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
 	return p
+
+
+## Faixa preta inteira tocável (o campeão do ranking, a última luta): o conteúdo não pega toque e
+## um botão transparente por cima de tudo chama `cb`, como numa linha de lista.
+static func ink_link(build: Callable, cb: Callable, sep: int = 10) -> PanelContainer:
+	var band := ink_card(build, sep)
+	_ignore_mouse(band)
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.focus_mode = Control.FOCUS_ALL
+	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tap.set_meta("row_overlay", true)
+	tap.pressed.connect(func():
+		Sfx.click()
+		cb.call())
+	attach_row_overlay(band, tap)
+	return band
 
 
 static func spacer() -> Control:

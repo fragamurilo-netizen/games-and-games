@@ -9,14 +9,15 @@ extends RefCounted
 ## cores da equipe do jogador aparecem no escudo e nos retratos da casa. Telas não escrevem cor
 ## solta.
 
+## Escuro neutro desde a 1.68 (preto e grafite sem puxar para o marrom, como o preto do site).
 const D_BG := Color("#0A0A0A")
-const D_SURFACE := Color("#161514")
-const D_SURFACE_2 := Color("#211F1D")
-const D_SURFACE_3 := Color("#2F2C29")
-const D_LINE := Color("#3D3935")
-const D_TEXT := Color("#F3EEE4")
-const D_MUTED := Color("#B9B2A6")
-const D_DIM := Color("#A39C93")
+const D_SURFACE := Color("#171717")
+const D_SURFACE_2 := Color("#212121")
+const D_SURFACE_3 := Color("#2E2E2E")
+const D_LINE := Color("#3A3A3A")
+const D_TEXT := Color("#F4F4F4")
+const D_MUTED := Color("#B5B5B5")
+const D_DIM := Color("#A0A0A0")
 const D_GOLD := Color("#FFCF0D")
 const D_GOLD_DARK := Color("#C99B00")
 const D_GREEN := Color("#3FC380")
@@ -102,7 +103,7 @@ static func set_dark(dark: bool) -> void:
 		GOLD = D_ACCENT; GOLD_DARK = L_RED_DARK; ON_GOLD = Color.WHITE
 		GREEN = D_GREEN; RED = D_RED; BLUE = D_BLUE; ORANGE = D_ORANGE
 		ACCENT = D_ACCENT; ACCENT_DARK = L_RED_DARK; ON_ACCENT = Color.WHITE
-		PORTRAIT = Color("#4A4641")
+		PORTRAIT = Color("#464646")
 	else:
 		BG = L_BG; SURFACE = L_SURFACE; SURFACE_2 = L_SURFACE_2; SURFACE_3 = L_SURFACE_3
 		LINE = L_LINE; TEXT = L_TEXT; MUTED = L_MUTED; DIM = L_DIM

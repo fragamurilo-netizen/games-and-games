@@ -18,6 +18,9 @@ var _night: TextureRect
 ## de cima e na navegação, que são pretas nos menus desde a 1.67.
 var _insets: Control
 var _was_dark := false
+## Tela de noite à vista (luta, gala, abertura): fundo de arena e barras transparentes. Fora dela
+## (menus, claros ou escuros) as barras são pretas e as bordas do sistema também.
+var _is_night := false
 var _size_class := -1
 var _live := false
 var _lp_wanted := true
@@ -117,7 +120,7 @@ func _add_night() -> void:
 ## Pinta de preto as bordas reservadas pelo sistema que encostam numa barra preta: em cima da barra
 ## superior, embaixo da navegação e, com o trilho lateral (deitado, tablet), à esquerda dele.
 func _draw_insets() -> void:
-	if not UIColors.light:
+	if _is_night:
 		return
 	var sz := _insets.size
 	var s := _safe
@@ -190,7 +193,9 @@ func _process(delta: float) -> void:
 		top = 1.0 if top_bar.visible and sc.scroll_vertical > 4 else 0.0
 		bottom = 1.0 if bar.max_value - bar.page - sc.scroll_vertical > 8 else 0.0
 	_ease_alpha(_shadow, top)
-	_ease_alpha(_fade, bottom)
+	# O esmaecido no pé da lista fica só na noite: nos menus a lista corta seco na beira, como no
+	# site (uma linha cortada ao meio já avisa que tem mais embaixo).
+	_ease_alpha(_fade, bottom if _is_night else 0.0)
 
 
 func _guard_layout(cur: BaseScreen) -> void:
@@ -326,9 +331,14 @@ func _update_safe_area() -> void:
 func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	# Menus claros; telas de noite no escuro, com a barra de cima no mesmo tom.
 	var dark := UIManager.is_dark(screen)
+	var night := UIManager.is_night(screen)
+	_is_night = night
 	$Background.color = UIColors.BG
+	# O clarão e os cantos coloridos são da noite. Os menus no modo escuro ficam no preto chapado,
+	# como as faixas pretas do site.
 	if _night != null:
-		_night.visible = dark
+		_night.visible = night
+	top_bar.night = night
 	# O tema escuro vale para tudo o que fica por cima da tela: barras, janelas e avisos.
 	var th: Theme = UIManager.dark_theme() if dark else null
 	theme = th
@@ -344,7 +354,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 			var g: Gradient = (r.texture as GradientTexture2D).gradient
 			g.set_color(0, Color(UIColors.BG, pair[1]))
 			g.set_color(1, Color(UIColors.BG, pair[2]))
-	if _shadow != null and not dark:
+	if _shadow != null and not night:
 		# Nos menus a barra de cima é preta: o conteúdo que passa por baixo dela ganha uma sombra
 		# curta, em vez de sumir num degradê da cor do papel.
 		var sg: Gradient = (_shadow.texture as GradientTexture2D).gradient

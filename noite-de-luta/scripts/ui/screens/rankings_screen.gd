@@ -59,17 +59,11 @@ func refresh() -> void:
 	if champ != null:
 		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
 		# liga: o rosto com o cinturão, o nome em letra de cartaz, o cartel e as defesas.
-		var band := UIKit.ink_card(func(card: VBoxContainer): _champ_body(w, champ, card), UITokens.S1)
-		UIKit._ignore_mouse(band)
-		var tap := Button.new()
-		tap.theme_type_variation = "RowOverlay"
-		tap.focus_mode = Control.FOCUS_ALL
-		tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		tap.set_meta("row_overlay", true)
-		tap.pressed.connect(func():
-			Sfx.click()
-			_open(w, champ, challenger))
-		UIKit.attach_row_overlay(band, tap)
+		var band := UIKit.ink_link(func(card: VBoxContainer): _champ_body(w, champ, card), func(): _open(w, champ, challenger), UITokens.S1)
+		# O busto encosta na beira de baixo da faixa, como a foto recortada do site.
+		var bsb := band.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if bsb != null:
+			bsb.content_margin_bottom = 0
 		c.add_child(band)
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
@@ -119,27 +113,65 @@ func refresh() -> void:
 
 ## O miolo da faixa do campeão (montado na paleta da noite por UIKit.ink_card).
 func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
-	var h := UIKit.hbox(UITokens.S3)
+	# O texto manda na altura (nome longo quebra em duas linhas sem ser cortado); o busto fica por
+	# trás, preso no canto de baixo à direita, e o texto para antes dele.
+	var px := 232
+	var stage := MarginContainer.new()
+	stage.custom_minimum_size = Vector2(0, 204)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art := Control.new()
+	art.clip_contents = true
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# O campeão recortado à direita, com o cinturão no ombro, do peito para cima e cortado pela
+	# beira de baixo da faixa (sem quadro), como a foto do campeão na página de rankings.
+	var bust := FightKit.cutout(w, champ, px, false, 1.12)
+	bust.anchor_left = 1.0
+	bust.anchor_right = 1.0
+	bust.anchor_top = 1.0
+	bust.anchor_bottom = 1.0
+	bust.offset_left = -px + 18
+	bust.offset_right = 18
+	bust.offset_top = -px + 16
+	bust.offset_bottom = 16
+	art.add_child(bust)
+	stage.add_child(art)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override(&"margin_right", px - 30)
+	pad.add_theme_constant_override(&"margin_top", 2)
+	pad.add_theme_constant_override(&"margin_bottom", UITokens.S2)
 	var v := UIKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_child(UIKit.kicker("%s · %s" % ["Campeão", Matchmaker.division_title(champ.division)]))
-	var cn := UIKit.label(champ.display_name(), "Big", true)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# "CAMPEÃO" no dourado do cinturão: o vermelho fica para a ação.
+	v.add_child(UIKit.kicker("%s · %s" % ["Campeão", Matchmaker.division_title(champ.division)], ChampBelt.GOLD))
+	# O nome em duas linhas, como na página de atleta: o primeiro nome menor e o sobrenome em letra
+	# de cartaz, que encolhe antes de quebrar (nome comprido não vira três linhas).
+	var first := champ.first.get_slice(" ", 0) if not champ.family_first else champ.last
+	var fn := UIKit.label(first, "H2")
+	fn.uppercase = true
+	fn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(UIKit.fit_font(fn, 18))
+	var cn := UIKit.label(champ.short_name() if not champ.family_first else champ.first, "Big")
 	cn.uppercase = true
 	cn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	cn.add_theme_constant_override(&"line_spacing", -14)
-	v.add_child(cn)
+	v.add_child(UIKit.fit_font(cn, 28))
 	var fl := UIKit.hbox(8)
 	var fg := UIKit.flag(champ.nation, 30)
 	fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fl.add_child(fg)
-	fl.add_child(UIKit.label(FightKit.record_detail(champ), "Small"))
+	var rec := UIKit.label(FightKit.record_detail(champ), "Small")
+	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fl.add_child(rec)
 	v.add_child(fl)
 	var team := w.team(champ.team_id)
-	v.add_child(UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), team.name if team != null else "sem equipe"], "Small", true))
-	h.add_child(v)
-	h.add_child(FightKit.portrait(w, champ, 132, FightKit.tone_of(w, champ)))
-	card.add_child(h)
+	var tl := UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), team.name if team != null else "sem equipe"], "Small", true)
+	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
+	v.add_child(tl)
+	pad.add_child(v)
+	stage.add_child(pad)
+	card.add_child(stage)
 
 
 ## Peso por peso: os 15 melhores de todas as categorias do sexo escolhido (Rankings.p4p).

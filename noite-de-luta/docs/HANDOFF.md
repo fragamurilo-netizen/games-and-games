@@ -1,5 +1,30 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 75 de 10/12/2026 — Noite de Luta 1.68.0 (versionCode 99): modo claro e escuro mais perto do site, retrato de corpo inteiro e menos cara de IA
+
+**Pedido do dono** (10/12, no mesmo fio da 1.67.0): "Melhor o modo claro e modo escuro e deixe mais proximo do site ainda, melhore UI, UX e interface, capriche mais no retrato e na posição do retrato para ficar mais proximo do site" e "Evitar sinais de IA tbm!!!". Mesmo branch (`claude/project-thread-waz28h`) e PR 120 da 1.67.0, que saiu só como APK de teste (artefato da Action); a versão subiu para dar para saber qual APK está no celular. Do site veio só o jeito (página de atleta com a foto de corpo inteiro à direita, ranking com o campeão em destaque, card de evento com os dois frente a frente). Não testado em celular de verdade.
+
+**O que mudou para quem joga**
+- **Ficha do atleta com o corpo inteiro à direita**, como a foto da página de atleta do site: o lutador de frente (`FightKit.body`, o boneco da pesagem, com o rosto vetorial nítido) do alto da cabeça até o calção, cortado pela beira da faixa preta. À esquerda, de cima para baixo: posição e categoria, peso por peso, apelido entre aspas, primeiro nome, sobrenome em letra de cartaz (encolhe antes de cortar), cartel, cidade e idade, equipe. Campeão leva o cinturão na cintura (`BodyView.belt`, desenhado com as peças de `ChampBelt`; logo do UFC no modo licenciado, emblema da casa no resto). "CAMPEÃO" fica no dourado do cinturão (`ChampBelt.GOLD`), o apelido em cinza e "Seguir" e "Visual" em branco: o vermelho fica para o botão do rodapé.
+- **Campeão do ranking**: busto maior preso no canto de baixo à direita, nome em duas linhas (primeiro nome e sobrenome, como na ficha; nome comprido não vira três linhas) e o texto para antes do retrato. Antes "Martial Arts" era cortado embaixo e o cinturão cobria o nome da equipe.
+- **Última luta** (aba Carreira) numa faixa preta inteira tocável: os dois bustos grandes frente a frente (188 px), VITÓRIA no pé de quem venceu, "SOBRENOME VS SOBRENOME", resultado, evento e data; o toque abre a ficha do adversário. No card de luta do evento, bustos e nomes maiores (o nome encolhe antes de cortar).
+- **Modo escuro dos menus** (Aparência: escuro ou automático): fundo preto chapado (o clarão de arena e os cantos vermelho e azul ficaram só nas telas de noite), barra de cima preta com um filete grafite embaixo, barra de abas preta, cinzas neutros (sem puxar para o marrom), cartões chapados, botão de ação em chapa branca com letra preta (antes era vermelho e repetia o botão do rodapé), segmento escolhido e chaves sem o creme. Luta, gala, menu inicial e noite do presidente continuam como estavam.
+- **Menos cara de IA**: sem o facho de luz embaixo da aba ativa (fica a barra vermelha), sem o halo atrás dos bustos dos cards (fundo cinza liso, como as fotos de atleta do site), sem os cones de refletor atrás dos bonecos na Equipe e no Físico, sem o quadradinho cinza atrás dos ícones das linhas de menu, sem o esmaecido no pé das listas (a lista corta seco na beira, como no site) e sem o degradê vermelho do cartaz do evento (virou uma faixa chapada e inclinada da cor da casa). Avisos iguais nos dois modos.
+- Cartaz do evento no modo claro: "Coletiva na quinta · Pesagem na sexta" saía escuro sobre o preto; agora é branco.
+
+**Onde mora**: `UIManager.is_night` (meta `night` só nas `DARK_SCREENS`) separa tela de noite de menu escuro; `main.apply_chrome` mostra o fundo de arena só na noite, pinta de preto as bordas do sistema nos menus dos dois modos e só esmaece o pé da lista na noite; `TopBar.night`; `UIKit.ink_card` (faixa `#111` no claro e `#000` no escuro, régua vermelha de 6 px em cima; `UIKit.ink_bg` é a cor da faixa em montagem, para o contorno do texto que passa sobre a figura) e `UIKit.ink_link` (faixa inteira tocável); `FighterStage.cone` (cone e poça de luz, desligados nos menus); tema em `tools/build_theme_runner.gd` (`InkButton` branco no escuro, Card, CardFlat e CardHighlight chapados, `IconTile` sem fundo, Toast único).
+
+**Verificação**
+- `check_scripts`: 369 scripts, 0 erros.
+- Espaços, cenários, plano, troca de papel, liga rival e reality: passam. Contagem de toques: 12 toques em 6 caminhos, 0 falhas. (O teste dos espaços falha se rodar junto com a contagem de toques: os dois gravam no mesmo `user://`. Sozinho, passa.)
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. Impressão do mundo igual à referência (`009a0cc95440b71e`). `fight_soak --n=60`: KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3% (igual à 1.67.0: nada do jogo mudou fora da tela).
+- `i18n_check`: nenhum texto novo sem tradução.
+- Capturas sem erro de script, nos modos claro e escuro (`--escuro`): páginas em pé (390x844), deitado (1688x780) e tablet (1600x1000 com `--tablet`), eventos, campeão e última luta (`v124_shots_runner`). Antes e depois em `imagens/1.68.0/` (os da 1.67.0 ficam em `imagens/1.67.0/`).
+
+**Ficou para depois**: na ficha, o braço do boneco passa por trás de um sobrenome muito comprido (o contorno da cor da faixa mantém a leitura); deitado e no tablet o boneco fica com o mesmo tamanho do celular em pé, numa faixa mais larga. A ilustração da academia (`GymView`) segue com os tons quentes de antes, de propósito (é desenho de cena, não interface).
+
+**Como continuar.** Próxima versão com `version/code` 100 ou mais; `Portraits.VERSION` continua 32 (o retrato não mudou: a ficha reaproveita o boneco da pesagem, que não fica guardado).
+
 ## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): interface mais perto do site do UFC
 
 **Pedido do dono** (10/12): "Better ui, ux, usability e interface mais proxima do site do UFC https://www.ufc.com.br/" e, depois, "Usar no max". Branch `claude/project-thread-waz28h`, sobre a `main` 9eb60df (PR 98, 1.66.0/97). Do site veio só o jeito: cabeçalho preto, contraste alto, títulos comprimidos em maiúsculas, vermelho só no que importa, página de atleta e ranking com o campeão em destaque. Nada de logo, foto, letra ou arte copiada. Não testado em celular de verdade.

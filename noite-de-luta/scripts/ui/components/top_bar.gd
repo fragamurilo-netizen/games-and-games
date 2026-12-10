@@ -1,9 +1,10 @@
 class_name TopBar
 extends PanelContainer
 ## Barra superior: voltar, selo da equipe, título e saldo. Montada em código.
-## Desde a 1.67 é sempre preta, como o cabeçalho do site de uma liga grande: nos menus claros é
-## uma faixa preta (tema escuro e as cores ON_INK/INK_* de UIColors); nas telas de noite fica
-## transparente sobre o fundo da noite, como antes.
+## Desde a 1.67 é sempre preta, como o cabeçalho do site de uma liga grande: nos menus é uma faixa
+## preta (tema escuro e as cores ON_INK/INK_* de UIColors; desde a 1.68 também nos menus do modo
+## escuro, com um filete grafite embaixo); nas telas de noite fica transparente sobre o fundo da
+## noite, como antes.
 
 signal back_pressed
 signal mail_pressed
@@ -19,6 +20,9 @@ var _money_box: PanelContainer
 var _coin: TextureRect
 var _cash := 0.0
 var _cash_team := -1
+## Tela de noite à vista (luta, gala, abertura): a barra fica transparente sobre a arena. Nos menus,
+## claros ou escuros, ela é a faixa preta.
+var night := false
 
 const TITLE_MAX := 34
 const TITLE_MIN := 24
@@ -134,10 +138,10 @@ func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> 
 		_cash_team = -1
 
 
-## Faixa preta nos menus claros; transparente sobre a noite nas telas escuras. A cápsula do caixa,
-## a moeda e a bolinha do envelope acompanham.
+## Faixa preta nos menus (claros e escuros); transparente sobre a arena nas telas de noite. A
+## cápsula do caixa, a moeda e a bolinha do envelope acompanham.
 func _paint() -> void:
-	var menus := UIColors.light
+	var menus := not night
 	if menus:
 		var bar := StyleBoxFlat.new()
 		bar.bg_color = UIColors.INK
@@ -145,6 +149,10 @@ func _paint() -> void:
 		bar.content_margin_right = UITokens.GUTTER
 		bar.content_margin_top = 8
 		bar.content_margin_bottom = 8
+		if not UIColors.light:
+			# No modo escuro o papel também é quase preto: um filete grafite separa a barra.
+			bar.border_color = UIColors.INK_LINE
+			bar.border_width_bottom = 1
 		add_theme_stylebox_override(&"panel", bar)
 	else:
 		remove_theme_stylebox_override(&"panel")

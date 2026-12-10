@@ -22,6 +22,8 @@ func refresh() -> void:
 	var line_up := mine.duplicate()
 	line_up.sort_custom(func(a: Fighter, b: Fighter) -> bool: return float(DataDB.division(a.division).get("limit_kg", 70.0)) < float(DataDB.division(b.division).get("limit_kg", 70.0)))
 	var room := FighterStage.lineup(w, line_up.slice(0, 6))
+	# Nos menus, sem os cones de luz (no escuro eles viravam degradês no fundo).
+	room.cone = false
 	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
 	c.add_child(room)
 	c.add_child(RosterKit.view_switch(func(): refresh()))

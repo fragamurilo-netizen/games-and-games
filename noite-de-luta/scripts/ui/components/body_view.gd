@@ -25,6 +25,15 @@ var kit_cut := 0
 var kit_stripe := true
 var kit_band := false
 
+## Campeão (topo da ficha): o cinturão afivelado na cintura, como nas fotos oficiais de quem tem o
+## título. `belt_logo` é a marca gravada na placa (null: a estrela com a pedra `belt_gem`).
+var belt := false:
+	set(v):
+		belt = v
+		queue_redraw()
+var belt_logo: Texture2D = null
+var belt_gem := Color("#C8102E")
+
 ## Verdadeiro (o padrão: editor de visual e folhas de teste): a cabeça é refeita na hora a cada
 ## mudança. Falso (a ficha do lutador, por `FightKit.body`): a cabeça é montada em outra thread e
 ## aparece quando fica pronta, para a tela abrir sem esperar por ela.
@@ -244,6 +253,8 @@ func _draw() -> void:
 		if Wardrobe.outfit(look) not in [5,6]:
 			_shorts(cx, y_waist+U*0.10, y_crotch, y_short, hip_w, leg_x, thigh, U)
 	_clothes(cx, rows, ys, y_hip, y_ankle, arm_w, arm_joints, leg_cl, leg_wd, U, leg_shapes)
+	if belt:
+		_waist_belt(cx, y_waist + U * (0.07 if fem else 0.12), maxf(waist_w, hip_w * 0.94), U)
 	# Pescoço por cima dos ombros, até o queixo
 	var neck := PackedVector2Array()
 	var ncols := PackedColorArray()
@@ -288,6 +299,17 @@ func _draw() -> void:
 		if pv.face_seed != face_seed or pv.eth != eth or pv.age != age or pv.look != look:
 			pv.set_face(face_seed, eth, age, look)
 		pv.queue_redraw()
+
+
+## O cinturão de frente, na cintura: a tira dá a volta no corpo (afina nas pontas, que fogem para
+## trás), as duas placas laterais e a placa grande no meio, com a marca.
+func _waist_belt(cx: float, y: float, hw: float, U: float) -> void:
+	var s := U * 2.2
+	for sx: float in [-1.0, 1.0]:
+		ChampBelt.draw_strap(self, Vector2(cx, y), Vector2(cx + sx * hw * 1.03, y + U * 0.02), U * 0.12, s)
+	for sx: float in [-1.0, 1.0]:
+		ChampBelt.draw_side_plate(self, Vector2(cx + sx * hw * 0.68, y + U * 0.01), U * 0.1, 0.0)
+	ChampBelt.draw_plate(self, Vector2(cx, y), U * 0.29, 0.0, belt_logo, belt_gem)
 
 
 static func _head_view(back: bool) -> PortraitView:
