@@ -2142,7 +2142,10 @@ func _skin_torso_col(p: Vector2) -> Color:
 	# Trapézio
 	lum += 0.05 * _g2((absf(x) - _nwt * 1.5) / (s * 0.05), (y - _ynb - s * 0.02) / (s * 0.02), 1.0, 1.0)
 	# Esternocleidomastoide
-	var ms := 0.095 * (1.0 - fat * 0.7)
+	# 1.58: músculo mais marcado (era 0,095): o pescoço de lutador é um "V" de dois cordões que
+	# descem da orelha até a fúrcula, com a garganta funda entre eles
+	var ms := 0.14 * (1.0 - fat * 0.7)
+	lum -= 0.05 * (1.0 - fat) * _g2(x / (s * 0.035), (y - (_ynotch - s * 0.04)) / (s * 0.05), 1.0, 1.0)
 	for sx: float in [-1.0, 1.0]:
 		var a := Vector2(_hc.x + sx * _nwt * 0.92, _chin_y - s * 0.03)
 		var b := Vector2(_hc.x + sx * _nwt * 0.16, _ynotch - s * 0.004)
@@ -3007,10 +3010,10 @@ func _clavicles() -> void:
 		_strip(hol, top, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var ty := _torso_top_y(absf(p.x - _hc.x))
 			var inside := smoothstep(ty + s * 0.008, ty + s * 0.035, p.y)
-			return Color(darkc, 0.2 * k * inside * sin(PI * w) * smoothstep(0.15, 0.4, t) * (1.0 - smoothstep(0.6, 0.9, t))))
+			return Color(darkc, 0.3 * k * inside * sin(PI * w) * smoothstep(0.15, 0.4, t) * (1.0 - smoothstep(0.6, 0.9, t))))
 		_strip(top, mid, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var inside := smoothstep(_torso_top_y(absf(p.x - _hc.x)) + s * 0.008, _torso_top_y(absf(p.x - _hc.x)) + s * 0.035, p.y)
-			return Color(lightc, inside * 0.2 * k * lit * sin(PI * w) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t))))
+			return Color(lightc, inside * 0.28 * k * lit * sin(PI * w) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t))))
 		_strip(mid, bot, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var inside := smoothstep(_torso_top_y(absf(p.x - _hc.x)) + s * 0.008, _torso_top_y(absf(p.x - _hc.x)) + s * 0.035, p.y)
 			return Color(darkc, inside * 0.14 * k * sin(PI * w) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.2, 0.5, t))))
@@ -3073,6 +3076,11 @@ func _bare_col(p: Vector2) -> Color:
 	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
 	# Alto do trapézio e do peitoral pegam a luz
 	lum += 0.13 * trap * mus
+	# 1.58: o vinco onde o trapézio encontra o pescoço (a sombra do lado do pescoço desce até o ombro)
+	lum -= 0.1 * defn * _g(ax - _nwt * 1.05, s * 0.018) * (1.0 - smoothstep(_ynb - s * 0.03, _ynb + s * 0.06, y))
+	# 1.58: a bola do deltoide pega a luz em cima e faz sombra embaixo, separando o ombro do braço
+	lum += 0.08 * defn * _g2(ax - _sw * 0.88, y - (_ysp + s * 0.01), _sw * 0.11, s * 0.04)
+	lum -= 0.08 * defn * _g2(ax - _sw * 0.92, y - (_ysp + s * 0.14), _sw * 0.12, s * 0.035)
 	if not fem:
 		lum += 0.09 * defn * _g2(absf(x) - _sw * 0.36, y - (_ynotch + s * 0.09), _sw * 0.22, s * 0.05)
 	# Sombra da cabeça e do queixo no colo
@@ -3114,7 +3122,8 @@ func _bare_col(p: Vector2) -> Color:
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
 	# Recorte dos corners nas laterais dos ombros e dos braços
-	col = _rim_add(col, sx, 0.72 * smoothstep(0.86, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
+	# (1.58: era 0,72: o contorno claro dos ombros parecia um brilho de vidro em volta do busto)
+	col = _rim_add(col, sx, 0.34 * smoothstep(0.9, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
 	return neck.lerp(col, w_body)
 
 

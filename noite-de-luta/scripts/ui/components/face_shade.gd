@@ -27,7 +27,7 @@ const SKULL_N := 2.35
 const WRAP := 0.26
 const KEY := Vector3(-0.4, -0.6, 0.7)
 const CAST := 0.68
-const AMB := 0.25
+const AMB := 0.27
 ## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
 const FACE_RELIEF := 1.3
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
