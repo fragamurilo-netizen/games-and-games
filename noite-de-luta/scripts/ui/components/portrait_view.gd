@@ -821,7 +821,7 @@ func _layer_front() -> void:
 		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
 		var brng := RandomNumberGenerator.new()
 		brng.seed = face_seed + 7177
-		_brow_k = 0.2 if bool(f.get("fem", false)) else 0.5
+		_brow_k = 0.2 if bool(f.get("fem", false)) else 0.42 # 1.63: era 0,5 (do commit 16b38779 da lhakn5: sobrancelha de pelo, não de tinta)
 		_brows(brng)
 		_brow_k = 1.0
 		# Os fios da barba vêm depois da luz: com o brilho da pele por cima, a barba virava uma
@@ -1908,11 +1908,13 @@ func _marks(rng: RandomNumberGenerator) -> void:
 				u = signf(u) * rng.randf_range(0.45, 0.75)
 			var p := _px(u, v)
 			var r := maxf(0.5, _s * rng.randf_range(0.003, 0.006))
+			# 1.63 (do commit 16b38779 da lhakn5): marca macia no tom da pele; o ponto vermelho vivo parecia
+			# tinta, sobretudo na pele escura, onde a marca de acne é mais escura que a pele e não vermelha
+			var red := _skin.lerp(Color(0.62, 0.24, 0.2), 0.45).darkened(0.1) if _skin.get_luminance() > 0.45 else _skin.darkened(0.28).lerp(Color(0.3, 0.12, 0.08), 0.2)
 			if rng.randf() < 0.5:
-				_r_circle(p, r, Color(0.7, 0.25, 0.2, rng.randf_range(0.12, 0.25)))
+				_soft_spot(p, r * 1.3, r * 1.3, Color(red, rng.randf_range(0.14, 0.26)))
 			else:
-				_r_circle(p, r, Color(_skin.darkened(0.25), 0.25))
-				_r_circle(p + Vector2(-r * 0.3, -r * 0.3), r * 0.5, Color(_skin.lightened(0.2), 0.2))
+				_soft_spot(p, r * 1.1, r * 1.1, Color(_skin.darkened(0.25), 0.22))
 	# Papada
 	var fat: float = f["fat"]
 	if fat > 0.62:
@@ -2140,14 +2142,17 @@ func _skin_torso_col(p: Vector2) -> Color:
 	var lum: float
 	if y < _ynb:
 		var dx := x / _nwt
-		lum = 0.9 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx)) # 1.41.0: pescoço na luz do rosto
+		# 1.63 (do commit 16b38779 da lhakn5): o pescoço fica atrás e embaixo do rosto, mais baixo que a
+		# frente do rosto (claro como a testa, ele fazia o rosto parecer uma máscara colada nele)
+		lum = 0.82 - 0.1 * dx - 0.2 * smoothstep(0.55, 1.05, absf(dx)) + 0.06 * smoothstep(_chin_y, _ynb, y)
 	else:
 		var dx := x / _sw
 		lum = 0.9 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
 	# Sombra do queixo e da mandíbula sobre o pescoço
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
 	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
-	lum -= 0.34 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.03, y))
+	lum -= 0.3 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.05, y))
+	lum -= 0.08 * (1.0 - smoothstep(sh_y, _ynotch, y))
 	lum -= 0.06 * (1.0 - smoothstep(_chin_y, _ynb, y)) * smoothstep(0.3, 1.0, absf(x) / _nwt)
 	# Trapézio
 	lum += 0.05 * _g2((absf(x) - _nwt * 1.5) / (s * 0.05), (y - _ynb - s * 0.02) / (s * 0.02), 1.0, 1.0)
@@ -3364,7 +3369,11 @@ func _ears() -> void:
 		var em := _radial(ec, pts, _rings(5 if _s >= 140.0 else 3), func(p: Vector2, t: float, _i: int) -> Color:
 			var d := (p - ec).rotated(-rotation) / Vector2(ew, eh)
 			# Com a luz por malha o rosto vira para a sombra na borda: a orelha, mais atrás, acompanha
-			var lum := (0.7 if _ml and _s >= 50.0 else 0.8) + 0.1 * lit
+			# 1.63 (do commit 16b38779 da lhakn5): um pouco mais baixa e escurecendo junto da cabeça (a
+			# orelha clara e chapada ao lado da borda do rosto era metade da "cara de máscara")
+			var lum := (0.58 if _ml and _s >= 50.0 else 0.8) + (0.08 if _ml and _s >= 50.0 else 0.1) * lit
+			if _ml and _s >= 50.0:
+				lum -= 0.12 * smoothstep(0.15, -0.75, d.x * sx)
 			lum -= 0.22 * _g2(d.x + sx * 0.15, d.y + 0.05, 0.4, 0.45)
 			lum += 0.1 * smoothstep(0.6, 0.95, t) * (1.0 if d.y < 0.3 else 0.3)
 			# Orelha de lutador: cartilagem inchada, com caroços e sombras
@@ -3512,7 +3521,7 @@ func _eyes() -> void:
 		var sc_base := Color("#D3C8B8").lerp(_skin, 0.23 + 0.2 * sc_dark + (0.08 if _s < 140.0 else 0.0)).lightened(0.07 * _soft)
 		var sc_pink := Color(0.86, 0.62, 0.58)
 		_radial(ecen, sclera, 2 if _s < 90.0 else 3, func(p: Vector2, t: float, _i: int) -> Color:
-			var lum := 0.97 - 0.32 * t * t - (0.36 if p.y < cy else 0.06) * t
+			var lum := 0.92 - 0.3 * t * t - (0.36 if p.y < cy else 0.08) * t # 1.63: era 0,97 (olhar arregalado de boneco)
 			# 1.53: os cantos do branco do olho são rosados (vasos e a carúncula), não cinza
 			var tx := (p.x - cx) / ew * sx
 			var pink := 0.3 * smoothstep(0.5, 1.0, absf(tx)) * (1.0 if tx < 0.0 else 0.6)
@@ -3633,14 +3642,14 @@ func _eyes() -> void:
 			# 1.53: linha dos cílios que afina no canto de dentro e engrossa no terço de fora, macia
 			# por cima (as duas linhas pretas grossas de antes pareciam delineador), e uma franja de
 			# cílios finos e curtos (os 3 a 5 riscos grossos pareciam espinhos)
-			var thk_m := lw * (0.8 + 0.4 * lash_k)
+			var thk_m := lw * (0.62 + 0.35 * lash_k) # 1.63: era 0,8 (lia como delineador)
 			var ltop_m := PackedVector2Array()
 			for i in upper.size():
 				var t := float(i) / 14.0
 				ltop_m.append(upper[i] + Vector2(0, -thk_m * (0.2 + 0.8 * smoothstep(0.05, 0.7, t)) * (1.0 - 0.3 * smoothstep(0.88, 1.0, t))))
 			_strip(upper, ltop_m, 2, func(_p: Vector2, t: float, w: float) -> Color:
-				return Color(lash, (0.66 + 0.2 * lash_k) * smoothstep(0.0, 0.12, t) * (1.0 - 0.6 * w * w)))
-			_r_polyline(upper, Color(lash, 0.4 + 0.15 * lash_k), lw * 0.5, true)
+				return Color(lash, (0.58 + 0.2 * lash_k) * smoothstep(0.0, 0.12, t) * (1.0 - 0.6 * w * w)))
+			_r_polyline(upper, Color(lash, 0.32 + 0.15 * lash_k), lw * 0.5, true)
 			if _s >= 84.0:
 				var lr3 := RandomNumberGenerator.new()
 				lr3.seed = int(f["texture_seed"]) + 223 + int(sx > 0.0)
@@ -3694,7 +3703,7 @@ func _eyes() -> void:
 			var off := eh * ((0.38 if hooded else 0.62) + 0.18 * crease2) * (1.0 - lid * 0.4)
 			for p in upper.slice(2, 13):
 				crease.append(p + Vector2(0, -off))
-			var cc := Color(_skin.darkened(0.4), 0.38 + 0.22 * crease2)
+			var cc := Color(_skin.darkened(0.4), (0.38 + 0.22 * crease2) * (0.62 if _ml and _s >= 50.0 else 1.0)) # 1.63: com a luz por malha o relevo já afunda a dobra
 			if _s >= 140.0:
 				# De perto a dobra é uma sombra macia que some nas pontas, com um vinco fino no meio
 				_fade_line(crease, Color(cc, cc.a * 0.3), lw * 2.4)
@@ -3732,7 +3741,7 @@ func _eyes_finish() -> void:
 		var iris: Color = e["iris"]
 		_radial(cen, sclera, 4 if _s >= 140.0 else 3, func(p: Vector2, t: float, _i: int) -> Color:
 			# Só o branco: a íris e a pupila ficam como estão
-			return Color(1.0, 0.98, 0.96, (0.14 + 0.08 * _soft) * _sclera_lift * (1.0 - t * t) * smoothstep(ir * 0.92, ir * 1.2, p.distance_to(ic))))
+			return Color(1.0, 0.98, 0.96, (0.1 + 0.08 * _soft) * _sclera_lift * (1.0 - t * t) * smoothstep(ir * 0.92, ir * 1.2, p.distance_to(ic))))
 		if _s >= 90.0:
 			var glow := Color.from_hsv(iris.h, minf(iris.s * 1.25 + 0.05, 0.8), minf(1.0, iris.v * 1.35 + 0.08))
 			# Recortado no olho aberto: fora dele a mancha virava uma pinta na pálpebra de baixo
@@ -3751,7 +3760,7 @@ func _eyes_finish() -> void:
 			_r_circle(gc, maxf(0.45, ir * 0.12), Color(1.0, 0.99, 0.96, 0.8))
 		if not bool(e["fem"]):
 			# Linha dos cílios de cima: firme de novo depois da sombra (fina: grossa virava delineador)
-			_r_polyline(e["upper"], Color(0.1, 0.07, 0.06, 0.3), lw * 0.6, true)
+			_r_polyline(e["upper"], Color(0.1, 0.07, 0.06, 0.24), lw * 0.55, true)
 
 
 ## Íris com cor de gente: amarelos e oliva muito vivos (que davam cara de réptil) puxam para um
@@ -3776,7 +3785,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		col = Color("#2E2018")
 	col.g = minf(col.g, col.r * 0.84)
 	col.b = maxf(col.b, col.r * 0.5)
-	col = col.lerp(_skin, 0.12)
+	col = col.lerp(_skin, 0.18) # 1.63: era 0,12 (pelo sobre pele, não tinta; preta e chapada lia como sobrancelha pintada)
 	var ew := _fw * float(f["eye_w"])
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)
 	var th := _fw * (float(f["brow_t"]) if bool(f.get("fem", false)) else maxf(float(f["brow_t"]), 0.06)) * (1.08 if bool(f.get("fem", false)) else 1.8)
@@ -4042,7 +4051,7 @@ func _mouth() -> void:
 	var red := Color("#B0564E") # 1.53: mais quente (o de antes, com o rosa, dava boca lilás)
 	var rr := sk.get_luminance() / maxf(0.05, red.get_luminance())
 	# Homens: lábio mais perto do tom da pele (rosa vivo em homem parece batom)
-	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), (0.5 if bool(f.get("fem", false)) else 0.42) - darkness * 0.12).darkened(0.06 + darkness * 0.06)
+	var lip := sk.lerp(Color(minf(1.0, red.r * rr), minf(1.0, red.g * rr), minf(1.0, red.b * rr)), (0.5 if bool(f.get("fem", false)) else 0.3) - darkness * 0.1).darkened(0.06 + darkness * 0.06) # 1.63: homens 0,3 (0,42 lia como boca pintada)
 	var lip_up := lip.darkened((0.1 if bool(f.get("fem", false)) else 0.18) + darkness * 0.08)
 	# Em pele escura o lábio de baixo puxa para o rosado, mas no mesmo brilho do lábio (clarear
 	# demais parece boca aberta)
@@ -4128,7 +4137,7 @@ func _mouth() -> void:
 		# A borda de baixo do lábio se perde na pele (a borda dura deixava a boca colada no rosto)
 		return Color(base.lerp(sk, 0.3 * smoothstep(0.6, 1.0, w)), 1.0 - 0.55 * smoothstep(0.7, 1.0, w)))
 	# Brilho do lábio de baixo: mancha macia (a elipse chapada parecia dente de perto)
-	var gloss := Color(1, 1, 1, 0.07 + darkness * 0.03 + 0.07 * pout * (1.0 - _soft) + 0.05 * lip_gloss)
+	var gloss := Color(1, 1, 1, (0.07 if bool(f.get("fem", false)) else 0.045) + darkness * 0.03 + 0.07 * pout * (1.0 - _soft) + 0.05 * lip_gloss)
 	var gc := Vector2(_hc.x - mw * 0.14, mouth_y + ll * 0.48 + gap)
 	if _s >= 90.0:
 		_soft_spot(gc, mw * (0.3 + 0.1 * pout), ll * (0.24 + 0.07 * pout), Color(gloss, gloss.a * (1.5 - 0.7 * _soft)))
@@ -4256,7 +4265,7 @@ func _mouth_finish() -> void:
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	var tint := Color("#A8483F").lerp(Color("#7A3B3A"), darkness)
 	var ul := clampf(_fh * float(f["lip_u"]) * 1.55, _fh * 0.055, _fh * 0.09)
-	var k := (0.2 if fem else 0.2) - 0.06 * darkness
+	var k := (0.2 if fem else 0.14) - 0.06 * darkness # 1.63: homens 0,14 (lábio rosado demais lia como boca pintada)
 	var up := PackedVector2Array()
 	for i in 15:
 		var t := float(i) / 14.0

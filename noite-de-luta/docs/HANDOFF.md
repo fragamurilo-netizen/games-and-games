@@ -1,8 +1,11 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 69 de 10/12/2026 — Noite de Luta 1.60.0 (versionCode 91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração
+## Rodada 70 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
 
-**Pedido do dono** (10/12, thread "Melhorar bastante o Noite de Luta"): "Ampliar e melhorar ainda mais simulação, animações, luta 2d, bonecos 2d, golpes, contato, realismo das lutas, octógono, movimentação, replays, melhores momentos · Melhor ainda mais os retratos. corrigir cabelos, melhorar o realismo deles, rostos, variações, etnias. cabelos novos, barbas, melhores bustos, mais variações · Melhorar também o desenho do corpo e variar mais entre cada personagem · Melhores tatuagens · Melhores danos, sangue e realismo · Otimizar e corrigir bugs · Melhor geração de lutadores · Melhorar UI e UX". Depois: "Capriche muito mais ok?" e "Corpos de mulheres mais bonitos (alguma apenas, vai na linha dos corpos pq na vida real tem algumas que são muito bonitas, então acontece)". Branch `claude/project-thread-fnjukf`, por cima da 1.59.0 (`cbowjz` e241ca2b, rodada 68). Não inclui o mundo fora do octógono (1.56.0), os estilos de luta (1.61.0, branch `igqenv`) nem as competições (branch `hh0ogd`), que seguem em paralelo.
+**Número e junção.** Esta frente reservou 1.60.0/91, mas a 1.61.0/92 (estilos de luta, branch `igqenv`, PR 114) e a 1.62.0/93 (competições e transmissão, branch `hh0ogd`, PR 116) chegaram antes à pasta do projeto. Como o Android não instala código menor por cima de maior, e para o dono não ter três APKs que se excluem, a entrega saiu como **1.63.0/94** com as três juntas: `fnjukf` = 1.59.0 (`cbowjz` e241ca2b) + esta frente + `igqenv` 4bb7800 + `hh0ogd` 91a6215. O código juntou sozinho (as três threads tinham combinado quem mexia em quê no `fight_stage_2d.gd` e no `rig2d.gd`); conflito só em versão, HANDOFF e `tests/mundo_26sem.txt` (regravado: `bc59171bd9e9f331`). O mundo fora do octógono (1.56.0, branch `s0jsu3`) continua de fora.
+
+
+**Pedido do dono** (10/12, thread "Melhorar bastante o Noite de Luta"): "Ampliar e melhorar ainda mais simulação, animações, luta 2d, bonecos 2d, golpes, contato, realismo das lutas, octógono, movimentação, replays, melhores momentos · Melhor ainda mais os retratos. corrigir cabelos, melhorar o realismo deles, rostos, variações, etnias. cabelos novos, barbas, melhores bustos, mais variações · Melhorar também o desenho do corpo e variar mais entre cada personagem · Melhores tatuagens · Melhores danos, sangue e realismo · Otimizar e corrigir bugs · Melhor geração de lutadores · Melhorar UI e UX". Depois: "Capriche muito mais ok?" e "Corpos de mulheres mais bonitos (alguma apenas, vai na linha dos corpos pq na vida real tem algumas que são muito bonitas, então acontece)". Branch `claude/project-thread-fnjukf`, por cima da 1.59.0 (`cbowjz` e241ca2b, rodada 68).
 
 **Luta 2D** (`scripts/ui/fight2d/fight_stage_2d.gd`)
 - **Melhores momentos antes da decisão.** O melhor lance de cada round fica guardado (`_keep_best`, na virada do round e na decisão) e, quando a luta vai para os juízes, passa um pacote com até três (`_play_reel`): cada um em câmera lenta, com o rótulo "MELHORES MOMENTOS · ROUND N", e o maior deles de novo do outro lado do octógono. Não passa na velocidade rápida, com movimento reduzido nem com a transmissão desligada.
@@ -15,12 +18,13 @@
 
 **Tatuagens** (`scripts/generation/ink_art.gd`): seis desenhos novos (adaga, âncora, cobra, sol, geométrica, teia), com peso por região do corpo em `MOTIF_W`. Folha: `tools/ink_motifs_sheet.gd`.
 
-**Retratos** (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`; `Portraits.VERSION` 31)
+**Retratos** (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`, `photo_grade.gdshader`; `Portraits.VERSION` 32)
 - Nariz e boca ganham uma passada depois da luz (`_nose_finish`, `_mouth_finish`): narinas, asa, dorso, ponta, tom e linha dos lábios. Antes a luz esculpida lavava o desenho e sobrava um rosto liso.
 - Sobrancelha com corpo (mais grossa nos homens, cor que acompanha a pele, loiro que não some), olho um pouco maior, esclera menos branca em pele escura.
 - Rosto de adulto: limites de proporção em `_population_tails` (olho pequeno demais, queixo curto, sobrancelhas afastadas), mandíbula e bochecha menos cheias.
 - **Fim da cabeça-coluna**: o pescoço dos homens agora cabe dentro da mandíbula desenhada (`_neck_jaw`, teto de `_neck_cap` em 1,06) e a parte de baixo do rosto não passa das maçãs (`_hw`). Antes o pescoço chegava a 16% mais largo que a mandíbula.
 - Busto com ombro de atleta e peitoral, franja lateral mais larga, faixa de cabelo fina.
+- **Do commit 16b38779 da branch `lhakn5`** ("sem cara de máscara e de palhaço", que ficou fora da 1.59.0 porque inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura), entrou o que não depende da luz nova dele: a revelação de foto sem o fio claro em volta do rosto e dos ombros (`photo_grade.gdshader`, média pesada pelo alfa e realce só da textura fina), pescoço mais baixo que o rosto e sombra do queixo mais macia, orelha mais baixa junto da cabeça, marcas de pele no tom da pele, branco do olho e cílios mais discretos, dobra da pálpebra mais leve, sobrancelha menos preta e lábio dos homens menos rosado (0,3 na base e 0,14 na passada depois da luz). Ficaram de fora as mudanças do `face_shade.gd` (cabeça mais redonda na luz, `FaceShade.lit`, borda do rosto refeita na cor iluminada, poros na cor iluminada) e o ajuste de tom do rosto que depende delas. `Portraits.VERSION` 32.
 
 **Corpos**: algumas lutadoras nascem esculturais (`_apply_glam`, sorteio próprio `hash([seed, "escultural"])`: 13%, ou 34% com beleza alta; cintura, quadril e busto dentro da linha do projeto, atleta adulta de top e short). O editor de visual continua mandando.
 
@@ -28,26 +32,29 @@
 - **Bug**: o invicto que ganhava uma derrota no começo da carreira ficava com a série maior que as vitórias ("15-1 com 16 seguidas"). A série agora começa depois dessa derrota.
 - **Prodígio só com talento**: o peso do caminho "prodígio" segue o nível e o teto (antes saía veterano de 32 anos e cartel 4-8 como prodígio). Save antigo sem caminho continua com o mesmo texto (`by_talent` falso em `Trajetoria.of`).
 - **Mais apelidos**, como no UFC: 78% no top 15 (era 61%), 64% do 16º ao 50º (era 38%), 51% no resto (era 28%). A cultura continua pesando (`nick_rate`).
-- Isso muda o mundo gerado: `tests/mundo_26sem.txt` regravado (`bf1d89cb430a86f0`).
+- Isso muda o mundo gerado: `tests/mundo_26sem.txt` regravado (com a 1.61.0 junto: `bc59171bd9e9f331`).
 
 **Achado para o passe final de otimização e correção** (não consertado aqui): o caixa do presidente no `decade_gate` depende muito da semente. Nesta versão a semente 2027 fecha o ano 10 com -US$ 20,9 milhões (portão reprova) e a semente 7 passa (US$ 4,3 milhões). Na 1.59.0, sem nenhuma mudança minha, é o contrário: a 2027 passa (US$ 66,6 milhões) e a semente 7 fica negativa no ano 8 (-US$ 12,4 milhões). O presidente da sonda só marca as lutas de cinturão e só cobre a liga rival com caixa de sobra, então o problema é do equilíbrio (receita da organização contra a liga rival quando ela passa de 55 de prestígio e leva as estrelas), não da sonda nem da geração. O portão do empresário passa (US$ 4,6 milhões, reputação 100).
 
-**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui)
-- `check_scripts`: 348 scripts, 0 erros.
-- `fight_soak --n=60`: 720 lutas sem erro (KO 25,6%, TKO 8,8%, finalização 15,6%, decisão 48,6%).
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui com as três frentes juntas)
+- `check_scripts`: 356 scripts, 0 erros.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3%).
 - `feet_scan`: 21.552 quadros, 0 ruins. `fight_consistency`: 144 pares idênticos.
 - `world_sim --weeks=52` como empresário e como presidente: sem erro.
 - Saves da 1.23.1 e da 1.38.0, nos dois papéis: abrem.
-- Espaços de carreira, cenários, plano, troca de papel e liga rival: VERIFICACAO_TESTES
-- Impressão do mundo: igual à referência nova.
-- `gen_probe`: top 15 com 31,8 anos, 21 lutas, 80% de vitórias; alturas, envergaduras e métodos por categoria como na 1.59.0.
-- `decade_gate`: empresário passa; presidente reprova na semente 2027 pelo caixa (ver o achado acima).
-- Quadro da luta (`broadcast_perf_runner`, 390x844, llvmpipe): 52,7 ms e 187 chamadas de desenho, igual à 1.59.0 (54,6 ms, 193).
+- Espaços de carreira, cenários e plano: passam.
+- **Troca de papel** (`swap_test`): passava em cada branch sozinha e falhou na junção porque, neste mundo, um dos três livres de maior nível que o teste contrata tem 36 anos e se aposentou nas dez semanas do teste (`RoleSwap.formed` só segue quem está na ativa). A conta do teste agora deixa o aposentado de fora; o jogo não mudou. Passa.
+- **Liga rival** (`rival_test`): **1 falha de 27**. O teste pede 4 noites da rival com lutas em 26 semanas e este mundo deu 3 (cada branch sozinha dá 4, em cima da régua). O resto passa (contratar, cobrir, deixar ir, save, fechar, a próxima). Não mexi na régua nem no jogo: fica para o passe final.
+- Impressão do mundo: igual à referência nova (`bc59171bd9e9f331`).
+- `gen_probe` (antes da junção): top 15 com 31,8 anos, 21 lutas, 80% de vitórias; alturas, envergaduras e métodos por categoria como na 1.59.0.
+- `decade_gate` com tudo junto: empresário passa. **Presidente reprova por 0,1 ponto**: o nível médio do top 5 sai de 83,8 no ano 1 para 80,7 no ano 10 (a régua é 3 pontos; na 1.59.0 era 83,9 para 81,4). O caixa fecha em US$ 60 milhões. O top 5 inicial nasce mais forte do que o mundo sustenta, em todas as sementes que rodei (ver também o achado do caixa acima, medido antes da junção).
+- Jogo de verdade (`design_shots`, 23 telas, uma luta até o fim): sem erro de script. As ferramentas que carregam o `FightStage2D` sem os autoloads (`fight_strip`) mostram "Nonexistent function 'title_font'" dos gráficos de TV da 1.62.0; é do carregamento da ferramenta, não do jogo.
+- Quadro da luta (`broadcast_perf_runner`, 390x844, llvmpipe, antes da junção): 52,7 ms e 187 chamadas de desenho, igual à 1.59.0 (54,6 ms, 193).
 - Montagem do retrato (220 lógicos, llvmpipe): 830 ms, contra 772 ms antes das passadas de nariz e boca; fica no cache em disco.
-- APK: VERIFICACAO_APK
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.63.0 e código 94 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.63.0.apk`. Imagens em `imagens/1.63.0/`.
 - Não testado em celular de verdade.
 
-**Como continuar.** Próxima versão com `version/code` 92 ou mais (a 1.61.0/92 é dos estilos de luta) e `Portraits.VERSION` 32 ou mais se o retrato mudar. Pontos fracos que ficaram nos retratos: dreads e tranças ainda saem como fitas retas, a pele tem textura de couro de perto, algumas barbas ficam pontilhadas, e alguns rostos jovens ainda são redondos demais. O botão para rever os melhores momentos na tela de resultado não foi feito (o anúncio do vencedor é da thread das competições). Texto novo só em português ("MELHORES MOMENTOS").
+**Como continuar.** Partir desta branch (`fnjukf`), que é a mais completa. Próxima versão com `version/code` 95 ou mais e `Portraits.VERSION` 33 ou mais se o retrato mudar. Pontos fracos que ficaram nos retratos: dreads e tranças ainda saem como fitas retas, a pele tem textura de couro de perto, algumas barbas ficam pontilhadas, e alguns rostos jovens ainda são redondos demais. O botão para rever os melhores momentos na tela de resultado não foi feito (o anúncio do vencedor é da thread das competições). Texto novo só em português ("MELHORES MOMENTOS").
 ## Rodada 69 de 10/12/2026 — Noite de Luta 1.62.0 (versionCode 93): identidade de cada competição, transmissão de toda liga e o que faltava do UFC
 
 **Pedido do dono** (10/12): "Identidade visual mais caprichada para todas competições e mais capricho nas competições fora o UFC... adicione mais coisas que o.ufc tem e ainda não colocamos também!" e "E tornar o fight day experiente e toda a transmissão do UFC ainda mais parecido com a vida real". Branch `claude/project-thread-hh0ogd`, feita sobre a `cbowjz` 1.59.0 (e241ca2b). 1.60.0/91 é da frente "Melhorar bastante o Noite de Luta" (branch fnjukf) e a 1.61.0/92 já estava na pasta do projeto, de outra frente; ao juntar, numerar acima de 93. Não mexe em motor, `rig2d`, câmera, cortes, `_draw_caption`, knockdown, sangue nem nos melhores momentos (combinado com a fnjukf). Não testado em celular de verdade.
