@@ -825,7 +825,7 @@ func _layer_front() -> void:
 				pa[i] = fcols[i].a * (1.0 - _beard_cover(face[1][i]))
 			_detail(lit_face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.08 + 0.04 * float(f["aging"]), pa)
 		# Borda antisserrilhada do rosto na cor iluminada (a barba por cima cobre a dela)
-		_rim(lit_face, head.size(), FaceShade.tv("litrim", 0.6))
+		_rim(lit_face, head.size(), 0.6)
 		_eyes_finish()
 		# 1.28.1: a luz clareava a sobrancelha escura até um cinza (parecia desenhada a lápis);
 		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
@@ -3133,8 +3133,10 @@ func _bare_col(p: Vector2) -> Color:
 	var col := _shade(_skin, lum * 1.02) # 1.41.0: era 0,92 (tronco mais apagado que o rosto); 1.53: 0,98
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
-	# Recorte dos corners nas laterais dos ombros e dos braços
-	col = _rim_add(col, sx, 0.72 * smoothstep(0.86, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
+	# Recorte dos corners nas laterais dos ombros e dos braços (1.56: faixa estreita e mais fraca, no
+	# tom da pele: larga e quase branca, era um brilho de contorno de adesivo em volta do busto)
+	var rim_a := 0.4 * smoothstep(0.94, 1.08, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5)
+	col = _rim_add(col, sx, rim_a).lerp(_shade(_skin, 1.15), 0.25 * rim_a)
 	return neck.lerp(col, w_body)
 
 
@@ -3910,6 +3912,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 func _nose() -> void:
 	var f := _f
 	var lw := maxf(0.55, _s * 0.0035)
+	var lit := _ml and _s >= 50.0
 	var dark := _skin.darkened(0.62)
 	var nostril: float = float(f.get("nostril", 1.0))
 	var nup: float = float(f.get("nose_up", 0.0))
@@ -3940,8 +3943,11 @@ func _nose() -> void:
 				d.y *= 1.0 - 0.35 * inner_k
 				d.y -= ry * 0.25 * inner_k
 				opening[i] = nc + d.rotated(sx * (0.22 + float(f.get("nostril_angle", 0.0))))
-			_fill(opening, Color(dark.darkened(0.1), 0.38 + 0.1 * septum))
-			_r_polyline(opening + PackedVector2Array([opening[0]]), Color(dark, 0.18), lw * 0.7, true)
+			# (1.56: com a luz por relevo, sem o contorno do furo: narina desenhada a traço parecia
+			# focinho de desenho; o relevo já faz a sombra em volta)
+			_fill(opening, Color(dark.darkened(0.1), (0.3 if lit else 0.38) + 0.1 * septum))
+			if not lit:
+				_r_polyline(opening + PackedVector2Array([opening[0]]), Color(dark, 0.18), lw * 0.7, true)
 			_soft_spot(nc + Vector2(sx * rx * 0.2, ry * 0.12), rx * 0.62, ry * 0.5, Color(dark.darkened(0.35), 0.5 + 0.1 * septum))
 		else:
 			_fill(_ellipse(nc, rx * 1.6, ry * 1.6, 12), Color(dark, 0.14))
@@ -3952,7 +3958,8 @@ func _nose() -> void:
 			var t := i/8.0
 			var u := sx*_NW*(0.76+0.16*flare+0.22*sin(PI*t))
 			crease.append(_pxn(u,_N-0.055+0.088*t))
-		_fade_line(crease,Color(_skin.darkened(0.42),0.3+0.07*pinch),lw*0.9)
+		# (1.56: com a luz por relevo o vinco da asa é sombra larga e leve, não um risco)
+		_fade_line(crease,Color(_skin.darkened(0.42),(0.13 if lit else 0.3)+0.07*pinch),lw*(1.8 if lit else 0.9))
 		if _s >= 140.0:
 			# Asa do nariz pega luz em cima da dobra (volume da cartilagem)
 			var wing_hl := PackedVector2Array()
@@ -3971,7 +3978,7 @@ func _nose() -> void:
 			var u := lerpf(_BW * 1.1, _NW * 0.75, t * t) + _BW * 0.2 * sin(PI * t)
 			u += _BW * 0.45 * bump * exp(-pow((t - 0.42) / 0.13, 2.0))
 			side.append(_pxn(u, lerpf(_E + 0.1, _N - 0.07, t)))
-	_fade_line(side, Color(_skin.darkened(0.45), 0.16 + 0.06 * bump), lw * 1.3)
+	_fade_line(side, Color(_skin.darkened(0.45), (0.07 if lit else 0.16) + 0.06 * bump), lw * 1.3)
 	var tip := PackedVector2Array()
 	var tw := _NW * 0.35 * (1.0 - 0.3 * pinch + 0.25 * bulb) * float(f.get("nose_tip_width", 1.0))
 	for i in 9:
@@ -4078,6 +4085,7 @@ func _mouth() -> void:
 				tcols.append(Color("#E6DED0").darkened(0.1 + 0.35 * q * q))
 			if not Geometry2D.triangulate_polygon(tpoly).is_empty():
 				_r_polygon(tpoly, tcols)
+	var lit_m := _ml and _s >= 50.0
 	# Faixas seguem a anatomia em vez de triangular um polígono inteiro: os
 	# triângulos grandes cruzavam o lábio e formavam placas planas de cor.
 	_strip(up, line, 3 if _s >= 140.0 else 1, func(_p: Vector2, t: float, w: float) -> Color:
@@ -4088,6 +4096,10 @@ func _mouth() -> void:
 		# (o lábio de baixo clareava demais e virava uma lente rosa colada no rosto)
 		var base := lip_lo.lightened(0.06 * volume).darkened(0.15 * (1.0 - w))
 		# A borda de baixo do lábio se perde na pele (a borda dura deixava a boca colada no rosto)
+		# (1.56: com a luz por relevo a borda de baixo some mais cedo na pele, que já tem a sombra do
+		# sulco embaixo do lábio: a borda firme deixava o lábio de baixo como uma lente colada)
+		if lit_m:
+			return Color(base.lerp(sk, 0.45 * smoothstep(0.35, 1.0, w)), 1.0 - 0.85 * smoothstep(0.45, 1.0, w))
 		return Color(base.lerp(sk, 0.3 * smoothstep(0.6, 1.0, w)), 1.0 - 0.55 * smoothstep(0.7, 1.0, w)))
 	# Brilho do lábio de baixo: mancha macia (a elipse chapada parecia dente de perto)
 	var gloss := Color(1, 1, 1, (0.07 if bool(f.get("fem", false)) else 0.045) + darkness * 0.03 + 0.07 * pout * (1.0 - _soft) + 0.05 * lip_gloss)
@@ -4121,22 +4133,29 @@ func _mouth() -> void:
 	var ol := PackedVector2Array(up)
 	# 1.53: borda de cima macia (meio tom entre o lábio e a pele) e um traço fino só no meio;
 	# a borda dura serrilhada parecia um adesivo de boca
-	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.55), lw * 1.3, true)
-	_fade_line(ol, Color(lip_up.darkened(0.1), 0.14 + 0.2 * lip_line), lw * 0.7)
+	# (1.56: com a luz por relevo a borda fica quase só na cor: o contorno marcado em volta da boca
+	# era o "adesivo" que ainda sobrava, a boca de boneco)
+	var lit := _ml and _s >= 50.0
+	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.22 if lit else 0.55), lw * 1.3, true)
+	_fade_line(ol, Color(lip_up.darkened(0.1), (0.06 if lit else 0.14) + 0.2 * lip_line), lw * 0.7)
 	if lip_line > 0.0:
 		# Contorno definido: a borda clara da pele logo acima do lábio de cima
 		var roll := PackedVector2Array()
 		for i in range(1, 14):
 			roll.append(up[i] + Vector2(0, -lw * 0.75))
-		_r_polyline(roll, Color(_skin.lightened(0.2), 0.28 * lip_line), lw * 0.7, true)
+		_r_polyline(roll, Color(_skin.lightened(0.2), (0.14 if lit else 0.28) * lip_line), lw * 0.7, true)
 	var olo := PackedVector2Array(lo)
-	_r_polyline(olo, Color(lip_lo.lerp(sk, 0.4), 0.1), lw * 0.8, true)
+	if not lit:
+		_r_polyline(olo, Color(lip_lo.lerp(sk, 0.4), 0.1), lw * 0.8, true)
 	_mouth_line = line if gap <= 0.5 else bot
 	_mouth_lo = lo
 	var lc := PackedColorArray()
 	for i in line.size():
 		var t := float(i) / 14.0
-		lc.append(Color("#3A1C1B", 0.42 + 0.4 * sin(PI * t)))
+		# (1.56: com a luz por relevo a linha é mais leve no meio e firme nos cantos, como a fenda
+		# entre os lábios numa foto; o traço escuro igual de ponta a ponta fazia a boca de fenda)
+		var q := sin(PI * t)
+		lc.append(Color("#3A1C1B", (0.3 + 0.3 * q - 0.12 * q * q * q * q) if lit else (0.42 + 0.4 * q)))
 	if gap <= 0.5:
 		_r_polyline_colors(line, lc, lw, true)
 	var cl: float = float(f.get("corner_lines", 0.0))

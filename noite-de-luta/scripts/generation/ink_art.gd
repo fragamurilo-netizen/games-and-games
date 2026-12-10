@@ -24,7 +24,7 @@ const MOTIF_W := {
 	"delt": {"tribal": 3.0, "mandala": 1.5, "rose": 1.5, "lion": 1.2, "skull": 1.0, "clock": 1.0, "barbed": 0.6, "star": 0.6, "compass": 0.8, "heart": 0.6},
 	"sleeve": {"tribal": 2.0, "waves": 2.0, "mandala": 1.0},
 	"pec": {"rose": 2.0, "clock": 1.5, "lion": 1.5, "skull": 1.0, "swallow": 1.2, "star": 0.8, "mandala": 1.0, "heart": 1.0, "script": 1.5, "compass": 0.8, "crown": 0.5},
-	"chest": {"wings": 2.0, "eagle": 1.5, "blackletter": 2.5, "script": 1.5},
+	"chest": {"wings": 2.0, "eagle": 1.5, "blackletter": 0.7, "script": 1.5}, # 1.56: letra gótica era 2,5 (lia como código de barras no peito)
 	"sternum": {"cross": 2.0, "mandala": 1.0, "rosary": 0.6, "compass": 0.5},
 	"clav": {"script": 3.0, "roman": 1.0},
 }

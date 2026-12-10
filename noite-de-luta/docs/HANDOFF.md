@@ -44,8 +44,8 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
     interpolava com o "fora" claro);
   - poros e granulado por cima da luz agora na cor iluminada (antes clareavam as sombras em
     pontinhos: pele de lixa só no rosto) e mais leves;
-  - cabeça mais redonda na luz (`_prof` 1,4, queda lateral 0,42, piso 0,34) com a luz principal em
-    (−0,38, −0,56, 0,74), enrolamento 0,22, sombra projetada 0,7 e relevo × 1,3; orelha mais baixa e
+  - piso da luz 0,34, sombra projetada 0,7 e relevo × 1,3 (o perfil e a direção da luz foram
+    refeitos depois, ver "meia cara escura em cunha" abaixo); orelha mais baixa e
     escurecendo junto da cabeça; pescoço mais baixo que a frente do rosto, com a sombra do queixo
     mais larga; o tom do rosto voltou para o do pescoço e do peito (o puxão amarelado de 1.53 ficou
     forte com a luz nova).
@@ -56,19 +56,32 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
 - Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`),
   com lutadores gerados de todas as nações do MMA. Serve para comparar antes e depois e para ver se
   cada população parece com gente de lá.
+- **Meia cara escura em cunha** (achada olhando a luz isolada, `FaceShade.debug = 1`): o perfil da
+  cabeça virava cada linha a partir da largura dela, e no queixo, que afina, as curvas de mesma
+  altura desciam em V; com a luz de lado, a bochecha do lado da sombra apagava inteira numa cunha do
+  nariz até a mandíbula. Agora a altura sai da distância até o contorno (`_round_dome`, faixa de
+  borda `DOME_R` = 0,6: frente larga e lisa, sem vinco no meio) e a luz principal é mais de frente
+  (−0,2; −0,5; 0,84), com base 0,3, principal 0,9, enrolamento 0,3 e queda lateral 0,25. Os ganchos
+  de teste (`FaceShade.tune`/`tv()`) saíram; os valores estão fixos no código.
+- Nariz e boca sem contorno a traço quando a luz por relevo está ligada (`_ml`): narina sem o
+  contorno do furo e mais leve, vinco da asa largo e leve, linha do lado do nariz mais fraca, borda
+  do lábio de cima quase só na cor, sem contorno no lábio de baixo, que some na pele antes da borda
+  (era uma lente colada), linha da boca mais leve no meio e firme nos cantos, friso claro do lábio de
+  cima mais fraco no relevo. Tatuagem de peito com letreiro gótico mais rara (parecia código de barras).
 
 **Falta (nesta ordem)**
-1. Fixar a luz e tirar os ganchos de teste `FaceShade.tune`/`tv()` (e o `litrim` no `PortraitView`).
-2. Bustos: brilho branco nas bordas dos ombros (`_rim_add` no `_bare_col`), tatuagem com cara de
-   tinta curada (preto azulado, macio) e letreiros grandes no peito, pescoço e trapézio.
-3. Populações e variação (`FaceGen`): proporções que fogem do real (nariz curto demais em parte dos
-   leste-asiáticos, filtro curto em parte dos africanos e latinos), nariz e lábios por população e
-   mais variação de formato dentro de cada uma.
-4. Revisão final olhando as folhas inteiras (homens, mulheres, bustos, miniaturas) até dizer "ok,
+1. Bustos: pescoço de lutador (largura perto da mandíbula), ombros e tatuagens de peito (o desenho
+   de asas em fileira lê como centopeia).
+2. ~~Fixar a luz~~ (feito). Populações e variação (`FaceGen`): o filtro (nariz até a borda do
+   lábio) chega a ficar negativo em parte dos rostos (medido: mínimo −0,03 da altura do rosto em
+   quase todas as populações) e os lábios cheios batem no teto do desenho (metade dos africanos no
+   teto de cima, 80% no de baixo); mais variação de formato dentro de cada população num sorteio
+   próprio que só aumenta o desvio de cada um (a pessoa continua parecida com ela mesma).
+3. Revisão final olhando as folhas inteiras (homens, mulheres, bustos, miniaturas) até dizer "ok,
    temos variação e parecem humanos" (pedido da dona: "você mesmo tem que olhar e dizer").
-5. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
+4. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
    verificações e PR.
-6. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
+5. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
 
 **Como continuar**
 - Folha por população (antes/depois):

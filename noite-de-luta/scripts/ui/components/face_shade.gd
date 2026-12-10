@@ -20,6 +20,9 @@ const BASE := 0.97
 ## mais plana que uma esfera e vira rápido nas laterais.
 const DEPTH := 1.1
 const PROFILE := 1.75
+## Largura da faixa da borda em que a cabeça vira para longe da câmera (1.56, `_round_dome`), em
+## meias larguras do rosto.
+const DOME_R := 0.6
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele).
 const WRAP := 0.32
@@ -29,9 +32,6 @@ const RELIEF := 1.22
 const PENUMBRA := 0.3
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
-static var tune := {}
-static func tv(k: String, d: float) -> float:
-	return float(tune.get(k, d))
 const CRANIAL := preload("res://assets/anatomy/cranial.json")
 
 var _surface := PackedFloat32Array()
@@ -57,8 +57,6 @@ var _mw := 0.0
 var _tipw := 1.0
 var _chin_len := 0.0
 var _bow := 0.6
-var _prof := PROFILE
-var _rimk := 1.0
 # Olho (1.56): meia largura, abertura de cima e de baixo (meias larguras do rosto) e o tipo de pálpebra
 var _ew := 0.2
 var _eup := 0.085
@@ -129,8 +127,6 @@ func _setup(pv: PortraitView) -> void:
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))
 	_bow = clampf(float(f.get("bow", 0.6)), 0.1, 1.2)
-	_prof = tv("prof", 1.4)
-	_rimk = tv("rim", 1.0)
 	_ew = maxf(0.08, pv._EW)
 	_eup = clampf(pv._eye_up_u, 0.03, 0.16)
 	_elo = clampf(pv._eye_lo_u, 0.02, 0.1)
@@ -219,6 +215,7 @@ static func _tab(t: PackedFloat32Array, x: float) -> float:
 # ---------------------------------------------------------------------------
 
 ## Perfil da cabeça: 1 na frente do rosto, 0 no contorno (a borda vira para longe da câmera).
+## (1.56: só diz o que está dentro da cabeça; a altura de verdade sai de `_round_dome`.)
 func _dome(u: float, v: float) -> float:
 	var au := absf(u)
 	var top := 0.0
@@ -229,14 +226,14 @@ func _dome(u: float, v: float) -> float:
 			var rx := _tab(_rx_tab, up)
 			var th := pow(pow(au / rx, SKULL_N) + pow(up, SKULL_N), 1.0 / SKULL_N)
 			if th < 1.0:
-				top = pow(1.0 - pow(th, _prof), 1.0 / _prof)
+				top = pow(1.0 - pow(th, PROFILE), 1.0 / PROFILE)
 	if v > -0.12:
 		var vv := maxf(v, 0.0) / (1.0 + _chin_len * smoothstep(0.7, 1.0, v))
 		if vv < 1.0:
 			var x := au / maxf(_tab(_hw_tab, vv), 0.001)
 			if x < 1.0:
 				# Na vertical o rosto é quase reto da testa à boca e o queixo vira para baixo
-				low = pow(1.0 - pow(x, _prof), 1.0 / _prof) * pow(1.0 - pow(vv, 4.0), 0.25)
+				low = pow(1.0 - pow(x, PROFILE), 1.0 / PROFILE) * pow(1.0 - pow(vv, 4.0), 0.25)
 	if v <= -0.12:
 		return top
 	if v >= 0.06:
@@ -358,18 +355,19 @@ func _nose(u: float, v: float) -> float:
 	var anu := absf(nu)
 	# Dorso: a projeção cresce da raiz (entre os olhos) até a ponta e cai embaixo dela
 	var t := clampf((v - (E - 0.08)) / ((N - 0.05) - (E - 0.08)), 0.0, 1.0)
-	var proj := (0.11 + 0.19 * k[3]) * pow(t, 0.85)
+	# (1.56: um pouco menos saliente; com o relevo × 1,3 o nariz alto virava uma quilha comprida)
+	var proj := (0.1 + 0.16 * k[3]) * pow(t, 0.85)
 	proj *= 1.0 - 0.45 * k[25] * (1.0 - t)
 	proj += (0.03 * k[2] + 0.045 * k[26]) * exp(-pow((t - 0.5) / 0.17, 2.0))
 	# Dorso, ponta e asas compartilham uma seção contínua. A largura abre gradualmente
 	# na cartilagem; não somamos três esferas com sulcos entre elas.
-	var w := lerpf(_BW*1.35,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
+	var w := lerpf(_BW*1.6,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
 	var under := 1.0-smoothstep(N-0.045,N+0.035,v)
 	var tip_shape := 1.0+0.12*k[22]*exp(-pow((v-(N-0.06))/0.07,2))
 	# 1.28.2: flanco do nariz mais gradual (com 2,4 a sombra do lado virava uma dobra de papel)
 	# 1.56: dorso de topo mais largo e lados mais firmes (o perfil em gota fazia um risco de luz fino
 	# descendo o nariz, o "nariz de massinha")
-	var h := proj*exp(-pow(absf(nu)/(w*1.18),2.3))*under*tip_shape
+	var h := proj*exp(-pow(absf(nu)/(w*1.18),2.1))*under*tip_shape
 	# 1.56: a ponta é um volume próprio (as cartilagens da ponta), um pouco acima da base, com o leve
 	# degrau logo acima dela: é ela que pega o ponto de luz e dá a "bolinha" de nariz de verdade
 	var tip_c := N - 0.052
@@ -415,14 +413,16 @@ func _lips(u: float, v: float) -> float:
 	var s := (v - top) / span
 	if v > top - 0.05:
 		h += 0.04 * tp * exp(-pow((s - 0.2) / 0.5, 2.0))
-		h += 0.007 * tp * exp(-pow((v - top) / 0.011, 2.0))
+		h += 0.004 * tp * exp(-pow((v - top) / 0.011, 2.0)) # (1.56: 0,007 fazia um friso claro, a boca de fenda)
 		# Tubérculo: o meio do lábio de cima um pouco mais cheio, logo acima da linha da boca
 		h += 0.006 * exp(-pow(tt / 0.2, 2.0) - pow((s - 0.72) / 0.22, 2.0))
 	# Lábio de baixo: sobe devagar da linha da boca e cai rápido na borda de baixo, onde a pele
 	# entra para o sulco do queixo (é essa borda que desenha o lábio de baixo numa foto)
 	var s2 := (v - M) / maxf(_ll, 0.01)
 	var lo_w := 0.42 if s2 < 0.48 else 0.32
-	h += (0.05 + 0.03 * pout) * tp * exp(-pow((s2 - 0.48) / lo_w, 2.0))
+	# (1.56: cheio no meio e fino nos cantos, como o lábio que contorna os dentes; com a mesma altura de
+	# ponta a ponta ele virava uma faixa clara reta)
+	h += (0.05 + 0.03 * pout) * pow(taper, 0.8) * exp(-pow((s2 - 0.48) / lo_w, 2.0))
 	# Linha da boca, cantos (e o nó de músculo logo para fora deles) e sulco mentolabial
 	h -= 0.02 * tp * exp(-pow((v - M) / 0.018, 2.0))
 	h -= 0.025 * _g2(au - mw * 1.02, v - M, 0.045, 0.04)
@@ -468,10 +468,12 @@ func _nasolabial(au: float, v: float) -> float:
 func _oil(u: float, v: float) -> float:
 	var nu := u - _ND * smoothstep(_E - 0.05, _N, v)
 	var o := 0.0
-	o += 0.85 * _g2(u + 0.12, v + 0.5, 0.36, 0.22)
-	o += 1.0 * _g2(nu + 0.02, v - (_E + _N) * 0.55, _BW * 1.5, (_N - _E) * 0.45)
+	# (1.56: testa, dorso e maçãs mais secos: com o plano da frente largo, o brilho virava pele de
+	# plástico; o ponto de luz da ponta do nariz fica)
+	o += 0.6 * _g2(u + 0.12, v + 0.5, 0.36, 0.22)
+	o += 0.55 * _g2(nu + 0.02, v - (_E + _N) * 0.55, _BW * 1.5, (_N - _E) * 0.45)
 	o += 1.0 * _g2(nu + 0.01, v - (_N - 0.065), _NW * 0.45, 0.05)
-	o += 0.7 * _g2(absf(u) - 0.46, v - 0.1, 0.17, 0.09)
+	o += 0.4 * _g2(absf(u) - 0.46, v - 0.1, 0.17, 0.09)
 	o += 0.55 * _g2(u, v - 0.86, 0.16, 0.07)
 	o += 0.4 * _g2(u, v - (_M + _ll * 0.45), _mw * 0.55, _ll * 0.4) # brilho forte no lábio deixava a boca cinzenta
 	return minf(o, 1.0)
@@ -520,6 +522,38 @@ func _blur(src: PackedFloat32Array, r: int) -> PackedFloat32Array:
 	return cur
 
 
+## Perfil da cabeça pela distância até o contorno (1.56). O perfil antigo virava cada linha a
+## partir da largura dela: no queixo, que afina, as curvas de mesma altura desciam em V até a ponta
+## e o rosto dobrava como papel (meia cara escura em cunha do nariz até a mandíbula, o "rosto de
+## máscara"). Aqui a borda arredonda numa faixa de largura fixa em volta do contorno (como uma
+## almofada: frente larga e lisa, laterais que viram para longe) e o meio fica sem vinco.
+func _round_dome() -> void:
+	var n := _nx * _ny
+	var dist := PackedFloat32Array()
+	dist.resize(n)
+	for id in n:
+		dist[id] = 1e6 if _in[id] == 1 else 0.0
+	const D2 := 1.41421
+	for j in range(1, _ny - 1):
+		for i in range(1, _nx - 1):
+			var id := j * _nx + i
+			if dist[id] > 0.0:
+				dist[id] = minf(dist[id], minf(minf(dist[id - 1] + 1.0, dist[id - _nx] + 1.0), minf(dist[id - _nx - 1] + D2, dist[id - _nx + 1] + D2)))
+	for j in range(_ny - 2, 0, -1):
+		for i in range(_nx - 2, 0, -1):
+			var id := j * _nx + i
+			if dist[id] > 0.0:
+				dist[id] = minf(dist[id], minf(minf(dist[id + 1] + 1.0, dist[id + _nx] + 1.0), minf(dist[id + _nx + 1] + D2, dist[id + _nx - 1] + D2)))
+	for id in n:
+		dist[id] = maxf(0.0, dist[id] - 0.5) * _st if _in[id] == 1 else 0.0
+	dist = _blur(dist, maxi(1, int(round(0.05 / _st))))
+	var R := DOME_R
+	for id in n:
+		if _in[id] == 1:
+			var s := clampf(dist[id] / R, 0.0, 1.0)
+			_d[id] = maxf(0.004, sqrt(s * (2.0 - s)))
+
+
 func _run() -> void:
 	var pv := _pv
 	var head: PackedVector2Array = pv._head_contour(pv._contour_k())
@@ -537,6 +571,8 @@ func _run() -> void:
 	_h.resize(n)
 	_in.resize(n)
 	_d.resize(n)
+	var rel := PackedFloat32Array()
+	rel.resize(n)
 	for j in _ny:
 		var v := (_o.y + j * _st) / _a
 		var row := _registered_row(v)
@@ -548,11 +584,13 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				var relief := tv("relief", 1.3) * _relief(u, v) + tv("anat", 1.0) * _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
-				_h[id] = DEPTH * dm + relief * smoothstep(0.16, 0.55, dm)
+				rel[id] = 1.3 * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
 			else:
 				_in[id] = 0
-				_h[id] = 0.0
+				rel[id] = 0.0
+	_round_dome()
+	for id in n:
+		_h[id] = DEPTH * _d[id] + rel[id] * smoothstep(0.16, 0.55, _d[id]) if _in[id] == 1 else 0.0
 	_h = _blur(_h, 1)
 	var hb := _blur(_h, maxi(1, int(round(0.07 / _st))))
 	var val := PackedFloat32Array()
@@ -564,9 +602,12 @@ func _run() -> void:
 	# Homens: luz de cima e de lado (volume marcado). Mulheres: mais de frente, sombra curta.
 	# 1.37.0: luz de foto oficial de atleta (prato de beleza na frente e um pouco acima): o rosto
 	# acende no meio e cai para os lados, em vez da luz de lado que deixava meia cara no escuro
-	var L := Vector3(tv("lx", -0.38), tv("ly", -0.56), tv("lz", 0.74)).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	# 1.56: mais de frente (x −0,42 → −0,2), base mais alta (0,23 → 0,3) e queda lateral mais leve:
+	# com a luz de lado, qualquer encosta da bochecha virada para longe apagava e a sombra do nariz
+	# emendava com a da bochecha numa cunha escura até a mandíbula (meia cara de máscara)
+	var L := Vector3(-0.2, -0.5, 0.84).lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn)
-	var cast_k := lerpf(tv("cast", 0.7), 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
+	var cast_k := lerpf(0.7, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74)
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
 	var dir := Vector2(L.x, L.y).normalized()
@@ -607,7 +648,7 @@ func _run() -> void:
 			var id := j * _nx + i
 			var nrm: Vector3 = nrms[id]
 			var ndl := nrm.dot(L)
-			var diff := clampf((ndl + tv("wrap", 0.22)) / (1.0 + tv("wrap", 0.22)), 0.0, 1.0)
+			var diff := clampf((ndl + 0.3) / 1.3, 0.0, 1.0)
 			var sh := shd[id] if _in[id] == 1 else 0.0
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
@@ -618,22 +659,22 @@ func _run() -> void:
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
 			var ao := clampf((hb[id] - h0) * 5.6, 0.0, 0.48) * front if _in[id] == 1 else 0.0
-			var lum := (lerpf(tv("amb", 0.23), 0.36, _soft) + lerpf(tv("key", 0.97), 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
+			var lum := (lerpf(0.3, 0.36, _soft) + lerpf(0.9, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
 			# Queda para as laterais: o rosto vira para longe da luz da frente
-			lum *= 1.0 - tv("fall", 0.42) * pow(clampf(1.0 - nrm.z, 0.0, 1.0), 1.3) * (1.0 - 0.4 * _soft)
+			lum *= 1.0 - 0.25 * pow(clampf(1.0 - nrm.z, 0.0, 1.0), 1.3) * (1.0 - 0.4 * _soft)
 			# 1.56: a borda do rosto não fica mais escura que a orelha e o pescoço logo atrás dela (com o
 			# piso de 0,32 o contorno escuro fazia a "cara de máscara")
-			lum = maxf(lum, tv("floor", 0.34) + 0.08 * (1.0 - front))
+			lum = maxf(lum, 0.34 + 0.08 * (1.0 - front))
 			# Rebote frio na borda do lado da sombra, que separa o rosto do fundo
 			lum += 0.07 * pow(1.0 - nrm.z, 2.0) * maxf(0.0, nrm.x)
 			# Luzes de recorte do estúdio (duas barras atrás, uma de cada lado): uma linha clara
 			# nas maçãs, na têmpora e na mandíbula, que separa o rosto do fundo
 			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
 			# (1.37.0: as duas barras de recorte das fotos oficiais, bem mais fortes, dos dois lados)
-			lum += _rimk * (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
+			lum += (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
 			val[id] = lum * 0.91 - BASE # 1.41.0: o rosto um pouco abaixo (ficava mais claro que o peito); 1.53: mais um pouco
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
@@ -642,7 +683,7 @@ func _run() -> void:
 				# (1.37.0: pele de atleta suada sob a luz de estúdio: brilho mais vivo nos pontos altos)
 				# (1.56: reflexo largo mais baixo: a testa e o dorso do nariz acendiam em branco, como pele
 				# pintada de óleo)
-				spc[id] = (tv("sheen", 0.16) * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (0.16 * pow(half_dot, 9.0) + 1.6 * oil * pow(half_dot, 40.0)) * (1.0 - sh) * (1.0 - ao)
 	# 1.56: fora do contorno a luz copia a dos vizinhos de dentro. Lá fora a cabeça "acaba" (normal de
 	# frente, luz cheia) e a borda, que interpola com esses pontos, ganhava um fio claro em volta do
 	# rosto: o contorno da máscara.
