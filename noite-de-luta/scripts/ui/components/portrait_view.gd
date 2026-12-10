@@ -495,6 +495,10 @@ var _mouth_line := PackedVector2Array()
 var _mouth_lo := PackedVector2Array()
 ## Olhos do último _eyes() (branco, íris, linha de cima): o acabamento vai por cima da luz por malha.
 var _eye_fin: Array = []
+## Abertura do olho do último _eyes() em meias larguras do rosto (1.56): do centro à borda da
+## pálpebra de cima e à de baixo. A luz por malha (FaceShade) esculpe as pálpebras em volta dela.
+var _eye_up_u := 0.085
+var _eye_lo_u := 0.055
 var _ND := 0.0
 var _skin := Color.WHITE
 ## Ombro da luz na pele: acima de _lum_knee a luminância se aproxima de _lum_top sem passar.
@@ -1739,7 +1743,9 @@ func _skin_flat(u: float, v: float) -> Color:
 	a = u / 0.2
 	b = (v - 0.9) / 0.08
 	blush += 0.2 * exp(-a * a - b * b)
-	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * k[11] * 0.18, 0.0, 0.3))
+	# 1.58: um fundo de sangue sob a pele em todo mundo (nariz, maçãs e queixo mais quentes), mesmo
+	# sem rubor sorteado; menor na pele escura, onde vira só um tom mais quente
+	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * (k[11] * 0.18 + 0.07 - 0.04 * dark), 0.0, 0.3))
 	if k[30] > 0.0:
 		# Blush de maquiagem: na maçã do rosto, subindo na diagonal para a têmpora
 		a = ((au - 0.57) * 0.83 - (v - 0.2) * 0.55) / 0.21
@@ -2136,7 +2142,10 @@ func _skin_torso_col(p: Vector2) -> Color:
 	# Trapézio
 	lum += 0.05 * _g2((absf(x) - _nwt * 1.5) / (s * 0.05), (y - _ynb - s * 0.02) / (s * 0.02), 1.0, 1.0)
 	# Esternocleidomastoide
-	var ms := 0.095 * (1.0 - fat * 0.7)
+	# 1.58: músculo mais marcado (era 0,095): o pescoço de lutador é um "V" de dois cordões que
+	# descem da orelha até a fúrcula, com a garganta funda entre eles
+	var ms := 0.14 * (1.0 - fat * 0.7)
+	lum -= 0.05 * (1.0 - fat) * _g2(x / (s * 0.035), (y - (_ynotch - s * 0.04)) / (s * 0.05), 1.0, 1.0)
 	for sx: float in [-1.0, 1.0]:
 		var a := Vector2(_hc.x + sx * _nwt * 0.92, _chin_y - s * 0.03)
 		var b := Vector2(_hc.x + sx * _nwt * 0.16, _ynotch - s * 0.004)
@@ -3001,10 +3010,10 @@ func _clavicles() -> void:
 		_strip(hol, top, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var ty := _torso_top_y(absf(p.x - _hc.x))
 			var inside := smoothstep(ty + s * 0.008, ty + s * 0.035, p.y)
-			return Color(darkc, 0.2 * k * inside * sin(PI * w) * smoothstep(0.15, 0.4, t) * (1.0 - smoothstep(0.6, 0.9, t))))
+			return Color(darkc, 0.3 * k * inside * sin(PI * w) * smoothstep(0.15, 0.4, t) * (1.0 - smoothstep(0.6, 0.9, t))))
 		_strip(top, mid, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var inside := smoothstep(_torso_top_y(absf(p.x - _hc.x)) + s * 0.008, _torso_top_y(absf(p.x - _hc.x)) + s * 0.035, p.y)
-			return Color(lightc, inside * 0.2 * k * lit * sin(PI * w) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t))))
+			return Color(lightc, inside * 0.28 * k * lit * sin(PI * w) * smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t))))
 		_strip(mid, bot, 4, func(p: Vector2, t: float, w: float) -> Color:
 			var inside := smoothstep(_torso_top_y(absf(p.x - _hc.x)) + s * 0.008, _torso_top_y(absf(p.x - _hc.x)) + s * 0.035, p.y)
 			return Color(darkc, inside * 0.14 * k * sin(PI * w) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.2, 0.5, t))))
@@ -3067,6 +3076,11 @@ func _bare_col(p: Vector2) -> Color:
 	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
 	# Alto do trapézio e do peitoral pegam a luz
 	lum += 0.13 * trap * mus
+	# 1.58: o vinco onde o trapézio encontra o pescoço (a sombra do lado do pescoço desce até o ombro)
+	lum -= 0.1 * defn * _g(ax - _nwt * 1.05, s * 0.018) * (1.0 - smoothstep(_ynb - s * 0.03, _ynb + s * 0.06, y))
+	# 1.58: a bola do deltoide pega a luz em cima e faz sombra embaixo, separando o ombro do braço
+	lum += 0.08 * defn * _g2(ax - _sw * 0.88, y - (_ysp + s * 0.01), _sw * 0.11, s * 0.04)
+	lum -= 0.08 * defn * _g2(ax - _sw * 0.92, y - (_ysp + s * 0.14), _sw * 0.12, s * 0.035)
 	if not fem:
 		lum += 0.09 * defn * _g2(absf(x) - _sw * 0.36, y - (_ynotch + s * 0.09), _sw * 0.22, s * 0.05)
 	# Sombra da cabeça e do queixo no colo
@@ -3108,7 +3122,8 @@ func _bare_col(p: Vector2) -> Color:
 	col = col.lerp(Color(0.8, 0.35, 0.3), 0.03 + 0.03 * float(f["rosy"]))
 	col = Color(minf(col.r + spec, 1.0), minf(col.g + spec * 0.97, 1.0), minf(col.b + spec * 0.93, 1.0))
 	# Recorte dos corners nas laterais dos ombros e dos braços
-	col = _rim_add(col, sx, 0.72 * smoothstep(0.86, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
+	# (1.58: era 0,72: o contorno claro dos ombros parecia um brilho de vidro em volta do busto)
+	col = _rim_add(col, sx, 0.34 * smoothstep(0.9, 1.07, ax / _sw) * (1.0 - smoothstep(_ysp, _ysp + s * 0.35, y) * 0.5))
 	return neck.lerp(col, w_body)
 
 
@@ -3520,6 +3535,8 @@ func _eyes() -> void:
 		for piece in Geometry2D.intersect_polygons(_ellipse(ic, ir * 0.41, ir * 0.41, 16), sclera):
 			_fill(piece, Color("#0A0706"))
 		_eye_fin.append({"sclera": sclera, "ic": ic, "ir": ir, "c": ecen, "upper": upper, "iris": iris_col, "lw": lw, "fem": fem})
+		_eye_up_u = upper_height / _fw
+		_eye_lo_u = lower_height / _fw
 		# Anel límbico: a borda da íris escurece e fica suave (só onde a íris aparece)
 		if _s >= 90.0:
 			var run := PackedVector2Array()
@@ -3813,7 +3830,8 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				top.append(p + Vector2(0, -tk * spread))
 				bot.append(p + Vector2(0, tk * spread))
 			if fine:
-				var ba := (base_a * dens + 0.16) * _brow_k
+				# 1.58: o miolo mais leve e mais pelos por cima: a sobrancelha é feita de fios
+				var ba := (base_a * dens + 0.16) * _brow_k * lerpf(0.48, 0.9, bfill)
 				_strip(top, bot, 4, func(_p: Vector2, u: float, w: float) -> Color:
 					var t := lerpf(ta, tb, u)
 					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 2.5 + 2.0 * clean)
@@ -3859,7 +3877,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		for k in n:
 			hair_at.call(rng)
 		if fine:
-			for k in int(n * 0.9):
+			for k in int(n * 1.5):
 				hair_at.call(xr)
 	if bool(f["unibrow"]):
 		for k in int(10 * clampf(_det, 0.5, 1.5)):
@@ -3914,7 +3932,7 @@ func _nose() -> void:
 			var t := i/8.0
 			var u := sx*_NW*(0.76+0.16*flare+0.22*sin(PI*t))
 			crease.append(_pxn(u,_N-0.055+0.088*t))
-		_fade_line(crease,Color(_skin.darkened(0.42),0.3+0.07*pinch),lw*0.9)
+		_fade_line(crease,Color(_skin.darkened(0.42),(0.3+0.07*pinch)*(0.6 if _ml else 1.0)),lw*0.9)
 		if _s >= 140.0:
 			# Asa do nariz pega luz em cima da dobra (volume da cartilagem)
 			var wing_hl := PackedVector2Array()
@@ -3933,7 +3951,9 @@ func _nose() -> void:
 			var u := lerpf(_BW * 1.1, _NW * 0.75, t * t) + _BW * 0.2 * sin(PI * t)
 			u += _BW * 0.45 * bump * exp(-pow((t - 0.42) / 0.13, 2.0))
 			side.append(_pxn(u, lerpf(_E + 0.1, _N - 0.07, t)))
-	_fade_line(side, Color(_skin.darkened(0.45), 0.16 + 0.06 * bump), lw * 1.3)
+	# 1.58: com a luz por malha o relevo já faz o lado do nariz, a asa e a ponta: os traços ficam leves
+	var drawn := 0.5 if _ml else 1.0
+	_fade_line(side, Color(_skin.darkened(0.45), (0.16 + 0.06 * bump) * drawn), lw * 1.3)
 	var tip := PackedVector2Array()
 	var tw := _NW * 0.35 * (1.0 - 0.3 * pinch + 0.25 * bulb) * float(f.get("nose_tip_width", 1.0))
 	for i in 9:
@@ -3941,7 +3961,7 @@ func _nose() -> void:
 		tip.append(_pxn(lerpf(-tw, tw, t), _N + 0.018 + sin(PI * t) * (0.012 + 0.01 * bulb)))
 	# 1.53: embaixo da ponta só uma sombra macia da columela (a linha escura desenhava um anel
 	# em volta do fundo do nariz)
-	_fade_line(tip, Color(_skin.darkened(0.42), 0.12), lw * 1.1)
+	_fade_line(tip, Color(_skin.darkened(0.42), 0.12 * drawn), lw * 1.1)
 	if _s >= 90.0:
 		_soft_spot(_pxn(0.0, _N + 0.022), _NW * _fw * 0.32, _fh * 0.016, Color(_skin.darkened(0.5), 0.16))
 
@@ -4082,7 +4102,7 @@ func _mouth() -> void:
 	var ol := PackedVector2Array(up)
 	# 1.53: borda de cima macia (meio tom entre o lábio e a pele) e um traço fino só no meio;
 	# a borda dura serrilhada parecia um adesivo de boca
-	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.55), lw * 1.3, true)
+	_r_polyline(ol, Color(lip_up.lerp(sk, 0.45), 0.36 if _ml else 0.55), lw * 1.3, true) # 1.58: o relevo faz a borda
 	_fade_line(ol, Color(lip_up.darkened(0.1), 0.14 + 0.2 * lip_line), lw * 0.7)
 	if lip_line > 0.0:
 		# Contorno definido: a borda clara da pele logo acima do lábio de cima

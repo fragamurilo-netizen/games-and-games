@@ -1,34 +1,25 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-<<<<<<< HEAD
-## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
+## Rodada 68 de 10/12/2026 — Noite de Luta 1.59.0 (versionCode 90): o APK com tudo junto
 
-**Objetivo** (pedido do dono): "Junte todos e continue o pr 108", "é para juntar tudo na main" e "Siga, mas deixe handoff pronto". Uma versão só com as frentes que estavam abertas, verificada e juntada na `main` pelo PR 109 (branch `claude/project-thread-7sabq1`). A continuação da luta 2D (o "Falta" da rodada 63) foi para outra frente, que parte desta main: lutas, animações, pés, chão, clinch, ground and pound, golpes, contato, sons, músicas e toques de MMA, quedas de nocaute, corpos e animações por estilo e sexo.
+**Pedido do dono** (10/12): "Manda o apk com tudo ali já". O coordenador pediu um APK só, por cima da 1.55.0 (PR 109), com os sons da 1.57.0 (PR 112) e os retratos da 1.58.0 (PR 113), e o mundo fora do octógono (1.56.0/87, rodada 65) só se estivesse pronto. Branch `claude/project-thread-cbowjz`, PR 98 para a `main` (o único PR desta versão; ele contém e substitui os PRs 109, 112 e 113, que ficaram abertos). Não testado em celular de verdade, e ninguém ouviu os sons da 1.57.0.
 
-**Feito.** Juntadas: 1.52.0 (luta 2D: octógono, contato, chão vivo, replay, pés, sprawl e clinch; PR 108, que já trazia a 1.51.0 do PR 105 e, dentro dela, 1.44.0 a 1.50.0, PRs 98 a 104), 1.53.0 (retratos, PR 107), 1.54.0 (logos e emblemas, PR 106) e 1.39.0 (base segura, ritmo, leitura do adversário, caminhos de luta, plano de carreira, cenários, três carreiras, momentos para mostrar, troca de papel no fim de jogo e liga rival do presidente; PR 94, até o commit f376f72c de 01:54 UTC). O que a frente da 1.39.0 subir depois disso entra num PR novo contra a main. Fechando os PRs 94 e 105 a 108 com esta junção, os PRs 98 a 104 também ficam dentro da main.
+**O que entrou** (cabeças das branches no momento da junção):
+- 1.55.0/86, branch `claude/project-thread-7sabq1` (24dd0fc6): todas as frentes até a 1.54.0 mais a 1.39.0 (base segura, três espaços de carreira, cenários, troca de papel, liga rival do presidente). Rodada 64.
+- 1.57.0/88, branch `claude/project-thread-7ch5up` (18de3ab0): sons de MMA, torcida, música original, queda do nocaute com peso e árbitro que se ajoelha. Rodada 67.
+- 1.58.0/89, branch `claude/project-thread-5zv32w` (f2f652e3): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos. `Portraits.VERSION` 30. Rodada 66.
 
-**Decisões nos conflitos.**
-- `FightEngine`: a 1.39.0 trouxe a leitura do adversário (`FightTells`, `tell_mods`, `_reread`), os caches (`_base` no `_at`, `_trait` no `_tr`, `_strike_table` com a parte fixa do peso de cada golpe) e o `if narrate:` antes de cada `_beat`; a linha 1.44–1.52 trouxe a IA da luta. Ficou a tabela da 1.39.0, e o que muda no lance entra no laço do `_pick_strike`: a caça ao balançado (`hunt`, marcas `SK_POWER` e `SK_MEASURE` na tabela) e a leitura do golpe repetido (`seen`, `wits`). Olho fechado no intervalo, urgência na intenção de queda (`TD_INTENT`/`TD_DIST` × `_urgency`), corrente da finalização (`chain`) e cena do fim (`_finish(..., scene)`) continuam, todos com o `_beat` só quando narra (nenhum sorteio dentro do `if narrate`; `fight_consistency` 144 pares idênticos).
-- `Camp.ensure`: o foco do camp novo começa no da comissão (`auto_focus`, 1.39.0); lugar, sparring, parceiro e polimento vêm do camp anterior (1.50.0).
-- Nova carreira: "Carreira livre / Cenário" (1.39.0) em cima e, no presidente, "Comandar o UFC" (1.50.0). O UFC também respeita o espaço de save escolhido (`GameManager.use_slot`).
-- `Portraits`: pasta de cache fora do `user://` no Android (1.39.0) e `VERSION` 29 (acima do 28 da 1.53.0 e do 24 da 1.39.0).
-- `export_presets.cfg`: 1.55.0/86 com o backup e a retenção de dados ligados da 1.39.0.
+**O que ficou de fora:** o mundo fora do octógono (branch `claude/project-thread-s0jsu3`, 2e6e6d49, rodada 65: ligas rivais, dinheiro do atleta, redes sociais, polêmicas). A rodada 65 ainda diz "em andamento" e lista passos que faltam (gen_probe e decade_gate de novo, regravar `tests/mundo_26sem.txt`, save da 1.55.0, contagem de toques, comissão do patrocínio), e a branch não tem execução de CI. Quando ela terminar, juntar a `cbowjz` (ou a `main`, se o PR 98 já tiver entrado) nela e numerar acima de 90.
 
-**Correções achadas na junção.**
-- *Proposta no Ramadã* (a contagem de toques falhou em "Escolher um caminho de luta"): o lote de propostas oferecia noite no Ramadã para quem guarda o jejum (`Vida.blocked`) e o Aceitar respondia "não está disponível". `_offer_set`, `_make_offer`, a proposta de cinturão e o desafio aceito pulam essas semanas (`Matchmaker`).
-- *Portão de dez anos* (a Action `dez-anos` reprovou): no presidente, os profissionais sem equipe iam de 108 (ano 2) a 164 (limite 162): a fatia das rivais (`CPU_SHARE`) é presa aos ativos, e os profissionais crescem com os anos. Novo `Signing.FREE_PRO_SHARE` (0,14): acima disso, as rivais contratam os melhores livres que lutaram no último ano (30% do excesso por mês, até 25). Com isso o empresário passou a reprovar no top 5 (83,8 para 80,7, limite 3 pontos): a 1.44.0 deixou a elite inicial mais velha (top 15 com 32 anos), e o sorteio de talento da 1.39.0, que valia para profissionais de até 24 anos, pegava pouca gente. Agora vale até 26 (`FighterGenerator.make`). Resultado, semente 2027: empresário top 5 de 83,8 para 81,6, livres de 93 para 137; presidente top 5 de 83,9 para 81,9, livres de 91 (ano 2: ~108) para 141. Semente 7 no empresário também passa (82,9 para 82,7).
-- `tests/mundo_26sem.txt` regravado (43b61764ecc0c0dd, 747 lutas): o mundo inicial mudou com o talento até 26 anos.
+**Consertos da junção:**
+- A 1.57.0 tinha subido o `docs/HANDOFF.md` com marcas de conflito (`<<<<<<<`, `=======`, `>>>>>>>`) no topo. Aqui o arquivo foi refeito na ordem: rodada 68, 67, 66, 64 e as antigas, sem marcas. As rodadas 64 a 1 são as mesmas das duas branches (comparadas linha a linha).
+- `project.godot` e `export_presets.cfg`: 1.59.0, código 90.
+- Workflow do APK desta branch: `.github/workflows/apk-noite-de-luta-1.59.0.yml` (sai com chave de debug; o APK do dono é o da pasta do projeto, com a chave de teste de sempre). Os workflows antigos da `cbowjz` (1.32.0, 1.33.0, 1.36.0, 1.43.0, 1.47.0) falham de propósito em cada push porque procuram a própria versão.
 
-**Verificação.** `check_scripts` 338, 0 erros; `fight_soak --n=60` (720 lutas: KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%); `world_sim --weeks=52` como empresário e presidente sem erro; `feet_scan` 21.552 quadros, 0 ruins; `fight_consistency` 144 pares idênticos; saves da 1.23.1 (empresário e presidente) abrem; `slots_test`, `scenario_test`, `plan_test`, `swap_test` e `rival_test` sem falha; saves da 1.38.0 abrem; contagem de toques 12 em 6 caminhos, 0 falhas; impressão do mundo igual em sequência e em paralelo; `decade_gate --years=10` passou nos dois papéis (semente 2027) e no empresário com a semente 7. Não testado em celular de verdade.
+**Verificação:** ver o fim desta rodada.
 
-**Falta (para quem continuar).**
-1. Luta 2D: o "Falta" da rodada 63 (pés em movimento e com `--fem`, mão na nuca no clinch com a cabeça do outro baixa, imagens antes/depois, vinheta do replay com a marca do UFC e das séries regionais) é da frente nova de lutas.
-2. O top 5 ainda cai uns 2 pontos em dez anos e afunda no meio da década (80 a 81 nos anos 4 a 7) antes de voltar: a elite inicial envelhece junta. Se o portão voltar a reprovar por pouco, olhar o ritmo de evolução dos 22 a 26 anos (`Development`) antes de mexer no sorteio de talento.
-3. O caixa do empresário passa de US$ 2 milhões e o do presidente de US$ 150 milhões no ano 10 (sem desafio de dinheiro no fim de jogo, como a rodada 55 já dizia).
-4. Testar num celular de verdade: o APK sai da Action `apk-noite-de-luta.yml` quando a versão muda na main (Release `noite-de-luta-v1.55.0`).
+**Como continuar.** Próxima versão com `version/code` 91 ou mais (acima do maior APK em `/mnt/project-files/noite-de-luta`) e `Portraits.VERSION` 31 ou mais se o retrato mudar. Partir da `cbowjz` enquanto o PR 98 não entrar na `main`; depois, da `main`.
 
-**Como continuar.** Partir da `main` (1.55.0/86). Próxima versão: 1.56.0 com `version/code` 87 ou mais (acima do maior já entregue) e `Portraits.VERSION` acima de 29 se o retrato mudar. Antes de abrir o PR, rodar os passos da Action `verificar-noite-de-luta` (lista no topo do arquivo dela) e, se mexer em mundo, mercado, evolução ou motor, o `decade_gate` nos dois papéis (uns 7 minutos cada). Mudou o resultado do mundo de propósito? `world_fingerprint.gd -- --write`.
-=======
 ## Rodada 67 de 10/12/2026 — Noite de Luta 1.57.0 (versionCode 88; começou como 1.56.0/87 na branch lu0b78): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
 
 **Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, feito sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`); quando a 1.55.0 (que junta todos os PRs) entrar na `main`, juntar a `main` aqui. Número 1.56.0/87 escolhido por esta frente (1.53.0 = 84, 1.54.0 = 85, 1.55.0 deve ser 86): confirmar com o coordenador ao juntar. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.56.0.yml`. Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
@@ -68,7 +59,93 @@ python3 tools/gera_sons_mma.py [--so=luta|torcida|ui]   # imprime duração, pic
 python3 tools/gera_musica.py [--so=tema|noite|entrada|vinhetas]
 godot --headless --path . --import       # gera os .import dos arquivos novos
 ```
->>>>>>> origin/claude/project-thread-lu0b78
+
+## Rodada 66 de 10/12/2026 — Noite de Luta 1.58.0 (versionCode 89): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos com anatomia
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto". Começado no branch
+`claude/project-thread-lhakn5` sobre a 1.53.0 e terminado no `claude/project-thread-5zv32w`, sobre a
+1.55.0 (PR 109): os dois commits da frente entraram por cherry-pick (conflito só neste diário).
+Número dado pelo coordenador: 1.58.0/89 (1.56.0/87 é o mundo fora do octógono, rodada 65; 1.57.0/88
+os sons, rodada 67). `Portraits.VERSION` 30. Só retrato: `face_shade`, `portrait_view`, `face_gen`.
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços). Save não muda (os traços saem da
+  semente, da etnia, da idade e do `look`); os retratos de quem já existe mudam de desenho.
+
+**Feito**
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande): malha de vértices compartilhados
+  (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- Olhos esculpidos no relevo (`FaceShade._eye_relief`, com a abertura real do olho que o
+  `PortraitView._eyes` guarda): órbita funda embaixo do arco, pálpebra estufada sobre o globo até a
+  dobra, vinco da dobra, pálpebra encapuzada, pálpebra única, epicanto, borda de baixo e olheira.
+- Luz final: principal mais alta e mais de lado (`KEY` −0,4/−0,6/0,7, `WRAP` 0,26, `CAST` 0,68,
+  `AMB` 0,27, `FACE_RELIEF` 1,3), só nos homens: nas mulheres a luz alta endurecia o rosto, então
+  elas ficam com a luz de antes (`KEY_FEM`, wrap 0,32, sombra 0,62, relevo 1,05). Os ganchos de teste
+  `FaceShade.tune`/`tv()` saíram.
+- Relevo do nariz (ponta redonda dos domos, columela, vinco em volta da asa), da boca (crista da
+  borda do lábio de cima com o arco do cupido, degrau embaixo do lábio de baixo) e almofada do queixo.
+- Menos traço desenhado com a luz por malha: lado do nariz, vinco da asa, ponta e contorno do lábio
+  mais leves; sobrancelha de perto com o miolo mais leve e 1,5x mais fios por cima.
+- Pele: fundo de sangue em todo mundo (nariz, maçãs e queixo mais quentes, menos na pele escura) e
+  brilho da pele quebrado pelos poros (ruído no especular).
+- Populações: `FaceGen._population_tails` no fim do `features`. Os sorteios em cadeia jogavam ~10%
+  dos narizes no piso (0,22, cara de bebê) e o filtro de 0,17 a 0,36. Agora os extremos são puxados
+  de leve (tanh) para a mediana de cada etnia (`ETH_NOSE_MED`, `ETH_PHIL_MED`): nariz de ±25% para
+  ±12%, filtro de ±33% para ±15%; o meio não muda. Sonda: `tools/face_proportion_probe.gd`.
+- Bustos: o brilho claro de contorno nos ombros caiu de 0,72 para 0,34; esternocleidomastoide mais
+  marcado (0,095 → 0,14) com a garganta funda entre os dois; vinco do trapézio no pescoço; bola do
+  deltoide com luz em cima e sombra embaixo; clavículas mais marcadas.
+- Ferramenta `tools/portrait_eth_sheet.gd` (uma fileira por população, 22 etnias).
+
+**Verificação.** `check_scripts` 348 scripts, 0 erros; `fight_soak` 60 lutas; `world_sim` 52 semanas como
+empresário e como presidente; `identity_probe`; `world_fingerprint`; os dois saves da 1.23.1 abrem,
+avançam e regravam. Folhas antes/depois (1.55.0 × 1.58.0) por população, homens e mulheres, em
+`imagens/1.58.0/` dos arquivos do projeto. APK `NoiteDeLuta-1.58.0.apk` (código 89) assinado com a chave
+de teste estável (SHA-256 9315de2c...), instala por cima da 1.55.0. Nada testado em celular de verdade.
+
+**Falta (para o colega)**
+1. Variação dentro de cada população: hoje vem dos eixos de `_individuality`; faltam traços médios
+   próprios por população nas etnias 0 a 12 (as tabelas `ETH_*` novas só valem da 13 em diante).
+2. Bustos: peitoral e serrátil nos pesos leves e secos; pescoço das mulheres.
+3. `_beard_mesh` ainda custa ~150 ms no retrato grande.
+4. Teste em celular de verdade (retrato pequeno das listas com a luz nova).
+
+**Como continuar**
+- Folha por população: `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8`, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw`, `--time`).
+- Rostos grandes: `tools/portrait_hd_sheet.gd`. `FaceShade.debug = 1` desenha só a luz em cinza.
+
+## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
+
+**Objetivo** (pedido do dono): "Junte todos e continue o pr 108", "é para juntar tudo na main" e "Siga, mas deixe handoff pronto". Uma versão só com as frentes que estavam abertas, verificada e juntada na `main` pelo PR 109 (branch `claude/project-thread-7sabq1`). A continuação da luta 2D (o "Falta" da rodada 63) foi para outra frente, que parte desta main: lutas, animações, pés, chão, clinch, ground and pound, golpes, contato, sons, músicas e toques de MMA, quedas de nocaute, corpos e animações por estilo e sexo.
+
+**Feito.** Juntadas: 1.52.0 (luta 2D: octógono, contato, chão vivo, replay, pés, sprawl e clinch; PR 108, que já trazia a 1.51.0 do PR 105 e, dentro dela, 1.44.0 a 1.50.0, PRs 98 a 104), 1.53.0 (retratos, PR 107), 1.54.0 (logos e emblemas, PR 106) e 1.39.0 (base segura, ritmo, leitura do adversário, caminhos de luta, plano de carreira, cenários, três carreiras, momentos para mostrar, troca de papel no fim de jogo e liga rival do presidente; PR 94, até o commit f376f72c de 01:54 UTC). O que a frente da 1.39.0 subir depois disso entra num PR novo contra a main. Fechando os PRs 94 e 105 a 108 com esta junção, os PRs 98 a 104 também ficam dentro da main.
+
+**Decisões nos conflitos.**
+- `FightEngine`: a 1.39.0 trouxe a leitura do adversário (`FightTells`, `tell_mods`, `_reread`), os caches (`_base` no `_at`, `_trait` no `_tr`, `_strike_table` com a parte fixa do peso de cada golpe) e o `if narrate:` antes de cada `_beat`; a linha 1.44–1.52 trouxe a IA da luta. Ficou a tabela da 1.39.0, e o que muda no lance entra no laço do `_pick_strike`: a caça ao balançado (`hunt`, marcas `SK_POWER` e `SK_MEASURE` na tabela) e a leitura do golpe repetido (`seen`, `wits`). Olho fechado no intervalo, urgência na intenção de queda (`TD_INTENT`/`TD_DIST` × `_urgency`), corrente da finalização (`chain`) e cena do fim (`_finish(..., scene)`) continuam, todos com o `_beat` só quando narra (nenhum sorteio dentro do `if narrate`; `fight_consistency` 144 pares idênticos).
+- `Camp.ensure`: o foco do camp novo começa no da comissão (`auto_focus`, 1.39.0); lugar, sparring, parceiro e polimento vêm do camp anterior (1.50.0).
+- Nova carreira: "Carreira livre / Cenário" (1.39.0) em cima e, no presidente, "Comandar o UFC" (1.50.0). O UFC também respeita o espaço de save escolhido (`GameManager.use_slot`).
+- `Portraits`: pasta de cache fora do `user://` no Android (1.39.0) e `VERSION` 29 (acima do 28 da 1.53.0 e do 24 da 1.39.0).
+- `export_presets.cfg`: 1.55.0/86 com o backup e a retenção de dados ligados da 1.39.0.
+
+**Correções achadas na junção.**
+- *Proposta no Ramadã* (a contagem de toques falhou em "Escolher um caminho de luta"): o lote de propostas oferecia noite no Ramadã para quem guarda o jejum (`Vida.blocked`) e o Aceitar respondia "não está disponível". `_offer_set`, `_make_offer`, a proposta de cinturão e o desafio aceito pulam essas semanas (`Matchmaker`).
+- *Portão de dez anos* (a Action `dez-anos` reprovou): no presidente, os profissionais sem equipe iam de 108 (ano 2) a 164 (limite 162): a fatia das rivais (`CPU_SHARE`) é presa aos ativos, e os profissionais crescem com os anos. Novo `Signing.FREE_PRO_SHARE` (0,14): acima disso, as rivais contratam os melhores livres que lutaram no último ano (30% do excesso por mês, até 25). Com isso o empresário passou a reprovar no top 5 (83,8 para 80,7, limite 3 pontos): a 1.44.0 deixou a elite inicial mais velha (top 15 com 32 anos), e o sorteio de talento da 1.39.0, que valia para profissionais de até 24 anos, pegava pouca gente. Agora vale até 26 (`FighterGenerator.make`). Resultado, semente 2027: empresário top 5 de 83,8 para 81,6, livres de 93 para 137; presidente top 5 de 83,9 para 81,9, livres de 91 (ano 2: ~108) para 141. Semente 7 no empresário também passa (82,9 para 82,7).
+- `tests/mundo_26sem.txt` regravado (43b61764ecc0c0dd, 747 lutas): o mundo inicial mudou com o talento até 26 anos.
+
+**Verificação.** `check_scripts` 338, 0 erros; `fight_soak --n=60` (720 lutas: KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%); `world_sim --weeks=52` como empresário e presidente sem erro; `feet_scan` 21.552 quadros, 0 ruins; `fight_consistency` 144 pares idênticos; saves da 1.23.1 (empresário e presidente) abrem; `slots_test`, `scenario_test`, `plan_test`, `swap_test` e `rival_test` sem falha; saves da 1.38.0 abrem; contagem de toques 12 em 6 caminhos, 0 falhas; impressão do mundo igual em sequência e em paralelo; `decade_gate --years=10` passou nos dois papéis (semente 2027) e no empresário com a semente 7. Não testado em celular de verdade.
+
+**Falta (para quem continuar).**
+1. Luta 2D: o "Falta" da rodada 63 (pés em movimento e com `--fem`, mão na nuca no clinch com a cabeça do outro baixa, imagens antes/depois, vinheta do replay com a marca do UFC e das séries regionais) é da frente nova de lutas.
+2. O top 5 ainda cai uns 2 pontos em dez anos e afunda no meio da década (80 a 81 nos anos 4 a 7) antes de voltar: a elite inicial envelhece junta. Se o portão voltar a reprovar por pouco, olhar o ritmo de evolução dos 22 a 26 anos (`Development`) antes de mexer no sorteio de talento.
+3. O caixa do empresário passa de US$ 2 milhões e o do presidente de US$ 150 milhões no ano 10 (sem desafio de dinheiro no fim de jogo, como a rodada 55 já dizia).
+4. Testar num celular de verdade: o APK sai da Action `apk-noite-de-luta.yml` quando a versão muda na main (Release `noite-de-luta-v1.55.0`).
+
+**Como continuar.** Partir da `main` (1.55.0/86). Próxima versão: 1.56.0 com `version/code` 87 ou mais (acima do maior já entregue) e `Portraits.VERSION` acima de 29 se o retrato mudar. Antes de abrir o PR, rodar os passos da Action `verificar-noite-de-luta` (lista no topo do arquivo dela) e, se mexer em mundo, mercado, evolução ou motor, o `decade_gate` nos dois papéis (uns 7 minutos cada). Mudou o resultado do mundo de propósito? `world_fingerprint.gd -- --write`.
 
 ## Rodada 63 de 10/12/2026 — continuação da 1.52.0 (mesmo PR 108, branch `claude/project-thread-izdnr3`): pés de verdade, sprawl e clinch sem corpos fundidos
 
