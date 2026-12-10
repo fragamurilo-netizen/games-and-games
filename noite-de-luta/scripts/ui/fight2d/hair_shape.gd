@@ -171,8 +171,39 @@ static func of(style: int) -> Dictionary:
 	elif _has(n, ["taper", "laterais curtas", "two block"]) and float(s["side"]) > 0.0:
 		# Low taper: só a costeleta e a nuca vão rente; a lateral de cima continua
 		s["side"] = maxf(0.02, float(s["side"]) * 0.55)
+	_cut_of(style, n, s)
 	_cache[style] = s
 	return s
+
+
+## 1.74: o corte como o barbeiro faz, para o boneco da luta desenhar degradê, máquina e raspado de
+## verdade (antes todo cabelo curto era a mesma calota de borda dura, cara de capacete). Lê o mesmo
+## penteado do retrato (`PortraitView.STYLE_P`):
+## `fd` degradê (0 nenhum, 1 leve/taper, 2 médio-alto, 3 lateral raspada, 4 burst, 5 navalhado),
+## `sa` o que sobra na lateral raspada, `op` cobertura do pelo curto, `buzz` máquina por igual (sem
+## calota de fios), `lu` contorno marcado, `part` risca (1 penteada, 2 raspada), `flat` alto reto
+## (flat top), `dz` parte tingida (1 o alto, 2 listra) na cor `dc`.
+static func _cut_of(style: int, n: String, s: Dictionary) -> void:
+	var p: Dictionary = {}
+	if style >= 0 and style < PortraitView.STYLE_P.size():
+		p = PortraitView.STYLE_P[style]
+	var fd := int(p.get("fd", 0))
+	if fd == 0 and _has(n, ["navalhad", "skin fade"]):
+		fd = 5
+	elif fd == 0 and _has(n, ["degradê", "fade"]):
+		fd = 2
+	s["fd"] = fd
+	s["sa"] = float(p.get("sa", 0.16))
+	s["op"] = float(p.get("op", 1.0))
+	var tx := String(p.get("tx", ""))
+	s["buzz"] = not bool(s["bald"]) and not bool(s["ridge"]) and int(s["bun"]) == BUN_NONE and not bool(s["strands"]) \
+		and (tx == "dots" or _has(n, ["raspado", "máquina", "buzz"])) and float(s["top"]) <= 0.06
+	s["lu"] = int(p.get("lu", 0)) == 1 or _has(n, ["contorno", "navalhad"])
+	var fr := String(p.get("fr", ""))
+	s["part"] = 2 if fr == "shaved_part" or n.contains("risco") else (1 if fr == "part" or n.contains("repartido") else 0)
+	s["flat"] = _has(n, ["flat top", "high top"])
+	s["dz"] = int(p.get("dz", 0))
+	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
 
 
 ## 1.48.0: o boneco usa as mesmas medidas do penteado do retrato (`PortraitView.STYLE_P`): volume

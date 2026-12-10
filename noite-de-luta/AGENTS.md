@@ -111,7 +111,11 @@ Conforme a área:
   Cabelo (tufos do crespo, mechas do liso, pontas, brilho, linha esfumada, fios do cabelo solto)
   sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
   sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
-  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
+  `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega. Corte (degradê,
+  máquina, risca, flat top) em `HairShape._cut_of`; cabelo comprido preso na luta (tranças, coque,
+  rabo) em `Rig2D.tie_of` e `_prep_braids`. Tatuagens da luta (1.74): `RigInk` (as peças do `InkArt`
+  mais antebraço e costas, assadas em fita de triângulos por escala, uma por quadro depois da
+  primeira) e `Rig2D._ink_put`, `_arm_ink`, `_torso_ink`, `_neck_ink`.
 - Retratos de perto: `tools/portrait_hd_sheet.gd -- --out=... [--nations=BRA,RUS] [--looks=hs:bd,...]
   [--fem] [--age=N]` (precisa de `xvfb-run`) monta os retratos como o cache maior do jogo. As
   texturas de fio, barba e poros (`assets/portrait/*.png`) saem de `python3 tools/portrait_textures/gen.py`
