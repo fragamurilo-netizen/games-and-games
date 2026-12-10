@@ -378,7 +378,11 @@ static func book(w: GameWorld) -> void:
 				pool.erase(best)
 				pairs.append([fa, best, fa.popularity + best.popularity])
 		pairs.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]) < float(y[2]))
-		for p: Array in pairs.slice(maxi(0, pairs.size() - (ev.slots - ev.bouts.size()))):
+		# Elenco pequeno não cabe inteiro numa noite só: quem lutou descansa, e a noite do mês seguinte
+		# ficava sem luta nenhuma (card de 7 lutas com 16 contratados, depois um card vazio). Cada
+		# noite leva um quarto do elenco em lutas (no mínimo três), até o card cheio.
+		var cap := clampi(int(ceil(roster(w).size() / 4.0)), 3, ev.slots)
+		for p: Array in pairs.slice(maxi(0, pairs.size() - (cap - ev.bouts.size()))):
 			var b := Matchmaker.make_bout(w, ev, p[0], p[1], false, false)
 			b.purse_a = purse(w.fighter(b.a))
 			b.purse_b = purse(w.fighter(b.b))
