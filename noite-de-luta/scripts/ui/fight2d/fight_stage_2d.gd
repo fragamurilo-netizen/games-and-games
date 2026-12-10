@@ -5481,21 +5481,37 @@ func _draw_caption(w: float, h: float) -> void:
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
 	var dock := 1.0 if (still or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
-	var fs := _fit(font, _caption, int(_U * (1.2 if dock < 0.5 else 0.66)), w * 0.86)
-	var tw := font.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var base := int(_U * (1.2 if dock < 0.5 else 0.66))
+	# Frase comprida (a fala do técnico no intervalo): em vez de encolher a letra até caber numa
+	# linha (ficava com 9 pontos no celular), quebra em até três linhas num tamanho que se lê.
+	var lines := PackedStringArray([_caption])
+	var fs := base
+	if dock >= 0.5 and font.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, base).x > w * 0.86:
+		fs = maxi(base, int(w * 0.034))
+		lines = _wrap_caption(font, _caption, fs, w * 0.88)
+		while lines.size() > 3 and fs > 8:
+			fs -= 1
+			lines = _wrap_caption(font, _caption, fs, w * 0.88)
+	else:
+		fs = _fit(font, _caption, base, w * 0.86)
+	var n := lines.size()
+	var tw := 0.0
+	for ln in lines:
+		tw = maxf(tw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var a := clampf(_caption_t * 3.0, 0.0, 1.0)
 	var grow := 1.0 if still else smoothstep(0.0, 0.14, _cap_age)
 	var pop := 1.0 if still else 1.0 + 0.6 * exp(-_cap_age * 12.0)
-	# Frase comprida (fala do técnico) não estoura a tela no pulo de entrada.
+	# Frase comprida não estoura a tela no pulo de entrada.
 	pop = minf(pop, maxf(1.0, w * 0.96 / maxf(1.0, tw)))
 	# A chamada grande entra embaixo, na lona (no meio da tela ela tapava os lutadores na hora do
 	# lance), some e reaparece pequena no alto.
-	var c := Vector2(w * 0.5, h * (0.86 if dock < 0.5 else 0.078))
+	var lh := float(fs) * 1.22
+	var c := Vector2(w * 0.5, h * (0.86 if dock < 0.5 else 0.078) + float(n - 1) * lh * 0.5)
 	if _cap_big and not still:
 		a *= absf(2.0 * dock - 1.0)
 	var bw := (tw * 0.5 + _U * 0.8) * grow
-	var bh := float(fs) * 0.74
-	var sl := bh * 0.45
+	var bh := float(fs) * 0.74 + float(n - 1) * lh * 0.5
+	var sl := float(fs) * 0.33 if n == 1 else 0.0
 	var gold := Color(UIColors.GOLD, a)
 	var line := gold
 	var ink := gold
@@ -5503,16 +5519,36 @@ func _draw_caption(w: float, h: float) -> void:
 		# Na transmissão do UFC: faixa preta, filetes vermelhos e letra branca.
 		line = Color(OrgMarks.UFC_RED, a)
 		ink = Color(1, 1, 1, a)
+	if n > 1 or _caption.contains("“"):
+		ink = Color(1, 1, 1, a) # fala: branco sobre a faixa escura (a cor da casa ficava sem contraste)
 	_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-bw + sl, -bh), c + Vector2(bw + sl, -bh), c + Vector2(bw - sl, bh), c + Vector2(-bw - sl, bh)]),
 		Color(0.03, 0.03, 0.05, 0.82 * a) if not _ufc() else Color(0.01, 0.01, 0.015, 0.9 * a))
 	var lw := maxf(1.5, _U * 0.07)
 	_ci.draw_line(c + Vector2(-bw + sl, -bh), c + Vector2(bw + sl, -bh), line, lw)
 	_ci.draw_line(c + Vector2(-bw - sl, bh), c + Vector2(bw - sl, bh), line, lw)
 	_ci.draw_set_transform(c, 0.0, Vector2(pop, pop))
-	var at := Vector2(-tw * 0.5, float(fs) * 0.36)
-	_ci.draw_string_outline(font, at, _caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(_U * 0.16)), Color(0, 0, 0, 0.8 * a))
-	_ci.draw_string(font, at, _caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	for j in n:
+		var lw2 := font.get_string_size(lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := Vector2(-lw2 * 0.5, float(fs) * 0.36 + (float(j) - float(n - 1) * 0.5) * lh)
+		_ci.draw_string_outline(font, at, lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(_U * 0.16)), Color(0, 0, 0, 0.8 * a))
+		_ci.draw_string(font, at, lines[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Quebra a legenda em linhas que cabem em `maxw`, palavra por palavra.
+func _wrap_caption(font: Font, text: String, fs: int, maxw: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur := ""
+	for word in text.split(" ", false):
+		var probe := word if cur == "" else cur + " " + word
+		if cur != "" and font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > maxw:
+			out.append(cur)
+			cur = word
+		else:
+			cur = probe
+	if cur != "":
+		out.append(cur)
+	return out
 
 
 ## Noite do UFC licenciado (logo oficial): transmissão no estilo da casa, preta e vermelha.
