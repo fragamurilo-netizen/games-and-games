@@ -45,6 +45,8 @@ var _shown := 0
 var _clock := 0.0
 var _paused := false
 var _speed := 1
+## Batida dos 10 segundos já tocou neste round.
+var _clap_done := false
 var _plan: Dictionary = {}
 var _feed: VBoxContainer
 var _board: PanelContainer
@@ -123,6 +125,8 @@ func _ready() -> void:
 		_show_result(bool(params.get("fresh", false)))
 		return
 	_champ_before = int(w.champions.get(_b.division, -1))
+	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
+	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
 	_e = Career.engine_for(w, _b, true)
 	if _side >= 0:
@@ -131,6 +135,11 @@ func _ready() -> void:
 		else:
 			_plan = (_e.plans[_side] as Dictionary).duplicate()
 	_start_round()
+
+
+## O palco 2D está na tela (ele toca os sons dos lances); no texto quem toca é a tela.
+func _stage_audible() -> bool:
+	return _stage != null and _stage_holder != null and _stage_holder.is_visible_in_tree() and _stage.is_visible_in_tree()
 
 
 ## A luta é montada uma vez; girar o aparelho só troca o esqueleto de lugar.
@@ -519,6 +528,10 @@ func _set_tab(k: String) -> void:
 
 func _start_round() -> void:
 	_state = "round"
+	_clap_done = false
+	# Na vista em texto o palco não toca o sino; a tela toca.
+	if not _stage_audible() and _e.round_no >= 1:
+		Sfx.play("sino_round", -6.0)
 	# O round corre aos poucos, junto com o relógio: o grito do corner vale dali em diante.
 	_events = _e.begin_round()
 	_shown = 0
@@ -677,6 +690,12 @@ func _process(delta: float) -> void:
 	if _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	# Batida de madeira dos 10 segundos finais (como na transmissão).
+	if not _clap_done and _e.round_live and FightEngine.ROUND_S - shown_clock <= 10.0 and FightEngine.ROUND_S - shown_clock > 7.0:
+		_clap_done = true
+		Sfx.play("batida_10s", -5.0)
+	if not _stage_audible():
+		Sfx.crowd(0.2)
 	if _stage != null:
 		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
@@ -709,13 +728,19 @@ func _add_line(ev: Dictionary) -> void:
 	var ls: Array = ev.get("ls", [])
 	if ls.size() == 2:
 		_live = ls
+	if kind == "fim" and not _stage_audible():
+		Sfx.react("explode", -4.0)
 	if kind == "kd":
-		Sfx.play("applause" if _side < 0 or side == _side else "boo", -8.0)
+		# Na vista 2D o palco faz a torcida gritar no tempo da queda; no texto, a tela.
+		if not _stage_audible():
+			Sfx.react("grito", -4.0)
 		Sfx.vibrate(60)
 		Anim.pulse(_mini, 1.05, 0.4)
 
 
 func _end_round() -> void:
+	if not _stage_audible() and not _e.finished:
+		Sfx.play("sino_fim", -6.0)
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
 		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.

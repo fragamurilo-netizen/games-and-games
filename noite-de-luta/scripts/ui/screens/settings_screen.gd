@@ -34,6 +34,8 @@ func refresh() -> void:
 	var sound := UIKit.card()
 	sound.add_child(_toggle("Efeitos sonoros", AppSettings.sound, func(on: bool):
 		AppSettings.sound = on
+		AppSettings.save_settings()
+		Sfx.apply_volumes()
 		refresh.call_deferred()))
 	if AppSettings.sound:
 		sound.add_child(UIKit.label("Volume", "Muted"))
@@ -43,7 +45,22 @@ func refresh() -> void:
 		sound.add_child(UIKit.segment(items, str(_volume_step()), func(k: String):
 			AppSettings.sfx_volume = int(k)
 			AppSettings.save_settings()
+			Sfx.apply_volumes()
 			Sfx.play("score")))
+	sound.add_child(_toggle("Música", AppSettings.music, func(on: bool):
+		AppSettings.music = on
+		AppSettings.save_settings()
+		Sfx.apply_volumes()
+		refresh.call_deferred()))
+	if AppSettings.music:
+		sound.add_child(UIKit.label("Volume da música", "Muted"))
+		var mitems: Array = []
+		for v: Array in VOLUMES:
+			mitems.append([str(v[0]), I18n.ctx("nivel", String(v[1]))])
+		sound.add_child(UIKit.segment(mitems, str(_music_step()), func(k: String):
+			AppSettings.music_volume = int(k)
+			AppSettings.save_settings()
+			Sfx.apply_volumes()))
 	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
 		AppSettings.vibration = on
 		if on:
@@ -134,9 +151,17 @@ func _set_lang(code: String) -> void:
 
 ## O degrau de volume mais perto do valor guardado (saves de opções antigos tinham 90).
 static func _volume_step() -> int:
+	return _nearest_step(AppSettings.sfx_volume)
+
+
+static func _music_step() -> int:
+	return _nearest_step(AppSettings.music_volume)
+
+
+static func _nearest_step(value: int) -> int:
 	var best := int(VOLUMES[0][0])
 	for v: Array in VOLUMES:
-		if absi(int(v[0]) - AppSettings.sfx_volume) < absi(best - AppSettings.sfx_volume):
+		if absi(int(v[0]) - value) < absi(best - value):
 			best = int(v[0])
 	return best
 

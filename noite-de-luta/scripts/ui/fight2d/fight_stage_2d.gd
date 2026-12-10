@@ -599,6 +599,13 @@ var _stat := [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
 var _slam := Vector2.ZERO
 var _slam_t := 0.0
 var _snd_t := 0.0
+## Som (1.56.0): limite de repetição por canal (o sopro não apaga o golpe, o passo não apaga nada),
+## a fila do que toca depois (o sopro sai na extensão do golpe; o corpo chega na lona depois da
+## queda) e um sorteio só do som (nunca o `_rng` do palco).
+var _snd_ch := {}
+var _snd_q: Array = []
+var _snd_rng := RandomNumberGenerator.new()
+var _ooh_t := 0.0
 ## Camadas da imagem (ver `_build_layers`) e onde a pintura da vez está desenhando.
 var _ci: CanvasItem
 var _lay_back: Control
@@ -618,6 +625,7 @@ var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	_snd_rng.randomize()
 	rigs = [Rig2D.from_fighter(w, fa, 1.0), Rig2D.from_fighter(w, fb, -1.0)]
 	for i in 2:
 		var r: Rig2D = rigs[i]
@@ -835,12 +843,15 @@ func skip() -> void:
 		_apply_state(b, true)
 		if String(b["type"]) in ["fim", "kd"]:
 			last_big = b
+	if bool(_act.get("intro", false)) and _audible():
+		Sfx.music("", 1.2)
 	_act = {}
 	replay = {}
 	_replayed = true
 	_focus = -1
 	_hitstop = 0.0
 	_trail = []
+	_snd_q = []
 	if not last_big.is_empty():
 		_start(last_big)
 
@@ -868,6 +879,7 @@ func _loc_tick(d: float) -> void:
 	elif _loc_said == 1 and _loc_t > 1.55:
 		_loc_said = 2
 		_say("“É NOITE DE LUTAAA!”", 1.9, true)
+		_crowd_react("grito", -4.0)
 
 
 ## Na apresentação o locutor anuncia cada um quando a câmera chega no canto dele.
@@ -881,6 +893,7 @@ func _intro_calls(p: float) -> void:
 		var nick := String(info["nick"])
 		var corner := "No canto vermelho" if i == 0 else "No canto azul"
 		_say("“%s... %s%s!”" % [corner, ("“%s”... " % nick) if nick != "" else "", String(info["name"])], 1.6)
+		_crowd_react("aplauso", -7.0)
 
 
 ## Progresso da apresentação do round 1 (0 a 1), ou -1 fora dela.
@@ -1017,6 +1030,8 @@ func _start(b: Dictionary) -> void:
 		_headlock = false
 	if type == "golpe" and bool(b.get("hit", false)):
 		_last_k = k
+	if type == "golpe" and String(st["pos"]) != "chao":
+		_breath_sound(int(b["side"]), k, d)
 	if type in ["golpe", "finta"] and String(st["pos"]) == "solto":
 		_eng_side = clampi(int(b["side"]), 0, 1)
 		var idle_gap: float = GAP[clampi(int(st["dist"]), 0, 2)]
@@ -1045,12 +1060,16 @@ func _start(b: Dictionary) -> void:
 				ref.px = 0.0
 				_focus = 0
 				_camera(0.0, true)
+				# Música de entrada enquanto o locutor chama e os dois vêm ao centro.
+				if _audible():
+					Sfx.music("entrada", 0.8)
 			else:
 				_say("ROUND %d" % n, 1.3)
-				_sound("gongo", -8.0)
+				_sound("sino_round", -6.0, "sino", 0.5)
 		"fim_round":
 			_say("FIM DO ROUND %d" % int(b.get("n", 1)), 1.3)
-			_sound("gongo", -8.0)
+			_sound("sino_fim", -6.0, "sino", 0.5)
+			_crowd_react("aplauso", -12.0)
 		"medico":
 			_medical_side = int(b["side"])
 			if bool(b.get("eye", false)):
@@ -1074,6 +1093,8 @@ func _start(b: Dictionary) -> void:
 			_slowmo = 0.9
 			_hype = 1.0
 			Sfx.vibrate(40)
+			_crowd_react("grito", -3.0)
+			_sound_later(0.42, "queda_ko", -7.0, "lona")
 		"fim":
 			_caption_for(b)
 			_hype = 1.0
@@ -1106,6 +1127,13 @@ func _start(b: Dictionary) -> void:
 				_slowmo = 1.0
 				_shake = 1.2
 				_flash = 1.0
+				_crowd_react("explode", 0.0)
+				if _ko_kind not in [4]:
+					_sound_later(0.5 if _ko_kind != 5 and _ko_kind != 6 else 0.35, "queda_ko", -4.0, "lona")
+			elif _method == "FIN":
+				_crowd_react("explode", -3.0)
+				if _fin_how in ["", "tap"]:
+					_sound("bate", -8.0, "bate", 0.5)
 		"fin":
 			_begin_sub(b)
 			if bool(b.get("lock", false)):
@@ -1175,6 +1203,7 @@ func _process(delta: float) -> void:
 	_wipe = maxf(0.0, _wipe - delta)
 	_slam_t = maxf(0.0, _slam_t - delta)
 	_snd_t = maxf(0.0, _snd_t - delta)
+	_tick_sound(delta)
 	_punch = maxf(0.0, _punch - delta * 3.5)
 	_hype = maxf(0.0, _hype - delta * 0.2)
 	if not replay.is_empty():
@@ -1229,7 +1258,9 @@ func _process(delta: float) -> void:
 					r.ko = false
 			if bool(_act.get("intro", false)):
 				_say("ROUND 1", 1.2)
-				_sound("gongo", -8.0)
+				_sound("sino_round", -6.0, "sino", 0.5)
+				if _audible():
+					Sfx.music("", 2.4)
 			_act = {}
 			_focus = -1
 			if was_ko and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
@@ -3278,7 +3309,7 @@ func _tick_follow() -> void:
 			_fx.append({"t": 0.0, "kind": "blood", "x": hp.x, "y": -hp.y, "pw": 0.5, "v": -rd.dir, "seed": _rng.randi() % 1000})
 		_shake = maxf(_shake, 0.35)
 		_hype = 1.0
-		_sound("soco_forte", -9.0)
+		_sound("gnp", -7.0, "hit", 0.05, 0.05)
 
 
 ## Vida: balanço da base, cabeça do boxeador, mãos caindo com o cansaço.
@@ -4278,7 +4309,10 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 			_hype = minf(1.0, _hype + (0.6 if throw else 0.3))
 			_punch = 1.0 if throw else 0.5
 			_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 1.0})
-			_sound("queda", -6.0 if throw else -10.0)
+			_sound("queda_arremesso" if throw else "queda_lona", -4.0 if throw else -7.0, "lona", 0.2, 0.04)
+			if bool(st.get("cage", false)):
+				_sound("grade", -9.0, "grade", 0.4, 0.05)
+			_crowd_react("uuuh" if throw else "grito", -6.0 if throw else -12.0)
 
 
 ## Queda que não entra: o sprawl (ou, de costas na grade, o quadril para trás por cima da cabeça
@@ -4385,12 +4419,96 @@ func _submission(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, s: Dic
 
 ## Som do lance: só com a luta na tela (2D ou 3D; no modo texto ela toca escondida), sem
 ## embolar quando os lances vêm em rajada (velocidade alta, "Pular").
-func _sound(sound: String, db: float) -> void:
-	var host := get_parent() as CanvasItem
-	if host == null or not host.is_visible_in_tree() or _snd_t > 0.0 or _queue.size() > 5:
+func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pitch: float = 0.0) -> void:
+	if not _audible() or float(_snd_ch.get(chan, 0.0)) > 0.0 or _queue.size() > 5:
 		return
-	_snd_t = 0.06
-	Sfx.play(sound, db)
+	_snd_ch[chan] = gap
+	Sfx.play(sound, db, pitch)
+
+
+func _audible() -> bool:
+	var host := get_parent() as CanvasItem
+	return host != null and host.is_visible_in_tree()
+
+
+## Som que toca daqui a `after` segundos de tela (o sopro na extensão do golpe, o corpo na lona).
+func _sound_later(after: float, sound: String, db: float, chan: String = "fx", pitch: float = 0.0) -> void:
+	_snd_q.append({"t": after, "s": sound, "db": db, "ch": chan, "p": pitch})
+
+
+## Reação da torcida, sem amontoar (um "uuuh" por vez).
+func _crowd_react(kind: String, db: float) -> void:
+	if not _audible():
+		return
+	if kind == "uuuh":
+		if _ooh_t > 0.0:
+			return
+		_ooh_t = 1.8
+	Sfx.react(kind, db)
+
+
+func _tick_sound(delta: float) -> void:
+	for ch: String in _snd_ch.keys():
+		_snd_ch[ch] = maxf(0.0, float(_snd_ch[ch]) - delta)
+	_ooh_t = maxf(0.0, _ooh_t - delta)
+	for i in range(_snd_q.size() - 1, -1, -1):
+		var q: Dictionary = _snd_q[i]
+		q["t"] = float(q["t"]) - delta
+		if float(q["t"]) <= 0.0:
+			_snd_q.remove_at(i)
+			_sound(String(q["s"]), float(q["db"]), String(q["ch"]), 0.05, float(q["p"]))
+	# Pés na lona: um arrasto baixinho de vez em quando, só em pé e com a luta parada no lugar.
+	if String(st["pos"]) == "solto" and not _ended and time_scale < 2.0:
+		for r: Rig2D in rigs:
+			if r.steps_landed > 0:
+				r.steps_landed = 0
+				if _snd_rng.randf() < 0.45:
+					_sound("passo", -14.0 + _snd_rng.randf_range(-3.0, 1.0), "passo", 0.16, 0.06)
+	else:
+		for r: Rig2D in rigs:
+			r.steps_landed = 0
+	if _audible():
+		# A torcida acompanha a empolgação do palco (sobe no golpe grande, desce devagar).
+		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
+
+
+## Som do golpe que entrou, pelo que bateu e onde (cabeça, corpo, perna) e pelo estrago.
+func _hit_sound(type: String, kk: String, z: String, dmg: float) -> void:
+	var kick := kk in KICKS or kk in SPIN_KICKS
+	var knee := kk.begins_with("joelhada")
+	var elbow := kk.begins_with("cotovelada")
+	var name := "golpe_jab"
+	var db := -11.0 + minf(6.0, dmg * 5.0)
+	if type == "gnp":
+		name = "cotovelada" if elbow or String(_act.get("b", {}).get("gk", "")) == "cotovelada" else ("golpe_corpo" if z == "body" else "gnp")
+		db = -10.0 + minf(5.0, dmg * 4.0)
+	elif elbow:
+		name = "cotovelada"
+	elif knee:
+		name = "joelhada"
+	elif kick:
+		name = {"leg": "chute_perna", "body": "chute_corpo"}.get(z, "chute_cabeca")
+		db = -9.0 + minf(5.0, dmg * 4.0)
+	elif z == "body" or z == "leg":
+		name = "golpe_corpo"
+	elif dmg > 0.55 or kk in ["direto", "cruzado", "gancho", "gancho_tras", "overhand", "uppercut", "superman"]:
+		name = "golpe_forte"
+	_sound(name, db, "hit", 0.05, 0.05)
+	if dmg >= 0.95 and z == "head":
+		_crowd_react("uuuh", -6.0 + minf(4.0, (dmg - 0.95) * 4.0))
+	elif dmg >= 0.8 and z == "body" and _snd_rng.randf() < 0.5:
+		_crowd_react("uuuh", -9.0)
+
+
+## O sopro de quem bate, na hora em que o golpe estica (lutador solta o ar em cada golpe).
+func _breath_sound(side: int, k: String, dur: float) -> void:
+	var ra: Rig2D = rigs[clampi(side, 0, 1)]
+	var heavy := k in KICKS or k in SPIN_KICKS or k in ["direto", "cruzado", "overhand", "gancho", "uppercut"]
+	if _snd_rng.randf() > (0.85 if heavy else 0.6):
+		return
+	var at := maxf(0.0, _contact_time(k) - 0.14) * dur / maxf(0.5, time_scale)
+	var tired := clampf(1.0 - float(stamina[clampi(side, 0, 1)]), 0.0, 1.0)
+	_sound_later(at, "sopro_f" if ra.fem else "sopro_m", -13.0 + (2.0 if heavy else 0.0) + 2.0 * tired, "sopro", 0.05)
 
 
 static func _contact_time(kind: String) -> float:
@@ -4452,7 +4570,8 @@ func _impact() -> void:
 		if type == "golpe" and standing and blocked:
 			_jolt(d, {"na_e": 150.0, "fa_e": 120.0, "x": -1.6, "torso": -50.0, "head": -90.0})
 			_push_v[d] = float(_push_v[d]) - rd.dir * 1.6
-			_sound("bloqueio", -14.0)
+			var kb0 := String(b.get("k", ""))
+			_sound("defesa_canela" if (kb0 in KICKS or kb0 in SPIN_KICKS) and _defense(b, rd) == "check" else "defesa_luva", -10.0, "hit", 0.05, 0.05)
 			# Faísca fria onde o golpe parou: na luva, no antebraço ou na canela de quem defendeu.
 			var bp := tip if tip != Vector2.INF else pt
 			var kb := String(b.get("k", ""))
@@ -4462,6 +4581,11 @@ func _impact() -> void:
 				# Canela na canela (ou no braço): o chute também "trava" um instante na defesa.
 				_hitstop = maxf(_hitstop, 0.04)
 				_shake = maxf(_shake, 0.12)
+		elif type == "golpe" and standing:
+			# Errou no vento: só o golpe grande faz barulho de ar.
+			var km := String(b.get("k", ""))
+			if km in KICKS or km in SPIN_KICKS or km in ["overhand", "cruzado", "gancho", "superman"]:
+				_sound("vento", -12.0, "vento", 0.15, 0.06)
 		return
 	_damage_state(b)
 	_last_hit_at = _rec_clock
@@ -4523,8 +4647,9 @@ func _impact() -> void:
 		# Golpe enorme: quadro de impacto (a tela escurece e riscos correm para o ponto do golpe).
 		_slam = Vector2(fx, fy)
 		_slam_t = 0.15
-	var kk := String(b.get("k", ""))
-	_sound("soco_forte" if dmg > 0.95 else ("chute" if (kk in KICKS or kk in SPIN_KICKS) else "soco"), -13.0 + minf(7.0, dmg * 5.0))
+	_hit_sound(type, String(b.get("k", "")), z, dmg)
+	if bool(st.get("cage", false)) and dmg > 0.5 and String(st["pos"]) != "chao":
+		_sound("grade", -12.0 + minf(4.0, dmg * 3.0), "grade", 0.5, 0.05)
 
 
 # --- Desenho -------------------------------------------------------------------------------
