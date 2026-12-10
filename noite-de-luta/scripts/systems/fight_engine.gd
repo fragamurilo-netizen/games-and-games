@@ -56,12 +56,20 @@ const STRIKES := {
 	"cotovelada_ascendente": {"acc": 0.4, "pow": 0.95, "skill": "clinch", "zone": "head", "cost": 0.0036},
 	# Joelhada na coxa no clinch: não derruba, mas mata a perna e o fôlego.
 	"joelhada_coxa": {"acc": 0.62, "pow": 0.4, "skill": "clinch", "zone": "legs", "cost": 0.0030},
+	# Chute gancho (ura mawashi geri do caratê, huryeo chagi do taekwondo, o gancho da capoeira): a
+	# perna da frente passa ao lado da cabeça e o calcanhar volta puxando na têmpora.
+	"chute_gancho": {"acc": 0.2, "pow": 1.5, "skill": "chutes", "zone": "head", "cost": 0.0062},
+	# Cotovelada de cima para baixo (sok tong do muay thai): a ponta do cotovelo desce na testa. Corta.
+	"cotovelada_descendente": {"acc": 0.36, "pow": 1.0, "skill": "clinch", "zone": "head", "cost": 0.0038},
+	# Palmada (o tsuppari do sumô, o teisho do caratê e do kudo): a base da mão aberta no queixo ou
+	# no peito. Machuca pouco, mas empurra para trás.
+	"palmada": {"acc": 0.47, "pow": 0.45, "skill": "maos", "zone": "head", "cost": 0.0026},
 }
 const SPINNING := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 ## Chutes que dá para segurar (o chute baixo e o oblíquo não).
 const CATCHABLE := ["chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio", "chute_rodado", "chute_lateral", "chute_troca", "chute_pergunta"]
 ## Golpes de cotovelo (proibidos onde a regra não deixa).
-const ELBOWS := ["cotovelada", "cotovelada_giratoria", "cotovelada_ascendente"]
+const ELBOWS := ["cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente"]
 ## Peso de cada golpe por distância (0 longa, 1 média, 2 curta).
 ## 1.52.0: mais perto do MMA de verdade (o jab é o golpe mais usado, o chute baixo e o chute na
 ## panturrilha aparecem bem mais; o gancho é de meia e curta distância). Ver tools/fight_pace_probe.gd.
@@ -69,13 +77,13 @@ const POOL := [
 	{"jab": 4.4, "direto": 1.6, "chute_baixo": 2.1, "chute_corpo": 1.25, "chute_alto": 0.45, "chute_frontal": 0.9,
 		"chute_panturrilha": 1.0, "chute_obliquo": 0.25, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
 		"chute_lateral": 0.12, "chute_machado": 0.03, "chute_troca": 0.35, "chute_frontal_rosto": 0.03,
-		"chute_pergunta": 0.05, "chute_interno": 0.4, "chute_meia_lua": 0.02, "chute_voador": 0.012},
+		"chute_pergunta": 0.05, "chute_interno": 0.4, "chute_meia_lua": 0.02, "chute_voador": 0.012, "chute_gancho": 0.03, "palmada": 0.02},
 	{"jab": 3.1, "direto": 2.0, "gancho": 1.5, "uppercut": 0.45, "overhand": 0.6, "chute_baixo": 1.35, "chute_corpo": 0.8, "chute_alto": 0.25,
 		"chute_panturrilha": 0.85, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
 		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.7, "chute_troca": 0.3,
-		"chute_pergunta": 0.04, "chute_interno": 0.32, "chute_meia_lua": 0.02, "chute_voador": 0.01},
+		"chute_pergunta": 0.04, "chute_interno": 0.32, "chute_meia_lua": 0.02, "chute_voador": 0.01, "chute_gancho": 0.025, "palmada": 0.04},
 	{"gancho": 2.1, "uppercut": 1.5, "direto": 1.0, "jab": 0.9, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05, "gancho_tras": 1.1,
-		"cotovelada_ascendente": 0.3, "joelhada_coxa": 0.2},
+		"cotovelada_ascendente": 0.3, "joelhada_coxa": 0.2, "cotovelada_descendente": 0.16, "palmada": 0.05},
 ]
 ## Combinações de academia: depois de cada golpe, o que costuma vir em seguida (peso que multiplica
 ## o do repertório). O jab abre o direto, o direto chama o gancho, o gancho de esquerda termina no
@@ -140,7 +148,7 @@ const SUB_CHAIN := {
 	"botinha": ["chave_calcanhar", "chave_joelho"],
 }
 ## Golpes que mais incham o rosto (o olho fecha): gancho, cruzado, cotovelo, joelhada na cabeça.
-const SWELLERS := ["gancho", "gancho_tras", "overhand", "cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "joelhada", "uppercut", "backfist"]
+const SWELLERS := ["gancho", "gancho_tras", "overhand", "cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente", "joelhada", "uppercut", "backfist"]
 
 const GROUND_ORDER := ["guarda", "meia", "lateral", "montada"]
 const GPOS_NAME := {"guarda": "guarda", "meia": "meia-guarda", "lateral": "cem quilos", "montada": "montada", "costas": "pegada nas costas"}
@@ -187,6 +195,10 @@ var ground_idle := 0.0
 var ground_warned := false
 var round_live := false
 var _last_strike := ""
+## Golpe da vez dentro de uma combinação (0, 1, 2...; -1 fora dela) e se a combinação é a da escola:
+## vão no lance para o palco emendar um golpe no outro sem voltar à guarda.
+var _combo_i := -1
+var _combo_school := false
 var space := 0.0 # centro da dupla, -1 a 1; a grade limita o recuo
 var movement := "circular"
 var mover := 0
@@ -537,7 +549,11 @@ func _tick_standing(dt: float) -> void:
 	# Pressão, recuo e saída lateral nascem da mesma disputa que decide a distância.
 	mover = 0 if _rate(0) >= _rate(1) else 1
 	var hurt := 1 - mover
-	movement = "recuar" if float(s[hurt]["rock"]) > 0.25 else ("cortar" if int(plans[mover]["postura"]) == 2 else "circular")
+	# Escolas de pressão (o holandês, o kyokushin, o wrestler e o greco que querem a grade) cortam o
+	# octógono mesmo sem o plano agressivo; quem luta de longe (caratê, taekwondo) circula sempre.
+	var presser := int(plans[mover]["postura"]) >= 1 and _tr(mover, "blitz") < 0.5 \
+		and maxf(maxf(_tr(mover, "low_kicks"), _tr(mover, "cage")), maxf(_tr(mover, "chain"), _tr(mover, "tough"))) >= 0.8
+	movement = "recuar" if float(s[hurt]["rock"]) > 0.25 else ("cortar" if int(plans[mover]["postura"]) == 2 or presser else "circular")
 	var direction := 1.0 if mover == 0 else -1.0
 	if movement == "circular":
 		space = move_toward(space, 0.0, dt * 0.012)
@@ -640,17 +656,44 @@ func _exchange() -> void:
 	var combo: int = [1, rng.randi_range(2, 3), rng.randi_range(3, 5)][int(plans[att]["combinacoes"])]
 	if float(s[att]["st"]) < 0.3 or float(s[att]["rock"]) > 0.3:
 		combo = mini(combo, 2)
+	# O teep de quem sabe usar: o pé da frente no peito de quem vem pressionando para a entrada.
+	if _teep_stop(d, att):
+		return
+	# A combinação da academia dele (o 1-2-3 e o chute baixo do holandês, o chute duplo do
+	# taekwondista, o jab que esconde a entrada na perna do wrestler) ou golpes soltos.
+	var school := _school_combo(att, combo)
+	var n_hits := combo if school.is_empty() else (school["s"] as Array).size()
 	var landed_any := false
 	var missed_any := false
 	_last_strike = ""
-	for k in combo:
-		var hit := _strike(att, k, false)
+	s[d]["slipped"] = false
+	_combo_school = not school.is_empty()
+	for k in n_hits:
+		var forced := ""
+		var zf := ""
+		if not school.is_empty():
+			var st := String(school["s"][k]).split("@")
+			forced = st[0]
+			zf = st[1] if st.size() > 1 else ""
+		_combo_i = k if n_hits > 1 else -1
+		# A combinação treinada existe para o último golpe entrar: os primeiros mexem a guarda.
+		if not school.is_empty() and n_hits >= 2 and k == n_hits - 1:
+			s[d]["opening"] = float(s[d]["opening"]) + (0.09 if landed_any else 0.05)
+		var hit := _strike(att, k, false, forced, -1, zf)
 		landed_any = landed_any or hit
 		missed_any = missed_any or not hit
 		if finished or pos != "solto":
+			_combo_i = -1
 			_last_strike = ""
 			return
+	_combo_i = -1
+	_combo_school = false
 	_last_strike = ""
+	if not school.is_empty():
+		if narrate and landed_any and commentary_rng.randf() < 0.3:
+			_log(att, "info", _say([("{a} solta %s, coisa de academia." % String(school["name"])), ("%s de {a}, do jeito que se treina." % String(school["name"]).capitalize())], att))
+		if _school_after(att, String(school.get("after", "")), landed_any):
+			return
 	# Resposta: contragolpe planejado ou a troca natural.
 	var counter_p := 0.0
 	if int(plans[d]["contra"]) == 1:
@@ -662,8 +705,103 @@ func _exchange() -> void:
 	if missed_any:
 		counter_p += 0.06
 	counter_p += 0.08 * _tr(d, "counter")
+	# O boxeador que tirou a cabeça da linha já sai batendo (o gancho de checagem, o direto por
+	# cima); o karateca entra e sai antes de o outro responder.
+	var slipped := bool(s[d].get("slipped", false))
+	if slipped:
+		counter_p += 0.14 * _tr(d, "head_movement")
+	counter_p *= 1.0 - 0.3 * _tr(att, "blitz")
 	if rng.randf() < counter_p * (1.0 - float(s[d]["rock"])):
-		_strike(d, 0, int(plans[d]["contra"]) == 1)
+		var cf := ""
+		if slipped and _tr(d, "head_movement") > 0.4:
+			cf = "gancho" if rng.randf() < 0.55 else "direto"
+		_strike(d, 0, int(plans[d]["contra"]) == 1, cf)
+
+
+## A combinação de academia que `att` solta agora, ou {} para golpes soltos. Quem pensa e treina
+## combinações usa mais as da escola; a distância e a regra (cotovelos) filtram o que cabe.
+func _school_combo(att: int, combo: int) -> Dictionary:
+	var list: Array = (prof[att] as Dictionary).get("combos", [])
+	# Caçando quem balançou, ninguém faz a sequência da academia: é bomba atrás de bomba.
+	if list.is_empty() or float(s[1 - att]["rock"]) > 0.2:
+		return {}
+	var p := 0.28 + 0.12 * float(int(plans[att]["combinacoes"])) + 0.2 * clampf((_at(att, "qi") - 40.0) / 40.0, 0.0, 1.0)
+	if rng.randf() >= p:
+		return {}
+	var no_elbows := not bool(rules.get("elbows", true))
+	var tired := float(s[att]["st"]) < 0.3
+	var opts: Array = []
+	var ws: Array = []
+	for c: Dictionary in list:
+		var steps: Array = c["s"]
+		var fits := false
+		for dd: Variant in (c.get("d", [0, 1]) as Array):
+			fits = fits or int(dd) == dist
+		if not fits:
+			continue
+		if steps.size() > maxi(combo, 1) + 1 or (tired and steps.size() > 2):
+			continue
+		var ok := true
+		for st: String in steps:
+			if st.split("@")[0] in ELBOWS and no_elbows:
+				ok = false
+		if not ok:
+			continue
+		var w := float(c.get("w", 1.0))
+		var after := String(c.get("after", ""))
+		if after in ["shot", "guard"]:
+			w *= [0.15, 1.0, 1.8][int(plans[att]["jogo"])]
+		elif after == "clinch" and int(plans[att]["distancia"]) == 2:
+			w *= 1.6
+		opts.append(c)
+		ws.append(w)
+	var i := RngUtil.weighted_index(rng, ws)
+	return opts[i] if i >= 0 else {}
+
+
+## O que vem depois da combinação: o wrestler troca de nível e entra na perna, o judoca e o greco
+## amarram. Devolve se a luta mudou de posição.
+func _school_after(att: int, after: String, landed: bool) -> bool:
+	if after == "" or finished or pos != "solto":
+		return false
+	var d := 1 - att
+	if after in ["shot", "guard"]:
+		if int(plans[att]["jogo"]) == 0:
+			return false
+		var ch := (0.3 + 0.3 * _tr(att, "chain") + (0.1 if landed else 0.0)) * (0.6 if int(plans[att]["jogo"]) == 1 else 1.0)
+		if rng.randf() < ch:
+			# Os golpes escondem a entrada: o outro levanta a guarda e a perna fica aberta.
+			s[d]["opening"] = 0.05
+			if narrate and commentary_rng.randf() < 0.4:
+				_log(att, "info", _say(["{a} levanta a guarda de {b} com as mãos e troca de nível.", "Os socos de {a} escondem a entrada na perna."], att))
+			_takedown(att, false)
+			s[d]["opening"] = 0.0
+			return true
+	elif after == "clinch":
+		var ch2 := 0.25 + (_at(att, "clinch") - _at(d, "movimentacao")) / 200.0 + 0.2 * maxf(_tr(att, "cage"), _tr(att, "throws"))
+		if rng.randf() < clampf(ch2, 0.1, 0.7):
+			pos = "clinch"
+			cage = rng.randf() < 0.45 + 0.3 * _tr(att, "cage") and not ring
+			if narrate:
+				_beat("clinch", att, {"plum": false})
+			_log(att, "info", _say(["{a} bate para entrar e já amarra {b} pela pegada.", "{a} usa os socos para fechar a distância e agarra {b}."], att))
+			return true
+	return false
+
+
+## Teep de parada: quem tem o chute frontal da escola (muay thai, caratê, savate, sanda) põe a
+## sola no peito de quem vem pressionando. Se entra, a entrada morre ali.
+func _teep_stop(d: int, att: int) -> bool:
+	var tp := _tr(d, "teep")
+	if tp <= 0.0 or dist == 2 or float(s[d]["rock"]) > 0.3:
+		return false
+	var press := 1.6 if int(plans[att]["postura"]) == 2 else (1.0 if int(plans[att]["distancia"]) >= 1 else 0.5)
+	if rng.randf() >= 0.07 * tp * press:
+		return false
+	var hit := _strike(d, 0, true, "chute_frontal", 0)
+	if hit and not finished and pos == "solto" and narrate and commentary_rng.randf() < 0.5:
+		_log(d, "info", _say(["{a} para a entrada de {b} com o teep no peito.", "Sola do pé de {a} no peito: {b} tem de começar de novo.", "{b} vem para cima e encontra o teep de {a}."], d))
+	return hit or finished or pos != "solto"
 
 
 func _pick_strike(i: int, zone_dist: int) -> String:
@@ -769,9 +907,9 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 		var flag := 0
 		if k.begins_with("chute"):
 			flag |= SK_KICK
-		if k in ["joelhada", "cotovelada", "joelhada_voadora", "cotovelada_giratoria", "cotovelada_ascendente", "joelhada_coxa"]:
+		if k in ["joelhada", "cotovelada", "joelhada_voadora", "cotovelada_giratoria", "cotovelada_ascendente", "joelhada_coxa", "cotovelada_descendente"]:
 			flag |= SK_CLINCH
-		if k in SPINNING or k in ["joelhada_voadora", "superman", "chute_machado", "chute_frontal_rosto", "chute_pergunta"]:
+		if k in SPINNING or k in ["joelhada_voadora", "superman", "chute_machado", "chute_frontal_rosto", "chute_pergunta", "chute_gancho"]:
 			flag |= SK_SPIN
 		if k in ["gancho", "gancho_tras", "overhand", "uppercut", "direto", "chute_alto", "joelhada", "cotovelada"]:
 			flag |= SK_POWER
@@ -788,7 +926,7 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 
 
 ## Um golpe de `att`. Devolve se acertou.
-func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: int = -1) -> bool:
+func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: int = -1, zone_force: String = "") -> bool:
 	var d := 1 - att
 	var kind := forced if forced != "" else _pick_strike(att, dist if zone_dist < 0 else zone_dist)
 	_last_strike = kind
@@ -805,6 +943,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		zone = "head"
 	if kind == "chute_giratorio" and rng.randf() < 0.25:
 		zone = "head"
+	if zone_force != "":
+		zone = zone_force
 	# Leitura do defensor: o mesmo golpe, de novo e de novo, fica mais fácil de ver chegar.
 	var read: Dictionary = s[d]["seen"]
 	var seen_n := int(read.get(kind, 0))
@@ -839,18 +979,26 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc = clampf(acc, 0.05, 0.9)
 	if rng.randf() >= acc:
 		s[d]["unans"] = 0
+		# A defesa da escola (vale com e sem animação: a canela que apara machuca quem chutou e a
+		# esquiva do boxeador abre o contragolpe).
+		var defense := "block"
+		if zone == "legs":
+			defense = "check" if (_tr(d, "low_kicks") > 0.3 or _tr(d, "plum") > 0.5) and float(s[d]["legs"]) < 0.7 else "legback"
+		elif _tr(d, "head_movement") > 0.4 and zone == "head" and String(sp["skill"]) == "maos":
+			defense = "slip"
+		elif dist == 0 and _at(d, "movimentacao") > _at(d, "defesa") and not cage:
+			defense = "back"
+		elif zone == "body":
+			defense = "cover"
+		if defense == "slip":
+			s[d]["slipped"] = true
 		if narrate:
-			# Como a defesa aparece no desenho (só a transmissão usa; não mexe no sorteio).
-			var defense := "block"
-			if zone == "legs":
-				defense = "check" if _tr(d, "low_kicks") > 0.3 and float(s[d]["legs"]) < 0.7 else "legback"
-			elif _tr(d, "head_movement") > 0.4 and zone == "head":
-				defense = "slip"
-			elif dist == 0 and _at(d, "movimentacao") > _at(d, "defesa") and not cage:
-				defense = "back"
-			elif zone == "body":
-				defense = "cover"
 			_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter, "def": defense})
+		if defense == "check" and kind in ["chute_baixo", "chute_panturrilha", "chute_interno"] and rng.randf() < 0.4:
+			# Canela contra canela: quem chutou sente mais que quem aparou.
+			s[att]["legs"] = float(s[att]["legs"]) + 0.045 * (1.0 + 0.5 * _tr(d, "tough"))
+			if narrate and commentary_rng.randf() < 0.35:
+				_log(d, "info", _say(["{a} levanta a canela e o chute baixo de {b} bate no osso.", "Chute checado por {a}: {b} volta mancando um pouco.", "{a} apara com a canela; quem sentiu foi {b}."], d))
 		if kind in CATCHABLE and _catch_kick(d, att, false):
 			return false
 		if narrate and (commentary_rng.randf() < 0.16 or kind in ["chute_alto", "overhand"] or kind in SPINNING):
@@ -872,6 +1020,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
+	if kind == "palmada":
+		# A mão aberta empurra: quem levou perde um passo de octógono (o sumotori leva até a grade).
+		space = clampf(space + (1.0 if att == 0 else -1.0) * 0.05 * (1.0 + _tr(att, "cage")), -1.0, 1.0)
 	match zone:
 		"head":
 			return _head_hit(att, kind, dmg, counter)
@@ -984,7 +1135,7 @@ func _ko_scene(att: int, kind: String, shock: float) -> Dictionary:
 	if shock >= 1.75:
 		fall = "apaga"
 	elif kind in ["gancho", "gancho_tras", "overhand", "cotovelada", "chute_alto", "chute_giratorio", "chute_rodado", "cotovelada_giratoria",
-			"chute_pergunta", "chute_meia_lua", "chute_voador", "backfist", "superman"]:
+			"chute_pergunta", "chute_meia_lua", "chute_voador", "backfist", "superman", "chute_gancho", "cotovelada_descendente"]:
 		fall = "cara"
 	elif kind in ["uppercut", "joelhada", "joelhada_voadora", "chute_corpo", "chute_machado", "chute_frontal_rosto", "chute_troca", "cotovelada_ascendente"]:
 		fall = "desaba"
@@ -1039,6 +1190,9 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0) -> void:
 	s[i]["total"]["td_att"] += 1
 	var off := _at(i, "queda") * 0.65 + _at(i, "forca") * 0.15 + _at(i, "velocidade") * 0.2
 	var dfn := _at(o, "def_queda") * 0.7 + _at(o, "forca") * 0.15 + _at(o, "movimentacao") * 0.15 + 6.0 * _tr(o, "sprawl")
+	# O karateca que vive na distância longa, entrando e saindo, é difícil de alcançar nas pernas.
+	if not from_clinch and dist == 0:
+		dfn += 8.0 * _tr(o, "blitz")
 	var p := 0.36 + (off - dfn) / 150.0 + float(s[o]["legs"]) * 0.1 + float(s[o]["rock"]) * 0.3
 	p += (float(s[i]["st"]) - float(s[o]["st"])) * 0.15
 	if from_clinch:
@@ -1742,6 +1896,10 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])],
 		"rock": [float(s[0]["rock"]), float(s[1]["rock"])], "swell": [float(s[0]["swell"]), float(s[1]["swell"])]}
 	b.merge(data)
+	if type == "golpe" and _combo_i >= 0:
+		b["ci"] = _combo_i
+	if type == "golpe" and _combo_school:
+		b["sc"] = true
 	beats.append(b)
 
 
@@ -1771,7 +1929,8 @@ const STRIKE_NAMES := {"jab": "o jab", "direto": "um direto", "gancho": "um ganc
 	"chute_lateral": "um chute lateral", "chute_machado": "um chute machado", "cotovelada_giratoria": "uma cotovelada giratória",
 	"gancho_tras": "um cruzado de direita", "chute_troca": "um chute de troca", "chute_frontal_rosto": "um chute frontal no rosto",
 	"chute_pergunta": "um chute brasileiro", "chute_interno": "um chute na parte de dentro da coxa", "chute_meia_lua": "uma meia-lua de compasso",
-	"chute_voador": "um chute voador girando", "cotovelada_ascendente": "uma cotovelada subindo", "joelhada_coxa": "uma joelhada na coxa"}
+	"chute_voador": "um chute voador girando", "cotovelada_ascendente": "uma cotovelada subindo", "joelhada_coxa": "uma joelhada na coxa",
+	"chute_gancho": "um chute gancho", "cotovelada_descendente": "uma cotovelada de cima para baixo", "palmada": "uma palmada"}
 
 
 ## Nome do golpe ("um chute circular" para o tailandês, "uma meia-lua de compasso" para o capoeirista).
@@ -1870,6 +2029,12 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 			t2 = "%s põe as mãos quase na lona e acerta a meia-lua de compasso em %s!" % [a, b]
 		"chute_voador":
 			t2 = "%s salta girando e acerta o chute voador na cabeça de %s!" % [a, b]
+		"chute_gancho":
+			t2 = _pick(["%s passa a perna ao lado da cabeça e puxa o calcanhar na têmpora de %s!", "Chute gancho de %s: o calcanhar volta e pega %s de surpresa!"]) % [a, b]
+		"cotovelada_descendente":
+			t2 = _pick(["%s sobe o braço e desce a ponta do cotovelo na testa de %s.", "Cotovelada de cima para baixo de %s abre a guarda de %s."]) % [a, b]
+		"palmada":
+			t2 = _pick(["%s empurra o queixo de %s com a mão aberta.", "Palmada de %s joga %s um passo para trás."]) % [a, b]
 		"cotovelada_ascendente":
 			t2 = _pick(["%s sobe a cotovelada por dentro da guarda e pega o queixo de %s.", "Cotovelada subindo de %s abre a guarda de %s."]) % [a, b]
 		"joelhada_coxa":

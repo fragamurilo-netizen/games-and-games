@@ -80,7 +80,7 @@ static func profile(f: Fighter) -> Dictionary:
 	if _cache.has(key):
 		return _cache[key]
 	var b1 := base(f.base)
-	var p := {"strikes": {}, "td": {}, "subs": {}, "traits": {}, "names": {}}
+	var p := {"strikes": {}, "td": {}, "subs": {}, "traits": {}, "names": {}, "combos": []}
 	_merge(p, b1, 1.0)
 	if f.base2 != "" and f.base2 != f.base:
 		_merge(p, base(f.base2), SECOND_WEIGHT)
@@ -109,6 +109,11 @@ static func _merge(p: Dictionary, b: Dictionary, k: float) -> void:
 	var tr: Dictionary = p["traits"]
 	for t: String in (b.get("traits", {}) as Dictionary):
 		tr[t] = minf(1.0, float(tr.get(t, 0.0)) + float(b["traits"][t]) * k)
+	# Combinações de academia: as da segunda arte entram pela metade do peso.
+	for c: Dictionary in (b.get("combos", []) as Array):
+		var cc := c.duplicate()
+		cc["w"] = float(c.get("w", 1.0)) * k
+		(p["combos"] as Array).append(cc)
 	var nm: Dictionary = p["names"]
 	for n: String in (b.get("names", {}) as Dictionary):
 		if not nm.has(n) or k >= 1.0:

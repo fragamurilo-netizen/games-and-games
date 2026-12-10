@@ -44,6 +44,7 @@ func _cases() -> Dictionary:
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
 		"golpes3": _each(["chute_lateral", "chute_machado", "cotovelada_giratoria"]),
 		"golpes4": _each(["gancho_tras", "chute_troca", "chute_frontal_rosto"]),
+		"golpes6": _each(["chute_gancho", "cotovelada_descendente", "palmada"]),
 		"golpes5": _each(["chute_pergunta", "chute_interno", "chute_meia_lua", "chute_voador", "cotovelada_ascendente", "joelhada_coxa"]),
 		"gnp": [_b("queda", 0, "chao:lateral:0", {"td": "duas_pernas", "ok": true}), {"wait": 0.6},
 			_b("gnp", 0, "chao:lateral:0", {"gk": "joelhada", "hit": true, "dmg": 0.6, "z": "body", "t": 1.0}), {"wait": 0.3},
@@ -51,6 +52,17 @@ func _cases() -> Dictionary:
 			_b("gnp", 0, "chao:lateral:0", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head", "t": 3.0}), {"wait": 0.3},
 			_b("gnp", 0, "chao:lateral:0", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "t": 4.0}), {"wait": 0.6}],
 		"defesas": _misses(),
+		# Estudo: a movimentação e as fintas de cada escola entre os ataques (use --ba/--bb).
+		"estudo": [_b("estudo", -1, "solto", {"t": 10.0}), {"wait": 0.2}, _b("estudo", -1, "solto", {"t": 10.1}), {"wait": 0.2},
+			_b("estudo", -1, "solto", {"t": 10.2}), {"wait": 0.2}, _b("estudo", -1, "solto", {"t": 10.3}), {"wait": 0.2},
+			_b("estudo", -1, "solto", {"t": 10.4}), {"wait": 0.2}, _b("estudo", -1, "solto", {"t": 10.5}), {"wait": 0.6}],
+		# Combinação de academia emendada (o 1-2-3 e o chute baixo do holandês).
+		"combo": [_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": false, "ci": 0, "sc": true, "dist": 1}),
+			_b("golpe", 0, "solto", {"k": "direto", "z": "head", "hit": true, "dmg": 0.4, "ci": 1, "sc": true, "dist": 1}),
+			_b("golpe", 0, "solto", {"k": "gancho", "z": "head", "hit": false, "ci": 2, "sc": true, "dist": 1}),
+			_b("golpe", 0, "solto", {"k": "chute_baixo", "z": "legs", "hit": true, "dmg": 0.5, "ci": 3, "sc": true, "dist": 1}), {"wait": 1.0}],
+		# Chutes de cada escola (use --ba): circular, teep e chute baixo.
+		"chutes": _each(["chute_corpo", "chute_frontal", "chute_baixo", "chute_alto"]),
 		# Socos na linha da cintura (troca de nível) e o estalo de cada um no corpo.
 		"corpo": [_b("golpe", 0, "solto", {"k": "jab", "z": "body", "hit": true, "dmg": 0.4, "dist": 1}), {"wait": 0.7},
 			_b("golpe", 0, "solto", {"k": "direto", "z": "body", "hit": true, "dmg": 0.6, "dist": 1}), {"wait": 0.7},

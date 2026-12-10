@@ -507,19 +507,19 @@ const GUARDS := {
 	"capoeira": {"crouch": 0.3, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
 		"nl_h": 26.0, "nl_k": 30.0, "fl_h": -27.0, "fl_k": 22.0, "tw": 8.0},
 	# Wrestling: base baixa, cabeça erguida à frente dos joelhos, mãos ciscando na frente.
-	"wrestler": {"crouch": 0.4, "torso": 31.0, "head": -16.0, "na_s": 72.0, "na_e": 52.0, "fa_s": 58.0, "fa_e": 70.0,
+	"wrestler": {"crouch": 0.44, "torso": 34.0, "head": -20.0, "na_s": 50.0, "na_e": 58.0, "fa_s": 34.0, "fa_e": 84.0,
 		"nl_h": 30.0, "nl_k": 40.0, "fl_h": -24.0, "fl_k": 30.0, "tw": 14.0},
 	# Greco-romana (e laamb): de frente, mãos abertas na altura do peito para o underhook.
-	"greco": {"crouch": 0.3, "torso": 22.0, "head": -6.0, "na_s": 66.0, "na_e": 62.0, "fa_s": 60.0, "fa_e": 68.0,
+	"greco": {"crouch": 0.24, "torso": 15.0, "head": -4.0, "na_s": 52.0, "na_e": 84.0, "fa_s": 44.0, "fa_e": 92.0,
 		"nl_h": 20.0, "nl_k": 28.0, "fl_h": -21.0, "fl_k": 28.0, "tw": 24.0},
 	# Judô: em pé, as mãos para a frente atrás da pegada.
-	"judo": {"crouch": 0.16, "torso": 10.0, "head": 0.0, "na_s": 58.0, "na_e": 70.0, "fa_s": 48.0, "fa_e": 78.0,
+	"judo": {"crouch": 0.12, "torso": 6.0, "head": 2.0, "na_s": 80.0, "na_e": 36.0, "fa_s": 44.0, "fa_e": 72.0,
 		"nl_h": 19.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 20.0, "tw": 14.0},
 	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
-	"sambo": {"crouch": 0.3, "torso": 20.0, "head": -4.0, "na_s": 62.0, "na_e": 80.0, "fa_s": 44.0, "fa_e": 108.0,
+	"sambo": {"crouch": 0.28, "torso": 18.0, "head": -4.0, "na_s": 66.0, "na_e": 64.0, "fa_s": 40.0, "fa_e": 126.0,
 		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
 	# Sumô (shikiri): bem baixo e largo, de frente, mãos abertas na altura do peito para empurrar.
-	"sumo": {"crouch": 0.44, "torso": 26.0, "head": -12.0, "na_s": 70.0, "na_e": 40.0, "fa_s": 64.0, "fa_e": 46.0,
+	"sumo": {"crouch": 0.52, "torso": 30.0, "head": -18.0, "na_s": 44.0, "na_e": 56.0, "fa_s": 38.0, "fa_e": 62.0,
 		"nl_h": 22.0, "nl_k": 34.0, "fl_h": -22.0, "fl_k": 34.0, "tw": 28.0},
 	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
 	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
