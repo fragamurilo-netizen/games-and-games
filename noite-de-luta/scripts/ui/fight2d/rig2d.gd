@@ -591,6 +591,18 @@ func _dirv(deg: float) -> Vector2:
 	return Vector2(sin(a) * dir, cos(a))
 
 
+## Onde fica, em U e em relação ao quadril, o ponto que segura o corpo na pose `p`: "pes" (meio dos
+## tornozelos), "joelhos", "quadril" ou "cabeca". A queda do nocaute gira o corpo em volta dele.
+func pivot_x(p: Dictionary, what: String) -> float:
+	if what == "quadril":
+		return 0.0
+	var j := joints_for(p)
+	if what == "cabeca":
+		return (j["head"] as Vector2).x
+	var k := "_kn" if what == "joelhos" else "_an"
+	return ((j["nl" + k] as Vector2).x + (j["fl" + k] as Vector2).x) * 0.5
+
+
 ## Juntas da pose `p` (sem mexer na pose atual), em U, com o quadril na origem e x para a frente.
 func joints_for(p: Dictionary) -> Dictionary:
 	var keep := pose
@@ -1046,6 +1058,24 @@ const LEG2D := [
 	[3.62, 0.132, 0.14],
 	[3.70, 0.13, 0.136],
 ]
+## Calça social de quem está vestido (árbitro, locutor, técnico), na mesma régua da perna: o pano
+## cai reto da coxa e esconde joelho e panturrilha, com a barra larga por cima do sapato (1.56.0;
+## antes a calça seguia a perna e parecia uma legging).
+const PANTS2D := [
+	[-0.08, 0.34, 0.37],
+	[0.12, 0.41, 0.44],
+	[0.45, 0.43, 0.42],
+	[0.80, 0.41, 0.39],
+	[1.15, 0.37, 0.35],
+	[1.45, 0.34, 0.32],
+	[1.70, 0.32, 0.305],
+	[2.00, 0.305, 0.30],
+	[2.45, 0.29, 0.30],
+	[2.90, 0.28, 0.285],
+	[3.30, 0.275, 0.275],
+	[3.55, 0.28, 0.275],
+	[3.70, 0.285, 0.265],
+]
 ## Braço de lado, só do 2D: [do ombro, frente (bíceps), trás (tríceps)]. Capa do deltoide, bíceps e
 ## tríceps em alturas diferentes, ponta do cotovelo e o antebraço cheio perto dele.
 const ARM2D := [
@@ -1215,7 +1245,7 @@ func _prep() -> void:
 	if is_ref:
 		cuts = [2.18, 2.3] if outfit == "suit" else ([0.75, 0.84] if outfit == "polo" else [0.75])
 	_arm_p = _profile(ARM2D, Body3D.arm_scale(self), cuts, 0.19)
-	_leg_p = _profile(LEG2D, Body3D.leg_scale(self) * (1.07 if is_ref else 1.0), [], 0.21)
+	_leg_p = _profile(PANTS2D if is_ref else LEG2D, Body3D.leg_scale(self), [], 0.21)
 	if fem and not is_ref:
 		# Coxa cheia e tornozelo fino
 		var lts: PackedFloat32Array = _leg_p[0]
@@ -1749,8 +1779,28 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_rim(0.05, 1.22, ra, Uh * 0.11)
 		_rim(1.45, 2.35, ra, Uh * 0.09)
 	if is_ref:
-		# Mão do árbitro com luva de látex azul.
-		_cov(wr + fd * Uh * 0.17, fd * Uh * 0.22, fn * Uh * 0.13, 10, _tone(hand, dim))
+		if _ol <= 0.0 and outfit != "suit":
+			# Barra da manga curta e a dobra do pano embaixo do ombro.
+			_ln(_at(0.73, -1.0), _at(0.73, 1.0), Color(shirt.darkened(0.5), 0.85), maxf(1.0, Uh * 0.035))
+			_soft(PackedVector2Array([_at(0.28, -0.7), _at(0.5, -0.35), _at(0.66, -0.6)]), Color(shirt.darkened(0.6), 0.45 * dim), Uh * 0.05, _at(0.5, 0.5))
+		var hc := _tone(hand, dim)
+		if outfit == "ref":
+			# Luva de látex azul (1.56.0): punho enrolado, palma, os dedos juntos e o polegar, com o
+			# brilho da borracha (antes era um oval só, parecia uma luva de cozinha).
+			var hd := _tone(hand.darkened(0.12), dim)
+			_cov(wr + fd * Uh * 0.02, fd * Uh * 0.07, fn * Uh * 0.12, 8, hd)
+			_cov(wr + fd * Uh * 0.15, fd * Uh * 0.14, fn * Uh * 0.115, 10, hc)
+			_cov(wr + fd * Uh * 0.31 + fn * Uh * 0.01, fd * Uh * 0.12, fn * Uh * 0.085, 8, hc)
+			_cov(wr + fd * Uh * 0.13 + fn * Uh * 0.12, fd * Uh * 0.1, fn * Uh * 0.042, 8, hd)
+			if _ol <= 0.0:
+				_ln(wr - fn * Uh * 0.11, wr + fn * Uh * 0.11, Color(hand.lightened(0.25), 0.7 * dim), maxf(1.0, Uh * 0.025))
+				_ov(wr + fd * Uh * 0.2 - fn * Uh * 0.04, fd * Uh * 0.09, fn * Uh * 0.025, 6, Color(1, 1, 1, 0.4 * dim))
+				_ln(wr + fd * Uh * 0.3 - fn * Uh * 0.02, wr + fd * Uh * 0.4 - fn * Uh * 0.02, Color(hand.darkened(0.3), 0.5 * dim), maxf(1.0, Uh * 0.018))
+		else:
+			# Mão de fora (locutor, técnico): palma, dedos juntos e o polegar.
+			_cov(wr + fd * Uh * 0.14, fd * Uh * 0.15, fn * Uh * 0.11, 10, hc)
+			_cov(wr + fd * Uh * 0.31 + fn * Uh * 0.01, fd * Uh * 0.11, fn * Uh * 0.08, 8, hc)
+			_cov(wr + fd * Uh * 0.12 + fn * Uh * 0.12, fd * Uh * 0.1, fn * Uh * 0.045, 8, _tone(hand, dim * 0.93))
 		return
 	Uh *= hand_size
 	if outfit == "ring":
@@ -1900,6 +1950,19 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(1.86, 0.55), ta * 0.14, tx * 0.13, Color(0.85, 0.32, 0.26, 0.14 * dim), 8)
 		_rim(0.95, 1.72, ra, Uh * 0.11)
 		_rim(2.0, 3.45, ra, Uh * 0.1)
+	if _ol <= 0.0 and is_ref:
+		# Calça social: o vinco da frente pegando luz, as dobras atrás do joelho (mais fundas com
+		# ele dobrado), a sombra do pano atrás da coxa e a barra caindo por cima do sapato.
+		var bend := clampf(1.0 - hip.distance_to(an) / ((thigh_length + shin_length) * Uh), 0.0, 1.0)
+		var crease := Color(_tone(col.lightened(0.3), dim), 0.3 if near else 0.16)
+		var cw := maxf(1.0, Uh * 0.025)
+		_ln(_at(0.15, 0.52), _at(1.62, 0.58), crease, cw)
+		_ln(_at(1.86, 0.55), _at(3.52, 0.48), crease, cw)
+		var fold := Color(col.darkened(0.5), (0.22 + 0.5 * bend) * (1.0 if near else 0.7))
+		_soft(PackedVector2Array([_at(1.5, -0.85), _at(1.74, -0.35), _at(1.98, -0.8)]), fold, Uh * 0.07, _at(1.74, 0.6))
+		_soft(PackedVector2Array([_at(1.62, 0.9), _at(1.8, 0.62), _at(1.95, 0.88)]), Color(fold, fold.a * 0.55), Uh * 0.05, _at(1.8, -0.4))
+		_soft(PackedVector2Array([_at(0.3, -0.75), _at(0.9, -0.7), _at(1.3, -0.72)]), Color(col.darkened(0.4), 0.28 * dim), Uh * 0.1, _at(0.8, 0.5))
+		_ln(_at(3.64, -1.0), _at(3.64, 1.0), Color(col.darkened(0.4), 0.85), maxf(1.0, Uh * 0.04))
 	if _ol <= 0.0 and not is_ref and _damage_alpha > 0.0 and leg_dmg > 0.1 and side.begins_with(lead()):
 		# Coxa castigada pelos chutes baixos: vermelhão que cresce e escurece.
 		var along := (kn - hip).normalized() * Uh
@@ -2137,7 +2200,7 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, Uh: float) -> void:
 	var hip: Vector2 = j["hip"]
 	var is_ref := _clothed()
-	var zc := [shorts, shirt.lightened(0.1) if is_ref else trim, sk, shorts.darkened(0.15), shirt]
+	var zc := [shorts, (Color("#0B0B0D") if outfit == "ref" else shirt.lightened(0.1)) if is_ref else trim, sk, shorts.darkened(0.15), shirt]
 	if not _load("tronco"):
 		_begin()
 		for row: Array in _tor_p:
@@ -2183,8 +2246,26 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_ln(_at(0.62, -0.95), _at(0.62, 0.98), Color(shirt.darkened(0.25), 0.6), maxf(1.0, Uh * 0.04))
 		return
 	if is_ref:
-		# Botões e gola da camisa.
-		_ln(_at(2.5, 0.75), _at(0.55, 0.8), Color(shirt.lightened(0.16), 0.7), lw)
+		# Camisa do árbitro (1.56.0): gola de polo, a vista curta com dois botões, o distintivo da
+		# comissão no peito, as dobras do pano preso na calça e a fivela do cinto.
+		var lite := shirt.lightened(0.2)
+		var dark := shirt.darkened(0.6)
+		_ln(_at(2.57, 0.05), _at(2.5, 1.0), Color(lite, 0.95), maxf(1.0, Uh * 0.1))
+		_ln(_at(2.47, 0.62), _at(2.36, 0.97), Color(lite.lightened(0.08), 0.8), maxf(1.0, Uh * 0.05))
+		_ln(_at(2.42, 0.92), _at(1.86, 0.93), Color(lite, 0.55), lw)
+		for q in 2:
+			_ov(_at(2.3 - 0.22 * float(q), 0.9), tdir * Uh * 0.03, tn * Uh * 0.03, 6, Color(lite.lightened(0.25), 0.9))
+		var bd := _at(2.02, 0.5)
+		var bx := tn * Uh
+		var by := tdir * Uh
+		_cquad(PackedVector2Array([bd + by * 0.1 - bx * 0.08, bd + by * 0.1 + bx * 0.08, bd - by * 0.04 + bx * 0.08, bd - by * 0.04 - bx * 0.08]), Color("#A9AEB7"))
+		_cquad(PackedVector2Array([bd - by * 0.04 - bx * 0.08, bd - by * 0.04 + bx * 0.08, bd - by * 0.13, bd - by * 0.13]), Color("#A9AEB7"))
+		_ln(bd + by * 0.05 - bx * 0.07, bd + by * 0.05 + bx * 0.07, Color("#C8102E"), maxf(1.0, Uh * 0.035))
+		_soft(PackedVector2Array([_at(0.58, 0.72), _at(0.86, 0.5), _at(1.12, 0.6)]), Color(dark, 0.5), Uh * 0.06, _at(0.86, -0.2))
+		_soft(PackedVector2Array([_at(0.58, -0.2), _at(0.82, -0.05), _at(1.0, -0.25)]), Color(dark, 0.4), Uh * 0.05, _at(0.8, 0.5))
+		_soft(PackedVector2Array([_at(1.4, -0.9), _at(1.75, -0.7), _at(2.1, -0.85)]), Color(dark, 0.3), Uh * 0.06, _at(1.7, 0.3))
+		_ov(_at(0.43, 0.86), tdir * Uh * 0.065, tn * Uh * 0.08, 6, Color("#9EA2AA"))
+		_ov(_at(0.43, 0.86), tdir * Uh * 0.03, tn * Uh * 0.04, 6, Color("#2A2C31"))
 		return
 	var def := _def()
 	var uc := 0.92 - 0.75 * open

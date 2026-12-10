@@ -797,11 +797,15 @@ func _layer_front() -> void:
 	# A malha continua radial e entra no mesmo cache; miniaturas mantêm o custo anterior.
 	var face := _radial(_hc, head, _rings(20 if _s >= 140.0 else 11), _skin_px)
 	# Com a luz por malha a borda chapada do rosto ficava clara por fora da sombra (rosto de máscara)
-	_rim(face, head.size(), 0.3 if _ml and _s >= 50.0 else 1.0)
+	# (1.64: com a luz por malha a borda é refeita depois da luz, na cor já iluminada: a borda crua,
+	# clara, sobrava como um fio claro em volta do rosto, o contorno da "máscara")
+	if not (_ml and _s >= 50.0):
+		_rim(face, head.size())
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
 		var ka := 0.125 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
-		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka * 0.9, 0.05, 0.15))
+		# 1.64: mais leve (era ka × 0,9 entre 0,05 e 0,15): de perto a pele lia como couro
+		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka * 0.6, 0.04, 0.1))
 	_age_lines()
 	_marks(rng)
 	# Barba (malha com densidade suave), depois os traços por cima
@@ -817,17 +821,27 @@ func _layer_front() -> void:
 		_beard_hairs(rng)
 	if lit_beard:
 		# Luz por malha por cima de pele, olhos, boca e da massa da barba: tudo no mesmo volume
-		FaceShade.paint(self)
+		var fs := FaceShade.paint(self)
+		var fcols: PackedColorArray = face[2]
+		var lcols := PackedColorArray()
+		lcols.resize(fcols.size())
+		for i in fcols.size():
+			lcols[i] = fs.lit(fcols[i], (face[1][i] - _hc) / _fw)
+		var lit_face := [face[0], face[1], lcols]
 		if _s >= DETAIL_MIN:
 			# 1.28.4: poros e granulado também por cima da luz (embaixo dela a pele saía lisa de
 			# plástico nas partes claras do rosto)
 			# (1.28.5: fora da barba; por cima dela o granulado cor de pele deixava a barba cinza de poeira)
+			# 1.64: na cor da pele já iluminada (com a cor crua, a sombra ganhava pontinhos claros e o
+			# rosto virava uma máscara de lixa sobre o pescoço liso)
 			var pa := PackedFloat32Array()
-			var fcols: PackedColorArray = face[2]
 			pa.resize(fcols.size())
 			for i in fcols.size():
 				pa[i] = fcols[i].a * (1.0 - _beard_cover(face[1][i]))
-			_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.09 + 0.04 * float(f["aging"]), pa)
+			# (1.64: base 0,045, era 0,08: pele de couro de perto; a idade continua marcando)
+			_detail(lit_face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.045 + 0.04 * float(f["aging"]), pa)
+		# Borda antisserrilhada do rosto na cor iluminada (a barba por cima cobre a dela)
+		_rim(lit_face, head.size(), 0.6)
 		_eyes_finish()
 		_nose_finish()
 		_mouth_finish()
@@ -1769,7 +1783,8 @@ func _skin_flat(u: float, v: float) -> Color:
 	blush += 0.2 * exp(-a * a - b * b)
 	# 1.58: um fundo de sangue sob a pele em todo mundo (nariz, maçãs e queixo mais quentes), mesmo
 	# sem rubor sorteado; menor na pele escura, onde vira só um tom mais quente
-	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * (k[11] * 0.18 + 0.07 - 0.04 * dark), 0.0, 0.3))
+	# (1.64: o rubor sorteado mais leve nos homens: nariz e bochechas vermelhos são a "cara de palhaço")
+	col = col.lerp(Color(0.85, 0.32, 0.3), clampf(blush * (k[11] * (0.18 if bool(_f.get("fem", false)) else 0.11) + 0.07 - 0.04 * dark), 0.0, 0.3))
 	if k[30] > 0.0:
 		# Blush de maquiagem: na maçã do rosto, subindo na diagonal para a têmpora
 		a = ((au - 0.57) * 0.83 - (v - 0.2) * 0.55) / 0.21
@@ -1784,7 +1799,9 @@ func _skin_flat(u: float, v: float) -> Color:
 		col = col.lerp(_shadow_col, dens * k[12] * 0.24)
 	# 1.53: o rosto no mesmo tom do pescoço e do peito (um pouco mais quente e saturado, um pouco
 	# mais baixo). Mais claro e amarelado que o corpo, ele parecia uma máscara colada.
-	col = Color(col.r * 0.985, col.g * 0.955, col.b * 0.91, col.a)
+	# (1.64: com a luz nova o puxão de 1.53 deixava o rosto mais amarelado e saturado que o pescoço
+	# e o peito; medido na folha por população, este fica no tom do corpo)
+	col = Color(col.r * 0.99, col.g * 0.982, col.b * 0.958, col.a)
 	return col
 
 
@@ -2162,7 +2179,8 @@ func _skin_torso_col(p: Vector2) -> Color:
 	else:
 		var dx := x / _sw
 		lum = 0.9 - 0.16 * dx - 0.12 * smoothstep(0.3, 1.0, absf(dx))
-	# Sombra do queixo e da mandíbula sobre o pescoço
+	# Sombra do queixo e da mandíbula sobre o pescoço (1.64: mais larga e macia, como a de um
+	# refletor grande em cima: some aos poucos até a base do pescoço)
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
 	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
 	lum -= 0.3 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.05, y))
@@ -3794,11 +3812,16 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		col = (f["hair"] as Color).darkened(0.35)
 		# 1.60: o loiro escurecido caía num verde-oliva; sobrancelha loira de verdade é castanho-clara
 		col = col.lerp(Color("#7A5A40"), 0.65)
+	elif int(f["hair_i"]) in [6, 8]:
+		# 1.64: ruivo e acaju naturais têm sobrancelha acobreada, mais clara e menos viva que o cabelo
+		# (a conta de baixo puxava o azul para metade do vermelho e a sobrancelha ruiva saía rosa)
+		col = (f["hair"] as Color).darkened(0.15).lerp(Color("#7A4E36") if int(f["hair_i"]) == 6 else Color("#3E2A21"), 0.55)
 	if _skin.get_luminance() < 0.5 and col.get_luminance() > _skin.get_luminance() * 0.8:
 		# Em pele morena e negra a sobrancelha é escura mesmo com o cabelo descolorido
 		col = Color("#2E2018")
 	col.g = minf(col.g, col.r * 0.84)
-	col.b = maxf(col.b, col.r * 0.5)
+	# 1.64: o azul sobe só até perto do verde (acima dele a cor vira rosa ou roxa)
+	col.b = maxf(col.b, minf(col.r * 0.5, col.g * 0.88))
 	col = col.lerp(_skin, 0.18) # 1.63: era 0,12 (pelo sobre pele, não tinta; preta e chapada lia como sobrancelha pintada)
 	var ew := _fw * float(f["eye_w"])
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)
@@ -3895,7 +3918,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				var ba := (base_a * dens + 0.16) * _brow_k * lerpf(0.66, 0.9, bfill)
 				_strip(top, bot, 4, func(_p: Vector2, u: float, w: float) -> Color:
 					var t := lerpf(ta, tb, u)
-					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 2.5 + 2.0 * clean)
+					var across := 1.0 - pow(absf(w * 2.0 - 1.0), 1.7 + 2.6 * clean)
 					var along := lerpf(0.55, 1.0, smoothstep(0.0, 0.2, t)) * (1.0 - 0.35 * smoothstep(0.75, 1.0, t))
 					return Color(col, ba * across * along))
 				continue
@@ -4056,8 +4079,10 @@ func _mouth() -> void:
 	# sumiam e a boca virava um risco
 	# (e no máximo os lábios mais cheios de gente, uns 10 mm em cima e 14 mm embaixo: acima disso
 	# o lábio de baixo descia como um triângulo até o queixo)
-	var ul := clampf(_fh * float(f["lip_u"]) * 1.55, _fh * 0.055, _fh * 0.09)
-	var ll := clampf(_fh * float(f["lip_l"]) * 1.7, _fh * 0.075, _fh * 0.125)
+	# (1.64: limites em FaceGen.lip_heights, com o teto mais alto e macio para os lábios cheios de verdade)
+	var lh := FaceGen.lip_heights(f)
+	var ul := _fh * lh.x
+	var ll := _fh * lh.y
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	# O lábio parte da pele já sombreada em volta da boca (a pele "crua" é mais clara que a região
 	# da boca e deixava o lábio parecendo aceso) e puxa o tom para o vermelho sem mudar o brilho
@@ -4113,7 +4138,8 @@ func _mouth() -> void:
 		var cy := corner_y - smirk * _fh * 0.03 * (tt - 0.5) * 2.0 * absf(tt - 0.5) * 2.0 * signf(tt - 0.5)
 		var la := 1.0 - asym * 0.22 * (t - 0.5) * 2.0
 		# (1.53: curva limitada: acima de ~1,3 o lábio de baixo virava um "V" pontudo)
-		var lower_volume := pow(sin(PI * t), clampf(float(f.get("lip_lower_curve", 1.0)), 0.6, 1.3)) - float(f.get("lip_lower_groove", 0.0)) * 0.15 * _g(t - 0.5, 0.12)
+		# (1.64: lábio de baixo cheio com a borda de baixo mais redonda e larga, sem a ponta em "V")
+		var lower_volume := pow(sin(PI * t), clampf(float(f.get("lip_lower_curve", 1.0)), 0.6, 1.3) * lerpf(1.0, 0.78, smoothstep(0.11, 0.145, lh.y))) - float(f.get("lip_lower_groove", 0.0)) * 0.15 * _g(t - 0.5, 0.12)
 		lo.append(Vector2(x, lerpf(cy, mouth_y, sin(PI * t)) + lower_volume * ll * la + gap * pow(sin(PI * t), 0.8)))
 	if gap > 0.5:
 		# Boca aberta: interior escuro e a fileira de dentes de cima
@@ -4278,7 +4304,7 @@ func _mouth_finish() -> void:
 	var fem := bool(f.get("fem", false))
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	var tint := Color("#A8483F").lerp(Color("#7A3B3A"), darkness)
-	var ul := clampf(_fh * float(f["lip_u"]) * 1.55, _fh * 0.055, _fh * 0.09)
+	var ul := _fh * FaceGen.lip_heights(f).x # 1.64: os mesmos limites do _mouth
 	var k := (0.2 if fem else 0.14) - 0.06 * darkness # 1.63: homens 0,14 (lábio rosado demais lia como boca pintada)
 	var up := PackedVector2Array()
 	for i in 15:
