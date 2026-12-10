@@ -1,5 +1,5 @@
 {
-	"_doc": "Estilos de luta do Noite de Luta. bases: a arte marcial de origem de cada lutador. Campos: name/short (rótulos), family (trocacao | agarrada | completa), desc (uma frase para o perfil), attrs (quanto mexe em cada atributo na geração), strikes (multiplica o peso de cada golpe no motor; 'chutes' vale para todos os chutes e 'giros' para os golpes giratórios), td (técnicas de queda que ele usa, ver takedowns), subs (finalizações, ver subs), traits (marcas do estilo que o motor lê, ver traits; 0 a 1), pairs (a segunda arte mais comum de quem vem dessa base), fem (multiplicador nas mulheres), names (nome do golpe na narração para quem vem dessa base). base2: a segunda arte pesa 45% nos atributos e 50% no repertório. base_by_nation: chance de cada base por país (* = padrão). base_by_culture: por cultura de nome, vale antes do país (o daguestanês nascido na Rússia vem do wrestling, o russo étnico do sambo e do boxe). takedowns: from (solto | clinch | ambos), land (onde cai), dmg (impacto do arremesso), texts. subs: art (o/a, para 'um'/'uma'), top/bottom (posições de onde sai; 'pe' = na entrada da queda), leg (chave de perna). Tudo fictício e simplificado, mas com a cara de cada escola.",
+	"_doc": "Estilos de luta do Noite de Luta. bases: a arte marcial de origem de cada lutador. Campos: name/short (rótulos), family (trocacao | agarrada | completa), desc (uma frase para o perfil), attrs (quanto mexe em cada atributo na geração), strikes (multiplica o peso de cada golpe no motor; 'chutes' vale para todos os chutes e 'giros' para os golpes giratórios), td (técnicas de queda que ele usa, ver takedowns), subs (finalizações, ver subs), traits (marcas do estilo que o motor lê, ver traits; 0 a 1), pairs (a segunda arte mais comum de quem vem dessa base), fem (multiplicador nas mulheres), names (nome do golpe na narração para quem vem dessa base). base2: a segunda arte pesa 45% nos atributos e 50% no repertório. base_by_nation: chance de cada base por país (* = padrão). base_by_culture: por cultura de nome, vale antes do país (o daguestanês nascido na Rússia vem do wrestling, o russo étnico do sambo e do boxe). takedowns: from (solto | clinch | ambos), land (onde cai), dmg (impacto do arremesso), texts. subs: art (o/a, para 'um'/'uma'), top/bottom (posições de onde sai; 'pe' = na entrada da queda), leg (chave de perna). Tudo fictício e simplificado, mas com a cara de cada escola. combos: as combinações de academia da escola (s = golpes em ordem, 'golpe@body' manda no corpo; w = peso; d = distâncias onde sai; after = shot (emenda a queda), clinch (amarra) ou guard (puxa para a guarda)).",
 	"bases": {
 		"mma": {
 			"name": "Formado no MMA",
@@ -12,7 +12,12 @@
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 1.5, "triangulo": 1.2, "katagatame": 1, "darce": 1, "kimura": 0.8, "americana": 0.5, "anaconda": 0.4},
 			"traits": {},
 			"pairs": {"bjj": 3, "wrestling": 3, "muay_thai": 2, "boxe": 2, "kickboxing": 1.5, "judo": 0.5},
-			"fem": 1.1
+			"fem": 1.1,
+			"combos": [
+				{"name": "o 1-2 e o chute baixo", "s": ["jab", "direto", "chute_baixo"], "w": 1.4, "d": [0, 1]},
+				{"name": "o jab e o chute na panturrilha", "s": ["jab", "chute_panturrilha"], "w": 1.0, "d": [0, 1]},
+				{"name": "o direto e o cruzado", "s": ["direto", "gancho"], "w": 1.0, "d": [1]}
+			]
 		},
 		"boxe": {
 			"name": "Boxe",
@@ -20,12 +25,21 @@
 			"family": "trocacao",
 			"desc": "Mãos limpas, cintura que esquiva e contragolpe. Chuta pouco e sofre se a luta for para o chão.",
 			"attrs": {"maos": 15, "potencia": 6, "movimentacao": 8, "defesa": 9, "chutes": -14, "queda": -10, "por_baixo": -8, "finalizacao": -10, "def_finalizacao": -6},
-			"strikes": {"jab": 1.5, "direto": 1.3, "gancho": 1.5, "uppercut": 1.6, "overhand": 1.1, "chutes": 0.25, "joelhada": 0.5, "giros": 0.2, "gancho_tras": 1.8, "chute_interno": 0.3},
+			"strikes": {"jab": 1.5, "direto": 1.3, "gancho": 1.5, "uppercut": 1.6, "overhand": 1.1, "chutes": 0.25, "joelhada": 0.5, "giros": 0.2, "gancho_tras": 1.8, "chute_interno": 0.3, "palmada": 0.0, "cotovelada_descendente": 0.5},
 			"td": {"duas_pernas": 2, "single": 2, "corpo": 1.5},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6, "triangulo": 0.5, "katagatame": 0.4},
 			"traits": {"counter": 0.8, "head_movement": 0.9, "dirty": 0.7, "body": 0.4},
 			"pairs": {"wrestling": 3, "bjj": 2.5, "muay_thai": 1.5, "kickboxing": 1, "folkstyle": 1},
-			"fem": 1.1
+			"fem": 1.1,
+			"combos": [
+				{"name": "o 1-2", "s": ["jab", "direto"], "w": 2.0, "d": [0, 1]},
+				{"name": "o 1-2-3", "s": ["jab", "direto", "gancho"], "w": 1.8, "d": [1]},
+				{"name": "o jab dobrado e o direto", "s": ["jab", "jab", "direto"], "w": 1.2, "d": [0, 1]},
+				{"name": "o gancho no fígado e o gancho na cabeça", "s": ["gancho@body", "gancho"], "w": 1.2, "d": [1, 2]},
+				{"name": "o direto, o cruzado e o direto", "s": ["direto", "gancho", "direto"], "w": 0.9, "d": [1]},
+				{"name": "o uppercut e o gancho", "s": ["uppercut", "gancho"], "w": 0.9, "d": [1, 2]},
+				{"name": "o jab no corpo e o direto na cabeça", "s": ["jab@body", "direto"], "w": 0.8, "d": [0, 1]}
+			]
 		},
 		"muay_thai": {
 			"name": "Muay thai",
@@ -33,13 +47,23 @@
 			"family": "trocacao",
 			"desc": "A arte das oito armas: chute circular de canela, joelhada e cotovelada no clinch pela nuca.",
 			"attrs": {"chutes": 15, "clinch": 15, "potencia": 6, "maos": 4, "queixo": 4, "defesa": 3, "def_queda": 7, "queda": -8, "finalizacao": -8, "por_baixo": -6},
-			"strikes": {"chute_baixo": 1.6, "chute_corpo": 1.8, "chute_alto": 1.2, "joelhada": 2.0, "cotovelada": 2.2, "chute_frontal": 1.4, "jab": 0.8, "uppercut": 0.8, "joelhada_voadora": 2.0, "giros": 0.5, "chute_panturrilha": 0.6, "cotovelada_giratoria": 1.8, "chute_troca": 1.6, "cotovelada_ascendente": 2.2, "joelhada_coxa": 2.2, "chute_frontal_rosto": 1.3, "chute_interno": 0.7},
+			"strikes": {"chute_baixo": 1.6, "chute_corpo": 2.3, "chute_alto": 1.2, "joelhada": 2.0, "cotovelada": 2.2, "chute_frontal": 1.4, "jab": 0.8, "uppercut": 0.8, "joelhada_voadora": 2.0, "giros": 0.5, "chute_panturrilha": 0.6, "cotovelada_giratoria": 1.8, "chute_troca": 1.6, "cotovelada_ascendente": 2.2, "joelhada_coxa": 2.2, "chute_frontal_rosto": 1.3, "chute_interno": 0.7, "cotovelada_descendente": 2.4, "palmada": 0.3, "chutes": 1.35},
 			"td": {"trip": 2, "duas_pernas": 1, "single": 1, "corpo": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "triangulo": 0.6, "chave_braco": 0.6},
-			"traits": {"plum": 1.0, "elbows": 1.0, "catch": 0.6, "tough": 0.5},
+			"traits": {"plum": 1.0, "elbows": 1.0, "catch": 0.6, "tough": 0.5, "teep": 0.8},
 			"pairs": {"bjj": 4, "wrestling": 2, "boxe": 1.5, "luta_livre": 0.5},
 			"fem": 1.3,
-			"names": {"chute_corpo": "chute circular", "chute_frontal": "teep", "joelhada_voadora": "joelhada voadora"}
+			"names": {"chute_corpo": "chute circular", "chute_frontal": "teep", "joelhada_voadora": "joelhada voadora", "cotovelada_descendente": "sok tong"},
+			"combos": [
+				{"name": "o jab, o direto e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.6, "d": [0, 1]},
+				{"name": "o teep", "s": ["chute_frontal"], "w": 1.2, "d": [0]},
+				{"name": "o chute de troca", "s": ["chute_troca"], "w": 1.0, "d": [0, 1]},
+				{"name": "o direto e o chute baixo", "s": ["direto", "chute_baixo"], "w": 1.0, "d": [0, 1]},
+				{"name": "a joelhada e a cotovelada", "s": ["joelhada", "cotovelada"], "w": 0.5, "d": [2]},
+				{"name": "o chute no corpo e o chute alto", "s": ["chute_corpo", "chute_alto"], "w": 0.5, "d": [0]},
+				{"name": "o chute baixo e o direto", "s": ["chute_baixo", "direto"], "w": 0.8, "d": [0, 1]},
+				{"name": "o gancho e a cotovelada de cima", "s": ["gancho", "cotovelada_descendente"], "w": 0.5, "d": [2]}
+			]
 		},
 		"kickboxing": {
 			"name": "Kickboxing",
@@ -47,12 +71,18 @@
 			"family": "trocacao",
 			"desc": "Trocação de ringue, estilo K-1: combinações de mão que terminam no chute, ritmo alto e muita variação.",
 			"attrs": {"chutes": 13, "maos": 9, "movimentacao": 8, "defesa": 6, "potencia": 3, "def_queda": 2, "clinch": -2, "queda": -10, "finalizacao": -8, "por_baixo": -6},
-			"strikes": {"chute_alto": 1.3, "chute_corpo": 1.2, "jab": 1.1, "gancho": 1.1, "giros": 1.5, "joelhada": 1.0, "joelhada_voadora": 1.2, "chute_lateral": 1.2, "chute_troca": 1.5, "chute_pergunta": 1.8, "chute_interno": 1.4, "gancho_tras": 1.2},
+			"strikes": {"chute_alto": 1.3, "chute_corpo": 1.2, "jab": 1.1, "gancho": 1.1, "giros": 1.5, "joelhada": 1.0, "joelhada_voadora": 1.2, "chute_lateral": 1.2, "chute_troca": 1.5, "chute_pergunta": 1.8, "chute_interno": 1.4, "gancho_tras": 1.2, "chute_gancho": 1.4},
 			"td": {"duas_pernas": 1.5, "single": 1.5, "trip": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6, "triangulo": 0.5},
-			"traits": {"spin": 0.4, "counter": 0.4},
+			"traits": {"spin": 0.4, "counter": 0.4, "teep": 0.4},
 			"pairs": {"bjj": 3, "wrestling": 3, "boxe": 1, "judo": 0.5},
-			"fem": 1.2
+			"fem": 1.2,
+			"combos": [
+				{"name": "o 1-2 e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.6, "d": [0, 1]},
+				{"name": "o chute de troca e o direto", "s": ["chute_troca", "direto"], "w": 1.0, "d": [0, 1]},
+				{"name": "o jab e o chute pergunta", "s": ["jab", "chute_pergunta"], "w": 0.5, "d": [0, 1]},
+				{"name": "o 1-2 e o chute alto", "s": ["jab", "direto", "chute_alto"], "w": 0.7, "d": [0, 1]}
+			]
 		},
 		"dutch_kb": {
 			"name": "Kickboxing holandês",
@@ -60,13 +90,19 @@
 			"family": "trocacao",
 			"desc": "Escola de Amsterdã: pressão, combinações de mão fechadas com chute baixo e muita força na canela.",
 			"attrs": {"chutes": 13, "maos": 11, "potencia": 7, "queixo": 3, "movimentacao": 2, "defesa": 2, "def_queda": 2, "queda": -10, "finalizacao": -9, "por_baixo": -7},
-			"strikes": {"chute_baixo": 2.2, "chute_panturrilha": 1.8, "gancho": 1.4, "direto": 1.2, "chute_corpo": 1.0, "chute_alto": 1.1, "joelhada": 1.2, "giros": 0.4, "gancho_tras": 1.6, "chute_interno": 2.0, "chute_troca": 1.3, "joelhada_coxa": 1.2},
+			"strikes": {"chute_baixo": 2.2, "chute_panturrilha": 1.8, "gancho": 1.7, "direto": 1.4, "chute_corpo": 1.0, "chute_alto": 1.1, "joelhada": 1.2, "giros": 0.4, "gancho_tras": 1.6, "chute_interno": 2.0, "chute_troca": 1.3, "joelhada_coxa": 1.2, "jab": 1.15},
 			"td": {"duas_pernas": 1.5, "single": 1.5, "corpo": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.5},
 			"traits": {"low_kicks": 1.0, "tough": 0.4, "body": 0.3},
 			"pairs": {"wrestling": 3, "bjj": 3, "boxe": 1},
 			"fem": 1.0,
-			"names": {"chute_baixo": "chute baixo holandês"}
+			"names": {"chute_baixo": "chute baixo holandês"},
+			"combos": [
+				{"name": "o 1-2-3 e o chute baixo", "s": ["jab", "direto", "gancho", "chute_baixo"], "w": 2.2, "d": [1]},
+				{"name": "o cruzado e o chute baixo", "s": ["gancho", "chute_baixo"], "w": 1.6, "d": [1]},
+				{"name": "o 1-2 e o chute baixo", "s": ["jab", "direto", "chute_baixo"], "w": 1.6, "d": [0, 1]},
+				{"name": "o gancho no fígado, o gancho e o chute baixo", "s": ["gancho@body", "gancho", "chute_baixo"], "w": 1.0, "d": [1]}
+			]
 		},
 		"karate": {
 			"name": "Caratê tradicional",
@@ -74,13 +110,22 @@
 			"family": "trocacao",
 			"desc": "Escola de pontos (shotokan): base lateral, entra e sai na explosão e pune quem avança de queixo levantado.",
 			"attrs": {"movimentacao": 15, "chutes": 10, "defesa": 9, "velocidade": 5, "potencia": 2, "def_queda": 3, "clinch": -6, "queda": -8, "por_baixo": -6, "finalizacao": -6},
-			"strikes": {"direto": 1.3, "jab": 0.8, "chute_alto": 1.3, "chute_corpo": 1.3, "chute_frontal": 1.8, "giros": 2.0, "superman": 1.5, "gancho": 0.6, "uppercut": 0.4, "chute_obliquo": 1.2, "chute_lateral": 2.2, "chute_frontal_rosto": 3.0, "chute_pergunta": 2.6, "chute_troca": 1.3, "chute_voador": 1.2},
+			"strikes": {"direto": 1.3, "jab": 0.75, "chute_alto": 1.3, "chute_corpo": 1.3, "chute_frontal": 1.8, "giros": 2.6, "superman": 1.5, "gancho": 0.6, "uppercut": 0.4, "chute_obliquo": 1.2, "chute_lateral": 2.2, "chute_frontal_rosto": 3.0, "chute_pergunta": 2.6, "chute_troca": 1.3, "chute_voador": 1.2, "chutes": 1.45, "chute_baixo": 0.55, "chute_panturrilha": 0.5, "chute_gancho": 2.4, "palmada": 1.5},
 			"td": {"duas_pernas": 1, "single": 1, "trip": 1.5},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6},
-			"traits": {"blitz": 1.0, "counter": 0.7, "spin": 0.5},
+			"traits": {"blitz": 1.0, "counter": 0.7, "spin": 0.5, "teep": 0.6},
 			"pairs": {"wrestling": 3, "bjj": 3, "kickboxing": 1, "boxe": 1},
 			"fem": 1.6,
-			"names": {"chute_frontal": "mae-geri", "direto": "gyaku-zuki", "chute_giratorio": "ushiro-geri"}
+			"names": {"chute_frontal": "mae-geri", "direto": "gyaku-zuki", "chute_giratorio": "ushiro-geri", "chute_gancho": "ura mawashi geri"},
+			"combos": [
+				{"name": "a entrada com o direto", "s": ["direto"], "w": 1.8, "d": [0]},
+				{"name": "o chute frontal e o direto", "s": ["chute_frontal", "direto"], "w": 1.2, "d": [0]},
+				{"name": "o chute lateral", "s": ["chute_lateral"], "w": 1.2, "d": [0]},
+				{"name": "o kizami e o gyaku", "s": ["jab", "direto"], "w": 1.2, "d": [0, 1]},
+				{"name": "o chute no corpo e o chute pergunta", "s": ["chute_corpo", "chute_pergunta"], "w": 0.6, "d": [0]},
+				{"name": "o chute giratório no fígado", "s": ["chute_giratorio"], "w": 0.6, "d": [0]},
+				{"name": "o kizami e o chute gancho", "s": ["jab", "chute_gancho"], "w": 0.5, "d": [0]}
+			]
 		},
 		"kyokushin": {
 			"name": "Caratê kyokushin",
@@ -88,12 +133,18 @@
 			"family": "trocacao",
 			"desc": "Caratê de contato total: troca de pé no lugar, chute baixo, socos no corpo e uma casca grossa de dar medo.",
 			"attrs": {"chutes": 12, "maos": 6, "potencia": 6, "queixo": 6, "coracao": 6, "defesa": -2, "movimentacao": 2, "queda": -9, "finalizacao": -8, "por_baixo": -7, "def_queda": -3},
-			"strikes": {"chute_baixo": 2.0, "chute_corpo": 1.5, "chute_alto": 1.4, "direto": 1.1, "gancho": 1.3, "uppercut": 1.2, "jab": 0.4, "giros": 1.3, "joelhada": 1.4, "chute_machado": 2.4, "chute_interno": 2.2, "joelhada_coxa": 1.6, "chute_troca": 1.4, "chute_pergunta": 1.4, "chute_frontal_rosto": 1.3},
+			"strikes": {"chute_baixo": 2.0, "chute_corpo": 1.5, "chute_alto": 1.4, "direto": 1.1, "gancho": 1.3, "uppercut": 1.2, "jab": 0.4, "giros": 1.3, "joelhada": 1.4, "chute_machado": 2.4, "chute_interno": 2.2, "joelhada_coxa": 1.6, "chute_troca": 1.4, "chute_pergunta": 1.4, "chute_frontal_rosto": 1.3, "chute_gancho": 1.6},
 			"td": {"duas_pernas": 1.5, "single": 1.5, "corpo": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6},
-			"traits": {"body": 1.0, "tough": 1.0, "low_kicks": 0.6, "spin": 0.3},
+			"traits": {"body": 1.0, "tough": 1.0, "low_kicks": 0.6, "spin": 0.3, "teep": 0.3},
 			"pairs": {"wrestling": 3, "bjj": 2.5, "boxe": 1.5, "judo": 0.5},
-			"fem": 1.0
+			"fem": 1.0,
+			"combos": [
+				{"name": "o gancho no fígado e o chute baixo", "s": ["gancho@body", "chute_baixo"], "w": 1.8, "d": [1, 2]},
+				{"name": "os dois diretos no peito e o chute baixo", "s": ["direto@body", "direto@body", "chute_baixo"], "w": 1.4, "d": [1, 2]},
+				{"name": "o chute por dentro e o chute baixo", "s": ["chute_interno", "chute_baixo"], "w": 1.0, "d": [0, 1]},
+				{"name": "o chute machado", "s": ["chute_machado"], "w": 0.4, "d": [0]}
+			]
 		},
 		"taekwondo": {
 			"name": "Taekwondo",
@@ -101,13 +152,21 @@
 			"family": "trocacao",
 			"desc": "Pernas rápidas e longas: chute alto, giratório e de lado, quase sempre de longe.",
 			"attrs": {"chutes": 17, "velocidade": 6, "movimentacao": 6, "maos": -4, "clinch": -6, "queda": -10, "finalizacao": -8},
-			"strikes": {"chute_alto": 2.2, "chute_corpo": 1.8, "chute_frontal": 1.0, "giros": 3.0, "chute_baixo": 0.5, "jab": 0.8, "gancho": 0.6, "uppercut": 0.4, "superman": 0.8, "chute_machado": 3.0, "chute_lateral": 2.0, "chute_pergunta": 3.0, "chute_voador": 3.0, "chute_troca": 1.5, "chute_frontal_rosto": 2.0, "chute_meia_lua": 1.4},
+			"strikes": {"chute_alto": 2.2, "chute_corpo": 1.8, "chute_frontal": 1.0, "giros": 3.6, "chute_baixo": 0.5, "jab": 0.55, "gancho": 0.5, "uppercut": 0.4, "superman": 0.8, "chute_machado": 3.0, "chute_lateral": 2.0, "chute_pergunta": 3.0, "chute_voador": 3.0, "chute_troca": 1.5, "chute_frontal_rosto": 2.0, "chute_meia_lua": 1.4, "chutes": 1.6, "direto": 0.75, "chute_gancho": 3.0},
 			"td": {"duas_pernas": 1, "single": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.5},
-			"traits": {"spin": 1.0, "blitz": 0.5},
+			"traits": {"spin": 1.0, "blitz": 0.5, "teep": 0.4},
 			"pairs": {"bjj": 3, "wrestling": 2.5, "boxe": 2, "judo": 1},
 			"fem": 1.6,
-			"names": {"chute_giratorio": "chute giratório (dwi chagi)", "chute_rodado": "chute rodado"}
+			"names": {"chute_giratorio": "chute giratório (dwi chagi)", "chute_rodado": "chute rodado"},
+			"combos": [
+				{"name": "o chute duplo, corpo e cabeça", "s": ["chute_corpo", "chute_alto"], "w": 1.8, "d": [0]},
+				{"name": "o chute pergunta", "s": ["chute_pergunta"], "w": 1.0, "d": [0]},
+				{"name": "o chute lateral e o giratório", "s": ["chute_lateral", "chute_giratorio"], "w": 1.0, "d": [0]},
+				{"name": "o chute de troca e o chute rodado", "s": ["chute_troca", "chute_rodado"], "w": 0.6, "d": [0]},
+				{"name": "o chute machado", "s": ["chute_machado"], "w": 0.6, "d": [0]},
+				{"name": "o chute lateral e o chute gancho", "s": ["chute_lateral", "chute_gancho"], "w": 0.8, "d": [0]}
+			]
 		},
 		"sanda": {
 			"name": "Sanda",
@@ -118,10 +177,15 @@
 			"strikes": {"chute_corpo": 1.6, "chute_alto": 1.1, "chute_frontal": 1.3, "giros": 1.3, "direto": 1.1, "jab": 1.0, "chute_lateral": 2.0, "chute_troca": 1.3, "chute_pergunta": 1.3, "gancho_tras": 1.1},
 			"td": {"trip": 2, "quadril": 1.5, "corpo": 1.5, "duas_pernas": 0.8},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6},
-			"traits": {"catch": 1.0, "throws": 0.4, "spin": 0.3},
+			"traits": {"catch": 1.0, "throws": 0.4, "spin": 0.3, "teep": 0.5},
 			"pairs": {"wrestling": 3, "bjj": 2.5, "boxe": 1.5, "judo": 1},
 			"fem": 1.3,
-			"names": {"chute_corpo": "chute de lado"}
+			"names": {"chute_corpo": "chute de lado"},
+			"combos": [
+				{"name": "o chute lateral e o direto", "s": ["chute_lateral", "direto"], "w": 1.6, "d": [0]},
+				{"name": "o 1-2 e o chute lateral", "s": ["jab", "direto", "chute_lateral"], "w": 1.2, "d": [0, 1]},
+				{"name": "o chute no corpo e o direto", "s": ["chute_corpo", "direto"], "w": 1.0, "d": [0, 1]}
+			]
 		},
 		"capoeira": {
 			"name": "Capoeira",
@@ -129,13 +193,19 @@
 			"family": "trocacao",
 			"desc": "Ginga que ninguém lê: chutes rodados e meias-luas que saem de onde menos se espera.",
 			"attrs": {"chutes": 14, "movimentacao": 10, "velocidade": 6, "maos": -6, "defesa": 2, "clinch": -6, "queda": -8, "finalizacao": -8, "def_queda": -4},
-			"strikes": {"giros": 4.0, "chute_alto": 1.6, "chute_frontal": 1.5, "chute_baixo": 0.7, "jab": 0.6, "gancho": 0.5, "uppercut": 0.4, "superman": 0.8, "chute_machado": 1.4, "chute_meia_lua": 4.0, "chute_pergunta": 2.0, "chute_frontal_rosto": 1.6, "chute_voador": 1.8},
+			"strikes": {"giros": 6.0, "chute_alto": 1.6, "chute_frontal": 1.5, "chute_baixo": 0.7, "jab": 0.5, "gancho": 0.5, "uppercut": 0.4, "superman": 0.8, "chute_machado": 1.4, "chute_meia_lua": 6.0, "chute_pergunta": 2.0, "chute_frontal_rosto": 1.6, "chute_voador": 1.8, "chutes": 1.5, "direto": 0.7, "chute_gancho": 1.6},
 			"td": {"trip": 2, "single": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "triangulo": 0.8},
 			"traits": {"spin": 1.0, "blitz": 0.3},
 			"pairs": {"bjj": 5, "muay_thai": 2, "wrestling": 1},
 			"fem": 0.8,
-			"names": {"chute_rodado": "meia-lua de compasso", "chute_frontal": "martelo"}
+			"names": {"chute_rodado": "meia-lua de compasso", "chute_frontal": "martelo", "chute_gancho": "gancho"},
+			"combos": [
+				{"name": "a bênção e a meia-lua de compasso", "s": ["chute_frontal", "chute_meia_lua"], "w": 1.4, "d": [0]},
+				{"name": "o martelo e a armada", "s": ["chute_alto", "chute_rodado"], "w": 1.2, "d": [0]},
+				{"name": "a meia-lua e o chute giratório", "s": ["chute_meia_lua", "chute_giratorio"], "w": 1.0, "d": [0]},
+				{"name": "a queixada", "s": ["chute_pergunta"], "w": 0.8, "d": [0]}
+			]
 		},
 		"savate": {
 			"name": "Savate",
@@ -143,13 +213,18 @@
 			"family": "trocacao",
 			"desc": "Boxe francês: chute com o bico e de lado, mãos de boxeador e muita distância.",
 			"attrs": {"chutes": 13, "maos": 8, "movimentacao": 8, "defesa": 4, "def_queda": 2, "queda": -10, "finalizacao": -8, "por_baixo": -6, "clinch": -4},
-			"strikes": {"chute_baixo": 1.5, "chute_frontal": 1.6, "chute_corpo": 1.3, "chute_obliquo": 1.2, "jab": 1.1, "direto": 1.1, "chute_lateral": 2.5, "chute_pergunta": 1.6, "chute_interno": 1.3, "chute_frontal_rosto": 1.2},
+			"strikes": {"chute_baixo": 1.5, "chute_frontal": 1.6, "chute_corpo": 1.3, "chute_obliquo": 1.2, "jab": 1.1, "direto": 1.1, "chute_lateral": 2.5, "chute_pergunta": 1.6, "chute_interno": 1.3, "chute_frontal_rosto": 1.2, "chutes": 1.15, "chute_gancho": 1.6},
 			"td": {"duas_pernas": 1.5, "single": 1.5},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.6},
-			"traits": {"blitz": 0.4, "low_kicks": 0.4},
+			"traits": {"blitz": 0.4, "low_kicks": 0.4, "teep": 0.6},
 			"pairs": {"bjj": 3, "wrestling": 2, "judo": 1.5, "boxe": 1},
 			"fem": 1.0,
-			"names": {"chute_frontal": "chute com o bico"}
+			"names": {"chute_frontal": "chute com o bico"},
+			"combos": [
+				{"name": "o jab e o chassé", "s": ["jab", "chute_lateral"], "w": 1.6, "d": [0, 1]},
+				{"name": "o direto e o chute baixo", "s": ["direto", "chute_baixo"], "w": 1.2, "d": [0, 1]},
+				{"name": "o chute frontal e o direto", "s": ["chute_frontal", "direto"], "w": 1.0, "d": [0]}
+			]
 		},
 		"wrestling": {
 			"name": "Wrestling livre",
@@ -162,7 +237,12 @@
 			"subs": {"guilhotina": 2, "darce": 2, "mata_leao": 2, "katagatame": 1.5, "anaconda": 0.8, "kimura": 0.6, "neck_crank": 0.5},
 			"traits": {"chain": 1.0, "ride": 0.7, "gnp": 0.6, "scramble": 0.6, "guillotine": 0.2},
 			"pairs": {"boxe": 3, "bjj": 2, "kickboxing": 2, "combat_sambo": 1, "muay_thai": 1},
-			"fem": 0.8
+			"fem": 0.8,
+			"combos": [
+				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.4, "d": [0, 1], "after": "shot"},
+				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.6, "d": [1], "after": "shot"},
+				{"name": "o 1-2 e a troca de nível", "s": ["jab", "direto"], "w": 1.0, "d": [0, 1], "after": "shot"}
+			]
 		},
 		"folkstyle": {
 			"name": "Wrestling universitário",
@@ -175,7 +255,11 @@
 			"subs": {"mata_leao": 2.5, "darce": 2, "guilhotina": 1.5, "katagatame": 1.5, "anaconda": 0.8, "kimura": 0.6},
 			"traits": {"ride": 1.0, "chain": 0.7, "scramble": 1.0, "gnp": 0.5, "back": 0.4},
 			"pairs": {"boxe": 3, "bjj": 2.5, "kickboxing": 1.5, "muay_thai": 1},
-			"fem": 0.5
+			"fem": 0.5,
+			"combos": [
+				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.4, "d": [0, 1], "after": "shot"},
+				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.4, "d": [1], "after": "shot"}
+			]
 		},
 		"greco": {
 			"name": "Greco-romana",
@@ -183,12 +267,16 @@
 			"family": "agarrada",
 			"desc": "Só da cintura para cima: pegada de corpo, prensa na grade, arremesso e suplex. Quase impossível de derrubar.",
 			"attrs": {"clinch": 14, "queda": 9, "def_queda": 15, "forca": 9, "por_cima": 6, "chutes": -12, "movimentacao": -4, "finalizacao": -5, "por_baixo": -5, "defesa": -3},
-			"strikes": {"overhand": 1.4, "gancho": 1.2, "uppercut": 1.2, "chutes": 0.35, "joelhada": 1.3, "cotovelada": 1.2, "cotovelada_ascendente": 1.2, "joelhada_coxa": 1.3},
+			"strikes": {"overhand": 1.4, "gancho": 1.2, "uppercut": 1.2, "chutes": 0.35, "joelhada": 1.3, "cotovelada": 1.2, "cotovelada_ascendente": 1.2, "joelhada_coxa": 1.3, "cotovelada_descendente": 1.1},
 			"td": {"corpo": 3, "suplex": 1.8, "quadril": 1.5, "trip": 1.5, "levantamento": 1.0, "duas_pernas": 0.4},
 			"subs": {"guilhotina": 1.5, "mata_leao": 1.5, "katagatame": 1.2, "darce": 0.8},
 			"traits": {"cage": 1.0, "throws": 1.0, "dirty": 0.5, "gnp": 0.4},
 			"pairs": {"boxe": 3, "kickboxing": 2, "bjj": 1.5, "wrestling": 1},
-			"fem": 0.0
+			"fem": 0.0,
+			"combos": [
+				{"name": "o overhand e o clinch", "s": ["overhand", "gancho"], "w": 1.6, "d": [1, 2], "after": "clinch"},
+				{"name": "o uppercut e o underhook", "s": ["uppercut"], "w": 1.0, "d": [1, 2], "after": "clinch"}
+			]
 		},
 		"judo": {
 			"name": "Judô",
@@ -196,13 +284,16 @@
 			"family": "agarrada",
 			"desc": "Pegada e desequilíbrio: arremessa do clinch e cai direto nos cem quilos. Chave de braço no fim do arremesso.",
 			"attrs": {"queda": 10, "clinch": 13, "def_queda": 9, "por_cima": 7, "finalizacao": 4, "forca": 4, "chutes": -10, "maos": -4},
-			"strikes": {"chutes": 0.5, "overhand": 1.2, "jab": 0.8},
+			"strikes": {"chutes": 0.5, "overhand": 1.2, "jab": 0.8, "palmada": 1.5},
 			"td": {"uchi_mata": 2, "quadril": 2, "seoi": 1.2, "trip": 2.5, "harai": 1.5, "corpo": 1},
 			"subs": {"chave_braco": 3, "katagatame": 1.5, "ezekiel": 0.8, "mata_leao": 1.2, "kimura": 1, "norte_sul": 0.5},
 			"traits": {"throws": 1.0, "cage": 0.3},
 			"pairs": {"bjj": 3, "boxe": 2, "kickboxing": 2, "muay_thai": 1.5, "wrestling": 1},
 			"fem": 1.5,
-			"names": {}
+			"names": {},
+			"combos": [
+				{"name": "o overhand e a pegada", "s": ["jab", "overhand"], "w": 1.4, "d": [1], "after": "clinch"}
+			]
 		},
 		"sambo": {
 			"name": "Sambo esportivo",
@@ -215,7 +306,10 @@
 			"subs": {"chave_joelho": 2, "chave_calcanhar": 1.5, "botinha": 2, "chave_braco": 2, "kimura": 1, "mata_leao": 0.8},
 			"traits": {"legs": 1.0, "throws": 0.7, "ride": 0.3},
 			"pairs": {"boxe": 3, "kickboxing": 2, "wrestling": 1.5, "judo": 1},
-			"fem": 0.9
+			"fem": 0.9,
+			"combos": [
+				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.2, "d": [1], "after": "shot"}
+			]
 		},
 		"combat_sambo": {
 			"name": "Sambo de combate",
@@ -228,7 +322,11 @@
 			"subs": {"chave_braco": 2, "mata_leao": 1.5, "botinha": 1.5, "chave_joelho": 1, "kimura": 1, "guilhotina": 0.8, "katagatame": 0.8},
 			"traits": {"gnp": 1.0, "ride": 0.7, "throws": 0.6, "legs": 0.4, "chain": 0.4},
 			"pairs": {"wrestling": 2, "boxe": 2.5, "kickboxing": 2, "bjj": 1},
-			"fem": 0.5
+			"fem": 0.5,
+			"combos": [
+				{"name": "o cruzado e a queda", "s": ["direto", "gancho"], "w": 1.4, "d": [1], "after": "shot"},
+				{"name": "o chute baixo e o overhand", "s": ["chute_baixo", "overhand"], "w": 0.8, "d": [0, 1]}
+			]
 		},
 		"bjj": {
 			"name": "Jiu-jitsu brasileiro",
@@ -241,7 +339,11 @@
 			"subs": {"mata_leao": 3, "triangulo": 2.5, "chave_braco": 2.5, "guilhotina": 1.5, "kimura": 1, "omoplata": 0.6, "darce": 0.8, "norte_sul": 0.3, "ezekiel": 0.2},
 			"traits": {"guard": 1.0, "back": 1.0, "guillotine": 0.6},
 			"pairs": {"muay_thai": 4, "boxe": 2, "wrestling": 2, "kickboxing": 1.5, "judo": 1},
-			"fem": 1.4
+			"fem": 1.4,
+			"combos": [
+				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"},
+				{"name": "o 1-2 e a puxada", "s": ["jab", "direto"], "w": 0.6, "d": [1], "after": "guard"}
+			]
 		},
 		"nogi": {
 			"name": "Grappling sem kimono",
@@ -254,7 +356,10 @@
 			"subs": {"mata_leao": 3, "chave_calcanhar": 2.5, "guilhotina": 2, "darce": 1.5, "triangulo": 1.5, "chave_braco": 1.2, "kimura": 1, "anaconda": 0.8, "twister": 0.15},
 			"traits": {"legs": 1.0, "back": 1.0, "guard": 0.6, "guillotine": 0.6, "scramble": 0.4},
 			"pairs": {"boxe": 3, "muay_thai": 2.5, "kickboxing": 2, "wrestling": 2},
-			"fem": 1.2
+			"fem": 1.2,
+			"combos": [
+				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"}
+			]
 		},
 		"luta_livre": {
 			"name": "Luta livre esportiva",
@@ -267,7 +372,10 @@
 			"subs": {"guilhotina": 2.5, "darce": 2, "botinha": 2, "chave_calcanhar": 1.8, "mata_leao": 2, "chave_joelho": 1.2, "chave_braco": 1, "kimura": 1},
 			"traits": {"guillotine": 1.0, "legs": 0.8, "guard": 0.4},
 			"pairs": {"muay_thai": 4, "boxe": 2, "wrestling": 1},
-			"fem": 0.8
+			"fem": 0.8,
+			"combos": [
+				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"}
+			]
 		},
 		"catch": {
 			"name": "Catch wrestling",
@@ -281,7 +389,10 @@
 			"traits": {"ride": 0.8, "legs": 0.5, "gnp": 0.3},
 			"pairs": {"boxe": 2, "kickboxing": 2, "muay_thai": 1.5, "wrestling": 1},
 			"fem": 0.6,
-			"names": {}
+			"names": {},
+			"combos": [
+				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.2, "d": [1], "after": "shot"}
+			]
 		},
 		"kurash": {
 			"name": "Kurash e luta de cinturão",
@@ -294,7 +405,10 @@
 			"subs": {"guilhotina": 1.5, "mata_leao": 1.5, "katagatame": 1, "kimura": 1},
 			"traits": {"throws": 1.0, "cage": 0.4},
 			"pairs": {"boxe": 3, "wrestling": 2, "kickboxing": 1.5, "combat_sambo": 1},
-			"fem": 0.4
+			"fem": 0.4,
+			"combos": [
+				{"name": "o overhand e a pegada no cinto", "s": ["overhand"], "w": 1.4, "d": [1], "after": "clinch"}
+			]
 		},
 		"laamb": {
 			"name": "Luta senegalesa",
@@ -307,7 +421,10 @@
 			"subs": {"guilhotina": 1.5, "mata_leao": 1.5, "katagatame": 1, "kimura": 0.8},
 			"traits": {"throws": 0.8, "gnp": 0.6, "cage": 0.4},
 			"pairs": {"boxe": 3, "wrestling": 2, "kickboxing": 1.5, "bjj": 1},
-			"fem": 0.0
+			"fem": 0.0,
+			"combos": [
+				{"name": "as bombas e a pegada", "s": ["overhand", "gancho"], "w": 1.6, "d": [1, 2], "after": "clinch"}
+			]
 		},
 		"lethwei": {
 			"name": "Lethwei (boxe birmanês)",
@@ -315,13 +432,18 @@
 			"family": "trocacao",
 			"desc": "A arte das nove armas de Mianmar: mãos enfaixadas, cotovelo, joelho e muita casca. Aguenta para devolver.",
 			"attrs": {"clinch": 12, "potencia": 8, "queixo": 8, "coracao": 8, "chutes": 5, "defesa": -6, "queda": -9, "por_baixo": -9, "finalizacao": -9},
-			"strikes": {"cotovelada": 2.4, "cotovelada_giratoria": 3.0, "joelhada": 2.0, "overhand": 1.5, "chute_baixo": 1.4, "chute_corpo": 1.3, "joelhada_voadora": 1.8, "jab": 0.7, "cotovelada_ascendente": 2.6, "joelhada_coxa": 1.8, "gancho_tras": 1.3},
+			"strikes": {"cotovelada": 2.4, "cotovelada_giratoria": 3.0, "joelhada": 2.0, "overhand": 1.5, "chute_baixo": 1.4, "chute_corpo": 1.3, "joelhada_voadora": 1.8, "jab": 0.7, "cotovelada_ascendente": 2.6, "joelhada_coxa": 1.8, "gancho_tras": 1.3, "cotovelada_descendente": 2.6},
 			"td": {"trip": 1.5, "corpo": 1},
 			"subs": {"guilhotina": 2, "mata_leao": 1.5},
-			"traits": {"tough": 1.0, "elbows": 1.0, "plum": 0.6, "dirty": 0.5},
+			"traits": {"tough": 1.0, "elbows": 1.0, "plum": 0.6, "dirty": 0.5, "teep": 0.4},
 			"pairs": {"wrestling": 2, "bjj": 2, "boxe": 1, "muay_thai": 1},
 			"fem": 0.5,
-			"names": {"cotovelada_giratoria": "cotovelada giratória birmanesa"}
+			"names": {"cotovelada_giratoria": "cotovelada giratória birmanesa"},
+			"combos": [
+				{"name": "o direto e a cotovelada", "s": ["direto", "cotovelada"], "w": 1.4, "d": [1, 2]},
+				{"name": "o 1-2 e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.0, "d": [0, 1]},
+				{"name": "o overhand e a cotovelada giratória", "s": ["overhand", "cotovelada_giratoria"], "w": 0.6, "d": [1, 2]}
+			]
 		},
 		"kudo": {
 			"name": "Kudo (daido juku)",
@@ -329,12 +451,16 @@
 			"family": "completa",
 			"desc": "O caratê de capacete do Japão: soco, joelhada no clinch, arremesso e finalização rápida no chão, tudo no mesmo combate.",
 			"attrs": {"clinch": 8, "chutes": 6, "queixo": 5, "queda": 4, "maos": 4, "finalizacao": 2, "defesa": -3, "por_baixo": -4},
-			"strikes": {"joelhada": 1.6, "chute_corpo": 1.4, "cotovelada": 1.2, "uppercut": 1.2, "chute_baixo": 1.2, "joelhada_coxa": 1.5, "cotovelada_ascendente": 1.3},
+			"strikes": {"joelhada": 1.6, "chute_corpo": 1.4, "cotovelada": 1.2, "uppercut": 1.2, "chute_baixo": 1.2, "joelhada_coxa": 1.5, "cotovelada_ascendente": 1.3, "cotovelada_descendente": 1.2, "palmada": 2.0},
 			"td": {"harai": 2, "quadril": 1.5, "trip": 1.5, "corpo": 1},
 			"subs": {"chave_braco": 2, "mata_leao": 1.5, "kimura": 1, "katagatame": 1},
-			"traits": {"tough": 0.6, "body": 0.5, "throws": 0.5, "dirty": 0.3},
+			"traits": {"tough": 0.6, "body": 0.5, "throws": 0.5, "dirty": 0.3, "teep": 0.3},
 			"pairs": {"bjj": 2, "wrestling": 2, "boxe": 1, "sambo": 1},
-			"fem": 0.9
+			"fem": 0.9,
+			"combos": [
+				{"name": "o uppercut, o cruzado e o chute no corpo", "s": ["uppercut", "gancho", "chute_corpo"], "w": 1.2, "d": [1]},
+				{"name": "a joelhada e o cruzado", "s": ["joelhada", "gancho"], "w": 0.8, "d": [2]}
+			]
 		},
 		"kenpo": {
 			"name": "Kenpo americano",
@@ -342,12 +468,17 @@
 			"family": "trocacao",
 			"desc": "Escola de rua da Califórnia: ângulos, mãos em rajada e o backfist que sai de onde ninguém espera.",
 			"attrs": {"maos": 8, "velocidade": 9, "movimentacao": 8, "chutes": 5, "qi": 3, "forca": -3, "queda": -7, "por_baixo": -6, "finalizacao": -5},
-			"strikes": {"backfist": 3.0, "jab": 1.3, "direto": 1.2, "chute_lateral": 2.2, "chute_frontal": 1.3, "giros": 1.4, "superman": 1.4, "chute_baixo": 0.7, "chute_pergunta": 1.5, "gancho_tras": 1.1},
+			"strikes": {"backfist": 6.0, "jab": 1.3, "direto": 1.2, "chute_lateral": 2.2, "chute_frontal": 1.3, "giros": 1.4, "superman": 1.4, "chute_baixo": 0.7, "chute_pergunta": 1.5, "gancho_tras": 1.1, "chute_gancho": 2.0, "palmada": 2.0},
 			"td": {"duas_pernas": 1, "single": 1},
 			"subs": {"mata_leao": 2, "guilhotina": 2},
 			"traits": {"blitz": 0.8, "counter": 0.5, "spin": 0.6},
 			"pairs": {"wrestling": 3, "bjj": 3, "boxe": 1, "kickboxing": 1},
-			"fem": 1.3
+			"fem": 1.3,
+			"combos": [
+				{"name": "o backfist e o direto", "s": ["backfist", "direto"], "w": 1.6, "d": [0, 1]},
+				{"name": "o jab e o backfist", "s": ["jab", "backfist"], "w": 1.0, "d": [0, 1]},
+				{"name": "o chute lateral e o backfist", "s": ["chute_lateral", "backfist"], "w": 0.8, "d": [0]}
+			]
 		},
 		"shootfighting": {
 			"name": "Shootfighting",
@@ -360,7 +491,11 @@
 			"subs": {"chave_calcanhar": 3, "chave_joelho": 2.5, "botinha": 2, "chave_braco": 2, "neck_crank": 1},
 			"traits": {"legs": 1.0, "scramble": 0.5, "tough": 0.3},
 			"pairs": {"wrestling": 2, "boxe": 2, "muay_thai": 1.5, "kickboxing": 1.5},
-			"fem": 0.6
+			"fem": 0.6,
+			"combos": [
+				{"name": "o jab e o chute baixo", "s": ["jab", "chute_baixo"], "w": 1.4, "d": [0, 1]},
+				{"name": "a joelhada e o cruzado", "s": ["joelhada", "gancho"], "w": 0.8, "d": [2]}
+			]
 		},
 		"shuai_jiao": {
 			"name": "Shuai jiao (luta chinesa)",
@@ -368,12 +503,15 @@
 			"family": "agarrada",
 			"desc": "A luta de jaqueta mais antiga da China: pegada no braço, calço no tempo certo e o outro de costas no chão.",
 			"attrs": {"queda": 12, "clinch": 10, "def_queda": 8, "forca": 4, "velocidade": 3, "finalizacao": -7, "por_baixo": -7, "maos": -4},
-			"strikes": {"chutes": 0.7, "jab": 1.1},
+			"strikes": {"chutes": 0.7, "jab": 1.1, "palmada": 2.0},
 			"td": {"harai": 2.5, "trip": 2.5, "quadril": 2, "pegada_cinto": 1, "seoi": 1},
 			"subs": {"mata_leao": 1.5, "guilhotina": 1.5, "katagatame": 1},
 			"traits": {"throws": 1.0, "catch": 0.8, "cage": 0.3},
 			"pairs": {"sanda": 4, "boxe": 2, "bjj": 1.5, "kickboxing": 1.5},
-			"fem": 0.7
+			"fem": 0.7,
+			"combos": [
+				{"name": "o jab e a pegada", "s": ["jab", "jab"], "w": 1.2, "d": [0, 1], "after": "clinch"}
+			]
 		},
 		"kushti": {
 			"name": "Kushti (pehlwani)",
@@ -386,7 +524,10 @@
 			"subs": {"mata_leao": 2, "guilhotina": 1.5, "katagatame": 1},
 			"traits": {"chain": 0.6, "ride": 0.7, "tough": 0.5, "scramble": 0.4},
 			"pairs": {"boxe": 3, "wrestling": 2, "bjj": 1.5, "kickboxing": 1.5},
-			"fem": 0.3
+			"fem": 0.3,
+			"combos": [
+				{"name": "o overhand e a queda", "s": ["overhand"], "w": 1.2, "d": [1], "after": "shot"}
+			]
 		},
 		"bokh": {
 			"name": "Luta mongol (bökh)",
@@ -394,12 +535,15 @@
 			"family": "agarrada",
 			"desc": "A luta do Naadam: quem tocar a lona com qualquer coisa além dos pés perde. Pegada de ombro e varrida de perna.",
 			"attrs": {"queda": 11, "def_queda": 12, "forca": 10, "clinch": 8, "chutes": -9, "finalizacao": -8, "por_baixo": -8, "velocidade": -2},
-			"strikes": {"chutes": 0.5, "overhand": 1.4, "gancho": 1.2, "gancho_tras": 1.2},
+			"strikes": {"chutes": 0.5, "overhand": 1.4, "gancho": 1.2, "gancho_tras": 1.2, "palmada": 3.0},
 			"td": {"pegada_cinto": 2.5, "harai": 2, "levantamento": 2, "trip": 1.5, "quadril": 1},
 			"subs": {"guilhotina": 1.5, "mata_leao": 1.5, "katagatame": 1},
 			"traits": {"throws": 1.0, "cage": 0.5},
 			"pairs": {"boxe": 3, "judo": 2, "sambo": 2, "wrestling": 1.5},
-			"fem": 0.3
+			"fem": 0.3,
+			"combos": [
+				{"name": "o cruzado e a pegada", "s": ["gancho", "overhand"], "w": 1.2, "d": [1], "after": "clinch"}
+			]
 		},
 		"sumo": {
 			"name": "Sumô",
@@ -407,13 +551,16 @@
 			"family": "agarrada",
 			"desc": "Do dohyo para a gaiola: explosão na saída, peso que ninguém tira do lugar e a mão aberta empurrando a cara.",
 			"attrs": {"forca": 16, "def_queda": 14, "clinch": 10, "potencia": 5, "queixo": 4, "chutes": -14, "cardio": -10, "movimentacao": -6, "por_baixo": -8, "finalizacao": -8, "velocidade": -3},
-			"strikes": {"jab": 1.4, "direto": 1.2, "overhand": 1.2, "chutes": 0.25},
+			"strikes": {"jab": 1.4, "direto": 1.2, "overhand": 1.2, "chutes": 0.25, "palmada": 30.0},
 			"td": {"corpo": 2.5, "levantamento": 2, "pegada_cinto": 2, "trip": 1},
 			"subs": {"katagatame": 1.5, "guilhotina": 1, "mata_leao": 1},
 			"traits": {"cage": 1.0, "blitz": 0.5, "gnp": 0.5},
 			"pairs": {"boxe": 2, "judo": 2, "bjj": 1.5, "wrestling": 1.5},
 			"fem": 0.15,
-			"names": {"jab": "tsuppari"}
+			"names": {"jab": "tsuppari", "palmada": "tsuppari"},
+			"combos": [
+				{"name": "o tsuppari", "s": ["palmada", "palmada", "palmada"], "w": 1.6, "d": [1, 2], "after": "clinch"}
+			]
 		}
 	},
 	"takedowns": {
@@ -473,7 +620,8 @@
 		"body": {"name": "Golpes no corpo", "desc": "Trabalha o fígado e as costelas para cobrar no fim."},
 		"low_kicks": {"name": "Chute baixo", "desc": "Destrói a perna da frente."},
 		"spin": {"name": "Golpes giratórios", "desc": "Chutes rodados e backfist: raro, mas apaga."},
-		"tough": {"name": "Casca grossa", "desc": "Aguenta pancada no corpo e não recua."}
+		"tough": {"name": "Casca grossa", "desc": "Aguenta pancada no corpo e não recua."},
+		"teep": {"name": "Chute de parada", "desc": "Para quem entra com a sola do pé da frente no peito."}
 	},
 	"base_by_nation": {
 		"MNG": {"bokh": 34, "mma": 24, "judo": 12, "wrestling": 12, "boxe": 10, "sambo": 8, "sumo": 2},

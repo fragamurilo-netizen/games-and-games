@@ -1,5 +1,7 @@
-"""Sons sintetizados (sem amostras de terceiros). Luta: soco, soco forte, chute, bloqueio, queda
-e gongo. Interface: week, score, cash, mail e sheet. WAV mono 16 bits, 22050 Hz.
+"""Sons sintetizados (sem amostras de terceiros) da interface: week, score, cash, mail e sheet.
+WAV mono 16 bits, 22050 Hz. Desde a 1.56.0 os sons da luta, da torcida, o sino (gongo) e os outros
+toques saem de gera_sons_mma.py, e a música de gera_musica.py; os de luta daqui (soco, soco_forte,
+chute, bloqueio, queda) não são mais usados e não são mais gravados.
 Uso: python3 gera_sons.py PASTA_DE_SAIDA"""
 import sys, wave
 import numpy as np
@@ -98,6 +100,8 @@ def main(out):
         (0.11, 0.9 * tone(0.28, 783.99, 0.085, ((1, 1.0), (2, 0.12))))]), 0.4, attack=0.004, drive=0.8)
     s["sheet"] = finish(0.9 * sweep(0.1, 240, 140, 0.03) + 0.12 * burst(0.1, 900, 3000, 0.01), 0.3)
     for name, sig in s.items():
+        if name in ("soco", "soco_forte", "chute", "bloqueio", "queda", "gongo"):
+            continue
         save("%s/%s.wav" % (out, name), sig)
         spec = np.abs(np.fft.rfft(sig))
         fr = np.fft.rfftfreq(len(sig), 1 / SR)

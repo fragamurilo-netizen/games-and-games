@@ -83,6 +83,10 @@ Conforme a área:
   quem assina (hoje perto de 4). Ritmo: `tools/rhythm_probe.gd` conta as pendências novas por
   semana e por que o Adiantar para (a regra mora em `Inbox.interrupts` e `DashKit.needs_player`).
 - "Por que ganhou ou perdeu": `FightReading` (`tools/fight_reading_probe.gd` mostra as frases).
+- Estilos de luta (`data/world/styles.json`, `Styles`): mexeu em repertório, combinações (`combos`), marcas ou no
+  comportamento por escola do motor? Rode `tools/style_dna_probe.gd` (as marcas de cada arte têm de continuar
+  passando) e o `fight_soak` (KO+TKO perto de 32%). Guardas: `tools/guard_sheet.gd`. Estudo e técnica de cada
+  escola no palco: `FightStage2D._study` e `_school_touch`.
 - Plano e leitura do adversário: `FightTells`; mexeu no peso das respostas ou no motor? Rode
   `tools/plan_read_probe.gd` (alvo: quem responde a tudo perto de 65%, técnico médio perto de 53%).
 - Propostas em caminhos (degrau acima, luta segura, luta grande): `OfferRead` e `Matchmaker._offer_set`.

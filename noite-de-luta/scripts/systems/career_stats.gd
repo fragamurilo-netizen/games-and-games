@@ -156,9 +156,35 @@ static func on_bout(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		st["kd"] = int(st["kd"]) + int(me["kd"])
 		st["kdt"] = int(st["kdt"]) + int(op["kd"])
 		st["ctrl"] = float(st["ctrl"]) + float(me["ctrl"])
+		# 1.62.0: golpes certos por alvo (cabeça, corpo, pernas), como a página de atleta das ligas.
+		st["zh"] = int(st.get("zh", 0)) + int(me.get("head", 0))
+		st["zb"] = int(st.get("zb", 0)) + int(me.get("body", 0))
+		st["zl"] = int(st.get("zl", 0)) + int(me.get("legs", 0))
 		if not f.history.is_empty() and int((f.history.back() as Dictionary).get("bout", -1)) == b.id:
 			(f.history.back() as Dictionary)["st"] = [int(me["sig_land"]), int(me["sig_att"]), int(me["td"]), int(me["td_att"]), int(me["sub_att"]),
 				int(me["kd"]), int(round(float(me["ctrl"]))), int(op["sig_land"])]
+
+
+## Golpes certos por alvo: [cabeça, corpo, pernas]. O que veio de antes do jogo (ou de antes da
+## 1.62.0) é repartido pelo jeito de lutar (quem chuta mais bate mais embaixo), sem sorteio.
+static func targets(f: Fighter) -> Array:
+	var st := ensure(f)
+	var h := int(st.get("zh", 0))
+	var b := int(st.get("zb", 0))
+	var l := int(st.get("zl", 0))
+	var rest := maxi(0, int(st.get("sl", 0)) - h - b - l)
+	if rest > 0:
+		var kick := clampf((f.a("chutes") - f.a("maos")) / 100.0, -0.4, 0.4)
+		var pb := 0.17 + 0.06 * kick + 0.03 * clampf((f.a("clinch") - 50.0) / 50.0, -1.0, 1.0)
+		var pl := clampf(0.15 + 0.12 * kick, 0.05, 0.3)
+		var ph := maxf(0.3, 1.0 - pb - pl)
+		var tot := ph + pb + pl
+		var eb := int(round(float(rest) * pb / tot))
+		var el := int(round(float(rest) * pl / tot))
+		b += eb
+		l += el
+		h += rest - eb - el
+	return [h, b, l]
 
 
 ## Médias da carreira no padrão das estatísticas do MMA.

@@ -45,7 +45,7 @@ const CLASH := [["falastrao", "humilde"], ["disciplinado", "preguicoso"], ["frio
 	["cauteloso", "matador"], ["cauteloso", "showman"], ["leal", "mercenario"], ["lider", "preguicoso"]]
 ## Golpes de quem quer aparecer (o showman tenta mais, o cauteloso quase nunca).
 const FLASHY := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "joelhada_voadora", "superman",
-	"chute_machado", "chute_frontal_rosto", "chute_pergunta", "chute_meia_lua", "chute_voador"]
+	"chute_machado", "chute_frontal_rosto", "chute_pergunta", "chute_meia_lua", "chute_voador", "chute_gancho"]
 
 
 static func make(f: Fighter, rng: RandomNumberGenerator, culture: String = "") -> void:
