@@ -121,8 +121,9 @@ func _setup(pv: PortraitView) -> void:
 	_MW = pv._MW
 	_ND = pv._ND
 	_k = pv._k
-	_ul = clampf(float(f["lip_u"]) * 1.55, 0.045, 0.09) # 1.53: os mesmos limites do PortraitView._mouth
-	_ll = clampf(float(f["lip_l"]) * 1.7, 0.075, 0.125)
+	var lh := FaceGen.lip_heights(f) # os mesmos limites do PortraitView._mouth
+	_ul = lh.x
+	_ll = lh.y
 	_mw = _MW * (1.0 + maxf(0.0, float(f["smile"]) - 0.6) * 0.18)
 	_tipw = float(f.get("nose_tip_width", 1.0))
 	_chin_len = float(f.get("chin_len", 0.0))

@@ -4001,8 +4001,10 @@ func _mouth() -> void:
 	# sumiam e a boca virava um risco
 	# (e no máximo os lábios mais cheios de gente, uns 10 mm em cima e 14 mm embaixo: acima disso
 	# o lábio de baixo descia como um triângulo até o queixo)
-	var ul := clampf(_fh * float(f["lip_u"]) * 1.55, _fh * 0.045, _fh * 0.09)
-	var ll := clampf(_fh * float(f["lip_l"]) * 1.7, _fh * 0.075, _fh * 0.125)
+	# (1.56: limites em FaceGen.lip_heights, com o teto mais alto para os lábios cheios de verdade)
+	var lh := FaceGen.lip_heights(f)
+	var ul := _fh * lh.x
+	var ll := _fh * lh.y
 	var darkness := clampf(float(f["skin_i"]) / 9.0, 0.0, 1.0)
 	# O lábio parte da pele já sombreada em volta da boca (a pele "crua" é mais clara que a região
 	# da boca e deixava o lábio parecendo aceso) e puxa o tom para o vermelho sem mudar o brilho
@@ -4059,7 +4061,8 @@ func _mouth() -> void:
 		var cy := corner_y - smirk * _fh * 0.03 * (tt - 0.5) * 2.0 * absf(tt - 0.5) * 2.0 * signf(tt - 0.5)
 		var la := 1.0 - asym * 0.22 * (t - 0.5) * 2.0
 		# (1.53: curva limitada: acima de ~1,3 o lábio de baixo virava um "V" pontudo)
-		var lower_volume := pow(sin(PI * t), clampf(float(f.get("lip_lower_curve", 1.0)), 0.6, 1.3)) - float(f.get("lip_lower_groove", 0.0)) * 0.15 * _g(t - 0.5, 0.12)
+		# (1.56: lábio de baixo cheio com a borda de baixo mais redonda e larga, sem a ponta em "V")
+		var lower_volume := pow(sin(PI * t), clampf(float(f.get("lip_lower_curve", 1.0)), 0.6, 1.3) * lerpf(1.0, 0.78, smoothstep(0.11, 0.145, lh.y))) - float(f.get("lip_lower_groove", 0.0)) * 0.15 * _g(t - 0.5, 0.12)
 		lo.append(Vector2(x, lerpf(cy, mouth_y, sin(PI * t)) + lower_volume * ll * la + gap * pow(sin(PI * t), 0.8)))
 	if gap > 0.5:
 		# Boca aberta: interior escuro e a fileira de dentes de cima
