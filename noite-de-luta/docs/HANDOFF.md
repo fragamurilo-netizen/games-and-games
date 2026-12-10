@@ -1,5 +1,19 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 76 de 10/12/2026 — Noite de Luta 1.68.1 (versionCode 100): o calção e as luvas vestem o corpo
+
+**Pedido do dono** (10/12, sobre a ficha da 1.68.0, com o recorte do calção e das luvas): "pode arrumar as roupas em cima e não no corpo?". Entendido como: o calção e as luvas pareciam colados por cima do corpo, e deviam parecer vestidos. Mesmo branch e PR 120; a versão subiu para dar para saber qual APK está no celular. Não testado em celular de verdade.
+
+**O que mudou para quem joga** (boneco de frente da ficha, do Físico e do editor de visual; o boneco da luta não mudou)
+- **Calção deles** (`BodyView._shorts`, refeito): era um retângulo mais largo que a cintura e mais estreito que a coxa, com a pele aparecendo dos lados da barra. Agora o cós acompanha a cintura e dá a volta no corpo (pontas um pouco mais altas, luz de cilindro), o pano desce pelo quadril, cobre a coxa inteira até a barra com folga que cresce para baixo, a barra desce um pouco no meio da perna e sobe na fenda de fora, e a barra deixa uma sombra na coxa. O painel lateral (`kit_stripe`) ficou mais estreito, com costura. A barra em T do cós virou o cordão: dois ilhoses, o nó e as duas pontas caindo por cima do pano.
+- **Shorts delas** (`_shorts_fem`): o alto da coxa começa reto e a quina aparecia do lado dos shorts, na altura do quadril; agora o pano vai abrindo até cobrir o alto da coxa (o mesmo vale para o calção deles).
+- **Ordem**: o calção é desenhado antes dos braços, então as mãos ficam na frente do pano, ao lado da coxa (antes o calção era desenhado depois e cobria a beira da mão onde os dois se encontravam).
+- **Luvas** (`_glove(wr, wrist, U, sx)`, refeita): a barra branca reta, mais larga que a luva, virou o punho da luva saindo do antebraço e a tira do velcro dando a volta nele, com as beiradas escurecendo e a sombra no couro; embaixo, o acolchoado, o polegar na frente e a ponta dos dedos.
+
+**Verificação**: `check_scripts` 369 scripts, 0 erros; folhas de corpo (`tools/body_sheet.gd`, eles M57 a M120 e elas F52 a F66) e capturas da ficha (claro e escuro, campeão com o cinturão), do Físico e do editor de visual sem erro de script. Antes e depois em `imagens/1.68.1/`. Nada fora do boneco de frente mudou (motor, mundo e save iguais à 1.68.0).
+
+**Como continuar.** Próxima versão com `version/code` 101 ou mais; `Portraits.VERSION` continua 32 (o boneco de frente não fica guardado).
+
 ## Rodada 75 de 10/12/2026 — Noite de Luta 1.68.0 (versionCode 99): modo claro e escuro mais perto do site, retrato de corpo inteiro e menos cara de IA
 
 **Pedido do dono** (10/12, no mesmo fio da 1.67.0): "Melhor o modo claro e modo escuro e deixe mais proximo do site ainda, melhore UI, UX e interface, capriche mais no retrato e na posição do retrato para ficar mais proximo do site" e "Evitar sinais de IA tbm!!!". Mesmo branch (`claude/project-thread-waz28h`) e PR 120 da 1.67.0, que saiu só como APK de teste (artefato da Action); a versão subiu para dar para saber qual APK está no celular. Do site veio só o jeito (página de atleta com a foto de corpo inteiro à direita, ranking com o campeão em destaque, card de evento com os dois frente a frente). Não testado em celular de verdade.
