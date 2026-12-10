@@ -234,8 +234,9 @@ static func month(w: GameWorld) -> void:
 			if f.ko_log.size() >= 4 and age >= 29:
 				p += 0.012
 			if f.earn.has("c"):
-				if Fortuna.rich(f) and age >= 31:
-					p += 0.012
+				# Quem fez fortuna pensa em parar, mas quem ainda briga pelo cinturão (top 5) segue.
+				if Fortuna.rich(f) and age >= 33 and not (rk >= 0 and rk <= 5):
+					p += 0.006
 				elif Fortuna.broke(f):
 					p *= 0.6
 		if age >= 42:
@@ -253,7 +254,7 @@ static func month(w: GameWorld) -> void:
 	# Quem só estava no mercado por ser da terra da academia do jogador (a cena local) e passou da
 	# idade sem ninguém contratar larga o MMA: a cena local enche o mercado do jogador, não o mundo.
 	for f2: Fighter in w.fighters.values():
-		if not f2.retired and not f2.is_pro() and f2.team_id < 0 and f2.vida.has("cena") and f2.age(y, m) >= 23 and w.rng.randf() < 0.08:
+		if not f2.retired and not f2.is_pro() and f2.team_id < 0 and f2.vida.has("cena") and f2.age(y, m) >= 23 and w.rng.randf() < 0.15:
 			f2.retired = true
 			f2.retired_week = w.week
 			active[f2.division] = int(active.get(f2.division, 1)) - 1
@@ -270,10 +271,13 @@ static func month(w: GameWorld) -> void:
 			# academia do jogador; os que vão para as rivais saem do mundo todo, e o mundo não vira
 			# um país só com os anos.
 			var to_team := w.rng.randf() < 0.5
-			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE * 1.6 else ""
+			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE else ""
 			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
-			var age0 := clampi(int(round(w.rng.randfn(22.0, 2.4))), 18, 30)
-			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), age0, true, nat)
+			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
+			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).
+			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
+			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.4
+			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":
 				f.vida["cena"] = 1

@@ -166,7 +166,7 @@ const CPU_SHARE := 0.8
 ## Acima dela, as rivais contratam os melhores desses livres: o número de profissionais cresce com
 ## os anos e a fatia das rivais, presa aos ativos, não acompanhava (o mercado de livres passava de
 ## 1,5 vez o do ano 2 no portão de dez anos do presidente).
-const FREE_PRO_SHARE := 0.14
+const FREE_PRO_SHARE := 0.12
 ## Amador sem equipe a partir desta idade: a academia da terra dele chama para treinar (os mais
 ## novos ficam no mercado, para o jogador).
 const AMATEUR_GYM_AGE := 23
@@ -206,7 +206,7 @@ static func cpu_signings(w: GameWorld) -> void:
 			if _cpu_sign(w, f):
 				want -= 1
 	# Mercado cheio: profissionais livres em atividade acima da fatia, do melhor para baixo.
-	var free_act: Array = free.filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.is_pro() and w.week - f.last_fight_week <= 52)
+	var free_act: Array = free.filter(func(f: Fighter) -> bool: return f.team_id < 0 and f.is_pro() and w.week - f.last_fight_week <= 78)
 	var extra := free_act.size() - int(pros * FREE_PRO_SHARE)
 	if extra > 0:
 		var want2 := mini(25, int(ceil(extra * 0.3)))

@@ -698,6 +698,14 @@ static func sponsor_commission(w: GameWorld) -> float:
 	return snappedf(s * Facilities.media_k(w.user_team()), 1.0)
 
 
+## A parte do empresário nas publis dos atletas nas redes (Social.publi), pela mesma comissão.
+static func publi_commission(w: GameWorld) -> float:
+	var s := 0.0
+	for f: Fighter in w.user_fighters():
+		s += Social.publi(f) * float(f.contract.get("cut", 0.2))
+	return snappedf(s, 1.0)
+
+
 ## Quanto um lutador da equipe custa por semana no dia a dia do camp.
 static func fighter_cost(f: Fighter) -> float:
 	return PER_FIGHTER + PER_LEVEL * maxf(0.0, float(f.level()) - 50.0)
@@ -721,7 +729,7 @@ static func weekly_net(w: GameWorld) -> float:
 	var t := w.user_team()
 	if t == null:
 		return 0.0
-	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + Season.sponsor(w) + Business.net(w) - upkeep(w) - t.weekly_wages() - Doping.program_cost(w)
+	return tuition(w) + athlete_fees(w) + sponsor_commission(w) + publi_commission(w) + Season.sponsor(w) + Business.net(w) - upkeep(w) - t.weekly_wages() - Doping.program_cost(w)
 
 
 ## Dívida a partir da qual o banco aperta: os salários atrasam e o staff começa a sair.
@@ -744,6 +752,9 @@ static func _finances(w: GameWorld) -> void:
 	var sc := sponsor_commission(w)
 	if sc > 0.0:
 		t.add_money(w.week, "Comissão nos patrocínios dos atletas", sc)
+	var pc := publi_commission(w)
+	if pc > 0.0:
+		t.add_money(w.week, "Comissão nas publis dos atletas", pc)
 	t.add_money(w.week, "Aluguel e despesas da academia", -upkeep(w))
 	Facilities.week(w)
 	var wages := t.weekly_wages()

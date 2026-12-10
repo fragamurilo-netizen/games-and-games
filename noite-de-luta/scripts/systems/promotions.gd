@@ -412,6 +412,7 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 	if f == null or f.retired:
 		return
 	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
+	var ex_champ := Leagues.former_champ(w, f) if announce else ""
 	if Leagues.signed(f):
 		Leagues.let_go(w, f, "assinou com o %s" % top_name())
 	f.promo = {"org": "ufc", "n": n, "s": w.week, "how": how, "k": 1.0, "l": 0}
@@ -420,6 +421,14 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 	if not announce:
 		return
 	var mine := w.is_user_fighter(f)
+	if ex_champ != "":
+		# Campeão de liga rival chegando: manchete, e as redes dele fervem.
+		w.add_news("contrato", "Ex-campeão da %s, %s chega ao %s: %s. A pergunta agora é quanto tempo ele leva até o top 15." % [ex_champ, f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")], [f.id], true)
+		Social.post(w, f, "treino", "Sonho de criança. Agora é %s. Obrigado a quem acreditou desde a %s." % [top_name(), ex_champ], null, 2.5)
+		Social.bump(f, 1.25)
+		if mine:
+			Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
+		return
 	if mine or w.is_followed(f) or how in ["cinturao", "dwcs"] or f.level() >= 70:
 		var why: String = {"cinturao": "campeão do %s" % circuit_name(circuit_of(f)), "dwcs": "impressionou no Contender Series",
 			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking"}.get(how, "")

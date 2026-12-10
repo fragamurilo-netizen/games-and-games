@@ -29,8 +29,20 @@ static func _r(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
 	return r
 
 
+## Os últimos modelos usados: o feed de uma semana não repete a mesma frase em dois atletas.
+static var _recent: Array = []
+
+
 static func _pick(r: RandomNumberGenerator, a: Array) -> String:
-	return String(a[r.randi_range(0, a.size() - 1)])
+	var x := String(a[r.randi_range(0, a.size() - 1)])
+	for _i in 4:
+		if not _recent.has(x):
+			break
+		x = String(a[r.randi_range(0, a.size() - 1)])
+	_recent.append(x)
+	if _recent.size() > 10:
+		_recent.pop_front()
+	return x
 
 
 # --- Seguidores ------------------------------------------------------------------------------
@@ -242,6 +254,16 @@ static func callout(w: GameWorld, loud: Fighter, target: Fighter, text: String) 
 	post(w, loud, "provoca", "%s %s" % [handle(target), t], target, 1.4)
 	bump(loud, 1.02)
 	var r := _r(w, [w.week, loud.id, target.id, "resposta"])
+	# Provocação a um atleta do jogador (empresário) chega como decisão: responder, pedir a luta
+	# ou deixar passar. Só quando quem provoca tem nome (senão é só barulho).
+	if not w.is_president() and w.is_user_fighter(target) and target.is_pro() and (loud.popularity >= 30.0 or w.rank_of(loud) > 0) \
+			and Decisions.find(w, "crise", target.id).is_empty():
+		var opts := [["Responder à altura", "Mais seguidores e mais barulho; a rivalidade esquenta."],
+			["Pedir a luta", "Ele chama %s para a briga; a luta fica mais perto e vende mais." % loud.short_name()],
+			["Deixar passar", "Nada muda; a imagem de quem não cai em provocação melhora um pouco."]]
+		Decisions.add(w, "crise", target.id, "%s provocou %s nas redes" % [loud.short_name(), target.short_name()],
+			"%s marcou %s: \"%s\". A imprensa já repercute." % [loud.display_name(), handle(target), t], opts, 2, w.week + 2, {"kind": "farpa", "o": loud.id})
+		return
 	if r.randf() < (0.75 if Persona.hothead(target) or Persona.has(target, "falastrao") else 0.3):
 		var hot := Persona.hothead(target) or Persona.has(target, "falastrao")
 		var lst: Array = (REPLY_F if target.is_female() else REPLY_HOT) if hot else REPLY_COOL
@@ -370,6 +392,26 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 	if f == null:
 		return ""
 	var a: Dictionary = d.get("a", {})
+	if String(a.get("kind", "")) == "farpa":
+		var loud := w.fighter(int(a.get("o", -1)))
+		if loud == null or loud.retired:
+			return ""
+		match i:
+			0:
+				var hot := Persona.hothead(f) or Persona.has(f, "falastrao")
+				var lst: Array = (REPLY_F if f.is_female() else REPLY_HOT) if hot else REPLY_COOL
+				post(w, f, "resposta", _pick(_r(w, [w.week, f.id, "farpa"]), lst) % loud.short_name(), loud, 1.4)
+				bump(f, 1.08)
+				Rivalry.add(w, loud, f, 10.0, "troca de farpas nas redes")
+				return "%s respondeu. Os seguidores gostaram." % f.short_name()
+			1:
+				post(w, f, "provoca", "%s Para de falar e assina o contrato. Eu estou pronto." % handle(loud), loud, 1.8)
+				bump(f, 1.12)
+				Fame.add(w, f, 1.0)
+				Rivalry.add(w, loud, f, 22.0, "pediu a luta nas redes")
+				return "%s pediu a luta. Os promotores estão de olho." % f.short_name()
+		Repute.add(w, f, 2.0, 0.0, "ignorou provocação")
+		return "%s deixou passar." % f.short_name()
 	if String(a.get("kind", "")) == "aposta":
 		var susp := int(a.get("susp", 16))
 		if i == 1:

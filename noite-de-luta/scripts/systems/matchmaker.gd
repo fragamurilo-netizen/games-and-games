@@ -174,7 +174,7 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 ## três vezes por ano. Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
 ## as lutas e os profissionais fora do UFC lutavam mais de quatro vezes por ano.
 static func camp_gap(w: GameWorld, f: Fighter) -> int:
-	var base := 14 if Promotions.on_roster(w, f) else 12
+	var base := 13 if Promotions.on_roster(w, f) else 11
 	return base + absi(hash([f.id, f.last_fight_week, "camp"])) % 7
 
 

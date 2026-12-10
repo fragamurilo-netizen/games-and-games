@@ -788,6 +788,17 @@ static func _hist(w: GameWorld, o: String, div: String, f: Fighter, how: String)
 		state(w, o)["hist"] = h.slice(h.size() - 80)
 
 
+## "VFL" ou "Zenith" se ele já foi campeão de uma liga rival (para a festa da chegada ao UFC).
+static func former_champ(w: GameWorld, f: Fighter) -> String:
+	if f == null:
+		return ""
+	for o: String in KINDS:
+		for h: Dictionary in state(w, o)["hist"]:
+			if int(h.get("id", -1)) == f.id and String(h.get("how", "")) != "deixou o cinturão vago":
+				return short_of(o)
+	return ""
+
+
 ## Linha curta para a ficha do atleta: "VFL · 3 lutas no contrato · US$ 40 mil por luta".
 static func contract_line(f: Fighter) -> String:
 	if not signed(f):
