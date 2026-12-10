@@ -135,6 +135,9 @@ var mood_log: Array = []
 ## Conversa com o lutador: semana da última, promessa em aberto {kind, until} e cobrança em curso (semana em que acaba).
 var talk_week: int = -999
 var promise: Dictionary = {}
+## Plano de carreira combinado com o jogador (ver CareerPlan): {g, s, e, w0, d0, r0} e, no fim,
+## {res, at}. Vazio para quem não tem.
+var plan: Dictionary = {}
 var push_until: int = -999
 ## Quanto a equipe do jogador conhece dele (0–1): fecha a faixa do potencial. Ver Scouting.
 var known: float = 0.0
@@ -406,6 +409,8 @@ func to_dict() -> Dictionary:
 		d["talk"] = talk_week
 	if not promise.is_empty():
 		d["prom"] = promise
+	if not plan.is_empty():
+		d["plan"] = plan
 	if push_until > -900:
 		d["push"] = push_until
 	if known > 0.0:
@@ -524,6 +529,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.mood_log = d.get("mlog", [])
 	f.talk_week = int(d.get("talk", -999))
 	f.promise = d.get("prom", {})
+	f.plan = d.get("plan", {})
 	f.push_until = int(d.get("push", -999))
 	f.known = float(d.get("known", 0.0))
 	f.camp = d.get("camp", {})

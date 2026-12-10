@@ -133,6 +133,9 @@ static func factors(w: GameWorld, f: Fighter, texts: bool = true) -> Array:
 			out.append(["Contrato vencido", -5.0])
 		if not f.promise.is_empty():
 			out.append(["Você prometeu uma luta", 3.0])
+		var pf := CareerPlan.morale_factor(w, f)
+		if not pf.is_empty():
+			out.append(pf)
 	# Corpo.
 	if not f.injury.is_empty():
 		out.append(["Machucada" if fem else "Machucado", -5.0])

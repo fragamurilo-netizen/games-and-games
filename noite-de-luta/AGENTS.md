@@ -102,6 +102,10 @@ Conforme a área:
 - Toques: `godot --headless --path . --script res://tools/design_shots.gd -- --runner=tap_count_runner`
   conta toques e telas dos caminhos comuns (roda na Action). Mudou um botão desses caminhos? Ajuste o
   texto procurado ou o teto em `LIMITS`; subir o teto pede um motivo no PR.
+- Plano de carreira (`CareerPlan`): `tools/plan_test.gd` é o teste rápido (roda na Action);
+  `tools/plan_probe.gd -- --years=4 [--seguro]` diz quanto cada meta sai com o jogador da sonda
+  (alvo: a meta que o lutador quer saindo em perto de metade das vezes). Meta nova precisa de
+  `options`, `met`, `progress`, `status_text` e `offer_text`. Capturas: `plan_shots_runner`.
 - Cenários (`Scenarios`): `tools/scenario_test.gd` é o teste rápido (roda na Action);
   `tools/scenario_probe.gd -- --id=<id> --from=N --seeds=K` joga até o prazo e diz se a meta saiu.
   Uma semente por processo para rodar em paralelo. Mexeu na economia, no ranking ou no matchmaker?

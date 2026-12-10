@@ -129,7 +129,7 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 
 ## Chance de ele renovar com esses termos (0–1).
 static func renew_chance(w: GameWorld, f: Fighter, cut: float, fights: int) -> float:
-	return clampf(chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f), 0.05, 0.97)
+	return clampf(chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f) + CareerPlan.renew_mod(w, f), 0.05, 0.97)
 
 
 static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictionary:

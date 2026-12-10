@@ -24,7 +24,7 @@ const CARD_WEEKS := 6
 ## Rotina com resposta padrão: o camp começa sozinho no padrão (em casa, sem sparring, foco pelo
 ## jeito do lutador, ver Camp.ensure) e o lutador livre espera a próxima proposta. Entram como
 ## aviso, não como pendência: quem quiser mexe; quem não quiser segue, e o Adiantar não para.
-const ROUTINE := ["camp", "livre"]
+const ROUTINE := ["camp", "livre", "plano"]
 
 const CATS := {
 	"luta": "Lutas", "equipe": "Equipe", "contrato": "Contratos", "olheiro": "Olheiro", "financas": "Finanças",
@@ -291,6 +291,12 @@ static func _manager(w: GameWorld) -> Array:
 				String(Camp.FOCUS[String(c.get("focus", "plano"))]["name"]),
 				"em casa" if String(c.get("place", "casa")) == "casa" else "fora de casa", "com sparring contratado" if bool(c.get("spar", false)) else "sem sparring contratado"],
 				[f.id, opp.id], "camp", {"id": f.id}, 40))
+		# Plano de carreira: convite (lutador novo ou plano que terminou), como aviso.
+		if not CareerPlan.active(f) and w.week - f.team_since >= 1:
+			var ended := f.plan.has("res")
+			var pk := "plano:%d:%d" % [f.id, int(f.plan.get("at", f.team_since)) if ended else f.team_since]
+			out.append(_c(pk, "equipe", f.short_name(), "Combine o próximo plano de %s" % f.short_name() if ended else "Combine um plano de carreira com %s" % f.short_name(),
+				"Uma meta para os próximos doze meses. Com o plano em dia a moral sobe; cumprir rende fama e ajuda a renovar.", [f.id], "fighter", {"id": f.id}, 22))
 		if Matchmaker.shot_promised(w, f):
 			var champ := w.fighter(int(w.champions.get(f.division, -1)))
 			out.append(_c("shot:%d" % f.id, "cinturao", "Liga", "%s é o próximo na fila do cinturão" % f.short_name(),

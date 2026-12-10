@@ -600,6 +600,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	t = _lap("conquistas", t)
 	# Cenário com objetivo: cumpriu, passou do prazo ou segue (Scenarios).
 	Scenarios.week(w)
+	# Plano de carreira de cada lutador da equipe: cumpriu, venceu ou segue (CareerPlan).
+	CareerPlan.week(w)
 	t = _lap("cenário", t)
 	# A edição da semana do site Combate.
 	Combate.week(w)

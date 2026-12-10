@@ -159,4 +159,7 @@ static func rows(w: GameWorld, o: Dictionary) -> Array:
 	out.append(["Bolsa", "%s + %s pela vitória" % [Fmt.money(float(r["show"])), Fmt.money(float(r["win"]))], UIColors.TEXT])
 	var camp := int(r["camp"])
 	out.append(["Tempo de camp", "%s de %d" % [Fmt.plural(camp, "semana", "semanas"), Camp.WEEKS], UIColors.ORANGE if camp <= 3 else UIColors.TEXT])
+	var plan := CareerPlan.offer_text(w, f, o, r)
+	if plan != "":
+		out.append(["Plano de carreira", plan, UIColors.GREEN])
 	return out

@@ -59,7 +59,7 @@ func refresh() -> void:
 	var path := String(o.get("path", ""))
 	stake.add_child(UIKit.label("Em jogo" if path == "" else OfferRead.path_name(path), "Section"))
 	for r: Array in OfferRead.rows(w, o):
-		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder"]:
+		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder", "Plano de carreira"]:
 			stake.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
 	var lot := OfferRead.siblings(w, o)
 	if lot.size() >= 2:
