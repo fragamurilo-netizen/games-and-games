@@ -506,7 +506,7 @@ var _mark_w: Texture2D = null
 ## Circuito com emblema desenhado (ver OrgEmblems) e a segunda cor da casa.
 var _org_key := ""
 var _org2 := Color("#101216")
-## Pacote da casa (OrgLook, 1.61.0): painel, filete, corte e letra dos gráficos de TV de toda
+## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
 ## organização; `_brand` é a marca colorida das ligas sem emblema próprio (promoções, séries,
 ## liga do presidente e liga rival) e `_brand_w`, a branca, para a lona e a marca d'água.
 var _look := {}
@@ -5395,7 +5395,7 @@ func _draw_girl(ox: float, xf: Transform2D) -> void:
 	var ink := Color("#F4F2EC") if _org.get_luminance() < 0.55 else Color("#16171B")
 	var gm := _tv_mark()
 	if gm != null and _mark_w == null:
-		# 1.61.0: a marca da casa na faixa da placa (branca sobre a cor da casa).
+		# 1.62.0: a marca da casa na faixa da placa (branca sobre a cor da casa).
 		var gh := band.size.y * 0.78
 		var gw := minf(gh * OrgMarks.aspect(gm), band.size.x * 0.8)
 		gh = gw / OrgMarks.aspect(gm)
@@ -5594,7 +5594,7 @@ func _draw_plates(w: float, h: float) -> void:
 				tag += "  ·  “%s”" % String(info["nick"])
 			_plate(w, h, i, smoothstep(a0, a0 + 0.05, p) * (1.0 - smoothstep(a1 - 0.04, a1, p)), tag, String(info["name"]), String(info["sub"]))
 	elif _corner_on() and replay.is_empty() and _bt - 0.8 - _girl_span() >= 0.0 and _bt - 0.8 - _girl_span() < STATS_S:
-		# 1.61.0: depois da placa do round, os números do round lado a lado, como na TV.
+		# 1.62.0: depois da placa do round, os números do round lado a lado, como na TV.
 		var t0 := _bt - 0.8 - _girl_span()
 		TvGfx.round_stats(_ci, w, h, _U, smoothstep(0.0, 0.3, t0) * (1.0 - smoothstep(STATS_S - 0.4, STATS_S, t0)), _look, _tv_mark(), _short_names(), _stat, _stat_r)
 	elif _corner_on() and _focus >= 0 and replay.is_empty():
@@ -5632,7 +5632,7 @@ func _plate(w: float, h: float, i: int, k: float, tag: String, title: String, su
 		name_font = _bug_font
 		panel = Color(0.015, 0.015, 0.02, 0.94)
 	elif not _look.is_empty():
-		# 1.61.0: toda organização com o pacote dela (painel, filete, letra e marca).
+		# 1.62.0: toda organização com o pacote dela (painel, filete, letra e marca).
 		name_font = OrgLook.title_font(_look)
 		panel = Color(_look.get("panel", panel) as Color, 0.94)
 		line_col = _look.get("stripe", _org)
@@ -6191,7 +6191,7 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	_ci.draw_circle(Vector2.ZERO, _U * 4.55, Color(_org.lerp(Color("#E4E1D9"), 0.86), 0.9))
 	_ci.draw_arc(Vector2.ZERO, _U * 4.1, 0.0, TAU, 48, Color(_org, 0.35), maxf(1.0, _U * 0.12))
 	if _brand != null:
-		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.61.0).
+		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
 		_view(ec + Vector2(0, _U * 0.12), Vector2(1.0, sq * 2.0))
 		OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(_brand)), Color(1, 1, 1, 0.78))
 		_view()

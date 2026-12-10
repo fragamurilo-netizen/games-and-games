@@ -261,6 +261,27 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 	return (DataDB.mma().get("circuits", {}) as Dictionary).get(k, {})
 
 
+## Ficha (desde, sede, lema) de uma identidade, sem precisar de uma noite (página da competição).
+static func profile_of(w: GameWorld, ident: Dictionary) -> Dictionary:
+	var k := String(ident.get("key", ""))
+	if k == "org" and w != null and w.user_team() != null:
+		return {"desde": 1993, "sede": w.user_team().city, "lema": ""}
+	if PROFILE.has(k):
+		return PROFILE[k]
+	if k == "rival" and w != null:
+		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Nova York", "lema": "Bolsas maiores"}
+	if k == "reg":
+		var series := String(ident.get("name", ""))
+		for nat: String in DataDB.mma().get("national_promos", {}):
+			if nat.begins_with("_"):
+				continue
+			for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
+				if String(pr[0]) == series:
+					return {"desde": int(pr[2]), "sede": String(pr[1]), "lema": ""}
+		return {}
+	return (DataDB.mma().get("circuits", {}) as Dictionary).get(k, {})
+
+
 ## "Desde 2003 · Londres · A vitrine da Europa" (vazio nos eventos regionais).
 static func profile_line(w: GameWorld, ev: FightEvent) -> String:
 	var p := profile(w, ev)

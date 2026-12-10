@@ -1,6 +1,6 @@
 class_name BeltArt
 extends Control
-## Cinturão de campeão desenhado para cada organização (1.61.0), a partir do pacote de OrgLook:
+## Cinturão de campeão desenhado para cada organização (1.62.0), a partir do pacote de OrgLook:
 ## o couro na cor escura da casa com a costura, as placas laterais de metal, a placa do meio no
 ## formato da casa (redonda, octógono, escudo, losango, hexágono ou estrela) com o filete, a pedra e
 ## a marca gravada. Serve à tela de cinturões, à página da competição e ao cartaz.

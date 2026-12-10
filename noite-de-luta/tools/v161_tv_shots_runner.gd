@@ -1,5 +1,5 @@
 extends Node
-## Capturas da 1.61.0: a transmissão de cada organização com o pacote dela (OrgLook) e os
+## Capturas da 1.62.0: a transmissão de cada organização com o pacote dela (OrgLook) e os
 ## gráficos de TV novos (TvGfx): faixa da luta, ficha técnica, placa, placar, números do round,
 ## cartões dos juízes e resultado oficial. Lances montados à mão, não uma luta sorteada.
 ## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844
@@ -64,7 +64,7 @@ func _org(k: String, tier: int, nat: String, ev_name: String) -> void:
 	stage = FightStage2D.new()
 	stage.setup(world, fa, fb)
 	stage.position = Vector2(0, 230)
-	stage.size = Vector2(390, 420)
+	stage.size = Vector2(600, 640)
 	stage.theme = load("res://assets/theme/main_theme.tres")
 	get_tree().root.add_child(stage)
 	stage.set_process(false)
@@ -88,7 +88,7 @@ func _org(k: String, tier: int, nat: String, ev_name: String) -> void:
 	stage._act = {}
 	for i in 14:
 		var side := 0 if i % 3 != 2 else 1
-		var z := ["head", "body", "legs", "head"][i % 4]
+		var z: String = ["head", "body", "legs", "head"][i % 4]
 		stage._start(beat("golpe", side, {"k": "direto" if z == "head" else ("chute_corpo" if z == "body" else "chute_baixo"), "z": z, "hit": i % 4 != 3}))
 		tick(0.5)
 	stage._start(beat("queda", 1, {"ok": true}))

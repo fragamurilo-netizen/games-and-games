@@ -1,6 +1,6 @@
 class_name OrgLook
 extends RefCounted
-## Pacote de identidade de cada competição (1.61.0): o que faz uma noite do Imperium parecer do
+## Pacote de identidade de cada competição (1.62.0): o que faz uma noite do Imperium parecer do
 ## Imperium e uma noite da Amazônia Fight parecer da Amazônia Fight, na tela inteira e não só no
 ## emblema. Cada organização tem cor de destaque, o painel escuro dos gráficos de TV (tingido com a
 ## cor da casa), o filete, o corte das placas (inclinado, reto, chanfrado ou em ponta), a textura
@@ -171,12 +171,13 @@ static func ink_on(bg: Color) -> Color:
 
 ## O contorno de uma placa com o corte da casa, dentro de `r`. `flip` espelha (a placa que entra
 ## pela esquerda).
-static func plate_points(r: Rect2, cut: String, flip: bool = false) -> PackedVector2Array:
+static func plate_points(r: Rect2, cut: String, flip: bool = false, depth: float = INF) -> PackedVector2Array:
 	var x0 := r.position.x
 	var y0 := r.position.y
 	var x1 := r.end.x
 	var y1 := r.end.y
-	var h := r.size.y
+	# `depth`: o corte nunca passa disso (painel alto não perde o texto da ponta).
+	var h := minf(r.size.y, depth)
 	var pts := PackedVector2Array()
 	match cut:
 		"reta":
@@ -186,7 +187,7 @@ static func plate_points(r: Rect2, cut: String, flip: bool = false) -> PackedVec
 			pts = PackedVector2Array([Vector2(x0 + c, y0), Vector2(x1, y0), Vector2(x1, y1 - c), Vector2(x1 - c, y1), Vector2(x0, y1), Vector2(x0, y0 + c)])
 		"ponta":
 			var p := h * 0.34
-			pts = PackedVector2Array([Vector2(x0, y0), Vector2(x1 - p, y0), Vector2(x1, y0 + h * 0.5), Vector2(x1 - p, y1), Vector2(x0, y1)])
+			pts = PackedVector2Array([Vector2(x0, y0), Vector2(x1 - p, y0), Vector2(x1, y0 + r.size.y * 0.5), Vector2(x1 - p, y1), Vector2(x0, y1)])
 		_:
 			var s := h * 0.32
 			pts = PackedVector2Array([Vector2(x0 + s, y0), Vector2(x1, y0), Vector2(x1 - s, y1), Vector2(x0, y1)])
@@ -294,3 +295,12 @@ static func draw_pattern(ci: CanvasItem, r: Rect2, pattern: String, col: Color, 
 				ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y0), Vector2(x + sl + bw, y0), Vector2(x + bw, y0 + h), Vector2(x, y0 + h)]), col)
 				x += u * 1.4
 				k += 1
+
+
+## O pacote da organização de topo do jogo (o UFC licenciado, a LGC ou a liga do presidente).
+static func top(w: GameWorld) -> Dictionary:
+	if w != null and w.is_president() and not w.plays_ufc():
+		var t := w.user_team()
+		if t != null:
+			return of({"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"})
+	return of(Promotions.ident_of_name(w, Promotions.top_short() + " 1"))

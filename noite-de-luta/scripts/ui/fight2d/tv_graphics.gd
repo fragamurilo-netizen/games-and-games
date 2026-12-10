@@ -1,6 +1,6 @@
 class_name TvGfx
 extends RefCounted
-## Gráficos de TV da noite (1.61.0), no pacote de cada organização (OrgLook), como as
+## Gráficos de TV da noite (1.62.0), no pacote de cada organização (OrgLook), como as
 ## transmissões de verdade fazem:
 ## - `bumper`: na apresentação, a faixa que diz que luta é (luta principal, card principal,
 ##   preliminares), a categoria, os rounds e se vale cinturão;
@@ -32,9 +32,10 @@ static func _text(ci: CanvasItem, font: Font, at: Vector2, t: String, fs: int, c
 ## Painel da casa: o corpo no corte da organização, a textura bem apagada, o filete em cima.
 static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bool = false, stripe: bool = true) -> void:
 	var cut := String(look.get("cut", "inclinada"))
-	var pts := OrgLook.plate_points(r, cut, flip)
+	var dep := minf(r.size.y, 36.0)
+	var pts := OrgLook.plate_points(r, cut, flip, dep)
 	var pc: Color = look.get("panel", Color(0.03, 0.03, 0.04))
-	ci.draw_colored_polygon(OrgLook.plate_points(Rect2(r.position + Vector2(r.size.y * 0.06, r.size.y * 0.08), r.size), cut, flip), Color(0, 0, 0, 0.35 * a))
+	ci.draw_colored_polygon(OrgLook.plate_points(Rect2(r.position + Vector2(dep * 0.08, dep * 0.1), r.size), cut, flip, dep), Color(0, 0, 0, 0.35 * a))
 	ci.draw_colored_polygon(pts, Color(pc, 0.95 * a))
 	if stripe:
 		var sc: Color = look.get("stripe", RED)
@@ -43,11 +44,12 @@ static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bo
 
 
 ## A marca da casa com altura `mh` encostada em `at` (canto de cima à esquerda). Devolve a largura.
-static func mark_at(ci: CanvasItem, tex: Texture2D, at: Vector2, mh: float, a: float) -> float:
+static func mark_at(ci: CanvasItem, tex: Texture2D, at: Vector2, mh: float, a: float, max_w: float = INF) -> float:
 	if tex == null:
 		return 0.0
-	var mw := mh * OrgMarks.aspect(tex)
-	ci.draw_texture_rect(tex, Rect2(at, Vector2(mw, mh)), false, Color(1, 1, 1, a))
+	var mw := minf(mh * OrgMarks.aspect(tex), max_w)
+	var h2 := mw / OrgMarks.aspect(tex)
+	ci.draw_texture_rect(tex, Rect2(at + Vector2(0, (mh - h2) * 0.5), Vector2(mw, h2)), false, Color(1, 1, 1, a))
 	return mw
 
 
@@ -69,7 +71,7 @@ static func bumper(ci: CanvasItem, w: float, h: float, u: float, k: float, look:
 	panel(ci, r, look, a)
 	var tex_w := 0.0
 	if mark != null:
-		tex_w = mark_at(ci, mark, Vector2(x0 + u * 0.45, y0 + ph * 0.5 - u * 0.5), u * 1.0, a)
+		tex_w = mark_at(ci, mark, Vector2(x0 + u * 0.45, y0 + ph * 0.5 - u * 0.5), u * 1.0, a, u * 1.7)
 	var tx := x0 + u * 0.45 + (tex_w + u * 0.35 if tex_w > 0.0 else 0.0)
 	var maxw := pw - (tx - x0) - u * 0.5
 	var acc: Color = look.get("accent", UIColors.GOLD)
