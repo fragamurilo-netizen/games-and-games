@@ -119,6 +119,8 @@ var belt := 0.0
 ## Castigo acumulado na luta (0 a 1): coxa da frente (chutes baixos) e costela.
 var leg_dmg := 0.0
 var body_dmg := 0.0
+## Pelo no peito e na barriga (0 a 1), o mesmo sorteio do retrato.
+var body_hair := 0.0
 ## Volume do cabelo e tipo de barba na luta (ver HairShape) e grossura do pescoço.
 ## Pés plantados (palco 2D): cada pé fica onde pisou e a perna se resolve do quadril até ele, então o
 ## corpo anda em passos em vez de deslizar. `feet`: x de cada pé (U, no palco); `feet_up`: altura do
@@ -219,6 +221,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
 	r.tattoo = int(r.face.get("body_tat", 0))
+	if not r.fem:
+		var hr := RandomNumberGenerator.new()
+		hr.seed = hash([f.face_seed, "peito"])
+		r.body_hair = clampf((float(r.face.get("beard_cap", 0.0)) * hr.randf_range(0.0, 1.3) - 0.55) * 2.2, 0.0, 1.0)
 	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
 	r.dir = facing
 	r.southpaw = f.southpaw
@@ -2220,6 +2226,14 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		for q in 3:
 			var ry := 1.5 - 0.15 * float(q)
 			_soft(PackedVector2Array([_at(ry, clampf(ou - 0.02, -0.9, 0.9)), _at(ry - 0.07, clampf(ou - 0.2, -0.9, 0.9))]), Color(soft, soft.a * 0.7), Uh * 0.08, _at(ry - 0.5, ou - 0.1))
+	if body_hair > 0.05 and uc < 1.0 and not fem:
+		# 1.60: pelo no peito e a trilha até o umbigo em quem tem (o mesmo sorteio do retrato): os
+		# corpos deixam de ser todos lisos.
+		var hcol := Color(beard.darkened(0.15), 0.3 * body_hair)
+		var hu := clampf(uc - 0.12, -0.8, 0.8)
+		_glow(_at(2.02, hu), tn * Uh * 0.24, tdir * Uh * 0.2, hcol, 10)
+		_glow(_at(1.9, clampf(hu - 0.3, -0.8, 0.8)), tn * Uh * 0.14, tdir * Uh * 0.14, Color(hcol, hcol.a * 0.7), 8)
+		_soft(PackedVector2Array([_at(1.72, hu), _at(1.25, hu), _at(0.72, hu)]), Color(hcol, hcol.a * 0.9), Uh * (0.05 + 0.04 * body_hair), _at(1.2, hu))
 	if body_dmg > 0.12 and _damage_alpha > 0.0:
 		# Costela marcada pelos golpes no corpo.
 		var ba := _damage_alpha * clampf((body_dmg - 0.12) * 0.7, 0.0, 0.5)

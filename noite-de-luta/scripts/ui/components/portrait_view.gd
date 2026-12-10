@@ -3763,7 +3763,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 	if int(f["hair_i"]) in [4, 5, 9, FaceGen.HC_HONEY]: # loiros naturais: sobrancelha no tom do cabelo; tinta não muda a sobrancelha
 		col = (f["hair"] as Color).darkened(0.35)
 		# 1.60: o loiro escurecido caía num verde-oliva; sobrancelha loira de verdade é castanho-clara
-		col = col.lerp(Color("#7A5A40"), 0.45)
+		col = col.lerp(Color("#7A5A40"), 0.65)
 	if _skin.get_luminance() < 0.5 and col.get_luminance() > _skin.get_luminance() * 0.8:
 		# Em pele morena e negra a sobrancelha é escura mesmo com o cabelo descolorido
 		col = Color("#2E2018")

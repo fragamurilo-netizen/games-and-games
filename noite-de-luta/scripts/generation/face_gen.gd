@@ -2205,6 +2205,18 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	var bust := clampf(body.randfn(0.5, 0.2), 0.12, 0.95)
 	var waist := clampf(body.randfn(0.48, 0.24), 0.0, 0.8)
 	var hips := clampf(body.randfn(0.5, 0.24), 0.15, 1.0)
+	# 1.60 (pedido do dono: "corpos de mulheres mais bonitos, algumas apenas"): como na vida real,
+	# uma parte das lutadoras (perto de uma em seis) tem o corpo que chama a atenção: cintura fina,
+	# quadril e busto marcados, tudo de atleta. Sorteio próprio, não mexe em mais ninguém; quem já
+	# é a mais bonita de rosto tem mais chance.
+	var sc := RandomNumberGenerator.new()
+	sc.seed = hash([seed_value, "escultural"])
+	var sculpt := sc.randf() < (0.34 if float(f.get("beauty", 0.6)) >= 0.86 else 0.13)
+	if sculpt:
+		waist = sc.randf_range(0.02, 0.2)
+		hips = sc.randf_range(0.62, 0.88)
+		bust = sc.randf_range(0.58, 0.86)
+	f["sculpt"] = 1.0 if sculpt else 0.0
 	if look.has("bu"):
 		bust = clampf(float(look["bu"]), 0.0, 1.0)
 	if look.has("ws"):
