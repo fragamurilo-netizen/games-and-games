@@ -301,6 +301,13 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 		"habit": ["luvas", "ombros", "pescoco", "pendulo", "mao_baixa", "", ""][rng.randi() % 7], "every": rng.randf_range(4.5, 8.0),
 		"phase": rng.randf() * 10.0, "show": 0.0, "press": 0.0, "cele": ["", "", "guerra", "show"][rng.randi() % 4],
 	}
+	if f.is_female():
+		# Divisões leves: mais rápida e mais solta nos pés.
+		m["tempo"] = float(m["tempo"]) + 0.06
+		m["bounce"] = float(m["bounce"]) * 1.15
+		m["sway"] = float(m["sway"]) * 1.1
+	# Peso pesado: mais lento e plantado.
+	m["tempo"] = float(m["tempo"]) - 0.1 * heavy
 	if Persona.has(f, "humilde"):
 		m["cele"] = "humilde"
 	elif Persona.has(f, "frio") or Persona.has(f, "cauteloso") or Persona.has(f, "estrategista"):
@@ -531,6 +538,13 @@ func _stance_raw() -> Dictionary:
 	var out := {"x": 0.0, "y": 0.0, "rot": 0.0}
 	for k: String in base:
 		out[k] = lerpf(float(base[k]), float((GUARDS["mma"] as Dictionary).get(k, 0.0)), mix)
+	if fem:
+		# Lutadora: base um pouco mais estreita (quadril e pés mais perto da linha) e as mãos um
+		# pouco mais altas, como nas divisões leves do MMA feminino.
+		for k: String in ["nl_h", "fl_h"]:
+			out[k] = float(out.get(k, 0.0)) * 0.88
+		out["na_s"] = float(out.get("na_s", 40.0)) + 4.0
+		out["fa_s"] = float(out.get("fa_s", 30.0)) + 3.0
 	_level_rear(out)
 	return out
 
@@ -569,6 +583,15 @@ static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 func _dirv(deg: float) -> Vector2:
 	var a := deg_to_rad(deg)
 	return Vector2(sin(a) * dir, cos(a))
+
+
+## Juntas da pose `p` (sem mexer na pose atual), em U, com o quadril na origem e x para a frente.
+func joints_for(p: Dictionary) -> Dictionary:
+	var keep := pose
+	pose = p
+	var j := _joints_at(Vector2.ZERO, 1.0)
+	pose = keep
+	return j
 
 
 ## Corpo de pé na lona (dá para plantar os pés).

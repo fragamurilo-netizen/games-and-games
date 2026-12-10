@@ -1851,9 +1851,13 @@ func _animate_ref(dt: float) -> void:
 		tx = rb.px + sd * 4.0
 		if absf(tx) > ARENA - 1.0:
 			tx = rb.px - sd * 4.8
-		p.merge({"crouch": 0.55, "torso": 32.0, "na_s": 25.0, "na_e": 20.0, "fa_s": 20.0, "fa_e": 25.0}, true)
+		# Agachado com as mãos nos joelhos, a cabeça erguida olhando a luta; quando a briga esquenta
+		# (golpe por cima, finalização), a mão de cá sai do joelho, aberta, pronta para entrar.
+		var ready := 1.0 if type in ["gnp", "fin", "aperta"] else 0.0
+		p.merge({"crouch": 0.9, "torso": 50.0, "head": -30.0, "na_s": lerpf(4.0, 58.0, ready), "na_e": lerpf(4.0, 34.0, ready), "fa_s": 0.0, "fa_e": 6.0}, true)
 	elif pos == "clinch":
-		tx = mid + signf(off) * 3.0
+		# Perto o bastante para separar, mas um passo longe: antes ficava colado nas costas de um deles.
+		tx = mid + signf(off) * (half + 3.2)
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
 	var dirt := signf(mid - ref.px)
 	if ref_face != 0.0:
@@ -2858,6 +2862,18 @@ func _base(s: Dictionary) -> Array:
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * pummel
 		if _plum >= 0:
 			gap = 2.85
+		# Cabeça baixa na altura do pescoço do outro (o preso no clinch tailandês, quem empurra na
+		# grade): o centro dela fica meia cabeça à frente do peito do outro. Antes, no clinch
+		# tailandês, ela entrava no pescoço de quem segurava e sumia atrás do peito dele.
+		for i in 2:
+			var ri: Rig2D = rigs[i]
+			var ro: Rig2D = rigs[1 - i]
+			var ji := ri.joints_for(poses[i])
+			var jo := ro.joints_for(poses[1 - i])
+			var head_f := (ji["head"] as Vector2).x * ri.dir + float((poses[i] as Dictionary).get("x", 0.0))
+			var neck_f := (jo["neck"] as Vector2).x * ro.dir + float((poses[1 - i] as Dictionary).get("x", 0.0))
+			var low_w := smoothstep(-0.6, -0.2, (ji["head"] as Vector2).y - (jo["neck"] as Vector2).y)
+			gap = maxf(gap, lerpf(gap, head_f + neck_f + 0.5, low_w))
 	else:
 		gap += sin(_time * 0.9) * 0.25
 		# Quem caça encurta: o balançado não consegue manter a distância.
@@ -3712,6 +3728,12 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["torso"] = float(p.get("torso", 0.0)) + 3.0 * sw * sin(t * 2.3 + 0.6)
 					p["x"] = float(p.get("x", 0.0)) + 0.2 * sin(t * 1.6)
 					p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + 4.0 * sin(t * 2.75)
+			if r.fem:
+				# Lutadora: o ritmo sai do quadril, que gira um pouco a cada passinho, e a cabeça
+				# acompanha; a base é mais estreita (`Rig2D._stance_raw`) e o passo mais leve.
+				p["tw"] = float(p.get("tw", 0.0)) + 5.0 * sin(t * 2.4)
+				p["head"] = float(p.get("head", 0.0)) + 2.5 * sin(t * 2.4 + 1.1)
+				p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 6.2)
 			# Altura das mãos de cada um; quem pressiona pende para a frente.
 			var hd := float(m["hands"]) * (1.0 - r.bruise)
 			p["na_s"] = float(p.get("na_s", 0.0)) + hd
