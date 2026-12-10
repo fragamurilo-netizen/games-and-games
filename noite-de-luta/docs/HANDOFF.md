@@ -20,6 +20,105 @@
 
 **Falta**: as placas de LED dos painéis de lado (só o do fundo é de LED); "leg reach" não existe no jogo; textos novos só em português.
 
+## Rodada 71 de 10/12/2026 — Noite de Luta 1.64.0 (versionCode 95): retratos mais humanos e mais variados, sem cara de máscara nem de palhaço, e bustos
+
+> Branch `claude/project-thread-lhakn5`. Começou por cima da 1.53.0 (rodada 62) e foi juntada com a
+> `main` 1.63.0 (5cafd710, rodada 70): esta rodada vale por cima da 70. `Portraits.VERSION` 33.
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto" e "Tirar a cara de máscara e de
+palhaço também... você mesmo tem que olhar e dizer ok, temos variação e parecem humanos".
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços).
+- Rosto de quem já existe muda de desenho (como em toda rodada de retrato), mas cada traço novo sai de
+  sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda (os traços
+  são derivados da semente, da etnia, da idade e do `look`), e a impressão do mundo também não.
+- **Junção com a 1.63.0.** A rodada 70 trouxe do commit 16b38779 desta branch só o que não dependia da
+  luz nova, porque "inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura". Essa
+  metade escura era a cunha que esta frente achou e consertou depois (perfil da cabeça e luz de lado, ver
+  abaixo); nas folhas lado a lado a 1.63.0 ainda mostra meia cara escura e a 1.64.0 não. Na junção
+  ficaram a luz e o relevo desta frente (`_round_dome`, luz de frente, `FaceShade.lit`, borda e poros na
+  cor iluminada), o relevo de nariz e boca da 1.63.0 com o arco do cupido e o lábio de baixo desta frente
+  por cima, e inteiros da 1.63.0: `_nose_finish`/`_mouth_finish`, sobrancelha com corpo,
+  `_population_tails`, `_neck_jaw` e os motivos novos de tatuagem. Valores que as duas frentes mudaram
+  ficaram com a 1.63.0 (poros de baixo, rubor somado, esclera, orelha, pescoço), menos o que a luz nova
+  exige.
+- Limites de rosto de gente (`FaceGen._proportion_guard`) são macios (`_soft_range`): perto das pontas o
+  valor é comprimido em vez de cortado. O corte seco empilhava um em cada oito rostos no mesmo olho.
+
+**Luz e pele** (`face_shade.gd`, `portrait_view.gd`)
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: malha de vértices
+  compartilhados (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- **Meia cara escura em cunha** (achada com `FaceShade.debug = 1`): o perfil da cabeça virava cada linha
+  a partir da largura dela e, no queixo, as curvas de mesma altura desciam em V; com a luz de lado a
+  bochecha do lado da sombra apagava numa cunha do nariz até a mandíbula. Agora a altura sai da
+  distância até o contorno (`_round_dome`) e a luz principal é mais de frente (−0,2; −0,5; 0,84), base
+  0,3, principal 0,9, enrolamento 0,3, queda lateral 0,25.
+- **Rosto de prato** (cara de máscara): com a faixa de borda estreita (0,6) o meio do rosto ficava claro
+  e chapado até a borda e trocava de uma vez para a orelha e o pescoço. Agora a cabeça vira desde as
+  maçãs (`DOME_R` 1,1) e a distância é alisada mais (`DOME_BLUR` 0,2, que apaga o vinco no meio da
+  testa e do queixo).
+- Borda do rosto refeita depois da luz, na cor iluminada, e a luz de fora do contorno copia a de dentro
+  (era um fio claro em volta do rosto). Poros e granulado por cima da luz na cor iluminada (clareavam as
+  sombras em pontinhos) e mais leves nas duas camadas (pele de couro de perto).
+- Olhos esculpidos no relevo (`_eye_relief`, com a abertura real do olho em `_eye_up_u`/`_eye_lo_u`):
+  órbita, pálpebra estufada, vinco da dobra, pálpebra encapuzada e única, epicanto, olheira. Nariz com
+  ponta como volume próprio e vinco da asa; boca com arco do cupido, tubérculo, lábio de baixo que afina
+  para os cantos e colunas do filtro.
+- **Cara de palhaço**: nariz e boca sem contorno a traço quando a luz por relevo está ligada (narina sem
+  contorno, asa larga e leve, lábio de baixo que some na pele antes da borda); lábio, acne, rubor,
+  esclera, cílios e sobrancelha mais leves (boa parte já tinha entrado na 1.63.0). Sobrancelha de ruivo e
+  acaju acobreada: a conta da cor puxava o azul até metade do vermelho e a sobrancelha ruiva saía rosa.
+
+**Traços e variação** (`face_gen.gd`)
+- **Mais variação dentro de cada população** (`_variety`, sorteio `hash([semente, "variedade-156"])`):
+  sobrancelha (grossura, distância, arco, inclinação, comprimento, densidade), olho fundo, arco da testa,
+  inclinação e altura do olho, testa, arco do cupido e orelha variam como entre pessoas da mesma origem;
+  olho, nariz, boca, maçã e mandíbula só um pouco além do genoma visual. 18% têm traços mais marcados.
+- **Filtro**: o lábio de cima não sobe mais por cima da base do nariz (o filtro chegava a −0,03 da altura
+  do rosto em quase todas as populações; agora o mínimo é 0,085, uns 9 mm).
+- **Lábios**: desenho e luz usam os mesmos limites (`lip_heights`); nas populações de lábio cheio o teto
+  sobe e encosta macio (antes metade dos rostos africanos tinha o mesmo lábio, o do teto).
+- **Boca de fenda**: a meia largura da boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez
+  a distância da pupila ao meio. Agora fica até perto de 1,0 (mediana 0,87; 0,80 nos nórdicos e 0,93 nos
+  africanos).
+- Lutador de 18 a 20 anos com menos bochecha (0,04, era 0,1: rosto redondo de criança).
+
+**Bustos**: tatuagem de asas e de letreiro gótico no peito mais raras (em fileira liam como centopeia e
+código de barras); o resto do busto (ombro de atleta, pescoço dentro da mandíbula) é o da 1.63.0, agora
+com a luz nova no rosto.
+
+**Revisão olhando** (pedido da dona): folhas por população de homens, mulheres, bustos, retrato grande
+de perto e miniaturas, lado a lado com a 1.63.0 nas mesmas sementes (`imagens/1.64.0/`). Temos variação
+(formato de rosto, pele, cabelo, barba, olhos, nariz, boca e sobrancelha mudam dentro de cada
+população) e os rostos leem como gente: sem meia cara escura, sem rosto de prato colado e sem boca de
+fenda. Continua um retrato desenhado em 3D, não foto.
+
+**Verificação**
+- `check_scripts`: 356 scripts, 0 erros.
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. `fight_soak --n=100 --seed=7`:
+  1.200 lutas sem erro (KO 20,2%, TKO 7,5%, finalização 19,3%, decisão 51,5%).
+- Impressão do mundo igual à referência (`bc59171bd9e9f331`): retrato não mexe na simulação.
+- `identity_probe`: 1.000 identidades únicas, 0 falhas. As 11 medidas que o jogo usa para separar rostos
+  (`VisualIdentity.signature`) ficaram 5% mais perto na média (vizinho mais próximo 0,064 contra 0,067;
+  mínimo 0,045 contra 0,051), quase tudo pela boca de fenda que saiu. Nas 28 medidas que o desenho usa,
+  17 variam mais que na 1.63.0 (sobrancelha até +37%, olho fundo +22%, orelha +9%).
+- Não testado em celular de verdade.
+
+**Como continuar**
+- Folha por população (antes/depois):
+  `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--logical=64` miniatura, `--raw`
+  sem a revelação de foto). Rostos grandes de perto: `tools/portrait_hd_sheet.gd`.
+- `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
+- Pontos fracos que ficaram: olhos ainda parecem colados (falta a sombra da pálpebra de cima no globo),
+  orelha chapada, dreads e tranças como fitas retas, algumas barbas pontilhadas, o retrato grande custa
+  ~830 ms sem cache (`_beard_mesh` ~150 ms).
+
 ## Rodada 71 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
 
 **Número e junção.** Esta frente reservou 1.60.0/91, mas a 1.61.0/92 (estilos de luta, branch `igqenv`, PR 114) e a 1.62.0/93 (competições e transmissão, branch `hh0ogd`, PR 116) chegaram antes à pasta do projeto. Como o Android não instala código menor por cima de maior, e para o dono não ter três APKs que se excluem, a entrega saiu como **1.63.0/94** com as três juntas: `fnjukf` = 1.59.0 (`cbowjz` e241ca2b) + esta frente + `igqenv` 4bb7800 + `hh0ogd` 91a6215. O código juntou sozinho (as três threads tinham combinado quem mexia em quê no `fight_stage_2d.gd` e no `rig2d.gd`); conflito só em versão, HANDOFF e `tests/mundo_26sem.txt` (regravado: `bc59171bd9e9f331`). O mundo fora do octógono (1.56.0, branch `s0jsu3`) continua de fora.
