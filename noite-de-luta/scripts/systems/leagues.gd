@@ -460,8 +460,12 @@ static func _renewal(w: GameWorld, f: Fighter) -> void:
 	if wins * 2 < n or age >= 36:
 		let_go(w, f, "contrato não renovado")
 		return
-	# Quem está no auge às vezes testa o mercado (o UFC pode chamar).
-	if f.level() >= 72 and age <= 31 and _r(w, [w.week, f.id, "testa"]).randf() < 0.35:
+	# Quem está no auge testa o mercado (o UFC pode chamar), como os campeões das ligas de verdade
+	# que trocam de casa quando o contrato acaba.
+	var test := 0.0
+	if age <= 33:
+		test = 0.85 if f.level() >= 80 else (0.6 if f.level() >= 75 else (0.3 if f.level() >= 70 else 0.0))
+	if test > 0.0 and _r(w, [w.week, f.id, "testa"]).randf() < test:
 		let_go(w, f, "quer testar o mercado")
 		return
 	f.league["n"] = CONTRACT

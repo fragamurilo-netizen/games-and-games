@@ -170,12 +170,26 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 
 
 ## Intervalo que as academias rivais deixam entre uma luta e a próxima (1.56.0): um camp inteiro,
-## de 12 a 18 semanas (no UFC de 14 a 21), como no MMA de verdade, onde quase ninguém luta mais de
-## três vezes por ano. Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
+## de 10 a 16 semanas no regional e nos circuitos (três a quatro lutas por ano, como o regional de
+## verdade) e de 14 a 20 no UFC (duas a três). Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
 ## as lutas e os profissionais fora do UFC lutavam mais de quatro vezes por ano.
 static func camp_gap(w: GameWorld, f: Fighter) -> int:
-	var base := 14 if Promotions.on_roster(w, f) else 12
-	return base + absi(hash([f.id, f.last_fight_week, "camp"])) % 7
+	var base := 14 if Promotions.on_roster(w, f) else 10
+	return base + _gap_roll(f)
+
+
+## A parte sorteada do intervalo, guardada por lutador enquanto a última luta for a mesma (o
+## casamento pergunta isso milhares de vezes por semana). Só depende do lutador: não muda o mundo.
+static var _gap_cache := {}
+
+
+static func _gap_roll(f: Fighter) -> int:
+	var c: Variant = _gap_cache.get(f.id)
+	if c != null and (c as Vector2i).x == f.last_fight_week:
+		return (c as Vector2i).y
+	var g := absi(hash([f.id, f.last_fight_week, "camp"])) % 7
+	_gap_cache[f.id] = Vector2i(f.last_fight_week, g)
+	return g
 
 
 ## Casamentos das equipes rivais para os eventos das próximas semanas.
@@ -191,7 +205,8 @@ static func book_cpu(w: GameWorld) -> void:
 		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):
 			continue
-		if not ready_to_book(w, f, 3):
+		# Ainda no meio do camp até para a última noite da janela: nem entra na fila (1.56.0).
+		if not ready_to_book(w, f, 3) or w.week + 8 - f.last_fight_week < camp_gap(w, f):
 			continue
 		var tier := Rankings.tier_of(w, f)
 		var key := "%d|%s" % [tier, f.division]
@@ -200,7 +215,7 @@ static func book_cpu(w: GameWorld) -> void:
 		pools[key].append(f)
 	# Amadores sem equipe também estreiam no regional, de vez em quando.
 	for f: Fighter in w.fighters.values():
-		if not f.retired and not f.is_pro() and f.team_id >= 0 and not w.is_user_fighter(f) and ready_to_book(w, f, 3):
+		if not f.retired and not f.is_pro() and f.team_id >= 0 and not w.is_user_fighter(f) and ready_to_book(w, f, 3) and w.week + 8 - f.last_fight_week >= camp_gap(w, f):
 			var key := "0|%s" % f.division
 			if not pools.has(key):
 				pools[key] = []
@@ -213,10 +228,19 @@ static func book_cpu(w: GameWorld) -> void:
 			if ev.kind != "":
 				continue
 			var cap := ev.slots - house_slots(w, ev)
+			if ev.bouts.size() >= cap:
+				continue
+			# Só quem chega pronto a esta noite (descanso e camp): antes cada sorteio de quem ainda
+			# estava no camp custava uma volta inteira do casamento (1.56.0).
+			var prefix := "%d|" % tier
+			var view := {}
+			for key: String in pools:
+				if key.begins_with(prefix):
+					view[key] = (pools[key] as Array).filter(func(f: Fighter) -> bool: return can_fight_on(w, f, ev.week) and ev.week - f.last_fight_week >= camp_gap(w, f))
 			var guard := 0
 			while ev.bouts.size() < cap and guard < 40:
 				guard += 1
-				if not _fill_one(w, ev, tier, pools):
+				if not _fill_one(w, ev, tier, view, pools):
 					break
 
 
@@ -275,7 +299,9 @@ static func locality(w: GameWorld, ev: FightEvent, f: Fighter) -> float:
 const AWAY_COST := [14.0, 9.0, 0.0]
 
 
-static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary) -> bool:
+## `pools` é a fila desta noite (só quem chega pronto); `master`, a da semana, de onde sai quem já
+## foi casado ou ficou sem par.
+static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary, master: Dictionary = {}) -> bool:
 	var keys: Array = []
 	var weights: Array = []
 	for key: String in pools:
@@ -302,8 +328,10 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return locality(w, ev, x) >= 0.5)
 		if not home.is_empty():
 			fa = home[mini(home.size() - 1, w.rng.randi_range(0, 1))]
+	var full: Array = master.get(key, pool)
 	if not can_fight_on(w, fa, ev.week) or ev.week - fa.last_fight_week < camp_gap(w, fa):
 		pool.erase(fa)
+		full.erase(fa)
 		return true
 	var ra := w.rank_of(fa)
 	var best: Fighter = null
@@ -321,10 +349,12 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 			best = fb
 	if best == null or best_d > WINDOW[tier] + 3.0:
 		pool.erase(fa)
+		full.erase(fa)
 		return true
 	make_bout(w, ev, fa, best, false, false)
-	pool.erase(fa)
-	pool.erase(best)
+	for arr: Array in [pool, full]:
+		arr.erase(fa)
+		arr.erase(best)
 	return true
 
 

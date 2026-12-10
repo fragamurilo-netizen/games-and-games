@@ -193,10 +193,16 @@ static func cpu_signings(w: GameWorld) -> void:
 		for f: Fighter in free:
 			if want <= 0:
 				break
-			if f.team_id >= 0 or not f.is_pro() or w.week - f.last_fight_week > 52:
+			# Com o intervalo de camp (1.56.0) um livre pode passar um ano sem luta e seguir na ativa.
+			if f.team_id >= 0 or not f.is_pro() or w.week - f.last_fight_week > 78:
 				continue
 			if _cpu_sign(w, f):
 				want -= 1
+	# Livre que está ganhando acha academia (1.56.0): com os camps mais longos, o mercado de livres
+	# crescia com gente em boa fase que ninguém chamava.
+	for f: Fighter in free:
+		if f.team_id < 0 and f.is_pro() and f.streak >= 1 and w.week - f.last_fight_week <= 30 and w.rng.randf() < 0.4:
+			_cpu_sign(w, f)
 	# Amadores que passaram da idade de promessa sem equipe vão treinar numa academia da terra.
 	var y := w.year()
 	var m := w.month()

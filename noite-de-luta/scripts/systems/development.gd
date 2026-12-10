@@ -228,14 +228,16 @@ static func month(w: GameWorld) -> void:
 		if f.is_pro() and age >= 25:
 			var rk := w.rank_of(f)
 			var elite := rk >= 0 and rk <= 15
-			if not elite:
+			# Quem ainda tem para onde crescer (potencial bem acima do nível) não larga cedo: o
+			# que chega tarde ao topo também existe.
+			if not elite and age >= 27 and f.potential - float(f.level()) < 5.0:
 				var losing := int(f.record.get("l", 0)) > int(f.record.get("w", 0))
 				p += 0.002 + (0.006 if losing else 0.0) + (0.006 if f.streak <= -2 else 0.0) + (0.004 if f.level() < 52 and age >= 28 else 0.0)
 			if f.ko_log.size() >= 4 and age >= 29:
 				p += 0.012
 			if f.earn.has("c"):
-				if Fortuna.rich(f) and age >= 31:
-					p += 0.012
+				if Fortuna.rich(f) and age >= 33:
+					p += 0.006
 				elif Fortuna.broke(f):
 					p *= 0.6
 		if age >= 42:
@@ -271,8 +273,10 @@ static func month(w: GameWorld) -> void:
 			# um país só com os anos.
 			var to_team := w.rng.randf() < 0.5
 			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE * 1.6 else ""
-			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
-			var age0 := clampi(int(round(w.rng.randfn(22.0, 2.4))), 18, 30)
+			# Idade de quem aparece no amador: perto de 20 anos, para a estreia profissional sair
+			# perto dos 22 (no MMA de verdade, entre 21 e 24). Mais velho que isso tirava o tempo de
+			# crescer e o topo enfraquecia em dez anos (portão de dez anos).
+			var age0 := clampi(int(round(w.rng.randfn(20.5, 2.0))), 17, 27)
 			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":
