@@ -395,6 +395,10 @@ func _build_stage(w: GameWorld) -> void:
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
+	# 1.73: a caminhada até o octógono nas lutas que merecem: card principal, cinturão e a luta de
+	# quem joga (nas preliminares dos outros ela cansaria).
+	_stage.walkout = AppSettings.fight_view == "2d" and (_b.title or _b.interim or _b.belt != "" or not _spectator
+		or Card.slot(w, ev0, _b) != "prelim")
 	# Placar da transmissão (o palco só desenha nas noites com marca oficial).
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)

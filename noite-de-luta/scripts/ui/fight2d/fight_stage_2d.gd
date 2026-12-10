@@ -589,6 +589,13 @@ var _rt := 0.0
 var _fclock := 0.0
 ## Apresentação do round 1 com as placas de nome (a tela desliga na vista 3D e no modo texto).
 var intro := true
+## 1.73: a caminhada de cada um até o octógono antes do locutor (ver Walkout). A tela da luta liga
+## nas lutas que merecem (card principal, cinturão, a luta de quem joga).
+var walkout := false
+var _wk: Walkout = null
+var _ev: FightEvent = null
+## Texto embaixo da marca na vinheta da casa (no replay; vazio nos cortes da caminhada).
+var wipe_text := "REPLAY"
 ## Anúncio do vencedor (segundos desde que começou, -1 = nenhum): os dois vêm ao centro, o árbitro
 ## segura os pulsos e levanta o braço de quem venceu; na luta de cinturão ele vem na cintura.
 ## Semana quente (provocação na coletiva): ver STARE_X_HOT.
@@ -765,6 +772,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 func set_event(w: GameWorld, ev: FightEvent) -> void:
 	if ev == null:
 		return
+	_ev = ev
 	production = production_for(w, ev)
 	if ev.name.rstrip("0123456789 ") != "":
 		logo = ev.name.rstrip("0123456789 ").to_upper()
@@ -908,6 +916,9 @@ func skip() -> void:
 			last_big = b
 	if bool(_act.get("intro", false)) and _audible():
 		Sfx.music("", 1.2)
+	if _wk != null:
+		_wk.finish()
+		_wk = null
 	_act = {}
 	replay = {}
 	_replayed = true
@@ -930,7 +941,22 @@ func holding() -> bool:
 
 ## O locutor abrindo a noite no meio do octógono (antes da apresentação dos lutadores).
 func _loc_on() -> bool:
-	return not _act.is_empty() and float(_act.get("pre", 0.0)) > 0.0
+	return not _act.is_empty() and float(_act.get("pre", 0.0)) > 0.0 and not _walk_on()
+
+
+## A caminhada pelo corredor em andamento (antes do locutor).
+func _walk_on() -> bool:
+	return _wk != null and not _act.is_empty() and float(_act.get("walk", 0.0)) > 0.0
+
+
+## Fim da caminhada: devolve a roupa de luta e a música da apresentação segue.
+func _walk_end() -> void:
+	if _wk == null:
+		return
+	_wk.finish()
+	_wk = null
+	if _audible() and not _act.is_empty() and bool(_act.get("intro", false)):
+		Sfx.music("entrada", 1.0)
 
 
 func _loc_tick(d: float) -> void:
@@ -1137,6 +1163,10 @@ func _start(b: Dictionary) -> void:
 				_act["intro"] = true
 				# Antes de tudo, o locutor no meio do octógono (fora dos eventos de academia).
 				_act["pre"] = LOC_S if production >= 1 else 0.0
+				# E antes do locutor, a caminhada de cada um pelo corredor (1.73).
+				if walkout and production >= 1 and _fgt.size() == 2 and time_scale < 1.5:
+					_wk = Walkout.new(self)
+					_act["walk"] = _wk.total
 				_loc_t = 0.0
 				_loc_said = 0
 				_intro_said = 0
@@ -1149,8 +1179,9 @@ func _start(b: Dictionary) -> void:
 				ref.px = 0.0
 				_focus = _intro_who(0.0)
 				_camera(0.0, true)
-				# Música de entrada enquanto o locutor chama e os dois vêm ao centro.
-				if _audible():
+				# Música de entrada enquanto o locutor chama e os dois vêm ao centro (na caminhada,
+				# cada um entra com a dele).
+				if _audible() and _wk == null:
 					Sfx.music("entrada", 0.8)
 			else:
 				_say("ROUND %d" % n, 1.3)
@@ -1335,7 +1366,13 @@ func _process(delta: float) -> void:
 	var posed_at_contact := false
 	if not _act.is_empty():
 		var adv := dt * speed / float(_act["dur"])
-		if float(_act.get("pre", 0.0)) > 0.0:
+		if _walk_on():
+			_act["walk"] = maxf(0.0, float(_act["walk"]) - dt * speed)
+			_wk.tick(dt * speed)
+			adv = 0.0
+			if float(_act["walk"]) <= 0.0:
+				_walk_end()
+		elif float(_act.get("pre", 0.0)) > 0.0:
 			# Abertura do locutor: a apresentação espera ele terminar.
 			_act["pre"] = maxf(0.0, float(_act["pre"]) - dt * speed)
 			_loc_tick(dt * speed)
@@ -1388,7 +1425,7 @@ func _process(delta: float) -> void:
 	_animate_coaches(delta)
 	_animate_announcer(delta)
 	_animate_girl(delta)
-	if _intro_p() >= 0.0 and not _loc_on():
+	if _intro_p() >= 0.0 and not _loc_on() and not _walk_on():
 		_intro_calls(_intro_p())
 	_tick_trail(dt)
 	_director(delta)
@@ -5419,6 +5456,9 @@ func _add_copy() -> void:
 func _paint_back(ci: CanvasItem) -> void:
 	if not _frame_setup():
 		return
+	if _walk_on():
+		_wk.paint_back(ci)
+		return
 	_ci = ci
 	var w := size.x
 	var h := size.y
@@ -5440,6 +5480,10 @@ func _paint_back(ci: CanvasItem) -> void:
 ## locutor, os dois lutadores, o atendimento, o rastro dos golpes, os efeitos e a grade da frente.
 func _paint_actors(ci: CanvasItem) -> void:
 	if not _frame_setup():
+		return
+	if _walk_on():
+		_wk.paint_actors(ci)
+		_walk_fx()
 		return
 	_ci = ci
 	var w := size.x
@@ -5546,6 +5590,22 @@ func _paint_actors(ci: CanvasItem) -> void:
 	_draw_cage_cam(w, h)
 	_ci = self
 	_fx_params(ox)
+
+
+## Luz e cor da caminhada: a unidade e o chão do corredor, pouco suor (ainda não lutaram) e a
+## vinheta em cima de quem anda.
+func _walk_fx() -> void:
+	if _lay_actors != null:
+		var m := _lay_actors.material as ShaderMaterial
+		m.set_shader_parameter("ground_y", _wk._gy)
+		m.set_shader_parameter("unit", _wk._Uw)
+		m.set_shader_parameter("sweat", 0.1 if AppSettings.cinema else 0.0)
+		m.set_shader_parameter("falloff", 1.0)
+	if _lay_grade != null:
+		var g := _lay_grade.material as ShaderMaterial
+		g.set_shader_parameter("focus", Vector2(Walkout.SCREEN_X, 0.5))
+		g.set_shader_parameter("time_s", _rt)
+		g.set_shader_parameter("bloom", 0.55)
 
 
 ## Luz e cor deste quadro: suor dos dois, luz de cima (menos com eles no chão) e o centro da
@@ -5675,7 +5735,7 @@ func _draw_wipe(w: float, h: float) -> void:
 		var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		_ci.draw_string(font, mid + Vector2(-tw * 0.5, fs * 0.35), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	var font2 := get_theme_default_font()
-	var sub := I18n.t("REPLAY")
+	var sub := I18n.t(wipe_text) if wipe_text != "" else ""
 	var fs2 := int(_U * 0.42)
 	var tw2 := font2.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 	_ci.draw_string(font2, mid + Vector2(-tw2 * 0.5, _U * 1.05), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 1, 1, 0.85))
@@ -6140,6 +6200,9 @@ func _draw_result_gfx(w: float, h: float) -> void:
 ## intervalo, os números do round de quem está em quadro.
 func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
+		return
+	if _walk_on():
+		_wk.draw_plates(w, h)
 		return
 	_draw_result_gfx(w, h)
 	if _ufc():
