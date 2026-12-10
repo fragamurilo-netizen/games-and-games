@@ -267,6 +267,26 @@ def fuzz_hair(name, seed):
     save_la(name, L, A)
 
 
+def sheen(name, seed, coil=False):
+    """Brilho: só os pedaços de fio que pegam a luz (no cabelo preto é o que mostra a textura)."""
+    rng = np.random.default_rng(seed)
+    W, H = 1024, 256
+    cv = Canvas(W, H)
+    if coil:
+        for _ in range(int(W * H / 70)):
+            x0, y0 = rng.uniform(0, W), rng.uniform(0, H)
+            pts, s, face = path(x0, y0, rng.uniform(0, 6.3), rng.uniform(3, 7), rng.normal(0, 0.25), step=0.4)
+            cv.strand(pts, 1.0, np.sin(np.pi * s) * rng.uniform(0.5, 1.0), 0.5 + rng.normal(0, 0.1))
+    else:
+        for _ in range(int(W * H / 120)):
+            x0, y0 = rng.uniform(0, W), rng.uniform(0, H)
+            pts, s, _ = path(x0, y0, rng.normal(0, 0.06), rng.uniform(10, 34), rng.normal(0, 0.002))
+            cv.strand(pts, 1.0, np.sin(np.pi * s) ** 1.5 * rng.uniform(0.4, 1.0), 0.5 + rng.normal(0, 0.1))
+    acc, tone = cv.render()
+    L, A = finish_alpha(acc, tone, 0.12 if coil else 0.1, k=1.3, sd=0.1)
+    save_la(name, L, A)
+
+
 # ---------------------------------------------------------------------------
 # Cabelo planar (512x512): comprido, black power e cachos de mola
 # ---------------------------------------------------------------------------
@@ -397,6 +417,8 @@ JOBS = {
     "hair_coil": lambda: coil_hair("hair_coil", 14),
     "hair_buzz": lambda: buzz_hair("hair_buzz", 15),
     "hair_fuzz": lambda: fuzz_hair("hair_fuzz", 16),
+    "hair_sheen": lambda: sheen("hair_sheen", 31),
+    "hair_sheen_coil": lambda: sheen("hair_sheen_coil", 32, coil=True),
     "hair_afro": lambda: coil_hair("hair_afro", 17, size=(512, 512), tight=1.15),
     "hair_long": lambda: long_hair("hair_long", 18),
     "hair_ringlets": lambda: long_hair("hair_ringlets", 19, ringlets=True),

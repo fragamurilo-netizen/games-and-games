@@ -1520,6 +1520,17 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	f["lineup"] = tex == T_COILY and rng.randf() < 0.6
 	var hair := HAIR_COLORS[hc_i if hc_i != HC_TIPS else 0]
 	hair = hair.lerp(Color.from_hsv(rng.randf_range(0.02, 0.1), 0.5, hair.v), rng.randf_range(0.0, 0.12))
+	# 1.53: tom contínuo entre as cores da paleta (cada pessoa com o seu castanho, o seu loiro), com
+	# sorteio próprio para não mexer nos outros traços: mais claro ou mais escuro e mais dourado ou
+	# mais acinzentado. A barba às vezes puxa ao ruivo ou ao loiro mais que o cabelo.
+	var trng := RandomNumberGenerator.new()
+	trng.seed = hash([seed_value, 1530])
+	var tone_l := exp(trng.randfn(0.0, 0.12))
+	var tone_w := trng.randfn(0.0, 0.07)
+	var beard_warm := trng.randf()
+	if not hc_i in DYED and hc_i != 10:
+		hair = Color(clampf(hair.r * tone_l * (1.0 + tone_w), 0.0, 1.0), clampf(hair.g * tone_l * (1.0 + tone_w * 0.25), 0.0, 1.0),
+			clampf(hair.b * tone_l * (1.0 - tone_w * 0.9), 0.0, 1.0))
 	if not hc_i in DYED:
 		hair = hair.lerp(Color("#C8C5C0"), gray * 0.72)
 	if STYLE_DYE_COLOR.has(style) and not look.has("hc"):
@@ -1642,6 +1653,11 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	var beard_col := HAIR_COLORS[natural].darkened(0.06)
 	if hc_i == 6 or (hc_i >= 4 and rng.randf() < 0.3):
 		beard_col = beard_col.lerp(HAIR_COLORS[6], 0.35) # barba puxando ao ruivo
+	elif natural in [1, 2, 3] and beard_warm < 0.22 and e in LIGHT_ETH:
+		# Castanho com a barba mais avermelhada (muito comum): só uma parte do tom
+		beard_col = beard_col.lerp(HAIR_COLORS[6], 0.18 + 0.2 * beard_warm)
+	if not hc_i in DYED and hc_i != 10:
+		beard_col = Color(clampf(beard_col.r * sqrt(tone_l), 0.0, 1.0), clampf(beard_col.g * sqrt(tone_l), 0.0, 1.0), clampf(beard_col.b * sqrt(tone_l), 0.0, 1.0))
 	if float(f["skin_i"]) >= 5.5 and HAIR_COLORS[natural].v > 0.38:
 		# Pele escura com pelo natural claro (careca com cor de cabelo sorteada loira): a
 		# sobrancelha e a barba loiras pareciam pintadas no rosto
@@ -1738,6 +1754,12 @@ static func _regional(f: Dictionary, seed_value: int, look: Dictionary) -> void:
 			nh = 3 # castanho de tinta, comum entre os jovens no Japão e na Coreia
 		f["hair_i"] = nh
 		var hair := HAIR_COLORS[nh].lerp(Color.from_hsv(r.randf_range(0.02, 0.08), 0.45, HAIR_COLORS[nh].v), r.randf_range(0.0, 0.1))
+		if nh != 10:
+			# 1.53: o mesmo tom contínuo do sorteio geral (cada um com o seu preto, o seu castanho)
+			var vr := RandomNumberGenerator.new()
+			vr.seed = hash([seed_value, 1530])
+			var tl := exp(vr.randfn(0.0, 0.12))
+			hair = Color(clampf(hair.r * tl, 0.0, 1.0), clampf(hair.g * tl, 0.0, 1.0), clampf(hair.b * tl, 0.0, 1.0))
 		f["hair"] = hair.lerp(Color("#C8C5C0"), gray * 0.72)
 		var nat := 1 if nh == 3 else nh
 		var bc := HAIR_COLORS[nat].darkened(0.06)

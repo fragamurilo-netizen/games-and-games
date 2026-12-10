@@ -72,6 +72,10 @@ Conforme a área:
   sai de `Rig2D._prep_hair_detail`/`_hair_detail`, com sorteio próprio pela semente do rosto; as
   sombras de contato (queixo, barra do calção, sola e dedos) ficam em `_neck` e `_leg`. Tudo no
   `Rig2D`, então o `FighterStage` (cartaz, menu, ficha, vestiário) também pega.
+- Retratos de perto: `tools/portrait_hd_sheet.gd -- --out=... [--nations=BRA,RUS] [--looks=hs:bd,...]
+  [--fem] [--age=N]` (precisa de `xvfb-run`) monta os retratos como o cache maior do jogo. As
+  texturas de fio, barba e poros (`assets/portrait/*.png`) saem de `python3 tools/portrait_textures/gen.py`
+  (`--only=hair_str,beard_long_a` refaz só algumas; `--preview=/tmp/x.png` mostra todas).
 - Economia e equilíbrio: `economy_probe.gd`, `season_probe.gd`, `realism_probe.gd`, `press_probe.gd`,
   `assistant_probe.gd` (também mostra os negócios da academia por ano), `combate_probe.gd` (o texto do
   site Combate como o jogador lê).

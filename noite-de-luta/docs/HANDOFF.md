@@ -1,5 +1,36 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 62 de 10/12/2026 — Noite de Luta 1.53.0 (versionCode 84): retratos mais reais (cabelo, barba, textura e variedade)
+
+**Pedido do dono**: "Melhorar MUITO os retratos com melhores cabelos, barbas, mais variedade, texturas melhores e maior fotorealismo" e "Tudo que eu pedi deve melhorar muito o que já tem no jogo". Feito sobre a 1.51.0 (rodada 61, PR 105, branch `claude/project-thread-43none`); número 1.53.0/84 dado pelo coordenador (1.52.0 é a luta, 1.54.0 os logos). Só retrato: `portrait_view`, `face_shade`, `face_gen` (cor) e as texturas de `assets/portrait`. Não mexe em luta, `Rig2D` nem `HairShape`. `Portraits.VERSION` 28.
+
+**Texturas** (`tools/portrait_textures/gen.py`, novo). Todas as texturas de `assets/portrait` agora saem de um gerador de fios em numpy (fio a fio, com curvatura, onda, hélice, afinamento e sobreposição), em vez dos ruídos de antes: liso, ondulado, cacheado, crespo, máquina (`hair_buzz`), frizz (`hair_fuzz`), afro, comprido, cachos de mola, três tipos de barba (curta, comprida, crespa) em duas variações, barba por fazer e poros. Duas novas: `hair_sheen` e `hair_sheen_coil` (faixa de brilho de fio). Formato LA de sempre (cinza = tom com média 0,5, alfa = cobertura).
+
+**Barba** (`_beard_dens`, `_beard_mesh`, `_beard_px`, `_beard_strands`):
+- Linha da bochecha só sobe para a costeleta perto da orelha (a barba cheia subia até os olhos, como balaclava) e a densidade cresce da maçã até a mandíbula, como barba de verdade.
+- Bigode cheio até a borda de cima, com o sulco do filtro no meio (antes ficava uma faixa clara em cima).
+- Fora do contorno: distância com cantos redondos e um queixo redondo de piso (`_chin_round_out`), também abaixo de queixos finos, onde o `_th` dizia "dentro". Isso tirou o bloco quadrado de barba pendurado sob o queixo e a meia-lua clara embaixo dele. Barba no pescoço em "U" macio da largura do pescoço; barba comprida em U/V da mandíbula à ponta.
+- Fios: mais fios e mais finos, fios soltos passando da silhueta, barba escura com fios claros de luz, grisalho sal e pimenta (fios brancos e naturais misturados, não um cinza chapado), e a borda de fora escurece um pouco embaixo (sombra de volume).
+- Véu da barba por cima da luz (`_layer_front`) por vértice: forte só fora do rosto.
+
+**Cabelo** (`_cap_alpha`, `_hairline_wisps`, `_front_piece`):
+- Degradês de verdade: `_fade_k` dá o perfil de cada tipo (`fd` 1 a 5 e `sp` 4) e `_fade_follicles` desenha os pontinhos de raiz na parte raspada.
+- `_hair_sheen`: faixa de brilho de fio que acompanha a cabeça (mais forte em cabelo escuro e com gel; no grisalho clareia em branco).
+- Entradas e linha do cabelo com rampa mais longa nas têmporas; fios da linha refeitos (subindo do couro, franja caindo, crespo em pontinhos).
+- Topete sem o degrau ("prateleira") onde a mecha dobrava sobre a calota; franja em três fileiras de tufos.
+- Crespo e cacheado bagunçado (`sp` 5) se desfazem em frizz, não em espinhos; cacheado longo com cachos só dentro do cabelo (antes argolas claras soltas pelo pescoço).
+- Grisalho nas têmporas puxa para #CFCCC6.
+
+**Pele e luz** (`_skin_flat`, `FaceShade`): tom menos rosado, luz de cima que mantém o matiz da pele (antes desbotava para cinza), barba escura com luz mais neutra.
+
+**Variedade** (`FaceGen.features` e `_regional`): sorteio próprio (`hash([semente, 1530])`, não mexe nos outros sorteios) dá a cada pessoa um tom contínuo de cabelo (mais claro ou escuro, mais quente ou frio) e de barba; castanhos claros às vezes têm barba arruivada. Não vale para cabelo tingido.
+
+**Ferramenta**: `tools/portrait_hd_sheet.gd` monta retratos como o cache maior (220 lógicos em 512 com a revelação de foto), por país (`--nations`) ou por corte e barba (`--looks=hs:bd`), com `--fem`, `--age`, `--eth`, `--logical` (miniaturas) e `--raw`.
+
+**Verificação.** `check_scripts` 294, 0 erros; `identity_probe` 1000 únicas, falhas 0; `world_sim` 52 semanas; `fight_soak --n=100 --seed=7` (KO 19,9%, TKO 8,0%, finalização 22,8%, decisão 48,1%). Comparações antes/depois em `imagens/1.53.0/` (lutadores, barbas, crespos, grisalhos, mulheres) e miniaturas em 64 conferidas. Não testado em celular de verdade.
+
+**Falta**: barba cheia preta ainda fica meio chapada sob luz forte; o boneco da luta 2D continua com o cabelo do jeito dele (só as medidas batem, 1.48.0).
+
 ## Rodada 61 de 09/12/2026 — Noite de Luta 1.51.0 (versionCode 82): APK definitivo com tudo junto
 
 **Pedido do dono**: "Mande o apk definitivo do Noite de Luta". Junta numa versão só as três frentes feitas sobre a 1.47.0 (PR 98): 1.48.0 cabelos, barbas e texturas (PR 103), 1.49.0 luta mais viva (PR 104) e 1.50.0 logos, academia, camp e presidente do UFC (PR 102). Os três branches não se tocavam no código; só versão e HANDOFF entraram em conflito. `Portraits.VERSION` 27 (o da 1.48.0). As três rodadas 60 abaixo descrevem cada parte. Não testado em celular de verdade.
