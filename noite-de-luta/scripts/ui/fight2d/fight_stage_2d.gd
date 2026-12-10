@@ -399,6 +399,9 @@ const SPRING := {
 	"na_s": [13.0, 50.0, 0.68], "na_e": [14.0, 56.0, 0.62], "fa_s": [13.0, 50.0, 0.68], "fa_e": [14.0, 56.0, 0.62],
 	"nl_h": [13.0, 40.0, 0.8], "nl_k": [14.0, 44.0, 0.75], "fl_h": [13.0, 40.0, 0.8], "fl_k": [14.0, 44.0, 0.75],
 }
+## Socos que mudam de jeito pela escola (`_moves_for`) e as escolas de agarre.
+const PUNCHES := ["jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
+const GRAPPLER_FAMS := ["wrestler", "greco", "sambo", "judo", "bjj", "sumo"]
 ## Golpes em que a perna sai da lona (o pé deixa de ficar plantado).
 const LEG_FREE := ["chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_giratorio", "chute_rodado", "superman", "chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto",
@@ -1829,7 +1832,10 @@ func _animate_ref(dt: float) -> void:
 		tx = rb.px + sd * 4.0
 		if absf(tx) > ARENA - 1.0:
 			tx = rb.px - sd * 4.8
-		p.merge({"crouch": 0.55, "torso": 32.0, "na_s": 25.0, "na_e": 20.0, "fa_s": 20.0, "fa_e": 25.0}, true)
+		# Agachado com as mãos nos joelhos, a cabeça erguida olhando a luta; quando a briga esquenta
+		# (golpe por cima), a mão de cá sai do joelho, aberta, pronta para entrar.
+		var ready := 1.0 if type in ["gnp", "fin", "aperta"] else 0.0
+		p.merge({"crouch": 0.9, "torso": 50.0, "head": -30.0, "na_s": lerpf(4.0, 58.0, ready), "na_e": lerpf(4.0, 34.0, ready), "fa_s": 0.0, "fa_e": 6.0}, true)
 	elif pos == "clinch":
 		tx = mid + signf(off) * 3.0
 	tx = clampf(tx, -ARENA + 1.0, ARENA - 1.0)
@@ -3806,6 +3812,12 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["torso"] = float(p.get("torso", 0.0)) + 3.0 * sw * sin(t * 2.3 + 0.6)
 					p["x"] = float(p.get("x", 0.0)) + 0.2 * sin(t * 1.6)
 					p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + 4.0 * sin(t * 2.75)
+			if r.fem:
+				# Lutadora (1.56.0): o ritmo sai do quadril, que gira um pouco a cada passinho, e a
+				# cabeça acompanha; a base é mais estreita (`Rig2D._stance_raw`) e o passo mais leve.
+				p["tw"] = float(p.get("tw", 0.0)) + 5.0 * sin(t * 2.4)
+				p["head"] = float(p.get("head", 0.0)) + 2.5 * sin(t * 2.4 + 1.1)
+				p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 6.2)
 			# Altura das mãos de cada um; quem pressiona pende para a frente.
 			var hd := float(m["hands"]) * (1.0 - r.bruise)
 			p["na_s"] = float(p.get("na_s", 0.0)) + hd
@@ -3973,6 +3985,50 @@ func _moves_for(k: String, r: Rig2D, z: String = "") -> Array:
 		for kf: Array in keys:
 			if float(kf[0]) > 0.2 and float(kf[0]) < 0.7:
 				(kf[1] as Dictionary).merge({"torso": 86.0, "crouch": 0.32, "head": -40.0, "La_s": 18.0, "La_e": 4.0, "Ra_s": 34.0, "Ra_e": 8.0}, true)
+	elif fam == "boxe" and k in PUNCHES:
+		# Boxeador (1.56.0): soca sem se jogar (passo curto), gira mais o quadril no gancho e no
+		# upper e tira a cabeça da linha a cada soco, com os joelhos um pouco dobrados.
+		keys = keys.duplicate(true)
+		for kf: Array in keys:
+			if float(kf[0]) <= 0.0 or float(kf[0]) >= 1.0:
+				continue
+			var db: Dictionary = kf[1]
+			if db.has("x"):
+				db["x"] = float(db["x"]) * 0.8
+			if db.has("tw") and k in ["gancho", "gancho_tras", "uppercut"]:
+				db["tw"] = float(db["tw"]) * 1.15
+			if db.has("head"):
+				db["head"] = float(db["head"]) + 6.0
+			db["crouch"] = float(db.get("crouch", 0.0)) + 0.06
+	elif fam == "dutch" and k in PUNCHES:
+		# Holandês: anda para dentro com a combinação, o tronco por cima da perna da frente.
+		keys = keys.duplicate(true)
+		for kf: Array in keys:
+			if float(kf[0]) <= 0.0 or float(kf[0]) >= 1.0:
+				continue
+			var dd: Dictionary = kf[1]
+			if dd.has("x"):
+				dd["x"] = float(dd["x"]) * 1.12
+			dd["torso"] = float(dd.get("torso", 0.0)) + 5.0
+			dd["crouch"] = float(dd.get("crouch", 0.0)) + 0.04
+	elif fam in GRAPPLER_FAMS and k in PUNCHES:
+		# Quem veio do agarre soca como quem quer entrar: o braço sai num arco mais alto, o quadril
+		# gira pouco, o queixo fica alto e o corpo cai para a frente atrás do soco.
+		keys = keys.duplicate(true)
+		for kf: Array in keys:
+			if float(kf[0]) <= 0.0 or float(kf[0]) >= 1.0:
+				continue
+			var dg: Dictionary = kf[1]
+			if dg.has("tw"):
+				dg["tw"] = float(dg["tw"]) * 0.75
+			if dg.has("x"):
+				dg["x"] = float(dg["x"]) * 1.2
+			if dg.has("head"):
+				dg["head"] = float(dg["head"]) - 8.0
+			dg["torso"] = float(dg.get("torso", 0.0)) + 6.0
+			for arm: String in ["La_s", "Ra_s"]:
+				if dg.has(arm) and float(dg[arm]) > 80.0:
+					dg[arm] = float(dg[arm]) + 10.0
 	elif fam in ["thai", "kyokushin"] and k in ["chute_corpo", "chute_alto", "chute_baixo"]:
 		# Muay thai: o chute sai sem dobrar o joelho, com o quadril todo virado e na ponta do pé de apoio.
 		keys = keys.duplicate(true)

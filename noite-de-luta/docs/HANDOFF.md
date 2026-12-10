@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 64 de 10/12/2026 — Noite de Luta 1.56.0 (versionCode 87, EM ANDAMENTO): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
+## Rodada 64 de 10/12/2026 — Noite de Luta 1.56.0 (versionCode 87): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
 
 **Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, feito sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`); quando a 1.55.0 (que junta todos os PRs) entrar na `main`, juntar a `main` aqui. Número 1.56.0/87 escolhido por esta frente (1.53.0 = 84, 1.54.0 = 85, 1.55.0 deve ser 86): confirmar com o coordenador ao juntar. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.56.0.yml`. Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
 
@@ -22,15 +22,18 @@
 
 **Árbitro.** Desenho (`Rig2D`): calça social em vez de legging (`PANTS2D`, pano reto que esconde joelho e panturrilha, barra larga sobre o sapato, vinco da frente, dobras atrás do joelho que aprofundam com ele dobrado), camisa com gola de polo, vista curta com dois botões, distintivo prateado da comissão com a faixa vermelha, dobras do pano preso na calça, cinto preto com fivela, barra da manga; luvas de látex com punho enrolado, palma, dedos juntos, polegar e o brilho da borracha (antes um oval só). Locutor e técnicos ganham a mesma calça e mão com polegar. Nocaute (`_animate_ref`): entra acenando o fim com os braços cruzando no alto, para no peito de quem caiu, do lado de quem venceu, e ajoelha (`REF_KNEEL`: joelho de trás na lona, a mão de lá em quem caiu e o braço de cá esticado para quem venceu, mão aberta); ajoelhado ele não planta o pé (`ref.plant` falso). TKO em pé: entra entre os dois e abraça quem perdeu, de frente para ele. Finalização: chega abaixado com as mãos em quem venceu. Ele corre no máximo 7,5 U/s (antes o lerp atravessava a lona num salto). Folha nova: `tools/referee_sheet.gd`.
 
-**Ferramentas**: `fight_strip.gd` ganhou os casos `ko_costas`, `ko_cara`, `ko_desaba`, `ko_apaga`, `ko_corpo`, `ko_perna`, `ko_em_pe` (`_ko_case`); `tools/referee_sheet.gd`.
+**Estilo e sexo.** Golpes por escola (`FightStage2D._moves_for`): boxe gira mais o tronco nos ganchos e uppercuts, empurra menos o quadril, queixo mais baixo e base mais agachada; muay thai/dutch passa mais o quadril, tronco mais à frente; quem vem da luta agarrada (`GRAPPLER_FAMS`) soca com o braço mais aberto e o quadril indo junto, cabeça mais alta e menos giro (o soco "largo" de wrestler). Lutadora (`Rig2D._stance_raw`, `_manner_of`, `FightStage2D._life`): base um pouco mais estreita, mãos mais altas, ritmo mais rápido, mais quique e balanço, e um balanço de quadril e cabeça na vida em guarda; peso pesado anda mais devagar (`tempo` − 0,1·`heavy`). Árbitro no chão (`_animate_ref`): bem abaixado (crouch 0,9, tronco 50, cabeça olhando a dupla) e, no ground and pound, na finalização e no aperto, com as mãos prontas para entrar.
 
-**Verificado até aqui**: `check_scripts` 298, 0 erros; `feet_scan` 21.500 quadros, 0 ruins; `fight_consistency` 144 pares idênticos (o motor não mudou); faixas de todos os `ko_*` e do `ko2` olhadas.
+**Ferramentas**: `fight_strip.gd` ganhou os casos `ko_costas`, `ko_cara`, `ko_desaba`, `ko_apaga`, `ko_corpo`, `ko_perna`, `ko_em_pe` (`_ko_case`); `tools/referee_sheet.gd` (folha do árbitro: guarda, aceno, ajoelhado, abraço, no chão e mãos nos joelhos; `xvfb-run -a godot --path . --script res://tools/referee_sheet.gd -- --out=/tmp/ref.png`).
 
-### Falta (nesta ordem)
-1. Corpos mais realistas e animações por estilo e sexo (hoje há guarda e "vida" por escola em `_life`, nada por sexo).
-2. Clinch (no `fight_reel --seed=3` ainda há cabeças enfiadas), chão, ground and pound, socos, chutes e pés.
-3. Otimizar e corrigir bugs; rodar `check_scripts`, `feet_scan`, `fight_consistency`, `fight_soak`, `world_sim`; imagens em `imagens/1.56.0/` (nocaute de cada jeito, árbitro antes/depois).
-4. Quando a 1.55.0 (PR 109) entrar na `main`: juntar a `main` aqui (a junção de teste só deu conflito em versão e no HANDOFF) e trocar a base do PR 110 para `main`.
+**Imagens** (`imagens/1.56.0/`): `01`/`02` nocaute de cada jeito de cair, `03` nocaute e árbitro antes/depois, `04` roupa do árbitro antes/depois, `05` árbitro no chão, `06` socos por escola.
+
+**Verificado**: `check_scripts` 298 scripts, 0 erros; `feet_scan` 21.500 quadros, 0 ruins (depois da base nova da lutadora); `fight_consistency` 144 pares idênticos, 112 avisos, 58 retomadas (o motor não mudou); `fight_soak --n=100 --seed=7` KO 21,9%, TKO 10,6%, FIN 17,4%, DEC 47,8%, EMP 2,2% em 1.200 lutas (igual à 1.52.0); `world_sim --weeks=52` até o fim sem erro; `godot --import` sem erro. Faixas olhadas: todos os `ko_*`, `ko2` (golpes depois do apagão), clinch (homem e mulher), `gnp`, `sangue`, socos de boxe contra wrestling. **Não testado em celular de verdade e ninguém ouviu os sons.**
+
+### Falta (para quem continuar)
+1. Polir clinch (no `fight_reel --seed=3` ainda há cabeças enfiadas; conferir as pegadas na nuca, a lista `grabs` do clinch perto de `_plum` no `FightStage2D`), ground and pound, chutes e pés.
+2. Ouvir os sons e as músicas num celular e acertar os dB (`_hit_sound`, `_breath_sound`, `AudioManager`); se algum golpe soar "bumbo", baixar o `tum` em `gera_sons_mma.py`.
+3. Quando a 1.55.0 (PR 109) entrar na `main`: juntar a `main` aqui (a junção de teste só deu conflito em `HANDOFF.md`, `export_presets.cfg` e `project.godot`; fica 1.56.0/87) e trocar a base do PR 110 para `main`.
 
 ### Como gerar e conferir o som
 ```
