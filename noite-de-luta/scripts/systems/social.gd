@@ -80,12 +80,12 @@ static func bump(f: Fighter, k: float) -> void:
 static func handle(f: Fighter) -> String:
 	var base := (f.first + f.last) if f.nickname == "" or absi(hash([f.id, "arroba"])) % 3 > 0 else f.nickname.replace(" ", "") + f.last.substr(0, 1)
 	var out := ""
-	var from := "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ'-. "
-	var to := "aaaaaeeeeiiiiooooouuuucnaaaaaeeeeiiiiooooouuuucn"
+	var from := "áÁàÀâÂãÃäÄåÅąĄāĀéÉèÈêÊëËęĘěĚēĒíÍìÌîÎïÏıIóÓòÒôÔõÕöÖøØőŐōŌúÚùÙûÛüÜűŰůŮūŪçÇćĆčČñÑńŃňŇśŚšŠşŞźŹżŻžŽłŁřŘďĎťŤýÝÿŸğĞæÆß'-. "
+	var to: Array[String] = ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "i", "i", "i", "i", "i", "i", "i", "i", "i", "i", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "o", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "u", "c", "c", "c", "c", "c", "c", "n", "n", "n", "n", "n", "n", "s", "s", "s", "s", "s", "s", "z", "z", "z", "z", "z", "z", "l", "l", "r", "r", "d", "d", "t", "t", "y", "y", "y", "y", "g", "g", "ae", "ae", "ss"]
 	for ch: String in base:
 		var i := from.find(ch)
 		if i >= 0:
-			if i < to.length():
+			if i < to.size():
 				out += to[i]
 		elif ch.unicode_at(0) < 128:
 			out += ch
