@@ -181,6 +181,12 @@ var past_teams: Array = []
 var team_since: int = -999
 ## Vida fora do octógono (ver Vida): acontecimentos, família, faixa, rumo depois de parar.
 var vida: Dictionary = {}
+## Contrato com uma liga rival do UFC (ver Leagues): {o, n, s, pay, why} ou {o, ex, why} depois.
+var league: Dictionary = {}
+## Dinheiro de quem luta (ver Fortuna): {c, y, cash, big}. Vazio = estimado na primeira vez.
+var earn: Dictionary = {}
+## Redes sociais (ver Social): {m (multiplicador de seguidores), sp (patrocínio), atrito}.
+var social: Dictionary = {}
 
 
 func display_name() -> String:
@@ -454,6 +460,12 @@ func to_dict() -> Dictionary:
 		d["tsince"] = team_since
 	if not vida.is_empty():
 		d["vida"] = vida
+	if not league.is_empty():
+		d["lg"] = league
+	if not earn.is_empty():
+		d["earn"] = earn
+	if not social.is_empty():
+		d["soc"] = social
 	return d
 
 
@@ -552,6 +564,9 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.past_teams = d.get("pteams", [])
 	f.team_since = int(d.get("tsince", -999))
 	f.vida = d.get("vida", {})
+	f.league = d.get("lg", {})
+	f.earn = d.get("earn", {})
+	f.social = d.get("soc", {})
 	f.look["body_h"] = f.height_cm
 	f.look["body_kg"] = snappedf(f.natural_kg, 0.01)
 	# Lutadora nunca tem barba (saves antigos podiam trazer "bd" no visual dela) e o rosto

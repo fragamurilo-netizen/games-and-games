@@ -400,6 +400,12 @@ static func _president(w: GameWorld) -> Array:
 		out.append(_c("rival:%d:%d" % [rf.id, int(rr["w0"])], "contrato", Rival.name(w), "A %s quer levar %s" % [Rival.short(w), rf.short_name()],
 			"Ofereceu %s de luvas. Responda até %s; sem resposta, %s vai." % [Fmt.money(float(rr["bonus"])), GameWorld.week_text(int(rr["until"])), "ela" if rf.is_female() else "ele"],
 			[rf.id], "rival", {}, 92))
+	# Reality: a escolha dos técnicos da temporada (sem resposta, vai a primeira dupla).
+	if Reality.state(w) == "escolha":
+		var rs := Reality.season(w)
+		out.append(_c("reality:%d" % int(rs["n"]), "tv", Reality.SHOW, "%s %d: escolha os técnicos" % [Reality.SHOW, int(rs["n"])],
+			"Dois técnicos rivais, dezesseis prospectos e uma final ao vivo. Escolha a dupla até %s." % GameWorld.week_text(int(rs["until"])),
+			[], "reality", {}, 84))
 	for ev: FightEvent in Org.upcoming_events(w):
 		if ev == night or ev.done:
 			continue

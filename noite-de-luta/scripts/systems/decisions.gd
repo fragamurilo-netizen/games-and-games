@@ -64,6 +64,10 @@ static func sender(w: GameWorld, d: Dictionary) -> String:
 			return String((d.get("a", {}) as Dictionary).get("org_name", "Organização"))
 		"vida":
 			return "Assessoria"
+		"crise":
+			return "Assessoria de imprensa"
+		"liga":
+			return Leagues.name_of(String((d.get("a", {}) as Dictionary).get("o", "vfl")))
 	return "Academia"
 
 
@@ -113,6 +117,10 @@ static func _apply(w: GameWorld, d: Dictionary, i: int, f: Fighter) -> String:
 			return PromoDeal.apply_choice(w, f, d, i)
 		"vida":
 			return Vida.apply_choice(w, f, d, i)
+		"liga":
+			return Leagues.apply_choice(w, f, d, i)
+		"crise":
+			return Social.apply_choice(w, f, d, i)
 	return ""
 
 

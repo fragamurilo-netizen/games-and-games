@@ -97,26 +97,20 @@ static func _add(index: Dictionary, s: PackedFloat32Array) -> void:
 static func assign(w: GameWorld, f: Fighter) -> void:
 	sync(f)
 	if not w.has_meta(&"visual_index"):
-		var initial := {}
-		for other: Fighter in w.fighters.values():
-			_add(initial, signature(FaceGen.features(other.face_seed, other.eth, w.age_of(other), other.look)))
-		w.set_meta(&"visual_index", initial)
+		w.set_meta(&"visual_index", _build_index(w))
 	var index: Dictionary = w.get_meta(&"visual_index")
 	var best := -1.0
 	var chosen := {}
 	var chosen_sig := PackedFloat32Array()
+	var age := w.age_of(f)
+	# O rosto antes do genoma não muda entre as tentativas: monta uma vez e refaz só o final.
+	var base := FaceGen.features_base(f.face_seed, f.eth, age, f.look)
 	for attempt in 8:
 		f.look["dna"] = genome(f.face_seed, attempt)
-		var s := signature(FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look))
-		var bucket := _bucket(s)
-		var nearest := INF
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				for old: PackedFloat32Array in index.get(bucket + Vector2i(dx, dy), []):
-					var d := 0.0
-					for j in s.size():
-						d += pow(s[j] - old[j], 2)
-					nearest = minf(nearest, sqrt(d / s.size()))
+		var feat := base.duplicate()
+		FaceGen.features_finish(feat, f.face_seed, age, f.look)
+		var s := signature(feat)
+		var nearest := sqrt(_nearest_sq(index, s) / s.size())
 		if nearest > best:
 			best = nearest
 			chosen = f.look.dna
@@ -125,6 +119,57 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 			break
 	f.look.dna = chosen
 	_add(index, chosen_sig)
+
+
+## Save aberto remonta o índice uma vez, no primeiro lutador novo: um rosto inteiro para cada
+## lutador do mundo (mais de mil, quase um segundo de engasgo no meio da semana). Com quatro núcleos
+## ou mais os rostos saem em paralelo, cada um na sua caixinha; a entrada no índice segue a ordem
+## de sempre, então o índice é o mesmo (1.64).
+static func _build_index(w: GameWorld) -> Dictionary:
+	var list: Array = w.fighters.values()
+	var ages := PackedInt32Array()
+	var out: Array = []
+	for o: Fighter in list:
+		ages.append(w.age_of(o))
+		out.append({})
+	var job := func(i: int) -> void:
+		var o: Fighter = list[i]
+		(out[i] as Dictionary)["s"] = signature(FaceGen.features(o.face_seed, o.eth, ages[i], o.look))
+	if list.size() >= 64 and Career.parallel_fights:
+		# O primeiro na thread principal enche os caches preguiçosos do FaceGen antes das outras.
+		job.call(0)
+		var gid := WorkerThreadPool.add_group_task(job, list.size(), -1, true, "índice visual")
+		WorkerThreadPool.wait_for_group_task_completion(gid)
+	else:
+		for i in list.size():
+			job.call(i)
+	var index := {}
+	for box: Dictionary in out:
+		_add(index, box["s"])
+	return index
+
+
+## Menor soma de quadrados até um rosto já guardado nos baldes vizinhos. A conta de cada vizinho
+## para assim que passa do menor já achado: o mínimo sai igual ao da conta inteira, bem mais rápido.
+static func _nearest_sq(index: Dictionary, s: PackedFloat32Array) -> float:
+	var bucket := _bucket(s)
+	var n := s.size()
+	var low := INF
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var near: Variant = index.get(bucket + Vector2i(dx, dy))
+			if near == null:
+				continue
+			for old: PackedFloat32Array in near:
+				var d := 0.0
+				for j in n:
+					var e := s[j] - old[j]
+					d += e * e
+					if d >= low:
+						break
+				if d < low:
+					low = d
+	return low
 
 
 static func sync(f: Fighter) -> void:

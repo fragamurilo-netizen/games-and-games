@@ -1050,6 +1050,14 @@ static func lists(w: GameWorld) -> Array:
 	out.append(_list("Finalizadores", act, func(f: Fighter) -> float: return float(f.record.get("sub_w", 0)),
 		func(f: Fighter) -> String: return Fmt.plural(int(f.record.get("sub_w", 0)), "finalização", "finalizações")))
 	out.append(_list("Os mais populares", act, func(f: Fighter) -> float: return f.popularity, func(f: Fighter) -> String: return w.rank_text(f)))
+	# Dinheiro e redes (1.56.0): quem mais ganhou no ano (no começo do ano, o ano passado) e quem
+	# mais tem seguidores.
+	var ey := y if m >= 4 else y - 1
+	var earners := Fortuna.top_earners(w, ey, 5)
+	if not earners.is_empty():
+		out.append({"t": "Mais bem pagos de %d" % ey, "rows": earners.map(func(it: Array) -> Array: return [it[1], (it[1] as Fighter).display_name(), Fmt.money(float(it[0])), (it[1] as Fighter).nation])})
+	out.append(_list("Mais seguidos nas redes", act.filter(func(f: Fighter) -> bool: return f.popularity >= 30.0), func(f: Fighter) -> float: return float(Social.followers(f)),
+		func(f: Fighter) -> String: return Social.followers_text(f)))
 	out.append(_list("Veteranos na ativa", act.filter(func(f: Fighter) -> bool: return f.fights() >= 10),
 		func(f: Fighter) -> float: return float(f.age(y, m)) + f.fights() * 0.01, func(f: Fighter) -> String: return Fmt.plural(f.age(y, m), "ano", "anos")))
 	# Academias e países com mais nomes entre os 15 do ranking (campeão incluído).

@@ -119,7 +119,7 @@ func _run() -> void:
 	_w = Career.new_career("Equipe Toque", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 500000.0, 2027)
 	var y := _w.year()
 	var m := _w.month()
-	var pros: Array = _w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional")
+	var pros: Array = _w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.stage(y, m) == "profissional" and not Leagues.signed(f) and f.bout_id < 0)
 	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	for f: Fighter in [pros[3], pros[7], pros[12]]:
 		f.team_id = _w.user_team_id

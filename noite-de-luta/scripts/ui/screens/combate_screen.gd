@@ -6,11 +6,11 @@ extends BaseScreen
 const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
-	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato",
+	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "liga": "Outras ligas", "dinheiro": "Dinheiro", "contrato": "Contrato",
 	"antidoping": "Antidoping"}
 const GOSSIP_HATS := {"fato": "Curiosidade", "fofoca": "Fofoca", "enquete": "Enquete"}
-const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["materias", "Matérias"], ["p4p", "Peso por peso"], ["listas", "Listas"],
-	["promessas", "Promessas"], ["aposentados", "Aposentados"], ["bastidores", "Bastidores"]]
+const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["redes", "Redes"], ["materias", "Matérias"], ["p4p", "Peso por peso"], ["ligas", "Outras ligas"],
+	["listas", "Listas"], ["promessas", "Promessas"], ["aposentados", "Aposentados"], ["bastidores", "Bastidores"]]
 
 var _tab := "capa"
 var _fem := false
@@ -57,6 +57,10 @@ func refresh() -> void:
 			_retired(w, c)
 		"bastidores":
 			_gossip(w, c)
+		"redes":
+			_social(w, c)
+		"ligas":
+			_leagues(w, c)
 		_:
 			_front(w, c)
 
@@ -486,3 +490,150 @@ func _gossip_row(w: GameWorld, g: Dictionary) -> PanelContainer:
 		var fid := int(ids[0])
 		cb = func(): UIManager.push("fighter", {"id": fid})
 	return UIKit.tap_row(h, cb)
+
+
+# --- Redes (1.56.0) --------------------------------------------------------------------------
+
+## O que os atletas postaram, das últimas semanas para trás (ver Social).
+func _social(w: GameWorld, c: VBoxContainer) -> void:
+	var lst: Array = Social.feed(w).duplicate()
+	if lst.is_empty():
+		c.add_child(UIKit.state_block("empty", "Ninguém postou nada que valesse a pena ainda."))
+		return
+	lst.reverse()
+	var wk := -1
+	var rows: Array = []
+	for p: Dictionary in lst.slice(0, 60):
+		if w.fighter(int(p["f"])) == null:
+			continue
+		if int(p["wk"]) != wk:
+			if not rows.is_empty():
+				c.add_child(UIKit.menu_group(rows))
+				rows = []
+			wk = int(p["wk"])
+			c.add_child(UIKit.section_header("Semana de " + GameWorld.week_short(wk)))
+		rows.append(_post_row(w, p))
+	if not rows.is_empty():
+		c.add_child(UIKit.menu_group(rows))
+
+
+func _post_row(w: GameWorld, p: Dictionary) -> PanelContainer:
+	var f := w.fighter(int(p["f"]))
+	var h := UIKit.hbox(UITokens.S2)
+	var pr := FightKit.portrait(w, f, 56)
+	pr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(pr)
+	var v := UIKit.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIKit.hbox(6)
+	var nm := UIKit.label(f.display_name(), "H3")
+	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(nm)
+	var k := String(p.get("k", ""))
+	var col := UIColors.BLUE
+	match k:
+		"provoca", "resposta":
+			col = UIColors.RED
+		"polemica":
+			col = UIColors.ORANGE
+		"vitoria":
+			col = UIColors.GREEN
+		"derrota":
+			col = UIColors.MUTED
+		"publi":
+			col = UIColors.GOLD
+	top.add_child(UIKit.colored(String(Social.KIND_NAMES.get(k, "Post")), col, "Caps"))
+	v.add_child(top)
+	var hd := UIKit.colored("%s · %s seguidores" % [Social.handle(f), Social.followers_text(f)], UIColors.MUTED, "Small")
+	hd.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(hd)
+	var t := UIKit.label(String(p["t"]), "", true)
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(t)
+	v.add_child(UIKit.colored("%s curtidas" % Fmt.thousands(int(p.get("lk", 0))), UIColors.MUTED, "Small"))
+	h.add_child(v)
+	var fid := f.id
+	return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
+
+
+# --- Outras ligas (1.56.0) -------------------------------------------------------------------
+
+## As ligas rivais do UFC: marca, ficha, campeões e, na VFL, como anda a temporada (ver Leagues).
+func _leagues(w: GameWorld, c: VBoxContainer) -> void:
+	if int(w.leagues.get("v", 0)) < Leagues.VERSION:
+		c.add_child(UIKit.state_block("empty", "As outras ligas aparecem na próxima semana."))
+		return
+	for o: String in Leagues.KINDS:
+		var od: Dictionary = Leagues.ORGS[o]
+		var card := UIKit.card("Card", UITokens.S1)
+		var h := UIKit.hbox(UITokens.S2)
+		var ident := Promotions.ident_of_name(w, Leagues.short_of(o) + " 1")
+		h.add_child(OrgBadge.make(ident, 56))
+		var tv := UIKit.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nm := UIKit.label(Leagues.name_of(o), "H3", true)
+		nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		tv.add_child(nm)
+		tv.add_child(UIKit.label("Desde %d · %s · %s" % [int(od["desde"]), String(od["sede"]), String(od["lema"])], "Small", true))
+		h.add_child(tv)
+		card.add_child(h)
+		var ros := Leagues.roster(w, o)
+		card.add_child(UIKit.kv("Elenco", Fmt.plural(ros.size(), "atleta", "atletas")))
+		var next := _next_league_event(w, o)
+		if next != null:
+			var line := Leagues.event_line(w, next)
+			card.add_child(UIKit.kv("Próxima noite", "%s · %s%s" % [next.name, GameWorld.week_short(next.week), (" · " + line) if line != "" else ""]))
+		c.add_child(UIKit.card_panel(card))
+		var rows: Array = []
+		for div: String in od["divs"]:
+			var ch := Leagues.champion(w, o, div)
+			if ch == null:
+				continue
+			var cid := ch.id
+			var label := ("Campeã" if ch.is_female() else "Campeão") + (" da temporada" if o == "vfl" else "")
+			rows.append(FightKit.fighter_row(w, ch, func(): UIManager.push("fighter", {"id": cid}), "%s · %s · %s" % [Matchmaker.division_name(div), label, ch.record_text()]))
+		if not rows.is_empty():
+			c.add_child(UIKit.section_header("Campeões da %s" % Leagues.short_of(o)))
+			c.add_child(UIKit.menu_group(rows))
+		if o == "vfl":
+			_vfl_season(w, c)
+
+
+func _next_league_event(w: GameWorld, o: String) -> FightEvent:
+	var best: FightEvent = null
+	for e: FightEvent in w.events.values():
+		if e.kind == o and e.week >= w.week and not e.done and (best == null or e.week < best.week):
+			best = e
+	return best
+
+
+func _vfl_season(w: GameWorld, c: VBoxContainer) -> void:
+	var s := Leagues.season(w)
+	var b: Dictionary = s.get("b", {})
+	if b.is_empty():
+		return
+	c.add_child(UIKit.section_header("Temporada %d da VFL" % int(s.get("y", w.year()))))
+	var rows: Array = []
+	for div: String in b:
+		var br: Dictionary = b[div]
+		var alive := Leagues._alive(br)
+		var st := "Final" if br.has("f") else ("Semifinais" if br.has("sf") else ("Quartas" if br.has("qf") else "Classificados"))
+		var ch := w.fighter(int(br.get("ch", -1)))
+		var names: Array = []
+		if ch != null:
+			names.append(ch.short_name())
+			st = "Campeão" if not ch.is_female() else "Campeã"
+		else:
+			for fid: Variant in alive.slice(0, 8):
+				var x := w.fighter(int(fid))
+				if x != null:
+					names.append(x.short_name())
+		var v := UIKit.vbox(2)
+		v.add_child(UIKit.colored("%s · %s" % [Matchmaker.division_name(div), st], UIColors.ACCENT, "Caps"))
+		var nl := UIKit.label(", ".join(names), "", true)
+		nl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		v.add_child(nl)
+		rows.append(UIKit.tap_row(v, Callable()))
+	c.add_child(UIKit.menu_group(rows))

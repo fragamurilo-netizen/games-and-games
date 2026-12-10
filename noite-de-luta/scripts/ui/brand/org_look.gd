@@ -147,7 +147,7 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 	if OrgEmblems.has(key):
 		return OrgEmblems.texture(key, px, c1, c2, mono)
 	if key == "org":
-		var w: GameWorld = GameManager.world
+		var w: GameWorld = Autoloads.world()
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return null
