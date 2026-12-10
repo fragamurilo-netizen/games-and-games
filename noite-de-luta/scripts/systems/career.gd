@@ -538,7 +538,10 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	if int(GameWorld.date_of(w.week - 1)["year"]) < y_now:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
+		RoleSwap.year_end(w, y_now - 1)
+		Rival.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
+	Rival.week(w)
 	Legacy.ensure_season(w)
 	t = _lap("legado", t)
 	Promotions.ensure(w)

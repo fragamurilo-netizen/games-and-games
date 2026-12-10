@@ -132,6 +132,14 @@ func goto(name: String, params: Dictionary = {}) -> void:
 	_show(_instance(name, params), 0.0)
 
 
+## Troca de papel (RoleSwap): as abas mudam, então nenhuma pilha do papel antigo sobra.
+func restart_career() -> void:
+	close_all_modals()
+	for a in stacks.keys():
+		_free_stack(a)
+	goto("hub")
+
+
 ## Toque na barra de navegação: volta à área como ela estava. Tocar na área atual sobe
 ## para a raiz dela (ou para o topo da lista, se já estiver na raiz).
 func switch_area(a: String) -> void:

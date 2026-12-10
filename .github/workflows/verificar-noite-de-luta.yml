@@ -57,6 +57,10 @@ jobs:
         run: bash tools/ci_run.sh cenarios res://tools/scenario_test.gd
       - name: Plano de carreira
         run: bash tools/ci_run.sh plano res://tools/plan_test.gd
+      - name: Troca de papel
+        run: bash tools/ci_run.sh troca res://tools/swap_test.gd
+      - name: Liga rival
+        run: bash tools/ci_run.sh rival res://tools/rival_test.gd
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner
