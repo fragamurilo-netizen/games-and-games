@@ -57,6 +57,9 @@ func refresh() -> void:
 	if guide != null:
 		c.add_child(guide)
 	c.add_child(InboxKit.todo_block(w, refresh))
+	var scn := DashKit.scenario_card(w)
+	if scn != null:
+		c.add_child(scn)
 	c.add_child(DashKit.identity(w, t, "Presidente · sede em %s" % DataDB.nation_name(t.nation), "Prestígio", [
 		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
 	var season := SeasonKit.hub_card(w, intro_pending)
@@ -74,6 +77,7 @@ func refresh() -> void:
 	c.add_child(nb)
 	columnize(c, 0, 2, hero)
 	SeasonKit.celebrate(w)
+	DashKit.scenario_end(w)
 	var foot := footer()
 	var urgent := FightWeek.pending(w, night) if night != null else []
 	if not urgent.is_empty():

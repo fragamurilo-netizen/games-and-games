@@ -139,11 +139,23 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 # --- Lutas --------------------------------------------------------------------------------
 
 static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
-	var wi := weigh_in(w, b)
+	var mods := fight_mods(w, b)
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "luta"])
-	# Pesagem, camp e moral (guardados na pesagem) mais o que a coletiva deixou (Press).
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
+		"rules": Promotions.rules_for_bout(w, b)})
+	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
+	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
+	for i in 2:
+		e.set_plan(i, FightTells.coach_plan(w, e.f[i], e.f[1 - i], b))
+	return e
+
+
+## Pesagem, camp e moral (guardados na pesagem) mais o que a coletiva deixou (Press): o que cada
+## lado leva para a luta além dos atributos.
+static func fight_mods(w: GameWorld, b: Bout) -> Array:
+	var wi := weigh_in(w, b)
 	var mods: Array = []
 	var pm := Press.fight_mods(w, b)
 	for i in 2:
@@ -151,9 +163,16 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
 		mods.append(m)
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
-		"rules": Promotions.rules_for_bout(w, b)})
-	return e
+	return mods
+
+
+## O que decide uma luta além dos lutadores e do sorteio dela (fixo por luta): o que cada lado leva
+## (`fight_mods`) e o plano que o técnico de cada um monta. Serve para conferir se uma luta corrida
+## antes ainda vale.
+static func fight_inputs(w: GameWorld, b: Bout) -> Array:
+	var fa := w.fighter(b.a)
+	var fb := w.fighter(b.b)
+	return [fight_mods(w, b), FightTells.coach_plan(w, fa, fb, b), FightTells.coach_plan(w, fb, fa, b)]
 
 
 static func simulate(w: GameWorld, b: Bout) -> void:
@@ -172,6 +191,13 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.result = res.duplicate(true)
 	b.result["winner_id"] = winner_id
 	b.status = "feita"
+	# Luta da equipe do jogador: o porquê do resultado, do lado dele (ver FightReading).
+	if e != null and not w.is_president():
+		var my_side := 0 if w.is_user_fighter(fa) else (1 if w.is_user_fighter(fb) else -1)
+		if my_side >= 0:
+			var why := FightReading.explain(e, my_side)
+			if not why.is_empty():
+				b.result["why"] = why
 	var ev := w.event(b.event_id)
 	var champ_before := int(w.champions.get(b.division, -1))
 	var ra := w.rank_of(fa)
@@ -386,15 +412,83 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 
 # --- Semana -------------------------------------------------------------------------------
 
+## Medição da virada de semana por parte (tools/perf_probe.gd liga `prof_on`): ms somados em
+## `prof` e lutas simuladas por nível em `prof_n`. Desligado, cada marca custa só o teste.
+static var prof_on := false
+static var prof: Dictionary = {}
+static var prof_n: Dictionary = {}
+
+
+static func _lap(k: String, t: int) -> int:
+	if not prof_on:
+		return 0
+	var now := Time.get_ticks_usec()
+	prof[k] = float(prof.get(k, 0.0)) + float(now - t) / 1000.0
+	return now
+
+
+## As lutas da semana que ninguém assiste: monta os motores na ordem (a montagem lê o mundo) e
+## corre todos de uma vez no WorkerThreadPool. Devolve {id da luta: [motor já terminado, o que
+## entrou nele (`fight_inputs`)]}. Com menos de quatro núcleos (ou `parallel_fights` desligado),
+## devolve vazio e cada luta corre na hora, como antes. O resultado do mundo é o mesmo nos dois
+## jeitos (a impressão digital confere).
+static var parallel_fights := OS.get_processor_count() >= 4
+
+
+static func _run_week_fights(w: GameWorld, evs: Array, auto: bool) -> Dictionary:
+	var out := {}
+	if not parallel_fights:
+		return out
+	var engines: Array = []
+	for ev: FightEvent in evs:
+		var org_night := w.is_president() and ev.tier == 2
+		for bid: int in ev.bouts:
+			var b := w.bout(bid)
+			if b == null or b.status != "marcada":
+				continue
+			var mine := org_night or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b))
+			if mine and not auto:
+				continue
+			var e := engine_for(w, b, false)
+			out[bid] = [e, fight_inputs(w, b)]
+			engines.append(e)
+	if engines.size() < 2:
+		return {}
+	var job := func(i: int) -> void:
+		(engines[i] as FightEngine).run_all()
+	var gid := WorkerThreadPool.add_group_task(job, engines.size(), -1, true, "lutas da semana")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+	return out
+
+
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
+	var t := Time.get_ticks_usec() if prof_on else 0
 	if w.is_president():
 		# Imprevistos da semana que o presidente não decidiu saem pelo padrão antes das lutas.
 		for ev0: FightEvent in Calendar.events_in_week(w, w.week):
 			if ev0.tier == 2:
 				FightWeek.resolve_default(w, ev0)
-	for ev: FightEvent in Calendar.events_in_week(w, w.week):
+		t = _lap("fechar as noites", t)
+	var week_evs := Calendar.events_in_week(w, w.week)
+	# Pesagem na véspera: a de todas as lutas da semana sai antes da primeira luta. (Antes saía na
+	# hora de cada luta, e o camp de quem lutava mais tarde mudava com o resultado do colega de
+	# equipe que lutou antes na mesma noite.)
+	for ev: FightEvent in week_evs:
+		for bid: int in ev.bouts:
+			var wb := w.bout(bid)
+			if wb == null or wb.status != "marcada":
+				continue
+			var house := (w.is_president() and ev.tier == 2) or w.is_user_fighter(w.fighter(wb.a)) or w.is_user_fighter(w.fighter(wb.b))
+			if auto or not house:
+				weigh_in(w, wb)
+	# As lutas que o mundo simula sozinho correm ao mesmo tempo (uma por núcleo): o motor de cada uma
+	# já está montado e tem sorteio próprio, então o resultado é o mesmo da fila. O que cada luta muda
+	# no mundo (cartel, ranking, lesões, notícias) entra depois, na ordem de sempre (`resolve`).
+	var ran := _run_week_fights(w, week_evs, auto)
+	t = _lap("lutas (motor)", t)
+	for ev: FightEvent in week_evs:
 		var org_night := w.is_president() and ev.tier == 2
 		for bid: int in ev.bouts.duplicate():
 			var b := w.bout(bid)
@@ -406,7 +500,22 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 				if not org_night and Assistant.on(w, "lutas"):
 					Assistant.fight(w, b)
 				continue
-			simulate(w, b)
+			var done := false
+			if ran.has(bid):
+				# A luta já correu com o mundo do começo da semana. Se nada do que entra no motor
+				# mudou desde então (pesagem, coletiva, plano dos técnicos), o resultado é o mesmo da
+				# fila e vale; se mudou, corre de novo agora.
+				var e: FightEngine = ran[bid][0]
+				if fight_inputs(w, b) == ran[bid][1]:
+					resolve(w, b, e.result, e)
+					done = true
+				elif prof_on:
+					prof_n["luta refeita"] = int(prof_n.get("luta refeita", 0)) + 1
+			if not done:
+				simulate(w, b)
+			if prof_on:
+				prof_n["luta nível %d" % ev.tier] = int(prof_n.get("luta nível %d" % ev.tier, 0)) + 1
+				t = _lap("lutas nível %d" % ev.tier, t)
 		ev.done = true
 		if org_night:
 			FightWeek.resolve_default(w, ev)
@@ -415,9 +524,13 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 			Org.close_event(w, ev, Org.auto_bonuses(w, ev))
 		elif not w.is_president() and ev.tier >= 1:
 			_night_bonuses(w, ev)
+		t = _lap("fechar as noites", t)
 	_finances(w)
+	t = _lap("finanças", t)
 	Development.week(w)
+	t = _lap("treino e idade", t)
 	_contracts(w)
+	t = _lap("contratos", t)
 	w.week += 1
 	w.played_this_week = []
 	# Virada do ano: prêmios, Hall da Fama e o visual de todo mundo.
@@ -425,8 +538,15 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	if int(GameWorld.date_of(w.week - 1)["year"]) < y_now:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
+		RoleSwap.year_end(w, y_now - 1)
+		Rival.year_end(w, y_now - 1)
+		t = _lap("virada do ano", t)
+	Rival.week(w)
+	Reality.week(w)
 	Legacy.ensure_season(w)
+	t = _lap("legado", t)
 	Promotions.ensure(w)
+	t = _lap("elenco do UFC", t)
 	if w.week % 4 == 0:
 		Promotions.month(w)
 		Development.month(w)
@@ -435,42 +555,72 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Vida.month(w)
 		Signing.cpu_signings(w)
 		Scouting.month(w)
+		t = _lap("mês (elenco, base, mercado, vida)", t)
 	Scouting.week(w)
+	t = _lap("olheiros", t)
 	Vida.week(w)
+	t = _lap("vida", t)
 	_vacate_idle_champions(w)
+	t = _lap("campeões parados", t)
 	# Semana da luta: quem corta peso demais pode parar no hospital (ver WeightPlan).
 	WeightPlan.fight_week(w)
+	t = _lap("peso", t)
 	Doping.week(w)
+	t = _lap("doping", t)
 	Crew.week(w)
+	t = _lap("equipe técnica", t)
 	Rankings.rebuild(w)
+	t = _lap("ranking", t)
 	Rivalry.week(w)
+	t = _lap("rivalidades", t)
 	Titles.week(w)
+	t = _lap("cinturões", t)
 	TVDeal.week(w)
+	t = _lap("TV", t)
 	CareerStats.weekly_marks(w)
+	t = _lap("marcas de carreira", t)
 	if w.week % CareerStats.SAMPLE_WEEKS == 0:
 		CareerStats.sample_all(w)
+		t = _lap("amostra de carreira", t)
 	Calendar.ensure_events(w)
+	t = _lap("calendário", t)
 	Matchmaker.book_cpu(w)
+	t = _lap("casar lutas (CPU)", t)
 	if w.is_president():
 		Org.delegate_fill(w)
 		FightWeek.roll(w)
 	else:
 		Matchmaker.user_offers(w)
+	t = _lap("propostas e card da liga", t)
 	_trim(w)
+	t = _lap("limpeza", t)
 	var ut := w.user_team()
 	if ut != null:
 		ut.log_week()
+	t = _lap("limpeza", t)
 	Season.week(w)
+	t = _lap("temporada", t)
 	Achievements.check(w)
+	t = _lap("conquistas", t)
+	# Cenário com objetivo: cumpriu, passou do prazo ou segue (Scenarios).
+	Scenarios.week(w)
+	# Plano de carreira de cada lutador da equipe: cumpriu, venceu ou segue (CareerPlan).
+	CareerPlan.week(w)
+	t = _lap("cenário", t)
 	# A edição da semana do site Combate.
 	Combate.week(w)
+	t = _lap("Combate", t)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
 	Assistant.run(w)
+	t = _lap("assistente", t)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
+	t = _lap("decisões", t)
 	Vida.clear_ask(w)
 	Health.notify_free(w)
+	t = _lap("decisões", t)
 	Inbox.scan(w)
+	t = _lap("caixa de entrada", t)
 
 
 ## Quanta gente quer treinar na academia: cresce com a reputação (o nome da casa) e com o apoio

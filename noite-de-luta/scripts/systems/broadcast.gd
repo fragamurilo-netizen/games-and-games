@@ -69,6 +69,10 @@ static func night_kind(w: GameWorld, ev: FightEvent) -> String:
 	var k := Promotions.org_key(w, ev)
 	if k == "dwcs":
 		return "Contender Series"
+	if k == "rival":
+		return "Liga rival"
+	if k == "reality":
+		return "Reality"
 	if ev.tier >= 2:
 		return "Pay-per-view" if ev.ppv else "Fight Night"
 	if ev.tier == 1:

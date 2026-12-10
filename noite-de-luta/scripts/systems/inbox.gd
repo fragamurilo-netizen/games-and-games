@@ -21,6 +21,10 @@ const MAX := 90
 const IDLE_WEEKS := 12
 ## Noites da liga a até tantas semanas entram como "card incompleto".
 const CARD_WEEKS := 6
+## Rotina com resposta padrão: o camp começa sozinho no padrão (em casa, sem sparring, foco pelo
+## jeito do lutador, ver Camp.ensure) e o lutador livre espera a próxima proposta. Entram como
+## aviso, não como pendência: quem quiser mexe; quem não quiser segue, e o Adiantar não para.
+const ROUTINE := ["camp", "livre", "plano"]
 
 const CATS := {
 	"luta": "Lutas", "equipe": "Equipe", "contrato": "Contratos", "olheiro": "Olheiro", "financas": "Finanças",
@@ -103,7 +107,14 @@ static func handle(m: Dictionary) -> void:
 static func scan(w: GameWorld) -> int:
 	if w == null or w.user_team() == null:
 		return 0
-	var conds: Array = _president(w) if w.is_president() else _manager(w)
+	var all_conds: Array = _president(w) if w.is_president() else _manager(w)
+	var conds: Array = []
+	var routine: Array = []
+	for c: Dictionary in all_conds:
+		if String(c["key"]).get_slice(":", 0) in ROUTINE:
+			routine.append(c)
+		else:
+			conds.append(c)
 	var live := {}
 	for c: Dictionary in conds:
 		live[String(c["key"])] = c
@@ -130,9 +141,31 @@ static func scan(w: GameWorld) -> int:
 			continue
 		_add(w, c, true)
 		added += 1
+	for c: Dictionary in routine:
+		if seen.has(String(c["key"])) or _has_key(w, String(c["key"])):
+			continue
+		_add(w, c, false)
+		added += 1
 	added += _import_news(w)
 	_trim(w)
 	return added
+
+
+static func _has_key(w: GameWorld, key: String) -> bool:
+	for m: Dictionary in w.inbox:
+		if String(m["key"]) == key:
+			return true
+	return false
+
+
+## A pendência nova faz o Adiantar parar? Para no que tem prazo ou pesa: a luta, a decisão, o
+## contrato que acabou, o lutador muito infeliz, a proposta de cinturão ou no fim do prazo (e
+## o patrocínio no fim do prazo). Proposta comum, lutador parado e lembretes esperam a parada.
+static func interrupts(m: Dictionary) -> bool:
+	var pri := int(m.get("pri", 0))
+	if String(m.get("key", "")).get_slice(":", 0) in ["offer", "patro"]:
+		return pri >= 88
+	return pri >= 60
 
 
 static func _add(w: GameWorld, c: Dictionary, pend: bool) -> void:
@@ -189,6 +222,7 @@ static func _manager(w: GameWorld) -> Array:
 			"%s, em %s. Monte o plano de luta e vá para o corner." % [ev.name if ev != null else "Evento", ev.city if ev != null else ""],
 			[f.id, o.id], "fight_plan", {"bout": b.id}, 100))
 	var with_offer := {}
+	var sets_done := {}
 	for o: Dictionary in w.offers:
 		var f := w.fighter(int(o["fighter"]))
 		var opp := w.fighter(int(o["opp"]))
@@ -196,6 +230,20 @@ static func _manager(w: GameWorld) -> Array:
 		if f == null or opp == null or by["propostas"]:
 			continue
 		with_offer[f.id] = true
+		# Lote de caminhos (OfferRead): uma pendência só, para comparar na mesma tela.
+		var sib := OfferRead.siblings(w, o)
+		if sib.size() >= 2:
+			var sid := int(o["set"])
+			if sets_done.has(sid):
+				continue
+			sets_done[sid] = true
+			var sleft := int(o["expires"]) - w.week
+			var names: Array = sib.map(func(x: Dictionary) -> String: return w.fighter(int(x["opp"])).short_name() if w.fighter(int(x["opp"])) != null else "?")
+			var stext := "Contra %s. Compare a chance, o ranking e a bolsa de cada caminho. %s" % [", ".join(names),
+				"Responda nesta semana ou elas expiram." if sleft <= 0 else "Responda em até %s." % Fmt.plural(sleft, "semana", "semanas")]
+			out.append(_c("offer:s%d" % sid, "luta", _org_of(ev), "%d caminhos para %s" % [sib.size(), f.short_name()], stext,
+				[f.id], "offer_set", {"set": sid}, 92 if sleft <= 0 else 80))
+			continue
 		var belt := bool(o.get("title", false))
 		var interim := bool(o.get("interim", false))
 		var left := int(o["expires"]) - w.week
@@ -238,10 +286,17 @@ static func _manager(w: GameWorld) -> Array:
 		if b != null and Camp.in_window(w, f) and not by["camp"]:
 			var opp := w.fighter(b.other(f.id))
 			var c := Camp.ensure(w, f)
-			out.append(_c("camp:%d" % b.id, "luta", "Comissão técnica", "Camp de %s: faltam %s" % [f.short_name(), Fmt.plural(Camp.weeks_left(w, f), "semana", "semanas")],
-				"Contra %s. Treina %s, %s. Escolha o foco e veja o custo por semana." % [opp.short_name(),
+			out.append(_c("camp:%d" % b.id, "luta", "Comissão técnica", "Camp de %s começou" % f.short_name(),
+				"Contra %s. Foco: %s. Treina %s, %s. Ficou no padrão; dá para mudar na aba Treino." % [opp.short_name(),
+				String(Camp.FOCUS[String(c.get("focus", "plano"))]["name"]),
 				"em casa" if String(c.get("place", "casa")) == "casa" else "fora de casa", "com sparring contratado" if bool(c.get("spar", false)) else "sem sparring contratado"],
 				[f.id, opp.id], "camp", {"id": f.id}, 40))
+		# Plano de carreira: convite (lutador novo ou plano que terminou), como aviso.
+		if not CareerPlan.active(f) and w.week - f.team_since >= 1:
+			var ended := f.plan.has("res")
+			var pk := "plano:%d:%d" % [f.id, int(f.plan.get("at", f.team_since)) if ended else f.team_since]
+			out.append(_c(pk, "equipe", f.short_name(), "Combine o próximo plano de %s" % f.short_name() if ended else "Combine um plano de carreira com %s" % f.short_name(),
+				"Uma meta para os próximos doze meses. Com o plano em dia a moral sobe; cumprir rende fama e ajuda a renovar.", [f.id], "fighter", {"id": f.id}, 22))
 		if Matchmaker.shot_promised(w, f):
 			var champ := w.fighter(int(w.champions.get(f.division, -1)))
 			out.append(_c("shot:%d" % f.id, "cinturao", "Liga", "%s é o próximo na fila do cinturão" % f.short_name(),
@@ -252,7 +307,7 @@ static func _manager(w: GameWorld) -> Array:
 		if f.bout_id < 0 and f.last_fight_week >= 0 and idle < IDLE_WEEKS and not with_offer.has(f.id) and not by["propostas"] and Matchmaker.bookable(w, f):
 			var from := Matchmaker.free_from(w, f)
 			out.append(_c("livre:%d:%d" % [f.id, f.last_fight_week], "luta", "Comissão técnica", "%s já pode marcar luta" % f.short_name(),
-				("Livre para lutar já. " if from <= w.week + 1 else "Livre para lutar a partir de %s. " % GameWorld.week_short(from)) + "Aceite uma proposta ou desafie alguém pelo ranking.",
+				("Livre para lutar já. " if from <= w.week + 1 else "Livre para lutar a partir de %s. " % GameWorld.week_short(from)) + "As propostas chegam sozinhas; para escolher o adversário, desafie alguém pelo ranking.",
 				[f.id], "fighter", {"id": f.id}, 52))
 		if f.bout_id < 0 and f.available() and not with_offer.has(f.id) and not by["propostas"] and idle >= IDLE_WEEKS and Matchmaker.ready_to_book(w, f, 0):
 			var never := f.last_fight_week < 0
@@ -268,7 +323,7 @@ static func _manager(w: GameWorld) -> Array:
 		out.append(_c("patro:%d" % int((bo[0] as Dictionary)["id"]), "financas", "Comercial", "Marcas querem patrocinar a academia",
 			"%s. A maior paga %s por semana. %s" % [Fmt.plural(bo.size(), "proposta na mesa", "propostas na mesa"), Fmt.money(best),
 			"Responda nesta semana ou elas vencem." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")],
-			[], "business", {}, 64))
+			[], "business", {}, 90 if left <= 0 else 64))
 	if t.balance < 0.0:
 		out.append(_c("caixa", "financas", "Financeiro", "Caixa no vermelho: %s" % Fmt.money(t.balance),
 			"Sem caixa, camp fora de casa e sparring param. Corte custos na Academia ou feche uma luta.", [], "gym", {}, 70))
@@ -284,6 +339,11 @@ static func _season(w: GameWorld, out: Array) -> void:
 		var y := int(w.gala["year"])
 		out.append(_c("gala:%d" % y, "temporada", "Liga", "Noite de gala de %d" % y,
 			"Os prêmios do ano, o balanço da sua temporada e as metas de %d." % (y + 1), [], "gala", {"year": y}, 96))
+	# Troca de papel: o convite para presidir o UFC, depois da cerimônia.
+	if not pres and RoleSwap.open(w) and not Season.gala_pending(w):
+		out.append(_c("troca:%d" % int(w.swap.get("y", 0)), "temporada", "Donos do %s" % RoleSwap.org_short(), "Convite para presidir o %s" % RoleSwap.org_short(),
+			"Você leva a história da carreira e segue os lutadores que formou; a academia fica com a equipe técnica. Responda até %s." % GameWorld.week_text(RoleSwap.deadline(w)),
+			[], "swap", {}, 90))
 	if w.goals.is_empty() or w.support.is_empty():
 		return
 	var gy := int(w.goals.get("year", 0))
@@ -333,6 +393,19 @@ static func _president(w: GameWorld) -> Array:
 		out.append(_c("tv:%d" % int(w.tv.get("until", 0)), "tv", String(TVDeal.partner_of(w).get("name", "TV")),
 			"Contrato de TV: %s na mesa" % Fmt.plural(w.tv_offers.size(), "proposta", "propostas"),
 			"O contrato atual termina em %s. Sem decisão, ele renova por seis meses pagando menos." % Fmt.plural(left, "semana", "semanas"), [], "tv", {}, 90 if left <= 2 else 72))
+	# Liga rival: a oferta a uma estrela, com prazo (sem resposta, ela vai).
+	var rf := Rival.raid_fighter(w)
+	if rf != null:
+		var rr := Rival.raid(w)
+		out.append(_c("rival:%d:%d" % [rf.id, int(rr["w0"])], "contrato", Rival.name(w), "A %s quer levar %s" % [Rival.short(w), rf.short_name()],
+			"Ofereceu %s de luvas. Responda até %s; sem resposta, %s vai." % [Fmt.money(float(rr["bonus"])), GameWorld.week_text(int(rr["until"])), "ela" if rf.is_female() else "ele"],
+			[rf.id], "rival", {}, 92))
+	# Reality: a escolha dos técnicos da temporada (sem resposta, vai a primeira dupla).
+	if Reality.state(w) == "escolha":
+		var rs := Reality.season(w)
+		out.append(_c("reality:%d" % int(rs["n"]), "tv", Reality.SHOW, "%s %d: escolha os técnicos" % [Reality.SHOW, int(rs["n"])],
+			"Dois técnicos rivais, dezesseis prospectos e uma final ao vivo. Escolha a dupla até %s." % GameWorld.week_text(int(rs["until"])),
+			[], "reality", {}, 84))
 	for ev: FightEvent in Org.upcoming_events(w):
 		if ev == night or ev.done:
 			continue

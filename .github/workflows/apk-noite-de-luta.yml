@@ -1,0 +1,143 @@
+name: APK do Noite de Luta
+# Gera o APK da versão que está na main e publica numa Release do GitHub (noite-de-luta-v<versão>),
+# que fica na página de Releases do repositório para baixar no celular.
+# Roda sozinho quando a versão muda na main (project.godot) e também à mão (Actions › Run workflow),
+# em qualquer branch: fora da main, o APK sai só como artefato da execução.
+#
+# Assinatura: com os segredos NDL_KEYSTORE_BASE64 (o arquivo da chave em base64),
+# NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS, todo APK sai com a mesma chave e instala por cima do
+# anterior sem perder a carreira. Sem eles, sai com uma chave de debug nova a cada execução (a Release
+# fica marcada como prévia e avisa que é preciso desinstalar antes).
+on:
+  push:
+    branches: [main]
+    paths: ['noite-de-luta/project.godot']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-noite-de-luta-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Ler a versão
+        id: v
+        shell: bash
+        run: |
+          name=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' noite-de-luta/project.godot)
+          code=$(sed -n 's/^version\/code=\([0-9]*\)$/\1/p' noite-de-luta/export_presets.cfg)
+          preset=$(sed -n 's/^version\/name="\(.*\)"$/\1/p' noite-de-luta/export_presets.cfg)
+          if [[ -z "$name" || -z "$code" || "$name" != "$preset" ]]; then
+            echo "::error::Versão diferente entre project.godot ($name) e export_presets.cfg ($preset, código $code)"
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Versão $name (versionCode $code)"
+      - name: Preparar Godot e Android
+        shell: bash
+        run: |
+          trap 'echo "::error::Falha na preparação na linha $LINENO: $BASH_COMMAND"' ERR
+          if [[ ! -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" || ! -d "$ANDROID_HOME/platforms/android-36" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;34.0.0'
+          fi
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<CONFIG
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          CONFIG
+          TEMPLATES=1 bash noite-de-luta/tools/setup_godot.sh
+      - name: Exportar e conferir o APK
+        id: apk
+        working-directory: noite-de-luta
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.NDL_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.NDL_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.NDL_KEY_ALIAS }}
+          NAME: ${{ steps.v.outputs.name }}
+          CODE: ${{ steps.v.outputs.code }}
+        run: |
+          mkdir -p build
+          apk="build/NoiteDeLuta-$NAME.apk"
+          if [[ -n "$KS_B64" && -n "$KS_PASS" && -n "$KS_ALIAS" ]]; then
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ndl.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/ndl.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_ALIAS"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS"
+            "$HOME/.local/bin/godot" --headless --path . --export-release Android "$apk"
+            rm -f "$RUNNER_TEMP/ndl.keystore"
+            echo "fixa=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Chave de debug::Os segredos NDL_KEYSTORE_BASE64, NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS não estão no repositório. O APK sai com uma chave de debug nova: para instalar é preciso desinstalar a versão anterior (a carreira do aparelho se perde)."
+            "$HOME/.local/bin/godot" --headless --path . --export-debug Android "$apk"
+            echo "fixa=false" >> "$GITHUB_OUTPUT"
+          fi
+          bt="$ANDROID_HOME/build-tools/34.0.0"
+          "$bt/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          "$bt/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='$CODE' versionName='$NAME'"
+          cert=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)
+          echo "cert=$cert" >> "$GITHUB_OUTPUT"
+          echo "apk=noite-de-luta/$apk" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK $NAME (versionCode $CODE)"
+            echo "Assinatura: $([[ -n "$KS_B64" ]] && echo 'chave fixa' || echo 'chave de debug nova (desinstalar antes)')"
+            echo "Certificado SHA-256: \`$cert\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ steps.apk.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publicar a Release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.v.outputs.name }}
+          CODE: ${{ steps.v.outputs.code }}
+          FIXA: ${{ steps.apk.outputs.fixa }}
+          CERT: ${{ steps.apk.outputs.cert }}
+          APK: ${{ steps.apk.outputs.apk }}
+        run: |
+          tag="noite-de-luta-v$NAME"
+          round=$(grep -m1 '^## Rodada' noite-de-luta/docs/HANDOFF.md | sed 's/^## //')
+          {
+            echo "$round"
+            echo
+            echo "Baixe o arquivo NoiteDeLuta-$NAME.apk abaixo no celular e abra para instalar."
+            echo
+            if [[ "$FIXA" == "true" ]]; then
+              echo "Assinado com a chave fixa: instala por cima da versão anterior e a carreira continua."
+            else
+              echo "**Assinado com uma chave de debug nova.** Para instalar, desinstale a versão anterior antes (a carreira do aparelho se perde; exporte-a nas Configurações primeiro)."
+            fi
+            echo
+            echo "versionCode $CODE · certificado SHA-256 \`$CERT\`"
+            echo
+            echo "O que mudou está em noite-de-luta/docs/HANDOFF.md."
+          } > "$RUNNER_TEMP/notas.md"
+          pre="--prerelease=$([[ "$FIXA" == "true" ]] && echo false || echo true)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK" --clobber
+            gh release edit "$tag" --notes-file "$RUNNER_TEMP/notas.md" "$pre"
+          else
+            gh release create "$tag" "$APK" --target "$GITHUB_SHA" --title "Noite de Luta $NAME" --notes-file "$RUNNER_TEMP/notas.md" "$pre"
+          fi
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

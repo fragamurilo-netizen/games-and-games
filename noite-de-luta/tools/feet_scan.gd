@@ -174,7 +174,9 @@ func _initialize() -> void:
 			var fb := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
 			fa.base = "boxe"
 			fb.base = "muay_thai"
-			var st := FightStage2D.new()
+			# O palco é carregado na hora: pelo nome da classe, ele seria compilado antes de os autoloads
+			# existirem (o palco puxa o UIKit, que usa o UIManager) e o Godot acusaria erro de script.
+			var st: Control = (load("res://scripts/ui/fight2d/fight_stage_2d.gd") as GDScript).new()
 			st.setup(w, fa, fb)
 			st.size = Vector2(SW, SH)
 			root.add_child(st)

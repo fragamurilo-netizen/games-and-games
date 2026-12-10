@@ -130,6 +130,10 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 		return "ufc" if licensed() else "lgc"
 	if ev.kind == "dwcs":
 		return "dwcs"
+	if ev.kind == "rival":
+		return "rival"
+	if ev.kind == "reality":
+		return "reality"
 	if ev.tier == 1:
 		return circuit_of_nation(ev.nation)
 	return "reg"
@@ -148,6 +152,23 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["logo"] = t.short.to_upper()
 		out["c1"] = t.color1
 		out["c2"] = t.color2
+		out["shape"] = "octogono"
+		return out
+	if k == "rival":
+		# A liga rival do presidente (Rival): preto e dourado, escudo.
+		out["name"] = Rival.name(w)
+		out["logo"] = Rival.short(w).to_upper()
+		out["c1"] = Color("#C9A227")
+		out["c2"] = Color("#101216")
+		out["shape"] = "escudo"
+		return out
+	if k == "reality":
+		# O reality do presidente (Reality): as cores da organização, ao contrário.
+		var t := w.user_team()
+		out["name"] = Reality.SHOW
+		out["logo"] = "CASA"
+		out["c1"] = t.color2 if t != null else Color.WHITE
+		out["c2"] = t.color1 if t != null else Color.BLACK
 		out["shape"] = "octogono"
 		return out
 	if k == "reg":
@@ -183,6 +204,10 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if PROFILE.has(k):
 		return PROFILE[k]
+	if k == "rival":
+		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Nova York", "lema": "Bolsas maiores"}
+	if k == "reality":
+		return {"desde": int(w.reality.get("y", w.year())) - int(w.reality.get("n", 1)) + 1, "sede": "Las Vegas", "lema": "Um contrato em jogo"}
 	if k == "reg":
 		# As promoções de cada país (ver `national_promos` em mma.json).
 		var series := _series(ev)

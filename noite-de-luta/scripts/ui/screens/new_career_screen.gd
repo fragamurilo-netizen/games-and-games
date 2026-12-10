@@ -18,6 +18,8 @@ var _shape := 0
 var _pattern := 0
 var _funds := 1
 var _tutorial := true
+## "livre" (montar a academia ou a liga do zero) ou "cenario" (um início pronto com objetivo).
+var _mode := "livre"
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -33,6 +35,12 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	c.add_child(UIKit.segment([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
+		_mode = k
+		refresh()))
+	if _mode == "cenario":
+		_scenarios(c)
+		return
 	var pres := _role == "presidente"
 	c.add_child(UIKit.segment([["empresario", "Empresário"], ["presidente", "Presidente"]], _role, func(k: String):
 		if k == _role:
@@ -193,6 +201,45 @@ func refresh() -> void:
 	f.add_child(UIKit.button("Fundar a academia" if not pres else "Assumir a organização", "PrimaryButton", _start))
 
 
+## Cenários com objetivo (Scenarios): um cartão por cenário, com a meta, o prazo e a medalha
+## (se já foi conquistada neste aparelho). "Começar" cria o mundo do cenário no espaço escolhido.
+func _scenarios(c: VBoxContainer) -> void:
+	var got := Scenarios.medals()
+	for id: String in Scenarios.ORDER:
+		var d := Scenarios.info(id)
+		var card := UIKit.card("Card", UITokens.S1)
+		var head := UIKit.hbox(8)
+		var k := UIKit.kicker("Presidente" if String(d["role"]) == "presidente" else "Empresário")
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(k)
+		if got.has(id):
+			head.add_child(UIKit.icon_rect("trophy", 20, UIColors.GOLD))
+			head.add_child(UIKit.colored("Medalha em %s" % Fmt.plural(int(got[id]), "semana", "semanas"), UIColors.GOLD, "Caps"))
+		card.add_child(head)
+		card.add_child(UIKit.label(String(d["name"]), "Section"))
+		card.add_child(UIKit.label(String(d["blurb"]), "Small", true))
+		card.add_child(UIKit.colored(Scenarios.goal(id), UIColors.ACCENT, "", true))
+		var sid := id
+		var go := UIKit.button("Começar", "GhostButton", func(): _start_scenario(sid))
+		card.add_child(go)
+		c.add_child(UIKit.card_panel(card))
+	columnize(c, 1, 3)
+	UIKit.clear(footer())
+	hide_footer()
+
+
+func _start_scenario(id: String) -> void:
+	UIManager.toast("Criando o mundo do MMA…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
+	GameManager.delete_save()
+	var w := Scenarios.new_world(id, int(Time.get_unix_time_from_system()) % 100000)
+	Tutorial.start(w, false)
+	GameManager.start_career(w)
+	UIManager.goto("hub")
+
+
 func _preview_team() -> Team:
 	var t := Team.new()
 	t.color1 = _c1
@@ -304,6 +351,8 @@ func _start() -> void:
 	UIManager.toast("Criando o mundo do MMA…")
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# O espaço que o menu escolheu (um vazio, ou o que o jogador mandou trocar).
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.delete_save()
 	var seed_v := int(Time.get_unix_time_from_system()) % 100000
 	var w: GameWorld

@@ -125,26 +125,34 @@ func _faceoff(px: int) -> Control:
 
 func _actions() -> VBoxContainer:
 	var box := UIKit.vbox(UITokens.S2)
+	# O "Continuar" abre o espaço jogado por último; se ele estiver vazio, o primeiro ocupado.
+	if not GameManager.has_career():
+		var last := AppSettings.last_slot
+		if not GameManager.slot_used(last):
+			for n in range(1, GameManager.SLOTS + 1):
+				if GameManager.slot_used(n):
+					last = n
+					break
+		GameManager.use_slot(last, false)
+	var used := 0
+	for n in range(1, GameManager.SLOTS + 1):
+		if GameManager.slot_used(n):
+			used += 1
 	if GameManager.has_save():
 		var meta := GameManager.save_summary()
-		box.add_child(UIKit.button("Continuar", "PrimaryButton", func():
-			# Carreira longa leva um instante para abrir em celular fraco: o aviso aparece antes.
-			await UIManager.busy("Abrindo a carreira…")
-			if GameManager.load_save():
-				UIManager.goto("hub")
-				UIManager.busy_done()
-			else:
-				UIManager.busy_done()
-				UIManager.toast("Não foi possível abrir o save.", UIColors.RED)))
+		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
 		if not meta.is_empty():
 			var info := UIKit.label("%s · semana de %s · caixa %s" % [String(meta.get("team", "")), String(meta.get("date", "")), Fmt.money(float(meta.get("balance", 0.0)))], "Small", true)
 			info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(info)
+	if used >= 2:
+		box.add_child(UIKit.button("Carreiras (%d de %d)" % [used, GameManager.SLOTS], "GhostButton", _slots_sheet))
 	box.add_child(UIKit.button("Nova carreira", "GhostButton" if GameManager.has_save() else "PrimaryButton", func():
-		if GameManager.has_save():
-			UIManager.confirm("Começar do zero?", "A carreira salva será apagada quando a nova carreira começar.", "Começar nova", func(): UIManager.push("new_career"))
+		var free := GameManager.free_slot()
+		if free > 0:
+			UIManager.push("new_career", {"slot": free})
 		else:
-			UIManager.push("new_career")))
+			_slots_sheet(true)))
 	var row := UIKit.hbox(UITokens.S2)
 	for item: Array in [["Opções", "settings"], ["Créditos", "credits"]]:
 		var b := UIKit.button(String(item[0]), "GhostButton", func(): UIManager.push(String(item[1])))
@@ -159,3 +167,49 @@ func _actions() -> VBoxContainer:
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(ver)
 	return box
+
+
+## Abre a carreira de um espaço e vai para o Início.
+func _open_slot(n: int) -> void:
+	GameManager.use_slot(n)
+	# Carreira longa leva um instante para abrir em celular fraco: o aviso aparece antes.
+	await UIManager.busy("Abrindo a carreira…")
+	if GameManager.load_save():
+		UIManager.goto("hub")
+		UIManager.busy_done()
+	else:
+		UIManager.busy_done()
+		UIManager.toast("Não foi possível abrir o save.", UIColors.RED)
+
+
+## Os três espaços de carreira: tocar num ocupado abre a carreira; num vazio, começa uma nova ali.
+## Com `replace` (os três ocupados e o jogador quer outra), tocar num ocupado começa a nova no lugar
+## dele, depois de confirmar.
+func _slots_sheet(replace: bool = false) -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 560
+	v.add_child(UIKit.label("Onde fica a nova carreira?" if replace else "Carreiras", "Section"))
+	if replace:
+		v.add_child(UIKit.label("Os três espaços estão ocupados. A nova entra no lugar da que você escolher.", "Small", true))
+	var rows: Array = []
+	for n in range(1, GameManager.SLOTS + 1):
+		var meta := GameManager.slot_summary(n)
+		var k := n
+		if meta.is_empty():
+			rows.append(UIKit.menu_row("plus", "Espaço %d livre" % n, "Começar uma carreira aqui", func():
+				UIManager.close_modal()
+				UIManager.push("new_career", {"slot": k})))
+			continue
+		var role := "Presidente" if String(meta.get("role", "")) == "presidente" else "Empresário"
+		var sub := "%s · %s" % [role, GameWorld.week_short(int(meta.get("week", 0)))]
+		var team := String(meta.get("team", ""))
+		if replace:
+			rows.append(UIKit.menu_row("close", team, sub, func():
+				UIManager.close_modal()
+				UIManager.confirm("Começar no lugar de %s?" % team, "%s será apagada quando a nova carreira começar. Não dá para desfazer." % team, "Começar nova", func(): UIManager.push("new_career", {"slot": k}))))
+		else:
+			rows.append(UIKit.menu_row("play", team, sub, func():
+				UIManager.close_modal()
+				_open_slot(k)))
+	v.add_child(UIKit.menu_group(rows))
+	UIManager.show_modal(v, true)

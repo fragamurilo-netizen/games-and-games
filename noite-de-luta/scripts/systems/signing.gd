@@ -129,7 +129,7 @@ static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: floa
 
 ## Chance de ele renovar com esses termos (0–1).
 static func renew_chance(w: GameWorld, f: Fighter, cut: float, fights: int) -> float:
-	return clampf(chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f), 0.05, 0.97)
+	return clampf(chance(w, f, cut, fights, 0.0) + 0.2 + clampf(f.streak, -2, 4) * 0.02 + Morale.renew_mod(f) + CareerPlan.renew_mod(w, f), 0.05, 0.97)
 
 
 static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictionary:
@@ -159,15 +159,57 @@ static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String 
 	w.sign_block[f.id] = w.week + 8
 
 
-## Mensal: as academias rivais contratam os melhores sem equipe, cada um numa do país dele.
+## Fatia dos lutadores em atividade que as academias rivais seguram (é a do mundo novo). Abaixo
+## dela, elas contratam profissionais livres para repor o elenco.
+const CPU_SHARE := 0.8
+## Amador sem equipe a partir desta idade: a academia da terra dele chama para treinar (os mais
+## novos ficam no mercado, para o jogador).
+const AMATEUR_GYM_AGE := 23
+const AMATEUR_GYM_CHANCE := 0.08
+
+
+## Mensal: as academias rivais contratam os melhores sem equipe, cada um numa do país dele, e
+## repõem o elenco que perderam (contrato que acabou, lutador infeliz). Sem a reposição, o elenco das
+## rivais encolhia um quarto em quatro anos e o mercado de livres dobrava (tools/decade_gate.gd).
 static func cpu_signings(w: GameWorld) -> void:
 	var free: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return not f.retired and f.team_id < 0)
 	free.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
 	for i in mini(10, free.size()):
 		var f: Fighter = free[i]
 		if w.rng.randf() < 0.6:
-			var t := WorldGenerator.team_for(w, f, w.rng)
-			if t != null:
-				f.team_id = t.id
-				Alumni.joined(w, f)
-				f.contract = {"cut": 0.2, "fights": 4}
+			_cpu_sign(w, f)
+	# Reposição: profissionais livres em atividade, do melhor para baixo.
+	var active := 0
+	var cpu := 0
+	for f: Fighter in w.fighters.values():
+		if f.retired:
+			continue
+		active += 1
+		if f.team_id >= 0 and not w.is_user_fighter(f):
+			cpu += 1
+	var deficit := int(active * CPU_SHARE) - cpu
+	if deficit > 0:
+		var want := mini(25, int(ceil(deficit * 0.3)))
+		for f: Fighter in free:
+			if want <= 0:
+				break
+			if f.team_id >= 0 or not f.is_pro() or w.week - f.last_fight_week > 52:
+				continue
+			if _cpu_sign(w, f):
+				want -= 1
+	# Amadores que passaram da idade de promessa sem equipe vão treinar numa academia da terra.
+	var y := w.year()
+	var m := w.month()
+	for f: Fighter in free:
+		if f.team_id < 0 and not f.is_pro() and f.age(y, m) >= AMATEUR_GYM_AGE and w.rng.randf() < AMATEUR_GYM_CHANCE:
+			_cpu_sign(w, f)
+
+
+static func _cpu_sign(w: GameWorld, f: Fighter) -> bool:
+	var t := WorldGenerator.team_for(w, f, w.rng)
+	if t == null:
+		return false
+	f.team_id = t.id
+	Alumni.joined(w, f)
+	f.contract = {"cut": 0.2, "fights": 4}
+	return true
