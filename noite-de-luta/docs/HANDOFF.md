@@ -1,5 +1,15 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 69 de 10/12/2026 — Noite de Luta 1.60.0 (versionCode 91): APK de prévia com o mundo fora do octógono
+
+**Objetivo** (pedido do dono): "Manda o apk com o negocio do mundo mais realista e o que ja tem de pronto nos prs ali". Uma prévia para testar no celular, no branch `claude/previa-1.60.0`, sem PR e sem mexer nos branches das frentes. Não vai para a `main` assim: cada frente segue no seu PR.
+
+**O que entrou.** A 1.59.0 (`claude/project-thread-cbowjz`, e241ca2b: 1.55.0 + sons 1.57.0 + retratos 1.58.0, rodada 68) com a 1.56.0 do mundo fora do octógono (`claude/project-thread-7jlxz0`, c90bb548, rodada 65: ligas rivais, dinheiro do atleta, redes sociais, polêmicas, publis na comissão). Só versão e HANDOFF entraram em conflito. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.60.0.yml` (chave de debug, sai como artefato da Action).
+
+**Verificação.** `check_scripts` 353, 0 erros; `fight_soak --n=60` (KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%); `world_sim --weeks=52` nos dois papéis sem erro; `feet_scan` 0 ruins; `fight_consistency` 144 pares idênticos; saves da 1.23.1, 1.38.0 e 1.55.0 abrem; espaços, cenários, plano, troca de papel e liga rival passam; contagem de toques sem falha, mas em 20 semanas não saiu proposta avulsa (5 caminhos em vez de 6); impressão do mundo mudou (f05bb71eb0338411, 624 lutas em 26 semanas, eram 747) e não foi regravada aqui. Não testado em celular de verdade.
+
+**Falta.** Os passos que a rodada 65 lista para a frente do mundo (gen_probe e decade_gate de novo, regravar `tests/mundo_26sem.txt`, proposta avulsa na contagem de toques, comissão do patrocínio) continuam com ela. Esta prévia não precisa ser mantida: a próxima junção parte das frentes.
+
 ## Rodada 68 de 10/12/2026 — Noite de Luta 1.59.0 (versionCode 90): o APK com tudo junto
 
 **Pedido do dono** (10/12): "Manda o apk com tudo ali já". O coordenador pediu um APK só, por cima da 1.55.0 (PR 109), com os sons da 1.57.0 (PR 112) e os retratos da 1.58.0 (PR 113), e o mundo fora do octógono (1.56.0/87, rodada 65) só se estivesse pronto. Branch `claude/project-thread-cbowjz`, PR 98 para a `main` (o único PR desta versão; ele contém e substitui os PRs 109, 112 e 113, que ficaram abertos). Não testado em celular de verdade, e ninguém ouviu os sons da 1.57.0.
@@ -127,6 +137,49 @@ de teste estável (SHA-256 9315de2c...), instala por cima da 1.55.0. Nada testad
 - Folha por população: `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
   (`--eth=7,8`, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw`, `--time`).
 - Rostos grandes: `tools/portrait_hd_sheet.gd`. `FaceShade.debug = 1` desenha só a luz em cinza.
+## Rodada 65 de 10/12/2026 — Noite de Luta 1.56.0 (versionCode 87): o mundo de fora do octógono (ligas rivais, dinheiro, redes, polêmicas e um mundo que envelhece como o de verdade)
+
+**Pedido da dona** (Marcia): "Deixar andamento do mundo, outras competições, noticias, imersão, ai, geração de lutadores mais próxima da realidade e realista", depois "Dinheiro tem que ser parte mais importante do jogo também, assim como redes sociais dos atletas, polemicas", "veja outras coisas que são cruciais e importantes no mundo do MMA e ainda não estão no jogo e coloque de maneira integrada e natural" e "Siga, mas deixe handoff pronto". Feito sobre a 1.55.0 (PR 109, branch `claude/project-thread-7sabq1`), no branch `claude/project-thread-s0jsu3`. Não mexe na luta 2D, no motor, nos retratos nem nas marcas (só usa `OrgBadge`/`PromoMarks` com duas fichas novas em `mma.json › promo_marks`). Texto novo só em português. Não testado em celular de verdade.
+
+**Como estava (medido com `gen_probe --weeks=260`, semente 2027).** Em cinco anos o mundo andava torto: idade do top 15 caía de 32,0 para 30,4 (real 32,3), a "estreia" estimada caía de 23 para 19-21 (lutava-se mais de quatro vezes por ano fora do UFC), o Brasil ia de 11,8% para 27,9% dos profissionais (a cena local da academia do jogador entrava no mundo todo) e ninguém se aposentava antes dos 34 (p10 34). Não existia nada fora do UFC além dos circuitos e das promoções de cada país, nem dinheiro do atleta, nem redes.
+
+**Ligas rivais** (`scripts/systems/leagues.gd`, `Leagues`; estado em `w.leagues`, chave `lgs`; contrato em `Fighter.league`, chave `lg`; luta marcada pela liga com `Bout.lg`, chave `lg`).
+- **VFL — Vanguard Fighting League** (Nova York, desde 2018, regras unificadas): temporada em seis categorias (`ORGS.vfl.divs`: pena, leve, meio-médio, meio-pesado, pesado e peso-galo feminino), oito por categoria; quartas nas semanas do ano 14/16/18, semis em 30/32/34 e a noite das finais na 46 (`VFL_QF`, `VFL_SF`, `VFL_F`, `woy`), cinco rounds na final e **US$ 1 milhão** para cada campeão da temporada (`Fortuna.prize`, a academia leva a comissão). Quem não pode lutar dá lugar a um reserva do elenco (`_reserve`). A chave fica em `season` (`q` classificados, `qf`/`sf`/`f` = [{a, b, bt (luta), w (vencedor)}], `ch`).
+- **Zenith Championship** (Singapura, desde 2011, regras asiáticas: ringue, hidratação, juízes olham a luta inteira): uma noite a cada quatro semanas (`ZEN_EVERY`, fora do recesso), dez categorias, cinturão com defesa a cada 20 semanas ou mais (`ZEN_TITLE_GAP`, `last_t`), paga melhor quem tem fama (`offer_pay`).
+- Elenco (`ensure` na primeira semana de qualquer save, `_fill` todo mês): quem o UFC dispensou, agentes livres, promessas que preferem dinheiro garantido e, na Zenith, a Ásia e as estrelas; quem está perto da porta do UFC às vezes espera. Contrato de 3 a 5 lutas com bolsa fixa (`pay`), renovação (`_renewal`: a CPU renova quem ganha, o craque às vezes "testa o mercado"), fim vira agente livre (`let_go`) e o UFC pode chamar no mês seguinte (`Promotions.month`). Quem assina com o UFC deixa a liga (`Promotions.sign_up` chama `Leagues.let_go`).
+- Quem tem contrato só luta na liga: `Matchmaker.book_cpu`, `_cands`, `user_offers`, `face_reason` ("X tem contrato com a VFL"), `Promotions.month`, `dwcs_eligible`, `_cont_pair` e `Org.eligible` pulam. `Calendar.open_events` não devolve noite de liga. As noites são camada 1 com `FightEvent.kind` "vfl"/"zen"; `Promotions.identity/profile/rules_key/org_key` sabem delas (marca pela ficha "VFL"/"Zenith" em `promo_marks`).
+- **Assédio** (`_poach`, mensal): lutador do jogador com nível 60+ recebe proposta (decisão "liga", remetente a liga): assinar, recusar ou, se for do UFC, **usar a proposta para pedir aumento** (o UFC cobre conforme ranking e fama: `promo.k` sobe). No presidente, a liga tenta levar uma estrela do topo e a decisão é pagar a luva ou deixar ir (`fid` -1, alvo em `a.t`; `DecisionSheet` mostra o rosto pelo `a.t`).
+
+**Dinheiro** (`scripts/systems/fortuna.gd`, `Fortuna`; `Fighter.earn`, chave `earn` = {c carreira, y {ano: ganho}, cash, big}).
+- Toda bolsa paga (`Career._pay`) entra no bolso do atleta (fora a comissão); `KEEP` 0,7 vira patrimônio; custo de vida mensal pela fama (`month`). Save antigo ganha uma estimativa pelo cartel na primeira consulta (`ensure`, sem sorteio do mundo).
+- **Pontos de pay-per-view** (`ppv_bonus`): campeão (ou fama 80+) na luta principal de noite numerada do UFC leva de US$ 0,50 a 2 por compra acima de 200 mil (`ppv_buys` sai do apelo do card); fica em `b.result["ppv_<id>"]` e entra na comissão do empresário.
+- **Bolsas divulgadas** (`disclose`, chamada em `Noticiario.week`): toda noite do UFC vira notícia "dinheiro" com a maior bolsa, a folha e quem saiu com menos. **Mais bem pagos** do ano na virada (`year_end`) e na lista do Combate (`Combate.lists`).
+- Pesa na IA: quem está rico (US$ 2,5 mi) para mais cedo, quem está quebrado segue lutando (`Development.month`) e assina mais fácil com liga rival (`Leagues._wants`).
+
+**Redes sociais** (`scripts/systems/social.gd`, `Social`; `Fighter.social`, chave `soc` = {m multiplicador, sp patrocínio, atrito}; feed em `w.site["feed"]`).
+- Seguidores pela fama (`10^(2,4 + fama×0,04)`) vezes o jeito (falastrão, showman, baladeiro, humilde) e o país, vezes `m` (sobe com nocaute bonito, vídeo viral e polêmica; volta 6% ao mês). Estrela de fama 100 fica entre 2 e 6 milhões; a mediana dos profissionais perto de 7 mil.
+- **Feed** (`week`, até 12 posts por semana): vitória (pelo método), derrota (o falastrão que perdeu na decisão reclama dos juízes), semana de luta (provocação quando há rivalidade), treino, família e publi. A provocação do `Rivalry._callouts` vira post e o provocado pode responder (`callout`), o que esquenta a rivalidade e puxa a luta no matchmaker.
+- **Publis** (`publi`): 0,35 centavo por seguidor por semana a partir de 20 mil seguidores, vezes a imagem; entra no ganho do atleta todo mês. (Ainda não entra na comissão do empresário: ver Falta.)
+- **Polêmicas** (`controversy`, chamada por `Vida._controversy`): post ofensivo, briga no hotel (multa, rivalidade +20), apostas em lutas (multa e suspensão de 16 a 30 semanas), ataque à bolsa da organização, balada na semana da luta, entrevista infeliz; mexem em imagem, fama, seguidores, bolso e o patrocinador rompe quando a imagem afunda (`sp`). Na equipe do jogador viram **crise** (decisão "crise", remetente "Assessoria de imprensa"): pedir desculpas, defender o atleta ou ficar em silêncio; nas apostas, aceitar a suspensão ou recorrer (advogado de US$ 20 mil, 55% de cair pela metade).
+
+**Andamento do mundo e IA.**
+- Aposentadoria (`Development.month`): quem não está no top 15 larga mais cedo com cartel negativo, derrotas seguidas e nível baixo depois dos 28; 4+ nocautes sofridos pesam; o top 15 que ainda ganha fica mais (metade da chance por idade).
+- Safra (`Development.month`): idade perto da estreia real (média 22, 18 a 30); a cena local da academia do jogador só entra entre os amadores que ficam no mercado, marcados com `vida.cena`, e quem passa dos 23 sem contrato larga (`Signing.cpu_signings` não leva esses para as rivais).
+- **Intervalo de camp** (`Matchmaker.camp_gap`): as academias rivais deixam de 12 a 18 semanas entre lutas (UFC de 14 a 21). Antes só o descanso médico separava as lutas.
+- **Troca de academia** (`Signing.cpu_moves`, mensal): quem chega ao top 20 numa academia pequena vai para um grande centro; quem perde três seguidas troca de ares. Notícia "mercado".
+
+**Telas.** Combate ganhou as abas **Redes** (o feed por semana, com rosto, @, seguidores e curtidas) e **Outras ligas** (marca, ficha, próxima noite, campeões e a temporada da VFL por categoria), e as listas "Mais bem pagos de <ano>" e "Mais seguidos nas redes". Ficha do atleta: cartão **Redes e dinheiro** (seguidores, publis, quanto ganhou, maior contrato, quebrado/feito na vida, os dois últimos posts) e, para quem é de liga rival, o cartão da liga no lugar do cartão do UFC (`CareerKit.league_card`). Notícias novas: "liga" (Outras ligas) e "dinheiro" (Dinheiro), fora do Início quando não são importantes.
+
+**Ferramenta nova**: `tools/mundo_probe.gd -- [--weeks=104] [--seed=2027] [--role=presidente] [--feed=12]` mostra as ligas (elenco, ex-UFC, campeões, noites, histórico, temporada), os mais bem pagos com lutas no ano e publis, quebrados e ricos, os mais seguidos, o feed, a idade das aposentadorias e as trocas de academia.
+
+**Verificação até aqui.** `check_scripts` 342, 0 erros. `mundo_probe --weeks=60`: VFL com 55 no elenco, Zenith com 63 (10 ex-UFC), campeões das ligas entre #16 e #39 do ranking, a temporada 2027 coroou os campeões em 22 de novembro; mais bem pagos de 2027 entre US$ 2,5 e 7,6 milhões (campeões e #1 do UFC, 1 a 3 lutas); 12 quebrados e 11 ricos entre 833 profissionais. Medição de cinco anos e portão de dez anos em andamento (ver abaixo).
+
+**Falta (para quem continuar).**
+1. Rodar de novo `gen_probe --weeks=260` (alvo: top 15 perto de 32 anos, Brasil perto de 12-15% dos profissionais, estreia ~23) e o `decade_gate` nos dois papéis; ajustar `camp_gap`, a aposentadoria ou a safra se a população sair da régua.
+2. Regravar `tests/mundo_26sem.txt` (`world_fingerprint --write`): a simulação mudou de propósito (calendário com as ligas, intervalo de camp, safra). Juntar um save da 1.55.0 em `tests/saves/` (campos novos `lg`, `earn`, `soc`, `lgs`, todos com padrão).
+3. Contagem de toques (`tap_count_runner`) e capturas das abas novas do Combate e do cartão novo da ficha (`design_shots`).
+4. Publis na comissão do empresário (`Career.sponsor_commission`) e no painel de dinheiro da academia.
+5. Ideias que cabem depois: superluta de dinheiro (BMF), luta casada pelas redes chegando como proposta ao jogador, ranking próprio das ligas rivais, ex-campeão de liga rival chegando ao UFC com festa.
 
 ## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
 

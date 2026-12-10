@@ -292,20 +292,9 @@ static func _suspend(w: GameWorld, f: Fighter, weeks: int) -> void:
 		Career.cancel_bout(w, b, "%s foi suspens%s pela comissão" % [f.display_name(), _ela(f, "o", "a")], f.id)
 
 
+## A polêmica nas redes (1.56.0: tipos, consequências e a crise da equipe do jogador em Social).
 static func _controversy(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
-	Repute.add(w, f, -5.0, -1.0, "redes")
-	Fame.add(w, f, 2.5)
-	var o := Combate._target(w, f)
-	var t := ""
-	if o != null and r.randf() < 0.6:
-		t = _pick(r, ["Postou um vídeo zombando de %s. Choveram críticas e o vídeo passou de um milhão de visualizações." % o.display_name(),
-			"Chamou %s de \"fraude\" nas redes. Os fãs dividiram, o engajamento explodiu." % o.display_name()])
-	else:
-		t = _pick(r, ["Um post polêmico rendeu críticas, pedidos de desculpa e muita audiência.",
-			"Discutiu com fãs nas redes e apagou os posts no dia seguinte. O print ficou."])
-	record(w, f, "polemica", "Polêmica nas redes", t, "bad")
-	if o != null and t.contains(o.display_name()):
-		Rivalry.add(w, f, o, 8.0, "provocação nas redes")
+	Social.controversy(w, f, r)
 
 
 static func _viral(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
@@ -315,6 +304,7 @@ static func _viral(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 		"A entrevista de rua %s virou meme e o número de seguidores dobrou." % _ela(f, "dele", "dela"),
 		"Um vídeo dançando no vestiário rodou o mundo."])
 	record(w, f, "viral", "Viralizou", t, "good")
+	Social.bump(f, 1.35)
 
 
 static func _charity(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:

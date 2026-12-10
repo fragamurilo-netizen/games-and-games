@@ -119,6 +119,9 @@ var attr_v: int = AttrModel.VERSION
 ## O que a interface ainda tem para comemorar (meta cumprida, conquista): [{k, t, x}]. Não vai
 ## para o save: quem perdeu a festa encontra tudo na caixa de entrada.
 var pops: Array = []
+## Ligas rivais do UFC (ver Leagues): {v, vfl: {...}, zen: {...}}. Vazio em save antigo (monta na
+## primeira semana).
+var leagues: Dictionary = {}
 
 
 func new_id() -> int:
@@ -326,7 +329,7 @@ func to_dict() -> Dictionary:
 		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "swap": swap, "rv": rival}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -411,6 +414,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.biz = d.get("biz", {})
 	w.site = d.get("site", {})
 	w.scenario = d.get("scn", {})
+	w.leagues = d.get("lgs", {})
 	w.swap = d.get("swap", {})
 	w.rival = d.get("rv", {})
 	w.decisions = d.get("dec", [])

@@ -135,6 +135,8 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 		return "ufc" if licensed() else "lgc"
 	if ev.kind == "dwcs":
 		return "dwcs"
+	if Leagues.is_league_event(ev):
+		return ev.kind
 	if ev.kind == "rival":
 		return "rival"
 	if ev.tier == 1:
@@ -164,6 +166,10 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["c2"] = t.color2
 		out["shape"] = "octogono"
 		return out
+	if k in Leagues.KINDS:
+		k = "reg"
+		out["key"] = "reg"
+		out["league"] = ev.kind
 	if k == "rival":
 		# A liga rival do presidente (Rival): preto e dourado, escudo.
 		out["name"] = Rival.name(w)
@@ -181,6 +187,9 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["c2"] = Color(String(mk["c2"]))
 		out["shape"] = String(MARK_SHAPE.get(String(mk["f"]), "octogono"))
 		out["mark"] = mk
+		if out.has("league"):
+			out["name"] = Leagues.name_of(String(out["league"]))
+			out["logo"] = Leagues.short_of(String(out["league"])).to_upper()
 		return out
 	var o: Dictionary = ORGS.get(k, ORGS["lgc"])
 	out["c1"] = Color(String(o["c1"]))
@@ -244,10 +253,13 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 	if k == "org":
 		var t := w.user_team()
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
+	if k in Leagues.KINDS:
+		var od: Dictionary = Leagues.ORGS[k]
+		return {"desde": int(od["desde"]), "sede": String(od["sede"]), "lema": String(od["lema"])}
 	if PROFILE.has(k):
 		return PROFILE[k]
 	if k == "rival":
-		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Nova York", "lema": "Bolsas maiores"}
+		return {"desde": int(GameWorld.date_of(int(w.rival.get("born", w.week)))["year"]), "sede": "Miami", "lema": "Bolsas maiores"}
 	if k == "reg":
 		# As promoções de cada país (ver `national_promos` em mma.json).
 		var series := _series(ev)
@@ -318,6 +330,8 @@ static func series_mark(series: String) -> Dictionary:
 
 static func rules_key(w: GameWorld, ev: FightEvent) -> String:
 	var k := org_key(w, ev)
+	if k in Leagues.KINDS:
+		return String((Leagues.ORGS[k] as Dictionary)["rules"])
 	if k == "reg":
 		var series := _series(ev)
 		for it: Array in REGIONAL:
@@ -397,12 +411,24 @@ static func ensure(w: GameWorld) -> void:
 static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, announce: bool = true) -> void:
 	if f == null or f.retired:
 		return
+	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
+	var ex_champ := Leagues.former_champ(w, f) if announce else ""
+	if Leagues.signed(f):
+		Leagues.let_go(w, f, "assinou com o %s" % top_name())
 	f.promo = {"org": "ufc", "n": n, "s": w.week, "how": how, "k": 1.0, "l": 0}
 	_drop_cont_belt(w, f)
 	w.offers = w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) != f.id or (w.event(int(o["event"])) != null and w.event(int(o["event"])).tier == 2))
 	if not announce:
 		return
 	var mine := w.is_user_fighter(f)
+	if ex_champ != "":
+		# Campeão de liga rival chegando: manchete, e as redes dele fervem.
+		w.add_news("contrato", "Ex-campeão da %s, %s chega ao %s: %s. A pergunta agora é quanto tempo ele leva até o top 15." % [ex_champ, f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")], [f.id], true)
+		Social.post(w, f, "treino", "Sonho de criança. Agora é %s. Obrigado a quem acreditou desde a %s." % [top_name(), ex_champ], null, 2.5)
+		Social.bump(f, 1.25)
+		if mine:
+			Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
+		return
 	if mine or w.is_followed(f) or how in ["cinturao", "dwcs"] or f.level() >= 70:
 		var why: String = {"cinturao": "campeão do %s" % circuit_name(circuit_of(f)), "dwcs": "impressionou no Contender Series",
 			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking"}.get(how, "")
@@ -562,7 +588,7 @@ static func month(w: GameWorld) -> void:
 			continue
 		var cands: Array = []
 		for f: Fighter in w.in_division(div):
-			if on_roster(w, f) or not f.is_pro() or f.retired or w.age_of(f) > 36:
+			if on_roster(w, f) or Leagues.signed(f) or not f.is_pro() or f.retired or w.age_of(f) > 36:
 				continue
 			if w.week - int(f.promo.get("decl", -99)) < 12 or w.week - int(f.promo.get("ex", -99)) < 26:
 				continue
@@ -598,7 +624,7 @@ static func dwcs_event(w: GameWorld, wk: int) -> void:
 ## Quem pode ir ao Contender Series: fora do UFC, até 31 anos, no máximo duas derrotas e pelo
 ## menos três vitórias.
 static func dwcs_eligible(w: GameWorld, f: Fighter) -> bool:
-	return f.is_pro() and not on_roster(w, f) and w.age_of(f) <= 31 and int(f.record["l"]) <= 2 and int(f.record["w"]) >= 3
+	return f.is_pro() and not on_roster(w, f) and not Leagues.signed(f) and w.age_of(f) <= 31 and int(f.record["l"]) <= 2 and int(f.record["w"]) >= 3
 
 
 ## Monta os cards do Contender Series (quem é das academias rivais).
@@ -735,7 +761,7 @@ static func _cont_pair(w: GameWorld, confed: String, div: String, wk: int) -> Ar
 	var cands: Array = []
 	for fid: Variant in lst:
 		var f := w.fighter(int(fid))
-		if f == null or on_roster(w, f) or circuit_of(f) != confed or not f.is_pro() or (champ != null and f.id == champ.id):
+		if f == null or on_roster(w, f) or Leagues.signed(f) or circuit_of(f) != confed or not f.is_pro() or (champ != null and f.id == champ.id):
 			continue
 		if Matchmaker.can_fight_on(w, f, wk) and Rankings.tier_of(w, f) >= 1:
 			cands.append(f)

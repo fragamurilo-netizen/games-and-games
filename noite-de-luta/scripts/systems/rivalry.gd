@@ -337,7 +337,10 @@ static func _callouts(w: GameWorld) -> void:
 		Fame.add(w, loud, 1.0)
 		var lines: Array = CALLOUTS_F if loud.is_female() else CALLOUTS
 		var mine := w.is_user_fighter(loud) or w.is_user_fighter(target)
-		w.add_news("rivalidade", String(lines[w.rng.randi_range(0, lines.size() - 1)]) % [loud.display_name(), target.display_name()], [loud.id, target.id], mine)
+		var said := String(lines[w.rng.randi_range(0, lines.size() - 1)]) % [loud.display_name(), target.display_name()]
+		w.add_news("rivalidade", said, [loud.id, target.id], mine)
+		# A provocação sai nas redes, e o provocado pode responder (Social).
+		Social.callout(w, loud, target, said)
 		if named:
 			_announce(w, loud, target, "provocação pública")
 

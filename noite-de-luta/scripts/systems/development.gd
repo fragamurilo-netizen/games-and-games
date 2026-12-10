@@ -218,6 +218,27 @@ static func month(w: GameWorld) -> void:
 		var p := 0.0
 		if age >= 33:
 			p = (age - 33) * 0.018 + (0.04 if f.streak <= -3 else 0.0) + (0.03 if f.level() < 55 else 0.0)
+			# Quem ainda está no topo e ganhando segue mais tempo (o top 15 do UFC tem 32 anos de média).
+			var rk0 := w.rank_of(f)
+			if rk0 >= 0 and rk0 <= 15 and f.streak >= 0:
+				p *= 0.5
+		# 1.56.0: quem não chega ao topo larga antes (cartel negativo, derrotas seguidas, cabeça
+		# cansada de nocaute), como no MMA de verdade, onde a maioria para antes dos 30. Dinheiro
+		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
+		if f.is_pro() and age >= 25:
+			var rk := w.rank_of(f)
+			var elite := rk >= 0 and rk <= 15
+			if not elite:
+				var losing := int(f.record.get("l", 0)) > int(f.record.get("w", 0))
+				p += 0.002 + (0.006 if losing else 0.0) + (0.006 if f.streak <= -2 else 0.0) + (0.004 if f.level() < 52 and age >= 28 else 0.0)
+			if f.ko_log.size() >= 4 and age >= 29:
+				p += 0.012
+			if f.earn.has("c"):
+				# Quem fez fortuna pensa em parar, mas quem ainda briga pelo cinturão (top 5) segue.
+				if Fortuna.rich(f) and age >= 33 and not (rk >= 0 and rk <= 5):
+					p += 0.006
+				elif Fortuna.broke(f):
+					p *= 0.6
 		if age >= 42:
 			p = 0.6
 		# Quem parou de lutar e não tem academia acaba largando.
@@ -230,6 +251,13 @@ static func month(w: GameWorld) -> void:
 			continue
 		_maybe_change_division(w, f, age)
 		active[f.division] = int(active.get(f.division, 0)) + 1
+	# Quem só estava no mercado por ser da terra da academia do jogador (a cena local) e passou da
+	# idade sem ninguém contratar larga o MMA: a cena local enche o mercado do jogador, não o mundo.
+	for f2: Fighter in w.fighters.values():
+		if not f2.retired and not f2.is_pro() and f2.team_id < 0 and f2.vida.has("cena") and f2.age(y, m) >= 23 and w.rng.randf() < 0.15:
+			f2.retired = true
+			f2.retired_week = w.week
+			active[f2.division] = int(active.get(f2.division, 1)) - 1
 	# Safra nova: cada categoria repõe o que perdeu (o mundo não incha nem esvazia).
 	var home := local_nation(w)
 	for d: Dictionary in DataDB.divisions():
@@ -238,12 +266,22 @@ static func month(w: GameWorld) -> void:
 		var gap := float(target - int(active.get(div, 0)))
 		var n := clampi(int(round(gap * 0.2 + w.rng.randf_range(-0.3, 1.0))), 0, 5)
 		for _i in n:
-			# A cena local: boa parte de quem aparece no mercado é da terra da academia.
-			var nat := home if home != "" and w.rng.randf() < LOCAL_SHARE else ""
-			var f := FighterGenerator.make(w, div, w.rng.randf_range(36.0, 56.0), 0, true, nat)
-			w.fighters[f.id] = f
 			# Metade vai direto para uma academia rival (a da terra dele); a outra fica no mercado.
-			if w.rng.randf() < 0.5:
+			# A cena local (1.56.0): só entre os que ficam no mercado boa parte é da terra da
+			# academia do jogador; os que vão para as rivais saem do mundo todo, e o mundo não vira
+			# um país só com os anos.
+			var to_team := w.rng.randf() < 0.5
+			var nat := home if home != "" and not to_team and w.rng.randf() < LOCAL_SHARE else ""
+			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
+			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
+			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).
+			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
+			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.4
+			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
+			w.fighters[f.id] = f
+			if nat != "":
+				f.vida["cena"] = 1
+			if to_team:
 				var t := WorldGenerator.team_for(w, f, w.rng)
 				if t != null:
 					f.team_id = t.id

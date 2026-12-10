@@ -44,7 +44,7 @@ func refresh() -> void:
 	var cls_out := Business.classes_wages(w)
 	var shop := Business.store_income(w)
 	var brand := Business.sponsor_weekly(w)
-	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + sp + cls_in + shop + brand
+	var income := Career.tuition(w) + Career.athlete_fees(w) + Career.sponsor_commission(w) + Career.publi_commission(w) + sp + cls_in + shop + brand
 	var costs := Career.upkeep(w) + t.weekly_wages() + cls_out + Doping.program_cost(w)
 	var fh := UIKit.hbox(8)
 	var ft := UIKit.label("Finanças", "Section")
@@ -69,6 +69,9 @@ func refresh() -> void:
 	var spc := Career.sponsor_commission(w)
 	if spc > 0.0:
 		fin.add_child(UIKit.kv("Comissão nos patrocínios dos atletas", "+" + Fmt.money(spc), UIColors.GREEN))
+	var pbc := Career.publi_commission(w)
+	if pbc > 0.0:
+		fin.add_child(UIKit.kv("Comissão nas publis dos atletas", "+" + Fmt.money(pbc), UIColors.GREEN))
 	if sp > 0.0:
 		fin.add_child(UIKit.kv("Patrocínio do comércio local", "+" + Fmt.money(sp), UIColors.GREEN))
 	if brand > 0.0:

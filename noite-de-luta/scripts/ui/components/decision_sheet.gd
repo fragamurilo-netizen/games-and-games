@@ -13,6 +13,8 @@ static func open(w: GameWorld, id: int, done: Callable) -> void:
 	v.custom_minimum_size.x = 540
 	var head := UIKit.hbox(UITokens.S2)
 	var f := w.fighter(int(d["f"]))
+	if f == null and (d.get("a", {}) as Dictionary).has("t"):
+		f = w.fighter(int(d["a"]["t"]))
 	if f != null:
 		head.add_child(FightKit.portrait(w, f, 88))
 	var hv := UIKit.vbox(2)

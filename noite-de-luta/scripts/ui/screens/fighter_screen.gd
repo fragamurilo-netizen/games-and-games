@@ -201,6 +201,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 			cards.append(pc)
 	cards.append(_story_card(w, f))
 	cards.append(CareerKit.repute_card(w, f))
+	var sm := CareerKit.social_money_card(w, f)
+	if sm != null:
+		cards.append(sm)
 	cards.append(_style_card(f))
 	for x: Control in cards:
 		c.add_child(x)

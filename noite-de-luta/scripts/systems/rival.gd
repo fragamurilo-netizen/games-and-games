@@ -15,7 +15,7 @@ extends RefCounted
 ## No lutador: `promo["rv"]` = semana em que o contrato com a rival termina; `promo["rvn"]` =
 ## semana da última oferta que ele recebeu; `promo["rvo"]` = veio da organização do jogador.
 
-const NAMES := [["Liga Coliseu", "Coliseu"], ["Arena Suprema", "Suprema"], ["Liga Vanguarda", "Vanguarda"]]
+const NAMES := [["Liga Coliseu", "Coliseu"], ["Arena Suprema", "Suprema"], ["Liga Titã", "Titã"]]
 const START_CASH := 25000000.0
 const START_PRES := 30.0
 ## Por semana: escritório, marketing e a folha de quem tem contrato.
@@ -181,7 +181,7 @@ static func _sign_outsiders(w: GameWorld) -> void:
 		var lo := Rankings.lgc_size(div) + 1
 		for i in range(lo, mini(lst.size(), lo + 15)):
 			var f := w.fighter(int(lst[i]))
-			if f != null and not f.retired and f.bout_id < 0 and w.age_of(f) <= 33 and not signed(f):
+			if f != null and not f.retired and f.bout_id < 0 and w.age_of(f) <= 33 and not signed(f) and not Leagues.signed(f):
 				cands.append(f)
 	var picked: Array = []
 	for k in need:
