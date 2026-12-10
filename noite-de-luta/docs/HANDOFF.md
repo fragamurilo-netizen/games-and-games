@@ -1,5 +1,39 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): o que ainda faltava das frentes, junto na main
+
+**Pedido da dona** (10/12): "Depois que terminar tudo, juntar tudo e otimizar, corrigir bugs e gerar APK" e "Pronto, é isso. terminar tudo otimize, corrija bugs e gere o apk". O coordenador listou as frentes prontas: lutas (PR 110, branch `lu0b78`), retratos (PR 118, branch `lhakn5`, 1.64.0), mundo realista (PR 115, branch `7jlxz0`) e o commit dc240548 da `s0jsu3` (casamento de lutas mais rápido). Branch `claude/project-thread-7sabq1`, PR para a `main`. Enquanto esta junção corria, a `cbowjz` subiu a 1.66.0/97 na `main` (PR 98, rodada 73, com APK); esta rodada entra por cima dela como **1.67.0/98**. Não testado em celular de verdade.
+
+**O que entrou por cima da 1.66.0:**
+- **Lutas (resto do PR 110, `lu0b78` até a922a381)**: nocaute com peso de cada jeito de cair (`_fall_begin`, `_fall_script`, `_topple`; rodada 67, "Continuação na branch lu0b78"), árbitro novo (calça social, camisa com gola, luvas de látex, `REF_KNEEL`, `_ref_kneel`), socos por escola (`_moves_for`: boxe, holandês, quem vem do agarre), clinch sem cabeça sumindo no peito, `tools/referee_sheet.gd` e as imagens de `imagens/1.56.0/`.
+- **Retratos 1.64.0 (PR 118, `lhakn5` até 1a2681b3)**: rostos mais humanos e variados (rodada 71 de retratos). `_variety` e `_proportion_guard` entram no `FaceGen.features_finish` (a divisão base/final da otimização da 1.66.0 ficou). `Portraits.VERSION` 34 (acima de 33 da `lhakn5` e 32 da `main`): os retratos guardados no celular são refeitos.
+- **Casamento de lutas da `s0jsu3` (dc240548 e 4c5fdc4b), só a parte de desempenho**: cada noite olha só quem chega pronto (`view` em `Matchmaker.book_cpu`; `_fill_one` tira o casado também da fila da semana, `master`) e o sorteio do intervalo de camp fica guardado por lutador (`_gap_roll`, `_gap_cache`).
+
+**Decisões:**
+- A queda do nocaute e o árbitro da `lu0b78` **substituem** os da 1.57.0 (`_ko_fall`, `_fall_impact`, `_fall_bounce`, `_ref_stop`, `_fall_i`... saíram). A 1.66.0 tinha deixado essa versão de fora porque as duas juntas brigavam; aqui a junção foi feita com a 1.57.0 como base (`git merge-file` com 18de3ab0), então só uma fica. O **knockdown** continua o da 1.60.0 (`KD_HIT`, som no instante da batida). Os casos repetidos `ko_costas`/`ko_desaba` do `fight_strip` saíram. Conferido quadro a quadro: `ko_apaga` sai igual ao da `lu0b78` (a chamada "NOCAUTE!" fica embaixo, como a 1.60.0 pôs) e o caso `ko` (knockdown e replay) sai igual ao da `main`.
+- **Equilíbrio do mundo: fica o da `main`** (PR 115 + `lv0` 1,6 da 1.66.0). Os ajustes paralelos da `s0jsu3` para o portão de dez anos **não** entraram, porque corrigiam o mesmo problema por outro caminho e os dois juntos corrigiriam duas vezes: camp por nível (7–13 regional, 9–15 continental, 12–18 UFC; a `main` usa 11–17 fora do UFC e nada no UFC), aposentadoria (quem tem potencial sobrando não larga; dois nocautes depois dos 30 param mais cedo), estreia mais jovem (`randfn(20.5, 2.0)`), liga rival que testa o mercado com mais força (`Leagues._renewal`) e livres em boa fase achando academia (`Signing`). Estão em `git show dc240548 4c5fdc4b` se alguém quiser testar depois.
+
+**Otimização medida** (`perf_probe --weeks=26`, empresário, servidor de 4 núcleos): casar lutas da CPU 51,4 → 42,1 ms por semana (-18%), com as mesmas lutas na média (impressão do mundo 630 → 627 lutas em 26 semanas). Onde ainda pesa: treino e idade ~120 ms (`Development._train` ~70 µs por atleta; `AttrModel.innate_cap` e `gene` montam uma string por chamada, ~11 ms) e o motor das lutas ~117 ms.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui):
+- `check_scripts`: 370 scripts, 0 erros.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3%; o motor não mudou). `fight_consistency` sem diferença.
+- `feet_scan`: 21.500 quadros, 0 ruins (com a queda nova e o clinch novo).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. Saves da 1.23.1, 1.38.0 e 1.55.0, nos dois papéis: abrem e seguem.
+- Espaços de carreira, cenários, plano, troca de papel, liga rival e reality: passam. Contagem de toques: 12 toques em 6 caminhos, 0 falhas.
+- Impressão do mundo regravada: `1559f53b0494c9c3` (26 semanas, 619 lutas; era 632 na 1.66.0: o casamento que só olha quem chega pronto muda o sorteio). Lutas em paralelo dão o mesmo mundo.
+- `decade_gate` na semente da CI (2027): passa nos dois papéis. Empresário: top 5 83,3 → 82,2, livres 68 → 118, caixa US$ 3,35 mi, reputação 100. Presidente: top 5 83,4 → 81,7, caixa US$ 72 mi.
+- `decade_gate` na semente 7 (fora da CI): o empresário passa (top 5 83,4 → 81,0); o presidente reprova por meio ponto no top 5 (83,5 → 80,0, régua de 3,0), com o caixa agora positivo (US$ 82,8 mi; na 1.66.0 fechava em -US$ 3,5 mi). Antes da `lv0` 1,6 da 1.66.0 os dois papéis reprovavam nessa semente.
+- Faixas olhadas: `ko_apaga`, `ko_cara`, `ko2`, `ko` (com knockdown e replay), comparadas com a `lu0b78` e com a `main` antes da junção.
+
+**Falta (para quem continuar):**
+1. Testar num celular de verdade: as quedas de nocaute novas, o árbitro, os retratos 1.64.0 (primeira abertura refaz todos) e os sons (ninguém ouviu ainda).
+2. Portão de dez anos na semente 7 (fora da CI): ver o resultado acima; a semente 2027 da CI passa.
+3. Os "Falta" das rodadas 67 (lutas), 71 (retratos) e 73 continuam valendo.
+4. PR 94 (1.39.0) e PR 108 continuam abertos; o conteúdo deles já está na `main`.
+
+**Como continuar:** partir da `main`. Próxima versão 1.68.0/99 ou mais; `Portraits.VERSION` 35 se o retrato mudar. Mudou o mundo? Rode `decade_gate` nos dois papéis e regrave a impressão (`world_fingerprint.gd -- --write`). APK: a Action `apk-noite-de-luta.yml` publica o Release `noite-de-luta-v<versão>` quando o `project.godot` muda na `main`.
+
 ## Rodada 73 de 10/12/2026 — Noite de Luta 1.66.0 (versionCode 97): a junção final, otimizada e revisada
 
 **Pedido do dono** (10/12): "Dps que terminar tudo, otimizar o.jogo e corrigir bugs" (antes: "Dps que terminar tudo, apk definitivo"). O coordenador pediu juntar as frentes feitas sobre a 1.59.0, fazer por último o passe de otimização e de bugs e sair um APK só. Branch `claude/project-thread-cbowjz`, PR 98 para a `main`. Começou numerada 1.64.0/95; a transmissão do UFC (1.65.0/96, rodada 72) foi feita por cima desta branch e já tinha APK na pasta do projeto, então a junção final saiu como **1.66.0/97**. Não testado em celular de verdade.
@@ -60,6 +94,105 @@
 **Outros**: `FlagView.paint_on(ci, nat, r)` desenha a bandeira em qualquer CanvasItem (o palco empresta um `FlagView` escondido, `_flagp`). Capturas: `tools/v164_ufc_tv_shots_runner.gd` (palco 600x640), imagens em `imagens/1.65.0/`.
 
 **Falta**: as placas de LED dos painéis de lado (só o do fundo é de LED); "leg reach" não existe no jogo; textos novos só em português.
+
+## Rodada 71 de 10/12/2026 — Noite de Luta 1.64.0 (versionCode 95): retratos mais humanos e mais variados, sem cara de máscara nem de palhaço, e bustos
+
+> Branch `claude/project-thread-lhakn5`. Começou por cima da 1.53.0 (rodada 62) e foi juntada com a
+> `main` 1.63.0 (5cafd710, rodada 70): esta rodada vale por cima da 70. `Portraits.VERSION` 33.
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto" e "Tirar a cara de máscara e de
+palhaço também... você mesmo tem que olhar e dizer ok, temos variação e parecem humanos".
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços).
+- Rosto de quem já existe muda de desenho (como em toda rodada de retrato), mas cada traço novo sai de
+  sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda (os traços
+  são derivados da semente, da etnia, da idade e do `look`), e a impressão do mundo também não.
+- **Junção com a 1.63.0.** A rodada 70 trouxe do commit 16b38779 desta branch só o que não dependia da
+  luz nova, porque "inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura". Essa
+  metade escura era a cunha que esta frente achou e consertou depois (perfil da cabeça e luz de lado, ver
+  abaixo); nas folhas lado a lado a 1.63.0 ainda mostra meia cara escura e a 1.64.0 não. Na junção
+  ficaram a luz e o relevo desta frente (`_round_dome`, luz de frente, `FaceShade.lit`, borda e poros na
+  cor iluminada), o relevo de nariz e boca da 1.63.0 com o arco do cupido e o lábio de baixo desta frente
+  por cima, e inteiros da 1.63.0: `_nose_finish`/`_mouth_finish`, sobrancelha com corpo,
+  `_population_tails`, `_neck_jaw` e os motivos novos de tatuagem. Valores que as duas frentes mudaram
+  ficaram com a 1.63.0 (poros de baixo, rubor somado, esclera, orelha, pescoço), menos o que a luz nova
+  exige.
+- Limites de rosto de gente (`FaceGen._proportion_guard`) são macios (`_soft_range`): perto das pontas o
+  valor é comprimido em vez de cortado. O corte seco empilhava um em cada oito rostos no mesmo olho.
+
+**Luz e pele** (`face_shade.gd`, `portrait_view.gd`)
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: malha de vértices
+  compartilhados (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- **Meia cara escura em cunha** (achada com `FaceShade.debug = 1`): o perfil da cabeça virava cada linha
+  a partir da largura dela e, no queixo, as curvas de mesma altura desciam em V; com a luz de lado a
+  bochecha do lado da sombra apagava numa cunha do nariz até a mandíbula. Agora a altura sai da
+  distância até o contorno (`_round_dome`) e a luz principal é mais de frente (−0,2; −0,5; 0,84), base
+  0,3, principal 0,9, enrolamento 0,3, queda lateral 0,25.
+- **Rosto de prato** (cara de máscara): com a faixa de borda estreita (0,6) o meio do rosto ficava claro
+  e chapado até a borda e trocava de uma vez para a orelha e o pescoço. Agora a cabeça vira desde as
+  maçãs (`DOME_R` 1,1) e a distância é alisada mais (`DOME_BLUR` 0,2, que apaga o vinco no meio da
+  testa e do queixo).
+- Borda do rosto refeita depois da luz, na cor iluminada, e a luz de fora do contorno copia a de dentro
+  (era um fio claro em volta do rosto). Poros e granulado por cima da luz na cor iluminada (clareavam as
+  sombras em pontinhos) e mais leves nas duas camadas (pele de couro de perto).
+- Olhos esculpidos no relevo (`_eye_relief`, com a abertura real do olho em `_eye_up_u`/`_eye_lo_u`):
+  órbita, pálpebra estufada, vinco da dobra, pálpebra encapuzada e única, epicanto, olheira. Nariz com
+  ponta como volume próprio e vinco da asa; boca com arco do cupido, tubérculo, lábio de baixo que afina
+  para os cantos e colunas do filtro.
+- **Cara de palhaço**: nariz e boca sem contorno a traço quando a luz por relevo está ligada (narina sem
+  contorno, asa larga e leve, lábio de baixo que some na pele antes da borda); lábio, acne, rubor,
+  esclera, cílios e sobrancelha mais leves (boa parte já tinha entrado na 1.63.0). Sobrancelha de ruivo e
+  acaju acobreada: a conta da cor puxava o azul até metade do vermelho e a sobrancelha ruiva saía rosa.
+
+**Traços e variação** (`face_gen.gd`)
+- **Mais variação dentro de cada população** (`_variety`, sorteio `hash([semente, "variedade-156"])`):
+  sobrancelha (grossura, distância, arco, inclinação, comprimento, densidade), olho fundo, arco da testa,
+  inclinação e altura do olho, testa, arco do cupido e orelha variam como entre pessoas da mesma origem;
+  olho, nariz, boca, maçã e mandíbula só um pouco além do genoma visual. 18% têm traços mais marcados.
+- **Filtro**: o lábio de cima não sobe mais por cima da base do nariz (o filtro chegava a −0,03 da altura
+  do rosto em quase todas as populações; agora o mínimo é 0,085, uns 9 mm).
+- **Lábios**: desenho e luz usam os mesmos limites (`lip_heights`); nas populações de lábio cheio o teto
+  sobe e encosta macio (antes metade dos rostos africanos tinha o mesmo lábio, o do teto).
+- **Boca de fenda**: a meia largura da boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez
+  a distância da pupila ao meio. Agora fica até perto de 1,0 (mediana 0,87; 0,80 nos nórdicos e 0,93 nos
+  africanos).
+- Lutador de 18 a 20 anos com menos bochecha (0,04, era 0,1: rosto redondo de criança).
+
+**Bustos**: tatuagem de asas e de letreiro gótico no peito mais raras (em fileira liam como centopeia e
+código de barras); o resto do busto (ombro de atleta, pescoço dentro da mandíbula) é o da 1.63.0, agora
+com a luz nova no rosto.
+
+**Revisão olhando** (pedido da dona): folhas por população de homens, mulheres, bustos, retrato grande
+de perto e miniaturas, lado a lado com a 1.63.0 nas mesmas sementes (`imagens/1.64.0/`). Temos variação
+(formato de rosto, pele, cabelo, barba, olhos, nariz, boca e sobrancelha mudam dentro de cada
+população) e os rostos leem como gente: sem meia cara escura, sem rosto de prato colado e sem boca de
+fenda. Continua um retrato desenhado em 3D, não foto.
+
+**Verificação**
+- `check_scripts`: 356 scripts, 0 erros.
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. `fight_soak --n=100 --seed=7`:
+  1.200 lutas sem erro (KO 20,2%, TKO 7,5%, finalização 19,3%, decisão 51,5%).
+- Impressão do mundo igual à referência (`bc59171bd9e9f331`): retrato não mexe na simulação.
+- `identity_probe`: 1.000 identidades únicas, 0 falhas. As 11 medidas que o jogo usa para separar rostos
+  (`VisualIdentity.signature`) ficaram 5% mais perto na média (vizinho mais próximo 0,064 contra 0,067;
+  mínimo 0,045 contra 0,051), quase tudo pela boca de fenda que saiu. Nas 28 medidas que o desenho usa,
+  17 variam mais que na 1.63.0 (sobrancelha até +37%, olho fundo +22%, orelha +9%).
+- Não testado em celular de verdade.
+
+**Como continuar**
+- Folha por população (antes/depois):
+  `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8` só algumas, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--logical=64` miniatura, `--raw`
+  sem a revelação de foto). Rostos grandes de perto: `tools/portrait_hd_sheet.gd`.
+- `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
+- Pontos fracos que ficaram: olhos ainda parecem colados (falta a sombra da pálpebra de cima no globo),
+  orelha chapada, dreads e tranças como fitas retas, algumas barbas pontilhadas, o retrato grande custa
+  ~830 ms sem cache (`_beard_mesh` ~150 ms).
 
 ## Rodada 71 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
 
@@ -197,7 +330,7 @@
 
 ## Rodada 67 de 10/12/2026 — Noite de Luta 1.57.0 (versionCode 88; começou como 1.56.0/87 na branch lu0b78): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
 
-**Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, feito sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`); quando a 1.55.0 (que junta todos os PRs) entrar na `main`, juntar a `main` aqui. Número 1.56.0/87 escolhido por esta frente (1.53.0 = 84, 1.54.0 = 85, 1.55.0 deve ser 86): confirmar com o coordenador ao juntar. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.56.0.yml`. Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
+**Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, começou sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`) e já tem a `main` 1.55.0/86 (PR 109) juntada; PR 110 para a `main`. Número 1.56.0/87. APK: a Action `apk-noite-de-luta.yml` da `main` (à mão neste branch para um APK de teste; o workflow por versão que esta frente tinha saiu, a `main` não usa mais). Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
 
 ### Feito até aqui
 
@@ -226,6 +359,28 @@
 3. Clinch (no `fight_reel --seed=3` ainda há cabeças enfiadas), chão, ground and pound, socos, chutes e pés.
 4. Knockdown: o corpo ainda cai pela mola (`"kd"`, `queda_ko` a 0,42 s fixo); dá para usar `_ko_fall` com volta.
 5. A câmera não segue quem caiu longe: perto da grade o corpo deitado pode sair do quadro.
+
+### Continuação na branch lu0b78 (1.56.0, entrou na `main` com a 1.66.0)
+
+> Na 1.66.0 esta continuação **substituiu** a queda do nocaute e o árbitro da 1.57.0 descritos acima (`_ko_fall`, `_fall_impact`, `_fall_bounce`, `_ref_stop`, `_fall_i`... saíram). O knockdown ficou o da 1.60.0 (`KD_HIT`, rodada 69), com o som no instante da batida.
+
+**Nocaute com peso** (`FightStage2D`: `_fall_begin`, `_fall_script`, `_fall_pose`, `_fall_drive`, `_falling`, `_topple`, `_topple_time`, `FALL_DRIVEN`, `FALL_LEGS`; `Rig2D.pivot_x`). Antes o corpo ia da pose em pé à deitada pela mola (`_celebrate`), sem peso, escorregando, e o som caía num tempo fixo. Agora cada jeito de cair (`_ko_kind`) é um roteiro de fases com a pose de chegada, quanto dura, como acelera (`"s"` suave, `"in"` caindo com a gravidade, `"g"` tombando como uma tábua: a integração de θ'' = k·sen θ em `_topple`, com k = 3g/2L dividido pela altura do lutador) e o ponto que fica parado na lona (`"pes"`, `"joelhos"`, `"quadril"`): o corpo gira em volta dele, e `_fall_begin` acha, fase a fase, onde ele está (o deslocamento vai na chave `x` da pose; `px` congela onde ele tomou o golpe e o empurrão do golpe zera). Cada fase pode terminar numa batida (`imp`): som (`queda_ko`, `queda_lona` ou `grade`), tremida, quique do corpo (`y` que amortece) e o tranco (`_jolt`) nas juntas soltas. Rotação, tronco, sentar e deslocamento vão direto (sem mola); cabeça e braços seguem pelas molas, mais moles (`_spring(..., limp)`); as pernas soltam na última batida. Os jeitos: **3 apagou duro** (trava com o braço da frente subindo, a resposta tônica, e cai inteiro para trás em volta dos pés; o braço fica no ar e desaba depois, como já era), **0 de costas** (joelhos cedem, cai sentado, o tronco bate logo depois), **1 de cara** (joelhos na lona, tomba para a frente sem pôr as mãos; quem venceu dá espaço, `away` 6,4), **2 desabou** (senta direto com a cabeça no peito, um instante, deita com os joelhos para cima), **5 fígado** (demora, curva com a mão na costela, ajoelha), **6 perna** (dobra a da frente e senta), e o novo **7 contra a grade**: se deitado para trás a cabeça passaria da grade, ele escorrega sentado pela tela (som da grade e a grade balançando). Em pé coberto (4) e nocaute no chão não usam roteiro. As pernas das poses deitadas ficaram retas na lona (antes ficavam uns 15 graus no ar). A câmera lenta ao vivo caiu de 1 s para 0,35 s (o lento fica para o replay) e o plano do nocaute abre até 0,74 para caber o corpo deitado. Golpes depois do apagão (`_follow`) esperam o corpo bater: quem venceu fica parado enquanto o outro cai e só então desce (`_pounce_at`, que também empurra `_follow_end`, `_pounce_pose` e `_tick_follow`). Knockdown (`_overlay`, "kd"): cai acelerando e o som sai quando o corpo bate (`_act["landed"]`), não mais 0,42 s depois por relógio.
+
+**Árbitro.** Desenho (`Rig2D`): calça social em vez de legging (`PANTS2D`, pano reto que esconde joelho e panturrilha, barra larga sobre o sapato, vinco da frente, dobras atrás do joelho que aprofundam com ele dobrado), camisa com gola de polo, vista curta com dois botões, distintivo prateado da comissão com a faixa vermelha, dobras do pano preso na calça, cinto preto com fivela, barra da manga; luvas de látex com punho enrolado, palma, dedos juntos, polegar e o brilho da borracha (antes um oval só). Locutor e técnicos ganham a mesma calça e mão com polegar. Nocaute (`_animate_ref`): entra acenando o fim com os braços cruzando no alto, para no peito de quem caiu, do lado de quem venceu, e ajoelha (`REF_KNEEL`: joelho de trás na lona, a mão de lá em quem caiu e o braço de cá esticado para quem venceu, mão aberta); ajoelhado ele não planta o pé (`ref.plant` falso). TKO em pé: entra entre os dois e abraça quem perdeu, de frente para ele. Finalização: chega abaixado com as mãos em quem venceu. Ele corre no máximo 7,5 U/s (antes o lerp atravessava a lona num salto). Folha nova: `tools/referee_sheet.gd`.
+
+**Estilo e sexo.** Golpes por escola (`FightStage2D._moves_for`): boxe gira mais o tronco nos ganchos e uppercuts, empurra menos o quadril, queixo mais baixo e base mais agachada; muay thai/dutch passa mais o quadril, tronco mais à frente; quem vem da luta agarrada (`GRAPPLER_FAMS`) soca com o braço mais aberto e o quadril indo junto, cabeça mais alta e menos giro (o soco "largo" de wrestler). Lutadora (`Rig2D._stance_raw`, `_manner_of`, `FightStage2D._life`): base um pouco mais estreita, mãos mais altas, ritmo mais rápido, mais quique e balanço, e um balanço de quadril e cabeça na vida em guarda; peso pesado anda mais devagar (`tempo` − 0,1·`heavy`). Árbitro no chão (`_animate_ref`): bem abaixado (crouch 0,9, tronco 50, cabeça olhando a dupla) e, no ground and pound, na finalização e no aperto, com as mãos prontas para entrar.
+
+**Clinch.** A cabeça baixa (quem está preso no clinch tailandês, quem empurra na grade) entrava no pescoço de quem segurava e sumia atrás do peito dele. Agora o afastamento do clinch (`gap` em `_targets`) cresce o que precisa para o centro da cabeça baixa ficar meia cabeça à frente do pescoço do outro (medido pelas juntas da pose com `Rig2D.joints_for`, novo; `pivot_x` usa ele). No clinch o árbitro fica a `half + 3,2` U do meio (antes 3 U do meio, colado nas costas de um deles). Ainda há um caso feio que não mexi: quando a luta muda de lado, o árbitro atravessa por trás dos dois para chegar ao lado do centro (ele não tem profundidade).
+
+**Ferramentas**: `fight_strip.gd` ganhou os casos `ko_costas`, `ko_cara`, `ko_desaba`, `ko_apaga`, `ko_corpo`, `ko_perna`, `ko_em_pe` (`_ko_case`); `tools/referee_sheet.gd` (folha do árbitro: guarda, aceno, ajoelhado, abraço, no chão e mãos nos joelhos; `xvfb-run -a godot --path . --script res://tools/referee_sheet.gd -- --out=/tmp/ref.png`).
+
+**Imagens** (`imagens/1.56.0/`): `01`/`02` nocaute de cada jeito de cair, `03` nocaute e árbitro antes/depois, `04` roupa do árbitro antes/depois, `05` árbitro no chão, `06` socos por escola, `07` clinch antes (em cima) e depois (embaixo).
+
+**Verificado** (depois de juntar a `main` 1.55.0, os passos da Action "Verificar Noite de Luta"): `check_scripts` 347 scripts, 0 erros; `fight_soak --n=60` KO 19,6%, TKO 11,9%, FIN 18,6%, DEC 48,3% (igual à 1.55.0: o motor não mudou); `world_sim --weeks=52` como empresário e presidente, saves da 1.23.1 e da 1.38.0, espaços, cenários, plano, troca de papel e liga rival sem erro; `feet_scan` 21.500 quadros, 0 ruins (também depois do clinch novo); impressão do mundo igual à referência (43b61764ecc0c0dd). Antes da junção: `fight_consistency` 144 pares idênticos; `fight_soak --n=100 --seed=7` igual à 1.52.0. Faixas olhadas: todos os `ko_*`, `ko2` (golpes depois do apagão), clinch (homem e mulher, antes e depois), `gnp`, `sangue`, socos de boxe contra wrestling, `fight_reel --seed=3`. **Não testado em celular de verdade e ninguém ouviu os sons.**
+
+### Falta (para quem continuar)
+1. Polir ground and pound, chutes e pés; o árbitro dar a volta (ou ficar onde está) em vez de atravessar os dois quando a luta muda de lado.
+2. Ouvir os sons e as músicas num celular e acertar os dB (`_hit_sound`, `_breath_sound`, `AudioManager`); se algum golpe soar "bumbo", baixar o `tum` em `gera_sons_mma.py`.
 
 ### Como gerar e conferir o som
 ```
