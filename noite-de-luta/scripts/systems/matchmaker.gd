@@ -318,6 +318,14 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	for f: Fighter in pool:
 		wait[f.id] = float(f.last_fight_week) - (_loc(w, ev, f, loc) * 14.0 if tier < 2 else 0.0)
 	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return float(wait[x.id]) < float(wait[y.id]))
+	# 1.67: rivalidade quente vira luta. Se os dois estão na fila desta categoria e prontos para
+	# esta noite, a organização casa os dois (é a luta que vende).
+	var hot := _hot_pair(w, ev, pool)
+	if not hot.is_empty():
+		make_bout(w, ev, hot[0], hot[1], false, false)
+		pool.erase(hot[0])
+		pool.erase(hot[1])
+		return true
 	var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
 	if tier < 2:
 		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return _loc(w, ev, x, loc) >= 0.5)
@@ -335,8 +343,9 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		var rb := w.rank_of(fb)
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
-		# Rivalidade puxa a luta: quem tem história se encontra de novo.
-		d -= Rivalry.heat(w, fa, fb) * 0.06
+		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.67: puxa de verdade (a
+		# 0,06 por grau, uma rivalidade com nome virava luta duas vezes por ano no mundo todo).
+		d -= Rivalry.pull(w, fa, fb)
 		if d < best_d:
 			best_d = d
 			best = fb
@@ -347,6 +356,31 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	pool.erase(fa)
 	pool.erase(best)
 	return true
+
+
+## A rivalidade mais quente com os dois lados nesta fila e prontos para a noite ([a, b] ou []).
+static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
+	if w.rivalries.is_empty() or pool.size() < 2:
+		return []
+	var ids := {}
+	for f: Fighter in pool:
+		ids[f.id] = f
+	for k: String in w.rivalries:
+		var h := float((w.rivalries[k] as Dictionary).get("heat", 0.0))
+		if h < Rivalry.REMATCH_HEAT:
+			continue
+		var parts := k.split(":")
+		var fa: Fighter = ids.get(int(parts[0]))
+		var fb: Fighter = ids.get(int(parts[1]))
+		if fa == null or fb == null or not can_face(w, fa, fb):
+			continue
+		if not can_fight_on(w, fa, ev.week) or not can_fight_on(w, fb, ev.week):
+			continue
+		if ev.week - fa.last_fight_week < camp_gap(w, fa) or ev.week - fb.last_fight_week < camp_gap(w, fb):
+			continue
+		if w.rng.randf() < 0.35 + h / 200.0:
+			return [fa, fb]
+	return []
 
 
 ## Disputas de cinturão nas noites da Liga Global: campeão contra o melhor desafiante disponível
@@ -752,7 +786,7 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 			gap = o.fights() * 2.5 + absf(o.level() - f.level()) * 0.6
 		if gap <= WINDOW[tier] + extra:
 			# Rival tem preferência: a organização quer vender a história.
-			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.heat(w, f, o) * 0.08, o])
+			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.pull(w, f, o), o])
 	return cands
 
 

@@ -1,5 +1,32 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): menus mais rápidos e rivalidades mais fundas
+
+**Pedido do dono** (10/12, 10:45 de Brasília): "Otimizar o jogo, menus meio lentos ainda, deixar mais rapido e aprofundar a questão de rivalidades". Depois: "Pode agilizar, juntar e mandar o apk". Feito sobre a `main` 1.66.0/97 (merge 9eb60df4 do PR 98), branch `claude/project-thread-cbowjz`. Não testado em celular de verdade.
+
+**Menus.** O que deixava os menus lentos era a primeira visita a cada tela: compilar o script dela. Na Godot 4.7, cada script que cita uma classe global (UIKit, FightKit, Matchmaker...) relê o código dela ao compilar, se nenhum outro script em compilação a estiver segurando; as 39 telas, uma a uma, reliam os mesmos kits dezenas de vezes (~6 a 7 s no servidor em segundo plano, com a primeira visita ao Início em ~1,35 s e a Cinturões em ~2,8 s enquanto isso corria).
+- `scripts/ui/screen_warmup.gd` (gerado por `tools/gen_screen_warmup.py`; rode de novo depois de criar tela ou `class_name`) declara um membro de cada uma das 170 classes globais do jogo e faz `preload` das telas, as mais usadas primeiro. Tudo compila de uma vez em ~2,7 s no servidor.
+- `UIManager._warm_step` pede o aquecimento depois do primeiro quadro (o menu abre sem esperar). Enquanto ele compila, qualquer outra compilação na linha principal travaria até ele acabar; por isso Continuar e nova carreira fazem `await UIManager.screens_ready()` antes do Início, com o aviso girando, em vez de congelar a tela.
+- Depois disso toda tela abre na primeira visita no mesmo tempo das outras: Início ~45 ms, Cinturões 317 para 118 ms (a contagem de reinados deixou de chamar `History.reigns`, que calculava as defesas nas 13 categorias). `screens_perf` nos saves de dois anos: todas as telas montam em até ~130 ms (empresário) e ~112 ms (presidente).
+- Medido e deixado: salvar e virar a semana já rodam em outra thread no jogo; o tempo dos quadros no llvmpipe (retratos fotografados) não é número de celular.
+
+**Rivalidades.**
+- História de cada rivalidade: cada empurrão vira capítulo (`Rivalry.chapter`, chave `log` na entrada, os 8 mais recentes; o mesmo assunto na mesma quinzena não repete). Lutas entram como "Fulano venceu Sicrano por nocaute (uppercut), 2º round no UFC 378". O arquivo (`rivals_past`) guarda os 5 últimos capítulos.
+- Tela nova `rivalidade` (`rivalry_screen.gd`): sem parâmetros, a lista das rivalidades acesas (todas ou só da equipe/organização) e as que marcaram época; com {a, b}, a página: encarada, termômetro, desde quando e por quê, frente a frente luta a luta, a próxima luta marcada e a história. Entradas: atalho "Rivalidades" no mundo do empresário, linha no Cinturões, e os rivais da ficha (vivos e encerrados) abrem a página.
+- O jogador mexe: empresário com atleta na rivalidade pode botar lenha (`Rivalry.stoke`: +12, fama, post nas redes, o outro às vezes responde), baixar o tom (`cool`: -14, pode acabar em paz) ou desafiar; presidente com os dois na organização lança o vídeo da rivalidade antes da luta marcada (US$ 40 mil, +10) ou casa a luta na próxima noite. Um movimento a cada 4 semanas por rivalidade (`act`).
+- Na luta: a pesagem guarda o calor (`grudge`, 0 a 1, a partir de 20) e o motor tira sangue-frio e põe ousadia (esquentado sente mais, cauteloso e frio menos); com calor 38+ o primeiro round abre sem toque de luvas.
+- Rivalidade vira luta: com uma rivalidade com nome a 0,06 por grau no casamento, o mundo inteiro fazia ~2 lutas de rivais com nome por ano. Agora `Rivalry.pull` (0,2 por grau a partir de 20) e `Matchmaker._hot_pair`, que casa primeiro os dois lados de uma rivalidade 34+ que estejam prontos na mesma fila.
+- Fim em abraço: rivalidade 30+ que não tem dois esquentados pode acabar em respeito depois da luta (mais chance depois de nocaute ou luta apertada, e com humilde), com notícia e fim "respeito" no arquivo.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui):
+- `check_scripts`: 371 scripts, 0 erros. `rivalry_test` (novo, também na Action): 22 de 22.
+- `feet_scan`: 21.552 quadros, 0 ruins. `fight_soak --n=60`: 720 lutas sem erro.
+- `world_sim --weeks=52` nos dois papéis, saves da 1.23.1, 1.38.0 e 1.55.0 nos dois papéis, espaços, cenários, plano, troca de papel, liga rival, reality e contagem de toques: passam.
+- `decade_gate` (semente 2027): passa nos dois papéis. Empresário top 5 81,9; presidente top 5 82,4 e caixa US$ 49,9 mi no ano 10 (passou por -US$ 2,2 mi no ano 3 e se recuperou).
+- Impressão do mundo regravada: `443c4e05d31c15bc` (26 semanas, 628 lutas; muda porque rivalidade agora casa luta e entra no motor). Lutas em paralelo dão o mesmo mundo.
+- Em um ano simulado a partir de um save de dois anos: ~14 lutas de rivais com calor 20+ (eram ~2 com nome), 183 capítulos escritos.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.67.0 e código 98 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.67.0.apk`. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.67.0.yml`.
+
 ## Rodada 73 de 10/12/2026 — Noite de Luta 1.66.0 (versionCode 97): a junção final, otimizada e revisada
 
 **Pedido do dono** (10/12): "Dps que terminar tudo, otimizar o.jogo e corrigir bugs" (antes: "Dps que terminar tudo, apk definitivo"). O coordenador pediu juntar as frentes feitas sobre a 1.59.0, fazer por último o passe de otimização e de bugs e sair um APK só. Branch `claude/project-thread-cbowjz`, PR 98 para a `main`. Começou numerada 1.64.0/95; a transmissão do UFC (1.65.0/96, rodada 72) foi feita por cima desta branch e já tinha APK na pasta do projeto, então a junção final saiu como **1.66.0/97**. Não testado em celular de verdade.

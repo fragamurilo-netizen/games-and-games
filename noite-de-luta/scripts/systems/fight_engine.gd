@@ -219,6 +219,13 @@ var rules: Dictionary = {}
 var ring := false
 ## Jeito de cada um (Persona.profile): ousadia e sangue-frio pesam nas decisões dentro da luta.
 var pers: Array = [{}, {}]
+## Calor da rivalidade entre os dois (0 a 1, da pesagem).
+var grudge := 0.0
+const GRUDGE_OPEN := [
+	"Sem toque de luvas: %s e %s se encaram até o árbitro mandar lutar.",
+	"Nada de cumprimento. %s e %s trazem a rivalidade para dentro do octógono.",
+	"O árbitro pede o toque de luvas, %s recusa e %s sorri. Começa a guerra.",
+]
 
 
 ## `opts`: {narrate, mods: [{atributo: ajuste}, {}], ko (fator de nocaute da categoria)}
@@ -251,6 +258,16 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_trait = [prof[0]["traits"], prof[1]["traits"]]
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
 	pers = [Persona.profile(fa), Persona.profile(fb)]
+	# 1.67: rivalidade quente (0 a 1) tira o sangue-frio e empurra para a troca; o esquentado
+	# sente mais, o cauteloso menos.
+	grudge = float(opts.get("grudge", 0.0))
+	if grudge > 0.0:
+		for i in 2:
+			var g := grudge * (1.4 if Persona.hothead(f[i]) else (0.6 if Persona.has(f[i], "cauteloso") or Persona.has(f[i], "frio") else 1.0))
+			var p: Dictionary = (pers[i] as Dictionary).duplicate()
+			p["boldness"] = clampf(float(p.get("boldness", 0.5)) + 0.3 * g, 0.0, 1.0)
+			p["composure"] = clampf(float(p.get("composure", 0.5)) - 0.25 * g, 0.0, 1.0)
+			pers[i] = p
 	rules = opts.get("rules", {})
 	ring = not bool(rules.get("cage", true))
 	# Forma do dia: ninguém luta sempre igual (é o que faz a zebra existir).
@@ -340,6 +357,9 @@ func begin_round() -> Array:
 	round_stats.append(rs)
 	_reread()
 	_log(-1, "info", "Começa o %dº round." % round_no)
+	if round_no == 1 and grudge >= 0.38 and narrate:
+		var line := String(GRUDGE_OPEN[absi(hash([f[0].id, f[1].id, "luvas"])) % GRUDGE_OPEN.size()])
+		_log(-1, "info", line % [f[0].short_name(), f[1].short_name()])
 	if narrate:
 		_beat("round", -1, {"n": round_no})
 	round_live = true

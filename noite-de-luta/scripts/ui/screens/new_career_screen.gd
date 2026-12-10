@@ -300,6 +300,7 @@ func _start_scenario(id: String) -> void:
 	var w := Scenarios.new_world(id, int(Time.get_unix_time_from_system()) % 100000)
 	Tutorial.start(w, false)
 	GameManager.start_career(w)
+	await UIManager.screens_ready()
 	UIManager.goto("hub")
 
 
@@ -422,6 +423,7 @@ func _start() -> void:
 		var wu := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[_funds], sv, "Las Vegas", "UFC APEX", true)
 		Tutorial.start(wu, _tutorial)
 		GameManager.start_career(wu)
+		await UIManager.screens_ready()
 		UIManager.goto("hub")
 		return
 	if _name.length() < 3:
@@ -448,4 +450,5 @@ func _start() -> void:
 	t.logo_icon = _icon
 	Tutorial.start(w, _tutorial)
 	GameManager.start_career(w)
+	await UIManager.screens_ready()
 	UIManager.goto("hub")

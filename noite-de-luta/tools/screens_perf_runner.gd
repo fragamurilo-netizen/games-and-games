@@ -40,6 +40,10 @@ func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(8)
+	# Como no jogo (Continuar e nova carreira): o Início espera o aquecimento das telas.
+	var tw := Time.get_ticks_usec()
+	await UIManager.screens_ready()
+	print("aquecer as telas em segundo plano: %.0f ms depois de 8 quadros" % (float(Time.get_ticks_usec() - tw) / 1000.0))
 	GameManager.world = w
 	GameManager.world_changed.emit()
 	var pres := w.is_president()

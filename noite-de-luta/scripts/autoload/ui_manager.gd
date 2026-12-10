@@ -35,6 +35,7 @@ const SCREENS := {
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
 	"gala": "res://scripts/ui/screens/gala_screen.gd",
+	"rivalidade": "res://scripts/ui/screens/rivalry_screen.gd",
 	# Presidente da organização
 	"org_hub": "res://scripts/ui/screens/org_hub_screen.gd",
 	"events": "res://scripts/ui/screens/org_events_screen.gd",
@@ -54,6 +55,10 @@ const TABS_BY_ROLE := {
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
 const DARK_SCREENS := ["fight", "gala", "menu", "night"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
+const WARMUP := "res://scripts/ui/screen_warmup.gd"
+## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.
+var _warm_state := 0
+var _warm: Resource = null # segurá-lo mantém as telas compiladas no cache
 var _dark_theme: Theme = null
 
 ## O Início do presidente é outra tela, com o mesmo nome de área.
@@ -71,10 +76,32 @@ var nav_frame := -1
 
 func register_main(m: Node) -> void:
 	main = m
-	# Os scripts das telas são lidos em segundo plano logo na abertura: a primeira visita a cada
-	# tela não paga a leitura e a compilação do script.
-	for path: String in SCREENS.values():
-		ResourceLoader.load_threaded_request(path)
+	# Os scripts das telas são compilados em segundo plano logo na abertura: a primeira visita a
+	# cada tela não paga a compilação. 1.67: tudo num script só, gerado por
+	# tools/gen_screen_warmup.py, que segura todas as classes globais enquanto compila as telas;
+	# uma a uma, cada tela relia os mesmos kits e a preparação levava quase três vezes mais.
+	# Começa depois do primeiro quadro: o menu compila antes, sem esperar.
+	get_tree().process_frame.connect(_warm_step)
+
+
+func _warm_step() -> void:
+	if _warm_state == 0:
+		ResourceLoader.load_threaded_request(WARMUP)
+		_warm_state = 1
+		return
+	if ResourceLoader.load_threaded_get_status(WARMUP) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	_warm = ResourceLoader.load_threaded_get(WARMUP)
+	_warm_state = 2
+	get_tree().process_frame.disconnect(_warm_step)
+
+
+## Espera, com os quadros correndo (o aviso girando), o aquecimento ter compilado as telas.
+## Enquanto ele compila, qualquer outra compilação no quadro principal travaria a tela até ele
+## acabar. Para quem abre uma carreira logo de cara.
+func screens_ready() -> void:
+	while _warm_state == 1:
+		await get_tree().process_frame
 
 
 ## Reconstrói a tela atual agora.
@@ -101,10 +128,8 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 		real = String((ROLE_SCREENS.get(GameManager.world.role, {}) as Dictionary).get(name, name))
 	if not _script_cache.has(real):
 		var path: String = SCREENS[real]
-		var res: Resource = null
-		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			res = ResourceLoader.load_threaded_get(path)
-		_script_cache[real] = res if res != null else load(path)
+		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
+		_script_cache[real] = load(path)
 	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
 	_set_palette(dark)
 	var node: BaseScreen = _script_cache[real].new()
