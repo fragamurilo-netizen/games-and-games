@@ -2513,8 +2513,12 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var vy := clampf(top * _vz / hk - 0.84, 0.0, drop + slack)
 	_vy = vy if snap else lerpf(_vy, vy, 1.0 - exp(-8.0 * delta))
 	var half := w / u0 * 0.5 / _vz
-	var lim := maxf(0.0, ARENA + 1.0 - half)
+	# 1.60: com alguém na lona perto da grade, a câmera pode ir além da borda do octógono (o corpo
+	# deitado saía do quadro) e acompanha a queda mais depressa.
+	var lim := maxf(0.0, ARENA + (2.8 if down else 1.0) - half)
 	var pan := 3.0
+	if down and _ended:
+		pan = 5.0
 	if _focus >= 0 or _intro_p() >= 0.0 or _girl_cam or _loc_cam:
 		pan = 5.5
 	cx = clampf(cx, -lim, lim)
