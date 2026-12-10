@@ -45,6 +45,8 @@ var _shown := 0
 var _clock := 0.0
 var _paused := false
 var _speed := 1
+## Batida dos 10 segundos já tocou neste round.
+var _clap_done := false
 var _plan: Dictionary = {}
 var _feed: VBoxContainer
 var _board: PanelContainer
@@ -123,6 +125,8 @@ func _ready() -> void:
 		_show_result(bool(params.get("fresh", false)))
 		return
 	_champ_before = int(w.champions.get(_b.division, -1))
+	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
+	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
 	_e = Career.engine_for(w, _b, true)
 	if _side >= 0:
@@ -131,6 +135,11 @@ func _ready() -> void:
 		else:
 			_plan = (_e.plans[_side] as Dictionary).duplicate()
 	_start_round()
+
+
+## O palco 2D está na tela (ele toca os sons dos lances); no texto quem toca é a tela.
+func _stage_audible() -> bool:
+	return _stage != null and _stage_holder != null and _stage_holder.is_visible_in_tree() and _stage.is_visible_in_tree()
 
 
 ## A luta é montada uma vez; girar o aparelho só troca o esqueleto de lugar.
@@ -398,6 +407,10 @@ func _build_stage(w: GameWorld) -> void:
 		title = ("Luta principal · %s" % Matchmaker.division_name(_b.division)).to_upper()
 	_stage.set_scorebug({"a": (fa.last if fa.last != "" else fa.short_name()).to_upper(), "b": (fb.last if fb.last != "" else fb.short_name()).to_upper(),
 		"ta": RosterKit.rank_tag(w, fa).trim_prefix("#"), "tb": RosterKit.rank_tag(w, fb).trim_prefix("#"), "title": title, "rounds": _b.rounds})
+	# Faixa da luta na apresentação (TvGfx.bumper): que luta é, a categoria, os rounds e o cinturão.
+	if ev0 != null:
+		_stage.bout_info = {"event": ev0.name, "slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != ""}
 	_stage_holder = MarginContainer.new()
 	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
 	_stage_holder.add_theme_constant_override(&"margin_left", 0)
@@ -519,6 +532,10 @@ func _set_tab(k: String) -> void:
 
 func _start_round() -> void:
 	_state = "round"
+	_clap_done = false
+	# Na vista em texto o palco não toca o sino; a tela toca.
+	if not _stage_audible() and _e.round_no >= 1:
+		Sfx.play("sino_round", -6.0)
 	# O round corre aos poucos, junto com o relógio: o grito do corner vale dali em diante.
 	_events = _e.begin_round()
 	_shown = 0
@@ -677,6 +694,12 @@ func _process(delta: float) -> void:
 	if _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	# Batida de madeira dos 10 segundos finais (como na transmissão).
+	if not _clap_done and _e.round_live and FightEngine.ROUND_S - shown_clock <= 10.0 and FightEngine.ROUND_S - shown_clock > 7.0:
+		_clap_done = true
+		Sfx.play("batida_10s", -5.0)
+	if not _stage_audible():
+		Sfx.crowd(0.2)
 	if _stage != null:
 		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
@@ -709,13 +732,19 @@ func _add_line(ev: Dictionary) -> void:
 	var ls: Array = ev.get("ls", [])
 	if ls.size() == 2:
 		_live = ls
+	if kind == "fim" and not _stage_audible():
+		Sfx.react("explode", -4.0)
 	if kind == "kd":
-		Sfx.play("applause" if _side < 0 or side == _side else "boo", -8.0)
+		# Na vista 2D o palco faz a torcida gritar no tempo da queda; no texto, a tela.
+		if not _stage_audible():
+			Sfx.react("grito", -4.0)
 		Sfx.vibrate(60)
 		Anim.pulse(_mini, 1.05, 0.4)
 
 
 func _end_round() -> void:
+	if not _stage_audible() and not _e.finished:
+		Sfx.play("sino_fim", -6.0)
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
 		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.
@@ -941,9 +970,24 @@ func _show_result(fresh: bool = false) -> void:
 		_result_mine(w, card, me, wid)
 	else:
 		_result_neutral(w, card, wid)
+	if mine_won:
+		# Momento para mostrar: a vitória (ou o cinturão) vira imagem (Moment).
+		var bb := _b
+		var share := UIKit.button("Salvar imagem", "GhostButton", func(): Moment.save(func() -> Control: return Moment.win_poster(w, bb), "vitoria-" + me.short_name()), "save")
+		share.size_flags_horizontal = Control.SIZE_SHRINK_END
+		card.add_child(share)
 	var result_panel := UIKit.card_panel(card)
 	c.add_child(result_panel)
 	var rest: Array = []
+	# Por que ganhou ou perdeu: o plano ligado ao que aconteceu (FightReading).
+	var why := FightReading.lines_of(_b) if me != null else []
+	if not why.is_empty():
+		var yc := UIKit.card("Card", UITokens.S1)
+		yc.add_child(UIKit.label(FightReading.title(_b, me.id), "Section"))
+		for ln: Array in why:
+			var tone := int(ln[1])
+			yc.add_child(UIKit.colored(String(ln[0]), UIColors.GREEN if tone > 0 else (UIColors.RED if tone < 0 else UIColors.TEXT), "Body", true))
+		rest.append(UIKit.card_panel(yc))
 	# A entrevista no octógono: uma fala logo depois do resultado (Press).
 	var talk := PressKit.talk_card(w, _b, fresh)
 	if talk != null:
@@ -1027,6 +1071,18 @@ func _announce(w: GameWorld, wid: int) -> void:
 	elif f != null and _b.interim and Titles.interim_of(w, _b.division) == f:
 		belt = true
 		caption = "CAMPEÃ INTERINA!" if f.is_female() else "CAMPEÃO INTERINO!"
+	# Resultado oficial e cartões dos juízes na tela da transmissão (TvGfx).
+	var cards: Array = []
+	var names := FightHud.judge_names(_b)
+	var tot: Array = _b.result.get("cards", [])
+	for j in mini(names.size(), tot.size()):
+		cards.append([String(names[j]), int((tot[j] as Array)[0]), int((tot[j] as Array)[1])])
+	var how := String(_b.result.get("detail", ""))
+	var when := ""
+	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
+		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
+	_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
+		"when": when, "caption": caption, "cards": cards}
 	_stage.announce(belt, caption)
 
 

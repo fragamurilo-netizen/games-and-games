@@ -1,16 +1,17 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 63 de 10/12/2026 — EM ANDAMENTO — retratos: realismo, variação, populações e bustos (número provisório 1.56.0)
+## Rodada 71 de 10/12/2026 — EM ANDAMENTO — retratos: realismo, variação, populações e bustos (número reservado 1.64.0, versionCode 95)
 
-> Frente aberta, ainda sem PR. Branch `claude/project-thread-lhakn5`, feito sobre o branch da 1.53.0
-> (rodada 62, PR 107), porque a `main` ainda está na 1.38.0 e a junção 1.55.0 não tinha entrado.
-> Esta rodada é o passe de bastão: diz o que já foi feito, o que falta e como continuar. Atualizada a
-> cada etapa (commits "Retratos (em andamento)").
+> Frente aberta, ainda sem PR. Branch `claude/project-thread-lhakn5`. Começou por cima da 1.53.0
+> (rodada 62) e foi juntada com a `main` 1.63.0 (5cafd710, rodada 70): esta rodada vale por cima da 70.
+> É o passe de bastão: diz o que já foi feito, o que falta e como continuar. Atualizada a cada etapa
+> (commits "Retratos (em andamento)").
 
 **Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
 conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
 próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
-Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto" e "Tirar a cara de máscara e de
+palhaço também... você mesmo tem que olhar e dizer ok, temos variação e parecem humanos".
 
 **Decisões**
 - Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
@@ -18,70 +19,65 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
 - Rosto de quem já existe pode mudar de desenho (como em toda rodada de retrato), mas cada traço novo
   sai de sorteio próprio (`hash([semente, "..."])`) para não embaralhar os antigos. Save não muda
   (os traços são derivados da semente, da etnia, da idade e do `look`).
-- Número da versão e `version/code` só na entrega: acima do maior já entregue (1.53.0 = 84; a junção
-  1.55.0 de outra frente pode ter subido) e `Portraits.VERSION` acima do maior das linhas (28 na 1.53.0).
+- Número: 1.64.0 / versionCode 95 e `Portraits.VERSION` 33 (a 1.63.0 é 94 e 32). Se outra frente
+  entregar antes com 95, subir para o próximo livre na entrega.
+- **Junção com a 1.63.0.** A rodada 70 trouxe do meu commit 16b38779 só o que não dependia da luz nova,
+  porque "inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura". Essa metade
+  escura era a cunha que achei e consertei depois (ver "meia cara escura em cunha" abaixo): o perfil da
+  cabeça e a luz de lado. Na junção ficaram: a luz e o relevo desta frente (`_round_dome`, luz de frente,
+  `FaceShade.lit`, borda e poros na cor iluminada), o relevo de nariz e boca da 1.63.0 com o arco do
+  cupido e o lábio de baixo desta frente por cima, e as passadas `_nose_finish`/`_mouth_finish`,
+  sobrancelha com corpo, `_population_tails`, `_neck_jaw` e os motivos novos de tatuagem da 1.63.0
+  inteiros. Valores que as duas frentes mudaram ficaram com a 1.63.0 (poros, rubor somado, esclera,
+  orelha, pescoço), menos o que a luz nova exige.
 
-**Feito até agora**
+**Feito até agora** (por cima da 1.63.0)
 - `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande), com o mesmo desenho: a luz é
   calculada uma vez por ponto da grade numa malha de vértices compartilhados (`_shared_mesh`); antes
   cada ponto virava quatro vértices e a cobertura da barba era recalculada em todos.
 - Olhos esculpidos no relevo da luz (`FaceShade._eye_relief`, com a abertura real do olho que o
   `PortraitView._eyes` guarda em `_eye_up_u`/`_eye_lo_u`): órbita funda embaixo do arco da
-  sobrancelha (mais no canto de dentro), pálpebra de cima estufada sobre o globo até a dobra, vinco
-  da dobra, pálpebra encapuzada descendo sobre a dobra, pálpebra única sem dobra e mais cheia, prega
-  do canto de dentro (epicanto), borda da pálpebra de baixo e sulco da olheira. Antes era um buraco
-  liso com uma bola no meio.
+  sobrancelha, pálpebra de cima estufada sobre o globo até a dobra, vinco da dobra, pálpebra
+  encapuzada, pálpebra única sem dobra e mais cheia, epicanto, borda da pálpebra de baixo e olheira.
 - Nariz e boca no relevo: ponta do nariz como volume próprio, vinco em volta da asa, dorso de topo
   mais largo; borda do lábio de cima no desenho do arco do cupido (com a quina que pega luz),
-  tubérculo, lábio de baixo que cai rápido na borda de baixo, colunas do filtro até os picos do arco.
-- **"Cara de máscara"** (pedido da dona: "Tirar a cara de máscara e de palhaço também"), com medição
-  de cor e luz na folha por população (rosto × orelha × pescoço × peito):
-  - a revelação de foto (`assets/portrait/photo_grade.gdshader`) realçava os contornos fortes e fazia
-    um fio claro em volta do rosto, do cabelo e dos ombros: agora o microcontraste só pega textura
-    fina e a média local é pesada pelo alfa;
-  - a linha escura de contorno do `FaceShade` saiu; a borda do rosto é refeita depois da luz, na cor
-    já iluminada (`FaceShade.lit`), e a luz de fora do contorno copia a de dentro (a borda
-    interpolava com o "fora" claro);
-  - poros e granulado por cima da luz agora na cor iluminada (antes clareavam as sombras em
-    pontinhos: pele de lixa só no rosto) e mais leves;
-  - piso da luz 0,34, sombra projetada 0,7 e relevo × 1,3 (o perfil e a direção da luz foram
-    refeitos depois, ver "meia cara escura em cunha" abaixo); orelha mais baixa e
-    escurecendo junto da cabeça; pescoço mais baixo que a frente do rosto, com a sombra do queixo
-    mais larga; o tom do rosto voltou para o do pescoço e do peito (o puxão amarelado de 1.53 ficou
-    forte com a luz nova).
-- **"Cara de palhaço"**: lábio dos homens menos vermelho e com menos brilho, marcas de acne macias e no
-  tom da pele (eram pontos vermelhos vivos), rubor de bochecha e nariz mais leve neles, branco do
-  olho mais baixo, linha dos cílios mais fina, dobra da pálpebra desenhada mais leve (o relevo já faz),
-  sobrancelha com miolo mais leve e borda macia (barra preta de tinta) e misturada à pele.
-- Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`),
-  com lutadores gerados de todas as nações do MMA. Serve para comparar antes e depois e para ver se
-  cada população parece com gente de lá.
+  tubérculo, lábio de baixo que afina para os cantos, colunas do filtro até os picos do arco.
 - **Meia cara escura em cunha** (achada olhando a luz isolada, `FaceShade.debug = 1`): o perfil da
   cabeça virava cada linha a partir da largura dela, e no queixo, que afina, as curvas de mesma
   altura desciam em V; com a luz de lado, a bochecha do lado da sombra apagava inteira numa cunha do
   nariz até a mandíbula. Agora a altura sai da distância até o contorno (`_round_dome`, faixa de
   borda `DOME_R` = 0,6: frente larga e lisa, sem vinco no meio) e a luz principal é mais de frente
-  (−0,2; −0,5; 0,84), com base 0,3, principal 0,9, enrolamento 0,3 e queda lateral 0,25. Os ganchos
-  de teste (`FaceShade.tune`/`tv()`) saíram; os valores estão fixos no código.
-- Nariz e boca sem contorno a traço quando a luz por relevo está ligada (`_ml`): narina sem o
-  contorno do furo e mais leve, vinco da asa largo e leve, linha do lado do nariz mais fraca, borda
-  do lábio de cima quase só na cor, sem contorno no lábio de baixo, que some na pele antes da borda
-  (era uma lente colada), linha da boca mais leve no meio e firme nos cantos, friso claro do lábio de
-  cima mais fraco no relevo. Tatuagem de peito com letreiro gótico mais rara (parecia código de barras).
+  (−0,2; −0,5; 0,84), com base 0,3, principal 0,9, enrolamento 0,3 e queda lateral 0,25.
+- **Cara de máscara**: a borda do rosto é refeita depois da luz, na cor já iluminada (`FaceShade.lit`),
+  e a luz de fora do contorno copia a de dentro (a borda interpolava com o "fora" claro); poros e
+  granulado por cima da luz na cor iluminada (antes clareavam as sombras em pontinhos). A revelação
+  de foto sem o fio claro já estava na 1.63.0.
+- **Cara de palhaço**: nariz e boca sem contorno a traço quando a luz por relevo está ligada (`_ml`):
+  narina sem o contorno do furo, vinco da asa largo e leve, borda do lábio de cima quase só na cor,
+  lábio de baixo que some na pele antes da borda; lábio, acne, rubor, esclera, cílios e sobrancelha
+  mais leves (boa parte já entrou na 1.63.0).
+- **Filtro e lábios** (`FaceGen._proportion_guard`, `FaceGen.lip_heights`): o lábio de cima não sobe
+  mais por cima da base do nariz (antes o filtro chegava a −0,03 da altura do rosto em quase todas as
+  populações; agora o mínimo é 0,085, uns 9 mm); desenho e luz usam os mesmos limites de lábio, e nas
+  populações de lábio cheio o teto sobe e encosta macio (antes metade dos rostos africanos tinha o
+  mesmo lábio, o do teto).
+- **Mais variação dentro de cada população** (`FaceGen._variety`, sorteio próprio
+  `hash([semente, "variedade-156"])`): sobrancelha (grossura, distância, arco, inclinação, comprimento,
+  densidade), olho fundo, arco da testa, inclinação e altura do olho, testa, arco do cupido e orelha
+  variam como entre pessoas da mesma origem; olho, nariz, boca, maçã e mandíbula só um pouco além do
+  genoma visual. 18% das pessoas têm traços mais marcados; beleza alta segura um pouco.
+- Tatuagem de asas e de letreiro gótico no peito mais raras (em fileira liam como centopeia e código
+  de barras).
+- Ferramenta `tools/portrait_eth_sheet.gd`: uma linha por população (as 22 etnias do `FaceGen`), com
+  lutadores gerados de todas as nações do MMA.
 
 **Falta (nesta ordem)**
-1. Bustos: pescoço de lutador (largura perto da mandíbula), ombros e tatuagens de peito (o desenho
-   de asas em fileira lê como centopeia).
-2. ~~Fixar a luz~~ (feito). Populações e variação (`FaceGen`): o filtro (nariz até a borda do
-   lábio) chega a ficar negativo em parte dos rostos (medido: mínimo −0,03 da altura do rosto em
-   quase todas as populações) e os lábios cheios batem no teto do desenho (metade dos africanos no
-   teto de cima, 80% no de baixo); mais variação de formato dentro de cada população num sorteio
-   próprio que só aumenta o desvio de cada um (a pessoa continua parecida com ela mesma).
-3. Revisão final olhando as folhas inteiras (homens, mulheres, bustos, miniaturas) até dizer "ok,
-   temos variação e parecem humanos" (pedido da dona: "você mesmo tem que olhar e dizer").
-4. Entrega: versão, `Portraits.VERSION`, esta rodada fechada, imagens em `imagens/<versão>/`,
-   verificações e PR.
-5. Opcional: `_beard_mesh` ainda custa ~150 ms no retrato grande.
+1. Conferir a junção nas folhas (homens, mulheres, bustos, miniaturas): sem faixas, sem metade escura.
+2. Pontos fracos da rodada 70 que cabem aqui: pele com textura de couro de perto, rostos jovens
+   redondos demais.
+3. Revisão final olhando as folhas inteiras até dizer "ok, temos variação e parecem humanos".
+4. Entrega: versão 1.64.0/95, `Portraits.VERSION` 33, esta rodada fechada, imagens em
+   `imagens/1.64.0/`, verificações e PR.
 
 **Como continuar**
 - Folha por população (antes/depois):
@@ -90,8 +86,309 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
 - Rostos grandes de perto: `tools/portrait_hd_sheet.gd` (rodada 62).
 - `FaceShade.debug = 1` desenha só a luz em cinza (bom para ver o relevo).
 - Verificações de sempre (check_scripts com 0 erros, `identity_probe`, `world_sim --weeks=52`,
-  `fight_soak --n=100 --seed=7`).
+  `fight_soak --n=100 --seed=7`) e os passos da Action `verificar-noite-de-luta`.
 
+## Rodada 70 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
+
+**Número e junção.** Esta frente reservou 1.60.0/91, mas a 1.61.0/92 (estilos de luta, branch `igqenv`, PR 114) e a 1.62.0/93 (competições e transmissão, branch `hh0ogd`, PR 116) chegaram antes à pasta do projeto. Como o Android não instala código menor por cima de maior, e para o dono não ter três APKs que se excluem, a entrega saiu como **1.63.0/94** com as três juntas: `fnjukf` = 1.59.0 (`cbowjz` e241ca2b) + esta frente + `igqenv` 4bb7800 + `hh0ogd` 91a6215. O código juntou sozinho (as três threads tinham combinado quem mexia em quê no `fight_stage_2d.gd` e no `rig2d.gd`); conflito só em versão, HANDOFF e `tests/mundo_26sem.txt` (regravado: `bc59171bd9e9f331`). O mundo fora do octógono (1.56.0, branch `s0jsu3`) continua de fora.
+
+
+**Pedido do dono** (10/12, thread "Melhorar bastante o Noite de Luta"): "Ampliar e melhorar ainda mais simulação, animações, luta 2d, bonecos 2d, golpes, contato, realismo das lutas, octógono, movimentação, replays, melhores momentos · Melhor ainda mais os retratos. corrigir cabelos, melhorar o realismo deles, rostos, variações, etnias. cabelos novos, barbas, melhores bustos, mais variações · Melhorar também o desenho do corpo e variar mais entre cada personagem · Melhores tatuagens · Melhores danos, sangue e realismo · Otimizar e corrigir bugs · Melhor geração de lutadores · Melhorar UI e UX". Depois: "Capriche muito mais ok?" e "Corpos de mulheres mais bonitos (alguma apenas, vai na linha dos corpos pq na vida real tem algumas que são muito bonitas, então acontece)". Branch `claude/project-thread-fnjukf`, por cima da 1.59.0 (`cbowjz` e241ca2b, rodada 68).
+
+**Luta 2D** (`scripts/ui/fight2d/fight_stage_2d.gd`)
+- **Melhores momentos antes da decisão.** O melhor lance de cada round fica guardado (`_keep_best`, na virada do round e na decisão) e, quando a luta vai para os juízes, passa um pacote com até três (`_play_reel`): cada um em câmera lenta, com o rótulo "MELHORES MOMENTOS · ROUND N", e o maior deles de novo do outro lado do octógono. Não passa na velocidade rápida, com movimento reduzido nem com a transmissão desligada.
+- **Knockdown com peso** (`KD_HIT`, caso "kd" de `_overlay` e de `_animate`): o corpo cai acelerando, bate na lona, quica e os braços soltam; o som da queda sai no instante da batida.
+- **Chamada fora dos lutadores** (`_draw_caption`): a chamada grande ("KNOCKDOWN!", "ENCAIXOU!") entra embaixo, na lona, some e volta pequena no alto; no meio da tela ela tapava o lance.
+- **Fala do técnico que se lê**: a frase comprida do intervalo quebra em até três linhas (`_wrap_caption`) em letra branca; antes encolhia até caber numa linha (9 pontos no celular) na cor da casa.
+- **Câmera** (`_camera`): acompanha quem caiu perto da grade (antes o caído ficava cortado na borda).
+
+**Danos** (`scripts/ui/fight2d/rig2d.gd`): vergões espalhados no tronco e marca de canela nas costelas conforme o dano no corpo; três vergões na coxa e roxo perto do joelho com o chute baixo; lábio partido e inchado, galo na testa e marca na outra maçã com o rosto machucado. Pelo no peito no boneco (`body_hair`, pelo gene da barba; só homens).
+
+**Tatuagens** (`scripts/generation/ink_art.gd`): seis desenhos novos (adaga, âncora, cobra, sol, geométrica, teia), com peso por região do corpo em `MOTIF_W`. Folha: `tools/ink_motifs_sheet.gd`.
+
+**Retratos** (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`, `photo_grade.gdshader`; `Portraits.VERSION` 32)
+- Nariz e boca ganham uma passada depois da luz (`_nose_finish`, `_mouth_finish`): narinas, asa, dorso, ponta, tom e linha dos lábios. Antes a luz esculpida lavava o desenho e sobrava um rosto liso.
+- Sobrancelha com corpo (mais grossa nos homens, cor que acompanha a pele, loiro que não some), olho um pouco maior, esclera menos branca em pele escura.
+- Rosto de adulto: limites de proporção em `_population_tails` (olho pequeno demais, queixo curto, sobrancelhas afastadas), mandíbula e bochecha menos cheias.
+- **Fim da cabeça-coluna**: o pescoço dos homens agora cabe dentro da mandíbula desenhada (`_neck_jaw`, teto de `_neck_cap` em 1,06) e a parte de baixo do rosto não passa das maçãs (`_hw`). Antes o pescoço chegava a 16% mais largo que a mandíbula.
+- Busto com ombro de atleta e peitoral, franja lateral mais larga, faixa de cabelo fina.
+- **Do commit 16b38779 da branch `lhakn5`** ("sem cara de máscara e de palhaço", que ficou fora da 1.59.0 porque inteiro por cima da 1.58.0 dava faixas no rosto e metade clara, metade escura), entrou o que não depende da luz nova dele: a revelação de foto sem o fio claro em volta do rosto e dos ombros (`photo_grade.gdshader`, média pesada pelo alfa e realce só da textura fina), pescoço mais baixo que o rosto e sombra do queixo mais macia, orelha mais baixa junto da cabeça, marcas de pele no tom da pele, branco do olho e cílios mais discretos, dobra da pálpebra mais leve, sobrancelha menos preta e lábio dos homens menos rosado (0,3 na base e 0,14 na passada depois da luz). Ficaram de fora as mudanças do `face_shade.gd` (cabeça mais redonda na luz, `FaceShade.lit`, borda do rosto refeita na cor iluminada, poros na cor iluminada) e o ajuste de tom do rosto que depende delas. `Portraits.VERSION` 32.
+
+**Corpos**: algumas lutadoras nascem esculturais (`_apply_glam`, sorteio próprio `hash([seed, "escultural"])`: 13%, ou 34% com beleza alta; cintura, quadril e busto dentro da linha do projeto, atleta adulta de top e short). O editor de visual continua mandando.
+
+**Geração** (`fighter_generator.gd`, `trajetoria.gd`)
+- **Bug**: o invicto que ganhava uma derrota no começo da carreira ficava com a série maior que as vitórias ("15-1 com 16 seguidas"). A série agora começa depois dessa derrota.
+- **Prodígio só com talento**: o peso do caminho "prodígio" segue o nível e o teto (antes saía veterano de 32 anos e cartel 4-8 como prodígio). Save antigo sem caminho continua com o mesmo texto (`by_talent` falso em `Trajetoria.of`).
+- **Mais apelidos**, como no UFC: 78% no top 15 (era 61%), 64% do 16º ao 50º (era 38%), 51% no resto (era 28%). A cultura continua pesando (`nick_rate`).
+- Isso muda o mundo gerado: `tests/mundo_26sem.txt` regravado (com a 1.61.0 junto: `bc59171bd9e9f331`).
+
+**Achado para o passe final de otimização e correção** (não consertado aqui): o caixa do presidente no `decade_gate` depende muito da semente. Nesta versão a semente 2027 fecha o ano 10 com -US$ 20,9 milhões (portão reprova) e a semente 7 passa (US$ 4,3 milhões). Na 1.59.0, sem nenhuma mudança minha, é o contrário: a 2027 passa (US$ 66,6 milhões) e a semente 7 fica negativa no ano 8 (-US$ 12,4 milhões). O presidente da sonda só marca as lutas de cinturão e só cobre a liga rival com caixa de sobra, então o problema é do equilíbrio (receita da organização contra a liga rival quando ela passa de 55 de prestígio e leva as estrelas), não da sonda nem da geração. O portão do empresário passa (US$ 4,6 milhões, reputação 100).
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui com as três frentes juntas)
+- `check_scripts`: 356 scripts, 0 erros.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3%).
+- `feet_scan`: 21.552 quadros, 0 ruins. `fight_consistency`: 144 pares idênticos.
+- `world_sim --weeks=52` como empresário e como presidente: sem erro.
+- Saves da 1.23.1 e da 1.38.0, nos dois papéis: abrem.
+- Espaços de carreira, cenários e plano: passam.
+- **Troca de papel** (`swap_test`): passava em cada branch sozinha e falhou na junção porque, neste mundo, um dos três livres de maior nível que o teste contrata tem 36 anos e se aposentou nas dez semanas do teste (`RoleSwap.formed` só segue quem está na ativa). A conta do teste agora deixa o aposentado de fora; o jogo não mudou. Passa.
+- **Liga rival** (`rival_test`): falhava na junção (3 noites da rival com lutas em 26 semanas; o teste pede 4, e só cabem 4 noites nessa janela). Causa no jogo, em `Rival.book`: com elenco pequeno, a primeira noite levava todo mundo que podia lutar (7 lutas com 16 contratados) e a noite do mês seguinte fechava sem luta nenhuma, porque todos estavam descansando. Agora cada noite leva um quarto do elenco em lutas (no mínimo três, até o card cheio). As quatro noites têm lutas e o teste passa (27 de 27).
+- Impressão do mundo: igual à referência nova (`bc59171bd9e9f331`).
+- `gen_probe` (antes da junção): top 15 com 31,8 anos, 21 lutas, 80% de vitórias; alturas, envergaduras e métodos por categoria como na 1.59.0.
+- `decade_gate` com tudo junto: empresário passa. Presidente (semente 2027, a da Action): antes da correção da liga rival reprovava por 0,1 ponto na queda do nível do top 5 (83,8 para 80,7; a régua é 3) com caixa de US$ 60 milhões; depois dela passa (top 5 em 82,9, caixa de US$ 19,8 milhões, a rival com 59 de prestígio levou 7 e a liga segurou 14). Com a semente 7 o presidente continua fechando no vermelho (-US$ 18 milhões), como já acontecia na 1.59.0: a rival que faz noite todo mês cresce mais, e o caixa do presidente contra ela segue sendo o ponto a equilibrar no passe final.
+- Jogo de verdade (`design_shots`, 23 telas, uma luta até o fim): sem erro de script. As ferramentas que carregam o `FightStage2D` sem os autoloads (`fight_strip`) mostram "Nonexistent function 'title_font'" dos gráficos de TV da 1.62.0; é do carregamento da ferramenta, não do jogo.
+- Quadro da luta (`broadcast_perf_runner`, 390x844, llvmpipe, antes da junção): 52,7 ms e 187 chamadas de desenho, igual à 1.59.0 (54,6 ms, 193).
+- Montagem do retrato (220 lógicos, llvmpipe): 830 ms, contra 772 ms antes das passadas de nariz e boca; fica no cache em disco.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.63.0 e código 94 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.63.0.apk`. Imagens em `imagens/1.63.0/`.
+- Não testado em celular de verdade.
+
+**Como continuar.** Partir desta branch (`fnjukf`), que é a mais completa. Próxima versão com `version/code` 95 ou mais e `Portraits.VERSION` 33 ou mais se o retrato mudar. Pontos fracos que ficaram nos retratos: dreads e tranças ainda saem como fitas retas, a pele tem textura de couro de perto, algumas barbas ficam pontilhadas, e alguns rostos jovens ainda são redondos demais. O botão para rever os melhores momentos na tela de resultado não foi feito (o anúncio do vencedor é da thread das competições). Texto novo só em português ("MELHORES MOMENTOS").
+## Rodada 69 de 10/12/2026 — Noite de Luta 1.62.0 (versionCode 93): identidade de cada competição, transmissão de toda liga e o que faltava do UFC
+
+**Pedido do dono** (10/12): "Identidade visual mais caprichada para todas competições e mais capricho nas competições fora o UFC... adicione mais coisas que o.ufc tem e ainda não colocamos também!" e "E tornar o fight day experiente e toda a transmissão do UFC ainda mais parecido com a vida real". Branch `claude/project-thread-hh0ogd`, feita sobre a `cbowjz` 1.59.0 (e241ca2b). 1.60.0/91 é da frente "Melhorar bastante o Noite de Luta" (branch fnjukf) e a 1.61.0/92 já estava na pasta do projeto, de outra frente; ao juntar, numerar acima de 93. Não mexe em motor, `rig2d`, câmera, cortes, `_draw_caption`, knockdown, sangue nem nos melhores momentos (combinado com a fnjukf). Não testado em celular de verdade.
+
+**Pacote de identidade de cada competição** (`OrgLook`, `scripts/ui/brand/org_look.gd`). Para toda organização: destaque, painel escuro dos gráficos de TV (tingido com a cor da casa), filete, corte das placas (`inclinada`, `reta`, `chanfro`, `ponta`), textura de fundo (`riscos`, `grade`, `raios`, `colmeia`, `ondas`, `estrelas`, `losangos`, `listras`, `pontos`, desenhadas em `draw_pattern`), letra dos títulos (`title_font`), canal que transmite (Imperium TV, Condor Play, Frontier+, Lotus Live, Savanna Sports, Cross TV, Contender Live, LGC TV; promoções: "<sigla> TV") e cinturão (couro, metal, pedra e formato da placa do meio). Circuitos, Contender, topo e liga rival têm ficha escrita à mão em `CURATED`; as promoções e séries saem da marca delas (`PromoMarks`: forma da marca vira corte, símbolo vira textura). `OrgLook.mark(look, px, mono)` dá a marca de qualquer casa como textura. `OrgLook.top(w)` é o pacote do topo (UFC, LGC ou a liga do presidente). As ligas VFL e Zenith da frente do mundo fora do octógono entram como "reg" e pegam o pacote pela ficha delas em `promo_marks`.
+
+**Transmissão de toda liga** (`FightStage2D`): antes só o UFC licenciado tinha placar, ficha técnica e placas da casa; as promoções regionais escreviam a sigla na lona. Agora (`_look`, `_brand`, `_brand_w`, `_tv_mark()`): placar de baixo, marca d'água, placas de apresentação, ficha técnica e placa do round da ring girl com a marca e as cores da casa em toda noite; a marca da promoção pintada no meio da lona, na faixa escura, na lona da frente, no painel do meio da saia e no topo dos postes.
+
+**Gráficos de TV novos** (`TvGfx`, `scripts/ui/fight2d/tv_graphics.gd`, chamados em `_draw_plates`):
+- Faixa da luta na apresentação (`bumper`, `bout_info`, entre as placas e a ficha técnica): evento, lugar no card, categoria, "DISPUTA DE CINTURÃO", rounds e canal.
+- Números do round no intervalo (`round_stats`, depois da ring girl, `STATS_S` = 4,6 s; as placas de canto vêm depois): golpes significativos, precisão, cabeça/corpo/pernas, quedas e knockdowns com barras na cor de cada canto. `_stat` agora conta também tentativas (`a`), knockdowns (`kd`) e alvos (`h`, `c`, `p`) pelos lances.
+- Cartões dos juízes na decisão (`scorecards`, um juiz por vez antes do anúncio) e resultado oficial (`result`: vencedor, como acabou, round e tempo, e "NOVO CAMPEÃO"). A tela da luta preenche `result_info` em `_announce`.
+
+**Cartaz da noite** (`EventPoster`): destaque, letra e textura da casa, marca grande apagada no fundo para toda liga, filete de baixo na cor da casa, "Ao vivo: <canal>", contagem regressiva em blocos ("FALTAM 1 SEMANA 5 DIAS", "É AMANHÃ", "É HOJE") e o cinturão desenhado (`BeltArt`) nas lutas que valem cinturão.
+
+**Cinturões desenhados** (`BeltArt`, `scripts/ui/brand/belt_art.gd`): couro com costura, placas laterais com pedra, placa do meio no formato da casa com a marca gravada. Tela de cinturões: o cinturão do topo em cada categoria (prata apagada quando vago) e o de cada circuito ao lado do campeão continental.
+
+**Página de cada competição** (tela nova `competicao`, `scripts/ui/screens/competition_screen.gd`). Sem parâmetro é o diretório "Organizações do mundo" (topo, Contender, circuitos e as promoções agrupadas por continente, com a marca de cada uma); com `series` (o nome sem número) mostra a faixa da casa (`OrgHero`: marca, textura, lema, desde e sede), ficha (palco, regras, pesagem, pontuação, transmissão, noites no calendário), cinturão e campeões, "Quem manda na casa" (mais vitórias ali, contando as lutas de antes do jogo dos lutadores do país ou do continente), "Daqui para o UFC" (quem passou por ali e está no elenco de cima), próximas e últimas noites. Entradas: botão "Página da organização" na noite e "Organizações do mundo" na tela de cinturões. `Promotions.profile_of(w, ident)` dá a ficha sem precisar de uma noite.
+
+**Do site do UFC que faltava**: golpes certos por alvo na página do atleta (`CareerStats.targets`, chaves novas `zh`, `zb`, `zl` em `f.stats`, somadas em `on_bout`; o que é de antes do jogo é repartido pelo jeito de lutar, sem sorteio; `AthleteKit.TargetFigure` pinta o boneco), contagem regressiva no cartaz, cartões dos juízes e resultado oficial na tela da transmissão.
+
+**Ferramentas**: `tools/v161_tv_shots_runner.gd` (transmissão de seis casas, `--only=ufc,imp,lotus,amazonia,tenka,curitiba`, palco 600x640) e `tools/v161_shots_runner.gd` (cartazes, cinturões, diretório, páginas e golpes por alvo). Imagens em `imagens/1.62.0/`.
+
+**Falta**: cordas do ringue na cor da casa; textos novos só em português; a página das ligas VFL e Zenith depois que a frente do mundo fora do octógono entrar.
+## Rodada 69 de 10/12/2026 — Noite de Luta 1.61.0 (versionCode 92): estilos de luta, golpes e movimentação de cada escola
+
+**Pedido do dono** (10/12): "Abrir uma frente apenas para aperfeiçoar movimentações, movimentos, golpes, estilos de luta, reprodução dos estilos. golpes de cada estilo, como luta e se comporta cada estilo" e depois "Melhorar, ampliar e caprichar". Branch `claude/project-thread-igqenv`, a partir da 1.59.0 (cbowjz e241ca2). A 1.60.0/91 é da frente "Melhorar bastante o Noite de Luta" (branch fnjukf), que mexe em câmera, sangue, replay e retratos; a divisão combinada foi: esta frente fica com `styles.json`/`styles.gd`, a escolha de golpes e o comportamento por estilo no `fight_engine.gd`, as guardas do `rig2d.gd` e, no `fight_stage_2d.gd`, só golpes, guarda, estudo e deslocamento.
+
+**Como medir**: `tools/style_dna_probe.gd` (novo). Cada arte de base luta N vezes contra lutadores do mundo e a sonda mostra a mistura de golpes, o alvo, o tempo em pé/clinch/chão, quedas e finalizações por 15 minutos, golpes dentro de combinações da escola, contragolpes, giros e como vence; `DNA` lista as marcas que cada arte tem de mostrar (o boxeador quase não chuta, o taekwondista luta com as pernas, o wrestler derruba, o jiu-jiteiro finaliza). Antes: 46 de 54 marcas. Depois: 53 ou 54 de 54 (a do caratê oscila com a semente). O que estava errado: caratê, taekwondo e capoeira tinham jab e direto como golpes mais usados; o kenpo não soltava backfist; a capoeira quase não girava (4% dos golpes, agora perto de 20%).
+
+**Motor** (`fight_engine.gd`):
+- **Combinações de academia** (`styles.json › bases › combos`, lidas por `Styles.profile`, a segunda arte entra com metade do peso): `_school_combo` escolhe (mais para quem tem QI de luta e plano de combinações), `_exchange` solta os golpes na ordem (`golpe@body` manda no corpo), o último golpe ganha abertura (a combinação existe para ele entrar) e `_school_after` emenda o que a escola emenda: `shot` (o wrestler troca de nível depois do jab ou do overhand), `clinch` (greco, judô, sumô, laamb amarram). Quem caça um adversário balançado não faz sequência de academia. O lance leva `ci` (posição na combinação) e `sc` (é da escola).
+- **Defesas que contam**: a defesa da escola agora é decidida com e sem animação. Canela que apara (`check`: muay thai, holandês, kyokushin) machuca a perna de quem chutou; a esquiva do boxeador (`slip`) abre o contragolpe de gancho ou direto; quem entra e sai (`blitz`) leva menos contragolpe e é mais difícil de derrubar de longe.
+- **Teep de parada** (`_teep_stop`, marca nova `teep`): quem tem o chute frontal da escola para a entrada de quem pressiona.
+- **Pressão**: holandês, kyokushin, wrestler e greco cortam o octógono mesmo sem plano agressivo.
+- **Três golpes novos**: `chute_gancho` (ura mawashi/huryeo chagi/gancho da capoeira), `cotovelada_descendente` (sok tong) e `palmada` (tsuppari do sumô, empurra o outro para a grade). Entraram em `STRIKES`, `POOL`, nomes, narração, `Signature`, `Persona.FLASHY` e no palco (`STRIKE`, `MOVES`, `CONTACT`, `KICKS`, `LEG_FREE`).
+- Repertório: caratê, taekwondo e capoeira chutam e giram mais, o holandês bate mais com as mãos, o tailandês chuta mais.
+- Equilíbrio conferido: `fight_soak` com KO+TKO em 31,7% e 32,2% (antes 34,2% e 32,3% nas mesmas sementes), `plan_read_probe` no mesmo desenho, portão de dez anos passou nos dois papéis. `tests/mundo_26sem.txt` regravado (o resultado das lutas mudou de propósito); sequencial e paralelo iguais.
+
+**Palco 2D**:
+- **Estudo por escola** (`_study`): havia dois ramos `"estudo"` no mesmo `match` e o segundo nunca rodava. Agora cada escola tem a sua movimentação entre os ataques: o karateca entra e sai num pulo, o taekwondista levanta a perna da frente, o boxeador mergulha, finta de ombro e faz pivô, o tailandês levanta o joelho e mede com a mão longa, o holandês anda para dentro, o capoeirista desce na ginga, o lutador de agarre troca de nível, o judoca procura a pegada.
+- **Técnica da escola no golpe** (`_school_touch`, só no que não bate, para o contato não sair do lugar): reto do boxeador com a cabeça fora da linha, chute tailandês com o braço do chute descendo e a outra mão cobrindo, teep com o tronco deitado, sumotori empurrando com o corpo, overhand mergulhado de quem vem do agarre.
+- **Combinação emendada**: golpe com `ci > 0` dura menos e sai da pose do anterior.
+- **Guardas** (`Rig2D.GUARDS`): wrestling mais baixo e de mãos baixas, greco em pé de cotovelos fechados, judô ereto com a mão da frente na gola, sambo com a mão de trás no queixo, sumô bem baixo. `tools/guard_sheet.gd` (novo) desenha as 16 lado a lado.
+- `fight_strip.gd` ganhou os casos `estudo`, `combo`, `chutes` e `golpes6`.
+
+**Não feito / próximos passos**: os bonecos ainda ficam perto demais na hora do chute (`HIT_GAP`, da frente da câmera); rasteira como queda própria da capoeira e do caratê; o perfil do lutador não mostra as combinações da casa; texto novo só em português. Nada foi testado num celular de verdade.
+
+## Rodada 68 de 10/12/2026 — Noite de Luta 1.59.0 (versionCode 90): o APK com tudo junto
+
+**Pedido do dono** (10/12): "Manda o apk com tudo ali já". O coordenador pediu um APK só, por cima da 1.55.0 (PR 109), com os sons da 1.57.0 (PR 112) e os retratos da 1.58.0 (PR 113), e o mundo fora do octógono (1.56.0/87, rodada 65) só se estivesse pronto. Branch `claude/project-thread-cbowjz`, PR 98 para a `main` (o único PR desta versão; ele contém e substitui os PRs 109, 112 e 113, que ficaram abertos). Não testado em celular de verdade, e ninguém ouviu os sons da 1.57.0.
+
+**O que entrou** (cabeças das branches no momento da junção):
+- 1.55.0/86, branch `claude/project-thread-7sabq1` (24dd0fc6): todas as frentes até a 1.54.0 mais a 1.39.0 (base segura, três espaços de carreira, cenários, troca de papel, liga rival do presidente). Rodada 64.
+- 1.57.0/88, branch `claude/project-thread-7ch5up` (18de3ab0): sons de MMA, torcida, música original, queda do nocaute com peso e árbitro que se ajoelha. Rodada 67.
+- 1.58.0/89, branch `claude/project-thread-5zv32w` (f2f652e3): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos. `Portraits.VERSION` 30. Rodada 66.
+
+**O que ficou de fora:** o mundo fora do octógono (branch `claude/project-thread-s0jsu3`, 2e6e6d49, rodada 65: ligas rivais, dinheiro do atleta, redes sociais, polêmicas). A rodada 65 ainda diz "em andamento" e lista passos que faltam (gen_probe e decade_gate de novo, regravar `tests/mundo_26sem.txt`, save da 1.55.0, contagem de toques, comissão do patrocínio), e a branch não tem execução de CI. Quando ela terminar, juntar a `cbowjz` (ou a `main`, se o PR 98 já tiver entrado) nela e numerar acima de 90.
+
+**Consertos da junção:**
+- A 1.57.0 tinha subido o `docs/HANDOFF.md` com marcas de conflito (`<<<<<<<`, `=======`, `>>>>>>>`) no topo. Aqui o arquivo foi refeito na ordem: rodada 68, 67, 66, 64 e as antigas, sem marcas. As rodadas 64 a 1 são as mesmas das duas branches (comparadas linha a linha).
+- `project.godot` e `export_presets.cfg`: 1.59.0, código 90.
+- Workflow do APK desta branch: `.github/workflows/apk-noite-de-luta-1.59.0.yml` (sai com chave de debug; o APK do dono é o da pasta do projeto, com a chave de teste de sempre). Os workflows antigos da `cbowjz` (1.32.0, 1.33.0, 1.36.0, 1.43.0, 1.47.0) falham de propósito em cada push porque procuram a própria versão.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui; o `decade_gate` fica com a CI, porque a junção não mexe em mundo, mercado, evolução nem motor):
+- `check_scripts`: 348 scripts, 0 erros.
+- `feet_scan`: 21.552 quadros, 0 ruins.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro.
+- Saves da 1.23.1 e da 1.38.0, nos dois papéis: abrem.
+- Espaços de carreira, cenários, plano, troca de papel e liga rival: passam.
+- Contagem de toques: 12 toques em 6 caminhos, 0 falhas.
+- Impressão do mundo (26 semanas, semente 2027): igual à referência (`43b61764ecc0c0dd`), e as lutas em paralelo dão o mesmo mundo.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.59.0 e código 90 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.59.0.apk`.
+
+**Como continuar.** Próxima versão com `version/code` 91 ou mais (acima do maior APK em `/mnt/project-files/noite-de-luta`) e `Portraits.VERSION` 31 ou mais se o retrato mudar. Partir da `cbowjz` enquanto o PR 98 não entrar na `main`; depois, da `main`.
+
+## Rodada 67 de 10/12/2026 — Noite de Luta 1.57.0 (versionCode 88; começou como 1.56.0/87 na branch lu0b78): sons de luta de verdade, música de jogo de MMA, nocaute e árbitro, estilos e sexo
+
+**Pedido da dona** (thread "Deixar as lutas mais realistas", continuação da frente do PR 108): "Melhorar ainda mais as lutas, animações, os pés, jogo no chão, clinch, ground and pound, socos, chutes, contato, sons"; "Musicas e toques mais próximos de um jogo de MMA"; "Melhorar as quedas de nocautes"; "Corpos mais realistas na luta"; "Animações mais realistas e próximas de cada estilo e sexo do lutador"; depois "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA, ok? e dps que tudo terminar, otimizar e corrigir bugs"; "Melhorar o grafico do arbitro tbm e nocaute tem que ser mais realista tbm"; "Siga, mas deixe handoff pronto". Branch `claude/project-thread-lu0b78`, feito sobre o PR 108 (1.52.0, branch `claude/project-thread-izdnr3`); quando a 1.55.0 (que junta todos os PRs) entrar na `main`, juntar a `main` aqui. Número 1.56.0/87 escolhido por esta frente (1.53.0 = 84, 1.54.0 = 85, 1.55.0 deve ser 86): confirmar com o coordenador ao juntar. Workflow do APK: `.github/workflows/apk-noite-de-luta-1.56.0.yml`. Não mexe em retratos, `HairShape`, `FaceGen`, `portrait_view`, `face_shade` nem `scripts/ui/brand` (outra frente cuida de retratos e bustos). Não testado em celular de verdade, e **ninguém ouviu os sons e as músicas**: foram ajustados pelo espectro, pela duração e pela sonoridade (LUFS).
+
+### Feito até aqui
+
+**Sons da luta** (`tools/gera_sons_mma.py`, base de síntese em `tools/som_base.py`; saída em `assets/audio/luta/`). Tudo por conta, sem amostra de terceiros. Cada golpe é estalo de contato + tapa (luva ou canela na pele) + "corpo" de 250 a 900 Hz (o que soa carne, não bumbo) + "tum" saturado (para aparecer no alto-falante do celular) + estalo de osso quando cabe; o espectro de cada família é acertado por `match_bands` (fração de energia em <250 / 250-1k / 1k-4k / >4k Hz). Variações (o jogo sorteia sem repetir a última e muda a altura ±5%): `golpe_jab_1..5`, `golpe_forte_1..5` (direto, cruzado, gancho, overhand, uppercut ou dano > 0,55), `golpe_corpo_1..4`, `chute_perna_1..5` (o "PÁ" mais alto), `chute_corpo_1..4`, `chute_cabeca_1..3`, `joelhada_1..3`, `cotovelada_1..3`, `gnp_1..4` (soco por cima com a lona respondendo), `defesa_luva_1..4`, `defesa_canela_1..3`, `vento_1..3` (golpe grande que erra), `sopro_m_1..6` e `sopro_f_1..6` ("tss", "shh", "hff", "hup" de quem bate; a lutadora tem o fio de voz mais agudo), `queda_lona_1..3`, `queda_arremesso_1..2`, `queda_ko_1..2` (corpo mole: costas, cabeça que quica, braços), `grade_1..3` (tela de arame chacoalhando), `passo_1..4`, `bate` (três batidas de quem desiste), `sino_round` (3 batidas), `sino_fim` (4), `batida_10s` (madeira dos 10 segundos).
+
+**Torcida** (mesmo script, `--so=torcida`, ~90 s para gerar): vozes com formantes (cada pessoa com altura, vogais e ritmo próprios), ruído de fundo com cara de fala, assobios e palmas, tudo num salão de 2 s de reverberação. Laços de 32 s sem emenda: `torcida_calma` e `torcida_viva`. Reações: `torcida_uuuh_1..3`, `torcida_grito_1..2`, `torcida_explode` (nocaute), `aplauso`, `vaia`.
+
+**Interface** (`--so=ui`, em `assets/audio/efeitos/`): `click` (toque de luva), `tab`/`back` (chicote de ar + toque), `toggle_on/off` (madeira), `notify`, `notify_good`, `notify_bad` (sino pequeno do ringue), `sign` (caneta, carimbo e sino), `gongo` (abertura do app, uma batida do sino do round). Saíram `applause.ogg` e `boo.ogg` (sem licença registrada; o nome antigo agora toca `aplauso`/`vaia` por `AudioManager.ALIASES`) e os sons de luta antigos (`soco`, `soco_forte`, `chute`, `bloqueio`, `queda`). `tools/gera_sons.py` grava só `week`, `score`, `cash`, `mail` e `sheet`.
+
+**Música** (`tools/gera_musica.py`, saída em `assets/audio/musica/`, OGG): `tema` (140 BPM, mi menor, trap pesado com guitarra distorcida de Karplus-Strong, 808, metais graves; introdução de 4 compassos e laço do compasso 5 ao fim), `noite` (150 BPM, ré menor, rock de arena com galope) e `entrada` (120 BPM, taikos e metais, toca na apresentação da luta). Vinhetas novas no lugar das antigas sem licença: `win`, `lose`, `title`, `achievement` (em `efeitos/`). O laço de cada faixa volta em `AudioManager.LOOP_AT`; a emenda foi medida (salto no ponto de volta bem abaixo do salto normal entre amostras da própria música).
+
+**AudioManager** (`scripts/autoload/audio_manager.gd`, reescrito). Barramentos `SFX`, `Torcida` e `Musica` (os dois primeiros seguem o volume de efeitos), limitador no Master. `play(nome, db, pitch_var)` sorteia a variação (`nome_1`, `nome_2`... em `luta/` ou `efeitos/`). Torcida: `crowd_start(tamanho)`, `crowd(nível 0-1)` (sobe depressa, desce devagar; a calma fica por baixo e a viva entra com a empolgação), `react("uuuh"|"grito"|"explode"|"aplauso"|"vaia")`, `crowd_stop()`. Música: `music(faixa)` com cruzamento; `screen_changed` (chamado pelo `UIManager` em toda troca de tela) põe `tema` nos menus, `noite` em `gala`/`night`/`event`/`org_event` e nada na luta (lá é a torcida). `Sfx` ganhou os atalhos (`crowd_start`, `crowd`, `react`, `music`, `apply_volumes`). **Opções**: "Música" (liga/desliga) e "Volume da música" (`AppSettings.music`, `music_volume`, padrão ligado e 60; arquivo `user://settings.cfg`, seção audio, com valor padrão para quem já tinha o arquivo).
+
+**Ligação na luta** (`FightStage2D`): `_sound(nome, db, canal, intervalo, variação)` com limite por canal (`_snd_ch`: o sopro não apaga o golpe), fila do que toca depois (`_sound_later`, `_snd_q`), sorteio próprio do som (`_snd_rng`, nunca o `_rng` do palco). `_hit_sound` escolhe o som pelo golpe, alvo e dano e chama o "uuuh" da torcida no golpe grande; `_breath_sound` solta o sopro na extensão do golpe (75%/85% dos golpes, mais alto cansado); bloqueio toca luva ou canela (canela só no chute checado); erro de golpe grande toca o vento; queda na lona e arremesso (+ grade se estiver encostado); grade quando o golpe forte entra na grade; knockdown: grito da torcida e o corpo na lona 0,42 s depois; nocaute: explosão e o corpo na lona; finalização: explosão e as batidas; sino de 3 batidas no começo do round e de 4 no fim (com aplauso); locutor: grito da torcida no "É NOITE DE LUTA!" e aplauso em cada nome; música `entrada` na apresentação, que some no sino do round 1 (e no "Pular"). Passos: `Rig2D.steps_landed` conta os passos que pousam; o palco toca um arrasto baixinho em parte deles. Torcida segue `_hype` (`_tick_sound`). **Tela da luta** (`fight_screen.gd`): liga a torcida pelo porte da noite (`FightStage2D.production_for`: 0,55 / 0,9 / 1,12), batida de madeira aos 10 s de cada round (`_clap_done`), e na vista em texto (palco escondido) toca ela mesma o sino, o grito do knockdown e a explosão do fim.
+
+### Continuação nesta rodada (branch `claude/project-thread-7ch5up`, sobre a 1.55.0 da 7sabq1)
+
+- **Juntado na 1.55.0** (PR 109): o único conflito foi o número da versão. Número final 1.57.0/88, combinado com o coordenador (mundo fora do octógono = 1.56.0/87, retratos = 1.58.0/89). Workflow renomeado para `.github/workflows/apk-noite-de-luta-1.57.0.yml`. `Sfx.play("coins")` (tela de negócios) nunca teve arquivo: agora é alias de `cash` em `AudioManager.ALIASES`.
+- **Queda do nocaute com peso** (`FightStage2D._ko_fall`, `_fall_impact`, `_fall_bounce`): no lance "fim" de KO/TKO (menos o em pé coberto, `_ko_kind` 4) quem caiu sai da mola e segue uma queda por tempo: joelhos cedem e a guarda cai (`buckle`), o tronco tomba com giro acelerado (u²), bate, o corpo repica, a cabeça quica duas vezes e os braços soltos chegam por último. O apagão duro (3) cai como árvore e trava o braço de perto no ar (esgrima) já na queda; de cara (1) dobra antes; desaba (2) senta no 0,36 s e deita depois; costela/perna (5, 6) só desce. O corpo gira sobre os pés (`_feet_x`, `_fall_ax`, 60% de compensação: o quadril vai para trás em vez de os pés escorregarem para a frente) e fica deitado onde caiu (`_fall_x` vai para a pose do chão em `_celebrate`). O som `queda_ko` sai no instante do impacto (`_end_t >= _fall_impact()`), não mais por tempo fixo, com um tremor pequeno da câmera.
+- **Árbitro parando a luta** (`FightStage2D._ref_stop`): antes ele entrava com os braços balançando 35° a 14 Hz (parecia voar). Agora entra com passo e tronco à frente, fica entre os dois com a mão de perto no peito de quem venceu, e aos 0,95 s de `_end_t` vira para quem caiu e ajoelha ao lado do peito dele (posição pelas juntas de verdade de quem caiu, não pelo `px`), a mão em cima dele. No TKO em pé, abraça quem não responde. Depois do replay o anúncio continua como antes.
+- **Conferência**: `tools/fight_strip.gd` ganhou `--case=ko_costas` e `--case=ko_desaba`; `walk` (apaga), `ko2` (de cara com golpes depois), `tkope` e os dois novos olhados quadro a quadro. `check_scripts` 346/0. Motor não mudou (`fight_consistency`/`fight_soak` não precisam rodar).
+
+### Falta (nesta ordem)
+1. Ouvir os sons e as músicas num celular de verdade (ninguém ouviu ainda).
+2. Corpos mais realistas e animações por estilo e sexo (hoje há guarda e "vida" por escola em `_life`, nada por sexo).
+3. Clinch (no `fight_reel --seed=3` ainda há cabeças enfiadas), chão, ground and pound, socos, chutes e pés.
+4. Knockdown: o corpo ainda cai pela mola (`"kd"`, `queda_ko` a 0,42 s fixo); dá para usar `_ko_fall` com volta.
+5. A câmera não segue quem caiu longe: perto da grade o corpo deitado pode sair do quadro.
+
+### Como gerar e conferir o som
+```
+pip install scipy matplotlib             # numpy já vem; o OGG sai pelo ffmpeg (libvorbis)
+python3 tools/gera_sons_mma.py [--so=luta|torcida|ui]   # imprime duração, pico, LUFS, centro e as 4 faixas de energia
+python3 tools/gera_musica.py [--so=tema|noite|entrada|vinhetas]
+godot --headless --path . --import       # gera os .import dos arquivos novos
+```
+
+## Rodada 66 de 10/12/2026 — Noite de Luta 1.58.0 (versionCode 89): retratos com luz esculpida, olhos de verdade, populações mais fiéis e bustos com anatomia
+
+**Pedido da dona** (Marcia, 10/12): "melhorarmos muito os retratos. Temos que, com a mesma tecnologia,
+conseguir ampliar muito a variação, o realismo e a aparência deles se mantendo humanos e com etnias
+próximas à realidade. Sem adicionar rostos por cima e sim APRIMORANDO ao máximo a tecnologia atual.
+Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto". Começado no branch
+`claude/project-thread-lhakn5` sobre a 1.53.0 e terminado no `claude/project-thread-5zv32w`, sobre a
+1.55.0 (PR 109): os dois commits da frente entraram por cherry-pick (conflito só neste diário).
+Número dado pelo coordenador: 1.58.0/89 (1.56.0/87 é o mundo fora do octógono, rodada 65; 1.57.0/88
+os sons, rodada 67). `Portraits.VERSION` 30. Só retrato: `face_shade`, `portrait_view`, `face_gen`.
+
+**Decisões**
+- Nada de foto ou rosto pronto por cima: tudo continua procedural (`PortraitView` desenha, `FaceShade`
+  faz a luz por relevo, `FaceGen.features` sorteia os traços). Save não muda (os traços saem da
+  semente, da etnia, da idade e do `look`); os retratos de quem já existe mudam de desenho.
+
+**Feito**
+- `FaceShade` 2,5x mais rápido (416 → 167 ms no retrato grande): malha de vértices compartilhados
+  (`_shared_mesh`), a luz calculada uma vez por ponto da grade.
+- Olhos esculpidos no relevo (`FaceShade._eye_relief`, com a abertura real do olho que o
+  `PortraitView._eyes` guarda): órbita funda embaixo do arco, pálpebra estufada sobre o globo até a
+  dobra, vinco da dobra, pálpebra encapuzada, pálpebra única, epicanto, borda de baixo e olheira.
+- Luz final: principal mais alta e mais de lado (`KEY` −0,4/−0,6/0,7, `WRAP` 0,26, `CAST` 0,68,
+  `AMB` 0,27, `FACE_RELIEF` 1,3), só nos homens: nas mulheres a luz alta endurecia o rosto, então
+  elas ficam com a luz de antes (`KEY_FEM`, wrap 0,32, sombra 0,62, relevo 1,05). Os ganchos de teste
+  `FaceShade.tune`/`tv()` saíram.
+- Relevo do nariz (ponta redonda dos domos, columela, vinco em volta da asa), da boca (crista da
+  borda do lábio de cima com o arco do cupido, degrau embaixo do lábio de baixo) e almofada do queixo.
+- Menos traço desenhado com a luz por malha: lado do nariz, vinco da asa, ponta e contorno do lábio
+  mais leves; sobrancelha de perto com o miolo mais leve e 1,5x mais fios por cima.
+- Pele: fundo de sangue em todo mundo (nariz, maçãs e queixo mais quentes, menos na pele escura) e
+  brilho da pele quebrado pelos poros (ruído no especular).
+- Populações: `FaceGen._population_tails` no fim do `features`. Os sorteios em cadeia jogavam ~10%
+  dos narizes no piso (0,22, cara de bebê) e o filtro de 0,17 a 0,36. Agora os extremos são puxados
+  de leve (tanh) para a mediana de cada etnia (`ETH_NOSE_MED`, `ETH_PHIL_MED`): nariz de ±25% para
+  ±12%, filtro de ±33% para ±15%; o meio não muda. Sonda: `tools/face_proportion_probe.gd`.
+- Bustos: o brilho claro de contorno nos ombros caiu de 0,72 para 0,34; esternocleidomastoide mais
+  marcado (0,095 → 0,14) com a garganta funda entre os dois; vinco do trapézio no pescoço; bola do
+  deltoide com luz em cima e sombra embaixo; clavículas mais marcadas.
+- Ferramenta `tools/portrait_eth_sheet.gd` (uma fileira por população, 22 etnias).
+
+**Verificação.** `check_scripts` 348 scripts, 0 erros; `fight_soak` 60 lutas; `world_sim` 52 semanas como
+empresário e como presidente; `identity_probe`; `world_fingerprint`; os dois saves da 1.23.1 abrem,
+avançam e regravam. Folhas antes/depois (1.55.0 × 1.58.0) por população, homens e mulheres, em
+`imagens/1.58.0/` dos arquivos do projeto. APK `NoiteDeLuta-1.58.0.apk` (código 89) assinado com a chave
+de teste estável (SHA-256 9315de2c...), instala por cima da 1.55.0. Nada testado em celular de verdade.
+
+**Falta (para o colega)**
+1. Variação dentro de cada população: hoje vem dos eixos de `_individuality`; faltam traços médios
+   próprios por população nas etnias 0 a 12 (as tabelas `ETH_*` novas só valem da 13 em diante).
+2. Bustos: peitoral e serrátil nos pesos leves e secos; pescoço das mulheres.
+3. `_beard_mesh` ainda custa ~150 ms no retrato grande.
+4. Teste em celular de verdade (retrato pequeno das listas com a luz nova).
+
+**Como continuar**
+- Folha por população: `xvfb-run -a -s "-screen 0 3000x3000x24" godot --path . --resolution 2800x2800 --script res://tools/portrait_eth_sheet.gd -- --out=/tmp/eth.png`
+  (`--eth=7,8`, `--fem`, `--bust`, `--n=6`, `--cell=180`, `--raw`, `--time`).
+- Rostos grandes: `tools/portrait_hd_sheet.gd`. `FaceShade.debug = 1` desenha só a luz em cinza.
+
+## Rodada 64 de 10/12/2026 — Noite de Luta 1.55.0 (versionCode 86): tudo junto na main
+
+**Objetivo** (pedido do dono): "Junte todos e continue o pr 108", "é para juntar tudo na main" e "Siga, mas deixe handoff pronto". Uma versão só com as frentes que estavam abertas, verificada e juntada na `main` pelo PR 109 (branch `claude/project-thread-7sabq1`). A continuação da luta 2D (o "Falta" da rodada 63) foi para outra frente, que parte desta main: lutas, animações, pés, chão, clinch, ground and pound, golpes, contato, sons, músicas e toques de MMA, quedas de nocaute, corpos e animações por estilo e sexo.
+
+**Feito.** Juntadas: 1.52.0 (luta 2D: octógono, contato, chão vivo, replay, pés, sprawl e clinch; PR 108, que já trazia a 1.51.0 do PR 105 e, dentro dela, 1.44.0 a 1.50.0, PRs 98 a 104), 1.53.0 (retratos, PR 107), 1.54.0 (logos e emblemas, PR 106) e 1.39.0 (base segura, ritmo, leitura do adversário, caminhos de luta, plano de carreira, cenários, três carreiras, momentos para mostrar, troca de papel no fim de jogo e liga rival do presidente; PR 94, até o commit f376f72c de 01:54 UTC). O que a frente da 1.39.0 subir depois disso entra num PR novo contra a main. Fechando os PRs 94 e 105 a 108 com esta junção, os PRs 98 a 104 também ficam dentro da main.
+
+**Decisões nos conflitos.**
+- `FightEngine`: a 1.39.0 trouxe a leitura do adversário (`FightTells`, `tell_mods`, `_reread`), os caches (`_base` no `_at`, `_trait` no `_tr`, `_strike_table` com a parte fixa do peso de cada golpe) e o `if narrate:` antes de cada `_beat`; a linha 1.44–1.52 trouxe a IA da luta. Ficou a tabela da 1.39.0, e o que muda no lance entra no laço do `_pick_strike`: a caça ao balançado (`hunt`, marcas `SK_POWER` e `SK_MEASURE` na tabela) e a leitura do golpe repetido (`seen`, `wits`). Olho fechado no intervalo, urgência na intenção de queda (`TD_INTENT`/`TD_DIST` × `_urgency`), corrente da finalização (`chain`) e cena do fim (`_finish(..., scene)`) continuam, todos com o `_beat` só quando narra (nenhum sorteio dentro do `if narrate`; `fight_consistency` 144 pares idênticos).
+- `Camp.ensure`: o foco do camp novo começa no da comissão (`auto_focus`, 1.39.0); lugar, sparring, parceiro e polimento vêm do camp anterior (1.50.0).
+- Nova carreira: "Carreira livre / Cenário" (1.39.0) em cima e, no presidente, "Comandar o UFC" (1.50.0). O UFC também respeita o espaço de save escolhido (`GameManager.use_slot`).
+- `Portraits`: pasta de cache fora do `user://` no Android (1.39.0) e `VERSION` 29 (acima do 28 da 1.53.0 e do 24 da 1.39.0).
+- `export_presets.cfg`: 1.55.0/86 com o backup e a retenção de dados ligados da 1.39.0.
+
+**Correções achadas na junção.**
+- *Proposta no Ramadã* (a contagem de toques falhou em "Escolher um caminho de luta"): o lote de propostas oferecia noite no Ramadã para quem guarda o jejum (`Vida.blocked`) e o Aceitar respondia "não está disponível". `_offer_set`, `_make_offer`, a proposta de cinturão e o desafio aceito pulam essas semanas (`Matchmaker`).
+- *Portão de dez anos* (a Action `dez-anos` reprovou): no presidente, os profissionais sem equipe iam de 108 (ano 2) a 164 (limite 162): a fatia das rivais (`CPU_SHARE`) é presa aos ativos, e os profissionais crescem com os anos. Novo `Signing.FREE_PRO_SHARE` (0,14): acima disso, as rivais contratam os melhores livres que lutaram no último ano (30% do excesso por mês, até 25). Com isso o empresário passou a reprovar no top 5 (83,8 para 80,7, limite 3 pontos): a 1.44.0 deixou a elite inicial mais velha (top 15 com 32 anos), e o sorteio de talento da 1.39.0, que valia para profissionais de até 24 anos, pegava pouca gente. Agora vale até 26 (`FighterGenerator.make`). Resultado, semente 2027: empresário top 5 de 83,8 para 81,6, livres de 93 para 137; presidente top 5 de 83,9 para 81,9, livres de 91 (ano 2: ~108) para 141. Semente 7 no empresário também passa (82,9 para 82,7).
+- `tests/mundo_26sem.txt` regravado (43b61764ecc0c0dd, 747 lutas): o mundo inicial mudou com o talento até 26 anos.
+
+**Verificação.** `check_scripts` 338, 0 erros; `fight_soak --n=60` (720 lutas: KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%); `world_sim --weeks=52` como empresário e presidente sem erro; `feet_scan` 21.552 quadros, 0 ruins; `fight_consistency` 144 pares idênticos; saves da 1.23.1 (empresário e presidente) abrem; `slots_test`, `scenario_test`, `plan_test`, `swap_test` e `rival_test` sem falha; saves da 1.38.0 abrem; contagem de toques 12 em 6 caminhos, 0 falhas; impressão do mundo igual em sequência e em paralelo; `decade_gate --years=10` passou nos dois papéis (semente 2027) e no empresário com a semente 7. Não testado em celular de verdade.
+
+**Falta (para quem continuar).**
+1. Luta 2D: o "Falta" da rodada 63 (pés em movimento e com `--fem`, mão na nuca no clinch com a cabeça do outro baixa, imagens antes/depois, vinheta do replay com a marca do UFC e das séries regionais) é da frente nova de lutas.
+2. O top 5 ainda cai uns 2 pontos em dez anos e afunda no meio da década (80 a 81 nos anos 4 a 7) antes de voltar: a elite inicial envelhece junta. Se o portão voltar a reprovar por pouco, olhar o ritmo de evolução dos 22 a 26 anos (`Development`) antes de mexer no sorteio de talento.
+3. O caixa do empresário passa de US$ 2 milhões e o do presidente de US$ 150 milhões no ano 10 (sem desafio de dinheiro no fim de jogo, como a rodada 55 já dizia).
+4. Testar num celular de verdade: o APK sai da Action `apk-noite-de-luta.yml` quando a versão muda na main (Release `noite-de-luta-v1.55.0`).
+
+**Como continuar.** Partir da `main` (1.55.0/86). Próxima versão: 1.56.0 com `version/code` 87 ou mais (acima do maior já entregue) e `Portraits.VERSION` acima de 29 se o retrato mudar. Antes de abrir o PR, rodar os passos da Action `verificar-noite-de-luta` (lista no topo do arquivo dela) e, se mexer em mundo, mercado, evolução ou motor, o `decade_gate` nos dois papéis (uns 7 minutos cada). Mudou o resultado do mundo de propósito? `world_fingerprint.gd -- --write`.
+
+## Rodada 63 de 10/12/2026 — continuação da 1.52.0 (mesmo PR 108, branch `claude/project-thread-izdnr3`): pés de verdade, sprawl e clinch sem corpos fundidos
+
+**Pedido do dono** (com 3 capturas do vídeo DEPOIS da 1.52.0): "pé muito mais mais realista e corrigir isso do clinch". Nas capturas: (1) e (2) uma queda que não entra, perto da grade: quem entrou e quem defendeu esticam os dois braços retos para a frente no ar, sem pegar em nada, e os corpos se atravessam; (3) clinch com a cabeça e o tronco de um enfiados no outro. Os pés pareciam sapatilhas/blocos. Depois pediu: "deixe handoff pro colega conseguir continuar". Versão continua 1.52.0/83 (o CI do branch gera o APK de novo a cada push, `.github/workflows/apk-noite-de-luta-1.52.0.yml`). Motor não mudou (`fight_consistency` não precisa rodar de novo). Não testado em celular de verdade.
+
+**Queda que não entra** (`FightStage2D._takedown` → `_sprawl` e `_throw_stuffed`, tabelas `SPRAWL_A`, `SPRAWL_D`, `SPRAWL_FENCE_A`, `SPRAWL_FENCE_D`, `THROW_FAIL_A`, `THROW_FAIL_D`). Antes, para double/single que falhava, o código só misturava ângulos fixos (`na_s` 70-100 com o cotovelo quase reto) e os braços apontavam para a frente com o tronco deitado: o "super-homem" das capturas. Agora: quem entra faz a entrada do double (joelho da frente na lona), as mãos fecham no quadril/coxas do outro por IK (`_ik`, alvo `hip`) e ele acaba de joelhos, de cabeça baixa; quem defende joga as pernas para trás (sprawl), o peito por cima das costas, o braço de cá abraçando a cintura (`belly`) e o outro nas costas (`back`). Com as costas na grade (`fence`: `st.cage` e `_cage_side` do lado de quem defende) não há sprawl: ele fica em pé com o quadril na tela, uma mão na nuca e o braço por cima, e quem entrou segue empurrando com as mãos atrás dos joelhos. Camadas de desenho pelo `_hold_draw` ([d,1],[a,1],[d,3],[a,3]): os corpos e por cima o braço de cá de cada um. Arremesso que falha: pegada de nuca e cotovelo, giro curto, o outro senta o quadril para trás e empurra; o giro se desfaz. O calço (`reap`) já tinha cena própria e não mudou.
+
+**Clinch** (`FightStage2D._base`, bloco `pos == "clinch"`). Antes: `gap` 2,05 com os dois inclinados 30 graus, então os ombros passavam um do outro e as cabeças se sobrepunham inteiras. Agora `gap` 3,05 (clinch tailandês 2,85), tronco 22 graus: quadris afastados e peitos encostados, um "A" visto de lado. As cabeças ficam desencontradas: uma baixa (testa no peito/queixo do outro, tronco mais deitado) e a outra alta olhando por cima do ombro; no meio do octógono elas trocam de lugar devagar (`low`, `sin(_time * 0.32)`), na grade quem empurra fica com a cabeça baixa. Joelhada e cotovelada no clinch continuam chegando (conferido em `fight_strip --case=clinch` e `--case=grade`).
+
+**Pés** (`Rig2D._leg`, `FOOT_TAB`, `FOOT_ARCH`, `FOOT_T`, `_cut_shin`, `_foot_detail`, `_foot_at`, `_arch_k`). Três coisas faziam o "pé de bloco": (a) a canela descia como um tubo até a sola e o fim dela ficava como um retângulo por cima do pé; agora `_cut_shin` corta a tira da perna logo abaixo do osso do tornozelo e esmaece a pele nos últimos 0,14 do pé (o alfa da fileira passa a valer também no caminho com textura de pele, `tint.a = _cl[i].a` em `_emit`); (b) o pé tinha um sombreado liso próprio, de outro material; agora usa a mesma textura de pele da perna na altura do tornozelo (`_emit(side + "p", dim, 0, 1, 0, 5.0)`, fileiras com `t = FOOT_T` e a normal virada para a sola, porque na textura o lado claro é o de trás); (c) perfil novo: calcanhar redondo e mais baixo (vinco do tendão de Aquiles), arco, bola do pé, vinco por baixo dos dedos e a ponta grossa do dedão. Detalhes em `_foot_detail`: o pé de cá mostra o lado de fora (osso do tornozelo baixo, dedos menores em degrau com o vão escuro e a junta clara), o de lá o lado de dentro (arco levantado com sombra, dedão inteiro com a unha); sola na sombra (na pele escura só a beirada mais clara no calcanhar e na bola do pé), luz larga no peito do pé (saiu a faixa clara que parecia tira de sandália). Calçado do árbitro e tênis da ring girl continuam no caminho antigo.
+
+**Ferramentas**: `tools/feet_closeup.gd` (pés de perto, `--sel=N --u=380`, recorte a parte de baixo); `fight_body_sheet.gd --feet`; caso novo `fight_strip --case=sprawl` (double e single que falham no meio, clinch na grade, double que falha na grade dos dois lados e arremesso que falha).
+
+**Verificação até aqui.** `check_scripts` 297, 0 erros; `feet_scan` 21.552 quadros, 0 ruins; faixas `fight_strip --case=sprawl|clinch|grade` e `feet_closeup` olhadas. Não testado em celular de verdade.
+
+**Falta (para quem continuar)**:
+1. Conferir os pés no tamanho do jogo e em movimento (`fight_reel.gd --seed=3`, o mesmo do vídeo DEPOIS), também com `--fem`, e o pé de trás na ponta (`bent`, calcanhar no ar: em `feet_closeup --sel=2` o recorte ficou ruim de ver). Ajustar se o pé de lá (arco) parecer flutuar.
+2. Clinch: quando a cabeça do outro está baixa, a mão na nuca (`_holds`, `nape` com dx 0,1) às vezes passa reta por cima da cabeça dele; testar dx -0,05.
+3. Fazer as imagens antes/depois (sprawl, clinch, pés) e um vídeo curto com `fight_reel` para o dono, em `imagens/1.52.0/` (PNG quantizado, como as outras) e em `/mnt/project-files/luta-1.52/`.
+4. **Prometido ao dono**: imagens da vinheta do replay com a marca da organização, inclusive o UFC (`fight_strip --case=ko --org=ufc`, e uma organização com selo desenhado). A vinheta (`_draw_wipe`) usa `OrgMarks.aspect(_mark_w)` com `_mark_w` vindo de `OrgMarks.logo(ident, true)` e `OrgEmblems.draw(_ci, _org_key, mid, _U * 0.75, _org, _org2, Color.WHITE)`. Resposta da thread de logos (PR 106): essas assinaturas não mudam (`OrgMarks.logo`, `OrgMarks.aspect`, `OrgMarks.draw_centered(ci, tex, center, h, tint)`, `OrgEmblems.draw(ci, key, c, r, c1, c2, mono)`; o emblema ocupa 2,4r x 2r). Mas `OrgEmblems.draw` só desenha as chaves de `OrgEmblems.KEYS` (os seis circuitos, dwcs e lgc): para série regional (`"reg"`) use `OrgEmblems.series_texture(ident, px)` (a ficha da marca vem em `ident["mark"]`) e para a liga do presidente (`"org"`) `OrgEmblems.mark_texture(sigla, frame, c1, c2, px, true)`, desenhando a textura num retângulo 1,2:1. Hoje, nesses dois casos, a vinheta cai no texto do logo; vale trocar quando o PR 106 entrar.
+5. Depois do push o CI gera o APK de novo; o PR 108 fica aberto até o dono juntar (base `claude/project-thread-43none`, PR 105).
+
+## Rodada 62 de 10/12/2026 — Noite de Luta 1.52.0 (versionCode 83): octógono em perspectiva, contato que aparece, chão vivo e replay de TV
+
+**Pedido do dono**: "Melhorar bastante as lutas, animações, contato dos golpes, variedade, uso e realismo dos golpes, andamento das lutas, replay e o gráfico do octogono e dos bonecos 2d" e depois "Tudo que eu pedi deve melhorar muito o que já tem no jogo". Feito sobre a 1.51.0 (PR 105, branch `claude/project-thread-43none`). Número 1.52.0/83 dado pelo coordenador (os retratos ficaram com a 1.53.0 e os logos com a 1.54.0). Não mexe em retrato, `HairShape`, `FaceGen` nem em `scripts/ui/brand` (só chama `OrgMarks`/`OrgEmblems`). Não testado em celular de verdade.
+
+**Octógono** (`FightStage2D`, `_draw_arena` e vizinhos). O fundo plano virou um octógono em perspectiva de verdade: câmera a `CAM_D` 34 U do plano dos lutadores, olho a `EYE_H` 6,4 U, `_proj(x, y, z)` (z = 0 é a linha da luta). Lona com degradê, faixas branca/da organização/escura em volta, marcas, poça de luz, a marca licenciada ou o selo (`_draw_mat_seal`, achatado pela perspectiva), cantos vermelho e azul e os logos de frente (`_canvas_front_logos`). Grade do fundo em painéis com tela de diamante (duas passadas, para não sumir no desfoque), saia com anúncios (`_skirt_ads`), faixa da organização e trilho de cima; postes acolchoados com a ponta vermelha ou azul no canto de cada um (`_draw_post`). Ringue continua com `_draw_ring_back`. Torcida e desfoque (DOF) seguem a altura nova da grade; névoa mais leve e luz quente no pé da grade.
+
+**Andamento** (`FightEngine`; `fight_consistency` continua com 144 pares idênticos). Medido com a ferramenta nova `tools/fight_pace_probe.gd`: o chão caiu de ~60% para 36% do tempo (em pé 52%, clinch 12%). `POOL` com mais jab (o golpe mais usado: 22% dos golpes), chute baixo e na panturrilha (pernas 15%), gancho só de meia e curta distância; `FOLLOW` com jab-jab e direto-chute baixo; jab no corpo. No chão: `p_top` 0,6→0,56, `_get_up` 0,22→0,33, árbitro levanta antes (`_watch_ground` 35+18 → 30+14 s) e a **embaralhada** (fim de `_tick_ground`): a cada trecho a posição pode se perder e os dois voltam em pé (mais na guarda e na meia, perto da grade e com o de baixo inteiro; menos contra quem cavalga). Para a divisão de resultados não fugir do MMA real: apagão um pouco mais raro (`_head_hit`, 0,45→0,38) e pegada da finalização um pouco mais fácil (`_sub_attempt`, 0,17→0,23). `fight_soak --n=100 --seed=7`: KO 21,9%, TKO 10,6%, finalização 17,4%, decisão 47,8%, empate 2,2% (mulheres com mais decisão: 49 a 65%).
+
+**Distância** (`_base`, `_tick_engage`, `_footwork_offset`, `GAP`/`HIT_GAP`). Solto, os dois medem a distância de longe (`GAP` 6,5/5,5/4,1) com passos para a frente e para trás, cada um no seu tempo (`_footwork_offset`, mais solto no caratê e no taekwondo, quase parado no sumô). Quando vem golpe (ou finta), `_eng` sobe e quem ataca entra até a distância daquele golpe (`_hit_gap`: mãos 4,05, direto e cruzado de trás +0,42, chute 4,75, chute baixo 4,35, cotovelo e joelho 3,05; soco no corpo um pouco mais longe); depois os dois saem. `tools/contact_probe.gd` mede quanto o braço ou a perna está esticado no contato (o direto chegava dobrado, a 83%; agora 92%).
+
+**Contato dos golpes** (`_impact`, `_draw_hit`, `_draw_block`). No ponto onde a luva, a canela, o joelho ou o cotovelo chegou: clarão curto, raios para o lado da força, anel de pressão e névoa de suor, tudo crescendo com o estrago (jab é um estalo, bomba é um clarão). Cabeça estala com raios finos; corpo é pancada surda (anel achatado, ondas na pele); canela na coxa estala de cima a baixo. Golpe que para na guarda ou na canela solta uma faísca fria no braço ou na perna de quem defendeu (e o chute bloqueado trava um instante, `_hitstop` 0,04). Soco na linha da cintura troca de nível (`_moves_for` com `z`: joelhos dobram, ombro desce); quem apanha no corpo dobra jogando o quadril para trás, sem afundar a cabeça no peito do outro. Tudo some com "Reduzir movimento".
+
+**Bonecos e animação**. Guarda de MMA, boxe, kickboxing e holandês mais em pé, com a base na largura dos ombros (`Rig2D.GUARDS`). Chão vivo (`_ground_work`): a cada 1,5 a 2,6 s cada um faz uma coisa do jogo de chão (por cima: postura com a mão armada, pressão com a cabeça no peito, troca de quadril, briga de pulso; por baixo: enquadra, foge com o quadril, sobe a guarda, tira a cabeça da linha), mais lento quando cansa. Clinch vivo (`_life`): briga pelo underhook e cabeça empurrando. A finta não escreve mais FINTA/BOA LEITURA na tela.
+
+**Replay** (`_start_replay`, `_play_replay`, `_apply_frame`, `_draw_wipe`). Cada tomada é [de, até, velocidade, instante do golpe, ângulo invertido]. A câmera lenta fica entre dois quadros gravados (poses, pés e efeitos interpolados): não sai mais aos pulos. Rampa: perto do golpe que derrubou (`_last_hit_at`, `_ko_hit_at`) a velocidade afunda até um terço e volta. No nocaute a segunda tomada é vista **do outro lado do octógono** (espelhada em volta do meio da dupla, com `Rig2D.swap_sides`: o braço de perto fica longe), legenda "REPLAY · DO OUTRO LADO, EM CÂMERA LENTA"; só no palco 2D (no 3D a câmera já muda). Vinheta de TV (`_wipe`, `WIPE_S` 0,55 s): faixa inclinada na cor da organização com a marca da noite cobre o corte para o replay, a troca de tomada e a volta ao vivo; o quadro espera embaixo dela (`replay["hold"]`/`"pend"`) e o corte sai quando ela cobre a tela.
+
+**Ferramentas novas**: `tools/fight_reel.gd` (trecho de uma luta de verdade do motor no palco 2D, quadro a quadro, para virar vídeo com ffmpeg), `tools/fight_pace_probe.gd` (tempo em pé/clinch/chão, golpes por minuto, alvo e mistura dos golpes) e `tools/contact_probe.gd` (braço/perna esticados no contato). `fight_strip.gd` ganhou os casos `corpo` (socos na cintura) e `estalo` (do jab fraco à bomba).
+
+**Verificação.** `check_scripts` 296, 0 erros; `feet_scan` 0 pés para trás; `fight_consistency` 144 pares idênticos; `fight_soak --n=100 --seed=7` (números acima); `world_sim --weeks=52` como empresário e presidente sem erro; `fight_timing_probe` 0 falhas. Imagens em `imagens/1.52.0/`. Não testado em celular de verdade.
+
+**Falta**: o chão ainda passa um pouco do MMA de verdade (36% contra uns 20-25%); o boneco não mostra o outro lado do corpo no replay espelhado (tatuagem e cicatriz ficam do mesmo lado); reação ao golpe ainda é a mesma para todo mundo da mesma escola.
 ## Rodada 62 de 10/12/2026 — Noite de Luta 1.53.0 (versionCode 84): retratos mais reais (cabelo, barba, textura, variedade, proporções do rosto, pele e corpo)
 
 **Pedido do dono**: "Melhorar MUITO os retratos com melhores cabelos, barbas, mais variedade, texturas melhores e maior fotorealismo" e "Tudo que eu pedi deve melhorar muito o que já tem no jogo". Feito sobre a 1.51.0 (rodada 61, PR 105, branch `claude/project-thread-43none`); número 1.53.0/84 dado pelo coordenador (1.52.0 é a luta, 1.54.0 os logos). Só retrato: `portrait_view`, `face_shade`, `face_gen` (cor) e as texturas de `assets/portrait`. Não mexe em luta, `Rig2D` nem `HairShape`. `Portraits.VERSION` 28.
@@ -131,6 +428,42 @@ Também melhorar os bustos." Depois: "Siga, mas deixe handoff pronto".
 **Verificação.** `check_scripts` 294, 0 erros; `identity_probe` 1000 únicas, falhas 0; `world_sim` 52 semanas; `fight_soak --n=100 --seed=7` (KO 19,9%, TKO 8,0%, finalização 22,8%, decisão 48,1%). Comparações antes/depois em `imagens/1.53.0/` (lutadores, barbas, crespos, grisalhos, mulheres, rosto de perto de homem e de mulher, pele escura), miniaturas em 64 e corpo inteiro (`body_sheet`) conferidos. Não testado em celular de verdade.
 
 **Falta**: barba cheia preta ainda fica meio chapada sob luz forte; o boneco da luta 2D continua com o cabelo do jeito dele (só as medidas batem, 1.48.0).
+## Rodada 62 de 09/12/2026 — Noite de Luta 1.54.0 (versionCode 85): logos refeitos, emblema novo do jogo, marcas de todas as organizações do mundo e UFC mais realista
+
+**Pedido do dono**: "Melhorar logos das academias, fazer um novo logo pro jogo e melhorar outras organizações e campeonatos do jogo para ter um alto nivel de detalhe também" e "Tudo que eu pedi deve melhorar muito o que já tem no jogo". Feito sobre a 1.51.0 (PR 105). Número 1.54.0/85 dado pelo coordenador (1.52.0 é a da luta, 1.53.0 a dos retratos). Não mexe em `fight_stage_2d`, `rig2d`, `portrait*` nem `face_*`.
+
+**Academias** (`GymLogo` + `GymLogoArt`, arquivo novo `scripts/ui/brand/gym_logo_art.gd`). Os 16 símbolos foram redesenhados em curvas (antes eram polígonos retos): lobo com tufos e testa franzida, leão com juba em chamas, águia de perfil com bico de gancho, naja com o capuz e as presas, touro com argola, urso, tubarão de boca aberta, escorpião, onça com rosetas, luva de MMA com dedos e velcro, elmo grego com crista, kabuto com kuwagata, coroa com pérolas, raio com faíscas, montanha com sol e pinheiros, fênix. Cada um com base, meio-tom, sombra, sombra funda, luz, olho com pupila e brilho e pelo/pena em traço (camada `[tom, caminho, largura]`). Por cima: sombra no chão, contorno grosso, filete claro por dentro do contorno e brilho de vidro preso à silhueta. **Quatro símbolos novos** no fim da lista (o save guarda o índice): dragão, buldogue, espadas cruzadas com escudo e tigre (com listras); `ICON_WORDS` manda "Tigre", "Dragão", "Bulldog", "Gladius/Cimitarra" para eles. Paleta nova com `mid`, `deep`, `white` e `gold`; bicho preto vira grafite para a luz aparecer. **Molduras**: todas com aro de metal com filete de luz, raios de luz no campo, rebites (hexágono, octógono, brasão), costura no selo, aro serrilhado na mascote, alambrado em losango no octógono, estrelas no chefe do brasão; **moldura nova "Asas"** (escudo redondo com asas de metal e faixa). `tools/logo_sheet.gd` mostra os 20 × 7.
+
+**Emblema do jogo** (`GameEmblem`, `scripts/ui/brand/game_emblem.gd`): o octógono com os cantos vermelho e azul acolchoados e costurados, aro de aço com oito parafusos, a lona de noite com estrelas, fachos de luz, alambrado e a luz dos dois cantos, a lua dourada com crateras e luz na borda e, na frente, o punho com a luva vermelha (o mesmo desenho do símbolo das academias). `tools/gera_emblema.gd` grava `emblema.png`, `abertura.png`, `icone.png`, `icone_192.png` e os três do ícone adaptável (o de uma cor tem folga transparente em volta do punho). `tools/gera_marca.py` agora só faz o facho e as peças da loja, lendo o `emblema.png` pronto. O nome "NOITE DE LUTA" continua escrito ao vivo pela `BrandLogo`.
+
+**Organizações e campeonatos** (`OrgEmblems`, reescrito). Primeiro saíram em estilo de brasão ilustrado; o dono pediu "emblemas das organizações mais próximos de como são emblemas na vida real", então viraram **marcas de liga de verdade**: sigla forte, cores chapadas, filete de contorno, cortes inclinados e um símbolo simples, sem mascote nem brilho. As letras são desenhadas dentro do próprio SVG com o contorno da Saira (`_glyph` lê `TextServer.font_get_glyph_contours`, `_contour_d` converte as curvas quadráticas, `_letters` encaixa a sigla numa caixa com peso, largura, inclinação e espaço), então a textura sai completa em qualquer lugar (crachá, cartaz, palco, placa do cinturão, versão de uma cor). A assinatura de `draw` não mudou (o palco, o cartaz e o crachá não mudaram de código).
+- Imperium "IFC": escudo azul com filete dourado, coroa chapada, filete com losango.
+- Condor "CFC": condor geométrico de asas abertas (primárias, faixa branca, gola) sobre a placa inclinada verde com filete amarelo.
+- Frontier "FFC": placa inclinada azul com filete branco, estrela vermelha saindo pelo canto, risco vermelho.
+- Savanna "SFC": sol de raios e a acácia atrás da placa de cantos cortados.
+- Lotus "LFC": círculo carmim, lótus em pétalas chapadas, letras finas e espaçadas.
+- Southern Cross "SXFC": a sigla no meio das estrelas do Cruzeiro do Sul, com a onda.
+- Contender Series: placa preta de cantos cortados, estrela, "CONTENDER / SERIES".
+- **Novo: Liga Global de Combate** "LGC" (o topo com "Nome real do UFC" desligado): octógono preto com filete vermelho e o meridiano.
+- `mono` guarda o desenho pela claridade (lona e marca d'água).
+
+**Marca de liga** (`OrgEmblems.mark_svg`/`mark_texture`): a sigla numa forma (octógono, escudo, faixa, círculo, losango, hexágono) com um detalhe (estrela, lua, arco, sol, riscos, grade).
+- **Séries regionais** (`OrgBadge`, chave `reg`; `series_texture`): a forma vem de `ident.shape`, o detalhe do nome (`SERIES_ACCENT`: Fight Night → lua, Arena → arco, Cage → grade, Noite de Gala → estrela...).
+- **Organização inventada do presidente** (o pendente da 1.50): `GymLogo.ORG_STYLES` (`liga_octogono`, `liga_escudo`, `liga_faixa`, `liga_circulo`) e `styles_for(t)`; com `Team.kind == "organizacao"` o `logo_style` escolhe entre elas (save antigo cai numa pelo resto da divisão). A criação e o editor de logo mostram as marcas de liga e escondem os símbolos de academia para o presidente. `TeamBadge._draw_league` desenha a marca com a sigla da organização.
+
+**Cinturões**: fora do UFC licenciado, o campeão leva gravada na placa do cinturão a marca da LGC ou da liga do presidente (`OrgEmblems.belt_logo`, em `FightKit.portrait`); na tela de cinturões, cada cinturão continental tem o emblema do circuito ao lado (`Promotions.circuit_ident`).
+
+**Promoções do mundo** (pedido seguinte: "E as organizações do mundo do jogo"). As 39 promoções nacionais (Amazônia Fight, Arena Nordeste de Lutas, Kingdom Cage, Bars FC, Tenka Fighting, Jaula Azteca...) ganharam marca própria no mesmo estilo de liga real, em `PromoMarks` (arquivo novo `scripts/ui/brand/promo_marks.gd`). A ficha de cada uma fica em `mma.json › promo_marks` (`s` sigla ou palavra, `sub`, `f` forma, `m` símbolo, `c1`/`c2`/`c3`, `ink`, `mc`). Formas: placa inclinada com o símbolo por cima, escudo, selo redondo com o nome e "cidade · fundação" escritos em volta (`_ring_text`, glifo a glifo no arco), octógono, hexágono, losango e palavra solta com contorno escuro. 43 símbolos chapados numa caixa 100 × 100 (`_motif`), cada um ligado ao nome: folhas (Amazônia), chapéu de cangaceiro (Nordeste), prédios (Paulista), cuia (Pampa), coroa (Kingdom), colmeia (Northern, Manchester), trevo (Celtic), asa de hussardo (Wojowników), garras (Bars), montanhas (Kavkaz), bigorna (Ural), catedral (Köln), sol com pincelada (Tenka), muralha, pagode, pirâmide asteca, bússola, pinheiros, eucalipto, shanyrak (Steppe), carneiro do velo (Colchis), sabres (Kozak), sol inca, delta, machados, falcão, tigre, boleadeira e outros. As séries de nome genérico ("Curitiba Fight Night", "Arena Recife", "Desafio Lima", "Porto Combat", "Cage Series Tampa", "Noite de Gala Lisboa") pegam forma e símbolo do pedaço fixo do nome (`Promotions.SERIES_LOOK`: lua, coliseu, cinturão, raio, grade, louros) e a cor sorteada pelo nome. `Promotions.series_mark` monta a ficha; `identity` leva `mark` e as cores da marca (o palco e o cartaz pegam as cores). `OrgEmblems.series_texture` desenha pela `PromoMarks`. Na ficha do lutador, cada luta do histórico mostra a marca da organização antes do nome do evento (`Promotions.ident_of_name`, que reconhece UFC/LGC, liga do presidente, Contender, circuitos e séries). `tools/promo_sheet.gd` (+ runner, `--dark`) mostra as 45.
+
+**UFC mais realista** (pedido no chat do projeto: "Deixar UFC mais realista"; leitura escolhida: o que aparece do UFC na tela). O calendário, as categorias, os bônus, o Contender e os 5 rounds já seguiam o UFC; faltavam:
+- **Peso por peso**: `Rankings.p4p(w, sexo)` (15 melhores entre campeões e top 5 de cada categoria, só quem tem contrato com o elenco montado; rating público + cinturão + defesas + títulos; cache por semana). Aba "Peso por peso" antes das categorias nos Rankings, como no site do UFC, e "#3 peso por peso" na linha de ranking da ficha do atleta (`Rankings.p4p_rank`).
+- **Casa da noite**: `Promotions.venue` põe "UFC APEX" nas Fight Nights de Las Vegas e "Madison Square Garden" na data fixa de Nova York, no cartaz e no subtítulo da noite.
+
+**Ferramentas**: `tools/org_sheet.gd` (+ `org_sheet_runner.gd`, carregado depois do primeiro quadro por causa dos autoloads) mostra os emblemas, a versão de uma cor, séries regionais e as marcas de liga; `tools/promo_sheet.gd` as marcas das promoções; `tools/v154_shots_runner.gd` e `v154b_shots_runner.gd` (noites regionais, histórico da ficha, peso por peso, UFC APEX) gravam as telas. A `OrgEmblems` carrega a `BrandLogo` na hora (`load`) para as sondas sem tela (`world_sim`) não puxarem o `UIKit`.
+
+**Verificação.** `check_scripts` 302, 0 erros; `world_sim` 26 semanas como empresário e como presidente e 8 como UFC sem erro (e de novo 26 como empresário e 12 como presidente depois das promoções e do peso por peso); `fight_soak --n=100 --seed=7` sem erro (KO 19,9%, TKO 8,0%, finalização 22,8%, decisão 48,1%); capturas `v154_shots_runner` e `v154b_shots_runner` em 390x844. Imagens em `imagens/1.54.0/` (05 são as marcas das promoções, 06 as telas novas). Não testado em celular de verdade.
+
+**Falta**: o palco da luta ainda desenha as séries regionais com forma e sigla (o crachá, os cartazes e o histórico já usam a marca); testar o custo de rasterizar SVG nos celulares simples (há cache por tamanho); outras casas reais do UFC (só UFC APEX e Madison Square Garden têm nome).
 
 ## Rodada 61 de 09/12/2026 — Noite de Luta 1.51.0 (versionCode 82): APK definitivo com tudo junto
 
@@ -272,6 +605,137 @@ Sondas: `check_scripts` 0 erros, `identity_probe` falhas=0, `world_sim` 6 semana
 
 **Falta.** Pedido seguinte do dono (1.43.1, código 72): corpos da luta 2D melhores (textura, sombra, modelagem, cabelos mais reais) para homens e mulheres, um técnico de verdade e um locutor de transmissão fictício (nome, visual e bordão próprios, nada de pessoa real).
 
+## Rodada 55 de 09/12/2026 — Noite de Luta 1.39.0 (versionCode 67): base segura (save protegido, verificação automática, APK com chave fixa) ritmo (por que ganhou ou perdeu, rotina com padrão, resumo do Adiantar), leitura do adversário, caminhos de luta, Início de uma dobra, contagem de toques, três carreiras, gancho no fim da sessão, cenários com objetivo, semana três vezes mais rápida, portão de dez anos, plano de carreira do lutador, momentos para mostrar, troca de papel no fim de jogo e liga rival
+
+**Pedido do dono.** "Estude como podemos melhorar substancialmente o jogo"; depois do estudo (doc "Noite de Luta: estudo de melhorias substanciais"), "Pode por em andamento todos". Esta é a primeira etapa do roteiro do estudo: a base que protege a carreira do jogador e as versões seguintes. Branch `claude/project-thread-nzy34c`, sobre a 1.32.0.
+
+**Save** (`scripts/autoload/game_manager.gd`).
+- Formato novo `user://carreira.sav`: linha 1 é o resumo em JSON (o menu lê só ela, como antes), linha 2 é `NDL1 <tamanho>` e o resto é o JSON do mundo compactado em zstd (`encode`, `decode`, estáticos). Um save de 26 semanas cai de 3,2 MB para 0,67 MB; o de 5 anos fica em 1,4 MB. O `carreira.json` das versões anteriores abre normalmente (`decode` reconhece os dois) e é apagado na primeira gravação nova; a cópia de segurança de outra versão vira `carreira_anterior.sav` (ou `.json`, se veio de um save antigo).
+- Gravação em segundo plano (`_write_async`): na thread principal ficam só o `to_dict` e a cópia funda (cerca de 260 ms num save de 5 anos, antes eram 675 ms com o texto e a escrita); o JSON, a compactação e a escrita no disco vão para o `WorkerThreadPool`. Toda gravação espera a anterior (`_wait_task`) e o jogo espera a gravação antes de fechar, pausar ou perder o foco (`flush`). Escrita num `.tmp` e troca do arquivo, como antes.
+- Exportar e importar carreira (Configurações): durante a carreira, "Exportar carreira"; no menu, "Exportar carreira" e "Importar carreira". Usa o seletor de arquivos do sistema (`DisplayServer.file_dialog_show`; no Android devolve um `content://` que o `FileAccess` lê); sem ele, grava e procura em Documentos/NoiteDeLuta. Importar transforma a carreira do aparelho em cópia de segurança antes de trocar.
+- Android: `package/retain_data_on_uninstall=true` (o sistema oferece manter os dados ao desinstalar) e `user_data_backup/allow=true` (o backup do Google leva o `user://`). Para caber no limite de 25 MB do backup, os retratos saíram do `user://`: no Android ficam em `OS.get_cache_dir()/retratos` (`Portraits.DIR`, a pasta velha é apagada uma vez).
+
+**Painel de medição** (`scripts/ui/components/perf_panel.gd`, classe `PerfPanel`; Configurações › Tela › "Painel de medição", `AppSettings.perf_panel`). Mostra no alto da tela quadros por segundo, memória, a última tela aberta e quanto ela levou (`BaseScreen.on_show` mede o `refresh`), o tempo da última semana, do save (parte na thread principal + parte em segundo plano), o tamanho do save e o tempo de abrir a carreira. Um toque copia um relatório com versão, aparelho, CPU, GPU e tela para colar numa conversa.
+
+**Verificação automática** (`.github/workflows/verificar-noite-de-luta.yml`, em cada PR e push na `main` que mexa no jogo, cerca de 5 minutos): `check_scripts`, `fight_soak` (60 por categoria), `world_sim` 52 semanas nos dois papéis, `feet_scan`, os saves de `tests/saves/` e a impressão digital do mundo (só aviso), mais o resumo das traduções. `tools/ci_run.sh` falha quando aparece `SCRIPT ERROR` ou `ERROR:` no meio da saída (o Godot sai com código 0 nesses casos).
+- `tests/saves/`: saves de 26 semanas da 1.23.1 (empresário e presidente), no formato do aparelho, em `.gz`. `tools/release_compat_probe.gd` agora lê qualquer formato (aparelho antigo, `.sav`, JSON puro, `.gz`), confere que nada muda ao abrir, passa pelo formato novo e avança 4 semanas.
+- `tools/world_fingerprint.gd`: 26 semanas com a semente 2027 resumidas num código (`tests/mundo_26sem.txt`). Muda quando a simulação muda; se foi de propósito, `--write`.
+
+**APK** (`.github/workflows/apk-noite-de-luta.yml`). Uma Action só para todas as versões: quando a versão muda na `main`, gera o APK e publica a Release `noite-de-luta-v<versão>` no GitHub. Com os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, exporta em release com a chave fixa (instala por cima, a carreira fica); sem eles, chave de debug e Release marcada como prévia. Uma chave nova ficou nos arquivos do projeto, em `noite-de-luta-chave/` (fora do git, com um LEIA.md); se a chave estável da 1.32.0 ainda existir, ela pode ir nos segredos no lugar desta.
+
+**Ritmo** (segunda etapa do roteiro, na mesma versão).
+- **Por que ganhou ou perdeu** (`scripts/systems/fight_reading.gd`, classe `FightReading`). Até três frases que ligam o plano de luta ao que aconteceu: "Levar ao chão funcionou: 4 de 6 quedas", "O ritmo alto esvaziou o tanque no 3º round", "A pressão abriu a guarda: foi ao chão 2 vezes", mais trocação, controle no chão e knockdowns. Lê o plano final, os números e o fôlego do motor, sem sorteio. `Career.resolve` guarda as frases em `Bout.result["why"]` (só nas lutas da equipe do jogador, `[texto, tom]`), e o resultado da luta mostra o cartão "Por que ganhou" / "Por que perdeu" logo abaixo do placar. Na derrota vem primeiro o que faltou; na vitória, o que deu certo (`tools/fight_reading_probe.gd`: 81% das lutas abrem com uma frase no tom do resultado, 7% ficam sem frase e sem cartão).
+- **Rotina com resposta padrão** (`Inbox.ROUTINE`). O camp e o "lutador livre para lutar" viram aviso, não pendência: o camp começa no padrão (foco que a comissão escolheria, `Camp.auto_focus`, em casa, sem sparring) e o aviso diz isso; o lutador livre espera as propostas. Quem quiser mexe na aba Treino.
+- **Adiantar até a próxima luta** (`Inbox.interrupts`, `DashKit.needs_player`). No empresário, a pendência nova só para o Adiantar se tiver prazo ou peso (luta, decisão, contrato que acabou, lutador muito infeliz, proposta de cinturão, proposta ou patrocínio no fim do prazo). Proposta comum, lutador parado e lembretes esperam a parada. O presidente não mudou.
+- **Resumo do período** (`scripts/ui/components/period_sheet.gd`, classe `PeriodSheet`). Duas semanas ou mais de Adiantar terminam numa folha com as lutas da equipe (com uma frase do porquê), quem subiu ou caiu no ranking, as lesões novas e o caixa do período. Sem nada disso, a folha não abre.
+- `tools/rhythm_probe.gd` (empresário ativo, 104 semanas, até seis lutadores): pendências novas por semana caíram de 3,0 para 2,0. O Adiantar para em 86% das semanas (era 98%), quase sempre por luta da casa (45), temporada (16) ou algo no fim do prazo (25). O que sobra é proposta: 106 em dois anos, assunto da próxima etapa (propostas com dilema).
+- `tools/ritmo_shots_runner.gd` grava a caixa, a folha do Adiantar e o cartão do porquê.
+
+**Leitura do adversário** (primeira parte da etapa de decisões; `scripts/systems/fight_tells.gd`, classe `FightTells`). Antes, aceitar o plano do técnico já ficava perto do melhor possível. Agora cada lutador tem até três tendências tiradas dos atributos dele, comparados à média dele mesmo (`of`): o ponto fraco bem abaixo da média ("Cansa no fim da luta", "Defende mal a queda", "Queixo duvidoso", "Sofre no clinch"...) e a arma bem acima ("Mão pesada", "Derruba bem"...). Até o lutador mais completo tem a tendência mais marcada dele.
+- O plano que responde a uma tendência (`answered`: ritmo alto contra quem cansa, levar ao chão contra quem defende mal a queda, postura cautelosa ou distância longa contra a mão pesada...) ganha um pouco no atributo da resposta (`gain`) e +4 em todos os atributos menos o queixo (`general`), somados em `FightEngine._at` por `tell_mods`. O motor recalcula a cada round e a cada troca de plano.
+- O plano do técnico (`coach_plan`, usado em `Career.engine_for` para os dois córneres e como padrão na noite da luta) responde a cada tendência com chance pela qualidade do técnico (`staff_quality("striking")`; a das equipes da CPU vem da reputação). Sem sorteio: a mesma luta tem sempre a mesma sugestão.
+- Noite da luta (`fight_plan_screen.gd`): cartão "Leitura de <adversário>" com as tendências que o jogador enxerga (`known`: uma sempre, duas com olheiro de 25+, três com 55+) e a dica de cada uma; fica verde a que o plano atual já explora. "Plano do técnico" volta ao `coach_plan`.
+- O porquê do resultado ganhou "<tendência>: o plano explorou isso." e "<tendência>: o outro córner explorou isso.".
+- Calibragem (`tools/plan_read_probe.gd`, 200 pares do mesmo nível, 6 sementes): plano sugerido 47,5%, técnico fraco 50%, médio 52%, bom 56%, quem responde a tudo 64%, plano oposto 30% (alvo do estudo: 65% e 53%). `world_sim` 52 semanas: KO e TKO 31%, finalização 16%, decisão 52% (antes 27%, 17% e 54%). A impressão digital do mundo mudou de propósito (`tests/mundo_26sem.txt`).
+
+**Caminhos de luta** (segunda parte da etapa de decisões; `scripts/systems/offer_read.gd`, classe `OfferRead`, e `Matchmaker._offer_set`). As propostas comuns chegavam uma a uma, com adversário sorteado, e a única pergunta era aceitar ou não. Agora chegam em lote: até três caminhos com adversários diferentes, cada um numa noite, e aceitar um recusa os outros.
+- **Degrau acima**: o adversário com a chance mais perto de 36% (entre 22% e 50%), na noite mais distante (camp inteiro) e às vezes numa camada acima; bolsa 15% maior. **Luta segura**: a maior chance (50% ou mais), na noite mais próxima da camada do lutador; bolsa 10% menor. **Luta grande**: a de mais hype entre as que sobraram, de preferência na noite maior; com 4 semanas ou menos até a luta, mais 15% pelo aviso curto. Com um caminho só, sai a proposta comum de antes. A estreia pela equipe, o cinturão, o Contender Series e o cinturão continental continuam como eram.
+- Cada caminho mostra a chance pelas apostas (`Combate.odds`), onde o lutador fica no ranking se vencer e se perder (`OfferRead.rank_after`: a conta do `Rankings.apply_result` por decisão, com o adversário no lugar novo dele e a fila do UFC na frente), a bolsa e o tempo de camp.
+- Caixa de entrada: um lote vira uma pendência só ("3 caminhos para Ferrari", `offer:s<lote>`), com "Recusar todas" e "Comparar". A tela nova `offer_set_screen.gd` põe os caminhos um embaixo do outro (em colunas na tela larga); "Negociar" abre a proposta inteira, com a contraproposta de sempre (`Negotiation`), e o rodapé tem "Pedir outro adversário" (o desafio pelo ranking). A proposta (`offer_screen.gd`) ganhou o cartão "Em jogo" com a chance e o ranking, também nas de cinturão. Agenda do Início e ficha do lutador abrem o lote.
+- `tools/offer_paths_probe.gd` (2 anos, 3 sementes, um caminho por sorteio): 2,9 caminhos por lote. Chance prevista × vencida: degrau 36% × 41%, segura 68% × 60%, grande 41% × 52%. Se vencer, o degrau sobe 3,8 posições e a segura 2,8; se perder, o degrau cai 3,6 e a segura 4,9. O ranking previsto erra 1,9 posição em média (o resto da fila também luta até lá). `tools/odds_calib_probe.gd` confere a chance das apostas contra o motor: bate em todas as faixas.
+- `rhythm_probe` (104 semanas): o Adiantar para em 81% das semanas (era 86%); proposta no fim do prazo caiu de 15 paradas para 3, e as semanas com luta da casa subiram para 51.
+- A impressão digital do mundo mudou de novo, de propósito (os lotes usam o sorteio do mundo).
+
+**Início de uma dobra** (última parte da etapa de decisões; `hub_screen.gd`, `hub_world_screen.gd` nova, `InboxKit.decide_block`). O Início do empresário ocupava 3,6 telas de rolagem num começo de carreira; agora cabe numa (0,8 de dobra em semana comum, `tools/inicio_shots_runner.gd`).
+- Em cima, a próxima ação: a noite de luta (com a coletiva) ou a próxima luta. Depois "Para resolver" com as pendências mais urgentes em cartões curtos com os botões da decisão (Aceitar, Recusar, Comparar...): resolver não precisa sair do Início. São duas sem luta em cima e uma com luta; a pendência "Noite de luta" some dali quando a noite já está em cima. Depois três números (caixa, fixo por semana, melhor ranking) e a linha "Mundo".
+- **Mundo** (tela nova, `hub_world`): os atalhos (Cinturões, Resultados, Legado, História), o assistente, o cartão da academia com o gráfico do caixa, a faixa da equipe, a temporada com as metas, a agenda, os prêmios, quem você segue, o Combate e as notícias. Tudo como estava, só mudou de lugar. O presidente não mudou (`org_hub_screen.gd`).
+- Na semana de luta a coletiva deixa o Início com 1,7 dobra; compactar a coletiva fica para a frente visual.
+
+**Contagem de toques** (`tools/tap_count_runner.gd`, roda sem tela). Percorre a interface de verdade, procurando cada botão pelo texto como o jogador veria, e conta toques e telas de seis caminhos: fechar a semana (1 toque), aceitar uma proposta no Início (1; antes eram 2, abrindo a proposta), escolher um caminho de luta (2), simular a luta da semana (2), plano de luta e simular (3) e abrir o treino de um lutador (3). Cada caminho tem um teto (`LIMITS`); passar dele, ou um botão sumir, reprova. Entrou na Action de verificação, com o resumo na página da execução. `tools/ci_run.sh` deixou de reprovar o aviso "resources still in use at exit" (vazamento no fechamento do Godot quando a interface abre).
+
+**Três carreiras** (primeira parte da 2.0; `GameManager.slot`, `menu_screen.gd`). Antes havia um save só, e começar como presidente apagava a academia. Agora são três espaços: o 1 é o `carreira.sav` de sempre (o das versões antigas, do backup e da exportação), o 2 e o 3 são `carreira_2.sav` e `carreira_3.sav`, cada um com a sua cópia de segurança. O resumo do save ganhou o papel (`role`).
+- Menu: "Continuar" abre o último jogado (`AppSettings.last_slot`); com duas ou mais carreiras aparece "Carreiras (2 de 3)", uma folha com os três espaços (tocar abre a carreira; espaço livre começa uma nova ali). "Nova carreira" vai direto para o primeiro espaço livre, sem apagar nada; com os três ocupados, a folha pergunta qual trocar e confirma.
+- Opções: apagar, exportar e voltar à cópia valem para a carreira aberta por último; importar põe a carreira do arquivo num espaço livre (só troca se os três estiverem ocupados).
+- `tools/slots_test.gd` (entrou na Action): grava uma carreira em cada espaço, confere os resumos, abre o 2 e apaga o 3 sem mexer nos outros. `tools/slots_shots_runner.gd` grava o menu e as folhas.
+
+**Gancho no fim da sessão** (`scripts/ui/components/session_hook.gd`, classe `SessionHook`). Sair da carreira (voltar do Android no Início, "Sair para o menu" nas Opções, "Salvar e sair" na Academia) abre uma folha "Até a próxima" com a próxima luta da casa (ou o próximo evento da organização), a manchete que o Combate deve dar na semana que vem (`Combate.teaser`, a prévia da luta mais esperada das duas semanas seguintes) e quantas decisões esperam. No voltar do Início, sem luta pendente, o outro botão é "Mais uma semana", que fecha a semana dali.
+
+**Cenários com objetivo** (`scripts/systems/scenarios.gd`, classe `Scenarios`; `GameWorld.scenario`, salvo em "scn"). A Nova carreira ganhou "Carreira livre" e "Cenário". São três inícios prontos, cada um com meta, prazo e medalha. A medalha vale para o aparelho (`user://medalhas.cfg`, com a melhor marca em semanas) e aparece no cartão da escolha.
+- **Academia no vermelho** (empresário, 3 anos). Recife, tatame grande, um professor, dois lutadores medianos e US$ 40 mil de dívida. A meta é US$ 150 mil em caixa. Se o banco socorrer, o cenário acaba.
+- **A promessa de 19 anos** (empresário, 5 anos). Um amador de nível 58 com potencial 92 e US$ 100 mil. A meta é levar ele ao top 15 do UFC (`PROMESSA_TOP`; o nome muda com a opção do UFC, `Scenarios.goal`).
+- **A liga quase falida** (presidente, 4 anos). US$ 1,2 milhão em caixa e prestígio 25. A meta é prestígio 60 sem o caixa ficar negativo.
+
+`Scenarios.week` confere a meta na virada de cada semana (`Career.advance_week`). O Início mostra quanto falta na linha do Mundo. O Mundo (e o Início do presidente) tem o cartão do cenário. Quando termina, cumprido ou não, aparece um aviso uma vez (`DashKit.scenario_end`), e a carreira continua depois.
+
+Calibração com `tools/scenario_probe.gd`, o jogador ativo da sonda da temporada, que escolhe a luta segura enquanto o atleta cresce:
+- academia: cumpriu nas três sementes, em 100, 114 e 127 semanas. Com dívida de US$ 70 mil e reputação 6 ninguém saía do vermelho;
+- liga: cumpriu nas duas sementes medidas, em 175 e 201 semanas. O caixa da liga nunca chegou perto de zero, porque uma noite rende milhões;
+- promessa: cumpriu numa das três sementes (191 semanas); nas outras duas terminou em 19º e 39º. Ser campeão (a primeira ideia) não saiu em nenhuma, e o top 10 também não, porque a fila do elenco do UFC segura o ranking (item 5 do Falta).
+
+`tools/scenario_test.gd` (na verificação) confere o começo de cada cenário, 4 semanas, a volta pelo save e as três saídas.
+
+**Semana três vezes mais rápida** (etapa "semana a 150 ms" da 2.0). Com `tools/perf_probe.gd` (52 semanas, máquina de 4 núcleos da nuvem), a virada de semana caiu de 952 ms em média (pior 1.976 ms) para 311 ms (pior 578 ms) no empresário, e de 907 ms para 290 ms (pior 483 ms) no presidente. Os 150 ms não saíram: o que sobra é treino (90 ms), o motor das lutas (87 ms) e casar lutas (30 ms). O `perf_probe` agora mostra a semana por parte (`Career.prof_on`, `_lap`; desligado, cada marca custa só um teste).
+- **Motor** (`FightEngine`): de 10,2 para perto de 5 ms por luta simulada. A tabela de golpes sai uma vez por escolha (`_strike_table`, pesos em `PackedFloat64Array` e `RngUtil.weighted_index`), os atributos com traço e base ficam guardados por round (`_base`, `_trait`, `_sk`) e a narração só é montada quando alguém vai ler (`narrate`).
+- **Lutas da semana em paralelo** (`Career._run_week_fights`, `parallel_fights`, ligado com 4 núcleos ou mais). As lutas que ninguém assiste correm juntas no `WorkerThreadPool`, cada uma com o sorteio próprio de sempre. O que a luta muda no mundo (cartel, ranking, lesões, notícias) entra depois, na ordem de sempre. Antes de usar um resultado, `fight_inputs` confere se a pesagem, a coletiva e os planos dos técnicos ainda são os mesmos de quando a luta correu; se mudaram, a luta corre de novo na hora (7 a 10 lutas em 52 semanas). Com e sem paralelo, o mundo sai igual: a Action roda a impressão digital nos dois jeitos e reprova se der diferente.
+- **Pesagem na véspera** (muda o resultado de propósito). A pesagem de todas as lutas da semana sai antes da primeira luta. Antes, ela saía na hora de cada luta, e o camp de quem lutava mais tarde mudava com o resultado do colega de equipe que lutou antes na mesma noite (30% das lutas mudavam no meio da semana, o que também impedia correr as lutas juntas).
+- **Treino**: os tetos de cada atributo saem uma vez por lutador (`Development.skill_caps`, guardado no lutador) e o valor de nascença também (`AttrModel.gene`). Atributo que já está no teto, ou lutador acima do potencial, não sorteia mais o ganho da semana (era um quarto dos atributos do mundo). Isso também muda o sorteio do mundo.
+- **Outros**: `Fighter.level()` sem montar listas e o Combate lendo a série de vitórias de `Fighter.streak` em vez de remontar o cartel de cada lutador (eram perto de 700 ms numa edição).
+- A impressão digital do mundo mudou de propósito (pesagem na véspera e treino no teto): `f0134abced9456ae`, 741 lutas.
+
+**Portão de dez anos** (última etapa da 2.0; `tools/decade_gate.gd`). O mundo anda dez anos sozinho, com o jogador ativo da sonda da temporada, e uma linha por ano mostra o tempo da semana, a população (ativos, profissionais, livres, aposentados guardados), a fama (média, p90, estrelas com 80 ou mais), o nível (profissionais, top 5 das categorias, campeões e a idade deles), como as lutas terminam, o tamanho do save e o caixa. No fim, as réguas (`_check`): população a 20% do ano 1, livres até 1,5 vez o ano 2, fama média até 1,25 vez o ano 2, estrelas até o dobro mais 5, campeões e top 5 a 5 e 3 pontos do ano 1, nocaute de 22% a 40%, finalização de 9% a 24%, decisão de 42% a 64%, semana até 1,6 vez o ano 1, save até 900 KB a mais por ano e caixa positivo. Passou do limite, sai com código 1. Entrou na Action como um trabalho à parte (`dez-anos`, os dois papéis ao mesmo tempo, perto de 6 minutos), com a tabela no resumo da execução.
+- **Primeira rodada (antes das correções)**: reprovou nos dois papéis. Os profissionais sem equipe foram de 105 para 228 (empresário) e 266 (presidente). A causa: as academias rivais perdiam um quarto do elenco em quatro anos (817 lutadores no mundo novo, 559 no ano 4), porque contrato vencido e lutador infeliz saíam mais do que a contratação mensal repunha. Com menos gente nas academias, menos amadores estreavam, os profissionais caíam de 872 para 700 e os amadores sem equipe se acumulavam (130 para 205). A fama não inflou (37,5 no ano 1, 37,8 no ano 10) e os métodos ficaram nas faixas.
+- **Reposição das rivais** (`Signing.cpu_signings`): além dos dez melhores do mercado (60% cada, como antes), quando as rivais seguram menos de 80% dos lutadores em atividade (`CPU_SHARE`, a fatia do mundo novo) elas contratam profissionais livres que lutaram no último ano, do melhor para baixo (30% da falta por mês, até 25). E o amador sem equipe com 23 anos ou mais vai para uma academia da terra com 8% de chance por mês (`AMATEUR_GYM_AGE`, `AMATEUR_GYM_CHANCE`); os mais novos ficam no mercado para o jogador. O elenco das rivais fica perto de 780 e os livres param perto de 130 a 160.
+- **Talento na safra nova** (`FighterGenerator.make`). Com os livres certos, sobrou o top 5 das categorias perdendo 4 a 5 pontos em dez anos (84 para 79 a 80), com os campeões estáveis. O desenvolvimento não era o problema (quem tem potencial 85 a 90 chega a 83 a 85 de nível aos 27 a 29 anos); faltava gente: só 3,5% da safra nascia com potencial 85 ou mais, contra 8% a 13% das idades do mundo inicial. Agora um em cada dez amadores ganha de 22 a 34 pontos de potencial (eram 4%, com 20 a 32), o que leva a 7,4% com 85 ou mais, e o sorteio de talento vale também para os profissionais de até 24 anos (no mundo inicial, a primeira leva que chega à elite).
+- **Resultado** (semente 2027, dez anos): empresário com 987 ativos no ano 1 e no ano 10, livres de 85 para 150, fama média de 36,5 para 33,7, top 5 de 84,0 para 82,6, campeões em 88, nocaute 28% a 34%, save de 4,0 para 10,4 MB em JSON, semana de 344 para 365 ms. Presidente com top 5 de 84,5 para 84,1 e livres de 100 para 164. Semente 7 no empresário: passou também (top 5 de 84 para 83,8).
+- O que o portão ainda não cobre: o caixa do empresário ativo chega a US$ 7,9 milhões no ano 10, com reputação 100 desde o ano 6, e o do presidente a US$ 100 milhões. O fim de jogo continua sem desafio de dinheiro; é assunto da troca de papel e da liga rival.
+- Cenários depois da mudança (`scenario_probe`): a promessa cumpriu em duas de três sementes (248 e 256 semanas; a outra terminou em 41º), contra uma de três antes; a academia no vermelho cumpriu em 89 semanas na semente 0 (eram 100).
+- A impressão digital do mundo mudou de novo, de propósito (`ba1a881790514a46`, 747 lutas). Depois da mudança: `check_scripts` 302 scripts sem erro, `scenario_test`, `slots_test`, contagem de toques, `feet_scan`, `fight_soak`, `world_sim` 52 semanas nos dois papéis e os saves da 1.23.1 sem falha; impressão digital igual com e sem lutas em paralelo.
+- `tools/feet_scan.gd` carrega o palco na hora (`load`): pelo nome da classe, o palco era compilado antes dos autoloads (o palco puxa o `UIKit`, que usa o `UIManager`) e o Godot acusava erro de script desde a junção com a 1.38.0, o que reprovava a Action.
+
+**Plano de carreira do lutador** (primeira parte do "depois da 2.0"; `scripts/systems/career_plan.gd`, classe `CareerPlan`; `Fighter.plan`, "plan" no save). Cada lutador da equipe do jogador pode ter uma meta de doze meses, combinada na ficha (cartão "Plano de carreira", folha `PlanSheet`).
+- **Metas por situação** (`options`, da mais segura para a mais ousada, até três): amador, estrear e vencer ou vencer duas; fora do UFC, vencer duas, subir dez posições no ranking, ganhar o cinturão do circuito (até o 20º da fila de fora, `outside_pos`) e chegar ao UFC (até o 6º da fila de fora, ou com o cinturão do circuito); no UFC, top 15, top 5 e disputar o cinturão conforme o lugar; campeão, vencer duas ou defender duas vezes.
+- **O que ele quer** (`wish`): o ousado (falastrão, matador, mercenário, showman, encrenqueiro, guerreiro) quer a mais alta; o cauteloso, o humilde e o nervoso, a mais segura; os outros, a do meio (com duas opções, o novo ou de potencial alto vai na mais alta). Combinar a que ele quer dá +5 de moral; uma mais segura, -2 ("Queria um plano mais ousado"); uma mais ousada, +1.
+- **O que o plano mexe**: na moral, "Plano de carreira em dia" (+3) ou "atrasado" (-4, quando passou da metade do prazo e o progresso ficou mais de um quarto atrás do tempo); cumprir rende +12 de moral, um pouco de fama, notícia e 12 pontos a mais na chance de renovar por um ano (`renew_mod`); deixar vencer custa 7 de moral (10 para o ousado), notícia e 8 pontos a menos na renovação por seis meses. Quem sai da equipe perde o plano.
+- **Fio condutor nas propostas**: a leitura da proposta (`OfferRead.rows`) ganha a linha "Plano de carreira" quando a luta conta ("Vencer cumpre o plano", "Vencer sobe na fila do UFC", "Vale o cinturão do circuito"...), na proposta e na comparação dos caminhos.
+- **Caixa de entrada**: lutador sem plano (ou com o último terminado) gera o aviso "Combine um plano de carreira com ..." uma vez, como rotina (não para o Adiantar).
+- **Calibração** (`tools/plan_probe.gd`, jogador ativo da sonda da temporada, 4 anos, a meta que o lutador quer): vencer duas saiu em 60% e 75% (sementes 2027 e 7), subir dez posições em 44% e 50%, estrear em quase todas. Chegar ao UFC sem limite de fila não saiu em nenhuma de 31 tentativas, por isso só entra perto da vaga. Com a meta mais segura sempre: estrear 86%, vencer duas 48%. A sonda não escolhe as lutas pelo plano; quem joga com o plano na cabeça deve cumprir mais.
+- `tools/plan_test.gd` (na Action): metas por situação, combinar, atrasar, cumprir, vencer, renovação, save, selo nas propostas, convite na caixa e saída da equipe. `tools/plan_shots_runner.gd` grava o cartão sem plano, a folha, o plano em dia e a proposta com a linha do plano. Texto novo só em português (pedido do dono desde a 1.34.0).
+
+**Momentos para mostrar** (segunda parte do "depois da 2.0"; `scripts/ui/components/moment.gd`, classe `Moment`). Três telas ganham um botão que transforma o momento numa imagem de 1080x1350 (formato de post), no tema escuro da noite, com faixa vermelha em cima e "NOITE DE LUTA" e o nome da equipe no rodapé:
+- **Cartaz da luta** ("Salvar o cartaz", na noite da luta, `fight_plan_screen`): cidade e data, o selo do cinturão quando vale, o nome do evento, categoria e rounds e os dois frente a frente de corpo inteiro, com nome, cartel e bandeira.
+- **Vitória** ("Salvar imagem", no resultado da luta, `fight_screen`, só quando o lutador da casa vence): o retrato, o nome grande, como acabou, contra quem e em que evento, e o cartel. Em luta de cinturão o título vira "Novo campeão"/"Nova campeã" ou "Defendeu o cinturão" (pelo ranking de antes da luta, guardado no resultado), e "Cinturão interino" no interino.
+- **Capa do Combate** ("Salvar a capa", na primeira página do jornal, `combate_screen`): o logotipo e a edição, a manchete com o encontro ou o rosto, a linha fina e as duas chamadas seguintes.
+- **Como sai**: a imagem é montada fora da tela (`SubViewport`) na largura da tela do jogo (600 x 750, ampliada 1,8 vez), espera os retratos e grava PNG. Se o miolo não couber (nome comprido, manchete de três linhas), o cartaz cresce na mesma proporção e tudo sai um pouco menor. O jogador escolhe onde guardar pelo seletor do sistema (no Android, o seletor de arquivos do sistema, que o Godot usa desde a 4.6); sem seletor, vai para Imagens/NoiteDeLuta. Nome do arquivo: `noite-de-luta-<momento>-<data>.png`.
+- `tools/moment_shots_runner.gd` grava a noite com o botão e as quatro imagens (cartaz, vitória, defesa de cinturão, capa). Texto novo só em português.
+
+**Troca de papel no fim de jogo** (terceira parte do "depois da 2.0"; `scripts/systems/role_swap.gd`, classe `RoleSwap`; `GameWorld.swap`, "swap" no save). Liga os dois papéis: o empresário bem-sucedido recebe o convite para presidir o UFC no mesmo mundo.
+- **Quem recebe** (`eligible`, sem sorteio): empresário fora de cenário em andamento, com quatro temporadas fechadas, reputação da academia em 75 e pelo menos um cinturão do UFC conquistado pela academia (`Season.life` "years" e "belts"). Na Temporada, o cartão "Presidir o UFC" mostra os três passos e quanto falta (`steps`).
+- **O convite** chega na virada do ano (`RoleSwap.year_end`, chamado depois de `Season.year_end`), vale oito semanas e aparece na caixa de entrada depois da cerimônia ("Convite para presidir o UFC", ação "swap"). A folha (`SwapSheet`) diz o que vai junto, o que fica e que não dá para voltar. Recusar fecha o convite até o ano seguinte; depois de três recusas ele não volta.
+- **Aceitar** (`accept`): a academia passa para a CPU com o elenco, o caixa, a estrutura e a equipe técnica; os planos de carreira, as propostas e as decisões da academia saem. Nasce a organização do jogador com o nome e a sigla da organização de topo (`Promotions.top_name`/`top_short`), sede em Las Vegas, as cores da academia, prestígio 55 e US$ 12 milhões de caixa, como a carreira nova de presidente. A numeração das noites continua a do UFC (`event_counters["_heir"]`, lido por `Calendar.start_num`, e os contadores `ORG_PPV`/`ORG_FN` a partir dos do UFC): depois do UFC 345 vem o UFC 346. Os cards das próximas três semanas saem fechados, o contrato de TV começa, as metas do ano e o termômetro viram de presidente (os anos fechados ficam), o guia do presidente começa e até 24 lutadores formados pela academia (elenco e ex-atletas) passam a ser seguidos. A interface recomeça no Início do presidente (`UIManager.restart_career`, as abas mudam).
+- **Saves da 1.38.0** em `tests/saves/` (empresário e presidente, 26 semanas, gerados na `main` com `save_dump`): abrem, avançam e regravam nesta versão, que mudou as chaves do save (`plan` no lutador, `swap` no mundo).
+- `tools/swap_test.gd` (na Action): quem recebe, recusar, aceitar, a volta pelo save e 26 semanas de presidente depois da posse (`--semanas=104` para dois anos: 46 noites com lutas, sem erro). `tools/swap_shots_runner.gd` grava o cartão da Temporada, o convite no Início, a folha e o Início e a Organização depois do toque em "Assumir a presidência". Texto novo só em português.
+
+**Liga rival** (quarta parte do "depois da 2.0", item 4 do `docs/PRESIDENTE.md`; `scripts/systems/rival.gd`, classe `Rival`; `GameWorld.rival`, "rv" no save; no lutador, `promo["rv"]`, `promo["rvn"]` e `promo["rvo"]`). Só no papel de presidente.
+- **Nasce** na primeira virada de ano da presidência (`Rival.year_end`), com US$ 25 milhões de investidores e prestígio 30 (Liga Coliseu; depois Arena Suprema e Liga Vanguarda). Todo ano, com prestígio 40 ou mais, os investidores põem mais US$ 8 milhões. Sem dinheiro, ela fecha e todo mundo volta; dois anos depois pode nascer outra.
+- **Elenco**: todo mês contrata até três dos primeiros de fora da liga do jogador (até 33 anos), por um ano, até ter 28. Quem assina sai do ranking (`Rankings.rebuild`) e das noites de todo mundo (`Matchmaker.book_cpu`), luta só nas noites dela (uma por mês, `Rival.make_event` e `Rival.book`, nove lutas, bolsa que cresce com a fama) e volta quando o contrato acaba (às vezes renova).
+- **Ofertas às estrelas** (o coração): todo mês, com chance de 25% mais o prestígio dela dividido por 400, ela oferece luvas a uma estrela da liga (fama 50 ou mais, ou o campeão; o mercenário é o alvo preferido, o leal o último; quem tem disputa de cinturão marcada fica de fora). Vira pendência ("A Coliseu quer levar ...", folha `RivalSheet`) com duas semanas de prazo. **Cobrir** paga as luvas e sobe a bolsa dele 15%; **oferecer metade** paga a metade e segura com 50% de chance (mais para o leal e o campeão, menos para o mercenário); **deixar ir** (ou não responder) leva ele por um ano e meio: a luta marcada cai, o cinturão fica vago (a linhagem guarda o motivo), a confiança dos sócios cai 2 (3 pelo campeão) e a rival ganha prestígio.
+- **O que pesa na liga do jogador**: o prestígio dela vai atrás da fama das estrelas que ela tem e come até 10% do pay-per-view e do patrocínio (`Rival.market_k` em `Org.projection`). O cartão "Liga rival" na Organização mostra prestígio, caixa, elenco, estrelas levadas e seguradas, o quanto ela come e quem saiu da liga, com a data da volta; a ficha de quem foi mostra o contrato.
+- **Calibração** (`decade_gate` presidente, semente 2027, o presidente da sonda cobre as estrelas grandes quando o caixa aguenta, oferece metade pelas outras): em dez anos ela levou 20 estrelas e a liga segurou 22; o prestígio dela ficou entre 52 e 71, o caixa entre US$ 8 e 34 milhões, e a organização fechou com US$ 93 milhões (portão passou). A primeira versão, com receita maior e prestígio sem freio, chegou a 90 de prestígio e US$ 275 milhões e deixou a organização no vermelho.
+- `tools/rival_test.gd` (na Action): nascimento, contratações, cobrir, deixar ir o campeão, prazo vencido, save, as noites dela, fechar e a próxima rival. `tools/rival_shots_runner.gd` grava a oferta no Início, a folha, o cartão da Organização, a ficha de quem foi e uma noite da rival. O `decade_gate` agora mostra a rival em cada ano do presidente. Texto novo só em português.
+
+**Texto novo** nos seis idiomas (19 chaves da base segura, 33 do ritmo, 27 da leitura do adversário, 35 dos caminhos de luta, 1 do Início, 10 das três carreiras, 11 do gancho e 33 dos cenários). O chinês usa só caracteres do recorte da fonte ("画面速度" no lugar de quadros por segundo). Os textos do painel não traduzem (números de medição; `i18n_ignore.txt`).
+
+**Verificação.** `check_scripts` 296 scripts, 0 erros; `scenario_test` 27 de 27; capturas do `scenario_shots_runner` olhadas (escolha, Início e Mundo da promessa, aviso da medalha, Mundo da academia, Início da liga); `world_sim` 52 semanas nos dois papéis; `feet_scan` 20.618 quadros, 0 pés para trás; `fight_soak` 720 lutas; os dois saves da 1.23.1 abrem, avançam e regravam sem falha; `save_flow_test` com tela (save adiado, pausa, Adiantar, Continuar); capturas do `ritmo_shots_runner` olhadas (com a caixa, a comparação dos caminhos e a proposta); `assistant_probe` 2 anos fecha propostas dos lotes. Nada testado em celular de verdade, nem a Action do APK com os segredos (só depois de juntar).
+
+**Junção com a main (1.38.0).** O PR 94 nasceu como 1.33.0, mas a `main` andou até a 1.38.0 (clinch e golpes novos, interface no estilo de site de liga, golpes por estilo e personalidade, modo claro e escuro). Ao juntar, a versão virou 1.39.0 (versionCode 67), porque os PRs abertos das outras frentes estão de 1.44.0 (75) para cima. Os conflitos foram resolvidos assim: as traduções como dicionário (as chaves dos dois lados), `AppSettings` com `last_slot` e `appearance`, o plano de luta com a leitura do adversário e o texto do botão da `main` ("Mudar o plano e ver a pesagem"), o `AGENTS.md` com as notas dos dois lados. A impressão digital do mundo mudou com o motor novo da `main` e foi regravada (`0eb21f568075a62e`, 745 lutas). Depois da junção: `check_scripts` 301 scripts sem erro, `scenario_test`, `slots_test` e a contagem de toques sem falha, `world_sim` 52 semanas nos dois papéis sem erro, e capturas do Início, do Mundo, da semana de luta, do "Até a próxima" e dos cenários no tema claro e no escuro. No tema novo, o Início ocupa 1,1 tela (0,8 antes da junção).
+
+**Falta.**
+1. O dono pôr os três segredos (passo a passo em `noite-de-luta-chave/LEIA.md` nos arquivos do projeto). A primeira instalação com a chave fixa pede desinstalar uma vez: exportar a carreira antes e importar depois.
+2. Medir no celular com o painel (semana, save, telas) e decidir as próximas otimizações com esses números. Para chegar aos 150 ms na nuvem, o que sobra é estrutural: treinar as equipes da CPU a cada duas semanas (com o dobro do ganho, a lesão de treino e a moral na mesma conta) ou um motor resumido para as lutas regionais que ninguém assiste. As duas mudam o equilíbrio e pedem o portão dos dez anos antes.
+3. Próxima etapa do roteiro (depois da 2.0): o reality. Na liga rival, falta o presidente ir atrás de quem está lá (hoje só espera o contrato acabar) e um cinturão próprio dela. Na troca de papel, o caminho de volta (presidente que vira empresário) não existe, e a opção "Nome real do UFC" não renomeia a organização depois da posse (o nome fica o da hora da troca). Nos momentos para mostrar, falta o botão de compartilhar direto (o Godot não tem a folha de compartilhar do Android sem plugin; hoje o jogador guarda e manda da galeria) e testar o seletor de arquivos num celular de verdade. No plano de carreira, falta a meta de trocar de categoria (o jogador ainda não tem como mandar o lutador mudar de categoria) e o assistente combinar planos sozinho. A primeira luta mais cedo já entrou na 1.32.0. Nos cenários, a liga quase falida não corre risco de caixa de verdade. Para isso, o custo da noite teria que vir antes da receita.
+4. A leitura do adversário ainda não aparece no intervalo da luta (o editor de plano do intervalo não mostra as tendências) nem na ficha do adversário.
+5. Caminhos de luta: o ranking anda pouco dentro do elenco do UFC (a fila de quem tem contrato vem na frente), então ali os três caminhos às vezes mostram o mesmo lugar se vencer. Vencer quem está bem acima não toma o lugar dele (o rating é tipo Elo); mexer nisso muda o equilíbrio do ranking todo.
+6. A chance dos caminhos é a das apostas, um número só; o estudo pedia uma faixa que estreita com olheiro melhor. Fica para quando a chance do olheiro puder sair de algo além das apostas (o motor confirma que elas acertam, `odds_calib_probe`).
 ## Rodada 54 de 09/12/2026 — Noite de Luta 1.38.0 (versionCode 66): modo claro e escuro e a coletiva caprichada
 
 **Pedido do dono** (depois da 1.35.0; feito sobre a 1.36.0 da rodada 52, que já junta a 1.34.0 e a 1.35.0): "Modo claro e escuro, com bom contraste ok?" e, com um print das respostas da coletiva, "Caprichar mais nestes textos também!". (O pedido de retratos da mesma mensagem foi para a frente dos retratos.)
@@ -2020,11 +2484,19 @@ godot --headless --path . --script res://tools/check_scripts.gd
 godot --headless --path . --script res://tools/world_sim.gd -- --weeks=52 [--role=presidente]
 godot --headless --path . --script res://tools/fight_soak.gd -- --n=300 --seed=7
 godot --headless --path . --script res://tools/style_lab.gd -- --a=wrestling --b=muay_thai --log=1   # ou --world
+godot --headless --path . --script res://tools/style_dna_probe.gd -- [--n=60] [--only=boxe,muay_thai]   # como cada arte luta e quantas marcas da escola passam
+xvfb-run -a -s "-screen 0 1900x1300x24" godot --path . --resolution 1800x1200 --script res://tools/guard_sheet.gd -- --out=/tmp/guardas.png [--fem]   # a guarda de cada escola
 xvfb-run -a -s "-screen 0 1600x1600x24" godot --path . --resolution 1400x1300 --script res://tools/face_sheet.gd -- --out=/tmp/rostos.png --nations=RUS,KAZ,GEO
 xvfb-run -a -s "-screen 0 1700x1500x24" godot --path . --resolution 1600x1300 --script res://tools/hair_sheet.gd -- --out=/tmp/cabelos.png --hs=44,82,83 [--bd=1,10] [--eth=1,4,7,3,8] [--size=260] [--fem]   # um penteado por linha, em várias peles
 xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --out=/tmp/telas [--role=presidente]
+godot --headless --path . --script res://tools/logo_sheet.gd -- --out=/tmp/logos.png [--px=160] [--style=asas]   # 20 símbolos × 7 molduras das academias
+godot --headless --path . --script res://tools/org_sheet.gd -- --out=/tmp/orgs.png [--px=200]   # emblemas das organizações, uma cor e molduras de liga
+godot --headless --path . --script res://tools/gera_emblema.gd   # grava o emblema, os ícones e a abertura em assets/brand (depois --import)
 xvfb-run -a -s "-screen 0 2100x3200x24" godot --path . --resolution 2020x3110 --script res://tools/stage_sheet.gd -- --out=/tmp/palco.png [--3d]
-xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--at=30,90] [--cols=6] [--scale=0.5] [--tail=1.2] [--fem]   # intro, troca, clinch, chao, intervalo, ko
+xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--at=30,90] [--cols=6] [--scale=0.5] [--tail=1.2] [--fem]   # intro, troca, clinch, chao, intervalo, ko, golpes, defesas, corpo, estalo
+xvfb-run -a -s "-screen 0 900x700x24" godot --path . --resolution 780x560 --script res://tools/fight_reel.gd -- --out=/tmp/reel [--seed=3] [--secs=20] [--from=0] [--stand] [--sheet=/tmp/f.png --cols=6 --scale=0.5]   # depois: ffmpeg -framerate 30 -i /tmp/reel/f%05d.png -pix_fmt yuv420p /tmp/reel.mp4
+godot --headless --path . --script res://tools/fight_pace_probe.gd -- --n=200 --seed=7 [--div=M77]   # tempo em pé/clinch/chão e mistura dos golpes
+xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/contact_probe.gd -- [--ba=boxe --bb=muay_thai] [--miss] [--z=body]   # braço/perna esticados no contato
 python3 tools/gera_sons.py assets/audio/efeitos   # refaz os sons da luta e da interface (precisa de numpy)
 xvfb-run -a -s "-screen 0 1700x1300x24" godot --path . --resolution 1600x1230 --script res://tools/looks_sheet.gd -- --out=/tmp/visuais.png [--3d] [--seed=9]
 xvfb-run -a -s "-screen 0 1700x1000x24" godot --path . --resolution 1600x900 --script res://tools/rig2d_sheet.gd -- --out=/tmp/bonecos.png [--fem]

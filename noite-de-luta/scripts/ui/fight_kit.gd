@@ -16,8 +16,11 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 	if px >= 48 and w != null and f != null and w.rank_of(f) == 0:
 		v.belt = true
 		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
-		if not w.is_president():
+		if not w.is_president() and Promotions.licensed():
 			v.set_belt_logo(OrgMarks.ufc(true))
+		else:
+			# Fora do UFC licenciado: o emblema da LGC ou da liga do presidente gravado no ouro.
+			v.set_belt_logo(OrgEmblems.belt_logo(w))
 	return v
 
 

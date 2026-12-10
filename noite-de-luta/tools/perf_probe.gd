@@ -27,6 +27,9 @@ func _initialize() -> void:
 	else:
 		w = Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), Career.START_FUNDS[1], seed_v)
 	print("papel %s · mundo novo em %.0f ms" % [role, _ms(t0)])
+	Career.prof_on = true
+	Career.prof.clear()
+	Career.prof_n.clear()
 	var sum := 0.0
 	var worst := 0.0
 	var block := 0.0
@@ -45,6 +48,30 @@ func _initialize() -> void:
 			print("   ano %d: média %.0f ms por semana (pior até aqui %.0f ms) · %s" % [(i + 1) / 52, block / 52.0, worst, _size(w)])
 			block = 0.0
 	print("virada de semana: média %.0f ms, pior %.0f ms em %d semanas" % [sum / float(maxi(1, weeks)), worst, weeks])
+	# Onde vai o tempo, medido dentro de Career.advance_week (média por semana, maior primeiro).
+	Career.prof_on = false
+	var keys: Array = Career.prof.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return float(Career.prof[a]) > float(Career.prof[b]))
+	var total := 0.0
+	for k: String in keys:
+		total += float(Career.prof[k])
+	print("por parte (média por semana; %.0f ms medidos de %.0f):" % [total / float(maxi(1, weeks)), sum / float(maxi(1, weeks))])
+	for k: String in keys:
+		var per := float(Career.prof[k]) / float(maxi(1, weeks))
+		if per < 0.5:
+			continue
+		var extra := ""
+		var nk := k.replace("lutas", "luta")
+		if Career.prof_n.has(nk):
+			var n := int(Career.prof_n[nk])
+			extra = " · %d lutas, %.1f ms cada" % [n, float(Career.prof[k]) / float(maxi(1, n))]
+		print("   %-36s %7.1f ms %4.0f%%%s" % [k, per, 100.0 * float(Career.prof[k]) / maxf(1.0, total), extra])
+	for k2: String in Career.prof_n:
+		if k2.begins_with("refeita:"):
+			print("      %s: %d" % [k2, int(Career.prof_n[k2])])
+	if Career.prof_n.has("luta refeita"):
+		print("   lutas refeitas na hora (o mundo mudou durante a semana): %d" % int(Career.prof_n["luta refeita"]))
+	print("   núcleos: %d · lutas em paralelo: %s" % [OS.get_processor_count(), "sim" if Career.parallel_fights else "não"])
 	# Partes da semana, uma a uma (média de cinco chamadas; não são idempotentes, mas o tempo vale).
 	var parts := {
 		"ranking": func() -> void: Rankings.rebuild(w),

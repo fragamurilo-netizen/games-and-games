@@ -62,6 +62,12 @@ static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
 ## Potencial por habilidade. Técnica, velocidade e força não caminham todas até o mesmo teto.
 ## O teto nunca rebaixa atributos de um save; só limita os próximos ganhos no treino.
 static func skill_ceiling(f: Fighter, skill: String) -> float:
+	return float(skill_caps(f).get(skill, f.potential))
+
+
+## Os tetos de todos os atributos de uma vez (o treino pede um por atributo, mil lutadores por
+## semana: a chave sai uma vez por lutador, não uma por atributo).
+static func skill_caps(f: Fighter) -> Dictionary:
 	var potential := snappedf(f.potential,0.01)
 	var key := hash([potential,f.base,f.base2])
 	if not f.has_meta(&"skill_caps") or f.get_meta(&"skill_caps_key",0)!=key:
@@ -73,7 +79,7 @@ static func skill_ceiling(f: Fighter, skill: String) -> float:
 			caps[attr] = clampf(potential+float(bias.get(attr,0))*0.35+r.randfn(0,4.0),25,99)
 		f.set_meta(&"skill_caps_key",key)
 		f.set_meta(&"skill_caps",caps)
-	return float((f.get_meta(&"skill_caps") as Dictionary).get(skill,f.potential))
+	return f.get_meta(&"skill_caps")
 
 
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
@@ -90,25 +96,38 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		for g0: String in ["st", "wr", "jj", "ph"]:
 			fac_k[g0] = Facilities.train_k(team, g0)
 	var coach_of := {}
+	var caps := skill_caps(f)
+	# Mil lutadores por semana: o que dá para tirar de chamada sai (a conta e a ordem do sorteio
+	# são as mesmas de AttrModel.train_k, AttrModel.innate_cap e Crew.coach_for).
+	var user_team := team != null and team.is_user
+	var attrs := f.attrs
+	var prog := f.progress
 	for k: String in Fighter.ATTRS:
 		if k == "queixo" or k == "coracao":
 			continue # não se treina queixo
 		var g := String(GROUP_OF[k])
 		if not coach_of.has(g):
 			coach_of[g] = team.staff_quality(String(COACH_OF[g])) if team != null else 20.0
-		var coach: float = Crew.coach_for(team, k, float(coach_of[g]))
+		var cap := float(caps.get(k, f.potential))
+		var ceiling := AttrModel.innate_cap(f, k, cap) if k == "velocidade" or k == "potencia" else cap
+		var cur := float(attrs.get(k, 40.0))
+		var room := maxf(0.0,ceiling-cur)
+		# Quem já está no teto (ou acima do potencial) não ganha nada neste atributo: a semana só
+		# segura o progresso guardado e não gasta sorteio (um em cada quatro atributos do mundo).
+		if room <= 0.0 or base <= 0.0:
+			prog[k] = minf(float(prog.get(k,0.0)),0.99)
+			continue
+		var coach: float = Crew.coach_for(team, k, float(coach_of[g])) if user_team else float(coach_of[g])
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
 		# Técnica se aprende; velocidade e potência são quase de nascença (ver AttrModel).
 		amount *= AttrModel.train_k(k, age)
-		var ceiling := AttrModel.innate_cap(f, k, skill_ceiling(f,k))
-		var room := maxf(0.0,ceiling-f.a(k))
 		amount *= smoothstep(0.0,8.0,room)
-		var p := minf(float(f.progress.get(k,0.0)),0.99)+amount
-		if p >= 1.0 and f.a(k)+1.0 <= ceiling:
-			f.attrs[k] = f.a(k) + 1.0
+		var p := minf(float(prog.get(k,0.0)),0.99)+amount
+		if p >= 1.0 and cur+1.0 <= ceiling:
+			attrs[k] = cur + 1.0
 			p -= 1.0
 			Evolution.note(w, f, k, 1.0, "camp" if camp_k < 1.0 else "treino")
-		f.progress[k] = minf(p,0.99) if room<1.0 else p
+		prog[k] = minf(p,0.99) if room<1.0 else p
 	var coach_avg := 40.0
 	if not coach_of.is_empty():
 		coach_avg = 0.0

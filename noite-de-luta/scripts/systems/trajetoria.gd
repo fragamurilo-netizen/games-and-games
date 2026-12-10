@@ -49,7 +49,7 @@ static func _group(base: String) -> String:
 
 
 ## Pesos de cada caminho para a arte, a cultura, a idade e o nível.
-static func _weights(f: Fighter, level: float, age: int, amateur: bool) -> Dictionary:
+static func _weights(f: Fighter, level: float, age: int, amateur: bool, by_talent: bool = true) -> Dictionary:
 	var g := _group(f.base)
 	var cu := String(f.look.get("cu", "")).split("+")[0]
 	var el := 0.6 + 0.8 * FighterGenerator.elite_t(level)
@@ -77,6 +77,10 @@ static func _weights(f: Fighter, level: float, age: int, amateur: bool) -> Dicti
 		_:
 			w["tardio"] = 0.45
 			w["rua"] = 0.3
+	# Prodígio é quem tem talento de sobra (o nível de hoje ou o teto): o veterano de cartel
+	# negativo que nunca passou do circuito regional não foi um.
+	if by_talent:
+		w["prodigio"] = float(w["prodigio"]) * clampf((maxf(level, f.potential) - 54.0) / 16.0, 0.06, 1.7)
 	# Quem chegou tarde precisa ter idade para isso.
 	if age < (23 if amateur else 26):
 		w.erase("tardio")
@@ -117,7 +121,7 @@ static func of(f: Fighter) -> Array:
 		return [p[0], int(p[1]) if p.size() > 1 else 0]
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.first, f.last, "trajetoria"])
-	var kind := String(RngUtil.weighted_key(r, _weights(f, float(f.level()), 30, false)))
+	var kind := String(RngUtil.weighted_key(r, _weights(f, float(f.level()), 30, false, false)))
 	var t := clampf((f.potential - 55.0) / 35.0 + r.randf_range(-0.25, 0.25), 0.0, 1.0)
 	return [kind, 2 if t > 0.72 else (1 if t > 0.38 else 0)]
 

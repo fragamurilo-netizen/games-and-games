@@ -10,6 +10,9 @@ const FIGHT_SPEED_NAMES: Array[String] = ["Normal", "Rápida", "Muito rápida"]
 static var sound: bool = true
 static var vibration: bool = true
 static var sfx_volume: int = 90
+## Música dos menus e das telas da noite de luta (1.56.0). Na luta em si toca só a torcida.
+static var music: bool = true
+static var music_volume: int = 60
 static var fight_speed: int = 1
 ## Como a luta ao vivo aparece: "2d" (animada) ou "texto" (só a narração). A vista 3D ficou de
 ## fora na 2.0 (o código dela continua em fight_view_3d.gd): destoava da luta 2D e o dono decidiu
@@ -29,11 +32,15 @@ static var intro: bool = true
 static var lang: String = ""
 ## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
 static var real_ufc: bool = true
+## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
+static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
+## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
+static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
 ## abertura ficam sempre no escuro.
 static var appearance: String = "claro"
@@ -60,6 +67,8 @@ static func _read() -> void:
 	sound = bool(cfg.get_value("audio", "sound", sound))
 	vibration = bool(cfg.get_value("audio", "vibration", vibration))
 	sfx_volume = int(cfg.get_value("audio", "sfx_volume", sfx_volume))
+	music = bool(cfg.get_value("audio", "music", music))
+	music_volume = clampi(int(cfg.get_value("audio", "music_volume", music_volume)), 0, 100)
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
 	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
@@ -68,8 +77,10 @@ static func _read() -> void:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
 	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
+	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
+	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
 	if appearance not in APPEARANCES:
 		appearance = "claro"
@@ -95,14 +106,18 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "sound", sound)
 	cfg.set_value("audio", "vibration", vibration)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "music", music)
+	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("jogo", "fight_speed", fight_speed)
 	cfg.set_value("jogo", "injuries", injuries)
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
 	cfg.set_value("jogo", "real_ufc", real_ufc)
+	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.save(PATH)
 

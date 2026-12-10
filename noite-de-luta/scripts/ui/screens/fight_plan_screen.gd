@@ -6,6 +6,9 @@ static var plans: Dictionary = {} # id da luta -> plano escolhido
 var _plan: Dictionary = {}
 var _side := 0
 var _open := false
+## [id da tendência, ícone, texto] da leitura do adversário (repintados quando o plano muda).
+var _tells_rows: Array = []
+var _plan_kv: Control
 
 
 func setup(p: Dictionary) -> void:
@@ -25,7 +28,7 @@ func refresh() -> void:
 	var me := w.fighter(b.a if _side == 0 else b.b)
 	var opp := w.fighter(b.b if _side == 0 else b.a)
 	if _plan.is_empty():
-		_plan = plans.get(b.id, FightPlan.suggest(me, opp)).duplicate()
+		_plan = plans.get(b.id, FightTells.coach_plan(w, me, opp, b)).duplicate()
 	var ev := w.event(b.event_id)
 	screen_subtitle = "%s · %s" % [ev.name, ev.city]
 	UIManager.refresh_chrome()
@@ -45,7 +48,11 @@ func refresh() -> void:
 		top.add_child(en)
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
 		top.add_child(UIKit.gap(4))
-		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220)), UITokens.S1))
+		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))
+		# Momento para mostrar: o cartaz vira imagem (Moment).
+		var share := UIKit.button("Salvar o cartaz", "GhostButton", func(): Moment.save(func() -> Control: return Moment.fight_poster(w, b), "cartaz-" + ev.name), "save")
+		share.size_flags_horizontal = Control.SIZE_SHRINK_END
+		top.add_child(share), UITokens.S1))
 	# A noite da luta cabe numa tela: os dois frente a frente, o que o técnico viu e o botão de
 	# lutar. O plano inteiro, a pesagem e os números ficam a um toque para quem quiser.
 	var quick := UIKit.card("Card", UITokens.S2)
@@ -56,7 +63,28 @@ func refresh() -> void:
 	qr.add_child(qi)
 	qr.add_child(UIKit.label(PlanEditor.coach_read(me, opp), "", true))
 	quick.add_child(qr)
-	quick.add_child(UIKit.kv("Plano", FightPlan.summary(_plan)))
+	_tells_rows = []
+	var tl := FightTells.of(opp)
+	if not tl.is_empty():
+		# A leitura do adversário: o que a fita e o olheiro mostram. Verde é o que o plano já explora.
+		quick.add_child(UIKit.label("Leitura de %s" % opp.short_name(), "Caps"))
+		var see := mini(FightTells.known(w), tl.size())
+		for i in see:
+			var id := String(tl[i])
+			var row := UIKit.hbox(8)
+			var ic := UIKit.icon_rect("check", 18)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(ic)
+			var lab := UIKit.label("%s. %s" % [FightTells.name_of(id), FightTells.hint_of(id)], "Small", true)
+			lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(lab)
+			quick.add_child(row)
+			_tells_rows.append([id, ic, lab])
+		if see < tl.size():
+			quick.add_child(UIKit.label(("Mais uma tendência que um olheiro melhor veria." if tl.size() - see == 1 else "Mais %d tendências que um olheiro melhor veria." % (tl.size() - see)), "Meta", true))
+		_paint_tells()
+	_plan_kv = UIKit.kv("Plano", FightPlan.summary(_plan))
+	quick.add_child(_plan_kv)
 	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "TextButton", func():
 		_open = not _open
 		refresh())
@@ -72,13 +100,15 @@ func refresh() -> void:
 	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ph.add_child(pt)
 	var reset_btn := UIKit.button("Plano do técnico", "TextButton", func():
-		_plan = FightPlan.suggest(me, opp)
+		_plan = FightTells.coach_plan(w, me, opp, b)
 		plans[b.id] = _plan.duplicate()
 		refresh())
 	reset_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(reset_btn)
 	pc.add_child(ph)
-	pc.add_child(PlanEditor.build(_plan, func(): plans[b.id] = _plan.duplicate(), false))
+	pc.add_child(PlanEditor.build(_plan, func():
+		plans[b.id] = _plan.duplicate()
+		_paint_tells(), false))
 	c.add_child(UIKit.card_panel(pc))
 	# Como chegam: a pesagem e o camp de cada um, num cartão só.
 	var wi := Career.weigh_in(w, b)
@@ -122,6 +152,19 @@ func refresh() -> void:
 	c.add_child(UIKit.card_panel(tape))
 	c.add_child(UIKit.section_header("Atributos de %s" % opp.short_name()))
 	c.add_child(FightKit.attr_card(opp, me))
+
+
+func _paint_tells() -> void:
+	for r: Array in _tells_rows:
+		if not is_instance_valid(r[1]):
+			continue
+		var ok := FightTells.answered(String(r[0]), _plan)
+		(r[1] as TextureRect).modulate = UIColors.GREEN if ok else Color(UIColors.MUTED, 0.35)
+		(r[2] as Label).add_theme_color_override(&"font_color", UIColors.GREEN if ok else UIColors.TEXT)
+	if is_instance_valid(_plan_kv):
+		var v := _plan_kv.get_child(_plan_kv.get_child_count() - 1)
+		if v is Label:
+			(v as Label).text = FightPlan.summary(_plan)
 
 
 func _foot(w: GameWorld, b: Bout) -> void:

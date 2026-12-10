@@ -23,6 +23,8 @@ var _funds := 1
 var _tutorial := true
 ## Presidente: assumir o próprio UFC (licenciado) em vez de uma liga inventada (1.50).
 var _ufc := true
+## "livre" (montar a academia ou a liga do zero) ou "cenario" (um início pronto com objetivo).
+var _mode := "livre"
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -38,6 +40,12 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	c.add_child(UIKit.segment([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
+		_mode = k
+		refresh()))
+	if _mode == "cenario":
+		_scenarios(c)
+		return
 	var pres := _role == "presidente"
 	c.add_child(UIKit.segment([["empresario", "Empresário"], ["presidente", "Presidente"]], _role, func(k: String):
 		if k == _role:
@@ -144,28 +152,31 @@ func refresh() -> void:
 		refresh()))
 	c.add_child(UIKit.label("Moldura", "Caps"))
 	var sg := _swatch_grid(6)
-	for i in GymLogo.STYLES.size():
+	var cur_style := GymLogo.styles_for(_preview_team()).find(GymLogo.style_of(_preview_team()))
+	for i in GymLogo.styles_for(_preview_team()).size():
 		var t := _preview_team()
 		t.logo_style = i
 		var idx := i
-		sg.add_child(_swatch(t, i == _style, 64, func():
+		sg.add_child(_swatch(t, i == cur_style, 64, func():
 			_style = idx
 			refresh()))
 	c.add_child(sg)
-	c.add_child(UIKit.label("Símbolo", "Caps"))
-	var pg := _swatch_grid(8)
-	var cur_icon := GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
-	for i in GymLogo.ICONS.size():
-		var t2 := _preview_team()
-		t2.logo_icon = i
-		t2.logo_style = GymLogo.STYLES.find("mascote")
-		var idx2 := i
-		var sw := _swatch(t2, i == cur_icon, 56, func():
-			_icon = idx2
-			refresh())
-		sw.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
-		pg.add_child(sw)
-	c.add_child(pg)
+	# A organização do presidente usa a marca de liga (a sigla), sem símbolo de academia.
+	if not pres:
+		c.add_child(UIKit.label("Símbolo", "Caps"))
+		var pg := _swatch_grid(8)
+		var cur_icon := GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
+		for i in GymLogo.ICONS.size():
+			var t2 := _preview_team()
+			t2.logo_icon = i
+			t2.logo_style = GymLogo.STYLES.find("mascote")
+			var idx2 := i
+			var sw := _swatch(t2, i == cur_icon, 56, func():
+				_icon = idx2
+				refresh())
+			sw.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
+			pg.add_child(sw)
+		c.add_child(pg)
 	var ch := UIKit.hbox(8)
 	var cl := UIKit.label("Cores", "Caps")
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -186,6 +197,8 @@ func refresh() -> void:
 		t3.crest_shape = _shape
 		t3.crest_pattern = _pattern
 		t3.logo_style = _style
+		t3.kind = _preview_team().kind
+		t3.short = _preview_team().short
 		t3.logo_icon = GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
 		var on := t3.color1 == _c1 and t3.color2 == _c2
 		grid.add_child(_swatch(t3, on, 56, func():
@@ -251,6 +264,43 @@ func _ufc_team() -> Team:
 	t.city = "Las Vegas"
 	t.nation = "USA"
 	return t
+## Cenários com objetivo (Scenarios): um cartão por cenário, com a meta, o prazo e a medalha
+## (se já foi conquistada neste aparelho). "Começar" cria o mundo do cenário no espaço escolhido.
+func _scenarios(c: VBoxContainer) -> void:
+	var got := Scenarios.medals()
+	for id: String in Scenarios.ORDER:
+		var d := Scenarios.info(id)
+		var card := UIKit.card("Card", UITokens.S1)
+		var head := UIKit.hbox(8)
+		var k := UIKit.kicker("Presidente" if String(d["role"]) == "presidente" else "Empresário")
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(k)
+		if got.has(id):
+			head.add_child(UIKit.icon_rect("trophy", 20, UIColors.GOLD))
+			head.add_child(UIKit.colored("Medalha em %s" % Fmt.plural(int(got[id]), "semana", "semanas"), UIColors.GOLD, "Caps"))
+		card.add_child(head)
+		card.add_child(UIKit.label(String(d["name"]), "Section"))
+		card.add_child(UIKit.label(String(d["blurb"]), "Small", true))
+		card.add_child(UIKit.colored(Scenarios.goal(id), UIColors.ACCENT, "", true))
+		var sid := id
+		var go := UIKit.button("Começar", "GhostButton", func(): _start_scenario(sid))
+		card.add_child(go)
+		c.add_child(UIKit.card_panel(card))
+	columnize(c, 1, 3)
+	UIKit.clear(footer())
+	hide_footer()
+
+
+func _start_scenario(id: String) -> void:
+	UIManager.toast("Criando o mundo do MMA…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
+	GameManager.delete_save()
+	var w := Scenarios.new_world(id, int(Time.get_unix_time_from_system()) % 100000)
+	Tutorial.start(w, false)
+	GameManager.start_career(w)
+	UIManager.goto("hub")
 
 
 func _preview_team() -> Team:
@@ -261,6 +311,8 @@ func _preview_team() -> Team:
 	t.crest_pattern = _pattern
 	t.logo_style = _style
 	t.logo_icon = _icon
+	if _role == "presidente":
+		t.kind = "organizacao"
 	t.name = _name
 	t.short = WorldGenerator.short_of(_name if _name != "" else "Equipe")
 	return t
@@ -364,6 +416,7 @@ func _start() -> void:
 		UIManager.toast("Criando o mundo do MMA…")
 		await get_tree().process_frame
 		await get_tree().process_frame
+		GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 		GameManager.delete_save()
 		var sv := int(Time.get_unix_time_from_system()) % 100000
 		var wu := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[_funds], sv, "Las Vegas", "UFC APEX", true)
@@ -379,6 +432,8 @@ func _start() -> void:
 	UIManager.toast("Criando o mundo do MMA…")
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# O espaço que o menu escolheu (um vazio, ou o que o jogador mandou trocar).
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.delete_save()
 	var seed_v := int(Time.get_unix_time_from_system()) % 100000
 	var w: GameWorld

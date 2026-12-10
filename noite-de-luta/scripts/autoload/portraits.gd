@@ -5,12 +5,16 @@ extends Node
 ## montado uma vez, fora da tela e em outra thread, vira uma imagem e fica guardado na memória e
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
-## Caminho de um pedido: memória → arquivo em `user://cache/retratos` → montar (thread) e
+## Caminho de um pedido: memória → arquivo em disco (`DIR`) → montar (thread) e
 ## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 28
-const DIR := "user://cache/retratos"
+const VERSION := 32
+## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
+## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
+## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
+static var DIR: String = _dir()
+const OLD_DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]
 ## Memória de textura que os retratos podem ocupar.
@@ -251,7 +255,22 @@ func _pick() -> Job:
 	return out
 
 
+static func _dir() -> String:
+	if OS.get_name() == "Android":
+		var c := OS.get_cache_dir()
+		if not c.is_empty():
+			return c.path_join("retratos")
+	return OLD_DIR
+
+
 func _trim_disk() -> void:
+	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
+	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
+		var old := DirAccess.open(OLD_DIR)
+		if old != null:
+			for name in old.get_files():
+				old.remove(name)
+			DirAccess.remove_absolute(OLD_DIR)
 	var d := DirAccess.open(DIR)
 	if d == null:
 		return

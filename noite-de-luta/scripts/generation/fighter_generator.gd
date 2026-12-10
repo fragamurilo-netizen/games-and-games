@@ -114,15 +114,20 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 		gap = maxf(0.0, (29.0 - age) * rng.randf_range(0.6, 2.4))
 	f.potential = clampf(level + gap + rng.randf_range(0.0, 3.0), level, 96.0)
 	Bio.roll_gift(vr, f)
-	if amateur:
-		# Talento: entre os amadores, alguns nasceram para a elite (sorteio à parte, para o mundo
-		# gerado não mudar). Sem isso a elite envelhece e ninguém chega no lugar.
+	if amateur or age <= 26:
+		# Talento: entre os amadores e os profissionais novos, alguns nasceram para a elite (sorteio
+		# à parte). Sem isso a elite envelhece e ninguém chega no lugar. Um em cada dez (eram 4%, e só
+		# entre os amadores): com menos, 3,5% da safra tinha potencial 85 ou mais, contra 8% a 13% das
+		# idades do mundo inicial, e o top 5 das categorias perdia 4 a 5 pontos em dez anos
+		# (tools/decade_gate.gd). Os profissionais novos do mundo inicial são a primeira leva: até
+		# 26 anos desde a 1.55.0, porque as idades reais da 1.44.0 (top 15 com 32) deixaram menos
+		# gente com 24 ou menos na elite inicial.
 		var trng := RandomNumberGenerator.new()
 		trng.seed = hash([f.id, level, "talento"])
 		var roll := trng.randf()
-		if roll < 0.04:
-			f.potential = clampf(f.potential + trng.randf_range(20.0, 32.0), level, 96.0)
-		elif roll < 0.16:
+		if roll < 0.10:
+			f.potential = clampf(f.potential + trng.randf_range(22.0, 34.0), level, 96.0)
+		elif roll < 0.22:
 			f.potential = clampf(f.potential + trng.randf_range(9.0, 20.0), level, 96.0)
 		elif roll < 0.45:
 			f.potential = clampf(f.potential + trng.randf_range(2.0, 9.0), level, 96.0)
@@ -142,7 +147,9 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
 	f.rating += (int(f.record["w"]) - int(f.record["l"])) * 2.0
 	f.popularity = clampf((level - 45.0) * 1.3 + int(f.record["w"]) * 0.8 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
-	if not amateur and rng.randf() < clampf(0.25 + (level - 50.0) / 80.0, 0.2, 0.75) * nick_rate(String(origin["c"])):
+	# No UFC, mais de oito em cada dez têm apelido de ringue; nos circuitos menores, metade
+	# (eram 61% no top 15 e 28% no fim da fila). A cultura continua pesando (nick_rate).
+	if not amateur and rng.randf() < minf(0.96, clampf(0.52 + (level - 50.0) / 75.0, 0.4, 0.9) * nick_rate(String(origin["c"]))):
 		f.nickname = nickname(w, rng, String(origin["c"]), fem, float(d.get("wt", 0.5)))
 	f.condition = rng.randf_range(88.0, 100.0)
 	if f.is_pro():
@@ -405,13 +412,17 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 	# derrota no começo da carreira, longe da série atual
 	# (e no topo do ranking quase ninguém chega sem ter perdido).
 	var keep := 0.15 if int(rec["w"]) >= 15 else (0.45 if int(rec["w"]) >= 10 and level >= 70.0 else 1.0)
+	var streak := int(c["streak"])
 	if int(rec["l"]) == 0 and int(rec["w"]) >= 10 and rng.randf() >= keep:
 		rec["w"] -= 1
 		rec["dec_w" if int(rec["dec_w"]) > 0 else ("ko_w" if int(rec["ko_w"]) > 0 else "sub_w")] -= 1
 		rec["l"] += 1
 		rec["dec_l" if rng.randf() < 0.5 else ("ko_l" if rng.randf() < 0.5 else "sub_l")] += 1
+		# A derrota ficou lá atrás, entre a segunda e a quinta luta: a série de hoje começa depois
+		# dela (antes sobrava "15-1 com 16 vitórias seguidas").
+		streak = mini(streak, int(rec["w"]) - 1 - absi(hash([f.id, "tropeco"])) % 4)
 	f.record = rec
-	f.streak = int(c["streak"])
+	f.streak = streak
 	f.amateur = _amateur_record(f, rng)
 
 

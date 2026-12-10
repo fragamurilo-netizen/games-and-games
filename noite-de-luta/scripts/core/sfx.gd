@@ -14,10 +14,47 @@ static func click() -> void:
 	play("click", -8.0)
 
 
-static func play(sound: String, volume_db: float = 0.0) -> void:
+static func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0) -> void:
 	var a := _a()
 	if a != null:
-		a.play(sound, volume_db)
+		a.play(sound, volume_db, pitch_var)
+
+
+## Torcida da arena (ver AudioManager): liga com o tamanho da casa, empolgação de 0 a 1, reação.
+static func crowd_start(size: float = 1.0) -> void:
+	var a := _a()
+	if a != null:
+		a.crowd_start(size)
+
+
+static func crowd_stop(fade_s: float = 1.2) -> void:
+	var a := _a()
+	if a != null:
+		a.crowd_stop(fade_s)
+
+
+static func crowd(level: float) -> void:
+	var a := _a()
+	if a != null:
+		a.crowd(level)
+
+
+static func react(kind: String, volume_db: float = 0.0) -> void:
+	var a := _a()
+	if a != null:
+		a.react(kind, volume_db)
+
+
+static func music(track: String, fade_s: float = 1.4) -> void:
+	var a := _a()
+	if a != null:
+		a.music(track, fade_s)
+
+
+static func apply_volumes() -> void:
+	var a := _a()
+	if a != null:
+		a.apply_volumes()
 
 
 static func vibrate(ms: int) -> void:
@@ -26,5 +63,7 @@ static func vibrate(ms: int) -> void:
 		a.vibrate(ms)
 
 
-static func screen_changed(_screen_name: String) -> void:
-	pass
+static func screen_changed(screen_name: String) -> void:
+	var a := _a()
+	if a != null:
+		a.screen_changed(screen_name)

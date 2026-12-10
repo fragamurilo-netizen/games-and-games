@@ -311,8 +311,10 @@ static var closing := false
 
 
 ## Fecha a semana a partir do Início (dos dois papéis). Com `many`, segue fechando até aparecer
-## algo que peça o jogador: uma luta da casa ou uma noite da liga, uma novidade na caixa de
-## entrada, a gala, os sócios ou o caixa no vermelho. A conta roda fora da tela (o aviso anima).
+## algo que peça o jogador: uma luta da casa ou uma noite da liga, uma novidade com prazo ou peso
+## na caixa de entrada (Inbox.interrupts; no presidente, qualquer novidade), a gala, os sócios ou
+## o caixa no vermelho. A conta roda fora da tela (o aviso anima). No empresário, duas semanas ou
+## mais terminam no resumo do período (PeriodSheet).
 static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	if closing or GameManager.world == null:
 		return
@@ -323,8 +325,9 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 		UIManager.toast("Caixa negativo e ninguém para lutar. Corte custos na Academia.", UIColors.RED)
 	var cash := t.balance
 	var keys := open_keys(w)
+	var snap := PeriodSheet.take(w) if many and not w.is_president() else {}
 	if many:
-		await UIManager.busy("Adiantando…", "Para na próxima novidade. Toque para parar.")
+		await UIManager.busy("Adiantando…", "Para na próxima luta ou no que tiver prazo. Toque para parar." if not w.is_president() else "Para na próxima novidade. Toque para parar.")
 	else:
 		await UIManager.busy("Fechando a semana…")
 	GameManager.batch = many
@@ -349,6 +352,8 @@ static func close_week(screen: BaseScreen, many: bool = false) -> void:
 	screen.play_intro()
 	screen.scroll_to_top()
 	SeasonKit.after_week(w, screen.refresh)
+	if many and not snap.is_empty():
+		PeriodSheet.open(w, snap, n)
 
 
 ## Há algo novo que pede o jogador? (É o que faz o Adiantar parar.)
@@ -367,14 +372,21 @@ static func needs_player(w: GameWorld, open_before: Array, cash_before: float) -
 		for o: Dictionary in w.offers:
 			if int(o.get("expires", w.week + 99)) <= w.week and not Assistant.on(w, "propostas"):
 				return true
+		# Patrocínio no fim do prazo: idem.
+		if not Assistant.on(w, "negocios"):
+			for o: Dictionary in Business.offers(w):
+				if int(o.get("expires", w.week + 99)) <= w.week:
+					return true
 	if not Season.event(w).is_empty() or Season.gala_pending(w):
 		return true
 	var t := w.user_team()
 	if t != null and t.balance < 0.0 and cash_before >= 0.0:
 		return true
+	# Pendência nova só para o Adiantar se tiver prazo ou pesar (Inbox.interrupts); a proposta
+	# comum e os lembretes esperam a próxima parada.
 	Inbox.scan(w)
 	for m: Dictionary in Inbox.pending(w):
-		if not open_before.has(String(m.get("key", ""))):
+		if not open_before.has(String(m.get("key", ""))) and (w.is_president() or Inbox.interrupts(m)):
 			return true
 	return false
 
@@ -440,3 +452,82 @@ static func shortcuts(items: Array) -> Control:
 		tile.custom_minimum_size.y = 78
 		grid.add_child(tile)
 	return grid
+
+
+## Melhor lugar da equipe no ranking: "Campeão", "#6" ou "sem".
+static func best_rank(w: GameWorld, mine: Array) -> String:
+	var best := -1
+	for f: Fighter in mine:
+		var r := w.rank_of(f)
+		if r >= 0 and (best < 0 or r < best):
+			best = r
+	if best == 0:
+		return "Campeão"
+	return "#%d" % best if best > 0 else "sem"
+
+
+## Três números da casa numa faixa (Início de uma dobra). `tiles`: [valor, rótulo, cor]; o toque
+## abre o Mundo, onde fica o cartão inteiro da academia.
+static func numbers(w: GameWorld, tiles: Array, cb: Callable) -> PanelContainer:
+	var stats := UIKit.hbox(0)
+	for it: Array in tiles:
+		stats.add_child(UIKit.stat_tile(String(it[0]), String(it[1]), it[2] if it.size() > 2 else Color(0, 0, 0, 0)))
+	return UIKit.tap_row(stats, cb, "Card")
+
+
+## Entrada do Mundo no Início: temporada, agenda, Combate e notícias, com a manchete da semana.
+static func world_row(w: GameWorld, cb: Callable) -> PanelContainer:
+	var h := UIKit.hbox(UITokens.S2)
+	var ic := UIKit.icon_rect("globe", 28, UIColors.ACCENT)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var v := UIKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UIKit.label("Mundo", "H3"))
+	# Num cenário, a linha diz quanto falta para a meta (Scenarios.line).
+	var scn := Scenarios.line(w)
+	var sub := UIKit.label(scn if scn != "" else "Temporada, agenda, Combate e notícias", "Small")
+	if scn != "":
+		sub.add_theme_color_override(&"font_color", UIColors.GOLD if Scenarios.state(w) == "ok" else UIColors.ACCENT)
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(sub)
+	h.add_child(v)
+	var go := UIKit.icon_rect("forward", 20, UIColors.DIM)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(go)
+	return UIKit.tap_row(h, cb, "Card")
+
+
+## Cartão do cenário no Mundo: o nome, a meta, quanto falta e o prazo (ou como terminou).
+static func scenario_card(w: GameWorld) -> Control:
+	if not Scenarios.active(w):
+		return null
+	var d := Scenarios.info(Scenarios.id_of(w))
+	var card := UIKit.card("CardHighlight", UITokens.S1)
+	var head := UIKit.hbox(8)
+	var k := UIKit.kicker("Cenário", UIColors.GOLD)
+	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(k)
+	var st := Scenarios.state(w)
+	head.add_child(UIKit.label("Cumprido" if st == "ok" else ("Encerrado" if st == "falhou" else "Faltam %s" % Fmt.plural(Scenarios.weeks_left(w), "semana", "semanas")), "Caps"))
+	card.add_child(head)
+	card.add_child(UIKit.label(String(d.get("name", "")), "Section"))
+	card.add_child(UIKit.colored(Scenarios.goal(Scenarios.id_of(w)), UIColors.ACCENT, "", true))
+	card.add_child(UIKit.label(Scenarios.progress(w), "Small", true))
+	return UIKit.card_panel(card)
+
+
+## O cenário acabou nesta semana (cumprido ou não): avisa uma vez, com a medalha se veio.
+static func scenario_end(w: GameWorld) -> void:
+	var st := Scenarios.state(w)
+	if st == "" or bool(w.scenario.get("seen", false)):
+		return
+	w.scenario["seen"] = true
+	GameManager.save_now()
+	var d := Scenarios.info(Scenarios.id_of(w))
+	var weeks := int(w.scenario.get("at", w.week)) - int(w.scenario.get("start", 0))
+	if st == "ok":
+		Sfx.play("win", -4.0)
+		UIManager.info("Medalha: %s" % String(d.get("name", "")), "%s Cumprido em %s. A carreira continua daqui." % [Scenarios.goal(Scenarios.id_of(w)), Fmt.plural(weeks, "semana", "semanas")])
+	else:
+		UIManager.info("Cenário encerrado", "A meta não saiu desta vez. %s. A carreira continua daqui, e dá para tentar de novo numa carreira nova." % Scenarios.progress(w))

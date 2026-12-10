@@ -41,6 +41,18 @@ static func train_k(k: String, age: int) -> float:
 
 ## Valor de nascença de `k` (fixo pelo lutador; não gasta o sorteio do mundo).
 static func gene(f: Fighter, k: String) -> float:
+	# Guardado no lutador: o treino pede velocidade e potência de mil lutadores toda semana.
+	var key := "%d|%s|%s" % [f.id, f.first, f.last]
+	if f.get_meta(&"genes_key", "") != key:
+		f.set_meta(&"genes_key", key)
+		f.set_meta(&"genes", {})
+	var memo: Dictionary = f.get_meta(&"genes")
+	if not memo.has(k):
+		memo[k] = _gene(f, k)
+	return float(memo[k])
+
+
+static func _gene(f: Fighter, k: String) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.first, f.last, "genes", k])
 	var g: Array = GENE.get(k, [60.0, 9.0])

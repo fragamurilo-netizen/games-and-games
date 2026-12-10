@@ -17,7 +17,8 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
 	screen_title = ev.name
-	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
+	var venue := Promotions.venue(w, ev)
+	screen_subtitle = "%s · %s" % [("%s, %s" % [venue, ev.city]) if venue != "" else ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)
 	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da
@@ -42,6 +43,12 @@ func refresh() -> void:
 	head.add_child(UIKit.label(" · ".join(Promotions.rules_lines(Promotions.rules(w, ev))), "Small", true))
 	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
 	head.add_child(UIKit.label("%s · %s" % [broadcast, I18n.t(w.weeks_from_now(ev.week))], "Meta"))
+	# 1.62.0: a página da organização (história, cinturão, quem manda, próximas noites).
+	var series := ev.name.rstrip("0123456789 ").strip_edges()
+	var about := UIKit.button("Página da organização", "GhostButton",
+		func(): UIManager.push("competicao", {"series": series}), "forward")
+	about.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	head.add_child(about)
 	c.add_child(UIKit.card_panel(head))
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Card ainda vazio", "As lutas desta noite ainda não foram anunciadas."))
