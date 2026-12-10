@@ -40,7 +40,7 @@ func _initialize() -> void:
 			out = a.substr(6)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var sh := Sheet.new()
-	var names := ["script", "rose", "skull", "lion", "tribal", "mandala", "clock", "compass", "swallow", "star", "cross", "waves", "barbed", "heart", "crown", "leaves", "rosary", "roman"]
+	var names := ["dagger", "anchor", "snake", "sun", "geo", "web", "script", "rose", "skull", "lion", "tribal", "mandala", "clock", "compass", "swallow", "star", "cross", "waves", "barbed", "heart", "crown", "leaves", "rosary", "roman"]
 	var px := 280.0
 	var i := 0
 	for n: String in names:
@@ -50,7 +50,7 @@ func _initialize() -> void:
 		i += 1
 	for n: String in ["wings", "eagle", "blackletter"]:
 		var rect := Rect2(6, 6 + (i / 6 + (1 if n != "wings" else 0) * 0) * (px + 6), px * 6 + 30, px * 0.6)
-		rect.position.y = 6 + 3 * (px + 6) + ["wings", "eagle", "blackletter"].find(n) * (px * 0.6 + 6)
+		rect.position.y = 6 + 4 * (px + 6) + ["wings", "eagle", "blackletter"].find(n) * (px * 0.6 + 6)
 		sh.cells.append({"r": rect, "h": px * 0.25, "name": n, "items": InkArt.motif({"z": "chest", "m": n, "sd": 5, "asp": 6.0})})
 	root.add_child(sh)
 	await process_frame

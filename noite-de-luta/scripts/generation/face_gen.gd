@@ -1757,6 +1757,22 @@ static func _population_tails(f: Dictionary) -> void:
 	ph = pm * (1.0 + 0.16 * tanh(dp / 0.16))
 	f["nose_len"] = clampf(nl, 0.22, 0.4)
 	f["mouth_y"] = clampf(float(f["nose_len"]) + maxf(ph, 0.17), 0.5, 0.68)
+	# 1.60: rosto de adulto. A soma de olho miúdo, queixo curto e sobrancelha alta dava cara de
+	# criança num lutador de 24 anos; cada extremo é puxado de leve, sem mudar quem está no meio.
+	var ew := float(f.get("eye_w", 0.25))
+	if ew < 0.24:
+		var ew2 := 0.24 - (0.24 - ew) * 0.4
+		f["eye_h"] = float(f.get("eye_h", 0.1)) * ew2 / maxf(0.05, ew)
+		f["eye_w"] = ew2
+	var cl := float(f.get("chin_len", 0.0))
+	if cl < -0.035:
+		f["chin_len"] = -0.035 + (cl + 0.035) * 0.35
+	var bg := float(f.get("brow_gap", 0.19))
+	if bg > 0.215:
+		f["brow_gap"] = 0.215 + (bg - 0.215) * 0.35
+	var ey := float(f.get("eye_y", 0.0))
+	if ey > 0.03 and not fem:
+		f["eye_y"] = 0.03 + (ey - 0.03) * 0.5
 
 
 ## Traços de origem pela cultura do lutador (`look.cu`), por cima da etnia (1.28.1). A etnia
@@ -2189,6 +2205,18 @@ static func _apply_glam(f: Dictionary, seed_value: int, age: int, look: Dictiona
 	var bust := clampf(body.randfn(0.5, 0.2), 0.12, 0.95)
 	var waist := clampf(body.randfn(0.48, 0.24), 0.0, 0.8)
 	var hips := clampf(body.randfn(0.5, 0.24), 0.15, 1.0)
+	# 1.60 (pedido do dono: "corpos de mulheres mais bonitos, algumas apenas"): como na vida real,
+	# uma parte das lutadoras (perto de uma em seis) tem o corpo que chama a atenção: cintura fina,
+	# quadril e busto marcados, tudo de atleta. Sorteio próprio, não mexe em mais ninguém; quem já
+	# é a mais bonita de rosto tem mais chance.
+	var sc := RandomNumberGenerator.new()
+	sc.seed = hash([seed_value, "escultural"])
+	var sculpt := sc.randf() < (0.34 if float(f.get("beauty", 0.6)) >= 0.86 else 0.13)
+	if sculpt:
+		waist = sc.randf_range(0.02, 0.2)
+		hips = sc.randf_range(0.62, 0.88)
+		bust = sc.randf_range(0.58, 0.86)
+	f["sculpt"] = 1.0 if sculpt else 0.0
 	if look.has("bu"):
 		bust = clampf(float(look["bu"]), 0.0, 1.0)
 	if look.has("ws"):

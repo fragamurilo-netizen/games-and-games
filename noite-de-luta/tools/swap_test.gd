@@ -70,7 +70,9 @@ func _initialize() -> void:
 	_ok(org.short == Promotions.top_short() and w.league_short() == Promotions.top_short(), "a organização é o %s" % Promotions.top_short())
 	_ok(not old.is_user and is_equal_approx(old.balance, bal0), "a academia vira da CPU com o caixa")
 	_ok(roster.all(func(f: Fighter) -> bool: return f.team_id == old.id), "o elenco fica na academia")
-	_ok(roster.all(func(f: Fighter) -> bool: return w.followed.has(f.id)) and w.followed.has(ex.id), "os formados (e o ex-atleta) ficam seguidos")
+	# Quem se aposentou nas dez semanas do teste sai da conta: `RoleSwap.formed` só segue quem está
+	# na ativa, e o teste pega os livres de maior nível sem olhar a idade (um de 36 anos parou).
+	_ok(roster.all(func(f: Fighter) -> bool: return f.retired or w.followed.has(f.id)) and (ex.retired or w.followed.has(ex.id)), "os formados (e o ex-atleta) ficam seguidos")
 	_ok((roster[0] as Fighter).plan.is_empty() and w.offers.is_empty(), "planos e propostas da academia saem")
 	_ok(not w.support.is_empty() and is_equal_approx(float(w.support["v"]), 50.0), "termômetro dos sócios")
 	_ok(Season.items(w).size() == 3 and (w.goals.get("past", []) as Array).size() == past0, "metas de presidente e os anos de antes")

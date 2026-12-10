@@ -21,11 +21,13 @@ const ZONES := ["neck", "delt", "sleeve", "pec", "chest", "sternum", "clav"]
 const ZONE_ASP := {"neck": 0.75, "delt": 0.95, "sleeve": 1.0, "pec": 1.0, "chest": 4.2, "sternum": 0.55, "clav": 5.5}
 
 const MOTIF_W := {
-	"delt": {"tribal": 3.0, "mandala": 1.5, "rose": 1.5, "lion": 1.2, "skull": 1.0, "clock": 1.0, "barbed": 0.6, "star": 0.6, "compass": 0.8, "heart": 0.6},
-	"sleeve": {"tribal": 2.0, "waves": 2.0, "mandala": 1.0},
-	"pec": {"rose": 2.0, "clock": 1.5, "lion": 1.5, "skull": 1.0, "swallow": 1.2, "star": 0.8, "mandala": 1.0, "heart": 1.0, "script": 1.5, "compass": 0.8, "crown": 0.5},
+	"delt": {"tribal": 2.4, "mandala": 1.5, "rose": 1.5, "lion": 1.2, "skull": 1.0, "clock": 1.0, "barbed": 0.5, "star": 0.5, "compass": 0.8, "heart": 0.5,
+		"sun": 1.0, "web": 0.8, "geo": 1.0, "snake": 0.9, "anchor": 0.6, "dagger": 0.6},
+	"sleeve": {"tribal": 2.0, "waves": 2.0, "mandala": 1.0, "geo": 1.0},
+	"pec": {"rose": 2.0, "clock": 1.3, "lion": 1.5, "skull": 1.0, "swallow": 1.2, "star": 0.6, "mandala": 1.0, "heart": 0.9, "script": 1.5, "compass": 0.8, "crown": 0.5,
+		"snake": 1.1, "dagger": 1.0, "anchor": 0.8, "sun": 0.7, "geo": 0.8},
 	"chest": {"wings": 2.0, "eagle": 1.5, "blackletter": 2.5, "script": 1.5},
-	"sternum": {"cross": 2.0, "mandala": 1.0, "rosary": 0.6, "compass": 0.5},
+	"sternum": {"cross": 2.0, "mandala": 1.0, "rosary": 0.6, "compass": 0.5, "dagger": 1.2, "geo": 0.8, "sun": 0.5},
 	"clav": {"script": 3.0, "roman": 1.0},
 }
 ## Tatuagem do pescoço (FaceGen.TATTOOS) → motivo.
@@ -153,6 +155,18 @@ static func motif(piece: Dictionary) -> Array:
 			_roman(o, r, asp)
 		"rosary":
 			_rosary(o, r)
+		"dagger":
+			_dagger(o, r)
+		"anchor":
+			_anchor(o, r)
+		"snake":
+			_snake(o, r)
+		"sun":
+			_sun(o, r)
+		"geo":
+			_geo(o, r)
+		"web":
+			_web(o, r)
 	return o
 
 
@@ -778,3 +792,168 @@ static func _rosary(o: Array, r: RandomNumberGenerator) -> void:
 		_bl(o, path[i] + Vector2(0.015, 0.015), Vector2(0.035, 0.035), 0.4)
 	_st(o, PackedVector2Array([Vector2(0, 0.35), Vector2(0, 0.5)]), 0.02, false)
 	_cross(o, r, false, Vector2(0, 0.78), 0.28)
+
+
+# --- 1.60: motivos novos de estúdio ---------------------------------------------------------------
+
+## Adaga tradicional: lâmina com fio e canal, guarda curva, cabo enrolado e pomo.
+static func _dagger(o: Array, r: RandomNumberGenerator) -> void:
+	var blade := PackedVector2Array([Vector2(0, 0.96), Vector2(-0.13, 0.1), Vector2(-0.12, -0.3), Vector2(0.12, -0.3), Vector2(0.13, 0.1)])
+	_fl(o, PackedVector2Array([Vector2(0, 0.96), Vector2(0.13, 0.1), Vector2(0.12, -0.3), Vector2(0, -0.3)]), 0.55)
+	_st(o, _closed(blade), 0.035, false)
+	_st(o, PackedVector2Array([Vector2(0, -0.28), Vector2(0, 0.86)]), 0.014)
+	var guard := _spline(PackedVector2Array([Vector2(-0.46, -0.22), Vector2(-0.3, -0.34), Vector2(0, -0.31), Vector2(0.3, -0.34), Vector2(0.46, -0.22)]), 5)
+	_st(o, guard, 0.06, true)
+	_bl(o, Vector2(-0.46, -0.22), Vector2(0.06, 0.06), 0.9)
+	_bl(o, Vector2(0.46, -0.22), Vector2(0.06, 0.06), 0.9)
+	_st(o, _closed(PackedVector2Array([Vector2(-0.075, -0.36), Vector2(0.075, -0.36), Vector2(0.065, -0.78), Vector2(-0.065, -0.78)])), 0.03, false)
+	for k in 5:
+		var y := -0.42 - 0.075 * k
+		_st(o, PackedVector2Array([Vector2(-0.07, y), Vector2(0.07, y - 0.045)]), 0.02, false)
+	_st(o, _ellipse(Vector2(0, -0.87), Vector2(0.1, 0.09), 14), 0.035, false)
+	_bl(o, Vector2(0.02, -0.86), Vector2(0.05, 0.045), 0.7)
+	if r.randf() < 0.6:
+		# Gotas na ponta ou uma faixa cruzando a lâmina.
+		for k in 2:
+			_bl(o, Vector2(0.05 - 0.1 * k, 1.0 + 0.06 * k) * Vector2(1, 0.98), Vector2(0.03, 0.05), 0.8)
+	else:
+		var band := _spline(PackedVector2Array([Vector2(-0.7, 0.25), Vector2(-0.3, 0.02), Vector2(0.3, 0.3), Vector2(0.7, 0.08)]), 6)
+		_st(o, band, 0.03, true)
+		var band2 := PackedVector2Array()
+		for q in band:
+			band2.append(q + Vector2(0, 0.17))
+		_st(o, band2, 0.03, true)
+
+
+## Âncora de marinheiro com corda.
+static func _anchor(o: Array, r: RandomNumberGenerator) -> void:
+	_st(o, _ellipse(Vector2(0, -0.78), Vector2(0.14, 0.14), 16), 0.04, false)
+	_st(o, PackedVector2Array([Vector2(-0.055, -0.64), Vector2(-0.055, 0.7)]), 0.035, false)
+	_st(o, PackedVector2Array([Vector2(0.055, -0.64), Vector2(0.055, 0.7)]), 0.035, false)
+	_bl(o, Vector2(0.03, 0.0), Vector2(0.035, 0.6), 0.5)
+	_st(o, _closed(PackedVector2Array([Vector2(-0.42, -0.5), Vector2(0.42, -0.5), Vector2(0.42, -0.4), Vector2(-0.42, -0.4)])), 0.03, false)
+	for sx: float in [-1.0, 1.0]:
+		var arm := _spline(PackedVector2Array([Vector2(0, 0.86), Vector2(sx * 0.4, 0.78), Vector2(sx * 0.68, 0.45), Vector2(sx * 0.7, 0.2)]), 6)
+		_st(o, arm, 0.075, false)
+		_fl(o, PackedVector2Array([Vector2(sx * 0.86, 0.3), Vector2(sx * 0.7, 0.05), Vector2(sx * 0.52, 0.32)]), 0.95)
+	# Corda: um S em volta da haste.
+	var rope := PackedVector2Array()
+	for i in 40:
+		var t := float(i) / 39.0
+		rope.append(Vector2(sin(t * TAU * 1.5 + r.randf() * 0.05) * 0.3, lerpf(-0.6, 0.62, t)))
+	_st(o, rope, 0.028, true)
+
+
+## Cobra enrolada em S, com escamas no dorso, cabeça de lado e língua.
+static func _snake(o: Array, r: RandomNumberGenerator) -> void:
+	var flip := -1.0 if r.randf() < 0.5 else 1.0
+	var spine := _spline(PackedVector2Array([Vector2(0.1 * flip, -0.72), Vector2(0.62 * flip, -0.5), Vector2(0.3 * flip, -0.1), Vector2(-0.55 * flip, -0.12),
+		Vector2(-0.66 * flip, 0.32), Vector2(0.0, 0.42), Vector2(0.6 * flip, 0.5), Vector2(0.45 * flip, 0.86), Vector2(-0.1 * flip, 0.92)]), 8)
+	var n := spine.size()
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in n:
+		var t := float(i) / float(n - 1)
+		var d := (spine[mini(i + 1, n - 1)] - spine[maxi(i - 1, 0)]).normalized()
+		var nn := Vector2(-d.y, d.x)
+		var w := 0.105 * lerpf(1.0, 0.12, pow(t, 2.2)) * lerpf(0.75, 1.0, smoothstep(0.0, 0.08, t))
+		left.append(spine[i] + nn * w)
+		right.append(spine[i] - nn * w)
+		if i % 3 == 1 and t < 0.92:
+			# Escamas: losangos no dorso e a barriga riscada.
+			_st(o, PackedVector2Array([spine[i] + nn * w * 0.9, spine[i] + d * w * 0.8, spine[i] - nn * w * 0.9]), 0.012, false)
+	_st(o, left, 0.03, false)
+	_st(o, right, 0.03, false)
+	var body := left.duplicate()
+	for i in n:
+		body.append(right[n - 1 - i])
+	_fl(o, body, 0.3)
+	# Cabeça em losango, olho e língua bifurcada.
+	var h := spine[0]
+	var hd := (spine[0] - spine[2]).normalized()
+	var hn := Vector2(-hd.y, hd.x)
+	var head := PackedVector2Array([h - hd * 0.04 + hn * 0.1, h + hd * 0.1 + hn * 0.16, h + hd * 0.34, h + hd * 0.1 - hn * 0.16, h - hd * 0.04 - hn * 0.1])
+	_fl(o, head, 0.75)
+	_st(o, _closed(head), 0.03, false)
+	_bl(o, h + hd * 0.14 + hn * 0.07, Vector2(0.025, 0.025), 1.0)
+	_st(o, PackedVector2Array([h + hd * 0.34, h + hd * 0.48, h + hd * 0.58 + hn * 0.06]), 0.014, false)
+	_st(o, PackedVector2Array([h + hd * 0.48, h + hd * 0.58 - hn * 0.06]), 0.014, false)
+
+
+## Sol de traço fino: disco, raios retos e ondulados alternados.
+static func _sun(o: Array, r: RandomNumberGenerator) -> void:
+	var rays := 12 + 4 * r.randi_range(0, 1)
+	_st(o, _ellipse(Vector2.ZERO, Vector2(0.36, 0.36), 28), 0.04, false)
+	_st(o, _ellipse(Vector2.ZERO, Vector2(0.28, 0.28), 24), 0.014, false)
+	for k in rays:
+		var a := TAU * k / float(rays)
+		var d := Vector2(cos(a), sin(a))
+		var nn := Vector2(-d.y, d.x)
+		if k % 2 == 0:
+			_fl(o, PackedVector2Array([d * 0.43 + nn * 0.075, d * 0.95, d * 0.43 - nn * 0.075]), 0.9)
+		else:
+			var wav := PackedVector2Array()
+			for i in 9:
+				var t := float(i) / 8.0
+				wav.append(d * lerpf(0.44, 0.8, t) + nn * sin(t * TAU) * 0.05 * (1.0 - t * 0.5))
+			_st(o, wav, 0.03, true)
+	# Rosto simples dentro do disco, como nas gravuras antigas.
+	if r.randf() < 0.5:
+		_st(o, _arc_pts(Vector2(-0.11, -0.06), Vector2(0.07, 0.045), PI, TAU, 8), 0.018, false)
+		_st(o, _arc_pts(Vector2(0.11, -0.06), Vector2(0.07, 0.045), PI, TAU, 8), 0.018, false)
+		_st(o, _arc_pts(Vector2(0, 0.08), Vector2(0.11, 0.07), 0.15, PI - 0.15, 8), 0.018, false)
+	else:
+		_bl(o, Vector2(0.05, 0.05), Vector2(0.2, 0.2), 0.45)
+
+
+## Geométrica: triângulos encaixados, círculo, linhas de prumo e pontilhado.
+static func _geo(o: Array, r: RandomNumberGenerator) -> void:
+	var kind := r.randi_range(0, 2)
+	var tri := func(c: Vector2, rad: float, up: bool) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for k in 3:
+			var a := (-PI * 0.5 if up else PI * 0.5) + TAU * k / 3.0
+			pts.append(c + Vector2(cos(a), sin(a)) * rad)
+		return pts
+	_st(o, _closed(tri.call(Vector2(0, 0.08), 0.8, true)), 0.035, false)
+	if kind != 1:
+		# Losango fino por trás do triângulo.
+		_st(o, _closed(PackedVector2Array([Vector2(0, -0.6), Vector2(0.56, 0.05), Vector2(0, 0.7), Vector2(-0.56, 0.05)])), 0.02, false)
+	_st(o, _ellipse(Vector2.ZERO, Vector2(0.4, 0.4), 28), 0.028, false)
+	if kind == 0:
+		_fl(o, tri.call(Vector2(0, 0.02), 0.26, true), 0.9)
+	elif kind == 1:
+		# Montanha dentro do círculo, metade cheia.
+		_fl(o, PackedVector2Array([Vector2(-0.34, 0.2), Vector2(-0.08, -0.22), Vector2(0.06, 0.0), Vector2(0.18, -0.12), Vector2(0.34, 0.2)]), 0.85)
+		_st(o, _arc_pts(Vector2(0.14, -0.2), Vector2(0.07, 0.07), 0.0, TAU, 12), 0.016, false)
+	else:
+		for k in 6:
+			var a := TAU * k / 6.0
+			_st(o, PackedVector2Array([Vector2.ZERO, Vector2(cos(a), sin(a)) * 0.4]), 0.014, false)
+		_st(o, _ellipse(Vector2.ZERO, Vector2(0.2, 0.2), 6), 0.018, false)
+	_st(o, PackedVector2Array([Vector2(0, -0.98), Vector2(0, -0.76)]), 0.02)
+	_st(o, PackedVector2Array([Vector2(0, 0.56), Vector2(0, 1.0)]), 0.02)
+	for k in 5:
+		_bl(o, Vector2(0, 0.62 + 0.09 * k) + Vector2(0.12, 0), Vector2(0.014, 0.014), 0.9)
+		_bl(o, Vector2(0, 0.62 + 0.09 * k) - Vector2(0.12, 0), Vector2(0.014, 0.014), 0.9)
+
+
+## Teia de aranha (clássica de cotovelo e ombro).
+static func _web(o: Array, r: RandomNumberGenerator) -> void:
+	var spokes := 9
+	var rot := r.randf() * 0.4
+	var ends: Array = []
+	for k in spokes:
+		var a := rot + TAU * k / float(spokes)
+		var d := Vector2(cos(a), sin(a))
+		ends.append(d)
+		_st(o, PackedVector2Array([d * 0.05, d * 0.96]), 0.02, false)
+	for ring in 5:
+		var rad := 0.2 + 0.17 * ring
+		for k in spokes:
+			var a0: Vector2 = ends[k]
+			var a1: Vector2 = ends[(k + 1) % spokes]
+			# O fio cede para o centro entre dois raios.
+			var mid := (a0 + a1).normalized() * rad * 0.8
+			_st(o, _spline(PackedVector2Array([a0 * rad, mid, a1 * rad]), 4), 0.016, false)
+	_bl(o, Vector2.ZERO, Vector2(0.06, 0.06), 0.9)

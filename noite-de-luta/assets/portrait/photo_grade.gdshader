@@ -29,22 +29,28 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec2 px = SCREEN_PIXEL_SIZE * radius_px;
 	vec4 src = texture(screen_tex, uv);
-	// Média local em dois anéis (12 amostras): a diferença para ela é a textura fina
-	vec3 sum = src.rgb * 2.0;
-	float wsum = 2.0;
+	// Média local em dois anéis (12 amostras): a diferença para ela é a textura fina.
+	// (1.56: pesada pelo alfa: no recorte, o transparente em volta puxava a média para o preto)
+	vec3 sum = src.rgb * 2.0 * src.a;
+	float wsum = 2.0 * src.a;
 	for (int i = 0; i < 6; i++) {
 		float a = float(i) * 1.0472;
 		vec2 d = vec2(cos(a), sin(a));
-		sum += texture(screen_tex, uv + d * px).rgb;
-		sum += texture(screen_tex, uv + d.yx * vec2(1.0, -1.0) * px * 2.0).rgb * 0.7;
-		wsum += 1.7;
+		vec4 s1 = texture(screen_tex, uv + d * px);
+		vec4 s2 = texture(screen_tex, uv + d.yx * vec2(1.0, -1.0) * px * 2.0);
+		sum += s1.rgb * s1.a + s2.rgb * s2.a * 0.7;
+		wsum += s1.a + s2.a * 0.7;
 	}
-	vec3 blur = sum / wsum;
 	vec3 c = src.rgb;
+	vec3 blur = wsum > 0.001 ? sum / wsum : c;
 	float l = luma(c);
 	// Microcontraste: mais forte nos meios-tons, quase nada no preto e no branco
 	float mid = smoothstep(0.03, 0.2, l) * (1.0 - smoothstep(0.75, 0.98, l));
-	c += (c - blur) * clarity * mid;
+	// 1.56: só a textura fina; num contorno forte (rosto contra o fundo escuro, ombro, cabelo) o
+	// realce fazia um fio claro em volta de tudo, o recorte de "máscara" e de adesivo
+	vec3 dt = c - blur;
+	dt *= 1.0 - smoothstep(0.05, 0.14, abs(luma(dt)));
+	c += dt * clarity * mid;
 	// Curva em S suave em torno dos meios-tons (sombra mais densa, luz que respira)
 	vec3 s = c * c * (3.0 - 2.0 * c);
 	c = mix(c, s, contrast);

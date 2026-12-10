@@ -147,7 +147,9 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
 	f.rating += (int(f.record["w"]) - int(f.record["l"])) * 2.0
 	f.popularity = clampf((level - 45.0) * 1.3 + int(f.record["w"]) * 0.8 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
-	if not amateur and rng.randf() < clampf(0.25 + (level - 50.0) / 80.0, 0.2, 0.75) * nick_rate(String(origin["c"])):
+	# No UFC, mais de oito em cada dez têm apelido de ringue; nos circuitos menores, metade
+	# (eram 61% no top 15 e 28% no fim da fila). A cultura continua pesando (nick_rate).
+	if not amateur and rng.randf() < minf(0.96, clampf(0.52 + (level - 50.0) / 75.0, 0.4, 0.9) * nick_rate(String(origin["c"]))):
 		f.nickname = nickname(w, rng, String(origin["c"]), fem, float(d.get("wt", 0.5)))
 	f.condition = rng.randf_range(88.0, 100.0)
 	if f.is_pro():
@@ -410,13 +412,17 @@ static func _make_record(f: Fighter, rng: RandomNumberGenerator, level: float, a
 	# derrota no começo da carreira, longe da série atual
 	# (e no topo do ranking quase ninguém chega sem ter perdido).
 	var keep := 0.15 if int(rec["w"]) >= 15 else (0.45 if int(rec["w"]) >= 10 and level >= 70.0 else 1.0)
+	var streak := int(c["streak"])
 	if int(rec["l"]) == 0 and int(rec["w"]) >= 10 and rng.randf() >= keep:
 		rec["w"] -= 1
 		rec["dec_w" if int(rec["dec_w"]) > 0 else ("ko_w" if int(rec["ko_w"]) > 0 else "sub_w")] -= 1
 		rec["l"] += 1
 		rec["dec_l" if rng.randf() < 0.5 else ("ko_l" if rng.randf() < 0.5 else "sub_l")] += 1
+		# A derrota ficou lá atrás, entre a segunda e a quinta luta: a série de hoje começa depois
+		# dela (antes sobrava "15-1 com 16 vitórias seguidas").
+		streak = mini(streak, int(rec["w"]) - 1 - absi(hash([f.id, "tropeco"])) % 4)
 	f.record = rec
-	f.streak = int(c["streak"])
+	f.streak = streak
 	f.amateur = _amateur_record(f, rng)
 
 
