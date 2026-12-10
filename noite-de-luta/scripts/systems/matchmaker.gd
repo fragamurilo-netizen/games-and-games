@@ -170,12 +170,15 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 
 
 ## Intervalo que as academias rivais deixam entre uma luta e a próxima (1.56.0): um camp inteiro,
-## de 12 a 18 semanas (no UFC de 14 a 21), como no MMA de verdade, onde quase ninguém luta mais de
+## de 11 a 17 semanas fora do UFC, como no MMA de verdade, onde quase ninguém luta mais de
 ## três vezes por ano. Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
 ## as lutas e os profissionais fora do UFC lutavam mais de quatro vezes por ano.
 static func camp_gap(w: GameWorld, f: Fighter) -> int:
-	var base := 13 if Promotions.on_roster(w, f) else 11
-	return base + absi(hash([f.id, f.last_fight_week, "camp"])) % 7
+	# No UFC o calendário da organização já espaça as lutas (2 a 3 por ano); o intervalo vale para
+	# quem luta fora dele, onde se lutava mais de quatro vezes por ano.
+	if Promotions.on_roster(w, f):
+		return 0
+	return 11 + absi(hash([f.id, f.last_fight_week, "camp"])) % 7
 
 
 ## Casamentos das equipes rivais para os eventos das próximas semanas.
