@@ -221,7 +221,8 @@ static func month(w: GameWorld) -> void:
 			# Quem ainda está no topo e ganhando segue mais tempo (o top 15 do UFC tem 32 anos de média).
 			var rk0 := w.rank_of(f)
 			if rk0 >= 0 and rk0 <= 15 and f.streak >= 0:
-				p *= 0.5
+				# Quem ainda briga pelo cinturão (top 5) segura mais: é a elite que vende o evento.
+				p *= 0.3 if rk0 <= 5 else 0.5
 		# 1.56.0: quem não chega ao topo larga antes (cartel negativo, derrotas seguidas, cabeça
 		# cansada de nocaute), como no MMA de verdade, onde a maioria para antes dos 30. Dinheiro
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
@@ -276,7 +277,7 @@ static func month(w: GameWorld) -> void:
 			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
 			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).
 			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
-			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.4
+			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.0
 			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":

@@ -143,7 +143,8 @@ static func join(w: GameWorld, f: Fighter, o: String, pay: float, n: int = CONTR
 			Org.cancel(w, b)
 		else:
 			Career.cancel_bout(w, b, "%s assinou com a %s" % [f.display_name(), short_of(o)], f.id)
-	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id)
+	# Proposta dele, ou contra ele, some: agora ele só luta na liga.
+	w.offers = w.offers.filter(func(x: Dictionary) -> bool: return int(x["fighter"]) != f.id and int(x.get("opp", -1)) != f.id)
 	Fortuna.note_contract(w, f, pay * 2.0 * float(n))
 	if not announce:
 		return
