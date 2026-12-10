@@ -1,5 +1,25 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 72 de 10/12/2026 — Noite de Luta 1.65.0 (versionCode 96): transmissão do UFC na estrutura da TV de verdade
+
+**Pedido do dono** (10/12): "Para o UFC a identidade visual já estava boa, melhore e reproduza 1:1 como é na vida real, incluindo a transmissão". Branch `claude/project-thread-hh0ogd`, feita sobre a `cbowjz` 1.64.0/95 (ff7a1986, já com a 1.63.0, o mundo fora do octógono e as otimizações), por isso 1.65.0/96. Só a estrutura e o jeito da TV de verdade: nada de arte, letra ou gráfico copiado da transmissão real; tudo desenhado, com a marca do UFC que o jogo já tinha. Outras ligas continuam com o pacote da 1.62.0 (`TvGfx`, `OrgLook`). Não testado em celular de verdade.
+
+**Pacote de TV do UFC** (`UfcTv`, `scripts/ui/fight2d/ufc_tv.gd`, só quando `_ufc()`):
+- Relógio da luta (`clock`, em `_draw_ufc_clock`): canto de baixo à esquerda, bloco preto com a marca, os dois nomes empilhados (vermelho em cima) com a cor do canto, bandeira e ranking ("C" dourado), "ROUND N" com os riscos dos rounds e o tempo grande, vermelho nos últimos 10 s. Aba de cima com a categoria ("DISPUTA DE CINTURÃO · PESO-LEVE" em dourado, `_ufc_tab`). Aos 2:30 e a 1:00 abre ao lado a aba de números (golpes significativos, depois quedas) por `STAB_S` = 6 s (`_stab`, disparado em `set_clock`).
+- Placa de nome (`name_super`): entra da esquerda, aba na cor do canto ("CANTO AZUL · CAMINHADA · “APELIDO”"), ranking, nome grande, marca, e a linha de baixo com bandeira, cartel (V-D-E), país e estilo (`_super_line`). Locutor também.
+- Ficha técnica de tela cheia (`tale`, `_tale_data`): nomes com bandeira e ranking, retratos recortados dos dois nos lados (`_tick_tape_pics`, `FightKit.cutout` carregado na hora para as ferramentas sem autoload compilarem o palco), linhas cartel, idade, altura, peso (o limite da categoria, `_weigh_in`), envergadura, base e equipe (some quando nenhum tem).
+- Faixa da luta com painel reto e a letra da transmissão (não a do logo).
+- Números do round no intervalo (`round_stats`, `_ufc_rows`): agora com os números do motor, que o lance `fim_round` passou a levar em `rs` (golpes significativos certos/tentados, precisão, cabeça/corpo/pernas, quedas certas/tentadas, tempo de controle, tentativas de finalização, knockdowns); quem lidera fica com a cor do canto. Sem `rs`, usa o que o palco contou.
+- Cartões oficiais (`scorecards`), resultado oficial (`result`: aba "VENCEDOR" vermelha ou dourada com "E AINDA CAMPEÃO", ranking, bandeira, método, round e tempo) e, depois, a placa "ENTREVISTA NO OCTÓGONO" (`interview`, a partir de 7 s do anúncio).
+
+**Ordem da vida real na apresentação** (toda liga): o canto azul caminha, é revistado e anunciado primeiro; o vermelho (favorito, campeão) por último (`_slot`, `_intro_who`).
+
+**Rodapé de LED** (`_led_deck`, no lugar das placas do painel do fundo, só UFC): na caminhada acende na cor do canto com o nome de quem entra; na encarada, vermelho com a marca; no round, preto com a marca e um pulso vermelho quando o ginásio levanta; no intervalo, "ROUND N"; no fim, a cor e o nome de quem venceu.
+
+**Outros**: `FlagView.paint_on(ci, nat, r)` desenha a bandeira em qualquer CanvasItem (o palco empresta um `FlagView` escondido, `_flagp`). Capturas: `tools/v164_ufc_tv_shots_runner.gd` (palco 600x640), imagens em `imagens/1.65.0/`.
+
+**Falta**: as placas de LED dos painéis de lado (só o do fundo é de LED); "leg reach" não existe no jogo; textos novos só em português.
+
 ## Rodada 71 de 10/12/2026 — Noite de Luta 1.63.0 (versionCode 94; começou como 1.60.0/91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração, com a 1.61.0 e a 1.62.0 juntas
 
 **Número e junção.** Esta frente reservou 1.60.0/91, mas a 1.61.0/92 (estilos de luta, branch `igqenv`, PR 114) e a 1.62.0/93 (competições e transmissão, branch `hh0ogd`, PR 116) chegaram antes à pasta do projeto. Como o Android não instala código menor por cima de maior, e para o dono não ter três APKs que se excluem, a entrega saiu como **1.63.0/94** com as três juntas: `fnjukf` = 1.59.0 (`cbowjz` e241ca2b) + esta frente + `igqenv` 4bb7800 + `hh0ogd` 91a6215. O código juntou sozinho (as três threads tinham combinado quem mexia em quê no `fight_stage_2d.gd` e no `rig2d.gd`); conflito só em versão, HANDOFF e `tests/mundo_26sem.txt` (regravado: `bc59171bd9e9f331`). O mundo fora do octógono (1.56.0, branch `s0jsu3`) continua de fora.

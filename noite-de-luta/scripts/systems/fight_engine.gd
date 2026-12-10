@@ -384,7 +384,8 @@ func step_round() -> bool:
 			t = ROUND_S
 			_score_round()
 			if narrate:
-				_beat("fim_round", -1, {"n": round_no})
+				# Os números do round vão junto para os gráficos do intervalo (UfcTv.round_stats).
+				_beat("fim_round", -1, {"n": round_no, "rs": (round_stats.back() as Array).duplicate(true) if not round_stats.is_empty() else []})
 			_log(-1, "round", "Fim do %dº round." % round_no)
 		round_live = false
 	return round_live
