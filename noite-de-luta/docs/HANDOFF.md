@@ -16,7 +16,16 @@
 - `project.godot` e `export_presets.cfg`: 1.59.0, código 90.
 - Workflow do APK desta branch: `.github/workflows/apk-noite-de-luta-1.59.0.yml` (sai com chave de debug; o APK do dono é o da pasta do projeto, com a chave de teste de sempre). Os workflows antigos da `cbowjz` (1.32.0, 1.33.0, 1.36.0, 1.43.0, 1.47.0) falham de propósito em cada push porque procuram a própria versão.
 
-**Verificação:** ver o fim desta rodada.
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui; o `decade_gate` fica com a CI, porque a junção não mexe em mundo, mercado, evolução nem motor):
+- `check_scripts`: 348 scripts, 0 erros.
+- `feet_scan`: 21.552 quadros, 0 ruins.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 19,6%, TKO 11,9%, finalização 18,6%, decisão 48,3%).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro.
+- Saves da 1.23.1 e da 1.38.0, nos dois papéis: abrem.
+- Espaços de carreira, cenários, plano, troca de papel e liga rival: passam.
+- Contagem de toques: 12 toques em 6 caminhos, 0 falhas.
+- Impressão do mundo (26 semanas, semente 2027): igual à referência (`43b61764ecc0c0dd`), e as lutas em paralelo dão o mesmo mundo.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.59.0 e código 90 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.59.0.apk`.
 
 **Como continuar.** Próxima versão com `version/code` 91 ou mais (acima do maior APK em `/mnt/project-files/noite-de-luta`) e `Portraits.VERSION` 31 ou mais se o retrato mudar. Partir da `cbowjz` enquanto o PR 98 não entrar na `main`; depois, da `main`.
 
