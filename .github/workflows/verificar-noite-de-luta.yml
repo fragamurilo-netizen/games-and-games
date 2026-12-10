@@ -87,3 +87,38 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/i18n.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+  # Portão de dez anos (tools/decade_gate.gd): o mundo anda dez anos sozinho nos dois papéis e
+  # reprova se a população, o mercado de livres, a fama, o nível dos campeões, o jeito como as lutas
+  # terminam, o tempo da semana ou o save saírem da régua. Corre ao lado da verificação.
+  dez-anos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Dez anos nos dois papéis
+        env:
+          CI_TIMEOUT: "2400"
+        run: |
+          bash tools/ci_run.sh dez-empresario res://tools/decade_gate.gd -- --years=10 > /dev/null 2>&1 & a=$!
+          bash tools/ci_run.sh dez-presidente res://tools/decade_gate.gd -- --years=10 --role=presidente > /dev/null 2>&1 & b=$!
+          wait $a; ra=$?
+          wait $b; rb=$?
+          for r in empresario presidente; do
+            cat "$RUNNER_TEMP/ndl-dez-$r.log"
+            { echo "### Dez anos ($r)"; echo '```'; grep -E "^ano |^ *[0-9]+ \||^PORTÃO|^  - " "$RUNNER_TEMP/ndl-dez-$r.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          [[ $ra -eq 0 ]] || echo "::error title=dez anos (empresário)::o portão reprovou ou deu erro (ver o resumo)"
+          [[ $rb -eq 0 ]] || echo "::error title=dez anos (presidente)::o portão reprovou ou deu erro (ver o resumo)"
+          [[ $ra -eq 0 && $rb -eq 0 ]]

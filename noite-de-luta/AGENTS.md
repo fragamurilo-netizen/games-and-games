@@ -65,6 +65,11 @@ A Action `verificar-noite-de-luta.yml` roda isso tudo em cada PR e em cada push 
   saírem diferentes: as lutas da semana correm juntas (`Career._run_week_fights`), então o motor
   não pode ler nada do mundo depois do `setup` nem escrever fora dele, e tudo o que entra numa
   luta tem de estar em `Career.fight_inputs`.
+- **Portão de dez anos** (`tools/decade_gate.gd -- --years=10 [--role=presidente] [--seed=N]`): o
+  mundo anda dez anos e reprova se população, livres, fama, nível do top 5 e dos campeões, métodos,
+  tempo da semana ou save saírem da régua (`_check`). Roda na Action num trabalho à parte. Mexeu em
+  contratação, aposentadoria, safra nova, treino, fama ou motor? Rode antes de subir (perto de 3
+  minutos por papel) e não afrouxe uma régua sem dizer no PR por quê.
 - **Tempo da semana**: `tools/perf_probe.gd -- --weeks=52 [--role=presidente]` mostra a virada de
   semana por parte (a Action põe as 26 semanas no resumo). Mexeu em algo que roda para os mil
   lutadores toda semana? Compare antes e depois.
