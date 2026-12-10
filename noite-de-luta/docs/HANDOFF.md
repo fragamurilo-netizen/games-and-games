@@ -9,8 +9,9 @@
 - **Shorts delas** (`_shorts_fem`): o alto da coxa começa reto e a quina aparecia do lado dos shorts, na altura do quadril; agora o pano vai abrindo até cobrir o alto da coxa (o mesmo vale para o calção deles).
 - **Ordem**: o calção é desenhado antes dos braços, então as mãos ficam na frente do pano, ao lado da coxa (antes o calção era desenhado depois e cobria a beira da mão onde os dois se encontravam).
 - **Luvas** (`_glove(wr, wrist, U, sx)`, refeita): a barra branca reta, mais larga que a luva, virou o punho da luva saindo do antebraço e a tira do velcro dando a volta nele, com as beiradas escurecendo e a sombra no couro; embaixo, o acolchoado, o polegar na frente e a ponta dos dedos.
+- **Jogo travando ao fechar** (achado pela verificação automática do PR na 1.68.0: a contagem de toques terminava e ficava presa até o tempo acabar): fechar logo depois de abrir uma ficha, com a cabeça do boneco ainda sendo montada em outra thread, deixava a tarefa do `WorkerThreadPool` sem encerrar e a saída travava. Agora `BodyView.drain` e `PortraitView.drain_async` encerram essas tarefas em `Portraits._exit_tree`.
 
-**Verificação**: `check_scripts` 369 scripts, 0 erros; folhas de corpo (`tools/body_sheet.gd`, eles M57 a M120 e elas F52 a F66) e capturas da ficha (claro e escuro, campeão com o cinturão), do Físico e do editor de visual sem erro de script. Antes e depois em `imagens/1.68.1/`. Nada fora do boneco de frente mudou (motor, mundo e save iguais à 1.68.0).
+**Verificação**: `check_scripts` 369 scripts, 0 erros; contagem de toques 12 em 6 caminhos, 0 falhas, saindo sozinha em 25 s (antes ficava presa); espaços, plano e troca de papel passam; folhas de corpo (`tools/body_sheet.gd`, eles M57 a M120 e elas F52 a F66) e capturas da ficha (claro e escuro, campeão com o cinturão), do Físico e do editor de visual sem erro de script. Antes e depois em `imagens/1.68.1/`. Nada fora do boneco de frente mudou (motor, mundo e save iguais à 1.68.0).
 
 **Como continuar.** Próxima versão com `version/code` 101 ou mais; `Portraits.VERSION` continua 32 (o boneco de frente não fica guardado).
 

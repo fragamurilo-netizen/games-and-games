@@ -74,6 +74,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Cabeças e retratos montados em outra thread fora desta fila: encerrar antes de fechar.
+	BodyView.drain()
+	PortraitView.drain_async()
 	_exit = true
 	for t: Thread in _threads:
 		_sem.post()

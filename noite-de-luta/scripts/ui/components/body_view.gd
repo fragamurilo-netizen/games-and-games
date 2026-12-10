@@ -40,6 +40,8 @@ var belt_gem := Color("#C8102E")
 var live := true
 ## Cabeças sendo montadas em outra thread agora (as capturas de tela esperam chegar a zero).
 static var pending := 0
+## Números das tarefas dessas cabeças no WorkerThreadPool, para `drain` encerrar ao fechar o jogo.
+static var _tasks: Array[int] = []
 
 var _f: Dictionary = {}
 var _head: PortraitView = null
@@ -344,12 +346,16 @@ func _warm(hk: int, s: float) -> void:
 		for pv: PortraitView in pvs:
 			out.append_array(pv.build_layers())
 		BodyView._warm_done.call_deferred(id, hk, out, pvs, task), false, "cabeça do corpo")
+	_tasks.append(int(task[0]))
 
 
 static func _warm_done(id: int, hk: int, pairs: Array, pvs: Array, task: Array) -> void:
 	# Toda tarefa do WorkerThreadPool precisa ser encerrada (sem isso o jogo aborta ao fechar).
-	if int(task[0]) >= 0:
-		WorkerThreadPool.wait_for_task_completion(int(task[0]))
+	# Se `drain` já encerrou esta (o jogo fechando), não encerra de novo.
+	var tid := int(task[0])
+	if tid >= 0 and _tasks.has(tid):
+		WorkerThreadPool.wait_for_task_completion(tid)
+		_tasks.erase(tid)
 	pending = maxi(0, pending - 1)
 	PortraitView.cache_store(pairs)
 	for pv: PortraitView in pvs:
@@ -360,6 +366,16 @@ static func _warm_done(id: int, hk: int, pairs: Array, pvs: Array, task: Array) 
 			b._warming = 0
 		b._heads_for = hk
 		b.queue_redraw()
+
+
+## Encerra as cabeças que ainda estão sendo montadas em outra thread. Chamado ao fechar o jogo
+## (`Portraits._exit_tree`): fechar logo depois de abrir uma ficha, com a cabeça do corpo ainda em
+## montagem, deixava a tarefa sem encerrar e o jogo travava na saída (a contagem de toques da
+## verificação automática ficava presa até o tempo acabar).
+static func drain() -> void:
+	for tid: int in _tasks:
+		WorkerThreadPool.wait_for_task_completion(tid)
+	_tasks.clear()
 
 
 ## Luz de cilindro: `x` de -1 (lado esquerdo, aceso) a 1, `y` desce a luz (0 em cima).
