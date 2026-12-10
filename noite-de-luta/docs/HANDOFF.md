@@ -1,6 +1,6 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 62 de 10/12/2026 — Noite de Luta 1.53.0 (versionCode 84): retratos mais reais (cabelo, barba, textura e variedade)
+## Rodada 62 de 10/12/2026 — Noite de Luta 1.53.0 (versionCode 84): retratos mais reais (cabelo, barba, textura, variedade, proporções do rosto, pele e corpo)
 
 **Pedido do dono**: "Melhorar MUITO os retratos com melhores cabelos, barbas, mais variedade, texturas melhores e maior fotorealismo" e "Tudo que eu pedi deve melhorar muito o que já tem no jogo". Feito sobre a 1.51.0 (rodada 61, PR 105, branch `claude/project-thread-43none`); número 1.53.0/84 dado pelo coordenador (1.52.0 é a luta, 1.54.0 os logos). Só retrato: `portrait_view`, `face_shade`, `face_gen` (cor) e as texturas de `assets/portrait`. Não mexe em luta, `Rig2D` nem `HairShape`. `Portraits.VERSION` 28.
 
@@ -25,9 +25,18 @@
 
 **Variedade** (`FaceGen.features` e `_regional`): sorteio próprio (`hash([semente, 1530])`, não mexe nos outros sorteios) dá a cada pessoa um tom contínuo de cabelo (mais claro ou escuro, mais quente ou frio) e de barba; castanhos claros às vezes têm barba arruivada. Não vale para cabelo tingido.
 
+**Rosto e corpo** (segundo pedido: "melhorar o corpinho e a formação dos rostos", "olhos mais realistas, nariz, boca, maxilar, testa", "tamanho do olho, nariz e boca mais harmônico e próximo de humanos", "de homens e mulheres", "cores de pele mais realistas"). Medido contra medidas antropométricas de adultos (Farkas), em meias larguras das maçãs:
+- Proporção do rosto (`PortraitView.face_aspect`, também no `BodyView`): da pupila ao queixo dava 1,33 nos homens e 1,48 nelas (real: ~1,64 e ~1,57); agora largura × altura [0,94; 1,05] neles e [0,98; 1,02] nelas. O gerador não muda (luta, identidades e saves iguais); o pescoço guarda a largura de antes.
+- Olho (`_EW`): meia largura × 0,94 (homens) e × 0,92 (mulheres), centro × 1,06 neles; a altura acompanha. Nariz: base em 1,22 × a distância do olho (era 0,31 do caminho pupila→queixo, real ~0,4), asas `_NW = nose_w × 1,23 + 0,025` (era ~0,15, real ~0,25), dorso × 1,12. Boca × 1,1. Lábio com espessura entre ~5 e 10 mm em cima e ~8 e 14 mm embaixo, também na luz (`FaceShade._ul/_ll`), e curva do lábio de baixo limitada (saía um "V" rosa até o queixo).
+- Contorno (`_hw`): da maçã ao ângulo da mandíbula numa curva que afina aos poucos (o smoothstep fechava no meio da bochecha: rosto de lâmpada), mandíbulas extremas puxadas para a média sem trocar a ordem, queixo um pouco mais largo.
+- Olhos: linha dos cílios que afina no canto de dentro e franja de cílios finos nos homens (eram duas linhas pretas grossas, cara de delineador), mais fina nelas sem maquiagem forte, cantos do branco rosados, reflexo menor com halo.
+- Nariz: narina em gota deitada com fundo escuro, asa com luz em cima da dobra, sem o anel escuro embaixo da ponta. Boca: cor mais quente (era lilás), borda de cima macia.
+- Pele (`FaceGen.SKIN_COLORS`): paleta menos alaranjada nos médios e menos saturada nos escuros; cada pessoa ganha matiz e saturação próprios (sorteio `hash([semente, "tom-153"])`).
+- Corpo: pescoço sem a borda clara de vidro, esternocleidomastoide mais visível, deltoide e peitoral com mais volume nos secos.
+
 **Ferramenta**: `tools/portrait_hd_sheet.gd` monta retratos como o cache maior (220 lógicos em 512 com a revelação de foto), por país (`--nations`) ou por corte e barba (`--looks=hs:bd`), com `--fem`, `--age`, `--eth`, `--logical` (miniaturas) e `--raw`.
 
-**Verificação.** `check_scripts` 294, 0 erros; `identity_probe` 1000 únicas, falhas 0; `world_sim` 52 semanas; `fight_soak --n=100 --seed=7` (KO 19,9%, TKO 8,0%, finalização 22,8%, decisão 48,1%). Comparações antes/depois em `imagens/1.53.0/` (lutadores, barbas, crespos, grisalhos, mulheres) e miniaturas em 64 conferidas. Não testado em celular de verdade.
+**Verificação.** `check_scripts` 294, 0 erros; `identity_probe` 1000 únicas, falhas 0; `world_sim` 52 semanas; `fight_soak --n=100 --seed=7` (KO 19,9%, TKO 8,0%, finalização 22,8%, decisão 48,1%). Comparações antes/depois em `imagens/1.53.0/` (lutadores, barbas, crespos, grisalhos, mulheres, rosto de perto de homem e de mulher, pele escura), miniaturas em 64 e corpo inteiro (`body_sheet`) conferidos. Não testado em celular de verdade.
 
 **Falta**: barba cheia preta ainda fica meio chapada sob luz forte; o boneco da luta 2D continua com o cabelo do jeito dele (só as medidas batem, 1.48.0).
 

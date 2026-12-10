@@ -830,10 +830,12 @@ const HAIR_COLORS: Array[Color] = [
 ]
 ## Tons de pele pelo índice contínuo: 0..9 são a escala original; abaixo de 0 (até -1) a pele
 ## clarinha de porcelana e acima de 9 (até 11) os tons mais retintos.
+## (1.53: tons medidos em fotos de pele, menos alaranjados nos médios e menos saturados nos
+## escuros; o retinto de antes era quase um marrom-chocolate puro, sem o cinza-avermelhado da pele)
 const SKIN_COLORS: Array[Color] = [
-	Color("#FBE3D4"), Color("#F3CFB5"), Color("#E9BE9C"), Color("#DBA983"), Color("#C79369"),
-	Color("#AF7A51"), Color("#936240"), Color("#774C30"), Color("#5B3923"), Color("#40281A"),
-	Color("#33200F"), Color("#26180C"),
+	Color("#F7DECF"), Color("#EFCBB4"), Color("#E4B797"), Color("#D6A381"), Color("#C38D69"),
+	Color("#AB7755"), Color("#906246"), Color("#764E38"), Color("#5D3D2C"), Color("#472E22"),
+	Color("#39251C"), Color("#2C1D17"),
 ]
 const SKIN_PORCELAIN := Color("#FFF1EA")
 const SKIN_MIN := -1.0
@@ -1205,6 +1207,11 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	var skin := skin_at(sk)
 	var tint: Color = [Color("#F2B8B0"), skin, Color("#B9A566"), Color("#E8B472")][under]
 	skin = skin.lerp(tint, 0.1 if under != 1 else 0.0)
+	# 1.53: cada pessoa com o próprio matiz e saturação (sorteio à parte: os outros sorteios não
+	# mudam). Duas pessoas do mesmo índice de pele não saem mais exatamente da mesma cor.
+	var stn := RandomNumberGenerator.new()
+	stn.seed = hash([seed_value, "tom-153"])
+	skin = Color.from_hsv(wrapf(skin.h + stn.randfn(0.0, 0.006), 0.0, 1.0), clampf(skin.s * (1.0 + stn.randfn(0.0, 0.06)), 0.05, 0.75), skin.v, skin.a)
 	f["skin"] = skin
 	f["rosy"] = rng.randf_range(0.2, 1.0) * (1.0 - clampf(sk / 9.0, 0.0, 0.8)) * (1.3 if under == 0 else 1.0)
 	f["blotch_seed"] = rng.randi()
