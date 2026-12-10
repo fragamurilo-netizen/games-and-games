@@ -223,9 +223,10 @@ static func book_cpu(w: GameWorld) -> void:
 				continue
 			var cap := ev.slots - house_slots(w, ev)
 			var guard := 0
+			var loc := {}
 			while ev.bouts.size() < cap and guard < 40:
 				guard += 1
-				if not _fill_one(w, ev, tier, pools):
+				if not _fill_one(w, ev, tier, pools, loc):
 					break
 	Rival.book(w)
 
@@ -285,7 +286,17 @@ static func locality(w: GameWorld, ev: FightEvent, f: Fighter) -> float:
 const AWAY_COST := [14.0, 9.0, 0.0]
 
 
-static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary) -> bool:
+## Quanto cada lutador é da casa nesta noite, guardado por noite: a conta não muda enquanto o card
+## é montado, e o peso de cada categoria passava por todos os lutadores a cada luta casada (1.64).
+static func _loc(w: GameWorld, ev: FightEvent, f: Fighter, cache: Dictionary) -> float:
+	var v: Variant = cache.get(f.id)
+	if v == null:
+		v = locality(w, ev, f)
+		cache[f.id] = v
+	return v
+
+
+static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary, loc: Dictionary = {}) -> bool:
 	var keys: Array = []
 	var weights: Array = []
 	for key: String in pools:
@@ -295,7 +306,7 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 			var local := 0.0
 			if tier < 2:
 				for f: Fighter in pools[key]:
-					local += locality(w, ev, f)
+					local += _loc(w, ev, f, loc)
 			weights.append(float((pools[key] as Array).size()) * (0.35 if tier < 2 else 1.0) + local)
 	if keys.is_empty():
 		return false
@@ -305,11 +316,11 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	# passa na frente, como se esperasse dois meses a mais.
 	var wait := {}
 	for f: Fighter in pool:
-		wait[f.id] = float(f.last_fight_week) - (locality(w, ev, f) * 14.0 if tier < 2 else 0.0)
+		wait[f.id] = float(f.last_fight_week) - (_loc(w, ev, f, loc) * 14.0 if tier < 2 else 0.0)
 	pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return float(wait[x.id]) < float(wait[y.id]))
 	var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
 	if tier < 2:
-		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return locality(w, ev, x) >= 0.5)
+		var home: Array = pool.slice(0, 10).filter(func(x: Fighter) -> bool: return _loc(w, ev, x, loc) >= 0.5)
 		if not home.is_empty():
 			fa = home[mini(home.size() - 1, w.rng.randi_range(0, 1))]
 	if not can_fight_on(w, fa, ev.week) or ev.week - fa.last_fight_week < camp_gap(w, fa):
@@ -323,7 +334,7 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 			continue
 		var rb := w.rank_of(fb)
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
-		d += (1.0 - locality(w, ev, fb)) * float(AWAY_COST[tier])
+		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo.
 		d -= Rivalry.heat(w, fa, fb) * 0.06
 		if d < best_d:
