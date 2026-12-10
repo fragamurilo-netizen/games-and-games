@@ -1,7 +1,7 @@
-name: APK Android do Noite de Luta 1.60.0
+name: APK Android do Noite de Luta 1.62.0
 on:
   push:
-    branches: [claude/project-thread-fnjukf]
+    branches: [claude/project-thread-hh0ogd]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,13 +40,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p build
-          "$HOME/.local/bin/godot" --headless --path . --export-debug Android build/NoiteDeLuta-1.60.0.apk
-          apk=build/NoiteDeLuta-1.60.0.apk
+          "$HOME/.local/bin/godot" --headless --path . --export-debug Android build/NoiteDeLuta-1.62.0.apk
+          apk=build/NoiteDeLuta-1.62.0.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='91' versionName='1.60.0'"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='93' versionName='1.62.0'"
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: noite-de-luta/build/NoiteDeLuta-1.60.0.apk
+          path: noite-de-luta/build/NoiteDeLuta-1.62.0.apk
           if-no-files-found: error
           retention-days: 14

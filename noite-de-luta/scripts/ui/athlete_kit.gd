@@ -230,6 +230,12 @@ static func stats_card(w: GameWorld, f: Fighter) -> Control:
 				col = UIColors.GREEN if rel * int(it[3]) > 0.0 else UIColors.RED
 		grid.add_child(num_tile(fmt.call(mine, String(it[2])), String(it[1]), foot, col))
 	card.add_child(grid)
+	# 1.62.0: golpes certos por alvo, com o boneco pintado por região.
+	var tg := CareerStats.targets(f)
+	if int(tg[0]) + int(tg[1]) + int(tg[2]) > 0:
+		card.add_child(UIKit.gap(UITokens.S1))
+		card.add_child(UIKit.kicker("Golpes certos por alvo", UIColors.ACCENT))
+		card.add_child(TargetFigure.make(tg))
 	# Vitórias por método.
 	var rec := f.record
 	var wins := int(rec["w"])
@@ -240,3 +246,55 @@ static func stats_card(w: GameWorld, f: Fighter) -> Control:
 		card.add_child(method_row("Finalização", int(rec["sub_w"]), wins, UIColors.TEXT))
 		card.add_child(method_row("Decisão", int(rec["dec_w"]), wins, UIColors.DIM))
 	return UIKit.card_panel(card)
+
+
+## O boneco de frente com cabeça, tronco e pernas pintados pela parte dos golpes certos que foi em
+## cada alvo, e ao lado as três linhas com o número e a porcentagem (como a página de atleta das
+## ligas grandes).
+class TargetFigure:
+	extends HBoxContainer
+	var tg: Array = [0, 0, 0]
+	var fig: Control
+
+	static func make(t: Array) -> TargetFigure:
+		var n := TargetFigure.new()
+		n.tg = t
+		n.add_theme_constant_override(&"separation", UITokens.S3)
+		n.fig = Control.new()
+		n.fig.custom_minimum_size = Vector2(84, 150)
+		n.fig.draw.connect(n._draw_fig)
+		n.add_child(n.fig)
+		var v := UIKit.vbox(UITokens.S1)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tot := maxi(1, int(t[0]) + int(t[1]) + int(t[2]))
+		var names := ["Cabeça", "Corpo", "Pernas"]
+		for i in 3:
+			var row := UIKit.hbox(8)
+			var nm := UIKit.label(names[i], "Body")
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(nm)
+			var val := UIKit.label("%d  (%d%%)" % [int(t[i]), int(round(100.0 * float(t[i]) / float(tot)))], "H3")
+			row.add_child(val)
+			v.add_child(row)
+		n.add_child(v)
+		return n
+
+	func _draw_fig() -> void:
+		var tot := maxf(1.0, float(int(tg[0]) + int(tg[1]) + int(tg[2])))
+		var base := UIColors.SURFACE_3
+		var hot := UIColors.ACCENT
+		var cols: Array = []
+		for i in 3:
+			cols.append(base.lerp(hot, clampf(0.25 + 1.1 * float(tg[i]) / tot, 0.0, 1.0)))
+		var w := fig.size.x
+		var cx := w * 0.5
+		# Cabeça
+		fig.draw_circle(Vector2(cx, 16), 13, cols[0])
+		# Tronco e braços
+		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 22, 34), Vector2(cx + 22, 34), Vector2(cx + 17, 82), Vector2(cx - 17, 82)]), cols[1])
+		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 24, 35), Vector2(cx - 31, 76), Vector2(cx - 25, 78), Vector2(cx - 19, 44)]), cols[1].lerp(base, 0.5))
+		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx + 24, 35), Vector2(cx + 31, 76), Vector2(cx + 25, 78), Vector2(cx + 19, 44)]), cols[1].lerp(base, 0.5))
+		# Pernas
+		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx - 17, 85), Vector2(cx - 2, 85), Vector2(cx - 5, 148), Vector2(cx - 16, 148)]), cols[2])
+		fig.draw_colored_polygon(PackedVector2Array([Vector2(cx + 2, 85), Vector2(cx + 17, 85), Vector2(cx + 16, 148), Vector2(cx + 5, 148)]), cols[2])
