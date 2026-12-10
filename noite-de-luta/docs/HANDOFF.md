@@ -1,5 +1,54 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 69 de 10/12/2026 — Noite de Luta 1.60.0 (versionCode 91): melhores momentos, knockdown com peso, danos, tatuagens, retratos, corpos e geração
+
+**Pedido do dono** (10/12, thread "Melhorar bastante o Noite de Luta"): "Ampliar e melhorar ainda mais simulação, animações, luta 2d, bonecos 2d, golpes, contato, realismo das lutas, octógono, movimentação, replays, melhores momentos · Melhor ainda mais os retratos. corrigir cabelos, melhorar o realismo deles, rostos, variações, etnias. cabelos novos, barbas, melhores bustos, mais variações · Melhorar também o desenho do corpo e variar mais entre cada personagem · Melhores tatuagens · Melhores danos, sangue e realismo · Otimizar e corrigir bugs · Melhor geração de lutadores · Melhorar UI e UX". Depois: "Capriche muito mais ok?" e "Corpos de mulheres mais bonitos (alguma apenas, vai na linha dos corpos pq na vida real tem algumas que são muito bonitas, então acontece)". Branch `claude/project-thread-fnjukf`, por cima da 1.59.0 (`cbowjz` e241ca2b, rodada 68). Não inclui o mundo fora do octógono (1.56.0), os estilos de luta (1.61.0, branch `igqenv`) nem as competições (branch `hh0ogd`), que seguem em paralelo.
+
+**Luta 2D** (`scripts/ui/fight2d/fight_stage_2d.gd`)
+- **Melhores momentos antes da decisão.** O melhor lance de cada round fica guardado (`_keep_best`, na virada do round e na decisão) e, quando a luta vai para os juízes, passa um pacote com até três (`_play_reel`): cada um em câmera lenta, com o rótulo "MELHORES MOMENTOS · ROUND N", e o maior deles de novo do outro lado do octógono. Não passa na velocidade rápida, com movimento reduzido nem com a transmissão desligada.
+- **Knockdown com peso** (`KD_HIT`, caso "kd" de `_overlay` e de `_animate`): o corpo cai acelerando, bate na lona, quica e os braços soltam; o som da queda sai no instante da batida.
+- **Chamada fora dos lutadores** (`_draw_caption`): a chamada grande ("KNOCKDOWN!", "ENCAIXOU!") entra embaixo, na lona, some e volta pequena no alto; no meio da tela ela tapava o lance.
+- **Fala do técnico que se lê**: a frase comprida do intervalo quebra em até três linhas (`_wrap_caption`) em letra branca; antes encolhia até caber numa linha (9 pontos no celular) na cor da casa.
+- **Câmera** (`_camera`): acompanha quem caiu perto da grade (antes o caído ficava cortado na borda).
+
+**Danos** (`scripts/ui/fight2d/rig2d.gd`): vergões espalhados no tronco e marca de canela nas costelas conforme o dano no corpo; três vergões na coxa e roxo perto do joelho com o chute baixo; lábio partido e inchado, galo na testa e marca na outra maçã com o rosto machucado. Pelo no peito no boneco (`body_hair`, pelo gene da barba; só homens).
+
+**Tatuagens** (`scripts/generation/ink_art.gd`): seis desenhos novos (adaga, âncora, cobra, sol, geométrica, teia), com peso por região do corpo em `MOTIF_W`. Folha: `tools/ink_motifs_sheet.gd`.
+
+**Retratos** (`portrait_view.gd`, `face_shade.gd`, `face_gen.gd`; `Portraits.VERSION` 31)
+- Nariz e boca ganham uma passada depois da luz (`_nose_finish`, `_mouth_finish`): narinas, asa, dorso, ponta, tom e linha dos lábios. Antes a luz esculpida lavava o desenho e sobrava um rosto liso.
+- Sobrancelha com corpo (mais grossa nos homens, cor que acompanha a pele, loiro que não some), olho um pouco maior, esclera menos branca em pele escura.
+- Rosto de adulto: limites de proporção em `_population_tails` (olho pequeno demais, queixo curto, sobrancelhas afastadas), mandíbula e bochecha menos cheias.
+- **Fim da cabeça-coluna**: o pescoço dos homens agora cabe dentro da mandíbula desenhada (`_neck_jaw`, teto de `_neck_cap` em 1,06) e a parte de baixo do rosto não passa das maçãs (`_hw`). Antes o pescoço chegava a 16% mais largo que a mandíbula.
+- Busto com ombro de atleta e peitoral, franja lateral mais larga, faixa de cabelo fina.
+
+**Corpos**: algumas lutadoras nascem esculturais (`_apply_glam`, sorteio próprio `hash([seed, "escultural"])`: 13%, ou 34% com beleza alta; cintura, quadril e busto dentro da linha do projeto, atleta adulta de top e short). O editor de visual continua mandando.
+
+**Geração** (`fighter_generator.gd`, `trajetoria.gd`)
+- **Bug**: o invicto que ganhava uma derrota no começo da carreira ficava com a série maior que as vitórias ("15-1 com 16 seguidas"). A série agora começa depois dessa derrota.
+- **Prodígio só com talento**: o peso do caminho "prodígio" segue o nível e o teto (antes saía veterano de 32 anos e cartel 4-8 como prodígio). Save antigo sem caminho continua com o mesmo texto (`by_talent` falso em `Trajetoria.of`).
+- **Mais apelidos**, como no UFC: 78% no top 15 (era 61%), 64% do 16º ao 50º (era 38%), 51% no resto (era 28%). A cultura continua pesando (`nick_rate`).
+- Isso muda o mundo gerado: `tests/mundo_26sem.txt` regravado (`bf1d89cb430a86f0`).
+
+**Achado para o passe final de otimização e correção** (não consertado aqui): o caixa do presidente no `decade_gate` depende muito da semente. Nesta versão a semente 2027 fecha o ano 10 com -US$ 20,9 milhões (portão reprova) e a semente 7 passa (US$ 4,3 milhões). Na 1.59.0, sem nenhuma mudança minha, é o contrário: a 2027 passa (US$ 66,6 milhões) e a semente 7 fica negativa no ano 8 (-US$ 12,4 milhões). O presidente da sonda só marca as lutas de cinturão e só cobre a liga rival com caixa de sobra, então o problema é do equilíbrio (receita da organização contra a liga rival quando ela passa de 55 de prestígio e leva as estrelas), não da sonda nem da geração. O portão do empresário passa (US$ 4,6 milhões, reputação 100).
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui)
+- `check_scripts`: 348 scripts, 0 erros.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 25,6%, TKO 8,8%, finalização 15,6%, decisão 48,6%).
+- `feet_scan`: 21.552 quadros, 0 ruins. `fight_consistency`: 144 pares idênticos.
+- `world_sim --weeks=52` como empresário e como presidente: sem erro.
+- Saves da 1.23.1 e da 1.38.0, nos dois papéis: abrem.
+- Espaços de carreira, cenários, plano, troca de papel e liga rival: VERIFICACAO_TESTES
+- Impressão do mundo: igual à referência nova.
+- `gen_probe`: top 15 com 31,8 anos, 21 lutas, 80% de vitórias; alturas, envergaduras e métodos por categoria como na 1.59.0.
+- `decade_gate`: empresário passa; presidente reprova na semente 2027 pelo caixa (ver o achado acima).
+- Quadro da luta (`broadcast_perf_runner`, 390x844, llvmpipe): 52,7 ms e 187 chamadas de desenho, igual à 1.59.0 (54,6 ms, 193).
+- Montagem do retrato (220 lógicos, llvmpipe): 830 ms, contra 772 ms antes das passadas de nariz e boca; fica no cache em disco.
+- APK: VERIFICACAO_APK
+- Não testado em celular de verdade.
+
+**Como continuar.** Próxima versão com `version/code` 92 ou mais (a 1.61.0/92 é dos estilos de luta) e `Portraits.VERSION` 32 ou mais se o retrato mudar. Pontos fracos que ficaram nos retratos: dreads e tranças ainda saem como fitas retas, a pele tem textura de couro de perto, algumas barbas ficam pontilhadas, e alguns rostos jovens ainda são redondos demais. O botão para rever os melhores momentos na tela de resultado não foi feito (o anúncio do vencedor é da thread das competições). Texto novo só em português ("MELHORES MOMENTOS").
+
 ## Rodada 68 de 10/12/2026 — Noite de Luta 1.59.0 (versionCode 90): o APK com tudo junto
 
 **Pedido do dono** (10/12): "Manda o apk com tudo ali já". O coordenador pediu um APK só, por cima da 1.55.0 (PR 109), com os sons da 1.57.0 (PR 112) e os retratos da 1.58.0 (PR 113), e o mundo fora do octógono (1.56.0/87, rodada 65) só se estivesse pronto. Branch `claude/project-thread-cbowjz`, PR 98 para a `main` (o único PR desta versão; ele contém e substitui os PRs 109, 112 e 113, que ficaram abertos). Não testado em celular de verdade, e ninguém ouviu os sons da 1.57.0.
