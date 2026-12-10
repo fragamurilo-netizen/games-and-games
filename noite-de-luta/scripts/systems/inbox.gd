@@ -339,6 +339,11 @@ static func _season(w: GameWorld, out: Array) -> void:
 		var y := int(w.gala["year"])
 		out.append(_c("gala:%d" % y, "temporada", "Liga", "Noite de gala de %d" % y,
 			"Os prêmios do ano, o balanço da sua temporada e as metas de %d." % (y + 1), [], "gala", {"year": y}, 96))
+	# Troca de papel: o convite para presidir o UFC, depois da cerimônia.
+	if not pres and RoleSwap.open(w) and not Season.gala_pending(w):
+		out.append(_c("troca:%d" % int(w.swap.get("y", 0)), "temporada", "Donos do %s" % RoleSwap.org_short(), "Convite para presidir o %s" % RoleSwap.org_short(),
+			"Você leva a história da carreira e segue os lutadores que formou; a academia fica com a equipe técnica. Responda até %s." % GameWorld.week_text(RoleSwap.deadline(w)),
+			[], "swap", {}, 90))
 	if w.goals.is_empty() or w.support.is_empty():
 		return
 	var gy := int(w.goals.get("year", 0))

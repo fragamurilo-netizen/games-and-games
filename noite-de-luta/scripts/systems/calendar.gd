@@ -32,6 +32,10 @@ const CONT_START := {"UEFA": 380, "CONMEBOL": 200, "CONCACAF": 200, "AFC": 200, 
 
 
 static func start_num(w: GameWorld, kind: String, key: String = "") -> int:
+	# Presidente que veio do empresário (RoleSwap): a organização é o próprio UFC e as noites
+	# seguem a numeração dele, também nas de antes do jogo.
+	if (kind == "ppv" or kind == "fn") and int(w.event_counters.get("_heir", 0)) == 1:
+		kind = "ufc_" + kind
 	var v2 := int(w.event_counters.get("_v", 1)) >= NUM_V
 	match kind:
 		"lgc":

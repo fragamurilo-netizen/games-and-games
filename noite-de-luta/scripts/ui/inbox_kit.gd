@@ -8,7 +8,7 @@ const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olhe
 const MAIN_LABEL := {"offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
-	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir"}
+	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite"}
 
 
 static func cat_color(cat: String) -> Color:
@@ -99,6 +99,11 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 				Inbox.handle(m)
 			if w.fighter(_arg_id(m)) != null:
 				UIManager.push("fighter", {"id": _arg_id(m)})
+		"swap":
+			if RoleSwap.open(w):
+				SwapSheet.open(w, on_change)
+			else:
+				on_change.call()
 		"market":
 			UIManager.switch_area("market")
 		"gym":
