@@ -27,6 +27,9 @@ var status: String = "marcada"
 var belt: String = ""
 ## Substituto de última hora (ver Promotions): quem entrou com poucas semanas de aviso.
 var short_notice: int = -1
+## Luta de uma liga rival (ver Leagues): "vfl", "zen", "zen:t" (cinturão da Zenith) ou "vfl:qf",
+## "vfl:sf", "vfl:f" (mata-mata da temporada da VFL). "" nas outras.
+var lg: String = ""
 ## {winner (id ou -1), method (KO, TKO, FIN, DEC, EMP, SR), detail, round, time (s no round),
 ##  cards [[a, b] por juiz], stats {a: {...}, b: {...}}, missed_weight [ids]}
 var result: Dictionary = {}
@@ -111,6 +114,8 @@ func to_dict() -> Dictionary:
 		d["press"] = press
 	if belt != "":
 		d["belt"] = belt
+	if lg != "":
+		d["lg"] = lg
 	if short_notice >= 0:
 		d["sn"] = short_notice
 	return d
@@ -140,5 +145,6 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
 	x.belt = String(d.get("belt", ""))
+	x.lg = String(d.get("lg", ""))
 	x.short_notice = int(d.get("sn", -1))
 	return x

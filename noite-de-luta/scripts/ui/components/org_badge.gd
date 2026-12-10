@@ -92,7 +92,7 @@ func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bo
 	var px := OrgEmblems._px_for(self, r * 2.0)
 	var tex: Texture2D = null
 	if key == "org":
-		var w: GameWorld = GameManager.world
+		var w: GameWorld = Autoloads.world()
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return false

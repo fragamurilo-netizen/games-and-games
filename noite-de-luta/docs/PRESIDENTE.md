@@ -65,6 +65,7 @@ referência é como o cargo funciona de verdade.
 4. **Contratos da organização:** número de lutas, bolsa, cláusula de campeão, fim de contrato com
    renovação ou saída para a liga rival (criar uma "Liga Rival" no tier 1 que rouba estrelas).
    Humor/relação de cada lutador com o presidente (pagamento, cancelamentos, defesa da imagem).
+   *A liga rival foi feita na 1.39.0 (`Rival`; ver HANDOFF, rodada 55).*
 5. **Cinturões vivos:** cinturão interino quando o campeão fica fora mais de ~20 semanas, tirar o
    cinturão de quem recusa lutas, superluta entre campeões de categorias vizinhas, campeão duplo.
 6. **Metas dos donos e contrato de TV:** metas anuais (receita, compras, mercados novos); renovação
@@ -73,7 +74,8 @@ referência é como o cargo funciona de verdade.
 7. **Cidades que pagam para sediar** (taxa de sede por evento), arena própria barata para noites
    menores, evento numerado redondo com card empilhado e bônus de público.
 8. **Reality show anual** com dois técnicos rivais (que lutam na final) e 16 prospectos: gera
-   histórias, contratações e uma rivalidade pronta.
+   histórias, contratações e uma rivalidade pronta. *Feito na 1.39.0 ("A Casa da Luta", `Reality`;
+   ver HANDOFF, rodada 55).*
 9. **Antidoping** (suspensão, resultado anulado) e **polêmicas de arbitragem** (o resultado não
    muda, mas dá para pagar o bônus de vitória mesmo assim).
 

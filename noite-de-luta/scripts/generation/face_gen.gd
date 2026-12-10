@@ -1174,6 +1174,15 @@ static func style_group(eth: int) -> int:
 
 ## Todos os traços de um rosto. `age` muda barba, cabelos brancos, entradas e rugas.
 static func features(seed_value: int, eth: int, age: int, look: Dictionary = {}) -> Dictionary:
+	var f := features_base(seed_value, eth, age, look)
+	features_finish(f, seed_value, age, look)
+	return f
+
+
+## O rosto até antes do genoma visual (`look.dna`): nada aqui lê o genoma. A identidade visual
+## sorteia até oito genomas por lutador novo; com esta parte montada uma vez só, cada tentativa
+## refaz apenas o final (`features_finish`), e o resultado é o mesmo de `features` (1.64).
+static func features_base(seed_value: int, eth: int, age: int, look: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var e := clampi(eth, 0, ETH_COUNT - 1)
@@ -1725,10 +1734,14 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	_apply_physique(f, look)
 	if f["fem"]:
 		_fem_finish(f)
+	return f
+
+
+## O final do rosto, que depende do genoma visual: proporções individuais, morfologia e as pontas.
+static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	VisualIdentity.apply(f, seed_value, age, look)
 	_morphology(f, seed_value, look)
 	_population_tails(f)
-	return f
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,

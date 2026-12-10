@@ -221,7 +221,7 @@ static func install_switches() -> void:
 	if th == null:
 		return
 	# Um par para o tema claro (o do projeto) e outro para o escuro.
-	for pair: Array in [[th, false], [UIManager.dark_theme(), true]]:
+	for pair: Array in [[th, false], [Autoloads.dark_theme(), true]]:
 		var t: Theme = pair[0]
 		if t == null:
 			continue
@@ -287,7 +287,7 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	var v := card("InkBand" if was_light else "CardHighlight", sep)
 	var p := card_panel(v)
 	if was_light:
-		p.theme = UIManager.dark_theme()
+		p.theme = Autoloads.dark_theme()
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = UIColors.INK
 		sb.content_margin_left = 20
