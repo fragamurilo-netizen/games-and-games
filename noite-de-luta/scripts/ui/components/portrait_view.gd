@@ -495,6 +495,10 @@ var _mouth_line := PackedVector2Array()
 var _mouth_lo := PackedVector2Array()
 ## Olhos do último _eyes() (branco, íris, linha de cima): o acabamento vai por cima da luz por malha.
 var _eye_fin: Array = []
+## Abertura do olho do último _eyes() em meias larguras do rosto (1.56): do centro à borda da
+## pálpebra de cima e à de baixo. A luz por malha (FaceShade) esculpe as pálpebras em volta dela.
+var _eye_up_u := 0.085
+var _eye_lo_u := 0.055
 var _ND := 0.0
 var _skin := Color.WHITE
 ## Ombro da luz na pele: acima de _lum_knee a luminância se aproxima de _lum_top sem passar.
@@ -3520,6 +3524,8 @@ func _eyes() -> void:
 		for piece in Geometry2D.intersect_polygons(_ellipse(ic, ir * 0.41, ir * 0.41, 16), sclera):
 			_fill(piece, Color("#0A0706"))
 		_eye_fin.append({"sclera": sclera, "ic": ic, "ir": ir, "c": ecen, "upper": upper, "iris": iris_col, "lw": lw, "fem": fem})
+		_eye_up_u = upper_height / _fw
+		_eye_lo_u = lower_height / _fw
 		# Anel límbico: a borda da íris escurece e fica suave (só onde a íris aparece)
 		if _s >= 90.0:
 			var run := PackedVector2Array()
