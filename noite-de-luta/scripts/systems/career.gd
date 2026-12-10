@@ -550,6 +550,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Rival.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
 	Rival.week(w)
+	Reality.week(w)
 	Legacy.ensure_season(w)
 	t = _lap("legado", t)
 	Promotions.ensure(w)

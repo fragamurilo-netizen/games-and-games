@@ -290,7 +290,7 @@ static func month(w: GameWorld) -> void:
 
 
 static func _wants(w: GameWorld, o: String, f: Fighter, initial: bool) -> float:
-	if f.retired or not f.is_pro() or signed(f) or Rival.signed(f) or Promotions.on_roster(w, f) or w.is_user_fighter(f):
+	if f.retired or not f.is_pro() or signed(f) or Rival.signed(f) or Reality.busy(f) or Promotions.on_roster(w, f) or w.is_user_fighter(f):
 		return -1.0
 	if w.is_president() and Org.eligible(w, f):
 		return -1.0
@@ -397,7 +397,7 @@ static func _poach_president(w: GameWorld, r: RandomNumberGenerator) -> void:
 		var lst: Array = w.rankings[div]
 		for i in mini(8, lst.size()):
 			var f := w.fighter(int(lst[i]))
-			if f != null and not signed(f) and not Rival.signed(f) and f.popularity >= 35.0 and w.age_of(f) <= 34 and w.week - int(f.league.get("ask", -99)) >= 40:
+			if f != null and not signed(f) and not Rival.signed(f) and not Reality.busy(f) and f.popularity >= 35.0 and w.age_of(f) <= 34 and w.week - int(f.league.get("ask", -99)) >= 40:
 				cands.append(f)
 	if cands.is_empty():
 		return

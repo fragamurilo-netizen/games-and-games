@@ -150,6 +150,8 @@ func _sample(w: GameWorld, role: String, week_ms: float, methods: Dictionary) ->
 		"rival_estado": ("viva" if Rival.alive(w) else ("fechou" if not w.rival.is_empty() else "-")), "rival_prestigio": Rival.pres(w),
 		"rival_caixa": float(w.rival.get("cash", 0.0)), "rival_elenco": Rival.roster(w).size(),
 		"rival_levou": int(w.rival.get("taken", 0)), "rival_segurou": int(w.rival.get("kept", 0)),
+		"reality_temporadas": (w.reality.get("past", []) as Array).size(),
+		"reality_na_liga": (w.reality.get("past", []) as Array).filter(func(p: Dictionary) -> bool: return Org.eligible(w, w.fighter(int(p["win"])))).size(),
 	}
 
 
@@ -162,7 +164,7 @@ func _print_row(r: Dictionary, header: bool, role: String = "") -> void:
 		float(r["nivel_pros"]), float(r["nivel_top5"]), float(r["nivel_campeoes"]), float(r["idade_campeoes"]),
 		int(r["lutas"]), float(r["ko"]), float(r["fin"]), float(r["dec"]), int(r["save_kb"]),
 		Fmt.money(float(r["caixa"])), float(r["reputacao"])] + (" | rival %s %.0f %s %d lut. levou %d segurou %d" % [String(r["rival_estado"]), float(r["rival_prestigio"]), Fmt.money(float(r["rival_caixa"])),
-			int(r["rival_elenco"]), int(r["rival_levou"]), int(r["rival_segurou"])] if role == "presidente" else ""))
+			int(r["rival_elenco"]), int(r["rival_levou"]), int(r["rival_segurou"])] + " | reality %d temp., %d campeões na liga" % [int(r["reality_temporadas"]), int(r["reality_na_liga"])] if role == "presidente" else ""))
 
 
 ## As réguas do portão. Devolve a lista do que passou do limite (vazia = passou).
