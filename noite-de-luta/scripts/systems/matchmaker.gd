@@ -170,11 +170,13 @@ static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 
 
 ## Intervalo que as academias rivais deixam entre uma luta e a próxima (1.56.0): um camp inteiro,
-## de 10 a 16 semanas no regional e nos circuitos (três a quatro lutas por ano, como o regional de
-## verdade) e de 14 a 20 no UFC (duas a três). Fixo por lutador e pela luta anterior. Antes, só o descanso médico separava
-## as lutas e os profissionais fora do UFC lutavam mais de quatro vezes por ano.
+## de 7 a 13 semanas no regional (quem está subindo luta quatro ou cinco vezes por ano), de 9 a 15
+## nos circuitos continentais e de 12 a 18 no UFC (perto de três, com a espera pela noite). O sorteio é fixo
+## por lutador e pela luta anterior. Antes, só o descanso médico separava as lutas e todo mundo
+## fora do UFC lutava mais de quatro vezes por ano.
 static func camp_gap(w: GameWorld, f: Fighter) -> int:
-	var base := 14 if Promotions.on_roster(w, f) else 10
+	var tier := Rankings.tier_of(w, f)
+	var base := 12 if tier == 2 else (9 if tier == 1 else 7)
 	return base + _gap_roll(f)
 
 

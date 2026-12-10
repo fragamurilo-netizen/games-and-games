@@ -233,8 +233,10 @@ static func month(w: GameWorld) -> void:
 			if not elite and age >= 27 and f.potential - float(f.level()) < 5.0:
 				var losing := int(f.record.get("l", 0)) > int(f.record.get("w", 0))
 				p += 0.002 + (0.006 if losing else 0.0) + (0.006 if f.streak <= -2 else 0.0) + (0.004 if f.level() < 52 and age >= 28 else 0.0)
-			if f.ko_log.size() >= 4 and age >= 29:
-				p += 0.012
+			# Dois nocautes sofridos em um ano e meio (Health.KO_WINDOW) passando dos 30: o queixo
+			# já não segura e a família pede para parar.
+			if f.ko_log.size() >= 2 and age >= 30:
+				p += 0.015
 			if f.earn.has("c"):
 				if Fortuna.rich(f) and age >= 33:
 					p += 0.006
