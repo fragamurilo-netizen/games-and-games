@@ -301,7 +301,8 @@ static func past_rivals_card(w: GameWorld, f: Fighter) -> Control:
 		var end := "terminou: %s" % Rivalry.end_text(String(it.get("end", "")))
 		var h2h := Rivalry.h2h_text(f, oid)
 		if o != null:
-			card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("fighter", {"id": oid}), line + " · " + end, Color(0, 0, 0, 0), h2h))
+			var fid := f.id
+			card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("rivalidade", {"a": fid, "b": oid}), line + " · " + end, Color(0, 0, 0, 0), h2h))
 		else:
 			card.add_child(UIKit.kv(String(it.get("n", "")), line))
 	return UIKit.card_panel(card)

@@ -1,5 +1,31 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 75 de 10/12/2026 — Noite de Luta 1.68.0 (versionCode 99): menus mais rápidos e rivalidades mais fundas
+
+**Pedido do dono** (10/12, 10:45 de Brasília): "Otimizar o jogo, menus meio lentos ainda, deixar mais rapido e aprofundar a questão de rivalidades". Depois: "Pode agilizar, juntar e mandar o apk". Feito sobre a `main` 1.66.0/97 (merge 9eb60df4 do PR 98), branch `claude/project-thread-cbowjz`, e entregue primeiro como APK 1.67.0/98. Enquanto isso a `7sabq1` levou outra 1.67.0/98 para a `main` (PR 121, rodada 74 abaixo); esta frente foi juntada por cima dela e renumerada **1.68.0/99** (PR 119). Não testado em celular de verdade.
+
+**Menus.** O que deixava os menus lentos era a primeira visita a cada tela: compilar o script dela. Na Godot 4.7, cada script que cita uma classe global (UIKit, FightKit, Matchmaker...) relê o código dela ao compilar, se nenhum outro script em compilação a estiver segurando; as 39 telas, uma a uma, reliam os mesmos kits dezenas de vezes (~6 a 7 s no servidor em segundo plano, com a primeira visita ao Início em ~1,35 s e a Cinturões em ~2,8 s enquanto isso corria).
+- `scripts/ui/screen_warmup.gd` (gerado por `tools/gen_screen_warmup.py`; rode de novo depois de criar tela ou `class_name`) declara um membro de cada uma das 170 classes globais do jogo e faz `preload` das telas, as mais usadas primeiro. Tudo compila de uma vez em ~2,7 s no servidor.
+- `UIManager._warm_step` pede o aquecimento depois do primeiro quadro (o menu abre sem esperar). Enquanto ele compila, qualquer outra compilação na linha principal travaria até ele acabar; por isso Continuar e nova carreira fazem `await UIManager.screens_ready()` antes do Início, com o aviso girando, em vez de congelar a tela.
+- Depois disso toda tela abre na primeira visita no mesmo tempo das outras: Início ~45 ms, Cinturões 317 para 118 ms (a contagem de reinados deixou de chamar `History.reigns`, que calculava as defesas nas 13 categorias). `screens_perf` nos saves de dois anos: todas as telas montam em até ~130 ms (empresário) e ~112 ms (presidente).
+- Medido e deixado: salvar e virar a semana já rodam em outra thread no jogo; o tempo dos quadros no llvmpipe (retratos fotografados) não é número de celular.
+
+**Rivalidades.**
+- História de cada rivalidade: cada empurrão vira capítulo (`Rivalry.chapter`, chave `log` na entrada, os 8 mais recentes; o mesmo assunto na mesma quinzena não repete). Lutas entram como "Fulano venceu Sicrano por nocaute (uppercut), 2º round no UFC 378". O arquivo (`rivals_past`) guarda os 5 últimos capítulos.
+- Tela nova `rivalidade` (`rivalry_screen.gd`): sem parâmetros, a lista das rivalidades acesas (todas ou só da equipe/organização) e as que marcaram época; com {a, b}, a página: encarada, termômetro, desde quando e por quê, frente a frente luta a luta, a próxima luta marcada e a história. Entradas: atalho "Rivalidades" no mundo do empresário, linha no Cinturões, e os rivais da ficha (vivos e encerrados) abrem a página.
+- O jogador mexe: empresário com atleta na rivalidade pode botar lenha (`Rivalry.stoke`: +12, fama, post nas redes, o outro às vezes responde), baixar o tom (`cool`: -14, pode acabar em paz) ou desafiar; presidente com os dois na organização lança o vídeo da rivalidade antes da luta marcada (US$ 40 mil, +10) ou casa a luta na próxima noite. Um movimento a cada 4 semanas por rivalidade (`act`).
+- Na luta: a pesagem guarda o calor (`grudge`, 0 a 1, a partir de 20) e o motor tira sangue-frio e põe ousadia (esquentado sente mais, cauteloso e frio menos); com calor 38+ o primeiro round abre sem toque de luvas.
+- Rivalidade vira luta: com uma rivalidade com nome a 0,06 por grau no casamento, o mundo inteiro fazia ~2 lutas de rivais com nome por ano. Agora `Rivalry.pull` (0,2 por grau a partir de 20) e `Matchmaker._hot_pair`, que casa primeiro os dois lados de uma rivalidade 34+ que estejam prontos na mesma fila.
+- Fim em abraço: rivalidade 30+ que não tem dois esquentados pode acabar em respeito depois da luta (mais chance depois de nocaute ou luta apertada, e com humilde), com notícia e fim "respeito" no arquivo.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui):
+- `check_scripts`: 373 scripts, 0 erros (já com a 1.67.0 da `main`). `rivalry_test` (novo, também na Action): 22 de 22.
+- `feet_scan`: 21.552 quadros, 0 ruins. `fight_soak --n=60`: 720 lutas sem erro.
+- `world_sim --weeks=52` nos dois papéis, saves da 1.23.1, 1.38.0 e 1.55.0 nos dois papéis, espaços, cenários, plano, troca de papel, liga rival, reality e contagem de toques: passam.
+- `decade_gate` (semente 2027), depois de juntar a `main` 1.67.0: passa nos dois papéis. Empresário top 5 81,8; presidente top 5 83,4 e caixa US$ 92,2 mi no ano 10.
+- Impressão do mundo regravada sobre a `main` 1.67.0: `f31668f744d68d51` (26 semanas, 619 lutas; muda porque rivalidade agora casa luta e entra no motor). Lutas em paralelo dão o mesmo mundo.
+- Em um ano simulado a partir de um save de dois anos: ~14 lutas de rivais com calor 20+ (eram ~2 com nome), 183 capítulos escritos.
+- APK com a chave de teste de sempre (SHA-256 começa com 9315de2c), 1.68.0 e código 99 conferidos no manifesto: `/mnt/project-files/noite-de-luta/NoiteDeLuta-1.68.0.apk` (o `NoiteDeLuta-1.67.0.apk` da pasta é a entrega anterior desta frente, sem as lutas e retratos da outra 1.67.0). Workflow do APK: `.github/workflows/apk-noite-de-luta-1.68.0.yml`.
 ## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): o que ainda faltava das frentes, junto na main
 
 **Pedido da dona** (10/12): "Depois que terminar tudo, juntar tudo e otimizar, corrigir bugs e gerar APK" e "Pronto, é isso. terminar tudo otimize, corrija bugs e gere o apk". O coordenador listou as frentes prontas: lutas (PR 110, branch `lu0b78`), retratos (PR 118, branch `lhakn5`, 1.64.0), mundo realista (PR 115, branch `7jlxz0`) e o commit dc240548 da `s0jsu3` (casamento de lutas mais rápido). Branch `claude/project-thread-7sabq1`, PR para a `main`. Enquanto esta junção corria, a `cbowjz` subiu a 1.66.0/97 na `main` (PR 98, rodada 73, com APK); esta rodada entra por cima dela como **1.67.0/98**. Não testado em celular de verdade.

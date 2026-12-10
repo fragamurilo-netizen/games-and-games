@@ -33,6 +33,7 @@ func refresh() -> void:
 		["list", "Resultados", func(): UIManager.push("results")],
 		["trophy", "Legado", func(): UIManager.push("legacy")],
 		["book", "História", func(): UIManager.push("history")],
+		["bolt", "Rivalidades", func(): UIManager.push("rivalidade")],
 	]))
 	var asst := _assistant(w)
 	if asst != null:

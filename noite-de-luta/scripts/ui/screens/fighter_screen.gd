@@ -316,7 +316,8 @@ func _rivals_card(w: GameWorld, f: Fighter) -> Control:
 		var oid := o.id
 		var h2h := Rivalry.h2h_text(f, o.id)
 		var line := "%s · %s" % [Rivalry.label(heat), String(e.get("why", "eles têm história"))]
-		card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("fighter", {"id": oid}), line, UIColors.ORANGE if heat >= Rivalry.NAMED else Color(0, 0, 0, 0), h2h))
+		var fid := f.id
+		card.add_child(FightKit.fighter_row(w, o, func(): UIManager.push("rivalidade", {"a": fid, "b": oid}), line, UIColors.ORANGE if heat >= Rivalry.NAMED else Color(0, 0, 0, 0), h2h))
 	return UIKit.card_panel(card)
 
 

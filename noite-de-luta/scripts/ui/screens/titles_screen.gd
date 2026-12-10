@@ -17,6 +17,7 @@ func refresh() -> void:
 	var c := reset()
 	c.add_child(UIKit.menu_group([UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),
 		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
+		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
@@ -95,7 +96,13 @@ func _division(w: GameWorld, div: String) -> Control:
 			var hid := int(h.get("id", -1))
 			card.add_child(UIKit.tap_row(l, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid})))
 		if hist.size() > 6:
-			var all := UIKit.button("Todos os %d campeões" % History.reigns(w, div).filter(func(r: Dictionary) -> bool: return int(r["n"]) > 0).size(), "GhostButton",
+			# Só a contagem dos reinados de linha (os interinos não contam): History.reigns calcula as
+			# defesas de cada um, e a tela pagava isso nas 13 categorias.
+			var reigns := 0
+			for h: Dictionary in hist:
+				if not String(h.get("how", "")).begins_with("interino,"):
+					reigns += 1
+			var all := UIKit.button("Todos os %d campeões" % reigns, "GhostButton",
 				func(): UIManager.push("history", {"tab": "campeoes", "div": div}))
 			all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			card.add_child(all)

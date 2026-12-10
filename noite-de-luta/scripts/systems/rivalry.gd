@@ -48,6 +48,13 @@ static func heat(w: GameWorld, fa: Fighter, fb: Fighter) -> float:
 	return float(entry(w, fa.id, fb.id).get("heat", 0.0))
 
 
+## Quanto a rivalidade aproxima os dois no casamento de lutas (em posições de ranking): pouco na
+## faísca, muito na guerra declarada.
+static func pull(w: GameWorld, fa: Fighter, fb: Fighter) -> float:
+	var h := heat(w, fa, fb)
+	return h * (0.06 if h < 20.0 else 0.2)
+
+
 static func label(h: float) -> String:
 	for lv: Array in LEVELS:
 		if h >= float(lv[0]):
@@ -68,7 +75,7 @@ static func _matters(w: GameWorld, fa: Fighter, fb: Fighter) -> bool:
 
 ## Esquenta (ou cria) a rivalidade. `why` vira o motivo quando é o maior empurrão até aqui.
 ## Devolve true quando ela passa a ter nome (cruzou `NAMED`).
-static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: String, end_why: String = "") -> bool:
+static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: String, end_why: String = "", story: String = "") -> bool:
 	if fa == null or fb == null or fa.id == fb.id or amount == 0.0:
 		return false
 	var k := key(fa.id, fb.id)
@@ -87,12 +94,135 @@ static func add(w: GameWorld, fa: Fighter, fb: Fighter, amount: float, why: Stri
 	if amount >= float(e.get("top", 0.0)) and why != "":
 		e["why"] = why
 		e["top"] = amount
+	# 1.68: cada empurrão vira um capítulo da história dos dois (a página da rivalidade conta).
+	chapter(w, e, story if story != "" else (_cap(why) if amount > 0.0 else ""))
 	if float(e["heat"]) < 4.0:
 		w.rivalries.erase(k)
 		archive(w, fa, fb, e, end_why if end_why != "" else "esfriou")
 		return false
 	w.rivalries[k] = e
 	return before < NAMED and float(e["heat"]) >= NAMED
+
+
+## Capítulos guardados por rivalidade (os mais recentes).
+const LOG_MAX := 8
+
+
+## Escreve um capítulo na história dos dois ([semana, texto]); o mesmo assunto repetido na mesma
+## quinzena não vira outro capítulo.
+static func chapter(w: GameWorld, e: Dictionary, text: String) -> void:
+	if text == "":
+		return
+	var lg: Array = e.get("log", [])
+	if not lg.is_empty():
+		var last: Array = lg.back()
+		if String(last[1]) == text and w.week - int(last[0]) <= 2:
+			return
+	lg.append([w.week, text])
+	if lg.size() > LOG_MAX:
+		lg = lg.slice(lg.size() - LOG_MAX)
+	e["log"] = lg
+
+
+static func _cap(t: String) -> String:
+	return t.substr(0, 1).to_upper() + t.substr(1) if t != "" else ""
+
+
+## A história dos dois, do mais recente para o mais antigo: [[semana, texto], ...]. Vale para a
+## rivalidade viva e, se ela acabou, para o que ficou no arquivo de `fa`.
+static func chapters(w: GameWorld, fa: Fighter, fb: Fighter) -> Array:
+	var lg: Array = entry(w, fa.id, fb.id).get("log", [])
+	if lg.is_empty():
+		lg = archived(fa, fb.id).get("log", [])
+	var out := lg.duplicate()
+	out.reverse()
+	return out
+
+
+## O que ficou no arquivo de `f` sobre o rival `oid` ({} se nada).
+static func archived(f: Fighter, oid: int) -> Dictionary:
+	for it: Dictionary in f.rivals_past:
+		if int(it.get("o", -1)) == oid:
+			return it
+	return {}
+
+
+## As rivalidades vivas do mundo, da mais quente para a mais fria: [[Fighter, Fighter, entrada], ...].
+static func hottest(w: GameWorld, min_heat: float = 20.0) -> Array:
+	var out: Array = []
+	for k: String in w.rivalries:
+		var e: Dictionary = w.rivalries[k]
+		if float(e.get("heat", 0.0)) < min_heat:
+			continue
+		var parts := k.split(":")
+		var fa := w.fighter(int(parts[0]))
+		var fb := w.fighter(int(parts[1]))
+		if fa != null and fb != null:
+			out.append([fa, fb, e])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]["heat"]) > float(y[2]["heat"]))
+	return out
+
+
+# --- O jogador mexe na rivalidade (1.68) ------------------------------------------------------
+
+## Semanas entre um movimento do jogador e o próximo na mesma rivalidade.
+const ACT_WEEKS := 4
+## Quanto custa o vídeo de lançamento da rivalidade (presidente).
+const PROMO_COST := 40000.0
+const STOKE_LINES := [
+	"Pode marcar o dia, %s. Vou terminar o que a gente começou.",
+	"%s fala muito para quem nunca me encarou de verdade.",
+	"Cada entrevista que %s dá é mais um motivo para eu treinar dobrado.",
+	"Ninguém nessa categoria me tira do sério como %s. E isso vai custar caro para alguém.",
+]
+
+
+## Semanas que faltam para o jogador poder mexer de novo nesta rivalidade (0: pode agora).
+static func act_wait(w: GameWorld, fa: Fighter, fb: Fighter) -> int:
+	var e := entry(w, fa.id, fb.id)
+	if e.is_empty() or not e.has("act"):
+		return 0
+	return maxi(0, int(e["act"]) + ACT_WEEKS - w.week)
+
+
+static func _mark_act(w: GameWorld, fa: Fighter, fb: Fighter) -> void:
+	var e := entry(w, fa.id, fb.id)
+	if not e.is_empty():
+		e["act"] = w.week
+
+
+## Empresário: o atleta da casa bota lenha (provoca nas redes). Esquenta, dá fama e vende a luta;
+## na noite, rivalidade quente tira o sangue-frio dos dois.
+static func stoke(w: GameWorld, me: Fighter, o: Fighter) -> void:
+	var line := String(STOKE_LINES[absi(hash([me.id, o.id, w.week, "lenha"])) % STOKE_LINES.size()]) % o.short_name()
+	if add(w, me, o, 12.0, "provocação de %s" % me.short_name(), "", "%s botou lenha: \"%s\"" % [me.short_name(), line]):
+		_announce(w, me, o, "provocação de %s" % me.short_name())
+	Fame.add(w, me, 1.0)
+	Social.callout(w, me, o, "%s provoca %s: \"%s\"" % [me.display_name(), o.display_name(), line])
+	_mark_act(w, me, o)
+
+
+## Empresário: o atleta baixa o tom. A rivalidade esfria (pode acabar em paz).
+static func cool(w: GameWorld, me: Fighter, o: Fighter) -> void:
+	_mark_act(w, me, o)
+	add(w, me, o, -14.0, "", "paz", "%s baixou o tom e elogiou %s em entrevista" % [me.short_name(), o.short_name()])
+
+
+## Presidente: o vídeo da rivalidade antes da luta marcada. Custa, esquenta e vende.
+static func promo(w: GameWorld, fa: Fighter, fb: Fighter) -> void:
+	var t := w.user_team()
+	if t != null:
+		t.add_money(w.week, "Vídeo da rivalidade (%s × %s)" % [fa.short_name(), fb.short_name()], -PROMO_COST)
+	add(w, fa, fb, 10.0, "", "", "%s lançou o vídeo da rivalidade: as farpas dos dois rodaram o mundo" % w.league_name())
+	_mark_act(w, fa, fb)
+
+
+## A luta marcada entre os dois, se houver.
+static func booked(w: GameWorld, fa: Fighter, fb: Fighter) -> Bout:
+	if fa.bout_id < 0 or fa.bout_id != fb.bout_id:
+		return null
+	var b := w.bout(fa.bout_id)
+	return b if b != null and b.status == "marcada" else null
 
 
 ## Rivais de `f`, do mais quente para o mais frio: [[Fighter, entrada], ...].
@@ -246,6 +376,21 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int
 		end_why = "a trilogia decidiu"
 	elif gain == 0.0 and not entry(w, fa.id, fb.id).is_empty():
 		gain = 6.0 if method == "DEC" else -8.0
+	# 1.68: a luta entra na história dos dois. E rivalidade com nome às vezes acaba em abraço:
+	# depois de uma guerra (ou de um nocaute), quem não é esquentado reconhece o outro.
+	var story := _fight_story(w, b, winner_id)
+	var respect := false
+	var hb := heat(w, fa, fb)
+	var hots := int(Persona.hothead(fa)) + int(Persona.hothead(fb))
+	if winner_id >= 0 and hb >= 30.0 and hots < 2:
+		var chance := 22 + (18 if method != "DEC" or close else 0) + (15 if Persona.has(fa, "humilde") or Persona.has(fb, "humilde") else 0) - 12 * hots
+		if absi(hash([b.id, "abraço"])) % 100 < chance:
+			respect = true
+			chapter(w, entry(w, fa.id, fb.id), story)
+			story = "Depois da luta, o abraço: %s e %s encerraram a briga com respeito" % [fa.short_name(), fb.short_name()]
+			gain = -hb
+			why = ""
+			end_why = "respeito"
 	# Outras fontes: ex-companheiros de academia, a lesão que um deixou no outro e a provocação
 	# de quem ganhou.
 	if gain >= 0.0 and Alumni.were_teammates(w, fa, fb):
@@ -266,8 +411,35 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int
 				why = "a comemoração em cima de quem caiu"
 	if gain == 0.0:
 		return
-	if add(w, fa, fb, gain, why, end_why):
+	if add(w, fa, fb, gain, why, end_why, story):
 		_announce(w, fa, fb, why)
+	if respect:
+		var mine := w.is_user_fighter(fa) or w.is_user_fighter(fb)
+		var ra2 := w.rank_of(fa)
+		var rb2 := w.rank_of(fb)
+		if mine or (ra2 >= 0 and ra2 <= 15) or (rb2 >= 0 and rb2 <= 15):
+			w.add_news("rivalidade", "Depois da guerra, o abraço: %s e %s encerram a rivalidade com respeito no octógono." % [fa.display_name(), fb.display_name()], [fa.id, fb.id], mine)
+
+
+## "Fulano venceu Sicrano por nocaute, 2º round, no UFC 245" (o capítulo da luta).
+static func _fight_story(w: GameWorld, b: Bout, winner_id: int) -> String:
+	var fa := w.fighter(b.a)
+	var fb := w.fighter(b.b)
+	var ev := w.event(b.event_id)
+	var where := " no %s" % ev.name if ev != null else ""
+	if b.title or b.interim:
+		where = " valendo o cinturão" + where
+	if winner_id < 0:
+		return "%s e %s empataram%s" % [fa.short_name(), fb.short_name(), where]
+	var wf := fa if winner_id == fa.id else fb
+	var lf := fb if winner_id == fa.id else fa
+	var method := String(b.result.get("method", "DEC"))
+	var how := String(b.result.get("detail", ""))
+	if how == "":
+		how = {"KO": "nocaute", "TKO": "nocaute técnico", "FIN": "finalização"}.get(method, "decisão")
+	if not method in ["DEC", "EMP"]:
+		how += ", %dº round" % int(b.result.get("round", 1))
+	return "%s venceu %s por %s%s" % [wf.short_name(), lf.short_name(), how.substr(0, 1).to_lower() + how.substr(1), where]
 
 
 static func _announce(w: GameWorld, fa: Fighter, fb: Fighter, why: String) -> void:
@@ -351,12 +523,16 @@ static func _callouts(w: GameWorld) -> void:
 const ARCHIVE_MAX := 10
 ## Abaixo disso a rivalidade não deixou história: não vai para o arquivo.
 const ARCHIVE_MIN := 20.0
+## Capítulos que o arquivo guarda de cada rivalidade encerrada.
+const ARCHIVE_LOG := 5
 const END_TEXT := {
 	"esfriou": "esfriou com o tempo",
 	"aposentadoria": "um dos dois se aposentou",
 	"mudou de categoria": "um dos dois mudou de categoria",
 	"abriu dois de vantagem": "um abriu dois de vantagem",
 	"a trilogia decidiu": "a trilogia decidiu",
+	"respeito": "terminou em respeito, com abraço no octógono",
+	"paz": "os dois fizeram as pazes",
 }
 
 
@@ -371,6 +547,9 @@ static func archive(w: GameWorld, fa: Fighter, fb: Fighter, e: Dictionary, end_w
 
 static func _archive_one(w: GameWorld, f: Fighter, o: Fighter, e: Dictionary, peak: float, end_why: String) -> void:
 	var item := {"o": o.id, "n": o.display_name(), "h": snappedf(peak, 0.1), "why": String(e.get("why", "")), "s": int(e.get("since", w.week)), "e": w.week, "end": end_why}
+	var lg: Array = e.get("log", [])
+	if not lg.is_empty():
+		item["log"] = lg.slice(maxi(0, lg.size() - ARCHIVE_LOG))
 	for i in f.rivals_past.size():
 		var old: Dictionary = f.rivals_past[i]
 		if int(old.get("o", -1)) == o.id:
@@ -378,6 +557,9 @@ static func _archive_one(w: GameWorld, f: Fighter, o: Fighter, e: Dictionary, pe
 			item["h"] = maxf(float(old.get("h", 0.0)), peak)
 			if String(item["why"]) == "":
 				item["why"] = String(old.get("why", ""))
+			var both: Array = (old.get("log", []) as Array) + (item.get("log", []) as Array)
+			if not both.is_empty():
+				item["log"] = both.slice(maxi(0, both.size() - ARCHIVE_LOG))
 			f.rivals_past[i] = item
 			return
 	f.rivals_past.append(item)

@@ -175,6 +175,7 @@ func _open_slot(n: int) -> void:
 	# Carreira longa leva um instante para abrir em celular fraco: o aviso aparece antes.
 	await UIManager.busy("Abrindo a carreira…")
 	if GameManager.load_save():
+		await UIManager.screens_ready()
 		UIManager.goto("hub")
 		UIManager.busy_done()
 	else:
