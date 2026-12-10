@@ -8,7 +8,6 @@ var _wk := -1
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Resultados"
-	show_nav = false
 
 
 func refresh() -> void:

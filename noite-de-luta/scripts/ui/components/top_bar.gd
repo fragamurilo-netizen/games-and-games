@@ -8,6 +8,7 @@ extends PanelContainer
 
 signal back_pressed
 signal mail_pressed
+signal menu_pressed
 
 var back_btn: Button
 var badge: TeamBadge
@@ -15,6 +16,8 @@ var title_lbl: Label
 var subtitle_lbl: Label
 var money_lbl: Label
 var mail_btn: Button
+## Três tracinhos no canto direito (1.72): abre o Menu com a busca e todas as seções.
+var menu_btn: Button
 var _mail_badge: CountBadge
 var _money_box: PanelContainer
 var _coin: TextureRect
@@ -31,7 +34,7 @@ const TITLE_MIN := 24
 func _ready() -> void:
 	# Letra clara e ícones brancos em qualquer tela: a barra usa o tema escuro.
 	theme = Autoloads.dark_theme()
-	var row := UIKit.hbox(12)
+	var row := UIKit.hbox(6)
 	add_child(row)
 	back_btn = Button.new()
 	back_btn.theme_type_variation = "IconButton"
@@ -66,7 +69,7 @@ func _ready() -> void:
 	titles.add_child(subtitle_lbl)
 	mail_btn = Button.new()
 	mail_btn.theme_type_variation = "IconButton"
-	mail_btn.custom_minimum_size = Vector2(64, 64)
+	mail_btn.custom_minimum_size = Vector2(56, 64)
 	mail_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mail_btn.tooltip_text = "Caixa de entrada"
 	mail_btn.expand_icon = true
@@ -106,6 +109,18 @@ func _ready() -> void:
 	mr.add_child(money_lbl)
 	_money_box.add_child(mr)
 	row.add_child(_money_box)
+	menu_btn = Button.new()
+	menu_btn.theme_type_variation = "IconButton"
+	menu_btn.custom_minimum_size = Vector2(56, 64)
+	menu_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_btn.tooltip_text = "Menu"
+	menu_btn.expand_icon = true
+	menu_btn.icon = UIKit.icon("menu")
+	menu_btn.visible = false
+	menu_btn.pressed.connect(func():
+		Sfx.click()
+		menu_pressed.emit())
+	row.add_child(menu_btn)
 
 
 func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> void:
@@ -164,6 +179,9 @@ func _paint() -> void:
 		mb.set_corner_radius_all(0 if menus else UITokens.CUT_SM + 2)
 	if _coin != null:
 		_coin.modulate = UIColors.INK_ACCENT
+		# 1.72: nos menus o caixa vai só com o número (como os números da faixa preta do site);
+		# o espaço da moeda fica para o título e o subtítulo, que antes cortavam com reticências.
+		_coin.visible = not menus
 	_mail_badge.ring = UIColors.INK if menus else UIColors.BG
 
 
@@ -186,6 +204,10 @@ func set_mail(shown: bool, count: int) -> void:
 	if shown and count > _mail_badge.count and mail_btn.is_visible_in_tree():
 		Anim.pulse(mail_btn, 1.18, 0.4)
 	_mail_badge.count = count
+
+
+func set_menu(shown: bool) -> void:
+	menu_btn.visible = shown
 
 
 ## Bolinha com número no canto de um botão.

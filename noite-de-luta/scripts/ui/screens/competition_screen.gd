@@ -9,7 +9,6 @@ extends BaseScreen
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	show_nav = false
 	screen_title = "Organizações"
 
 

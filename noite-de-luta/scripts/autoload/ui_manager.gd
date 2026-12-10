@@ -36,6 +36,7 @@ const SCREENS := {
 	"season": "res://scripts/ui/screens/season_screen.gd",
 	"gala": "res://scripts/ui/screens/gala_screen.gd",
 	"rivalidade": "res://scripts/ui/screens/rivalry_screen.gd",
+	"secoes": "res://scripts/ui/screens/sections_screen.gd",
 	# Presidente da organização
 	"org_hub": "res://scripts/ui/screens/org_hub_screen.gd",
 	"events": "res://scripts/ui/screens/org_events_screen.gd",
@@ -72,6 +73,8 @@ var _modals: Array = []
 var _script_cache: Dictionary = {}
 ## Quadro da última troca de tela (main.gd usa para saber se um toque só navegou).
 var nav_frame := -1
+## Atletas abertos nesta sessão, do mais recente para o mais antigo (o Menu mostra os primeiros).
+var recent_fighters: Array = []
 
 
 func register_main(m: Node) -> void:
@@ -254,6 +257,15 @@ func _free_stack(a: String) -> void:
 ## Empilha uma tela (perfil, negociação...). "Voltar" retorna à anterior.
 func push(name: String, params: Dictionary = {}) -> void:
 	nav_frame = Engine.get_process_frames()
+	if name == "fighter" and params.has("id"):
+		var fid := int(params["id"])
+		recent_fighters.erase(fid)
+		recent_fighters.push_front(fid)
+		if recent_fighters.size() > 12:
+			recent_fighters.resize(12)
+	# O Menu aberto por cima do Menu não empilha outro.
+	if name == "secoes" and current() != null and current().screen_name == "secoes":
+		return
 	close_all_modals()
 	var cur := current()
 	if cur != null:

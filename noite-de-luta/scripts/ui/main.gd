@@ -79,6 +79,7 @@ func _ready() -> void:
 	_update_layout()
 	top_bar.back_pressed.connect(func(): UIManager.handle_back())
 	top_bar.mail_pressed.connect(func(): UIManager.push("inbox"))
+	top_bar.menu_pressed.connect(func(): UIManager.push("secoes"))
 	bottom_nav.tab_selected.connect(_on_tab)
 	GameManager.world_changed.connect(func(): UIManager.refresh_chrome())
 	UIKit.install_switches()
@@ -372,6 +373,7 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	if screen.show_top:
 		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team)
 		top_bar.set_mail(team != null and screen.show_nav, Inbox.pending(GameManager.world).size() if team != null else 0)
+		top_bar.set_menu(GameManager.has_career() and screen.show_nav and not UIManager.is_night(screen))
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)
 	bottom_nav.queue_redraw()
