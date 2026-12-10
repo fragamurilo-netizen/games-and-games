@@ -434,6 +434,9 @@ var _ko_at := -1.0
 ## Relógio da gravação no último golpe que entrou (o replay do nocaute desacelera ali).
 var _last_hit_at := -1.0
 var _best := {}
+## Melhores momentos da luta: o maior lance de cada round, para passar antes da decisão.
+var _reel: Array = []
+var _round_now := 1
 var _hl_pending := {}
 ## Sangue que pinga e empoça na lona (relógio de cada lutador) e na vista do chão.
 var _drip_t := [0.0, 0.0]
@@ -988,6 +991,8 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			if int(b.get("n", 1)) > 1:
 				_stat = [{"g": 0, "q": 0}, {"g": 0, "q": 0}]
 			rock = [0.0, 0.0]
+			_keep_best()
+			_round_now = int(b.get("n", 1))
 			_best = {}
 			_hl_pending = {}
 			_between = false
@@ -1104,7 +1109,7 @@ func _start(b: Dictionary) -> void:
 			_hype = 1.0
 			Sfx.vibrate(40)
 			_crowd_react("grito", -3.0)
-			_sound_later(0.42, "queda_ko", -7.0, "lona")
+			_sound_later(KD_HIT * float(DUR["kd"]), "queda_ko", -7.0, "lona")
 		"fim":
 			_caption_for(b)
 			_hype = 1.0
@@ -1912,6 +1917,14 @@ func _animate(dt: float) -> void:
 				# No chão a virada é um corte: o corpo já aparece do outro lado.
 				r.px = float(pxs[i])
 			r.reset_feet()
+		elif not _ended and not _act.is_empty() and String(_act["type"]) == "kd" and i == 1 - clampi(int(_act["side"]), 0, 1) \
+				and float(_act["p"]) < KD_HIT + 0.3:
+			# Knockdown: a queda e o repique vão direto para o corpo (a mola arredondava a batida).
+			var kd_tg: Dictionary = poses[i]
+			var k_in := smoothstep(0.0, 0.05, float(_act["p"]))
+			for k: String in kd_tg:
+				r.pose[k] = lerpf(float(r.pose.get(k, 0.0)), float(kd_tg[k]), k_in) if typeof(kd_tg[k]) in [TYPE_FLOAT, TYPE_INT] else kd_tg[k]
+			_pv[i] = {}
 		elif _falling(i):
 			# Queda com peso: a pose é a da queda, sem mola (a mola tira o peso do corpo).
 			r.pose = _ko_fall(_fall_from, poses[i], _end_t)
@@ -3118,6 +3131,8 @@ func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int
 
 
 const FALL_SETTLE := 0.9
+## Fração do lance "kd" em que o corpo bate na lona.
+const KD_HIT := 0.26
 
 
 func _falling(i: int) -> bool:
@@ -3275,6 +3290,51 @@ func decision(side: int) -> void:
 	_winner = side
 	_method = "DEC" if side >= 0 else "EMP"
 	_end_t = 3.4
+	_keep_best()
+	_play_reel()
+
+
+## Guarda o melhor lance do round que acabou (até cinco rounds).
+func _keep_best() -> void:
+	if _best.is_empty() or (_best["frames"] as Array).size() < 20:
+		return
+	for it: Dictionary in _reel:
+		if is_equal_approx(float(it["at"]), float(_best["at"])):
+			return
+	_reel.append({"round": _round_now, "at": float(_best["at"]), "score": float(_best["score"]), "frames": _best["frames"]})
+
+
+## Melhores momentos: antes do anúncio da decisão, o maior lance de cada round em câmera lenta,
+## um depois do outro, com a vinheta entre eles (o maior de todos fecha, do outro lado).
+func _play_reel() -> void:
+	if _reel.is_empty() or production < 1 or time_scale >= 2.0 or AppSettings.reduce_motion or not is_visible_in_tree():
+		return
+	var picks: Array = _reel.duplicate()
+	if picks.size() > 3:
+		# Luta de cinco rounds: ficam os três maiores, na ordem em que aconteceram.
+		picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
+		picks = picks.slice(0, 3)
+		picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	var frames: Array = []
+	var wins: Array = []
+	var rounds: Array = []
+	var top := 0
+	for i in picks.size():
+		if float((picks[i] as Dictionary)["score"]) > float((picks[top] as Dictionary)["score"]):
+			top = i
+	for i in picks.size():
+		var it: Dictionary = picks[i]
+		var at := float(it["at"])
+		frames.append_array(it["frames"])
+		wins.append([at - 1.3, at + 1.2, 0.45, at - 0.1])
+		rounds.append(int(it["round"]))
+	var best: Dictionary = picks[top]
+	if picks.size() > 1 and float(best["score"]) >= 2.2:
+		wins.append([float(best["at"]) - 0.7, float(best["at"]) + 1.0, 0.28, float(best["at"]) - 0.1, true])
+		rounds.append(int(best["round"]))
+	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
+	if not replay.is_empty():
+		_caption_t = 0.0
 
 
 func _tick_announce(dt: float) -> void:
@@ -3985,15 +4045,26 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			pd["rot"] = float(pd.get("rot", 0.0)) - 8.0 * sin(p * 9.0) * w
 			_add(pa, {"x": 0.6}, w)
 		"kd":
-			# As pernas somem na hora (é isso que a câmera lenta mostra) e ele senta na lona.
-			var u := smoothstep(0.02, 0.2, p)
-			_add(pd, {"crouch": 0.7, "head": 28.0, "na_s": -30.0, "fa_s": -30.0}, sin(clampf(p / 0.16, 0.0, 1.0) * PI) * 0.8)
+			# Queda com peso: os joelhos cedem e a guarda cai, o corpo desce cada vez mais rápido (u²),
+			# bate na lona aos 0,26 do lance, repica, a cabeça quica e os braços chegam por último.
+			var fall := clampf(p / KD_HIT, 0.0, 1.0)
+			var u := fall * fall
+			var buckle := smoothstep(0.0, 0.1, p) * (1.0 - fall)
+			_add(pd, {"crouch": 0.7, "head": 28.0, "na_s": -34.0, "fa_s": -34.0, "na_e": -30.0, "fa_e": -30.0, "nl_k": 26.0, "fl_k": 20.0}, buckle)
 			var down := {"sit": 1.0, "rot": 72.0, "torso": 0.0, "head": -15.0, "na_s": 20.0, "na_e": 30.0, "fa_s": 5.0, "fa_e": 40.0,
 				"nl_h": 55.0, "nl_k": 30.0, "fl_h": 40.0, "fl_k": 50.0}
-			_mix(pd, down, u * (1.0 - smoothstep(0.85, 1.0, p)))
+			var up := 1.0 - smoothstep(0.85, 1.0, p)
+			_mix(pd, down, u * up)
+			if p > KD_HIT and p < KD_HIT + 0.3:
+				var af := (p - KD_HIT) * float(DUR["kd"])
+				var damp := exp(-af * 7.0)
+				var bob := absf(sin(af * 15.0)) * damp
+				_add(pd, {"rot": -7.0, "head": 20.0, "torso": 5.0, "nl_k": 16.0, "fl_k": 12.0}, bob)
+				# Braços soltos: batem na lona depois do tronco e abrem.
+				_add(pd, {"na_s": 46.0, "fa_s": 38.0, "na_e": -22.0, "fa_e": -26.0}, exp(-af * 4.5) * sin(clampf(af / 0.16, 0.0, 1.0) * PI * 0.5))
 			if u > 0.5:
 				pd["sit"] = 1.0
-			_add(pa, {"x": 0.9, "torso": 10.0}, u)
+			_add(pa, {"x": 0.9, "torso": 10.0}, smoothstep(0.02, 0.2, p))
 		"clinch":
 			_add(pa, {"x": 0.6, "na_s": 30.0, "fa_s": 30.0}, sin(p * PI))
 		"solta":
@@ -5136,6 +5207,11 @@ func _draw() -> void:
 			lbl = I18n.t("REPLAY · DO OUTRO LADO, EM CÂMERA LENTA")
 		if bool(replay.get("hl", false)):
 			lbl = I18n.t("REPLAY · MELHOR MOMENTO DO ROUND")
+		if bool(replay.get("reel", false)):
+			var rs: Array = replay.get("rounds", [])
+			lbl = I18n.t("MELHORES MOMENTOS")
+			if tk >= 0 and tk < rs.size():
+				lbl += " · " + I18n.t("ROUND %d") % int(rs[tk])
 		_ci.draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
 	if _wipe > 0.0:
 		_draw_wipe(w, h)
@@ -5401,14 +5477,18 @@ func _draw_caption(w: float, h: float) -> void:
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
 	var dock := 1.0 if (still or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
-	var fs := _fit(font, _caption, int(_U * lerpf(1.3, 0.66, dock)), w * 0.86)
+	var fs := _fit(font, _caption, int(_U * (1.2 if dock < 0.5 else 0.66)), w * 0.86)
 	var tw := font.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var a := clampf(_caption_t * 3.0, 0.0, 1.0)
 	var grow := 1.0 if still else smoothstep(0.0, 0.14, _cap_age)
 	var pop := 1.0 if still else 1.0 + 0.6 * exp(-_cap_age * 12.0)
 	# Frase comprida (fala do técnico) não estoura a tela no pulo de entrada.
 	pop = minf(pop, maxf(1.0, w * 0.96 / maxf(1.0, tw)))
-	var c := Vector2(w * 0.5, h * lerpf(0.33, 0.078, dock))
+	# A chamada grande entra embaixo, na lona (no meio da tela ela tapava os lutadores na hora do
+	# lance), some e reaparece pequena no alto.
+	var c := Vector2(w * 0.5, h * (0.86 if dock < 0.5 else 0.078))
+	if _cap_big and not still:
+		a *= absf(2.0 * dock - 1.0)
 	var bw := (tw * 0.5 + _U * 0.8) * grow
 	var bh := float(fs) * 0.74
 	var sl := bh * 0.45
