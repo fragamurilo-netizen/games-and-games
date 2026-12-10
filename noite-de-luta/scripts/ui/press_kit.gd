@@ -146,8 +146,9 @@ static func _result_sheet(head: String, me: Fighter, w: GameWorld, said: String,
 # --- Entrevista no octógono ----------------------------------------------------------------
 
 ## O cartão da entrevista no resultado (null quando não há o que falar). A escolha só vale logo
-## depois da luta (`live`); rever uma luta antiga mostra só o que foi dito.
-static func talk_card(w: GameWorld, b: Bout, live: bool) -> Control:
+## depois da luta (`live`); rever uma luta antiga mostra só o que foi dito. `on_pick` recebe a fala
+## escolhida (o palco põe na boca do lutador, na entrevista no octógono).
+static func talk_card(w: GameWorld, b: Bout, live: bool, on_pick: Callable = Callable()) -> Control:
 	var me := Press.mine(w, b)
 	if me == null:
 		return null
@@ -158,11 +159,11 @@ static func talk_card(w: GameWorld, b: Bout, live: bool) -> Control:
 	card.add_child(UIKit.label("Entrevista no octógono", "Section"))
 	var body := UIKit.vbox(UITokens.S2)
 	card.add_child(body)
-	_fill_talk(w, b, me, body, opts)
+	_fill_talk(w, b, me, body, opts, on_pick)
 	return UIKit.card_panel(card)
 
 
-static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, opts: Array) -> void:
+static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, opts: Array, on_pick: Callable = Callable()) -> void:
 	UIKit.clear(body)
 	if Press.talk_done(b):
 		body.add_child(line(w, me, String(b.press.get("tq", "")), _tone(b, me)))
@@ -174,6 +175,8 @@ static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, 
 		body.add_child(_option(o, func():
 			var res := Press.talk_pick(w, b, oo)
 			GameManager.save_now()
+			if on_pick.is_valid():
+				on_pick.call(String(oo.get("quote", "")))
 			Sfx.play("applause", -8.0)
 			_fill_talk(w, b, me, body, [])
 			body.add_child(effects(res.get("fx", [])))

@@ -48,7 +48,7 @@ func refresh() -> void:
 
 func _header(w: GameWorld, f: Fighter) -> Control:
 	# Página de atleta no jeito do site de uma liga grande (desde a 1.67): faixa preta no topo, o
-	# corpo inteiro à direita como a foto oficial (campeão de cinturão na cintura), à esquerda a
+	# retrato à direita como a foto oficial (campeão com o cinturão no ombro), à esquerda a
 	# categoria, o apelido entre aspas, o nome e o cartel; embaixo os números grandes. Tudo na
 	# paleta da noite (UIKit.ink_card).
 	return UIKit.ink_card(func(card: VBoxContainer): _header_body(w, f, card), UITokens.S2)
@@ -59,24 +59,20 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	stage.custom_minimum_size = Vector2(0, 330)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# O corpo de frente, do alto da cabeça até a coxa (o resto passa da beira, como na foto do
-	# site), sobre o preto liso da faixa.
-	var bh := 620.0
-	var body := FightKit.body(w, f, int(bh))
-	if w.rank_of(f) == 0:
-		body.belt = true
-		if not w.is_president() and Promotions.licensed():
-			body.belt_logo = OrgMarks.ufc(true)
-		else:
-			body.belt_logo = OrgEmblems.belt_logo(w)
-	var bw := bh * 0.48
-	body.anchor_left = 0.77
-	body.anchor_right = 0.77
-	body.offset_left = -bw * 0.5
-	body.offset_right = bw * 0.5
-	body.offset_top = 2
-	body.offset_bottom = 2 + bh
-	stage.add_child(body)
+	# 1.71: o retrato voltou ao topo da ficha (pedido do dono; na 1.70 o lugar era do corpo
+	# inteiro, que agora fica só no cartão Físico): o rosto recortado sobre o preto da faixa, do
+	# alto da cabeça até o peito, sumindo na base como a foto da página oficial.
+	var ph := 312
+	var cut := FightKit.cutout(w, f, ph, false, 1.1)
+	cut.anchor_left = 0.75
+	cut.anchor_right = 0.75
+	cut.anchor_top = 1.0
+	cut.anchor_bottom = 1.0
+	cut.offset_left = -ph * 0.5
+	cut.offset_right = ph * 0.5
+	cut.offset_top = -ph - 4
+	cut.offset_bottom = -4
+	stage.add_child(cut)
 	var v := UIKit.vbox(2)
 	v.anchor_right = 0.62
 	v.anchor_bottom = 1.0
@@ -134,7 +130,7 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(tl)
 	labels.append_array([fl, nm, rec, home, tl])
-	# O braço do corpo passa por trás do texto: um contorno da cor da faixa mantém a leitura.
+	# O ombro do retrato passa por trás do texto: um contorno da cor da faixa mantém a leitura.
 	for n in labels:
 		(n as Label).add_theme_color_override(&"font_outline_color", UIKit.ink_bg)
 		(n as Label).add_theme_constant_override(&"outline_size", 8)
@@ -229,6 +225,7 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		if pc != null:
 			cards.append(pc)
 	cards.append(_story_card(w, f))
+	cards.append(_night_card(f))
 	cards.append(CareerKit.repute_card(w, f))
 	var sm := CareerKit.social_money_card(w, f)
 	if sm != null:
@@ -497,6 +494,23 @@ func _potential_card(w: GameWorld, f: Fighter) -> Control:
 			refresh(), "search"))
 	elif not f.retired:
 		card.add_child(UIKit.label(why, "Muted", true))
+	return UIKit.card_panel(card)
+
+
+## Noite de luta (1.73): a música de entrada, o jeito de atravessar a arena, o gesto no canto, o
+## jeito no microfone e a frase de sempre (Signature.night, o mesmo que o palco faz na luta).
+func _night_card(f: Fighter) -> Control:
+	var n := Signature.night(f)
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label("Noite de luta", "Section"))
+	var song := UIKit.kv("Música de entrada", "“%s”, de %s (%s)" % [String(n["song"]), String(n["artist"]), String(n["genre"])])
+	card.add_child(song)
+	for k: String in [Signature.entrance_text(String(n["entrance"])), Signature.ritual_text(String(n["ritual"])), Signature.voice_text(String(n["voice"]))]:
+		if k != "":
+			card.add_child(UIKit.label(I18n.t(k) + ".", "Small", true))
+	var ph := UIKit.label("“%s”" % String(n["phrase"]), "H3", true)
+	ph.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	card.add_child(ph)
 	return UIKit.card_panel(card)
 
 

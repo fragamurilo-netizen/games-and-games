@@ -21,6 +21,10 @@ const SIZES := [[64, 144], [112, 256], [220, 512]]
 const BUDGET := 80 * 1024 * 1024
 ## Arquivos guardados em disco antes de apagar os mais antigos.
 const DISK_MAX := 4000
+## Quantas versões para trás procurar o retrato com o desenho anterior, que aparece na hora depois
+## de uma atualização do jogo enquanto o novo é montado (sem isso, cada atualização que muda o
+## desenho deixava todas as listas em silhueta até remontar tudo).
+const OLD_VERSIONS := 4
 const RENDERS_PER_FRAME := 2
 
 class Job:
@@ -37,6 +41,15 @@ class Job:
 	var path := ""
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
+	## O que montar, quando o arquivo não está no disco (o PortraitView nasce na thread principal
+	## só nessa hora: quem já está no disco não paga a criação do nó).
+	var spec: Dictionary = {}
+	## Arquivos do mesmo retrato com o desenho de versões anteriores (o mais novo primeiro).
+	var old_paths: PackedStringArray = []
+	## Imagem de uma versão anterior, mostrada enquanto a nova fica pronta.
+	var early: Image
+	## Já tem alguma coisa na tela (o desenho anterior): fica atrás dos que só têm a silhueta.
+	var shown := false
 
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
@@ -48,6 +61,9 @@ var _sem := Semaphore.new()
 var _lock := Mutex.new()
 var _queue: Array = [] # esperando uma thread
 var _done: Array = [] # prontos para a thread principal
+var _need_view: Array = [] # fora do disco: esperam o PortraitView (criado na thread principal)
+var _early: Array = [] # acharam no disco o desenho de uma versão anterior
+var _early_mem: Dictionary = {} # chave -> textura do desenho anterior (até o novo ficar pronto)
 var _exit := false
 var _seq := 0
 var _rendering := 0
@@ -56,6 +72,9 @@ var _disk_ok := false
 var made := 0
 var loaded := 0
 var read_ms := 0.0
+## Tempo da thread principal gasto aqui (fila, foto no SubViewport, textura) e o pior quadro.
+var main_ms := 0.0
+var main_worst_ms := 0.0
 
 
 func _ready() -> void:
@@ -64,7 +83,8 @@ func _ready() -> void:
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
 	_disk_ok = DirAccess.make_dir_recursive_absolute(DIR) == OK or DirAccess.dir_exists_absolute(DIR)
-	var n := 2 if OS.get_processor_count() >= 4 else 1
+	# Celular de 8 núcleos: 4 montando ao mesmo tempo (a principal e a de desenho ficam livres).
+	var n := clampi(OS.get_processor_count() - 2, 1, 4)
 	for i in n:
 		var t := Thread.new()
 		t.start(_worker)
@@ -107,7 +127,12 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
-	return hash([VERSION, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
+	return key_v(spec, bucket, VERSION)
+
+
+## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
+static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
+	return hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a"))])
 
 
@@ -119,6 +144,22 @@ func texture(key: int) -> Texture2D:
 		_order.erase(key)
 		_order.append(key)
 	return _mem[key][0]
+
+
+## O mesmo retrato em outro tamanho, se estiver na memória: aparece na hora no lugar da silhueta
+## enquanto o do tamanho certo fica pronto (o maior primeiro, que reduzido fica nítido).
+func stand_in(spec: Dictionary, px: int) -> Texture2D:
+	var b := bucket_for(px)
+	for other in [2, 1, 0]:
+		if other != b:
+			var t := texture(key_of(spec, other))
+			if t != null:
+				return t
+	# O desenho da versão anterior, achado no disco enquanto o novo é montado.
+	var k := key_of(spec, b)
+	if _early_mem.has(k):
+		return _early_mem[k]
+	return null
 
 
 ## Pede um retrato para mostrar em `who` (um Portrait). Devolve a chave; a textura chega por
@@ -150,7 +191,11 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.seq = _seq
 	job.path = "%s/%d.webp" % [DIR, key]
 	job.temp = bool(spec.get("temp", false))
-	job.pv = _view(spec, int(SIZES[bucket][0]))
+	job.spec = spec
+	if not job.temp:
+		for back in range(1, OLD_VERSIONS + 1):
+			if VERSION - back > 0:
+				job.old_paths.append("%s/%d.webp" % [DIR, key_v(spec, bucket, VERSION - back)])
 	_jobs[key] = job
 	_queue.append(job)
 	_lock.unlock()
@@ -218,11 +263,29 @@ func _worker() -> void:
 				job.image.save_webp(job.path, true, 0.92)
 			continue
 		if job.want > 0 or job.keep:
-			if _disk_ok and FileAccess.file_exists(job.path):
+			if job.pv == null and _disk_ok and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
 					job.image = img
+			if job.image == null and job.pv == null and _disk_ok:
+				# Não está no disco nesta versão: o desenho de uma versão anterior aparece já.
+				for op: String in job.old_paths:
+					if FileAccess.file_exists(op):
+						var old := Image.load_from_file(op)
+						if old != null and not old.is_empty() and old.get_width() == int(SIZES[job.bucket][1]):
+							job.early = old
+							job.shown = true
+							_lock.lock()
+							_early.append(job)
+							_lock.unlock()
+							break
 			if job.image == null:
+				if job.pv == null:
+					# Não está no disco: o nó do retrato nasce na thread principal e o pedido volta.
+					_lock.lock()
+					_need_view.append(job)
+					_lock.unlock()
+					continue
 				job.layers = job.pv.build_layers()
 		_lock.lock()
 		_done.append(job)
@@ -247,6 +310,11 @@ func _pick() -> Job:
 		var ba := b.want > 0
 		if ja != ba:
 			if ja:
+				best = i
+			continue
+		# Quem ainda está em silhueta vem antes de quem já mostra o desenho anterior.
+		if j.shown != b.shown:
+			if not j.shown:
 				best = i
 			continue
 		if j.frame > b.frame or (j.frame == b.frame and j.seq < b.seq):
@@ -296,6 +364,32 @@ func _process(_delta: float) -> void:
 	if _jobs.is_empty() and _rendering == 0:
 		set_process(false)
 		return
+	var t0 := Time.get_ticks_usec()
+	_step()
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	main_ms += ms
+	main_worst_ms = maxf(main_worst_ms, ms)
+
+
+func _step() -> void:
+	# Pedidos que não estavam no disco: cria o nó do retrato (uns poucos por quadro) e devolve à fila.
+	_lock.lock()
+	var views: Array = _need_view.slice(0, 6)
+	_need_view = _need_view.slice(6)
+	var early: Array = _early.duplicate()
+	_early.clear()
+	_lock.unlock()
+	for job: Job in early:
+		_show_early(job)
+	for job: Job in views:
+		if job.want <= 0 and not job.keep:
+			_drop(job)
+			continue
+		job.pv = _view(job.spec, int(SIZES[job.bucket][0]))
+		_lock.lock()
+		_queue.append(job)
+		_lock.unlock()
+		_sem.post()
 	var room := RENDERS_PER_FRAME - _rendering
 	while true:
 		_lock.lock()
@@ -320,8 +414,25 @@ func _process(_delta: float) -> void:
 			_render(job)
 
 
+## O desenho da versão anterior vai para a tela de quem espera (o pedido continua montando o novo).
+func _show_early(job: Job) -> void:
+	var img := job.early
+	job.early = null
+	if img == null or not _jobs.has(job.key):
+		return
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	var tex := ImageTexture.create_from_image(img)
+	_early_mem[job.key] = tex
+	if _waiters.has(job.key):
+		for who in (_waiters[job.key] as Array):
+			if is_instance_valid(who):
+				who.call(&"_on_stand_in", tex)
+
+
 func _drop(job: Job) -> void:
 	_jobs.erase(job.key)
+	_early_mem.erase(job.key)
 	if is_instance_valid(job.pv):
 		job.pv.free()
 	job.pv = null
@@ -396,6 +507,7 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	_order.append(job.key)
 	_bytes += bytes
 	_jobs.erase(job.key)
+	_early_mem.erase(job.key)
 	if is_instance_valid(job.pv):
 		job.pv.free()
 	job.pv = null
