@@ -23,10 +23,11 @@ const ICON_NAMES := {"lobo": "Lobo", "leao": "Leão", "aguia": "Águia", "cobra"
 const STYLES := ["selo", "brasao", "mascote", "hexagono", "octogono", "monograma", "asas"]
 const STYLE_NAMES := {"selo": "Selo", "brasao": "Brasão", "mascote": "Mascote", "hexagono": "Hexágono", "octogono": "Octógono",
 	"monograma": "Monograma", "asas": "Asas"}
-## As molduras de liga, da organização inventada pelo presidente (1.54; ver OrgEmblems): o mesmo
-## `Team.logo_style` escolhe entre elas quando a equipe é uma organização.
-const ORG_STYLES := ["louros", "estrela", "cinturao", "coroa"]
-const ORG_STYLE_NAMES := {"louros": "Louros", "estrela": "Estrela", "cinturao": "Cinturão", "coroa": "Coroa"}
+## As marcas de liga, da organização inventada pelo presidente (1.54; ver OrgEmblems.mark_svg): a
+## sigla numa forma chapada, como as marcas das ligas de verdade. O mesmo `Team.logo_style`
+## escolhe entre elas quando a equipe é uma organização.
+const ORG_STYLES := ["liga_octogono", "liga_escudo", "liga_faixa", "liga_circulo"]
+const ORG_STYLE_NAMES := {"liga_octogono": "Octógono", "liga_escudo": "Escudo", "liga_faixa": "Faixa", "liga_circulo": "Círculo"}
 
 ## O símbolo pelo nome da equipe (como as academias de verdade: o bicho ou a coisa do nome).
 const ICON_WORDS := {
@@ -89,6 +90,11 @@ static func is_league(style: String) -> bool:
 	return ORG_STYLES.has(style)
 
 
+## A forma da marca de liga (OrgEmblems.MARK_FRAMES) de uma moldura de liga.
+static func league_frame(style: String) -> String:
+	return style.trim_prefix("liga_")
+
+
 static func style_name(style: String) -> String:
 	return String(ORG_STYLE_NAMES.get(style, STYLE_NAMES.get(style, style)))
 
@@ -98,7 +104,7 @@ static func style_of(t: Team) -> String:
 	if t == null:
 		return "brasao"
 	if t.kind == "organizacao":
-		return String(ORG_STYLES[posmod(t.logo_style, ORG_STYLES.size())]) if t.logo_style >= 0 else "louros"
+		return String(ORG_STYLES[posmod(t.logo_style, ORG_STYLES.size())]) if t.logo_style >= 0 else "liga_octogono"
 	if t.logo_style >= 0 and t.logo_style < STYLES.size():
 		return String(STYLES[t.logo_style])
 	return String(["brasao", "monograma", "selo", "octogono", "hexagono", "mascote"][clampi(t.crest_shape, 0, 5)])
@@ -141,13 +147,15 @@ static func _h(c: Color) -> String:
 ## O logo pronto, rasterizado em `px` (quadrado). `mode`: 0 = só a moldura (miniatura com a sigla),
 ## 1 = com o símbolo.
 static func texture(t: Team, px: int, mode: int = 1) -> Texture2D:
+	if t != null and is_league(style_of(t)):
+		return OrgEmblems.mark_texture(t.short.to_upper(), league_frame(style_of(t)), t.color1, t.color2, px)
 	return texture_for(icon_of(t), style_of(t), t.color1 if t != null else Color("#333333"), t.color2 if t != null else Color("#DDDDDD"), px, mode)
 
 
 static func texture_for(icon: String, style: String, c1: Color, c2: Color, px: int, mode: int = 1) -> Texture2D:
 	if is_league(style):
-		# Moldura de liga: 1,2 de largura por 1 de altura (`px` é a altura).
-		return OrgEmblems.league_texture(icon, style, c1, c2, px)
+		# Marca de liga sem a sigla: 1,2 de largura por 1 de altura (`px` é a altura).
+		return OrgEmblems.mark_texture("", league_frame(style), c1, c2, px)
 	var key := "%s|%s|%s|%s|%d|%d" % [icon, style, c1.to_html(false), c2.to_html(false), px, mode]
 	if _cache.has(key):
 		return _cache[key]

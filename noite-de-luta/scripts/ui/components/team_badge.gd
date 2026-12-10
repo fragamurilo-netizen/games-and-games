@@ -310,23 +310,13 @@ func _draw() -> void:
 		_text_center(font, short, cpos2, sr.size.x * s, int(s * float(lay["short_fs"])), pal["c2"] as Color)
 
 
-## A organização do presidente: a moldura de liga (mais larga que alta) e a sigla na faixa.
-func _draw_league(r: Rect2, px: int, mode: int) -> void:
-	var style := GymLogo.style_of(team)
+## A organização do presidente: a marca de liga (a sigla numa forma chapada, mais larga que alta).
+func _draw_league(r: Rect2, px: int, _mode: int) -> void:
 	var s := r.size.x
 	var lr := Rect2(r.position + Vector2(0, (s - s / 1.2) * 0.5), Vector2(s, s / 1.2))
-	var tex := GymLogo.texture_for(GymLogo.icon_of(team), style, team.color1, team.color2, px)
+	var tex := GymLogo.texture(team, px)
 	if tex != null:
 		draw_texture_rect(tex, lr, false)
-	var short := team.short.to_upper()
-	if mode == 0 or short == "" or s < 40.0:
-		return
-	var band := OrgEmblems.league_band(style)
-	var cpos := lr.position + (band.position + band.size * 0.5) * lr.size
-	var pal := GymLogo.palette(team.color1, team.color2)
-	var trim: Color = pal["c2"]
-	var col := UIColors.on_color(trim if trim.get_luminance() >= 0.12 else Color("#D3A94A"))
-	_text_center(logo_font(), short if s < 110.0 else team.name.to_upper(), cpos, band.size.x * lr.size.x * 0.9, int(band.size.y * lr.size.y * 0.8), col)
 
 
 ## Escreve `txt` centrado em `c` (no meio da altura), encolhendo até caber em `max_w`.

@@ -153,20 +153,22 @@ func refresh() -> void:
 			_style = idx
 			refresh()))
 	c.add_child(sg)
-	c.add_child(UIKit.label("Símbolo", "Caps"))
-	var pg := _swatch_grid(8)
-	var cur_icon := GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
-	for i in GymLogo.ICONS.size():
-		var t2 := _preview_team()
-		t2.logo_icon = i
-		t2.logo_style = GymLogo.STYLES.find("mascote") if not pres else _style
-		var idx2 := i
-		var sw := _swatch(t2, i == cur_icon, 56, func():
-			_icon = idx2
-			refresh())
-		sw.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
-		pg.add_child(sw)
-	c.add_child(pg)
+	# A organização do presidente usa a marca de liga (a sigla), sem símbolo de academia.
+	if not pres:
+		c.add_child(UIKit.label("Símbolo", "Caps"))
+		var pg := _swatch_grid(8)
+		var cur_icon := GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
+		for i in GymLogo.ICONS.size():
+			var t2 := _preview_team()
+			t2.logo_icon = i
+			t2.logo_style = GymLogo.STYLES.find("mascote")
+			var idx2 := i
+			var sw := _swatch(t2, i == cur_icon, 56, func():
+				_icon = idx2
+				refresh())
+			sw.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
+			pg.add_child(sw)
+		c.add_child(pg)
 	var ch := UIKit.hbox(8)
 	var cl := UIKit.label("Cores", "Caps")
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -188,6 +190,7 @@ func refresh() -> void:
 		t3.crest_pattern = _pattern
 		t3.logo_style = _style
 		t3.kind = _preview_team().kind
+		t3.short = _preview_team().short
 		t3.logo_icon = GymLogo.ICONS.find(GymLogo.icon_of(_preview_team()))
 		var on := t3.color1 == _c1 and t3.color2 == _c2
 		grid.add_child(_swatch(t3, on, 56, func():

@@ -86,44 +86,22 @@ func _draw() -> void:
 	draw_string(font, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
-## Moldura de liga (OrgEmblems.league_texture): a série regional pelo nome, a organização do
-## presidente pelo logo escolhido na criação. Falso quando não há o que desenhar.
+## Marca de liga (OrgEmblems.mark_texture): a série regional pela identidade, a organização do
+## presidente pela forma escolhida na criação. Falso quando não há o que desenhar.
 func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bool:
-	var icon := ""
-	var frame := ""
+	var px := OrgEmblems._px_for(self, r * 2.0)
+	var tex: Texture2D = null
 	if key == "org":
 		var w: GameWorld = GameManager.world
 		var t: Team = w.user_team() if w != null else null
 		if t == null:
 			return false
-		icon = GymLogo.icon_of(t)
-		frame = GymLogo.style_of(t)
-		if not GymLogo.is_league(frame):
-			frame = "louros"
+		tex = OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px)
 	else:
-		var series := String(ident.get("name", ""))
-		icon = OrgEmblems.series_icon(series)
-		frame = OrgEmblems.series_frame(series)
-	var px := OrgEmblems._px_for(self, r * 2.0)
-	var tex := OrgEmblems.league_texture(icon, frame, c1, c2, px)
+		tex = OrgEmblems.series_texture(ident, px)
 	if tex == null:
 		return false
-	var rect := Rect2(c - Vector2(r * 1.2, r), Vector2(r * 2.4, r * 2.0))
-	draw_texture_rect(tex, rect, false)
-	var logo := I18n.t(String(ident.get("logo", "")))
-	if logo == "" or r < 16.0:
-		return true
-	var band := OrgEmblems.league_band(frame)
-	var bc := rect.position + (band.position + band.size * 0.5) * rect.size
-	var font := get_theme_default_font()
-	var fs := int(band.size.y * rect.size.y * 0.85)
-	while fs > 6 and font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > band.size.x * rect.size.x * 0.9:
-		fs -= 1
-	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var trim: Color = GymLogo.palette(c1, c2)["c2"]
-	if trim.get_luminance() < 0.12:
-		trim = Color("#D3A94A")
-	draw_string(font, Vector2(bc.x - tw * 0.5, bc.y + fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIColors.on_color(trim))
+	draw_texture_rect(tex, Rect2(c - Vector2(r * 1.2, r), Vector2(r * 2.4, r * 2.0)), false)
 	return true
 
 

@@ -59,19 +59,20 @@ func refresh() -> void:
 			_style = idx
 			refresh()))
 	c.add_child(sg)
-	c.add_child(UIKit.section_header("Símbolo"))
-	var ig := _grid(8)
-	for i in GymLogo.ICONS.size():
-		var d2 := _draft()
-		d2.logo_icon = i
-		d2.logo_style = GymLogo.STYLES.find("mascote") if t.kind != "organizacao" else _style
-		var idx2 := i
-		var b := _swatch(d2, i == _icon, 52, func():
-			_icon = idx2
-			refresh())
-		b.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
-		ig.add_child(b)
-	c.add_child(ig)
+	if t.kind != "organizacao":
+		c.add_child(UIKit.section_header("Símbolo"))
+		var ig := _grid(8)
+		for i in GymLogo.ICONS.size():
+			var d2 := _draft()
+			d2.logo_icon = i
+			d2.logo_style = GymLogo.STYLES.find("mascote")
+			var idx2 := i
+			var b := _swatch(d2, i == _icon, 52, func():
+				_icon = idx2
+				refresh())
+			b.tooltip_text = I18n.t(String(GymLogo.ICON_NAMES[GymLogo.ICONS[i]]))
+			ig.add_child(b)
+		c.add_child(ig)
 	c.add_child(UIKit.section_header("Cores", "Inverter", func():
 		var tmp := _c1
 		_c1 = _c2
