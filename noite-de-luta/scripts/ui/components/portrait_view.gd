@@ -790,7 +790,8 @@ func _layer_front() -> void:
 	if _s >= DETAIL_MIN:
 		# Pele: manchas, granulado e poros (mais marcados com a idade, menos na pele lisa)
 		var ka := 0.125 + 0.05 * float(f["aging"]) - 0.03 * float(f.get("skin_clear", 0.0))
-		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka * 0.9, 0.05, 0.15))
+		# 1.64: mais leve (era ka × 0,9 entre 0,05 e 0,15): de perto a pele lia como couro
+		_detail(face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS, _detail_off(2)), "skin_pores", clampf(ka * 0.6, 0.04, 0.1))
 	_age_lines()
 	_marks(rng)
 	# Barba (malha com densidade suave), depois os traços por cima
@@ -823,7 +824,8 @@ func _layer_front() -> void:
 			pa.resize(fcols.size())
 			for i in fcols.size():
 				pa[i] = fcols[i].a * (1.0 - _beard_cover(face[1][i]))
-			_detail(lit_face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.08 + 0.04 * float(f["aging"]), pa)
+			# (1.64: base 0,045, era 0,08: pele de couro de perto; a idade continua marcando)
+			_detail(lit_face, _planar_uvs(face[1], "skin_pores", DETAIL_DENS * 1.3, _detail_off(9)), "skin_pores", 0.045 + 0.04 * float(f["aging"]), pa)
 		# Borda antisserrilhada do rosto na cor iluminada (a barba por cima cobre a dela)
 		_rim(lit_face, head.size(), 0.6)
 		_eyes_finish()
@@ -3796,11 +3798,16 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		col = (f["hair"] as Color).darkened(0.35)
 		# 1.60: o loiro escurecido caía num verde-oliva; sobrancelha loira de verdade é castanho-clara
 		col = col.lerp(Color("#7A5A40"), 0.65)
+	elif int(f["hair_i"]) in [6, 8]:
+		# 1.64: ruivo e acaju naturais têm sobrancelha acobreada, mais clara e menos viva que o cabelo
+		# (a conta de baixo puxava o azul para metade do vermelho e a sobrancelha ruiva saía rosa)
+		col = (f["hair"] as Color).darkened(0.15).lerp(Color("#7A4E36") if int(f["hair_i"]) == 6 else Color("#3E2A21"), 0.55)
 	if _skin.get_luminance() < 0.5 and col.get_luminance() > _skin.get_luminance() * 0.8:
 		# Em pele morena e negra a sobrancelha é escura mesmo com o cabelo descolorido
 		col = Color("#2E2018")
 	col.g = minf(col.g, col.r * 0.84)
-	col.b = maxf(col.b, col.r * 0.5)
+	# 1.64: o azul sobe só até perto do verde (acima dele a cor vira rosa ou roxa)
+	col.b = maxf(col.b, minf(col.r * 0.5, col.g * 0.88))
 	col = col.lerp(_skin, 0.18) # 1.63: era 0,12 (pelo sobre pele, não tinta; preta e chapada lia como sobrancelha pintada)
 	var ew := _fw * float(f["eye_w"])
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)

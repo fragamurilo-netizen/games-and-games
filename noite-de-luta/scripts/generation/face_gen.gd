@@ -1227,7 +1227,8 @@ static func features(seed_value: int, eth: int, age: int, look: Dictionary = {})
 	f["chin_cleft"] = rng.randf() < 0.12
 	f["forehead"] = rng.randf_range(0.9, 0.98)
 	# Atletas: a maioria tem rosto de peso normal (nem chupado nem cheio)
-	f["fat"] = clampf(rng.randf_range(0.05, 0.4) + youth * 0.1 + aging * 0.12, 0.0, 1.0)
+	# (1.64: o jovem ganha 0,04 de bochecha, era 0,1: atleta de 18 a 20 anos saía de rosto redondo)
+	f["fat"] = clampf(rng.randf_range(0.05, 0.4) + youth * 0.04 + aging * 0.12, 0.0, 1.0)
 	f["cheekbone"] = rng.randf_range(0.6, 1.2) * float(ETH_CHEEK[e])
 	f["ridge"] = rng.randf_range(0.6, 1.2) * float(ETH_RIDGE[e]) * (1.0 - youth * 0.4)
 	f["ear"] = rng.randf_range(0.88, 1.12) + aging * 0.06
@@ -2465,6 +2466,11 @@ static func _proportion_guard(f: Dictionary) -> void:
 	f["nose_len"] = clampf(float(f["nose_len"]), 0.22, 0.4)
 	f["nose_w"] = clampf(float(f["nose_w"]), 0.11, 0.31)
 	f["mouth_w"] = clampf(float(f["mouth_w"]), 0.22, 0.43)
+	# Boca contra as pupilas (no desenho, a meia largura da boca é mouth_w × 1,265 e a pupila fica em
+	# eye_dx, × 1,06 neles): a boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez a
+	# distância dela ao meio (boca de fenda); em gente fica perto de 0,85 e raramente passa dela.
+	var px := float(f["eye_dx"]) * (1.0 if bool(f.get("fem", false)) else 1.06)
+	f["mouth_w"] = _soft_cap(float(f["mouth_w"]) * 1.265 / px, 0.66, 1.03, 0.16) * px / 1.265
 	f["brow_t"] = clampf(float(f["brow_t"]), 0.03, 0.13)
 	f["brow_gap"] = clampf(float(f["brow_gap"]), 0.13, 0.27)
 	f["lip_u"] = clampf(float(f["lip_u"]), 0.018, 0.078)

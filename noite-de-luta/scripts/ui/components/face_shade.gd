@@ -21,8 +21,12 @@ const BASE := 0.97
 const DEPTH := 1.1
 const PROFILE := 1.75
 ## Largura da faixa da borda em que a cabeça vira para longe da câmera (1.64, `_round_dome`), em
-## meias larguras do rosto.
-const DOME_R := 0.6
+## meias larguras do rosto, e o quanto a distância até o contorno é alisada antes. Com faixa estreita
+## (0,6) o meio do rosto ficava um prato claro e chapado até a borda, que trocava de uma vez para a
+## orelha e o pescoço (cara de máscara); com 1,1 a cabeça vai virando desde as maçãs, como uma cabeça
+## de verdade. O alisamento maior apaga o vinco que a distância faz no meio da testa e do queixo.
+const DOME_R := 1.1
+const DOME_BLUR := 0.2
 const SKULL_N := 2.35
 ## Quanto a luz "enrola" além do terminador (espalhamento sob a pele). 1.58: 0,26 (era 0,32), com a
 ## luz principal mais alta e mais de lado. 1.64: 0,3, com a luz mais de frente.
@@ -574,7 +578,7 @@ func _round_dome() -> void:
 				dist[id] = minf(dist[id], minf(minf(dist[id + 1] + 1.0, dist[id + _nx] + 1.0), minf(dist[id + _nx + 1] + D2, dist[id + _nx - 1] + D2)))
 	for id in n:
 		dist[id] = maxf(0.0, dist[id] - 0.5) * _st if _in[id] == 1 else 0.0
-	dist = _blur(dist, maxi(1, int(round(0.05 / _st))))
+	dist = _blur(dist, maxi(1, int(round(DOME_BLUR / _st))))
 	var R := DOME_R
 	for id in n:
 		if _in[id] == 1:
