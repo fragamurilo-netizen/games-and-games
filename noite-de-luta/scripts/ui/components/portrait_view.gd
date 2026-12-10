@@ -1370,6 +1370,13 @@ func _hw(v: float) -> float:
 	# Buldogue: a pele desce e alarga a linha da mandíbula perto do queixo
 	w *= 1.0 + float(f.get("jowl", 0.0)) * 0.1 * _g(v - 0.8, 0.1)
 	w *= lerpf(1.0, float(f.get("chin_width", 1.0)), smoothstep(0.65, 0.95, v))
+	# 1.60: a parte de baixo do rosto não passa das maçãs (mandíbula larga + rosto pesado somavam e
+	# a cabeça virava um bloco mais largo embaixo do que em cima). O excesso entra só em parte, para
+	# o rosto cheio continuar cheio e a ordem entre as pessoas não mudar.
+	if v > 0.1:
+		var lim := (cw + 0.03 * float(f["cheekbone"])) * lerpf(1.0, 0.83 if not bool(f.get("fem", false)) else 0.8, smoothstep(0.1, 0.62, v))
+		if w > lim:
+			w = lim + (w - lim) * 0.35
 	return w
 
 
@@ -1994,7 +2001,7 @@ func _body_setup() -> void:
 	_nwt = fw0 * float(f.get("neck_w", 0.68)) * (1.0 + 0.1 * float(f["fat"]))
 	# Pescoço de atleta: nunca um "palito" embaixo de um rosto fino, mas também nunca mais largo que
 	# a mandíbula (aí vira uma "coluna")
-	_nwt = minf(maxf(_nwt, fw0 * 0.6), _fw * float(f["jaw"]) * 0.97 * _neck_cap())
+	_nwt = minf(maxf(_nwt, fw0 * 0.6), _fw * _neck_jaw() * 0.97 * _neck_cap())
 	_ynb = _chin_y + s * (0.048 + 0.01 * build)
 	_ynotch = _chin_y + s * (0.088 + 0.01 * build)
 	_sw = s * (0.41 + 0.07 * build)
@@ -4618,14 +4625,23 @@ func _beard_dens(u: float, v: float, P: Dictionary, patches: bool = true) -> flo
 func _neck_half() -> float:
 	var f := _f
 	var nw := float(f.get("neck_w", 0.68)) * (1.0 + 0.1 * float(f["fat"]))
-	return minf(maxf(nw, 0.6), float(f["jaw"]) * 0.95 * _neck_cap())
+	return minf(maxf(nw, 0.6), _neck_jaw() * 0.95 * _neck_cap())
+
+
+## Largura da mandíbula que segura o pescoço. Nos homens é a do contorno desenhado (`_hw` no ângulo
+## da mandíbula), não o número cru: o cru é até 10% mais largo, e com o teto de `_neck_cap` o
+## pescoço passava da mandíbula e a cabeça virava uma coluna (1.60). Nelas fica como estava.
+func _neck_jaw() -> float:
+	if bool(_f.get("fem", false)):
+		return float(_f["jaw"])
+	return maxf(_hw(float(_f["jaw_v"])), float(_f["jaw"]) * 0.86)
 
 
 ## Até onde o pescoço chega perto da mandíbula: nos pesados e de trapézio alto ele quase a alcança.
 func _neck_cap() -> float:
 	if bool(_f.get("fem", false)):
 		return 1.0
-	return 0.92 + 0.12 * smoothstep(0.75, 0.98, float(_f.get("neck_w", 0.7))) + 0.16 * float(_f.get("trap", 0.0))
+	return minf(1.06, 0.92 + 0.12 * smoothstep(0.75, 0.98, float(_f.get("neck_w", 0.7))) + 0.16 * float(_f.get("trap", 0.0)))
 
 
 func _beard_patchiness(P: Dictionary) -> float:
