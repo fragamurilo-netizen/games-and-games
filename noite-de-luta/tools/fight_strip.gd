@@ -3,7 +3,7 @@ extends SceneTree
 ## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
-## Casos: intro, troca, clinch, chao, intervalo, ko, golpes (golpes2..5), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
+## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..5), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
@@ -16,6 +16,15 @@ func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictiona
 		"top": int(parts[2]) if parts.size() > 2 else -1, "cage": parts.size() > 3 and parts[3] == "cage", "dist": 1}
 	b.merge(data, true)
 	return b
+
+
+func _ko_case(style: String, k: String, m: String = "KO") -> Array:
+	var z := "body" if style == "corpo" else ("leg" if style == "perna" else "head")
+	return [
+		_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
+		_b("golpe", 0, "solto", {"k": k, "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
+		_b("fim", 0, "solto", {"m": m, "ko": style}),
+	]
 
 
 func _cases() -> Dictionary:
@@ -148,15 +157,6 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, S, {"k": "chute_alto", "z": "head", "hit": true, "dmg": 2.1}),
 			_b("fim", 0, S, {"m": "KO", "ko": "apaga", "walk": true}),
 		],
-		# 1.57.0: a queda com peso de cada jeito de cair (de costas e desabando).
-		"ko_costas": [
-			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.9, "dist": 2}),
-			_b("fim", 0, S, {"m": "KO", "ko": "costas"}),
-		],
-		"ko_desaba": [
-			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.9, "dist": 2}),
-			_b("fim", 0, S, {"m": "KO", "ko": "desaba"}),
-		],
 		"tkope": [
 			_b("golpe", 0, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "rock": [0.0, 0.7], "dist": 2}),
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 0.8, "rock": [0.0, 0.75], "dist": 2}),
@@ -202,6 +202,15 @@ func _cases() -> Dictionary:
 			_b("fim_round", -1, S, {"n": 1}),
 			{"wait": 9.0},
 		],
+		# Cada jeito de cair no nocaute (1.56.0): ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo,
+		# ko_perna e ko_em_pe.
+		"ko_costas": _ko_case("costas", "direto"),
+		"ko_cara": _ko_case("cara", "gancho"),
+		"ko_desaba": _ko_case("desaba", "uppercut"),
+		"ko_apaga": _ko_case("apaga", "chute_alto"),
+		"ko_corpo": _ko_case("corpo", "chute_corpo"),
+		"ko_perna": _ko_case("perna", "chute_baixo"),
+		"ko_em_pe": _ko_case("em_pe", "gancho", "TKO"),
 		"ko": [
 			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": true, "dmg": 1.1, "cut": [0.5, 0.0], "head": [1.2, 0.3]}),
