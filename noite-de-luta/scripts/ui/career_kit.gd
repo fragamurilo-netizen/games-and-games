@@ -109,9 +109,23 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 		if f.promo.has("rvo"):
 			rc.add_child(UIKit.label("Saiu da %s atrás de luvas e bolsas maiores." % w.league_short(), "Small", true))
 		return UIKit.card_panel(rc)
+	if Reality.busy(f) and not f.retired:
+		# No reality do presidente (Reality): só luta nos episódios e na final.
+		var rs := Reality.season(w)
+		var xc := UIKit.card("Card", UITokens.S1)
+		var coach := f.promo.has("rc")
+		_head(xc, "%s %d" % [Reality.SHOW, int(rs.get("n", 0))], "Técnico" if coach else "Na casa", UIColors.RED)
+		if coach:
+			xc.add_child(UIKit.label("Comanda um dos times e enfrenta o outro técnico na noite da final.", "Small", true))
+		else:
+			xc.add_child(UIKit.kv("Rodada", Reality.round_name(int(rs.get("round", 16)))))
+			xc.add_child(UIKit.label("Quem vence a final ganha lugar na liga.", "Small", true))
+		return UIKit.card_panel(xc)
 	if not Promotions.ready(w) or not f.is_pro() or f.retired:
 		return null
 	var card := UIKit.card("Card", UITokens.S1)
+	if f.promo.has("rsw"):
+		card.add_child(UIKit.kv("Reality", "Venceu %s %d" % [Reality.SHOW, int(f.promo["rsw"])], UIColors.GOLD))
 	var top := Promotions.top_name()
 	if Promotions.on_roster(w, f):
 		_head(card, top, "Elenco", UIColors.GOLD)

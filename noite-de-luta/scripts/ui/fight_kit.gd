@@ -74,6 +74,8 @@ static func status_text(w: GameWorld, f: Fighter, short: bool = false) -> Array:
 		return ["Luta %s contra %s" % [w.weeks_from_now(b.week), o.short_name()], UIColors.TEXT]
 	if int(f.dope.get("left", 0)) > 0:
 		return ["Suspensão no antidoping · %d sem." % int(f.dope["left"]), UIColors.RED]
+	if Reality.busy(f):
+		return ["Técnico no reality" if f.promo.has("rc") else "Na casa do reality", UIColors.RED]
 	var from := Matchmaker.free_from(w, f)
 	if from > w.week:
 		if Matchmaker.bookable(w, f):

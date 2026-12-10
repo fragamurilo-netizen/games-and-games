@@ -177,6 +177,8 @@ static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) 
 	if fa.division != fb.division:
 		return "Os dois precisam ser da mesma categoria."
 	for f: Fighter in [fa, fb]:
+		if Reality.busy(f):
+			return "%s está no reality até a final." % f.display_name()
 		if not eligible(w, f):
 			return "%s não está no nível da liga." % f.display_name()
 		if f.bout_id >= 0:
@@ -335,7 +337,7 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 		guard += 1
 		var div: String = divs[w.rng.randi_range(0, divs.size() - 1)]
 		var pool := roster(w, div).filter(func(f: Fighter) -> bool:
-			return f.bout_id < 0 and f.injury.is_empty() and Matchmaker.ready_to_book(w, f, ev.week - w.week) and w.rank_of(f) != 0)
+			return f.bout_id < 0 and f.injury.is_empty() and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ev.week - w.week) and w.rank_of(f) != 0)
 		if pool.size() < 2:
 			continue
 		pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
@@ -388,7 +390,7 @@ static func _fill_vacant_belts(w: GameWorld, now: bool = false) -> int:
 			var pool: Array = []
 			for fid: int in (w.rankings.get(div, []) as Array).slice(0, 10):
 				var f := w.fighter(fid)
-				if f != null and f.bout_id < 0 and f.injury.is_empty() and f.suspension <= ahead and eligible(w, f) and Matchmaker.ready_to_book(w, f, ahead):
+				if f != null and f.bout_id < 0 and f.injury.is_empty() and f.suspension <= ahead and eligible(w, f) and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ahead):
 					pool.append(f)
 			var done := false
 			for i in pool.size():

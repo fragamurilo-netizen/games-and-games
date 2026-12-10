@@ -45,7 +45,7 @@ static func free_from(w: GameWorld, f: Fighter) -> int:
 
 ## Pode lutar na semana `week` (e não tem luta marcada)?
 static func can_fight_on(w: GameWorld, f: Fighter, week: int) -> bool:
-	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week and not Vida.blocked(f, week)
+	return f != null and not f.retired and f.bout_id < 0 and free_from(w, f) <= week and not Vida.blocked(f, week) and not Reality.busy(f)
 
 
 ## Janela de marcação: as noites fecham o card de três a nove semanas antes.
@@ -55,7 +55,7 @@ const BOOK_AHEAD := 9
 ## Já pode marcar a próxima luta? (Sem luta marcada, sem lesão séria e com data livre dentro da
 ## janela de marcação: a luta fica para depois do descanso.)
 static func bookable(w: GameWorld, f: Fighter) -> bool:
-	if f == null or f.retired or f.bout_id >= 0:
+	if f == null or f.retired or f.bout_id >= 0 or Reality.busy(f):
 		return false
 	if not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2:
 		return false
@@ -178,6 +178,9 @@ static func book_cpu(w: GameWorld) -> void:
 			continue
 		# Quem assinou com a liga rival só luta nas noites dela (Rival.book).
 		if f.promo.has("rv"):
+			continue
+		# Na casa do reality (ou técnico dele): só luta nos episódios e na final (Reality).
+		if Reality.busy(f):
 			continue
 		# Campeão (e interino) só luta valendo cinturão; o primeiro da fila espera a vez dele.
 		if w.rank_of(f) == 0 or w.is_interim(f) or waiting_shot(w, f):

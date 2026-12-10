@@ -181,7 +181,7 @@ static func _sign_outsiders(w: GameWorld) -> void:
 		var lo := Rankings.lgc_size(div) + 1
 		for i in range(lo, mini(lst.size(), lo + 15)):
 			var f := w.fighter(int(lst[i]))
-			if f != null and not f.retired and f.bout_id < 0 and w.age_of(f) <= 33 and not signed(f):
+			if f != null and not f.retired and f.bout_id < 0 and w.age_of(f) <= 33 and not signed(f) and not Reality.busy(f):
 				cands.append(f)
 	var picked: Array = []
 	for k in need:
@@ -232,7 +232,7 @@ static func _raid(w: GameWorld) -> void:
 	var cands: Array = []
 	var weights: Array = []
 	for f: Fighter in w.fighters.values():
-		if f.retired or signed(f) or not Org.eligible(w, f):
+		if f.retired or signed(f) or Reality.busy(f) or not Org.eligible(w, f):
 			continue
 		if f.popularity < 50.0 and w.rank_of(f) != 0:
 			continue
