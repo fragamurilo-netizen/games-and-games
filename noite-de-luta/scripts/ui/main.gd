@@ -35,6 +35,7 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60
 	AppSettings.load_settings()
+	PerfPanel.sync(self)
 	_configure_window()
 	UILayout.viewport = get_viewport_rect().size
 	$Background.color = UIColors.BG

@@ -140,8 +140,7 @@ func refresh() -> void:
 		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
 		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
 		UIKit.menu_row("save", "Salvar e sair", "", func():
-			GameManager.close_career()
-			UIManager.goto("menu")),
+			SessionHook.open(world(), func(): UIManager.goto("menu"))),
 	])
 	c.add_child(menu)
 	columnize(c, 1, 2, 1)

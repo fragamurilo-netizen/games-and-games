@@ -135,6 +135,9 @@ var mood_log: Array = []
 ## Conversa com o lutador: semana da última, promessa em aberto {kind, until} e cobrança em curso (semana em que acaba).
 var talk_week: int = -999
 var promise: Dictionary = {}
+## Plano de carreira combinado com o jogador (ver CareerPlan): {g, s, e, w0, d0, r0} e, no fim,
+## {res, at}. Vazio para quem não tem.
+var plan: Dictionary = {}
 var push_until: int = -999
 ## Quanto a equipe do jogador conhece dele (0–1): fecha a faixa do potencial. Ver Scouting.
 var known: float = 0.0
@@ -222,12 +225,19 @@ func avg(keys: Array) -> float:
 ## Nível geral (para listas): média ponderada que valoriza o lado mais forte do lutador, como
 ## se olha um lutador de verdade (um wrestler de elite não é "médio" por chutar mal).
 func level() -> int:
-	var st := avg(["maos", "chutes", "potencia", "clinch", "movimentacao", "defesa"])
-	var gr := avg(["queda", "def_queda", "por_cima"])
-	var jj := avg(["por_baixo", "finalizacao", "def_finalizacao"])
-	var ph := avg(["forca", "velocidade", "cardio", "queixo", "coracao", "qi"])
+	# As mesmas médias de `avg`, na mesma ordem, sem montar listas: o nível é pedido em toda
+	# ordenação de ranking, de mercado e de casar lutas.
+	var at := attrs
+	var d := float(at.get("defesa", 40.0))
+	var dq := float(at.get("def_queda", 40.0))
+	var df := float(at.get("def_finalizacao", 40.0))
+	var q := float(at.get("queixo", 40.0))
+	var st := (float(at.get("maos", 40.0)) + float(at.get("chutes", 40.0)) + float(at.get("potencia", 40.0)) + float(at.get("clinch", 40.0)) + float(at.get("movimentacao", 40.0)) + d) / 6.0
+	var gr := (float(at.get("queda", 40.0)) + dq + float(at.get("por_cima", 40.0))) / 3.0
+	var jj := (float(at.get("por_baixo", 40.0)) + float(at.get("finalizacao", 40.0)) + df) / 3.0
+	var ph := (float(at.get("forca", 40.0)) + float(at.get("velocidade", 40.0)) + float(at.get("cardio", 40.0)) + q + float(at.get("coracao", 40.0)) + float(at.get("qi", 40.0))) / 6.0
 	var best := maxf(st, maxf(gr, jj))
-	var defense := (a("defesa") + a("def_queda") + a("def_finalizacao") + a("queixo")) / 4.0
+	var defense := (d + dq + df + q) / 4.0
 	return int(round(best * 0.34 + (st + gr + jj) / 3.0 * 0.26 + ph * 0.24 + defense * 0.16))
 
 
@@ -399,6 +409,8 @@ func to_dict() -> Dictionary:
 		d["talk"] = talk_week
 	if not promise.is_empty():
 		d["prom"] = promise
+	if not plan.is_empty():
+		d["plan"] = plan
 	if push_until > -900:
 		d["push"] = push_until
 	if known > 0.0:
@@ -517,6 +529,7 @@ static func from_dict(d: Dictionary) -> Fighter:
 	f.mood_log = d.get("mlog", [])
 	f.talk_week = int(d.get("talk", -999))
 	f.promise = d.get("prom", {})
+	f.plan = d.get("plan", {})
 	f.push_until = int(d.get("push", -999))
 	f.known = float(d.get("known", 0.0))
 	f.camp = d.get("camp", {})

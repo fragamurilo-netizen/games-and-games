@@ -190,6 +190,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if not f.retired:
 		cards.append(_potential_card(w, f))
 		cards.append(_moral_card(w, f))
+		if w.is_user_fighter(f):
+			cards.append(_plan_card(w, f))
 		cards.append(CareerKit.health_card(w, f))
 		var rv := _rivals_card(w, f)
 		if rv != null:
@@ -374,6 +376,37 @@ func _moral_card(w: GameWorld, f: Fighter) -> Control:
 			for i in range(f.mood_log.size() - 1, maxi(-1, f.mood_log.size() - 4), -1):
 				var e: Array = f.mood_log[i]
 				card.add_child(UIKit.kv("%s, %s" % [String(e[2]), w.weeks_from_now(int(e[0]))], Fmt.signed(int(e[1])), UIColors.GREEN if int(e[1]) > 0 else UIColors.RED))
+	return UIKit.card_panel(card)
+
+
+## Plano de carreira (CareerPlan): a meta de doze meses, onde ele está e quanto falta; sem plano
+## (ou com o último terminado), o botão para combinar.
+func _plan_card(w: GameWorld, f: Fighter) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	var head := UIKit.hbox(8)
+	var t := UIKit.label("Plano de carreira", "Section")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var p := f.plan
+	if CareerPlan.active(f):
+		var ok := CareerPlan.on_track(w, f)
+		head.add_child(UIKit.pill("Em dia" if ok else "Atrasado", UIColors.GREEN if ok else UIColors.ORANGE, 20))
+		card.add_child(head)
+		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "H3", true))
+		card.add_child(UIKit.bar(CareerPlan.progress(w, f), 1.0, UIColors.GREEN if ok else UIColors.ORANGE, 8))
+		card.add_child(UIKit.kv("Agora", CareerPlan.status_text(w, f)))
+		card.add_child(UIKit.kv("Prazo", "%s (%s)" % [Fmt.plural(CareerPlan.weeks_left(w, f), "semana", "semanas"), GameWorld.week_short(int(p["e"]))]))
+		return UIKit.card_panel(card)
+	if p.has("res"):
+		var won := String(p["res"]) == "ok"
+		head.add_child(UIKit.pill("Cumpriu" if won else "Não saiu", UIColors.GREEN if won else UIColors.RED, 20))
+		card.add_child(head)
+		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "Small", true))
+	else:
+		card.add_child(head)
+		card.add_child(UIKit.label("Uma meta para os próximos doze meses.", "Small", true))
+	var b := UIKit.button("Combinar o próximo plano" if p.has("res") else "Combinar um plano", "GhostButton", func(): PlanSheet.open(w, f, func(): refresh()), "star")
+	card.add_child(b)
 	return UIKit.card_panel(card)
 
 
@@ -950,7 +983,12 @@ func _actions(w: GameWorld, f: Fighter) -> void:
 	if w.is_user_fighter(f):
 		var offers := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
 		if not offers.is_empty():
-			foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
+			var lot := OfferRead.siblings(w, offers[0])
+			if lot.size() >= 2:
+				var sid := OfferRead.set_of(offers[0])
+				foot.add_child(UIKit.button("Comparar caminhos (%d)" % lot.size(), "PrimaryButton", func(): UIManager.push("offer_set", {"set": sid})))
+			else:
+				foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
 		elif f.bout_id < 0 and f.is_pro():
 			foot.add_child(UIKit.button("Desafiar alguém", "PrimaryButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division})))
 		else:

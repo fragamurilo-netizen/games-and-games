@@ -44,10 +44,7 @@ func _run() -> void:
 	var restored := Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
 	assert(restored.height_cm == old_height + 5 and int(restored.look.outfit) == 5)
 	# Confere o arquivo que o editor realmente gravou, além do roundtrip em memória.
-	var save := FileAccess.open(GameManager.SAVE_PATH, FileAccess.READ)
-	save.get_line()
-	var disk := GameWorld.from_dict(JSON.parse_string(save.get_buffer(save.get_length()-save.get_position()).get_string_from_utf8()))
-	save.close()
+	var disk := GameWorld.from_dict(GameManager.read_file(GameManager.SAVE_PATH)["data"])
 	var disk_f: Fighter = disk.fighters[f.id]
 	assert(disk_f.height_cm == old_height+5 and int(disk_f.look.outfit)==5)
 	screen.call("_restore")
@@ -56,10 +53,7 @@ func _run() -> void:
 	screen.call("_save")
 	GameManager.flush()
 	assert(f.look==old_look and f.reach_cm==old_reach and is_equal_approx(f.natural_kg,old_mass))
-	save = FileAccess.open(GameManager.SAVE_PATH,FileAccess.READ)
-	save.get_line()
-	disk = GameWorld.from_dict(JSON.parse_string(save.get_buffer(save.get_length()-save.get_position()).get_string_from_utf8()))
-	save.close()
+	disk = GameWorld.from_dict(GameManager.read_file(GameManager.SAVE_PATH)["data"])
 	disk_f = disk.fighters[f.id]
 	# O save conserva a precisão contratada de Fighter.to_dict (look a 0,001).
 	restored = Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))

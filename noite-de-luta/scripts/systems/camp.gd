@@ -145,7 +145,9 @@ static func ensure(w: GameWorld, f: Fighter) -> Dictionary:
 		return {}
 	if int(f.camp.get("bout", -1)) != b.id:
 		var c := blank(b, w.week)
-		# Mantém o jeito de trabalhar do camp anterior (onde, sparring, parceiro), menos o foco.
+		# O foco começa no que a comissão escolheria (o mesmo das outras equipes); o jogador muda
+		# na aba Treino. Mantém o jeito de trabalhar do camp anterior (onde, sparring e parceiro).
+		c["focus"] = auto_focus(f, b)
 		if not f.camp.is_empty():
 			_restore(f)
 			c["place"] = place_of(f.camp)

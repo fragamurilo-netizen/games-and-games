@@ -97,6 +97,9 @@ var feats: Dictionary = {}
 var gala: Dictionary = {}
 ## Tutorial guiado: {on, done: {passo: semana}, tips: {dica: true}, seen: {tela: true}}. Ver Tutorial.
 var tut: Dictionary = {}
+## Cenário com objetivo (Scenarios): {id, start, due, fid, state ("" em jogo, "ok", "falhou"), at}.
+## Vazio na carreira livre.
+var scenario: Dictionary = {}
 ## O assistente do empresário (ver Assistant): as áreas delegadas e o que ele fez.
 var assist: Dictionary = {}
 ## Negócios da academia (ver Business): preço, turmas, loja, patrocínio e seminários.
@@ -318,7 +321,7 @@ func to_dict() -> Dictionary:
 		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq, "attr_v": attr_v}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -402,6 +405,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.assist = d.get("asst", {})
 	w.biz = d.get("biz", {})
 	w.site = d.get("site", {})
+	w.scenario = d.get("scn", {})
 	w.decisions = d.get("dec", [])
 	w.decision_seq = int(d.get("decq", 0))
 	# Save de antes da liga de antes do jogo: monta agora, com quem está no mundo.
