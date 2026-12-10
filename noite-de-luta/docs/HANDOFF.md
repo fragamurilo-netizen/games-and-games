@@ -1,5 +1,39 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 74 de 10/12/2026 — Noite de Luta 1.67.0 (versionCode 98): o que ainda faltava das frentes, junto na main
+
+**Pedido da dona** (10/12): "Depois que terminar tudo, juntar tudo e otimizar, corrigir bugs e gerar APK" e "Pronto, é isso. terminar tudo otimize, corrija bugs e gere o apk". O coordenador listou as frentes prontas: lutas (PR 110, branch `lu0b78`), retratos (PR 118, branch `lhakn5`, 1.64.0), mundo realista (PR 115, branch `7jlxz0`) e o commit dc240548 da `s0jsu3` (casamento de lutas mais rápido). Branch `claude/project-thread-7sabq1`, PR para a `main`. Enquanto esta junção corria, a `cbowjz` subiu a 1.66.0/97 na `main` (PR 98, rodada 73, com APK); esta rodada entra por cima dela como **1.67.0/98**. Não testado em celular de verdade.
+
+**O que entrou por cima da 1.66.0:**
+- **Lutas (resto do PR 110, `lu0b78` até a922a381)**: nocaute com peso de cada jeito de cair (`_fall_begin`, `_fall_script`, `_topple`; rodada 67, "Continuação na branch lu0b78"), árbitro novo (calça social, camisa com gola, luvas de látex, `REF_KNEEL`, `_ref_kneel`), socos por escola (`_moves_for`: boxe, holandês, quem vem do agarre), clinch sem cabeça sumindo no peito, `tools/referee_sheet.gd` e as imagens de `imagens/1.56.0/`.
+- **Retratos 1.64.0 (PR 118, `lhakn5` até 1a2681b3)**: rostos mais humanos e variados (rodada 71 de retratos). `_variety` e `_proportion_guard` entram no `FaceGen.features_finish` (a divisão base/final da otimização da 1.66.0 ficou). `Portraits.VERSION` 34 (acima de 33 da `lhakn5` e 32 da `main`): os retratos guardados no celular são refeitos.
+- **Casamento de lutas da `s0jsu3` (dc240548 e 4c5fdc4b), só a parte de desempenho**: cada noite olha só quem chega pronto (`view` em `Matchmaker.book_cpu`; `_fill_one` tira o casado também da fila da semana, `master`) e o sorteio do intervalo de camp fica guardado por lutador (`_gap_roll`, `_gap_cache`).
+
+**Decisões:**
+- A queda do nocaute e o árbitro da `lu0b78` **substituem** os da 1.57.0 (`_ko_fall`, `_fall_impact`, `_fall_bounce`, `_ref_stop`, `_fall_i`... saíram). A 1.66.0 tinha deixado essa versão de fora porque as duas juntas brigavam; aqui a junção foi feita com a 1.57.0 como base (`git merge-file` com 18de3ab0), então só uma fica. O **knockdown** continua o da 1.60.0 (`KD_HIT`, som no instante da batida). Os casos repetidos `ko_costas`/`ko_desaba` do `fight_strip` saíram. Conferido quadro a quadro: `ko_apaga` sai igual ao da `lu0b78` (a chamada "NOCAUTE!" fica embaixo, como a 1.60.0 pôs) e o caso `ko` (knockdown e replay) sai igual ao da `main`.
+- **Equilíbrio do mundo: fica o da `main`** (PR 115 + `lv0` 1,6 da 1.66.0). Os ajustes paralelos da `s0jsu3` para o portão de dez anos **não** entraram, porque corrigiam o mesmo problema por outro caminho e os dois juntos corrigiriam duas vezes: camp por nível (7–13 regional, 9–15 continental, 12–18 UFC; a `main` usa 11–17 fora do UFC e nada no UFC), aposentadoria (quem tem potencial sobrando não larga; dois nocautes depois dos 30 param mais cedo), estreia mais jovem (`randfn(20.5, 2.0)`), liga rival que testa o mercado com mais força (`Leagues._renewal`) e livres em boa fase achando academia (`Signing`). Estão em `git show dc240548 4c5fdc4b` se alguém quiser testar depois.
+
+**Otimização medida** (`perf_probe --weeks=26`, empresário, servidor de 4 núcleos): casar lutas da CPU 51,4 → 42,1 ms por semana (-18%), com as mesmas lutas na média (impressão do mundo 630 → 627 lutas em 26 semanas). Onde ainda pesa: treino e idade ~120 ms (`Development._train` ~70 µs por atleta; `AttrModel.innate_cap` e `gene` montam uma string por chamada, ~11 ms) e o motor das lutas ~117 ms.
+
+**Verificação** (passos da Action `verificar-noite-de-luta`, rodados aqui):
+- `check_scripts`: 370 scripts, 0 erros.
+- `fight_soak --n=60`: 720 lutas sem erro (KO 22,4%, TKO 8,5%, finalização 18,2%, decisão 50,3%; o motor não mudou). `fight_consistency` sem diferença.
+- `feet_scan`: 21.500 quadros, 0 ruins (com a queda nova e o clinch novo).
+- `world_sim --weeks=52` como empresário e como presidente: sem erro. Saves da 1.23.1, 1.38.0 e 1.55.0, nos dois papéis: abrem e seguem.
+- Espaços de carreira, cenários, plano, troca de papel, liga rival e reality: passam. Contagem de toques: 12 toques em 6 caminhos, 0 falhas.
+- Impressão do mundo regravada: `1559f53b0494c9c3` (26 semanas, 619 lutas; era 632 na 1.66.0: o casamento que só olha quem chega pronto muda o sorteio). Lutas em paralelo dão o mesmo mundo.
+- `decade_gate` na semente da CI (2027): passa nos dois papéis. Empresário: top 5 83,3 → 82,2, livres 68 → 118, caixa US$ 3,35 mi, reputação 100. Presidente: top 5 83,4 → 81,7, caixa US$ 72 mi.
+- `decade_gate` na semente 7 (fora da CI): o empresário passa (top 5 83,4 → 81,0); o presidente reprova por meio ponto no top 5 (83,5 → 80,0, régua de 3,0), com o caixa agora positivo (US$ 82,8 mi; na 1.66.0 fechava em -US$ 3,5 mi). Antes da `lv0` 1,6 da 1.66.0 os dois papéis reprovavam nessa semente.
+- Faixas olhadas: `ko_apaga`, `ko_cara`, `ko2`, `ko` (com knockdown e replay), comparadas com a `lu0b78` e com a `main` antes da junção.
+
+**Falta (para quem continuar):**
+1. Testar num celular de verdade: as quedas de nocaute novas, o árbitro, os retratos 1.64.0 (primeira abertura refaz todos) e os sons (ninguém ouviu ainda).
+2. Portão de dez anos na semente 7 (fora da CI): ver o resultado acima; a semente 2027 da CI passa.
+3. Os "Falta" das rodadas 67 (lutas), 71 (retratos) e 73 continuam valendo.
+4. PR 94 (1.39.0) e PR 108 continuam abertos; o conteúdo deles já está na `main`.
+
+**Como continuar:** partir da `main`. Próxima versão 1.68.0/99 ou mais; `Portraits.VERSION` 35 se o retrato mudar. Mudou o mundo? Rode `decade_gate` nos dois papéis e regrave a impressão (`world_fingerprint.gd -- --write`). APK: a Action `apk-noite-de-luta.yml` publica o Release `noite-de-luta-v<versão>` quando o `project.godot` muda na `main`.
+
 ## Rodada 73 de 10/12/2026 — Noite de Luta 1.66.0 (versionCode 97): a junção final, otimizada e revisada
 
 **Pedido do dono** (10/12): "Dps que terminar tudo, otimizar o.jogo e corrigir bugs" (antes: "Dps que terminar tudo, apk definitivo"). O coordenador pediu juntar as frentes feitas sobre a 1.59.0, fazer por último o passe de otimização e de bugs e sair um APK só. Branch `claude/project-thread-cbowjz`, PR 98 para a `main`. Começou numerada 1.64.0/95; a transmissão do UFC (1.65.0/96, rodada 72) foi feita por cima desta branch e já tinha APK na pasta do projeto, então a junção final saiu como **1.66.0/97**. Não testado em celular de verdade.
