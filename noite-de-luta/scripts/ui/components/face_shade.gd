@@ -28,14 +28,14 @@ const WRAP := 0.26
 const KEY := Vector3(-0.4, -0.6, 0.7)
 ## Elas continuam com a luz de antes, mais de frente (com a luz alta o rosto delas endurecia).
 const KEY_FEM := Vector3(-0.42, -0.5, 0.76)
-const CAST := 0.68
+const CAST := 0.5
 const AMB := 0.27
 ## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
 const FACE_RELIEF := 1.3
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
 const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
-const PENUMBRA := 0.3
+const PENUMBRA := 0.5
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
 const CRANIAL := preload("res://assets/anatomy/cranial.json")
@@ -340,18 +340,20 @@ func _nose(u: float, v: float) -> float:
 	var anu := absf(nu)
 	# Dorso: a projeção cresce da raiz (entre os olhos) até a ponta e cai embaixo dela
 	var t := clampf((v - (E - 0.08)) / ((N - 0.05) - (E - 0.08)), 0.0, 1.0)
-	var proj := (0.11 + 0.19 * k[3]) * pow(t, 0.85)
+	var proj := (0.135 + 0.19 * k[3]) * pow(t, 0.85)
 	proj *= 1.0 - 0.45 * k[25] * (1.0 - t)
+	# 1.60: a raiz do nariz (násio) afunda entre os olhos; o dorso só ganha altura abaixo dela
+	proj *= lerpf(0.5, 1.0, smoothstep(0.0, 0.4, t))
 	proj += (0.03 * k[2] + 0.045 * k[26]) * exp(-pow((t - 0.5) / 0.17, 2.0))
 	# Dorso, ponta e asas compartilham uma seção contínua. A largura abre gradualmente
 	# na cartilagem; não somamos três esferas com sulcos entre elas.
-	var w := lerpf(_BW*1.35,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
+	var w := lerpf(_BW*1.08,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
 	var under := 1.0-smoothstep(N-0.045,N+0.035,v)
 	var tip_shape := 1.0+0.12*k[22]*exp(-pow((v-(N-0.06))/0.07,2))
 	# 1.28.2: flanco do nariz mais gradual (com 2,4 a sombra do lado virava uma dobra de papel)
 	var h := proj*exp(-pow(absf(nu)/(w*1.12),1.9))*under*tip_shape
 	var wing := _NW*(0.80+0.16*k[24])
-	var alar := (0.065+0.018*k[24])*_g2(anu-wing,v-(N-0.025),_NW*0.44,0.065)
+	var alar := (0.085+0.018*k[24])*_g2(anu-wing,v-(N-0.025),_NW*0.44,0.065)
 	# União suave preserva a asa sem produzir uma bola destacada.
 	h = pow(pow(h,4.0)+pow(alar,4.0),0.25)
 	h -= 0.015*_g2(anu-wing*1.40,v-(N-0.01),_NW*0.16,0.04)

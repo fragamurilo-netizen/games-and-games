@@ -1757,6 +1757,22 @@ static func _population_tails(f: Dictionary) -> void:
 	ph = pm * (1.0 + 0.16 * tanh(dp / 0.16))
 	f["nose_len"] = clampf(nl, 0.22, 0.4)
 	f["mouth_y"] = clampf(float(f["nose_len"]) + maxf(ph, 0.17), 0.5, 0.68)
+	# 1.60: rosto de adulto. A soma de olho miúdo, queixo curto e sobrancelha alta dava cara de
+	# criança num lutador de 24 anos; cada extremo é puxado de leve, sem mudar quem está no meio.
+	var ew := float(f.get("eye_w", 0.25))
+	if ew < 0.24:
+		var ew2 := 0.24 - (0.24 - ew) * 0.4
+		f["eye_h"] = float(f.get("eye_h", 0.1)) * ew2 / maxf(0.05, ew)
+		f["eye_w"] = ew2
+	var cl := float(f.get("chin_len", 0.0))
+	if cl < -0.035:
+		f["chin_len"] = -0.035 + (cl + 0.035) * 0.35
+	var bg := float(f.get("brow_gap", 0.19))
+	if bg > 0.215:
+		f["brow_gap"] = 0.215 + (bg - 0.215) * 0.35
+	var ey := float(f.get("eye_y", 0.0))
+	if ey > 0.03 and not fem:
+		f["eye_y"] = 0.03 + (ey - 0.03) * 0.5
 
 
 ## Traços de origem pela cultura do lutador (`look.cu`), por cima da etnia (1.28.1). A etnia
