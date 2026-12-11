@@ -36,10 +36,10 @@ const WRAP := 0.3
 ## pela distância até o contorno (`_round_dome`) a forma vem do relevo e a luz de lado só apagava
 ## a bochecha do lado da sombra numa cunha (meia cara de máscara). Elas ficam mais de frente ainda
 ## pela luz de beleza (`_soft`).
-const KEY := Vector3(-0.2, -0.5, 0.84)
-const KEY_K := 0.9
+const KEY := Vector3(-0.2, -0.58, 0.79)
+const KEY_K := 1.0
 const CAST := 0.5
-const AMB := 0.3
+const AMB := 0.24
 ## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
 const FACE_RELIEF := 1.3
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
@@ -698,7 +698,7 @@ func _run() -> void:
 			# contorno da mandíbula vira um traço escuro de máscara
 			# (piso baixo: mais alto que a sombra de dentro, fazia uma faixa clara por dentro da borda)
 			# Queda para as laterais: o rosto vira para longe da luz da frente
-			lum *= 1.0 - 0.25 * pow(clampf(1.0 - nrm.z, 0.0, 1.0), 1.3) * (1.0 - 0.4 * _soft)
+			lum *= 1.0 - 0.36 * pow(clampf(1.0 - nrm.z, 0.0, 1.0), 1.3) * (1.0 - 0.4 * _soft)
 			# 1.64: a borda do rosto não fica mais escura que a orelha e o pescoço logo atrás dela (com o
 			# piso de 0,32 o contorno escuro fazia a "cara de máscara")
 			lum = maxf(lum, 0.34 + 0.08 * (1.0 - front))

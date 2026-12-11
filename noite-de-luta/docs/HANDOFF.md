@@ -1,5 +1,22 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 83 de 11/12/2026 — Noite de Luta 1.75.0 (versionCode 108): retratos sem troca e no padrão das fotos do UFC, corpos por categoria e ficha reorganizada
+
+**Pedido do dono** (10/12): retratos melhores e sem a troca de um retrato com zoom e borrado por outro mais distante; o jogo não pode travar quando os retratos carregam; ficha do lutador mais organizada; corpos, busto e retrato com base em atletas reais do UFC de todas as categorias, homens e mulheres, com sombra, posição e luz das fotos oficiais. Branch `claude/project-thread-3es5zs`, sobre a `main` 1.74.0/107. Não testado em celular de verdade.
+
+**O que mudou para quem joga**
+- **Sem troca de retrato** (`Portraits`, `VERSION` 36): acabou o retrato provisório (outro tamanho ou versão antiga) e o enquadramento diferente abaixo de 96 px; todo tamanho usa o mesmo enquadramento (`PortraitView.FRAME_FIGHTER`, cabeça normalizada: topo da cabeça ao queixo ~52% da altura, queixo a 66%). Arquivos agora em `v36/` dentro da pasta de retratos; as pastas e arquivos de versões antigas são apagados.
+- **Sem travada**: o retrato é montado inteiro na thread (`_build`), os comandos de desenho viram malhas em lote (`PortraitBake`, mesmo resultado pixel a pixel, repetição na thread principal de 38 para 7 ms); a fila espera 10 quadros depois de trocar de tela e pula quadros lentos. Medido aqui (disco frio, Início): pior quadro de 270 para 47 ms, 9 quadros acima de 50 ms para 0.
+- **Luz e busto do UFC** (`face_shade.gd`, `portrait_view.gd`): luz de cima e de frente mais forte, menos ambiente, sombra do queixo no pescoço, ombros largos saindo pelos cantos e trapézio em pirâmide nos homens pesados. O cinturão só aparece com o retrato e pode ir no outro ombro (`belt_right`).
+- **Corpos por categoria** (`AthleteAnatomy` BASES e FEMALE_BASES, largura dos ombros; `BodyView` braços): pesos leves mais secos e estreitos, pesados mais largos, medidas próximas de altura, envergadura e circunferências de atletas reais. Vale também para a luta 2D (`Rig2D`), um pouco mais esguia.
+- **Ficha**: topo com retrato grande à direita dentro do quadro; ordem nova (Como luta, Físico, saúde só se houver algo, moral, plano, potencial, rivais, Quem é, Noite de luta). Cartões novos "Como luta" (estilo, grupos, melhor e pior, ponto fraco, arte de base; "Todos os atributos" abre o resto) e "Físico" (corpo, altura, envergadura, peso fora de luta, corte de peso, base, condição). Saiu a linha de status repetida. 6 dobras viraram 5.
+
+**Ferramentas**: `tools/perfil_shots_runner.gd` (lista, troca e ficha com medidas), `tools/retrato_sizes_runner.gd` (o mesmo rosto em 52/72/112/160 px e recorte de 300).
+
+**Verificação**: `check_scripts` 385 scripts, 0 erros; aquecimento gerado de novo (174 classes, 41 telas); toques, mundo de 52 semanas, os seis saves antigos, pés e 60 lutas passam.
+
+**Ficou para depois**: rostos mais humanos; antebraço na ficha de corpo inteiro.
+
 ## Rodada 82 de 10/12/2026 — Noite de Luta 1.74.0 (versionCode 107): cabelos e tatuagens de verdade na luta 2D
 
 **Pedido do dono** (10/12, 15:39 de Brasília, na lista de dez itens): "Melhores tatuagens, corpos, rostos e cabelos na luta 2d". Às 20:40 ele pediu para subir o que estivesse pronto e mandar o APK ("Pode subir e parar por aqui. manda o apk dai e seguimos 00h51"). Branch `claude/project-thread-cbowjz`, sobre a 1.73.0/106 (rodada 81). Nesta rodada entram os cabelos e as tatuagens; rostos e corpos da luta 2D ficam para a próxima. Não testado em celular de verdade.

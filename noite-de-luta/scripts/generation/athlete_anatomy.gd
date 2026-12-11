@@ -5,18 +5,23 @@ extends RefCounted
 const REFERENCE_HEADS := 7.25
 
 # Larguras e volumes independentes, antes da escala de massa. Cada indivíduo mistura bases.
+# 1.75: medidas de atleta do UFC (fotos oficiais de corpo inteiro por categoria e as médias de
+# altura, peso e envergadura de cada uma). Peito de frente (com o dorsal) de 0,70 cabeça de meia
+# largura no peso-mosca a 0,82 no pesado e braço de 0,22 a 0,27: as bases antigas davam peito 20%
+# mais largo e braço de fisiculturista (0,26 no mosca, 0,34 no pesado), o mesmo "V" em todas as
+# categorias.
 const BASES := [
-	{"chest":0.79,"waist":0.58,"hips":0.66,"arm":0.22,"thigh":0.34,"calf":0.22,"neck":0.25},
-	{"chest":0.89,"waist":0.65,"hips":0.72,"arm":0.28,"thigh":0.40,"calf":0.25,"neck":0.29},
-	{"chest":0.98,"waist":0.78,"hips":0.80,"arm":0.33,"thigh":0.44,"calf":0.28,"neck":0.33},
-	{"chest":0.97,"waist":0.94,"hips":0.88,"arm":0.34,"thigh":0.46,"calf":0.28,"neck":0.34},
+	{"chest":0.68,"waist":0.54,"hips":0.66,"arm":0.185,"thigh":0.34,"calf":0.22,"neck":0.25},
+	{"chest":0.76,"waist":0.60,"hips":0.71,"arm":0.23,"thigh":0.39,"calf":0.245,"neck":0.285},
+	{"chest":0.83,"waist":0.71,"hips":0.78,"arm":0.27,"thigh":0.43,"calf":0.27,"neck":0.32},
+	{"chest":0.84,"waist":0.87,"hips":0.87,"arm":0.285,"thigh":0.45,"calf":0.275,"neck":0.33},
 ]
 
 const FEMALE_BASES := [
-	{"chest":0.72,"waist":0.55,"hips":0.70,"arm":0.19,"thigh":0.35,"calf":0.21,"neck":0.23},
-	{"chest":0.81,"waist":0.64,"hips":0.77,"arm":0.25,"thigh":0.42,"calf":0.25,"neck":0.26},
-	{"chest":0.90,"waist":0.77,"hips":0.86,"arm":0.29,"thigh":0.46,"calf":0.27,"neck":0.29},
-	{"chest":0.94,"waist":0.90,"hips":0.94,"arm":0.31,"thigh":0.49,"calf":0.28,"neck":0.31},
+	{"chest":0.66,"waist":0.52,"hips":0.70,"arm":0.17,"thigh":0.35,"calf":0.21,"neck":0.22},
+	{"chest":0.73,"waist":0.60,"hips":0.76,"arm":0.215,"thigh":0.41,"calf":0.245,"neck":0.245},
+	{"chest":0.80,"waist":0.71,"hips":0.84,"arm":0.25,"thigh":0.45,"calf":0.265,"neck":0.27},
+	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
 static func composition(face: Dictionary, height_cm: float) -> Dictionary:
@@ -54,7 +59,11 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var heads := clampf(REFERENCE_HEADS + (a.torso-1.0)*0.65,7.0,7.5)
 	var neck := clampf(0.18+(a.neck-1.0)*0.16-float(face.get("trap",0))*0.035,0.12,0.23)
 	var shoulder_y := 1.0+neck+0.12
-	var shoulder_span := clampf((2.15 if fem else 2.3)*a.shoulders,1.85 if fem else 2.0,2.3 if fem else 2.5)
+	# De um deltoide ao outro, em cabeças. 1.75: cresce com a estrutura (`build`, que vem do peso
+	# para a altura): perto de 2,04 no peso-mosca e 2,24 no pesado, 1,8 nas mais leves delas (era
+	# 2,3 e 2,15 para todos: o mosca tinha o ombro do pesado).
+	var frame := clampf(float(face.get("build", 0.5)), 0.0, 1.0)
+	var shoulder_span := clampf(((1.76 + 0.26 * frame) if fem else (1.98 + 0.3 * frame))*a.shoulders,1.7 if fem else 1.88,2.12 if fem else 2.42)
 	var volumes := composition(face,height_cm)
 	var arm_radius: float = volumes.arm
 	var socket_span: float = shoulder_span-arm_radius*2.05

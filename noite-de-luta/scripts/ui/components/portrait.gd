@@ -118,17 +118,25 @@ var flip := false:
 	set(v):
 		flip = v
 		if _belt != null:
-			_belt.mirror = v
+			_belt.mirror = v != belt_right
 		queue_redraw()
+## O cinturão no outro ombro (o topo da ficha: o texto fica à esquerda do retrato).
+var belt_right := false:
+	set(v):
+		belt_right = v
+		if _belt != null:
+			_belt.mirror = flip != v
 ## Campeão: o cinturão por cima do ombro (ChampBelt, num nó filho).
 var belt := false:
 	set(v):
 		belt = v
 		if v and _belt == null:
 			_belt = ChampBelt.new()
-			_belt.mirror = flip
+			_belt.mirror = flip != belt_right
 			_belt.zoom = zoom
 			_belt.gem = OrgMarks.UFC_RED if Promotions.licensed() else UIColors.GOLD
+			# Sem o retrato na tela, o cinturão sozinho ficava boiando no fundo: aparece com ele.
+			_belt.visible = _tex != null
 			add_child(_belt)
 		elif not v and _belt != null:
 			_belt.queue_free()
@@ -155,8 +163,8 @@ var _px := 64
 var _key := 0
 var _tex: Texture2D
 var _asked := false
-## A textura na tela é a do tamanho pedido (sem isso é a de outro tamanho, posta no lugar enquanto a
-## certa fica pronta, ou nenhuma).
+## A textura do tamanho pedido já está na tela (até lá fica a silhueta: desde a 1.75 nada de rosto
+## de outro tamanho ou de outra versão no lugar, que trocava de enquadramento quando o certo chegava).
 var _real := false
 ## Duração do surgimento quando o retrato chega depois da silhueta (some a silhueta por cima).
 const FADE := 0.16
@@ -221,10 +229,8 @@ func _ask() -> void:
 	_key = Portraits.want(_spec, px, self)
 	_tex = Portraits.texture(_key)
 	_real = _tex != null
-	if _tex == null:
-		# O mesmo rosto em outro tamanho, se estiver na memória (veio de uma lista ou da ficha):
-		# aparece já, e o do tamanho certo troca por cima quando ficar pronto.
-		_tex = Portraits.stand_in(_spec, px)
+	if _belt != null:
+		_belt.visible = _tex != null
 	_pick_material()
 	queue_redraw()
 
@@ -240,18 +246,8 @@ func _on_texture(tex: Texture2D) -> void:
 	var was_empty := _tex == null
 	_tex = tex
 	_real = true
-	_pick_material()
-	queue_redraw()
-	if was_empty and is_visible_in_tree():
-		_reveal()
-
-
-## O desenho de uma versão anterior do jogo (do disco), enquanto o novo é montado.
-func _on_stand_in(tex: Texture2D) -> void:
-	if _real:
-		return
-	var was_empty := _tex == null
-	_tex = tex
+	if _belt != null:
+		_belt.visible = true
 	_pick_material()
 	queue_redraw()
 	if was_empty and is_visible_in_tree():
@@ -260,6 +256,9 @@ func _on_stand_in(tex: Texture2D) -> void:
 
 ## O retrato chega por cima da silhueta num esmaecer curto, em vez de pular de uma vez.
 func _reveal() -> void:
+	if _belt != null:
+		_belt.modulate.a = 0.0
+		create_tween().tween_property(_belt, ^"modulate:a", 1.0, FADE)
 	var tw := create_tween()
 	if cutout:
 		self_modulate.a = 0.0
