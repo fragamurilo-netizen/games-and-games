@@ -3551,6 +3551,10 @@ func _eyes() -> void:
 		# recebe mais da cor da pele em volta, como numa foto (o branco nunca é branco de papel)
 		var sc_dark := clampf(float(f.get("skin_i", 3)) / 9.0, 0.0, 1.0)
 		var sc_base := Color("#D3C8B8").lerp(_skin, 0.23 + 0.2 * sc_dark + (0.08 if _s < 140.0 else 0.0)).lightened(0.07 * _soft)
+		# 1.75: no retrato pequeno (lista e ficha) o branco ainda acendia como dois pontos no rosto,
+		# olho de boneco. Numa foto desse tamanho o branco fica na sombra da pálpebra e da órbita.
+		var small_k := 1.0 - smoothstep(64.0, 150.0, _s)
+		sc_base = sc_base.lerp(_shade(_skin, 0.9), 0.24 * small_k).darkened(0.1 * small_k)
 		var sc_pink := Color(0.86, 0.62, 0.58)
 		_radial(ecen, sclera, 2 if _s < 90.0 else 3, func(p: Vector2, t: float, _i: int) -> Color:
 			var lum := 0.92 - 0.3 * t * t - (0.36 if p.y < cy else 0.08) * t # 1.63: era 0,97 (olhar arregalado de boneco)
@@ -3626,9 +3630,9 @@ func _eyes() -> void:
 		# Sombra da pálpebra de cima no globo: é ela que afunda o olho na órbita
 		var lid_sh := PackedVector2Array()
 		for i in upper.size():
-			lid_sh.append(upper[i] + Vector2(0, iris_radius * (0.42 + 0.3 * lid) * sin(PI * float(i) / 14.0) + lw * 0.4))
+			lid_sh.append(upper[i] + Vector2(0, iris_radius * (0.42 + 0.3 * lid) * (1.0 + 0.3 * small_k) * sin(PI * float(i) / 14.0) + lw * 0.4))
 		_strip(upper, lid_sh, 2, func(_p: Vector2, t: float, w: float) -> Color:
-			return Color(0.16, 0.08, 0.05, (0.34 + 0.2 * lid) * pow(1.0 - w, 1.5) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t)))
+			return Color(0.16, 0.08, 0.05, minf(0.75, (0.34 + 0.2 * lid) * (1.0 + 0.35 * small_k)) * pow(1.0 - w, 1.5) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t)))
 		# Carúncula (a prega do canto interno cobre)
 		_r_circle(inner + Vector2(sx * ew * 0.1, eh * 0.05), maxf(0.6, eh * 0.18), Color(0.85, 0.5, 0.5, 0.55 * (1.0 - 0.8 * epi)))
 		# Linha dos cílios (mais grossa por fora) e cílios
@@ -3763,7 +3767,7 @@ func _eyes() -> void:
 ## olho apagado é rosto sem vida. Devolve um pouco de luz ao branco, acende a metade de baixo da
 ## íris (a luz atravessa a córnea e sai do outro lado), refaz o reflexo e a linha dos cílios.
 func _eyes_finish() -> void:
-	_sclera_lift = (1.0 - 0.6 * clampf(float(_f.get("skin_i", 3)) / 9.0, 0.0, 1.0)) * (0.6 if _s < 140.0 else 1.0)
+	_sclera_lift = (1.0 - 0.6 * clampf(float(_f.get("skin_i", 3)) / 9.0, 0.0, 1.0)) * (0.6 if _s < 140.0 else 1.0) * (0.5 + 0.5 * smoothstep(64.0, 150.0, _s))
 	for e: Dictionary in _eye_fin:
 		var sclera: PackedVector2Array = e["sclera"]
 		var ic: Vector2 = e["ic"]
@@ -3785,11 +3789,12 @@ func _eyes_finish() -> void:
 			# 1.53: reflexo menor, com um halo fraco (o ponto branco grande era olho de boneco)
 			_soft_spot(gc, ir * 0.2, ir * 0.17, Color(1.0, 0.99, 0.96, 0.18))
 			for piece in Geometry2D.intersect_polygons(_ellipse(gc, maxf(0.5, ir * 0.095), maxf(0.4, ir * 0.075), 10), sclera):
-				_fill(piece, Color(1.0, 0.99, 0.96, 0.86))
+				# (1.75: no retrato médio o ponto cheio acendia como um farol)
+				_fill(piece, Color(1.0, 0.99, 0.96, 0.86 * (0.62 + 0.38 * smoothstep(110.0, 200.0, _s))))
 			for piece in Geometry2D.intersect_polygons(_ellipse(ic + Vector2(ir * 0.36, ir * 0.3), maxf(0.3, ir * 0.05), maxf(0.3, ir * 0.05), 6), sclera):
 				_fill(piece, Color(1.0, 0.99, 0.96, 0.35))
 		elif Geometry2D.is_point_in_polygon(gc, sclera):
-			_r_circle(gc, maxf(0.45, ir * 0.12), Color(1.0, 0.99, 0.96, 0.8))
+			_r_circle(gc, maxf(0.45, ir * 0.12), Color(1.0, 0.99, 0.96, 0.55))
 		if not bool(e["fem"]):
 			# Linha dos cílios de cima: firme de novo depois da sombra (fina: grossa virava delineador)
 			_r_polyline(e["upper"], Color(0.1, 0.07, 0.06, 0.24), lw * 0.55, true)
@@ -4019,7 +4024,8 @@ func _nose() -> void:
 			_fade_line(under_w, Color(dark, 0.3), lw * 1.1)
 		else:
 			_fill(_ellipse(nc, rx * 1.6, ry * 1.6, 12), Color(dark, 0.14))
-			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.48 + 0.1 * septum))
+			# (1.75: no retrato pequeno a narina cheia virava dois furos, focinho)
+			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.36 + 0.1 * septum))
 		# Asa do nariz (aberta, ou presa num sulco fundo na ponta afilada)
 		var crease := PackedVector2Array()
 		for i in 9:
@@ -4270,7 +4276,7 @@ func _nose_finish() -> void:
 			d.y -= ry * 0.25 * inner_k
 			opening[i] = nc + d.rotated(sx * (0.22 + float(f.get("nostril_angle", 0.0))))
 		_soft_spot(nc, rx * 1.5, ry * 1.3, Color(dark, 0.22))
-		_fill(opening, Color(dark.darkened(0.3), 0.6 + 0.1 * septum))
+		_fill(opening, Color(dark.darkened(0.3), (0.6 + 0.1 * septum) * (0.72 if not big else 1.0)))
 		if big:
 			_r_polyline(opening + PackedVector2Array([opening[0]]), Color(dark, 0.2), lw * 0.7, true)
 		# Borda de baixo da asa, da columela até o vinco, e a luz na bola da cartilagem
