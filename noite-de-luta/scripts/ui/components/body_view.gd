@@ -215,7 +215,9 @@ func _draw() -> void:
 	var arm_joints: Array = []
 	for sx: float in [-1.0, 1.0]:
 		var sh := Vector2(cx+sx*socket,top+U*float(skeleton.shoulder_y)+(U*0.03 if fem else 0.0))
-		var arm_angle := deg_to_rad(9.0+bf*8.0)
+		# Braços soltos perto do corpo, como na foto de corpo inteiro (1.75: eram 9°, abertos como
+		# os de fisiculturista na pose).
+		var arm_angle := deg_to_rad(6.5+bf*8.0)
 		var el := sh+Vector2(sx*sin(arm_angle),cos(arm_angle))*float(skeleton.upper_arm)*U
 		var wr := el+Vector2(sx*sin(arm_angle*0.45),cos(arm_angle*0.45))*float(skeleton.forearm)*U
 		arm_joints.append(PackedVector2Array([sh, el, wr]))
