@@ -1643,7 +1643,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"])])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk])
 	return fr
 
 
@@ -1699,6 +1699,10 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.sheen = state[8]
 		r.blink = state[9]
 		r.smear = float(state[10]) if state.size() > 10 else 0.0
+		r.wince = float(state[11]) if state.size() > 11 else 0.0
+		r.effort = float(state[12]) if state.size() > 12 else 0.0
+		r.smirk = float(state[13]) if state.size() > 13 else 0.0
+		r.talk = float(state[14]) if state.size() > 14 else 0.0
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -2125,6 +2129,8 @@ func _animate(dt: float) -> void:
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
 		r.step_feet(dt)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
+		r.wince = maxf(0.0, r.wince - dt * 2.4)
+		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
 	_apply_ik(dt)
 
 
@@ -4014,6 +4020,23 @@ func _life(s: Dictionary, poses: Array) -> void:
 		# cansaço, no ritmo da respiração.
 		var bp := fmod(_time * (0.27 + 0.035 * float(i)) + float(m["phase"]) * 0.37, 1.0)
 		r.blink = 1.0 if bp < 0.045 or (bp > 0.5 and bp < 0.52 and int(_time * 0.27) % 3 == 0) else 0.0
+		# Quem bate aperta o olho mirando até o contato e solta depois (1.75).
+		r.effort = 0.0
+		if String(_act.get("type", "")) in ["golpe", "gnp"] and int(_act.get("side", -1)) == i:
+			var ap := float(_act.get("p", 0.0))
+			var at := _contact_time(String((_act.get("b", {}) as Dictionary).get("k", "")))
+			r.effort = smoothstep(0.02, at * 0.8, ap) * (1.0 - smoothstep(at + 0.06, at + 0.32, ap))
+		if pos == "clinch" and not _between:
+			# No clinch os dois fazem força o tempo todo; quem está preso na nuca, mais.
+			r.effort = maxf(r.effort, (0.55 if _plum == 1 - i else 0.28) + 0.12 * sin(_time * 1.3 + float(i) * 2.0))
+		if bool(m.get("stare", false)):
+			r.blink = 0.0
+		# Quem fala com o adversário o tempo todo: de tempos em tempos, umas frases curtas.
+		r.talk = 0.0
+		if bool(m.get("talk", false)) and pos != "chao" and _act.is_empty() and not r.ko:
+			var tw := fmod(_time * 0.21 + float(m["phase"]) * 0.13, 1.0)
+			if tw < 0.28:
+				r.talk = maxf(0.0, sin(_time * 11.0 + float(i))) * sin(PI * tw / 0.28)
 		var breath := sin(_time * (1.7 + 2.6 * tired) + float(i) * 1.9)
 		p["rib"] = breath * (0.45 + 0.55 * tired) * (1.0 - 0.45 * r.body_dmg)
 		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg
@@ -4250,6 +4273,14 @@ func _habit(r: Rig2D, p: Dictionary, m: Dictionary, t: float) -> void:
 			var ld := r.lead()
 			_mix(p, {ld + "a_s": 14.0, ld + "a_e": 30.0}, k)
 			_add(p, {"head": -8.0, "torso": -4.0}, k)
+		"aponta":
+			# Bate as luvas e aponta a mão da frente para o adversário (1.75).
+			var ld2 := r.lead()
+			var tap2 := smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.3, 0.45, u))
+			var point := smoothstep(0.4, 0.55, u) * (1.0 - smoothstep(0.85, 1.0, u))
+			_mix(p, {"na_s": 58.0, "na_e": 112.0, "fa_s": 54.0, "fa_e": 112.0}, tap2)
+			_mix(p, {ld2 + "a_s": 86.0, ld2 + "a_e": 6.0}, point)
+			_add(p, {"head": -5.0, "torso": -6.0}, point)
 
 
 # --- Lances --------------------------------------------------------------------------------
@@ -5456,6 +5487,12 @@ func _impact() -> void:
 		_fence_wob = maxf(_fence_wob, 0.25 + 0.35 * minf(1.0, dmg))
 	_jolt(d, {"spine": (210.0 if z == "body" else -105.0) * dmg, "rib": -8.0 * dmg})
 	rd.flash = clampf(0.25 + dmg * 0.35, 0.0, 0.7)
+	# Careta: no rosto fecha o olho na hora; no corpo e na perna, a dor chega um pouco menor. Quem
+	# sorri quando apanha (o jeito dele na ficha) fecha o olho e logo abre um sorriso de canto.
+	rd.wince = maxf(rd.wince, clampf((0.6 if z == "head" else 0.38) + dmg * 0.4, 0.0, 1.0))
+	if bool(rd.manner.get("smile_hit", false)) and dmg < 1.0:
+		rd.wince = minf(rd.wince, 0.55)
+		rd.smirk = 1.5
 	if String(st["pos"]) != "chao":
 		var pk := clampf((0.45 + dmg * 0.75) / rd.inertia, 0.43, 1.75)
 		match z:

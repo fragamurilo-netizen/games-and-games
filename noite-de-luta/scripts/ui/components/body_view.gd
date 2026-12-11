@@ -256,7 +256,7 @@ func _draw() -> void:
 		_arm_shadow(shape, sx, U)
 		_te = (j[1].y-float(shape[0][0][0]))/maxf(1.0,j[2].y-float(shape[0][0][0]))
 		_limb_mesh(shape[0], shape[1], shape[2], _skin, sx, 4, true)
-		_arm_ink(inks, shape, sx, j[0], j[1], U)
+		_arm_ink(inks, shape, sx, j[0], j[1], j[2], U)
 		_glove(j[2], arm_w * 0.41, U * anatomy.hands, sx)
 	if fem:
 		_top_fem(cx, rows, ys, y_chest, nw, U, bust)
@@ -1065,7 +1065,8 @@ func _ink_pieces() -> Array:
 	if n <= 0 and neck <= 0:
 		return []
 	var e := int(_f.get("eth", 0))
-	return InkArt.pieces(face_seed, n, neck, bool(_f.get("fem", false)), int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+	# As mesmas peças da luta 2D (1.75): com o antebraço e as costas (que de frente não aparecem).
+	return RigInk.pieces(face_seed, n, neck, bool(_f.get("fem", false)), int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
 
 
 ## Tatuagens do peito (peitoral, peito de lado a lado, esterno, clavícula): antes dos braços, que
@@ -1106,9 +1107,10 @@ func _torso_ink(inks: Array, cx: float, rows: Array, sw: float, y_chest: float, 
 			return [Vector2(cx + R * x, p.y), edge, x])
 
 
-## Ombro (`delt`) e manga fechada (`sleeve`) do braço `sx`: a peça dá a volta no braço, um cilindro
-## em volta do eixo dele, virada um pouco para fora, e some atrás dele; não passa do alto do ombro.
-func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, U: float) -> void:
+## Ombro (`delt`), manga fechada (`sleeve`) e antebraço (`forearm`, 1.75) do braço `sx`: a peça dá a
+## volta no braço, um cilindro em volta do eixo dele, virada um pouco para fora, e some atrás dele;
+## não passa do alto do ombro nem entra na luva.
+func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, wr: Vector2, U: float) -> void:
 	var axis: Array = shape[0]
 	var out: Array = shape[1]
 	var inn: Array = shape[2]
@@ -1116,13 +1118,25 @@ func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, U:
 	var up := el.y - sh.y
 	for pc: Dictionary in inks:
 		var z := String(pc["z"])
-		if not z in ["delt", "sleeve"] or float(pc.get("sx", 1.0)) != sx:
+		if not z in ["delt", "sleeve", "forearm"] or float(pc.get("sx", 1.0)) != sx:
 			continue
 		var sleeve := z == "sleeve"
 		var cy := sh.y + up * (0.42 if sleeve else 0.2)
 		var h := up * (0.4 if sleeve else 0.21)
 		var turn := 0.3 if sleeve else 0.5
-		_ink_draw(pc, h, -1.0, func(v: Vector2) -> Array:
+		var piece := pc
+		var y_end := INF
+		if z == "forearm":
+			# Antebraço: do cotovelo até perto da luva, no desenho estreito da luta 2D.
+			var low := wr.y - el.y
+			cy = el.y + low * 0.46
+			h = low * 0.34
+			turn = 0.2
+			y_end = wr.y - U * 0.08
+			piece = pc.duplicate()
+			piece["z"] = "sleeve"
+			piece["asp"] = float(RigInk.ASP_2D["forearm"])
+		_ink_draw(piece, h, -1.0, func(v: Vector2) -> Array:
 			var q := v * h
 			var y := cy + q.y
 			var wo := _row_w(out, y)
@@ -1134,6 +1148,8 @@ func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, U:
 			if sleeve:
 				# A manga acaba esfumando no meio do braço, em vez de um corte reto.
 				vis *= 1.0 - smoothstep(0.72, 1.0, v.y)
+			if y_end < INF:
+				vis *= 1.0 - smoothstep(y_end - U * 0.06, y_end, y)
 			return [Vector2(px, y), vis, sx * x])
 
 
