@@ -134,6 +134,10 @@ var leg_dmg := 0.0
 var body_dmg := 0.0
 ## Pelo no peito e na barriga (0 a 1), o mesmo sorteio do retrato.
 var body_hair := 0.0
+## Veias à mostra no antebraço e no bíceps (0–1, 1.75): quem é seco e forte tem; na lutadora e em
+## quem tem gordura por cima, não aparecem. `_vein_ph` muda o traçado de cada um.
+var veins := 0.0
+var _vein_ph := 0.0
 ## Volume do cabelo e tipo de barba na luta (ver HairShape) e grossura do pescoço.
 ## Pés plantados (palco 2D): cada pé fica onde pisou e a perna se resolve do quadril até ele, então o
 ## corpo anda em passos em vez de deslizar. `feet`: x de cada pé (U, no palco); `feet_up`: altura do
@@ -240,6 +244,12 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 		hr.seed = hash([f.face_seed, "peito"])
 		r.body_hair = clampf((float(r.face.get("beard_cap", 0.0)) * hr.randf_range(0.0, 1.3) - 0.55) * 2.2, 0.0, 1.0)
 	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
+	if not r.fem:
+		var definition := clampf(0.48 + (float(r.face.get("muscle", 0.5)) - 0.5) * 0.98 - (float(r.face.get("body_fat", 0.16)) - 0.16) * 2.9, 0.0, 1.0)
+		var vr := RandomNumberGenerator.new()
+		vr.seed = hash([f.face_seed, "veias"])
+		r.veins = clampf((definition - 0.42) / 0.38, 0.0, 1.0) * vr.randf_range(0.55, 1.0)
+		r._vein_ph = vr.randf() * TAU
 	r.dir = facing
 	r.southpaw = f.southpaw
 	# O calção é dele: cores da equipe para quem tem equipe, cores próprias para os outros; o corte
@@ -1860,6 +1870,8 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				_fr[i] *= 1.06
 				_bk[i] *= 1.06
 	_emit(side, dim, 0.38 if near else 0.0, maxf(0.6, Uh * 0.024), 0, -1.0 if is_ref or (outfit == "walk" and walk_top >= 2) else 4.0)
+	if _ol <= 0.0 and veins > 0.05 and outfit == "":
+		_arm_veins(dim, Uh, sk)
 	if _ol <= 0.0 and not _inks.is_empty() and (outfit == "" or (outfit == "walk" and walk_top == 1)):
 		_arm_ink(dim)
 	var fd := (wr - el).normalized()
@@ -2672,6 +2684,40 @@ func _arm_ink(dim: float) -> void:
 					_ink_put(i, 0.68, 0.0, 0.56, 0.92, 0.55, 1.0, dim, 4)
 			"forearm":
 				_ink_put(i, 1.98, 0.0, 0.42, 0.9, 0.55, 1.0, dim, 4)
+
+
+## Veias (1.75): a do antebraço desce do cotovelo até o punho serpenteando pela frente, com um
+## galho para o lado, e a do bíceps sobe pela frente do braço. Cada uma é um traço escuro e fino
+## com um filete de luz em cima (a veia é um relevo, não um risco).
+func _arm_veins(dim: float, Uh: float, sk: Color) -> void:
+	var dark := clampf(float(face.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
+	var a := minf(0.5, 0.62 * veins) * (1.0 - 0.5 * dark) * lerpf(0.5, 1.0, dim)
+	if a < 0.02:
+		return
+	var vc := Color(sk.r * 0.7, sk.g * 0.74, sk.b * 0.88, a)
+	var hl := Color(_tone(sk, 1.2), a * 0.55)
+	var w := maxf(0.8, Uh * 0.028)
+	var ph := _vein_ph
+	var main := PackedVector2Array()
+	var lit := PackedVector2Array()
+	for k in 7:
+		var t := lerpf(1.5, 2.42, float(k) / 6.0)
+		var u := 0.22 + 0.16 * sin(t * 4.3 + ph)
+		main.append(_at(t, u))
+		lit.append(_at(t, u + 0.07))
+	_pl(main, vc, w)
+	_pl(lit, hl, maxf(0.6, w * 0.6))
+	var branch := PackedVector2Array()
+	for k in 4:
+		var t := lerpf(1.78, 2.2, float(k) / 3.0)
+		branch.append(_at(t, 0.22 + 0.16 * sin(1.78 * 4.3 + ph) - 0.5 * float(k) / 3.0))
+	_pl(branch, Color(vc, a * 0.7), maxf(0.6, w * 0.8))
+	if veins > 0.45:
+		var bi := PackedVector2Array()
+		for k in 5:
+			var t := lerpf(0.62, 1.22, float(k) / 4.0)
+			bi.append(_at(t, 0.42 + 0.1 * sin(t * 5.0 + ph * 1.7)))
+		_pl(bi, Color(vc, a * 0.75 * (veins - 0.45) / 0.55), w)
 
 
 ## Tatuagem do pescoço (a mesma do retrato), do lado de cá, entre o ombro e a mandíbula.
