@@ -18,9 +18,13 @@ static func _head(card: VBoxContainer, title: String, tag: String = "", tag_colo
 # --- Saúde -----------------------------------------------------------------------------------
 
 ## Lesão e tratamento, recaída, suspensões, nocautes recentes e sequelas.
+## Saúde na ficha. 1.75: o lutador inteiro, sem lesão, suspensão, doping, nocaute recente nem
+## histórico, não ganha cartão (só repetia a linha de situação do topo da ficha): devolve null.
 static func health_card(w: GameWorld, f: Fighter) -> Control:
+	if f.injury.is_empty() and int(f.dope.get("left", 0)) <= 0 and f.suspension <= 0 and Health.relapse_text(w, f) == "" \
+			and Doping.status_text(w, f) == "" and Health.recent_kos(w, f) <= 0 and f.sequelae.is_empty() and f.inj_log.is_empty():
+		return null
 	var card := UIKit.card("Card", UITokens.S1)
-	var st := FightKit.status_text(w, f)
 	var tag := "Machucada" if f.is_female() else "Machucado"
 	var tag_c := UIColors.RED
 	if f.injury.is_empty():
@@ -39,8 +43,6 @@ static func health_card(w: GameWorld, f: Fighter) -> Control:
 			card.add_child(UIKit.colored("Esperando a decisão do tratamento.", UIColors.GOLD, "Small", true))
 		else:
 			card.add_child(UIKit.kv("Tratamento", Health.treat_name(tr)))
-	else:
-		card.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
 	var rel := Health.relapse_text(w, f)
 	if rel != "":
 		card.add_child(UIKit.kv("Recaída", rel.trim_prefix("risco de recaída "), UIColors.ORANGE))

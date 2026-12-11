@@ -54,30 +54,41 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	return UIKit.ink_card(func(card: VBoxContainer): _header_body(w, f, card), UITokens.S2)
 
 
+## Lado da foto de rosto no topo da ficha e o corte dela (um pouco mais fechado que nas listas, para
+## a cabeça mandar no topo; os ombros continuam saindo pelos cantos de baixo).
+const HERO_PX := 330
+const HERO_ZOOM := 1.12
+
+
 func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(0, 330)
+	stage.custom_minimum_size = Vector2(0, HERO_PX)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 1.71: o retrato voltou ao topo da ficha (pedido do dono; na 1.70 o lugar era do corpo
-	# inteiro, que agora fica só no cartão Físico): o rosto recortado sobre o preto da faixa, do
-	# alto da cabeça até o peito, sumindo na base como a foto da página oficial.
-	var ph := 312
-	var cut := FightKit.cutout(w, f, ph, false, 1.1)
-	cut.anchor_left = 0.75
-	cut.anchor_right = 0.75
+	# 1.71: o retrato voltou ao topo da ficha (pedido do dono). 1.75: a foto de rosto do UFC, a
+	# mesma das listas (o mesmo enquadramento em todo tamanho), inteira dentro da faixa e assentada
+	# no pé dela. Até a 1.74 o recorte era mais fechado, passava da borda direita e o cinturão do
+	# campeão cobria o queixo; e a faixa tinha altura fixa, que cortava a última linha do texto.
+	var cut := FightKit.cutout(w, f, HERO_PX, false, HERO_ZOOM)
+	# Campeão: o cinturão no ombro de fora, longe do texto.
+	cut.belt_right = true
+	cut.anchor_left = 1.0
+	cut.anchor_right = 1.0
 	cut.anchor_top = 1.0
 	cut.anchor_bottom = 1.0
-	cut.offset_left = -ph * 0.5
-	cut.offset_right = ph * 0.5
-	cut.offset_top = -ph - 4
-	cut.offset_bottom = -4
+	cut.offset_left = -HERO_PX
+	cut.offset_right = 0
+	cut.offset_top = -HERO_PX
+	cut.offset_bottom = 0
 	stage.add_child(cut)
 	var v := UIKit.vbox(2)
-	v.anchor_right = 0.62
-	v.anchor_bottom = 1.0
-	v.offset_top = 6
+	v.anchor_right = 0.58
+	v.offset_top = 2
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A faixa cresce com o texto (nome comprido em duas linhas, apelido, peso por peso).
+	v.minimum_size_changed.connect(func() -> void:
+		if is_instance_valid(stage) and is_instance_valid(v):
+			stage.custom_minimum_size.y = maxf(HERO_PX, v.get_combined_minimum_size().y + 6))
 	# Em cima, como as etiquetas do site: a categoria e a posição (campeão em destaque) e, se
 	# estiver na lista, o peso por peso.
 	var champ := w.rank_of(f) == 0
@@ -179,45 +190,20 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 
 
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
-	var body := UIKit.card("Card", UITokens.S1)
-	body.add_child(UIKit.label("Físico", "Section"))
-	# De frente na balança e de lado na guarda da escola dele, vivo (balança, respira, pisca).
-	var fig := UIKit.hbox(UITokens.S2)
-	fig.add_child(FightKit.body(w, f, 300))
-	var guard := FighterStage.of(w, [f])
-	# Nos menus, sem o cone do refletor: o boneco fica sobre o papel, como o recorte do site.
-	guard.cone = false
-	guard.custom_minimum_size = Vector2(150, 300)
-	guard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	guard.need_w = 5.2
-	fig.add_child(guard)
-	body.add_child(fig)
-	body.add_child(UIKit.label(FightKit.physique_text(f), "Small", true))
-	var looks := UIKit.hbox(UITokens.S2)
-	var ev := UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette")
-	ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	looks.add_child(ev)
-	var sh := UIKit.button("Calção", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "calcao"}), "palette")
-	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	looks.add_child(sh)
-	body.add_child(looks)
-	body.add_child(UIKit.kv("Estilo", f.style_label()))
-	body.add_child(UIKit.kv("Arte de base", Styles.describe(f)))
-	body.add_child(UIKit.kv("Altura · envergadura", "%s · %d cm" % [Fmt.height(f.height_cm), f.reach_cm]))
-	body.add_child(UIKit.kv("Base", "Canhota" if f.southpaw else "Ortodoxa"))
-	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
-	var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
-	body.add_child(UIKit.kv("Peso fora de luta", "%s (corte de %d%%)" % [Fmt.kg(f.natural_kg), int(round(cut * 100.0))], UIColors.ORANGE if cut > 0.11 else UIColors.TEXT))
-	body.add_child(UIKit.kv("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
-	# Primeiro como ele luta e o boneco (de frente e na guarda); depois o momento (potencial,
-	# moral, saúde) e, por último, a história e a reputação. Os dezoito atributos ficam a um toque.
-	var cards: Array = [_skills_card(f), UIKit.card_panel(body)]
+	# 1.75: a ficha na ordem em que se procura, sem repetir nada. Primeiro como ele luta (os três
+	# blocos de atributos e o estilo no mesmo cartão: o estilo aparecia em três lugares, um deles no
+	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
+	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
+	# noite de luta com as marcas dele, reputação, redes e dinheiro).
+	var cards: Array = [_fight_card(f), _athlete_card(w, f)]
 	if not f.retired:
-		cards.append(_potential_card(w, f))
+		var hc := CareerKit.health_card(w, f)
+		if hc != null:
+			cards.append(hc)
 		cards.append(_moral_card(w, f))
 		if w.is_user_fighter(f):
 			cards.append(_plan_card(w, f))
-		cards.append(CareerKit.health_card(w, f))
+		cards.append(_potential_card(w, f))
 		var rv := _rivals_card(w, f)
 		if rv != null:
 			cards.append(rv)
@@ -230,20 +216,72 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var sm := CareerKit.social_money_card(w, f)
 	if sm != null:
 		cards.append(sm)
-	cards.append(_style_card(f))
 	for x: Control in cards:
 		c.add_child(x)
 	columnize(c, 2, 2)
 
 
+## O atleta: de frente na balança e de lado na guarda da escola dele, vivo (balança, respira,
+## pisca), e embaixo os dados da ficha do site em grade (rótulo pequeno em cima, valor embaixo).
+func _athlete_card(w: GameWorld, f: Fighter) -> Control:
+	var body := UIKit.card("Card", UITokens.S1)
+	body.add_child(UIKit.label("Físico", "Section"))
+	var fig := UIKit.hbox(UITokens.S2)
+	fig.add_child(FightKit.body(w, f, 300))
+	var guard := FighterStage.of(w, [f])
+	# Nos menus, sem o cone do refletor: o boneco fica sobre o papel, como o recorte do site.
+	guard.cone = false
+	guard.custom_minimum_size = Vector2(150, 300)
+	guard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guard.need_w = 5.2
+	fig.add_child(guard)
+	body.add_child(fig)
+	body.add_child(UIKit.label(FightKit.physique_text(f), "Small", true))
+	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
+	var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
+	var facts := GridContainer.new()
+	facts.columns = 2
+	facts.add_theme_constant_override(&"h_separation", UITokens.S3)
+	facts.add_theme_constant_override(&"v_separation", UITokens.S2)
+	facts.add_child(_fact("Altura", Fmt.height(f.height_cm)))
+	facts.add_child(_fact("Envergadura", "%d cm" % f.reach_cm))
+	facts.add_child(_fact("Peso fora de luta", Fmt.kg(f.natural_kg)))
+	facts.add_child(_fact("Corte de peso", "%d%%" % int(round(cut * 100.0)), UIColors.ORANGE if cut > 0.11 else Color(0, 0, 0, 0)))
+	facts.add_child(_fact("Base", "Canhota" if f.southpaw else "Ortodoxa"))
+	facts.add_child(_fact("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
+	body.add_child(facts)
+	var looks := UIKit.hbox(UITokens.S2)
+	var ev := UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette")
+	ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	looks.add_child(ev)
+	var sh := UIKit.button("Calção", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "calcao"}), "palette")
+	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	looks.add_child(sh)
+	body.add_child(looks)
+	return UIKit.card_panel(body)
+
+
+## Um dado da ficha como no site de atleta: o rótulo pequeno em cima e o valor embaixo. Em grade
+## de duas colunas: no lugar das linhas "chave · valor", que quebravam valores compridos à direita.
+func _fact(key: String, value: String, color: Color = Color(0, 0, 0, 0)) -> Control:
+	var b := UIKit.vbox(0)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_child(UIKit.label(key, "Caps"))
+	var v := UIKit.label(value, "H3", true)
+	if color.a > 0.0:
+		v.add_theme_color_override(&"font_color", UIColors.ink(color))
+	b.add_child(v)
+	return b
+
+
 ## Quem ele é: a terra, a escola, o dom raro, o temperamento e a história de vida em poucas frases.
 func _story_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
+	card.add_child(UIKit.label("Quem é", "Section"))
 	var chips := UIKit.flow(6)
 	# Nome da história feita à mão: lenda aposentada ou ex-campeão que ainda luta.
 	if History.is_legend(w, f) and (f.retired or f.titles_won > 0):
 		chips.add_child(UIKit.pill("Lenda da liga" if f.retired else ("Ex-campeã" if f.is_female() else "Ex-campeão"), UIColors.GOLD, 16))
-	chips.add_child(UIKit.pill(Styles.name(f.base), UIColors.BLUE, 16))
 	var g := Bio.gift(f)
 	if not g.is_empty():
 		chips.add_child(UIKit.pill("★ " + I18n.t(String(g.get("name", ""))), UIColors.GOLD, 16))
@@ -273,10 +311,16 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	return UIKit.card_panel(card)
 
 
-## Como ele luta, em três barras; o que tem de melhor e de pior; a lista inteira a um toque.
-func _skills_card(f: Fighter) -> Control:
+## Como ele luta (1.75, um cartão só): o estilo de jogo em uma frase, os três blocos de atributos,
+## o que tem de melhor e de pior e a escola de onde veio. Os dezoito atributos e os detalhes da
+## escola (marcas, quedas, finalizações) ficam a um toque.
+func _fight_card(f: Fighter) -> Control:
 	var box := UIKit.vbox(UITokens.S2)
 	var card := UIKit.card("Card", UITokens.S2)
+	card.add_child(UIKit.label("Como luta", "Section"))
+	var arch := Archetype.of(f)
+	card.add_child(UIKit.label(Archetype.name_of(arch), "H3"))
+	card.add_child(UIKit.label(Archetype.desc_of(arch), "Small", true))
 	for g: Array in Fighter.GROUPS:
 		var v := f.avg(g[1])
 		var row := UIKit.hbox(10)
@@ -301,6 +345,31 @@ func _skills_card(f: Fighter) -> Control:
 	for k: String in keys.slice(maxi(3, keys.size() - 2)):
 		best.add_child(UIKit.pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], UIColors.RED, 16))
 	card.add_child(best)
+	# O que ele faz de melhor e de pior e a escola, no jeito da grade do Físico (rótulo pequeno em
+	# cima, valor embaixo): na linha "chave · valor" a lista do "Melhor em" quebrava pela metade.
+	var sw: Array = Archetype.strengths(f)
+	card.add_child(_fact("Melhor em", ", ".join(sw[0])))
+	var duo := GridContainer.new()
+	duo.columns = 2
+	duo.add_theme_constant_override(&"h_separation", UITokens.S3)
+	duo.add_child(_fact("Ponto fraco", String(sw[1])))
+	duo.add_child(_fact("Arte de base", Styles.describe(f)))
+	card.add_child(duo)
+	if _attrs_open:
+		# A escola por dentro: de onde vem, as marcas, as quedas e finalizações que ele mais usa.
+		card.add_child(UIKit.label(String(Styles.base(f.base).get("desc", "")), "Small", true))
+		for t: Array in Styles.trait_list(f):
+			card.add_child(UIKit.kv(String(t[0]), String(t[1])))
+		var p := Styles.profile(f)
+		var fav := func(d: Dictionary, n: int, info: Callable) -> String:
+			var ks := d.keys()
+			ks.sort_custom(func(x: String, y: String) -> bool: return float(d[x]) > float(d[y]))
+			var names: Array = []
+			for k: String in ks.slice(0, n):
+				names.append(String(info.call(k).get("name", k)))
+			return ", ".join(names)
+		card.add_child(UIKit.kv("Quedas", fav.call(p["td"], 2, Styles.takedown)))
+		card.add_child(UIKit.kv("Finalizações", fav.call(p["subs"], 3, Styles.sub)))
 	var more := UIKit.button("Fechar" if _attrs_open else "Todos os atributos", "TextButton", func():
 		_attrs_open = not _attrs_open
 		refresh())
@@ -511,54 +580,8 @@ func _night_card(f: Fighter) -> Control:
 	var ph := UIKit.label("“%s”" % String(n["phrase"]), "H3", true)
 	ph.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	card.add_child(ph)
-	return UIKit.card_panel(card)
-
-
-## Personalidade: os dois traços e o que cada um faz no jogo.
-func _persona_card(f: Fighter) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.label("Personalidade", "Section"))
-	for t: String in f.traits:
-		card.add_child(UIKit.label(Persona.name_of(t), "H3"))
-		card.add_child(UIKit.label(Persona.desc_of(t), "Small", true))
-	if f.traits.is_empty():
-		card.add_child(UIKit.label("Ainda não deu para conhecer.", "Muted"))
-	else:
-		# O jeito dele além dos dois traços: só o que foge do comum, em palavras.
-		var temper: Array = Persona.temper_lines(f)
-		if not temper.is_empty():
-			card.add_child(UIKit.colored(" · ".join(temper.map(func(x: String) -> String: return I18n.t(x))), UIColors.ORANGE, "Small", true))
-	return UIKit.card_panel(card)
-
-
-## Estilo de luta: de onde ele vem, as marcas da escola e as armas que mais usa.
-func _style_card(f: Fighter) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.label("Estilo de luta", "Section"))
-	# Primeiro como ele luta hoje (estilo de jogo), depois de onde veio (a escola).
-	var arch := Archetype.of(f)
-	card.add_child(UIKit.label(Archetype.name_of(arch), "H3"))
-	card.add_child(UIKit.label(Archetype.desc_of(arch), "Small", true))
-	var sw: Array = Archetype.strengths(f)
-	card.add_child(UIKit.kv("Melhor em", ", ".join(sw[0])))
-	card.add_child(UIKit.kv("Ponto fraco", String(sw[1])))
-	card.add_child(UIKit.label(Styles.name(f.base), "H3"))
-	card.add_child(UIKit.label(String(Styles.base(f.base).get("desc", "")), "Small", true))
-	if f.base2 != "" and f.base2 != f.base:
-		card.add_child(UIKit.label("Completou o jogo com %s." % Styles.name(f.base2).to_lower(), "Small", true))
-	for t: Array in Styles.trait_list(f):
-		card.add_child(UIKit.kv(String(t[0]), String(t[1])))
-	var p := Styles.profile(f)
-	var fav := func(d: Dictionary, n: int, info: Callable) -> String:
-		var ks := d.keys()
-		ks.sort_custom(func(a: String, b: String) -> bool: return float(d[a]) > float(d[b]))
-		var names: Array = []
-		for k: String in ks.slice(0, n):
-			names.append(String(info.call(k).get("name", k)))
-		return ", ".join(names)
-	card.add_child(UIKit.kv("Quedas", fav.call(p["td"], 2, Styles.takedown)))
-	card.add_child(UIKit.kv("Finalizações", fav.call(p["subs"], 3, Styles.sub)))
-	# O que é só dele: o golpe da casa, o jeito na encarada e a comemoração.
+	# As marcas dele no octógono (1.75: estavam no pé do cartão do estilo): o golpe da casa, o
+	# jeito na encarada e a comemoração.
 	for r: Control in CareerKit.signature_rows(f):
 		card.add_child(r)
 	return UIKit.card_panel(card)

@@ -119,8 +119,9 @@ var _sclera_lift := 1.0
 const FRAME_CLASSIC := 0
 const FRAME_FM := 1
 const FRAME_FIGHTER := 2
-## -1 em `framing`: lutador a partir deste tamanho, recorte FM abaixo dele (linhas de lista).
-const FIGHTER_FRAME_MIN := 96.0
+## -1 em `framing`: lutador em todos os tamanhos (1.75). Até a 1.74 os retratos abaixo de 96 px
+## (linhas de lista) usavam o recorte FM, de rosto bem maior: o mesmo lutador aparecia com dois
+## enquadramentos, e ao abrir a ficha o retrato pulava de um para o outro.
 static var default_framing := -1
 ## -1 = segue o padrão.
 var framing: int = -1:
@@ -140,9 +141,17 @@ const FM_EYE_Y := 0.47
 ## Retratos bem pequenos (até 56 px): o rosto ocupa mais do quadro.
 const FM_ZOOM_SMALL := 1.75
 const FM_EYE_Y_SMALL := 0.5
-## Enquadramento de lutador: um pouco menor que o busto inteiro, olhos a 34% da altura.
-const FIGHT_ZOOM := 1.2
-const FIGHT_EYE_Y := 0.385
+## Enquadramento de lutador, o das fotos de rosto das páginas de atleta do UFC (1.75, medido nas
+## fotos oficiais recortadas em quadrado): do alto do crânio ao queixo, 52% da altura do quadro, com
+## o queixo a 66%; embaixo o pescoço inteiro e o trapézio descendo para os ombros, que saem pelos
+## cantos. Como o fotógrafo faz, o tamanho vem da cabeça de cada um (rosto comprido ou curto, cabeça
+## grande ou pequena no corpo) e não de um zoom fixo: até a 1.74 o zoom era 1,2 para todos, com os
+## olhos a 38,5%, e o rosto comprido encostava o cabelo no alto do quadro.
+const FIGHT_HEAD := 0.52
+const FIGHT_CHIN_Y := 0.66
+const FIGHT_ZOOM := 1.1
+const FIGHT_ZOOM_MIN := 0.95
+const FIGHT_ZOOM_MAX := 1.3
 
 ## Parâmetros de cada penteado: tp/sd = volume no alto/nas laterais, hl = franja (desce a linha do
 ## cabelo), sb = até onde descem as laterais, fd = degradê (1 leve, 2 alto, 3 lateral raspada),
@@ -640,7 +649,7 @@ func _invalidate() -> void:
 func frame_mode() -> int:
 	var fr := framing if framing >= 0 else default_framing
 	if fr < 0:
-		fr = FRAME_FIGHTER if minf(size.x, size.y) >= FIGHTER_FRAME_MIN else FRAME_FM
+		fr = FRAME_FIGHTER
 	return fr
 
 
@@ -725,9 +734,13 @@ func _paint(collect: bool) -> Array:
 			continue
 		if not ready:
 			if _ff:
-				# Lutador: cabeça mais alta e menor no quadro, trapézio, ombros e peito à mostra.
-				var sf := s * FIGHT_ZOOM
-				_setup(Vector2(c.x, o.y + s * FIGHT_EYE_Y + sf * 0.105), sf)
+				# Lutador: a cabeça do mesmo tamanho para todos (do crânio ao queixo, `FIGHT_HEAD`),
+				# com o queixo na mesma altura; trapézio e ombros embaixo.
+				var hk := float(_f.get("head_k", 1.0))
+				var unit := float(_f["fh"]) * HEAD_SCALE * hk * face_aspect(_f).y * (2.0 + float(_f.get("chin_len", 0.0)))
+				var sf := s * clampf(FIGHT_HEAD / maxf(unit, 0.01), FIGHT_ZOOM_MIN, FIGHT_ZOOM_MAX)
+				var below := float(_f["fh"]) * sf * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
+				_setup(Vector2(c.x, o.y + s * FIGHT_CHIN_Y - below + sf * 0.085), sf)
 			elif _fm:
 				# Busto maior que o quadro, com os olhos na altura dos cutouts do FM; o que passa
 				# das bordas é cortado (ombros embaixo, cabelo muito alto em cima).
@@ -2183,8 +2196,8 @@ func _skin_torso_col(p: Vector2) -> Color:
 	# refletor grande em cima: some aos poucos até a base do pescoço)
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
 	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
-	lum -= 0.3 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.05, y))
-	lum -= 0.08 * (1.0 - smoothstep(sh_y, _ynotch, y))
+	lum -= 0.38 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.07, y))
+	lum -= 0.1 * (1.0 - smoothstep(sh_y, _ynotch, y))
 	lum -= 0.06 * (1.0 - smoothstep(_chin_y, _ynb, y)) * smoothstep(0.3, 1.0, absf(x) / _nwt)
 	# Trapézio
 	lum += 0.05 * _g2((absf(x) - _nwt * 1.5) / (s * 0.05), (y - _ynb - s * 0.02) / (s * 0.02), 1.0, 1.0)
@@ -2971,17 +2984,21 @@ func _fight_body_setup() -> void:
 	var mus: float = float(f.get("muscle", 0.6))
 	var build: float = float(f.get("build", 0.5))
 	# O trapézio desce do pescoço até o ombro (nos pesados e musculosos ele sobe mais)
+	# 1.75: ombros das fotos de rosto do UFC. De um deltoide ao outro dá perto de 3,3 larguras do
+	# rosto nos homens e 2,8 nelas (eram 2,4 e 2,2: busto de ombro estreito, todo dentro do quadro,
+	# com o peito inteiro embaixo); os ombros saem pelos cantos de baixo e o trapézio desce mais
+	# até eles, em pirâmide.
 	if bool(f.get("fem", false)):
 		_ynb -= s * 0.022
 		_ynotch -= s * 0.018
-		_sw = s * (0.36 + 0.06 * build)
-		_ysp = _ynb + s * 0.1
+		_sw = s * (0.44 + 0.06 * build)
+		_ysp = _ynb + s * 0.12
 	else:
 		# Mosca seco e estreito até o pesado de ombro largo; o trapézio de wrestler sobe o ombro.
 		var trap: float = float(f.get("trap", 0.0))
 		var bf: float = float(f.get("body_fat", 0.15))
-		_sw = s * (0.375 + 0.16 * build + 0.045 * mus + 0.02 * trap + 0.03 * maxf(0.0, bf - 0.25)) # 1.60: ombro de atleta (o mais estreito parecia ombro caído)
-		_ysp = _ynb + s * (0.092 - 0.03 * build * mus - 0.028 * trap)
+		_sw = s * (0.5 + 0.14 * build + 0.045 * mus + 0.02 * trap + 0.03 * maxf(0.0, bf - 0.25)) # 1.60: ombro de atleta (o mais estreito parecia ombro caído)
+		_ysp = _ynb + s * (0.125 - 0.03 * build * mus - 0.028 * trap)
 	_sw *= float((_f.get("anatomy", {}) as Dictionary).get("shoulders", 1.0))
 	_tside = _torso_side(0.0, true)
 	_tbot = _c.y + s * 0.56
@@ -3117,7 +3134,7 @@ func _bare_col(p: Vector2) -> Color:
 	var diff := clampf((nrm.dot(l) + 0.25) / 1.25, 0.0, 1.0)
 	var lum := AMBIENT + KEY * diff
 	# O refletor fica em cima: o peito escurece para baixo
-	lum -= 0.2 * smoothstep(0.0, 0.4, Y) # 1.41.0: era 0,3 (o peito ficava bem mais escuro que o rosto)
+	lum -= 0.1 * smoothstep(0.0, 0.4, Y) # 1.41.0: era 0,3 (o peito ficava bem mais escuro que o rosto); 1.75: 0,1, luz de estúdio por igual como nas fotos do UFC
 	# 1.37.0: luz de foto oficial, da frente: o tronco cai para os lados antes do recorte (chapado,
 	# o peito ficava mais claro que o rosto)
 	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
@@ -3551,6 +3568,10 @@ func _eyes() -> void:
 		# recebe mais da cor da pele em volta, como numa foto (o branco nunca é branco de papel)
 		var sc_dark := clampf(float(f.get("skin_i", 3)) / 9.0, 0.0, 1.0)
 		var sc_base := Color("#D3C8B8").lerp(_skin, 0.23 + 0.2 * sc_dark + (0.08 if _s < 140.0 else 0.0)).lightened(0.07 * _soft)
+		# 1.75: no retrato pequeno (lista e ficha) o branco ainda acendia como dois pontos no rosto,
+		# olho de boneco. Numa foto desse tamanho o branco fica na sombra da pálpebra e da órbita.
+		var small_k := 1.0 - smoothstep(64.0, 150.0, _s)
+		sc_base = sc_base.lerp(_shade(_skin, 0.9), 0.24 * small_k).darkened(0.1 * small_k)
 		var sc_pink := Color(0.86, 0.62, 0.58)
 		_radial(ecen, sclera, 2 if _s < 90.0 else 3, func(p: Vector2, t: float, _i: int) -> Color:
 			var lum := 0.92 - 0.3 * t * t - (0.36 if p.y < cy else 0.08) * t # 1.63: era 0,97 (olhar arregalado de boneco)
@@ -3626,9 +3647,9 @@ func _eyes() -> void:
 		# Sombra da pálpebra de cima no globo: é ela que afunda o olho na órbita
 		var lid_sh := PackedVector2Array()
 		for i in upper.size():
-			lid_sh.append(upper[i] + Vector2(0, iris_radius * (0.42 + 0.3 * lid) * sin(PI * float(i) / 14.0) + lw * 0.4))
+			lid_sh.append(upper[i] + Vector2(0, iris_radius * (0.42 + 0.3 * lid) * (1.0 + 0.3 * small_k) * sin(PI * float(i) / 14.0) + lw * 0.4))
 		_strip(upper, lid_sh, 2, func(_p: Vector2, t: float, w: float) -> Color:
-			return Color(0.16, 0.08, 0.05, (0.34 + 0.2 * lid) * pow(1.0 - w, 1.5) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t)))
+			return Color(0.16, 0.08, 0.05, minf(0.75, (0.34 + 0.2 * lid) * (1.0 + 0.35 * small_k)) * pow(1.0 - w, 1.5) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t)))
 		# Carúncula (a prega do canto interno cobre)
 		_r_circle(inner + Vector2(sx * ew * 0.1, eh * 0.05), maxf(0.6, eh * 0.18), Color(0.85, 0.5, 0.5, 0.55 * (1.0 - 0.8 * epi)))
 		# Linha dos cílios (mais grossa por fora) e cílios
@@ -3763,7 +3784,7 @@ func _eyes() -> void:
 ## olho apagado é rosto sem vida. Devolve um pouco de luz ao branco, acende a metade de baixo da
 ## íris (a luz atravessa a córnea e sai do outro lado), refaz o reflexo e a linha dos cílios.
 func _eyes_finish() -> void:
-	_sclera_lift = (1.0 - 0.6 * clampf(float(_f.get("skin_i", 3)) / 9.0, 0.0, 1.0)) * (0.6 if _s < 140.0 else 1.0)
+	_sclera_lift = (1.0 - 0.6 * clampf(float(_f.get("skin_i", 3)) / 9.0, 0.0, 1.0)) * (0.6 if _s < 140.0 else 1.0) * (0.5 + 0.5 * smoothstep(64.0, 150.0, _s))
 	for e: Dictionary in _eye_fin:
 		var sclera: PackedVector2Array = e["sclera"]
 		var ic: Vector2 = e["ic"]
@@ -3785,11 +3806,12 @@ func _eyes_finish() -> void:
 			# 1.53: reflexo menor, com um halo fraco (o ponto branco grande era olho de boneco)
 			_soft_spot(gc, ir * 0.2, ir * 0.17, Color(1.0, 0.99, 0.96, 0.18))
 			for piece in Geometry2D.intersect_polygons(_ellipse(gc, maxf(0.5, ir * 0.095), maxf(0.4, ir * 0.075), 10), sclera):
-				_fill(piece, Color(1.0, 0.99, 0.96, 0.86))
+				# (1.75: no retrato médio o ponto cheio acendia como um farol)
+				_fill(piece, Color(1.0, 0.99, 0.96, 0.86 * (0.62 + 0.38 * smoothstep(110.0, 200.0, _s))))
 			for piece in Geometry2D.intersect_polygons(_ellipse(ic + Vector2(ir * 0.36, ir * 0.3), maxf(0.3, ir * 0.05), maxf(0.3, ir * 0.05), 6), sclera):
 				_fill(piece, Color(1.0, 0.99, 0.96, 0.35))
 		elif Geometry2D.is_point_in_polygon(gc, sclera):
-			_r_circle(gc, maxf(0.45, ir * 0.12), Color(1.0, 0.99, 0.96, 0.8))
+			_r_circle(gc, maxf(0.45, ir * 0.12), Color(1.0, 0.99, 0.96, 0.55))
 		if not bool(e["fem"]):
 			# Linha dos cílios de cima: firme de novo depois da sombra (fina: grossa virava delineador)
 			_r_polyline(e["upper"], Color(0.1, 0.07, 0.06, 0.24), lw * 0.55, true)
@@ -4019,7 +4041,8 @@ func _nose() -> void:
 			_fade_line(under_w, Color(dark, 0.3), lw * 1.1)
 		else:
 			_fill(_ellipse(nc, rx * 1.6, ry * 1.6, 12), Color(dark, 0.14))
-			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.48 + 0.1 * septum))
+			# (1.75: no retrato pequeno a narina cheia virava dois furos, focinho)
+			_fill(_ellipse(nc + Vector2(sx * rx * 0.1, 0), rx, ry * 0.9, 12), Color(dark, 0.36 + 0.1 * septum))
 		# Asa do nariz (aberta, ou presa num sulco fundo na ponta afilada)
 		var crease := PackedVector2Array()
 		for i in 9:
@@ -4270,7 +4293,7 @@ func _nose_finish() -> void:
 			d.y -= ry * 0.25 * inner_k
 			opening[i] = nc + d.rotated(sx * (0.22 + float(f.get("nostril_angle", 0.0))))
 		_soft_spot(nc, rx * 1.5, ry * 1.3, Color(dark, 0.22))
-		_fill(opening, Color(dark.darkened(0.3), 0.6 + 0.1 * septum))
+		_fill(opening, Color(dark.darkened(0.3), (0.6 + 0.1 * septum) * (0.72 if not big else 1.0)))
 		if big:
 			_r_polyline(opening + PackedVector2Array([opening[0]]), Color(dark, 0.2), lw * 0.7, true)
 		# Borda de baixo da asa, da columela até o vinco, e a luz na bola da cartilagem

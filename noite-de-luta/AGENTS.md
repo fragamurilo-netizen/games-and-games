@@ -115,7 +115,13 @@ Conforme a área:
   máquina, risca, flat top) em `HairShape._cut_of`; cabelo comprido preso na luta (tranças, coque,
   rabo) em `Rig2D.tie_of` e `_prep_braids`. Tatuagens da luta (1.74): `RigInk` (as peças do `InkArt`
   mais antebraço e costas, assadas em fita de triângulos por escala, uma por quadro depois da
-  primeira) e `Rig2D._ink_put`, `_arm_ink`, `_torso_ink`, `_neck_ink`.
+  primeira) e `Rig2D._ink_put`, `_arm_ink`, `_torso_ink`, `_neck_ink`. Rosto de perfil (1.76): olho em
+  cunha preparado em `Rig2D._prep_eye` (abertura, pálpebra, dobra e inclinação do `FaceGen`), asa do
+  nariz em `_ala`, lábios presos no contorno `_hp`; expressões `wince` (careta de quem apanha),
+  `effort` (quem bate), `smirk` e `talk` vêm do palco e entram no replay (`_frame`, índices 11 a 14).
+  O jeito da ficha (`Signature.habit`) vira comportamento em `Rig2D._manner_of` (`stare`,
+  `smile_hit`, `talk`, hábito `aponta`). Veias em `_arm_veins`. Rostos de perto na luta:
+  `tools/face_close_sheet.gd`.
 - Retratos de perto: `tools/portrait_hd_sheet.gd -- --out=... [--nations=BRA,RUS] [--looks=hs:bd,...]
   [--fem] [--age=N]` (precisa de `xvfb-run`) monta os retratos como o cache maior do jogo. As
   texturas de fio, barba e poros (`assets/portrait/*.png`) saem de `python3 tools/portrait_textures/gen.py`

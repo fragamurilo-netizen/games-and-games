@@ -1,19 +1,26 @@
 extends Node
 ## Retratos em textura. O PortraitView desenha cada rosto com dezenas de milhares de triângulos e
-## leva de 90 a 180 ms para montar um (várias vezes isso em celular fraco); posto direto na tela,
+## leva de 200 a 700 ms para montar um (várias vezes isso em celular fraco); posto direto na tela,
 ## ele travava a abertura das listas e pesava em cada quadro da rolagem. Aqui cada retrato é
 ## montado uma vez, fora da tela e em outra thread, vira uma imagem e fica guardado na memória e
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
-## Caminho de um pedido: memória → arquivo em disco (`DIR`) → montar (thread) e
-## fotografar num SubViewport (thread principal, um ou dois por quadro) → gravar o arquivo.
+## Caminho de um pedido: memória → arquivo em disco (`VDIR`) → montar e assar os triângulos
+## (thread) e fotografar num SubViewport (thread principal, um por quadro) → gravar o arquivo.
+##
+## 1.75: o retrato aparece uma vez só, no tamanho e no enquadramento certos. Antes a tela mostrava
+## na hora o mesmo rosto de outro tamanho (que tinha outro enquadramento: zoom fechado e pouca
+## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 35
+const VERSION := 37
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
 static var DIR: String = _dir()
+## Os arquivos de cada versão do desenho ficam numa pasta própria: a limpeza apaga as pastas das
+## versões anteriores (e os arquivos soltos de antes da 1.75) de uma vez, em segundo plano.
+static var VDIR: String = DIR.path_join("v%d" % VERSION)
 const OLD_DIR := "user://cache/retratos"
 ## Tamanhos guardados: [lado em que o retrato é montado, lado da textura].
 const SIZES := [[64, 144], [112, 256], [220, 512]]
@@ -21,11 +28,15 @@ const SIZES := [[64, 144], [112, 256], [220, 512]]
 const BUDGET := 80 * 1024 * 1024
 ## Arquivos guardados em disco antes de apagar os mais antigos.
 const DISK_MAX := 4000
-## Quantas versões para trás procurar o retrato com o desenho anterior, que aparece na hora depois
-## de uma atualização do jogo enquanto o novo é montado (sem isso, cada atualização que muda o
-## desenho deixava todas as listas em silhueta até remontar tudo).
-const OLD_VERSIONS := 4
-const RENDERS_PER_FRAME := 2
+## Um retrato novo fotografado por quadro, no máximo. Não fotografa logo depois de uma troca de
+## tela (`NAV_QUIET` quadros, a transição) nem quando o quadro anterior já passou de `SLOW_FRAME`
+## segundos; depois de `MAX_SKIP` quadros esperando, fotografa assim mesmo.
+const RENDERS_PER_FRAME := 1
+const NAV_QUIET := 10
+const SLOW_FRAME := 0.03
+const MAX_SKIP := 3
+## Retratos lidos do disco que viram textura num quadro (o resto fica para o seguinte).
+const LOADS_PER_FRAME := 12
 
 class Job:
 	var key := 0
@@ -34,22 +45,16 @@ class Job:
 	var seq := 0
 	var want := 0
 	var keep := false
-	var pv: PortraitView
+	## Camadas já assadas em triângulos (`PortraitBake`): a thread principal só as reproduz.
 	var layers: Array = []
 	var image: Image
 	var save := false
 	var path := ""
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
-	## O que montar, quando o arquivo não está no disco (o PortraitView nasce na thread principal
-	## só nessa hora: quem já está no disco não paga a criação do nó).
+	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
+	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
-	## Arquivos do mesmo retrato com o desenho de versões anteriores (o mais novo primeiro).
-	var old_paths: PackedStringArray = []
-	## Imagem de uma versão anterior, mostrada enquanto a nova fica pronta.
-	var early: Image
-	## Já tem alguma coisa na tela (o desenho anterior): fica atrás dos que só têm a silhueta.
-	var shown := false
 
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
@@ -61,10 +66,11 @@ var _sem := Semaphore.new()
 var _lock := Mutex.new()
 var _queue: Array = [] # esperando uma thread
 var _done: Array = [] # prontos para a thread principal
-var _need_view: Array = [] # fora do disco: esperam o PortraitView (criado na thread principal)
-var _early: Array = [] # acharam no disco o desenho de uma versão anterior
-var _early_mem: Dictionary = {} # chave -> textura do desenho anterior (até o novo ficar pronto)
 var _exit := false
+## Quadros seguidos sem fotografar por a tela estar ocupada (ver `MAX_SKIP`).
+var _skipped := 0
+## O último quadro passou do tempo: as threads esperam um pouco antes de montar o próximo.
+var _slow := false
 var _seq := 0
 var _rendering := 0
 var _disk_ok := false
@@ -82,9 +88,10 @@ func _ready() -> void:
 	set_process(false)
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
-	_disk_ok = DirAccess.make_dir_recursive_absolute(DIR) == OK or DirAccess.dir_exists_absolute(DIR)
-	# Celular de 8 núcleos: 4 montando ao mesmo tempo (a principal e a de desenho ficam livres).
-	var n := clampi(OS.get_processor_count() - 2, 1, 4)
+	_disk_ok = DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+	# Celular de 8 núcleos: 3 montando ao mesmo tempo (eram 4, e os núcleos rápidos ficavam todos
+	# ocupados: a tela engasgava enquanto as listas montavam os retratos).
+	var n := clampi(int(OS.get_processor_count() * 0.5), 1, 3)
 	for i in n:
 		var t := Thread.new()
 		t.start(_worker)
@@ -146,22 +153,6 @@ func texture(key: int) -> Texture2D:
 	return _mem[key][0]
 
 
-## O mesmo retrato em outro tamanho, se estiver na memória: aparece na hora no lugar da silhueta
-## enquanto o do tamanho certo fica pronto (o maior primeiro, que reduzido fica nítido).
-func stand_in(spec: Dictionary, px: int) -> Texture2D:
-	var b := bucket_for(px)
-	for other in [2, 1, 0]:
-		if other != b:
-			var t := texture(key_of(spec, other))
-			if t != null:
-				return t
-	# O desenho da versão anterior, achado no disco enquanto o novo é montado.
-	var k := key_of(spec, b)
-	if _early_mem.has(k):
-		return _early_mem[k]
-	return null
-
-
 ## Pede um retrato para mostrar em `who` (um Portrait). Devolve a chave; a textura chega por
 ## `who._on_texture` quando não estava na memória.
 func want(spec: Dictionary, px: int, who: Object = null) -> int:
@@ -189,13 +180,9 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.frame = Engine.get_process_frames() if who != null else 0
 	_seq += 1
 	job.seq = _seq
-	job.path = "%s/%d.webp" % [DIR, key]
+	job.path = "%s/%d.webp" % [VDIR, key]
 	job.temp = bool(spec.get("temp", false))
 	job.spec = spec
-	if not job.temp:
-		for back in range(1, OLD_VERSIONS + 1):
-			if VERSION - back > 0:
-				job.old_paths.append("%s/%d.webp" % [DIR, key_v(spec, bucket, VERSION - back)])
 	_jobs[key] = job
 	_queue.append(job)
 	_lock.unlock()
@@ -263,33 +250,33 @@ func _worker() -> void:
 				job.image.save_webp(job.path, true, 0.92)
 			continue
 		if job.want > 0 or job.keep:
-			if job.pv == null and _disk_ok and FileAccess.file_exists(job.path):
+			if _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
+					if img.get_format() != Image.FORMAT_RGBA8:
+						img.convert(Image.FORMAT_RGBA8)
 					job.image = img
-			if job.image == null and job.pv == null and _disk_ok:
-				# Não está no disco nesta versão: o desenho de uma versão anterior aparece já.
-				for op: String in job.old_paths:
-					if FileAccess.file_exists(op):
-						var old := Image.load_from_file(op)
-						if old != null and not old.is_empty() and old.get_width() == int(SIZES[job.bucket][1]):
-							job.early = old
-							job.shown = true
-							_lock.lock()
-							_early.append(job)
-							_lock.unlock()
-							break
 			if job.image == null:
-				if job.pv == null:
-					# Não está no disco: o nó do retrato nasce na thread principal e o pedido volta.
-					_lock.lock()
-					_need_view.append(job)
-					_lock.unlock()
-					continue
-				job.layers = job.pv.build_layers()
+				# Tela engasgando: dá a vez à thread principal antes de montar mais um.
+				var wait := 0
+				while _slow and not _exit and wait < 6:
+					OS.delay_msec(25)
+					wait += 1
+				job.layers = _build(job)
 		_lock.lock()
 		_done.append(job)
 		_lock.unlock()
+
+
+## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
+## listas de triângulos: o desenho na thread principal passa de ~1500 chamadas para ~25.
+func _build(job: Job) -> Array:
+	var pv := _view(job.spec, int(SIZES[job.bucket][0]))
+	var layers := pv.build_layers()
+	pv.free()
+	for l: Array in layers:
+		l[1] = PortraitBake.bake(l[1])
+	return layers
 
 
 ## O pedido mais recente primeiro e, dentro do mesmo quadro, na ordem em que a tela pediu (de
@@ -312,11 +299,6 @@ func _pick() -> Job:
 			if ja:
 				best = i
 			continue
-		# Quem ainda está em silhueta vem antes de quem já mostra o desenho anterior.
-		if j.shown != b.shown:
-			if not j.shown:
-				best = i
-			continue
 		if j.frame > b.frame or (j.frame == b.frame and j.seq < b.seq):
 			best = i
 	if best < 0:
@@ -337,12 +319,17 @@ static func _dir() -> String:
 func _trim_disk() -> void:
 	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
 	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
-		var old := DirAccess.open(OLD_DIR)
-		if old != null:
-			for name in old.get_files():
-				old.remove(name)
-			DirAccess.remove_absolute(OLD_DIR)
-	var d := DirAccess.open(DIR)
+		_remove_tree(OLD_DIR)
+	# Desenhos de versões anteriores: os arquivos soltos (até a 1.74) e as pastas `v<n>` de outras
+	# versões. Nenhum deles volta a ser lido.
+	var base := DirAccess.open(DIR)
+	if base != null:
+		for name in base.get_files():
+			base.remove(name)
+		for sub in base.get_directories():
+			if sub.begins_with("v") and DIR.path_join(sub) != VDIR:
+				_remove_tree(DIR.path_join(sub))
+	var d := DirAccess.open(VDIR)
 	if d == null:
 		return
 	var files := d.get_files()
@@ -350,20 +337,33 @@ func _trim_disk() -> void:
 		return
 	var rows: Array = []
 	for name in files:
-		rows.append([FileAccess.get_modified_time(DIR + "/" + name), name])
+		rows.append([FileAccess.get_modified_time(VDIR.path_join(name)), name])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	for i in rows.size() - DISK_MAX * 3 / 4:
 		d.remove(String(rows[i][1]))
+
+
+static func _remove_tree(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for name in d.get_files():
+		d.remove(name)
+	for sub in d.get_directories():
+		_remove_tree(path.path_join(sub))
+	DirAccess.remove_absolute(path)
 
 
 # ---------------------------------------------------------------------------
 # Thread principal
 # ---------------------------------------------------------------------------
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _jobs.is_empty() and _rendering == 0:
 		set_process(false)
+		_slow = false
 		return
+	_slow = delta > SLOW_FRAME
 	var t0 := Time.get_ticks_usec()
 	_step()
 	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
@@ -372,31 +372,21 @@ func _process(_delta: float) -> void:
 
 
 func _step() -> void:
-	# Pedidos que não estavam no disco: cria o nó do retrato (uns poucos por quadro) e devolve à fila.
-	_lock.lock()
-	var views: Array = _need_view.slice(0, 6)
-	_need_view = _need_view.slice(6)
-	var early: Array = _early.duplicate()
-	_early.clear()
-	_lock.unlock()
-	for job: Job in early:
-		_show_early(job)
-	for job: Job in views:
-		if job.want <= 0 and not job.keep:
-			_drop(job)
-			continue
-		job.pv = _view(job.spec, int(SIZES[job.bucket][0]))
-		_lock.lock()
-		_queue.append(job)
-		_lock.unlock()
-		_sem.post()
+	# Fotografar agora? Não logo depois de trocar de tela nem com o quadro anterior lento (a
+	# não ser que já tenha esperado `MAX_SKIP` quadros).
 	var room := RENDERS_PER_FRAME - _rendering
+	if room > 0:
+		var quiet := Engine.get_process_frames() - UIManager.nav_frame < NAV_QUIET
+		if (quiet or _slow) and _skipped < MAX_SKIP:
+			_skipped += 1
+			room = 0
+	var loads := LOADS_PER_FRAME
 	while true:
 		_lock.lock()
 		var job: Job = null
 		for i in _done.size():
 			var j: Job = _done[i]
-			if j.image != null or j.layers.is_empty() or room > 0:
+			if (j.image != null and loads > 0) or (j.image == null and j.layers.is_empty()) or (j.image == null and room > 0):
 				job = j
 				_done.remove_at(i)
 				break
@@ -404,6 +394,7 @@ func _step() -> void:
 		if job == null:
 			break
 		if job.image != null:
+			loads -= 1
 			loaded += 1
 			_finish(job, job.image, false)
 		elif job.layers.is_empty():
@@ -411,31 +402,12 @@ func _step() -> void:
 			_drop(job)
 		else:
 			room -= 1
+			_skipped = 0
 			_render(job)
-
-
-## O desenho da versão anterior vai para a tela de quem espera (o pedido continua montando o novo).
-func _show_early(job: Job) -> void:
-	var img := job.early
-	job.early = null
-	if img == null or not _jobs.has(job.key):
-		return
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img.convert(Image.FORMAT_RGBA8)
-	var tex := ImageTexture.create_from_image(img)
-	_early_mem[job.key] = tex
-	if _waiters.has(job.key):
-		for who in (_waiters[job.key] as Array):
-			if is_instance_valid(who):
-				who.call(&"_on_stand_in", tex)
 
 
 func _drop(job: Job) -> void:
 	_jobs.erase(job.key)
-	_early_mem.erase(job.key)
-	if is_instance_valid(job.pv):
-		job.pv.free()
-	job.pv = null
 	if _waiters.has(job.key):
 		# Alguém voltou a pedir enquanto o pedido era descartado: recomeça.
 		var lst: Array = (_waiters[job.key] as Array).duplicate()
@@ -507,10 +479,6 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	_order.append(job.key)
 	_bytes += bytes
 	_jobs.erase(job.key)
-	_early_mem.erase(job.key)
-	if is_instance_valid(job.pv):
-		job.pv.free()
-	job.pv = null
 	if _waiters.has(job.key):
 		var lst: Array = _waiters[job.key]
 		_waiters.erase(job.key)
