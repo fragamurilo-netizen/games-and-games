@@ -1,0 +1,362 @@
+class_name RealWorld
+extends RefCounted
+## Mundo real (1.77, versão pessoal da dona do projeto, pedido dela): a carreira nova pode sair com
+## os lutadores de verdade do UFC no topo de cada categoria, as academias de verdade e as
+## organizações de verdade no lugar das inventadas.
+##
+## O elenco mora em `data/world/mundo_real.json` (do campeão para baixo, na ordem do ranking). Um
+## arquivo importado nas Configurações (`user://mundo_real.json`, mesmo formato) vale no lugar do
+## que vem no jogo. Cada lutador real toma o lugar do gerado que estava na mesma posição do
+## ranking: o nível, o rating e a fama ficam os do lugar, então campeões, rankings, eventos e
+## contratos continuam coerentes. Nome, apelido, país, idade, estilo, cartel e academia vêm do
+## arquivo; o rosto continua gerado pelo jogo (nada de retrato de gente real).
+##
+## O mundo real fica marcado no save (`event_counters._real`); `sync` troca os nomes das
+## organizações nos dados do jogo quando a carreira aberta é de mundo real e devolve os inventados
+## quando não é.
+
+const BUNDLED := "res://data/world/mundo_real.json"
+const USER := "user://mundo_real.json"
+
+## Pedido da tela de carreira nova: o próximo mundo gerado sai real (o gerador apaga o pedido).
+static var pending := false
+static var _active := false
+static var _orig: Dictionary = {}
+static var _doc: Dictionary = {}
+
+
+# --- Arquivo do elenco -------------------------------------------------------------------------
+
+static func doc() -> Dictionary:
+	if _doc.is_empty():
+		_doc = _read(USER)
+		if _doc.is_empty():
+			_doc = _read(BUNDLED)
+	return _doc
+
+
+static func has_user_file() -> bool:
+	return FileAccess.file_exists(USER)
+
+
+static func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary and (parsed as Dictionary).get("categorias", null) is Dictionary:
+		return parsed
+	return {}
+
+
+## Lê um arquivo de elenco e diz o que há de errado ("" = serve).
+static func check_file(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "Arquivo não encontrado."
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return "O arquivo não é um JSON válido."
+	var cats: Variant = (parsed as Dictionary).get("categorias", null)
+	if not cats is Dictionary or (cats as Dictionary).is_empty():
+		return "Falta a lista \"categorias\"."
+	var n := 0
+	for div: String in cats:
+		if DataDB.division(div).is_empty():
+			return "Categoria desconhecida: %s." % div
+		for e: Variant in (cats[div] as Array):
+			if not e is Dictionary or String((e as Dictionary).get("sobrenome", "")) == "":
+				return "Lutador sem sobrenome em %s." % div
+			n += 1
+	return "" if n > 0 else "Nenhum lutador no arquivo."
+
+
+## Traz um arquivo de elenco para o jogo. Devolve "" ou o erro.
+static func import_file(path: String) -> String:
+	var err := check_file(path)
+	if err != "":
+		return err
+	var src := FileAccess.get_file_as_string(path)
+	var f := FileAccess.open(USER, FileAccess.WRITE)
+	if f == null:
+		return "Não foi possível guardar o elenco."
+	f.store_string(src)
+	f.close()
+	_doc = {}
+	return ""
+
+
+## Volta para o elenco que vem no jogo.
+static func reset_file() -> void:
+	if has_user_file():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(USER))
+	_doc = {}
+
+
+## Grava o elenco em uso num arquivo para editar fora do jogo.
+static func export_file(path: String) -> bool:
+	var src := FileAccess.get_file_as_string(USER if has_user_file() else BUNDLED)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(src)
+	f.close()
+	return true
+
+
+static func count() -> int:
+	var n := 0
+	for div: String in (doc().get("categorias", {}) as Dictionary):
+		n += (doc()["categorias"][div] as Array).size()
+	return n
+
+
+# --- Mundo marcado -----------------------------------------------------------------------------
+
+static func is_real(w: GameWorld) -> bool:
+	return w != null and int(w.event_counters.get("_real", 0)) == 1
+
+
+static func is_real_fighter(f: Fighter) -> bool:
+	return f != null and f.vida.has("real")
+
+
+static func sync(w: GameWorld) -> void:
+	activate(is_real(w))
+
+
+## Troca os nomes das organizações inventadas pelos de verdade nos dados do jogo (ou desfaz).
+static func activate(on: bool) -> void:
+	if on == _active:
+		return
+	var m := DataDB.mma()
+	if _orig.is_empty():
+		_orig = {"continental": (m.get("continental", {}) as Dictionary).duplicate(true),
+			"national_promos": (m.get("national_promos", {}) as Dictionary).duplicate(true),
+			"promo_marks": (m.get("promo_marks", {}) as Dictionary).duplicate(true)}
+	for k: String in _orig:
+		m[k] = (_orig[k] as Dictionary).duplicate(true)
+	_active = on
+	if not on:
+		return
+	var orgs: Dictionary = doc().get("organizacoes", {})
+	var cont: Dictionary = m["continental"]
+	var co: Dictionary = orgs.get("continentais", {})
+	for confed: String in co:
+		var nm := _org_name(co[confed])
+		if nm != "" and cont.has(confed):
+			cont[confed] = nm
+	var promos: Dictionary = m["national_promos"]
+	var marks: Dictionary = m["promo_marks"]
+	var na: Dictionary = orgs.get("nacionais", {})
+	for nat: String in na:
+		if not promos.has(nat):
+			continue
+		var lst: Array = promos[nat]
+		var names: Array = na[nat]
+		for i in mini(lst.size(), names.size()):
+			var nm := String(names[i]).strip_edges()
+			if nm == "":
+				continue
+			var row: Array = lst[i]
+			var old := String(row[0])
+			row[0] = nm
+			if marks.has(old):
+				var mk: Dictionary = (marks[old] as Dictionary).duplicate()
+				var words := nm.split(" ", false)
+				mk["s"] = String(words[0]).to_upper()
+				mk["sub"] = " ".join(words.slice(1)).to_upper() if words.size() > 1 else ""
+				marks[nm] = mk
+
+
+static func _org_name(v: Variant) -> String:
+	if v is Dictionary:
+		return String((v as Dictionary).get("nome", ""))
+	return String(v)
+
+
+## A sigla do circuito continental no emblema (no mundo real, a da organização de verdade).
+static func circuit_logo(confed: String, dflt: String) -> String:
+	if not _active:
+		return dflt
+	var v: Variant = ((doc().get("organizacoes", {}) as Dictionary).get("continentais", {}) as Dictionary).get(confed, null)
+	if v is Dictionary and String((v as Dictionary).get("sigla", "")) != "":
+		return String(v["sigla"])
+	return dflt
+
+
+# --- Geração -----------------------------------------------------------------------------------
+
+## Põe o elenco real no mundo recém-gerado (antes das famílias, dos rankings e dos campeões).
+static func apply(w: GameWorld) -> void:
+	var d := doc()
+	if d.is_empty():
+		return
+	w.event_counters["_real"] = 1
+	activate(true)
+	# As lendas inventadas que ainda lutavam ficam aposentadas: o topo é de quem luta de verdade.
+	for fid: Variant in (w.lore.get("ids", {}) as Dictionary).values():
+		var lf := w.fighter(int(fid))
+		if lf != null and not lf.retired:
+			lf.retired = true
+			lf.retired_week = -2
+			lf.team_id = -1
+			lf.contract = {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([w.seed, "mundo real"])
+	var gyms := _gyms(w, d.get("academias", {}))
+	var cats: Dictionary = d.get("categorias", {})
+	for div: String in cats:
+		if DataDB.division(div).is_empty():
+			continue
+		var slots: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
+			return f.division == div and f.is_pro() and not f.retired)
+		slots.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.rating > b.rating)
+		var lst: Array = cats[div]
+		var put: Array = []
+		for i in mini(lst.size(), slots.size()):
+			if lst[i] is Dictionary:
+				put.append(_put(w, slots[i], lst[i], gyms, rng, i))
+		_order(w, div, put)
+
+
+## As academias de verdade: cada uma toma o nome de uma equipe inventada do mesmo país (as de
+## mais nome primeiro) ou entra como equipe nova.
+static func _gyms(w: GameWorld, src: Dictionary) -> Dictionary:
+	var out := {}
+	var used := {}
+	var ci := 0
+	for nm: String in src:
+		var g: Dictionary = src[nm] if src[nm] is Dictionary else {}
+		var nat := String(g.get("pais", "USA"))
+		if DataDB.nation(nat).is_empty():
+			nat = "USA"
+		# Fica sempre ao menos uma equipe inventada no país, para quem não tem academia no arquivo.
+		var t: Team = null
+		var free: Array = WorldGenerator.teams_of(w, nat).filter(func(c: Team) -> bool: return not used.has(c.id))
+		if free.size() > 1:
+			t = free[0]
+		if t == null:
+			t = Team.new()
+			t.id = w.new_id()
+			t.nation = nat
+			var cc: Array = WorldGenerator.TEAM_COLORS[ci % WorldGenerator.TEAM_COLORS.size()]
+			ci += 1
+			t.color1 = Color(String(cc[0]))
+			t.color2 = Color(String(cc[1]))
+			w.teams[t.id] = t
+		used[t.id] = true
+		t.name = nm
+		t.short = WorldGenerator.short_of(nm)
+		if String(g.get("cidade", "")) != "":
+			t.city = String(g["cidade"])
+		var cr := IdentityGen.crest_of(t)
+		t.crest_shape = int(cr[0])
+		t.crest_pattern = int(cr[1])
+		t.logo_style = absi(hash(t.name + "logo")) % GymLogo.STYLES.size()
+		t.reputation = clampf(maxf(t.reputation, 78.0 + float(absi(hash(nm)) % 14)), 0.0, 92.0)
+		t.balance = maxf(t.balance, t.reputation * 20000.0)
+		out[nm] = t
+	return out
+
+
+## O lutador real no lugar do gerado: mesmo nível, rating e fama do lugar; o resto do arquivo.
+static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int) -> Fighter:
+	var div := old.division
+	var dd := DataDB.division(div)
+	var level := float(old.level())
+	var by := int(e.get("nascimento", 0))
+	var age := clampi(w.year() - by, 18, 46) if by > 1900 else 0
+	var nat := String(e.get("pais", old.nation))
+	if DataDB.nation(nat).is_empty():
+		nat = old.nation
+	var f := FighterGenerator.make(w, div, level, age, false, nat)
+	f.first = String(e.get("nome", ""))
+	f.last = String(e.get("sobrenome", ""))
+	f.family_first = false
+	f.nickname = String(e.get("apelido", ""))
+	f.vida["real"] = 1
+	var st := String(e.get("estilo", ""))
+	if st != "" and Styles.bases().has(st) and st != f.base:
+		f.base = st
+		f.base2 = Styles.pick_second(rng, st, f.is_female())
+		FighterGenerator._make_attrs(f, rng, level, f.age(w.year(), w.month()), dd)
+	if String(e.get("cidade", "")) != "":
+		f.city = String(e["cidade"])
+	if e.has("altura"):
+		f.height_cm = int(e["altura"])
+	if e.has("envergadura"):
+		f.reach_cm = int(e["envergadura"])
+	if e.has("canhoto"):
+		f.southpaw = bool(e["canhoto"])
+	_record(f, e)
+	f.rating = old.rating
+	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)
+	f.last_fight_week = old.last_fight_week
+	var gym := String(e.get("academia", ""))
+	if gyms.has(gym):
+		f.team_id = (gyms[gym] as Team).id
+	else:
+		# Sem academia no arquivo: uma inventada (nunca uma academia real que não é a dele).
+		f.team_id = _fictional_team(w, f, gyms, rng)
+	f.contract = old.contract.duplicate() if not old.contract.is_empty() else ({"cut": 0.2, "fights": 4} if f.team_id >= 0 else {})
+	w.fighters.erase(old.id)
+	w.fighters[f.id] = f
+	return f
+
+
+static func _fictional_team(w: GameWorld, f: Fighter, gyms: Dictionary, rng: RandomNumberGenerator) -> int:
+	var real := {}
+	for t: Team in gyms.values():
+		real[t.id] = true
+	var home: Array = WorldGenerator.teams_of(w, f.nation).filter(func(t: Team) -> bool: return not real.has(t.id))
+	if not home.is_empty():
+		return (home[mini(home.size() - 1, rng.randi_range(0, 1))] as Team).id
+	for _i in 6:
+		var t := WorldGenerator.team_for(w, f, rng)
+		if t != null and not real.has(t.id):
+			return t.id
+	return -1
+
+
+## A fila do ranking na ordem do arquivo: o rating de cada um fica acima do seguinte (contando a
+## sequência, que também pesa no ranking) e o último real fica acima de todo gerado da categoria.
+static func _order(w: GameWorld, div: String, put: Array) -> void:
+	if put.is_empty():
+		return
+	var floor_sc := -INF
+	for f: Fighter in w.fighters.values():
+		if f.division == div and f.is_pro() and not f.retired and not is_real_fighter(f):
+			floor_sc = maxf(floor_sc, Rankings.score(w, f))
+	var prev := INF
+	var scores: Array = []
+	for f: Fighter in put:
+		var sc := minf(Rankings.score(w, f), prev - 6.0)
+		scores.append(sc)
+		prev = sc
+	var lift := maxf(0.0, floor_sc + 6.0 - float(scores[scores.size() - 1]))
+	for i in put.size():
+		var f: Fighter = put[i]
+		f.rating += float(scores[i]) + lift - Rankings.score(w, f)
+
+
+## Cartel "V-D" ou "V-D-E"; os métodos seguem a divisão do gerado (ou "nocautes" e "finalizacoes").
+static func _record(f: Fighter, e: Dictionary) -> void:
+	var parts := String(e.get("cartel", "")).replace(" ", "").split("-")
+	if parts.size() < 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return
+	var wv := maxi(0, int(parts[0]))
+	var lv := maxi(0, int(parts[1]))
+	var dv := maxi(0, int(parts[2])) if parts.size() > 2 and parts[2].is_valid_int() else 0
+	var g: Dictionary = f.record
+	var gw := maxf(1.0, float(g.get("w", 0)))
+	var gl := maxf(1.0, float(g.get("l", 0)))
+	var ko := int(e["nocautes"]) if e.has("nocautes") else int(round(wv * float(g.get("ko_w", 0)) / gw))
+	var sub := int(e["finalizacoes"]) if e.has("finalizacoes") else int(round(wv * float(g.get("sub_w", 0)) / gw))
+	ko = clampi(ko, 0, wv)
+	sub = clampi(sub, 0, wv - ko)
+	var kol := clampi(int(round(lv * float(g.get("ko_l", 0)) / gl)), 0, lv)
+	var subl := clampi(int(round(lv * float(g.get("sub_l", 0)) / gl)), 0, lv - kol)
+	f.record = {"w": wv, "l": lv, "d": dv, "nc": 0, "ko_w": ko, "sub_w": sub, "dec_w": wv - ko - sub,
+		"ko_l": kol, "sub_l": subl, "dec_l": lv - kol - subl}
+	f.streak = clampi(f.streak, -lv, wv)
+	if lv == 0:
+		f.streak = wv

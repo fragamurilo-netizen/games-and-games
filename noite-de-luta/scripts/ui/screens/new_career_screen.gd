@@ -25,6 +25,8 @@ var _tutorial := true
 var _ufc := true
 ## "livre" (montar a academia ou a liga do zero) ou "cenario" (um início pronto com objetivo).
 var _mode := "livre"
+## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
+var _real := false
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -54,6 +56,11 @@ func refresh() -> void:
 		_name = I18n.t("Liga Global de Combate" if k == "presidente" else "Equipe Nova Era")
 		_funds = 1
 		refresh()))
+	c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", func(k: String):
+		_real = k == "real"
+		refresh()))
+	if _real:
+		c.add_child(UIKit.label(I18n.t("%d lutadores de verdade no topo das categorias, com academias e organizações reais.") % RealWorld.count(), "Small", true))
 	c.add_child(UIKit.label("Dono de uma academia: contrata, treina, aceita lutas e leva alguém até o cinturão." if not pres else "Presidente da liga de elite: marca as noites, monta os cards, decide quem disputa o cinturão e cuida das contas.", "Small", true))
 	var ufc := pres and _ufc and Promotions.licensed()
 	if pres and Promotions.licensed():
@@ -420,6 +427,7 @@ func _start() -> void:
 		GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 		GameManager.delete_save()
 		var sv := int(Time.get_unix_time_from_system()) % 100000
+		RealWorld.pending = _real
 		var wu := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[_funds], sv, "Las Vegas", "UFC APEX", true)
 		Tutorial.start(wu, _tutorial)
 		GameManager.start_career(wu)
@@ -439,6 +447,7 @@ func _start() -> void:
 	GameManager.delete_save()
 	var seed_v := int(Time.get_unix_time_from_system()) % 100000
 	var w: GameWorld
+	RealWorld.pending = _real
 	if _role == "presidente":
 		w = Org.new_career(_name, "", _nation, _c1, _c2, Org.START_FUNDS[_funds], seed_v, _city, _arena)
 	else:

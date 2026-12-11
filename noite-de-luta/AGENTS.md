@@ -211,6 +211,9 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   "UFC Fight Night 263", Contender Series). A opção "Nome real do UFC" (Opções) volta para a Liga
   Global de Combate (`AppSettings.real_ufc`, `Promotions.apply_name`). Lutadores, equipes e os
   outros eventos continuam fictícios.
+  **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
+  (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
+  verdade no topo, com rostos gerados pelo jogo. O mundo fictício continua o padrão e não muda.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.

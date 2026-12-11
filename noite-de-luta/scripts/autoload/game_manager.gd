@@ -108,6 +108,7 @@ func user_team() -> Team:
 
 func start_career(w: GameWorld) -> void:
 	world = w
+	RealWorld.sync(w)
 	rev += 1
 	_write()
 	world_changed.emit()
@@ -368,6 +369,7 @@ func load_save() -> bool:
 		_backup_current()
 	_dirty = false
 	world = GameWorld.from_dict(got["data"])
+	RealWorld.sync(world)
 	# Saves antigos: monta o elenco do UFC e acerta o nome da organização já na abertura.
 	Promotions.ensure(world)
 	rev += 1

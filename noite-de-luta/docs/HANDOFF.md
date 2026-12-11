@@ -1,5 +1,23 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 85 de 11/12/2026 — Noite de Luta 1.77.0 (versionCode 110): Mundo real, com os lutadores, as academias e as organizações de verdade
+
+**Pedido da dona** (11/12, 15:48 de Brasília): "Quero criar uma opção para todo o mundo ser real e licenciado. com lutadores da vida real." e, logo depois, "É uma versão PESSOAL minha". Branch `claude/project-thread-q3w7oh`, sobre a `main` 1.76.0/109. Não testado em celular de verdade.
+
+**O que mudou para quem joga**
+- **Carreira nova: Mundo fictício ou Mundo real** (`new_career_screen.gd`, `RealWorld.pending`). Vale para empresário, presidente de organização nova e presidente do UFC. Cenários continuam fictícios.
+- **Mundo real** (`scripts/generation/real_world.gd`, `RealWorld.apply`, chamado no `WorldGenerator.generate` antes das famílias e dos rankings): 176 lutadores do UFC (campeão e top 15 de 8 categorias masculinas e 3 femininas; a pena feminina segue inventada) tomam o lugar dos gerados na mesma posição do ranking. Ficam o nível, o rating e a fama do lugar; vêm do arquivo nome, apelido, país, idade, estilo de base (atributos refeitos por ele), cartel e academia. `_order` acerta o rating para a fila do ranking sair na ordem do arquivo, e o primeiro de cada lista é o campeão. Rosto continua gerado (nada de retrato de gente real); dá para mexer no Visual.
+- **Academias reais**: 26 (American Top Team, City Kickboxing, Eagles MMA, Fighting Nerds, Chute Boxe Diego Lima, MMA Factory...). Cada uma toma o nome de uma equipe inventada do mesmo país (sempre sobra uma inventada no país) ou entra como equipe nova. Lutador real sem academia no arquivo vai para uma inventada, nunca para uma real que não é a dele.
+- **Organizações reais**: circuitos continentais (Cage Warriors, Jungle Fight, LFA, EFC, ONE Championship, Eternal MMA, com sigla no emblema: `RealWorld.circuit_logo`) e promoções nacionais (KSW, Oktagon, ACA, RIZIN, Road FC, Fury FC, PFL...). `RealWorld.activate` troca os nomes em `DataDB.mma()` (continental, national_promos e promo_marks) e devolve os inventados; `RealWorld.sync` roda no `GameManager.start_career` e no `load_save`. RIZIN e DEEP usam regras de ringue (`Promotions.REGIONAL`).
+- **As lendas inventadas que ainda lutavam** (`History.add_active`) ficam aposentadas no mundo real. A história da liga de antes do jogo (linhagem desde 1993, Hall, prêmios) continua a inventada.
+- **Sem irmão inventado para lutador real** (`Vida.seed_families` e `_older_for` pulam `RealWorld.is_real_fighter`, marca `vida.real`).
+- **Elenco editável** (Configurações › Mundo real): Exportar elenco (JSON), Importar elenco (`user://mundo_real.json`, conferido por `RealWorld.check_file`) e Voltar ao elenco do jogo. Vale para as próximas carreiras de mundo real.
+- Arquivo: `data/world/mundo_real.json` (formato no `_doc` dele). Ranking de base: UFC de setembro de 2026 (Wikipedia) e o peso-mosca de 5/12/2026 (ufcalendar). Cartéis, anos de nascimento e estilos são aproximados, feitos de memória: conferir e corrigir no arquivo.
+
+**Verificação**: `check_scripts` 385 scripts, 0 erros. `tools/real_world_test.gd` (novo, na Action): os 176 no mundo, campeões e top 6 de cada categoria reais, academias, cartel, circuitos reais, sem irmãos, save e volta, 8 a 26 semanas, presidente do UFC e a carreira fictícia seguinte voltando aos nomes inventados. Impressão do mundo `f31668f744d68d51` igual à referência (o mundo fictício não mudou). Capturas: `tools/real_world_shots_runner.gd`.
+
+**Ficou para depois**: história real (linhagem dos cinturões, Hall da Fama); pena feminina; mais lutadores abaixo do top 15; país de quem a lista não tem no jogo (Joshua Van e Joselyne Edwards como EUA, Chimaev e Albazi como Suécia).
+
 ## Rodada 84 de 11/12/2026 — Noite de Luta 1.76.0 (versionCode 109): rosto de perfil, careta e força no golpe, o jeito da ficha na luta, veias, antebraço na ficha e retratos pequenos mais humanos, junto com a 1.75.0
 
 **Pedido do dono** (10/12, 15:39 de Brasília, na lista de dez itens): "Melhores tatuagens, corpos, rostos e cabelos na luta 2d", "melhores animações, contatos e clinch", "Rostos dos retratos mais próximos de humanos" e "Mais personalidade e “unicabilidade” de cada lutador". Retomada combinada às 00:51 ("seguimos 00h51"). Branch `claude/project-thread-cbowjz`, sobre a `main` 1.74.0/107, **juntada com a 1.75.0/108 da rodada 83** (PR 124, branch `3es5zs`, `421f0043`), sem conflito. Por isso esta é 1.76.0/109 e `Portraits.VERSION` 37 (a 1.75.0 já usava 36).

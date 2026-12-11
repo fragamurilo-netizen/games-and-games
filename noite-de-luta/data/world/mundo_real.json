@@ -1,0 +1,1783 @@
+{
+	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json.",
+	"versao": 1,
+	"academias": {
+		"MMA Factory": {
+			"pais": "FRA",
+			"cidade": "Paris"
+		},
+		"Team Kaobon": {
+			"pais": "ENG",
+			"cidade": "Liverpool"
+		},
+		"Next Generation MMA": {
+			"pais": "ENG",
+			"cidade": "Liverpool"
+		},
+		"Elevation Fight Team": {
+			"pais": "USA",
+			"cidade": "Denver"
+		},
+		"City Kickboxing": {
+			"pais": "NZL",
+			"cidade": "Auckland"
+		},
+		"Jetsaam Gym": {
+			"pais": "CZE",
+			"cidade": "Brno"
+		},
+		"Teixeira MMA & Fitness": {
+			"pais": "USA",
+			"cidade": "Danbury"
+		},
+		"Syndicate MMA": {
+			"pais": "USA",
+			"cidade": "Las Vegas"
+		},
+		"Xtreme Couture": {
+			"pais": "USA",
+			"cidade": "Las Vegas"
+		},
+		"CIT Performance Institute": {
+			"pais": "RSA",
+			"cidade": "Pretoria"
+		},
+		"Kill Cliff FC": {
+			"pais": "USA",
+			"cidade": "Deerfield Beach"
+		},
+		"Fighting Nerds": {
+			"pais": "BRA",
+			"cidade": "São Paulo"
+		},
+		"Eagles MMA": {
+			"pais": "RUS",
+			"cidade": "Makhachkala"
+		},
+		"Climent Club": {
+			"pais": "ESP",
+			"cidade": "Alicante"
+		},
+		"Chute Boxe Diego Lima": {
+			"pais": "BRA",
+			"cidade": "São Paulo"
+		},
+		"American Top Team": {
+			"pais": "USA",
+			"cidade": "Coconut Creek"
+		},
+		"Kings MMA": {
+			"pais": "USA",
+			"cidade": "Huntington Beach"
+		},
+		"Freestyle Fighting Gym": {
+			"pais": "AUS",
+			"cidade": "Windang"
+		},
+		"Scrappy MMA": {
+			"pais": "AUS",
+			"cidade": "Perth"
+		},
+		"Serra-Longo Fight Team": {
+			"pais": "USA",
+			"cidade": "Long Island"
+		},
+		"MMA Lab": {
+			"pais": "USA",
+			"cidade": "Glendale"
+		},
+		"Team Alpha Male": {
+			"pais": "USA",
+			"cidade": "Sacramento"
+		},
+		"Tristar Gym": {
+			"pais": "CAN",
+			"cidade": "Montréal"
+		},
+		"Factory X": {
+			"pais": "USA",
+			"cidade": "Englewood"
+		},
+		"Entram Gym": {
+			"pais": "MEX",
+			"cidade": "Tijuana"
+		},
+		"Lobo Gym": {
+			"pais": "MEX",
+			"cidade": "Guadalajara"
+		}
+	},
+	"organizacoes": {
+		"continentais": {
+			"UEFA": {
+				"nome": "Cage Warriors",
+				"sigla": "CW"
+			},
+			"CONMEBOL": {
+				"nome": "Jungle Fight",
+				"sigla": "JUNGLE"
+			},
+			"CONCACAF": {
+				"nome": "LFA",
+				"sigla": "LFA"
+			},
+			"CAF": {
+				"nome": "EFC",
+				"sigla": "EFC"
+			},
+			"AFC": {
+				"nome": "ONE Championship",
+				"sigla": "ONE"
+			},
+			"OFC": {
+				"nome": "Eternal MMA",
+				"sigla": "ETERNAL"
+			}
+		},
+		"nacionais": {
+			"BRA": [
+				"Shooto Brasil",
+				"Future FC",
+				"Thunder Fight",
+				"Imortal FC"
+			],
+			"USA": [
+				"Fury FC",
+				"CFFC",
+				"Tuff-N-Uff",
+				"PFL"
+			],
+			"ENG": [
+				"Contenders",
+				"Caged Steel"
+			],
+			"IRL": [
+				"Clan Wars"
+			],
+			"POL": [
+				"KSW",
+				"FEN"
+			],
+			"CZE": [
+				"Oktagon MMA"
+			],
+			"RUS": [
+				"ACA",
+				"Eagle FC",
+				"RCC"
+			],
+			"FRA": [
+				"Ares FC"
+			],
+			"GER": [
+				"We Love MMA"
+			],
+			"JPN": [
+				"RIZIN",
+				"DEEP"
+			],
+			"KOR": [
+				"Road FC"
+			],
+			"THA": [
+				"Full Metal Dojo"
+			],
+			"MEX": [
+				"Lux Fight League",
+				"UWC Mexico"
+			],
+			"CAN": [
+				"TKO MMA"
+			],
+			"AUS": [
+				"Hex Fight Series"
+			],
+			"KAZ": [
+				"Alash Pride"
+			],
+			"UKR": [
+				"WWFC"
+			],
+			"NED": [
+				"Levels Fight League"
+			],
+			"SWE": [
+				"Superior Challenge"
+			],
+			"UAE": [
+				"UAE Warriors"
+			]
+		}
+	},
+	"categorias": {
+		"M120": [
+			{
+				"nome": "Ciryl",
+				"sobrenome": "Gane",
+				"apelido": "Bon Gamin",
+				"pais": "FRA",
+				"nascimento": 1990,
+				"cartel": "14-2",
+				"estilo": "kickboxing",
+				"academia": "MMA Factory"
+			},
+			{
+				"nome": "Tom",
+				"sobrenome": "Aspinall",
+				"pais": "ENG",
+				"nascimento": 1993,
+				"cartel": "15-3",
+				"estilo": "mma",
+				"academia": "Team Kaobon"
+			},
+			{
+				"nome": "Alexander",
+				"sobrenome": "Volkov",
+				"apelido": "Drago",
+				"pais": "RUS",
+				"nascimento": 1988,
+				"cartel": "38-11",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Sergei",
+				"sobrenome": "Pavlovich",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "19-3",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Josh",
+				"sobrenome": "Hokit",
+				"pais": "USA",
+				"nascimento": 1997,
+				"cartel": "10-1",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Curtis",
+				"sobrenome": "Blaydes",
+				"apelido": "Razor",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "19-5",
+				"estilo": "wrestling",
+				"academia": "Elevation Fight Team"
+			},
+			{
+				"nome": "Waldo",
+				"sobrenome": "Cortes-Acosta",
+				"apelido": "Salsa Boy",
+				"pais": "DOM",
+				"nascimento": 1991,
+				"cartel": "14-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Rizvan",
+				"sobrenome": "Kuniev",
+				"pais": "RUS",
+				"nascimento": 1991,
+				"cartel": "13-2",
+				"estilo": "combat_sambo"
+			},
+			{
+				"nome": "Vitor",
+				"sobrenome": "Petrino",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "12-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Serghei",
+				"sobrenome": "Spivac",
+				"apelido": "Polar Bear",
+				"pais": "MDA",
+				"nascimento": 1995,
+				"cartel": "17-5",
+				"estilo": "sambo"
+			},
+			{
+				"nome": "Ante",
+				"sobrenome": "Delija",
+				"pais": "CRO",
+				"nascimento": 1990,
+				"cartel": "25-6",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Valter",
+				"sobrenome": "Walker",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "15-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Tyrell",
+				"sobrenome": "Fortune",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "15-2",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Derrick",
+				"sobrenome": "Lewis",
+				"apelido": "The Black Beast",
+				"pais": "USA",
+				"nascimento": 1985,
+				"cartel": "29-13",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Mario",
+				"sobrenome": "Pinto",
+				"pais": "POR",
+				"nascimento": 1999,
+				"cartel": "11-0",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Aleksandar",
+				"sobrenome": "Rakić",
+				"apelido": "Rocket",
+				"pais": "AUT",
+				"nascimento": 1992,
+				"cartel": "14-4",
+				"estilo": "kickboxing"
+			}
+		],
+		"M93": [
+			{
+				"nome": "Carlos",
+				"sobrenome": "Ulberg",
+				"apelido": "Black Jag",
+				"pais": "NZL",
+				"nascimento": 1990,
+				"cartel": "14-1",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing"
+			},
+			{
+				"nome": "Magomed",
+				"sobrenome": "Ankalaev",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "21-2-1",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Jiří",
+				"sobrenome": "Procházka",
+				"apelido": "BJP",
+				"pais": "CZE",
+				"nascimento": 1992,
+				"cartel": "31-5-1",
+				"estilo": "muay_thai",
+				"academia": "Jetsaam Gym"
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Pereira",
+				"apelido": "Poatan",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "12-3",
+				"estilo": "kickboxing",
+				"academia": "Teixeira MMA & Fitness"
+			},
+			{
+				"nome": "Khalil",
+				"sobrenome": "Rountree Jr.",
+				"apelido": "The War Horse",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "14-6",
+				"estilo": "muay_thai",
+				"academia": "Syndicate MMA"
+			},
+			{
+				"nome": "Navajo",
+				"sobrenome": "Stirling",
+				"pais": "NZL",
+				"nascimento": 1999,
+				"cartel": "7-0",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing"
+			},
+			{
+				"nome": "Paulo",
+				"sobrenome": "Costa",
+				"apelido": "Borrachinha",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "15-4",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jamahal",
+				"sobrenome": "Hill",
+				"apelido": "Sweet Dreams",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "12-4",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Azamat",
+				"sobrenome": "Murzakanov",
+				"apelido": "The Professional",
+				"pais": "RUS",
+				"nascimento": 1989,
+				"cartel": "16-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jan",
+				"sobrenome": "Błachowicz",
+				"apelido": "Prince of Cieszyn",
+				"pais": "POL",
+				"nascimento": 1983,
+				"cartel": "29-11-2",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Dominick",
+				"sobrenome": "Reyes",
+				"apelido": "The Devastator",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "15-5",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Bogdan",
+				"sobrenome": "Guskov",
+				"pais": "UZB",
+				"nascimento": 1992,
+				"cartel": "18-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Robert",
+				"sobrenome": "Whittaker",
+				"apelido": "The Reaper",
+				"pais": "AUS",
+				"nascimento": 1990,
+				"cartel": "27-8",
+				"estilo": "karate"
+			},
+			{
+				"nome": "Johnny",
+				"sobrenome": "Walker",
+				"pais": "BRA",
+				"nascimento": 1992,
+				"cartel": "22-10",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Alonzo",
+				"sobrenome": "Menifield",
+				"apelido": "Atomic",
+				"pais": "USA",
+				"nascimento": 1987,
+				"cartel": "16-5-1",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Nikita",
+				"sobrenome": "Krylov",
+				"apelido": "The Miner",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "30-10",
+				"estilo": "kyokushin"
+			}
+		],
+		"M84": [
+			{
+				"nome": "Sean",
+				"sobrenome": "Strickland",
+				"apelido": "Tarzan",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "31-7",
+				"estilo": "boxe",
+				"academia": "Xtreme Couture"
+			},
+			{
+				"nome": "Khamzat",
+				"sobrenome": "Chimaev",
+				"apelido": "Borz",
+				"pais": "SWE",
+				"nascimento": 1994,
+				"cartel": "15-1",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Dricus",
+				"sobrenome": "du Plessis",
+				"apelido": "Stillknocks",
+				"pais": "RSA",
+				"nascimento": 1994,
+				"cartel": "23-3",
+				"estilo": "mma",
+				"academia": "CIT Performance Institute"
+			},
+			{
+				"nome": "Nassourdine",
+				"sobrenome": "Imavov",
+				"apelido": "The Sniper",
+				"pais": "FRA",
+				"nascimento": 1995,
+				"cartel": "17-4",
+				"estilo": "mma",
+				"academia": "MMA Factory"
+			},
+			{
+				"nome": "Brendan",
+				"sobrenome": "Allen",
+				"apelido": "All In",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "25-6",
+				"estilo": "bjj",
+				"academia": "Kill Cliff FC"
+			},
+			{
+				"nome": "Caio",
+				"sobrenome": "Borralho",
+				"apelido": "The Natural",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "18-2",
+				"estilo": "bjj",
+				"academia": "Fighting Nerds"
+			},
+			{
+				"nome": "Joe",
+				"sobrenome": "Pyfer",
+				"apelido": "Bodybagz",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "15-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Gregory",
+				"sobrenome": "Rodrigues",
+				"apelido": "Robocop",
+				"pais": "BRA",
+				"nascimento": 1992,
+				"cartel": "17-5",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Anthony",
+				"sobrenome": "Hernandez",
+				"apelido": "Fluffy",
+				"pais": "USA",
+				"nascimento": 1993,
+				"cartel": "15-3",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Israel",
+				"sobrenome": "Adesanya",
+				"apelido": "The Last Stylebender",
+				"pais": "NGA",
+				"nascimento": 1989,
+				"cartel": "24-5",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing"
+			},
+			{
+				"nome": "Christian Leroy",
+				"sobrenome": "Duncan",
+				"pais": "ENG",
+				"nascimento": 1995,
+				"cartel": "12-2",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Jared",
+				"sobrenome": "Cannonier",
+				"apelido": "Killa Gorilla",
+				"pais": "USA",
+				"nascimento": 1984,
+				"cartel": "18-8",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Abusupiyan",
+				"sobrenome": "Magomedov",
+				"apelido": "Abus",
+				"pais": "GER",
+				"nascimento": 1990,
+				"cartel": "28-5-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Ikram",
+				"sobrenome": "Aliskerov",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "16-2",
+				"estilo": "combat_sambo"
+			},
+			{
+				"nome": "Bo",
+				"sobrenome": "Nickal",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "8-1",
+				"estilo": "folkstyle"
+			},
+			{
+				"nome": "Sharabutdin",
+				"sobrenome": "Magomedov",
+				"apelido": "Shara Bullet",
+				"pais": "RUS",
+				"nascimento": 1994,
+				"cartel": "15-2",
+				"estilo": "sanda"
+			}
+		],
+		"M77": [
+			{
+				"nome": "Islam",
+				"sobrenome": "Makhachev",
+				"pais": "RUS",
+				"nascimento": 1991,
+				"cartel": "28-1",
+				"estilo": "combat_sambo",
+				"academia": "Eagles MMA"
+			},
+			{
+				"nome": "Carlos",
+				"sobrenome": "Prates",
+				"apelido": "The Nightmare",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "23-7",
+				"estilo": "muay_thai",
+				"academia": "Fighting Nerds"
+			},
+			{
+				"nome": "Ian",
+				"sobrenome": "Machado Garry",
+				"apelido": "The Future",
+				"pais": "IRL",
+				"nascimento": 1997,
+				"cartel": "16-1",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Morales",
+				"pais": "ECU",
+				"nascimento": 1999,
+				"cartel": "19-0",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jack",
+				"sobrenome": "Della Maddalena",
+				"pais": "AUS",
+				"nascimento": 1996,
+				"cartel": "18-3",
+				"estilo": "boxe",
+				"academia": "Scrappy MMA"
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Bonfim",
+				"apelido": "Marretinha",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "18-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "Brady",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-2",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Belal",
+				"sobrenome": "Muhammad",
+				"apelido": "Remember the Name",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "24-5",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Leon",
+				"sobrenome": "Edwards",
+				"apelido": "Rocky",
+				"pais": "ENG",
+				"nascimento": 1991,
+				"cartel": "22-6",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Kamaru",
+				"sobrenome": "Usman",
+				"apelido": "The Nigerian Nightmare",
+				"pais": "NGA",
+				"nascimento": 1987,
+				"cartel": "20-5",
+				"estilo": "wrestling",
+				"academia": "Kill Cliff FC"
+			},
+			{
+				"nome": "Joaquin",
+				"sobrenome": "Buckley",
+				"apelido": "New Mansa",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "21-7",
+				"estilo": "kickboxing",
+				"academia": "Kill Cliff FC"
+			},
+			{
+				"nome": "Yaroslav",
+				"sobrenome": "Amosov",
+				"pais": "UKR",
+				"nascimento": 1993,
+				"cartel": "28-1",
+				"estilo": "combat_sambo"
+			},
+			{
+				"nome": "Uroš",
+				"sobrenome": "Medić",
+				"apelido": "The Doctor",
+				"pais": "SRB",
+				"nascimento": 1993,
+				"cartel": "12-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Mike",
+				"sobrenome": "Malott",
+				"apelido": "Proper",
+				"pais": "CAN",
+				"nascimento": 1991,
+				"cartel": "13-2-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Rodriguez",
+				"apelido": "D-Rod",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "19-4",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Neil",
+				"sobrenome": "Magny",
+				"apelido": "The Haitian Sensation",
+				"pais": "USA",
+				"nascimento": 1987,
+				"cartel": "30-14",
+				"estilo": "mma"
+			}
+		],
+		"M70": [
+			{
+				"nome": "Justin",
+				"sobrenome": "Gaethje",
+				"apelido": "The Highlight",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "26-5",
+				"estilo": "folkstyle"
+			},
+			{
+				"nome": "Ilia",
+				"sobrenome": "Topuria",
+				"apelido": "El Matador",
+				"pais": "GEO",
+				"nascimento": 1997,
+				"cartel": "17-0",
+				"estilo": "mma",
+				"academia": "Climent Club"
+			},
+			{
+				"nome": "Arman",
+				"sobrenome": "Tsarukyan",
+				"apelido": "Ahalkalakets",
+				"pais": "ARM",
+				"nascimento": 1996,
+				"cartel": "23-3",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Charles",
+				"sobrenome": "Oliveira",
+				"apelido": "do Bronx",
+				"pais": "BRA",
+				"nascimento": 1989,
+				"cartel": "35-11",
+				"estilo": "bjj",
+				"academia": "Chute Boxe Diego Lima"
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Holloway",
+				"apelido": "Blessed",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "27-8",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Paddy",
+				"sobrenome": "Pimblett",
+				"apelido": "The Baddy",
+				"pais": "ENG",
+				"nascimento": 1995,
+				"cartel": "23-3",
+				"estilo": "bjj",
+				"academia": "Next Generation MMA"
+			},
+			{
+				"nome": "Benoît",
+				"sobrenome": "Saint Denis",
+				"apelido": "God of War",
+				"pais": "FRA",
+				"nascimento": 1996,
+				"cartel": "15-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Maurício",
+				"sobrenome": "Ruffy",
+				"pais": "BRA",
+				"nascimento": 1996,
+				"cartel": "13-1",
+				"estilo": "kickboxing",
+				"academia": "Fighting Nerds"
+			},
+			{
+				"nome": "Quillan",
+				"sobrenome": "Salkilld",
+				"pais": "AUS",
+				"nascimento": 2000,
+				"cartel": "10-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Salahdine",
+				"sobrenome": "Parnasse",
+				"pais": "FRA",
+				"nascimento": 1997,
+				"cartel": "22-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Rafael",
+				"sobrenome": "Fiziev",
+				"apelido": "Ataman",
+				"pais": "AZE",
+				"nascimento": 1993,
+				"cartel": "13-4",
+				"estilo": "muay_thai"
+			},
+			{
+				"nome": "Renato",
+				"sobrenome": "Moicano",
+				"apelido": "Money",
+				"pais": "BRA",
+				"nascimento": 1989,
+				"cartel": "20-6-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Gamrot",
+				"apelido": "Gamer",
+				"pais": "POL",
+				"nascimento": 1990,
+				"cartel": "25-3",
+				"estilo": "wrestling",
+				"academia": "American Top Team"
+			},
+			{
+				"nome": "Dan",
+				"sobrenome": "Hooker",
+				"apelido": "The Hangman",
+				"pais": "NZL",
+				"nascimento": 1990,
+				"cartel": "24-12",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing"
+			},
+			{
+				"nome": "Tom",
+				"sobrenome": "Nolan",
+				"pais": "AUS",
+				"nascimento": 2000,
+				"cartel": "10-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Beneil",
+				"sobrenome": "Dariush",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "22-7-1",
+				"estilo": "bjj",
+				"academia": "Kings MMA"
+			}
+		],
+		"M66": [
+			{
+				"nome": "Alexander",
+				"sobrenome": "Volkanovski",
+				"apelido": "The Great",
+				"pais": "AUS",
+				"nascimento": 1988,
+				"cartel": "27-4",
+				"estilo": "mma",
+				"academia": "Freestyle Fighting Gym"
+			},
+			{
+				"nome": "Movsar",
+				"sobrenome": "Evloev",
+				"pais": "RUS",
+				"nascimento": 1994,
+				"cartel": "19-0",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Diego",
+				"sobrenome": "Lopes",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "27-7",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Lerone",
+				"sobrenome": "Murphy",
+				"apelido": "The Miracle",
+				"pais": "ENG",
+				"nascimento": 1991,
+				"cartel": "17-0-1",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Aljamain",
+				"sobrenome": "Sterling",
+				"apelido": "Funk Master",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "25-5",
+				"estilo": "wrestling",
+				"academia": "Serra-Longo Fight Team"
+			},
+			{
+				"nome": "Jean",
+				"sobrenome": "Silva",
+				"apelido": "Lord",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "16-3",
+				"estilo": "muay_thai",
+				"academia": "Fighting Nerds"
+			},
+			{
+				"nome": "Yair",
+				"sobrenome": "Rodríguez",
+				"apelido": "El Pantera",
+				"pais": "MEX",
+				"nascimento": 1992,
+				"cartel": "20-5",
+				"estilo": "taekwondo"
+			},
+			{
+				"nome": "Arnold",
+				"sobrenome": "Allen",
+				"apelido": "Almighty",
+				"pais": "ENG",
+				"nascimento": 1994,
+				"cartel": "20-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Youssef",
+				"sobrenome": "Zalal",
+				"apelido": "The Moroccan Devil",
+				"pais": "MAR",
+				"nascimento": 1996,
+				"cartel": "18-5-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Vallejos",
+				"pais": "ARG",
+				"nascimento": 2001,
+				"cartel": "17-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Steve",
+				"sobrenome": "Garcia",
+				"apelido": "Mean Machine",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-5",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Brian",
+				"sobrenome": "Ortega",
+				"apelido": "T-City",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "16-4",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "Pico",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "14-4",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Melquizael",
+				"sobrenome": "Costa",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "25-7",
+				"estilo": "mma"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Onama",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "14-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Patrício",
+				"sobrenome": "Pitbull",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "36-7",
+				"estilo": "mma"
+			}
+		],
+		"M61": [
+			{
+				"nome": "Petr",
+				"sobrenome": "Yan",
+				"apelido": "No Mercy",
+				"pais": "RUS",
+				"nascimento": 1993,
+				"cartel": "20-5",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Merab",
+				"sobrenome": "Dvalishvili",
+				"apelido": "The Machine",
+				"pais": "GEO",
+				"nascimento": 1991,
+				"cartel": "21-5",
+				"estilo": "wrestling",
+				"academia": "Serra-Longo Fight Team"
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "O'Malley",
+				"apelido": "Suga",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "18-3",
+				"estilo": "kickboxing",
+				"academia": "MMA Lab"
+			},
+			{
+				"nome": "Song",
+				"sobrenome": "Yadong",
+				"apelido": "Kung Fu Kid",
+				"pais": "CHN",
+				"nascimento": 1997,
+				"cartel": "22-8-1",
+				"estilo": "sanda",
+				"academia": "Team Alpha Male"
+			},
+			{
+				"nome": "Umar",
+				"sobrenome": "Nurmagomedov",
+				"pais": "RUS",
+				"nascimento": 1996,
+				"cartel": "19-1",
+				"estilo": "combat_sambo",
+				"academia": "Eagles MMA"
+			},
+			{
+				"nome": "Mario",
+				"sobrenome": "Bautista",
+				"pais": "USA",
+				"nascimento": 1993,
+				"cartel": "16-2",
+				"estilo": "mma",
+				"academia": "MMA Lab"
+			},
+			{
+				"nome": "Cory",
+				"sobrenome": "Sandhagen",
+				"apelido": "Sandman",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-6",
+				"estilo": "mma",
+				"academia": "Elevation Fight Team"
+			},
+			{
+				"nome": "Aiemann",
+				"sobrenome": "Zahabi",
+				"pais": "CAN",
+				"nascimento": 1987,
+				"cartel": "13-2",
+				"estilo": "boxe",
+				"academia": "Tristar Gym"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Martínez",
+				"pais": "MEX",
+				"nascimento": 1998,
+				"cartel": "13-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Deiveson",
+				"sobrenome": "Figueiredo",
+				"apelido": "Deus da Guerra",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "25-5-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Marlon",
+				"sobrenome": "Vera",
+				"apelido": "Chito",
+				"pais": "ECU",
+				"nascimento": 1992,
+				"cartel": "23-11-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Payton",
+				"sobrenome": "Talbott",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "11-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Raul",
+				"sobrenome": "Rosas Jr.",
+				"apelido": "El Niño Problema",
+				"pais": "MEX",
+				"nascimento": 2004,
+				"cartel": "11-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Raoni",
+				"sobrenome": "Barcelos",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "20-5",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Farid",
+				"sobrenome": "Basharat",
+				"pais": "ENG",
+				"nascimento": 1997,
+				"cartel": "14-0",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Marcus",
+				"sobrenome": "McGhee",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "10-1",
+				"estilo": "mma"
+			}
+		],
+		"M57": [
+			{
+				"nome": "Joshua",
+				"sobrenome": "Van",
+				"apelido": "The Fearless",
+				"pais": "USA",
+				"nascimento": 2001,
+				"cartel": "16-2",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Manel",
+				"sobrenome": "Kape",
+				"apelido": "Starboy",
+				"pais": "POR",
+				"nascimento": 1993,
+				"cartel": "21-6",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Alexandre",
+				"sobrenome": "Pantoja",
+				"apelido": "The Cannibal",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "30-6",
+				"estilo": "bjj",
+				"academia": "American Top Team"
+			},
+			{
+				"nome": "Brandon",
+				"sobrenome": "Royval",
+				"apelido": "Raw Dawg",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "17-8",
+				"estilo": "bjj",
+				"academia": "Factory X"
+			},
+			{
+				"nome": "Tatsuro",
+				"sobrenome": "Taira",
+				"pais": "JPN",
+				"nascimento": 2000,
+				"cartel": "17-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Lone'er",
+				"sobrenome": "Kavanagh",
+				"pais": "ENG",
+				"nascimento": 1999,
+				"cartel": "10-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Kyoji",
+				"sobrenome": "Horiguchi",
+				"pais": "JPN",
+				"nascimento": 1990,
+				"cartel": "33-5",
+				"estilo": "karate"
+			},
+			{
+				"nome": "Amir",
+				"sobrenome": "Albazi",
+				"apelido": "The Prince",
+				"pais": "SWE",
+				"nascimento": 1993,
+				"cartel": "17-2",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Asu",
+				"sobrenome": "Almabayev",
+				"apelido": "Zulfikar",
+				"pais": "KAZ",
+				"nascimento": 1994,
+				"cartel": "22-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Brandon",
+				"sobrenome": "Moreno",
+				"apelido": "The Assassin Baby",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "23-8-2",
+				"estilo": "bjj",
+				"academia": "Entram Gym"
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Temirov",
+				"pais": "UZB",
+				"nascimento": 1996,
+				"cartel": "19-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Su",
+				"sobrenome": "Mudaerji",
+				"apelido": "The Tibetan Eagle",
+				"pais": "CHN",
+				"nascimento": 1996,
+				"cartel": "18-6",
+				"estilo": "sanda"
+			},
+			{
+				"nome": "Mitch",
+				"sobrenome": "Raposo",
+				"pais": "USA",
+				"nascimento": 2002,
+				"cartel": "10-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Imanol",
+				"sobrenome": "Rodriguez",
+				"pais": "MEX",
+				"nascimento": 1997,
+				"cartel": "9-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jafel",
+				"sobrenome": "Filho",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "18-4",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Rei",
+				"sobrenome": "Tsuruya",
+				"pais": "JPN",
+				"nascimento": 2002,
+				"cartel": "11-1",
+				"estilo": "mma"
+			}
+		],
+		"F52": [
+			{
+				"nome": "Mackenzie",
+				"sobrenome": "Dern",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "16-5",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Weili",
+				"sobrenome": "Zhang",
+				"apelido": "Magnum",
+				"pais": "CHN",
+				"nascimento": 1990,
+				"cartel": "26-4",
+				"estilo": "sanda"
+			},
+			{
+				"nome": "Virna",
+				"sobrenome": "Jandiroba",
+				"apelido": "Carcará",
+				"pais": "BRA",
+				"nascimento": 1988,
+				"cartel": "22-3",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Tatiana",
+				"sobrenome": "Suarez",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "11-1",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Denise",
+				"sobrenome": "Gomes",
+				"pais": "BRA",
+				"nascimento": 1999,
+				"cartel": "11-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Gillian",
+				"sobrenome": "Robertson",
+				"apelido": "The Savage",
+				"pais": "CAN",
+				"nascimento": 1995,
+				"cartel": "16-8",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Xiaonan",
+				"sobrenome": "Yan",
+				"apelido": "Fury",
+				"pais": "CHN",
+				"nascimento": 1989,
+				"cartel": "19-5",
+				"estilo": "sanda"
+			},
+			{
+				"nome": "Fatima",
+				"sobrenome": "Kline",
+				"pais": "USA",
+				"nascimento": 2001,
+				"cartel": "9-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Loopy",
+				"sobrenome": "Godinez",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "14-4",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Alexia",
+				"sobrenome": "Thainara",
+				"pais": "BRA",
+				"nascimento": 2000,
+				"cartel": "13-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jéssica",
+				"sobrenome": "Andrade",
+				"apelido": "Bate Estaca",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "26-14",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Tabatha",
+				"sobrenome": "Ricci",
+				"apelido": "Baby Shark",
+				"pais": "BRA",
+				"nascimento": 1995,
+				"cartel": "12-3",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Lemos",
+				"apelido": "Amandinha",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "15-4-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Ribas",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "13-6",
+				"estilo": "judo"
+			},
+			{
+				"nome": "Angela",
+				"sobrenome": "Hill",
+				"apelido": "Overkill",
+				"pais": "USA",
+				"nascimento": 1985,
+				"cartel": "17-15",
+				"estilo": "muay_thai"
+			},
+			{
+				"nome": "Mizuki",
+				"sobrenome": "Inoue",
+				"pais": "JPN",
+				"nascimento": 1994,
+				"cartel": "18-6",
+				"estilo": "karate"
+			}
+		],
+		"F57": [
+			{
+				"nome": "Valentina",
+				"sobrenome": "Shevchenko",
+				"apelido": "Bullet",
+				"pais": "KGZ",
+				"nascimento": 1988,
+				"cartel": "25-4-1",
+				"estilo": "muay_thai"
+			},
+			{
+				"nome": "Natália",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "19-5-1",
+				"estilo": "karate"
+			},
+			{
+				"nome": "Alexa",
+				"sobrenome": "Grasso",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "16-5-1",
+				"estilo": "boxe",
+				"academia": "Lobo Gym"
+			},
+			{
+				"nome": "Manon",
+				"sobrenome": "Fiorot",
+				"apelido": "The Beast",
+				"pais": "FRA",
+				"nascimento": 1990,
+				"cartel": "13-2",
+				"estilo": "karate"
+			},
+			{
+				"nome": "Erin",
+				"sobrenome": "Blanchfield",
+				"apelido": "Cold Blooded",
+				"pais": "USA",
+				"nascimento": 1999,
+				"cartel": "13-2",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Rose",
+				"sobrenome": "Namajunas",
+				"apelido": "Thug",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "14-7",
+				"estilo": "karate"
+			},
+			{
+				"nome": "Maycee",
+				"sobrenome": "Barber",
+				"apelido": "The Future",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "14-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jasmine",
+				"sobrenome": "Jasudavicius",
+				"pais": "CAN",
+				"nascimento": 1989,
+				"cartel": "14-3",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Cong",
+				"sobrenome": "Wang",
+				"apelido": "Sweet Fist",
+				"pais": "CHN",
+				"nascimento": 1992,
+				"cartel": "7-1",
+				"estilo": "sanda"
+			},
+			{
+				"nome": "Tracy",
+				"sobrenome": "Cortez",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "12-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Miranda",
+				"sobrenome": "Maverick",
+				"pais": "USA",
+				"nascimento": 1997,
+				"cartel": "16-5",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Karine",
+				"sobrenome": "Silva",
+				"apelido": "Killer",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "19-5",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Casey",
+				"sobrenome": "O'Neill",
+				"apelido": "King",
+				"pais": "AUS",
+				"nascimento": 1997,
+				"cartel": "11-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Eduarda",
+				"sobrenome": "Moura",
+				"pais": "BRA",
+				"nascimento": 1998,
+				"cartel": "12-0",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Gabriella",
+				"sobrenome": "Fernandes",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "15-4",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Regina",
+				"sobrenome": "Tarin",
+				"pais": "MEX",
+				"nascimento": 1996,
+				"cartel": "10-1",
+				"estilo": "mma"
+			}
+		],
+		"F61": [
+			{
+				"nome": "Kayla",
+				"sobrenome": "Harrison",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "19-1",
+				"estilo": "judo",
+				"academia": "American Top Team"
+			},
+			{
+				"nome": "Julianna",
+				"sobrenome": "Peña",
+				"apelido": "The Venezuelan Vixen",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "12-6",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Raquel",
+				"sobrenome": "Pennington",
+				"apelido": "Rocky",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "16-10",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Joselyne",
+				"sobrenome": "Edwards",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "15-5",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Norma",
+				"sobrenome": "Dumont",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "13-2",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Ailín",
+				"sobrenome": "Pérez",
+				"pais": "ARG",
+				"nascimento": 1995,
+				"cartel": "13-2",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Yana",
+				"sobrenome": "Santos",
+				"pais": "RUS",
+				"nascimento": 1990,
+				"cartel": "17-7",
+				"estilo": "kickboxing"
+			},
+			{
+				"nome": "Luana",
+				"sobrenome": "Santos",
+				"pais": "BRA",
+				"nascimento": 2000,
+				"cartel": "9-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Macy",
+				"sobrenome": "Chiasson",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "11-4",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Jacqueline",
+				"sobrenome": "Cavalcanti",
+				"pais": "POR",
+				"nascimento": 1996,
+				"cartel": "9-1",
+				"estilo": "boxe"
+			},
+			{
+				"nome": "Karol",
+				"sobrenome": "Rosa",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "18-7",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Beatriz",
+				"sobrenome": "Mesquita",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "3-1",
+				"estilo": "bjj"
+			},
+			{
+				"nome": "Michelle",
+				"sobrenome": "Montague",
+				"pais": "NZL",
+				"nascimento": 1991,
+				"cartel": "8-1",
+				"estilo": "mma"
+			},
+			{
+				"nome": "Nora",
+				"sobrenome": "Cornolle",
+				"pais": "FRA",
+				"nascimento": 1989,
+				"cartel": "9-2",
+				"estilo": "muay_thai"
+			},
+			{
+				"nome": "Miesha",
+				"sobrenome": "Tate",
+				"apelido": "Cupcake",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "20-10",
+				"estilo": "wrestling"
+			},
+			{
+				"nome": "Melissa",
+				"sobrenome": "Croden",
+				"pais": "CAN",
+				"nascimento": 1997,
+				"cartel": "9-1",
+				"estilo": "mma"
+			}
+		]
+	}
+}
