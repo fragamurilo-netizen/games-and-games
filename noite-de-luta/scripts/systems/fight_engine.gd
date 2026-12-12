@@ -10,6 +10,16 @@ const ROUND_S := 300.0
 
 ## Golpes: precisão-base, força, atributo técnico, alvo padrão e custo de fôlego.
 const STRIKES := {
+	"jab_plexo": {"acc": 0.52, "pow": 0.37, "skill": "maos", "zone": "body", "cost": 0.0026},
+	"direto_recuo": {"acc": 0.36, "pow": 0.79, "skill": "maos", "zone": "head", "cost": 0.0032},
+	"gancho_costela": {"acc": 0.43, "pow": 0.77, "skill": "maos", "zone": "body", "cost": 0.0035},
+	"uppercut_corpo": {"acc": 0.46, "pow": 0.68, "skill": "maos", "zone": "body", "cost": 0.0032},
+	"cruzado_pivo": {"acc": 0.34, "pow": 0.87, "skill": "maos", "zone": "head", "cost": 0.0037},
+	"chute_diagonal": {"acc": 0.48, "pow": 0.86, "skill": "chutes", "zone": "body", "cost": 0.0049},
+	"chute_curto": {"acc": 0.63, "pow": 0.45, "skill": "chutes", "zone": "legs", "cost": 0.0035},
+	"chute_escora": {"acc": 0.48, "pow": 0.54, "skill": "chutes", "zone": "body", "cost": 0.0041},
+	"joelhada_curta": {"acc": 0.54, "pow": 0.65, "skill": "clinch", "zone": "body", "cost": 0.0032},
+	"cotovelada_horizontal": {"acc": 0.37, "pow": 0.96, "skill": "clinch", "zone": "head", "cost": 0.0039},
 	"jab_passo": {"acc": 0.47, "pow": 0.44, "skill": "maos", "zone": "head", "cost": 0.0027},
 	"jab_ascendente": {"acc": 0.43, "pow": 0.46, "skill": "maos", "zone": "head", "cost": 0.0026},
 	"direto_corpo": {"acc": 0.49, "pow": 0.72, "skill": "maos", "zone": "body", "cost": 0.0031},
@@ -83,26 +93,29 @@ const STRIKES := {
 }
 const SPINNING := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 ## Chutes que dá para segurar (o chute baixo e o oblíquo não).
-const CATCHABLE := ["chute_frontal_tras", "chute_alto_frente",
+const CATCHABLE := ["chute_diagonal", "chute_escora", "chute_frontal_tras", "chute_alto_frente",
 	"chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio", "chute_rodado", "chute_lateral", "chute_troca", "chute_pergunta"]
 ## Golpes de cotovelo (proibidos onde a regra não deixa).
-const ELBOWS := ["cotovelada_diagonal", "cotovelada_curta",
+const ELBOWS := ["cotovelada_horizontal", "cotovelada_diagonal", "cotovelada_curta",
 	"cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente"]
 ## Peso de cada golpe por distância (0 longa, 1 média, 2 curta).
 ## 1.52.0: mais perto do MMA de verdade (o jab é o golpe mais usado, o chute baixo e o chute na
 ## panturrilha aparecem bem mais; o gancho é de meia e curta distância). Ver tools/fight_pace_probe.gd.
 const POOL := [
-	{"jab_passo": 0.64, "jab_ascendente": 0.12, "direto_corpo": 0.23, "chute_baixo_frente": 0.35, "chute_frontal_tras": 0.24, "chute_alto_frente": 0.12, "chute_lateral_perna": 0.13, "chute_crescente": 0.035,
+	{"jab_plexo": 0.33, "direto_recuo": 0.16, "chute_diagonal": 0.18, "chute_curto": 0.09, "chute_escora": 0.23,
+		"jab_passo": 0.64, "jab_ascendente": 0.12, "direto_corpo": 0.23, "chute_baixo_frente": 0.35, "chute_frontal_tras": 0.24, "chute_alto_frente": 0.12, "chute_lateral_perna": 0.13, "chute_crescente": 0.035,
 		"jab": 4.4, "direto": 1.6, "chute_baixo": 2.1, "chute_corpo": 1.25, "chute_alto": 0.45, "chute_frontal": 0.9,
 		"chute_panturrilha": 1.0, "chute_obliquo": 0.25, "chute_giratorio": 0.1, "chute_rodado": 0.04, "superman": 0.05,
 		"chute_lateral": 0.12, "chute_machado": 0.03, "chute_troca": 0.35, "chute_frontal_rosto": 0.03,
 		"chute_pergunta": 0.05, "chute_interno": 0.4, "chute_meia_lua": 0.02, "chute_voador": 0.012, "chute_gancho": 0.03, "palmada": 0.02},
-	{"jab_passo": 0.27, "jab_ascendente": 0.23, "direto_corpo": 0.31, "gancho_figado": 0.19, "uppercut_frente": 0.13, "cruzado_saida": 0.18, "chute_baixo_frente": 0.26, "chute_frontal_tras": 0.08, "chute_alto_frente": 0.09, "chute_lateral_perna": 0.04, "chute_crescente": 0.045,
+	{"jab_plexo": 0.2, "direto_recuo": 0.25, "gancho_costela": 0.16, "uppercut_corpo": 0.11, "cruzado_pivo": 0.18, "chute_diagonal": 0.19, "chute_curto": 0.3, "chute_escora": 0.09,
+		"jab_passo": 0.27, "jab_ascendente": 0.23, "direto_corpo": 0.31, "gancho_figado": 0.19, "uppercut_frente": 0.13, "cruzado_saida": 0.18, "chute_baixo_frente": 0.26, "chute_frontal_tras": 0.08, "chute_alto_frente": 0.09, "chute_lateral_perna": 0.04, "chute_crescente": 0.045,
 		"jab": 3.1, "direto": 2.0, "gancho": 1.5, "uppercut": 0.45, "overhand": 0.6, "chute_baixo": 1.35, "chute_corpo": 0.8, "chute_alto": 0.25,
 		"chute_panturrilha": 0.85, "chute_obliquo": 0.1, "chute_giratorio": 0.06, "chute_rodado": 0.04, "backfist": 0.05, "superman": 0.05, "joelhada_voadora": 0.04,
 		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.7, "chute_troca": 0.3,
 		"chute_pergunta": 0.04, "chute_interno": 0.32, "chute_meia_lua": 0.02, "chute_voador": 0.01, "chute_gancho": 0.025, "palmada": 0.04},
-	{"jab_ascendente": 0.08, "gancho_figado": 0.29, "uppercut_frente": 0.26, "cruzado_saida": 0.14, "soco_curto": 0.38, "cotovelada_diagonal": 0.13, "cotovelada_curta": 0.15, "joelhada_curva": 0.19, "joelhada_frente": 0.21,
+	{"gancho_costela": 0.24, "uppercut_corpo": 0.21, "cruzado_pivo": 0.11, "chute_curto": 0.13, "joelhada_curta": 0.19, "cotovelada_horizontal": 0.16,
+		"jab_ascendente": 0.08, "gancho_figado": 0.29, "uppercut_frente": 0.26, "cruzado_saida": 0.14, "soco_curto": 0.38, "cotovelada_diagonal": 0.13, "cotovelada_curta": 0.15, "joelhada_curva": 0.19, "joelhada_frente": 0.21,
 		"gancho": 2.1, "uppercut": 1.5, "direto": 1.0, "jab": 0.9, "joelhada": 0.9, "cotovelada": 0.4, "cotovelada_giratoria": 0.05, "gancho_tras": 1.1,
 		"cotovelada_ascendente": 0.3, "joelhada_coxa": 0.2, "cotovelada_descendente": 0.16, "palmada": 0.05},
 ]
@@ -111,6 +124,16 @@ const POOL := [
 ## chute baixo (a escola holandesa) e o chute raramente é seguido de mais nada. O que não está na
 ## lista ainda pode sair, com peso baixo.
 const FOLLOW := {
+	"jab_plexo": {"direto": 2.1, "chute_alto": 1.8},
+	"direto_recuo": {"jab_passo": 2.4},
+	"gancho_costela": {"uppercut_frente": 2.6, "jab": 1.5},
+	"uppercut_corpo": {"gancho_tras": 2.3},
+	"cruzado_pivo": {"direto_recuo": 2.6},
+	"chute_diagonal": {"jab": 1.7},
+	"chute_curto": {"direto": 1.8},
+	"chute_escora": {"jab_plexo": 2.3},
+	"joelhada_curta": {"cotovelada_horizontal": 2.1},
+	"cotovelada_horizontal": {"joelhada_curta": 2.1},
 	"jab_passo": {"direto": 2.2, "gancho_figado": 1.3},
 	"jab_ascendente": {"direto_corpo": 2.2, "direto": 1.3},
 	"direto_corpo": {"cruzado_saida": 2.2, "gancho": 1.3},
@@ -212,6 +235,11 @@ var s: Array = [] # estado de cada lado
 var pos := "solto" # solto | clinch | chao
 var dist := 1
 var cage := false
+## Vantagem construída em contato, entre -1 (perde a base) e 1 (estabilizado).
+var tie_edge := 0.0
+var pin_edge := 0.0
+var _pin_owner := -1
+var _pin_position := ""
 var tie_owner := -1 # Quem ganhou a pegada conserva o controle até a inversão ou saída.
 var top := -1
 var gpos := ""
@@ -384,6 +412,10 @@ func run_round() -> Array:
 func begin_round() -> Array:
 	round_no += 1
 	tie_owner = -1
+	tie_edge = 0.0
+	pin_edge = 0.0
+	_pin_owner = -1
+	_pin_position = ""
 	t = 0.0
 	pos = "solto"
 	top = -1
@@ -432,6 +464,9 @@ func step_round() -> bool:
 			if st["trend"].size() <= block:
 				st["trend"].append(FightDamage.index_of(st["bleed"]))
 		_drain(dt)
+		if pos != "chao":
+			_pin_owner = -1
+			pin_edge = 0.0
 		match pos:
 			"solto":
 				_tick_standing(dt)
@@ -1370,6 +1405,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0) -> void:
 	var p := 0.36 + (off - dfn) / 150.0 + float(s[o]["legs"]) * 0.1 + float(s[o]["rock"]) * 0.3
 	p += (float(s[i]["st"]) - float(s[o]["st"])) * 0.15
 	if from_clinch:
+		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
 	if depth > 0:
 		p += 0.04
@@ -1494,11 +1530,16 @@ func _enter_clinch(i: int) -> void:
 	pos = "clinch"
 	dist = 2
 	tie_owner = i
+	tie_edge = 0.0
 
 
 func _grip(i: int) -> String:
 	if cage:
 		return "grade"
+	if tie_edge < -0.28:
+		return "braco"
+	if tie_edge > 0.36 and _skill(i, "emenda") > _at(i, "clinch"):
+		return "cintura"
 	if _tr(i, "plum") >= 0.6:
 		return "nuca"
 	if _tr(i, "throws") >= 0.5 or _tr(i, "ride") >= 0.5:
@@ -1514,12 +1555,19 @@ func _tick_clinch(dt: float) -> void:
 	if tie_owner < 0:
 		tie_owner = 0 if c[0] >= c[1] else 1
 	var dom := tie_owner
-	var contest := 0.23 + (float(c[1 - dom]) - float(c[dom])) / 115.0
+	# Quem perde os apoios precisa recuperar a posição dos braços antes de
+	# atacar. Fadiga e pressão na grade contam no trecho seguinte.
+	var leverage := (float(c[dom]) - float(c[1 - dom])) / 42.0
+	leverage += (float(s[dom].st) - float(s[1 - dom].st)) * 0.55
+	leverage += (0.22 if cage else 0.0) + 0.12 * _tr(dom, "throws")
+	tie_edge = lerpf(tie_edge, clampf(leverage, -1.0, 1.0), minf(dt / 12.0, 1.0))
+	var contest := 0.23 + (float(c[1 - dom]) - float(c[dom])) / 115.0 - 0.12 * tie_edge
 	if cage:
 		contest -= 0.07 * _tr(dom, "cage")
 	if rng.randf() < clampf(contest, 0.06, 0.65):
 		dom = 1 - dom
 		tie_owner = dom
+		tie_edge = -0.35 * tie_edge
 		_spend(dom, 0.005)
 		if cage:
 			space = -space
@@ -1547,7 +1595,7 @@ func _tick_clinch(dt: float) -> void:
 		if int(plans[i]["distancia"]) < 2 and int(plans[i]["jogo"]) < 2:
 			var pb := 0.24 + (_at(i, "movimentacao") + _at(i, "forca") - _at(1 - i, "clinch") - _at(1 - i, "forca")) / 220.0
 			if i != dom:
-				pb *= 0.70 if grip in ["grade", "cintura"] else 0.88
+				pb *= (0.70 if grip in ["grade", "cintura"] else 0.88) * (1.0 - 0.36 * tie_edge)
 			if rng.randf() < pb:
 				pos = "solto"
 				dist = 1
@@ -1558,19 +1606,23 @@ func _tick_clinch(dt: float) -> void:
 	# Queda do clinch
 	for i in 2:
 		var intent: float = [0.02, 0.16, 0.36][int(plans[i]["jogo"])] * (0.5 + _at(i, "queda") / 100.0)
+		if i == dom:
+			intent *= (1.0 + 0.42 * tie_edge) * (1.32 if grip == "cintura" else 1.0)
 		intent *= 1.0 + 0.5 * _tr(i, "throws") + 0.3 * _tr(i, "cage")
 		if rng.randf() < intent * (1.3 if i == dom else 0.7):
 			_takedown(i, true)
 			return
 	# Golpes curtos
-	var att := dom if rng.randf() < 0.7 else 1 - dom
+	var att := dom if rng.randf() < 0.7 + tie_edge * 0.16 else 1 - dom
 	var n := rng.randi_range(1, 3)
 	for k in n:
 		var dirty := 1.0 + _tr(att, "dirty")
 		var elb := 0.6 * (1.0 + _tr(att, "elbows") + 0.5 * _tr(att, "plum")) if bool(rules.get("elbows", true)) else 0.0
 		var knees := (1.0 + _tr(att, "plum")) * (1.35 if grip == "nuca" and dom == att else 0.85)
 		dirty *= 1.28 if grip in ["grade", "braco"] else 0.9
-		var weights := {"joelhada": 1.12 * knees, "cotovelada": elb,
+		var weights := {"joelhada_curta": 0.34 * knees, "gancho_costela": 0.26 * dirty,
+			"uppercut_corpo": 0.18 * dirty, "cotovelada_horizontal": 0.38 * elb,
+			"joelhada": 0.94 * knees, "cotovelada": elb,
 			"joelhada_curva": 0.36 * knees, "joelhada_frente": 0.34 * knees,
 			"cotovelada_curta": elb * 0.44, "cotovelada_diagonal": elb * 0.29 if dom == att else 0.0,
 			"soco_curto": 0.62 * dirty, "uppercut_frente": 0.25 * dirty,
@@ -1627,7 +1679,21 @@ func _tick_ground(dt: float) -> void:
 	var rs: Array = round_stats.back()
 	rs[tp]["ctrl"] += dt
 	s[tp]["total"]["ctrl"] += dt
-	var p_top := 0.56 + (_skill(tp, "controle") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
+	# A primeira disputa depois da passagem é de estabilização. Quem
+	# abre a postura para bater cede espaço para a fuga ou a raspagem.
+	if _pin_owner != tp:
+		pin_edge = 0.0
+	elif _pin_position != gpos:
+		pin_edge *= 0.28
+	_pin_owner = tp
+	_pin_position = gpos
+	var balance := (_skill(tp, "controle") - _skill(bt, "levantar")) / 44.0
+	balance += (float(s[tp].st) - float(s[bt].st)) * 0.6
+	balance += 0.19 * (_tr(tp, "ride") - _tr(bt, "guard"))
+	balance += 0.26 if gpos in ["costas", "montada", "lateral"] else (-0.13 if cage else 0.0)
+	balance += 0.2 if int(plans[tp]["por_cima"]) == 2 else 0.0
+	pin_edge = lerpf(pin_edge, clampf(balance, -1.0, 1.0), minf(dt / 15.0, 1.0))
+	var p_top := 0.56 + 0.065 * pin_edge + (_skill(tp, "controle") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
 	if gpos in ["costas", "montada", "lateral"]:
 		p_top += 0.04 * _tr(tp, "ride")
 	elif gpos == "guarda":
@@ -1691,6 +1757,7 @@ func _tick_ground(dt: float) -> void:
 		var esc := 0.135 + (0.16 if gpos in ["guarda", "meia"] else 0.0) + (0.06 if cage else 0.0)
 		esc += clampf((_skill(bt, "levantar") - _skill(tp, "controle")) / 460.0, -0.07, 0.07)
 		esc *= clampf(0.52 + float(s[bt]["st"]) * 0.67, 0.45, 1.2)
+		esc -= 0.076 * pin_edge
 		esc += 0.06 * (_tr(bt, "scramble") - _tr(tp, "ride"))
 		if rng.randf() < clampf(esc, 0.015, 0.52):
 			if gpos not in ["meia", "guarda"]:
@@ -1710,6 +1777,8 @@ func _gnp(tp: int) -> void:
 	s[tp]["total"]["sig_att"] += 1
 	var pos_acc: float = {"guarda": -0.08, "meia": 0.0, "lateral": 0.08, "montada": 0.15, "costas": 0.12}.get(gpos, 0.0)
 	var acc := clampf(0.52 + (_skill(tp, "gnp") - _at(bt, "por_baixo")) / 150.0 + pos_acc + float(s[bt]["rock"]) * 0.2 + 0.04 * _tr(tp, "gnp"), 0.15, 0.9)
+	acc = clampf(acc + 0.085 * pin_edge, 0.15, 0.9)
+	pin_edge = maxf(-1.0, pin_edge - (0.145 if gpos in ["meia", "guarda"] else 0.065))
 	_spend(tp, 0.003)
 	# O golpe de cima: soco, martelo, cotovelada (onde a regra deixa) e joelhada no corpo de quem
 	# está nos cem quilos; a escola de quem bate muda a mistura.
@@ -1783,7 +1852,7 @@ func _gnp(tp: int) -> void:
 
 func _advance(tp: int) -> void:
 	var bt := 1 - tp
-	var p := 0.24 + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 150.0
+	var p := 0.24 + 0.13 * pin_edge + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 150.0
 	if rng.randf() >= p:
 		if narrate and commentary_rng.randf() < 0.25:
 			_log(bt, "info", "%s segura bem por baixo e não deixa %s passar." % [f[bt].short_name(), f[tp].short_name()])
@@ -1824,6 +1893,9 @@ func _get_up(bt: int) -> void:
 	var tp := 1 - bt
 	var pen: float = {"guarda": 0.05, "meia": 0.0, "lateral": -0.08, "montada": -0.13, "costas": -0.1}.get(gpos, 0.0)
 	var p := 0.33 + (_at(bt, "por_baixo") * 0.4 + _at(bt, "forca") * 0.3 + _at(bt, "velocidade") * 0.3 - _at(tp, "por_cima") * 0.7 - _at(tp, "forca") * 0.3) / 120.0 + pen
+	p -= 0.12 * pin_edge
+	if cage and not ring:
+		p += 0.07 * clampf(_skill(bt, "levantar") / 70.0, 0.5, 1.4)
 	p += 0.06 * _tr(bt, "scramble") - 0.05 * _tr(tp, "ride")
 	_spend(bt, 0.012)
 	if rng.randf() < clampf(p, 0.04, 0.75):
@@ -1856,7 +1928,7 @@ func _get_up(bt: int) -> void:
 func _sweep(bt: int) -> void:
 	var tp := 1 - bt
 	# Guarda de jiu-jitsu: a raspagem é a outra metade da ameaça de finalização.
-	var p := 0.17 + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
+	var p := 0.17 - 0.11 * pin_edge + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
 	_spend(bt, 0.01)
 	if rng.randf() < clampf(p, 0.03, 0.6):
 		top = bt
@@ -1937,6 +2009,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	# O atacante também precisa sustentar a pegada. Dois exaustos não equivalem
 	# a um atacante descansado finalizando um defensor sem fôlego.
 	var squeeze_fatigue := 1.0 - float(s[i]["st"])
+	bonus += pin_edge * (0.06 if i == top else -0.055)
 	var p_lock := clampf(0.23 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
@@ -2161,9 +2234,12 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])],
 		"rock": [float(s[0]["rock"]), float(s[1]["rock"])], "swell": [float(s[0]["swell"]), float(s[1]["swell"])]}
 	if pos == "clinch" and tie_owner >= 0:
+		b["tie"] = tie_edge
 		b["control"] = tie_owner
 		b["grip"] = _grip(tie_owner)
 		b["plum"] = b["grip"] == "nuca"
+	if pos == "chao":
+		b["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0
 	b["damage"] = damage_snapshot()
 	b.merge(data)
 	if type == "golpe" and _combo_i >= 0:
@@ -2192,6 +2268,16 @@ func _pick(arr: Array) -> String:
 
 
 const STRIKE_NAMES := {
+	"jab_plexo": "um jab no plexo",
+	"direto_recuo": "um direto recuando",
+	"gancho_costela": "um gancho de trás nas costelas",
+	"uppercut_corpo": "um uppercut no corpo",
+	"cruzado_pivo": "um cruzado no pivô",
+	"chute_diagonal": "um chute diagonal no corpo",
+	"chute_curto": "um chute curto na coxa",
+	"chute_escora": "um chute de escora",
+	"joelhada_curta": "uma joelhada curta na linha de cintura",
+	"cotovelada_horizontal": "uma cotovelada horizontal de trás",
 	"jab_passo": "um jab em avanço",
 	"jab_ascendente": "um jab ascendente",
 	"direto_corpo": "um direto na cintura",
@@ -2251,6 +2337,26 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 		t2 = "%s acerta %s %s %s." % [a, _strike_name(kind, true, att), where, b]
 		return ("No contragolpe: " + t2) if counter else t2
 	match kind:
+		"jab_plexo":
+			t2 = "%s acerta um jab no plexo em %s." % [a, b]
+		"direto_recuo":
+			t2 = "%s acerta um direto recuando em %s." % [a, b]
+		"gancho_costela":
+			t2 = "%s acerta um gancho de trás nas costelas em %s." % [a, b]
+		"uppercut_corpo":
+			t2 = "%s acerta um uppercut no corpo em %s." % [a, b]
+		"cruzado_pivo":
+			t2 = "%s acerta um cruzado no pivô em %s." % [a, b]
+		"chute_diagonal":
+			t2 = "%s acerta um chute diagonal no corpo em %s." % [a, b]
+		"chute_curto":
+			t2 = "%s acerta um chute curto na coxa em %s." % [a, b]
+		"chute_escora":
+			t2 = "%s acerta um chute de escora em %s." % [a, b]
+		"joelhada_curta":
+			t2 = "%s acerta uma joelhada curta na linha de cintura em %s." % [a, b]
+		"cotovelada_horizontal":
+			t2 = "%s acerta uma cotovelada horizontal de trás em %s." % [a, b]
 		"jab":
 			t2 = _pick(["%s encaixa o jab em %s.", "Jab firme de %s na cara de %s.", "%s pontua com o jab em %s."]) % [a, b]
 		"direto":

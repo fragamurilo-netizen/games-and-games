@@ -13,7 +13,8 @@ const OPTIONS := {
 	"er": FaceGen.EAR_TYPES, "lp": FaceGen.LIP_COLORS, "sd": FaceGen.SHADOW_COLORS,
 	"mk": FaceGen.MAKEUP_NAMES, "outfit": Wardrobe.NAMES, "kit_color": Wardrobe.COLORS,
 	"sh_d": Wardrobe.DESIGNS, "kit_cut": Wardrobe.CUTS, "sh_c": Wardrobe.SHORTS_COLORS,
-	"sh_t": Wardrobe.SHORTS_COLORS,
+	"sh_t": Wardrobe.SHORTS_COLORS, "sh_print": Wardrobe.PRINTS,
+	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
 const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1}
 

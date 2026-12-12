@@ -69,10 +69,11 @@ func _init(stage: FightStage2D) -> void:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
 		var r: Rig2D = st.rigs[i]
-		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt}
+		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
 		r.outfit = "walk"
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
+		r.trim = c["trim"]
 	_wipe_keep = st.wipe_text
 	st.wipe_text = ""
 
@@ -87,6 +88,7 @@ func finish() -> void:
 		r.outfit = String(keep["outfit"])
 		r.walk_top = int(keep["walk_top"])
 		r.shirt = keep["shirt"]
+		r.trim = keep["trim"]
 	st.wipe_text = _wipe_keep
 
 
@@ -105,6 +107,13 @@ func tick(dt: float) -> void:
 	var i := who()
 	var c: Dictionary = cast[i]
 	var lt := local_t()
+	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
+	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
+	var g: Dictionary = c["walker"]
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var drape: Rig2D = c["drape"]
+	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt)
+	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
 		if st._audible():
@@ -131,12 +140,13 @@ func _cast_of(i: int) -> Dictionary:
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
 	var ent := String(night["entrance"])
 	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
-	var team: Team = w.team(f.team_id) if w != null and f.team_id >= 0 else null
 	var rig: Rig2D = st.rigs[i]
-	var shirt: Color = team.color1 if team != null else rig.shorts.darkened(0.2)
-	var trim: Color = team.color2 if team != null else rig.corner
-	if absf(shirt.get_luminance() - trim.get_luminance()) < 0.12:
-		trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
+	var colors := Wardrobe.walk_colors(w, f, rig)
+	var shirt := colors[0]
+	var trim := colors[1]
+	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
+	if chosen > 0:
+		top = chosen
 	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
 	# Música: as calmas tocam a trilha da noite; o resto, a de entrada.
 	c["track"] = "noite" if String(night["genre"]) in ["instrumental", "gospel", "tambores", "canto de guerra", "música do Cáucaso"] else "entrada"
@@ -147,6 +157,11 @@ func _cast_of(i: int) -> Dictionary:
 	var walker := _gait(rig, sty, float(sty["f"]) * (0.94 + 0.12 * r.randf()), r.randf() * TAU, 1.0, 0.0, 0.0)
 	var v := float(walker["v"])
 	c["walker"] = walker
+	var drape := Rig2D.new()
+	drape.kit_cut = rig.kit_cut
+	drape.kit_fabric = rig.kit_fabric
+	drape.fem = rig.fem
+	c["drape"] = drape
 	var crew: Array = []
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
@@ -488,6 +503,10 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 		return {}
 	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt]
 	rig.pose = pose_at(ph, g["sty"], ent, lt)
+	if main:
+		var drape: Rig2D = cast[i]["drape"]
+		for key in Rig2D.SOFT:
+			rig.pose[key] = drape.pose.get(key, 0.0)
 	rig.px = 0.0
 	rig.dir = 1.0
 	rig.plant = false

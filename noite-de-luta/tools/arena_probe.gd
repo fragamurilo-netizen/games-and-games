@@ -1,0 +1,112 @@
+extends SceneTree
+## godot --headless --path . --script res://tools/arena_probe.gd
+var failures := 0
+
+
+func _check(ok: bool, msg: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(msg)
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var w := GameWorld.new()
+	w.rng.seed = 2027
+	var seen := {}
+	for i in 56:
+		var athlete := FighterGenerator.make(w, "M77", 70.0, 0, false, "BRA")
+		var before := w.rng.state
+		var kit := Wardrobe.fight_kit(w, athlete)
+		_check(kit == Wardrobe.fight_kit(w, athlete) and w.rng.state == before, "Roupa instável ou sorteio do mundo consumido")
+		seen[[kit.cut, kit.pattern, kit.fabric]] = true
+	_check(seen.size() >= 12, "Pouca variedade no elenco")
+	var scene := load("res://scripts/ui/fight2d/fight_stage_2d.gd") as GDScript
+	for div: String in ["M77", "F57"]:
+		var champ := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
+		var rival := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
+		champ.look.merge({"sh_print":5, "sh_fabric":2, "sh_title":1, "sh_walk":3, "kit_cut":1, "sh_c":3, "sh_t":9}, true)
+		rival.look["sh_c"] = 1
+		var original := Wardrobe.fight_kit(w, champ)
+		w.champions[div] = champ.id
+		var dressed := Wardrobe.fight_kit(w, champ)
+		_check(dressed.title and dressed.color != original.color and dressed.pattern == 5, "Conjunto de título")
+		var row := {}
+		RosterLook.write(row, champ)
+		var copy := Fighter.from_dict(champ.to_dict())
+		_check(Wardrobe.fight_kit(w, copy) == dressed, "Save do uniforme")
+		copy.look = {}
+		RosterLook.apply(row, copy)
+		_check(Wardrobe.fight_kit(w, copy) == dressed and copy.look.get("sh_walk") == 3, "Elenco com uniforme")
+		for side in 2:
+			var stage: Control = scene.new()
+			stage.setup(w, champ if side == 0 else rival, champ if side == 1 else rival)
+			var r: Rig2D = stage.rigs[side]
+			_check(r.kit_title and r.shorts == dressed.color and stage.rigs[1 - side].shorts != r.shorts, "Conflito de cores no corner %d" % side)
+			var walk_scene := load("res://scripts/ui/fight2d/walkout.gd") as GDScript
+			var walk: RefCounted = walk_scene.new(stage)
+			walk.order = [side, 1 - side]
+			for tick in 12:
+				walk.tick(1.0 / 30.0)
+			_check(r.walk_top == 3 and r.shirt == dressed.color, "Entrada do campeão")
+			_check(walk.cast[side].drape.pose.has("hem_nl"), "Roupa sem movimento na entrada")
+			walk.finish()
+			_check(r.outfit.is_empty() and r.trim == dressed.trim, "Troca de roupa após a entrada")
+			_fall(stage, side)
+			_flex(r, 30 if side == 0 else 60)
+			stage.free()
+		w.champions.erase(div)
+		_check(Wardrobe.fight_kit(w, champ) == original, "Uniforme original perdido")
+	print("Arena: %d combinações automáticas em 56 atletas, dois corners, duas divisões, 30 e 60 Hz, falhas=%d" % [seen.size(), failures])
+	quit(1 if failures else 0)
+
+
+func _fall(stage: Control, side: int) -> void:
+	stage.rigs[side].px = 0.0
+	stage._ko_kind = 3
+	stage._fall_begin(side)
+	var slow := float(stage._fall["end"])
+	stage._impact_momentum[side] = 1.6
+	stage._fall_begin(side)
+	var fast := float(stage._fall["end"])
+	_check(fast < slow and fast > 0.0, "Impulso não altera o tempo de queda")
+	stage._fall["land"] = fast
+	stage._fall["bounce"] = 0.13
+	var peak := 0.0
+	for i in 31:
+		stage._end_t = fast + float(i) / 60.0
+		var y := float(stage._fall_pose({}).y)
+		_check(y >= 0.0 and y <= 0.1301, "Colisão fora do limite da lona")
+		if i == 30:
+			_check(is_zero_approx(y), "Corpo não assentou")
+		peak = maxf(peak, y)
+	_check(peak > 0.12, "Repique do contato ausente")
+
+
+func _flex(r: Rig2D, rate: int) -> void:
+	var dt := 1.0 / float(rate)
+	r.pose = {}
+	r.secondary(dt)
+	var start := r.pose.duplicate()
+	r.pose.merge({"nl_h":72.0, "head":43.0, "torso":34.0}, true)
+	for i in int(rate / 8):
+		r.secondary(dt)
+	_check(absf(r.pose.tail_root - r.pose.tail_tip) > 0.01, "Inércia da ponta do cabelo")
+	_check(r.pose.hem_nl > r.pose.hem_fl and r.pose.hem_nl <= 0.14, "Barras das pernas independentes")
+	var mirrored := Rig2D.swap_sides(r.pose)
+	_check(mirrored.hem_fl == r.pose.hem_nl and mirrored.fold_fl == r.pose.fold_nl, "Barra no replay espelhado")
+	var replay := Rig2D.blend(start, r.pose, 0.5)
+	for key in Rig2D.SOFT:
+		_check(is_equal_approx(float(replay[key]), float(r.pose[key]) * 0.5), "Replay de " + key)
+	r.pose = {}
+	for i in rate * 2:
+		r.secondary(dt)
+	for key in Rig2D.SOFT:
+		_check(absf(float(r.pose[key])) < 0.001, "Mola sem repouso em " + key)
+	r.dir *= -1.0
+	r.px += 8.0
+	r.secondary(dt)
+	_check(is_zero_approx(r.pose.tail_tip), "Arrasto após o corte da câmera")

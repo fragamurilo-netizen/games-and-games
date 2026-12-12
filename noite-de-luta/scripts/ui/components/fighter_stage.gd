@@ -28,6 +28,7 @@ var entry := true
 ## Em fila (equipe), em vez de frente a frente.
 var row := false
 var _t := 0.0
+var _step_dt := 0.0
 var _phase: Array = []
 var _tall := 0.0
 var _solo_center := 0.0
@@ -76,7 +77,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += minf(delta, 0.1)
+	_step_dt = minf(delta, 0.1)
+	_t += _step_dt
 	_in = minf(1.0, _in + delta / 0.55)
 	queue_redraw()
 
@@ -138,6 +140,7 @@ func _draw() -> void:
 	for i in n:
 		var r: Rig2D = rigs[i]
 		r.pose = _pose(i, r)
+		r.secondary(_step_dt)
 		r.draw(self, float(xs[i]), ground, U)
 
 

@@ -85,7 +85,7 @@ static func draw_side_plate(ci: CanvasItem, c: Vector2, r: float, rot: float) ->
 	for p in _octo(r * 0.55, r * 0.62, 0.3):
 		inner.append(xf * p)
 	ci.draw_colored_polygon(inner, LEATHER)
-	ci.draw_circle(xf * Vector2.ZERO, r * 0.22, Color("#EDEFF2"))
+	jewel(ci, c, r * 0.26, Color("#D2D9E7"), GOLD)
 
 
 ## A placa central do cinturão, com raio `r` (meia altura), girada `rot`. `logo`: a marca gravada
@@ -123,7 +123,7 @@ static func draw_plate(ci: CanvasItem, c: Vector2, r: float, rot: float, logo: T
 			ci.draw_colored_polygon(PackedVector2Array([xf * (p + Vector2(-r * 0.05, -r * 0.025)), xf * (p + Vector2(r * 0.05, -r * 0.025)),
 				xf * (p + Vector2(r * 0.05, r * 0.025)), xf * (p + Vector2(-r * 0.05, r * 0.025))]), fc)
 		else:
-			ci.draw_circle(xf * p, maxf(0.7, r * 0.035), Color("#F1F3F6"))
+			jewel(ci, xf * p, maxf(0.7, r * 0.04), Color("#CEDCEE"), GOLD)
 	# Faixa dourada no meio, mais larga que o fundo, com a marca gravada.
 	var band_w := r * wk * 0.98
 	var band_h := r * 0.3
@@ -164,6 +164,31 @@ static func _gradient_poly(ci: CanvasItem, xf: Transform2D, pts: PackedVector2Ar
 		var t := clampf(p.y / maxf(0.001, r) * 0.5 + 0.5, 0.0, 1.0)
 		cols.append(hi.lerp(mid, smoothstep(0.0, 0.45, t)).lerp(lo, smoothstep(0.5, 1.0, t)))
 	ci.draw_polygon(out, cols)
+	bevel(ci, out, xf.origin, mid, 0.062)
+
+
+## Um chanfro por aresta, orientado pela luz no espaço da tela, inclusive no ombro inclinado.
+static func bevel(ci: CanvasItem, poly: PackedVector2Array, center: Vector2, metal: Color, width: float) -> void:
+	var key := Vector2(-0.42, -0.907)
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var n := (b - a).orthogonal().normalized()
+		var exposure := clampf(n.dot(key) * 0.5 + 0.5, 0.0, 1.0)
+		var shine := metal.darkened(0.68).lerp(metal.lightened(0.75), exposure)
+		var facet := PackedVector2Array([a, b, b.lerp(center, width), a.lerp(center, width)])
+		ci.draw_polygon(facet, PackedColorArray([shine, shine.lightened(0.15), shine.darkened(0.32), shine.darkened(0.14)]))
+
+
+static func jewel(ci: CanvasItem, p: Vector2, r: float, gem: Color, metal: Color) -> void:
+	if r < 1.55:
+		ci.draw_circle(p, r, gem.lightened(0.34))
+		return
+	ci.draw_circle(p, r * 1.26, metal.darkened(0.62))
+	ci.draw_circle(p, r * 1.12, metal.lightened(0.46))
+	ci.draw_circle(p, r, gem.darkened(0.48))
+	ci.draw_circle(p + Vector2(0.13, 0.19) * r, r * 0.78, gem)
+	ci.draw_circle(p - Vector2(0.28, 0.34) * r, r * 0.34, gem.lightened(0.95))
 
 
 ## Ponto a uma fração `t` (0 a 1) do perímetro do polígono fechado.

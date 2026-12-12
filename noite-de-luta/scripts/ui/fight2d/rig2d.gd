@@ -12,7 +12,7 @@ extends RefCounted
 ## e braços para os lados (0 = normal), zz tira o corpo todo do plano (para não embolar no chão) e
 ## tw gira ombros e quadril (graus; + leva o lado de trás para a frente, como na direita e no chute).
 
-const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth"]
+const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "orbit", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth", "tail_root", "tail_tip", "fold_nl", "fold_fl", "hem_nl", "hem_fl"]
 ## Comprimentos em U (U = tamanho da cabeça).
 const L_TORSO := 2.55
 const L_NECK := 0.35
@@ -48,6 +48,9 @@ const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var kit_cut := "medio"
 var kit_stripe := true
+var kit_fabric := 0
+var kit_pattern := 0
+var kit_title := false
 var kit_band := true
 var shorts := Color("#1B1B1F")
 var trim := Color("#C8102E")
@@ -68,6 +71,14 @@ var tattoo := 0
 var height_k := 1.0
 var reach_k := 1.0
 var inertia := 1.0
+# Os seis graus de liberdade ficam no próprio ator. Só a pose resolvida
+# vai para a gravação. Sem integração na pintura nem durante o replay.
+const SOFT := ["tail_root", "tail_tip", "fold_nl", "fold_fl", "hem_nl", "hem_fl"]
+var _flex_q := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _flex_v := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _mount := PackedFloat32Array()
+var _travel := 0.0
+var _facing := 0.0
 ## Olha para a direita (+1) ou para a esquerda (-1).
 var dir := 1.0
 ## Base (o pé de trás atrás): o braço/perna da frente é o near quando olha para a direita e é
@@ -255,6 +266,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.kit_cut = ["medio","curto","sunga"][kit.cut]
 	r.kit_stripe = kit.stripe
 	r.kit_band = kit.band
+	r.kit_fabric = kit.fabric
+	r.kit_pattern = kit.pattern
+	r.kit_title = kit.title
 	r.guard = guard_of(f)
 	r.manner = _manner_of(w, f)
 	# Assinatura da guarda. A diferença de técnica pesa mais que o nível geral.
@@ -537,7 +551,7 @@ func stance() -> Dictionary:
 ## Troca near e far (os ângulos da guarda são escritos com a frente no near).
 static func swap_sides(p: Dictionary) -> Dictionary:
 	var o := p.duplicate()
-	for pair: Array in [["na_s", "fa_s"], ["na_e", "fa_e"], ["nl_h", "fl_h"], ["nl_k", "fl_k"]]:
+	for pair: Array in [["na_s", "fa_s"], ["na_e", "fa_e"], ["nl_h", "fl_h"], ["nl_k", "fl_k"], ["fold_nl", "fold_fl"], ["hem_nl", "hem_fl"]]:
 		o[pair[0]] = p.get(pair[1], 0.0)
 		o[pair[1]] = p.get(pair[0], 0.0)
 	return o
@@ -653,6 +667,49 @@ static func _level_rear(p: Dictionary) -> void:
 		return
 	var shin := -rad_to_deg(acos(clampf(need, -1.0, 1.0)))
 	p["fl_k"] = clampf(rh_deg - cr * 40.0 - shin, 2.0, 70.0)
+
+
+## Pêndulo amortecido com dois elos no cabelo. A barra em cada coxa
+## oscila de lado e retrai com a flexão. Subpassos mantêm a mola estável
+## no celular e durante o avanço rápido. Todas as unidades são locais.
+func secondary(dt: float) -> void:
+	if dt <= 0.00001:
+		return
+	var tilt := float(pose.get("torso", 0.0)) + float(pose.get("head", 0.0)) * 0.5 - float(pose.get("rot", 0.0))
+	var mount := PackedFloat32Array([tilt, float(pose.get("nl_h", 0.0)), float(pose.get("fl_h", 0.0)), px + dir * float(pose.get("x", 0.0))])
+	if _mount.is_empty() or dir != _facing or dt > 0.24 or absf(_mount[3] - mount[3]) > 2.5:
+		_mount = mount
+		_flex_q.fill(0.0)
+		_flex_v.fill(0.0)
+		_travel = 0.0
+		_facing = dir
+	var velocity := clampf((mount[3] - _mount[3]) * dir / dt, -12.0, 12.0)
+	var accel := clampf((velocity - _travel) / dt, -90.0, 90.0)
+	var turn := clampf(wrapf(tilt - _mount[0], -180.0, 180.0) / dt, -650.0, 650.0)
+	var elastic := 0.24 if kit_cut == "sunga" else (0.54 if fem else (1.0 if kit_cut == "curto" else 0.83))
+	elastic *= 1.16 if kit_fabric == 1 else (0.74 if kit_fabric == 2 else 1.0)
+	var n := clampi(ceili(dt * 150.0), 1, 36)
+	var step := dt / float(n)
+	var gravity := sin(deg_to_rad(tilt))
+	var drive := clampf(0.53 * gravity - 0.0017 * turn - 0.004 * accel, -1.25, 1.25)
+	var target := PackedFloat32Array([drive, 0.0, 0.0, 0.0, 0.0, 0.0])
+	for i in 2:
+		var speed := clampf(wrapf(mount[1+i] - _mount[1+i], -180.0, 180.0) / dt, -540.0, 540.0)
+		var bend := absf(sin(deg_to_rad(mount[1+i])))
+		target[2+i] = elastic * clampf(-speed * 0.00019 - accel * 0.00048, -0.115, 0.115)
+		target[4+i] = elastic * (bend * 0.068 + absf(speed) * 0.00009)
+	for substep in n:
+		target[1] = 0.84 * _flex_q[0] + 0.25 * gravity - accel * 0.002
+		for i in 6:
+			var frequency := (19.0 if i == 0 else 13.0) if i < 2 else (24.0 if i < 4 else 34.0)
+			var drag := 0.52 if i < 2 else 0.66
+			_flex_v[i] += step * (frequency * frequency * (target[i] - _flex_q[i]) - 2.0 * drag * frequency * _flex_v[i])
+			var limit := 1.3 if i < 2 else 0.14
+			_flex_q[i] = clampf(_flex_q[i] + step * _flex_v[i], -limit, limit)
+	for i in 6:
+		pose[SOFT[i]] = _flex_q[i]
+	_travel = velocity
+	_mount = mount
 
 
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
@@ -1216,6 +1273,7 @@ var _tor_p: Array = []
 var _hp := PackedVector2Array()
 var _hair_main := PackedVector2Array()
 var _hair_side := PackedVector2Array()
+var _hair_floor := INF
 var _hair_hang := PackedVector2Array()
 var _hair_skin := PackedVector2Array()
 var _hair_balls: Array = []
@@ -1858,7 +1916,7 @@ func _feather(n: int, o: float, col: Color) -> void:
 
 ## Monta as linhas de um membro de dois ossos (a→b→c). O lado da frente do osso é o do bíceps e
 ## do quadríceps; na junta, um leque arredonda o cotovelo e o joelho.
-func _limb_rows(a: Vector2, b: Vector2, c: Vector2, prof: Array, l1: float, l2: float, k: float, col: Color) -> void:
+func _limb_rows(a: Vector2, b: Vector2, c: Vector2, prof: Array, l1: float, l2: float, k: float, col: Color, near: bool) -> void:
 	var d1 := (b - a).normalized()
 	var d2 := (c - b).normalized()
 	if d1 == Vector2.ZERO:
@@ -1882,11 +1940,22 @@ func _limb_rows(a: Vector2, b: Vector2, c: Vector2, prof: Array, l1: float, l2: 
 	var zone := maxf(radius * 1.15, inset + radius * 0.5)
 	var upper_scale := a.distance_to(b) / l1
 	var lower_scale := b.distance_to(c) / l2
+	# Profundidade local das três articulações. O cotovelo sai do plano do
+	# tronco quando o braço flexiona. As mãos convergem no ataque. Os raios
+	# se projetam pela mesma distância focal do palco sem deslocar o contato.
+	var arm := is_equal_approx(l1, L_UARM)
+	var yaw := deg_to_rad(32.0 - float(pose.get("tw", 0.0)) * (1.0 if arm else 0.6))
+	var root_z := (0.78 * chest_k if arm else 0.49 * leg_k) * absf(cos(yaw))
+	var middle_z := root_z + sin(half) * (0.51 if arm else 0.3)
+	var end_z := 0.14 + 0.37 * sin(half) if arm else 0.57
+	var sign_z := (1.0 if near else -1.0) / (24.0 - float(pose.get("orbit", 0.0)))
 	_begin()
 	for i in ts.size():
 		var t := ts[i]
-		var f := fr[i] * k
-		var bb := bk[i] * k
+		var depth := lerpf(root_z, middle_z, smoothstep(0.0, l1, t)) if t <= l1 else lerpf(middle_z, end_z, smoothstep(l1, l1 + l2, t))
+		var scale_px := k / (1.0 - depth * sign_z)
+		var f := fr[i] * scale_px
+		var bb := bk[i] * scale_px
 		var z := (t - l1) * (upper_scale if t < l1 else lower_scale)
 		var normal := n1 if t < l1 else n2
 		var center := b + (d1 if t < l1 else d2) * z
@@ -1921,6 +1990,7 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 ## 7 só a perna far. As finalizações montam a cena em camadas com isso.
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0) -> void:
 	_damage_alpha = AppSettings.damage_scale()
+	_hair_floor = ground_y
 	var j := joints(origin_x, ground_y, U)
 	var Uh: float = j["U"]
 	_prep()
@@ -1985,6 +2055,20 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 	var cx := (x0 + x1) * 0.5
 	var rx := (x1 - x0) * 0.5 + Uh * (0.75 + 0.5 * lift)
 	var c := Vector2(cx, ground_y + Uh * 0.04)
+	# Dois focos cruzados. A sombra se abre conforme o segmento se afasta da lona.
+	for segment: Array in [["hip", "neck", 0.53], ["neck", "head", 0.39], ["nl_kn", "hip", 0.27], ["fl_kn", "hip", 0.27]]:
+		var a: Vector2 = j[segment[0]]
+		var b: Vector2 = j[segment[1]]
+		var z0 := maxf(0.0, ground_y - a.y)
+		var z1 := maxf(0.0, ground_y - b.y)
+		var height := (z0 + z1) * 0.5 / Uh
+		for key: float in [0.43, -0.32]:
+			var p := Vector2(a.x + key * z0, ground_y - z0 * 0.145)
+			var q := Vector2(b.x + key * z1, ground_y - z1 * 0.145)
+			var spread := Uh * (float(segment[2]) + 0.061 * height)
+			var axis := (q - p).normalized() if p.distance_squared_to(q) > 0.01 else Vector2.RIGHT
+			var opacity := (0.24 if key > 0.0 else 0.14) / (1.0 + 0.23 * height)
+			_glow((p + q) * 0.5, (q - p) * 0.67 + axis * spread, axis.orthogonal() * spread * 0.69, Color(0.035, 0.036, 0.072, opacity), 12)
 	# Penumbra projetada pelo refletor e oclusão local sob cada pé apoiado.
 	_glow(c + Vector2(Uh * (0.28 + lift), 0), Vector2(rx * 1.65, 0), Vector2(0, Uh * 0.39), Color(0.04, 0.035, 0.05, 0.33 - lift * 0.14), 20)
 	for side: String in ["nl", "fl"]:
@@ -2062,7 +2146,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 	var is_ref := _clothed()
 	var near := dim >= 1.0
 	if not _load(side):
-		_limb_rows(sh, el, wr, _arm_p, L_UARM, L_FARM, Uh, sk)
+		_limb_rows(sh, el, wr, _arm_p, L_UARM, L_FARM, Uh, sk, near)
 		# Bíceps contraído com o braço dobrado; manga do árbitro e da roupa da caminhada.
 		var flex := clampf(1.0 - sh.distance_to(wr) / ((upper_arm + forearm) * Uh * reach_k), 0.0, 1.0)
 		for i in _tt.size():
@@ -2291,7 +2375,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	var point := smoothstep(0.1, 0.6, f.dot(-kw))
 	var an_d := an.lerp(bone, point)
 	if not _load(side):
-		_limb_rows(hip, kn, an_d, _leg_p, L_THIGH, L_SHIN, Uh, col)
+		_limb_rows(hip, kn, an_d, _leg_p, L_THIGH, L_SHIN, Uh, col, near)
 		if not is_ref and not ring:
 			# 1.52.1: a canela acaba no osso do tornozelo e some dentro do pé, em vez de descer como
 			# um tubo até a sola e deixar um retângulo por cima do pé (o "pé de bloco").
@@ -2523,6 +2607,12 @@ func _foot_detail(org: Vector2, bone: Vector2, f: Vector2, upv: Vector2, fk: flo
 
 ## Três cortes no eixo do tecido, como no calção da ficha.
 func _print_mark(center: Vector2, x: Vector2, y: Vector2, scale_px: float) -> void:
+	if kit_title:
+		for i in 5:
+			var ang := i * TAU / 5.0
+			var peak := center + (x * sin(ang) - y * cos(ang)) * (0.14 * scale_px)
+			_ln(center, peak, Color("#F5CB64"), maxf(0.9, scale_px * 0.055))
+		return
 	var paint := Color("#161923") if shorts.get_luminance() > 0.64 else Color("#F4F2ED")
 	for i in 3:
 		var p := center + x * (i - 1.0) * scale_px * 0.071
@@ -2574,14 +2664,30 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 				i += 1
 			var k := clampf((t - ts[i]) / maxf(0.0001, ts[i + 1] - ts[i]), 0.0, 1.0)
 			# Barra responde à rotação e respiração, sem alterar quadril ou contato dos pés.
-			var cloth := float(pose.get("cloth", 0.0)) * smoothstep(0.2, 0.9, t) * (0.25 if fem or kit_cut == "sunga" else 1.0)
-			var g := (float(row[1]) + cloth) * Uh
+			var freedom := smoothstep(0.14, _hem_length(), t)
+			var sway := float(pose.get("fold_" + side, 0.0)) * freedom
+			var pull := float(pose.get("hem_" + side, 0.0)) * freedom
+			var cloth := float(pose.get("cloth", 0.0)) * freedom * (0.25 if fem or kit_cut == "sunga" else 1.0)
+			cloth += absf(sway) * 1.4 + pull * 0.45
+			var depth := 0.49 * leg_k * (1.0 if side == "nl" else -1.0)
+			var g := (float(row[1]) + cloth) * Uh / (1.0 - depth / 24.0)
 			var pad := (0.012 if fem else 0.025) * Uh
-			_row(hip + seg * t, n, lerpf(fr[i], fr[i + 1], k) * g + pad, lerpf(bk[i], bk[i + 1], k) * g + pad, trim if int(row[2]) == 1 and kit_band else shorts, t)
+			_row(hip + seg * (t - pull) + n * sway * Uh * 0.48, n, lerpf(fr[i], fr[i + 1], k) * g + pad, lerpf(bk[i], bk[i + 1], k) * g + pad, trim if int(row[2]) == 1 and kit_band else shorts, t)
 	_emit(side + "c", dim, 0.45 if dim >= 1.0 else 0.0, maxf(1.0, Uh * 0.03))
 	if _ol <= 0.0 and outfit == "":
 		var hem := _tt[-1]
 		var thread := maxf(0.55, Uh * 0.013)
+		for line: Vector4 in Wardrobe.PANELS[kit_pattern]:
+			_ln(_at(hem * line.y, line.x * 2 - 1), _at(hem * line.w, line.z * 2 - 1),
+				Color(trim, dim * (0.84 if kit_title else 0.62)), thread * (3.2 if kit_pattern == 2 else 1.55))
+		if kit_fabric == 1:
+			var fold := float(pose.get("fold_" + side, 0.0))
+			_cquad(PackedVector2Array([_at(0.06, 0.12), _at(0.12, 0.52), _at(hem * 0.87, 0.41 + fold), _at(hem * 0.6, 0.21 + fold)]), Color(0.91, 0.94, 1.0, 0.12 * dim))
+		elif kit_fabric == 2 and dim >= 1.0 and Uh > 20:
+			for i in range(1, 9):
+				var u := i * 0.2 - 1
+				_ln(_at(0.02, u), _at(hem * 0.94, u), Color(1, 1, 1, 0.11), thread)
+				_ln(_at(hem * i * 0.1, -0.94), _at(hem * i * 0.1, 0.94), Color(0, 0, 0, 0.14), thread)
 		var dark_edge := Color("#090B12", 0.53)
 		_ln(_at(hem - 0.02, -0.98), _at(hem - 0.02, 0.98), dark_edge, thread)
 		if dim >= 1.0:
@@ -3135,8 +3241,13 @@ func _walk_torso(Uh: float, tdir: Vector2, tn: Vector2) -> void:
 		for q in 3:
 			_ln(_at(0.31 + 0.05 * float(q), -0.98), _at(0.31 + 0.05 * float(q), 0.98), Color(dark, 0.35), maxf(0.6, Uh * 0.015))
 		_pl(PackedVector2Array([_at(1.12, 0.98), _at(1.04, 0.62), _at(0.6, 0.5)]), Color(dark, 0.75), lw)
-		_ln(_at(2.44, 0.84), _at(1.94, 0.9), Color("#ECEAE4"), maxf(1.0, Uh * 0.028))
-		_dot(_at(1.92, 0.9), maxf(0.8, Uh * 0.035), Color("#ECEAE4"))
+		var pull := float(pose.get("fold_nl", 0.0)) - float(pose.get("fold_fl", 0.0))
+		for side: float in [-1.0, 1.0]:
+			var cord := _at(2.44, 0.81 + side * 0.09)
+			var tip := cord + Vector2.DOWN.rotated(pull * 1.4 + side * 0.13) * Uh * (0.5 + side * 0.045)
+			var color := trim if kit_title else Color("#ECEAE4")
+			_ln(cord, tip, color, maxf(0.8, Uh * 0.022))
+			_dot(tip, maxf(0.8, Uh * 0.034), color)
 		if walk_top == 2:
 			# Capuz caído: o volume dobrado atrás do pescoço, com a sombra por dentro.
 			var hb := _at(2.42, -0.82)
@@ -3907,6 +4018,12 @@ func _prep_braids(back: float, seed_f: float) -> void:
 ## Uma trança: os gomos cruzados alternando de lado (cada um com luz em cima e sombra na emenda),
 ## afinando até a ponta presa com o elástico e o tufinho solto. A parte que cai balança com a cabeça
 ## (`hair_lag`), como o cabelo solto. Na passada de contorno, só a silhueta.
+func _hair_offset(X: Vector2, Y: Vector2, lag: float, fraction: float, far: bool = false) -> Vector2:
+	var arc := lerpf(float(pose.get("tail_root", 0.0)), float(pose.get("tail_tip", 0.0)), fraction)
+	var angle := clampf(arc * (0.91 if far else 0.78) + lag * 0.31, -1.08, 1.08)
+	return (X * sin(angle) + Y * (1.0 - cos(angle))) * fraction * 0.92
+
+
 func _draw_braid(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color, b: Array, lag: float) -> void:
 	var src: PackedVector2Array = b[0]
 	var n := src.size()
@@ -3920,7 +4037,13 @@ func _draw_braid(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color, 
 	for i in n:
 		var q := src[i]
 		var fr := smoothstep(-0.35, -1.7, q.y)
-		pts[i] = T * q + X * lag * 0.55 * fr + Y * absf(lag) * 0.14 * fr
+		var target := T * q + _hair_offset(X, Y, lag, fr, far)
+		if i > 0:
+			# Restringe cada elo ao comprimento da trança em repouso.
+			var length := (T * q).distance_to(T * src[i - 1])
+			target = pts[i-1] + (target - pts[i-1]).normalized() * length
+		target.y = minf(target.y, _hair_floor - r * w1)
+		pts[i] = target
 	if _ol > 0.0:
 		_pl(pts, _ol_of(hcol), r * (w0 + w1) + _ol * 2.0)
 		return
@@ -4071,7 +4194,9 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		for n in hanging.size():
 			var q := hair_mesh[n]
 			var freedom := smoothstep(0.18, 1.5, 0.5 - q.y) * smoothstep(0.2, 1.0, -q.x)
-			hanging[n] += X * lag * 0.52 * freedom + Y * absf(lag) * 0.16 * freedom
+			var displaced := hanging[n] + _hair_offset(X, Y, lag, freedom)
+			displaced.y = minf(displaced.y, _hair_floor)
+			hanging[n] = displaced
 		if _ol > 0.0 or _hang_colors.size() != hanging.size():
 			_push_flat(hanging, _ol_of(hcol) if _ol > 0.0 else hcol.darkened(0.14))
 		else:
@@ -4085,7 +4210,9 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 				var ln2 := PackedVector2Array()
 				for q2 in src:
 					var fr2 := smoothstep(0.18, 1.5, 0.5 - q2.y) * smoothstep(0.2, 1.0, -q2.x)
-					ln2.append(T * q2 + X * lag * 0.52 * fr2 + Y * absf(lag) * 0.16 * fr2)
+					var tip := T * q2 + _hair_offset(X, Y, lag, fr2)
+					tip.y = minf(tip.y, _hair_floor)
+					ln2.append(tip)
 				_pl(ln2, _strand_col(hcol, float(fl[1])), maxf(0.7, r * 0.035))
 	for b: Array in _braids:
 		if _ol > 0.0 or bool(b[3]):
@@ -4158,8 +4285,15 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	for q in _hair_strands.size():
 		var st: Array = _hair_strands[q]
 		var a0 := T * (st[0] as Vector2)
-		var a1 := T * (st[1] as Vector2) + X * lag * 0.35
-		var mid := a0.lerp(a1, 0.5) - X * 0.04 * (1.0 + lag)
+		var end := T * (st[1] as Vector2)
+		var length := end.distance_to(a0) * 0.5
+		var free := clampf(length / maxf(r * 0.67, 0.01), 0.1, 1.0)
+		var mid := a0.lerp(end, 0.5) + _hair_offset(X, Y, lag, 0.5) * free
+		mid = a0 + (mid - a0).normalized() * length
+		mid.y = minf(_hair_floor, mid.y)
+		var tip := end + _hair_offset(X, Y, lag, 1.0, q % 2 == 1) * free
+		var a1 := mid + (tip - mid).normalized() * length
+		a1.y = minf(a1.y, _hair_floor)
 		var tone := hcol.darkened(0.16) if q % 2 == 0 else hcol.lightened(0.04)
 		_pl(PackedVector2Array([a0, mid, a1]), tone, maxf(1.2, r * 0.115))
 		_pl(PackedVector2Array([a0.lerp(mid, 0.3), mid, a1.lerp(mid, 0.3)]), Color(hcol.lightened(0.22), 0.35), maxf(0.6, r * 0.035))

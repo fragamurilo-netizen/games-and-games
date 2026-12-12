@@ -31,6 +31,30 @@ func _ko_case(style: String, k: String, m: String = "KO") -> Array:
 func _cases() -> Dictionary:
 	var S := "solto"
 	return {
+		"arena": [
+			{"wait": 0.62},
+			_b("golpe", 0, S, {"k":"jab_plexo", "z":"body", "hit":true, "quality":0.7, "dmg":0.4}),
+			_b("golpe", 1, S, {"k":"direto_recuo", "z":"head", "hit":false, "def":"slip"}),
+			{"wait":0.52},
+			_b("golpe", 0, S, {"k":"chute_diagonal", "z":"body", "hit":true, "dmg":0.69}),
+			{"wait":0.47},
+			_b("golpe", 1, S, {"k":"chute_alto_frente", "z":"head", "hit":false, "def":"block"}),
+			_b("golpe", 0, S, {"k":"gancho_costela", "z":"body", "hit":true, "dmg":0.51}),
+			{"wait":0.55},
+			_b("clinch", 1, "clinch", {"control":1, "grip":"nuca", "tie":0.72, "plum":true}),
+			{"wait":0.52},
+			_b("golpe", 1, "clinch", {"control":1, "grip":"nuca", "tie":0.45, "k":"joelhada_curta", "z":"body", "hit":true, "dmg":0.56}),
+			_b("clinch", 0, "clinch", {"control":0, "grip":"cintura", "tie":0.79, "switch":true}),
+			{"wait":0.6},
+			_b("queda", 0, "chao:meia:0", {"td":"trip", "ok":true, "pin":0.67}),
+			{"wait":0.75},
+			_b("gnp", 0, "chao:meia:0", {"gk":"martelo", "hit":true, "dmg":0.47, "z":"head", "pin":-0.61}),
+			{"wait":0.98},
+			_b("repoe", 1, "chao:guarda:0", {"pin":-0.8}),
+			{"wait":0.62},
+			_b("levanta", 1, S),
+			{"wait":0.92}
+		] + _ko_case("costas", "cruzado_pivo"),
 		"impacto": [
 			{"wait": 0.38},
 			_b("golpe", 0, S, {"k": "jab_passo", "z": "head", "hit": true, "quality": 0.35, "dmg": 0.28}),
@@ -414,6 +438,10 @@ func _initialize() -> void:
 			"an_forearms":0.46, "an_triceps":0.87, "an_cuts":0.67, "an_veins":0.45,
 			"tt":0, "ink":{"delt_r":{"m":"wolf"}, "forearm_r":{"m":"fern"}, "flank_r":{"m":"mountain"},
 				"thigh_r":{"m":"peony"}, "calf_l":{"m":"meander"}, "neck_r":{"m":"leaves"}}}, true)
+	if which == "arena":
+		w.champions[div] = fa.id
+		fa.look.merge({"hs":4, "kit_cut":0, "sh_fabric":1}, true)
+		fb.look.merge({"hs":22, "kit_cut":1, "sh_print":2, "sh_fabric":2, "sh_c":3, "sh_t":1}, true)
 	fa.base = base_a
 	fb.base = base_b
 	fa.nickname = "Pitbull"
@@ -468,7 +496,7 @@ func _initialize() -> void:
 		max_n = at.size()
 	var saved := 0
 	while (shots.size() if frames == "" else saved) < max_n:
-		if which == "impacto":
+		if which in ["impacto", "arena"]:
 			st.set_clock(1, Fmt.clock(300.0 - frame / 10.0))
 		if st.idle() and not beats.is_empty() and (beats[0] as Dictionary).has("wait"):
 			beats[0]["wait"] = float(beats[0]["wait"]) - 1.0 / 60.0

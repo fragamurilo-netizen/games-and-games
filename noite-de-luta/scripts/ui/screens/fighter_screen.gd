@@ -331,7 +331,7 @@ func _athlete_card(w: GameWorld, f: Fighter) -> Control:
 	facts.add_child(_fact(I18n.t("Envergadura estimada") if (measured & 2) == 0 else "Envergadura", "%d cm" % f.reach_cm))
 	facts.add_child(_fact("Peso fora de luta", Fmt.kg(f.natural_kg)))
 	facts.add_child(_fact("Corte de peso", "%d%%" % int(round(cut * 100.0)), UIColors.ORANGE if cut > 0.11 else Color(0, 0, 0, 0)))
-	facts.add_child(_fact("Base", FightKit.stance_name(f)))
+	facts.add_child(_fact("Base", f.stance_name()))
 	facts.add_child(_fact("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
 	body.add_child(facts)
 	if RealWorld.is_real_fighter(f):

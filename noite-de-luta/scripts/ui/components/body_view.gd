@@ -26,6 +26,9 @@ var trim: Color = Color("#C8102E")
 var glove: Color = Color("#141416")
 var kit_cut := 0
 var kit_stripe := true
+var kit_fabric := 0
+var kit_pattern := 0
+var kit_title := false
 var kit_band := false
 
 ## Campeão (topo da ficha): o cinturão afivelado na cintura, como nas fotos oficiais de quem tem o
@@ -99,6 +102,9 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	kit_cut = kit.cut
 	kit_stripe = kit.stripe
 	kit_band = kit.band
+	kit_fabric = kit.fabric
+	kit_pattern = kit.pattern
+	kit_title = kit.title
 	queue_redraw()
 
 
@@ -157,10 +163,7 @@ func _draw() -> void:
 	var y_crotch := top+U*float(skeleton.crotch)
 	var y_knee := top+U*float(skeleton.knee)
 	var y_ankle := top+U*float(skeleton.ankle)
-	var y_short := lerpf(y_crotch,y_knee,0.52)
-	# A escolha manual de comprimento continua disponível; o padrão esportivo é meia coxa.
-	if look.has("kit_cut"):
-		y_short = lerpf(y_crotch,y_knee,[0.52,0.38,0.28][clampi(int(look.kit_cut),0,2)])
+	var y_short := lerpf(y_crotch, y_knee, [0.52, 0.38, 0.28][kit_cut])
 	var socket := float(skeleton.socket_span)*U*0.5
 	# O dorsal termina antes do braço. O peitoral se junta ao deltoide sem atravessá-lo.
 	var chest_w := clampf(U * float(volumes.chest), socket * 0.72, socket + arm_w * 0.42)
@@ -279,7 +282,7 @@ func _draw() -> void:
 	if Wardrobe.outfit(look) not in [5,6]:
 		if fem:
 			# Shorts justos de luta (acompanham o quadril), um pouco mais curtos que os deles.
-			var hem := y_short if look.has("kit_cut") else lerpf(y_crotch, y_knee, 0.4)
+			var hem := lerpf(y_crotch, y_knee, [0.40, 0.32, 0.24][kit_cut])
 			_shorts_fem(cx, rows, y_waist+U*0.06, y_crotch, hem, leg_shapes, U)
 		else:
 			_shorts(cx, rows, y_waist+U*0.10, y_crotch, y_short, leg_shapes, U)
@@ -532,7 +535,12 @@ func _skin_light(base: Color, normal: Vector3) -> Color:
 	var spec := pow(maxf(0.0, normal.dot((key + Vector3.BACK).normalized())), 29.0)
 	var rim := pow(clampf(1.0 - normal.z, 0.0, 1.0), 2.0) * smoothstep(-0.6, 0.85, normal.x)
 	var sheen := base.lightened(0.44).lerp(Color("#FFEEE1"), 0.47)
-	return c.lerp(sheen, 0.17 * spec).lerp(Color("#CBDFF8"), 0.37 * rim)
+	# Reflexo amplo dos painéis da arena e um brilho menor no pico do músculo.
+	var softbox := pow(maxf(0.0, normal.dot(Vector3(-0.24, -0.46, 0.855))), 8.0)
+	var bounce := smoothstep(0.07, 0.75, normal.y) * (1.0 - diffuse)
+	c = c.lerp(Color("#D5BAAB"), 0.077 * bounce)
+	c = c.lerp(sheen, 0.13 * softbox + 0.16 * spec * spec)
+	return c.lerp(Color("#CBDFF8"), 0.42 * rim)
 
 
 func _limb_relief(x: float, y: float, tile: int, side: float) -> float:
@@ -820,6 +828,8 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 				var xn := sx * lerpf(xb, xl, crotch * 0.8)
 				var panel := shorts.lerp(Color("#0B0E18"), 0.54) if u > 0.845 else shorts
 				var c := _lit(panel, xn * 0.9, 0.12 + t * 0.35)
+				if kit_fabric == 1:
+					c = c.lightened(0.16 * exp(-pow((xn + 0.19 + 0.14 * sin(t * 6.0)) / 0.21, 2)))
 				# Costura do painel: as duas colunas da beirada ficam um pouco mais escuras.
 				if absf(u - 0.845) < 0.01:
 					c = c.darkened(0.12)
@@ -934,6 +944,8 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 				var xl := clampf((d - lc) / maxf(1.0, w_o if d > lc else w_i), -1.0, 1.0)
 				var xn := sx * lerpf(xb, xl, crotch * 0.85)
 				var c := _lit(shorts, xn * 0.9, 0.12 + t * 0.35)
+				if kit_fabric == 1:
+					c = c.lightened(0.16 * exp(-pow((xn + 0.19 + 0.14 * sin(t * 6.0)) / 0.21, 2)))
 				# Tecido esticado: luz no alto do glúteo/quadril e uma dobra suave na virilha.
 				c = c.lightened(0.05 * exp(-pow((t - 0.25) / 0.2, 2.0)) * (1.0 - u * 0.4))
 				c = c.darkened(0.12 * exp(-pow((y - y_crotch) / (U * 0.1), 2.0)) * (1.0 - u))
@@ -958,6 +970,16 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 
 ## Painel e acabamento iguais aos do perfil em luta. As referências vêm
 ## da malha final, inclusive em barras curtas e quadris bem largos.
+func _textile(pts: Array, sx: float, u: float, v: float) -> Vector2:
+	var y := v * (pts.size() - 1)
+	var x: float = (u if sx > 0.0 else 1.0 - u) * (pts[0].size() - 1)
+	var i := floori(y)
+	var j := floori(x)
+	var above: Vector2 = pts[i][j][0].lerp(pts[i][j + 1][0], x - j)
+	var below: Vector2 = pts[i + 1][j][0].lerp(pts[i + 1][j + 1][0], x - j)
+	return above.lerp(below, y - i)
+
+
 func _short_finish(pts: Array, sx: float, U: float) -> void:
 	var n := pts.size() - 1
 	var last: Array = pts[n]
@@ -965,6 +987,15 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 	var hem := PackedVector2Array()
 	for cell: Array in last:
 		hem.append(cell[0] - Vector2(0, U * 0.018))
+	for line: Vector4 in Wardrobe.PANELS[kit_pattern]:
+		var from := _textile(pts, sx, line.x, line.y)
+		var to := _textile(pts, sx, line.z, line.w)
+		draw_line(from, to, Color(trim, 0.74 if kit_title else 0.53), maxf(0.85, U * (0.045 if kit_pattern == 2 else 0.021)), true)
+	if kit_fabric == 2:
+		for i in range(1, 9):
+			var t := i * 0.1
+			draw_line(_textile(pts, sx, t, 0.15), _textile(pts, sx, t, 0.96), Color(1, 1, 1, 0.094), maxf(0.6, U * 0.01), true)
+			draw_line(_textile(pts, sx, 0.05, t), _textile(pts, sx, 0.96, t), Color(0, 0, 0, 0.12), maxf(0.55, U * 0.01), true)
 	var dark := Color("#090C14", 0.65)
 	draw_polyline(hem, Color(trim, 0.92) if kit_band else dark, maxf(0.8, U * 0.035), true)
 	var path := PackedVector2Array()
@@ -981,6 +1012,13 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 
 
 func _print_mark(center: Vector2, U: float) -> void:
+	if kit_title:
+		var star := PackedVector2Array()
+		for i in 10:
+			star.append(center + Vector2.UP.rotated(i * PI / 5.0) * U * (0.135 if i % 2 == 0 else 0.062))
+		draw_colored_polygon(star, Color("#F6CB68"))
+		draw_line(center + Vector2(-0.055, -0.015) * U, center + Vector2(0.064, -0.032) * U, Color("#FFF1CF"), U * 0.024, true)
+		return
 	var paint := Color("#161923") if shorts.get_luminance() > 0.64 else Color("#F4F2ED")
 	for i in 3:
 		var p := center + Vector2((i - 1.0) * U * 0.071, 0)

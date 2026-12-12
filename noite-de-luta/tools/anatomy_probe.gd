@@ -73,25 +73,26 @@ func check_movement(r: Rig2D) -> void:
 		var joint := Vector2.DOWN * (r.upper_arm if arm else r.thigh_length)
 		var radius := r.forearm if arm else r.shin_length
 		for degrees in [0, 24, 60, 90, 116, 138]:
-			var forward := PackedVector2Array()
-			for facing: float in [1.0, -1.0]:
-				r.dir = facing
-				var angle := deg_to_rad(degrees) * facing * (-1.0 if arm else 1.0)
-				var tip := joint + Vector2.DOWN.rotated(angle) * radius
-				r._limb_rows(Vector2.ZERO, joint, tip, profile, first, second, 1.0, r.skin)
-				check(r._at(0.0, 0.0).length() < 0.002, "raiz do membro deslocada")
-				check(r._at(first + second, 0.0).distance_to(tip) < 0.002, "extremidade deslocada")
-				var valid := true
-				for i in r._tt.size():
-					var span := r._fr[i] + r._bk[i]
-					var point := r._cs[i] + r._ns[i] * r._fr[i]
-					var back := r._cs[i] - r._ns[i] * r._bk[i]
-					valid = valid and point.is_finite() and back.is_finite() and span > 0.0
-					if facing > 0.0:
-						forward.append(point)
-						forward.append(back)
-					else:
-						valid = valid and forward[2*i].distance_to(Vector2(-point.x,point.y)) < 0.001
-						valid = valid and forward[2*i+1].distance_to(Vector2(-back.x,back.y)) < 0.001
-				check(valid, "contorno inválido ou assimétrico em %d graus" % degrees)
+			for near: bool in [true, false]:
+				var forward := PackedVector2Array()
+				for facing: float in [1.0, -1.0]:
+					r.dir = facing
+					var angle := deg_to_rad(degrees) * facing * (-1.0 if arm else 1.0)
+					var tip := joint + Vector2.DOWN.rotated(angle) * radius
+					r._limb_rows(Vector2.ZERO, joint, tip, profile, first, second, 1.0, r.skin, near)
+					check(r._at(0.0, 0.0).length() < 0.002, "raiz do membro deslocada")
+					check(r._at(first + second, 0.0).distance_to(tip) < 0.002, "extremidade deslocada")
+					var valid := true
+					for i in r._tt.size():
+						var span := r._fr[i] + r._bk[i]
+						var point := r._cs[i] + r._ns[i] * r._fr[i]
+						var back := r._cs[i] - r._ns[i] * r._bk[i]
+						valid = valid and point.is_finite() and back.is_finite() and span > 0.0
+						if facing > 0.0:
+							forward.append(point)
+							forward.append(back)
+						else:
+							valid = valid and forward[2*i].distance_to(Vector2(-point.x,point.y)) < 0.001
+							valid = valid and forward[2*i+1].distance_to(Vector2(-back.x,back.y)) < 0.001
+					check(valid, "contorno inválido ou assimétrico em %d graus" % degrees)
 	r.dir = 1.0

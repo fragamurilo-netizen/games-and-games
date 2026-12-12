@@ -303,12 +303,6 @@ static func cards_text(b: Bout) -> String:
 	return ", ".join(parts)
 
 
-static func stance_name(f: Fighter) -> String:
-	if f.vida.has("alterna"):
-		return I18n.t("Alternada")
-	return I18n.t("Canhota") if f.southpaw else I18n.t("Ortodoxa")
-
-
 ## Ficha comparativa (tale of the tape): linhas "valor A · rótulo · valor B".
 static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 	var v := UIKit.vbox(0)
@@ -319,7 +313,7 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		["Idade", str(w.age_of(fa)), str(w.age_of(fb))],
 		["Altura", Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
 		["Envergadura", "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
-		["Base", stance_name(fa), stance_name(fb)],
+		["Base", fa.stance_name(), fb.stance_name()],
 		["Estilo", fa.style_label(), fb.style_label()],
 		["Arte de base", Styles.describe(fa), Styles.describe(fb)],
 		["Nível", str(fa.level()), str(fb.level())],

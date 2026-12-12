@@ -48,12 +48,25 @@ class RigPreview extends Control:
 	var rig: Rig2D = null
 	var close_up := false
 
+	func _lighting(ground: float, unit: float) -> void:
+		if not AppSettings.cinema:
+			material = null
+			return
+		if material == null:
+			material = StageFX.actors()
+		var fx := material as ShaderMaterial
+		fx.set_shader_parameter("ground_y", ground)
+		fx.set_shader_parameter("unit", unit)
+		fx.set_shader_parameter("falloff", 0.4)
+		fx.set_shader_parameter("sweat", 0.0)
+
 	func _draw() -> void:
 		if rig == null:
 			return
 		if close_up:
 			var unit := size.y * 0.705 / rig.height_k
 			var at: Vector2 = rig.joints(0, 0, unit).head
+			_lighting(size.y * 0.47 - at.y, unit)
 			rig.draw(self, size.x * 0.49 - at.x, size.y * 0.47 - at.y, unit)
 			return
 		draw_rect(Rect2(0, size.y - 14.0, size.x, 14.0), Color(1, 1, 1, 0.05))
@@ -67,12 +80,14 @@ class RigPreview extends Control:
 				lo = minf(lo, (j[k] as Vector2).x)
 				hi = maxf(hi, (j[k] as Vector2).x)
 		var k_fit := minf(1.0, size.x / (hi - lo + U * 1.5))
+		_lighting(size.y - 8.0, U * k_fit)
 		rig.draw(self, size.x * 0.5 - (lo + hi) * 0.5 * k_fit, size.y - 8.0, U * k_fit)
 
 
 var _f: Fighter
 var _tab := "rosto"
 var _view := "todos"
+var _preview_walk := false
 var _face_area := "forma"
 var _body_area := "porte"
 var _undo: Array[Dictionary] = []
@@ -356,6 +371,10 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
 		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
+	_preview_walk = key in ["sh_walk", "kit_color"]
+	if key in ["sh_d", "sh_c", "sh_t"] and Wardrobe.fight_kit(world(), _f).title:
+		_f.look["sh_title"] = 2
+		rebuild = not _grouped
 	if key == "er":
 		_f.look.erase("cauliflower")
 	if key == "height_cm":
@@ -420,6 +439,18 @@ func _randomize() -> void:
 		return
 	_remember()
 	_grouped = true
+	if _tab in ["calcao", "roupa"]:
+		var primary := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 1)
+		var accent := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 2)
+		_put("sh_c", primary, false)
+		_put("sh_t", accent if accent < primary else accent + 1, false)
+		_put("sh_d", rng.randi_range(0, Wardrobe.DESIGNS.size() - 1), false)
+		_put("sh_print", rng.randi_range(0, Wardrobe.PRINTS.size() - 1), false)
+		_put("sh_fabric", rng.randi_range(0, Wardrobe.FABRICS.size() - 1), false)
+		_put("kit_cut", rng.randi_range(0, Wardrobe.CUTS.size() - 1), false)
+		_grouped = false
+		refresh()
+		return
 	var fem := _f.is_female()
 	var hair := _suggested(fem)
 	_put("hs", int(hair[rng.randi() % hair.size()]), false)
@@ -453,6 +484,12 @@ func _update_preview() -> void:
 	_body.ref_cm = _f.height_cm + 4
 	_body.queue_redraw()
 	_rig.rig = Rig2D.from_fighter(w, _f, 1.0)
+	if _tab in ["calcao", "roupa"] and _preview_walk and int(_f.look.get("sh_walk", 0)) > 0:
+		var colors := Wardrobe.walk_colors(w, _f, _rig.rig)
+		_rig.rig.outfit = "walk"
+		_rig.rig.walk_top = int(_f.look.sh_walk)
+		_rig.rig.shirt = colors[0]
+		_rig.rig.trim = colors[1]
 	if _tab == "corpo" and _body_area == "tinta":
 		_rig.rig.dir = _ink_side
 		var side := 1.0 if _rig.rig.lead() == "n" else -1.0
@@ -1014,6 +1051,7 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	c.add_child(UIKit.label("Apresentação", "Section"))
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
+	_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
 	c.add_child(UIKit.card_panel(card))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 
@@ -1024,9 +1062,15 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	var design := Wardrobe.design_of(w, _f)
 	c.add_child(UIKit.label("Calção de luta", "Section"))
 	var card := UIKit.card("Card", 0)
+	var kit := Wardrobe.fight_kit(w, _f)
+	_stepper(card, I18n.t("Com o título"), "sh_title", Wardrobe.TITLE_KITS, int(_f.look.get("sh_title", 0)))
+	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, kit.cut)
+	_stepper(card, I18n.t("Estampa"), "sh_print", Wardrobe.PRINTS, kit.pattern)
+	_stepper(card, I18n.t("Tecido"), "sh_fabric", Wardrobe.FABRICS, kit.fabric)
 	_stepper(card, "Desenho", "sh_d", Wardrobe.DESIGNS, design)
-	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, int(_f.look.get("kit_cut", 0)))
 	c.add_child(UIKit.card_panel(card))
+	if kit.title and int(_f.look.get("sh_title", 0)) != 2:
+		c.add_child(UIKit.label(I18n.t("Mudar a cor ou o desenho ativa seu conjunto."), "Muted"))
 	if design == 4:
 		c.add_child(_title("Cor", DataDB.nation_name(_f.nation)))
 		return
@@ -1037,7 +1081,7 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	free.erase("kit_color")
 	var real := _f.look
 	_f.look = free
-	var auto: Dictionary = Wardrobe.fight_kit(w, _f)
+	var auto: Dictionary = Wardrobe.fight_kit(w, _f, true)
 	_f.look = real
 	var own := "Da equipe" if w.team(_f.team_id) != null else "Padrão"
 	_kit_swatches(c, "Cor", "sh_c", own, auto.color)

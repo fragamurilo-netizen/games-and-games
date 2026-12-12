@@ -69,9 +69,42 @@ void fragment() {
 		// fibras ficam de fora: lá branco é cor, não luz).
 		float row = UV.y / TEXTURE_PIXEL_SIZE.y;
 		float px = UV.x / TEXTURE_PIXEL_SIZE.x;
+		// Derivadas fora da ramificação: na borda de cada ilha há pixels de outro material.
+		vec2 uvx = dFdx(UV);
+		vec2 uvy = dFdy(UV);
 		if (relief_k > 0.0 && row > 24.0 && row < 1944.0 && px < 768.0) {
 			vec2 local = fract(vec2(px / 128.0, (row - 24.0) / 192.0));
-			float d = (texture(relief, vec2(px / 768.0, (row - 24.0) / 1920.0)).r - 0.5) * 2.0 * relief_k;
+			vec2 texel = vec2(1.0 / 768.0, 1.0 / 1920.0);
+			vec2 st = vec2(px, row - 24.0) * texel;
+			float d = (texture(relief, st).r - 0.5) * 2.0 * relief_k;
+			// Diferenças centrais dentro da mesma peça, mesmo em cotovelos dobrados.
+			vec2 delta = texel * min(vec2(2.0), max(vec2(0.0), min(local, 1.0 - local) * vec2(128.0, 192.0) - 0.5));
+			float du = texture(relief, st + vec2(delta.x, 0.0)).r - texture(relief, st - vec2(delta.x, 0.0)).r;
+			float dv = texture(relief, st + vec2(0.0, delta.y)).r - texture(relief, st - vec2(0.0, delta.y)).r;
+			vec2 across = vec2(uvx.x, uvy.x);
+			vec2 along = vec2(uvx.y, uvy.y);
+			across *= inversesqrt(max(dot(across, across), 0.0000000001));
+			along *= inversesqrt(max(dot(along, along), 0.0000000001));
+			// O arco da seção dá o volume maior. O relevo gira junto com os músculos.
+			float arc = (2.0 * local.x - 1.0) * 0.93;
+			float amp = (px >= 512.0 ? 2.3 : 2.9) * relief_k;
+			if (px >= 256.0 && px < 384.0) { amp *= smoothstep(0.19, 0.35, local.y); }
+			vec3 n = normalize(vec3(across * (arc - amp * du) - along * (amp * dv), sqrt(1.0 - arc * arc)));
+			vec3 light = normalize(vec3(-0.45, -0.78, 0.57));
+			float diffuse = clamp((dot(n, light) + 0.22) / 1.22, 0.0, 1.0);
+			vec3 half_ray = normalize(light + vec3(0., 0., 1.));
+			float spec = pow(max(dot(n, half_ray), 0.0), mix(18.0, 38.0, sweat));
+			float fresnel = pow(1.0 - max(n.z, 0.0), 2.0);
+			float kicker = max(dot(n, vec3(0.82, -0.51, -0.22)), 0.0);
+			// Microtextura presa ao corpo. Atenuação na minificação, para evitar cintilação.
+			vec2 grain_uv = floor(vec2(px, row) * 1.17);
+			float grain = fract(52.982 * fract(dot(grain_uv, vec2(0.06711, 0.00584)))) - 0.5;
+			float detail = 1.0 - smoothstep(1.0, 4.2, length((abs(uvx) + abs(uvy)) / TEXTURE_PIXEL_SIZE));
+			COLOR.rgb *= mix(vec3(0.83, 0.81, 0.83), vec3(1.15, 1.12, 1.09), diffuse) + 0.049 * grain * detail;
+			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.085 + sweat * 0.30);
+			glow += vec3(0.64, 0.78, 1.0) * kicker * (0.13 + fresnel * 0.56);
+			glow += vec3(0.032, 0.027, 0.027) * max(n.y, 0.0) * (1.0 - lit);
+			COLOR.rgb += max(vec3(0.0), 1.0 - COLOR.rgb) * glow * COLOR.a;
 			// A cava ausente no modelo de perfil não deve reaparecer no
 			// relevo fino. A luz aqui vem da superfície da escápula.
 			if (px >= 256.0 && px < 384.0) {
@@ -82,7 +115,7 @@ void fragment() {
 			float side = abs(2.0 * local.x - 1.0);
 			float edge = smoothstep(0.78, 0.99, side) * (0.33 + lit * 0.67);
 			vec3 rim = vec3(0.67, 0.78, 0.94);
-			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * 0.21;
+			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * 0.12;
 			if (px >= 512.0) {
 				d *= 0.65 * (1.0 - smoothstep(0.88, 0.995, local.y));
 			}

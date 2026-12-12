@@ -51,6 +51,11 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 		ci.draw_line(Vector2(x, sr.position.y + sh * 0.12), Vector2(x + sh * 0.14, sr.position.y + sh * 0.12), stitch, 1.0)
 		ci.draw_line(Vector2(x, sr.end.y - sh * 0.12), Vector2(x + sh * 0.14, sr.end.y - sh * 0.12), stitch, 1.0)
 		x += sh * 0.26
+	# Rebites nas duas pontas do couro, com a face polida acima do encaixe.
+	for sign_x: float in [-1.0, 1.0]:
+		for offset: float in [-0.19, 0.19]:
+			var center := c + Vector2(sign_x * (w * 0.5 + sh * 0.17), sh * offset)
+			ChampBelt.jewel(ci, center, sh * 0.089, metal.darkened(0.28), metal)
 	# Placas laterais: duas de cada lado, de metal com a pedra pequena.
 	for sg: float in [-1.0, 1.0]:
 		for k in 2:
@@ -58,11 +63,12 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 			var pw := h * (0.36 - 0.06 * float(k))
 			var ph := sh * 1.18
 			var pr := Rect2(px - pw * 0.5, c.y - ph * 0.5, pw, ph)
-			ci.draw_rect(pr, metal.darkened(0.25))
-			ci.draw_rect(pr.grow(-maxf(1.0, pw * 0.08)), metal)
-			ci.draw_rect(Rect2(pr.position + Vector2(pw * 0.1, ph * 0.1), Vector2(pw * 0.8, ph * 0.18)), metal.lightened(0.35))
-			ci.draw_circle(pr.get_center(), pw * 0.16, gem)
-			ci.draw_circle(pr.get_center() - Vector2(pw * 0.05, pw * 0.05), pw * 0.05, Color(1, 1, 1, 0.6))
+			var xf := Transform2D(sg * (0.06 + k * 0.08), pr.get_center())
+			var shape := ChampBelt._octo(pw * 0.46, ph * 0.50, 0.31)
+			ci.draw_colored_polygon(_shift(xf * shape, Vector2(0, ph * 0.095)), Color(0, 0, 0, 0.55))
+			ChampBelt._gradient_poly(ci, xf, shape, ph * 0.5, metal.lightened(0.62), metal, metal.darkened(0.52))
+			ci.draw_colored_polygon(xf * ChampBelt._octo(pw * 0.32, ph * 0.38, 0.28), strap.lightened(0.06))
+			ChampBelt.jewel(ci, pr.get_center(), pw * 0.18, gem, metal)
 	# Placa do meio.
 	var pr2 := h * 0.5
 	var outer := _plate_shape(plate, c, pr2 * 1.0)
@@ -70,11 +76,11 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 	var core := _plate_shape(plate, c, pr2 * 0.66)
 	ci.draw_colored_polygon(_shift(outer, Vector2(0, pr2 * 0.08)), Color(0, 0, 0, 0.3))
 	ci.draw_colored_polygon(outer, metal.darkened(0.3))
+	ChampBelt.bevel(ci, outer, c, metal, 0.14)
 	ci.draw_colored_polygon(inner, metal)
+	ChampBelt.bevel(ci, inner, c, metal, 0.12)
 	ci.draw_colored_polygon(core, gem.darkened(0.15) if not vacant else metal.darkened(0.15))
-	# Brilho do metal em cima.
-	var shine := _plate_shape(plate, c - Vector2(0, pr2 * 0.3), pr2 * 0.42)
-	ci.draw_colored_polygon(shine, Color(1, 1, 1, 0.14))
+	ChampBelt.bevel(ci, core, c, metal, 0.07)
 	# A marca da casa gravada no miolo.
 	var tex := OrgLook.mark(lk, 96, true)
 	if tex != null:
@@ -83,11 +89,12 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 		if mw > pr2 * 1.3:
 			mw = pr2 * 1.3
 			mh = mw / OrgMarks.aspect(tex)
+		ci.draw_texture_rect(tex, Rect2(c - Vector2(mw, mh) * 0.5 + Vector2(0, mh * 0.07), Vector2(mw, mh)), false, Color(0, 0, 0, 0.68))
 		ci.draw_texture_rect(tex, Rect2(c - Vector2(mw, mh) * 0.5, Vector2(mw, mh)), false, Color(metal.lightened(0.55), 0.95))
 	# Coroa de pedras em volta da placa.
 	for i in 8:
-		var a := TAU * (float(i) + 0.5) / 8.0
-		ci.draw_circle(c + Vector2(cos(a) * 1.1, sin(a)) * pr2 * 0.93, pr2 * 0.065, gem.lightened(0.25))
+		var center := ChampBelt._along(inner, (float(i) + 0.5) / 8.0)
+		ChampBelt.jewel(ci, center.lerp(c, 0.08), pr2 * 0.058, gem, metal)
 
 
 static func _shift(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
