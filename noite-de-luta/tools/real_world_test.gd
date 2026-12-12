@@ -62,8 +62,54 @@ func _initialize() -> void:
 	_ok(have == gyms.size(), "as %d academias reais existem (%d)" % [gyms.size(), have])
 	var mak: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Makhachev")
 	_ok(not mak.is_empty() and w.team(mak[0].team_id) != null and w.team(mak[0].team_id).name == "Eagles MMA", "Makhachev treina na Eagles MMA")
-	_ok(not mak.is_empty() and mak[0].record_text().begins_with("28-1"), "cartel do arquivo (Makhachev %s)" % (mak[0].record_text() if not mak.is_empty() else "?"))
-	_ok(Promotions.circuit_name("UEFA") == "Cage Warriors" and Promotions.circuit_ident("AFC")["logo"] == "ONE", "circuitos com nome e sigla reais")
+	_ok(not mak.is_empty() and mak[0].record_text().begins_with("29-1"), "cartel do arquivo (Makhachev %s)" % (mak[0].record_text() if not mak.is_empty() else "?"))
+	_ok(Promotions.circuit_name("UEFA") == "Cage Warriors" and Promotions.circuit_ident("AFC")["logo"] == "BRAVE", "circuitos com nome e sigla reais")
+	# Rosto, corpo e jeito de cada um (1.78).
+	var bad: Array = []
+	for div: String in cats:
+		for e: Dictionary in cats[div]:
+			var v: Dictionary = e.get("visual", {})
+			if v.has("cabelo") and FaceGen.HAIR_STYLES.find(String(v["cabelo"])) < 0:
+				bad.append(String(e["sobrenome"]) + " cabelo")
+			if v.has("barba") and FaceGen.BEARDS.find(String(v["barba"])) < 0:
+				bad.append(String(e["sobrenome"]) + " barba")
+			if e.has("etnia") and not DataDB.ethnicities().has(String(e["etnia"])):
+				bad.append(String(e["sobrenome"]) + " etnia")
+	_ok(bad.is_empty(), "cabelo, barba e etnia do arquivo existem no jogo %s" % str(bad))
+	var mk1: Fighter = mak[0] if not mak.is_empty() else null
+	_ok(mk1 != null and int(mk1.look.get("hs", -1)) == FaceGen.HAIR_STYLES.find("Máquina 2") and mk1.eth == NameGenerator.ethnicity_index("cau") and int(mk1.look.get("er", 0)) == 6,
+		"Makhachev com cabelo na máquina, rosto do Cáucaso e orelha de lutador")
+	var per: Array = reals.filter(func(f: Fighter) -> bool: return f.first == "Alex" and f.last == "Pereira")
+	_ok(not per.is_empty() and int((per[0] as Fighter).look.get("fs", -1)) == FaceGen.FACE_SHAPES.find("Retangular") and (per[0] as Fighter).look.has("fx"),
+		"Pereira com o rosto da ficha (formato e ajuste fino)")
+	var usm: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Usman")
+	var uf: Dictionary = FaceGen.features((usm[0] as Fighter).face_seed, (usm[0] as Fighter).eth, 39, (usm[0] as Fighter).look) if not usm.is_empty() else {}
+	_ok(not uf.is_empty() and float(uf["gray"]) == 0.0 and (uf["beard_col"] as Color).v < 0.3, "Usman sem barba branca sorteada")
+	var ade: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Adesanya")
+	_ok(not ade.is_empty() and (ade[0] as Fighter).traits == ["showman", "falastrao"] and not Bio.lines(w, ade[0]).is_empty() and String(Bio.lines(w, ade[0])[0]).contains("Lagos"),
+		"Adesanya showman, com a história de Lagos")
+	var mor: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Morales")
+	_ok(not mor.is_empty() and Bio.lines(w, mor[0]).size() >= 3, "sem história no arquivo, a biografia gerada continua")
+	# A história de verdade do UFC (1.78).
+	_ok(History.legend("royce").get("s", "") == "Gracie" and History.fighter_of(w, "royce") != null, "Royce Gracie está na história")
+	var hw: Array = History.reigns(w, "M120")
+	_ok(not hw.is_empty() and String(hw[0]["name"]) == "Mark Coleman", "o primeiro campeão dos pesados é Mark Coleman (%s)" % (String(hw[0]["name"]) if not hw.is_empty() else "?"))
+	var last_hw: Dictionary = hw[hw.size() - 1] if not hw.is_empty() else {}
+	_ok(not last_hw.is_empty() and int(last_hw["id"]) == int(w.champions["M120"]) and int(last_hw["end"]) == History.END_NOW, "o reinado de Gane segue aberto")
+	_ok(not last_hw.is_empty() and int(last_hw["def"]) == 1, "Gane com uma defesa (%s)" % (str(last_hw.get("def", "?"))))
+	var all_ok := 0
+	for div: String in cats:
+		var rr: Array = History.reigns(w, div)
+		if not rr.is_empty() and int(rr[rr.size() - 1]["id"]) == int(w.champions.get(div, -2)) and bool(rr[0]["hist"]):
+			all_ok += 1
+	_ok(all_ok == cats.size(), "linhagem real até o campeão de hoje (%d de %d)" % [all_ok, cats.size()])
+	var anderson := History.fighter_of(w, "anderson")
+	_ok(anderson != null and anderson.retired and anderson.title_defenses == 10, "Anderson Silva aposentado com 10 defesas (%s)" % (str(anderson.title_defenses) if anderson != null else "?"))
+	var mk2 := History.fighter_of(w, "makhachev")
+	_ok(mk2 != null and not mk2.retired and RealWorld.is_real_fighter(mk2) and mk2.titles_won == 2 and mk2.record_text().begins_with("29-1"), "Makhachev é a lenda e o lutador do elenco (%d cinturões, %s)" % [mk2.titles_won if mk2 != null else -1, mk2.record_text() if mk2 != null else "?"])
+	_ok(w.hall.any(func(h: Dictionary) -> bool: return String(h["name"]).contains("Royce")), "Royce no Hall da Fama")
+	_ok(Leagues.short_of("vfl") == "PFL" and Leagues.name_of("zen") == "ONE Championship", "ligas rivais com nome real")
+	_ok((History.doc().get("outras", []) as Array).size() >= 6, "Pride, WEC, Strikeforce, Bellator, PFL e ONE na história")
 	var sib := reals.filter(func(f: Fighter) -> bool: return not (f.vida.get("sib", []) as Array).is_empty())
 	_ok(sib.is_empty(), "nenhum lutador real ganhou irmão inventado")
 	var reg := 0
@@ -89,7 +135,7 @@ func _initialize() -> void:
 	source.height_cm += 2
 	source.reach_cm += 3
 	source.look.merge({"ed": 1, "marks": 2, "an_delts": 0.66, "an_orbit": -0.5, "freckle": 1,
-		"stubble_tone": 4, "hs": 17, "er": 6, "cauliflower": 0.62}, true)
+		"stubble_tone": 4, "portrait_turn": -0.75, "portrait_pitch": 0.55, "portrait_roll": 0.25, "drawn_portrait": 1, "hs": 17, "er": 6, "cauliflower": 0.62}, true)
 	VisualIdentity.sync(source)
 	var path := "user://teste-elenco-visual.json"
 	var original := JSON.stringify(d)
@@ -127,6 +173,8 @@ func _initialize() -> void:
 		var src := FaceGen.features(source.face_seed, source.eth, 27, source.look)
 		var dst := FaceGen.features(target.face_seed, target.eth, 27, target.look)
 		# O JSON lê a versão inteira do genoma como float. Compara cada eixo numérico.
+		_ok(dst.portrait_turn == -0.75 and dst.portrait_roll == 0.25 and is_equal_approx(dst.portrait_pitch, 0.55), "o perfil respeita a pose editada")
+		_ok(target.look.get("gr") == source.look.get("gr") and not target.look.has("drawn_portrait"), "mantém o grisalho e separa a preferência local de foto")
 		var same_dna: bool = src.dna.size() == dst.dna.size()
 		for axis: String in src.dna:
 			if not dst.dna.has(axis) or not is_equal_approx(float(src.dna[axis]), float(dst.dna[axis])):
@@ -141,6 +189,7 @@ func _initialize() -> void:
 	var w2 := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	_ok(not RealWorld.is_real(w2), "a carreira seguinte sem o pedido é fictícia")
 	_ok(Promotions.circuit_name("UEFA") != "Cage Warriors", "e os circuitos voltam aos nomes inventados")
+	_ok(History.legend("royce").is_empty() and Leagues.short_of("vfl") == "VFL", "a história e as ligas voltam às inventadas")
 	_ok(w2.fighters.values().all(func(f: Fighter) -> bool: return not RealWorld.is_real_fighter(f)), "sem lutador real no mundo fictício")
 	print("real_world_test: %s" % ("tudo certo" if fails == 0 else "%d falha(s)" % fails))
 	quit(1 if fails > 0 else 0)

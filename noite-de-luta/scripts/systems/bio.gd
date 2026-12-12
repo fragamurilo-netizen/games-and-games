@@ -154,6 +154,10 @@ static func _fill(t: String, f: Fighter, age: int) -> String:
 ## De três a seis frases curtas sobre ele: terra, começo, o caminho até o MMA (Trajetoria), a vida
 ## antes, uma virada ou a família, o que o move (pela idade) e a mania.
 static func lines(w: GameWorld, f: Fighter) -> Array:
+	# Lutador do Mundo real com a história escrita no arquivo (vale mais que a da lenda).
+	var rb := RealWorld.bio_of(f)
+	if not rb.is_empty():
+		return rb
 	# Lenda da história feita à mão: a biografia escrita para ela.
 	var hb := History.bio(w, f)
 	if not hb.is_empty():

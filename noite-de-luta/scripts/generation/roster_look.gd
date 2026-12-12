@@ -49,7 +49,13 @@ static func write(row: Dictionary, f: Fighter) -> void:
 	var dna := VisualIdentity.resolve(look.semente, f.look)
 	for axis: String in VisualIdentity.AXES:
 		look["an_" + axis] = dna[axis]
-	row["visual"] = look
+	# Conserva os nomes por extenso da ficha (cabelo, pele, olhos, grisalho...)
+	# e substitui só os controles da edição anterior, inclusive os que foram desfeitos.
+	var visual: Dictionary = row.get("visual", {}).duplicate(true)
+	for key: String in _controls(visual):
+		visual.erase(key)
+	visual.merge(look, true)
+	row["visual"] = visual
 	# Só transporte medidas físicas que o jogador mudou.
 	var original: Array = f.look0.get("measurements", [])
 	if original.size() == 3:
@@ -72,7 +78,12 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 		# Um arquivo com só alguns controles preserva os outros traços gerados.
 		if edits.has("semente"):
 			var fem := f.is_female()
+			var profile := f.look
 			f.look = {"dna": VisualIdentity.genome(edits.semente)}
+			# A ficha continua responsável pelos ajustes finos e pelo grisalho.
+			for key: String in ["fx", "gr"]:
+				if profile.has(key):
+					f.look[key] = profile[key]
 			if fem:
 				f.look["fem"] = 1
 		f.look.merge(edits, true)

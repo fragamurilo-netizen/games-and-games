@@ -498,6 +498,8 @@ func _tab_face(c: VBoxContainer) -> void:
 			_slider(c, I18n.t("Orelha de lutador"), "cauliflower", float(_feat.get("cauli", 0)), 0.0, 1.0, ["natural", "leve", "marcada", "couve-flor"])
 			_axis(c, "Tamanho das orelhas", "ears")
 		_:
+			if RealPhotos.has_photo(_f):
+				_stepper(card, "Na ficha", "drawn_portrait", ["Foto salva", "Retrato desenhado"], int(_f.look.get("drawn_portrait", 0)))
 			_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.face_shape))
 			_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.chin_type))
 			_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.expr))

@@ -63,6 +63,8 @@ jobs:
         run: bash tools/ci_run.sh rival res://tools/rival_test.gd
       - name: Mundo real
         run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
+      - name: Fotos do Mundo real
+        run: bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality
@@ -125,8 +127,12 @@ jobs:
         run: |
           bash tools/ci_run.sh dez-empresario res://tools/decade_gate.gd -- --years=10 > /dev/null 2>&1 & a=$!
           bash tools/ci_run.sh dez-presidente res://tools/decade_gate.gd -- --years=10 --role=presidente > /dev/null 2>&1 & b=$!
-          wait $a; ra=$?
-          wait $b; rb=$?
+          # O Bash encerra o passo no primeiro erro. Guarde os dois resultados
+          # para que o relatório mostre a causa antes de reprovar a verificação.
+          ra=0
+          rb=0
+          wait "$a" || ra=$?
+          wait "$b" || rb=$?
           for r in empresario presidente; do
             cat "$RUNNER_TEMP/ndl-dez-$r.log"
             { echo "### Dez anos ($r)"; echo '```'; grep -E "^ano |^ *[0-9]+ \||^PORTÃO|^  - " "$RUNNER_TEMP/ndl-dez-$r.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

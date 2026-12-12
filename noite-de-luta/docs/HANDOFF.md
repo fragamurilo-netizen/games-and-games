@@ -1,6 +1,54 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
-## Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112) — Ritmo de luta, animação e retratos
+## Rodada 89 de 12/12/2026 — Noite de Luta 1.81.0 (versionCode 114) — Combate, editor e Mundo real
+
+Integra as duas frentes a pedido do dono do jogo. A 1.80.0 do Mundo real (`d52a7c4`, #126) traz 241 atletas, histórico, ligas e fotos locais. O trabalho de animação e personalização (`b8f6a22`, #128) traz o motor, as reações, a iluminação e as poses do retrato. As rodadas 86 e 87 ocorreram nos dois branches. Os registros abaixo identificam cada frente.
+
+- Na ficha do atleta, o menu **Foto** alterna entre a foto guardada e o retrato desenhado sem excluir a imagem. O editor de rosto oferece a mesma escolha quando existe foto. A pose só muda o desenho. A escolha fica na carreira e os arquivos de foto continuam no aparelho.
+- O elenco mantém os campos descritivos da 1.80.0. Na criação de carreira, primeiro entram os dados da ficha e depois os controles do editor. Assim o perfil não apaga roupa, traços, corpo ou pose já escolhidos. A exportação continua sem fotos nem caminhos locais. Cache de retratos 40.
+- Com o motor novo, o nível médio do top 5 caiu de 83,9 para 79,9 no teste de dez anos de empresário. A nova safra passa a chegar com nível base de 37 a 57 e dois pontos por ano acima dos 20, até 14 de bônus pela experiência amadora. A referência de 26 semanas passou para `3a9e32fd335d9fbb` (616 lutas). A Action mostra o relatório dos dois papéis mesmo se o primeiro reprovar. Os limites do teste permanecem os mesmos.
+
+## Rodada 88 de 12/12/2026 — Noite de Luta 1.80.0 (versionCode 113): fotos de verdade no Mundo real
+
+**Pedido da dona** (12/12): "Tem que ficar realmente parecido", "Puxe todas as fotos de todos os lutadores", "pega no site do ufc". Mesmo branch e PR 126. Só no Mundo real; o mundo fictício não muda. O site do UFC e a Wikipédia são bloqueados no ambiente de desenvolvimento, então **as fotos são baixadas no celular**, nunca entram no git. Não testado em celular de verdade (nem o download).
+
+**O que mudou**
+- `RealPhotos` (`scripts/generation/real_photos.gd`): fotos em `user://fotos_reais/<slug>.png` (o slug é o do endereço do site do UFC: "jiri-prochazka"), valem pelo nome e passam de uma carreira para outra. Recorte (`crop`): PNG recortado de corpo inteiro (o do site do UFC) acha a cabeça pelo alto da figura e corta cabeça e ombros; foto com fundo vira quadrado do alto, com o pé e os lados esmaecidos. Achar a foto: `parse_ufc` (foto `athlete_bio_full_body` da página do atleta, senão a imagem do topo, senão `og:image`) e `parse_wiki` (API da Wikipédia, só imagem de licença livre).
+- `RealPhotoFetcher` (`scripts/generation/real_photo_fetcher.gd`): baixa no aparelho, 4 de cada vez, pendurado na raiz (continua se trocar de tela). Site do UFC primeiro (`www.ufc.com/athlete/<slug>`), Wikipédia se não achar. Lista: elenco do `mundo_real.json` e as lendas da `historia_real.json` (`RealPhotos.wanted`; a entrada do elenco pode ter `"ufc": "<slug>"` quando o endereço do site for diferente do nome).
+- Retrato: `Portraits.spec_of` põe `photo` (caminho e `RealPhotos.rev`) para lutador real com foto; a thread dos retratos lê a foto em vez de desenhar (não grava no cache de retratos). Vale para lista, ranking, ficha, cartazes. **O boneco da luta 2D e o corpo inteiro continuam desenhados.**
+- Telas: Opções › Mundo real › "Baixar fotos do UFC" (andamento na linha, tocar de novo para) e "Apagar as fotos". Ficha do lutador real: botão "Foto" (baixar só a dele, escolher na galeria, voltar ao desenho).
+- `export_presets.cfg`: `permissions/internet=true` (primeira vez que o jogo usa a rede).
+
+**Verificação**: `check_scripts` 0 erros; `tools/real_photos_test.gd` (novo, na Action): nome no endereço, foto achada em páginas e respostas de amostra, recorte de corpo inteiro e de foto comum, leitura de JPG e PNG, retrato trocando com a foto e lutador inventado sem foto. Capturas: `tools/real_photos_shots_runner.gd -- --fotos=DIR` (DIR com `corpo.png` e `foto.jpg` de teste). Impressão do mundo igual.
+
+## Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112): rostos do Mundo real mais parecidos com os de verdade
+
+**Pedido da dona** (12/12, 11:20 de Brasília, com um retrato do jogo anexado): "Preciso que voce consiga deixar eles mais parecidos de vdd". Mesmo branch e PR 126. Só no Mundo real; impressão do mundo fictício igual. Não testado em celular de verdade.
+
+**O que mudou**
+- **Rosto da ficha** (`mundo_real.json › rosto`, lido em `RealWorld._profile`): formato do rosto, forma dos olhos, nariz, boca, sobrancelha, queixo e expressão pelos nomes do `FaceGen` (`look` fs, es, ns, mt, bw, cn, ex), mais um ajuste fino `{traço: fator}` (`look.fx`, aplicado em `FaceGen.features_finish` antes do `_proportion_guard`: queixo, maçãs, largura do rosto, nariz, lábios, olhos). 51 dos mais conhecidos têm o rosto descrito em `tools/mundo_real_perfis.py` (`R(...)`).
+- **Cor natural**: todo lutador real tem cor de cabelo da ficha (ou a natural da origem) e grisalho fixo (`visual.grisalho`, `look.gr`, padrão 0). Acabaram a barba branca e o cabelo loiro sorteados (Usman, Edwards, Volkanovski, Yan...). Homem sem barba na ficha fica sem barba.
+- Folha de conferência: `tools/real_faces_sheet.gd` (retratos grandes lado a lado, `--nomes=`).
+
+**Verificação**: `check_scripts` 387 scripts, 0 erros; `real_world_test` tudo certo (Pereira com o rosto da ficha, Usman sem barba branca); impressão do mundo igual.
+
+## Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111): Mundo real com a história de verdade do UFC, as outras organizações, rosto e corpo de cada lutador e 241 nomes
+
+**Pedidos da dona** (12/12): "Deixar a historia de todo o universo igual vida real, tanto ufc quanto outras competiçoes" e "Isso no modo licenciado ok"; depois, "Ajustar de maneira realista o rosto e corpo de todos os lutadores reais e criar um catalogo muito mais ampliado de lutadores reais, com personalidade, atributos e historia realistas e condinzentes com a vida real". Branch `claude/project-thread-q3w7oh` (PR 126), sobre a 1.77.0. Só no Mundo real: a impressão do mundo fictício (`f31668f744d68d51`) não mudou. Não testado em celular de verdade.
+
+**O que mudou para quem joga (só no Mundo real)**
+- **A história do UFC de verdade** (`data/world/historia_real.json`, gerado por `python3 tools/historia_build.py --real` a partir de `tools/historia_real/`): 116 lendas (de Royce Gracie a Joshua Van), os torneios de uma noite de 1993 a 1997, a linhagem de cada cinturão desde a criação da categoria até dezembro de 2026 (386 lutas, 144 reinados, com vagas, interinos promovidos e empates), as eras (SEG, Zuffa, o TUF, Fox, WME, a Ilha da Luta, TKO e a Casa Branca), lutas marcantes fora da linhagem e o Hall da Fama do UFC (Royce e Ken Shamrock em 2003 até Cormier em 2022). A numeração das noites segue a real (`History.REAL_CURVE`) e cada luta cai no mês dela.
+- **Como entra**: `RealWorld.activate` liga o `History.doc()` real; no `WorldGenerator.generate` a lenda que ainda luta é o lutador do elenco com o mesmo nome (`RealWorld.apply` guarda em `w.lore.ids` e tira do cartel as lutas que a história põe na liga). `History._division` no mundo real vai até hoje sem corte e sem anos inventados (`_real_tail`): o último dono é o campeão do elenco, o reinado dele fica aberto e as defesas daqui para a frente contam. `LeaguePast` não inventa lutas de quem é lenda; lutador real nasce sem cinturão de enfeite. Interino que virou linear: evento `promo` da linhagem, reinado com `desde`.
+- **Outras organizações**: as ligas rivais viram a PFL e o ONE Championship (`RealWorld.league_name`, nome em `mundo_real.json › organizacoes.ligas`); o circuito da Ásia passou a ser o Brave CF; a aba Outras ligas do Combate mostra Pride, WEC, Strikeforce, Bellator, PFL e ONE com anos, frase e campeões que marcaram (`historia_real.json › outras`, `CombateScreen._real_orgs`).
+- **Rosto, corpo e jeito de cada lutador** (`RealWorld._profile`): etnia e terra (rosto, cabelo e barba da cultura), cabelo, cor, barba, tom de pele, olhos, tatuagens, músculo e gordura, orelha de lutador, altura, envergadura, cidade natal, os dois traços de personalidade e os pontos fortes e fracos (`perfil`: "queda++ por_cima+ por_baixo-", sobre o nível do lugar). Rostos continuam desenhados pelo jogo, não são retratos.
+- **Catálogo de 177 para 241 lutadores** (20 a 24 por categoria) e história de vida escrita para os principais (`bio`; `Bio.lines` usa a do arquivo antes da da lenda). A fonte dos perfis e dos nomes novos é `tools/mundo_real_perfis.py`, que junta tudo no `mundo_real.json` (o JSON continua editável e importável).
+- Elenco de dezembro de 2026: Pereira nos pesados, Rakić e Whittaker de volta às categorias deles, Natália Silva campeã dos moscas, Amanda Nunes de volta, cartéis depois das lutas de 2026.
+
+**Verificação**: `check_scripts` 386 scripts, 0 erros. `real_world_test` com checagens novas (Coleman primeiro campeão dos pesados, reinado de Gane aberto com uma defesa, linhagem até o campeão de hoje nas 11 categorias, Anderson Silva com 10 defesas, Makhachev lenda e lutador do elenco com dois cinturões, Royce no Hall, PFL e ONE, cabelo, barba e etnia do arquivo válidos, biografia escrita) e a carreira fictícia seguinte voltando à história inventada. Capturas em `tools/real_world_shots_runner.gd` (fichas, as quatro abas da História, Outras ligas).
+
+**Ficou para depois**: métodos de algumas lutas de 2026 que a fonte não dava (ficaram como decisão, com nota); prêmios anuais reais; pena feminina; lutas de quem não é lenda abaixo do topo são as geradas.
+
+## Combate e visual · Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112) — Ritmo de luta, animação e retratos
 
 Base 1.78.0 (`b5e9189`, PR #127). O branch `codex/ndl-179-combate` inclui também a 1.77.0 do mundo real (#126).
 
@@ -10,7 +58,7 @@ Base 1.78.0 (`b5e9189`, PR #127). O branch `codex/ndl-179-combate` inclui també
 - **Calibração**. Em 250 lutas de meio-médios com semente 7, o tempo no chão passou de 42,9% para 32,1% e as tentativas de golpe em pé e no clinch subiram de 3,4 para 5,0 por atleta por minuto. A amostra ainda tem mais chão e menos volume que as faixas de referência de `fight_pace_probe`. Em 1.200 lutas de 12 categorias, 29,1% acabaram por KO ou TKO, 18,6% por finalização e 51,1% por decisão. A simulação rápida e a assistida coincidiram nos 144 pares da sonda. A nova referência de 26 semanas é `201b74136e8aa369` em sequência e em paralelo.
 - **Verificação**. Os 387 scripts compilaram. O teste de mil identidades conferiu também a persistência da pose no save e na troca de elenco. As sondas de contexto e tempo passaram. O teste de animação percorreu 21.500 quadros sem pés virados para trás após a correção do apoio na transição do intervalo. Conferência visual no Godot 4.7.2 em Linux, sem teste em aparelho Android físico.
 
-## Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111) — Retratos, corpo e editor de visual
+## Combate e visual · Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111) — Retratos, corpo e editor de visual
 
 Base 1.77.0 do Mundo real (afdd9c9, PR #126). Branch `codex/ndl-178-visual`. Os personagens continuam com rostos originais gerados pelo jogo e editáveis. Nenhum retrato ou imagem de atleta foi incorporado. Ainda sem teste em celular físico.
 

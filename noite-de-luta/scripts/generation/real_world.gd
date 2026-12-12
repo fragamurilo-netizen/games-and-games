@@ -85,6 +85,7 @@ static func import_file(path: String) -> String:
 	f.store_string(src)
 	f.close()
 	_doc = {}
+	_by_name = {}
 	return ""
 
 
@@ -93,6 +94,7 @@ static func reset_file() -> void:
 	if has_user_file():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(USER))
 	_doc = {}
+	_by_name = {}
 
 
 ## Grava o elenco em uso num arquivo para editar fora do jogo.
@@ -154,6 +156,8 @@ static func activate(on: bool) -> void:
 	for k: String in _orig:
 		m[k] = (_orig[k] as Dictionary).duplicate(true)
 	_active = on
+	# A história do UFC muda junto (History lê historia_real.json no mundo real).
+	History._key_rev = ""
 	if not on:
 		return
 	var orgs: Dictionary = doc().get("organizacoes", {})
@@ -192,6 +196,17 @@ static func _org_name(v: Variant) -> String:
 	return String(v)
 
 
+## O nome de verdade de uma liga rival (Leagues: "vfl" é a PFL, "zen" é o ONE) no mundo real; ""
+## fora dele.
+static func league_name(o: String, short: bool) -> String:
+	if not _active:
+		return ""
+	var v: Variant = ((doc().get("organizacoes", {}) as Dictionary).get("ligas", {}) as Dictionary).get(o, null)
+	if v is Dictionary:
+		return String((v as Dictionary).get("sigla" if short else "nome", ""))
+	return ""
+
+
 ## A sigla do circuito continental no emblema (no mundo real, a da organização de verdade).
 static func circuit_logo(confed: String, dflt: String) -> String:
 	if not _active:
@@ -211,14 +226,14 @@ static func apply(w: GameWorld) -> void:
 		return
 	w.event_counters["_real"] = 1
 	activate(true)
-	# As lendas inventadas que ainda lutavam ficam aposentadas: o topo é de quem luta de verdade.
-	for fid: Variant in (w.lore.get("ids", {}) as Dictionary).values():
-		var lf := w.fighter(int(fid))
-		if lf != null and not lf.retired:
-			lf.retired = true
-			lf.retired_week = -2
-			lf.team_id = -1
-			lf.contract = {}
+	# As lendas da história real que ainda lutam (History, historia_real.json): pelo nome.
+	var by_name := {}
+	var HL := History.legends()
+	for key: String in HL:
+		var hd: Dictionary = HL[key]
+		if bool(hd.get("ativo", false)):
+			by_name[String(hd["n"]) + "|" + String(hd["s"])] = key
+	var ids := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
@@ -233,8 +248,28 @@ static func apply(w: GameWorld) -> void:
 		var put: Array = []
 		for i in mini(lst.size(), slots.size()):
 			if lst[i] is Dictionary:
-				put.append(_put(w, slots[i], lst[i], gyms, rng, i))
+				var nf := _put(w, slots[i], lst[i], gyms, rng, i)
+				put.append(nf)
+				var lk := String(by_name.get(nf.first + "|" + nf.last, ""))
+				if lk != "" and not ids.has(lk):
+					# O cartel da ficha da história, sem as lutas que a história põe na liga.
+					ids[lk] = nf.id
+					var le: Dictionary = lst[i]
+					var ltr: Array = (HL[lk] as Dictionary).get("tracos", [])
+					if not le.has("tracos") and ltr.size() >= 2:
+						nf.traits = [String(ltr[0]), String(ltr[1])]
+					History._set_record(nf, HL[lk], History._counts(lk))
+					nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
 		_order(w, div, put)
+	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
+	w.lore = {"v": 0, "ids": ids}
+	History.add_active(w)
+	for key: String in (w.lore.get("ids", {}) as Dictionary):
+		var lf := History.fighter_of(w, key)
+		if lf != null and not ids.has(key):
+			lf.vida["real"] = 1
+			lf.team_id = _fictional_team(w, lf, gyms, rng)
+			lf.contract = {"cut": 0.2, "fights": 4} if lf.team_id >= 0 else {}
 
 
 ## As academias de verdade: cada uma toma o nome de uma equipe inventada do mesmo país (as de
@@ -306,9 +341,14 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.reach_cm = int(e["envergadura"])
 	if e.has("canhoto"):
 		f.southpaw = bool(e["canhoto"])
-	if e.has("visual") or e.has("peso_habitual") or e.has("altura"):
-		RosterLook.apply(e, f)
 	_record(f, e)
+	_profile(f, e, level)
+	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
+	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
+	RosterLook.apply(e, f)
+	# Cinturões do UFC só os da história real (History), nunca os do gerado.
+	f.titles_won = 0
+	f.title_defenses = 0
 	f.rating = old.rating
 	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)
 	f.last_fight_week = old.last_fight_week
@@ -357,6 +397,122 @@ static func _order(w: GameWorld, div: String, put: Array) -> void:
 	for i in put.size():
 		var f: Fighter = put[i]
 		f.rating += float(scores[i]) + lift - Rankings.score(w, f)
+
+
+# --- Perfil de verdade (1.78): rosto, corpo, jeito de lutar, personalidade e história -------
+
+const EYES := {"castanho-escuro": 0, "castanho": 1, "mel": 2, "verde": 3, "azul": 4, "cinza": 5, "preto": 6, "azul-claro": 9}
+static var _by_name: Dictionary = {}
+
+
+## Aplica o que o arquivo diz da pessoa: etnia e cultura (rosto, cabelo e barba da terra dela),
+## pontos fortes e fracos ("perfil": "queda+ por_cima+ por_baixo-"), físico, cabelo, barba, pele,
+## olhos, tatuagens, marcas e os dois traços de personalidade. Sorteio próprio pelo nome: o mesmo
+## lutador sai igual em toda carreira.
+static func _profile(f: Fighter, e: Dictionary, level: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(["mundo real", f.first, f.last])
+	if e.has("etnia"):
+		f.eth = NameGenerator.ethnicity_index(String(e["etnia"]))
+	# Pontos fortes e fracos.
+	var perfil := String(e.get("perfil", ""))
+	if perfil != "":
+		for tok: String in perfil.split(" ", false):
+			var up := tok.ends_with("+")
+			var down := tok.ends_with("-")
+			var k := tok.trim_suffix("+").trim_suffix("-").trim_suffix("+")
+			if not f.attrs.has(k):
+				continue
+			var strong := tok.ends_with("++")
+			if up:
+				f.attrs[k] = clampf(maxf(float(f.attrs[k]), level + (18.0 if strong else 10.0) + r.randf_range(-2.0, 2.0)), 20.0, 98.0)
+			elif down:
+				f.attrs[k] = clampf(minf(float(f.attrs[k]), level - 14.0 + r.randf_range(-3.0, 3.0)), 15.0, 98.0)
+		f.potential = maxf(f.potential, float(f.level()))
+	# Rosto e corpo da terra dela, já com o físico dos atributos.
+	var cu := String(e.get("cultura", f.look.get("cu", "en")))
+	for k: String in ["hs", "bd", "er", "ns", "sc", "ms", "bf", "tr", "tt", "hc", "sk", "ey", "fs", "es", "mt", "bw", "cn", "fx", "gr"]:
+		f.look.erase(k)
+	f.look["cu"] = cu
+	FighterGenerator._grooming(f, r, cu)
+	FighterGenerator._marks(f, r)
+	FighterGenerator.physique(f, r, cu)
+	var v: Dictionary = e.get("visual", {}) if e.get("visual") is Dictionary else {}
+	if v.has("cabelo"):
+		var hi := FaceGen.HAIR_STYLES.find(String(v["cabelo"]))
+		if hi >= 0:
+			f.look["hs"] = hi
+	if v.has("cor_cabelo"):
+		var ci := FaceGen.HAIR_COLOR_NAMES.find(String(v["cor_cabelo"]))
+		if ci >= 0:
+			f.look["hc"] = ci
+	if v.has("barba"):
+		var bi := FaceGen.BEARDS.find(String(v["barba"]))
+		if bi >= 0:
+			f.look["bd"] = bi
+	if v.has("pele"):
+		f.look["sk"] = clampf(float(v["pele"]), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX)
+	if v.has("grisalho"):
+		f.look["gr"] = clampf(float(v["grisalho"]), 0.0, 0.9)
+	if v.has("olhos") and EYES.has(String(v["olhos"])):
+		f.look["ey"] = int(EYES[String(v["olhos"])])
+	if v.has("tatuagens"):
+		var tt := clampi(int(v["tatuagens"]), 0, 3)
+		if tt > 0:
+			f.look["tt"] = tt
+		else:
+			f.look.erase("tt")
+	for pair: Array in [["musculo", "ms"], ["gordura", "bf"], ["trapezio", "tr"]]:
+		if v.has(pair[0]):
+			f.look[pair[1]] = snappedf(clampf(float(v[pair[0]]), 0.0, 1.0), 0.01)
+	if v.has("orelha"):
+		if bool(v["orelha"]):
+			f.look["er"] = 6
+		else:
+			f.look.erase("er")
+	if v.has("nariz"):
+		if bool(v["nariz"]):
+			f.look["ns"] = 23
+		else:
+			f.look.erase("ns")
+	# Os traços do rosto, pelos nomes do FaceGen, e o ajuste fino ({traço: fator}).
+	var ro: Dictionary = e.get("rosto", {}) if e.get("rosto") is Dictionary else {}
+	for spec: Array in [["formato", "fs", FaceGen.FACE_SHAPES], ["olhos", "es", FaceGen.EYE_SHAPES], ["nariz", "ns", FaceGen.NOSE_TYPES],
+			["boca", "mt", FaceGen.MOUTH_TYPES], ["sobrancelha", "bw", FaceGen.BROW_TYPES], ["queixo", "cn", FaceGen.CHIN_TYPES]]:
+		if ro.has(spec[0]):
+			var ix := (spec[2] as Array).find(String(ro[spec[0]]))
+			if ix >= 0:
+				f.look[spec[1]] = ix
+	if ro.get("ajuste") is Dictionary and not (ro["ajuste"] as Dictionary).is_empty():
+		f.look["fx"] = (ro["ajuste"] as Dictionary).duplicate()
+	var tr: Array = e.get("tracos", []) if e.get("tracos") is Array else []
+	if tr.size() >= 2 and Persona.TRAITS.has(String(tr[0])) and Persona.TRAITS.has(String(tr[1])):
+		f.traits = [String(tr[0]), String(tr[1])]
+		var ex: Array = (Persona.TRAITS[String(tr[0])] as Dictionary)["ex"]
+		f.look["ex"] = int(ex[0])
+	if ro.has("expressao"):
+		var xi := FaceGen.EXPRESSIONS.find(String(ro["expressao"]))
+		if xi >= 0:
+			f.look["ex"] = xi
+
+
+## A entrada do arquivo de um lutador real, pelo nome ({} se não houver).
+static func entry_of(f: Fighter) -> Dictionary:
+	if not is_real_fighter(f):
+		return {}
+	var d := doc()
+	if _by_name.is_empty():
+		for div: String in (d.get("categorias", {}) as Dictionary):
+			for it: Variant in d["categorias"][div]:
+				if it is Dictionary:
+					_by_name[String(it.get("nome", "")) + "|" + String(it.get("sobrenome", ""))] = it
+	return _by_name.get(f.first + "|" + f.last, {})
+
+
+## A biografia escrita no arquivo (vazia se não houver).
+static func bio_of(f: Fighter) -> Array:
+	var b: Variant = entry_of(f).get("bio", [])
+	return (b as Array).duplicate() if b is Array else []
 
 
 ## Cartel "V-D" ou "V-D-E"; os métodos seguem a divisão do gerado (ou "nocautes" e "finalizacoes").

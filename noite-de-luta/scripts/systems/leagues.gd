@@ -58,10 +58,16 @@ static func org_of(f: Fighter) -> String:
 
 
 static func name_of(o: String) -> String:
+	var rn := RealWorld.league_name(o, false)
+	if rn != "":
+		return rn
 	return String((ORGS.get(o, {}) as Dictionary).get("name", o))
 
 
 static func short_of(o: String) -> String:
+	var rn := RealWorld.league_name(o, true)
+	if rn != "":
+		return rn
 	return String((ORGS.get(o, {}) as Dictionary).get("short", o))
 
 

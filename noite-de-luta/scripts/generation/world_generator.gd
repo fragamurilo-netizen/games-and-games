@@ -29,15 +29,18 @@ static func generate(seed_v: int) -> GameWorld:
 	_make_teams(w)
 	for d: Dictionary in DataDB.divisions():
 		_fill_division(w, d)
-	# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
-	History.add_active(w)
+	# Mundo real (1.77): os dados de verdade (organizações e, desde a 1.78, a história do UFC) valem
+	# desde já; os nomes feitos à mão que ainda lutam vêm do elenco real em `RealWorld.apply`.
+	var real := RealWorld.pending
+	RealWorld.activate(real)
+	if not real:
+		# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
+		History.add_active(w)
 	_assign_teams(w)
-	# Mundo real (1.77): os lutadores, as academias e as organizações de verdade no topo.
-	if RealWorld.pending:
+	# Mundo real: os lutadores, as academias e as organizações de verdade no topo.
+	if real:
 		RealWorld.pending = false
 		RealWorld.apply(w)
-	else:
-		RealWorld.activate(false)
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
 	Vida.seed_families(w)
 	Rankings.rebuild(w)
