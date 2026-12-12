@@ -1720,6 +1720,10 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 		var nn := _ns[i]
 		var base := _cl[i]
 		var col := Color(base.r * dr, base.g * dg, base.b * db, base.a)
+		if key == "nlc" and outfit == "":
+			# A cintura já está vestida. A sobreposição da perna desaparece
+			# no quadril para a boca do tecido não formar um degrau.
+			col.a *= smoothstep(-0.11, 0.17, _tt[i])
 		var v := v0 + nn.x * lx + nn.y * ly
 		var k := i * 2
 		pts[k] = c + nn * _fr[i]
@@ -2552,6 +2556,10 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 			_cquad(PackedVector2Array([_at(hem * 0.55, -0.94), seam, vent, _at(hem - 0.015, -0.98)]), shade)
 			_cquad(PackedVector2Array([_at(hem - 0.015, -0.98), vent, _at(hem, -0.12), back]), shade)
 			if kit_stripe:
+				var spine := ((j["neck"] as Vector2) - (j["hip"] as Vector2)).normalized()
+				var waist_seam := (j["hip"] as Vector2) - (Vector2(-spine.y, spine.x) * dir * 0.065 + spine * 0.02) * Uh
+				var joint := _at(-0.045, -0.165)
+				_ln(waist_seam, joint, Color(trim, 0.91), maxf(0.9, Uh * 0.069))
 				_cquad(PackedVector2Array([_at(-0.045, -0.27), _at(-0.045, -0.06), _at(hem * 0.46, -0.20), _at(hem * 0.55, -0.42)]), Color(trim, 0.90))
 				_cquad(PackedVector2Array([_at(hem * 0.49, -0.18), _at(hem * 0.72, 0.13), _at(hem * 0.84, 0.18), _at(hem * 0.57, -0.34)]), Color(trim, 0.95))
 				_ln(_at(hem * 0.68, -0.35), back, Color(trim, 0.75), thread * 1.45)

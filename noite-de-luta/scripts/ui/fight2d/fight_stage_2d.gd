@@ -2559,26 +2559,62 @@ func _handheld() -> Vector2:
 	return Vector2(sin(t * 0.83) + 0.5 * sin(t * 1.97 + 1.3), sin(t * 0.61 + 0.4) + 0.5 * sin(t * 1.43 + 2.1)) * amp
 
 
-## Plano pela grade: a tela de arame bem perto da lente, desfocada (losangos largos e macios).
+## Perfil do arame desfocado perto da lente. A largura da penumbra fica
+## na textura e os dois sentidos do alambrado saem numa única malha.
+static var _wire: GradientTexture1D
+
+
 func _draw_cage_cam(w: float, h: float) -> void:
-	if ring or _plan != 3 or not _live_cam():
+	if ring or _plan != 3 or not _live_cam() or _U <= 0.0:
 		return
+	if _wire == null:
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.24, 0.49, 0.69, 0.84, 1.0])
+		grad.colors = PackedColorArray([Color("#15182700"), Color("#11162217"), Color("#080A125B"), Color("#11141B2A"), Color("#BCC3D30B"), Color("#BCC3D300")])
+		_wire = GradientTexture1D.new()
+		_wire.width = 64
+		_wire.gradient = grad
+	# A câmera segue a ação. O desfoque fica mais forte sobre a cabeça,
+	# o tronco e as mãos, inclusive no clinch e nas transições para o chão.
+	var focus := PackedVector2Array()
+	var ox := _origin_x()
+	for rig: Rig2D in rigs:
+		var gy := _ground + float(rig.pose.get("zz", 0.0)) * _U * 0.35
+		var j := rig.joints(ox, gy, _U)
+		for anchor: String in ["head", "neck", "hip", "na_wr", "fa_wr"]:
+			focus.append(_vo + (j[anchor] as Vector2) * _vzd)
 	var step := _U * 1.7
 	var off := fposmod(-_cam * _U * 1.6, step)
-	var lw := maxf(2.0, _U * 0.07)
-	var cols := [Color(0.02, 0.025, 0.03, 0.1), Color(0.02, 0.025, 0.03, 0.15), Color(0.05, 0.06, 0.07, 0.3)]
-	var widths := [lw * 3.2, lw * 1.9, lw]
-	for pass_i in 3:
+	var radius := _U * _vzd
+	var width := maxf(3.0, _U * 0.16)
+	var parts := clampi(ceili(h / (_U * 0.67)), 10, 26)
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for sign_x: float in [-1.0, 1.0]:
 		var x := off - h - step
 		while x < w + step:
-			_ci.draw_line(Vector2(x, 0), Vector2(x + h, h), cols[pass_i], widths[pass_i])
-			_ci.draw_line(Vector2(x + h, 0), Vector2(x, h), cols[pass_i], widths[pass_i])
+			for i in parts + 1:
+				var y := h * float(i) / parts
+				var p := Vector2(x + (y if sign_x > 0 else h - y), y)
+				var d2 := INF
+				for center: Vector2 in focus:
+					d2 = minf(d2, p.distance_squared_to(center))
+				var opacity := 0.035 + 0.965 * smoothstep(0.73, 2.65, sqrt(d2) / radius)
+				var side := Vector2(width, -sign_x * width)
+				var k := points.size()
+				points.append(p - side)
+				points.append(p + side)
+				uvs.append(Vector2(0.0, 0.5))
+				uvs.append(Vector2(1.0, 0.5))
+				var tint := Color(Color.WHITE, opacity)
+				colors.append(tint)
+				colors.append(tint)
+				if i > 0:
+					indices.append_array([k - 2, k - 1, k, k, k - 1, k + 1])
 			x += step
-	# Brilho do refletor no arame de cima.
-	var x2 := off - h - step
-	while x2 < w + step:
-		_ci.draw_line(Vector2(x2 + lw, 0), Vector2(x2 + lw + h * 0.35, h * 0.35), Color(1.0, 0.95, 0.85, 0.06), lw * 0.8)
-		x2 += step
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), indices, points, colors, uvs, PackedInt32Array(), PackedFloat32Array(), _wire.get_rid())
 
 
 ## Plano do momento: [zoom máximo, quanto o chão pode descer do quadro (fração da altura)]. Com o
@@ -7432,9 +7468,12 @@ func _draw_trail(ox: float) -> void:
 		var b: Dictionary = _trail[i]
 		if int(a["n"]) != int(b["n"]):
 			continue
-		var ca := Color(a.get("c", Color.WHITE) as Color, 0.34 * float(a["a"]) * float(a["a"]))
-		var cb := Color(b.get("c", Color.WHITE) as Color, 0.34 * float(b["a"]) * float(b["a"]))
-		_quad(PackedVector2Array([left[i - 1], left[i], right[i], right[i - 1]]), PackedColorArray([ca, cb, cb, ca]))
+		# Desfoque de movimento com bordas que somem. No fim da
+		# trajetória não fica uma faixa sólida por cima dos rostos.
+		var ca := Color(a.get("c", Color.WHITE) as Color, 0.24 * float(a["a"]) * float(a["a"]))
+		var cb := Color(b.get("c", Color.WHITE) as Color, 0.24 * float(b["a"]) * float(b["a"]))
+		for edge: PackedVector2Array in [left, right]:
+			_quad(PackedVector2Array([pts[i - 1], pts[i], edge[i], edge[i - 1]]), PackedColorArray([ca, cb, Color(cb, 0.0), Color(ca, 0.0)]))
 
 
 func _draw_fx(ox: float) -> void:
