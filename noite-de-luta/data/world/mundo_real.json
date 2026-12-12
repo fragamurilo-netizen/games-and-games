@@ -1,5 +1,5 @@
 {
-	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json.",
+	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json.",
 	"versao": 1,
 	"academias": {
 		"MMA Factory": {
@@ -126,8 +126,8 @@
 				"sigla": "EFC"
 			},
 			"AFC": {
-				"nome": "ONE Championship",
-				"sigla": "ONE"
+				"nome": "Brave CF",
+				"sigla": "BRAVE"
 			},
 			"OFC": {
 				"nome": "Eternal MMA",
@@ -145,7 +145,7 @@
 				"Fury FC",
 				"CFFC",
 				"Tuff-N-Uff",
-				"PFL"
+				"Cage Titans"
 			],
 			"ENG": [
 				"Contenders",
@@ -207,6 +207,16 @@
 			"UAE": [
 				"UAE Warriors"
 			]
+		},
+		"ligas": {
+			"vfl": {
+				"nome": "Professional Fighters League",
+				"sigla": "PFL"
+			},
+			"zen": {
+				"nome": "ONE Championship",
+				"sigla": "ONE"
+			}
 		}
 	},
 	"categorias": {
@@ -217,7 +227,7 @@
 				"apelido": "Bon Gamin",
 				"pais": "FRA",
 				"nascimento": 1990,
-				"cartel": "14-2",
+				"cartel": "15-2",
 				"estilo": "kickboxing",
 				"academia": "MMA Factory"
 			},
@@ -229,6 +239,16 @@
 				"cartel": "15-3",
 				"estilo": "mma",
 				"academia": "Team Kaobon"
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Pereira",
+				"apelido": "Poatan",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "13-4",
+				"estilo": "kickboxing",
+				"academia": "Teixeira MMA & Fitness"
 			},
 			{
 				"nome": "Alexander",
@@ -357,7 +377,7 @@
 				"apelido": "Black Jag",
 				"pais": "NZL",
 				"nascimento": 1990,
-				"cartel": "14-1",
+				"cartel": "15-1",
 				"estilo": "kickboxing",
 				"academia": "City Kickboxing"
 			},
@@ -378,16 +398,6 @@
 				"cartel": "31-5-1",
 				"estilo": "muay_thai",
 				"academia": "Jetsaam Gym"
-			},
-			{
-				"nome": "Alex",
-				"sobrenome": "Pereira",
-				"apelido": "Poatan",
-				"pais": "BRA",
-				"nascimento": 1987,
-				"cartel": "12-3",
-				"estilo": "kickboxing",
-				"academia": "Teixeira MMA & Fitness"
 			},
 			{
 				"nome": "Khalil",
@@ -504,7 +514,7 @@
 				"apelido": "Tarzan",
 				"pais": "USA",
 				"nascimento": 1991,
-				"cartel": "31-7",
+				"cartel": "30-7",
 				"estilo": "boxe",
 				"academia": "Xtreme Couture"
 			},
@@ -652,7 +662,7 @@
 				"sobrenome": "Makhachev",
 				"pais": "RUS",
 				"nascimento": 1991,
-				"cartel": "28-1",
+				"cartel": "29-1",
 				"estilo": "combat_sambo",
 				"academia": "Eagles MMA"
 			},
@@ -688,7 +698,7 @@
 				"sobrenome": "Della Maddalena",
 				"pais": "AUS",
 				"nascimento": 1996,
-				"cartel": "18-3",
+				"cartel": "18-4",
 				"estilo": "boxe",
 				"academia": "Scrappy MMA"
 			},
@@ -799,7 +809,7 @@
 				"apelido": "The Highlight",
 				"pais": "USA",
 				"nascimento": 1988,
-				"cartel": "26-5",
+				"cartel": "27-5",
 				"estilo": "folkstyle"
 			},
 			{
@@ -808,7 +818,7 @@
 				"apelido": "El Matador",
 				"pais": "GEO",
 				"nascimento": 1997,
-				"cartel": "17-0",
+				"cartel": "17-1",
 				"estilo": "mma",
 				"academia": "Climent Club"
 			},
@@ -947,7 +957,7 @@
 				"apelido": "The Great",
 				"pais": "AUS",
 				"nascimento": 1988,
-				"cartel": "27-4",
+				"cartel": "28-4",
 				"estilo": "mma",
 				"academia": "Freestyle Fighting Gym"
 			},
@@ -956,7 +966,7 @@
 				"sobrenome": "Evloev",
 				"pais": "RUS",
 				"nascimento": 1994,
-				"cartel": "19-0",
+				"cartel": "19-1",
 				"estilo": "wrestling"
 			},
 			{
@@ -1089,7 +1099,7 @@
 				"apelido": "No Mercy",
 				"pais": "RUS",
 				"nascimento": 1993,
-				"cartel": "20-5",
+				"cartel": "21-5",
 				"estilo": "boxe"
 			},
 			{
@@ -1098,7 +1108,7 @@
 				"apelido": "The Machine",
 				"pais": "GEO",
 				"nascimento": 1991,
-				"cartel": "21-5",
+				"cartel": "21-6",
 				"estilo": "wrestling",
 				"academia": "Serra-Longo Fight Team"
 			},
@@ -1234,7 +1244,7 @@
 				"apelido": "The Fearless",
 				"pais": "USA",
 				"nascimento": 2001,
-				"cartel": "16-2",
+				"cartel": "18-2",
 				"estilo": "boxe"
 			},
 			{
@@ -1252,7 +1262,7 @@
 				"apelido": "The Cannibal",
 				"pais": "BRA",
 				"nascimento": 1990,
-				"cartel": "30-6",
+				"cartel": "30-7",
 				"estilo": "bjj",
 				"academia": "American Top Team"
 			},
@@ -1374,7 +1384,7 @@
 				"sobrenome": "Dern",
 				"pais": "BRA",
 				"nascimento": 1993,
-				"cartel": "16-5",
+				"cartel": "17-5",
 				"estilo": "bjj"
 			},
 			{
@@ -1383,7 +1393,7 @@
 				"apelido": "Magnum",
 				"pais": "CHN",
 				"nascimento": 1990,
-				"cartel": "26-4",
+				"cartel": "26-5",
 				"estilo": "sanda"
 			},
 			{
@@ -1508,6 +1518,14 @@
 		],
 		"F57": [
 			{
+				"nome": "Natália",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "20-5-1",
+				"estilo": "karate"
+			},
+			{
 				"nome": "Valentina",
 				"sobrenome": "Shevchenko",
 				"apelido": "Bullet",
@@ -1515,14 +1533,6 @@
 				"nascimento": 1988,
 				"cartel": "25-4-1",
 				"estilo": "muay_thai"
-			},
-			{
-				"nome": "Natália",
-				"sobrenome": "Silva",
-				"pais": "BRA",
-				"nascimento": 1997,
-				"cartel": "19-5-1",
-				"estilo": "karate"
 			},
 			{
 				"nome": "Alexa",
@@ -1651,9 +1661,19 @@
 				"sobrenome": "Harrison",
 				"pais": "USA",
 				"nascimento": 1990,
-				"cartel": "19-1",
+				"cartel": "20-1",
 				"estilo": "judo",
 				"academia": "American Top Team"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Nunes",
+				"pais": "BRA",
+				"nascimento": 1988,
+				"cartel": "23-6",
+				"estilo": "bjj",
+				"academia": "American Top Team",
+				"apelido": "The Lioness"
 			},
 			{
 				"nome": "Julianna",

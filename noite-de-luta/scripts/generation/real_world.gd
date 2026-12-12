@@ -135,6 +135,8 @@ static func activate(on: bool) -> void:
 	for k: String in _orig:
 		m[k] = (_orig[k] as Dictionary).duplicate(true)
 	_active = on
+	# A história do UFC muda junto (History lê historia_real.json no mundo real).
+	History._key_rev = ""
 	if not on:
 		return
 	var orgs: Dictionary = doc().get("organizacoes", {})
@@ -173,6 +175,17 @@ static func _org_name(v: Variant) -> String:
 	return String(v)
 
 
+## O nome de verdade de uma liga rival (Leagues: "vfl" é a PFL, "zen" é o ONE) no mundo real; ""
+## fora dele.
+static func league_name(o: String, short: bool) -> String:
+	if not _active:
+		return ""
+	var v: Variant = ((doc().get("organizacoes", {}) as Dictionary).get("ligas", {}) as Dictionary).get(o, null)
+	if v is Dictionary:
+		return String((v as Dictionary).get("sigla" if short else "nome", ""))
+	return ""
+
+
 ## A sigla do circuito continental no emblema (no mundo real, a da organização de verdade).
 static func circuit_logo(confed: String, dflt: String) -> String:
 	if not _active:
@@ -192,14 +205,14 @@ static func apply(w: GameWorld) -> void:
 		return
 	w.event_counters["_real"] = 1
 	activate(true)
-	# As lendas inventadas que ainda lutavam ficam aposentadas: o topo é de quem luta de verdade.
-	for fid: Variant in (w.lore.get("ids", {}) as Dictionary).values():
-		var lf := w.fighter(int(fid))
-		if lf != null and not lf.retired:
-			lf.retired = true
-			lf.retired_week = -2
-			lf.team_id = -1
-			lf.contract = {}
+	# As lendas da história real que ainda lutam (History, historia_real.json): pelo nome.
+	var by_name := {}
+	var HL := History.legends()
+	for key: String in HL:
+		var hd: Dictionary = HL[key]
+		if bool(hd.get("ativo", false)):
+			by_name[String(hd["n"]) + "|" + String(hd["s"])] = key
+	var ids := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
@@ -214,8 +227,24 @@ static func apply(w: GameWorld) -> void:
 		var put: Array = []
 		for i in mini(lst.size(), slots.size()):
 			if lst[i] is Dictionary:
-				put.append(_put(w, slots[i], lst[i], gyms, rng, i))
+				var nf := _put(w, slots[i], lst[i], gyms, rng, i)
+				put.append(nf)
+				var lk := String(by_name.get(nf.first + "|" + nf.last, ""))
+				if lk != "" and not ids.has(lk):
+					# O cartel da ficha da história, sem as lutas que a história põe na liga.
+					ids[lk] = nf.id
+					History._set_record(nf, HL[lk], History._counts(lk))
+					nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
 		_order(w, div, put)
+	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
+	w.lore = {"v": 0, "ids": ids}
+	History.add_active(w)
+	for key: String in (w.lore.get("ids", {}) as Dictionary):
+		var lf := History.fighter_of(w, key)
+		if lf != null and not ids.has(key):
+			lf.vida["real"] = 1
+			lf.team_id = _fictional_team(w, lf, gyms, rng)
+			lf.contract = {"cut": 0.2, "fights": 4} if lf.team_id >= 0 else {}
 
 
 ## As academias de verdade: cada uma toma o nome de uma equipe inventada do mesmo país (as de
@@ -288,6 +317,9 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	if e.has("canhoto"):
 		f.southpaw = bool(e["canhoto"])
 	_record(f, e)
+	# Cinturões do UFC só os da história real (History), nunca os do gerado.
+	f.titles_won = 0
+	f.title_defenses = 0
 	f.rating = old.rating
 	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)
 	f.last_fight_week = old.last_fight_week

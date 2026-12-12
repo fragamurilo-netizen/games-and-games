@@ -1,0 +1,13093 @@
+{
+	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
+	"v": 1,
+	"org": {
+		"fundacao": "1993-11",
+		"fundador": "Art Davie e Rorion Gracie",
+		"donos": "Zuffa (irmãos Fertitta) desde 2001, Endeavor desde 2016 e TKO desde 2023",
+		"presidente": "Dana White",
+		"pres_de": 2001,
+		"texto": "Nasceu em 1993 em Denver como um torneio de uma noite para descobrir qual arte marcial vence. Quase faliu no fim dos anos 90, foi comprado pelos irmãos Fertitta por 2 milhões de dólares em 2001 e virou, com Dana White, a maior organização de MMA do planeta."
+	},
+	"eras": [
+		{
+			"de": 1993,
+			"ate": 1996,
+			"nome": "Os torneios sem regras",
+			"texto": "Oito homens, uma noite, nenhuma categoria de peso. Royce Gracie, de kimono, ganhou três dos quatro primeiros torneios e mostrou ao mundo o jiu-jítsu."
+		},
+		{
+			"de": 1997,
+			"ate": 2000,
+			"nome": "A travessia do deserto",
+			"texto": "O senador John McCain chamou de rinha humana e as TVs a cabo tiraram o UFC do ar. Vieram as categorias, as luvas e os rounds; a SEG quase faliu."
+		},
+		{
+			"de": 2001,
+			"ate": 2004,
+			"nome": "Zuffa e as regras unificadas",
+			"texto": "Os irmãos Fertitta compraram a marca por 2 milhões de dólares e puseram Dana White na presidência. As comissões atléticas aprovaram as regras unificadas."
+		},
+		{
+			"de": 2005,
+			"ate": 2010,
+			"nome": "O estouro do The Ultimate Fighter",
+			"texto": "A final de Forrest Griffin e Stephan Bonnar no reality show salvou o UFC. Vieram o UFC 100, a compra do Pride e do WEC e os primeiros astros do pay-per-view."
+		},
+		{
+			"de": 2011,
+			"ate": 2015,
+			"nome": "Um esporte global",
+			"texto": "O UFC chegou à TV aberta americana, comprou o Strikeforce e abriu as portas às mulheres com Ronda Rousey. Anderson Silva, Georges St-Pierre e Jon Jones dominaram."
+		},
+		{
+			"de": 2016,
+			"ate": 2019,
+			"nome": "Antidoping e cifras bilionárias",
+			"texto": "Com a USADA, campeões caíram no exame surpresa. A WME-IMG comprou o UFC por 4 bilhões de dólares e Conor McGregor virou o primeiro campeão de duas categorias ao mesmo tempo."
+		},
+		{
+			"de": 2020,
+			"ate": 2022,
+			"nome": "A Ilha da Luta",
+			"texto": "Na pandemia, as noites foram para Abu Dhabi, sem público. Khabib se aposentou invicto e a geração do Daguestão tomou conta."
+		},
+		{
+			"de": 2023,
+			"ate": 2026,
+			"nome": "A era TKO e a Casa Branca",
+			"texto": "O UFC se juntou à WWE na TKO e fechou com a Paramount. Em junho de 2026 houve luta no gramado da Casa Branca, e os cinturões nunca trocaram de mão tão rápido. É aqui que a sua história começa."
+		}
+	],
+	"lendas": {
+		"royce": {
+			"n": "Royce",
+			"s": "Gracie",
+			"a": "",
+			"p": "BRA",
+			"c": "Rio de Janeiro",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1966,
+				12
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				15,
+				2,
+				3,
+				0
+			],
+			"kw": [
+				2,
+				11,
+				2
+			],
+			"kl": [
+				1,
+				0,
+				1
+			],
+			"estreia": 1983,
+			"fim": 2016,
+			"nivel": 86,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 95,
+			"bio": [
+				"Filho de Hélio Gracie, foi escolhido pela família para mostrar o jiu-jítsu ao mundo no primeiro UFC, em 1993.",
+				"Ganhou três dos quatro primeiros torneios de kimono, finalizando homens muito maiores.",
+				"Entrou no primeiro Hall da Fama do UFC, em 2003."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"kshamrock": {
+			"n": "Ken",
+			"s": "Shamrock",
+			"a": "The World's Most Dangerous Man",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1964,
+				2
+			],
+			"div": "M93",
+			"base": "catch",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				28,
+				17,
+				2,
+				0
+			],
+			"kw": [
+				12,
+				13,
+				3
+			],
+			"kl": [
+				7,
+				3,
+				7
+			],
+			"estreia": 1993,
+			"fim": 2016,
+			"nivel": 82,
+			"tracos": [
+				"encrenqueiro",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Vindo do Pancrase japonês, foi o grande rival de Royce Gracie nos primeiros torneios.",
+				"Campeão do superfight do UFC e primeiro a entrar no Hall da Fama ao lado de Royce, em 2003."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"severn": {
+			"n": "Dan",
+			"s": "Severn",
+			"a": "The Beast",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1958,
+				6
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				101,
+				19,
+				7,
+				0
+			],
+			"kw": [
+				45,
+				25,
+				31
+			],
+			"kl": [
+				8,
+				4,
+				7
+			],
+			"estreia": 1994,
+			"fim": 2013,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Lutador olímpico de luta livre que venceu o UFC 5 e o Ultimate Ultimate 95.",
+				"Lutou mais de cem vezes e entrou no Hall da Fama em 2005."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"taktarov": {
+			"n": "Oleg",
+			"s": "Taktarov",
+			"a": "The Russian Bear",
+			"p": "RUS",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1967,
+				8
+			],
+			"div": "M120",
+			"base": "sambo",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				17,
+				5,
+				2,
+				0
+			],
+			"kw": [
+				0,
+				12,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 1994,
+			"fim": 2007,
+			"nivel": 76,
+			"tracos": [
+				"guerreiro",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Sambista russo que ganhou o UFC 6 finalizando Tank Abbott.",
+				"Depois virou ator de cinema em Hollywood."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ruas": {
+			"n": "Marco",
+			"s": "Ruas",
+			"a": "The King of the Streets",
+			"p": "BRA",
+			"c": "Rio de Janeiro",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1961,
+				1
+			],
+			"div": "M120",
+			"base": "luta_livre",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				9,
+				4,
+				1,
+				0
+			],
+			"kw": [
+				4,
+				2,
+				3
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 1984,
+			"fim": 2007,
+			"nivel": 78,
+			"tracos": [
+				"estrategista",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Mestre de luta livre e muay thai do Rio, campeão do UFC 7.",
+				"Chamou o próprio estilo de vale-tudo completo antes de existir a palavra MMA."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"frye": {
+			"n": "Don",
+			"s": "Frye",
+			"a": "The Predator",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1965,
+				11
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				20,
+				9,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 1996,
+			"fim": 2011,
+			"nivel": 78,
+			"tracos": [
+				"showman",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Bombeiro do Arizona de bigode famoso, venceu o UFC 8 e o Ultimate Ultimate 96.",
+				"Depois virou ídolo no Pride. Hall da Fama em 2016."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"coleman": {
+			"n": "Mark",
+			"s": "Coleman",
+			"a": "The Hammer",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1964,
+				12
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				16,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 1996,
+			"fim": 2010,
+			"nivel": 82,
+			"tracos": [
+				"guerreiro",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"O pai do ground and pound: lutador olímpico que venceu o UFC 10 e o UFC 11.",
+				"Primeiro campeão dos pesados do UFC, em 1997, e depois campeão do Grand Prix do Pride em 2000."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"msmith": {
+			"n": "Maurice",
+			"s": "Smith",
+			"a": "",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1961,
+				12
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				12,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				3,
+				4
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 1991,
+			"fim": 2000,
+			"nivel": 78,
+			"tracos": [
+				"frio",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão mundial de kickboxing que provou que um striker podia vencer um lutador de wrestling no chão.",
+				"Tomou o cinturão de Mark Coleman em 1997."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rutten": {
+			"n": "Bas",
+			"s": "Rutten",
+			"a": "El Guapo",
+			"p": "NED",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1965,
+				2
+			],
+			"div": "M120",
+			"base": "kyokushin",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				28,
+				4,
+				1,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 1993,
+			"fim": 1999,
+			"nivel": 85,
+			"tracos": [
+				"showman",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Lenda do Pancrase no Japão, venceu Kevin Randleman pelo cinturão dos pesados em 1999.",
+				"Se aposentou campeão e virou comentarista. Hall da Fama em 2015."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"randleman": {
+			"n": "Kevin",
+			"s": "Randleman",
+			"a": "The Monster",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1971,
+				8
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				17,
+				16,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				5
+			],
+			"kl": [
+				6,
+				3,
+				7
+			],
+			"estreia": 1996,
+			"fim": 2011,
+			"nivel": 80,
+			"tracos": [
+				"guerreiro",
+				"nervoso"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão universitário de luta livre por Ohio State, campeão dos pesados do UFC em 1999.",
+				"Morreu em 2016, aos 44 anos."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"couture": {
+			"n": "Randy",
+			"s": "Couture",
+			"a": "The Natural",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1963,
+				6
+			],
+			"div": "M93",
+			"base": "greco",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				19,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				5
+			],
+			"kl": [
+				6,
+				4,
+				1
+			],
+			"estreia": 1997,
+			"fim": 2010,
+			"nivel": 88,
+			"tracos": [
+				"disciplinado",
+				"lider"
+			],
+			"pop": 92,
+			"bio": [
+				"Militar e lutador olímpico de greco-romana, foi campeão dos pesados três vezes e dos meio-pesados duas.",
+				"Voltou da aposentadoria aos 43 anos para tomar o cinturão de Tim Sylvia.",
+				"Hall da Fama em 2006."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"barnett": {
+			"n": "Josh",
+			"s": "Barnett",
+			"a": "The Warmaster",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				11
+			],
+			"div": "M120",
+			"base": "catch",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				35,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				16,
+				9,
+				10
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 1997,
+			"fim": 2016,
+			"nivel": 84,
+			"tracos": [
+				"frio",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"O mais jovem campeão dos pesados do UFC, aos 24 anos, em 2002.",
+				"Perdeu o cinturão no antidoping e virou astro no Japão."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ricco": {
+			"n": "Ricco",
+			"s": "Rodriguez",
+			"a": "Suave",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1977,
+				8
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				53,
+				26,
+				0,
+				0
+			],
+			"kw": [
+				24,
+				13,
+				16
+			],
+			"kl": [
+				10,
+				5,
+				11
+			],
+			"estreia": 1999,
+			"fim": 2016,
+			"nivel": 79,
+			"tracos": [
+				"festeiro",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão mundial de jiu-jítsu que tomou o cinturão vago de Randy Couture em 2002."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"sylvia": {
+			"n": "Tim",
+			"s": "Sylvia",
+			"a": "The Maine-iac",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1976,
+				3
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 203,
+			"env": 206,
+			"rec": [
+				31,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				9
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 2001,
+			"fim": 2015,
+			"nivel": 82,
+			"tracos": [
+				"cauteloso",
+				"disciplinado"
+			],
+			"pop": 75,
+			"bio": [
+				"Gigante de 2,03 m que foi campeão dos pesados duas vezes."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"mir": {
+			"n": "Frank",
+			"s": "Mir",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				5
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				19,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				5
+			],
+			"kl": [
+				5,
+				3,
+				5
+			],
+			"estreia": 2001,
+			"fim": 2021,
+			"nivel": 83,
+			"tracos": [
+				"estrategista",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Quebrou o braço de Tim Sylvia para ganhar o cinturão em 2004.",
+				"Um acidente de moto o tirou da categoria por mais de um ano."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"arlovski": {
+			"n": "Andrei",
+			"s": "Arlovski",
+			"a": "The Pit Bull",
+			"p": "BLR",
+			"cu": "east_slav",
+			"et": "slv",
+			"nasc": [
+				1979,
+				2
+			],
+			"div": "M120",
+			"base": "sambo",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				34,
+				24,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				8,
+				11
+			],
+			"kl": [
+				10,
+				5,
+				9
+			],
+			"estreia": 1999,
+			"fim": 2025,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Sambista bielorrusso, campeão dos pesados em 2005 e o homem com mais vitórias da história da categoria."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"lesnar": {
+			"n": "Brock",
+			"s": "Lesnar",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1977,
+				7
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				5,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				1,
+				2
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2007,
+			"fim": 2016,
+			"nivel": 84,
+			"tracos": [
+				"showman",
+				"matador"
+			],
+			"pop": 95,
+			"bio": [
+				"Astro do wrestling profissional que virou campeão dos pesados com só quatro lutas de MMA.",
+				"Fez do UFC 100 a noite mais vendida da história até então."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"cain": {
+			"n": "Cain",
+			"s": "Velasquez",
+			"a": "",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "M120",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				14,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				4
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2006,
+			"fim": 2019,
+			"nivel": 92,
+			"tracos": [
+				"disciplinado",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"Filho de imigrantes mexicanos, campeão dos pesados duas vezes com um ritmo que ninguém aguentava.",
+				"Lesões nas costas e nos joelhos encurtaram a carreira."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"jds": {
+			"n": "Junior",
+			"s": "dos Santos",
+			"a": "Cigano",
+			"p": "BRA",
+			"c": "Salvador",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1984,
+				1
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				21,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				0,
+				6
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 2006,
+			"fim": 2021,
+			"nivel": 88,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Ex-ajudante de cozinha de Salvador, nocauteou Cain Velasquez em 64 segundos na estreia do UFC na TV aberta americana."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"werdum": {
+			"n": "Fabrício",
+			"s": "Werdum",
+			"a": "Vai Cavalo",
+			"p": "BRA",
+			"c": "Porto Alegre",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1977,
+				7
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				24,
+				9,
+				1,
+				0
+			],
+			"kw": [
+				0,
+				11,
+				13
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 2002,
+			"fim": 2020,
+			"nivel": 88,
+			"tracos": [
+				"falastrao",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão mundial de jiu-jítsu que finalizou Fedor e depois tomou o cinturão de Cain Velasquez no México."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"miocic": {
+			"n": "Stipe",
+			"s": "Miocic",
+			"a": "",
+			"p": "USA",
+			"cu": "hr",
+			"et": "bal",
+			"nasc": [
+				1982,
+				8
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				20,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				4,
+				0,
+				1
+			],
+			"estreia": 2010,
+			"fim": 2024,
+			"nivel": 91,
+			"tracos": [
+				"humilde",
+				"disciplinado"
+			],
+			"pop": 75,
+			"bio": [
+				"Bombeiro de Cleveland, o pesado com mais defesas seguidas da história do UFC.",
+				"A trilogia com Daniel Cormier definiu a categoria."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"dc": {
+			"n": "Daniel",
+			"s": "Cormier",
+			"a": "DC",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1979,
+				3
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 180,
+			"env": 183,
+			"rec": [
+				22,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				6
+			],
+			"kl": [
+				1,
+				0,
+				2
+			],
+			"estreia": 2009,
+			"fim": 2020,
+			"nivel": 93,
+			"tracos": [
+				"lider",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Lutador olímpico que foi campeão de duas categorias ao mesmo tempo.",
+				"Só perdeu para Jon Jones e Stipe Miocic. Hall da Fama em 2022."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ngannou": {
+			"n": "Francis",
+			"s": "Ngannou",
+			"a": "The Predator",
+			"p": "FRA",
+			"cu": "cm",
+			"et": "afr",
+			"nasc": [
+				1986,
+				9
+			],
+			"div": "M120",
+			"base": "boxe",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				18,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				0,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2013,
+			"fim": 2023,
+			"nivel": 91,
+			"tracos": [
+				"matador",
+				"humilde"
+			],
+			"pop": 90,
+			"bio": [
+				"Saiu de Camarões, atravessou o deserto e dormiu na rua em Paris antes de virar o maior nocauteador do UFC.",
+				"Deixou o UFC campeão numa briga de contrato e foi para a PFL e o boxe."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"jones": {
+			"n": "Jon",
+			"s": "Jones",
+			"a": "Bones",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1987,
+				7
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 193,
+			"env": 215,
+			"rec": [
+				28,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				8
+			],
+			"kl": [
+				0,
+				0,
+				1
+			],
+			"estreia": 2008,
+			"fim": 2025,
+			"nivel": 97,
+			"tracos": [
+				"matador",
+				"encrenqueiro"
+			],
+			"pop": 96,
+			"bio": [
+				"O campeão mais jovem da história do UFC, aos 23 anos, e para muitos o maior de todos.",
+				"Só perdeu por desclassificação, por cotoveladas ilegais.",
+				"Campeão dos meio-pesados e dos pesados; perdeu cinturões no escritório por problemas fora do octógono."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"fshamrock": {
+			"n": "Frank",
+			"s": "Shamrock",
+			"a": "The Legend",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1972,
+				12
+			],
+			"div": "M84",
+			"base": "catch",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				23,
+				10,
+				2,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				7
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 1994,
+			"fim": 2009,
+			"nivel": 88,
+			"tracos": [
+				"estrategista",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Irmão adotivo de Ken, primeiro campeão da categoria abaixo dos pesados, de 1997 a 1999.",
+				"Se aposentou invicto como campeão por falta de adversários."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"tito": {
+			"n": "Tito",
+			"s": "Ortiz",
+			"a": "The Huntington Beach Bad Boy",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1975,
+				1
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				21,
+				12,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				7
+			],
+			"kl": [
+				5,
+				2,
+				5
+			],
+			"estreia": 1997,
+			"fim": 2018,
+			"nivel": 86,
+			"tracos": [
+				"falastrao",
+				"showman"
+			],
+			"pop": 88,
+			"bio": [
+				"O primeiro grande vilão do UFC: cinco defesas seguidas e a rixa com Ken Shamrock.",
+				"Hall da Fama em 2012."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"belfort": {
+			"n": "Vitor",
+			"s": "Belfort",
+			"a": "The Phenom",
+			"p": "BRA",
+			"c": "Rio de Janeiro",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1977,
+				4
+			],
+			"div": "M84",
+			"base": "boxe",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				26,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				18,
+				0,
+				8
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 1996,
+			"fim": 2018,
+			"nivel": 87,
+			"tracos": [
+				"matador",
+				"nervoso"
+			],
+			"pop": 75,
+			"bio": [
+				"Venceu o torneio dos pesados do UFC 12 aos 19 anos e foi campeão dos meio-pesados em 2004.",
+				"O nocauteador mais rápido de uma geração."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"liddell": {
+			"n": "Chuck",
+			"s": "Liddell",
+			"a": "The Iceman",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1969,
+				12
+			],
+			"div": "M93",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				21,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				0,
+				8
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 1998,
+			"fim": 2018,
+			"nivel": 89,
+			"tracos": [
+				"matador",
+				"festeiro"
+			],
+			"pop": 95,
+			"bio": [
+				"O moicano mais famoso do esporte: quatro defesas, todas por nocaute.",
+				"Foi o rosto do UFC no estouro dos anos 2000. Hall da Fama em 2009."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rampage": {
+			"n": "Quinton",
+			"s": "Jackson",
+			"a": "Rampage",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1978,
+				6
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				38,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				17,
+				10,
+				11
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 1999,
+			"fim": 2019,
+			"nivel": 87,
+			"tracos": [
+				"showman",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Do Pride ao UFC: nocauteou Chuck Liddell para ganhar o cinturão em 2007."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"griffin": {
+			"n": "Forrest",
+			"s": "Griffin",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				7
+			],
+			"div": "M93",
+			"base": "mma",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				19,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				5
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2001,
+			"fim": 2012,
+			"nivel": 83,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Policial da Geórgia que venceu o primeiro The Ultimate Fighter numa guerra com Stephan Bonnar em 2005.",
+				"Aquela luta salvou o UFC. Campeão em 2008, Hall da Fama em 2013."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"evans": {
+			"n": "Rashad",
+			"s": "Evans",
+			"a": "Suga",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1979,
+				9
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				19,
+				8,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				5
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2004,
+			"fim": 2018,
+			"nivel": 85,
+			"tracos": [
+				"falastrao",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Venceu o segundo The Ultimate Fighter e tomou o cinturão de Forrest Griffin em 2008."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"machida": {
+			"n": "Lyoto",
+			"s": "Machida",
+			"a": "The Dragon",
+			"p": "BRA",
+			"c": "Salvador",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1978,
+				5
+			],
+			"div": "M93",
+			"base": "karate",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				26,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				6,
+				8
+			],
+			"kl": [
+				4,
+				2,
+				5
+			],
+			"estreia": 2003,
+			"fim": 2021,
+			"nivel": 89,
+			"tracos": [
+				"frio",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Caratê shotokan de família japonesa de Belém, campeão invicto em 2009.",
+				"Fez a era do caratê no MMA."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"shogun": {
+			"n": "Maurício",
+			"s": "Rua",
+			"a": "Shogun",
+			"p": "BRA",
+			"c": "Curitiba",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1981,
+				11
+			],
+			"div": "M93",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				27,
+				14,
+				1,
+				0
+			],
+			"kw": [
+				12,
+				7,
+				8
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 2002,
+			"fim": 2023,
+			"nivel": 88,
+			"tracos": [
+				"guerreiro",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão do Grand Prix do Pride em 2005 e dos meio-pesados do UFC em 2010, nocauteando Lyoto Machida.",
+				"Escola Chute Boxe de Curitiba."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"glover": {
+			"n": "Glover",
+			"s": "Teixeira",
+			"a": "",
+			"p": "BRA",
+			"c": "Sobrália",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1979,
+				10
+			],
+			"div": "M93",
+			"base": "boxe",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				33,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				8,
+				10
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 2002,
+			"fim": 2023,
+			"nivel": 85,
+			"tracos": [
+				"humilde",
+				"lider"
+			],
+			"pop": 75,
+			"bio": [
+				"Ex-jardineiro de Sobrália que virou o campeão mais velho dos meio-pesados, aos 42 anos, em 2021."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"prochazka": {
+			"n": "Jiří",
+			"s": "Procházka",
+			"a": "BJP",
+			"p": "CZE",
+			"cu": "cz",
+			"et": "slv",
+			"nasc": [
+				1992,
+				10
+			],
+			"div": "M93",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				31,
+				5,
+				1,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				9
+			],
+			"kl": [
+				4,
+				0,
+				1
+			],
+			"estreia": 2014,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"guerreiro",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"Samurai tcheco de Brno, finalizou Glover Teixeira no último minuto da luta do ano de 2022.",
+				"Devolveu o cinturão com o ombro machucado."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"hill": {
+			"n": "Jamahal",
+			"s": "Hill",
+			"a": "Sweet Dreams",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1991,
+				5
+			],
+			"div": "M93",
+			"base": "boxe",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				12,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				3,
+				4
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 84,
+			"tracos": [
+				"falastrao",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Veio do Contender Series e ganhou o cinturão vago de Glover Teixeira em 2023.",
+				"Rompeu o tendão de Aquiles jogando basquete e deixou o cinturão vago."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"blachowicz": {
+			"n": "Jan",
+			"s": "Błachowicz",
+			"a": "Prince of Cieszyn",
+			"p": "POL",
+			"cu": "pl",
+			"et": "slv",
+			"nasc": [
+				1983,
+				2
+			],
+			"div": "M93",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				29,
+				11,
+				2,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				9
+			],
+			"kl": [
+				4,
+				2,
+				5
+			],
+			"estreia": 2005,
+			"fim": null,
+			"nivel": 86,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"O primeiro polonês campeão do UFC, em 2020. Defendeu contra Israel Adesanya."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pereira": {
+			"n": "Alex",
+			"s": "Pereira",
+			"a": "Poatan",
+			"p": "BRA",
+			"cu": "br",
+			"et": "and",
+			"nasc": [
+				1987,
+				7
+			],
+			"div": "M120",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				13,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				0,
+				3
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2009,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"frio",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Ex-borracheiro de São Bernardo que venceu Israel Adesanya no kickboxing e no MMA.",
+				"Campeão dos médios e duas vezes dos meio-pesados; em 2026 subiu aos pesados."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ankalaev": {
+			"n": "Magomed",
+			"s": "Ankalaev",
+			"a": "",
+			"p": "RUS",
+			"cu": "dag",
+			"et": "cau",
+			"nasc": [
+				1992,
+				6
+			],
+			"div": "M93",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				21,
+				2,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				7
+			],
+			"kl": [
+				1,
+				0,
+				1
+			],
+			"estreia": 2014,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"frio",
+				"cauteloso"
+			],
+			"pop": 75,
+			"bio": [
+				"Daguestanês que tomou o cinturão de Alex Pereira em 2025 e perdeu a revanche no primeiro round."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ulberg": {
+			"n": "Carlos",
+			"s": "Ulberg",
+			"a": "Black Jag",
+			"p": "NZL",
+			"cu": "pac",
+			"et": "pac",
+			"nasc": [
+				1990,
+				11
+			],
+			"div": "M93",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 189,
+			"env": 196,
+			"rec": [
+				15,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				0,
+				0,
+				1
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"frio",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Kickboxer samoano da City Kickboxing, de Auckland, campeão dos meio-pesados em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"menne": {
+			"n": "Dave",
+			"s": "Menne",
+			"a": "The Warrior",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1974,
+				9
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				41,
+				18,
+				2,
+				0
+			],
+			"kw": [
+				18,
+				10,
+				13
+			],
+			"kl": [
+				7,
+				4,
+				7
+			],
+			"estreia": 1992,
+			"fim": 2010,
+			"nivel": 78,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro campeão dos médios do UFC, em 2001."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"bustamante": {
+			"n": "Murilo",
+			"s": "Bustamante",
+			"a": "",
+			"p": "BRA",
+			"c": "Rio de Janeiro",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1966,
+				7
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				15,
+				8,
+				1,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 1991,
+			"fim": 2014,
+			"nivel": 82,
+			"tracos": [
+				"estrategista",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Faixa-preta da Brazilian Top Team, campeão dos médios em 2002.",
+				"Deixou o UFC para lutar no Pride."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"tanner": {
+			"n": "Evan",
+			"s": "Tanner",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1971,
+				2
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				32,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				10
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 1997,
+			"fim": 2008,
+			"nivel": 82,
+			"tracos": [
+				"humilde",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"Aprendeu a lutar sozinho com fitas de vídeo e foi campeão dos médios em 2005."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"franklin": {
+			"n": "Rich",
+			"s": "Franklin",
+			"a": "Ace",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1974,
+				10
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				29,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				9
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 1999,
+			"fim": 2012,
+			"nivel": 86,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Professor de matemática de Cincinnati que virou campeão dos médios em 2005.",
+				"Hall da Fama em 2019."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"anderson": {
+			"n": "Anderson",
+			"s": "Silva",
+			"a": "Spider",
+			"p": "BRA",
+			"c": "São Paulo",
+			"cu": "br",
+			"et": "afr",
+			"nasc": [
+				1975,
+				4
+			],
+			"div": "M84",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				34,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				23,
+				3,
+				8
+			],
+			"kl": [
+				3,
+				2,
+				6
+			],
+			"estreia": 1997,
+			"fim": 2020,
+			"nivel": 96,
+			"tracos": [
+				"showman",
+				"frio"
+			],
+			"pop": 97,
+			"bio": [
+				"Dez defesas seguidas, o recorde do UFC por anos, com golpes que ninguém tinha visto.",
+				"O chute frontal em Vitor Belfort e o nocaute de costas na grade viraram filme."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"weidman": {
+			"n": "Chris",
+			"s": "Weidman",
+			"a": "The All-American",
+			"p": "USA",
+			"cu": "it",
+			"et": "med",
+			"nasc": [
+				1984,
+				6
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				16,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2009,
+			"fim": 2025,
+			"nivel": 88,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Nocauteou Anderson Silva em 2013 e quebrou a perna dele na revanche."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rockhold": {
+			"n": "Luke",
+			"s": "Rockhold",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				10
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				16,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2007,
+			"fim": 2022,
+			"nivel": 86,
+			"tracos": [
+				"falastrao",
+				"festeiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Último campeão dos médios do Strikeforce e campeão do UFC em 2015."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"bisping": {
+			"n": "Michael",
+			"s": "Bisping",
+			"a": "The Count",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1979,
+				2
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				30,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 2004,
+			"fim": 2017,
+			"nivel": 86,
+			"tracos": [
+				"falastrao",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"O primeiro britânico campeão do UFC: aceitou a luta com Luke Rockhold com duas semanas de aviso e nocauteou.",
+				"Lutou anos com um olho só. Hall da Fama em 2019."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"gsp": {
+			"n": "Georges",
+			"s": "St-Pierre",
+			"a": "GSP",
+			"p": "CAN",
+			"c": "Montréal",
+			"cu": "fr",
+			"et": "eur",
+			"nasc": [
+				1981,
+				5
+			],
+			"div": "M77",
+			"base": "kyokushin",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				26,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				6,
+				12
+			],
+			"kl": [
+				1,
+				1,
+				0
+			],
+			"estreia": 2002,
+			"fim": 2017,
+			"nivel": 97,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 96,
+			"bio": [
+				"O maior meio-médio da história: nove defesas seguidas e as duas derrotas vingadas.",
+				"Voltou depois de quatro anos para ganhar o cinturão dos médios de Michael Bisping.",
+				"Hall da Fama em 2020."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"whittaker": {
+			"n": "Robert",
+			"s": "Whittaker",
+			"a": "The Reaper",
+			"p": "AUS",
+			"cu": "en",
+			"et": "pac",
+			"nasc": [
+				1990,
+				12
+			],
+			"div": "M84",
+			"base": "karate",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				27,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				7,
+				8
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 90,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro australiano campeão do UFC, depois das duas guerras com Yoel Romero."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"adesanya": {
+			"n": "Israel",
+			"s": "Adesanya",
+			"a": "The Last Stylebender",
+			"p": "NGA",
+			"cu": "ng",
+			"et": "afr",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				24,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2011,
+			"fim": null,
+			"nivel": 93,
+			"tracos": [
+				"showman",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Nigeriano criado na Nova Zelândia, ex-kickboxer, campeão dos médios duas vezes.",
+				"Recuperou o cinturão nocauteando Alex Pereira, o único que o tinha derrotado no kickboxing."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"strickland": {
+			"n": "Sean",
+			"s": "Strickland",
+			"a": "Tarzan",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1991,
+				2
+			],
+			"div": "M84",
+			"base": "boxe",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				30,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"encrenqueiro",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Zebra que tomou o cinturão de Israel Adesanya em 2023 e voltou a ser campeão em 2026, contra Khamzat Chimaev."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"ddp": {
+			"n": "Dricus",
+			"s": "du Plessis",
+			"a": "Stillknocks",
+			"p": "RSA",
+			"cu": "rsa",
+			"et": "eur",
+			"nasc": [
+				1994,
+				1
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				23,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				7
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2016,
+			"fim": null,
+			"nivel": 90,
+			"tracos": [
+				"falastrao",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro sul-africano campeão do UFC, em 2024. Finalizou Israel Adesanya."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"chimaev": {
+			"n": "Khamzat",
+			"s": "Chimaev",
+			"a": "Borz",
+			"p": "SWE",
+			"cu": "chech",
+			"et": "cau",
+			"nasc": [
+				1994,
+				5
+			],
+			"div": "M84",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 186,
+			"env": 193,
+			"rec": [
+				15,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				0,
+				0,
+				1
+			],
+			"estreia": 2016,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"matador",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"Checheno criado na Suécia, campeão dos médios invicto em 2025, dominando Dricus du Plessis."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"miletich": {
+			"n": "Pat",
+			"s": "Miletich",
+			"a": "The Croatian Sensation",
+			"p": "USA",
+			"cu": "hr",
+			"et": "bal",
+			"nasc": [
+				1966,
+				3
+			],
+			"div": "M77",
+			"base": "mma",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				29,
+				7,
+				2,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				9
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 1995,
+			"fim": 2008,
+			"nivel": 84,
+			"tracos": [
+				"lider",
+				"disciplinado"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro campeão dos meio-médios, em 1998, e técnico de uma geração de campeões em Iowa.",
+				"Hall da Fama em 2014."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"newton": {
+			"n": "Carlos",
+			"s": "Newton",
+			"a": "The Ronin",
+			"p": "CAN",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1976,
+				8
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				16,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 1996,
+			"fim": 2006,
+			"nivel": 82,
+			"tracos": [
+				"frio",
+				"showman"
+			],
+			"pop": 75,
+			"bio": [
+				"Finalizou Pat Miletich com o golpe que chamava de dragon sleeper em 2001."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"hughes": {
+			"n": "Matt",
+			"s": "Hughes",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1973,
+				10
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				45,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				20,
+				11,
+				14
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 1998,
+			"fim": 2011,
+			"nivel": 92,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Fazendeiro de Illinois, campeão dos meio-médios duas vezes e sete defesas no total.",
+				"Hall da Fama em 2010."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"penn": {
+			"n": "B.J.",
+			"s": "Penn",
+			"a": "The Prodigy",
+			"p": "USA",
+			"cu": "pac",
+			"et": "pac",
+			"nasc": [
+				1978,
+				12
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				16,
+				14,
+				2,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 2001,
+			"fim": 2019,
+			"nivel": 92,
+			"tracos": [
+				"guerreiro",
+				"nervoso"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro americano campeão mundial de jiu-jítsu e campeão do UFC em duas categorias.",
+				"Hall da Fama em 2015."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"serra": {
+			"n": "Matt",
+			"s": "Serra",
+			"a": "The Terror",
+			"p": "USA",
+			"cu": "it",
+			"et": "med",
+			"nasc": [
+				1974,
+				6
+			],
+			"div": "M77",
+			"base": "bjj",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				11,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				3,
+				3
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 1998,
+			"fim": 2010,
+			"nivel": 80,
+			"tracos": [
+				"falastrao",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Venceu Georges St-Pierre em 2007, a maior zebra da história do UFC. Hall da Fama em 2018."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"hendricks": {
+			"n": "Johny",
+			"s": "Hendricks",
+			"a": "Bigg Rigg",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				9
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				18,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				6
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2007,
+			"fim": 2018,
+			"nivel": 86,
+			"tracos": [
+				"guerreiro",
+				"festeiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão universitário que ganhou o cinturão vago contra Robbie Lawler em 2014."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"lawler": {
+			"n": "Robbie",
+			"s": "Lawler",
+			"a": "Ruthless",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				3
+			],
+			"div": "M77",
+			"base": "boxe",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				30,
+				17,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				7,
+				3,
+				7
+			],
+			"estreia": 2001,
+			"fim": 2024,
+			"nivel": 88,
+			"tracos": [
+				"guerreiro",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Guerreiro de 22 anos de carreira, campeão em 2014 com lutas que viraram clássicos."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"woodley": {
+			"n": "Tyron",
+			"s": "Woodley",
+			"a": "The Chosen One",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1982,
+				4
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				19,
+				7,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				5
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2009,
+			"fim": 2021,
+			"nivel": 88,
+			"tracos": [
+				"falastrao",
+				"cauteloso"
+			],
+			"pop": 75,
+			"bio": [
+				"Nocauteou Robbie Lawler em 2016 e fez quatro defesas."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"usman": {
+			"n": "Kamaru",
+			"s": "Usman",
+			"a": "The Nigerian Nightmare",
+			"p": "NGA",
+			"cu": "ng",
+			"et": "afr",
+			"nasc": [
+				1987,
+				5
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				20,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2009,
+			"fim": null,
+			"nivel": 93,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro africano campeão do UFC, cinco defesas entre 2019 e 2021."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"edwards": {
+			"n": "Leon",
+			"s": "Edwards",
+			"a": "Rocky",
+			"p": "ENG",
+			"cu": "jm",
+			"et": "afr",
+			"nasc": [
+				1991,
+				8
+			],
+			"div": "M77",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				22,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				6
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Nascido na Jamaica e criado em Birmingham, tomou o cinturão de Kamaru Usman com um chute alto no último minuto."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"belal": {
+			"n": "Belal",
+			"s": "Muhammad",
+			"a": "Remember the Name",
+			"p": "USA",
+			"cu": "arab",
+			"et": "arb",
+			"nasc": [
+				1988,
+				7
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				24,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 87,
+			"tracos": [
+				"disciplinado",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Filho de palestinos de Chicago, campeão dos meio-médios em 2024."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"jdm": {
+			"n": "Jack",
+			"s": "Della Maddalena",
+			"a": "",
+			"p": "AUS",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1996,
+				9
+			],
+			"div": "M77",
+			"base": "boxe",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				18,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				6
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2018,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"frio",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Boxeador de Perth que tomou o cinturão de Belal Muhammad em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"makhachev": {
+			"n": "Islam",
+			"s": "Makhachev",
+			"a": "",
+			"p": "RUS",
+			"cu": "dag",
+			"et": "cau",
+			"nasc": [
+				1991,
+				10
+			],
+			"div": "M77",
+			"base": "combat_sambo",
+			"base2": "",
+			"alt": 182,
+			"env": 188,
+			"rec": [
+				29,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				9
+			],
+			"kl": [
+				0,
+				0,
+				1
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 96,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 92,
+			"bio": [
+				"Amigo de infância e aluno de Khabib Nurmagomedov, campeão dos leves com quatro defesas.",
+				"Subiu aos meio-médios e virou campeão de duas categorias em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pulver": {
+			"n": "Jens",
+			"s": "Pulver",
+			"a": "Little Evil",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1974,
+				12
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				27,
+				19,
+				1,
+				0
+			],
+			"kw": [
+				12,
+				7,
+				8
+			],
+			"kl": [
+				8,
+				4,
+				7
+			],
+			"estreia": 1999,
+			"fim": 2012,
+			"nivel": 82,
+			"tracos": [
+				"guerreiro",
+				"nervoso"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro campeão dos leves do UFC, em 2001. Venceu B.J. Penn na decisão."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"sherk": {
+			"n": "Sean",
+			"s": "Sherk",
+			"a": "The Muscle Shark",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1973,
+				8
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				36,
+				4,
+				1,
+				0
+			],
+			"kw": [
+				16,
+				9,
+				11
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 1999,
+			"fim": 2010,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Ganhou o cinturão vago dos leves em 2006 e perdeu no antidoping."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"edgar": {
+			"n": "Frankie",
+			"s": "Edgar",
+			"a": "The Answer",
+			"p": "USA",
+			"cu": "it",
+			"et": "med",
+			"nasc": [
+				1981,
+				10
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				24,
+				11,
+				1,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				7
+			],
+			"kl": [
+				4,
+				2,
+				5
+			],
+			"estreia": 2005,
+			"fim": 2022,
+			"nivel": 88,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Venceu B.J. Penn duas vezes e sobreviveu às guerras com Gray Maynard.",
+				"Lutou pelo cinturão em três categorias."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"bendo": {
+			"n": "Benson",
+			"s": "Henderson",
+			"a": "Smooth",
+			"p": "USA",
+			"cu": "kr",
+			"et": "eas",
+			"nasc": [
+				1983,
+				11
+			],
+			"div": "M70",
+			"base": "taekwondo",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				30,
+				12,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				5,
+				2,
+				5
+			],
+			"estreia": 2006,
+			"fim": 2024,
+			"nivel": 86,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão dos leves em 2012 com três defesas, todas por decisão."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pettis": {
+			"n": "Anthony",
+			"s": "Pettis",
+			"a": "Showtime",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1987,
+				1
+			],
+			"div": "M70",
+			"base": "taekwondo",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				25,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				8
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 2007,
+			"fim": 2023,
+			"nivel": 86,
+			"tracos": [
+				"showman",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"O chute na grade no WEC e o cinturão dos leves em 2013, finalizando Benson Henderson."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rda": {
+			"n": "Rafael",
+			"s": "dos Anjos",
+			"a": "RDA",
+			"p": "BRA",
+			"c": "Niterói",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1984,
+				10
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				32,
+				17,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				10
+			],
+			"kl": [
+				7,
+				3,
+				7
+			],
+			"estreia": 2004,
+			"fim": 2025,
+			"nivel": 87,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Niteroiense que dominou Anthony Pettis para ganhar o cinturão em 2015."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"alvarez": {
+			"n": "Eddie",
+			"s": "Alvarez",
+			"a": "The Underground King",
+			"p": "USA",
+			"cu": "pt",
+			"et": "med",
+			"nasc": [
+				1984,
+				1
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				30,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2003,
+			"fim": 2023,
+			"nivel": 85,
+			"tracos": [
+				"guerreiro",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão do Bellator e do UFC, nocauteou Rafael dos Anjos em 2016."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"mcgregor": {
+			"n": "Conor",
+			"s": "McGregor",
+			"a": "The Notorious",
+			"p": "IRL",
+			"cu": "ie",
+			"et": "cel",
+			"nasc": [
+				1988,
+				7
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				22,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				19,
+				0,
+				3
+			],
+			"kl": [
+				2,
+				4,
+				0
+			],
+			"estreia": 2008,
+			"fim": 2021,
+			"nivel": 93,
+			"tracos": [
+				"falastrao",
+				"showman"
+			],
+			"pop": 99,
+			"bio": [
+				"Encanador de Dublin que virou o maior astro da história do UFC.",
+				"Nocauteou José Aldo em 13 segundos e foi o primeiro campeão de duas categorias ao mesmo tempo."
+			],
+			"canhoto": true,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"khabib": {
+			"n": "Khabib",
+			"s": "Nurmagomedov",
+			"a": "The Eagle",
+			"p": "RUS",
+			"cu": "dag",
+			"et": "cau",
+			"nasc": [
+				1988,
+				9
+			],
+			"div": "M70",
+			"base": "combat_sambo",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				29,
+				0,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				11,
+				10
+			],
+			"kl": [
+				0,
+				0,
+				0
+			],
+			"estreia": 2010,
+			"fim": 2020,
+			"nivel": 97,
+			"tracos": [
+				"disciplinado",
+				"lider"
+			],
+			"pop": 98,
+			"bio": [
+				"Lutava com ursos quando criança no Daguestão. Se aposentou invicto, 29 a 0, depois de três defesas.",
+				"A vitória sobre Conor McGregor em 2018 é o maior pay-per-view da história do UFC."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"oliveira": {
+			"n": "Charles",
+			"s": "Oliveira",
+			"a": "do Bronx",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1989,
+				10
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				35,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				21,
+				4
+			],
+			"kl": [
+				4,
+				2,
+				5
+			],
+			"estreia": 2011,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Do Jardim Vicente de Carvalho, no Guarujá, para o recorde de finalizações e de bônus da história do UFC.",
+				"Perdeu o cinturão na balança, por meio quilo."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"gaethje": {
+			"n": "Justin",
+			"s": "Gaethje",
+			"a": "The Highlight",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				11
+			],
+			"div": "M70",
+			"base": "folkstyle",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				27,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				7,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 90,
+			"tracos": [
+				"guerreiro",
+				"showman"
+			],
+			"pop": 75,
+			"bio": [
+				"Mineiro de Safford, no Arizona, das trocas mais violentas da categoria.",
+				"Campeão interino duas vezes e, em 2026, campeão linear ao vencer Ilia Topuria na Casa Branca."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"topuria": {
+			"n": "Ilia",
+			"s": "Topuria",
+			"a": "El Matador",
+			"p": "GEO",
+			"cu": "ge",
+			"et": "cau",
+			"nasc": [
+				1997,
+				1
+			],
+			"div": "M70",
+			"base": "mma",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				17,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				7,
+				2
+			],
+			"kl": [
+				1,
+				0,
+				0
+			],
+			"estreia": 2019,
+			"fim": null,
+			"nivel": 94,
+			"tracos": [
+				"falastrao",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Georgiano criado em Alicante, nocauteou Volkanovski, Holloway e Charles Oliveira.",
+				"Campeão de duas categorias, perdeu o cinturão dos leves para Justin Gaethje em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"holloway": {
+			"n": "Max",
+			"s": "Holloway",
+			"a": "Blessed",
+			"p": "USA",
+			"cu": "pac",
+			"et": "pac",
+			"nasc": [
+				1991,
+				12
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "",
+			"alt": 177,
+			"env": 182,
+			"rec": [
+				27,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				7,
+				8
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"guerreiro",
+				"showman"
+			],
+			"pop": 75,
+			"bio": [
+				"Havaiano de Waianae, campeão dos penas com o recorde de golpes conectados.",
+				"O nocaute de Justin Gaethje no último segundo, apontando para o chão, é um dos momentos da história."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"aldo": {
+			"n": "José",
+			"s": "Aldo",
+			"a": "Junior",
+			"p": "BRA",
+			"c": "Manaus",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1986,
+				9
+			],
+			"div": "M66",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				32,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				10
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 2004,
+			"fim": 2025,
+			"nivel": 95,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 93,
+			"bio": [
+				"Manauara que morou na academia da Nova União, o rei dos penas por dez anos entre WEC e UFC.",
+				"Sete defesas no UFC; os chutes na perna viraram marca."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"volk": {
+			"n": "Alexander",
+			"s": "Volkanovski",
+			"a": "The Great",
+			"p": "AUS",
+			"cu": "mk",
+			"et": "bal",
+			"nasc": [
+				1988,
+				9
+			],
+			"div": "M66",
+			"base": "mma",
+			"base2": "",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				28,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				7,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 95,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Ex-jogador de rúgbi de Shellharbour, venceu Max Holloway três vezes.",
+				"Perdeu o cinturão para Ilia Topuria e o recuperou aos 36 anos, contra Diego Lopes."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"sterling": {
+			"n": "Aljamain",
+			"s": "Sterling",
+			"a": "Funk Master",
+			"p": "USA",
+			"cu": "jm",
+			"et": "afr",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				25,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2011,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"falastrao",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão dos galos com três defesas; depois subiu aos penas."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"cruz": {
+			"n": "Dominick",
+			"s": "Cruz",
+			"a": "The Dominator",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1985,
+				3
+			],
+			"div": "M61",
+			"base": "mma",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				24,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2005,
+			"fim": 2022,
+			"nivel": 92,
+			"tracos": [
+				"estrategista",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"O primeiro campeão dos galos do UFC, que revolucionou o jogo de pernas.",
+				"Ficou três anos parado por lesões e voltou para recuperar o cinturão em 2016."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"barao": {
+			"n": "Renan",
+			"s": "Barão",
+			"a": "",
+			"p": "BRA",
+			"c": "Natal",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1987,
+				1
+			],
+			"div": "M61",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				34,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				8,
+				11
+			],
+			"kl": [
+				4,
+				2,
+				3
+			],
+			"estreia": 2005,
+			"fim": 2023,
+			"nivel": 88,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Potiguar da Nova União, passou mais de 30 lutas sem perder."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"dillashaw": {
+			"n": "T.J.",
+			"s": "Dillashaw",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1986,
+				2
+			],
+			"div": "M61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				17,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2010,
+			"fim": 2022,
+			"nivel": 89,
+			"tracos": [
+				"obcecado",
+				"estrategista"
+			],
+			"pop": 75,
+			"bio": [
+				"Tomou o cinturão de Renan Barão em 2014 e o de Cody Garbrandt em 2017. Perdeu o cinturão no antidoping."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"garbrandt": {
+			"n": "Cody",
+			"s": "Garbrandt",
+			"a": "No Love",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1991,
+				7
+			],
+			"div": "M61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				14,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				4
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2013,
+			"fim": 2025,
+			"nivel": 85,
+			"tracos": [
+				"matador",
+				"nervoso"
+			],
+			"pop": 75,
+			"bio": [
+				"Tirou o cinturão de Dominick Cruz em 2016."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"cejudo": {
+			"n": "Henry",
+			"s": "Cejudo",
+			"a": "Triple C",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1987,
+				2
+			],
+			"div": "M57",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				16,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2013,
+			"fim": 2025,
+			"nivel": 90,
+			"tracos": [
+				"falastrao",
+				"disciplinado"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeão olímpico de luta livre em 2008 e campeão de duas categorias do UFC.",
+				"Encerrou o reinado de Demetrious Johnson."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"yan": {
+			"n": "Petr",
+			"s": "Yan",
+			"a": "No Mercy",
+			"p": "RUS",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1993,
+				2
+			],
+			"div": "M61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				21,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2015,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"frio",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Siberiano de Omsk, campeão dos galos em 2020 e de novo em 2025, vencendo Merab Dvalishvili."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"merab": {
+			"n": "Merab",
+			"s": "Dvalishvili",
+			"a": "The Machine",
+			"p": "GEO",
+			"cu": "ge",
+			"et": "cau",
+			"nasc": [
+				1991,
+				1
+			],
+			"div": "M61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				21,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 92,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"O recorde de quedas da história do UFC, campeão dos galos com três defesas em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"omalley": {
+			"n": "Sean",
+			"s": "O'Malley",
+			"a": "Suga",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1994,
+				10
+			],
+			"div": "M61",
+			"base": "kickboxing",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				18,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2016,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"showman",
+				"festeiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Nocauteou Aljamain Sterling em 2023 e virou um dos maiores astros da nova geração."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"figueiredo": {
+			"n": "Deiveson",
+			"s": "Figueiredo",
+			"a": "Deus da Guerra",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M57",
+			"base": "mma",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				25,
+				5,
+				1,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2009,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"guerreiro",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Paraense de Soure, campeão dos moscas duas vezes na tetralogia com Brandon Moreno."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"dj": {
+			"n": "Demetrious",
+			"s": "Johnson",
+			"a": "Mighty Mouse",
+			"p": "USA",
+			"cu": "afam",
+			"et": "afr",
+			"nasc": [
+				1986,
+				8
+			],
+			"div": "M57",
+			"base": "mma",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				32,
+				4,
+				1,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				10
+			],
+			"kl": [
+				1,
+				1,
+				2
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 97,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"O primeiro campeão dos moscas e dono do recorde de onze defesas seguidas.",
+				"A finalização com suplex em Ray Borg virou o golpe mais famoso da categoria."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"moreno": {
+			"n": "Brandon",
+			"s": "Moreno",
+			"a": "The Assassin Baby",
+			"p": "MEX",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1993,
+				12
+			],
+			"div": "M57",
+			"base": "bjj",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				23,
+				8,
+				2,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				7
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2015,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"humilde",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeiro mexicano campeão do UFC, em 2021."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pantoja": {
+			"n": "Alexandre",
+			"s": "Pantoja",
+			"a": "The Cannibal",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1990,
+				4
+			],
+			"div": "M57",
+			"base": "bjj",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				30,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				8,
+				8
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 90,
+			"tracos": [
+				"guerreiro",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Do Rio para a American Top Team: campeão dos moscas com quatro defesas."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"van": {
+			"n": "Joshua",
+			"s": "Van",
+			"a": "The Fearless",
+			"p": "USA",
+			"cu": "vn",
+			"et": "sea",
+			"nasc": [
+				2001,
+				10
+			],
+			"div": "M57",
+			"base": "boxe",
+			"base2": "",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				18,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				6
+			],
+			"kl": [
+				1,
+				0,
+				1
+			],
+			"estreia": 2023,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"frio",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Refugiado de Mianmar criado em Houston, o segundo campeão mais jovem da história do UFC, em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"esparza": {
+			"n": "Carla",
+			"s": "Esparza",
+			"a": "Cookie Monster",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1987,
+				10
+			],
+			"div": "F52",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 162,
+			"env": 163,
+			"rec": [
+				20,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				3,
+				2,
+				3
+			],
+			"estreia": 2010,
+			"fim": 2024,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"A primeira campeã dos palhas do UFC, em 2014, e de novo em 2022."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"jj": {
+			"n": "Joanna",
+			"s": "Jędrzejczyk",
+			"a": "Joanna Champion",
+			"p": "POL",
+			"cu": "pl",
+			"et": "slv",
+			"nasc": [
+				1987,
+				8
+			],
+			"div": "F52",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 162,
+			"env": 163,
+			"rec": [
+				16,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				0,
+				3
+			],
+			"estreia": 2012,
+			"fim": 2022,
+			"nivel": 93,
+			"tracos": [
+				"falastrao",
+				"obcecado"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeã polonesa de muay thai, cinco defesas seguidas dos palhas.",
+				"A guerra com Zhang Weili em 2020 é uma das maiores lutas femininas da história."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rose": {
+			"n": "Rose",
+			"s": "Namajunas",
+			"a": "Thug",
+			"p": "USA",
+			"cu": "lt",
+			"et": "slv",
+			"nasc": [
+				1992,
+				6
+			],
+			"div": "F57",
+			"base": "karate",
+			"base2": "",
+			"alt": 166,
+			"env": 168,
+			"rec": [
+				14,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				4
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2014,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeã dos palhas duas vezes, as duas com nocaute na primeira conquista."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"andrade": {
+			"n": "Jéssica",
+			"s": "Andrade",
+			"a": "Bate Estaca",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1991,
+				9
+			],
+			"div": "F52",
+			"base": "mma",
+			"base2": "",
+			"alt": 162,
+			"env": 163,
+			"rec": [
+				26,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				6,
+				8
+			],
+			"kl": [
+				6,
+				3,
+				5
+			],
+			"estreia": 2013,
+			"fim": null,
+			"nivel": 86,
+			"tracos": [
+				"guerreiro",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Paranaense de Umuarama, campeã dos palhas com um bate-estaca em Rose Namajunas."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"zhang": {
+			"n": "Weili",
+			"s": "Zhang",
+			"a": "Magnum",
+			"p": "CHN",
+			"cu": "cn",
+			"et": "eas",
+			"nasc": [
+				1990,
+				8
+			],
+			"div": "F52",
+			"base": "sanda",
+			"base2": "",
+			"alt": 162,
+			"env": 163,
+			"rec": [
+				26,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				6,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 93,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"A primeira campeã chinesa do UFC, duas vezes campeã dos palhas.",
+				"Em 2025 subiu ao peso-mosca para desafiar Valentina Shevchenko."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"dern": {
+			"n": "Mackenzie",
+			"s": "Dern",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "eur",
+			"nasc": [
+				1993,
+				3
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "",
+			"alt": 162,
+			"env": 163,
+			"rec": [
+				17,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2015,
+			"fim": null,
+			"nivel": 87,
+			"tracos": [
+				"showman",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeã mundial de jiu-jítsu, filha de Wellington Megaton, campeã dos palhas em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"montano": {
+			"n": "Nicco",
+			"s": "Montaño",
+			"a": "",
+			"p": "USA",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1989,
+				1
+			],
+			"div": "F57",
+			"base": "mma",
+			"base2": "",
+			"alt": 166,
+			"env": 168,
+			"rec": [
+				4,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				2,
+				1,
+				1
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2015,
+			"fim": 2020,
+			"nivel": 75,
+			"tracos": [
+				"nervoso",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Venceu o The Ultimate Fighter e foi a primeira campeã dos moscas, em 2017."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"shevchenko": {
+			"n": "Valentina",
+			"s": "Shevchenko",
+			"a": "Bullet",
+			"p": "KGZ",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1988,
+				3
+			],
+			"div": "F57",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 166,
+			"env": 168,
+			"rec": [
+				25,
+				4,
+				1,
+				0
+			],
+			"kw": [
+				11,
+				6,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				1
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 95,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Nascida no Quirguistão, campeã mundial de muay thai, dona da categoria dos moscas por quase uma década.",
+				"Deixou o cinturão vago por lesão em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"grasso": {
+			"n": "Alexa",
+			"s": "Grasso",
+			"a": "",
+			"p": "MEX",
+			"cu": "mx",
+			"et": "lat",
+			"nasc": [
+				1993,
+				8
+			],
+			"div": "F57",
+			"base": "boxe",
+			"base2": "",
+			"alt": 166,
+			"env": 168,
+			"rec": [
+				16,
+				5,
+				1,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2015,
+			"fim": null,
+			"nivel": 88,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Primeira mexicana campeã do UFC, finalizou Valentina Shevchenko em 2023."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"natalia": {
+			"n": "Natália",
+			"s": "Silva",
+			"a": "",
+			"p": "BRA",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1997,
+				3
+			],
+			"div": "F57",
+			"base": "karate",
+			"base2": "",
+			"alt": 166,
+			"env": 168,
+			"rec": [
+				20,
+				5,
+				1,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				2,
+				1,
+				2
+			],
+			"estreia": 2019,
+			"fim": null,
+			"nivel": 89,
+			"tracos": [
+				"frio",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Mineira de Belo Horizonte, campeã dos moscas em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"rousey": {
+			"n": "Ronda",
+			"s": "Rousey",
+			"a": "Rowdy",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				2
+			],
+			"div": "F61",
+			"base": "judo",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				12,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				9,
+				0
+			],
+			"kl": [
+				2,
+				0,
+				0
+			],
+			"estreia": 2011,
+			"fim": 2016,
+			"nivel": 93,
+			"tracos": [
+				"showman",
+				"matador"
+			],
+			"pop": 98,
+			"bio": [
+				"Medalhista olímpica de judô que convenceu o UFC a abrir as portas para as mulheres.",
+				"Seis defesas, quase todas no primeiro round. Hall da Fama em 2018."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"holm": {
+			"n": "Holly",
+			"s": "Holm",
+			"a": "The Preacher's Daughter",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1981,
+				10
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				15,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				3,
+				1,
+				3
+			],
+			"estreia": 2011,
+			"fim": 2024,
+			"nivel": 86,
+			"tracos": [
+				"humilde",
+				"disciplinado"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeã mundial de boxe que nocauteou Ronda Rousey com um chute alto em 2015."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"tate": {
+			"n": "Miesha",
+			"s": "Tate",
+			"a": "Cupcake",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1986,
+				8
+			],
+			"div": "F61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				20,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 2008,
+			"fim": null,
+			"nivel": 85,
+			"tracos": [
+				"guerreiro",
+				"falastrao"
+			],
+			"pop": 75,
+			"bio": [
+				"Finalizou Holly Holm no último round para ganhar o cinturão em 2016."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"nunes": {
+			"n": "Amanda",
+			"s": "Nunes",
+			"a": "The Lioness",
+			"p": "BRA",
+			"cu": "br",
+			"et": "afr",
+			"nasc": [
+				1988,
+				5
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				23,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				10,
+				6,
+				7
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 97,
+			"tracos": [
+				"matador",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Baiana de Pojuca, a maior lutadora da história: campeã de duas categorias ao mesmo tempo.",
+				"Venceu Ronda Rousey, Cris Cyborg e Valentina Shevchenko duas vezes. Voltou da aposentadoria em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pena": {
+			"n": "Julianna",
+			"s": "Peña",
+			"a": "The Venezuelan Vixen",
+			"p": "USA",
+			"cu": "ve",
+			"et": "lat",
+			"nasc": [
+				1989,
+				8
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				12,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				3,
+				4
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2011,
+			"fim": null,
+			"nivel": 85,
+			"tracos": [
+				"falastrao",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Finalizou Amanda Nunes em 2021, numa das maiores zebras da história."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"pennington": {
+			"n": "Raquel",
+			"s": "Pennington",
+			"a": "Rocky",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				9
+			],
+			"div": "F61",
+			"base": "boxe",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				16,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				5
+			],
+			"kl": [
+				4,
+				2,
+				4
+			],
+			"estreia": 2010,
+			"fim": null,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"humilde"
+			],
+			"pop": 75,
+			"bio": [
+				"Campeã dos galos em 2024, depois de onze anos de UFC."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"harrison": {
+			"n": "Kayla",
+			"s": "Harrison",
+			"a": "",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1990,
+				7
+			],
+			"div": "F61",
+			"base": "judo",
+			"base2": "",
+			"alt": 170,
+			"env": 172,
+			"rec": [
+				20,
+				1,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				5,
+				6
+			],
+			"kl": [
+				0,
+				0,
+				1
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 93,
+			"tracos": [
+				"disciplinado",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Bicampeã olímpica de judô e bicampeã da PFL, campeã dos galos do UFC em 2025."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"aspinall": {
+			"n": "Tom",
+			"s": "Aspinall",
+			"a": "",
+			"p": "ENG",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1993,
+				4
+			],
+			"div": "M120",
+			"base": "bjj",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				15,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2015,
+			"fim": null,
+			"nivel": 93,
+			"tracos": [
+				"humilde",
+				"matador"
+			],
+			"pop": 75,
+			"bio": [
+				"Pesado de Salford com velocidade de leve, campeão interino em 2023 e linear em 2025.",
+				"Lesões nos olhos o tiraram do cinturão em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"gane": {
+			"n": "Ciryl",
+			"s": "Gane",
+			"a": "Bon Gamin",
+			"p": "FRA",
+			"cu": "fr",
+			"et": "afr",
+			"nasc": [
+				1990,
+				4
+			],
+			"div": "M120",
+			"base": "muay_thai",
+			"base2": "",
+			"alt": 192,
+			"env": 199,
+			"rec": [
+				15,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				7,
+				4,
+				4
+			],
+			"kl": [
+				0,
+				1,
+				1
+			],
+			"estreia": 2012,
+			"fim": null,
+			"nivel": 91,
+			"tracos": [
+				"humilde",
+				"frio"
+			],
+			"pop": 75,
+			"bio": [
+				"Ex-vendedor de móveis de La Roche-sur-Yon, campeão mundial de muay thai antes do MMA.",
+				"Venceu Alex Pereira na Casa Branca e virou campeão dos pesados em 2026."
+			],
+			"canhoto": false,
+			"ativo": true,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		},
+		"faber": {
+			"n": "Urijah",
+			"s": "Faber",
+			"a": "The California Kid",
+			"p": "USA",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1979,
+				5
+			],
+			"div": "M61",
+			"base": "wrestling",
+			"base2": "",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				35,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				16,
+				9,
+				10
+			],
+			"kl": [
+				4,
+				2,
+				5
+			],
+			"estreia": 2003,
+			"fim": 2019,
+			"nivel": 88,
+			"tracos": [
+				"lider",
+				"showman"
+			],
+			"pop": 75,
+			"bio": [
+				"O rosto do WEC e dos pesos leves, fundador da Team Alpha Male. Hall da Fama em 2017."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null
+		}
+	},
+	"linhagem": {
+		"M57": [
+			{
+				"id": "dj",
+				"luta": 0,
+				"def": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10,
+					11
+				],
+				"fim": {
+					"d": [
+						2018,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "cejudo",
+				"luta": 12,
+				"def": [
+					13
+				],
+				"fim": {
+					"d": [
+						2020,
+						2
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para defender o dos galos"
+				}
+			},
+			{
+				"id": "figueiredo",
+				"luta": 14,
+				"def": [
+					15,
+					16
+				],
+				"fim": {
+					"d": [
+						2021,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "moreno",
+				"luta": 17,
+				"def": [],
+				"fim": {
+					"d": [
+						2022,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "figueiredo",
+				"luta": 18,
+				"def": [],
+				"fim": {
+					"d": [
+						2023,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "moreno",
+				"luta": 19,
+				"def": [],
+				"fim": {
+					"d": [
+						2023,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pantoja",
+				"luta": 20,
+				"def": [
+					21,
+					22,
+					23,
+					24
+				],
+				"fim": {
+					"d": [
+						2025,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "van",
+				"luta": 25,
+				"def": [
+					26,
+					27
+				]
+			}
+		],
+		"M61": [
+			{
+				"id": "cruz",
+				"luta": 28,
+				"def": [
+					29,
+					30
+				],
+				"fim": {
+					"d": [
+						2014,
+						1
+					],
+					"como": "vago",
+					"txt": "ficou mais de dois anos parado por lesões"
+				}
+			},
+			{
+				"id": "barao",
+				"luta": 31,
+				"def": [
+					32
+				],
+				"desde": [
+					2014,
+					1
+				],
+				"fim": {
+					"d": [
+						2014,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "dillashaw",
+				"luta": 33,
+				"def": [
+					34,
+					35
+				],
+				"fim": {
+					"d": [
+						2016,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "cruz",
+				"luta": 36,
+				"def": [
+					37
+				],
+				"fim": {
+					"d": [
+						2016,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "garbrandt",
+				"luta": 38,
+				"def": [],
+				"fim": {
+					"d": [
+						2017,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "dillashaw",
+				"luta": 39,
+				"def": [
+					40
+				],
+				"fim": {
+					"d": [
+						2019,
+						3
+					],
+					"como": "vago",
+					"txt": "perdeu o cinturão no escritório: pego no antidoping"
+				}
+			},
+			{
+				"id": "cejudo",
+				"luta": 41,
+				"def": [
+					42
+				],
+				"fim": {
+					"d": [
+						2020,
+						5
+					],
+					"como": "vago",
+					"txt": "se aposentou campeão de duas categorias"
+				}
+			},
+			{
+				"id": "yan",
+				"luta": 43,
+				"def": [],
+				"fim": {
+					"d": [
+						2021,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "sterling",
+				"luta": 44,
+				"def": [
+					45,
+					46,
+					47
+				],
+				"fim": {
+					"d": [
+						2023,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "omalley",
+				"luta": 48,
+				"def": [
+					49
+				],
+				"fim": {
+					"d": [
+						2024,
+						9
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "merab",
+				"luta": 50,
+				"def": [
+					51,
+					52,
+					53
+				],
+				"fim": {
+					"d": [
+						2025,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "yan",
+				"luta": 54,
+				"def": [
+					55
+				]
+			}
+		],
+		"M66": [
+			{
+				"id": "aldo",
+				"luta": 56,
+				"def": [
+					57,
+					58,
+					59,
+					60,
+					61,
+					62,
+					63
+				],
+				"fim": {
+					"d": [
+						2015,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "mcgregor",
+				"luta": 64,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						11
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão depois de ganhar o dos leves"
+				}
+			},
+			{
+				"id": "aldo",
+				"luta": 65,
+				"def": [],
+				"desde": [
+					2016,
+					11
+				],
+				"fim": {
+					"d": [
+						2017,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "holloway",
+				"luta": 66,
+				"def": [
+					67,
+					68,
+					69
+				],
+				"fim": {
+					"d": [
+						2019,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "volk",
+				"luta": 70,
+				"def": [
+					71,
+					72,
+					73,
+					74,
+					75
+				],
+				"fim": {
+					"d": [
+						2024,
+						2
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "topuria",
+				"luta": 76,
+				"def": [
+					77
+				],
+				"fim": {
+					"d": [
+						2025,
+						4
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para subir aos leves"
+				}
+			},
+			{
+				"id": "volk",
+				"luta": 78,
+				"def": [
+					79,
+					80
+				]
+			}
+		],
+		"M70": [
+			{
+				"id": "pulver",
+				"luta": 81,
+				"def": [
+					82,
+					83
+				],
+				"fim": {
+					"d": [
+						2002,
+						3
+					],
+					"como": "vago",
+					"txt": "brigou por contrato e deixou o UFC"
+				}
+			},
+			{
+				"id": "sherk",
+				"luta": 85,
+				"def": [
+					86
+				],
+				"fim": {
+					"d": [
+						2007,
+						12
+					],
+					"como": "vago",
+					"txt": "perdeu o cinturão no escritório: pego no antidoping"
+				}
+			},
+			{
+				"id": "penn",
+				"luta": 87,
+				"def": [
+					88,
+					89,
+					90
+				],
+				"fim": {
+					"d": [
+						2010,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "edgar",
+				"luta": 91,
+				"def": [
+					92,
+					93,
+					94
+				],
+				"fim": {
+					"d": [
+						2012,
+						2
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "bendo",
+				"luta": 95,
+				"def": [
+					96,
+					97,
+					98
+				],
+				"fim": {
+					"d": [
+						2013,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pettis",
+				"luta": 99,
+				"def": [
+					100
+				],
+				"fim": {
+					"d": [
+						2015,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "rda",
+				"luta": 101,
+				"def": [
+					102
+				],
+				"fim": {
+					"d": [
+						2016,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "alvarez",
+				"luta": 103,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "mcgregor",
+				"luta": 104,
+				"def": [],
+				"fim": {
+					"d": [
+						2018,
+						4
+					],
+					"como": "vago",
+					"txt": "ficou mais de um ano sem defender e perdeu o cinturão"
+				}
+			},
+			{
+				"id": "khabib",
+				"luta": 105,
+				"def": [
+					106,
+					107,
+					108
+				],
+				"fim": {
+					"d": [
+						2021,
+						3
+					],
+					"como": "vago",
+					"txt": "se aposentou invicto, 29 a 0"
+				}
+			},
+			{
+				"id": "oliveira",
+				"luta": 109,
+				"def": [
+					110
+				],
+				"fim": {
+					"d": [
+						2022,
+						5
+					],
+					"como": "vago",
+					"txt": "perdeu o cinturão na balança, por meio quilo"
+				}
+			},
+			{
+				"id": "makhachev",
+				"luta": 111,
+				"def": [
+					112,
+					113,
+					114,
+					115
+				],
+				"fim": {
+					"d": [
+						2025,
+						6
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para subir aos meio-médios"
+				}
+			},
+			{
+				"id": "topuria",
+				"luta": 116,
+				"def": [],
+				"fim": {
+					"d": [
+						2026,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "gaethje",
+				"luta": 117,
+				"def": []
+			}
+		],
+		"M77": [
+			{
+				"id": "miletich",
+				"luta": 118,
+				"def": [
+					119,
+					120,
+					121,
+					122
+				],
+				"fim": {
+					"d": [
+						2001,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "newton",
+				"luta": 123,
+				"def": [],
+				"fim": {
+					"d": [
+						2001,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "hughes",
+				"luta": 124,
+				"def": [
+					125,
+					126,
+					127,
+					128,
+					129
+				],
+				"fim": {
+					"d": [
+						2004,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "penn",
+				"luta": 130,
+				"def": [],
+				"fim": {
+					"d": [
+						2004,
+						5
+					],
+					"como": "vago",
+					"txt": "deixou o UFC para lutar no K-1"
+				}
+			},
+			{
+				"id": "hughes",
+				"luta": 131,
+				"def": [
+					132,
+					133
+				],
+				"fim": {
+					"d": [
+						2006,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "gsp",
+				"luta": 134,
+				"def": [],
+				"fim": {
+					"d": [
+						2007,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "serra",
+				"luta": 135,
+				"def": [],
+				"fim": {
+					"d": [
+						2008,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "gsp",
+				"luta": 136,
+				"def": [
+					137,
+					138,
+					139,
+					140,
+					141,
+					142,
+					143,
+					144,
+					145
+				],
+				"fim": {
+					"d": [
+						2013,
+						12
+					],
+					"como": "vago",
+					"txt": "se afastou do esporte e deixou o cinturão"
+				}
+			},
+			{
+				"id": "hendricks",
+				"luta": 146,
+				"def": [],
+				"fim": {
+					"d": [
+						2014,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "lawler",
+				"luta": 147,
+				"def": [
+					148,
+					149
+				],
+				"fim": {
+					"d": [
+						2016,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "woodley",
+				"luta": 150,
+				"def": [
+					151,
+					152,
+					153,
+					154
+				],
+				"fim": {
+					"d": [
+						2019,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "usman",
+				"luta": 155,
+				"def": [
+					156,
+					157,
+					158,
+					159,
+					160
+				],
+				"fim": {
+					"d": [
+						2022,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "edwards",
+				"luta": 161,
+				"def": [
+					162,
+					163
+				],
+				"fim": {
+					"d": [
+						2024,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "belal",
+				"luta": 164,
+				"def": [],
+				"fim": {
+					"d": [
+						2025,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "jdm",
+				"luta": 165,
+				"def": [],
+				"fim": {
+					"d": [
+						2025,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "makhachev",
+				"luta": 166,
+				"def": [
+					167
+				]
+			}
+		],
+		"M84": [
+			{
+				"id": "menne",
+				"luta": 168,
+				"def": [],
+				"fim": {
+					"d": [
+						2002,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "bustamante",
+				"luta": 169,
+				"def": [
+					170
+				],
+				"fim": {
+					"d": [
+						2002,
+						10
+					],
+					"como": "vago",
+					"txt": "deixou o UFC para lutar no Pride"
+				}
+			},
+			{
+				"id": "tanner",
+				"luta": 171,
+				"def": [],
+				"fim": {
+					"d": [
+						2005,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "franklin",
+				"luta": 172,
+				"def": [
+					173,
+					174
+				],
+				"fim": {
+					"d": [
+						2006,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "anderson",
+				"luta": 175,
+				"def": [
+					176,
+					177,
+					178,
+					179,
+					180,
+					181,
+					182,
+					183,
+					184,
+					185
+				],
+				"fim": {
+					"d": [
+						2013,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "weidman",
+				"luta": 186,
+				"def": [
+					187,
+					188,
+					189
+				],
+				"fim": {
+					"d": [
+						2015,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "rockhold",
+				"luta": 190,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "bisping",
+				"luta": 191,
+				"def": [
+					192
+				],
+				"fim": {
+					"d": [
+						2017,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "gsp",
+				"luta": 193,
+				"def": [],
+				"fim": {
+					"d": [
+						2017,
+						12
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão por causa de uma colite"
+				}
+			},
+			{
+				"id": "whittaker",
+				"luta": 194,
+				"def": [],
+				"desde": [
+					2017,
+					12
+				],
+				"fim": {
+					"d": [
+						2019,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "adesanya",
+				"luta": 195,
+				"def": [
+					196,
+					197,
+					198,
+					199,
+					200
+				],
+				"fim": {
+					"d": [
+						2022,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pereira",
+				"luta": 201,
+				"def": [],
+				"fim": {
+					"d": [
+						2023,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "adesanya",
+				"luta": 202,
+				"def": [],
+				"fim": {
+					"d": [
+						2023,
+						9
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "strickland",
+				"luta": 203,
+				"def": [],
+				"fim": {
+					"d": [
+						2024,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "ddp",
+				"luta": 204,
+				"def": [
+					205,
+					206
+				],
+				"fim": {
+					"d": [
+						2025,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "chimaev",
+				"luta": 207,
+				"def": [],
+				"fim": {
+					"d": [
+						2026,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "strickland",
+				"luta": 208,
+				"def": []
+			}
+		],
+		"M93": [
+			{
+				"id": "fshamrock",
+				"luta": 209,
+				"def": [
+					210,
+					211,
+					212,
+					213
+				],
+				"fim": {
+					"d": [
+						1999,
+						11
+					],
+					"como": "vago",
+					"txt": "se aposentou campeão por falta de adversários"
+				}
+			},
+			{
+				"id": "tito",
+				"luta": 214,
+				"def": [
+					215,
+					216,
+					217,
+					218,
+					219
+				],
+				"fim": {
+					"d": [
+						2003,
+						9
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "couture",
+				"luta": 220,
+				"def": [],
+				"fim": {
+					"d": [
+						2004,
+						1
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "belfort",
+				"luta": 221,
+				"def": [],
+				"fim": {
+					"d": [
+						2004,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "couture",
+				"luta": 222,
+				"def": [],
+				"fim": {
+					"d": [
+						2005,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "liddell",
+				"luta": 223,
+				"def": [
+					224,
+					225,
+					226,
+					227
+				],
+				"fim": {
+					"d": [
+						2007,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "rampage",
+				"luta": 228,
+				"def": [
+					229
+				],
+				"fim": {
+					"d": [
+						2008,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "griffin",
+				"luta": 230,
+				"def": [],
+				"fim": {
+					"d": [
+						2008,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "evans",
+				"luta": 231,
+				"def": [],
+				"fim": {
+					"d": [
+						2009,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "machida",
+				"luta": 232,
+				"def": [
+					233
+				],
+				"fim": {
+					"d": [
+						2010,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "shogun",
+				"luta": 234,
+				"def": [],
+				"fim": {
+					"d": [
+						2011,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "jones",
+				"luta": 235,
+				"def": [
+					236,
+					237,
+					238,
+					239,
+					240,
+					241,
+					242,
+					243
+				],
+				"fim": {
+					"d": [
+						2015,
+						4
+					],
+					"como": "vago",
+					"txt": "foi preso e perdeu o cinturão no escritório"
+				}
+			},
+			{
+				"id": "dc",
+				"luta": 244,
+				"def": [
+					245,
+					246,
+					247
+				],
+				"fim": {
+					"d": [
+						2018,
+						12
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para defender o dos pesados"
+				}
+			},
+			{
+				"id": "jones",
+				"luta": 248,
+				"def": [
+					249,
+					250,
+					251
+				],
+				"fim": {
+					"d": [
+						2020,
+						8
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para subir aos pesados"
+				}
+			},
+			{
+				"id": "blachowicz",
+				"luta": 252,
+				"def": [
+					253
+				],
+				"fim": {
+					"d": [
+						2021,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "glover",
+				"luta": 254,
+				"def": [],
+				"fim": {
+					"d": [
+						2022,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "prochazka",
+				"luta": 255,
+				"def": [],
+				"fim": {
+					"d": [
+						2022,
+						11
+					],
+					"como": "vago",
+					"txt": "machucou o ombro e devolveu o cinturão"
+				}
+			},
+			{
+				"id": "hill",
+				"luta": 256,
+				"def": [],
+				"fim": {
+					"d": [
+						2023,
+						7
+					],
+					"como": "vago",
+					"txt": "rompeu o tendão de Aquiles jogando basquete"
+				}
+			},
+			{
+				"id": "pereira",
+				"luta": 257,
+				"def": [
+					258,
+					259,
+					260
+				],
+				"fim": {
+					"d": [
+						2025,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "ankalaev",
+				"luta": 261,
+				"def": [],
+				"fim": {
+					"d": [
+						2025,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pereira",
+				"luta": 262,
+				"def": [],
+				"fim": {
+					"d": [
+						2026,
+						4
+					],
+					"como": "vago",
+					"txt": "deixou o cinturão para subir aos pesados"
+				}
+			},
+			{
+				"id": "ulberg",
+				"luta": 263,
+				"def": []
+			}
+		],
+		"M120": [
+			{
+				"id": "coleman",
+				"luta": 264,
+				"def": [],
+				"fim": {
+					"d": [
+						1997,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "msmith",
+				"luta": 265,
+				"def": [
+					266
+				],
+				"fim": {
+					"d": [
+						1997,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "couture",
+				"luta": 267,
+				"def": [],
+				"fim": {
+					"d": [
+						1998,
+						1
+					],
+					"como": "vago",
+					"txt": "brigou por contrato e deixou o UFC"
+				}
+			},
+			{
+				"id": "rutten",
+				"luta": 268,
+				"def": [],
+				"fim": {
+					"d": [
+						1999,
+						6
+					],
+					"como": "vago",
+					"txt": "se aposentou campeão, com lesões no pescoço e no joelho"
+				}
+			},
+			{
+				"id": "randleman",
+				"luta": 269,
+				"def": [
+					270
+				],
+				"fim": {
+					"d": [
+						2000,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "couture",
+				"luta": 271,
+				"def": [
+					272,
+					273
+				],
+				"fim": {
+					"d": [
+						2002,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "barnett",
+				"luta": 274,
+				"def": [],
+				"fim": {
+					"d": [
+						2002,
+						7
+					],
+					"como": "vago",
+					"txt": "perdeu o cinturão no escritório: pego no antidoping"
+				}
+			},
+			{
+				"id": "ricco",
+				"luta": 275,
+				"def": [],
+				"fim": {
+					"d": [
+						2003,
+						2
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "sylvia",
+				"luta": 276,
+				"def": [
+					277
+				],
+				"fim": {
+					"d": [
+						2003,
+						10
+					],
+					"como": "vago",
+					"txt": "perdeu o cinturão no escritório: pego no antidoping"
+				}
+			},
+			{
+				"id": "mir",
+				"luta": 278,
+				"def": [],
+				"fim": {
+					"d": [
+						2005,
+						2
+					],
+					"como": "vago",
+					"txt": "sofreu um acidente de moto e ficou mais de um ano parado"
+				}
+			},
+			{
+				"id": "arlovski",
+				"luta": 279,
+				"def": [
+					280,
+					281
+				],
+				"fim": {
+					"d": [
+						2006,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "sylvia",
+				"luta": 282,
+				"def": [
+					283,
+					284
+				],
+				"fim": {
+					"d": [
+						2007,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "couture",
+				"luta": 285,
+				"def": [
+					286
+				],
+				"fim": {
+					"d": [
+						2008,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "lesnar",
+				"luta": 287,
+				"def": [
+					288,
+					289
+				],
+				"fim": {
+					"d": [
+						2010,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "cain",
+				"luta": 290,
+				"def": [],
+				"fim": {
+					"d": [
+						2011,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "jds",
+				"luta": 291,
+				"def": [
+					292
+				],
+				"fim": {
+					"d": [
+						2012,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "cain",
+				"luta": 293,
+				"def": [
+					294,
+					295
+				],
+				"fim": {
+					"d": [
+						2015,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "werdum",
+				"luta": 296,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "miocic",
+				"luta": 297,
+				"def": [
+					298,
+					299,
+					300
+				],
+				"fim": {
+					"d": [
+						2018,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "dc",
+				"luta": 301,
+				"def": [
+					302
+				],
+				"fim": {
+					"d": [
+						2019,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "miocic",
+				"luta": 303,
+				"def": [
+					304
+				],
+				"fim": {
+					"d": [
+						2021,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "ngannou",
+				"luta": 305,
+				"def": [
+					306
+				],
+				"fim": {
+					"d": [
+						2023,
+						1
+					],
+					"como": "vago",
+					"txt": "brigou por contrato e deixou o UFC com o cinturão"
+				}
+			},
+			{
+				"id": "jones",
+				"luta": 307,
+				"def": [
+					308
+				],
+				"fim": {
+					"d": [
+						2025,
+						6
+					],
+					"como": "vago",
+					"txt": "se aposentou campeão"
+				}
+			},
+			{
+				"id": "aspinall",
+				"luta": 309,
+				"def": [],
+				"desde": [
+					2025,
+					6
+				],
+				"fim": {
+					"d": [
+						2026,
+						9
+					],
+					"como": "vago",
+					"txt": "lesões nos olhos o afastaram e o cinturão ficou vago"
+				}
+			},
+			{
+				"id": "gane",
+				"luta": 310,
+				"def": [
+					311
+				],
+				"desde": [
+					2026,
+					9
+				]
+			}
+		],
+		"F52": [
+			{
+				"id": "esparza",
+				"luta": 312,
+				"def": [],
+				"fim": {
+					"d": [
+						2015,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "jj",
+				"luta": 313,
+				"def": [
+					314,
+					315,
+					316,
+					317,
+					318
+				],
+				"fim": {
+					"d": [
+						2017,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "rose",
+				"luta": 319,
+				"def": [
+					320
+				],
+				"fim": {
+					"d": [
+						2019,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "andrade",
+				"luta": 321,
+				"def": [],
+				"fim": {
+					"d": [
+						2019,
+						8
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "zhang",
+				"luta": 322,
+				"def": [
+					323
+				],
+				"fim": {
+					"d": [
+						2021,
+						4
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "rose",
+				"luta": 324,
+				"def": [
+					325
+				],
+				"fim": {
+					"d": [
+						2022,
+						5
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "esparza",
+				"luta": 326,
+				"def": [],
+				"fim": {
+					"d": [
+						2022,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "zhang",
+				"luta": 327,
+				"def": [
+					328,
+					329,
+					330
+				],
+				"fim": {
+					"d": [
+						2025,
+						10
+					],
+					"como": "vago",
+					"txt": "subiu ao peso-mosca e deixou o cinturão"
+				}
+			},
+			{
+				"id": "dern",
+				"luta": 331,
+				"def": [
+					332
+				]
+			}
+		],
+		"F57": [
+			{
+				"id": "montano",
+				"luta": 333,
+				"def": [],
+				"fim": {
+					"d": [
+						2018,
+						9
+					],
+					"como": "vago",
+					"txt": "foi ao hospital no corte de peso e perdeu o cinturão"
+				}
+			},
+			{
+				"id": "shevchenko",
+				"luta": 334,
+				"def": [
+					335,
+					336,
+					337,
+					338,
+					339,
+					340,
+					341
+				],
+				"fim": {
+					"d": [
+						2023,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "grasso",
+				"luta": 342,
+				"def": [
+					343
+				],
+				"fim": {
+					"d": [
+						2024,
+						9
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "shevchenko",
+				"luta": 344,
+				"def": [
+					345,
+					346
+				],
+				"fim": {
+					"d": [
+						2026,
+						10
+					],
+					"como": "vago",
+					"txt": "machucou-se e deixou o cinturão vago"
+				}
+			},
+			{
+				"id": "natalia",
+				"luta": 347,
+				"def": []
+			}
+		],
+		"F61": [
+			{
+				"id": "rousey",
+				"luta": 348,
+				"def": [
+					349,
+					350,
+					351,
+					352,
+					353
+				],
+				"fim": {
+					"d": [
+						2015,
+						11
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "holm",
+				"luta": 354,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						3
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "tate",
+				"luta": 355,
+				"def": [],
+				"fim": {
+					"d": [
+						2016,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "nunes",
+				"luta": 356,
+				"def": [
+					357,
+					358,
+					359,
+					360,
+					361
+				],
+				"fim": {
+					"d": [
+						2021,
+						12
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pena",
+				"luta": 362,
+				"def": [],
+				"fim": {
+					"d": [
+						2022,
+						7
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "nunes",
+				"luta": 363,
+				"def": [
+					364
+				],
+				"fim": {
+					"d": [
+						2023,
+						6
+					],
+					"como": "vago",
+					"txt": "se aposentou campeã de duas categorias"
+				}
+			},
+			{
+				"id": "pennington",
+				"luta": 365,
+				"def": [],
+				"fim": {
+					"d": [
+						2024,
+						10
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "pena",
+				"luta": 366,
+				"def": [],
+				"fim": {
+					"d": [
+						2025,
+						6
+					],
+					"como": "perdeu"
+				}
+			},
+			{
+				"id": "harrison",
+				"luta": 367,
+				"def": [
+					368
+				]
+			}
+		]
+	},
+	"torneios": [
+		{
+			"d": [
+				1993,
+				11
+			],
+			"luta": 369,
+			"a": "royce",
+			"b": "N:Gerard Gordeau|NED"
+		},
+		{
+			"d": [
+				1994,
+				3
+			],
+			"luta": 370,
+			"a": "royce",
+			"b": "N:Patrick Smith|USA"
+		},
+		{
+			"d": [
+				1994,
+				9
+			],
+			"luta": 371,
+			"a": "N:Steve Jennum|USA",
+			"b": "N:Harold Howard|CAN"
+		},
+		{
+			"d": [
+				1994,
+				12
+			],
+			"luta": 372,
+			"a": "royce",
+			"b": "severn"
+		},
+		{
+			"d": [
+				1995,
+				4
+			],
+			"luta": 373,
+			"a": "severn",
+			"b": "N:Dave Beneteau|CAN"
+		},
+		{
+			"d": [
+				1995,
+				7
+			],
+			"luta": 374,
+			"a": "taktarov",
+			"b": "N:Tank Abbott|USA"
+		},
+		{
+			"d": [
+				1995,
+				9
+			],
+			"luta": 375,
+			"a": "ruas",
+			"b": "N:Paul Varelans|USA"
+		},
+		{
+			"d": [
+				1996,
+				2
+			],
+			"luta": 376,
+			"a": "frye",
+			"b": "N:Gary Goodridge|TRI"
+		},
+		{
+			"d": [
+				1996,
+				7
+			],
+			"luta": 377,
+			"a": "coleman",
+			"b": "frye"
+		},
+		{
+			"d": [
+				1997,
+				2
+			],
+			"luta": 378,
+			"a": "belfort",
+			"b": "N:Scott Ferrozzo|USA"
+		}
+	],
+	"lutas": [
+		{
+			"d": [
+				2012,
+				9
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Joseph Benavidez|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1,
+			"nota": "A final do torneio que criou a categoria."
+		},
+		{
+			"d": [
+				2013,
+				1
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:John Dodson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				7
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:John Moraga|USA",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2013,
+				12
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Joseph Benavidez|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				6
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Ali Bagautinov|RUS",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				9
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Chris Cariaso|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				4
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Kyoji Horiguchi|JPN",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"t": 299,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2015,
+				9
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:John Dodson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				4
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "cejudo",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				12
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Tim Elliott|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				4
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Wilson Reis|BRA",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2017,
+				10
+			],
+			"div": "M57",
+			"a": "dj",
+			"b": "N:Ray Borg|USA",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "chave de braço depois de um suplex",
+			"nota": "A 11ª defesa, recorde do UFC, com o golpe mais bonito da categoria."
+		},
+		{
+			"d": [
+				2018,
+				8
+			],
+			"div": "M57",
+			"a": "cejudo",
+			"b": "dj",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				1
+			],
+			"div": "M57",
+			"a": "cejudo",
+			"b": "dillashaw",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 32
+		},
+		{
+			"d": [
+				2020,
+				7
+			],
+			"div": "M57",
+			"a": "figueiredo",
+			"b": "N:Joseph Benavidez|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2020,
+				11
+			],
+			"div": "M57",
+			"a": "figueiredo",
+			"b": "N:Alex Perez|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2020,
+				12
+			],
+			"div": "M57",
+			"a": "figueiredo",
+			"b": "moreno",
+			"k": "e",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				6
+			],
+			"div": "M57",
+			"a": "moreno",
+			"b": "figueiredo",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2022,
+				1
+			],
+			"div": "M57",
+			"a": "figueiredo",
+			"b": "moreno",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				1
+			],
+			"div": "M57",
+			"a": "moreno",
+			"b": "figueiredo",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"det": "parada médica"
+		},
+		{
+			"d": [
+				2023,
+				7
+			],
+			"div": "M57",
+			"a": "pantoja",
+			"b": "moreno",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				12
+			],
+			"div": "M57",
+			"a": "pantoja",
+			"b": "N:Brandon Royval|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				5
+			],
+			"div": "M57",
+			"a": "pantoja",
+			"b": "N:Steve Erceg|AUS",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				12
+			],
+			"div": "M57",
+			"a": "pantoja",
+			"b": "N:Kai Asakura|JPN",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2025,
+				6
+			],
+			"div": "M57",
+			"a": "pantoja",
+			"b": "N:Kai Kara-France|NZL",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2025,
+				12
+			],
+			"div": "M57",
+			"a": "van",
+			"b": "pantoja",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Pantoja machucou o braço numa queda nos primeiros segundos."
+		},
+		{
+			"d": [
+				2026,
+				5
+			],
+			"div": "M57",
+			"a": "van",
+			"b": "N:Tatsuro Taira|JPN",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2026,
+				9
+			],
+			"div": "M57",
+			"a": "van",
+			"b": "pantoja",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2010,
+				12
+			],
+			"div": "M61",
+			"a": "cruz",
+			"b": "N:Scott Jorgensen|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1,
+			"nota": "A última noite do WEC unificou o cinturão."
+		},
+		{
+			"d": [
+				2011,
+				7
+			],
+			"div": "M61",
+			"a": "cruz",
+			"b": "faber",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				10
+			],
+			"div": "M61",
+			"a": "cruz",
+			"b": "dj",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				7
+			],
+			"div": "M61",
+			"a": "barao",
+			"b": "faber",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Cinturão interino; virou linear quando Cruz saiu.",
+			"int": 1
+		},
+		{
+			"d": [
+				2014,
+				2
+			],
+			"div": "M61",
+			"a": "barao",
+			"b": "faber",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				5
+			],
+			"div": "M61",
+			"a": "dillashaw",
+			"b": "barao",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				8
+			],
+			"div": "M61",
+			"a": "dillashaw",
+			"b": "N:Joe Soto|USA",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				7
+			],
+			"div": "M61",
+			"a": "dillashaw",
+			"b": "barao",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				1
+			],
+			"div": "M61",
+			"a": "cruz",
+			"b": "dillashaw",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				6
+			],
+			"div": "M61",
+			"a": "cruz",
+			"b": "faber",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				12
+			],
+			"div": "M61",
+			"a": "garbrandt",
+			"b": "cruz",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				11
+			],
+			"div": "M61",
+			"a": "dillashaw",
+			"b": "garbrandt",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				8
+			],
+			"div": "M61",
+			"a": "dillashaw",
+			"b": "garbrandt",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				6
+			],
+			"div": "M61",
+			"a": "cejudo",
+			"b": "N:Marlon Moraes|BRA",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2020,
+				5
+			],
+			"div": "M61",
+			"a": "cejudo",
+			"b": "cruz",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				7
+			],
+			"div": "M61",
+			"a": "yan",
+			"b": "aldo",
+			"k": "ko",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2021,
+				3
+			],
+			"div": "M61",
+			"a": "sterling",
+			"b": "yan",
+			"k": "dec",
+			"r": 4,
+			"c": 1,
+			"det": "desclassificação: joelhada ilegal"
+		},
+		{
+			"d": [
+				2022,
+				4
+			],
+			"div": "M61",
+			"a": "sterling",
+			"b": "yan",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				10
+			],
+			"div": "M61",
+			"a": "sterling",
+			"b": "dillashaw",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				5
+			],
+			"div": "M61",
+			"a": "sterling",
+			"b": "cejudo",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				8
+			],
+			"div": "M61",
+			"a": "omalley",
+			"b": "sterling",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				3
+			],
+			"div": "M61",
+			"a": "omalley",
+			"b": "N:Marlon Vera|ECU",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				9
+			],
+			"div": "M61",
+			"a": "merab",
+			"b": "omalley",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Na Sphere de Las Vegas."
+		},
+		{
+			"d": [
+				2025,
+				1
+			],
+			"div": "M61",
+			"a": "merab",
+			"b": "N:Umar Nurmagomedov|RUS",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				6
+			],
+			"div": "M61",
+			"a": "merab",
+			"b": "omalley",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "estrangulamento norte-sul"
+		},
+		{
+			"d": [
+				2025,
+				10
+			],
+			"div": "M61",
+			"a": "merab",
+			"b": "N:Cory Sandhagen|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				12
+			],
+			"div": "M61",
+			"a": "yan",
+			"b": "merab",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2026,
+				10
+			],
+			"div": "M61",
+			"a": "yan",
+			"b": "merab",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2010,
+				11
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Mike Brown|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"v": 1,
+			"nota": "Campeão do WEC (venceu Mike Brown em 2009), herdou o cinturão na fusão com o UFC."
+		},
+		{
+			"d": [
+				2011,
+				4
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Mark Hominick|CAN",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				10
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Kenny Florian|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				1
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Chad Mendes|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Nocauteou e correu para a torcida no Rio."
+		},
+		{
+			"d": [
+				2013,
+				2
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "edgar",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				8
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Jung Chan-sung|KOR",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				2
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Ricardo Lamas|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				10
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "N:Chad Mendes|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				12
+			],
+			"div": "M66",
+			"a": "mcgregor",
+			"b": "aldo",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 13,
+			"nota": "13 segundos: a disputa de cinturão mais rápida da história."
+		},
+		{
+			"d": [
+				2016,
+				7
+			],
+			"div": "M66",
+			"a": "aldo",
+			"b": "edgar",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Cinturão interino; virou linear quando McGregor saiu.",
+			"int": 1
+		},
+		{
+			"d": [
+				2017,
+				6
+			],
+			"div": "M66",
+			"a": "holloway",
+			"b": "aldo",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				12
+			],
+			"div": "M66",
+			"a": "holloway",
+			"b": "aldo",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				12
+			],
+			"div": "M66",
+			"a": "holloway",
+			"b": "N:Brian Ortega|USA",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				7
+			],
+			"div": "M66",
+			"a": "holloway",
+			"b": "edgar",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				12
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "holloway",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				7
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "holloway",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				9
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Brian Ortega|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				4
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Jung Chan-sung|KOR",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				7
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "holloway",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				7
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Yair Rodríguez|MEX",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				2
+			],
+			"div": "M66",
+			"a": "topuria",
+			"b": "volk",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				10
+			],
+			"div": "M66",
+			"a": "topuria",
+			"b": "holloway",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"nota": "O primeiro nocaute da carreira de Max Holloway."
+		},
+		{
+			"d": [
+				2025,
+				4
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Diego Lopes|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2026,
+				2
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Diego Lopes|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2026,
+				10
+			],
+			"div": "M66",
+			"a": "volk",
+			"b": "N:Movsar Evloev|RUS",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2001,
+				2
+			],
+			"div": "M70",
+			"a": "pulver",
+			"b": "N:Caol Uno|JPN",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2001,
+				9
+			],
+			"div": "M70",
+			"a": "pulver",
+			"b": "N:Dennis Hallman|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				1
+			],
+			"div": "M70",
+			"a": "pulver",
+			"b": "penn",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2003,
+				2
+			],
+			"div": "M70",
+			"a": "penn",
+			"b": "N:Caol Uno|JPN",
+			"k": "e",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2006,
+				10
+			],
+			"div": "M70",
+			"a": "sherk",
+			"b": "N:Kenny Florian|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2007,
+				7
+			],
+			"div": "M70",
+			"a": "sherk",
+			"b": "N:Hermes França|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2008,
+				1
+			],
+			"div": "M70",
+			"a": "penn",
+			"b": "N:Joe Stevenson|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"v": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2008,
+				5
+			],
+			"div": "M70",
+			"a": "penn",
+			"b": "sherk",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				8
+			],
+			"div": "M70",
+			"a": "penn",
+			"b": "N:Kenny Florian|USA",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2009,
+				12
+			],
+			"div": "M70",
+			"a": "penn",
+			"b": "N:Diego Sanchez|USA",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				4
+			],
+			"div": "M70",
+			"a": "edgar",
+			"b": "penn",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				8
+			],
+			"div": "M70",
+			"a": "edgar",
+			"b": "penn",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				1
+			],
+			"div": "M70",
+			"a": "edgar",
+			"b": "N:Gray Maynard|USA",
+			"k": "e",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				10
+			],
+			"div": "M70",
+			"a": "edgar",
+			"b": "N:Gray Maynard|USA",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				2
+			],
+			"div": "M70",
+			"a": "bendo",
+			"b": "edgar",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				8
+			],
+			"div": "M70",
+			"a": "bendo",
+			"b": "edgar",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				12
+			],
+			"div": "M70",
+			"a": "bendo",
+			"b": "N:Nate Diaz|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				4
+			],
+			"div": "M70",
+			"a": "bendo",
+			"b": "N:Gilbert Melendez|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				8
+			],
+			"div": "M70",
+			"a": "pettis",
+			"b": "bendo",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2014,
+				12
+			],
+			"div": "M70",
+			"a": "pettis",
+			"b": "N:Gilbert Melendez|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2015,
+				3
+			],
+			"div": "M70",
+			"a": "rda",
+			"b": "pettis",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				12
+			],
+			"div": "M70",
+			"a": "rda",
+			"b": "N:Donald Cerrone|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				7
+			],
+			"div": "M70",
+			"a": "alvarez",
+			"b": "rda",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				11
+			],
+			"div": "M70",
+			"a": "mcgregor",
+			"b": "alvarez",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"nota": "No Madison Square Garden, Conor McGregor virou campeão de duas categorias."
+		},
+		{
+			"d": [
+				2018,
+				4
+			],
+			"div": "M70",
+			"a": "khabib",
+			"b": "N:Al Iaquinta|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2018,
+				10
+			],
+			"div": "M70",
+			"a": "khabib",
+			"b": "mcgregor",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "mata-leão",
+			"nota": "O maior pay-per-view da história do UFC."
+		},
+		{
+			"d": [
+				2019,
+				9
+			],
+			"div": "M70",
+			"a": "khabib",
+			"b": "N:Dustin Poirier|USA",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2020,
+				10
+			],
+			"div": "M70",
+			"a": "khabib",
+			"b": "gaethje",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "triângulo",
+			"nota": "A última luta: se aposentou no octógono, 29 a 0."
+		},
+		{
+			"d": [
+				2021,
+				5
+			],
+			"div": "M70",
+			"a": "oliveira",
+			"b": "N:Michael Chandler|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2021,
+				12
+			],
+			"div": "M70",
+			"a": "oliveira",
+			"b": "N:Dustin Poirier|USA",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2022,
+				10
+			],
+			"div": "M70",
+			"a": "makhachev",
+			"b": "oliveira",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"v": 1,
+			"det": "triângulo de braço"
+		},
+		{
+			"d": [
+				2023,
+				2
+			],
+			"div": "M70",
+			"a": "makhachev",
+			"b": "volk",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				10
+			],
+			"div": "M70",
+			"a": "makhachev",
+			"b": "volk",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "chute alto"
+		},
+		{
+			"d": [
+				2024,
+				6
+			],
+			"div": "M70",
+			"a": "makhachev",
+			"b": "N:Dustin Poirier|USA",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "D'Arce"
+		},
+		{
+			"d": [
+				2025,
+				1
+			],
+			"div": "M70",
+			"a": "makhachev",
+			"b": "N:Renato Moicano|BRA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "D'Arce"
+		},
+		{
+			"d": [
+				2025,
+				6
+			],
+			"div": "M70",
+			"a": "topuria",
+			"b": "oliveira",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2026,
+				6
+			],
+			"div": "M70",
+			"a": "gaethje",
+			"b": "topuria",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"nota": "Na Casa Branca, Topuria desistiu no corner. Round não confirmado."
+		},
+		{
+			"d": [
+				1998,
+				10
+			],
+			"div": "M77",
+			"a": "miletich",
+			"b": "N:Mikey Burnett|USA",
+			"k": "dec",
+			"r": 3,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				1999,
+				1
+			],
+			"div": "M77",
+			"a": "miletich",
+			"b": "N:Jorge Patino|BRA",
+			"k": "dec",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				1999,
+				7
+			],
+			"div": "M77",
+			"a": "miletich",
+			"b": "N:André Pederneiras|BRA",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2000,
+				6
+			],
+			"div": "M77",
+			"a": "miletich",
+			"b": "N:John Alessio|CAN",
+			"k": "sub",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2000,
+				12
+			],
+			"div": "M77",
+			"a": "miletich",
+			"b": "N:Kenichi Yamamoto|JPN",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2001,
+				5
+			],
+			"div": "M77",
+			"a": "newton",
+			"b": "miletich",
+			"k": "sub",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2001,
+				11
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "newton",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "bate-estaca"
+		},
+		{
+			"d": [
+				2002,
+				3
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "N:Hayato Sakurai|JPN",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				7
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "newton",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				11
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "N:Gil Castillo|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2003,
+				4
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "sherk",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2003,
+				11
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "N:Frank Trigg|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2004,
+				1
+			],
+			"div": "M77",
+			"a": "penn",
+			"b": "hughes",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2004,
+				10
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "gsp",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2005,
+				4
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "N:Frank Trigg|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2006,
+				9
+			],
+			"div": "M77",
+			"a": "hughes",
+			"b": "penn",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				11
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "hughes",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2007,
+				4
+			],
+			"div": "M77",
+			"a": "serra",
+			"b": "gsp",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "A maior zebra da história do UFC."
+		},
+		{
+			"d": [
+				2008,
+				4
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "serra",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "joelhadas no corpo"
+		},
+		{
+			"d": [
+				2008,
+				8
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Jon Fitch|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				1
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "penn",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				7
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Thiago Alves|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				3
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Dan Hardy|ENG",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				12
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Josh Koscheck|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				4
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Jake Shields|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				11
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Carlos Condit|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				3
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "N:Nick Diaz|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				11
+			],
+			"div": "M77",
+			"a": "gsp",
+			"b": "hendricks",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				3
+			],
+			"div": "M77",
+			"a": "hendricks",
+			"b": "lawler",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2014,
+				12
+			],
+			"div": "M77",
+			"a": "lawler",
+			"b": "hendricks",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				7
+			],
+			"div": "M77",
+			"a": "lawler",
+			"b": "N:Rory MacDonald|CAN",
+			"k": "ko",
+			"r": 5,
+			"c": 1,
+			"nota": "Uma das lutas mais sangrentas da história."
+		},
+		{
+			"d": [
+				2016,
+				1
+			],
+			"div": "M77",
+			"a": "lawler",
+			"b": "N:Carlos Condit|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				7
+			],
+			"div": "M77",
+			"a": "woodley",
+			"b": "lawler",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				11
+			],
+			"div": "M77",
+			"a": "woodley",
+			"b": "N:Stephen Thompson|USA",
+			"k": "e",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				3
+			],
+			"div": "M77",
+			"a": "woodley",
+			"b": "N:Stephen Thompson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				7
+			],
+			"div": "M77",
+			"a": "woodley",
+			"b": "N:Demian Maia|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				9
+			],
+			"div": "M77",
+			"a": "woodley",
+			"b": "N:Darren Till|ENG",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "D'Arce"
+		},
+		{
+			"d": [
+				2019,
+				3
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "woodley",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				12
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "N:Colby Covington|USA",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				7
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "N:Jorge Masvidal|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				2
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "N:Gilbert Burns|BRA",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				4
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "N:Jorge Masvidal|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				11
+			],
+			"div": "M77",
+			"a": "usman",
+			"b": "N:Colby Covington|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				8
+			],
+			"div": "M77",
+			"a": "edwards",
+			"b": "usman",
+			"k": "ko",
+			"r": 5,
+			"c": 1,
+			"det": "chute alto",
+			"nota": "Perdia a luta e nocauteou com um minuto no relógio."
+		},
+		{
+			"d": [
+				2023,
+				3
+			],
+			"div": "M77",
+			"a": "edwards",
+			"b": "usman",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				12
+			],
+			"div": "M77",
+			"a": "edwards",
+			"b": "N:Colby Covington|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				7
+			],
+			"div": "M77",
+			"a": "belal",
+			"b": "edwards",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				5
+			],
+			"div": "M77",
+			"a": "jdm",
+			"b": "belal",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				11
+			],
+			"div": "M77",
+			"a": "makhachev",
+			"b": "jdm",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2026,
+				8
+			],
+			"div": "M77",
+			"a": "makhachev",
+			"b": "N:Ian Machado Garry|IRL",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2001,
+				9
+			],
+			"div": "M84",
+			"a": "menne",
+			"b": "N:Gil Castillo|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2002,
+				1
+			],
+			"div": "M84",
+			"a": "bustamante",
+			"b": "menne",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				5
+			],
+			"div": "M84",
+			"a": "bustamante",
+			"b": "N:Matt Lindland|USA",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2005,
+				2
+			],
+			"div": "M84",
+			"a": "tanner",
+			"b": "N:David Terrell|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2005,
+				6
+			],
+			"div": "M84",
+			"a": "franklin",
+			"b": "tanner",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2005,
+				11
+			],
+			"div": "M84",
+			"a": "franklin",
+			"b": "N:Nate Quarry|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				3
+			],
+			"div": "M84",
+			"a": "franklin",
+			"b": "N:David Loiseau|CAN",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				10
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "franklin",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "joelhadas no clinch"
+		},
+		{
+			"d": [
+				2007,
+				7
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Nate Marquardt|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2007,
+				10
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "franklin",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2008,
+				3
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Dan Henderson|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2008,
+				10
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Patrick Côté|CAN",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				4
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Thales Leites|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				4
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Demian Maia|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				8
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Chael Sonnen|USA",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "triângulo",
+			"nota": "Apanhou por 23 minutos e finalizou com menos de dois minutos no relógio."
+		},
+		{
+			"d": [
+				2011,
+				2
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "belfort",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "chute frontal"
+		},
+		{
+			"d": [
+				2011,
+				8
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Yushin Okami|JPN",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				7
+			],
+			"div": "M84",
+			"a": "anderson",
+			"b": "N:Chael Sonnen|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				7
+			],
+			"div": "M84",
+			"a": "weidman",
+			"b": "anderson",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				12
+			],
+			"div": "M84",
+			"a": "weidman",
+			"b": "anderson",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "perna quebrada no chute"
+		},
+		{
+			"d": [
+				2014,
+				7
+			],
+			"div": "M84",
+			"a": "weidman",
+			"b": "machida",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				5
+			],
+			"div": "M84",
+			"a": "weidman",
+			"b": "belfort",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				12
+			],
+			"div": "M84",
+			"a": "rockhold",
+			"b": "weidman",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				6
+			],
+			"div": "M84",
+			"a": "bisping",
+			"b": "rockhold",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Aceitou a luta com duas semanas de aviso."
+		},
+		{
+			"d": [
+				2016,
+				10
+			],
+			"div": "M84",
+			"a": "bisping",
+			"b": "N:Dan Henderson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				11
+			],
+			"div": "M84",
+			"a": "gsp",
+			"b": "bisping",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2017,
+				7
+			],
+			"div": "M84",
+			"a": "whittaker",
+			"b": "N:Yoel Romero|CUB",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Cinturão interino; virou linear quando St-Pierre saiu.",
+			"int": 1
+		},
+		{
+			"d": [
+				2019,
+				10
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "whittaker",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"nota": "Diante de 57 mil pessoas em Melbourne."
+		},
+		{
+			"d": [
+				2020,
+				3
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "N:Yoel Romero|CUB",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				9
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "N:Paulo Costa|BRA",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				6
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "N:Marvin Vettori|ITA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				2
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "whittaker",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				7
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "N:Jared Cannonier|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				11
+			],
+			"div": "M84",
+			"a": "pereira",
+			"b": "adesanya",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				4
+			],
+			"div": "M84",
+			"a": "adesanya",
+			"b": "pereira",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				9
+			],
+			"div": "M84",
+			"a": "strickland",
+			"b": "adesanya",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				1
+			],
+			"div": "M84",
+			"a": "ddp",
+			"b": "strickland",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				8
+			],
+			"div": "M84",
+			"a": "ddp",
+			"b": "adesanya",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2025,
+				2
+			],
+			"div": "M84",
+			"a": "ddp",
+			"b": "strickland",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				8
+			],
+			"div": "M84",
+			"a": "chimaev",
+			"b": "ddp",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2026,
+				5
+			],
+			"div": "M84",
+			"a": "strickland",
+			"b": "chimaev",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				1997,
+				12
+			],
+			"div": "M93",
+			"a": "fshamrock",
+			"b": "N:Kevin Jackson|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"t": 16,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				1998,
+				3
+			],
+			"div": "M93",
+			"a": "fshamrock",
+			"b": "N:Igor Zinoviev|RUS",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				1998,
+				5
+			],
+			"div": "M93",
+			"a": "fshamrock",
+			"b": "N:Jeremy Horn|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "chave de joelho"
+		},
+		{
+			"d": [
+				1998,
+				10
+			],
+			"div": "M93",
+			"a": "fshamrock",
+			"b": "N:John Lober|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				1999,
+				9
+			],
+			"div": "M93",
+			"a": "fshamrock",
+			"b": "tito",
+			"k": "ko",
+			"r": 4,
+			"c": 1,
+			"nota": "A primeira grande luta de Tito Ortiz no UFC."
+		},
+		{
+			"d": [
+				2000,
+				4
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "N:Wanderlei Silva|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2000,
+				12
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "N:Yuki Kondo|JPN",
+			"k": "sub",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2001,
+				2
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "tanner",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "bate-estaca"
+		},
+		{
+			"d": [
+				2001,
+				6
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "N:Elvis Sinosic|AUS",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2001,
+				9
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "N:Vladimir Matyushenko|BLR",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				11
+			],
+			"div": "M93",
+			"a": "tito",
+			"b": "kshamrock",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"nota": "A rixa mais famosa do começo do UFC."
+		},
+		{
+			"d": [
+				2003,
+				9
+			],
+			"div": "M93",
+			"a": "couture",
+			"b": "tito",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2004,
+				1
+			],
+			"div": "M93",
+			"a": "belfort",
+			"b": "couture",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "corte no olho"
+		},
+		{
+			"d": [
+				2004,
+				8
+			],
+			"div": "M93",
+			"a": "couture",
+			"b": "belfort",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2005,
+				4
+			],
+			"div": "M93",
+			"a": "liddell",
+			"b": "couture",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "direto"
+		},
+		{
+			"d": [
+				2005,
+				8
+			],
+			"div": "M93",
+			"a": "liddell",
+			"b": "N:Jeremy Horn|USA",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				2
+			],
+			"div": "M93",
+			"a": "liddell",
+			"b": "couture",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				8
+			],
+			"div": "M93",
+			"a": "liddell",
+			"b": "N:Renato Sobral|BRA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				12
+			],
+			"div": "M93",
+			"a": "liddell",
+			"b": "tito",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2007,
+				5
+			],
+			"div": "M93",
+			"a": "rampage",
+			"b": "liddell",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2007,
+				9
+			],
+			"div": "M93",
+			"a": "rampage",
+			"b": "N:Dan Henderson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2008,
+				7
+			],
+			"div": "M93",
+			"a": "griffin",
+			"b": "rampage",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2008,
+				12
+			],
+			"div": "M93",
+			"a": "evans",
+			"b": "griffin",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				5
+			],
+			"div": "M93",
+			"a": "machida",
+			"b": "evans",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				10
+			],
+			"div": "M93",
+			"a": "machida",
+			"b": "shogun",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2010,
+				5
+			],
+			"div": "M93",
+			"a": "shogun",
+			"b": "machida",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				3
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "shogun",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"nota": "Aos 23 anos, o campeão mais jovem da história do UFC."
+		},
+		{
+			"d": [
+				2011,
+				9
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "rampage",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2011,
+				12
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "machida",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2012,
+				4
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "evans",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				9
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "belfort",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "americana"
+		},
+		{
+			"d": [
+				2013,
+				4
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Chael Sonnen|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				9
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Alexander Gustafsson|SWE",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				4
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "glover",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				1
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "dc",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				5
+			],
+			"div": "M93",
+			"a": "dc",
+			"b": "N:Anthony Johnson|USA",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"v": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2015,
+				10
+			],
+			"div": "M93",
+			"a": "dc",
+			"b": "N:Alexander Gustafsson|SWE",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				4
+			],
+			"div": "M93",
+			"a": "dc",
+			"b": "N:Anthony Johnson|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2018,
+				1
+			],
+			"div": "M93",
+			"a": "dc",
+			"b": "N:Volkan Oezdemir|SUI",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				12
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Alexander Gustafsson|SWE",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2019,
+				3
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Anthony Smith|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				7
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Thiago Santos|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				2
+			],
+			"div": "M93",
+			"a": "jones",
+			"b": "N:Dominick Reyes|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				9
+			],
+			"div": "M93",
+			"a": "blachowicz",
+			"b": "N:Dominick Reyes|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2021,
+				3
+			],
+			"div": "M93",
+			"a": "blachowicz",
+			"b": "adesanya",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				10
+			],
+			"div": "M93",
+			"a": "glover",
+			"b": "blachowicz",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2022,
+				6
+			],
+			"div": "M93",
+			"a": "prochazka",
+			"b": "glover",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "mata-leão",
+			"nota": "A luta do ano de 2022, decidida a 28 segundos do fim."
+		},
+		{
+			"d": [
+				2023,
+				1
+			],
+			"div": "M93",
+			"a": "hill",
+			"b": "glover",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2023,
+				11
+			],
+			"div": "M93",
+			"a": "pereira",
+			"b": "prochazka",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2024,
+				4
+			],
+			"div": "M93",
+			"a": "pereira",
+			"b": "hill",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				6
+			],
+			"div": "M93",
+			"a": "pereira",
+			"b": "prochazka",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "chute alto"
+		},
+		{
+			"d": [
+				2024,
+				10
+			],
+			"div": "M93",
+			"a": "pereira",
+			"b": "N:Khalil Rountree Jr.|USA",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				3
+			],
+			"div": "M93",
+			"a": "ankalaev",
+			"b": "pereira",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				10
+			],
+			"div": "M93",
+			"a": "pereira",
+			"b": "ankalaev",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2026,
+				4
+			],
+			"div": "M93",
+			"a": "ulberg",
+			"b": "prochazka",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"v": 1,
+			"nota": "Substituiu Khalil Rountree e venceu por nocaute."
+		},
+		{
+			"d": [
+				1997,
+				2
+			],
+			"div": "M120",
+			"a": "coleman",
+			"b": "severn",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "estrangulamento",
+			"nota": "A primeira luta pelo cinturão dos pesados do UFC."
+		},
+		{
+			"d": [
+				1997,
+				7
+			],
+			"div": "M120",
+			"a": "msmith",
+			"b": "coleman",
+			"k": "dec",
+			"r": 3,
+			"c": 1,
+			"nota": "O kickboxer aguentou o wrestler por 21 minutos."
+		},
+		{
+			"d": [
+				1997,
+				10
+			],
+			"div": "M120",
+			"a": "msmith",
+			"b": "N:Tank Abbott|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				1997,
+				12
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "msmith",
+			"k": "dec",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				1999,
+				5
+			],
+			"div": "M120",
+			"a": "rutten",
+			"b": "randleman",
+			"k": "dec",
+			"r": 2,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				1999,
+				11
+			],
+			"div": "M120",
+			"a": "randleman",
+			"b": "N:Pete Williams|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2000,
+				6
+			],
+			"div": "M120",
+			"a": "randleman",
+			"b": "N:Pedro Rizzo|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2000,
+				11
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "randleman",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"det": "socos no chão"
+		},
+		{
+			"d": [
+				2001,
+				5
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "N:Pedro Rizzo|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2001,
+				11
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "N:Pedro Rizzo|BRA",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				3
+			],
+			"div": "M120",
+			"a": "barnett",
+			"b": "couture",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2002,
+				9
+			],
+			"div": "M120",
+			"a": "ricco",
+			"b": "couture",
+			"k": "ko",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2003,
+				2
+			],
+			"div": "M120",
+			"a": "sylvia",
+			"b": "ricco",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2003,
+				9
+			],
+			"div": "M120",
+			"a": "sylvia",
+			"b": "N:Gan McGee|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2004,
+				6
+			],
+			"div": "M120",
+			"a": "mir",
+			"b": "sylvia",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"t": 50,
+			"det": "chave de braço",
+			"nota": "A chave de braço quebrou o antebraço de Tim Sylvia em 50 segundos."
+		},
+		{
+			"d": [
+				2005,
+				2
+			],
+			"div": "M120",
+			"a": "arlovski",
+			"b": "sylvia",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "chave de calcanhar"
+		},
+		{
+			"d": [
+				2005,
+				6
+			],
+			"div": "M120",
+			"a": "arlovski",
+			"b": "N:Justin Eilers|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2005,
+				10
+			],
+			"div": "M120",
+			"a": "arlovski",
+			"b": "N:Paul Buentello|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				4
+			],
+			"div": "M120",
+			"a": "sylvia",
+			"b": "arlovski",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				7
+			],
+			"div": "M120",
+			"a": "sylvia",
+			"b": "arlovski",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2006,
+				11
+			],
+			"div": "M120",
+			"a": "sylvia",
+			"b": "N:Jeff Monson|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2007,
+				3
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "sylvia",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Aos 43 anos, Randy Couture voltou da aposentadoria e derrubou o gigante."
+		},
+		{
+			"d": [
+				2007,
+				8
+			],
+			"div": "M120",
+			"a": "couture",
+			"b": "N:Gabriel Gonzaga|BRA",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2008,
+				11
+			],
+			"div": "M120",
+			"a": "lesnar",
+			"b": "couture",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2009,
+				7
+			],
+			"div": "M120",
+			"a": "lesnar",
+			"b": "mir",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"nota": "A luta principal do UFC 100."
+		},
+		{
+			"d": [
+				2010,
+				7
+			],
+			"div": "M120",
+			"a": "lesnar",
+			"b": "N:Shane Carwin|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "triângulo de braço"
+		},
+		{
+			"d": [
+				2010,
+				10
+			],
+			"div": "M120",
+			"a": "cain",
+			"b": "lesnar",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2011,
+				11
+			],
+			"div": "M120",
+			"a": "jds",
+			"b": "cain",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 64,
+			"det": "cruzado",
+			"nota": "64 segundos na estreia do UFC na TV aberta americana."
+		},
+		{
+			"d": [
+				2012,
+				5
+			],
+			"div": "M120",
+			"a": "jds",
+			"b": "mir",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2012,
+				12
+			],
+			"div": "M120",
+			"a": "cain",
+			"b": "jds",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				5
+			],
+			"div": "M120",
+			"a": "cain",
+			"b": "N:Antônio Silva|BRA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2013,
+				10
+			],
+			"div": "M120",
+			"a": "cain",
+			"b": "jds",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				6
+			],
+			"div": "M120",
+			"a": "werdum",
+			"b": "cain",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "guilhotina",
+			"nota": "Na altitude da Cidade do México."
+		},
+		{
+			"d": [
+				2016,
+				5
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "werdum",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Em Curitiba, diante de 45 mil brasileiros."
+		},
+		{
+			"d": [
+				2016,
+				9
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "N:Alistair Overeem|NED",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				5
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "jds",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				1
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "ngannou",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				7
+			],
+			"div": "M120",
+			"a": "dc",
+			"b": "miocic",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Daniel Cormier virou campeão de duas categorias ao mesmo tempo."
+		},
+		{
+			"d": [
+				2018,
+				11
+			],
+			"div": "M120",
+			"a": "dc",
+			"b": "N:Derrick Lewis|USA",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2019,
+				8
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "dc",
+			"k": "ko",
+			"r": 4,
+			"c": 1,
+			"det": "socos no corpo"
+		},
+		{
+			"d": [
+				2020,
+				8
+			],
+			"div": "M120",
+			"a": "miocic",
+			"b": "dc",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				3
+			],
+			"div": "M120",
+			"a": "ngannou",
+			"b": "miocic",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				1
+			],
+			"div": "M120",
+			"a": "ngannou",
+			"b": "gane",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				3
+			],
+			"div": "M120",
+			"a": "jones",
+			"b": "gane",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "guilhotina"
+		},
+		{
+			"d": [
+				2024,
+				11
+			],
+			"div": "M120",
+			"a": "jones",
+			"b": "miocic",
+			"k": "ko",
+			"r": 3,
+			"c": 1,
+			"det": "chute no corpo"
+		},
+		{
+			"d": [
+				2023,
+				11
+			],
+			"div": "M120",
+			"a": "aspinall",
+			"b": "N:Sergei Pavlovich|RUS",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"nota": "Cinturão interino; virou linear quando Jon Jones se aposentou.",
+			"int": 1
+		},
+		{
+			"d": [
+				2026,
+				6
+			],
+			"div": "M120",
+			"a": "gane",
+			"b": "pereira",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"nota": "Cinturão interino na Casa Branca; virou linear em setembro.",
+			"int": 1
+		},
+		{
+			"d": [
+				2026,
+				11
+			],
+			"div": "M120",
+			"a": "gane",
+			"b": "N:Josh Hokit|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2014,
+				12
+			],
+			"div": "F52",
+			"a": "esparza",
+			"b": "rose",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"v": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2015,
+				3
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "esparza",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				6
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "N:Jessica Penne|USA",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2015,
+				11
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "N:Valérie Létourneau|CAN",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				7
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "N:Cláudia Gadelha|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2016,
+				11
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "N:Karolina Kowalkiewicz|POL",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				5
+			],
+			"div": "F52",
+			"a": "jj",
+			"b": "andrade",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2017,
+				11
+			],
+			"div": "F52",
+			"a": "rose",
+			"b": "jj",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				4
+			],
+			"div": "F52",
+			"a": "rose",
+			"b": "jj",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				5
+			],
+			"div": "F52",
+			"a": "andrade",
+			"b": "rose",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "bate-estaca",
+			"nota": "No Rio, um bate-estaca apagou Rose Namajunas."
+		},
+		{
+			"d": [
+				2019,
+				8
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "andrade",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 42,
+			"nota": "Em Shenzhen, a primeira campeã chinesa do UFC."
+		},
+		{
+			"d": [
+				2020,
+				3
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "jj",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "Para muitos, a maior luta feminina da história."
+		},
+		{
+			"d": [
+				2021,
+				4
+			],
+			"div": "F52",
+			"a": "rose",
+			"b": "zhang",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "chute alto"
+		},
+		{
+			"d": [
+				2021,
+				11
+			],
+			"div": "F52",
+			"a": "rose",
+			"b": "zhang",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				5
+			],
+			"div": "F52",
+			"a": "esparza",
+			"b": "rose",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				11
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "esparza",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2023,
+				8
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "N:Amanda Lemos|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				4
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "N:Yan Xiaonan|CHN",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				2
+			],
+			"div": "F52",
+			"a": "zhang",
+			"b": "N:Tatiana Suarez|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				10
+			],
+			"div": "F52",
+			"a": "dern",
+			"b": "N:Virna Jandiroba|BRA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2026,
+				8
+			],
+			"div": "F52",
+			"a": "dern",
+			"b": "N:Gillian Robertson|CAN",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2017,
+				12
+			],
+			"div": "F57",
+			"a": "montano",
+			"b": "N:Roxanne Modafferi|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2018,
+				12
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "jj",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2019,
+				6
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Jessica Eye|USA",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "chute alto"
+		},
+		{
+			"d": [
+				2019,
+				8
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Liz Carmouche|USA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				2
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Katlyn Chookagian|USA",
+			"k": "ko",
+			"r": 3,
+			"c": 1
+		},
+		{
+			"d": [
+				2020,
+				11
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Jennifer Maia|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				4
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "andrade",
+			"k": "ko",
+			"r": 2,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				9
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Lauren Murphy|USA",
+			"k": "ko",
+			"r": 4,
+			"c": 1
+		},
+		{
+			"d": [
+				2022,
+				6
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Taila Santos|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				3
+			],
+			"div": "F57",
+			"a": "grasso",
+			"b": "shevchenko",
+			"k": "sub",
+			"r": 4,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2023,
+				9
+			],
+			"div": "F57",
+			"a": "grasso",
+			"b": "shevchenko",
+			"k": "e",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				9
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "grasso",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				5
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "N:Manon Fiorot|FRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				11
+			],
+			"div": "F57",
+			"a": "shevchenko",
+			"b": "zhang",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2026,
+				10
+			],
+			"div": "F57",
+			"a": "natalia",
+			"b": "N:Wang Cong|CHN",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				2013,
+				2
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "N:Liz Carmouche|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"v": 1,
+			"det": "chave de braço",
+			"nota": "A primeira luta feminina do UFC. Rousey chegou campeã do Strikeforce."
+		},
+		{
+			"d": [
+				2013,
+				12
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "tate",
+			"k": "sub",
+			"r": 3,
+			"c": 1,
+			"det": "chave de braço"
+		},
+		{
+			"d": [
+				2014,
+				2
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "N:Sara McMann|USA",
+			"k": "ko",
+			"r": 1,
+			"c": 1
+		},
+		{
+			"d": [
+				2014,
+				7
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "N:Alexis Davis|CAN",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 16
+		},
+		{
+			"d": [
+				2015,
+				2
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "N:Cat Zingano|USA",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"t": 14
+		},
+		{
+			"d": [
+				2015,
+				8
+			],
+			"div": "F61",
+			"a": "rousey",
+			"b": "N:Bethe Correia|BRA",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 34
+		},
+		{
+			"d": [
+				2015,
+				11
+			],
+			"div": "F61",
+			"a": "holm",
+			"b": "rousey",
+			"k": "ko",
+			"r": 2,
+			"c": 1,
+			"det": "chute alto",
+			"nota": "Diante de 56 mil pessoas em Melbourne."
+		},
+		{
+			"d": [
+				2016,
+				3
+			],
+			"div": "F61",
+			"a": "tate",
+			"b": "holm",
+			"k": "sub",
+			"r": 5,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2016,
+				7
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "tate",
+			"k": "sub",
+			"r": 1,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2016,
+				12
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "rousey",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"t": 48
+		},
+		{
+			"d": [
+				2017,
+				9
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "shevchenko",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2018,
+				5
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "pennington",
+			"k": "ko",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2019,
+				7
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "holm",
+			"k": "ko",
+			"r": 1,
+			"c": 1,
+			"det": "chute alto"
+		},
+		{
+			"d": [
+				2019,
+				12
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "N:Germaine de Randamie|NED",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2021,
+				12
+			],
+			"div": "F61",
+			"a": "pena",
+			"b": "nunes",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "mata-leão"
+		},
+		{
+			"d": [
+				2022,
+				7
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "pena",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2023,
+				6
+			],
+			"div": "F61",
+			"a": "nunes",
+			"b": "N:Irene Aldana|MEX",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2024,
+				1
+			],
+			"div": "F61",
+			"a": "pennington",
+			"b": "N:Mayra Bueno Silva|BRA",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"v": 1
+		},
+		{
+			"d": [
+				2024,
+				10
+			],
+			"div": "F61",
+			"a": "pena",
+			"b": "pennington",
+			"k": "dec",
+			"r": 5,
+			"c": 1
+		},
+		{
+			"d": [
+				2025,
+				6
+			],
+			"div": "F61",
+			"a": "harrison",
+			"b": "pena",
+			"k": "sub",
+			"r": 2,
+			"c": 1,
+			"det": "kimura"
+		},
+		{
+			"d": [
+				2026,
+				11
+			],
+			"div": "F61",
+			"a": "harrison",
+			"b": "nunes",
+			"k": "dec",
+			"r": 5,
+			"c": 1,
+			"nota": "método não confirmado"
+		},
+		{
+			"d": [
+				1993,
+				11
+			],
+			"div": "",
+			"a": "royce",
+			"b": "N:Gerard Gordeau|NED",
+			"k": "sub",
+			"r": 1,
+			"tor": 0,
+			"det": "mata-leão",
+			"nota": "O UFC 1: Royce Gracie, de kimono, venceu três lutas numa noite em Denver."
+		},
+		{
+			"d": [
+				1994,
+				3
+			],
+			"div": "",
+			"a": "royce",
+			"b": "N:Patrick Smith|USA",
+			"k": "sub",
+			"r": 1,
+			"tor": 1,
+			"det": "socos",
+			"nota": "O UFC 2: quatro lutas na mesma noite."
+		},
+		{
+			"d": [
+				1994,
+				9
+			],
+			"div": "",
+			"a": "N:Steve Jennum|USA",
+			"b": "N:Harold Howard|CAN",
+			"k": "ko",
+			"r": 1,
+			"tor": 2,
+			"det": "socos",
+			"nota": "O UFC 3: o reserva entrou na final e ganhou."
+		},
+		{
+			"d": [
+				1994,
+				12
+			],
+			"div": "",
+			"a": "royce",
+			"b": "severn",
+			"k": "sub",
+			"r": 1,
+			"tor": 3,
+			"det": "triângulo",
+			"nota": "O UFC 4: Royce apanhou por 15 minutos e finalizou o lutador olímpico."
+		},
+		{
+			"d": [
+				1995,
+				4
+			],
+			"div": "",
+			"a": "severn",
+			"b": "N:Dave Beneteau|CAN",
+			"k": "sub",
+			"r": 1,
+			"tor": 4,
+			"det": "estrangulamento",
+			"nota": "O UFC 5."
+		},
+		{
+			"d": [
+				1995,
+				7
+			],
+			"div": "",
+			"a": "taktarov",
+			"b": "N:Tank Abbott|USA",
+			"k": "sub",
+			"r": 1,
+			"tor": 5,
+			"det": "mata-leão",
+			"nota": "O UFC 6."
+		},
+		{
+			"d": [
+				1995,
+				9
+			],
+			"div": "",
+			"a": "ruas",
+			"b": "N:Paul Varelans|USA",
+			"k": "ko",
+			"r": 1,
+			"tor": 6,
+			"det": "chutes na perna",
+			"nota": "O UFC 7."
+		},
+		{
+			"d": [
+				1996,
+				2
+			],
+			"div": "",
+			"a": "frye",
+			"b": "N:Gary Goodridge|TRI",
+			"k": "ko",
+			"r": 1,
+			"tor": 7,
+			"det": "socos",
+			"nota": "O UFC 8, em Porto Rico."
+		},
+		{
+			"d": [
+				1996,
+				7
+			],
+			"div": "",
+			"a": "coleman",
+			"b": "frye",
+			"k": "ko",
+			"r": 1,
+			"tor": 8,
+			"det": "socos no chão",
+			"nota": "O UFC 10: a estreia do ground and pound."
+		},
+		{
+			"d": [
+				1997,
+				2
+			],
+			"div": "",
+			"a": "belfort",
+			"b": "N:Scott Ferrozzo|USA",
+			"k": "ko",
+			"r": 1,
+			"tor": 9,
+			"det": "socos",
+			"nota": "O UFC 12: Vitor Belfort tinha 19 anos."
+		},
+		{
+			"d": [
+				1995,
+				4
+			],
+			"div": "",
+			"a": "royce",
+			"b": "kshamrock",
+			"k": "e",
+			"r": 1,
+			"t": 2160,
+			"nota": "A superluta do UFC 5 terminou empatada depois de 36 minutos, sem juízes."
+		},
+		{
+			"d": [
+				2005,
+				4
+			],
+			"div": "M93",
+			"a": "griffin",
+			"b": "N:Stephan Bonnar|USA",
+			"k": "dec",
+			"r": 3,
+			"nota": "A final do primeiro The Ultimate Fighter, na TV aberta: os dois ganharam contrato e o UFC ganhou o país."
+		},
+		{
+			"d": [
+				2011,
+				11
+			],
+			"div": "M93",
+			"a": "N:Dan Henderson|USA",
+			"b": "shogun",
+			"k": "dec",
+			"r": 5,
+			"nota": "Cinco rounds de guerra no UFC 139, para muitos a maior luta da história."
+		},
+		{
+			"d": [
+				2015,
+				7
+			],
+			"div": "M66",
+			"a": "mcgregor",
+			"b": "N:Chad Mendes|USA",
+			"k": "ko",
+			"r": 2,
+			"nota": "Pelo cinturão interino, no UFC 189."
+		},
+		{
+			"d": [
+				2016,
+				3
+			],
+			"div": "M77",
+			"a": "N:Nate Diaz|USA",
+			"b": "mcgregor",
+			"k": "sub",
+			"r": 2,
+			"det": "mata-leão",
+			"nota": "Nate Diaz entrou com onze dias de aviso e finalizou Conor McGregor."
+		},
+		{
+			"d": [
+				2016,
+				8
+			],
+			"div": "M77",
+			"a": "mcgregor",
+			"b": "N:Nate Diaz|USA",
+			"k": "dec",
+			"r": 5,
+			"nota": "A revanche do UFC 202."
+		},
+		{
+			"d": [
+				2024,
+				4
+			],
+			"div": "M70",
+			"a": "holloway",
+			"b": "gaethje",
+			"k": "ko",
+			"r": 5,
+			"t": 299,
+			"nota": "Pelo cinturão BMF, Max Holloway apontou para o chão e nocauteou com um segundo no relógio."
+		}
+	],
+	"premios": {},
+	"hall": {
+		"royce": [
+			2003,
+			"Campeão de três dos quatro primeiros torneios: o jiu-jítsu que mudou as artes marciais."
+		],
+		"kshamrock": [
+			2003,
+			"O homem mais perigoso do mundo, o primeiro astro do UFC."
+		],
+		"severn": [
+			2005,
+			"Campeão do UFC 5 e do Ultimate Ultimate."
+		],
+		"couture": [
+			2006,
+			"Seis vezes campeão em duas categorias, a última aos 43 anos."
+		],
+		"coleman": [
+			2008,
+			"O pai do ground and pound, primeiro campeão dos pesados."
+		],
+		"liddell": [
+			2009,
+			"O Iceman, rosto do UFC na era do The Ultimate Fighter."
+		],
+		"hughes": [
+			2010,
+			"Nove defesas nos meio-médios em duas passagens."
+		],
+		"tito": [
+			2012,
+			"Cinco defesas seguidas nos meio-pesados, o garoto-problema de Huntington Beach."
+		],
+		"griffin": [
+			2013,
+			"O homem da luta que salvou o UFC."
+		],
+		"miletich": [
+			2014,
+			"Primeiro campeão dos meio-médios e formador de campeões."
+		],
+		"penn": [
+			2015,
+			"Campeão de duas categorias, o Prodígio do Havaí."
+		],
+		"rutten": [
+			2015,
+			"O holandês do chute no fígado, campeão dos pesados."
+		],
+		"frye": [
+			2016,
+			"Campeão do UFC 8 e da guerra com Takayama no Pride."
+		],
+		"faber": [
+			2017,
+			"O rosto dos pesos leves desde o WEC."
+		],
+		"serra": [
+			2018,
+			"Autor da maior zebra da história, em 2007."
+		],
+		"rousey": [
+			2018,
+			"A primeira campeã do UFC, que trouxe as mulheres ao octógono."
+		],
+		"franklin": [
+			2019,
+			"Campeão dos médios e professor de matemática."
+		],
+		"bisping": [
+			2019,
+			"Campeão aos 37 anos com duas semanas de aviso."
+		],
+		"gsp": [
+			2020,
+			"Campeão de duas categorias, nove defesas seguidas nos meio-médios."
+		],
+		"dc": [
+			2022,
+			"Campeão de duas categorias ao mesmo tempo."
+		]
+	},
+	"outras": [
+		{
+			"nome": "Pride Fighting Championships",
+			"sigla": "PRIDE",
+			"de": 1997,
+			"ate": 2007,
+			"pais": "Japão",
+			"texto": "O ringue de Saitama lotava estádios no Japão. O UFC comprou o Pride em 2007 e trouxe as estrelas.",
+			"campeoes": [
+				"Pesados: Antônio Rodrigo Nogueira (2001) e Fedor Emelianenko (2003 a 2007)",
+				"Médios: Wanderlei Silva (2001 a 2007) e Dan Henderson (2007)",
+				"Meio-médios: Dan Henderson (2005 a 2007)",
+				"Leves: Takanori Gomi (2005 a 2007)",
+				"Grand Prix: Mark Coleman (2000), Wanderlei Silva (2003), Maurício Shogun (2005) e Mirko Cro Cop (2006)"
+			]
+		},
+		{
+			"nome": "World Extreme Cagefighting",
+			"sigla": "WEC",
+			"de": 2001,
+			"ate": 2010,
+			"pais": "Estados Unidos",
+			"texto": "A casa dos pesos leves. A Zuffa comprou o WEC em 2006 e juntou ao UFC no fim de 2010.",
+			"campeoes": [
+				"Penas: Urijah Faber, Mike Brown e José Aldo",
+				"Galos: Miguel Torres, Brian Bowles e Dominick Cruz",
+				"Leves: Jamie Varner, Ben Henderson e Anthony Pettis"
+			]
+		},
+		{
+			"nome": "Strikeforce",
+			"sigla": "SF",
+			"de": 2006,
+			"ate": 2013,
+			"pais": "Estados Unidos",
+			"texto": "Nasceu no kickboxing de San Jose e chegou à TV aberta. O UFC comprou em 2011 e fechou em 2013.",
+			"campeoes": [
+				"Pesados: Alistair Overeem; Grand Prix de 2012: Daniel Cormier",
+				"Meio-pesados: Gegard Mousasi, Muhammed Lawal, Rafael Feijão e Dan Henderson",
+				"Médios: Jake Shields, Ronaldo Jacaré e Luke Rockhold",
+				"Meio-médios: Nick Diaz e Tarec Saffiedine",
+				"Leves: Gilbert Melendez",
+				"Femininos: Cris Cyborg, Sarah Kaufman, Marloes Coenen, Miesha Tate e Ronda Rousey"
+			]
+		},
+		{
+			"nome": "Bellator MMA",
+			"sigla": "BELLATOR",
+			"de": 2008,
+			"ate": null,
+			"pais": "Estados Unidos",
+			"texto": "Torneios em vez de fila. Foi a segunda maior organização dos Estados Unidos até a PFL comprá-la em 2023.",
+			"campeoes": [
+				"Pesados e meio-pesados: Ryan Bader e Vadim Nemkov",
+				"Médios: Gegard Mousasi e Johnny Eblen",
+				"Meio-médios: Douglas Lima e Yaroslav Amosov",
+				"Leves: Michael Chandler, Eddie Alvarez e Usman Nurmagomedov",
+				"Penas: Patrício Pitbull e A.J. McKee",
+				"Feminino: Cris Cyborg"
+			]
+		},
+		{
+			"nome": "Professional Fighters League",
+			"sigla": "PFL",
+			"de": 2018,
+			"ate": null,
+			"pais": "Estados Unidos",
+			"texto": "Herdeira do WSOF: temporada, mata-mata e um milhão de dólares para cada campeão.",
+			"campeoes": [
+				"Natan Schulte, campeão dos leves em 2018 e 2019",
+				"Kayla Harrison, campeã das leves em 2019 e 2021",
+				"Larissa Pacheco, campeã das leves em 2022 e das penas em 2023",
+				"Francis Ngannou, campeão dos pesados das superlutas (2024)"
+			]
+		},
+		{
+			"nome": "ONE Championship",
+			"sigla": "ONE",
+			"de": 2011,
+			"ate": null,
+			"pais": "Singapura",
+			"texto": "A maior da Ásia: ringue, teste de hidratação e as maiores bolsas para quem tem nome.",
+			"campeoes": [
+				"Moscas: Adriano Moraes e Demetrious Johnson",
+				"Leves e meio-médios: Christian Lee",
+				"Médios e meio-pesados: Aung La N Sang e Reinier de Ridder",
+				"Pesados: Brandon Vera e Anatoly Malykhin",
+				"Femininos: Angela Lee e Xiong Jing Nan"
+			]
+		}
+	]
+}
