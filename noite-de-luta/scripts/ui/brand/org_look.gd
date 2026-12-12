@@ -152,6 +152,8 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 		if t == null:
 			return null
 		return OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px, mono)
+	if key == "reality":
+		return OrgEmblems.mark_texture("CASA", "octogono", c1, c2, px, mono, "grade")
 	if key == "rival":
 		return OrgEmblems.mark_texture(String(look.get("logo", "LR")), "escudo", c1, c2, px, mono, "estrela")
 	var mk: Dictionary = ident.get("mark", {})

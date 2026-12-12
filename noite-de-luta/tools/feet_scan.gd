@@ -30,6 +30,9 @@ func _cases() -> Dictionary:
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
+		"golpes9": _each(["jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto"]),
+		"golpes7": _each(["chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente"]),
+		"golpes8": _each(["cotovelada_diagonal", "cotovelada_curta", "joelhada_curva", "joelhada_frente"]),
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
 		"golpes3": _each(["chute_lateral", "chute_machado", "cotovelada_giratoria"]),
@@ -156,13 +159,13 @@ func _misses() -> Array:
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
-		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio"] else ("leg" if k in ["chute_baixo", "chute_obliquo"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "leg" if FightEngine.STRIKES[k]["zone"] == "legs" else FightEngine.STRIKES[k]["zone"], "hit": true, "dmg": 0.5, "dist": 1}))
 		out.append({"wait": 0.7})
 	return out
 
 
 func _initialize() -> void:
-	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "defesas", "trans", "fins", "intervalo", "calco"]
+	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "defesas", "trans", "fins", "intervalo", "calco"]
 	var bad_total := 0
 	var frames_total := 0
 	for which: String in cases:

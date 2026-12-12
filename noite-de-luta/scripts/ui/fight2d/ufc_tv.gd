@@ -87,6 +87,30 @@ static func flag(ci: CanvasItem, painter: FlagView, nat: String, r: Rect2, a: fl
 
 # --- Relógio da luta ----------------------------------------------------------------------
 
+static func live(ci: CanvasItem, w: float, u: float, mark: Texture2D, info: Dictionary, seconds: int) -> void:
+	var h := u * 0.43
+	var right := w - u * 0.4
+	var y := u * 0.4
+	var label := I18n.t("AO VIVO")
+	var fs := maxi(7, int(h * 0.68))
+	var width := tw(heavy(), label, fs) + h * 0.68
+	var x := right - width
+	var mw := OrgMarks.aspect(mark) * h
+	ci.draw_rect(Rect2(x - mw - h * 0.62, y - 0.12 * h, mw + h * 0.62, h * 1.24), Color(BLACK, 0.86))
+	OrgMarks.draw_centered(ci, mark, Vector2(x - mw * 0.5 - h * 0.31, y + h * 0.5), h)
+	ci.draw_rect(Rect2(x, y - 0.12 * h, width, h * 1.24), RED)
+	mid_text(ci, heavy(), x + h * 0.34, y, h, label, fs, Color.WHITE)
+	var place := String(info.get("venue", ""))
+	if place == "":
+		place = String(info.get("city", ""))
+	if seconds >= 270 and place != "":
+		var cap := place.to_upper()
+		var ps := fit(heavy(), cap, fs, w * 0.4)
+		var left := right - tw(heavy(), cap, ps) - h * 0.6
+		ci.draw_rect(Rect2(left, y + 1.12 * h, right - left, h * 1.14), Color(BLACK, 0.86))
+		mid_text(ci, heavy(), left + h * 0.3, y + 1.12 * h, h * 1.14, cap, ps, Color.WHITE)
+
+
 ## `d`: {"a", "b", "ta", "tb", "na", "nb", "r", "rounds", "clock", "tab", "gold"} e, para a aba de
 ## números, "stat": {"label", "va", "vb", "k"} (k de 0 a 1, abrindo). `k`: entrada (0 a 1).
 static func clock(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, d: Dictionary, painter: FlagView) -> void:
@@ -164,18 +188,24 @@ static func clock(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: 
 	var sk := float(stt.get("k", 0.0))
 	if sk > 0.0:
 		var sx := cx + cw
-		var sw := u * 2.6 * sk
-		var sa := a * clampf(sk * 1.5 - 0.3, 0.0, 1.0)
-		ci.draw_rect(Rect2(sx, y0, sw, rh * 2.0), Color(COAL, 0.95 * a))
-		ci.draw_rect(Rect2(sx, y0, sw, maxf(2.0, rh * 0.07)), Color(RED, a))
+		var sw := minf(u * 2.55, w - sx - u * 0.2)
+		if sw < rh * 1.65:
+			return
+		var sa := a * clampf(sk * 2.0 - 1.0, 0.0, 1.0)
+		ci.draw_rect(Rect2(sx, y0, sw * sk, rh * 2.0), Color(COAL, 0.96 * a))
+		if sa <= 0.0:
+			return
 		var lab := String(stt.get("label", ""))
-		var lfs := fit(mid(), lab, int(rh * 0.34), sw - rh * 1.3)
+		var lfs := fit(heavy(), lab, int(rh * 0.43), sw - rh * 0.3)
+		ci.draw_rect(Rect2(sx, y0 - rh * 0.62, sw, rh * 0.62), Color(RED, sa))
+		mid_text(ci, heavy(), sx + (sw - tw(heavy(), lab, lfs)) * 0.5, y0 - rh * 0.62, rh * 0.62, lab, lfs, Color(1, 1, 1, sa))
 		for i in 2:
 			var ry := y0 + rh * float(i)
 			var v := String(stt.get("va" if i == 0 else "vb", ""))
-			var vfs := int(rh * 0.66)
-			ci.draw_string(num(), Vector2(sx + sw - rh * 0.25 - tw(num(), v, vfs), ry + rh * 0.5 + vfs * 0.36), v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(1, 1, 1, sa))
-		ci.draw_string(mid(), Vector2(sx + rh * 0.22, y0 + rh * 1.1), lab, HORIZONTAL_ALIGNMENT_LEFT, sw - rh * 1.3, lfs, Color(GREY.lightened(0.25), sa))
+			var vfs := fit(num(), v, int(rh * 0.64), sw - rh * 0.4)
+			ci.draw_rect(Rect2(sx, ry, sw, rh), Color(COAL if i == 0 else COAL2, sa))
+			ci.draw_rect(Rect2(sx, ry, rh * 0.12, rh), Color(corner(i), sa))
+			mid_text(ci, num(), sx + (sw - tw(num(), v, vfs)) * 0.5, ry, rh, v, vfs, Color(1, 1, 1, sa))
 
 
 ## "4:59" -> 299; -1 se não der para ler.

@@ -174,7 +174,7 @@ static func _tex(cache_key: String, make: Callable, px: int, mono: bool) -> Text
 				for x in img.get_width():
 					var p := img.get_pixel(x, y)
 					if p.a > 0.0:
-						img.set_pixel(x, y, Color(1, 1, 1, p.a * (0.25 + 0.75 * p.get_luminance())))
+						img.set_pixel(x, y, Color(1, 1, 1, p.a * (0.10 + 0.90 * smoothstep(0.025, 0.78, p.get_luminance()))))
 		img.generate_mipmaps()
 		tex = ImageTexture.create_from_image(img)
 	_cache[cache_key] = tex
@@ -309,7 +309,13 @@ static func _letters(text: String, spec: Array, box: Rect2, fill: String, stroke
 	var s := ""
 	if stroke != "" and sw > 0.0:
 		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % [d, stroke, stroke, sw]
+	# A sigla tem um filete de sombra e duas faces. As linhas de apoio e
+	# as inscrições pequenas ficam em tinta sólida para preservar os vãos.
+	if sz.y * k >= 24.0:
+		s += '<path transform="translate(0 3)" d="%s" fill="#05070B" fill-opacity=".59"/>' % d
 	s += '<path d="%s" fill="%s"/>' % [d, fill]
+	if sz.y * k >= 24.0:
+		s += '<path d="%s" fill="url(#metal)"/>' % d
 	return s
 
 
@@ -319,8 +325,27 @@ static func _h(c: Color) -> String:
 	return "#" + c.to_html(false)
 
 
+## Reflexos vetoriais compartilhados. As cores de fundo, texto e moldura
+## continuam vindo da identidade de cada competição, inclusive as editadas.
+const FINISH := """<defs>
+<linearGradient id="metal" x1="0" y1="0" x2=".15" y2="1">
+<stop offset="0" stop-color="#FFFFFF" stop-opacity=".68"/>
+<stop offset=".46" stop-color="#FFFFFF" stop-opacity=".09"/>
+<stop offset=".48" stop-color="#180E05" stop-opacity=".24"/>
+<stop offset=".92" stop-color="#FFFFFF" stop-opacity=".18"/>
+<stop offset="1" stop-color="#11131A" stop-opacity=".26"/>
+</linearGradient>
+<linearGradient id="enamel" x1=".18" y1="0" x2=".84" y2="1">
+<stop offset="0" stop-color="#FFFFFF" stop-opacity=".19"/>
+<stop offset=".39" stop-color="#E2F2FF" stop-opacity=".02"/>
+<stop offset=".4" stop-color="#020613" stop-opacity=".17"/>
+<stop offset=".63" stop-color="#090612" stop-opacity=".06"/>
+<stop offset="1" stop-color="#02030B" stop-opacity=".47"/>
+</linearGradient></defs>"""
+
+
 static func _open() -> String:
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">'
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">' + FINISH
 
 
 static func _poly(pts: PackedVector2Array) -> String:
@@ -365,7 +390,10 @@ static func _slant(x0: float, y0: float, x1: float, y1: float, lean: float) -> S
 
 ## Forma cheia com filete: o contorno `d_out` na cor do filete e `d_in` (por dentro) no campo.
 static func _keyed(d_out: String, d_in: String, key: String, field: String) -> String:
-	return '<path d="%s" fill="%s"/><path d="%s" fill="%s"/>' % [d_out, key, d_in, field]
+	var s := '<path d="%s" fill="%s" stroke="#080A10" stroke-width="2.2" stroke-linejoin="round"/>' % [d_out, key]
+	s += '<path d="%s" fill="url(#metal)"/>' % d_out
+	s += '<path d="%s" fill="%s" stroke="#000000" stroke-opacity=".44" stroke-width="2.4"/>' % [d_in, field]
+	return s + '<path d="%s" fill="url(#enamel)"/>' % d_in
 
 
 static func _shield(x0: float, y0: float, x1: float, y1: float) -> String:
@@ -411,6 +439,9 @@ static func _imperium(c1: Color, c2: Color) -> String:
 	s += '<path d="M 96 45 L 144 45" stroke="%s" stroke-width="2.4"/>' % navy
 	for x: float in [107.0, 120.0, 133.0]:
 		s += '<circle cx="%.1f" cy="49" r="1.6" fill="%s"/>' % [x, navy]
+	for side: int in [-1, 1]:
+		for row in 3:
+			s += '<path d="M%d %d l%d 7 v6 l%d -7 Z" fill="%s"/>' % [120 + side * 56, 31 + row * 9, -side * 17, side * 17, gold]
 	s += _letters("IFC", [820.0, 118.0, 0.0, 0.04], Rect2(66, 64, 108, 58), gold)
 	# Filete com o losango no meio e o "rabo" do escudo.
 	s += '<path d="M 76 140 L 110 140 M 130 140 L 164 140" stroke="%s" stroke-width="2.6"/>' % gold
@@ -506,7 +537,7 @@ static func _lotus(c1: Color, c2: Color) -> String:
 		var d := "M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z" % [base.x, base.y, a1.x, a1.y, a2.x, a2.y, tip.x, tip.y, b2.x, b2.y, b1.x, b1.y, base.x, base.y]
 		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="3.5" stroke-linejoin="round"/>' % [d, gold, red]
 	s += '<path d="M 72 104 L 168 104" stroke="%s" stroke-width="2.4"/>' % gold
-	s += _letters("LFC", [560.0, 112.0, 0.0, 0.45], Rect2(68, 114, 104, 36), gold)
+	s += _letters("LFC", [760.0, 112.0, 0.0, 0.45], Rect2(68, 114, 104, 36), gold)
 	s += '<path d="M 104 160 L 136 160" stroke="%s" stroke-width="2.4"/>' % gold
 	return s
 
@@ -519,6 +550,7 @@ static func _cross(c1: Color, c2: Color) -> String:
 	# O Cruzeiro do Sul em volta da sigla: as quatro estrelas e a pequena.
 	for st: Array in [[Vector2(120, 26), 13.0], [Vector2(120, 172), 14.0], [Vector2(46, 92), 11.0], [Vector2(194, 80), 10.0], [Vector2(170, 140), 6.0]]:
 		s += _star(st[0], st[1], cream, 7, 0.45)
+	s += '<path d="M42 79 Q119 5 198 69 M46 121 Q100 196 191 124" stroke="%s" stroke-width="3" fill="none"/>' % cream
 	s += _letters("SXFC", [900.0, 96.0, 0.12, 0.02], Rect2(62, 72, 116, 50), cream)
 	s += '<path d="M 70 132 Q 95 124 120 132 T 170 132" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % cream
 	return s
@@ -530,7 +562,13 @@ static func _contender(c1: Color, c2: Color) -> String:
 	var plate := _poly(PackedVector2Array([Vector2(36, 6), Vector2(204, 6), Vector2(226, 28), Vector2(226, 172), Vector2(204, 194), Vector2(36, 194), Vector2(14, 172), Vector2(14, 28)]))
 	var inner := _poly(PackedVector2Array([Vector2(39, 12), Vector2(201, 12), Vector2(220, 31), Vector2(220, 169), Vector2(201, 188), Vector2(39, 188), Vector2(20, 169), Vector2(20, 31)]))
 	var s := _keyed(plate, inner, gold, black)
-	s += _star(Vector2(120, 56), 34.0, gold, 5, 0.42)
+	for side: int in [-1, 1]:
+		for line in 3:
+			var y := 41 + line * 13
+			var x := 120 + (38 - line * 3) * side
+			s += '<path d="M%d %d h%d l%d 7 h%d Z" fill="%s"/>' % [x, y, side * (42 - 7 * line), -side * 8, -side * (37 - 7 * line), gold]
+	s += _star(Vector2(120, 56), 35.0, gold, 5, 0.42)
+	s += _star(Vector2(120, 56), 17.0, black, 5, 0.42)
 	s += _letters("CONTENDER", [900.0, 96.0, 0.12, 0.02], Rect2(32, 102, 176, 40), gold)
 	s += _letters("SERIES", [700.0, 118.0, 0.12, 0.5], Rect2(82, 152, 76, 18), gold)
 	s += '<path d="M 36 161 L 72 161 M 168 161 L 204 161" stroke="%s" stroke-width="2.6"/>' % gold

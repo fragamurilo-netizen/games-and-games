@@ -42,6 +42,21 @@ func run(args: PackedStringArray) -> void:
 	for i in GymLogo.ORG_STYLES.size():
 		var pair: Array = WorldGenerator.TEAM_COLORS[(i * 3 + 1) % WorldGenerator.TEAM_COLORS.size()]
 		_put(sheet, OrgEmblems.mark_texture(["LT", "LBF", "ACE", "NOVA"][i], GymLogo.league_frame(String(GymLogo.ORG_STYLES[i])), Color(String(pair[0])), Color(String(pair[1])), px), Vector2i(pad + i * (w + pad), pad + 3 * (px + pad)))
+	for i in 2:
+		var ident := {"key": "rival" if i == 0 else "reality", "logo": "LR" if i == 0 else "CASA",
+			"c1": Color("#C9A227") if i == 0 else Color("#173179"), "c2": Color("#101216") if i == 0 else Color.WHITE}
+		_put(sheet, OrgLook.mark(OrgLook.of(ident), px), Vector2i(pad + (4 + i) * (w + pad), pad + 3 * (px + pad)))
+	for i in 2:
+		var logo := OrgMarks.ufc(i == 1)
+		if logo == null:
+			continue
+		var tile := Image.create(w, px, false, Image.FORMAT_RGBA8)
+		tile.fill(Color("#131416") if i == 1 else Color("#F3F3F3"))
+		var img := logo.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(int(w * 0.82), int(w * 0.82 / OrgMarks.aspect(logo)), Image.INTERPOLATE_LANCZOS)
+		tile.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), (tile.get_size() - img.get_size()) / 2)
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i(pad + (6 + i) * (w + pad), pad + 3 * (px + pad)))
 	sheet.save_png(out)
 	print("ok ", out)
 

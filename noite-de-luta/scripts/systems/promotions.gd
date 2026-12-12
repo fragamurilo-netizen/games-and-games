@@ -218,16 +218,24 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 	return out
 
 
-## A casa da noite do UFC, como nos cartazes oficiais: as Fight Nights de Las Vegas no UFC APEX
-## e a data fixa de Nova York no Madison Square Garden. "" nas outras (fica só a cidade).
+## Sedes do calendário simulado. Cidades sem arena definida ficam só com o nome da cidade.
+const UFC_VENUES := {
+	"Nova York": "Madison Square Garden", "Miami": "Kaseya Center", "Chicago": "United Center",
+	"Anaheim": "Honda Center", "Houston": "Toyota Center", "Newark": "Prudential Center",
+	"Boston": "TD Garden", "Dallas": "American Airlines Center", "Denver": "Ball Arena",
+	"Londres": "The O2", "Manchester": "Co-op Live", "Paris": "Accor Arena",
+	"Abu Dhabi": "Etihad Arena", "Sydney": "Qudos Bank Arena", "Toronto": "Scotiabank Arena",
+	"São Paulo": "Ginásio do Ibirapuera", "Rio de Janeiro": "Farmasi Arena",
+	"Cidade do México": "Arena CDMX", "Montreal": "Centre Bell", "Singapura": "Singapore Indoor Stadium",
+}
+
+
 static func venue(w: GameWorld, ev: FightEvent) -> String:
 	if ev == null or ev.tier != 2 or not licensed() or org_key(w, ev) != "ufc":
 		return ""
-	if ev.city == "Las Vegas" and not ev.ppv:
-		return "UFC APEX"
-	if ev.city == "Nova York" and not Vida.fixed_of(ev.week).is_empty():
-		return "Madison Square Garden"
-	return ""
+	if ev.city == "Las Vegas":
+		return "T-Mobile Arena" if ev.ppv else "UFC APEX"
+	return String(UFC_VENUES.get(ev.city, ""))
 
 
 ## Identidade pelo nome da noite (o histórico do lutador só guarda o nome): o topo (UFC ou LGC),

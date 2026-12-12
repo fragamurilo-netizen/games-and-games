@@ -423,7 +423,8 @@ func _build_stage(w: GameWorld) -> void:
 		"ta": RosterKit.rank_tag(w, fa).trim_prefix("#"), "tb": RosterKit.rank_tag(w, fb).trim_prefix("#"), "title": title, "rounds": _b.rounds})
 	# Faixa da luta na apresentação (TvGfx.bumper): que luta é, a categoria, os rounds e o cinturão.
 	if ev0 != null:
-		_stage.bout_info = {"event": ev0.name, "slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
+		_stage.bout_info = {"event": ev0.name, "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
+			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
 			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != ""}
 	_stage_holder = MarginContainer.new()
 	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.

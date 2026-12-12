@@ -24,6 +24,7 @@ func _initialize() -> void:
 	fa = FighterGenerator.make(world, "M70", 70.0)
 	fb = FighterGenerator.make(world, "M70", 70.0)
 	_context()
+	_contact_and_control()
 	_effort_and_defense()
 	_feints()
 	_submission_fatigue()
@@ -32,6 +33,33 @@ func _initialize() -> void:
 	_styles_and_transitions()
 	print("Sonda contextual: ", failures, " falhas")
 	quit(int(failures > 0))
+
+func _contact_and_control() -> void:
+	var e := engine()
+	e.begin_round()
+	var solid := e._contact_quality(0, 0.4, 0.05, true)
+	var graze := e._contact_quality(0, 0.4, 0.39, true)
+	check(solid > graze, "margem separa raspão de contato limpo")
+	e.s[0]["legs"] = 0.9
+	check(e._contact_quality(0, 0.4, 0.05, true) < solid, "base machucada reduz transferência")
+	e._enter_clinch(1)
+	e.cage = true
+	e._beat("clinch", 1)
+	check(e.beats.back().get("control") == 1 and e.beats.back().get("grip") == "grade", "dono da pegada na grade")
+	for pos: String in ["montada", "costas", "lateral"]:
+		e.pos = "chao"
+		e.top = 0
+		for k in 48:
+			e.gpos = pos
+			e._get_up(1)
+			check(e.pos == "chao" and e.gpos in [pos, "meia", "lateral"], "recuperação antes de levantar da posição " + pos)
+	for k: String in FightEngine.STRIKES:
+		check(FightStage2D.STRIKE.has(k) and FightStage2D.CONTACT.has(k) and FightEngine.STRIKE_NAMES.has(k), "golpe completo " + k)
+		var available := false
+		for pool: Dictionary in FightEngine.POOL:
+			available = available or pool.has(k)
+		check(available, "golpe disponível na luta " + k)
+
 
 func _effort_and_defense() -> void:
 	var e := engine()
@@ -204,6 +232,17 @@ func _presentation() -> void:
 	ev.tier = 2
 	stage.set_event(world, ev)
 	check(stage.production == 2, "produção da liga")
+	var hit := {"r": 1, "t": 1.0, "type": "golpe", "side": 0, "pos": "solto", "g": "", "top": -1, "cage": false,
+		"dist": 1, "k": "jab_passo", "z": "head", "hit": true, "dmg": 0.4}
+	stage._start(hit)
+	check(stage._stat[0]["a"] == 0, "placar não antecipa o contato")
+	stage._settle_strike()
+	stage._settle_strike()
+	check(stage._stat[0]["g"] == 1 and stage._stat[0]["a"] == 1, "pular registra o golpe ativo só uma vez")
+	var miss := hit.duplicate()
+	miss["hit"] = false
+	stage._apply_state(miss, true)
+	check(stage._live_value(stage._stat[0], "pct") == "50%", "precisão inclui tentativa pulada")
 	var athlete: Rig2D = stage.rigs[0]
 	athlete.gasp = 0.77
 	var frame := stage._frame(1.0 / 30)

@@ -3,7 +3,8 @@ extends SceneTree
 ## uma sequência de lances e a ferramenta fotografa um quadro a cada tantos, lado a lado. Serve
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
-## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..5), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
+## --frames=DIR salva a sequência a 60/--every FPS, sem montar a tira. Caso "impacto" cobre pé, clinch e chão.
+## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
@@ -30,6 +31,31 @@ func _ko_case(style: String, k: String, m: String = "KO") -> Array:
 func _cases() -> Dictionary:
 	var S := "solto"
 	return {
+		"impacto": [
+			{"wait": 0.38},
+			_b("golpe", 0, S, {"k": "jab_passo", "z": "head", "hit": true, "quality": 0.35, "dmg": 0.28}),
+			_b("golpe", 0, S, {"k": "direto_corpo", "z": "body", "hit": true, "quality": 0.91, "dmg": 0.62, "ci": 1}),
+			{"wait": 0.44},
+			_b("golpe", 1, S, {"k": "chute_alto_frente", "z": "head", "hit": false, "def": "block"}),
+			{"wait": 0.34},
+			_b("golpe", 0, S, {"k": "chute_baixo_frente", "z": "leg", "hit": true, "dmg": 0.49}),
+			{"wait": 0.38},
+			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": false, "def": "slip"}),
+			_b("golpe", 0, S, {"k": "uppercut_frente", "z": "head", "hit": true, "ctr": true, "quality": 0.98, "dmg": 0.93}),
+			{"wait": 0.5},
+			_b("clinch", 1, "clinch", {"control": 1, "plum": true, "grip": "nuca"}),
+			_b("golpe", 1, "clinch", {"control": 1, "grip": "nuca", "k": "joelhada_curva", "z": "body", "hit": true, "dmg": 0.73}),
+			_b("clinch", 0, "clinch", {"control": 0, "switch": true, "grip": "cintura"}),
+			_b("golpe", 0, "clinch", {"control": 0, "grip": "cintura", "k": "soco_curto", "z": "head", "hit": true, "dmg": 0.43}),
+			_b("queda", 0, "chao:meia:0", {"td": "trip", "ok": true}), {"wait": 0.35},
+			_b("gnp", 0, "chao:meia:0", {"gk": "martelo", "hit": true, "dmg": 0.56, "z": "head"}),
+			_b("passa", 0, "chao:lateral:0"), {"wait": 0.25},
+			_b("gnp", 0, "chao:lateral:0", {"gk": "joelhada", "hit": true, "dmg": 0.56, "z": "body"}),
+			_b("fin", 0, "chao:lateral:0", {"sub": "kimura", "lock": true}),
+			_b("aperta", 0, "chao:lateral:0", {"sub": "kimura", "n": 1, "of": 2, "tension": 0.5}),
+			_b("aperta", 0, "chao:lateral:0", {"sub": "kimura", "n": 2, "of": 2, "tension": 1.0}),
+			_b("escapa", 1, "chao:lateral:0", {"sub": "kimura"}),
+			_b("repoe", 1, "chao:meia:0"), {"wait": 0.3}],
 		"parado": [{"wait": 30.0}],
 		"pos": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
@@ -49,6 +75,9 @@ func _cases() -> Dictionary:
 			_b("queda", 0, "clinch::-1:cage", {"td": "quadril", "ok": false}), {"wait": 1.0}],
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
+		"golpes9": _each(["jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto"]),
+		"golpes7": _each(["chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente"]),
+		"golpes8": _each(["cotovelada_diagonal", "cotovelada_curta", "joelhada_curva", "joelhada_frente"]),
 		"golpes": _each(["jab", "direto", "gancho", "uppercut", "overhand", "cotovelada", "joelhada", "chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio"]),
 		"golpes2": _each(["backfist", "superman", "joelhada_voadora", "chute_obliquo", "chute_giratorio", "chute_rodado"]),
 		"golpes3": _each(["chute_lateral", "chute_machado", "cotovelada_giratoria"]),
@@ -283,7 +312,7 @@ func _misses() -> Array:
 func _each(ks: Array) -> Array:
 	var out: Array = []
 	for k: String in ks:
-		out.append(_b("golpe", 0, "solto", {"k": k, "z": "body" if k in ["joelhada", "chute_corpo", "chute_frontal", "chute_giratorio", "chute_lateral", "chute_troca"] else ("leg" if k in ["chute_baixo", "chute_obliquo", "chute_interno", "joelhada_coxa"] else "head"), "hit": true, "dmg": 0.5, "dist": 1}))
+		out.append(_b("golpe", 0, "solto", {"k": k, "z": "leg" if FightEngine.STRIKES[k]["zone"] == "legs" else FightEngine.STRIKES[k]["zone"], "hit": true, "dmg": 0.5, "dist": 1}))
 		out.append({"wait": 0.7})
 	return out
 
@@ -291,6 +320,7 @@ func _each(ks: Array) -> Array:
 func _initialize() -> void:
 	var out := "/tmp/tira.png"
 	var which := "troca"
+	var frames := ""
 	var every := 5
 	var max_n := 48
 	var cols := 6
@@ -311,7 +341,10 @@ func _initialize() -> void:
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--out="):
+		if a.begins_with("--frames="):
+			frames = a.substr(9)
+			DirAccess.make_dir_recursive_absolute(frames)
+		elif a.begins_with("--out="):
 			out = a.substr(6)
 		elif a.begins_with("--case="):
 			which = a.substr(7)
@@ -389,6 +422,9 @@ func _initialize() -> void:
 		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"])), "c2": Color(String(o["c2"]))})
 		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "4", "title": ("CINTURÃO PESO-MEIO-MÉDIO DO UFC" if org_arg in ["ufc", "lgc"] else "CINTURÃO PESO-MEIO-MÉDIO · " + Promotions.circuit_name(org_arg).to_upper()), "rounds": 5})
 		st.set_clock(2, "3:45")
+		if which == "impacto" and org_arg == "ufc":
+			st.bout_info = {"event": "UFC Fight Night", "venue": "UFC APEX", "city": "Las Vegas", "ppv": false, "div": "Peso-meio-médio", "slot": "Luta principal", "rounds": 5}
+			st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "3", "tb": "4", "title": "", "rounds": 5})
 	if tones:
 		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
 		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")
@@ -421,7 +457,10 @@ func _initialize() -> void:
 			st._process(1.0 / 60.0)
 	if not at.is_empty():
 		max_n = at.size()
-	while shots.size() < max_n:
+	var saved := 0
+	while (shots.size() if frames == "" else saved) < max_n:
+		if which == "impacto":
+			st.set_clock(1, Fmt.clock(300.0 - frame / 10.0))
 		if st.idle() and not beats.is_empty() and (beats[0] as Dictionary).has("wait"):
 			beats[0]["wait"] = float(beats[0]["wait"]) - 1.0 / 60.0
 			if float(beats[0]["wait"]) <= 0.0:
@@ -443,7 +482,16 @@ func _initialize() -> void:
 		for pk: float in peaks:
 			if p0 >= 0.0 and p0 < pk and p1 >= pk:
 				hit_peak = true
-		if not peaks.is_empty():
+		if frames != "":
+			if frame >= from and frame % maxi(1, every) == 0:
+				await process_frame
+				await process_frame
+				var img := root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH))
+				if img.save_png(frames.path_join("f%05d.png" % saved)) != OK:
+					quit(1)
+					return
+				saved += 1
+		elif not peaks.is_empty():
 			if hit_peak:
 				await process_frame
 				await process_frame
@@ -453,6 +501,10 @@ func _initialize() -> void:
 			await process_frame
 			shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))
 		frame += 1
+	if frames != "":
+		print("%d quadros em %s" % [saved, frames])
+		quit()
+		return
 	var cw := int(SW * scale)
 	var ch := int(SH * scale)
 	var rows := int(ceil(float(shots.size()) / float(cols)))
