@@ -24,6 +24,7 @@ func _initialize() -> void:
 	fa = FighterGenerator.make(world, "M70", 70.0)
 	fb = FighterGenerator.make(world, "M70", 70.0)
 	_context()
+	_effort_and_defense()
 	_feints()
 	_submission_fatigue()
 	_panel()
@@ -31,6 +32,33 @@ func _initialize() -> void:
 	_styles_and_transitions()
 	print("Sonda contextual: ", failures, " falhas")
 	quit(int(failures > 0))
+
+func _effort_and_defense() -> void:
+	var e := engine()
+	var fresh := e._rate(0)
+	e._spend(0, 0.03)
+	var burst := float(e.s[0]["effort"])
+	check(burst > 0.0 and e._rate(0) < fresh, "sequência intensa cobra fôlego")
+	var st := float(e.s[0]["st"])
+	e._recover_effort(0, 6.0)
+	var free := float(e.s[0]["effort"])
+	check(free < burst and e.s[0]["st"] == st, "respirar preserva o desgaste acumulado")
+	e.pos = "chao"
+	e.top = 1
+	e.s[0]["effort"] = burst
+	e._recover_effort(0, 6.0)
+	check(float(e.s[0]["effort"]) > free, "recuperação mais lenta por baixo")
+	e.pos = "solto"
+	check(e._read_line(0, "head") == 0.0, "guarda inicialmente neutra")
+	check(e._read_line(0, "head") < 0.0, "guarda aprende a linha repetida")
+	check(e._read_line(0, "body") > 0.0, "variar a linha surpreende")
+	e.dist = 0
+	e.cage = true
+	check(e._defense_for(0, "jab", "head", 0.0) != "back", "grade impede recuo")
+	e.cage = false
+	check(e._defense_for(0, "jab", "head", 0.0) == "back", "recuo no espaço livre")
+	e.between_rounds()
+	check(e.s[0]["effort"] == 0.0 and e._read_line(0, "body") == 0.0, "intervalo recupera fôlego e reinicia leitura")
 
 func _context() -> void:
 	var e := engine()
@@ -176,6 +204,12 @@ func _presentation() -> void:
 	ev.tier = 2
 	stage.set_event(world, ev)
 	check(stage.production == 2, "produção da liga")
+	var athlete: Rig2D = stage.rigs[0]
+	athlete.gasp = 0.77
+	var frame := stage._frame(1.0 / 30)
+	athlete.gasp = 0.0
+	stage._apply_frame(frame)
+	check(is_equal_approx(athlete.gasp, 0.77), "respiração preservada no replay")
 	# Trinta segundos de gravação não podem manter trinta segundos de dicionários.
 	for k in 900:
 		stage._record(1.0 / 30)

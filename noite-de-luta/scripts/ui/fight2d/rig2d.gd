@@ -1832,6 +1832,14 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 		var contact := 1.0 - smoothstep(0.12, 0.75, (ground_y - maxf(ankle.y, toe.y)) / Uh)
 		var foot := Vector2((ankle.x + toe.x) * 0.5, ground_y)
 		_glow(foot, Vector2(Uh * 0.65, 0), Vector2(0, Uh * 0.11), Color(0.07, 0.045, 0.055, 0.52 * contact), 12)
+	# Oclusão debaixo do corpo na luta de chão. Cada ponto ganha e perde a
+	# sombra na própria altura, sem esperar a troca de posição do motor.
+	for anchor: String in ["hip", "neck", "head"]:
+		var pt: Vector2 = j[anchor]
+		var width := 1.12 if anchor == "hip" else 0.79
+		var weight := 1.0 - smoothstep(0.36, 1.22, (ground_y - pt.y) / Uh)
+		if weight > 0.01:
+			_glow(Vector2(pt.x, ground_y), Vector2(Uh * width, 0), Vector2(0, Uh * 0.19), Color(0.045, 0.036, 0.055, 0.55 * weight), 12)
 
 
 func _pass(j: Dictionary, layer: int) -> void:

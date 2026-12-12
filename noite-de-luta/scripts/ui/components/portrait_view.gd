@@ -141,17 +141,13 @@ const FM_EYE_Y := 0.47
 ## Retratos bem pequenos (até 56 px): o rosto ocupa mais do quadro.
 const FM_ZOOM_SMALL := 1.75
 const FM_EYE_Y_SMALL := 0.5
-## Enquadramento de lutador, o das fotos de rosto das páginas de atleta do UFC (1.75, medido nas
-## fotos oficiais recortadas em quadrado): do alto do crânio ao queixo, 52% da altura do quadro, com
-## o queixo a 66%; embaixo o pescoço inteiro e o trapézio descendo para os ombros, que saem pelos
-## cantos. Como o fotógrafo faz, o tamanho vem da cabeça de cada um (rosto comprido ou curto, cabeça
-## grande ou pequena no corpo) e não de um zoom fixo: até a 1.74 o zoom era 1,2 para todos, com os
-## olhos a 38,5%, e o rosto comprido encostava o cabelo no alto do quadro.
-const FIGHT_HEAD := 0.52
-const FIGHT_CHIN_Y := 0.66
+## Enquadramento pela altura do crânio. Reserva espaço para o cabelo no alto
+## e ainda deixa a base do pescoço e as clavículas visíveis na foto quadrada.
+const FIGHT_HEAD := 0.586
+const FIGHT_CHIN_Y := 0.707
 const FIGHT_ZOOM := 1.1
 const FIGHT_ZOOM_MIN := 0.95
-const FIGHT_ZOOM_MAX := 1.3
+const FIGHT_ZOOM_MAX := 1.43
 
 ## Parâmetros de cada penteado: tp/sd = volume no alto/nas laterais, hl = franja (desce a linha do
 ## cabelo), sb = até onde descem as laterais, fd = degradê (1 leve, 2 alto, 3 lateral raspada),
@@ -862,7 +858,7 @@ func _layer_front() -> void:
 		# uma segunda passada leve, com sorteio próprio, devolve a cor do pelo
 		var brng := RandomNumberGenerator.new()
 		brng.seed = int(_f.ink_seed) + 7177
-		_brow_k = 0.2 if bool(f.get("fem", false)) else 0.42 # 1.63: era 0,5 (do commit 16b38779 da lhakn5: sobrancelha de pelo, não de tinta)
+		_brow_k = 0.17 if bool(f.get("fem", false)) else 0.28 # 1.63: era 0,5 (do commit 16b38779 da lhakn5: sobrancelha de pelo, não de tinta)
 		_brows(brng)
 		_brow_k = 1.0
 		# Os fios da barba vêm depois da luz: com o brilho da pele por cima, a barba virava uma
@@ -1370,7 +1366,7 @@ func _hw(v: float) -> float:
 	var f := _f
 	var cw: float = f["cheek_w"]
 	var jaw: float = f["jaw"]
-	var jv: float = f["jaw_v"]
+	var jv := lerpf(float(f["jaw_v"]), 0.58, 0.22)
 	var sq: float = f["chin_sq"]
 	# 1.53: mandíbula estreita demais (heart/diamante + sorteio) virava rosto de lâmpada; os extremos
 	# chegam mais perto da média de gente, sem trocar a ordem (quem tinha a mais larga continua)
@@ -1398,7 +1394,9 @@ func _hw(v: float) -> float:
 		chin *= lerpf(1.0, float(f.get("chin_width", 1.0)), 0.66)
 		var e := 1.41 + 0.48 * sq
 		w = lerpf(jaw, chin, pow(q, 1.1)) * pow(maxf(0.0, 1.0 - pow(q, e)), 1.0 / e)
-	var oval: float = float(f.get("jaw_soft", 0.0))
+	# Arredonda a mudança de direção entre o masseter e o queixo.
+	# Mantém a diferença entre mandíbulas sem o canto vivo na altura do lábio.
+	var oval: float = lerpf(0.17, 0.97, clampf(float(f.get("jaw_soft", 0.0)), 0.0, 1.0))
 	if oval > 0.0 and v > 0.0:
 		# Rosto oval (mulheres): a lateral desce numa curva só até o queixo, sem a quina da mandíbula
 		# Expoente maior que a elipse (1.27): a elipse pura fechava num "V" logo abaixo da boca
@@ -2078,15 +2076,15 @@ func _torso_side(t0: float, neck: bool) -> PackedVector2Array:
 	if neck:
 		for i in 4:
 			var q := float(i) / 3.0
-			out.append(Vector2(x0 + _nwt * lerpf(0.96, 1.0, q), lerpf(_hc.y + _fh * 0.35, r1.y - s * 0.012, q)))
+			out.append(Vector2(x0 + _nwt * (0.92 + 0.08 * q * q), lerpf(_hc.y + _fh * 0.35, r1.y - s * 0.012, q)))
 	var r2 := Vector2(x0 + _sw * 0.72, _ysp - s * 0.006)
 	# Trapézio alto: a curva do pescoço ao ombro estufa para cima.
 	var trap: float = float(_f.get("trap", 0.0)) if fight_body and not suit else 0.0
 	if fight_body and not suit:
 		# 1.28.5: no corpo de lutador o trapézio sai do pescoço numa curva côncava e depois estufa
 		# antes do ombro (em S). A reta inclinada de antes fazia o tronco parecer um triângulo.
-		var c1 := Vector2(x0 + _nwt * 1.2 + s * 0.01, r1.y + s * (0.028 - 0.015 * trap))
-		var c2 := Vector2(x0 + _sw * 0.5, lerpf(r1.y, r2.y, 0.5 - 0.12 * trap))
+		var c1 := Vector2(x0 + _nwt * 1.10, r1.y + s * (0.051 - 0.018 * trap))
+		var c2 := Vector2(x0 + _sw * 0.51, lerpf(r1.y, r2.y, 0.58 - 0.12 * trap))
 		for i in n + 1:
 			var t := lerpf(t0, 1.0, float(i) / n)
 			var a1 := r1.lerp(c1, t).lerp(c1.lerp(c2, t), t)
@@ -2198,8 +2196,9 @@ func _skin_torso_col(p: Vector2) -> Color:
 	# Sombra do queixo e da mandíbula sobre o pescoço (1.64: mais larga e macia, como a de um
 	# refletor grande em cima: some aos poucos até a base do pescoço)
 	var nx := clampf(x / (_fw * 0.9), -1.0, 1.0)
-	var sh_y := _chin_y + s * (0.018 + 0.015 * fat) - s * 0.03 * nx * nx
-	lum -= 0.38 * (1.0 - smoothstep(sh_y - s * 0.025, sh_y + s * 0.07, y))
+	var sh_y := _chin_y + s * (0.011 + 0.015 * fat) - s * 0.046 * nx * nx
+	sh_y += x * sin(_roll) + _fw * sin(_turn) * nx * 0.18
+	lum -= 0.32 * (1.0 - smoothstep(sh_y - s * 0.032, sh_y + s * 0.052, y))
 	lum -= 0.1 * (1.0 - smoothstep(sh_y, _ynotch, y))
 	lum -= 0.06 * (1.0 - smoothstep(_chin_y, _ynb, y)) * smoothstep(0.3, 1.0, absf(x) / _nwt)
 	# Trapézio
@@ -3002,6 +3001,10 @@ func _fight_body_setup() -> void:
 		var bf: float = float(f.get("body_fat", 0.15))
 		_sw = s * (0.5 + 0.14 * build + 0.045 * mus + 0.02 * trap + 0.03 * maxf(0.0, bf - 0.25)) # 1.60: ombro de atleta (o mais estreito parecia ombro caído)
 		_ysp = _ynb + s * (0.125 - 0.03 * build * mus - 0.028 * trap)
+	# A base do pescoço alarga antes do trapézio, em especial nos pesos pesados.
+	_ynb -= s * 0.015
+	_ynotch -= s * 0.006
+	_ysp -= s * (0.024 + 0.015 * mus)
 	_sw *= float(f.anatomy.shoulders) * (0.80 + 0.20 * float(f.anatomy.delts))
 	_tside = _torso_side(0.0, true)
 	_tbot = _c.y + s * 0.56
@@ -3518,17 +3521,18 @@ func _eyes() -> void:
 		var cx := _hc.x + sx * _X * _fw
 		var cy := _hc.y + _E * _fh + sx * asym * _fh * 0.012 + (uneven * _fh * 0.018 if sx > 0.0 else 0.0)
 		# Pálpebra de cima baixa (encapuzado, cansado, semicerrado) e de baixo subindo no sorriso
-		var up_k := (1.0 - lid * 0.58) * (1.0 - squint * 0.25)
-		var lo_k := (1.0 + bulge * 0.4 + scleral * 0.3) * (1.0 - squint * 0.5)
+		var up_k := (1.0 - lid * 0.48) * (1.0 - squint * 0.27)
+		var side_smile := clampf(float(f.smile) + sx * float(f.smirk) * 0.6, 0.0, 1.0)
+		var lo_k := (1.0 + bulge * 0.4 + scleral * 0.3) * (1.0 - squint * 0.42 - 0.15 * side_smile)
 		var inner := Vector2(cx - sx * ew, cy + tilt * 0.35 + (eh * 0.12 if mono else 0.0))
 		var outer := Vector2(cx + sx * ew, cy - tilt)
 		# A pálpebra cobre o polo superior da íris; a abertura não cresce como um círculo.
 		var iris_radius := ew * clampf(0.405 * float(f.get("iris_scale",1.0)),0.35,0.47)
 		# Olho de gente: a pálpebra de cima arqueia bem mais que a de baixo e as duas cobrem só a
 		# beirada da íris (com as duas rasas e iguais o olho virava uma fenda de desenho animado).
-		var upper_open := minf(eh * 1.05, iris_radius * 0.942)
+		var upper_open := clampf(eh * 1.08, iris_radius * 0.63, iris_radius * 0.96)
 		var upper_height := upper_open * up_k
-		var lower_height := minf(eh * float(f.get("eye_lower_depth", 0.52)) * 1.31, iris_radius * 0.65) * lo_k
+		var lower_height := clampf(eh * float(f.get("eye_lower_depth", 0.52)) * 1.31, iris_radius * 0.36, iris_radius * 0.67) * lo_k
 		var upper := PackedVector2Array()
 		var lower := PackedVector2Array()
 		for i in 15:
@@ -3590,7 +3594,10 @@ func _eyes() -> void:
 		var iris_col := eye_b if het == 1 and sx == het_side else iris_main
 		var sector := het == 2 and sx == het_side
 		# A íris fica presa no alto do olho: a pálpebra de cima cobre a beirada dela (mais quando cai)
-		var ic := Vector2(cx + float(f["gaze"]) * ew * 0.3, cy - upper_open + iris_radius * 0.86 - bulge * eh * 0.08 - scleral * eh * 0.1)
+		# Olhos voltados para a câmera mesmo com o rosto de três quartos.
+		var gaze := clampf(float(f["gaze"]) * 0.37 - 0.86 * sin(_turn) - 0.024 * sx, -0.32, 0.32)
+		var pitch := 0.0 if head_only else float(f.portrait_pitch)
+		var ic := Vector2(cx + gaze * ew, cy - upper_height + iris_radius * (0.75 - 0.09 * pitch) - bulge * eh * 0.08 - scleral * eh * 0.1)
 		var ir := ew * clampf(0.405 * float(f.get("iris_scale", 1.0)), 0.35, 0.47)
 		for piece in Geometry2D.intersect_polygons(_ellipse(ic, ir, ir, 12 if _s < 90.0 else 20), sclera):
 			if not Geometry2D.is_point_in_polygon(ic, piece):
@@ -3862,10 +3869,10 @@ func _brows(rng: RandomNumberGenerator) -> void:
 	col.g = minf(col.g, col.r * 0.84)
 	# 1.64: o azul sobe só até perto do verde (acima dele a cor vira rosa ou roxa)
 	col.b = maxf(col.b, minf(col.r * 0.5, col.g * 0.88))
-	col = col.lerp(_skin, 0.18) # 1.63: era 0,12 (pelo sobre pele, não tinta; preta e chapada lia como sobrancelha pintada)
+	col = col.lerp(_skin, 0.24) # 1.63: era 0,12 (pelo sobre pele, não tinta; preta e chapada lia como sobrancelha pintada)
 	var ew := _fw * float(f["eye_w"])
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)
-	var th := _fw * float(f["brow_t"]) * (1.04 if bool(f.get("fem", false)) else 1.47)
+	var th := _fw * float(f["brow_t"]) * (0.96 if bool(f.get("fem", false)) else 1.17)
 	var arch := _fw * float(f["brow_arch"])
 	var tilt := _fw * float(f["brow_tilt"])
 	# 1.60: a cauda não passa do canto do olho até a têmpora (virava um risco comprido)
@@ -3895,6 +3902,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		var by := _hc.y + (_E - float(f["brow_gap"]) * (1.0 if bool(f.get("fem", false)) else 0.86)) * _fh - sx * asym * _fh * 0.018
 		# Expressão: sobrancelhas sobem (surpresa), descem e se juntam (bravo), uma sobe (desconfiado)
 		by -= raise * _fh * 0.07 + (_fh * 0.06 if uneven != 0.0 and signf(uneven) == sx else 0.0)
+		by -= sx * (0.012 * float(f["asym"]) + 0.018 * float(f.smirk)) * _fh
 		var x0 := cx - sx * ew * 1.05
 		var path := PackedVector2Array()
 		var thick := PackedFloat32Array()
@@ -3907,7 +3915,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 				y = by - arch * (t / 0.62 if t < 0.62 else 1.0 - (t - 0.62) * 2.2) - tilt * t
 			y += knit * _fh * 0.065 * pow(1.0 - t, 1.3) - knit * _fh * 0.015 * t
 			path.append(Vector2(x, y))
-			thick.append(th * lerpf(lerpf(1.15, 1.0, clean), lerpf(0.35, 0.2, clean), pow(t, lerpf(1.4, 2.2, clean))) * lerpf(1.0, smoothstep(-0.2, 0.12, t), clean))
+			thick.append(th * (0.66 + 0.34 * smoothstep(0.0, 0.23, t)) * lerpf(lerpf(1.15, 1.0, clean), lerpf(0.35, 0.2, clean), pow(t, lerpf(1.4, 2.2, clean))) * lerpf(1.0, smoothstep(-0.2, 0.12, t), clean))
 		# Riscos (falhas raspadas): intervalos em t sem pelos
 		var gaps: Array = []
 		var here := slit_n > 0 and (slit_side == 3 or (slit_side == 1 and sx < 0.0) or (slit_side == 2 and sx > 0.0))
@@ -4114,7 +4122,7 @@ func _nose() -> void:
 func _mouth() -> void:
 	var f := _f
 	var smile: float = f["smile"]
-	var mw := _MW * _fw * (1.0 + maxf(0.0, smile - 0.6) * 0.18)
+	var mw := _MW * _fw * (1.0 + maxf(0.0, smile) * 0.11)
 	var mouth_y := _hc.y + _M * _fh
 	# 1.53: lábio com espessura mínima de gente (uns 5 mm em cima e 8 mm embaixo): os mais finos
 	# sumiam e a boca virava um risco
@@ -4146,7 +4154,7 @@ func _mouth() -> void:
 		lip = lip.lerp(tc, tint_k)
 		lip_up = lip.darkened(0.13)
 		lip_lo = lip.lightened(0.03)
-	var corner_y := mouth_y - smile * _fh * 0.039 + float(f.get("corner", 0.0)) * _fh * 0.022
+	var corner_y := mouth_y - smile * _fh * 0.057 + float(f.get("corner", 0.0)) * _fh * 0.022
 	var bow: float = f["bow"]
 	# Canto de um lado mais alto (sorriso de canto) ou boca torta
 	var smirk: float = float(f.get("smirk", 0.0)) + float(f.get("mouth_tilt", 0.0)) * 0.5
@@ -4162,7 +4170,7 @@ func _mouth() -> void:
 	for i in 15:
 		var t := float(i) / 14.0
 		var x := _hc.x + lerpf(-mw, mw, t)
-		var cy := corner_y - smirk * _fh * 0.03 * (t - 0.5) * 2.0 * absf(t - 0.5) * 2.0 * signf(t - 0.5)
+		var cy := corner_y - smirk * _fh * 0.032 * (t - 0.5) * 2.0
 		# O tubérculo central faz uma curva entre os dois lobos do lábio inferior.
 		var wave := 0.008 * _g(t - 0.5, 0.114) - 0.005 * _g(absf(t - 0.5) - 0.22, 0.12)
 		var yb := lerpf(cy, mouth_y + smile * _fh * 0.008, sin(PI * t)) + _fh * (wave + 0.008 * float(f.get("lip_tubercle", 0.0)) * _g(t - 0.5, 0.1))
@@ -4178,7 +4186,7 @@ func _mouth() -> void:
 		var t := float(i) / 14.0
 		var x := _hc.x + lerpf(-mw * 0.9, mw * 0.9, t)
 		var tt := lerpf(0.05, 0.95, t)
-		var cy := corner_y - smirk * _fh * 0.03 * (tt - 0.5) * 2.0 * absf(tt - 0.5) * 2.0 * signf(tt - 0.5)
+		var cy := corner_y - smirk * _fh * 0.032 * (tt - 0.5) * 2.0
 		var la := 1.0 - asym * 0.22 * (t - 0.5) * 2.0
 		# (1.53: curva limitada: acima de ~1,3 o lábio de baixo virava um "V" pontudo)
 		# (1.64: lábio de baixo cheio com a borda de baixo mais redonda e larga, sem a ponta em "V")
@@ -4313,9 +4321,12 @@ func _nose_finish() -> void:
 			d.y -= ry * 0.25 * inner_k
 			opening[i] = nc + d.rotated(sx * (0.22 + float(f.get("nostril_angle", 0.0))))
 		_soft_spot(nc, rx * 1.5, ry * 1.3, Color(dark, 0.22))
-		_fill(opening, Color(dark.darkened(0.3), (0.6 + 0.1 * septum) * (0.72 if not big else 1.0)))
+		# A sombra da asa do nariz se dissolve na borda da narina.
 		if big:
-			_r_polyline(opening + PackedVector2Array([opening[0]]), Color(dark, 0.2), lw * 0.7, true)
+			_radial(_centroid(opening), opening, 3, func(_point: Vector2, t: float, _i: int) -> Color:
+				return Color(dark.darkened(0.22), (0.66 + 0.08 * septum) * (1.0 - 0.91 * t * t)))
+		else:
+			_fill(opening, Color(dark, 0.38 + 0.07 * septum))
 		# Borda de baixo da asa, da columela até o vinco, e a luz na bola da cartilagem
 		var under_w := PackedVector2Array()
 		for i in 7:
@@ -6821,10 +6832,12 @@ func _accessories() -> void:
 ## Projeção da cabeça ao redor da cervical. Orelhas recuam, o nariz avança e o
 ## olho do lado distante encurta. O mapa é montado uma vez, antes de gravar as camadas.
 func _build_projection() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(_f["texture_seed"]) ^ 0xd21a
-	_turn = deg_to_rad(rng.randf_range(1.0, 5.0)) * (-1.0 if rng.randf() < 0.5 else 1.0)
-	_roll = deg_to_rad(rng.randf_range(-0.8, 0.8))
+	_turn = deg_to_rad(13.0 * float(_f.portrait_turn)) if not head_only else 0.0
+	_roll = deg_to_rad(4.6 * float(_f.portrait_roll)) if not head_only else 0.0
+	var pitch := deg_to_rad(7.0 * float(_f.portrait_pitch)) if not head_only else 0.0
+	var nod := sin(pitch)
+	var smile := clampf(float(_f.smile), -0.6, 1.0)
+	var smirk := float(_f.get("smirk", 0.0))
 	_projection.resize(PROJ_COLS * PROJ_ROWS)
 	var cs := cos(_turn)
 	var sn := sin(_turn)
@@ -6839,7 +6852,13 @@ func _build_projection() -> void:
 			depth += 0.10 * _g2(u, v - _M, _MW * 1.3, 0.16)
 			depth -= 0.12 * _g2(absf(u) - _X, v - _E, 0.24, 0.12)
 			var source := Vector2(u * _fw, v * _fh)
-			var posed := Vector2((u * cs + sn * (depth - 0.32)) * _fw, v * _fh).rotated(_roll)
+			# A maçã sobe com o canto da boca e comprime a pálpebra inferior.
+			# A projeção desloca mais a ponta do nariz que as órbitas e orelhas.
+			var cheek := _g2(absf(u) - 0.49, v - (_E + 0.26), 0.29, 0.205)
+			var lift := (smile + smirk * signf(u) * 0.55) * cheek
+			var z := (depth - 0.36) * cs - u * sn
+			var posed := Vector2((u * cs + sn * (depth - 0.36) + u * 0.038 * lift) * _fw,
+				(v * cos(pitch) - 0.048 * lift) * _fh + nod * z * _fw).rotated(_roll)
 			_projection[j * PROJ_COLS + i] = posed - source
 
 

@@ -294,7 +294,7 @@ func _relief(u: float, v: float) -> float:
 	# Maçãs (osso e a gordura logo à frente) e bochecha funda embaixo
 	h += 0.065 * k[6] * _g2(au - 0.55, v - 0.12, 0.26, 0.14)
 	h += 0.03 * _g2(au - 0.38, v - 0.25, 0.18, 0.12)
-	h -= 0.41 * k[7] * _fem_k * _g2(au - 0.62, v - 0.44, 0.19, 0.19)
+	h -= 0.26 * k[7] * _fem_k * _g2(au - 0.62, v - 0.44, 0.19, 0.19)
 	# O masseter desce do arco zigomático; a linha curva evita o degrau sob as maçãs.
 	h += 0.034 * _lean * _g2(au - 0.698 + 0.12 * v, v - 0.508, 0.155, 0.188)
 	h -= 0.019 * _g2(au - X + 0.045, v - (E + 0.118), 0.21, 0.059)
@@ -308,7 +308,7 @@ func _relief(u: float, v: float) -> float:
 	# Arco dos dentes: a região da boca vem para a frente; queixo (mais leve que os outros volumes:
 	# com o RELIEF forte o focinho saía com contorno)
 	h += 0.052 * _g2(u, v - (M - 0.04), 0.42, 0.21)
-	h += 0.063 * _g2(u, v - 0.855, 0.27, 0.117)
+	h += 0.054 * _g2(u, v - 0.855, 0.29, 0.144)
 	# 1.58: almofada do queixo (o músculo mentual), uma bola baixa logo acima da ponta
 	h += 0.022 * _g2(u, v - 0.83, 0.13, 0.055)
 	if k[9] > 0.0:
@@ -643,7 +643,9 @@ func _run() -> void:
 	# qualquer encosta da bochecha virada para longe apagava e a sombra do nariz emendava com a da
 	# bochecha numa cunha escura até a mandíbula (meia cara de máscara). A forma (órbitas, maçãs,
 	# nariz) fica com o relevo e a luz de cima.
+	# O refletor é fixo no estúdio. O rosto gira em relação à luz.
 	var L := KEY.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
+	L = L.rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
 	L = L.rotated(Vector3.UP, -pv._turn)
 	var cast_k := lerpf(CAST if _fem_k >= 1.0 else 0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,5 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
@@ -692,7 +694,7 @@ func _run() -> void:
 			var h0 := _h[id]
 			var p := Vector2(_o.x + i * _st, _o.y + j * _st)
 			var direct := diff * (1.0 - cast_k * sh)
-			var bounce := 0.108 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
+			var bounce := 0.156 * maxf(0.0, nrm.dot(Vector3(0.72, 0.31, 0.52)))
 			# No contorno a cabeça só vira para longe: ali não há vinco para escurecer
 			var front := smoothstep(0.1, 0.5, _d[id])
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
@@ -714,7 +716,10 @@ func _run() -> void:
 			# (some embaixo da mandíbula: ali virava um contorno claro de adesivo)
 			# (1.37.0: as duas barras de recorte das fotos oficiais, bem mais fortes, dos dois lados)
 			lum += (0.12 + 0.3 * pow(1.0 - nrm.z, 1.5)) * pow(1.0 - nrm.z, 3.0) * front * (1.0 - 0.4 * sh) * (1.0 - 0.75 * smoothstep(0.35, 0.85, p.y / _a))
-			val[id] = lum * 0.886 + fill * (1.0 - 0.5 * direct) - BASE
+			# Luz de recorte sobre o lado oposto da face e preenchimento das órbitas.
+			var edge := pow(maxf(0.0, nrm.dot(Vector3(0.91, -0.38, -0.15))), 3.0)
+			lum += 0.28 * edge + 0.072 * (1.0 - smoothstep(0.4, 0.94, lum))
+			val[id] = lum * 0.882 + fill * (1.0 - 0.5 * direct) - BASE
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
@@ -724,7 +729,7 @@ func _run() -> void:
 				# (1.64: reflexo largo 0,16, era 0,25: a testa e o dorso do nariz acendiam em branco, como
 				# pele pintada de óleo)
 				var pore := 0.55 + 0.9 * PortraitView._vnoise(p.x * 90.0 + 13.1, p.y * 90.0 - 7.3) * (0.6 + 0.4 * PortraitView._vnoise(p.x * 31.0, p.y * 31.0))
-				spc[id] = (0.136 * pow(half_dot, 9.0) + 1.39 * oil * pow(half_dot, 40.0) * pore) * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (0.103 * pow(half_dot, 11.0) + 1.14 * oil * pow(half_dot, 35.0) * pore) * (1.0 - sh) * (1.0 - ao)
 	# 1.64: fora do contorno a luz copia a dos vizinhos de dentro. Lá fora a cabeça "acaba" (normal de
 	# frente, luz cheia) e a borda, que interpola com esses pontos, ganhava um fio claro em volta do
 	# rosto: o contorno da máscara.

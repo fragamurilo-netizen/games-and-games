@@ -503,6 +503,10 @@ var _push := [0.0, 0.0]
 var _push_v := [0.0, 0.0]
 var time_scale := 1.0
 var stamina := [1.0, 1.0]
+var _effort_target := [0.0, 0.0]
+var _strain := [0.0, 0.0]
+var _breath_phase := [0.0, 1.9]
+var _rhythm_phase := [0.0, 0.0]
 var st := {"pos": "solto", "g": "", "top": -1, "cage": false, "dist": 1}
 var _prev := {}
 var _queue: Array = []
@@ -1088,6 +1092,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			st[field] = b[field]
 	if b.has("stamina"):
 		stamina = b["stamina"].duplicate()
+		_effort_target = b.get("effort", [0.0, 0.0]).duplicate()
 	if b.has("rock"):
 		rock = b["rock"].duplicate()
 	var type := String(b["type"])
@@ -1104,7 +1109,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		_stat[side]["kd"] = int(_stat[side].get("kd", 0)) + 1
 	if side >= 0 and type in ["golpe", "gnp"] and bool(b.get("hit", type == "gnp")):
 		_stat[side]["g"] = int(_stat[side]["g"]) + 1
-		var zk := String({"head": "h", "body": "c", "legs": "p"}.get(String(b.get("z", "head")), "h"))
+		var zk := String({"head": "h", "body": "c", "leg": "p", "legs": "p"}.get(String(b.get("z", "head")), "h"))
 		_stat[side][zk] = int(_stat[side].get(zk, 0)) + 1
 	elif side >= 0 and type == "queda" and bool(b.get("ok", false)):
 		_stat[side]["q"] = int(_stat[side]["q"]) + 1
@@ -1610,14 +1615,17 @@ func _tick_trail(dt: float) -> void:
 
 # --- Replay ------------------------------------------------------------------------------
 
-## Grava o quadro (poses, posições, brilhos) para o replay; guarda uns 7 segundos (o nocaute com
-## os golpes depois do apagão precisa de espaço antes e depois).
+## Uma janela curta cobre o lance e a reação. Só o nocaute precisa também
+## dos segundos depois da interrupção, enquanto o árbitro chega.
 func _record(dt: float) -> void:
 	_rec_clock += dt
 	var fr := _frame(dt)
 	_hist.append(fr)
 	_history_seconds += dt
-	while _hist.size() > 1 and (_history_seconds - float(_hist[0]["dt"]) > 7.0 or _hist.size() > 240):
+	var knockout := _ended and _method in ["KO", "TKO"]
+	var window := 7.0 if knockout else 4.15
+	var limit := 240 if knockout else 160
+	while _hist.size() > 1 and (_history_seconds - float(_hist[0]["dt"]) > window or _hist.size() > limit):
 		_history_seconds -= float(_hist.pop_front()["dt"])
 	# Melhor momento do round: depois do lance grande, a gravação segue um pouco para pegar a
 	# reação e então guarda a janela.
@@ -1643,7 +1651,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"])])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp])
 	return fr
 
 
@@ -1703,6 +1711,7 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.effort = float(state[12]) if state.size() > 12 else 0.0
 		r.smirk = float(state[13]) if state.size() > 13 else 0.0
 		r.talk = float(state[14]) if state.size() > 14 else 0.0
+		r.gasp = float(state[15]) if state.size() > 15 else 0.0
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -2047,7 +2056,23 @@ func _animate_ref(dt: float) -> void:
 		SubScenes.apply_grab(who, ["T", "fa", "B", "chest", 0.0, 0.0, 1.0], 1.0, weight)
 
 
+## Integra a cadência em vez de multiplicar o tempo total pela frequência nova.
+## Assim um golpe no fim do round não teletransporta o corpo no ciclo da passada.
+func _advance_rhythm(dt: float) -> void:
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
+		var target := clampf(0.8 * tired + 0.65 * float(_effort_target[i]), 0.0, 1.0)
+		var rate := 5.5 if target > float(_strain[i]) else 1.65
+		var strain := lerpf(float(_strain[i]), target, 1.0 - exp(-rate * dt))
+		_strain[i] = strain
+		var tempo := float(r.manner["tempo"])
+		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain)
+		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain)
+
+
 func _animate(dt: float) -> void:
+	_advance_rhythm(dt)
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -4007,11 +4032,10 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var p: Dictionary = poses[i]
 		p["cloth"] = sin(_time * 4.8 + float(i)) * 0.014 + sin(deg_to_rad(float(p.get("tw", 0.0)))) * 0.018
 		var m: Dictionary = r.manner
-		var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
-		var tempo := float(m["tempo"]) * (1.0 - 0.3 * tired)
+		var tired := float(_strain[i])
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
 		var sw := float(m["sway"])
-		var t := _time * tempo + float(m["phase"])
+		var t := float(_rhythm_phase[i]) + float(m["phase"])
 		var ld := r.lead()
 		var rr := r.rear()
 		r.feet_tap["nl"] = 0.0
@@ -4037,8 +4061,11 @@ func _life(s: Dictionary, poses: Array) -> void:
 			var tw := fmod(_time * 0.21 + float(m["phase"]) * 0.13, 1.0)
 			if tw < 0.28:
 				r.talk = maxf(0.0, sin(_time * 11.0 + float(i))) * sin(PI * tw / 0.28)
-		var breath := sin(_time * (1.7 + 2.6 * tired) + float(i) * 1.9)
-		p["rib"] = breath * (0.45 + 0.55 * tired) * (1.0 - 0.45 * r.body_dmg)
+		# Inspiração curta, expiração mais longa. O ombro acompanha a caixa torácica com atraso.
+		var phase := float(_breath_phase[i])
+		var breath := sin(phase + 0.22 * sin(phase)) - 0.38 * r.effort
+		var shoulder := sin(phase - 0.48) * (1.5 + 2.7 * tired)
+		p["rib"] = breath * (0.48 + 0.68 * tired) * (1.0 - 0.45 * r.body_dmg)
 		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg
 		p["nl_pivot"] = 0.0
 		p["fl_pivot"] = 0.0
@@ -4051,10 +4078,12 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p[rr + "a_s"] = float(p.get(rr + "a_s", 0.0)) - 12.0 * r.body_dmg
 			p["torso"] = float(p.get("torso", 0.0)) + 5.0 * r.body_dmg
 			# Respiração de quem está de pé: o peito e os ombros sobem e descem, sempre.
-			p["na_s"] = float(p.get("na_s", 0.0)) + 1.6 * breath
-			p["fa_s"] = float(p.get("fa_s", 0.0)) + 1.6 * breath
-			p["torso"] = float(p.get("torso", 0.0)) - 1.1 * breath
-			p["head"] = float(p.get("head", 0.0)) + 0.8 * breath
+			var drop := tired * (1.0 - r.effort)
+			p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) + shoulder - 9.0 * drop
+			p[rr + "a_s"] = float(p.get(rr + "a_s", 0.0)) + 0.72 * shoulder - 4.0 * drop
+			p["torso"] = float(p.get("torso", 0.0)) - 1.35 * breath + 4.5 * drop
+			p["head"] = float(p.get("head", 0.0)) + 1.1 * sin(phase - 0.32) - 2.4 * drop
+			p["tw"] = float(p.get("tw", 0.0)) + 3.3 * sin(phase - 0.6) * (1.0 - r.effort)
 		if pos == "solto" and not _between:
 			match r.family():
 				"boxe":
@@ -4633,10 +4662,16 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				# A guarda amortece o golpe. No vazio, o peso continua para a frente
 				# e o retorno à base leva mais tempo, especialmente no fim do round.
 				var carry := sin(PI * recovery)
-				var lag := (0.09 if missed else 0.02) + 0.05 * (1.0 - float(stamina[a]))
+				var lag := (0.085 if missed else 0.012) + (0.095 if missed else 0.058) * float(_strain[a])
 				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra, String(b.get("z", "head"))), p - lag * carry)
 				_transfer_weight(pa, ra, k, p, at, float(dirs[a]), bool(b.get("hit", false)))
 				var wind := sin(PI * clampf(p / at, 0.0, 1.0))
+				# Só depois do contato a luva encontra resistência. Um bloqueio devolve
+				# o punho em direção à guarda antes do ombro recuperar a rotação.
+				if blocked and k not in KICKS and k not in SPINS:
+					var arm := "La" if String(CONTACT[k][0]).begins_with("L") else "Ra"
+					var recoil := smoothstep(0.0, 0.14, recovery) * (1.0 - smoothstep(0.16, 0.5, recovery))
+					_add(pa, _resolve(ra, float(dirs[a]), {arm + "_e": 19.0, arm + "_s": -6.0}), recoil)
 				var unwind := sin(PI * recovery) * smoothstep(0.0, 0.15, recovery)
 				if k in KICKS:
 					_add(pa, _resolve(ra, float(dirs[a]), {"x": -0.11, "crouch": 0.11, "head": 6.0}), wind)
@@ -4859,21 +4894,32 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 	var k := String(b.get("k", ""))
 	if bool(b.get("hit", false)):
 		var contact := _contact_time(k)
-		var amt := _ext(p, contact, contact + 0.07, contact + 0.19)
+		# A primeira articulação absorve o choque. Tronco e base cedem depois,
+		# antes de recuperar o equilíbrio em vez de rebobinar a pose inteira.
+		var q := clampf((p - contact) / (1.0 - contact), 0.0, 1.0)
+		var snap := smoothstep(0.0, 0.105, q) * (1.0 - smoothstep(0.12, 0.58, q))
+		var absorb := smoothstep(0.035, 0.26, q) * (1.0 - smoothstep(0.33, 0.84, q))
+		var recover := smoothstep(0.24, 0.56, q) * (1.0 - smoothstep(0.6, 1.0, q))
 		var pw := clampf(0.7 + float(b.get("dmg", 0.3)) * 0.7, 0.7, 1.9)
 		match z:
 			"body":
 				# Dobra no golpe: o ar sai, o cotovelo desce para proteger o fígado e o quadril foge para
 				# trás (a cabeça quase não vem para a frente; se viesse, afundava no peito de quem bateu).
-				_add(pd, {"torso": 17.0 * pw, "crouch": 0.2 * pw, "na_s": -32.0, "na_e": 30.0, "fa_s": -26.0, "head": 12.0, "x": -0.6 * pw, "spine": 10.0 * pw}, amt)
+				_add(pd, {"spine": 11.0 * pw, "x": -0.5 * pw, "rib": -0.8}, snap)
+				_add(pd, {"torso": 15.0 * pw, "crouch": 0.19 * pw, "head": 10.0, "x": -0.23 * pw}, absorb)
+				_add(pd, {"na_s": -29.0, "na_e": 26.0, "fa_s": -23.0}, absorb + 0.45 * recover)
 			"leg":
 				# A perna da frente cede de lado e o peso cai na de trás.
-				_add(pd, _resolve(rd, dir, {"Ll_k": 52.0 * pw, "Ll_h": -16.0, "crouch": 0.24 * pw, "torso": -8.0, "x": -0.2, "rot": 4.0 * pw}), amt)
+				_add(pd, _resolve(rd, dir, {"Ll_k": 46.0 * pw, "Ll_h": -16.0, "rot": 4.0 * pw}), snap)
+				_add(pd, _resolve(rd, dir, {"Rl_k": 16.0, "crouch": 0.22 * pw, "torso": -8.0, "x": -0.28}), absorb)
+				_add(pd, {"tw": -11.0, "torso": 4.0, "crouch": 0.07}, recover)
 			_:
 				var up := -1.0 if k == "uppercut" else 1.0
 				# Gancho e chute alto viram a cabeça de lado; reto joga para trás.
 				var turn := 26.0 * pw if k in ["gancho", "gancho_tras", "chute_alto", "overhand", "cotovelada", "chute_rodado", "backfist", "chute_pergunta", "chute_meia_lua", "chute_voador", "chute_gancho"] else 0.0
-				_add(pd, {"head": -40.0 * pw * up, "torso": -18.0 * pw, "x": -0.6 * pw, "tw": turn, "na_s": -20.0, "fa_s": -14.0, "crouch": 0.06 * pw}, amt)
+				_add(pd, {"head": -33.0 * pw * up, "tw": turn * 0.65, "x": -0.16 * pw}, snap)
+				_add(pd, {"torso": -16.0 * pw, "x": -0.46 * pw, "tw": turn * 0.45, "na_s": -19.0, "fa_s": -13.0}, absorb)
+				_add(pd, {"head": 7.0 * pw, "tw": -turn * 0.25, "crouch": 0.1 * pw, "na_e": 9.0, "fa_e": 6.0}, recover)
 		return
 	var impact := _contact_time(k)
 	var amt2 := _ext(p, maxf(0.04, impact - 0.31), impact - 0.025, impact + 0.075)
@@ -5427,7 +5473,14 @@ func _strike_tip(a: int, k: String) -> Vector2:
 		"k":
 			return j[side + "l_kn"]
 		"l":
-			return (j[side + "l_kn"] as Vector2).lerp(j[side + "l_an"], 0.62)
+			var ankle: Vector2 = j[side + "l_an"]
+			var toe: Vector2 = j[side + "l_toe"]
+			# O efeito segue a sola, o calcanhar ou o terço distal da canela.
+			if k in ["chute_frontal", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
+				return ankle.lerp(toe, 0.62)
+			if k in ["chute_lateral", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
+				return ankle
+			return (j[side + "l_kn"] as Vector2).lerp(ankle, 0.84)
 	return Vector2.INF
 
 

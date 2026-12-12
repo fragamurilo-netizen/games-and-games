@@ -32,6 +32,13 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 ## Os detalhes locais vêm depois dos limites de proporção do gerador. Edição manual tem prioridade.
 static func details(f: Dictionary, look: Dictionary) -> void:
 	var g: Dictionary = f.dna
+	# A pose da fotografia tem sua própria semente e não altera o genoma nem o rosto no octógono.
+	var camera := RandomNumberGenerator.new()
+	camera.seed = int(f.texture_seed) ^ 0xd21a
+	var turn := camera.randf_range(0.15, 0.84) * (-1.0 if camera.randf() < 0.5 else 1.0)
+	f.portrait_turn = clampf(float(look.get("portrait_turn", turn)), -1.0, 1.0)
+	f.portrait_roll = clampf(float(look.get("portrait_roll", camera.randf_range(-0.72, 0.72))), -1.0, 1.0)
+	f.portrait_pitch = clampf(float(look.get("portrait_pitch", camera.randf_range(-0.36, 0.72))), -1.0, 1.0)
 	f.brow_t = clampf(float(f.brow_t) * (1.0 + 0.46 * g.brow), 0.027, 0.12)
 	f.brow_gap = clampf(float(f.brow_gap) + 0.055 * g.brow_gap, 0.115, 0.265)
 	f.eye_tilt = clampf(float(f.eye_tilt) + 0.058 * g.slant, -0.078, 0.096)

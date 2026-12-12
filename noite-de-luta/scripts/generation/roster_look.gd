@@ -4,7 +4,7 @@ extends RefCounted
 ## fica em look porque face_seed também determina eventos, reputação e passado da carreira.
 
 const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower"]
-const SIGNED := ["fm", "deviation", "sc", "sl"]
+const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
 const OPTIONS := {
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
 	"stubble_tone": FaceGen.HAIR_COLORS, "fs": FaceGen.FACE_SHAPES, "es": FaceGen.EYE_SHAPES,

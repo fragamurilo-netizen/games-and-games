@@ -1,5 +1,15 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112) — Ritmo de luta, animação e retratos
+
+Base 1.78.0 (`b5e9189`, PR #127). O branch `codex/ndl-179-combate` inclui também a 1.77.0 do mundo real (#126).
+
+- **Luta**. O esforço de uma sequência reduz o ritmo e a precisão por alguns segundos. Golpes de raspão têm impacto menor que acertos limpos. O cardio e a posição afetam a recuperação. A guarda aprende o alvo recente, o que favorece variar a linha. Recuar exige espaço. A saída do chão agora usa quem está por cima após a raspagem e leva em conta a grade e o repertório dos dois. Ringues não oferecem apoio na grade ao levantar.
+- **Palco 2D**. Cada atleta respira no próprio ritmo e baixa a guarda com o cansaço. Golpes bloqueados voltam antes, golpes no vazio demoram mais. Cabeça, tronco e apoio cedem em tempos diferentes. A luz preserva tons de pele e a sombra acompanha o corpo no chão. O painel registra o chute na perna na coluna certa. O replay guarda a respiração e só estende a janela nos nocautes.
+- **Visual → Rosto → Forma**. Direção do rosto, inclinação da cabeça e posição do queixo controlam a pose na foto. Os campos opcionais `visual.portrait_turn`, `visual.portrait_roll` e `visual.portrait_pitch` aceitam valores de −1 a 1 no elenco. Sem edição, a pose vem da semente visual. A luz e o olhar acompanham a rotação. O sorriso move também maçãs e pálpebras. Retratos gerados, cache 39. A pose não altera os atributos nem a cabeça no palco.
+- **Calibração**. Em 250 lutas de meio-médios com semente 7, o tempo no chão passou de 42,9% para 32,1% e as tentativas de golpe em pé e no clinch subiram de 3,4 para 5,0 por atleta por minuto. A amostra ainda tem mais chão e menos volume que as faixas de referência de `fight_pace_probe`. Em 1.200 lutas de 12 categorias, 29,1% acabaram por KO ou TKO, 18,6% por finalização e 51,1% por decisão. A simulação rápida e a assistida coincidiram nos 144 pares da sonda. A nova referência de 26 semanas é `201b74136e8aa369` em sequência e em paralelo.
+- **Verificação**. Os 387 scripts compilaram. O teste de mil identidades conferiu também a persistência da pose no save e na troca de elenco. As sondas de contexto e tempo passaram. Conferência visual no Godot 4.7.2 em Linux, sem teste em aparelho Android físico.
+
 ## Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111) — Retratos, corpo e editor de visual
 
 Base 1.77.0 do Mundo real (afdd9c9, PR #126). Branch `codex/ndl-178-visual`. Os personagens continuam com rostos originais gerados pelo jogo e editáveis. Nenhum retrato ou imagem de atleta foi incorporado. Ainda sem teste em celular físico.

@@ -34,6 +34,8 @@ func _run() -> void:
 		check(features.fw / features.fh >= 0.659 and features.fw / features.fh <= 0.981, "crânio fora de limites")
 		var copy := Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
 		var restored := FaceGen.features(copy.face_seed, copy.eth, age, copy.look)
+		for key: String in ["portrait_turn", "portrait_roll", "portrait_pitch"]:
+			check(is_equal_approx(features[key], restored[key]), "pose mudou ao carregar " + key)
 		check(VisualIdentity.signature(restored) == signature, "identidade muda no JSON %d" % i)
 		for axis: String in VisualIdentity.AXES:
 			check(is_equal_approx(float(copy.look.dna[axis]), float(f.look.dna[axis])), "genoma muda no save")
@@ -80,6 +82,16 @@ func _run() -> void:
 		var dims := AthleteAnatomy.measure(feat, saved.height_cm, saved.reach_cm)
 		check((float(dims.crotch) - 0.5 * float(dims.heads)) * sign_k > 0.15, "proporção do tronco ignorada")
 		check(is_equal_approx(dims.neck + dims.torso + dims.thigh + dims.shin + 1.2, dims.heads), "a edição alterou a altura")
+	var model := Fighter.from_dict(saved.to_dict())
+	model.look = saved.look.duplicate(true)
+	model.look.merge({"portrait_turn": -1.0, "portrait_roll": 0.36, "portrait_pitch": 1.0}, true)
+	var row := {}
+	RosterLook.write(row, model)
+	var imported := Fighter.from_dict(saved.to_dict())
+	RosterLook.apply(JSON.parse_string(JSON.stringify(row)), imported)
+	var portrait := FaceGen.features(imported.face_seed, imported.eth, 28, imported.look)
+	for key: String in ["portrait_turn", "portrait_roll", "portrait_pitch"]:
+		check(is_equal_approx(portrait[key], model.look[key]), "pose perdida na troca de elenco " + key)
 	var young := FaceGen.features(saved.face_seed, saved.eth, 20, saved.look)
 	var older := FaceGen.features(saved.face_seed, saved.eth, 65, saved.look)
 	check(older.wrinkles > young.wrinkles, "envelhecimento ausente")

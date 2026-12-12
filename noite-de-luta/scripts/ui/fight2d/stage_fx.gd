@@ -50,7 +50,7 @@ uniform float unit = 20.0;
 // pega por inteiro) e quanto brilho de suor (sobe com os rounds).
 uniform float falloff = 1.0;
 // Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
-uniform float lift = 1.08;
+uniform float lift = 1.025;
 uniform float sweat = 0.3;
 // Relevo fino da anatomia (detail_rig.png, 128 = neutro) por cima dos quadros do body.png: as
 // seis primeiras colunas do atlas, nas fileiras 24 a 1943.
@@ -82,8 +82,14 @@ void fragment() {
 		if (row < 16.0 || (row > 24.5 && row < 1943.5)) {
 			vec4 t = texture(TEXTURE, UV);
 			float m = max(t.r, max(t.g, t.b));
-			float s = smoothstep(0.8, 0.98, m) * (0.4 + 0.6 * lit);
-			COLOR.rgb += vec3(1.0, 0.96, 0.9) * s * sweat * COLOR.a;
+			// Luz difusa da lona por baixo. A reflexão especular usa o quanto
+			// ainda cabe em cada canal, inclusive em peles muito claras.
+			float luma = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
+			float bounce = smoothstep(0.03, 0.23, luma) * (1.0 - smoothstep(0.25, 0.66, luma));
+			COLOR.rgb += vec3(0.052, 0.043, 0.045) * bounce * (1.0 - 0.35 * lit);
+			float gloss = smoothstep(0.84, 0.99, m) * (0.33 + 0.67 * lit);
+			vec3 room = max(vec3(0.0), vec3(1.0) - COLOR.rgb);
+			COLOR.rgb += room * vec3(0.82, 0.87, 0.94) * gloss * sweat * COLOR.a;
 		}
 	}
 }
@@ -109,13 +115,15 @@ void fragment() {
 	vec3 b = over(textureLod(screen_tex, SCREEN_UV, 2.0).rgb, 0.78) * 0.5;
 	b += over(textureLod(screen_tex, SCREEN_UV, 3.5).rgb, 0.7) * 0.45;
 	b += over(textureLod(screen_tex, SCREEN_UV, 5.0).rgb, 0.62) * 0.4;
-	c += b * bloom;
+	// Preserva a textura no lado iluminado do corpo e no centro da lona.
+	c += b * bloom * (1.0 - 0.78 * smoothstep(0.42, 0.96, max(c.r, max(c.g, c.b))));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	// Sombras um pouco frias, luzes quentes (refletor de tungstênio sobre o ginásio escuro).
 	c = mix(c * vec3(0.93, 0.98, 1.07), c * vec3(1.05, 1.0, 0.93), smoothstep(0.12, 0.72, l));
-	c = clamp(c, 0.0, 1.0);
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.26);
-	c = c * 1.04 + 0.006;
+	float peak = max(c.r, max(c.g, c.b));
+	float excess = max(0.0, peak - 0.74);
+	c *= (peak - excess + excess / (1.0 + 1.9 * excess)) / max(peak, 0.0001);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.16) + vec3(0.008, 0.009, 0.013);
 	float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	c = mix(vec3(l2), c, 1.08);
 	vec2 d = (UV - focus) * vec2(1.2, 1.0);
