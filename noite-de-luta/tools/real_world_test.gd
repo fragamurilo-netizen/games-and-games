@@ -79,6 +79,12 @@ func _initialize() -> void:
 	var mk1: Fighter = mak[0] if not mak.is_empty() else null
 	_ok(mk1 != null and int(mk1.look.get("hs", -1)) == FaceGen.HAIR_STYLES.find("Máquina 2") and mk1.eth == NameGenerator.ethnicity_index("cau") and int(mk1.look.get("er", 0)) == 6,
 		"Makhachev com cabelo na máquina, rosto do Cáucaso e orelha de lutador")
+	var per: Array = reals.filter(func(f: Fighter) -> bool: return f.first == "Alex" and f.last == "Pereira")
+	_ok(not per.is_empty() and int((per[0] as Fighter).look.get("fs", -1)) == FaceGen.FACE_SHAPES.find("Retangular") and (per[0] as Fighter).look.has("fx"),
+		"Pereira com o rosto da ficha (formato e ajuste fino)")
+	var usm: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Usman")
+	var uf: Dictionary = FaceGen.features((usm[0] as Fighter).face_seed, (usm[0] as Fighter).eth, 39, (usm[0] as Fighter).look) if not usm.is_empty() else {}
+	_ok(not uf.is_empty() and float(uf["gray"]) == 0.0 and (uf["beard_col"] as Color).v < 0.3, "Usman sem barba branca sorteada")
 	var ade: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Adesanya")
 	_ok(not ade.is_empty() and (ade[0] as Fighter).traits == ["showman", "falastrao"] and not Bio.lines(w, ade[0]).is_empty() and String(Bio.lines(w, ade[0])[0]).contains("Lagos"),
 		"Adesanya showman, com a história de Lagos")

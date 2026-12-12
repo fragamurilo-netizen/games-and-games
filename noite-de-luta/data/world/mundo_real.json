@@ -239,7 +239,9 @@
 					"tatuagens": 0,
 					"barba": "Por fazer",
 					"musculo": 0.55,
-					"gordura": 0.12
+					"gordura": 0.12,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "movimentacao++ chutes+ velocidade+ cardio+ queda- por_cima-",
 				"tracos": [
@@ -253,7 +255,19 @@
 				],
 				"altura": 193,
 				"envergadura": 206,
-				"cidade": "La Roche-sur-Yon"
+				"cidade": "La Roche-sur-Yon",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.96
+					}
+				}
 			},
 			{
 				"nome": "Tom",
@@ -272,7 +286,9 @@
 					"tatuagens": 0,
 					"barba": "Barba de três dias",
 					"musculo": 0.5,
-					"gordura": 0.2
+					"gordura": 0.2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "velocidade++ maos+ potencia+ por_cima+ finalizacao+",
 				"tracos": [
@@ -286,7 +302,19 @@
 				],
 				"altura": 196,
 				"envergadura": 198,
-				"cidade": "Atherton"
+				"cidade": "Atherton",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Rala",
+					"expressao": "Sorriso leve",
+					"queixo": "Curto e redondo",
+					"ajuste": {
+						"fat": 1.15
+					}
+				}
 			},
 			{
 				"nome": "Alex",
@@ -305,7 +333,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
 					"barba": "Bigode",
-					"musculo": 0.6
+					"musculo": 0.6,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ chutes+ maos+ clinch+ queda- por_baixo-",
 				"tracos": [
@@ -319,7 +349,20 @@
 				],
 				"altura": 193,
 				"envergadura": 200,
-				"cidade": "São Bernardo do Campo"
+				"cidade": "São Bernardo do Campo",
+				"rosto": {
+					"formato": "Retangular",
+					"olhos": "Estreito",
+					"nariz": "Largo",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Sério",
+					"queixo": "Quadrado marcado",
+					"ajuste": {
+						"cheekbone": 1.15,
+						"jaw": 1.08
+					}
+				}
 			},
 			{
 				"nome": "Alexander",
@@ -337,7 +380,9 @@
 					"olhos": "azul",
 					"tatuagens": 0,
 					"barba": "Por fazer",
-					"gordura": 0.15
+					"gordura": 0.15,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ chutes+ movimentacao+ queda-",
 				"tracos": [
@@ -365,7 +410,9 @@
 					"olhos": "azul",
 					"tatuagens": 0,
 					"barba": "Por fazer",
-					"gordura": 0.22
+					"gordura": 0.22,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia++ maos+ forca+ cardio-",
 				"tracos": [
@@ -390,7 +437,9 @@
 					"olhos": "castanho",
 					"tatuagens": 2,
 					"barba": "Cheia",
-					"gordura": 0.22
+					"gordura": 0.22,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ forca+ potencia+ defesa-",
 				"tracos": [
@@ -419,7 +468,9 @@
 					"tatuagens": 0,
 					"barba": "Cheia aparada",
 					"gordura": 0.2,
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima+ forca+ queixo-",
 				"tracos": [
@@ -444,7 +495,9 @@
 					"pele": 6,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+ cardio+",
 				"tracos": [
@@ -470,7 +523,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ por_cima+ forca+",
 				"tracos": [
@@ -492,7 +547,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "forca+ queda+ potencia+"
 			},
@@ -512,7 +569,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia",
-					"gordura": 0.25
+					"gordura": 0.25,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ por_cima+ forca+ movimentacao-",
 				"tracos": [
@@ -534,7 +593,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ maos+ queda-",
 				"tracos": [
@@ -556,7 +617,9 @@
 					"pele": 5,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Por fazer"
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++ por_baixo+ maos-",
 				"tracos": [
@@ -582,7 +645,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
 					"barba": "Curta",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ por_cima+"
 			},
@@ -602,7 +667,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
 					"barba": "Cheia",
-					"gordura": 0.38
+					"gordura": 0.38,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ queixo+ cardio- queda- defesa-",
 				"tracos": [
@@ -614,7 +681,18 @@
 				],
 				"altura": 191,
 				"envergadura": 201,
-				"cidade": "Houston"
+				"cidade": "Houston",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Largo",
+					"boca": "Lábios grossos",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Sorriso leve",
+					"ajuste": {
+						"fat": 1.3
+					}
+				}
 			},
 			{
 				"nome": "Mario",
@@ -630,7 +708,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ maos+"
 			},
@@ -650,7 +730,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima++ finalizacao+ maos-",
 				"tracos": [
@@ -678,7 +760,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ por_cima+",
 				"tracos": [
@@ -702,7 +786,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ cardio+ queixo+",
 				"tracos": [
@@ -726,7 +812,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ maos+ queda- def_queda-",
 				"tracos": [
@@ -751,7 +839,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
 					"barba": "Cheia",
-					"gordura": 0.45
+					"gordura": 0.45,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ queixo+ cardio- queda-",
 				"tracos": [
@@ -779,7 +869,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
 					"barba": "Cavanhaque",
-					"gordura": 0.35
+					"gordura": 0.35,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ forca+ cardio-",
 				"tracos": [
@@ -804,7 +896,9 @@
 					"olhos": "castanho",
 					"tatuagens": 1,
 					"barba": "Cheia",
-					"gordura": 0.3
+					"gordura": 0.3,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ cardio+",
 				"tracos": [
@@ -828,7 +922,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ por_cima+",
 				"tracos": [
@@ -854,7 +950,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ maos+ velocidade+",
 				"tracos": [
@@ -867,7 +965,19 @@
 				],
 				"altura": 193,
 				"envergadura": 196,
-				"cidade": "Auckland"
+				"cidade": "Auckland",
+				"rosto": {
+					"formato": "Retangular",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Quadrado marcado",
+					"ajuste": {
+						"cheekbone": 1.1
+					}
+				}
 			},
 			{
 				"nome": "Magomed",
@@ -884,7 +994,9 @@
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ def_queda++ maos+ chutes+ defesa+",
 				"tracos": [
@@ -897,7 +1009,16 @@
 				],
 				"altura": 191,
 				"envergadura": 191,
-				"cidade": "Makhachkala"
+				"cidade": "Makhachkala",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Pequenos",
+					"nariz": "Batatudo",
+					"boca": "Comum",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Jiří",
@@ -916,7 +1037,8 @@
 					"olhos": "azul",
 					"tatuagens": 2,
 					"barba": "Bigode e cavanhaque",
-					"cor_cabelo": "Castanho-claro"
+					"cor_cabelo": "Castanho-claro",
+					"grisalho": 0.0
 				},
 				"perfil": "potencia+ chutes+ coracao++ defesa- movimentacao+",
 				"tracos": [
@@ -929,7 +1051,19 @@
 				],
 				"altura": 191,
 				"envergadura": 203,
-				"cidade": "Hostěradice"
+				"cidade": "Hostěradice",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Fundo",
+					"nariz": "Comprido",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Pensativo",
+					"queixo": "Partido",
+					"ajuste": {
+						"fw": 0.95
+					}
+				}
 			},
 			{
 				"nome": "Khalil",
@@ -947,7 +1081,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes++ potencia+ queda- def_queda-",
 				"tracos": [
@@ -973,7 +1109,9 @@
 					"pele": 6,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ movimentacao+"
 			},
@@ -992,7 +1130,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ maos+ potencia+",
 				"tracos": [
@@ -1018,7 +1158,9 @@
 					"olhos": "castanho",
 					"tatuagens": 2,
 					"barba": "Cheia",
-					"musculo": 0.95
+					"musculo": 0.95,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "forca++ potencia+ maos+ cardio-",
 				"tracos": [
@@ -1028,7 +1170,19 @@
 				"bio": [
 					"O Borrachinha de Belo Horizonte ficou famoso pelos músculos e pelas provocações nas redes."
 				],
-				"cidade": "Belo Horizonte"
+				"cidade": "Belo Horizonte",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Bravo",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				}
 			},
 			{
 				"nome": "Jamahal",
@@ -1045,14 +1199,24 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ potencia+ queda-",
 				"tracos": [
 					"falastrao",
 					"showman"
 				],
-				"canhoto": true
+				"canhoto": true,
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Confiante"
+				}
 			},
 			{
 				"nome": "Azamat",
@@ -1069,7 +1233,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+ forca+",
 				"tracos": [
@@ -1092,7 +1258,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ maos+ queixo+ velocidade-",
 				"tracos": [
@@ -1118,7 +1286,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ maos+",
 				"tracos": [
@@ -1141,7 +1311,9 @@
 					"pele": 2,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+"
 			},
@@ -1159,7 +1331,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Bigode e cavanhaque"
+					"barba": "Bigode e cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+ defesa- queixo-",
 				"tracos": [
@@ -1182,7 +1356,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ forca+ cardio-"
 			},
@@ -1201,7 +1377,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ finalizacao+ queda+",
 				"tracos": [
@@ -1225,7 +1403,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ maos+",
 				"tracos": [
@@ -1249,7 +1429,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ por_cima+",
 				"tracos": [
@@ -1272,7 +1454,10 @@
 					"cabelo": "Curto",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "potencia+ maos+",
 				"tracos": [
@@ -1296,7 +1481,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ maos+"
 			},
@@ -1316,7 +1503,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ forca+ cardio-"
 			},
@@ -1336,7 +1525,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ chutes+"
 			},
@@ -1356,7 +1547,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "forca+ potencia+ cardio-",
 				"tracos": [
@@ -1378,11 +1571,13 @@
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
-					"cabelo": "Curto",
+					"cabelo": "Máquina 2",
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 2,
-					"barba": "Por fazer"
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ defesa++ cardio+ movimentacao+ potencia-",
 				"tracos": [
@@ -1395,7 +1590,18 @@
 				],
 				"altura": 185,
 				"envergadura": 193,
-				"cidade": "Anaheim"
+				"cidade": "Anaheim",
+				"rosto": {
+					"formato": "Oval estreito",
+					"olhos": "Pequenos",
+					"nariz": "Quebrado",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Rala",
+					"expressao": "Desconfiado",
+					"ajuste": {
+						"fw": 0.96
+					}
+				}
 			},
 			{
 				"nome": "Khamzat",
@@ -1414,7 +1620,9 @@
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
 					"musculo": 0.85,
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima++ forca++ finalizacao+ cardio-",
 				"tracos": [
@@ -1427,7 +1635,19 @@
 				],
 				"altura": 188,
 				"envergadura": 191,
-				"cidade": "Gerzel-Aul"
+				"cidade": "Gerzel-Aul",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Grego",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Proeminente",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				}
 			},
 			{
 				"nome": "Dricus",
@@ -1445,7 +1665,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "cardio++ coracao+ forca+ defesa-",
 				"tracos": [
@@ -1457,7 +1679,19 @@
 				],
 				"altura": 185,
 				"envergadura": 193,
-				"cidade": "Pretória"
+				"cidade": "Pretória",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.06
+					}
+				}
 			},
 			{
 				"nome": "Nassourdine",
@@ -1475,7 +1709,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ movimentacao+ def_queda+",
 				"tracos": [
@@ -1499,7 +1735,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao++ por_baixo+",
 				"tracos": [
@@ -1523,7 +1761,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "def_queda+ finalizacao+ qi+",
 				"tracos": [
@@ -1549,7 +1789,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ forca+",
 				"tracos": [
@@ -1572,7 +1814,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ forca+ por_baixo+"
 			},
@@ -1591,7 +1835,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio++ queda+ finalizacao+",
 				"tracos": [
@@ -1614,7 +1860,9 @@
 					"pele": 4,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "movimentacao+ velocidade+ maos+ def_queda+",
 				"tracos": [
@@ -1638,12 +1886,14 @@
 				"cultura": "ng",
 				"visual": {
 					"cabelo": "Tranças nagô",
-					"pele": 7,
+					"pele": 6,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
 					"barba": "Rala",
 					"musculo": 0.35,
-					"gordura": 0.06
+					"gordura": 0.06,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "movimentacao++ maos+ chutes+ defesa+ queda- por_baixo-",
 				"tracos": [
@@ -1656,7 +1906,20 @@
 				],
 				"altura": 193,
 				"envergadura": 203,
-				"cidade": "Lagos"
+				"cidade": "Lagos",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Narinas largas",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.94,
+						"fat": 0.8
+					}
+				}
 			},
 			{
 				"nome": "Christian Leroy",
@@ -1672,7 +1935,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ velocidade+"
 			},
@@ -1691,7 +1956,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+ queixo+"
 			},
@@ -1710,7 +1977,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia do Cáucaso sem bigode"
+					"barba": "Cheia do Cáucaso sem bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+"
 			},
@@ -1729,7 +1998,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ potencia+ forca+"
 			},
@@ -1747,7 +2018,10 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
 				},
 				"perfil": "queda++ por_cima+ finalizacao+ defesa-",
 				"tracos": [
@@ -1773,7 +2047,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes++ potencia+ velocidade+",
 				"tracos": [
@@ -1800,7 +2076,9 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao++ queda+ por_cima+ maos-",
 				"tracos": [
@@ -1827,7 +2105,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ por_cima+"
 			},
@@ -1847,7 +2127,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "coracao++ queixo+ cardio+",
 				"tracos": [
@@ -1871,7 +2153,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Por fazer"
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ maos+"
 			},
@@ -1891,7 +2175,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "velocidade++ chutes+ potencia+",
 				"tracos": [
@@ -1918,7 +2204,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ queixo+ cardio-",
 				"canhoto": true
@@ -1941,7 +2229,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima++ finalizacao++ def_queda+ cardio+ maos+",
 				"tracos": [
@@ -1955,7 +2245,19 @@
 				"altura": 178,
 				"envergadura": 179,
 				"canhoto": true,
-				"cidade": "Makhachkala"
+				"cidade": "Makhachkala",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábio de cima fino",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.05
+					}
+				}
 			},
 			{
 				"nome": "Carlos",
@@ -1973,7 +2275,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ chutes+ maos+ queda-",
 				"tracos": [
@@ -2000,7 +2304,9 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "movimentacao+ chutes+ velocidade+",
 				"tracos": [
@@ -2010,7 +2316,16 @@
 				"bio": [
 					"O Futuro de Dublin, invicto por anos, disputou o cinturão contra Makhachev em agosto de 2026."
 				],
-				"altura": 191
+				"altura": 191,
+				"rosto": {
+					"formato": "Estreito",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Comum",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo"
+				}
 			},
 			{
 				"nome": "Michael",
@@ -2026,7 +2341,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+ velocidade+",
 				"tracos": [
@@ -2049,7 +2366,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos++ potencia+ cardio+",
 				"tracos": [
@@ -2059,7 +2378,15 @@
 				"bio": [
 					"Australiano de Perth de família italiana, tirou o cinturão de Belal Muhammad em 2025 e o perdeu para Makhachev."
 				],
-				"cidade": "Perth"
+				"cidade": "Perth",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Gabriel",
@@ -2076,7 +2403,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ potencia+"
 			},
@@ -2094,7 +2423,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ por_cima+ finalizacao+ def_queda+",
 				"tracos": [
@@ -2117,7 +2448,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio++ queda+ defesa+ potencia-",
 				"tracos": [
@@ -2127,7 +2460,15 @@
 				"bio": [
 					"Filho de palestinos criado em Chicago, foi campeão dos meio-médios de 2024 a 2025."
 				],
-				"cidade": "Chicago"
+				"cidade": "Chicago",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Leon",
@@ -2144,7 +2485,9 @@
 					"pele": 7,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ maos+ def_queda+ defesa+",
 				"tracos": [
@@ -2156,7 +2499,15 @@
 					"Nocauteou Kamaru Usman com um chute alto no último minuto em 2022."
 				],
 				"canhoto": true,
-				"cidade": "Kingston"
+				"cidade": "Kingston",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Caído",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Kamaru",
@@ -2174,7 +2525,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ cardio+ maos+",
 				"tracos": [
@@ -2184,7 +2537,19 @@
 				"bio": [
 					"O Pesadelo Nigeriano chegou aos Estados Unidos aos 8 anos e foi campeão dos meio-médios de 2019 a 2022."
 				],
-				"cidade": "Auchi"
+				"cidade": "Auchi",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios grossos",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				}
 			},
 			{
 				"nome": "Joaquin",
@@ -2202,7 +2567,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ chutes+",
 				"tracos": [
@@ -2224,7 +2591,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Por fazer"
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ por_cima+ cardio+",
 				"tracos": [
@@ -2250,7 +2619,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ maos+"
 			},
@@ -2269,7 +2640,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao+ maos+"
 			},
@@ -2288,7 +2661,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 3,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ queixo+",
 				"canhoto": true
@@ -2308,7 +2683,9 @@
 					"pele": 7,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio++ queixo+",
 				"tracos": [
@@ -2332,7 +2709,9 @@
 					"pele": 2,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++ potencia+ chutes+ cardio+",
 				"tracos": [
@@ -2344,7 +2723,15 @@
 				],
 				"altura": 185,
 				"envergadura": 196,
-				"cidade": "Shymkent"
+				"cidade": "Shymkent",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Puxado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Gilbert",
@@ -2362,7 +2749,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ potencia+ por_cima+",
 				"tracos": [
@@ -2388,7 +2777,9 @@
 					"olhos": "azul",
 					"tatuagens": 0,
 					"barba": "Por fazer",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "cardio++ queda+ por_cima+ potencia-",
 				"tracos": [
@@ -2398,7 +2789,15 @@
 				"bio": [
 					"Lutou wrestling na Oregon State e virou o vilão das entrevistas do UFC, duas vezes interino."
 				],
-				"cidade": "Clovis"
+				"cidade": "Clovis",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Desconfiado"
+				}
 			},
 			{
 				"nome": "Stephen",
@@ -2415,7 +2814,10 @@
 					"cabelo": "Curto",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
 				},
 				"perfil": "chutes++ movimentacao++ defesa+ queda-",
 				"tracos": [
@@ -2427,7 +2829,15 @@
 				],
 				"altura": 183,
 				"envergadura": 191,
-				"cidade": "Simpsonville"
+				"cidade": "Simpsonville",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Boca larga",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto"
+				}
 			},
 			{
 				"nome": "Geoff",
@@ -2445,7 +2855,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ potencia+"
 			},
@@ -2465,7 +2877,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ coracao++ finalizacao+",
 				"tracos": [
@@ -2489,7 +2903,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ velocidade+ qi-",
 				"tracos": [
@@ -2515,7 +2931,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Barba de três dias",
-					"nariz": true
+					"nariz": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia++ chutes+ queixo+ coracao++ defesa-",
 				"tracos": [
@@ -2528,7 +2946,19 @@
 				],
 				"altura": 180,
 				"envergadura": 178,
-				"cidade": "Safford"
+				"cidade": "Safford",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "De boxeador",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Sério",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.1
+					}
+				}
 			},
 			{
 				"nome": "Ilia",
@@ -2546,7 +2976,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos++ potencia++ finalizacao+ qi+",
 				"tracos": [
@@ -2559,7 +2991,16 @@
 				],
 				"altura": 170,
 				"envergadura": 175,
-				"cidade": "Halle"
+				"cidade": "Halle",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Grossa arqueada",
+					"expressao": "Confiante",
+					"queixo": "Partido"
+				}
 			},
 			{
 				"nome": "Arman",
@@ -2576,14 +3017,24 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ por_cima+ maos+ cardio+",
 				"tracos": [
 					"obcecado",
 					"falastrao"
 				],
-				"cidade": "Akhalkalaki"
+				"cidade": "Akhalkalaki",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Aquilino",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Confiante"
+				}
 			},
 			{
 				"nome": "Charles",
@@ -2601,7 +3052,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 3,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++ por_baixo++ coracao+ defesa-",
 				"tracos": [
@@ -2614,7 +3067,19 @@
 				],
 				"altura": 178,
 				"envergadura": 188,
-				"cidade": "Guarujá"
+				"cidade": "Guarujá",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Caído",
+					"nariz": "Comprido",
+					"boca": "Boca larga",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso leve",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.95
+					}
+				}
 			},
 			{
 				"nome": "Max",
@@ -2631,7 +3096,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos++ cardio++ queixo++ movimentacao+",
 				"tracos": [
@@ -2644,7 +3111,18 @@
 				],
 				"altura": 180,
 				"envergadura": 175,
-				"cidade": "Waianae"
+				"cidade": "Waianae",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.1
+					}
+				}
 			},
 			{
 				"nome": "Paddy",
@@ -2664,7 +3142,8 @@
 					"tatuagens": 3,
 					"barba": "Barba de três dias",
 					"cor_cabelo": "Loiro",
-					"gordura": 0.14
+					"gordura": 0.14,
+					"grisalho": 0.0
 				},
 				"perfil": "finalizacao+ por_baixo+ defesa-",
 				"tracos": [
@@ -2674,7 +3153,18 @@
 				"bio": [
 					"O Baddy de Liverpool, torcedor do Liverpool, fala sobre saúde mental nos microfones do UFC."
 				],
-				"cidade": "Liverpool"
+				"cidade": "Liverpool",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Arrebitado",
+					"boca": "Boca larga",
+					"sobrancelha": "Rala",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.15
+					}
+				}
 			},
 			{
 				"nome": "Benoît",
@@ -2691,7 +3181,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "cardio+ queda+ coracao+",
 				"tracos": [
@@ -2717,7 +3209,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ chutes+",
 				"tracos": [
@@ -2739,7 +3233,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ potencia+"
 			},
@@ -2757,7 +3253,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ velocidade+"
 			},
@@ -2776,7 +3274,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes++ potencia+",
 				"tracos": [
@@ -2799,7 +3299,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao+ maos+",
 				"tracos": [
@@ -2823,7 +3325,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Barba de três dias"
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda++ cardio+ por_cima+"
 			},
@@ -2843,7 +3347,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "coracao++ chutes+ queixo+",
 				"tracos": [
@@ -2865,7 +3371,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "velocidade+ chutes+"
 			},
@@ -2884,7 +3392,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ queda+",
 				"tracos": [
@@ -2909,7 +3419,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ potencia+ forca+ defesa-",
 				"tracos": [
@@ -2919,7 +3431,19 @@
 				"bio": [
 					"Três vezes campeão do Bellator, chegou ao UFC aos 34 anos e só entra em guerra."
 				],
-				"cidade": "High Ridge"
+				"cidade": "High Ridge",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve",
+					"queixo": "Partido",
+					"ajuste": {
+						"jaw": 1.06
+					}
+				}
 			},
 			{
 				"nome": "Grant",
@@ -2937,7 +3461,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda++ por_cima+ finalizacao+"
 			},
@@ -2957,7 +3483,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+",
 				"altura": 191,
@@ -2979,7 +3507,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ potencia+"
 			},
@@ -2999,7 +3529,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+",
 				"tracos": [
@@ -3024,7 +3556,8 @@
 					"olhos": "azul",
 					"tatuagens": 1,
 					"barba": "Cheia",
-					"cor_cabelo": "Ruivo"
+					"cor_cabelo": "Ruivo",
+					"grisalho": 0.0
 				},
 				"perfil": "coracao+ maos+"
 			}
@@ -3046,7 +3579,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "qi++ cardio++ maos+ movimentacao+ def_queda+",
 				"tracos": [
@@ -3059,7 +3594,19 @@
 				],
 				"altura": 168,
 				"envergadura": 182,
-				"cidade": "Windang"
+				"cidade": "Windang",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Pequenos",
+					"nariz": "Batatudo",
+					"boca": "Boca larga",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve",
+					"queixo": "Largo",
+					"ajuste": {
+						"fw": 1.04
+					}
+				}
 			},
 			{
 				"nome": "Movsar",
@@ -3076,14 +3623,24 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima+ cardio+ def_queda+",
 				"tracos": [
 					"disciplinado",
 					"frio"
 				],
-				"cidade": "Nazran"
+				"cidade": "Nazran",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Fundo",
+					"nariz": "Aquilino",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Diego",
@@ -3099,7 +3656,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ potencia+ coracao+",
 				"tracos": [
@@ -3109,7 +3668,15 @@
 				"bio": [
 					"Brasileiro de Manaus que fez a carreira no México, entrou no UFC com duas semanas de aviso contra Movsar Evloev."
 				],
-				"cidade": "Manaus"
+				"cidade": "Manaus",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Caído",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Lerone",
@@ -3126,7 +3693,9 @@
 					"pele": 7,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "defesa+ maos+",
 				"tracos": [
@@ -3153,7 +3722,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ por_cima+ finalizacao+ potencia-",
 				"tracos": [
@@ -3162,7 +3733,15 @@
 				],
 				"bio": [
 					"O Funk Master de Long Island foi campeão dos galos de 2021 a 2023 e subiu aos penas."
-				]
+				],
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Confiante"
+				}
 			},
 			{
 				"nome": "Jean",
@@ -3180,7 +3759,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ coracao+",
 				"tracos": [
@@ -3203,7 +3784,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes++ velocidade+ qi-",
 				"tracos": [
@@ -3226,7 +3809,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ def_queda+",
 				"canhoto": true
@@ -3246,7 +3831,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ chutes+"
 			},
@@ -3264,7 +3851,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+"
 			},
@@ -3283,7 +3872,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -3302,7 +3893,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++ por_baixo+ queixo+",
 				"tracos": [
@@ -3324,7 +3917,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ potencia+"
 			},
@@ -3342,7 +3937,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+"
 			},
@@ -3360,7 +3957,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -3378,7 +3977,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+ finalizacao+",
 				"tracos": [
@@ -3405,7 +4006,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia++ queixo+"
 			},
@@ -3425,7 +4028,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes++ velocidade+"
 			},
@@ -3445,7 +4050,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ coracao+"
 			},
@@ -3465,7 +4072,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ queixo+ coracao+"
 			},
@@ -3485,7 +4094,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "por_cima+ finalizacao+ queda+",
 				"tracos": [
@@ -3509,7 +4120,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+"
 			}
@@ -3530,7 +4143,9 @@
 					"pele": 2,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Por fazer"
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos++ defesa+ cardio+ qi+",
 				"tracos": [
@@ -3543,7 +4158,16 @@
 				],
 				"altura": 170,
 				"envergadura": 170,
-				"cidade": "Dudinka"
+				"cidade": "Dudinka",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Puxado",
+					"nariz": "Achatado",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Merab",
@@ -3562,7 +4186,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ cardio++ por_cima+ potencia-",
 				"tracos": [
@@ -3573,7 +4199,18 @@
 					"Imigrou da Geórgia para Nova York e treinou na Serra-Longo, onde virou a máquina de quedas do UFC.",
 					"Campeão dos galos de 2024 a 2025, com quatro defesas antes de perder para Petr Yan."
 				],
-				"cidade": "Tbilisi"
+				"cidade": "Tbilisi",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Caído",
+					"nariz": "Aquilino",
+					"boca": "Boca larga",
+					"sobrancelha": "Grossa",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"nose_len": 1.08
+					}
+				}
 			},
 			{
 				"nome": "Sean",
@@ -3591,7 +4228,8 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 3,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0
 				},
 				"perfil": "maos++ velocidade+ movimentacao+ queda-",
 				"tracos": [
@@ -3603,7 +4241,20 @@
 				],
 				"altura": 180,
 				"envergadura": 183,
-				"cidade": "Helena"
+				"cidade": "Helena",
+				"rosto": {
+					"formato": "Estreito",
+					"olhos": "Grande",
+					"nariz": "Comprido",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.93,
+						"fat": 0.8
+					}
+				}
 			},
 			{
 				"nome": "Song",
@@ -3620,7 +4271,10 @@
 					"cabelo": "Curto",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "maos+ potencia+",
 				"tracos": [
@@ -3644,7 +4298,9 @@
 					"olhos": "castanho",
 					"tatuagens": 0,
 					"barba": "Cheia do Cáucaso sem bigode",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ chutes+ por_cima+ cardio+",
 				"tracos": [
@@ -3668,7 +4324,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio+ finalizacao+"
 			},
@@ -3688,7 +4346,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "movimentacao+ chutes+ velocidade+",
 				"tracos": [
@@ -3711,7 +4371,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ defesa+"
 			},
@@ -3729,7 +4391,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+"
 			},
@@ -3748,7 +4412,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cavanhaque"
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ finalizacao+ forca+",
 				"tracos": [
@@ -3758,7 +4424,16 @@
 				"bio": [
 					"O Deus da Guerra, de Soure, na Ilha de Marajó, foi duas vezes campeão dos moscas e subiu aos galos."
 				],
-				"cidade": "Soure"
+				"cidade": "Soure",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Bravo",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Marlon",
@@ -3775,7 +4450,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queixo++ chutes+",
 				"tracos": [
@@ -3796,7 +4473,10 @@
 					"cabelo": "Coque",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
 				},
 				"perfil": "velocidade+ maos+"
 			},
@@ -3814,7 +4494,10 @@
 					"cabelo": "Curto",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "queda+ finalizacao+"
 			},
@@ -3832,7 +4515,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ queda+"
 			},
@@ -3850,7 +4535,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ finalizacao+"
 			},
@@ -3868,7 +4555,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -3888,7 +4577,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ queixo+"
 			},
@@ -3908,7 +4599,9 @@
 					"pele": 6,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "velocidade+ queda+"
 			},
@@ -3928,7 +4621,9 @@
 					"pele": 9,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia aparada"
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ potencia+"
 			},
@@ -3948,7 +4643,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+",
 				"tracos": [
@@ -3972,7 +4669,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			}
@@ -3992,7 +4691,10 @@
 					"cabelo": "Curto",
 					"pele": 3,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "maos++ velocidade+ cardio+ coracao+",
 				"tracos": [
@@ -4002,7 +4704,15 @@
 				"bio": [
 					"Nasceu em Mianmar, viveu em campo de refugiados e chegou aos Estados Unidos ainda criança.",
 					"Ganhou o cinturão dos moscas aos 24 anos em 2025 e o defendeu contra Tatsuro Taira e Alexandre Pantoja."
-				]
+				],
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Puxado",
+					"nariz": "Achatado",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Manel",
@@ -4019,7 +4729,9 @@
 					"pele": 7,
 					"olhos": "castanho-escuro",
 					"tatuagens": 2,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "velocidade++ potencia+",
 				"tracos": [
@@ -4046,7 +4758,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++ coracao++ queda+",
 				"tracos": [
@@ -4056,7 +4770,16 @@
 				"bio": [
 					"O Cannibal do Rio de Janeiro venceu Brandon Moreno três vezes e defendeu o cinturão dos moscas quatro vezes."
 				],
-				"cidade": "Rio de Janeiro"
+				"cidade": "Rio de Janeiro",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "De boxeador",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Brandon",
@@ -4074,7 +4797,9 @@
 					"pele": 2,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Bigode"
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ velocidade+ defesa-",
 				"tracos": [
@@ -4095,7 +4820,10 @@
 					"cabelo": "Curto",
 					"pele": 2,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "finalizacao+ queda+ por_cima+",
 				"tracos": [
@@ -4117,7 +4845,9 @@
 					"pele": 6,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ velocidade+"
 			},
@@ -4134,7 +4864,10 @@
 					"cabelo": "Curto",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "velocidade++ movimentacao+ potencia+",
 				"tracos": [
@@ -4157,7 +4890,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ queda+"
 			},
@@ -4176,7 +4911,9 @@
 					"pele": 2,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ cardio+"
 			},
@@ -4196,7 +4933,9 @@
 					"pele": 3,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Rala"
+					"barba": "Rala",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "coracao++ cardio+ finalizacao+",
 				"tracos": [
@@ -4206,7 +4945,18 @@
 				"bio": [
 					"O Assassino Bebê de Tijuana foi dispensado do UFC em 2018 e voltou para ser o primeiro campeão mexicano nascido no México."
 				],
-				"cidade": "Tijuana"
+				"cidade": "Tijuana",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.1
+					}
+				}
 			},
 			{
 				"nome": "Ramazan",
@@ -4222,7 +4972,9 @@
 					"pele": 2,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -4240,7 +4992,10 @@
 					"cabelo": "Curto",
 					"pele": 2,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "chutes+ potencia+"
 			},
@@ -4258,7 +5013,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+"
 			},
@@ -4276,7 +5033,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -4294,7 +5053,9 @@
 					"pele": 4,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ queda+"
 			},
@@ -4311,7 +5072,10 @@
 					"cabelo": "Curto",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
 				},
 				"perfil": "queda+ por_cima+"
 			},
@@ -4331,7 +5095,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 3,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ maos+",
 				"tracos": [
@@ -4355,7 +5121,9 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ cardio+"
 			},
@@ -4375,7 +5143,9 @@
 					"pele": 3,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ maos+"
 			},
@@ -4395,7 +5165,9 @@
 					"pele": 5,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ queda+"
 			},
@@ -4415,7 +5187,9 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 2,
-					"barba": "Cheia"
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "cardio+ queda+",
 				"tracos": [
@@ -4439,7 +5213,9 @@
 					"pele": 8,
 					"olhos": "castanho-escuro",
 					"tatuagens": 1,
-					"barba": "Curta"
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			}
@@ -4459,7 +5235,8 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Castanho",
+					"grisalho": 0.0
 				},
 				"perfil": "finalizacao++ por_baixo++ maos- def_queda-",
 				"tracos": [
@@ -4470,7 +5247,15 @@
 					"Filha de Wellington Megaton Dias, cresceu entre os Estados Unidos e o Brasil e foi campeã mundial de jiu-jítsu.",
 					"Campeã dos palhas desde outubro de 2025, defendeu o cinturão contra Gillian Robertson em 2026."
 				],
-				"cidade": "Phoenix"
+				"cidade": "Phoenix",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Fino",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Weili",
@@ -4486,7 +5271,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "forca++ potencia+ queda+ cardio+",
 				"tracos": [
@@ -4497,7 +5284,15 @@
 					"De Handan, foi recepcionista e salva-vidas antes do MMA e virou a primeira campeã chinesa do UFC.",
 					"Duas vezes campeã dos palhas, subiu ao peso-mosca em 2025."
 				],
-				"cidade": "Handan"
+				"cidade": "Handan",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Puxado",
+					"nariz": "Pequeno",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante"
+				}
 			},
 			{
 				"nome": "Virna",
@@ -4513,7 +5308,9 @@
 					"cabelo": "Coque",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+ queda+ por_cima+"
 			},
@@ -4530,7 +5327,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda++ por_cima+ forca+",
 				"tracos": [
@@ -4551,7 +5350,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -4569,7 +5370,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao+ queda+"
 			},
@@ -4587,7 +5390,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ cardio+"
 			},
@@ -4604,7 +5409,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 6,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+"
 			},
@@ -4621,7 +5428,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio+ queda+",
 				"tracos": [
@@ -4642,7 +5451,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+"
 			},
@@ -4660,7 +5471,9 @@
 					"cabelo": "Raspado",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 2
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "forca++ potencia+ queixo+",
 				"tracos": [
@@ -4670,7 +5483,15 @@
 				"bio": [
 					"A Bate-Estaca de Umuarama apagou Rose Namajunas com um bate-estaca e foi campeã dos palhas em 2019."
 				],
-				"cidade": "Umuarama"
+				"cidade": "Umuarama",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso aberto"
+				}
 			},
 			{
 				"nome": "Tabatha",
@@ -4686,7 +5507,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 2,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao+ queda+"
 			},
@@ -4704,7 +5527,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 5,
 					"olhos": "castanho-escuro",
-					"tatuagens": 2
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ finalizacao+"
 			},
@@ -4721,7 +5546,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ finalizacao+",
 				"tracos": [
@@ -4743,7 +5570,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 8,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "cardio+ clinch+"
 			},
@@ -4760,7 +5589,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -4779,7 +5610,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ clinch+"
 			},
@@ -4798,7 +5631,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -4818,7 +5653,8 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
 				},
 				"perfil": "maos+ coracao+"
 			},
@@ -4837,7 +5673,9 @@
 					"cabelo": "Coque",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ por_cima+"
 			},
@@ -4856,7 +5694,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			}
@@ -4875,7 +5715,9 @@
 					"cabelo": "Coque",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+ maos+ movimentacao+ def_queda+",
 				"tracos": [
@@ -4886,7 +5728,15 @@
 					"Mineira de Belo Horizonte, faixa-preta de caratê, chegou ao UFC em 2022 e não parou de vencer.",
 					"Ganhou o cinturão vago dos moscas em outubro de 2026, contra Wang Cong."
 				],
-				"cidade": "Belo Horizonte"
+				"cidade": "Belo Horizonte",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Valentina",
@@ -4903,7 +5753,8 @@
 					"pele": 1,
 					"olhos": "castanho",
 					"tatuagens": 1,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
 				},
 				"perfil": "chutes++ clinch+ defesa++ qi++ queda+",
 				"tracos": [
@@ -4914,7 +5765,15 @@
 					"A Bullet nasceu no Quirguistão, foi multicampeã de muay thai e treina no Peru desde jovem.",
 					"Dona do cinturão dos moscas por quase toda a década, deixou-o vago por lesão em 2026."
 				],
-				"cidade": "Bishkek"
+				"cidade": "Bishkek",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina e reta",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Alexa",
@@ -4930,7 +5789,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 2,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ finalizacao+",
 				"tracos": [
@@ -4940,7 +5801,15 @@
 				"bio": [
 					"De Guadalajara, finalizou Valentina Shevchenko em 2023 e virou a primeira campeã mexicana do UFC."
 				],
-				"cidade": "Guadalajara"
+				"cidade": "Guadalajara",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado grande",
+					"nariz": "Fino",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve"
+				}
 			},
 			{
 				"nome": "Manon",
@@ -4956,7 +5825,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+ cardio+"
 			},
@@ -4974,7 +5845,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ finalizacao+"
 			},
@@ -4992,7 +5865,9 @@
 					"cabelo": "Raspado",
 					"pele": 0,
 					"olhos": "azul",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "movimentacao+ chutes+ qi+",
 				"tracos": [
@@ -5002,7 +5877,15 @@
 				"bio": [
 					"Thug Rose, de família lituana em Milwaukee, foi duas vezes campeã dos palhas e raspa o cabelo antes das lutas."
 				],
-				"cidade": "Milwaukee"
+				"cidade": "Milwaukee",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Pequeno",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina",
+					"expressao": "Sério"
+				}
 			},
 			{
 				"nome": "Maycee",
@@ -5018,7 +5901,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "potencia+ forca+"
 			},
@@ -5035,7 +5920,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 0,
 					"olhos": "azul",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ cardio+"
 			},
@@ -5053,7 +5940,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ potencia+"
 			},
@@ -5070,7 +5959,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+"
 			},
@@ -5087,7 +5978,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+ por_cima+"
 			},
@@ -5105,7 +5998,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+"
 			},
@@ -5124,7 +6019,8 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
 				},
 				"perfil": "por_cima+"
 			},
@@ -5141,7 +6037,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+"
 			},
@@ -5158,7 +6056,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -5175,7 +6075,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -5194,7 +6096,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -5213,7 +6117,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "chutes+"
 			},
@@ -5232,7 +6138,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 2,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "finalizacao+ cardio+"
 			},
@@ -5252,7 +6160,8 @@
 					"pele": 0,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
 				},
 				"perfil": "chutes+ movimentacao+"
 			}
@@ -5274,7 +6183,8 @@
 					"olhos": "azul",
 					"tatuagens": 1,
 					"cor_cabelo": "Loiro",
-					"orelha": true
+					"orelha": true,
+					"grisalho": 0.0
 				},
 				"perfil": "queda++ forca++ por_cima++ finalizacao+ maos-",
 				"tracos": [
@@ -5285,7 +6195,16 @@
 					"Primeira campeã olímpica de judô dos Estados Unidos, em 2012 e 2016, venceu a temporada do PFL duas vezes.",
 					"Tirou o cinturão de Julianna Peña em 2025 e venceu Amanda Nunes em novembro de 2026."
 				],
-				"cidade": "Middletown"
+				"cidade": "Middletown",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Arrebitado",
+					"boca": "Comum",
+					"sobrancelha": "Rala",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Amanda",
@@ -5302,7 +6221,9 @@
 					"cabelo": "Raspado",
 					"pele": 5,
 					"olhos": "castanho-escuro",
-					"tatuagens": 2
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia++ maos+ finalizacao+ forca+",
 				"tracos": [
@@ -5313,7 +6234,16 @@
 					"A Leoa de Pojuca, na Bahia, foi campeã de duas categorias ao mesmo tempo e é a maior lutadora da história.",
 					"Aposentou-se em 2023 e voltou em 2026 para desafiar Kayla Harrison."
 				],
-				"cidade": "Pojuca"
+				"cidade": "Pojuca",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante",
+					"queixo": "Largo"
+				}
 			},
 			{
 				"nome": "Julianna",
@@ -5329,13 +6259,23 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 2,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "coracao+ por_cima+ queixo+",
 				"tracos": [
 					"falastrao",
 					"guerreiro"
-				]
+				],
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Confiante"
+				}
 			},
 			{
 				"nome": "Raquel",
@@ -5351,7 +6291,9 @@
 					"cabelo": "Raspado",
 					"pele": 1,
 					"olhos": "castanho",
-					"tatuagens": 2
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ cardio+"
 			},
@@ -5368,7 +6310,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 8,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -5385,7 +6329,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ movimentacao+"
 			},
@@ -5402,7 +6348,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 2,
 					"olhos": "castanho",
-					"tatuagens": 2
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ cardio+",
 				"tracos": [
@@ -5424,7 +6372,8 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 1,
-					"cor_cabelo": "Loiro"
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
 				},
 				"perfil": "maos+"
 			},
@@ -5441,7 +6390,9 @@
 					"cabelo": "Tranças nagô",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+"
 			},
@@ -5458,7 +6409,9 @@
 					"cabelo": "Raspado",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "forca+"
 			},
@@ -5475,7 +6428,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+"
 			},
@@ -5492,7 +6447,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "coracao+"
 			},
@@ -5509,7 +6466,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao++"
 			},
@@ -5526,7 +6485,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "queda+"
 			},
@@ -5543,7 +6504,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "chutes+"
 			},
@@ -5562,7 +6525,8 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"cor_cabelo": "Loiro-escuro"
+					"cor_cabelo": "Loiro-escuro",
+					"grisalho": 0.0
 				},
 				"perfil": "queda+ coracao+",
 				"tracos": [
@@ -5583,7 +6547,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 1,
 					"olhos": "azul",
-					"tatuagens": 0
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+"
 			},
@@ -5602,7 +6568,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "finalizacao+"
 			},
@@ -5621,7 +6589,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 3,
 					"olhos": "castanho",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ potencia+"
 			},
@@ -5640,7 +6610,9 @@
 					"cabelo": "Rabo de cavalo",
 					"pele": 4,
 					"olhos": "castanho-escuro",
-					"tatuagens": 1
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+"
 			},
@@ -5660,7 +6632,8 @@
 					"pele": 1,
 					"olhos": "azul",
 					"tatuagens": 0,
-					"cor_cabelo": "Loiro-escuro"
+					"cor_cabelo": "Loiro-escuro",
+					"grisalho": 0.0
 				},
 				"perfil": "chutes+ movimentacao+ queda-",
 				"tracos": [
@@ -5670,7 +6643,15 @@
 				"bio": [
 					"Campeã mundial de boxe em três categorias, nocauteou Ronda Rousey com um chute alto em 2015."
 				],
-				"cidade": "Albuquerque"
+				"cidade": "Albuquerque",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Comum",
+					"sobrancelha": "Fina",
+					"expressao": "Sorriso leve"
+				}
 			}
 		]
 	}

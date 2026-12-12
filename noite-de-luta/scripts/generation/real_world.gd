@@ -409,7 +409,7 @@ static func _profile(f: Fighter, e: Dictionary, level: float) -> void:
 		f.potential = maxf(f.potential, float(f.level()))
 	# Rosto e corpo da terra dela, já com o físico dos atributos.
 	var cu := String(e.get("cultura", f.look.get("cu", "en")))
-	for k: String in ["hs", "bd", "er", "ns", "sc", "ms", "bf", "tr", "tt", "hc", "sk", "ey"]:
+	for k: String in ["hs", "bd", "er", "ns", "sc", "ms", "bf", "tr", "tt", "hc", "sk", "ey", "fs", "es", "mt", "bw", "cn", "fx", "gr"]:
 		f.look.erase(k)
 	f.look["cu"] = cu
 	FighterGenerator._grooming(f, r, cu)
@@ -430,6 +430,8 @@ static func _profile(f: Fighter, e: Dictionary, level: float) -> void:
 			f.look["bd"] = bi
 	if v.has("pele"):
 		f.look["sk"] = clampf(float(v["pele"]), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX)
+	if v.has("grisalho"):
+		f.look["gr"] = clampf(float(v["grisalho"]), 0.0, 0.9)
 	if v.has("olhos") and EYES.has(String(v["olhos"])):
 		f.look["ey"] = int(EYES[String(v["olhos"])])
 	if v.has("tatuagens"):
@@ -451,11 +453,25 @@ static func _profile(f: Fighter, e: Dictionary, level: float) -> void:
 			f.look["ns"] = 23
 		else:
 			f.look.erase("ns")
+	# Os traços do rosto, pelos nomes do FaceGen, e o ajuste fino ({traço: fator}).
+	var ro: Dictionary = e.get("rosto", {}) if e.get("rosto") is Dictionary else {}
+	for spec: Array in [["formato", "fs", FaceGen.FACE_SHAPES], ["olhos", "es", FaceGen.EYE_SHAPES], ["nariz", "ns", FaceGen.NOSE_TYPES],
+			["boca", "mt", FaceGen.MOUTH_TYPES], ["sobrancelha", "bw", FaceGen.BROW_TYPES], ["queixo", "cn", FaceGen.CHIN_TYPES]]:
+		if ro.has(spec[0]):
+			var ix := (spec[2] as Array).find(String(ro[spec[0]]))
+			if ix >= 0:
+				f.look[spec[1]] = ix
+	if ro.get("ajuste") is Dictionary and not (ro["ajuste"] as Dictionary).is_empty():
+		f.look["fx"] = (ro["ajuste"] as Dictionary).duplicate()
 	var tr: Array = e.get("tracos", []) if e.get("tracos") is Array else []
 	if tr.size() >= 2 and Persona.TRAITS.has(String(tr[0])) and Persona.TRAITS.has(String(tr[1])):
 		f.traits = [String(tr[0]), String(tr[1])]
 		var ex: Array = (Persona.TRAITS[String(tr[0])] as Dictionary)["ex"]
 		f.look["ex"] = int(ex[0])
+	if ro.has("expressao"):
+		var xi := FaceGen.EXPRESSIONS.find(String(ro["expressao"]))
+		if xi >= 0:
+			f.look["ex"] = xi
 
 
 ## A entrada do arquivo de um lutador real, pelo nome ({} se não houver).

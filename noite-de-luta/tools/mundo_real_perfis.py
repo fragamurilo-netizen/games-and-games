@@ -33,6 +33,11 @@ def _names(const):
 
 
 HAIRS = set(_names("HAIR_STYLES"))
+SHAPES = {"formato": set(_names("FACE_SHAPES")), "olhos": set(_names("EYE_SHAPES")), "nariz": set(_names("NOSE_TYPES")),
+          "boca": set(_names("MOUTH_TYPES")), "sobrancelha": set(_names("BROW_TYPES")), "queixo": set(_names("CHIN_TYPES")),
+          "expressao": set(_names("EXPRESSIONS"))}
+FX_KEYS = {"fw", "fh", "cheek_w", "jaw", "jaw_v", "chin_sq", "forehead", "fat", "cheekbone", "chin_len", "nose_w", "nose_len",
+           "bridge_w", "nose_tip", "lip_u", "lip_l", "mouth_w", "eye_h", "eye_w", "deep", "hooded", "eye_dx", "brow_arch"}
 BEARDS = set(_names("BEARDS"))
 HCOL = set(_names("HAIR_COLOR_NAMES"))
 TRAITS = set(re.findall(r'^\t"([a-z_]+)": \{', open(os.path.join(ROOT, "scripts", "systems", "persona.gd"), encoding="utf-8").read(), re.M))
@@ -58,8 +63,11 @@ def F(nome, et, cu, pele, cab, barba="", olhos="castanho", tat=0, perfil="", tr=
     for a, b in (("cor", "cor_cabelo"), ("ms", "musculo"), ("bf", "gordura"), ("orelha", "orelha"), ("nariz", "nariz"), ("trap", "trapezio")):
         if a in kw:
             v[b] = kw.pop(a)
-    if "cor_cabelo" in v:
-        assert v["cor_cabelo"] in HCOL, nome
+    v.setdefault("grisalho", kw.pop("grisalho", 0.0))
+    if "cor_cabelo" not in v and not any(x in cab for x in ("tingido", "descolorid", "Descolorid", "Nevou")):
+        # Sem cor na ficha: a natural da origem (nada de grisalho nem loiro sorteado).
+        v["cor_cabelo"] = "Castanho-escuro" if et in ("nor", "eur", "slv", "bal", "cel", "med") else "Preto"
+    assert v.get("cor_cabelo", "Preto") in HCOL, nome
     p = {"etnia": et, "cultura": cu, "visual": v}
     if perfil:
         p["perfil"] = perfil
@@ -73,6 +81,23 @@ def F(nome, et, cu, pele, cab, barba="", olhos="castanho", tat=0, perfil="", tr=
             p[k] = kw.pop(k)
     assert not kw, "%s: %s" % (nome, kw)
     PERF[nome] = p
+
+
+ROSTO = {}
+
+
+def R(nome, formato, olhos, nariz, boca, sobrancelha, expressao, queixo=None, **aj):
+    """Os traços do rosto de verdade (nomes do FaceGen) e o ajuste fino ({traço: fator})."""
+    ro = {"formato": formato, "olhos": olhos, "nariz": nariz, "boca": boca, "sobrancelha": sobrancelha, "expressao": expressao}
+    if queixo:
+        ro["queixo"] = queixo
+    for k, v in ro.items():
+        assert v in SHAPES[k], "%s: %s %s" % (nome, k, v)
+    for k in aj:
+        assert k in FX_KEYS, "%s: ajuste %s" % (nome, k)
+    if aj:
+        ro["ajuste"] = aj
+    ROSTO[nome] = ro
 
 
 def N(div, nome, sobrenome, apelido, pais, nasc, cartel, estilo, academia=""):
@@ -196,7 +221,7 @@ F("Ion Cuțelaba", "slv", "ro", 1, "Raspado", "Cheia", "castanho", 2, "forca+ po
 # =============================================================================================
 # Médios
 # =============================================================================================
-F("Sean Strickland", "nor", "us", 1, "Curto", "Por fazer", "azul", 2, "maos+ defesa++ cardio+ movimentacao+ potencia-", ("falastrao", "encrenqueiro"),
+F("Sean Strickland", "nor", "us", 1, "Máquina 2", "Por fazer", "azul", 2, "maos+ defesa++ cardio+ movimentacao+ potencia-", ("falastrao", "encrenqueiro"),
   ["Teve uma infância dura na Califórnia e encontrou no MMA o lugar para a raiva. Fala o que pensa, sempre.",
    "Ganhou o cinturão de Israel Adesanya em 2023 e o recuperou contra Khamzat Chimaev em maio de 2026."],
   altura=185, envergadura=193)
@@ -213,7 +238,7 @@ F("Caio Borralho", "mix", "br", 4, "Curto", "Curta", "castanho-escuro", 1, "def_
 F("Joe Pyfer", "nor", "us", 1, "Curto", "Curta", "castanho", 2, "potencia+ forca+", ("falastrao", "guerreiro"))
 F("Gregory Rodrigues", "mix", "br", 5, "Raspado", "Curta", "castanho-escuro", 2, "potencia+ forca+ por_baixo+")
 F("Anthony Hernandez", "lat", "us", 3, "Curto", "Bigode", "castanho", 2, "cardio++ queda+ finalizacao+", ("guerreiro", "obcecado"))
-F("Israel Adesanya", "afr", "ng", 7, "Tranças nagô", "Rala", "castanho-escuro", 2, "movimentacao++ maos+ chutes+ defesa+ queda- por_baixo-",
+F("Israel Adesanya", "afr", "ng", 6, "Tranças nagô", "Rala", "castanho-escuro", 2, "movimentacao++ maos+ chutes+ defesa+ queda- por_baixo-",
   ("showman", "falastrao"),
   ["Nasceu em Lagos e cresceu na Nova Zelândia, onde fez dança e kickboxing antes do MMA.",
    "Campeão dos médios de 2019 a 2022 e de novo em 2023, depois de nocautear Alex Pereira."], altura=193, envergadura=203, ms=0.35, bf=0.06)
@@ -456,7 +481,7 @@ F("Charles Johnson", "afr", "afam", 8, "Curto", "Curta", "castanho-escuro", 1, "
 # =============================================================================================
 F("Mackenzie Dern", "eur", "us", 1, "Rabo de cavalo", "", "castanho", 1, "finalizacao++ por_baixo++ maos- def_queda-", ("showman", "humilde"),
   ["Filha de Wellington Megaton Dias, cresceu entre os Estados Unidos e o Brasil e foi campeã mundial de jiu-jítsu.",
-   "Campeã dos palhas desde outubro de 2025, defendeu o cinturão contra Gillian Robertson em 2026."], cor="Loiro")
+   "Campeã dos palhas desde outubro de 2025, defendeu o cinturão contra Gillian Robertson em 2026."], cor="Castanho")
 F("Weili Zhang", "eas", "cn", 1, "Rabo de cavalo", "", "castanho-escuro", 0, "forca++ potencia+ queda+ cardio+", ("guerreiro", "disciplinado"),
   ["De Handan, foi recepcionista e salva-vidas antes do MMA e virou a primeira campeã chinesa do UFC.",
    "Duas vezes campeã dos palhas, subiu ao peso-mosca em 2025."])
@@ -558,6 +583,61 @@ F("Holly Holm", "nor", "us", 1, "Rabo de cavalo", "", "azul", 0, "chutes+ movime
   ["Campeã mundial de boxe em três categorias, nocauteou Ronda Rousey com um chute alto em 2015."], cor="Loiro-escuro")
 
 
+# --- Rostos dos mais conhecidos ----------------------------------------------------------------
+R("Islam Makhachev", "Oval", "Amendoado", "Largo", "Lábio de cima fino", "Reta e grossa", "Sério", "Largo", jaw=1.05)
+R("Ciryl Gane", "Alongado", "Amendoado grande", "Largo", "Lábios cheios", "Arqueada", "Sorriso leve", "Pontudo", fw=0.96)
+R("Tom Aspinall", "Redondo", "Pequenos", "Reto", "Comum", "Rala", "Sorriso leve", "Curto e redondo", fat=1.15)
+R("Alex Pereira", "Retangular", "Estreito", "Largo", "Boca fina e reta", "Baixa e pesada", "Sério", "Quadrado marcado",
+  cheekbone=1.15, jaw=1.08)
+R("Israel Adesanya", "Alongado", "Amendoado", "Narinas largas", "Lábios cheios", "Fina", "Confiante", "Pontudo", fw=0.94, fat=0.8)
+R("Khamzat Chimaev", "Quadrado", "Fundo", "Grego", "Boca fina e reta", "Grossa", "Bravo", "Proeminente", jaw=1.08)
+R("Sean Strickland", "Oval estreito", "Pequenos", "Quebrado", "Boca fina e reta", "Rala", "Desconfiado", fw=0.96)
+R("Dricus du Plessis", "Quadrado", "Fundo", "Largo", "Comum", "Grossa", "Bravo", "Largo", jaw=1.06)
+R("Ilia Topuria", "Oval", "Amendoado", "Reto", "Lábios cheios", "Grossa arqueada", "Confiante", "Partido")
+R("Justin Gaethje", "Quadrado", "Fundo", "De boxeador", "Boca fina e reta", "Reta", "Sério", "Largo", jaw=1.1)
+R("Charles Oliveira", "Alongado", "Caído", "Comprido", "Boca larga", "Comum", "Sorriso leve", "Pontudo", fw=0.95)
+R("Max Holloway", "Redondo", "Amendoado", "Largo", "Lábios cheios", "Comum", "Sorriso aberto", fat=1.1)
+R("Alexander Volkanovski", "Quadrado", "Pequenos", "Batatudo", "Boca larga", "Reta", "Sorriso leve", "Largo", fw=1.04)
+R("Merab Dvalishvili", "Alongado", "Caído", "Aquilino", "Boca larga", "Grossa", "Sorriso aberto", nose_len=1.08)
+R("Petr Yan", "Largo", "Puxado", "Achatado", "Boca fina e reta", "Reta", "Sério", "Largo")
+R("Sean O'Malley", "Estreito", "Grande", "Comprido", "Boca pequena", "Fina", "Confiante", "Pontudo", fw=0.93, fat=0.8)
+R("Joshua Van", "Redondo", "Puxado", "Achatado", "Comum", "Reta", "Sorriso leve")
+R("Alexandre Pantoja", "Quadrado", "Fundo", "De boxeador", "Comum", "Grossa", "Bravo", "Largo")
+R("Carlos Ulberg", "Retangular", "Amendoado", "Largo", "Lábios cheios", "Reta e grossa", "Sério", "Quadrado marcado", cheekbone=1.1)
+R("Magomed Ankalaev", "Largo", "Pequenos", "Batatudo", "Comum", "Reta e grossa", "Sério", "Largo")
+R("Jiří Procházka", "Alongado", "Fundo", "Comprido", "Boca fina e reta", "Reta", "Pensativo", "Partido", fw=0.95)
+R("Kamaru Usman", "Quadrado", "Amendoado", "Largo", "Lábios grossos", "Reta", "Confiante", "Largo", jaw=1.08)
+R("Leon Edwards", "Oval", "Caído", "Largo", "Lábios cheios", "Comum", "Sério")
+R("Belal Muhammad", "Redondo", "Amendoado", "Reto", "Comum", "Grossa", "Sorriso leve")
+R("Jack Della Maddalena", "Oval", "Pequenos", "Reto", "Comum", "Reta", "Sorriso leve")
+R("Ian Machado Garry", "Estreito", "Amendoado", "Fino", "Comum", "Fina", "Confiante", "Pontudo")
+R("Paddy Pimblett", "Redondo", "Pequenos", "Arrebitado", "Boca larga", "Rala", "Sorriso aberto", fat=1.15)
+R("Derrick Lewis", "Redondo", "Pequenos", "Largo", "Lábios grossos", "Baixa e pesada", "Sorriso leve", fat=1.3)
+R("Colby Covington", "Quadrado", "Pequenos", "Reto", "Boca fina e reta", "Reta", "Desconfiado")
+R("Brandon Moreno", "Redondo", "Amendoado", "Largo", "Lábios cheios", "Comum", "Sorriso aberto", fat=1.1)
+R("Paulo Costa", "Quadrado", "Fundo", "Largo", "Boca fina e reta", "Baixa e pesada", "Bravo", "Largo", jaw=1.08)
+R("Shavkat Rakhmonov", "Largo", "Puxado", "Reto", "Comum", "Reta", "Sério")
+R("Movsar Evloev", "Oval", "Fundo", "Aquilino", "Boca fina e reta", "Reta e grossa", "Sério")
+R("Arman Tsarukyan", "Oval", "Amendoado", "Aquilino", "Comum", "Grossa", "Confiante")
+R("Valentina Shevchenko", "Oval", "Amendoado", "Fino", "Boca pequena", "Fina e reta", "Sério")
+R("Natália Silva", "Oval", "Grande", "Largo", "Lábios cheios", "Comum", "Sorriso leve")
+R("Kayla Harrison", "Redondo", "Pequenos", "Arrebitado", "Comum", "Rala", "Sério", "Largo")
+R("Amanda Nunes", "Quadrado", "Amendoado", "Largo", "Lábios cheios", "Reta", "Confiante", "Largo")
+R("Mackenzie Dern", "Oval", "Grande", "Fino", "Lábios cheios", "Arqueada", "Sorriso leve")
+R("Weili Zhang", "Redondo", "Puxado", "Pequeno", "Comum", "Reta", "Confiante")
+R("Alexa Grasso", "Oval", "Amendoado grande", "Fino", "Lábios cheios", "Arqueada", "Sorriso leve")
+R("Rose Namajunas", "Oval", "Grande", "Pequeno", "Boca pequena", "Fina", "Sério")
+R("Holly Holm", "Alongado", "Amendoado", "Fino", "Comum", "Fina", "Sorriso leve")
+R("Jéssica Andrade", "Redondo", "Pequenos", "Largo", "Comum", "Reta", "Sorriso aberto")
+R("Julianna Peña", "Oval", "Amendoado", "Reto", "Lábios cheios", "Arqueada", "Confiante")
+R("Aljamain Sterling", "Alongado", "Grande", "Largo", "Lábios cheios", "Comum", "Confiante")
+R("Deiveson Figueiredo", "Quadrado", "Fundo", "Largo", "Comum", "Baixa e pesada", "Bravo", "Largo")
+R("Michael Chandler", "Quadrado", "Amendoado", "Reto", "Comum", "Reta", "Sorriso leve", "Partido", jaw=1.06)
+R("Stephen Thompson", "Alongado", "Amendoado", "Reto", "Boca larga", "Comum", "Sorriso aberto")
+R("Diego Lopes", "Oval", "Caído", "Largo", "Comum", "Grossa", "Sério")
+R("Jamahal Hill", "Oval", "Amendoado", "Largo", "Lábios cheios", "Comum", "Confiante")
+
+
 # Onde nasceram (a ficha mostra a cidade).
 CIDADES = {
     "Israel Adesanya": "Lagos", "Sean O'Malley": "Helena", "Kayla Harrison": "Middletown", "Justin Gaethje": "Safford",
@@ -601,9 +681,13 @@ def main():
             miss.append(k)
             continue
         f.update(p)
+        if div.startswith("M") and "barba" not in f["visual"]:
+            f["visual"]["barba"] = "Sem barba"
+        if k in ROSTO:
+            f["rosto"] = ROSTO[k]
         if k in CIDADES:
             f["cidade"] = CIDADES[k]
-    unk = [k for k in PERF if k not in have]
+    unk = [k for k in list(PERF) + list(ROSTO) if k not in have]
     assert not unk, "perfil sem lutador: %s" % unk
     s = json.dumps(r, ensure_ascii=False, indent="\t") + "\n"
     open(P, "w", encoding="utf-8").write(s)

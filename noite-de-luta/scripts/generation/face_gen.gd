@@ -1744,6 +1744,23 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	_morphology(f, seed_value, look)
 	_variety(f, seed_value)
 	_population_tails(f)
+	# Ajuste fino da ficha (Mundo real, 1.78): {traço: fator}, para o rosto ficar parecido com o
+	# de quem existe de verdade (queixo, maçãs, nariz, lábios, olhos).
+	if look.has("gr"):
+		# Grisalho da ficha: o cabelo e a barba saem da cor natural com esse tanto de branco.
+		var g := clampf(float(look["gr"]), 0.0, 0.9)
+		f["gray"] = g
+		var hi := int(f.get("hair_i", 0))
+		if hi not in DYED and hi != HC_TIPS:
+			var base := HAIR_COLORS[1 if hi == 3 else hi]
+			f["beard_col"] = base.darkened(0.06).lerp(Color("#D2CFCA"), clampf(g * 1.15, 0.0, 0.92))
+			if f.get("hair") is Color:
+				f["hair"] = base.lerp(Color("#C8C5C0"), g * 0.72)
+	var fx: Variant = look.get("fx")
+	if fx is Dictionary:
+		for k: Variant in fx:
+			if f.get(k) is float:
+				f[k] = float(f[k]) * clampf(float(fx[k]), 0.5, 1.6)
 	_proportion_guard(f)
 
 

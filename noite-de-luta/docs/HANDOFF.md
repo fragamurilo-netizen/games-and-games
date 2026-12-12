@@ -1,5 +1,16 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112): rostos do Mundo real mais parecidos com os de verdade
+
+**Pedido da dona** (12/12, 11:20 de Brasília, com um retrato do jogo anexado): "Preciso que voce consiga deixar eles mais parecidos de vdd". Mesmo branch e PR 126. Só no Mundo real; impressão do mundo fictício igual. Não testado em celular de verdade.
+
+**O que mudou**
+- **Rosto da ficha** (`mundo_real.json › rosto`, lido em `RealWorld._profile`): formato do rosto, forma dos olhos, nariz, boca, sobrancelha, queixo e expressão pelos nomes do `FaceGen` (`look` fs, es, ns, mt, bw, cn, ex), mais um ajuste fino `{traço: fator}` (`look.fx`, aplicado em `FaceGen.features_finish` antes do `_proportion_guard`: queixo, maçãs, largura do rosto, nariz, lábios, olhos). 51 dos mais conhecidos têm o rosto descrito em `tools/mundo_real_perfis.py` (`R(...)`).
+- **Cor natural**: todo lutador real tem cor de cabelo da ficha (ou a natural da origem) e grisalho fixo (`visual.grisalho`, `look.gr`, padrão 0). Acabaram a barba branca e o cabelo loiro sorteados (Usman, Edwards, Volkanovski, Yan...). Homem sem barba na ficha fica sem barba.
+- Folha de conferência: `tools/real_faces_sheet.gd` (retratos grandes lado a lado, `--nomes=`).
+
+**Verificação**: `check_scripts` 387 scripts, 0 erros; `real_world_test` tudo certo (Pereira com o rosto da ficha, Usman sem barba branca); impressão do mundo igual.
+
 ## Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111): Mundo real com a história de verdade do UFC, as outras organizações, rosto e corpo de cada lutador e 241 nomes
 
 **Pedidos da dona** (12/12): "Deixar a historia de todo o universo igual vida real, tanto ufc quanto outras competiçoes" e "Isso no modo licenciado ok"; depois, "Ajustar de maneira realista o rosto e corpo de todos os lutadores reais e criar um catalogo muito mais ampliado de lutadores reais, com personalidade, atributos e historia realistas e condinzentes com a vida real". Branch `claude/project-thread-q3w7oh` (PR 126), sobre a 1.77.0. Só no Mundo real: a impressão do mundo fictício (`f31668f744d68d51`) não mudou. Não testado em celular de verdade.
