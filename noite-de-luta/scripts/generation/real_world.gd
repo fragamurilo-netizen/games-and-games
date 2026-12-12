@@ -62,9 +62,13 @@ static func check_file(path: String) -> String:
 	for div: String in cats:
 		if DataDB.division(div).is_empty():
 			return "Categoria desconhecida: %s." % div
+		if not cats[div] is Array:
+			return I18n.t("Lista de lutadores inválida em %s.") % div
 		for e: Variant in (cats[div] as Array):
 			if not e is Dictionary or String((e as Dictionary).get("sobrenome", "")) == "":
 				return "Lutador sem sobrenome em %s." % div
+			if not e.get("visual", {}) is Dictionary:
+				return I18n.t("Visual inválido em %s.") % div
 			n += 1
 	return "" if n > 0 else "Nenhum lutador no arquivo."
 
@@ -92,8 +96,23 @@ static func reset_file() -> void:
 
 
 ## Grava o elenco em uso num arquivo para editar fora do jogo.
-static func export_file(path: String) -> bool:
+static func export_file(path: String, w: GameWorld = null) -> bool:
 	var src := FileAccess.get_file_as_string(USER if has_user_file() else BUNDLED)
+	if is_real(w):
+		var copy := doc().duplicate(true)
+		var rows := {}
+		# O ranking e a categoria podem mudar. Evita transferir um visual entre homônimos.
+		for group: Array in copy.categorias.values():
+			for row: Dictionary in group:
+				var key := [row.get("nome", ""), row.sobrenome]
+				rows[key] = null if rows.has(key) else row
+		for fighter: Fighter in w.fighters.values():
+			if not is_real_fighter(fighter) or not fighter.look.has("ed"):
+				continue
+			var row: Variant = rows.get([fighter.first, fighter.last])
+			if row is Dictionary:
+				RosterLook.write(row, fighter)
+		src = JSON.stringify(copy, "\t", false)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return false
@@ -287,6 +306,8 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.reach_cm = int(e["envergadura"])
 	if e.has("canhoto"):
 		f.southpaw = bool(e["canhoto"])
+	if e.has("visual") or e.has("peso_habitual") or e.has("altura"):
+		RosterLook.apply(e, f)
 	_record(f, e)
 	f.rating = old.rating
 	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)

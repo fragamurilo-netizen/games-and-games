@@ -4,6 +4,9 @@ extends RefCounted
 ## Eixos locais variam em torno de proporções correlacionadas. Overrides an_* são absolutos.
 const VERSION := 1
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
+# Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
+const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs"]
+
 
 static func genome(seed_value: int, salt: int = 0) -> Dictionary:
 	var r := RandomNumberGenerator.new()
@@ -14,12 +17,47 @@ static func genome(seed_value: int, salt: int = 0) -> Dictionary:
 	return g
 
 static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
+	seed_value = int(look.get("semente", seed_value))
 	var g: Dictionary = (look.get("dna", {}) as Dictionary).duplicate()
 	if g.is_empty():
 		g = genome(seed_value)
 	for key: String in AXES:
 		g[key] = clampf(float(look.get("an_" + key, g.get(key, 0.0))), -1.0, 1.0)
+	for axis: String in DETAILS:
+		var value := (float(hash([seed_value, axis]) % 2001) / 1000.0 - 1.0) * 0.48
+		g[axis] = clampf(float(look.get("an_" + axis, value)), -1.0, 1.0)
 	return g
+
+
+## Os detalhes locais vêm depois dos limites de proporção do gerador. Edição manual tem prioridade.
+static func details(f: Dictionary, look: Dictionary) -> void:
+	var g: Dictionary = f.dna
+	f.brow_t = clampf(float(f.brow_t) * (1.0 + 0.46 * g.brow), 0.027, 0.12)
+	f.brow_gap = clampf(float(f.brow_gap) + 0.055 * g.brow_gap, 0.115, 0.265)
+	f.eye_tilt = clampf(float(f.eye_tilt) + 0.058 * g.slant, -0.078, 0.096)
+	f.deep = clampf(float(f.deep) + 0.46 * g.orbit, 0.16, 1.42)
+	f.ear = clampf(float(f.ear) * (1.0 + 0.21 * g.ears), 0.7, 1.32)
+	f.neck_w = clampf(float(f.neck_w) * (1.0 + 0.17 * g.neck_width), 0.44, 1.0)
+	if look.has("cauliflower"):
+		f.cauli = clampf(float(look.cauliflower), 0.0, 1.0)
+	if look.has("deviation"):
+		f.nose_dx = clampf(float(look.deviation), -1.0, 1.0) * 0.096
+		f.nose_dx_t = 0.0
+	if look.has("marks"):
+		f.scar = false
+		f.erase("scar_brow")
+		if int(look.marks) in [1, 2]:
+			f.scar = true
+			f.scar_brow = -1.0 if int(look.marks) == 1 else 1.0
+		elif int(look.marks) == 3:
+			f.scar = true
+			f.scar_pos = Vector2(0.54, 0.27)
+	if look.has("freckle"):
+		f.freckles = int(look.freckle) == 1
+	if look.has("stubble_tone"):
+		var tint := FaceGen.HAIR_COLORS[clampi(int(look.stubble_tone), 0, FaceGen.HAIR_COLORS.size() - 1)]
+		f.beard_col = tint.lerp(f.skin, 0.07)
+
 
 static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	var g := resolve(seed_value, look)
@@ -75,6 +113,9 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		"arm_split": g.arms * 0.12, "leg_split": g.legs * 0.13,
 		"hips": 1.0 + g.hips * 0.15, "neck": 1.0 + g.neck * 0.23,
 		"hands": 1.0 + g.hands * 0.18, "feet": 1.0 + g.feet * 0.18,
+		"neck_width": 1.0 + g.neck_width * 0.17, "ribs": 1.0 + g.ribs * 0.105,
+		"delts": 1.0 + g.delts * 0.17, "forearms": 1.0 + g.forearms * 0.22,
+		"calves": 1.0 + g.calves * 0.2,
 		"upper": 1.0 + g.upper * 0.18, "lower": 1.0 + g.lower * 0.2,
 		"abdomen": 1.0 + g.abdomen * (0.12 + fat * 0.3),
 	}

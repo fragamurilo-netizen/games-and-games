@@ -44,12 +44,13 @@ static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 		for i in bases.size():
 			value += float(bases[i][key])*weights[i]/maxf(0.001,sum)
 		out[key] = value*scale
-	out.chest *= a.chest
+	out.neck *= a.neck_width * (0.96 + 0.12 * float(face.get("trap", 0.0)))
+	out.chest *= a.chest * a.ribs
 	out.waist *= a.abdomen
 	out.hips *= a.hips
 	out.arm *= a.upper
 	out.thigh *= a.lower
-	out.calf *= lerpf(1.0,float(a.lower),0.6)
+	out.calf *= a.calves * lerpf(1.0,float(a.lower),0.6)
 	out["weights"] = weights
 	return out
 
@@ -67,7 +68,8 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var volumes := composition(face,height_cm)
 	var arm_radius: float = volumes.arm
 	var socket_span: float = shoulder_span-arm_radius*2.05
-	var crotch := heads*0.5
+	# Deslocar o quadril alonga o tronco e encurta as pernas na mesma medida.
+	var crotch := heads * 0.5 + (float(a.torso) - 1.0) * 1.65
 	var hip := crotch-0.16
 	var ankle := heads-0.20
 	var leg := ankle-hip

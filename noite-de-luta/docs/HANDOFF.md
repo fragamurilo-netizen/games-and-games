@@ -1,5 +1,14 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 86 de 12/12/2026 — Noite de Luta 1.78.0 (versionCode 111) — Retratos, corpo e editor de visual
+
+Base 1.77.0 do Mundo real (afdd9c9, PR #126). Branch `codex/ndl-178-visual`. Os personagens continuam com rostos originais gerados pelo jogo e editáveis. Nenhum retrato ou imagem de atleta foi incorporado. Ainda sem teste em celular físico.
+
+- **Ficha → Visual** abre o rosto. Geral, Retrato, Perfil, Corpo e Guarda alternam o enquadramento. A prévia fica ao lado dos ajustes na tela deitada larga. Desfazer guarda até 32 ações e Original recupera também as medidas. Os quatro modelos de porte alteram proporções sem mudar o peso ou os atributos.
+- **Rosto e corpo** ganham controles de olhos, sobrancelhas, nariz, orelhas, cicatrizes, sardas, cor da barba, pescoço, caixa torácica, ombros, antebraços e panturrilhas. `VisualIdentity.DETAILS` complementa o genoma v1 por semente, sem gravar dados nos saves antigos. `AthleteAnatomy.measure` compensa o comprimento do tronco nas pernas. `FaceShade`, `PortraitView`, `BodyView` e `Rig2D` usam os traços comuns. Perfil com contorno curvo, pálpebras e boca alinhadas à cabeça. Cache `Portraits.VERSION` 38.
+- **Configurações → Mundo real → Exportar elenco** inclui os visuais editados na carreira real aberta. Importar vale para as próximas carreiras. A correspondência usa nome e sobrenome únicos no arquivo. `RosterLook` aceita um objeto `visual` parcial, por exemplo `{"an_brow": 0.4, "marks": 2, "an_calves": -0.25}`. Eixos `an_*` vão de −1 a 1. Um objeto com `semente` substitui as escolhas automáticas e preserva o sorteio do desenho separado da semente de simulação. As medidas editadas vão em `altura`, `envergadura` e `peso_habitual`.
+- **Verificação local com Godot 4.7.2** incluiu os 387 scripts, mil identidades, 21.500 quadros sem pés invertidos, 100 lutas por divisão, 52 semanas nos dois papéis, impressão digital da carreira, transferência entre carreiras em `real_world_test`, capturas de luta e o editor com gravação em disco. Ao encerrar, o capturador do editor por vezes avisa sobre instâncias RefCounted. As verificações de persistência passam.
+
 ## Rodada 85 de 11/12/2026 — Noite de Luta 1.77.0 (versionCode 110): Mundo real, com os lutadores, as academias e as organizações de verdade
 
 **Pedido da dona** (11/12, 15:48 de Brasília): "Quero criar uma opção para todo o mundo ser real e licenciado. com lutadores da vida real." e, logo depois, "É uma versão PESSOAL minha". Branch `claude/project-thread-q3w7oh`, sobre a `main` 1.76.0/109. Não testado em celular de verdade.

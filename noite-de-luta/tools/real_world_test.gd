@@ -82,6 +82,23 @@ func _initialize() -> void:
 	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
 	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
+	# Usa uma cópia do save e um arquivo de teste. Não substitui o elenco instalado.
+	var source := back.fighter((reals[0] as Fighter).id)
+	source.look0 = source.look.duplicate(true)
+	source.look0["measurements"] = [source.height_cm, source.reach_cm, source.natural_kg]
+	source.height_cm += 2
+	source.reach_cm += 3
+	source.look.merge({"ed": 1, "marks": 2, "an_delts": 0.66, "an_orbit": -0.5, "freckle": 1,
+		"stubble_tone": 4, "hs": 17, "er": 6, "cauliflower": 0.62}, true)
+	VisualIdentity.sync(source)
+	var path := "user://teste-elenco-visual.json"
+	var original := JSON.stringify(d)
+	_ok(RealWorld.export_file(path, back) and RealWorld.check_file(path) == "", "exportação do visual no elenco")
+	_ok(JSON.stringify(d) == original, "a exportação não altera o arquivo de origem")
+	var partial := Fighter.from_dict(source.to_dict())
+	var sim_seed := partial.face_seed
+	RosterLook.apply({"visual": {"semente": 33, "an_delts": 30, "ms": ["x"], "ed": 0, "fem": 9, "dna": 1}}, partial)
+	_ok(partial.face_seed == sim_seed and partial.look.an_delts == 1.0 and not partial.look.has("ms") and partial.look.dna is Dictionary, "limites, tipos e semente da simulação protegidos")
 	# Meio ano.
 	for i in weeks:
 		for o: Dictionary in w.offers.duplicate():
@@ -97,7 +114,24 @@ func _initialize() -> void:
 	_ok(true, "%d semanas andaram sem erro" % weeks)
 	# Presidente do UFC no mundo real.
 	RealWorld.pending = true
+	RealWorld._doc = RealWorld._read(path)
 	var wp := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), 50000000.0, 2028, "Las Vegas", "UFC APEX", true)
+	RealWorld._doc = d
+	var target: Fighter
+	for athlete: Fighter in wp.fighters.values():
+		if athlete.first == source.first and athlete.last == source.last and RealWorld.is_real_fighter(athlete):
+			target = athlete
+			break
+	_ok(target != null and target.look.get("marks") == 2 and target.look.get("an_delts") == 0.66 and target.height_cm == source.height_cm and target.reach_cm == source.reach_cm, "outra carreira mantém marcas, corpo, altura e alcance")
+	if target != null:
+		var src := FaceGen.features(source.face_seed, source.eth, 27, source.look)
+		var dst := FaceGen.features(target.face_seed, target.eth, 27, target.look)
+		# O JSON lê a versão inteira do genoma como float. Compara cada eixo numérico.
+		var same_dna: bool = src.dna.size() == dst.dna.size()
+		for axis: String in src.dna:
+			if not dst.dna.has(axis) or not is_equal_approx(float(src.dna[axis]), float(dst.dna[axis])):
+				same_dna = false
+		_ok(src.ink_seed == dst.ink_seed and same_dna and src.style == dst.style and src.skin == dst.skin and src.beard_col == dst.beard_col, "outra semente de carreira mantém o desenho escolhido")
 	var cp := wp.fighter(int(wp.champions.get("M77", -1)))
 	_ok(RealWorld.is_real(wp) and cp != null and cp.last == "Makhachev", "presidente do UFC: o mundo real vem junto (campeão %s)" % (cp.display_name() if cp != null else "?"))
 	for i in 4:

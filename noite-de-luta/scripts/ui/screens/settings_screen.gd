@@ -309,6 +309,8 @@ func _import_confirm(path: String) -> void:
 func _real_world(c: VBoxContainer) -> void:
 	var own := RealWorld.has_user_file()
 	var what := I18n.t("%d lutadores, %s.") % [RealWorld.count(), I18n.t("arquivo importado") if own else I18n.t("o do jogo")]
+	if RealWorld.is_real(world()):
+		what += I18n.t(" Inclui os visuais editados nesta carreira.")
 	var rows: Array = [
 		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
 		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
@@ -328,11 +330,11 @@ func _real_export() -> void:
 		DisplayServer.file_dialog_show(I18n.t("Exportar elenco"), _fallback_dir(), file, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
 			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
 				if ok and not paths.is_empty():
-					_real_export_done(RealWorld.export_file(paths[0])))
+					_real_export_done(RealWorld.export_file(paths[0], world())))
 		return
 	DirAccess.make_dir_recursive_absolute(_fallback_dir())
 	var path := _fallback_dir().path_join(file)
-	_real_export_done(RealWorld.export_file(path), path)
+	_real_export_done(RealWorld.export_file(path, world()), path)
 
 
 func _real_export_done(ok: bool, where: String = "") -> void:

@@ -1174,6 +1174,8 @@ static func style_group(eth: int) -> int:
 
 ## Todos os traços de um rosto. `age` muda barba, cabelos brancos, entradas e rugas.
 static func features(seed_value: int, eth: int, age: int, look: Dictionary = {}) -> Dictionary:
+	seed_value = int(look.get("semente", seed_value))
+	eth = int(look.get("base_visual", eth))
 	var f := features_base(seed_value, eth, age, look)
 	features_finish(f, seed_value, age, look)
 	return f
@@ -1745,6 +1747,7 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	_variety(f, seed_value)
 	_population_tails(f)
 	_proportion_guard(f)
+	VisualIdentity.details(f, look)
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
