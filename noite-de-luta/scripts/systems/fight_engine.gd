@@ -180,6 +180,7 @@ var judges: Array = []
 var ref_stop := 1.0
 var cards: Array = [[], [], []]
 var round_stats: Array = []
+var round_damage: Array = []
 var events: Array = []
 ## Lances para a luta animada (2D/3D): um por ação, com o estado da luta. Só com `narrate`.
 ## {r, t, type, side, pos, g (posição no chão), top, cage, dist, ...dados do lance}
@@ -238,6 +239,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	result = {}
 	cards = [[], [], []]
 	round_stats = []
+	round_damage = []
 	events = []
 	beats = []
 	space = 0.0
@@ -285,7 +287,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	for i in 2:
 		# swell: inchaço do rosto (o olho fecha); seen: quantas vezes viu cada golpe do outro (leitura).
 		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "opening": 0.0, "kd": 0, "unans": 0,
-			"swell": 0.0, "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
+			"calf": 0.0, "swell": 0.0, "sites": [0.0, 0.0, 0.0, 0.0], "source": 0, "peak": 0.0, "trend": [0], "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
 	judges = FightJudges.panel(hash([r.state, fa.id, fb.id, "comissao"]))
 	# Árbitro: uns param cedo, outros deixam trabalhar.
 	ref_stop = rng.randf_range(0.75, 1.3)
@@ -355,6 +357,9 @@ func begin_round() -> Array:
 	_round_events = []
 	var rs: Array = [_blank_stats(), _blank_stats()]
 	round_stats.append(rs)
+	for st: Dictionary in s:
+		st["peak"] = st["bleed"]
+		st["trend"] = [FightDamage.index_of(st["bleed"])]
 	_reread()
 	_log(-1, "info", "Começa o %dº round." % round_no)
 	if round_no == 1 and grudge >= 0.38 and narrate:
@@ -381,6 +386,11 @@ func step_round() -> bool:
 			dt = rng.randf_range(3.4, 7.0) * clampf(1.9 / maxf(0.5, pace), 0.68, 1.45)
 		dt = minf(dt, ROUND_S - t + 0.01)
 		t += dt
+		# Pico por bloco de meio minuto. A queda entre golpes já está em bleed.
+		var block := mini(9, floori(t / 30.0))
+		for st: Dictionary in s:
+			if st["trend"].size() <= block:
+				st["trend"].append(FightDamage.index_of(st["bleed"]))
 		_drain(dt)
 		match pos:
 			"solto":
@@ -407,6 +417,7 @@ func step_round() -> bool:
 				# Os números do round vão junto para os gráficos do intervalo (UfcTv.round_stats).
 				_beat("fim_round", -1, {"n": round_no, "rs": (round_stats.back() as Array).duplicate(true) if not round_stats.is_empty() else []})
 			_log(-1, "round", "Fim do %dº round." % round_no)
+		round_damage.append(damage_snapshot())
 		round_live = false
 	return round_live
 
@@ -1119,6 +1130,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		"legs":
 			var lk := (1.0 + 0.35 * _tr(att, "low_kicks")) * (1.3 if kind == "chute_panturrilha" else 1.0) * (1.15 if kind == "chute_baixo" else 1.0)
 			s[d]["legs"] = float(s[d]["legs"]) + dmg * 0.085 * lk
+			if kind == "chute_panturrilha":
+				s[d]["calf"] += dmg * 0.085 * lk
 			if narrate:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "ctr": counter})
 			if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.4):
@@ -1130,10 +1143,24 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 
 
 ## O corte persiste. O fluxo visível perde força entre ações e no intervalo.
-func _bleeding(i: int, power: float, new_cut: float = 0.0) -> void:
+func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void:
+	var site := FightDamage.location(kind, int(s[1 - i]["total"]["head"]))
+	var cuts: Array = s[i]["sites"]
+	if new_cut > 0.0:
+		cuts[site] += new_cut
+	# O corte recente ou reaberto é a origem do respingo. As outras marcas permanecem.
+	if float(cuts[site]) > 0.0:
+		s[i]["source"] = site
 	s[i]["cut"] = float(s[i]["cut"]) + new_cut
 	var renewed := minf(0.13, float(s[i]["cut"]) * power * 0.11)
 	s[i]["bleed"] = minf(1.0, float(s[i]["bleed"]) + new_cut * 1.6 + renewed)
+	s[i]["peak"] = maxf(s[i]["peak"], s[i]["bleed"])
+	var trend: Array = s[i]["trend"]
+	trend[-1] = maxi(trend[-1], FightDamage.index_of(s[i]["bleed"]))
+
+
+func damage_snapshot() -> Array:
+	return [FightDamage.snapshot(s[0]), FightDamage.snapshot(s[1])]
 
 
 func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
@@ -1144,11 +1171,11 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool) -> bool:
 	s[d]["swell"] = float(s[d]["swell"]) + dmg * (0.13 if kind in SWELLERS else 0.065)
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
 	if rng.randf() < dmg * 0.045 * cut_k:
-		_bleeding(d, dmg, rng.randf_range(0.2, 0.45))
+		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45))
 		if narrate:
 			_log(att, "forte", "%s abre um corte em %s. O sangue escorre." % [f[att].short_name(), f[d].short_name()])
 	else:
-		_bleeding(d, dmg)
+		_bleeding(d, dmg, kind)
 	if narrate:
 		_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "ctr": counter})
 	var rock_p := clampf((shock - 0.64) * 0.5, 0.0, 0.6)
@@ -1605,9 +1632,9 @@ func _gnp(tp: int) -> void:
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
 		if rng.randf() < dmg * 0.04 * (2.5 if rng.randf() < 0.25 else 1.0):
-			_bleeding(bt, dmg, rng.randf_range(0.15, 0.4))
+			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4))
 		else:
-			_bleeding(bt, dmg)
+			_bleeding(bt, dmg, gk)
 		if narrate:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "z": "head", "gk": gk})
 		if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.3):
@@ -1975,10 +2002,14 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	var b := {"r": round_no, "t": t, "type": type, "side": side, "pos": pos, "g": gpos, "top": top, "cage": cage, "dist": dist,
 		"space": space, "move": movement, "mover": mover, "stamina": [float(s[0]["st"]), float(s[1]["st"])],
 		"effort": [float(s[0]["effort"]), float(s[1]["effort"])],
+		"calf": [s[0]["calf"], s[1]["calf"]],
+		"source": [s[0]["source"], s[1]["source"]],
+		"sites": [s[0]["sites"].duplicate(), s[1]["sites"].duplicate()],
 		"bleed": [float(s[0]["bleed"]), float(s[1]["bleed"])],
 		"body": [float(s[0]["body"]), float(s[1]["body"])], "legs": [float(s[0]["legs"]), float(s[1]["legs"])],
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])],
 		"rock": [float(s[0]["rock"]), float(s[1]["rock"])], "swell": [float(s[0]["swell"]), float(s[1]["swell"])]}
+	b["damage"] = damage_snapshot()
 	b.merge(data)
 	if type == "golpe" and _combo_i >= 0:
 		b["ci"] = _combo_i

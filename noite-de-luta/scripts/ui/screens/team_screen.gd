@@ -25,7 +25,24 @@ func refresh() -> void:
 	# Nos menus, sem os cones de luz (no escuro eles viravam degradês no fundo).
 	room.cone = false
 	room.custom_minimum_size = Vector2(0, 230 if mine.size() <= 3 else 200)
-	c.add_child(room)
+	var club := w.user_team()
+	c.add_child(UIKit.ink_card(func(card: VBoxContainer):
+		var banner := Control.new()
+		banner.clip_contents = true
+		banner.custom_minimum_size.y = room.custom_minimum_size.y
+		banner.draw.connect(func(): Ringside.poster(banner, club.color1, club.color2.darkened(0.35)))
+		banner.add_child(room)
+		room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		card.add_child(banner)
+		var head := UIKit.hbox(10)
+		var name_label := UIKit.label(club.name, "Section")
+		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		name_label.uppercase = true
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(UIKit.fit_font(name_label, 18))
+		var booked := mine.filter(func(f: Fighter) -> bool: return f.bout_id >= 0).size()
+		head.add_child(UIKit.kicker(I18n.t("%d com luta") % booked, UIColors.ON_INK_MUTED))
+		card.add_child(head), UITokens.S1))
 	c.add_child(RosterKit.view_switch(func(): refresh()))
 	var cards: Array = []
 	for f: Fighter in mine:

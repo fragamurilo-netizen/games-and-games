@@ -1,5 +1,14 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 90 de 12/12/2026 — Noite de Luta 1.82.0 (versionCode 115) — Cartazes, cinturão e mapa de danos
+
+- A abertura, o vestiário, as encaradas e as fichas usam a grade do octógono, faixas diagonais e as cores dos corners ou da equipe. A página do campeão recebe o dourado do cinturão. O desenho em `Ringside` acompanha o tamanho do painel. O menu inicial passou a indicar os dois mundos disponíveis.
+- Em Rankings, **Disputa pelo cinturão** mostra campeão, interino, disputa marcada, calendário e sequência dos primeiros colocados. A ficha mostra as datas de descanso, suspensão, lesão e antidoping e a primeira semana que a marcação permite, de acordo com `Matchmaker.free_from`. A equipe do jogador treina leve durante a suspensão. `Camp` pausa o sparring, o custo e o bônus enquanto houver lesão ou suspensão e também verifica a condição do parceiro da academia. As escolhas ficam guardadas.
+- Toque em **Danos +** no placar para pausar e abrir o mapa. Ele também aparece no intervalo, no resultado, na carreira do atleta e nos detalhes do evento. A barra considera cabeça, tronco e pernas. `FightDamage` converte a simulação para índices de 0 a 100. Cada round registra o dano acumulado até o gongo ou a interrupção, o inchaço, os locais de corte, o fluxo nesse momento e o pico em cada bloco de 30 segundos. O intervalo trata o fluxo e o inchaço antes do próximo round. Os índices são medidas do jogo.
+- `Bout.result.damage` contém uma lista por round, com um vetor por corner. A ordem fica em `FightDamage`. O campo `medical` registra as semanas de suspensão aplicadas no pós-luta. Para limitar o tamanho da carreira, o jogo grava nas lutas narradas, da equipe, nas principais, nas disputas de título e nos cards da liga do presidente. Saves anteriores abrem normalmente, sem inventar dados para resultados antigos.
+- O palco 2D e o replay distinguem os cortes de supercílio, maçã do rosto, nariz e lábio e os chutes na coxa ou na panturrilha. O sangue parte do corte, as marcas da lona escurecem com o tempo e o gelo reduz o inchaço. A opção de ferimentos continua com três níveis.
+- Verificação adicional com `tools/damage_probe.gd` e `tools/fight_consistency.gd`. O primeiro cobre corte, reabertura, replay, gravação e sparring. O segundo compara também os dados de cada round e os picos da série nos 144 pares. A ferramenta `fight_reel.gd` atualiza o relógio da transmissão ao gravar.
+
 ## Rodada 89 de 12/12/2026 — Noite de Luta 1.81.0 (versionCode 114) — Combate, editor e Mundo real
 
 Integra as duas frentes a pedido do dono do jogo. A 1.80.0 do Mundo real (`d52a7c4`, #126) traz 241 atletas, histórico, ligas e fotos locais. O trabalho de animação e personalização (`b8f6a22`, #128) traz o motor, as reações, a iluminação e as poses do retrato. As rodadas 86 e 87 ocorreram nos dois branches. Os registros abaixo identificam cada frente.

@@ -12,6 +12,7 @@ func _initialize() -> void:
 			var fa := FighterGenerator.make(w, div["id"], 68.0)
 			var fb := FighterGenerator.make(w, div["id"], 68.0)
 			var expected: Dictionary
+			var expected_damage: Array
 			for live: bool in [false, true]:
 				var rng := RandomNumberGenerator.new()
 				rng.seed = 900 + n
@@ -20,11 +21,23 @@ func _initialize() -> void:
 				var result := sim.run_all()
 				if not live:
 					expected = result
+					expected_damage = sim.round_damage
 					continue
+				if sim.round_damage != expected_damage or sim.round_damage.size() != sim.round_no:
+					printerr("Dano por round divergiu na semente ", rng.seed)
+					quit(1)
+					return
 				if expected != result:
 					printerr("Resultado divergiu com a narração na semente ", rng.seed)
 					quit(1)
 					return
+				for pair: Array in sim.round_damage:
+					for v: Array in pair:
+						var trend: Array = v[FightDamage.TREND]
+						if trend.max() != v[FightDamage.PEAK] or trend.size() > 10:
+							printerr("Série de sangramento inconsistente na semente ", rng.seed)
+							quit(1)
+							return
 				for beat: Dictionary in sim.beats:
 					if beat["type"] == "aviso":
 						warnings += 1

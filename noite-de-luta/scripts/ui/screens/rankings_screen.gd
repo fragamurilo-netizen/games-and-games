@@ -51,10 +51,19 @@ func refresh() -> void:
 	var limit := float(DataDB.division(_div).get("limit_kg", 0.0))
 	var roster_on := Promotions.ready(w)
 	var n_rank := (w.rankings.get(_div, []) as Array).size()
-	if roster_on:
-		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · %d com contrato no %s" % [Fmt.kg(limit), n_rank, Promotions.roster(w, _div).size(), Promotions.top_short()], "Small", true))
-	else:
-		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · os %d primeiros lutam na elite" % [Fmt.kg(limit), n_rank, Rankings.lgc_size(_div)], "Small", true))
+	var metrics := UIKit.hbox(10)
+	var in_league := Promotions.roster(w, _div).size() if roster_on else Rankings.lgc_size(_div)
+	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), Promotions.top_short()]]:
+		var v := UIKit.vbox(-6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var stat := UIKit.label(datum[0], "Section")
+		stat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(stat)
+		var key := UIKit.label(datum[1].to_upper(), "Caps")
+		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(UIKit.fit_font(key, 14))
+		metrics.add_child(v)
+	c.add_child(metrics)
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
 	if champ != null:
 		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
@@ -67,6 +76,8 @@ func refresh() -> void:
 		c.add_child(band)
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
+	if challenger == null:
+		c.add_child(DivisionDesk.title_race(w, _div))
 	var lst: Array = w.rankings.get(_div, [])
 	c.add_child(RosterKit.view_switch(func(): refresh()))
 	if RosterKit.cards_on():
@@ -121,6 +132,7 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art := Control.new()
 	art.clip_contents = true
+	Ringside.backdrop(art, ChampBelt.GOLD, px)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# O campeão recortado à direita, com o cinturão no ombro, do peito para cima e cortado pela
 	# beira de baixo da faixa (sem quadro), como a foto do campeão na página de rankings.

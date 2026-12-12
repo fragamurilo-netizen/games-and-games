@@ -1062,17 +1062,22 @@ func _damage_state(b: Dictionary) -> void:
 			r.bruise = maxf(r.bruise, clampf(float(b["head"][i]) / 2.5, 0.0, 1.0))
 		if b.has("swell"):
 			# O olho que o motor diz que está fechando incha no rosto também.
-			r.bruise = maxf(r.bruise, clampf(float(b["swell"][i]) / 1.6, 0.0, 1.0))
+			r.swelling = clampf(float(b["swell"][i]) / 1.5, 0.0, 1.0)
+			r.bruise = maxf(r.bruise, r.swelling * 0.83)
 		if b.has("body"):
 			r.body_dmg = maxf(r.body_dmg, clampf(float(b["body"][i]), 0.0, 1.0))
 		if b.has("legs"):
+			if b.has("calf"):
+				r.calf_dmg = float(b["calf"][i])
 			r.leg_dmg = maxf(r.leg_dmg, clampf(float(b["legs"][i]), 0.0, 1.0))
+			r.thigh_dmg = clampf(float(b["legs"][i]) - r.calf_dmg, 0.0, 1.0)
 		var zone := String(b.get("z", "head"))
 		var power := float(b.get("dmg", 0.3))
 		if hit and victim == i and zone == "body" and not b.has("body"):
 			r.body_dmg = minf(1, r.body_dmg + 0.04 + power * 0.08)
 		if hit and victim == i and zone == "leg" and not b.has("legs"):
 			r.leg_dmg = minf(1, r.leg_dmg + 0.06 + power * 0.1)
+			r.thigh_dmg = r.leg_dmg
 		if r.cut > before:
 			if before < 0.01:
 				var sites := [Vector2(0.62, 0.38), Vector2(0.72, -0.13), Vector2(0.9, -0.27)]
@@ -1080,6 +1085,9 @@ func _damage_state(b: Dictionary) -> void:
 			r.bleed = minf(1.0, r.bleed + 0.18 + (r.cut - before) * 1.45)
 		elif hit and victim == i and zone == "head" and r.cut > 0.0:
 			r.bleed = minf(1.0, r.bleed + minf(0.15, power * r.cut * 0.13))
+		if b.has("sites"):
+			r.sites = b["sites"][i]
+			r.wound = FightDamage.SITES[int(b["source"][i])]
 		if b.has("bleed"):
 			r.bleed = float(b["bleed"][i])
 
@@ -1509,6 +1517,9 @@ static func _drop_velocity(seed_value: int, index: int, side: float, power: floa
 
 
 func _tick_fx(delta: float) -> void:
+	for mark: Dictionary in stains:
+		if float(mark.get("age", 0.0)) < 30.0:
+			mark["age"] = float(mark.get("age", 0.0)) + delta
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
 	if AppSettings.injuries == 0 and not _between and not _ended:
@@ -1557,7 +1568,9 @@ func _bleed_fx(delta: float) -> void:
 				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
 		elif String(st.get("pos", "")) == "solto" or String(st.get("pos", "")) == "clinch":
-			var chin := hp + Vector2(r.dir * Rig2D.R_HEAD * 0.5, Rig2D.R_HEAD * 0.9)
+			var up := (hp - (j["neck"] as Vector2)).normalized()
+			var fw := Vector2(-up.y, up.x) * r.dir
+			var chin := hp + (fw * 0.58 - up * 0.81) * Rig2D.R_HEAD * float(j["U"])
 			_fx.append({"t": 0.0, "kind": "drip", "x": chin.x, "y": -chin.y, "pw": r.bleed, "seed": _rng.randi() % 1000})
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
@@ -1569,7 +1582,8 @@ func _bleed_fx(delta: float) -> void:
 func _pool(x: float, add: float) -> void:
 	for stn: Dictionary in stains:
 		if bool(stn.get("pool", false)) and absf(float(stn["x"]) - x) < 0.7:
-			stn["w"] = minf(0.75, float(stn["w"]) + add)
+			stn["w"] = minf(0.6, float(stn["w"]) + add)
+			stn["age"] = 0.0
 			return
 	if stains.size() >= 48:
 		stains.pop_front()
@@ -1651,7 +1665,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"])])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg])
 	return fr
 
 
@@ -1712,6 +1726,10 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.smirk = float(state[13]) if state.size() > 13 else 0.0
 		r.talk = float(state[14]) if state.size() > 14 else 0.0
 		r.gasp = float(state[15]) if state.size() > 15 else 0.0
+		r.sites = state[16] if state.size() > 16 else []
+		r.calf_dmg = float(state[17]) if state.size() > 17 else 0.0
+		r.swelling = float(state[18]) if state.size() > 18 else r.bruise
+		r.thigh_dmg = float(state[19]) if state.size() > 19 else r.leg_dmg
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -5573,7 +5591,7 @@ func _impact() -> void:
 		var flow := clampf(rd.bleed * (0.48 + dmg * 0.52), 0.09, 1.0)
 		var up := ((j["head"] as Vector2) - (j["neck"] as Vector2)).normalized()
 		var front := Vector2(-up.y, up.x) * rd.dir
-		var wound_origin := pt + (front * rd.wound.x + up * rd.wound.y) * Rig2D.R_HEAD * float(j["U"])
+		var wound_origin := (j["head"] as Vector2) + (front * rd.wound.x + up * rd.wound.y) * Rig2D.R_HEAD * float(j["U"])
 		var spray := {"t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
 		_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
@@ -5723,14 +5741,21 @@ func _paint_actors(ci: CanvasItem) -> void:
 			break
 		var sp := Vector2(ox + float(stn["x"]) * _U, _ground - _U * 0.55 + float(stn["z"]) * _U * 0.5)
 		var sw := float(stn["w"]) * _U
+		var wet := maxf(0.0, 1.0 - float(stn.get("age", 0.0)) / 30.0)
+		var stain := Color(0.27, 0.042, 0.044, 0.66).lerp(Color(0.59, 0.023, 0.037, 0.84), wet)
 		if bool(stn.get("pool", false)):
 			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
-			_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), 16), Color(0.36, 0.02, 0.03, 0.5))
+			_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), 16), Color(stain, 0.53))
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), 14), Color(0.3, 0.01, 0.02, 0.7))
-			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18))
+			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18 * wet))
 			continue
-		_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw, 0), Vector2(0, sw * 0.3), 12), Color(0.45, 0.03, 0.04, 0.55))
-		_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(sw * 0.8, sw * 0.09), Vector2(sw * 0.35, 0), Vector2(0, sw * 0.1), 8), Color(0.45, 0.03, 0.04, 0.45))
+		_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw, 0), Vector2(0, sw * 0.3), 12), stain)
+		_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(sw * 0.8, sw * 0.09), Vector2(sw * 0.35, 0), Vector2(0, sw * 0.1), 8), Color(stain, 0.54))
+		if sw > 2.0:
+			var axis := Vector2.from_angle(float(stn["x"]) * 17.0)
+			axis.y *= 0.43
+			_ci.draw_circle(sp + axis * sw * 1.65, sw * 0.19, stain)
+			_ci.draw_circle(sp - axis * sw * 1.27, sw * 0.12, stain)
 	# Árbitro: um pouco mais atrás (menor e mais alto na tela).
 	if ref != null:
 		var ur := _U * 0.88
@@ -6222,7 +6247,12 @@ func _draw_treatment(ox: float) -> void:
 		_ci.draw_colored_polygon(Rig2D._oval(ice, Vector2(_U * 0.28, 0), Vector2(0, _U * 0.18), 8), Color("#BDD6E0"))
 		if athlete.cut > 0.25 and AppSettings.injuries < 2:
 			var head: Vector2 = j["head"]
-			_ci.draw_rect(Rect2(head + Vector2(athlete.dir * _U * 0.2, -_U * 0.15), Vector2(_U * 0.16, _U * 0.12)), Color("#EEEAE1"))
+			var up := (head - neck).normalized()
+			var fw := Vector2(-up.y, up.x) * athlete.dir
+			var center := head + (fw * athlete.wound.x + up * athlete.wound.y) * float(j["U"]) * Rig2D.R_HEAD
+			_ci.draw_rect(Rect2(center - Vector2(0.11, 0.08) * _U, Vector2(_U * 0.22, _U * 0.16)), Color("#EEEAE1"))
+			if AppSettings.injuries == 0:
+				_ci.draw_circle(center, 0.047 * _U, Color(0.49, 0.08, 0.08, 0.46))
 		# Garrafa e balde ficam ao lado do banco, longe dos pés.
 		var foot := Vector2(ox + athlete.px * _U - athlete.dir * _U, _ground)
 		_ci.draw_rect(Rect2(foot - Vector2(_U * 0.12, _U * 0.5), Vector2(_U * 0.24, _U * 0.5)), Color("#96BCC6"))
@@ -7423,8 +7453,10 @@ func _draw_fx(ox: float) -> void:
 					if q.y > _ground:
 						continue
 					var velocity := v + Vector2(0, 28.0*_U)*t
-					var radius := maxf(0.55, _U * (0.022 + 0.025 * pw))
-					_ci.draw_line(q - velocity * 0.009, q, Color(0.59, 0.045, 0.065, 0.84), 2.0*radius, true)
+					var radius := maxf(0.54, _U * (0.018 + 0.021 * pw) * (0.68 + float((sd + i * 3) % 5) * 0.15))
+					var tail := q - velocity * (0.004 + 0.0008 * i)
+					_ci.draw_line(tail, q, Color(0.35, 0.014, 0.029, 0.8), 2.0 * radius, true)
+					_ci.draw_circle(q, radius, Color(0.74, 0.045, 0.059, 0.93))
 			"drip":
 				if AppSettings.injuries != 0:
 					continue

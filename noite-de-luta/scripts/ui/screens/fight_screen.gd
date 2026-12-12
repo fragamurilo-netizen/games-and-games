@@ -44,6 +44,7 @@ var _events: Array = []
 var _shown := 0
 var _clock := 0.0
 var _paused := false
+var _live_damage: Array = []
 var _speed := 1
 ## Batida dos 10 segundos já tocou neste round.
 var _clap_done := false
@@ -293,9 +294,8 @@ func _build_board(w: GameWorld) -> void:
 	v.add_child(top)
 	# Fôlego e dano: uma linha para cada, com o rótulo no meio (vermelho à esquerda, azul à direita).
 	var bars := UIKit.vbox(4)
-	_bars_box = bars
 	_bars = [[null, null], [null, null]]
-	var defs := [["Fôlego", UIColors.GREEN, 8, 100.0], ["Dano", UIColors.RED, 6, 0.0]]
+	var defs := [["Fôlego", UIColors.GREEN, 8, 100.0], [I18n.t("Danos +"), UIColors.RED, 8, 0.0]]
 	for k in defs.size():
 		var row := UIKit.hbox(UITokens.S2)
 		for i in 2:
@@ -312,7 +312,17 @@ func _build_board(w: GameWorld) -> void:
 				cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				row.add_child(cap)
 		bars.add_child(row)
-	v.add_child(bars)
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tap.tooltip_text = I18n.t("Mapa de danos")
+	var track := PanelContainer.new()
+	track.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	track.add_child(bars)
+	track.add_child(tap)
+	_bars_box = track
+	tap.pressed.connect(_open_damage)
+	v.add_child(track)
 	_mini = FightHud.MiniLine.new()
 	_mini.set_stats(_base[0], _base[1])
 	v.add_child(_mini)
@@ -455,11 +465,38 @@ func _feed_stage() -> void:
 		return
 	_stage.time_scale = [1.0, 1.4, 2.4][clampi(_speed, 0, 2)]
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
-		_stage.add_beat(_e.beats[_bi])
+		var beat: Dictionary = _e.beats[_bi]
+		_stage.add_beat(beat)
+		_live_damage = beat["damage"]
+		for i in 2:
+			(_bars[i][1] as ProgressBar).value = FightDamage.overall(_live_damage[i])
 		_bi += 1
 	if _skip:
 		_skip = false
 		_stage.skip()
+
+
+## Só mostra as ações já entregues à transmissão. O motor calcula o lance seguinte antes.
+func _open_damage() -> void:
+	if _paused:
+		return
+	if _state == "done":
+		DamageMap.show_report(world(), _b, _b.result["damage"])
+		return
+	var live := _state == "round"
+	var rounds := _e.round_damage.slice(0, _e.round_no - 1) if live else _e.round_damage.duplicate()
+	if live and not _live_damage.is_empty():
+		rounds.append(_live_damage)
+	if rounds.is_empty():
+		return
+	_paused = true
+	var playing := _stage.is_processing()
+	_stage.set_process(false)
+	var modal := DamageMap.show_report(world(), _b, rounds, live)
+	modal.tree_exited.connect(func():
+		_paused = false
+		if is_instance_valid(_stage):
+			_stage.set_process(playing), CONNECT_ONE_SHOT)
 
 
 func _toggle_view() -> void:
@@ -474,12 +511,10 @@ func _toggle_view() -> void:
 
 func _update_board(ev: Dictionary) -> void:
 	var st: Array = ev.get("st", [1.0, 1.0])
-	var hd: Array = ev.get("hd", [0.0, 0.0])
 	if _stage != null:
 		_stage.stamina = [float(st[0]), float(st[1])]
 	for i in 2:
 		(_bars[i][0] as ProgressBar).value = float(st[i]) * 100.0
-		(_bars[i][1] as ProgressBar).value = clampf(float(hd[i]) / 3.0, 0.0, 1.0) * 100.0
 	var pos := String(ev.get("pos", "solto"))
 	var ctx := "pe"
 	if pos.begins_with("chao:") and _side >= 0:
@@ -542,6 +577,7 @@ func _start_round() -> void:
 		Sfx.play("sino_round", -6.0)
 	# O round corre aos poucos, junto com o relógio: o grito do corner vale dali em diante.
 	_events = _e.begin_round()
+	_live_damage = _e.damage_snapshot()
 	_shown = 0
 	_clock = 0.0
 	_round_lbl.text = "R%d de %d" % [_e.round_no, _e.rounds]
@@ -774,6 +810,7 @@ func _interval_cards(c: Container) -> VBoxContainer:
 	var panel := FightHud.StatPanel.new(["sig", "kd", "td", "sub_att", "ctrl"])
 	panel.set_stats(rs[0], rs[1])
 	card.add_child(panel)
+	card.add_child(UIKit.button(I18n.t("Mapa de danos"), "GhostButton", _open_damage))
 	c.add_child(UIKit.card_panel(card))
 	var sc := UIKit.card("Card", UITokens.S1)
 	sc.add_child(UIKit.label("Placar da transmissão", "Section"))
@@ -981,6 +1018,8 @@ func _show_result(fresh: bool = false) -> void:
 		var share := UIKit.button("Salvar imagem", "GhostButton", func(): Moment.save(func() -> Control: return Moment.win_poster(w, bb), "vitoria-" + me.short_name()), "save")
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END
 		card.add_child(share)
+	if _b.result.has("damage"):
+		card.add_child(UIKit.button(I18n.t("Mapa de danos"), "GhostButton", _open_damage))
 	var result_panel := UIKit.card_panel(card)
 	c.add_child(result_panel)
 	var rest: Array = []

@@ -134,7 +134,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var mm := Morale.fight_mods(f)
 		for k: String in mm:
 			m[k] = float(m.get(k, 0.0)) + float(mm[k])
-		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and bool(f.camp.get("spar", false))})
+		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and Camp.has_sparring(f)})
 		res["mods"][i] = m
 	b.weigh = res
 	return res
@@ -203,6 +203,11 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			if not why.is_empty():
 				b.result["why"] = why
 	var ev := w.event(b.event_id)
+	# Preserva também a luta pulada. Não guardar décadas de laudos de toda a base regional.
+	var my_card := w.is_president() and ev != null and ev.tier == 2
+	var featured := b.title or b.interim or b.main_event or my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	if e != null and not e.round_damage.is_empty() and (e.narrate or featured):
+		b.result["damage"] = e.round_damage
 	var champ_before := int(w.champions.get(b.division, -1))
 	var ra := w.rank_of(fa)
 	var rb := w.rank_of(fb)
@@ -283,6 +288,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if slot == "prelim" and tier == 2 and r_me >= 0 and r_me <= 10:
 			Morale.bump(w, f, -3.0, "Lutou nas preliminares")
 		f.camp = {}
+	if b.result.has("damage"):
+		b.result["medical"] = [fa.suspension, fb.suspension]
 	Press.after_fight(w, b, winner_id, method)
 	_pay(w, b, winner_id)
 	_reputation(w, b, winner_id, ra, rb)

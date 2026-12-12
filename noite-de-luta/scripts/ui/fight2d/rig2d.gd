@@ -105,6 +105,10 @@ var cut := 0.0
 var bruise := 0.0
 var bleed := 0.0
 var wound := Vector2(0.58, 0.36)
+var sites: Array = []
+var calf_dmg := 0.0
+var thigh_dmg := 0.0
+var swelling := 0.0
 ## Apagado (olhos fechados) e sangue do outro nas luvas.
 var ko := false
 ## Piscada (0 aberto, 1 fechado) e boca aberta de quem está sem fôlego (mostra o protetor bucal).
@@ -2161,23 +2165,31 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_soft(PackedVector2Array([_at(1.62, 0.9), _at(1.8, 0.62), _at(1.95, 0.88)]), Color(fold, fold.a * 0.55), Uh * 0.05, _at(1.8, -0.4))
 		_soft(PackedVector2Array([_at(0.3, -0.75), _at(0.9, -0.7), _at(1.3, -0.72)]), Color(col.darkened(0.4), 0.28 * dim), Uh * 0.1, _at(0.8, 0.5))
 		_ln(_at(3.64, -1.0), _at(3.64, 1.0), Color(col.darkened(0.4), 0.85), maxf(1.0, Uh * 0.04))
-	if _ol <= 0.0 and not is_ref and _damage_alpha > 0.0 and leg_dmg > 0.1 and side.begins_with(lead()):
+	if _ol <= 0.0 and not is_ref and _damage_alpha > 0.0 and calf_dmg > 0.02 and side.begins_with(lead()):
+		var axis := (an - kn).normalized() * Uh
+		var perp := Vector2(-axis.y, axis.x)
+		var power := minf(1.0, calf_dmg * 1.8) * _damage_alpha
+		var spot := _at(2.46, -0.12)
+		_glow(spot, axis * 0.41, perp * 0.19, Color(0.79, 0.16, 0.09, power * 0.65), 12)
+		_glow(spot - axis * 0.09, axis * 0.23, perp * 0.12, Color(0.34, 0.055, 0.18, power * power * 0.78), 9)
+		_glow(spot + axis * 0.2, axis * 0.084, perp * 0.13, Color(0.48, 0.08, 0.15, power * 0.6), 7)
+	if _ol <= 0.0 and not is_ref and _damage_alpha > 0.0 and thigh_dmg > 0.1 and side.begins_with(lead()):
 		# Coxa castigada pelos chutes baixos: vermelhão que cresce e escurece.
 		var along := (kn - hip).normalized() * Uh
 		var across := Vector2(-along.y, along.x)
-		var da := _damage_alpha * clampf((leg_dmg - 0.1) * 0.8, 0.0, 0.6) * (1.0 if near else 0.75)
-		_ov(_at(1.05, 0.15), along * (0.36 + 0.2 * leg_dmg), across * (0.2 + 0.08 * leg_dmg), 12, Color(0.78, 0.14, 0.12, da * 0.75))
-		if leg_dmg > 0.5:
-			_ov(_at(1.15, 0.25), along * 0.22, across * 0.13, 10, Color(0.42, 0.08, 0.2, (leg_dmg - 0.5) * _damage_alpha * 0.9 * (1.0 if near else 0.75)))
+		var da := _damage_alpha * clampf((thigh_dmg - 0.1) * 0.8, 0.0, 0.6) * (1.0 if near else 0.75)
+		_ov(_at(1.05, 0.15), along * (0.36 + 0.2 * thigh_dmg), across * (0.2 + 0.08 * thigh_dmg), 12, Color(0.78, 0.14, 0.12, da * 0.75))
+		if thigh_dmg > 0.5:
+			_ov(_at(1.15, 0.25), along * 0.22, across * 0.13, 10, Color(0.42, 0.08, 0.2, (thigh_dmg - 0.5) * _damage_alpha * 0.9 * (1.0 if near else 0.75)))
 		# 1.60: vergões compridos da canela (um por faixa de estrago) e o roxo que desce até o joelho.
 		var nk := 1.0 if near else 0.75
 		for q in 3:
-			var lk := clampf((leg_dmg - 0.25 - 0.2 * float(q)) * 3.0, 0.0, 1.0) * _damage_alpha * nk
+			var lk := clampf((thigh_dmg - 0.25 - 0.2 * float(q)) * 3.0, 0.0, 1.0) * _damage_alpha * nk
 			if lk > 0.0:
 				var lc := _at(0.92 + 0.2 * float(q), 0.05 + 0.12 * float(q % 2))
 				_ov(lc, along * 0.05, across * (0.26 - 0.03 * float(q)), 8, Color(0.62, 0.08, 0.12, 0.5 * lk))
-		if leg_dmg > 0.7:
-			_ov(_at(1.5, 0.2), along * 0.2, across * 0.16, 10, Color(0.34, 0.08, 0.24, (leg_dmg - 0.7) * 1.6 * _damage_alpha * nk))
+		if thigh_dmg > 0.7:
+			_ov(_at(1.5, 0.2), along * 0.2, across * 0.16, 10, Color(0.34, 0.08, 0.24, (thigh_dmg - 0.7) * 1.6 * _damage_alpha * nk))
 	if _ol <= 0.0 and ring:
 		# Sola e a faixa do tênis na cor do evento.
 		_ln(org + f * (-0.12 * fk) + upv * (0.02 * fk), org + f * (0.78 * fk) + upv * (0.02 * fk), _tone(trim, dim * 0.9), maxf(1.0, Uh * 0.04))
@@ -4015,31 +4027,21 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * 0.45 + Y * 0.42, X * 0.3, Y * 0.13, Color(0.75, 0.22, 0.18, 0.14 * flush), 8)
 	if bruise > 0.25 and _damage_alpha > 0.0:
 		_glow(e + X * 0.02 - Y * 0.06, X * (0.23 + 0.15 * bruise), Y * (0.12 + 0.08 * bruise), Color(0.38, 0.12, 0.2, 0.65 * bruise * _damage_alpha))
-	if bruise > 0.5 and _damage_alpha > 0.0:
+	if swelling > 0.32 and _damage_alpha > 0.0:
 		# Inchaço de verdade: o volume embaixo do olho cresce para fora do rosto (calombo com luz em
 		# cima e sombra embaixo) e a pálpebra vai fechando.
-		var sw := clampf((bruise - 0.5) * 2.0, 0.0, 1.0) * _damage_alpha
+		var sw := clampf((swelling - 0.32) / 0.68, 0.0, 1.0) * _damage_alpha
 		var bump := e + X * (0.1 + 0.05 * sw) - Y * 0.17
 		_ov(bump, X * (0.2 + 0.1 * sw), Y * (0.11 + 0.05 * sw), 12, Color(_tone(sk, 0.92).lerp(Color(0.5, 0.18, 0.26), 0.35), 0.9 * sw))
 		_glow(bump + Y * 0.04, X * 0.14, Y * 0.04, Color(_tone(sk, 1.25), 0.35 * sw), 8)
 		_glow(bump - Y * 0.08, X * 0.18, Y * 0.04, Color(0.25, 0.06, 0.12, 0.4 * sw), 8)
 		_ln(e - X * 0.1 + Y * 0.0, e + X * 0.12 - Y * 0.02, Color(dk, 0.55 * sw), maxf(1.0, r * 0.06))
-	if bleed > 0.2 and bruise > 0.45 and _damage_alpha > 0.0 and AppSettings.injuries == 0:
-		# Nariz sangrando: escorre da narina pelo lábio até o queixo.
-		var nb := clampf((bleed - 0.2) * 1.4, 0.0, 1.0)
-		var nose := c + X * 0.86 - Y * 0.27
-		var lip := c + X * 0.83 - Y * 0.47
-		var red := Color(0.36, 0.025, 0.035, 0.7 * nb)
-		_pl(PackedVector2Array([nose, nose.lerp(lip, 0.55) + X * 0.015, lip + (c + X * 0.76 - Y * 0.74 - lip) * nb * 0.8]), red, maxf(0.7, r * 0.045))
 	if bruise > 0.6 and _damage_alpha > 0.0:
 		# 1.60: lábio partido e inchado; com sangue, a boca fica vermelha e escorre pelo canto.
 		var lp := clampf((bruise - 0.6) * 2.5, 0.0, 1.0) * _damage_alpha
 		var mouth := c + X * 0.8 - Y * 0.5
 		_ov(mouth, X * 0.1, Y * 0.055, 8, Color(_tone(sk, 0.86).lerp(Color(0.62, 0.16, 0.2), 0.55), 0.75 * lp))
 		_ln(mouth + Y * 0.04, mouth - Y * 0.045 + X * 0.01, Color(0.3, 0.03, 0.05, 0.7 * lp), maxf(0.6, r * 0.03))
-		if bleed > 0.3 and AppSettings.injuries == 0:
-			var mb := clampf((bleed - 0.3) * 1.6, 0.0, 1.0) * lp
-			_pl(PackedVector2Array([mouth - X * 0.04, mouth - X * 0.07 - Y * 0.14, c + X * 0.66 - Y * (0.74 + 0.1 * mb)]), Color(0.4, 0.03, 0.045, 0.7 * mb), maxf(0.6, r * 0.04))
 	if bruise > 0.4 and _damage_alpha > 0.0:
 		# Galo na testa e a maçã do outro lado marcada: o rosto apanha em mais de um lugar.
 		var gk := clampf((bruise - 0.4) * 1.7, 0.0, 1.0) * _damage_alpha
@@ -4048,28 +4050,44 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * (0.6 + gs) + Y * (0.56 - gs), X * 0.07, Y * 0.03, Color(_tone(sk, 1.3), 0.25 * gk), 6)
 		_glow(c + X * 0.3 - Y * 0.2, X * 0.14, Y * 0.12, Color(0.5, 0.12, 0.22, 0.3 * gk), 8)
 	if cut > 0.0 and _damage_alpha > 0.0:
-		var start := T * wound
-		var length := (clampf(bleed, 0.0, 1.0) if AppSettings.injuries == 0 else 0.0) * (0.39 + 0.24 * minf(cut, 1.2))
-		var mark := Color(0.40, 0.09, 0.105, minf(0.83, 0.4 + cut * 0.3) * _damage_alpha)
-		_glow(start, X * 0.17, Y * 0.09, mark)
-		_ln(start - X*0.10, start + X*0.08 + Y*0.025, mark.darkened(0.4), maxf(0.65, r*0.048))
-		if length > 0.025:
-			var down := Vector2.DOWN.lerp(-up, 0.46).normalized()
-			var mid_pt := start + down*r*length*0.48 + X*0.05
-			var end := start + down*r*length + X*0.09
-			var wet := Color(0.43, 0.035, 0.045, minf(0.85, 0.3 + bleed))
-			_pl(PackedVector2Array([start, mid_pt, end]), wet, maxf(0.65, r*0.05))
-			_dot(end, maxf(0.45, r*0.038), wet.darkened(0.22))
-			if bleed > 0.45:
-				# Corte aberto de verdade: o sangue desce pelo rosto, pinga do queixo e risca o peito.
-				var run := clampf((bleed - 0.45) * 1.8, 0.0, 1.0)
-				var chin2 := c + X * 0.68 - Y * 0.84
-				var chest := chin2 + Vector2.DOWN * r * (0.6 + 1.0 * run) + fw * r * 0.08
-				var dried := Color(0.34, 0.03, 0.04, 0.5 * run)
-				_pl(PackedVector2Array([end, end.lerp(chin2, 0.5) + X * 0.03, chin2]), Color(0.42, 0.03, 0.045, 0.55 * run), maxf(0.6, r * 0.04))
-				_pl(PackedVector2Array([chin2, chin2.lerp(chest, 0.45) + fw * r * 0.03, chest]), dried, maxf(0.5, r * 0.03))
-				_pl(PackedVector2Array([chin2 - fw * r * 0.06, chin2.lerp(chest, 0.6) - fw * r * 0.04, chest.lerp(chin2, 0.3) - fw * r * 0.07]), Color(dried, dried.a * 0.6), maxf(0.5, r * 0.022))
-				_glow(chest, X * 0.05, Y * 0.07, Color(0.34, 0.03, 0.04, 0.3 * run), 8)
+		if sites.is_empty():
+			_cut_mark(T, wound, cut, bleed)
+		else:
+			for i in sites.size():
+				if float(sites[i]) > 0.0:
+					var site: Vector2 = FightDamage.SITES[i]
+					_cut_mark(T, site, sites[i], bleed if site == wound else 0.0)
+
+
+## A crosta fica no ponto da lesão. Só o foco ativo escorre. A gravidade é projetada
+## na pele, com limite no contorno do rosto mesmo quando a cabeça gira no chão.
+func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float) -> void:
+	var start := t * local
+	var r := t.x.length()
+	var scale := minf(severity * 1.6, 1.0)
+	var dry := Color(0.30, 0.055, 0.08, (0.64 + scale * 0.34) * _damage_alpha)
+	_glow(start, t.x * (0.15 + 0.09 * scale), t.y * 0.14, Color(0.56, 0.06, 0.12, dry.a * 0.6), 10)
+	var edge := (t.x + t.y * (0.17 if local.y > 0 else -0.36)) * (0.05 + 0.1 * scale)
+	_pl(PackedVector2Array([start - edge, start + t.y * 0.018, start + edge * 0.65]), dry, maxf(0.72, r * 0.062))
+	if AppSettings.injuries != 0 or flow < 0.012:
+		return
+	var wet := Color(0.58, 0.023, 0.036, minf(0.98, 0.51 + flow))
+	var gravity := Vector2(t.x.y, t.y.y).normalized()
+	var p := local
+	var prev := start
+	for j in 7:
+		# A trilha acompanha a maçã e a mandíbula e afina à medida que desce.
+		p += gravity * (0.024 + flow * 0.21)
+		p.x -= (0.014 if j % 3 != 1 else -0.006)
+		if p.y < -0.85 or p.y > 0.86 or p.length_squared() > 1.06:
+			break
+		var next := t * p
+		var width := maxf(0.68, r * (0.058 + 0.024 * scale - j * 0.005))
+		_ln(prev, next, dry, width * 1.6)
+		_ln(prev, next, wet, width)
+		prev = next
+	_dot(prev, maxf(0.56, r * 0.055), wet)
+	_dot(prev + t.y * 0.025, maxf(0.26, r * 0.019), Color(1.0, 0.75, 0.61, wet.a * 0.73))
 
 
 # --- Malha única ---------------------------------------------------------------------------

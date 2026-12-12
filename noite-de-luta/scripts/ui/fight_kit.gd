@@ -110,7 +110,7 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	if lead != null:
 		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(lead)
-	h.add_child(portrait(w, f, 72, tone_of(w, f)))
+	h.add_child(cutout(w, f, 96, false, 1.12))
 	var tv := UIKit.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -118,7 +118,10 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	var fl := UIKit.flag(f.nation, 28)
 	fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(fl)
-	var n := UIKit.label(f.display_name(), "H3")
+	var n := UIKit.label(f.display_name(), "Section")
+	n.uppercase = true
+	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	UIKit.fit_font(n, 19)
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(n)
@@ -410,16 +413,14 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
 	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	# O fundo para onde os campos escurecem sai agora: dentro de uma faixa preta (UIKit.ink_card) é a
-	# noite; na hora de desenhar a paleta já voltou para a dos menus.
-	var night := UIColors.BG
-	stage.draw.connect(func(): _poster_fields(stage, ca, cb, night))
+	stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
 	if px >= 200:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
-		live.crop = 0.66
-		live.gap = 5.4
+		live.crop = 0.55
+		live.cone = false
+		live.gap = 5.05
 		live.need_w = 9.0
 		live.light_col = Color(1.0, 0.93, 0.8)
 		if corners:
@@ -444,8 +445,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		stage.resized.connect(place)
 		place.call()
 	var vs := UIKit.label("VS", "Section" if not big else "Title")
-	vs.add_theme_color_override(&"font_color", UIColors.GOLD)
-	vs.add_theme_color_override(&"font_outline_color", UIColors.BG)
+	vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
 	vs.add_theme_constant_override(&"outline_size", 10)
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -501,19 +502,3 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		names.add_child(v)
 	box.add_child(names)
 	return box
-
-
-## Fundo do cartaz: o campo de cada corner, cortado em diagonal no meio, escurecendo para baixo.
-static func _poster_fields(c: Control, ca: Color, cb: Color, dark: Color) -> void:
-	var sz := c.size
-	var mid := sz.x * 0.5
-	var k := sz.y * 0.16
-	var a_top := ca.lerp(dark, 0.1)
-	var a_bot := ca.lerp(dark, 0.72)
-	var b_top := cb.lerp(dark, 0.1)
-	var b_bot := cb.lerp(dark, 0.72)
-	c.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(mid + k, 0), Vector2(mid - k, sz.y), Vector2(0, sz.y)]),
-		PackedColorArray([a_top, a_top, a_bot, a_bot]))
-	c.draw_polygon(PackedVector2Array([Vector2(mid + k, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(mid - k, sz.y)]),
-		PackedColorArray([b_top, b_top, b_bot, b_bot]))
-	c.draw_line(Vector2(mid + k, 0), Vector2(mid - k, sz.y), dark, 5.0, true)

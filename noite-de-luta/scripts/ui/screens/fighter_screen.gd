@@ -64,6 +64,7 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(0, HERO_PX)
 	stage.clip_contents = true
+	Ringside.backdrop(stage, ChampBelt.GOLD if w.rank_of(f) == 0 else UIColors.L_RED, HERO_PX)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 1.71: o retrato voltou ao topo da ficha (pedido do dono). 1.75: a foto de rosto do UFC, a
 	# mesma das listas (o mesmo enquadramento em todo tamanho), inteira dentro da faixa e assentada
@@ -257,6 +258,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
 	var cards: Array = [_fight_card(f), _athlete_card(w, f)]
 	if not f.retired:
+		var comeback := DivisionDesk.return_card(w, f)
+		if comeback != null:
+			cards.push_front(comeback)
 		var hc := CareerKit.health_card(w, f)
 		if hc != null:
 			cards.append(hc)
@@ -779,6 +783,9 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 	var shown := all.size() if _all_fights else mini(all.size(), 8)
 	for i in shown:
 		box.add_child(_fight_row(w, all[i]))
+		var b := w.bout(int(all[i].get("bout", -1)))
+		if b != null and b.result.has("damage"):
+			box.add_child(UIKit.button(I18n.t("Mapa de danos"), "TextButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
 	if all.size() > shown:
 		box.add_child(UIKit.button("Ver as %d lutas" % all.size(), "TextButton", func():
 			_all_fights = true
@@ -924,6 +931,9 @@ func _marks_card(w: GameWorld, f: Fighter) -> Control:
 
 
 func _treino(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
+	if not Camp.contact_ok(f):
+		var note := I18n.t("Treino leve, sem contato, durante a suspensão médica.") if f.injury.is_empty() else I18n.t("Treino interrompido durante a recuperação da lesão.")
+		c.add_child(UIKit.colored(note + " " + I18n.t("As escolhas de intensidade e sparring valem após a liberação."), UIColors.ORANGE, "Small", true))
 	if Camp.bout_of(w, f) != null:
 		c.add_child(_camp_card(w, f))
 	else:
@@ -943,7 +953,8 @@ func _treino(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		Tutorial.mark(world(), "treino")
 		refresh()))
 	var txt: String = ["Evolui devagar, quase sem risco de lesão. Bom na semana antes da luta.", "O ritmo de sempre.", "Evolui mais rápido, mas a condição física cai e o risco de lesão sobe."][int(f.training.get("intensity", 1))]
-	c.add_child(UIKit.label(txt, "Small", true))
+	if Camp.contact_ok(f):
+		c.add_child(UIKit.label(txt, "Small", true))
 	# Peso, dieta e a categoria: quanto ele corta e o que isso cobra.
 	c.add_child(CareerKit.diet_card(w, f, refresh))
 	var t := w.user_team()
@@ -1031,10 +1042,13 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 			var fit := Camp.partner_fit(cur_p, o)
 			card.add_child(UIKit.label("%s: forma %+d%% por semana%s." % [cur_p.short_name(), int(round((fit - 1.0) * 100.0)), ", luta parecido com %s" % o.short_name() if fit >= 1.12 else ""], "Small", true))
 	card.add_child(UIKit.label("Sparring", "Caps"))
-	card.add_child(UIKit.segment([["0", "Só os da casa"], ["1", "Contratado · %s/sem" % Fmt.money(Camp.spar_cost(w, f))]], "1" if bool(cp.get("spar", false)) else "0", func(k: String):
-		cp["spar"] = k == "1"
-		refresh()))
-	card.add_child(UIKit.label("Imitam %s: forma 20%% mais rápida, pequeno risco de lesão." % o.short_name(), "Small", true))
+	if not Camp.contact_ok(f):
+		card.add_child(UIKit.label(I18n.t("Pausado sem cobrança até a liberação."), "Small", true))
+	else:
+		card.add_child(UIKit.segment([["0", "Só os da casa"], ["1", "Contratado · %s/sem" % Fmt.money(Camp.spar_cost(w, f))]], "1" if bool(cp.get("spar", false)) else "0", func(k: String):
+			cp["spar"] = k == "1"
+			refresh()))
+		card.add_child(UIKit.label("Imitam %s: forma 20%% mais rápida, pequeno risco de lesão." % o.short_name(), "Small", true))
 	card.add_child(UIKit.label("Polimento", "Caps"))
 	card.add_child(UIKit.segment([["1", "Treino leve no fim"], ["0", "Manter o ritmo"]], "1" if bool(cp.get("taper", true)) else "0", func(k: String):
 		cp["taper"] = k == "1"
@@ -1044,7 +1058,7 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 	var at_proj: Dictionary = (cp.get("at", {}) as Dictionary).duplicate()
 	var pl_now := Camp.place_of(cp)
 	at_proj[pl_now] = int(at_proj.get(pl_now, 0)) + left
-	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, bool(cp.get("spar", false)), Facilities.video_k(team), at_proj))
+	var lines := Camp.gain_lines(Camp.mods_for(proj if left > 0 else pts, focus, f, o, b, Camp.has_sparring(f), Facilities.video_k(team), at_proj))
 	if focus == "peso":
 		lines.insert(0, "corte de peso %d%% mais leve" % int(round(clampf((proj if left > 0 else pts) / 100.0, 0.0, 1.0) * 80.0)))
 	card.add_child(UIKit.label("O que rende na noite", "Caps"))

@@ -81,4 +81,6 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			UIManager.close_modal()
 			UIManager.push("fighter", {"id": fid})))
 	v.add_child(UIKit.menu_group(rows))
+	if b.result.has("damage"):
+		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
 	UIManager.show_modal(v, true)

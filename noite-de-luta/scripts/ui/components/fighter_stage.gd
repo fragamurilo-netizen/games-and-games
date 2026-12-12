@@ -12,6 +12,8 @@ var rigs: Array = []
 var moods: Array = []
 ## Quanto do corpo aparece, de cima para baixo: 1 inteiro, 0,62 da coxa para cima (cartaz).
 var crop := 1.0
+## Em cartazes com lona desenhada os pés assentam na borda inferior.
+var floor_ratio := 0.0
 ## Distância entre as cinturas dos dois, em U (frente a frente: perto).
 var gap := 4.4
 ## Refletor de cima e a poça de luz na lona.
@@ -84,7 +86,7 @@ func _draw() -> void:
 			_tall = maxf(_tall, -(j["head"] as Vector2).y + Rig2D.R_HEAD * r.height_k * 1.25)
 	var head_room := 0.05
 	var U := minf(size.y * (1.0 - head_room) / (_tall * crop + (0.35 if crop >= 1.0 else 0.0)), size.x / need_w)
-	var ground := size.y * head_room + _tall * U
+	var ground := size.y * floor_ratio if floor_ratio > 0 else size.y * head_room + _tall * U
 	var n := rigs.size()
 	var xs: Array = []
 	var come := 1.0 - _in

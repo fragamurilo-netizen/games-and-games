@@ -83,7 +83,7 @@ static func skill_caps(f: Fighter) -> Dictionary:
 
 
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
-	var intensity := int(f.training.get("intensity", 1)) if w.is_user_fighter(f) else 1
+	var intensity := Camp.intensity_for(f) if w.is_user_fighter(f) else 1
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
 	var age_k := 1.5 if age < 21 else (1.25 if age < 25 else (1.0 if age < 29 else (0.55 if age < 32 else 0.2)))
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
