@@ -68,10 +68,18 @@ func _run() -> void:
 	VisualIdentity.assign(w, twin)
 	check(twin.look.dna != saved.look.dna, "duplicata de semente não foi evitada")
 	check(w.rng.state == original_state, "aparência gastou RNG do mundo")
-	for axis: String in VisualIdentity.AXES:
+	for axis: String in VisualIdentity.AXES + VisualIdentity.DETAILS:
 		var edited := saved.look.duplicate(true)
 		edited["an_" + axis] = 1.0
 		check(is_equal_approx(VisualIdentity.resolve(saved.face_seed, edited)[axis], 1.0), "override ignorado")
+	for sign_k: float in [-1.0, 1.0]:
+		var custom := saved.look.duplicate(true)
+		for axis: String in VisualIdentity.DETAILS + ["torso", "arms", "legs"]:
+			custom["an_" + axis] = sign_k
+		var feat := FaceGen.features(saved.face_seed, saved.eth, 28, custom)
+		var dims := AthleteAnatomy.measure(feat, saved.height_cm, saved.reach_cm)
+		check((float(dims.crotch) - 0.5 * float(dims.heads)) * sign_k > 0.15, "proporção do tronco ignorada")
+		check(is_equal_approx(dims.neck + dims.torso + dims.thigh + dims.shin + 1.2, dims.heads), "a edição alterou a altura")
 	var young := FaceGen.features(saved.face_seed, saved.eth, 20, saved.look)
 	var older := FaceGen.features(saved.face_seed, saved.eth, 65, saved.look)
 	check(older.wrinkles > young.wrinkles, "envelhecimento ausente")

@@ -1,0 +1,80 @@
+class_name RosterLook
+extends RefCounted
+## O campo opcional "visual" do elenco só admite controles do editor. A semente do desenho
+## fica em look porque face_seed também determina eventos, reputação e passado da carreira.
+
+const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower"]
+const SIGNED := ["fm", "deviation", "sc", "sl"]
+const OPTIONS := {
+	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
+	"stubble_tone": FaceGen.HAIR_COLORS, "fs": FaceGen.FACE_SHAPES, "es": FaceGen.EYE_SHAPES,
+	"ey": FaceGen.EYE_COLORS, "ns": FaceGen.NOSE_TYPES, "mt": FaceGen.MOUTH_TYPES,
+	"cn": FaceGen.CHIN_TYPES, "ex": FaceGen.EXPRESSIONS, "bw": FaceGen.BROW_TYPES,
+	"er": FaceGen.EAR_TYPES, "lp": FaceGen.LIP_COLORS, "sd": FaceGen.SHADOW_COLORS,
+	"mk": FaceGen.MAKEUP_NAMES, "outfit": Wardrobe.NAMES, "kit_color": Wardrobe.COLORS,
+	"sh_d": Wardrobe.DESIGNS, "kit_cut": Wardrobe.CUTS, "sh_c": Wardrobe.SHORTS_COLORS,
+	"sh_t": Wardrobe.SHORTS_COLORS,
+}
+const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1}
+
+
+static func _controls(source: Dictionary) -> Dictionary:
+	var out := {}
+	for k: String in source:
+		var v: Variant = source[k]
+		if k == "cu" and v is String and v.length() <= 80:
+			out[k] = v
+			continue
+		if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
+			continue
+		if k in OPTIONS:
+			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t"] else 0, OPTIONS[k].size() - 1)
+		elif k in MAXIMUM:
+			out[k] = clampi(int(v), 0, MAXIMUM[k])
+		elif k in FRACTIONS:
+			out[k] = clampf(float(v), 0.0, 1.0)
+		elif k == "sk":
+			out[k] = clampf(float(v), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX)
+		elif k == "bf":
+			out[k] = clampf(float(v), 0.04, 0.7)
+		elif k in SIGNED or (k.begins_with("an_") and (k.substr(3) in VisualIdentity.AXES or k.substr(3) in VisualIdentity.DETAILS)):
+			out[k] = clampf(float(v), -1.0, 1.0)
+	return out
+
+
+static func write(row: Dictionary, f: Fighter) -> void:
+	var look := _controls(f.look)
+	look["semente"] = int(look.get("semente", f.face_seed))
+	look["base_visual"] = int(look.get("base_visual", f.eth))
+	var dna := VisualIdentity.resolve(look.semente, f.look)
+	for axis: String in VisualIdentity.AXES:
+		look["an_" + axis] = dna[axis]
+	row["visual"] = look
+	# Só transporte medidas físicas que o jogador mudou.
+	var original: Array = f.look0.get("measurements", [])
+	if original.size() == 3:
+		if f.height_cm != int(original[0]):
+			row["altura"] = f.height_cm
+		if f.reach_cm != int(original[1]):
+			row["envergadura"] = f.reach_cm
+		if not is_equal_approx(f.natural_kg, float(original[2])):
+			row["peso_habitual"] = f.natural_kg
+
+
+static func apply(row: Dictionary, f: Fighter) -> void:
+	var kg: Variant = row.get("peso_habitual")
+	if typeof(kg) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(kg)):
+		var limit := float(DataDB.division(f.division).get("limit_kg", 77.0))
+		f.natural_kg = clampf(float(kg), limit * 0.87, limit * 1.2)
+	var edits := _controls(row.get("visual", {}))
+	if not edits.is_empty():
+		# Um visual completo substitui até as escolhas automáticas (p. ex. barba de outro sorteio).
+		# Um arquivo com só alguns controles preserva os outros traços gerados.
+		if edits.has("semente"):
+			var fem := f.is_female()
+			f.look = {"dna": VisualIdentity.genome(edits.semente)}
+			if fem:
+				f.look["fem"] = 1
+		f.look.merge(edits, true)
+		f.look["ed"] = 1
+	VisualIdentity.sync(f)

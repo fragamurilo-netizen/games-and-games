@@ -81,8 +81,8 @@ static func _gain(c: Color) -> Color:
 
 
 func set_fighter(w: GameWorld, f: Fighter) -> void:
-	face_seed = f.face_seed
-	eth = f.eth
+	face_seed = int(f.look.get("semente", f.face_seed))
+	eth = int(f.look.get("base_visual", f.eth))
 	age = w.age_of(f)
 	look = f.look
 	height_cm = f.height_cm
@@ -156,11 +156,12 @@ func _draw() -> void:
 	# A escolha manual de comprimento continua disponível; o padrão esportivo é meia coxa.
 	if look.has("kit_cut"):
 		y_short = lerpf(y_crotch,y_knee,[0.52,0.38,0.28][clampi(int(look.kit_cut),0,2)])
-	var chest_w := U*float(volumes.chest)
-	var waist_w := U*float(volumes.waist)
+	var socket := float(skeleton.socket_span)*U*0.5
+	# O dorsal termina antes do braço. O peitoral se junta ao deltoide sem atravessá-lo.
+	var chest_w := clampf(U * float(volumes.chest), socket * 0.72, socket + arm_w * 0.42)
+	var waist_w := minf(U * float(volumes.waist), chest_w * (1.01 + bf * 0.24))
 	var hip_w := U*float(volumes.hips)
 	# Encaixe do braço no ombro (metade da distância entre os dois).
-	var socket := float(skeleton.socket_span)*U*0.5
 	if fem:
 		# Corpo de atleta mulher: ombro mais estreito e caído, braço e pescoço mais finos, cintura
 		# marcada e quadril mais largo que a cintura (a ampulheta vem de `waist` e `hips`).
@@ -213,13 +214,16 @@ func _draw() -> void:
 	# Braços: de frente, o braço fica na frente do dorsal e o deltoide cobre a quina do ombro,
 	# então eles são desenhados depois do tronco (a sombra do braço cai no tronco antes).
 	var arm_joints: Array = []
+	# Um lado relaxa um pouco mais que o outro. O comprimento dos segmentos é o mesmo.
+	var bias := (float(hash([face_seed, "postura"]) % 2001) / 1000.0 - 1.0)
 	for sx: float in [-1.0, 1.0]:
 		var sh := Vector2(cx+sx*socket,top+U*float(skeleton.shoulder_y)+(U*0.03 if fem else 0.0))
 		# Braços soltos perto do corpo, como na foto de corpo inteiro (1.75: eram 9°, abertos como
 		# os de fisiculturista na pose).
-		var arm_angle := deg_to_rad(6.5+bf*8.0)
+		var arm_angle := deg_to_rad(5.6 + bf * 8.0 + 1.9 * mus + sx * bias * 2.5)
+		var wrist_angle := arm_angle * 0.34 - deg_to_rad(2.0 * sx * bias)
 		var el := sh+Vector2(sx*sin(arm_angle),cos(arm_angle))*float(skeleton.upper_arm)*U
-		var wr := el+Vector2(sx*sin(arm_angle*0.45),cos(arm_angle*0.45))*float(skeleton.forearm)*U
+		var wr := el+Vector2(sx*sin(wrist_angle),cos(wrist_angle))*float(skeleton.forearm)*U
 		arm_joints.append(PackedVector2Array([sh, el, wr]))
 	# Tronco
 	var col_t := _skin
@@ -277,7 +281,9 @@ func _draw() -> void:
 		var t := 1.0 - float(i) / 8.0
 		var x := lerpf(-1.0, 1.0, t)
 		neck.append(Vector2(cx + x * nw * (1.08 + 0.1 * trap), ys + U * (0.04 if fem else 0.08)))
-		ncols.append(_lit(_skin, x, 0.05).darkened(0.12 * (1.0 - absf(x))))
+		var sternum := 0.09 * (1.0 - absf(x))
+		var tendon := 0.06 * exp(-pow((absf(x) - 0.36) / 0.22, 2.0))
+		ncols.append(_lit(_skin, x, 0.05).darkened(sternum - tendon))
 	draw_polygon(neck, ncols)
 	_neck_ink(inks, cx, nw, chin, ys, U)
 	# Sombra do queixo no pescoço
@@ -548,7 +554,7 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 	var big := maxf(0.0,thigh-U*0.4)
 	var knee_o := U*(0.18+0.025*mus)+big*0.35+soft*0.22
 	var knee_i := U*(0.19+0.025*mus)+big*0.4+soft*0.3
-	calf = minf(calf,U*(0.27+0.03*mus))+soft*0.15
+	calf = minf(calf,U*(0.27+0.03*mus)*float(_f.anatomy.calves))+soft*0.15
 	var drop := clampf(1.0-bf*2.2,0.25,1.0)
 	var out: Array
 	var inn: Array
@@ -582,13 +588,14 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	var soft := bf*U
 	var m := mus
 	var axis: Array = [[y_top,sh.x-sx*a*0.18],[sh.y,sh.x-sx*a*0.06],[sh.y+up*0.3,lerpf(sh.x,el.x,0.3)],[el.y,el.x],[wr.y,wr.x]]
-	var delt := 0.98+0.08*m-(0.06 if fem else 0.0)
+	var delt := (0.98 + 0.08*m - (0.06 if fem else 0.0)) * float(_f.anatomy.delts)
+	var fore := a * float(_f.anatomy.forearms)
 	var out: Array = [[y_top,a*0.1],[y_top+U*0.05,a*0.56],[y_top+U*0.13,a*(delt-0.12)],[sh.y+up*0.17,a*delt],
 		[sh.y+up*0.50,a*(0.78+0.03*m)+soft*0.1],[sh.y+up*0.70,a*(0.82+0.04*m)+soft*0.1],[el.y-up*0.04,a*0.66+soft*0.06],
-		[el.y+fo*0.20,a*(0.74+0.08*m)],[el.y+fo*0.62,a*0.53],[wr.y,a*0.41]]
+		[el.y+fo*0.20,fore*(0.74+0.08*m)],[el.y+fo*0.62,lerpf(a,fore,0.6)*0.53],[wr.y,a*0.41]]
 	var inn: Array = [[y_top,a*0.1],[y_top+U*0.05,a*0.45],[y_top+U*0.16,a*0.64],[sh.y+up*0.34,a*(0.86+0.06*m)+soft*0.12],
 		[sh.y+up*0.56,a*(0.88+0.07*m)+soft*0.14],[sh.y+up*0.86,a*0.65+soft*0.06],[el.y+fo*0.02,a*0.60],
-		[el.y+fo*0.24,a*(0.69+0.05*m)],[el.y+fo*0.66,a*0.50],[wr.y,a*0.40]]
+		[el.y+fo*0.24,fore*(0.69+0.05*m)],[el.y+fo*0.66,lerpf(a,fore,0.6)*0.50],[wr.y,a*0.40]]
 	return [axis,out,inn]
 
 
@@ -1480,17 +1487,21 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 
 func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) -> float:
 	var lateral := absf(x)
-	var attachment := 0.30 - 0.12 * smoothstep(0.20,0.95,lateral)
+	var side := float(_f.get("asym", 0.0)) * x
+	var attachment := 0.273 - 0.095 * smoothstep(0.23, 0.95, lateral) + 0.016 * side
 	var fan := exp(-pow((y-attachment)/(0.20+0.045*(1.0-lateral)),4))
-	var pectoral: float = 0.115*anatomy.upper*fan*(1.0-exp(-pow(lateral/0.14,2)))*(1.0-smoothstep(0.72,1.10,lateral))
+	var pectoral: float = 0.091*anatomy.upper*fan*(1.0-exp(-pow(lateral/0.14,2)))*(1.0-smoothstep(0.72,1.10,lateral))
 	# Caixa torácica sustenta o músculo; evita dois caroços sobre uma chapa plana.
 	var ribcage := 0.055*exp(-pow(x/0.86,4)-pow((y-0.38)/0.40,4))
 	var abdominal := 0.0
 	for row in 3:
-		abdominal += 0.065 * exp(-pow((absf(x) - 0.19) / 0.14, 2) - pow((y - 0.49 - row * 0.13) / 0.06, 2))
+		var center := 0.47 + row * 0.135 + 0.03 * side + 0.026 * lateral
+		abdominal += 0.047 * exp(-pow((lateral - 0.19) / 0.175, 2) - pow((y - center) / 0.076, 2))
 	var oblique := 0.045 * exp(-pow((absf(x) - 0.68 + y * 0.16) / 0.12, 2) - pow((y - 0.63) / 0.27, 2))
 	var belly: float = 0.4 * float(_f.get("body_fat", 0.16)) * anatomy.abdomen * exp(-pow(x / 0.66, 2) - pow((y - 0.75) / 0.3, 2))
-	var clavicle := 0.022 * exp(-pow((y - 0.08 - absf(x)*0.055)/0.035,2))
+	var clavicle := 0.028 * exp(-pow((y - 0.09 + lateral * 0.046 - sin(lateral * PI) * 0.018) / 0.041, 2))
+	var notch := -0.028 * exp(-pow(x / 0.16, 2) - pow((y - 0.066) / 0.05, 2))
+	var serratus := 0.017 * exp(-pow((lateral - 0.74) / 0.14, 2) - pow((y - 0.46) / 0.16, 2)) * cos((y + lateral * 0.28) * 51.0)
 	var sternum := -0.022 * exp(-pow(x/0.09,2)-pow((y-0.3)/0.26,2))
 	var navel := -0.018 * exp(-pow(x/0.05,2)-pow((y-0.81)/0.025,2))
-	return ribcage + pectoral * (0.38 + definition * 0.72) + (abdominal + oblique + sternum) * definition + belly + clavicle + navel
+	return ribcage + pectoral * (0.38 + definition * 0.72) + (abdominal + oblique + sternum + serratus) * definition + belly + clavicle + navel + notch

@@ -61,6 +61,8 @@ jobs:
         run: bash tools/ci_run.sh troca res://tools/swap_test.gd
       - name: Liga rival
         run: bash tools/ci_run.sh rival res://tools/rival_test.gd
+      - name: Mundo real
+        run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

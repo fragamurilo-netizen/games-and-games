@@ -32,6 +32,12 @@ static func generate(seed_v: int) -> GameWorld:
 	# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
 	History.add_active(w)
 	_assign_teams(w)
+	# Mundo real (1.77): os lutadores, as academias e as organizações de verdade no topo.
+	if RealWorld.pending:
+		RealWorld.pending = false
+		RealWorld.apply(w)
+	else:
+		RealWorld.activate(false)
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
 	Vida.seed_families(w)
 	Rankings.rebuild(w)

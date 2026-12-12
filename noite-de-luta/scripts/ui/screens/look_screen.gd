@@ -46,9 +46,15 @@ class Swatch extends Button:
 ## O boneco da luta 2D, parado na guarda.
 class RigPreview extends Control:
 	var rig: Rig2D = null
+	var close_up := false
 
 	func _draw() -> void:
 		if rig == null:
+			return
+		if close_up:
+			var unit := size.y * 0.705 / rig.height_k
+			var at: Vector2 = rig.joints(0, 0, unit).head
+			rig.draw(self, size.x * 0.49 - at.x, size.y * 0.47 - at.y, unit)
 			return
 		draw_rect(Rect2(0, size.y - 14.0, size.x, 14.0), Color(1, 1, 1, 0.05))
 		# Enquadra a guarda inteira: a do wrestler é larga (tronco para a frente, braços estendidos).
@@ -65,7 +71,27 @@ class RigPreview extends Control:
 
 
 var _f: Fighter
-var _tab := "cabelo"
+var _tab := "rosto"
+var _view := "todos"
+var _face_area := "forma"
+var _body_area := "porte"
+var _undo: Array[Dictionary] = []
+var _undo_button: Button
+var _original_button: Button
+var _grouped := false
+var _dragging := false
+var _remembered_drag := false
+var _columns: BoxContainer
+var _panel: PanelContainer
+var _reach: HSlider
+var _reach_value: Label
+# Cada combinação é só um ponto de partida. Nenhuma altera peso, envergadura ou atributos.
+const FRAMES := {
+	"Leve": {"torso": -0.46, "neck": 0.45, "shoulders": -0.34, "ribs": -0.54, "abdomen": -0.55, "upper": -0.52, "lower": -0.36, "neck_width": -0.6, "delts": -0.22, "forearms": -0.15, "calves": -0.42},
+	"Atlético": {"torso": -0.16, "neck": 0.12, "shoulders": 0.47, "ribs": 0.17, "abdomen": -0.46, "upper": 0.27, "lower": 0.14, "neck_width": 0.1, "delts": 0.39, "forearms": 0.15, "calves": 0.09},
+	"Compacto": {"torso": 0.64, "neck": -0.7, "shoulders": 0.15, "ribs": 0.31, "abdomen": 0.3, "upper": 0.09, "lower": 0.59, "neck_width": 0.7, "delts": 0.0, "forearms": 0.5, "calves": 0.52},
+	"Forte": {"torso": 0.12, "neck": -0.38, "shoulders": 0.77, "ribs": 0.78, "abdomen": 0.12, "upper": 0.8, "lower": 0.62, "neck_width": 0.84, "delts": 0.43, "forearms": 0.48, "calves": 0.32},
+}
 var _hair_cat := "sug"
 var _beard_cat := ""
 var _feat: Dictionary = {}
@@ -86,7 +112,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Visual"
 	show_nav = false
-	_tab = String(p.get("tab", "cabelo"))
+	_tab = String(p.get("tab", "rosto"))
 	_build_preview()
 	set_process(false)
 
@@ -94,7 +120,14 @@ func setup(p: Dictionary) -> void:
 ## Quadro fixo no alto (retrato, corpo inteiro e boneco da luta) e as abas; só os controles rolam.
 func _build_preview() -> void:
 	var body := get_node("Body") as VBoxContainer
+	fit_content = false
+	_columns = BoxContainer.new()
+	_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_theme_constant_override(&"separation", 0)
+	body.add_child(_columns)
+	body.move_child(_columns, 0)
 	var top := PanelContainer.new()
+	_panel = top
 	top.name = "Preview"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.SURFACE
@@ -124,16 +157,52 @@ func _build_preview() -> void:
 	_rig.clip_contents = true
 	row.add_child(_rig)
 	v.add_child(row)
-	_tabs_host = UIKit.vbox(0)
-	v.add_child(_tabs_host)
+	var modes := [["todos", I18n.t("Geral")], ["frente", I18n.t("Retrato")], ["perfil", I18n.t("Perfil")], ["corpo", I18n.t("Corpo")], ["guarda", I18n.t("Guarda")]]
+	v.add_child(UIKit.segment(modes, _view, _set_view))
 	top.add_child(v)
-	body.add_child(top)
-	body.move_child(top, 0)
+	_columns.add_child(top)
+	var controls := UIKit.vbox(0)
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_child(controls)
+	_tabs_host = UIKit.vbox(0)
+	controls.add_child(_tabs_host)
+	scroll().reparent(controls, false)
+	resized.connect(_size_preview)
+	_size_preview()
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = 0.05
 	_timer.timeout.connect(_update_preview)
 	add_child(_timer)
+
+
+func _set_view(key: String) -> void:
+	_view = key
+	_size_preview()
+	_update_preview()
+
+
+func _size_preview() -> void:
+	var wide := size.x > size.y and size.x >= 1050.0
+	_columns.vertical = not wide
+	_panel.custom_minimum_size.x = size.x * 0.44 if wide else 0.0
+	var all_views := _view == "todos"
+	var h := minf(268.0 if all_views else 378.0, maxf(118.0, size.y * (0.24 if all_views else 0.32)))
+	if wide:
+		h = maxf(100.0, minf(size.y - 168.0, size.x * (0.19 if all_views else 0.32)))
+	elif size.y <= 0.0:
+		h = 268.0
+	else:
+		h = minf(h, maxf(100.0, size.y - 426.0))
+	var frame := minf(232.0, h) if all_views else h
+	_portrait.visible = all_views or _view == "frente"
+	_body.visible = all_views or _view == "corpo"
+	_rig.visible = all_views or _view in ["perfil", "guarda"]
+	_rig.close_up = _view == "perfil"
+	_portrait.custom_minimum_size = Vector2(frame, frame)
+	_body.custom_minimum_size = Vector2(h * 0.49, h)
+	_rig.custom_minimum_size = Vector2(h * (0.56 if all_views else 1.19), h)
 
 
 func refresh() -> void:
@@ -157,6 +226,8 @@ func refresh() -> void:
 		scroll().scroll_vertical = 0
 		refresh()))
 	var c := reset()
+	_reach = null
+	_reach_value = null
 	_pending.clear()
 	_tiles.clear()
 	_sel_label = null
@@ -179,8 +250,13 @@ func refresh() -> void:
 	var rnd := UIKit.button("Sortear", "GhostButton", _randomize)
 	rnd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(rnd)
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
+	_undo_button.disabled = _undo.is_empty()
+	_undo_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(_undo_button)
 	var orig := UIKit.button("Original", "GhostButton", _restore)
 	orig.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_original_button = orig
 	orig.disabled = _f.look0.is_empty()
 	h.add_child(orig)
 	var done := UIKit.button("Pronto", "PrimaryButton", func():
@@ -204,18 +280,75 @@ func _save() -> void:
 		_dirty = false
 
 
+## Uma entrada por gesto, inclusive quando o controle dispara dezenas de valores.
+func _remember() -> void:
+	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true),
+		"h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
+	if _undo.size() > 32:
+		_undo.pop_front()
+	_undo_button.disabled = false
+
+
+func _undo_last() -> void:
+	if _undo.is_empty():
+		return
+	var old: Dictionary = _undo.pop_back()
+	_f.look = old.look
+	_f.look0 = old.original
+	_f.height_cm = old.h
+	_f.reach_cm = old.r
+	_f.natural_kg = old.kg
+	_changed()
+	refresh()
+
+
+func _changed() -> void:
+	if world().has_meta(&"visual_index"):
+		world().remove_meta(&"visual_index")
+	_dirty = true
+
+
+func _apply_frame(label: String) -> void:
+	_remember()
+	_grouped = true
+	for axis: String in FRAMES[label]:
+		_put("an_" + axis, FRAMES[label][axis], false)
+	_grouped = false
+	refresh()
+
+
+func _track_drag(control: HSlider) -> void:
+	control.drag_started.connect(func():
+		_dragging = true
+		_remembered_drag = false)
+	control.drag_ended.connect(func(_moved: bool): _dragging = false)
+
+
 ## Grava um ajuste. Na primeira edição guarda o visual de antes (`look0`); a marca `ed` avisa a
 ## virada do ano (Development.yearly_look) para não trocar cabelo e barba de quem foi editado.
 func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if key == "bd" and _f.is_female():
 		return
+	if not _grouped and not (_dragging and _remembered_drag):
+		_remember()
+		_remembered_drag = _dragging
 	if _f.look0.is_empty():
+		_original_button.disabled = false
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
 		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
+	if key == "er":
+		_f.look.erase("cauliflower")
 	if key == "height_cm":
 		_f.height_cm = int(value)
 		_f.reach_cm = clampi(_f.reach_cm, _f.height_cm - 12, _f.height_cm + 25)
+		if is_instance_valid(_reach):
+			_reach.set_block_signals(true)
+			_reach.max_value = _f.height_cm + 25
+			_reach.min_value = _f.height_cm - 12
+			_reach.value = _f.reach_cm
+			_reach.set_block_signals(false)
+			_reach_value.text = "%d cm" % _f.reach_cm
 	elif key == "reach_cm":
 		_f.reach_cm = int(value)
 	elif key == "natural_kg":
@@ -227,10 +360,8 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if key == "kit_color" and not _f.look.has("sh_c"):
 		_f.look["sh_c"] = -1
 	VisualIdentity.sync(_f)
-	if world().has_meta(&"visual_index"):
-		world().remove_meta(&"visual_index")
 	_f.look["ed"] = 1
-	_dirty = true
+	_changed()
 	if rebuild:
 		refresh()
 	else:
@@ -240,6 +371,7 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 func _restore() -> void:
 	if _f.look0.is_empty():
 		return
+	_remember()
 	_f.look = _f.look0.duplicate(true)
 	_f.look.erase("o")
 	if _f.look.has("measurements"):
@@ -249,7 +381,7 @@ func _restore() -> void:
 		_f.natural_kg = float(measures[2])
 		_f.look.erase("measurements")
 	_f.look0 = {}
-	_dirty = true
+	_changed()
 	UIManager.toast("%s voltou ao visual original." % _f.short_name())
 	refresh()
 
@@ -258,6 +390,8 @@ func _restore() -> void:
 func _randomize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	_remember()
+	_grouped = true
 	var fem := _f.is_female()
 	var hair := _suggested(fem)
 	_put("hs", int(hair[rng.randi() % hair.size()]), false)
@@ -268,6 +402,7 @@ func _randomize() -> void:
 	else:
 		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9]
 		_put("bd", int(beards[rng.randi() % beards.size()]), false)
+	_grouped = false
 	refresh()
 
 
@@ -287,6 +422,10 @@ func _update_preview() -> void:
 	_body.ref_cm = _f.height_cm + 4
 	_body.queue_redraw()
 	_rig.rig = Rig2D.from_fighter(w, _f, 1.0)
+	if _rig.close_up:
+		for key in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:
+			_rig.rig.pose[key] = 0.0
+		_rig.rig.dir = -1.0 if float(_rig.rig.face.get("scar_brow", 1.0)) < 0.0 else 1.0
 	_rig.queue_redraw()
 
 
@@ -316,6 +455,7 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 
 func _tab_beard(c: VBoxContainer) -> void:
 	_axis(c, "Crescimento da barba", "growth")
+	_swatches(c, I18n.t("Cor da barba"), FaceGen.HAIR_COLOR_NAMES, FaceGen.HAIR_COLORS, int(_f.look.get("stubble_tone", _feat.hair_i)), "stubble_tone")
 	var cur := int(_feat.get("beard", 0))
 	if _beard_cat == "":
 		_beard_cat = str(HairShape.beard(cur))
@@ -331,24 +471,45 @@ func _tab_beard(c: VBoxContainer) -> void:
 
 
 func _tab_face(c: VBoxContainer) -> void:
-	var fem := _f.is_female()
-	_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.0, 1.0,
-		["comum", "boa aparência", "marcante", "de capa de revista"])
-	_slider(c, "Tom de pele", "sk", float(_feat.get("skin_i", 4.0)), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX,
-		["bem claro", "claro", "moreno", "escuro", "retinto"])
-	_swatches(c, "Cor dos olhos", FaceGen.EYE_NAMES, FaceGen.EYE_COLORS, int(_feat.get("eye_i", 0)), "ey")
+	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
+	c.add_child(UIKit.segment(groups, _face_area, func(k: String):
+		_face_area = k
+		scroll().scroll_vertical = 0
+		refresh()))
 	var card := UIKit.card("Card", 0)
-	_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.get("face_shape", 0)))
-	_stepper(card, "Olhos", "es", FaceGen.EYE_SHAPES, int(_feat.get("eye_shape", 0)))
-	_stepper(card, "Sobrancelha", "bw", FaceGen.BROW_TYPES, int(_feat.get("brow_type", 0)))
-	_stepper(card, "Nariz", "ns", FaceGen.NOSE_TYPES, int(_feat.get("nose_type", 0)))
-	_stepper(card, "Boca", "mt", FaceGen.MOUTH_TYPES, int(_feat.get("mouth_type", 0)))
-	_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.get("chin_type", 0)))
-	_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.get("expr", 0)))
 	c.add_child(UIKit.card_panel(card))
-	for row: Array in [["Largura facial", "width"], ["Comprimento facial", "length"], ["Mandíbula", "jaw"], ["Queixo", "chin"], ["Maçãs do rosto", "cheek"], ["Tamanho dos olhos", "eyes"], ["Distância dos olhos", "spacing"], ["Pálpebras", "lid"], ["Largura do nariz", "nose"], ["Ponte nasal", "bridge"], ["Ponta do nariz", "tip"], ["Largura da boca", "mouth"], ["Volume dos lábios", "lips"], ["Assimetria", "asym"]]:
+	match _face_area:
+		"olhos":
+			_stepper(card, "Olhos", "es", FaceGen.EYE_SHAPES, int(_feat.eye_shape))
+			_stepper(card, "Sobrancelha", "bw", FaceGen.BROW_TYPES, int(_feat.brow_type))
+			_swatches(c, "Cor dos olhos", FaceGen.EYE_NAMES, FaceGen.EYE_COLORS, int(_feat.get("eye_i", 0)), "ey")
+			_axes(c, [["Tamanho dos olhos", "eyes"], ["Distância dos olhos", "spacing"], ["Pálpebras", "lid"], ["Inclinação dos olhos", "slant"], ["Profundidade do olhar", "orbit"], ["Espessura das sobrancelhas", "brow"], ["Altura das sobrancelhas", "brow_gap"]])
+		"centro":
+			_stepper(card, "Nariz", "ns", FaceGen.NOSE_TYPES, int(_feat.nose_type))
+			_stepper(card, "Boca", "mt", FaceGen.MOUTH_TYPES, int(_feat.mouth_type))
+			var dev := float(_feat.get("nose_dx", 0.0)) + float(_feat.get("nose_dx_t", 0.0))
+			_slider(c, I18n.t("Desvio do nariz"), "deviation", dev / 0.096, -1.0, 1.0, ["esquerda", "leve", "centro", "leve", "direita"])
+			_axes(c, [["Largura do nariz", "nose"], ["Ponte nasal", "bridge"], ["Ponta do nariz", "tip"], ["Largura da boca", "mouth"], ["Volume dos lábios", "lips"]])
+		"marcas":
+			_stepper(card, I18n.t("Orelhas"), "er", FaceGen.EAR_TYPES, int(_feat.ear_type))
+			var mark := 1 if float(_feat.get("scar_brow", 0.0)) < 0 else (2 if _feat.has("scar_brow") else (3 if _feat.scar else 0))
+			_stepper(card, I18n.t("Cicatriz"), "marks", ["Sem", "Sobrancelha esq.", "Sobrancelha dir.", "Maçã do rosto"], mark)
+			_stepper(card, I18n.t("Sardas"), "freckle", ["Sem", "Com"], int(_feat.freckles))
+			_slider(c, I18n.t("Orelha de lutador"), "cauliflower", float(_feat.get("cauli", 0)), 0.0, 1.0, ["natural", "leve", "marcada", "couve-flor"])
+			_axis(c, "Tamanho das orelhas", "ears")
+		_:
+			_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.face_shape))
+			_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.chin_type))
+			_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.expr))
+			_slider(c, "Tom de pele", "sk", float(_feat.skin_i), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX, ["bem claro", "claro", "moreno", "escuro", "retinto"])
+			_axes(c, [["Largura facial", "width"], ["Comprimento facial", "length"], ["Mandíbula", "jaw"], ["Queixo", "chin"], ["Maçãs do rosto", "cheek"], ["Assimetria", "asym"]])
+			_slider(c, "Massa do rosto", "fm", float(_f.look.get("fm", 0.0)), -1.0, 1.0, ["magro", "normal", "cheio"])
+			_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.0, 1.0, ["comum", "boa aparência", "marcante", "de capa de revista"])
+
+
+func _axes(c: VBoxContainer, items: Array) -> void:
+	for row: Array in items:
 		_axis(c, row[0], row[1])
-	_slider(c, "Massa do rosto", "fm", float(_f.look.get("fm", 0.0)), -1.0, 1.0, ["magro", "normal", "cheio"])
 
 
 func _tab_makeup(c: VBoxContainer) -> void:
@@ -362,12 +523,30 @@ func _tab_makeup(c: VBoxContainer) -> void:
 
 
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
-	_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
-	_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
-	var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
-	_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
-	for row: Array in [["Ombros", "shoulders"], ["Comprimento do tronco", "torso"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Estrutura do quadril", "hips"], ["Comprimento do pescoço", "neck"], ["Mãos", "hands"], ["Pés", "feet"], ["Musculatura superior", "upper"], ["Musculatura inferior", "lower"], ["Distribuição abdominal", "abdomen"]]:
-		_axis(c, row[0], row[1])
+	var groups := [["porte", I18n.t("Porte")], ["medidas", I18n.t("Medidas")], ["tronco", I18n.t("Tronco")], ["membros", I18n.t("Membros")]]
+	c.add_child(UIKit.segment(groups, _body_area, func(k: String):
+		_body_area = k
+		scroll().scroll_vertical = 0
+		refresh()))
+	if _body_area == "medidas":
+		_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
+		_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
+		var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
+		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
+		return
+	if _body_area == "membros":
+		_axes(c, [["Ombros", "shoulders"], ["Deltoides", "delts"], ["Antebraços", "forearms"], ["Panturrilhas", "calves"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Mãos", "hands"], ["Pés", "feet"]])
+		return
+	if _body_area == "tronco":
+		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
+		return
+	c.add_child(UIKit.label(I18n.t("Modelos de corpo"), "H3"))
+	var frames := UIKit.hbox(6)
+	for label: String in FRAMES:
+		var btn := UIKit.button(I18n.t(label), "ChipButton", _apply_frame.bind(label))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frames.add_child(btn)
+	c.add_child(frames)
 	if fem:
 		_slider(c, "Busto", "bu", float(_feat.get("bust", 0.5)), 0.0, 1.0, ["pequeno", "médio", "cheio", "farto"])
 		_slider(c, "Cintura", "ws", float(_feat.get("waist", 0.4)), 0.0, 1.0, ["bem fina", "fina", "média", "reta"])
@@ -376,7 +555,8 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 	_slider(c, "Gordura", "bf", float(_f.look.get("bf", 0.15)), 0.04, 0.5, ["mínima", "baixa", "média", "alta"])
 	if not fem:
 		_slider(c, "Trapézio e pescoço", "tr", float(_f.look.get("tr", 0.0)), 0.0, 1.0, ["normal", "forte", "de wrestler", "de touro"])
-	var tt := clampi(int(_f.look.get("tt", 0)), 0, 3)
+	_axes(c, [["Musculatura superior", "upper"], ["Musculatura inferior", "lower"]])
+	var tt := clampi(int(_feat.get("body_tat", 0)), 0, 3)
 	c.add_child(_title("Tatuagens", ["Nenhuma", "Um ombro", "Ombros e peito", "Manga fechada"][tt]))
 	c.add_child(UIKit.segment(TATTOO_OPTS, str(tt), func(k: String): _put("tt", int(k))))
 
@@ -386,7 +566,7 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 ## Título de um grupo com o valor atual ao lado ("Batom · Vermelho").
 func _title(text: String, value: String = "", keep: bool = false) -> Control:
 	var h := UIKit.hbox(10)
-	h.add_child(UIKit.label(text, "H3"))
+	h.add_child(UIKit.label(I18n.t(text), "H3"))
 	var v := UIKit.label(value, "Small")
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -441,7 +621,9 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	var v := UIKit.vbox(0)
 	var word := func(x: float) -> String:
 		var t := clampf((x - lo) / (hi - lo), 0.0, 0.999)
-		return String(words[int(t * words.size())])
+		if key.begins_with("an_"):
+			return "%+d" % roundi(x * 100) if absf(x) > 0.004 else I18n.t("Neutro")
+		return I18n.t(String(words[int(t * words.size())]))
 	var head := _title(title, word.call(cur))
 	var val := head.get_child(1) as Label
 	v.add_child(head)
@@ -455,6 +637,7 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	s.focus_mode = Control.FOCUS_ALL
 	s.add_theme_icon_override(&"grabber", _grab())
 	s.add_theme_icon_override(&"grabber_highlight", _grab())
+	_track_drag(s)
 	s.value_changed.connect(func(x: float):
 		val.text = word.call(x)
 		_put(key, snappedf(x, 0.01), false))
@@ -635,6 +818,10 @@ func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: 
 	control.step = 1.0
 	control.value = current
 	control.custom_minimum_size.y = 52
+	_track_drag(control)
+	if key == "reach_cm":
+		_reach = control
+		_reach_value = value
 	control.value_changed.connect(func(x: float):
 		value.text = "%d %s" % [roundi(x), unit]
 		_put(key, x, false))
