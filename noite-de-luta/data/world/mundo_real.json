@@ -1463,7 +1463,8 @@
 				"tracos": [
 					"humilde",
 					"matador"
-				]
+				],
+				"ufc": "zhang-mingyang"
 			},
 			{
 				"nome": "Modestas",
@@ -5292,7 +5293,8 @@
 					"boca": "Comum",
 					"sobrancelha": "Reta",
 					"expressao": "Confiante"
-				}
+				},
+				"ufc": "zhang-weili"
 			},
 			{
 				"nome": "Virna",
@@ -5394,7 +5396,8 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ cardio+"
+				"perfil": "maos+ cardio+",
+				"ufc": "yan-xiaonan"
 			},
 			{
 				"nome": "Fatima",
@@ -5944,7 +5947,8 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ potencia+"
+				"perfil": "maos+ potencia+",
+				"ufc": "wang-cong"
 			},
 			{
 				"nome": "Tracy",

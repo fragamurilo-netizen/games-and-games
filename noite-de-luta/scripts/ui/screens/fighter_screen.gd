@@ -175,9 +175,15 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var lb := UIKit.button("Visual", "TextButton", func(): UIManager.push("look", {"id": f.id}), "palette")
 	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(lb)
+	var btns: Array = [fb, lb]
+	if RealWorld.is_real_fighter(f):
+		var pb := UIKit.button("Foto", "TextButton", func(): _photo_menu(f), "user")
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		srow.add_child(pb)
+		btns.append(pb)
 	# Ações de apoio em branco sobre o preto (o vermelho é do botão de baixo); seguindo, a estrela
 	# fica dourada.
-	for b: Button in [fb, lb]:
+	for b: Button in btns:
 		for k: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
 			b.add_theme_color_override(k, UIColors.TEXT)
 		for k: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color"]:
@@ -187,6 +193,46 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 		fb.add_theme_color_override(&"icon_hover_color", ChampBelt.GOLD)
 		fb.add_theme_color_override(&"icon_pressed_color", ChampBelt.GOLD)
 	card.add_child(srow)
+
+
+## Foto de verdade do lutador do Mundo real (1.80): do site do UFC, da galeria ou o desenho de volta.
+func _photo_menu(f: Fighter) -> void:
+	var has := RealPhotos.has_photo(f)
+	var opts: Array = [
+		{"text": "Baixar do site do UFC", "style": "PrimaryButton", "cb": func():
+			if RealPhotoFetcher.running():
+				UIManager.toast("Já há fotos baixando. Espere terminar.")
+				return
+			var job := RealPhotoFetcher.start(get_tree(), true, [[f.first, f.last, String(RealWorld.entry_of(f).get("ufc", RealPhotos.slug(f.first, f.last)))]])
+			UIManager.toast("Baixando a foto...")
+			job.finished.connect(func(ok: int, _t: int, _m: Array):
+				UIManager.toast("Foto nova." if ok > 0 else "Não achei foto. Tente pela galeria.", UIColors.GREEN if ok > 0 else UIColors.RED)
+				if is_inside_tree():
+					refresh.call_deferred())},
+		{"text": "Escolher na galeria", "style": "GhostButton", "cb": func(): _photo_pick(f)},
+	]
+	if has:
+		opts.append({"text": "Voltar ao retrato desenhado", "style": "GhostButton", "cb": func():
+			RealPhotos.remove(f)
+			refresh()})
+	opts.append({"text": "Cancelar", "style": "GhostButton"})
+	UIManager.dialog(I18n.t("Foto de %s") % f.short_name(), "", opts)
+
+
+func _photo_pick(f: Fighter) -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		UIManager.toast("Este aparelho não abre a galeria por aqui.", UIColors.RED)
+		return
+	DisplayServer.file_dialog_show(I18n.t("Foto de %s") % f.short_name(), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+		PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+			if ok and not paths.is_empty():
+				_photo_done.call_deferred(f, paths[0]))
+
+
+func _photo_done(f: Fighter, path: String) -> void:
+	var err := RealPhotos.import_file(f, path)
+	UIManager.toast("Foto nova." if err == "" else err, UIColors.GREEN if err == "" else UIColors.RED)
+	refresh()
 
 
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:

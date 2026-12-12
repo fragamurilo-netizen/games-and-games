@@ -318,8 +318,64 @@ func _real_world(c: VBoxContainer) -> void:
 			RealWorld.reset_file()
 			UIManager.toast("Elenco do jogo de volta.")
 			refresh()))
+	rows.append(_photos_row())
+	if RealPhotos.count() > 0 and not RealPhotoFetcher.running():
+		rows.append(UIKit.menu_row("close", "Apagar as fotos", "Os retratos voltam a ser desenhados.", func():
+			UIManager.confirm("Apagar as fotos?", "As fotos baixadas saem do aparelho.", "Apagar", func():
+				RealPhotos.remove_all()
+				UIManager.toast("Fotos apagadas.")
+				refresh())))
 	c.add_child(UIKit.section_header("Mundo real"))
 	c.add_child(UIKit.menu_group(rows))
+
+
+## Fotos de verdade (1.80): baixa no aparelho, do site do UFC (e da Wikipédia), e mostra o andamento.
+func _photos_row() -> Control:
+	var run := RealPhotoFetcher.running()
+	var sub := I18n.t("%d fotos no aparelho. Do site do UFC.") % RealPhotos.count()
+	if run:
+		var f := RealPhotoFetcher.current
+		sub = I18n.t("Baixando: %d de %d. Toque para parar.") % [f.done, f.total]
+	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos do UFC", sub, func():
+		if RealPhotoFetcher.running():
+			RealPhotoFetcher.current.cancel()
+			UIManager.toast("Parando depois das fotos que já estão a caminho.")
+			return
+		var f := RealPhotoFetcher.start(get_tree())
+		if f.total == 0:
+			UIManager.toast("Todas as fotos já estão no aparelho.", UIColors.GREEN)
+			return
+		UIManager.toast(I18n.t("Baixando %d fotos. Pode jogar enquanto isso.") % f.total)
+		_watch_photos(f)
+		refresh())
+	if run:
+		_watch_photos(RealPhotoFetcher.current)
+	var labels := row.find_children("*", "Label", true, false)
+	_photo_label = labels[labels.size() - 1] if labels.size() > 1 else null
+	return row
+
+
+var _photo_label: Label = null
+
+
+func _watch_photos(f: RealPhotoFetcher) -> void:
+	if not f.progress.is_connected(_on_photo_progress):
+		f.progress.connect(_on_photo_progress)
+		f.finished.connect(_on_photos_done)
+
+
+func _on_photo_progress(done: int, total: int, _ok: int) -> void:
+	if is_instance_valid(_photo_label):
+		_photo_label.text = I18n.t("Baixando: %d de %d. Toque para parar.") % [done, total]
+
+
+func _on_photos_done(ok: int, total: int, missing: Array) -> void:
+	var msg := I18n.t("Fotos: %d de %d.") % [ok, total]
+	if not missing.is_empty():
+		msg += " " + I18n.t("Sem foto: %s.") % ", ".join(missing.slice(0, 6)) + ("…" if missing.size() > 6 else "")
+	UIManager.toast(msg, UIColors.GREEN if ok > 0 else UIColors.RED)
+	if is_inside_tree():
+		refresh.call_deferred()
 
 
 func _real_export() -> void:

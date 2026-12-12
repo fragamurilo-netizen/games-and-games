@@ -1,5 +1,18 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 88 de 12/12/2026 — Noite de Luta 1.80.0 (versionCode 113): fotos de verdade no Mundo real
+
+**Pedido da dona** (12/12): "Tem que ficar realmente parecido", "Puxe todas as fotos de todos os lutadores", "pega no site do ufc". Mesmo branch e PR 126. Só no Mundo real; o mundo fictício não muda. O site do UFC e a Wikipédia são bloqueados no ambiente de desenvolvimento, então **as fotos são baixadas no celular**, nunca entram no git. Não testado em celular de verdade (nem o download).
+
+**O que mudou**
+- `RealPhotos` (`scripts/generation/real_photos.gd`): fotos em `user://fotos_reais/<slug>.png` (o slug é o do endereço do site do UFC: "jiri-prochazka"), valem pelo nome e passam de uma carreira para outra. Recorte (`crop`): PNG recortado de corpo inteiro (o do site do UFC) acha a cabeça pelo alto da figura e corta cabeça e ombros; foto com fundo vira quadrado do alto, com o pé e os lados esmaecidos. Achar a foto: `parse_ufc` (foto `athlete_bio_full_body` da página do atleta, senão a imagem do topo, senão `og:image`) e `parse_wiki` (API da Wikipédia, só imagem de licença livre).
+- `RealPhotoFetcher` (`scripts/generation/real_photo_fetcher.gd`): baixa no aparelho, 4 de cada vez, pendurado na raiz (continua se trocar de tela). Site do UFC primeiro (`www.ufc.com/athlete/<slug>`), Wikipédia se não achar. Lista: elenco do `mundo_real.json` e as lendas da `historia_real.json` (`RealPhotos.wanted`; a entrada do elenco pode ter `"ufc": "<slug>"` quando o endereço do site for diferente do nome).
+- Retrato: `Portraits.spec_of` põe `photo` (caminho e `RealPhotos.rev`) para lutador real com foto; a thread dos retratos lê a foto em vez de desenhar (não grava no cache de retratos). Vale para lista, ranking, ficha, cartazes. **O boneco da luta 2D e o corpo inteiro continuam desenhados.**
+- Telas: Opções › Mundo real › "Baixar fotos do UFC" (andamento na linha, tocar de novo para) e "Apagar as fotos". Ficha do lutador real: botão "Foto" (baixar só a dele, escolher na galeria, voltar ao desenho).
+- `export_presets.cfg`: `permissions/internet=true` (primeira vez que o jogo usa a rede).
+
+**Verificação**: `check_scripts` 0 erros; `tools/real_photos_test.gd` (novo, na Action): nome no endereço, foto achada em páginas e respostas de amostra, recorte de corpo inteiro e de foto comum, leitura de JPG e PNG, retrato trocando com a foto e lutador inventado sem foto. Capturas: `tools/real_photos_shots_runner.gd -- --fotos=DIR` (DIR com `corpo.png` e `foto.jpg` de teste). Impressão do mundo igual.
+
 ## Rodada 87 de 12/12/2026 — Noite de Luta 1.79.0 (versionCode 112): rostos do Mundo real mais parecidos com os de verdade
 
 **Pedido da dona** (12/12, 11:20 de Brasília, com um retrato do jogo anexado): "Preciso que voce consiga deixar eles mais parecidos de vdd". Mesmo branch e PR 126. Só no Mundo real; impressão do mundo fictício igual. Não testado em celular de verdade.

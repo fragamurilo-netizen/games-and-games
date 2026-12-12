@@ -654,6 +654,15 @@ CIDADES = {
     "Alex Pereira": "São Bernardo do Campo",
 }
 
+# Endereço no site do UFC (www.ufc.com/athlete/<slug>) quando não é o nome na ordem da ficha
+# (1.80: as fotos são baixadas de lá no celular).
+UFC = {
+    "Weili Zhang": "zhang-weili",
+    "Xiaonan Yan": "yan-xiaonan",
+    "Mingyang Zhang": "zhang-mingyang",
+    "Cong Wang": "wang-cong",
+}
+
 
 def main():
     r = json.load(open(P, encoding="utf-8"))
@@ -687,7 +696,9 @@ def main():
             f["rosto"] = ROSTO[k]
         if k in CIDADES:
             f["cidade"] = CIDADES[k]
-    unk = [k for k in list(PERF) + list(ROSTO) if k not in have]
+        if k in UFC:
+            f["ufc"] = UFC[k]
+    unk = [k for k in list(PERF) + list(ROSTO) + list(UFC) if k not in have]
     assert not unk, "perfil sem lutador: %s" % unk
     s = json.dumps(r, ensure_ascii=False, indent="\t") + "\n"
     open(P, "w", encoding="utf-8").write(s)

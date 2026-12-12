@@ -129,8 +129,13 @@ static func bucket_for(px: int) -> int:
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
 static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var kit := Wardrobe.fight_kit(w,f)
-	return {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": f.look,
+	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": f.look,
 		"trim": kit.trim, "gear": kit.color}
+	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
+	if RealPhotos.has_photo(f):
+		spec["photo"] = "%s#%d" % [RealPhotos.path_of(f), RealPhotos.rev]
+		spec["temp"] = true
+	return spec
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
@@ -140,7 +145,8 @@ static func key_of(spec: Dictionary, bucket: int) -> int:
 ## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
 static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 	return hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
-		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a"))])
+		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
+		String(spec.get("photo", ""))])
 
 
 ## A textura, se já estiver na memória.
@@ -250,7 +256,9 @@ func _worker() -> void:
 				job.image.save_webp(job.path, true, 0.92)
 			continue
 		if job.want > 0 or job.keep:
-			if _disk_ok and not job.temp and FileAccess.file_exists(job.path):
+			if job.spec.has("photo"):
+				job.image = RealPhotos.image_at(String(job.spec["photo"]).get_slice("#", 0), int(SIZES[job.bucket][1]))
+			if job.image == null and _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
 					if img.get_format() != Image.FORMAT_RGBA8:
