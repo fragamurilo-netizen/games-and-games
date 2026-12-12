@@ -74,8 +74,12 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var ankle := heads-0.20
 	var leg := ankle-hip
 	var thigh := leg*clampf(0.51+a.leg_split*0.12,0.48,0.54)
-	var reach := heads*(reach_cm/height_cm if reach_cm>0 and height_cm>0 else 1.0)
-	var arm := clampf((reach-socket_span)*0.5-0.30,2.05,2.85)
+	# Limitar a razão entre envergadura e estatura protege contra cadastros
+	# inválidos. Limitar cada braço em separado encurtava o alcance de
+	# atletas longilíneos, especialmente com ombros estreitos.
+	var ratio := reach_cm / height_cm if reach_cm > 0 and height_cm > 0 else 1.0
+	var reach := heads * clampf(ratio, 0.85, 1.20)
+	var arm := (reach - socket_span) * 0.5 - 0.30
 	var upper_arm := arm*clampf(0.53+a.arm_split*0.10,0.50,0.56)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,

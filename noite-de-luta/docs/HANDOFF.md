@@ -1,5 +1,13 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 91 de 12/12/2026 — Noite de Luta 1.83.0 (versionCode 116) — Anatomia em movimento
+
+- A ficha e a luta usam os mesmos cinco graus de definição muscular. Na ficha, o atleta distribui o peso entre as pernas e flexiona os cotovelos. A malha do tórax inclui a linha central do abdômen e o relevo do quadril. Luvas, top e calção ganham recortes e costuras. Cada grade de tecido vai inteira para a placa de vídeo.
+- Em `Rig2D`, o ombro acompanha a elevação e a extensão do braço. As duas bordas dos cotovelos e joelhos seguem curvas próprias. A panturrilha contrai ao levantar o calcanhar e a sombra de contato passa para a ponta do pé. A respiração nas apresentações movimenta as costelas, o tronco e a guarda.
+- O jogo calcula o relevo de braços, pernas e escápula uma vez por execução e reutiliza o atlas. A iluminação acompanha o giro do membro mesmo com o efeito de cinema desligado. Com cinema ligado, `StageFX` limita o brilho nas peles claras e ilumina as bordas na sombra.
+- `AthleteAnatomy.measure` preserva a envergadura de quem tem ombros estreitos e braços longos. Proteção para cadastros extremos entre 85% e 120% da estatura. O ajuste é visual e não altera os atributos, o sorteio da carreira ou o formato do save.
+- `tools/anatomy_probe.gd` verifica 20 identidades e espelha a flexão de braços e pernas em seis ângulos. A checagem do quadril considera o comprimento individual do tronco. Também foram verificados `feet_scan` (21.500 quadros, zero pés invertidos), `fight_timing_probe`, `damage_probe`, `fight_context_probe`, `fight_consistency` (144 pares iguais) e `check_scripts` (397 scripts).
+
 ## Rodada 90 de 12/12/2026 — Noite de Luta 1.82.0 (versionCode 115) — Cartazes, cinturão e mapa de danos
 
 - A abertura, o vestiário, as encaradas e as fichas usam a grade do octógono, faixas diagonais e as cores dos corners ou da equipe. A página do campeão recebe o dourado do cinturão. O desenho em `Ringside` acompanha o tamanho do painel. O menu inicial passou a indicar os dois mundos disponíveis.

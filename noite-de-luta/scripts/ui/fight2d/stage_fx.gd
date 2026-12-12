@@ -70,7 +70,22 @@ void fragment() {
 		float row = UV.y / TEXTURE_PIXEL_SIZE.y;
 		float px = UV.x / TEXTURE_PIXEL_SIZE.x;
 		if (relief_k > 0.0 && row > 24.0 && row < 1944.0 && px < 768.0) {
+			vec2 local = fract(vec2(px / 128.0, (row - 24.0) / 192.0));
 			float d = (texture(relief, vec2(px / 768.0, (row - 24.0) / 1920.0)).r - 0.5) * 2.0 * relief_k;
+			// A cava ausente no modelo de perfil não deve reaparecer no
+			// relevo fino. A luz aqui vem da superfície da escápula.
+			if (px >= 256.0 && px < 384.0) {
+				d *= smoothstep(0.19, 0.35, local.y);
+			}
+			// Luz fria de recorte no limite da pele. As últimas linhas de
+			// pernas e antebraços recebem a luz mais difusa refletida na lona.
+			float side = abs(2.0 * local.x - 1.0);
+			float edge = smoothstep(0.78, 0.99, side) * (0.33 + lit * 0.67);
+			vec3 rim = vec3(0.67, 0.78, 0.94);
+			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * 0.21;
+			if (px >= 512.0) {
+				d *= 0.65 * (1.0 - smoothstep(0.88, 0.995, local.y));
+			}
 			// O sulco escurece; o alto do músculo clareia mais onde a pele é escura e quase nada onde
 			// já é clara (a pele clara não estoura).
 			if (d < 0.0) {
@@ -87,9 +102,15 @@ void fragment() {
 			float luma = dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722));
 			float bounce = smoothstep(0.03, 0.23, luma) * (1.0 - smoothstep(0.25, 0.66, luma));
 			COLOR.rgb += vec3(0.052, 0.043, 0.045) * bounce * (1.0 - 0.35 * lit);
-			float gloss = smoothstep(0.84, 0.99, m) * (0.33 + 0.67 * lit);
+			float gloss = smoothstep(0.766, 0.957, m) * (0.21 + 0.79 * lit);
+			// A luz de suor acompanha o relevo do músculo e perde intensidade
+			// gradualmente antes de apagar a cor nos tons de pele mais claros.
+			gloss *= 1.0 - 0.76 * smoothstep(0.46, 0.86, luma);
 			vec3 room = max(vec3(0.0), vec3(1.0) - COLOR.rgb);
 			COLOR.rgb += room * vec3(0.82, 0.87, 0.94) * gloss * sweat * COLOR.a;
+			float peak = max(COLOR.r, max(COLOR.g, COLOR.b));
+			float excess = max(0.0, peak - 0.81);
+			COLOR.rgb /= 1.0 + 1.65 * excess * excess;
 		}
 	}
 }
@@ -99,7 +120,7 @@ const GRADE := """
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float bloom = 0.5;
-uniform float grain = 0.03;
+uniform float grain = 0.017;
 uniform float vig = 0.34;
 uniform vec2 focus = vec2(0.5, 0.58);
 uniform float time_s = 0.0;

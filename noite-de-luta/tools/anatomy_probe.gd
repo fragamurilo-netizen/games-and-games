@@ -19,12 +19,17 @@ func run() -> void:
 		var face := FaceGen.features(f.face_seed,f.eth,w.age_of(f),f.look)
 		var m := AthleteAnatomy.measure(face,f.height_cm,f.reach_cm)
 		check(m.heads>=7.0 and m.heads<=7.5,"altura em cabeças")
-		check(absf(m.crotch/m.heads-0.5)<0.001,"virilha fora da metade")
+		# Só o tronco neutro divide a estatura ao meio. Um tronco mais
+		# longo desloca o quadril para baixo e encurta as pernas.
+		var proportion: float = m.crotch / m.heads
+		check(absf(proportion - 0.5) <= 0.03, "proporção do tronco fora da faixa")
+		check(absf(m.crotch - m.heads * 0.5 - (face.anatomy.torso - 1.0) * 1.65) < 0.001, "quadril não acompanhou o tronco")
 		check(m.neck>=0.12 and m.neck<=0.23,"pescoço fora de proporção")
 		check(m.foot==1.0,"comprimento do pé")
 		var span: float = m.socket_span+2*(m.upper_arm+m.forearm+m.hand)
 		check(absf(span*m.unit_cm-f.reach_cm)<0.1,"envergadura não corresponde aos dados: "+f.last)
 		var r := Rig2D.from_fighter(w,f,1)
+		check_movement(r)
 		var stature := (r.torso_length+r.neck_length+1.0+r.thigh_length+r.shin_length+0.2)*r.height_k
 		check(absf(stature/AthleteAnatomy.REFERENCE_HEADS*178-f.height_cm)<0.01,"altura do rig")
 		var kit := Wardrobe.fight_kit(w,f)
@@ -53,5 +58,40 @@ func run() -> void:
 	FighterGenerator.physique(older,b)
 	check(absf(float(older.look.bf)-float(young.look.bf))<=0.11,"gordura desproporcional ao envelhecimento")
 	check(a.state==b.state,"correção de idade mudou sequência de sorteio")
-	print("ANATOMIA: 20 identidades, medidas físicas, equipamento, persistência e idade; falhas=",failures)
+	print("ANATOMIA: %d identidades, articulações espelhadas, medidas físicas, equipamento, persistência e idade; falhas=" % roster.size(),failures)
 	quit(1 if failures else 0)
+
+
+## Cotovelo e joelho fecham em lados opostos. Girar a guarda ou trocar
+## de córner deve espelhar as duas bordas sem mudar o comprimento do osso.
+func check_movement(r: Rig2D) -> void:
+	r._prep()
+	for arm: bool in [true, false]:
+		var profile := r._arm_p if arm else r._leg_p
+		var first := Rig2D.L_UARM if arm else Rig2D.L_THIGH
+		var second := Rig2D.L_FARM if arm else Rig2D.L_SHIN
+		var joint := Vector2.DOWN * (r.upper_arm if arm else r.thigh_length)
+		var radius := r.forearm if arm else r.shin_length
+		for degrees in [0, 24, 60, 90, 116, 138]:
+			var forward := PackedVector2Array()
+			for facing: float in [1.0, -1.0]:
+				r.dir = facing
+				var angle := deg_to_rad(degrees) * facing * (-1.0 if arm else 1.0)
+				var tip := joint + Vector2.DOWN.rotated(angle) * radius
+				r._limb_rows(Vector2.ZERO, joint, tip, profile, first, second, 1.0, r.skin)
+				check(r._at(0.0, 0.0).length() < 0.002, "raiz do membro deslocada")
+				check(r._at(first + second, 0.0).distance_to(tip) < 0.002, "extremidade deslocada")
+				var valid := true
+				for i in r._tt.size():
+					var span := r._fr[i] + r._bk[i]
+					var point := r._cs[i] + r._ns[i] * r._fr[i]
+					var back := r._cs[i] - r._ns[i] * r._bk[i]
+					valid = valid and point.is_finite() and back.is_finite() and span > 0.0
+					if facing > 0.0:
+						forward.append(point)
+						forward.append(back)
+					else:
+						valid = valid and forward[2*i].distance_to(Vector2(-point.x,point.y)) < 0.001
+						valid = valid and forward[2*i+1].distance_to(Vector2(-back.x,back.y)) < 0.001
+				check(valid, "contorno inválido ou assimétrico em %d graus" % degrees)
+	r.dir = 1.0

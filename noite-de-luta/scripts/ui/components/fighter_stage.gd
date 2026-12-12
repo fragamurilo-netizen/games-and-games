@@ -157,6 +157,13 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	var t := _t + float(_phase[i])
 	var mood := String(moods[i])
 	var breath := sin(t * (1.8 if mood != "cansado" else 3.6))
+	# A inspiração expande primeiro as costelas, depois move os ombros.
+	# Na recuperação a respiração encurta e o tronco se curva mais.
+	var tired := mood == "cansado"
+	var effort := 0.96 if tired else 0.53
+	p["rib"] = breath * effort
+	p["spine"] = (3.4 if tired else 1.6) * sin(t * (3.6 if tired else 1.8) - 0.37)
+	p["cloth"] = 0.018 * sin(t * 3.6 - 0.41)
 	var bp := fmod(t * 0.29 + float(i) * 0.41, 1.0)
 	r.blink = 1.0 if bp < 0.045 or (bp > 0.55 and bp < 0.57 and int(t * 0.29) % 3 == 1) else 0.0
 	r.gasp = (0.6 + 0.4 * breath) if mood == "cansado" else 0.0
@@ -179,7 +186,10 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	p["crouch"] = float(p["crouch"]) + 0.05 * bn * sin(t * 5.2)
 	p["head"] = float(p["head"]) + 3.0 * sw * sin(t * 2.3) + 0.8 * breath
 	p["torso"] = float(p["torso"]) + 2.0 * sw * sin(t * 2.3 + 0.6) - 1.0 * breath
-	p["na_s"] = float(p["na_s"]) + 1.6 * breath
-	p["fa_s"] = float(p["fa_s"]) + 1.6 * breath
+	var lead := 1.0 if r.lead() == "n" else -1.0
+	var sway := (1.0 if tired else 2.7) * sw * sin(t * 1.4 + 0.5)
+	p["tw"] = float(p.get("tw", 0.0)) + sway
+	p["na_s"] = float(p["na_s"]) + 1.6 * breath + sway * lead
+	p["fa_s"] = float(p["fa_s"]) + 1.6 * breath - sway * lead
 	p["x"] = float(p["x"]) + 0.12 * sin(t * 1.4)
 	return p
