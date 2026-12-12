@@ -1,0 +1,153 @@
+extends SceneTree
+## Teste rápido do Mundo real (RealWorld): a carreira nova sai com o elenco de verdade no topo de
+## cada categoria (campeão do arquivo com o cinturão), as academias e as organizações reais, sem
+## irmãos inventados, volta igual pelo save, anda meio ano e a carreira fictícia seguinte volta aos
+## nomes inventados.
+## godot --headless --path . --script res://tools/real_world_test.gd [-- --semanas=26 --detalhe]
+
+var fails := 0
+
+
+func _ok(cond: bool, what: String) -> void:
+	print(("ok   " if cond else "FALHA ") + what)
+	if not cond:
+		fails += 1
+
+
+func _initialize() -> void:
+	var weeks := 26
+	var detail := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--semanas="):
+			weeks = int(a.substr(10))
+		elif a == "--detalhe":
+			detail = true
+	var d := RealWorld.doc()
+	_ok(RealWorld.check_file(RealWorld.BUNDLED) == "", "o elenco do jogo passa na checagem")
+	var cats: Dictionary = d.get("categorias", {})
+	RealWorld.pending = true
+	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+	_ok(not RealWorld.pending, "o pedido é usado uma vez só")
+	_ok(RealWorld.is_real(w), "o mundo fica marcado como real")
+	var reals := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
+	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
+	var champs_ok := 0
+	var top5_real := 0
+	var top5_all := 0
+	for div: String in cats:
+		var first: Dictionary = (cats[div] as Array)[0]
+		var c := w.fighter(int(w.champions.get(div, -1)))
+		if c != null and c.last == String(first["sobrenome"]) and c.first == String(first["nome"]):
+			champs_ok += 1
+		elif c != null:
+			print("     %s: campeão %s, esperado %s %s" % [div, c.display_name(), first["nome"], first["sobrenome"]])
+		var lst: Array = w.rankings.get(div, [])
+		for i in mini(6, lst.size()):
+			top5_all += 1
+			if RealWorld.is_real_fighter(w.fighter(int(lst[i]))):
+				top5_real += 1
+		if detail:
+			var line := ""
+			for i in mini(6, lst.size()):
+				var f := w.fighter(int(lst[i]))
+				line += "%s (%s, %s) · " % [f.display_name(), f.record_text(), w.team(f.team_id).name if w.team(f.team_id) != null else "sem equipe"]
+			print("     %s: %s" % [div, line])
+	_ok(champs_ok == cats.size(), "o campeão de cada categoria é o primeiro do arquivo (%d de %d)" % [champs_ok, cats.size()])
+	_ok(top5_real == top5_all, "o topo dos rankings é todo real (%d de %d)" % [top5_real, top5_all])
+	var gyms: Dictionary = d.get("academias", {})
+	var have := 0
+	for t: Team in w.teams.values():
+		if gyms.has(t.name):
+			have += 1
+	_ok(have == gyms.size(), "as %d academias reais existem (%d)" % [gyms.size(), have])
+	var mak: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Makhachev")
+	_ok(not mak.is_empty() and w.team(mak[0].team_id) != null and w.team(mak[0].team_id).name == "Eagles MMA", "Makhachev treina na Eagles MMA")
+	_ok(not mak.is_empty() and mak[0].record_text().begins_with("29-1"), "cartel do arquivo (Makhachev %s)" % (mak[0].record_text() if not mak.is_empty() else "?"))
+	_ok(Promotions.circuit_name("UEFA") == "Cage Warriors" and Promotions.circuit_ident("AFC")["logo"] == "BRAVE", "circuitos com nome e sigla reais")
+	# Rosto, corpo e jeito de cada um (1.78).
+	var bad: Array = []
+	for div: String in cats:
+		for e: Dictionary in cats[div]:
+			var v: Dictionary = e.get("visual", {})
+			if v.has("cabelo") and FaceGen.HAIR_STYLES.find(String(v["cabelo"])) < 0:
+				bad.append(String(e["sobrenome"]) + " cabelo")
+			if v.has("barba") and FaceGen.BEARDS.find(String(v["barba"])) < 0:
+				bad.append(String(e["sobrenome"]) + " barba")
+			if e.has("etnia") and not DataDB.ethnicities().has(String(e["etnia"])):
+				bad.append(String(e["sobrenome"]) + " etnia")
+	_ok(bad.is_empty(), "cabelo, barba e etnia do arquivo existem no jogo %s" % str(bad))
+	var mk1: Fighter = mak[0] if not mak.is_empty() else null
+	_ok(mk1 != null and int(mk1.look.get("hs", -1)) == FaceGen.HAIR_STYLES.find("Máquina 2") and mk1.eth == NameGenerator.ethnicity_index("cau") and int(mk1.look.get("er", 0)) == 6,
+		"Makhachev com cabelo na máquina, rosto do Cáucaso e orelha de lutador")
+	var ade: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Adesanya")
+	_ok(not ade.is_empty() and (ade[0] as Fighter).traits == ["showman", "falastrao"] and not Bio.lines(w, ade[0]).is_empty() and String(Bio.lines(w, ade[0])[0]).contains("Lagos"),
+		"Adesanya showman, com a história de Lagos")
+	var mor: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Morales")
+	_ok(not mor.is_empty() and Bio.lines(w, mor[0]).size() >= 3, "sem história no arquivo, a biografia gerada continua")
+	# A história de verdade do UFC (1.78).
+	_ok(History.legend("royce").get("s", "") == "Gracie" and History.fighter_of(w, "royce") != null, "Royce Gracie está na história")
+	var hw: Array = History.reigns(w, "M120")
+	_ok(not hw.is_empty() and String(hw[0]["name"]) == "Mark Coleman", "o primeiro campeão dos pesados é Mark Coleman (%s)" % (String(hw[0]["name"]) if not hw.is_empty() else "?"))
+	var last_hw: Dictionary = hw[hw.size() - 1] if not hw.is_empty() else {}
+	_ok(not last_hw.is_empty() and int(last_hw["id"]) == int(w.champions["M120"]) and int(last_hw["end"]) == History.END_NOW, "o reinado de Gane segue aberto")
+	_ok(not last_hw.is_empty() and int(last_hw["def"]) == 1, "Gane com uma defesa (%s)" % (str(last_hw.get("def", "?"))))
+	var all_ok := 0
+	for div: String in cats:
+		var rr: Array = History.reigns(w, div)
+		if not rr.is_empty() and int(rr[rr.size() - 1]["id"]) == int(w.champions.get(div, -2)) and bool(rr[0]["hist"]):
+			all_ok += 1
+	_ok(all_ok == cats.size(), "linhagem real até o campeão de hoje (%d de %d)" % [all_ok, cats.size()])
+	var anderson := History.fighter_of(w, "anderson")
+	_ok(anderson != null and anderson.retired and anderson.title_defenses == 10, "Anderson Silva aposentado com 10 defesas (%s)" % (str(anderson.title_defenses) if anderson != null else "?"))
+	var mk2 := History.fighter_of(w, "makhachev")
+	_ok(mk2 != null and not mk2.retired and RealWorld.is_real_fighter(mk2) and mk2.titles_won == 2 and mk2.record_text().begins_with("29-1"), "Makhachev é a lenda e o lutador do elenco (%d cinturões, %s)" % [mk2.titles_won if mk2 != null else -1, mk2.record_text() if mk2 != null else "?"])
+	_ok(w.hall.any(func(h: Dictionary) -> bool: return String(h["name"]).contains("Royce")), "Royce no Hall da Fama")
+	_ok(Leagues.short_of("vfl") == "PFL" and Leagues.name_of("zen") == "ONE Championship", "ligas rivais com nome real")
+	_ok((History.doc().get("outras", []) as Array).size() >= 6, "Pride, WEC, Strikeforce, Bellator, PFL e ONE na história")
+	var sib := reals.filter(func(f: Fighter) -> bool: return not (f.vida.get("sib", []) as Array).is_empty())
+	_ok(sib.is_empty(), "nenhum lutador real ganhou irmão inventado")
+	var reg := 0
+	var reg_real := 0
+	var real_promos := {}
+	for arr: Array in (d["organizacoes"]["nacionais"] as Dictionary).values():
+		for n: String in arr:
+			real_promos[n] = true
+	for ev: FightEvent in w.events.values():
+		if ev.tier == 0:
+			reg += 1
+			if real_promos.has(ev.name.rstrip("0123456789 ").strip_edges()):
+				reg_real += 1
+	print("     eventos regionais: %d, de promoção real: %d" % [reg, reg_real])
+	# Save e volta.
+	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
+	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
+	# Meio ano.
+	for i in weeks:
+		for o: Dictionary in w.offers.duplicate():
+			if w.offers.has(o):
+				Matchmaker.accept_offer(w, o)
+		Career.advance_week(w, true)
+	var champs := []
+	for div: String in w.champions:
+		var c := w.fighter(int(w.champions[div]))
+		if c != null:
+			champs.append("%s %s" % [div, c.display_name()])
+	print("     depois de %d semanas: %s" % [weeks, ", ".join(champs)])
+	_ok(true, "%d semanas andaram sem erro" % weeks)
+	# Presidente do UFC no mundo real.
+	RealWorld.pending = true
+	var wp := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), 50000000.0, 2028, "Las Vegas", "UFC APEX", true)
+	var cp := wp.fighter(int(wp.champions.get("M77", -1)))
+	_ok(RealWorld.is_real(wp) and cp != null and cp.last == "Makhachev", "presidente do UFC: o mundo real vem junto (campeão %s)" % (cp.display_name() if cp != null else "?"))
+	for i in 4:
+		Career.advance_week(wp, true)
+	_ok(true, "presidente: 4 semanas andaram sem erro")
+	# A carreira fictícia seguinte volta aos nomes inventados.
+	var w2 := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+	_ok(not RealWorld.is_real(w2), "a carreira seguinte sem o pedido é fictícia")
+	_ok(Promotions.circuit_name("UEFA") != "Cage Warriors", "e os circuitos voltam aos nomes inventados")
+	_ok(History.legend("royce").is_empty() and Leagues.short_of("vfl") == "VFL", "a história e as ligas voltam às inventadas")
+	_ok(w2.fighters.values().all(func(f: Fighter) -> bool: return not RealWorld.is_real_fighter(f)), "sem lutador real no mundo fictício")
+	print("real_world_test: %s" % ("tudo certo" if fails == 0 else "%d falha(s)" % fails))
+	quit(1 if fails > 0 else 0)

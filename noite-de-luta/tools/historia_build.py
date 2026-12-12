@@ -7,6 +7,8 @@ Confere a linhagem (quem defende é o campeão, quem perde o cinturão é quem t
 (nocaute, finalização e decisão); quando não cobre, aumenta o cartel e avisa.
 
 Uso: python3 tools/historia_build.py   (de dentro de noite-de-luta/)
+     python3 tools/historia_build.py --real   (a história de verdade do UFC, do modo Mundo real:
+     tools/historia_real/ → data/world/historia_real.json)
 Edite os arquivos de tools/historia/ e rode de novo; não edite o JSON à mão.
 """
 import json
@@ -14,16 +16,22 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "historia"))
+REAL = "--real" in sys.argv
+sys.path.insert(0, os.path.join(HERE, "historia_real" if REAL else "historia"))
 from lendas import L  # noqa: E402
 from linhagem import LIN, TORNEIOS  # noqa: E402
 from extras import ORG, ERAS, LUTAS, PREMIOS, HALL  # noqa: E402
+import extras  # noqa: E402
 
-OUT = os.path.join(HERE, "..", "data", "world", "historia.json")
+OUT = os.path.join(HERE, "..", "data", "world", "historia_real.json" if REAL else "historia.json")
 DIVS = ["M57", "M61", "M66", "M70", "M77", "M84", "M93", "M120", "F52", "F57", "F61", "F66"]
 CRIADA = {"M120": "1997-02", "M93": "1997-12", "M77": "1998-10", "M84": "2001-02", "M70": "2001-09",
           "M66": "2010-11", "M61": "2010-12", "M57": "2012-09", "F61": "2013-02", "F66": "2017-02",
           "F52": "2014-12", "F57": "2017-12"}
+if REAL:
+    # O peso-pena feminino do UFC (2017-2023) não existe no jogo.
+    DIVS = [d for d in DIVS if d in LIN]
+    CRIADA.update({"M84": "2001-09", "M70": "2001-02"})
 # Adversários das quartas e semifinais dos torneios de uma noite (só nome).
 PIONEIROS = ["N:Ray Hollins|USA", "N:Dwight Mercer|USA", "N:Earl Tubbs|USA", "N:Vince Calderone|USA",
              "N:Lyle Danforth|USA", "N:Rocco Ianelli|USA", "N:Bud Fenwick|USA", "N:Gary Whitmore|USA",
@@ -112,6 +120,16 @@ for div in DIVS:
             assert champ == a, "%s %s: %s defende sem ser campeão" % (div, d, a)
             i = add_luta(d, div, a, b, k, r, x, cint=True)
             reigns[-1]["def"].append(i)
+        elif t == "promo":
+            # O interino vira o campeão linear (o cinturão estava vago).
+            _, d, a, dl, b, k, r, x = ev
+            assert champ is None, "%s %s: cinturão não está vago para promover %s" % (div, d, a)
+            x = dict(x)
+            x.setdefault("det", "")
+            i = add_luta(dl, div, a, b, k, r, x, cint=True)
+            lutas[i]["int"] = 1
+            reigns.append({"id": a, "luta": i, "def": [], "desde": ym(d)})
+            champ = a
         elif t == "emp":
             _, d, a, b, x = ev
             assert champ is None
@@ -131,7 +149,7 @@ for ti, (d, a, b, k, det, nota) in enumerate(TORNEIOS):
     # Quartas e semifinal de cada finalista, depois a final.
     for who in (a, b):
         st = L[who]["base"] if who in L else "boxe"
-        for fase in range(2):
+        for fase in range(0 if REAL else 2):
             opp = pool.pop(0)
             pool.append(opp)
             kk = "sub" if st in ("bjj", "catch", "luta_livre", "judo") else ("ko" if fase == 0 else "dec")
@@ -205,7 +223,7 @@ for y, p in PREMIOS.items():
     assert found, "prêmio %d: luta %s × %s não existe" % (y, a, b)
 
 out = {
-    "_doc": "Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
+    "_doc": ("Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. " if REAL else "") + "Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
     "v": 1,
     "org": ORG,
     "eras": ERAS,
@@ -216,6 +234,8 @@ out = {
     "premios": {str(k): v for k, v in PREMIOS.items()},
     "hall": {k: list(v) for k, v in HALL.items()},
 }
+if getattr(extras, "OUTRAS", None):
+    out["outras"] = extras.OUTRAS
 with open(OUT, "w", encoding="utf-8") as fh:
     json.dump(out, fh, ensure_ascii=False, indent="\t")
     fh.write("\n")

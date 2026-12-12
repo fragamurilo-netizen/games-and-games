@@ -128,6 +128,7 @@ func refresh() -> void:
 		refresh.call_deferred()))
 	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
 	c.add_child(UIKit.card_panel(org))
+	_real_world(c)
 
 	var w := world()
 	if w != null:
@@ -300,6 +301,68 @@ func _import_confirm(path: String) -> void:
 		else:
 			UIManager.toast(err, UIColors.RED)
 		refresh())
+
+
+# --- Mundo real (1.77) ------------------------------------------------------------------------
+
+## O elenco do Mundo real: exportar para editar fora do jogo, importar o editado ou voltar ao do jogo.
+func _real_world(c: VBoxContainer) -> void:
+	var own := RealWorld.has_user_file()
+	var what := I18n.t("%d lutadores, %s.") % [RealWorld.count(), I18n.t("arquivo importado") if own else I18n.t("o do jogo")]
+	var rows: Array = [
+		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
+		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
+	]
+	if own:
+		rows.append(UIKit.menu_row("close", "Voltar ao elenco do jogo", "Apaga o arquivo importado.", func():
+			RealWorld.reset_file()
+			UIManager.toast("Elenco do jogo de volta.")
+			refresh()))
+	c.add_child(UIKit.section_header("Mundo real"))
+	c.add_child(UIKit.menu_group(rows))
+
+
+func _real_export() -> void:
+	var file := "noite-de-luta-mundo-real.json"
+	if _native_dialog():
+		DisplayServer.file_dialog_show(I18n.t("Exportar elenco"), _fallback_dir(), file, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_real_export_done(RealWorld.export_file(paths[0])))
+		return
+	DirAccess.make_dir_recursive_absolute(_fallback_dir())
+	var path := _fallback_dir().path_join(file)
+	_real_export_done(RealWorld.export_file(path), path)
+
+
+func _real_export_done(ok: bool, where: String = "") -> void:
+	if ok:
+		UIManager.toast(I18n.t("Elenco exportado.") + ("" if where == "" else " " + where), UIColors.GREEN)
+	else:
+		UIManager.toast("Não foi possível exportar o elenco.", UIColors.RED)
+
+
+func _real_import() -> void:
+	if _native_dialog():
+		DisplayServer.file_dialog_show(I18n.t("Importar elenco"), _fallback_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_real_import_done.call_deferred(paths[0]))
+		return
+	var path := _fallback_dir().path_join("noite-de-luta-mundo-real.json")
+	if not FileAccess.file_exists(path):
+		UIManager.toast("Nenhum elenco encontrado na pasta do jogo.", UIColors.RED)
+		return
+	_real_import_done(path)
+
+
+func _real_import_done(path: String) -> void:
+	var err := RealWorld.import_file(path)
+	if err == "":
+		UIManager.toast(I18n.t("Elenco importado: %d lutadores.") % RealWorld.count(), UIColors.GREEN)
+	else:
+		UIManager.toast(err, UIColors.RED)
+	refresh()
 
 
 func _toggle(text: String, on: bool, cb: Callable) -> Control:

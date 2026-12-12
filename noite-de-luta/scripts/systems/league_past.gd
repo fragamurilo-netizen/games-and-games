@@ -166,9 +166,13 @@ static func build(w: GameWorld) -> void:
 
 static func _division(w: GameWorld, div: String, rng: RandomNumberGenerator) -> void:
 	var L := Rankings.lgc_size(div)
+	var real := RealWorld.is_real(w)
 	var parts: Array = []
 	for f: Fighter in w.fighters.values():
 		if f.division != div or not f.is_pro():
+			continue
+		# Mundo real: as lutas de quem está na história real são as de verdade (History).
+		if real and History.is_legend(w, f):
 			continue
 		var c := PastFights.counts(f)
 		var n := 0
