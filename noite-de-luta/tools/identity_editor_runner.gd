@@ -30,6 +30,11 @@ func _run() -> void:
 	var old_reach := f.reach_cm
 	var old_mass := f.natural_kg
 	screen.call("_set_view", "frente")
+	var pose := {"portrait_turn": -0.9, "portrait_roll": 0.45, "portrait_pitch": 0.65}
+	for key: String in pose:
+		screen.call("_put", key, pose[key])
+		assert(is_equal_approx(screen.get("_feat")[key], pose[key]))
+	await _shot("02a-pose")
 	screen.set("_face_area", "olhos")
 	screen.call("_put", "an_brow", 0.55)
 	await _shot("02b-olhos")

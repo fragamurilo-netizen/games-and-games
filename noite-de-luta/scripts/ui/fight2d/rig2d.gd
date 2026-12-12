@@ -948,7 +948,13 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		var al3 := (an3 - (j[side + "_kn"] as Vector2)).normalized()
 		# Perna que abraça o outro (guarda fechada, gancho) fica de ponta de pé esticada.
 		var pf := deg_to_rad(FOOT_DROP + 24.0 * clampf(float(hold[side]), 0.0, 1.0)) * air
-		j[side + "_toe"] = an3 + (td3 * cos(pf) + al3 * sin(pf)).normalized() * 0.55 * Uh
+		var foot_dir := (td3 * cos(pf) + al3 * sin(pf)).normalized()
+		# Ao se levantar, a canela ainda aponta para trás enquanto o tornozelo
+		# se aproxima do solo. Desfaz a ponta de pé antes de receber o peso.
+		if not sit and foot_dir.y > 0.0 and foot_dir.x * dir < 0.12:
+			var landing := smoothstep(0.26, 0.59, al3.y) * (1.0 - smoothstep(0.59, 1.06, (ground_y - an3.y) / Uh))
+			foot_dir = foot_dir.lerp(Vector2(0.12 * dir, 0.993), landing).normalized()
+		j[side + "_toe"] = an3 + foot_dir * 0.55 * Uh
 	# A mão não entra na lona: o braço dobra o que precisar para ela ficar apoiada em cima.
 	var hand_lim := ground_y - 0.12 * Uh
 	for side: String in ["na", "fa"]:
