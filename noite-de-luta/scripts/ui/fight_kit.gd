@@ -105,7 +105,7 @@ static func tone_of(w: GameWorld, f: Fighter) -> Color:
 
 ## Linha de lista: retrato, nome e segunda linha; à direita o ranking e o nível num quadrinho.
 ## `right_node` troca o ranking por outra coisa (as estrelas do olheiro, no mercado).
-static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null) -> PanelContainer:
+static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null, recent: Control = null) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	if lead != null:
 		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -134,6 +134,8 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	# Etiqueta curta (o humor, por exemplo) embaixo, em cápsula: não disputa espaço com o nome.
 	if tag != "":
 		tv.add_child(UIKit.pill(tag, tag_color if tag_color.a > 0.0 else UIColors.MUTED, 17))
+	if recent != null:
+		tv.add_child(recent)
 	h.add_child(tv)
 	var rv := UIKit.vbox(4)
 	rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -301,6 +303,12 @@ static func cards_text(b: Bout) -> String:
 	return ", ".join(parts)
 
 
+static func stance_name(f: Fighter) -> String:
+	if f.vida.has("alterna"):
+		return I18n.t("Alternada")
+	return I18n.t("Canhota") if f.southpaw else I18n.t("Ortodoxa")
+
+
 ## Ficha comparativa (tale of the tape): linhas "valor A · rótulo · valor B".
 static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 	var v := UIKit.vbox(0)
@@ -311,11 +319,13 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		["Idade", str(w.age_of(fa)), str(w.age_of(fb))],
 		["Altura", Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
 		["Envergadura", "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
-		["Base", "Canhota" if fa.southpaw else "Ortodoxa", "Canhota" if fb.southpaw else "Ortodoxa"],
+		["Base", stance_name(fa), stance_name(fb)],
 		["Estilo", fa.style_label(), fb.style_label()],
 		["Arte de base", Styles.describe(fa), Styles.describe(fb)],
 		["Nível", str(fa.level()), str(fb.level())],
 	]
+	for key: String in ["contra", "entrada", "controle", "escape"]:
+		rows.append([I18n.t(FightSkills.NAMES[key]), str(roundi(FightSkills.rating(fa, key))), str(roundi(FightSkills.rating(fb, key)))])
 	for r: Array in rows:
 		var h := UIKit.hbox(8)
 		h.custom_minimum_size.y = 46
@@ -324,7 +334,7 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		a.size_flags_stretch_ratio = 1.2
 		a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		h.add_child(a)
-		var c := UIKit.label(String(r[0]), "Caps")
+		var c := UIKit.label(String(r[0]), "Caps", true)
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(c)
@@ -420,9 +430,10 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
+		live.moods = ["encarada", "encarada"]
 		live.crop = 0.55
 		live.cone = false
-		live.gap = 5.05
+		live.gap = 4.2
 		live.need_w = 9.0
 		live.light_col = Color(1.0, 0.93, 0.8)
 		if corners:

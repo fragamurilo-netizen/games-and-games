@@ -15,6 +15,9 @@ var eth: int = 1
 var age: int = 26
 var look: Dictionary = {}
 var height_cm: int = 178
+var _lead := 1.0
+var _spread := 0.0
+var _flex := 0.0
 var reach_cm: int = 0
 ## Altura que ocupa o quadro inteiro (a mesma nos dois lados de uma comparação).
 var ref_cm: int = 200
@@ -87,6 +90,9 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	look = f.look
 	height_cm = f.height_cm
 	reach_cm = f.reach_cm
+	_lead = -1.0 if f.southpaw else 1.0
+	_spread = clampf((f.a("queda") + f.a("forca") - f.a("chutes") - f.a("movimentacao")) / 54.0, -1.0, 1.0)
+	_flex = clampf((f.a("clinch") - f.a("movimentacao")) / 34.0 + 0.5, 0.0, 1.0)
 	var kit := Wardrobe.fight_kit(w,f)
 	shorts = kit.color
 	trim = kit.trim
@@ -173,7 +179,8 @@ func _draw() -> void:
 		hip_w *= 0.98+0.12*hips_k
 	# Cada atleta repousa o peso de maneira estável. O mesmo desvio
 	# inclina a linha dos ombros e abre a perna que está mais livre.
-	var bias := float(posmod(hash([int(f.get("ink_seed", face_seed)), "postura"]), 2001)) / 1000.0 - 1.0
+	var side := float(posmod(hash([int(f.get("ink_seed", face_seed)), "postura"]), 2001)) / 1000.0 - 1.0
+	var bias := side * 0.65 + 0.46 * _lead
 	var leg_x := hip_w*0.48
 	var stance_x := U*float(skeleton.shoulder_span)*0.40
 	if fem:
@@ -193,6 +200,7 @@ func _draw() -> void:
 		# Coxa de atleta: enche a boca do calção em vez de um palito saindo dele.
 		thigh *= 1.08+0.06*mus
 		stance_x = U*float(skeleton.shoulder_span)*0.37
+	stance_x += U * (0.045 + _spread * 0.115)
 	for sx: float in [-1.0, 1.0]:
 		var support := bias * sx
 		var ankle_x := cx + sx * (stance_x - U * 0.095 * support)
@@ -225,8 +233,9 @@ func _draw() -> void:
 		var sh := Vector2(cx+sx*socket,top+U*(float(skeleton.shoulder_y)+0.047*sx*bias+float(anatomy.slope))+(U*0.03 if fem else 0.0))
 		# Flexão discreta nos cotovelos. O antebraço volta para a linha
 		# do quadril sem encurtar a envergadura de atletas longilíneos.
-		var arm_angle := deg_to_rad(8.9 + bf * 6.0 + 2.3 * mus + sx * bias * 2.8)
-		var wrist_angle := deg_to_rad(-4.0 + 1.8 * mus - 3.7 * sx * bias)
+		var flex := _flex * (0.7 + 0.3 * sx * _lead)
+		var arm_angle := deg_to_rad(8.6 + bf * 6.0 + 2.3 * mus + sx * bias * 3.0 + 7.0 * flex)
+		var wrist_angle := deg_to_rad(-5.0 + 1.8 * mus - 5.1 * sx * bias - 13.0 * flex)
 		var el := sh+Vector2(sx*sin(arm_angle),cos(arm_angle))*float(skeleton.upper_arm)*U
 		var wr := el+Vector2(sx*sin(wrist_angle),cos(wrist_angle))*float(skeleton.forearm)*U
 		arm_joints.append(PackedVector2Array([sh, el, wr]))

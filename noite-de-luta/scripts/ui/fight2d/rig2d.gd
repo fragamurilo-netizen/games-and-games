@@ -257,6 +257,11 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.kit_band = kit.band
 	r.guard = guard_of(f)
 	r.manner = _manner_of(w, f)
+	# Assinatura da guarda. A diferença de técnica pesa mais que o nível geral.
+	r.manner["range"] = clampf((f.reach_cm - f.height_cm - 3.0) / 16.0
+		+ (FightSkills.rating(f, "jab") - FightSkills.rating(f, "grade")) / 38.0, -1.0, 1.0)
+	r.manner["level_change"] = clampf((FightSkills.rating(f, "entrada") - f.a("chutes")) / 32.0, -1.0, 1.0)
+	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
 	r.pose = r.stance()
 	return r
 
@@ -608,6 +613,21 @@ func _stance_raw() -> Dictionary:
 			out[k] = float(out.get(k, 0.0)) * 0.88
 		out["na_s"] = float(out.get("na_s", 40.0)) + 4.0
 		out["fa_s"] = float(out.get("fa_s", 30.0)) + 3.0
+	# A mão longa mede distância. Na curta os cotovelos fecham e a cabeça
+	# baixa com o tronco. Antes de espelhar a pose para o lado da câmera.
+	var measure := float(manner.get("range", 0.0))
+	var low := float(manner.get("level_change", 0.0))
+	var read := float(manner.get("read", 0.0))
+	out.na_s += 6.0 * measure + 2.0 * read
+	out.na_e = clampf(out.na_e - 14.0 * measure - 4.0 * low, 28.0, 138.0)
+	out.fa_s += 2.0 * read - 3.0 * low
+	out.fa_e = minf(142.0, out.fa_e + 4.0 * read)
+	out.torso += 4.5 * low - 2.8 * measure
+	out.head += 2.0 * read - 2.2 * low
+	out.tw += 4.0 * low - 4.0 * measure
+	out.crouch = maxf(0.0, out.crouch + 0.075 * low)
+	out.nl_h += 2.0 * measure + 1.6 * low
+	out.fl_h -= 2.0 * measure + 1.6 * low
 	_level_rear(out)
 	return out
 

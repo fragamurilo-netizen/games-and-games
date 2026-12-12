@@ -1,5 +1,5 @@
 {
-	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json.",
+	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). mes é o mês de nascimento, alterna indica troca de base e atributos aceita as chaves do jogo com notas de 1 a 100. ufcstats é o ID da amostra de lutas. Remova esse campo se trocar a pessoa. Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json.",
 	"versao": 1,
 	"academias": {
 		"MMA Factory": {
@@ -267,7 +267,10 @@
 					"ajuste": {
 						"fw": 0.96
 					}
-				}
+				},
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "787bb1f087ccff8a"
 			},
 			{
 				"nome": "Tom",
@@ -314,7 +317,10 @@
 					"ajuste": {
 						"fat": 1.15
 					}
-				}
+				},
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "399afbabc02376b5"
 			},
 			{
 				"nome": "Alex",
@@ -348,7 +354,7 @@
 					"Campeão dos médios e dos meio-pesados, subiu aos pesados em 2026."
 				],
 				"altura": 193,
-				"envergadura": 200,
+				"envergadura": 201,
 				"cidade": "São Bernardo do Campo",
 				"rosto": {
 					"formato": "Retangular",
@@ -362,7 +368,10 @@
 						"cheekbone": 1.15,
 						"jaw": 1.08
 					}
-				}
+				},
+				"mes": 7,
+				"canhoto": false,
+				"ufcstats": "e5549c82bfb5582d"
 			},
 			{
 				"nome": "Alexander",
@@ -393,7 +402,10 @@
 					"Campeão do M-1 e do Bellator antes do UFC, o Drago tem 2,01 m e luta como um meio-pesado."
 				],
 				"altura": 201,
-				"envergadura": 203
+				"envergadura": 203,
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "279566840aa55bf2"
 			},
 			{
 				"nome": "Sergei",
@@ -419,8 +431,11 @@
 					"frio",
 					"matador"
 				],
-				"altura": 191,
-				"envergadura": 200
+				"altura": 190,
+				"envergadura": 213,
+				"mes": 5,
+				"canhoto": true,
+				"ufcstats": "f14cf73e51b29254"
 			},
 			{
 				"nome": "Josh",
@@ -448,7 +463,12 @@
 				],
 				"bio": [
 					"Lutou wrestling universitário e jogou futebol americano antes de ir para o MMA."
-				]
+				],
+				"mes": 11,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "955da1675ad58a50"
 			},
 			{
 				"nome": "Curtis",
@@ -478,7 +498,10 @@
 					"humilde"
 				],
 				"altura": 193,
-				"envergadura": 203
+				"envergadura": 203,
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "fa6796c55d6c5440"
 			},
 			{
 				"nome": "Waldo",
@@ -506,13 +529,18 @@
 				],
 				"bio": [
 					"Dominicano, jogava beisebol até descobrir o MMA em Nova York."
-				]
+				],
+				"mes": 10,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "fc08099550072fe4"
 			},
 			{
 				"nome": "Rizvan",
 				"sobrenome": "Kuniev",
 				"pais": "RUS",
-				"nascimento": 1991,
+				"nascimento": 1992,
 				"cartel": "13-2",
 				"estilo": "combat_sambo",
 				"etnia": "cau",
@@ -531,7 +559,12 @@
 				"tracos": [
 					"disciplinado",
 					"frio"
-				]
+				],
+				"mes": 3,
+				"altura": 193,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "739fd4fbb5d862f4"
 			},
 			{
 				"nome": "Vitor",
@@ -551,7 +584,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "forca+ queda+ potencia+"
+				"perfil": "forca+ queda+ potencia+",
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "71171fc96445bf65"
 			},
 			{
 				"nome": "Serghei",
@@ -577,7 +615,12 @@
 				"tracos": [
 					"humilde",
 					"guerreiro"
-				]
+				],
+				"mes": 1,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "e2f6b2769aaedd6c"
 			},
 			{
 				"nome": "Ante",
@@ -601,7 +644,12 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 8,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "7d8435c56043b0ae"
 			},
 			{
 				"nome": "Valter",
@@ -628,7 +676,12 @@
 				],
 				"bio": [
 					"Irmão mais novo de Johnny Walker, ficou famoso por finalizar com chave de calcanhar."
-				]
+				],
+				"mes": 12,
+				"altura": 198,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "f5779a2303ed76ec"
 			},
 			{
 				"nome": "Tyrell",
@@ -679,7 +732,7 @@
 				"bio": [
 					"The Black Beast, de Houston, tem o recorde de nocautes da história do UFC e as entrevistas mais engraçadas."
 				],
-				"altura": 191,
+				"altura": 190,
 				"envergadura": 201,
 				"cidade": "Houston",
 				"rosto": {
@@ -692,13 +745,16 @@
 					"ajuste": {
 						"fat": 1.3
 					}
-				}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "d3df1add9d9a7efb"
 			},
 			{
 				"nome": "Mario",
 				"sobrenome": "Pinto",
 				"pais": "POR",
-				"nascimento": 1999,
+				"nascimento": 1998,
 				"cartel": "11-0",
 				"estilo": "mma",
 				"etnia": "eur",
@@ -712,7 +768,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "potencia+ maos+"
+				"perfil": "potencia+ maos+",
+				"mes": 3,
+				"altura": 196,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "39d309957c5c210d"
 			},
 			{
 				"nome": "Jailton",
@@ -741,7 +802,12 @@
 				],
 				"bio": [
 					"Baiano de Salvador, chegou ao UFC pela Contender Series e venceu as primeiras lutas sem levar quase nenhum golpe."
-				]
+				],
+				"mes": 6,
+				"altura": 190,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "41e83a89929d1327"
 			},
 			{
 				"nome": "Shamil",
@@ -768,7 +834,12 @@
 				"tracos": [
 					"disciplinado",
 					"frio"
-				]
+				],
+				"mes": 2,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "6747ccd6d1acd266"
 			},
 			{
 				"nome": "Marcin",
@@ -794,7 +865,12 @@
 				"tracos": [
 					"humilde",
 					"guerreiro"
-				]
+				],
+				"mes": 11,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "c9cf753cfdf77fc2"
 			},
 			{
 				"nome": "Jairzinho",
@@ -820,7 +896,12 @@
 				"tracos": [
 					"frio",
 					"matador"
-				]
+				],
+				"mes": 3,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "2cd428e9606856fd"
 			},
 			{
 				"nome": "Tai",
@@ -850,7 +931,12 @@
 				],
 				"bio": [
 					"Australiano de origem samoana, ficou famoso por beber cerveja no sapato depois de cada vitória."
-				]
+				],
+				"mes": 3,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "c62fbc117d57b943"
 			},
 			{
 				"nome": "Marcos Rogério",
@@ -877,7 +963,12 @@
 				"tracos": [
 					"festeiro",
 					"guerreiro"
-				]
+				],
+				"mes": 6,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "ab943cd2c3c17825"
 			},
 			{
 				"nome": "Martin",
@@ -904,14 +995,19 @@
 				"tracos": [
 					"humilde",
 					"guerreiro"
-				]
+				],
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "8eb046f83e82bf26"
 			},
 			{
 				"nome": "Mick",
 				"sobrenome": "Parkin",
 				"apelido": "",
 				"pais": "ENG",
-				"nascimento": 1996,
+				"nascimento": 1995,
 				"cartel": "10-1",
 				"estilo": "wrestling",
 				"academia": "",
@@ -930,7 +1026,12 @@
 				"tracos": [
 					"disciplinado",
 					"humilde"
-				]
+				],
+				"mes": 10,
+				"altura": 193,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "0d5cc0170c1a7e71"
 			}
 		],
 		"M93": [
@@ -977,7 +1078,10 @@
 					"ajuste": {
 						"cheekbone": 1.1
 					}
-				}
+				},
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "9014c02eff8b3d62"
 			},
 			{
 				"nome": "Magomed",
@@ -1007,8 +1111,8 @@
 					"Daguestanês de Makhachkala, perdeu só para um golpe no último segundo em 2018 e passou anos invicto.",
 					"Tirou o cinturão de Alex Pereira em março de 2025 e o perdeu na revanche em outubro."
 				],
-				"altura": 191,
-				"envergadura": 191,
+				"altura": 190,
+				"envergadura": 190,
 				"cidade": "Makhachkala",
 				"rosto": {
 					"formato": "Largo",
@@ -1018,7 +1122,10 @@
 					"sobrancelha": "Reta e grossa",
 					"expressao": "Sério",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 6,
+				"canhoto": false,
+				"ufcstats": "d802174b0c0c1f4e"
 			},
 			{
 				"nome": "Jiří",
@@ -1049,7 +1156,7 @@
 					"Samurai de Brno que estuda o Bushido, luta de guarda baixa e foi campeão do Rizin antes do UFC.",
 					"Finalizou Glover Teixeira a 28 segundos do fim na luta do ano de 2022."
 				],
-				"altura": 191,
+				"altura": 190,
 				"envergadura": 203,
 				"cidade": "Hostěradice",
 				"rosto": {
@@ -1063,7 +1170,10 @@
 					"ajuste": {
 						"fw": 0.95
 					}
-				}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "009341ed974bad72"
 			},
 			{
 				"nome": "Khalil",
@@ -1092,13 +1202,18 @@
 				],
 				"bio": [
 					"Treinou muay thai na Tailândia e se reinventou depois dos 30, chegando a disputar o cinturão em 2024."
-				]
+				],
+				"mes": 2,
+				"altura": 185,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "749f572d1d3161fb"
 			},
 			{
 				"nome": "Navajo",
 				"sobrenome": "Stirling",
 				"pais": "NZL",
-				"nascimento": 1999,
+				"nascimento": 1997,
 				"cartel": "7-0",
 				"estilo": "kickboxing",
 				"academia": "City Kickboxing",
@@ -1113,7 +1228,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ movimentacao+"
+				"perfil": "potencia+ movimentacao+",
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "b4b496ec2197ee3e"
 			},
 			{
 				"nome": "Aleksandar",
@@ -1139,8 +1259,11 @@
 					"frio",
 					"estrategista"
 				],
-				"altura": 196,
-				"envergadura": 198
+				"altura": 193,
+				"envergadura": 198,
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "333b9e5c723ac873"
 			},
 			{
 				"nome": "Paulo",
@@ -1182,7 +1305,12 @@
 					"ajuste": {
 						"jaw": 1.08
 					}
-				}
+				},
+				"mes": 4,
+				"altura": 185,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "2e5c2aa8e4ab9d82"
 			},
 			{
 				"nome": "Jamahal",
@@ -1216,7 +1344,11 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Comum",
 					"expressao": "Confiante"
-				}
+				},
+				"mes": 5,
+				"altura": 193,
+				"envergadura": 201,
+				"ufcstats": "5444c5a201d3ee5a"
 			},
 			{
 				"nome": "Azamat",
@@ -1241,7 +1373,12 @@
 				"tracos": [
 					"frio",
 					"disciplinado"
-				]
+				],
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "e90a2f22417af68e"
 			},
 			{
 				"nome": "Jan",
@@ -1269,7 +1406,12 @@
 				],
 				"bio": [
 					"O Lenda de Cieszyn chama a própria direita de Polish Power e foi campeão dos meio-pesados em 2020."
-				]
+				],
+				"mes": 2,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "99df7d0a2a08a8a8"
 			},
 			{
 				"nome": "Dominick",
@@ -1295,7 +1437,11 @@
 					"humilde",
 					"nervoso"
 				],
-				"canhoto": true
+				"canhoto": true,
+				"mes": 12,
+				"altura": 193,
+				"envergadura": 196,
+				"ufcstats": "2e19380f34871c6a"
 			},
 			{
 				"nome": "Bogdan",
@@ -1315,7 +1461,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ maos+"
+				"perfil": "potencia+ maos+",
+				"mes": 9,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "ef5dcb10d2bd4b0f"
 			},
 			{
 				"nome": "Johnny",
@@ -1339,7 +1490,12 @@
 				"tracos": [
 					"showman",
 					"festeiro"
-				]
+				],
+				"mes": 3,
+				"altura": 198,
+				"envergadura": 208,
+				"canhoto": false,
+				"ufcstats": "c21f26bbde777573"
 			},
 			{
 				"nome": "Alonzo",
@@ -1360,7 +1516,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ forca+ cardio-"
+				"perfil": "potencia+ forca+ cardio-",
+				"mes": 10,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "a495f599e787614f"
 			},
 			{
 				"nome": "Nikita",
@@ -1385,7 +1546,12 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "1091d4d957141094"
 			},
 			{
 				"nome": "Volkan",
@@ -1411,7 +1577,12 @@
 				"tracos": [
 					"guerreiro",
 					"frio"
-				]
+				],
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "0845c81e37d3bcb3"
 			},
 			{
 				"nome": "Oumar",
@@ -1437,7 +1608,12 @@
 				"tracos": [
 					"disciplinado",
 					"humilde"
-				]
+				],
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 211,
+				"canhoto": false,
+				"ufcstats": "46e2011d92463b7e"
 			},
 			{
 				"nome": "Mingyang",
@@ -1464,7 +1640,12 @@
 					"humilde",
 					"matador"
 				],
-				"ufc": "zhang-mingyang"
+				"ufc": "zhang-mingyang",
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "8a65fd9ba31fd3f7"
 			},
 			{
 				"nome": "Modestas",
@@ -1486,7 +1667,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "chutes+ maos+"
+				"perfil": "chutes+ maos+",
+				"mes": 2,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "476fe566d2df676e"
 			},
 			{
 				"nome": "Ryan",
@@ -1508,7 +1695,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ forca+ cardio-"
+				"perfil": "finalizacao+ forca+ cardio-",
+				"mes": 8,
+				"altura": 196,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "a67f5afa8d6a1b80"
 			},
 			{
 				"nome": "Dustin",
@@ -1530,7 +1722,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+ chutes+"
+				"perfil": "maos+ chutes+",
+				"mes": 4,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "e4277e87a789d687"
 			},
 			{
 				"nome": "Ion",
@@ -1556,7 +1753,12 @@
 				"tracos": [
 					"encrenqueiro",
 					"guerreiro"
-				]
+				],
+				"mes": 12,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "cd13728ae1151f46"
 			}
 		],
 		"M84": [
@@ -1602,7 +1804,10 @@
 					"ajuste": {
 						"fw": 0.96
 					}
-				}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "0d8011111be000b2"
 			},
 			{
 				"nome": "Khamzat",
@@ -1635,7 +1840,7 @@
 					"Dominou Dricus du Plessis por cinco rounds pelo cinturão em 2025 e o perdeu para Sean Strickland em 2026."
 				],
 				"altura": 188,
-				"envergadura": 191,
+				"envergadura": 190,
 				"cidade": "Gerzel-Aul",
 				"rosto": {
 					"formato": "Quadrado",
@@ -1648,7 +1853,10 @@
 					"ajuste": {
 						"jaw": 1.08
 					}
-				}
+				},
+				"mes": 5,
+				"canhoto": false,
+				"ufcstats": "767755fd74662dbf"
 			},
 			{
 				"nome": "Dricus",
@@ -1692,14 +1900,18 @@
 					"ajuste": {
 						"jaw": 1.06
 					}
-				}
+				},
+				"mes": 1,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "0d7b51c9d2649a6e"
 			},
 			{
 				"nome": "Nassourdine",
 				"sobrenome": "Imavov",
 				"apelido": "The Sniper",
 				"pais": "FRA",
-				"nascimento": 1995,
+				"nascimento": 1996,
 				"cartel": "17-4",
 				"estilo": "mma",
 				"academia": "MMA Factory",
@@ -1718,7 +1930,12 @@
 				"tracos": [
 					"frio",
 					"disciplinado"
-				]
+				],
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "881bf86d4cba8578"
 			},
 			{
 				"nome": "Brendan",
@@ -1744,7 +1961,12 @@
 				"tracos": [
 					"humilde",
 					"guerreiro"
-				]
+				],
+				"mes": 12,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "2f181c0467965b98"
 			},
 			{
 				"nome": "Caio",
@@ -1773,7 +1995,12 @@
 				],
 				"bio": [
 					"O líder do Fighting Nerds, de São Paulo, entra no octógono de óculos e jaleco."
-				]
+				],
+				"mes": 1,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "4126a78111c0855a"
 			},
 			{
 				"nome": "Joe",
@@ -1798,7 +2025,12 @@
 				"tracos": [
 					"falastrao",
 					"guerreiro"
-				]
+				],
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "c1085e1701b13eca"
 			},
 			{
 				"nome": "Gregory",
@@ -1819,7 +2051,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ forca+ por_baixo+"
+				"perfil": "potencia+ forca+ por_baixo+",
+				"mes": 2,
+				"altura": 190,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "d1c65d2cf2925ddd"
 			},
 			{
 				"nome": "Anthony",
@@ -1844,7 +2081,12 @@
 				"tracos": [
 					"guerreiro",
 					"obcecado"
-				]
+				],
+				"mes": 10,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "093e1f5bb73850be"
 			},
 			{
 				"nome": "Robert",
@@ -1872,7 +2114,12 @@
 				],
 				"bio": [
 					"Neozelandês de mãe samoana criado em Sydney, ganhou o cinturão dos médios contra Yoel Romero em 2017."
-				]
+				],
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "e1147d3d2dabe1ce"
 			},
 			{
 				"nome": "Israel",
@@ -1920,7 +2167,11 @@
 						"fw": 0.94,
 						"fat": 0.8
 					}
-				}
+				},
+				"mes": 7,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "1338e2c7480bdf9e"
 			},
 			{
 				"nome": "Christian Leroy",
@@ -1940,7 +2191,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes+ velocidade+"
+				"perfil": "chutes+ velocidade+",
+				"mes": 7,
+				"altura": 188,
+				"envergadura": 201,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "a93f94c923c3a9cb"
 			},
 			{
 				"nome": "Jared",
@@ -1961,7 +2218,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ maos+ queixo+"
+				"perfil": "potencia+ maos+ queixo+",
+				"mes": 3,
+				"altura": 180,
+				"envergadura": 196,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "13a0275fa13c4d26"
 			},
 			{
 				"nome": "Abusupiyan",
@@ -1982,7 +2245,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ chutes+"
+				"perfil": "potencia+ chutes+",
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "36b8f265bcd1b7a4"
 			},
 			{
 				"nome": "Ikram",
@@ -2003,7 +2271,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ potencia+ forca+"
+				"perfil": "queda+ potencia+ forca+",
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "b07aed698fba8624"
 			},
 			{
 				"nome": "Bo",
@@ -2031,7 +2304,12 @@
 				],
 				"bio": [
 					"Três vezes campeão universitário pela Penn State, chegou ao UFC como o grande prospecto do wrestling."
-				]
+				],
+				"mes": 1,
+				"altura": 185,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "35673bf5204524ee"
 			},
 			{
 				"nome": "Sharabutdin",
@@ -2059,7 +2337,12 @@
 				],
 				"bio": [
 					"O Shara Bullet perdeu um olho de vidro no meio da carreira e continua chutando de todo jeito."
-				]
+				],
+				"mes": 5,
+				"altura": 188,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "06734ca9d88dec3a"
 			},
 			{
 				"nome": "Reinier",
@@ -2088,7 +2371,12 @@
 				],
 				"bio": [
 					"Campeão de duas categorias no ONE, chegou ao UFC aos 34 anos e venceu Bo Nickal em 2025."
-				]
+				],
+				"mes": 9,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": true,
+				"ufcstats": "d549cefc7c54ab78"
 			},
 			{
 				"nome": "Roman",
@@ -2110,7 +2398,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ forca+ por_cima+"
+				"perfil": "queda+ forca+ por_cima+",
+				"mes": 7,
+				"altura": 188,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "327d5f279895110d"
 			},
 			{
 				"nome": "Marvin",
@@ -2136,7 +2429,12 @@
 				"tracos": [
 					"guerreiro",
 					"falastrao"
-				]
+				],
+				"mes": 9,
+				"altura": 183,
+				"envergadura": 188,
+				"canhoto": true,
+				"ufcstats": "7acbb0972e75281a"
 			},
 			{
 				"nome": "Roman",
@@ -2158,7 +2456,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "potencia+ maos+"
+				"perfil": "potencia+ maos+",
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "9d83f6da776ff7d6"
 			},
 			{
 				"nome": "Michel",
@@ -2187,7 +2490,12 @@
 				],
 				"bio": [
 					"O Demolidor ficou famoso pelos saltos mortais e pelos golpes de capoeira dentro do octógono."
-				]
+				],
+				"mes": 10,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "595db60957de51d3"
 			},
 			{
 				"nome": "Kelvin",
@@ -2210,7 +2518,11 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ queixo+ cardio-",
-				"canhoto": true
+				"canhoto": true,
+				"mes": 10,
+				"altura": 175,
+				"envergadura": 180,
+				"ufcstats": "8c0580d4fff106c1"
 			}
 		],
 		"M77": [
@@ -2244,7 +2556,7 @@
 					"Campeão dos leves de 2022 a 2025, subiu aos meio-médios e tirou o cinturão de Jack Della Maddalena."
 				],
 				"altura": 178,
-				"envergadura": 179,
+				"envergadura": 178,
 				"canhoto": true,
 				"cidade": "Makhachkala",
 				"rosto": {
@@ -2258,7 +2570,9 @@
 					"ajuste": {
 						"jaw": 1.05
 					}
-				}
+				},
+				"mes": 10,
+				"ufcstats": "275aca31f61ba28c"
 			},
 			{
 				"nome": "Carlos",
@@ -2288,7 +2602,13 @@
 				"bio": [
 					"O Nightmare de São Paulo, ex-kickboxer, fuma no vestiário e nocauteia na luta."
 				],
-				"cidade": "São Paulo"
+				"cidade": "São Paulo",
+				"mes": 8,
+				"altura": 185,
+				"envergadura": 198,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "7ee0fd831c0fe7c3"
 			},
 			{
 				"nome": "Ian",
@@ -2317,7 +2637,7 @@
 				"bio": [
 					"O Futuro de Dublin, invicto por anos, disputou o cinturão contra Makhachev em agosto de 2026."
 				],
-				"altura": 191,
+				"altura": 190,
 				"rosto": {
 					"formato": "Estreito",
 					"olhos": "Amendoado",
@@ -2326,7 +2646,11 @@
 					"sobrancelha": "Fina",
 					"expressao": "Confiante",
 					"queixo": "Pontudo"
-				}
+				},
+				"mes": 11,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "442c9011034ae1fd"
 			},
 			{
 				"nome": "Michael",
@@ -2350,7 +2674,12 @@
 				"tracos": [
 					"humilde",
 					"matador"
-				]
+				],
+				"mes": 6,
+				"altura": 183,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "c32aeb1a59e6272d"
 			},
 			{
 				"nome": "Jack",
@@ -2387,7 +2716,13 @@
 					"boca": "Comum",
 					"sobrancelha": "Reta",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 9,
+				"altura": 180,
+				"envergadura": 185,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6b453bc35a823c3f"
 			},
 			{
 				"nome": "Gabriel",
@@ -2408,7 +2743,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ potencia+"
+				"perfil": "finalizacao+ potencia+",
+				"mes": 8,
+				"altura": 185,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "01641ba5df0c69b0"
 			},
 			{
 				"nome": "Sean",
@@ -2432,7 +2772,12 @@
 				"tracos": [
 					"disciplinado",
 					"frio"
-				]
+				],
+				"mes": 11,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "45f7cb591c3ab00b"
 			},
 			{
 				"nome": "Belal",
@@ -2469,7 +2814,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Grossa",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 7,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "b1b0729d27936f2f"
 			},
 			{
 				"nome": "Leon",
@@ -2508,7 +2858,11 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Comum",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 188,
+				"ufcstats": "f1fac969a1d70b08"
 			},
 			{
 				"nome": "Kamaru",
@@ -2550,7 +2904,13 @@
 					"ajuste": {
 						"jaw": 1.08
 					}
-				}
+				},
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "f1b2aa7853d1ed6e"
 			},
 			{
 				"nome": "Joaquin",
@@ -2576,7 +2936,12 @@
 				"tracos": [
 					"showman",
 					"guerreiro"
-				]
+				],
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "b9437600497350f3"
 			},
 			{
 				"nome": "Yaroslav",
@@ -2603,7 +2968,9 @@
 				],
 				"bio": [
 					"Campeão invicto do Bellator, deixou o MMA em 2022 para defender a Ucrânia na guerra e voltou depois."
-				]
+				],
+				"mes": 9,
+				"ufcstats": "f139d6836efd43dd"
 			},
 			{
 				"nome": "Uroš",
@@ -2624,7 +2991,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "potencia+ maos+"
+				"perfil": "potencia+ maos+",
+				"mes": 4,
+				"altura": 185,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "681399317dbf4701"
 			},
 			{
 				"nome": "Mike",
@@ -2645,7 +3017,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "finalizacao+ maos+"
+				"perfil": "finalizacao+ maos+",
+				"mes": 11,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "dd6103dd7127db1d"
 			},
 			{
 				"nome": "Daniel",
@@ -2667,7 +3044,11 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ queixo+",
-				"canhoto": true
+				"canhoto": true,
+				"mes": 12,
+				"altura": 185,
+				"envergadura": 188,
+				"ufcstats": "8a1f3b5c526cd6e6"
 			},
 			{
 				"nome": "Neil",
@@ -2692,7 +3073,12 @@
 				"tracos": [
 					"humilde",
 					"disciplinado"
-				]
+				],
+				"mes": 8,
+				"altura": 190,
+				"envergadura": 203,
+				"canhoto": false,
+				"ufcstats": "84b3e7d38f2d2ec5"
 			},
 			{
 				"nome": "Shavkat",
@@ -2732,7 +3118,10 @@
 					"boca": "Comum",
 					"sobrancelha": "Reta",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "01afe0916a40c7c5"
 			},
 			{
 				"nome": "Gilbert",
@@ -2759,7 +3148,12 @@
 					"guerreiro",
 					"humilde"
 				],
-				"cidade": "Niterói"
+				"cidade": "Niterói",
+				"mes": 7,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "23024fdfc966410a"
 			},
 			{
 				"nome": "Colby",
@@ -2798,7 +3192,12 @@
 					"boca": "Boca fina e reta",
 					"sobrancelha": "Reta",
 					"expressao": "Desconfiado"
-				}
+				},
+				"mes": 2,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "dc9572dd6ec74859"
 			},
 			{
 				"nome": "Stephen",
@@ -2829,7 +3228,7 @@
 					"O Wonderboy é caratê de família e um dos homens mais simpáticos do esporte."
 				],
 				"altura": 183,
-				"envergadura": 191,
+				"envergadura": 190,
 				"cidade": "Simpsonville",
 				"rosto": {
 					"formato": "Alongado",
@@ -2838,7 +3237,10 @@
 					"boca": "Boca larga",
 					"sobrancelha": "Comum",
 					"expressao": "Sorriso aberto"
-				}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "4a28cb716c19157a"
 			},
 			{
 				"nome": "Geoff",
@@ -2860,7 +3262,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ potencia+"
+				"perfil": "maos+ potencia+",
+				"mes": 8,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "b997be68943010fc"
 			},
 			{
 				"nome": "Vicente",
@@ -2886,7 +3293,12 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 11,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "6d4b63c767106d3a"
 			},
 			{
 				"nome": "Kevin",
@@ -2912,7 +3324,12 @@
 				"tracos": [
 					"falastrao",
 					"festeiro"
-				]
+				],
+				"mes": 11,
+				"altura": 190,
+				"envergadura": 206,
+				"canhoto": false,
+				"ufcstats": "3a46b268013afede"
 			}
 		],
 		"M70": [
@@ -2959,7 +3376,10 @@
 					"ajuste": {
 						"jaw": 1.1
 					}
-				}
+				},
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "9e8f6c728eb01124"
 			},
 			{
 				"nome": "Ilia",
@@ -3001,7 +3421,10 @@
 					"sobrancelha": "Grossa arqueada",
 					"expressao": "Confiante",
 					"queixo": "Partido"
-				}
+				},
+				"mes": 1,
+				"canhoto": false,
+				"ufcstats": "54f64b5e283b0ce7"
 			},
 			{
 				"nome": "Arman",
@@ -3035,7 +3458,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Grossa",
 					"expressao": "Confiante"
-				}
+				},
+				"mes": 10,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "eae48ff31db420c2"
 			},
 			{
 				"nome": "Charles",
@@ -3080,7 +3508,10 @@
 					"ajuste": {
 						"fw": 0.95
 					}
-				}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "07225ba28ae309b6"
 			},
 			{
 				"nome": "Max",
@@ -3123,7 +3554,10 @@
 					"ajuste": {
 						"fat": 1.1
 					}
-				}
+				},
+				"mes": 12,
+				"canhoto": false,
+				"ufcstats": "150ff4cc642270b9"
 			},
 			{
 				"nome": "Paddy",
@@ -3165,14 +3599,19 @@
 					"ajuste": {
 						"fat": 1.15
 					}
-				}
+				},
+				"mes": 1,
+				"altura": 178,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "7826923b47f8d72a"
 			},
 			{
 				"nome": "Benoît",
 				"sobrenome": "Saint Denis",
 				"apelido": "God of War",
 				"pais": "FRA",
-				"nascimento": 1996,
+				"nascimento": 1995,
 				"cartel": "15-3",
 				"estilo": "mma",
 				"etnia": "eur",
@@ -3193,7 +3632,12 @@
 				],
 				"bio": [
 					"Ex-militar das forças especiais francesas, luta sempre para a frente."
-				]
+				],
+				"mes": 12,
+				"altura": 180,
+				"envergadura": 185,
+				"canhoto": true,
+				"ufcstats": "c2299ec916bc7c56"
 			},
 			{
 				"nome": "Maurício",
@@ -3218,13 +3662,18 @@
 				"tracos": [
 					"frio",
 					"showman"
-				]
+				],
+				"mes": 6,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "9c393e836a852f30"
 			},
 			{
 				"nome": "Quillan",
 				"sobrenome": "Salkilld",
 				"pais": "AUS",
-				"nascimento": 2000,
+				"nascimento": 1999,
 				"cartel": "10-1",
 				"estilo": "mma",
 				"etnia": "nor",
@@ -3238,7 +3687,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda+ potencia+"
+				"perfil": "queda+ potencia+",
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "17734443a833cdf7"
 			},
 			{
 				"nome": "Salahdine",
@@ -3258,7 +3712,9 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ velocidade+"
+				"perfil": "maos+ velocidade+",
+				"mes": 12,
+				"ufcstats": "b3cb9dfccff3be76"
 			},
 			{
 				"nome": "Rafael",
@@ -3283,7 +3739,13 @@
 				"tracos": [
 					"frio",
 					"guerreiro"
-				]
+				],
+				"mes": 3,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "c814b4c899793af6"
 			},
 			{
 				"nome": "Renato",
@@ -3308,7 +3770,12 @@
 				"tracos": [
 					"falastrao",
 					"showman"
-				]
+				],
+				"mes": 5,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "b6452706b373eea1"
 			},
 			{
 				"nome": "Mateusz",
@@ -3330,7 +3797,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda++ cardio+ por_cima+"
+				"perfil": "queda++ cardio+ por_cima+",
+				"mes": 12,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": true,
+				"ufcstats": "72db2a14ffa73ece"
 			},
 			{
 				"nome": "Dan",
@@ -3356,7 +3828,13 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 2,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "193b9d1858bc4df3"
 			},
 			{
 				"nome": "Tom",
@@ -3376,7 +3854,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "velocidade+ chutes+"
+				"perfil": "velocidade+ chutes+",
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 185,
+				"canhoto": true,
+				"ufcstats": "6c3b2525436cf5d4"
 			},
 			{
 				"nome": "Beneil",
@@ -3402,7 +3885,11 @@
 					"humilde",
 					"lider"
 				],
-				"canhoto": true
+				"canhoto": true,
+				"mes": 5,
+				"altura": 178,
+				"envergadura": 183,
+				"ufcstats": "08af939f41b5a57b"
 			},
 			{
 				"nome": "Michael",
@@ -3444,7 +3931,12 @@
 					"ajuste": {
 						"jaw": 1.06
 					}
-				}
+				},
+				"mes": 4,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "4b93a88f3b1de35b"
 			},
 			{
 				"nome": "Grant",
@@ -3466,7 +3958,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda++ por_cima+ finalizacao+"
+				"perfil": "queda++ por_cima+ finalizacao+",
+				"mes": 2,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "99bd51917728c25d"
 			},
 			{
 				"nome": "Jalin",
@@ -3489,8 +3987,11 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+",
-				"altura": 191,
-				"envergadura": 196
+				"altura": 190,
+				"envergadura": 196,
+				"mes": 5,
+				"canhoto": true,
+				"ufcstats": "4d8fa64202cee4c1"
 			},
 			{
 				"nome": "Ľudovít",
@@ -3512,7 +4013,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "chutes+ potencia+"
+				"perfil": "chutes+ potencia+",
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": true,
+				"ufcstats": "5b86d491d63890c5"
 			},
 			{
 				"nome": "Manuel",
@@ -3538,7 +4044,13 @@
 				"tracos": [
 					"guerreiro",
 					"matador"
-				]
+				],
+				"mes": 3,
+				"altura": 178,
+				"envergadura": 185,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "2e7878927067fdca"
 			},
 			{
 				"nome": "Chris",
@@ -3560,7 +4072,12 @@
 					"cor_cabelo": "Ruivo",
 					"grisalho": 0.0
 				},
-				"perfil": "coracao+ maos+"
+				"perfil": "coracao+ maos+",
+				"mes": 5,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "fd406a32a6fb3a29"
 			}
 		],
 		"M66": [
@@ -3594,7 +4111,7 @@
 					"Campeão de 2019 a 2024 e de novo desde 2025, com defesas contra Diego Lopes e Movsar Evloev em 2026."
 				],
 				"altura": 168,
-				"envergadura": 182,
+				"envergadura": 180,
 				"cidade": "Windang",
 				"rosto": {
 					"formato": "Quadrado",
@@ -3607,7 +4124,10 @@
 					"ajuste": {
 						"fw": 1.04
 					}
-				}
+				},
+				"mes": 9,
+				"canhoto": false,
+				"ufcstats": "e1248941344b3288"
 			},
 			{
 				"nome": "Movsar",
@@ -3641,7 +4161,12 @@
 					"boca": "Boca fina e reta",
 					"sobrancelha": "Reta e grossa",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "76e2870ffafbe38f"
 			},
 			{
 				"nome": "Diego",
@@ -3677,7 +4202,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Grossa",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 12,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "f166e93d04a8c274"
 			},
 			{
 				"nome": "Lerone",
@@ -3705,7 +4235,12 @@
 				],
 				"bio": [
 					"O Miracle de Manchester levou um tiro no rosto em 2014 e voltou a lutar."
-				]
+				],
+				"mes": 7,
+				"altura": 175,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "396fe87b84ac2e1c"
 			},
 			{
 				"nome": "Aljamain",
@@ -3742,14 +4277,19 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Comum",
 					"expressao": "Confiante"
-				}
+				},
+				"mes": 7,
+				"altura": 170,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "cb696ebfb6598724"
 			},
 			{
 				"nome": "Jean",
 				"sobrenome": "Silva",
 				"apelido": "Lord",
 				"pais": "BRA",
-				"nascimento": 1997,
+				"nascimento": 1996,
 				"cartel": "16-3",
 				"estilo": "muay_thai",
 				"academia": "Fighting Nerds",
@@ -3768,7 +4308,12 @@
 				"tracos": [
 					"showman",
 					"encrenqueiro"
-				]
+				],
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "52ef95b5860fb28c"
 			},
 			{
 				"nome": "Yair",
@@ -3793,7 +4338,12 @@
 				"tracos": [
 					"showman",
 					"festeiro"
-				]
+				],
+				"mes": 10,
+				"altura": 180,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "cbf5e6f231b55443"
 			},
 			{
 				"nome": "Arnold",
@@ -3815,7 +4365,11 @@
 					"cor_cabelo": "Castanho-escuro"
 				},
 				"perfil": "maos+ def_queda+",
-				"canhoto": true
+				"canhoto": true,
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 178,
+				"ufcstats": "040a74bb0a465c54"
 			},
 			{
 				"nome": "Youssef",
@@ -3836,7 +4390,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ chutes+"
+				"perfil": "finalizacao+ chutes+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "52c2ae6d2f2d2613"
 			},
 			{
 				"nome": "Kevin",
@@ -3856,7 +4416,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ maos+"
+				"perfil": "potencia+ maos+",
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "239d8e5359022f3b"
 			},
 			{
 				"nome": "Steve",
@@ -3877,7 +4443,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "97cf1a2c7c5e7889"
 			},
 			{
 				"nome": "Brian",
@@ -3902,7 +4473,13 @@
 				"tracos": [
 					"humilde",
 					"guerreiro"
-				]
+				],
+				"mes": 2,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "def8166ff24bd237"
 			},
 			{
 				"nome": "Aaron",
@@ -3922,13 +4499,18 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ potencia+"
+				"perfil": "queda+ potencia+",
+				"mes": 9,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "5537efc6e496dd84"
 			},
 			{
 				"nome": "Melquizael",
 				"sobrenome": "Costa",
 				"pais": "BRA",
-				"nascimento": 1997,
+				"nascimento": 1996,
 				"cartel": "25-7",
 				"estilo": "mma",
 				"etnia": "mix",
@@ -3942,7 +4524,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes+"
+				"perfil": "chutes+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "20bccc9bb4ceb23e"
 			},
 			{
 				"nome": "David",
@@ -3962,7 +4549,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 6,
+				"altura": 180,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "ffe9703408fb5964"
 			},
 			{
 				"nome": "Patrício",
@@ -3989,7 +4581,12 @@
 				],
 				"bio": [
 					"Campeão do Bellator em duas categorias, de Mossoró, chegou ao UFC depois da compra pela PFL."
-				]
+				],
+				"mes": 7,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "98a58c26c5b1ed17"
 			},
 			{
 				"nome": "Josh",
@@ -4011,7 +4608,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "potencia++ queixo+"
+				"perfil": "potencia++ queixo+",
+				"mes": 3,
+				"altura": 168,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "fba03cd6cc28dc41"
 			},
 			{
 				"nome": "Giga",
@@ -4033,7 +4635,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes++ velocidade+"
+				"perfil": "chutes++ velocidade+",
+				"mes": 8,
+				"altura": 183,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "9560ff14eb3129f7"
 			},
 			{
 				"nome": "Dan",
@@ -4055,7 +4662,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ coracao+"
+				"perfil": "potencia+ coracao+",
+				"mes": 8,
+				"altura": 170,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "82a5152216251682"
 			},
 			{
 				"nome": "Calvin",
@@ -4077,7 +4689,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+ queixo+ coracao+"
+				"perfil": "maos+ queixo+ coracao+",
+				"mes": 3,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "751de04455cfaac0"
 			},
 			{
 				"nome": "Bryce",
@@ -4103,7 +4720,12 @@
 				"tracos": [
 					"encrenqueiro",
 					"festeiro"
-				]
+				],
+				"mes": 10,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": true,
+				"ufcstats": "d9c6f19f958643e9"
 			},
 			{
 				"nome": "Nathaniel",
@@ -4125,7 +4747,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 5,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "329e403448756217"
 			}
 		],
 		"M61": [
@@ -4168,7 +4795,11 @@
 					"sobrancelha": "Reta",
 					"expressao": "Sério",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "d661ce4da776fc20"
 			},
 			{
 				"nome": "Merab",
@@ -4211,7 +4842,12 @@
 					"ajuste": {
 						"nose_len": 1.08
 					}
-				}
+				},
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "c03520b5c88ed6b4"
 			},
 			{
 				"nome": "Sean",
@@ -4255,7 +4891,11 @@
 						"fw": 0.93,
 						"fat": 0.8
 					}
-				}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "b50a426a33da0012"
 			},
 			{
 				"nome": "Song",
@@ -4281,7 +4921,12 @@
 				"tracos": [
 					"humilde",
 					"disciplinado"
-				]
+				],
+				"mes": 12,
+				"altura": 173,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "efb96bf3e9ada36f"
 			},
 			{
 				"nome": "Umar",
@@ -4308,7 +4953,12 @@
 					"disciplinado",
 					"frio"
 				],
-				"cidade": "Kirovaul"
+				"cidade": "Kirovaul",
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "2b6fc1c02736833d"
 			},
 			{
 				"nome": "Mario",
@@ -4329,7 +4979,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "cardio+ finalizacao+"
+				"perfil": "cardio+ finalizacao+",
+				"mes": 7,
+				"altura": 175,
+				"envergadura": 175,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "bc711b6dd95c1af6"
 			},
 			{
 				"nome": "Cory",
@@ -4355,7 +5011,13 @@
 				"tracos": [
 					"estrategista",
 					"humilde"
-				]
+				],
+				"mes": 4,
+				"altura": 180,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "65f09bacd3957381"
 			},
 			{
 				"nome": "Aiemann",
@@ -4376,7 +5038,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ defesa+"
+				"perfil": "maos+ defesa+",
+				"mes": 11,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "24656ef4d605c96f"
 			},
 			{
 				"nome": "David",
@@ -4396,7 +5063,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ chutes+"
+				"perfil": "potencia+ chutes+",
+				"mes": 8,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "9a97acbfd5a08bfa"
 			},
 			{
 				"nome": "Deiveson",
@@ -4434,7 +5106,12 @@
 					"sobrancelha": "Baixa e pesada",
 					"expressao": "Bravo",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "aa72b0f831d0bfe5"
 			},
 			{
 				"nome": "Marlon",
@@ -4459,7 +5136,13 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 12,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "7c7332319c14094c"
 			},
 			{
 				"nome": "Payton",
@@ -4479,7 +5162,13 @@
 					"cor_cabelo": "Castanho-escuro",
 					"barba": "Sem barba"
 				},
-				"perfil": "velocidade+ maos+"
+				"perfil": "velocidade+ maos+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6e743a33d56bdaa4"
 			},
 			{
 				"nome": "Raul",
@@ -4500,7 +5189,13 @@
 					"cor_cabelo": "Preto",
 					"barba": "Sem barba"
 				},
-				"perfil": "queda+ finalizacao+"
+				"perfil": "queda+ finalizacao+",
+				"mes": 10,
+				"altura": 175,
+				"envergadura": 170,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "fe2babf95de24fb1"
 			},
 			{
 				"nome": "Raoni",
@@ -4520,7 +5215,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ queda+"
+				"perfil": "potencia+ queda+",
+				"mes": 5,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "b9f28e7045fdfce7"
 			},
 			{
 				"nome": "Farid",
@@ -4540,7 +5240,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ finalizacao+"
+				"perfil": "queda+ finalizacao+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "a09ed60aa67a3f67"
 			},
 			{
 				"nome": "Marcus",
@@ -4560,7 +5265,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 5,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "c0ac37a4a1133da9"
 			},
 			{
 				"nome": "Rob",
@@ -4582,7 +5292,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ queixo+"
+				"perfil": "maos+ queixo+",
+				"mes": 6,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "05339613bf8e9808"
 			},
 			{
 				"nome": "Kyler",
@@ -4604,7 +5319,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "velocidade+ queda+"
+				"perfil": "velocidade+ queda+",
+				"mes": 6,
+				"altura": 173,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "60425d07ef4b91a7"
 			},
 			{
 				"nome": "Montel",
@@ -4626,7 +5346,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ potencia+"
+				"perfil": "queda+ potencia+",
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "cc1a8b4b38b92c6d"
 			},
 			{
 				"nome": "Vinicius",
@@ -4652,7 +5377,13 @@
 				"tracos": [
 					"showman",
 					"guerreiro"
-				]
+				],
+				"mes": 11,
+				"altura": 175,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "18d01f7f8338ae72"
 			},
 			{
 				"nome": "Daniel",
@@ -4674,7 +5405,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 3,
+				"altura": 170,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "850266b3dc4e506e"
 			}
 		],
 		"M57": [
@@ -4713,7 +5449,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Reta",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "17e97649403ba428"
 			},
 			{
 				"nome": "Manel",
@@ -4741,7 +5482,12 @@
 				],
 				"bio": [
 					"Angolano criado em Portugal, foi campeão do Rizin antes do UFC."
-				]
+				],
+				"mes": 11,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "5d1b7e3dd9e11074"
 			},
 			{
 				"nome": "Alexandre",
@@ -4780,7 +5526,12 @@
 					"sobrancelha": "Grossa",
 					"expressao": "Bravo",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 4,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "a0f0004aadf10b71"
 			},
 			{
 				"nome": "Brandon",
@@ -4806,7 +5557,12 @@
 				"tracos": [
 					"showman",
 					"guerreiro"
-				]
+				],
+				"mes": 8,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "6e15f63b6c2e2c15"
 			},
 			{
 				"nome": "Tatsuro",
@@ -4830,7 +5586,12 @@
 				"tracos": [
 					"disciplinado",
 					"humilde"
-				]
+				],
+				"mes": 1,
+				"altura": 170,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "4461d7e47375a895"
 			},
 			{
 				"nome": "Lone'er",
@@ -4850,7 +5611,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ velocidade+"
+				"perfil": "maos+ velocidade+",
+				"mes": 6,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "bb2c3c3a466224af"
 			},
 			{
 				"nome": "Kyoji",
@@ -4874,7 +5640,12 @@
 				"tracos": [
 					"frio",
 					"disciplinado"
-				]
+				],
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "98aa60cf58071fd6"
 			},
 			{
 				"nome": "Amir",
@@ -4895,7 +5666,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ queda+"
+				"perfil": "finalizacao+ queda+",
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "6d35bf94f7d30241"
 			},
 			{
 				"nome": "Asu",
@@ -4916,7 +5692,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ cardio+"
+				"perfil": "queda+ cardio+",
+				"mes": 1,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "8d3273573b85be09"
 			},
 			{
 				"nome": "Brandon",
@@ -4957,13 +5738,18 @@
 					"ajuste": {
 						"fat": 1.1
 					}
-				}
+				},
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "792be9a24df82ed6"
 			},
 			{
 				"nome": "Ramazan",
 				"sobrenome": "Temirov",
 				"pais": "UZB",
-				"nascimento": 1996,
+				"nascimento": 1997,
 				"cartel": "19-3",
 				"estilo": "mma",
 				"etnia": "cas",
@@ -4977,7 +5763,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 1,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "7d0a1968b38ca439"
 			},
 			{
 				"nome": "Su",
@@ -4998,13 +5789,18 @@
 					"cor_cabelo": "Preto",
 					"barba": "Sem barba"
 				},
-				"perfil": "chutes+ potencia+"
+				"perfil": "chutes+ potencia+",
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 183,
+				"canhoto": true,
+				"ufcstats": "3cf18e01cb6cbde3"
 			},
 			{
 				"nome": "Mitch",
 				"sobrenome": "Raposo",
 				"pais": "USA",
-				"nascimento": 2002,
+				"nascimento": 1998,
 				"cartel": "10-1",
 				"estilo": "mma",
 				"etnia": "eur",
@@ -5018,13 +5814,19 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 163,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "0be6776db31d98ec"
 			},
 			{
 				"nome": "Imanol",
 				"sobrenome": "Rodriguez",
 				"pais": "MEX",
-				"nascimento": 1997,
+				"nascimento": 1999,
 				"cartel": "9-2",
 				"estilo": "mma",
 				"etnia": "lat",
@@ -5038,7 +5840,10 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "6e8349a0a0476d60"
 			},
 			{
 				"nome": "Jafel",
@@ -5058,7 +5863,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ queda+"
+				"perfil": "finalizacao+ queda+",
+				"mes": 5,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "65adf3856c4d9256"
 			},
 			{
 				"nome": "Rei",
@@ -5078,7 +5888,12 @@
 					"cor_cabelo": "Preto",
 					"barba": "Sem barba"
 				},
-				"perfil": "queda+ por_cima+"
+				"perfil": "queda+ por_cima+",
+				"mes": 6,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "2f43a3e82661fa99"
 			},
 			{
 				"nome": "Kai",
@@ -5104,7 +5919,12 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "853eb0dd5c0e2149"
 			},
 			{
 				"nome": "Steve",
@@ -5126,7 +5946,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+ cardio+"
+				"perfil": "maos+ cardio+",
+				"mes": 7,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "32ab52e5de93092d"
 			},
 			{
 				"nome": "Matheus",
@@ -5148,7 +5973,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ maos+"
+				"perfil": "finalizacao+ maos+",
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "1a31ef98efce7a79"
 			},
 			{
 				"nome": "Bruno",
@@ -5170,7 +6000,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ queda+"
+				"perfil": "potencia+ queda+",
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "294aa73dbf37d281"
 			},
 			{
 				"nome": "Tim",
@@ -5196,7 +6031,12 @@
 				"tracos": [
 					"festeiro",
 					"guerreiro"
-				]
+				],
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "c96d9178c9ed9e62"
 			},
 			{
 				"nome": "Charles",
@@ -5218,7 +6058,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 1,
+				"altura": 175,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "814e5233e2acf2ee"
 			}
 		],
 		"F52": [
@@ -5256,14 +6102,19 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Arqueada",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "7447e9f28508106a"
 			},
 			{
 				"nome": "Weili",
 				"sobrenome": "Zhang",
 				"apelido": "Magnum",
 				"pais": "CHN",
-				"nascimento": 1990,
+				"nascimento": 1989,
 				"cartel": "26-5",
 				"estilo": "sanda",
 				"etnia": "eas",
@@ -5294,7 +6145,13 @@
 					"sobrancelha": "Reta",
 					"expressao": "Confiante"
 				},
-				"ufc": "zhang-weili"
+				"ufc": "zhang-weili",
+				"mes": 8,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "1ebe20ebbfa15e29"
 			},
 			{
 				"nome": "Virna",
@@ -5314,7 +6171,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+ queda+ por_cima+"
+				"perfil": "finalizacao+ queda+ por_cima+",
+				"mes": 5,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "7dda2cf308f24a02"
 			},
 			{
 				"nome": "Tatiana",
@@ -5337,7 +6199,12 @@
 				"tracos": [
 					"guerreiro",
 					"disciplinado"
-				]
+				],
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "b08012bbe542592a"
 			},
 			{
 				"nome": "Denise",
@@ -5356,7 +6223,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 12,
+				"altura": 157,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "cffb87059e645bd1"
 			},
 			{
 				"nome": "Gillian",
@@ -5376,7 +6248,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "finalizacao+ queda+"
+				"perfil": "finalizacao+ queda+",
+				"mes": 5,
+				"altura": 165,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "38c7f72747f4f712"
 			},
 			{
 				"nome": "Xiaonan",
@@ -5397,13 +6274,18 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ cardio+",
-				"ufc": "yan-xiaonan"
+				"ufc": "yan-xiaonan",
+				"mes": 6,
+				"altura": 165,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "c41d426cc7326d1b"
 			},
 			{
 				"nome": "Fatima",
 				"sobrenome": "Kline",
 				"pais": "USA",
-				"nascimento": 2001,
+				"nascimento": 2000,
 				"cartel": "9-1",
 				"estilo": "mma",
 				"etnia": "afr",
@@ -5416,7 +6298,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes+"
+				"perfil": "chutes+",
+				"mes": 7,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "745fa7b605f8e2da"
 			},
 			{
 				"nome": "Loopy",
@@ -5439,13 +6326,18 @@
 				"tracos": [
 					"guerreiro",
 					"humilde"
-				]
+				],
+				"mes": 9,
+				"altura": 157,
+				"envergadura": 155,
+				"canhoto": false,
+				"ufcstats": "8e5d953bdb9ae5e7"
 			},
 			{
 				"nome": "Alexia",
 				"sobrenome": "Thainara",
 				"pais": "BRA",
-				"nascimento": 2000,
+				"nascimento": 1995,
 				"cartel": "13-1",
 				"estilo": "mma",
 				"etnia": "mix",
@@ -5458,7 +6350,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+"
+				"perfil": "finalizacao+",
+				"mes": 11,
+				"altura": 163,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "545092d13c67aa49"
 			},
 			{
 				"nome": "Jéssica",
@@ -5494,7 +6391,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Reta",
 					"expressao": "Sorriso aberto"
-				}
+				},
+				"mes": 9,
+				"altura": 155,
+				"envergadura": 157,
+				"canhoto": false,
+				"ufcstats": "6a1901c62ab3870f"
 			},
 			{
 				"nome": "Tabatha",
@@ -5514,7 +6416,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "finalizacao+ queda+"
+				"perfil": "finalizacao+ queda+",
+				"mes": 2,
+				"altura": 155,
+				"envergadura": 155,
+				"canhoto": false,
+				"ufcstats": "d25240135aee03e5"
 			},
 			{
 				"nome": "Amanda",
@@ -5534,7 +6441,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+ finalizacao+"
+				"perfil": "potencia+ finalizacao+",
+				"mes": 5,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "3df5493bb279226f"
 			},
 			{
 				"nome": "Amanda",
@@ -5557,7 +6469,12 @@
 				"tracos": [
 					"humilde",
 					"showman"
-				]
+				],
+				"mes": 8,
+				"altura": 163,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "beecb672a279223e"
 			},
 			{
 				"nome": "Angela",
@@ -5577,7 +6494,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "cardio+ clinch+"
+				"perfil": "cardio+ clinch+",
+				"mes": 1,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "f0feeb2192937424"
 			},
 			{
 				"nome": "Mizuki",
@@ -5596,7 +6518,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 160,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "43a59ce3bb40449e"
 			},
 			{
 				"nome": "Marina",
@@ -5617,14 +6544,19 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes+ clinch+"
+				"perfil": "chutes+ clinch+",
+				"mes": 4,
+				"altura": 168,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "cd2c4d30c6e13b47"
 			},
 			{
 				"nome": "Iasmin",
 				"sobrenome": "Lucindo",
 				"apelido": "",
 				"pais": "BRA",
-				"nascimento": 2001,
+				"nascimento": 2002,
 				"cartel": "17-6",
 				"estilo": "muay_thai",
 				"academia": "",
@@ -5638,7 +6570,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 1,
+				"altura": 160,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "abcf2cc6efc42031"
 			},
 			{
 				"nome": "Karolina",
@@ -5659,14 +6596,19 @@
 					"cor_cabelo": "Loiro",
 					"grisalho": 0.0
 				},
-				"perfil": "maos+ coracao+"
+				"perfil": "maos+ coracao+",
+				"mes": 10,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "d7c3816669784109"
 			},
 			{
 				"nome": "Luana",
 				"sobrenome": "Pinheiro",
 				"apelido": "",
 				"pais": "BRA",
-				"nascimento": 1993,
+				"nascimento": 1992,
 				"cartel": "12-3",
 				"estilo": "judo",
 				"academia": "",
@@ -5680,7 +6622,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ por_cima+"
+				"perfil": "queda+ por_cima+",
+				"mes": 11,
+				"altura": 157,
+				"envergadura": 157,
+				"canhoto": false,
+				"ufcstats": "a3a542074109b347"
 			},
 			{
 				"nome": "Piera",
@@ -5701,7 +6648,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 11,
+				"altura": 160,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "e375cb5caf4717b6"
 			}
 		],
 		"F57": [
@@ -5739,7 +6691,12 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Comum",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 2,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "262d32ebda89efc4"
 			},
 			{
 				"nome": "Valentina",
@@ -5776,7 +6733,12 @@
 					"boca": "Boca pequena",
 					"sobrancelha": "Fina e reta",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 3,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "132deb59abae64b1"
 			},
 			{
 				"nome": "Alexa",
@@ -5812,7 +6774,12 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Arqueada",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 8,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "e8b731feff72294b"
 			},
 			{
 				"nome": "Manon",
@@ -5832,7 +6799,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "chutes+ cardio+"
+				"perfil": "chutes+ cardio+",
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "34ff304266360297"
 			},
 			{
 				"nome": "Erin",
@@ -5852,7 +6824,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda+ finalizacao+"
+				"perfil": "queda+ finalizacao+",
+				"mes": 5,
+				"altura": 163,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "669970f7feba8ecd"
 			},
 			{
 				"nome": "Rose",
@@ -5888,7 +6865,12 @@
 					"boca": "Boca pequena",
 					"sobrancelha": "Fina",
 					"expressao": "Sério"
-				}
+				},
+				"mes": 6,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "47b63240018d5d86"
 			},
 			{
 				"nome": "Maycee",
@@ -5908,7 +6890,13 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "potencia+ forca+"
+				"perfil": "potencia+ forca+",
+				"mes": 5,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6a740daf1b279661"
 			},
 			{
 				"nome": "Jasmine",
@@ -5927,7 +6915,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda+ cardio+"
+				"perfil": "queda+ cardio+",
+				"mes": 3,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "a9e260472d321361"
 			},
 			{
 				"nome": "Cong",
@@ -5948,13 +6941,18 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+ potencia+",
-				"ufc": "wang-cong"
+				"ufc": "wang-cong",
+				"mes": 5,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "2997e7fe3c9d3d4a"
 			},
 			{
 				"nome": "Tracy",
 				"sobrenome": "Cortez",
 				"pais": "USA",
-				"nascimento": 1994,
+				"nascimento": 1993,
 				"cartel": "12-2",
 				"estilo": "mma",
 				"etnia": "lat",
@@ -5967,7 +6965,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+"
+				"perfil": "queda+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "68d4a891e5cf2029"
 			},
 			{
 				"nome": "Miranda",
@@ -5986,7 +6989,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda+ por_cima+"
+				"perfil": "queda+ por_cima+",
+				"mes": 7,
+				"altura": 160,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "f29a6350c69f4a33"
 			},
 			{
 				"nome": "Karine",
@@ -6006,7 +7014,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+"
+				"perfil": "finalizacao+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "9d62c2d8ee151f08"
 			},
 			{
 				"nome": "Casey",
@@ -6026,13 +7039,18 @@
 					"cor_cabelo": "Loiro",
 					"grisalho": 0.0
 				},
-				"perfil": "por_cima+"
+				"perfil": "por_cima+",
+				"mes": 10,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "04835018f90b118c"
 			},
 			{
 				"nome": "Eduarda",
 				"sobrenome": "Moura",
 				"pais": "BRA",
-				"nascimento": 1998,
+				"nascimento": 1994,
 				"cartel": "12-0",
 				"estilo": "bjj",
 				"etnia": "mix",
@@ -6045,7 +7063,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+"
+				"perfil": "finalizacao+",
+				"mes": 2,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "de594b35c45c2e9a"
 			},
 			{
 				"nome": "Gabriella",
@@ -6064,7 +7087,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "a6eb54ae17a551be"
 			},
 			{
 				"nome": "Regina",
@@ -6104,7 +7132,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 11,
+				"altura": 163,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "36541f1e6c5d4955"
 			},
 			{
 				"nome": "Ariane",
@@ -6125,7 +7158,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "chutes+"
+				"perfil": "chutes+",
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "6551c64fbcd1a467"
 			},
 			{
 				"nome": "Jennifer",
@@ -6146,7 +7184,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "finalizacao+ cardio+"
+				"perfil": "finalizacao+ cardio+",
+				"mes": 10,
+				"altura": 163,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "8e1f36476ef02a6a"
 			},
 			{
 				"nome": "Katlyn",
@@ -6167,7 +7210,12 @@
 					"cor_cabelo": "Loiro",
 					"grisalho": 0.0
 				},
-				"perfil": "chutes+ movimentacao+"
+				"perfil": "chutes+ movimentacao+",
+				"mes": 12,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "e872e9a9a902c045"
 			}
 		],
 		"F61": [
@@ -6208,7 +7256,12 @@
 					"sobrancelha": "Rala",
 					"expressao": "Sério",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 7,
+				"altura": 173,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "1af1170ed937cba7"
 			},
 			{
 				"nome": "Amanda",
@@ -6247,7 +7300,12 @@
 					"sobrancelha": "Reta",
 					"expressao": "Confiante",
 					"queixo": "Largo"
-				}
+				},
+				"mes": 5,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "80fa8218c99f9c58"
 			},
 			{
 				"nome": "Julianna",
@@ -6279,7 +7337,12 @@
 					"boca": "Lábios cheios",
 					"sobrancelha": "Arqueada",
 					"expressao": "Confiante"
-				}
+				},
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "3253b16d38ae087d"
 			},
 			{
 				"nome": "Raquel",
@@ -6299,7 +7362,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+ cardio+"
+				"perfil": "maos+ cardio+",
+				"mes": 9,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "fc169c387b4b465d"
 			},
 			{
 				"nome": "Joselyne",
@@ -6318,7 +7386,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 9,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "f9ab66e67240db7b"
 			},
 			{
 				"nome": "Norma",
@@ -6337,13 +7410,18 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ movimentacao+"
+				"perfil": "maos+ movimentacao+",
+				"mes": 10,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "d3f5d33d61cd00c9"
 			},
 			{
 				"nome": "Ailín",
 				"sobrenome": "Pérez",
 				"pais": "ARG",
-				"nascimento": 1995,
+				"nascimento": 1994,
 				"cartel": "13-2",
 				"estilo": "mma",
 				"etnia": "lat",
@@ -6360,13 +7438,19 @@
 				"tracos": [
 					"showman",
 					"falastrao"
-				]
+				],
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "06e4245d16fc5315"
 			},
 			{
 				"nome": "Yana",
 				"sobrenome": "Santos",
 				"pais": "RUS",
-				"nascimento": 1990,
+				"nascimento": 1989,
 				"cartel": "17-7",
 				"estilo": "kickboxing",
 				"etnia": "slv",
@@ -6379,7 +7463,12 @@
 					"cor_cabelo": "Loiro",
 					"grisalho": 0.0
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 11,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "3143bf892608139a"
 			},
 			{
 				"nome": "Luana",
@@ -6398,7 +7487,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "potencia+"
+				"perfil": "potencia+",
+				"mes": 4,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "5078e1dacf9d25f4"
 			},
 			{
 				"nome": "Macy",
@@ -6417,13 +7511,18 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "forca+"
+				"perfil": "forca+",
+				"mes": 7,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "9cdd2da1a9104a0b"
 			},
 			{
 				"nome": "Jacqueline",
 				"sobrenome": "Cavalcanti",
 				"pais": "POR",
-				"nascimento": 1996,
+				"nascimento": 1997,
 				"cartel": "9-1",
 				"estilo": "boxe",
 				"etnia": "mix",
@@ -6436,7 +7535,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "e3964ece586e0635"
 			},
 			{
 				"nome": "Karol",
@@ -6455,13 +7559,18 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "coracao+"
+				"perfil": "coracao+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "351c4ec637380ad5"
 			},
 			{
 				"nome": "Beatriz",
 				"sobrenome": "Mesquita",
 				"pais": "BRA",
-				"nascimento": 1990,
+				"nascimento": 1991,
 				"cartel": "3-1",
 				"estilo": "bjj",
 				"etnia": "mix",
@@ -6474,13 +7583,16 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao++"
+				"perfil": "finalizacao++",
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "eff9074bc066f0f2"
 			},
 			{
 				"nome": "Michelle",
 				"sobrenome": "Montague",
 				"pais": "NZL",
-				"nascimento": 1991,
+				"nascimento": 1993,
 				"cartel": "8-1",
 				"estilo": "mma",
 				"etnia": "nor",
@@ -6493,7 +7605,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "queda+"
+				"perfil": "queda+",
+				"mes": 11,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "ca80d72da81d7224"
 			},
 			{
 				"nome": "Nora",
@@ -6512,7 +7629,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "chutes+"
+				"perfil": "chutes+",
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "f2b3f4ef3f780168"
 			},
 			{
 				"nome": "Miesha",
@@ -6536,13 +7658,18 @@
 				"tracos": [
 					"lider",
 					"guerreiro"
-				]
+				],
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "b96619b3acd7d9da"
 			},
 			{
 				"nome": "Melissa",
 				"sobrenome": "Croden",
 				"pais": "CAN",
-				"nascimento": 1997,
+				"nascimento": 1991,
 				"cartel": "9-1",
 				"estilo": "mma",
 				"etnia": "nor",
@@ -6555,7 +7682,9 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Castanho-escuro"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"mes": 4,
+				"ufcstats": "51e2f44a8dbf6984"
 			},
 			{
 				"nome": "Mayra",
@@ -6576,7 +7705,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "finalizacao+"
+				"perfil": "finalizacao+",
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "cc8c623cca88f54f"
 			},
 			{
 				"nome": "Irene",
@@ -6597,7 +7731,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+ potencia+"
+				"perfil": "maos+ potencia+",
+				"mes": 3,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "578ef12674df1e6a"
 			},
 			{
 				"nome": "Ketlen",
@@ -6618,7 +7757,12 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ forca+"
+				"perfil": "queda+ forca+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "b9706f80d005036c"
 			},
 			{
 				"nome": "Holly",
@@ -6655,7 +7799,12 @@
 					"boca": "Comum",
 					"sobrancelha": "Fina",
 					"expressao": "Sorriso leve"
-				}
+				},
+				"mes": 10,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": true,
+				"ufcstats": "634e2fb70bde3fd5"
 			}
 		]
 	}

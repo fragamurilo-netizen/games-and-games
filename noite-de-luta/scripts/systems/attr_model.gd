@@ -54,7 +54,7 @@ static func gene(f: Fighter, k: String) -> float:
 
 static func _gene(f: Fighter, k: String) -> float:
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([f.id, f.first, f.last, "genes", k])
+	r.seed = hash([0 if f.vida.has("real") else f.id, f.first, f.last, "genes", k])
 	var g: Array = GENE.get(k, [60.0, 9.0])
 	return float(g[0]) + clampf(r.randfn(0.0, 1.0), -2.6, 2.6) * float(g[1])
 

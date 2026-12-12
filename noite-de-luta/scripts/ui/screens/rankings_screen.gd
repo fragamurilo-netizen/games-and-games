@@ -114,7 +114,7 @@ func refresh() -> void:
 			if why == "":
 				line = "Pode desafiar · " + line
 				col = UIColors.GREEN
-		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, challenger), line, col, "", _move_label(w, f), "", Color(0, 0, 0, 0), _rank_number(i + 1, mine)))
+		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, challenger), line, col, "", _move_label(w, f), "", Color(0, 0, 0, 0), _rank_number(i + 1, mine), AthleteKit.form(w, f)))
 	if _shown < lst.size():
 		c.add_child(UIKit.button("Mostrar mais", "TextButton", func():
 			_shown += 50
@@ -156,7 +156,7 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# "CAMPEÃO" no dourado do cinturão: o vermelho fica para a ação.
-	v.add_child(UIKit.kicker("%s · %s" % ["Campeão", Matchmaker.division_title(champ.division)], ChampBelt.GOLD))
+	v.add_child(UIKit.fit_font(UIKit.kicker("%s · %s" % [w.rank_text(champ), Matchmaker.division_title(champ.division)], ChampBelt.GOLD), 15))
 	# O nome em duas linhas, como na página de atleta: o primeiro nome menor e o sobrenome em letra
 	# de cartaz, que encolhe antes de quebrar (nome comprido não vira três linhas).
 	var first := champ.first.get_slice(" ", 0) if not champ.family_first else champ.last
@@ -172,15 +172,16 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	var fg := UIKit.flag(champ.nation, 30)
 	fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fl.add_child(fg)
-	var rec := UIKit.label(FightKit.record_detail(champ), "Small")
+	var rec := UIKit.label("%s  ·  %s" % [champ.record_text(), Fmt.plural(champ.title_defenses, "defesa", "defesas")], "Small")
 	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fl.add_child(rec)
 	v.add_child(fl)
 	var team := w.team(champ.team_id)
-	var tl := UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), team.name if team != null else "sem equipe"], "Small", true)
+	var tl := UIKit.label(team.name if team != null else I18n.t("Sem equipe"), "Small", true)
 	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(tl)
+	v.add_child(AthleteKit.form(w, champ))
 	pad.add_child(v)
 	stage.add_child(pad)
 	card.add_child(stage)

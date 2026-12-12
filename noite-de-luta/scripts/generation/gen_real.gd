@@ -57,13 +57,16 @@ static func age_for(rng: RandomNumberGenerator, level: float, div: String, fem: 
 
 ## Altura, envergadura, canhoto e o peso de fora da balança, pela categoria, pelo país e por um
 ## pouco de sorte. Quem é alto para a categoria anda mais pesado e corta mais.
-static func body(f: Fighter, rng: RandomNumberGenerator, div: String) -> void:
+static func body(f: Fighter, rng: RandomNumberGenerator, div: String, known_height: int = 0) -> void:
 	var fem := f.is_female()
 	var hmean := float(HEIGHT.get(div, 176.0)) + 0.5 * float(NATION_HEIGHT.get(f.nation, 0.0))
 	var sd := 4.4 if fem else 5.0
 	# O peso segura a altura: no meio-médio quase ninguém passa de 1,91 m.
 	var z := clampf(rng.randfn(0.0, 1.0), -2.2, 2.0)
 	f.height_cm = int(round(clampf(hmean + z * sd, float(HEIGHT.get(div, 176.0)) - 11.0, float(HEIGHT.get(div, 176.0)) + 9.0)))
+	if known_height > 0:
+		f.height_cm = known_height
+		z = clampf((known_height - hmean) / sd, -2.2, 2.0)
 	var ape := float(APE.get(div, 3.0)) + float(NATION_APE.get(f.nation, 0.0))
 	var ape_sd := 4.2 if fem else 5.2
 	var dape := clampf(rng.randfn(0.0, ape_sd), -2.0 * ape_sd, 2.3 * ape_sd)

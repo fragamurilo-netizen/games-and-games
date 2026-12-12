@@ -348,6 +348,18 @@ static func nickname(w: GameWorld, rng: RandomNumberGenerator, culture: String, 
 	return ""
 
 
+## Uma especialidade altera também fundamentos praticados juntos. As aptidões
+## inatas continuam independentes do treino, mas influem na técnica preferida.
+const RELATED := {
+	"maos": "defesa", "chutes": "movimentacao", "potencia": "maos",
+	"clinch": "queda", "movimentacao": "defesa", "defesa": "movimentacao",
+	"queda": "por_cima", "def_queda": "clinch", "por_cima": "queda",
+	"por_baixo": "def_finalizacao", "finalizacao": "por_baixo",
+	"def_finalizacao": "por_baixo", "forca": "clinch", "velocidade": "movimentacao",
+	"cardio": "movimentacao", "queixo": "clinch", "coracao": "cardio", "qi": "defesa",
+}
+
+
 ## Atributos: nível alvo + viés da arte marcial + físico da categoria + pontos fortes e fracos
 ## individuais; depois um ajuste para o nível calculado bater com o alvo.
 static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, d: Dictionary) -> void:
@@ -371,12 +383,11 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 		at[k] += float(bm[k])
 	# Pontos fortes e fracos de cada um.
 	var keys: Array = Fighter.ATTRS.duplicate()
-	for _i in 2:
-		var k: String = keys[rng.randi_range(0, keys.size() - 1)]
-		at[k] += rng.randf_range(6.0, 14.0)
-	for _i in 2:
-		var k: String = keys[rng.randi_range(0, keys.size() - 1)]
-		at[k] -= rng.randf_range(5.0, 13.0)
+	for i in 4:
+		var k: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
+		var edge := rng.randf_range(6.0, 14.0) if i < 2 else -rng.randf_range(5.0, 13.0)
+		at[k] += edge * 0.86
+		at[RELATED[k]] += edge * 0.38
 	# Idade: o jovem ainda não lê a luta; o veterano perdeu velocidade e fôlego.
 	if age < 24:
 		at["qi"] -= (24 - age) * 2.0

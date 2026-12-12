@@ -820,7 +820,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 			"champ": w != null and int(w.champions.get(f.division, -1)) == f.id, "fem": f.is_female()})
 		# Ficha técnica da transmissão do UFC (na encarada).
 		_tape.append([f.record_text() if f.is_pro() else I18n.t("Amador"), str(w.age_of(f)) if w != null else "", Fmt.height(f.height_cm),
-			"%d cm" % f.reach_cm, I18n.t("Canhota") if f.southpaw else I18n.t("Ortodoxa")])
+			"%d cm" % f.reach_cm, FightKit.stance_name(f)])
 	custom_minimum_size = Vector2(0, stage_height())
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

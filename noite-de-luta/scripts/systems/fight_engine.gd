@@ -538,6 +538,11 @@ func _at(i: int, key: String) -> float:
 	return v * (0.62 + 0.38 * st)
 
 
+func _skill(i: int, id: String) -> float:
+	var keys: Array = FightSkills.KEYS[id]
+	return FightSkills.mix(_at(i, keys[0]), _at(i, keys[1]), _at(i, keys[2]))
+
+
 ## Golpes por lance que o lado `i` quer soltar (ritmo × postura × fôlego).
 func _rate(i: int) -> float:
 	var p: Dictionary = plans[i]
@@ -1089,8 +1094,19 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	rs[att]["sig_att"] += 1
 	s[att]["total"]["sig_att"] += 1
 	_spend(att, float(sp["cost"]))
-	var off := _at(att, String(sp["skill"])) * 0.55 + _at(att, "velocidade") * 0.2 + _at(att, "qi") * 0.1 + 15.0
-	var dfn := _at(d, "defesa") * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
+	var skill: String = sp["skill"]
+	var technique := _at(att, skill)
+	if skill == "maos":
+		if counter:
+			technique = _skill(att, "contra")
+		elif kind.begins_with("jab"):
+			technique = _skill(att, "jab")
+		elif idx > 0:
+			technique = _skill(att, "serie")
+	elif skill == "chutes" and pos != "clinch":
+		technique = _skill(att, "chute")
+	var off := technique * 0.55 + _at(att, "velocidade") * 0.2 + _at(att, "qi") * 0.1 + 15.0
+	var dfn := (_skill(d, "esquiva") if skill == "maos" else _at(d, "defesa")) * 0.6 + _at(d, "movimentacao") * 0.25 + _at(d, "velocidade") * 0.15
 	if String(sp["skill"]) == "maos":
 		dfn += 7.0 * _tr(d, "head_movement")
 	var acc := float(sp["acc"]) - 0.04 + (off - dfn) / 210.0
@@ -1313,7 +1329,7 @@ func _stance_edge(att: int, kind: String) -> float:
 	if sa == 1 and sd == 0:
 		e += 0.015
 	var natural := 1 if f[att].southpaw else 0
-	if sa != natural and f[att].a("qi") < 75.0:
+	if sa != natural and f[att].a("qi") < 75.0 and not f[att].vida.has("alterna"):
 		e -= 0.035
 	return e
 
@@ -1346,8 +1362,8 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0) -> void:
 	var rs: Array = round_stats.back()
 	rs[i]["td_att"] += 1
 	s[i]["total"]["td_att"] += 1
-	var off := _at(i, "queda") * 0.65 + _at(i, "forca") * 0.15 + _at(i, "velocidade") * 0.2
-	var dfn := _at(o, "def_queda") * 0.7 + _at(o, "forca") * 0.15 + _at(o, "movimentacao") * 0.15 + 6.0 * _tr(o, "sprawl")
+	var off := _skill(i, "emenda" if depth > 0 or from_clinch else "entrada") * 0.65 + _at(i, "forca") * 0.15 + _at(i, "velocidade") * 0.2
+	var dfn := _skill(o, "base") * 0.7 + _at(o, "forca") * 0.15 + _at(o, "movimentacao") * 0.15 + 6.0 * _tr(o, "sprawl")
 	# O karateca que vive na distância longa, entrando e saindo, é difícil de alcançar nas pernas.
 	if not from_clinch and dist == 0:
 		dfn += 8.0 * _tr(o, "blitz")
@@ -1493,7 +1509,7 @@ func _grip(i: int) -> String:
 func _tick_clinch(dt: float) -> void:
 	var c := [0.0, 0.0]
 	for i in 2:
-		c[i] = _at(i, "clinch") * 0.6 + _at(i, "forca") * 0.4 + 8.0 * maxf(_tr(i, "plum"), _tr(i, "cage")) + 4.0 * _tr(i, "throws")
+		c[i] = _skill(i, "grade") * 0.6 + _at(i, "forca") * 0.4 + 8.0 * maxf(_tr(i, "plum"), _tr(i, "cage")) + 4.0 * _tr(i, "throws")
 		c[i] -= 10.0 * float(s[i]["effort"]) + 14.0 * float(s[i]["rock"])
 	if tie_owner < 0:
 		tie_owner = 0 if c[0] >= c[1] else 1
@@ -1611,7 +1627,7 @@ func _tick_ground(dt: float) -> void:
 	var rs: Array = round_stats.back()
 	rs[tp]["ctrl"] += dt
 	s[tp]["total"]["ctrl"] += dt
-	var p_top := 0.56 + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
+	var p_top := 0.56 + (_skill(tp, "controle") - _at(bt, "por_baixo")) / 200.0 + 0.04 * _tr(tp, "ride") - 0.04 * _tr(bt, "guard")
 	if gpos in ["costas", "montada", "lateral"]:
 		p_top += 0.04 * _tr(tp, "ride")
 	elif gpos == "guarda":
@@ -1673,7 +1689,7 @@ func _tick_ground(dt: float) -> void:
 	if pos == "chao" and not finished and gpos == start_pos and tp == top:
 		# Uma transição por trecho. Na montada ou nas costas a fuga primeiro recupera espaço.
 		var esc := 0.135 + (0.16 if gpos in ["guarda", "meia"] else 0.0) + (0.06 if cage else 0.0)
-		esc += clampf((_at(bt, "por_baixo") - _at(tp, "por_cima")) / 460.0, -0.07, 0.07)
+		esc += clampf((_skill(bt, "levantar") - _skill(tp, "controle")) / 460.0, -0.07, 0.07)
 		esc *= clampf(0.52 + float(s[bt]["st"]) * 0.67, 0.45, 1.2)
 		esc += 0.06 * (_tr(bt, "scramble") - _tr(tp, "ride"))
 		if rng.randf() < clampf(esc, 0.015, 0.52):
@@ -1693,7 +1709,7 @@ func _gnp(tp: int) -> void:
 	rs[tp]["sig_att"] += 1
 	s[tp]["total"]["sig_att"] += 1
 	var pos_acc: float = {"guarda": -0.08, "meia": 0.0, "lateral": 0.08, "montada": 0.15, "costas": 0.12}.get(gpos, 0.0)
-	var acc := clampf(0.52 + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 150.0 + pos_acc + float(s[bt]["rock"]) * 0.2 + 0.04 * _tr(tp, "gnp"), 0.15, 0.9)
+	var acc := clampf(0.52 + (_skill(tp, "gnp") - _at(bt, "por_baixo")) / 150.0 + pos_acc + float(s[bt]["rock"]) * 0.2 + 0.04 * _tr(tp, "gnp"), 0.15, 0.9)
 	_spend(tp, 0.003)
 	# O golpe de cima: soco, martelo, cotovelada (onde a regra deixa) e joelhada no corpo de quem
 	# está nos cem quilos; a escola de quem bate muda a mistura.
@@ -1907,8 +1923,8 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	var rs: Array = round_stats.back()
 	rs[i]["sub_att"] += 1
 	s[i]["total"]["sub_att"] += 1
-	var off := _at(i, "finalizacao") * 0.75 + _at(i, "forca") * 0.1 + _at(i, "qi") * 0.15
-	var dfn := _at(o, "def_finalizacao") * 0.75 + _at(o, "forca") * 0.1 + _at(o, "qi") * 0.15
+	var off := _skill(i, "encaixe") * 0.75 + _at(i, "forca") * 0.1 + _at(i, "qi") * 0.15
+	var dfn := _skill(o, "escape") * 0.75 + _at(o, "forca") * 0.1 + _at(o, "qi") * 0.15
 	var bonus: float = {"costas": 0.14, "montada": 0.08, "lateral": 0.05, "meia": 0.02, "guarda": 0.0}.get(gpos, 0.0)
 	if i != top:
 		bonus = -0.04

@@ -23,6 +23,7 @@ func _initialize() -> void:
 	world.rng.seed = 116
 	fa = FighterGenerator.make(world, "M70", 70.0)
 	fb = FighterGenerator.make(world, "M70", 70.0)
+	_skills()
 	_context()
 	_contact_and_control()
 	_effort_and_defense()
@@ -33,6 +34,31 @@ func _initialize() -> void:
 	_styles_and_transitions()
 	print("Sonda contextual: ", failures, " falhas")
 	quit(int(failures > 0))
+
+func _skills() -> void:
+	var saved := fa.attrs.duplicate()
+	for key: String in Fighter.ATTRS:
+		fa.attrs[key] = 70.0
+	fa.attrs.velocidade = 90.0
+	fa.attrs.clinch = 50.0
+	var e := engine()
+	e.begin_round()
+	e.tell_mods = [{}, {}]
+	e._base = [{}, {}]
+	e.s[0].st = 1.0
+	for key: String in FightSkills.KEYS:
+		var score := FightSkills.rating(fa, key)
+		check(is_equal_approx(score, e._skill(0, key)), "motor em repouso e ficha concordam em " + key)
+	check(is_equal_approx(e._skill(0, "entrada") - e._skill(0, "emenda"), 10.0), "entrada rápida, segunda tentativa mais fraca")
+	check(FightSkills.mix(30, 99, 99) == 38.0 and FightSkills.mix(90, 10, 10) == 82.0, "limite dos fundamentos de apoio")
+	var jab := e._skill(0, "jab")
+	e.s[0].legs = 0.95
+	check(e._skill(0, "jab") < jab and e._at(0, "maos") == 70.0, "dano nas pernas afeta a distância mesmo com as mãos intactas")
+	var entry := e._skill(0, "entrada")
+	e.s[0].st = 0.35
+	check(e._skill(0, "entrada") < entry, "queda perde eficiência com cansaço")
+	fa.attrs = saved
+
 
 func _contact_and_control() -> void:
 	var e := engine()

@@ -69,6 +69,17 @@ static func check_file(path: String) -> String:
 				return "Lutador sem sobrenome em %s." % div
 			if not e.get("visual", {}) is Dictionary:
 				return I18n.t("Visual inválido em %s.") % div
+			if e.has("mes") and (not (e.mes is int or e.mes is float) or e.mes < 1 or e.mes > 12 or int(e.mes) != e.mes):
+				return I18n.t("Mês de nascimento inválido em %s.") % div
+			if e.has("alterna") and not e.alterna is bool:
+				return I18n.t("Base alternada inválida em %s.") % div
+			var overrides: Variant = e.get("atributos", {})
+			if not overrides is Dictionary:
+				return I18n.t("Atributos inválidos em %s.") % div
+			for key: String in overrides:
+				var value: Variant = overrides[key]
+				if key not in Fighter.ATTRS or not (value is float or value is int) or not (value >= 1 and value <= 100):
+					return I18n.t("Atributo inválido em %s.") % div
 			n += 1
 	return "" if n > 0 else "Nenhum lutador no arquivo."
 
@@ -328,21 +339,38 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	f.family_first = false
 	f.nickname = String(e.get("apelido", ""))
 	f.vida["real"] = 1
+	# Não herdar da vaga a arte secundária, o físico, o aniversário ou os talentos.
+	var local := RandomNumberGenerator.new()
+	local.seed = hash(["fundamentos", f.first, f.last, div])
 	var st := String(e.get("estilo", ""))
-	if st != "" and Styles.bases().has(st) and st != f.base:
+	if Styles.bases().has(st):
 		f.base = st
-		f.base2 = Styles.pick_second(rng, st, f.is_female())
-		FighterGenerator._make_attrs(f, rng, level, f.age(w.year(), w.month()), dd)
+	f.base2 = Styles.pick_second(local, f.base, f.is_female())
+	if by > 1900:
+		f.birth_year = clampi(by, w.year() - 46, w.year() - 18)
+		f.birth_month = clampi(int(e.get("mes", f.birth_month)), 1, 12)
 	if String(e.get("cidade", "")) != "":
 		f.city = String(e["cidade"])
-	if e.has("altura"):
-		f.height_cm = int(e["altura"])
-	if e.has("envergadura"):
-		f.reach_cm = int(e["envergadura"])
-	if e.has("canhoto"):
-		f.southpaw = bool(e["canhoto"])
-	_record(f, e)
+	GenReal.body(f, local, div, int(e.get("altura", 0)))
+	f.reach_cm = int(e.get("envergadura", f.reach_cm))
+	f.southpaw = bool(e.get("canhoto", f.southpaw))
+	if bool(e.get("alterna", false)):
+		f.vida["alterna"] = true
+	if e.has("ufcstats"):
+		f.vida["ufcstats"] = String(e.ufcstats)
+	f.vida["medidas"] = (1 if e.has("altura") else 0) + (2 if e.has("envergadura") else 0)
+	var sample := UfcSample.of(f)
+	FighterGenerator._make_attrs(f, local, level, f.age(w.year(), w.month()), dd)
 	_profile(f, e, level)
+	UfcSample.calibrate(f, sample)
+	if e.get("atributos") is Dictionary:
+		for key: String in Fighter.ATTRS:
+			var value: Variant = e.atributos.get(key)
+			if value is int or value is float:
+				f.attrs[key] = clampf(float(value), 1.0, 100.0)
+	f.potential = maxf(f.potential, float(f.level()))
+	_record(f, e, sample)
+	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
 	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
 	RosterLook.apply(e, f)
@@ -515,25 +543,23 @@ static func bio_of(f: Fighter) -> Array:
 	return (b as Array).duplicate() if b is Array else []
 
 
-## Cartel "V-D" ou "V-D-E"; os métodos seguem a divisão do gerado (ou "nocautes" e "finalizacoes").
-static func _record(f: Fighter, e: Dictionary) -> void:
+## O total e os métodos preenchidos no elenco prevalecem sobre os estimados.
+static func _record(f: Fighter, e: Dictionary, sample: Dictionary) -> void:
 	var parts := String(e.get("cartel", "")).replace(" ", "").split("-")
 	if parts.size() < 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
 		return
 	var wv := maxi(0, int(parts[0]))
 	var lv := maxi(0, int(parts[1]))
 	var dv := maxi(0, int(parts[2])) if parts.size() > 2 and parts[2].is_valid_int() else 0
-	var g: Dictionary = f.record
-	var gw := maxf(1.0, float(g.get("w", 0)))
-	var gl := maxf(1.0, float(g.get("l", 0)))
-	var ko := int(e["nocautes"]) if e.has("nocautes") else int(round(wv * float(g.get("ko_w", 0)) / gw))
-	var sub := int(e["finalizacoes"]) if e.has("finalizacoes") else int(round(wv * float(g.get("sub_w", 0)) / gw))
-	ko = clampi(ko, 0, wv)
-	sub = clampi(sub, 0, wv - ko)
-	var kol := clampi(int(round(lv * float(g.get("ko_l", 0)) / gl)), 0, lv)
-	var subl := clampi(int(round(lv * float(g.get("sub_l", 0)) / gl)), 0, lv - kol)
+	var wins := UfcSample.methods(f, "_w", wv, sample)
+	var losses := UfcSample.methods(f, "_l", lv, sample)
+	var sub := clampi(int(e.get("finalizacoes", wins[1])), 0, wv)
+	var ko := clampi(int(e.get("nocautes", wins[0])), 0, wv - (sub if e.has("finalizacoes") else 0))
+	sub = mini(sub, wv - ko)
+	var kol := losses[0]
+	var subl := losses[1]
 	f.record = {"w": wv, "l": lv, "d": dv, "nc": 0, "ko_w": ko, "sub_w": sub, "dec_w": wv - ko - sub,
 		"ko_l": kol, "sub_l": subl, "dec_l": lv - kol - subl}
-	f.streak = clampi(f.streak, -lv, wv)
+	f.streak = clampi(UfcSample.streak(sample), -lv, wv)
 	if lv == 0:
 		f.streak = wv

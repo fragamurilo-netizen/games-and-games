@@ -127,6 +127,37 @@ func _initialize() -> void:
 	# Save e volta.
 	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
+	var samples := 0
+	var checks := 0
+	for f: Fighter in reals:
+		var d1 := UfcSample.of(f)
+		if d1.is_empty():
+			continue
+		samples += 1
+		var loaded := back.fighter(f.id)
+		var info := RealWorld.entry_of(f)
+		var valid := loaded != null and UfcSample.of(loaded) == d1 and int(d1.s) > 0
+		valid = valid and int(d1.sig) <= int(d1.sig_att) and int(d1.td) <= int(d1.td_att)
+		valid = valid and (d1.recent as Array).size() == mini(int(d1.n), 5)
+		valid = valid and int(info.get("altura", f.height_cm)) == f.height_cm
+		valid = valid and int(info.get("envergadura", f.reach_cm)) == f.reach_cm
+		valid = valid and int(f.record.w) == int(f.record.ko_w + f.record.sub_w + f.record.dec_w)
+		valid = valid and int(f.record.l) == int(f.record.ko_l + f.record.sub_l + f.record.dec_l)
+		if valid:
+			checks += 1
+		else:
+			print("Rever amostra ", f.display_name())
+	_ok(samples >= 239 and samples == checks, "vínculos, medidas e cartéis conferidos após o save (%d de %d)" % [checks, samples])
+	_ok(UfcSample._rate(1, 1, 0.4, 20) < UfcSample._rate(50, 100, 0.4, 20), "uma tentativa tem pouco peso")
+	var totals := CareerStats.blank()
+	totals.merge({"n": 10, "t": 6000.0, "sa": 1000, "sl": 500}, true)
+	var observed := {"n": 5, "s": 900, "sig": 50, "sig_att": 140, "td": 2, "td_att": 3, "sub": 0,
+		"opp_sig": 30, "opp_sig_att": 88, "opp_td": 0, "opp_td_att": 2, "kd": 0, "opp_kd": 1, "ctrl": 10}
+	CareerStats._include_sample(totals, observed)
+	_ok(totals.n == 10 and totals.t == 3900 and totals.sl == 300 and totals.sa == 640, "amostra substitui só a parte conhecida sem somar lutas")
+	var edited := Fighter.new()
+	RealWorld._record(edited, {"cartel": "7-1", "nocautes": 1, "finalizacoes": 5}, {"ko_w": 7})
+	_ok(edited.record.ko_w == 1 and edited.record.sub_w == 5 and edited.record.dec_w == 1, "elenco editado prevalece sobre a amostra")
 	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
 	# Usa uma cópia do save e um arquivo de teste. Não substitui o elenco instalado.
 	var source := back.fighter((reals[0] as Fighter).id)

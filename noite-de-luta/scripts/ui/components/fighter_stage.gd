@@ -8,7 +8,7 @@ extends Control
 const BODY_U := 8.8
 
 var rigs: Array = []
-## "guarda", "vitoria" ou "cansado", um por boneco.
+## "guarda", "encarada", "vitoria" ou "cansado", um por boneco.
 var moods: Array = []
 ## Quanto do corpo aparece, de cima para baixo: 1 inteiro, 0,62 da coxa para cima (cartaz).
 var crop := 1.0
@@ -30,6 +30,8 @@ var row := false
 var _t := 0.0
 var _phase: Array = []
 var _tall := 0.0
+var _solo_center := 0.0
+var _solo_width := 0.0
 var _in := 1.0
 
 
@@ -60,6 +62,10 @@ func add(r: Rig2D, mood: String = "guarda") -> void:
 	moods.append(mood)
 	_phase.append(fmod(float(hash([r.face.get("hair_seed", 0), rigs.size()])) * 0.0001, TAU))
 	r.pose = r.stance()
+	# As solas ficam fixas durante a transferência do peso. O deslocamento
+	# de entrada do cartaz é do quadro inteiro.
+	r.plant = true
+	r.reset_feet()
 	_tall = 0.0
 
 
@@ -83,16 +89,28 @@ func _draw() -> void:
 	if _tall <= 0.0:
 		for r: Rig2D in rigs:
 			var j := r.joints(0.0, 0.0, 1.0)
+			# Na ficha o centro do quadril fica atrás do centro da silhueta.
+			# Reserva espaço para a luva explorar a distância sem cortar os dedos.
+			if rigs.size() == 1 and not row:
+				var low := 0.0
+				var high := 0.0
+				for key: String in ["nl_an", "fl_an", "nl_toe", "fl_toe", "head", "na_wr", "fa_wr"]:
+					var x := (j[key] as Vector2).x * r.dir
+					low = minf(low, x - 0.38 * r.height_k)
+					var margin := 1.05 if key.ends_with("wr") else 0.44
+					high = maxf(high, x + margin * r.height_k)
+				_solo_width = high - low
+				_solo_center = (low + high) * 0.5 * r.dir
 			_tall = maxf(_tall, -(j["head"] as Vector2).y + Rig2D.R_HEAD * r.height_k * 1.25)
 	var head_room := 0.05
-	var U := minf(size.y * (1.0 - head_room) / (_tall * crop + (0.35 if crop >= 1.0 else 0.0)), size.x / need_w)
+	var U := minf(size.y * (1.0 - head_room) / (_tall * crop + (0.35 if crop >= 1.0 else 0.0)), size.x / maxf(need_w, _solo_width))
 	var ground := size.y * floor_ratio if floor_ratio > 0 else size.y * head_room + _tall * U
 	var n := rigs.size()
 	var xs: Array = []
 	var come := 1.0 - _in
 	come = come * come * come
 	for i in n:
-		var x := size.x * 0.5
+		var x := size.x * 0.5 - _solo_center * U
 		if row:
 			# Fila: espaçados por igual, entrando da esquerda um logo depois do outro.
 			var ci := clampf(_in * 1.6 - float(i) * 0.12, 0.0, 1.0)
@@ -154,7 +172,7 @@ func _spot(x: float, ground: float, U: float, k: float = 1.0) -> void:
 ## Pose do momento: a guarda da escola com a vida por cima.
 func _pose(i: int, r: Rig2D) -> Dictionary:
 	var p := r.stance()
-	var t := _t + float(_phase[i])
+	var t := _t * float(r.manner.get("tempo", 1.0)) + float(_phase[i])
 	var mood := String(moods[i])
 	var breath := sin(t * (1.8 if mood != "cansado" else 3.6))
 	# A inspiração expande primeiro as costelas, depois move os ombros.
@@ -164,10 +182,25 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	p["rib"] = breath * effort
 	p["spine"] = (3.4 if tired else 1.6) * sin(t * (3.6 if tired else 1.8) - 0.37)
 	p["cloth"] = 0.018 * sin(t * 3.6 - 0.41)
-	var bp := fmod(t * 0.29 + float(i) * 0.41, 1.0)
+	var bp := fposmod(t * 0.29 + float(i) * 0.41, 1.0)
 	r.blink = 1.0 if bp < 0.045 or (bp > 0.55 and bp < 0.57 and int(t * 0.29) % 3 == 1) else 0.0
 	r.gasp = (0.6 + 0.4 * breath) if mood == "cansado" else 0.0
 	match mood:
+		"encarada":
+			# Tronco mais ereto do que na luta, um punho alto, o outro na altura
+			# do peito. Quem está mais baixo olha para cima na linha dos olhos.
+			var other: Rig2D = rigs[1 - i] if rigs.size() == 2 else r
+			var gaze := clampf((r.height_k - other.height_k) * 54.0, -9.0, 9.0)
+			var tilt := float(r.manner.get("read", 0.0))
+			var high := r.lead() + "a"
+			var low := r.rear() + "a"
+			p.merge({"torso": 3.0 + tilt * 2.0 - breath, "head": gaze - 2.5 + 0.5 * breath,
+				"tw": 16.0 + 3.0 * tilt, "crouch": 0.06, "x": 0.04 * breath}, true)
+			p[high + "_s"] = 36.0 + 6.0 * tilt + breath
+			p[high + "_e"] = 119.0 + 4.0 * tilt
+			p[low + "_s"] = 15.0 - 5.0 * tilt
+			p[low + "_e"] = 105.0 + 8.0 * tilt + 2.0 * breath
+			return p
 		"vitoria":
 			# Os dois braços para cima, o queixo erguido e um pulinho de quem ganhou.
 			var hop := maxf(0.0, sin(t * 4.2))
@@ -191,5 +224,23 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	p["tw"] = float(p.get("tw", 0.0)) + sway
 	p["na_s"] = float(p["na_s"]) + 1.6 * breath + sway * lead
 	p["fa_s"] = float(p["fa_s"]) + 1.6 * breath - sway * lead
-	p["x"] = float(p["x"]) + 0.12 * sin(t * 1.4)
+	# Sondagem curta e retorno. Punho, tronco e quadril não invertem
+	# no mesmo instante. A outra mão continua junto ao queixo.
+	var phase := fposmod(t, 4.3)
+	var probe := smoothstep(0.4, 0.72, phase) * (1.0 - smoothstep(0.79, 1.27, phase))
+	var dip := smoothstep(2.2, 2.48, phase) * (1.0 - smoothstep(2.5, 2.98, phase))
+	var change := 0.6 + 0.4 * float(r.manner.get("level_change", 0.0))
+	var front := r.lead() + "a"
+	var back := r.rear() + "a"
+	if not tired:
+		var length := (0.78 + float(r.manner.get("range", 0.0)) * 0.22) * probe
+		p[front + "_s"] += 13.0 * length
+		p[front + "_e"] = maxf(25.0, p[front + "_e"] - 29.0 * length)
+		p[back + "_s"] += 4.5 * dip
+		p.tw -= 6.0 * length
+		p.torso += 5.0 * change * dip + 1.6 * length
+		p.head -= 3.4 * change * dip
+		p.crouch += 0.18 * change * dip
+		p.x += 0.09 * length - 0.08 * dip
+	p.x += (0.045 if tired else 0.115) * sin(t * 1.4)
 	return p
