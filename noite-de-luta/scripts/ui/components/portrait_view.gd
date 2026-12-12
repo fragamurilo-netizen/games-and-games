@@ -734,9 +734,12 @@ func _paint(collect: bool) -> Array:
 				# com o queixo na mesma altura; trapézio e ombros embaixo.
 				var hk := float(_f.get("head_k", 1.0))
 				var unit := float(_f["fh"]) * HEAD_SCALE * hk * face_aspect(_f).y * (2.0 + float(_f.get("chin_len", 0.0)))
-				var sf := s * clampf(FIGHT_HEAD / maxf(unit, 0.01), FIGHT_ZOOM_MIN, FIGHT_ZOOM_MAX)
+				# Abre espaço para o pescoço, os ombros e o alto do tórax nas fotos
+				# grandes. As miniaturas continuam centradas nos olhos.
+				var wide := smoothstep(98.0, 220.0, s) if fight_body and not suit else 0.0
+				var sf := s * clampf((FIGHT_HEAD - 0.064 * wide) / maxf(unit, 0.01), FIGHT_ZOOM_MIN - 0.09 * wide, FIGHT_ZOOM_MAX)
 				var below := float(_f["fh"]) * sf * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
-				_setup(Vector2(c.x, o.y + s * FIGHT_CHIN_Y - below + sf * 0.085), sf)
+				_setup(Vector2(c.x, o.y + s * (FIGHT_CHIN_Y - 0.079 * wide) - below + sf * 0.085), sf)
 			elif _fm:
 				# Busto maior que o quadro, com os olhos na altura dos cutouts do FM; o que passa
 				# das bordas é cortado (ombros embaixo, cabelo muito alto em cima).
@@ -1323,7 +1326,8 @@ func _aa_edge(pts: PackedVector2Array, color_at: Callable, alpha: float = 1.0) -
 	var line := PackedVector2Array()
 	var cols := PackedColorArray()
 	for p in pts:
-		var q := _cl(p)
+		# O busto recortado tem ombros fora do círculo do avatar.
+		var q := p if cutout else _cl(p)
 		line.append(q)
 		var c: Color = color_at.call(q)
 		cols.append(Color(c, c.a * alpha))
@@ -2077,14 +2081,17 @@ func _torso_side(t0: float, neck: bool) -> PackedVector2Array:
 		for i in 4:
 			var q := float(i) / 3.0
 			out.append(Vector2(x0 + _nwt * (0.92 + 0.08 * q * q), lerpf(_hc.y + _fh * 0.35, r1.y - s * 0.012, q)))
-	var r2 := Vector2(x0 + _sw * 0.72, _ysp - s * 0.006)
+	var rise := 0.006
+	if fight_body and not suit:
+		rise += (float(_f.anatomy.delts) - 1.0) * 0.085 + 0.009 * AthleteAnatomy.definition(_f)
+	var r2 := Vector2(x0 + _sw * 0.72, _ysp - s * rise)
 	# Trapézio alto: a curva do pescoço ao ombro estufa para cima.
 	var trap: float = float(_f.get("trap", 0.0)) if fight_body and not suit else 0.0
 	if fight_body and not suit:
 		# 1.28.5: no corpo de lutador o trapézio sai do pescoço numa curva côncava e depois estufa
 		# antes do ombro (em S). A reta inclinada de antes fazia o tronco parecer um triângulo.
 		var c1 := Vector2(x0 + _nwt * 1.10, r1.y + s * (0.051 - 0.018 * trap))
-		var c2 := Vector2(x0 + _sw * 0.51, lerpf(r1.y, r2.y, 0.58 - 0.12 * trap))
+		var c2 := Vector2(x0 + _sw * 0.49, lerpf(r1.y, r2.y, 0.72 - 0.37 * trap))
 		for i in n + 1:
 			var t := lerpf(t0, 1.0, float(i) / n)
 			var a1 := r1.lerp(c1, t).lerp(c1.lerp(c2, t), t)
@@ -2614,7 +2621,7 @@ func _supplier_logo(c: Vector2, u: float, logo: String, name: String, col: Color
 
 ## Tatuagem na lateral do pescoço (escrita, tribal, estrela ou asas).
 func _neck_tattoo() -> void:
-	if int(_f.get("tattoo", 0)) <= 0 or _s < 60.0:
+	if _s < 60.0:
 		return
 	for pc: Dictionary in _ink_pieces():
 		if String(pc["z"]) == "neck":
@@ -2623,9 +2630,7 @@ func _neck_tattoo() -> void:
 
 ## Peças de tatuagem do lutador (InkArt), as mesmas da figura da luta.
 func _ink_pieces() -> Array:
-	var e := int(_f.get("eth", 0))
-	return InkArt.pieces(int(_f.ink_seed), int(_f.get("body_tat", 0)), int(_f.get("tattoo", 0)), bool(_f.get("fem", false)),
-		int(_f.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+	return RigInk.for_face(_f)
 
 
 ## Onde a peça fica no corpo: centro, escala (meia altura em px), giro e o tipo de curvatura.
@@ -2657,7 +2662,7 @@ func _ink_frame(pc: Dictionary) -> Dictionary:
 func _ink_piece(pc: Dictionary) -> void:
 	var fr := _ink_frame(pc)
 	var c: Vector2 = fr["c"]
-	var h: float = fr["h"]
+	var h: float = fr["h"] * float(pc.get("scale", 1.0))
 	if h * 2.0 < 7.0:
 		return
 	var rot: float = fr["rot"]
@@ -2685,7 +2690,7 @@ func _ink_piece(pc: Dictionary) -> void:
 			p.x = cx + R * sin(ax)
 		return p
 	var mask := func(p: Vector2) -> float:
-		if not _inside(p, 1.0):
+		if not cutout and not _inside(p, 1.0):
 			return 0.0
 		if zone == "neck":
 			return (1.0 - smoothstep(_nwt * 0.8, _nwt * 0.98, absf(p.x - _hc.x))) * smoothstep(_chin_y, _chin_y + _s * 0.02, p.y) * (1.0 - smoothstep(_ynb, _ynb + _s * 0.03, p.y))
@@ -3005,7 +3010,12 @@ func _fight_body_setup() -> void:
 	_ynb -= s * 0.015
 	_ynotch -= s * 0.006
 	_ysp -= s * (0.024 + 0.015 * mus)
-	_sw *= float(f.anatomy.shoulders) * (0.80 + 0.20 * float(f.anatomy.delts))
+	_ysp += s * float(f.anatomy.slope) * 0.34
+	_sw *= float(f.anatomy.shoulders) * (0.67 + 0.19 * float(f.anatomy.delts) + 0.14 * float(f.anatomy.lats))
+	if cutout:
+		# Na imagem recortada o contorno externo do deltoide precisa caber
+		# inteiro. A foto retangular pode avançar para fora do quadro.
+		_sw = s * clampf(0.39 + 0.45 * (_sw / s - 0.5), 0.342, 0.46)
 	_tside = _torso_side(0.0, true)
 	_tbot = _c.y + s * 0.56
 
@@ -3053,7 +3063,7 @@ func _clavicles() -> void:
 	if s < 70.0:
 		return
 	var bf: float = float(_f.get("body_fat", 0.15))
-	var k := clampf(1.0 - bf * 1.6, 0.15, 1.0) * (0.6 if bool(_f.get("fem", false)) else 1.0)
+	var k := clampf(1.0 - bf * 1.6, 0.15, 1.0) * (0.84 + 0.57 * AthleteAnatomy.definition(_f)) * (0.6 if bool(_f.get("fem", false)) else 1.0)
 	var lightc := _shade(_skin, 1.22)
 	var darkc := _shade(_skin, 0.42)
 	# 1.28.5: a clavícula sobe um pouco para fora (em S suave) e a sombra fica em cima dela, na
@@ -3107,7 +3117,7 @@ func _bare_col(p: Vector2) -> Color:
 	var fem: bool = bool(f.get("fem", false))
 	var mus: float = float(f.get("muscle", 0.6))
 	var bf: float = float(f.get("body_fat", 0.15))
-	var defn := clampf(mus * (1.0 - bf * 1.7), 0.12, 1.0) * (0.45 if fem else 1.0)
+	var defn := clampf(0.11 + AthleteAnatomy.definition(f) * 0.81, 0.12, 1.0) * (0.45 if fem else 1.0)
 	var X := x / _sw
 	var aX := absf(X)
 	var Y := (y - _ynotch) / s
@@ -3122,13 +3132,13 @@ func _bare_col(p: Vector2) -> Color:
 	# Deltoides
 	var dc := Vector2(sx * _sw * 0.9, _ysp + s * 0.045)
 	# (1.53: deltoide e peitoral com um pouco mais de volume nos secos e musculosos)
-	var dg := _bump(q, dc, Vector2(_sw * 0.19, s * 0.095) * (0.92 + 0.16 * mus), (0.95 if not fem else 0.5) * (0.6 + 0.45 * mus))
+	var dg := _bump(q, dc, Vector2(_sw * 0.19, s * 0.095) * (0.92 + 0.16 * mus), (0.97 if not fem else 0.63) * (0.6 + 0.45 * mus) * float(f.anatomy.delts))
 	nx += dg.x
 	ny += dg.y
 	# Peitorais (homens) ou o volume do busto por baixo do top (mulheres: só a parte de cima aparece)
 	var pc := Vector2(sx * _sw * 0.38, _ynotch + s * (0.2 if not fem else 0.24))
 	var bust: float = float(f.get("bust", 0.5))
-	var pg := _bump(q, pc, Vector2(_sw * 0.36, s * (0.15 if not fem else 0.12)), 0.95 * (0.35 + 0.75 * defn) if not fem else 0.2 + 0.42 * bust)
+	var pg := _bump(q, pc, Vector2(_sw * 0.36, s * (0.15 if not fem else 0.12)), 1.04 * float(f.anatomy.pecs) * (0.35 + 0.75 * defn) if not fem else 0.2 + 0.42 * bust)
 	nx += pg.x
 	ny += pg.y * (1.25 if not fem else 1.0)
 	# Braço: cilindro próprio além da axila
@@ -3145,7 +3155,18 @@ func _bare_col(p: Vector2) -> Color:
 	# o peito ficava mais claro que o rosto)
 	lum *= 0.94 - 0.3 * smoothstep(0.35, 0.95, aX)
 	# Alto do trapézio e do peitoral pegam a luz
-	lum += 0.13 * trap * mus
+	lum += 0.15 * trap * mus
+	# O pescoço projeta sombra junto ao trapézio e o esterno fica
+	# entre as duas inserções musculares na base da clavícula.
+	var hollow := _g2(aX - 0.29, Y - 0.006 + 0.014 * aX, 0.145, 0.036)
+	lum -= (0.095 + 0.14 * defn) * hollow
+	lum += (0.075 + 0.08 * defn) * _g2(aX - 0.27, Y - 0.049 + 0.035 * aX, 0.18, 0.017)
+	lum -= (0.09 + 0.18 * defn) * _g2(aX, Y - 0.02, 0.056, 0.041)
+	# Sulco entre peitoral e ombro, com a luz da clavícula no lado interno.
+	var groove := aX - (0.59 + 0.24 * smoothstep(-0.02, 0.22, Y))
+	var insertion := smoothstep(0.0, 0.08, Y) * (1.0 - smoothstep(0.19, 0.32, Y))
+	lum += defn * insertion * (0.095 * _g(groove + 0.065, 0.066) - 0.18 * _g(groove, 0.041))
+	lum += 0.09 * smoothstep(0.73, 0.95, aX) * (1.0 - smoothstep(0.08, 0.28, Y))
 	# 1.58: o vinco onde o trapézio encontra o pescoço (a sombra do lado do pescoço desce até o ombro)
 	lum -= 0.1 * defn * _g(ax - _nwt * 1.05, s * 0.018) * (1.0 - smoothstep(_ynb - s * 0.03, _ynb + s * 0.06, y))
 	# 1.58: a bola do deltoide pega a luz em cima e faz sombra embaixo, separando o ombro do braço
@@ -3203,20 +3224,17 @@ func _bare_col(p: Vector2) -> Color:
 ## Tatuagens do tronco (`body_tat` 1 a 3: um ombro; ombro e peito; manga fechada), com os desenhos
 ## do InkArt espalhados por ombro, peitoral, peito, esterno e clavícula (ver InkArt.pieces).
 func _body_tattoos() -> void:
-	if int(_f.get("body_tat", 0)) <= 0 or _s < 50.0:
+	if _s < 50.0:
 		return
 	for pc: Dictionary in _ink_pieces():
-		if String(pc["z"]) != "neck":
+		if String(pc["z"]) in ["clav", "pec", "chest", "sternum", "delt", "sleeve"]:
 			_ink_piece(pc)
 
 
 ## Pelos do peito (genética da barba): densos no meio do peito e entre os peitorais.
 func _chest_hair(m: Array) -> void:
 	var f := _f
-	var gene := float(f.get("beard_cap", 0.0))
-	var hrng := RandomNumberGenerator.new()
-	hrng.seed = hash([int(_f.ink_seed), "peito"])
-	var amount := gene * hrng.randf_range(0.0, 1.3) - 0.55
+	var amount := AthleteAnatomy.chest_hair(f) * 0.63
 	if amount <= 0.05 or _s < DETAIL_MIN:
 		return
 	var pts: PackedVector2Array = m[1]

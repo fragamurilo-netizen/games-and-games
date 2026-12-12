@@ -189,9 +189,7 @@ static func arm_ratio(height_cm: int, reach_cm: int) -> float:
 
 ## Cinco graus de definição obtidos da geometria de referência, por constituição do atleta.
 static func physique_row(features: Dictionary) -> int:
-	var muscle := float(features.get("muscle", 0.5))
-	var fat := float(features.get("body_fat", 0.16))
-	var definition := clampf(0.48 + (muscle - 0.5) * 0.98 - (fat - 0.16) * 2.9, 0, 1)
+	var definition := AthleteAnatomy.definition(features)
 	return 2 * roundi(definition * 4.0) + int(bool(features.get("fem", false)))
 
 
@@ -243,17 +241,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.hand_size = anatomy.hands
 	r.foot_size = anatomy.feet
 	r.tattoo = int(r.face.get("body_tat", 0))
-	if not r.fem:
-		var hr := RandomNumberGenerator.new()
-		hr.seed = hash([int(r.face.ink_seed), "peito"])
-		r.body_hair = clampf((float(r.face.get("beard_cap", 0.0)) * hr.randf_range(0.0, 1.3) - 0.55) * 2.2, 0.0, 1.0)
+	r.body_hair = AthleteAnatomy.chest_hair(r.face)
 	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
-	if not r.fem:
-		var definition := clampf(0.48 + (float(r.face.get("muscle", 0.5)) - 0.5) * 0.98 - (float(r.face.get("body_fat", 0.16)) - 0.16) * 2.9, 0.0, 1.0)
-		var vr := RandomNumberGenerator.new()
-		vr.seed = hash([int(r.face.ink_seed), "veias"])
-		r.veins = clampf((definition - 0.42) / 0.38, 0.0, 1.0) * vr.randf_range(0.55, 1.0)
-		r._vein_ph = vr.randf() * TAU
+	r.veins = AthleteAnatomy.vascularity(r.face)
+	r._vein_ph = float(int(r.face.ink_seed) % 653) * TAU / 653.0
 	r.dir = facing
 	r.southpaw = f.southpaw
 	# O calção é dele: cores da equipe para quem tem equipe, cores próprias para os outros; o corte
@@ -1371,11 +1362,17 @@ func _prep() -> void:
 			var joint := smoothstep(0.84, 1.3, t) * (1.0 - smoothstep(1.37, 1.65, t))
 			var wrist := smoothstep(1.95, 2.51, t)
 			var k: float = (0.882 - 0.075 * joint + 0.055 * cuff + 0.052 * wrist) * (1.0 + cuff * (an.delts - 1.0) + fore * (an.forearms - 1.0))
-			_arm_p[1][i] *= k
-			_arm_p[2][i] *= k
+			var bulge := smoothstep(0.27, 0.63, t) * (1.0 - smoothstep(0.8, 1.22, t))
+			var extensor := smoothstep(0.15, 0.48, t) * (1.0 - smoothstep(0.69, 1.27, t))
+			_arm_p[1][i] *= k * lerpf(1.0, an.biceps, bulge)
+			_arm_p[2][i] *= k * lerpf(1.0, an.triceps, extensor)
 		for i in _leg_p[0].size():
 			var t := float(_leg_p[0][i])
+			var quad := smoothstep(0.06, 0.54, t) * (1.0 - smoothstep(1.08, 1.64, t))
+			_leg_p[1][i] *= lerpf(1.0, an.quads, quad)
+			_leg_p[2][i] *= lerpf(1.0, an.hamstrings, quad)
 			var calf := smoothstep(1.87, 2.35, t) * (1.0 - smoothstep(2.5, 3.28, t))
+			_leg_p[0][i] -= calf * an.calf_height * L_SHIN
 			_leg_p[1][i] *= 1.0 + calf * (an.calves - 1.0) * 0.38
 			_leg_p[2][i] *= 1.0 + calf * (an.calves - 1.0)
 	if fem and not is_ref:
@@ -1437,8 +1434,12 @@ func _prep() -> void:
 		if not is_ref and face.has("anatomy"):
 			var rib := smoothstep(0.84, 1.64, y) * (1.0 - smoothstep(2.02, 2.4, y))
 			var taper := float(face.anatomy.ribs) - 1.0
-			f *= 1.0 + rib * taper * 0.74
-			b *= 1.0 + rib * taper * 0.55
+			var chest := smoothstep(1.45, 1.88, y) * (1.0 - smoothstep(2.01, 2.38, y))
+			var waist_band := smoothstep(0.1, 0.55, y) * (1.0 - smoothstep(0.88, 1.5, y))
+			var belt: float = waist_band * (face.anatomy.waist - 1.0)
+			f *= 1.0 + rib * taper * 0.55 + chest * (face.anatomy.pecs - 1.0) * 0.8 + belt * 0.68
+			b *= 1.0 + rib * (taper * 0.55 + face.anatomy.lats - 1.0) + belt * 0.7
+			b *= 1.0 - face.anatomy.slope * smoothstep(2.06, 2.52, y)
 		volume.append([y, f, b])
 	_tor_p = []
 	for i in volume.size():
@@ -1605,11 +1606,12 @@ static func _limb_shade(fields: Array) -> Array[Image]:
 			var nz := sqrt(1.0 - u * u)
 			# O sulco suaviza conforme o tecido subcutâneo aumenta.
 			for level in 5:
-				var strength := 0.46 + 0.16 * level
+				var strength := 0.35 + 0.235 * level
 				var normal := Vector3(u * 0.88 + du * 0.85 * strength, dv * 0.158 * strength, nz).normalized()
 				var light := normal.dot(Vector3(0.19, -0.71, 0.675))
 				var spec := pow(maxf(0.0, normal.dot(Vector3(0.115, -0.39, 0.913))), 24.0)
-				var lum := 0.48 + 0.69 * light + 0.085 * spec + 0.15 * smoothstep(0.85, 1.0, absf(u))
+				var rim := smoothstep(0.76, 1.0, absf(u))
+				var lum := 0.42 + 0.78 * light + 0.122 * spec + (0.225 if u < 0.0 else 0.12) * rim
 				var warm := maxf(0.0, 1.0 - lum)
 				levels[level].set_pixel(x, y, Color(lum + warm * 0.095, lum, lum - warm * 0.045, SHADE_MAX) / SHADE_MAX)
 	for img in levels:
@@ -2045,8 +2047,14 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var flex := clampf(1.0 - sh.distance_to(wr) / ((upper_arm + forearm) * Uh * reach_k), 0.0, 1.0)
 		for i in _tt.size():
 			var t := _tt[i]
-			if t > 0.35 and t < 1.15 and outfit != "ring":
-				_fr[i] += Uh * 0.11 * flex * sin(PI * (t - 0.35) / 0.8)
+			if t > 0.32 and t < 1.16 and outfit != "ring":
+				# A contração encurta o ventre em direção ao ombro. Na
+				# extensão, o tríceps firma a borda de trás do braço.
+				var tension := sin(PI * (t - 0.32) / 0.84)
+				var bend := smoothstep(0.0, 0.58, flex)
+				var power := 0.78 + 0.08 * float(surface_row >> 1)
+				_fr[i] *= 1.0 + tension * power * (0.29 - 0.16 * (t - 0.65)) * bend
+				_bk[i] *= 1.0 + tension * power * (0.07 - 0.115 * bend)
 			if is_ref:
 				# Manga curta (árbitro, técnico) ou paletó até o punho com o punho branco (locutor).
 				var sleeve := 2.18 if outfit == "suit" else 0.75
@@ -2202,7 +2210,7 @@ func sit_now() -> bool:
 
 ## Definição muscular: some com barriga, é mais leve nas mulheres e cresce com o braço forte.
 func _def() -> float:
-	return clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.55 if outfit == "ring" else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
+	return (0.38 + 0.85 * float(surface_row >> 1) / 4.0) * clampf(1.0 - belly * 1.6, 0.0, 1.0) * (0.5 if fem else 1.0) * (0.55 if outfit == "ring" else 1.0) * (0.75 + 0.5 * clampf((arm_k - 0.85) / 0.5, 0.0, 1.0))
 
 
 func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: float) -> void:
@@ -2279,8 +2287,19 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 				if t > 2.0 and t < 3.0:
 					_bk[i] += Uh * 0.05 * calf_flex * sin(PI * (t - 2.0))
 				elif t > 0.3 and t < 1.6:
-					_bk[i] += Uh * 0.04 * flex * sin(PI * (t - 0.3) / 1.3)
+					var fullness := sin(PI * (t - 0.3) / 1.3)
+					_bk[i] *= 1.0 + fullness * flex * 0.18
+					_fr[i] *= 1.0 + fullness * (0.085 * (1.0 - flex) + 0.055 * load_k)
 	_emit(side, dim, 0.5 if near else 0.0, maxf(1.0, Uh * 0.03), 0 if is_ref else 7, -1.0 if is_ref else 5.0)
+	if not is_ref and _ol <= 0.0:
+		for i in _inks.size():
+			var pc: Dictionary = _inks[i]
+			if float(pc.sx) != signf(dir) * (1.0 if near else -1.0):
+				continue
+			if pc.z == "calf":
+				_ink_put(i, 2.49, -0.08, 0.41, 0.76, 0.49, 1.0, dim, 5)
+			elif pc.z == "thigh":
+				_ink_put(i, 1.25, 0.08, 0.26, 0.75, 0.6, 1.0, dim, 5)
 	if _ol <= 0.0 and not is_ref:
 		# Volume da perna em sombra e luz suaves: quadríceps, posterior, rótula, panturrilha e canela.
 		var df := _def() * (1.0 if near else 0.6)
@@ -2839,16 +2858,13 @@ func _ink_ready() -> void:
 	_ink_bakes = 0
 	var neck_kind := int(face.get("tattoo", 0))
 	var seed_v := int(face.get("ink_seed", 0))
-	var key := hash([seed_v, tattoo, neck_kind, fem])
+	var key := hash([seed_v, tattoo, neck_kind, fem, face.get("ink_options"), face.get("age")])
 	if key == _ink_key:
 		return
 	_ink_key = key
 	_inks = []
 	_ink_data = []
-	if tattoo <= 0 and neck_kind <= 0:
-		return
-	var e := int(face.get("eth", 0))
-	_inks = RigInk.pieces(seed_v, tattoo, neck_kind, fem, int(face.get("age", 27)), e == FaceGen.E_PAC or e == FaceGen.E_MEL)
+	_inks = RigInk.for_face(face)
 	for _pc in _inks:
 		_ink_data.append({})
 
@@ -2881,6 +2897,7 @@ func _shade_v(t: float) -> float:
 ## nunca sai espelhado na tela (a escrita se lê). `surf`: -1 sombreado de cilindro (pescoço); 0 a 4
 ## a coluna da textura da pele, que a tinta multiplica (com o mesmo relevo e a mesma luz).
 func _ink_put(i: int, t0: float, u0: float, ht: float, fit: float, smin: float, ydir: float, dim: float, surf: int) -> void:
+	ht *= float(_inks[i].get("scale", 1.0))
 	var hw := _ink_hw(i)
 	var ax3 := _ink_axes(t0, u0)
 	var c: Vector2 = ax3[0]
@@ -2931,9 +2948,9 @@ func _ink_put(i: int, t0: float, u0: float, ht: float, fit: float, smin: float, 
 	if surf < 0:
 		uv = Transform2D(Vector2(dudx * 0.5, 0.0), Vector2.ZERO, Vector2((u0 + 1.0) * 0.5, _shade_v(t0)))
 	else:
-		var arm := surf == 4
-		var dv := 1.0 / (L_UARM + L_FARM) if arm else -1.0 / 2.08
-		var v0 := t0 / (L_UARM + L_FARM) if arm else (2.56 - t0) / 2.08
+		var length := L_UARM + L_FARM if surf == 4 else L_THIGH + L_SHIN
+		var dv := 1.0 / length if surf >= 4 else -1.0 / 2.08
+		var v0 := t0 / length if surf >= 4 else (2.56 - t0) / 2.08
 		uv = Transform2D(Vector2(dudx * 63.5 / ATLAS_W, 0.0), Vector2(0.0, ydir * s / ly * dv * 191.0 / SHADE_H),
 			Vector2((128.0 * surf + 0.5 + (u0 + 1.0) * 63.5) / ATLAS_W, (24.5 + surface_row * 192.0 + clampf(v0, 0.0, 1.0) * 191.0) / SHADE_H))
 	var pts: PackedVector2Array = bk["p"]
@@ -3052,6 +3069,10 @@ func _torso_ink(open: float) -> void:
 				th = -0.62 if near else 0.62
 				t0 = 2.42
 				ht = 0.05
+			"flank":
+				th = -1.27 if near else 1.27
+				t0 = 0.97
+				ht = 0.34
 			"back":
 				th = -PI + 0.55
 				ht = 0.25

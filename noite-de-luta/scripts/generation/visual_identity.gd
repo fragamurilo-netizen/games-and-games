@@ -5,7 +5,8 @@ extends RefCounted
 const VERSION := 1
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
 # Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
-const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs"]
+const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs",
+	"pecs", "lats", "biceps", "triceps", "quads", "hamstrings", "calf_height", "waist", "cuts", "veins", "slope"]
 
 
 static func genome(seed_value: int, salt: int = 0) -> Dictionary:
@@ -123,6 +124,11 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		"neck_width": 1.0 + g.neck_width * 0.17, "ribs": 1.0 + g.ribs * 0.105,
 		"delts": 1.0 + g.delts * 0.17, "forearms": 1.0 + g.forearms * 0.22,
 		"calves": 1.0 + g.calves * 0.2,
+		"pecs": 1.0 + g.pecs * 0.24, "lats": 1.0 + g.lats * 0.18,
+		"biceps": 1.0 + g.biceps * 0.22, "triceps": 1.0 + g.triceps * 0.19,
+		"quads": 1.0 + g.quads * 0.18, "hamstrings": 1.0 + g.hamstrings * 0.17,
+		"calf_height": g.calf_height * 0.093, "waist": 1.0 + g.waist * 0.14,
+		"slope":g.slope * 0.07, "cuts":g.cuts, "veins":g.veins,
 		"upper": 1.0 + g.upper * 0.18, "lower": 1.0 + g.lower * 0.2,
 		"abdomen": 1.0 + g.abdomen * (0.12 + fat * 0.3),
 	}

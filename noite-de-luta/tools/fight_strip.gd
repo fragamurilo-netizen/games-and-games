@@ -405,6 +405,15 @@ func _initialize() -> void:
 	w.rng.seed = 5
 	var fa := FighterGenerator.make(w, div, 70.0, 0, false, "BRA")
 	var fb := FighterGenerator.make(w, div, 70.0, 0, false, "USA")
+	if "--tatuagens" in OS.get_cmdline_user_args():
+		fa.look.merge({"an_pecs":0.62, "an_veins":0.85, "an_cuts":0.77, "an_waist":-0.5,
+			"an_biceps":0.68, "an_delts":0.58, "an_quads":0.64, "an_upper":0.37,
+			"tt":0, "ink":{"delt_l":{"m":"waves"}, "forearm_l":{"m":"koi"}, "calf_l":{"m":"scales"},
+				"back":{"m":"wolf"}, "thigh_r":{"m":"moth"}, "neck_l":{"m":"rose"}, "chest":{"m":"eagle"}}}, true)
+		fb.look.merge({"an_neck_width":0.58, "an_lats":0.49, "an_quads":0.71, "an_lower":0.55,
+			"an_forearms":0.46, "an_triceps":0.87, "an_cuts":0.67, "an_veins":0.45,
+			"tt":0, "ink":{"delt_r":{"m":"wolf"}, "forearm_r":{"m":"fern"}, "flank_r":{"m":"mountain"},
+				"thigh_r":{"m":"peony"}, "calf_l":{"m":"meander"}, "neck_r":{"m":"leaves"}}}, true)
 	fa.base = base_a
 	fb.base = base_b
 	fa.nickname = "Pitbull"

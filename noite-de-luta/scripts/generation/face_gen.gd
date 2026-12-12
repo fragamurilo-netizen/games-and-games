@@ -1192,6 +1192,10 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 	f["eth"] = e
 	f["age"] = age
 	f["ink_seed"] = seed_value
+	if look.has("chest_hair"):
+		f["chest_hair"] = clampf(float(look.chest_hair), 0.0, 1.0)
+	if look.has("ink"):
+		f["ink_options"] = InkStudio.clean(look.ink)
 	var youth := clampf((21.0 - age) / 6.0, 0.0, 1.0) # traços mais suaves no adolescente
 	var aging := clampf((age - 28.0) / 20.0, 0.0, 1.0)
 
@@ -1585,6 +1589,9 @@ static func features_base(seed_value: int, eth: int, age: int, look: Dictionary 
 		nrng.seed = hash([seed_value, "pescoço fechado"])
 		if nrng.randf() < 0.35:
 			tattoo = 1 + nrng.randi_range(0, TATTOOS.size() - 2)
+	# O conjunto "Sem" do editor inclui o pescoço.
+	if look.has("tt") and int(look.tt) == 0:
+		tattoo = 0
 	f["tattoo"] = tattoo
 	f["tattoo_side"] = -1.0 if xrng.randf() < 0.5 else 1.0
 	f["tattoo_seed"] = xrng.randi()

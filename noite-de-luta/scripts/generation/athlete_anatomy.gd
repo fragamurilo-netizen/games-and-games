@@ -24,6 +24,30 @@ const FEMALE_BASES := [
 	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
+## A definição é visual. O controle não altera o peso nem a preparação física.
+static func definition(face: Dictionary) -> float:
+	var muscle := float(face.get("muscle", 0.5))
+	var fat := float(face.get("body_fat", 0.16))
+	var cuts := float(face.get("anatomy", {}).get("cuts", 0.0))
+	return clampf(0.48 + (muscle - 0.5) * 0.98 - (fat - 0.16) * 2.9 + 0.42 * cuts, 0, 1)
+
+
+static func chest_hair(face: Dictionary) -> float:
+	if face.get("fem", false):
+		return 0.0
+	if face.has("chest_hair"):
+		return clampf(float(face.chest_hair), 0.0, 1.0)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([int(face.ink_seed), "peito"])
+	return clampf((float(face.get("beard_cap", 0.0)) * r.randf_range(0.0, 1.3) - 0.55) * 2.2, 0.0, 1.0)
+
+
+static func vascularity(face: Dictionary) -> float:
+	var v := float(face.get("anatomy", {}).get("veins", 0.0))
+	var tone := definition(face)
+	return clampf((tone - 0.44) * 1.65 + v * 0.85, 0.0, 1.0) * (0.76 if face.get("fem", false) else 1.0)
+
+
 static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 	var a: Dictionary = face.anatomy
 	var mus := clampf(float(face.get("muscle",0.5)),0,1)
@@ -45,8 +69,8 @@ static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 			value += float(bases[i][key])*weights[i]/maxf(0.001,sum)
 		out[key] = value*scale
 	out.neck *= a.neck_width * (0.96 + 0.12 * float(face.get("trap", 0.0)))
-	out.chest *= a.chest * a.ribs
-	out.waist *= a.abdomen
+	out.chest *= a.chest * a.ribs * lerpf(1.0, a.pecs, 0.32)
+	out.waist *= a.abdomen * a.waist
 	out.hips *= a.hips
 	out.arm *= a.upper
 	out.thigh *= a.lower

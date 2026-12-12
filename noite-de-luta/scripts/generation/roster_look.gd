@@ -3,7 +3,7 @@ extends RefCounted
 ## O campo opcional "visual" do elenco só admite controles do editor. A semente do desenho
 ## fica em look porque face_seed também determina eventos, reputação e passado da carreira.
 
-const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower"]
+const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
 const OPTIONS := {
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
@@ -22,6 +22,11 @@ static func _controls(source: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in source:
 		var v: Variant = source[k]
+		if k == "ink":
+			var ink := InkStudio.clean(v)
+			if not ink.is_empty():
+				out[k] = ink
+			continue
 		if k == "cu" and v is String and v.length() <= 80:
 			out[k] = v
 			continue

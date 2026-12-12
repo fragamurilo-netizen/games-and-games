@@ -366,7 +366,7 @@ static func bodies(w: GameWorld, fa: Fighter, fb: Fighter, h: int) -> HBoxContai
 
 
 ## Como o corpo dele aparece em palavras (pela ficha do físico).
-static func physique_text(f: Fighter) -> String:
+static func physique_text(f: Fighter, age: int = 27) -> String:
 	var lk := f.look
 	var parts: Array = []
 	var ms := float(lk.get("ms", 0.5))
@@ -387,8 +387,10 @@ static func physique_text(f: Fighter) -> String:
 	if float(lk.get("tr", 0.0)) >= 0.6:
 		parts.append("pescoço e trapézio de quem vive no clinch")
 	var tt := int(lk.get("tt", 0))
-	if tt > 0:
-		parts.append(["", "uma tatuagem no ombro", "tatuagens no peito e nos ombros", "braço fechado de tatuagem"][mini(tt, 3)])
+	if tt > 0 or lk.has("ink"):
+		var pcs := RigInk.for_face(FaceGen.features(f.face_seed, f.eth, age, lk))
+		if pcs.size() > 0:
+			parts.append(Fmt.plural(pcs.size(), "tatuagem", "tatuagens"))
 	if lk.has("er"):
 		parts.append("orelha de couve-flor")
 	if lk.has("ns"):

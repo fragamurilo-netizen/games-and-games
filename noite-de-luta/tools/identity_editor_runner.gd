@@ -3,6 +3,8 @@ var out_dir := "build/editor-2.2"
 func _ready() -> void:
 	call_deferred("_run")
 func _shot(name: String) -> void:
+	if "--corpo" in OS.get_cmdline_user_args() and name not in ["03-corpo", "03d-tatuagens", "03e-tinta", "03b-guarda"]:
+		return
 	for i in 6:
 		await get_tree().process_frame
 	while Portraits.pending() > 0 or PortraitView.async_pending > 0 or BodyView.pending > 0:
@@ -65,6 +67,31 @@ func _run() -> void:
 	screen.call("_set_view", "guarda")
 	screen.refresh()
 	await _shot("03b-guarda")
+	screen.set("_body_area", "tinta")
+	screen.call("_set_view", "todos")
+	screen.call("_ink_set", 0)
+	assert(RigInk.for_face(screen.get("_feat")).is_empty())
+	screen.call("_set_ink_zone", "delt")
+	screen.call("_ink_edit", "m", "scales")
+	screen.call("_ink_edit", "tone", 5)
+	screen.call("_ink_edit", "size", 1)
+	assert(f.look.ink.delt_l.tone == 5)
+	screen.call("_undo_last")
+	assert(f.look.ink.delt_l.size == 2)
+	screen.call("_set_ink_zone", "forearm")
+	screen.call("_ink_edit", "m", "koi")
+	screen.set("_ink_side", -1.0)
+	screen.call("_set_ink_zone", "calf")
+	screen.call("_ink_edit", "m", "fern")
+	assert(RigInk.for_face(screen.get("_feat")).size() == 3)
+	await _shot("03d-tatuagens")
+	screen.call("_ink_edit", "m", "none")
+	assert(RigInk.for_face(screen.get("_feat")).size() == 2)
+	screen.call("_undo_last")
+	screen.call("_set_ink_zone", "delt")
+	screen.call("_set_view", "corpo")
+	screen.scroll().scroll_vertical = 490
+	await _shot("03e-tinta")
 	screen.set("_body_area", "medidas")
 	screen.call("_set_view", "corpo")
 	screen.refresh()
@@ -86,6 +113,7 @@ func _run() -> void:
 	var disk := GameWorld.from_dict(GameManager.read_file(GameManager.SAVE_PATH)["data"])
 	var disk_f: Fighter = disk.fighters[f.id]
 	assert(disk_f.height_cm == old_height+5 and int(disk_f.look.outfit)==5)
+	assert(InkStudio.clean(disk_f.look.ink) == InkStudio.clean(f.look.ink))
 	screen.call("_restore")
 	assert(f.height_cm == old_height and not f.look.has("an_torso"))
 	await _shot("05-original")

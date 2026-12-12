@@ -300,7 +300,7 @@ func _athlete_card(w: GameWorld, f: Fighter) -> Control:
 	guard.need_w = 5.2
 	fig.add_child(guard)
 	body.add_child(fig)
-	body.add_child(UIKit.label(FightKit.physique_text(f), "Small", true))
+	body.add_child(UIKit.label(FightKit.physique_text(f, w.age_of(f)), "Small", true))
 	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
 	var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
 	var facts := GridContainer.new()
