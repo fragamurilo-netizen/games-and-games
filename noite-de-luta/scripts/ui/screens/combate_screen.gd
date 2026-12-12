@@ -563,6 +563,8 @@ func _post_row(w: GameWorld, p: Dictionary) -> PanelContainer:
 func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 	if int(w.leagues.get("v", 0)) < Leagues.VERSION:
 		c.add_child(UIKit.state_block("empty", "As outras ligas aparecem na próxima semana."))
+		if RealWorld.is_real(w):
+			_real_orgs(c)
 		return
 	for o: String in Leagues.KINDS:
 		var od: Dictionary = Leagues.ORGS[o]

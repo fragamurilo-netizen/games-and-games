@@ -64,6 +64,26 @@ func _initialize() -> void:
 	_ok(not mak.is_empty() and w.team(mak[0].team_id) != null and w.team(mak[0].team_id).name == "Eagles MMA", "Makhachev treina na Eagles MMA")
 	_ok(not mak.is_empty() and mak[0].record_text().begins_with("29-1"), "cartel do arquivo (Makhachev %s)" % (mak[0].record_text() if not mak.is_empty() else "?"))
 	_ok(Promotions.circuit_name("UEFA") == "Cage Warriors" and Promotions.circuit_ident("AFC")["logo"] == "BRAVE", "circuitos com nome e sigla reais")
+	# Rosto, corpo e jeito de cada um (1.78).
+	var bad: Array = []
+	for div: String in cats:
+		for e: Dictionary in cats[div]:
+			var v: Dictionary = e.get("visual", {})
+			if v.has("cabelo") and FaceGen.HAIR_STYLES.find(String(v["cabelo"])) < 0:
+				bad.append(String(e["sobrenome"]) + " cabelo")
+			if v.has("barba") and FaceGen.BEARDS.find(String(v["barba"])) < 0:
+				bad.append(String(e["sobrenome"]) + " barba")
+			if e.has("etnia") and not DataDB.ethnicities().has(String(e["etnia"])):
+				bad.append(String(e["sobrenome"]) + " etnia")
+	_ok(bad.is_empty(), "cabelo, barba e etnia do arquivo existem no jogo %s" % str(bad))
+	var mk1: Fighter = mak[0] if not mak.is_empty() else null
+	_ok(mk1 != null and int(mk1.look.get("hs", -1)) == FaceGen.HAIR_STYLES.find("Máquina 2") and mk1.eth == NameGenerator.ethnicity_index("cau") and int(mk1.look.get("er", 0)) == 6,
+		"Makhachev com cabelo na máquina, rosto do Cáucaso e orelha de lutador")
+	var ade: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Adesanya")
+	_ok(not ade.is_empty() and (ade[0] as Fighter).traits == ["showman", "falastrao"] and not Bio.lines(w, ade[0]).is_empty() and String(Bio.lines(w, ade[0])[0]).contains("Lagos"),
+		"Adesanya showman, com a história de Lagos")
+	var mor: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Morales")
+	_ok(not mor.is_empty() and Bio.lines(w, mor[0]).size() >= 3, "sem história no arquivo, a biografia gerada continua")
 	# A história de verdade do UFC (1.78).
 	_ok(History.legend("royce").get("s", "") == "Gracie" and History.fighter_of(w, "royce") != null, "Royce Gracie está na história")
 	var hw: Array = History.reigns(w, "M120")

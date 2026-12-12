@@ -213,7 +213,7 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   outros eventos continuam fictícios.
   **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
   (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
-  verdade no topo, com rostos gerados pelo jogo. O mundo fictício continua o padrão e não muda.
+  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). O mundo fictício continua o padrão e não muda.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.

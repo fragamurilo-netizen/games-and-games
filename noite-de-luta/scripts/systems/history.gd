@@ -25,6 +25,13 @@ const NUM_CURVE := [[1993, 11, 1], [1995, 12, 8], [1997, 12, 15], [2000, 12, 28]
 	[2005, 12, 57], [2007, 12, 79], [2009, 12, 107], [2011, 12, 141], [2013, 12, 168], [2015, 12, 195],
 	[2017, 12, 219], [2019, 12, 245], [2021, 12, 269]]
 const CURVE_END := 296.0
+## Mundo real: a numeração de verdade do UFC por data (UFC 3 em set 1994, UFC 100 em jul 2009...).
+const REAL_CURVE := [[1993, 11, 1], [1994, 3, 2], [1994, 9, 3], [1994, 12, 4], [1995, 4, 5], [1995, 7, 6], [1995, 9, 7],
+	[1996, 2, 8], [1996, 7, 10], [1997, 2, 12], [1997, 10, 15], [1998, 10, 19], [1999, 11, 23], [2000, 11, 28], [2001, 9, 33],
+	[2002, 3, 36], [2003, 2, 41], [2004, 1, 46], [2005, 2, 51], [2006, 2, 57], [2007, 3, 68], [2008, 3, 82], [2009, 7, 100],
+	[2010, 10, 121], [2011, 12, 141], [2012, 12, 155], [2013, 7, 162], [2014, 5, 173], [2015, 7, 189], [2015, 12, 194],
+	[2016, 7, 200], [2016, 11, 205], [2017, 11, 217], [2018, 10, 229], [2019, 10, 243], [2020, 7, 251], [2021, 3, 260],
+	[2022, 6, 275], [2023, 1, 283], [2023, 11, 295]]
 ## Por que deixam o cinturão os campeões dos anos preenchidos (entre a história e a linhagem gerada).
 const VACATE := ["subiu de categoria e deixou o cinturão vago", "se aposentou campeão",
 	"rompeu o ligamento do joelho e deixou o cinturão vago", "brigou por contrato e deixou a liga",
@@ -81,7 +88,8 @@ static func _raw_week(y: int, m: int, d: int = 12) -> int:
 
 ## A semana de uma data da história ([ano, mês]): a da noite numerada daquele mês.
 static func week_of(ym: Array) -> int:
-	var wk := _raw_week(int(ym[0]), int(ym[1]))
+	# No mundo real, a semana fica dentro do mês da luta de verdade.
+	var wk := _raw_week(int(ym[0]), int(ym[1]), 26 if RealWorld._active else 12)
 	return wk - posmod(wk, 4)
 
 
@@ -89,7 +97,7 @@ static func _curve(wk: int) -> float:
 	var prev_w := 0
 	var prev_n := 1.0
 	var first := true
-	for c: Array in NUM_CURVE:
+	for c: Array in (REAL_CURVE if RealWorld._active else NUM_CURVE):
 		var cw := _raw_week(int(c[0]), int(c[1]))
 		var cn := float(c[2])
 		if wk <= cw:

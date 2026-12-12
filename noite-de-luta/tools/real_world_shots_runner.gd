@@ -49,10 +49,26 @@ func _run() -> void:
 	var champ := w.fighter(int(w.champions.get("M77", -1)))
 	UIManager.push("fighter", {"id": champ.id})
 	await _shot("03-ficha-campeao")
-	var pere: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.last == "Pereira")
+	var pere: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.last == "Pereira" and f.first == "Alex")
 	if not pere.is_empty():
 		UIManager.push("fighter", {"id": (pere[0] as Fighter).id})
 		await _shot("04-ficha-pereira")
+	for nm: String in ["Adesanya", "O'Malley", "Harrison", "Chimaev", "Gaethje"]:
+		var xs: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.last == nm)
+		if not xs.is_empty():
+			UIManager.push("fighter", {"id": (xs[0] as Fighter).id})
+			await _shot("04b-ficha-" + nm.to_lower().replace("'", ""))
+	# A história de verdade (1.78).
+	for tab: String in ["campeoes", "eras", "lendas", "lutas"]:
+		UIManager.push("history", {"tab": tab})
+		await _shot("07-historia-" + tab)
+	UIManager.push("combate", {"tab": "ligas"})
+	await _shot("08-outras-ligas")
+	for n in get_tree().root.find_children("*", "ScrollContainer", true, false):
+		var sc := n as ScrollContainer
+		if sc.is_visible_in_tree():
+			sc.scroll_vertical = 100000
+	await _shot("08b-outras-ligas-historia")
 	UIManager.goto("hub")
 	UIManager.push("competicao")
 	await _shot("05-organizacoes")
