@@ -194,7 +194,17 @@ static func known(w: GameWorld) -> int:
 static func coach_plan(w: GameWorld, me: Fighter, opp: Fighter, b: Bout = null) -> Dictionary:
 	var team := w.team(me.team_id) if w != null else null
 	var q := team.staff_quality("striking") if team != null else 30.0
-	return plan_for(me, opp, q, b.id if b != null else opp.id)
+	var p := plan_for(me, opp, q, b.id if b != null else opp.id)
+	if b != null and w != null and not opp.history.is_empty():
+		var report := FightStudy.tape(w, opp, me.id)
+		if report.style != "":
+			var studied := Camp.focus_of(w, me, b) == "plano"
+			var depth := Camp.points(w, me, b) * (0.007 if studied else 0.002)
+			var read := q * 0.004 + depth + (0.28 if report.rematch != "" else 0.0)
+			var roll := float(absi(hash([me.id, opp.id, b.id, "video"])) % 1000) / 1000.0
+			if roll < read:
+				FightStudy.prepare(p, me, report)
+	return p
 
 
 ## O plano de um técnico de qualidade `q` (0 a 100). `salt` muda o sorteio fixo de luta para luta.

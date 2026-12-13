@@ -102,7 +102,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 			rnd = b.rounds
 			tm = 300.0
 		v.add_child(AthleteKit.rtm(rnd, tm, how))
-		if m == "DEC" or (wid < 0 and not (b.result.get("cards", []) as Array).is_empty()):
+		if m == "DEC" or b.result.has("ballots") or (wid < 0 and not (b.result.get("cards", []) as Array).is_empty()):
 			v.add_child(UIKit.label("Juízes: %s" % FightKit.cards_text(b), "Small", true))
 	var row := UIKit.tap_row(v, cb)
 	return row

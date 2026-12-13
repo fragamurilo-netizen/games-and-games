@@ -71,7 +71,7 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 				war += 9.0
 	elif method == "DEC":
 		var cards: Array = res.get("cards", [])
-		var split := false
+		var split := b.split_ballots()
 		if cards.size() == 3:
 			var va := 0
 			for c: Array in cards:

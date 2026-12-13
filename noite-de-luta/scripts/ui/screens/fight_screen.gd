@@ -586,9 +586,12 @@ func _refresh_live() -> void:
 			_num_panel.set_stats(_live[0], _live[1])
 	elif _tab == "placar" and _lean_bar != null:
 		var w := world()
-		_live_card.set_stats(_live[0], _live[1])
-		_lean_bar.set_values(FightHud.weight(_live[0]), FightHud.weight(_live[1]))
-		_lean_lbl.text = FightHud.lean_text(_live[0], _live[1], w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name())
+		var whole := _e.whole_fight()
+		var data := tot if whole else _live
+		if not whole:
+			_live_card.set_stats(_live[0], _live[1])
+		_lean_bar.set_values(FightHud.weight(data[0]), FightHud.weight(data[1]))
+		_lean_lbl.text = FightHud.lean_text(data[0], data[1], w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name(), whole)
 
 
 func _set_tab(k: String) -> void:
@@ -605,7 +608,10 @@ func _set_tab(k: String) -> void:
 		_show_reserves()
 	var sc := scroll()
 	if k == "lances":
-		(func(): if is_instance_valid(sc): sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)).call_deferred()
+		# O jogador pode pular o round no mesmo quadro. O intervalo já tem outra rolagem.
+		(func():
+			if is_instance_valid(sc) and _state == "round" and _tab == "lances":
+				sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)).call_deferred()
 	else:
 		sc.scroll_vertical = 0
 
@@ -681,15 +687,19 @@ func _show_reserves() -> void:
 func _build_score(c: Container) -> void:
 	var w := world()
 	_score_box = UIKit.vbox(UITokens.S2)
-	var closed := FightHud.broadcast_cards(_e.round_stats, _e.round_no - 1)
-	_live_card = FightHud.LiveCard.new([w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()], closed, _e.rounds)
-	_score_box.add_child(_live_card)
+	if _e.whole_fight():
+		_score_box.add_child(FightHud.legend(w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()))
+	else:
+		var closed := FightHud.broadcast_cards(_e.round_stats, _e.round_no - 1)
+		_live_card = FightHud.LiveCard.new([w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()], closed, _e.rounds)
+		_score_box.add_child(_live_card)
 	_lean_lbl = UIKit.label("Round ainda sem dono", "H3")
 	_lean_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_score_box.add_child(_lean_lbl)
 	_lean_bar = FightHud.DuelBar.new(8)
 	_score_box.add_child(_lean_bar)
-	_score_box.add_child(UIKit.label(I18n.t("Placar não oficial. Em destaque, a estimativa do round em curso."), "Meta", true))
+	var note := "Estimativa da transmissão. Cada juiz avalia a luta inteira." if _e.whole_fight() else "Placar não oficial. Em destaque, a estimativa do round em curso."
+	_score_box.add_child(UIKit.label(I18n.t(note), "Meta", true))
 	c.add_child(_score_box)
 
 
@@ -869,12 +879,12 @@ func _end_round() -> void:
 
 # --- Corner -----------------------------------------------------------------------------
 
-## O cartão do intervalo: os números do round que acabou e o placar da transmissão até aqui.
-func _interval_cards(c: Container) -> VBoxContainer:
+## O conselho e o plano vêm antes da análise completa na tela estreita.
+func _interval_details(c: Container) -> void:
 	var w := world()
 	var rs: Array = _e.round_stats.back()
 	var card := UIKit.card("CardHighlight", UITokens.S2)
-	card.add_child(UIKit.label("Intervalo · fim do %dº round" % _e.round_no, "Section"))
+	card.add_child(UIKit.label("Números do %dº round" % _e.round_no, "Section"))
 	var panel := FightHud.StatPanel.new(["sig", "kd", "td", "sub_att", "ctrl"])
 	panel.set_stats(rs[0], rs[1])
 	card.add_child(panel)
@@ -883,10 +893,18 @@ func _interval_cards(c: Container) -> VBoxContainer:
 	var sc := UIKit.card("Card", UITokens.S1)
 	sc.add_child(UIKit.label("Placar da transmissão", "Section"))
 	sc.add_child(FightHud.legend(w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()))
-	sc.add_child(FightHud.cards_table(["Transmissão"], [FightHud.broadcast_cards(_e.round_stats, _e.round_no)], _e.rounds))
-	sc.add_child(UIKit.label("Placar não oficial.", "Meta", true))
+	if _e.whole_fight():
+		var total := [FightHud.sum(_e.round_stats.map(func(row): return row[0])), FightHud.sum(_e.round_stats.map(func(row): return row[1]))]
+		sc.add_child(UIKit.label(FightHud.lean_text(total[0], total[1], _e.f[0].short_name(), _e.f[1].short_name(), true), "H3", true))
+		sc.add_child(UIKit.label("Estimativa da transmissão. Cada juiz avalia a luta inteira.", "Meta", true))
+	else:
+		sc.add_child(FightHud.cards_table(["Transmissão"], [FightHud.broadcast_cards(_e.round_stats, _e.round_no)], _e.rounds))
+		sc.add_child(UIKit.label("Placar não oficial.", "Meta", true))
 	c.add_child(UIKit.card_panel(sc))
-	return card
+	if not _e.timeline.is_empty():
+		var pace := UIKit.card("Card", UITokens.S1)
+		pace.add_child(FightHud.pace_panel(_e.timeline, _e.f[0].short_name(), _e.f[1].short_name()))
+		c.add_child(UIKit.card_panel(pace))
 
 
 func _corner() -> void:
@@ -896,18 +914,30 @@ func _corner() -> void:
 	if _spectator:
 		_corner_both()
 		return
-	var w := world()
-	var me := w.fighter(_b.a if _side == 0 else _b.b)
-	var opp := w.fighter(_b.b if _side == 0 else _b.a)
 	var rs: Array = _e.round_stats.back()
 	var c := reset()
 	_feed = null
 	_num_panel = null
 	_lean_bar = null
-	var card := _interval_cards(c)
-	card.add_child(UIKit.label(_read_for(rs, _side), "", true))
+	var card := UIKit.card("CardHighlight", UITokens.S2)
+	c.add_child(UIKit.card_panel(card))
+	card.add_child(UIKit.label("Intervalo · fim do %dº round" % _e.round_no, "Section"))
+	var advice := FightStudy.review(_e, _side)
+	card.add_child(UIKit.label(advice.read, "Caps", true))
+	card.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, _side), "", true))
+	if advice.plan != _plan:
+		var changes := []
+		for field: Array in FightPlan.FIELDS:
+			var key: String = field[0]
+			if _plan[key] != advice.plan[key]:
+				changes.append(I18n.t(field[1]) + " · " + I18n.t(FightPlan.label_of(key, advice.plan[key])))
+		card.add_child(UIKit.label("   /   ".join(changes), "Small", true))
+		card.add_child(UIKit.button(I18n.t("Aplicar ajuste do corner"), "GhostButton", func():
+			_plan = advice.plan.duplicate()
+			_corner()
+			UIManager.toast(I18n.t("Ajuste aplicado para o próximo round."))))
 	var stam := float(_e.s[_side]["st"])
-	card.add_child(UIKit.kv("Fôlego de %s" % me.short_name(), "%d%%" % int(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
+	card.add_child(UIKit.kv("Fôlego após o descanso", "%d%%" % roundi(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
 	if float(_e.s[_side]["cut"]) > 0.5:
 		card.add_child(UIKit.colored("O corte está feio. Mais um round apanhando e o médico pode parar a luta.", UIColors.RED, "Small", true))
 	# O plano inteiro fica guardado: quem quiser mexer em tudo abre; o resto se grita no round.
@@ -915,20 +945,22 @@ func _corner() -> void:
 	var pc_panel := UIKit.card_panel(pc)
 	pc_panel.visible = false
 	pc.add_child(PlanEditor.build(_plan, func(): pass, false))
-	var open := UIKit.button("Plano: %s" % FightPlan.summary(_plan), "GhostButton", Callable())
+	var brief := UIKit.label(FightPlan.summary(_plan), "Small", true)
+	card.add_child(brief)
+	var open := UIKit.button("Editar plano do próximo round", "GhostButton", Callable())
 	open.pressed.connect(func():
-		pc_panel.visible = not pc_panel.visible
+		pc_panel.visible = true
+		brief.visible = false
 		open.visible = false)
-	open.clip_text = true
 	c.add_child(open)
 	c.add_child(pc_panel)
+	_interval_details(c)
 	var foot := footer()
 	UIKit.clear(foot)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func():
 		_e.set_plan(_side, _plan)
 		var other := 1 - _side
-		var lost := _e._rounds_lost(other)
-		_e.plans[other] = FightPlan.adjust(_e.plans[other], _e.f[other], lost, float(_e.s[other]["st"]), _e.rounds - _e.round_no)
+		_e.apply_corner(other)
 		_start_round()))
 	scroll().scroll_vertical = 0
 	Anim.stagger(c.get_children())
@@ -942,11 +974,9 @@ func _corner_both() -> void:
 	_feed = null
 	_num_panel = null
 	_lean_bar = null
-	_interval_cards(c)
 	for i in 2:
 		var me := w.fighter(_b.a if i == 0 else _b.b)
-		var lost := _e._rounds_lost(i)
-		_e.plans[i] = FightPlan.adjust(_e.plans[i], _e.f[i], lost, float(_e.s[i]["st"]), _e.rounds - _e.round_no)
+		var advice := _e.apply_corner(i)
 		var cc := UIKit.card("Card", UITokens.S1)
 		var head := UIKit.hbox(8)
 		var bar := ColorRect.new()
@@ -955,13 +985,15 @@ func _corner_both() -> void:
 		head.add_child(bar)
 		head.add_child(UIKit.label("Corner de %s" % me.short_name(), "H3"))
 		cc.add_child(head)
-		cc.add_child(UIKit.label(_read_for(rs, i), "", true))
+		cc.add_child(UIKit.label(advice.read, "Caps", true))
+		cc.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, i), "", true))
 		cc.add_child(UIKit.label("Plano: " + FightPlan.summary(_e.plans[i]) + ".", "Small", true))
 		var stam := float(_e.s[i]["st"])
-		cc.add_child(UIKit.kv("Fôlego", "%d%%" % int(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
+		cc.add_child(UIKit.kv("Fôlego após o descanso", "%d%%" % roundi(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
 		if float(_e.s[i]["cut"]) > 0.5:
 			cc.add_child(UIKit.colored("Corte feio: o médico olha de perto.", UIColors.RED, "Small"))
 		c.add_child(UIKit.card_panel(cc))
+	_interval_details(c)
 	var foot := footer()
 	UIKit.clear(foot)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func(): _start_round()))
@@ -994,11 +1026,10 @@ func _read_for(rs: Array, i: int) -> String:
 			if float(beat.get("load", [0.0, 0.0])[i]) > 0.52:
 				return I18n.t("“A guarda pesou. Mexe a cabeça e sai da linha.”")
 			break
-	var mine := FightHud.weight(rs[i])
-	var theirs := FightHud.weight(rs[1 - i])
-	if mine > theirs * 1.25:
+	var edge := float(_e.corner_margin[i])
+	if edge > 1.4:
 		return "“Esse round é nosso. Continua assim.”"
-	if theirs > mine * 1.25:
+	if edge < -1.4:
 		return "“Perdemos esse round. Precisa mudar alguma coisa.”"
 	return "“Round apertado, pode ter ido para qualquer lado.”"
 
@@ -1050,7 +1081,18 @@ func _show_result(fresh: bool = false) -> void:
 	var fb := w.fighter(_b.b)
 	var me: Fighter = null if _side < 0 else (fa if _side == 0 else fb)
 	var judge_rows: Array = []
-	if dec and has_cards:
+	if dec and res.has("ballots"):
+		var votes := UIKit.card("Card", UITokens.S1)
+		votes.add_child(UIKit.label("Votos pela luta inteira", "Section"))
+		var names := FightHud.judge_names(_b)
+		for j in 3:
+			var side := int(res.ballots[j])
+			var label := (fa if side == 0 else fb).short_name() if side >= 0 else I18n.t("Empate")
+			var row := UIKit.kv(names[j], label, FightHud.corner_color(side) if side >= 0 else UIColors.DIM)
+			votes.add_child(row)
+			judge_rows.append(row)
+		c.add_child(UIKit.card_panel(votes))
+	elif dec and has_cards:
 		var jc := UIKit.card("Card", UITokens.S1)
 		jc.add_child(UIKit.label("Cartões dos juízes", "Section"))
 		jc.add_child(FightHud.legend(fa.short_name(), fb.short_name()))
@@ -1090,7 +1132,7 @@ func _show_result(fresh: bool = false) -> void:
 	hrow.add_child(hv)
 	card.add_child(hrow)
 	card.add_child(UIKit.separator())
-	if dec and not has_cards:
+	if dec and not has_cards and not res.has("ballots"):
 		card.add_child(UIKit.kv("Juízes", FightKit.cards_text(_b)))
 	if me != null:
 		_result_mine(w, card, me, wid)
@@ -1129,6 +1171,11 @@ func _show_result(fresh: bool = false) -> void:
 		kc.add_child(FightHud.legend(fa.short_name(), fb.short_name()))
 		kc.add_child(FightHud.cards_table(FightHud.judge_names(_b), rcards, _b.rounds))
 		rest.append(UIKit.card_panel(kc))
+	var timeline: Array = res.get("timeline", [])
+	if not timeline.is_empty():
+		var pace := UIKit.card("Card", UITokens.S1)
+		pace.add_child(FightHud.pace_panel(timeline, fa.short_name(), fb.short_name()))
+		rest.append(UIKit.card_panel(pace))
 	var totals := FightHud.totals_panel(_b)
 	if totals != null:
 		var nc := UIKit.card("Card", UITokens.S2)

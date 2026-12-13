@@ -66,6 +66,10 @@ static func title_race(w: GameWorld, div: String) -> Control:
 		line = I18n.t("Cinturão interino · %s") % interim.display_name()
 	elif why != "":
 		line = why
+	else:
+		var queue := Rankings.title_queue(w, div)
+		if not queue.is_empty():
+			line = I18n.t("Na frente da fila · %s") % queue[0].display_name()
 	return UIKit.menu_row("trophy", I18n.t("Disputa pelo cinturão"), line, func(): open_race(w, div))
 
 
@@ -102,12 +106,11 @@ static func open_race(w: GameWorld, div: String) -> void:
 		box.add_child(_row(w, champ, "C"))
 	if interim != null:
 		box.add_child(_row(w, interim, "CI"))
-	box.add_child(UIKit.section_header(I18n.t("Top 5 da categoria")))
-	var list: Array = w.rankings.get(div, [])
-	for i in mini(5, list.size()):
-		var f := w.fighter(int(list[i]))
-		if f != null and f != interim and f != champ:
-			box.add_child(_row(w, f, str(i + 1)))
+	box.add_child(UIKit.section_header(I18n.t("Ordem dos desafiantes")))
+	box.add_child(UIKit.label(I18n.t("O número mostra o ranking. A fila considera as últimas 78 semanas e a posição de cada rival na data da luta."), "Small", true))
+	for f: Fighter in Rankings.title_queue(w, div):
+		if f != interim and f != champ:
+			box.add_child(_row(w, f, str(w.rank_of(f))))
 	box.add_child(UIKit.button(I18n.t("Fechar"), "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(box, true)
 
@@ -132,6 +135,10 @@ static func _row(w: GameWorld, f: Fighter, badge: String) -> Control:
 	elif f.streak < -1:
 		recent += I18n.t(" · %d derrotas seguidas") % -f.streak
 	v.add_child(UIKit.label(recent, "Meta"))
+	if badge.is_valid_int():
+		var claim := Rankings.claim_line(Rankings.claim(w, f))
+		if not claim.is_empty():
+			v.add_child(UIKit.label(claim, "Small", true))
 	v.add_child(UIKit.label(status(w, f), "Small", true))
 	h.add_child(v)
 	return UIKit.tap_row(h, func():

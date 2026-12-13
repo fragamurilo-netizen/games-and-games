@@ -13,8 +13,9 @@ const JUDGES: Array[String] = ["A. Brandão", "D. Okafor", "M. Lindqvist", "R. T
 const ROWS: Array = [["sig", "Golpes significativos"], ["accuracy", "Precisão"],
 	["clean", "Acertos limpos"], ["glance", "De raspão"], ["hurt", "Abalos causados"], ["head", "Cabeça"], ["body", "Corpo"], ["legs", "Pernas"],
 	["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"], ["ctrl", "Controle"],
-	["pressure", "Pressão em pé"], ["escapes", "Saídas laterais"]]
-const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes"]
+	["pressure", "Pressão em pé"], ["escapes", "Saídas laterais"],
+	["counters", "Contragolpes certos"], ["linked", "Quedas encadeadas"], ["sub_lock", "Finalizações encaixadas"]]
+const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked"]
 
 
 static func judge_names(b: Bout) -> Array:
@@ -72,7 +73,7 @@ static func text(key: String, st: Dictionary) -> String:
 	return str(int(st.get(key, 0.0)))
 
 
-## Quanto cada lado fez no round, numa nota só (a mesma conta do técnico no intervalo).
+## Quanto cada lado fez no round, na leitura não oficial da transmissão.
 static func weight(st: Dictionary) -> float:
 	return float(st.get("sig_land", 0.0)) + float(st.get("kd", 0.0)) * 8.0 + float(st.get("td", 0.0)) * 2.5 \
 		+ float(st.get("ctrl", 0.0)) / 25.0 + float(st.get("sub_att", 0.0)) * 1.5 + float(st.get("dmg", 0.0)) * 1.5
@@ -95,17 +96,17 @@ static func broadcast_round(a: Dictionary, b: Dictionary) -> Array:
 
 
 ## Frase curta de quem está levando o round agora.
-static func lean_text(a: Dictionary, b: Dictionary, name_a: String, name_b: String) -> String:
+static func lean_text(a: Dictionary, b: Dictionary, name_a: String, name_b: String, whole := false) -> String:
 	var sa := weight(a)
 	var sb := weight(b)
 	if maxf(sa, sb) < 1.0:
-		return "Round ainda sem dono"
+		return "Luta ainda sem dono" if whole else "Round ainda sem dono"
 	if absf(sa - sb) < 0.75 or maxf(sa, sb) < minf(sa, sb) * 1.15:
-		return "Round parelho"
+		return "Luta parelha" if whole else "Round parelho"
 	var who := name_a if sa > sb else name_b
 	if maxf(sa, sb) > minf(sa, sb) * 2.2 + 2.0:
-		return "%s domina o round" % who
-	return "%s na frente no round" % who
+		return ("%s domina a luta" if whole else "%s domina o round") % who
+	return ("%s na frente na luta" if whole else "%s na frente no round") % who
 
 
 static func corner_color(i: int) -> Color:
@@ -386,7 +387,7 @@ class StatPanel:
 				targets.set_hits(sa, sb)
 		for row: FightHud.StatRow in rows:
 			# As lutas antigas não registravam a qualidade de cada contato.
-			row.visible = row.key not in ["clean", "glance", "hurt", "pressure", "escapes"] or (sa.has(row.key) and sb.has(row.key))
+			row.visible = row.key not in ["clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked"] or (sa.has(row.key) and sb.has(row.key))
 			if row.visible:
 				row.set_stats(sa, sb)
 
@@ -611,3 +612,80 @@ static func totals_panel(b: Bout) -> Control:
 	var p := StatPanel.new()
 	p.set_stats(st[0], st[1])
 	return p
+
+
+## Cada coluna representa o tempo de luta, inclusive quando o último
+## trecho é curto. À direita do gongo fica a parte que não foi disputada.
+class PaceChart:
+	extends Control
+	var rounds: Array
+	var selected := 0
+	var font := BrandLogo.font(700, 78)
+
+	func _init(data: Array) -> void:
+		rounds = data
+		selected = data.size() - 1
+		custom_minimum_size.y = 226
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func select(key: String) -> void:
+		selected = clampi(key.to_int(), 0, rounds.size() - 1)
+		queue_redraw()
+
+	func _label(text: String, x: float, y: float, w: float, color: Color, px := 20) -> void:
+		draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, px, color)
+
+	func _draw() -> void:
+		if rounds.is_empty() or size.x < 120:
+			return
+		var row: Array = rounds[selected]
+		if row.size() < 5:
+			return
+		var width := size.x - 24.0
+		var step := width / 10.0
+		var high := 3
+		for k in range(3, row.size()):
+			high = maxi(high, int(row[k]))
+		draw_rect(Rect2(Vector2.ZERO, size), UIColors.INK)
+		for k in 10:
+			var x := 12.0 + k * step
+			var index := 3 + 2 * k
+			if index + 1 >= row.size():
+				continue
+			draw_rect(Rect2(x + 1, 9, step - 2, 112), UIColors.INK_LINE.darkened(0.37))
+			for side in 2:
+				var hits := int(row[index + side])
+				if hits == 0:
+					continue
+				var h := 34.0 * hits / high
+				var color := FightHud.corner_color(side).lightened(0.16)
+				draw_rect(Rect2(x + 3, 64 - h if side == 0 else 66, step - 6, h), color)
+				_label(str(hits), x, 60 - h if side == 0 else 83 + h, step, UIColors.ON_INK, 17)
+		draw_line(Vector2(12, 65), Vector2(width + 12, 65), UIColors.ON_INK_MUTED, 1.0)
+		for k in 6:
+			_label("%d:00" % k, 12 + k * step * 2 - 24 if k > 0 and k < 5 else (0 if k == 0 else size.x - 48), 143, 48, UIColors.ON_INK_MUTED, 17)
+		var seconds := maxi(1, int(row[0] + row[1] + row[2]))
+		var names := [I18n.t("Em pé"), I18n.t("Clinch"), I18n.t("Chão")]
+		var colors := [Color("F4F4F5"), Color("F0B347"), Color("6CC9B4")]
+		var offset := 12.0
+		for j in 3:
+			var part := width * int(row[j]) / seconds
+			draw_rect(Rect2(offset, 154, part, 10), colors[j])
+			offset += part
+			_label(names[j], 12 + j * width / 3, 187, width / 3, colors[j])
+			_label(Fmt.elapsed(float(row[j])), 12 + j * width / 3, 215, width / 3, UIColors.ON_INK, 24)
+
+
+static func pace_panel(rounds: Array, a: String, b: String) -> Control:
+	var box := UIKit.vbox(UITokens.S1)
+	var chart := PaceChart.new(rounds)
+	var options := []
+	for i in rounds.size():
+		options.append([str(i), I18n.t("R%d") % (i + 1)])
+	box.add_child(UIKit.label(I18n.t("Ritmo da luta"), "Section"))
+	if options.size() > 1:
+		box.add_child(UIKit.segment(options, str(chart.selected), chart.select))
+	box.add_child(legend(a, b))
+	box.add_child(chart)
+	box.add_child(UIKit.label(I18n.t("Golpes certos a cada 30 segundos e tempo em cada posição."), "Meta", true))
+	return box

@@ -25,6 +25,17 @@ static func explain(e: FightEngine, side: int) -> Array:
 	var method := String(res.get("method", ""))
 	var ko := method in ["KO", "TKO"]
 	var out: Array = []
+	var counters := int(ta.get("counters", 0))
+	var suffered := int(tb.get("counters", 0))
+	if counters >= 5 and counters >= suffered + 3:
+		out.append(_line(I18n.t("Acertou %d contragolpes, contra %d do rival.") % [counters, suffered], 1, 6.5))
+	elif suffered >= 5 and suffered >= counters + 3:
+		out.append(_line(I18n.t("O adversário respondeu com %d contragolpes certos.") % suffered, -1, 6.5))
+	var linked := int(ta.get("linked", 0))
+	if linked >= 2 and linked * 2 >= int(ta.td):
+		out.append(_line(I18n.t("Encadear os ataques rendeu %d das %d quedas.") % [linked, ta.td], 1, 7.0))
+	if int(ta.get("sub_lock", 0)) >= 2 and method != "FIN":
+		out.append(_line(I18n.t("Encaixou %d finalizações, mas o adversário escapou de todas.") % ta.sub_lock, 0, 5.8))
 	var pushing := float(ta.get("pressure", 0.0))
 	var escapes := int(tb.get("escapes", 0))
 	if pushing >= 50.0 and escapes >= 2 and int(ta.get("sig_land", 0)) < int(tb.get("sig_land", 0)):

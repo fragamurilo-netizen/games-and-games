@@ -336,6 +336,8 @@ static func suggestions(w: GameWorld, ev: FightEvent, f: Fighter, limit: int = 1
 			continue
 		var ro := w.rank_of(o)
 		var d := absf(float(rf if rf >= 0 else 60) - float(ro if ro >= 0 else 60))
+		if rf == 0 and ro >= 1 and ro <= 5:
+			d = -float(Rankings.claim(w, o).priority)
 		out.append([d, o])
 	out.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	return out.slice(0, limit).map(func(x: Array) -> Fighter: return x[1])
@@ -401,8 +403,7 @@ static func _fill_vacant_belts(w: GameWorld, now: bool = false) -> int:
 			if event_bouts(w, ev).filter(func(b: Bout) -> bool: return b.title).size() >= (2 if ev.ppv else 1):
 				continue
 			var pool: Array = []
-			for fid: int in (w.rankings.get(div, []) as Array).slice(0, 10):
-				var f := w.fighter(fid)
+			for f: Fighter in Rankings.title_queue(w, div, 10):
 				if f != null and f.bout_id < 0 and f.injury.is_empty() and f.suspension <= ahead and eligible(w, f) and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ahead):
 					pool.append(f)
 			var done := false

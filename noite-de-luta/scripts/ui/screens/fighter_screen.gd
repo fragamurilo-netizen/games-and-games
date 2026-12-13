@@ -479,6 +479,9 @@ func _fight_card(f: Fighter) -> Control:
 	var arch := Archetype.of(f)
 	card.add_child(UIKit.label(Archetype.name_of(arch), "H3"))
 	card.add_child(UIKit.label(Archetype.desc_of(arch), "Small", true))
+	var footage := FightStudy.tape(world(), f)
+	if footage.n > 0:
+		card.add_child(UIKit.label(FightStudy.summary(footage), "Meta", true))
 	for g: Array in Fighter.GROUPS:
 		var v := f.avg(g[1])
 		var row := UIKit.hbox(10)
@@ -1306,6 +1309,20 @@ func _skills(w: GameWorld, f: Fighter) -> Control:
 	card.add_child(UIKit.segment([["0", "Em pé"], ["1", "Clinch e quedas"], ["2", "Chão"]], str(_skill_group), func(k: String):
 		_skill_group = int(k)
 		refresh()))
+	if _skill_group == 0:
+		var names: Dictionary = Styles.profile(f).names
+		for school in [f.base, f.base2]:
+			if school == "":
+				continue
+			var replies: Array = Styles.base(school).get("answers", [])
+			if replies.size() != 3:
+				continue
+			var sequence: Array[String] = []
+			for i in 3:
+				var code: String = replies[i]
+				var move: String = names.get(code, String(FightEngine.STRIKE_NAMES.get(code, "um golpe")).split(" ", true, 1)[1])
+				sequence.append(I18n.t(["Longa", "Média", "Curta"][i]) + " · " + I18n.t(move))
+			card.add_child(_fact(I18n.t("Contragolpes") + " · " + I18n.t(Styles.base(school).name), "\n".join(sequence)))
 	var rivals: Array[Fighter] = []
 	for id: int in (w.rankings.get(f.division, []) as Array).slice(0, 15):
 		var rival := w.fighter(id)

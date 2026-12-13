@@ -54,8 +54,14 @@ func has(fid: int) -> bool:
 	return fid == a or fid == b
 
 
+## Voto por juiz, pela luta inteira. O JSON pode devolver os índices como floats.
+func split_ballots() -> bool:
+	var sides: Array = result.get("ballots", []).map(func(v): return int(v))
+	return sides.has(0) and sides.has(1)
+
+
 ## Ordem dos números de cada lutador no save (uma lista curta no lugar de um dicionário).
-const STAT_KEYS := ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes"]
+const STAT_KEYS := ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked"]
 
 
 static func _pack_stats(v: Variant) -> Variant:
@@ -66,7 +72,7 @@ static func _pack_stats(v: Variant) -> Variant:
 	for k: String in STAT_KEYS:
 		# A partir da 1.88. Os resultados anteriores permanecem com 13 campos
 		# mesmo ao salvar de novo, para distinguir ausência de medição de zero.
-		if k in ["clean", "pressure"] and not st.has(k):
+		if k in ["clean", "pressure", "sub_lock", "counters", "linked"] and not st.has(k):
 			break
 		var x := float(st.get(k, 0))
 		if k in ["ctrl", "dmg", "pressure"]:

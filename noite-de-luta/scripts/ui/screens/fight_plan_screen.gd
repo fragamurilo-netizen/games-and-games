@@ -62,6 +62,10 @@ func refresh() -> void:
 	qr.add_child(qi)
 	qr.add_child(UIKit.label(PlanEditor.coach_read(me, opp), "", true))
 	quick.add_child(qr)
+	var footage := FightStudy.tape(w, opp, me.id)
+	if footage.n > 0:
+		quick.add_child(UIKit.label(I18n.t("Histórico de %s") % opp.short_name(), "Caps", true))
+		quick.add_child(UIKit.label(FightStudy.summary(footage), "Small", true))
 	_tells_rows = []
 	var tl := FightTells.of(opp)
 	if not tl.is_empty():

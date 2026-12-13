@@ -2,6 +2,7 @@
 	"_doc": "Estilos de luta do Noite de Luta. bases: a arte marcial de origem de cada lutador. Campos: name/short (rótulos), family (trocacao | agarrada | completa), desc (uma frase para o perfil), attrs (quanto mexe em cada atributo na geração), strikes (multiplica o peso de cada golpe no motor; 'chutes' vale para todos os chutes e 'giros' para os golpes giratórios), td (técnicas de queda que ele usa, ver takedowns), subs (finalizações, ver subs), traits (marcas do estilo que o motor lê, ver traits; 0 a 1), pairs (a segunda arte mais comum de quem vem dessa base), fem (multiplicador nas mulheres), names (nome do golpe na narração para quem vem dessa base). base2: a segunda arte pesa 45% nos atributos e 50% no repertório. base_by_nation: chance de cada base por país (* = padrão). base_by_culture: por cultura de nome, vale antes do país (o daguestanês nascido na Rússia vem do wrestling, o russo étnico do sambo e do boxe). takedowns: from (solto | clinch | ambos), land (onde cai), dmg (impacto do arremesso), texts. subs: art (o/a, para 'um'/'uma'), top/bottom (posições de onde sai; 'pe' = na entrada da queda), leg (chave de perna). Tudo fictício e simplificado, mas com a cara de cada escola. combos: as combinações de academia da escola (s = golpes em ordem, 'golpe@body' manda no corpo; w = peso; d = distâncias onde sai; after = shot (emenda a queda), clinch (amarra) ou guard (puxa para a guarda)).",
 	"bases": {
 		"mma": {
+			"answers": ["jab_encontro", "direto", "cruzado_saida"],
 			"name": "Formado no MMA",
 			"short": "MMA",
 			"family": "completa",
@@ -22,6 +23,7 @@
 			]
 		},
 		"boxe": {
+			"answers": ["jab_recuo", "cruzado_pivo", "gancho_figado"],
 			"name": "Boxe",
 			"short": "Boxe",
 			"family": "trocacao",
@@ -47,6 +49,7 @@
 			]
 		},
 		"muay_thai": {
+			"answers": ["chute_frontal", "joelhada_diagonal", "cotovelada_horizontal"],
 			"name": "Muay thai",
 			"short": "Muay thai",
 			"family": "trocacao",
@@ -74,6 +77,7 @@
 			]
 		},
 		"kickboxing": {
+			"answers": ["chute_baixo_recuo", "chute_corpo", "gancho_tras"],
 			"name": "Kickboxing",
 			"short": "Kickboxing",
 			"family": "trocacao",
@@ -95,6 +99,7 @@
 			]
 		},
 		"dutch_kb": {
+			"answers": ["chute_baixo", "chute_baixo_troca", "gancho_costela"],
 			"name": "Kickboxing holandês",
 			"short": "Kick holandês",
 			"family": "trocacao",
@@ -117,6 +122,7 @@
 			]
 		},
 		"karate": {
+			"answers": ["direto_passo", "direto_recuo", "cruzado_saida"],
 			"name": "Caratê tradicional",
 			"short": "Caratê",
 			"family": "trocacao",
@@ -142,6 +148,7 @@
 			]
 		},
 		"kyokushin": {
+			"answers": ["chute_redondo_frente", "chute_diagonal", "joelhada_coxa"],
 			"name": "Caratê kyokushin",
 			"short": "Kyokushin",
 			"family": "trocacao",
@@ -163,6 +170,7 @@
 			]
 		},
 		"taekwondo": {
+			"answers": ["chute_lateral_passo", "chute_chicote", "chute_curto"],
 			"name": "Taekwondo",
 			"short": "Taekwondo",
 			"family": "trocacao",
@@ -187,6 +195,7 @@
 			]
 		},
 		"sanda": {
+			"answers": ["chute_lateral", "chute_baixo_frente", "soco_curto"],
 			"name": "Sanda",
 			"short": "Sanda",
 			"family": "trocacao",
@@ -208,6 +217,7 @@
 			]
 		},
 		"capoeira": {
+			"answers": ["chute_meia_lua", "chute_crescente", "gancho"],
 			"name": "Capoeira",
 			"short": "Capoeira",
 			"family": "trocacao",
@@ -230,6 +240,7 @@
 			]
 		},
 		"savate": {
+			"answers": ["chute_chicote", "chute_escora", "jab_ascendente"],
 			"name": "Savate",
 			"short": "Savate",
 			"family": "trocacao",
@@ -251,6 +262,7 @@
 			]
 		},
 		"wrestling": {
+			"answers": ["overhand_frente", "overhand", "uppercut"],
 			"name": "Wrestling livre",
 			"short": "Wrestling",
 			"family": "agarrada",
@@ -271,6 +283,7 @@
 			]
 		},
 		"folkstyle": {
+			"answers": ["jab_passo", "direto_corpo", "soco_curto"],
 			"name": "Wrestling universitário",
 			"short": "Wrestling NCAA",
 			"family": "agarrada",
@@ -290,6 +303,7 @@
 			]
 		},
 		"greco": {
+			"answers": ["direto_cruzado", "gancho_pa", "uppercut_corpo"],
 			"name": "Greco-romana",
 			"short": "Greco",
 			"family": "agarrada",
@@ -309,6 +323,7 @@
 			]
 		},
 		"judo": {
+			"answers": ["jab_plexo", "cruzado_corpo", "gancho_pa"],
 			"name": "Judô",
 			"short": "Judô",
 			"family": "agarrada",
@@ -328,6 +343,7 @@
 			]
 		},
 		"sambo": {
+			"answers": ["chute_interno", "gancho_longo", "cruzado_pivo"],
 			"name": "Sambo esportivo",
 			"short": "Sambo",
 			"family": "agarrada",
@@ -346,6 +362,7 @@
 			]
 		},
 		"combat_sambo": {
+			"answers": ["overhand_frente", "direto_passo", "gancho_tras"],
 			"name": "Sambo de combate",
 			"short": "Sambo de combate",
 			"family": "agarrada",
@@ -365,6 +382,7 @@
 			]
 		},
 		"bjj": {
+			"answers": ["jab_recuo", "direto", "joelhada_curta"],
 			"name": "Jiu-jitsu brasileiro",
 			"short": "Jiu-jitsu",
 			"family": "agarrada",
@@ -384,6 +402,7 @@
 			]
 		},
 		"nogi": {
+			"answers": ["chute_obliquo", "direto_recuo", "uppercut_frente"],
 			"name": "Grappling sem kimono",
 			"short": "No-gi",
 			"family": "agarrada",
@@ -402,6 +421,7 @@
 			]
 		},
 		"luta_livre": {
+			"answers": ["chute_panturrilha", "gancho_costela", "joelhada_diagonal"],
 			"name": "Luta livre esportiva",
 			"short": "Luta livre",
 			"family": "agarrada",
@@ -420,6 +440,7 @@
 			]
 		},
 		"catch": {
+			"answers": ["jab_encontro", "uppercut_frente", "gancho_costela"],
 			"name": "Catch wrestling",
 			"short": "Catch",
 			"family": "agarrada",
@@ -439,6 +460,7 @@
 			]
 		},
 		"kurash": {
+			"answers": ["direto_passo", "gancho_pa", "soco_curto"],
 			"name": "Kurash e luta de cinturão",
 			"short": "Kurash",
 			"family": "agarrada",
@@ -457,6 +479,7 @@
 			]
 		},
 		"laamb": {
+			"answers": ["overhand_frente", "overhand", "gancho"],
 			"name": "Luta senegalesa",
 			"short": "Laamb",
 			"family": "agarrada",
@@ -475,6 +498,7 @@
 			]
 		},
 		"lethwei": {
+			"answers": ["chute_baixo", "joelhada_longa", "cotovelada_diagonal"],
 			"name": "Lethwei (boxe birmanês)",
 			"short": "Lethwei",
 			"family": "trocacao",
@@ -496,6 +520,7 @@
 			]
 		},
 		"kudo": {
+			"answers": ["chute_corpo", "chute_diagonal", "joelhada_frente"],
 			"name": "Kudo (daido juku)",
 			"short": "Kudo",
 			"family": "completa",
@@ -515,6 +540,7 @@
 			]
 		},
 		"kenpo": {
+			"answers": ["jab_ascendente", "direto_cruzado", "cruzado_pivo"],
 			"name": "Kenpo americano",
 			"short": "Kenpo",
 			"family": "trocacao",
@@ -535,6 +561,7 @@
 			]
 		},
 		"shootfighting": {
+			"answers": ["chute_baixo_frente", "joelhada_diagonal", "joelhada"],
 			"name": "Shootfighting",
 			"short": "Shoot",
 			"family": "completa",
@@ -554,6 +581,7 @@
 			]
 		},
 		"shuai_jiao": {
+			"answers": ["chute_escora", "jab_plexo", "uppercut_corpo"],
 			"name": "Shuai jiao (luta chinesa)",
 			"short": "Shuai jiao",
 			"family": "agarrada",
@@ -572,6 +600,7 @@
 			]
 		},
 		"kushti": {
+			"answers": ["jab_passo", "cruzado_corpo", "gancho"],
 			"name": "Kushti (pehlwani)",
 			"short": "Kushti",
 			"family": "agarrada",
@@ -590,6 +619,7 @@
 			]
 		},
 		"bokh": {
+			"answers": ["gancho_longo", "gancho_tras", "soco_curto"],
 			"name": "Luta mongol (bökh)",
 			"short": "Bökh",
 			"family": "agarrada",
@@ -608,6 +638,7 @@
 			]
 		},
 		"sumo": {
+			"answers": ["jab_encontro", "direto_passo", "uppercut_frente"],
 			"name": "Sumô",
 			"short": "Sumô",
 			"family": "agarrada",

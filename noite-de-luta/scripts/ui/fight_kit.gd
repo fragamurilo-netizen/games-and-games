@@ -297,6 +297,12 @@ static func result_text_hist(hst: Dictionary) -> String:
 
 
 static func cards_text(b: Bout) -> String:
+	if b.result.has("ballots"):
+		var sides: Array = b.result.ballots.map(func(v): return int(v))
+		var line := I18n.t("Vermelho %d · Azul %d") % [sides.count(0), sides.count(1)]
+		if sides.has(-1):
+			line += " · " + I18n.t("Empate %d") % sides.count(-1)
+		return line
 	var cards: Array = b.result.get("cards", [])
 	var parts: Array = []
 	for c: Array in cards:

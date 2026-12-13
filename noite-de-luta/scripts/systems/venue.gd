@@ -161,6 +161,32 @@ static func competition(w: GameWorld, ev: FightEvent, city: String) -> float:
 	return competing
 
 
+## A praça lembra quem já fez uma boa luta ali. O efeito expira em
+## dois anos e não conta lutas da noite atual nem decisões anuladas.
+static func following(w: GameWorld, f: Fighter, city: String, week: int) -> float:
+	if city == "" or f == null:
+		return 0.0
+	var draw := 0.0
+	for idx in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[idx]
+		var age := week - int(h.get("week", -999))
+		if age > 104:
+			break
+		if age <= 0 or h.get("res") != "V" or h.get("method") == "SR":
+			continue
+		var b := w.bout(int(h.get("bout", -1)))
+		if b == null or not b.has(f.id) or b.result.get("method") == "SR":
+			continue
+		var ev := w.event(b.event_id)
+		if ev == null or ev.city != city:
+			continue
+		var factor := 0.48 if h.get("method") in ["KO", "TKO", "FIN"] else 0.32
+		if b.title or b.main_event:
+			factor += 0.22
+		draw += factor * (1.0 - smoothstep(24.0, 104.0, age))
+	return minf(1.0, draw)
+
+
 ## O que mexe com a procura além do hype: [[texto, fração], ...] (para a tela).
 static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", nation: String = "") -> Array:
 	var c := city if city != "" else ev.city
@@ -173,6 +199,19 @@ static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", natio
 	var lc := locals(w, ev, nation)
 	if int(lc["n"]) > 0:
 		out.append(["%s da casa no card" % Fmt.plural(int(lc["n"]), "lutador", "lutadores"), float(lc["bonus"])])
+	var pull := 0.0
+	var best := 0.0
+	var draw_name := ""
+	for b: Bout in Card.bouts(w, ev):
+		for id: int in [b.a, b.b]:
+			var f := w.fighter(id)
+			var power := following(w, f, c, ev.week) * (0.068 if b.main_event else 0.032)
+			pull += power
+			if power > best:
+				best = power
+				draw_name = f.short_name()
+	if pull >= 0.005:
+		out.append([I18n.t("Torcida conquistada em %s · %s") % [c, draw_name], minf(0.14, pull)])
 	var overlap := competition(w, ev, c)
 	if overlap > 0.0:
 		out.append([I18n.t("Outro evento na cidade em data próxima"), -overlap])

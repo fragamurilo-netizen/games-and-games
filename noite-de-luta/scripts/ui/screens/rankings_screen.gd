@@ -94,7 +94,7 @@ func refresh() -> void:
 			bsb.content_margin_bottom = 0
 		c.add_child(band)
 	else:
-		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
+		c.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
 	if challenger == null:
 		c.add_child(DivisionDesk.title_race(w, _div))
 	var lst: Array = w.rankings.get(_div, [])
