@@ -67,7 +67,7 @@ static func rank_chip(tag: String) -> Control:
 static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "", note: String = "", note_color: Color = Color(0, 0, 0, 0)) -> PanelContainer:
 	var v := UIKit.vbox(2)
 	var top := Control.new()
-	top.custom_minimum_size = Vector2(0, 132)
+	top.custom_minimum_size = Vector2(0, 158)
 	top.clip_contents = true
 	# Fundo chapado atrás do busto, como o cinza das fotos de atleta do site (sem halo de luz).
 	var bg := ColorRect.new()
@@ -75,21 +75,28 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top.add_child(bg)
-	var bust := FightKit.cutout(w, f, 132, false, 1.3)
+	var bust := FightKit.cutout(w, f, 156, false, 1.2)
 	bust.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	bust.position = Vector2(-66, 4)
-	bust.size = Vector2(132, 132)
-	# O Portrait centraliza pelo pai: ancorado no topo e no meio da largura.
-	bust.anchor_left = 0.5
-	bust.anchor_right = 0.5
-	bust.offset_left = -66
-	bust.offset_right = 66
+	bust.position = Vector2(-78, 4)
+	bust.size = Vector2(156, 156)
+	bust.offset_left = -78
+	bust.offset_right = 78
 	bust.offset_top = 4
-	bust.offset_bottom = 136
+	bust.offset_bottom = 160
 	top.add_child(bust)
+	var flag := UIKit.flag(f.nation, 30)
+	top.add_child(flag)
+	flag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	flag.offset_left = -39
+	flag.offset_right = -9
+	flag.offset_top = 11
+	flag.offset_bottom = 31
 	var tg := tag if tag != "" else rank_tag(w, f)
 	if tg != "":
 		var chip := rank_chip(tg)
+		if chip is Label and tg.begins_with("#"):
+			(chip as Label).theme_type_variation = "Section"
+			(chip as Label).add_theme_color_override(&"font_color", UIColors.TEXT)
 		chip.position = Vector2(8, 8)
 		top.add_child(chip)
 	v.add_child(top)
@@ -107,7 +114,7 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 		body.add_child(nk)
 	else:
 		body.add_child(UIKit.gap(18))
-	var nm := _name_label(w, f.display_name(), 19)
+	var nm := _name_label(w, f.display_name(), 22)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(nm)
 	var dv := UIKit.label(Matchmaker.division_short(f.division), "Small")

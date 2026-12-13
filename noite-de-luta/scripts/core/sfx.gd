@@ -45,10 +45,10 @@ static func react(kind: String, volume_db: float = 0.0) -> void:
 		a.react(kind, volume_db)
 
 
-static func music(track: String, fade_s: float = 1.4) -> void:
+static func music(track: String, fade_s: float = 1.4, restart: bool = false) -> void:
 	var a := _a()
 	if a != null:
-		a.music(track, fade_s)
+		a.music(track, fade_s, restart)
 
 
 static func apply_volumes() -> void:

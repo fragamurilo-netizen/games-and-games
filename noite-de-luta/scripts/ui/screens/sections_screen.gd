@@ -8,6 +8,8 @@ extends BaseScreen
 ## palavra digitada tem de começar uma palavra do atleta; sem acento e sem diferença de maiúscula.
 
 const MAX_HITS := 30
+const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
+var _debounce: Timer
 ## Atletas que o jogador abriu nesta sessão, do mais recente para o mais antigo (UIManager anota).
 const RECENT_SHOWN := 5
 
@@ -79,11 +81,28 @@ func _search_box() -> Control:
 	_field.add_theme_color_override(&"font_placeholder_color", UIColors.ON_INK_MUTED)
 	_field.add_theme_color_override(&"caret_color", UIColors.ON_INK)
 	_field.add_theme_color_override(&"clear_button_color", UIColors.ON_INK)
+	_debounce = Timer.new()
+	_debounce.one_shot = true
+	_debounce.timeout.connect(_run_query)
+	_field.add_child(_debounce)
 	_field.text_changed.connect(func(t: String):
 		_query = t
 		params["q"] = t
-		_run_query())
-	_field.text_submitted.connect(func(_t: String): _field.release_focus())
+		set_meta(&"scroll_y", 0)
+		scroll_to_top()
+		if t.strip_edges().is_empty():
+			_debounce.stop()
+			_run_query()
+		else:
+			# Durante a digitação, não deixar um resultado da consulta anterior clicável.
+			_results.hide()
+			_below.hide()
+			_debounce.start(0.14))
+	_field.text_submitted.connect(func(_t: String):
+		if not _debounce.is_stopped():
+			_debounce.stop()
+			_run_query()
+		_field.release_focus())
 	h.add_child(_field)
 	p.add_child(h)
 	return p
@@ -93,6 +112,7 @@ func _search_box() -> Control:
 func _run_query() -> void:
 	if _results == null:
 		return
+	_results.show()
 	UIKit.clear(_results)
 	var q := _norm(_query).strip_edges()
 	_below.visible = q == ""
@@ -104,8 +124,10 @@ func _run_query() -> void:
 		return
 	var w := world()
 	_results.add_child(UIKit.section_header("Atletas · %d" % hits.size() if hits.size() < MAX_HITS else "Atletas · %d ou mais" % MAX_HITS))
-	for f: Fighter in hits:
-		_results.add_child(_row(w, f))
+	var page := ProgressiveRoster.new()
+	_results.add_child(page)
+	var fill := func(rows: Container, i: int): rows.add_child(_row(w, hits[i]))
+	page.start(scroll(), UIKit.vbox(UITokens.S1), hits.size(), fill, int(get_meta(&"scroll_y", 0)))
 
 
 func _row(w: GameWorld, f: Fighter) -> Control:

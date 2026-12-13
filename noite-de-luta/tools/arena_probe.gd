@@ -14,6 +14,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	for song: String in Walkout.BPM:
+		_check(ResourceLoader.exists("res://assets/audio/musica/" + song + ".ogg"), "Música ausente " + song)
+	_check(Walkout.song("metal") != Walkout.song("hip-hop"), "Identidade de entrada")
+	_check(is_equal_approx(Walkout.stride_time(Walkout.STOP_AT), Walkout.stride_time(Walkout.WALK_S)), "Deslize no fim da entrada")
 	var w := GameWorld.new()
 	w.rng.seed = 2027
 	var seen := {}
@@ -53,6 +57,10 @@ func _run() -> void:
 				walk.tick(1.0 / 30.0)
 			_check(r.walk_top == 3 and r.shirt == dressed.color, "Entrada do campeão")
 			_check(walk.cast[side].drape.pose.has("hem_nl"), "Roupa sem movimento na entrada")
+			var walker: Dictionary = walk.cast[side].walker
+			var ph := float(walker.ph0) + PI * float(walker.f) * Walkout.stride_time(Walkout.WALK_S)
+			var settle := Walkout.pose_at(ph, walker.sty, "festa", Walkout.WALK_S)
+			_check(settle.nl_k < 6.1 and settle.fl_k < 6.1 and is_zero_approx(settle.y), "Último apoio da caminhada")
 			walk.finish()
 			_check(r.outfit.is_empty() and r.trim == dressed.trim, "Troca de roupa após a entrada")
 			_fall(stage, side)

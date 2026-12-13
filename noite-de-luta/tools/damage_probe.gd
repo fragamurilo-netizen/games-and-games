@@ -29,7 +29,10 @@ func _initialize() -> void:
 	e._bleeding(1, 1.0, "cotovelada", 0.25)
 	e._beat("golpe", 0, {"hit": true, "z": "head", "k": "cotovelada"})
 	var before: Dictionary = e.beats.back()
+	e._bleeding(1, 1.0, "direto")
+	check(state["bleed"] == before["bleed"][1], "contato no nariz não reabre supercílio")
 	e._bleeding(1, 1.0, "direto", 0.2)
+	check(before["flows"][1][2] == 0.0 and state["flows"][2] > 0.0, "fluxo independente")
 	check(before["sites"][1][2] == 0.0 and state["sites"][2] == 0.2, "instantâneo independente")
 	check(before["sites"][1][0] == 0.25 and state["source"] == 2, "supercílio e nariz")
 	var flow := float(state["bleed"])
@@ -46,13 +49,33 @@ func _initialize() -> void:
 	var frame := stage._frame(0.0)
 	rig.wound = Vector2.ZERO
 	rig.sites = []
+	rig.flows = []
 	stage._restore_damage(frame)
 	check(rig.wound == FightDamage.SITES[0] and rig.sites[0] == 0.25, "replay guarda o local da marca")
+	check(rig.flows == before["flows"][1] and rig.local_flow(0) > 0 and rig.local_flow(2) == 0, "replay preserva fluxos")
 	stage.free()
+	e._absorb(1, 0.64, 0.9, "direto")
+	state.guard_load = 0.8
+	var impact := float(state.shock)
+	var eye := float(state.swell)
+	var blood := float(state.bleed)
+	var saved := state.duplicate(true)
+	var fast := e._absorb(1, 0.6, 0.88, "direto")
+	e.s[1] = saved
+	e._recover_contact(saved, 22.0)
+	check(saved.bleed < blood and saved.swell > eye, "coagulação e inchaço gradual")
+	check(saved.shock < impact and saved.guard_load < 0.8, "recuperação da guarda e do impacto")
+	check(e._absorb(1, 0.6, 0.88, "direto") < fast, "intervalo entre contatos")
+	var totals := FightHud.sum([{"sig_att": 10, "sig_land": 6, "clean": 2}, {"sig_att": 6, "sig_land": 2, "clean": 1}])
+	check(FightHud.text("accuracy", totals) == "50%" and FightHud.text("clean", totals) == "3", "precisão ponderada pelos golpes")
+	check(FightHud.text("accuracy", {}) == "—", "sem tentativas")
 	var b := Bout.new()
 	b.status = "feita"
-	b.result = {"damage": [e.damage_snapshot()], "stats": [{}, {}], "medical": [0, 4]}
+	b.result = {"damage": [e.damage_snapshot()], "stats": [totals, {"clean": 0, "glance": 4, "hurt": 2}], "medical": [0, 4]}
 	var stored := Bout.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	check(stored.result.stats[0].clean == 3 and stored.result.stats[1].glance == 4 and stored.result.stats[1].hurt == 2, "contatos no save")
+	var old := Bout._unpack_stats(Bout._pack_stats({"sig_land": 8})) as Dictionary
+	check(not old.has("clean") and old.sig_land == 8, "luta antiga não ganha zeros de contato")
 	check(stored.result["damage"][0][1][FightDamage.BROW] == 25 and stored.result["medical"][1] == 4, "carreira gravada")
 	check(not Bout.from_dict(Bout.new().to_dict()).result.has("damage"), "luta antiga sem laudo")
 	fa.id = 20

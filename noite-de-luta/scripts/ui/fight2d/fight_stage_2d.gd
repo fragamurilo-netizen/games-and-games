@@ -713,6 +713,7 @@ var _kick := 0.0
 var _kick_v := 0.0
 ## Quem a câmera segue: -1 a dupla; 0 ou 1 um lutador só (apresentação).
 var _focus := -1
+var _intro_frame := -1
 ## Pausa de impacto (segundos que faltam), clarão do golpe forte e empolgação da torcida (0 a 1).
 var _hitstop := 0.0
 var _flash := 0.0
@@ -1223,9 +1224,13 @@ func _damage_state(b: Dictionary) -> void:
 			r.bleed = minf(1.0, r.bleed + minf(0.15, power * r.cut * 0.13))
 		if b.has("sites"):
 			r.sites = b["sites"][i]
+			r.flows = b["flows"][i] if b.has("flows") else []
 			r.wound = FightDamage.SITES[int(b["source"][i])]
 		if b.has("bleed"):
 			r.bleed = float(b["bleed"][i])
+		if b.has("residual"):
+			r.residual = float(b["residual"][i])
+			r.guard_load = float(b["load"][i])
 
 
 ## Se a transmissão saltar a preparação, registra o lance uma única vez.
@@ -1711,7 +1716,7 @@ func _tick_fx(delta: float) -> void:
 			if old < land2 and float(f["t"]) >= land2:
 				if stains.size() >= 48:
 					stains.pop_front()
-				stains.append({"x": float(f["x"]), "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
+				stains.append({"x": float(f["x"]) + float(f.get("vx", 0.0)) * land2, "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -1730,18 +1735,32 @@ func _bleed_fx(delta: float) -> void:
 		_drip_t[i] = 0.0
 		var j := r.joints(0.0, 0.0, 1.0)
 		var hp: Vector2 = j["head"]
-		if ground:
-			_pool(hp.x, 0.02 + 0.03 * r.bleed)
+		# Alterna os focos em proporção ao fluxo. A gota se desprende na borda
+		# inferior do rosto e leva parte da velocidade horizontal do lutador.
+		var local := r.wound
+		var sample := 0.0
+		for stream: float in r.flows:
+			sample += stream
+		sample *= _rng.randf()
+		for site in r.flows.size():
+			sample -= float(r.flows[site])
+			if sample <= 0.0:
+				local = FightDamage.SITES[site]
+				break
+		var up := (hp - (j["neck"] as Vector2)).normalized()
+		var fw := Vector2(-up.y, up.x) * r.dir
+		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
+		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
+		if ground and int(st.get("top", -1)) != i:
+			_pool(chin.x, 0.02 + 0.03 * r.bleed)
 			var tp := int(st.get("top", -1))
 			if tp >= 0 and tp != i:
 				var top_r: Rig2D = rigs[tp]
 				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
-		elif String(st.get("pos", "")) == "solto" or String(st.get("pos", "")) == "clinch":
-			var up := (hp - (j["neck"] as Vector2)).normalized()
-			var fw := Vector2(-up.y, up.x) * r.dir
-			var chin := hp + (fw * 0.58 - up * 0.81) * Rig2D.R_HEAD * float(j["U"])
-			_fx.append({"t": 0.0, "kind": "drip", "x": chin.x, "y": -chin.y, "pw": r.bleed, "seed": _rng.randi() % 1000})
+		else:
+			var drift := clampf(float(_push_v[i]) * 0.42 + _rng.randf_range(-0.17, 0.17), -1.5, 1.5)
+			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "x": chin.x, "y": -chin.y, "pw": r.bleed, "seed": _rng.randi() % 1000})
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
 				var other: Rig2D = rigs[1 - i]
@@ -1835,7 +1854,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"])])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load])
 	return fr
 
 
@@ -1900,6 +1919,9 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.calf_dmg = float(state[17]) if state.size() > 17 else 0.0
 		r.swelling = float(state[18]) if state.size() > 18 else r.bruise
 		r.thigh_dmg = float(state[19]) if state.size() > 19 else r.leg_dmg
+		r.flows = state[20] if state.size() > 20 else []
+		r.residual = float(state[21]) if state.size() > 21 else 0.0
+		r.guard_load = float(state[22]) if state.size() > 22 else 0.0
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -2926,6 +2948,15 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var loc_was := _loc_cam
 	_loc_cam = _loc_on() and replay.is_empty()
 	snap = snap or loc_was != _loc_cam
+	# Corta diretamente de um canto ao outro. Depois do anúncio, acompanha
+	# o vermelho na saída até os dois caberem no plano aberto do centro.
+	var ip := _intro_p()
+	var entering := ip >= 0.0 and not _loc_cam and not _walk_on()
+	var subject := _intro_who(ip) if entering and ip < 0.536 else -1
+	if entering and _intro_frame != subject:
+		snap = true
+	_intro_frame = subject
+	var focus := subject if entering else _focus
 	# Entrevista: corta para o plano dela quando começa e a cada troca de quem fala.
 	var iv_was := _iv_cam
 	_iv_cam = _iv != null and _iv.active() and replay.is_empty()
@@ -2974,7 +3005,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 		x1 = float(fr[1])
 		top = float(fr[2])
 	for i in 2:
-		if _girl_cam or _loc_cam or _iv_cam or (_focus >= 0 and i != _focus):
+		if _girl_cam or _loc_cam or _iv_cam or (focus >= 0 and i != focus):
 			continue
 		var r: Rig2D = rigs[i]
 		var j := r.joints(0.0, 0.0, 1.0)
@@ -3011,9 +3042,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if AppSettings.reduce_motion:
 		z = minf(z, 1.0) if _girl_cam else 1.0
 	var cx := (x0 + x1) * 0.5
-	if _focus >= 0 and not _loc_cam:
+	if focus >= 0 and not _loc_cam:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
-		cx += (1.4 if _focus == 0 else -1.4)
+		cx += (1.4 if focus == 0 else -1.4)
 	if snap:
 		_vz_t = z
 		_vz = z
@@ -4383,7 +4414,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var p: Dictionary = poses[i]
 		p["cloth"] = sin(_time * 4.8 + float(i)) * 0.014 + sin(deg_to_rad(float(p.get("tw", 0.0)))) * 0.018
 		var m: Dictionary = r.manner
-		var tired := float(_strain[i])
+		var tired := minf(1.0, float(_strain[i]) + 0.15 * r.guard_load + 0.11 * r.residual)
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
 		var sw := float(m["sway"])
 		var t := float(_rhythm_phase[i]) + float(m["phase"])
@@ -4422,6 +4453,16 @@ func _life(s: Dictionary, poses: Array) -> void:
 		p["fl_pivot"] = 0.0
 		r.gasp = smoothstep(0.3, 0.75, tired) * (0.55 + 0.45 * breath) if not r.ko else 0.0
 		if pos == "solto" and not _between:
+			# A guarda pesa depois de uma sequência. Entre ataques, a cabeça sai
+			# da linha e a outra mão busca a têmpora antes de recuperar a base.
+			if _act.is_empty() or _act.get("type") in ["estudo", "move", "pausa"]:
+				var cover := r.residual * (0.66 + 0.34 * sin(phase + 0.4))
+				var roll := sin(t * 1.37 + float(i)) * (0.22 + cover)
+				p["tw"] = float(p.get("tw", 0.0)) + 9.0 * roll
+				p["head"] = float(p.get("head", 0.0)) + 8.0 * cover - 4.0 * roll
+				p["torso"] = float(p.get("torso", 0.0)) + 5.0 * cover
+				p[ld + "a_s"] = float(p.get(ld + "a_s", 0.0)) - 19.0 * r.guard_load + 4.0 * roll
+				p[rr + "a_e"] = float(p.get(rr + "a_e", 0.0)) + 9.0 * cover - 11.0 * r.guard_load
 			# Transfere o apoio para trás e recolhe o cotovelo sobre a costela marcada.
 			var load_back := r.leg_dmg * (0.65 + 0.35 * sin(t * 2.1))
 			p[ld + "l_k"] = float(p.get(ld + "l_k", 0.0)) + 11.0 * load_back
@@ -5931,26 +5972,39 @@ func _impact() -> void:
 			"leg":
 				_jolt(d, _resolve(rd, rd.dir, {"Ll_k": 330.0 * pk, "Ll_h": -120.0 * pk, "crouch": 1.0 * pk, "torso": 70.0 * pk}))
 			_:
-				var upk := -0.6 if String(b.get("k", "")) in ["uppercut", "uppercut_frente", "jab_ascendente", "cotovelada_ascendente"] else 1.0
-				_jolt(d, {"head": -520.0 * pk * upk, "torso": -170.0 * pk, "x": -2.4 * pk, "na_s": -150.0 * pk, "fa_s": -110.0 * pk, "tw": 160.0 * pk})
+				var strike := String(b.get("k", ""))
+				var rising := strike in ["uppercut", "uppercut_frente", "jab_ascendente", "cotovelada_ascendente"]
+				var arc := strike.begins_with("gancho") or strike.begins_with("cruzado") or strike in SPINS or strike in KICKS
+				var turn := (-1.0 if strike.ends_with("_tras") or strike in SPINS else 1.0) * (235.0 if arc else 70.0)
+				var nod := -0.28 if strike == "cotovelada_descendente" else (1.16 if rising else (0.58 if arc else 0.87))
+				_jolt(d, {"head": -480.0 * pk * nod, "torso": -155.0 * pk, "x": -2.1 * pk, "na_s": -150.0 * pk,
+					"fa_s": -110.0 * pk, "tw": turn * pk, "crouch": pk * (0.5 if arc else 0.17)})
 		if String(st["pos"]) == "solto":
 			_push_v[d] = float(_push_v[d]) + away * (0.9 + 2.6 * dmg) * (0.5 if z == "leg" else 1.0)
 			_cx = clampf(_cx + away * dmg * 0.35, -ARENA + 4.0, ARENA - 4.0)
+	elif type == "gnp":
+		# No chão o apoio limita o recuo. O tronco absorve e a cabeça roda.
+		var recoil := minf(1.0, dmg * impulse / rd.inertia)
+		_jolt(d, {"head": -105.0 * recoil if z == "head" else 18.0 * recoil,
+			"tw": (82.0 if b.get("gk") == "martelo" else -60.0) * recoil, "rib": -11.0 * recoil})
 	_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": dmg * impulse, "z": z, "v": away, "seed": _rng.randi() % 1000})
 	if (z == "head" and dmg > 0.45) or (rd.sheen > 0.55 and dmg > 0.65):
 		_fx.append({"t": 0.0, "kind": "sweat", "x": fx, "y": fy, "pw": clampf(0.4 + dmg * 0.5, 0.5, 1.4), "v": away, "seed": _rng.randi() % 1000})
-	if z == "head" and rd.bleed > 0.09:
+	var site := int(b.get("contact_site", -1))
+	var active := rd.local_flow(site) if site >= 0 else rd.bleed
+	if z == "head" and active > 0.09 and AppSettings.injuries == 0:
 		var kind := String(b.get("k", ""))
 		if type == "gnp" or (kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovelada")):
 			var attacker: Rig2D = rigs[1 - d]
-			attacker.glove_blood = minf(0.85, attacker.glove_blood + rd.bleed * 0.11)
+			attacker.glove_blood = minf(0.85, attacker.glove_blood + active * 0.11)
 		if type == "gnp" or String(st["pos"]) == "clinch":
 			var close_r: Rig2D = rigs[1 - d]
-			close_r.smear = minf(1.0, close_r.smear + rd.bleed * 0.07)
-		var flow := clampf(rd.bleed * (0.48 + dmg * 0.52), 0.09, 1.0)
+			close_r.smear = minf(1.0, close_r.smear + active * 0.07)
+		var flow := clampf(active * (0.48 + dmg * 0.52), 0.09, 1.0)
 		var up := ((j["head"] as Vector2) - (j["neck"] as Vector2)).normalized()
 		var front := Vector2(-up.y, up.x) * rd.dir
-		var wound_origin := (j["head"] as Vector2) + (front * rd.wound.x + up * rd.wound.y) * Rig2D.R_HEAD * float(j["U"])
+		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
+		var wound_origin := (j["head"] as Vector2) + (front * wound.x + up * wound.y) * Rig2D.R_HEAD * float(j["U"])
 		var spray := {"t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
 		_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
@@ -7856,8 +7910,7 @@ func _draw_fx(ox: float) -> void:
 			"drip":
 				if AppSettings.injuries != 0:
 					continue
-				# O pingo cai reto do queixo, alongado pela velocidade.
-				var q3 := p + Vector2(0, 14.0 * _U) * t * t
+				var q3 := p + Vector2(float(f.get("vx", 0.0)), 14.0 * t) * (_U * t)
 				if q3.y >= _ground - _U * 0.05:
 					continue
 				var vy := 28.0 * _U * t

@@ -10,9 +10,10 @@ const JUDGES: Array[String] = ["A. Brandão", "D. Okafor", "M. Lindqvist", "R. T
 	"B. Achterberg", "G. Monteiro", "I. Haddad", "V. Kowalczyk", "F. Arantes", "O. Lindahl"]
 
 ## Linhas da comparação: [chave, rótulo]. "sig" e "td" mostram "certos de tentados".
-const ROWS: Array = [["sig", "Golpes significativos"], ["head", "Cabeça"], ["body", "Corpo"], ["legs", "Pernas"],
+const ROWS: Array = [["sig", "Golpes significativos"], ["accuracy", "Precisão"],
+	["clean", "Acertos limpos"], ["glance", "De raspão"], ["hurt", "Abalos causados"], ["head", "Cabeça"], ["body", "Corpo"], ["legs", "Pernas"],
 	["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"], ["ctrl", "Controle"]]
-const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg"]
+const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt"]
 
 
 static func judge_names(b: Bout) -> Array:
@@ -48,6 +49,8 @@ static func sum(list: Array) -> Dictionary:
 
 
 static func value(key: String, st: Dictionary) -> float:
+	if key == "accuracy":
+		return 100.0 * float(st.get("sig_land", 0.0)) / maxf(1.0, float(st.get("sig_att", 0.0)))
 	if key == "sig":
 		return float(st.get("sig_land", 0.0))
 	return float(st.get(key, 0.0))
@@ -55,6 +58,8 @@ static func value(key: String, st: Dictionary) -> float:
 
 static func text(key: String, st: Dictionary) -> String:
 	match key:
+		"accuracy":
+			return "%d%%" % roundi(value(key, st)) if int(st.get("sig_att", 0)) > 0 else "—"
 		"sig":
 			return "%d de %d" % [int(st.get("sig_land", 0.0)), int(st.get("sig_att", 0.0))]
 		"td":
@@ -225,7 +230,10 @@ class StatPanel:
 
 	func set_stats(sa: Dictionary, sb: Dictionary) -> void:
 		for row: FightHud.StatRow in rows:
-			row.set_stats(sa, sb)
+			# As lutas antigas não registravam a qualidade de cada contato.
+			row.visible = row.key not in ["clean", "glance", "hurt"] or (sa.has(row.key) and sb.has(row.key))
+			if row.visible:
+				row.set_stats(sa, sb)
 
 
 ## Linha de números do placar, sempre à vista: golpes, quedas e controle da luta inteira.

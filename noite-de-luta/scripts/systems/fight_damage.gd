@@ -13,9 +13,9 @@ const NAMES := ["Supercílio", "Maçã do rosto", "Nariz", "Lábio"]
 static func location(kind: String, contacts: int) -> int:
 	if kind.begins_with("cotovelada") or kind == "martelo":
 		return 1 if contacts % 4 == 0 else 0
-	if kind in ["jab", "direto", "soco", "superman"]:
+	if kind.begins_with("jab") or kind.begins_with("direto") or kind in ["soco", "superman"]:
 		return 0 if contacts % 3 == 0 else 2
-	if kind.begins_with("joelhada") or kind == "uppercut":
+	if kind.begins_with("joelhada") or kind.begins_with("uppercut"):
 		return 2 if contacts % 3 == 0 else 3
 	return 1 if contacts % 2 == 0 else 0
 

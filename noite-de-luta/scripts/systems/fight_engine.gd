@@ -354,7 +354,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	for i in 2:
 		# swell: inchaço do rosto (o olho fecha); seen: quantas vezes viu cada golpe do outro (leitura).
 		s.append({"st": 1.0, "head": 0.0, "body": 0.0, "legs": 0.0, "cut": 0.0, "bleed": 0.0, "rock": 0.0, "opening": 0.0, "kd": 0, "unans": 0,
-			"calf": 0.0, "swell": 0.0, "sites": [0.0, 0.0, 0.0, 0.0], "source": 0, "peak": 0.0, "trend": [0], "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
+			"calf": 0.0, "swell": 0.0, "edema": 0.0, "shock": 0.0, "guard_load": 0.0,
+			"flows": [0.0, 0.0, 0.0, 0.0], "sites": [0.0, 0.0, 0.0, 0.0], "source": 0, "peak": 0.0, "trend": [0], "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
 	judges = FightJudges.panel(hash([r.state, fa.id, fb.id, "comissao"]))
 	# Árbitro: uns param cedo, outros deixam trabalhar.
 	ref_stop = rng.randf_range(0.75, 1.3)
@@ -381,7 +382,7 @@ func _reread() -> void:
 
 func _blank_stats() -> Dictionary:
 	return {"sig_att": 0, "sig_land": 0, "head": 0, "body": 0, "legs": 0, "kd": 0, "td_att": 0, "td": 0,
-		"sub_att": 0, "sub_lock": 0, "ctrl": 0.0, "rev": 0, "adv": 0, "dmg": 0.0}
+		"sub_att": 0, "sub_lock": 0, "ctrl": 0.0, "rev": 0, "adv": 0, "dmg": 0.0, "clean": 0, "glance": 0, "hurt": 0}
 
 
 func is_over() -> bool:
@@ -482,7 +483,6 @@ func step_round() -> bool:
 			ground_idle = 0.0
 			ground_warned = false
 		for i in 2:
-			s[i]["bleed"] = maxf(0.0, float(s[i]["bleed"]) - dt * 0.0016)
 			s[i]["rock"] = maxf(0.0, float(s[i]["rock"]) - dt * 0.011 * (0.6 + _at(i, "coracao") / 120.0))
 	if not (t < ROUND_S and not finished):
 		if not finished:
@@ -511,6 +511,10 @@ func between_rounds() -> void:
 		var severity := float(s[i]["cut"])
 		var active := float(s[i]["bleed"])
 		var stop_chance := (severity - 1.05) * (0.32 + 0.48 * active)
+		s[i]["guard_load"] = 0.0
+		s[i]["shock"] = 0.0
+		for site in 4:
+			s[i]["flows"][site] *= 0.35
 		s[i]["bleed"] = active * 0.35
 		if severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
 			if narrate:
@@ -519,7 +523,8 @@ func between_rounds() -> void:
 			_log(i, "fim", "O médico olha o corte de %s e não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
 		# Olho fechando: o cutman passa o ferro gelado, mas o médico olha se ainda enxerga.
-		var swell := float(s[i]["swell"])
+		var swell := float(s[i]["swell"]) + float(s[i]["edema"]) * 0.86
+		s[i]["edema"] = 0.0
 		s[i]["swell"] = swell * 0.82
 		if swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
 			if narrate:
@@ -584,6 +589,9 @@ func _rate(i: int) -> float:
 	var r: float = float(RATE_RITMO[int(p["ritmo"])]) * float(RATE_POSTURA[int(p["postura"])])
 	r *= (0.55 + 0.45 * float(s[i]["st"])) * (0.85 + _at(i, "velocidade") / 300.0)
 	r *= (1.0 - float(s[i]["rock"]) * 0.6) * (1.0 - 0.22 * float(s[i]["effort"]))
+	# Espera a base firmar depois de absorver uma sequência. A iniciativa
+	# pode mudar de lado mesmo sem knockdown.
+	r *= 1.0 - 0.14 * float(s[i]["shock"]) - 0.085 * float(s[i]["guard_load"])
 	# Quem é de volume solta mais golpes por lance.
 	r *= 1.0 + 0.14 * _tr(i, "volume")
 	# Faro de nocaute: o outro balançou e ele acelera (cada um no seu jeito).
@@ -638,6 +646,7 @@ func _drain(dt: float) -> void:
 	for i in 2:
 		var p: Dictionary = plans[i]
 		_recover_effort(i, dt)
+		_recover_contact(s[i], dt)
 		var base: float = float(DRAIN_RITMO[int(p["ritmo"])]) * float(DRAIN_POSTURA[int(p["postura"])])
 		if pos == "chao":
 			base = 0.9 if i == top else 1.1
@@ -1164,6 +1173,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	if zone == "head":
 		acc += clampf((float(s[d]["swell"]) - 0.8) * 0.08, 0.0, 0.07)
 	acc += _read_line(d, zone)
+	# Antebraços cansados deixam brechas em cima. A grade limita o recuo
+	# somente para quem está de costas para ela.
+	if zone == "head":
+		acc += 0.045 * float(s[d]["guard_load"])
+	if cage and pos == "solto" and space * (1.0 if d == 1 else -1.0) > 0.8:
+		acc += 0.022 if dist > 0 else -0.018
 	acc -= 0.048 * float(s[att]["effort"]) - 0.023 * float(s[d]["effort"])
 	acc = clampf(acc, 0.05, 0.9)
 	var roll := rng.randf()
@@ -1175,6 +1190,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
 			_spend(att, float(sp["cost"]) * 0.32)
+		if defense in ["block", "cover", "parry"]:
+			var load_k := 0.07 if defense == "parry" else 0.23
+			s[d]["guard_load"] = minf(1.0, float(s[d]["guard_load"]) + float(sp["pow"]) * load_k)
 		if defense in ["slip", "roll"]:
 			s[d]["slipped"] = true
 		if narrate:
@@ -1211,6 +1229,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
 	if float(s[d]["rock"]) > 0.0:
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
+	_record_quality(att, quality)
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
 	if kind == "palmada":
@@ -1247,21 +1266,78 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	return true
 
 
-## O corte persiste. O fluxo visível perde força entre ações e no intervalo.
+## Choque recente e desgaste acumulado têm tempos diferentes. O golpe limpo
+## transfere mais energia. O inchaço continua aparecendo após a troca.
+func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = false) -> float:
+	var state: Dictionary = s[d]
+	var shock := dmg * (1.0 + float(state.head) * 0.55) * (1.3 - _at(d, "queixo") * 0.006)
+	shock *= 0.93 + quality * 0.099 + float(state.shock) * 0.155
+	state.shock = minf(1.0, float(state.shock) + shock * 0.42)
+	state.head += dmg * (0.08 if ground else 0.09)
+	var swelling := dmg * (0.13 if kind in SWELLERS else 0.065) * (0.56 if ground else 1.0)
+	state.swell += swelling * 0.42
+	state.edema += swelling * 0.58
+	if shock > 0.93:
+		round_stats.back()[1 - d]["hurt"] += 1
+		s[1 - d]["total"]["hurt"] += 1
+	return shock
+
+
+func _record_quality(att: int, quality: float) -> void:
+	if quality > 0.74 or quality < 0.23:
+		var key := "clean" if quality > 0.74 else "glance"
+		round_stats.back()[att][key] += 1
+		s[att]["total"][key] += 1
+
+
+func _recover_contact(st: Dictionary, dt: float) -> void:
+	st.shock *= exp(-dt * 0.135)
+	st.guard_load *= exp(-dt * 0.063)
+	if float(st.edema) > 0.0:
+		var spread := float(st.edema) * (1.0 - exp(-dt / 26.0))
+		st.swell += spread
+		st.edema -= spread
+	if float(st.bleed) <= 0.0:
+		return
+	var total := 0.0
+	var strongest := 0.0
+	for site in 4:
+		var flow := float(st.flows[site])
+		if flow <= 0.0:
+			continue
+		var rate := 0.009 if site < 2 else 0.016
+		flow = maxf(0.0, flow * exp(-dt * rate / (1.0 + float(st.sites[site]))) - dt * 0.00045)
+		st.flows[site] = flow
+		total += flow
+		if flow > strongest:
+			st.source = site
+			strongest = flow
+	st.bleed = minf(1.0, total)
+
+
+## O corte só reabre se houver contato na região. O fluxo local diminui com
+## o tempo e o tratamento do corner sem apagar a marca na pele.
 func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void:
 	var site := FightDamage.location(kind, int(s[1 - i]["total"]["head"]))
-	var cuts: Array = s[i]["sites"]
-	if new_cut > 0.0:
-		cuts[site] += new_cut
-	# O corte recente ou reaberto é a origem do respingo. As outras marcas permanecem.
-	if float(cuts[site]) > 0.0:
-		s[i]["source"] = site
-	s[i]["cut"] = float(s[i]["cut"]) + new_cut
-	var renewed := minf(0.13, float(s[i]["cut"]) * power * 0.11)
-	s[i]["bleed"] = minf(1.0, float(s[i]["bleed"]) + new_cut * 1.6 + renewed)
-	s[i]["peak"] = maxf(s[i]["peak"], s[i]["bleed"])
-	var trend: Array = s[i]["trend"]
-	trend[-1] = maxi(trend[-1], FightDamage.index_of(s[i]["bleed"]))
+	var st: Dictionary = s[i]
+	var cuts: Array = st.sites
+	cuts[site] += new_cut
+	if float(cuts[site]) <= 0.0:
+		return
+	st.source = site
+	st.cut += new_cut
+	var renewed := minf(0.18, float(cuts[site]) * power * 0.17)
+	var total := 0.0
+	st.flows[site] = minf(1.0, float(st.flows[site]) + new_cut * 1.6 + renewed)
+	for v: float in st.flows:
+		total += v
+	if total > 1.0:
+		for j in 4:
+			st.flows[j] /= total
+	st.bleed = minf(1.0, total)
+	st.peak = maxf(st.peak, st.bleed)
+	var trend: Array = st.trend
+	trend[-1] = maxi(trend[-1], FightDamage.index_of(st.bleed))
 
 
 func damage_snapshot() -> Array:
@@ -1270,10 +1346,7 @@ func damage_snapshot() -> Array:
 
 func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float) -> bool:
 	var d := 1 - att
-	var chin := _at(d, "queixo")
-	var shock := dmg * (1.0 + float(s[d]["head"]) * 0.55) * (1.3 - chin / 100.0 * 0.6)
-	s[d]["head"] = float(s[d]["head"]) + dmg * 0.09
-	s[d]["swell"] = float(s[d]["swell"]) + dmg * (0.13 if kind in SWELLERS else 0.065)
+	var shock := _absorb(d, dmg, quality, kind)
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
 	if rng.randf() < dmg * 0.045 * cut_k:
 		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45))
@@ -1807,6 +1880,7 @@ func _gnp(tp: int) -> void:
 		dmg *= 1.2
 	if not bool(rules.get("elbows", true)):
 		dmg *= 0.9
+	_record_quality(tp, quality)
 	rs[tp]["dmg"] += dmg
 	s[tp]["total"]["dmg"] += dmg
 	s[bt]["unans"] = int(s[bt]["unans"]) + 1
@@ -1815,12 +1889,10 @@ func _gnp(tp: int) -> void:
 	if to_head:
 		rs[tp]["head"] += 1
 		s[tp]["total"]["head"] += 1
-		var chin := _at(bt, "queixo")
-		var shock := dmg * (1.0 + float(s[bt]["head"]) * 0.55) * (1.3 - chin / 100.0 * 0.6)
-		s[bt]["head"] = float(s[bt]["head"]) + dmg * 0.08
+		var shock := _absorb(bt, dmg, quality, gk, true)
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
-		if rng.randf() < dmg * 0.04 * (2.5 if rng.randf() < 0.25 else 1.0):
+		if rng.randf() < dmg * 0.04 * (2.5 if gk == "cotovelada" else (1.18 if gk == "martelo" else 0.9)):
 			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4))
 		else:
 			_bleeding(bt, dmg, gk)
@@ -2145,6 +2217,8 @@ func _score_round() -> void:
 		for i in 2:
 			var st: Dictionary = rs[i]
 			var strikes := float(st["dmg"]) + float(st["kd"]) * 4.0
+			# Efeito visível e precisão desempacam rounds de volume parecido.
+			strikes = maxf(0.0, strikes + float(st["hurt"]) * 0.7 + float(st["clean"]) * 0.04 - float(st["glance"]) * 0.06)
 			var grapple := float(st["sub_lock"]) * 3.0 + float(st["adv"]) * 0.7 + float(st["rev"]) * 0.6
 			impact[i] = strikes * float(jd["st"]) + grapple * float(jd["gr"])
 		var diff := float(impact[0]) - float(impact[1])
@@ -2229,6 +2303,9 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		"calf": [s[0]["calf"], s[1]["calf"]],
 		"source": [s[0]["source"], s[1]["source"]],
 		"sites": [s[0]["sites"].duplicate(), s[1]["sites"].duplicate()],
+		"flows": [s[0]["flows"].duplicate(), s[1]["flows"].duplicate()],
+		"residual": [s[0]["shock"], s[1]["shock"]],
+		"load": [s[0]["guard_load"], s[1]["guard_load"]],
 		"bleed": [float(s[0]["bleed"]), float(s[1]["bleed"])],
 		"body": [float(s[0]["body"]), float(s[1]["body"])], "legs": [float(s[0]["legs"]), float(s[1]["legs"])],
 		"cut": [float(s[0]["cut"]), float(s[1]["cut"])], "head": [float(s[0]["head"]), float(s[1]["head"])],
@@ -2242,6 +2319,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		b["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0
 	b["damage"] = damage_snapshot()
 	b.merge(data)
+	if type in ["golpe", "gnp"] and bool(b.get("hit", false)) and b.get("z", "head") == "head":
+		b["contact_site"] = FightDamage.location(String(b.get("k", b.get("gk", ""))), int(s[side]["total"]["head"]))
 	if type == "golpe" and _combo_i >= 0:
 		b["ci"] = _combo_i
 	if type == "golpe" and _combo_school:

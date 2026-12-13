@@ -15,7 +15,11 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
-const WALK_S := 4.3
+const WALK_S := 6.6
+const SLOW_AT := 4.85
+const STOP_AT := 5.85
+const BPM := {"entrada_rock": 136, "entrada_rua": 92, "entrada_latina": 104, "entrada_pista": 128,
+	"entrada_cordas": 112, "entrada": 120}
 ## Onde ele aparece (U do corredor), ainda dentro do túnel, e a boca do túnel.
 const X0 := -2.4
 const TUNNEL := [-5.2, -0.8]
@@ -101,6 +105,32 @@ func local_t() -> float:
 	return t - float(clampi(int(t / WALK_S), 0, 1)) * WALK_S
 
 
+static func song(genre: String) -> String:
+	match genre:
+		"rock", "rock latino", "rock russo", "metal", "punk":
+			return "entrada_rock"
+		"hip-hop", "rap", "rap russo", "rap nacional", "trap", "trap latino", "funk":
+			return "entrada_rua"
+		"cumbia", "reggaeton", "dancehall", "afrobeat", "samba-rock", "pagode":
+			return "entrada_latina"
+		"sertanejo", "country", "forró", "corrido":
+			return "entrada_cordas"
+		"eletrônica":
+			return "entrada_pista"
+	return "entrada"
+
+
+## Integral da velocidade. Quadril, pés, câmera e equipe freiam juntos na escada.
+static func stride_time(lt: float) -> float:
+	var brake := clampf(lt - SLOW_AT, 0.0, STOP_AT - SLOW_AT)
+	return minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
+
+
+func _pulse() -> float:
+	var c: Dictionary = cast[who()]
+	return pow(0.5 + 0.5 * cos(TAU * local_t() * float(BPM[c["track"]]) / 60.0), 4.0)
+
+
 func tick(dt: float) -> void:
 	t += dt
 	var seg := clampi(int(t / WALK_S), 0, 1)
@@ -110,14 +140,14 @@ func tick(dt: float) -> void:
 	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
 	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
 	var g: Dictionary = c["walker"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
 	var drape: Rig2D = c["drape"]
 	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt)
 	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
 		if st._audible():
-			Sfx.music(String(c["track"]), 0.5)
+			Sfx.music(String(c["track"]), 0.24, true)
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
@@ -148,8 +178,7 @@ func _cast_of(i: int) -> Dictionary:
 	if chosen > 0:
 		top = chosen
 	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
-	# Música: as calmas tocam a trilha da noite; o resto, a de entrada.
-	c["track"] = "noite" if String(night["genre"]) in ["instrumental", "gospel", "tambores", "canto de guerra", "música do Cáucaso"] else "entrada"
+	c["track"] = song(String(night["genre"]))
 	c["line"] = _line(f, night, r)
 	c["crowd"] = _crowd_kind(f)
 	# Passadas: a dele, a do técnico e a de um da equipe atrás, e a do segurança na frente.
@@ -184,10 +213,17 @@ func _cast_of(i: int) -> Dictionary:
 	guard.belly = 0.22
 	crew.append(_crew(guard, 3.5, 0.9, 0.36, v, r, "equipe"))
 	c["crew"] = crew
+	# Com a frequência definitiva da equipe, sincroniza o último apoio.
+	for g: Dictionary in crew + [walker]:
+		var end_phase := PI * float(g["f"]) * stride_time(WALK_S)
+		var support := PI * 0.5 - 0.55
+		var steps := roundf((end_phase + float(g["ph0"]) - support) / PI)
+		g["ph0"] = PI * steps + support - end_phase
+		g["x0"] = _gx(g, float(g["ph0"]))
 	# Bandeira: na mão dele (entrada "bandeira") ou num mastro com o da equipe.
 	c["pole"] = ent != "bandeira" and r.randf() < 0.55
 	c["v"] = v
-	c["end"] = X0 + v * WALK_S + 0.5
+	c["end"] = X0 + v * stride_time(WALK_S) + 0.85
 	return c
 
 
@@ -199,7 +235,6 @@ func _gait(rig: Rig2D, sty: Dictionary, f: float, ph0: float, k: float, off: flo
 	var S := _ankle(rig, PI * 0.5, sty, "nl") - _ankle(rig, PI * 1.5, sty, "nl")
 	g["S"] = S
 	g["v"] = S * f * k
-	g["x0"] = _gx(g, ph0)
 	return g
 
 
@@ -253,6 +288,8 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		"na_s": 4.0 - arm * s, "fa_s": 4.0 + arm * s, "na_e": el + 10.0 * maxf(0.0, -s), "fa_e": el + 10.0 * maxf(0.0, s)}, true)
 	# O corpo sobe e desce um pouco a cada passo (a perna de apoio passa reta embaixo dele).
 	p["head"] = float(p["head"]) + 2.0 * sin(ph * 2.0)
+	p["tw"] = 32.0 + 6.0 * s
+	p["rib"] = sin(3.6 * lt) * 0.62
 	match ent:
 		"oracao":
 			# Mãos juntas na frente do peito.
@@ -274,13 +311,33 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 			var fk := smoothstep(0.0, 0.25, ft) * (1.0 - smoothstep(0.85, 1.1, ft))
 			p["na_s"] = lerpf(float(p["na_s"]), 158.0, fk)
 			p["na_e"] = lerpf(float(p["na_e"]), 24.0, fk)
-			p["y"] = 0.12 * absf(sin(ph))
+			p["y"] = 0.12 * absf(sin(ph)) * (1.0 - smoothstep(SLOW_AT, STOP_AT, lt))
 			p["head"] = float(p["head"]) - 6.0 * fk
 		"intimidador":
 			p["spine"] = -6.0
 		"capuz":
 			p["na_e"] = 34.0 + 8.0 * maxf(0.0, -s)
 			p["fa_e"] = 34.0 + 8.0 * maxf(0.0, s)
+	if ent == "equipe":
+		return p
+	# Reconhece a arquibancada, depois firma o olhar na escada e faz o ritual do canto.
+	var salute := smoothstep(1.05, 1.62, lt) * (1.0 - smoothstep(2.06, 2.69, lt))
+	var ready := smoothstep(SLOW_AT, STOP_AT, lt)
+	var nod := sin(PI * smoothstep(STOP_AT - 0.2, WALK_S - 0.12, lt))
+	p["tw"] = lerpf(float(p["tw"]), 13.0, salute * 0.72 + ready)
+	p["head"] = lerpf(float(p["head"]) - 6.0 * salute, -5.0, ready) + nod * (17.0 if ent == "oracao" else 7.0)
+	if ent in ["festa", "bandeira"]:
+		p["na_s"] = lerpf(float(p["na_s"]), 145.0, ready)
+		p["fa_s"] = lerpf(float(p["fa_s"]), 123.0, salute + ready)
+		p["fa_e"] = lerpf(float(p["fa_e"]), 40.0 + nod * 25.0, salute + ready)
+	elif ent != "oracao":
+		# Toca o peito e sobe a guarda. O segundo braço vem um pouco depois.
+		var chest := salute if ent != "agitado" else 0.0
+		p["na_s"] = lerpf(float(p["na_s"]), 42.0 + 14.0 * nod, chest + ready)
+		p["na_e"] = lerpf(float(p["na_e"]), 117.0, chest + ready)
+		p["fa_s"] = lerpf(float(p["fa_s"]), 44.0, ready * ready)
+		p["fa_e"] = lerpf(float(p["fa_e"]), 114.0, ready * ready)
+		p["torso"] = float(p["torso"]) + 5.0 * nod
 	return p
 
 
@@ -337,7 +394,8 @@ func _frame(w: float, h: float) -> void:
 	_Uw = minf(h / 12.4, w / 12.6)
 	_gy = h * 0.92
 	var c: Dictionary = cast[who()]
-	_cam = X0 + float(c["v"]) * local_t()
+	_cam = X0 + float(c["v"]) * stride_time(local_t())
+	_cam += 0.72 * (1.0 - smoothstep(0.0, 1.5, local_t())) + 0.95 * smoothstep(SLOW_AT, WALK_S, local_t())
 
 
 func _sx(x: float, par: float = 1.0) -> float:
@@ -464,7 +522,15 @@ func paint_actors(ci: CanvasItem) -> void:
 	# Facho de luz em cima dele e a poça de luz no chão.
 	var walker: Dictionary = c["walker"]
 	var wx := _place(walker, lt)
-	var lc := Color(1.0, 0.95, 0.84)
+	var pulse := _pulse()
+	var lc := Color(1.0, 0.95, 0.84).lerp(st._org, 0.17 * pulse)
+	# Segundo refletor do lado da escada, alinhado ao compasso da entrada.
+	var top := Vector2(w * 0.9, 0.0)
+	var foot := Vector2(wx + _Uw * sin(lt * 1.9), _gy)
+	var width := Vector2.RIGHT * _Uw
+	var edge := Color(st._org.lightened(0.35), 0.08 + 0.06 * pulse)
+	_quad(ci, PackedVector2Array([top - width * 0.2, top + width * 0.2, foot + width * 2.4, foot - width * 2.4]),
+		PackedColorArray([edge, edge, Color(edge, 0.0), Color(edge, 0.0)]))
 	_quad(ci, PackedVector2Array([Vector2(wx - _Uw * 0.5, -2.0), Vector2(wx + _Uw * 0.5, -2.0), Vector2(wx + _Uw * 2.8, _gy), Vector2(wx - _Uw * 2.8, _gy)]),
 		PackedColorArray([Color(lc, 0.12), Color(lc, 0.12), Color(lc, 0.02), Color(lc, 0.02)]))
 	for k in 3:
@@ -488,7 +554,7 @@ func paint_actors(ci: CanvasItem) -> void:
 
 ## Onde (x na tela) fica quem anda, agora.
 func _place(g: Dictionary, lt: float) -> float:
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
 	var x := X0 + float(g["off"]) + float(g["k"]) * (_gx(g, ph) - float(g["x0"]))
 	return _sx(x)
 
@@ -497,7 +563,7 @@ func _place(g: Dictionary, lt: float) -> float:
 ## boneco e devolve tudo depois (o palco continua animando a pose de verdade embaixo).
 func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, main: bool = false) -> Dictionary:
 	var rig: Rig2D = g["rig"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
 	var sx := _place(g, lt)
 	if sx < -_Uw * 4.0 or sx > _w + _Uw * 4.0:
 		return {}
@@ -511,7 +577,7 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 	rig.dir = 1.0
 	rig.plant = false
 	rig.view = Transform2D.IDENTITY
-	rig.rim_light = Color(1.0, 0.94, 0.82, 0.45 if main else 0.25)
+	rig.rim_light = Color(1.0, 0.94, 0.82, 0.48 + 0.22 * _pulse() if main else 0.25)
 	rig.belt = 0.0
 	var u := _Uw * float(g["k"])
 	var gy := _gy - _Uw * float(g["lift"])

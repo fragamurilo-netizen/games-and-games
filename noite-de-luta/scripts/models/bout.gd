@@ -55,7 +55,7 @@ func has(fid: int) -> bool:
 
 
 ## Ordem dos números de cada lutador no save (uma lista curta no lugar de um dicionário).
-const STAT_KEYS := ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg"]
+const STAT_KEYS := ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt"]
 
 
 static func _pack_stats(v: Variant) -> Variant:
@@ -64,6 +64,10 @@ static func _pack_stats(v: Variant) -> Variant:
 	var st: Dictionary = v
 	var out: Array = []
 	for k: String in STAT_KEYS:
+		# A partir da 1.88. Os resultados anteriores permanecem com 13 campos
+		# mesmo ao salvar de novo, para distinguir ausência de medição de zero.
+		if k == "clean" and not st.has(k):
+			break
 		var x := float(st.get(k, 0))
 		if k == "ctrl" or k == "dmg":
 			out.append(snappedf(x, 0.1))

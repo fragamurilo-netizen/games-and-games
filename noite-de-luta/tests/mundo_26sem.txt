@@ -1,1 +1,1 @@
-f4294cf4b614f56c semanas=26 lutas=622
+c95b7c7ab6413def semanas=26 lutas=617

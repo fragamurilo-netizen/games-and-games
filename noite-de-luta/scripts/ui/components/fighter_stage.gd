@@ -34,6 +34,8 @@ var _tall := 0.0
 var _solo_center := 0.0
 var _solo_width := 0.0
 var _in := 1.0
+var _elapsed := 0.0
+var _credit := 0.0
 
 
 static func of(w: GameWorld, fighters: Array) -> FighterStage:
@@ -77,7 +79,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_step_dt = minf(delta, 0.1)
+	# O cartaz não precisa disputar cada quadro com a rolagem. A apresentação
+	# inicial continua na frequência da tela, e o palco de luta tem relógio próprio.
+	if not get_viewport_rect().intersects(get_global_rect()):
+		return
+	_elapsed += delta
+	const PERIOD := 1.0 / 30.0
+	if _in >= 1.0 and _elapsed + _credit < PERIOD - 0.0001:
+		return
+	_credit = clampf(_elapsed + _credit - PERIOD, 0.0, PERIOD) if _in >= 1.0 and delta < PERIOD else 0.0
+	_step_dt = minf(_elapsed, 0.1)
+	_elapsed = 0.0
 	_t += _step_dt
 	_in = minf(1.0, _in + delta / 0.55)
 	queue_redraw()
@@ -229,9 +241,20 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	p["fa_s"] = float(p["fa_s"]) + 1.6 * breath - sway * lead
 	# Sondagem curta e retorno. Punho, tronco e quadril não invertem
 	# no mesmo instante. A outra mão continua junto ao queixo.
+	var cycle := posmod(floori(t / 4.3), 3)
 	var phase := fposmod(t, 4.3)
 	var probe := smoothstep(0.4, 0.72, phase) * (1.0 - smoothstep(0.79, 1.27, phase))
 	var dip := smoothstep(2.2, 2.48, phase) * (1.0 - smoothstep(2.5, 2.98, phase))
+	if cycle == 1:
+		# Dupla finta curta seguida de um recuo discreto.
+		probe = 0.62 * probe + 0.83 * smoothstep(1.08, 1.29, phase) * (1.0 - smoothstep(1.33, 1.74, phase))
+		dip *= 0.42
+	elif cycle == 2 and not tired:
+		# Protege a têmpora enquanto rola o ombro da frente.
+		probe *= 0.18
+		p[r.rear() + "a_s"] += 10.0 * dip
+		p[r.rear() + "a_e"] += 7.0 * dip
+		p.tw += 11.0 * dip
 	var change := 0.6 + 0.4 * float(r.manner.get("level_change", 0.0))
 	var front := r.lead() + "a"
 	var back := r.rear() + "a"

@@ -117,6 +117,9 @@ var bruise := 0.0
 var bleed := 0.0
 var wound := Vector2(0.58, 0.36)
 var sites: Array = []
+var flows: Array = []
+var residual := 0.0
+var guard_load := 0.0
 var calf_dmg := 0.0
 var thigh_dmg := 0.0
 var swelling := 0.0
@@ -2213,6 +2216,16 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_soft(PackedVector2Array([_at(1.42, 0.5), _at(1.75, 0.12), _at(2.3, 0.02)]), Color(mc, mc.a * 0.6), Uh * 0.13, _at(1.9, -1.0))
 		if bare_up:
 			_glow(_at(0.18, 0.35), ua * 0.2, ux * 0.17, hl)
+			if near and sheen > 0.15:
+				# O reflexo cruza o deltoide ao levantar a guarda. O suor fica
+				# preso à pele na coordenada do músculo, sem ruído a cada quadro.
+				var tilt := clampf(ux.y / Uh, -1.0, 1.0)
+				var gloss := sheen * (0.38 + 0.54 * absf(tilt))
+				var spark := Color(1.0, 0.96, 0.86, gloss * 0.53)
+				_glow(_at(0.19, 0.26 - 0.43 * tilt), ua * 0.128, ux * 0.062, spark, 8)
+				_glow(_at(0.7, 0.29 - 0.26 * tilt), ua * 0.18, ux * 0.035, Color(spark, gloss * 0.34), 8)
+				_dot(_at(0.29, 0.17), maxf(0.36, Uh * 0.014), spark)
+				_dot(_at(0.42, 0.42), maxf(0.31, Uh * 0.009), Color(spark, gloss * 0.38))
 			_glow(_at(0.8, 0.42), ua * 0.26, ux * 0.11, Color(hl, hl.a * 0.85))
 		_glow(_at(1.68, 0.4), fa * 0.26, fn * Uh * 0.09, Color(hl, hl.a * 0.8))
 		if bare_up:
@@ -4414,7 +4427,18 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	# A sombra embaixo da maçã é difusa: um traço ali lia como cicatriz (e, nelas, como barba).
 	_glow(c + X * 0.48 - Y * 0.3, X * 0.25, Y * 0.11, Color(dk, 0.1 if fem else 0.18), 8)
 	if sheen > 0.05 and not long_hair:
-		_ov(c + X * 0.62 + Y * 0.5, X * 0.14, Y * 0.07, 8, Color(1, 1, 1, 0.3 * sheen))
+		var light := sheen * clampf(0.68 - up.y * 0.33, 0.35, 1.0)
+		_glow(c + X * 0.62 + Y * 0.5, X * 0.21, Y * 0.13, Color(1.0, 0.93, 0.81, 0.42 * light), 10)
+		_dot(c + X * 0.54 + Y * 0.55, maxf(0.27, r * 0.026), Color(1.0, 0.96, 0.91, 0.52 * light))
+		_glow(c + X * 0.6 - Y * 0.14, X * 0.18, Y * 0.045, Color(1.0, 0.88, 0.73, 0.29 * light), 8)
+	# Cada luva que fecha a guarda intercepta parte do refletor no rosto.
+	if outfit == "" and not _clothed():
+		for hand_key: String in ["na_wr", "fa_wr"]:
+			var delta := (j[hand_key] as Vector2) - c
+			var cover := 1.0 - smoothstep(0.65, 2.35, delta.length() / r)
+			if cover > 0.02:
+				var center := c + delta.limit_length(0.67 * r) * 0.55 + Vector2.DOWN * r * 0.11
+				_glow(center, X * 0.6, Y * 0.53, Color(0.11, 0.06, 0.08, cover * 0.32), 10)
 	# Olho inchado, nariz sangrando e corte.
 	if bruise > 0.12 and _damage_alpha > 0.0:
 		# A pele apanhando: maçã e testa avermelham primeiro (o sangue sobe para a pele batida).
@@ -4452,35 +4476,51 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 			for i in sites.size():
 				if float(sites[i]) > 0.0:
 					var site: Vector2 = FightDamage.SITES[i]
-					_cut_mark(T, site, sites[i], bleed if site == wound else 0.0)
+					_cut_mark(T, site, sites[i], local_flow(i))
 
 
-## A crosta fica no ponto da lesão. Só o foco ativo escorre. A gravidade é projetada
+## O quadro de replay compartilha os fluxos originais. A redução entre lances
+## é só de apresentação e não modifica o instantâneo recebido do motor.
+func local_flow(site: int) -> float:
+	if flows.is_empty():
+		return bleed if sites.is_empty() or wound == FightDamage.SITES[site] else 0.0
+	var total := float(flows[0]) + float(flows[1]) + float(flows[2]) + float(flows[3])
+	return float(flows[site]) * minf(1.0, bleed / maxf(0.001, total))
+
+
+## A crosta fica no ponto da lesão. Cada foco escorre de forma independente. A gravidade é projetada
 ## na pele, com limite no contorno do rosto mesmo quando a cabeça gira no chão.
 func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float) -> void:
 	var start := t * local
 	var r := t.x.length()
 	var scale := minf(severity * 1.6, 1.0)
 	var dry := Color(0.30, 0.055, 0.08, (0.64 + scale * 0.34) * _damage_alpha)
+	# Halo irregular de contusão em volta da lesão, inclusive com sangue reduzido.
+	var spread := (0.14 + 0.19 * scale) * _damage_alpha
+	_glow(start - t.x * 0.068 - t.y * 0.06, t.x * (0.19 + 0.17 * scale), t.y * 0.19, Color(0.29, 0.095, 0.17, spread), 10)
+	_glow(start + t.y * 0.058, t.x * 0.155, t.y * 0.042, Color(0.94, 0.53, 0.38, spread * 0.7), 8)
 	_glow(start, t.x * (0.15 + 0.09 * scale), t.y * 0.14, Color(0.56, 0.06, 0.12, dry.a * 0.6), 10)
 	var edge := (t.x + t.y * (0.17 if local.y > 0 else -0.36)) * (0.05 + 0.1 * scale)
 	_pl(PackedVector2Array([start - edge, start + t.y * 0.018, start + edge * 0.65]), dry, maxf(0.72, r * 0.062))
 	if AppSettings.injuries != 0 or flow < 0.012:
 		return
-	var wet := Color(0.58, 0.023, 0.036, minf(0.98, 0.51 + flow))
+	var fresh := smoothstep(0.02, 0.47, flow)
+	var wet := Color(0.36 + 0.27 * fresh, 0.023, 0.043, minf(0.98, 0.47 + flow))
 	var gravity := Vector2(t.x.y, t.y.y).normalized()
 	var p := local
 	var prev := start
 	for j in 7:
 		# A trilha acompanha a maçã e a mandíbula e afina à medida que desce.
 		p += gravity * (0.024 + flow * 0.21)
-		p.x -= (0.014 if j % 3 != 1 else -0.006)
+		p.x -= 0.014 + 0.018 * sin(local.x * 24.0 + float(j) * 1.5)
 		if p.y < -0.85 or p.y > 0.86 or p.length_squared() > 1.06:
 			break
 		var next := t * p
 		var width := maxf(0.68, r * (0.058 + 0.024 * scale - j * 0.005))
 		_ln(prev, next, dry, width * 1.6)
 		_ln(prev, next, wet, width)
+		if fresh > 0.4 and j % 3 == 1:
+			_dot(next - t.x * 0.012, maxf(0.24, width * 0.22), Color(1.0, 0.56, 0.47, fresh * 0.6))
 		prev = next
 	_dot(prev, maxf(0.56, r * 0.055), wet)
 	_dot(prev + t.y * 0.025, maxf(0.26, r * 0.019), Color(1.0, 0.75, 0.61, wet.a * 0.73))

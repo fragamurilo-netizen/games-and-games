@@ -4,6 +4,8 @@ extends SceneTree
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
 ## --frames=DIR salva a sequência a 60/--every FPS, sem montar a tira. Caso "impacto" cobre pé, clinch e chão.
+## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
 ## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
@@ -472,10 +474,25 @@ func _initialize() -> void:
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)
 	st.heated = hot
-	root.add_child(st)
+	var movie := "--filme" in OS.get_cmdline_user_args()
+	if movie:
+		bg.add_child(st)
+		frames = "filme"
+	else:
+		root.add_child(st)
 	await process_frame
 	st.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()
+	if which == "arena" and "--marcas" in OS.get_cmdline_user_args():
+		beats.insert(3, _b("golpe", 0, "solto", {"k":"cotovelada", "z":"head", "hit":true, "quality":0.89,
+			"dmg":0.79, "contact_site":0, "source":[0, 0], "head":[0.0, 0.92], "cut":[0.0, 0.28],
+			"sites":[[0, 0, 0, 0], [0.28, 0, 0, 0]], "flows":[[0, 0, 0, 0], [0.49, 0, 0, 0]],
+			"residual":[0, 0.44], "load":[0.13, 0.4], "swell":[0.0, 0.57], "bleed":[0.0, 0.49]}))
+	if "--entrada" in OS.get_cmdline_user_args():
+		st.walkout = true
+		beats.push_front(_b("round", -1, "solto", {"n":1, "t":0.0}))
+		for f: Fighter in [fb, fa]:
+			print("Trilha de entrada ", Walkout.song(String(Signature.night(f)["genre"])))
 	if only != "":
 		var keep: Array = []
 		for x: Dictionary in beats:
@@ -495,9 +512,12 @@ func _initialize() -> void:
 	if not at.is_empty():
 		max_n = at.size()
 	var saved := 0
+	var opening := 0
 	while (shots.size() if frames == "" else saved) < max_n:
 		if which in ["impacto", "arena"]:
-			st.set_clock(1, Fmt.clock(300.0 - frame / 10.0))
+			if bool(st._act.get("intro", false)):
+				opening = frame
+			st.set_clock(1, Fmt.clock(300.0 - (frame - opening) / 60.0))
 		if st.idle() and not beats.is_empty() and (beats[0] as Dictionary).has("wait"):
 			beats[0]["wait"] = float(beats[0]["wait"]) - 1.0 / 60.0
 			if float(beats[0]["wait"]) <= 0.0:
@@ -519,7 +539,11 @@ func _initialize() -> void:
 		for pk: float in peaks:
 			if p0 >= 0.0 and p0 < pk and p1 >= pk:
 				hit_peak = true
-		if frames != "":
+		if movie:
+			if frame % 2 == 1:
+				await process_frame
+				saved += 1
+		elif frames != "":
 			if frame >= from and frame % maxi(1, every) == 0:
 				await process_frame
 				await process_frame
