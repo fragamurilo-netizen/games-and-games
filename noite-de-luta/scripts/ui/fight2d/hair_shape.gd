@@ -25,6 +25,16 @@ const BD_SHORT := 4
 const BD_MEDIUM := 5
 const BD_LONG := 6
 
+# Cada traço tem coordenadas locais na têmpora e acompanha a escala do
+# crânio. O perfil e a fotografia usam os mesmos pontos de referência.
+const RAZOR := {
+	"raio": [[Vector2(0.0,0.18), Vector2(0.55,0.54), Vector2(0.42,0.16), Vector2(1.0,0.84)]],
+	"cruz": [[Vector2(0.1,0.0), Vector2(0.9,0.9)], [Vector2(0.0,0.8), Vector2(0.87,0.0)]],
+	"par": [[Vector2(0.0,0.04), Vector2(0.79,0.29)], [Vector2(0.05,0.4), Vector2(1.0,0.76)]],
+	"arcos": [[Vector2(0.0,0.5), Vector2(0.17,0.26), Vector2(0.4,0.15), Vector2(0.71,0.21), Vector2(1.0,0.51)],
+		[Vector2(0.08,0.81), Vector2(0.26,0.61), Vector2(0.45,0.53), Vector2(0.69,0.58), Vector2(0.95,0.81)]],
+}
+
 static var _cache := {}
 static var _bcache := {}
 
@@ -200,7 +210,36 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 		and (tx == "dots" or _has(n, ["raspado", "máquina", "buzz"])) and float(s["top"]) <= 0.06
 	s["lu"] = int(p.get("lu", 0)) == 1 or _has(n, ["contorno", "navalhad"])
 	var fr := String(p.get("fr", ""))
-	s["part"] = 2 if fr == "shaved_part" or n.contains("risco") else (1 if fr == "part" or n.contains("repartido") else 0)
+	s["part"] = 2 if fr == "shaved_part" or n.contains("risco") or p.has("arc") else (1 if fr == "part" or n.contains("repartido") else 0)
+	s["slashes"] = int(p.get("slashes", 0))
+	s["razor"] = String(p.get("razor", ""))
+	s["streak"] = float(p.get("streak", 0.0))
+	s["twine"] = int(p.get("twine", 0))
+	s["rows"] = int(p.get("bn", 0))
+	if style >= FaceGen.SHAPED_HAIR:
+		s.strands = fr == "braid_locks"
+		s.curly = tx in ["coil", "curl", "locs"]
+		s.bun = BUN_NONE
+		s.back = 0.0
+		if tx == "braid_zig":
+			s.rows = 4
+		match String(p.get("bk", "")):
+			"bun_low":
+				s.bun = BUN_LOW
+			"dread_bun", "puff":
+				s.bun = BUN_TOP
+			"pony":
+				s.bun = BUN_TAIL
+			"mullet":
+				s.back = 0.67
+			"long", "curly_long":
+				s.back = 1.3
+			"long_short":
+				s.back = 0.64
+		if int(s.rows) > 0:
+			s.strands = false
+			if int(s.bun) == BUN_NONE:
+				s.back = 1.0 if int(s.rows) == 2 else 0.0
 	s["flat"] = _has(n, ["flat top", "high top"])
 	s["dz"] = int(p.get("dz", 0))
 	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
@@ -253,6 +292,8 @@ static func beard(i: int) -> int:
 	var n := ""
 	if i >= 0 and i < FaceGen.BEARDS.size():
 		n = FaceGen.BEARDS[i].to_lower()
+	if i >= FaceGen.SHAPED_BEARD and i < FaceGen.BEARD_PARTS.size():
+		return int(FaceGen.BEARD_PARTS[i].kind)
 	var k := BD_SHORT
 	if i <= 0 or n == "" or n.contains("sem barba"):
 		k = BD_NONE

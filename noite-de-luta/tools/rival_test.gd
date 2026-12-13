@@ -99,12 +99,18 @@ func _initialize() -> void:
 	_ok(only_hers, "nas noites dela só luta quem tem contrato com ela")
 	_ok(org_clean, "quem foi não luta na liga do jogador")
 	print("  rival: prestígio %.1f, caixa %s, elenco %d, mercado %.3f" % [Rival.pres(w), Fmt.money(float(w.rival["cash"])), Rival.roster(w).size(), Rival.market_k(w)])
-	# Fecha sem dinheiro: todo mundo volta.
+	# Um campeão pode se aposentar durante essas 26 semanas. Conferir o
+	# elenco da data de fechamento e os dois primeiros contratados.
+	var active := Rival.roster(w)
+	_ok(not active.is_empty() and active.all(func(f: Fighter) -> bool: return f.is_pro() and w.rank_of(f) < 0), "profissionais da rival seguem fora do ranking")
 	w.rival["cash"] = -1.0
 	Rival.week(w)
 	_ok(not Rival.alive(w) and Rival.roster(w).is_empty() and is_equal_approx(Rival.market_k(w), 1.0), "sem dinheiro, fecha e todos voltam")
 	Rankings.rebuild(w)
-	_ok(w.rank_of(w.fighter(champ.id)) >= 0, "quem voltou entra no ranking de novo")
+	_ok(active.all(func(f: Fighter) -> bool: return not Rival.signed(f) and w.rank_of(f) > 0), "todos os profissionais liberados voltam ao ranking")
+	for star: Fighter in [champ, f3]:
+		var rank := w.rank_of(star)
+		_ok(not Rival.signed(star) and (rank < 0 if star.retired else rank >= 0), "ranking respeita a carreira de %s após o fechamento" % star.display_name())
 	# Dois anos depois, outra.
 	Rival.year_end(w, w.year())
 	_ok(not Rival.alive(w), "logo depois de fechar não nasce outra")

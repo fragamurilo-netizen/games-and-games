@@ -1,0 +1,7811 @@
+{
+	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, na ordem do ranking do UFC (base: setembro a dezembro de 2026). Cartéis e anos de nascimento aproximados: edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). mes é o mês de nascimento, alterna indica troca de base e atributos aceita as chaves do jogo com notas de 1 a 100. ufcstats é o ID da amostra de lutas. Remova esse campo se trocar a pessoa. Rostos continuam gerados pelo jogo. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json.",
+	"versao": 1,
+	"academias": {
+		"MMA Factory": {
+			"pais": "FRA",
+			"cidade": "Paris"
+		},
+		"Team Kaobon": {
+			"pais": "ENG",
+			"cidade": "Liverpool"
+		},
+		"Next Generation MMA": {
+			"pais": "ENG",
+			"cidade": "Liverpool"
+		},
+		"Elevation Fight Team": {
+			"pais": "USA",
+			"cidade": "Denver"
+		},
+		"City Kickboxing": {
+			"pais": "NZL",
+			"cidade": "Auckland"
+		},
+		"Jetsaam Gym": {
+			"pais": "CZE",
+			"cidade": "Brno"
+		},
+		"Teixeira MMA & Fitness": {
+			"pais": "USA",
+			"cidade": "Danbury"
+		},
+		"Syndicate MMA": {
+			"pais": "USA",
+			"cidade": "Las Vegas"
+		},
+		"Xtreme Couture": {
+			"pais": "USA",
+			"cidade": "Las Vegas"
+		},
+		"CIT Performance Institute": {
+			"pais": "RSA",
+			"cidade": "Pretoria"
+		},
+		"Kill Cliff FC": {
+			"pais": "USA",
+			"cidade": "Deerfield Beach"
+		},
+		"Fighting Nerds": {
+			"pais": "BRA",
+			"cidade": "São Paulo"
+		},
+		"Eagles MMA": {
+			"pais": "RUS",
+			"cidade": "Makhachkala"
+		},
+		"Climent Club": {
+			"pais": "ESP",
+			"cidade": "Alicante"
+		},
+		"Chute Boxe Diego Lima": {
+			"pais": "BRA",
+			"cidade": "São Paulo"
+		},
+		"American Top Team": {
+			"pais": "USA",
+			"cidade": "Coconut Creek"
+		},
+		"Kings MMA": {
+			"pais": "USA",
+			"cidade": "Huntington Beach"
+		},
+		"Freestyle Fighting Gym": {
+			"pais": "AUS",
+			"cidade": "Windang"
+		},
+		"Scrappy MMA": {
+			"pais": "AUS",
+			"cidade": "Perth"
+		},
+		"Serra-Longo Fight Team": {
+			"pais": "USA",
+			"cidade": "Long Island"
+		},
+		"MMA Lab": {
+			"pais": "USA",
+			"cidade": "Glendale"
+		},
+		"Team Alpha Male": {
+			"pais": "USA",
+			"cidade": "Sacramento"
+		},
+		"Tristar Gym": {
+			"pais": "CAN",
+			"cidade": "Montréal"
+		},
+		"Factory X": {
+			"pais": "USA",
+			"cidade": "Englewood"
+		},
+		"Entram Gym": {
+			"pais": "MEX",
+			"cidade": "Tijuana"
+		},
+		"Lobo Gym": {
+			"pais": "MEX",
+			"cidade": "Guadalajara"
+		}
+	},
+	"organizacoes": {
+		"continentais": {
+			"UEFA": {
+				"nome": "Cage Warriors",
+				"sigla": "CW"
+			},
+			"CONMEBOL": {
+				"nome": "Jungle Fight",
+				"sigla": "JUNGLE"
+			},
+			"CONCACAF": {
+				"nome": "LFA",
+				"sigla": "LFA"
+			},
+			"CAF": {
+				"nome": "EFC",
+				"sigla": "EFC"
+			},
+			"AFC": {
+				"nome": "Brave CF",
+				"sigla": "BRAVE"
+			},
+			"OFC": {
+				"nome": "Eternal MMA",
+				"sigla": "ETERNAL"
+			}
+		},
+		"nacionais": {
+			"BRA": [
+				"Shooto Brasil",
+				"Future FC",
+				"Thunder Fight",
+				"Imortal FC"
+			],
+			"USA": [
+				"Fury FC",
+				"CFFC",
+				"Tuff-N-Uff",
+				"Cage Titans"
+			],
+			"ENG": [
+				"Contenders",
+				"Caged Steel"
+			],
+			"IRL": [
+				"Clan Wars"
+			],
+			"POL": [
+				"KSW",
+				"FEN"
+			],
+			"CZE": [
+				"Oktagon MMA"
+			],
+			"RUS": [
+				"ACA",
+				"Eagle FC",
+				"RCC"
+			],
+			"FRA": [
+				"Ares FC"
+			],
+			"GER": [
+				"We Love MMA"
+			],
+			"JPN": [
+				"RIZIN",
+				"DEEP"
+			],
+			"KOR": [
+				"Road FC"
+			],
+			"THA": [
+				"Full Metal Dojo"
+			],
+			"MEX": [
+				"Lux Fight League",
+				"UWC Mexico"
+			],
+			"CAN": [
+				"TKO MMA"
+			],
+			"AUS": [
+				"Hex Fight Series"
+			],
+			"KAZ": [
+				"Alash Pride"
+			],
+			"UKR": [
+				"WWFC"
+			],
+			"NED": [
+				"Levels Fight League"
+			],
+			"SWE": [
+				"Superior Challenge"
+			],
+			"UAE": [
+				"UAE Warriors"
+			]
+		},
+		"ligas": {
+			"vfl": {
+				"nome": "Professional Fighters League",
+				"sigla": "PFL"
+			},
+			"zen": {
+				"nome": "ONE Championship",
+				"sigla": "ONE"
+			}
+		}
+	},
+	"categorias": {
+		"M120": [
+			{
+				"nome": "Ciryl",
+				"sobrenome": "Gane",
+				"apelido": "Bon Gamin",
+				"pais": "FRA",
+				"nascimento": 1990,
+				"cartel": "15-2",
+				"estilo": "kickboxing",
+				"academia": "MMA Factory",
+				"etnia": "afr",
+				"cultura": "fr",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"musculo": 0.55,
+					"gordura": 0.12,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "movimentacao++ chutes+ velocidade+ cardio+ queda- por_cima-",
+				"tracos": [
+					"humilde",
+					"frio"
+				],
+				"bio": [
+					"Jogava basquete e trabalhava numa loja de móveis antes de descobrir o muay thai aos 20 e poucos anos.",
+					"Chegou ao UFC com sete lutas e virou o pesado que se move como um meio-médio.",
+					"Perdeu para Ngannou e para Jon Jones, virou interino na Casa Branca em 2026 e herdou o cinturão linear."
+				],
+				"altura": 193,
+				"envergadura": 206,
+				"cidade": "La Roche-sur-Yon",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.96
+					}
+				},
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "787bb1f087ccff8a"
+			},
+			{
+				"nome": "Tom",
+				"sobrenome": "Aspinall",
+				"pais": "ENG",
+				"nascimento": 1993,
+				"cartel": "15-3",
+				"estilo": "mma",
+				"academia": "Team Kaobon",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Barba de três dias",
+					"musculo": 0.5,
+					"gordura": 0.2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "velocidade++ maos+ potencia+ por_cima+ finalizacao+",
+				"tracos": [
+					"humilde",
+					"matador"
+				],
+				"bio": [
+					"Filho de um faixa-preta de jiu-jítsu de Atherton, cresceu entre o boxe, o judô e o tatame do pai.",
+					"Nocauteou quase todo mundo em menos de um round e virou campeão interino em 2023.",
+					"Ficou com o cinturão linear quando Jon Jones se aposentou, mas lesões nos olhos o afastaram em 2026."
+				],
+				"altura": 196,
+				"envergadura": 198,
+				"cidade": "Atherton",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Rala",
+					"expressao": "Sorriso leve",
+					"queixo": "Curto e redondo",
+					"ajuste": {
+						"fat": 1.15
+					}
+				},
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "399afbabc02376b5"
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Pereira",
+				"apelido": "Poatan",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "13-4",
+				"estilo": "kickboxing",
+				"academia": "Teixeira MMA & Fitness",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Bigode",
+					"musculo": 0.6,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ chutes+ maos+ clinch+ queda- por_baixo-",
+				"tracos": [
+					"frio",
+					"matador"
+				],
+				"bio": [
+					"Indígena pataxó de São Bernardo do Campo, largou o álcool no kickboxing aos 21 anos.",
+					"Duas vezes campeão do Glory, venceu Israel Adesanya no kickboxing e de novo no UFC.",
+					"Campeão dos médios e dos meio-pesados, subiu aos pesados em 2026."
+				],
+				"altura": 193,
+				"envergadura": 201,
+				"cidade": "São Bernardo do Campo",
+				"rosto": {
+					"formato": "Retangular",
+					"olhos": "Estreito",
+					"nariz": "Largo",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Sério",
+					"queixo": "Quadrado marcado",
+					"ajuste": {
+						"cheekbone": 1.15,
+						"jaw": 1.08
+					}
+				},
+				"mes": 7,
+				"canhoto": false,
+				"ufcstats": "e5549c82bfb5582d"
+			},
+			{
+				"nome": "Alexander",
+				"sobrenome": "Volkov",
+				"apelido": "Drago",
+				"pais": "RUS",
+				"nascimento": 1988,
+				"cartel": "38-11",
+				"estilo": "kickboxing",
+				"etnia": "slv",
+				"cultura": "ru",
+				"visual": {
+					"cabelo": "Militar",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"gordura": 0.15,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ chutes+ movimentacao+ queda-",
+				"tracos": [
+					"humilde",
+					"estrategista"
+				],
+				"bio": [
+					"Campeão do M-1 e do Bellator antes do UFC, o Drago tem 2,01 m e luta como um meio-pesado."
+				],
+				"altura": 201,
+				"envergadura": 203,
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "279566840aa55bf2"
+			},
+			{
+				"nome": "Sergei",
+				"sobrenome": "Pavlovich",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "19-3",
+				"estilo": "boxe",
+				"etnia": "slv",
+				"cultura": "ru",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"gordura": 0.22,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia++ maos+ forca+ cardio-",
+				"tracos": [
+					"frio",
+					"matador"
+				],
+				"altura": 190,
+				"envergadura": 213,
+				"mes": 5,
+				"canhoto": true,
+				"ufcstats": "f14cf73e51b29254"
+			},
+			{
+				"nome": "Josh",
+				"sobrenome": "Hokit",
+				"pais": "USA",
+				"nascimento": 1997,
+				"cartel": "10-1",
+				"estilo": "wrestling",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"gordura": 0.22,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ forca+ potencia+ defesa-",
+				"tracos": [
+					"falastrao",
+					"showman"
+				],
+				"bio": [
+					"Lutou wrestling universitário e jogou futebol americano antes de ir para o MMA."
+				],
+				"mes": 11,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "955da1675ad58a50"
+			},
+			{
+				"nome": "Curtis",
+				"sobrenome": "Blaydes",
+				"apelido": "Razor",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "19-5",
+				"estilo": "wrestling",
+				"academia": "Elevation Fight Team",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"gordura": 0.2,
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima+ forca+ queixo-",
+				"tracos": [
+					"estrategista",
+					"humilde"
+				],
+				"altura": 193,
+				"envergadura": 203,
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "fa6796c55d6c5440"
+			},
+			{
+				"nome": "Waldo",
+				"sobrenome": "Cortes-Acosta",
+				"apelido": "Salsa Boy",
+				"pais": "DOM",
+				"nascimento": 1991,
+				"cartel": "14-2",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "latam",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+ cardio+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"Dominicano, jogava beisebol até descobrir o MMA em Nova York."
+				],
+				"mes": 10,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "fc08099550072fe4"
+			},
+			{
+				"nome": "Rizvan",
+				"sobrenome": "Kuniev",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "13-2",
+				"estilo": "combat_sambo",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ por_cima+ forca+",
+				"tracos": [
+					"disciplinado",
+					"frio"
+				],
+				"mes": 3,
+				"altura": 193,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "739fd4fbb5d862f4"
+			},
+			{
+				"nome": "Vitor",
+				"sobrenome": "Petrino",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "12-2",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "forca+ queda+ potencia+",
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "71171fc96445bf65"
+			},
+			{
+				"nome": "Serghei",
+				"sobrenome": "Spivac",
+				"apelido": "Polar Bear",
+				"pais": "MDA",
+				"nascimento": 1995,
+				"cartel": "17-5",
+				"estilo": "sambo",
+				"etnia": "slv",
+				"cultura": "ro",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"gordura": 0.25,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ por_cima+ forca+ movimentacao-",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"mes": 1,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "e2f6b2769aaedd6c"
+			},
+			{
+				"nome": "Ante",
+				"sobrenome": "Delija",
+				"pais": "CRO",
+				"nascimento": 1990,
+				"cartel": "25-6",
+				"estilo": "kickboxing",
+				"etnia": "bal",
+				"cultura": "hr",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ maos+ queda-",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 8,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "7d8435c56043b0ae"
+			},
+			{
+				"nome": "Valter",
+				"sobrenome": "Walker",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "15-1",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 5,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++ por_baixo+ maos-",
+				"tracos": [
+					"humilde",
+					"obcecado"
+				],
+				"bio": [
+					"Irmão mais novo de Johnny Walker, ficou famoso por finalizar com chave de calcanhar."
+				],
+				"mes": 12,
+				"altura": 198,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "f5779a2303ed76ec"
+			},
+			{
+				"nome": "Tyrell",
+				"sobrenome": "Fortune",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "15-2",
+				"estilo": "wrestling",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+ por_cima+"
+			},
+			{
+				"nome": "Derrick",
+				"sobrenome": "Lewis",
+				"apelido": "The Black Beast",
+				"pais": "USA",
+				"nascimento": 1985,
+				"cartel": "29-13",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Careca",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"gordura": 0.38,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ queixo+ cardio- queda- defesa-",
+				"tracos": [
+					"showman",
+					"festeiro"
+				],
+				"bio": [
+					"The Black Beast, de Houston, tem o recorde de nocautes da história do UFC e as entrevistas mais engraçadas."
+				],
+				"altura": 190,
+				"envergadura": 201,
+				"cidade": "Houston",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Largo",
+					"boca": "Lábios grossos",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Sorriso leve",
+					"ajuste": {
+						"fat": 1.3
+					}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "d3df1add9d9a7efb"
+			},
+			{
+				"nome": "Mario",
+				"sobrenome": "Pinto",
+				"pais": "POR",
+				"nascimento": 1998,
+				"cartel": "11-0",
+				"estilo": "mma",
+				"etnia": "eur",
+				"cultura": "pt",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ maos+",
+				"mes": 3,
+				"altura": 196,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "39d309957c5c210d"
+			},
+			{
+				"nome": "Jailton",
+				"sobrenome": "Almeida",
+				"apelido": "Malhadinho",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "21-4",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima++ finalizacao+ maos-",
+				"tracos": [
+					"disciplinado",
+					"obcecado"
+				],
+				"bio": [
+					"Baiano de Salvador, chegou ao UFC pela Contender Series e venceu as primeiras lutas sem levar quase nenhum golpe."
+				],
+				"mes": 6,
+				"altura": 190,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "41e83a89929d1327"
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Gaziev",
+				"apelido": "",
+				"pais": "BHR",
+				"nascimento": 1990,
+				"cartel": "14-2",
+				"estilo": "wrestling",
+				"academia": "",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+ por_cima+",
+				"tracos": [
+					"disciplinado",
+					"frio"
+				],
+				"mes": 2,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "6747ccd6d1acd266"
+			},
+			{
+				"nome": "Marcin",
+				"sobrenome": "Tybura",
+				"apelido": "Timba",
+				"pais": "POL",
+				"nascimento": 1985,
+				"cartel": "26-10",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "pl",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ cardio+ queixo+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"mes": 11,
+				"altura": 190,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "c9cf753cfdf77fc2"
+			},
+			{
+				"nome": "Jairzinho",
+				"sobrenome": "Rozenstruik",
+				"apelido": "Bigi Boy",
+				"pais": "SUR",
+				"nascimento": 1988,
+				"cartel": "14-7",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "sur",
+				"visual": {
+					"cabelo": "Careca",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ maos+ queda- def_queda-",
+				"tracos": [
+					"frio",
+					"matador"
+				],
+				"mes": 3,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "2cd428e9606856fd"
+			},
+			{
+				"nome": "Tai",
+				"sobrenome": "Tuivasa",
+				"apelido": "Bam Bam",
+				"pais": "AUS",
+				"nascimento": 1993,
+				"cartel": "15-9",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "pac",
+				"cultura": "pac",
+				"visual": {
+					"cabelo": "Moicano",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Cheia",
+					"gordura": 0.45,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ queixo+ cardio- queda-",
+				"tracos": [
+					"festeiro",
+					"showman"
+				],
+				"bio": [
+					"Australiano de origem samoana, ficou famoso por beber cerveja no sapato depois de cada vitória."
+				],
+				"mes": 3,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "c62fbc117d57b943"
+			},
+			{
+				"nome": "Marcos Rogério",
+				"sobrenome": "de Lima",
+				"apelido": "Pezão",
+				"pais": "BRA",
+				"nascimento": 1985,
+				"cartel": "22-9-1",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Careca",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cavanhaque",
+					"gordura": 0.35,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ forca+ cardio-",
+				"tracos": [
+					"festeiro",
+					"guerreiro"
+				],
+				"mes": 6,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "ab943cd2c3c17825"
+			},
+			{
+				"nome": "Martin",
+				"sobrenome": "Buday",
+				"apelido": "Badys",
+				"pais": "SVK",
+				"nascimento": 1991,
+				"cartel": "15-2",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "sk",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"gordura": 0.3,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ cardio+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "8eb046f83e82bf26"
+			},
+			{
+				"nome": "Mick",
+				"sobrenome": "Parkin",
+				"apelido": "",
+				"pais": "ENG",
+				"nascimento": 1995,
+				"cartel": "10-1",
+				"estilo": "wrestling",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ por_cima+",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"mes": 10,
+				"altura": 193,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "0d5cc0170c1a7e71"
+			}
+		],
+		"M93": [
+			{
+				"nome": "Carlos",
+				"sobrenome": "Ulberg",
+				"apelido": "Black Jag",
+				"pais": "NZL",
+				"nascimento": 1990,
+				"cartel": "15-1",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing",
+				"etnia": "pac",
+				"cultura": "pac",
+				"visual": {
+					"cabelo": "Moicano",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ maos+ velocidade+",
+				"tracos": [
+					"frio",
+					"disciplinado"
+				],
+				"bio": [
+					"Neozelandês de família samoana, foi modelo e kickboxer antes de seguir Israel Adesanya na City Kickboxing.",
+					"Substituiu Khalil Rountree e nocauteou Jiří Procházka pelo cinturão vago em abril de 2026."
+				],
+				"altura": 193,
+				"envergadura": 196,
+				"cidade": "Auckland",
+				"rosto": {
+					"formato": "Retangular",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Quadrado marcado",
+					"ajuste": {
+						"cheekbone": 1.1
+					}
+				},
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "9014c02eff8b3d62"
+			},
+			{
+				"nome": "Magomed",
+				"sobrenome": "Ankalaev",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "21-2-1",
+				"estilo": "wrestling",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ def_queda++ maos+ chutes+ defesa+",
+				"tracos": [
+					"frio",
+					"cauteloso"
+				],
+				"bio": [
+					"Daguestanês de Makhachkala, perdeu só para um golpe no último segundo em 2018 e passou anos invicto.",
+					"Tirou o cinturão de Alex Pereira em março de 2025 e o perdeu na revanche em outubro."
+				],
+				"altura": 190,
+				"envergadura": 190,
+				"cidade": "Makhachkala",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Pequenos",
+					"nariz": "Batatudo",
+					"boca": "Comum",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				},
+				"mes": 6,
+				"canhoto": false,
+				"ufcstats": "d802174b0c0c1f4e"
+			},
+			{
+				"nome": "Jiří",
+				"sobrenome": "Procházka",
+				"apelido": "BJP",
+				"pais": "CZE",
+				"nascimento": 1992,
+				"cartel": "31-5-1",
+				"estilo": "muay_thai",
+				"academia": "Jetsaam Gym",
+				"etnia": "slv",
+				"cultura": "cz",
+				"visual": {
+					"cabelo": "Coque",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 2,
+					"barba": "Bigode e cavanhaque",
+					"cor_cabelo": "Castanho-claro",
+					"grisalho": 0.0
+				},
+				"perfil": "potencia+ chutes+ coracao++ defesa- movimentacao+",
+				"tracos": [
+					"guerreiro",
+					"obcecado"
+				],
+				"bio": [
+					"Samurai de Brno que estuda o Bushido, luta de guarda baixa e foi campeão do Rizin antes do UFC.",
+					"Finalizou Glover Teixeira a 28 segundos do fim na luta do ano de 2022."
+				],
+				"altura": 190,
+				"envergadura": 203,
+				"cidade": "Hostěradice",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Fundo",
+					"nariz": "Comprido",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Pensativo",
+					"queixo": "Partido",
+					"ajuste": {
+						"fw": 0.95
+					}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "009341ed974bad72"
+			},
+			{
+				"nome": "Khalil",
+				"sobrenome": "Rountree Jr.",
+				"apelido": "The War Horse",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "14-6",
+				"estilo": "muay_thai",
+				"academia": "Syndicate MMA",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Locs médios",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes++ potencia+ queda- def_queda-",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"Treinou muay thai na Tailândia e se reinventou depois dos 30, chegando a disputar o cinturão em 2024."
+				],
+				"mes": 2,
+				"altura": 185,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "749f572d1d3161fb"
+			},
+			{
+				"nome": "Navajo",
+				"sobrenome": "Stirling",
+				"pais": "NZL",
+				"nascimento": 1997,
+				"cartel": "7-0",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing",
+				"etnia": "pac",
+				"cultura": "pac",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ movimentacao+",
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "b4b496ec2197ee3e"
+			},
+			{
+				"nome": "Aleksandar",
+				"sobrenome": "Rakić",
+				"apelido": "Rocket",
+				"pais": "AUT",
+				"nascimento": 1992,
+				"cartel": "14-4",
+				"estilo": "kickboxing",
+				"etnia": "bal",
+				"cultura": "south_slav",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ maos+ potencia+",
+				"tracos": [
+					"frio",
+					"estrategista"
+				],
+				"altura": 193,
+				"envergadura": 198,
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "333b9e5c723ac873"
+			},
+			{
+				"nome": "Paulo",
+				"sobrenome": "Costa",
+				"apelido": "Borrachinha",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "15-4",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"musculo": 0.95,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "forca++ potencia+ maos+ cardio-",
+				"tracos": [
+					"falastrao",
+					"encrenqueiro"
+				],
+				"bio": [
+					"O Borrachinha de Belo Horizonte ficou famoso pelos músculos e pelas provocações nas redes."
+				],
+				"cidade": "Belo Horizonte",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Bravo",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				},
+				"mes": 4,
+				"altura": 185,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "2e5c2aa8e4ab9d82"
+			},
+			{
+				"nome": "Jamahal",
+				"sobrenome": "Hill",
+				"apelido": "Sweet Dreams",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "12-4",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ potencia+ queda-",
+				"tracos": [
+					"falastrao",
+					"showman"
+				],
+				"canhoto": true,
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Confiante"
+				},
+				"mes": 5,
+				"altura": 193,
+				"envergadura": 201,
+				"ufcstats": "5444c5a201d3ee5a"
+			},
+			{
+				"nome": "Azamat",
+				"sobrenome": "Murzakanov",
+				"apelido": "The Professional",
+				"pais": "RUS",
+				"nascimento": 1989,
+				"cartel": "16-1",
+				"estilo": "mma",
+				"etnia": "cau",
+				"cultura": "chech",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+ forca+",
+				"tracos": [
+					"frio",
+					"disciplinado"
+				],
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "e90a2f22417af68e"
+			},
+			{
+				"nome": "Jan",
+				"sobrenome": "Błachowicz",
+				"apelido": "Prince of Cieszyn",
+				"pais": "POL",
+				"nascimento": 1983,
+				"cartel": "29-11-2",
+				"estilo": "kickboxing",
+				"etnia": "slv",
+				"cultura": "pl",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ maos+ queixo+ velocidade-",
+				"tracos": [
+					"humilde",
+					"lider"
+				],
+				"bio": [
+					"O Lenda de Cieszyn chama a própria direita de Polish Power e foi campeão dos meio-pesados em 2020."
+				],
+				"mes": 2,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "99df7d0a2a08a8a8"
+			},
+			{
+				"nome": "Dominick",
+				"sobrenome": "Reyes",
+				"apelido": "The Devastator",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "15-5",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ maos+",
+				"tracos": [
+					"humilde",
+					"nervoso"
+				],
+				"canhoto": true,
+				"mes": 12,
+				"altura": 193,
+				"envergadura": 196,
+				"ufcstats": "2e19380f34871c6a"
+			},
+			{
+				"nome": "Bogdan",
+				"sobrenome": "Guskov",
+				"pais": "UZB",
+				"nascimento": 1992,
+				"cartel": "18-3",
+				"estilo": "mma",
+				"etnia": "cas",
+				"cultura": "uz",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+",
+				"mes": 9,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "ef5dcb10d2bd4b0f"
+			},
+			{
+				"nome": "Johnny",
+				"sobrenome": "Walker",
+				"pais": "BRA",
+				"nascimento": 1992,
+				"cartel": "22-10",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Moicano",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Bigode e cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ chutes+ defesa- queixo-",
+				"tracos": [
+					"showman",
+					"festeiro"
+				],
+				"mes": 3,
+				"altura": 198,
+				"envergadura": 208,
+				"canhoto": false,
+				"ufcstats": "c21f26bbde777573"
+			},
+			{
+				"nome": "Alonzo",
+				"sobrenome": "Menifield",
+				"apelido": "Atomic",
+				"pais": "USA",
+				"nascimento": 1987,
+				"cartel": "16-5-1",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ forca+ cardio-",
+				"mes": 10,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "a495f599e787614f"
+			},
+			{
+				"nome": "Nikita",
+				"sobrenome": "Krylov",
+				"apelido": "The Miner",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "30-10",
+				"estilo": "kyokushin",
+				"etnia": "slv",
+				"cultura": "ua",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ finalizacao+ queda+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 196,
+				"canhoto": false,
+				"ufcstats": "1091d4d957141094"
+			},
+			{
+				"nome": "Volkan",
+				"sobrenome": "Oezdemir",
+				"apelido": "No Time",
+				"pais": "SUI",
+				"nascimento": 1989,
+				"cartel": "20-8",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "eur",
+				"cultura": "fr",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ maos+",
+				"tracos": [
+					"guerreiro",
+					"frio"
+				],
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "0845c81e37d3bcb3"
+			},
+			{
+				"nome": "Oumar",
+				"sobrenome": "Sy",
+				"apelido": "",
+				"pais": "FRA",
+				"nascimento": 1995,
+				"cartel": "12-1",
+				"estilo": "mma",
+				"academia": "MMA Factory",
+				"etnia": "afr",
+				"cultura": "waf_fr",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+ por_cima+",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"mes": 11,
+				"altura": 193,
+				"envergadura": 211,
+				"canhoto": false,
+				"ufcstats": "46e2011d92463b7e"
+			},
+			{
+				"nome": "Mingyang",
+				"sobrenome": "Zhang",
+				"apelido": "Mountain Tiger",
+				"pais": "CHN",
+				"nascimento": 1998,
+				"cartel": "19-7",
+				"estilo": "sanda",
+				"academia": "",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "potencia+ maos+",
+				"tracos": [
+					"humilde",
+					"matador"
+				],
+				"ufc": "zhang-mingyang",
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "8a65fd9ba31fd3f7"
+			},
+			{
+				"nome": "Modestas",
+				"sobrenome": "Bukauskas",
+				"apelido": "The Baltic Gladiator",
+				"pais": "LTU",
+				"nascimento": 1994,
+				"cartel": "18-6",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "bal",
+				"cultura": "west_slav",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ maos+",
+				"mes": 2,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "476fe566d2df676e"
+			},
+			{
+				"nome": "Ryan",
+				"sobrenome": "Spann",
+				"apelido": "Superman",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "22-11",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ forca+ cardio-",
+				"mes": 8,
+				"altura": 196,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "a67f5afa8d6a1b80"
+			},
+			{
+				"nome": "Dustin",
+				"sobrenome": "Jacoby",
+				"apelido": "The Hanyak",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "20-8-1",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ chutes+",
+				"mes": 4,
+				"altura": 190,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "e4277e87a789d687"
+			},
+			{
+				"nome": "Ion",
+				"sobrenome": "Cuțelaba",
+				"apelido": "The Hulk",
+				"pais": "MDA",
+				"nascimento": 1993,
+				"cartel": "18-11-1",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "ro",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "forca+ potencia+ cardio-",
+				"tracos": [
+					"encrenqueiro",
+					"guerreiro"
+				],
+				"mes": 12,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "cd13728ae1151f46"
+			}
+		],
+		"M84": [
+			{
+				"nome": "Sean",
+				"sobrenome": "Strickland",
+				"apelido": "Tarzan",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "30-7",
+				"estilo": "boxe",
+				"academia": "Xtreme Couture",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 2,
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ defesa++ cardio+ movimentacao+ potencia-",
+				"tracos": [
+					"falastrao",
+					"encrenqueiro"
+				],
+				"bio": [
+					"Teve uma infância dura na Califórnia e encontrou no MMA o lugar para a raiva. Fala o que pensa, sempre.",
+					"Ganhou o cinturão de Israel Adesanya em 2023 e o recuperou contra Khamzat Chimaev em maio de 2026."
+				],
+				"altura": 185,
+				"envergadura": 193,
+				"cidade": "Anaheim",
+				"rosto": {
+					"formato": "Oval estreito",
+					"olhos": "Pequenos",
+					"nariz": "Quebrado",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Rala",
+					"expressao": "Desconfiado",
+					"ajuste": {
+						"fw": 0.96
+					}
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "0d8011111be000b2"
+			},
+			{
+				"nome": "Khamzat",
+				"sobrenome": "Chimaev",
+				"apelido": "Borz",
+				"pais": "SWE",
+				"nascimento": 1994,
+				"cartel": "15-1",
+				"estilo": "wrestling",
+				"etnia": "cau",
+				"cultura": "chech",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"musculo": 0.85,
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima++ forca++ finalizacao+ cardio-",
+				"tracos": [
+					"matador",
+					"falastrao"
+				],
+				"bio": [
+					"Checheno criado na Suécia, chegou ao UFC em 2020 e venceu duas lutas em dez dias.",
+					"Dominou Dricus du Plessis por cinco rounds pelo cinturão em 2025 e o perdeu para Sean Strickland em 2026."
+				],
+				"altura": 188,
+				"envergadura": 190,
+				"cidade": "Gerzel-Aul",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Grego",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Proeminente",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				},
+				"mes": 5,
+				"canhoto": false,
+				"ufcstats": "767755fd74662dbf"
+			},
+			{
+				"nome": "Dricus",
+				"sobrenome": "du Plessis",
+				"apelido": "Stillknocks",
+				"pais": "RSA",
+				"nascimento": 1994,
+				"cartel": "23-3",
+				"estilo": "mma",
+				"academia": "CIT Performance Institute",
+				"etnia": "eur",
+				"cultura": "rsa",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "cardio++ coracao+ forca+ defesa-",
+				"tracos": [
+					"guerreiro",
+					"falastrao"
+				],
+				"bio": [
+					"O primeiro sul-africano campeão do UFC, de Pretória, ganhou o cinturão de Strickland em 2024."
+				],
+				"altura": 185,
+				"envergadura": 193,
+				"cidade": "Pretória",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.06
+					}
+				},
+				"mes": 1,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "0d7b51c9d2649a6e"
+			},
+			{
+				"nome": "Nassourdine",
+				"sobrenome": "Imavov",
+				"apelido": "The Sniper",
+				"pais": "FRA",
+				"nascimento": 1996,
+				"cartel": "17-4",
+				"estilo": "mma",
+				"academia": "MMA Factory",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ movimentacao+ def_queda+",
+				"tracos": [
+					"frio",
+					"disciplinado"
+				],
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "881bf86d4cba8578"
+			},
+			{
+				"nome": "Brendan",
+				"sobrenome": "Allen",
+				"apelido": "All In",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "25-6",
+				"estilo": "bjj",
+				"academia": "Kill Cliff FC",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao++ por_baixo+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"mes": 12,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "2f181c0467965b98"
+			},
+			{
+				"nome": "Caio",
+				"sobrenome": "Borralho",
+				"apelido": "The Natural",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "18-2",
+				"estilo": "bjj",
+				"academia": "Fighting Nerds",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "def_queda+ finalizacao+ qi+",
+				"tracos": [
+					"estrategista",
+					"disciplinado"
+				],
+				"bio": [
+					"O líder do Fighting Nerds, de São Paulo, entra no octógono de óculos e jaleco."
+				],
+				"mes": 1,
+				"altura": 185,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "4126a78111c0855a"
+			},
+			{
+				"nome": "Joe",
+				"sobrenome": "Pyfer",
+				"apelido": "Bodybagz",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "15-3",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ forca+",
+				"tracos": [
+					"falastrao",
+					"guerreiro"
+				],
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "c1085e1701b13eca"
+			},
+			{
+				"nome": "Gregory",
+				"sobrenome": "Rodrigues",
+				"apelido": "Robocop",
+				"pais": "BRA",
+				"nascimento": 1992,
+				"cartel": "17-5",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ forca+ por_baixo+",
+				"mes": 2,
+				"altura": 190,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "d1c65d2cf2925ddd"
+			},
+			{
+				"nome": "Anthony",
+				"sobrenome": "Hernandez",
+				"apelido": "Fluffy",
+				"pais": "USA",
+				"nascimento": 1993,
+				"cartel": "15-3",
+				"estilo": "bjj",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio++ queda+ finalizacao+",
+				"tracos": [
+					"guerreiro",
+					"obcecado"
+				],
+				"mes": 10,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "093e1f5bb73850be"
+			},
+			{
+				"nome": "Robert",
+				"sobrenome": "Whittaker",
+				"apelido": "The Reaper",
+				"pais": "AUS",
+				"nascimento": 1990,
+				"cartel": "27-8",
+				"estilo": "karate",
+				"etnia": "pac",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "movimentacao+ velocidade+ maos+ def_queda+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"bio": [
+					"Neozelandês de mãe samoana criado em Sydney, ganhou o cinturão dos médios contra Yoel Romero em 2017."
+				],
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "e1147d3d2dabe1ce"
+			},
+			{
+				"nome": "Israel",
+				"sobrenome": "Adesanya",
+				"apelido": "The Last Stylebender",
+				"pais": "NGA",
+				"nascimento": 1989,
+				"cartel": "24-5",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing",
+				"etnia": "afr",
+				"cultura": "ng",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Rala",
+					"musculo": 0.35,
+					"gordura": 0.06,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "movimentacao++ maos+ chutes+ defesa+ queda- por_baixo-",
+				"tracos": [
+					"showman",
+					"falastrao"
+				],
+				"bio": [
+					"Nasceu em Lagos e cresceu na Nova Zelândia, onde fez dança e kickboxing antes do MMA.",
+					"Campeão dos médios de 2019 a 2022 e de novo em 2023, depois de nocautear Alex Pereira."
+				],
+				"altura": 193,
+				"envergadura": 203,
+				"cidade": "Lagos",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Narinas largas",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.94,
+						"fat": 0.8
+					}
+				},
+				"mes": 7,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "1338e2c7480bdf9e"
+			},
+			{
+				"nome": "Christian Leroy",
+				"sobrenome": "Duncan",
+				"pais": "ENG",
+				"nascimento": 1995,
+				"cartel": "12-2",
+				"estilo": "kickboxing",
+				"etnia": "afr",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Locs curtos",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ velocidade+",
+				"mes": 7,
+				"altura": 188,
+				"envergadura": 201,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "a93f94c923c3a9cb"
+			},
+			{
+				"nome": "Jared",
+				"sobrenome": "Cannonier",
+				"apelido": "Killa Gorilla",
+				"pais": "USA",
+				"nascimento": 1984,
+				"cartel": "18-8",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+ queixo+",
+				"mes": 3,
+				"altura": 180,
+				"envergadura": 196,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "13a0275fa13c4d26"
+			},
+			{
+				"nome": "Abusupiyan",
+				"sobrenome": "Magomedov",
+				"apelido": "Abus",
+				"pais": "GER",
+				"nascimento": 1990,
+				"cartel": "28-5-1",
+				"estilo": "mma",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ chutes+",
+				"mes": 9,
+				"altura": 188,
+				"envergadura": 198,
+				"canhoto": false,
+				"ufcstats": "36b8f265bcd1b7a4"
+			},
+			{
+				"nome": "Ikram",
+				"sobrenome": "Aliskerov",
+				"pais": "RUS",
+				"nascimento": 1992,
+				"cartel": "16-2",
+				"estilo": "combat_sambo",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ potencia+ forca+",
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "b07aed698fba8624"
+			},
+			{
+				"nome": "Bo",
+				"sobrenome": "Nickal",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "8-1",
+				"estilo": "folkstyle",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
+				},
+				"perfil": "queda++ por_cima+ finalizacao+ defesa-",
+				"tracos": [
+					"falastrao",
+					"disciplinado"
+				],
+				"bio": [
+					"Três vezes campeão universitário pela Penn State, chegou ao UFC como o grande prospecto do wrestling."
+				],
+				"mes": 1,
+				"altura": 185,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "35673bf5204524ee"
+			},
+			{
+				"nome": "Sharabutdin",
+				"sobrenome": "Magomedov",
+				"apelido": "Shara Bullet",
+				"pais": "RUS",
+				"nascimento": 1994,
+				"cartel": "15-2",
+				"estilo": "sanda",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes++ potencia+ velocidade+",
+				"tracos": [
+					"showman",
+					"matador"
+				],
+				"bio": [
+					"O Shara Bullet perdeu um olho de vidro no meio da carreira e continua chutando de todo jeito."
+				],
+				"mes": 5,
+				"altura": 188,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "06734ca9d88dec3a"
+			},
+			{
+				"nome": "Reinier",
+				"sobrenome": "de Ridder",
+				"apelido": "The Dutch Knight",
+				"pais": "NED",
+				"nascimento": 1990,
+				"cartel": "21-2",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "nl",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao++ queda+ por_cima+ maos-",
+				"tracos": [
+					"estrategista",
+					"frio"
+				],
+				"bio": [
+					"Campeão de duas categorias no ONE, chegou ao UFC aos 34 anos e venceu Bo Nickal em 2025."
+				],
+				"mes": 9,
+				"altura": 193,
+				"envergadura": 198,
+				"canhoto": true,
+				"ufcstats": "d549cefc7c54ab78"
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Dolidze",
+				"apelido": "",
+				"pais": "GEO",
+				"nascimento": 1988,
+				"cartel": "15-4",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "cau",
+				"cultura": "ge",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+ por_cima+",
+				"mes": 7,
+				"altura": 188,
+				"envergadura": 193,
+				"canhoto": false,
+				"ufcstats": "327d5f279895110d"
+			},
+			{
+				"nome": "Marvin",
+				"sobrenome": "Vettori",
+				"apelido": "The Italian Dream",
+				"pais": "ITA",
+				"nascimento": 1993,
+				"cartel": "19-7-1",
+				"estilo": "mma",
+				"academia": "Kings MMA",
+				"etnia": "eur",
+				"cultura": "it",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "coracao++ queixo+ cardio+",
+				"tracos": [
+					"guerreiro",
+					"falastrao"
+				],
+				"mes": 9,
+				"altura": 183,
+				"envergadura": 188,
+				"canhoto": true,
+				"ufcstats": "7acbb0972e75281a"
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Kopylov",
+				"apelido": "",
+				"pais": "RUS",
+				"nascimento": 1991,
+				"cartel": "14-4",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "ru",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ maos+",
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "9d83f6da776ff7d6"
+			},
+			{
+				"nome": "Michel",
+				"sobrenome": "Pereira",
+				"apelido": "Demolidor",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "32-12",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Moicano",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "velocidade++ chutes+ potencia+",
+				"tracos": [
+					"showman",
+					"guerreiro"
+				],
+				"bio": [
+					"O Demolidor ficou famoso pelos saltos mortais e pelos golpes de capoeira dentro do octógono."
+				],
+				"mes": 10,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "595db60957de51d3"
+			},
+			{
+				"nome": "Kelvin",
+				"sobrenome": "Gastelum",
+				"apelido": "",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "19-10",
+				"estilo": "boxe",
+				"academia": "Kings MMA",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ queixo+ cardio-",
+				"canhoto": true,
+				"mes": 10,
+				"altura": 175,
+				"envergadura": 180,
+				"ufcstats": "8c0580d4fff106c1"
+			}
+		],
+		"M77": [
+			{
+				"nome": "Islam",
+				"sobrenome": "Makhachev",
+				"pais": "RUS",
+				"nascimento": 1991,
+				"cartel": "29-1",
+				"estilo": "combat_sambo",
+				"academia": "Eagles MMA",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima++ finalizacao++ def_queda+ cardio+ maos+",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"bio": [
+					"Cresceu em Makhachkala treinando com Khabib Nurmagomedov sob o pai dele, Abdulmanap.",
+					"Campeão dos leves de 2022 a 2025, subiu aos meio-médios e tirou o cinturão de Jack Della Maddalena."
+				],
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": true,
+				"cidade": "Makhachkala",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábio de cima fino",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.05
+					}
+				},
+				"mes": 10,
+				"ufcstats": "275aca31f61ba28c"
+			},
+			{
+				"nome": "Carlos",
+				"sobrenome": "Prates",
+				"apelido": "The Nightmare",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "23-7",
+				"estilo": "muay_thai",
+				"academia": "Fighting Nerds",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ chutes+ maos+ queda-",
+				"tracos": [
+					"frio",
+					"matador"
+				],
+				"bio": [
+					"O Nightmare de São Paulo, ex-kickboxer, fuma no vestiário e nocauteia na luta."
+				],
+				"cidade": "São Paulo",
+				"mes": 8,
+				"altura": 185,
+				"envergadura": 198,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "7ee0fd831c0fe7c3"
+			},
+			{
+				"nome": "Ian",
+				"sobrenome": "Machado Garry",
+				"apelido": "The Future",
+				"pais": "IRL",
+				"nascimento": 1997,
+				"cartel": "16-1",
+				"estilo": "kickboxing",
+				"etnia": "cel",
+				"cultura": "ie",
+				"visual": {
+					"cabelo": "Curto texturizado",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "movimentacao+ chutes+ velocidade+",
+				"tracos": [
+					"falastrao",
+					"showman"
+				],
+				"bio": [
+					"O Futuro de Dublin, invicto por anos, disputou o cinturão contra Makhachev em agosto de 2026."
+				],
+				"altura": 190,
+				"rosto": {
+					"formato": "Estreito",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Comum",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo"
+				},
+				"mes": 11,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "442c9011034ae1fd"
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Morales",
+				"pais": "ECU",
+				"nascimento": 1999,
+				"cartel": "19-0",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "ec",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+ velocidade+",
+				"tracos": [
+					"humilde",
+					"matador"
+				],
+				"mes": 6,
+				"altura": 183,
+				"envergadura": 201,
+				"canhoto": false,
+				"ufcstats": "c32aeb1a59e6272d"
+			},
+			{
+				"nome": "Jack",
+				"sobrenome": "Della Maddalena",
+				"pais": "AUS",
+				"nascimento": 1996,
+				"cartel": "18-4",
+				"estilo": "boxe",
+				"academia": "Scrappy MMA",
+				"etnia": "eur",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos++ potencia+ cardio+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"bio": [
+					"Australiano de Perth de família italiana, tirou o cinturão de Belal Muhammad em 2025 e o perdeu para Makhachev."
+				],
+				"cidade": "Perth",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 9,
+				"altura": 180,
+				"envergadura": 185,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6b453bc35a823c3f"
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Bonfim",
+				"apelido": "Marretinha",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "18-1",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ potencia+",
+				"mes": 8,
+				"altura": 185,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "01641ba5df0c69b0"
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "Brady",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-2",
+				"estilo": "bjj",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ por_cima+ finalizacao+ def_queda+",
+				"tracos": [
+					"disciplinado",
+					"frio"
+				],
+				"mes": 11,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "45f7cb591c3ab00b"
+			},
+			{
+				"nome": "Belal",
+				"sobrenome": "Muhammad",
+				"apelido": "Remember the Name",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "24-5",
+				"estilo": "wrestling",
+				"etnia": "arb",
+				"cultura": "arab",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio++ queda+ defesa+ potencia-",
+				"tracos": [
+					"humilde",
+					"disciplinado"
+				],
+				"bio": [
+					"Filho de palestinos criado em Chicago, foi campeão dos meio-médios de 2024 a 2025."
+				],
+				"cidade": "Chicago",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 7,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "b1b0729d27936f2f"
+			},
+			{
+				"nome": "Leon",
+				"sobrenome": "Edwards",
+				"apelido": "Rocky",
+				"pais": "ENG",
+				"nascimento": 1991,
+				"cartel": "22-6",
+				"estilo": "kickboxing",
+				"etnia": "afr",
+				"cultura": "jm",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 7,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ maos+ def_queda+ defesa+",
+				"tracos": [
+					"frio",
+					"estrategista"
+				],
+				"bio": [
+					"Nasceu na Jamaica e cresceu em Birmingham depois que o pai morreu, e entrou no MMA aos 17.",
+					"Nocauteou Kamaru Usman com um chute alto no último minuto em 2022."
+				],
+				"canhoto": true,
+				"cidade": "Kingston",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Caído",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sério"
+				},
+				"mes": 8,
+				"altura": 188,
+				"envergadura": 188,
+				"ufcstats": "f1fac969a1d70b08"
+			},
+			{
+				"nome": "Kamaru",
+				"sobrenome": "Usman",
+				"apelido": "The Nigerian Nightmare",
+				"pais": "NGA",
+				"nascimento": 1987,
+				"cartel": "20-5",
+				"estilo": "wrestling",
+				"academia": "Kill Cliff FC",
+				"etnia": "afr",
+				"cultura": "ng",
+				"visual": {
+					"cabelo": "Careca",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+ cardio+ maos+",
+				"tracos": [
+					"lider",
+					"disciplinado"
+				],
+				"bio": [
+					"O Pesadelo Nigeriano chegou aos Estados Unidos aos 8 anos e foi campeão dos meio-médios de 2019 a 2022."
+				],
+				"cidade": "Auchi",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios grossos",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.08
+					}
+				},
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 193,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "f1b2aa7853d1ed6e"
+			},
+			{
+				"nome": "Joaquin",
+				"sobrenome": "Buckley",
+				"apelido": "New Mansa",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "21-7",
+				"estilo": "kickboxing",
+				"academia": "Kill Cliff FC",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Dreads",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ chutes+",
+				"tracos": [
+					"showman",
+					"guerreiro"
+				],
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 193,
+				"canhoto": true,
+				"ufcstats": "b9437600497350f3"
+			},
+			{
+				"nome": "Yaroslav",
+				"sobrenome": "Amosov",
+				"pais": "UKR",
+				"nascimento": 1993,
+				"cartel": "28-1",
+				"estilo": "combat_sambo",
+				"etnia": "slv",
+				"cultura": "ua",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ por_cima+ cardio+",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"bio": [
+					"Campeão invicto do Bellator, deixou o MMA em 2022 para defender a Ucrânia na guerra e voltou depois."
+				],
+				"mes": 9,
+				"ufcstats": "f139d6836efd43dd"
+			},
+			{
+				"nome": "Uroš",
+				"sobrenome": "Medić",
+				"apelido": "The Doctor",
+				"pais": "SRB",
+				"nascimento": 1993,
+				"cartel": "12-3",
+				"estilo": "mma",
+				"etnia": "bal",
+				"cultura": "south_slav",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ maos+",
+				"mes": 4,
+				"altura": 185,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "681399317dbf4701"
+			},
+			{
+				"nome": "Mike",
+				"sobrenome": "Malott",
+				"apelido": "Proper",
+				"pais": "CAN",
+				"nascimento": 1991,
+				"cartel": "13-2-1",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao+ maos+",
+				"mes": 11,
+				"altura": 185,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "dd6103dd7127db1d"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Rodriguez",
+				"apelido": "D-Rod",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "19-4",
+				"estilo": "boxe",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 3,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ queixo+",
+				"canhoto": true,
+				"mes": 12,
+				"altura": 185,
+				"envergadura": 188,
+				"ufcstats": "8a1f3b5c526cd6e6"
+			},
+			{
+				"nome": "Neil",
+				"sobrenome": "Magny",
+				"apelido": "The Haitian Sensation",
+				"pais": "USA",
+				"nascimento": 1987,
+				"cartel": "30-14",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 7,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio++ queixo+",
+				"tracos": [
+					"humilde",
+					"disciplinado"
+				],
+				"mes": 8,
+				"altura": 190,
+				"envergadura": 203,
+				"canhoto": false,
+				"ufcstats": "84b3e7d38f2d2ec5"
+			},
+			{
+				"nome": "Shavkat",
+				"sobrenome": "Rakhmonov",
+				"apelido": "Nomad",
+				"pais": "KAZ",
+				"nascimento": 1994,
+				"cartel": "19-0",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "cas",
+				"cultura": "kz",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++ potencia+ chutes+ cardio+",
+				"tracos": [
+					"frio",
+					"matador"
+				],
+				"bio": [
+					"Invicto, o Nômade do Cazaquistão finalizou ou nocauteou quase todos os adversários."
+				],
+				"altura": 185,
+				"envergadura": 196,
+				"cidade": "Shymkent",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Puxado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sério"
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "01afe0916a40c7c5"
+			},
+			{
+				"nome": "Gilbert",
+				"sobrenome": "Burns",
+				"apelido": "Durinho",
+				"pais": "BRA",
+				"nascimento": 1986,
+				"cartel": "22-9",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ potencia+ por_cima+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"cidade": "Niterói",
+				"mes": 7,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "23024fdfc966410a"
+			},
+			{
+				"nome": "Colby",
+				"sobrenome": "Covington",
+				"apelido": "Chaos",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "17-5",
+				"estilo": "wrestling",
+				"academia": "American Top Team",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "cardio++ queda+ por_cima+ potencia-",
+				"tracos": [
+					"falastrao",
+					"encrenqueiro"
+				],
+				"bio": [
+					"Lutou wrestling na Oregon State e virou o vilão das entrevistas do UFC, duas vezes interino."
+				],
+				"cidade": "Clovis",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Pequenos",
+					"nariz": "Reto",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Desconfiado"
+				},
+				"mes": 2,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "dc9572dd6ec74859"
+			},
+			{
+				"nome": "Stephen",
+				"sobrenome": "Thompson",
+				"apelido": "Wonderboy",
+				"pais": "USA",
+				"nascimento": 1983,
+				"cartel": "17-8-1",
+				"estilo": "karate",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
+				},
+				"perfil": "chutes++ movimentacao++ defesa+ queda-",
+				"tracos": [
+					"humilde",
+					"estrategista"
+				],
+				"bio": [
+					"O Wonderboy é caratê de família e um dos homens mais simpáticos do esporte."
+				],
+				"altura": 183,
+				"envergadura": 190,
+				"cidade": "Simpsonville",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Boca larga",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto"
+				},
+				"mes": 2,
+				"canhoto": false,
+				"ufcstats": "4a28cb716c19157a"
+			},
+			{
+				"nome": "Geoff",
+				"sobrenome": "Neal",
+				"apelido": "Handz of Steel",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "16-7",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ potencia+",
+				"mes": 8,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "b997be68943010fc"
+			},
+			{
+				"nome": "Vicente",
+				"sobrenome": "Luque",
+				"apelido": "The Silent Assassin",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "23-11-1",
+				"estilo": "mma",
+				"academia": "Kill Cliff FC",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ coracao++ finalizacao+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 11,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "6d4b63c767106d3a"
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Holland",
+				"apelido": "Trailblazer",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "28-14",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ velocidade+ qi-",
+				"tracos": [
+					"falastrao",
+					"festeiro"
+				],
+				"mes": 11,
+				"altura": 190,
+				"envergadura": 206,
+				"canhoto": false,
+				"ufcstats": "3a46b268013afede"
+			}
+		],
+		"M70": [
+			{
+				"nome": "Justin",
+				"sobrenome": "Gaethje",
+				"apelido": "The Highlight",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "27-5",
+				"estilo": "folkstyle",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Barba de três dias",
+					"nariz": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia++ chutes+ queixo+ coracao++ defesa-",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"Filho de um mineiro do Arizona, foi wrestler universitário e virou a máquina de luta mais violenta do UFC.",
+					"Venceu Ilia Topuria na Casa Branca em junho de 2026 e ficou com o cinturão dos leves."
+				],
+				"altura": 180,
+				"envergadura": 178,
+				"cidade": "Safford",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "De boxeador",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Sério",
+					"queixo": "Largo",
+					"ajuste": {
+						"jaw": 1.1
+					}
+				},
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "9e8f6c728eb01124"
+			},
+			{
+				"nome": "Ilia",
+				"sobrenome": "Topuria",
+				"apelido": "El Matador",
+				"pais": "GEO",
+				"nascimento": 1997,
+				"cartel": "17-1",
+				"estilo": "mma",
+				"academia": "Climent Club",
+				"etnia": "cau",
+				"cultura": "ge",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos++ potencia++ finalizacao+ qi+",
+				"tracos": [
+					"falastrao",
+					"matador"
+				],
+				"bio": [
+					"Georgiano criado na Espanha, previu cada nocaute e nocauteou Volkanovski, Holloway e Oliveira.",
+					"Perdeu pela primeira vez na Casa Branca, para Justin Gaethje, em 2026."
+				],
+				"altura": 170,
+				"envergadura": 175,
+				"cidade": "Halle",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Grossa arqueada",
+					"expressao": "Confiante",
+					"queixo": "Partido"
+				},
+				"mes": 1,
+				"canhoto": false,
+				"ufcstats": "54f64b5e283b0ce7"
+			},
+			{
+				"nome": "Arman",
+				"sobrenome": "Tsarukyan",
+				"apelido": "Ahalkalakets",
+				"pais": "ARM",
+				"nascimento": 1996,
+				"cartel": "23-3",
+				"estilo": "wrestling",
+				"etnia": "cau",
+				"cultura": "am",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ por_cima+ maos+ cardio+",
+				"tracos": [
+					"obcecado",
+					"falastrao"
+				],
+				"cidade": "Akhalkalaki",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Aquilino",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Confiante"
+				},
+				"mes": 10,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "eae48ff31db420c2"
+			},
+			{
+				"nome": "Charles",
+				"sobrenome": "Oliveira",
+				"apelido": "do Bronx",
+				"pais": "BRA",
+				"nascimento": 1989,
+				"cartel": "35-11",
+				"estilo": "bjj",
+				"academia": "Chute Boxe Diego Lima",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 3,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++ por_baixo++ coracao+ defesa-",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"bio": [
+					"Do Morro do Bronx, no Guarujá, foi desenganado de andar por um problema no coração na infância.",
+					"Tem o recorde de finalizações do UFC e foi campeão dos leves em 2021."
+				],
+				"altura": 178,
+				"envergadura": 188,
+				"cidade": "Guarujá",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Caído",
+					"nariz": "Comprido",
+					"boca": "Boca larga",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso leve",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.95
+					}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"ufcstats": "07225ba28ae309b6"
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Holloway",
+				"apelido": "Blessed",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "27-8",
+				"estilo": "boxe",
+				"etnia": "pac",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos++ cardio++ queixo++ movimentacao+",
+				"tracos": [
+					"showman",
+					"humilde"
+				],
+				"bio": [
+					"O Blessed do Havaí estreou no UFC aos 20 anos e tem o recorde de golpes acertados da história.",
+					"Campeão dos penas de 2017 a 2019, nocauteou Gaethje com um segundo no relógio em 2024."
+				],
+				"altura": 180,
+				"envergadura": 175,
+				"cidade": "Waianae",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.1
+					}
+				},
+				"mes": 12,
+				"canhoto": false,
+				"ufcstats": "150ff4cc642270b9"
+			},
+			{
+				"nome": "Paddy",
+				"sobrenome": "Pimblett",
+				"apelido": "The Baddy",
+				"pais": "ENG",
+				"nascimento": 1995,
+				"cartel": "23-3",
+				"estilo": "bjj",
+				"academia": "Next Generation MMA",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto texturizado",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 3,
+					"barba": "Barba de três dias",
+					"cor_cabelo": "Loiro",
+					"gordura": 0.14,
+					"grisalho": 0.0
+				},
+				"perfil": "finalizacao+ por_baixo+ defesa-",
+				"tracos": [
+					"festeiro",
+					"falastrao"
+				],
+				"bio": [
+					"O Baddy de Liverpool, torcedor do Liverpool, fala sobre saúde mental nos microfones do UFC."
+				],
+				"cidade": "Liverpool",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Arrebitado",
+					"boca": "Boca larga",
+					"sobrancelha": "Rala",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.15
+					}
+				},
+				"mes": 1,
+				"altura": 178,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "7826923b47f8d72a"
+			},
+			{
+				"nome": "Benoît",
+				"sobrenome": "Saint Denis",
+				"apelido": "God of War",
+				"pais": "FRA",
+				"nascimento": 1995,
+				"cartel": "15-3",
+				"estilo": "mma",
+				"etnia": "eur",
+				"cultura": "fr",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "cardio+ queda+ coracao+",
+				"tracos": [
+					"guerreiro",
+					"disciplinado"
+				],
+				"bio": [
+					"Ex-militar das forças especiais francesas, luta sempre para a frente."
+				],
+				"mes": 12,
+				"altura": 180,
+				"envergadura": 185,
+				"canhoto": true,
+				"ufcstats": "c2299ec916bc7c56"
+			},
+			{
+				"nome": "Maurício",
+				"sobrenome": "Ruffy",
+				"pais": "BRA",
+				"nascimento": 1996,
+				"cartel": "13-1",
+				"estilo": "kickboxing",
+				"academia": "Fighting Nerds",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ chutes+",
+				"tracos": [
+					"frio",
+					"showman"
+				],
+				"mes": 6,
+				"altura": 180,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "9c393e836a852f30"
+			},
+			{
+				"nome": "Quillan",
+				"sobrenome": "Salkilld",
+				"pais": "AUS",
+				"nascimento": 1999,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ potencia+",
+				"mes": 12,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"ufcstats": "17734443a833cdf7"
+			},
+			{
+				"nome": "Salahdine",
+				"sobrenome": "Parnasse",
+				"pais": "FRA",
+				"nascimento": 1997,
+				"cartel": "22-2",
+				"estilo": "mma",
+				"etnia": "naf",
+				"cultura": "maghreb",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ velocidade+",
+				"mes": 12,
+				"ufcstats": "b3cb9dfccff3be76"
+			},
+			{
+				"nome": "Rafael",
+				"sobrenome": "Fiziev",
+				"apelido": "Ataman",
+				"pais": "AZE",
+				"nascimento": 1993,
+				"cartel": "13-4",
+				"estilo": "muay_thai",
+				"etnia": "cas",
+				"cultura": "az",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes++ potencia+",
+				"tracos": [
+					"frio",
+					"guerreiro"
+				],
+				"mes": 3,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "c814b4c899793af6"
+			},
+			{
+				"nome": "Renato",
+				"sobrenome": "Moicano",
+				"apelido": "Money",
+				"pais": "BRA",
+				"nascimento": 1989,
+				"cartel": "20-6-1",
+				"estilo": "bjj",
+				"etnia": "eur",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao+ maos+",
+				"tracos": [
+					"falastrao",
+					"showman"
+				],
+				"mes": 5,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "b6452706b373eea1"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Gamrot",
+				"apelido": "Gamer",
+				"pais": "POL",
+				"nascimento": 1990,
+				"cartel": "25-3",
+				"estilo": "wrestling",
+				"academia": "American Top Team",
+				"etnia": "slv",
+				"cultura": "pl",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Barba de três dias",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda++ cardio+ por_cima+",
+				"mes": 12,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": true,
+				"ufcstats": "72db2a14ffa73ece"
+			},
+			{
+				"nome": "Dan",
+				"sobrenome": "Hooker",
+				"apelido": "The Hangman",
+				"pais": "NZL",
+				"nascimento": 1990,
+				"cartel": "24-12",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing",
+				"etnia": "pac",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "coracao++ chutes+ queixo+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 2,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "193b9d1858bc4df3"
+			},
+			{
+				"nome": "Tom",
+				"sobrenome": "Nolan",
+				"pais": "AUS",
+				"nascimento": 2000,
+				"cartel": "10-2",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "velocidade+ chutes+",
+				"mes": 3,
+				"altura": 190,
+				"envergadura": 185,
+				"canhoto": true,
+				"ufcstats": "6c3b2525436cf5d4"
+			},
+			{
+				"nome": "Beneil",
+				"sobrenome": "Dariush",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "22-7-1",
+				"estilo": "bjj",
+				"academia": "Kings MMA",
+				"etnia": "sas",
+				"cultura": "persian",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ queda+",
+				"tracos": [
+					"humilde",
+					"lider"
+				],
+				"canhoto": true,
+				"mes": 5,
+				"altura": 178,
+				"envergadura": 183,
+				"ufcstats": "08af939f41b5a57b"
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Chandler",
+				"apelido": "Iron",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "23-10",
+				"estilo": "wrestling",
+				"academia": "Kill Cliff FC",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ potencia+ forca+ defesa-",
+				"tracos": [
+					"guerreiro",
+					"showman"
+				],
+				"bio": [
+					"Três vezes campeão do Bellator, chegou ao UFC aos 34 anos e só entra em guerra."
+				],
+				"cidade": "High Ridge",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve",
+					"queixo": "Partido",
+					"ajuste": {
+						"jaw": 1.06
+					}
+				},
+				"mes": 4,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "4b93a88f3b1de35b"
+			},
+			{
+				"nome": "Grant",
+				"sobrenome": "Dawson",
+				"apelido": "KGD",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "22-3-1",
+				"estilo": "wrestling",
+				"academia": "American Top Team",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda++ por_cima+ finalizacao+",
+				"mes": 2,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "99bd51917728c25d"
+			},
+			{
+				"nome": "Jalin",
+				"sobrenome": "Turner",
+				"apelido": "The Tarantula",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "15-8",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Twists",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ chutes+",
+				"altura": 190,
+				"envergadura": 196,
+				"mes": 5,
+				"canhoto": true,
+				"ufcstats": "4d8fa64202cee4c1"
+			},
+			{
+				"nome": "Ľudovít",
+				"sobrenome": "Klein",
+				"apelido": "Mr. Highlight",
+				"pais": "SVK",
+				"nascimento": 1995,
+				"cartel": "23-4-1",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "sk",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ potencia+",
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": true,
+				"ufcstats": "5b86d491d63890c5"
+			},
+			{
+				"nome": "Manuel",
+				"sobrenome": "Torres",
+				"apelido": "El Loco",
+				"pais": "MEX",
+				"nascimento": 1995,
+				"cartel": "16-3",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+",
+				"tracos": [
+					"guerreiro",
+					"matador"
+				],
+				"mes": 3,
+				"altura": 178,
+				"envergadura": 185,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "2e7878927067fdca"
+			},
+			{
+				"nome": "Chris",
+				"sobrenome": "Duncan",
+				"apelido": "The Problem",
+				"pais": "SCO",
+				"nascimento": 1993,
+				"cartel": "14-2",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "cel",
+				"cultura": "sco",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"cor_cabelo": "Ruivo",
+					"grisalho": 0.0
+				},
+				"perfil": "coracao+ maos+",
+				"mes": 5,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "fd406a32a6fb3a29"
+			}
+		],
+		"M66": [
+			{
+				"nome": "Alexander",
+				"sobrenome": "Volkanovski",
+				"apelido": "The Great",
+				"pais": "AUS",
+				"nascimento": 1988,
+				"cartel": "28-4",
+				"estilo": "mma",
+				"academia": "Freestyle Fighting Gym",
+				"etnia": "eur",
+				"cultura": "gr",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "qi++ cardio++ maos+ movimentacao+ def_queda+",
+				"tracos": [
+					"estrategista",
+					"disciplinado"
+				],
+				"bio": [
+					"Jogava rúgbi em Windang até os 20 e poucos anos, com 97 kg, e desceu até o peso-pena.",
+					"Campeão de 2019 a 2024 e de novo desde 2025, com defesas contra Diego Lopes e Movsar Evloev em 2026."
+				],
+				"altura": 168,
+				"envergadura": 180,
+				"cidade": "Windang",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Pequenos",
+					"nariz": "Batatudo",
+					"boca": "Boca larga",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve",
+					"queixo": "Largo",
+					"ajuste": {
+						"fw": 1.04
+					}
+				},
+				"mes": 9,
+				"canhoto": false,
+				"ufcstats": "e1248941344b3288"
+			},
+			{
+				"nome": "Movsar",
+				"sobrenome": "Evloev",
+				"pais": "RUS",
+				"nascimento": 1994,
+				"cartel": "19-1",
+				"estilo": "wrestling",
+				"etnia": "cau",
+				"cultura": "chech",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima+ cardio+ def_queda+",
+				"tracos": [
+					"disciplinado",
+					"frio"
+				],
+				"cidade": "Nazran",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Fundo",
+					"nariz": "Aquilino",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta e grossa",
+					"expressao": "Sério"
+				},
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "76e2870ffafbe38f"
+			},
+			{
+				"nome": "Diego",
+				"sobrenome": "Lopes",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "27-7",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ potencia+ coracao+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"Brasileiro de Manaus que fez a carreira no México, entrou no UFC com duas semanas de aviso contra Movsar Evloev."
+				],
+				"cidade": "Manaus",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Caído",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Sério"
+				},
+				"mes": 12,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "f166e93d04a8c274"
+			},
+			{
+				"nome": "Lerone",
+				"sobrenome": "Murphy",
+				"apelido": "The Miracle",
+				"pais": "ENG",
+				"nascimento": 1991,
+				"cartel": "17-0-1",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 7,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "defesa+ maos+",
+				"tracos": [
+					"frio",
+					"humilde"
+				],
+				"bio": [
+					"O Miracle de Manchester levou um tiro no rosto em 2014 e voltou a lutar."
+				],
+				"mes": 7,
+				"altura": 175,
+				"envergadura": 185,
+				"canhoto": false,
+				"ufcstats": "396fe87b84ac2e1c"
+			},
+			{
+				"nome": "Aljamain",
+				"sobrenome": "Sterling",
+				"apelido": "Funk Master",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "25-5",
+				"estilo": "wrestling",
+				"academia": "Serra-Longo Fight Team",
+				"etnia": "afr",
+				"cultura": "jm",
+				"visual": {
+					"cabelo": "Locs médios",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ por_cima+ finalizacao+ potencia-",
+				"tracos": [
+					"falastrao",
+					"estrategista"
+				],
+				"bio": [
+					"O Funk Master de Long Island foi campeão dos galos de 2021 a 2023 e subiu aos penas."
+				],
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Confiante"
+				},
+				"mes": 7,
+				"altura": 170,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "cb696ebfb6598724"
+			},
+			{
+				"nome": "Jean",
+				"sobrenome": "Silva",
+				"apelido": "Lord",
+				"pais": "BRA",
+				"nascimento": 1996,
+				"cartel": "16-3",
+				"estilo": "muay_thai",
+				"academia": "Fighting Nerds",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ coracao+",
+				"tracos": [
+					"showman",
+					"encrenqueiro"
+				],
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "52ef95b5860fb28c"
+			},
+			{
+				"nome": "Yair",
+				"sobrenome": "Rodríguez",
+				"apelido": "El Pantera",
+				"pais": "MEX",
+				"nascimento": 1992,
+				"cartel": "20-5",
+				"estilo": "taekwondo",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Moicano",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes++ velocidade+ qi-",
+				"tracos": [
+					"showman",
+					"festeiro"
+				],
+				"mes": 10,
+				"altura": 180,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "cbf5e6f231b55443"
+			},
+			{
+				"nome": "Arnold",
+				"sobrenome": "Allen",
+				"apelido": "Almighty",
+				"pais": "ENG",
+				"nascimento": 1994,
+				"cartel": "20-3",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ def_queda+",
+				"canhoto": true,
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 178,
+				"ufcstats": "040a74bb0a465c54"
+			},
+			{
+				"nome": "Youssef",
+				"sobrenome": "Zalal",
+				"apelido": "The Moroccan Devil",
+				"pais": "MAR",
+				"nascimento": 1996,
+				"cartel": "18-5-1",
+				"estilo": "mma",
+				"etnia": "naf",
+				"cultura": "maghreb",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ chutes+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 183,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "52c2ae6d2f2d2613"
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Vallejos",
+				"pais": "ARG",
+				"nascimento": 2001,
+				"cartel": "17-1",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "latam",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+",
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "239d8e5359022f3b"
+			},
+			{
+				"nome": "Steve",
+				"sobrenome": "Garcia",
+				"apelido": "Mean Machine",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-5",
+				"estilo": "boxe",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "97cf1a2c7c5e7889"
+			},
+			{
+				"nome": "Brian",
+				"sobrenome": "Ortega",
+				"apelido": "T-City",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "16-4",
+				"estilo": "bjj",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++ por_baixo+ queixo+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"mes": 2,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "def8166ff24bd237"
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "Pico",
+				"pais": "USA",
+				"nascimento": 1996,
+				"cartel": "14-4",
+				"estilo": "wrestling",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ potencia+",
+				"mes": 9,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "5537efc6e496dd84"
+			},
+			{
+				"nome": "Melquizael",
+				"sobrenome": "Costa",
+				"pais": "BRA",
+				"nascimento": 1996,
+				"cartel": "25-7",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 180,
+				"canhoto": true,
+				"ufcstats": "20bccc9bb4ceb23e"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Onama",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "14-2",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 6,
+				"altura": 180,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "ffe9703408fb5964"
+			},
+			{
+				"nome": "Patrício",
+				"sobrenome": "Pitbull",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "36-7",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+ finalizacao+",
+				"tracos": [
+					"lider",
+					"guerreiro"
+				],
+				"bio": [
+					"Campeão do Bellator em duas categorias, de Mossoró, chegou ao UFC depois da compra pela PFL."
+				],
+				"mes": 7,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "98a58c26c5b1ed17"
+			},
+			{
+				"nome": "Josh",
+				"sobrenome": "Emmett",
+				"apelido": "",
+				"pais": "USA",
+				"nascimento": 1985,
+				"cartel": "19-5",
+				"estilo": "wrestling",
+				"academia": "Team Alpha Male",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia++ queixo+",
+				"mes": 3,
+				"altura": 168,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "fba03cd6cc28dc41"
+			},
+			{
+				"nome": "Giga",
+				"sobrenome": "Chikadze",
+				"apelido": "Ninja",
+				"pais": "GEO",
+				"nascimento": 1988,
+				"cartel": "15-5",
+				"estilo": "karate",
+				"academia": "",
+				"etnia": "cau",
+				"cultura": "ge",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes++ velocidade+",
+				"mes": 8,
+				"altura": 183,
+				"envergadura": 188,
+				"canhoto": false,
+				"ufcstats": "9560ff14eb3129f7"
+			},
+			{
+				"nome": "Dan",
+				"sobrenome": "Ige",
+				"apelido": "50K",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "19-9",
+				"estilo": "wrestling",
+				"academia": "",
+				"etnia": "pac",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ coracao+",
+				"mes": 8,
+				"altura": 170,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "82a5152216251682"
+			},
+			{
+				"nome": "Calvin",
+				"sobrenome": "Kattar",
+				"apelido": "The Boston Finisher",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "23-9",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "eur",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ queixo+ coracao+",
+				"mes": 3,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "751de04455cfaac0"
+			},
+			{
+				"nome": "Bryce",
+				"sobrenome": "Mitchell",
+				"apelido": "Thug Nasty",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "17-3",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Mullet",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "por_cima+ finalizacao+ queda+",
+				"tracos": [
+					"encrenqueiro",
+					"festeiro"
+				],
+				"mes": 10,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": true,
+				"ufcstats": "d9c6f19f958643e9"
+			},
+			{
+				"nome": "Nathaniel",
+				"sobrenome": "Wood",
+				"apelido": "The Prospect",
+				"pais": "ENG",
+				"nascimento": 1993,
+				"cartel": "21-5",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+",
+				"mes": 5,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "329e403448756217"
+			}
+		],
+		"M61": [
+			{
+				"nome": "Petr",
+				"sobrenome": "Yan",
+				"apelido": "No Mercy",
+				"pais": "RUS",
+				"nascimento": 1993,
+				"cartel": "21-5",
+				"estilo": "boxe",
+				"etnia": "cas",
+				"cultura": "ru",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Por fazer",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos++ defesa+ cardio+ qi+",
+				"tracos": [
+					"frio",
+					"estrategista"
+				],
+				"bio": [
+					"O No Mercy de Dudinka, na Sibéria, foi campeão dos galos em 2020 e perdeu o cinturão por desclassificação.",
+					"Voltou ao topo vencendo Merab Dvalishvili em dezembro de 2025 e na revanche de outubro de 2026."
+				],
+				"altura": 170,
+				"envergadura": 170,
+				"cidade": "Dudinka",
+				"rosto": {
+					"formato": "Largo",
+					"olhos": "Puxado",
+					"nariz": "Achatado",
+					"boca": "Boca fina e reta",
+					"sobrancelha": "Reta",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				},
+				"mes": 2,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "d661ce4da776fc20"
+			},
+			{
+				"nome": "Merab",
+				"sobrenome": "Dvalishvili",
+				"apelido": "The Machine",
+				"pais": "GEO",
+				"nascimento": 1991,
+				"cartel": "21-6",
+				"estilo": "wrestling",
+				"academia": "Serra-Longo Fight Team",
+				"etnia": "cau",
+				"cultura": "ge",
+				"visual": {
+					"cabelo": "Careca",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ cardio++ por_cima+ potencia-",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"bio": [
+					"Imigrou da Geórgia para Nova York e treinou na Serra-Longo, onde virou a máquina de quedas do UFC.",
+					"Campeão dos galos de 2024 a 2025, com quatro defesas antes de perder para Petr Yan."
+				],
+				"cidade": "Tbilisi",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Caído",
+					"nariz": "Aquilino",
+					"boca": "Boca larga",
+					"sobrancelha": "Grossa",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"nose_len": 1.08
+					}
+				},
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "c03520b5c88ed6b4"
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "O'Malley",
+				"apelido": "Suga",
+				"pais": "USA",
+				"nascimento": 1994,
+				"cartel": "18-3",
+				"estilo": "kickboxing",
+				"academia": "MMA Lab",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Moicano tingido de azul",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 3,
+					"barba": "Bigode",
+					"grisalho": 0.0
+				},
+				"perfil": "maos++ velocidade+ movimentacao+ queda-",
+				"tracos": [
+					"showman",
+					"festeiro"
+				],
+				"bio": [
+					"O Suga do Arizona, de cabelo colorido e tatuagens no corpo todo, foi campeão dos galos em 2023 e 2024."
+				],
+				"altura": 180,
+				"envergadura": 183,
+				"cidade": "Helena",
+				"rosto": {
+					"formato": "Estreito",
+					"olhos": "Grande",
+					"nariz": "Comprido",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina",
+					"expressao": "Confiante",
+					"queixo": "Pontudo",
+					"ajuste": {
+						"fw": 0.93,
+						"fat": 0.8
+					}
+				},
+				"mes": 10,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "b50a426a33da0012"
+			},
+			{
+				"nome": "Song",
+				"sobrenome": "Yadong",
+				"apelido": "Kung Fu Kid",
+				"pais": "CHN",
+				"nascimento": 1997,
+				"cartel": "22-8-1",
+				"estilo": "sanda",
+				"academia": "Team Alpha Male",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "maos+ potencia+",
+				"tracos": [
+					"humilde",
+					"disciplinado"
+				],
+				"mes": 12,
+				"altura": 173,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "efb96bf3e9ada36f"
+			},
+			{
+				"nome": "Umar",
+				"sobrenome": "Nurmagomedov",
+				"pais": "RUS",
+				"nascimento": 1996,
+				"cartel": "19-1",
+				"estilo": "combat_sambo",
+				"academia": "Eagles MMA",
+				"etnia": "cau",
+				"cultura": "dag",
+				"visual": {
+					"cabelo": "Máquina 2",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"barba": "Cheia do Cáucaso sem bigode",
+					"orelha": true,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ chutes+ por_cima+ cardio+",
+				"tracos": [
+					"disciplinado",
+					"frio"
+				],
+				"cidade": "Kirovaul",
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "2b6fc1c02736833d"
+			},
+			{
+				"nome": "Mario",
+				"sobrenome": "Bautista",
+				"pais": "USA",
+				"nascimento": 1993,
+				"cartel": "16-2",
+				"estilo": "mma",
+				"academia": "MMA Lab",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio+ finalizacao+",
+				"mes": 7,
+				"altura": 175,
+				"envergadura": 175,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "bc711b6dd95c1af6"
+			},
+			{
+				"nome": "Cory",
+				"sobrenome": "Sandhagen",
+				"apelido": "Sandman",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "18-6",
+				"estilo": "mma",
+				"academia": "Elevation Fight Team",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "movimentacao+ chutes+ velocidade+",
+				"tracos": [
+					"estrategista",
+					"humilde"
+				],
+				"mes": 4,
+				"altura": 180,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "65f09bacd3957381"
+			},
+			{
+				"nome": "Aiemann",
+				"sobrenome": "Zahabi",
+				"pais": "CAN",
+				"nascimento": 1987,
+				"cartel": "13-2",
+				"estilo": "boxe",
+				"academia": "Tristar Gym",
+				"etnia": "arb",
+				"cultura": "arab",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ defesa+",
+				"mes": 11,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "24656ef4d605c96f"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Martínez",
+				"pais": "MEX",
+				"nascimento": 1998,
+				"cartel": "13-1",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ chutes+",
+				"mes": 8,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "9a97acbfd5a08bfa"
+			},
+			{
+				"nome": "Deiveson",
+				"sobrenome": "Figueiredo",
+				"apelido": "Deus da Guerra",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "25-5-1",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cavanhaque",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ finalizacao+ forca+",
+				"tracos": [
+					"guerreiro",
+					"showman"
+				],
+				"bio": [
+					"O Deus da Guerra, de Soure, na Ilha de Marajó, foi duas vezes campeão dos moscas e subiu aos galos."
+				],
+				"cidade": "Soure",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Baixa e pesada",
+					"expressao": "Bravo",
+					"queixo": "Largo"
+				},
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "aa72b0f831d0bfe5"
+			},
+			{
+				"nome": "Marlon",
+				"sobrenome": "Vera",
+				"apelido": "Chito",
+				"pais": "ECU",
+				"nascimento": 1992,
+				"cartel": "23-11-1",
+				"estilo": "bjj",
+				"etnia": "lat",
+				"cultura": "ec",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queixo++ chutes+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 12,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "7c7332319c14094c"
+			},
+			{
+				"nome": "Payton",
+				"sobrenome": "Talbott",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "11-1",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Coque",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro",
+					"barba": "Sem barba"
+				},
+				"perfil": "velocidade+ maos+",
+				"mes": 9,
+				"altura": 178,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6e743a33d56bdaa4"
+			},
+			{
+				"nome": "Raul",
+				"sobrenome": "Rosas Jr.",
+				"apelido": "El Niño Problema",
+				"pais": "MEX",
+				"nascimento": 2004,
+				"cartel": "11-1",
+				"estilo": "bjj",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "queda+ finalizacao+",
+				"mes": 10,
+				"altura": 175,
+				"envergadura": 170,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "fe2babf95de24fb1"
+			},
+			{
+				"nome": "Raoni",
+				"sobrenome": "Barcelos",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "20-5",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ queda+",
+				"mes": 5,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "b9f28e7045fdfce7"
+			},
+			{
+				"nome": "Farid",
+				"sobrenome": "Basharat",
+				"pais": "ENG",
+				"nascimento": 1997,
+				"cartel": "14-0",
+				"estilo": "mma",
+				"etnia": "sas",
+				"cultura": "af",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ finalizacao+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "a09ed60aa67a3f67"
+			},
+			{
+				"nome": "Marcus",
+				"sobrenome": "McGhee",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 5,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "c0ac37a4a1133da9"
+			},
+			{
+				"nome": "Rob",
+				"sobrenome": "Font",
+				"apelido": "",
+				"pais": "USA",
+				"nascimento": 1987,
+				"cartel": "22-9",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ queixo+",
+				"mes": 6,
+				"altura": 173,
+				"envergadura": 180,
+				"canhoto": false,
+				"ufcstats": "05339613bf8e9808"
+			},
+			{
+				"nome": "Kyler",
+				"sobrenome": "Phillips",
+				"apelido": "The Matrix",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "12-3",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Twists",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "velocidade+ queda+",
+				"mes": 6,
+				"altura": 173,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "60425d07ef4b91a7"
+			},
+			{
+				"nome": "Montel",
+				"sobrenome": "Jackson",
+				"apelido": "Quik",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "15-2",
+				"estilo": "wrestling",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 9,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia aparada",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ potencia+",
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 190,
+				"canhoto": true,
+				"ufcstats": "cc1a8b4b38b92c6d"
+			},
+			{
+				"nome": "Vinicius",
+				"sobrenome": "Oliveira",
+				"apelido": "Lokdog",
+				"pais": "BRA",
+				"nascimento": 1995,
+				"cartel": "23-3",
+				"estilo": "muay_thai",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ chutes+",
+				"tracos": [
+					"showman",
+					"guerreiro"
+				],
+				"mes": 11,
+				"altura": 175,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "18d01f7f8338ae72"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Marcos",
+				"apelido": "Soncora",
+				"pais": "PER",
+				"nascimento": 1993,
+				"cartel": "18-1",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "and",
+				"cultura": "pe",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 3,
+				"altura": 170,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "850266b3dc4e506e"
+			}
+		],
+		"M57": [
+			{
+				"nome": "Joshua",
+				"sobrenome": "Van",
+				"apelido": "The Fearless",
+				"pais": "USA",
+				"nascimento": 2001,
+				"cartel": "18-2",
+				"estilo": "boxe",
+				"etnia": "sea",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "maos++ velocidade+ cardio+ coracao+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"Nasceu em Mianmar, viveu em campo de refugiados e chegou aos Estados Unidos ainda criança.",
+					"Ganhou o cinturão dos moscas aos 24 anos em 2025 e o defendeu contra Tatsuro Taira e Alexandre Pantoja."
+				],
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Puxado",
+					"nariz": "Achatado",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "17e97649403ba428"
+			},
+			{
+				"nome": "Manel",
+				"sobrenome": "Kape",
+				"apelido": "Starboy",
+				"pais": "POR",
+				"nascimento": 1993,
+				"cartel": "21-6",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "lusoaf",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 7,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "velocidade++ potencia+",
+				"tracos": [
+					"falastrao",
+					"showman"
+				],
+				"bio": [
+					"Angolano criado em Portugal, foi campeão do Rizin antes do UFC."
+				],
+				"mes": 11,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "5d1b7e3dd9e11074"
+			},
+			{
+				"nome": "Alexandre",
+				"sobrenome": "Pantoja",
+				"apelido": "The Cannibal",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "30-7",
+				"estilo": "bjj",
+				"academia": "American Top Team",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++ coracao++ queda+",
+				"tracos": [
+					"guerreiro",
+					"lider"
+				],
+				"bio": [
+					"O Cannibal do Rio de Janeiro venceu Brandon Moreno três vezes e defendeu o cinturão dos moscas quatro vezes."
+				],
+				"cidade": "Rio de Janeiro",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Fundo",
+					"nariz": "De boxeador",
+					"boca": "Comum",
+					"sobrancelha": "Grossa",
+					"expressao": "Bravo",
+					"queixo": "Largo"
+				},
+				"mes": 4,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "a0f0004aadf10b71"
+			},
+			{
+				"nome": "Brandon",
+				"sobrenome": "Royval",
+				"apelido": "Raw Dawg",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "17-8",
+				"estilo": "bjj",
+				"academia": "Factory X",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Bigode",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ velocidade+ defesa-",
+				"tracos": [
+					"showman",
+					"guerreiro"
+				],
+				"mes": 8,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "6e15f63b6c2e2c15"
+			},
+			{
+				"nome": "Tatsuro",
+				"sobrenome": "Taira",
+				"pais": "JPN",
+				"nascimento": 2000,
+				"cartel": "17-1",
+				"estilo": "mma",
+				"etnia": "eas",
+				"cultura": "jp",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "finalizacao+ queda+ por_cima+",
+				"tracos": [
+					"disciplinado",
+					"humilde"
+				],
+				"mes": 1,
+				"altura": 170,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "4461d7e47375a895"
+			},
+			{
+				"nome": "Lone'er",
+				"sobrenome": "Kavanagh",
+				"pais": "ENG",
+				"nascimento": 1999,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ velocidade+",
+				"mes": 6,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "bb2c3c3a466224af"
+			},
+			{
+				"nome": "Kyoji",
+				"sobrenome": "Horiguchi",
+				"pais": "JPN",
+				"nascimento": 1990,
+				"cartel": "33-5",
+				"estilo": "karate",
+				"etnia": "eas",
+				"cultura": "jp",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "velocidade++ movimentacao+ potencia+",
+				"tracos": [
+					"frio",
+					"disciplinado"
+				],
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "98aa60cf58071fd6"
+			},
+			{
+				"nome": "Amir",
+				"sobrenome": "Albazi",
+				"apelido": "The Prince",
+				"pais": "SWE",
+				"nascimento": 1993,
+				"cartel": "17-2",
+				"estilo": "bjj",
+				"etnia": "arb",
+				"cultura": "arab",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ queda+",
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "6d35bf94f7d30241"
+			},
+			{
+				"nome": "Asu",
+				"sobrenome": "Almabayev",
+				"apelido": "Zulfikar",
+				"pais": "KAZ",
+				"nascimento": 1994,
+				"cartel": "22-3",
+				"estilo": "mma",
+				"etnia": "cas",
+				"cultura": "kz",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ cardio+",
+				"mes": 1,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "8d3273573b85be09"
+			},
+			{
+				"nome": "Brandon",
+				"sobrenome": "Moreno",
+				"apelido": "The Assassin Baby",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "23-8-2",
+				"estilo": "bjj",
+				"academia": "Entram Gym",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Rala",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "coracao++ cardio+ finalizacao+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"bio": [
+					"O Assassino Bebê de Tijuana foi dispensado do UFC em 2018 e voltou para ser o primeiro campeão mexicano nascido no México."
+				],
+				"cidade": "Tijuana",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso aberto",
+					"ajuste": {
+						"fat": 1.1
+					}
+				},
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "792be9a24df82ed6"
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Temirov",
+				"pais": "UZB",
+				"nascimento": 1997,
+				"cartel": "19-3",
+				"estilo": "mma",
+				"etnia": "cas",
+				"cultura": "uz",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 1,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "7d0a1968b38ca439"
+			},
+			{
+				"nome": "Su",
+				"sobrenome": "Mudaerji",
+				"apelido": "The Tibetan Eagle",
+				"pais": "CHN",
+				"nascimento": 1996,
+				"cartel": "18-6",
+				"estilo": "sanda",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 2,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "chutes+ potencia+",
+				"mes": 1,
+				"altura": 173,
+				"envergadura": 183,
+				"canhoto": true,
+				"ufcstats": "3cf18e01cb6cbde3"
+			},
+			{
+				"nome": "Mitch",
+				"sobrenome": "Raposo",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"etnia": "eur",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+",
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 163,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "0be6776db31d98ec"
+			},
+			{
+				"nome": "Imanol",
+				"sobrenome": "Rodriguez",
+				"pais": "MEX",
+				"nascimento": 1999,
+				"cartel": "9-2",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 11,
+				"canhoto": false,
+				"ufcstats": "6e8349a0a0476d60"
+			},
+			{
+				"nome": "Jafel",
+				"sobrenome": "Filho",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "18-4",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ queda+",
+				"mes": 5,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "65adf3856c4d9256"
+			},
+			{
+				"nome": "Rei",
+				"sobrenome": "Tsuruya",
+				"pais": "JPN",
+				"nascimento": 2002,
+				"cartel": "11-1",
+				"estilo": "mma",
+				"etnia": "eas",
+				"cultura": "jp",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto",
+					"barba": "Sem barba"
+				},
+				"perfil": "queda+ por_cima+",
+				"mes": 6,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "2f43a3e82661fa99"
+			},
+			{
+				"nome": "Kai",
+				"sobrenome": "Kara-France",
+				"apelido": "Don't Blink",
+				"pais": "NZL",
+				"nascimento": 1993,
+				"cartel": "25-12",
+				"estilo": "kickboxing",
+				"academia": "City Kickboxing",
+				"etnia": "pac",
+				"cultura": "pac",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 3,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ maos+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "853eb0dd5c0e2149"
+			},
+			{
+				"nome": "Steve",
+				"sobrenome": "Erceg",
+				"apelido": "Astro Boy",
+				"pais": "AUS",
+				"nascimento": 1995,
+				"cartel": "12-5",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "bal",
+				"cultura": "hr",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ cardio+",
+				"mes": 7,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "32ab52e5de93092d"
+			},
+			{
+				"nome": "Matheus",
+				"sobrenome": "Nicolau",
+				"apelido": "",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "20-5-1",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ maos+",
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "1a31ef98efce7a79"
+			},
+			{
+				"nome": "Bruno",
+				"sobrenome": "Silva",
+				"apelido": "Bulldog",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "14-6-2",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ queda+",
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "294aa73dbf37d281"
+			},
+			{
+				"nome": "Tim",
+				"sobrenome": "Elliott",
+				"apelido": "",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "21-13-1",
+				"estilo": "wrestling",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"barba": "Cheia",
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "cardio+ queda+",
+				"tracos": [
+					"festeiro",
+					"guerreiro"
+				],
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "c96d9178c9ed9e62"
+			},
+			{
+				"nome": "Charles",
+				"sobrenome": "Johnson",
+				"apelido": "InnerG",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "17-7",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 1,
+				"altura": 175,
+				"envergadura": 178,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "814e5233e2acf2ee"
+			}
+		],
+		"F52": [
+			{
+				"nome": "Mackenzie",
+				"sobrenome": "Dern",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "17-5",
+				"estilo": "bjj",
+				"etnia": "eur",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"cor_cabelo": "Castanho",
+					"grisalho": 0.0
+				},
+				"perfil": "finalizacao++ por_baixo++ maos- def_queda-",
+				"tracos": [
+					"showman",
+					"humilde"
+				],
+				"bio": [
+					"Filha de Wellington Megaton Dias, cresceu entre os Estados Unidos e o Brasil e foi campeã mundial de jiu-jítsu.",
+					"Campeã dos palhas desde outubro de 2025, defendeu o cinturão contra Gillian Robertson em 2026."
+				],
+				"cidade": "Phoenix",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Fino",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 3,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "7447e9f28508106a"
+			},
+			{
+				"nome": "Weili",
+				"sobrenome": "Zhang",
+				"apelido": "Magnum",
+				"pais": "CHN",
+				"nascimento": 1989,
+				"cartel": "26-5",
+				"estilo": "sanda",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "forca++ potencia+ queda+ cardio+",
+				"tracos": [
+					"guerreiro",
+					"disciplinado"
+				],
+				"bio": [
+					"De Handan, foi recepcionista e salva-vidas antes do MMA e virou a primeira campeã chinesa do UFC.",
+					"Duas vezes campeã dos palhas, subiu ao peso-mosca em 2025."
+				],
+				"cidade": "Handan",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Puxado",
+					"nariz": "Pequeno",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante"
+				},
+				"ufc": "zhang-weili",
+				"mes": 8,
+				"altura": 163,
+				"envergadura": 160,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "1ebe20ebbfa15e29"
+			},
+			{
+				"nome": "Virna",
+				"sobrenome": "Jandiroba",
+				"apelido": "Carcará",
+				"pais": "BRA",
+				"nascimento": 1988,
+				"cartel": "22-3",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Coque",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+ queda+ por_cima+",
+				"mes": 5,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "7dda2cf308f24a02"
+			},
+			{
+				"nome": "Tatiana",
+				"sobrenome": "Suarez",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "11-1",
+				"estilo": "wrestling",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda++ por_cima+ forca+",
+				"tracos": [
+					"guerreiro",
+					"disciplinado"
+				],
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "b08012bbe542592a"
+			},
+			{
+				"nome": "Denise",
+				"sobrenome": "Gomes",
+				"pais": "BRA",
+				"nascimento": 1999,
+				"cartel": "11-2",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 12,
+				"altura": 157,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "cffb87059e645bd1"
+			},
+			{
+				"nome": "Gillian",
+				"sobrenome": "Robertson",
+				"apelido": "The Savage",
+				"pais": "CAN",
+				"nascimento": 1995,
+				"cartel": "16-8",
+				"estilo": "bjj",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao+ queda+",
+				"mes": 5,
+				"altura": 165,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "38c7f72747f4f712"
+			},
+			{
+				"nome": "Xiaonan",
+				"sobrenome": "Yan",
+				"apelido": "Fury",
+				"pais": "CHN",
+				"nascimento": 1989,
+				"cartel": "19-5",
+				"estilo": "sanda",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ cardio+",
+				"ufc": "yan-xiaonan",
+				"mes": 6,
+				"altura": 165,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "c41d426cc7326d1b"
+			},
+			{
+				"nome": "Fatima",
+				"sobrenome": "Kline",
+				"pais": "USA",
+				"nascimento": 2000,
+				"cartel": "9-1",
+				"estilo": "mma",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 6,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+",
+				"mes": 7,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "745fa7b605f8e2da"
+			},
+			{
+				"nome": "Loopy",
+				"sobrenome": "Godinez",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "14-4",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio+ queda+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"mes": 9,
+				"altura": 157,
+				"envergadura": 155,
+				"canhoto": false,
+				"ufcstats": "8e5d953bdb9ae5e7"
+			},
+			{
+				"nome": "Alexia",
+				"sobrenome": "Thainara",
+				"pais": "BRA",
+				"nascimento": 1995,
+				"cartel": "13-1",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+",
+				"mes": 11,
+				"altura": 163,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "545092d13c67aa49"
+			},
+			{
+				"nome": "Jéssica",
+				"sobrenome": "Andrade",
+				"apelido": "Bate Estaca",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "26-14",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "forca++ potencia+ queixo+",
+				"tracos": [
+					"guerreiro",
+					"humilde"
+				],
+				"bio": [
+					"A Bate-Estaca de Umuarama apagou Rose Namajunas com um bate-estaca e foi campeã dos palhas em 2019."
+				],
+				"cidade": "Umuarama",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Largo",
+					"boca": "Comum",
+					"sobrancelha": "Reta",
+					"expressao": "Sorriso aberto"
+				},
+				"mes": 9,
+				"altura": 155,
+				"envergadura": 157,
+				"canhoto": false,
+				"ufcstats": "6a1901c62ab3870f"
+			},
+			{
+				"nome": "Tabatha",
+				"sobrenome": "Ricci",
+				"apelido": "Baby Shark",
+				"pais": "BRA",
+				"nascimento": 1995,
+				"cartel": "12-3",
+				"estilo": "bjj",
+				"etnia": "eur",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao+ queda+",
+				"mes": 2,
+				"altura": 155,
+				"envergadura": 155,
+				"canhoto": false,
+				"ufcstats": "d25240135aee03e5"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Lemos",
+				"apelido": "Amandinha",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "15-4-1",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+ finalizacao+",
+				"mes": 5,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "3df5493bb279226f"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Ribas",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "13-6",
+				"estilo": "judo",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ finalizacao+",
+				"tracos": [
+					"humilde",
+					"showman"
+				],
+				"mes": 8,
+				"altura": 163,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "beecb672a279223e"
+			},
+			{
+				"nome": "Angela",
+				"sobrenome": "Hill",
+				"apelido": "Overkill",
+				"pais": "USA",
+				"nascimento": 1985,
+				"cartel": "17-15",
+				"estilo": "muay_thai",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "cardio+ clinch+",
+				"mes": 1,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "f0feeb2192937424"
+			},
+			{
+				"nome": "Mizuki",
+				"sobrenome": "Inoue",
+				"pais": "JPN",
+				"nascimento": 1994,
+				"cartel": "18-6",
+				"estilo": "karate",
+				"etnia": "eas",
+				"cultura": "jp",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 160,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "43a59ce3bb40449e"
+			},
+			{
+				"nome": "Marina",
+				"sobrenome": "Rodriguez",
+				"apelido": "",
+				"pais": "BRA",
+				"nascimento": 1987,
+				"cartel": "18-5-2",
+				"estilo": "muay_thai",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ clinch+",
+				"mes": 4,
+				"altura": 168,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "cd2c4d30c6e13b47"
+			},
+			{
+				"nome": "Iasmin",
+				"sobrenome": "Lucindo",
+				"apelido": "",
+				"pais": "BRA",
+				"nascimento": 2002,
+				"cartel": "17-6",
+				"estilo": "muay_thai",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 1,
+				"altura": 160,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "abcf2cc6efc42031"
+			},
+			{
+				"nome": "Karolina",
+				"sobrenome": "Kowalkiewicz",
+				"apelido": "",
+				"pais": "POL",
+				"nascimento": 1985,
+				"cartel": "16-8",
+				"estilo": "muay_thai",
+				"academia": "",
+				"etnia": "slv",
+				"cultura": "pl",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
+				},
+				"perfil": "maos+ coracao+",
+				"mes": 10,
+				"altura": 160,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "d7c3816669784109"
+			},
+			{
+				"nome": "Luana",
+				"sobrenome": "Pinheiro",
+				"apelido": "",
+				"pais": "BRA",
+				"nascimento": 1992,
+				"cartel": "12-3",
+				"estilo": "judo",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Coque",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ por_cima+",
+				"mes": 11,
+				"altura": 157,
+				"envergadura": 157,
+				"canhoto": false,
+				"ufcstats": "a3a542074109b347"
+			},
+			{
+				"nome": "Piera",
+				"sobrenome": "Rodríguez",
+				"apelido": "La Fiera",
+				"pais": "VEN",
+				"nascimento": 1992,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "lat",
+				"cultura": "ve",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 11,
+				"altura": 160,
+				"envergadura": 160,
+				"canhoto": false,
+				"ufcstats": "e375cb5caf4717b6"
+			}
+		],
+		"F57": [
+			{
+				"nome": "Natália",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"cartel": "20-5-1",
+				"estilo": "karate",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Coque",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+ maos+ movimentacao+ def_queda+",
+				"tracos": [
+					"humilde",
+					"disciplinado"
+				],
+				"bio": [
+					"Mineira de Belo Horizonte, faixa-preta de caratê, chegou ao UFC em 2022 e não parou de vencer.",
+					"Ganhou o cinturão vago dos moscas em outubro de 2026, contra Wang Cong."
+				],
+				"cidade": "Belo Horizonte",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Comum",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 2,
+				"altura": 163,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "262d32ebda89efc4"
+			},
+			{
+				"nome": "Valentina",
+				"sobrenome": "Shevchenko",
+				"apelido": "Bullet",
+				"pais": "KGZ",
+				"nascimento": 1988,
+				"cartel": "25-4-1",
+				"estilo": "muay_thai",
+				"etnia": "slv",
+				"cultura": "kg",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
+				},
+				"perfil": "chutes++ clinch+ defesa++ qi++ queda+",
+				"tracos": [
+					"frio",
+					"estrategista"
+				],
+				"bio": [
+					"A Bullet nasceu no Quirguistão, foi multicampeã de muay thai e treina no Peru desde jovem.",
+					"Dona do cinturão dos moscas por quase toda a década, deixou-o vago por lesão em 2026."
+				],
+				"cidade": "Bishkek",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina e reta",
+					"expressao": "Sério"
+				},
+				"mes": 3,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "132deb59abae64b1"
+			},
+			{
+				"nome": "Alexa",
+				"sobrenome": "Grasso",
+				"pais": "MEX",
+				"nascimento": 1993,
+				"cartel": "16-5-1",
+				"estilo": "boxe",
+				"academia": "Lobo Gym",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ finalizacao+",
+				"tracos": [
+					"humilde",
+					"guerreiro"
+				],
+				"bio": [
+					"De Guadalajara, finalizou Valentina Shevchenko em 2023 e virou a primeira campeã mexicana do UFC."
+				],
+				"cidade": "Guadalajara",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado grande",
+					"nariz": "Fino",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 8,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "e8b731feff72294b"
+			},
+			{
+				"nome": "Manon",
+				"sobrenome": "Fiorot",
+				"apelido": "The Beast",
+				"pais": "FRA",
+				"nascimento": 1990,
+				"cartel": "13-2",
+				"estilo": "karate",
+				"etnia": "eur",
+				"cultura": "fr",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+ cardio+",
+				"mes": 2,
+				"altura": 170,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "34ff304266360297"
+			},
+			{
+				"nome": "Erin",
+				"sobrenome": "Blanchfield",
+				"apelido": "Cold Blooded",
+				"pais": "USA",
+				"nascimento": 1999,
+				"cartel": "13-2",
+				"estilo": "bjj",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ finalizacao+",
+				"mes": 5,
+				"altura": 163,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "669970f7feba8ecd"
+			},
+			{
+				"nome": "Rose",
+				"sobrenome": "Namajunas",
+				"apelido": "Thug",
+				"pais": "USA",
+				"nascimento": 1992,
+				"cartel": "14-7",
+				"estilo": "karate",
+				"etnia": "bal",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "movimentacao+ chutes+ qi+",
+				"tracos": [
+					"frio",
+					"humilde"
+				],
+				"bio": [
+					"Thug Rose, de família lituana em Milwaukee, foi duas vezes campeã dos palhas e raspa o cabelo antes das lutas."
+				],
+				"cidade": "Milwaukee",
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Grande",
+					"nariz": "Pequeno",
+					"boca": "Boca pequena",
+					"sobrancelha": "Fina",
+					"expressao": "Sério"
+				},
+				"mes": 6,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "47b63240018d5d86"
+			},
+			{
+				"nome": "Maycee",
+				"sobrenome": "Barber",
+				"apelido": "The Future",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "14-2",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "potencia+ forca+",
+				"mes": 5,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "6a740daf1b279661"
+			},
+			{
+				"nome": "Jasmine",
+				"sobrenome": "Jasudavicius",
+				"pais": "CAN",
+				"nascimento": 1989,
+				"cartel": "14-3",
+				"estilo": "mma",
+				"etnia": "bal",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ cardio+",
+				"mes": 3,
+				"altura": 170,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "a9e260472d321361"
+			},
+			{
+				"nome": "Cong",
+				"sobrenome": "Wang",
+				"apelido": "Sweet Fist",
+				"pais": "CHN",
+				"nascimento": 1992,
+				"cartel": "7-1",
+				"estilo": "sanda",
+				"etnia": "eas",
+				"cultura": "cn",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ potencia+",
+				"ufc": "wang-cong",
+				"mes": 5,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "2997e7fe3c9d3d4a"
+			},
+			{
+				"nome": "Tracy",
+				"sobrenome": "Cortez",
+				"pais": "USA",
+				"nascimento": 1993,
+				"cartel": "12-2",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "68d4a891e5cf2029"
+			},
+			{
+				"nome": "Miranda",
+				"sobrenome": "Maverick",
+				"pais": "USA",
+				"nascimento": 1997,
+				"cartel": "16-5",
+				"estilo": "wrestling",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+ por_cima+",
+				"mes": 7,
+				"altura": 160,
+				"envergadura": 165,
+				"canhoto": true,
+				"ufcstats": "f29a6350c69f4a33"
+			},
+			{
+				"nome": "Karine",
+				"sobrenome": "Silva",
+				"apelido": "Killer",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "19-5",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "9d62c2d8ee151f08"
+			},
+			{
+				"nome": "Casey",
+				"sobrenome": "O'Neill",
+				"apelido": "King",
+				"pais": "AUS",
+				"nascimento": 1997,
+				"cartel": "11-2",
+				"estilo": "mma",
+				"etnia": "cel",
+				"cultura": "sco",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
+				},
+				"perfil": "por_cima+",
+				"mes": 10,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "04835018f90b118c"
+			},
+			{
+				"nome": "Eduarda",
+				"sobrenome": "Moura",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "12-0",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+",
+				"mes": 2,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "de594b35c45c2e9a"
+			},
+			{
+				"nome": "Gabriella",
+				"sobrenome": "Fernandes",
+				"pais": "BRA",
+				"nascimento": 1993,
+				"cartel": "15-4",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "a6eb54ae17a551be"
+			},
+			{
+				"nome": "Regina",
+				"sobrenome": "Tarin",
+				"pais": "MEX",
+				"nascimento": 1996,
+				"cartel": "10-1",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+"
+			},
+			{
+				"nome": "Viviane",
+				"sobrenome": "Araújo",
+				"apelido": "Vivi",
+				"pais": "BRA",
+				"nascimento": 1986,
+				"cartel": "13-6",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 11,
+				"altura": 163,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "36541f1e6c5d4955"
+			},
+			{
+				"nome": "Ariane",
+				"sobrenome": "da Silva",
+				"apelido": "Sorriso",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "17-9",
+				"estilo": "muay_thai",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "chutes+",
+				"mes": 1,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "6551c64fbcd1a467"
+			},
+			{
+				"nome": "Jennifer",
+				"sobrenome": "Maia",
+				"apelido": "",
+				"pais": "BRA",
+				"nascimento": 1988,
+				"cartel": "23-10-1",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "eur",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "finalizacao+ cardio+",
+				"mes": 10,
+				"altura": 163,
+				"envergadura": 163,
+				"canhoto": false,
+				"ufcstats": "8e1f36476ef02a6a"
+			},
+			{
+				"nome": "Katlyn",
+				"sobrenome": "Cerminara",
+				"apelido": "Blonde Fighter",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "18-9",
+				"estilo": "kickboxing",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 0,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
+				},
+				"perfil": "chutes+ movimentacao+",
+				"mes": 12,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "e872e9a9a902c045"
+			}
+		],
+		"F61": [
+			{
+				"nome": "Kayla",
+				"sobrenome": "Harrison",
+				"pais": "USA",
+				"nascimento": 1990,
+				"cartel": "20-1",
+				"estilo": "judo",
+				"academia": "American Top Team",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"cor_cabelo": "Loiro",
+					"orelha": true,
+					"grisalho": 0.0
+				},
+				"perfil": "queda++ forca++ por_cima++ finalizacao+ maos-",
+				"tracos": [
+					"disciplinado",
+					"lider"
+				],
+				"bio": [
+					"Primeira campeã olímpica de judô dos Estados Unidos, em 2012 e 2016, venceu a temporada do PFL duas vezes.",
+					"Tirou o cinturão de Julianna Peña em 2025 e venceu Amanda Nunes em novembro de 2026."
+				],
+				"cidade": "Middletown",
+				"rosto": {
+					"formato": "Redondo",
+					"olhos": "Pequenos",
+					"nariz": "Arrebitado",
+					"boca": "Comum",
+					"sobrancelha": "Rala",
+					"expressao": "Sério",
+					"queixo": "Largo"
+				},
+				"mes": 7,
+				"altura": 173,
+				"envergadura": 168,
+				"canhoto": true,
+				"ufcstats": "1af1170ed937cba7"
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Nunes",
+				"pais": "BRA",
+				"nascimento": 1988,
+				"cartel": "23-6",
+				"estilo": "bjj",
+				"academia": "American Top Team",
+				"apelido": "The Lioness",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 5,
+					"olhos": "castanho-escuro",
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia++ maos+ finalizacao+ forca+",
+				"tracos": [
+					"frio",
+					"lider"
+				],
+				"bio": [
+					"A Leoa de Pojuca, na Bahia, foi campeã de duas categorias ao mesmo tempo e é a maior lutadora da história.",
+					"Aposentou-se em 2023 e voltou em 2026 para desafiar Kayla Harrison."
+				],
+				"cidade": "Pojuca",
+				"rosto": {
+					"formato": "Quadrado",
+					"olhos": "Amendoado",
+					"nariz": "Largo",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Reta",
+					"expressao": "Confiante",
+					"queixo": "Largo"
+				},
+				"mes": 5,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "80fa8218c99f9c58"
+			},
+			{
+				"nome": "Julianna",
+				"sobrenome": "Peña",
+				"apelido": "The Venezuelan Vixen",
+				"pais": "USA",
+				"nascimento": 1989,
+				"cartel": "12-6",
+				"estilo": "bjj",
+				"etnia": "lat",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "coracao+ por_cima+ queixo+",
+				"tracos": [
+					"falastrao",
+					"guerreiro"
+				],
+				"rosto": {
+					"formato": "Oval",
+					"olhos": "Amendoado",
+					"nariz": "Reto",
+					"boca": "Lábios cheios",
+					"sobrancelha": "Arqueada",
+					"expressao": "Confiante"
+				},
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "3253b16d38ae087d"
+			},
+			{
+				"nome": "Raquel",
+				"sobrenome": "Pennington",
+				"apelido": "Rocky",
+				"pais": "USA",
+				"nascimento": 1988,
+				"cartel": "16-10",
+				"estilo": "boxe",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+ cardio+",
+				"mes": 9,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "fc169c387b4b465d"
+			},
+			{
+				"nome": "Joselyne",
+				"sobrenome": "Edwards",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "15-5",
+				"estilo": "boxe",
+				"etnia": "afr",
+				"cultura": "afam",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 8,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 9,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "f9ab66e67240db7b"
+			},
+			{
+				"nome": "Norma",
+				"sobrenome": "Dumont",
+				"pais": "BRA",
+				"nascimento": 1990,
+				"cartel": "13-2",
+				"estilo": "boxe",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ movimentacao+",
+				"mes": 10,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "d3f5d33d61cd00c9"
+			},
+			{
+				"nome": "Ailín",
+				"sobrenome": "Pérez",
+				"pais": "ARG",
+				"nascimento": 1994,
+				"cartel": "13-2",
+				"estilo": "mma",
+				"etnia": "lat",
+				"cultura": "latam",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 2,
+					"olhos": "castanho",
+					"tatuagens": 2,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ cardio+",
+				"tracos": [
+					"showman",
+					"falastrao"
+				],
+				"mes": 10,
+				"altura": 165,
+				"envergadura": 168,
+				"canhoto": false,
+				"alterna": true,
+				"ufcstats": "06e4245d16fc5315"
+			},
+			{
+				"nome": "Yana",
+				"sobrenome": "Santos",
+				"pais": "RUS",
+				"nascimento": 1989,
+				"cartel": "17-7",
+				"estilo": "kickboxing",
+				"etnia": "slv",
+				"cultura": "ru",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"cor_cabelo": "Loiro",
+					"grisalho": 0.0
+				},
+				"perfil": "maos+",
+				"mes": 11,
+				"altura": 168,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "3143bf892608139a"
+			},
+			{
+				"nome": "Luana",
+				"sobrenome": "Santos",
+				"pais": "BRA",
+				"nascimento": 2000,
+				"cartel": "9-1",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Tranças nagô",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "potencia+",
+				"mes": 4,
+				"altura": 168,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "5078e1dacf9d25f4"
+			},
+			{
+				"nome": "Macy",
+				"sobrenome": "Chiasson",
+				"pais": "USA",
+				"nascimento": 1991,
+				"cartel": "11-4",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Raspado",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "forca+",
+				"mes": 7,
+				"altura": 180,
+				"envergadura": 183,
+				"canhoto": false,
+				"ufcstats": "9cdd2da1a9104a0b"
+			},
+			{
+				"nome": "Jacqueline",
+				"sobrenome": "Cavalcanti",
+				"pais": "POR",
+				"nascimento": 1997,
+				"cartel": "9-1",
+				"estilo": "boxe",
+				"etnia": "mix",
+				"cultura": "pt",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 178,
+				"canhoto": false,
+				"ufcstats": "e3964ece586e0635"
+			},
+			{
+				"nome": "Karol",
+				"sobrenome": "Rosa",
+				"pais": "BRA",
+				"nascimento": 1994,
+				"cartel": "18-7",
+				"estilo": "mma",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "coracao+",
+				"mes": 12,
+				"altura": 165,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "351c4ec637380ad5"
+			},
+			{
+				"nome": "Beatriz",
+				"sobrenome": "Mesquita",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "3-1",
+				"estilo": "bjj",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao++",
+				"mes": 4,
+				"canhoto": false,
+				"ufcstats": "eff9074bc066f0f2"
+			},
+			{
+				"nome": "Michelle",
+				"sobrenome": "Montague",
+				"pais": "NZL",
+				"nascimento": 1993,
+				"cartel": "8-1",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "queda+",
+				"mes": 11,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": true,
+				"ufcstats": "ca80d72da81d7224"
+			},
+			{
+				"nome": "Nora",
+				"sobrenome": "Cornolle",
+				"pais": "FRA",
+				"nascimento": 1989,
+				"cartel": "9-2",
+				"estilo": "muay_thai",
+				"etnia": "eur",
+				"cultura": "fr",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "chutes+",
+				"mes": 12,
+				"altura": 170,
+				"envergadura": 170,
+				"canhoto": false,
+				"ufcstats": "f2b3f4ef3f780168"
+			},
+			{
+				"nome": "Miesha",
+				"sobrenome": "Tate",
+				"apelido": "Cupcake",
+				"pais": "USA",
+				"nascimento": 1986,
+				"cartel": "20-10",
+				"estilo": "wrestling",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"cor_cabelo": "Loiro-escuro",
+					"grisalho": 0.0
+				},
+				"perfil": "queda+ coracao+",
+				"tracos": [
+					"lider",
+					"guerreiro"
+				],
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 165,
+				"canhoto": false,
+				"ufcstats": "b96619b3acd7d9da"
+			},
+			{
+				"nome": "Melissa",
+				"sobrenome": "Croden",
+				"pais": "CAN",
+				"nascimento": 1991,
+				"cartel": "9-1",
+				"estilo": "mma",
+				"etnia": "nor",
+				"cultura": "en",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"grisalho": 0.0,
+					"cor_cabelo": "Castanho-escuro"
+				},
+				"perfil": "maos+",
+				"mes": 4,
+				"ufcstats": "51e2f44a8dbf6984"
+			},
+			{
+				"nome": "Mayra",
+				"sobrenome": "Bueno Silva",
+				"apelido": "Sheetara",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "10-4-1",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "finalizacao+",
+				"mes": 8,
+				"altura": 168,
+				"envergadura": 168,
+				"canhoto": false,
+				"ufcstats": "cc8c623cca88f54f"
+			},
+			{
+				"nome": "Irene",
+				"sobrenome": "Aldana",
+				"apelido": "",
+				"pais": "MEX",
+				"nascimento": 1988,
+				"cartel": "15-8",
+				"estilo": "boxe",
+				"academia": "Lobo Gym",
+				"etnia": "lat",
+				"cultura": "mx",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 3,
+					"olhos": "castanho",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+ potencia+",
+				"mes": 3,
+				"altura": 175,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "578ef12674df1e6a"
+			},
+			{
+				"nome": "Ketlen",
+				"sobrenome": "Vieira",
+				"apelido": "Fenômeno",
+				"pais": "BRA",
+				"nascimento": 1991,
+				"cartel": "14-4",
+				"estilo": "judo",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "queda+ forca+",
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "b9706f80d005036c"
+			},
+			{
+				"nome": "Holly",
+				"sobrenome": "Holm",
+				"apelido": "The Preacher's Daughter",
+				"pais": "USA",
+				"nascimento": 1981,
+				"cartel": "15-7",
+				"estilo": "boxe",
+				"academia": "",
+				"etnia": "nor",
+				"cultura": "us",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 1,
+					"olhos": "azul",
+					"tatuagens": 0,
+					"cor_cabelo": "Loiro-escuro",
+					"grisalho": 0.0
+				},
+				"perfil": "chutes+ movimentacao+ queda-",
+				"tracos": [
+					"humilde",
+					"disciplinado"
+				],
+				"bio": [
+					"Campeã mundial de boxe em três categorias, nocauteou Ronda Rousey com um chute alto em 2015."
+				],
+				"cidade": "Albuquerque",
+				"rosto": {
+					"formato": "Alongado",
+					"olhos": "Amendoado",
+					"nariz": "Fino",
+					"boca": "Comum",
+					"sobrancelha": "Fina",
+					"expressao": "Sorriso leve"
+				},
+				"mes": 10,
+				"altura": 173,
+				"envergadura": 175,
+				"canhoto": true,
+				"ufcstats": "634e2fb70bde3fd5"
+			}
+		]
+	}
+}

@@ -39,6 +39,84 @@ static func score(w: GameWorld, f: Fighter) -> float:
 	return sc
 
 
+## A ordem esportiva para o cinturão pode divergir do ranking publicado.
+## Usa a classificação do adversário na noite, sem reescrever o passado
+## quando ele muda de divisão ou perde posições. Janela de 18 meses.
+static func claim(w: GameWorld, f: Fighter) -> Dictionary:
+	var best := 999
+	var wins := 0
+	var form := 0.0
+	var latest := ""
+	var seen := {}
+	var champion := int(w.champions.get(f.division, -1))
+	for idx in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[idx]
+		var age := w.week - int(h.get("week", -999))
+		if age > 78:
+			break
+		var res := String(h.get("res", ""))
+		if age < 0 or res not in ["V", "D", "E"] or h.get("method") == "SR":
+			continue
+		var bout := w.bout(int(h.get("bout", -1)))
+		if bout == null or bout.division != f.division or not bout.has(f.id) or bout.result.get("method") == "SR":
+			continue
+		var opponent := bout.other(f.id)
+		var before := int(bout.result.get("rb" if f.id == bout.a else "ra", -1))
+		var weight := lerpf(1.0, 0.35, smoothstep(12.0, 78.0, age))
+		if latest == "":
+			latest = res
+			if res == "D":
+				var close := String(h.get("detail", "")).contains("dividida")
+				form -= (0.45 if close else (1.6 if opponent == champion else 1.1)) * weight
+		if seen.has(opponent):
+			continue
+		seen[opponent] = true
+		if res != "V" or before < 0 or before > 15:
+			continue
+		wins += 1
+		best = mini(best, before)
+		form += (1.85 if before <= 5 else (1.05 if before <= 10 else 0.55)) * weight
+	form = minf(form, 3.5)
+	var idle := maxi(0, w.week - f.last_fight_week) if f.last_fight_week > -900 else 0
+	form -= clampf((idle - 36) / 18.0, 0.0, 2.0)
+	var rank := w.rank_of(f)
+	return {"wins":wins, "best":best, "last":latest, "idle":idle, "form":form,
+		"priority":(100.0 if w.is_interim(f) else 0.0) + form - rank}
+
+
+static func claim_line(d: Dictionary) -> String:
+	if d.idle > 44:
+		return I18n.t("Sem lutar há %d semanas") % d.idle
+	if d.last == "D":
+		return I18n.t("Vem de derrota na categoria")
+	if d.best == 0:
+		return I18n.t("Venceu o campeão da época")
+	if d.wins >= 2:
+		return I18n.t("Venceu %d rivais do top 15") % d.wins
+	if d.wins == 1:
+		return I18n.t("Venceu o então nº %d") % d.best
+	return ""
+
+
+static func title_queue(w: GameWorld, div: String, limit := 5) -> Array:
+	var scores := {}
+	var list := []
+	var ids: Array = w.rankings.get(div, [])
+	for idx in mini(limit, ids.size()):
+		var f := w.fighter(int(ids[idx]))
+		if f == null or f.retired or f.division != div or f.promo.has("rv") or Leagues.signed(f):
+			continue
+		if Promotions.ready(w) and not Promotions.on_roster(w, f):
+			continue
+		scores[f.id] = claim(w, f).priority
+		list.append(f)
+	list.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		if scores[a.id] == scores[b.id]:
+			return w.rank_of(a) < w.rank_of(b)
+		return scores[a.id] > scores[b.id])
+	return list
+
+
 static func rebuild(w: GameWorld) -> void:
 	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
 	if w.week != w.rank_week:
@@ -157,6 +235,10 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 	var ea := 1.0 / (1.0 + pow(10.0, (fb.rating - fa.rating) / 400.0))
 	var sa := 0.5 if win < 0 else (1.0 if win == fa.id else 0.0)
 	var k := 36.0 * (1.15 if method in ["KO", "TKO", "FIN"] else 1.0) * (1.2 if b.title else 1.0)
+	# Dois cartões contra um movem menos o rating do que um resultado
+	# unânime entre os mesmos adversários. O cinturão segue o resultado oficial.
+	if method == "DEC" and String(b.result.get("detail", "")).begins_with("decisão dividida"):
+		k *= 0.78
 	fa.rating += k * (sa - ea)
 	fb.rating += k * ((1.0 - sa) - (1.0 - ea))
 	for f: Fighter in [fa, fb]:

@@ -205,16 +205,36 @@ func setup(spec: Dictionary, px: int) -> Portrait:
 	_px = px
 	custom_minimum_size = Vector2(px, px)
 	if is_inside_tree():
+		_watch_photo()
 		_ask()
 	return self
 
 
+func _photo_changed(path: String) -> void:
+	if is_inside_tree() and _spec.has("photo_path") and (path.is_empty() or path == _spec.photo_path):
+		RealPhotos.bind_photo(_spec)
+		_ask()
+
+
+func _watch_photo() -> void:
+	var watching := RealPhotos.updates.changed.is_connected(_photo_changed)
+	if _spec.has("photo_path"):
+		if not watching:
+			RealPhotos.updates.changed.connect(_photo_changed)
+		RealPhotos.bind_photo(_spec)
+	elif watching:
+		RealPhotos.updates.changed.disconnect(_photo_changed)
+
+
 func _enter_tree() -> void:
+	_watch_photo()
 	if not _spec.is_empty():
 		_ask()
 
 
 func _exit_tree() -> void:
+	if RealPhotos.updates.changed.is_connected(_photo_changed):
+		RealPhotos.updates.changed.disconnect(_photo_changed)
 	if _asked and not _real:
 		Portraits.release(_key, self)
 	_asked = false

@@ -116,7 +116,26 @@ static func ensure(f: Fighter) -> Dictionary:
 	st["kd"] = int(round(kd_f * n + (int(rec["ko_w"]) - _count(f, "KO", "V")) * 0.35))
 	st["kdt"] = int(round(kdt_f * n))
 	st["ctrl"] = ctrl15 * p15
+	if f.vida.has("ufcstats"):
+		_include_sample(st, UfcSample.of(f))
 	return st
+
+
+## No mundo real a estimativa cobre só o restante do cartel. Escala somas
+## brutas (inclusive segundos), nunca médias. Pode haver mais lutas no
+## arquivo do que no cartel editado. O total de lutas da carreira prevalece.
+static func _include_sample(st: Dictionary, d: Dictionary) -> void:
+	if d.is_empty() or int(st.n) <= 0 or int(d.n) <= 0:
+		return
+	var observed := minf(float(d.n), float(st.n))
+	var missing := 1.0 - observed / float(st.n)
+	var weight := observed / float(d.n)
+	var fields := {"t": "s", "sl": "sig", "sa": "sig_att", "ab": "opp_sig", "oa": "opp_sig_att",
+		"td": "td", "ta": "td_att", "otd": "opp_td", "ota": "opp_td_att", "sub": "sub",
+		"kd": "kd", "kdt": "opp_kd", "ctrl": "ctrl"}
+	for key: String in fields:
+		var total := float(st[key]) * missing + float(d[fields[key]]) * weight
+		st[key] = roundi(total)
 
 
 static func _count(f: Fighter, method: String, res: String) -> int:

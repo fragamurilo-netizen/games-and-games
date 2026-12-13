@@ -301,9 +301,11 @@ static func locality(w: GameWorld, ev: FightEvent, f: Fighter) -> float:
 	if f.nation == here or (t != null and t.nation == here):
 		return 1.0
 	var region := Promotions.circuit_of_nation(here)
-	if Promotions.circuit_of(f) == region or (t != null and Promotions.circuit_of_nation(t.nation) == region):
-		return 1.0 if ev.tier == 1 else 0.5
-	return 0.0
+	var same := Promotions.circuit_of(f) == region or (t != null and Promotions.circuit_of_nation(t.nation) == region)
+	if same and ev.tier == 1:
+		return 1.0
+	var audience := Venue.following(w, f, ev.city, ev.week)
+	return minf(1.0, (0.5 if same else 0.0) + audience * 0.65)
 
 
 ## Quanto pesa (em posições de ranking) casar alguém de fora da casa, por camada.
@@ -374,6 +376,11 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.68: puxa de verdade (a
 		# 0,06 por grau, uma rivalidade com nome virava luta duas vezes por ano no mundo todo).
+		# Em posições vizinhas, aproximar nível comprovado e momento esportivo.
+		# O ranking e a rivalidade continuam tendo mais peso que o desempate.
+		d += minf(1.6, absf(fa.rating - fb.rating) / 165.0)
+		if fa.streak >= 2 and fb.streak >= 2:
+			d -= 0.9
 		d -= Rivalry.pull(w, fa, fb)
 		if d < best_d:
 			best_d = d
@@ -417,8 +424,8 @@ static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
 ## Disputas de cinturão nas noites da Liga Global: campeão contra o melhor desafiante disponível
 ## (ou os dois primeiros pelo cinturão vago).
 ## Chance (em 100) de a liga guardar a disputa de cinturão para um lutador do jogador, do 1º
-## ao 4º do ranking, e por quantas semanas ela espera a resposta antes de chamar outro.
-const SHOT_ODDS := [85, 55, 30, 15]
+## ao 5º do ranking, e por quantas semanas ela espera a resposta antes de chamar outro.
+const SHOT_ODDS := [85, 55, 30, 15, 7]
 const SHOT_WINDOW := 6
 
 
@@ -438,17 +445,16 @@ static func shot_promised(w: GameWorld, f: Fighter) -> bool:
 	if _last_opp(champ) == f.id and not Rivalry.rematch_ok(w, champ, f):
 		return false
 	# Quem pediu o cinturão (rivalidade com o campeão) entra na frente da fila.
-	return absi(hash([champ.id, champ.last_fight_week, f.id])) % 100 < int(SHOT_ODDS[r - 1]) + int(Rivalry.heat(w, champ, f) * 0.5)
+	var merit := roundi(float(Rankings.claim(w, f).form) * 11.0)
+	return absi(hash([champ.id, champ.last_fight_week, f.id])) % 100 < int(SHOT_ODDS[r - 1]) + merit + int(Rivalry.heat(w, champ, f) * 0.5)
 
 
 ## Lutador do jogador para quem a liga está segurando a disputa (pronto para lutar), ou null.
 static func user_shot(w: GameWorld, champ: Fighter) -> Fighter:
 	if champ == null:
 		return null
-	var lst: Array = w.rankings.get(champ.division, [])
-	for i in mini(SHOT_ODDS.size(), lst.size()):
-		var c := w.fighter(int(lst[i]))
-		if c != null and shot_promised(w, c) and ready_to_book(w, c, 4):
+	for c: Fighter in Rankings.title_queue(w, champ.division):
+		if shot_promised(w, c) and ready_to_book(w, c, 4) and can_face(w, champ, c):
 			return c
 	return null
 
@@ -464,16 +470,16 @@ static func _title_fights(w: GameWorld) -> void:
 		# Com interino na categoria, a próxima luta do campeão é a unificação (ver Titles.week).
 		if champ != null and Titles.interim_of(w, div) != null:
 			continue
-		var lst: Array = w.rankings.get(div, [])
+		if champ != null and (w.is_user_fighter(champ) or not ready_to_book(w, champ, 4) or w.week - champ.last_fight_week < 12):
+			continue
 		var contenders: Array = []
-		for i in mini(4, lst.size()):
-			var c := w.fighter(int(lst[i]))
-			if c != null and ready_to_book(w, c, 4) and not w.is_user_fighter(c):
+		for c: Fighter in Rankings.title_queue(w, div):
+			if ready_to_book(w, c, 4) and not w.is_user_fighter(c):
 				contenders.append(c)
 		# Ex-campeão com direito a revanche passa na frente da fila.
 		if champ != null:
 			var ex := w.fighter(_last_opp(champ))
-			if ex != null and not ex.retired and not w.is_user_fighter(ex) and ex.division == div and ready_to_book(w, ex, 4) and Rivalry.rematch_ok(w, champ, ex) and absi(hash([champ.id, ex.id, "revanche"])) % 100 < 45:
+			if ex != null and (not Promotions.ready(w) or Promotions.on_roster(w, ex)) and not ex.retired and not w.is_user_fighter(ex) and ex.division == div and ready_to_book(w, ex, 4) and Rivalry.rematch_ok(w, champ, ex) and absi(hash([champ.id, ex.id, "revanche"])) % 100 < 45:
 				contenders.erase(ex)
 				contenders.push_front(ex)
 		var evs := Calendar.open_events(w, 2, w.week + 4, w.week + 9)
@@ -481,32 +487,62 @@ static func _title_fights(w: GameWorld) -> void:
 		if evs.is_empty():
 			continue
 		if champ == null:
-			if contenders.size() >= 2 and can_face(w, contenders[0], contenders[1]):
-				make_bout(w, evs[0], contenders[0], contenders[1], true, true)
-				w.add_news("cinturao", "Cinturão vago dos %s: %s e %s disputam na %s." % [division_name(div, true), (contenders[0] as Fighter).display_name(), (contenders[1] as Fighter).display_name(), (evs[0] as FightEvent).name], [(contenders[0] as Fighter).id, (contenders[1] as Fighter).id])
-			continue
-		if w.is_user_fighter(champ) or not ready_to_book(w, champ, 4) or w.week - champ.last_fight_week < 12:
+			# Pular um par incompatível em vez de travar a divisão inteira.
+			_vacant_pair(w, div, contenders, evs)
 			continue
 		# A vez é de um lutador do jogador: a liga espera a proposta ser respondida.
 		if user_shot(w, champ) != null:
 			continue
 		for c: Fighter in contenders:
-			if can_face(w, champ, c):
-				make_bout(w, evs[0], champ, c, true, true)
-				w.add_news("cinturao", "%s defende o cinturão dos %s contra %s na %s." % [champ.display_name(), division_name(div, true), c.display_name(), (evs[0] as FightEvent).name], [champ.id, c.id])
-				break
+			if not can_face(w, champ, c):
+				continue
+			var event := _title_date(w, evs, champ, c)
+			if event == null:
+				continue
+			make_bout(w, event, champ, c, true, true)
+			var resume := Rankings.claim(w, c)
+			var line := I18n.t("%s defende o cinturão dos %s contra %s na %s.") % [champ.display_name(), division_name(div, true), c.display_name(), event.name]
+			if resume.wins > 0 and resume.last == "V" and resume.idle <= 44:
+				line += " " + c.short_name() + " " + Rankings.claim_line(resume).to_lower() + "."
+			w.add_news("cinturao", line, [champ.id, c.id])
+			break
+
+
+static func _vacant_pair(w: GameWorld, div: String, candidates: Array, events: Array) -> void:
+	for i in candidates.size():
+		var a: Fighter = candidates[i]
+		for j in range(i + 1, candidates.size()):
+			var b: Fighter = candidates[j]
+			if not can_face(w, a, b):
+				continue
+			var ev := _title_date(w, events, a, b)
+			if ev == null:
+				continue
+			make_bout(w, ev, a, b, true, true)
+			w.add_news("cinturao", I18n.t("%s e %s disputam o cinturão vago dos %s na %s.") % [a.display_name(), b.display_name(), division_name(div, true), ev.name], [a.id, b.id])
+			return
+
+
+static func _title_date(w: GameWorld, events: Array, a: Fighter, b: Fighter) -> FightEvent:
+	for ev: FightEvent in events:
+		if can_fight_on(w, a, ev.week) and can_fight_on(w, b, ev.week) and not Card.has_belt(w, ev):
+			return ev
+	return null
 
 
 ## O primeiro da fila espera a disputa em vez de arriscar a vaga noutra luta, quando o campeão
 ## (ou o interino) vai poder defender logo.
 static func waiting_shot(w: GameWorld, f: Fighter) -> bool:
-	if w.rank_of(f) != 1 or Titles.booked(w, f.division) != null:
+	if w.rank_of(f) not in [1, 2, 3, 4, 5] or Titles.booked(w, f.division) != null:
 		return false
 	var champ := w.fighter(int(w.champions.get(f.division, -1)))
 	if champ == null:
 		return false
 	var it := Titles.interim_of(w, f.division)
 	var holder := it if it != null and it.id != f.id else champ
+	var queue := Rankings.title_queue(w, f.division)
+	if queue.is_empty() or queue[0] != f:
+		return false
 	return free_from(w, holder) <= w.week + 16 and can_face(w, f, holder)
 
 
@@ -643,12 +679,12 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 			interim = true
 			chance = 0.85 if Titles.waiting_user(w, div) and r <= 4 else 0.2
 			opp = _contender_for(w, f, 6)
-	elif r >= 1 and r <= 4 and it == null:
+	elif r >= 1 and r <= SHOT_ODDS.size() and it == null:
 		# A chance contra o campeão.
 		if not w.is_user_fighter(champ) and ready_to_book(w, champ, 4) and w.week - champ.last_fight_week >= 12 and can_face(w, f, champ):
 			title = true
 			opp = champ
-			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03][r] + Rivalry.heat(w, f, champ) * 0.004
+			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03, 0.015][r] + Rivalry.heat(w, f, champ) * 0.004
 	if opp == null or w.rng.randf() >= chance:
 		return {}
 	var from := maxi(w.week + 5, maxi(free_from(w, f), free_from(w, opp)))
@@ -665,10 +701,8 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 
 ## Melhor adversário disponível entre os `top` primeiros do ranking (fora a equipe do jogador).
 static func _contender_for(w: GameWorld, f: Fighter, top: int) -> Fighter:
-	var lst: Array = w.rankings.get(f.division, [])
-	for i in mini(top, lst.size()):
-		var c := w.fighter(int(lst[i]))
-		if c != null and c.id != f.id and not w.is_user_fighter(c) and ready_to_book(w, c, 4) and can_face(w, f, c):
+	for c: Fighter in Rankings.title_queue(w, f.division, top):
+		if c.id != f.id and not w.is_user_fighter(c) and ready_to_book(w, c, 4) and can_face(w, f, c):
 			return c
 	return null
 

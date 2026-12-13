@@ -796,7 +796,7 @@ static func _older_for(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> Fi
 	for o: Fighter in w.fighters.values():
 		if o.id == f.id or o.retired or o.sex != f.sex or o.nation != f.nation or o.eth != f.eth:
 			continue
-		if not (o.vida.get("sib", []) as Array).is_empty():
+		if not (o.vida.get("sib", []) as Array).is_empty() or RealWorld.is_real_fighter(o):
 			continue
 		var gap := o.age(y, m) - f.age(y, m)
 		if gap >= 2 and gap <= 12 and o.is_pro():
@@ -837,7 +837,7 @@ static func seed_families(w: GameWorld) -> void:
 	var lore: Array = (w.lore.get("ids", {}) as Dictionary).values()
 	for fid: int in ids:
 		var f: Fighter = w.fighters[fid]
-		if f.retired or not (f.vida.get("sib", []) as Array).is_empty() or lore.has(fid):
+		if f.retired or not (f.vida.get("sib", []) as Array).is_empty() or lore.has(fid) or RealWorld.is_real_fighter(f):
 			continue
 		var r := _rng(w, f.id, "familia")
 		if r.randf() >= 0.025:

@@ -282,3 +282,14 @@ static func pick_table(headers: Array, rows: Array, widths: Array, selected: int
 static func lock_segment(seg: Control) -> void:
 	for b in seg.find_children("*", "Button", true, false):
 		(b as Button).disabled = true
+
+
+## Mesma leitura para o empresário e o presidente. Quando já existe
+## pesagem, mostrar o que entrou no motor, mesmo após trocar o treino.
+static func add_journeys(v: Container, w: GameWorld, b: Bout) -> void:
+	var saved: Array = b.weigh.get("journey", [])
+	for i in 2:
+		var athlete := w.fighter(b.a if i == 0 else b.b)
+		var route := FightJourney.summary(saved[i] if saved.size() == 2 else FightJourney.forecast(w, athlete, b))
+		if route != "":
+			v.add_child(UIKit.label(athlete.short_name() + " · " + route, "Small", true))

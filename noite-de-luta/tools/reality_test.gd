@@ -45,6 +45,15 @@ func _initialize() -> void:
 	# Escolha.
 	var bal := w.user_team().balance
 	var o0: Array = opts[0]
+	var coach := w.fighter(int(o0[0]))
+	coach.bout_id = 1234567
+	Reality.choose(w, 0)
+	_ok(Reality.state(w) == "escolha" and is_equal_approx(w.user_team().balance, bal), "dupla ocupada não abre a casa nem cobra produção")
+	var remaining := Reality.available_options(w)
+	_ok(not remaining.has(o0) and s.opts[0] == o0, "consultar a lista retira a dupla ocupada sem alterar a proposta original")
+	if opts.size() > 1:
+		_ok(remaining[0] == opts[1], "a próxima dupla livre mantém a prioridade")
+	coach.bout_id = -1
 	var heat0 := Rivalry.heat(w, w.fighter(int(o0[0])), w.fighter(int(o0[1])))
 	Reality.choose(w, 0)
 	s = Reality.season(w)
@@ -129,11 +138,13 @@ func _initialize() -> void:
 		Career.advance_week(w, true)
 		guard += 1
 	_ok(Reality.state(w) == "escolha" and int(Reality.season(w)["n"]) == 2, "a segunda temporada abre no fevereiro seguinte")
-	# Sem escolha, vai a primeira dupla.
+	# Sem escolha, vai a primeira dupla ainda disponível.
 	guard = 0
 	while Reality.state(w) == "escolha" and guard < 6:
 		Career.advance_week(w, true)
 		guard += 1
-	_ok(Reality.state(w) == "casa", "sem escolha no prazo, a primeira dupla assume")
+	_ok(Reality.state(w) == "casa", "sem escolha no prazo, uma dupla disponível assume")
+	var second := Reality.season(w)
+	_ok(second.get("team", {}).size() in [8, 16] and second.get("c", []).size() == 2, "a segunda edição tem técnicos e chave completa")
 	print("FALHAS %d" % fails)
 	quit(1 if fails > 0 else 0)

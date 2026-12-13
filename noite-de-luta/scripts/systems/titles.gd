@@ -195,9 +195,8 @@ static func _book_interim(w: GameWorld, div: String) -> void:
 	if waiting_user(w, div):
 		return
 	var cands: Array = []
-	for i in mini(6, lst.size()):
-		var c := w.fighter(int(lst[i]))
-		if c != null and Matchmaker.ready_to_book(w, c, 4) and not w.is_user_fighter(c):
+	for c: Fighter in Rankings.title_queue(w, div, 6):
+		if Matchmaker.ready_to_book(w, c, 4) and not w.is_user_fighter(c):
 			cands.append(c)
 	if cands.size() < 2:
 		return
@@ -205,7 +204,7 @@ static func _book_interim(w: GameWorld, div: String) -> void:
 	var fb: Fighter = null
 	for i in range(1, cands.size()):
 		var o: Fighter = cands[i]
-		if fa.team_id < 0 or fa.team_id != o.team_id:
+		if Matchmaker.can_face(w, fa, o):
 			fb = o
 			break
 	if fb == null:
@@ -213,4 +212,7 @@ static func _book_interim(w: GameWorld, div: String) -> void:
 	var evs := _events(w)
 	if evs.is_empty():
 		return
-	make_interim(w, evs[0], fa, fb)
+	for ev: FightEvent in evs:
+		if Matchmaker.can_fight_on(w, fa, ev.week) and Matchmaker.can_fight_on(w, fb, ev.week):
+			make_interim(w, ev, fa, fb)
+			break

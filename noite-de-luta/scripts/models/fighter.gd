@@ -206,6 +206,12 @@ func ring_name() -> String:
 	return "%s “%s” %s" % [first, nickname, last]
 
 
+func stance_name() -> String:
+	if vida.has("alterna"):
+		return I18n.t("Alternada")
+	return I18n.t("Canhota") if southpaw else I18n.t("Ortodoxa")
+
+
 func is_female() -> bool:
 	return sex == "f"
 

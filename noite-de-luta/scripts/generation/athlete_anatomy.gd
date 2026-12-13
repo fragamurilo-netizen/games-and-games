@@ -24,6 +24,30 @@ const FEMALE_BASES := [
 	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
+## A definição é visual. O controle não altera o peso nem a preparação física.
+static func definition(face: Dictionary) -> float:
+	var muscle := float(face.get("muscle", 0.5))
+	var fat := float(face.get("body_fat", 0.16))
+	var cuts := float(face.get("anatomy", {}).get("cuts", 0.0))
+	return clampf(0.48 + (muscle - 0.5) * 0.98 - (fat - 0.16) * 2.9 + 0.42 * cuts, 0, 1)
+
+
+static func chest_hair(face: Dictionary) -> float:
+	if face.get("fem", false):
+		return 0.0
+	if face.has("chest_hair"):
+		return clampf(float(face.chest_hair), 0.0, 1.0)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([int(face.ink_seed), "peito"])
+	return clampf((float(face.get("beard_cap", 0.0)) * r.randf_range(0.0, 1.3) - 0.55) * 2.2, 0.0, 1.0)
+
+
+static func vascularity(face: Dictionary) -> float:
+	var v := float(face.get("anatomy", {}).get("veins", 0.0))
+	var tone := definition(face)
+	return clampf((tone - 0.44) * 1.65 + v * 0.85, 0.0, 1.0) * (0.76 if face.get("fem", false) else 1.0)
+
+
 static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 	var a: Dictionary = face.anatomy
 	var mus := clampf(float(face.get("muscle",0.5)),0,1)
@@ -44,12 +68,13 @@ static func composition(face: Dictionary, height_cm: float) -> Dictionary:
 		for i in bases.size():
 			value += float(bases[i][key])*weights[i]/maxf(0.001,sum)
 		out[key] = value*scale
-	out.chest *= a.chest
-	out.waist *= a.abdomen
+	out.neck *= a.neck_width * (0.96 + 0.12 * float(face.get("trap", 0.0)))
+	out.chest *= a.chest * a.ribs * lerpf(1.0, a.pecs, 0.32)
+	out.waist *= a.abdomen * a.waist
 	out.hips *= a.hips
 	out.arm *= a.upper
 	out.thigh *= a.lower
-	out.calf *= lerpf(1.0,float(a.lower),0.6)
+	out.calf *= a.calves * lerpf(1.0,float(a.lower),0.6)
 	out["weights"] = weights
 	return out
 
@@ -67,13 +92,18 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var volumes := composition(face,height_cm)
 	var arm_radius: float = volumes.arm
 	var socket_span: float = shoulder_span-arm_radius*2.05
-	var crotch := heads*0.5
+	# Deslocar o quadril alonga o tronco e encurta as pernas na mesma medida.
+	var crotch := heads * 0.5 + (float(a.torso) - 1.0) * 1.65
 	var hip := crotch-0.16
 	var ankle := heads-0.20
 	var leg := ankle-hip
 	var thigh := leg*clampf(0.51+a.leg_split*0.12,0.48,0.54)
-	var reach := heads*(reach_cm/height_cm if reach_cm>0 and height_cm>0 else 1.0)
-	var arm := clampf((reach-socket_span)*0.5-0.30,2.05,2.85)
+	# Limitar a razão entre envergadura e estatura protege contra cadastros
+	# inválidos. Limitar cada braço em separado encurtava o alcance de
+	# atletas longilíneos, especialmente com ombros estreitos.
+	var ratio := reach_cm / height_cm if reach_cm > 0 and height_cm > 0 else 1.0
+	var reach := heads * clampf(ratio, 0.85, 1.20)
+	var arm := (reach - socket_span) * 0.5 - 0.30
 	var upper_arm := arm*clampf(0.53+a.arm_split*0.10,0.50,0.56)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,

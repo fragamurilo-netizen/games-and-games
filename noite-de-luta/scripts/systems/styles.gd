@@ -113,6 +113,22 @@ static func _merge(p: Dictionary, b: Dictionary, k: float) -> void:
 	for c: Dictionary in (b.get("combos", []) as Array):
 		var cc := c.duplicate()
 		cc["w"] = float(c.get("w", 1.0)) * k
+		# Resolver as sequências uma vez por perfil, antes da simulação paralela.
+		var range_mask := 0
+		for d: Variant in c.get("d", [0, 1]):
+			range_mask |= 1 << int(d)
+		cc["range_mask"] = range_mask
+		var parts: Array = []
+		var elbows := false
+		var kicks := 0
+		for step: String in c["s"]:
+			var pair := step.split("@")
+			parts.append([pair[0], pair[1] if pair.size() > 1 else ""])
+			elbows = elbows or pair[0] in FightEngine.ELBOWS
+			kicks += int(pair[0].begins_with("chute"))
+		cc["parts"] = parts
+		cc["elbows"] = elbows
+		cc["kicks"] = kicks
 		(p["combos"] as Array).append(cc)
 	var nm: Dictionary = p["names"]
 	for n: String in (b.get("names", {}) as Dictionary):

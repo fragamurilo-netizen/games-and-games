@@ -455,6 +455,8 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 
 
 static func _split(b: Bout) -> bool:
+	if b.result.has("ballots"):
+		return b.split_ballots()
 	var cards: Array = b.result.get("cards", [])
 	var a_wins := 0
 	var b_wins := 0

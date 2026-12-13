@@ -563,6 +563,8 @@ func _post_row(w: GameWorld, p: Dictionary) -> PanelContainer:
 func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 	if int(w.leagues.get("v", 0)) < Leagues.VERSION:
 		c.add_child(UIKit.state_block("empty", "As outras ligas aparecem na próxima semana."))
+		if RealWorld.is_real(w):
+			_real_orgs(c)
 		return
 	for o: String in Leagues.KINDS:
 		var od: Dictionary = Leagues.ORGS[o]
@@ -598,6 +600,32 @@ func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 			c.add_child(UIKit.menu_group(rows))
 		if o == "vfl":
 			_vfl_season(w, c)
+	if RealWorld.is_real(w):
+		_real_orgs(c)
+
+
+## Mundo real: as organizações que fizeram a história do MMA fora do UFC (History, "outras").
+func _real_orgs(c: VBoxContainer) -> void:
+	var lst: Array = History.doc().get("outras", [])
+	if lst.is_empty():
+		return
+	c.add_child(UIKit.section_header("Na história"))
+	for it: Dictionary in lst:
+		var card := UIKit.card("Card", UITokens.S1)
+		var nm := UIKit.label(String(it.get("nome", "")), "H3", true)
+		nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		card.add_child(nm)
+		var ate: Variant = it.get("ate")
+		var span := "Desde %d" % int(it.get("de", 0)) if ate == null else "%d a %d" % [int(it.get("de", 0)), int(ate)]
+		card.add_child(UIKit.colored("%s · %s" % [span, String(it.get("pais", ""))], UIColors.MUTED, "Small"))
+		var tx := UIKit.label(String(it.get("texto", "")), "", true)
+		tx.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		card.add_child(tx)
+		for ln: Variant in it.get("campeoes", []):
+			var l := UIKit.label(String(ln), "Small", true)
+			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			card.add_child(l)
+		c.add_child(UIKit.card_panel(card))
 
 
 func _next_league_event(w: GameWorld, o: String) -> FightEvent:

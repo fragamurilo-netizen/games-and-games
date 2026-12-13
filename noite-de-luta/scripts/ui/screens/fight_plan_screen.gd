@@ -62,6 +62,10 @@ func refresh() -> void:
 	qr.add_child(qi)
 	qr.add_child(UIKit.label(PlanEditor.coach_read(me, opp), "", true))
 	quick.add_child(qr)
+	var footage := FightStudy.tape(w, opp, me.id)
+	if footage.n > 0:
+		quick.add_child(UIKit.label(I18n.t("Histórico de %s") % opp.short_name(), "Caps", true))
+		quick.add_child(UIKit.label(FightStudy.summary(footage), "Small", true))
 	_tells_rows = []
 	var tl := FightTells.of(opp)
 	if not tl.is_empty():
@@ -122,6 +126,10 @@ func refresh() -> void:
 		var cut := float((wi["cut"] as Array)[i])
 		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), "errou o peso, perde 20% da bolsa" if missed else "no peso"]
 		wc.add_child(UIKit.kv(f.short_name(), txt, UIColors.RED if missed else (UIColors.ORANGE if cut > 0.11 else UIColors.TEXT)))
+		if wi.get("journey", []).size() == 2:
+			var route := FightJourney.summary(wi.journey[i])
+			if route != "":
+				wc.add_child(UIKit.label(route, "Meta", true))
 	var my_cut := float((wi["cut"] as Array)[_side])
 	if my_cut > 0.11:
 		wc.add_child(UIKit.label("Corte de %d%% do peso: %s chega com menos fôlego e queixo. Um nutricionista ajuda." % [int(round(my_cut * 100.0)), me.short_name()], "Small", true))

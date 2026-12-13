@@ -128,6 +128,7 @@ func refresh() -> void:
 		refresh.call_deferred()))
 	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
 	c.add_child(UIKit.card_panel(org))
+	_real_world(c)
 
 	var w := world()
 	if w != null:
@@ -300,6 +301,126 @@ func _import_confirm(path: String) -> void:
 		else:
 			UIManager.toast(err, UIColors.RED)
 		refresh())
+
+
+# --- Mundo real (1.77) ------------------------------------------------------------------------
+
+## O elenco do Mundo real: exportar para editar fora do jogo, importar o editado ou voltar ao do jogo.
+func _real_world(c: VBoxContainer) -> void:
+	var own := RealWorld.has_user_file()
+	var what := I18n.t("%d lutadores, %s.") % [RealWorld.count(), I18n.t("arquivo importado") if own else I18n.t("o do jogo")]
+	if RealWorld.is_real(world()):
+		what += I18n.t(" Inclui os visuais editados nesta carreira.")
+	var rows: Array = [
+		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
+		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
+	]
+	if own:
+		rows.append(UIKit.menu_row("close", "Voltar ao elenco do jogo", "Apaga o arquivo importado.", func():
+			RealWorld.reset_file()
+			UIManager.toast("Elenco do jogo de volta.")
+			refresh()))
+	rows.append(_photos_row())
+	if RealPhotos.count() > 0 and not RealPhotoFetcher.running():
+		rows.append(UIKit.menu_row("close", "Apagar as fotos", "Os retratos voltam a ser desenhados.", func():
+			UIManager.confirm("Apagar as fotos?", "As fotos baixadas saem do aparelho.", "Apagar", func():
+				RealPhotos.remove_all()
+				UIManager.toast("Fotos apagadas.")
+				refresh())))
+	c.add_child(UIKit.section_header("Mundo real"))
+	c.add_child(UIKit.menu_group(rows))
+
+
+## Fotos de verdade (1.80): baixa no aparelho, do site do UFC (e da Wikipédia), e mostra o andamento.
+func _photos_row() -> Control:
+	var run := RealPhotoFetcher.running()
+	var sub := I18n.t("%d fotos no aparelho. Busca só as que faltam.") % RealPhotos.count()
+	if run:
+		var f := RealPhotoFetcher.current
+		sub = I18n.t("Baixando: %d de %d. Toque para parar.") % [f.done, f.total]
+	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos do UFC", sub, func():
+		if RealPhotoFetcher.running():
+			RealPhotoFetcher.current.cancel()
+			UIManager.toast("Parando depois das fotos que já estão a caminho.")
+			return
+		var f := RealPhotoFetcher.start(get_tree())
+		if f.total == 0:
+			UIManager.toast("Todas as fotos já estão no aparelho.", UIColors.GREEN)
+			return
+		UIManager.toast(I18n.t("Baixando %d fotos. Pode jogar enquanto isso.") % f.total)
+		_watch_photos(f)
+		refresh())
+	if run:
+		_watch_photos(RealPhotoFetcher.current)
+	var labels := row.find_children("*", "Label", true, false)
+	_photo_label = labels[labels.size() - 1] if labels.size() > 1 else null
+	return row
+
+
+var _photo_label: Label = null
+
+
+func _watch_photos(f: RealPhotoFetcher) -> void:
+	if not f.progress.is_connected(_on_photo_progress):
+		f.progress.connect(_on_photo_progress)
+		f.finished.connect(_on_photos_done)
+
+
+func _on_photo_progress(done: int, total: int, _ok: int) -> void:
+	if is_instance_valid(_photo_label):
+		_photo_label.text = I18n.t("Baixando: %d de %d. Toque para parar.") % [done, total]
+
+
+func _on_photos_done(ok: int, total: int, missing: Array) -> void:
+	var msg := I18n.t("Fotos: %d de %d.") % [ok, total]
+	if not missing.is_empty():
+		msg += " " + I18n.t("Sem foto: %s.") % ", ".join(missing.slice(0, 6)) + ("…" if missing.size() > 6 else "")
+	UIManager.toast(msg, UIColors.GREEN if ok > 0 else UIColors.RED)
+	if is_inside_tree():
+		refresh.call_deferred()
+
+
+func _real_export() -> void:
+	var file := "noite-de-luta-mundo-real.json"
+	if _native_dialog():
+		DisplayServer.file_dialog_show(I18n.t("Exportar elenco"), _fallback_dir(), file, false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_real_export_done(RealWorld.export_file(paths[0], world())))
+		return
+	DirAccess.make_dir_recursive_absolute(_fallback_dir())
+	var path := _fallback_dir().path_join(file)
+	_real_export_done(RealWorld.export_file(path, world()), path)
+
+
+func _real_export_done(ok: bool, where: String = "") -> void:
+	if ok:
+		UIManager.toast(I18n.t("Elenco exportado.") + ("" if where == "" else " " + where), UIColors.GREEN)
+	else:
+		UIManager.toast("Não foi possível exportar o elenco.", UIColors.RED)
+
+
+func _real_import() -> void:
+	if _native_dialog():
+		DisplayServer.file_dialog_show(I18n.t("Importar elenco"), _fallback_dir(), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty():
+					_real_import_done.call_deferred(paths[0]))
+		return
+	var path := _fallback_dir().path_join("noite-de-luta-mundo-real.json")
+	if not FileAccess.file_exists(path):
+		UIManager.toast("Nenhum elenco encontrado na pasta do jogo.", UIColors.RED)
+		return
+	_real_import_done(path)
+
+
+func _real_import_done(path: String) -> void:
+	var err := RealWorld.import_file(path)
+	if err == "":
+		UIManager.toast(I18n.t("Elenco importado: %d lutadores.") % RealWorld.count(), UIColors.GREEN)
+	else:
+		UIManager.toast(err, UIColors.RED)
+	refresh()
 
 
 func _toggle(text: String, on: bool, cb: Callable) -> Control:

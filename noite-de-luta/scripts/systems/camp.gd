@@ -96,7 +96,7 @@ static func phase(left: int) -> String:
 ## parecido com o adversário.
 static func partner(w: GameWorld, f: Fighter) -> Fighter:
 	var p := w.fighter(int(f.camp.get("partner", -1)))
-	if p == null or p.retired or p.team_id != f.team_id or p.id == f.id or not p.injury.is_empty():
+	if not contact_ok(f) or p == null or p.retired or p.team_id != f.team_id or p.id == f.id or not contact_ok(p):
 		return null
 	return p
 
@@ -105,10 +105,12 @@ static func partner(w: GameWorld, f: Fighter) -> Fighter:
 ## com o adversário primeiro.
 static func partner_options(w: GameWorld, f: Fighter, opp: Fighter) -> Array:
 	var out: Array = []
+	if not contact_ok(f):
+		return out
 	var di := DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
 	var my := di.find(f.division)
 	for m: Fighter in w.user_fighters():
-		if m.id == f.id or not m.injury.is_empty() or m.retired:
+		if m.id == f.id or not contact_ok(m) or m.retired:
 			continue
 		if absi(di.find(m.division) - my) > 1 or m.division.substr(0, 1) != f.division.substr(0, 1):
 			continue
@@ -199,11 +201,49 @@ static func away_cost(w: GameWorld, f: Fighter, place: String = "centro") -> flo
 	return maxf(100.0, snappedf(_show(w, f) * 0.02 * k, 10.0))
 
 
+## A escolha permanece salva durante o afastamento. Não cobrar ou dar bônus de
+## sparring sem contato, inclusive quando a lesão é do parceiro da equipe.
+static func contact_ok(f: Fighter) -> bool:
+	return f.suspension <= 0 and f.injury.is_empty()
+
+
+static func has_sparring(f: Fighter) -> bool:
+	return contact_ok(f) and bool(f.camp.get("spar", false))
+
+
+static func intensity_for(f: Fighter) -> int:
+	return clampi(int(f.training.get("intensity", 1)), 0, 2) if contact_ok(f) else 0
+
+
 static func weekly_cost(w: GameWorld, f: Fighter) -> float:
 	var c := f.camp
 	if c.is_empty():
 		return 0.0
-	return away_cost(w, f, place_of(c)) + (spar_cost(w, f) if bool(c.get("spar", false)) else 0.0)
+	var cost := away_cost(w, f, place_of(c)) + (spar_cost(w, f) if has_sparring(f) else 0.0)
+	if _boarding(w, f):
+		cost += FightJourney.price(w, f)
+	return cost
+
+
+## Previsão com as escolhas atuais, incluindo a viagem uma vez.
+static func remaining_cost(w: GameWorld, f: Fighter) -> float:
+	var weeks := weeks_left(w, f)
+	if weeks == 0 or f.camp.is_empty():
+		return 0.0
+	var total := weekly_cost(w, f) * weeks
+	if weeks > 1 and bool(f.camp.get("early", false)) and not bool(f.camp.get("arrived", false)):
+		if FightJourney.forecast(w, f, bout_of(w, f)).can_adapt:
+			total += FightJourney.price(w, f)
+	return total
+
+
+## A viagem é cobrada junto com a última semana, uma vez. Uma troca de sede
+## pode tornar a reserva desnecessária antes de qualquer gasto.
+static func _boarding(w: GameWorld, f: Fighter) -> bool:
+	if not bool(f.camp.get("early", false)) or bool(f.camp.get("arrived", false)):
+		return false
+	var b := bout_of(w, f)
+	return b != null and b.week - w.week == 1 and bool(FightJourney.forecast(w, f, b).can_adapt)
 
 
 # --- Semana -------------------------------------------------------------------------------
@@ -221,11 +261,11 @@ static func coach_quality(w: GameWorld, f: Fighter, team: Team) -> float:
 static func week_gain(w: GameWorld, f: Fighter, team: Team) -> float:
 	if not f.injury.is_empty() or int(f.training.get("off", -1)) == w.week:
 		return 0.0
-	var intensity := clampi(int(f.training.get("intensity", 1)), 0, 2)
+	var intensity := intensity_for(f)
 	var g: float = (3.0 + coach_quality(w, f, team) * 0.1) * [0.72, 1.0, 1.22][intensity]
 	if f.condition < 70.0:
 		g *= 0.75
-	if bool(f.camp.get("spar", false)):
+	if has_sparring(f):
 		g *= 1.2
 	g *= partner_fit(partner(w, f), w.fighter(bout_of(w, f).other(f.id)) if bout_of(w, f) != null else null)
 	return g * Persona.train_k(f) * Morale.train_k(w, f) * Facilities.camp_k(team)
@@ -245,11 +285,15 @@ static func week(w: GameWorld, f: Fighter, team: Team) -> void:
 	if cost > 0.0 and team != null:
 		if team.balance < cost:
 			c["place"] = "casa"
+			c["early"] = false
 			c["spar"] = false
 			w.add_news("equipe", "Sem caixa para o camp de %s: voltou a treinar em casa, sem sparring contratado." % f.display_name(), [f.id], true)
 		else:
+			if _boarding(w, f):
+				c["arrived"] = true
 			team.add_money(w.week, "Camp de %s" % f.short_name(), -cost)
 			c["cost"] = float(c.get("cost", 0.0)) + cost
+	c["trained_at"] = place_of(c)
 	c["weeks"] = int(c.get("weeks", 0)) + 1
 	var gain := week_gain(w, f, team)
 	c["pts"] = minf(100.0, float(c.get("pts", 0.0)) + gain)
@@ -265,7 +309,7 @@ static func week(w: GameWorld, f: Fighter, team: Team) -> void:
 	if pt != null and w.rng.randf() < 0.004:
 		Development.injure(w, pt, "Mão inchada", w.rng.randi_range(1, 3), "no sparring de %s" % f.short_name())
 	# Sparring duro machuca de vez em quando.
-	if bool(c.get("spar", false)) and f.injury.is_empty() and w.rng.randf() < 0.006:
+	if has_sparring(f) and w.rng.randf() < 0.006:
 		Development.injure(w, f, "Corte no supercílio", w.rng.randi_range(2, 4), "no sparring")
 
 
@@ -330,7 +374,7 @@ static func strong_attrs(f: Fighter) -> Array:
 static func mods(w: GameWorld, f: Fighter, opp: Fighter, b: Bout) -> Dictionary:
 	var own := has_own(w, f, b)
 	var vk := Facilities.video_k(w.team(f.team_id)) if own else 1.0
-	return mods_for(points(w, f, b), focus_of(w, f, b), f, opp, b, own and bool(f.camp.get("spar", false)), vk, f.camp.get("at", {}) if own else {})
+	return mods_for(points(w, f, b), focus_of(w, f, b), f, opp, b, own and has_sparring(f), vk, f.camp.get("at", {}) if own else {})
 
 
 ## Volta o treino ao que era antes do polimento.

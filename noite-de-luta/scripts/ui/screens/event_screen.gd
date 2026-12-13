@@ -38,7 +38,7 @@ func refresh() -> void:
 	var pl := Promotions.profile_line(w, ev)
 	if pl != "":
 		var pll := UIKit.label(pl, "Meta", true)
-		pll.add_theme_color_override("font_color", (ident.get("c1", UIColors.GOLD) as Color).lerp(Color.WHITE, 0.45))
+		pll.add_theme_color_override("font_color", UIColors.readable_on(ident.get("c1", UIColors.GOLD), [UIColors.SURFACE]))
 		head.add_child(pll)
 	head.add_child(UIKit.label(" · ".join(Promotions.rules_lines(Promotions.rules(w, ev))), "Small", true))
 	var broadcast: String = [I18n.t("Transmissão regional"), I18n.t("Transmissão da arena"), I18n.t("Transmissão principal")][FightStage2D.production_for(w, ev)]
@@ -74,6 +74,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	v.add_child(head)
 	if b.status == "marcada":
 		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
+		EventKit.add_journeys(v, w, b)
 	var rows: Array = []
 	for fid: int in [b.a, b.b]:
 		var f := w.fighter(fid)
@@ -81,4 +82,6 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			UIManager.close_modal()
 			UIManager.push("fighter", {"id": fid})))
 	v.add_child(UIKit.menu_group(rows))
+	if b.result.has("damage"):
+		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
 	UIManager.show_modal(v, true)

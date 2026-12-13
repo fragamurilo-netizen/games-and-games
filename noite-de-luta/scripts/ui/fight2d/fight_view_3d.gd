@@ -491,7 +491,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f["beard"] = _part(sph, bmat)
 	(f["beard"] as MeshInstance3D).visible = r.beard_kind >= HairShape.BD_GOATEE
 	f["stache"] = _part(sph, bmat)
-	(f["stache"] as MeshInstance3D).visible = r.beard_kind >= HairShape.BD_MUSTACHE
+	(f["stache"] as MeshInstance3D).visible = r.has_stache()
 	var stub := _mat(Color(r.beard, 0.32), 0.95)
 	stub.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	f["stubble"] = _part(sph, stub)
@@ -552,13 +552,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 	var r: Rig2D = f["rig"]
 	var body: Body3D = f["body"]
 	var j := r.joints(0.0, 0.0, 1.0)
+	# A câmera mede exatamente o esqueleto que acabou de ser desenhado.
+	f["joints"] = j
 	var Uh: float = j["U"]
 	var is_ref := r.outfit == "ref"
 	var tint := Color.WHITE.lerp(Color(1.0, 0.5, 0.45), r.flash * 0.45)
 	body.mat.albedo_color = tint
 	var skin: StandardMaterial3D = f["skin"]
 	skin.albedo_color = Body3D.skin_tone(r.skin) * tint
-	var zz := zoff + float(r.pose.get("zz", 0.0))
+	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	var lz := 1.0 + float(r.pose.get("lz", 0.0))
 	var az := 1.0 + float(r.pose.get("az", 0.0))
 	var sw := body.sw
@@ -661,8 +663,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 		else:
 			_ell(f["hair"], head + hu * hr * (0.1 + (top - 0.03) * 0.55) - hf * hr * (0.06 + (sdk - 0.026) * 0.7), hf, hu, side,
 				Vector3(hr * (0.97 + (sdk - 0.026) * 1.35), hr * (0.95 + (top - 0.03) * 0.9), hr * (0.91 + (sdk - 0.026) * 1.35)))
-		var gu := (hu * 0.45 + Vector3.UP * 0.55).normalized()
-		var gf := (hf - gu * hf.dot(gu)).normalized()
+		var swing := float(r.pose.get("tail_tip", 0.0)) * 0.49
+		var gravity_angle := atan2(hf.dot(Vector3.DOWN), hu.dot(Vector3.UP)) * 0.48 + swing
+		var gu := (hu * cos(gravity_angle) - hf * sin(gravity_angle)).normalized()
+		var gf := (hf * cos(gravity_angle) + hu * sin(gravity_angle)).normalized()
+		var shift := hf * hr * float(r.pose.get("crown_lag", 0.0)) * 0.36
+		(f.hair as MeshInstance3D).position += shift
 		var bun := int(hs["bun"])
 		if bun == HairShape.BUN_TAIL:
 			_ell(f["hair_back"], head - hf * hr * 0.6 - gu * hr * 0.22 + hu * hr * 0.15, gf, gu, side, Vector3(hr * 0.24, hr * 0.85, hr * 0.24))
@@ -670,26 +676,27 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 			_ell(f["hair_back"], head - hf * hr * (0.3 + sdk * 0.5) - gu * hr * (0.22 + back * 0.32), gf, gu, side, Vector3(hr * (0.6 + sdk), hr * (0.7 + back * 0.78), hr * (0.84 + sdk * 1.2)))
 		var puff := bool(hs["curly"])
 		if bun == HairShape.BUN_TOP:
-			_ell(f["bun"], head + hu * hr * (0.6 if not puff else 0.66) - hf * hr * 0.2, hf, hu, side, Vector3.ONE * hr * (0.34 if not puff else 0.62))
+			_ell(f["bun"], head + shift + hu * hr * (0.6 if not puff else 0.66) - hf * hr * 0.2, hf, hu, side, Vector3.ONE * hr * (0.34 if not puff else 0.62))
 		elif bun == HairShape.BUN_LOW:
-			_ell(f["bun"], head - hf * hr * 0.52 - hu * hr * 0.14, hf, hu, side, Vector3.ONE * hr * 0.33)
+			_ell(f["bun"], head + shift - hf * hr * 0.52 - hu * hr * 0.14, hf, hu, side, Vector3.ONE * hr * 0.33)
 		elif bun == HairShape.BUN_PUFFS:
 			var sv := hf.cross(hu).normalized()
-			_ell(f["bun"], head + hu * hr * 0.5 + sv * hr * 0.34 - hf * hr * 0.05, hf, hu, side, Vector3.ONE * hr * 0.46)
-			_ell(f["bun2"], head + hu * hr * 0.5 - sv * hr * 0.34 - hf * hr * 0.05, hf, hu, side, Vector3.ONE * hr * 0.46)
-	match r.beard_kind:
-		HairShape.BD_GOATEE:
-			_ell(f["beard"], head - hu * hr * 0.44 + hf * hr * 0.3, hf, hu, side, Vector3(hr * 0.34, hr * 0.36, hr * 0.38))
-		HairShape.BD_SHORT:
-			_ell(f["beard"], head - hu * hr * 0.31 + hf * hr * 0.13, hf, hu, side, Vector3(hr * 0.72, hr * 0.5, hr * 0.76))
-		HairShape.BD_MEDIUM:
-			_ell(f["beard"], head - hu * hr * 0.35 + hf * hr * 0.13, hf, hu, side, Vector3(hr * 0.75, hr * 0.62, hr * 0.79))
-		HairShape.BD_LONG:
-			_ell(f["beard"], head - hu * hr * 0.5 + hf * hr * 0.16, hf, hu, side, Vector3(hr * 0.72, hr * 0.98, hr * 0.74))
-		HairShape.BD_STUBBLE:
-			_ell(f["stubble"], head - hu * hr * 0.3 + hf * hr * 0.12, hf, hu, side, Vector3(hr * 0.73, hr * 0.5, hr * 0.775))
-	if r.beard_kind >= HairShape.BD_MUSTACHE:
-		_ell(f["stache"], head - hu * hr * 0.215 + hf * hr * 0.425, hf, hu, side, Vector3(hr * 0.1, hr * 0.075, hr * 0.3))
+			_ell(f["bun"], head + shift + hu * hr * 0.5 + sv * hr * 0.34 - hf * hr * 0.05, hf, hu, side, Vector3.ONE * hr * 0.46)
+			_ell(f["bun2"], head + shift + hu * hr * 0.5 - sv * hr * 0.34 - hf * hr * 0.05, hf, hu, side, Vector3.ONE * hr * 0.46)
+	if r.has_beard:
+		var narrow := r.beard_kind == HairShape.BD_GOATEE
+		var growth := r.beard_length
+		var width := clampf(float(r.beard_recipe.get("cnw", 1.0)), 0.68, 1.45)
+		var swing := float(r.pose.get("beard_swing", 0.0)) * growth
+		var center := head + hf * hr * ((0.3 if narrow else 0.13) + 0.31 * swing)
+		center -= hu * hr * ((0.43 if narrow else 0.30) + 0.35 * growth)
+		var size := Vector3(0.34 if narrow else 0.72, (0.34 if narrow else 0.46) + 0.93 * growth, (0.38 if narrow else 0.74) * lerpf(1.0, width, 0.35))
+		_ell(f["beard"], center, hf, hu, side, hr * size)
+	elif r.beard_kind == HairShape.BD_STUBBLE:
+		_ell(f["stubble"], head - hu * hr * 0.3 + hf * hr * 0.12, hf, hu, side, Vector3(hr * 0.73, hr * 0.5, hr * 0.775))
+	if r.has_stache():
+		var moustache := Vector3(0.1, 0.075 * float(r.beard_recipe.get("mh", 1.0)), 0.3 * float(r.beard_recipe.get("mw", 1.0)))
+		_ell(f["stache"], head - hu * hr * 0.215 + hf * hr * 0.425, hf, hu, side, hr * moustache)
 	# Corte, sangue escorrendo e olho inchado.
 	var cut := r.cut
 	var cm: MeshInstance3D = f["cut"]
@@ -740,9 +747,10 @@ func _bbox() -> AABB:
 	var first := true
 	for f: Dictionary in _figs:
 		var r: Rig2D = f["rig"]
-		var j := r.joints(0.0, 0.0, 1.0)
+		var j: Dictionary = f["joints"]
+		var depth := float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 		for k: String in ["hip", "head", "neck", "na_wr", "fa_wr", "nl_an", "fl_an", "nl_kn", "fl_kn"]:
-			var p := _v(j[k], float(r.pose.get("zz", 0.0)))
+			var p := _v(j[k], depth)
 			if first:
 				box = AABB(p, Vector3.ZERO)
 				first = false
@@ -778,9 +786,11 @@ func _direct(delta: float) -> void:
 	var c := box.get_center()
 	var yaw := float(sp["yaw"])
 	if _shot == "aberto":
-		yaw += 0.2 * sin(_t * 0.08)
+		yaw += brain._azimuth
 	elif _shot == "replay2":
 		yaw += _t * 0.08
+	if AppSettings.reduce_motion:
+		yaw = 0.0
 	var pitch := deg_to_rad(float(sp["pitch"]))
 	var pad := float(sp["pad"])
 	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))

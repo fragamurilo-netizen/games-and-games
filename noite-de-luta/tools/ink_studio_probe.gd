@@ -1,0 +1,90 @@
+extends SceneTree
+## Exercita o catálogo sem depender de uma GPU nem do sorteio da carreira.
+var errors := 0
+
+
+func _check(ok: bool, context: String) -> void:
+	if not ok:
+		push_error(context)
+		errors += 1
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
+	var screen = editor.new()
+	var combinations := 0
+	var motifs := {}
+	var slots := {}
+	for zone: String in InkStudio.ZONES:
+		for side: float in [-1.0, 1.0]:
+			var key := InkStudio.slot(zone, side)
+			if slots.has(key):
+				continue
+			slots[key] = true
+			for m: String in InkStudio.available(zone):
+				var pc := InkStudio.piece(zone, side, {"m":m}, 1717, 26)
+				var art := RigInk.motif(pc)
+				var prep := RigInk.prepare(art, pc.fade, 0.44)
+				var drawing := RigInk.bake(prep, 24.0)
+				_check(not drawing.is_empty(), "Peça vazia em %s / %s" % [key, m])
+				for pt: Vector2 in drawing.get("p", []):
+					if not pt.is_finite():
+						_check(false, "Coordenada inválida em %s / %s" % [key, m])
+						break
+				combinations += 1
+				motifs[m] = true
+	_check(motifs.size() == InkStudio.NAMES.size(), "Catálogo incompleto")
+	var bad := InkStudio.clean({"unknown":{"m":"rose"}, "calf_r":{"m":"inexistente"}, "delt_l":{"m":"koi", "size":200, "tone":-1}, "neck_l":5})
+	_check(bad.size() == 1 and bad.delt_l.size == 2 and bad.delt_l.tone == 0, "Validação de dados externos")
+	var w := GameWorld.new()
+	w.rng.seed = 185
+	var bodies := 0
+	for division: String in ["M77", "F57"]:
+		var f := FighterGenerator.make(w, division, 72.0, 0, false, "BRA")
+		var age := w.age_of(f)
+		var state := w.rng.state
+		var original := f.look.duplicate(true)
+		for preset: String in editor.FRAMES:
+			f.look = original.duplicate(true)
+			for power: int in [50, 75, 100]:
+				var axes: Dictionary = editor.frame_values(preset, power)
+				for axis: String in axes:
+					f.look["an_" + axis] = axes[axis]
+				# Passa pelo mesmo arredondamento da carreira e pelo JSON.
+				screen._f = Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
+				screen._build_power = 0
+				_check(screen._current_frame() == preset and screen._build_power == power,
+					"%s perdeu a intensidade de %d%% ao carregar" % [preset, power])
+				screen._f.look.an_torso += 0.01
+				_check(screen._current_frame() == "", preset + " ignorou o ajuste do tronco")
+			var values: Dictionary = editor.frame_values(preset)
+			for axis: String in values:
+				f.look["an_" + axis] = values[axis]
+			f.look.merge({"tt":0, "semente":91832, "chest_hair":0.62, "ink":{
+				"neck_r":{"m":"star"}, "delt_l":{"m":"scales", "size":1, "tone":4},
+				"forearm_r":{"m":"peony"}, "thigh_l":{"m":"wolf"}, "calf_r":{"m":"koi"}}}, true)
+			var row := {}
+			RosterLook.write(row, f)
+			var copy := Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
+			copy.look.erase("ink")
+			RosterLook.apply(JSON.parse_string(JSON.stringify(row)), copy)
+			var face := FaceGen.features(f.face_seed, f.eth, age, f.look)
+			var other := FaceGen.features(copy.face_seed, copy.eth, age, copy.look)
+			var expected := RigInk.for_face(face)
+			_check(expected.size() == 5 and expected == RigInk.for_face(other), preset + " perdeu tatuagens no elenco")
+			_check(face.anatomy == other.anatomy, preset + " perdeu proporções no elenco")
+			var measures := AthleteAnatomy.measure(face, f.height_cm, f.reach_cm)
+			var span: float = measures.socket_span + 2.0 * (measures.hand + measures.upper_arm + measures.forearm)
+			_check(absf(span * measures.unit_cm - f.reach_cm) < 0.1, preset + " mudou a envergadura")
+			var rig := Rig2D.from_fighter(w, copy, 1.0)
+			rig._ink_ready()
+			_check(expected == rig._inks, preset + " diverge na luta")
+			_check(w.rng.state == state, "O desenho consumiu o sorteio da carreira")
+			bodies += 1
+	screen.free()
+	print("Estúdio · %d motivos, %d posições, %d combinações, %d físicos, %d falhas" % [motifs.size(), slots.size(), combinations, bodies, errors])
+	quit(1 if errors else 0)

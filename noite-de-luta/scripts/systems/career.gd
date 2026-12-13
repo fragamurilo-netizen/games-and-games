@@ -71,7 +71,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
-	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": []}
+	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
 	# 1.68: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
 	var hg := Rivalry.heat(w, w.fighter(b.a), w.fighter(b.b))
 	if hg >= 20.0:
@@ -134,7 +134,11 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var mm := Morale.fight_mods(f)
 		for k: String in mm:
 			m[k] = float(m.get(k, 0.0)) + float(mm[k])
-		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and bool(f.camp.get("spar", false))})
+		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and Camp.has_sparring(f)})
+		var route := FightJourney.forecast(w, f, b)
+		for key: String in route.mods:
+			m[key] = float(m.get(key, 0.0)) + float(route.mods[key])
+		res["journey"].append(route)
 		res["mods"][i] = m
 	b.weigh = res
 	return res
@@ -147,7 +151,8 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "luta"])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate,
+		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
 		"rules": Promotions.rules_for_bout(w, b), "grudge": float(weigh_in(w, b).get("grudge", 0.0))})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
 	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
@@ -203,6 +208,13 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			if not why.is_empty():
 				b.result["why"] = why
 	var ev := w.event(b.event_id)
+	# Preserva também a luta pulada. Não guardar décadas de laudos de toda a base regional.
+	var my_card := w.is_president() and ev != null and ev.tier == 2
+	var featured := b.title or b.interim or b.main_event or my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	if e != null and not e.round_damage.is_empty() and (e.narrate or featured):
+		b.result["damage"] = e.round_damage
+	if e != null and not e.timeline.is_empty():
+		b.result["timeline"] = e.timeline
 	var champ_before := int(w.champions.get(b.division, -1))
 	var ra := w.rank_of(fa)
 	var rb := w.rank_of(fb)
@@ -283,6 +295,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if slot == "prelim" and tier == 2 and r_me >= 0 and r_me <= 10:
 			Morale.bump(w, f, -3.0, "Lutou nas preliminares")
 		f.camp = {}
+	if b.result.has("damage"):
+		b.result["medical"] = [fa.suspension, fb.suspension]
 	Press.after_fight(w, b, winner_id, method)
 	_pay(w, b, winner_id)
 	_reputation(w, b, winner_id, ra, rb)
@@ -305,6 +319,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	# Luta feita: os ajustes da noite não servem mais (só quem errou o peso fica guardado).
 	b.weigh.erase("mods")
 	b.weigh.erase("camp")
+	b.weigh.erase("journey")
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
 

@@ -52,7 +52,9 @@ func set_role(r: String) -> void:
 	for t in TABS_BY_ROLE.get(r, TABS_BY_ROLE["empresario"]):
 		var b := Button.new()
 		b.theme_type_variation = "NavButton"
-		b.text = t[1]
+		b.text = I18n.t(t[1]).to_upper()
+		b.add_theme_font_override(&"font", BrandLogo.font(800, 66))
+		b.add_theme_font_size_override(&"font_size", 21)
 		b.icon = UIKit.icon(t[2])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -146,3 +148,5 @@ func _draw() -> void:
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
 	draw_rect(to, UIColors.L_RED)
+	for i in 2:
+		Ringside.slash(self, to.end.x - 6 - i * 9, to.position.y, 4, to.size.y, UIColors.INK)

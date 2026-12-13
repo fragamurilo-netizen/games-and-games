@@ -67,7 +67,7 @@ func _draw() -> void:
 	if OrgEmblems.has(key):
 		OrgEmblems.draw(self, key, c, r * 0.98, c1, c2)
 		return
-	if key == "reg" or key == "org":
+	if key in ["reg", "org", "rival", "reality"]:
 		if _draw_league(key, c, r * 0.98, c1, c2):
 			return
 	var outer := shape_points(String(ident.get("shape", "octogono")), c, r)
@@ -97,6 +97,8 @@ func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bo
 		if t == null:
 			return false
 		tex = OrgEmblems.mark_texture(t.short.to_upper(), GymLogo.league_frame(GymLogo.style_of(t)), c1, c2, px)
+	elif key in ["rival", "reality"]:
+		tex = OrgLook.mark(OrgLook.of(ident), px)
 	else:
 		tex = OrgEmblems.series_texture(ident, px)
 	if tex == null:

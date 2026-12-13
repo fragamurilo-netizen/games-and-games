@@ -6,14 +6,17 @@ extends RefCounted
 
 static func open(w: GameWorld, done: Callable) -> void:
 	var s := Reality.season(w)
-	var opts: Array = s.get("opts", [])
-	if Reality.state(w) != "escolha" or opts.is_empty():
+	if Reality.state(w) != "escolha":
+		return
+	var opts := Reality.available_options(w)
+	if opts.is_empty():
+		UIManager.toast("Sem dupla disponível agora. A liga vai tentar de novo no prazo final.")
 		return
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 540
 	v.add_child(UIKit.kicker("%s %d · até %s" % [Reality.SHOW, int(s["n"]), GameWorld.week_text(int(s["until"]))], UIColors.RED))
 	v.add_child(UIKit.label("Quem comanda a casa?", "Section", true))
-	v.add_child(UIKit.label("Os dois treinam oito prospectos cada e se enfrentam na noite da final.", "Small", true))
+	v.add_child(UIKit.label("Cada técnico treina quatro ou oito prospectos. Se estiverem livres, os dois lutam na noite da final.", "Small", true))
 	for i in opts.size():
 		var o: Array = opts[i]
 		var ca := w.fighter(int(o[0]))
@@ -37,7 +40,7 @@ static func open(w: GameWorld, done: Callable) -> void:
 		row.add_child(FightKit.portrait(w, cb, 64))
 		var idx := i
 		v.add_child(UIKit.tap_row(row, func():
-			Reality.choose(w, idx)
+			Reality.choose(w, idx, opts)
 			UIManager.close_modal()
 			GameManager.save_now()
 			done.call()
@@ -47,5 +50,5 @@ static func open(w: GameWorld, done: Callable) -> void:
 				UIManager.info("A casa abriu", "%s e %s escolheram os times. Primeiro episódio: %s." % [
 					w.fighter(int(st["c"][0])).short_name(), w.fighter(int(st["c"][1])).short_name(), GameWorld.fight_date_text(nxt.week) if nxt != null else "na semana que vem"])
 			else:
-				UIManager.info("Sem temporada", "Faltaram prospectos nessa categoria. O reality volta em fevereiro."), "CardFlat"))
+				UIManager.info("Dupla indisponível", "O elenco mudou. Confira as opções antes do fim do prazo."), "CardFlat"))
 	UIManager.show_modal(v, true)

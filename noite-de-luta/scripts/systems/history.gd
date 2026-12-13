@@ -25,6 +25,13 @@ const NUM_CURVE := [[1993, 11, 1], [1995, 12, 8], [1997, 12, 15], [2000, 12, 28]
 	[2005, 12, 57], [2007, 12, 79], [2009, 12, 107], [2011, 12, 141], [2013, 12, 168], [2015, 12, 195],
 	[2017, 12, 219], [2019, 12, 245], [2021, 12, 269]]
 const CURVE_END := 296.0
+## Mundo real: a numeração de verdade do UFC por data (UFC 3 em set 1994, UFC 100 em jul 2009...).
+const REAL_CURVE := [[1993, 11, 1], [1994, 3, 2], [1994, 9, 3], [1994, 12, 4], [1995, 4, 5], [1995, 7, 6], [1995, 9, 7],
+	[1996, 2, 8], [1996, 7, 10], [1997, 2, 12], [1997, 10, 15], [1998, 10, 19], [1999, 11, 23], [2000, 11, 28], [2001, 9, 33],
+	[2002, 3, 36], [2003, 2, 41], [2004, 1, 46], [2005, 2, 51], [2006, 2, 57], [2007, 3, 68], [2008, 3, 82], [2009, 7, 100],
+	[2010, 10, 121], [2011, 12, 141], [2012, 12, 155], [2013, 7, 162], [2014, 5, 173], [2015, 7, 189], [2015, 12, 194],
+	[2016, 7, 200], [2016, 11, 205], [2017, 11, 217], [2018, 10, 229], [2019, 10, 243], [2020, 7, 251], [2021, 3, 260],
+	[2022, 6, 275], [2023, 1, 283], [2023, 11, 295]]
 ## Por que deixam o cinturão os campeões dos anos preenchidos (entre a história e a linhagem gerada).
 const VACATE := ["subiu de categoria e deixou o cinturão vago", "se aposentou campeão",
 	"rompeu o ligamento do joelho e deixou o cinturão vago", "brigou por contrato e deixou a liga",
@@ -35,6 +42,8 @@ const END_OPEN := -(1 << 30)
 const KIND_HOW := {"ko": "nocauteou %s", "sub": "finalizou %s", "dec": "venceu %s por decisão", "e": "empatou com %s"}
 
 static var _doc: Dictionary = {}
+## A história de verdade do UFC (modo Mundo real, 1.78): sai de `tools/historia_build.py --real`.
+static var _doc_real: Dictionary = {}
 static var _key_of: Dictionary = {}
 static var _key_rev := ""
 
@@ -42,6 +51,10 @@ static var _key_rev := ""
 # --- Dados -------------------------------------------------------------------------------------
 
 static func doc() -> Dictionary:
+	if RealWorld._active:
+		if _doc_real.is_empty():
+			_doc_real = DataDB._load("res://data/world/historia_real.json")
+		return _doc_real
 	if _doc.is_empty():
 		_doc = DataDB._load("res://data/world/historia.json")
 	return _doc
@@ -75,7 +88,8 @@ static func _raw_week(y: int, m: int, d: int = 12) -> int:
 
 ## A semana de uma data da história ([ano, mês]): a da noite numerada daquele mês.
 static func week_of(ym: Array) -> int:
-	var wk := _raw_week(int(ym[0]), int(ym[1]))
+	# No mundo real, a semana fica dentro do mês da luta de verdade.
+	var wk := _raw_week(int(ym[0]), int(ym[1]), 26 if RealWorld._active else 12)
 	return wk - posmod(wk, 4)
 
 
@@ -83,7 +97,7 @@ static func _curve(wk: int) -> float:
 	var prev_w := 0
 	var prev_n := 1.0
 	var first := true
-	for c: Array in NUM_CURVE:
+	for c: Array in (REAL_CURVE if RealWorld._active else NUM_CURVE):
 		var cw := _raw_week(int(c[0]), int(c[1]))
 		var cn := float(c[2])
 		if wk <= cw:
@@ -385,6 +399,10 @@ static func _division(w: GameWorld, div: String, F: Array, rng: RandomNumberGene
 		if not bool(h.get("hist", false)):
 			P = mini(P, int(h.get("week", w.week)))
 	var lim := P - rng.randi_range(6, 16)
+	# Mundo real: a história vai até hoje e o último dono é o campeão do elenco.
+	var real := RealWorld.is_real(w)
+	if real:
+		lim = w.week + 1000
 	var lineage: Array = []
 	var holder := -1
 	var holder_key := ""
@@ -408,6 +426,10 @@ static func _division(w: GameWorld, div: String, F: Array, rng: RandomNumberGene
 		var how := String(KIND_HOW.get(String(it["k"]), "venceu %s")) % ref_name(opp)
 		if int(it.get("v", 0)) == 1:
 			how = "cinturão vago, " + how
+		if rg.has("desde"):
+			# O interino que virou o campeão linear: o reinado começa na promoção.
+			how = "promovido do cinturão interino (%s)" % how
+			wk = week_of(rg["desde"])
 		entry = {"week": wk, "id": holder, "name": ref_name(key), "how": how, "event": event_name(w, wk), "hist": true, "def": 0}
 		lineage.append(entry)
 		last_w = wk
@@ -450,6 +472,9 @@ static func _division(w: GameWorld, div: String, F: Array, rng: RandomNumberGene
 		if we < lim - 4 and not _blocked(w, it2, we, first_proc):
 			rows.append(_row(w, it2, i, we, true))
 			used[i] = true
+	if real:
+		_real_tail(w, div, holder, entry, last_w, lineage, hist)
+		return
 	# A ponta: quem tem o cinturão no fim do que foi feito à mão deixa vago perto do começo da
 	# linhagem gerada, ou o perde para os campeões que fecham os anos do meio.
 	if holder >= 0:
@@ -459,6 +484,25 @@ static func _division(w: GameWorld, div: String, F: Array, rng: RandomNumberGene
 	if lineage.is_empty():
 		return
 	var keep2: Array = hist.filter(func(h: Dictionary) -> bool: return not bool(h.get("hist", false)))
+	w.title_history[div] = lineage + keep2
+
+
+## Mundo real: a linhagem é toda a da história. O último dono é o campeão de hoje (o reinado
+## segue aberto e as defesas daqui em diante contam); se o elenco tiver outro campeão, o último da
+## história deixa o cinturão vago antes do jogo.
+static func _real_tail(w: GameWorld, div: String, holder: int, entry: Dictionary, last_w: int, lineage: Array, hist: Array) -> void:
+	if lineage.is_empty():
+		return
+	var champ := int(w.champions.get(div, -1))
+	var keep2: Array = []
+	if holder >= 0 and holder == champ:
+		entry["def_h"] = int(entry.get("def", 0))
+		entry.erase("def")
+	else:
+		if holder >= 0:
+			entry["fim"] = "deixou o cinturão vago"
+			entry["fim_w"] = mini(last_w + 8, w.week - 2)
+		keep2 = hist.filter(func(h: Dictionary) -> bool: return not bool(h.get("hist", false)) and not bool(h.get("pre", false)))
 	w.title_history[div] = lineage + keep2
 
 
@@ -576,13 +620,18 @@ static func _settle(w: GameWorld, rows: Array, dyn_end: Dictionary, actives: Dic
 				continue
 			var hid := int(h.get("id", -1))
 			titles[hid] = int(titles.get(hid, 0)) + 1
-			defs[hid] = int(defs.get(hid, 0)) + int(h.get("def", 0))
+			defs[hid] = int(defs.get(hid, 0)) + int(h.get("def", h.get("def_h", 0)))
 	var L := legends()
+	var real := RealWorld.is_real(w)
 	for key: String in L:
 		var f := fighter_of(w, key)
 		if f == null:
 			continue
 		var d: Dictionary = L[key]
+		if real and actives.has(key):
+			# O campeão do elenco ganhou um cinturão de enfeite ao nascer; valem os da história.
+			f.titles_won = 0
+			f.title_defenses = 0
 		f.titles_won += int(titles.get(f.id, 0))
 		f.title_defenses += int(defs.get(f.id, 0))
 		if actives.has(key):
@@ -972,7 +1021,7 @@ static func briefing(w: GameWorld) -> Array:
 			memo += " " + lines[0]
 		if fight_txt != "":
 			memo += " A luta que o público pede é %s." % fight_txt
-		memo += " Os cards das próximas semanas já estão fechados; os seguintes são seus. Boa sorte. W. B."
+		memo += " Os cards das próximas semanas já estão fechados; os seguintes são seus. Boa sorte. %s" % _initials(String(o.get("presidente", "Walter Brandt")))
 		out.append({"key": "hist:carta", "from": String(o.get("presidente", "Walter Brandt")), "t": "Carta do presidente que sai",
 			"x": memo, "f": champ_ids, "act": "history", "arg": {"tab": "eras"}})
 		out.append({"key": "hist:dossie", "from": "Matchmaker", "t": "A liga que você recebe",
@@ -994,6 +1043,13 @@ static func briefing(w: GameWorld) -> Array:
 				"x": "Quase todo campeão da história começou numa academia pequena. Hoje, as melhores promessas sem contrato são %s. Quem chegar primeiro leva." % _join_e(names),
 				"f": free.map(func(f: Fighter) -> int: return f.id), "act": "market", "arg": {}})
 	return out
+
+
+static func _initials(nm: String) -> String:
+	var out := ""
+	for p: String in nm.split(" ", false):
+		out += p.substr(0, 1).to_upper() + ". "
+	return out.strip_edges()
 
 
 static func _join_e(a: PackedStringArray) -> String:

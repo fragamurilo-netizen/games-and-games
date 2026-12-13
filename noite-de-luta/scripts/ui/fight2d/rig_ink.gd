@@ -14,7 +14,7 @@ const FOREARM_W := {"waves": 1.4, "tribal": 1.0, "geo": 1.0, "mandala": 0.9, "ro
 const BACK_W := {"rose": 1.0, "skull": 0.9, "compass": 0.8, "clock": 0.8, "mandala": 1.0, "lion": 1.0, "cross": 1.0, "sun": 0.8, "snake": 0.6,
 	"dagger": 0.5, "anchor": 0.5, "swallow": 0.5, "tribal": 0.6}
 ## Largura sobre altura do lugar visto de lado: o braço é estreito e a manga dá a volta nele.
-const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
+const ASP_2D := {"sleeve": 0.5, "forearm": 0.45, "thigh": 0.91, "calf": 0.58, "flank": 0.59, "delt": 0.95, "back": 1.0, "neck": 0.75, "pec": 1.0, "sternum": 0.55}
 ## Borda suave do traço e do preenchimento, em pixels (da tela do jogo, como o resto da figura).
 const FEATHER := 1.0
 ## Teto de vértices por peça: acima dele os pontos ficam mais espaçados e os detalhes menores somem.
@@ -54,6 +54,13 @@ static func pieces(seed_value: int, amount: int, neck_kind: int, fem: bool, age:
 	if not fem and r.randf() < [0.0, 0.08, 0.32, 0.55][clampi(amount, 0, 3)]:
 		add.call("back", _pick(r, bw), first, clampf(r.randf() * 0.4 + aging, 0.0, 0.8))
 	return out
+
+
+static func for_face(face: Dictionary) -> Array:
+	var eth := int(face.get("eth", 0))
+	var base := pieces(int(face.get("ink_seed", 0)), int(face.get("body_tat", 0)), int(face.get("tattoo", 0)),
+		bool(face.get("fem", false)), int(face.get("age", 27)), eth == FaceGen.E_PAC or eth == FaceGen.E_MEL)
+	return InkStudio.compose(face, base)
 
 
 static func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:

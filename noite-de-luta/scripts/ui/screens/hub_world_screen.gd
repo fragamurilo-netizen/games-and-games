@@ -94,6 +94,10 @@ func _agenda(w: GameWorld, mine: Array, pending: Array) -> Array:
 			var what := " · cinturão" if b.title else (" · interino" if b.interim else "")
 			items.append({"week": b.week, "title": "%s × %s" % [f.short_name(), opp.short_name()], "text": "%s%s" % [ev.name if ev != null else "", what],
 				"color": UIColors.GOLD if b.title or b.interim else Color(0, 0, 0, 0), "cb": func(): UIManager.push("fighter", {"id": fid, "tab": "treino"})})
+			if ev != null and b.week > w.week and bool(f.camp.get("early", false)) and FightJourney.forecast(w, f, b).early:
+				items.append({"week": b.week - 1, "title": I18n.t("%s viaja para %s") % [f.short_name(), ev.city],
+					"text": I18n.t("Hospedagem de uma semana · %s") % Fmt.money(FightJourney.price(w, f)),
+					"cb": func(): UIManager.push("fighter", {"id": fid, "tab": "treino"})})
 			if Camp.starts_in(w, f) > 0:
 				items.append({"week": w.week + Camp.starts_in(w, f), "title": "Começa o camp de %s" % f.short_name(), "text": "Oito semanas até a luta contra %s" % opp.short_name(),
 					"cb": func(): UIManager.push("fighter", {"id": fid, "tab": "treino"})})

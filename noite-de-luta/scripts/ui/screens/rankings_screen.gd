@@ -5,6 +5,8 @@ extends BaseScreen
 var _div := "M70"
 var _sex := "m"
 var _shown := 50
+var _block := -1
+const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
 
 
 func setup(p: Dictionary) -> void:
@@ -19,6 +21,16 @@ func setup(p: Dictionary) -> void:
 	_sex = String(DataDB.division(_div).get("sex", "m"))
 
 
+func _switch_view() -> void:
+	set_meta(&"scroll_y", 0)
+	scroll_to_top()
+	refresh()
+
+
+func _stamp() -> String:
+	return super._stamp() + "|" + AppSettings.roster_view
+
+
 func refresh() -> void:
 	var w := world()
 	var challenger := w.fighter(int(params.get("challenger", -1)))
@@ -30,12 +42,13 @@ func refresh() -> void:
 	if challenger == null:
 		c.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(k: String):
 			_sex = k
+			_shown = 50
 			if _div != "p4p":
 				for d: Dictionary in DataDB.divisions():
 					if String(d["sex"]) == k:
 						_div = String(d["id"])
 						break
-			refresh()))
+			_switch_view()))
 		# O peso por peso vem antes das categorias, como na página de rankings do UFC.
 		var items: Array = [["p4p", "Peso por peso"]]
 		for d: Dictionary in DataDB.divisions():
@@ -44,17 +57,32 @@ func refresh() -> void:
 		c.add_child(UIKit.scroll_tabs(items, _div, func(k: String):
 			_div = k
 			_shown = 50
-			refresh()))
+			_switch_view()))
 	if _div == "p4p":
 		_p4p(c, w)
 		return
 	var limit := float(DataDB.division(_div).get("limit_kg", 0.0))
 	var roster_on := Promotions.ready(w)
 	var n_rank := (w.rankings.get(_div, []) as Array).size()
-	if roster_on:
-		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · %d com contrato no %s" % [Fmt.kg(limit), n_rank, Promotions.roster(w, _div).size(), Promotions.top_short()], "Small", true))
-	else:
-		c.add_child(UIKit.label("Limite da pesagem: %s · %d no ranking · os %d primeiros lutam na elite" % [Fmt.kg(limit), n_rank, Rankings.lgc_size(_div)], "Small", true))
+	var metrics := UIKit.hbox(10)
+	var in_league := Promotions.roster(w, _div).size() if roster_on else Rankings.lgc_size(_div)
+	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), Promotions.top_short()]]:
+		if metrics.get_child_count() > 0:
+			var rule := ColorRect.new()
+			rule.color = UIColors.LINE
+			rule.custom_minimum_size = Vector2(2, 46)
+			rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			metrics.add_child(rule)
+		var v := UIKit.vbox(-6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var stat := UIKit.label(datum[0], "Section")
+		stat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(stat)
+		var key := UIKit.label(datum[1].to_upper(), "Caps")
+		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(UIKit.fit_font(key, 14))
+		metrics.add_child(v)
+	c.add_child(metrics)
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
 	if champ != null:
 		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
@@ -66,49 +94,48 @@ func refresh() -> void:
 			bsb.content_margin_bottom = 0
 		c.add_child(band)
 	else:
-		c.add_child(UIKit.state_block("empty", "Cinturão vago", "Os dois primeiros do ranking disputam o cinturão numa das próximas noites."))
+		c.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
+	if challenger == null:
+		c.add_child(DivisionDesk.title_race(w, _div))
 	var lst: Array = w.rankings.get(_div, [])
-	c.add_child(RosterKit.view_switch(func(): refresh()))
-	if RosterKit.cards_on():
-		# Grade de cards: o busto, o apelido, o nome, a categoria e o cartel de cada um.
-		var cards: Array = []
-		for i in mini(_shown, lst.size()):
-			var cf := w.fighter(int(lst[i]))
-			if cf == null:
-				continue
-			var mine_c := w.is_user_fighter(cf)
-			cards.append(RosterKit.fighter_card(w, cf, func(): _open(w, cf, challenger), "#%d" % (i + 1),
-				I18n.t("Sua equipe") if mine_c else "", UIColors.ACCENT))
-		c.add_child(RosterKit.grid(cards))
-		if _shown < lst.size():
-			c.add_child(UIKit.button("Mostrar mais", "TextButton", func():
-				_shown += 50
-				refresh()))
-		TutorialKit.tip(self, "rankings")
-		return
-	# Com o elenco do UFC montado, a fila vem em dois blocos: quem tem contrato e quem está fora.
-	var block := -1
-	for i in mini(_shown, lst.size()):
+	c.add_child(RosterKit.view_switch(_switch_view))
+	var cards := RosterKit.cards_on()
+	_block = -1
+	var page := ProgressiveRoster.new()
+	c.add_child(page)
+	var list: Container = RosterKit.grid([]) if cards else UIKit.vbox(UITokens.S2)
+	var fill := func(rows: Container, i: int):
 		var f := w.fighter(int(lst[i]))
-		if roster_on:
-			var inside := 1 if Promotions.on_roster(w, f) else 0
-			if inside != block:
-				block = inside
-				c.add_child(UIKit.section_header(("Elenco do %s" if inside == 1 else "Fora do %s") % Promotions.top_short()))
-		var mine := w.is_user_fighter(f)
-		var line := "%s · %s" % [f.record_text(), w.team(f.team_id).short if w.team(f.team_id) != null else "sem equipe"]
-		var col := UIColors.ACCENT if mine else Color(0, 0, 0, 0)
-		if challenger != null and not mine:
-			var why := Matchmaker.challenge_block_reason(w, challenger, f)
-			if why == "":
-				line = "Pode desafiar · " + line
-				col = UIColors.GREEN
-		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, challenger), line, col, "", _move_label(w, f), "", Color(0, 0, 0, 0), _rank_number(i + 1, mine)))
+		if f != null:
+			_rank_row(rows, w, f, i, challenger, cards, roster_on)
+	page.start(scroll(), list, mini(_shown, lst.size()), fill, int(get_meta(&"scroll_y", 0)))
 	if _shown < lst.size():
-		c.add_child(UIKit.button("Mostrar mais", "TextButton", func():
+		page.page_button(func():
 			_shown += 50
-			refresh()))
+			page.extend(mini(_shown, lst.size()), _shown < lst.size()))
 	TutorialKit.tip(self, "rankings")
+
+
+func _rank_row(rows: Container, w: GameWorld, f: Fighter, i: int, challenger: Fighter, cards: bool, roster_on: bool) -> void:
+	var mine := w.is_user_fighter(f)
+	var open := func(): _open(w, f, challenger)
+	if cards:
+		rows.add_child(RosterKit.fighter_card(w, f, open, "#%d" % (i + 1),
+			I18n.t("Sua equipe") if mine else "", UIColors.ACCENT))
+		return
+	if roster_on:
+		var inside := 1 if Promotions.on_roster(w, f) else 0
+		if inside != _block:
+			_block = inside
+			rows.add_child(UIKit.section_header(("Elenco do %s" if inside == 1 else "Fora do %s") % Promotions.top_short()))
+	var team := w.team(f.team_id)
+	var line := "%s · %s" % [f.record_text(), team.short if team != null else "sem equipe"]
+	var col := UIColors.ACCENT if mine else Color(0, 0, 0, 0)
+	if challenger != null and not mine and Matchmaker.challenge_block_reason(w, challenger, f) == "":
+		line = "Pode desafiar · " + line
+		col = UIColors.GREEN
+	rows.add_child(FightKit.fighter_row(w, f, open, line, col, "", _move_label(w, f), "",
+		Color(0, 0, 0, 0), _rank_number(i + 1, mine), AthleteKit.form(w, f)))
 
 
 ## O miolo da faixa do campeão (montado na paleta da noite por UIKit.ink_card).
@@ -121,6 +148,7 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art := Control.new()
 	art.clip_contents = true
+	Ringside.backdrop(art, ChampBelt.GOLD, px)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# O campeão recortado à direita, com o cinturão no ombro, do peito para cima e cortado pela
 	# beira de baixo da faixa (sem quadro), como a foto do campeão na página de rankings.
@@ -144,7 +172,7 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# "CAMPEÃO" no dourado do cinturão: o vermelho fica para a ação.
-	v.add_child(UIKit.kicker("%s · %s" % ["Campeão", Matchmaker.division_title(champ.division)], ChampBelt.GOLD))
+	v.add_child(UIKit.fit_font(UIKit.kicker("%s · %s" % [w.rank_text(champ), Matchmaker.division_title(champ.division)], ChampBelt.GOLD), 15))
 	# O nome em duas linhas, como na página de atleta: o primeiro nome menor e o sobrenome em letra
 	# de cartaz, que encolhe antes de quebrar (nome comprido não vira três linhas).
 	var first := champ.first.get_slice(" ", 0) if not champ.family_first else champ.last
@@ -160,15 +188,16 @@ func _champ_body(w: GameWorld, champ: Fighter, card: VBoxContainer) -> void:
 	var fg := UIKit.flag(champ.nation, 30)
 	fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fl.add_child(fg)
-	var rec := UIKit.label(FightKit.record_detail(champ), "Small")
+	var rec := UIKit.label("%s  ·  %s" % [champ.record_text(), Fmt.plural(champ.title_defenses, "defesa", "defesas")], "Small")
 	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fl.add_child(rec)
 	v.add_child(fl)
 	var team := w.team(champ.team_id)
-	var tl := UIKit.label("%s · %s" % [Fmt.plural(champ.title_defenses, "defesa", "defesas"), team.name if team != null else "sem equipe"], "Small", true)
+	var tl := UIKit.label(team.name if team != null else I18n.t("Sem equipe"), "Small", true)
 	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(tl)
+	v.add_child(AthleteKit.form(w, champ))
 	pad.add_child(v)
 	stage.add_child(pad)
 	card.add_child(stage)

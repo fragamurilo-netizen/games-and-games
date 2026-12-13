@@ -83,7 +83,7 @@ static func skill_caps(f: Fighter) -> Dictionary:
 
 
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
-	var intensity := int(f.training.get("intensity", 1)) if w.is_user_fighter(f) else 1
+	var intensity := Camp.intensity_for(f) if w.is_user_fighter(f) else 1
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
 	var age_k := 1.5 if age < 21 else (1.25 if age < 25 else (1.0 if age < 29 else (0.55 if age < 32 else 0.2)))
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
@@ -276,10 +276,13 @@ static func month(w: GameWorld) -> void:
 			# Idade de quem aparece: perto da estreia de verdade (média de 23 anos no MMA).
 			# Quem aparece mais velho já treinou mais: chega um pouco mais pronto (senão a elite
 			# do mundo empobrece com os anos, sem os anos de crescimento rápido dos 18 aos 21).
-			# 1.66: 1,6 por ano acima dos 20. Com 1,0 (1.56.0) somado à geração da 1.63.0, o top 5
-			# perdia 3,6 pontos em dez anos e o `decade_gate` reprovava; com 1,6 fica em ~2.
+			# Os estreantes mais velhos trazem experiência das lutas amadoras.
+			# A partir de 27 anos o bônus para de crescer. Mesmo o mais experiente
+			# chega abaixo da média de um atleta do top 5.
 			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
-			var lv0 := w.rng.randf_range(36.0, 56.0) + maxf(0.0, float(age0 - 20)) * 1.6
+			var experience := clampf(float(age0 - 20) * 2.0, 0.0, 14.0)
+			# Uma pequena parte da safra já vem de um circuito amador forte.
+			var lv0 := w.rng.randf_range(37.0, 60.0) + experience
 			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":

@@ -15,7 +15,11 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
-const WALK_S := 4.3
+const WALK_S := 6.6
+const SLOW_AT := 4.85
+const STOP_AT := 5.85
+const BPM := {"entrada_rock": 136, "entrada_rua": 92, "entrada_latina": 104, "entrada_pista": 128,
+	"entrada_cordas": 112, "entrada": 120}
 ## Onde ele aparece (U do corredor), ainda dentro do túnel, e a boca do túnel.
 const X0 := -2.4
 const TUNNEL := [-5.2, -0.8]
@@ -56,7 +60,8 @@ var _gy := 100.0
 var _cam := 0.0
 ## Torcida montada uma vez por tamanho de quadro: fileiras atrás da grade e cabeças na frente.
 var _bake_key := Vector2.ZERO
-var _rows: Array = []
+const Stands := preload("res://scripts/ui/fight2d/stands.gd")
+var _rows: Array[Stands] = []
 var _front: Array = []
 var _phones: Array = []
 var _font: Font
@@ -69,10 +74,11 @@ func _init(stage: FightStage2D) -> void:
 		cast[i] = _cast_of(i)
 		var c: Dictionary = cast[i]
 		var r: Rig2D = st.rigs[i]
-		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt}
+		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
 		r.outfit = "walk"
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
+		r.trim = c["trim"]
 	_wipe_keep = st.wipe_text
 	st.wipe_text = ""
 
@@ -87,6 +93,7 @@ func finish() -> void:
 		r.outfit = String(keep["outfit"])
 		r.walk_top = int(keep["walk_top"])
 		r.shirt = keep["shirt"]
+		r.trim = keep["trim"]
 	st.wipe_text = _wipe_keep
 
 
@@ -99,16 +106,49 @@ func local_t() -> float:
 	return t - float(clampi(int(t / WALK_S), 0, 1)) * WALK_S
 
 
+static func song(genre: String) -> String:
+	match genre:
+		"rock", "rock latino", "rock russo", "metal", "punk":
+			return "entrada_rock"
+		"hip-hop", "rap", "rap russo", "rap nacional", "trap", "trap latino", "funk":
+			return "entrada_rua"
+		"cumbia", "reggaeton", "dancehall", "afrobeat", "samba-rock", "pagode":
+			return "entrada_latina"
+		"sertanejo", "country", "forró", "corrido":
+			return "entrada_cordas"
+		"eletrônica":
+			return "entrada_pista"
+	return "entrada"
+
+
+## Integral da velocidade. Quadril, pés, câmera e equipe freiam juntos na escada.
+static func stride_time(lt: float) -> float:
+	var brake := clampf(lt - SLOW_AT, 0.0, STOP_AT - SLOW_AT)
+	return minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
+
+
+func _pulse() -> float:
+	var c: Dictionary = cast[who()]
+	return pow(0.5 + 0.5 * cos(TAU * local_t() * float(BPM[c["track"]]) / 60.0), 4.0)
+
+
 func tick(dt: float) -> void:
 	t += dt
 	var seg := clampi(int(t / WALK_S), 0, 1)
 	var i := who()
 	var c: Dictionary = cast[i]
 	var lt := local_t()
+	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
+	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
+	var g: Dictionary = c["walker"]
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
+	var drape: Rig2D = c["drape"]
+	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt)
+	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
 		if st._audible():
-			Sfx.music(String(c["track"]), 0.5)
+			Sfx.music(String(c["track"]), 0.24, true)
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
@@ -131,15 +171,15 @@ func _cast_of(i: int) -> Dictionary:
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
 	var ent := String(night["entrance"])
 	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
-	var team: Team = w.team(f.team_id) if w != null and f.team_id >= 0 else null
 	var rig: Rig2D = st.rigs[i]
-	var shirt: Color = team.color1 if team != null else rig.shorts.darkened(0.2)
-	var trim: Color = team.color2 if team != null else rig.corner
-	if absf(shirt.get_luminance() - trim.get_luminance()) < 0.12:
-		trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
+	var colors := Wardrobe.walk_colors(w, f, rig)
+	var shirt := colors[0]
+	var trim := colors[1]
+	var chosen := clampi(int(f.look.get("sh_walk", 0)), 0, Wardrobe.WALK.size() - 1)
+	if chosen > 0:
+		top = chosen
 	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
-	# Música: as calmas tocam a trilha da noite; o resto, a de entrada.
-	c["track"] = "noite" if String(night["genre"]) in ["instrumental", "gospel", "tambores", "canto de guerra", "música do Cáucaso"] else "entrada"
+	c["track"] = song(String(night["genre"]))
 	c["line"] = _line(f, night, r)
 	c["crowd"] = _crowd_kind(f)
 	# Passadas: a dele, a do técnico e a de um da equipe atrás, e a do segurança na frente.
@@ -147,32 +187,40 @@ func _cast_of(i: int) -> Dictionary:
 	var walker := _gait(rig, sty, float(sty["f"]) * (0.94 + 0.12 * r.randf()), r.randf() * TAU, 1.0, 0.0, 0.0)
 	var v := float(walker["v"])
 	c["walker"] = walker
+	var drape := Rig2D.new()
+	drape.kit_cut = rig.kit_cut
+	drape.kit_fabric = rig.kit_fabric
+	drape.fem = rig.fem
+	c["drape"] = drape
 	var crew: Array = []
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
 		crew.append(_crew(coach, -3.1, 0.92, 0.32, v, r, "equipe"))
-	var aide := Rig2D.referee(r)
-	aide.outfit = "polo"
+	var aide := Rig2D.referee(r, true)
+	aide.dress_staff("auxiliar")
 	aide.shirt = shirt
 	aide.trim = trim
 	aide.shorts = Color("#1E2027")
 	aide.hand = aide.skin
 	crew.append(_crew(aide, -5.7, 0.9, 0.38, v, r, "equipe"))
 	var guard := Rig2D.referee(r)
-	guard.outfit = "polo"
-	guard.shirt = Color("#101114")
+	guard.dress_staff("seguranca")
+	guard.shirt = Color("#222731")
 	guard.trim = Color("#3A3D44")
 	guard.shorts = Color("#15161A")
-	guard.hand = guard.skin
-	guard.chest_k = 1.12
-	guard.arm_k = 1.1
-	guard.belly = 0.22
 	crew.append(_crew(guard, 3.5, 0.9, 0.36, v, r, "equipe"))
 	c["crew"] = crew
+	# Com a frequência definitiva da equipe, sincroniza o último apoio.
+	for g: Dictionary in crew + [walker]:
+		var end_phase := PI * float(g["f"]) * stride_time(WALK_S)
+		var support := PI * 0.5 - 0.55
+		var steps := roundf((end_phase + float(g["ph0"]) - support) / PI)
+		g["ph0"] = PI * steps + support - end_phase
+		g["x0"] = _gx(g, float(g["ph0"]))
 	# Bandeira: na mão dele (entrada "bandeira") ou num mastro com o da equipe.
 	c["pole"] = ent != "bandeira" and r.randf() < 0.55
 	c["v"] = v
-	c["end"] = X0 + v * WALK_S + 0.5
+	c["end"] = X0 + v * stride_time(WALK_S) + 0.85
 	return c
 
 
@@ -184,7 +232,6 @@ func _gait(rig: Rig2D, sty: Dictionary, f: float, ph0: float, k: float, off: flo
 	var S := _ankle(rig, PI * 0.5, sty, "nl") - _ankle(rig, PI * 1.5, sty, "nl")
 	g["S"] = S
 	g["v"] = S * f * k
-	g["x0"] = _gx(g, ph0)
 	return g
 
 
@@ -238,6 +285,8 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		"na_s": 4.0 - arm * s, "fa_s": 4.0 + arm * s, "na_e": el + 10.0 * maxf(0.0, -s), "fa_e": el + 10.0 * maxf(0.0, s)}, true)
 	# O corpo sobe e desce um pouco a cada passo (a perna de apoio passa reta embaixo dele).
 	p["head"] = float(p["head"]) + 2.0 * sin(ph * 2.0)
+	p["tw"] = 32.0 + 6.0 * s
+	p["rib"] = sin(3.6 * lt) * 0.62
 	match ent:
 		"oracao":
 			# Mãos juntas na frente do peito.
@@ -259,13 +308,33 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 			var fk := smoothstep(0.0, 0.25, ft) * (1.0 - smoothstep(0.85, 1.1, ft))
 			p["na_s"] = lerpf(float(p["na_s"]), 158.0, fk)
 			p["na_e"] = lerpf(float(p["na_e"]), 24.0, fk)
-			p["y"] = 0.12 * absf(sin(ph))
+			p["y"] = 0.12 * absf(sin(ph)) * (1.0 - smoothstep(SLOW_AT, STOP_AT, lt))
 			p["head"] = float(p["head"]) - 6.0 * fk
 		"intimidador":
 			p["spine"] = -6.0
 		"capuz":
 			p["na_e"] = 34.0 + 8.0 * maxf(0.0, -s)
 			p["fa_e"] = 34.0 + 8.0 * maxf(0.0, s)
+	if ent == "equipe":
+		return p
+	# Reconhece a arquibancada, depois firma o olhar na escada e faz o ritual do canto.
+	var salute := smoothstep(1.05, 1.62, lt) * (1.0 - smoothstep(2.06, 2.69, lt))
+	var ready := smoothstep(SLOW_AT, STOP_AT, lt)
+	var nod := sin(PI * smoothstep(STOP_AT - 0.2, WALK_S - 0.12, lt))
+	p["tw"] = lerpf(float(p["tw"]), 13.0, salute * 0.72 + ready)
+	p["head"] = lerpf(float(p["head"]) - 6.0 * salute, -5.0, ready) + nod * (17.0 if ent == "oracao" else 7.0)
+	if ent in ["festa", "bandeira"]:
+		p["na_s"] = lerpf(float(p["na_s"]), 145.0, ready)
+		p["fa_s"] = lerpf(float(p["fa_s"]), 123.0, salute + ready)
+		p["fa_e"] = lerpf(float(p["fa_e"]), 40.0 + nod * 25.0, salute + ready)
+	elif ent != "oracao":
+		# Toca o peito e sobe a guarda. O segundo braço vem um pouco depois.
+		var chest := salute if ent != "agitado" else 0.0
+		p["na_s"] = lerpf(float(p["na_s"]), 42.0 + 14.0 * nod, chest + ready)
+		p["na_e"] = lerpf(float(p["na_e"]), 117.0, chest + ready)
+		p["fa_s"] = lerpf(float(p["fa_s"]), 44.0, ready * ready)
+		p["fa_e"] = lerpf(float(p["fa_e"]), 114.0, ready * ready)
+		p["torso"] = float(p["torso"]) + 5.0 * nod
 	return p
 
 
@@ -322,7 +391,8 @@ func _frame(w: float, h: float) -> void:
 	_Uw = minf(h / 12.4, w / 12.6)
 	_gy = h * 0.92
 	var c: Dictionary = cast[who()]
-	_cam = X0 + float(c["v"]) * local_t()
+	_cam = X0 + float(c["v"]) * stride_time(local_t())
+	_cam += 0.72 * (1.0 - smoothstep(0.0, 1.5, local_t())) + 0.95 * smoothstep(SLOW_AT, WALK_S, local_t())
 
 
 func _sx(x: float, par: float = 1.0) -> float:
@@ -347,7 +417,6 @@ func paint_back(ci: CanvasItem) -> void:
 	_frame(w, h)
 	_bake(w, h)
 	var i := who()
-	var rid := ci.get_canvas_item()
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var bar_top := _gy - _Uw * 4.7
 	var bar_base := _gy - _Uw * 0.55
@@ -369,17 +438,18 @@ func paint_back(ci: CanvasItem) -> void:
 		_quad(ci, PackedVector2Array([Vector2(bx - bw, -2.0), Vector2(bx + bw, -2.0), Vector2(tx + spread, bar_top), Vector2(tx - spread, bar_top)]),
 			PackedColorArray([Color(bc, 0.1), Color(bc, 0.1), Color(bc, 0.0), Color(bc, 0.0)]))
 	# Torcida de pé atrás da grade, em três fileiras (as de trás menores, mais apagadas e mais lentas).
-	for row: Array in _rows:
-		var par := float(row[3])
+	for row_index in _rows.size():
+		var par := 0.55 + row_index * 0.125
 		var off := fposmod(-_cam * _Uw * par, period)
-		var bob := -absf(sin(st._rt * (3.4 + par) + par * 5.0)) * _Uw * 0.06
+		var bob := 0.0 if AppSettings.reduce_motion else -absf(sin(st._rt * (3.4 + par) + par * 5.0)) * _Uw * 0.06
 		for k in 2:
-			ci.draw_set_transform(Vector2(off - period * float(k), bob), 0.0, Vector2.ONE)
-			RenderingServer.canvas_item_add_triangle_array(rid, row[2], row[0], row[1])
+			var dx := off - period * float(k)
+			ci.draw_set_transform(Vector2(dx, bob), 0.0, Vector2.ONE)
+			_rows[row_index].draw(ci, 0.0 if AppSettings.reduce_motion else st._rt, 0.68, not AppSettings.reduce_motion, -dx, w - dx)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Flashes de celular na torcida.
 	for ph: Array in _phones:
-		if fmod(float(ph[2]) * 53.0 + st._rt * 1.3, 7.0) < 0.05:
+		if not AppSettings.reduce_motion and fmod(float(ph[2]) * 53.0 + st._rt * 1.3, 7.0) < 0.05:
 			var fx := fposmod(float(ph[0]) * 1.7 - _cam * _Uw * 0.6, period) - _Uw * 3.0
 			var fy := bar_top - _Uw * (0.6 + float(ph[2]) * 2.2)
 			ci.draw_circle(Vector2(fx, fy), _Uw * 0.25, Color(1, 1, 1, 0.22))
@@ -449,7 +519,15 @@ func paint_actors(ci: CanvasItem) -> void:
 	# Facho de luz em cima dele e a poça de luz no chão.
 	var walker: Dictionary = c["walker"]
 	var wx := _place(walker, lt)
-	var lc := Color(1.0, 0.95, 0.84)
+	var pulse := _pulse()
+	var lc := Color(1.0, 0.95, 0.84).lerp(st._org, 0.17 * pulse)
+	# Segundo refletor do lado da escada, alinhado ao compasso da entrada.
+	var top := Vector2(w * 0.9, 0.0)
+	var foot := Vector2(wx + _Uw * sin(lt * 1.9), _gy)
+	var width := Vector2.RIGHT * _Uw
+	var edge := Color(st._org.lightened(0.35), 0.08 + 0.06 * pulse)
+	_quad(ci, PackedVector2Array([top - width * 0.2, top + width * 0.2, foot + width * 2.4, foot - width * 2.4]),
+		PackedColorArray([edge, edge, Color(edge, 0.0), Color(edge, 0.0)]))
 	_quad(ci, PackedVector2Array([Vector2(wx - _Uw * 0.5, -2.0), Vector2(wx + _Uw * 0.5, -2.0), Vector2(wx + _Uw * 2.8, _gy), Vector2(wx - _Uw * 2.8, _gy)]),
 		PackedColorArray([Color(lc, 0.12), Color(lc, 0.12), Color(lc, 0.02), Color(lc, 0.02)]))
 	for k in 3:
@@ -473,7 +551,7 @@ func paint_actors(ci: CanvasItem) -> void:
 
 ## Onde (x na tela) fica quem anda, agora.
 func _place(g: Dictionary, lt: float) -> float:
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
 	var x := X0 + float(g["off"]) + float(g["k"]) * (_gx(g, ph) - float(g["x0"]))
 	return _sx(x)
 
@@ -482,17 +560,21 @@ func _place(g: Dictionary, lt: float) -> float:
 ## boneco e devolve tudo depois (o palco continua animando a pose de verdade embaixo).
 func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, main: bool = false) -> Dictionary:
 	var rig: Rig2D = g["rig"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * lt
+	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
 	var sx := _place(g, lt)
 	if sx < -_Uw * 4.0 or sx > _w + _Uw * 4.0:
 		return {}
 	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt]
 	rig.pose = pose_at(ph, g["sty"], ent, lt)
+	if main:
+		var drape: Rig2D = cast[i]["drape"]
+		for key in Rig2D.SOFT:
+			rig.pose[key] = drape.pose.get(key, 0.0)
 	rig.px = 0.0
 	rig.dir = 1.0
 	rig.plant = false
 	rig.view = Transform2D.IDENTITY
-	rig.rim_light = Color(1.0, 0.94, 0.82, 0.45 if main else 0.25)
+	rig.rim_light = Color(1.0, 0.94, 0.82, 0.48 + 0.22 * _pulse() if main else 0.25)
 	rig.belt = 0.0
 	var u := _Uw * float(g["k"])
 	var gy := _gy - _Uw * float(g["lift"])
@@ -628,18 +710,12 @@ func _bake(w: float, h: float) -> void:
 	# Três fileiras atrás da grade: a de trás menor, mais alta e mais escura.
 	for row in 3:
 		var depth := float(row) / 2.0
-		var par := lerpf(0.55, 0.8, depth)
 		var rad := _Uw * lerpf(0.36, 0.5, depth)
 		var y := bar_top - _Uw * lerpf(2.2, 0.55, depth)
 		var lum := lerpf(0.28, 0.5, depth)
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
-		var idx := PackedInt32Array()
-		var x := -_Uw * 2.0 + r.randf() * rad
-		while x < period:
-			_person(pts, cols, idx, Vector2(x, y + r.randf_range(-0.3, 0.3) * rad), rad, lum, r)
-			x += rad * r.randf_range(1.9, 2.6)
-		_rows.append([pts, cols, idx, par])
+		var line := Stands.new()
+		line.build(r.randi(), period, y, rad, lum + 0.15, st._org, row > 0, true)
+		_rows.append(line)
 	# Cabeças e ombros na frente da câmera (bem escuros, grandes e com a borda macia).
 	_front = []
 	var fp := PackedVector2Array()
@@ -659,52 +735,6 @@ func _bake(w: float, h: float) -> void:
 	_phones = []
 	for k in 70:
 		_phones.append([r.randf() * period, r.randf_range(h * 0.04, bar_top - _Uw * 2.4), r.randf(), r.randf_range(0.6, 2.2)])
-
-
-## Uma pessoa da torcida: tronco, cabeça, às vezes o braço para o alto com o celular; a luz do
-## corredor pega por baixo e por trás (o recorte claro no alto da cabeça e dos ombros).
-func _person(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, at: Vector2, rad: float, lum: float, r: RandomNumberGenerator) -> void:
-	var shirts := [Color("#3A3F4C"), Color("#2B2E38"), Color("#5A2A30"), Color("#27384F"), Color("#6B6E78"), Color("#3E4A3A"), Color("#8A8780"), Color("#4A3A52")]
-	var skins := [Color("#C99E7C"), Color("#8E6243"), Color("#E0B896"), Color("#5E3D28"), Color("#B5825C")]
-	var fog := Color(0.06, 0.07, 0.1)
-	var sh: Color = shirts[r.randi() % shirts.size()]
-	sh = Color(sh.r * lum, sh.g * lum, sh.b * lum * 1.1).lerp(fog, 0.3)
-	var sk: Color = skins[r.randi() % skins.size()]
-	sk = Color(sk.r * lum * 0.7, sk.g * lum * 0.66, sk.b * lum * 0.7).lerp(fog, 0.25)
-	var rim := Color(1.0, 0.92, 0.8).lerp(sh, 0.55)
-	var b0 := pts.size()
-	for q: Vector2 in [Vector2(-0.8, 0.85), Vector2(0.8, 0.85), Vector2(1.4, 1.6), Vector2(1.4, 4.0), Vector2(-1.4, 4.0), Vector2(-1.4, 1.6)]:
-		pts.append(at + q * rad + Vector2(0, -rad * 0.08))
-		cols.append(rim)
-	for t in 4:
-		idx.append_array([b0, b0 + t + 1, b0 + t + 2])
-	b0 = pts.size()
-	for q: Vector2 in [Vector2(-0.8, 0.85), Vector2(0.8, 0.85), Vector2(1.4, 1.6), Vector2(1.4, 4.0), Vector2(-1.4, 4.0), Vector2(-1.4, 1.6)]:
-		pts.append(at + q * rad)
-		cols.append(sh)
-	for t in 4:
-		idx.append_array([b0, b0 + t + 1, b0 + t + 2])
-	var up := r.randf()
-	if up < 0.32:
-		var side := 1.0 if r.randf() < 0.5 else -1.0
-		var hand := at + Vector2(side * rad * 1.5, -rad * (2.2 + r.randf()))
-		b0 = pts.size()
-		for q: Vector2 in [at + Vector2(side * rad * 0.9, rad * 1.3), at + Vector2(side * rad * 1.35, rad * 1.3), hand + Vector2(side * rad * 0.2, 0), hand - Vector2(side * rad * 0.2, 0)]:
-			pts.append(q)
-			cols.append(sk)
-		idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-		if up < 0.16:
-			var pr := Rect2(hand + Vector2(-rad * 0.25, -rad * 0.55), Vector2(rad * 0.5, rad * 0.7))
-			b0 = pts.size()
-			for q: Vector2 in [pr.position, pr.position + Vector2(pr.size.x, 0), pr.end, pr.position + Vector2(0, pr.size.y)]:
-				pts.append(q)
-				cols.append(Color(0.82, 0.88, 1.0))
-			idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-	for part in 3:
-		var hc := at + (Vector2(0, -rad * 0.1) if part == 0 else (Vector2.ZERO if part == 1 else Vector2(0, -rad * 0.3)))
-		var hr := rad * (0.86 if part != 1 else 1.0)
-		var col := rim if part == 0 else (sk if part == 1 else sk.darkened(0.5))
-		_blob(pts, cols, idx, hc, hr, col)
 
 
 func _blob(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, c: Vector2, rad: float, col: Color) -> void:

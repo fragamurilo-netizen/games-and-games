@@ -6,6 +6,21 @@ const COLORS := [Color("171b24"), Color("ebe8df"), Color("203c68"), Color("942e3
 const COLOR_NAMES := ["Preto", "Branco", "Azul", "Vermelho", "Verde", "Dourado", "Roxo", "Turquesa"]
 const CUTS := ["Médio", "Curto", "Compressão"]
 
+const WALK := ["Automática", "Camiseta", "Moletom", "Capuz erguido"]
+const PRINTS := ["Liso", "V duplo", "Velocidade", "Losangos", "Raios", "Escamas"]
+const FABRICS := ["Fosco", "Cetim", "Ripstop"]
+const TITLE_KITS := ["Preto e ouro", "Branco e ouro", "Meu conjunto"]
+
+# Segmentos em coordenadas da malha da coxa. A mesma arte acompanha o corte e a dobra nos dois desenhos.
+const PANELS := [
+	[],
+	[Vector4(.12,.32,.49,.68), Vector4(.49,.68,.88,.32), Vector4(.15,.5,.49,.83), Vector4(.49,.83,.85,.5)],
+	[Vector4(.16,.84,.56,.24), Vector4(.3,.86,.68,.29), Vector4(.44,.84,.72,.43)],
+	[Vector4(.22,.55,.48,.24), Vector4(.48,.24,.74,.55), Vector4(.74,.55,.48,.86), Vector4(.48,.86,.22,.55), Vector4(.33,.55,.48,.36), Vector4(.48,.36,.63,.55), Vector4(.63,.55,.48,.74), Vector4(.48,.74,.33,.55)],
+	[Vector4(.14,.78,.29,.17), Vector4(.14,.78,.47,.21), Vector4(.14,.78,.65,.31), Vector4(.14,.78,.76,.49), Vector4(.14,.78,.79,.66), Vector4(.14,.78,.74,.81)],
+	[Vector4(.14,.44,.34,.3), Vector4(.34,.3,.54,.44), Vector4(.54,.44,.74,.3), Vector4(.14,.62,.34,.48), Vector4(.34,.48,.54,.62), Vector4(.54,.62,.74,.48), Vector4(.14,.8,.34,.66), Vector4(.34,.66,.54,.8), Vector4(.54,.8,.74,.66)]
+]
+
 static func outfit(look: Dictionary) -> int:
 	return clampi(int(look.get("outfit", 0)), 0, NAMES.size() - 1)
 
@@ -55,7 +70,7 @@ static func flag_colors(nation: String) -> Array:
 
 
 ## A mesma escolha já usada no combate, compartilhada com ficha e retrato.
-static func fight_kit(w: GameWorld, f: Fighter) -> Dictionary:
+static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id,f.first,f.last,"kit"])
 	var t := w.team(f.team_id) if w != null else null
@@ -94,12 +109,49 @@ static func fight_kit(w: GameWorld, f: Fighter) -> Dictionary:
 	elif design >= 0:
 		stripe = design in [1, 3]
 		band = design in [2, 3]
-	return {"color":main,"trim":accent,"cut":clampi(int(lk.get("kit_cut",0)),0,2),"stripe":stripe,"band":band}
+	# O atleta escolhe pelo estilo e pela identidade. Não consome a sequência da simulação.
+	var cut := r.randi_range(0, 2)
+	if r.randf() < 0.69:
+		if f.base in ["muay_thai", "muaythai", "kickboxing", "taekwondo"]:
+			cut = 1
+		elif f.base in ["wrestling", "sambo", "judo", "greco", "jiu_jitsu", "bjj"]:
+			cut = 2
+		else:
+			cut = 0
+	var pattern := clampi(int(lk.get("sh_print", r.randi_range(0, PRINTS.size()-1))), 0, PRINTS.size()-1)
+	var fabric := clampi(int(lk.get("sh_fabric", r.randi_range(0, FABRICS.size()-1))), 0, FABRICS.size()-1)
+	var title := not regular and w != null and f.id >= 0 and int(w.champions.get(f.division, -1)) == f.id
+	var mode := clampi(int(lk.get("sh_title", 0)), 0, TITLE_KITS.size()-1)
+	if title and mode < 2:
+		main = Color("151620") if mode == 0 else Color("F3EFE4")
+		accent = Color("E2B558") if mode == 0 else Color("B18434")
+		stripe = true
+		band = true
+		if not lk.has("sh_print"):
+			pattern = 3
+	return {"color":main, "trim":accent, "cut":clampi(int(lk.get("kit_cut",cut)),0,2),
+		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title}
+
+
+## A cor da roupa de apresentação também acompanha a entrada. A versão de
+## título tem prioridade enquanto o atleta não escolher o conjunto pessoal.
+static func walk_colors(w: GameWorld, f: Fighter, rig: Rig2D) -> Array[Color]:
+	var team := w.team(f.team_id) if w != null and f.team_id >= 0 else null
+	var shirt := team.color1 if team != null else rig.shorts.darkened(0.2)
+	var trim := team.color2 if team != null else rig.corner
+	if rig.kit_title and int(f.look.get("sh_title", 0)) != 2:
+		shirt = rig.shorts
+		trim = rig.trim
+	elif f.look.has("kit_color"):
+		shirt = color(f.look)
+	if absf(shirt.get_luminance() - trim.get_luminance()) < 0.12:
+		trim = Color("#F1F0EC") if shirt.get_luminance() < 0.5 else Color("#16171B")
+	return [shirt, trim]
 
 
 ## Índice do desenho atual (o sorteado quando o jogador ainda não escolheu).
 static func design_of(w: GameWorld, f: Fighter) -> int:
 	if f.look.has("sh_d"):
 		return clampi(int(f.look["sh_d"]), 0, DESIGNS.size() - 1)
-	var k := fight_kit(w, f)
+	var k := fight_kit(w, f, true)
 	return (1 if k.stripe else 0) + (2 if k.band else 0)

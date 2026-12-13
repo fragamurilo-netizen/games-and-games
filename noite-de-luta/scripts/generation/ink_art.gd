@@ -169,6 +169,12 @@ static func motif(piece: Dictionary) -> Array:
 			_geo(o, r)
 		"web":
 			_web(o, r)
+		_:
+			_studio(o, String(piece.get("m", "")), r, asp)
+	var tone := int(piece.get("tone", 0))
+	if tone > 0:
+		for item: Dictionary in o:
+			item.c = tone - 1
 	return o
 
 
@@ -985,3 +991,101 @@ static func _web(o: Array, r: RandomNumberGenerator) -> void:
 			var mid := (a0 + a1).normalized() * rad * 0.8
 			_st(o, _spline(PackedVector2Array([a0 * rad, mid, a1 * rad]), 4), 0.016, false)
 	_bl(o, Vector2.ZERO, Vector2(0.06, 0.06), 0.9)
+
+
+## Motivos de estúdio. Silhueta e espaços negativos legíveis também em escala de luta.
+static func _studio(o: Array, m: String, r: RandomNumberGenerator, asp: float) -> void:
+	var phase := r.randf_range(-0.12, 0.12)
+	match m:
+		"koi":
+			var spine := _spline([Vector2(-0.26,-0.52), Vector2(-0.02,-0.31), Vector2(0.24,0.08), Vector2(0.18,0.31), Vector2(-0.12,0.62)])
+			_fl(o, _spline([Vector2(-0.12,0.53), Vector2(-0.61,0.62), Vector2(-0.71,0.98), Vector2(-0.19,0.74), Vector2(0.18,1), Vector2(0.12,0.73)], 4, true))
+			for sx: float in [-1.0,1.0]:
+				var p := spine[7]
+				_fl(o, [p, p+Vector2(sx*0.66,-0.15), p+Vector2(sx*0.55,0.18), p+Vector2(sx*0.22,0.44)], 0.86, 1)
+				var edge := PackedVector2Array()
+				for i in spine.size():
+					var t := float(i) / (spine.size()-1)
+					edge.append(spine[i]+Vector2(sx*(0.34-0.28*t*t),0))
+				_st(o, edge, 0.075, false)
+			for k in 7:
+				var p := spine[k*3]
+				_st(o, _arc_pts(p, Vector2(0.29-0.028*k,0.17), 0, PI, 9), 0.054, false, true, k%2)
+			_fl(o, _ellipse(spine[0], Vector2(0.35,0.36)), 0.72, 1)
+			_st(o, _closed(_ellipse(spine[0], Vector2(0.35,0.36))), 0.076, false)
+			for sx: float in [-1.0,1.0]:
+				_fl(o, _ellipse(spine[0]+Vector2(0.215*sx,-0.1),Vector2(0.065,0.08)))
+				_st(o, _spline([Vector2(-0.24,-0.83),Vector2(-0.29+sx*0.36,-0.98),Vector2(-0.15+sx*0.6,-0.66)]),0.044)
+		"lotus", "peony":
+			var radial := m == "peony"
+			for row in 3:
+				var n := 9-row if radial else 7-2*row
+				var length := 0.96-row*0.25
+				for j in n:
+					var a := (TAU*j/n+phase+row*0.36) if radial else lerpf(-1.78,1.78,float(j)/(n-1)) + phase
+					var p := Vector2.ZERO if radial else Vector2(0,0.43-row*0.075)
+					var d := Vector2.UP.rotated(a)*length
+					var w := d.orthogonal()*(0.38 if radial else 0.32)
+					var petal := _spline([p,p+d*0.58+w,p+d,p+d*0.58-w],4,true)
+					_fl(o,petal,0.75 if radial else 0.54,1 if radial else 4)
+					_st(o,_closed(petal),0.047,true,true)
+					_st(o,[p,p+d*0.78],0.09)
+			if not radial:
+				for k in 3:
+					_st(o,_arc_pts(Vector2(0,0.39+k*0.15),Vector2(0.95-k*0.22,0.17),0,PI),0.073)
+			else:
+				_fl(o,_ellipse(Vector2.ZERO,Vector2(0.13,0.13)))
+		"wolf", "moth":
+			for s: float in [-1.0,1.0]:
+				if m == "wolf":
+					_fl(o,[Vector2(0,0.24),Vector2(s*0.08,-0.65),Vector2(s*0.42,-0.53),Vector2(s*0.89,-0.99),Vector2(s*0.73,-0.05),Vector2(s*0.45,-0.26)],0.94)
+					_fl(o,[Vector2(s*0.52,-0.54),Vector2(s*0.78,-0.84),Vector2(s*0.58,-0.21)],1.0,1)
+					_fl(o,[Vector2(s*0.09,0.12),Vector2(s*0.6,-0.09),Vector2(s*0.26,0.21)])
+					_fl(o,[Vector2(s*0.54,0.07),Vector2(s*0.77,-0.23),Vector2(s*0.98,0.33),Vector2(s*0.68,0.24),Vector2(s*0.75,0.58),Vector2(s*0.35,0.78)])
+					_st(o,[Vector2(s*0.32,0.28),Vector2(s*0.3,0.73),Vector2(0,0.98)],0.09,false)
+				else:
+					_st(o,_spline([Vector2(0,-0.28),Vector2(s*0.09,-0.67),Vector2(s*0.32,-0.98)]),0.06)
+					for k in 2:
+						var p := Vector2(0,-0.15+0.39*k)
+						var v := Vector2(s*(0.98-0.27*k),-0.57+1.1*k+phase)
+						var wing := _spline([p,p+v,p+v*0.76+Vector2(0,0.5-0.35*k),p+Vector2(0.16*s,0.22)],5,true)
+						_fl(o,wing,0.73,4 if k else 1)
+						_st(o,_closed(wing),0.08,false)
+						_fl(o,_ellipse(p+v*0.61+Vector2(0,0.18-0.1*k),Vector2(0.115,0.13)))
+			if m == "wolf":
+				_fl(o,[Vector2(-0.22,0.51),Vector2(0.22,0.51),Vector2(0,0.75)])
+			else:
+				_fl(o,_ellipse(Vector2(0,0.07),Vector2(0.11,0.48)))
+		"fern", "palm":
+			var palm := m == "palm"
+			var c := Vector2(phase,-0.46)
+			_st(o,_spline([Vector2(-0.38,1),Vector2(0.02,0.39),c,Vector2(0.06,-0.93) if not palm else c]),0.105,true,true)
+			for s: float in [-1.0,1.0]:
+				for i in (4 if palm else 9):
+					var p := c if palm else Vector2(0.04-i*0.014,-0.61+i*0.159)
+					var d := Vector2(s*(0.53+phase),-0.36)*(0.55+0.52*sin(PI*i/9.0))
+					if palm:
+						d = Vector2(s*(0.48+0.44*sin(PI*i/4.0)),-0.49+i*0.38)
+					_fl(o, _spline([p,p+d*0.46+Vector2(0,-0.18 if palm else -0.067),p+d,p+d*0.48+Vector2(0,0.07)],4,true),0.93,2 if i%3==1 else 0)
+		"mountain":
+			var w := minf(asp,4.0)
+			_fl(o,_ellipse(Vector2(0.32*w,-0.43),Vector2(0.39,0.39)),0.94,1)
+			for i in 3:
+				var p := Vector2((i-1)*w*0.55,-0.82+absf(i-1)*0.39+phase)
+				_fl(o,[Vector2(p.x-w*0.5,0.53),p,Vector2(p.x+w*0.52,0.53),p+Vector2(0.02,0.26),p+Vector2(-w*0.1,0.53)])
+			for i in 4:
+				var x := (0.96-0.18*i)*w
+				_st(o,[Vector2(-x,0.59+0.1*i),Vector2(x,0.59+0.1*i)],0.06,false)
+		"scales", "meander":
+			var w := minf(4.0,asp)
+			var n := maxi(2,roundi(w*3.0))
+			var size := w / n
+			for j in range(4 if m == "scales" else 3):
+				for i in n:
+					var p := Vector2(-w+(2*i+1)*size,-0.91+j*(0.45 if m == "scales" else 0.69))
+					if m == "scales":
+						for k in 2:
+							_st(o,_arc_pts(p,Vector2(size,0.45)*(1.0-k*0.34),0,PI,10),0.068,false,false,k*4)
+					else:
+						var d := Vector2(size*0.88,0)
+						_st(o,[p-d+Vector2(0,0.45),p-d,p+d,p+d+Vector2(0,0.43),p+Vector2(0,0.43),p+Vector2(0,0.22)],0.09,false)

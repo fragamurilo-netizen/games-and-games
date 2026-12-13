@@ -3,7 +3,39 @@ extends RefCounted
 ## Genoma visual versionado, independente de nacionalidade e do RNG da simulação.
 ## Eixos locais variam em torno de proporções correlacionadas. Overrides an_* são absolutos.
 const VERSION := 1
+
+## Os mesmos modelos alimentam o editor e as variações dos atletas do mundo.
+## Os eixos são proporções visuais. A massa e a envergadura vêm da ficha.
+const BUILDS := {
+	"Cintura fina": {"waist": -0.94, "abdomen": -0.79, "hips": 0.46, "upper": 0.16, "ribs": -0.22, "torso": 0.34, "lats": 0.36, "quads": 0.43, "calves": 0.4, "neck": 0.32, "cuts": 0.54},
+	"Base larga": {"shoulders": -0.36, "hips": 0.97, "lower": 0.76, "hamstrings": 0.87, "quads": 0.61, "waist": 0.26, "torso": -0.36, "upper": -0.28, "slope": 0.33, "calves": 0.65},
+	"Peito alto": {"ribs": 0.76, "pecs": 0.98, "shoulders": 0.49, "delts": 0.43, "lats": 0.23, "torso": 0.09, "upper": 0.27, "slope": -0.84, "neck": 0.38, "lower": -0.29},
+	"Tronco longo": {"torso": 0.98, "shoulders": 0.14, "arms": 0.74, "legs": -0.58, "hips": -0.53, "abdomen": -0.19, "lats": 0.41, "calf_height": 0.75, "neck": -0.27, "waist": -0.3},
+	"Pernas longas": {"torso": -0.98, "shoulders": 0.13, "neck": -0.33, "calf_height": 0.74, "calves": -0.31, "legs": -0.92, "lower": 0.19, "quads": 0.58, "arms": -0.56, "hips": -0.25},
+	"Encorpado": {"neck": -0.69, "neck_width": 0.87, "waist": 0.72, "abdomen": 0.76, "pecs": 0.46, "ribs": 0.87, "shoulders": 0.41, "hips": 0.42, "lower": 0.28, "upper": 0.49, "forearms": 0.77, "cuts": -0.9, "veins": -0.8},
+	"Dorsais": {"shoulders": 0.85, "lats": 1, "pecs": -0.49, "ribs": 0.54, "upper": 0.05, "neck_width": 0.41, "abdomen": -0.24, "slope": 0.47, "lower": 0.14, "forearms": 0.58, "waist": -0.33},
+	"Fibroso": {"upper": -0.26, "lower": -0.18, "torso": 0.2, "neck": 0.37, "veins": 0.95, "cuts": 0.95, "biceps": 0.46, "triceps": 0.67, "hamstrings": 0.31, "ribs": -0.51, "hips": -0.67, "waist": -0.6, "calf_height": -0.75},
+	"Explosivo": {"shoulders": 0.69, "upper": 0.44, "triceps": 0.68, "delts": 0.81, "hips": 0.51, "lower": 0.46, "torso": -0.45, "neck_width": 0.58, "calves": 0.69, "hamstrings": 0.92, "quads": 0.97, "abdomen": -0.2, "cuts": 0.65},
+	"Pescoço forte": {"neck": -0.74, "neck_width": 1.0, "slope": 0.93, "shoulders": 0.68, "delts": 0.77, "ribs": 0.66, "forearms": 0.45, "torso": -0.48, "waist": 0.16, "upper": 0.48},
+	"Tronco seco": {"pecs": -0.68, "ribs": 0.15, "waist": -0.82, "abdomen": -0.82, "cuts": 0.86, "veins": 0.46, "neck": 0.48, "torso": 0.64, "lats": -0.45, "hips": -0.25, "shoulders": -0.26, "upper": -0.52, "lower": 0.04},
+	"Quadril forte": {"hips": 0.96, "waist": -0.44, "quads": 0.81, "hamstrings": 0.98, "calf_height": 0.56, "legs": 0.23, "shoulders": 0.04, "torso": 0.24, "lower": 0.72, "cuts": 0.46},
+	"Antebraços": {"arms": -0.52, "forearms": 1.0, "biceps": 0.42, "triceps": 0.18, "veins": 0.95, "neck_width": 0.25, "pecs": -0.47, "hips": -0.21, "shoulders": 0.21, "lower": -0.13, "cuts": 0.35},
+	"Ombros altos": {"shoulders": 0.92, "slope": -0.94, "delts": 0.88, "upper": 0.38, "arms": 0.2, "waist": -0.55, "torso": -0.32, "calf_height": -0.63, "lower": 0.2, "lats": 0.48, "pecs": 0.42},
+	"Compacto em V": {"torso": -0.87, "shoulders": 0.91, "waist": -0.89, "ribs": 0.47, "lats": 0.97, "pecs": 0.76, "upper": 0.7, "lower": 0.18, "neck": -0.72, "hips": -0.5, "delts": 0.47, "cuts": 0.66},
+	"Base leve": {"legs": 0.8, "lower": -0.69, "calves": -0.67, "calf_height": 0.78, "quads": -0.46, "hips": -0.63, "torso": 0.13, "waist": -0.19, "shoulders": 0.04, "upper": 0.16, "forearms": 0.37},
+	"Panturrilhas": {"legs": -0.47, "calves": 1.0, "calf_height": -0.97, "lower": 0.59, "quads": 0.19, "hamstrings": 0.38, "torso": 0.34, "hips": 0.47, "waist": 0.32, "upper": -0.08, "veins": 0.56},
+	"Tórax fundo": {"ribs": 0.99, "pecs": 0.82, "waist": 0.59, "abdomen": 0.32, "shoulders": 0.32, "neck_width": 0.63, "torso": 0.82, "upper": 0.53, "lats": 0.46, "calves": -0.16, "cuts": -0.52},
+	"Atlético leve": {"upper": -0.29, "lower": -0.24, "shoulders": 0.43, "neck": 0.3, "waist": -0.72, "hips": 0.23, "legs": 0.52, "torso": -0.52, "delts": 0.43, "calf_height": 0.34, "cuts": 0.79, "veins": 0.29},
+	"Potência": {"torso": -0.68, "neck": -0.78, "neck_width": 0.91, "shoulders": 0.8, "ribs": 0.84, "upper": 0.92, "lower": 0.95, "hips": 0.71, "hamstrings": 0.7, "forearms": 0.66, "calves": 0.59, "waist": 0.62, "abdomen": 0.24, "cuts": -0.13},
+	"Braços finos": {"arms": 0.97, "shoulders": 0.23, "torso": 0.51, "neck": 0.32, "waist": -0.69, "ribs": -0.22, "forearms": -0.85, "lower": -0.27, "cuts": 0.48, "hips": -0.43, "biceps": -0.73, "triceps": -0.51, "upper": -0.53},
+}
+const NEW_BUILDS := ["Pescoço forte", "Tronco seco", "Quadril forte", "Antebraços", "Ombros altos", "Compacto em V", "Base leve", "Panturrilhas", "Tórax fundo", "Atlético leve", "Potência", "Braços finos"]
+const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"] + NEW_BUILDS
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
+# Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
+const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs",
+	"pecs", "lats", "biceps", "triceps", "quads", "hamstrings", "calf_height", "waist", "cuts", "veins", "slope"]
+
 
 static func genome(seed_value: int, salt: int = 0) -> Dictionary:
 	var r := RandomNumberGenerator.new()
@@ -14,12 +46,68 @@ static func genome(seed_value: int, salt: int = 0) -> Dictionary:
 	return g
 
 static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
+	seed_value = int(look.get("semente", seed_value))
 	var g: Dictionary = (look.get("dna", {}) as Dictionary).duplicate()
 	if g.is_empty():
 		g = genome(seed_value)
 	for key: String in AXES:
 		g[key] = clampf(float(look.get("an_" + key, g.get(key, 0.0))), -1.0, 1.0)
+	for axis: String in DETAILS:
+		var value := (float(hash([seed_value, axis]) % 2001) / 1000.0 - 1.0) * 0.48
+		g[axis] = clampf(float(look.get("an_" + axis, value)), -1.0, 1.0)
+	if look.has("body_kg"):
+		# A mistura mantém variação individual, sem depender da ordem de criação do elenco.
+		var h := hash([seed_value, "porte"])
+		# Mantém o modelo sorteado anteriormente para três em cada quatro
+		# sementes. O grupo restante também pode receber as novas proporções.
+		var old_count := BUILD_NAMES.size() - NEW_BUILDS.size()
+		var name: String = BUILD_NAMES[h % old_count]
+		if hash([seed_value, "porte-196"]) % 4 == 0:
+			name = NEW_BUILDS[hash([seed_value, "modelo-196"]) % NEW_BUILDS.size()]
+		var model: Dictionary = BUILDS[name]
+		var amount := lerpf(0.32, 0.72, float((h >> 9) % 257) / 256.0)
+		for axis: String in model:
+			if not look.has("an_" + axis):
+				g[axis] = lerpf(float(g[axis]), float(model[axis]), amount)
 	return g
+
+
+## Os detalhes locais vêm depois dos limites de proporção do gerador. Edição manual tem prioridade.
+static func details(f: Dictionary, look: Dictionary) -> void:
+	var g: Dictionary = f.dna
+	# A pose da fotografia tem sua própria semente e não altera o genoma nem o rosto no octógono.
+	var camera := RandomNumberGenerator.new()
+	camera.seed = int(f.texture_seed) ^ 0xd21a
+	var turn := camera.randf_range(0.15, 0.84) * (-1.0 if camera.randf() < 0.5 else 1.0)
+	f.portrait_turn = clampf(float(look.get("portrait_turn", turn)), -1.0, 1.0)
+	f.portrait_roll = clampf(float(look.get("portrait_roll", camera.randf_range(-0.72, 0.72))), -1.0, 1.0)
+	f.portrait_pitch = clampf(float(look.get("portrait_pitch", camera.randf_range(-0.36, 0.72))), -1.0, 1.0)
+	f.brow_t = clampf(float(f.brow_t) * (1.0 + 0.46 * g.brow), 0.027, 0.12)
+	f.brow_gap = clampf(float(f.brow_gap) + 0.055 * g.brow_gap, 0.115, 0.265)
+	f.eye_tilt = clampf(float(f.eye_tilt) + 0.058 * g.slant, -0.078, 0.096)
+	f.deep = clampf(float(f.deep) + 0.46 * g.orbit, 0.16, 1.42)
+	f.ear = clampf(float(f.ear) * (1.0 + 0.21 * g.ears), 0.7, 1.32)
+	f.neck_w = clampf(float(f.neck_w) * (1.0 + 0.17 * g.neck_width), 0.44, 1.0)
+	if look.has("cauliflower"):
+		f.cauli = clampf(float(look.cauliflower), 0.0, 1.0)
+	if look.has("deviation"):
+		f.nose_dx = clampf(float(look.deviation), -1.0, 1.0) * 0.096
+		f.nose_dx_t = 0.0
+	if look.has("marks"):
+		f.scar = false
+		f.erase("scar_brow")
+		if int(look.marks) in [1, 2]:
+			f.scar = true
+			f.scar_brow = -1.0 if int(look.marks) == 1 else 1.0
+		elif int(look.marks) == 3:
+			f.scar = true
+			f.scar_pos = Vector2(0.54, 0.27)
+	if look.has("freckle"):
+		f.freckles = int(look.freckle) == 1
+	if look.has("stubble_tone"):
+		var tint := FaceGen.HAIR_COLORS[clampi(int(look.stubble_tone), 0, FaceGen.HAIR_COLORS.size() - 1)]
+		f.beard_col = tint.lerp(f.skin, 0.07)
+
 
 static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) -> void:
 	var g := resolve(seed_value, look)
@@ -75,6 +163,14 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		"arm_split": g.arms * 0.12, "leg_split": g.legs * 0.13,
 		"hips": 1.0 + g.hips * 0.15, "neck": 1.0 + g.neck * 0.23,
 		"hands": 1.0 + g.hands * 0.18, "feet": 1.0 + g.feet * 0.18,
+		"neck_width": 1.0 + g.neck_width * 0.17, "ribs": 1.0 + g.ribs * 0.105,
+		"delts": 1.0 + g.delts * 0.17, "forearms": 1.0 + g.forearms * 0.22,
+		"calves": 1.0 + g.calves * 0.2,
+		"pecs": 1.0 + g.pecs * 0.24, "lats": 1.0 + g.lats * 0.18,
+		"biceps": 1.0 + g.biceps * 0.22, "triceps": 1.0 + g.triceps * 0.19,
+		"quads": 1.0 + g.quads * 0.18, "hamstrings": 1.0 + g.hamstrings * 0.17,
+		"calf_height": g.calf_height * 0.093, "waist": 1.0 + g.waist * 0.14,
+		"slope":g.slope * 0.07, "cuts":g.cuts, "veins":g.veins,
 		"upper": 1.0 + g.upper * 0.18, "lower": 1.0 + g.lower * 0.2,
 		"abdomen": 1.0 + g.abdomen * (0.12 + fat * 0.3),
 	}

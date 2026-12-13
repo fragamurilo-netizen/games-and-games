@@ -289,7 +289,7 @@ static func _manager(w: GameWorld) -> Array:
 			out.append(_c("camp:%d" % b.id, "luta", "Comissão técnica", "Camp de %s começou" % f.short_name(),
 				"Contra %s. Foco: %s. Treina %s, %s. Ficou no padrão; dá para mudar na aba Treino." % [opp.short_name(),
 				String(Camp.FOCUS[String(c.get("focus", "plano"))]["name"]),
-				"em casa" if String(c.get("place", "casa")) == "casa" else "fora de casa", "com sparring contratado" if bool(c.get("spar", false)) else "sem sparring contratado"],
+				"em casa" if String(c.get("place", "casa")) == "casa" else "fora de casa", "com sparring contratado" if Camp.has_sparring(f) else "sem sparring contratado"],
 				[f.id, opp.id], "camp", {"id": f.id}, 40))
 		# Plano de carreira: convite (lutador novo ou plano que terminou), como aviso.
 		if not CareerPlan.active(f) and w.week - f.team_since >= 1:

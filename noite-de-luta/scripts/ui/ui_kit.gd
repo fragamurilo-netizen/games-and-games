@@ -75,6 +75,8 @@ const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
+	if variation == "PrimaryButton":
+		Ringside.corner_marks(b, Color(Color.WHITE, 0.48))
 	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
 		b.text = text.to_upper()
@@ -329,7 +331,11 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_top = 18
 	sb.content_margin_bottom = 20
 	sb.border_color = UIColors.L_RED
-	sb.border_width_top = 6
+	sb.border_width_top = 0
+	p.draw.connect(func():
+		p.draw_rect(Rect2(0, 0, 76, 6), UIColors.L_RED)
+		for i in 3:
+			Ringside.slash(p, 81 + 10 * i, 0, 6, 6, UIColors.L_RED))
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
 	build.call(v)
@@ -650,20 +656,13 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
-	# Fio grosso de cartaz em grafite, com o trecho do começo em amarelo (a marca da seção), e um
-	# filete escuro logo abaixo para o fio "assentar" no fundo.
-	# No claro: filete cinza fino e o trecho do começo em vermelho, como nos sites das ligas.
-	var lit := UIColors.light
-	var mark := UIColors.ACCENT if lit else UIColors.L_RED
+	var rule := UIColors.LINE
 	h.draw.connect(func():
-		if lit:
-			var yl := h.size.y - 2.0
-			h.draw_rect(Rect2(0.0, yl, h.size.x, 2.0), Color("#D0D0D0"))
-			h.draw_rect(Rect2(0.0, yl - 2.0, minf(48.0, h.size.x), 4.0), mark)
-			return
-		var y := h.size.y - 3.0
-		h.draw_rect(Rect2(0.0, y, h.size.x, 3.0), Color("#4A4540"))
-		h.draw_rect(Rect2(0.0, y - 1.0, minf(64.0, h.size.x), 4.0), mark))
+		h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule)
+		Ringside.slash(h, 7, (h.size.y - 25) * 0.5, 7, 25, UIColors.L_RED, 0.24))
+	var inset := gap(1)
+	inset.custom_minimum_size.x = 11
+	h.add_child(inset)
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -719,7 +718,12 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 	for it: Array in items:
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
-		b.text = String(it[1])
+		b.text = I18n.t(String(it[1])).to_upper()
+		b.add_theme_font_override(&"font", BrandLogo.font(800, 69))
+		b.add_theme_font_size_override(&"font_size", 22)
+		b.draw.connect(func():
+			if b.button_pressed:
+				b.draw_rect(Rect2(b.size.x * 0.35, b.size.y - 4, b.size.x * 0.3, 4), UIColors.L_RED))
 		b.toggle_mode = true
 		b.button_group = g
 		b.button_pressed = String(it[0]) == selected

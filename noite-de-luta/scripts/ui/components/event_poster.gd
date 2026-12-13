@@ -9,6 +9,7 @@ var ident: Dictionary = {}
 ## Pacote da casa (OrgLook): textura, corte, destaque, canal e cinturão.
 var look: Dictionary = {}
 var _accent := UIColors.GOLD
+var numbered := false
 
 
 static func make(w: GameWorld, ev: FightEvent) -> EventPoster:
@@ -23,7 +24,8 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	var ufc := OrgMarks.logo(ident) != null
 	# 1.62.0: o destaque vem do pacote da casa (o dourado do Imperium, o amarelo do Condor, a cor
 	# clara da marca de cada promoção).
-	_accent = OrgMarks.UFC_GOLD if ufc else (look.get("accent", UIColors.GOLD) as Color)
+	numbered = ufc and ev.ppv
+	_accent = (OrgMarks.UFC_GOLD if numbered else Color("#FF5148")) if ufc else (look.get("accent", UIColors.GOLD) as Color)
 	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	var bg := _Bg.new()
 	bg.poster = self
@@ -44,8 +46,18 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		top.add_child(tr)
 	else:
 		top.add_child(OrgBadge.make(ident, 40.0))
-	top.add_child(UIKit.spacer())
 	var short := OrgMarks.short_event_name(ident, ev.name)
+	var lockup := ufc and (short.is_valid_int() or short.begins_with("Fight Night"))
+	if lockup:
+		var series := UIKit.label(short.to_upper(), "")
+		series.add_theme_font_override(&"font", title_font)
+		series.add_theme_font_size_override(&"font_size", 32 if numbered else 20)
+		series.add_theme_color_override(&"font_color", _accent if numbered else Color.WHITE)
+		series.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		series.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(series)
+	else:
+		top.add_child(UIKit.spacer())
 	var kind_t := Broadcast.night_kind(w, ev)
 	# "Fight Night" já está no nome: a etiqueta não repete.
 	if not short.to_lower().contains(kind_t.to_lower()):
@@ -53,12 +65,13 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		kind.add_theme_color_override(&"font_color", _accent)
 		top.add_child(kind)
 	v.add_child(top)
-	var name_l := UIKit.label(short.to_upper(), "")
-	name_l.add_theme_font_override(&"font", title_font)
-	name_l.add_theme_font_size_override(&"font_size", 34)
-	name_l.add_theme_color_override(&"font_color", Color.WHITE)
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(name_l)
+	if not lockup:
+		var name_l := UIKit.label(short.to_upper(), "")
+		name_l.add_theme_font_override(&"font", title_font)
+		name_l.add_theme_font_size_override(&"font_size", 34)
+		name_l.add_theme_color_override(&"font_color", Color.WHITE)
+		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(name_l)
 	# Luta principal: os dois recortados, frente a frente, com os sobrenomes entre eles.
 	var main: Bout = null
 	for b: Bout in Card.bouts(w, ev):
@@ -69,7 +82,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		var fa := w.fighter(main.a)
 		var fb := w.fighter(main.b)
 		var row := UIKit.hbox(0)
-		row.add_child(FightKit.cutout(w, fa, 118, false, 1.3))
+		row.add_child(FightKit.cutout(w, fa, 124, false, 1.1))
 		var mid := UIKit.vbox(-2)
 		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -88,7 +101,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		var belt := ("Cinturão %s" % Matchmaker.division_name(main.division)) if main.title else ("Luta principal · %s" % Matchmaker.division_name(main.division))
 		var bl := UIKit.label(belt.to_upper(), "Caps")
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bl.add_theme_color_override(&"font_color", _accent if main.title else UIColors.MUTED)
+		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title and ufc else Color("#E3E5EB"))
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		mid.add_child(UIKit.margin(bl, 0, 4, 0, 0))
 		if main.title or main.belt != "" or main.interim:
@@ -100,18 +113,24 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 			ba.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			mid.add_child(ba)
 		row.add_child(mid)
-		row.add_child(FightKit.cutout(w, fb, 118, true, 1.3))
+		row.add_child(FightKit.cutout(w, fb, 124, true, 1.1))
 		v.add_child(row)
 	# Rodapé: data e sede, grade da transmissão e a semana da luta.
 	var venue := Promotions.venue(w, ev)
 	var where := ("%s, %s" % [venue, ev.city]) if venue != "" else ("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)])
-	var when := UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), where], "Meta")
+	if ufc and venue != "":
+		var arena := UIKit.label(where.to_upper(), "Caps")
+		arena.add_theme_color_override(&"font_color", Color.WHITE)
+		arena.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(arena)
+	var date := GameWorld.fight_date_text(ev.week)
+	var when := UIKit.label(date if ufc and venue != "" else "%s · %s" % [date, where], "Meta")
 	when.add_theme_color_override(&"font_color", Color.WHITE)
 	when.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(when)
 	if not ev.done:
 		var sched := UIKit.label(Broadcast.schedule_line(ev) + " " + I18n.t("(hora local)"), "Small")
-		sched.add_theme_color_override(&"font_color", _accent)
+		sched.add_theme_color_override(&"font_color", Color.WHITE if ufc else _accent)
 		v.add_child(sched)
 		var ch := String(look.get("channel", ""))
 		if ch != "":
@@ -203,6 +222,12 @@ class _Bg:
 			OrgLook.draw_pattern(self, Rect2(cut, 0, w - cut * 2.0, h), String(lk.get("pattern", "riscos")), Color(1, 1, 1, 0.045), 1.2)
 		# A marca da casa, grande e apagada, no alto à direita.
 		var key := String(poster.ident.get("key", ""))
+		if key == "ufc":
+			var ink := OrgMarks.UFC_GOLD if poster.numbered else OrgMarks.UFC_RED
+			draw_rect(Rect2(cut, 0, w - cut * 2.0, 3), ink)
+			var mark := OrgMarks.logo(poster.ident, true)
+			if mark != null:
+				OrgMarks.draw_centered(self, mark, Vector2(w * 0.55, h * 0.33), w * 0.8 / OrgMarks.aspect(mark), Color(1, 1, 1, 0.045))
 		if OrgEmblems.has(key):
 			OrgEmblems.draw(self, key, Vector2(w * 0.84, h * 0.2), h * 0.22, c1, poster.ident.get("c2", c1), Color(1, 1, 1, 0.07))
 		elif not lk.is_empty() and key != "ufc":

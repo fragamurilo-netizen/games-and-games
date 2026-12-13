@@ -27,8 +27,8 @@ var _cash_team := -1
 ## claros ou escuros, ela é a faixa preta.
 var night := false
 
-const TITLE_MAX := 34
-const TITLE_MIN := 24
+const TITLE_MAX := 37
+const TITLE_MIN := 20
 
 
 func _ready() -> void:
@@ -123,6 +123,12 @@ func _ready() -> void:
 	row.add_child(menu_btn)
 
 
+func _draw() -> void:
+	if not night:
+		for i in 3:
+			Ringside.slash(self, 4 + i * 11, size.y - 6, 7, 6, UIColors.L_RED)
+
+
 func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> void:
 	queue_redraw()
 	back_btn.visible = show_back
@@ -191,7 +197,7 @@ func _fit_title() -> void:
 		return
 	var font := title_lbl.get_theme_font(&"font")
 	var fs := TITLE_MAX
-	while fs > TITLE_MIN and font.get_string_size(title_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > title_lbl.size.x:
+	while fs > TITLE_MIN and font.get_string_size(title_lbl.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > title_lbl.size.x:
 		fs -= 1
 	if title_lbl.get_theme_font_size(&"font_size") != fs:
 		title_lbl.add_theme_font_size_override(&"font_size", fs)

@@ -2,7 +2,7 @@ class_name Reality
 extends RefCounted
 ## O reality da organização (presidente): "A Casa da Luta", uma temporada por ano. Em fevereiro o
 ## presidente escolhe a dupla de técnicos entre três (a rivalidade que ele quer construir); os
-## dois treinam oito prospectos cada, da mesma categoria, que se enfrentam numa chave de 16 em
+## dois treinam quatro ou oito prospectos cada, da mesma categoria, numa chave de 8 ou 16 em
 ## episódios semanais (lutas de verdade, no motor). Os dois finalistas lutam ao vivo numa noite
 ## da liga, na mesma noite em que os técnicos se enfrentam. Quem vence a final ganha lugar na liga
 ## (entra no ranking perto do top 15) e fama; a temporada rende TV, prestígio e a confiança dos
@@ -91,7 +91,12 @@ static func week(w: GameWorld) -> void:
 	match st:
 		"escolha":
 			if w.week >= int(season(w)["until"]):
-				choose(w, 0)
+				var pairs := available_options(w)
+				if pairs.is_empty():
+					season(w)["st"] = "fim"
+					w.add_news("organizacao", "%s fica sem temporada. Nenhuma categoria reuniu dois técnicos livres e oito prospectos." % SHOW)
+				else:
+					choose(w, 0, pairs)
 		"casa":
 			_house(w)
 		"final":
@@ -125,7 +130,7 @@ static func options(w: GameWorld) -> Array:
 			top.append(champ)
 		for id: int in (w.rankings.get(div, []) as Array).slice(0, 4):
 			top.append(w.fighter(id))
-		top = top.filter(func(f: Fighter) -> bool: return f != null and not f.retired and f.bout_id < 0 and f.injury.is_empty() and not busy(f) and not Rival.signed(f) and not Leagues.signed(f))
+		top = top.filter(func(f: Fighter) -> bool: return _coach_free(f, div))
 		if top.size() < 2:
 			continue
 		var a: Fighter = top[0]
@@ -168,13 +173,32 @@ static func _free(w: GameWorld, f: Fighter) -> bool:
 	return ev != null and ev.tier < 2 and ev.kind == "" and ev.week > w.week + 1
 
 
-## A escolha do presidente: monta a casa (chave, times) e paga a produção.
-static func choose(w: GameWorld, i: int) -> void:
+static func _coach_free(f: Fighter, div: String) -> bool:
+	return f != null and f.division == div and not f.retired and f.bout_id < 0 and f.injury.is_empty() and not busy(f) and not Rival.signed(f) and not Leagues.signed(f)
+
+
+static func _viable(w: GameWorld, pair: Array) -> bool:
+	var div := String(pair[2])
+	return _coach_free(w.fighter(int(pair[0])), div) and _coach_free(w.fighter(int(pair[1])), div) and prospects(w, div).size() >= 8
+
+
+## As três semanas de prazo podem mudar o elenco. Mantém a ordem das
+## duplas anunciadas que ainda podem assumir. Só refaz a seleção se faltar dupla.
+static func available_options(w: GameWorld) -> Array:
+	if state(w) != "escolha":
+		return []
 	var s := season(w)
-	var opts: Array = s.get("opts", [])
-	if state(w) != "escolha" or opts.is_empty():
+	var valid: Array = s.get("opts", []).filter(func(pair: Array) -> bool: return _viable(w, pair))
+	return options(w) if valid.is_empty() else valid
+
+
+## A escolha do presidente: monta a casa (chave, times) e paga a produção.
+static func choose(w: GameWorld, i: int, offered: Array = []) -> void:
+	var s := season(w)
+	var opts: Array = s.get("opts", []) if offered.is_empty() else offered
+	if state(w) != "escolha" or i < 0 or i >= opts.size():
 		return
-	var o: Array = opts[clampi(i, 0, opts.size() - 1)]
+	var o: Array = opts[i]
 	var ca := w.fighter(int(o[0]))
 	var cb := w.fighter(int(o[1]))
 	var div := String(o[2])
@@ -182,8 +206,8 @@ static func choose(w: GameWorld, i: int) -> void:
 	var size := 16
 	while size > pool.size() and size > 8:
 		size /= 2
-	if ca == null or cb == null or pool.size() < 8:
-		s["st"] = "fim"
+	if not _coach_free(ca, div) or not _coach_free(cb, div) or pool.size() < 8:
+		# Nunca substituir uma escolha manual nem cobrar uma produção sem elenco.
 		return
 	pool = pool.slice(0, size)
 	for f: Fighter in pool:

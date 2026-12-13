@@ -13,9 +13,12 @@ class Sheet extends Control:
 func _initialize() -> void:
 	var out := "/tmp/rostos.png"
 	var seed := 21
+	var looks := PackedStringArray()
 	var fem := false
 	for a in OS.get_cmdline_user_args():
-		if a == "--fem":
+		if a.begins_with("--looks="):
+			looks = a.substr(8).split(",")
+		elif a == "--fem":
 			fem = true
 		elif a.begins_with("--out="):
 			out = a.substr(6)
@@ -32,6 +35,11 @@ func _initialize() -> void:
 		var f := FighterGenerator.make(w, "F57" if fem else "M77", 72.0, 22 + i * 3, false, String(nats[i]))
 		f.base = "boxe"
 		f.base2 = "boxe"
+		if i < looks.size():
+			var ids := looks[i].split(":")
+			f.look["hs"] = int(ids[0])
+			if ids.size() == 2:
+				f.look["bd"] = int(ids[1])
 		var r := Rig2D.from_fighter(w, f, 1.0 if i % 2 == 0 else -1.0)
 		for k in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:
 			r.pose[k] = 0.0

@@ -272,9 +272,9 @@ func _process(delta: float) -> void:
 # --- Música ----------------------------------------------------------------------------------
 
 ## Troca a música (cruza em `fade_s` segundos). "" para a música.
-func music(track: String, fade_s: float = 1.4) -> void:
+func music(track: String, fade_s: float = 1.4, restart: bool = false) -> void:
 	_want = track
-	if track == _track:
+	if track == _track and not restart:
 		return
 	if track == "" or not AppSettings.music:
 		_stop_music(fade_s)

@@ -37,6 +37,7 @@ static func staff_portrait(s: Dictionary, px: int, accent: Color) -> Portrait:
 	var v := Portrait.new()
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var look := {"fem": 1} if bool(s.get("fem", false)) else {}
+	look["staff_role"] = String(s.get("role", ""))
 	v.setup({"seed": int(s.get("face", 1)), "eth": int(s.get("eth", 1)), "age": int(s.get("age", 40)), "look": look, "suit": true, "accent": accent}, px)
 	return v
 
@@ -105,12 +106,12 @@ static func tone_of(w: GameWorld, f: Fighter) -> Color:
 
 ## Linha de lista: retrato, nome e segunda linha; à direita o ranking e o nível num quadrinho.
 ## `right_node` troca o ranking por outra coisa (as estrelas do olheiro, no mercado).
-static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null) -> PanelContainer:
+static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = "", line2_color: Color = Color(0, 0, 0, 0), right: String = "", right_node: Control = null, tag: String = "", tag_color: Color = Color(0, 0, 0, 0), lead: Control = null, recent: Control = null) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	if lead != null:
 		lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(lead)
-	h.add_child(portrait(w, f, 72, tone_of(w, f)))
+	h.add_child(cutout(w, f, 96, false, 1.12))
 	var tv := UIKit.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -118,7 +119,10 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	var fl := UIKit.flag(f.nation, 28)
 	fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(fl)
-	var n := UIKit.label(f.display_name(), "H3")
+	var n := UIKit.label(f.display_name(), "Section")
+	n.uppercase = true
+	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	UIKit.fit_font(n, 19)
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(n)
@@ -131,6 +135,8 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	# Etiqueta curta (o humor, por exemplo) embaixo, em cápsula: não disputa espaço com o nome.
 	if tag != "":
 		tv.add_child(UIKit.pill(tag, tag_color if tag_color.a > 0.0 else UIColors.MUTED, 17))
+	if recent != null:
+		tv.add_child(recent)
 	h.add_child(tv)
 	var rv := UIKit.vbox(4)
 	rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -291,6 +297,12 @@ static func result_text_hist(hst: Dictionary) -> String:
 
 
 static func cards_text(b: Bout) -> String:
+	if b.result.has("ballots"):
+		var sides: Array = b.result.ballots.map(func(v): return int(v))
+		var line := I18n.t("Vermelho %d · Azul %d") % [sides.count(0), sides.count(1)]
+		if sides.has(-1):
+			line += " · " + I18n.t("Empate %d") % sides.count(-1)
+		return line
 	var cards: Array = b.result.get("cards", [])
 	var parts: Array = []
 	for c: Array in cards:
@@ -308,11 +320,13 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		["Idade", str(w.age_of(fa)), str(w.age_of(fb))],
 		["Altura", Fmt.height(fa.height_cm), Fmt.height(fb.height_cm)],
 		["Envergadura", "%d cm" % fa.reach_cm, "%d cm" % fb.reach_cm],
-		["Base", "Canhota" if fa.southpaw else "Ortodoxa", "Canhota" if fb.southpaw else "Ortodoxa"],
+		["Base", fa.stance_name(), fb.stance_name()],
 		["Estilo", fa.style_label(), fb.style_label()],
 		["Arte de base", Styles.describe(fa), Styles.describe(fb)],
 		["Nível", str(fa.level()), str(fb.level())],
 	]
+	for key: String in ["contra", "entrada", "controle", "escape"]:
+		rows.append([I18n.t(FightSkills.NAMES[key]), str(roundi(FightSkills.rating(fa, key))), str(roundi(FightSkills.rating(fb, key)))])
 	for r: Array in rows:
 		var h := UIKit.hbox(8)
 		h.custom_minimum_size.y = 46
@@ -321,7 +335,7 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 		a.size_flags_stretch_ratio = 1.2
 		a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		h.add_child(a)
-		var c := UIKit.label(String(r[0]), "Caps")
+		var c := UIKit.label(String(r[0]), "Caps", true)
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(c)
@@ -363,7 +377,7 @@ static func bodies(w: GameWorld, fa: Fighter, fb: Fighter, h: int) -> HBoxContai
 
 
 ## Como o corpo dele aparece em palavras (pela ficha do físico).
-static func physique_text(f: Fighter) -> String:
+static func physique_text(f: Fighter, age: int = 27) -> String:
 	var lk := f.look
 	var parts: Array = []
 	var ms := float(lk.get("ms", 0.5))
@@ -384,8 +398,10 @@ static func physique_text(f: Fighter) -> String:
 	if float(lk.get("tr", 0.0)) >= 0.6:
 		parts.append("pescoço e trapézio de quem vive no clinch")
 	var tt := int(lk.get("tt", 0))
-	if tt > 0:
-		parts.append(["", "uma tatuagem no ombro", "tatuagens no peito e nos ombros", "braço fechado de tatuagem"][mini(tt, 3)])
+	if tt > 0 or lk.has("ink"):
+		var pcs := RigInk.for_face(FaceGen.features(f.face_seed, f.eth, age, lk))
+		if pcs.size() > 0:
+			parts.append(Fmt.plural(pcs.size(), "tatuagem", "tatuagens"))
 	if lk.has("er"):
 		parts.append("orelha de couve-flor")
 	if lk.has("ns"):
@@ -410,16 +426,15 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
 	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	# O fundo para onde os campos escurecem sai agora: dentro de uma faixa preta (UIKit.ink_card) é a
-	# noite; na hora de desenhar a paleta já voltou para a dos menus.
-	var night := UIColors.BG
-	stage.draw.connect(func(): _poster_fields(stage, ca, cb, night))
+	stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
 	if px >= 200:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
-		live.crop = 0.66
-		live.gap = 5.4
+		live.moods = ["encarada", "encarada"]
+		live.crop = 0.55
+		live.cone = false
+		live.gap = 4.2
 		live.need_w = 9.0
 		live.light_col = Color(1.0, 0.93, 0.8)
 		if corners:
@@ -444,8 +459,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		stage.resized.connect(place)
 		place.call()
 	var vs := UIKit.label("VS", "Section" if not big else "Title")
-	vs.add_theme_color_override(&"font_color", UIColors.GOLD)
-	vs.add_theme_color_override(&"font_outline_color", UIColors.BG)
+	vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
 	vs.add_theme_constant_override(&"outline_size", 10)
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -501,19 +516,3 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		names.add_child(v)
 	box.add_child(names)
 	return box
-
-
-## Fundo do cartaz: o campo de cada corner, cortado em diagonal no meio, escurecendo para baixo.
-static func _poster_fields(c: Control, ca: Color, cb: Color, dark: Color) -> void:
-	var sz := c.size
-	var mid := sz.x * 0.5
-	var k := sz.y * 0.16
-	var a_top := ca.lerp(dark, 0.1)
-	var a_bot := ca.lerp(dark, 0.72)
-	var b_top := cb.lerp(dark, 0.1)
-	var b_bot := cb.lerp(dark, 0.72)
-	c.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(mid + k, 0), Vector2(mid - k, sz.y), Vector2(0, sz.y)]),
-		PackedColorArray([a_top, a_top, a_bot, a_bot]))
-	c.draw_polygon(PackedVector2Array([Vector2(mid + k, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(mid - k, sz.y)]),
-		PackedColorArray([b_top, b_top, b_bot, b_bot]))
-	c.draw_line(Vector2(mid + k, 0), Vector2(mid - k, sz.y), dark, 5.0, true)

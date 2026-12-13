@@ -4,13 +4,13 @@ extends BaseScreen
 ## `Fighter.look` (as chaves que o FaceGen lê) e vale no jogo inteiro; o visual de antes da primeira
 ## edição fica em `Fighter.look0`, para o botão "Original".
 
-const HAIR_CATS := [["sug", "Sugeridos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
+const HAIR_CATS := [["sug", "Sugeridos"], ["novos", "Novos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
 	["cacho", "Cachos"], ["medio", "Médios"], ["curto", "Curtos"], ["raspado", "Raspados"]]
-const BEARD_CATS := [["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
+const BEARD_CATS := [["novos", "Novas"], ["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
 	["5", "Média"], ["6", "Longa"]]
 ## Cortes que mais se vê em lutador, para a aba Sugeridos deles.
-const MALE_HAIR := [1, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
-const TATTOO_OPTS := [["0", "Sem"], ["1", "Ombro"], ["2", "Peito"], ["3", "Manga"]]
+const MALE_HAIR := [1, 259, 261, 268, 263, 271, 281, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
+const TATTOO_OPTS := [["0", "Sem"], ["1", "Discreto"], ["2", "Médio"], ["3", "Manga"]]
 const MAKEUP_OPTS := [["0", "Sem"], ["1", "Natural"], ["2", "Marcada"], ["3", "Gala"]]
 const TILE_SEP := 8
 const TILE_LABEL_H := 46
@@ -46,9 +46,28 @@ class Swatch extends Button:
 ## O boneco da luta 2D, parado na guarda.
 class RigPreview extends Control:
 	var rig: Rig2D = null
+	var close_up := false
+
+	func _lighting(ground: float, unit: float) -> void:
+		if not AppSettings.cinema:
+			material = null
+			return
+		if material == null:
+			material = StageFX.actors()
+		var fx := material as ShaderMaterial
+		fx.set_shader_parameter("ground_y", ground)
+		fx.set_shader_parameter("unit", unit)
+		fx.set_shader_parameter("falloff", 0.4)
+		fx.set_shader_parameter("sweat", 0.0)
 
 	func _draw() -> void:
 		if rig == null:
+			return
+		if close_up:
+			var unit := size.y * 0.705 / rig.height_k
+			var at: Vector2 = rig.joints(0, 0, unit).head
+			_lighting(size.y * 0.47 - at.y, unit)
+			rig.draw(self, size.x * 0.49 - at.x, size.y * 0.47 - at.y, unit)
 			return
 		draw_rect(Rect2(0, size.y - 14.0, size.x, 14.0), Color(1, 1, 1, 0.05))
 		# Enquadra a guarda inteira: a do wrestler é larga (tronco para a frente, braços estendidos).
@@ -61,11 +80,64 @@ class RigPreview extends Control:
 				lo = minf(lo, (j[k] as Vector2).x)
 				hi = maxf(hi, (j[k] as Vector2).x)
 		var k_fit := minf(1.0, size.x / (hi - lo + U * 1.5))
+		_lighting(size.y - 8.0, U * k_fit)
 		rig.draw(self, size.x * 0.5 - (lo + hi) * 0.5 * k_fit, size.y - 8.0, U * k_fit)
 
 
 var _f: Fighter
-var _tab := "cabelo"
+var _tab := "rosto"
+var _view := "todos"
+var _preview_walk := false
+var _face_area := "forma"
+var _body_area := "porte"
+var _build_tab := "novos"
+var _build_power := 100
+var _undo: Array[Dictionary] = []
+var _undo_button: Button
+var _original_button: Button
+var _grouped := false
+var _dragging := false
+var _remembered_drag := false
+var _columns: BoxContainer
+var _panel: PanelContainer
+var _reach: HSlider
+var _reach_value: Label
+# Cada combinação é só um ponto de partida. Nenhuma altera peso, envergadura ou atributos.
+const FRAMES := {
+	"Leve": {"torso": -0.46, "neck": 0.45, "shoulders": -0.34, "ribs": -0.54, "abdomen": -0.55, "upper": -0.52, "lower": -0.36, "neck_width": -0.6, "delts": -0.22, "forearms": -0.15, "calves": -0.42},
+	"Atlético": {"torso": -0.16, "neck": 0.12, "shoulders": 0.47, "ribs": 0.17, "abdomen": -0.46, "upper": 0.27, "lower": 0.14, "neck_width": 0.1, "delts": 0.39, "forearms": 0.15, "calves": 0.09},
+	"Compacto": {"torso": 0.64, "neck": -0.7, "shoulders": 0.15, "ribs": 0.31, "abdomen": 0.3, "upper": 0.09, "lower": 0.59, "neck_width": 0.7, "delts": 0.0, "forearms": 0.5, "calves": 0.52},
+	"Forte": {"torso": 0.12, "neck": -0.38, "shoulders": 0.77, "ribs": 0.78, "abdomen": 0.12, "upper": 0.8, "lower": 0.62, "neck_width": 0.84, "delts": 0.43, "forearms": 0.48, "calves": 0.32},
+	"Longilíneo": {"torso":-0.91, "shoulders":-0.56, "neck":0.73, "ribs":-0.55, "abdomen":-0.52, "upper":-0.58, "lower":-0.48, "calf_height":0.85, "neck_width":-0.62, "calves":-0.36, "cuts":0.37, "slope":0.54},
+	"Tronco em V": {"shoulders":0.89, "neck":0.1, "ribs":0.46, "upper":0.42, "lower":-0.17, "delts":0.82, "pecs":0.54, "lats":0.89, "waist":-0.76, "abdomen":-0.5, "cuts":0.57},
+	"Robusto": {"shoulders":0.54, "torso":0.36, "upper":0.53, "lower":0.32, "forearms":0.63, "waist":0.67, "abdomen":0.65, "neck_width":0.67, "cuts":-0.82, "veins":-0.85, "hips":0.32},
+	"Definido": {"shoulders":0.43, "delts":0.52, "ribs":0.07, "upper":0.21, "biceps":0.39, "quads":0.54, "lower":0.14, "waist":-0.46, "cuts":1.0, "veins":0.83, "calf_height":0.35},
+	"Pernas fortes": {"upper":-0.18, "lower":0.82, "hips":0.51, "quads":0.82, "hamstrings":0.77, "calf_height":-0.59, "calves":0.56, "torso":-0.42, "abdomen":-0.15},
+	"Braços fortes": {"shoulders":0.59, "upper":0.64, "biceps":0.8, "triceps":0.86, "forearms":0.76, "delts":0.56, "lower":-0.11, "veins":0.6, "pecs":0.2},
+	"Tronco largo": {"shoulders":0.74, "ribs":0.85, "pecs":0.72, "lats":0.66, "waist":0.31, "neck_width":0.41, "upper":0.23, "torso":0.46, "slope":-0.47},
+	"Peso-pesado": {"shoulders":0.78, "ribs":0.69, "torso":0.55, "hips":0.65, "upper":0.72, "lower":0.78, "waist":0.97, "abdomen":0.9, "forearms":0.49, "neck_width":0.89, "cuts":-1.0, "veins":-1.0, "calves":0.43},
+	"Cintura fina": VisualIdentity.BUILDS["Cintura fina"],
+	"Base larga": VisualIdentity.BUILDS["Base larga"],
+	"Peito alto": VisualIdentity.BUILDS["Peito alto"],
+	"Tronco longo": VisualIdentity.BUILDS["Tronco longo"],
+	"Pernas longas": VisualIdentity.BUILDS["Pernas longas"],
+	"Encorpado": VisualIdentity.BUILDS["Encorpado"],
+	"Dorsais": VisualIdentity.BUILDS["Dorsais"],
+	"Fibroso": VisualIdentity.BUILDS["Fibroso"],
+	"Explosivo": VisualIdentity.BUILDS["Explosivo"],
+	"Pescoço forte": VisualIdentity.BUILDS["Pescoço forte"],
+	"Tronco seco": VisualIdentity.BUILDS["Tronco seco"],
+	"Quadril forte": VisualIdentity.BUILDS["Quadril forte"],
+	"Antebraços": VisualIdentity.BUILDS["Antebraços"],
+	"Ombros altos": VisualIdentity.BUILDS["Ombros altos"],
+	"Compacto em V": VisualIdentity.BUILDS["Compacto em V"],
+	"Base leve": VisualIdentity.BUILDS["Base leve"],
+	"Panturrilhas": VisualIdentity.BUILDS["Panturrilhas"],
+	"Tórax fundo": VisualIdentity.BUILDS["Tórax fundo"],
+	"Atlético leve": VisualIdentity.BUILDS["Atlético leve"],
+	"Potência": VisualIdentity.BUILDS["Potência"],
+	"Braços finos": VisualIdentity.BUILDS["Braços finos"],
+}
 var _hair_cat := "sug"
 var _beard_cat := ""
 var _feat: Dictionary = {}
@@ -86,7 +158,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Visual"
 	show_nav = false
-	_tab = String(p.get("tab", "cabelo"))
+	_tab = String(p.get("tab", "rosto"))
 	_build_preview()
 	set_process(false)
 
@@ -94,7 +166,14 @@ func setup(p: Dictionary) -> void:
 ## Quadro fixo no alto (retrato, corpo inteiro e boneco da luta) e as abas; só os controles rolam.
 func _build_preview() -> void:
 	var body := get_node("Body") as VBoxContainer
+	fit_content = false
+	_columns = BoxContainer.new()
+	_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_theme_constant_override(&"separation", 0)
+	body.add_child(_columns)
+	body.move_child(_columns, 0)
 	var top := PanelContainer.new()
+	_panel = top
 	top.name = "Preview"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.SURFACE
@@ -124,16 +203,52 @@ func _build_preview() -> void:
 	_rig.clip_contents = true
 	row.add_child(_rig)
 	v.add_child(row)
-	_tabs_host = UIKit.vbox(0)
-	v.add_child(_tabs_host)
+	var modes := [["todos", I18n.t("Geral")], ["frente", I18n.t("Retrato")], ["perfil", I18n.t("Perfil")], ["corpo", I18n.t("Corpo")], ["guarda", I18n.t("Guarda")]]
+	v.add_child(UIKit.segment(modes, _view, _set_view))
 	top.add_child(v)
-	body.add_child(top)
-	body.move_child(top, 0)
+	_columns.add_child(top)
+	var controls := UIKit.vbox(0)
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columns.add_child(controls)
+	_tabs_host = UIKit.vbox(0)
+	controls.add_child(_tabs_host)
+	scroll().reparent(controls, false)
+	resized.connect(_size_preview)
+	_size_preview()
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = 0.05
 	_timer.timeout.connect(_update_preview)
 	add_child(_timer)
+
+
+func _set_view(key: String) -> void:
+	_view = key
+	_size_preview()
+	_update_preview()
+
+
+func _size_preview() -> void:
+	var wide := size.x > size.y and size.x >= 1050.0
+	_columns.vertical = not wide
+	_panel.custom_minimum_size.x = size.x * 0.44 if wide else 0.0
+	var all_views := _view == "todos"
+	var h := minf(268.0 if all_views else 378.0, maxf(118.0, size.y * (0.24 if all_views else 0.32)))
+	if wide:
+		h = maxf(100.0, minf(size.y - 168.0, size.x * (0.19 if all_views else 0.32)))
+	elif size.y <= 0.0:
+		h = 268.0
+	else:
+		h = minf(h, maxf(100.0, size.y - 426.0))
+	var frame := minf(232.0, h) if all_views else h
+	_portrait.visible = all_views or _view == "frente"
+	_body.visible = all_views or _view == "corpo"
+	_rig.visible = all_views or _view in ["perfil", "guarda"]
+	_rig.close_up = _view == "perfil"
+	_portrait.custom_minimum_size = Vector2(frame, frame)
+	_body.custom_minimum_size = Vector2(h * 0.49, h)
+	_rig.custom_minimum_size = Vector2(h * (0.56 if all_views else 1.19), h)
 
 
 func refresh() -> void:
@@ -146,7 +261,7 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	if _tab == "maquiagem" and not fem or _tab == "barba" and fem:
 		_tab = "cabelo"
-	_feat = FaceGen.features(_f.face_seed, _f.eth, w.age_of(_f), _f.look)
+	_feat = FaceGen.features(_f.face_seed, _f.eth, w.age_of(_f), RealPhotos.portrait_look(_f, w))
 	var tabs := [["cabelo", "Cabelo"], ["rosto", "Rosto"]]
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
@@ -157,6 +272,8 @@ func refresh() -> void:
 		scroll().scroll_vertical = 0
 		refresh()))
 	var c := reset()
+	_reach = null
+	_reach_value = null
 	_pending.clear()
 	_tiles.clear()
 	_sel_label = null
@@ -179,8 +296,13 @@ func refresh() -> void:
 	var rnd := UIKit.button("Sortear", "GhostButton", _randomize)
 	rnd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(rnd)
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
+	_undo_button.disabled = _undo.is_empty()
+	_undo_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(_undo_button)
 	var orig := UIKit.button("Original", "GhostButton", _restore)
 	orig.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_original_button = orig
 	orig.disabled = _f.look0.is_empty()
 	h.add_child(orig)
 	var done := UIKit.button("Pronto", "PrimaryButton", func():
@@ -204,18 +326,119 @@ func _save() -> void:
 		_dirty = false
 
 
+## Uma entrada por gesto, inclusive quando o controle dispara dezenas de valores.
+func _remember() -> void:
+	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true),
+		"h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
+	if _undo.size() > 32:
+		_undo.pop_front()
+	_undo_button.disabled = false
+
+
+func _undo_last() -> void:
+	if _undo.is_empty():
+		return
+	var old: Dictionary = _undo.pop_back()
+	_f.look = old.look
+	_f.look0 = old.original
+	_f.height_cm = old.h
+	_f.reach_cm = old.r
+	_f.natural_kg = old.kg
+	_changed()
+	refresh()
+
+
+func _changed() -> void:
+	if world().has_meta(&"visual_index"):
+		world().remove_meta(&"visual_index")
+	_dirty = true
+
+
+static func frame_values(label: String, power: int = 100) -> Dictionary:
+	# Reaplicar um modelo depois de outro sempre dá a mesma silhueta.
+	var defaults := {}
+	for frame: Dictionary in FRAMES.values():
+		for axis: String in frame:
+			defaults[axis] = 0.0
+	for axis: String in FRAMES[label]:
+		defaults[axis] = float(FRAMES[label][axis]) * clampf(power / 100.0, 0.0, 1.0)
+	return defaults
+
+
+func _current_frame() -> String:
+	# O save guarda os eixos. Reconhece a intensidade também ao reabrir e ao desfazer.
+	var axes := frame_values(FRAMES.keys()[0])
+	for axis: String in axes:
+		if not _f.look.has("an_" + axis):
+			return ""
+	for label: String in FRAMES:
+		var model: Dictionary = FRAMES[label]
+		for power: int in [100, 75, 50]:
+			var ok := true
+			for axis: String in axes:
+				var value := float(model.get(axis, 0.0)) * (power / 100.0)
+				# Fighter.to_dict arredonda o visual a 0,001. Aceita até meio passo
+				# (e a margem de ponto flutuante), sem engolir uma edição manual.
+				if absf(float(_f.look["an_" + axis]) - value) > 0.000501:
+					ok = false
+					break
+			if ok:
+				_build_power = power
+				return label
+	return ""
+
+
+func _apply_frame(label: String) -> void:
+	_remember()
+	_grouped = true
+	var defaults := frame_values(label, _build_power)
+	for axis: String in defaults:
+		_put("an_" + axis, defaults[axis], false)
+	_grouped = false
+	refresh()
+
+
+func _track_drag(control: HSlider) -> void:
+	control.drag_started.connect(func():
+		_dragging = true
+		_remembered_drag = false)
+	control.drag_ended.connect(func(_moved: bool): _dragging = false)
+
+
 ## Grava um ajuste. Na primeira edição guarda o visual de antes (`look0`); a marca `ed` avisa a
 ## virada do ano (Development.yearly_look) para não trocar cabelo e barba de quem foi editado.
 func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if key == "bd" and _f.is_female():
 		return
+	if not _grouped and not (_dragging and _remembered_drag):
+		_remember()
+		_remembered_drag = _dragging
 	if _f.look0.is_empty():
+		_original_button.disabled = false
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
 		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
+	if RealPhotos.eligible(_f, world()):
+		var selected: Array = _f.look0.get("portrait_keys", [])
+		if key not in selected:
+			selected.append(key)
+			_f.look0["portrait_keys"] = selected
+	_preview_walk = key in ["sh_walk", "kit_color"]
+	if key in ["sh_d", "sh_c", "sh_t"] and Wardrobe.fight_kit(world(), _f).title:
+		_f.look["sh_title"] = 2
+		rebuild = not _grouped
+	if key == "er":
+		_f.look.erase("cauliflower")
 	if key == "height_cm":
 		_f.height_cm = int(value)
 		_f.reach_cm = clampi(_f.reach_cm, _f.height_cm - 12, _f.height_cm + 25)
+		if is_instance_valid(_reach):
+			_reach.set_block_signals(true)
+			_reach.max_value = _f.height_cm + 25
+			_reach.min_value = _f.height_cm - 12
+			_reach.value = _f.reach_cm
+			_reach.set_block_signals(false)
+			_reach_value.text = "%d cm" % _f.reach_cm
 	elif key == "reach_cm":
 		_f.reach_cm = int(value)
 	elif key == "natural_kg":
@@ -227,10 +450,8 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if key == "kit_color" and not _f.look.has("sh_c"):
 		_f.look["sh_c"] = -1
 	VisualIdentity.sync(_f)
-	if world().has_meta(&"visual_index"):
-		world().remove_meta(&"visual_index")
 	_f.look["ed"] = 1
-	_dirty = true
+	_changed()
 	if rebuild:
 		refresh()
 	else:
@@ -240,8 +461,10 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 func _restore() -> void:
 	if _f.look0.is_empty():
 		return
+	_remember()
 	_f.look = _f.look0.duplicate(true)
 	_f.look.erase("o")
+	_f.look.erase("portrait_keys")
 	if _f.look.has("measurements"):
 		var measures: Array = _f.look["measurements"]
 		_f.height_cm = int(measures[0])
@@ -249,7 +472,7 @@ func _restore() -> void:
 		_f.natural_kg = float(measures[2])
 		_f.look.erase("measurements")
 	_f.look0 = {}
-	_dirty = true
+	_changed()
 	UIManager.toast("%s voltou ao visual original." % _f.short_name())
 	refresh()
 
@@ -258,6 +481,29 @@ func _restore() -> void:
 func _randomize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	if _tab == "corpo":
+		if _body_area == "tinta":
+			var options := InkStudio.available(_ink_zone)
+			var chosen: String = options[rng.randi_range(0, options.size() - 1)]
+			_ink_page = options.find(chosen) / 12
+			_ink_edit("m", chosen)
+		else:
+			_apply_frame(FRAMES.keys()[rng.randi_range(0, FRAMES.size() - 1)])
+		return
+	_remember()
+	_grouped = true
+	if _tab in ["calcao", "roupa"]:
+		var primary := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 1)
+		var accent := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 2)
+		_put("sh_c", primary, false)
+		_put("sh_t", accent if accent < primary else accent + 1, false)
+		_put("sh_d", rng.randi_range(0, Wardrobe.DESIGNS.size() - 1), false)
+		_put("sh_print", rng.randi_range(0, Wardrobe.PRINTS.size() - 1), false)
+		_put("sh_fabric", rng.randi_range(0, Wardrobe.FABRICS.size() - 1), false)
+		_put("kit_cut", rng.randi_range(0, Wardrobe.CUTS.size() - 1), false)
+		_grouped = false
+		refresh()
+		return
 	var fem := _f.is_female()
 	var hair := _suggested(fem)
 	_put("hs", int(hair[rng.randi() % hair.size()]), false)
@@ -266,8 +512,9 @@ func _randomize() -> void:
 		_put("lp", rng.randi() % FaceGen.LIP_COLORS.size(), false)
 		_put("sd", rng.randi() % FaceGen.SHADOW_COLORS.size(), false)
 	else:
-		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9]
+		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184, 185, 187, 190, 194, 196, 197, 198, 200, 204]
 		_put("bd", int(beards[rng.randi() % beards.size()]), false)
+	_grouped = false
 	refresh()
 
 
@@ -280,13 +527,37 @@ func _update_preview() -> void:
 		_portrait.gear_trim = t.color1
 	# O retrato e a cabeça da figura são montados fora da thread principal: o ajuste responde na
 	# hora e a imagem troca quando fica pronta.
-	_portrait.set_face_async(_f.face_seed, _f.eth, w.age_of(_f), _f.look.duplicate())
+	var preview := _f.look.duplicate()
+	if _tab == "corpo":
+		preview["outfit"] = 0
+	var portrait := RealPhotos.portrait_look(_f, w).duplicate()
+	if _tab == "corpo":
+		portrait["outfit"] = 0
+	_portrait.set_face_async(_f.face_seed, _f.eth, w.age_of(_f), portrait)
 	_body.live = false
 	_body.set_fighter(w, _f)
-	_body.look = _f.look.duplicate()
+	_body.look = preview
 	_body.ref_cm = _f.height_cm + 4
 	_body.queue_redraw()
 	_rig.rig = Rig2D.from_fighter(w, _f, 1.0)
+	if _tab in ["calcao", "roupa"] and _preview_walk and int(_f.look.get("sh_walk", 0)) > 0:
+		var colors := Wardrobe.walk_colors(w, _f, _rig.rig)
+		_rig.rig.outfit = "walk"
+		_rig.rig.walk_top = int(_f.look.sh_walk)
+		_rig.rig.shirt = colors[0]
+		_rig.rig.trim = colors[1]
+	if _tab == "corpo" and _body_area == "tinta":
+		_rig.rig.dir = _ink_side
+		var side := 1.0 if _rig.rig.lead() == "n" else -1.0
+		if _ink_zone == "back":
+			_rig.rig.pose.tw = 32.0 - 66.0 * side
+		elif _ink_zone in ["pec", "chest", "clav", "sternum"]:
+			_rig.rig.pose.tw = 32.0 + 59.0 * side
+	if _rig.close_up:
+		for key in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:
+			_rig.rig.pose[key] = 0.0
+		if _tab != "corpo" or _body_area != "tinta":
+			_rig.rig.dir = -1.0 if float(_rig.rig.face.get("scar_brow", 1.0)) < 0.0 else 1.0
 	_rig.queue_redraw()
 
 
@@ -303,7 +574,9 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 		_hair_cat = k
 		refresh()))
 	var ids: Array = []
-	if _hair_cat == "sug":
+	if _hair_cat == "novos":
+		ids = range(FaceGen.NEW_HAIR, FaceGen.HAIR_STYLES.size())
+	elif _hair_cat == "sug":
 		ids = _suggested(fem)
 		if not ids.has(cur):
 			ids.push_front(cur)
@@ -316,6 +589,7 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 
 func _tab_beard(c: VBoxContainer) -> void:
 	_axis(c, "Crescimento da barba", "growth")
+	_swatches(c, I18n.t("Cor da barba"), FaceGen.HAIR_COLOR_NAMES, FaceGen.HAIR_COLORS, int(_f.look.get("stubble_tone", _feat.hair_i)), "stubble_tone")
 	var cur := int(_feat.get("beard", 0))
 	if _beard_cat == "":
 		_beard_cat = str(HairShape.beard(cur))
@@ -325,30 +599,56 @@ func _tab_beard(c: VBoxContainer) -> void:
 		refresh()))
 	var ids: Array = []
 	for i in FaceGen.BEARDS.size():
-		if str(HairShape.beard(i)) == _beard_cat:
+		if (_beard_cat == "novos" and i >= FaceGen.NEW_BEARD) or str(HairShape.beard(i)) == _beard_cat:
 			ids.append(i)
 	_thumbs(c, "bd", ids, FaceGen.BEARDS, cur)
 
 
 func _tab_face(c: VBoxContainer) -> void:
-	var fem := _f.is_female()
-	_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.0, 1.0,
-		["comum", "boa aparência", "marcante", "de capa de revista"])
-	_slider(c, "Tom de pele", "sk", float(_feat.get("skin_i", 4.0)), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX,
-		["bem claro", "claro", "moreno", "escuro", "retinto"])
-	_swatches(c, "Cor dos olhos", FaceGen.EYE_NAMES, FaceGen.EYE_COLORS, int(_feat.get("eye_i", 0)), "ey")
+	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
+	c.add_child(UIKit.segment(groups, _face_area, func(k: String):
+		_face_area = k
+		scroll().scroll_vertical = 0
+		refresh()))
 	var card := UIKit.card("Card", 0)
-	_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.get("face_shape", 0)))
-	_stepper(card, "Olhos", "es", FaceGen.EYE_SHAPES, int(_feat.get("eye_shape", 0)))
-	_stepper(card, "Sobrancelha", "bw", FaceGen.BROW_TYPES, int(_feat.get("brow_type", 0)))
-	_stepper(card, "Nariz", "ns", FaceGen.NOSE_TYPES, int(_feat.get("nose_type", 0)))
-	_stepper(card, "Boca", "mt", FaceGen.MOUTH_TYPES, int(_feat.get("mouth_type", 0)))
-	_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.get("chin_type", 0)))
-	_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.get("expr", 0)))
 	c.add_child(UIKit.card_panel(card))
-	for row: Array in [["Largura facial", "width"], ["Comprimento facial", "length"], ["Mandíbula", "jaw"], ["Queixo", "chin"], ["Maçãs do rosto", "cheek"], ["Tamanho dos olhos", "eyes"], ["Distância dos olhos", "spacing"], ["Pálpebras", "lid"], ["Largura do nariz", "nose"], ["Ponte nasal", "bridge"], ["Ponta do nariz", "tip"], ["Largura da boca", "mouth"], ["Volume dos lábios", "lips"], ["Assimetria", "asym"]]:
+	match _face_area:
+		"olhos":
+			_stepper(card, "Olhos", "es", FaceGen.EYE_SHAPES, int(_feat.eye_shape))
+			_stepper(card, "Sobrancelha", "bw", FaceGen.BROW_TYPES, int(_feat.brow_type))
+			_swatches(c, "Cor dos olhos", FaceGen.EYE_NAMES, FaceGen.EYE_COLORS, int(_feat.get("eye_i", 0)), "ey")
+			_axes(c, [["Tamanho dos olhos", "eyes"], ["Distância dos olhos", "spacing"], ["Pálpebras", "lid"], ["Inclinação dos olhos", "slant"], ["Profundidade do olhar", "orbit"], ["Espessura das sobrancelhas", "brow"], ["Altura das sobrancelhas", "brow_gap"]])
+		"centro":
+			_stepper(card, "Nariz", "ns", FaceGen.NOSE_TYPES, int(_feat.nose_type))
+			_stepper(card, "Boca", "mt", FaceGen.MOUTH_TYPES, int(_feat.mouth_type))
+			var dev := float(_feat.get("nose_dx", 0.0)) + float(_feat.get("nose_dx_t", 0.0))
+			_slider(c, I18n.t("Desvio do nariz"), "deviation", dev / 0.096, -1.0, 1.0, ["esquerda", "leve", "centro", "leve", "direita"])
+			_axes(c, [["Largura do nariz", "nose"], ["Ponte nasal", "bridge"], ["Ponta do nariz", "tip"], ["Largura da boca", "mouth"], ["Volume dos lábios", "lips"]])
+		"marcas":
+			_stepper(card, I18n.t("Orelhas"), "er", FaceGen.EAR_TYPES, int(_feat.ear_type))
+			var mark := 1 if float(_feat.get("scar_brow", 0.0)) < 0 else (2 if _feat.has("scar_brow") else (3 if _feat.scar else 0))
+			_stepper(card, I18n.t("Cicatriz"), "marks", ["Sem", "Sobrancelha esq.", "Sobrancelha dir.", "Maçã do rosto"], mark)
+			_stepper(card, I18n.t("Sardas"), "freckle", ["Sem", "Com"], int(_feat.freckles))
+			_slider(c, I18n.t("Orelha de lutador"), "cauliflower", float(_feat.get("cauli", 0)), 0.0, 1.0, ["natural", "leve", "marcada", "couve-flor"])
+			_axis(c, "Tamanho das orelhas", "ears")
+		_:
+			if RealPhotos.has_photo(_f, world()):
+				_stepper(card, "Na ficha", "drawn_portrait", ["Foto salva", "Retrato desenhado"], int(_f.look.get("drawn_portrait", 0)))
+			_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.face_shape))
+			_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.chin_type))
+			_stepper(card, "Expressão", "ex", FaceGen.EXPRESSIONS, int(_feat.expr))
+			_slider(c, "Direção do rosto", "portrait_turn", float(_feat.portrait_turn), -1.0, 1.0, ["esquerda", "à esquerda", "de frente", "à direita", "direita"])
+			_slider(c, "Inclinação da cabeça", "portrait_roll", float(_feat.portrait_roll), -1.0, 1.0, ["esquerda", "leve", "reta", "leve", "direita"])
+			_slider(c, "Posição do queixo", "portrait_pitch", float(_feat.portrait_pitch), -1.0, 1.0, ["erguido", "alto", "neutro", "baixo", "recolhido"])
+			_slider(c, "Tom de pele", "sk", float(_feat.skin_i), FaceGen.SKIN_MIN, FaceGen.SKIN_MAX, ["bem claro", "claro", "moreno", "escuro", "retinto"])
+			_axes(c, [["Largura facial", "width"], ["Comprimento facial", "length"], ["Mandíbula", "jaw"], ["Queixo", "chin"], ["Maçãs do rosto", "cheek"], ["Assimetria", "asym"]])
+			_slider(c, "Massa do rosto", "fm", float(_f.look.get("fm", 0.0)), -1.0, 1.0, ["magro", "normal", "cheio"])
+			_slider(c, "Beleza", "bt", float(_feat.get("beauty", 0.6)), 0.0, 1.0, ["comum", "boa aparência", "marcante", "de capa de revista"])
+
+
+func _axes(c: VBoxContainer, items: Array) -> void:
+	for row: Array in items:
 		_axis(c, row[0], row[1])
-	_slider(c, "Massa do rosto", "fm", float(_f.look.get("fm", 0.0)), -1.0, 1.0, ["magro", "normal", "cheio"])
 
 
 func _tab_makeup(c: VBoxContainer) -> void:
@@ -362,12 +662,53 @@ func _tab_makeup(c: VBoxContainer) -> void:
 
 
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
-	_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
-	_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
-	var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
-	_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
-	for row: Array in [["Ombros", "shoulders"], ["Comprimento do tronco", "torso"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Estrutura do quadril", "hips"], ["Comprimento do pescoço", "neck"], ["Mãos", "hands"], ["Pés", "feet"], ["Musculatura superior", "upper"], ["Musculatura inferior", "lower"], ["Distribuição abdominal", "abdomen"]]:
-		_axis(c, row[0], row[1])
+	var groups := [["porte", I18n.t("Porte")], ["medidas", I18n.t("Medidas")], ["tronco", I18n.t("Tronco")], ["membros", I18n.t("Membros")], ["tinta", I18n.t("Tatuagens")]]
+	c.add_child(UIKit.segment(groups, _body_area, func(k: String):
+		_body_area = k
+		scroll().scroll_vertical = 0
+		refresh()))
+	if _body_area == "tinta":
+		_ink_tab(c, fem)
+		return
+	if _body_area == "medidas":
+		_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
+		_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
+		var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
+		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
+		return
+	if _body_area == "membros":
+		_axes(c, [["Ombros", "shoulders"], ["Inclinação dos ombros", "slope"], ["Deltoides", "delts"], ["Bíceps", "biceps"], ["Tríceps", "triceps"], ["Quadríceps", "quads"], ["Posterior da coxa", "hamstrings"], ["Altura da panturrilha", "calf_height"], ["Antebraços", "forearms"], ["Panturrilhas", "calves"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Mãos", "hands"], ["Pés", "feet"]])
+		return
+	if _body_area == "tronco":
+		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Peitorais", "pecs"], ["Dorsais", "lats"], ["Largura da cintura", "waist"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
+		return
+	c.add_child(UIKit.label(I18n.t("Modelos de corpo"), "H3"))
+	var current := _current_frame()
+	c.add_child(UIKit.segment([["novos", I18n.t("Novos")], ["anteriores", I18n.t("Clássicos")], ["todos", I18n.t("Todos")]], _build_tab, func(k: String):
+		_build_tab = k
+		refresh()))
+	c.add_child(_title("Intensidade do modelo", str(_build_power) + "%"))
+	c.add_child(UIKit.segment([["50", I18n.t("Suave")], ["75", I18n.t("Média")], ["100", I18n.t("Completa")]], str(_build_power), func(k: String):
+		_build_power = int(k)
+		if not current.is_empty():
+			_apply_frame(current)
+		else:
+			refresh()))
+	var frames := GridContainer.new()
+	frames.columns = 3
+	var group := ButtonGroup.new()
+	frames.add_theme_constant_override(&"h_separation", 6)
+	frames.add_theme_constant_override(&"v_separation", 6)
+	for label: String in FRAMES:
+		var recent := label in VisualIdentity.NEW_BUILDS
+		if (_build_tab == "novos" and not recent) or (_build_tab == "anteriores" and recent):
+			continue
+		var btn := UIKit.chip(I18n.t(label), current == label, group, _apply_frame.bind(label))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.custom_minimum_size.y = 58
+		frames.add_child(btn)
+	c.add_child(frames)
 	if fem:
 		_slider(c, "Busto", "bu", float(_feat.get("bust", 0.5)), 0.0, 1.0, ["pequeno", "médio", "cheio", "farto"])
 		_slider(c, "Cintura", "ws", float(_feat.get("waist", 0.4)), 0.0, 1.0, ["bem fina", "fina", "média", "reta"])
@@ -375,10 +716,140 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 	_slider(c, "Músculos", "ms", float(_f.look.get("ms", 0.5)), 0.1, 1.0, ["leves", "definidos", "fortes", "muito fortes"])
 	_slider(c, "Gordura", "bf", float(_f.look.get("bf", 0.15)), 0.04, 0.5, ["mínima", "baixa", "média", "alta"])
 	if not fem:
+		_slider(c, "Pelos do peito", "chest_hair", AthleteAnatomy.chest_hair(_feat), 0.0, 1.0, ["sem pelos", "leves", "médios", "densos"])
 		_slider(c, "Trapézio e pescoço", "tr", float(_f.look.get("tr", 0.0)), 0.0, 1.0, ["normal", "forte", "de wrestler", "de touro"])
-	var tt := clampi(int(_f.look.get("tt", 0)), 0, 3)
-	c.add_child(_title("Tatuagens", ["Nenhuma", "Um ombro", "Ombros e peito", "Manga fechada"][tt]))
-	c.add_child(UIKit.segment(TATTOO_OPTS, str(tt), func(k: String): _put("tt", int(k))))
+	_axes(c, [["Definição", "cuts"], ["Veias", "veins"], ["Musculatura superior", "upper"], ["Musculatura inferior", "lower"]])
+
+
+## A miniatura usa a mesma malha que entra na luta. A área é pequena e o botão
+## guarda o traçado até trocar de página ou até o jogador editar a peça.
+class InkTile extends Button:
+	var art: Dictionary
+	var half_width: float
+	var selected: bool
+
+	func _init(pc: Dictionary, active: bool) -> void:
+		selected = active
+		var prep := RigInk.prepare(RigInk.motif(pc), 0.0, 0.1)
+		art = RigInk.bake(prep, 37.0)
+		half_width = float(prep.get("hw", 1.0))
+		flat = true
+		custom_minimum_size = Vector2(0, 102)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tooltip_text = I18n.t(InkStudio.NAMES[pc.m])
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#F1E5D7"))
+		if not art.is_empty():
+			var scale_factor := minf(32.0, (size.x - 12.0) * 0.5 / maxf(half_width, 0.1))
+			var transform := Transform2D(Vector2.RIGHT * scale_factor, Vector2.DOWN * scale_factor, Vector2(size.x * 0.5, 39))
+			var points: PackedVector2Array = transform * (art.p as PackedVector2Array)
+			var indices := PackedInt32Array()
+			for i in range(2, points.size()):
+				indices.append_array([i - 2, i - 1, i])
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, art.m)
+		draw_string(BrandLogo.font(720, 75), Vector2(4, 91), tooltip_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 18, Color("#151515"))
+		if selected or has_focus():
+			draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), UIColors.ACCENT if selected else Color("#151515"), false, 4.0)
+
+
+var _ink_zone := "delt"
+var _ink_side := 1.0
+var _ink_page := 0
+
+
+func _set_ink_zone(zone: String) -> void:
+	_ink_zone = zone
+	var spec: Dictionary = _f.look.get("ink", {}).get(InkStudio.slot(zone, _ink_side), {})
+	_ink_page = maxi(0, InkStudio.available(zone).find(spec.get("m", ""))) / 12
+	refresh()
+
+
+func _ink_edit(field: String, value: Variant) -> void:
+	var opts: Dictionary = _f.look.get("ink", {}).duplicate(true)
+	var key := InkStudio.slot(_ink_zone, _ink_side)
+	if field == "m" and value == "auto":
+		opts.erase(key)
+	else:
+		if field == "m" and value != "none":
+			if _ink_zone == "chest":
+				for other: String in ["pec_l", "pec_r", "sternum"]:
+					if opts.get(other, {}).get("m", "none") != "none":
+						opts.erase(other)
+			elif _ink_zone in ["pec", "sternum"] and opts.get("chest", {}).get("m", "none") != "none":
+				opts.erase("chest")
+		var spec: Dictionary = opts.get(key, {"size":2, "tone":0})
+		spec[field] = value
+		opts[key] = spec
+	_put("ink", InkStudio.clean(opts))
+
+
+func _ink_set(amount: int) -> void:
+	_remember()
+	_grouped = true
+	_put("tt", amount, false)
+	_f.look.erase("ink")
+	_grouped = false
+	_ink_page = 0
+	refresh()
+
+
+func _ink_tab(c: VBoxContainer, fem: bool) -> void:
+	var regions := UIKit.flow(5)
+	var group := ButtonGroup.new()
+	for zone: String in InkStudio.ZONES:
+		if fem and zone in InkStudio.COVERED:
+			continue
+		regions.add_child(UIKit.chip(I18n.t(InkStudio.ZONES[zone]), zone == _ink_zone, group, _set_ink_zone.bind(zone)))
+	c.add_child(regions)
+	if _ink_zone not in InkStudio.CENTRAL:
+		c.add_child(UIKit.segment([["1", I18n.t("Lado esquerdo")], ["-1", I18n.t("Lado direito")]], str(int(_ink_side)), func(k: String):
+			_ink_side = float(k)
+			_set_ink_zone(_ink_zone)))
+	var key := InkStudio.slot(_ink_zone, _ink_side)
+	var spec: Dictionary = _f.look.get("ink", {}).get(key, {})
+	var choice := String(spec.get("m", "auto"))
+	var items := InkStudio.available(_ink_zone)
+	var pages := ceili(items.size() / 12.0)
+	_ink_page = clampi(_ink_page, 0, pages - 1)
+	var selected := "Automático" if choice == "auto" else String(InkStudio.NAMES.get(choice, "Sem tatuagem"))
+	c.add_child(_title("Desenho", I18n.t(selected)))
+	var bar := UIKit.hbox(6)
+	for pair: Array in [["auto", "Automático"], ["none", "Remover"]]:
+		var btn := UIKit.button(I18n.t(pair[1]), "ChipButton", _ink_edit.bind("m", pair[0]))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(btn)
+	if pages > 1:
+		for dir: int in [-1, 1]:
+			if dir == 1:
+				bar.add_child(UIKit.label("%d / %d" % [_ink_page + 1, pages], "Small"))
+			var btn := UIKit.icon_button("back" if dir < 0 else "forward", func():
+				_ink_page = posmod(_ink_page + dir, pages)
+				refresh(), I18n.t("Anterior") if dir < 0 else I18n.t("Próximo"))
+			btn.custom_minimum_size = Vector2(56, 56)
+			bar.add_child(btn)
+	c.add_child(bar)
+	if choice in InkStudio.NAMES:
+		c.add_child(UIKit.segment([["0", I18n.t("Pequena")], ["1", I18n.t("Média")], ["2", I18n.t("Grande")]], str(int(spec.size)), func(k: String): _ink_edit("size", int(k))))
+		var palette := UIKit.flow(4)
+		var inks := ButtonGroup.new()
+		for i in InkStudio.TONES.size():
+			palette.add_child(UIKit.chip(I18n.t(InkStudio.TONES[i]), int(spec.tone) == i, inks, _ink_edit.bind("tone", i)))
+		c.add_child(palette)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 5)
+	grid.add_theme_constant_override(&"v_separation", 5)
+	for motif: String in items.slice(_ink_page * 12, (_ink_page + 1) * 12):
+		var drawing := spec.duplicate()
+		drawing.m = motif
+		var tile := InkTile.new(InkStudio.piece(_ink_zone, _ink_side, drawing, _feat.ink_seed, _feat.age), motif == choice)
+		tile.pressed.connect(_ink_edit.bind("m", motif))
+		grid.add_child(tile)
+	c.add_child(grid)
+	c.add_child(_title("Substituir todas", I18n.t("Conjuntos")))
+	c.add_child(UIKit.segment(TATTOO_OPTS, str(int(_feat.body_tat)) if _f.look.get("ink", {}).is_empty() else "", func(k: String): _ink_set(int(k))))
 
 
 # --- Peças ------------------------------------------------------------------------------------
@@ -386,7 +857,7 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 ## Título de um grupo com o valor atual ao lado ("Batom · Vermelho").
 func _title(text: String, value: String = "", keep: bool = false) -> Control:
 	var h := UIKit.hbox(10)
-	h.add_child(UIKit.label(text, "H3"))
+	h.add_child(UIKit.label(I18n.t(text), "H3"))
 	var v := UIKit.label(value, "Small")
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -441,7 +912,9 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	var v := UIKit.vbox(0)
 	var word := func(x: float) -> String:
 		var t := clampf((x - lo) / (hi - lo), 0.0, 0.999)
-		return String(words[int(t * words.size())])
+		if key.begins_with("an_"):
+			return "%+d" % roundi(x * 100) if absf(x) > 0.004 else I18n.t("Neutro")
+		return I18n.t(String(words[int(t * words.size())]))
 	var head := _title(title, word.call(cur))
 	var val := head.get_child(1) as Label
 	v.add_child(head)
@@ -455,6 +928,7 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	s.focus_mode = Control.FOCUS_ALL
 	s.add_theme_icon_override(&"grabber", _grab())
 	s.add_theme_icon_override(&"grabber_highlight", _grab())
+	_track_drag(s)
 	s.value_changed.connect(func(x: float):
 		val.text = word.call(x)
 		_put(key, snappedf(x, 0.01), false))
@@ -580,7 +1054,7 @@ func _process(_dt: float) -> void:
 
 func _suggested(fem: bool) -> Array:
 	if not fem:
-		return MALE_HAIR.duplicate()
+		return MALE_HAIR.duplicate() + [284, 285, 286, 287, 288, 290, 292, 294, 295, 299, 300, 302, 304]
 	# Elas: os penteados que o gerador usa, primeiro os do tipo de fio dela, depois os outros.
 	var tex := clampi(int(_feat.get("texture", 0)), 0, FaceGen.FEM_STYLE_W.size() - 1)
 	var out: Array = []
@@ -635,6 +1109,10 @@ func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: 
 	control.step = 1.0
 	control.value = current
 	control.custom_minimum_size.y = 52
+	_track_drag(control)
+	if key == "reach_cm":
+		_reach = control
+		_reach_value = value
 	control.value_changed.connect(func(x: float):
 		value.text = "%d %s" % [roundi(x), unit]
 		_put(key, x, false))
@@ -646,6 +1124,7 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	c.add_child(UIKit.label("Apresentação", "Section"))
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
+	_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
 	c.add_child(UIKit.card_panel(card))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 
@@ -656,9 +1135,15 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	var design := Wardrobe.design_of(w, _f)
 	c.add_child(UIKit.label("Calção de luta", "Section"))
 	var card := UIKit.card("Card", 0)
+	var kit := Wardrobe.fight_kit(w, _f)
+	_stepper(card, I18n.t("Com o título"), "sh_title", Wardrobe.TITLE_KITS, int(_f.look.get("sh_title", 0)))
+	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, kit.cut)
+	_stepper(card, I18n.t("Estampa"), "sh_print", Wardrobe.PRINTS, kit.pattern)
+	_stepper(card, I18n.t("Tecido"), "sh_fabric", Wardrobe.FABRICS, kit.fabric)
 	_stepper(card, "Desenho", "sh_d", Wardrobe.DESIGNS, design)
-	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, int(_f.look.get("kit_cut", 0)))
 	c.add_child(UIKit.card_panel(card))
+	if kit.title and int(_f.look.get("sh_title", 0)) != 2:
+		c.add_child(UIKit.label(I18n.t("Mudar a cor ou o desenho ativa seu conjunto."), "Muted"))
 	if design == 4:
 		c.add_child(_title("Cor", DataDB.nation_name(_f.nation)))
 		return
@@ -669,7 +1154,7 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	free.erase("kit_color")
 	var real := _f.look
 	_f.look = free
-	var auto: Dictionary = Wardrobe.fight_kit(w, _f)
+	var auto: Dictionary = Wardrobe.fight_kit(w, _f, true)
 	_f.look = real
 	var own := "Da equipe" if w.team(_f.team_id) != null else "Padrão"
 	_kit_swatches(c, "Cor", "sh_c", own, auto.color)

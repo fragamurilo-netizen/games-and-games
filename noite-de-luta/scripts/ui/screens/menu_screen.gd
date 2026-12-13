@@ -14,7 +14,7 @@ func setup(p: Dictionary) -> void:
 	show_top = false
 	show_nav = false
 	_back = BrandBackdrop.new()
-	_back.strength = 0.6
+	_back.strength = 0.23
 	add_child(_back)
 	move_child(_back, 0)
 	scroll().resized.connect(_fit_height)
@@ -44,7 +44,7 @@ func refresh() -> void:
 	if wide:
 		# Deitado: a marca de um lado, os botões do outro.
 		var short := UILayout.is_short()
-		_logo = BrandLogo.new(170.0 if short else 300.0, 88 if short else 150)
+		_logo = BrandLogo.new(120.0 if short else 176.0, 86 if short else 146, true)
 		var left := UIKit.vbox(UITokens.S6)
 		left.alignment = BoxContainer.ALIGNMENT_CENTER
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -63,13 +63,14 @@ func refresh() -> void:
 		# emblema encolhe para tudo caber sem rolar.
 		var tall := view.y >= 1200.0
 		var big := view.x >= 900.0
-		_logo = BrandLogo.new(320.0 if big else (236.0 if tall else 150.0), 160 if big else (128 if tall else 96))
+		_logo = BrandLogo.new(228.0 if big else (180.0 if tall else 125.0), 193 if big else (154 if tall else 108), true)
 		if not tall:
 			c.add_theme_constant_override(&"separation", UITokens.S2)
 		c.add_child(UIKit.gap(UITokens.S6 if tall else UITokens.S1))
 		c.add_child(_logo)
 		c.add_child(_faceoff(int((230 if big else (176 if tall else 148)) * 1.35)))
 		c.add_child(actions)
+	_logo.word_a.add_theme_color_override(&"font_color", UIColors.INK_ACCENT)
 	_logo.resized.connect(_aim, CONNECT_DEFERRED)
 	_fit_height.call_deferred()
 	_aim.call_deferred()
@@ -117,10 +118,43 @@ func _faceoff(px: int) -> Control:
 		r.trim = kits[i][1]
 		r.corner = kits[i][0]
 		r.sheen = 0.5
-	st.gap = 4.7
-	st.custom_minimum_size = Vector2(0, px)
-	st.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return st
+	st.gap = 4.29
+	st.floor_ratio = 0.965
+	st.need_w = 8.26
+	st.cone = false
+	var art := Control.new()
+	art.clip_contents = true
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.draw.connect(func(): Ringside.poster(art, UIColors.L_RED, Color("#37577B"), true))
+	art.custom_minimum_size.y = px
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.add_child(st)
+	st.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Faixa de transmissão acima da área de ação. Nas telas curtas, prioriza o corpo.
+	if px < 225:
+		return art
+	var holder := UIKit.vbox(0)
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var strip := UIKit.hbox(UITokens.S2)
+	for i in 2:
+		var fg := UIKit.flag("BRA" if i == 0 else "USA", 34)
+		fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var style := UIKit.label(I18n.t("Muay Thai" if i == 0 else "Boxe"), "Section")
+		style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		style.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		if i == 0:
+			strip.add_child(fg)
+			strip.add_child(style)
+		else:
+			var vs := UIKit.label("VS", "Section")
+			vs.add_theme_color_override(&"font_color", UIColors.INK_ACCENT)
+			strip.add_child(vs)
+			style.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			strip.add_child(style)
+			strip.add_child(fg)
+	holder.add_child(UIKit.margin(strip, UITokens.S2, 0, UITokens.S2, UITokens.S1))
+	holder.add_child(art)
+	return holder
 
 
 func _actions() -> VBoxContainer:
@@ -140,11 +174,21 @@ func _actions() -> VBoxContainer:
 			used += 1
 	if GameManager.has_save():
 		var meta := GameManager.save_summary()
-		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
 		if not meta.is_empty():
-			var info := UIKit.label("%s · semana de %s · caixa %s" % [String(meta.get("team", "")), String(meta.get("date", "")), Fmt.money(float(meta.get("balance", 0.0)))], "Small", true)
-			info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			box.add_child(info)
+			var summary := UIKit.hbox(UITokens.S2)
+			var name_tag := String(meta.get("team", ""))
+			if meta.get("role", "") == "presidente":
+				name_tag = I18n.t("Presidente")
+			var slot := UIKit.label("%02d  /  %s" % [GameManager.slot, name_tag.to_upper()], "Caps")
+			slot.add_theme_color_override(&"font_color", UIColors.ON_INK)
+			slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			summary.add_child(slot)
+			var data := UIKit.label("%s  ·  %s" % [String(meta.get("date", "")), Fmt.money(float(meta.get("balance", 0.0)))], "Meta")
+			data.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+			summary.add_child(data)
+			box.add_child(summary)
+		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
 	if used >= 2:
 		box.add_child(UIKit.button("Carreiras (%d de %d)" % [used, GameManager.SLOTS], "GhostButton", _slots_sheet))
 	box.add_child(UIKit.button("Nova carreira", "GhostButton" if GameManager.has_save() else "PrimaryButton", func():
@@ -160,10 +204,8 @@ func _actions() -> VBoxContainer:
 		row.add_child(b)
 	box.add_child(row)
 	box.add_child(UIKit.gap(UITokens.S1))
-	var foot := UIKit.label("Universo fictício. Nenhum lutador, equipe ou organização real.", "Meta", true)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(foot)
-	var ver := UIKit.label("Versão %s" % GameManager.app_version(), "Meta")
+	var ver := UIKit.label(I18n.t("Gestão de MMA  /  Versão %s") % GameManager.app_version(), "Meta")
+	ver.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(ver)
 	return box

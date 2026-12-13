@@ -143,6 +143,7 @@ func _initialize() -> void:
 					st._process(dt)
 				e.begin_round()
 				clock = 0.0
+		st.set_clock(e.round_no, Fmt.clock(maxf(0, FightEngine.ROUND_S - clock)))
 		st._process(dt)
 		if real >= from:
 			if n % every == 0:

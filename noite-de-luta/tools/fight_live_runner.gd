@@ -51,6 +51,11 @@ func _ready() -> void:
 	var b: Bout = Career.pending_user_bouts(w)[0]
 	var me := w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
 	UIManager.goto("hub")
+	if "--painel" in OS.get_cmdline_user_args():
+		await _board_shots(b)
+		GameManager.delete_save()
+		get_tree().quit()
+		return
 	UIManager.push("fighter", {"id": me.id})
 	await _shot("01_ficha")
 	UIManager.current().scroll().scroll_vertical = 700
@@ -98,3 +103,55 @@ func _ready() -> void:
 	await _shot("15_resultado")
 	GameManager.delete_save()
 	get_tree().quit()
+
+
+## --painel avança uma luta da carreira até a mesma troca em todas as abas.
+func _board_shots(b: Bout) -> void:
+	AppSettings.fight_view = "2d"
+	UIManager.push("fight", {"bout": b.id})
+	var screen := UIManager.current() as FightScreen
+	screen._speed = 0
+	screen.set_process(false)
+	var stage := screen._stage
+	stage.walkout = false
+	stage.set_process(false)
+	await _frames(5)
+	for frame in 1200:
+		screen._process(1.0 / 30.0)
+		stage._process(1.0 / 30.0)
+		if screen._state != "round" or (screen._clock >= 90.0 and bool(stage._act.get("hit", false))):
+			break
+		if frame % 90 == 0:
+			await _frames(1)
+	if screen._state != "round":
+		push_error("A luta terminou antes da leitura do painel")
+		return
+	var buttons := screen._tabs_holder.find_children("*", "Button", true, false)
+	for i in 3:
+		buttons[i].button_pressed = true
+		buttons[i].pressed.emit()
+		await _shot(String(FightScreen.TABS[i][0]))
+		if screen._tab == "numeros":
+			screen.scroll().scroll_vertical = int(screen.scroll().get_v_scroll_bar().max_value)
+			await _shot("reservas")
+			screen.scroll().scroll_vertical = 0
+			var scopes := screen._num_box.find_children("*", "Button", true, false)
+			scopes[2].button_pressed = true
+			scopes[2].pressed.emit()
+			await _shot("mapa")
+			scopes[0].button_pressed = true
+			scopes[0].pressed.emit()
+		print("HUD ", screen._tab, " ", screen._body.size, " palco ", stage.size, " rolagem ", screen.scroll().size)
+	if "--girar" in OS.get_cmdline_user_args():
+		var viewport := get_window()
+		var portrait := viewport.size
+		viewport.size = Vector2i(portrait.y, portrait.x)
+		await _frames(10)
+		await _shot("horizontal")
+		buttons[1].button_pressed = true
+		buttons[1].pressed.emit()
+		await _shot("horizontal_alvos")
+		viewport.size = portrait
+		await _frames(10)
+	screen._open_damage()
+	await _shot("danos")
