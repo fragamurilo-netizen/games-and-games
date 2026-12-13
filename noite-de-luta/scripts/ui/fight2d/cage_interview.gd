@@ -151,17 +151,12 @@ func _build_reporter() -> void:
 	g.hair = g.face.get("hair", Color("#2A1D16"))
 	g.beard = g.face.get("beard_col", g.hair)
 	g._read_face()
-	g.outfit = "suit"
+	g.dress_staff("reporter")
 	g.kit_stripe = false
 	var suits := [Color("#1D2742"), Color("#2A2D34"), Color("#3A3F4A"), Color("#232B3A")]
 	g.shirt = suits[r.randi() % suits.size()]
 	g.shorts = g.shirt.darkened(0.18)
 	g.trim = st._org
-	g.hand = g.skin
-	g.head_last = true
-	g.arm_k = 0.95
-	g.chest_k = 0.95
-	g.belly = 0.1
 	g.plant = true
 	g.dir = _sw
 	g.pose = st._relaxed(g)
@@ -429,6 +424,16 @@ func animate(dt: float) -> void:
 		p.merge({"fa_s": 40.0, "fa_e": 80.0, "torso": 3.0}, true)
 	rep.pose = Rig2D.blend(rep.pose, p, 1.0 - exp(-10.0 * dt))
 	rep.step_feet(dt)
+	rep.blink = st._blink_at(rep)
+	rep.talk = 0.84 * absf(sin(lt * 10.7)) if who == "r" and not moving else 0.0
+	if not moving and who in ["r", "f"]:
+		# A mão acompanha o interlocutor. O microfone se projeta além do punho.
+		var listening := who == "f"
+		var speaker: Rig2D = st.rigs[side] if listening else rep
+		var offset := 1.12 if listening else 0.76
+		var down := 0.52 if listening else 0.68
+		SubScenes.apply_grab({"R":rep, "S":speaker}, ["R", "fa", "S", "head", offset, -down, -1.0],
+			speaker.dir, smoothstep(0.0, 0.32, lt))
 
 
 ## Desenha o repórter (menor e mais alto enquanto vem do fundo) e o microfone com o cubo da casa.
@@ -443,19 +448,26 @@ func paint(ci: CanvasItem, ox: float, U: float, ground: float, xf: Transform2D) 
 	var j := rep.joints(o, gy, ur)
 	var wr: Vector2 = j["fa_wr"]
 	var aim := Vector2(0.15 * rep.dir, -1.0).normalized()
+	if String(cur.get("who", "")) == "r" and since >= WALK_S:
+		aim = (Vector2(j.head) + Vector2(rep.dir * 0.32, 0.22) * ur - wr).normalized()
 	if String(cur.get("who", "")) == "f" and since >= WALK_S:
 		var fr: Rig2D = st.rigs[side]
 		var fj := fr.joints(ox, ground, U)
 		var mouth: Vector2 = (fj["head"] as Vector2) + Vector2(fr.dir * U * 0.22, U * 0.22)
 		aim = (mouth - wr).normalized()
-	var a := wr - aim * ur * 0.04
+	microphone(ci, wr, aim, ur, st._org)
+
+
+static func microphone(ci: CanvasItem, wr: Vector2, aim: Vector2, ur: float, accent: Color) -> void:
+	var a := wr - aim * ur * 0.09
 	var b := wr + aim * ur * 0.34
 	ci.draw_line(a, b, Color("#3F424B"), maxf(2.0, ur * 0.085))
 	# Cubo com a cor da casa e a cabeça do microfone (a grade clara em cima).
 	var side_v := Vector2(-aim.y, aim.x) * ur * 0.085
+	ci.draw_line(a + side_v * 0.26, b + side_v * 0.26, Color("#8B929F"), maxf(0.8, ur * 0.019))
 	var c0 := wr + aim * ur * 0.17
 	var c1 := wr + aim * ur * 0.3
-	ci.draw_colored_polygon(PackedVector2Array([c0 - side_v, c0 + side_v, c1 + side_v, c1 - side_v]), st._org)
+	ci.draw_colored_polygon(PackedVector2Array([c0 - side_v, c0 + side_v, c1 + side_v, c1 - side_v]), accent)
 	ci.draw_line(c0 + side_v * 0.2, c1 + side_v * 0.2, Color(1, 1, 1, 0.5), maxf(1.0, ur * 0.025))
 	var head := wr + aim * ur * 0.4
 	ci.draw_circle(head, ur * 0.1, Color("#15161B"))

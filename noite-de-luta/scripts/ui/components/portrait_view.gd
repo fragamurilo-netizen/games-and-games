@@ -620,14 +620,24 @@ static func drain_async() -> void:
 	_async_tasks.clear()
 
 
-## Dirigente, técnico ou cornerman de terno (o presidente da organização usa este).
+## Retrato da comissão, com terno como padrão para os dirigentes.
 func set_person(seed_value: int, eth_: int, age_: int, accent: Color, look_: Dictionary = {}) -> void:
 	face_seed = seed_value
 	eth = eth_
 	age = age_
 	look = look_
-	suit = true
+	# O cargo faz parte do look em memória e da chave do cache, sem alterar a ficha.
+	var job := String(look.get("staff_role", ""))
+	var health := job in ["fisio", "nutri"]
+	suit = not health and job not in ["striking", "wrestling", "jiujitsu", "muaythai", "boxe", "fisico"]
+	fight_body = false
 	trim_color = accent
+	kit = {}
+	if not suit:
+		shirt_color = Color("#347680") if health else accent
+		trim_color = Color("#E4EDF0") if shirt_color.get_luminance() < 0.52 else Color("#192237")
+		kit = {"collar":"v" if health else ("zip" if job == "fisico" else "polo"),
+			"sleeve":"shoulder_stripe" if health else "stripes", "pattern":"plain"}
 	bg_color = accent.darkened(0.6)
 	queue_redraw()
 

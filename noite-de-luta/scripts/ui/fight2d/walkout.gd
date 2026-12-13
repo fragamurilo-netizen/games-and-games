@@ -60,7 +60,8 @@ var _gy := 100.0
 var _cam := 0.0
 ## Torcida montada uma vez por tamanho de quadro: fileiras atrás da grade e cabeças na frente.
 var _bake_key := Vector2.ZERO
-var _rows: Array = []
+const Stands := preload("res://scripts/ui/fight2d/stands.gd")
+var _rows: Array[Stands] = []
 var _front: Array = []
 var _phones: Array = []
 var _font: Font
@@ -195,22 +196,18 @@ func _cast_of(i: int) -> Dictionary:
 	var coach: Rig2D = st.coaches[i] if i < st.coaches.size() else null
 	if coach != null:
 		crew.append(_crew(coach, -3.1, 0.92, 0.32, v, r, "equipe"))
-	var aide := Rig2D.referee(r)
-	aide.outfit = "polo"
+	var aide := Rig2D.referee(r, true)
+	aide.dress_staff("auxiliar")
 	aide.shirt = shirt
 	aide.trim = trim
 	aide.shorts = Color("#1E2027")
 	aide.hand = aide.skin
 	crew.append(_crew(aide, -5.7, 0.9, 0.38, v, r, "equipe"))
 	var guard := Rig2D.referee(r)
-	guard.outfit = "polo"
-	guard.shirt = Color("#101114")
+	guard.dress_staff("seguranca")
+	guard.shirt = Color("#222731")
 	guard.trim = Color("#3A3D44")
 	guard.shorts = Color("#15161A")
-	guard.hand = guard.skin
-	guard.chest_k = 1.12
-	guard.arm_k = 1.1
-	guard.belly = 0.22
 	crew.append(_crew(guard, 3.5, 0.9, 0.36, v, r, "equipe"))
 	c["crew"] = crew
 	# Com a frequência definitiva da equipe, sincroniza o último apoio.
@@ -420,7 +417,6 @@ func paint_back(ci: CanvasItem) -> void:
 	_frame(w, h)
 	_bake(w, h)
 	var i := who()
-	var rid := ci.get_canvas_item()
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var bar_top := _gy - _Uw * 4.7
 	var bar_base := _gy - _Uw * 0.55
@@ -442,17 +438,17 @@ func paint_back(ci: CanvasItem) -> void:
 		_quad(ci, PackedVector2Array([Vector2(bx - bw, -2.0), Vector2(bx + bw, -2.0), Vector2(tx + spread, bar_top), Vector2(tx - spread, bar_top)]),
 			PackedColorArray([Color(bc, 0.1), Color(bc, 0.1), Color(bc, 0.0), Color(bc, 0.0)]))
 	# Torcida de pé atrás da grade, em três fileiras (as de trás menores, mais apagadas e mais lentas).
-	for row: Array in _rows:
-		var par := float(row[3])
+	for row_index in _rows.size():
+		var par := 0.55 + row_index * 0.125
 		var off := fposmod(-_cam * _Uw * par, period)
-		var bob := -absf(sin(st._rt * (3.4 + par) + par * 5.0)) * _Uw * 0.06
+		var bob := 0.0 if AppSettings.reduce_motion else -absf(sin(st._rt * (3.4 + par) + par * 5.0)) * _Uw * 0.06
 		for k in 2:
 			ci.draw_set_transform(Vector2(off - period * float(k), bob), 0.0, Vector2.ONE)
-			RenderingServer.canvas_item_add_triangle_array(rid, row[2], row[0], row[1])
+			_rows[row_index].draw(ci, 0.0 if AppSettings.reduce_motion else st._rt, 0.68, not AppSettings.reduce_motion)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Flashes de celular na torcida.
 	for ph: Array in _phones:
-		if fmod(float(ph[2]) * 53.0 + st._rt * 1.3, 7.0) < 0.05:
+		if not AppSettings.reduce_motion and fmod(float(ph[2]) * 53.0 + st._rt * 1.3, 7.0) < 0.05:
 			var fx := fposmod(float(ph[0]) * 1.7 - _cam * _Uw * 0.6, period) - _Uw * 3.0
 			var fy := bar_top - _Uw * (0.6 + float(ph[2]) * 2.2)
 			ci.draw_circle(Vector2(fx, fy), _Uw * 0.25, Color(1, 1, 1, 0.22))
@@ -713,18 +709,12 @@ func _bake(w: float, h: float) -> void:
 	# Três fileiras atrás da grade: a de trás menor, mais alta e mais escura.
 	for row in 3:
 		var depth := float(row) / 2.0
-		var par := lerpf(0.55, 0.8, depth)
 		var rad := _Uw * lerpf(0.36, 0.5, depth)
 		var y := bar_top - _Uw * lerpf(2.2, 0.55, depth)
 		var lum := lerpf(0.28, 0.5, depth)
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
-		var idx := PackedInt32Array()
-		var x := -_Uw * 2.0 + r.randf() * rad
-		while x < period:
-			_person(pts, cols, idx, Vector2(x, y + r.randf_range(-0.3, 0.3) * rad), rad, lum, r)
-			x += rad * r.randf_range(1.9, 2.6)
-		_rows.append([pts, cols, idx, par])
+		var line := Stands.new()
+		line.build(r.randi(), period, y, rad, lum + 0.15, st._org, row > 0, true)
+		_rows.append(line)
 	# Cabeças e ombros na frente da câmera (bem escuros, grandes e com a borda macia).
 	_front = []
 	var fp := PackedVector2Array()
@@ -744,52 +734,6 @@ func _bake(w: float, h: float) -> void:
 	_phones = []
 	for k in 70:
 		_phones.append([r.randf() * period, r.randf_range(h * 0.04, bar_top - _Uw * 2.4), r.randf(), r.randf_range(0.6, 2.2)])
-
-
-## Uma pessoa da torcida: tronco, cabeça, às vezes o braço para o alto com o celular; a luz do
-## corredor pega por baixo e por trás (o recorte claro no alto da cabeça e dos ombros).
-func _person(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, at: Vector2, rad: float, lum: float, r: RandomNumberGenerator) -> void:
-	var shirts := [Color("#3A3F4C"), Color("#2B2E38"), Color("#5A2A30"), Color("#27384F"), Color("#6B6E78"), Color("#3E4A3A"), Color("#8A8780"), Color("#4A3A52")]
-	var skins := [Color("#C99E7C"), Color("#8E6243"), Color("#E0B896"), Color("#5E3D28"), Color("#B5825C")]
-	var fog := Color(0.06, 0.07, 0.1)
-	var sh: Color = shirts[r.randi() % shirts.size()]
-	sh = Color(sh.r * lum, sh.g * lum, sh.b * lum * 1.1).lerp(fog, 0.3)
-	var sk: Color = skins[r.randi() % skins.size()]
-	sk = Color(sk.r * lum * 0.7, sk.g * lum * 0.66, sk.b * lum * 0.7).lerp(fog, 0.25)
-	var rim := Color(1.0, 0.92, 0.8).lerp(sh, 0.55)
-	var b0 := pts.size()
-	for q: Vector2 in [Vector2(-0.8, 0.85), Vector2(0.8, 0.85), Vector2(1.4, 1.6), Vector2(1.4, 4.0), Vector2(-1.4, 4.0), Vector2(-1.4, 1.6)]:
-		pts.append(at + q * rad + Vector2(0, -rad * 0.08))
-		cols.append(rim)
-	for t in 4:
-		idx.append_array([b0, b0 + t + 1, b0 + t + 2])
-	b0 = pts.size()
-	for q: Vector2 in [Vector2(-0.8, 0.85), Vector2(0.8, 0.85), Vector2(1.4, 1.6), Vector2(1.4, 4.0), Vector2(-1.4, 4.0), Vector2(-1.4, 1.6)]:
-		pts.append(at + q * rad)
-		cols.append(sh)
-	for t in 4:
-		idx.append_array([b0, b0 + t + 1, b0 + t + 2])
-	var up := r.randf()
-	if up < 0.32:
-		var side := 1.0 if r.randf() < 0.5 else -1.0
-		var hand := at + Vector2(side * rad * 1.5, -rad * (2.2 + r.randf()))
-		b0 = pts.size()
-		for q: Vector2 in [at + Vector2(side * rad * 0.9, rad * 1.3), at + Vector2(side * rad * 1.35, rad * 1.3), hand + Vector2(side * rad * 0.2, 0), hand - Vector2(side * rad * 0.2, 0)]:
-			pts.append(q)
-			cols.append(sk)
-		idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-		if up < 0.16:
-			var pr := Rect2(hand + Vector2(-rad * 0.25, -rad * 0.55), Vector2(rad * 0.5, rad * 0.7))
-			b0 = pts.size()
-			for q: Vector2 in [pr.position, pr.position + Vector2(pr.size.x, 0), pr.end, pr.position + Vector2(0, pr.size.y)]:
-				pts.append(q)
-				cols.append(Color(0.82, 0.88, 1.0))
-			idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-	for part in 3:
-		var hc := at + (Vector2(0, -rad * 0.1) if part == 0 else (Vector2.ZERO if part == 1 else Vector2(0, -rad * 0.3)))
-		var hr := rad * (0.86 if part != 1 else 1.0)
-		var col := rim if part == 0 else (sk if part == 1 else sk.darkened(0.5))
-		_blob(pts, cols, idx, hc, hr, col)
 
 
 func _blob(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array, c: Vector2, rad: float, col: Color) -> void:

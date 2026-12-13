@@ -96,6 +96,7 @@ func _run() -> void:
 			_check(settle.nl_k < 6.1 and settle.fl_k < 6.1 and is_zero_approx(settle.y), "Último apoio da caminhada")
 			walk.finish()
 			_check(r.outfit.is_empty() and r.trim == dressed.trim, "Troca de roupa após a entrada")
+			_arena_cast(stage, w, side, div == "M77")
 			_fall(stage, side)
 			_flex(r, 30 if side == 0 else 60)
 			stage.free()
@@ -103,6 +104,45 @@ func _run() -> void:
 		_check(Wardrobe.fight_kit(w, champ) == original, "Uniforme original perdido")
 	print("Arena: %d combinações automáticas em 56 atletas, dois corners, duas divisões, 30 e 60 Hz, falhas=%d" % [seen.size(), failures])
 	quit(1 if failures else 0)
+
+
+func _arena_cast(stage: Control, w: GameWorld, side: int, title: bool) -> void:
+	var before := w.rng.state
+	_check(stage.ref.duty == "arbitro" and stage.doctor.duty == "medico" and stage.ref.shirt != stage.doctor.shirt, "Equipe médica sem identificação")
+	_check(stage.coaches[side].duty == "tecnico" and stage.announcer.duty == "locutor", "Funções da transmissão")
+	stage.production = 2
+	stage._U = 40.0
+	stage._ground = 420.0
+	stage._bake_arena(800.0, 480.0, false)
+	var rows: Array = stage._crowd_layers
+	_check(rows.size() == 7, "Lotação da arena")
+	var first: ArrayMesh = rows[0].mesh
+	for row in rows:
+		_check(row.mesh.get_surface_count() == 1 and row.count >= 4 and row.count <= 40, "Malha da arquibancada")
+	stage._bake_arena(800.0, 480.0, false)
+	_check(first == stage._crowd_layers[0].mesh, "Torcida reconstruída a cada quadro")
+	stage._bake_arena(800.0, 480.0, true)
+	_check(stage._crowd_layers.size() == 2 and stage._crowd_layers[0].mesh != first, "Arquibancada do APEX")
+	# A tela pode enfileirar o anúncio antes de o motor declarar quem venceu.
+	stage.announce(title)
+	stage.decision(side)
+	stage._tick_announce(0.01)
+	stage._animate_promoter(0.01)
+	_check((stage.promoter != null) == title, "Presença indevida ou ausência do promotor")
+	if title and stage.promoter != null:
+		var host: Rig2D = stage.promoter
+		_check(host.duty == "promotor" and host.face == stage._promoter().face, "Dirigente da organização instável")
+		var champ: Rig2D = stage.rigs[side]
+		var sign_side := -1.0 if side == 0 else 1.0
+		champ.px = stage._ann_c + sign_side * 1.9
+		stage._tick_announce(3.43)
+		stage._animate_promoter(1.0 / 60.0)
+		var hip: Vector2 = champ.joints(0, 0, 1).hip
+		var joints := host.joints(0, 0, 1)
+		for key in ["na_wr", "fa_wr"]:
+			_check(hip.distance_to(joints[key]) < 0.85, "Mão fora do cinturão no canto %d" % side)
+		_check(champ.belt == 1.0 and host.px * sign_side > champ.px * sign_side, "Entrega do cinturão")
+	_check(before == w.rng.state, "Elenco da arena consumiu o sorteio da carreira")
 
 
 func _fall(stage: Control, side: int) -> void:

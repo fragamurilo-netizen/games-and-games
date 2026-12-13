@@ -1,6 +1,6 @@
 class_name StaffRow
 extends RefCounted
-## Linha de staff: retrato de terno, nome, idade, qualidade em estrelas e salário.
+## Linha de staff: retrato por função, nome, idade, qualidade em estrelas e salário.
 
 
 static func make(w: GameWorld, s: Dictionary, cb: Callable) -> PanelContainer:

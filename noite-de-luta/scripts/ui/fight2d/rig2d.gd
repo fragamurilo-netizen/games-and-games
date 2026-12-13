@@ -110,6 +110,10 @@ var head_last := false
 var hair_len := 0.0
 ## Mão de quem veste roupa (árbitro: luva de látex azul; técnico: a pele).
 var hand := Color("#8DB6DA")
+## A função define os detalhes. O corte continua sendo ref, polo ou suit.
+var duty := ""
+var gesture := 0.0
+var staff_phase := 0.0
 var shirt := Color("#16171B")
 ## Corte (sangue no rosto, 0–1.5) e inchaço (dano na cabeça, 0–1).
 var cut := 0.0
@@ -442,23 +446,61 @@ func _read_face() -> void:
 		eye_col = (ec as Color).darkened(0.15)
 
 
-## Árbitro: camisa escura, calça cinza, sem luvas; cabeça de alguém comum.
-static func referee(rng: RandomNumberGenerator) -> Rig2D:
+## Varia o físico sem interferir na equipe sorteada, nos atletas ou na simulação.
+## A mesma identidade conserva a altura e a constituição em toda a transmissão.
+func dress_staff(job: String) -> void:
+	duty = job
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([face.get("hair_seed", 0), "equipe"])
+	staff_phase = rng.randf() * TAU
+	fem = bool(face.get("fem", false))
+	var build := rng.randf_range(0.0, 1.0)
+	var broad := job == "seguranca"
+	height_k = rng.randf_range(0.95, 1.025) * (0.945 if fem else (1.045 if broad else 1.0))
+	neck_length = rng.randf_range(0.20, 0.265)
+	arm_k = (0.81 if fem else 0.91) + build * 0.125 + (0.08 if broad else 0.0)
+	chest_k = (0.85 if fem else 0.93) + build * 0.14 + (0.055 if broad else 0.0)
+	leg_k = (0.82 if fem else 0.88) + build * 0.085
+	belly = 0.05 + build * (0.32 if job in ["tecnico", "promotor"] else 0.18)
+	hand_size = 1.10 if fem else 1.19
+	head_last = job in ["locutor", "reporter"]
+	hand = skin
+	match job:
+		"arbitro":
+			outfit = "ref"
+			shirt = Color("#21252F")
+			shorts = Color("#30333D")
+			hand = Color("#638DB3") if rng.randf() < 0.36 else Color("#323943")
+			trim = Color("#E4E6EF")
+		"medico":
+			outfit = "ref"
+			shirt = Color("#347680")
+			shorts = Color("#214950")
+			hand = Color("#89C9DC")
+			trim = Color("#B3DDDB")
+		"tecnico", "auxiliar", "seguranca":
+			outfit = "polo"
+		"locutor", "reporter", "promotor":
+			outfit = "suit"
+
+
+## Base comum do elenco da arena. Cada função ajusta o figurino antes do primeiro desenho.
+static func referee(rng: RandomNumberGenerator, mixed: bool = false) -> Rig2D:
 	var r := Rig2D.new()
 	var eth: int = [FaceGen.E_EUR, FaceGen.E_LAT, FaceGen.E_NOR, FaceGen.E_MED, FaceGen.E_AFR][rng.randi() % 5]
-	r.face = FaceGen.features(rng.randi(), eth, rng.randi_range(36, 58), {})
+	var seed_v := rng.randi()
+	var cuts := [FaceGen.H_BUZZ, FaceGen.H_SHORT, FaceGen.H_PART, FaceGen.H_FADE,
+		FaceGen.H_SLICK, FaceGen.H_BALD, FaceGen.H_CURLY, FaceGen.H_BUN]
+	var look := {"hs":cuts[seed_v % cuts.size()]}
+	if mixed and (seed_v >> 8) % 4 == 0:
+		var tied := [FaceGen.H_BUN, FaceGen.H_BRAID_BUN, FaceGen.H_PONYTAIL]
+		look = {"hs":tied[seed_v % tied.size()], "fem":1}
+	r.face = FaceGen.features(seed_v, eth, rng.randi_range(36, 58), look)
 	r.skin = r.face["skin"]
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.face.get("beard_col", r.hair)
 	r._read_face()
-	r.outfit = "ref"
-	r.shorts = Color("#3B3E46")
-	r.shirt = Color("#15161A")
-	r.arm_k = 0.95
-	r.leg_k = 0.85
-	r.chest_k = 0.95
-	r.belly = 0.15
-	r.height_k = 1.0
+	r.dress_staff("arbitro")
 	r.dir = 1.0
 	r.pose = {"x": 0.0, "y": 0.0, "crouch": 0.1, "sit": 0.0, "rot": 0.0, "torso": 6.0, "head": 0.0, "na_s": 40.0, "na_e": 60.0, "fa_s": 30.0, "fa_e": 70.0,
 		"nl_h": 8.0, "nl_k": 4.0, "fl_h": -8.0, "fl_k": 6.0}
@@ -2170,7 +2212,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var flex := clampf(1.0 - sh.distance_to(wr) / ((upper_arm + forearm) * Uh * reach_k), 0.0, 1.0)
 		for i in _tt.size():
 			var t := _tt[i]
-			if t > 0.32 and t < 1.16 and outfit != "ring":
+			if t > 0.32 and t < 1.16 and outfit != "ring" and not is_ref:
 				# A contração encurta o ventre em direção ao ombro. Na
 				# extensão, o tríceps firma a borda de trás do braço.
 				var tension := sin(PI * (t - 0.32) / 0.84)
@@ -2183,8 +2225,9 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				var sleeve := 2.18 if outfit == "suit" else 0.75
 				if t <= sleeve:
 					_cl[i] = shirt
-					_fr[i] *= 1.12
-					_bk[i] *= 1.12
+					var loosen := 1.09 + smoothstep(0.3, 0.72, t) * (0.15 if outfit == "suit" else 0.07)
+					_fr[i] *= loosen
+					_bk[i] *= loosen
 				elif outfit == "suit" and t <= 2.3:
 					_cl[i] = Color("#ECEBE6")
 					_fr[i] *= 1.04
@@ -2251,28 +2294,9 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_rim(0.05 if bare_up else 0.9, 1.22, ra, Uh * 0.11)
 		_rim(1.45, 2.35, ra, Uh * 0.09)
 	if is_ref:
-		if _ol <= 0.0 and outfit != "suit":
-			# Barra da manga curta e a dobra do pano embaixo do ombro.
-			_ln(_at(0.73, -1.0), _at(0.73, 1.0), Color(shirt.darkened(0.5), 0.85), maxf(1.0, Uh * 0.035))
-			_soft(PackedVector2Array([_at(0.28, -0.7), _at(0.5, -0.35), _at(0.66, -0.6)]), Color(shirt.darkened(0.6), 0.45 * dim), Uh * 0.05, _at(0.5, 0.5))
-		var hc := _tone(hand, dim)
-		if outfit == "ref":
-			# Luva de látex azul (1.56.0): punho enrolado, palma, os dedos juntos e o polegar, com o
-			# brilho da borracha (antes era um oval só, parecia uma luva de cozinha).
-			var hd := _tone(hand.darkened(0.12), dim)
-			_cov(wr + fd * Uh * 0.02, fd * Uh * 0.07, fn * Uh * 0.12, 8, hd)
-			_cov(wr + fd * Uh * 0.15, fd * Uh * 0.14, fn * Uh * 0.115, 10, hc)
-			_cov(wr + fd * Uh * 0.31 + fn * Uh * 0.01, fd * Uh * 0.12, fn * Uh * 0.085, 8, hc)
-			_cov(wr + fd * Uh * 0.13 + fn * Uh * 0.12, fd * Uh * 0.1, fn * Uh * 0.042, 8, hd)
-			if _ol <= 0.0:
-				_ln(wr - fn * Uh * 0.11, wr + fn * Uh * 0.11, Color(hand.lightened(0.25), 0.7 * dim), maxf(1.0, Uh * 0.025))
-				_ov(wr + fd * Uh * 0.2 - fn * Uh * 0.04, fd * Uh * 0.09, fn * Uh * 0.025, 6, Color(1, 1, 1, 0.4 * dim))
-				_ln(wr + fd * Uh * 0.3 - fn * Uh * 0.02, wr + fd * Uh * 0.4 - fn * Uh * 0.02, Color(hand.darkened(0.3), 0.5 * dim), maxf(1.0, Uh * 0.018))
-		else:
-			# Mão de fora (locutor, técnico): palma, dedos juntos e o polegar.
-			_cov(wr + fd * Uh * 0.14, fd * Uh * 0.15, fn * Uh * 0.11, 10, hc)
-			_cov(wr + fd * Uh * 0.31 + fn * Uh * 0.01, fd * Uh * 0.11, fn * Uh * 0.08, 8, hc)
-			_cov(wr + fd * Uh * 0.12 + fn * Uh * 0.12, fd * Uh * 0.1, fn * Uh * 0.045, 8, _tone(hand, dim * 0.93))
+		if _ol <= 0.0:
+			_staff_sleeve(near, dim, Uh)
+		_staff_hand(wr, fd, fn, dim, Uh * hand_size)
 		return
 	Uh *= hand_size
 	if outfit == "ring":
@@ -2312,6 +2336,87 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_ov(wr + fd * Uh * 0.19 + fn * Uh * 0.21, fd * Uh * 0.04, fn * Uh * 0.04, 6, _tone(sk, dim * 1.05))
 		_ln(wr - fd * Uh * 0.09 + fn * Uh * 0.2, wr - fd * Uh * 0.09 - fn * Uh * 0.19, Color(cuff.darkened(0.3), 0.9), maxf(1.0, Uh * 0.03))
 		_ln(wr - fd * Uh * 0.02 + fn * Uh * 0.04, wr - fd * Uh * 0.02 + fn * Uh * 0.14, Color(1, 1, 1, 0.55 * dim), maxf(1.0, Uh * 0.028))
+
+
+## Dedos articulados no eixo do antebraço. A luva assenta no pulso e
+## acompanha a abertura da mão quando o árbitro separa os dois.
+func _staff_hand(wr: Vector2, fd: Vector2, fn: Vector2, dim: float, u: float) -> void:
+	var x := fd * u
+	var y := fn * u
+	var glove_on := outfit == "ref"
+	var base := _tone(hand, dim)
+	var dark := base.darkened(0.30)
+	var light := _tone(hand.lightened(0.28), dim)
+	var open := clampf(gesture, 0.0, 1.0)
+	_cov(wr + x * 0.14, x * 0.19, y * 0.137, 12, base)
+	_cov(wr + x * 0.20 + y * 0.122, x * 0.129 + y * (0.026 + open * 0.06), y * 0.049, 8, base)
+	for i in 4:
+		var offset := (float(i) - 1.5) * 0.057
+		var length := 0.11 - absf(float(i) - 2.0) * 0.014
+		var root := wr + x * 0.265 + y * offset
+		var bend := x * length + y * (offset * 0.6 * open - 0.021 * (1.0 - open))
+		var tip := root + bend * 1.68
+		_cov(root + bend * 0.52, bend * 0.94, y * 0.038, 8, base.lerp(dark, (3 - i) * 0.11))
+		_cov(tip, bend * 0.7, y * 0.032, 8, base)
+		if _ol <= 0.0 and u > 27:
+			_ln(root + bend * 0.43 - y * 0.027, tip - y * 0.027, Color(dark, 0.56), maxf(0.62, u * 0.011))
+	if _ol > 0.0:
+		return
+	_glow(wr + x * 0.182 + y * 0.055, x * 0.145, y * 0.072, Color(light, 0.65))
+	if glove_on:
+		_cov(wr - x * 0.025, x * 0.103, y * 0.138, 10, base)
+		_ln(wr - x * 0.086 - y * 0.11, wr - x * 0.086 + y * 0.11, light, maxf(0.85, u * 0.024))
+		for i in 2:
+			var a := wr + x * (i * 0.044)
+			_ln(a + y * 0.085, a + x * 0.07, Color(dark, 0.7), maxf(0.6, u * 0.013))
+
+
+## As costuras são avaliadas na faixa curva da manga, já deformada pelo cotovelo.
+func _staff_sleeve(near: bool, dim: float, u: float) -> void:
+	var shade := Color(shirt.darkened(0.68), dim * 0.62)
+	var light := Color(shirt.lightened(0.45), 0.32 * dim)
+	var cuff := 2.16 if outfit == "suit" else 0.73
+	_ln(_at(cuff, -0.98), _at(cuff, 0.98), shade, maxf(1.0, u * 0.035))
+	_ln(_at(cuff - 0.061, -0.96), _at(cuff - 0.061, 0.94), light, maxf(0.65, u * 0.014))
+	_soft(PackedVector2Array([_at(0.07, -0.77), _at(0.23, -0.54), _at(0.61, -0.8)]), shade, u * 0.083, _at(0.36, 0.73))
+	_glow(_at(0.12, 0.31), _at(0.33, 0.25) - _at(0.05, 0.25), _at(0.13, 0.83) - _at(0.13, 0.31), light)
+	if outfit == "suit":
+		for i in 3:
+			var h := 1.16 + i * 0.124
+			_soft(PackedVector2Array([_at(h, -0.95), _at(h + 0.103, -0.24), _at(h + 0.065, 0.54)]), shade, u * 0.087, _at(h + 0.24, 0.1))
+			_dot(_at(2.08 - i * 0.095, -0.38), u * 0.031, _tone(Color("#A7A398"), dim))
+		return
+	_glow(_at(1.72, 0.44), _at(2.19, 0.4) - _at(1.7, 0.4), _at(1.7, 0.87) - _at(1.7, 0.42), Color(skin.lightened(0.38), 0.27 * dim))
+	_soft(PackedVector2Array([_at(1.17, -0.67), _at(1.34, -0.28), _at(1.67, -0.38)]), Color(skin.darkened(0.5), dim * 0.35), u * 0.1, _at(1.4, 0.6))
+	if not near:
+		return
+	var a := _at(0.38, 0.0)
+	var y := (_at(0.08, 0.0) - _at(0.68, 0.0)).normalized() * u
+	var x := Vector2(-y.y, y.x) * dir
+	if duty == "medico":
+		_ov(a, x * 0.179, y * 0.179, 16, Color("#E3F4EF"))
+		# Bastão e serpente do serviço médico, em azul-petróleo.
+		_ln(a + y * 0.13, a - y * 0.13, shorts, u * 0.033)
+		for i in 5:
+			var p := a + y * (0.088 - 0.038 * i)
+			_ln(p + x * (0.05 if i % 2 == 0 else -0.05), p - y * 0.038 + x * (-0.05 if i % 2 == 0 else 0.05), shirt, u * 0.026)
+	elif duty in ["arbitro", "seguranca"]:
+		_ov(a, x * 0.163, y * 0.18, 16, Color("#B7A478"))
+		_ov(a, x * 0.14, y * 0.158, 16, shorts.darkened(0.6))
+		for i in 3:
+			var p := a + y * (0.064 - i * 0.055)
+			_ln(p - x * 0.088, p + x * 0.088, trim if i != 1 else Color("#CF5148"), maxf(0.88, u * 0.026))
+	else:
+		for i in 3:
+			var p := a + x * (0.11 - i * 0.092) + y * (i * 0.035)
+			_ln(p - x * 0.05 - y * 0.122, p + x * 0.05 + y * 0.052, trim, maxf(1, u * 0.046))
+		if duty == "tecnico":
+			var center := _at(2.29, 0.0)
+			var axis := (_at(2.16, 0.0) - center).normalized() * u
+			_ln(_at(2.29, -1.0), _at(2.29, 1.0), Color("#14171F"), u * 0.15)
+			_ov(center, axis * 0.113, axis.orthogonal() * 0.11, 12, Color("#A4B0B8"))
+			_ov(center, axis * 0.087, axis.orthogonal() * 0.084, 12, Color("#151B22"))
+			_ln(center, center + axis * 0.06, Color.WHITE, maxf(0.72, u * 0.012))
 
 
 ## Manga da roupa da caminhada: a barra da camiseta, ou o punho canelado e as dobras do moletom
@@ -2396,6 +2501,17 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	if is_ref or ring:
 		# Calçado: luz de cima de chapa (a tira é fina e ficaria só com o lado da sombra).
 		_emit(side + "p", minf(1.0, dim * 1.0))
+		if is_ref and _ol <= 0.0:
+			var x := f * fk
+			var y := upv * fk
+			var rubber := Color("#171A1F") if outfit == "suit" else (Color("#B5B8BC") if outfit == "polo" else Color("#555963"))
+			_ln(org - x * 0.24 + y * 0.052, org + x * 0.49 + y * 0.055, _tone(rubber, dim), fk * 0.076)
+			if not bent:
+				_ln(org + x * 0.48 + y * 0.055, org + x * 0.77 + y * 0.059, _tone(rubber, dim), fk * 0.064)
+				_glow(org + x * 0.59 + y * 0.125, x * 0.18, y * 0.046, Color(0.65, 0.69, 0.8, 0.38 * dim))
+			for i in 3:
+				var lace := org + x * (0.294 + i * 0.06) + y * (0.259 - i * 0.032)
+				_ln(lace, lace - x * 0.05 - y * 0.068, Color(0.57, 0.59, 0.64, 0.58 * dim), maxf(0.72, fk * 0.02))
 	else:
 		# Pé descalço com a mesma pele da canela (a textura da perna na altura do tornozelo): antes o
 		# pé tinha um sombreado liso próprio e parecia uma sapatilha de outro material.
@@ -2765,8 +2881,15 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 		_row(neck - tdir * Uh * 0.04, tn, 0.31 * k * nk, 0.38 * k * nk, sk, 0.2)
 		_row(neck + hd * Uh * 0.16, (tn + hn).normalized(), 0.28 * k * nk, 0.33 * k * nk, sk, 0.4)
 		_row(neck + hd * Uh * 0.52, hn, 0.26 * k * nk, 0.3 * k * nk, sk, 0.76)
+		if _clothed():
+			# Encaixe da nuca atrás da orelha mesmo olhando para o chão.
+			_row(neck.lerp(c, 0.91), hn, 0.20 * k * nk, 0.24 * k * nk, sk.darkened(0.2), 0.88)
 	_emit("pesc", 0.88)
-	if _ol > 0.0 or _clothed():
+	if _ol > 0.0:
+		return
+	if _clothed():
+		_soft(PackedVector2Array([_at(0.28, -0.74), _at(0.40, -0.38), _at(0.72, 0.34)]), Color(sk.darkened(0.64), 0.38), Uh * 0.07, _at(0.42, 0.72))
+		_glow(_at(0.67, 0.31), hn * k * 0.29, hd * Uh * 0.16, Color(sk.darkened(0.82), 0.58))
 		return
 	if not _inks.is_empty() and (outfit == "" or (outfit == "walk" and walk_top == 1)):
 		_neck_ink()
@@ -2777,6 +2900,41 @@ func _neck(j: Dictionary, sk: Color, tn: Vector2, Uh: float) -> void:
 	# Sombra da mandíbula no pescoço (1.46): a cabeça tapa a luz de cima e o pescoço escurece logo
 	# embaixo do queixo; sem ela a cabeça parecia colada em cima de um cilindro.
 	_glow(neck + hd * Uh * 0.36 + hn * Uh * 0.1, hn * Uh * 0.3, hd * Uh * 0.16, Color(sk.r * 0.28, sk.g * 0.2, sk.b * 0.24, 0.46), 10)
+
+
+## Trama e dobras curtas, em coordenadas do tronco para seguirem a inclinação.
+func _staff_fabric(u: float, y: Vector2, x: Vector2) -> void:
+	var dark := Color(shirt.darkened(0.7), 0.58)
+	var sheen_col := Color(shirt.lightened(0.29), 0.27)
+	var fold := clampf(float(pose.get("torso", 0)) / 36.0, 0.0, 1.0)
+	_glow(_at(1.51, -0.44), y * (0.87 * u), x * (0.26 * u), Color(shirt.lightened(0.24), 0.34))
+	_glow(_at(1.32, 0.53), y * (0.80 * u), x * (0.28 * u), Color(shirt.darkened(0.65), 0.42))
+	_soft(PackedVector2Array([_at(2.36, -0.86), _at(1.77, -0.91), _at(0.65, -0.89)]), sheen_col, u * 0.065, _at(1.4, -0.28))
+	for i in 4:
+		var k := 0.64 + i * 0.185
+		var s := -1.0 if i % 2 == 0 else 1.0
+		var lip := _at(k + 0.16 - fold * 0.12 * s, s * 0.18)
+		var end := _at(k + 0.09 + fold * 0.06, -s * 0.38)
+		_soft(PackedVector2Array([_at(k, s * 0.94), lip, end]), dark, u * (0.077 + fold * 0.04), _at(k - 0.22, 0.1))
+		_soft(PackedVector2Array([_at(k + 0.04, s * 0.90), lip + y * u * 0.043, end]), sheen_col, u * 0.056, _at(k + 0.3, 0.1))
+	if outfit == "polo":
+		_ln(_at(2.35, -0.86), _at(1.89, -0.93), trim, u * 0.042)
+		_ln(_at(1.89, -0.93), _at(0.57, -0.77), Color(trim, 0.72), u * 0.029)
+		_cquad(PackedVector2Array([_at(0.69, -0.98), _at(0.65, -0.69), _at(0.9, -0.87), _at(0.97, -0.97)]), trim)
+	if duty == "medico":
+		# Gola em V e cartão de identificação preso ao bolso.
+		_ln(_at(2.59, 0.22), _at(2.14, 0.96), trim, u * 0.075)
+		_cquad(PackedVector2Array([_at(1.82, 0.22), _at(1.82, 0.84), _at(1.38, 0.82), _at(1.38, 0.25)]), Color("#DCEAE9"))
+		_ln(_at(1.77, 0.23), _at(1.77, 0.83), Color("#1C414E"), u * 0.074)
+		_ln(_at(1.54, 0.31), _at(1.54, 0.76), Color("#59979D"), u * 0.037)
+		_ov(_at(1.85, 0.51), x * u * 0.055, y * u * 0.093, 8, Color("#8A989C"))
+	if duty == "arbitro":
+		# Rádio no cinto e cabo saindo pelas costas.
+		var radio := _at(0.57, -0.79)
+		_cquad(PackedVector2Array([radio + y * u * 0.28 - x * u * 0.10, radio + y * u * 0.28 + x * u * 0.13, radio + x * u * 0.13 - y * u * 0.17, radio - y * u * 0.17 - x * u * 0.10]), Color("#11141C"))
+		_ln(radio - x * u * 0.075, radio - x * u * 0.075 + y * u * 0.53, Color("#0C0E15"), maxf(1.0, u * 0.039))
+		_ln(radio + y * u * 0.21 - x * u * 0.06, radio + y * u * 0.21 + x * u * 0.113, Color("#566475"), u * 0.033)
+		_dot(radio + y * u * 0.12, u * 0.024, Color("#8DDCAC"))
 
 
 ## Tronco: perfil do 3D de lado, com as faixas de roupa e a musculatura que aparece conforme o
@@ -2806,17 +2964,31 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 	if _ol > 0.0:
 		return
 	var lw := maxf(1.0, Uh * 0.04)
+	if is_ref:
+		_staff_fabric(Uh, tdir, tn)
+		if duty == "medico":
+			return
 	if outfit == "suit":
 		# Smoking: a camisa branca em V na frente, a lapela, a gravata-borboleta, os botões do
 		# paletó e o lenço do bolso.
 		var white := Color("#F1F0EC")
 		_cquad(PackedVector2Array([_at(2.53, 1.0), _at(2.53, 0.3), _at(1.42, 0.8), _at(1.42, 1.0)]), white)
 		_ln(_at(2.52, 0.28), _at(1.4, 0.78), Color(shirt.lightened(0.25), 0.95), maxf(1.0, Uh * 0.06))
+		_cquad(PackedVector2Array([_at(2.47, 0.2), _at(2.36, 0.56), _at(1.29, 0.84), _at(2.08, 0.10)]), shirt.lightened(0.11))
+		_ln(_at(2.13, 0.09), _at(1.29, 0.84), Color(shirt.lightened(0.32), 0.7), Uh * 0.022)
 		var bt := _at(2.34, 0.97)
 		var bd := tdir * Uh * 0.09
 		var bn := tn * Uh * 0.05
-		_cquad(PackedVector2Array([bt + bd + bn, bt, bt - bd + bn, bt + bn * 0.6]), Color("#0C0C0E"))
-		_cquad(PackedVector2Array([bt + bd - bn, bt, bt - bd - bn, bt - bn * 0.6]), Color("#0C0C0E"))
+		if duty == "locutor":
+			for sign_x in [-1.0, 1.0]:
+				var side_x: Vector2 = bn * sign_x * 2.5
+				_cquad(PackedVector2Array([bt + bd + side_x, bt + bd * 0.4, bt - bd * 0.4, bt - bd + side_x]), Color("#0C0C0E"))
+			_ov(bt, bd * 0.68, bn, 8, Color("#263046"))
+		else:
+			var silk := trim if duty == "promotor" else Color("#39456A")
+			_cquad(PackedVector2Array([_at(2.41, 0.71), _at(2.4, 0.99), _at(1.55, 0.99), _at(1.52, 0.77)]), silk)
+			_ln(_at(2.29, 0.79), _at(1.62, 0.83), Color.WHITE.darkened(0.38), maxf(0.6, Uh * 0.015))
+			_ov(_at(2.32, 0.88), bd, bn * 1.41, 10, silk.darkened(0.19))
 		for q in 2:
 			_ov(_at(1.25 - 0.3 * float(q), 0.93), tdir * Uh * 0.035, tn * Uh * 0.035, 6, Color("#2A2C33"))
 		var pk := _at(1.98, 0.08)
@@ -4412,7 +4584,7 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		# do córner.
 		var g := clampf(maxf(maxf(gasp, wince * 0.8), talk * 0.45), 0.0, 1.0)
 		_ov(T * Vector2(0.86, -0.53), X * 0.12, Y * (0.035 + 0.075 * g), 10, Color(0.16, 0.05, 0.06, 0.95))
-		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, corner.lightened(0.15))
+		_ov(T * Vector2(0.88, -0.48), X * 0.09, Y * (0.02 + 0.015 * g), 8, Color("#DCD6C9") if _clothed() else corner.lightened(0.15))
 	elif smirk > 0.15 and not ko:
 		# Sorriso de canto: o canto da boca sobe e a bochecha embola em cima dele.
 		var sk2 := clampf(smirk, 0.0, 1.0)
@@ -4447,6 +4619,25 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * 0.62 + Y * 0.5, X * 0.21, Y * 0.13, Color(1.0, 0.93, 0.81, 0.42 * light), 10)
 		_dot(c + X * 0.54 + Y * 0.55, maxf(0.27, r * 0.026), Color(1.0, 0.96, 0.91, 0.52 * light))
 		_glow(c + X * 0.6 - Y * 0.14, X * 0.18, Y * 0.045, Color(1.0, 0.88, 0.73, 0.29 * light), 8)
+	if _clothed():
+		var age_k := smoothstep(32.0, 58.0, float(face.get("age", 42)))
+		var crease := Color(sk.darkened(0.72), age_k * 0.48)
+		_ln(e - X * 0.18 - Y * 0.018, e - X * 0.34 - Y * 0.12, crease, maxf(0.63, r * 0.032))
+		_ln(e - X * 0.10 - Y * 0.135, e + X * 0.08 - Y * 0.16, crease, maxf(0.6, r * 0.028))
+		_glow(e - X * 0.19 - Y * 0.205, X * 0.32, Y * 0.18, Color(sk.darkened(0.73), age_k * 0.24))
+		if duty in ["seguranca", "reporter", "arbitro"]:
+			var cord := Color("#1E2027")
+			var start := ear_c - X * 0.113
+			var bend := start - X * 0.25 - Y * 0.46
+			_ln(start, bend, cord, maxf(0.72, r * 0.043))
+			_ln(bend, bend - Y * 0.42 + X * 0.08, cord, maxf(0.72, r * 0.04))
+			_ov(ear_c, X * 0.106, Y * 0.134, 10, cord)
+			_dot(ear_c + Y * 0.04, r * 0.045, Color("#89919D"))
+		if duty == "medico":
+			var lens := e + X * 0.187
+			_ln(ear_c + Y * 0.105, lens + Y * 0.084, Color("#183541"), maxf(1.0, r * 0.057))
+			_ov(lens, X * 0.087, Y * 0.136, 10, Color(0.51, 0.82, 0.91, 0.45))
+			_ln(lens - X * 0.079 + Y * 0.064, lens + X * 0.04 - Y * 0.067, Color(1, 1, 1, 0.7), maxf(0.66, r * 0.045))
 	# Cada luva que fecha a guarda intercepta parte do refletor no rosto.
 	if outfit == "" and not _clothed():
 		for hand_key: String in ["na_wr", "fa_wr"]:

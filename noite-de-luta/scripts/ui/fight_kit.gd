@@ -37,6 +37,7 @@ static func staff_portrait(s: Dictionary, px: int, accent: Color) -> Portrait:
 	var v := Portrait.new()
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var look := {"fem": 1} if bool(s.get("fem", false)) else {}
+	look["staff_role"] = String(s.get("role", ""))
 	v.setup({"seed": int(s.get("face", 1)), "eth": int(s.get("eth", 1)), "age": int(s.get("age", 40)), "look": look, "suit": true, "accent": accent}, px)
 	return v
 

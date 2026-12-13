@@ -7,7 +7,7 @@ extends SceneTree
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
-## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
+## Casos: corner, exame, cerimonia (--decision=0 --announce=cinturao), intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
 
 var SW := 568
@@ -146,6 +146,9 @@ func _cases() -> Dictionary:
 			_b("mat_return", 1, "chao:costas:1"), {"wait": 0.9},
 			_b("levanta", 0, S), {"wait": 0.8},
 		],
+		"cerimonia": [],
+		"corner": [_b("fim_round", -1, S, {"n": 1}), {"wait": 20.0}],
+		"exame": [_b("fim_round", -1, S, {"n": 1}), _b("medico", 0, S), {"wait": 9.0}],
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
 		"troca": [
 			_b("estudo", 0, S, {"t": 2.0, "dist": 0}),
@@ -466,6 +469,8 @@ func _initialize() -> void:
 		if which == "impacto" and org_arg == "ufc":
 			st.bout_info = {"event": "UFC Fight Night", "venue": "UFC APEX", "city": "Las Vegas", "ppv": false, "div": "Peso-meio-médio", "slot": "Luta principal", "rounds": 5}
 			st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "3", "tb": "4", "title": "", "rounds": 5})
+	if which == "cerimonia" and dec in [0, 1]:
+		st.result_info = {"side":dec, "name":(fa if dec == 0 else fb).last.to_upper(), "method":"DEC"}
 	if tones:
 		# Tons e calções bem diferentes, para saber de quem é cada braço e perna no embolado.
 		(st.rigs[0] as Rig2D).skin = Color("#E2B48E")
@@ -559,7 +564,7 @@ func _initialize() -> void:
 			if p0 >= 0.0 and p0 < pk and p1 >= pk:
 				hit_peak = true
 		if movie:
-			if frame % 2 == 1:
+			if frame >= from and frame % 2 == 1:
 				await process_frame
 				saved += 1
 		elif frames != "":
@@ -582,6 +587,15 @@ func _initialize() -> void:
 			shots.append(root.get_texture().get_image().get_region(Rect2i(0, 0, SW, SH)))
 		frame += 1
 	if frames != "":
+		if movie:
+			# Encerrar um recorte no meio da caminhada pode deixar o mixer tocando na saída.
+			var audio := root.get_node("AudioManager")
+			audio.set_process(false)
+			for player in audio.get_children():
+				if player is AudioStreamPlayer:
+					player.stop()
+			for tick in 4:
+				await process_frame
 		print("%d quadros em %s" % [saved, frames])
 		quit()
 		return
