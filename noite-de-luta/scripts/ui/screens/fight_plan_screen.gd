@@ -122,6 +122,10 @@ func refresh() -> void:
 		var cut := float((wi["cut"] as Array)[i])
 		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), "errou o peso, perde 20% da bolsa" if missed else "no peso"]
 		wc.add_child(UIKit.kv(f.short_name(), txt, UIColors.RED if missed else (UIColors.ORANGE if cut > 0.11 else UIColors.TEXT)))
+		if wi.get("journey", []).size() == 2:
+			var route := FightJourney.summary(wi.journey[i])
+			if route != "":
+				wc.add_child(UIKit.label(route, "Meta", true))
 	var my_cut := float((wi["cut"] as Array)[_side])
 	if my_cut > 0.11:
 		wc.add_child(UIKit.label("Corte de %d%% do peso: %s chega com menos fôlego e queixo. Um nutricionista ajuda." % [int(round(my_cut * 100.0)), me.short_name()], "Small", true))

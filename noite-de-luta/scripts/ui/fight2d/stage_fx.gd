@@ -61,6 +61,17 @@ uniform float sweat = 0.3;
 // Posições na lona e suor individual. Em sobreposição a luz varia continuamente.
 uniform vec2 hips_x = vec2(-3.0, 3.0);
 uniform vec2 sheen = vec2(0.3);
+uniform vec4 forearm_a = vec4(0.);
+uniform vec4 forearm_b = vec4(0.);
+uniform float yaw = 0.;
+// Distância à cápsula do antebraço. A luva alarga a sombra perto do punho.
+float arm_shadow(vec4 ends, vec2 p, float scale) {
+	vec2 ab = (ends.zw - ends.xy) / scale;
+	vec2 ap = (p - ends.xy) / scale;
+	float t = clamp(dot(ap, ab) / max(dot(ab, ab), 0.001), 0., 1.);
+	vec2 v = ap - ab * t;
+	return 1. - smoothstep(0.018, 0.145 + 0.105 * t * t, dot(v, v));
+}
 uniform float contrast = 1.0;
 // Relevo fino da anatomia (detail_rig.png, 128 = neutro) por cima dos quadros do body.png: as
 // seis primeiras colunas do atlas, nas fileiras 24 a 1943.
@@ -107,8 +118,9 @@ void fragment() {
 			// Dois refletores fixos no teto. Ao cruzar o centro, a incidência
 			// desliza sobre o ombro, sem acompanhar o zoom ou a câmera.
 			float lane = clamp(wx / 13.0, -1.0, 1.0) * ring_light;
-			vec3 light = normalize(vec3(-0.45 - 0.69 * lane, -0.78 + 0.12 * lit * ring_light, 0.57));
-			vec3 back = normalize(vec3(0.82 - 0.61 * lane, -0.51, -0.22));
+			float turn = yaw * ring_light;
+			vec3 light = normalize(vec3(-0.45 - 0.69 * lane - 0.57 * turn, -0.78 + 0.12 * lit * ring_light, 0.57 - turn * 0.45));
+			vec3 back = normalize(vec3(0.82 - 0.61 * lane + 0.22 * turn, -0.51, -0.22 + 0.82 * turn));
 			float key_power = 1.0 - lane * 0.27;
 			float fill_power = 1.0 + lane * 0.32;
 			float diffuse = clamp((dot(n, light) + 0.22) / 1.22, 0.0, 1.0);
@@ -162,6 +174,15 @@ void fragment() {
 				COLOR.rgb *= 1.0 + d;
 			} else {
 				COLOR.rgb += (vec3(1.0) - clamp(COLOR.rgb, 0.0, 1.0)) * d;
+			}
+			// Luz difusa da lona nas faces voltadas para baixo. No tronco a
+			// guarda intercepta o refletor, inclusive no contato entre atletas.
+			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light;
+			COLOR.rgb += vec3(0.091, 0.070, 0.054) * bounce * (1. - COLOR.rgb) * COLOR.a;
+			if (ring_light > 0. && px < 512.) {
+				vec2 at = wpos + light.xy * (0.31 * unit);
+				float shadow = max(arm_shadow(forearm_a, at, unit), arm_shadow(forearm_b, at, unit));
+				COLOR.rgb *= 1. - vec3(0.22, 0.24, 0.23) * shadow * falloff;
 			}
 		}
 		if (row < 16.0 || (row > 24.5 && row < 1943.5)) {

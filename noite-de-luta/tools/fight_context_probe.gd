@@ -33,6 +33,8 @@ func _initialize() -> void:
 	_presentation()
 	_styles_and_transitions()
 	_grip_and_patterns()
+	_journey()
+	_movement()
 	print("Sonda contextual: ", failures, " falhas")
 	quit(int(failures > 0))
 
@@ -360,3 +362,100 @@ func _grip_and_patterns() -> void:
 	for k: String in ["jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente",
 			"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "cotovelada_volta"]:
 		check(repertoire.has(k), "técnica ausente das sequências " + k)
+
+
+func _journey() -> void:
+	var w := GameWorld.new()
+	w.rng.seed = 7723
+	w.week = 79
+	var team := Team.new()
+	team.id = 7
+	team.city = "Tóquio"
+	team.nation = "JPN"
+	team.balance = 5000.0
+	w.user_team_id = team.id
+	w.teams[team.id] = team
+	var a := FighterGenerator.make(w, "M70", 70.0)
+	a.team_id = team.id
+	w.fighters[a.id] = a
+	var card := FightEvent.new()
+	card.id = 33
+	card.week = 80
+	card.city = "Cidade do México"
+	card.nation = "MEX"
+	w.events[card.id] = card
+	var b := Bout.new()
+	b.id = 101
+	b.event_id = card.id
+	b.week = card.week
+	b.a = a.id
+	b.b = a.id + 1
+	w.bouts[b.id] = b
+	a.bout_id = b.id
+	a.camp = Camp.blank(b, 73)
+	var normal := FightJourney.forecast(w, a, b)
+	check(normal.shift == 9.0 and normal.elevation == 2240 and normal.can_adapt, "menor diferença de fuso, sede e origem da equipe")
+	check(FightJourney.zone_gap("", "?", card) == 0.0, "sem penalizar origem desconhecida")
+	a.camp.early = true
+	b.short_notice = a.id
+	var substitute := FightJourney.forecast(w, a, b)
+	check(not substitute.early and substitute.mods.cardio < normal.mods.cardio and Camp.weekly_cost(w, a) == 0.0, "substituto sem reserva")
+	b.short_notice = -1
+	var price := FightJourney.price(w, a)
+	w.week -= 3
+	check(Camp.weekly_cost(w, a) == 0.0 and Camp.remaining_cost(w, a) == price, "reserva não multiplica pelas semanas")
+	w.week += 3
+	check(Camp.weekly_cost(w, a) == price and price > 0, "cotação inclui hospedagem")
+	Camp.week(w, a, team)
+	check(team.balance == 5000.0 - price and Camp.weekly_cost(w, a) == 0.0, "viagem paga uma só vez")
+	w.week = b.week
+	var adapted := FightJourney.forecast(w, a, b)
+	check(adapted.early and adapted.mods.cardio > normal.mods.cardio and adapted.mods.altitude < normal.mods.altitude, "reduz fuso e altitude na pesagem")
+	check(not FightJourney.summary(adapted).is_empty(), "resumo do corner")
+	w.week -= 1
+	team.balance = 0.0
+	a.camp.erase("arrived")
+	Camp.week(w, a, team)
+	w.week += 1
+	check(not FightJourney.forecast(w, a, b).early and team.balance == 0.0, "sem saldo, sem viagem nem dívida")
+	a.camp.place = "altitude"
+	check(FightJourney.forecast(w, a, b).city == team.city, "troca após o último treino não vale")
+	a.history = [{"week": 52, "round": 5, "time": 300}, {"week": 74, "round": 3, "time": 90}, {"week": 77, "round": 1, "time": 30, "method": "KO", "res": "D"}, {"week": 80}]
+	var load := FightJourney.recent(a, b.week)
+	check(load.count == 2 and is_equal_approx(load.minutes, 12.0) and load.load > 12.0, "tempo efetivo e recuperação em 26 semanas")
+	var rival := FightEvent.new()
+	rival.id = 44
+	rival.city = card.city
+	rival.week = card.week
+	rival.bouts = [1]
+	w.events[rival.id] = rival
+	var overlap := Venue.competition(w, card, card.city)
+	rival.week += 1
+	check(overlap > Venue.competition(w, card, card.city) and Venue.competition(w, card, card.city) > 0.0, "disputa por bilheteria")
+	rival.week += 1
+	check(Venue.competition(w, card, card.city) == 0.0, "eventos separados")
+
+
+func _movement() -> void:
+	var e := engine()
+	e.begin_round()
+	var speed := e._at(0, "velocidade")
+	e._rust[0] = 1.0
+	check(e._at(0, "velocidade") < speed, "retorno sem ritmo")
+	e.t = 235.0
+	check(e._at(0, "velocidade") == speed, "ritmo recuperado")
+	e._base[0]["movimentacao"] = 15.0
+	e._base[1]["movimentacao"] = 99.0
+	e.movement = "cortar"
+	e.space = 0.85
+	e.lane = 0.11
+	e._lane_goal = -0.85
+	e._next_pivot = e.t + 8.0
+	e._footwork(2.0)
+	check(e.lane < 0.0 and e.angle_edge < 0.0 and e.space < 0.6 and e.s[1].total.escapes == 1, "saída lateral vence o corte")
+	e._footwork(2.5)
+	check(e.s[0].total.pressure == 2.5 and e.s[1].total.escapes == 1, "segundos sob pressão e saída sem duplicar")
+	var stats: Array = Bout._pack_stats(e.s[0].total)
+	for n in [13, 16, 18]:
+		var fields := stats.slice(0, n)
+		check(fields.size() == n and Bout._pack_stats(Bout._unpack_stats(fields)) == fields, "estatísticas do save, %d campos" % n)

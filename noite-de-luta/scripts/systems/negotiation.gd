@@ -76,6 +76,11 @@ static func leverage(w: GameWorld, o: Dictionary) -> Dictionary:
 	if int(o["week"]) - w.week <= 3:
 		notice = 0.2
 		rs.append(["É em cima da hora: precisam de alguém", notice])
+	var travel := 0.0
+	var home := w.team(f.team_id)
+	if notice > 0.0 and home != null and FightJourney.zone_gap(home.city, home.nation, ev) >= 5.0:
+		travel = 0.055
+		rs.append([I18n.t("Viagem longa com pouco aviso"), travel])
 	var star := 0.0
 	if opp.popularity >= f.popularity + 20.0:
 		star = -0.12
@@ -89,7 +94,7 @@ static func leverage(w: GameWorld, o: Dictionary) -> Dictionary:
 	if (bool(o.get("title", false)) or bool(o.get("interim", false))) and r != 0 and not w.is_interim(f):
 		shot = -0.14
 		rs.append(["Chance de cinturão ninguém recusa: a organização sabe disso", shot])
-	return {"value": clampf(fame + rank + streak + hype + notice + star + rep, -0.4, 0.6) + shot, "reasons": rs}
+	return {"value": clampf(fame + rank + streak + hype + notice + travel + star + rep, -0.4, 0.6) + shot, "reasons": rs}
 
 
 static func leverage_label(v: float) -> String:

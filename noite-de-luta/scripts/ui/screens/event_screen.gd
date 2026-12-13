@@ -74,6 +74,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	v.add_child(head)
 	if b.status == "marcada":
 		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
+		EventKit.add_journeys(v, w, b)
 	var rows: Array = []
 	for fid: int in [b.a, b.b]:
 		var f := w.fighter(fid)

@@ -219,7 +219,31 @@ static func weekly_cost(w: GameWorld, f: Fighter) -> float:
 	var c := f.camp
 	if c.is_empty():
 		return 0.0
-	return away_cost(w, f, place_of(c)) + (spar_cost(w, f) if has_sparring(f) else 0.0)
+	var cost := away_cost(w, f, place_of(c)) + (spar_cost(w, f) if has_sparring(f) else 0.0)
+	if _boarding(w, f):
+		cost += FightJourney.price(w, f)
+	return cost
+
+
+## Previsão com as escolhas atuais, incluindo a viagem uma vez.
+static func remaining_cost(w: GameWorld, f: Fighter) -> float:
+	var weeks := weeks_left(w, f)
+	if weeks == 0 or f.camp.is_empty():
+		return 0.0
+	var total := weekly_cost(w, f) * weeks
+	if weeks > 1 and bool(f.camp.get("early", false)) and not bool(f.camp.get("arrived", false)):
+		if FightJourney.forecast(w, f, bout_of(w, f)).can_adapt:
+			total += FightJourney.price(w, f)
+	return total
+
+
+## A viagem é cobrada junto com a última semana, uma vez. Uma troca de sede
+## pode tornar a reserva desnecessária antes de qualquer gasto.
+static func _boarding(w: GameWorld, f: Fighter) -> bool:
+	if not bool(f.camp.get("early", false)) or bool(f.camp.get("arrived", false)):
+		return false
+	var b := bout_of(w, f)
+	return b != null and b.week - w.week == 1 and bool(FightJourney.forecast(w, f, b).can_adapt)
 
 
 # --- Semana -------------------------------------------------------------------------------
@@ -261,11 +285,15 @@ static func week(w: GameWorld, f: Fighter, team: Team) -> void:
 	if cost > 0.0 and team != null:
 		if team.balance < cost:
 			c["place"] = "casa"
+			c["early"] = false
 			c["spar"] = false
 			w.add_news("equipe", "Sem caixa para o camp de %s: voltou a treinar em casa, sem sparring contratado." % f.display_name(), [f.id], true)
 		else:
+			if _boarding(w, f):
+				c["arrived"] = true
 			team.add_money(w.week, "Camp de %s" % f.short_name(), -cost)
 			c["cost"] = float(c.get("cost", 0.0)) + cost
+	c["trained_at"] = place_of(c)
 	c["weeks"] = int(c.get("weeks", 0)) + 1
 	var gain := week_gain(w, f, team)
 	c["pts"] = minf(100.0, float(c.get("pts", 0.0)) + gain)

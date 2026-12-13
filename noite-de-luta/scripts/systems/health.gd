@@ -412,6 +412,10 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 static func rest_weeks(w: GameWorld, f: Fighter, b: Bout, dmg: float, res_code: String, method: String, rounds_done: int, last_time: float) -> int:
 	var minutes := float(maxi(0, rounds_done - 1)) * 5.0 + clampf(last_time, 0.0, 300.0) / 60.0
 	var rest := 2.5 + minutes * 0.26 + dmg * 3.0
+	# O gongo de hoje não entra na carga das lutas anteriores. Duas guerras
+	# em sequência podem exigir até duas semanas a mais antes do próximo camp.
+	var history := FightJourney.recent(f, w.week)
+	rest += 2.0 * smoothstep(16.0, 40.0, float(history.load)) * smoothstep(1.0, 12.0, minutes)
 	if b.rounds >= 5:
 		rest += 2.0
 	if res_code == "V" and minutes < 6.0 and dmg < 0.45:

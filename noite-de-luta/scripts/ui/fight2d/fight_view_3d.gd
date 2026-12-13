@@ -552,13 +552,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0) -> void:
 	var r: Rig2D = f["rig"]
 	var body: Body3D = f["body"]
 	var j := r.joints(0.0, 0.0, 1.0)
+	# A câmera mede exatamente o esqueleto que acabou de ser desenhado.
+	f["joints"] = j
 	var Uh: float = j["U"]
 	var is_ref := r.outfit == "ref"
 	var tint := Color.WHITE.lerp(Color(1.0, 0.5, 0.45), r.flash * 0.45)
 	body.mat.albedo_color = tint
 	var skin: StandardMaterial3D = f["skin"]
 	skin.albedo_color = Body3D.skin_tone(r.skin) * tint
-	var zz := zoff + float(r.pose.get("zz", 0.0))
+	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	var lz := 1.0 + float(r.pose.get("lz", 0.0))
 	var az := 1.0 + float(r.pose.get("az", 0.0))
 	var sw := body.sw
@@ -740,9 +742,10 @@ func _bbox() -> AABB:
 	var first := true
 	for f: Dictionary in _figs:
 		var r: Rig2D = f["rig"]
-		var j := r.joints(0.0, 0.0, 1.0)
+		var j: Dictionary = f["joints"]
+		var depth := float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 		for k: String in ["hip", "head", "neck", "na_wr", "fa_wr", "nl_an", "fl_an", "nl_kn", "fl_kn"]:
-			var p := _v(j[k], float(r.pose.get("zz", 0.0)))
+			var p := _v(j[k], depth)
 			if first:
 				box = AABB(p, Vector3.ZERO)
 				first = false
@@ -778,9 +781,11 @@ func _direct(delta: float) -> void:
 	var c := box.get_center()
 	var yaw := float(sp["yaw"])
 	if _shot == "aberto":
-		yaw += 0.2 * sin(_t * 0.08)
+		yaw += brain._azimuth
 	elif _shot == "replay2":
 		yaw += _t * 0.08
+	if AppSettings.reduce_motion:
+		yaw = 0.0
 	var pitch := deg_to_rad(float(sp["pitch"]))
 	var pad := float(sp["pad"])
 	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))

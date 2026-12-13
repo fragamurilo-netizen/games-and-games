@@ -77,6 +77,7 @@ var _tabs_holder: MarginContainer
 var _scope := "luta"
 var _num_box: VBoxContainer
 var _num_panel: FightHud.StatPanel
+var _floor_map: FightHud.FloorMap
 var _reserves: Array[FightHud.StatRow] = []
 var _score_box: VBoxContainer
 var _lean_bar: FightHud.DuelBar
@@ -485,6 +486,8 @@ func _feed_stage() -> void:
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
 		_stage.add_beat(beat)
+		if is_instance_valid(_floor_map):
+			_floor_map.receive(beat)
 		_live_damage = beat["damage"]
 		for i in 2:
 			_set_meter(i, 1, FightDamage.overall(_live_damage[i]))
@@ -573,6 +576,10 @@ func _refresh_live() -> void:
 	if _state != "round" or _num_box == null:
 		return
 	if _tab == "numeros" and _num_panel != null:
+		_floor_map.visible = _scope == "mapa"
+		_num_panel.visible = _scope != "mapa"
+		if _scope == "mapa":
+			return
 		if _scope == "luta":
 			_num_panel.set_stats(tot[0], tot[1])
 		else:
@@ -642,9 +649,13 @@ func _start_round() -> void:
 ## Aba "Números": a comparação completa, da luta inteira ou só do round que está correndo.
 func _build_numbers(c: Container) -> void:
 	_num_box = UIKit.vbox(UITokens.S2)
-	_num_box.add_child(UIKit.segment([["luta", "Luta inteira"], ["round", "%dº round" % _e.round_no]], _scope, func(k: String):
+	_num_box.add_child(UIKit.segment([["luta", "Luta inteira"], ["round", "%dº round" % _e.round_no], ["mapa", I18n.t("Mapa")]], _scope, func(k: String):
 		_scope = k
 		_refresh_live()))
+	var w := world()
+	_floor_map = FightHud.FloorMap.new([w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()], _e.ring)
+	_floor_map.visible = _scope == "mapa"
+	_num_box.add_child(_floor_map)
 	_num_panel = FightHud.StatPanel.new([], 96)
 	_num_box.add_child(_num_panel)
 	_num_box.add_child(UIKit.label(I18n.t("Reserva muscular agora"), "H3"))
@@ -967,6 +978,8 @@ func _read_for(rs: Array, i: int) -> String:
 		return I18n.t("“Fecha o cotovelo e sai do golpe no corpo.”")
 	if float(_e.s[i]["st"]) < 0.55:
 		return I18n.t("“Respira. Golpes curtos e volta para a guarda.”")
+	if int(rs[1 - i].get("escapes", 0)) >= 2 and float(rs[i].get("pressure", 0.0)) > 50.0:
+		return I18n.t("“Você está seguindo o rival. Fecha a saída lateral antes de avançar.”")
 	var sequence := _e.anticipated_sequence(i)
 	if not sequence.is_empty():
 		return I18n.t("“Já leram %s. Muda a entrada na próxima troca.”") % I18n.t(sequence)

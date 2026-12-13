@@ -12,8 +12,9 @@ const JUDGES: Array[String] = ["A. Brandão", "D. Okafor", "M. Lindqvist", "R. T
 ## Linhas da comparação: [chave, rótulo]. "sig" e "td" mostram "certos de tentados".
 const ROWS: Array = [["sig", "Golpes significativos"], ["accuracy", "Precisão"],
 	["clean", "Acertos limpos"], ["glance", "De raspão"], ["hurt", "Abalos causados"], ["head", "Cabeça"], ["body", "Corpo"], ["legs", "Pernas"],
-	["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"], ["ctrl", "Controle"]]
-const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt"]
+	["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"], ["ctrl", "Controle"],
+	["pressure", "Pressão em pé"], ["escapes", "Saídas laterais"]]
+const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes"]
 
 
 static func judge_names(b: Bout) -> Array:
@@ -66,8 +67,8 @@ static func text(key: String, st: Dictionary) -> String:
 			return "%d de %d" % [int(st.get("sig_land", 0.0)), int(st.get("sig_att", 0.0))]
 		"td":
 			return "%d de %d" % [int(st.get("td", 0.0)), int(st.get("td_att", 0.0))]
-		"ctrl":
-			return Fmt.elapsed(float(st.get("ctrl", 0.0)))
+		"ctrl", "pressure":
+			return Fmt.elapsed(float(st.get(key, 0.0)))
 	return str(int(st.get(key, 0.0)))
 
 
@@ -265,6 +266,97 @@ class Targets:
 			draw_set_transform(Vector2.ZERO)
 
 
+## Rastro dos últimos segundos, em coordenadas normalizadas da lona.
+## Os pontos são estimativas a partir de distância, profundidade e pressão
+## dos lances já entregues à tela, sem antecipar a próxima decisão do motor.
+class FloorMap:
+	extends Control
+	var ring := false
+	var marks: Array = []
+	var status: Label
+	var detail: Label
+	var names: Array
+
+	func _init(corners: Array, ropes: bool) -> void:
+		names = corners
+		ring = ropes
+		custom_minimum_size.y = 208
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var captions := UIKit.vbox(UITokens.S1)
+		add_child(captions)
+		captions.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		captions.offset_left = 218
+		captions.offset_right = -10
+		captions.alignment = BoxContainer.ALIGNMENT_CENTER
+		status = UIKit.label(I18n.t("Centro livre"), "H3", true)
+		detail = UIKit.label("", "Small", true)
+		captions.add_child(UIKit.label(I18n.t("Posição estimada"), "Caps"))
+		captions.add_child(status)
+		captions.add_child(detail)
+
+	func receive(b: Dictionary) -> void:
+		var time := float(b.get("t", 0.0))
+		var z := String(b.get("pos", "solto"))
+		var moving := z == "solto"
+		var gap: float = [0.38, 0.28, 0.17][clampi(int(b.get("dist", 1)), 0, 2)] if moving else 0.085
+		var center := clampf(float(b.get("space", 0.0)), -1.0, 1.0)
+		if bool(b.get("cage", false)):
+			center = signf(center) if absf(center) > 0.15 else (1.0 if int(b.get("control", 0)) == 0 else -1.0)
+		var depth := float(b.get("lane", 0.0)) * 0.29 * (1.0 - 0.50 * absf(center)) if moving else 0.0
+		var x := center * (0.83 - gap)
+		var mark := [time, Vector2(x - gap, depth), Vector2(x + gap, -depth)]
+		if not marks.is_empty() and is_equal_approx(float(marks.back()[0]), time):
+			marks.pop_back()
+		marks.append(mark)
+		while marks.size() > 14 or time - float(marks[0][0]) > 40.0:
+			marks.pop_front()
+		var side := int(b.get("mover", -1))
+		var label := I18n.t("Centro livre")
+		var hint := I18n.t("Estudo à distância")
+		if z == "chao":
+			side = int(b.get("top", -1))
+			label = I18n.t("Por cima")
+			hint = String(FightEngine.GPOS_NAME.get(b.get("g", ""), I18n.t("No chão")))
+		elif z == "clinch":
+			side = int(b.get("control", -1))
+			label = I18n.t("Clinch na grade") if b.get("cage", false) else I18n.t("Clinch")
+			hint = I18n.t("Disputa de pegada")
+		elif b.get("move", "") in ["cortar", "recuar"]:
+			label = I18n.t("Pressão na grade") if b.get("cage", false) else I18n.t("Corta a saída")
+			hint = I18n.t("Avança sobre o rival")
+		else:
+			var edge := float(b.get("angle", 0.0))
+			side = (0 if edge > 0.0 else 1) if absf(edge) > 0.24 else -1
+			if side >= 0:
+				label = I18n.t("Melhor ângulo")
+				hint = I18n.t("Sai pela lateral")
+		status.text = label
+		detail.text = (String(names[side]) + "\n" if side in [0, 1] else "") + hint
+		detail.add_theme_color_override(&"font_color", FightHud.corner_color(side).lerp(UIColors.ON_INK, 0.52) if side in [0, 1] else UIColors.ON_INK_MUTED)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := Vector2(104.0, size.y * 0.5)
+		var sides := 4 if ring else 8
+		var border := PackedVector2Array()
+		for i in sides + 1:
+			border.append(center + Vector2.from_angle(TAU * (i + 0.5) / sides) * 89.0 / cos(PI / sides))
+		draw_rect(Rect2(Vector2.ZERO, size), UIColors.INK)
+		draw_polyline(border, UIColors.ON_INK_MUTED, 3.0, true)
+		draw_arc(center, 46.0, 0.0, TAU, 40, UIColors.INK_LINE, 2.0, true)
+		for i in 2:
+			if marks.is_empty():
+				continue
+			var point := center + 89.0 * Vector2(marks[0][i + 1])
+			var color := FightHud.corner_color(i)
+			for k in range(1, marks.size()):
+				var to := center + 89.0 * Vector2(marks[k][i + 1])
+				draw_line(point, to, Color(color, 0.18 + 0.7 * k / marks.size()), 5.0, true)
+				point = to
+			draw_circle(point, 9.0, UIColors.ON_INK, true, -1.0, true)
+			draw_circle(point, 7.0, color, true, -1.0, true)
+
+
 ## A comparação completa (todas as linhas de ROWS, ou só as de `keys`).
 class StatPanel:
 	extends VBoxContainer
@@ -283,7 +375,7 @@ class StatPanel:
 				continue
 			if not keys.is_empty() and not keys.has(r[0]):
 				continue
-			var row := FightHud.StatRow.new(String(r[0]), String(r[1]), side_w)
+			var row := FightHud.StatRow.new(String(r[0]), I18n.t(String(r[1])), side_w)
 			rows.append(row)
 			add_child(row)
 
@@ -294,7 +386,7 @@ class StatPanel:
 				targets.set_hits(sa, sb)
 		for row: FightHud.StatRow in rows:
 			# As lutas antigas não registravam a qualidade de cada contato.
-			row.visible = row.key not in ["clean", "glance", "hurt"] or (sa.has(row.key) and sb.has(row.key))
+			row.visible = row.key not in ["clean", "glance", "hurt", "pressure", "escapes"] or (sa.has(row.key) and sb.has(row.key))
 			if row.visible:
 				row.set_stats(sa, sb)
 

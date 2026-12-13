@@ -45,6 +45,11 @@ func refresh() -> void:
 		var out := Titles.champion_out(w, f.division)
 		if out != "":
 			card.add_child(UIKit.label("%s. Quem vencer enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
+	var home := w.team(f.team_id)
+	if home != null:
+		var offset := FightJourney.zone_gap(home.city, home.nation, ev)
+		if offset >= 3.0:
+			card.add_child(UIKit.label(I18n.t("Da academia à sede, %s h de diferença. Planeje a chegada no camp.") % str(offset).replace(".", ","), "Small", true))
 	card.add_child(UIKit.kv("Lugar no card", Card.slot_name(slot)))
 	var kf := Card.fame_k(slot)
 	if kf > 1.01:

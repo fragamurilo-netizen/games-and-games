@@ -777,6 +777,13 @@ var _queue: Array = []
 var _act: Dictionary = {}
 var _cx := 0.0
 var _cam := 0.0
+var _azimuth := 0.0
+var _yaw_s := 0.0
+var _yaw_c := 1.0
+var _arc_depth := 0.0
+var _arc_speed := 0.0
+var _angle_advantage := 0.0
+var _center_mix := 0.02
 var _cage_side := 1.0
 var _plum := -1
 var _tie_owner := -1
@@ -1392,7 +1399,7 @@ func _record_strike(side: int, b: Dictionary) -> void:
 func _apply_state(b: Dictionary, silent: bool) -> void:
 	var was_cage := bool(st.get("cage", false))
 	st = {"pos": String(b["pos"]), "g": String(b["g"]), "top": int(b["top"]), "cage": bool(b["cage"]), "dist": int(b["dist"])}
-	for field: String in ["space", "move", "mover"]:
+	for field: String in ["space", "move", "mover", "lane", "angle"]:
 		if b.has(field):
 			st[field] = b[field]
 	if b.has("stamina"):
@@ -1407,6 +1414,8 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 	if bool(st["cage"]) and (not was_cage or b.get("switch", false)) and side >= 0:
 		# Quem leva para a grade empurra o outro: a grade fica atrás de quem é empurrado.
 		_cage_side = -1.0 if int(b.get("control", side)) == 1 else 1.0
+		if st.pos == "solto" and absf(float(st.get("space", 0.0))) > 0.7:
+			_cage_side = signf(float(st.space))
 		_fence_wob = 0.5
 	if silent and side >= 0 and type in ["golpe", "gnp"]:
 		_record_strike(side, b)
@@ -1983,7 +1992,7 @@ func _record(dt: float) -> void:
 
 ## Um quadro do palco: poses, posições, pés, brilhos, danos, manchas e efeitos.
 func _frame(dt: float) -> Dictionary:
-	var fr := {"dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
+	var fr := {"azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
 		fr["p"].append(r.pose.duplicate())
 		fr["x"].append(r.px)
@@ -2070,6 +2079,11 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_restore_damage(fr)
 	var all := [rigs[0], rigs[1], ref]
 	var blend := not nxt.is_empty() and f > 0.001
+	_azimuth = float(fr.get("azimuth", 0.0))
+	if blend:
+		_azimuth = lerpf(_azimuth, float(nxt.get("azimuth", _azimuth)), f)
+	if mirror:
+		_azimuth = -_azimuth
 	for i in 3:
 		var r: Rig2D = all[i]
 		r.pose = (fr["p"][i] as Dictionary).duplicate()
@@ -2434,8 +2448,38 @@ func _advance_rhythm(dt: float) -> void:
 		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain)
 
 
+## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
+## atraso e os atletas descrevem dois arcos opostos no chão. Em golpes e
+## quedas as duas profundidades convergem antes do instante de contato.
+func _track_space(dt: float) -> float:
+	var live := _live_cam() and not _walk_on() and not _loc_on()
+	var upright: bool = live and st.pos == "solto"
+	var travel := float(st.get("lane", sin(_time * 0.84) * 0.62)) if upright else 0.0
+	var edge := float(st.get("angle", 0.0)) if upright else 0.0
+	_angle_advantage = lerpf(_angle_advantage, edge, 1.0 - exp(-5.0 * dt))
+	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8, 0.9, dt)
+	_arc_depth = clampf(travel + arc.x, -1.0, 1.0)
+	_arc_speed = arc.y
+	var edge_limit := 1.0 - smoothstep(0.45, 0.85, absf(float(st.get("space", 0.0))))
+	var moving_camera := live and not ring and not AppSettings.reduce_motion
+	var pan := (0.138 * _arc_depth + 0.045 * _angle_advantage) * edge_limit if moving_camera else 0.0
+	_azimuth = lerpf(_azimuth, pan, 1.0 - exp(-2.7 * dt))
+	if not upright:
+		return 0.0
+	var free := 1.0 - smoothstep(0.0, 0.96, _eng)
+	if _act.get("type", "") == "golpe":
+		var hit_at := _contact_time(String(_act["b"].get("k", "")))
+		free *= 1.0 - smoothstep(0.0, maxf(0.08, hit_at * 0.88), float(_act["p"]))
+	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta"]:
+		return 0.0
+	var width := 1.68 if int(st.dist) == 0 else (1.34 if int(st.dist) == 1 else 0.91)
+	return _arc_depth * width * free * (0.65 if AppSettings.reduce_motion else 1.0)
+
+
 func _animate(dt: float) -> void:
 	_advance_rhythm(dt)
+	_center_mix = 1.0 - exp(-1.21 * dt)
+	var orbit := _track_space(dt)
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -2452,16 +2496,24 @@ func _animate(dt: float) -> void:
 	if not _act.is_empty() and float(_act["p"]) < float(SWITCH.get(String(_act["type"]), 0.0)):
 		s_now = _prev
 	var floor_on := String(s_now.get("pos", "")) == "chao" and not _ended and not _between and not _corner_on()
-	# A distância lateral diminui no ataque. A projeção some antes do contato para
-	# manter os dois pontos do encaixe de IK no mesmo plano, inclusive no replay.
-	var circle: bool = String(st["pos"]) == "solto" and not _ended and not _between and not _corner_on() and (_act.is_empty() or _act["type"] in ["estudo", "finta"])
-	var stride := float(_step[0]) + float(_step[1])
-	var orbit := (0.79 * sin(_time * 0.84 + 0.105 * stride) + 0.21 * sin(0.19 * stride)) if circle else 0.0
+	# Mantém a distância real quando a dupla muda de eixo no plano da lona.
+	if absf(orbit) > 0.001:
+		var half_gap := 0.5 * (float(pxs[1]) - float(pxs[0]))
+		var projected := sqrt(maxf(0.0, half_gap * half_gap - orbit * orbit))
+		var inset := signf(half_gap) * minf(0.48, absf(half_gap) - projected)
+		pxs[0] += inset
+		pxs[1] -= inset
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var tg_pose: Dictionary = (poses[i] as Dictionary).duplicate()
 		tg_pose["orbit"] = orbit if i == 0 else -orbit
-		tg_pose["tw"] = float(tg_pose.get("tw", 0.0)) + 8.0 * orbit
+		tg_pose["tw"] = float(tg_pose.get("tw", 0.0)) + 9.0 * orbit
+		if absf(orbit) > 0.001:
+			var outside := _angle_advantage if i == 0 else -_angle_advantage
+			var pivot := clampf(absf(_arc_speed) * 0.45, 0.0, 1.0) * absf(orbit)
+			var leg := r.lead() if _arc_speed * float(dirs[i]) > 0.0 else r.rear()
+			_add(tg_pose, {"crouch": 0.084, "head": -4.0 * outside, "torso": 3.0 * outside,
+				leg + "l_h": 5.0, leg + "l_k": 9.0, leg + "l_pivot": 0.52}, pivot)
 		poses[i] = tg_pose
 		if _act.is_empty() or String(_act["type"]) != "golpe":
 			r.slide_max = move_toward(r.slide_max, 2.4, dt * 6.0)
@@ -2503,6 +2555,9 @@ func _animate(dt: float) -> void:
 			_spring(i, poses[i], dt, fast, 1.0 if falling else 0.0)
 			if falling:
 				_fall_drive(i, poses[i])
+		# A profundidade já foi amortecida em _track_space. Uma segunda mola
+		# atrasaria as mãos e os pés na projeção em relação ao alvo.
+		r.pose["orbit"] = tg_pose["orbit"]
 		# No chão, a perna que ainda está longe de onde a posição pede está passando para o outro
 		# lado: enquanto passa, não segura o corpo.
 		for sd: String in ["nl", "fl"]:
@@ -3003,8 +3058,9 @@ static var _wire: GradientTexture1D
 # Parâmetros da câmera em perspectiva para a malha, os pés e o foco da grade.
 func _project_athlete(r: Rig2D, ox: float) -> Vector3:
 	var z := float(r.pose.get("orbit", 0.0))
-	var unit := _U * (24.0 / (24.0 - z))
-	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + 0.38 * z)
+	var scale_z := CAM_D / (CAM_D - z)
+	var unit := _U * scale_z
+	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + EYE_H * (scale_z - 1.0))
 	return Vector3(ox + _cam * (_U - unit), floor_y, unit)
 
 
@@ -3604,12 +3660,14 @@ func _base(s: Dictionary) -> Array:
 	if s.has("space"):
 		target_cx = float(s["space"]) * (ARENA - 4.5)
 		if s.get("move", "") == "circular":
-			# Arco curto projetado de lado: não simula um giro de câmera 3D.
-			target_cx += sin(_time * 0.8) * 0.45
+			target_cx += _arc_depth * 0.64 + _angle_advantage * 0.35
 	if bool(s["cage"]):
 		# Costas de quem é empurrado encostadas na tela da grade (que cede um pouco).
-		target_cx = _cage_side * (ARENA - 0.45 - gap * 0.5)
-	_cx = lerpf(_cx, target_cx, 0.02)
+		# Em pé o pé de trás precisa de espaço. Com a pegada fechada a base
+		# encurta e as costas chegam até o acolchoado.
+		var heel_room := 1.64 if pos == "solto" else 0.45
+		target_cx = _cage_side * (ARENA - heel_room - gap * 0.5)
+	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]
 	if pos == "solto":
 		# 1.52.0: passos de quem mede a distância (cada um no seu tempo, entrando e saindo) e a
@@ -3623,6 +3681,10 @@ func _base(s: Dictionary) -> Array:
 			var shrink := (absf(float(pxs[1]) - float(pxs[0])) - _eng_gap) * smoothstep(0.0, 1.0, _eng)
 			pxs[a] = float(pxs[a]) + float(dirs[a]) * shrink * 0.8
 			pxs[1 - a] = float(pxs[1 - a]) + float(dirs[1 - a]) * shrink * 0.2
+		# Reposiciona a dupla sem alterar o alcance do golpe.
+		var shift := maxf(0.0, -ARENA + 1.58 - float(pxs[0])) - maxf(0.0, float(pxs[1]) - ARENA + 1.58)
+		pxs[0] += shift
+		pxs[1] += shift
 	return [poses, pxs, dirs]
 
 
@@ -6421,6 +6483,15 @@ func _view(pos: Vector2 = Vector2.ZERO, scale: Vector2 = Vector2.ONE) -> void:
 	_ci.draw_set_transform(_vo + pos * _vzd, 0.0, scale * _vzd)
 
 
+## O eixo da impressão na lona gira no plano do piso antes de ser achatado
+## pela perspectiva. A escala vertical da arte é independente da rotação.
+func _mat_view(center: Vector2, height: float) -> void:
+	var k := EYE_H / CAM_D
+	var dx := Vector2(_yaw_c, -_yaw_s * k)
+	var dy := Vector2(_yaw_s / k, _yaw_c) * height
+	_ci.draw_set_transform_matrix(Transform2D(dx * _vzd, dy * _vzd, _vo + center * _vzd))
+
+
 ## Câmera deste quadro: escala, linha do chão, tremor, zoom e origem. Cada camada chama antes de
 ## pintar (dá o mesmo resultado no mesmo quadro).
 func _frame_setup() -> bool:
@@ -6432,6 +6503,9 @@ func _frame_setup() -> bool:
 	# dois lutadores caberem, e o que sobra em cima é o teto escuro do ginásio.
 	_U = minf(h / 9.6, w / 12.5)
 	_ground = h * 0.88
+	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
+	_yaw_c = cos(yaw)
+	_yaw_s = sin(yaw)
 	_sh = Vector2(sin(_rt * 70.0), cos(_rt * 53.0)) * _shake * _U * 0.18 + Vector2(_kick * _U, absf(_kick) * _U * 0.15)
 	_sh += _handheld() * _U
 	# O tranco do golpe forte fecha um pouco o quadro (e dá folga para o tremor nas bordas).
@@ -6710,6 +6784,9 @@ func _fx_params(ox: float) -> void:
 		var left: Rig2D = rigs[0]
 		var right: Rig2D = rigs[1]
 		m.set_shader_parameter("hips_x", Vector2(left.px, right.px))
+		m.set_shader_parameter("forearm_a", left.guard_axis)
+		m.set_shader_parameter("forearm_b", right.guard_axis)
+		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
 		m.set_shader_parameter("contrast", 0.78 + 0.13 * production)
 		m.set_shader_parameter("ground_y", _ground)
@@ -7691,7 +7768,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var clock := 0.0 if calm else _rt
 	for l in _crowd_layers.size():
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
-		var off := fposmod(-_cam * lerpf(0.18, 0.44, d) * _U, period)
+		var off := fposmod((-_cam * lerpf(0.18, 0.44, d) - _yaw_s * lerpf(16.0, 11.0, d)) * _U, period)
 		var time := clock + 1.8 * l
 		var bob := 0.0
 		if not calm:
@@ -7757,8 +7834,10 @@ const SKIRT_H := 0.78
 
 ## Ponto do mundo (x ao longo da luta, altura y, profundidade z) no quadro do palco.
 func _proj(x: float, y: float, z: float) -> Vector2:
-	var s := CAM_D / (CAM_D + z)
-	return Vector2(size.x * 0.5 + (x - _cam) * _U * s, _ground - EYE_H * _U + (EYE_H - y) * _U * s)
+	var depth := z * _yaw_c + x * _yaw_s
+	var side := x * _yaw_c - z * _yaw_s
+	var s := CAM_D / (CAM_D + depth)
+	return Vector2(size.x * 0.5 + (side - _cam) * _U * s, _ground - EYE_H * _U + (EYE_H - y) * _U * s)
 
 
 ## Vértice k do octógono no plano da lona (x, z).
@@ -7823,12 +7902,12 @@ func _draw_canvas(w: float, h: float) -> void:
 	if _mark != null:
 		# Lona da casa licenciada: o octógono pintado em preto, a linha de dentro em branco e o
 		# logo oficial grande no centro, deitado na perspectiva da câmera.
-		_view(ec2, Vector2(1.0, sq * 0.75))
+		_mat_view(ec2, sq * 0.75)
 		_ci.draw_colored_polygon(OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 7.2), Color(0.06, 0.06, 0.07, 0.2))
 		var octo := OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 6.4)
 		octo.append(octo[0])
 		_ci.draw_polyline(octo, Color(1, 1, 1, 0.5), maxf(1.0, _U * 0.12))
-		_view(ec2 + Vector2(0, _U * 0.12), Vector2(1.0, sq * 1.9))
+		_mat_view(ec2 + Vector2(0, _U * 0.12), sq * 1.9)
 		OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, _U * 3.0, Color(1, 1, 1, 0.82))
 		_view()
 	else:
@@ -7928,8 +8007,8 @@ func _draw_cage_back(w: float, h: float) -> void:
 		_draw_post(_oct_v(k), k)
 
 
-## Cada ponta do arame guarda x, altura e o coeficiente de paralaxe,
-## em unidades de corpo, para o zoom e a rotação do aparelho não invalidarem a malha.
+## A malha retém as coordenadas de mundo. A câmera projeta os vértices
+## com a mesma lente usada nos postes e na lona.
 static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
 	var wire := PackedVector3Array()
 	var length := a.distance_to(b)
@@ -7944,9 +8023,8 @@ static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
 			for flipped in 2:
 				for x: float in [start, end]:
 					var p := a + dirv * x
-					var z := CAM_D / (CAM_D + p.y)
 					var y := SKIRT_H + x - c if flipped == 0 else FENCE_H - (x - c)
-					wire.append(Vector3(p.x * z, (EYE_H - y) * z, z))
+					wire.append(Vector3(p.x, EYE_H - y, p.y))
 		c += 0.46
 	return wire
 
@@ -7964,7 +8042,7 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	var b1 := _proj(b.x, SKIRT_H, b.y)
 	# A tela escurece um pouco o que está atrás (o arame é preto e denso).
 	_ci.draw_colored_polygon(PackedVector2Array([a1, b1, bt, at]), Color(0.01, 0.012, 0.018, 0.34))
-	# A malha e a perspectiva são fixas. Só a câmera e a escala mudam.
+	# Uma única malha para todos os ângulos da câmera.
 	if not _fence_panels.has(a):
 		_fence_panels[a] = _bake_panel(a, b)
 	var wire: PackedVector3Array = _fence_panels[a]
@@ -7973,7 +8051,8 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	var offset := Vector2(w * 0.5, _ground - EYE_H * _U)
 	for i in wire.size():
 		var v := wire[i]
-		segs[i] = offset + Vector2(v.x - _cam * v.z, v.y) * _U
+		var zoom := CAM_D * _U / (CAM_D + v.z * _yaw_c + v.x * _yaw_s)
+		segs[i] = offset + Vector2(v.x * _yaw_c - v.z * _yaw_s - _cam, v.y) * zoom
 	if segs.size() >= 2:
 		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
 		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))
@@ -8154,7 +8233,7 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	if _emblem():
 		# Circuito: o emblema pintado grande no centro, deitado na perspectiva, com a palavra
 		# da marca embaixo.
-		_view(ec + Vector2(0, _U * 0.05), Vector2(1.0, 0.3))
+		_mat_view(ec + Vector2(0, _U * 0.05), 0.3)
 		OrgEmblems.draw(_ci, _org_key, Vector2(0, -_U * 0.5), _U * 2.1, Color(_org, 0.85), Color(_org2, 0.85))
 		var wf := OrgEmblems.font(_org_key)
 		var wd := OrgEmblems.word(_org_key)
@@ -8172,14 +8251,14 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	_ci.draw_arc(Vector2.ZERO, _U * 4.1, 0.0, TAU, 48, Color(_org, 0.35), maxf(1.0, _U * 0.12))
 	if _brand != null:
 		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
-		_view(ec + Vector2(0, _U * 0.12), Vector2(1.0, sq * 2.0))
+		_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.0)
 		OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(_brand)), Color(1, 1, 1, 0.78))
 		_view()
 		return
 	var font := get_theme_default_font()
 	var fs := _fit(font, logo, maxi(8, int(_U * 1.0)), _U * 7.0)
 	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_view(ec + Vector2(0, _U * 0.12), Vector2(1.0, sq * 2.3))
+	_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.3)
 	_ci.draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_org.darkened(0.35), 0.5))
 	_view()
 

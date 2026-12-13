@@ -374,6 +374,11 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.68: puxa de verdade (a
 		# 0,06 por grau, uma rivalidade com nome virava luta duas vezes por ano no mundo todo).
+		# Em posições vizinhas, aproximar nível comprovado e momento esportivo.
+		# O ranking e a rivalidade continuam tendo mais peso que o desempate.
+		d += minf(1.6, absf(fa.rating - fb.rating) / 165.0)
+		if fa.streak >= 2 and fb.streak >= 2:
+			d -= 0.9
 		d -= Rivalry.pull(w, fa, fb)
 		if d < best_d:
 			best_d = d

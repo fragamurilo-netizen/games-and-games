@@ -25,6 +25,12 @@ static func explain(e: FightEngine, side: int) -> Array:
 	var method := String(res.get("method", ""))
 	var ko := method in ["KO", "TKO"]
 	var out: Array = []
+	var pushing := float(ta.get("pressure", 0.0))
+	var escapes := int(tb.get("escapes", 0))
+	if pushing >= 50.0 and escapes >= 2 and int(ta.get("sig_land", 0)) < int(tb.get("sig_land", 0)):
+		out.append(_line(I18n.t("Mesmo com %s de pressão, o rival saiu pelo lado %d vezes e acertou mais golpes.") % [Fmt.elapsed(pushing), escapes], -1, 7.0))
+	elif int(ta.get("escapes", 0)) >= 2 and int(ta.get("sig_land", 0)) > int(tb.get("sig_land", 0)):
+		out.append(_line(I18n.t("As %d saídas laterais deram espaço para recuperar o centro e pontuar.") % int(ta.escapes), 1, 6.0))
 	var jogo := int(plan.get("jogo", 1))
 	var ritmo := int(plan.get("ritmo", 1))
 	var alvo := int(plan.get("alvo", 0))

@@ -314,6 +314,14 @@ var _combo_i := -1
 var _combo_school := false
 var space := 0.0 # centro da dupla, -1 a 1; a grade limita o recuo
 var movement := "circular"
+## Lado da saída visto da câmera e vantagem de quem achou o ângulo.
+## O sinal da vantagem indica o canto, nunca a orientação da câmera.
+var lane := 0.0
+var angle_edge := 0.0
+var _lane_goal := 0.0
+var _next_pivot := 0.0
+var _rust := [0.0, 0.0]
+var _thin_air := [0.0, 0.0]
 var mover := 0
 var _last_feint_comment := -99.0
 ## Repertório de cada lado (Styles.profile): golpes, quedas, finalizações e marcas da escola.
@@ -355,6 +363,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	events = []
 	beats = []
 	space = 0.0
+	_patterns = [{}, {}]
+	_grip_load = [0.0, 0.0]
 	f.assign([fa, fb])
 	rounds = n_rounds
 	title = is_title
@@ -362,6 +372,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	commentary_rng.seed = hash([r.state, "cabine"])
 	narrate = bool(opts.get("narrate", true))
 	mods = opts.get("mods", [{}, {}])
+	for i in 2:
+		_rust[i] = clampf(float(mods[i].get("rust", 0.0)), 0.0, 1.0)
+		_thin_air[i] = clampf(float(mods[i].get("altitude", 0.0)), 0.0, 1.0)
 	# Fator de nocaute da categoria, achatado: o pesado nocauteia mais, mas o mosca também derruba.
 	ko_factor = 1.0 + (float(opts.get("ko", 1.0)) - 1.0) * 0.5
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
@@ -427,7 +440,7 @@ func _reread() -> void:
 
 func _blank_stats() -> Dictionary:
 	return {"sig_att": 0, "sig_land": 0, "head": 0, "body": 0, "legs": 0, "kd": 0, "td_att": 0, "td": 0,
-		"sub_att": 0, "sub_lock": 0, "ctrl": 0.0, "rev": 0, "adv": 0, "dmg": 0.0, "clean": 0, "glance": 0, "hurt": 0}
+		"sub_att": 0, "sub_lock": 0, "ctrl": 0.0, "rev": 0, "adv": 0, "dmg": 0.0, "clean": 0, "glance": 0, "hurt": 0, "pressure": 0.0, "escapes": 0}
 
 
 func is_over() -> bool:
@@ -469,6 +482,12 @@ func begin_round() -> Array:
 	cage = false
 	dist = 1
 	space = 0.0
+	lane = 0.0
+	angle_edge = 0.0
+	_lane_goal = 0.0
+	_next_pivot = 0.0
+	movement = "circular"
+	mover = 0
 	ground_idle = 0.0
 	ground_warned = false
 	_last_feint_comment = -99.0
@@ -510,6 +529,9 @@ func step_round() -> bool:
 			if st["trend"].size() <= block:
 				st["trend"].append(FightDamage.index_of(st["bleed"]))
 		_drain(dt)
+		if pos != "solto":
+			angle_edge = 0.0
+			lane = move_toward(lane, 0.0, dt * 0.16)
 		if pos != "chao":
 			_pin_owner = -1
 			pin_edge = 0.0
@@ -614,6 +636,8 @@ func _at(i: int, key: String) -> float:
 	match key:
 		"movimentacao", "velocidade", "chutes":
 			v -= float(s[i]["legs"]) * 20.0
+			if round_no == 1 and _rust[i] > 0.0:
+				v -= 5.0 * float(_rust[i]) * (1.0 - smoothstep(0.0, 230.0, t))
 		"defesa":
 			v -= minf(4.0, float(s[i]["bleed"]) * 4.0)
 		"cardio":
@@ -706,6 +730,8 @@ func _drain(dt: float) -> void:
 
 func _spend(i: int, amount: float) -> void:
 	var cost := amount * (1.3 - f[i].a("cardio") / 200.0)
+	# Séries em altitude custam mais que golpes isolados.
+	cost *= 1.0 + float(_thin_air[i]) * (0.04 + 0.15 * float(s[i]["effort"]))
 	s[i]["st"] = maxf(0.05, float(s[i]["st"]) - cost)
 	s[i]["effort"] = minf(1.0, float(s[i]["effort"]) + cost * 22.0)
 
@@ -716,6 +742,42 @@ func _tr(i: int, t: String) -> float:
 
 
 # --- Em pé --------------------------------------------------------------------------------
+
+## A saída é disputada em vários passos. O atacante corta a trajetória e o
+## outro procura o lado livre. Só a troca de rota consome um novo alvo, sem
+## gastar sorteios da luta nem depender da frequência dos quadros do palco.
+func _footwork(dt: float) -> void:
+	var d := 1 - mover
+	var direction := 1.0 if mover == 0 else -1.0
+	var trapped := maxf(0.0, space * direction)
+	var pressure := movement != "circular"
+	if t >= _next_pivot:
+		var reverse := _lane_goal > 0.0 if _lane_goal != 0.0 else (f[d].southpaw != (mover == 1))
+		_lane_goal = (-1.0 if reverse else 1.0) * (0.72 + 0.23 * _tr(d, "blitz"))
+		_next_pivot = t + (10.0 if pressure else 15.0) + 4.5 * float(s[d].effort)
+	var escape := _at(d, "movimentacao") * 0.65 + _at(d, "qi") * 0.35 + 7.0 * _tr(d, "blitz")
+	var cut := _at(mover, "movimentacao") * 0.60 + _at(mover, "qi") * 0.40 + 7.0 * _tr(mover, "cage")
+	var edge := clampf((escape - cut) / 42.0 - float(s[d].rock) * 0.55 - 0.23 * trapped, -1.0, 1.0)
+	var before := lane
+	var speed := maxf(0.035, 0.105 + 0.049 * edge - 0.037 * float(s[d].effort))
+	lane = move_toward(lane, _lane_goal * (1.0 - 0.55 * trapped), speed * dt)
+	var pivot := signf(before) != signf(lane) and absf(before) > 0.01
+	var won := pivot and edge > -0.08 and movement != "recuar"
+	var target := -direction * (0.46 if won else 0.0) - direction * edge * 0.56
+	angle_edge = lerpf(angle_edge, target, minf(1.0, dt * 0.13))
+	if pressure:
+		var drive := clampf(0.009 - 0.006 * edge, 0.003, 0.015)
+		space = clampf(space + direction * dt * drive * (1.0 - 0.55 * minf(1.0, float(s[mover].legs))), -1.0, 1.0)
+		if not won:
+			round_stats.back()[mover]["pressure"] += dt
+			s[mover].total.pressure += dt
+	else:
+		space = move_toward(space, 0.0, dt * 0.012)
+	if won and trapped > 0.45:
+		space = move_toward(space, 0.0, 0.28 + 0.15 * maxf(0.0, edge))
+		round_stats.back()[d]["escapes"] += 1
+		s[d].total.escapes += 1
+
 
 func _tick_standing(dt: float) -> void:
 	# Distância: quem controla o espaço leva a luta para a sua.
@@ -743,11 +805,7 @@ func _tick_standing(dt: float) -> void:
 	var presser := int(plans[mover]["postura"]) >= 1 and _tr(mover, "blitz") < 0.5 \
 		and maxf(maxf(_tr(mover, "low_kicks"), _tr(mover, "cage")), maxf(_tr(mover, "chain"), _tr(mover, "tough"))) >= 0.8
 	movement = "recuar" if float(s[hurt]["rock"]) > 0.25 else ("cortar" if int(plans[mover]["postura"]) == 2 or presser else "circular")
-	var direction := 1.0 if mover == 0 else -1.0
-	if movement == "circular":
-		space = move_toward(space, 0.0, dt * 0.012)
-	else:
-		space = clampf(space + direction * dt * 0.006 * (1.0 - 0.55 * minf(1.0, float(s[mover]["legs"]))), -1.0, 1.0)
+	_footwork(dt)
 	# No ringue não há grade para prensar: nas cordas o árbitro separa.
 	cage = absf(space) > 0.83 and not ring
 	if ring and absf(space) > 0.9:
@@ -1271,6 +1329,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc += float(s[d]["opening"])
 	s[d]["opening"] = 0.0
 	acc += _stance_edge(att, kind)
+	if pos == "solto":
+		var angle := angle_edge if att == 0 else -angle_edge
+		acc += angle * (0.042 if counter else 0.024) * (1.0 if idx < 2 else 0.5)
 	if kind == sigs[att]:
 		acc += 0.03
 	acc -= minf(0.05, maxf(0.0, float(seen_n) - 3.0) * 0.0035 * clampf(_at(d, "qi") / 70.0, 0.5, 1.4))
@@ -2417,7 +2478,7 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if not narrate:
 		return
 	var b := {"r": round_no, "t": t, "type": type, "side": side, "pos": pos, "g": gpos, "top": top, "cage": cage, "dist": dist,
-		"space": space, "move": movement, "mover": mover, "stamina": [float(s[0]["st"]), float(s[1]["st"])],
+		"space": space, "lane": lane, "angle": angle_edge, "move": movement, "mover": mover, "stamina": [float(s[0]["st"]), float(s[1]["st"])],
 		"effort": [float(s[0]["effort"]), float(s[1]["effort"])],
 		"calf": [s[0]["calf"], s[1]["calf"]],
 		"source": [s[0]["source"], s[1]["source"]],

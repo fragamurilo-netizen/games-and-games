@@ -7,6 +7,7 @@ extends SceneTree
 ## --medir mede 180 quadros após 30 de aquecimento. Use --fixed-fps 30, sem vsync e sem gravar filme.
 ## --contatos captura o quadro de contato de cada golpe, respeitando o tempo da animação.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --circuito acrescenta trocas de eixo, corte e saída lateral no caso arena.
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
@@ -538,6 +539,25 @@ func _initialize() -> void:
 			{"wait":0.83},
 			_b("golpe", 1, "clinch", {"control":1, "grip":"nuca", "tie":0.55, "k":"joelhada_diagonal", "z":"body", "hit":true, "dmg":0.61}),
 		] + beats.slice(13, 23) + _ko_case("costas", "overhand_frente")
+	if which == "arena" and "--circuito" in OS.get_cmdline_user_args():
+		# Trajetória repetível para comparar enquadramento, sombra e contato.
+		var track: Array = []
+		var moves := [[0.08, 0.88, "circular"], [0.27, 0.52, "cortar"], [0.49, -0.18, "cortar"],
+			[0.68, -0.59, "cortar"], [0.85, -0.27, "cortar"], [0.44, 0.82, "circular"],
+			[0.24, 0.71, "circular"], [0.08, -0.81, "circular"]]
+		var count := 0
+		for beat: Dictionary in beats:
+			if count < moves.size() and beat.get("type") == "golpe" and beat.pos == "solto":
+				var data: Array = moves[count]
+				var path := {"space":data[0], "lane":data[1], "move":data[2], "mover":0,
+					"cage":float(data[0]) > 0.83, "angle":-0.57 if count in [5,6] else 0.2}
+				track.append(_b("estudo", 0, "solto", path))
+				if count in [0, 3, 5]:
+					track.append({"wait":0.6})
+				beat.merge(path, true)
+				count += 1
+			track.append(beat)
+		beats = track
 	if which == "arena" and "--marcas" in OS.get_cmdline_user_args():
 		beats.insert(3, _b("golpe", 0, "solto", {"k":"cotovelada_passo" if variations else "cotovelada", "z":"head", "hit":true, "quality":0.89,
 			"dmg":0.79, "contact_site":0, "source":[0, 0], "head":[0.0, 0.92], "cut":[0.0, 0.28],

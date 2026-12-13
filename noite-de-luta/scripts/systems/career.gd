@@ -71,7 +71,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
-	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": []}
+	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
 	# 1.68: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
 	var hg := Rivalry.heat(w, w.fighter(b.a), w.fighter(b.b))
 	if hg >= 20.0:
@@ -135,6 +135,10 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		for k: String in mm:
 			m[k] = float(m.get(k, 0.0)) + float(mm[k])
 		res["camp"].append({"pts": snappedf(Camp.points(w, f, b), 0.1), "focus": Camp.focus_of(w, f, b), "spar": Camp.has_own(w, f, b) and Camp.has_sparring(f)})
+		var route := FightJourney.forecast(w, f, b)
+		for key: String in route.mods:
+			m[key] = float(m.get(key, 0.0)) + float(route.mods[key])
+		res["journey"].append(route)
 		res["mods"][i] = m
 	b.weigh = res
 	return res
@@ -312,6 +316,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	# Luta feita: os ajustes da noite não servem mais (só quem errou o peso fica guardado).
 	b.weigh.erase("mods")
 	b.weigh.erase("camp")
+	b.weigh.erase("journey")
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
 

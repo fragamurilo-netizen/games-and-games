@@ -134,6 +134,13 @@ func _board_shots(b: Bout) -> void:
 		if screen._tab == "numeros":
 			screen.scroll().scroll_vertical = int(screen.scroll().get_v_scroll_bar().max_value)
 			await _shot("reservas")
+			screen.scroll().scroll_vertical = 0
+			var scopes := screen._num_box.find_children("*", "Button", true, false)
+			scopes[2].button_pressed = true
+			scopes[2].pressed.emit()
+			await _shot("mapa")
+			scopes[0].button_pressed = true
+			scopes[0].pressed.emit()
 		print("HUD ", screen._tab, " ", screen._body.size, " palco ", stage.size, " rolagem ", screen.scroll().size)
 	if "--girar" in OS.get_cmdline_user_args():
 		var viewport := get_window()

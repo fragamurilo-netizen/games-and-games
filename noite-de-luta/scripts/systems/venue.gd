@@ -147,6 +147,20 @@ static func novelty(w: GameWorld, ev: FightEvent, city: String = "") -> bool:
 	return true
 
 
+## Duas organizações disputam o mesmo público quando vendem ingressos
+## na mesma praça. Considera a sede em simulação no seletor de cidades.
+static func competition(w: GameWorld, ev: FightEvent, city: String) -> float:
+	var competing := 0.0
+	for other: FightEvent in w.events.values():
+		if other == ev or other.id == ev.id or other.city != city or other.bouts.is_empty():
+			continue
+		var gap := absi(other.week - ev.week)
+		if gap <= 1:
+			var weight: float = [0.025, 0.055, 0.115][clampi(other.tier, 0, 2)]
+			competing = maxf(competing, weight * (1.0 if gap == 0 else 0.55))
+	return competing
+
+
 ## O que mexe com a procura além do hype: [[texto, fração], ...] (para a tela).
 static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", nation: String = "") -> Array:
 	var c := city if city != "" else ev.city
@@ -159,6 +173,9 @@ static func crowd_factors(w: GameWorld, ev: FightEvent, city: String = "", natio
 	var lc := locals(w, ev, nation)
 	if int(lc["n"]) > 0:
 		out.append(["%s da casa no card" % Fmt.plural(int(lc["n"]), "lutador", "lutadores"), float(lc["bonus"])])
+	var overlap := competition(w, ev, c)
+	if overlap > 0.0:
+		out.append([I18n.t("Outro evento na cidade em data próxima"), -overlap])
 	var sat := saturation(w, ev, c)
 	if int(sat["n"]) > 0:
 		out.append(["%s aqui nos últimos seis meses" % Fmt.plural(int(sat["n"]), "noite", "noites"), -float(sat["k"])])

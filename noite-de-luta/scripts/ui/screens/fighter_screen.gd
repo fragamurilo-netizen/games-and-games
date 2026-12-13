@@ -682,6 +682,12 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	g.add_child(UIKit.stat_tile(str(int(r["l"])), "Derrotas", UIColors.RED))
 	g.add_child(UIKit.stat_tile(str(int(r["d"])), "Empates"))
 	sum.add_child(g)
+	var activity := FightJourney.recent(f, w.week + 1)
+	if activity.count > 0:
+		var duration := I18n.t("%s min") % str(activity.minutes).replace(".", ",")
+		sum.add_child(UIKit.kv(I18n.t("Últimas 26 semanas"), Fmt.plural(activity.count, "luta", "lutas") + " · " + duration))
+	if f.last_fight_week > -900 and w.week - f.last_fight_week >= 35 and not f.retired:
+		sum.add_child(UIKit.colored(I18n.t("%d semanas sem lutar. Pode levar um round para recuperar o ritmo.") % (w.week - f.last_fight_week), UIColors.ORANGE, "Small", true))
 	if not RealWorld.is_real_fighter(f):
 		sum.add_child(UIKit.kv(I18n.t("Vitórias no 1º round"), str(AthleteKit.first_round_wins(w, f))))
 		sum.add_child(UIKit.kv("Cartel amador", "%d-%d" % [int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))]))
@@ -1058,6 +1064,18 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 	var sug := Camp.suggest_place(f, o, String(cp.get("focus", "plano")))
 	if Camp.place_of(cp) != sug and sug != "casa":
 		card.add_child(UIKit.colored("Para este foco e este adversário, o técnico indica: %s." % Camp.place_name(sug), UIColors.ACCENT, "Small", true))
+	if ev != null:
+		var route := FightJourney.forecast(w, f, b)
+		var details := FightJourney.summary(route)
+		if details != "" or route.can_adapt:
+			card.add_child(UIKit.label(I18n.t("Viagem para %s") % ev.city, "Caps"))
+			if details != "":
+				card.add_child(UIKit.label(details, "Small", true))
+			if route.can_adapt and left > 0:
+				card.add_child(UIKit.segment([["0", I18n.t("Na semana")], ["1", I18n.t("7 dias antes")]], "1" if route.early else "0", func(k: String):
+					cp["early"] = k == "1"
+					refresh()))
+				card.add_child(UIKit.label(I18n.t("Chegar antes reduz o desgaste. A hospedagem custa %s na última semana de camp.") % Fmt.money(FightJourney.price(w, f)), "Meta", true))
 	# Parceiro de sparring da casa (de graça).
 	var opts := Camp.partner_options(w, f, o)
 	if not opts.is_empty():
@@ -1094,6 +1112,9 @@ func _camp_card(w: GameWorld, f: Fighter) -> Control:
 		lines.insert(0, "corte de peso %d%% mais leve" % int(round(clampf((proj if left > 0 else pts) / 100.0, 0.0, 1.0) * 80.0)))
 	card.add_child(UIKit.label("O que rende na noite", "Caps"))
 	card.add_child(UIKit.label(", ".join(lines) + "." if not lines.is_empty() else "Quase nada: o camp está curto demais.", "", true))
+	var remaining := Camp.remaining_cost(w, f)
+	if remaining > 0.0:
+		card.add_child(UIKit.kv(I18n.t("Previsão até a luta"), Fmt.money(remaining), UIColors.ORANGE if remaining > team.balance else UIColors.TEXT))
 	if float(cp.get("cost", 0.0)) > 0.0:
 		card.add_child(UIKit.kv("Gasto até aqui", Fmt.money(float(cp["cost"]))))
 	var lg: Array = cp.get("log", [])

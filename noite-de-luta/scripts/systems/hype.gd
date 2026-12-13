@@ -113,6 +113,12 @@ static func pair(w: GameWorld, fa: Fighter, fb: Fighter, title: bool = false, in
 	for f: Fighter in [fa, fb]:
 		if int(f.record.get("l", 0)) == 0 and int(f.record.get("w", 0)) >= 7:
 			rs.append(["%s está invict%s (%s)" % [f.short_name(), "a" if f.is_female() else "o", f.record_text()], 3.0])
+	# A volta de um nome conhecido vira notícia. Só há expectativa de
+	# retorno se ele já competiu, sem tratar o estreante como inativo.
+	for veteran: Fighter in [star, fb if star == fa else fa]:
+		if veteran.last_fight_week > -900 and w.week - veteran.last_fight_week >= 46 and veteran.popularity >= 55.0:
+			rs.append([I18n.t("A volta de %s depois de quase um ano ou mais") % veteran.short_name(), 3.5])
+			break
 	# Jeito de lutar e de falar.
 	if _finisher(fa) and _finisher(fb):
 		rs.append(["Dois que não deixam para os juízes", 3.0])

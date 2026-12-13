@@ -2033,10 +2033,17 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 ## `layer`: 0 tudo, 1 tudo menos o braço near, 2 só o braço e a perna near (abraço por trás),
 ## 3 só o braço near, 4 só a perna near, 5 tudo menos o braço e a perna near, 6 só o braço far,
 ## 7 só a perna far. As finalizações montam a cena em camadas com isso.
+## O material do palco reutiliza as articulações já projetadas no desenho.
+var guard_axis := Vector4.ZERO
+
+
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0) -> void:
 	_damage_alpha = AppSettings.damage_scale()
 	_hair_floor = ground_y
 	var j := joints(origin_x, ground_y, U)
+	var elbow: Vector2 = j.na_el
+	var wrist: Vector2 = j.na_wr
+	guard_axis = Vector4(elbow.x, elbow.y, wrist.x, wrist.y)
 	var Uh: float = j["U"]
 	_prep()
 	_ink_ready()

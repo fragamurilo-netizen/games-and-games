@@ -157,6 +157,10 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 	var ea := 1.0 / (1.0 + pow(10.0, (fb.rating - fa.rating) / 400.0))
 	var sa := 0.5 if win < 0 else (1.0 if win == fa.id else 0.0)
 	var k := 36.0 * (1.15 if method in ["KO", "TKO", "FIN"] else 1.0) * (1.2 if b.title else 1.0)
+	# Dois cartões contra um movem menos o rating do que um resultado
+	# unânime entre os mesmos adversários. O cinturão segue o resultado oficial.
+	if method == "DEC" and String(b.result.get("detail", "")).begins_with("decisão dividida"):
+		k *= 0.78
 	fa.rating += k * (sa - ea)
 	fb.rating += k * ((1.0 - sa) - (1.0 - ea))
 	for f: Fighter in [fa, fb]:
