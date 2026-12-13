@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_panel()
 	_presentation()
 	_styles_and_transitions()
+	_grip_and_patterns()
 	print("Sonda contextual: ", failures, " falhas")
 	quit(int(failures > 0))
 
@@ -316,3 +317,46 @@ func _styles_and_transitions() -> void:
 	for action: String in ["finta", "golpe", "queda", "clinch", "passa", "raspa", "repoe", "levanta", "fin"]:
 		check(actions.has(action), "fluxo completo: " + action)
 	print("Ações observadas: ", actions)
+
+
+func _grip_and_patterns() -> void:
+	var e := engine(2341)
+	e.begin_round()
+	e._enter_clinch(0)
+	e.cage = true
+	e._tick_clinch(3.0)
+	check(e._grip_load[1] > e._grip_load[0] and e._grip_load[0] > 0.0, "apoio na grade alivia a pegada")
+	e._beat("clinch", 0)
+	var shown: Array = e.beats.back()["grip_load"]
+	e.pos = "solto"
+	e.dist = 0
+	e._recover_effort(1, 1.0)
+	check(e._grip_load[1] < shown[1], "recuperação sem alterar o lance gravado")
+	e._patterns[1]["troca"] = 2.0
+	var before := float(e._grip_load[0])
+	e.between_rounds()
+	check(e._grip_load[0] < before and e._patterns[1]["troca"] > 0.0 and e._patterns[1]["troca"] < 2.0,
+		"intervalo recupera a pegada e preserva parte da leitura")
+	check(e.anticipated_sequence(0) == "troca" and e.anticipated_sequence(1).is_empty(),
+		"leitura do córner pertence ao lado que repetiu a combinação")
+	var repertoire := {}
+	fa.base2 = ""
+	fa.gift = ""
+	for base: String in Styles.bases():
+		fa.base = base
+		var combos: Array = Styles.profile(fa)["combos"]
+		check(not combos.is_empty(), base + " sem repertório")
+		for c: Dictionary in combos:
+			check(c.parts.size() == c.s.size() and c.range_mask > 0, base + " sem distância ou etapas")
+			for step: Array in c.parts:
+				check(FightEngine.STRIKES.has(step[0]), base + " golpe desconhecido " + step[0])
+				repertoire[step[0]] = true
+			if c.elbows:
+				e.prof[0] = {"combos":[c]}
+				e.dist = int(c.get("d", [0])[0])
+				e.rules = {"elbows":false}
+				for trial in 20:
+					check(e._school_combo(0, 5).is_empty(), base + " cotovelo proibido")
+	for k: String in ["jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente",
+			"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "cotovelada_volta"]:
+		check(repertoire.has(k), "técnica ausente das sequências " + k)

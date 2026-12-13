@@ -30,6 +30,23 @@ func _mechanics() -> void:
 			if is_equal_approx(float(key[0]), float(FightStage2D.CONTACT[k][1])):
 				found = key[1] == FightStage2D.STRIKE[k]
 		_check(found, "O contato não bate com a pose " + k)
+	# Conferir a curva compilada contra a avaliação original nos dois lados.
+	for base_id: String in Styles.bases():
+		_check(FightStage2D.RECOVERY.has(base_id), "Escola sem saída de golpe " + base_id)
+	var stage := FightStage2D.new()
+	var rig := Rig2D.new()
+	for family: String in ["boxe", "dutch", "thai", "karate", "wrestler"]:
+		rig.guard = family
+		for dir: float in [-1.0, 1.0]:
+			for target: String in ["head", "body"]:
+				var keys := stage._strike_keys("direto", rig, target, dir)
+				var expected := {"torso": 3.0, "x": 0.25}
+				var actual := expected.duplicate()
+				stage._keyed(expected, rig, dir, stage._moves_for("direto", rig, target), 0.32)
+				stage._keyed(actual, rig, dir, keys, 0.32, true)
+				_check(expected == actual, "Curva de golpe incorreta para " + family + " " + target)
+	_check(stage._motion_cache.size() == 20, "Curvas diferentes dividiram a mesma chave")
+	stage.free()
 	var bout := FightEngine.new()
 	bout.f = [Fighter.new(), Fighter.new()]
 	bout.s = [{"legs":0.0, "shock":0.0}, {"legs":0.0, "shock":0.0}]

@@ -131,6 +131,9 @@ func _board_shots(b: Bout) -> void:
 		buttons[i].button_pressed = true
 		buttons[i].pressed.emit()
 		await _shot(String(FightScreen.TABS[i][0]))
+		if screen._tab == "numeros":
+			screen.scroll().scroll_vertical = int(screen.scroll().get_v_scroll_bar().max_value)
+			await _shot("reservas")
 		print("HUD ", screen._tab, " ", screen._body.size, " palco ", stage.size, " rolagem ", screen.scroll().size)
 	if "--girar" in OS.get_cmdline_user_args():
 		var viewport := get_window()

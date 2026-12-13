@@ -3,6 +3,21 @@ extends RefCounted
 ## Genoma visual versionado, independente de nacionalidade e do RNG da simulação.
 ## Eixos locais variam em torno de proporções correlacionadas. Overrides an_* são absolutos.
 const VERSION := 1
+
+## Os mesmos modelos alimentam o editor e as variações dos atletas do mundo.
+## Os eixos são proporções visuais. A massa e a envergadura vêm da ficha.
+const BUILDS := {
+	"Cintura fina": {"waist": -0.94, "abdomen": -0.79, "hips": 0.46, "upper": 0.16, "ribs": -0.22, "torso": 0.34, "lats": 0.36, "quads": 0.43, "calves": 0.4, "neck": 0.32, "cuts": 0.54},
+	"Base larga": {"shoulders": -0.36, "hips": 0.97, "lower": 0.76, "hamstrings": 0.87, "quads": 0.61, "waist": 0.26, "torso": -0.36, "upper": -0.28, "slope": 0.33, "calves": 0.65},
+	"Peito alto": {"ribs": 0.76, "pecs": 0.98, "shoulders": 0.49, "delts": 0.43, "lats": 0.23, "torso": 0.09, "upper": 0.27, "slope": -0.84, "neck": 0.38, "lower": -0.29},
+	"Tronco longo": {"torso": 0.98, "shoulders": 0.14, "arms": 0.74, "legs": -0.58, "hips": -0.53, "abdomen": -0.19, "lats": 0.41, "calf_height": 0.75, "neck": -0.27, "waist": -0.3},
+	"Pernas longas": {"torso": -0.98, "shoulders": 0.13, "neck": -0.33, "calf_height": 0.74, "calves": -0.31, "legs": -0.92, "lower": 0.19, "quads": 0.58, "arms": -0.56, "hips": -0.25},
+	"Encorpado": {"neck": -0.69, "neck_width": 0.87, "waist": 0.72, "abdomen": 0.76, "pecs": 0.46, "ribs": 0.87, "shoulders": 0.41, "hips": 0.42, "lower": 0.28, "upper": 0.49, "forearms": 0.77, "cuts": -0.9, "veins": -0.8},
+	"Dorsais": {"shoulders": 0.85, "lats": 1, "pecs": -0.49, "ribs": 0.54, "upper": 0.05, "neck_width": 0.41, "abdomen": -0.24, "slope": 0.47, "lower": 0.14, "forearms": 0.58, "waist": -0.33},
+	"Fibroso": {"upper": -0.26, "lower": -0.18, "torso": 0.2, "neck": 0.37, "veins": 0.95, "cuts": 0.95, "biceps": 0.46, "triceps": 0.67, "hamstrings": 0.31, "ribs": -0.51, "hips": -0.67, "waist": -0.6, "calf_height": -0.75},
+	"Explosivo": {"shoulders": 0.69, "upper": 0.44, "triceps": 0.68, "delts": 0.81, "hips": 0.51, "lower": 0.46, "torso": -0.45, "neck_width": 0.58, "calves": 0.69, "hamstrings": 0.92, "quads": 0.97, "abdomen": -0.2, "cuts": 0.65},
+}
+const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"]
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
 # Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
 const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs",
@@ -27,6 +42,14 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 	for axis: String in DETAILS:
 		var value := (float(hash([seed_value, axis]) % 2001) / 1000.0 - 1.0) * 0.48
 		g[axis] = clampf(float(look.get("an_" + axis, value)), -1.0, 1.0)
+	if look.has("body_kg"):
+		# A mistura mantém variação individual, sem depender da ordem de criação do elenco.
+		var h := hash([seed_value, "porte"])
+		var model: Dictionary = BUILDS[BUILD_NAMES[h % BUILD_NAMES.size()]]
+		var amount := lerpf(0.32, 0.72, float((h >> 9) % 257) / 256.0)
+		for axis: String in model:
+			if not look.has("an_" + axis):
+				g[axis] = lerpf(float(g[axis]), float(model[axis]), amount)
 	return g
 
 

@@ -9,13 +9,6 @@ extends SceneTree
 ## confere cada marca e diz quantas passam.
 ## godot --headless --path . --script res://tools/style_dna_probe.gd -- [--n=60] [--seed=7] [--only=boxe,muay_thai] [--div=M77]
 
-const PUNCH := ["jab_encontro", "direto_cruzado", "gancho_pa", "jab_plexo", "direto_recuo", "gancho_costela", "uppercut_corpo", "cruzado_pivo",
-	"jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto",
-	"jab", "direto", "gancho", "uppercut", "overhand", "backfist", "superman", "gancho_tras", "palmada"]
-const KNEE := ["joelhada_longa", "joelhada_curta", "joelhada_curva", "joelhada_frente",
-	"joelhada", "joelhada_voadora", "joelhada_coxa"]
-const ELBOW := ["cotovelada_passo", "cotovelada_horizontal", "cotovelada_diagonal", "cotovelada_curta",
-	"cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente"]
 const SPIN := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 const THROW := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "pegada_cinto", "levantamento", "corpo", "trip"]
 
@@ -134,14 +127,17 @@ func _measure(w: GameWorld, id: String, div: String, n: int) -> Dictionary:
 					var k := String(b.get("k", ""))
 					c["att"] += 1
 					kinds[k] = int(kinds.get(k, 0)) + 1
-					if k in PUNCH:
-						c["punch"] += 1
-					elif k in KNEE:
-						c["knee"] += 1
-					elif k in ELBOW:
+					# O catálogo é a fonte das famílias. Uma técnica nova não vira chute por omissão.
+					if k in FightEngine.ELBOWS:
 						c["elbow"] += 1
-					else:
+					elif k.begins_with("joelhada"):
+						c["knee"] += 1
+					elif k.begins_with("chute"):
 						c["kick"] += 1
+					elif FightEngine.STRIKES[k]["skill"] == "maos":
+						c["punch"] += 1
+					else:
+						push_error("Golpe sem família: " + k)
 					if k in SPIN:
 						c["spin"] += 1
 					var z := String(b.get("z", "head"))

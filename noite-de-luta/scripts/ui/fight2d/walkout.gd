@@ -443,8 +443,9 @@ func paint_back(ci: CanvasItem) -> void:
 		var off := fposmod(-_cam * _Uw * par, period)
 		var bob := 0.0 if AppSettings.reduce_motion else -absf(sin(st._rt * (3.4 + par) + par * 5.0)) * _Uw * 0.06
 		for k in 2:
-			ci.draw_set_transform(Vector2(off - period * float(k), bob), 0.0, Vector2.ONE)
-			_rows[row_index].draw(ci, 0.0 if AppSettings.reduce_motion else st._rt, 0.68, not AppSettings.reduce_motion)
+			var dx := off - period * float(k)
+			ci.draw_set_transform(Vector2(dx, bob), 0.0, Vector2.ONE)
+			_rows[row_index].draw(ci, 0.0 if AppSettings.reduce_motion else st._rt, 0.68, not AppSettings.reduce_motion, -dx, w - dx)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Flashes de celular na torcida.
 	for ph: Array in _phones:

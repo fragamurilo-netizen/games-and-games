@@ -29,7 +29,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
 		elif arg.begins_with("--page="):
-			page = clampi(int(arg.substr(7)), 0, 3)
+			page = clampi(int(arg.substr(7)), 0, 6)
 		elif arg == "--fem":
 			fem = true
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
@@ -48,6 +48,7 @@ func _run() -> void:
 		{"delt_l":"waves", "forearm_l":"koi", "thigh_l":"lotus", "neck_l":"rose", "flank_r":"palm", "chest":"eagle"},
 		{"delt_l":"peony", "delt_r":"meander", "forearm_r":"compass", "calf_r":"snake", "thigh_l":"moth", "sternum":"sun", "neck_l":"leaves"}]
 	var labels := ["Longilíneo","Tronco em V","Robusto", "Leve","Atlético","Compacto", "Definido","Forte","Peso-pesado", "Pernas fortes","Braços fortes","Tronco largo"]
+	labels.append_array(VisualIdentity.BUILD_NAMES)
 	var col := root.get_visible_rect().size.x / 3.0
 	var h := root.get_visible_rect().size.y
 	for i in 3:

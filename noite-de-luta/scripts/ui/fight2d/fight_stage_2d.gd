@@ -39,7 +39,7 @@ const FX_LIFE := {"hit": 0.5, "block": 0.25, "blood": 0.9, "dust": 0.5, "sweat":
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
-const KICKS := ["chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
+const KICKS := ["chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto", "chute_pergunta", "chute_interno", "joelhada_coxa", "chute_gancho"]
 const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
@@ -47,6 +47,16 @@ const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chut
 const SPIN_KICKS := ["chute_giratorio", "chute_rodado", "chute_meia_lua", "chute_voador"]
 ## Golpes: pose estendida. Chaves com L/R são o braço/perna da frente/de trás (La_s, Rl_h...).
 const STRIKE := {
+	"jab_recuo": {"La_s": 102.0, "La_e": 6.0, "Ra_e": 142.0, "head": 5.0, "tw": -12.0, "torso": -3.0, "x": 0.09},
+	"direto_passo": {"Ra_s": 99.0, "Ra_e": 9.0, "La_e": 147.0, "tw": 54.0, "torso": 16.0, "head": -6.0, "x": 0.74, "Rl_pivot": 36.0},
+	"gancho_longo": {"La_s": 91.0, "La_e": 32.0, "Ra_e": 139.0, "torso": 12.0, "tw": -47.0, "x": 0.39, "Ll_pivot": 32.0},
+	"cruzado_corpo": {"Ra_s": 59.0, "Ra_e": 59.0, "La_e": 136.0, "torso": 26.0, "head": -8.0, "tw": 52.0, "x": 0.43, "crouch": 0.31, "Rl_pivot": 33.0},
+	"overhand_frente": {"La_s": 112.0, "La_e": 25.0, "Ra_e": 135.0, "tw": -42.0, "head": 11.0, "torso": 23.0, "crouch": 0.22, "x": 0.56, "Ll_pivot": 31.0},
+	"chute_lateral_passo": {"Ll_h": 94.0, "Ll_k": 5.0, "Rl_h": -4.0, "Rl_k": 13.0, "Rl_pivot": 67.0, "La_s": 52.0, "La_e": 116.0, "Ra_e": 135.0, "tw": -48.0, "torso": -32.0, "head": 12.0, "x": 0.7},
+	"chute_redondo_frente": {"Ll_h": 94.0, "Ll_k": 14.0, "Rl_h": -6.0, "Rl_k": 13.0, "Rl_pivot": 52.0, "La_s": -31.0, "La_e": 24.0, "Ra_e": 124.0, "tw": -53.0, "torso": -16.0, "x": 0.36},
+	"chute_baixo_recuo": {"Rl_h": 54.0, "Rl_k": 14.0, "Ra_s": -34.0, "Ra_e": 26.0, "La_e": 126.0, "tw": 47.0, "torso": -18.0, "x": 0.1, "Ll_pivot": 40.0},
+	"joelhada_diagonal": {"Ll_h": 109.0, "Ll_k": 136.0, "La_s": 43.0, "La_e": 75.0, "Ra_s": 81.0, "Ra_e": 36.0, "tw": -44.0, "torso": -13.0, "x": 0.36, "Rl_pivot": 28.0},
+	"cotovelada_volta": {"Ra_s": 107.0, "Ra_e": 151.0, "La_e": 136.0, "head": 7.0, "tw": 50.0, "torso": 20.0, "x": 0.48, "Rl_pivot": 27.0},
 	"jab_encontro": {"La_s": 101.0, "La_e": 7.0, "Ra_e": 138.0, "tw": -7.0, "torso": 5.0, "x": 0.23},
 	"direto_cruzado": {"Ra_s": 106.0, "Ra_e": 16.0, "La_s": 38.0, "La_e": 143.0, "tw": 57.0, "torso": 19.0, "head": -8.0, "x": 0.66, "Rl_pivot": 44.0},
 	"gancho_pa": {"La_s": 58.0, "La_e": 63.0, "Ra_e": 139.0, "tw": -47.0, "torso": 13.0, "crouch": 0.31, "x": 0.44, "Ll_pivot": 25.0},
@@ -132,6 +142,75 @@ const CHAMBER := {
 ## Regras que valem para todos: a mão que não bate volta para o queixo, o golpe sai do chão (pé que
 ## gira, quadril que vira, ombro que acompanha) e volta pelo mesmo caminho, sem cair a guarda.
 const MOVES := {
+	"jab_recuo": [[0.0, {}],
+		[0.15, {"La_s": 58.0, "La_e": 101.0, "torso": -7.0, "x": -0.12}],
+		[0.32, STRIKE["jab_recuo"]],
+		[0.47, {"La_s": 87.0, "La_e": 41.0, "torso": -10.0, "x": -0.14}],
+		[0.7, {"La_s": 53.0, "La_e": 121.0, "torso": -6.0, "x": -0.36, "crouch": 0.16}],
+		[1.0, {}]],
+	"direto_passo": [[0.0, {}],
+		[0.18, {"tw": -22.0, "Ra_e": 124.0, "x": -0.15, "crouch": 0.18}],
+		[0.34, {"Ra_s": 84.0, "Ra_e": 67.0, "La_s": 52.0, "La_e": 124.0, "tw": 22.0, "x": 0.39}],
+		[0.46, STRIKE["direto_passo"]],
+		[0.6, {"Ra_s": 83.0, "Ra_e": 57.0, "tw": 60.0, "torso": 18.0, "x": 0.59}],
+		[0.8, {"Ra_s": 44.0, "Ra_e": 121.0, "tw": 16.0, "x": 0.34}],
+		[1.0, {}]],
+	"gancho_longo": [[0.0, {}],
+		[0.19, {"La_s": 46.0, "La_e": 70.0, "Ra_e": 139.0, "tw": 23.0, "crouch": 0.19, "x": -0.04}],
+		[0.33, {"La_s": 84.0, "La_e": 39.0, "tw": 2.0, "x": 0.17}],
+		[0.42, STRIKE["gancho_longo"]],
+		[0.57, {"La_s": 96.0, "La_e": 70.0, "tw": -63.0, "x": 0.32, "head": 9.0}],
+		[0.78, {"La_s": 61.0, "La_e": 128.0, "tw": -23.0, "crouch": 0.2}],
+		[1.0, {}]],
+	"cruzado_corpo": [[0.0, {}],
+		[0.19, {"tw": -27.0, "crouch": 0.28, "Ra_s": 24.0, "Ra_e": 89.0}],
+		[0.29, {"tw": 9.0, "crouch": 0.38, "torso": 22.0, "Ra_e": 59.0}],
+		[0.43, STRIKE["cruzado_corpo"]],
+		[0.56, {"Ra_s": 72.0, "Ra_e": 83.0, "tw": 60.0, "crouch": 0.23, "torso": 23.0, "x": 0.31}],
+		[0.79, {"Ra_s": 47.0, "Ra_e": 127.0, "tw": 7.0, "x": 0.12}],
+		[1.0, {}]],
+	"overhand_frente": [[0.0, {}],
+		[0.18, {"La_s": 32.0, "La_e": 70.0, "tw": 29.0, "crouch": 0.32, "head": 8.0}],
+		[0.32, {"La_s": 118.0, "La_e": 54.0, "tw": 1.0, "torso": 14.0, "x": 0.29}],
+		[0.45, STRIKE["overhand_frente"]],
+		[0.59, {"La_s": 75.0, "La_e": 33.0, "tw": -56.0, "torso": 28.0, "x": 0.45}],
+		[0.79, {"La_s": 44.0, "La_e": 106.0, "crouch": 0.28, "tw": -21.0, "x": 0.19}],
+		[1.0, {}]],
+	"chute_lateral_passo": [[0.0, {}],
+		[0.16, {"Rl_h": 11.0, "x": 0.28, "crouch": 0.16, "tw": -18.0}],
+		[0.33, {"Ll_h": 97.0, "Ll_k": 112.0, "Rl_h": 4.0, "Rl_k": 23.0, "Rl_pivot": 47.0, "La_s": 44.0, "x": 0.46, "torso": -19.0}],
+		[0.49, STRIKE["chute_lateral_passo"]],
+		[0.63, {"Ll_h": 99.0, "Ll_k": 81.0, "Rl_h": -6.0, "Rl_k": 17.0, "La_s": 45.0, "La_e": 99.0, "tw": -38.0, "torso": -24.0, "x": 0.53}],
+		[0.82, {"Ll_h": 47.0, "Ll_k": 69.0, "tw": -13.0, "x": 0.31}],
+		[1.0, {}]],
+	"chute_redondo_frente": [[0.0, {}],
+		[0.17, {"Ll_h": 35.0, "Ll_k": 74.0, "x": 0.06, "tw": 23.0}],
+		[0.31, {"Ll_h": 88.0, "Ll_k": 88.0, "Rl_h": 2.0, "Rl_k": 23.0, "Rl_pivot": 26.0, "La_s": 11.0, "torso": -9.0}],
+		[0.43, STRIKE["chute_redondo_frente"]],
+		[0.58, {"Ll_h": 77.0, "Ll_k": 29.0, "Rl_h": -6.0, "Rl_k": 16.0, "La_s": -21.0, "La_e": 24.0, "tw": -69.0, "torso": -15.0, "x": 0.28}],
+		[0.77, {"Ll_h": 51.0, "Ll_k": 75.0, "tw": -24.0, "La_s": 23.0, "x": 0.13}],
+		[1.0, {}]],
+	"chute_baixo_recuo": [[0.0, {}],
+		[0.14, {"Rl_h": -24.0, "Rl_k": 34.0, "tw": -27.0, "x": -0.1}],
+		[0.27, {"Rl_h": 49.0, "Rl_k": 57.0, "Ll_pivot": 21.0, "torso": -7.0}],
+		[0.38, STRIKE["chute_baixo_recuo"]],
+		[0.53, {"Rl_h": 43.0, "Rl_k": 42.0, "Ra_s": -8.0, "tw": 48.0, "torso": -16.0, "x": -0.12}],
+		[0.74, {"Rl_h": -4.0, "Rl_k": 35.0, "tw": 8.0, "x": -0.32}],
+		[1.0, {}]],
+	"joelhada_diagonal": [[0.0, {}],
+		[0.17, {"Ll_h": 11.0, "Ll_k": 43.0, "La_s": 94.0, "La_e": 33.0, "tw": 18.0}],
+		[0.29, {"Ll_h": 59.0, "Ll_k": 124.0, "La_s": 76.0, "La_e": 49.0, "torso": -8.0}],
+		[0.41, STRIKE["joelhada_diagonal"]],
+		[0.57, {"Ll_h": 81.0, "Ll_k": 114.0, "La_s": 55.0, "La_e": 65.0, "tw": -50.0, "x": 0.27}],
+		[0.77, {"Ll_h": 28.0, "Ll_k": 58.0, "tw": -15.0, "x": 0.13}],
+		[1.0, {}]],
+	"cotovelada_volta": [[0.0, {}],
+		[0.13, {"Ra_s": 106.0, "Ra_e": 129.0, "tw": 33.0, "x": 0.12}],
+		[0.24, {"Ra_s": 121.0, "Ra_e": 145.0, "tw": -21.0, "crouch": 0.16}],
+		[0.39, STRIKE["cotovelada_volta"]],
+		[0.53, {"Ra_s": 88.0, "Ra_e": 142.0, "tw": 64.0, "torso": 25.0, "x": 0.38}],
+		[0.77, {"Ra_s": 69.0, "Ra_e": 131.0, "tw": 15.0, "x": 0.17}],
+		[1.0, {}]],
 	"jab_encontro": [[0.0, {}], [0.15, {"torso": -6.0, "La_e": 114.0, "x": -0.17}],
 		[0.33, STRIKE["jab_encontro"]], [0.48, {"La_s": 63.0, "La_e": 55.0, "torso": -4.0, "x": -0.04}],
 		[0.7, {"La_s": 46.0, "La_e": 130.0, "x": -0.24}], [1.0, {}]],
@@ -436,6 +515,16 @@ const MOVES := {
 ## Onde cada golpe encosta: [membro (L/R = da frente/de trás; a braço, l perna, k joelho, e cotovelo),
 ## instante do contato, lado da dobra]. No contato a luva (ou a canela) vai até o corpo do outro.
 const CONTACT := {
+	"jab_recuo": ["La", 0.32, -1.0],
+	"direto_passo": ["Ra", 0.46, -1.0],
+	"gancho_longo": ["La", 0.42, 1.0],
+	"cruzado_corpo": ["Ra", 0.43, 1.0],
+	"overhand_frente": ["La", 0.45, -1.0],
+	"chute_lateral_passo": ["Ll", 0.49, -1.0],
+	"chute_redondo_frente": ["Ll", 0.43, 1.0],
+	"chute_baixo_recuo": ["Rl", 0.38, 1.0],
+	"joelhada_diagonal": ["Lk", 0.41, 1.0],
+	"cotovelada_volta": ["Re", 0.39, -1.0],
 	"jab_encontro": ["La", 0.33, -1.0],
 	"direto_cruzado": ["Ra", 0.44, -1.0],
 	"gancho_pa": ["La", 0.42, 1.0],
@@ -595,10 +684,10 @@ const SPRING := {
 	"nl_h": [13.0, 40.0, 0.8], "nl_k": [14.0, 44.0, 0.75], "fl_h": [13.0, 40.0, 0.8], "fl_k": [14.0, 44.0, 0.75],
 }
 ## Socos que mudam de jeito pela escola (`_moves_for`) e as escolas de agarre.
-const PUNCHES := ["jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
+const PUNCHES := ["jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente", "jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
 const GRAPPLER_FAMS := ["wrestler", "greco", "sambo", "judo", "bjj", "sumo"]
 ## Golpes em que a perna sai da lona (o pé deixa de ficar plantado).
-const LEG_FREE := ["chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
+const LEG_FREE := ["chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_giratorio", "chute_rodado", "superman", "chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto",
 	"chute_pergunta", "chute_interno", "joelhada_coxa", "chute_meia_lua", "chute_voador", "chute_gancho"]
@@ -694,6 +783,10 @@ var _tie_owner := -1
 var _tie_edge := 0.0
 var _pin_edge := 0.0
 var _grip := ""
+var _forearms := [0.0, 0.0]
+var _motion_cache := {}
+var _schools := ["mma", "mma"]
+var _fence_panels := {}
 var _between := false
 var _ended := false
 var _winner := -1
@@ -874,6 +967,7 @@ var _plan_len := 4.0
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
 	_snd_rng.randomize()
+	_schools = [fa.base, fb.base]
 	rigs = [Rig2D.from_fighter(w, fa, 1.0), Rig2D.from_fighter(w, fb, -1.0)]
 	for i in 2:
 		var r: Rig2D = rigs[i]
@@ -1328,6 +1422,9 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 	_tie_edge = clampf(float(b.get("tie", 0.0)), -1.0, 1.0)
 	_pin_edge = clampf(float(b.get("pin", 0.0)), -1.0, 1.0)
 	_grip = String(b.get("grip", ""))
+	var load_pair: Array = b.get("grip_load", [])
+	for i in 2:
+		_forearms[i] = clampf(float(load_pair[i]), 0.0, 1.0) if load_pair.size() == 2 else 0.0
 	if _tie_owner >= 0:
 		_plum = _tie_owner if _grip == "nuca" else -1
 	match type:
@@ -1481,7 +1578,7 @@ func _start(b: Dictionary) -> void:
 				if _follow > 0:
 					# Os golpes depois do apagão: o lance dura o que eles precisam.
 					_act["dur"] = DUR["fim"] + 0.55 + 0.42 * float(_follow)
-			elif lk in ["direto_cruzado", "chute_lateral_alto", "cotovelada_passo", "gancho", "gancho_tras", "overhand", "cotovelada", "chute_alto", "chute_giratorio", "chute_rodado", "cotovelada_giratoria",
+			elif lk in ["overhand_frente", "direto_passo", "gancho_longo", "cotovelada_volta", "direto_cruzado", "chute_lateral_alto", "cotovelada_passo", "gancho", "gancho_tras", "overhand", "cotovelada", "chute_alto", "chute_giratorio", "chute_rodado", "cotovelada_giratoria",
 					"chute_pergunta", "chute_meia_lua", "chute_voador", "chute_gancho", "cotovelada_descendente"]:
 				_ko_kind = [1, 3, 1, 0][_act_n % 4]
 			elif lk in ["uppercut", "joelhada", "joelhada_voadora", "chute_corpo", "chute_machado", "chute_frontal_rosto", "chute_troca", "cotovelada_ascendente"]:
@@ -2510,8 +2607,10 @@ static func _punch_reach(k: String) -> float:
 	match k:
 		"uppercut", "uppercut_frente":
 			return 0.69
-		"gancho", "gancho_tras", "gancho_figado", "soco_curto":
+		"gancho", "gancho_tras", "gancho_figado", "soco_curto", "cruzado_corpo":
 			return 0.81
+		"gancho_longo":
+			return 0.94
 	return 1.0
 
 
@@ -3474,6 +3573,15 @@ func _base(s: Dictionary) -> Array:
 				p["x"] = float(p.get("x", 0.0)) + 0.1 * sin(_time * 0.9 + float(i) * PI)
 				p["head"] = float(p.get("head", 0.0)) + 4.0 * sin(_time * 0.7 + float(i))
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * pummel
+			# A pressão alterna de lado. O outro corpo cede com atraso e o cotovelo
+			# perde altura com a fadiga, antes de prender as mãos nos alvos do clinch.
+			var grip_fatigue := float(_forearms[i])
+			var pulls := _tie_owner == i
+			var pace := 4.8 if _grip == "nuca" else (2.65 if _grip == "grade" else 3.6)
+			var tug := (0.5 - 0.5 * cos(_time * pace - (0.0 if pulls else 0.56))) * (1.0 - grip_fatigue * 0.6)
+			if _tie_owner >= 0:
+				_add(p, {"tw": -6.0, "crouch": 0.055, "torso": -4.0, "na_e": 7.0}, tug * (1.0 if pulls else -0.68))
+			_add(p, {"na_s": -9.0, "fa_s": -13.0, "head": 5.0, "crouch": 0.08}, grip_fatigue)
 		if _plum >= 0:
 			gap = 2.85
 		# Cabeça baixa na altura do pescoço do outro (o preso no clinch tailandês, quem empurra na
@@ -3541,7 +3649,7 @@ static func _hash01(k: int, i: int) -> float:
 
 ## Distância entre as cinturas na hora do golpe `k`.
 static func _hit_gap(k: String, z: String = "head") -> float:
-	if k in ["gancho_pa", "cotovelada_passo", "joelhada_longa", "gancho_costela", "uppercut_corpo", "cotovelada_horizontal", "joelhada_curta", "uppercut", "uppercut_frente", "gancho_figado", "soco_curto"]:
+	if k in ["joelhada_diagonal", "cotovelada_volta", "cruzado_corpo", "gancho_pa", "cotovelada_passo", "joelhada_longa", "gancho_costela", "uppercut_corpo", "cotovelada_horizontal", "joelhada_curta", "uppercut", "uppercut_frente", "gancho_figado", "soco_curto"]:
 		return HIT_GAP["perto"]
 	if k in ["gancho", "gancho_tras", "cruzado_pivo"] and z == "head":
 		return HIT_GAP["maos"] - 0.43
@@ -3553,7 +3661,7 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["perto"]
 	if k == "cotovelada_giratoria":
 		return HIT_GAP["perto"] + 0.7
-	if k in ["chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
+	if k in ["chute_baixo_recuo", "chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
 		return HIT_GAP["baixo"]
 	if k in ["joelhada_voadora", "superman"]:
 		return HIT_GAP["maos"] + 0.35
@@ -3561,6 +3669,8 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["chute"]
 	# O direto e o cruzado de trás giram o ombro de trás para a frente: alcançam mais que o jab e,
 	# da distância do jab, chegavam com o braço dobrado e a cabeça em cima do outro.
+	if k == "direto_passo":
+		return HIT_GAP["maos"] + 0.72
 	if k == "direto":
 		return HIT_GAP["maos"] + 0.42
 	if k == "backfist":
@@ -3821,7 +3931,7 @@ func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int
 		_add(top, {"tw": 15.0, "y": 0.13, "torso": -9.0, "fa_e": -19.0, "fa_s": 15.0, "fl_h": -13.0}, bridge)
 	for role in 2:
 		var who := tp if role == 0 else 1 - tp
-		var tired := clampf(1.0 - float(stamina[who]), 0.0, 1.0)
+		var tired := clampf(1.0 - float(stamina[who]) + 0.49 * float(_forearms[who]), 0.0, 1.0)
 		var per := (1.55 + 0.45 * float(role) + 0.25 * _hash01(who, 41)) * (1.0 + 0.6 * tired)
 		var c := t / per + 0.37 * float(role)
 		var k := int(floor(c))
@@ -3829,6 +3939,11 @@ func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int
 		# Sobe depressa, segura, volta; um ciclo em cada quatro é de respiro.
 		var env := smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(0.62, 1.0, u)) * (1.0 - 0.45 * tired)
 		var pick := int(_hash01(k, 11 + role) * 5.0)
+		var school := (rigs[who] as Rig2D).family()
+		if role == 0 and school in ["wrestler", "greco", "sambo"]:
+			_add(top, {"torso": 5.0, "tw": -9.0, "y": -0.065, "nl_h": 8.0}, env)
+		elif role == 1 and school == "bjj":
+			_add(bot, {"tw": 13.0, "fl_h": -12.0, "na_e": -8.0, "y": 0.07}, env)
 		if pick == 4:
 			continue
 		if role == 0:
@@ -4974,6 +5089,18 @@ func _resolve(r: Rig2D, dir: float, over: Dictionary) -> Dictionary:
 	return o
 
 
+## Uma curva por escola, alvo e lado da guarda. As poses de repouso ainda
+## vêm do corpo atual em _keyed, mesmo quando os quadros são compartilhados.
+func _strike_keys(k: String, r: Rig2D, z: String, dir: float) -> Array:
+	var key := k + "|" + r.family() + "|" + z + ("|n" if (dir > 0.0) != r.southpaw else "|f")
+	if not _motion_cache.has(key):
+		var frames := []
+		for frame: Array in _moves_for(k, r, z):
+			frames.append([frame[0], _resolve(r, dir, frame[1])])
+		_motion_cache[key] = frames
+	return _motion_cache[key]
+
+
 ## Os quadros do golpe para este lutador: karateca e taekwondista dobram o joelho alto no chute e
 ## avançam mais no soco.
 func _moves_for(k: String, r: Rig2D, z: String = "") -> Array:
@@ -5123,7 +5250,7 @@ static func _tangent(a: float, b: float) -> float:
 	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
 
 
-func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float) -> void:
+func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float, prepared: bool = false) -> void:
 	var i := 0
 	while i < keys.size() - 2 and p >= float(keys[i + 1][0]):
 		i += 1
@@ -5131,10 +5258,10 @@ func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float) -> void
 	var u := clampf((p - float(keys[i][0])) / span, 0.0, 1.0)
 	var prev := maxi(0, i-1)
 	var next := mini(keys.size()-1, i+2)
-	var P := _resolve(r, dir, keys[prev][1])
-	var A := _resolve(r, dir, keys[i][1])
-	var B := _resolve(r, dir, keys[i+1][1])
-	var N := _resolve(r, dir, keys[next][1])
+	var P: Dictionary = keys[prev][1] if prepared else _resolve(r, dir, keys[prev][1])
+	var A: Dictionary = keys[i][1] if prepared else _resolve(r, dir, keys[i][1])
+	var B: Dictionary = keys[i+1][1] if prepared else _resolve(r, dir, keys[i+1][1])
+	var N: Dictionary = keys[next][1] if prepared else _resolve(r, dir, keys[next][1])
 	var names := A.keys()
 	for n: String in B:
 		if not A.has(n):
@@ -5217,8 +5344,10 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				# e o retorno à base leva mais tempo, especialmente no fim do round.
 				var carry := sin(PI * recovery)
 				var lag := (0.085 if missed else 0.012) + (0.095 if missed else 0.058) * float(_strain[a])
-				_keyed(pa, ra, float(dirs[a]), _moves_for(k, ra, String(b.get("z", "head"))), p - lag * carry)
+				_keyed(pa, ra, float(dirs[a]), _strike_keys(k, ra, String(b.get("z", "head")), float(dirs[a])), p - lag * carry, true)
 				_transfer_weight(pa, ra, k, p, at, float(dirs[a]), bool(b.get("hit", false)))
+				if recovery > 0.14:
+					_recover_stance(pa, a, k, recovery)
 				var wind := sin(PI * clampf(p / at, 0.0, 1.0))
 				# Só depois do contato a luva encontra resistência. Um bloqueio devolve
 				# o punho em direção à guarda antes do ombro recuperar a rotação.
@@ -5451,6 +5580,56 @@ func _transfer_weight(pose: Dictionary, rig: Rig2D, k: String, p: float, at: flo
 		_add(pose, {"crouch": 0.23, "x": 0.16, "spine": 7.0}, hip_catch * rig.inertia)
 
 
+## Uma pose de saída para cada base principal. O segundo estilo segue na guarda
+## de repouso. A rotação se inverte conforme o lado que acabou de golpear.
+## [instante de maior deslocamento, rotação, ajustes de pose]
+const RECOVERY := {
+	# Esquiva curta, recomposição da guarda, ou saída longa de perfil.
+	"mma": [0.54, 5.0, {"torso": 2.0, "crouch": 0.055, "head": -3.0}],
+	"boxe": [0.48, 12.0, {"head": -7.0, "crouch": 0.14, "torso": 5.0}],
+	"muay_thai": [0.60, 4.0, {"na_s": 8.0, "fa_s": 8.0, "crouch": 0.05, "head": 4.0}],
+	"kickboxing": [0.54, 9.0, {"x": -0.075, "fa_e": 7.0, "na_e": 7.0, "head": 4.0}],
+	"dutch_kb": [0.51, 14.0, {"torso": 7.0, "head": 4.0, "crouch": 0.08, "x": 0.055}],
+	"karate": [0.47, -9.0, {"x": -0.17, "torso": -6.0, "head": 4.0}],
+	"kyokushin": [0.62, 7.0, {"x": 0.07, "torso": 4.0, "crouch": 0.08, "na_e": 6.0, "fa_e": 6.0}],
+	"taekwondo": [0.49, -14.0, {"x": -0.13, "torso": -8.0, "head": 6.0}],
+	"sanda": [0.55, 9.0, {"x": -0.09, "torso": 4.0, "na_e": -8.0, "crouch": 0.095}],
+	"capoeira": [0.66, -18.0, {"x": -0.15, "crouch": 0.17, "torso": 8.0, "head": -6.0}],
+	"savate": [0.50, -10.0, {"x": -0.15, "torso": -7.0, "na_s": 5.0, "fa_s": 5.0}],
+	"lethwei": [0.60, 6.0, {"x": 0.05, "torso": 6.0, "na_s": 9.0, "fa_s": 9.0}],
+	"kudo": [0.57, 7.0, {"crouch": 0.10, "x": 0.05, "torso": 3.0, "head": 5.0}],
+	"kenpo": [0.45, -5.0, {"x": -0.11, "na_s": 4.0, "fa_s": 4.0, "head": 3.0}],
+	# Mudança de nível, encaixe de quadril ou antebraços preparados para a pegada.
+	"wrestling": [0.58, 4.0, {"torso": 9.0, "head": -6.0, "crouch": 0.16, "x": 0.055}],
+	"folkstyle": [0.63, 7.0, {"torso": 10.0, "crouch": 0.18, "na_e": -9.0, "fa_e": -9.0}],
+	"greco": [0.56, 12.0, {"x": 0.07, "torso": 4.0, "na_s": 7.0, "fa_s": 7.0}],
+	"judo": [0.59, -9.0, {"x": 0.06, "crouch": 0.08, "na_e": -11.0, "fa_e": -11.0}],
+	"sambo": [0.60, -11.0, {"torso": 6.0, "crouch": 0.13, "head": -5.0}],
+	"combat_sambo": [0.51, 9.0, {"x": 0.07, "torso": 5.0, "head": 3.0, "crouch": 0.10}],
+	"bjj": [0.64, 5.0, {"torso": 7.0, "crouch": 0.11, "na_e": -7.0, "fa_e": -7.0}],
+	"nogi": [0.55, 8.0, {"torso": 10.0, "head": -6.0, "crouch": 0.125}],
+	"luta_livre": [0.57, 6.0, {"torso": 8.0, "x": 0.08, "crouch": 0.135}],
+	"catch": [0.61, 10.0, {"torso": 7.0, "na_e": -10.0, "fa_e": -10.0, "head": -4.0}],
+	"kurash": [0.62, -12.0, {"torso": 2.0, "na_s": 9.0, "fa_s": 9.0, "crouch": 0.05}],
+	"laamb": [0.53, 11.0, {"torso": 8.0, "crouch": 0.11, "x": 0.07, "head": -7.0}],
+	"shootfighting": [0.50, 5.0, {"torso": 5.0, "crouch": 0.12, "x": -0.04}],
+	"shuai_jiao": [0.61, -14.0, {"x": 0.07, "na_e": -9.0, "fa_e": -9.0, "crouch": 0.07}],
+	"kushti": [0.66, 3.0, {"torso": 11.0, "head": -7.0, "crouch": 0.18}],
+	"bokh": [0.63, -8.0, {"torso": 5.0, "na_s": 7.0, "fa_s": 7.0, "crouch": 0.10}],
+	"sumo": [0.64, 2.0, {"x": 0.09, "torso": 9.0, "crouch": 0.17, "head": -5.0}],
+}
+
+
+func _recover_stance(pose: Dictionary, side: int, k: String, recovery: float) -> void:
+	var rig: Rig2D = rigs[side]
+	var motion: Array = RECOVERY.get(_schools[side], RECOVERY["mma"])
+	var peak := clampf(float(motion[0]) + 0.25 * (rig.inertia - 1.0) + float(_strain[side]) * 0.12, 0.4, 0.8)
+	var arc := smoothstep(0.14, peak, recovery) * (1.0 - smoothstep(peak, 1.0, recovery))
+	var sign_tw := 1.0 if String(CONTACT[k][0]).begins_with("L") else -1.0
+	pose["tw"] = float(pose.get("tw", 0.0)) + float(motion[1]) * sign_tw * arc
+	_add(pose, motion[2], arc)
+
+
 func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> void:
 	var z := String(b.get("z", "head"))
 	var k := String(b.get("k", ""))
@@ -5562,7 +5741,7 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 				tgt = ["belly", -0.3, 0.2]
 			elif k in ["uppercut", "uppercut_frente", "jab_ascendente"]:
 				tgt = ["chin", -0.18, -0.15]
-			elif k == "overhand":
+			elif k in ["overhand", "overhand_frente"]:
 				tgt = ["head", -0.3, 0.25]
 			else:
 				tgt = ["chin", -0.32, 0.14]
@@ -5581,7 +5760,7 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 					tgt = [dl + "l_kn", -0.04, 0.58]
 				"chute_obliquo":
 					tgt = [dl + "l_kn", -0.5, 0.15]
-				"chute_lateral":
+				"chute_lateral", "chute_lateral_passo":
 					tgt = ["belly", -0.25, 0.0]
 				"chute_machado":
 					# Calcanhar descendo no alto da cabeça (ou na clavícula).
@@ -5655,7 +5834,7 @@ func _planned(k: String, ra: Rig2D, dir: float, t: float, z: String = "") -> Dic
 	if MOVES.has(k) and String(st["pos"]) != "clinch":
 		var tmp := ra.stance()
 		tmp["x"] = 0.0
-		_keyed(tmp, ra, dir, _moves_for(k, ra, z), t)
+		_keyed(tmp, ra, dir, _strike_keys(k, ra, z, dir), t, true)
 		return {"x": float(tmp["x"]), "torso": float(tmp.get("torso", 0.0))}
 	var over: Dictionary = STRIKE.get(k, STRIKE["jab"])
 	return {"x": 0.0 if String(st["pos"]) == "clinch" else float(over.get("x", 0.0)), "torso": float(over.get("torso", 10.0))}
@@ -6054,7 +6233,7 @@ func _strike_tip(a: int, k: String) -> Vector2:
 			# O efeito segue a sola, o calcanhar ou o terço distal da canela.
 			if k in ["chute_chicote", "chute_frontal", "chute_frontal_tras", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
 				return ankle.lerp(toe, 0.62)
-			if k in ["chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
+			if k in ["chute_lateral_passo", "chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
 				return ankle
 			return (j[side + "l_kn"] as Vector2).lerp(ankle, 0.84)
 	return Vector2.INF
@@ -6301,6 +6480,7 @@ func _add_layer(c: Control) -> Control:
 ## Cópia da tela para a camada seguinte ler (o foco lê só o fundo; a cor lê tudo).
 func _add_copy() -> void:
 	var cp := BackBufferCopy.new()
+	# No renderizador de compatibilidade a cópia parcial pode devolver um quadro preto.
 	cp.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	cp.show_behind_parent = true
 	add_child(cp, false, Node.INTERNAL_MODE_FRONT)
@@ -6527,14 +6707,16 @@ func _fx_params(ox: float) -> void:
 	var h := size.y
 	if _lay_actors != null:
 		var m := _lay_actors.material as ShaderMaterial
-		var swt := 0.0
-		for r: Rig2D in rigs:
-			swt = maxf(swt, r.sheen)
+		var left: Rig2D = rigs[0]
+		var right: Rig2D = rigs[1]
+		m.set_shader_parameter("hips_x", Vector2(left.px, right.px))
+		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
+		m.set_shader_parameter("contrast", 0.78 + 0.13 * production)
 		m.set_shader_parameter("ground_y", _ground)
 		m.set_shader_parameter("unit", _U)
 		m.set_shader_parameter("stage_mid", ox)
 		m.set_shader_parameter("ring_light", 1.0 if AppSettings.cinema else 0.0)
-		m.set_shader_parameter("sweat", (0.22 + 0.5 * swt) if AppSettings.cinema else 0.0)
+		m.set_shader_parameter("sweat", 0.22 if AppSettings.cinema else 0.0)
 		m.set_shader_parameter("falloff", 0.35 if String(st["pos"]) == "chao" else 1.0)
 	if _lay_grade != null:
 		var g := _lay_grade.material as ShaderMaterial
@@ -7515,8 +7697,10 @@ func _draw_arena(w: float, h: float) -> void:
 		if not calm:
 			bob = _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - _hype * absf(sin(time * (4.3 + d))) * 0.21)
 		for k in 2:
-			_view(Vector2(off - period * k, bob))
-			_crowd_layers[l].draw(_ci, time, 0.0 if calm else _hype, not calm and production > 0)
+			var dx := off - period * k
+			_view(Vector2(dx, bob))
+			var x0 := -_vo.x / _vzd - dx
+			_crowd_layers[l].draw(_ci, time, 0.0 if calm else _hype, not calm and production > 0, x0, x0 + w / _vzd)
 	_view()
 	# Névoa do ginásio por cima da torcida e os fachos dos refletores. Junto da grade do fundo a luz
 	# que vaza do octógono acende a primeira fila (as silhuetas aparecem contra ela).
@@ -7744,6 +7928,29 @@ func _draw_cage_back(w: float, h: float) -> void:
 		_draw_post(_oct_v(k), k)
 
 
+## Cada ponta do arame guarda x, altura e o coeficiente de paralaxe,
+## em unidades de corpo, para o zoom e a rotação do aparelho não invalidarem a malha.
+static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
+	var wire := PackedVector3Array()
+	var length := a.distance_to(b)
+	var dirv := (b - a) / maxf(0.001, length)
+	var height := FENCE_H - SKIRT_H
+	var c := -height
+	while c < length:
+		var start := maxf(0.0, c)
+		var end := minf(length, c + height)
+		if end > start:
+			# Cada diagonal tem uma irmã espelhada na altura do painel.
+			for flipped in 2:
+				for x: float in [start, end]:
+					var p := a + dirv * x
+					var z := CAM_D / (CAM_D + p.y)
+					var y := SKIRT_H + x - c if flipped == 0 else FENCE_H - (x - c)
+					wire.append(Vector3(p.x * z, (EYE_H - y) * z, z))
+		c += 0.46
+	return wire
+
+
 ## Um painel da grade, de `a` até `b` (no plano da lona): rodapé acolchoado com as placas, a tela
 ## de losangos em perspectiva e o tubo acolchoado de cima.
 func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
@@ -7757,39 +7964,16 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	var b1 := _proj(b.x, SKIRT_H, b.y)
 	# A tela escurece um pouco o que está atrás (o arame é preto e denso).
 	_ci.draw_colored_polygon(PackedVector2Array([a1, b1, bt, at]), Color(0.01, 0.012, 0.018, 0.34))
-	# Losangos: linhas a 45° no plano do painel, cortadas no retângulo e projetadas.
-	var L := a.distance_to(b)
-	var v0 := SKIRT_H
-	var v1 := FENCE_H
-	var d := 0.46
-	var dirv := (b - a) / maxf(0.001, L)
+	# A malha e a perspectiva são fixas. Só a câmera e a escala mudam.
+	if not _fence_panels.has(a):
+		_fence_panels[a] = _bake_panel(a, b)
+	var wire: PackedVector3Array = _fence_panels[a]
 	var segs := PackedVector2Array()
-	var c := -(v1 - v0)
-	while c < L:
-		# Família u - (v - v0) = c e família u + (v - v0) = c + (v1 - v0).
-		for fam in 2:
-			var u_a: float
-			var v_a: float
-			var u_b: float
-			var v_b: float
-			if fam == 0:
-				u_a = maxf(0.0, c)
-				v_a = v0 + (u_a - c)
-				u_b = minf(L, c + (v1 - v0))
-				v_b = v0 + (u_b - c)
-			else:
-				var cc := c + (v1 - v0)
-				u_a = maxf(0.0, cc - (v1 - v0))
-				v_a = v0 + (cc - u_a)
-				u_b = minf(L, cc)
-				v_b = v0 + (cc - u_b)
-			if u_b <= u_a:
-				continue
-			var pa := a + dirv * u_a
-			var pb := a + dirv * u_b
-			segs.append(_proj(pa.x, v_a, pa.y))
-			segs.append(_proj(pb.x, v_b, pb.y))
-		c += d
+	segs.resize(wire.size())
+	var offset := Vector2(w * 0.5, _ground - EYE_H * _U)
+	for i in wire.size():
+		var v := wire[i]
+		segs[i] = offset + Vector2(v.x - _cam * v.z, v.y) * _U
 	if segs.size() >= 2:
 		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
 		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))

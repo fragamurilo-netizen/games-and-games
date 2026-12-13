@@ -12,6 +12,8 @@ var mesh := ArrayMesh.new()
 var phones: Array = []
 var applause: Array = []
 var count := 0
+var _left := 0.0
+var _right := 0.0
 
 
 func _patch(at: Vector2, unit: float, coords: Array, upper: Color, lower: Color) -> void:
@@ -99,6 +101,8 @@ func build(seed_v: int, span: float, level: float, unit: float, light: float, ac
 	rng.seed = seed_v
 	var n := clampi(roundi(span / (unit * 3.17)), 4, 40)
 	var pitch := span / n
+	_left = -span * 0.092 - 4.0 * unit
+	_right = span * 0.908 + 4.0 * unit
 	var offset := rng.randf_range(0.0, 0.72)
 	for i in n:
 		var x := pitch * (i + offset + rng.randf_range(-0.07, 0.07)) - span * 0.092
@@ -115,23 +119,34 @@ func build(seed_v: int, span: float, level: float, unit: float, light: float, ac
 	_indices.clear()
 
 
-func draw(ci: CanvasItem, time: float, hype: float, flashes: bool) -> void:
+func draw(ci: CanvasItem, time: float, hype: float, flashes: bool, x0: float, x1: float) -> void:
+	if _right < x0 or _left > x1:
+		return
 	ci.draw_mesh(mesh, null)
 	if flashes:
 		for p: Array in phones:
 			var k := fposmod(time + float(p[2]), 10.0)
-			if k < 0.058 + 0.062 * hype:
+			if k < 0.058 + 0.062 * hype and p[0].x + p[1] > x0 and p[0].x - p[1] < x1:
 				ci.draw_circle(p[0], float(p[1]) * 0.57, Color(0.7, 0.86, 1.0, 0.24))
 				ci.draw_circle(p[0], float(p[1]) * 0.21, Color.WHITE)
+	# Monta só as palmas em quadro em um lote por fileira, na mesma malha
+	# temporária usada para construir os torcedores.
+	var reach := smoothstep(0.1, 0.9, hype)
 	for fan: Array in applause:
 		var at: Vector2 = fan[0]
 		var u: float = fan[1]
+		if at.x + 2.0 * u < x0 or at.x - 2.0 * u > x1:
+			continue
 		var phase := time * 7.0 + float(fan[4])
-		var reach := smoothstep(0.1, 0.9, hype)
 		var gap := 0.16 + 0.39 * (1.0 + sin(phase)) + reach * 0.29
 		for side: float in [-1.0, 1.0]:
 			var palm := at + Vector2(side * gap, 1.43 - 2.96 * reach + 0.13 * cos(phase)) * u
 			var elbow := at + Vector2(side * 1.52, 2.29 - 2.42 * reach) * u
-			ci.draw_line(at + Vector2(side * 1.19, 1.32) * u, elbow, fan[3], u * 0.53)
-			ci.draw_line(elbow, palm, fan[2], u * 0.33)
-			ci.draw_circle(palm, u * 0.258, fan[2])
+			_strip(at + Vector2(side * 1.19, 1.32) * u, elbow, u * 0.53, fan[3])
+			_strip(elbow, palm, u * 0.33, fan[2])
+			_oval(palm, u * 0.26, u * 0.32, fan[2], fan[2].darkened(0.23))
+	if not _indices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _indices, _points, _colors)
+		_points.clear()
+		_colors.clear()
+		_indices.clear()

@@ -58,6 +58,8 @@ static func value(key: String, st: Dictionary) -> float:
 
 static func text(key: String, st: Dictionary) -> String:
 	match key:
+		"guard_reserve", "grip_reserve":
+			return "%d%%" % roundi(value(key, st))
 		"accuracy":
 			return "%d%%" % roundi(value(key, st)) if int(st.get("sig_att", 0)) > 0 else "—"
 		"sig":

@@ -4,7 +4,10 @@ extends SceneTree
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
 ## --frames=DIR salva a sequência a 60/--every FPS, sem montar a tira. Caso "impacto" cobre pé, clinch e chão.
+## --medir mede 180 quadros após 30 de aquecimento. Use --fixed-fps 30, sem vsync e sem gravar filme.
+## --contatos captura o quadro de contato de cada golpe, respeitando o tempo da animação.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
 ## Casos: corner, exame, cerimonia (--decision=0 --announce=cinturao), intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
@@ -147,6 +150,7 @@ func _cases() -> Dictionary:
 			_b("levanta", 0, S), {"wait": 0.8},
 		],
 		"cerimonia": [],
+		"golpes12": _each(["jab_recuo","direto_passo","gancho_longo","cruzado_corpo","overhand_frente","chute_lateral_passo","chute_redondo_frente","chute_baixo_recuo","joelhada_diagonal","cotovelada_volta"]),
 		"corner": [_b("fim_round", -1, S, {"n": 1}), {"wait": 20.0}],
 		"exame": [_b("fim_round", -1, S, {"n": 1}), _b("medico", 0, S), {"wait": 9.0}],
 		"intro": [_b("round", -1, S, {"n": 1}), _b("estudo", 0, S, {"t": 1.0}), _b("golpe", 0, S, {"k": "jab", "z": "head", "hit": true, "dmg": 0.4})],
@@ -365,6 +369,7 @@ func _initialize() -> void:
 	var from := 0
 	var at: Array = []
 	var peaks: Array = []
+	var contacts := "--contatos" in OS.get_cmdline_user_args()
 	var only := ""
 	var ptypes: Array = ["golpe"]
 	var hot := false
@@ -481,7 +486,12 @@ func _initialize() -> void:
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)
 	st.heated = hot
-	var movie := "--filme" in OS.get_cmdline_user_args()
+	var measure := "--medir" in OS.get_cmdline_user_args()
+	var movie := measure or "--filme" in OS.get_cmdline_user_args()
+	var tm := 0
+	var draws := 0.0
+	if measure:
+		max_n = 210
 	if movie:
 		bg.add_child(st)
 		frames = "filme"
@@ -507,6 +517,27 @@ func _initialize() -> void:
 			{"wait":0.67},
 			_b("golpe", 1, "solto", {"k":"joelhada_longa", "z":"body", "hit":true, "dmg":0.61}),
 		] + beats.slice(8)
+	if which == "arena" and "--estilos" in OS.get_cmdline_user_args():
+		beats = [
+			{"wait":0.82},
+			_b("golpe", 0, "solto", {"k":"jab_recuo", "z":"head", "hit":true, "dmg":0.32}),
+			_b("golpe", 1, "solto", {"k":"direto_passo", "z":"head", "hit":false, "def":"slip"}),
+			{"wait":0.58},
+			_b("golpe", 0, "solto", {"k":"gancho_longo", "z":"head", "hit":true, "dmg":0.51}),
+			_b("golpe", 0, "solto", {"k":"cruzado_corpo", "z":"body", "hit":true, "dmg":0.5}),
+			{"wait":0.6},
+			_b("golpe", 1, "solto", {"k":"chute_baixo_recuo", "z":"leg", "hit":true, "dmg":0.68}),
+			{"wait":0.79},
+			_b("golpe", 1, "solto", {"k":"chute_lateral_passo", "z":"body", "hit":false, "def":"block"}),
+			{"wait":0.62},
+			_b("golpe", 1, "solto", {"k":"chute_redondo_frente", "z":"body", "hit":true, "dmg":0.64}),
+			{"wait":0.41},
+			_b("golpe", 0, "solto", {"k":"cotovelada_volta", "z":"head", "hit":true, "dmg":0.52, "dist":2}),
+			{"wait":0.59},
+			_b("clinch", 1, "clinch", {"control":1, "grip":"nuca", "tie":0.69, "grip_load":[0.34, 0.15]}),
+			{"wait":0.83},
+			_b("golpe", 1, "clinch", {"control":1, "grip":"nuca", "tie":0.55, "k":"joelhada_diagonal", "z":"body", "hit":true, "dmg":0.61}),
+		] + beats.slice(13, 23) + _ko_case("costas", "overhand_frente")
 	if which == "arena" and "--marcas" in OS.get_cmdline_user_args():
 		beats.insert(3, _b("golpe", 0, "solto", {"k":"cotovelada_passo" if variations else "cotovelada", "z":"head", "hit":true, "quality":0.89,
 			"dmg":0.79, "contact_site":0, "source":[0, 0], "head":[0.0, 0.92], "cut":[0.0, 0.28],
@@ -556,10 +587,11 @@ func _initialize() -> void:
 			st.decision(dec)
 		if ann != "" and st._ended and not st._ann_on:
 			st.announce(ann == "cinturao", "E O NOVO CAMPEÃO!" if ann == "cinturao" else "")
+		var pending := contacts and not bool(st._act.get("hit", false))
 		var p0 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else -1.0
 		st._process(1.0 / 60.0)
 		var p1 := float(st._act.get("p", -1.0)) if String(st._act.get("type", "")) in ptypes else 2.0
-		var hit_peak := false
+		var hit_peak := pending and bool(st._act.get("hit", false))
 		for pk: float in peaks:
 			if p0 >= 0.0 and p0 < pk and p1 >= pk:
 				hit_peak = true
@@ -567,6 +599,13 @@ func _initialize() -> void:
 			if frame >= from and frame % 2 == 1:
 				await process_frame
 				saved += 1
+				if measure:
+					if saved == 30:
+						tm = Time.get_ticks_usec()
+					if saved > 30:
+						draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+					if saved == 210:
+						print("BENCH 180 quadros ms=", (Time.get_ticks_usec()-tm) / 180000.0, " chamadas=", draws / 180.0)
 		elif frames != "":
 			if frame >= from and frame % maxi(1, every) == 0:
 				await process_frame
@@ -576,7 +615,7 @@ func _initialize() -> void:
 					quit(1)
 					return
 				saved += 1
-		elif not peaks.is_empty():
+		elif contacts or not peaks.is_empty():
 			if hit_peak:
 				await process_frame
 				await process_frame

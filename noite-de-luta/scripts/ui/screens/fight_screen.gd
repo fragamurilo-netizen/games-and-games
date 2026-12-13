@@ -77,6 +77,7 @@ var _tabs_holder: MarginContainer
 var _scope := "luta"
 var _num_box: VBoxContainer
 var _num_panel: FightHud.StatPanel
+var _reserves: Array[FightHud.StatRow] = []
 var _score_box: VBoxContainer
 var _lean_bar: FightHud.DuelBar
 var _lean_lbl: Label
@@ -479,6 +480,7 @@ func _mount_view() -> void:
 func _feed_stage() -> void:
 	if _stage == null:
 		return
+	var before := _bi
 	_stage.time_scale = [1.0, 1.4, 2.4][clampi(_speed, 0, 2)]
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
@@ -487,6 +489,8 @@ func _feed_stage() -> void:
 		for i in 2:
 			_set_meter(i, 1, FightDamage.overall(_live_damage[i]))
 		_bi += 1
+	if before != _bi and _tab == "numeros" and _state == "round":
+		_show_reserves()
 	if _skip:
 		_skip = false
 		_stage.skip()
@@ -590,6 +594,8 @@ func _set_tab(k: String) -> void:
 	if _score_box != null:
 		_score_box.visible = k == "placar"
 	_refresh_live()
+	if k == "numeros":
+		_show_reserves()
 	var sc := scroll()
 	if k == "lances":
 		(func(): if is_instance_valid(sc): sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)).call_deferred()
@@ -641,7 +647,23 @@ func _build_numbers(c: Container) -> void:
 		_refresh_live()))
 	_num_panel = FightHud.StatPanel.new([], 96)
 	_num_box.add_child(_num_panel)
+	_num_box.add_child(UIKit.label(I18n.t("Reserva muscular agora"), "H3"))
+	_reserves = [FightHud.StatRow.new("guard_reserve", I18n.t("Guarda"), 72),
+		FightHud.StatRow.new("grip_reserve", I18n.t("Pegada"), 72)]
+	for row in _reserves:
+		_num_box.add_child(row)
+	_num_box.add_child(UIKit.label(I18n.t("Bloqueios cansam a guarda. O clinch e o chão cansam a pegada. A distância ajuda a recuperar as duas."), "Meta", true))
 	c.add_child(_num_box)
+
+
+## Valor instantâneo do último lance exibido, mesmo na aba de totais.
+func _show_reserves() -> void:
+	if _reserves.is_empty():
+		return
+	var beat: Dictionary = _e.beats[_bi - 1] if _bi > 0 else {}
+	for row in _reserves:
+		var loads: Array = beat.get("load" if row.key == "guard_reserve" else "grip_load", [0.0, 0.0])
+		row.set_stats({row.key: 100.0 * (1.0 - float(loads[0]))}, {row.key: 100.0 * (1.0 - float(loads[1]))})
 
 
 ## Aba "Placar": os rounds fechados pela conta da transmissão e quem leva o round de agora.
@@ -945,6 +967,20 @@ func _read_for(rs: Array, i: int) -> String:
 		return I18n.t("“Fecha o cotovelo e sai do golpe no corpo.”")
 	if float(_e.s[i]["st"]) < 0.55:
 		return I18n.t("“Respira. Golpes curtos e volta para a guarda.”")
+	var sequence := _e.anticipated_sequence(i)
+	if not sequence.is_empty():
+		return I18n.t("“Já leram %s. Muda a entrada na próxima troca.”") % I18n.t(sequence)
+	# A recuperação do intervalo já passou. O gongo ainda mostra o desgaste do round.
+	for j in range(_bi - 1, -1, -1):
+		var beat: Dictionary = _e.beats[j]
+		if int(beat["r"]) != _e.round_no:
+			break
+		if beat["type"] == "fim_round":
+			if float(beat.get("grip_load", [0.0, 0.0])[i]) > 0.56:
+				return I18n.t("“A pegada cansou. Respira de longe antes de voltar pro clinch.”")
+			if float(beat.get("load", [0.0, 0.0])[i]) > 0.52:
+				return I18n.t("“A guarda pesou. Mexe a cabeça e sai da linha.”")
+			break
 	var mine := FightHud.weight(rs[i])
 	var theirs := FightHud.weight(rs[1 - i])
 	if mine > theirs * 1.25:

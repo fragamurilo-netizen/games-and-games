@@ -14,6 +14,7 @@
 			"pairs": {"bjj": 3, "wrestling": 3, "muay_thai": 2, "boxe": 2, "kickboxing": 1.5, "judo": 0.5},
 			"fem": 1.1,
 			"combos": [
+				{"name": "o direto com mudança de nível", "s": ["jab", "direto_passo"], "w": 1.18, "d": [0, 1], "after": "shot"},
 				{"name": "o jab de entrada e o direto na linha de cintura", "s": ["jab_passo", "direto_corpo"], "w": 0.8, "d": [0, 1], "after": "shot"},
 				{"name": "o 1-2 e o chute baixo", "s": ["jab", "direto", "chute_baixo"], "w": 1.4, "d": [0, 1]},
 				{"name": "o jab e o chute na panturrilha", "s": ["jab", "chute_panturrilha"], "w": 1.0, "d": [0, 1]},
@@ -33,6 +34,7 @@
 			"pairs": {"wrestling": 3, "bjj": 2.5, "muay_thai": 1.5, "kickboxing": 1, "folkstyle": 1},
 			"fem": 1.1,
 			"combos": [
+				{"name": "a sequência em dois andares com saída de jab", "s": ["jab", "cruzado_corpo", "jab_recuo"], "w": 1.18, "d": [1]},
 				{"name": "a mudança de altura no terceiro golpe", "s": ["jab_ascendente", "direto", "gancho_figado"], "w": 0.8, "d": [1]},
 				{"name": "a série curta com saída lateral", "s": ["uppercut_frente", "gancho_tras", "cruzado_saida"], "w": 0.8, "d": [2]},
 				{"name": "o 1-2", "s": ["jab", "direto"], "w": 2.0, "d": [0, 1]},
@@ -58,6 +60,7 @@
 			"fem": 1.3,
 			"names": {"chute_corpo": "chute circular", "chute_frontal": "teep", "joelhada_voadora": "joelhada voadora", "cotovelada_descendente": "sok tong"},
 			"combos": [
+				{"name": "a joelhada e o cotovelo de volta", "s": ["joelhada_diagonal", "cotovelada_volta"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "o teep de trás seguido de direto", "s": ["chute_frontal_tras", "direto"], "w": 0.8, "d": [0, 1], "after": "clinch"},
 				{"name": "o joelho e o cotovelo em diagonal", "s": ["joelhada_frente", "cotovelada_diagonal"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o jab, o direto e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.6, "d": [0, 1]},
@@ -83,6 +86,7 @@
 			"pairs": {"bjj": 3, "wrestling": 3, "boxe": 1, "judo": 0.5},
 			"fem": 1.2,
 			"combos": [
+				{"name": "o circular e as mãos na volta", "s": ["chute_redondo_frente", "direto"], "w": 1.18, "d": [0, 1]},
 				{"name": "a sequência com chute alto de frente", "s": ["jab_passo", "direto", "chute_alto_frente"], "w": 0.8, "d": [0, 1]},
 				{"name": "o 1-2 e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.6, "d": [0, 1]},
 				{"name": "o chute de troca e o direto", "s": ["chute_troca", "direto"], "w": 1.0, "d": [0, 1]},
@@ -104,6 +108,7 @@
 			"fem": 1.0,
 			"names": {"chute_baixo": "chute baixo holandês"},
 			"combos": [
+				{"name": "a sequência holandesa com chute de saída", "s": ["direto", "gancho", "chute_baixo_recuo"], "w": 1.18, "d": [1]},
 				{"name": "a série holandesa em três alturas", "s": ["direto", "gancho_figado", "chute_baixo"], "w": 0.8, "d": [1]},
 				{"name": "o 1-2-3 e o chute baixo", "s": ["jab", "direto", "gancho", "chute_baixo"], "w": 2.2, "d": [1]},
 				{"name": "o cruzado e o chute baixo", "s": ["gancho", "chute_baixo"], "w": 1.6, "d": [1]},
@@ -125,6 +130,7 @@
 			"fem": 1.6,
 			"names": {"chute_frontal": "mae-geri", "direto": "gyaku-zuki", "chute_giratorio": "ushiro-geri", "chute_gancho": "ura mawashi geri"},
 			"combos": [
+				{"name": "a entrada longa e o jab de saída", "s": ["direto_passo", "jab_recuo"], "w": 1.18, "d": [0]},
 				{"name": "o chute de interceptação com gyaku-zuki", "s": ["chute_lateral_perna", "direto_corpo"], "w": 0.8, "d": [0, 1]},
 				{"name": "a entrada com o direto", "s": ["direto"], "w": 1.8, "d": [0]},
 				{"name": "o chute frontal e o direto", "s": ["chute_frontal", "direto"], "w": 1.2, "d": [0]},
@@ -148,6 +154,7 @@
 			"pairs": {"wrestling": 3, "bjj": 2.5, "boxe": 1.5, "judo": 0.5},
 			"fem": 1.0,
 			"combos": [
+				{"name": "a combinação no tronco e na coxa", "s": ["cruzado_corpo", "chute_curto"], "w": 1.18, "d": [1, 2]},
 				{"name": "o direto no tronco e o chute na coxa", "s": ["direto_corpo", "chute_baixo_frente"], "w": 0.8, "d": [1]},
 				{"name": "o gancho no fígado e o chute baixo", "s": ["gancho@body", "chute_baixo"], "w": 1.8, "d": [1, 2]},
 				{"name": "os dois diretos no peito e o chute baixo", "s": ["direto@body", "direto@body", "chute_baixo"], "w": 1.4, "d": [1, 2]},
@@ -169,6 +176,7 @@
 			"fem": 1.6,
 			"names": {"chute_giratorio": "chute giratório (dwi chagi)", "chute_rodado": "chute rodado"},
 			"combos": [
+				{"name": "a troca de altura com a perna da frente", "s": ["chute_redondo_frente", "chute_alto_frente"], "w": 1.18, "d": [0]},
 				{"name": "o chute lateral e o crescente", "s": ["chute_lateral_perna", "chute_crescente"], "w": 0.8, "d": [0]},
 				{"name": "o chute duplo, corpo e cabeça", "s": ["chute_corpo", "chute_alto"], "w": 1.8, "d": [0]},
 				{"name": "o chute pergunta", "s": ["chute_pergunta"], "w": 1.0, "d": [0]},
@@ -192,6 +200,7 @@
 			"fem": 1.3,
 			"names": {"chute_corpo": "chute de lado"},
 			"combos": [
+				{"name": "a passada lateral com entrada no corpo", "s": ["chute_lateral_passo", "direto"], "w": 1.18, "d": [0], "after": "clinch"},
 				{"name": "a entrada depois do chute da frente", "s": ["chute_baixo_frente", "direto"], "w": 0.8, "d": [1], "after": "shot"},
 				{"name": "o chute lateral e o direto", "s": ["chute_lateral", "direto"], "w": 1.6, "d": [0]},
 				{"name": "o 1-2 e o chute lateral", "s": ["jab", "direto", "chute_lateral"], "w": 1.2, "d": [0, 1]},
@@ -212,6 +221,7 @@
 			"fem": 0.8,
 			"names": {"chute_rodado": "meia-lua de compasso", "chute_frontal": "martelo", "chute_gancho": "gancho"},
 			"combos": [
+				{"name": "o circular e a meia-lua de compasso", "s": ["chute_redondo_frente", "chute_meia_lua"], "w": 1.18, "d": [0]},
 				{"name": "a bênção e a meia-lua de frente", "s": ["chute_frontal_tras", "chute_crescente"], "w": 0.8, "d": [0]},
 				{"name": "a bênção e a meia-lua de compasso", "s": ["chute_frontal", "chute_meia_lua"], "w": 1.4, "d": [0]},
 				{"name": "o martelo e a armada", "s": ["chute_alto", "chute_rodado"], "w": 1.2, "d": [0]},
@@ -233,6 +243,7 @@
 			"fem": 1.0,
 			"names": {"chute_frontal": "chute com o bico"},
 			"combos": [
+				{"name": "o jab e o lateral de passada", "s": ["jab", "chute_lateral_passo"], "w": 1.18, "d": [0]},
 				{"name": "o jab seguido de chassé baixo", "s": ["jab_passo", "chute_lateral_perna"], "w": 0.8, "d": [0]},
 				{"name": "o jab e o chassé", "s": ["jab", "chute_lateral"], "w": 1.6, "d": [0, 1]},
 				{"name": "o direto e o chute baixo", "s": ["direto", "chute_baixo"], "w": 1.2, "d": [0, 1]},
@@ -252,6 +263,7 @@
 			"pairs": {"boxe": 3, "bjj": 2, "kickboxing": 2, "combat_sambo": 1, "muay_thai": 1},
 			"fem": 0.8,
 			"combos": [
+				{"name": "a mão da frente por cima e a mudança de nível", "s": ["overhand_frente", "direto_corpo"], "w": 1.18, "d": [1], "after": "shot"},
 				{"name": "o avanço com troca de nível", "s": ["jab_passo", "direto"], "w": 0.8, "d": [0, 1], "after": "shot"},
 				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.4, "d": [0, 1], "after": "shot"},
 				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.6, "d": [1], "after": "shot"},
@@ -271,6 +283,7 @@
 			"pairs": {"boxe": 3, "bjj": 2.5, "kickboxing": 1.5, "muay_thai": 1},
 			"fem": 0.5,
 			"combos": [
+				{"name": "a aproximação por trás do direto", "s": ["jab_plexo", "direto_passo"], "w": 1.18, "d": [0, 1], "after": "shot"},
 				{"name": "o avanço para prender na grade", "s": ["jab_passo", "direto_corpo"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.4, "d": [0, 1], "after": "shot"},
 				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.4, "d": [1], "after": "shot"}
@@ -289,6 +302,7 @@
 			"pairs": {"boxe": 3, "kickboxing": 2, "bjj": 1.5, "wrestling": 1},
 			"fem": 0.0,
 			"combos": [
+				{"name": "a joelhada curta com busca da cintura", "s": ["soco_curto", "joelhada_diagonal"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "a série curta antes do abraço", "s": ["uppercut_frente", "soco_curto"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o overhand e o clinch", "s": ["overhand", "gancho"], "w": 1.6, "d": [1, 2], "after": "clinch"},
 				{"name": "o uppercut e o underhook", "s": ["uppercut"], "w": 1.0, "d": [1, 2], "after": "clinch"}
@@ -308,6 +322,7 @@
 			"fem": 1.5,
 			"names": {},
 			"combos": [
+				{"name": "a entrada na pegada depois do gancho", "s": ["direto", "gancho_longo"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a entrada na pegada de judô", "s": ["soco_curto", "joelhada_frente"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o overhand e a pegada", "s": ["jab", "overhand"], "w": 1.4, "d": [1], "after": "clinch"}
 			]
@@ -325,6 +340,7 @@
 			"pairs": {"boxe": 3, "kickboxing": 2, "wrestling": 1.5, "judo": 1},
 			"fem": 0.9,
 			"combos": [
+				{"name": "o avanço com troca de altura", "s": ["chute_baixo_frente", "direto_passo"], "w": 1.18, "d": [0], "after": "shot"},
 				{"name": "a mudança de nível depois do direto", "s": ["chute_baixo_frente", "direto"], "w": 0.8, "d": [1], "after": "shot"},
 				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.2, "d": [1], "after": "shot"}
 			]
@@ -342,6 +358,7 @@
 			"pairs": {"wrestling": 2, "boxe": 2.5, "kickboxing": 2, "bjj": 1},
 			"fem": 0.5,
 			"combos": [
+				{"name": "o overhand na aproximação", "s": ["overhand_frente", "gancho_tras"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a entrada com golpe largo", "s": ["jab_passo", "gancho_tras"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "o cruzado e a queda", "s": ["direto", "gancho"], "w": 1.4, "d": [1], "after": "shot"},
 				{"name": "o chute baixo e o overhand", "s": ["chute_baixo", "overhand"], "w": 0.8, "d": [0, 1]}
@@ -360,6 +377,7 @@
 			"pairs": {"muay_thai": 4, "boxe": 2, "wrestling": 2, "kickboxing": 1.5, "judo": 1},
 			"fem": 1.4,
 			"combos": [
+				{"name": "a entrada encoberta pelo jab", "s": ["jab_passo", "cruzado_corpo"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a aproximação para agarrar", "s": ["jab_passo", "direto_corpo"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"},
 				{"name": "o 1-2 e a puxada", "s": ["jab", "direto"], "w": 0.6, "d": [1], "after": "guard"}
@@ -378,6 +396,7 @@
 			"pairs": {"boxe": 3, "muay_thai": 2.5, "kickboxing": 2, "wrestling": 2},
 			"fem": 1.2,
 			"combos": [
+				{"name": "a mudança de nível na volta do direto", "s": ["direto_passo", "jab_plexo"], "w": 1.18, "d": [0, 1], "after": "shot"},
 				{"name": "o jab de baixo e a entrada nas pernas", "s": ["jab_ascendente", "direto"], "w": 0.8, "d": [1], "after": "shot"},
 				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"}
 			]
@@ -395,6 +414,7 @@
 			"pairs": {"muay_thai": 4, "boxe": 2, "wrestling": 1},
 			"fem": 0.8,
 			"combos": [
+				{"name": "a aproximação em arco", "s": ["gancho_longo", "direto_corpo"], "w": 1.18, "d": [1], "after": "shot"},
 				{"name": "o ataque em dois níveis e a queda", "s": ["direto_corpo", "gancho"], "w": 0.8, "d": [1], "after": "shot"},
 				{"name": "o jab e a entrada na perna", "s": ["jab"], "w": 1.0, "d": [0, 1], "after": "shot"}
 			]
@@ -413,6 +433,7 @@
 			"fem": 0.6,
 			"names": {},
 			"combos": [
+				{"name": "o cruzado curto antes da amarração", "s": ["cruzado_corpo", "uppercut_frente"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "a troca curta para agarrar", "s": ["soco_curto", "uppercut_frente"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o overhand e a queda", "s": ["jab", "overhand"], "w": 1.2, "d": [1], "after": "shot"}
 			]
@@ -430,6 +451,7 @@
 			"pairs": {"boxe": 3, "wrestling": 2, "kickboxing": 1.5, "combat_sambo": 1},
 			"fem": 0.4,
 			"combos": [
+				{"name": "a aproximação para a disputa de braços", "s": ["jab_ascendente", "direto_passo"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a entrada de cintura", "s": ["jab_passo", "direto"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "o overhand e a pegada no cinto", "s": ["overhand"], "w": 1.4, "d": [1], "after": "clinch"}
 			]
@@ -447,6 +469,7 @@
 			"pairs": {"boxe": 3, "wrestling": 2, "kickboxing": 1.5, "bjj": 1},
 			"fem": 0.0,
 			"combos": [
+				{"name": "a pancada de frente e o abraço no corpo", "s": ["overhand_frente", "soco_curto"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "o cruzado antes da pegada", "s": ["direto", "cruzado_saida"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "as bombas e a pegada", "s": ["overhand", "gancho"], "w": 1.6, "d": [1, 2], "after": "clinch"}
 			]
@@ -465,6 +488,7 @@
 			"fem": 0.5,
 			"names": {"cotovelada_giratoria": "cotovelada giratória birmanesa"},
 			"combos": [
+				{"name": "a troca curta de cotoveladas", "s": ["cotovelada_horizontal", "cotovelada_volta"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "a série curta birmanesa", "s": ["cotovelada_curta", "joelhada_curva"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o direto e a cotovelada", "s": ["direto", "cotovelada"], "w": 1.4, "d": [1, 2]},
 				{"name": "o 1-2 e o chute no corpo", "s": ["jab", "direto", "chute_corpo"], "w": 1.0, "d": [0, 1]},
@@ -484,6 +508,7 @@
 			"pairs": {"bjj": 2, "wrestling": 2, "boxe": 1, "sambo": 1},
 			"fem": 0.9,
 			"combos": [
+				{"name": "o circular e a joelhada na entrada", "s": ["chute_redondo_frente", "joelhada_longa"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a troca de altura do kudo", "s": ["direto_corpo", "chute_alto_frente"], "w": 0.8, "d": [1]},
 				{"name": "o uppercut, o cruzado e o chute no corpo", "s": ["uppercut", "gancho", "chute_corpo"], "w": 1.2, "d": [1]},
 				{"name": "a joelhada e o cruzado", "s": ["joelhada", "gancho"], "w": 0.8, "d": [2]}
@@ -502,6 +527,7 @@
 			"pairs": {"wrestling": 3, "bjj": 3, "boxe": 1, "kickboxing": 1},
 			"fem": 1.3,
 			"combos": [
+				{"name": "a troca rápida entre corpo e cabeça", "s": ["jab_plexo", "overhand_frente", "jab_recuo"], "w": 1.18, "d": [1]},
 				{"name": "a rajada com saída lateral", "s": ["jab_ascendente", "direto", "cruzado_saida"], "w": 0.8, "d": [1]},
 				{"name": "o backfist e o direto", "s": ["backfist", "direto"], "w": 1.6, "d": [0, 1]},
 				{"name": "o jab e o backfist", "s": ["jab", "backfist"], "w": 1.0, "d": [0, 1]},
@@ -521,6 +547,7 @@
 			"pairs": {"wrestling": 2, "boxe": 2, "muay_thai": 1.5, "kickboxing": 1.5},
 			"fem": 0.6,
 			"combos": [
+				{"name": "o direto com chute na saída", "s": ["direto_passo", "chute_baixo_recuo"], "w": 1.18, "d": [0, 1]},
 				{"name": "a aproximação com a perna da frente", "s": ["chute_baixo_frente", "direto"], "w": 0.8, "d": [1], "after": "clinch"},
 				{"name": "o jab e o chute baixo", "s": ["jab", "chute_baixo"], "w": 1.4, "d": [0, 1]},
 				{"name": "a joelhada e o cruzado", "s": ["joelhada", "gancho"], "w": 0.8, "d": [2]}
@@ -539,6 +566,7 @@
 			"pairs": {"sanda": 4, "boxe": 2, "bjj": 1.5, "kickboxing": 1.5},
 			"fem": 0.7,
 			"combos": [
+				{"name": "a aproximação por cima da guarda", "s": ["jab", "overhand_frente"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a aproximação para projetar", "s": ["uppercut_frente", "soco_curto"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o jab e a pegada", "s": ["jab", "jab"], "w": 1.2, "d": [0, 1], "after": "clinch"}
 			]
@@ -556,6 +584,7 @@
 			"pairs": {"boxe": 3, "wrestling": 2, "bjj": 1.5, "kickboxing": 1.5},
 			"fem": 0.3,
 			"combos": [
+				{"name": "a sequência curta até a pegada", "s": ["soco_curto", "cruzado_corpo"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "a entrada no quadril", "s": ["jab_passo", "direto"], "w": 0.8, "d": [1], "after": "shot"},
 				{"name": "o overhand e a queda", "s": ["overhand"], "w": 1.2, "d": [1], "after": "shot"}
 			]
@@ -573,6 +602,7 @@
 			"pairs": {"boxe": 3, "judo": 2, "sambo": 2, "wrestling": 1.5},
 			"fem": 0.3,
 			"combos": [
+				{"name": "o gancho de encontro até o abraço", "s": ["gancho_longo", "direto"], "w": 1.18, "d": [1], "after": "clinch"},
 				{"name": "a aproximação para agarrar a cintura", "s": ["soco_curto", "gancho"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o cruzado e a pegada", "s": ["gancho", "overhand"], "w": 1.2, "d": [1], "after": "clinch"}
 			]
@@ -591,6 +621,7 @@
 			"fem": 0.15,
 			"names": {"jab": "tsuppari", "palmada": "tsuppari"},
 			"combos": [
+				{"name": "a entrada de palma e o cruzado curto", "s": ["palmada", "cruzado_corpo"], "w": 1.18, "d": [2], "after": "clinch"},
 				{"name": "a pressão com a palma e o soco curto", "s": ["palmada", "soco_curto"], "w": 0.8, "d": [2], "after": "clinch"},
 				{"name": "o tsuppari", "s": ["palmada", "palmada", "palmada"], "w": 1.6, "d": [1, 2], "after": "clinch"}
 			]

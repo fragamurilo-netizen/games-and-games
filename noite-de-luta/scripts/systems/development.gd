@@ -281,7 +281,8 @@ static func month(w: GameWorld) -> void:
 			# chega abaixo da média de um atleta do top 5.
 			var age0 := clampi(int(round(w.rng.randfn(21.8, 2.3))), 18, 29)
 			var experience := clampf(float(age0 - 20) * 2.0, 0.0, 14.0)
-			var lv0 := w.rng.randf_range(37.0, 57.0) + experience
+			# Uma pequena parte da safra já vem de um circuito amador forte.
+			var lv0 := w.rng.randf_range(37.0, 60.0) + experience
 			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
 			w.fighters[f.id] = f
 			if nat != "":

@@ -114,6 +114,15 @@ const FRAMES := {
 	"Braços fortes": {"shoulders":0.59, "upper":0.64, "biceps":0.8, "triceps":0.86, "forearms":0.76, "delts":0.56, "lower":-0.11, "veins":0.6, "pecs":0.2},
 	"Tronco largo": {"shoulders":0.74, "ribs":0.85, "pecs":0.72, "lats":0.66, "waist":0.31, "neck_width":0.41, "upper":0.23, "torso":0.46, "slope":-0.47},
 	"Peso-pesado": {"shoulders":0.78, "ribs":0.69, "torso":0.55, "hips":0.65, "upper":0.72, "lower":0.78, "waist":0.97, "abdomen":0.9, "forearms":0.49, "neck_width":0.89, "cuts":-1.0, "veins":-1.0, "calves":0.43},
+	"Cintura fina": VisualIdentity.BUILDS["Cintura fina"],
+	"Base larga": VisualIdentity.BUILDS["Base larga"],
+	"Peito alto": VisualIdentity.BUILDS["Peito alto"],
+	"Tronco longo": VisualIdentity.BUILDS["Tronco longo"],
+	"Pernas longas": VisualIdentity.BUILDS["Pernas longas"],
+	"Encorpado": VisualIdentity.BUILDS["Encorpado"],
+	"Dorsais": VisualIdentity.BUILDS["Dorsais"],
+	"Fibroso": VisualIdentity.BUILDS["Fibroso"],
+	"Explosivo": VisualIdentity.BUILDS["Explosivo"],
 }
 var _hair_cat := "sug"
 var _beard_cat := ""
