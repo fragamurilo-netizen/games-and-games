@@ -1,5 +1,14 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 101 de 13/12/2026 — Noite de Luta 1.93.0 (versionCode 126) — Retratos do Mundo real
+
+- Os 241 atletas do elenco e as 72 pessoas adicionais da história têm interpretações desenhadas em `data/world/retratos_reais.json`. O jogo aplica os traços pelo nome na ficha e nos retratos estáticos, inclusive em carreiras antigas. As lendas têm ajustes de cabelo e grisalho. O modo fictício e a animação da luta seguem como antes.
+- `RealPhotos.portrait_look` monta uma cópia só para o retrato. O editor conserva os traços não editados, registra as escolhas em `look0.portrait_keys` e remove essa lista ao restaurar o original. Um visual importado pelo editor tem prioridade. A semente da carreira e o formato dos saves continuam os mesmos. A versão do cache de retratos passa a 44.
+- Na carreira livre, escolher Mundo real e Baixar fotos inicia uma fila opcional no aparelho. Em Opções → Mundo real dá para acompanhar, parar ou pedir as que faltam. Em Foto na ficha dá para escolher uma imagem da galeria, arrastar, ampliar, salvar ou voltar ao desenho. A escolha na galeria prevalece sobre pedidos já em andamento e o retrato aberto se atualiza quando a imagem fica pronta.
+- `data/world/fotos_ufc.json` contém só caminhos relativos. As fichas e os cabeçalhos HTTP dos 296 endereços (241 do elenco e 55 históricos) foram conferidos em 13/12/2026. A disponibilidade depende dos sites. Sem endereço direto o jogo tenta a ficha e a Wikipédia com filtro de licença livre, confere o nome e mantém o desenho se não obtiver foto. Nenhuma imagem de terceiros acompanha o APK. As imagens guardadas em `user://fotos_reais` valem entre carreiras e ficam fora da exportação da carreira.
+- Ao criar um mundo, Holly Holm passa a ter uma só ficha no elenco e na história. O vínculo usa nome, país e ano de nascimento. Saves anteriores preservam os IDs existentes.
+- Verificados no Godot 4.7.2 os 313 perfis, os endereços exclusivos, a preferência da galeria, a troca de textura, as edições, o recorte, as carreiras de Mundo real por oito semanas, 52 semanas de simulação e 1.200 lutas. Capturas no Linux e início da fila nos dois papéis com resposta local simulada. Falta validar a galeria nativa e a rede no aparelho Android.
+
 ## Rodada 100 de 13/12/2026 — Noite de Luta 1.92.0 (versionCode 125) — A temporada e a disputa por espaço
 
 - O camp, a pesagem e os dois modos de carreira usam a mesma previsão de viagem em `FightJourney`. O último treino define a origem. Há fusos padrão por cidade ou país, sem horário de verão, e altitude para as sedes cadastradas. A semana extra de hospedagem reduz os efeitos e só é cobrada na última semana do camp. A reserva aparece na agenda e no custo previsto. Uma mudança de sede pode dispensar a viagem. Falta de caixa cancela o benefício e substitutos de última hora não podem reservar.

@@ -27,6 +27,7 @@ var _ufc := true
 var _mode := "livre"
 ## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
 var _real := false
+var _download_photos := false
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -61,6 +62,11 @@ func refresh() -> void:
 		refresh()))
 	if _real:
 		c.add_child(UIKit.label(I18n.t("%d lutadores de verdade no topo das categorias, com academias e organizações reais.") % RealWorld.count(), "Small", true))
+		c.add_child(UIKit.segment([["local", I18n.t("Retratos locais")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
+			_download_photos = k == "web"
+			refresh()))
+		if _download_photos:
+			c.add_child(UIKit.label(I18n.t("Busca no UFC e na Wikipédia ao começar. Usa internet e mantém as fotos da galeria."), "Small", true))
 	c.add_child(UIKit.label("Dono de uma academia: contrata, treina, aceita lutas e leva alguém até o cinturão." if not pres else "Presidente da liga de elite: marca as noites, monta os cards, decide quem disputa o cinturão e cuida das contas.", "Small", true))
 	var ufc := pres and _ufc and Promotions.licensed()
 	if pres and Promotions.licensed():
@@ -419,6 +425,11 @@ func _arena_follow() -> void:
 			_arena = IdentityGen.default_arena(_city)
 
 
+func _start_photos() -> void:
+	if _real and _download_photos and not RealPhotoFetcher.running():
+		RealPhotoFetcher.start(get_tree())
+
+
 func _start() -> void:
 	if _role == "presidente" and _ufc and Promotions.licensed():
 		UIManager.toast("Criando o mundo do MMA…")
@@ -431,6 +442,7 @@ func _start() -> void:
 		var wu := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[_funds], sv, "Las Vegas", "UFC APEX", true)
 		Tutorial.start(wu, _tutorial)
 		GameManager.start_career(wu)
+		_start_photos()
 		await UIManager.screens_ready()
 		UIManager.goto("hub")
 		return
@@ -459,5 +471,6 @@ func _start() -> void:
 	t.logo_icon = _icon
 	Tutorial.start(w, _tutorial)
 	GameManager.start_career(w)
+	_start_photos()
 	await UIManager.screens_ready()
 	UIManager.goto("hub")

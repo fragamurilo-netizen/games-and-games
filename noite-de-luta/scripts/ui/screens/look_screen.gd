@@ -247,7 +247,7 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	if _tab == "maquiagem" and not fem or _tab == "barba" and fem:
 		_tab = "cabelo"
-	_feat = FaceGen.features(_f.face_seed, _f.eth, w.age_of(_f), _f.look)
+	_feat = FaceGen.features(_f.face_seed, _f.eth, w.age_of(_f), RealPhotos.portrait_look(_f, w))
 	var tabs := [["cabelo", "Cabelo"], ["rosto", "Rosto"]]
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
@@ -380,6 +380,11 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
 		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
+	if RealPhotos.eligible(_f, world()):
+		var selected: Array = _f.look0.get("portrait_keys", [])
+		if key not in selected:
+			selected.append(key)
+			_f.look0["portrait_keys"] = selected
 	_preview_walk = key in ["sh_walk", "kit_color"]
 	if key in ["sh_d", "sh_c", "sh_t"] and Wardrobe.fight_kit(world(), _f).title:
 		_f.look["sh_title"] = 2
@@ -421,6 +426,7 @@ func _restore() -> void:
 	_remember()
 	_f.look = _f.look0.duplicate(true)
 	_f.look.erase("o")
+	_f.look.erase("portrait_keys")
 	if _f.look.has("measurements"):
 		var measures: Array = _f.look["measurements"]
 		_f.height_cm = int(measures[0])
@@ -486,7 +492,10 @@ func _update_preview() -> void:
 	var preview := _f.look.duplicate()
 	if _tab == "corpo":
 		preview["outfit"] = 0
-	_portrait.set_face_async(_f.face_seed, _f.eth, w.age_of(_f), preview)
+	var portrait := RealPhotos.portrait_look(_f, w).duplicate()
+	if _tab == "corpo":
+		portrait["outfit"] = 0
+	_portrait.set_face_async(_f.face_seed, _f.eth, w.age_of(_f), portrait)
 	_body.live = false
 	_body.set_fighter(w, _f)
 	_body.look = preview
@@ -583,7 +592,7 @@ func _tab_face(c: VBoxContainer) -> void:
 			_slider(c, I18n.t("Orelha de lutador"), "cauliflower", float(_feat.get("cauli", 0)), 0.0, 1.0, ["natural", "leve", "marcada", "couve-flor"])
 			_axis(c, "Tamanho das orelhas", "ears")
 		_:
-			if RealPhotos.has_photo(_f):
+			if RealPhotos.has_photo(_f, world()):
 				_stepper(card, "Na ficha", "drawn_portrait", ["Foto salva", "Retrato desenhado"], int(_f.look.get("drawn_portrait", 0)))
 			_stepper(card, "Formato", "fs", FaceGen.FACE_SHAPES, int(_feat.face_shape))
 			_stepper(card, "Queixo", "cn", FaceGen.CHIN_TYPES, int(_feat.chin_type))

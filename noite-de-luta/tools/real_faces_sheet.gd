@@ -1,6 +1,6 @@
 extends SceneTree
 ## Rostos do Mundo real (1.78) lado a lado, como o retrato grande do jogo, para conferir se cada
-## lutador de verdade ficou parecido (traços em `rosto` de data/world/mundo_real.json).
+## lutador de verdade ficou parecido (perfis de data/world/retratos_reais.json).
 ## xvfb-run -a -s "-screen 0 2600x2600x24" godot --path . --resolution 2000x1800 --script res://tools/real_faces_sheet.gd -- --out=/tmp/rostos.png [--nomes=Makhachev,Gane] [--cols=6] [--cell=300]
 
 var _out := "/tmp/rostos_reais.png"
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	var items: Array = []
 	for nm: String in names:
 		for f: Fighter in w.fighters.values():
-			if RealWorld.is_real_fighter(f) and f.last == nm:
+			if RealPhotos.eligible(f, w) and (f.last == nm or f.first + " " + f.last == nm):
 				items.append(f)
 				break
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -45,7 +45,7 @@ func _initialize() -> void:
 		v.size = Vector2(logical, logical)
 		v.scale = Vector2.ONE * (float(cell) / logical)
 		v.position = pos
-		v.set_face(f.face_seed, f.eth, w.age_of(f), f.look)
+		v.set_face(f.face_seed, f.eth, w.age_of(f), RealPhotos.portrait_look(f, w))
 		root.add_child(v)
 		labels.append([pos, f.display_name()])
 	root.add_child(load("res://scripts/autoload/portraits.gd").photo_grade(512, Vector2(8000, 8000)))

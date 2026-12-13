@@ -9,7 +9,7 @@ extends RefCounted
 ## que vem no jogo. Cada lutador real toma o lugar do gerado que estava na mesma posição do
 ## ranking: o nível, o rating e a fama ficam os do lugar, então campeões, rankings, eventos e
 ## contratos continuam coerentes. Nome, apelido, país, idade, estilo, cartel e academia vêm do
-## arquivo; o rosto continua gerado pelo jogo (nada de retrato de gente real).
+## arquivo. A ficha usa o retrato individual de RealPhotos ou uma foto do aparelho.
 ##
 ## O mundo real fica marcado no save (`event_counters._real`); `sync` troca os nomes das
 ## organizações nos dados do jogo quando a carreira aberta é de mundo real e devolve os inventados
@@ -237,13 +237,17 @@ static func apply(w: GameWorld) -> void:
 		return
 	w.event_counters["_real"] = 1
 	activate(true)
-	# As lendas da história real que ainda lutam (History, historia_real.json): pelo nome.
+	# Uma atleta do arquivo histórico pode estar de volta no elenco atual.
+	# Só reunir a ficha aposentada se nome, país e nascimento coincidirem.
+	var archived := {}
 	var by_name := {}
 	var HL := History.legends()
 	for key: String in HL:
 		var hd: Dictionary = HL[key]
 		if bool(hd.get("ativo", false)):
 			by_name[String(hd["n"]) + "|" + String(hd["s"])] = key
+		else:
+			archived[[hd.n, hd.s, hd.p, int(hd.nasc[0])]] = key
 	var ids := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
@@ -262,6 +266,8 @@ static func apply(w: GameWorld) -> void:
 				var nf := _put(w, slots[i], lst[i], gyms, rng, i)
 				put.append(nf)
 				var lk := String(by_name.get(nf.first + "|" + nf.last, ""))
+				if lk == "":
+					lk = String(archived.get([nf.first, nf.last, nf.nation, int(lst[i].get("nascimento", 0))], ""))
 				if lk != "" and not ids.has(lk):
 					# O cartel da ficha da história, sem as lutas que a história põe na liga.
 					ids[lk] = nf.id

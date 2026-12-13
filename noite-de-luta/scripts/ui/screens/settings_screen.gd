@@ -334,7 +334,7 @@ func _real_world(c: VBoxContainer) -> void:
 ## Fotos de verdade (1.80): baixa no aparelho, do site do UFC (e da Wikipédia), e mostra o andamento.
 func _photos_row() -> Control:
 	var run := RealPhotoFetcher.running()
-	var sub := I18n.t("%d fotos no aparelho. Do site do UFC.") % RealPhotos.count()
+	var sub := I18n.t("%d fotos no aparelho. Busca só as que faltam.") % RealPhotos.count()
 	if run:
 		var f := RealPhotoFetcher.current
 		sub = I18n.t("Baixando: %d de %d. Toque para parar.") % [f.done, f.total]

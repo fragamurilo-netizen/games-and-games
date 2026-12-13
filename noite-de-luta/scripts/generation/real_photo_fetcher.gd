@@ -21,6 +21,7 @@ var ok := 0
 var missing: Array = []
 var _busy := 0
 var _stop := false
+var _started_at := 0
 
 
 ## Começa a baixar (as que faltam, ou todas com `again`). Devolve o que está rodando.
@@ -30,6 +31,7 @@ static func start(tree: SceneTree, again := false, only: Array = []) -> RealPhot
 		return current
 	var f := RealPhotoFetcher.new()
 	f.name = "RealPhotoFetcher"
+	f._started_at = RealPhotos.rev
 	if not only.is_empty():
 		again = true
 	for row: Array in (only if not only.is_empty() else RealPhotos.wanted()):
@@ -73,24 +75,35 @@ func _one(row: Array) -> void:
 	var first: String = row[0]
 	var last: String = row[1]
 	var got := false
-	# 1) Site do UFC (o endereço da ficha; sem o "jr" e na ordem do nome, se forem outros).
-	var slugs: Array = [String(row[2])]
+	# O endereço da foto de rosto é independente das miniaturas de adversários.
+	# Sem conexão o jogador continua vendo o retrato individual desenhado.
+	var key := RealPhotos.slug(first, last)
+	var direct := RealPhotos.official_url(key)
+	if RealPhotos.changed_since(first, last, _started_at):
+		got = FileAccess.file_exists(RealPhotos.path_for(first, last))
+	elif direct != "" and not _stop:
+		got = await _save_from(direct, first, last, UA_SITE)
+	# Se a foto mudou de endereço, verificar a página oficial antes de usar.
+	var slugs: Array = [String(RealPhotos.PAGES.get(key, row[2]))]
 	for alt: String in [String(row[2]).trim_suffix("-jr"), RealPhotos.slug(first, last)]:
 		if not slugs.has(alt):
 			slugs.append(alt)
 	for sl: String in slugs:
-		if got or _stop:
+		if got or _stop or RealPhotos.changed_since(first, last, _started_at):
 			break
 		var page := await _fetch("https://www.ufc.com/athlete/" + sl, UA_SITE)
 		if page.size() > 0:
-			var url := RealPhotos.parse_ufc(page.get_string_from_utf8())
-			if url != "":
+			var html := page.get_string_from_utf8()
+			if not RealPhotos.page_matches(html, key):
+				continue
+			var url := RealPhotos.parse_ufc(html)
+			if url != direct and RealPhotos.is_site_photo(url):
 				got = await _save_from(url, first, last, UA_SITE)
 	# 2) Wikipédia (só fotos de licença livre).
-	if not got and not _stop:
+	if not got and not _stop and not RealPhotos.changed_since(first, last, _started_at):
 		var js := await _fetch(RealPhotos.wiki_url(first, last), UA_WIKI)
 		if js.size() > 0:
-			var url2 := RealPhotos.parse_wiki(js.get_string_from_utf8())
+			var url2 := RealPhotos.parse_wiki(js.get_string_from_utf8(), key)
 			if url2 != "":
 				got = await _save_from(url2, first, last, UA_WIKI)
 	done += 1
@@ -105,8 +118,10 @@ func _one(row: Array) -> void:
 
 func _save_from(url: String, first: String, last: String, ua: String) -> bool:
 	var buf := await _fetch(url, ua)
+	if RealPhotos.changed_since(first, last, _started_at):
+		return FileAccess.file_exists(RealPhotos.path_for(first, last))
 	var img := RealPhotos.image_from_buffer(buf)
-	if img == null or img.get_width() < 64 or img.get_height() < 64:
+	if _stop or img == null or img.get_width() < 64 or img.get_height() < 64:
 		return false
 	return RealPhotos.save_for(first, last, img) == ""
 

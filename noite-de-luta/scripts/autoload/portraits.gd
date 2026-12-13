@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 43
+const VERSION := 44
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -129,12 +129,12 @@ static func bucket_for(px: int) -> int:
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
 static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var kit := Wardrobe.fight_kit(w,f)
-	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": f.look,
+	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
 	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
-	if RealPhotos.show_photo(f):
-		spec["photo"] = "%s#%d" % [RealPhotos.path_of(f), RealPhotos.rev]
-		spec["temp"] = true
+	if RealPhotos.eligible(f, w) and int(f.look.get("drawn_portrait", 0)) == 0:
+		spec["photo_path"] = RealPhotos.path_of(f)
+		RealPhotos.bind_photo(spec)
 	return spec
 
 
@@ -188,7 +188,7 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.seq = _seq
 	job.path = "%s/%d.webp" % [VDIR, key]
 	job.temp = bool(spec.get("temp", false))
-	job.spec = spec
+	job.spec = spec.duplicate() if spec.has("photo_path") else spec
 	_jobs[key] = job
 	_queue.append(job)
 	_lock.unlock()
