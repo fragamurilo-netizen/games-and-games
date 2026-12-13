@@ -377,7 +377,9 @@ func _current_frame() -> String:
 			var ok := true
 			for axis: String in axes:
 				var value := float(model.get(axis, 0.0)) * (power / 100.0)
-				if not is_equal_approx(float(_f.look["an_" + axis]), value):
+				# Fighter.to_dict arredonda o visual a 0,001. Aceita até meio passo
+				# (e a margem de ponto flutuante), sem engolir uma edição manual.
+				if absf(float(_f.look["an_" + axis]) - value) > 0.000501:
 					ok = false
 					break
 			if ok:

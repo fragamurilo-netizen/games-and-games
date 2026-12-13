@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
+	var screen = editor.new()
 	var combinations := 0
 	var motifs := {}
 	var slots := {}
@@ -49,6 +50,17 @@ func _run() -> void:
 		var original := f.look.duplicate(true)
 		for preset: String in editor.FRAMES:
 			f.look = original.duplicate(true)
+			for power: int in [50, 75, 100]:
+				var axes: Dictionary = editor.frame_values(preset, power)
+				for axis: String in axes:
+					f.look["an_" + axis] = axes[axis]
+				# Passa pelo mesmo arredondamento da carreira e pelo JSON.
+				screen._f = Fighter.from_dict(JSON.parse_string(JSON.stringify(f.to_dict())))
+				screen._build_power = 0
+				_check(screen._current_frame() == preset and screen._build_power == power,
+					"%s perdeu a intensidade de %d%% ao carregar" % [preset, power])
+				screen._f.look.an_torso += 0.01
+				_check(screen._current_frame() == "", preset + " ignorou o ajuste do tronco")
 			var values: Dictionary = editor.frame_values(preset)
 			for axis: String in values:
 				f.look["an_" + axis] = values[axis]
@@ -73,5 +85,6 @@ func _run() -> void:
 			_check(expected == rig._inks, preset + " diverge na luta")
 			_check(w.rng.state == state, "O desenho consumiu o sorteio da carreira")
 			bodies += 1
+	screen.free()
 	print("Estúdio · %d motivos, %d posições, %d combinações, %d físicos, %d falhas" % [motifs.size(), slots.size(), combinations, bodies, errors])
 	quit(1 if errors else 0)
