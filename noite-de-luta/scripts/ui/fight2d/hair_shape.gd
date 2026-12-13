@@ -200,7 +200,33 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 		and (tx == "dots" or _has(n, ["raspado", "máquina", "buzz"])) and float(s["top"]) <= 0.06
 	s["lu"] = int(p.get("lu", 0)) == 1 or _has(n, ["contorno", "navalhad"])
 	var fr := String(p.get("fr", ""))
-	s["part"] = 2 if fr == "shaved_part" or n.contains("risco") else (1 if fr == "part" or n.contains("repartido") else 0)
+	s["part"] = 2 if fr == "shaved_part" or n.contains("risco") or p.has("arc") else (1 if fr == "part" or n.contains("repartido") else 0)
+	s["slashes"] = int(p.get("slashes", 0))
+	s["rows"] = int(p.get("bn", 0))
+	if style >= FaceGen.NEW_HAIR:
+		s.strands = fr == "braid_locks"
+		s.curly = tx in ["coil", "curl", "locs"]
+		s.bun = BUN_NONE
+		s.back = 0.0
+		if tx == "braid_zig":
+			s.rows = 4
+		match String(p.get("bk", "")):
+			"bun_low":
+				s.bun = BUN_LOW
+			"dread_bun", "puff":
+				s.bun = BUN_TOP
+			"pony":
+				s.bun = BUN_TAIL
+			"mullet":
+				s.back = 0.67
+			"long", "curly_long":
+				s.back = 1.3
+			"long_short":
+				s.back = 0.64
+		if int(s.rows) > 0:
+			s.strands = false
+			if int(s.bun) == BUN_NONE:
+				s.back = 1.0 if int(s.rows) == 2 else 0.0
 	s["flat"] = _has(n, ["flat top", "high top"])
 	s["dz"] = int(p.get("dz", 0))
 	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
@@ -253,6 +279,8 @@ static func beard(i: int) -> int:
 	var n := ""
 	if i >= 0 and i < FaceGen.BEARDS.size():
 		n = FaceGen.BEARDS[i].to_lower()
+	if i >= FaceGen.NEW_BEARD and i < FaceGen.BEARD_PARTS.size():
+		return int(FaceGen.BEARD_PARTS[i].kind)
 	var k := BD_SHORT
 	if i <= 0 or n == "" or n.contains("sem barba"):
 		k = BD_NONE

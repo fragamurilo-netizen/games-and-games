@@ -4,12 +4,12 @@ extends BaseScreen
 ## `Fighter.look` (as chaves que o FaceGen lê) e vale no jogo inteiro; o visual de antes da primeira
 ## edição fica em `Fighter.look0`, para o botão "Original".
 
-const HAIR_CATS := [["sug", "Sugeridos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
+const HAIR_CATS := [["sug", "Sugeridos"], ["novos", "Novos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
 	["cacho", "Cachos"], ["medio", "Médios"], ["curto", "Curtos"], ["raspado", "Raspados"]]
-const BEARD_CATS := [["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
+const BEARD_CATS := [["novos", "Novas"], ["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
 	["5", "Média"], ["6", "Longa"]]
 ## Cortes que mais se vê em lutador, para a aba Sugeridos deles.
-const MALE_HAIR := [1, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
+const MALE_HAIR := [1, 259, 261, 268, 263, 271, 281, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
 const TATTOO_OPTS := [["0", "Sem"], ["1", "Discreto"], ["2", "Médio"], ["3", "Manga"]]
 const MAKEUP_OPTS := [["0", "Sem"], ["1", "Natural"], ["2", "Marcada"], ["3", "Gala"]]
 const TILE_SEP := 8
@@ -474,7 +474,7 @@ func _randomize() -> void:
 		_put("lp", rng.randi() % FaceGen.LIP_COLORS.size(), false)
 		_put("sd", rng.randi() % FaceGen.SHADOW_COLORS.size(), false)
 	else:
-		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9]
+		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184]
 		_put("bd", int(beards[rng.randi() % beards.size()]), false)
 	_grouped = false
 	refresh()
@@ -536,7 +536,9 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 		_hair_cat = k
 		refresh()))
 	var ids: Array = []
-	if _hair_cat == "sug":
+	if _hair_cat == "novos":
+		ids = range(FaceGen.NEW_HAIR, FaceGen.HAIR_STYLES.size())
+	elif _hair_cat == "sug":
 		ids = _suggested(fem)
 		if not ids.has(cur):
 			ids.push_front(cur)
@@ -559,7 +561,7 @@ func _tab_beard(c: VBoxContainer) -> void:
 		refresh()))
 	var ids: Array = []
 	for i in FaceGen.BEARDS.size():
-		if str(HairShape.beard(i)) == _beard_cat:
+		if (_beard_cat == "novos" and i >= FaceGen.NEW_BEARD) or str(HairShape.beard(i)) == _beard_cat:
 			ids.append(i)
 	_thumbs(c, "bd", ids, FaceGen.BEARDS, cur)
 

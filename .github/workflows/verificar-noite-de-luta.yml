@@ -67,6 +67,8 @@ jobs:
         run: bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
       - name: Estilos, leitura do corner e disputa do cinturão
         run: bash tools/ci_run.sh estudo res://tools/fight_study_probe.gd
+      - name: Penteados, barbas e movimento
+        run: bash tools/ci_run.sh visual res://tools/grooming_probe.gd
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

@@ -36,12 +36,12 @@ const WRAP := 0.3
 ## pela distância até o contorno (`_round_dome`) a forma vem do relevo e a luz de lado só apagava
 ## a bochecha do lado da sombra numa cunha (meia cara de máscara). Elas ficam mais de frente ainda
 ## pela luz de beleza (`_soft`).
-const KEY := Vector3(-0.31, -0.51, 0.83)
+const KEY := Vector3(-0.43, -0.52, 0.738)
 const KEY_K := 1.0
 const CAST := 0.5
-const AMB := 0.24
+const AMB := 0.27
 ## Força dos volumes do rosto (nariz, olhos, boca) sobre a cabeça na grade de luz (1.58: era 1,0).
-const FACE_RELIEF := 1.3
+const FACE_RELIEF := 1.18
 ## Força dos volumes do rosto sobre o perfil da cabeça (nariz, órbitas, maçãs, boca, queixo).
 const RELIEF := 1.22
 ## Penumbra da sombra projetada (fonte de luz grande, como um softbox).
@@ -153,7 +153,7 @@ func _setup(pv: PortraitView) -> void:
 	_soft = pv._soft
 	# O relevo medido (crânios reais) marca bem osso e músculo, mas forte demais vira dobras
 	# atravessando as bochechas (rosto amassado), sobretudo nos rostos femininos
-	_anat_k = 0.2 if f.get("fem", false) else 0.27
+	_anat_k = 0.19 if f.get("fem", false) else 0.24
 	# Atletas mulheres: sulcos e bochecha funda mais leves (no mesmo valor dos homens envelheciam o rosto)
 	_fem_k = 0.6 if f.get("fem", false) else 1.0
 	_build_surface(f)

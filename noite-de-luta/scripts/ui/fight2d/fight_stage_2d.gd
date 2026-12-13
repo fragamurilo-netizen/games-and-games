@@ -35,7 +35,7 @@ const CORNER_X := 11.0
 ## Quanto o quadril pode avançar sobre os pés plantados num golpe; o resto vira passo (U).
 const STEP_FREE := 0.32
 ## Quanto cada efeito fica na tela, em segundos.
-const FX_LIFE := {"hit": 0.5, "block": 0.25, "blood": 0.9, "dust": 0.5, "sweat": 0.7, "mouth": 1.3, "drip": 0.8}
+const FX_LIFE := {"hit": 0.5, "block": 0.25, "blood": 1.35, "dust": 0.5, "sweat": 0.7, "mouth": 1.75, "drip": 1.05}
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
@@ -1832,6 +1832,54 @@ func _tick_engage(dt: float) -> void:
 			_eng = move_toward(_eng, 0.0, dt * 1.5)
 
 
+const GRAVITY := 39.24
+
+
+## Solução de dv/dt = g - k*v. O mesmo arco alimenta a pintura e o
+## instante da mancha, sem depender da frequência dos quadros.
+static func _flight(v: Vector2, t: float, drag: float) -> Vector2:
+	var travel := (1.0 - exp(-drag * t)) / drag
+	return v * travel + Vector2.DOWN * ((t - travel) * GRAVITY / drag)
+
+
+static func _drop_drag(sd: int, i: int) -> float:
+	return 1.9 - float((sd + i * 3) % 5) * 0.28
+
+
+static func _landing_x(v: Vector2, height: float, t0: float, t1: float, drag: float) -> float:
+	if _flight(v, t1, drag).y < height or _flight(v, t0, drag).y >= height:
+		return INF
+	# Só refina no quadro em que cruzou a lona. Mesmo no avanço rápido
+	# o ponto de contato independe do salto entre dois quadros.
+	for i in 12:
+		var mid := 0.5 * (t0 + t1)
+		if _flight(v, mid, drag).y < height:
+			t0 = mid
+		else:
+			t1 = mid
+	return _flight(v, t1, drag).x
+
+
+## Posição e ângulo do protetor. Perde energia na colisão e rola até parar.
+static func _mouthguard(height: float, t: float, side: float) -> Vector3:
+	var floor_y := maxf(0.0, height - 0.13)
+	var speed := sqrt(5.2 * 5.2 + 2.0 * GRAVITY * floor_y)
+	var land := (speed + 5.2) / GRAVITY
+	var elapsed := maxf(0.0, t - land)
+	var x := 3.4 * minf(t, land)
+	var y := t * (0.5 * GRAVITY * t - 5.2)
+	var spin := 16.0 * minf(t, land)
+	if t >= land:
+		var up := minf(speed * 0.26, 4.5)
+		var flight := 2.0 * up / GRAVITY
+		var air := minf(elapsed, flight)
+		var roll := minf(maxf(elapsed - flight, 0.0), 0.24)
+		y = floor_y + air * (0.5 * GRAVITY * air - up)
+		x += 2.16 * air + 1.4 * roll * (1.0 - roll / 0.48)
+		spin += 9.0 * air + 6.0 * roll * (1.0 - roll / 0.48)
+	return Vector3(side * x, minf(y, floor_y), side * spin)
+
+
 static func _drop_velocity(seed_value: int, index: int, side: float, power: float) -> Vector2:
 	var a := -1.1 + float((seed_value + index * 37) % 100) * 0.014
 	var speed := (1.1 + float((seed_value * 3 + index * 17) % 100) * 0.035) * (0.6 + power)
@@ -1852,18 +1900,18 @@ func _tick_fx(delta: float) -> void:
 		if f["kind"] == "blood":
 			for n in 2 + floori(5.0 * float(f["pw"])):
 				var v := _drop_velocity(int(f["seed"]), n, float(f["v"]), float(f["pw"]))
-				var land := (sqrt(v.y * v.y + 56.0 * maxf(0.0, float(f["y"]))) - v.y) / 28.0
-				if old < land and float(f["t"]) >= land:
+				var offset := _landing_x(v, float(f.y), old, float(f.t), _drop_drag(int(f.seed), n))
+				if is_finite(offset):
 					if stains.size() >= 48:
 						stains.pop_front()
-					stains.append({"x": float(f["x"]) + v.x * land, "z": fposmod(float(f["seed"]) * 0.17 + n * 0.27, 1.0),
+					stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.17 + n * 0.27, 1.0),
 						"w": 0.055 + 0.09 * float(f["pw"]) * (1.0 + n % 2)})
 		elif f["kind"] == "drip":
-			var land2 := sqrt(maxf(0.0, float(f["y"])) / 14.0)
-			if old < land2 and float(f["t"]) >= land2:
+			var offset := _landing_x(Vector2(float(f.get("vx", 0.0)), 0), float(f.y), old, float(f.t), 0.83)
+			if is_finite(offset):
 				if stains.size() >= 48:
 					stains.pop_front()
-				stains.append({"x": float(f["x"]) + float(f.get("vx", 0.0)) * land2, "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
+				stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -2581,6 +2629,7 @@ func _animate(dt: float) -> void:
 		if absf(want) > ARENA - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
 			_fence_wob = maxf(_fence_wob, minf(0.85, absf(float(_push_v[i])) * 0.18))
+			r.secondary_impact(float(_push_v[i]) * r.dir * 0.23, "body")
 			_push_v[i] *= -0.19
 			_push[i] = signf(want) * maxf(0.0, ARENA - 0.6 - absf(float(pxs[i])))
 		r.px = clampf(r.px + clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax), -ARENA + 0.6, ARENA - 0.6)
@@ -4578,7 +4627,7 @@ func _fall_begin(i: int) -> void:
 	var at := 0.0
 	var hip := 0.0
 	var energy := clampf(float(_impact_momentum[i]) + absf(float(_push_v[i])) * 0.07, 0.0, 2.0)
-	var support := clampf(absf(float(r.feet.nl) - float(r.feet.fl)) / 3.0, 0.4, 1.6)
+	var support := clampf(absf(float(r.feet.nl) - float(r.feet.fl)) / 3.0, 0.4, 1.6) * r.support_factor()
 	var cur: Dictionary
 	var launch := clampf(1.0 + 0.26 * energy - 0.17 * support, 0.82, 1.46)
 	for attempt in 2:
@@ -4605,7 +4654,12 @@ func _fall_begin(i: int) -> void:
 	var drift := clampf(float(_vel[i]) * 0.22 + float(_push_v[i]) * 0.37, -2.6, 2.6)
 	var edge := hip + r.pivot_x(cur, "cabeca")
 	var clearance := maxf(0.0, ARENA - 0.6 - maxf(signf(drift) * hip, signf(drift) * edge))
-	_fall = {"drift": drift, "clearance": clearance, "energy": energy, "i": i, "px": r.px, "from": from, "ph": ph, "done": -1, "hip": hip, "end": at, "land": -1.0, "bounce": 0.0}
+	# A roupa lisa desliza mais. Uma queda amortecida de joelhos ou
+	# sentada perde velocidade antes de o tronco encostar na lona.
+	var friction := 0.49 if r.kit_fabric == 1 else (0.61 if r.kit_fabric == 2 else 0.54)
+	if ph.size() > 1 and (ph[0] as Dictionary).has("imp"):
+		drift *= 0.67
+	_fall = {"friction": friction, "drift": drift, "clearance": clearance, "energy": energy, "i": i, "px": r.px, "from": from, "ph": ph, "done": -1, "hip": hip, "end": at, "land": -1.0, "bounce": 0.0}
 	# A queda assume o impulso. Desliga a mola para não aplicar o recuo duas vezes.
 	_push[i] = 0.0
 	_push_v[i] = 0.0
@@ -4613,10 +4667,10 @@ func _fall_begin(i: int) -> void:
 
 ## Atrito cinético até parar. Avaliado pelo tempo desde o contato, inclusive
 ## quando a simulação pula o quadro exato da colisão.
-static func _slide(speed: float, duration: float, clearance: float) -> float:
-	const FRICTION := 0.54 * 39.24
-	var elapsed := clampf(duration, 0.0, absf(speed) / FRICTION)
-	return signf(speed) * minf(clearance, elapsed * (absf(speed) - 0.5 * FRICTION * elapsed))
+static func _slide(speed: float, duration: float, clearance: float, friction: float = 0.54) -> float:
+	var decel := maxf(0.01, friction) * GRAVITY
+	var elapsed := clampf(duration, 0.0, absf(speed) / decel)
+	return signf(speed) * minf(maxf(0.0, clearance), elapsed * (absf(speed) - 0.5 * decel * elapsed))
 
 
 ## A pose de quem cai agora: o roteiro até a última batida, depois a pose de descanso `rest`.
@@ -4659,15 +4713,14 @@ func _fall_pose(rest: Dictionary) -> Dictionary:
 	if land >= 0.0 and t > land:
 		var tau := t - land
 		if lying:
-			p.x += r.dir * _slide(float(_fall.drift), t - maxf(land, float(_fall.end)), float(_fall.clearance))
+			p.x += r.dir * _slide(float(_fall.drift), t - maxf(land, float(_fall.end)), float(_fall.clearance), float(_fall.get("friction", 0.54)))
 		# Voo curto em unidades do corpo. A segunda colisão dissipa a
 		# maior parte da velocidade. O quadril nunca atravessa a lona.
-		var gravity := 39.24
-		var velocity := sqrt(2.0 * gravity * maxf(0.0, float(_fall["bounce"])))
+		var velocity := sqrt(2.0 * GRAVITY * maxf(0.0, float(_fall["bounce"])))
 		for collision in 2:
-			var flight := 2.0 * velocity / gravity
+			var flight := 2.0 * velocity / GRAVITY
 			if tau < flight:
-				p.y = maxf(0.0, velocity * tau - 0.5 * gravity * tau * tau)
+				p.y = maxf(0.0, velocity * tau - 0.5 * GRAVITY * tau * tau)
 				break
 			tau -= flight
 			velocity *= 0.3
@@ -4696,6 +4749,8 @@ func _fall_drive(i: int, tp: Dictionary) -> void:
 		var imp: Dictionary = f.get("imp", {})
 		if imp.is_empty():
 			continue
+		var load := sqrt(maxf(0.0, float(imp.get("y", 0.015))) / 0.1) / r.inertia
+		r.secondary_impact(load * (-1.0 if bool(imp.get("fence", false)) else 1.0), "mat")
 		if imp.has("y"):
 			_fall["land"] = end
 			var transfer := clampf((0.69 + 0.34 * float(_fall.energy)) / r.inertia, 0.5, 1.42)
@@ -6311,12 +6366,14 @@ func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool) ->
 	var away := -rd.dir
 	var closing := clampf((float(_vel[src]) - float(_vel[d])) * away, -4.0, 4.0)
 	var support := clampf(absf(float(rd.feet.nl) - float(rd.feet.fl)) * 0.34, 0.0, 1.0)
-	var brace := support * (1.0 - 0.6 * rd.leg_dmg)
+	var brace := support * rd.support_factor()
 	var mass_a := ra.inertia * ra.inertia
 	var mass_d := rd.inertia * rd.inertia
 	var effective := (2.0 * mass_a * mass_d) / (mass_a + mass_d)
 	var scale := (1.0 + 0.058 * closing) * effective
 	var strength := power * scale * (0.67 if blocked else 1.0)
+	rd.secondary_impact(strength * (1.08 - 0.12 * brace) / mass_d, zone)
+	ra.secondary_impact(strength * (0.55 if blocked else 0.21) / mass_a, "body")
 	if st.pos == "solto":
 		var push := strength * (1.9 if zone == "leg" else 3.25)
 		_push_v[d] += away * push * (1.12 - 0.23 * brace) / mass_d
@@ -8362,11 +8419,13 @@ func _draw_fx(ox: float) -> void:
 					continue
 				var sd := int(f["seed"])
 				for i in 2 + floori(5.0 * pw):
-					var v := _drop_velocity(sd, i, float(f["v"]), pw) * _U
-					var q := p + v*t + Vector2(0, 14.0*_U) * t*t
+					var v := _drop_velocity(sd, i, float(f["v"]), pw)
+					var drag := _drop_drag(sd, i)
+					var shift := _flight(v, t, drag)
+					var q := p + shift * _U
 					if q.y > _ground:
 						continue
-					var velocity := v + Vector2(0, 28.0*_U)*t
+					var velocity := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
 					var radius := maxf(0.54, _U * (0.018 + 0.021 * pw) * (0.68 + float((sd + i * 3) % 5) * 0.15))
 					var tail := q - velocity * (0.004 + 0.0008 * i)
 					_ci.draw_line(tail, q, Color(0.35, 0.014, 0.029, 0.8), 2.0 * radius, true)
@@ -8374,10 +8433,10 @@ func _draw_fx(ox: float) -> void:
 			"drip":
 				if AppSettings.injuries != 0:
 					continue
-				var q3 := p + Vector2(float(f.get("vx", 0.0)), 14.0 * t) * (_U * t)
-				if q3.y >= _ground - _U * 0.05:
+				var q3 := p + _flight(Vector2(float(f.get("vx", 0.0)), 0), t, 0.83) * _U
+				if q3.y >= _ground:
 					continue
-				var vy := 28.0 * _U * t
+				var vy := GRAVITY * _U * t - 0.83 * (q3.y - p.y)
 				var rad := maxf(0.6, _U * 0.03)
 				_ci.draw_line(q3 - Vector2(0, minf(vy * 0.02, _U * 0.12)), q3, Color(0.5, 0.03, 0.05, 0.9), 2.0 * rad, true)
 			"sweat":
@@ -8386,23 +8445,22 @@ func _draw_fx(ox: float) -> void:
 				var al2 := clampf(1.0 - t / 0.7, 0.0, 1.0)
 				for i in 11:
 					var a := -1.3 + float((sd2 + i * 37) % 100) / 100.0 * 1.7
-					var sp := (2.6 + float((sd2 * 3 + i * 17) % 100) / 26.0) * _U * pw
+					var sp := (2.6 + float((sd2 * 3 + i * 17) % 100) / 26.0) * pw
 					var v := Vector2(cos(a) * float(f["v"]), sin(a)) * sp
-					var q := p + v * t + Vector2(0, 11.0 * _U) * t * t
+					var drag := 2.2 + 0.49 * (i % 3)
+					var shift := _flight(v, t, drag)
+					var q := p + shift * _U
 					if q.y > _ground:
 						continue
-					var vel := v + Vector2(0, 22.0 * _U) * t
+					var vel := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
 					var length := minf(vel.length() * 0.017, _U * 0.15)
 					_ci.draw_line(q - vel.normalized() * length, q, Color(0.83, 0.91, 0.98, (0.38 + 0.12 * (i % 3)) * al2), maxf(0.65, _U * 0.033), true)
 			"mouth":
 				# Protetor bucal: sai girando da boca e fica caído na lona.
-				var v2 := Vector2(float(f["v"]) * 3.4, -5.2) * _U
-				var q2 := p + v2 * t + Vector2(0, 9.0 * _U) * t * t
-				var spin := t * 16.0
-				if q2.y > _ground - _U * 0.1:
-					q2.y = _ground - _U * 0.1
-					spin = 0.4
-				_ci.draw_arc(q2, _U * 0.12, spin, spin + PI, 8, Color(0.96, 0.96, 0.92, clampf((1.3 - t) * 4.0, 0.0, 1.0)), maxf(1.5, _U * 0.07))
+				var guard := _mouthguard(float(f.y), t, float(f.v))
+				var q2 := p + Vector2(guard.x, guard.y) * _U
+				var spin := guard.z
+				_ci.draw_arc(q2, _U * 0.12, spin, spin + PI, 8, Color(0.96, 0.96, 0.92, clampf((float(FX_LIFE.mouth) - t) * 4.0, 0.0, 1.0)), maxf(1.5, _U * 0.07))
 			"hit":
 				_draw_hit(f, p, t, pw)
 			"block":

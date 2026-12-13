@@ -55,7 +55,7 @@ func _initialize() -> void:
 	bg.color = Color("#EFEFEF") if light else Color("#15161A")
 	bg.size = Vector2(8000, 8000)
 	root.add_child(bg)
-	var lh := 30
+	var lh := 30 if looks.is_empty() else 44
 	var items: Array = [] # [seed, eth, age, look, rótulo]
 	if looks.is_empty():
 		var w := GameWorld.new()
@@ -100,10 +100,10 @@ func _initialize() -> void:
 		root.add_child(load("res://scripts/autoload/portraits.gd").photo_grade(512, Vector2(8000, 8000)))
 	for it: Array in labels:
 		var l := Label.new()
-		l.text = it[1]
+		l.text = it[1] if looks.is_empty() else String(it[1]).replace(" · ", "\n")
 		l.position = (it[0] as Vector2) + Vector2(0, cell)
 		l.size = Vector2(cell, lh)
-		l.add_theme_font_size_override("font_size", 12)
+		l.add_theme_font_size_override("font_size", 12 if looks.is_empty() else 14)
 		l.add_theme_color_override("font_color", Color("#222222") if light else Color("#E8E8E8"))
 		l.clip_text = true
 		root.add_child(l)

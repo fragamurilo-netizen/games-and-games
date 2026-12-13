@@ -1,5 +1,14 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 103 de 13/12/2026 — Noite de Luta 1.95.0 (versionCode 128) — Cabelo, barba e movimento
+
+- Em Visual, os filtros Novos em Cabelo e Novas em Barba mostram 24 cortes e 16 barbas. São 282 e 185 opções ao todo, incluindo raspado e sem barba. Os índices anteriores continuam iguais. Escolhas explícitas permanecem e o sorteio de visuais pode incluir opções novas.
+- O retrato desenhado ganhou enquadramento pelo volume do cabelo, mechas orientadas, tranças de até seis linhas, acabamento de pele e luz dos olhos. O cache de retratos passou à versão 45. As fotos externas do Mundo real ficam intactas.
+- O perfil do lutador usa comprimento e formato da barba, bigode, riscas e fileiras de trança. As coordenadas de textura cobrem as pontas da barba e os cabelos longos. A arena 3D usa o balanço calculado pelo mesmo ator.
+- A pose grava nove componentes de movimento secundário, incluindo topo do cabelo, barba e resposta vertical da roupa. A reação visual usa apoio dos pés, material do calção, impacto na grade, na lona e nos golpes. O suor e o sangue têm resistência do ar. A posição da mancha vem da trajetória da gota. O protetor bucal quica e perde velocidade.
+- Mudanças restritas à apresentação e à geração do visual. Sem campos de save ou mudanças no cálculo do vencedor. Os textos novos estão em português.
+- No Linux, passaram a compilação de 414 scripts, a arena e o exame dos pés em 27.774 quadros. A nova sonda `tools/grooming_probe.gd` integra a verificação de PR e testa o catálogo, a leitura dos índices, o replay, o repouso e os efeitos a 30, 60 e 120 Hz. As pranchas `portrait_hd_sheet.gd` e `face_close_sheet.gd` aceitam `--looks=263:173,271:182`. Falta medir o desempenho em aparelho Android.
+
 ## Rodada 102 de 13/12/2026 — Noite de Luta 1.94.0 (versionCode 127) — Escolas, leitura do corner e corrida pelo título
 
 - As 31 escolas em `data/world/styles.json` ganharam respostas de longa, média e curta distância. O `FightEngine` usa a base principal e a secundária, respeita restrições de cotoveladas e leva em conta o desgaste das pernas. Também pode responder a uma sequência no vazio com clinch ou queda. Repetir a mesma entrada facilita a defesa e encadear as ações reduz essa leitura. A ameaça de queda deixa uma abertura breve na guarda. A ficha em Técnicas, Em pé, mostra as preferências de cada escola.

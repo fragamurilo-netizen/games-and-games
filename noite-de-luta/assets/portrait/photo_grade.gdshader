@@ -10,8 +10,8 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 // Raio do desfoque usado no microcontraste, em pixels da tela (cresce com o retrato).
 uniform float radius_px = 3.0;
 uniform float clarity = 0.6;
-uniform float contrast = 0.3;
-uniform float saturation = 0.9;
+uniform float contrast = 0.24;
+uniform float saturation = 0.92;
 uniform float grain = 0.02;
 uniform float seed = 0.0;
 
@@ -50,7 +50,11 @@ void fragment() {
 	// realce fazia um fio claro em volta de tudo, o recorte de "máscara" e de adesivo
 	vec3 dt = c - blur;
 	dt *= 1.0 - smoothstep(0.05, 0.14, abs(luma(dt)));
-	c += dt * clarity * mid;
+	// Conserva o relevo dos fios escuros sem aumentar a granulação
+	// cromática da pele nas zonas iluminadas.
+	float fibers = 1.0 - smoothstep(0.12, 0.42, l);
+	c += mix(vec3(luma(dt)), dt, 0.28) * clarity * (mid + 0.33 * fibers);
+	c += vec3(0.009, 0.009, 0.012) * fibers;
 	// Curva em S suave em torno dos meios-tons (sombra mais densa, luz que respira)
 	vec3 s = c * c * (3.0 - 2.0 * c);
 	c = mix(c, s, contrast);
