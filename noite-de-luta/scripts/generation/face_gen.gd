@@ -41,8 +41,10 @@ const ETH_COUNT := 22
 # ---------------------------------------------------------------------------
 # Penteados (os índices antigos continuam valendo nos saves)
 # ---------------------------------------------------------------------------
-const NEW_HAIR := 258
-const NEW_BEARD := 169
+const SHAPED_HAIR := 258
+const NEW_HAIR := 282
+const SHAPED_BEARD := 169
+const NEW_BEARD := 185
 const HAIR_STYLES: Array[String] = [
 	"Raspado", "Curto", "Repartido", "Topete", "Degradê", "Cacheado", "Black power", "Dreads",
 	"Longo", "Coque", "Moicano", "Careca", "Penteado para trás", "Tranças nagô", "Arrepiado", "Franja",
@@ -111,6 +113,37 @@ const HAIR_STYLES: Array[String] = [
 	"Cacheado longo em camadas",
 	"Corte médio com franja partida",
 	"Topete baixo com entradas naturais",
+	# 1.96.0
+	"Raspado com raio lateral",
+	"Waves com duas curvas",
+	"César com franja curta",
+	"Topete alto com risca dupla",
+	"Degradê com franja em V",
+	"Cachos com têmporas riscadas",
+	"Crespo alto com faixa curva",
+	"Moicano baixo em V",
+	"Ondas para trás com entradas",
+	"Corte militar com três riscos",
+	"Mullet de cachos soltos",
+	"Locs curtas com degradê baixo",
+	"Crespo com desenho em X",
+	"Risca de navalha com ondas",
+	"Degradê com topo em espiral",
+	"Franja longa com risco lateral",
+	"Coque com laterais riscadas",
+	"Pompadour com degradê alto",
+	"Afro arredondado com costeletas",
+	"Corte médio com mechas claras",
+	"Nagô em leque",
+	"Tranças em S com rabo alto",
+	"Sete tranças com coque",
+	"Tranças duplas com mecha clara",
+	"Tranças com risca central",
+	"Coque com franja lateral",
+	"Coque alto com tranças claras",
+	"Rabo de cavalo com mechas",
+	"Longo ondulado com luzes",
+	"Três tranças em S com puff",
 ]
 const H_BUZZ := 0
 const H_SHORT := 1
@@ -514,6 +547,37 @@ const STYLE_TEX_W: Array = [
 	[0.0, 0.08, 0.26, 0.09], # Cacheado longo em camadas
 	[0.44, 0.4, 0.05, 0.0], # Corte médio com franja partida
 	[0.92, 1.16, 0.28, 0.04], # Topete baixo com entradas naturais
+	# 1.96.0
+	[0.31, 0.39, 0.35, 0.41], # Raspado com raio lateral
+	[0.0, 0.0, 0.13, 0.61], # Waves com duas curvas
+	[0.57, 0.72, 0.26, 0.08], # César com franja curta
+	[0.33, 0.65, 0.08, 0.0], # Topete alto com risca dupla
+	[0.44, 0.54, 0.19, 0.06], # Degradê com franja em V
+	[0.0, 0.12, 0.83, 0.17], # Cachos com têmporas riscadas
+	[0.0, 0.0, 0.16, 0.69], # Crespo alto com faixa curva
+	[0.13, 0.2, 0.16, 0.11], # Moicano baixo em V
+	[0.65, 0.71, 0.13, 0.0], # Ondas para trás com entradas
+	[0.26, 0.27, 0.19, 0.22], # Corte militar com três riscos
+	[0.0, 0.16, 0.48, 0.24], # Mullet de cachos soltos
+	[0.0, 0.0, 0.12, 0.59], # Locs curtas com degradê baixo
+	[0.0, 0.0, 0.24, 0.51], # Crespo com desenho em X
+	[0.38, 0.59, 0.05, 0.0], # Risca de navalha com ondas
+	[0.0, 0.08, 0.35, 0.53], # Degradê com topo em espiral
+	[0.32, 0.45, 0.12, 0.0], # Franja longa com risco lateral
+	[0.18, 0.13, 0.11, 0.11], # Coque com laterais riscadas
+	[0.32, 0.38, 0.11, 0.0], # Pompadour com degradê alto
+	[0.0, 0.0, 0.13, 0.41], # Afro arredondado com costeletas
+	[0.17, 0.18, 0.04, 0.0], # Corte médio com mechas claras
+	[0.0, 0.05, 0.13, 0.55], # Nagô em leque
+	[0.0, 0.04, 0.22, 0.39], # Tranças em S com rabo alto
+	[0.0, 0.04, 0.19, 0.41], # Sete tranças com coque
+	[0.035, 0.032, 0.08, 0.23], # Tranças duplas com mecha clara
+	[0.04, 0.04, 0.12, 0.41], # Tranças com risca central
+	[0.14, 0.14, 0.06, 0.0], # Coque com franja lateral
+	[0.025, 0.04, 0.23, 0.41], # Coque alto com tranças claras
+	[0.09, 0.08, 0.04, 0.0], # Rabo de cavalo com mechas
+	[0.09, 0.1, 0.05, 0.0], # Longo ondulado com luzes
+	[0.0, 0.0, 0.15, 0.41], # Três tranças em S com puff
 ]
 ## Penteados que exigem cabelo (somem com calvície avançada).
 const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRINGE, H_POMPADOUR, H_WAVY,
@@ -531,7 +595,8 @@ const NEEDS_HAIR: Array[int] = [H_QUIFF, H_CURLY, H_AFRO, H_LONG, H_BUN, H_FRING
 	182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
 	211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224,
 	225, 226, 227, 228, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244,
-	259, 260, 261, 262, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281]
+	259, 260, 261, 262, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281,
+	284, 285, 286, 287, 288, 289, 290, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311]
 
 # ---------------------------------------------------------------------------
 # Barbas
@@ -590,6 +655,27 @@ const BEARDS: Array[String] = [
 	"Longa bifurcada sem bigode",
 	"Longa crespa com laterais baixas",
 	"Longa arredondada com bigode cheio",
+	# 1.96.0
+	"Sombra alta com bigode fino",
+	"Por fazer com falhas no queixo",
+	"Bigode guidão com mosca",
+	"Bigode de pontas longas",
+	"Bigode cheio grisalho",
+	"Cavanhaque curto em V",
+	"Cavanhaque largo e quadrado",
+	"Cavanhaque estreito grisalho",
+	"Cavanhaque duplo trançado",
+	"Curta com costeletas em ponta",
+	"Curta com mosca destacada",
+	"Curta com laterais grisalhas",
+	"Curta crespa com risca",
+	"Média de ponta quadrada",
+	"Média crespa sem bigode",
+	"Média em V com bigode fino",
+	"Média grisalha e arredondada",
+	"Longa quadrada sem bigode",
+	"Longa com duas tranças",
+	"Longa em V grisalha",
 ]
 const B_NONE := 0
 const B_STUBBLE := 1
@@ -864,9 +950,30 @@ const BEARD_PARTS: Array = [
 	{"kind": 6, "ch": 0.2, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.95, "nk": 0.14, "ln": 0.39, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "fk": 1.0, "cnw": 1.39, "hw": 0.66}, # Longa bifurcada sem bigode
 	{"kind": 6, "ch": 0.36, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.075, "ln": 0.33, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "cnw": 1.47, "hw": 0.75, "cr": 1.0, "rd": 1.0, "fd": 1.0, "mh": 1.25}, # Longa crespa com laterais baixas
 	{"kind": 6, "ch": 0.15, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.18, "ln": 0.38, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "cnw": 1.6, "hw": 0.95, "mw": 1.14, "mh": 1.28, "rd": 1.0}, # Longa arredondada com bigode cheio
+	# 1.96.0
+	{"kind": 1, "ch": 0.12, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 2, "so": 0.8, "nk": 0.02, "ln": 0.009, "op": 0.45, "sh": 0.69, "pt": 0.09, "tx": 0}, # Sombra alta com bigode fino
+	{"kind": 1, "ch": 0.31, "sd": 1.0, "jw": 0.62, "cn": 0.56, "mu": 1, "so": 0.32, "nk": 0.04, "ln": 0.019, "op": 0.65, "sh": 0.38, "pt": 0.46, "tx": 0}, # Por fazer com falhas no queixo
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 6, "so": 1.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "mh": 0.84, "sl": 1.23, "mw": 0.91}, # Bigode guidão com mosca
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 5, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "mh": 1.0, "mw": 1.34}, # Bigode de pontas longas
+	{"kind": 2, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 0.0, "mu": 1, "so": 0.0, "nk": 0.0, "ln": 0.0, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "mh": 1.21, "mw": 1.1, "salt": 0.56}, # Bigode cheio grisalho
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 2, "so": 0.8, "nk": 0.0, "ln": 0.11, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "tri": 0.81, "sl": 1.58, "cnw": 1.27, "mh": 0.88}, # Cavanhaque curto em V
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.0, "ln": 0.145, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "sq": 0.91, "sl": 1.56, "cnw": 1.45, "mh": 1.28, "mw": 1.21}, # Cavanhaque largo e quadrado
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 0, "so": 0.8, "nk": 0.0, "ln": 0.205, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "tri": 0.3, "sl": 1.86, "cnw": 0.72, "salt": 0.57}, # Cavanhaque estreito grisalho
+	{"kind": 3, "ch": 0.0, "sd": 0.0, "jw": 0.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.0, "ln": 0.205, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "brd": 0.24, "twins": 1, "cnw": 1.31, "sl": 1.52, "mw": 0.86}, # Cavanhaque duplo trançado
+	{"kind": 4, "ch": 0.4, "sd": 1.0, "jw": 0.91, "cn": 1.0, "mu": 2, "so": 0.8, "nk": 0.075, "ln": 0.039, "op": 0.92, "sh": 0.91, "pt": 0.0, "tx": 1, "fd": 1.0, "tri": 0.46, "mw": 0.91}, # Curta com costeletas em ponta
+	{"kind": 4, "ch": 0.21, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 1.0, "nk": 0.075, "ln": 0.054, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "sl": 1.51, "fd": 1.0, "cl": 1.0, "hw": 0.57}, # Curta com mosca destacada
+	{"kind": 4, "ch": 0.16, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.075, "ln": 0.069, "op": 0.92, "sh": 0.76, "pt": 0.0, "tx": 1, "salt": 0.49, "fd": 1.0, "cnw": 1.24, "cl": 1.0}, # Curta com laterais grisalhas
+	{"kind": 4, "ch": 0.23, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.075, "ln": 0.076, "op": 0.92, "sh": 0.73, "pt": 0.0, "tx": 1, "cut": 1, "cr": 1.0, "cnw": 1.25, "rd": 0.59}, # Curta crespa com risca
+	{"kind": 5, "ch": 0.155, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.075, "ln": 0.238, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "sq": 1.0, "cnw": 1.57, "fd": 1.0, "mh": 1.13, "hw": 0.95}, # Média de ponta quadrada
+	{"kind": 5, "ch": 0.265, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.39, "nk": 0.075, "ln": 0.183, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "rd": 0.83, "cnw": 1.27, "cr": 1.0, "hw": 0.62}, # Média crespa sem bigode
+	{"kind": 5, "ch": 0.26, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 2, "so": 0.8, "nk": 0.075, "ln": 0.246, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "tri": 0.79, "cnw": 1.28, "fd": 1.0, "mw": 1.22}, # Média em V com bigode fino
+	{"kind": 5, "ch": 0.18, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.075, "ln": 0.219, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "salt": 0.66, "rd": 0.75, "fd": 1.0, "cnw": 1.26, "hw": 0.87}, # Média grisalha e arredondada
+	{"kind": 6, "ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 0, "so": 0.8, "nk": 0.144, "ln": 0.341, "op": 0.92, "sh": 0.65, "pt": 0.0, "tx": 1, "sq": 1.0, "cnw": 1.64}, # Longa quadrada sem bigode
+	{"kind": 6, "ch": 0.19, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.136, "ln": 0.303, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "brd": 0.29, "twins": 1, "cnw": 1.36, "tri": 0.27, "mh": 1.11}, # Longa com duas tranças
+	{"kind": 6, "ch": 0.24, "sd": 1.0, "jw": 1.0, "cn": 1.0, "mu": 1, "so": 0.8, "nk": 0.146, "ln": 0.425, "op": 0.92, "sh": 0.38, "pt": 0.0, "tx": 1, "salt": 0.61, "tri": 0.87, "cnw": 1.39, "mh": 1.15, "hw": 0.96}, # Longa em V grisalha
 ]
 ## Barbas de fio crespo: combinam com cabelo cacheado/crespo.
-const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183]
+const CURLY_BEARDS: Array[int] = [121, 122, 123, 124, 125, 140, 178, 183, 197, 199]
 ## Capacidade de barba mínima para cada estilo (genética × maturidade).
 const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5, 0.25, 0.82, 0.32, 0.6, 0.3, 0.65, 0.55, 0.62, 0.45, 0.62, 0.55, 0.66, 0.06, 0.55, 0.5, 0.5, 0.8, 0.6, 0.65, 0.42,
 	0.88, 0.5, 0.72, 0.55, 0.6, 0.5, 0.6, 0.55, 0.55, 0.8,
@@ -879,7 +986,8 @@ const BEARD_MIN_CAP: Array[float] = [0.0, 0.22, 0.55, 0.72, 0.42, 0.5, 0.55, 0.5
 	0.55, 0.3, 0.62, 0.45, 0.35, 0.55, 0.4, 0.66,
 	0.7, 0.82, 0.72, 0.25, 0.55, 0.6, 0.38, 0.55, 0.65, 0.75, 0.6, 0.75, 0.5, 0.6, 0.6, 0.6,
 	0.72, 0.55, 0.5, 0.82,
-	0.28, 0.33, 0.44, 0.38, 0.48, 0.63, 0.47, 0.52, 0.54, 0.65, 0.66, 0.68, 0.76, 0.78, 0.81, 0.83]
+	0.28, 0.33, 0.44, 0.38, 0.48, 0.63, 0.47, 0.52, 0.54, 0.65, 0.66, 0.68, 0.76, 0.78, 0.81, 0.83,
+	0.23, 0.36, 0.41, 0.46, 0.58, 0.43, 0.54, 0.61, 0.69, 0.51, 0.54, 0.59, 0.57, 0.66, 0.64, 0.67, 0.69, 0.78, 0.81, 0.81]
 ## Popularidade dos estilos entre quem pode tê-los.
 const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 0.25, 2.4, 0.12, 0.25, 0.12, 0.3, 0.2, 0.12, 1.2, 0.3, 0.15, 0.8, 0.25, 0.2, 0.7, 0.25, 1.4, 1.6, 1.8,
 	0.12, 0.25, 0.45, 0.08, 0.4, 0.3, 0.35, 0.15, 1.0, 0.1,
@@ -892,7 +1000,8 @@ const BEARD_POP: Array[float] = [5.0, 3.2, 2.4, 1.3, 0.8, 0.35, 0.45, 0.7, 1.0, 
 	0.6, 0.5, 0.8, 0.5, 0.4, 0.3, 1.0, 0.4,
 	0.6, 0.2, 0.4, 0.8, 0.35, 0.4, 0.4, 0.65, 0.25, 0.7, 1.0, 0.6, 0.5, 1.1, 0.12, 0.12,
 	1.5, 1.4, 0.9, 0.4,
-	1.25, 0.86, 0.38, 0.26, 0.31, 0.09, 0.91, 0.87, 0.22, 0.73, 0.77, 0.48, 0.31, 0.18, 0.34, 0.25]
+	1.25, 0.86, 0.38, 0.26, 0.31, 0.09, 0.91, 0.87, 0.22, 0.73, 0.77, 0.48, 0.31, 0.18, 0.34, 0.25,
+	1.2, 0.83, 0.31, 0.26, 0.15, 0.49, 0.47, 0.14, 0.055, 0.68, 0.72, 0.44, 0.29, 0.43, 0.35, 0.47, 0.34, 0.23, 0.054, 0.16]
 
 # ---------------------------------------------------------------------------
 # Cores
@@ -1861,6 +1970,9 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 				f[k] = float(f[k]) * clampf(float(fx[k]), 0.5, 1.6)
 	_proportion_guard(f)
 	VisualIdentity.details(f, look)
+	var salt := float(BEARD_PARTS[int(f.beard)].get("salt", 0.0))
+	if salt > 0.0 and not look.has("stubble_tone"):
+		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
@@ -2181,15 +2293,15 @@ const FEM_STYLE_W := [
 	# liso e ondulado (1.27: mais cabelo curto, undercut, franja e coque com laterais raspadas,
 	# como se vê nas lutadoras de verdade)
 	{8: 4.0, 142: 4.0, 76: 4.0, 210: 3.0, 98: 2.5, 232: 2.5, 22: 4.0, 201: 3.0, 99: 1.6, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.0, 66: 0.6,
-		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.8, 274: 1.5, 278: 1.8, 280: 1.4},
+		26: 1.0, 16: 0.8, 44: 1.0, 70: 0.7, 225: 0.9, 83: 0.8, 107: 0.8, 1: 0.5, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.8, 274: 1.5, 278: 1.8, 280: 1.4, 305: 1.1, 307: 1.4, 309: 1.2, 310: 1.7, 301: 0.6},
 	{76: 5.0, 210: 4.0, 8: 3.0, 142: 3.0, 98: 2.0, 232: 1.5, 22: 4.0, 201: 3.0, 99: 1.3, 51: 1.5, 80: 1.5, 9: 1.2, 13: 1.0, 59: 1.2, 199: 0.8, 61: 1.0, 223: 1.5, 66: 0.6,
-		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7},
+		225: 1.0, 83: 1.0, 107: 0.8, 44: 0.8, 26: 0.6, 240: 1.0, 241: 0.5, 244: 0.5, 270: 1.4, 273: 1.6, 274: 2.6, 275: 1.7, 265: 0.7, 303: 0.72, 305: 1.4, 307: 1.3, 309: 1.4, 310: 2.6},
 	# cacheado
 	{32: 5.0, 108: 4.0, 64: 2.5, 151: 2.5, 137: 2.5, 76: 1.5, 22: 3.0, 9: 1.5, 80: 1.5, 13: 1.5, 96: 1.2, 59: 1.5, 72: 1.2, 223: 1.0, 29: 1.5, 200: 0.8, 236: 1.3, 237: 0.8,
-		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0},
+		212: 1.5, 57: 1.0, 5: 1.0, 240: 0.8, 241: 0.4, 244: 0.4, 270: 1.6, 272: 1.4, 273: 1.2, 275: 2.4, 279: 2.0, 303: 1.4, 304: 1.4, 305: 1.8, 308: 1.4, 311: 1.7},
 	# crespo
 	{29: 4.0, 94: 3.0, 6: 2.5, 138: 2.5, 72: 2.5, 32: 2.0, 137: 2.0, 13: 2.5, 96: 2.0, 74: 1.0, 112: 1.5, 30: 1.2, 197: 1.2, 9: 1.2, 71: 1.5, 23: 0.8, 236: 1.5, 239: 1.2,
-		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7},
+		37: 0.8, 7: 1.0, 95: 1.2, 67: 1.0, 240: 0.8, 242: 0.6, 244: 0.4, 271: 2.0, 272: 1.6, 273: 1.0, 276: 1.8, 277: 1.7, 302: 1.4, 303: 1.4, 304: 2.1, 306: 1.8, 308: 1.9, 311: 2.4},
 ]
 ## Batom: 0 é a cor natural do lábio.
 const LIP_NAMES: Array[String] = ["Natural", "Rosado", "Nude", "Coral", "Pink", "Vermelho", "Cereja", "Vinho", "Ameixa"]

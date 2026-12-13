@@ -24,14 +24,14 @@ func _catalog() -> void:
 	var beards := FaceGen.BEARDS.size()
 	_check(count == PortraitView.STYLE_P.size() and count == FaceGen.STYLE_TEX_W.size(), "Tabelas de cabelo")
 	_check(beards == FaceGen.BEARD_PARTS.size() and beards == FaceGen.BEARD_MIN_CAP.size() and beards == FaceGen.BEARD_POP.size(), "Tabelas de barba")
-	_check(count >= 282 and beards >= 185, "Opções removidas")
+	_check(count >= 312 and beards >= 205, "Opções removidas")
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
-		if i < 258 and (i < 169 or i >= 185):
+		if i < FaceGen.SHAPED_HAIR and (i < FaceGen.SHAPED_BEARD or i >= beards):
 			continue
 		r._prep_head()
-		if i >= 258:
+		if i >= FaceGen.SHAPED_HAIR:
 			_check(not r.bald and not (r._main_tri.is_empty() and r._stub_tri.is_empty()), "Penteado sem malha %d" % i)
 			var ff := FaceGen.features(9602 + i, 7, 26, {"hs": i, "fem": 1})
 			_check(ff.style == i and ff.beard == 0, "Penteado da lutadora %d" % i)
@@ -74,6 +74,23 @@ func _peak(hs: int, bd: int, rate: int, fabric: int) -> Vector3:
 	return peak
 
 
+func _builds() -> void:
+	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
+	_check(editor.FRAMES.size() >= 33, "Catálogo de porte")
+	for name: String in VisualIdentity.NEW_BUILDS:
+		var model: Dictionary = editor.frame_values(name)
+		var soft: Dictionary = editor.frame_values(name, 50)
+		for axis: String in model:
+			_check(axis in VisualIdentity.AXES or axis in VisualIdentity.DETAILS, "Eixo incompatível " + axis)
+			_check(absf(model[axis]) <= 1.0 and is_equal_approx(soft[axis], model[axis] * 0.5), "Intensidade de " + name)
+		var overrides := {"body_kg":78.0}
+		for axis: String in model:
+			overrides["an_" + axis] = soft[axis]
+		var dna := VisualIdentity.resolve(7032, overrides)
+		for axis: String in model:
+			_check(is_equal_approx(float(dna[axis]), soft[axis]), "Modelo automático alterou " + name)
+
+
 func _particles() -> void:
 	var v := Vector2(3.7, -4.2)
 	var land := FightStage2D._landing_x(v, 6.4, 0.0, 1.2, 1.1)
@@ -94,6 +111,7 @@ func _particles() -> void:
 
 func _initialize() -> void:
 	_catalog()
+	_builds()
 	_particles()
 	var base := _peak(261, 184, 120, 1)
 	var short := _peak(258, 175, 120, 2)

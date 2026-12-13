@@ -443,6 +443,37 @@ const STYLE_P: Array = [
 	{"tp": 0.21, "sd": 0.19, "sb": 0.24, "sp": 3, "tx": "curl", "bk": "curly_long", "fr": "curl_fringe", "hl": 0.11, "locks": 1}, # Cacheado longo em camadas
 	{"tp": 0.152, "sd": 0.082, "hl": 0.08, "fr": "curtain", "fl": 3, "locks": 2}, # Corte médio com franja partida
 	{"tp": 0.08, "sd": 0.041, "fd": 1, "fl": 0, "fr": "quiff", "ph": 0.59, "fc": 0.75, "gl": 0.1, "locks": 1}, # Topete baixo com entradas naturais
+	# 1.96.0
+	{"tp": 0.034, "sd": 0.005, "fd": 2, "sa": 0.25, "tx": "dots", "op": 0.89, "lu": 1, "razor": "raio"}, # Raspado com raio lateral
+	{"tp": 0.054, "sd": 0.013, "fd": 1, "tx": "waves", "lu": 1, "razor": "arcos"}, # Waves com duas curvas
+	{"tp": 0.068, "sd": 0.035, "fr": "edgar", "hl": 0.036, "fd": 1, "fc": 0.54, "fl": 2}, # César com franja curta
+	{"tp": 0.224, "sd": 0.037, "fr": "quiff", "ph": 1.34, "tx": "wavy", "fl": 1, "gl": 0.16, "razor": "par"}, # Topete alto com risca dupla
+	{"tp": 0.108, "sd": 0.017, "fd": 3, "fr": "crop", "fc": 0.59, "hl": 0.085, "locks": 2, "peak": 0.11}, # Degradê com franja em V
+	{"tp": 0.184, "sd": 0.063, "fd": 2, "tx": "curl", "fr": "curl_fringe", "hl": 0.072, "sp": 3, "razor": "raio"}, # Cachos com têmporas riscadas
+	{"tp": 0.317, "sd": 0.084, "fd": 2, "lu": 1, "tx": "coil", "sp": 3, "razor": "arcos"}, # Crespo alto com faixa curva
+	{"tp": 0.176, "sd": 0.014, "fd": 3, "bk": "mullet", "fr": "fringe", "hl": 0.036, "peak": 0.14, "sp": 3}, # Moicano baixo em V
+	{"tp": 0.136, "sd": 0.048, "tx": "wavy", "fl": 0, "gl": 0.25, "fr": "part", "locks": -1, "fd": 1}, # Ondas para trás com entradas
+	{"tp": 0.065, "sd": 0.006, "fd": 4, "lu": 1, "tx": "dots", "slashes": 3}, # Corte militar com três riscos
+	{"tp": 0.219, "sd": 0.087, "fr": "curl_fringe", "tx": "curl", "bk": "mullet", "hl": 0.125, "sp": 3}, # Mullet de cachos soltos
+	{"tp": 0.157, "sd": 0.045, "fd": 1, "lu": 1, "fr": "locs_top", "tx": "locs"}, # Locs curtas com degradê baixo
+	{"tp": 0.153, "sd": 0.037, "fd": 2, "tx": "coil", "lu": 1, "razor": "cruz"}, # Crespo com desenho em X
+	{"tp": 0.135, "sd": 0.028, "fl": 1, "tx": "wavy", "fr": "shaved_part", "gl": 0.22, "locks": 1, "fd": 2}, # Risca de navalha com ondas
+	{"tp": 0.151, "sd": 0.025, "fr": "twists", "fd": 2, "tx": "coil", "arc": 1, "sp": 3}, # Degradê com topo em espiral
+	{"tp": 0.171, "sd": 0.046, "fr": "side_fringe_long", "tx": "wavy", "fl": 1, "fd": 4, "slashes": 1}, # Franja longa com risco lateral
+	{"tp": 0.072, "sd": 0.011, "fd": 3, "fl": 0, "bk": "dread_bun", "razor": "par", "gl": 0.16}, # Coque com laterais riscadas
+	{"tp": 0.29, "sd": 0.012, "fr": "quiff", "ph": 1.46, "fl": 0, "fd": 5, "gl": 0.34, "locks": -1}, # Pompadour com degradê alto
+	{"tp": 0.327, "sd": 0.201, "tx": "coil", "sp": 3, "sb": 0.21, "fr": "sponge"}, # Afro arredondado com costeletas
+	{"tp": 0.162, "sd": 0.078, "fr": "curtain", "tx": "wavy", "fl": 3, "locks": 2, "hl": 0.071, "streak": 0.64}, # Corte médio com mechas claras
+	{"tp": 0.058, "sd": 0.023, "fr": "dutch", "bn": 5, "fan": 0.49, "fd": 1}, # Nagô em leque
+	{"tp": 0.06, "sd": 0.024, "fr": "dutch", "bn": 4, "sweep": 0.09, "wave": 2, "bk": "pony"}, # Tranças em S com rabo alto
+	{"tp": 0.051, "sd": 0.024, "fr": "dutch", "bn": 7, "sweep": -0.046, "bk": "bun_low"}, # Sete tranças com coque
+	{"tp": 0.074, "sd": 0.06, "fr": "dutch", "bn": 2, "sweep": -0.065, "twine": 1}, # Tranças duplas com mecha clara
+	{"tp": 0.05, "sd": 0.033, "fr": "dutch", "bn": 6, "fan": 0.34, "gap": 0.065, "fd": 2, "lu": 1}, # Tranças com risca central
+	{"tp": 0.125, "sd": 0.052, "fl": 1, "fr": "side_fringe", "hl": 0.094, "bk": "bun_low", "locks": -1}, # Coque com franja lateral
+	{"tp": 0.072, "sd": 0.042, "fr": "dutch", "bn": 5, "sweep": -0.083, "bk": "puff", "twine": 2}, # Coque alto com tranças claras
+	{"tp": 0.096, "sd": 0.068, "fl": 0, "fr": "locks", "lk": 0.66, "bk": "pony", "gl": 0.19, "streak": 0.83}, # Rabo de cavalo com mechas
+	{"tp": 0.151, "sd": 0.126, "tx": "wavy", "fl": 1, "fr": "locks", "lk": 1.1, "bk": "long", "locks": 1, "streak": 0.73}, # Longo ondulado com luzes
+	{"tp": 0.075, "sd": 0.055, "tx": "braid", "fr": "dutch", "bn": 3, "bk": "puff", "sweep": 0.109, "wave": 2}, # Três tranças em S com puff
 ]
 
 ## Luz de octógono (o clima das fotos oficiais e da entrada no cage): os refletores ficam logo
@@ -4634,6 +4665,8 @@ func _beard_dens(u: float, v: float, P: Dictionary, patches: bool = true) -> flo
 	# Queixo
 	if cn > 0.0:
 		var top := _M + lip_l + 0.05
+		if int(P.get("kind", 0)) == HairShape.BD_GOATEE:
+			top -= 0.043
 		var bottom := 1.02 + ln * 0.9
 		var cy := (top + bottom) * 0.5
 		var ry := (bottom - top) * 0.5 + 0.02
@@ -4870,7 +4903,7 @@ func _beard_mesh() -> void:
 	var ln: float = P["ln"]
 	var op: float = P["op"]
 	var col: Color = _bcol
-	var gray := clampf(float(f["gray"]) * 1.6, 0.0, 0.8)
+	var gray := clampf(maxf(float(f["gray"]) * 1.6, float(_beard_p.get("salt", 0.0))), 0.0, 0.8)
 	var short := int(P["tx"]) == 0
 	# Barba rala: a malha é só uma sombra leve e contínua; quem desenha as falhas são os fios.
 	var patchy := minf(1.0, _beard_patchiness(P) * 1.6)
@@ -5091,7 +5124,11 @@ func _beard_hairs(rng: RandomNumberGenerator) -> void:
 	if _beard_p.has("ov"):
 		_beard_strands(rng, FaceGen.BEARD_PARTS[int(_beard_p["ov"])])
 	if float(_beard_p.get("brd", 0.0)) > 0.0:
-		_beard_braid(float(_beard_p["brd"]))
+		if _beard_p.has("twins"):
+			_beard_braid(float(_beard_p.brd), -0.107)
+			_beard_braid(float(_beard_p.brd), 0.107)
+		else:
+			_beard_braid(float(_beard_p.brd))
 
 
 ## Pequenos feixes seguem o crescimento da barba, chegando até a
@@ -5106,7 +5143,7 @@ func _beard_locks() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(_f.beard_seed), "mechas"])
-	var silver := clampf(float(_f.get("gray", 0.0)), 0.0, 0.82)
+	var silver := clampf(maxf(float(_f.get("gray", 0.0)), float(_beard_p.get("salt", 0.0))), 0.0, 0.82)
 	var spring := float(_beard_p.get("cr", 0.0))
 	var lit := _hl(_bcol, 0.38)
 	var deep := _bcol.darkened(0.68)
@@ -5229,14 +5266,14 @@ func _beard_strands(rng: RandomNumberGenerator, P: Dictionary) -> void:
 
 
 ## Trança pendurada no queixo (cavanhaque ou barba longa trançada).
-func _beard_braid(extra: float) -> void:
+func _beard_braid(extra: float, offset: float = 0.0) -> void:
 	var ln: float = float(_beard_p["ln"])
 	var col := _bcol
-	var top := _px(0.0, 1.0 + ln * 0.55)
-	var bot := _px(0.03, 1.08 + ln * 0.9 + extra)
+	var top := _px(offset, 1.0 + ln * 0.55)
+	var bot := _px(0.03 + offset * 1.42, 1.08 + ln * 0.9 + extra)
 	var n := 5 + int(extra * 10.0)
 	var seg := (bot - top) / float(n)
-	var hw := _fw * 0.075
+	var hw := _fw * (0.075 if offset == 0.0 else 0.056)
 	var w := maxf(0.7, _s * 0.004)
 	for k in n:
 		var c := top + seg * (float(k) + 0.5)
@@ -5490,7 +5527,7 @@ func _build_cap() -> void:
 		if int(_hs("fl", 0)) == 3:
 			# Repartido ao meio: o cabelo cai para os lados e deixa um "V" de testa no centro
 			y = hl + 0.2 - 0.1 * absf(u) / 0.66 - 0.2 * _g(u, 0.16) + 0.08 * smoothstep(0.3, 0.66, absf(u))
-		inner_raw.append(Vector2(u, y))
+		inner_raw.append(Vector2(u, y + float(_hs("peak", 0.0)) * (1.0 - smoothstep(0.0, 0.55, absf(u)))))
 	inner_raw.append(Vector2(tcorner.x, tcorner.y))
 	inner_raw.append(Vector2(cw * tx_side, ty_side))
 	inner_raw.append(Vector2(cw * lerpf(0.96, 0.985, short_k), sb))
@@ -5725,6 +5762,21 @@ func _barber_finish(hair: Color, tex: String) -> void:
 					var lobe := maxf(0.0, 1.0 - absf(q - 0.46 - phase * 0.14) * 2.6)
 					colors.append(Color(col, sin(PI * q) * (0.065 + lobe * 0.4 if j == 1 else 0.36)))
 				_r_polyline_colors(points, colors, maxf(0.38, _fw * (0.012 if j == 0 else 0.006)), true)
+	var streak := float(_hs("streak", 0.0))
+	if streak > 0.0:
+		for center: float in [0.27, 0.38, 0.65, 0.7]:
+			for i in 8:
+				var pts := PackedVector2Array()
+				var lean := (center - 0.5) * 0.22
+				for j in 11:
+					var q := j * 0.1
+					pts.append(_cap_pt(center + 0.003 * i + lean * sin(q * PI), q))
+				_fade_line(pts, Color(hair.lerp(Color("#F3CD90"), 0.81), streak * (0.62 if i % 2 == 0 else 0.38)), maxf(0.54, _fw * 0.0065))
+	for path: Array in HairShape.RAZOR.get(String(_hs("razor", "")), []):
+		var line := PackedVector2Array()
+		for q: Vector2 in path:
+			line.append(_cap_pt(0.13 + 0.15 * q.x, 0.08 + 0.86 * q.y))
+		_r_polyline(line, Color(_skin.lightened(0.09), 0.95), maxf(_fw * 0.026, 0.65), true)
 	if int(_hs("arc", 0)) == 1:
 		var arc := PackedVector2Array()
 		for k in 18:
@@ -6560,12 +6612,12 @@ func _front_piece(rng: RandomNumberGenerator, kind: String, hair: Color, gloss: 
 			for strand in bn:
 				var lane := (strand - (bn - 1.0) * 0.5) * pitch
 				# Da linha do cabelo até o alto do crânio, abrindo um pouco para trás
-				var u0: float = lane
+				var u0: float = lane + signf(lane) * float(_hs("gap", 0.0))
 				var v0 := _hairline_v(u0) + 0.005
 				var path := PackedVector2Array()
 				for i in 12:
 					var q := float(i) / 11.0
-					var u := u0 * (1.0 + 0.15 * q) + sweep * sin(PI * q)
+					var u := u0 * (1.0 + 0.15 * q - float(_hs("fan", 0.0)) * (1.0 - q)) + sweep * sin(PI * q * float(_hs("wave", 1)))
 					var rx := _skull_rx(0.85)
 					var top := -1.02 * pow(maxf(0.0, 1.0 - pow(absf(u) / rx, SKULL_N)), 1.0 / SKULL_N) - 0.03
 					path.append(_px(u, lerpf(v0, top, pow(q, 0.85))))
@@ -6704,6 +6756,9 @@ func _braid(path: PackedVector2Array, half_w: float, gloss: float, taper: bool =
 			var th := TAU * j / 14.0
 			lobe.append(_cl(c + Vector2(cos(th) * rx, sin(th) * ry).rotated(ang)))
 		var col := _hair_col(c, 0.85, t, gloss)
+		var twine := int(_hs("twine", 0))
+		if twine > 0 and (k + twine) % 2 == 0:
+			col = col.lerp(Color("#EDC789"), 0.52 if twine == 1 else 0.72)
 		_fill(lobe, Color(col.darkened(0.3), 0.88))
 		var inner := PackedVector2Array()
 		for p in lobe:

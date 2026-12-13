@@ -1,5 +1,12 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 104 de 13/12/2026 — Noite de Luta 1.96.0 (versionCode 129) — Mais visuais e respostas durante a luta
+
+- Em Visual há 30 cabelos (282–311) e 20 barbas (185–204) a mais, inclusive mechas, tranças em leque, riscos e grisalhos. Os índices antigos continuam válidos. FaceGen, HairShape, retrato e boneco compartilham os novos detalhes. Portraits.VERSION passou a 46.
+- Em Corpo → Porte, 12 modelos novos também entram na geração do elenco. São 33 no editor, com filtros e intensidade de 50%, 75% ou 100%. O desenho usa os eixos já salvos e preserva altura, peso, envergadura e atributos.
+- FightEngine permite interromper uma série após defesa limpa, diferencia saídas do clinch junto à grade e leva em conta o espaço conquistado ao disputar a guarda ou tentar levantar. Trocar de posição encerra a vantagem. FightStage2D mostra a resposta ainda na recuperação do golpe, o giro e as disputas no chão. As parciais leem intercepts, turns e rides como zero nas lutas antigas.
+- A alteração das decisões muda a sequência de resultados. Regravamos a referência do mundo de 26 semanas no modo sequencial e confirmamos no paralelo (615 lutas). Em 144 pares com e sem transmissão, resultados e danos coincidiram. No Godot 4.7.2, passaram os dois portões locais de dez anos, 1.200 lutas de amostra, as sondas de estudo e visual e os 29.402 quadros da varredura dos pés. Falta medir num aparelho Android.
+
 ## Rodada 103 de 13/12/2026 — Noite de Luta 1.95.0 (versionCode 128) — Cabelo, barba e movimento
 
 - Em Visual, os filtros Novos em Cabelo e Novas em Barba mostram 24 cortes e 16 barbas. São 282 e 185 opções ao todo, incluindo raspado e sem barba. Os índices anteriores continuam iguais. Escolhas explícitas permanecem e o sorteio de visuais pode incluir opções novas.

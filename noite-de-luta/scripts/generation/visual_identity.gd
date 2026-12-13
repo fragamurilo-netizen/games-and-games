@@ -16,8 +16,21 @@ const BUILDS := {
 	"Dorsais": {"shoulders": 0.85, "lats": 1, "pecs": -0.49, "ribs": 0.54, "upper": 0.05, "neck_width": 0.41, "abdomen": -0.24, "slope": 0.47, "lower": 0.14, "forearms": 0.58, "waist": -0.33},
 	"Fibroso": {"upper": -0.26, "lower": -0.18, "torso": 0.2, "neck": 0.37, "veins": 0.95, "cuts": 0.95, "biceps": 0.46, "triceps": 0.67, "hamstrings": 0.31, "ribs": -0.51, "hips": -0.67, "waist": -0.6, "calf_height": -0.75},
 	"Explosivo": {"shoulders": 0.69, "upper": 0.44, "triceps": 0.68, "delts": 0.81, "hips": 0.51, "lower": 0.46, "torso": -0.45, "neck_width": 0.58, "calves": 0.69, "hamstrings": 0.92, "quads": 0.97, "abdomen": -0.2, "cuts": 0.65},
+	"Pescoço forte": {"neck": -0.74, "neck_width": 1.0, "slope": 0.93, "shoulders": 0.68, "delts": 0.77, "ribs": 0.66, "forearms": 0.45, "torso": -0.48, "waist": 0.16, "upper": 0.48},
+	"Tronco seco": {"pecs": -0.68, "ribs": 0.15, "waist": -0.82, "abdomen": -0.82, "cuts": 0.86, "veins": 0.46, "neck": 0.48, "torso": 0.64, "lats": -0.45, "hips": -0.25, "shoulders": -0.26, "upper": -0.52, "lower": 0.04},
+	"Quadril forte": {"hips": 0.96, "waist": -0.44, "quads": 0.81, "hamstrings": 0.98, "calf_height": 0.56, "legs": 0.23, "shoulders": 0.04, "torso": 0.24, "lower": 0.72, "cuts": 0.46},
+	"Antebraços": {"arms": -0.52, "forearms": 1.0, "biceps": 0.42, "triceps": 0.18, "veins": 0.95, "neck_width": 0.25, "pecs": -0.47, "hips": -0.21, "shoulders": 0.21, "lower": -0.13, "cuts": 0.35},
+	"Ombros altos": {"shoulders": 0.92, "slope": -0.94, "delts": 0.88, "upper": 0.38, "arms": 0.2, "waist": -0.55, "torso": -0.32, "calf_height": -0.63, "lower": 0.2, "lats": 0.48, "pecs": 0.42},
+	"Compacto em V": {"torso": -0.87, "shoulders": 0.91, "waist": -0.89, "ribs": 0.47, "lats": 0.97, "pecs": 0.76, "upper": 0.7, "lower": 0.18, "neck": -0.72, "hips": -0.5, "delts": 0.47, "cuts": 0.66},
+	"Base leve": {"legs": 0.8, "lower": -0.69, "calves": -0.67, "calf_height": 0.78, "quads": -0.46, "hips": -0.63, "torso": 0.13, "waist": -0.19, "shoulders": 0.04, "upper": 0.16, "forearms": 0.37},
+	"Panturrilhas": {"legs": -0.47, "calves": 1.0, "calf_height": -0.97, "lower": 0.59, "quads": 0.19, "hamstrings": 0.38, "torso": 0.34, "hips": 0.47, "waist": 0.32, "upper": -0.08, "veins": 0.56},
+	"Tórax fundo": {"ribs": 0.99, "pecs": 0.82, "waist": 0.59, "abdomen": 0.32, "shoulders": 0.32, "neck_width": 0.63, "torso": 0.82, "upper": 0.53, "lats": 0.46, "calves": -0.16, "cuts": -0.52},
+	"Atlético leve": {"upper": -0.29, "lower": -0.24, "shoulders": 0.43, "neck": 0.3, "waist": -0.72, "hips": 0.23, "legs": 0.52, "torso": -0.52, "delts": 0.43, "calf_height": 0.34, "cuts": 0.79, "veins": 0.29},
+	"Potência": {"torso": -0.68, "neck": -0.78, "neck_width": 0.91, "shoulders": 0.8, "ribs": 0.84, "upper": 0.92, "lower": 0.95, "hips": 0.71, "hamstrings": 0.7, "forearms": 0.66, "calves": 0.59, "waist": 0.62, "abdomen": 0.24, "cuts": -0.13},
+	"Braços finos": {"arms": 0.97, "shoulders": 0.23, "torso": 0.51, "neck": 0.32, "waist": -0.69, "ribs": -0.22, "forearms": -0.85, "lower": -0.27, "cuts": 0.48, "hips": -0.43, "biceps": -0.73, "triceps": -0.51, "upper": -0.53},
 }
-const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"]
+const NEW_BUILDS := ["Pescoço forte", "Tronco seco", "Quadril forte", "Antebraços", "Ombros altos", "Compacto em V", "Base leve", "Panturrilhas", "Tórax fundo", "Atlético leve", "Potência", "Braços finos"]
+const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"] + NEW_BUILDS
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
 # Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
 const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs",
@@ -45,7 +58,13 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 	if look.has("body_kg"):
 		# A mistura mantém variação individual, sem depender da ordem de criação do elenco.
 		var h := hash([seed_value, "porte"])
-		var model: Dictionary = BUILDS[BUILD_NAMES[h % BUILD_NAMES.size()]]
+		# Mantém o modelo sorteado anteriormente para três em cada quatro
+		# sementes. O grupo restante também pode receber as novas proporções.
+		var old_count := BUILD_NAMES.size() - NEW_BUILDS.size()
+		var name: String = BUILD_NAMES[h % old_count]
+		if hash([seed_value, "porte-196"]) % 4 == 0:
+			name = NEW_BUILDS[hash([seed_value, "modelo-196"]) % NEW_BUILDS.size()]
+		var model: Dictionary = BUILDS[name]
 		var amount := lerpf(0.32, 0.72, float((h >> 9) % 257) / 256.0)
 		for axis: String in model:
 			if not look.has("an_" + axis):

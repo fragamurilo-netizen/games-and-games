@@ -30,12 +30,62 @@ func _initialize() -> void:
 	b.base = "boxe"
 	w.fighters[a.id] = a
 	w.fighters[b.id] = b
+	_exchanges()
 	_corners()
 	_championship()
 	_history()
 	_styles()
 	print("Estudo e disputa de cinturão · %d falhas" % failures)
 	quit(1 if failures else 0)
+
+
+func _exchanges() -> void:
+	var e := engine(418, true)
+	e.begin_round()
+	e.plans[1].contra = 1
+	var fresh := e._intercept_chance(1, "parry", 3.0)
+	check(fresh > e._intercept_chance(1, "parry", 0.0), "leitura de sequência repetida")
+	check(e._intercept_chance(1, "block", 3.0) == 0.0, "bloqueio passivo cortou a série")
+	e.s[1].effort = 0.95
+	check(e._intercept_chance(1, "parry", 3.0) < fresh, "fadiga ignorada")
+	e.s[1].effort = 0.0
+	e.s[1].rock = 0.5
+	check(e._intercept_chance(1, "roll", 3.0) == 0.0, "reação com o atleta abalado")
+	e.s[1].rock = 0.0
+	e._last_defense = "parry"
+	e._combo_i = 1
+	e._combo_school = true
+	var answered := false
+	for trial in 100:
+		if e._intercept(1, 3.0):
+			answered = true
+			break
+	check(answered and e.s[1].total.intercepts == 1 and e._reply_from == "", "resposta única")
+	var answers := e.beats.filter(func(beat: Dictionary): return beat.has("intercept"))
+	check(answers.size() == 1 and answers[0].ctr and not answers[0].has("ci") and not answers[0].has("sc"), "resposta herdou a série")
+	e._enter_clinch(0)
+	e.cage = true
+	e.space = 0.98
+	e._break_tie(1, "grade", 0.79)
+	check(e.pos == "solto" and not e.cage and absf(e.space) < 0.7 and e.beats.back().exit == "giro" and e.s[1].total.turns == 1, "giro na grade")
+	e._enter_clinch(0)
+	e.cage = true
+	e.s[1].legs = 0.82
+	e._break_tie(1, "grade", 0.79)
+	check(e.cage and e.beats.back().exit == "quadro" and e.s[1].total.turns == 1, "giro sem apoio")
+	e.pos = "chao"
+	e.top = 0
+	e.gpos = "meia"
+	e._contest_ground(1, "sobe", true)
+	var space := e._hip_space
+	check(space > 0 and e.pin_edge < 0 and e.beats.back().type == "disputa", "tentativa de levantar")
+	e._contest_ground(1, "ponte", false)
+	check(e._hip_space < space and e.gpos == "meia" and e.top == 0, "apoio de quem está por cima")
+	check(e.s[0].total.rides == 1 and e.s[1].total.rev == 0 and e.s[0].total.td == 0, "ação incompleta pontuou")
+	var stats := FightHud.sum([{}, e.round_stats[0][0]])
+	check(stats.rides == 1 and stats.turns == 0, "estatística de round antigo")
+	e.begin_round()
+	check(e._hip_space == 0 and e.pin_edge == 0, "disputa persistiu para outro round")
 
 
 func _corners() -> void:

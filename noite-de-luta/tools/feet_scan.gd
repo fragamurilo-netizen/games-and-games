@@ -18,6 +18,23 @@ func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictiona
 func _cases() -> Dictionary:
 	var S := "solto"
 	return {
+		"ritmo": [
+			_b("golpe", 0, S, {"k": "jab", "z": "head", "hit": false, "def": "parry", "ci": 0}),
+			_b("golpe", 1, S, {"k": "direto_cruzado", "z": "head", "hit": true, "dmg": 0.3, "ctr": true, "intercept": "parry"}),
+			_b("golpe", 1, S, {"k": "gancho", "z": "head", "hit": false, "def": "roll", "ci": 0}),
+			_b("golpe", 0, S, {"k": "gancho_pa", "z": "body", "hit": false, "def": "cover", "ctr": true, "intercept": "roll"}),
+			_b("golpe", 0, S, {"k": "chute_baixo", "z": "legs", "hit": false, "def": "check", "ci": 0}),
+			_b("golpe", 1, S, {"k": "direto", "z": "head", "hit": true, "dmg": 0.3, "ctr": true, "intercept": "check"}),
+			_b("clinch", 0, "clinch:::cage"), _b("solta", 1, S, {"exit": "giro"}),
+			_b("clinch", 1, "clinch"), _b("solta", 0, S, {"exit": "passo"}),
+			_b("clinch", 0, "clinch"), _b("solta", 1, S, {"exit": "quadro"}),
+			_b("queda", 1, "chao:guarda:1", {"td": "single", "ok": true}),
+			_b("disputa", 0, "chao:guarda:1", {"attempt": "trava", "partial": true, "hips": 0.3}),
+			_b("disputa", 0, "chao:guarda:1", {"attempt": "ponte", "partial": false, "hips": 0.1}),
+			_b("passa", 1, "chao:meia:1:cage"),
+			_b("disputa", 0, "chao:meia:1:cage", {"attempt": "sobe", "partial": true, "hips": 0.84}),
+			_b("levanta", 0, "clinch:::cage"), _b("solta", 0, S, {"exit": "giro"}),
+		],
 		"parado": [{"wait": 30.0}],
 		"pos": [
 			_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}), {"wait": 2.0},
@@ -167,7 +184,7 @@ func _each(ks: Array) -> Array:
 
 
 func _initialize() -> void:
-	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "golpes11", "golpes12", "defesas", "trans", "fins", "intervalo", "calco"]
+	var cases := ["ritmo", "troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "golpes11", "golpes12", "defesas", "trans", "fins", "intervalo", "calco"]
 	var bad_total := 0
 	var frames_total := 0
 	for which: String in cases:

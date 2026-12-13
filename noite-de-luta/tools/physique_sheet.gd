@@ -29,7 +29,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
 		elif arg.begins_with("--page="):
-			page = clampi(int(arg.substr(7)), 0, 6)
+			page = clampi(int(arg.substr(7)), 0, 3 + VisualIdentity.BUILD_NAMES.size() / 3)
 		elif arg == "--fem":
 			fem = true
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript

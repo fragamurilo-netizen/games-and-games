@@ -24,7 +24,7 @@ const HIT_GAP := {"maos": 4.05, "chute": 4.75, "baixo": 4.35, "perto": 3.05}
 ## Duração base de cada lance, em segundos de tela.
 const DUR := {"finta": 0.46, "medico": 1.8, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
-	"mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
+	"disputa": 0.76, "mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
 const INTRO_S := 11.2
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
@@ -1492,6 +1492,12 @@ func _start(b: Dictionary) -> void:
 		# Dentro da combinação o golpe sai mais curto, emendado no anterior (sem voltar à guarda).
 		if int(b.get("ci", 0)) > 0:
 			d *= 0.82 if k in KICKS else 0.78
+		if b.has("intercept"):
+			d *= 0.92 if b.intercept == "check" else 0.84
+	elif type == "disputa":
+		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
+	elif type == "solta" and b.get("exit", "") == "giro":
+		d = 0.74
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
 	if _prev["pos"] == "chao" and st["pos"] == "chao" and type in ["passa", "repoe", "raspa"]:
 		_act["from_floor"] = []
@@ -1752,8 +1758,13 @@ func _process(delta: float) -> void:
 		# Combinação: o golpe seguinte do mesmo lutador sai antes do anterior voltar inteiro.
 		var chain := String(_act["type"]) in ["golpe", "gnp"] and float(_act["p"]) >= 0.68 and _queue.size() > 0 \
 			and String((_queue[0] as Dictionary)["type"]) == String(_act["type"]) and int((_queue[0] as Dictionary)["side"]) == int(_act["side"])
-		if float(_act["p"]) >= 1.0 or chain:
-			if chain and st["pos"] == "solto":
+		# A resposta parte da defesa, com o rival ainda recolhendo o braço.
+		# A guarda do defensor é o quadro inicial do golpe dele.
+		var interrupt: bool = not posed_at_contact and _act.type == "golpe" and _act.hit and _act.p >= 0.66 and not _queue.is_empty() and _queue[0].has("intercept") and _queue[0].side != _act.side
+		if float(_act["p"]) >= 1.0 or chain or interrupt:
+			if interrupt:
+				outgoing = (rigs[int(_queue[0].side)] as Rig2D).pose.duplicate()
+			elif chain and st["pos"] == "solto":
 				outgoing = (rigs[int(_act["side"])] as Rig2D).pose.duplicate()
 			var was_ko := String(_act["type"]) == "fim" and _method in ["KO", "TKO", "FIN"]
 			if String(_act["type"]) == "kd" and not _ended:
@@ -2532,7 +2543,7 @@ func _animate(dt: float) -> void:
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
 	var dirs: Array = tg[2]
-	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd", "pega_pescoco", "passa", "repoe", "raspa", "aperta"]
+	var fast := not _act.is_empty() and String(_act["type"]) in ["golpe", "gnp", "estudo", "balanca", "fin", "escapa", "kd", "pega_pescoco", "passa", "repoe", "raspa", "aperta", "disputa", "solta"]
 	var ap := 1.0 - exp(-(10.0 if fast else 4.5) * dt)
 	for i in 2:
 		if not (_raw[i] as Dictionary).is_empty():
@@ -3431,11 +3442,18 @@ func _holds(s: Dictionary, out: Array) -> void:
 		var loose := 1.0
 		if type in ["passa", "raspa", "repoe"]:
 			loose = 1.0 - 0.75 * sin(p * PI)
+		elif type == "disputa":
+			loose = 1.0 - 0.54 * sin(PI * p)
 		var striking := type in ["gnp", "golpe"]
 		var arm := String(_act.get("arm", ""))
 		for gr: Array in sc["grab"]:
 			var i := tp if String(gr[0]) == "T" else bt
 			var limb := String(gr[1])
+			if type == "disputa" and p > 0.08 and p < 0.82:
+				# Liberar só o ponto que troca de apoio. A outra mão segura o adversário.
+				var action := String(_act.b.attempt)
+				if (i == bt and limb == ("na" if action == "sobe" else "nl")) or (i == tp and limb == "fa" and action == "ponte"):
+					continue
 			if striking and i == a and limb == "nl" and _act.get("gk", "") == "joelhada":
 				continue
 			if striking and limb.ends_with("a"):
@@ -5415,6 +5433,50 @@ static func _add(p: Dictionary, over: Dictionary, amt: float) -> void:
 		p[k] = float(p.get(k, 0.0)) + float(over[k]) * amt
 
 
+## As mãos criam espaço antes de os quadris se afastarem. Ao girar, o
+## ombro de trás sai da grade antes do da frente. O pé de apoio fica plantado.
+func _exit_motion(pa: Dictionary, pd: Dictionary, p: float, route: String, ra: Rig2D, dir: float) -> void:
+	var post := smoothstep(0.0, 0.26, p) * (1.0 - smoothstep(0.37, 0.76, p))
+	var leave := smoothstep(0.19, 0.57, p) * (1.0 - smoothstep(0.6, 1.0, p))
+	var react := smoothstep(0.13, 0.49, p) * (1.0 - smoothstep(0.62, 1.0, p))
+	_mix(pa, _resolve(ra, dir, {"La_s": 96.0, "La_e": 22.0, "Ra_s": 81.0, "Ra_e": 57.0}), post)
+	_add(pd, {"torso": -9.0, "na_e": -21.0, "fa_s": -8.0, "head": -8.0, "x": -0.32}, react)
+	match route:
+		"giro":
+			var side := 1.0 if ra.lead() == "n" else -1.0
+			_add(pa, {"tw": -27.0 * side, "crouch": 0.2, "torso": 9.0}, post)
+			_add(pa, {"tw": 29.0 * side, "spine": -8.0, "x": -0.26, "head": -7.0}, leave)
+			_add(pd, {"tw": -19.0 * side, "crouch": 0.15, "head": 12.0}, leave)
+		"quadro":
+			_add(pa, {"torso": -12.0, "tw": -16.0, "head": 8.0, "crouch": 0.12}, post)
+			_add(pd, {"x": -0.31, "tw": 16.0, "head": 11.0}, leave)
+		_:
+			_add(pa, {"x": -0.38, "tw": 11.0, "torso": -9.0}, leave)
+
+
+## Quem está por baixo carrega o peso, cria o vão e tenta ocupá-lo. O de
+## cima reage com atraso. A estabilização termina na mesma guarda.
+func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) -> void:
+	var prep := smoothstep(0.0, 0.16, p) * (1.0 - smoothstep(0.19, 0.41, p))
+	var push := smoothstep(0.14, 0.48, p) * (1.0 - smoothstep(0.54, 0.95, p))
+	var post := smoothstep(0.28, 0.56, p) * (1.0 - smoothstep(0.65, 1.0, p))
+	var settle := smoothstep(0.52, 0.71, p) * (1.0 - smoothstep(0.74, 1.0, p))
+	var force := (0.92 + 0.19 * float(b.hips)) if b.partial else 0.6
+	_add(bot, {"fl_k": 18.0, "nl_k": 23.0, "torso": 6.0, "na_e": 12.0}, prep)
+	match String(b.attempt):
+		"sobe":
+			_add(bot, {"rot": -21.0, "torso": 11.0, "head": 10.0, "tw": -23.0, "na_s": -42.0, "na_e": -25.0, "fl_k": 26.0, "x": -0.22}, push * force)
+			_add(top, {"torso": 14.0, "tw": 16.0, "nl_h": 14.0, "x": 0.16, "na_e": -12.0}, post * force)
+		"ponte":
+			_add(bot, {"y": 0.23, "tw": 30.0, "head": -7.0, "nl_k": 12.0, "fl_h": -16.0}, push * force)
+			_add(top, {"y": 0.19, "tw": -22.0, "fa_s": -26.0, "fa_e": -24.0, "nl_h": 19.0, "fl_h": -18.0}, post * force)
+		"trava":
+			_add(top, {"torso": 14.0, "x": 0.21, "tw": 22.0, "nl_h": 21.0}, push)
+			_add(bot, {"x": -0.15, "tw": -18.0, "nl_h": 25.0, "nl_k": 31.0, "fa_e": -22.0}, post * force)
+	_add(top, {"y": -0.075, "torso": 7.0, "head": 6.0}, settle)
+	_add(bot, {"head": -8.0, "tw": 7.0}, settle)
+
+
 func _overlay(s: Dictionary, out: Array) -> void:
 	var poses: Array = out[0]
 	var pxs: Array = out[1]
@@ -5480,7 +5542,21 @@ func _overlay(s: Dictionary, out: Array) -> void:
 					var hand_turn := -1.0 if String(CONTACT.get(k, ["Ra"])[0]).begins_with("L") else 1.0
 					_add(pa, {"tw": -11.0 * hand_turn, "crouch": 0.12, "torso": -5.0}, wind)
 					_add(pa, {"tw": -14.0 * hand_turn, "head": 8.0, "x": -0.11}, unwind)
-				if bool(b.get("ctr", false)):
+				if b.has("intercept"):
+					# O contra-ataque desenrola o deslocamento usado para defender.
+					var coil := sin(PI * clampf(p / at, 0.0, 1.0))
+					var hold := smoothstep(0.0, 0.16, p) * (1.0 - smoothstep(0.21, at, p))
+					match String(b.intercept):
+						"roll":
+							_add(pa, {"crouch": 0.27, "tw": -22.0, "spine": 12.0, "x": 0.11}, coil)
+						"parry":
+							_add(pa, _resolve(ra, float(dirs[a]), {"La_s": 14.0, "La_e": -24.0, "tw": 12.0}), hold)
+						"check":
+							_add(pa, {"torso": -9.0, "head": 7.0, "crouch": 0.18, "x": -0.13}, coil)
+						_:
+							_add(pa, {"head": -14.0, "tw": 21.0, "torso": 7.0, "spine": -12.0}, coil)
+					_add(pd, {"torso": 8.0, "x": 0.12, "head": 6.0}, hold)
+				elif bool(b.get("ctr", false)):
 					_add(pa, {"head": -15.0, "x": -0.25, "tw": -16.0, "crouch": 0.14}, wind)
 				if _act.has("entry") and p < at:
 					var entry: Dictionary = _act["entry"]
@@ -5543,9 +5619,9 @@ func _overlay(s: Dictionary, out: Array) -> void:
 		"clinch":
 			_add(pa, {"x": 0.6, "na_s": 30.0, "fa_s": 30.0}, sin(p * PI))
 		"solta":
-			var w2 := sin(p * PI)
-			_mix(pa, {"na_s": 92.0, "na_e": 10.0, "fa_s": 88.0, "fa_e": 15.0}, w2)
-			_add(pd, {"x": -0.7}, w2)
+			_exit_motion(pa, pd, p, String(b.get("exit", "")), ra, float(dirs[a]))
+		"disputa":
+			_ground_contest(pa, pd, p, b)
 		"queda":
 			_takedown(pa, pd, p, b, pxs, a, d, dirs)
 		"puxa_guarda":

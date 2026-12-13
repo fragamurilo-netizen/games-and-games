@@ -14,8 +14,9 @@ const ROWS: Array = [["sig", "Golpes significativos"], ["accuracy", "Precisão"]
 	["clean", "Acertos limpos"], ["glance", "De raspão"], ["hurt", "Abalos causados"], ["head", "Cabeça"], ["body", "Corpo"], ["legs", "Pernas"],
 	["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"], ["ctrl", "Controle"],
 	["pressure", "Pressão em pé"], ["escapes", "Saídas laterais"],
-	["counters", "Contragolpes certos"], ["linked", "Quedas encadeadas"], ["sub_lock", "Finalizações encaixadas"]]
-const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked"]
+	["counters", "Contragolpes certos"], ["intercepts", "Séries interrompidas"],
+	["turns", "Giros para sair da grade"], ["rides", "Subidas defendidas"], ["linked", "Quedas encadeadas"], ["sub_lock", "Finalizações encaixadas"]]
+const KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "rev", "adv", "dmg", "clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked", "intercepts", "turns", "rides"]
 
 
 static func judge_names(b: Bout) -> Array:
@@ -388,6 +389,8 @@ class StatPanel:
 		for row: FightHud.StatRow in rows:
 			# As lutas antigas não registravam a qualidade de cada contato.
 			row.visible = row.key not in ["clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked"] or (sa.has(row.key) and sb.has(row.key))
+			if row.key in ["intercepts", "turns", "rides"]:
+				row.visible = maxf(float(sa.get(row.key, 0)), float(sb.get(row.key, 0))) > 0.0
 			if row.visible:
 				row.set_stats(sa, sb)
 

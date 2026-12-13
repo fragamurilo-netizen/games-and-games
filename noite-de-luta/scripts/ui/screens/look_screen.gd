@@ -90,6 +90,8 @@ var _view := "todos"
 var _preview_walk := false
 var _face_area := "forma"
 var _body_area := "porte"
+var _build_tab := "novos"
+var _build_power := 100
 var _undo: Array[Dictionary] = []
 var _undo_button: Button
 var _original_button: Button
@@ -123,6 +125,18 @@ const FRAMES := {
 	"Dorsais": VisualIdentity.BUILDS["Dorsais"],
 	"Fibroso": VisualIdentity.BUILDS["Fibroso"],
 	"Explosivo": VisualIdentity.BUILDS["Explosivo"],
+	"Pescoço forte": VisualIdentity.BUILDS["Pescoço forte"],
+	"Tronco seco": VisualIdentity.BUILDS["Tronco seco"],
+	"Quadril forte": VisualIdentity.BUILDS["Quadril forte"],
+	"Antebraços": VisualIdentity.BUILDS["Antebraços"],
+	"Ombros altos": VisualIdentity.BUILDS["Ombros altos"],
+	"Compacto em V": VisualIdentity.BUILDS["Compacto em V"],
+	"Base leve": VisualIdentity.BUILDS["Base leve"],
+	"Panturrilhas": VisualIdentity.BUILDS["Panturrilhas"],
+	"Tórax fundo": VisualIdentity.BUILDS["Tórax fundo"],
+	"Atlético leve": VisualIdentity.BUILDS["Atlético leve"],
+	"Potência": VisualIdentity.BUILDS["Potência"],
+	"Braços finos": VisualIdentity.BUILDS["Braços finos"],
 }
 var _hair_cat := "sug"
 var _beard_cat := ""
@@ -340,20 +354,42 @@ func _changed() -> void:
 	_dirty = true
 
 
-static func frame_values(label: String) -> Dictionary:
+static func frame_values(label: String, power: int = 100) -> Dictionary:
 	# Reaplicar um modelo depois de outro sempre dá a mesma silhueta.
 	var defaults := {}
 	for frame: Dictionary in FRAMES.values():
 		for axis: String in frame:
 			defaults[axis] = 0.0
-	defaults.merge(FRAMES[label], true)
+	for axis: String in FRAMES[label]:
+		defaults[axis] = float(FRAMES[label][axis]) * clampf(power / 100.0, 0.0, 1.0)
 	return defaults
+
+
+func _current_frame() -> String:
+	# O save guarda os eixos. Reconhece a intensidade também ao reabrir e ao desfazer.
+	var axes := frame_values(FRAMES.keys()[0])
+	for axis: String in axes:
+		if not _f.look.has("an_" + axis):
+			return ""
+	for label: String in FRAMES:
+		var model: Dictionary = FRAMES[label]
+		for power: int in [100, 75, 50]:
+			var ok := true
+			for axis: String in axes:
+				var value := float(model.get(axis, 0.0)) * (power / 100.0)
+				if not is_equal_approx(float(_f.look["an_" + axis]), value):
+					ok = false
+					break
+			if ok:
+				_build_power = power
+				return label
+	return ""
 
 
 func _apply_frame(label: String) -> void:
 	_remember()
 	_grouped = true
-	var defaults := frame_values(label)
+	var defaults := frame_values(label, _build_power)
 	for axis: String in defaults:
 		_put("an_" + axis, defaults[axis], false)
 	_grouped = false
@@ -474,7 +510,7 @@ func _randomize() -> void:
 		_put("lp", rng.randi() % FaceGen.LIP_COLORS.size(), false)
 		_put("sd", rng.randi() % FaceGen.SHADOW_COLORS.size(), false)
 	else:
-		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184]
+		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184, 185, 187, 190, 194, 196, 197, 198, 200, 204]
 		_put("bd", int(beards[rng.randi() % beards.size()]), false)
 	_grouped = false
 	refresh()
@@ -645,12 +681,27 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Peitorais", "pecs"], ["Dorsais", "lats"], ["Largura da cintura", "waist"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
 		return
 	c.add_child(UIKit.label(I18n.t("Modelos de corpo"), "H3"))
+	var current := _current_frame()
+	c.add_child(UIKit.segment([["novos", I18n.t("Novos")], ["anteriores", I18n.t("Clássicos")], ["todos", I18n.t("Todos")]], _build_tab, func(k: String):
+		_build_tab = k
+		refresh()))
+	c.add_child(_title("Intensidade do modelo", str(_build_power) + "%"))
+	c.add_child(UIKit.segment([["50", I18n.t("Suave")], ["75", I18n.t("Média")], ["100", I18n.t("Completa")]], str(_build_power), func(k: String):
+		_build_power = int(k)
+		if not current.is_empty():
+			_apply_frame(current)
+		else:
+			refresh()))
 	var frames := GridContainer.new()
 	frames.columns = 3
+	var group := ButtonGroup.new()
 	frames.add_theme_constant_override(&"h_separation", 6)
 	frames.add_theme_constant_override(&"v_separation", 6)
 	for label: String in FRAMES:
-		var btn := UIKit.button(I18n.t(label), "ChipButton", _apply_frame.bind(label))
+		var recent := label in VisualIdentity.NEW_BUILDS
+		if (_build_tab == "novos" and not recent) or (_build_tab == "anteriores" and recent):
+			continue
+		var btn := UIKit.chip(I18n.t(label), current == label, group, _apply_frame.bind(label))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.custom_minimum_size.y = 58
@@ -1001,7 +1052,7 @@ func _process(_dt: float) -> void:
 
 func _suggested(fem: bool) -> Array:
 	if not fem:
-		return MALE_HAIR.duplicate()
+		return MALE_HAIR.duplicate() + [284, 285, 286, 287, 288, 290, 292, 294, 295, 299, 300, 302, 304]
 	# Elas: os penteados que o gerador usa, primeiro os do tipo de fio dela, depois os outros.
 	var tex := clampi(int(_feat.get("texture", 0)), 0, FaceGen.FEM_STYLE_W.size() - 1)
 	var out: Array = []

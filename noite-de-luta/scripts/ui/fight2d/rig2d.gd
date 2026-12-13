@@ -4412,7 +4412,18 @@ func _hair_detail(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color)
 		for i in int(hair_shape.get("slashes", 0)):
 			var base := Vector2(-0.54, 0.34 + i * 0.097)
 			_ln(T * base, T * (base + Vector2(0.43, 0.1)), Color(skin, 0.86), maxf(0.8, r * 0.044))
-		var rows := clampi(int(hair_shape.get("rows", 0)), 0, 6)
+		for path: Array in HairShape.RAZOR.get(String(hair_shape.get("razor", "")), []):
+			var marks := PackedVector2Array()
+			for q: Vector2 in path:
+				marks.append(T * Vector2(-0.54 + q.x * 0.65, 0.32 + q.y * 0.33))
+			_pl(marks, Color(skin.lightened(0.1), 0.94), maxf(0.66, r * 0.043))
+		var streak := float(hair_shape.get("streak", 0.0))
+		if streak > 0.0:
+			for i in 4:
+				var height := 0.72 + i * 0.067
+				var strip := T * PackedVector2Array([Vector2(0.54, height - 0.21), Vector2(0.19, height), Vector2(-0.19, height + 0.03), Vector2(-0.53, height - 0.15)])
+				_pl(strip, Color("#E5BD83", streak * 0.65), maxf(0.6, r * 0.029))
+		var rows := clampi(int(hair_shape.get("rows", 0)), 0, 7)
 		if rows >= 3:
 			for i in rows:
 				var level := (i + 0.5) / rows
@@ -4420,7 +4431,7 @@ func _hair_detail(T: Transform2D, X: Vector2, Y: Vector2, r: float, hcol: Color)
 					Vector2(0.01, 0.38 + level * 0.59), Vector2(0.44, 0.5 + level * 0.34)])
 				_pl(row, Color(skin, 0.36), maxf(0.6, r * 0.018))
 				for q in 3:
-					_ln(row[q] + Y * 0.04, row[q+1] + Y * 0.04, Color(hcol.lightened(0.18), 0.46), maxf(0.55, r * 0.018))
+					_ln(row[q] + Y * 0.04, row[q+1] + Y * 0.04, Color(hcol.lightened(0.18) if int(hair_shape.get("twine", 0)) == 0 else Color("#E5BD83"), 0.51), maxf(0.55, r * 0.018))
 	var part := int(hair_shape.get("part", 0))
 	if part > 0 and tie == 0:
 		# Risca (1.74): a penteada é uma linha de pele fina no alto, do canto da testa para trás;
@@ -4600,7 +4611,7 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 			var lt := clampf(0.45 + tp.y * 0.4 + float(tf[2]) * 0.15, 0.0, 1.0)
 			_dot(crown * tp, float(tf[1]) * r, hcol.darkened(0.3).lerp(hcol.lightened(0.04), lt))
 		_push(crown * _main_tri, _hair_colors, _scalp_uv)
-	if not _main_tri.is_empty() or int(hair_shape.get("slashes", 0)) > 0:
+	if not _main_tri.is_empty() or int(hair_shape.get("slashes", 0)) > 0 or not String(hair_shape.get("razor", "")).is_empty():
 		_hair_detail(crown, X, Y, r, hcol)
 	for b: Array in _braids:
 		if not bool(b[3]):
