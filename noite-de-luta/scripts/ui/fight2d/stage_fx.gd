@@ -51,6 +51,9 @@ uniform float unit = 20.0;
 uniform float falloff = 1.0;
 // Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
 uniform float lift = 1.025;
+// Centro físico do octógono, independente do enquadramento da transmissão.
+uniform float stage_mid = 0.0;
+uniform float ring_light = 0.0;
 uniform float sweat = 0.3;
 // Relevo fino da anatomia (detail_rig.png, 128 = neutro) por cima dos quadros do body.png: as
 // seis primeiras colunas do atlas, nas fileiras 24 a 1943.
@@ -90,20 +93,32 @@ void fragment() {
 			float amp = (px >= 512.0 ? 2.3 : 2.9) * relief_k;
 			if (px >= 256.0 && px < 384.0) { amp *= smoothstep(0.19, 0.35, local.y); }
 			vec3 n = normalize(vec3(across * (arc - amp * du) - along * (amp * dv), sqrt(1.0 - arc * arc)));
-			vec3 light = normalize(vec3(-0.45, -0.78, 0.57));
+			// Dois refletores fixos no teto. Ao cruzar o centro, a incidência
+			// desliza sobre o ombro, sem acompanhar o zoom ou a câmera.
+			float lane = clamp((wpos.x - stage_mid) / max(1.0, unit * 13.0), -1.0, 1.0) * ring_light;
+			vec3 light = normalize(vec3(-0.45 - 0.69 * lane, -0.78 + 0.12 * lit * ring_light, 0.57));
+			vec3 back = normalize(vec3(0.82 - 0.61 * lane, -0.51, -0.22));
+			float key_power = 1.0 - lane * 0.27;
+			float fill_power = 1.0 + lane * 0.32;
 			float diffuse = clamp((dot(n, light) + 0.22) / 1.22, 0.0, 1.0);
 			vec3 half_ray = normalize(light + vec3(0., 0., 1.));
 			float spec = pow(max(dot(n, half_ray), 0.0), mix(18.0, 38.0, sweat));
 			float fresnel = pow(1.0 - max(n.z, 0.0), 2.0);
-			float kicker = max(dot(n, vec3(0.82, -0.51, -0.22)), 0.0);
+			float kicker = max(dot(n, back), 0.0);
+			float wet = pow(max(dot(n, normalize(back + vec3(0., 0., 1.))), 0.0), 42.0);
 			// Microtextura presa ao corpo. Atenuação na minificação, para evitar cintilação.
 			vec2 grain_uv = floor(vec2(px, row) * 1.17);
 			float grain = fract(52.982 * fract(dot(grain_uv, vec2(0.06711, 0.00584)))) - 0.5;
 			float detail = 1.0 - smoothstep(1.0, 4.2, length((abs(uvx) + abs(uvy)) / TEXTURE_PIXEL_SIZE));
+			diffuse *= key_power;
+			// A luz rebatida na lona some na região de contato.
+			float occlusion = smoothstep(-0.012, 0.105, h);
+			COLOR.rgb *= mix(1.0, 0.76 + 0.24 * occlusion, ring_light);
 			COLOR.rgb *= mix(vec3(0.83, 0.81, 0.83), vec3(1.15, 1.12, 1.09), diffuse) + 0.049 * grain * detail;
-			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.085 + sweat * 0.30);
-			glow += vec3(0.64, 0.78, 1.0) * kicker * (0.13 + fresnel * 0.56);
-			glow += vec3(0.032, 0.027, 0.027) * max(n.y, 0.0) * (1.0 - lit);
+			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.085 + sweat * 0.40) * key_power;
+			glow += vec3(0.64, 0.78, 1.0) * fill_power * (kicker * (0.13 + fresnel * 0.56) +
+				wet * ring_light * (0.03 + sweat * 0.34) * (1.0 + grain * detail));
+			glow += vec3(0.058, 0.053, 0.066) * max(n.y, 0.0) * (1.0 - lit) * occlusion;
 			COLOR.rgb += max(vec3(0.0), 1.0 - COLOR.rgb) * glow * COLOR.a;
 			// A cava ausente no modelo de perfil não deve reaparecer no
 			// relevo fino. A luz aqui vem da superfície da escápula.

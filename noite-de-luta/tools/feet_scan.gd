@@ -30,6 +30,7 @@ func _cases() -> Dictionary:
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
+		"golpes11": _each(["jab_encontro", "direto_cruzado", "gancho_pa", "chute_baixo_troca", "chute_chicote", "chute_lateral_alto", "joelhada_longa", "cotovelada_passo"]),
 		"golpes9": _each(["jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto"]),
 		"golpes7": _each(["chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente"]),
 		"golpes8": _each(["cotovelada_diagonal", "cotovelada_curta", "joelhada_curva", "joelhada_frente"]),
@@ -165,7 +166,7 @@ func _each(ks: Array) -> Array:
 
 
 func _initialize() -> void:
-	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "defesas", "trans", "fins", "intervalo", "calco"]
+	var cases := ["troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "golpes11", "defesas", "trans", "fins", "intervalo", "calco"]
 	var bad_total := 0
 	var frames_total := 0
 	for which: String in cases:

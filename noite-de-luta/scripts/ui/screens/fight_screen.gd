@@ -56,6 +56,7 @@ var _clock_lbl: Label
 var _round_lbl: Label
 var _pips: FightHud.Pips
 var _bars: Array = [] # [ProgressBar fôlego, ProgressBar dano] por lado
+var _bar_numbers: Array = [[null, null], [null, null]]
 var _pos_lbl: Label
 var _bars_box: Control
 var _mini: FightHud.MiniLine
@@ -79,6 +80,7 @@ var _num_panel: FightHud.StatPanel
 var _score_box: VBoxContainer
 var _lean_bar: FightHud.DuelBar
 var _lean_lbl: Label
+var _live_card: FightHud.LiveCard
 var _base: Array = [{}, {}]
 var _live: Array = [{}, {}]
 ## Esqueleto: em pé é uma coluna só; deitado, placar e palco à esquerda e o resto numa coluna.
@@ -205,7 +207,12 @@ func _layout() -> void:
 func _stage_h() -> float:
 	if _land:
 		return 220.0
-	return FightStage2D.stage_height() * (0.6 if _state == "done" else (0.5 if _state == "corner" else 1.0))
+	var h := FightStage2D.stage_height()
+	if _state == "round":
+		# Reserva lugar para ler o lance mais recente ou o quadro de alvos.
+		var free := UILayout.viewport.y - (698.0 if _tab == "lances" else 936.0)
+		return maxf(272, minf(h if _tab == "lances" else h * 0.70, free))
+	return h * (0.6 if _state == "done" else 0.5)
 
 
 func _size_stage(animate: bool = false) -> void:
@@ -239,7 +246,8 @@ func _build_board(w: GameWorld) -> void:
 		var tv := UIKit.vbox(-2)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var n := UIKit.label(f.short_name(), "H3")
+		var n := UIKit.label(f.last.to_upper() if not f.last.is_empty() else f.short_name(), "H3")
+		n.add_theme_font_override(&"font", BrandLogo.font(800, 78))
 		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -293,9 +301,9 @@ func _build_board(w: GameWorld) -> void:
 			top.add_child(clock_box)
 	v.add_child(top)
 	# Fôlego e dano: uma linha para cada, com o rótulo no meio (vermelho à esquerda, azul à direita).
-	var bars := UIKit.vbox(4)
+	var bars := UIKit.vbox(0)
 	_bars = [[null, null], [null, null]]
-	var defs := [["Fôlego", UIColors.GREEN, 8, 100.0], [I18n.t("Danos +"), UIColors.RED, 8, 0.0]]
+	var defs := [[I18n.t("Fôlego"), UIColors.GREEN, 10, 100.0], [I18n.t("Danos +"), UIColors.RED, 10, 0.0]]
 	for k in defs.size():
 		var row := UIKit.hbox(UITokens.S2)
 		for i in 2:
@@ -304,11 +312,18 @@ func _build_board(w: GameWorld) -> void:
 			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if i == 1:
 				pb.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+			var number := UIKit.label("", "Meta")
+			number.add_theme_font_override(&"font", DataTable.tabular_font())
+			number.custom_minimum_size.x = 56
+			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 			_bars[i][k] = pb
-			row.add_child(pb)
+			_bar_numbers[i][k] = number
+			_set_meter(i, k, float(defs[k][3]))
+			row.add_child(number if i == 0 else pb)
+			row.add_child(pb if i == 0 else number)
 			if i == 0:
 				var cap := UIKit.label(String(defs[k][0]), "Caps")
-				cap.custom_minimum_size.x = 76
+				cap.custom_minimum_size.x = 92
 				cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				row.add_child(cap)
 		bars.add_child(row)
@@ -470,7 +485,7 @@ func _feed_stage() -> void:
 		_stage.add_beat(beat)
 		_live_damage = beat["damage"]
 		for i in 2:
-			(_bars[i][1] as ProgressBar).value = FightDamage.overall(_live_damage[i])
+			_set_meter(i, 1, FightDamage.overall(_live_damage[i]))
 		_bi += 1
 	if _skip:
 		_skip = false
@@ -510,12 +525,24 @@ func _toggle_view() -> void:
 		_controls()
 
 
+func _set_meter(side: int, metric: int, value: float) -> void:
+	var number: Label = _bar_numbers[side][metric]
+	var amount := clampi(roundi(value), 0, 100)
+	var meter: ProgressBar = _bars[side][metric]
+	if not number.text.is_empty() and int(meter.value) == amount:
+		return
+	meter.value = amount
+	number.text = "%d%%" % amount if metric == 0 else str(amount)
+	var alert := amount <= 25 if metric == 0 else amount >= 65
+	number.add_theme_color_override(&"font_color", UIColors.RED if alert else UIColors.TEXT)
+
+
 func _update_board(ev: Dictionary) -> void:
 	var st: Array = ev.get("st", [1.0, 1.0])
 	if _stage != null:
 		_stage.stamina = [float(st[0]), float(st[1])]
 	for i in 2:
-		(_bars[i][0] as ProgressBar).value = float(st[i]) * 100.0
+		_set_meter(i, 0, float(st[i]) * 100.0)
 	var pos := String(ev.get("pos", "solto"))
 	var ctx := "pe"
 	if pos.begins_with("chao:") and _side >= 0:
@@ -548,12 +575,14 @@ func _refresh_live() -> void:
 			_num_panel.set_stats(_live[0], _live[1])
 	elif _tab == "placar" and _lean_bar != null:
 		var w := world()
+		_live_card.set_stats(_live[0], _live[1])
 		_lean_bar.set_values(FightHud.weight(_live[0]), FightHud.weight(_live[1]))
 		_lean_lbl.text = FightHud.lean_text(_live[0], _live[1], w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name())
 
 
 func _set_tab(k: String) -> void:
 	_tab = k
+	_size_stage()
 	if _feed != null:
 		_feed.visible = k == "lances"
 	if _num_box != null:
@@ -592,12 +621,10 @@ func _start_round() -> void:
 	var c := reset()
 	_feed = UIKit.vbox(UITokens.S1)
 	c.add_child(_feed)
-	_num_box = null
-	_score_box = null
-	_num_panel = null
-	_lean_bar = null
-	_tabs_holder.visible = false
-	_tab = "lances"
+	_build_numbers(c)
+	_build_score(c)
+	_tabs_holder.visible = true
+	_set_tab(_tab)
 	_ctx = "pe"
 	_mini.visible = false
 	_pos_lbl.visible = false
@@ -612,7 +639,7 @@ func _build_numbers(c: Container) -> void:
 	_num_box.add_child(UIKit.segment([["luta", "Luta inteira"], ["round", "%dº round" % _e.round_no]], _scope, func(k: String):
 		_scope = k
 		_refresh_live()))
-	_num_panel = FightHud.StatPanel.new()
+	_num_panel = FightHud.StatPanel.new([], 96)
 	_num_box.add_child(_num_panel)
 	c.add_child(_num_box)
 
@@ -621,14 +648,15 @@ func _build_numbers(c: Container) -> void:
 func _build_score(c: Container) -> void:
 	var w := world()
 	_score_box = UIKit.vbox(UITokens.S2)
-	_score_box.add_child(FightHud.legend(w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()))
-	_score_box.add_child(FightHud.cards_table(["Transmissão"], [FightHud.broadcast_cards(_e.round_stats, _e.round_no - 1)], _e.rounds, _e.round_no - 1))
+	var closed := FightHud.broadcast_cards(_e.round_stats, _e.round_no - 1)
+	_live_card = FightHud.LiveCard.new([w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()], closed, _e.rounds)
+	_score_box.add_child(_live_card)
 	_lean_lbl = UIKit.label("Round ainda sem dono", "H3")
 	_lean_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_score_box.add_child(_lean_lbl)
 	_lean_bar = FightHud.DuelBar.new(8)
 	_score_box.add_child(_lean_bar)
-	_score_box.add_child(UIKit.label("Placar não oficial.", "Meta", true))
+	_score_box.add_child(UIKit.label(I18n.t("Placar não oficial. Em destaque, a estimativa do round em curso."), "Meta", true))
 	c.add_child(_score_box)
 
 
@@ -736,6 +764,12 @@ func _process(delta: float) -> void:
 	if _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
+	var closing := FightEngine.ROUND_S - shown_clock <= 10.0
+	if closing != _clock_lbl.has_theme_color_override(&"font_color"):
+		if closing:
+			_clock_lbl.add_theme_color_override(&"font_color", UIColors.INK_LOSS)
+		else:
+			_clock_lbl.remove_theme_color_override(&"font_color")
 	# Batida de madeira dos 10 segundos finais (como na transmissão).
 	if not _clap_done and _e.round_live and FightEngine.ROUND_S - shown_clock <= 10.0 and FightEngine.ROUND_S - shown_clock > 7.0:
 		_clap_done = true

@@ -214,14 +214,71 @@ class StatRow:
 		bar.set_values(va, vb)
 
 
+## No quadro de acertos o lado representa o autor dos golpes. A escala é
+## única para as seis contagens. Nunca usa os valores de lesão do adversário.
+class Targets:
+	extends BodyMap
+	const REGIONS := ["Cabeça", "Tronco", "Pernas"]
+	var _hits: Array = []
+
+	func set_hits(a: Dictionary, b: Dictionary) -> void:
+		var hits := []
+		for side: Dictionary in [a, b]:
+			hits.append([int(side.get("head", 0)), int(side.get("body", 0)), int(side.get("legs", 0))])
+		if hits != _hits:
+			_hits = hits
+			queue_redraw()
+
+
+	func _draw() -> void:
+		if _hits.is_empty() or size.x < 200.0:
+			return
+		var mid := size.x * 0.5
+		var width := minf(96.0, size.x * 0.19)
+		var span := mid - width - 14.0
+		var high := maxi(1, maxi(_hits[0].max(), _hits[1].max()))
+		draw_rect(Rect2(Vector2.ZERO, size), UIColors.INK)
+		draw_string(_font, Vector2(0, 28), I18n.t("Acertos por alvo").to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, UIColors.ON_INK)
+		for i in 2:
+			var ink := FightHud.corner_color(i).lightened(0.17)
+			var x := width * 0.5 if i == 0 else size.x - width * 0.5
+			draw_rect(Rect2(x - width * 0.5, 0, width, 4), ink)
+			var tint: Array[Color] = []
+			for j in 3:
+				var value := int(_hits[i][j])
+				var share := float(value) / high
+				tint.append(NEUTRAL.lerp(ink, sqrt(share)))
+				var y := 62.0 + j * 48.0
+				var left := width if i == 0 else size.x - width - 50.0
+				draw_string(_font, Vector2(left, y), str(value), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 50, 24, UIColors.ON_INK)
+				if i == 0:
+					var caption := I18n.t(REGIONS[j]).to_upper()
+					draw_string(_font, Vector2(width, y), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x - width * 2, 19, UIColors.ON_INK_MUTED)
+				draw_rect(Rect2(width if i == 0 else mid + 14.0, y + 7, span, 7), UIColors.INK_LINE)
+				if value > 0:
+					draw_rect(Rect2(width if i == 0 else size.x - width - share * span, y + 7, share * span, 7), ink)
+			var scale_k := minf(width / 144.0, 0.54)
+			draw_set_transform(Vector2(x, 16), 0, Vector2(scale_k, scale_k))
+			_shape(tint[0], tint[1], tint[2])
+			draw_set_transform(Vector2.ZERO)
+
+
 ## A comparação completa (todas as linhas de ROWS, ou só as de `keys`).
 class StatPanel:
 	extends VBoxContainer
 	var rows: Array = []
+	var targets: FightHud.Targets
 
 	func _init(keys: Array = [], side_w: int = 120) -> void:
 		add_theme_constant_override(&"separation", UITokens.S2)
+		if keys.is_empty():
+			targets = FightHud.Targets.new()
+			targets.custom_minimum_size.y = 192
+			targets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(targets)
 		for r: Array in FightHud.ROWS:
+			if targets != null and r[0] in ["head", "body", "legs"]:
+				continue
 			if not keys.is_empty() and not keys.has(r[0]):
 				continue
 			var row := FightHud.StatRow.new(String(r[0]), String(r[1]), side_w)
@@ -229,6 +286,10 @@ class StatPanel:
 			add_child(row)
 
 	func set_stats(sa: Dictionary, sb: Dictionary) -> void:
+		if targets != null:
+			targets.visible = sa.has("head") and sb.has("head")
+			if targets.visible:
+				targets.set_hits(sa, sb)
 		for row: FightHud.StatRow in rows:
 			# As lutas antigas não registravam a qualidade de cada contato.
 			row.visible = row.key not in ["clean", "glance", "hurt"] or (sa.has(row.key) and sb.has(row.key))
@@ -308,6 +369,67 @@ class Pips:
 			elif i + 1 == current:
 				col = UIColors.GOLD
 			draw_rect(Rect2(x0 + i * 16.0, 2, 10, 6), col)
+
+
+## Uma linha por atleta, com uma coluna provisória para o round ao vivo.
+## As notas fechadas vêm da transmissão. O cartão oficial só aparece no fim.
+class LiveCard:
+	extends GridContainer
+	var totals := [0, 0]
+	var live_cells: Array[Label] = []
+	var sums: Array[Label] = []
+
+	func _init(names: Array, closed: Array, rounds: int) -> void:
+		columns = rounds + 2
+		add_theme_constant_override(&"h_separation", 6)
+		add_theme_constant_override(&"v_separation", 5)
+		var tag := UIKit.label(I18n.t("Projeção"), "Caps")
+		tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		add_child(tag)
+		for r in rounds + 1:
+			var title := UIKit.label(I18n.t("Total") if r == rounds else "R%d" % (r + 1), "Caps")
+			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if r == closed.size():
+				title.add_theme_color_override(&"font_color", UIColors.GOLD)
+			add_child(title)
+		for i in 2:
+			var athlete := UIKit.hbox(10)
+			var stripe := ColorRect.new()
+			stripe.color = FightHud.corner_color(i)
+			stripe.custom_minimum_size = Vector2(5, 40)
+			athlete.add_child(stripe)
+			var name_label := UIKit.label(String(names[i]), "H3")
+			name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			name_label.uppercase = true
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			athlete.add_child(name_label)
+			add_child(athlete)
+			for r in rounds + 1:
+				var cell := UIKit.label("–", "H3" if r == rounds else "Small")
+				cell.custom_minimum_size.x = 68 if r == rounds else 40
+				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				cell.add_theme_font_override(&"font", DataTable.tabular_font())
+				add_child(cell)
+				if r == rounds:
+					sums.append(cell)
+					cell.add_theme_color_override(&"font_color", FightHud.corner_ink(i))
+				elif r == closed.size():
+					live_cells.append(cell)
+					cell.add_theme_color_override(&"font_color", UIColors.GOLD)
+				elif r < closed.size():
+					totals[i] += int(closed[r][i])
+					cell.text = str(closed[r][i])
+				else:
+					cell.add_theme_color_override(&"font_color", UIColors.MUTED)
+
+	func set_stats(a: Dictionary, b: Dictionary) -> void:
+		var started := maxf(FightHud.weight(a), FightHud.weight(b)) >= 1.0
+		var estimate := FightHud.broadcast_round(a, b) if started else [0, 0]
+		for i in 2:
+			live_cells[i].text = str(estimate[i]) if started else "–"
+			sums[i].text = str(int(totals[i]) + int(estimate[i])) if started or totals[i] > 0 else "–"
 
 
 ## Tabela de cartões round a round. `names`: rótulo de cada linha (os juízes, ou "Transmissão").

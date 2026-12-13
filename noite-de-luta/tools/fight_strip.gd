@@ -5,6 +5,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
 ## --frames=DIR salva a sequência a 60/--every FPS, sem montar a tira. Caso "impacto" cobre pé, clinch e chão.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
 ## --entrada inclui a apresentação inteira. --marcas inclui contato e cortes de teste no caso arena.
 ## Casos: intro, troca, clinch, chao, intervalo, ko (e ko_costas, ko_cara, ko_desaba, ko_apaga, ko_corpo, ko_perna, ko_em_pe), golpes (golpes2..9), defesas, corpo, estalo. Com --announce=cinturao|simples, o anúncio do
 ## vencedor depois do fim (use --tail=9 para ver tudo).
@@ -101,6 +102,7 @@ func _cases() -> Dictionary:
 			_b("queda", 0, "clinch::-1:cage", {"td": "quadril", "ok": false}), {"wait": 1.0}],
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
+		"golpes11": _each(["jab_encontro", "direto_cruzado", "gancho_pa", "chute_baixo_troca", "chute_chicote", "chute_lateral_alto", "joelhada_longa", "cotovelada_passo"]),
 		"golpes9": _each(["jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto"]),
 		"golpes7": _each(["chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente"]),
 		"golpes8": _each(["cotovelada_diagonal", "cotovelada_curta", "joelhada_curva", "joelhada_frente"]),
@@ -483,8 +485,25 @@ func _initialize() -> void:
 	await process_frame
 	st.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()
+	var variations := which == "arena" and "--evolucao" in OS.get_cmdline_user_args()
+	if variations:
+		beats = [
+			{"wait":0.82},
+			_b("golpe", 0, "solto", {"k":"jab_encontro", "z":"head", "hit":true, "quality":0.66, "dmg":0.32}),
+			_b("golpe", 1, "solto", {"k":"direto_cruzado", "z":"head", "hit":false, "def":"slip"}),
+			{"wait":0.58},
+			_b("golpe", 1, "solto", {"k":"chute_baixo_troca", "z":"legs", "hit":true, "dmg":0.43}),
+			{"wait":0.47},
+			_b("golpe", 0, "solto", {"k":"chute_lateral_alto", "z":"head", "hit":false, "def":"block"}),
+			{"wait":0.47},
+			_b("golpe", 1, "solto", {"k":"gancho_pa", "z":"body", "hit":true, "quality":0.81, "dmg":0.56}),
+			{"wait":0.72},
+			_b("golpe", 0, "solto", {"k":"chute_chicote", "z":"body", "hit":true, "dmg":0.59}),
+			{"wait":0.67},
+			_b("golpe", 1, "solto", {"k":"joelhada_longa", "z":"body", "hit":true, "dmg":0.61}),
+		] + beats.slice(8)
 	if which == "arena" and "--marcas" in OS.get_cmdline_user_args():
-		beats.insert(3, _b("golpe", 0, "solto", {"k":"cotovelada", "z":"head", "hit":true, "quality":0.89,
+		beats.insert(3, _b("golpe", 0, "solto", {"k":"cotovelada_passo" if variations else "cotovelada", "z":"head", "hit":true, "quality":0.89,
 			"dmg":0.79, "contact_site":0, "source":[0, 0], "head":[0.0, 0.92], "cut":[0.0, 0.28],
 			"sites":[[0, 0, 0, 0], [0.28, 0, 0, 0]], "flows":[[0, 0, 0, 0], [0.49, 0, 0, 0]],
 			"residual":[0, 0.44], "load":[0.13, 0.4], "swell":[0.0, 0.57], "bleed":[0.0, 0.49]}))

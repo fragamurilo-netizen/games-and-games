@@ -9,12 +9,12 @@ extends SceneTree
 ## confere cada marca e diz quantas passam.
 ## godot --headless --path . --script res://tools/style_dna_probe.gd -- [--n=60] [--seed=7] [--only=boxe,muay_thai] [--div=M77]
 
-const PUNCH := ["jab_plexo", "direto_recuo", "gancho_costela", "uppercut_corpo", "cruzado_pivo",
+const PUNCH := ["jab_encontro", "direto_cruzado", "gancho_pa", "jab_plexo", "direto_recuo", "gancho_costela", "uppercut_corpo", "cruzado_pivo",
 	"jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto",
 	"jab", "direto", "gancho", "uppercut", "overhand", "backfist", "superman", "gancho_tras", "palmada"]
-const KNEE := ["joelhada_curta", "joelhada_curva", "joelhada_frente",
+const KNEE := ["joelhada_longa", "joelhada_curta", "joelhada_curva", "joelhada_frente",
 	"joelhada", "joelhada_voadora", "joelhada_coxa"]
-const ELBOW := ["cotovelada_horizontal", "cotovelada_diagonal", "cotovelada_curta",
+const ELBOW := ["cotovelada_passo", "cotovelada_horizontal", "cotovelada_diagonal", "cotovelada_curta",
 	"cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente"]
 const SPIN := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 const THROW := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "pegada_cinto", "levantamento", "corpo", "trip"]

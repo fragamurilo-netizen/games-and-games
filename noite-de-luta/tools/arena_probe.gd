@@ -13,7 +13,40 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _mechanics() -> void:
+	for damp: float in [0.48, 1.0]:
+		var exact := FightStage2D._damped(0.82, -1.4, 14.0, damp, 0.5)
+		for rate: int in [24, 30, 60, 120]:
+			var state := Vector2(0.82, -1.4)
+			for frame in int(rate * 0.5):
+				state = FightStage2D._damped(state.x, state.y, 14.0, damp, 1.0 / rate)
+			_check(state.distance_to(exact) < 0.0001, "Mola depende do FPS %d" % rate)
+	var stop := FightStage2D._slide(2.0, 0.2, 1.0)
+	_check(stop > 0.0 and is_equal_approx(stop, -FightStage2D._slide(-2.0, 3.0, 1.0)), "Atrito sem repouso ou assimétrico")
+	_check(is_equal_approx(FightStage2D._slide(2.0, 0.2, 0.01), 0.01), "Deslize atravessou a grade")
+	for k: String in FightEngine.SCHOOL_MOVE:
+		var found := false
+		for key: Array in FightStage2D.MOVES[k]:
+			if is_equal_approx(float(key[0]), float(FightStage2D.CONTACT[k][1])):
+				found = key[1] == FightStage2D.STRIKE[k]
+		_check(found, "O contato não bate com a pose " + k)
+	var bout := FightEngine.new()
+	bout.f = [Fighter.new(), Fighter.new()]
+	bout.s = [{"legs":0.0, "shock":0.0}, {"legs":0.0, "shock":0.0}]
+	bout.f[0].natural_kg = 78.0
+	bout.f[1].natural_kg = 74.0
+	var base := bout._transfer(0, "jab_encontro", false)
+	_check(base > bout._transfer(1, "jab_encontro", false), "Massas ignoradas")
+	bout.mover = 1
+	bout.movement = "cortar"
+	_check(bout._transfer(0, "jab_encontro", true) > base, "Encontro sem impulso relativo")
+	bout.pos = "clinch"
+	bout.s[0].legs = 0.8
+	_check(bout._transfer(0, "jab_encontro", true) < base, "Apoio ou clinch ignorado")
+
+
 func _run() -> void:
+	_mechanics()
 	for song: String in Walkout.BPM:
 		_check(ResourceLoader.exists("res://assets/audio/musica/" + song + ".ogg"), "Música ausente " + song)
 	_check(Walkout.song("metal") != Walkout.song("hip-hop"), "Identidade de entrada")

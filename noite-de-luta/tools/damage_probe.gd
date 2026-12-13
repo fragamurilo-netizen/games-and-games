@@ -69,6 +69,16 @@ func _initialize() -> void:
 	var totals := FightHud.sum([{"sig_att": 10, "sig_land": 6, "clean": 2}, {"sig_att": 6, "sig_land": 2, "clean": 1}])
 	check(FightHud.text("accuracy", totals) == "50%" and FightHud.text("clean", totals) == "3", "precisão ponderada pelos golpes")
 	check(FightHud.text("accuracy", {}) == "—", "sem tentativas")
+	var cards := FightHud.LiveCard.new(["A", "B"], [[10, 9]], 5)
+	cards.set_stats({}, {})
+	check(cards.live_cells[0].text == "–" and cards.sums[1].text == "9", "sem antecipar o round")
+	cards.set_stats({"sig_land": 2}, {"sig_land": 4})
+	check(cards.sums[0].text == "19" and cards.sums[1].text == "19", "parcial por atleta")
+	cards.free()
+	var targets := FightHud.Targets.new()
+	targets.set_hits({"body": 2}, {"head": 4, "legs": 1})
+	check(targets._hits == [[0, 2, 0], [4, 0, 1]], "alvos por autor")
+	targets.free()
 	var b := Bout.new()
 	b.status = "feita"
 	b.result = {"damage": [e.damage_snapshot()], "stats": [totals, {"clean": 0, "glance": 4, "hurt": 2}], "medical": [0, 4]}

@@ -2043,6 +2043,14 @@ func _rim_pass(ci: CanvasItem, rows: int, off: Vector2, hip_y: float, neck_y: fl
 
 
 ## Sombra de contato na lona: acompanha o corpo (mais larga com ele deitado).
+const CAST_PARTS := [
+	["hip", "neck", 0.53], ["neck", "head", 0.39],
+	["nl_kn", "hip", 0.27], ["fl_kn", "hip", 0.27],
+	["na_sh", "na_el", 0.20], ["na_el", "na_wr", 0.16],
+	["fa_sh", "fa_el", 0.20], ["fa_el", "fa_wr", 0.16],
+]
+
+
 func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 	var x0 := INF
 	var x1 := -INF
@@ -2059,18 +2067,26 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float) -> void:
 	var rx := (x1 - x0) * 0.5 + Uh * (0.75 + 0.5 * lift)
 	var c := Vector2(cx, ground_y + Uh * 0.04)
 	# Dois focos cruzados. A sombra se abre conforme o segmento se afasta da lona.
-	for segment: Array in [["hip", "neck", 0.53], ["neck", "head", 0.39], ["nl_kn", "hip", 0.27], ["fl_kn", "hip", 0.27]]:
+	var lane := clampf(px / 13.0, -1.0, 1.0)
+	var lights := [0.43 + lane * 0.31, -0.32 + lane * 0.24]
+	for segment: Array in CAST_PARTS:
 		var a: Vector2 = j[segment[0]]
 		var b: Vector2 = j[segment[1]]
 		var z0 := maxf(0.0, ground_y - a.y)
 		var z1 := maxf(0.0, ground_y - b.y)
 		var height := (z0 + z1) * 0.5 / Uh
-		for key: float in [0.43, -0.32]:
+		if height < 0.82 and float(segment[2]) < 0.30:
+			# O cotovelo, antebraço e joelho que sustentam o peso escurecem a lona.
+			var touch := a if z0 < z1 else b
+			var shade := 1.0 - smoothstep(0.18, 0.62, minf(z0, z1) / Uh)
+			_glow(Vector2(touch.x, ground_y), Vector2(0.43 * Uh, 0), Vector2(0, Uh * 0.096), Color(0.038, 0.032, 0.051, shade * 0.52), 10)
+		for key: float in lights:
 			var p := Vector2(a.x + key * z0, ground_y - z0 * 0.145)
 			var q := Vector2(b.x + key * z1, ground_y - z1 * 0.145)
 			var spread := Uh * (float(segment[2]) + 0.061 * height)
 			var axis := (q - p).normalized() if p.distance_squared_to(q) > 0.01 else Vector2.RIGHT
-			var opacity := (0.24 if key > 0.0 else 0.14) / (1.0 + 0.23 * height)
+			var opacity := (0.24 - lane * 0.065 if key > 0.0 else 0.14 + lane * 0.045) / (1.0 + 0.23 * height)
+			opacity *= minf(1.0, float(segment[2]) / 0.27)
 			_glow((p + q) * 0.5, (q - p) * 0.67 + axis * spread, axis.orthogonal() * spread * 0.69, Color(0.035, 0.036, 0.072, opacity), 12)
 	# Penumbra projetada pelo refletor e oclusão local sob cada pé apoiado.
 	_glow(c + Vector2(Uh * (0.28 + lift), 0), Vector2(rx * 1.65, 0), Vector2(0, Uh * 0.39), Color(0.04, 0.035, 0.05, 0.33 - lift * 0.14), 20)
