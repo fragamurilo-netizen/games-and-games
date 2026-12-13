@@ -3108,7 +3108,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 		top += 0.40
 	elif _caption_t > 0.0 and _caption != "" and not _ended:
 		# Folga em cima para a faixa da legenda não tampar o rosto de ninguém.
-		top += 0.7
+		top += 1.35 if _loc_cam else 0.7
 	var shot := _shot()
 	var drop := float(shot[1])
 	var slack := 0.06
@@ -6441,7 +6441,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 		announcer.draw(_ci, ox + announcer.px * (_U - ua), ag, ua)
 		var aj := announcer.joints(ox + announcer.px * (_U - ua), ag, ua)
 		var mic: Vector2 = aj["fa_wr"]
-		var mouth: Vector2 = aj["chin"] + Vector2(announcer.dir * 0.10, -0.08) * ua
+		var mouth: Vector2 = aj["head"] + Vector2(announcer.dir * 0.32, 0.22) * ua
 		CageInterview.microphone(_ci, mic, (mouth - mic).normalized(), ua, _org)
 		# Cartão de leitura preso entre o polegar e os dedos, no eixo do antebraço.
 		var palm: Vector2 = aj.na_wr
@@ -6971,16 +6971,16 @@ func _draw_caption(w: float, h: float) -> void:
 		return
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
-	var dock := 1.0 if (still or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
+	var dock := 1.0 if (still or _loc_cam or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
 	var base := int(_U * (1.2 if dock < 0.5 else 0.66))
-	if _iv_cam:
-		base = maxi(10, int(minf(w * 0.035, h * 0.053)))
+	if _iv_cam or _loc_cam:
+		base = maxi(10, int(minf(w * 0.035, h * 0.052)))
 	# Frase comprida (a fala do técnico no intervalo): em vez de encolher a letra até caber numa
 	# linha (ficava com 9 pontos no celular), quebra em até três linhas num tamanho que se lê.
 	var lines := PackedStringArray([_caption])
 	var fs := base
 	if dock >= 0.5 and font.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, base).x > w * 0.86:
-		fs = base if _iv_cam else maxi(base, int(w * 0.034))
+		fs = base if _iv_cam or _loc_cam else maxi(base, int(w * 0.034))
 		lines = _wrap_caption(font, _caption, fs, w * 0.88)
 		while lines.size() > 3 and fs > 8:
 			fs -= 1
@@ -7004,6 +7004,9 @@ func _draw_caption(w: float, h: float) -> void:
 		a *= absf(2.0 * dock - 1.0)
 	var bw := (tw * 0.5 + _U * 0.8) * grow
 	var bh := float(fs) * 0.74 + float(n - 1) * lh * 0.5
+	if _loc_cam:
+		c.y = h * 0.022 + bh
+		pop = 1.0
 	# Na entrevista o close ocupa o alto inteiro. Reserve o rodapé para a placa do nome.
 	if _iv_cam:
 		var space := _U * (1.94 if _ufc() else 2.54) if not result_info.is_empty() else h * 0.055
