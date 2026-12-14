@@ -16,6 +16,9 @@ var _top_v := Vector2.ZERO
 var _load := 0.0
 var _mat := 0.0
 var _touch := 0.0
+var _draw_in := Vector2.ZERO
+var _last_reach := Vector2.ZERO
+var _attached := false
 
 
 func _init() -> void:
@@ -33,6 +36,8 @@ func reset(p: Dictionary) -> void:
 	_load = 0.0
 	_mat = 0.0
 	_touch = 0.0
+	_draw_in = Vector2.ZERO
+	_attached = false
 
 
 func impact(force: float, zone: String) -> void:
@@ -97,7 +102,7 @@ func _strip(i: int, dt: float, length: float, gap: float, mobility: float, stret
 	_v[i + 1] = w
 
 
-func _top_step(dt: float, p: Dictionary, rise: float, twist: float, fabric: Vector4) -> void:
+func _top_step(dt: float, p: Dictionary, rise: float, twist: float, fabric: Vector4, tension: Vector4) -> void:
 	var arm := float(p.get("fa_s", 0.0)) + float(p.get("torso", 0.0))
 	var speed := clampf(wrapf(arm - _shoulder, -180.0, 180.0) / dt, -510.0, 510.0)
 	_shoulder = arm
@@ -107,9 +112,12 @@ func _top_step(dt: float, p: Dictionary, rise: float, twist: float, fabric: Vect
 	var count := clampi(ceili(dt * 120.0), 1, 30)
 	var h := dt / count
 	var resistance := 1.0 / (1.0 + h * (42.0 + 17.0 * fabric.z))
+	# A fita continua sob tração quando o braço fica parado no alto.
 	var near := float(p.get("strap", 0.0))
+	rear += 0.017 * tension.w
+	var pull := 0.014 * tension.z + 0.009 * tension.w
 	for step in count:
-		var desired := Vector2(rear, 0.32 * (_top.x + near) - 0.00018 * rise)
+		var desired := Vector2(rear, 0.32 * (_top.x + near) - 0.00018 * rise + pull)
 		_top_v = (_top_v + (desired - _top) * Vector2(1590.0, 890.0) * h) * resistance
 		_top = (_top + _top_v * h).clamp(Vector2(-0.06,-0.037), Vector2(0.06,0.037))
 	p.strap_rear = _top.x
@@ -117,7 +125,7 @@ func _top_step(dt: float, p: Dictionary, rise: float, twist: float, fabric: Vect
 
 
 func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, accel: Vector2, turns: Vector2,
-		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4, top: bool) -> void:
+		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4, top: bool, tension: Vector4) -> void:
 	# Chegada do corpo no chão. Uma vez apoiado, a carga fica estática.
 	var landing := maxf(0.0, seated - _touch)
 	_touch = seated
@@ -128,6 +136,17 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 	var stretch := 1.024 + 0.039 * mobility / weave.x
 	var freedom := mobility * (0.31 + 0.69 * smoothstep(0.018, 0.232, shape.z))
 	for side in 2:
+		# O viés desliza ao flexionar o joelho. Na volta, o atrito mantém
+		# a bainha presa à coxa até que a tração supere a folga acumulada.
+		var reach := tension[side]
+		var release := clampf((reach - _last_reach[side]) / dt, -3.0, 3.0) if _attached else 0.0
+		_last_reach[side] = reach
+		var shortening := smoothstep(0.018, 0.47, 1.0 - reach)
+		var friction := fabric.w * (0.58 + 0.42 * seated)
+		var pull := shortening * (0.059 + 0.046 * shape.x)
+		var delta := pull - _draw_in[side]
+		var response := 29.0 if delta > 0.0 else 13.0 - 7.0 * friction
+		_draw_in[side] += delta * (1.0 - exp(-dt * response))
 		var a := deg_to_rad(mount[1+side])
 		var radial := Vector2(sin(a), -cos(a))
 		var cross := Vector2(-radial.y, radial.x)
@@ -147,6 +166,9 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 			var sign_edge := 1.0 if edge == 0 else -1.0
 			var grip := seated * fabric.w * (1.0 - smoothstep(-0.21, 0.32, cross.y * sign_edge + radial.y))
 			var drive := Vector2(sign_edge * 0.49 * load_x, 0.43 * load_y + sign_edge * (omega * 1.66 + turn * 5.1))
+			var wrap := _draw_in[side] * (1.0 + 0.31 * sign_edge)
+			drive.y += 8.6 * release - speed * speed * wrap
+			drive.x += speed * speed * (0.45 * wrap - 0.011 * maxf(0.0, release))
 			drive *= freedom * (1.0 - grip)
 			var airflow := Vector2(sign_edge * wind.x, wind.y + sign_edge * omega * 0.36)
 			_strip(first + edge * 2, dt, shape.x, gap, freedom, stretch, speed, fabric.z,
@@ -159,9 +181,10 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 		p[KEYS[side+6]] = _q[first + 1].y
 		p[KEYS[side+8]] = _q[first + 3].y
 	if top:
-		_top_step(dt, p, accel.y, twist, fabric)
+		_top_step(dt, p, accel.y, twist, fabric, tension)
 	else:
 		_top_v = Vector2.ZERO
+	_attached = true
 	_prev_turn = turns
 	_load = 0.0
 	_mat = 0.0

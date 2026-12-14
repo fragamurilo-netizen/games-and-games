@@ -28,6 +28,7 @@ uniform vec4 lens = vec4(34., 10.35, 15.4, 0.);
 uniform vec2 turn = vec2(1., 0.);
 uniform sampler2D cloth : filter_linear_mipmap, repeat_enable;
 uniform float house = 0.;
+uniform float portrait_lens = 0.;
 
 // Inversa da perspectiva do palco. As fibras continuam presas à lona quando a câmera gira.
 vec3 canvas_light(vec3 src, vec2 uv) {
@@ -43,7 +44,11 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	vec2 fine = textureLod(cloth, pos * vec2(0.32, 0.145), lod).rg - 0.5;
 	float chalk = textureLod(cloth, (pos + pos.yx * vec2(0.41,-0.41)) * 0.031, max(0., lod-2.)).r - 0.5;
 	float mark = smoothstep(0.15, 0.7, src.g);
-	float cloth_value = dot(fine, vec2(0.071, 0.066)) + 0.027 * chalk;
+	float cloth_value = dot(fine, vec2(0.089, 0.082)) + 0.049 * chalk;
+	// O vinil da impressão é mais liso que a trama. A luz difusa forma
+	// uma faixa longa, que acompanha o plano da lona em perspectiva.
+	vec2 strip = (pos - vec2(-3.1,4.4)) * vec2(0.15,0.29);
+	float grazing = max(0.,1. - dot(strip,strip));
 	// Queda de luz da bateria sobre o perímetro, com sombra curta sob o rodapé.
 	float pool = 1.0 - smoothstep(0.21, 0.97, edge);
 	float rim = smoothstep(0.73, 0.99, edge) * (1.0 - 0.76 * lens.w);
@@ -55,6 +60,7 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	vec3 out_c = src * mix(vec3(0.76, 0.81, 0.86), key, pool);
 	out_c *= 1.0 - (0.22 * rim + 0.20 * smoothstep(0.94, 1.0, edge));
 	out_c += cloth_value * (0.36 + 0.64 * mark);
+	out_c += vec3(0.066,0.078,0.088) * grazing * grazing * (0.43 + 0.57 * mark);
 	return mix(src, out_c, 1.0 - smoothstep(0.99, 1.002, edge));
 }
 void fragment() {
@@ -64,7 +70,11 @@ void fragment() {
 		// A pele dos protetores e a malha estão na frente da torcida.
 		// Mantém a lona focada até perto da faixa da borda.
 		lod = 0.46 * smoothstep(0.56, 1.0, k) + 0.30 * smoothstep(0.79, 1.0, k) * house;
-		lod = mix(lod, max_lod, 1.0 - smoothstep(y_top - 0.14, y_top + 0.03, UV.y));
+		// O foco acompanha o plano dos combatentes e a abertura de cada câmera.
+		float gate = 1. - smoothstep(y_base - 0.05, y_base + 0.04, UV.y);
+		float seats = 1. - smoothstep(y_top - 0.12, y_top + 0.13, UV.y);
+		lod += gate * (0.25 + 1.38 * portrait_lens);
+		lod = mix(lod, max_lod + 1.8 * portrait_lens, seats);
 	}
 	vec3 c;
 	if (lod < 0.105) {
@@ -184,9 +194,14 @@ void fragment() {
 				float k = relief_k;
 				if (px >= 256.0 && px < 384.0) { k *= smoothstep(0.19, 0.35, local.y); }
 				if (px >= 512.0) { k *= 1. - smoothstep(0.88, 0.995, local.y); }
-				float arc = (2.0 * local.x - 1.0) * 0.94;
+				float arc = (2.0 * local.x - 1.0) * 0.973;
 				float amp = (px >= 512.0 ? 1.95 : 2.38) * k;
-				surface = vec3(arc - amp * du, -amp * dv, sqrt(1. - arc * arc));
+				// As extremidades dos ventres musculares viram para a luz
+				// e para a lona. A normal deixa de ser a de um cano reto.
+				float bulb = px >= 512. ? 0.22 : 0.13;
+				float tilt = bulb * sin(6.283185 * (local.y - 0.27));
+				float front = sqrt(1. - arc * arc);
+				surface = vec3(arc - amp * du, tilt * front - amp * dv, front);
 				d = (texture(relief, st).r - 0.5) * (px >= 512. ? 1.3 : 1.9) * k;
 			}
 			vec2 across = vec2(uvx.x, uvy.x);
@@ -247,7 +262,11 @@ void fragment() {
 				screen_k = max(arm_shadow(forearm_a, at, unit), arm_shadow(forearm_b, at, unit)) * falloff;
 			}
 			float key = mix(0.5, min(1.0, diffuse), contrast);
-			vec3 tone = mix(vec3(0.58, 0.625, 0.715), vec3(1.235, 1.197, 1.165), key);
+			vec3 tone = mix(vec3(0.54, 0.59, 0.68), vec3(1.244, 1.217, 1.18), key);
+			// Os contornos que viram para longe da luz recebem menos
+			// claridade de frente. Conserva a tonalidade da pele.
+			float edge_away = (1. - smoothstep(0.23, 0.74, n.z)) * (1. - diffuse);
+			tone *= 1. - 0.176 * edge_away * ring_light;
 			// Difusão quente nos meios-tons e nas regiões em penumbra.
 			tone += vec3(0.082, 0.028, 0.014) * (1. - abs(2. * key - 1.));
 			tone *= 1. - ring_light * (0.145 * shade * (1. - 0.6 * diffuse) + 0.22 * screen_k);
@@ -265,7 +284,7 @@ void fragment() {
 				float tuck = smoothstep(-0.28, 0.58, across.y);
 				tone *= 1. - smoothstep(0.74, 0.99, local.y) * (0.066 + 0.116 * tuck);
 			}
-			tone *= 1. + vec3(0.041, 0.061, 0.053) * pigment + grain * (head ? 0.076 : 0.099);
+			tone *= 1. + vec3(0.065, 0.091, 0.086) * pigment + grain * (head ? 0.088 : 0.113);
 			// A superfície em contato perde luz direta e parte do suor.
 			// A área contígua conserva o rubor e a luz rasante do refletor.
 			tone *= 1. - vec3(0.18, 0.285, 0.271) * compression;
@@ -274,7 +293,7 @@ void fragment() {
 			COLOR.rgb += max(0., d) * max(vec3(0.), 1. - COLOR.rgb);
 			// Reflexo difuso do estrato córneo e reflexo mais estreito do suor.
 			// A água se acumula em ilhas. O brilho não depende da cor da pele.
-			float wetness = clamp(moisture * (0.85 + 0.72 * pigment + 0.53 * grain), 0., 1.);
+			float wetness = clamp(moisture * (0.88 + 0.89 * pigment + 0.72 * grain), 0., 1.);
 			wetness *= 1. - 0.8 * compression;
 			float nh = max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.);
 			float bh = max(dot(n, normalize(back + vec3(0., 0., 1.))), 0.);
@@ -284,11 +303,14 @@ void fragment() {
 			sheen_k += bead * smoothstep(0.6, 0.98, nh) * 0.29;
 			vec3 glow = vec3(1., 0.956, 0.89) * sheen_k * key_power * (1. - 0.81 * screen_k);
 			// Recorte frio na silhueta oposta, atenuado no contato e junto à lona.
-			float rim = kicker * (0.134 + 0.68 * fresnel) + pow(bh, 36.) * (0.058 + 0.32 * wetness);
+			float rim = kicker * (0.166 + 0.56 * fresnel) + pow(bh, 28.) * (0.086 + 0.41 * wetness);
 			glow += vec3(0.59, 0.775, 1.) * fill_power * rim * (0.55 + 0.45 * ring_light);
 			glow *= (1. - shade * ring_light * 0.37) * (0.71 + 0.29 * occlusion);
 			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light * occlusion;
 			glow += vec3(0.088, 0.070, 0.054) * bounce;
+			// Um reflexo largo vem do banco de luz da lateral do octógono.
+			float bank = max(dot(n, normalize(vec3(0.64 - lane * 0.32, -0.22, 0.78))), 0.);
+			glow += vec3(0.88, 0.93, 1.) * ring_light * pow(bank, 19.) * (0.033 + 0.19 * wetness) * (1. - 0.68 * screen_k);
 			glow *= 1. - 0.75 * compression;
 			glow += vec3(0.51, 0.59, 0.67) * exposed * wetness * max(kicker, diffuse);
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;

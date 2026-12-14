@@ -168,8 +168,31 @@ func _seek() -> void:
 	_check(not _surface(r).is_empty(), "Gravação antiga perdeu o calção")
 
 
+## Mantém as coxas paralelas e gira apenas o joelho. A extremidade
+## recolhida deve puxar mais tecido, mesmo depois de cessar a rotação.
+func _stretch(rate: int) -> void:
+	var r := _actor("board", 1, true)
+	var dt := 1.0 / rate
+	r.pose = {"nl_h": 55.0, "fl_h": 55.0, "nl_k": 109.0, "fl_k": 0.0, "na_s": 171.0}
+	for i in rate:
+		r.secondary(dt)
+	var folded := float(r.pose.front_slip_nl)
+	_check(folded < r.pose.front_slip_fl - 0.024, "Tecido rígido ao flexionar o joelho")
+	_check(r.pose.band_pull > 0.01, "O elástico soltou com o braço erguido")
+	r.pose.nl_k = 0.0
+	r.pose.na_s = 0.0
+	r.secondary(dt)
+	_check(r.pose.front_slip_nl < r.pose.front_slip_fl - 0.008, "Faltou atrito na extensão")
+	for i in rate * 2:
+		r.secondary(dt)
+	_check(absf(r.pose.front_slip_fl - r.pose.front_slip_nl) < 0.001, "Barra presa depois de esticar")
+	_check(absf(r.pose.band_pull) < 0.001, "Elástico sob tensão em repouso")
+
+
 func _initialize() -> void:
 	_seek()
+	for rate in [30, 60, 120]:
+		_stretch(rate)
 	var peak := Vector3.ZERO
 	for female in [false, true]:
 		for cut: String in Wardrobe.CUT_IDS:

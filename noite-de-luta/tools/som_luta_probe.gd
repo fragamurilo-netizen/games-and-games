@@ -46,9 +46,41 @@ func _event(s: FightStage2D, e: Array, quality: float = 0.95) -> void:
 	s._impact()
 
 
+func _contact_checks(am: Node) -> void:
+	# Mantém o volume nominal e a técnica. Só a física do lance muda.
+	var beat := {"side": 0, "dist": 1, "pos": "solto", "impulse": 0.18, "quality": 0.38, "impact_kind": "damped"}
+	var weak: AudioStreamPlayer = am._players[am._next]
+	Sfx.fight("golpe_forte", -6.0, 0.0, beat)
+	_check(am._last.has("contato_couro") and weak.bus == &"ArenaR1", "luva e posição à direita")
+	var previous: int = am._last.get("contato_pele", -1)
+	var strong: AudioStreamPlayer = am._players[am._next]
+	beat.merge({"side": 1, "impulse": 0.92, "quality": 0.96, "impact_kind": "clean"}, true)
+	Sfx.fight("golpe_forte", -6.0, 0.0, beat)
+	_check(am._last.get("contato_pele", -1) != previous and strong.bus == &"ArenaL1", "contato limpo à esquerda")
+	_check(strong.pitch_scale < weak.pitch_scale and strong.volume_db > weak.volume_db, "peso e intensidade")
+	for bus: StringName in [strong.bus, weak.bus]:
+		_check(AudioServer.get_bus_send(AudioServer.get_bus_index(bus)) == &"SFX", "efeito segue controle de volume")
+	var breath: AudioStreamPlayer = am._players[am._next]
+	Sfx.fight("sopro_f", -12.0, 0.0, beat)
+	_check(breath.bus == &"ArenaR1", "expiração de quem bate")
+	var floor_hit: AudioStreamPlayer = am._players[am._next]
+	beat["pos"] = "chao"
+	Sfx.fight("gnp", -6.0, 0.0, beat)
+	_check(floor_hit.bus == &"SFX" and am._last.has("contato_apoio"), "lona no golpe de chão")
+	# A amostra secundária nunca rouba um canal ocupado por um golpe.
+	for i in am._players.size():
+		am.play("vento", -22.0)
+	var full: Dictionary = am._last.duplicate()
+	am._detail("contato_pele", -12.0, 1.0, &"SFX")
+	_check(am._last == full, "pancadas preservadas no limite de canais")
+	for player: AudioStreamPlayer in am._players:
+		player.stop()
+
+
 func _mix_checks(am: Node) -> void:
 	# Famílias com números distintos de variações, inclusive a virada de ciclo.
-	for family: String in ["golpe_jab", "chute_corpo", "grade", "sopro_f", "passo", "queda_ko"]:
+	for family: String in ["golpe_jab", "chute_corpo", "grade", "sopro_f", "passo", "queda_ko",
+			"contato_pele", "contato_couro", "contato_apoio"]:
 		var count: int = am._variants(family).size()
 		_check(count >= 2, "variações de " + family)
 		am._unused.erase(family)
@@ -87,10 +119,13 @@ func _go() -> void:
 	var movie := "--filme" in OS.get_cmdline_user_args()
 	var am := root.get_node("AudioManager")
 	am._rng.seed = 302
+	am._detail_rng.seed = 442
 	AppSettings.sound = true
 	AppSettings.sfx_volume = 90
 	am.apply_volumes()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Torcida"), true)
+	if not movie:
+		_contact_checks(am)
 	var w := GameWorld.new()
 	w.rng.seed = 10
 	var s := FightStage2D.new()

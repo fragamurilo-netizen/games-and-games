@@ -11,6 +11,8 @@ const PARTICLES := {"Silva": "da ", "Santos": "dos ", "Lima": "de ", "Oliveira":
 	"Freitas": "de ", "Rocha": "da ", "Neves": "das ", "Cruz": "da ", "Jesus": "de ",
 	"Conceição": "da ", "Assis": "de ", "Barros": "de ", "Melo": "de ", "Castro": "de "}
 
+const FOLD := {"a":"ăạảấầẩẫậắằẳẵặ", "e":"ẹẻẽếềểễệə", "i":"ỉịĩ", "o":"ọỏốồổỗộơớờởỡợ", "u":"ụủũưứừửữự", "y":"ỳỵỷỹ"}
+static var _fold_map: Dictionary = {}
 static var _famous: Dictionary = {}
 static var _eth_index: Dictionary = {}
 static var _mixing: Dictionary = {}
@@ -123,13 +125,24 @@ static func base_culture(culture_id: String) -> String:
 
 
 static func _key(value: String) -> String:
-	return RealPhotos.slug(value, "").replace("-", " ")
+	# Distinguir as vogais vietnamitas mesmo sem alterar os vínculos
+	# de fotos estáticas que usam outra convenção.
+	if _fold_map.is_empty():
+		for letter: String in FOLD:
+			for ch in String(FOLD[letter]):
+				_fold_map[ch] = letter
+	var normalized := ""
+	for ch in value.to_lower():
+		normalized += String(_fold_map.get(ch, ch))
+	return RealPhotos.slug(normalized, "").replace("-", " ")
 
 
-static func _is_famous(first: String, main: String, last: String) -> bool:
+static func _is_famous(first: String, main: String, last: String, used: Dictionary = {}) -> bool:
 	var f := _key(first)
 	var m := _key(main)
 	var l := _key(last) if main != last else m
+	if f == m or used.has(f + " " + m) or used.has(f + " " + l):
+		return true
 	return _famous.has(f + " " + m) or _famous.has(f + " " + l) or _famous.has(m + " " + f) or _famous.has(l + " " + f)
 
 
@@ -151,6 +164,8 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	var firsts: Array = DataDB.female_first(first_id) if fem else c["first"]
 	var compounds: Array = DataDB.fight_names().get("female_compound", {}).get(first_id, []) if fem else c.get("compound", [])
 	var chance := 0.14 if fem else float(c.get("compound_chance", 0.0))
+	if fem and first_id == "vn":
+		chance = 0.61
 	var rule := String(FEM_SURNAME.get(last_id, "")) if fem else ""
 	var accepted := false
 	for _i in MAX_TRIES:
@@ -181,7 +196,7 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 		full = first + " " + last
 		# Sobrenome repetido na categoria só quando a cultura tem poucos (Kim, Wang, Nguyen).
 		var clash: bool = avoid is Dictionary and (avoid.has(last) or avoid.has(main)) and _i < MAX_TRIES - 20
-		if not clash and first != main and not used.has(full) and not used.has(first + " " + main) and not _is_famous(first, main, last):
+		if not clash and first != main and not used.has(full) and not used.has(first + " " + main) and not _is_famous(first, main, last, used):
 			accepted = true
 			break
 	# Quando o sorteio insiste em nomes comuns de uma lista curta, percorra
@@ -191,7 +206,7 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 			for surname: String in c["last"]:
 				var candidate := feminine_surname(surname, rule) if rule != "" else surname
 				var key := given + " " + candidate
-				if given == candidate or used.has(key) or _is_famous(given, candidate, candidate):
+				if given == candidate or used.has(key) or _is_famous(given, candidate, candidate, used):
 					continue
 				first = given
 				main = candidate
@@ -202,11 +217,12 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 			if accepted:
 				break
 	used[full] = true
+	used[_key(full)] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
 		(avoid as Dictionary)[main] = true
 	# China e Coreia: sobrenome antes do nome ("Zhang Wei"), como nas transmissões.
-	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", first_id == "vn" and last_id == "vn"))}
+	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", first_id == "hu" and last_id == "hu"))}
 
 
 static func _pick_list(rng: RandomNumberGenerator, arr: Array, zipf: float) -> String:
@@ -255,6 +271,10 @@ static func feminine_surname(s: String, rule: String) -> String:
 			if s.ends_with("ski") or s.ends_with("cki") or s.ends_with("dzki"):
 				return _cut(s, 1) + "a"
 		"cz":
+			if s == "Vaněk":
+				return "Vaňková"
+			if s.ends_with("ko") or s == "Szabó":
+				return _cut(s, 1) + "ová"
 			if s.ends_with("ý"):
 				return _cut(s, 1) + "á"
 			var last_ch := s.substr(s.length() - 1)

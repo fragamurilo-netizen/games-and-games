@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 57
+const VERSION := 58
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -132,10 +132,38 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
 	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
-	if RealPhotos.eligible(f, w) and int(f.look.get("drawn_portrait", 0)) == 0:
+	var real := RealPhotos.eligible(f, w)
+	if not real and w != null and not f.injury.is_empty():
+		var mark := _recovery(f, w.week)
+		if mark.x != PortraitView.Recovery.NONE:
+			# A imagem de uma fase dura poucas semanas. Mantém o cache
+			# em memória sem enviar a textura de recuperação ao disco.
+			spec["recovery"] = mark
+			spec["temp"] = true
+	if real and int(f.look.get("drawn_portrait", 0)) == 0:
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
 	return spec
+
+
+## Somente lesões faciais documentadas. O prontuário não guarda o lado,
+## então a foto usa um lado constante durante toda a mesma ocorrência.
+static func _recovery(f: Fighter, week: int) -> Vector3i:
+	var injury := f.injury
+	if injury.get("part") != "rosto" or int(injury.get("weeks", 0)) <= 0 or not injury.has("w0"):
+		return Vector3i.ZERO
+	var start := int(injury.w0)
+	var elapsed := week - start
+	if elapsed < 0 or elapsed > 3:
+		return Vector3i.ZERO
+	var kind := PortraitView.Recovery.NONE
+	match String(injury.get("key", "")):
+		"corte": kind = PortraitView.Recovery.BROW
+		"nariz": kind = PortraitView.Recovery.NOSE
+		"orbita": kind = PortraitView.Recovery.ORBIT
+		_: return Vector3i.ZERO
+	var side := 1 if (hash([f.face_seed, start, kind]) & 1) == 0 else -1
+	return Vector3i(kind, mini(elapsed + 1, 3), side)
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
@@ -144,9 +172,10 @@ static func key_of(spec: Dictionary, bucket: int) -> int:
 
 ## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
 static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
-	return hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
+	var base := hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
 		String(spec.get("photo", ""))])
+	return hash([base, spec.recovery]) if ver >= 58 and spec.has("recovery") else base
 
 
 ## A textura, se já estiver na memória.
@@ -231,6 +260,7 @@ func _view(spec: Dictionary, logical: int) -> PortraitView:
 		v.fight_body = false
 		v.set_person(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 40)), spec.get("accent", Color("#C8102E")), spec.get("look", {}))
 	else:
+		v.recovery = spec.get("recovery", Vector3i.ZERO)
 		v.gear_trim = spec.get("trim", Color("#C8102E"))
 		v.gear_color = spec.get("gear",Color("16161a"))
 		v.set_face(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 28)), spec.get("look", {}))

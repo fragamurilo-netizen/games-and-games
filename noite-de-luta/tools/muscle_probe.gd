@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercita o desenho da pele com o esqueleto imobilizado em cada pose.
+## Exercita a ativação em movimento e o desenho com os ossos imobilizados.
 ## godot --headless --path . --script res://tools/muscle_probe.gd
 
 var failures := 0
@@ -43,7 +43,43 @@ func _measure(r: Rig2D, j: Dictionary, load_k: float) -> PackedFloat32Array:
 	return PackedFloat32Array([flexor, extensor, wrist, quad, chest])
 
 
+## Compara o mesmo gesto com velocidades diferentes de atualização.
+## A coxa permanece elevada para separar a extensão do joelho da carga no pé.
+func _motion(rate: int) -> Vector4:
+	var r := Rig2D.new()
+	var dt := 1.0 / rate
+	var peak := Vector4.ZERO
+	r.pose = {"na_s": 82.0, "na_e": 117.0, "nl_h": 80.0, "nl_k": 108.0}
+	r.secondary(dt)
+	var flexed := r.pose.duplicate()
+	for i in range(1, rate / 3 + 1):
+		var t := 1.0 - absf(6.0 * i / rate - 1.0)
+		r.pose = {"na_s": 82.0, "na_e": 117.0 - 110.0*t, "nl_h": 80.0, "nl_k": 108.0 - 101.0*t}
+		r.secondary(dt)
+		peak = peak.max(Vector4(r.pose.push_na, r.pose.quad_nl, r.pose.flex_na, r.pose.ham_nl))
+		if is_equal_approx(t, 1.0):
+			_check(r.pose.push_na > r.pose.push_fa + 0.35, "extensão do braço sem ativar tríceps")
+			_check(r.pose.quad_nl > r.pose.quad_fl + 0.35, "extensão da perna sem ativar quadríceps")
+			var opposite := Rig2D.swap_sides(r.pose)
+			var halfway := Rig2D.blend(flexed, r.pose, 0.5)
+			for k in Rig2D.MUSCLES.size():
+				var key: String = Rig2D.MUSCLES[k]
+				_check(opposite[key] == r.pose[Rig2D.MUSCLES[k ^ 1]], "câmera invertida em " + key)
+				_check(is_equal_approx(halfway[key], 0.5*(r.pose[key] + flexed[key])), "reprise de " + key)
+	_check(r.pose.flex_na > r.pose.flex_fa + 0.38, "recolhimento sem ativar bíceps")
+	_check(r.pose.ham_nl > r.pose.ham_fl + 0.38, "recolhimento sem ativar posterior")
+	r.ko = true
+	for i in rate:
+		r.secondary(dt)
+	for key in Rig2D.MUSCLES:
+		_check(r.pose[key] < 0.001, "contração residual em " + key)
+	return peak
+
+
 func _run() -> void:
+	var fast := _motion(120)
+	for fps in [30, 60]:
+		_check((_motion(fps) - fast).length() < 0.18, "carga variou com o tempo do quadro")
 	var world := GameWorld.new()
 	world.rng.seed = 27032
 	var count := 0
@@ -60,6 +96,26 @@ func _run() -> void:
 				var j := rig.joints(123.0, 389.0, 48.0)
 				var rest := _measure(rig,j,0.0)
 				var firm := _measure(rig,j,1.0)
+				# Com a pose e o esforço global fixos, apenas o lado
+				# que recebeu a carga deve mudar de contorno.
+				if angle in [4,111]:
+					var saved := rig.pose.duplicate()
+					var flex := angle > 90
+					var index := 0 if flex else 1
+					for key in Rig2D.MUSCLES:
+						rig.pose[key] = 0.0
+					rig.pose["flex_fa" if flex else "push_fa"] = 0.94
+					rig.pose.quad_fl = 0.92
+					_check(_measure(rig,j,0.0) == rest, "carga de um lado contaminou o outro")
+					var swapped := Rig2D.swap_sides(rig.pose)
+					for key in Rig2D.MUSCLES:
+						rig.pose[key] = swapped[key]
+					var active := _measure(rig,j,0.0)
+					_check(active[index] > rest[index], "o pulso de carga não chegou ao braço")
+					_check(active[3] > rest[3], "o pulso de carga não chegou à coxa")
+					_check(active[2] == rest[2], "o pulso de carga deformou o punho")
+					rig.pose = saved
+					count += 2
 				if angle > 90:
 					_check(firm[0] > rest[0], "bíceps sem resposta na guarda")
 				if angle < 10:

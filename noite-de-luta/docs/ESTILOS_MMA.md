@@ -45,6 +45,12 @@ As taxas por minuto usam todo o tempo de luta. As três últimas linhas consider
 
 Cada escola tem só 60 lutas nesse ensaio. Os adversários e as proporções de estilos foram escolhidos para expor diferenças. O wrestling ainda tenta muitas quedas, com 15,21 por 15 minutos, ante 21,53 na versão anterior. A amostra de carreiras tem outra composição.
 
+## Repetição na 3.0.0
+
+Com os mesmos parâmetros do ensaio de 360 lutas de 77 kg, houve 8,44 tentativas de golpe e 4,17 acertos por minuto, além de 4,73 tentativas de queda por 15 minutos. O intervalo médio com um atleta exausto subiu de 4,72 para 6,38 segundos no teste de fadiga. No conjunto de referência, o UFCStats registrou 8,52 tentativas significativas, 4,04 acertos e 3,90 entradas de queda nos mesmos intervalos. O jogo ainda produz mais tentativas de queda. O critério para contar ações e a distribuição de categorias diferem entre os dois conjuntos.
+
+No ensaio separado de 1.200 lutas em doze divisões com a semente 7, a 3.0.0 deu 20,9% de nocautes, 13,0% de nocautes técnicos, 16,2% de finalizações, 48,2% de decisões e 1,7% de empates. A proporção combinada de KO e TKO foi alta em algumas divisões, com 49% em M77 e 50% em M120. Cada divisão teve apenas cem lutas. Para avaliar diferenças pequenas é preciso testar várias sementes. O reforço de inchaço e sangue é visual e não aumenta automaticamente a chance de nocaute.
+
 ## Testes de resposta
 
 Para isolar uma mudança, a sonda também repete 1.600 escolhas de golpe avulso à média distância com o mesmo atleta de kickboxing holandês, plano e sequência aleatória. A ameaça de queda reduz os chutes de 50,8% para 41,2%. Em outro cenário, o histórico de defesas na perna reduz as tentativas nesse alvo de 40,2% para 21,8%. Em 240 sorteios pareados de intervalo, esgotar um dos atletas aumenta a pausa média entre ações em pé de 4,72 para 6,38 segundos. Esses são cenários controlados do motor.

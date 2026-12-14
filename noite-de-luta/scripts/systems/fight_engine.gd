@@ -964,11 +964,20 @@ func _at(i: int, key: String) -> float:
 			v -= float(s[i]["legs"]) * 17.5 + float(s[i]["sting"]) * (10.0 if key != "velocidade" else 4.0)
 			if round_no == 1 and _rust[i] > 0.0:
 				v -= 5.0 * float(_rust[i]) * (1.0 - smoothstep(0.0, 230.0, t))
+			if key == "movimentacao":
+				# A panturrilha afeta principalmente a recuperação do apoio.
+				v -= minf(3.2, float(s[i].calf) * 6.0)
+		"maos":
+			# A guarda absorveu a sequência. O braço pesa até haver pausa.
+			v -= 3.7 * float(s[i].guard_load)
 		"defesa":
 			# O sangue perto dos olhos interfere mais na leitura do que
 			# um corte no lábio de mesmo fluxo.
 			var streams: Array = s[i].flows
 			v -= minf(5.0, 1.1 * float(s[i].bleed) + 4.0 * float(streams[0]) + 1.6 * float(streams[1]))
+			var marks: Array = s[i].marks
+			var orbit := float(marks[0]) + 0.68 * float(marks[1])
+			v -= 3.4 * smoothstep(0.08, 0.82, float(s[i].swell)) * minf(1.0, orbit)
 		"cardio":
 			v -= float(s[i]["body"]) * 12.0
 		"queixo":
@@ -1102,6 +1111,11 @@ func _footwork(dt: float) -> void:
 	speed *= 1.0 + 0.19 * _rhythm[d].z
 	# A inversão exige frear e apoiar o outro pé. Integra a rampa
 	# de velocidade em vez de trocar o sinal do passo instantaneamente.
+	# Uma base aberta oferece uma saída pelo pé da frente. O
+	# adversário que sabe fechar a grade encurta essa janela.
+	var outside := _stance(d) != _stance(mover) and (_lane_goal > 0.0) == ((_stance(d) == 1) == (d == 0))
+	if outside:
+		speed *= 1.0 + 0.10 * (1.0 - trapped) + 0.05 * _tr(d, "blitz") - 0.06 * _tr(mover, "cage")
 	var goal := _lane_goal * (1.0 - 0.55 * trapped)
 	var support := _support(d) * (1.0 - 0.27 * float(s[d].sting))
 	var desired := speed * signf(goal - lane) * (0.64 + 0.36 * support)
@@ -2130,7 +2144,15 @@ func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = fa
 	FightDamage.contusion(state, site, dmg, quality)
 	state.flurry = minf(4.0, float(state.flurry) + dmg * (0.48 + quality * 0.59))
 	var shock := dmg * (1.0 + float(state.head) * 0.55) * (1.3 - _at(d, "queixo") * 0.006)
-	shock *= 0.903 + quality * 0.112 + float(state.shock) * 0.155
+	# O dano visível não implica perda imediata de equilíbrio. Um
+	# contato parcial dissipa mais no giro quando os pés estão firmes.
+	var brace := _support(d)
+	var partial := 1.0 - smoothstep(0.18, 0.91, quality)
+	shock *= (0.903 + quality * 0.112 + float(state.shock) * 0.155) * (1.0 - 0.105 * brace * partial)
+	# A massa já entrou no impulso. Modera a segunda vantagem dos
+	# atletas maiores quando os dois recuperaram peso na mesma divisão.
+	if not ground:
+		shock *= 1.0 - 0.054 * smoothstep(74.0, 94.0, minf(float(night_mass[0]), float(night_mass[1])))
 	state.shock = minf(1.0, float(state.shock) + shock * 0.42)
 	state.head += dmg * (0.08 if ground else 0.09)
 	var swelling := dmg * (0.13 if kind in SWELLERS else 0.065) * (0.56 if ground else 1.0)

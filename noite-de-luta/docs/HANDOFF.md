@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 117 de 14/12/2026 — CagePulse MMA 3.0.0 (versionCode 142) — Câmera e presença no octógono
+
+- Salto direto da 2.7.0. A [leitura dos vídeos](LEITURA_VIDEO.md) registra as sequências estudadas, as decisões de animação e os testes. A câmera usa quatro distâncias e alturas. A projeção da lona, da grade, da sombra e dos atletas segue a mesma lente. Os planos do replay têm foco próprio. Movimento reduzido conserva a câmera estável.
+- FightStage2D distingue o atleta que corta o caminho de quem sai da pressão. A projeção da guarda acompanha o giro, a sola recebe o peso na volta do frontal e a transição ao joelho leva 170 ms. O cotovelo entra pela borda do alvo. As novas sondas são `broadcast_probe` e `sole_contact_probe`.
+- Rig2D e StageFX reduzem os contornos, mudam a iluminação conforme a curvatura e projetam a sombra do braço no tronco. Suor, tecido e contração acompanham a pose. O cabelo ganhou fios e volume no palco e nos retratos. As barbas seguem o maxilar. A malha custa mais CPU no ensaio local, com aumento de 8,3% dos vértices de um corpo sem cabeça. Convém medir em Android antes de elevar a qualidade de novo.
+- A região do hematoma influencia a leitura da defesa. A panturrilha machucada limita a movimentação. Uma sequência na guarda reduz temporariamente o rendimento das mãos. O apoio ajuda a absorver um contato parcial. Veja `regional_impact_probe`. As opções de dano continuam controlando as marcas visíveis.
+- Portraits.VERSION 58. Se um fictício tem lesão de rosto datada e ativa, o retrato mostra a recuperação em três fases até a quarta semana. A lateral é estável por ocorrência, pois a ficha não registra o lado. Fotos reais não recebem essas marcas. O áudio usa 96 amostras sintetizadas com camadas para contato, apoio, defesa e distância da grade. Redesenhados os oito emblemas e revistas as marcas das promoções.
+- A geração cobre 89 países e combina escolas com seis circuitos. Na sonda de nomes, 7.120 fichas sem repetição do nome completo normalizado e 19,65% de intercâmbio. As alterações intencionais na geração e no motor mudaram a impressão de 26 semanas para `dfa700f7a3f1916a`, 622 lutas. O formato de carreira continua o mesmo.
+- [Desenvolver no Windows](WINDOWS.md) explica a sincronização com o GitHub e os atalhos da prévia de luta. A prévia é exclusiva do projeto de desenvolvimento e não usa os saves. O script foi ensaiado no PowerShell em Linux com Git local e chamadas de instalação simuladas. A validação da luta foi feita no Godot 4.7.2 em Linux. Falta validar no Windows nativo e em um celular Android real.
+
 ## Rodada 116 de 14/12/2026 — CagePulse MMA 2.7.0 (versionCode 141) — Atletas e contato
 
 - A [referência de MMA](REFERENCIA_MMA.md) reúne 2.577 lutas e 6.325 rounds de 2021 a 2025. A [geração](GERACAO_MMA.md) usa o recorte das doze divisões para altura, envergadura, idade e porte dos novos atletas. As carreiras salvas conservam as medidas. F66 tem só 19 pares de medidas e usa uma estimativa suavizada.

@@ -63,6 +63,29 @@ static func _gauss(rng: RandomNumberGenerator, sd: float) -> float:
 const HEIGHT := GenReal.HEIGHT
 
 
+## O intercâmbio de academias permite treinar fora da escola mais
+## comum no país. Pesos de jogo por circuito, com opções em todas as fases.
+const CIRCUIT_SCHOOLS := {
+	"UEFA": {"mma": 10, "wrestling": 6, "kickboxing": 6, "boxe": 5, "bjj": 4, "judo": 3, "sambo": 2},
+	"CONMEBOL": {"mma": 10, "bjj": 7, "muay_thai": 5, "boxe": 5, "wrestling": 4, "nogi": 3, "judo": 2},
+	"CONCACAF": {"mma": 10, "wrestling": 6, "boxe": 6, "bjj": 5, "kickboxing": 4, "nogi": 3, "muay_thai": 2},
+	"CAF": {"mma": 10, "boxe": 6, "kickboxing": 5, "wrestling": 5, "bjj": 5, "muay_thai": 3, "judo": 2},
+	"AFC": {"mma": 10, "kickboxing": 6, "muay_thai": 5, "wrestling": 5, "boxe": 4, "bjj": 3, "judo": 3},
+	"OFC": {"mma": 10, "boxe": 6, "kickboxing": 6, "bjj": 4, "wrestling": 4, "muay_thai": 3, "nogi": 3},
+}
+
+
+static func _circuit_school(f: Fighter, original: String) -> String:
+	var confed := String(DataDB.nation(f.nation).get("confed", ""))
+	if not CIRCUIT_SCHOOLS.has(confed):
+		return original
+	var local := RandomNumberGenerator.new()
+	local.seed = hash(["circuito", f.first, f.last, f.id])
+	if local.randf() >= 0.19:
+		return original
+	return String(RngUtil.weighted_key(local, CIRCUIT_SCHOOLS[confed]))
+
+
 ## Um lutador da categoria `div` com nível alvo `level` e idade `age_` (0 = sorteia).
 ## `amateur`: ainda sem luta profissional (prospecto do mercado).
 static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur: bool = false, nation: String = "") -> Fighter:
@@ -90,13 +113,15 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if hm != "":
 		f.city = hm
 	f.base = Styles.pick_base(rng, f.nation, String(origin["c"]), fem)
+	# O Mundo real prepara vagas antes de aplicar fichas e históricos na
+	# semana inicial. Mantém os sorteios dessas vagas e da importação.
+	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not (RealWorld.is_real(w) and w.week == 0)
+	if generated:
+		f.base = _circuit_school(f, f.base)
 	var rare := Bio.rare_base(vr, fem)
 	if rare != "":
 		f.base = rare
 	f.base2 = Styles.pick_second(rng, f.base, fem)
-	# O Mundo real prepara vagas antes de aplicar fichas e históricos na
-	# semana inicial. Mantém os sorteios dessas vagas e da importação.
-	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not (RealWorld.is_real(w) and w.week == 0)
 	var age := age_
 	if age <= 0:
 		if amateur:
@@ -283,6 +308,7 @@ static func _used(w: GameWorld) -> Dictionary:
 		var u := {}
 		for f: Fighter in w.fighters.values():
 			u[f.first + " " + f.last] = true
+			u[NameGenerator._key(f.first + " " + f.last)] = true
 		w.set_meta(&"used_names", u)
 	return w.get_meta(&"used_names")
 

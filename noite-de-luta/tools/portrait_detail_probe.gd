@@ -13,6 +13,59 @@ func _check(ok: bool, item: int, cause: String) -> void:
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _recovery() -> void:
+	var cache := root.get_node("Portraits")
+	var w := GameWorld.new()
+	w.week = 9
+	var f := Fighter.new()
+	f.face_seed = 34671
+	f.eth = 3
+	f.birth_year = w.year() - 29
+	f.look = {"marks": 1, "deviation": 0.46, "cauliflower": 0.73}
+	var original := f.look.duplicate(true)
+	var normal: Dictionary = cache.spec_of(w, f)
+	var key: int = cache.key_of(normal, 220)
+	_check(not normal.has("recovery"), 0, "marca sem lesão")
+	var states := {}
+	for kind in ["corte", "nariz", "orbita"]:
+		f.injury = {"part": "rosto", "key": kind, "weeks": 4, "w0": 9}
+		var snapshot := f.injury.duplicate()
+		var previous_side := 0
+		for i in 5:
+			w.week = 9 + i
+			var spec: Dictionary = cache.spec_of(w, f)
+			var code: Vector3i = spec.get("recovery", Vector3i.ZERO)
+			var id: int = cache.key_of(spec, 220)
+			if i == 4:
+				_check(not spec.has("recovery"), i, "marca tardia em " + kind)
+				continue
+			_check(code.y == mini(i + 1, 3) and absi(code.z) == 1, i, "fase de " + kind)
+			_check(previous_side == 0 or code.z == previous_side, i, "mudou o lado da lesão")
+			previous_side = code.z
+			_check(spec.get("temp", false) and key != id, i, "cache de imagem temporária")
+			_check(id == cache.key_of(cache.spec_of(w, f), 220), i, "cache instável")
+			var view: PortraitView = cache._view(spec, 220)
+			_check(view.recovery == code and view.look == original, i, "lesão ou edição perdida na ficha")
+			view.free()
+			states[code] = true
+		_check(f.look == original and f.injury == snapshot, 0, "dados do atleta alterados")
+	_check(states.size() == 9, 0, "três fases para cada lesão facial")
+	w.week = 9
+	for other in [{}, {"name": "Nariz quebrado", "weeks": 4}, {"part": "rosto", "key": "corte", "w0": 6, "weeks": 0},
+			{"part": "mao", "key": "mao", "w0": 9, "weeks": 4}, {"part": "rosto", "key": "nariz", "w0": 10, "weeks": 3}]:
+		f.injury = other
+		_check(cache.key_of(cache.spec_of(w, f), 220) == key, 0, "cache saudável alterado")
+	f.injury = {"part": "rosto", "key": "orbita", "w0": 9, "weeks": 8}
+	f.vida["real"] = true
+	f.look["drawn_portrait"] = 1
+	_check(not cache.spec_of(w, f).has("recovery"), 0, "marca temporária em atleta real")
+
+
+func _run() -> void:
+	_recovery()
 	var view := PortraitView.new()
 	var total := FaceGen.HAIR_STYLES.size()
 	var beard_total := FaceGen.BEARDS.size()
@@ -37,6 +90,13 @@ func _initialize() -> void:
 		if i == FaceGen.H_BALD:
 			continue
 		view._build_cap()
+		# A curva do cabelo é aberta. Se a suavização ligar as duas
+		# costeletas, a última mecha cruza a têmpora e cobre o olho.
+		var left := view._uv(view._cap_pt(0.096, 0.91))
+		var right := view._uv(view._cap_pt(0.904, 0.91))
+		var top := view._uv(view._cap_pt(0.5, 1.0))
+		_check(left.x < -0.58 and right.x > 0.58, i, "mecha atravessa a face")
+		_check(top.y < -0.95 and absf(top.x) < 0.17, i, "coroa deslocada")
 		var visible := 0
 		for j in 9:
 			for k in [0.1, 0.47, 0.86]:

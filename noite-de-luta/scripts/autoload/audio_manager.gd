@@ -19,12 +19,15 @@ const ALIASES := {"applause": "aplauso", "boo": "vaia", "coins": "cash"}
 const LOOP_AT := {"tema": 6.857143, "noite": 6.4, "entrada": 0.0}
 const CROWD_REACT := {"uuuh": "torcida_uuuh", "grito": "torcida_grito", "explode": "torcida_explode", "aplauso": "aplauso", "vaia": "vaia"}
 
+const RINGSIDE := [&"ArenaL2", &"ArenaL1", &"SFX", &"ArenaR1", &"ArenaR2"]
+
 var _players: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _last: Dictionary = {}
 var _unused: Dictionary = {}
 var _next := 0
 var _rng := RandomNumberGenerator.new()
+var _detail_rng := RandomNumberGenerator.new()
 ## Torcida: laço calmo e laço vivo, nível pedido e nível atual (0 = muda, 1 = arena explodindo).
 var _crowd_calm: AudioStreamPlayer
 var _crowd_live: AudioStreamPlayer
@@ -46,9 +49,11 @@ var _mus_tween: Tween
 func _ready() -> void:
 	AppSettings.load_settings()
 	_rng.randomize()
+	_detail_rng.randomize()
 	_bus(&"SFX", &"Master")
 	_bus(&"Torcida", &"Master")
 	_bus(&"Musica", &"Master")
+	_ringside_buses()
 	_limiter()
 	for i in 12:
 		var p := AudioStreamPlayer.new()
@@ -159,7 +164,8 @@ func _pick(sound: String) -> AudioStream:
 		bag = range(v.size())
 		_unused[sound] = bag
 	var skip := refill and last >= 0
-	var i := _rng.randi_range(0, bag.size() - (2 if skip else 1))
+	var chooser := _detail_rng if sound.begins_with("contato_") else _rng
+	var i := chooser.randi_range(0, bag.size() - (2 if skip else 1))
 	if skip and i >= last:
 		i += 1
 	var k := int(bag.pop_at(i))
@@ -167,7 +173,56 @@ func _pick(sound: String) -> AudioStream:
 	return v[k]
 
 
-func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0) -> void:
+## Panorama discreto para luva, corpo e fôlego. O envio continua pelo SFX
+## para respeitar o volume dos efeitos. As amostras diretas são mono.
+func _ringside_buses() -> void:
+	for i in RINGSIDE.size():
+		var bus: StringName = RINGSIDE[i]
+		if bus == &"SFX" or AudioServer.get_bus_index(bus) >= 0:
+			continue
+		_bus(bus, &"SFX")
+		var pan := AudioEffectPanner.new()
+		pan.pan = 0.13 * (i - 2)
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), pan)
+
+
+## O impacto acompanha o alvo e a expiração vem de quem golpeia. No clinch
+## e no chão a separação é curta. O som do menu sempre volta ao centro.
+func _ring_bus(sound: String, beat: Dictionary) -> StringName:
+	if beat.is_empty() or sound in ["sino_round", "sino_fim", "batida_10s", "applause"]:
+		return &"SFX"
+	var side := int(beat.get("side", -1))
+	if sound == "passo":
+		side = int(beat.get("mover", side))
+	var offset := clampf(float(beat.get("space", 0.0)), -1.0, 1.0) * 1.62
+	if side in [0, 1]:
+		var wide := String(beat.get("pos", "solto")) == "solto"
+		var distance := clampi(int(beat.get("dist", 1)), 0, 2)
+		var spread := 1.02 - 0.24 * distance if wide else 0.20
+		var direction := 1.0 if side == 0 else -1.0
+		if sound in ["sopro_f", "sopro_m", "passo"]:
+			direction *= -1.0
+		offset += spread * direction
+	return RINGSIDE[clampi(2 + roundi(offset), 0, 4)]
+
+
+## O detalhe acompanha o impacto no mesmo quadro. Nunca expulsa o som
+## principal de uma pancada quando todos os tocadores estão ocupados.
+func _detail(sound: String, db: float, pitch: float, bus: StringName) -> void:
+	var p := _free_player(true)
+	if p == null:
+		return
+	var take := _pick(sound)
+	if take == null:
+		return
+	p.stream = take
+	p.bus = bus
+	p.volume_db = db
+	p.pitch_scale = pitch * _detail_rng.randf_range(0.967, 1.039)
+	p.play()
+
+
+func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: Dictionary = {}) -> void:
 	if not AppSettings.sound:
 		return
 	var s := _pick(String(ALIASES.get(sound, sound)))
@@ -175,33 +230,86 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0) -> void
 		return
 	var p := _free_player()
 	p.stream = s
-	p.volume_db = volume_db
+	var bus := _ring_bus(sound, beat)
+	p.bus = bus
 	var pitch := 1.0 + (_rng.randf_range(-pitch_var, pitch_var) if pitch_var > 0.0 else 0.0)
-	# O palco já codifica força e distância no nível de cada camada. Aqui a
-	# compressão dura mais nos golpes carregados e o ar escapa por mais tempo
-	# nos sopros de esforço. Nunca se altera a velocidade da simulação.
+	# Lances antigos só trazem o volume calculado pelo palco. Nos novos,
+	# o impulso separa a carga da precisão e o recuo mede o que voltou à luva.
+	var load_ratio := clampf(inverse_lerp(-12.5, -3.0, volume_db), 0.0, 1.0)
+	var force := clampf(float(beat.get("impulse", load_ratio)), 0.0, 1.0)
+	var q := clampf(float(beat.get("quality", 0.74)), 0.0, 1.0)
+	var speed := clampf(1.0 - float(beat.get("cadence", 100)) * 0.01, -0.37, 0.12)
+	var recoil := clampf(float(beat.get("recoil", 0.3)), 0.0, 1.0)
+	var detail := ""
+	var detail_db := volume_db
+	var mat := false
 	match sound:
 		"golpe_jab", "golpe_forte", "golpe_corpo", "chute_perna", "chute_corpo", "chute_cabeca", "joelhada", "cotovelada", "gnp":
-			var load_ratio := clampf(inverse_lerp(-12.5, -3.0, volume_db), 0.0, 1.0)
-			pitch *= lerpf(1.037, 0.963, load_ratio)
-			_focus_contact(1.9 * load_ratio)
+			var strike := 0.56 * force + 0.44 * load_ratio
+			pitch *= lerpf(1.052, 0.924, strike) + speed * 0.087
+			volume_db += 3.4 * (q - 0.87) + 1.8 * (strike - 0.72)
+			_focus_contact(1.9 * strike)
+			mat = sound == "gnp" or beat.get("pos", "") == "chao"
+			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean":
+				# Uma batida limpa tem uma frente curta de pele. A área
+				# maior de contato de canela e pé amplia o estalo.
+				detail = "contato_pele"
+				detail_db += -10.2 + 3.3 * q + 2.1 * strike + (1.9 if sound.begins_with("chute") else 0.0)
+				if sound in ["golpe_corpo", "joelhada"]:
+					detail_db -= 3.7
+			elif sound in ["golpe_jab", "golpe_forte", "golpe_corpo", "gnp"]:
+				detail = "contato_couro"
+				detail_db += -5.8 + 2.8 * recoil
+			else:
+				detail = "resvala"
+				detail_db += -3.6 - 4.4 * q
+		"defesa_luva", "defesa_braco", "defesa_canela":
+			var resistance := 0.61 * force + 0.39 * recoil
+			volume_db += 1.7 * resistance
+			pitch *= 1.01 - 0.068 * resistance
+			var leg := String(beat.get("k", "")).begins_with("chute")
+			detail = "contato_pele" if sound == "defesa_canela" or (sound == "defesa_braco" and leg) else "contato_couro"
+			detail_db += -4.3 + 3.8 * resistance
 		"peso":
-			pitch *= lerpf(1.0, 0.939, clampf(inverse_lerp(-18.5, -8.0, volume_db), 0.0, 1.0))
+			var compression := clampf(inverse_lerp(-18.5, -8.0, volume_db), 0.0, 1.0)
+			pitch *= lerpf(1.016, 0.905, compression)
+			volume_db += lerpf(-2.0, 2.2, force) + 2.4 * (q - 0.7)
+		"resvala":
+			pitch *= 1.02 + 0.19 * speed
+			volume_db -= 1.7 * (1.0 - q)
 		"queda_arremesso", "queda_lona", "queda_ko":
 			_focus_contact(2.2)
+			pitch *= lerpf(1.04, 0.945, load_ratio)
 		"sopro_f", "sopro_m":
 			pitch *= lerpf(1.045, 0.912, clampf(inverse_lerp(-13.0, -9.0, volume_db), 0.0, 1.0))
+		"passo":
+			if beat.get("move", "") == "cortar":
+				volume_db += 1.7
+				pitch *= 0.95
+			elif beat.get("move", "") == "recuar":
+				pitch *= 1.065
+		"vento":
+			var sweep := String(beat.get("k", "")).begins_with("chute")
+			pitch *= (0.89 if sweep else 1.04) + speed * 0.18
+			volume_db += 1.2 if sweep else -0.8
+	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+	if not detail.is_empty():
+		_detail(detail, detail_db, pitch, bus)
+	if mat:
+		_detail("contato_apoio", volume_db - 7.5 + 3.7 * force, pitch, bus)
 
 
 ## Tocador livre; se todos estiverem ocupados, o que começou há mais tempo.
-func _free_player() -> AudioStreamPlayer:
+func _free_player(optional: bool = false) -> AudioStreamPlayer:
 	for i in _players.size():
 		var p := _players[(_next + i) % _players.size()]
 		if not p.playing:
 			_next = (_next + i + 1) % _players.size()
 			return p
+	if optional:
+		return null
 	var q := _players[_next]
 	_next = (_next + 1) % _players.size()
 	return q

@@ -205,8 +205,9 @@ jobs:
         run: |
           bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
-      - name: Esquivas, base, tecido e retratos
+      - name: Contato, movimento, transmissão, som e geração de atletas
         run: |
-          for prova in strike_path movement fabric_dynamics hair_motion portrait_detail; do
+          for prova in strike_path movement fabric_dynamics hair_motion portrait_detail regional_impact nomes_mma som_luta broadcast sole_contact; do
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
           done
+          bash tools/ci_run.sh previa res://tools/previa_luta.gd -- --teste
