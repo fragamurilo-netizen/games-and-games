@@ -7,6 +7,8 @@ static var opened := false
 
 var _back: BrandBackdrop
 var _logo: BrandLogo
+static var _poster_index := 0
+var _poster_pair := -1
 
 
 func setup(p: Dictionary) -> void:
@@ -45,12 +47,12 @@ func refresh() -> void:
 		# Deitado: a marca de um lado, os botões do outro.
 		var short := UILayout.is_short()
 		_logo = BrandLogo.new(120.0 if short else 176.0, 86 if short else 146, true)
-		var left := UIKit.vbox(UITokens.S6)
+		var left := UIKit.vbox(UITokens.S2 if short else UITokens.S6)
 		left.alignment = BoxContainer.ALIGNMENT_CENTER
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		left.add_child(_logo)
-		if not short:
-			left.add_child(_faceoff(260))
+		if view.y >= 480:
+			left.add_child(_faceoff(184 if short else 260))
 		actions.custom_minimum_size.x = 460.0 if short else 600.0
 		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var row := UIKit.hbox(UITokens.S8)
@@ -105,9 +107,16 @@ func _aim() -> void:
 ## antes de qualquer menu. Ocupa o espaço que sobra entre a marca e os botões.
 func _faceoff(px: int) -> Control:
 	var w := GameWorld.new()
-	w.rng.seed = 90210
-	var fa := FighterGenerator.make(w, "M77", 78.0, 27, false, "BRA")
-	var fb := FighterGenerator.make(w, "M77", 78.0, 29, false, "USA")
+	# A dupla só muda ao voltar ao menu. Redimensionar ou girar não
+	# troca a arte nem mexe nos sorteios da carreira.
+	if _poster_pair < 0:
+		_poster_pair = _poster_index
+		_poster_index = (_poster_index + 1) % 4
+	var div: String = ["M77", "F57", "M93", "F61"][_poster_pair]
+	w.rng.seed = 90210 + 157 * _poster_pair
+	var fa := FighterGenerator.make(w, div, 78.0, 27, false, "BRA")
+	var fb := FighterGenerator.make(w, div, 78.0, 29, false, "USA")
+	var sides := [fa.last.to_upper(), fb.last.to_upper()]
 	fa.base = "muay_thai"
 	fb.base = "boxe"
 	var st := FighterStage.of(w, [fa, fb])
@@ -125,7 +134,7 @@ func _faceoff(px: int) -> Control:
 	var art := Control.new()
 	art.clip_contents = true
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.draw.connect(func(): Ringside.poster(art, UIColors.L_RED, Color("#37577B"), true))
+	art.draw.connect(func(): _poster(art, sides))
 	art.custom_minimum_size.y = px
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.add_child(st)
@@ -155,6 +164,55 @@ func _faceoff(px: int) -> Control:
 	holder.add_child(UIKit.margin(strip, UITokens.S2, 0, UITokens.S2, UITokens.S1))
 	holder.add_child(art)
 	return holder
+
+
+## Cartaz vertical. A tarja dos sobrenomes usa apenas o espaço acima
+## da guarda. Em tela baixa, ficam só bandeiras e modalidades.
+static func _poster(c: Control, names: Array) -> void:
+	var w := c.size.x
+	var h := c.size.y
+	if minf(w, h) < 1.0:
+		return
+	var full := h > w * 1.02
+	var roof := minf(h * 0.25, (h - w * 0.90) * 0.74) if full else 0.0
+	var ink := Color("#08090D")
+	c.draw_rect(Rect2(0, 0, w, h), ink)
+	for i in 2:
+		var accent := Color("#E82839") if i == 0 else Color("#699CEC")
+		var corner := Color("#8F101D") if i == 0 else Color("#204274")
+		var sx := 1.0 if i == 0 else -1.0
+		var edge := w * i
+		var mid := w * 0.5
+		var bay := PackedVector2Array([Vector2(edge, 0), Vector2(mid + 0.084 * w, 0),
+			Vector2(mid - 0.084 * w, h), Vector2(edge, h)])
+		c.draw_polygon(bay, PackedColorArray([corner.darkened(0.33), ink, corner.darkened(0.58), ink]))
+		# Feixes que atravessam a névoa atrás de cada canto.
+		var y := maxf(h * 0.048, roof)
+		for n in 4:
+			var x := edge + sx * w * (0.042 + 0.049 * n)
+			var p := Vector2(x, y + h * (0.035 - 0.012 * n))
+			var d := Vector2(sx * w * 0.22, h * 0.58)
+			c.draw_polygon(PackedVector2Array([p, p + d + Vector2(w * 0.22, 0), p + d - Vector2(w * 0.22, 0)]),
+				PackedColorArray([Color(accent.lightened(0.66), 0.14), Color(accent, 0.0), Color(accent, 0.0)]))
+			for j in range(7, 0, -1):
+				c.draw_circle(p, w * 0.009 * j, Color(1, 0.96, 0.87, 0.068 / j))
+			c.draw_circle(p, w * 0.006, Color("#FFFAE8"), true, -1, true)
+		c.draw_rect(Rect2(i * w * 0.51, 0.0, w * 0.49, maxf(2.0, w * 0.006)), accent)
+		if roof > 0.075 * w:
+			var fs := UfcTv.fit(UfcTv.heavy(), names[i], int(minf(w * 0.113, roof * 0.78)), w * 0.42)
+			var base := (roof + fs * 0.69) * 0.5
+			c.draw_string(UfcTv.heavy(), Vector2((0.028 + i * 0.5) * w, base), names[i], HORIZONTAL_ALIGNMENT_CENTER, w * 0.444, fs, Color("#F6F2EE"))
+	# Luzes em três distâncias e reflexão no piso.
+	for n in 106:
+		var x := w * fposmod(0.61803 * n, 1.0)
+		var y := h * (0.845 + 0.048 * sin(n * 5.11))
+		c.draw_circle(Vector2(x, y), w * (0.0016 + (n % 5) * 0.0008), Color(1.0, 0.84, 0.62, 0.07 + 0.07 * (n % 4)))
+	c.draw_rect(Rect2(0, h * 0.898, w, h * 0.102), ink)
+	for i in 2:
+		var col := Color("#C92B37") if i == 0 else Color("#376EAE")
+		c.draw_rect(Rect2(w * 0.5 * i, h * 0.906, w * 0.5, 2), col)
+	c.draw_polygon(PackedVector2Array([Vector2(0,h*0.93),Vector2(w,h*0.93),Vector2(w,h),Vector2(0,h)]),
+		PackedColorArray([Color("#37373A"),Color("#37373A"),ink,ink]))
 
 
 func _actions() -> VBoxContainer:

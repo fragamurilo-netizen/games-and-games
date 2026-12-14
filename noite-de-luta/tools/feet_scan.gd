@@ -47,6 +47,7 @@ func _cases() -> Dictionary:
 		"quedas": _tds(["duas_pernas", "single", "suplex", "quadril", "uchi_mata", "seoi", "trip", "puxar_guarda"]),
 		"calco": [_b("queda", 0, "chao:guarda:0", {"td": "trip", "ok": true}), {"wait": 1.0}, _b("levanta", 1, "solto"), {"wait": 0.6},
 			_b("queda", 1, "solto", {"td": "trip", "ok": false}), {"wait": 1.0}],
+		"golpes13": _each(["jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral", "cotovelada_interna", "cotovelada_recuo", "soco_cintura"]),
 		"golpes12": _each(["jab_recuo","direto_passo","gancho_longo","cruzado_corpo","overhand_frente","chute_lateral_passo","chute_redondo_frente","chute_baixo_recuo","joelhada_diagonal","cotovelada_volta"]),
 		"golpes11": _each(["jab_encontro", "direto_cruzado", "gancho_pa", "chute_baixo_troca", "chute_chicote", "chute_lateral_alto", "joelhada_longa", "cotovelada_passo"]),
 		"golpes9": _each(["jab_passo", "jab_ascendente", "direto_corpo", "gancho_figado", "uppercut_frente", "cruzado_saida", "soco_curto"]),
@@ -184,7 +185,7 @@ func _each(ks: Array) -> Array:
 
 
 func _initialize() -> void:
-	var cases := ["ritmo", "troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "golpes11", "golpes12", "defesas", "trans", "fins", "intervalo", "calco"]
+	var cases := ["ritmo", "troca", "clinch", "chao", "ko", "pos", "quedas", "golpes", "golpes2", "golpes3", "golpes7", "golpes8", "golpes9", "golpes11", "golpes12", "golpes13", "defesas", "trans", "fins", "intervalo", "calco"]
 	var bad_total := 0
 	var frames_total := 0
 	for which: String in cases:

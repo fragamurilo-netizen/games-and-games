@@ -4,6 +4,9 @@ extends BaseScreen
 ## diário do que ele fez; e os candidatos do mercado, para contratar ou trocar. Ver Assistant.
 
 
+const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Assistente"
@@ -20,6 +23,7 @@ func refresh() -> void:
 	var c := reset()
 	if not s.is_empty():
 		c.add_child(_profile(w, s, true))
+		c.add_child(CoachUI.course_control(w, s, refresh))
 		var adv := _advice(w)
 		if adv != null:
 			c.add_child(adv)
@@ -34,7 +38,7 @@ func refresh() -> void:
 	if not s.is_empty():
 		var sid := int(s["id"])
 		c.add_child(UIKit.button("Dispensar", "GhostButton", func():
-			UIManager.confirm("Dispensar %s?" % String(s["name"]), "Custa duas semanas de salário.", "Dispensar", func():
+			UIManager.confirm("Dispensar %s?" % String(s["name"]), CoachUI.exit_terms(s), "Dispensar", func():
 				StaffMarket.fire(w, sid)
 				GameManager.save_now()
 				UIManager.refresh_chrome()
@@ -203,17 +207,10 @@ func _candidate(w: GameWorld, cand: Dictionary, swap: bool) -> Control:
 	var b := UIKit.button("Trocar por %s" % String(cand["name"]).split(" ")[0] if swap else "Contratar", "InkButton" if not swap else "GhostButton", func():
 		var body := "Salário de %s por semana." % Fmt.money(float(cand["wage"]))
 		if swap:
-			body = "%s sai e recebe duas semanas de salário. %s" % [String(cur["name"]), body]
+			body = "%s %s" % [CoachUI.exit_terms(cur), body]
 		UIManager.confirm("Contratar %s?" % String(cand["name"]), body, "Contratar", func():
-			var t := w.user_team()
-			var sev := float(cur.get("wage", 0.0)) * 2.0 if swap else 0.0
-			if t.balance - sev < float(cand["wage"]) * 4.0:
-				UIManager.toast("Caixa curto: contratar pede pelo menos quatro semanas de salário em caixa.", UIColors.RED)
-				return
 			var keep: Dictionary = (w.assist.get("areas", {}) as Dictionary).duplicate()
-			if swap and not Assistant.who(w).is_empty():
-				StaffMarket.fire(w, int(Assistant.who(w)["id"]))
-			var err := StaffMarket.hire(w, cand)
+			var err := StaffMarket.replace_member(w, cur, cand)
 			if err != "":
 				UIManager.toast(err, UIColors.RED)
 			else:

@@ -8,7 +8,14 @@ const CUTS := ["Médio", "Curto", "Compressão"]
 
 const WALK := ["Automática", "Camiseta", "Moletom", "Capuz erguido"]
 const PRINTS := ["Liso", "V duplo", "Velocidade", "Losangos", "Raios", "Escamas"]
-const FABRICS := ["Fosco", "Cetim", "Ripstop"]
+const FABRICS := ["Fosco", "Cetim", "Ripstop", "Malha elástica", "Microfibra", "Sarja"]
+# Propriedades relativas de cada tecido. X é a folga, Y a massa, Z o
+# amortecimento e W o atrito na lona. A ordem é a dos índices salvos.
+const MATERIALS := [
+	Vector4(1.0, 1.0, 0.49, 0.54), Vector4(1.16, 0.84, 0.46, 0.49),
+	Vector4(0.74, 1.08, 0.70, 0.61), Vector4(0.42, 0.89, 0.92, 0.59),
+	Vector4(1.08, 0.72, 0.58, 0.51), Vector4(0.79, 1.37, 0.76, 0.63),
+]
 const TITLE_KITS := ["Preto e ouro", "Branco e ouro", "Meu conjunto"]
 
 # Segmentos em coordenadas da malha da coxa. A mesma arte acompanha o corte e a dobra nos dois desenhos.
@@ -20,6 +27,14 @@ const PANELS := [
 	[Vector4(.14,.78,.29,.17), Vector4(.14,.78,.47,.21), Vector4(.14,.78,.65,.31), Vector4(.14,.78,.76,.49), Vector4(.14,.78,.79,.66), Vector4(.14,.78,.74,.81)],
 	[Vector4(.14,.44,.34,.3), Vector4(.34,.3,.54,.44), Vector4(.54,.44,.74,.3), Vector4(.14,.62,.34,.48), Vector4(.34,.48,.54,.62), Vector4(.54,.62,.74,.48), Vector4(.14,.8,.34,.66), Vector4(.34,.66,.54,.8), Vector4(.54,.8,.74,.66)]
 ]
+
+static func material(index: int) -> Vector4:
+	return MATERIALS[clampi(index, 0, MATERIALS.size() - 1)]
+
+
+static func surface_friction(index: int) -> float:
+	return material(index).w
+
 
 static func outfit(look: Dictionary) -> int:
 	return clampi(int(look.get("outfit", 0)), 0, NAMES.size() - 1)
@@ -119,7 +134,13 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		else:
 			cut = 0
 	var pattern := clampi(int(lk.get("sh_print", r.randi_range(0, PRINTS.size()-1))), 0, PRINTS.size()-1)
-	var fabric := clampi(int(lk.get("sh_fabric", r.randi_range(0, FABRICS.size()-1))), 0, FABRICS.size()-1)
+	cut = clampi(int(lk.get("kit_cut", cut)), 0, CUTS.size() - 1)
+	var fabric := r.randi_range(0, 2)
+	if r.randf() < 0.43:
+		# A malha acompanha a compressão. Nos cortes soltos há opções
+		# de pano bem leve e de trama mais pesada e resistente.
+		fabric = 3 if cut == 2 else (4 if cut == 1 or r.randf() < 0.54 else 5)
+	fabric = clampi(int(lk.get("sh_fabric", fabric)), 0, FABRICS.size() - 1)
 	var title := not regular and w != null and f.id >= 0 and int(w.champions.get(f.division, -1)) == f.id
 	var mode := clampi(int(lk.get("sh_title", 0)), 0, TITLE_KITS.size()-1)
 	if title and mode < 2:
@@ -129,7 +150,7 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		band = true
 		if not lk.has("sh_print"):
 			pattern = 3
-	return {"color":main, "trim":accent, "cut":clampi(int(lk.get("kit_cut",cut)),0,2),
+	return {"color":main, "trim":accent, "cut":cut,
 		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title}
 
 

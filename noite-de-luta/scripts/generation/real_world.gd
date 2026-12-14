@@ -75,6 +75,8 @@ static func check_file(path: String) -> String:
 				return I18n.t("Cartel inválido em %s.") % div
 			if e.has("alterna") and not e.alterna is bool:
 				return I18n.t("Base alternada inválida em %s.") % div
+			if e.has("estilo2") and (not e.estilo2 is String or (e.estilo2 != "" and not Styles.bases().has(e.estilo2))):
+				return I18n.t("Segunda arte inválida em %s.") % div
 			var overrides: Variant = e.get("atributos", {})
 			if not overrides is Dictionary:
 				return I18n.t("Atributos inválidos em %s.") % div
@@ -238,6 +240,7 @@ static func apply(w: GameWorld) -> void:
 	if d.is_empty():
 		return
 	w.event_counters["_real"] = 1
+	w.event_counters["_pfl8"] = 1
 	activate(true)
 	# Uma atleta do arquivo histórico pode estar de volta no elenco atual.
 	# Só reunir a ficha aposentada se nome, país e nascimento coincidirem.
@@ -288,7 +291,7 @@ static func apply(w: GameWorld) -> void:
 	var previous := w.rng.state
 	var next_id := w.next_id
 	var added := {}
-	var spec: Dictionary = Leagues.ORGS["vfl"]
+	var spec := Leagues.spec(w, "vfl")
 	for link: Array in supplemental:
 		var old: Fighter = link[0]
 		var pos := int(added.get(old.division, 0))
@@ -298,6 +301,7 @@ static func apply(w: GameWorld) -> void:
 		w.fighters[f.id] = f
 		if f.division in spec.divs and pos < int(spec.per_div):
 			Leagues.join(w, f, "vfl", Leagues.offer_pay(w, f, "vfl"), 4, "", false)
+			f.league["seed"] = pos
 		added[f.division] = pos + 1
 	w.next_id = next_id
 	w.rng.state = previous
@@ -376,7 +380,6 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	var st := String(e.get("estilo", ""))
 	if Styles.bases().has(st):
 		f.base = st
-	f.base2 = Styles.pick_second(local, f.base, f.is_female())
 	if by > 1900:
 		f.birth_year = clampi(by, w.year() - 46, w.year() - 18)
 		f.birth_month = clampi(int(e.get("mes", f.birth_month)), 1, 12)
@@ -391,6 +394,11 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.vida["ufcstats"] = String(e.ufcstats)
 	f.vida["medidas"] = (1 if e.has("altura") else 0) + (2 if e.has("envergadura") else 0)
 	var sample := UfcSample.of(f)
+	# Uma segunda arte escrita no elenco prevalece inclusive quando vazia.
+	# Amostra fraca deixa só a base em vez de atribuir uma escola por sorteio.
+	f.base2 = String(e.estilo2) if e.has("estilo2") else UfcSample.complement(f.base, sample)
+	if f.base2 == f.base or not Styles.bases().has(f.base2):
+		f.base2 = ""
 	FighterGenerator._make_attrs(f, local, level, f.age(w.year(), w.month()), dd)
 	_profile(f, e, level)
 	UfcSample.calibrate(f, sample)

@@ -1,11 +1,20 @@
 extends BaseScreen
-## Academia: identidade e reputação, a estrutura (a maquete que cresce e as obras), caixa e
-## lançamentos, staff contratado, opções e sair.
+## Academia. Os quatro painéis conservam o contexto ao abrir uma ficha e voltar.
+const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
+const Coach := preload("res://scripts/systems/coaching.gd")
+var _tab := "casa"
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = "Academia"
+	screen_title = I18n.t("Academia")
+	_tab = String(p.get("tab", "casa"))
+
+
+func _select(key: String) -> void:
+	_tab = key
+	refresh()
+	scroll().scroll_vertical = 0
 
 
 func refresh() -> void:
@@ -14,7 +23,22 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
-	var id := UIKit.card("CardHighlight", UITokens.S2)
+	c.add_child(UIKit.tabs([["casa", I18n.t("Casa")], ["treino", I18n.t("Treino")],
+		["staff", I18n.t("Comissão")], ["fin", I18n.t("Caixa")]], _tab, _select))
+	match _tab:
+		"treino":
+			CoachUI.training(w, c, _select)
+		"staff":
+			CoachUI.staff(w, c, _select)
+		"fin":
+			_finances(w, t, c)
+		_:
+			_home(w, t, c)
+			TutorialKit.tip(self, "gym")
+	columnize(c, 1, 2, 1 if _tab == "casa" else 0)
+
+
+func _identity(t: Team, id: VBoxContainer) -> void:
 	var h := UIKit.hbox(UITokens.S3)
 	var badge := TeamBadge.new()
 	badge.team = t
@@ -32,10 +56,47 @@ func refresh() -> void:
 	v.add_child(UIKit.colored(Facilities.spec_name(Facilities.spec(t)), UIColors.ACCENT, "Caps"))
 	h.add_child(v)
 	id.add_child(h)
-	id.add_child(UIKit.button("Refazer o logo", "TextButton", func(): UIManager.push("gym_logo"), "swap"))
-	c.add_child(UIKit.card_panel(id))
+
+
+func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
+	c.add_child(UIKit.ink_card(func(id: VBoxContainer):
+		_identity(t, id)
+		id.add_child(UIKit.separator())
+		var strip := UIKit.hbox(8)
+		var net := Career.weekly_net(w)
+		for item: Array in [[str(Career.students(w)), I18n.t("Alunos")],
+				["%d/%d" % [Coach.active(t), Facilities.lesson_slots(t)], I18n.t("Individuais")],
+				[("+" if net > 0.0 else "") + Fmt.money(net), I18n.t("Por semana")]]:
+			var tile := UIKit.vbox(0)
+			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tile.add_child(UIKit.fit_font(UIKit.label(item[0], "H2"), 20))
+			tile.add_child(UIKit.label(item[1], "Caps"))
+			strip.add_child(tile)
+		id.add_child(strip)))
+	if not t.works.is_empty():
+		var key := String(t.works.key)
+		var weeks := Facilities.weeks(key, int(t.works.to))
+		var work := UIKit.card("Card", 8)
+		work.add_child(UIKit.label(I18n.t("Em obra · %s") % Facilities.level_name(key, int(t.works.to)), "H3", true))
+		work.add_child(UIKit.bar(weeks - int(t.works.left), weeks, UIColors.ACCENT))
+		work.add_child(UIKit.label(I18n.t("Entrega prevista na semana de %s") % GameWorld.week_short(w.week + int(t.works.left)), "Small"))
+		c.add_child(UIKit.card_panel(work))
 	_structure(w, t, c)
 	_spec_card(w, t, c)
+	var dp := CareerKit.dope_program_card(w, refresh)
+	if dp != null:
+		c.add_child(dp)
+	var menu := UIKit.menu_group([
+		UIKit.menu_row("swap", I18n.t("Refazer o logo"), "", func(): UIManager.push("gym_logo")),
+		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
+		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
+		UIKit.menu_row("save", "Salvar e sair", "", func():
+			SessionHook.open(world(), func(): UIManager.goto("menu"))),
+	])
+	c.add_child(menu)
+
+
+func _finances(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	# Finanças
 	var fin := UIKit.card("Card", UITokens.S1)
 	var net := Career.weekly_net(w)
@@ -108,49 +169,9 @@ func refresh() -> void:
 	var biz_n := Business.offers(w).size()
 	fin.add_child(UIKit.button(("Negócios · %s" % Fmt.plural(biz_n, "proposta", "propostas")) if biz_n > 0 else "Negócios", "InkButton" if biz_n > 0 else "GhostButton", func(): UIManager.push("business")))
 	c.add_child(UIKit.card_panel(fin))
-	# Staff
-	var sc := UIKit.card("Card", UITokens.S1)
-	sc.add_child(UIKit.label("Staff", "Section"))
-	if t.staff.is_empty():
-		sc.add_child(UIKit.label("Sem técnicos, o treino rende pouco.", "Muted", true))
-		sc.add_child(UIKit.button("Ver candidatos", "GhostButton", func(): UIManager.switch_area("market")))
-	for s: Dictionary in t.staff:
-		var sid := int(s["id"])
-		if String(s["role"]) == "assistente":
-			sc.add_child(StaffRow.make(w, s, func(): UIManager.push("assistant")))
-			sc.add_child(UIKit.label(StaffMarket.role_name("assistente"), "Caps"))
-			continue
-		var row := StaffRow.make(w, s, func():
-			UIManager.confirm("Dispensar %s?" % String(s["name"]), "Custa duas semanas de salário.", "Dispensar", func():
-				StaffMarket.fire(w, sid)
-				GameManager.save_now()
-				UIManager.refresh_chrome()
-				refresh()))
-		sc.add_child(row)
-		var role := UIKit.label(StaffMarket.role_name(String(s["role"])), "Caps")
-		role.tooltip_text = Crew.pers_desc(s)
-		role.mouse_filter = Control.MOUSE_FILTER_PASS
-		sc.add_child(role)
-	c.add_child(UIKit.card_panel(sc))
-	# Clima da comissão e o programa antidoping da casa.
-	var cc := CareerKit.crew_card(w)
-	if cc != null:
-		c.add_child(cc)
-	var dp := CareerKit.dope_program_card(w, refresh)
-	if dp != null:
-		c.add_child(dp)
-	var menu := UIKit.menu_group([
-		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
-		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
-		UIKit.menu_row("save", "Salvar e sair", "", func():
-			SessionHook.open(world(), func(): UIManager.goto("menu"))),
-	])
-	c.add_child(menu)
-	columnize(c, 1, 2, 1)
-	TutorialKit.tip(self, "gym")
 
 
-## Estrutura: a maquete da academia e as cinco partes, cada uma com o nível, o que faz agora e a
+## Estrutura: a maquete da academia e as oito partes, cada uma com o nível, o que faz agora e a
 ## próxima obra (preço e semanas). Uma obra por vez.
 func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	var card := UIKit.card("Card", UITokens.S1)
@@ -158,7 +179,8 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	var ht := UIKit.label("Estrutura", "Section")
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(ht)
-	hh.add_child(UIKit.label("%s · %d/%d" % [Facilities.tier_name(t), Facilities.total(t), Facilities.MAX_TOTAL], "Caps"))
+	hh.add_child(UIKit.label("%d / %d" % [Facilities.total(t), Facilities.MAX_TOTAL], "Caps"))
+	card.add_child(UIKit.label(Facilities.tier_name(t), "Caps"))
 	card.add_child(hh)
 	var gv := GymView.new()
 	gv.team = t
@@ -185,6 +207,8 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 			info.tooltip_text = Facilities.effect_text(t, key)
 			info.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(info)
+		if lv < Facilities.MAX:
+			info.add_child(UIKit.label(I18n.t("Próximo nível · %s") % Facilities.upgrade_text(key, lv + 1), "Small", true))
 		if String(ob.get("key", "")) == key:
 			row.add_child(UIKit.colored("Em obra · %s" % Fmt.plural(int(ob["left"]), "semana", "semanas"), UIColors.GOLD, "Small"))
 		elif lv < Facilities.MAX:
@@ -192,7 +216,7 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 			var why := Facilities.block_reason(w, key)
 			var b := UIKit.button("%s · %d sem." % [Fmt.money(Facilities.cost(key, nxt)), Facilities.weeks(key, nxt)], "GhostButton", func():
 				var more := Facilities.upkeep_of(key, nxt) - Facilities.upkeep_of(key, lv)
-				UIManager.confirm("Obra: %s?" % Facilities.level_name(key, nxt), "Custa %s, leva %s e aumenta a manutenção em %s por semana." % [Fmt.money(Facilities.cost(key, nxt)), Fmt.plural(Facilities.weeks(key, nxt), "semana", "semanas"), Fmt.money(more)], "Começar a obra", func():
+				UIManager.confirm(I18n.t("Construir %s?") % Facilities.level_name(key, nxt), Facilities.upgrade_text(key, nxt) + "\n" + I18n.t("Custa %s, leva %s e aumenta a manutenção em %s por semana.") % [Fmt.money(Facilities.cost(key, nxt)), Fmt.plural(Facilities.weeks(key, nxt), "semana", "semanas"), Fmt.money(more)], "Começar a obra", func():
 					var err := Facilities.start(w, key)
 					if err != "":
 						UIManager.toast(err, UIColors.RED)
@@ -202,6 +226,7 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 						GameManager.save_now()
 					UIManager.refresh_chrome()
 					refresh()))
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.disabled = why != ""
 			if why != "":
 				b.tooltip_text = why

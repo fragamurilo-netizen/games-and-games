@@ -96,6 +96,18 @@ func _initialize() -> void:
 							continue
 						if act.get("k") != target.get("k") or act.get("sub") != target.get("sub"):
 							continue
+						# Uma rajada no chão compartilha o instante do motor. A
+						# gravação pode começar no segundo ou no terceiro golpe.
+						if act.type == "gnp":
+							if target.get("gk") != act.gk or target.get("hit") != act.hit or target.get("z") != act.z:
+								continue
+							if absf(float(target.get("pin", -5)) - float(act.pin)) > 0.001:
+								continue
+							if absf(float(target.get("posture", -5)) - float(act.posture)) > 0.001 or absf(float(target.get("frame", -5)) - float(act.frame)) > 0.001:
+								continue
+						if act.has("control"):
+							_check(act.grip == target.get("grip") and act.control == target.get("control"), "A gravação perdeu a pegada")
+							_check(target.get("grip_load", []).size() == 2, "A gravação perdeu a carga dos braços")
 						i += 1
 						if i == recorded.size():
 							break

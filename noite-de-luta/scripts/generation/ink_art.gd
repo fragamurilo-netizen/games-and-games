@@ -13,7 +13,7 @@ const BLOB := 2
 
 ## Tintas: 0 preto, 1 vermelho, 2 verde, 3 amarelo, 4 azul.
 const INK_MULT: Array[Color] = [Color(0.17, 0.23, 0.28), Color(0.65, 0.23, 0.25), Color(0.29, 0.49, 0.42),
-	Color(0.84, 0.64, 0.32), Color(0.28, 0.39, 0.54)]
+	Color(0.84, 0.64, 0.32), Color(0.28, 0.39, 0.54), Color(0.46, 0.24, 0.54), Color(0.32, 0.35, 0.39)]
 
 ## Lugares no corpo: pescoço, ombro (deltoide), manga fechada no ombro, peitoral, peito de lado a
 ## lado, esterno, clavícula.
@@ -209,6 +209,18 @@ static func motif(piece: Dictionary) -> Array:
 	if not wash.is_empty():
 		wash.append_array(o)
 		o = wash
+	# A projeção no braço vem depois do giro. Ajustar o raio à caixa
+	# original deixa a tinta da clavícula e do pescoço dentro da pele.
+	var angle := float(piece.get("angle", 0.0))
+	if absf(angle) > 0.001:
+		var scale_k := 1.0 / (cos(angle) + absf(sin(angle)) * maxf(1.0, asp * 0.61))
+		var affine := Transform2D(angle, Vector2.ZERO).scaled(Vector2.ONE * scale_k)
+		for item: Dictionary in o:
+			if item.k == BLOB:
+				item.o = affine * (item.o as Vector2)
+				item.r *= scale_k
+			else:
+				item.p = affine * (item.p as PackedVector2Array)
 	var tone := int(piece.get("tone", 0))
 	if tone > 0:
 		for item: Dictionary in o:
@@ -1097,6 +1109,84 @@ static func _web(o: Array, r: RandomNumberGenerator) -> void:
 static func _studio(o: Array, m: String, r: RandomNumberGenerator, asp: float) -> void:
 	var phase := r.randf_range(-0.12, 0.12)
 	match m:
+		"owl", "panther":
+			_wildcat_or_owl(o, m == "owl")
+		"crane":
+			var head := Vector2(-0.57, -0.32)
+			var heart := Vector2(-0.12, 0.18)
+			var tail := Vector2(0.94, -0.44)
+			var hinge := Vector2(0.41, 0.28)
+			for fold: Array in [
+				[Vector2(-0.97,-0.18), head, Vector2(-0.71,-0.10)],
+				[head, Vector2(-0.66, -0.11), Vector2(-0.44, 0.41), heart],
+				[Vector2(-0.41, 0.32), Vector2(0.12,-0.97), Vector2(0.29,0.02)],
+				[heart, Vector2(0.78,-0.82), Vector2(0.32,0.14)],
+				[Vector2(0.08,0.24), tail, hinge], [Vector2(-0.44,0.41), heart, hinge, Vector2(0.04,0.54)],
+				[heart, Vector2(0.32,0.14), Vector2(-0.34,0.94)]]:
+				var tri := PackedVector2Array(fold)
+				_fl(o, tri, r.randf_range(0.19, 0.64), 1)
+				_st(o, _closed(tri), 0.05, false)
+			_st(o, [Vector2(0.32,0.14), Vector2(-0.09,0.48), Vector2(-0.34,0.91)],0.035)
+		"sakura", "bamboo", "plume":
+			_branch_art(o, m, phase)
+		"moons":
+			for i in 7:
+				var x := (i - 3) * asp * 0.29
+				var radius := minf(0.86, asp * 0.13)
+				var center := Vector2(x, 0.21 * cos(i * PI / 3.0))
+				_st(o, _closed(_ellipse(center, Vector2.ONE * radius)), 0.057, false)
+				var disc := _arc_pts(center, Vector2.ONE * radius, -PI * 0.5, PI * 0.5)
+				disc.append_array(_arc_pts(center, Vector2(cos(PI * i / 6.0), 1.0) * radius, PI * 0.5, -PI * 0.5))
+				if i > 0:
+					_fl(o, disc, 0.92)
+		"eclipse":
+			_fl(o, _ellipse(Vector2.ZERO, Vector2.ONE * 0.55, 28), 0.98)
+			for i in 32:
+				var along := Vector2.from_angle(PI * i / 16.0)
+				var tip := 0.74 + 0.16 * float(i % 2) + 0.08 * cos(PI * i * 0.5)
+				_st(o, [along*0.63, along * tip], 0.038, false, false, 0 if i % 2 == 0 else 3)
+			_st(o, _arc_pts(Vector2.ZERO, Vector2.ONE * 0.595, 0.3, 3.7, 23), 0.062, true, true, 3)
+		"pine", "sunburst":
+			var radius := minf(asp * 0.63, 0.84)
+			_fl(o, _ellipse(Vector2(0,-0.17), Vector2.ONE * radius * 0.76, 20), 0.88, 1 if m == "pine" else 3)
+			if m == "pine":
+				for i in 9:
+					var h := r.randf_range(0.41, 1.48)
+					var x := (i - 4) * asp * 0.211
+					for j in 4:
+						var reach := (1.0 + j * 0.31) * asp * 0.069
+						var base := Vector2(x, 0.88 - h * (0.56 - j * 0.18))
+						_fl(o, [base - Vector2(0.0,h * 0.48), base + Vector2(reach,0), base - Vector2(reach,0)])
+			else:
+				for i in 15:
+					var angle := PI * (i + 0.5) / 15.0
+					var ray := Vector2(asp * cos(angle), -sin(angle))
+					var start := Vector2(0,0.2)
+					_st(o, [start + ray * 0.35, start + ray * 0.93], 0.094, false)
+				for i in 4:
+					var line := PackedVector2Array()
+					for j in 13:
+						line.append(Vector2((j - 6) * asp * 0.16, 0.26 + i * 0.18 + sin(j + i) * 0.087))
+					_st(o, _spline(line, 2), 0.079)
+		"honeycomb":
+			var width := minf(0.36, asp * 0.58)
+			for j in 5:
+				for i in 3:
+					var center := Vector2((i - 1.25 + (j % 2) * 0.5) * width * 1.73, (j - 2) * 0.4)
+					var cell := _ellipse(center, Vector2.ONE * 0.241, 6, PI / 6.0)
+					for k in cell.size():
+						cell[k].x = center.x + (cell[k].x - center.x) * width / 0.267
+					_st(o, _closed(cell), 0.04, false)
+					if (i + 2 * j) % 4 == 2:
+						_fl(o, cell, 0.64)
+		"tide":
+			for i in 5:
+				var y := i * 0.37 - 0.72
+				for j in 3:
+					var d := Vector2(asp * (j - 1) * 0.64, y + 0.09 * cos(j * PI))
+					var a := _arc_pts(d, Vector2(asp * 0.33, 0.25), -PI, 0.0, 9)
+					_st(o, a, 0.061, false)
+					_st(o, _arc_pts(d, Vector2(asp * 0.18, 0.13), -PI, 0.0, 7), 0.036, false, false, 4)
 		"koi":
 			var spine := _spline([Vector2(-0.26,-0.52), Vector2(-0.02,-0.31), Vector2(0.24,0.08), Vector2(0.18,0.31), Vector2(-0.12,0.62)])
 			_fl(o, _spline([Vector2(-0.12,0.53), Vector2(-0.61,0.62), Vector2(-0.71,0.98), Vector2(-0.19,0.74), Vector2(0.18,1), Vector2(0.12,0.73)], 4, true))
@@ -1218,3 +1308,65 @@ static func _studio(o: Array, m: String, r: RandomNumberGenerator, asp: float) -
 					else:
 						var d := Vector2(size*0.88,0)
 						_st(o,[p-d+Vector2(0,0.45),p-d,p+d,p+d+Vector2(0,0.43),p+Vector2(0,0.43),p+Vector2(0,0.22)],0.09,false)
+
+
+## Duas máscaras de traço simétrico. Os vazios formam os olhos e o focinho.
+static func _wildcat_or_owl(o: Array, owl: bool) -> void:
+	for side: float in [-1.0, 1.0]:
+		var eye := Vector2(side * 0.389, -0.118)
+		var line := Vector2(side, 1.0)
+		var lobe := _spline([Vector2(0.03,0.03), Vector2(0.28,-0.48), Vector2(0.87,-0.82),
+			Vector2(0.81,-0.23),Vector2(0.86,0.10),Vector2(0.55,0.46), Vector2(0.18,0.75)], 4)
+		for k in lobe.size():
+			lobe[k] *= line
+		_st(o, lobe, 0.097)
+		_bl(o, eye, Vector2(0.482,0.47), 0.67)
+		_fl(o, [line * Vector2(0.035,-0.165),line * Vector2(0.755,-0.62),line * Vector2(0.62,-0.315),
+			line * Vector2(0.04,-0.025)], 0.94)
+		if owl:
+			_st(o, _arc_pts(eye, Vector2.ONE * 0.299, -0.24, 3.49, 16), 0.09)
+			_fl(o, _ellipse(eye, Vector2.ONE * 0.188), 1.0, 3)
+			_fl(o, _ellipse(eye, Vector2.ONE * 0.104), 1.0)
+			for k in 4:
+				var p := Vector2(0.23 + k * 0.099, 0.51 - k * 0.059) * line
+				_st(o, [p - line * Vector2(0.09,0.14), p, p + line * Vector2(0.13,-0.22)], 0.077)
+		else:
+			_fl(o, _ellipse(eye, Vector2(0.16,0.076), 14, -side * 0.38), 1.0, 2)
+			_fl(o, _ellipse(eye, Vector2(0.042,0.079), 12))
+			_st(o, _spline([eye + line * Vector2(-0.21,0.07), eye + line * Vector2(-0.17,0.27), line*Vector2(0.18,0.39)]), 0.08)
+			_st(o, _spline([Vector2(0,0.46),line*Vector2(0.27,0.56),line*Vector2(0.45,0.33)]), 0.079)
+			for k in 3:
+				var root := line * Vector2(0.23,0.34 + k * 0.054)
+				_st(o, [root,root + line * Vector2(0.61, k * 0.072 - 0.14)], 0.032)
+	_fl(o, [Vector2(-0.16,0.28), Vector2(0.16,0.28), Vector2(0,0.58 if owl else 0.475)])
+	_st(o, [Vector2(-0.26,0.72), Vector2(0,0.88), Vector2(0.26,0.72)], 0.088)
+
+
+static func _branch_art(o: Array, kind: String, phase: float) -> void:
+	var axis := _spline([Vector2(-0.34,0.98), Vector2(-0.12,0.32), Vector2(0.25, -0.18), Vector2(0.31 + phase,-0.92)])
+	_st(o, axis, 0.122 if kind == "bamboo" else 0.066)
+	if kind == "sakura":
+		for i in 4:
+			var side := -1.0 if i % 2 else 1.0
+			var p := axis[4 + i * 4]
+			var center := p + Vector2(side * 0.33, -0.119)
+			_st(o, [p, center], 0.055)
+			_bl(o, center, Vector2.ONE * 0.327, 0.43, 1)
+			for k in 5:
+				var n := Vector2.from_angle(k * TAU / 5.0 + i)
+				var petal := _ellipse(center + n * 0.155, Vector2(0.16,0.109), 11, n.angle())
+				_fl(o, petal, 0.83, 1)
+				_st(o, petal, 0.031)
+			_fl(o, _ellipse(center, Vector2.ONE * 0.061, 8))
+		return
+	for i in range(3, 17, 1 if kind == "plume" else 4):
+		var p := axis[i]
+		for sign_x: float in [-1.0, 1.0]:
+			var radius := sin(PI * (i - 2.0) / 16.0) * (0.48 if kind == "plume" else 0.56)
+			var edge := p + Vector2(sign_x * radius, -0.35 + phase + sign_x * 0.091)
+			if kind == "plume":
+				_st(o, _spline([p, p.lerp(edge,0.62) + Vector2(0,0.052),edge],3), 0.077, true, true)
+			else:
+				var center := p.lerp(edge,0.54)
+				_fl(o, [p,center-Vector2(0,0.089),edge,center+Vector2(0,0.081)], 0.95, 2)
+				_st(o, [p, edge], 0.048)

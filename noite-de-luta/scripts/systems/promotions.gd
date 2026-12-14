@@ -153,6 +153,18 @@ static func circuit_ident(confed: String) -> Dictionary:
 		"c2": Color(String(o["c2"])), "shape": String(o["shape"])}
 
 
+## Mesmo emblema nos cards, no histórico e na página da liga. Os
+## símbolos são os desenhos originais do jogo, com a sigla configurada.
+static func _league_ident(o: String) -> Dictionary:
+	var label := Leagues.short_of(o).to_upper()
+	var season := o == "vfl"
+	var mark := {"s": label, "sub": "", "m": "louros" if season else "cinturao",
+		"f": "escudo" if season else "hexagono", "c1": "#B01C36" if season else "#15171A",
+		"c2": "#101B35" if season else "#D0AA57", "c3": "#FFFFFF"}
+	return {"key": "reg", "league": o, "name": Leagues.name_of(o), "logo": label,
+		"shape": mark.f, "c1": Color(mark.c1), "c2": Color(mark.c2), "mark": mark}
+
+
 static func _series(ev: FightEvent) -> String:
 	return ev.name.rstrip("0123456789 ").strip_edges()
 
@@ -169,9 +181,7 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["shape"] = "octogono"
 		return out
 	if k in Leagues.KINDS:
-		k = "reg"
-		out["key"] = "reg"
-		out["league"] = ev.kind
+		return _league_ident(k)
 	if k == "rival":
 		# A liga rival do presidente (Rival): preto e dourado, escudo.
 		out["name"] = Rival.name(w)
@@ -198,9 +208,6 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["c2"] = Color(String(mk["c2"]))
 		out["shape"] = String(MARK_SHAPE.get(String(mk["f"]), "octogono"))
 		out["mark"] = mk
-		if out.has("league"):
-			out["name"] = Leagues.name_of(String(out["league"]))
-			out["logo"] = Leagues.short_of(String(out["league"])).to_upper()
 		return out
 	var o: Dictionary = ORGS.get(k, ORGS["lgc"])
 	out["c1"] = Color(String(o["c1"]))
@@ -254,6 +261,10 @@ static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 		var o: Dictionary = ORGS[k]
 		return {"key": k, "name": "UFC" if k == "ufc" else fictional_name(), "logo": "UFC" if k == "ufc" else "LGC",
 			"c1": Color(String(o["c1"])), "c2": Color(String(o["c2"])), "shape": "octogono"}
+	for league: String in Leagues.KINDS:
+		var label := Leagues.short_of(league)
+		if series == label or series.begins_with(label + " World Tournament"):
+			return _league_ident(league)
 	if series.begins_with("Contender Series"):
 		var d: Dictionary = ORGS["dwcs"]
 		return {"key": "dwcs", "name": String(d["name"]), "logo": String(d["logo"]), "c1": Color(String(d["c1"])), "c2": Color(String(d["c2"])), "shape": "estrela"}
@@ -273,7 +284,7 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 		var t := w.user_team()
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if k in Leagues.KINDS:
-		var od: Dictionary = Leagues.ORGS[k]
+		var od := Leagues.spec(w, k)
 		return {"desde": int(od["desde"]), "sede": String(od["sede"]), "lema": String(od["lema"])}
 	if PROFILE.has(k):
 		return PROFILE[k]

@@ -1,10 +1,10 @@
-# Mundo real na versão 2.0.0
+# Elenco e competições do Mundo real
 
 ## Elenco de 14 de dezembro de 2026
 
 A lista de início de carreira em `data/world/mundo_real.json` preserva os 668 nomes e a ordem da versão anterior. A ampliação acrescenta 74 atletas da PFL em oito categorias, chegando a 742 atletas na carreira e 182 nomes exclusivos do arquivo histórico. O jogo usa as vagas existentes de profissionais e mantém os campeões do elenco. Uma carreira já iniciada mantém os seus atletas. Um elenco importado continua a prevalecer sobre o arquivo do jogo.
 
-A seleção da PFL usa os [rankings oficiais](https://pflmma.com/rankings) e a ficha individual indicada pelo campo `pfl` em `https://pflmma.com/wt-fighter/<pfl>`. As fichas fornecem o nome, o cartel, o nascimento e as medidas disponíveis. Por exemplo, veja [Dakota Ditcheva](https://pflmma.com/wt-fighter/dakota-ditcheva). A liga de temporada do jogo comporta 50 desses atletas nas categorias compatíveis. Os demais entram na carreira com as regras de contratação do jogo. O nível e o estilo são estimativas de jogo. Os atletas adicionados pela PFL não recebem estatísticas de homônimos no UFC.
+A seleção da PFL usa os [rankings oficiais](https://pflmma.com/rankings) e a ficha individual indicada pelo campo `pfl` em `https://pflmma.com/wt-fighter/<pfl>`. As fichas fornecem o nome, o cartel, o nascimento e as medidas disponíveis. Por exemplo, veja [Dakota Ditcheva](https://pflmma.com/wt-fighter/dakota-ditcheva). Os 74 atletas começam com contrato da PFL nas carreiras novas. Os oito melhores elegíveis de cada divisão entram na chave. Os demais podem disputar lutas de apoio e substituir participantes. O nível e o estilo são estimativas de jogo. Os atletas adicionados pela PFL não recebem estatísticas de homônimos no UFC.
 
 O arquivo reúne mais 110 fichas da [página oficial do UFC Brasil](https://www.ufc.com.br/athletes), como [Zabit Magomedsharipov](https://www.ufc.com.br/athlete/zabit-magomedsharipov). As chaves `arquivo_` em `tools/historia_real/lendas.py` usam o endereço oficial com sublinhados no lugar dos hífens. As datas, medidas e bases de luta usam UFCStats quando disponíveis. Estreia e fim delimitam a primeira e a última participação no recorte do UFC. Alguns ainda competiram em outras organizações. As fichas têm cartéis aproximados e não criam resultados nem reinados adicionais.
 
@@ -13,6 +13,18 @@ O vídeo fornecido serviu de referência para nove retratos da época das lutas.
 A [lista de atletas do UFC na Wikipédia, revisão de 13 de dezembro](https://en.wikipedia.org/w/index.php?oldid=1391240526) serviu de referência para localizar os novos nomes, categorias, países representados, nascimentos e cartéis. Conferimos as entradas com o [diretório oficial](https://www.ufc.com.br/athletes) e as fichas individuais do UFC Brasil. O campo `ufc` indica o final do endereço `https://www.ufc.com.br/athlete/<ufc>`. O cruzamento com o [card do UFC 335](https://www.ufc.com.br/event/ufc-335) cobre os 26 participantes. Junior Tafa tem dois endereços oficiais, `junior-tafa` e `shiyunia-tafua`.
 
 O elenco é uma interpretação para o jogo. O estado dos contratos, países representados, medidas e cartéis pode divergir entre fontes. Os nomes novos estão ordenados por uma combinação aproximada de aproveitamento no UFC, experiência e cartel profissional. Essa ordem não representa um ranking oficial. Quando disponíveis, estilo, equipe cadastrada, cidade, altura e alcance usam informações das fichas. As especialidades do UFC foram agrupadas nas artes disponíveis no jogo. O jogo preenche os campos sem dados, inclusive com equipes fictícias quando faltam vínculos seguros. O campo opcional `sem_resultado` distingue lutas anuladas de empates.
+
+## Estilos editáveis e equipes
+
+Em 250 fichas, `estilo` e `estilo2` definem a combinação inicial. Os 74 participantes da PFL e os primeiros 16 de cada uma das 11 categorias do elenco original receberam pares escolhidos para representar características esportivas. Por exemplo, Ilia Topuria combina boxe e jiu-jitsu, Kayla Harrison judô e jiu-jitsu e Dakota Ditcheva muay thai e boxe. São escolhas de simulação. A segunda arte pesa pela metade no repertório e influencia a formação dos atributos. Também cruzamos o campo Equipe das fichas do UFC com as academias já cadastradas, preenchendo 38 vínculos antes vazios.
+
+Quando `estilo2` está ausente, o jogo compara o ritmo de golpes tentados, a parcela de ataques às pernas, o controle, as quedas e as tentativas de finalização. Exige no mínimo três lutas e 15 minutos de amostra. O cálculo em `UfcSample.complement` adiciona tempo de referência para conter valores extremos em amostras pequenas. Isso acrescentou 196 complementos de repertório. As outras 296 fichas mantêm apenas a base principal. Use `"estilo2": ""` para deixar só a base ou escolha uma das chaves em `data/world/styles.json`. As estimativas servem para o jogo e não comprovam formação formal em uma modalidade.
+
+## Temporada e títulos
+
+A PFL em carreiras novas usa o [formato anunciado para o World Tournament de 2025](https://pflmma.com/news/pfl-announces-2025-world-tournament). São oito categorias com até oito atletas cada, incluindo os galos e os médios. As quartas e semifinais duram até três rounds, as finais até cinco. O [bônus de campeão de US$ 500 mil](https://pflmma.com/news/pfl-announces-dates-and-locations-for-2025-world-tournament-finals) é separado das bolsas de luta. O jogo adapta o calendário e concentra as finais numa noite. Empates continuam como empates no cartel. Na chave, o jogo usa a soma dos cartões, a classificação original e, em último caso, sorteio determinístico. Carreiras anteriores mantêm o contrato da temporada com seis divisões e prêmio de US$ 1 milhão.
+
+Na [ONE](https://www.onefc.com/martial-arts/), a defesa de título tem cinco rounds e a decisão avalia a luta inteira. O jogo reserva os campeões para as defesas, prioriza as divisões há mais tempo sem disputa e respeita um intervalo de 20 semanas. Esse intervalo é uma escolha de calendário da simulação. Os emblemas das duas ligas são desenhos originais com a sigla configurada.
 
 ## Amostras estatísticas
 

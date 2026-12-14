@@ -129,7 +129,7 @@ func _ready() -> void:
 		# `fresh`: a luta acabou de ser simulada a pedido (o resultado ainda é novidade).
 		_show_result(bool(params.get("fresh", false)))
 		return
-	_champ_before = int(w.champions.get(_b.division, -1))
+	_champ_before = _holder(w, _b)
 	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
 	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
@@ -430,7 +430,11 @@ func _build_stage(w: GameWorld) -> void:
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
 	var title := ""
-	if _b.title:
+	if _b.lg == "vfl:f":
+		title = ("Final da %s · %s" % [Leagues.short_of("vfl"), Matchmaker.division_name(_b.division)]).to_upper()
+	elif _b.lg == "zen:t":
+		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Leagues.short_of("zen")]).to_upper()
+	elif _b.title:
 		title = ("Cinturão %s do %s" % [Matchmaker.division_name(_b.division), Promotions.top_short()]).to_upper()
 	elif _b.belt != "":
 		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Promotions.circuit_name(_b.belt)]).to_upper()
@@ -442,7 +446,7 @@ func _build_stage(w: GameWorld) -> void:
 	if ev0 != null:
 		_stage.bout_info = {"event": ev0.name, "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
-			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != ""}
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
 	_stage_holder = MarginContainer.new()
 	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
 	_stage_holder.add_theme_constant_override(&"margin_left", 0)
@@ -1235,6 +1239,17 @@ func _show_result(fresh: bool = false) -> void:
 			Anim.stagger(c.get_children())
 
 
+## A final da temporada e o título da outra liga são apurados fora
+## de w.champions. Uma semifinal nunca deve disparar a cerimônia.
+static func _holder(w: GameWorld, bout: Bout) -> int:
+	if bout.lg in ["vfl:f", "zen:t"]:
+		var league: Dictionary = w.leagues.get(bout.lg.left(3), {})
+		return int(league.get("champ", {}).get(bout.division, -1))
+	if bout.belt != "":
+		return int(w.cont_belts.get(Promotions.cont_key(bout.belt, bout.division), -1))
+	return int(w.champions.get(bout.division, -1)) if bout.title else -1
+
+
 ## No palco, o árbitro levanta o braço do vencedor; quem sai com o cinturão leva ele na cintura e
 ## o locutor diz se é o novo campeão ou se o campeão continua.
 func _announce(w: GameWorld, wid: int) -> void:
@@ -1243,9 +1258,11 @@ func _announce(w: GameWorld, wid: int) -> void:
 	var f := w.fighter(wid)
 	var belt := false
 	var caption := ""
-	if f != null and _b.title and int(w.champions.get(_b.division, -1)) == wid:
+	if f != null and _holder(w, _b) == wid:
 		belt = true
-		if _champ_before == wid:
+		if _b.lg == "vfl:f":
+			caption = "CAMPEÃ DA TEMPORADA!" if f.is_female() else "CAMPEÃO DA TEMPORADA!"
+		elif _champ_before == wid:
 			caption = "E AINDA CAMPEÃ!" if f.is_female() else "E AINDA CAMPEÃO!"
 		else:
 			caption = "E A NOVA CAMPEÃ!" if f.is_female() else "E O NOVO CAMPEÃO!"

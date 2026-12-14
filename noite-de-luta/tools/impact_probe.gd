@@ -61,7 +61,8 @@ func _clean_strikes() -> void:
 	a.base = "boxe"
 	b.base = "kickboxing"
 	for side in 2:
-		for key in ["jab", "direto", "direto_cruzado", "gancho", "uppercut", "jab_passo", "overhand", "chute_alto", "chute_frontal_rosto"]:
+		for key in ["jab", "direto", "direto_cruzado", "gancho", "uppercut", "jab_passo", "overhand", "chute_alto", "chute_frontal_rosto",
+			"jab_angulo", "direto_alto", "gancho_retorno", "gancho_interno", "uppercut_saida", "cruzado_salto", "chute_alto_troca", "cotovelada_interna", "cotovelada_recuo"]:
 			var stage := FightStage2D.new()
 			stage.setup(world, a, b)
 			stage.intro = false

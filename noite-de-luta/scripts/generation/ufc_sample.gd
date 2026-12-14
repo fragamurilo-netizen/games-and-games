@@ -23,6 +23,37 @@ static func _rate(hits: float, tries: float, ref: float, prior: float) -> float:
 	return (hits - ref * tries) / (tries + prior)
 
 
+## Aproximações de repertório do jogo. Controle isolado, uma única
+## finalização ou golpes no corpo não identificam uma escola de formação.
+## O denominador acrescenta tempo de exposição para moderar amostras curtas.
+static func complement(primary: String, sample: Dictionary) -> String:
+	if int(sample.get("n", 0)) < 3 or float(sample.get("s", 0.0)) < 900.0:
+		return ""
+	var units := float(sample.s) / 900.0
+	var attempts := float(sample.sig_att)
+	var leg_share := (float(sample.leg_att) + 15.0) / (attempts + 140.0)
+	var pressure := (attempts + 210.0) / (units + 2.0)
+	var control := (float(sample.ctrl) + 270.0) / (float(sample.s) + 1800.0)
+	var takedowns := (float(sample.td) + 2.5) / (units + 2.0)
+	var submissions := (float(sample.sub) + 1.0) / (units + 2.0)
+	var scores := {}
+	if primary not in ["wrestling", "folkstyle", "greco"] and float(sample.td_att) >= 5:
+		scores["wrestling"] = takedowns / 1.9 + (control - 0.20) * 0.8
+	if primary not in ["bjj", "nogi", "luta_livre"] and float(sample.sub) >= 3:
+		scores["nogi"] = submissions / 0.83
+	if primary not in ["kickboxing", "muay_thai", "dutch_kb"] and float(sample.leg_att) >= 18:
+		scores["kickboxing"] = leg_share / 0.15
+	if primary != "boxe" and leg_share < 0.11 and attempts >= 180.0:
+		scores["boxe"] = pressure / 118.0
+	var best := 1.0
+	var second := ""
+	for school: String in scores:
+		if float(scores[school]) > best:
+			best = float(scores[school])
+			second = school
+	return second
+
+
 static func _add(f: Fighter, key: String, delta: float) -> void:
 	f.attrs[key] = clampf(f.a(key) + clampf(delta, -5.0, 5.0), 15.0, 98.0)
 

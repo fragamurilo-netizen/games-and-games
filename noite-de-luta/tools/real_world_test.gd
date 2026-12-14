@@ -34,12 +34,37 @@ func _initialize() -> void:
 	var champs_ok := 0
 	var pfl := 0
 	var contracted := 0
+	var written := 0
+	var inferred := 0
+	var invalid := []
+	_ok(Leagues.world_tournament(w) and Leagues.prize(w) == 500000.0, "bônus por título do torneio da PFL")
+	var draw := Bout.new()
+	draw.a = 10
+	draw.b = 20
+	draw.result = {"cards": [[30, 27], [28, 29], [28, 28]]}
+	var bracket := {"q": [20, 12, 10]}
+	_ok(Leagues._advance_on_draw(bracket, draw) == 10, "empate no torneio usa a soma dos pontos")
+	draw.result = {"cards": [[29, 28], [28, 29], [28, 28]]}
+	_ok(Leagues._advance_on_draw(bracket, draw) == 20, "persistindo o empate, passa o cabeça de chave, mesmo no outro canto")
+	_ok(UfcSample.complement("mma", {"s": 920, "n": 2}) == "", "duas lutas não bastam para atribuir uma segunda escola")
 	for athlete: Fighter in reals:
-		if RealWorld.entry_of(athlete).has("pfl"):
+		var entry := RealWorld.entry_of(athlete)
+		if entry.has("estilo2"):
+			written += 1
+			if entry.estilo2 != athlete.base2:
+				invalid.append(athlete.last)
+		elif athlete.base2 != "":
+			inferred += 1
+		if athlete.base == athlete.base2 or (athlete.base2 != "" and not Styles.bases().has(athlete.base2)):
+			invalid.append(athlete.last)
+		if detail and athlete.last in ["Makhachev", "Topuria", "Gaethje", "Harrison", "Pereira", "Ditcheva", "Nemkov"]:
+			print("     ", athlete.display_name(), " · ", Styles.describe(athlete), " · ", athlete.division)
+		if entry.has("pfl"):
 			pfl += 1
 			if athlete.league.get("o", "") == "vfl":
 				contracted += 1
-	_ok(pfl >= 74 and contracted > 0, "%d atletas da PFL, %d na liga de temporada" % [pfl, contracted])
+	_ok(invalid.is_empty() and written >= 250 and inferred > 0, "%d duplas definidas, %d por amostra, erros %s" % [written, inferred, str(invalid)])
+	_ok(pfl >= 74 and contracted == pfl, "%d atletas da PFL, %d na liga de temporada" % [pfl, contracted])
 	var top5_real := 0
 	var top5_all := 0
 	for div: String in cats:
@@ -135,6 +160,13 @@ func _initialize() -> void:
 	# Save e volta.
 	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
+	_ok(Leagues.spec(back, "vfl").divs.size() == 8, "o save guarda as oito categorias do torneio da PFL")
+	back.event_counters.erase("_pfl8")
+	_ok(Leagues.spec(back, "vfl").divs.size() == 6 and Leagues.prize(back) == 1000000.0, "save anterior mantém seis categorias e prêmio")
+	var extra := FightEvent.new()
+	extra.kind = "vfl"
+	extra.week = Leagues.PFL_EXTRA_QF
+	_ok(Leagues.stage_divs(extra, w) == ["M61", "M84"] and Leagues.stage_divs(extra, back).is_empty(), "data extra atende só as categorias novas")
 	var samples := 0
 	var checks := 0
 	for f: Fighter in reals:
@@ -187,12 +219,34 @@ func _initialize() -> void:
 	var sim_seed := partial.face_seed
 	RosterLook.apply({"visual": {"semente": 33, "an_delts": 30, "ms": ["x"], "ed": 0, "fem": 9, "dna": 1}}, partial)
 	_ok(partial.face_seed == sim_seed and partial.look.an_delts == 1.0 and not partial.look.has("ms") and partial.look.dna is Dictionary, "limites, tipos e semente da simulação protegidos")
+	for org: String in ["zen", "vfl"]:
+		var mock := FightEvent.new()
+		mock.kind = org
+		mock.tier = 1
+		mock.name = "PFL World Tournament 42" if org == "vfl" else "ONE 21"
+		_ok(Promotions.identity(w, mock) == Promotions.ident_of_name(w, mock.name), "marca de %s preservada no histórico" % Leagues.short_of(org))
 	# Meio ano.
 	for i in weeks:
 		for o: Dictionary in w.offers.duplicate():
 			if w.offers.has(o):
 				Matchmaker.accept_offer(w, o)
 		Career.advance_week(w, true)
+	if weeks >= 47:
+		var results := {}
+		var errors := []
+		var legs: Dictionary = Leagues.season(w).get("b", {})
+		for bout: Bout in w.bouts.values():
+			if bout.lg not in ["vfl:qf", "vfl:sf", "vfl:f", "zen:t"] or bout.status == "cancelada":
+				continue
+			results[bout.lg] = int(results.get(bout.lg, 0)) + 1
+			if bout.rounds != (5 if bout.lg in ["vfl:f", "zen:t"] else 3):
+				errors.append([bout.id, bout.rounds])
+		var champs_count := 0
+		for flight: Dictionary in legs.values():
+			if int(flight.get("ch", -1)) >= 0:
+				champs_count += 1
+		_ok(errors.is_empty() and results.has_all(["vfl:qf", "vfl:sf", "vfl:f", "zen:t"]), "rounds em todas as etapas e títulos %s, erros %s" % [str(results), str(errors)])
+		_ok(legs.size() == 8 and champs_count == 8, "%d títulos em %d categorias" % [champs_count, legs.size()])
 	var champs := []
 	for div: String in w.champions:
 		var c := w.fighter(int(w.champions[div]))

@@ -24,7 +24,7 @@ func _catalog() -> void:
 	var beards := FaceGen.BEARDS.size()
 	_check(count == PortraitView.STYLE_P.size() and count == FaceGen.STYLE_TEX_W.size(), "Tabelas de cabelo")
 	_check(beards == FaceGen.BEARD_PARTS.size() and beards == FaceGen.BEARD_MIN_CAP.size() and beards == FaceGen.BEARD_POP.size(), "Tabelas de barba")
-	_check(count >= 312 and beards >= 205, "Opções removidas")
+	_check(count >= 344 and beards >= 223, "Opções removidas")
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
@@ -34,6 +34,11 @@ func _catalog() -> void:
 		else:
 			_check(r.bald and r._woven.is_empty(), "Fios indevidos no careca")
 		_check(r._woven.size() == r._woven_col.size() and r._woven.size() % 2 == 0, "Fita de cabelo %d" % i)
+		if i in [335, 336, 337]:
+			_check(r._pony_drop > 0.0 and r._hang_flow.size() >= 8, "Rabo de cavalo sem fios %d" % i)
+			_check(not r._hang_tri.is_empty() and r._hang_uv.size() == r._hang_tri.size(), "Cauda sem textura %d" % i)
+			_check(is_zero_approx(r._hanging_weight(r._pony_point(0.0, 0.5) * r._skull_scale)), "Amarração solta")
+			_check(r._hanging_weight(r._pony_point(1.0, 0.5) * r._skull_scale) > 0.98, "Ponta presa")
 		_check(r._fuzz.size() == r._fuzz_col.size() and r._fuzz.size() % 2 == 0, "Fita de barba %d" % i)
 		var ff := FaceGen.features(9602 + i, 7, 26, {"hs": i, "fem": 1})
 		_check(ff.style == i and ff.beard == 0, "Penteado da lutadora %d" % i)
@@ -42,6 +47,9 @@ func _catalog() -> void:
 			_check(r.has_stache() == (int(FaceGen.BEARD_PARTS[i].mu) != 0), "Bigode diferente da foto %d" % i)
 			if r.beard_kind != HairShape.BD_MUSTACHE:
 				_check(not r._beard_tri.is_empty() and r._beard_uv.size() == r._beard_tri.size(), "Malha de barba %d" % i)
+	for table: Dictionary in FaceGen.FEM_STYLE_W:
+		for id: int in table:
+			_check(id >= 0 and id < count and table[id] > 0.0, "Sugestão da lutadora %d" % id)
 	_check(HairShape.of(13).rows == 8 and HairShape.of(73).weave, "Nagô e zigue-zague do primeiro catálogo")
 	_check(HairShape.beard(65) != HairShape.BD_NONE and HairShape.beard(12) == HairShape.BD_GOATEE, "Costeletas e mosca")
 	_check(not _actor(271, 182).has_stache() and _actor(271, 184).has_stache(), "Bigode em perfil")

@@ -151,6 +151,7 @@ func _cases() -> Dictionary:
 			_b("levanta", 0, S), {"wait": 0.8},
 		],
 		"cerimonia": [],
+		"golpes13": _each(["jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral", "cotovelada_interna", "cotovelada_recuo", "soco_cintura"]),
 		"golpes12": _each(["jab_recuo","direto_passo","gancho_longo","cruzado_corpo","overhand_frente","chute_lateral_passo","chute_redondo_frente","chute_baixo_recuo","joelhada_diagonal","cotovelada_volta"]),
 		"corner": [_b("fim_round", -1, S, {"n": 1}), {"wait": 20.0}],
 		"exame": [_b("fim_round", -1, S, {"n": 1}), _b("medico", 0, S), {"wait": 9.0}],

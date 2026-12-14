@@ -62,7 +62,28 @@ func _mechanics() -> void:
 	_check(bout._transfer(0, "jab_encontro", true) < base, "Apoio ou clinch ignorado")
 
 
+func _league_belt() -> void:
+	var screen := load("res://scripts/ui/screens/fight_screen.gd") as GDScript
+	var w := GameWorld.new()
+	var b := Bout.new()
+	b.division = "M77"
+	w.champions[b.division] = 24
+	Leagues.state(w, "vfl").champ[b.division] = 47
+	Leagues.state(w, "zen").champ[b.division] = 32
+	var holders := {"vfl:qf": -1, "vfl:sf": -1, "vfl:f": 47, "zen:t": 32, "": -1}
+	for code: String in holders:
+		b.lg = code
+		_check(screen._holder(w, b) == holders[code], "Premiação fora de sua liga")
+	b.belt = "SAM"
+	w.cont_belts[Promotions.cont_key(b.belt, b.division)] = 52
+	_check(screen._holder(w, b) == 52, "Cinturão continental")
+	b.belt = ""
+	b.title = true
+	_check(screen._holder(w, b) == 24, "Cinturão principal")
+
+
 func _run() -> void:
+	_league_belt()
 	_mechanics()
 	for song: String in Walkout.BPM:
 		_check(ResourceLoader.exists("res://assets/audio/musica/" + song + ".ogg"), "Música ausente " + song)
@@ -141,6 +162,14 @@ func _arena_cast(stage: Control, w: GameWorld, side: int, title: bool) -> void:
 	stage._bake_arena(800.0, 480.0, true)
 	_check(stage._crowd_layers.size() == 2 and stage._crowd_layers[0].mesh != first, "Arquibancada do APEX")
 	# A tela pode enfileirar o anúncio antes de o motor declarar quem venceu.
+	var staff := {}
+	for n in range(2, 6):
+		stage._present_round(n)
+		staff[n] = stage.girl.face
+		for prior in range(2, n):
+			_check(staff[prior] != staff[n], "Equipe repetida em rounds distintos")
+	stage._present_round(2)
+	_check(staff[2] == stage.girl.face, "Equipe não se manteve no mesmo evento")
 	stage.announce(title)
 	stage.decision(side)
 	stage._tick_announce(0.01)

@@ -225,8 +225,9 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 	var side := int(d.get("side", 0))
 	var open := smoothstep(0.0, 0.6, k)
 	var ta := smoothstep(0.45, 1.0, k)
-	var pw := minf(w - u * 0.6, u * 9.6)
-	var x0 := u * 0.3
+	var walk := d.has("walk")
+	var pw := minf(w - u * 0.8, u * (10.6 if walk else 9.6))
+	var x0 := u * (0.4 if walk else 0.3)
 	var nh := u * 1.05
 	var lh := u * 0.56
 	var th := u * 0.48
@@ -234,25 +235,40 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 	var cur := pw * open
 	# Aba de cima: canto e apelido; faixa do nome; linha de baixo com cartel e país.
 	var tag := String(d.get("tag", ""))
-	var tfs := int(th * 0.62)
+	var tfs := fit(heavy(), tag, maxi(7, int(th * 0.62)), pw - th * 0.9)
 	var tabw := minf(tw(heavy(), tag, tfs) + th * 0.9, cur)
 	var cc := corner(side) if side >= 0 else RED
 	ci.draw_rect(Rect2(x0, y0, tabw, th), Color(cc, 0.96))
 	ci.draw_string(heavy(), Vector2(x0 + th * 0.4, y0 + th * 0.5 + tfs * 0.36), tag, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, tabw - th * 0.5), tfs, Color(1, 1, 1, ta))
-	ci.draw_rect(Rect2(x0, y0 + th, cur, nh), Color(BLACK, 0.95))
-	ci.draw_rect(Rect2(x0, y0 + th + nh, cur, lh), Color(COAL2, 0.95))
+	var panel: Color = d.get("panel", BLACK)
+	if panel.get_luminance() > 0.16:
+		panel = panel.darkened(0.72)
+	var rank := String(d.get("rank", ""))
+	var brand: Color = GOLD if rank in ["C", "IC"] else d.get("brand", cc)
+	ci.draw_rect(Rect2(x0, y0 + th, cur, nh), Color(panel, 0.96))
+	ci.draw_rect(Rect2(x0, y0 + th + nh, cur, lh), Color(panel.lerp(COAL2, 0.9), 0.98))
+	if walk:
+		var alias := String(d.get("alias", ""))
+		if alias != "" and cur > tabw + th * 2.0:
+			var nick := "“%s”" % alias.to_upper()
+			var size := fit(heavy(), nick, tfs, pw - tabw - th)
+			var length := minf(cur - tabw, tw(heavy(), nick, size) + th)
+			ci.draw_rect(Rect2(x0 + tabw, y0, length, th), Color(panel, 0.9))
+			ci.draw_string(heavy(), Vector2(x0 + tabw + th * 0.49, y0 + th * 0.5 + size * 0.36), nick,
+				HORIZONTAL_ALIGNMENT_LEFT, length - th * 0.9, size, Color(1, 1, 1, ta))
+		ci.draw_rect(Rect2(x0, y0 + th + nh + lh, cur * float(d["walk"]), maxf(u * 0.038, 1.0)), brand)
 	ci.draw_rect(Rect2(x0, y0 + th, maxf(0.0, minf(cur, u * 0.12)), nh + lh), cc)
 	if ta <= 0.0:
 		return
 	var tx := x0 + u * 0.42
-	var rank := String(d.get("rank", ""))
 	var rw := rank_chip(ci, tx, y0 + th + nh * 0.22, nh * 0.56, rank, ta)
 	if rw > 0.0:
 		tx += rw + u * 0.22
 	var nm := String(d.get("name", ""))
 	var mw := 0.0
 	if mark != null:
-		mw = minf(u * 0.32 * OrgMarks.aspect(mark), u * 1.2)
+		var mark_height := 0.62 if walk and OrgMarks.aspect(mark) < 1.65 else 0.32
+		mw = minf(u * mark_height * OrgMarks.aspect(mark), u * 1.2)
 		var mh := mw / OrgMarks.aspect(mark)
 		ci.draw_texture_rect(mark, Rect2(x0 + pw - mw - u * 0.35, y0 + th + (nh - mh) * 0.5, mw, mh), false, Color(1, 1, 1, ta * 0.9))
 	var nfs := fit(heavy(), nm, int(nh * 0.72), x0 + pw - tx - mw - u * 0.6)
@@ -264,7 +280,11 @@ static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, m
 		flag(ci, painter, nat, Rect2(lx, y0 + th + nh + (lh - fh) * 0.5, fh * 1.5, fh), ta)
 		lx += fh * 1.5 + u * 0.18
 	var line := String(d.get("line", ""))
-	mid_text(ci, mid(), lx, y0 + th + nh, lh, line, fit(mid(), line, int(lh * 0.56), x0 + pw - lx - u * 0.3), Color(0.86, 0.86, 0.9, ta))
+	var change := float(d.get("change", 0.0))
+	var slide := change if change < 0.5 else change - 1.0
+	var opacity := ta * absf(2.0 * change - 1.0)
+	var lfs := fit(mid(), line, maxi(8, int(lh * 0.61)), x0 + pw - lx - u * 0.3)
+	mid_text(ci, mid(), lx, y0 + th + nh - slide * lh * 0.44, lh, line, lfs, Color(0.92, 0.92, 0.97, opacity))
 
 
 # --- Ficha técnica ------------------------------------------------------------------------

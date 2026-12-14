@@ -3,6 +3,7 @@ extends RefCounted
 ## A semana de cada lutador fora do octógono: treino (foco e intensidade, staff), envelhecimento,
 ## condição física, lesões, aposentadoria e a nova safra de prospectos.
 
+const Coaching := preload("res://scripts/systems/coaching.gd")
 const FOCUS := {
 	"equilibrado": {"name": "Equilibrado", "help": "Um pouco de tudo.", "w": {"st": 1.0, "wr": 1.0, "jj": 1.0, "ph": 1.0}},
 	"em_pe": {"name": "Em pé", "help": "Mãos, chutes, clinch e defesa.", "w": {"st": 2.3, "wr": 0.4, "jj": 0.4, "ph": 0.7}},
@@ -47,6 +48,7 @@ static func week(w: GameWorld) -> void:
 		if w.week - f.last_fight_week > 26:
 			f.popularity = maxf(1.0, f.popularity - 0.15)
 		Fame.week(w, f)
+	Coaching.week(w)
 
 
 static func _recover(w: GameWorld, f: Fighter, team: Team) -> void:
@@ -100,6 +102,8 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	# Mil lutadores por semana: o que dá para tirar de chamada sai (a conta e a ordem do sorteio
 	# são as mesmas de AttrModel.train_k, AttrModel.innate_cap e Crew.coach_for).
 	var user_team := team != null and team.is_user
+	var lesson := Coaching.session(w, f, team) if user_team else {}
+	var extra := 0.0
 	var attrs := f.attrs
 	var prog := f.progress
 	for k: String in Fighter.ATTRS:
@@ -123,6 +127,11 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		amount *= AttrModel.train_k(k, age)
 		amount *= smoothstep(0.0,8.0,room)
 		var p := minf(float(prog.get(k,0.0)),0.99)+amount
+		if user_team and not lesson.is_empty() and k == lesson.skill:
+			# A semana converte no máximo um ponto e carrega mais 0,99. O relatório
+			# só inclui o bônus que realmente coube na habilidade e no progresso.
+			extra = minf(amount * float(lesson.k), maxf(0.0, minf(1.99, floorf(room)) - p))
+			p += extra
 		if p >= 1.0 and cur+1.0 <= ceiling:
 			attrs[k] = cur + 1.0
 			p -= 1.0
@@ -134,6 +143,8 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		for g1: String in coach_of:
 			coach_avg += float(coach_of[g1])
 		coach_avg /= float(coach_of.size())
+	if not lesson.is_empty():
+		Coaching.finish(w, f, lesson, extra)
 	_grind(w, f, age, intensity, coach_avg, camp_k)
 	if intensity == 2:
 		f.condition = maxf(55.0, f.condition - 3.0)

@@ -268,7 +268,7 @@
 				"pais": "FRA",
 				"nascimento": 1990,
 				"cartel": "15-2",
-				"estilo": "kickboxing",
+				"estilo": "muay_thai",
 				"academia": "MMA Factory",
 				"etnia": "afr",
 				"cultura": "fr",
@@ -310,7 +310,8 @@
 				},
 				"mes": 4,
 				"canhoto": false,
-				"ufcstats": "787bb1f087ccff8a"
+				"ufcstats": "787bb1f087ccff8a",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Tom",
@@ -318,7 +319,7 @@
 				"pais": "ENG",
 				"nascimento": 1993,
 				"cartel": "15-3",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"academia": "Team Kaobon",
 				"etnia": "nor",
 				"cultura": "en",
@@ -360,7 +361,8 @@
 				},
 				"mes": 4,
 				"canhoto": false,
-				"ufcstats": "399afbabc02376b5"
+				"ufcstats": "399afbabc02376b5",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Alex",
@@ -413,7 +415,8 @@
 				},
 				"mes": 7,
 				"canhoto": false,
-				"ufcstats": "e5549c82bfb5582d"
+				"ufcstats": "e5549c82bfb5582d",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Alexander",
@@ -447,7 +450,8 @@
 				"envergadura": 203,
 				"mes": 10,
 				"canhoto": false,
-				"ufcstats": "279566840aa55bf2"
+				"ufcstats": "279566840aa55bf2",
+				"estilo2": "karate"
 			},
 			{
 				"nome": "Sergei",
@@ -479,7 +483,8 @@
 				"envergadura": 213,
 				"mes": 5,
 				"canhoto": true,
-				"ufcstats": "f14cf73e51b29254"
+				"ufcstats": "f14cf73e51b29254",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Josh",
@@ -487,7 +492,7 @@
 				"pais": "USA",
 				"nascimento": 1997,
 				"cartel": "10-1",
-				"estilo": "wrestling",
+				"estilo": "folkstyle",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -512,7 +517,9 @@
 				"altura": 185,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "955da1675ad58a50"
+				"ufcstats": "955da1675ad58a50",
+				"academia": "Jackson Wink MMA",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Curtis",
@@ -521,7 +528,7 @@
 				"pais": "USA",
 				"nascimento": 1991,
 				"cartel": "19-5",
-				"estilo": "wrestling",
+				"estilo": "folkstyle",
 				"academia": "Elevation Fight Team",
 				"etnia": "afr",
 				"cultura": "afam",
@@ -545,7 +552,8 @@
 				"envergadura": 203,
 				"mes": 2,
 				"canhoto": false,
-				"ufcstats": "fa6796c55d6c5440"
+				"ufcstats": "fa6796c55d6c5440",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Waldo",
@@ -554,7 +562,7 @@
 				"pais": "DOM",
 				"nascimento": 1991,
 				"cartel": "14-2",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "latam",
 				"visual": {
@@ -578,7 +586,8 @@
 				"altura": 193,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "fc08099550072fe4"
+				"ufcstats": "fc08099550072fe4",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Rizvan",
@@ -608,7 +617,8 @@
 				"altura": 193,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "739fd4fbb5d862f4"
+				"ufcstats": "739fd4fbb5d862f4",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Vitor",
@@ -616,7 +626,7 @@
 				"pais": "BRA",
 				"nascimento": 1997,
 				"cartel": "12-2",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -633,7 +643,8 @@
 				"altura": 188,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "71171fc96445bf65"
+				"ufcstats": "71171fc96445bf65",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Serghei",
@@ -664,7 +675,8 @@
 				"altura": 190,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "e2f6b2769aaedd6c"
+				"ufcstats": "e2f6b2769aaedd6c",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Ante",
@@ -672,7 +684,7 @@
 				"pais": "CRO",
 				"nascimento": 1990,
 				"cartel": "25-6",
-				"estilo": "kickboxing",
+				"estilo": "wrestling",
 				"etnia": "bal",
 				"cultura": "hr",
 				"visual": {
@@ -693,7 +705,8 @@
 				"altura": 190,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "7d8435c56043b0ae"
+				"ufcstats": "7d8435c56043b0ae",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Valter",
@@ -701,7 +714,7 @@
 				"pais": "BRA",
 				"nascimento": 1997,
 				"cartel": "15-1",
-				"estilo": "bjj",
+				"estilo": "nogi",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -725,7 +738,8 @@
 				"altura": 198,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "f5779a2303ed76ec"
+				"ufcstats": "f5779a2303ed76ec",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Tyrell",
@@ -733,7 +747,7 @@
 				"pais": "USA",
 				"nascimento": 1990,
 				"cartel": "15-2",
-				"estilo": "wrestling",
+				"estilo": "folkstyle",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -746,7 +760,8 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "queda+ forca+ por_cima+"
+				"perfil": "queda+ forca+ por_cima+",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Derrick",
@@ -792,7 +807,9 @@
 				},
 				"mes": 2,
 				"canhoto": false,
-				"ufcstats": "d3df1add9d9a7efb"
+				"ufcstats": "d3df1add9d9a7efb",
+				"academia": "4oz Fight Club",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Mario",
@@ -800,7 +817,7 @@
 				"pais": "POR",
 				"nascimento": 1998,
 				"cartel": "11-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "eur",
 				"cultura": "pt",
 				"visual": {
@@ -817,7 +834,8 @@
 				"altura": 196,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "39d309957c5c210d"
+				"ufcstats": "39d309957c5c210d",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Jailton",
@@ -924,7 +942,7 @@
 				"nascimento": 1988,
 				"cartel": "14-7",
 				"estilo": "kickboxing",
-				"academia": "",
+				"academia": "American Top Team",
 				"etnia": "afr",
 				"cultura": "sur",
 				"visual": {
@@ -1021,7 +1039,7 @@
 				"pais": "SVK",
 				"nascimento": 1991,
 				"cartel": "15-2",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"academia": "",
 				"etnia": "slv",
 				"cultura": "sk",
@@ -1533,10 +1551,11 @@
 				"nascimento": 1995,
 				"mes": 10,
 				"cartel": "16-4-0",
-				"estilo": "mma",
+				"estilo": "combat_sambo",
 				"altura": 185,
 				"pfl": "sergei-bilostenniy",
-				"envergadura": 190
+				"envergadura": 190,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Vadim",
@@ -1546,11 +1565,12 @@
 				"nascimento": 1992,
 				"mes": 6,
 				"cartel": "20-3-0",
-				"estilo": "mma",
+				"estilo": "combat_sambo",
 				"altura": 183,
 				"pfl": "vadim-nemkov",
 				"sem_resultado": 1,
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Oleg",
@@ -1560,10 +1580,11 @@
 				"nascimento": 1992,
 				"mes": 1,
 				"cartel": "24-2-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 188,
 				"pfl": "oleg-popov",
-				"envergadura": 192
+				"envergadura": 192,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Denis",
@@ -1573,10 +1594,11 @@
 				"nascimento": 1990,
 				"mes": 6,
 				"cartel": "38-9-0",
-				"estilo": "mma",
+				"estilo": "sambo",
 				"altura": 196,
 				"pfl": "denis-goltsov",
-				"envergadura": 198
+				"envergadura": 198,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Alexandr",
@@ -1586,10 +1608,11 @@
 				"nascimento": 1990,
 				"mes": 12,
 				"cartel": "22-4-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 188,
 				"pfl": "alexandr-romanov",
-				"envergadura": 192
+				"envergadura": 192,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Maxwell",
@@ -1599,10 +1622,11 @@
 				"nascimento": 1991,
 				"mes": 1,
 				"cartel": "9-3-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 196,
 				"pfl": "maxwell-djantounana",
-				"envergadura": 199
+				"envergadura": 199,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Jose",
@@ -1612,10 +1636,11 @@
 				"nascimento": 1992,
 				"mes": 3,
 				"cartel": "12-6-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 190,
 				"pfl": "jose-augusto",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Pouya",
@@ -1625,10 +1650,11 @@
 				"nascimento": 1992,
 				"mes": 7,
 				"cartel": "6-1-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 188,
 				"pfl": "pouya-rahmani",
-				"envergadura": 201
+				"envergadura": 201,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Eduardo",
@@ -1638,10 +1664,11 @@
 				"nascimento": 2000,
 				"mes": 3,
 				"cartel": "9-4-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 188,
 				"pfl": "eduardo-neves",
-				"envergadura": 199
+				"envergadura": 199,
+				"estilo2": "kickboxing"
 			}
 		],
 		"M93": [
@@ -1691,7 +1718,8 @@
 				},
 				"mes": 11,
 				"canhoto": false,
-				"ufcstats": "9014c02eff8b3d62"
+				"ufcstats": "9014c02eff8b3d62",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Magomed",
@@ -1735,7 +1763,8 @@
 				},
 				"mes": 6,
 				"canhoto": false,
-				"ufcstats": "d802174b0c0c1f4e"
+				"ufcstats": "d802174b0c0c1f4e",
+				"estilo2": "combat_sambo"
 			},
 			{
 				"nome": "Jiří",
@@ -1783,7 +1812,8 @@
 				},
 				"mes": 10,
 				"canhoto": false,
-				"ufcstats": "009341ed974bad72"
+				"ufcstats": "009341ed974bad72",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Khalil",
@@ -1817,7 +1847,8 @@
 				"altura": 185,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "749f572d1d3161fb"
+				"ufcstats": "749f572d1d3161fb",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Navajo",
@@ -1843,7 +1874,8 @@
 				"altura": 193,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "b4b496ec2197ee3e"
+				"ufcstats": "b4b496ec2197ee3e",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Aleksandar",
@@ -1873,7 +1905,8 @@
 				"envergadura": 198,
 				"mes": 2,
 				"canhoto": false,
-				"ufcstats": "333b9e5c723ac873"
+				"ufcstats": "333b9e5c723ac873",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Paulo",
@@ -1882,7 +1915,7 @@
 				"pais": "BRA",
 				"nascimento": 1991,
 				"cartel": "15-4",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -1920,7 +1953,8 @@
 				"altura": 185,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "2e5c2aa8e4ab9d82"
+				"ufcstats": "2e5c2aa8e4ab9d82",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Jamahal",
@@ -1958,7 +1992,8 @@
 				"mes": 5,
 				"altura": 193,
 				"envergadura": 201,
-				"ufcstats": "5444c5a201d3ee5a"
+				"ufcstats": "5444c5a201d3ee5a",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Azamat",
@@ -1967,7 +2002,7 @@
 				"pais": "RUS",
 				"nascimento": 1989,
 				"cartel": "16-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "cau",
 				"cultura": "chech",
 				"visual": {
@@ -1988,7 +2023,8 @@
 				"altura": 178,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "e90a2f22417af68e"
+				"ufcstats": "e90a2f22417af68e",
+				"estilo2": "combat_sambo"
 			},
 			{
 				"nome": "Jan",
@@ -2021,7 +2057,8 @@
 				"altura": 188,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "99df7d0a2a08a8a8"
+				"ufcstats": "99df7d0a2a08a8a8",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Dominick",
@@ -2030,7 +2067,7 @@
 				"pais": "USA",
 				"nascimento": 1989,
 				"cartel": "15-5",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "lat",
 				"cultura": "us",
 				"visual": {
@@ -2051,7 +2088,9 @@
 				"mes": 12,
 				"altura": 193,
 				"envergadura": 196,
-				"ufcstats": "2e19380f34871c6a"
+				"ufcstats": "2e19380f34871c6a",
+				"academia": "Teixeira MMA & Fitness",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Bogdan",
@@ -2059,7 +2098,7 @@
 				"pais": "UZB",
 				"nascimento": 1992,
 				"cartel": "18-3",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "cas",
 				"cultura": "uz",
 				"visual": {
@@ -2076,7 +2115,8 @@
 				"altura": 190,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "ef5dcb10d2bd4b0f"
+				"ufcstats": "ef5dcb10d2bd4b0f",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Johnny",
@@ -2084,7 +2124,7 @@
 				"pais": "BRA",
 				"nascimento": 1992,
 				"cartel": "22-10",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "afr",
 				"cultura": "br",
 				"visual": {
@@ -2105,7 +2145,8 @@
 				"altura": 198,
 				"envergadura": 208,
 				"canhoto": false,
-				"ufcstats": "c21f26bbde777573"
+				"ufcstats": "c21f26bbde777573",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "Alonzo",
@@ -2131,7 +2172,8 @@
 				"altura": 183,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "a495f599e787614f"
+				"ufcstats": "a495f599e787614f",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Nikita",
@@ -2161,7 +2203,8 @@
 				"altura": 190,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "1091d4d957141094"
+				"ufcstats": "1091d4d957141094",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Volkan",
@@ -2192,7 +2235,8 @@
 				"altura": 188,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "0845c81e37d3bcb3"
+				"ufcstats": "0845c81e37d3bcb3",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Oumar",
@@ -2293,7 +2337,7 @@
 				"nascimento": 1991,
 				"cartel": "22-11",
 				"estilo": "bjj",
-				"academia": "",
+				"academia": "Fortis MMA",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -2320,7 +2364,7 @@
 				"nascimento": 1988,
 				"cartel": "20-8-1",
 				"estilo": "kickboxing",
-				"academia": "",
+				"academia": "Factory X",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -2346,7 +2390,7 @@
 				"pais": "MDA",
 				"nascimento": 1993,
 				"cartel": "18-11-1",
-				"estilo": "mma",
+				"estilo": "sambo",
 				"academia": "",
 				"etnia": "slv",
 				"cultura": "ro",
@@ -2821,11 +2865,12 @@
 				"nascimento": 1989,
 				"mes": 9,
 				"cartel": "20-6-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 190,
 				"pfl": "corey-anderson",
 				"sem_resultado": 1,
-				"envergadura": 198
+				"envergadura": 198,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Luke",
@@ -2835,10 +2880,11 @@
 				"nascimento": 1996,
 				"mes": 2,
 				"cartel": "11-1-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 198,
 				"pfl": "luke-trainer",
-				"envergadura": 197
+				"envergadura": 197,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Simeon",
@@ -2848,10 +2894,11 @@
 				"nascimento": 1999,
 				"mes": 2,
 				"cartel": "13-2-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 196,
 				"pfl": "simeon-powell",
-				"envergadura": 216
+				"envergadura": 216,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Dovlet",
@@ -2861,10 +2908,11 @@
 				"nascimento": 1989,
 				"mes": 5,
 				"cartel": "26-9-1",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 180,
 				"pfl": "dovlet-yagshimuradov",
-				"envergadura": 183
+				"envergadura": 183,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Rasul",
@@ -2874,10 +2922,11 @@
 				"nascimento": 1994,
 				"mes": 12,
 				"cartel": "10-0-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 178,
 				"pfl": "rasul-magomedov",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Sullivan",
@@ -2887,10 +2936,11 @@
 				"nascimento": 1996,
 				"mes": 5,
 				"cartel": "8-3-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 190,
 				"pfl": "sullivan-cauley",
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Emiliano",
@@ -2900,10 +2950,11 @@
 				"nascimento": 1991,
 				"mes": 2,
 				"cartel": "27-14-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 188,
 				"pfl": "emiliano-sordi",
-				"envergadura": 196
+				"envergadura": 196,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Rafael",
@@ -2913,10 +2964,11 @@
 				"nascimento": 1991,
 				"mes": 1,
 				"cartel": "15-9-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 193,
 				"pfl": "rafael-xavier",
-				"envergadura": 198
+				"envergadura": 198,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Khabib",
@@ -2926,9 +2978,10 @@
 				"nascimento": 1997,
 				"mes": 8,
 				"cartel": "13-0-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 185,
-				"pfl": "khabib-nabiev"
+				"pfl": "khabib-nabiev",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Moustapha",
@@ -2938,10 +2991,11 @@
 				"nascimento": 2001,
 				"mes": 6,
 				"cartel": "6-0-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 193,
 				"pfl": "moustapha-diakhat",
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "boxe"
 			}
 		],
 		"M84": [
@@ -2990,7 +3044,8 @@
 				},
 				"mes": 2,
 				"canhoto": false,
-				"ufcstats": "0d8011111be000b2"
+				"ufcstats": "0d8011111be000b2",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Khamzat",
@@ -3039,7 +3094,8 @@
 				},
 				"mes": 5,
 				"canhoto": false,
-				"ufcstats": "767755fd74662dbf"
+				"ufcstats": "767755fd74662dbf",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Dricus",
@@ -3048,7 +3104,7 @@
 				"pais": "RSA",
 				"nascimento": 1994,
 				"cartel": "23-3",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"academia": "CIT Performance Institute",
 				"etnia": "eur",
 				"cultura": "rsa",
@@ -3087,7 +3143,8 @@
 				"mes": 1,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "0d7b51c9d2649a6e"
+				"ufcstats": "0d7b51c9d2649a6e",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Nassourdine",
@@ -3096,7 +3153,7 @@
 				"pais": "FRA",
 				"nascimento": 1996,
 				"cartel": "17-4",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"academia": "MMA Factory",
 				"etnia": "cau",
 				"cultura": "dag",
@@ -3118,7 +3175,8 @@
 				"altura": 190,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "881bf86d4cba8578"
+				"ufcstats": "881bf86d4cba8578",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Brendan",
@@ -3149,7 +3207,8 @@
 				"altura": 188,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "2f181c0467965b98"
+				"ufcstats": "2f181c0467965b98",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Caio",
@@ -3183,7 +3242,8 @@
 				"altura": 185,
 				"envergadura": 190,
 				"canhoto": true,
-				"ufcstats": "4126a78111c0855a"
+				"ufcstats": "4126a78111c0855a",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Joe",
@@ -3192,7 +3252,7 @@
 				"pais": "USA",
 				"nascimento": 1996,
 				"cartel": "15-3",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -3213,7 +3273,8 @@
 				"altura": 188,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "c1085e1701b13eca"
+				"ufcstats": "c1085e1701b13eca",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Gregory",
@@ -3239,7 +3300,9 @@
 				"altura": 190,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "d1c65d2cf2925ddd"
+				"ufcstats": "d1c65d2cf2925ddd",
+				"academia": "Kill Cliff FC",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Anthony",
@@ -3269,7 +3332,8 @@
 				"altura": 183,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "093e1f5bb73850be"
+				"ufcstats": "093e1f5bb73850be",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Robert",
@@ -3302,7 +3366,8 @@
 				"altura": 183,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "e1147d3d2dabe1ce"
+				"ufcstats": "e1147d3d2dabe1ce",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Israel",
@@ -3354,7 +3419,8 @@
 				"mes": 7,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "1338e2c7480bdf9e"
+				"ufcstats": "1338e2c7480bdf9e",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Christian Leroy",
@@ -3380,7 +3446,8 @@
 				"envergadura": 201,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "a93f94c923c3a9cb"
+				"ufcstats": "a93f94c923c3a9cb",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Jared",
@@ -3407,7 +3474,8 @@
 				"envergadura": 196,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "13a0275fa13c4d26"
+				"ufcstats": "13a0275fa13c4d26",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Abusupiyan",
@@ -3416,7 +3484,7 @@
 				"pais": "GER",
 				"nascimento": 1990,
 				"cartel": "28-5-1",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "cau",
 				"cultura": "dag",
 				"visual": {
@@ -3433,7 +3501,8 @@
 				"altura": 188,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "36b8f265bcd1b7a4"
+				"ufcstats": "36b8f265bcd1b7a4",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Ikram",
@@ -3459,7 +3528,8 @@
 				"altura": 183,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "b07aed698fba8624"
+				"ufcstats": "b07aed698fba8624",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Bo",
@@ -3492,7 +3562,8 @@
 				"altura": 185,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "35673bf5204524ee"
+				"ufcstats": "35673bf5204524ee",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Sharabutdin",
@@ -3569,7 +3640,7 @@
 				"nascimento": 1988,
 				"cartel": "15-4",
 				"estilo": "mma",
-				"academia": "",
+				"academia": "Xtreme Couture",
 				"etnia": "cau",
 				"cultura": "ge",
 				"visual": {
@@ -4012,7 +4083,8 @@
 				"altura": 198,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "7674b836ce0698a0"
+				"ufcstats": "7674b836ce0698a0",
+				"academia": "Teixeira MMA & Fitness"
 			},
 			{
 				"nome": "Zachary",
@@ -4598,10 +4670,11 @@
 				"nascimento": 1992,
 				"mes": 7,
 				"cartel": "18-3-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 185,
 				"pfl": "costello-vansteenis",
-				"envergadura": 196
+				"envergadura": 196,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Johnny",
@@ -4611,10 +4684,11 @@
 				"nascimento": 1991,
 				"mes": 12,
 				"cartel": "18-1-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 185,
 				"pfl": "johnny-eblen",
-				"envergadura": 188
+				"envergadura": 188,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Fabian",
@@ -4624,10 +4698,11 @@
 				"nascimento": 1993,
 				"mes": 3,
 				"cartel": "16-5-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 185,
 				"pfl": "fabian-edwards",
-				"envergadura": 201
+				"envergadura": 201,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Impa",
@@ -4637,10 +4712,11 @@
 				"nascimento": 1994,
 				"mes": 1,
 				"cartel": "20-7-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 183,
 				"pfl": "impa-kasanganay",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Bryan",
@@ -4650,10 +4726,11 @@
 				"nascimento": 1994,
 				"mes": 9,
 				"cartel": "13-3-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 185,
 				"pfl": "bryan-battle",
-				"envergadura": 196
+				"envergadura": 196,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Boris",
@@ -4663,10 +4740,11 @@
 				"nascimento": 1999,
 				"mes": 4,
 				"cartel": "9-0-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 183,
 				"pfl": "boris-atangana",
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Aaron",
@@ -4676,10 +4754,11 @@
 				"nascimento": 1992,
 				"mes": 11,
 				"cartel": "17-6-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 188,
 				"pfl": "aaron-jeffery",
-				"envergadura": 188
+				"envergadura": 188,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Dalton",
@@ -4689,10 +4768,11 @@
 				"nascimento": 1995,
 				"mes": 11,
 				"cartel": "11-4-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 183,
 				"pfl": "dalton-rosta",
-				"envergadura": 190
+				"envergadura": 190,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Josh",
@@ -4702,10 +4782,11 @@
 				"nascimento": 1994,
 				"mes": 1,
 				"cartel": "13-6-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 193,
 				"pfl": "josh-fremd",
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Josh",
@@ -4715,10 +4796,11 @@
 				"nascimento": 1992,
 				"mes": 12,
 				"cartel": "15-6-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 185,
 				"pfl": "josh-silveira",
-				"envergadura": 190
+				"envergadura": 190,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Jhony",
@@ -4728,10 +4810,11 @@
 				"nascimento": 1994,
 				"mes": 1,
 				"cartel": "11-6-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 183,
 				"pfl": "jhony-gregory",
-				"envergadura": 183
+				"envergadura": 183,
+				"estilo2": "kickboxing"
 			}
 		],
 		"M77": [
@@ -4781,7 +4864,8 @@
 					}
 				},
 				"mes": 10,
-				"ufcstats": "275aca31f61ba28c"
+				"ufcstats": "275aca31f61ba28c",
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Carlos",
@@ -4817,7 +4901,8 @@
 				"envergadura": 198,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "7ee0fd831c0fe7c3"
+				"ufcstats": "7ee0fd831c0fe7c3",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Ian",
@@ -4859,7 +4944,8 @@
 				"mes": 11,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "442c9011034ae1fd"
+				"ufcstats": "442c9011034ae1fd",
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Michael",
@@ -4867,7 +4953,7 @@
 				"pais": "ECU",
 				"nascimento": 1999,
 				"cartel": "19-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "lat",
 				"cultura": "ec",
 				"visual": {
@@ -4888,7 +4974,8 @@
 				"altura": 183,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "c32aeb1a59e6272d"
+				"ufcstats": "c32aeb1a59e6272d",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Jack",
@@ -4931,7 +5018,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "6b453bc35a823c3f"
+				"ufcstats": "6b453bc35a823c3f",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Gabriel",
@@ -4957,7 +5045,8 @@
 				"altura": 185,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "01641ba5df0c69b0"
+				"ufcstats": "01641ba5df0c69b0",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Sean",
@@ -4986,7 +5075,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "45f7cb591c3ab00b"
+				"ufcstats": "45f7cb591c3ab00b",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Belal",
@@ -5028,7 +5118,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "b1b0729d27936f2f"
+				"ufcstats": "b1b0729d27936f2f",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Leon",
@@ -5037,7 +5128,7 @@
 				"pais": "ENG",
 				"nascimento": 1991,
 				"cartel": "22-6",
-				"estilo": "kickboxing",
+				"estilo": "muay_thai",
 				"etnia": "afr",
 				"cultura": "jm",
 				"visual": {
@@ -5071,7 +5162,8 @@
 				"mes": 8,
 				"altura": 188,
 				"envergadura": 188,
-				"ufcstats": "f1fac969a1d70b08"
+				"ufcstats": "f1fac969a1d70b08",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Kamaru",
@@ -5080,7 +5172,7 @@
 				"pais": "NGA",
 				"nascimento": 1987,
 				"cartel": "20-5",
-				"estilo": "wrestling",
+				"estilo": "folkstyle",
 				"academia": "Kill Cliff FC",
 				"etnia": "afr",
 				"cultura": "ng",
@@ -5119,7 +5211,8 @@
 				"envergadura": 193,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "f1b2aa7853d1ed6e"
+				"ufcstats": "f1b2aa7853d1ed6e",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Joaquin",
@@ -5128,7 +5221,7 @@
 				"pais": "USA",
 				"nascimento": 1994,
 				"cartel": "21-7",
-				"estilo": "kickboxing",
+				"estilo": "boxe",
 				"academia": "Kill Cliff FC",
 				"etnia": "afr",
 				"cultura": "afam",
@@ -5150,7 +5243,8 @@
 				"altura": 178,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "b9437600497350f3"
+				"ufcstats": "b9437600497350f3",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Yaroslav",
@@ -5179,7 +5273,9 @@
 					"Campeão invicto do Bellator, deixou o MMA em 2022 para defender a Ucrânia na guerra e voltou depois."
 				],
 				"mes": 9,
-				"ufcstats": "f139d6836efd43dd"
+				"ufcstats": "f139d6836efd43dd",
+				"academia": "American Top Team",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Uroš",
@@ -5188,7 +5284,7 @@
 				"pais": "SRB",
 				"nascimento": 1993,
 				"cartel": "12-3",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "bal",
 				"cultura": "south_slav",
 				"visual": {
@@ -5205,7 +5301,9 @@
 				"altura": 185,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "681399317dbf4701"
+				"ufcstats": "681399317dbf4701",
+				"academia": "Kings MMA",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Mike",
@@ -5214,7 +5312,7 @@
 				"pais": "CAN",
 				"nascimento": 1991,
 				"cartel": "13-2-1",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"etnia": "nor",
 				"cultura": "en",
 				"visual": {
@@ -5231,7 +5329,9 @@
 				"altura": 185,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "dd6103dd7127db1d"
+				"ufcstats": "dd6103dd7127db1d",
+				"academia": "Team Alpha Male",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Daniel",
@@ -5257,7 +5357,8 @@
 				"mes": 12,
 				"altura": 185,
 				"envergadura": 188,
-				"ufcstats": "8a1f3b5c526cd6e6"
+				"ufcstats": "8a1f3b5c526cd6e6",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Neil",
@@ -5266,7 +5367,7 @@
 				"pais": "USA",
 				"nascimento": 1987,
 				"cartel": "30-14",
-				"estilo": "mma",
+				"estilo": "muay_thai",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -5287,7 +5388,9 @@
 				"altura": 190,
 				"envergadura": 203,
 				"canhoto": false,
-				"ufcstats": "84b3e7d38f2d2ec5"
+				"ufcstats": "84b3e7d38f2d2ec5",
+				"academia": "Elevation Fight Team",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Shavkat",
@@ -5296,8 +5399,8 @@
 				"pais": "KAZ",
 				"nascimento": 1994,
 				"cartel": "19-0",
-				"estilo": "mma",
-				"academia": "",
+				"estilo": "sambo",
+				"academia": "Kill Cliff FC",
 				"etnia": "cas",
 				"cultura": "kz",
 				"visual": {
@@ -5459,7 +5562,7 @@
 				"nascimento": 1990,
 				"cartel": "16-7",
 				"estilo": "boxe",
-				"academia": "",
+				"academia": "Fortis MMA",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -5485,7 +5588,7 @@
 				"pais": "BRA",
 				"nascimento": 1991,
 				"cartel": "23-11-1",
-				"estilo": "mma",
+				"estilo": "muay_thai",
 				"academia": "Kill Cliff FC",
 				"etnia": "mix",
 				"cultura": "br",
@@ -6304,10 +6407,11 @@
 				"nascimento": 1998,
 				"mes": 7,
 				"cartel": "12-0-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 188,
 				"pfl": "thad-jean",
-				"envergadura": 193
+				"envergadura": 193,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Shamil",
@@ -6317,10 +6421,11 @@
 				"nascimento": 1994,
 				"mes": 1,
 				"cartel": "20-1-1",
-				"estilo": "mma",
+				"estilo": "combat_sambo",
 				"altura": 178,
 				"pfl": "shamil-musaev",
-				"envergadura": 183
+				"envergadura": 183,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Magomed",
@@ -6330,10 +6435,11 @@
 				"nascimento": 1992,
 				"mes": 4,
 				"cartel": "18-1-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 185,
 				"pfl": "magomed-umalatov",
-				"envergadura": 190
+				"envergadura": 190,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Patrick",
@@ -6343,10 +6449,11 @@
 				"nascimento": 2001,
 				"mes": 3,
 				"cartel": "10-0-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 185,
 				"pfl": "patrick-habirora",
-				"envergadura": 190
+				"envergadura": 190,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Abdoul",
@@ -6356,11 +6463,12 @@
 				"nascimento": 1995,
 				"mes": 7,
 				"cartel": "20-1-0",
-				"estilo": "mma",
+				"estilo": "nogi",
 				"altura": 178,
 				"pfl": "abdoul-abdouraguimov",
 				"sem_resultado": 1,
-				"envergadura": 180
+				"envergadura": 180,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Omar",
@@ -6370,10 +6478,11 @@
 				"nascimento": 1995,
 				"mes": 4,
 				"cartel": "16-7-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 183,
 				"pfl": "omar-eldafrawy",
-				"envergadura": 188
+				"envergadura": 188,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Florim",
@@ -6383,10 +6492,11 @@
 				"nascimento": 1998,
 				"mes": 9,
 				"cartel": "11-2-1",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 185,
 				"pfl": "florim-zendeli",
-				"envergadura": 196
+				"envergadura": 196,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Ernesto",
@@ -6396,10 +6506,11 @@
 				"nascimento": 1997,
 				"mes": 8,
 				"cartel": "12-2-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 175,
 				"pfl": "ernesto-rodriguez",
-				"envergadura": 187
+				"envergadura": 187,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Eliezer",
@@ -6409,10 +6520,11 @@
 				"nascimento": 1997,
 				"mes": 12,
 				"cartel": "10-1-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 180,
 				"pfl": "eliezer-kubanza",
-				"envergadura": 189
+				"envergadura": 189,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Eoin",
@@ -6422,10 +6534,11 @@
 				"nascimento": 1994,
 				"mes": 9,
 				"cartel": "6-0-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 196,
 				"pfl": "eoin-sheridan",
-				"envergadura": 206
+				"envergadura": 206,
+				"estilo2": "kickboxing"
 			}
 		],
 		"M70": [
@@ -6436,7 +6549,7 @@
 				"pais": "USA",
 				"nascimento": 1988,
 				"cartel": "27-5",
-				"estilo": "folkstyle",
+				"estilo": "boxe",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -6493,7 +6606,8 @@
 				},
 				"mes": 11,
 				"canhoto": false,
-				"ufcstats": "9e8f6c728eb01124"
+				"ufcstats": "9e8f6c728eb01124",
+				"estilo2": "folkstyle"
 			},
 			{
 				"nome": "Ilia",
@@ -6502,7 +6616,7 @@
 				"pais": "GEO",
 				"nascimento": 1997,
 				"cartel": "17-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"academia": "Climent Club",
 				"etnia": "cau",
 				"cultura": "ge",
@@ -6538,7 +6652,8 @@
 				},
 				"mes": 1,
 				"canhoto": false,
-				"ufcstats": "54f64b5e283b0ce7"
+				"ufcstats": "54f64b5e283b0ce7",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Arman",
@@ -6577,7 +6692,9 @@
 				"altura": 170,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "eae48ff31db420c2"
+				"ufcstats": "eae48ff31db420c2",
+				"academia": "Syndicate MMA",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Charles",
@@ -6628,7 +6745,8 @@
 				},
 				"mes": 10,
 				"canhoto": false,
-				"ufcstats": "07225ba28ae309b6"
+				"ufcstats": "07225ba28ae309b6",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "Max",
@@ -6674,7 +6792,8 @@
 				},
 				"mes": 12,
 				"canhoto": false,
-				"ufcstats": "150ff4cc642270b9"
+				"ufcstats": "150ff4cc642270b9",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Paddy",
@@ -6721,7 +6840,8 @@
 				"altura": 178,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "7826923b47f8d72a"
+				"ufcstats": "7826923b47f8d72a",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Benoît",
@@ -6730,7 +6850,7 @@
 				"pais": "FRA",
 				"nascimento": 1995,
 				"cartel": "15-3",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"etnia": "eur",
 				"cultura": "fr",
 				"visual": {
@@ -6754,7 +6874,8 @@
 				"altura": 180,
 				"envergadura": 185,
 				"canhoto": true,
-				"ufcstats": "c2299ec916bc7c56"
+				"ufcstats": "c2299ec916bc7c56",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Maurício",
@@ -6784,7 +6905,8 @@
 				"altura": 180,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "9c393e836a852f30"
+				"ufcstats": "9c393e836a852f30",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Quillan",
@@ -6792,7 +6914,7 @@
 				"pais": "AUS",
 				"nascimento": 1999,
 				"cartel": "10-1",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "nor",
 				"cultura": "en",
 				"visual": {
@@ -6809,7 +6931,8 @@
 				"altura": 183,
 				"envergadura": 190,
 				"canhoto": false,
-				"ufcstats": "17734443a833cdf7"
+				"ufcstats": "17734443a833cdf7",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Salahdine",
@@ -6817,7 +6940,7 @@
 				"pais": "FRA",
 				"nascimento": 1997,
 				"cartel": "22-2",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "naf",
 				"cultura": "maghreb",
 				"visual": {
@@ -6831,7 +6954,8 @@
 				},
 				"perfil": "maos+ velocidade+",
 				"mes": 12,
-				"ufcstats": "b3cb9dfccff3be76"
+				"ufcstats": "b3cb9dfccff3be76",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Rafael",
@@ -6862,7 +6986,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "c814b4c899793af6"
+				"ufcstats": "c814b4c899793af6",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Renato",
@@ -6892,7 +7017,9 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "b6452706b373eea1"
+				"ufcstats": "b6452706b373eea1",
+				"academia": "American Top Team",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Mateusz",
@@ -6919,7 +7046,8 @@
 				"altura": 178,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "72db2a14ffa73ece"
+				"ufcstats": "72db2a14ffa73ece",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Dan",
@@ -6928,7 +7056,7 @@
 				"pais": "NZL",
 				"nascimento": 1990,
 				"cartel": "24-12",
-				"estilo": "kickboxing",
+				"estilo": "muay_thai",
 				"academia": "City Kickboxing",
 				"etnia": "pac",
 				"cultura": "en",
@@ -6951,7 +7079,8 @@
 				"envergadura": 190,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "193b9d1858bc4df3"
+				"ufcstats": "193b9d1858bc4df3",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Tom",
@@ -6959,7 +7088,7 @@
 				"pais": "AUS",
 				"nascimento": 2000,
 				"cartel": "10-2",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "nor",
 				"cultura": "en",
 				"visual": {
@@ -6976,7 +7105,8 @@
 				"altura": 190,
 				"envergadura": 185,
 				"canhoto": true,
-				"ufcstats": "6c3b2525436cf5d4"
+				"ufcstats": "6c3b2525436cf5d4",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "Beneil",
@@ -7006,7 +7136,8 @@
 				"mes": 5,
 				"altura": 178,
 				"envergadura": 183,
-				"ufcstats": "08af939f41b5a57b"
+				"ufcstats": "08af939f41b5a57b",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Michael",
@@ -7362,7 +7493,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "519e4fe37ce9ff75"
+				"ufcstats": "519e4fe37ce9ff75",
+				"academia": "Elevation Fight Team"
 			},
 			{
 				"nome": "King",
@@ -7427,7 +7559,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "262a7d06203657e6"
+				"ufcstats": "262a7d06203657e6",
+				"academia": "Factory X"
 			},
 			{
 				"nome": "Nurullo",
@@ -7801,7 +7934,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "aebaa8cec15b083d"
+				"ufcstats": "aebaa8cec15b083d",
+				"academia": "Syndicate MMA"
 			},
 			{
 				"nome": "Tofiq",
@@ -8397,11 +8531,12 @@
 				"nascimento": 1998,
 				"mes": 4,
 				"cartel": "22-0-0",
-				"estilo": "mma",
+				"estilo": "combat_sambo",
 				"altura": 180,
 				"pfl": "usman-nurmagomedov",
 				"sem_resultado": 1,
-				"envergadura": 182
+				"envergadura": 182,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Alexander",
@@ -8411,10 +8546,11 @@
 				"nascimento": 1993,
 				"mes": 4,
 				"cartel": "25-4-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 175,
 				"pfl": "alexander-shabliy",
-				"envergadura": 178
+				"envergadura": 178,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Gadzhi",
@@ -8424,10 +8560,11 @@
 				"nascimento": 1993,
 				"mes": 6,
 				"cartel": "28-5-2",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 173,
 				"pfl": "gadzhi-rabadanov",
-				"envergadura": 180
+				"envergadura": 180,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Alfie",
@@ -8437,10 +8574,11 @@
 				"nascimento": 1992,
 				"mes": 2,
 				"cartel": "20-7-1",
-				"estilo": "mma",
+				"estilo": "taekwondo",
 				"altura": 180,
 				"pfl": "alfie-davis",
-				"envergadura": 180
+				"envergadura": 180,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Archie",
@@ -8450,10 +8588,11 @@
 				"nascimento": 1995,
 				"mes": 7,
 				"cartel": "13-1-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 175,
 				"pfl": "archie-colgan",
-				"envergadura": 178
+				"envergadura": 178,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Jakub",
@@ -8463,10 +8602,11 @@
 				"nascimento": 1995,
 				"mes": 6,
 				"cartel": "16-0-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 180,
 				"pfl": "jakub-kaszuba",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Paul",
@@ -8476,10 +8616,11 @@
 				"nascimento": 1998,
 				"mes": 3,
 				"cartel": "14-3-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 175,
 				"pfl": "paul-hughes",
-				"envergadura": 178
+				"envergadura": 178,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Jay-Jay",
@@ -8489,10 +8630,11 @@
 				"nascimento": 1997,
 				"mes": 8,
 				"cartel": "12-2-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 178,
 				"pfl": "jay-jay-wilson",
-				"envergadura": 188
+				"envergadura": 188,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Natan",
@@ -8502,10 +8644,11 @@
 				"nascimento": 1992,
 				"mes": 2,
 				"cartel": "26-6-1",
-				"estilo": "mma",
+				"estilo": "judo",
 				"altura": 178,
 				"pfl": "natan-schulte",
-				"envergadura": 175
+				"envergadura": 175,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Amru",
@@ -8515,10 +8658,11 @@
 				"nascimento": 1999,
 				"mes": 6,
 				"cartel": "11-0-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 180,
 				"pfl": "amru-magomedov",
-				"envergadura": 180
+				"envergadura": 180,
+				"estilo2": "combat_sambo"
 			},
 			{
 				"nome": "Darragh",
@@ -8528,10 +8672,11 @@
 				"nascimento": 1998,
 				"mes": 6,
 				"cartel": "9-1-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 183,
 				"pfl": "darragh-kelly",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "wrestling"
 			}
 		],
 		"M66": [
@@ -8542,7 +8687,7 @@
 				"pais": "AUS",
 				"nascimento": 1988,
 				"cartel": "28-4",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"academia": "Freestyle Fighting Gym",
 				"etnia": "eur",
 				"cultura": "gr",
@@ -8581,7 +8726,8 @@
 				},
 				"mes": 9,
 				"canhoto": false,
-				"ufcstats": "e1248941344b3288"
+				"ufcstats": "e1248941344b3288",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Movsar",
@@ -8620,7 +8766,9 @@
 				"altura": 170,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "76e2870ffafbe38f"
+				"ufcstats": "76e2870ffafbe38f",
+				"academia": "American Top Team",
+				"estilo2": "sambo"
 			},
 			{
 				"nome": "Diego",
@@ -8664,7 +8812,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "f166e93d04a8c274"
+				"ufcstats": "f166e93d04a8c274",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Lerone",
@@ -8697,7 +8846,8 @@
 				"altura": 175,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "396fe87b84ac2e1c"
+				"ufcstats": "396fe87b84ac2e1c",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Aljamain",
@@ -8739,7 +8889,8 @@
 				"altura": 170,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "cb696ebfb6598724"
+				"ufcstats": "cb696ebfb6598724",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Jean",
@@ -8770,7 +8921,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "52ef95b5860fb28c"
+				"ufcstats": "52ef95b5860fb28c",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Yair",
@@ -8800,7 +8952,8 @@
 				"altura": 180,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "cbf5e6f231b55443"
+				"ufcstats": "cbf5e6f231b55443",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Arnold",
@@ -8809,7 +8962,7 @@
 				"pais": "ENG",
 				"nascimento": 1994,
 				"cartel": "20-3",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "nor",
 				"cultura": "en",
 				"visual": {
@@ -8826,7 +8979,8 @@
 				"mes": 1,
 				"altura": 173,
 				"envergadura": 178,
-				"ufcstats": "040a74bb0a465c54"
+				"ufcstats": "040a74bb0a465c54",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Youssef",
@@ -8835,7 +8989,7 @@
 				"pais": "MAR",
 				"nascimento": 1996,
 				"cartel": "18-5-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "naf",
 				"cultura": "maghreb",
 				"visual": {
@@ -8853,7 +9007,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "52c2ae6d2f2d2613"
+				"ufcstats": "52c2ae6d2f2d2613",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Kevin",
@@ -8861,7 +9016,7 @@
 				"pais": "ARG",
 				"nascimento": 2001,
 				"cartel": "17-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "lat",
 				"cultura": "latam",
 				"visual": {
@@ -8879,7 +9034,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "239d8e5359022f3b"
+				"ufcstats": "239d8e5359022f3b",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Steve",
@@ -8905,7 +9061,9 @@
 				"altura": 183,
 				"envergadura": 190,
 				"canhoto": true,
-				"ufcstats": "97cf1a2c7c5e7889"
+				"ufcstats": "97cf1a2c7c5e7889",
+				"academia": "Jackson Wink MMA",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Brian",
@@ -8936,7 +9094,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "def8166ff24bd237"
+				"ufcstats": "def8166ff24bd237",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Aaron",
@@ -8944,7 +9103,7 @@
 				"pais": "USA",
 				"nascimento": 1996,
 				"cartel": "14-4",
-				"estilo": "wrestling",
+				"estilo": "folkstyle",
 				"etnia": "lat",
 				"cultura": "us",
 				"visual": {
@@ -8961,7 +9120,9 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "5537efc6e496dd84"
+				"ufcstats": "5537efc6e496dd84",
+				"academia": "Jackson Wink MMA",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Melquizael",
@@ -8969,7 +9130,7 @@
 				"pais": "BRA",
 				"nascimento": 1996,
 				"cartel": "25-7",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -8986,7 +9147,8 @@
 				"altura": 178,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "20bccc9bb4ceb23e"
+				"ufcstats": "20bccc9bb4ceb23e",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "David",
@@ -8994,7 +9156,7 @@
 				"pais": "USA",
 				"nascimento": 1994,
 				"cartel": "14-2",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -9011,7 +9173,8 @@
 				"altura": 180,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "ffe9703408fb5964"
+				"ufcstats": "ffe9703408fb5964",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Patrício",
@@ -9019,7 +9182,7 @@
 				"pais": "BRA",
 				"nascimento": 1987,
 				"cartel": "36-7",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -9043,7 +9206,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "98a58c26c5b1ed17"
+				"ufcstats": "98a58c26c5b1ed17",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Josh",
@@ -9080,7 +9244,7 @@
 				"nascimento": 1988,
 				"cartel": "15-5",
 				"estilo": "karate",
-				"academia": "",
+				"academia": "Kings MMA",
 				"etnia": "cau",
 				"cultura": "ge",
 				"visual": {
@@ -10254,10 +10418,11 @@
 				"nascimento": 1995,
 				"mes": 4,
 				"cartel": "25-3-0",
-				"estilo": "mma",
+				"estilo": "nogi",
 				"altura": 178,
 				"pfl": "aj-mckee",
-				"envergadura": 187
+				"envergadura": 187,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Timur",
@@ -10267,10 +10432,11 @@
 				"nascimento": 1995,
 				"mes": 11,
 				"cartel": "19-0-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 173,
 				"pfl": "timur-khizriev",
-				"envergadura": 174
+				"envergadura": 174,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Jesus",
@@ -10280,11 +10446,12 @@
 				"nascimento": 1996,
 				"mes": 6,
 				"cartel": "26-7-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 183,
 				"pfl": "jesus-pinedo",
 				"sem_resultado": 1,
-				"envergadura": 188
+				"envergadura": 188,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Salamat",
@@ -10294,10 +10461,11 @@
 				"nascimento": 1996,
 				"mes": 12,
 				"cartel": "10-1-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 170,
 				"pfl": "salamat-isbulaev",
-				"envergadura": 175
+				"envergadura": 175,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Adam",
@@ -10307,10 +10475,11 @@
 				"nascimento": 1993,
 				"mes": 7,
 				"cartel": "21-4-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 180,
 				"pfl": "adam-borics",
-				"envergadura": 180
+				"envergadura": 180,
+				"estilo2": "taekwondo"
 			}
 		],
 		"M61": [
@@ -10357,7 +10526,8 @@
 				"mes": 2,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "d661ce4da776fc20"
+				"ufcstats": "d661ce4da776fc20",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Merab",
@@ -10405,7 +10575,8 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "c03520b5c88ed6b4"
+				"ufcstats": "c03520b5c88ed6b4",
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Sean",
@@ -10453,7 +10624,8 @@
 				"mes": 10,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "b50a426a33da0012"
+				"ufcstats": "b50a426a33da0012",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Song",
@@ -10484,7 +10656,8 @@
 				"altura": 173,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "efb96bf3e9ada36f"
+				"ufcstats": "efb96bf3e9ada36f",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Umar",
@@ -10516,7 +10689,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "2b6fc1c02736833d"
+				"ufcstats": "2b6fc1c02736833d",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Mario",
@@ -10524,7 +10698,7 @@
 				"pais": "USA",
 				"nascimento": 1993,
 				"cartel": "16-2",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"academia": "MMA Lab",
 				"etnia": "lat",
 				"cultura": "us",
@@ -10543,7 +10717,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "bc711b6dd95c1af6"
+				"ufcstats": "bc711b6dd95c1af6",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Cory",
@@ -10552,7 +10727,7 @@
 				"pais": "USA",
 				"nascimento": 1992,
 				"cartel": "18-6",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"academia": "Elevation Fight Team",
 				"etnia": "nor",
 				"cultura": "us",
@@ -10575,7 +10750,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "65f09bacd3957381"
+				"ufcstats": "65f09bacd3957381",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Aiemann",
@@ -10601,7 +10777,8 @@
 				"altura": 173,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "24656ef4d605c96f"
+				"ufcstats": "24656ef4d605c96f",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "David",
@@ -10609,7 +10786,7 @@
 				"pais": "MEX",
 				"nascimento": 1998,
 				"cartel": "13-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "lat",
 				"cultura": "mx",
 				"visual": {
@@ -10626,7 +10803,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "9a97acbfd5a08bfa"
+				"ufcstats": "9a97acbfd5a08bfa",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Deiveson",
@@ -10635,7 +10813,7 @@
 				"pais": "BRA",
 				"nascimento": 1987,
 				"cartel": "25-5-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -10669,7 +10847,8 @@
 				"altura": 165,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "aa72b0f831d0bfe5"
+				"ufcstats": "aa72b0f831d0bfe5",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Marlon",
@@ -10700,7 +10879,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "7c7332319c14094c"
+				"ufcstats": "7c7332319c14094c",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "Payton",
@@ -10708,7 +10888,7 @@
 				"pais": "USA",
 				"nascimento": 1998,
 				"cartel": "11-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -10726,7 +10906,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "6e743a33d56bdaa4"
+				"ufcstats": "6e743a33d56bdaa4",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Raul",
@@ -10735,7 +10916,7 @@
 				"pais": "MEX",
 				"nascimento": 2004,
 				"cartel": "11-1",
-				"estilo": "bjj",
+				"estilo": "wrestling",
 				"etnia": "lat",
 				"cultura": "mx",
 				"visual": {
@@ -10753,7 +10934,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "fe2babf95de24fb1"
+				"ufcstats": "fe2babf95de24fb1",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Raoni",
@@ -10778,7 +10960,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "b9f28e7045fdfce7"
+				"ufcstats": "b9f28e7045fdfce7",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Farid",
@@ -10786,7 +10969,7 @@
 				"pais": "ENG",
 				"nascimento": 1997,
 				"cartel": "14-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "sas",
 				"cultura": "af",
 				"visual": {
@@ -10803,7 +10986,8 @@
 				"altura": 173,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "a09ed60aa67a3f67"
+				"ufcstats": "a09ed60aa67a3f67",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Marcus",
@@ -10811,7 +10995,7 @@
 				"pais": "USA",
 				"nascimento": 1990,
 				"cartel": "10-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -10828,7 +11012,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "c0ac37a4a1133da9"
+				"ufcstats": "c0ac37a4a1133da9",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Rob",
@@ -11866,10 +12051,11 @@
 				"nascimento": 1997,
 				"mes": 12,
 				"cartel": "11-0-0",
-				"estilo": "mma",
+				"estilo": "folkstyle",
 				"altura": 170,
 				"pfl": "mitch-mckee",
-				"envergadura": 168
+				"envergadura": 168,
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Renat",
@@ -11879,10 +12065,11 @@
 				"nascimento": 1998,
 				"mes": 8,
 				"cartel": "12-0-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 170,
 				"pfl": "renat-khavalov",
-				"envergadura": 163
+				"envergadura": 163,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Taylor",
@@ -11892,10 +12079,11 @@
 				"nascimento": 1992,
 				"mes": 4,
 				"cartel": "25-4-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 168,
 				"pfl": "taylor-lapilus",
-				"envergadura": 185
+				"envergadura": 185,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Lazaro",
@@ -11905,10 +12093,11 @@
 				"nascimento": 1992,
 				"mes": 7,
 				"cartel": "11-0-1",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 168,
 				"pfl": "lazaro-dayron",
-				"envergadura": 170
+				"envergadura": 170,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Sergio",
@@ -11918,10 +12107,11 @@
 				"nascimento": 1993,
 				"mes": 8,
 				"cartel": "25-9-0",
-				"estilo": "mma",
+				"estilo": "taekwondo",
 				"altura": 168,
 				"pfl": "sergio-pettis",
-				"envergadura": 175
+				"envergadura": 175,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Sarvarjon",
@@ -11931,10 +12121,11 @@
 				"nascimento": 1997,
 				"mes": 4,
 				"cartel": "18-1-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 168,
 				"pfl": "sarvarjon-khamidov",
-				"envergadura": 173
+				"envergadura": 173,
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Magomed",
@@ -11944,10 +12135,11 @@
 				"nascimento": 1991,
 				"mes": 12,
 				"cartel": "22-6-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 170,
 				"pfl": "magomed-magomedov",
-				"envergadura": 178
+				"envergadura": 178,
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Lewis",
@@ -11957,10 +12149,11 @@
 				"nascimento": 2000,
 				"mes": 10,
 				"cartel": "14-2-0",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"altura": 168,
 				"pfl": "lewis-mcgrillen",
-				"envergadura": 173
+				"envergadura": 173,
+				"estilo2": "kickboxing"
 			}
 		],
 		"M57": [
@@ -12004,7 +12197,8 @@
 				"altura": 165,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "17e97649403ba428"
+				"ufcstats": "17e97649403ba428",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Manel",
@@ -12013,7 +12207,7 @@
 				"pais": "POR",
 				"nascimento": 1993,
 				"cartel": "21-6",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "afr",
 				"cultura": "lusoaf",
 				"visual": {
@@ -12037,7 +12231,8 @@
 				"altura": 165,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "5d1b7e3dd9e11074"
+				"ufcstats": "5d1b7e3dd9e11074",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Alexandre",
@@ -12081,7 +12276,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "a0f0004aadf10b71"
+				"ufcstats": "a0f0004aadf10b71",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Brandon",
@@ -12112,7 +12308,8 @@
 				"altura": 175,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "6e15f63b6c2e2c15"
+				"ufcstats": "6e15f63b6c2e2c15",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Tatsuro",
@@ -12120,7 +12317,7 @@
 				"pais": "JPN",
 				"nascimento": 2000,
 				"cartel": "17-1",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"etnia": "eas",
 				"cultura": "jp",
 				"visual": {
@@ -12141,7 +12338,8 @@
 				"altura": 170,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "4461d7e47375a895"
+				"ufcstats": "4461d7e47375a895",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Lone'er",
@@ -12149,7 +12347,7 @@
 				"pais": "ENG",
 				"nascimento": 1999,
 				"cartel": "10-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "afr",
 				"cultura": "en",
 				"visual": {
@@ -12166,7 +12364,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "bb2c3c3a466224af"
+				"ufcstats": "bb2c3c3a466224af",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Kyoji",
@@ -12195,7 +12394,8 @@
 				"altura": 165,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "98aa60cf58071fd6"
+				"ufcstats": "98aa60cf58071fd6",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Amir",
@@ -12221,7 +12421,9 @@
 				"altura": 165,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "6d35bf94f7d30241"
+				"ufcstats": "6d35bf94f7d30241",
+				"academia": "Xtreme Couture",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Asu",
@@ -12230,7 +12432,7 @@
 				"pais": "KAZ",
 				"nascimento": 1994,
 				"cartel": "22-3",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "cas",
 				"cultura": "kz",
 				"visual": {
@@ -12247,7 +12449,8 @@
 				"altura": 163,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "8d3273573b85be09"
+				"ufcstats": "8d3273573b85be09",
+				"estilo2": "sambo"
 			},
 			{
 				"nome": "Brandon",
@@ -12293,7 +12496,8 @@
 				"altura": 170,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "792be9a24df82ed6"
+				"ufcstats": "792be9a24df82ed6",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Ramazan",
@@ -12301,7 +12505,7 @@
 				"pais": "UZB",
 				"nascimento": 1997,
 				"cartel": "19-3",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "cas",
 				"cultura": "uz",
 				"visual": {
@@ -12318,7 +12522,8 @@
 				"altura": 163,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "7d0a1968b38ca439"
+				"ufcstats": "7d0a1968b38ca439",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Su",
@@ -12344,7 +12549,9 @@
 				"altura": 173,
 				"envergadura": 183,
 				"canhoto": true,
-				"ufcstats": "3cf18e01cb6cbde3"
+				"ufcstats": "3cf18e01cb6cbde3",
+				"academia": "American Top Team",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Mitch",
@@ -12352,7 +12559,7 @@
 				"pais": "USA",
 				"nascimento": 1998,
 				"cartel": "10-1",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "eur",
 				"cultura": "us",
 				"visual": {
@@ -12370,7 +12577,8 @@
 				"envergadura": 163,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "0be6776db31d98ec"
+				"ufcstats": "0be6776db31d98ec",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Imanol",
@@ -12378,7 +12586,7 @@
 				"pais": "MEX",
 				"nascimento": 1999,
 				"cartel": "9-2",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "lat",
 				"cultura": "mx",
 				"visual": {
@@ -12393,7 +12601,8 @@
 				"perfil": "maos+",
 				"mes": 11,
 				"canhoto": false,
-				"ufcstats": "6e8349a0a0476d60"
+				"ufcstats": "6e8349a0a0476d60",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Jafel",
@@ -12418,7 +12627,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "65adf3856c4d9256"
+				"ufcstats": "65adf3856c4d9256",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Rei",
@@ -12426,7 +12636,7 @@
 				"pais": "JPN",
 				"nascimento": 2002,
 				"cartel": "11-1",
-				"estilo": "mma",
+				"estilo": "judo",
 				"etnia": "eas",
 				"cultura": "jp",
 				"visual": {
@@ -12443,7 +12653,8 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "2f43a3e82661fa99"
+				"ufcstats": "2f43a3e82661fa99",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Kai",
@@ -12538,7 +12749,7 @@
 				"nascimento": 1990,
 				"cartel": "14-6-2",
 				"estilo": "mma",
-				"academia": "",
+				"academia": "American Top Team",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -13073,7 +13284,8 @@
 				"altura": 163,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "7447e9f28508106a"
+				"ufcstats": "7447e9f28508106a",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Weili",
@@ -13117,7 +13329,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "1ebe20ebbfa15e29"
+				"ufcstats": "1ebe20ebbfa15e29",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Virna",
@@ -13142,7 +13355,8 @@
 				"altura": 160,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "7dda2cf308f24a02"
+				"ufcstats": "7dda2cf308f24a02",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Tatiana",
@@ -13170,7 +13384,8 @@
 				"altura": 165,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "b08012bbe542592a"
+				"ufcstats": "b08012bbe542592a",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Denise",
@@ -13178,7 +13393,7 @@
 				"pais": "BRA",
 				"nascimento": 1999,
 				"cartel": "11-2",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -13194,7 +13409,8 @@
 				"altura": 157,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "cffb87059e645bd1"
+				"ufcstats": "cffb87059e645bd1",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Gillian",
@@ -13219,7 +13435,8 @@
 				"altura": 165,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "38c7f72747f4f712"
+				"ufcstats": "38c7f72747f4f712",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Xiaonan",
@@ -13245,7 +13462,8 @@
 				"altura": 165,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "c41d426cc7326d1b"
+				"ufcstats": "c41d426cc7326d1b",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Fatima",
@@ -13253,7 +13471,7 @@
 				"pais": "USA",
 				"nascimento": 2000,
 				"cartel": "9-1",
-				"estilo": "mma",
+				"estilo": "nogi",
 				"etnia": "afr",
 				"cultura": "afam",
 				"visual": {
@@ -13269,7 +13487,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "745fa7b605f8e2da"
+				"ufcstats": "745fa7b605f8e2da",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Loopy",
@@ -13277,7 +13496,7 @@
 				"pais": "MEX",
 				"nascimento": 1993,
 				"cartel": "14-4",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "lat",
 				"cultura": "mx",
 				"visual": {
@@ -13297,7 +13516,8 @@
 				"altura": 157,
 				"envergadura": 155,
 				"canhoto": false,
-				"ufcstats": "8e5d953bdb9ae5e7"
+				"ufcstats": "8e5d953bdb9ae5e7",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Alexia",
@@ -13305,7 +13525,7 @@
 				"pais": "BRA",
 				"nascimento": 1995,
 				"cartel": "13-1",
-				"estilo": "mma",
+				"estilo": "muay_thai",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -13321,7 +13541,8 @@
 				"altura": 163,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "545092d13c67aa49"
+				"ufcstats": "545092d13c67aa49",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Jéssica",
@@ -13330,7 +13551,7 @@
 				"pais": "BRA",
 				"nascimento": 1991,
 				"cartel": "26-14",
-				"estilo": "mma",
+				"estilo": "judo",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -13362,7 +13583,8 @@
 				"altura": 155,
 				"envergadura": 157,
 				"canhoto": false,
-				"ufcstats": "6a1901c62ab3870f"
+				"ufcstats": "6a1901c62ab3870f",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Tabatha",
@@ -13371,7 +13593,7 @@
 				"pais": "BRA",
 				"nascimento": 1995,
 				"cartel": "12-3",
-				"estilo": "bjj",
+				"estilo": "judo",
 				"etnia": "eur",
 				"cultura": "br",
 				"visual": {
@@ -13387,7 +13609,8 @@
 				"altura": 155,
 				"envergadura": 155,
 				"canhoto": false,
-				"ufcstats": "d25240135aee03e5"
+				"ufcstats": "d25240135aee03e5",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Amanda",
@@ -13396,7 +13619,7 @@
 				"pais": "BRA",
 				"nascimento": 1987,
 				"cartel": "15-4-1",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -13412,7 +13635,8 @@
 				"altura": 163,
 				"envergadura": 165,
 				"canhoto": true,
-				"ufcstats": "3df5493bb279226f"
+				"ufcstats": "3df5493bb279226f",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Amanda",
@@ -13440,7 +13664,8 @@
 				"altura": 163,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "beecb672a279223e"
+				"ufcstats": "beecb672a279223e",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Angela",
@@ -13469,7 +13694,8 @@
 				"altura": 160,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "f0feeb2192937424"
+				"ufcstats": "f0feeb2192937424",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Mizuki",
@@ -13477,7 +13703,7 @@
 				"pais": "JPN",
 				"nascimento": 1994,
 				"cartel": "18-6",
-				"estilo": "karate",
+				"estilo": "boxe",
 				"etnia": "eas",
 				"cultura": "jp",
 				"visual": {
@@ -13493,7 +13719,8 @@
 				"altura": 160,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "43a59ce3bb40449e"
+				"ufcstats": "43a59ce3bb40449e",
+				"estilo2": "kyokushin"
 			},
 			{
 				"nome": "Marina",
@@ -13555,7 +13782,7 @@
 				"nascimento": 1985,
 				"cartel": "16-8",
 				"estilo": "muay_thai",
-				"academia": "",
+				"academia": "American Top Team",
 				"etnia": "slv",
 				"cultura": "pl",
 				"visual": {
@@ -14058,7 +14285,7 @@
 				"pais": "BRA",
 				"nascimento": 1997,
 				"cartel": "20-5-1",
-				"estilo": "karate",
+				"estilo": "taekwondo",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -14091,7 +14318,8 @@
 				"altura": 163,
 				"envergadura": 165,
 				"canhoto": true,
-				"ufcstats": "262d32ebda89efc4"
+				"ufcstats": "262d32ebda89efc4",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Valentina",
@@ -14133,7 +14361,8 @@
 				"altura": 165,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "132deb59abae64b1"
+				"ufcstats": "132deb59abae64b1",
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Alexa",
@@ -14174,7 +14403,8 @@
 				"altura": 165,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "e8b731feff72294b"
+				"ufcstats": "e8b731feff72294b",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Manon",
@@ -14199,7 +14429,8 @@
 				"altura": 170,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "34ff304266360297"
+				"ufcstats": "34ff304266360297",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Erin",
@@ -14224,7 +14455,8 @@
 				"altura": 163,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "669970f7feba8ecd"
+				"ufcstats": "669970f7feba8ecd",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Rose",
@@ -14233,7 +14465,7 @@
 				"pais": "USA",
 				"nascimento": 1992,
 				"cartel": "14-7",
-				"estilo": "karate",
+				"estilo": "taekwondo",
 				"etnia": "bal",
 				"cultura": "us",
 				"visual": {
@@ -14265,7 +14497,8 @@
 				"altura": 165,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "47b63240018d5d86"
+				"ufcstats": "47b63240018d5d86",
+				"estilo2": "karate"
 			},
 			{
 				"nome": "Maycee",
@@ -14274,7 +14507,7 @@
 				"pais": "USA",
 				"nascimento": 1998,
 				"cartel": "14-2",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -14291,7 +14524,9 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "6a740daf1b279661"
+				"ufcstats": "6a740daf1b279661",
+				"academia": "Team Alpha Male",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Jasmine",
@@ -14299,7 +14534,7 @@
 				"pais": "CAN",
 				"nascimento": 1989,
 				"cartel": "14-3",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "bal",
 				"cultura": "en",
 				"visual": {
@@ -14315,7 +14550,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "a9e260472d321361"
+				"ufcstats": "a9e260472d321361",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Cong",
@@ -14341,7 +14577,8 @@
 				"altura": 168,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "2997e7fe3c9d3d4a"
+				"ufcstats": "2997e7fe3c9d3d4a",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Tracy",
@@ -14349,7 +14586,7 @@
 				"pais": "USA",
 				"nascimento": 1993,
 				"cartel": "12-2",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "lat",
 				"cultura": "us",
 				"visual": {
@@ -14365,7 +14602,8 @@
 				"altura": 165,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "68d4a891e5cf2029"
+				"ufcstats": "68d4a891e5cf2029",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Miranda",
@@ -14389,7 +14627,8 @@
 				"altura": 160,
 				"envergadura": 165,
 				"canhoto": true,
-				"ufcstats": "f29a6350c69f4a33"
+				"ufcstats": "f29a6350c69f4a33",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Karine",
@@ -14414,7 +14653,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "9d62c2d8ee151f08"
+				"ufcstats": "9d62c2d8ee151f08",
+				"estilo2": "muay_thai"
 			},
 			{
 				"nome": "Casey",
@@ -14423,7 +14663,7 @@
 				"pais": "AUS",
 				"nascimento": 1997,
 				"cartel": "11-2",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "cel",
 				"cultura": "sco",
 				"visual": {
@@ -14439,7 +14679,9 @@
 				"altura": 168,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "04835018f90b118c"
+				"ufcstats": "04835018f90b118c",
+				"academia": "Xtreme Couture",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Eduarda",
@@ -14463,7 +14705,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "de594b35c45c2e9a"
+				"ufcstats": "de594b35c45c2e9a",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Gabriella",
@@ -14471,7 +14714,7 @@
 				"pais": "BRA",
 				"nascimento": 1993,
 				"cartel": "15-4",
-				"estilo": "mma",
+				"estilo": "boxe",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -14487,7 +14730,8 @@
 				"altura": 168,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "a6eb54ae17a551be"
+				"ufcstats": "a6eb54ae17a551be",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Regina",
@@ -14495,7 +14739,7 @@
 				"pais": "MEX",
 				"nascimento": 1996,
 				"cartel": "10-1",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "lat",
 				"cultura": "mx",
 				"visual": {
@@ -14506,7 +14750,8 @@
 					"grisalho": 0.0,
 					"cor_cabelo": "Preto"
 				},
-				"perfil": "maos+"
+				"perfil": "maos+",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Viviane",
@@ -14626,7 +14871,8 @@
 				"altura": 165,
 				"envergadura": 171,
 				"canhoto": true,
-				"ufcstats": "6fd953151d981979"
+				"ufcstats": "6fd953151d981979",
+				"academia": "Elevation Fight Team"
 			},
 			{
 				"nome": "Carli",
@@ -14858,10 +15104,11 @@
 				"nascimento": 1986,
 				"mes": 2,
 				"cartel": "12-3-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 163,
 				"pfl": "jena-bishop",
-				"envergadura": 169
+				"envergadura": 169,
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Dakota",
@@ -14871,10 +15118,11 @@
 				"nascimento": 1998,
 				"mes": 7,
 				"cartel": "16-0-0",
-				"estilo": "mma",
+				"estilo": "muay_thai",
 				"altura": 173,
 				"pfl": "dakota-ditcheva",
-				"envergadura": 178
+				"envergadura": 178,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Liz",
@@ -14884,10 +15132,11 @@
 				"nascimento": 1984,
 				"mes": 2,
 				"cartel": "26-9-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 168,
 				"pfl": "liz-carmouche",
-				"envergadura": 168
+				"envergadura": 168,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Taila",
@@ -14897,10 +15146,11 @@
 				"nascimento": 1993,
 				"mes": 6,
 				"cartel": "23-5-0",
-				"estilo": "mma",
+				"estilo": "muay_thai",
 				"altura": 168,
 				"pfl": "taila-santos",
-				"envergadura": 171
+				"envergadura": 171,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Paulina",
@@ -14910,10 +15160,11 @@
 				"nascimento": 1998,
 				"mes": 11,
 				"cartel": "8-1-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 168,
 				"pfl": "paulina-wisniewska",
-				"envergadura": 174
+				"envergadura": 174,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Sabrinna",
@@ -14923,10 +15174,11 @@
 				"nascimento": 2000,
 				"mes": 11,
 				"cartel": "7-0-0",
-				"estilo": "mma",
+				"estilo": "bjj",
 				"altura": 160,
 				"pfl": "sabrinna-desousa",
-				"envergadura": 157
+				"envergadura": 157,
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Denise",
@@ -14936,9 +15188,10 @@
 				"nascimento": 1989,
 				"mes": 3,
 				"cartel": "9-6-0",
-				"estilo": "mma",
+				"estilo": "dutch_kb",
 				"altura": 160,
-				"pfl": "denise-kielholtz"
+				"pfl": "denise-kielholtz",
+				"estilo2": "judo"
 			},
 			{
 				"nome": "Shannon",
@@ -14948,10 +15201,11 @@
 				"nascimento": 1992,
 				"mes": 7,
 				"cartel": "9-1-0",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"altura": 165,
 				"pfl": "shannon-clark",
-				"envergadura": 164
+				"envergadura": 164,
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Tatiana",
@@ -14961,10 +15215,11 @@
 				"nascimento": 2000,
 				"mes": 4,
 				"cartel": "8-0-0",
-				"estilo": "mma",
+				"estilo": "combat_sambo",
 				"altura": 168,
 				"pfl": "tatiana-postarnakova",
-				"envergadura": 165
+				"envergadura": 165,
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Cheyanne",
@@ -14974,10 +15229,11 @@
 				"nascimento": 1994,
 				"mes": 8,
 				"cartel": "8-3-0",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"altura": 165,
 				"pfl": "cheyanne-bowers",
-				"envergadura": 168
+				"envergadura": 168,
+				"estilo2": "bjj"
 			}
 		],
 		"F61": [
@@ -15023,7 +15279,8 @@
 				"altura": 173,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "1af1170ed937cba7"
+				"ufcstats": "1af1170ed937cba7",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Amanda",
@@ -15031,7 +15288,7 @@
 				"pais": "BRA",
 				"nascimento": 1988,
 				"cartel": "23-6",
-				"estilo": "bjj",
+				"estilo": "boxe",
 				"academia": "American Top Team",
 				"apelido": "The Lioness",
 				"etnia": "mix",
@@ -15067,7 +15324,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "80fa8218c99f9c58"
+				"ufcstats": "80fa8218c99f9c58",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Julianna",
@@ -15076,7 +15334,7 @@
 				"pais": "USA",
 				"nascimento": 1989,
 				"cartel": "12-6",
-				"estilo": "bjj",
+				"estilo": "wrestling",
 				"etnia": "lat",
 				"cultura": "us",
 				"visual": {
@@ -15104,7 +15362,8 @@
 				"altura": 168,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "3253b16d38ae087d"
+				"ufcstats": "3253b16d38ae087d",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Raquel",
@@ -15129,7 +15388,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "fc169c387b4b465d"
+				"ufcstats": "fc169c387b4b465d",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Joselyne",
@@ -15153,7 +15413,9 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "f9ab66e67240db7b"
+				"ufcstats": "f9ab66e67240db7b",
+				"academia": "Xtreme Couture",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Norma",
@@ -15161,7 +15423,7 @@
 				"pais": "BRA",
 				"nascimento": 1990,
 				"cartel": "13-2",
-				"estilo": "boxe",
+				"estilo": "sanda",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -15177,7 +15439,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "d3f5d33d61cd00c9"
+				"ufcstats": "d3f5d33d61cd00c9",
+				"estilo2": "wrestling"
 			},
 			{
 				"nome": "Ailín",
@@ -15185,7 +15448,7 @@
 				"pais": "ARG",
 				"nascimento": 1994,
 				"cartel": "13-2",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "lat",
 				"cultura": "latam",
 				"visual": {
@@ -15206,7 +15469,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "06e4245d16fc5315"
+				"ufcstats": "06e4245d16fc5315",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Yana",
@@ -15214,7 +15478,7 @@
 				"pais": "RUS",
 				"nascimento": 1989,
 				"cartel": "17-7",
-				"estilo": "kickboxing",
+				"estilo": "muay_thai",
 				"etnia": "slv",
 				"cultura": "ru",
 				"visual": {
@@ -15230,7 +15494,9 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "3143bf892608139a"
+				"ufcstats": "3143bf892608139a",
+				"academia": "American Top Team",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Luana",
@@ -15238,7 +15504,7 @@
 				"pais": "BRA",
 				"nascimento": 2000,
 				"cartel": "9-1",
-				"estilo": "mma",
+				"estilo": "judo",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -15254,7 +15520,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "5078e1dacf9d25f4"
+				"ufcstats": "5078e1dacf9d25f4",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Macy",
@@ -15262,7 +15529,7 @@
 				"pais": "USA",
 				"nascimento": 1991,
 				"cartel": "11-4",
-				"estilo": "mma",
+				"estilo": "wrestling",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {
@@ -15278,7 +15545,9 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "9cdd2da1a9104a0b"
+				"ufcstats": "9cdd2da1a9104a0b",
+				"academia": "Fortis MMA",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Jacqueline",
@@ -15286,7 +15555,7 @@
 				"pais": "POR",
 				"nascimento": 1997,
 				"cartel": "9-1",
-				"estilo": "boxe",
+				"estilo": "kickboxing",
 				"etnia": "mix",
 				"cultura": "pt",
 				"visual": {
@@ -15302,7 +15571,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "e3964ece586e0635"
+				"ufcstats": "e3964ece586e0635",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Karol",
@@ -15310,7 +15580,7 @@
 				"pais": "BRA",
 				"nascimento": 1994,
 				"cartel": "18-7",
-				"estilo": "mma",
+				"estilo": "kickboxing",
 				"etnia": "mix",
 				"cultura": "br",
 				"visual": {
@@ -15326,7 +15596,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "351c4ec637380ad5"
+				"ufcstats": "351c4ec637380ad5",
+				"estilo2": "boxe"
 			},
 			{
 				"nome": "Beatriz",
@@ -15348,7 +15619,9 @@
 				"perfil": "finalizacao++",
 				"mes": 4,
 				"canhoto": false,
-				"ufcstats": "eff9074bc066f0f2"
+				"ufcstats": "eff9074bc066f0f2",
+				"academia": "American Top Team",
+				"estilo2": "nogi"
 			},
 			{
 				"nome": "Michelle",
@@ -15356,7 +15629,7 @@
 				"pais": "NZL",
 				"nascimento": 1993,
 				"cartel": "8-1",
-				"estilo": "mma",
+				"estilo": "judo",
 				"etnia": "nor",
 				"cultura": "en",
 				"visual": {
@@ -15372,7 +15645,9 @@
 				"altura": 175,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "ca80d72da81d7224"
+				"ufcstats": "ca80d72da81d7224",
+				"academia": "American Top Team",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Nora",
@@ -15396,7 +15671,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "f2b3f4ef3f780168"
+				"ufcstats": "f2b3f4ef3f780168",
+				"estilo2": "kickboxing"
 			},
 			{
 				"nome": "Miesha",
@@ -15425,7 +15701,9 @@
 				"altura": 168,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "b96619b3acd7d9da"
+				"ufcstats": "b96619b3acd7d9da",
+				"academia": "Xtreme Couture",
+				"estilo2": "bjj"
 			},
 			{
 				"nome": "Melissa",
@@ -15534,7 +15812,7 @@
 				"nascimento": 1981,
 				"cartel": "15-7",
 				"estilo": "boxe",
-				"academia": "",
+				"academia": "Jackson Wink MMA",
 				"etnia": "nor",
 				"cultura": "us",
 				"visual": {

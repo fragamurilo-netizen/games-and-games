@@ -15,10 +15,15 @@ static var _mixing: Dictionary = {}
 static func _prepare() -> void:
 	if not _eth_index.is_empty():
 		return
+	# Impede que perfis conhecidos reapareçam como estreantes, inclusive
+	# no mundo inventado. Os índices contêm só chaves de nome.
+	for path: String in ["fotos_ufc", "fotos_pfl", "retratos_reais"]:
+		for key: String in DataDB._load("res://data/world/%s.json" % path):
+			_famous[key.replace("-", " ")] = true
 	for n in DataDB.names().get("famous", []):
-		_famous[String(n).to_lower()] = true
+		_famous[_key(String(n))] = true
 	for n in DataDB.mma().get("famous", []):
-		_famous[String(n).to_lower()] = true
+		_famous[_key(String(n))] = true
 	var eth: Array = DataDB.ethnicities()
 	for i in eth.size():
 		_eth_index[eth[i]] = i
@@ -91,12 +96,17 @@ static func _blend(rng: RandomNumberGenerator, culture_id: String) -> Dictionary
 	var r := rng.randf()
 	if r < swap:
 		c["first"] = fam["first"]
+		c["first_id"] = parts[1]
 		c.erase("compound")
 		return c
 	c["last"] = fam["last"]
+	c["last_id"] = parts[1]
+	c["main_surname"] = fam.get("main_surname", "last")
+	c["double_last_chance"] = fam.get("double_last_chance", 0.0)
 	c.erase("suffixes")
 	if r >= swap + (1.0 - swap) * lf:
 		c["first"] = fam["first"]
+		c["first_id"] = parts[1]
 		c.erase("compound")
 	return c
 
@@ -106,15 +116,15 @@ static func base_culture(culture_id: String) -> String:
 	return culture_id.split("+")[0]
 
 
+static func _key(value: String) -> String:
+	return RealPhotos.slug(value, "").replace("-", " ")
+
+
 static func _is_famous(first: String, main: String, last: String) -> bool:
-	var f := first.to_lower()
-	var m := main.to_lower()
-	return _famous.has(f + " " + m) or _famous.has(f + " " + last.to_lower()) or _famous.has(m + " " + f)
-
-
-## Cultura do primeiro nome numa origem mista: na maioria das vezes, a do país.
-static func _first_culture(culture_id: String) -> String:
-	return base_culture(culture_id)
+	var f := _key(first)
+	var m := _key(main)
+	var l := _key(last) if main != last else m
+	return _famous.has(f + " " + m) or _famous.has(f + " " + l) or _famous.has(m + " " + f) or _famous.has(l + " " + f)
 
 
 ## Nome e sobrenome. `used` guarda os nomes completos já usados (é atualizado). Mulheres
@@ -130,38 +140,57 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	var main := ""
 	var full := ""
 	var zipf := float(c.get("zipf", 1.0))
-	var firsts: Array = DataDB.female_first(_first_culture(culture_id)) if fem else c["first"]
+	var first_id := String(c.get("first_id", base_culture(culture_id)))
+	var last_id := String(c.get("last_id", base_culture(culture_id)))
+	var firsts: Array = DataDB.female_first(first_id) if fem else c["first"]
+	var compounds: Array = DataDB.fight_names().get("female_compound", {}).get(first_id, []) if fem else c.get("compound", [])
+	var chance := 0.14 if fem else float(c.get("compound_chance", 0.0))
+	var rule := String(FEM_SURNAME.get(last_id, "")) if fem else ""
+	var accepted := false
 	for _i in MAX_TRIES:
-		if not fem and c.has("compound") and rng.randf() < float(c.get("compound_chance", 0.0)):
-			first = RngUtil.pick(rng, c["compound"])
+		if not compounds.is_empty() and rng.randf() < chance:
+			first = RngUtil.pick(rng, compounds)
 		else:
 			first = _pick_list(rng, firsts, zipf)
 		var s1: String = _pick_list(rng, c["last"], zipf)
+		# Flexionar antes da consulta. A lista de nomes usados guarda a forma
+		# final (Sokolova), e o sobrenome pode ter outra origem que o nome.
+		if rule != "":
+			s1 = feminine_surname(s1, rule)
 		last = s1
 		main = s1
 		if not fem and c.has("suffixes") and rng.randf() < float(c.get("suffix_chance", 0.0)) * 0.5:
 			last = s1 + " " + String(RngUtil.pick(rng, c["suffixes"]))
 		elif rng.randf() < float(c.get("double_last_chance", 0.0)):
 			var s2: String = _pick_list(rng, c["last"], zipf)
+			if rule != "":
+				s2 = feminine_surname(s2, rule)
 			if s2 != s1:
 				last = s1 + " " + s2
 				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
 		full = first + " " + last
 		# Sobrenome repetido na categoria só quando a cultura tem poucos (Kim, Wang, Nguyen).
 		var clash := avoid is Dictionary and (avoid as Dictionary).has(last) and _i < MAX_TRIES - 20
-		if not used.has(full) and not _is_famous(first, main, last) and not clash:
+		if not clash and first != main and not used.has(full) and not _is_famous(first, main, last):
+			accepted = true
 			break
-	if fem:
-		# Sobrenome no feminino onde a língua flexiona: Sokolov → Sokolova, Kowalski → Kowalska,
-		# Novák → Nováková, Papadopoulos → Papadopoulou, Jónsson → Jónsdóttir
-		var rule := _fem_rule(culture_id)
-		if rule != "":
-			var parts: PackedStringArray = []
-			for p: String in last.split(" "):
-				parts.append(feminine_surname(p, rule))
-			last = " ".join(parts)
-			main = feminine_surname(main, rule)
-			full = first + " " + last
+	# Quando o sorteio insiste em nomes comuns de uma lista curta, percorra
+	# combinações restantes antes de aceitar um homônimo.
+	if not accepted:
+		for given: String in firsts:
+			for surname: String in c["last"]:
+				var candidate := feminine_surname(surname, rule) if rule != "" else surname
+				var key := given + " " + candidate
+				if given == candidate or used.has(key) or _is_famous(given, candidate, candidate):
+					continue
+				first = given
+				main = candidate
+				last = candidate
+				full = key
+				accepted = true
+				break
+			if accepted:
+				break
 	used[full] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
@@ -183,15 +212,6 @@ const FEM_SURNAME := {
 	"dag": "ru", "chech": "ru", "cauc": "ru", "bg": "bg", "mk": "bg", "pl": "pl", "west_slav": "pl", "cz": "cz", "sk": "cz",
 	"lt": "lt", "gr": "gr", "is": "is",
 }
-
-
-## A regra de uma origem ("br+ru" usa a da família quando ela flexiona).
-static func _fem_rule(culture_id: String) -> String:
-	var parts := culture_id.split("+")
-	for i in range(parts.size() - 1, -1, -1):
-		if FEM_SURNAME.has(parts[i]):
-			return String(FEM_SURNAME[parts[i]])
-	return ""
 
 
 static func _cut(s: String, n: int) -> String:

@@ -107,7 +107,7 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	var upper_arm := arm*clampf(0.53+a.arm_split*0.10,0.50,0.56)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
-		"waist":hip-0.78,"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
+		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
 		"torso":hip-1.0-neck,"thigh":thigh,"shin":leg-thigh,
 		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":0.30,"foot":1.0,
 		"unit_cm":height_cm/heads,"volumes":volumes}

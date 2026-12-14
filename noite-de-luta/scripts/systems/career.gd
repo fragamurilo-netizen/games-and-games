@@ -810,7 +810,7 @@ static func _debt(w: GameWorld, t: Team) -> void:
 	for s: Dictionary in t.staff:
 		if float(s["wage"]) > float(out["wage"]):
 			out = s
-	t.staff.erase(out)
+	StaffMarket.leave(w, out)
 	if String(out["role"]) == "assistente":
 		Assistant.log_line(w, "Saiu com os salários atrasados.", -1, "academia")
 	w.add_news("equipe", "Salários atrasados: %s deixou a %s. A dívida passou do limite do banco (%s)." % [String(out["name"]), t.name, Fmt.money(debt_limit(w))], [], true)

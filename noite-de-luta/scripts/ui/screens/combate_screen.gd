@@ -567,7 +567,7 @@ func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 			_real_orgs(c)
 		return
 	for o: String in Leagues.KINDS:
-		var od: Dictionary = Leagues.ORGS[o]
+		var od := Leagues.spec(w, o)
 		var card := UIKit.card("Card", UITokens.S1)
 		var h := UIKit.hbox(UITokens.S2)
 		var ident := Promotions.ident_of_name(w, Leagues.short_of(o) + " 1")
@@ -641,7 +641,7 @@ func _vfl_season(w: GameWorld, c: VBoxContainer) -> void:
 	var b: Dictionary = s.get("b", {})
 	if b.is_empty():
 		return
-	c.add_child(UIKit.section_header("Temporada %d da VFL" % int(s.get("y", w.year()))))
+	c.add_child(UIKit.section_header("Temporada %d da %s" % [int(s.get("y", w.year())), Leagues.short_of("vfl")]))
 	var rows: Array = []
 	for div: String in b:
 		var br: Dictionary = b[div]

@@ -13,7 +13,45 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _textiles() -> void:
+	_check(Wardrobe.FABRICS.size() == Wardrobe.MATERIALS.size(), "Material sem propriedades")
+	var amplitudes := {}
+	for fabric in Wardrobe.FABRICS.size():
+		var actor := Rig2D.new()
+		actor.kit_cut = "curto"
+		actor.kit_fabric = fabric
+		var peak := 0.0
+		var friction := Wardrobe.surface_friction(fabric)
+		_check(friction > 0.0 and friction < 1.0, "Atrito da lona fora da faixa")
+		for i in 120:
+			var t := i / 60.0
+			var swing := smoothstep(0.0, 0.21, t) * (1.0 - smoothstep(0.22, 0.48, t))
+			actor.pose = {"nl_h": 76.0 * swing}
+			actor.secondary(1.0 / 60.0)
+			peak = maxf(peak, absf(actor.pose.vent_nl))
+		_check(peak > 0.001 and absf(actor.pose.vent_nl) < 0.0005, "Bainha sem resposta ou sem repouso")
+		amplitudes[fabric] = peak
+	_check(amplitudes[1] > amplitudes[5] and amplitudes[4] > amplitudes[3], "Compressão não conteve o movimento")
+
+
+func _wrap() -> void:
+	var rig := Rig2D.new()
+	var contour := PackedVector2Array([Vector2(-0.6, -1.0), Vector2(0.66,0.0), Vector2(0.76,1.0)])
+	var cache := {}
+	var frame := Transform2D(Vector2.RIGHT * 10.0, Vector2.DOWN * 10.0, Vector2(0,10))
+	for i in 7:
+		rig._row(Vector2(0.0, i * 10.0 / 3.0), Vector2.RIGHT, 10.0 - i * 0.6, 10.0, Color.WHITE, i / 3.0)
+	var first := rig._skin_wrap(cache, contour, frame, 1.0, 0.0, 1.0, 1.0)
+	var second := rig._skin_wrap(cache, contour, frame, 1.0, 0.0, 1.0, 1.0)
+	_check(first == second and rig._ink_warps == 1, "A tinta parada foi recalculada")
+	rig._fr[3] *= 1.28
+	var flex := rig._skin_wrap(cache, contour, frame, 1.0, 0.0, 1.0, 1.0)
+	_check(flex[0] == first[0] and flex[1].x > first[1].x and flex[2] == first[2], "Tinta solta do bíceps")
+
+
 func _run() -> void:
+	_textiles()
+	_wrap()
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
 	var screen = editor.new()
 	var combinations := 0
@@ -66,7 +104,7 @@ func _run() -> void:
 			for axis: String in values:
 				f.look["an_" + axis] = values[axis]
 			f.look.merge({"tt":0, "semente":91832, "chest_hair":0.62, "ink":{
-				"neck_r":{"m":"star"}, "delt_l":{"m":"scales", "size":1, "tone":4},
+				"neck_r":{"m":"star"}, "delt_l":{"m":"honeycomb", "size":1, "tone":7, "turn":2, "wear":2},
 				"forearm_r":{"m":"peony"}, "thigh_l":{"m":"wolf"}, "calf_r":{"m":"koi"}}}, true)
 			var row := {}
 			RosterLook.write(row, f)
@@ -76,6 +114,7 @@ func _run() -> void:
 			var face := FaceGen.features(f.face_seed, f.eth, age, f.look)
 			var other := FaceGen.features(copy.face_seed, copy.eth, age, copy.look)
 			var expected := RigInk.for_face(face)
+			_check(other.ink_options.delt_l.turn == 2 and other.ink_options.delt_l.wear == 2 and other.ink_options.delt_l.tone == 7, "Inclinação, desgaste e pigmento da tinta")
 			_check(expected.size() == 5 and expected == RigInk.for_face(other), preset + " perdeu tatuagens no elenco")
 			_check(face.anatomy == other.anatomy, preset + " perdeu proporções no elenco")
 			var measures := AthleteAnatomy.measure(face, f.height_cm, f.reach_cm)

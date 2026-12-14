@@ -137,6 +137,21 @@ const FRAMES := {
 	"Atlético leve": VisualIdentity.BUILDS["Atlético leve"],
 	"Potência": VisualIdentity.BUILDS["Potência"],
 	"Braços finos": VisualIdentity.BUILDS["Braços finos"],
+	"Punhos largos": VisualIdentity.BUILDS["Punhos largos"],
+	"Punhos finos": VisualIdentity.BUILDS["Punhos finos"],
+	"Bíceps alto": VisualIdentity.BUILDS["Bíceps alto"],
+	"Bíceps longo": VisualIdentity.BUILDS["Bíceps longo"],
+	"Centro alto": VisualIdentity.BUILDS["Centro alto"],
+	"Centro baixo": VisualIdentity.BUILDS["Centro baixo"],
+	"Canela fina": VisualIdentity.BUILDS["Canela fina"],
+	"Base maciça": VisualIdentity.BUILDS["Base maciça"],
+	"Tronco reto": VisualIdentity.BUILDS["Tronco reto"],
+	"Ossatura fina": VisualIdentity.BUILDS["Ossatura fina"],
+	"Ossatura larga": VisualIdentity.BUILDS["Ossatura larga"],
+	"Costas largas": VisualIdentity.BUILDS["Costas largas"],
+	"Perfil esguio": VisualIdentity.BUILDS["Perfil esguio"],
+	"Trapézio alto": VisualIdentity.BUILDS["Trapézio alto"],
+	"Posteriores": VisualIdentity.BUILDS["Posteriores"],
 }
 var _hair_cat := "sug"
 var _beard_cat := ""
@@ -369,7 +384,7 @@ func _current_frame() -> String:
 	# O save guarda os eixos. Reconhece a intensidade também ao reabrir e ao desfazer.
 	var axes := frame_values(FRAMES.keys()[0])
 	for axis: String in axes:
-		if not _f.look.has("an_" + axis):
+		if not _f.look.has("an_" + axis) and axis not in VisualIdentity.JOINT_AXES:
 			return ""
 	for label: String in FRAMES:
 		var model: Dictionary = FRAMES[label]
@@ -379,7 +394,7 @@ func _current_frame() -> String:
 				var value := float(model.get(axis, 0.0)) * (power / 100.0)
 				# Fighter.to_dict arredonda o visual a 0,001. Aceita até meio passo
 				# (e a margem de ponto flutuante), sem engolir uma edição manual.
-				if absf(float(_f.look["an_" + axis]) - value) > 0.000501:
+				if absf(float(_f.look.get("an_" + axis, 0.0)) - value) > 0.000501:
 					ok = false
 					break
 			if ok:
@@ -677,10 +692,10 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
 		return
 	if _body_area == "membros":
-		_axes(c, [["Ombros", "shoulders"], ["Inclinação dos ombros", "slope"], ["Deltoides", "delts"], ["Bíceps", "biceps"], ["Tríceps", "triceps"], ["Quadríceps", "quads"], ["Posterior da coxa", "hamstrings"], ["Altura da panturrilha", "calf_height"], ["Antebraços", "forearms"], ["Panturrilhas", "calves"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Mãos", "hands"], ["Pés", "feet"]])
+		_axes(c, [["Ombros", "shoulders"], ["Inclinação dos ombros", "slope"], ["Deltoides", "delts"], ["Bíceps", "biceps"], ["Altura do bíceps", "bicep_peak"], ["Tríceps", "triceps"], ["Quadríceps", "quads"], ["Posterior da coxa", "hamstrings"], ["Altura da panturrilha", "calf_height"], ["Antebraços", "forearms"], ["Punhos", "wrists"], ["Panturrilhas", "calves"], ["Tornozelos", "ankles"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Mãos", "hands"], ["Pés", "feet"]])
 		return
 	if _body_area == "tronco":
-		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Peitorais", "pecs"], ["Dorsais", "lats"], ["Largura da cintura", "waist"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
+		_axes(c, [["Largura do pescoço", "neck_width"], ["Comprimento do pescoço", "neck"], ["Peitorais", "pecs"], ["Dorsais", "lats"], ["Largura da cintura", "waist"], ["Altura da cintura", "waist_height"], ["Caixa torácica", "ribs"], ["Comprimento do tronco", "torso"], ["Estrutura do quadril", "hips"], ["Distribuição abdominal", "abdomen"]])
 		return
 	c.add_child(UIKit.label(I18n.t("Modelos de corpo"), "H3"))
 	var current := _current_frame()
@@ -837,6 +852,10 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 		for i in InkStudio.TONES.size():
 			palette.add_child(UIKit.chip(I18n.t(InkStudio.TONES[i]), int(spec.tone) == i, inks, _ink_edit.bind("tone", i)))
 		c.add_child(palette)
+		c.add_child(_title("Inclinação"))
+		c.add_child(UIKit.segment([["0", "−15°"], ["1", "0°"], ["2", "+15°"]], str(int(spec.get("turn", 1))), func(k: String): _ink_edit("turn", int(k))))
+		c.add_child(_title("Tinta"))
+		c.add_child(UIKit.segment([["0", I18n.t("Natural")], ["1", I18n.t("Recente")], ["2", I18n.t("Desbotada")]], str(int(spec.get("wear", 0))), func(k: String): _ink_edit("wear", int(k))))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override(&"h_separation", 5)

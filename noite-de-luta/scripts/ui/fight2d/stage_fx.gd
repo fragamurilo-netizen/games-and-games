@@ -223,7 +223,9 @@ void fragment() {
 			// pernas e antebraços recebem a luz mais difusa refletida na lona.
 			float side = abs(2.0 * local.x - 1.0);
 			float edge = smoothstep(0.78, 0.99, side) * (0.33 + lit * 0.67);
-			vec3 rim = vec3(0.68, 0.82, 1.0);
+			// Refletores em dois ângulos: recorte frio, preenchimento mais
+			// quente no lado oposto e luz difusa refletida pelo piso.
+			vec3 rim = mix(vec3(1.0, 0.86, 0.70), vec3(0.67, 0.81, 1.0), smoothstep(-0.52, 0.22, n.x + 0.26 * lane));
 			float rim_k = (0.09 + 0.25 * max(0., n.x - 0.42*n.y) * ring_light);
 			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * rim_k;
 			// Fonte larga sobre a curvatura, com queda sob a axila e a guarda.
@@ -244,7 +246,7 @@ void fragment() {
 			}
 			// Luz difusa da lona nas faces voltadas para baixo. No tronco a
 			// guarda intercepta o refletor, inclusive no contato entre atletas.
-			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light;
+			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light * (0.65 + 0.35 * occlusion);
 			COLOR.rgb += vec3(0.091, 0.070, 0.054) * bounce * (1. - COLOR.rgb) * COLOR.a;
 			if (ring_light > 0. && px < 512.) {
 				vec2 at = wpos + light.xy * (0.31 * unit);

@@ -9,6 +9,9 @@ const ZONES := {"delt":"Braço", "forearm":"Antebraço", "neck":"Pescoço", "cla
 const CENTRAL := ["chest", "sternum", "back"]
 const COVERED := ["pec", "chest", "sternum", "back"]
 const NAMES := {
+	"owl":"Coruja", "panther":"Pantera", "crane":"Tsuru", "sakura":"Cerejeira",
+	"eclipse":"Eclipse", "moons":"Fases da lua", "plume":"Pena", "tide":"Maré",
+	"honeycomb":"Colmeia", "bamboo":"Bambu", "pine":"Pinheiros", "sunburst":"Aurora",
 	"koi":"Carpa", "lotus":"Lótus", "wolf":"Lobo", "moth":"Mariposa", "palm":"Palmeira",
 	"mountain":"Montanhas", "peony":"Peônia", "fern":"Samambaia", "scales":"Escamas",
 	"meander":"Grega", "rose":"Rosa", "lion":"Leão", "skull":"Caveira", "clock":"Relógio",
@@ -17,9 +20,9 @@ const NAMES := {
 	"script":"Cursiva", "barbed":"Arame", "leaves":"Louro", "heart":"Coração", "star":"Estrela",
 	"crown":"Coroa", "roman":"Romanos", "snake":"Serpente", "rosary":"Terço", "anchor":"Âncora",
 	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica"}
-const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed"]
-const WIDE := ["wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
-const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo"]
+const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide"]
+const WIDE := ["moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
+const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 
 
@@ -56,15 +59,25 @@ static func clean(source: Variant) -> Dictionary:
 				continue
 			out[key] = {"m": motif, "tone": _number(spec.get("tone"), TONES.size() - 1, 0),
 				"size": _number(spec.get("size"), SIZES.size() - 1, 2)}
+			# Ausência conserva o desenho e o desbotamento dos saves antigos.
+			if spec.has("turn"):
+				out[key]["turn"] = _number(spec.turn, 2, 1)
+			if spec.has("wear"):
+				out[key]["wear"] = _number(spec.wear, 2, 0)
 	return out
 
 
 static func piece(zone: String, sx: float, spec: Dictionary, seed_value: int, age: int) -> Dictionary:
 	var m := String(spec.m)
 	var z := "sleeve" if zone == "delt" and m in WRAPS else zone
+	var fade := clampf((age - 24) * 0.018, 0.05, 0.6)
+	if spec.get("wear", 0) == 1:
+		fade = 0.0
+	elif spec.get("wear", 0) == 2:
+		fade = 0.78
 	return {"z":z, "sx":sx, "m":m, "sd":hash([seed_value, zone, sx, m, 0]),
 		"tone":int(spec.get("tone", 0)), "scale":SIZES[int(spec.get("size", 2))],
-		"col":true, "fade":clampf((age - 24) * 0.018, 0.05, 0.6)}
+		"col":true, "fade":fade, "angle":deg_to_rad(15.0 * (float(spec.get("turn", 1)) - 1.0))}
 
 
 static func compose(face: Dictionary, base: Array) -> Array:
@@ -80,7 +93,8 @@ static func compose(face: Dictionary, base: Array) -> Array:
 		r.seed = hash([seed_value, "pernas e costelas"])
 		if r.randf() < [0.0, 0.11, 0.38, 0.73][mini(worn, 3)]:
 			var zones := ["calf", "thigh", "flank"]
-			var names := ["koi", "fern", "peony", "wolf", "moth", "lotus", "scales", "meander", "palm", "mountain"]
+			var names := ["koi", "fern", "peony", "wolf", "moth", "lotus", "scales", "meander", "palm", "mountain",
+				"crane", "sakura", "owl", "panther", "eclipse", "bamboo", "plume", "honeycomb", "tide"]
 			var zone: String = zones[r.randi() % zones.size()]
 			base.append(piece(zone, InkArt.side(seed_value), {"m":names[r.randi() % names.size()]}, seed_value, age))
 	# Um desenho de peito inteiro cobre as peças automáticas do mesmo espaço.

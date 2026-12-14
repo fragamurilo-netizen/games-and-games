@@ -62,8 +62,10 @@ static func weight(w: GameWorld, b: Bout) -> float:
 	s += Rivalry.heat(w, fa, fb) * 0.15
 	if b.interim:
 		s += 150.0
-	if b.title:
+	if b.title or b.lg in ["vfl:f", "zen:t"]:
 		s += 200.0
+	elif b.lg in ["vfl:qf", "vfl:sf"]:
+		s += 100.0
 	if b.main_event:
 		s += 400.0
 	s += b.billing * 90.0
@@ -229,7 +231,9 @@ static func auto_main(w: GameWorld, ev: FightEvent) -> void:
 			belt = true
 			continue
 		b.main_event = false
-		if not _signed_by_user(w, b):
+		if b.lg in ["vfl:f", "zen:t"]:
+			b.rounds = 5
+		elif not _signed_by_user(w, b):
 			b.rounds = 3
 	if not belt:
 		var best: Bout = lst[0]

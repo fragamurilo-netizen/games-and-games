@@ -300,7 +300,7 @@ func _draw() -> void:
 		_limb_mesh(shape[0], shape[1], shape[2], _skin, sx, 4, true)
 		_arm_vessels(shape, sx, j[0], j[1], j[2], U)
 		_arm_ink(inks, shape, sx, j[0], j[1], j[2], U)
-		_glove(j[2], arm_w * 0.41, U * anatomy.hands, sx)
+		_glove(j[2], float(shape[1][-1][1]), U * anatomy.hands, sx)
 	if fem:
 		_top_fem(cx, rows, ys, y_chest, nw, U, bust)
 	_clothes(cx, rows, ys, y_hip, y_ankle, arm_w, arm_joints, leg_cl, leg_wd, U, leg_shapes)
@@ -647,6 +647,7 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 			var shank := (float(pair[0]) - y_knee) / ls
 			if shank > 0.21 and shank < 0.5:
 				pair[0] -= ls * an.calf_height
+			pair[1] *= lerpf(1.0, float(an.get("ankles", 1.0)), smoothstep(0.55, 0.94, shank))
 	return [axis,out,inn]
 
 
@@ -673,7 +674,17 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	out[4][1] *= _f.anatomy.triceps
 	out[5][1] *= lerpf(1.0, _f.anatomy.triceps, 0.83)
 	inn[3][1] *= lerpf(1.0, _f.anatomy.biceps, 0.52)
-	inn[4][1] *= _f.anatomy.biceps
+	# A inserção distal varia com o comprimento do ventre muscular.
+	# O antebraço se estreita até o osso do punho, mais estável que o braço.
+	var peak := float(_f.anatomy.get("bicep_peak", 0.0))
+	inn[3][0] -= up * peak * 0.48
+	inn[4][0] -= up * peak
+	inn[4][1] *= _f.anatomy.biceps * (1.0 + peak * 0.76)
+	inn[5][1] *= 1.0 - peak * 0.51
+	var carpal := lerpf(a * 0.41, U * (0.091 if fem else 0.103), 0.45) * float(_f.anatomy.get("wrists", 1.0))
+	for edge: Array in [out, inn]:
+		edge[-2][1] = lerpf(edge[-2][1], carpal, 0.21)
+		edge[-1][1] = carpal
 	return [axis,out,inn]
 
 
@@ -850,7 +861,7 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 				var thigh_k := smoothstep(leg_top - U * 0.3, leg_top + U * 0.02, y)
 				var fit := lerpf(lerpf(body, maxf(body, lc + w_o), thigh_k), maxf(lc + w_o, body), crotch)
 				# Justo no cós, folgado na barra.
-				var outer := fit * 1.02 + U * (0.012 + 0.065 * t * t)
+				var outer := fit * 1.02 + U * (0.012 + 0.065 * t * t * Wardrobe.material(kit_fabric).x)
 				# Por dentro o pano cobre a coxa inteira (antes sobrava um fio de pele entre as pernas).
 				var inner := maxf(0.0, lc - w_i * 1.03 - U * 0.03 * t) * crotch
 				var d := lerpf(inner, outer, u)
@@ -860,8 +871,7 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 				var xn := sx * lerpf(xb, xl, crotch * 0.8)
 				var panel := shorts.lerp(Color("#0B0E18"), 0.54) if u > 0.845 else shorts
 				var c := _lit(panel, xn * 0.9, 0.12 + t * 0.35)
-				if kit_fabric == 1:
-					c = c.lightened(0.16 * exp(-pow((xn + 0.19 + 0.14 * sin(t * 6.0)) / 0.21, 2)))
+				c = _fabric_light(c, xn, t)
 				# Costura do painel: as duas colunas da beirada ficam um pouco mais escuras.
 				if absf(u - 0.845) < 0.01:
 					c = c.darkened(0.12)
@@ -976,8 +986,7 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 				var xl := clampf((d - lc) / maxf(1.0, w_o if d > lc else w_i), -1.0, 1.0)
 				var xn := sx * lerpf(xb, xl, crotch * 0.85)
 				var c := _lit(shorts, xn * 0.9, 0.12 + t * 0.35)
-				if kit_fabric == 1:
-					c = c.lightened(0.16 * exp(-pow((xn + 0.19 + 0.14 * sin(t * 6.0)) / 0.21, 2)))
+				c = _fabric_light(c, xn, t)
 				# Tecido esticado: luz no alto do glúteo/quadril e uma dobra suave na virilha.
 				c = c.lightened(0.05 * exp(-pow((t - 0.25) / 0.2, 2.0)) * (1.0 - u * 0.4))
 				c = c.darkened(0.12 * exp(-pow((y - y_crotch) / (U * 0.1), 2.0)) * (1.0 - u))
@@ -1012,6 +1021,19 @@ func _textile(pts: Array, sx: float, u: float, v: float) -> Vector2:
 	return above.lerp(below, y - i)
 
 
+func _fabric_light(c: Color, x: float, t: float) -> Color:
+	match kit_fabric:
+		1:
+			c = c.lightened(0.16 * exp(-pow((x + 0.19 + 0.14 * sin(t * 6.0)) / 0.21, 2)))
+		3:
+			c = c.lightened(0.078 * exp(-pow((x + 0.21) / 0.43, 2))).darkened(0.09 * t * t)
+		4:
+			c = c.lightened(0.095 * exp(-pow((x + 0.1 + 0.18 * sin(t * 5.0)) / 0.28, 2)))
+		5:
+			c = c.darkened(0.076 + 0.047 * sin(5.0 * x + t * 1.7))
+	return c
+
+
 func _short_finish(pts: Array, sx: float, U: float) -> void:
 	var n := pts.size() - 1
 	var last: Array = pts[n]
@@ -1028,6 +1050,26 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 			var t := i * 0.1
 			draw_line(_textile(pts, sx, t, 0.15), _textile(pts, sx, t, 0.96), Color(1, 1, 1, 0.094), maxf(0.6, U * 0.01), true)
 			draw_line(_textile(pts, sx, 0.05, t), _textile(pts, sx, 0.96, t), Color(0, 0, 0, 0.12), maxf(0.55, U * 0.01), true)
+	if kit_fabric >= 3:
+		var lit := Color(shorts.lightened(0.64), 0.41)
+		var thread := maxf(0.66, U * 0.012)
+		match kit_fabric:
+			3:
+				var path := PackedVector2Array()
+				for row in 10:
+					var v := 0.13 + 0.09 * row
+					path.append(_textile(pts, sx, 0.25 + 0.62 * smoothstep(0.0, 1.0, v), v))
+				draw_polyline(path, Color("#080D17",0.43), thread * 3.0, true)
+				draw_polyline(path, lit, thread, true)
+			4:
+				for i in 4:
+					for j in 3:
+						draw_circle(_textile(pts, sx, 0.76 + j * 0.047, 0.33 + 0.1 * i + 0.048 * (j % 2)),
+							maxf(0.54, 0.013 * U), Color("#090B14",0.54), true, -1.0, true)
+			5:
+				for i in 9:
+					var u := 0.15 + 0.09 * i
+					draw_line(_textile(pts, sx, u, 0.11), _textile(pts, sx, u - 0.11, 0.89), Color(lit, 0.119), thread, true)
 	var dark := Color("#090C14", 0.65)
 	draw_polyline(hem, Color(trim, 0.92) if kit_band else dark, maxf(0.8, U * 0.035), true)
 	var path := PackedVector2Array()
