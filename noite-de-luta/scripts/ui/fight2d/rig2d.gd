@@ -1268,7 +1268,9 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			var fwd := smoothstep(-0.3, 0.3, td.x * dir) * upleg
 			# Pé que ficou perto do chão (o de trás, na base) desce até a lona: a perna estica o que
 			# falta e o calcanhar fica um pouco levantado, apoiado na ponta.
-			var reach := (1.0 - smoothstep(0.55, 1.0, h)) * fwd
+			# Mesmo num chute muito baixo, a perna que está no ar não
+			# procura apoio na lona. O retorno do peso segue a passada.
+			var reach := (1.0 - smoothstep(0.55, 1.0, h)) * fwd * (1.0 - float(_free_w[side]))
 			var wp := float(pw[side])
 			var pitch := 0.0
 			if wp > 0.0:

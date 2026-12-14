@@ -3478,7 +3478,12 @@ func _fit_strike(it: Dictionary) -> void:
 		length *= _punch_reach(String(it.get("k", "")))
 	elif part == "l":
 		length += r.shin_length
-		if String(it.get("k", "")).begins_with("chute_panturrilha") and bool(_act.get("b", {}).get("hit", false)):
+		var landed := bool(_act.get("b", {}).get("hit", false))
+		if landed and gr[3] == "head" and String(it.get("k", "")) in ["chute_pergunta", "chute_pergunta_frente", "chute_alto", "chute_alto_passo", "chute_alto_troca", "chute_alto_frente"]:
+			# O contato é na canela, antes do tornozelo. O pivô leva
+			# o quadril até onde o terço distal ainda alcança a cabeça.
+			length -= 0.16 * r.shin_length
+		if String(it.get("k", "")).begins_with("chute_panturrilha") and landed:
 			# A panturrilha acompanha a inclinação da perna de apoio. Mira
 			# o terço médio e deixa o tornozelo passar além do contato.
 			var lead: String = who["D"].lead() + "l"
@@ -3490,7 +3495,10 @@ func _fit_strike(it: Dictionary) -> void:
 	if part in ["a", "l"]:
 		error = maxf(0.0, error)
 	var ground := String(st["pos"]) == "chao"
-	var shift := delta.normalized() * clampf(error, -0.53, 0.4 if ground else 0.79) * w
+	var max_shift := 0.4 if ground else 0.79
+	if part == "l" and gr[3] == "head":
+		max_shift += 0.16 * r.shin_length * float(j.U)
+	var shift := delta.normalized() * clampf(error, -0.53, max_shift) * w
 	if part == "e" and not ground and error < 0.0:
 		# O úmero não encurta. De muito perto, abre espaço recuando o
 		# quadril em vez de deixar o cotovelo girar para trás do tronco.
@@ -3499,6 +3507,9 @@ func _fit_strike(it: Dictionary) -> void:
 	r.pose["x"] = float(r.pose.get("x", 0.0)) + shift.x * r.dir
 	if ground or arm or part == "k":
 		var limit := 0.34 if part == "e" and not ground else 0.16
+		# Durante o salto, a altura do ápice acompanha a do alvo.
+		if part == "k" and it.get("k") == "joelhada_voadora" and shift.y < 0.0:
+			limit = 0.40 * w
 		# O ajuste do ombro não tira o pé de apoio da lona. Se o quadril
 		# já está baixo numa passada longa, o cotovelo abre para alcançar.
 		if part == "a" and not ground and r.grounded():
