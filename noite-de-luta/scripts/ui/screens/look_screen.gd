@@ -767,7 +767,7 @@ class InkTile extends Button:
 		art = RigInk.bake(prep, 37.0)
 		half_width = float(prep.get("hw", 1.0))
 		flat = true
-		custom_minimum_size = Vector2(0, 102)
+		custom_minimum_size = Vector2(0, 112)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tooltip_text = I18n.t(InkStudio.NAMES[pc.m])
@@ -775,14 +775,18 @@ class InkTile extends Button:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#F1E5D7"))
 		if not art.is_empty():
-			var scale_factor := minf(32.0, (size.x - 12.0) * 0.5 / maxf(half_width, 0.1))
-			var transform := Transform2D(Vector2.RIGHT * scale_factor, Vector2.DOWN * scale_factor, Vector2(size.x * 0.5, 39))
+			var scale_factor := minf(37.0, (size.x - 12.0) * 0.5 / maxf(half_width, 0.1))
+			var transform := Transform2D(Vector2.RIGHT * scale_factor, Vector2.DOWN * scale_factor, Vector2(size.x * 0.5, 42))
 			var points: PackedVector2Array = transform * (art.p as PackedVector2Array)
 			var indices := PackedInt32Array()
 			for i in range(2, points.size()):
 				indices.append_array([i - 2, i - 1, i])
 			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, art.m)
-		draw_string(BrandLogo.font(720, 75), Vector2(4, 91), tooltip_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 18, Color("#151515"))
+		var lettering := BrandLogo.font(720, 75)
+		var font_size := 21
+		while font_size > 14 and lettering.get_string_size(tooltip_text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > size.x-10:
+			font_size -= 1
+		draw_string(lettering, Vector2(4, 101), tooltip_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, font_size, Color("#151515"))
 		if selected or has_focus():
 			draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), UIColors.ACCENT if selected else Color("#151515"), false, 4.0)
 
@@ -790,10 +794,17 @@ class InkTile extends Button:
 var _ink_zone := "delt"
 var _ink_side := 1.0
 var _ink_page := 0
+var _ink_custom := false
+var _ink_family := "all"
+
+const INK_FAUNA := ["fox","scarab","orca","tiger","raven","kraken","nautilus","owl","panther","crane","koi","wolf","moth","lion","swallow","snake","eagle"]
+const INK_NATURE := ["sunflower","ginkgo","crescent","botan","sierra","sakura","eclipse","moons","plume","tide","honeycomb","bamboo","pine","sunburst","lotus","palm","mountain","peony","fern","rose","waves","sun","leaves"]
 
 
 func _set_ink_zone(zone: String) -> void:
 	_ink_zone = zone
+	_ink_family = "all"
+	_ink_custom = false
 	var spec: Dictionary = _f.look.get("ink", {}).get(InkStudio.slot(zone, _ink_side), {})
 	_ink_page = maxi(0, InkStudio.available(zone).find(spec.get("m", ""))) / 12
 	refresh()
@@ -802,6 +813,8 @@ func _set_ink_zone(zone: String) -> void:
 func _ink_edit(field: String, value: Variant) -> void:
 	var opts: Dictionary = _f.look.get("ink", {}).duplicate(true)
 	var key := InkStudio.slot(_ink_zone, _ink_side)
+	if field == "m":
+		_ink_custom = false
 	if field == "m" and value == "auto":
 		opts.erase(key)
 	else:
@@ -824,8 +837,7 @@ func _ink_set(amount: int) -> void:
 	_put("tt", amount, false)
 	_f.look.erase("ink")
 	_grouped = false
-	_ink_page = 0
-	refresh()
+	_set_ink_zone(_ink_zone)
 
 
 func _ink_tab(c: VBoxContainer, fem: bool) -> void:
@@ -843,7 +855,15 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 	var key := InkStudio.slot(_ink_zone, _ink_side)
 	var spec: Dictionary = _f.look.get("ink", {}).get(key, {})
 	var choice := String(spec.get("m", "auto"))
+	var editing := choice in InkStudio.NAMES and _ink_custom
 	var items := InkStudio.available(_ink_zone)
+	var wide := _ink_zone in ["chest", "clav"]
+	if not wide:
+		match _ink_family:
+			"fresh": items = items.filter(func(id: String): return id in InkStudio.FLASH)
+			"fauna": items = items.filter(func(id: String): return id in INK_FAUNA)
+			"flora": items = items.filter(func(id: String): return id in INK_NATURE)
+			"symbols": items = items.filter(func(id: String): return not id in INK_FAUNA and not id in INK_NATURE)
 	var pages := ceili(items.size() / 12.0)
 	_ink_page = clampi(_ink_page, 0, pages - 1)
 	var selected := "Automático" if choice == "auto" else String(InkStudio.NAMES.get(choice, "Sem tatuagem"))
@@ -853,7 +873,7 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 		var btn := UIKit.button(I18n.t(pair[1]), "ChipButton", _ink_edit.bind("m", pair[0]))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(btn)
-	if pages > 1:
+	if pages > 1 and not editing:
 		for dir: int in [-1, 1]:
 			if dir == 1:
 				bar.add_child(UIKit.label("%d / %d" % [_ink_page + 1, pages], "Small"))
@@ -864,6 +884,10 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 			bar.add_child(btn)
 	c.add_child(bar)
 	if choice in InkStudio.NAMES:
+		c.add_child(UIKit.segment([["art",I18n.t("Desenhos")],["edit",I18n.t("Ajustes")]], "edit" if editing else "art", func(k: String):
+			_ink_custom = k == "edit"
+			refresh()))
+	if editing:
 		c.add_child(UIKit.segment([["0", I18n.t("Pequena")], ["1", I18n.t("Média")], ["2", I18n.t("Grande")]], str(int(spec.size)), func(k: String): _ink_edit("size", int(k))))
 		var palette := UIKit.flow(4)
 		var inks := ButtonGroup.new()
@@ -877,10 +901,18 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 		for i in labels.size():
 			finishes.add_child(UIKit.chip(labels[i], int(spec.get("finish", 0)) == i, methods, _ink_edit.bind("finish", i)))
 		c.add_child(finishes)
+		c.add_child(_title("Orientação"))
+		c.add_child(UIKit.segment([["0", I18n.t("Original")], ["1", I18n.t("Espelhada")]], "1" if spec.get("flip", false) else "0", func(k: String): _ink_edit("flip", k == "1")))
 		c.add_child(_title("Inclinação"))
 		c.add_child(UIKit.segment([["0", "−15°"], ["1", "0°"], ["2", "+15°"]], str(int(spec.get("turn", 1))), func(k: String): _ink_edit("turn", int(k))))
 		c.add_child(_title("Tinta"))
 		c.add_child(UIKit.segment([["0", I18n.t("Natural")], ["1", I18n.t("Recente")], ["2", I18n.t("Desbotada")]], str(int(spec.get("wear", 0))), func(k: String): _ink_edit("wear", int(k))))
+		return
+	if not wide:
+		c.add_child(UIKit.segment([["all","Todos"], ["fresh","Novos"], ["fauna","Fauna"], ["flora","Natureza"], ["symbols","Símbolos"]], _ink_family, func(k: String):
+			_ink_family = k
+			_ink_page = 0
+			refresh()))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override(&"h_separation", 5)

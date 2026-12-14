@@ -237,6 +237,7 @@ func _build_sections(w: GameWorld) -> void:
 	_below.add_child(_group("A liga", league))
 	var mine: Array = []
 	if pres:
+		mine.append(UIKit.menu_row("user", I18n.t("Assistente"), I18n.t("Agenda e montagem de cards"), func(): UIManager.push("assistant")))
 		mine.append(UIKit.menu_row("star", "Temporada", "Metas do ano e o que já foi cumprido", func(): UIManager.push("season")))
 		mine.append(UIKit.menu_row("play", "Transmissão", "Contrato de TV e audiência", func(): UIManager.push("tv")))
 	else:

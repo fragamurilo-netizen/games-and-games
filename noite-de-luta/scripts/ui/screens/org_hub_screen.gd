@@ -1,4 +1,5 @@
 extends BaseScreen
+const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início do presidente: o painel da semana. Em cima, a organização (caixa com tendência,
 ## prestígio e os números); depois a noite desta semana ou a próxima, o que espera decisão (a
 ## caixa de entrada), a agenda, os campeões numa faixa e as notícias. O botão principal leva à
@@ -57,6 +58,7 @@ func refresh() -> void:
 	if guide != null:
 		c.add_child(guide)
 	c.add_child(InboxKit.todo_block(w, refresh))
+	c.add_child(Secretary.make(w))
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)

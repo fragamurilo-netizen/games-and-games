@@ -1169,6 +1169,7 @@ var _sub_draw: Array = []
 var _grabs: Array = []
 var _grab_who := {}
 var _grab_e := 1.0
+var _release_strength := 1.0
 var _grab_p := 1.0
 ## Pose das molas antes das pegadas: as mãos presas são só do desenho, a mola segue a dela.
 var _raw := [{}, {}]
@@ -1216,6 +1217,7 @@ var _grip := ""
 var _forearms := [0.0, 0.0]
 var _motion_cache := {}
 var _schools := ["mma", "mma"]
+var _floor_wear := PackedVector2Array()
 var _fence_panels := {}
 var _between := false
 var _ended := false
@@ -1388,6 +1390,7 @@ var _tape: Array = []
 ## 1.64.0, pacote de TV do UFC (UfcTv): os dois lutadores, o mundo, a bandeira emprestada para
 ## desenhar no próprio canvas, os retratos da ficha técnica e os números do round vindos do motor.
 var _fgt: Array = []
+var _temper := [Vector3.ZERO, Vector3.ZERO]
 var _wld: GameWorld = null
 var _flagp: FlagView = null
 var _tape_pics: Array = []
@@ -1432,6 +1435,9 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_tape = []
 	_scale_kg = []
 	_fgt = [fa, fb]
+	for i in 2:
+		var traits := Persona.profile(_fgt[i])
+		_temper[i] = Vector3(float(traits.composure), float(traits.boldness), float(traits.discipline))
 	_wld = w
 	if _flagp == null:
 		_flagp = FlagView.new()
@@ -1958,6 +1964,8 @@ func _start(b: Dictionary) -> void:
 			d *= 0.82 if k in KICKS else 0.78
 		if b.has("intercept"):
 			d *= 0.92 if b.intercept == "check" else 0.84
+	elif type == "aperta":
+		d = (0.94 if b.get("sub", "") in FightEngine.CHOKES else 0.66) - 0.082 * float(b.get("leverage", 0.0))
 	elif type == "disputa":
 		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
 	elif type == "solta" and b.get("exit", "") == "giro":
@@ -2078,14 +2086,15 @@ func _start(b: Dictionary) -> void:
 			if _method == "KO" and int(b["side"]) >= 0:
 				var out: Rig2D = rigs[1 - int(b["side"])]
 				out.ko = true
-				# O protetor bucal voa no nocaute.
-				var jo := out.joints(0.0, 0.0, 1.0)
-				var hp: Vector2 = jo["head"]
-				_fx.append({"t": 0.0, "kind": "mouth", "x": hp.x, "y": -hp.y, "pw": 1.0, "v": -out.dir, "seed": _rng.randi() % 1000})
+				# O protetor normalmente fica preso. A exceção é estável no replay.
+				if float(b.get("shock", 0.0)) > 1.55 and _hash01(_act_n, out.face.hash()) < 0.19:
+					var jo := out.joints(0.0, 0.0, 1.0)
+					var hp: Vector2 = jo["head"]
+					_fx.append({"t": 0.0, "kind": "mouth", "x": hp.x, "y": -hp.y, "pw": 1.0, "v": -out.dir, "seed": _rng.randi() % 1000})
 			if _method in ["KO", "TKO"]:
 				_slowmo = 1.0
-				_shake = 1.2
-				_flash = 1.0
+				_shake = 0.34 if _method == "KO" else 0.12
+				_flash = 0.08 if _method == "KO" else 0.0
 				_crowd_react("explode", 0.0)
 				# Quem apagou em pé cai com peso; o som do corpo sai quando ele bate na lona.
 				_fall = {}
@@ -2100,11 +2109,13 @@ func _start(b: Dictionary) -> void:
 			elif _method == "FIN":
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
-					_sound("bate", -8.0, "bate", 0.5)
+					_sound_later(0.14, "bate", -9.0, "bate")
+					_sound_later(0.32, "bate", -11.0, "bate")
+					_sound_later(0.50, "bate", -13.0, "bate")
 		"fin":
 			_begin_sub(b)
 			if bool(b.get("lock", false)):
-				_say("ENCAIXOU!", 1.3, true)
+				_say(Styles.sub(String(b.get("sub", ""))).get("name", "Encaixe").to_upper(), 1.45)
 				_hype = maxf(_hype, 0.7)
 			elif int(b.get("chain", 0)) > 0:
 				_say("EMENDOU!", 0.9)
@@ -2114,8 +2125,6 @@ func _start(b: Dictionary) -> void:
 				_begin_sub(b)
 				_sub["lock"] = true
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
-			if int(b.get("n", 1)) < int(b.get("of", 1)):
-				_say("AINDA RESISTE!", 0.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -2133,7 +2142,7 @@ func _begin_sub(b: Dictionary) -> void:
 		return
 	var a := clampi(int(b["side"]), 0, 1)
 	var key := SubScenes.key_for(String(b.get("sub", "")), int(st["top"]) == a, String(st["g"]), _headlock)
-	_sub = {"key": key, "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
+	_sub = {"key": key, "technique": String(b.get("sub", "")), "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
 
 
 func _caption_for(b: Dictionary) -> void:
@@ -2142,7 +2151,7 @@ func _caption_for(b: Dictionary) -> void:
 		return
 	var m := String(b.get("m", ""))
 	if m == "FIN" and String(b.get("how", "")) == "sleep":
-		_say("APAGOU! FINALIZAÇÃO TÉCNICA!", 99.0, true)
+		_say("FINALIZAÇÃO TÉCNICA", 99.0, true)
 		return
 	_say({"KO": "NOCAUTE!", "TKO": "NOCAUTE TÉCNICO!", "FIN": "FINALIZAÇÃO!"}.get(m, "FIM DE LUTA"), 99.0, true)
 
@@ -2493,7 +2502,7 @@ func _bleed_fx(delta: float) -> void:
 		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
 		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
 		if ground and int(st.get("top", -1)) != i:
-			_pool(chin.x, 0.02 + 0.03 * r.bleed)
+			_pool(chin.x, 0.02 + 0.03 * r.bleed, -float(r.pose.get("orbit", 0.0)))
 			var tp := int(st.get("top", -1))
 			if tp >= 0 and tp != i:
 				var top_r: Rig2D = rigs[tp]
@@ -2511,13 +2520,19 @@ func _bleed_fx(delta: float) -> void:
 
 
 ## Poça embaixo de quem sangra no chão: cresce no mesmo lugar em vez de virar um monte de pingos.
-func _pool(x: float, add: float) -> void:
+func _pool(x: float, add: float, depth: float = 0.0) -> void:
+	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
+	var point := Vector2(x, depth).rotated(-yaw)
 	for stn: Dictionary in stains:
-		if bool(stn.get("pool", false)) and absf(float(stn["x"]) - x) < 0.7:
-			stn["w"] = minf(0.6, float(stn["w"]) + add)
+		if not bool(stn.get("pool", false)):
+			continue
+		var prev := Vector2(float(stn.x), float(stn.depth)).rotated(-float(stn.yaw))
+		if prev.distance_squared_to(point) < 0.16:
+			# O líquido aumenta a área, não o diâmetro em proporção direta.
+			stn["w"] = minf(0.56, sqrt(float(stn.w) * float(stn.w) + 0.27 * add))
 			stn["age"] = 0.0
 			return
-	_spot(x, 0.09, 31, 0.0)
+	_spot(x, 0.09, 31, 0.0, depth)
 	stains.back()["pool"] = true
 
 
@@ -3372,7 +3387,7 @@ func _apply_ik(dt: float) -> void:
 	var want: Array = []
 	for gr: Array in _grabs:
 		var t0 := float(gr[7]) if gr.size() > 7 else 0.2
-		want.append({"who": _grab_who, "gr": gr, "e": _grab_e, "w": smoothstep(t0, t0 + 0.12, _grab_p), "direct": true})
+		want.append({"who": _grab_who, "gr": gr, "e": _grab_e, "w": _release_strength * smoothstep(t0, t0 + 0.12, _grab_p), "direct": true})
 	want.append_array(_ik)
 	var next := {}
 	for it: Dictionary in want:
@@ -4266,6 +4281,7 @@ func _targets() -> Array:
 	if changing_floor:
 		_floor_motion(out)
 	var poses: Array = out[0]
+	_release_strength = 1.0
 	_sub_draw = []
 	_grabs = []
 	_ik = []
@@ -4416,6 +4432,14 @@ func _holds(s: Dictionary, out: Array) -> void:
 			_ik.append({"who": who2, "gr": gr, "e": float(dirs[i2]), "w": reach, "direct": false})
 
 
+static func _tap_distance(elapsed: float) -> float:
+	# Contatos aos 0,14, 0,32 e 0,50 s. A mão chega mais depressa
+	# do que se afasta e permanece alguns quadros sobre o adversário.
+	var ph := fposmod(maxf(0.0, elapsed), 0.18)
+	var stroke := smoothstep(0.0, 0.076, ph) * (1.0 - smoothstep(0.08, 0.14, ph))
+	return 0.245 * stroke * (1.0 - smoothstep(0.48, 0.57, elapsed))
+
+
 ## A cena de finalização por cima da posição de chão: enquanto ela é tentada, depois de encaixada
 ## (até o escape ou a batida) e no primeiro instante do fim de luta.
 func _sub_stage(out: Array) -> void:
@@ -4426,6 +4450,9 @@ func _sub_stage(out: Array) -> void:
 	var lock := bool(_sub["lock"])
 	var tapping := false
 	var fight := 0.0
+	var release := 0.0
+	var leverage := 0.0
+	var choke := String(_sub.get("technique", "")) in FightEngine.CHOKES
 	if type == "fin":
 		p = float(_act["p"])
 		if bool(_sub.get("sprawl", false)):
@@ -4446,16 +4473,26 @@ func _sub_stage(out: Array) -> void:
 		var of := maxf(1.0, float(b2.get("of", 1)))
 		var tension := float(b2.get("tension", n / of))
 		tension -= (1.0 - smoothstep(0.0, 0.8, float(_act["p"]))) / of
-		p = 0.62 + 0.2 * tension
+		leverage = float(b2.get("leverage", 0.0))
+		p = 0.62 + 0.2 * clampf(tension + 0.15 * leverage, 0.0, 1.0)
 		lock = true
-		fight = 1.28 - 0.68 * tension
+		fight = clampf(1.12 - 0.65 * tension - 0.37 * leverage, 0.12, 1.38)
+		_sub["peak"] = p
+	elif type == "escapa":
+		var escape := smoothstep(0.0, 1.0, float(_act.p))
+		var peak := float(_sub.get("peak", 0.62))
+		p = peak - 0.27 * escape
+		fight = 0.83 * (1.0 - escape)
+		release = escape
 	elif _ended:
 		var sleep := _fin_how == "sleep"
 		if _method != "FIN" or _end_t > (2.1 if sleep else 1.25):
 			return
-		# Quem apaga não bate: o corpo amolece na pegada até o árbitro tirar o outro de cima. Quem
-		# teve a articulação estourada bate tarde, depois do estalo.
-		tapping = not sleep and _end_t < 0.8 and (_fin_how != "break" or _end_t > 0.3)
+		# A pegada solta ao sinal do árbitro e a pose recupera a posição
+		# de descanso. Só há batida quando esse foi o desfecho registrado.
+		release = smoothstep(1.13, 2.08, _end_t) if sleep else smoothstep(0.54, 1.21, _end_t)
+		p = lerpf(float(_sub.get("peak", 0.79)), 1.0, smoothstep(0.0, 0.20, _end_t))
+		tapping = _fin_how in ["", "tap"] and _end_t < 0.65
 	elif not _act.is_empty():
 		return
 	var s: Dictionary = _sub["s"]
@@ -4472,21 +4509,25 @@ func _sub_stage(out: Array) -> void:
 	var dfn := "B" if att == "T" else "T"
 	# O aperto pulsa; quem está preso se debate e, se encaixou, bate.
 	var hold := smoothstep(0.35, 0.55, p)
-	var pulse := (0.5 + 0.5 * sin(_time * 9.0)) * hold
+	var pulse := (0.46 + 0.17 * sin(_time * 5.2)) * hold
 	if type == "aperta":
-		pulse = minf(1.0, pulse * 1.35 + 0.2)
+		var effort := sin(PI * float(_act.p))
+		pulse = clampf(0.49 + 0.14 * leverage + (0.32 * effort if choke else 0.48 * effort * effort), 0.0, 1.0)
+	pulse *= 1.0 - release
 	var limp := smoothstep(0.15, 0.9, _end_t) if (_ended and _fin_how == "sleep") else 0.0
 	var sq: Dictionary = ev["sq"]
 	for role: String in ["T", "B"]:
 		var i: int = idx[role]
 		var pose: Dictionary = ev[role]
-		pxs[i] = x0 + e * float(pose["px"])
-		dirs[i] = e * float(pose["f"])
+		pxs[i] = lerpf(x0 + e * float(pose["px"]), float(pxs[i]), release)
+		var direction := e * float(pose["f"])
+		if release < 0.94:
+			dirs[i] = direction
 		pose.erase("px")
 		pose.erase("f")
 		_add(pose, sq.get("A" if role == att else "D", {}), pulse)
-		if role == dfn and not tapping:
-			var kick := sin(_time * 13.0) * hold * (1.0 + fight) * (1.0 - limp)
+		if role == dfn and not tapping and not _ended:
+			var kick := sin(_time * (7.6 if choke else 9.6)) * hold * (0.4 + fight) * (1.0 - limp)
 			_add(pose, {"nl_h": 7.0 * kick, "fl_h": -6.0 * kick, "rot": 2.5 * kick}, 1.0)
 			if fight > 0.0 and type == "aperta":
 				# Briga de mãos: puxa o braço que aperta, empurra o cotovelo, tenta tirar a cabeça.
@@ -4495,15 +4536,27 @@ func _sub_stage(out: Array) -> void:
 		if role == dfn and limp > 0.0:
 			# Apagou: cabeça cai, braços e pernas largados.
 			_add(pose, {"head": 18.0 * limp, "na_e": -30.0 * limp, "fa_e": -30.0 * limp, "na_s": -25.0 * limp, "fa_s": -25.0 * limp}, 1.0)
+		if release > 0.0:
+			var resting: Dictionary = poses[i]
+			var relaxed := pose.duplicate()
+			for key: String in pose:
+				relaxed[key] = lerpf(float(pose[key]), float(resting.get(key, 0.0)), release)
+			for key: String in resting:
+				if not relaxed.has(key):
+					relaxed[key] = float(resting[key]) * release
+			pose = relaxed
 		poses[i] = pose
+	if release > 0.92:
+		return
 	_grabs = (ev["grab"] as Array).duplicate()
+	_release_strength = 1.0 - smoothstep(0.02, 0.46, release)
 	var tap: Array = ev["tap"]
 	if tapping and tap.size() >= 5:
 		var keep: Array = []
 		for gr: Array in _grabs:
 			if not (String(gr[0]) == dfn and String(gr[1]) == String(tap[0])):
 				keep.append(gr)
-		keep.append([dfn, tap[0], tap[1], tap[2], tap[3], float(tap[4]) + 0.3 * absf(sin(_time * 17.0)), 1.0, 0.0])
+		keep.append([dfn, tap[0], tap[1], tap[2], tap[3], float(tap[4]) + _tap_distance(_end_t), 1.0, 0.0])
 		_grabs = keep
 	_grab_who = {"T": rigs[tp], "B": rigs[bt]}
 	_grab_e = e
@@ -5609,6 +5662,21 @@ func _fall_begin(i: int) -> void:
 	var launch := clampf(1.0 + 0.26 * energy - 0.17 * support, 0.82, 1.46)
 	for attempt in 2:
 		ph = _fall_script(_ko_kind).duplicate(true)
+		# Joelhos e ombros cedem em tempos diferentes. A perna de
+		# apoio sustenta o corpo até o fim da transferência de peso.
+		var loss := float(beat.get("base_loss", 0.25))
+		if _ko_kind in [0, 1, 2, 3] and ph.size() > 1:
+			var near_leg := "nl" if float(r.feet.nl) * r.dir > float(r.feet.fl) * r.dir else "fl"
+			var rear_leg := "fl" if near_leg == "nl" else "nl"
+			var initial: Dictionary = ph[0].to
+			var stagger := 4.0 + minf(7.0, energy * 3.0) + loss * 5.0
+			initial[near_leg + "_k"] = maxf(5.0, float(initial.get(near_leg + "_k", 15.0)) - stagger * 0.52)
+			initial[rear_leg + "_k"] = float(initial.get(rear_leg + "_k", 13.0)) + stagger
+			initial["tw"] = float(initial.get("tw", 0.0)) + (8.0 if r.lead() == "n" else -8.0)
+			for phase: Dictionary in ph:
+				if phase.ease != "g":
+					phase.dur = float(phase.dur) * clampf(1.19 - 0.21 * loss - 0.073 * energy, 0.84, 1.18)
+
 		at = 0.0
 		cur = from.duplicate()
 		hip = r.px + float(from.get("x", 0.0)) * r.dir
@@ -5731,7 +5799,7 @@ func _fall_drive(i: int, tp: Dictionary) -> void:
 		if imp.has("y"):
 			_fall["land"] = end
 			var transfer := clampf((0.69 + 0.34 * float(_fall.energy)) / r.inertia, 0.5, 1.42)
-			_fall["bounce"] = minf(0.16, float(imp["y"]) * transfer)
+			_fall["bounce"] = minf(0.075, float(imp["y"]) * transfer * 0.64)
 			var recoil := (1.0 if _ko_kind % 2 == 0 else -1.0) * 105.0 * transfer
 			_jolt(i, {"head": -recoil, "na_s": recoil, "fa_e": -0.7 * recoil})
 		_shake = maxf(_shake, float(imp.get("shake", 0.3)))
@@ -5798,6 +5866,10 @@ func _life(s: Dictionary, poses: Array) -> void:
 		p["cloth"] = r.waist_tension(p)
 		var m: Dictionary = r.manner
 		var tired := minf(1.0, float(_strain[i]) + 0.15 * r.guard_load + 0.11 * r.residual)
+		var character: Vector3 = _temper[i]
+		var focus := character.x
+		var risk := character.y
+		var discipline := character.z
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
 		bn *= 1.0 - 0.37 * r.sting
 		var sw := float(m["sway"])
@@ -5821,6 +5893,18 @@ func _life(s: Dictionary, poses: Array) -> void:
 			r.effort = maxf(r.effort, (0.55 if _plum == 1 - i else 0.28) + 0.12 * sin(_time * 1.3 + float(i) * 2.0))
 		if bool(m.get("stare", false)):
 			r.blink = 0.0
+		# O susto fecha os olhos depois do contato. Um atleta mais sereno
+		# retoma a atenção antes. Na disputa no chão a tensão vem da pegada.
+		if r.ko:
+			r.blink = 1.0
+		elif pos == "chao" and _act.get("type", "") in ["fin", "aperta"]:
+			var tension := float(_act.b.get("tension", 0.35))
+			r.effort = (0.36 + tension * 0.43) * (0.94 + 0.06 * sin(float(_breath_phase[i]) * 2.0))
+		elif _last_target[i] == "head":
+			var elapsed := _time - float(_read_at[i])
+			if elapsed >= 0.0 and elapsed < 0.28:
+				var guard_blink := 1.0 - smoothstep(0.046, 0.194 - focus * 0.066, elapsed)
+				r.blink = maxf(r.blink, guard_blink * minf(1.0, r.residual * 2.2 + r.flash))
 		# Quem fala com o adversário o tempo todo: de tempos em tempos, umas frases curtas.
 		r.talk = 0.0
 		if bool(m.get("talk", false)) and pos != "chao" and _act.is_empty() and not r.ko:
@@ -5847,6 +5931,15 @@ func _life(s: Dictionary, poses: Array) -> void:
 				var wait_s := _time - float(_read_at[i])
 				var recovery := (1.0 - smoothstep(0.38, 1.87 + tired, wait_s)) * (1.0 - _eng * 0.7)
 				var caught := String(_last_target[i])
+				# Mede a distância, recolhe a mão, refaz a guarda. Ritmos
+				# independentes evitam que os dois se mexam em sincronia.
+				var watch := 1.0 - smoothstep(0.09, 0.81, r.residual)
+				var observe := (1.0 - _eng) * watch * (1.0 - 0.61 * tired)
+				var soft_feint := pow(maxf(0.0, sin(t * (1.41 + risk * 0.72) + sin(t * 0.81))), 4.0)
+				var bob := sin(2.31 * t + 0.73 * sin(t * 1.87))
+				_add(p, {ld + "a_s": 16.0, ld + "a_e": -23.0, "tw": 7.0, "head": 2.0}, soft_feint * observe * (0.4 + risk))
+				_add(p, {rr + "a_s": 4.5, rr + "a_e": 5.0, "head": 2.7, "spine": 1.5}, discipline * (1.0 - tired))
+				_add(p, {"tw": 6.5, "head": -3.8, "torso": 3.7, "rib": 0.35}, bob * (1.0 - focus) * watch)
 				if r.winded > 0.02:
 					_add(p, {"torso": 6.6, "head": -3.2, rr + "a_s": -9.8, ld + "a_e": 5.5, "rib": -0.4}, r.winded)
 				if r.sting > 0.02:
@@ -7778,7 +7871,8 @@ func _impact() -> void:
 		if type == "gnp" or String(st["pos"]) == "clinch":
 			var close_r: Rig2D = rigs[1 - d]
 			close_r.smear = minf(1.0, close_r.smear + active * 0.07)
-		var flow := clampf(active * (0.48 + dmg * 0.52), 0.09, 1.0)
+		var shear := clampf(motion.length() * 0.47 + impulse * 0.57, 0.14, 1.0)
+		var flow := clampf(active * (0.26 + dmg * 0.65) * shear, 0.055, 1.0)
 		var up := ((j["head"] as Vector2) - (j["neck"] as Vector2)).normalized()
 		var front := Vector2(-up.y, up.x) * rd.dir
 		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
@@ -7996,7 +8090,8 @@ func _paint_actors(ci: CanvasItem) -> void:
 		var yaw := float(stn.get("yaw", 0.0))
 		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
 		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
-		var sw := maxf(0.55, float(stn.w) * _U)
+		var plane_depth := floor_pt.y * _yaw_c + floor_pt.x * _yaw_s
+		var sw := maxf(0.55, float(stn.w) * _U * CAM_D / (CAM_D + plane_depth))
 		var age := float(stn.get("age", 0.0))
 		if stn.get("drop", false):
 			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
@@ -8010,8 +8105,10 @@ func _paint_actors(ci: CanvasItem) -> void:
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18 * wet))
 			continue
 		var speed := float(stn.get("speed", 0.0))
-		var axis := Vector2(sw * (1.0 + minf(absf(speed), 4.0) * 0.17), 0)
-		var across := Vector2(0, maxf(0.43, sw * 0.36))
+		var fall_dir := Vector2.RIGHT.rotated(-yaw)
+		var edge := _proj(floor_pt.x + fall_dir.x, 0.0, floor_pt.y + fall_dir.y)
+		var axis := (edge - sp).normalized() * sw * (1.0 + minf(absf(speed), 4.0) * 0.17)
+		var across := -axis.normalized().orthogonal() * maxf(0.43, sw * clampf(_lens_height / (CAM_D + plane_depth), 0.15, 0.53))
 		if stn.get("drop", false) and sw > 1.1:
 			var seed_v := int(stn.seed)
 			var advance := smoothstep(0.013, 0.18, age)
@@ -8611,8 +8708,9 @@ func _draw_caption(w: float, h: float) -> void:
 		return
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
-	var dock := 1.0 if (still or _loc_cam or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
-	var base := int(_U * (1.2 if dock < 0.5 else 0.66))
+	# Resultados no alto, sem cobrir o contato com a lona.
+	var dock := 1.0 if (still or _loc_cam or not _cap_big or _ended or _act.get("type", "") == "kd") else smoothstep(0.4, 0.66, _cap_age)
+	var base := clampi(int(_U * (0.9 if dock < 0.5 else 0.57)), 11, maxi(13, int(w * 0.052)))
 	if _iv_cam or _loc_cam:
 		base = maxi(10, int(minf(w * 0.035, h * 0.052)))
 	# Frase comprida (a fala do técnico no intervalo): em vez de encolher a letra até caber numa
@@ -8633,7 +8731,7 @@ func _draw_caption(w: float, h: float) -> void:
 		tw = maxf(tw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var a := clampf(_caption_t * 3.0, 0.0, 1.0)
 	var grow := 1.0 if still else smoothstep(0.0, 0.14, _cap_age)
-	var pop := 1.0 if still else 1.0 + 0.6 * exp(-_cap_age * 12.0)
+	var pop := 1.0 if still or dock > 0.5 else 1.0 + 0.16 * exp(-_cap_age * 12.0)
 	# Frase comprida não estoura a tela no pulo de entrada.
 	pop = minf(pop, maxf(1.0, w * 0.96 / maxf(1.0, tw)))
 	# A chamada grande entra embaixo, na lona (no meio da tela ela tapava os lutadores na hora do
@@ -9281,6 +9379,34 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 
 ## Lona: o chão escuro do ginásio, o octógono claro com a luz forte no meio, a faixa escura junto
 ## da grade com o filete na cor da casa, as marcas pintadas e o logo no centro.
+func _canvas_surface() -> void:
+	# Marcas fixas sobre o tecido e vinco na região em que a lona é
+	# tracionada. A lente projeta a textura junto com a pintura.
+	if _floor_wear.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([_org_key, "lona", _ev.id if _ev != null else 0])
+		for i in 78:
+			var center := Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.8, 12.4)
+			var axis := center.normalized().rotated(r.randf_range(-1.2, 1.2)) * r.randf_range(0.10, 0.50)
+			_floor_wear.append(center - axis)
+			_floor_wear.append(center + axis)
+		for corner in 8:
+			var v := _oct_v(corner)
+			var next := _oct_v(corner + 1)
+			for i in 9:
+				var rim := v.lerp(next, (i + 0.5) / 9.0) * 0.873
+				_floor_wear.append(rim)
+				_floor_wear.append(rim * r.randf_range(0.88, 0.976))
+	var segments := PackedVector2Array()
+	segments.resize(_floor_wear.size())
+	for i in _floor_wear.size():
+		var p := _floor_wear[i]
+		segments[i] = _proj(p.x, 0.0, p.y)
+	_ci.draw_multiline(segments, Color(0.15, 0.20, 0.28, 0.079), 1.0)
+	# Linhas de tensão só no perímetro. O miolo fica limpo para os pés.
+	_oct_ring(0.82, 0.858, Color(0.04, 0.08, 0.13, 0.0), Color(0.04, 0.08, 0.13, 0.15))
+
+
 func _draw_canvas(w: float, h: float) -> void:
 	var rid := _ci.get_canvas_item()
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
@@ -9288,9 +9414,9 @@ func _draw_canvas(w: float, h: float) -> void:
 	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#CBD4DC")
-	var c_in := Color("#B8C4D0")
-	var c_out := Color("#8B9AA9")
+	var c_mid := Color("#DADDDD") if production > 0 else Color("#C4C7C4")
+	var c_in := Color("#BCC5CE") if production > 0 else Color("#A7B0B2")
+	var c_out := Color("#81909C") if production > 0 else Color("#818786")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -9334,6 +9460,7 @@ func _draw_canvas(w: float, h: float) -> void:
 		_view()
 	else:
 		_draw_mat_seal(ec2)
+	_canvas_surface()
 	# Marcas dos cantos (vermelho à esquerda, azul à direita), pintadas na faixa junto dos postes.
 	for side in 2:
 		var kv := 3 if side == 0 else 0
@@ -9519,6 +9646,29 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
 		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))
 		_ci.draw_multiline(segs, Color(0.63, 0.68, 0.76, 0.21), maxf(1.0, _U * 0.026))
+	# A malha é presa por tiras no rodapé e na barra superior. No
+	# painel central há uma porta com quadro, dobradiças e trinco.
+	var fasteners := PackedVector2Array()
+	for idx in 15:
+		var along := (float(idx) + 0.5) / 15.0
+		var hi := at.lerp(bt, along)
+		var lo := a1.lerp(b1, along)
+		fasteners.append_array(PackedVector2Array([hi, hi.lerp(lo, 0.061), lo, lo.lerp(hi, 0.044)]))
+	_ci.draw_multiline(fasteners, Color(0.045, 0.054, 0.086, 0.77), maxf(1.15, _U * 0.054))
+	if ads:
+		var gate := PackedVector2Array()
+		for edge: float in [0.05, 0.33]:
+			var pos := a.lerp(b, edge)
+			var lower := _proj(pos.x, SKIRT_H, pos.y)
+			var upper := _proj(pos.x, FENCE_H - 0.24, pos.y)
+			gate.append_array(PackedVector2Array([lower, upper]))
+		var frame := maxf(2.0, _U * 0.116)
+		_ci.draw_polyline(PackedVector2Array([gate[0], gate[1], gate[3], gate[2]]), Color("#131720"), frame)
+		for f: float in [0.19, 0.75]:
+			var hinge := gate[0].lerp(gate[1], f)
+			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.16), Color("#474E57"), frame * 1.78)
+		var latch := gate[2].lerp(gate[3], 0.44)
+		_ci.draw_line(latch, latch + Vector2(frame * 1.75, 0), Color("#343D48"), frame * 1.56)
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
 	_ci.draw_colored_polygon(PackedVector2Array([ab0, bb0, b1, a1]), Color("#0D0E12"))
 	_ci.draw_line(a1, b1, Color(_org, 0.8), maxf(1.0, _U * 0.07 * CAM_D / (CAM_D + (a.y + b.y) * 0.5)))
@@ -9648,6 +9798,14 @@ func _draw_post(v: Vector2, k: int) -> void:
 	var cr := Rect2(top + Vector2(-hw, 0), Vector2(hw * 2.0, cap_h))
 	_quad(PackedVector2Array([cr.position, cr.position + Vector2(cr.size.x, 0), cr.end, cr.position + Vector2(0, cr.size.y)]),
 		PackedColorArray([cap_col.lightened(0.12), cap_col.darkened(0.35), cap_col.darkened(0.35), cap_col.lightened(0.12)]))
+	# Reflexo vertical estreito na dobra do acolchoado e rebaixo para
+	# as tiras de velcro. Não aplica ao ringue de cordas.
+	var sheen := Vector2(-hw * 0.31, 0)
+	_ci.draw_line(base + sheen, top + sheen, Color(0.83, 0.89, 1.0, 0.085), hw * 0.43)
+	for j in 3:
+		var band := base.lerp(top, 0.22 + 0.21 * j)
+		_ci.draw_line(band + Vector2(-hw, 0), band + Vector2(hw, 0), Color(0.02, 0.025, 0.03, 0.55), maxf(0.8, hw * 0.14))
+		_ci.draw_line(band + Vector2(-hw * 0.93, 1), band + Vector2(hw * 0.76, 1), Color(0.79, 0.84, 0.92, 0.17), 0.9)
 	# Vira do vinil, vivo da costura e cintas de fixação.
 	var seam := Vector2(-hw * 0.71, 0)
 	_ci.draw_line(top + seam, base + seam, Color(0.68, 0.79, 0.96, 0.27), hw * 0.079)
@@ -9717,9 +9875,10 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	# escrita), deitado na mesma perspectiva do octógono.
 	var sq := _lens_height / CAM_D
 	_view(ec, Vector2(1.0, sq))
-	_ci.draw_circle(Vector2.ZERO, _U * 5.0, Color(_org, 0.42))
-	_ci.draw_circle(Vector2.ZERO, _U * 4.55, Color(_org.lerp(Color("#E4E1D9"), 0.86), 0.9))
-	_ci.draw_arc(Vector2.ZERO, _U * 4.1, 0.0, TAU, 48, Color(_org, 0.35), maxf(1.0, _U * 0.12))
+	# O contorno acompanha a geometria da jaula, inclusive nos replays.
+	_view()
+	_oct_ring(0.296, 0.313, Color(_org, 0.35), Color(_org, 0.35))
+	_oct_ring(0.270, 0.275, Color(0.18, 0.2, 0.28, 0.33), Color(0.18, 0.2, 0.28, 0.33))
 	if _brand != null:
 		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
 		_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.0)

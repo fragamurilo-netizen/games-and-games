@@ -96,6 +96,13 @@ jobs:
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
+          bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
+      - name: Editor de carreira, finanças, comissão e marcas
+        run: |
+          bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
+          bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
+          bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
+          bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

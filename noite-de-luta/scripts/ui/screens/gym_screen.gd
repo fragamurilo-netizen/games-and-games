@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Academia. Os quatro painéis conservam o contexto ao abrir uma ficha e voltar.
 const Hall := preload("res://scripts/ui/components/gym_hall.gd")
+const CashBoard := preload("res://scripts/ui/cash_board.gd")
 const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
 var _tab := "casa"
@@ -64,6 +65,11 @@ func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	hall.name = "GymHall"
 	hall.setup(w, _select)
 	c.add_child(hall)
+	for key in ["talk", "spar"]:
+		if params.has(key):
+			var target := int(params[key])
+			params.erase(key)
+			hall.visit.call_deferred(key, target)
 	c.add_child(UIKit.ink_card(func(id: VBoxContainer):
 		_identity(t, id)
 		id.add_child(UIKit.separator())
@@ -102,7 +108,9 @@ func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 
 
 func _finances(w: GameWorld, t: Team, c: VBoxContainer) -> void:
-	# Finanças
+	var board := CashBoard.new()
+	board.setup(w)
+	c.add_child(board)
 	var fin := UIKit.card("Card", UITokens.S1)
 	var net := Career.weekly_net(w)
 	var sp := Season.sponsor(w)
@@ -171,6 +179,12 @@ func _finances(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 		for e: Dictionary in recent:
 			var val := float(e["value"])
 			fin.add_child(UIKit.kv(String(e["label"]), ("+" if val > 0 else "") + Fmt.money(val), UIColors.GREEN if val > 0 else UIColors.MUTED))
+	if not recent.is_empty():
+		fin.add_child(UIKit.button("Abrir extrato", "GhostButton", func():
+			var sheet := UIKit.vbox(10)
+			sheet.add_child(UIKit.section_header("Extrato", "Fechar", UIManager.close_modal))
+			sheet.add_child(CashBoard.ledger(t))
+			UIManager.show_modal(sheet, true)))
 	var biz_n := Business.offers(w).size()
 	fin.add_child(UIKit.button(("Negócios · %s" % Fmt.plural(biz_n, "proposta", "propostas")) if biz_n > 0 else "Negócios", "InkButton" if biz_n > 0 else "GhostButton", func(): UIManager.push("business")))
 	c.add_child(UIKit.card_panel(fin))

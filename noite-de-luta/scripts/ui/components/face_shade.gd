@@ -72,6 +72,14 @@ var _ll := 0.0
 var _mw := 0.0
 var _malar := Vector2(0.57, 0.16)
 var _cheek_pad := 1.0
+var _masseter := 1.0
+var _brace := 0.0
+var _buccal := 1.0
+var _chin_pad := 1.0
+var _malar_lift := Vector2.ZERO
+var _brow_tension := 0.0
+var _brow_height := 0.0
+var _dimple := 0.0
 var _cheek_drop := 0.0
 var _alar_slope := 0.0
 var _lip_peaks := 0.135
@@ -158,6 +166,16 @@ func _setup(pv: PortraitView) -> void:
 			pv._uv(pv._mouth_line[i]).y, pv._uv(pv._mouth_lo[i]).y)
 	_cheek_pad = clampf(float(f.get("cheek_pad", 1.0)), 0.31, 1.65)
 	_cheek_drop = float(f.get("cheek_drop", 0.0))
+	_masseter = float(f.get("masseter", 1.0))
+	_brace = float(f.get("jaw_clench", 0.0))
+	_buccal = float(f.get("buccal", 1.0))
+	_chin_pad = float(f.get("chin_pad", 1.0))
+	_brow_tension = float(f.get("brow_in", 0.0))
+	_brow_height = 0.055 * float(f.get("brow_raise", 0.0))
+	_dimple = float(f.get("dimple", 0.0))
+	var pull := float(f.get("malar_pull", 1.0))
+	var offset := float(f.smirk) * 0.61
+	_malar_lift = Vector2(clampf(f.smile - offset, -0.35, 1.08), clampf(f.smile + offset, -0.35, 1.08)) * pull
 	_malar = Vector2(_X + pv._EW * 0.57 * float(f.get("malar_width", 1.0)), _E + float(f.get("malar_height", 0.16)))
 	_alar_slope = float(f.get("alar_slope", 0.0))
 	_lip_peaks = float(f.get("lip_bow_span", 0.135))
@@ -305,8 +323,9 @@ func _relief(u: float, v: float) -> float:
 	h += 0.025 * _g2(au - 0.3, v + 0.55, 0.24, 0.2)
 	h -= (0.04 + 0.07 * k[18] + 0.04 * k[15]) * _g2(au - 0.9, v + 0.28, 0.14, 0.22)
 	# Arco das sobrancelhas e glabela (entre elas); logo acima, um leve afundamento
-	h += 0.07 * k[1] * _g2(au - 0.36, v - (E - 0.165), 0.27, 0.06)
-	h += 0.035 * k[1] * _g2(u, v - (E - 0.13), 0.12, 0.07)
+	var brow := E - 0.165 - _brow_height + _brow_tension * 0.089 * (0.47 - au)
+	h += 0.079 * k[1] * _g2(au - X * 0.96, v - brow, 0.265, 0.069)
+	h += (0.033 + 0.018 * _brow_tension) * k[1] * _g2(u, v - (E - 0.13), 0.127, 0.077)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
 	# 1.28.2: órbita mais funda (o olho boiava na pele lisa, cara de desenho); mais leve nelas
@@ -322,11 +341,19 @@ func _relief(u: float, v: float) -> float:
 	# o osso continua no mesmo lugar. O feixe do masseter é mais posterior.
 	var lateral := au - _malar.x
 	var malar_y := _malar.y - 0.236 * lateral
-	var pad_y := malar_y + 0.065 + _cheek_drop - 0.044 * k[19]
-	h += (0.018 + 0.032 * k[6]) * _g2(lateral, v - malar_y, 0.258, 0.15)
-	h += 0.068 * _cheek_pad * _g2(lateral + 0.146, v - pad_y, 0.265, 0.209)
-	h -= 0.187 * k[7] * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.191, 0.229)
-	h += (0.021 + 0.025 * _fem_k) * _lean * _g2(au - 0.734 + 0.12 * v, v - 0.494, 0.165, 0.229)
+	var lift := _malar_lift.x if u < 0.0 else _malar_lift.y
+	var pad_y := malar_y + 0.08 + _cheek_drop - 0.062 * lift
+	h += (0.022 + 0.042 * k[6]) * _g2(lateral, v - malar_y, 0.261, 0.148)
+	h += (0.077 + 0.017 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.04 * lift, v - pad_y, 0.265, 0.211)
+	h -= 0.181 * k[7] * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.191, 0.232)
+	# O ventre do masseter se projeta ao apertar a mandíbula e afina
+	# na inserção. A almofada bucal preenche a depressão à sua frente.
+	if v > -0.12:
+		var jaw_axis := au - 0.772 + 0.154 * v - 0.026 * _brace
+		h += (0.031 + 0.026 * _fem_k + 0.026 * _brace) * _masseter * _lean * _g2(jaw_axis, v - 0.461, 0.159, 0.249)
+		h += 0.069 * (_buccal - 0.64) * _g2(lateral + 0.129, v - 0.354 + 0.072 * lift, 0.245, 0.208)
+		if lift > 0.22 and v > N:
+			h -= 0.027 * _dimple * lift * _g2(au - _mw - 0.073, v - M + 0.071 * lift, 0.055, 0.083)
 	h -= 0.014 * _g2(au - X + 0.045, v - (E + 0.113), 0.204, 0.067)
 	h += 0.015 * _g2(au - 0.19, v - (N - 0.058), 0.099, 0.071)
 	if k[19] > 0.01:
@@ -338,9 +365,9 @@ func _relief(u: float, v: float) -> float:
 	# Arco dos dentes: a região da boca vem para a frente; queixo (mais leve que os outros volumes:
 	# com o RELIEF forte o focinho saía com contorno)
 	h += 0.052 * _g2(u, v - (M - 0.04), 0.42, 0.21)
-	h += 0.062 * _g2(u, v - (0.857 + _chin_len * 0.45), 0.3, 0.121)
+	h += 0.067 * _chin_pad * _g2(u, v - (0.857 + _chin_len * 0.45), 0.305, 0.124)
 	# 1.58: almofada do queixo (o músculo mentual), uma bola baixa logo acima da ponta
-	h += 0.016 * _g2(u, v - (0.846 + _chin_len * 0.31), 0.155, 0.063)
+	h += (0.016 + 0.015 * _brace) * _g2(u, v - (0.846 + _chin_len * 0.31), 0.155, 0.063)
 	# A face anterior do queixo se encaixa entre os depressores da
 	# boca. O sulco oblíquo afina gradualmente em direção à mandíbula.
 	if v > M - 0.13:
@@ -499,7 +526,9 @@ func _lips(u: float, v: float) -> float:
 	# O lábio inferior tem duas almofadas com um sulco raso no centro.
 	h += (0.041 + 0.019 * pout) * pow(taper, 0.76) * exp(-pow((s2 - 0.42) / 0.55, 2.0))
 	h += 0.007 * _g2(au - mw * 0.27, s2 - 0.44, mw * 0.26, 0.42)
-	h -= 0.011 * tp * exp(-pow((v - join) / 0.015, 2.0))
+	# Com a boca aberta o arco fica num plano contínuo atrás dos lábios.
+	var seam := 1.0 - smoothstep(0.001, 0.026, section.z - section.y)
+	h -= 0.011 * seam * tp * exp(-pow((v - join) / 0.015, 2.0))
 	h -= 0.013 * _g2(au - mw * 1.02, v - join, 0.057, 0.038)
 	h += 0.009 * _fem_k * _g2(au - mw * 1.22, v - (join + 0.015), 0.076, 0.064)
 	h -= 0.022 * _g2(u, v - floor_y - 0.031, mw * 0.55, 0.044)
@@ -779,7 +808,10 @@ func _run() -> void:
 			var cheek := smoothstep(-0.18, 0.8, p.x)
 			var edge_lit := pow(maxf(0.0, side_light.dot(nrm)), 2.5) * rim
 			lum = (lum - 0.8) * (1.126 - 0.075 * _soft) + 0.8
-			lum *= 1.011 - 0.119 * cheek
+			lum *= 1.021 - 0.134 * cheek
+			# A luz rebatida abaixo da lente recupera o volume em pele
+			# retinta na órbita e na face sem desbotar a testa iluminada.
+			lum += fill_k * 0.085 * (1.0 - direct) * maxf(0.0, nrm.z - 0.23)
 			val[id] = lum * 0.916 + fill * (1.0 - 0.45 * direct) - BASE + 0.26 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)

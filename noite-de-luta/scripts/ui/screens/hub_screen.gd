@@ -1,4 +1,5 @@
 extends BaseScreen
+const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início da academia, numa dobra: em cima a próxima ação (a noite de luta, a próxima luta ou a
 ## decisão mais urgente), depois o que espera decisão em cartões com os botões (resolver sem sair
 ## daqui), três números da casa e a entrada do Mundo (temporada, agenda, Combate, notícias e o
@@ -44,6 +45,7 @@ func refresh() -> void:
 		c.add_child(guide)
 	var busy := pending.size() + hero + (1 if guide != null else 0)
 	c.add_child(InboxKit.decide_block(w, refresh, 1 if busy >= 1 else 2, ["noite"] if not pending.is_empty() else []))
+	c.add_child(Secretary.make(w))
 	var best := DashKit.best_rank(w, mine)
 	c.add_child(DashKit.numbers(w, [
 		[Fmt.money(t.balance), "Caixa", UIColors.RED if t.balance < 0.0 else Color(0, 0, 0, 0)],

@@ -14,6 +14,8 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	if world() != null:
+		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor de carreira"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
 	c.add_child(UIKit.section_header("Idioma"))
 	var langs := GridContainer.new()
 	langs.columns = 2

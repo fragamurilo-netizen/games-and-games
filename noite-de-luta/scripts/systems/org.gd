@@ -462,28 +462,40 @@ static func lock_sales(w: GameWorld, ev: FightEvent) -> void:
 	ev.report["sales"] = projection(w, ev)
 
 
+## As vendas nas propostas de TV e no fechamento usam a mesma curva.
+static func purchases(w: GameWorld, appeal: float, rep: float) -> int:
+	return int((10000.0 + 300000.0 * pow(appeal / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w))
+
+
+const PPV_NET := 64.99 * 0.5
+
+
 ## Projeção das contas da noite (usada antes, na tela do card, e no fechamento). A procura vem
 ## do hype, da sede e do preço do ingresso (Venue); a TV paga o que está no contrato (TVDeal).
-static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
+static func projection(w: GameWorld, ev: FightEvent, appeal_delta: float = 0.0) -> Dictionary:
 	if ev.report.has("sales"):
 		return ev.report.sales.duplicate()
 	var t := w.user_team()
 	var rep := t.reputation if t != null else 50.0
-	var dr := draw(w, ev)
+	var dr := clampf(draw(w, ev) + appeal_delta, 0.0, 100.0)
+	var deal := TVDeal.deal_at(w, ev.week)
+	var partner := TVDeal.partner(String(deal.get("partner", "cabo")))
+	if not w.tv.is_empty() and deal.get("partner") != w.tv.get("partner"):
+		dr = clampf(dr + float(partner.hype) - float(TVDeal.partner_of(w).hype), 0.0, 100.0)
 	var cap := Venue.capacity(ev)
 	var wanted := Venue.demand(w, ev, dr)
 	var crowd := int(minf(float(cap), wanted))
 	var ticket := Venue.price(ev, dr)
 	var gate := crowd * ticket
 	var ppv_buys := 0
-	var ppv_k := TVDeal.ppv_k(w)
+	var ppv_k := float(partner.ppv_k)
 	if ev.ppv and ppv_k > 0.0:
 		# A liga rival, com estrelas, come parte das compras e do patrocínio (Rival.market_k).
-		ppv_buys = int((10000.0 + 300000.0 * pow(dr / 100.0, 3.0) * (0.5 + rep / 100.0 * 0.7)) * Rival.market_k(w))
-	var ppv := ppv_buys * 64.99 * 0.5 * ppv_k
-	var tvf := TVDeal.night_fee(w, ev, dr)
+		ppv_buys = purchases(w, dr, rep)
+	var ppv := ppv_buys * PPV_NET * ppv_k
+	var tvf := TVDeal.night_terms(deal, ev.ppv, dr)
 	var tv := float(tvf["fee"]) + float(tvf["bonus"])
-	var sponsors := 400000.0 * (0.5 + rep / 100.0) * TVDeal.sponsor_k(w) * Rival.market_k(w)
+	var sponsors := 400000.0 * (0.5 + rep / 100.0) * float(partner.sponsor_k) * Rival.market_k(w)
 	var purses := 0.0
 	for b: Bout in event_bouts(w, ev):
 		for p: Dictionary in [b.purse_a, b.purse_b]:
@@ -492,10 +504,15 @@ static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
 			purses += float(p["win"]) * 0.5
 	var host_fee := Venue.site_fee(w, ev, crowd, dr)
 	var production := Venue.cost(ev)
-	return {"draw": dr, "crowd": crowd, "capacity": cap, "demand": int(wanted), "ticket": ticket, "gate": gate, "ppv_buys": ppv_buys, "ppv": ppv,
-		"tv": tv, "tv_bonus": float(tvf["bonus"]), "viewers": TVDeal.viewers(w, dr), "sponsors": sponsors, "purses": purses,
+	var pr := {"draw": dr, "crowd": crowd, "capacity": cap, "demand": int(wanted), "ticket": ticket, "gate": gate, "ppv_buys": ppv_buys, "ppv": ppv,
+		"tv": tv, "tv_bonus": float(tvf["bonus"]), "viewers": TVDeal.projected_viewers(partner, dr), "sponsors": sponsors, "purses": purses,
 		"production": production, "bonuses": BONUS * 4.0, "venue": ev.venue, "price_level": ev.ticket, "ppv_in_deal": ev.ppv and ppv_k <= 0.0,
 		"host_fee":host_fee, "profit": gate + ppv + tv + sponsors + host_fee - purses - production - BONUS * 4.0}
+	if ev.report.has("retail"):
+		var store := Venue.retail_result(ev.report.retail, crowd, dr)
+		pr["retail"] = store
+		pr.profit += float(store.net)
+	return pr
 
 
 ## Sugestão de bônus: a luta mais movimentada que foi para a decisão (ou a mais disputada) e as
@@ -571,13 +588,19 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 	if event_bouts(w, ev).filter(func(b: Bout) -> bool: return b.status == "feita").is_empty():
 		# Noite cancelada: só o prejuízo da produção montada e o prestígio que vai embora.
 		var loss := float(pr["production"]) * 0.3
+		var cancelled := Venue.retail_result(ev.report.get("retail", {}), 0, 0.0, true)
+		var wasted := float(cancelled.get("cost", 0.0))
 		if t != null:
 			t.add_money(w.week, "%s cancelada" % ev.name, -loss)
+			if wasted > 0.0:
+				t.add_money(w.week, "%s · lote e montagem da loja" % ev.name, -wasted)
 			t.reputation = maxf(1.0, rep - 3.0)
 		ev.closed = true
 		var keep0 := ev.report
 		ev.report = {"crowd": 0, "capacity": pr["capacity"], "gate": 0.0, "ppv_buys": 0, "ppv": 0.0, "tv": 0.0, "sponsors": 0.0,
-			"purses": 0.0, "production": loss, "bonus": 0.0, "profit": -loss, "draw": 0.0, "finishes": 0, "fotn": -1, "potn": []}
+			"purses": 0.0, "production": loss, "bonus": 0.0, "profit": -loss - wasted, "draw": 0.0, "finishes": 0, "fotn": -1, "potn": []}
+		if not cancelled.is_empty():
+			ev.report["retail"] = cancelled
 		_keep_week_notes(ev, keep0)
 		w.add_news("organizacao", "%s cancelada: sem lutas no card. A organização perde dinheiro e prestígio." % ev.name, [], true)
 		Season.on_night(w, ev, true)
@@ -585,6 +608,9 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 	var host_fee := float(pr.get("host_fee", 0.0))
 	var income: float = host_fee + float(pr["gate"]) + float(pr["ppv"]) + float(pr["tv"]) + float(pr["sponsors"])
 	var cost: float = purses + float(pr["production"]) + paid_bonus
+	var store: Dictionary = pr.get("retail", {})
+	income += float(store.get("gross", 0.0))
+	cost += float(store.get("cost", 0.0))
 	if t != null:
 		t.add_money(w.week, "%s: bilheteria (%s pessoas)" % [ev.name, Fmt.thousands(int(pr["crowd"]))], float(pr["gate"]))
 		if ev.ppv and float(pr["ppv"]) > 0.0:
@@ -593,6 +619,12 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		t.add_money(w.week, "%s: patrocínio" % ev.name, float(pr["sponsors"]))
 		if host_fee > 0.0:
 			t.add_money(w.week, "%s: acordo de sede em %s" % [ev.name, ev.city], host_fee)
+		if not store.is_empty():
+			if store.mode == "own":
+				t.add_money(w.week, "%s · vendas da loja" % ev.name, store.gross)
+				t.add_money(w.week, "%s · lote, equipe e taxa da arena" % ev.name, -float(store.cost))
+			else:
+				t.add_money(w.week, "%s · licença da loja" % ev.name, store.gross)
 		t.add_money(w.week, "%s: bolsas" % ev.name, -purses)
 		t.add_money(w.week, "%s: produção e arena" % ev.name, -float(pr["production"]))
 		if paid_bonus > 0.0:
@@ -609,6 +641,8 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		"profit": income - cost, "draw": pr["draw"], "finishes": finishes, "fotn": fotn, "potn": potn,
 		"ticket": pr["ticket"], "viewers": pr["viewers"], "tv_bonus": pr["tv_bonus"], "venue": ev.venue, "price_level": ev.ticket,
 		"ppv_in_deal": pr["ppv_in_deal"], "partner": String(w.tv.get("partner", ""))}
+	if not store.is_empty():
+		ev.report["retail"] = store
 	_keep_week_notes(ev, keep)
 	var txt := "%s em %s: %s pessoas" % [ev.name, ev.city, Fmt.thousands(int(pr["crowd"]))]
 	if ev.ppv:
@@ -657,7 +691,11 @@ static func overhead(w: GameWorld) -> float:
 	var full := budget(w)
 	if t == null:
 		return full
-	var shortfall := clampf(1.0 - t.balance / (RESERVE_WEEKS * full), 0.0, 1.0)
+	return overhead_for(full, t.balance)
+
+
+static func overhead_for(full: float, cash: float) -> float:
+	var shortfall := clampf(1.0 - cash / (RESERVE_WEEKS * full), 0.0, 1.0)
 	var saving := snappedf((full - OVERHEAD) * FLEX_SHARE * shortfall, 10000.0)
 	return full - saving
 

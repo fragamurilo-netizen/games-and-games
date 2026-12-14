@@ -208,7 +208,14 @@ func _initialize() -> void:
 	stage._act["p"] = contact - 0.01
 	stage._impact()
 	check(victim.cut == 0 and stage._fx.is_empty(), "preparação do golpe")
-	stage._act["p"] = contact
+	# O motor posiciona a luva antes de calcular o impacto. Uma guarda
+	# imóvel pode estar fora do alcance e não pode originar partículas.
+	for frame in 14:
+		stage._act.p = contact * float(frame + 1) / 14.0
+		stage._animate(1.0 / 60.0)
+	var actual := stage._strike_tip(0, "direto")
+	var target: Vector2 = victim.joints(0.0, 0.0, 1.0).head
+	check(actual.is_finite() and actual.distance_to(target) < 0.93, "direto chegou à cabeça")
 	stage._impact()
 	check(is_equal_approx(victim.cut, 0.55) and is_equal_approx(victim.bleed, 0.72), "corte no contato")
 	check(victim.bruise > 0 and attacker.glove_blood > 0 and stage.stains.is_empty(), "luva e lona no contato")

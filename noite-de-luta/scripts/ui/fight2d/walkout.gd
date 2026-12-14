@@ -30,6 +30,12 @@ const QUAD_IDX := [0, 1, 2, 0, 2, 3]
 ## Jeito de andar de cada entrada: passos por segundo, abertura da passada e do braço, cotovelo,
 ## inclinação do tronco e da cabeça (positivo = olhando para baixo).
 const STYLES := {
+	"escuta": {"f": 1.58, "amp": 18.0, "arm": 14.0, "elbow": 34.0, "torso": 2.0, "head": -5.0},
+	"saudacao": {"f": 1.53, "amp": 17.0, "arm": 11.0, "elbow": 28.0, "torso": 5.0, "head": 0.0},
+	"ombros": {"f": 1.66, "amp": 17.0, "arm": 10.0, "elbow": 21.0, "torso": 6.0, "head": 4.0},
+	"esquiva": {"f": 1.8, "amp": 16.0, "arm": 6.0, "elbow": 77.0, "torso": 10.0, "head": 1.0},
+	"respira": {"f": 1.39, "amp": 17.5, "arm": 8.0, "elbow": 22.0, "torso": 3.0, "head": 8.0},
+	"punhos": {"f": 1.67, "amp": 18.0, "arm": 12.0, "elbow": 44.0, "torso": 5.0, "head": 3.0},
 	"concentrado": {"f": 1.5, "amp": 18.0, "arm": 9.0, "elbow": 26.0, "torso": 8.0, "head": 13.0},
 	"intimidador": {"f": 1.36, "amp": 17.0, "arm": 17.0, "elbow": 32.0, "torso": 1.0, "head": -9.0},
 	"festa": {"f": 1.78, "amp": 19.0, "arm": 20.0, "elbow": 30.0, "torso": 4.0, "head": -5.0},
@@ -208,7 +214,7 @@ func _cast_of(i: int) -> Dictionary:
 	sty["ritual"] = String(night["ritual"])
 	sty["lead"] = rig.lead()
 	c["champ"] = rig.kit_title or bool(info.get("champ", false))
-	var sync := 0.69 if ent in ["agitado", "festa"] else 0.25
+	var sync := 0.69 if ent in ["agitado", "festa", "punhos", "esquiva"] else 0.25
 	var walker := _gait(rig, sty, lerpf(pace, rhythm, sync), r.randf() * TAU, 1.0, 0.0, 0.0)
 	var v := float(walker["v"])
 	c["walker"] = walker
@@ -353,7 +359,7 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		return p
 	# Reconhece a arquibancada, depois firma o olhar na escada e faz o ritual do canto.
 	var salute := _gesture(lt, 1.05, 1.62, 2.06, 2.69)
-	if ent in ["intimidador", "concentrado", "capuz"]:
+	if ent in ["intimidador", "concentrado", "capuz", "respira", "esquiva", "punhos", "escuta", "saudacao", "ombros"]:
 		salute = 0.0
 	var ready := smoothstep(SLOW_AT, STOP_AT, lt)
 	var nod := sin(PI * smoothstep(STOP_AT - 0.2, WALK_S - 0.12, lt))
@@ -392,6 +398,68 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		"concentrado":
 			p["head"] = float(p["head"]) - 13.0 * focus
 			p["rib"] = float(p["rib"]) + 1.4 * focus
+	# Gestos sobrepostos ao passo. Não mudam o comprimento da perna nem
+	# deslocam os pés. Cada um termina antes da transição para a escada.
+	var phase := lt / beat
+	var active := _gesture(lt, 0.42, 1.07, 4.09, SLOW_AT)
+	match ent:
+		"escuta":
+			var ear := _gesture(lt, 0.62, 1.27, 2.78, 3.14)
+			var call := _gesture(lt, 2.64, 3.19, 3.91, 4.64)
+			p.na_s = lerpf(p.na_s, 60.0 + 12.0 * s, ear)
+			p.na_e = lerpf(p.na_e, 143.0, ear)
+			p.head += 12.0 * ear - 10.0 * call
+			p.tw -= 27.0 * ear
+			p.fa_s = lerpf(p.fa_s, 135.0 + 16.0 * sin(phase * PI), call)
+			p.fa_e = lerpf(p.fa_e, 25.0, call)
+		"saudacao":
+			var wave := _gesture(lt, 0.76, 1.44, 2.4, 3.04)
+			var chest := _gesture(lt, 2.63, 3.11, 3.82, 4.34)
+			p.na_s = lerpf(p.na_s, 141.0 + 5.0 * s, wave)
+			p.na_e = lerpf(p.na_e, 15.0 + 11.0 * s, wave)
+			p.fa_s = lerpf(p.fa_s, 39.0, chest)
+			p.fa_e = lerpf(p.fa_e, 129.0, chest)
+			p.tw -= 13.0 * chest
+			p.torso += 13.0 * chest
+			p.head += 8.0 * chest - 7.0 * wave
+		"ombros":
+			var roll := sin(phase * PI) * active
+			p.na_s += 20.0 * roll
+			p.fa_s -= 17.0 * roll
+			p.na_e += active * (27.0 + 19.0 * cos(phase * PI))
+			p.fa_e += active * (27.0 - 19.0 * cos(phase * PI))
+			p.tw -= 21.0 * roll
+			p.spine += 4.0 * roll
+			p.head -= 5.5 * roll
+		"esquiva":
+			var weave := sin(phase * PI) * active
+			var dip := weave * weave
+			p.torso += 11.0 * dip
+			p.spine += 7.0 * weave
+			p.head -= 12.0 * dip
+			p.tw += 24.0 * weave
+			p.na_s = lerpf(p.na_s, 41.0 + 11.0 * weave, active)
+			p.na_e = lerpf(p.na_e, 114.0 + 6.0 * weave, active)
+			p.fa_s = lerpf(p.fa_s, 42.0 - 12.0 * weave, active)
+			p.fa_e = lerpf(p.fa_e, 115.0 - 7.0 * weave, active)
+		"respira":
+			var inhale := _gesture(lt, 0.72, 2.23, 2.63, 4.61)
+			p.rib += 2.8 * inhale
+			p.torso -= 6.0 * inhale
+			p.head -= 20.0 * inhale
+			p.na_s = lerpf(p.na_s, -37.0, inhale)
+			p.fa_s = lerpf(p.fa_s, 41.0, inhale)
+			p.na_e = lerpf(p.na_e, 12.0, inhale)
+			p.fa_e = lerpf(p.fa_e, 13.0, inhale)
+			p.tw -= 21.0 * inhale
+		"punhos":
+			var tap := _gesture(fposmod(phase, 2.0), 0.42, 0.95, 1.02, 1.49) * active
+			p.na_s = lerpf(p.na_s, 22.0 + 32.0 * tap, active)
+			p.fa_s = lerpf(p.fa_s, 71.0 - 17.0 * tap, active)
+			p.na_e = lerpf(p.na_e, 124.0 - 20.0 * tap, active)
+			p.fa_e = lerpf(p.fa_e, 88.0 + 16.0 * tap, active)
+			p.tw = lerpf(p.tw, 32.0, tap)
+			p.head += 8.0 * tap
 	if ent != "bandeira":
 		match String(sty.get("ritual", "")):
 			"wai_kru", "reverencia":
@@ -452,6 +520,12 @@ static func _line(f: Fighter, night: Dictionary, r: RandomNumberGenerator) -> St
 	if Persona.has(f, "falastrao") or Persona.has(f, "encrenqueiro"):
 		opts.append("“Falou a semana inteira... agora é com %s.”" % ele)
 	match String(night["entrance"]):
+		"escuta": opts.append("“Quer ouvir a arena!”")
+		"saudacao": opts.append("“Uma saudação ao público.”")
+		"respira": opts.append("“Respira fundo. É a hora.”")
+		"esquiva": opts.append("“Cabeça em movimento desde o túnel.”")
+		"ombros": opts.append("“Soltando os ombros a caminho da grade.”")
+		"punhos": opts.append("“Olha o ritmo das luvas!”")
 		"concentrado":
 			opts.append("“Concentrad%s, nem olha para a torcida.”" % ("a" if f.is_female() else "o"))
 		"festa":
@@ -493,7 +567,7 @@ func _frame(w: float, h: float) -> void:
 	# chegada. A aproximação preserva o espaço da bandeira e o letreiro do canto.
 	var track := _gesture(lt, 0.35, 2.25, 4.12, 5.54)
 	_close = _gesture(lt, 2.27, 3.24, 4.17, 5.16) if not AppSettings.reduce_motion else 0.0
-	if c["ent"] in ["bandeira", "festa"]:
+	if c["ent"] in ["bandeira", "festa", "escuta", "saudacao"]:
 		_close *= 0.29 if c["ent"] == "bandeira" else 0.43
 		track *= 0.46
 	if st.production < 2:

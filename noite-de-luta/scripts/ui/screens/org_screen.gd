@@ -3,9 +3,20 @@ extends BaseScreen
 ## as últimas noites e os lançamentos.
 
 
+const CashBoard := preload("res://scripts/ui/cash_board.gd")
+var _tab := "geral"
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organização"
+	_tab = String(p.get("tab", "geral"))
+
+
+func _select(key: String) -> void:
+	_tab = key
+	refresh()
+	scroll_to_top()
 
 
 func refresh() -> void:
@@ -16,6 +27,28 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_child(UIKit.tabs([["geral", "Panorama"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	if _tab == "extrato":
+		c.add_child(UIKit.kv("Saldo em caixa", Fmt.money(t.balance)))
+		c.add_child(CashBoard.ledger(t))
+		return
+	if _tab == "caixa":
+		var board := CashBoard.new()
+		board.setup(w)
+		c.add_child(board)
+		var budget := UIKit.card("Card", 6)
+		budget.add_child(UIKit.label("Reserva operacional", "Section"))
+		budget.add_child(UIKit.kv("Em caixa", Fmt.money(t.balance)))
+		budget.add_child(UIKit.kv("Meta de 8 semanas", Fmt.money(Org.budget(w) * Org.RESERVE_WEEKS)))
+		budget.add_child(UIKit.bar(t.balance, Org.budget(w) * Org.RESERVE_WEEKS, UIColors.GREEN))
+		budget.add_child(UIKit.kv("Custo desta semana", Fmt.money(Org.overhead(w))))
+		budget.add_child(UIKit.label("Os dividendos preservam seis semanas de orçamento. Os cenários mantêm o prestígio atual e não antecipam distribuição de lucros.", "Small", true))
+		for ev: FightEvent in Org.upcoming_events(w).slice(0, 2):
+			var id := ev.id
+			budget.add_child(UIKit.menu_row("money", ev.name, "Sede, ingressos e loja", func(): UIManager.push("venue", {"id": id})))
+		c.add_child(UIKit.card_panel(budget))
+		columnize(c, 1, 2)
+		return
 	var card := UIKit.card("CardHighlight", UITokens.S2)
 	var h := UIKit.hbox(UITokens.S3)
 	var badge := TeamBadge.new()
@@ -59,16 +92,8 @@ func refresh() -> void:
 		for ev: FightEvent in past.slice(0, 3):
 			var id := ev.id
 			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
-	c.add_child(UIKit.section_header("Lançamentos"))
-	var shown := 0
-	for i in range(t.ledger.size() - 1, -1, -1):
-		var l: Dictionary = t.ledger[i]
-		var val := float(l["value"])
-		c.add_child(UIKit.kv(String(l["label"]), Fmt.money(val), UIColors.GREEN if val >= 0.0 else UIColors.RED))
-		shown += 1
-		if shown >= 30:
-			break
-	columnize(c, 0, 2, 1)
+	c.add_child(UIKit.button("Abrir extrato", "GhostButton", func(): _select("extrato")))
+	columnize(c, 1, 2, 1)
 	TutorialKit.tip(self, "org")
 
 

@@ -602,8 +602,36 @@ static func mark_svg(letters: String, frame: String, c1: Color, c2: Color, accen
 	var t := letters.to_upper().substr(0, 4)
 	var s := _open()
 	var box := Rect2(58, 70, 124, 56)
-	var cc := Vector2(120, 100)
+	var cc := Vector2(120, 140)
+	var decoration := "estrela"
 	match frame:
+		"sprint":
+			s += _keyed("M5 39H237L198 161H1L22 119H9L31 76H18L42 53Z", "M40 46H226L192 154H20L39 111H26L49 69H34L58 46Z", key, field)
+			s += '<path d="M200 158L228 84L216 158ZM221 158L235 110V158Z" fill="%s"/>' % key
+			box = Rect2(62, 63, 125, 57)
+			cc = Vector2(114, 135)
+			decoration = "riscos"
+		"podio":
+			s += _keyed("M8 50H45V30H84V10H156V30H195V50H232V143L120 187L8 143Z", "M16 58H53V38H92V18H148V38H187V58H224V137L120 178L16 137Z", key, field)
+			s += '<path d="M36 135L120 152L204 135L120 167Z" fill="%s"/>' % key
+			box = Rect2(43, 70, 154, 58)
+		"ponte":
+			s += _keyed("M9 175V65L120 10L231 65V175H187C183 119 57 119 53 175Z", "M16 168V69L120 18L224 69V168H193C178 112 62 112 47 168Z", key, field)
+			box = Rect2(43, 69, 154, 49)
+			decoration = "arco"
+		"falco":
+			s += _keyed("M4 20L120 48L236 20L214 53H233L214 79H227L199 129L120 187L41 129L13 79H26L7 53H26Z", "M21 32L120 56L219 32L199 60H218L199 86H214L193 124L120 178L47 124L26 86H41L22 60H41Z", key, field)
+			box = Rect2(53, 72, 134, 47)
+			decoration = "grade"
+		"sol":
+			s += _keyed("M13 134A107 107 0 0 1 227 134ZM24 143H216L201 159H39ZM54 168H186L161 183H79Z", "M22 126A98 98 0 0 1 218 126Z", key, field)
+			box = Rect2(52, 74, 136, 43)
+			decoration = "sol"
+		"anel":
+			s += _keyed("M8 100A112 78 0 1 1 232 100A112 78 0 1 1 8 100Z", "M15 100A105 71 0 1 1 225 100A105 71 0 1 1 15 100Z", key, field)
+			s += '<path d="M1 142Q57 185 237 99Q73 198 1 142Z" fill="%s"/>' % key
+			box = Rect2(44, 67, 152, 54)
+			decoration = "lua"
 		"escudo":
 			s += _keyed(_shield(46, 8, 194, 194), _shield(54, 15, 186, 184), key, field)
 			box = Rect2(66, 56, 108, 54)
@@ -633,7 +661,7 @@ static func mark_svg(letters: String, frame: String, c1: Color, c2: Color, accen
 			cc = Vector2(120, 148)
 	if t.length() >= 4:
 		box = box.grow_individual(8, 2, 8, 2)
-	var acc := accent if accent != "" else "estrela"
+	var acc := accent if accent != "" else decoration
 	# Na faixa não cabe nada em cima das letras: o detalhe vai embaixo.
 	if frame == "faixa" and not acc in ["riscos", "grade"]:
 		acc = "riscos"

@@ -1,6 +1,7 @@
 extends VBoxContainer
 ## As ações ficam sob a sala para que o celular preserve a vista dos atletas.
 const FloorView := preload("res://scripts/ui/components/gym_floor.gd")
+const Classes := preload("res://scripts/systems/gym_classes.gd")
 const Session := preload("res://scripts/systems/gym_session.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
 const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
@@ -92,6 +93,10 @@ func _home() -> void:
 	_routes = UIKit.tabs(locations, str(room.area), _walk)
 	panel.add_child(_routes)
 	var card := UIKit.card("Card", 11)
+	if room.area == FloorView.CLASSROOM:
+		_classroom(card)
+		panel.add_child(UIKit.card_panel(card))
+		return
 	var mine := w.is_user_fighter(a)
 	card.add_child(_athlete(a, _condition(a) if mine else I18n.t("Turma local · demonstração"),
 		_picker if mine and people.size() > 1 else Callable()))
@@ -165,6 +170,9 @@ func _voice() -> String:
 func _speak() -> void:
 	if room.walking:
 		return
+	if room.area == FloorView.CLASSROOM:
+		_pick_teacher()
+		return
 	if not w.is_user_fighter(a):
 		if not people.is_empty():
 			_picker()
@@ -207,7 +215,7 @@ func _profile() -> void:
 
 func _train() -> void:
 	UIManager.close_modal()
-	var available := w.user_team().staff.filter(func(s: Dictionary): return Coach.available(s) and Coach.SKILLS.has(s.role))
+	var available := w.user_team().staff.filter(func(s: Dictionary): return Coach.available(s, w.week) and Coach.SKILLS.has(s.role))
 	if available.is_empty() or not Coach.mentor(w.user_team(), a.id).is_empty() or Coach.active(w.user_team()) >= Facilities.lesson_slots(w.user_team()):
 		choose_tab.call("treino")
 		return
@@ -345,3 +353,69 @@ func _review() -> void:
 	else:
 		v.add_child(back)
 	panel.add_child(UIKit.card_panel(v))
+
+
+func visit(key: String, fid: int) -> void:
+	var f := w.fighter(fid)
+	if f == null or not people.has(f) or not is_inside_tree():
+		return
+	room.seat(f)
+	a = f
+	_home()
+	if key == "talk":
+		_speak()
+	elif key == "spar":
+		_setup_session()
+
+
+func _classroom(card: VBoxContainer) -> void:
+	var s := room.instructor
+	if s.is_empty():
+		card.add_child(UIKit.label(I18n.t("Sala de aula"), "Section"))
+		card.add_child(UIKit.label(I18n.t("Contrate um profissional para conduzir a primeira turma."), "Small", true))
+		card.add_child(_button(I18n.t("Ver comissão"), choose_tab.bind("staff"), true))
+		return
+	var h := UIKit.hbox(10)
+	h.add_child(FightKit.staff_portrait(s, 78, w.user_team().color1))
+	h.add_child(_name(s.name, I18n.t(StaffMarket.role_name(s.role))))
+	var btn := _button(I18n.t("Trocar"), _pick_teacher)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	btn.custom_minimum_size.x = 110.0
+	h.add_child(btn)
+	card.add_child(h)
+	var block := Classes.lead_block(w, s)
+	var subtitle := I18n.t("%s · até %d atletas") % [I18n.t(Classes.TITLES[s.role]), Classes.capacity(w.user_team(), s)]
+	card.add_child(UIKit.label(block if block != "" else subtitle, "Small", true))
+	var staff := _button(I18n.t("Comissão"), choose_tab.bind("staff"))
+	if int(s.get("group", {}).get("week", -1)) == w.week:
+		_pair(card, staff, _button(I18n.t("Ver resumo"), CoachUI.group_report.bind(w, s), true))
+	elif people.is_empty():
+		_pair(card, staff, _button(I18n.t("Ir ao Mercado"), func(): UIManager.switch_area("market"), true))
+	elif block != "":
+		_pair(card, staff, _button(I18n.t("Ver treinos"), choose_tab.bind("treino"), true))
+	else:
+		_pair(card, staff, _button(I18n.t("Montar turma"), CoachUI.group_plan.bind(w, s, _home), true))
+
+
+func _pick_teacher() -> void:
+	if room.walking:
+		return
+	var v := _sheet(I18n.t("Comissão técnica"))
+	var rows := []
+	for s: Dictionary in w.user_team().staff:
+		if Classes.keys(s).is_empty():
+			continue
+		var detail := Classes.lead_block(w, s)
+		if detail == "":
+			detail = I18n.t(Classes.TITLES[s.role])
+		rows.append(CoachUI._person(FightKit.staff_portrait(s, 76, w.user_team().color1),
+			s.name, detail, I18n.t("Nível %d") % Coach.rating(s), func():
+				UIManager.close_modal()
+				room.change_instructor(s)
+				_home()))
+	if not rows.is_empty():
+		v.add_child(UIKit.menu_group(rows))
+	v.add_child(_button(I18n.t("Ver comissão"), func():
+		UIManager.close_modal()
+		choose_tab.call("staff")))
+	UIManager.show_modal(v, true)

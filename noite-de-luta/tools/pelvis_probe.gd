@@ -24,6 +24,11 @@ func _foot(r: Rig2D, side: String, floor_y: float, unit: float) -> void:
 		_check(sole.is_finite() and top.is_finite(), "Coordenada inválida no pé")
 		_check(maxf(sole.y, top.y) <= floor_y + 0.0001 * unit, "A sola atravessou a lona")
 		_check(top.distance_to(sole) > 0.001 * unit, "Pé colapsou")
+	# O calcâneo deve manter o tamanho, mesmo ao dobrar o antepé.
+	var length := unit * r.foot_size * (0.95 + 0.1 * r.leg_k)
+	var heel := Rig2D._foot_surface(data, -0.19, 0.5)
+	var joint := Rig2D._foot_surface(data, 0.0, 0.5)
+	_check(heel.distance_to(joint) < 0.282 * length, "Calcâneo alongado na projeção")
 	feet += 1
 
 
@@ -64,6 +69,16 @@ func _case(r: Rig2D, pose: Dictionary) -> void:
 	r._leg(j, "fl", -offset, r.skin, Rig2D.FAR, unit)
 	_foot(r, "nl", j.gy, unit)
 	_foot(r, "fl", j.gy, unit)
+	if pose.get("kneeling", false):
+		var shin: Vector2 = j.nl_an - j.nl_kn
+		var toes: Vector2 = j.nl_toe - j.nl_an
+		_check(shin.dot(toes) > 0.0 and toes.x * r.dir < 0.0, "Pé virado contra o joelho")
+		var data: Array = r._parts["nlp"]
+		var heel := Rig2D._foot_surface(data, 0.0, 0.5)
+		var tip := Rig2D._foot_surface(data, 0.75, 0.5)
+		_check((tip - heel).x * r.dir < -0.32 * unit, "Dorso encurtado ao ajoelhar")
+		var nail := Rig2D._foot_surface(data, 0.71, 1.0)
+		_check(absf(nail.y-j.gy) < 0.037 * unit, "Dorso do pé flutuando sobre a lona")
 	poses += 1
 
 
@@ -80,6 +95,8 @@ func _initialize() -> void:
 			for facing: float in [-1.0, 1.0]:
 				var r := Rig2D.from_fighter(world, f, facing)
 				r._prep()
+				_case(r, {"tw": -7.0, "torso": 15.0, "nl_h": 29.0, "nl_k": 119.0,
+					"fl_h": 35.0, "fl_k": 143.0, "kneeling": true})
 				for turn: float in [-58.0, 21.0, 87.0]:
 					for t in 7:
 						_case(r, {"tw": turn, "torso": [3, 9, -27, 31, 17, -4, 0][t],

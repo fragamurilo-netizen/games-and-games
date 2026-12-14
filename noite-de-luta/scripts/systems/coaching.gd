@@ -32,8 +32,8 @@ static func active(t: Team) -> int:
 	return n
 
 
-static func available(s: Dictionary) -> bool:
-	return not s.has("course") and not s.has("lesson")
+static func available(s: Dictionary, week: int = -1) -> bool:
+	return not s.has("course") and not s.has("lesson") and (week < 0 or int(s.get("group", {}).get("week", -1)) != week)
 
 
 static func room(s: Dictionary) -> String:
@@ -86,7 +86,7 @@ static func can_gain(f: Fighter, skill: String) -> bool:
 
 static func start(w: GameWorld, s: Dictionary, f: Fighter, skill: String, hard: bool) -> String:
 	var t := w.user_team()
-	if t == null or w.is_president() or not t.staff.has(s) or not available(s) or not w.is_user_fighter(f) or f.retired:
+	if t == null or w.is_president() or not t.staff.has(s) or not available(s, w.week) or not w.is_user_fighter(f) or f.retired:
 		return I18n.t("Atleta ou profissional indisponível.")
 	if not mentor(t, f.id).is_empty() or active(t) >= Facilities.lesson_slots(t):
 		return I18n.t("Sem horário livre para esse treino.")
@@ -179,7 +179,7 @@ static func course(s: Dictionary, key: String) -> Dictionary:
 
 static func enroll(w: GameWorld, s: Dictionary, key: String) -> String:
 	var t := w.user_team()
-	if t == null or w.is_president() or not t.staff.has(s) or not available(s):
+	if t == null or w.is_president() or not t.staff.has(s) or not available(s, w.week):
 		return I18n.t("Profissional indisponível.")
 	var plan := course(s, key)
 	if plan.is_empty():

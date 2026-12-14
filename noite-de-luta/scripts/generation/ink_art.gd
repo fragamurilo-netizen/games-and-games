@@ -127,6 +127,30 @@ static func motif(piece: Dictionary) -> Array:
 	var colored: bool = bool(piece.get("col", false))
 	var o: Array = []
 	match String(piece.get("m", "rose")):
+		"fox":
+			_flash_fox(o)
+		"scarab":
+			_flash_scarab(o)
+		"sunflower":
+			_flash_sunflower(o)
+		"orca":
+			_flash_orca(o)
+		"hourglass":
+			_flash_hourglass(o)
+		"ginkgo":
+			_flash_ginkgo(o)
+		"lighthouse":
+			_flash_lighthouse(o)
+		"balloon":
+			_flash_balloon(o)
+		"cards":
+			_flash_cards(o)
+		"crescent":
+			_flash_crescent(o)
+		"pulse":
+			_flash_pulse(o, asp)
+		"orbit":
+			_flash_orbit(o, asp)
 		"iris":
 			_flash_eye(o, r, colored)
 		"botan":
@@ -230,6 +254,12 @@ static func motif(piece: Dictionary) -> Array:
 		_finish(o, finish)
 	# A projeção no braço vem depois do giro. Ajustar o raio à caixa
 	# original deixa a tinta da clavícula e do pescoço dentro da pele.
+	if piece.get("flip", false):
+		for item: Dictionary in o:
+			if item.k == BLOB:
+				item.o.x = -item.o.x
+			else:
+				item.p = _mirror_x(item.p)
 	var angle := float(piece.get("angle", 0.0))
 	if absf(angle) > 0.001:
 		var scale_k := 1.0 / (cos(angle) + absf(sin(angle)) * maxf(1.0, asp * 0.61))
@@ -1797,3 +1827,165 @@ static func _kraken(o: Array, colored: bool) -> void:
 			_st(o,belly,0.022)
 			belly.reverse()
 			_fl(o,edge+belly,0.65,ink)
+
+
+# Flash do estúdio. Áreas de respiro entre os blocos de tinta preservam
+# detalhes quando a arte é assada para a tela de luta.
+static func _flash_fox(o: Array) -> void:
+	for s: float in [-1.0, 1.0]:
+		var half := _flash_curve([0,-0.4, 0.32,-0.33, 0.78,-0.88, 0.78,-0.19, 0.69,0.02, 0.89,0.29, 0.5,0.3, 0.12,0.68, 0,0.72], s)
+		_fl(o, half, 0.84, 1)
+		_st(o, half, 0.069)
+		_fl(o, _flash_curve([0.42,-0.25, 0.72,-0.72, 0.7,-0.26, 0.58,-0.09], s, true))
+		_fl(o, _flash_curve([0.08,0.48, 0.31,0.1, 0.71,0.15, 0.48,0.32],s,true), 0.7,3)
+		_st(o, _flash_curve([0.12,0.26, 0.26,0.1, 0.53,0, 0.39,0.21, 0.19,0.22],s), 0.065)
+		_flash_pupil(o, Vector2(0.326*s,0.144),0.078)
+		_st(o,_flash_curve([0.84,0.34, 0.64,0.39, 0.68,0.45, 0.43,0.52, 0,0.87], s),0.063)
+		for j in 3:
+			_st(o,[Vector2(0.14*s,0.6+0.058*j), Vector2(0.5*s,0.56+0.1*j)],0.026)
+	_fl(o,_flash_curve([-0.14,0.61,0,0.56,0.14,0.61,0,0.77],1.0,true))
+
+
+static func _flash_scarab(o: Array) -> void:
+	_fl(o, _ellipse(Vector2(0,-0.72), Vector2.ONE*0.195), 1.0, 3)
+	_st(o, _closed(_ellipse(Vector2(0,-0.72), Vector2.ONE*0.21)), 0.046, false)
+	_fl(o, _ellipse(Vector2(0,-0.28), Vector2(0.25,0.18)))
+	for s: float in [-1.0,1.0]:
+		_st(o,_flash_curve([0.15,-0.27,0.32,-0.53,0.23,-0.81],s),0.077)
+		var wing := _flash_curve([0.03,-0.03,0.26,-0.13,0.37,0.12,0.27,0.61,0.05,0.86],s,true)
+		_fl(o,wing,0.91,2)
+		_st(o,_closed(wing),0.049,false)
+		for i in 5:
+			_st(o,_flash_curve([0.28,0.02+i*0.1,0.13,0.23+i*0.1,0.09,0.26+i*0.1],s),0.03)
+		for i in 6:
+			var p := Vector2((0.89-0.041*i)*s,-0.47+i*0.205)
+			var a := Vector2(0.39*s,0.04+i*0.085)
+			var edge := _spline([a,p+Vector2(0.03*s,-0.116),p,a+Vector2(0,0.081)],3,true)
+			_fl(o,edge,0.85,4 if i%2 else 3)
+			_st(o,edge,0.034,false)
+
+
+static func _flash_sunflower(o: Array) -> void:
+	for i in 26:
+		var a := i*TAU/26.0
+		var ray := Vector2.from_angle(a)
+		var t := ray.orthogonal()
+		var length := 0.92 if i%2 else 0.78
+		var leaf := _spline([ray*0.31, ray*0.6+t*0.101, ray*length+t*0.04, ray*0.6-t*0.09], 4,true)
+		_fl(o,leaf,0.71 if i%2 else 0.96,3)
+		_st(o,leaf,0.036,false)
+		_st(o,[ray*0.34, ray*0.72],0.028)
+	_fl(o,_ellipse(Vector2.ZERO,Vector2.ONE*0.358),0.7)
+	_st(o,_closed(_ellipse(Vector2.ZERO,Vector2.ONE*0.35)),0.045,false)
+	for i in 42:
+		var c := Vector2.from_angle(i*2.4)*sqrt(i*0.00225)
+		_fl(o, _ellipse(c,Vector2.ONE*0.031,6))
+
+
+static func _flash_orca(o: Array) -> void:
+	_fl(o,_ellipse(Vector2(0.34,-0.41),Vector2.ONE*0.46),0.72,1)
+	_fl(o,_flash_curve([-0.65,0.45,-0.59,0.06,-0.3,-0.35,-0.32,-0.82,0.06,-0.52,0.51,-0.44,0.89,-0.1,0.51,-0.01,0.12,-0.11,-0.13,-0.02,-0.42,0.23],1.0,true))
+	_st(o,_flash_curve([0.89,-0.08,0.63,0.14,0.17,0.24,-0.13,0.27,-0.62,0.52]),0.061)
+	_fl(o,_flash_curve([-0.05,0.06,0.22,0.17,0.31,0.55,-0.01,0.36],1.0,true))
+	_fl(o,_flash_curve([-0.64,0.43,-0.9,0.43,-0.77,0.66,-0.64,0.68,-0.52,0.88,-0.35,0.71],1.0,true))
+	for j in 3:
+		_st(o,_flash_curve([-0.25,0.63+0.08*j,0.22,0.7+0.08*j,0.67,0.52+0.1*j,0.93,0.61+0.08*j]),0.059,true,false,4)
+
+
+static func _flash_hourglass(o: Array) -> void:
+	for s: float in [-1.0,1.0]:
+		_st(o,_flash_curve([0.48,-0.72,0.41,-0.34,0.06,0,0.41,0.34,0.48,0.72],s),0.057)
+		_st(o,[Vector2(0.61*s,-0.8),Vector2(0.61*s,0.8)],0.082,false)
+		_st(o,[Vector2(-0.71,0.8*s),Vector2(0.71,0.8*s)],0.14,false)
+		_st(o,[Vector2(-0.57,0.91*s),Vector2(0.57,0.91*s)],0.045,false)
+	_fl(o,_flash_curve([-0.35,-0.39,0.33,-0.39,0,-0.04],1.0,true),1.0,3)
+	_fl(o,_flash_curve([-0.39,0.64,0,0.39,0.39,0.64],1.0,true),1.0,3)
+	for i in 5:
+		_fl(o,_ellipse(Vector2(0,0.08*i), Vector2.ONE*0.031,7))
+
+
+static func _flash_ginkgo(o: Array) -> void:
+	var base := Vector2(0,0.38)
+	for s: float in [-1.0,1.0]:
+		var leaf := _flash_curve([0,0.38,0.55,0.14,0.91,-0.19,0.83,-0.53,0.58,-0.51,0.51,-0.77,0.16,-0.84,0,-0.23],s)
+		_fl(o,leaf,0.69,2)
+		_st(o,leaf,0.049)
+		for i in 9:
+			var ray := leaf[5+i*2]
+			_st(o,_spline([base,base.lerp(ray,0.52)+Vector2(s*0.072,-0.045),ray],4),0.025)
+	_st(o,_flash_curve([0,0.13,0,0.46,-0.18,0.87]),0.071)
+
+
+static func _flash_lighthouse(o: Array) -> void:
+	_fl(o,_ellipse(Vector2(0.21,-0.24),Vector2.ONE*0.55),0.54,3)
+	_fl(o,[Vector2(0,-0.94),Vector2(0.35,-0.65),Vector2(-0.35,-0.65)])
+	for s: float in [-1.0,1.0]:
+		_st(o,[Vector2(0.19*s,-0.64),Vector2(0.19*s,-0.37),Vector2(0.35*s,0.64)],0.063,false)
+		_fl(o,[Vector2(0.21*s,-0.51), Vector2(0.94*s,-0.67),Vector2(0.94*s,-0.36)],0.87,3)
+	_st(o,[Vector2(-0.38,-0.37),Vector2(0.38,-0.37)],0.088,false)
+	for i in 3:
+		var y := -0.01+0.32*i
+		var x := 0.24+i*0.05
+		_fl(o,[Vector2(-x,y-0.13),Vector2(x-0.04,y-0.29),Vector2(x,y-0.11),Vector2(-x,y+0.04)],1.0,1)
+	for i in 3:
+		var y := 0.59+0.13*i
+		_st(o,_flash_curve([-0.9,y,-0.52,y-0.08,-0.04,y+0.04,0.46,y-0.04,0.91,y+0.03]),0.082,true,false,4)
+
+
+static func _flash_balloon(o: Array) -> void:
+	var bulb := _flash_curve([0,-0.92,0.52,-0.74,0.71,-0.29,0.57,0.12,0.19,0.51,-0.19,0.51,-0.57,0.12,-0.71,-0.29,-0.52,-0.74],1.0,true)
+	_st(o,_closed(bulb),0.058,false)
+	for s: float in [-1.0,1.0]:
+		var arc := _flash_curve([0,-0.92,0.36,-0.73,0.45,-0.2,0.14,0.51],s)
+		var stripe := arc.duplicate()
+		stripe.append_array(_flash_curve([0.06,0.51,0.15,-0.24,0,-0.92],s))
+		_fl(o,stripe,0.94,1)
+		_st(o,arc,0.044)
+		_st(o,[Vector2(0.2*s,0.49),Vector2(0.12*s,0.79)],0.041,false)
+	_fl(o,[Vector2(-0.18,0.68),Vector2(0.18,0.68),Vector2(0.13,0.91),Vector2(-0.13,0.91)])
+
+
+static func _flash_cards(o: Array) -> void:
+	var origin := Vector2(0,0.74)
+	for i in 2:
+		var angle := -0.39 if i == 0 else 0.35
+		var tr := Transform2D(angle,origin+Vector2(0,-0.76).rotated(angle))
+		var rim := tr * PackedVector2Array([Vector2(-0.44,-0.72),Vector2(0.44,-0.72),Vector2(0.44,0.72),Vector2(-0.44,0.72)])
+		_st(o,_closed(rim),0.065,false)
+		if i:
+			_fl(o,tr*_flash_curve([0,-0.35,0.26,-0.05,0.17,0.16,0.035,0.11,0.14,0.3,-0.14,0.3,-0.035,0.11,-0.17,0.16,-0.26,-0.05],1.0,true))
+		else:
+			_fl(o,tr*_flash_curve([0,-0.19,0.19,-0.31,0.26,-0.04,0,0.22,-0.26,-0.04,-0.19,-0.31],1.0,true),1.0,1)
+		_st(o,tr * PackedVector2Array([Vector2(-0.37,-0.42),Vector2(-0.28,-0.61),Vector2(-0.19,-0.42)]),0.043,false,false,i^1)
+
+
+static func _flash_crescent(o: Array) -> void:
+	_fl(o,_flash_curve([0.38,-0.84,-0.19,-0.89,-0.72,-0.49,-0.72,0.17,-0.29,0.54,0.44,0.49,0.03,0.33,-0.25,-0.09,-0.08,-0.59],1.0,true),0.98,4)
+	_st(o,_flash_curve([-0.6,-0.76,-0.86,-0.17,-0.63,0.42,-0.14,0.65]),0.035)
+	for i in 4:
+		var c := [Vector2(0.32,-0.21),Vector2(0.67,-0.57),Vector2(0.74,0.13),Vector2(0.13,0.8)][i] as Vector2
+		var star := PackedVector2Array()
+		for j in 8:
+			star.append(c+Vector2.from_angle(PI*0.25*j)*(0.29 if i==0 else 0.134)*(0.3 if j%2 else 1.0))
+		_fl(o,star,1.0,3)
+
+
+static func _flash_pulse(o: Array, asp: float) -> void:
+	var w := maxf(1.0,asp)
+	var line := PackedVector2Array()
+	for p: Vector2 in [Vector2(-0.98,0),Vector2(-0.68,0),Vector2(-0.55,-0.22),Vector2(-0.4,0.06),Vector2(-0.26,0),Vector2(-0.17,0.39),Vector2(0,-0.93),Vector2(0.18,0.86),Vector2(0.32,0),Vector2(0.46,0),Vector2(0.59,-0.29),Vector2(0.72,0),Vector2(0.98,0)]:
+		line.append(Vector2(p.x*w,p.y))
+	_st(o,line,0.098,true,false,1)
+	for s: float in [-1.0,1.0]:
+		_fl(o,_ellipse(Vector2(s*w*0.93,0),Vector2.ONE*0.073,10))
+
+
+static func _flash_orbit(o: Array, asp: float) -> void:
+	var w := maxf(1.0,asp)
+	for i in 3:
+		var line := PackedVector2Array()
+		for p: Vector2 in _ellipse(Vector2.ZERO,Vector2(0.96,0.33),32,i*PI/3.0):
+			line.append(Vector2(p.x*w,p.y))
+		_st(o,_closed(line),0.053,false)
+		_fl(o,_ellipse(line[3+i*7],Vector2.ONE*0.105,10),1.0,4)
+	_fl(o,_ellipse(Vector2.ZERO,Vector2.ONE*0.19),0.95,1)

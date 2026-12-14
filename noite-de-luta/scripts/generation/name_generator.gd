@@ -6,6 +6,10 @@ extends RefCounted
 ## completo no mundo nem cria lutadores (ou jogadores) reais famosos.
 
 const MAX_TRIES := 60
+const PARTICLES := {"Silva": "da ", "Santos": "dos ", "Lima": "de ", "Oliveira": "de ",
+	"Almeida": "de ", "Costa": "da ", "Nascimento": "do ", "Souza": "de ", "Sousa": "de ",
+	"Freitas": "de ", "Rocha": "da ", "Neves": "das ", "Cruz": "da ", "Jesus": "de ",
+	"Conceição": "da ", "Assis": "de ", "Barros": "de ", "Melo": "de ", "Castro": "de "}
 
 static var _famous: Dictionary = {}
 static var _eth_index: Dictionary = {}
@@ -104,6 +108,8 @@ static func _blend(rng: RandomNumberGenerator, culture_id: String) -> Dictionary
 	c["main_surname"] = fam.get("main_surname", "last")
 	c["double_last_chance"] = fam.get("double_last_chance", 0.0)
 	c.erase("suffixes")
+	if not local.has("family_first") or not fam.has("family_first"):
+		c["family_first"] = false
 	if r >= swap + (1.0 - swap) * lf:
 		c["first"] = fam["first"]
 		c["first_id"] = parts[1]
@@ -168,10 +174,14 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 			if s2 != s1:
 				last = s1 + " " + s2
 				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
+		# Partículas pertencem ao sobrenome completo, mas o bloqueio de
+		# homônimos precisa também consultar a forma corrente sem partícula.
+		if last_id in ["br", "pt"] and last == main and rng.randf() < 0.26:
+			last = String(PARTICLES.get(main, "")) + main
 		full = first + " " + last
 		# Sobrenome repetido na categoria só quando a cultura tem poucos (Kim, Wang, Nguyen).
-		var clash := avoid is Dictionary and (avoid as Dictionary).has(last) and _i < MAX_TRIES - 20
-		if not clash and first != main and not used.has(full) and not _is_famous(first, main, last):
+		var clash: bool = avoid is Dictionary and (avoid.has(last) or avoid.has(main)) and _i < MAX_TRIES - 20
+		if not clash and first != main and not used.has(full) and not used.has(first + " " + main) and not _is_famous(first, main, last):
 			accepted = true
 			break
 	# Quando o sorteio insiste em nomes comuns de uma lista curta, percorra
@@ -194,8 +204,9 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	used[full] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
+		(avoid as Dictionary)[main] = true
 	# China e Coreia: sobrenome antes do nome ("Zhang Wei"), como nas transmissões.
-	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", false))}
+	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", first_id == "vn" and last_id == "vn"))}
 
 
 static func _pick_list(rng: RandomNumberGenerator, arr: Array, zipf: float) -> String:
@@ -225,7 +236,9 @@ static func feminine_surname(s: String, rule: String) -> String:
 		return s
 	match rule:
 		"ru", "bg":
-			if s.ends_with("skiy") or s.ends_with("skii"):
+			if s.ends_with("tsky") or s.ends_with("tski"):
+				return _cut(s, 1) + ("aya" if rule == "ru" else "a")
+			if s.ends_with("skiy") or s.ends_with("skii") or s.ends_with("tskiy"):
 				return _cut(s, 2) + "aya"
 			if s.ends_with("skyi"):
 				return _cut(s, 2) + "a"

@@ -9,7 +9,9 @@ const X0 := 282.0
 const NEAR := 407.0
 const FAR := 346.0
 const TICK := 1.0 / 25.0
-const AREAS := ["Saco", "Tatame", "Força", "Banco"]
+const AREAS := ["Saco", "Tatame", "Força", "Banco", "Sala"]
+const CLASSROOM := 4
+const Classes := preload("res://scripts/systems/gym_classes.gd")
 
 # Mesmos sons e instantes de contato da luta. Sem torcida nem comentários.
 class TrainingMat extends FightStage2D:
@@ -33,6 +35,8 @@ var members := []
 var actors := []
 var coach: Rig2D
 var helper: Rig2D
+var teacher: Rig2D
+var instructor := {}
 var area := 0
 var player := Vector2(111, 385)
 var destination := player
@@ -81,6 +85,13 @@ func setup(world: GameWorld, people: Array) -> void:
 	helper.shorts = Color("#10171E")
 	helper.dir = -1.0
 	_mat = TrainingMat.new()
+	var first := {}
+	for member: Dictionary in team.staff:
+		if not Classes.keys(member).is_empty() and (first.is_empty() or Classes.lead_block(world, member) == ""):
+			first = member
+			if Classes.lead_block(world, member) == "":
+				break
+	change_instructor(first)
 	for i in AREAS.size():
 		var person: Fighter = people[i] if i < people.size() else Session.visitor(w, null, i + 1)
 		members.append(person)
@@ -118,7 +129,7 @@ func _x(i: int) -> float:
 func move_to(i: int, speak: bool = false) -> void:
 	if spar:
 		return
-	_want = clampi(i, 0, 3)
+	_want = clampi(i, 0, AREAS.size() - 1)
 	_talk = speak
 	destination = Vector2(_x(_want) - 155.0, 377.0)
 	walking = true
@@ -132,17 +143,17 @@ func _tap(at: Vector2) -> void:
 		return
 	var zoom := size.y / H
 	var pt := Vector2(cam + (at.x - size.x * 0.5) / zoom, at.y / zoom)
-	var slot := clampi(roundi((pt.x - X0) / CELL), 0, 3)
+	var slot := clampi(roundi((pt.x - X0) / CELL), 0, AREAS.size() - 1)
 	var rel := pt.x - _x(slot)
 	if pt.y < FAR:
 		var talk := absf(rel + 27.0) < 114.0 and pt.y > 68.0
 		if not talk and absf(rel) > 165.0:
-			slot = clampi(slot + int(signf(rel)), 0, 3)
+			slot = clampi(slot + int(signf(rel)), 0, AREAS.size() - 1)
 		move_to(slot, talk)
 	else:
 		_talk = false
 		_want = slot
-		destination = Vector2(clampf(pt.x, 70.0, _x(3) + 210.0), clampf(pt.y, FAR, NEAR))
+		destination = Vector2(clampf(pt.x, 70.0, _x(AREAS.size() - 1) + 210.0), clampf(pt.y, FAR, NEAR))
 		walking = true
 		if not Anim.on():
 			_travel(1.0, true)
@@ -371,6 +382,19 @@ func _wall(i: int) -> void:
 		_rack(mid)
 	elif i == 3:
 		_bench(mid)
+	elif i == CLASSROOM:
+		_board(mid)
+	if i < CLASSROOM:
+		var section := ["ringue", "tatame", "fisico", "recup"]
+		var level := Facilities.level(team, section[i])
+		_box(mid - 242, 180, 52, 47, Color("#0E151E"))
+		_caption("0%d" % (i + 1), mid - 240, 211, 48, 30, Color("#F4F5EE"), true)
+		for n in 3:
+			_box(mid - 236 + n * 14, 217, 11, 4, _color if n < level else Color("#404A55"))
+		for n in level:
+			_box(mid + 171 + n * 20, 34, 17, 37, _color.darkened(n * 0.11))
+			_box(mid + 173 + n * 20, 36, 13, 1, Color("#E2C389"))
+			_caption("★", mid + 171 + n * 20, 58, 17, 13, Color("#F8E3B0"), true)
 
 
 func _cage(mid: float) -> void:
@@ -437,6 +461,8 @@ func _bag(mid: float, swing: float) -> void:
 	_box(cx+10, 105, 13, 135, Color(0,0,0,0.24))
 	for yy: float in [112.0, 232.0, 262.0]:
 		_box(cx-26, yy, 52, 4, Color("#131820",0.76))
+	for n in 17:
+		_line(cx + 16, 110 + n * 7, cx + 19, 113 + n * 7, Color(1, 1, 1, 0.31), 1.4)
 	_box(cx-24, 119, 48, 24, Color("#161A22"))
 	_caption(team.short.to_upper(), cx-22, 138, 44, 19, Color("#EAE8DF"), true)
 
@@ -444,6 +470,9 @@ func _bag(mid: float, swing: float) -> void:
 func _people(i: int) -> void:
 	var mid := _x(i)
 	var r: Rig2D = actors[i]
+	if i == CLASSROOM:
+		_lesson(mid, r)
+		return
 	var pose := r.stance()
 	var origin := mid - 32.0
 	var g := ACTOR
@@ -522,6 +551,7 @@ func _draw() -> void:
 	var view := Transform2D(0.0, Vector2.ONE * zoom, 0.0, Vector2(size.x * 0.5 - zoom * center, 0))
 	draw_set_transform_matrix(view)
 	helper.view = view
+	teacher.view = view
 	coach.view = view
 	_floor(center, extent)
 	for i in AREAS.size():
@@ -545,3 +575,84 @@ func _draw() -> void:
 				_people(i)
 		_avatar()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## O rosto, a roupa e a orientação de quem conduz a aula acompanham a
+## pessoa escolhida na comissão. Não há sorteio da carreira para a sala.
+func change_instructor(s: Dictionary) -> void:
+	instructor = s
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([team.id, w.seed, "aulas"])
+	teacher = Rig2D.referee(rng)
+	if not s.is_empty():
+		var look := {"staff_role": s.role, "fem": int(s.get("fem", false))}
+		teacher.face = FaceGen.features(int(s.get("face", 1)), int(s.get("eth", 1)), int(s.get("age", 40)), look)
+		teacher.skin = teacher.face.skin
+		teacher.hair = teacher.face.get("hair", Color("#2A1D16"))
+		teacher.beard = teacher.face.get("beard_col", teacher.hair)
+		teacher._read_face()
+	teacher.dress_staff("medico" if s.get("role", "") == "fisio" else "tecnico")
+	teacher.shirt = Color("#323944") if s.get("role", "") != "fisio" else Color("#227879")
+	teacher.shorts = Color("#171920")
+	teacher.trim = _color
+	teacher.dir = -1.0
+	queue_redraw()
+
+
+func _board(mid: float) -> void:
+	var x := mid - 32.0
+	var ink := Color("#202732")
+	var light := Color("#DEE5E5")
+	var lvl := Facilities.level(team, "video")
+	for dx in [-84, 84]:
+		_box(x + dx, 192, 7, 88, Color("#101318"))
+		_box(x + dx - 9, 277, 25, 4, ink)
+	_box(x - 139, 81, 278, 161, ink)
+	_box(x - 136, 84, 272, 154, Color("#53646B"))
+	_box(x - 134, 86, 268, 149, Color("#101B23") if lvl > 0 else Color("#21403D"))
+	_box(x - 134, 86, 268, 24, _color.darkened(0.24))
+	_caption(I18n.t("ANÁLISE TÁTICA"), x - 122, 104, 242, 17, light)
+	var cx := x - 57.0
+	for k in 8:
+		var a := TAU * (k + 0.5) / 8.0
+		var b := a + TAU / 8.0
+		_line(cx + 54*cos(a), 172 + 54*sin(a), cx + 54*cos(b), 172 + 54*sin(b), light, 2.6)
+	draw_arc(Vector2(cx, 172), 23, 0, TAU, 32, Color("#71858C"), 1.4, true)
+	var cycle := _time * 1.45
+	for i in 2:
+		var tint := Color("#77CAFF") if i else Color("#FF5263")
+		for p in 7:
+			var phase := cycle - p * 0.11 + PI * i
+			var xx := cx + (23 + 7 * cos(cycle)) * cos(phase)
+			var yy := 172 + 20 * sin(phase)
+			draw_circle(Vector2(xx, yy), 7.0 if p == 0 else 2.4, Color(tint, 1.0 - 0.12*p), true, -1, true)
+	for y in 3:
+		_box(x + 18, 127 + y*25, 81, 7, Color("#384B58"))
+		_box(x + 18, 127 + y*25, 36 + 17 * y, 7, light if y else _color)
+	if lvl > 0:
+		_box(x + 18, 209, 85, 3, Color("#677882"))
+		_box(x + 18, 209, fposmod(_time * 12.0, 85), 3, _color)
+		_box(x + 17 + fposmod(_time * 12.0, 85), 206, 4, 9, light)
+		_box(x + 121, 237, 4, 2, Color("#67D9A9"))
+
+
+func _lesson(mid: float, r: Rig2D) -> void:
+	var g := ACTOR
+	var cycle := sin(_time * 1.8)
+	teacher.pose = teacher.stance()
+	teacher.pose.merge({"na_s": 62.0 + 14*cycle, "na_e": 18.0 - 8*cycle,
+		"fa_s": 9.0, "fa_e": 49.0, "nl_h": 9.0, "fl_h": -3.0, "nl_k": 12.0,
+		"fl_k": 8.0, "torso": 3.0, "head": 8*cycle}, true)
+	teacher.talk = absf(sin(_time * 10.0)) * maxf(0.0, cycle)
+	_shadow(mid + 109, g, 56)
+	teacher.draw(self, mid + 109, g, 29)
+	for dx in [-74, -18]:
+		_box(mid + dx, 288, 6, 56, Color("#171B26"))
+	_box(mid - 84, 286, 82, 8, Color("#7D503B"))
+	_box(mid - 84, 284, 82, 3, Color("#D7A678"))
+	r.pose = r.stance()
+	r.pose.merge({"nl_h": 87.0, "nl_k": 94.0, "fl_h": 96.0, "fl_k": 104.0,
+		"torso": 8.0, "na_s": 35.0, "na_e": 26.0, "fa_s": 32.0, "fa_e": 29.0,
+		"head": -12.0 + sin(_time * 3.7) * 3.0}, true)
+	_shadow(mid - 45, g, 58)
+	r.draw(self, mid - 45, g, 29)

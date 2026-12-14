@@ -1,6 +1,7 @@
 extends RefCounted
 ## Folhas da academia compartilhadas com o perfil do assistente. O estado de seleção
 ## pertence à folha, o save só muda na confirmação.
+const Classes := preload("res://scripts/systems/gym_classes.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
 
 
@@ -113,13 +114,14 @@ static func training(w: GameWorld, c: VBoxContainer, select: Callable) -> void:
 	var used := Coach.active(t)
 	var free_coaches := []
 	var reports := []
+	c.add_child(group_entry(w, done, select.bind("staff")))
 	c.add_child(UIKit.section_header(I18n.t("Treino individual · %d/%d") % [used, slots]))
 	for s: Dictionary in t.staff:
 		if s.has("lesson"):
 			var f := w.fighter(int(s.lesson.fid))
 			if f != null:
 				c.add_child(_track(w, f, s, done))
-		elif Coach.available(s) and Coach.SKILLS.has(s.role):
+		elif Coach.available(s, w.week) and Coach.SKILLS.has(s.role):
 			free_coaches.append(s)
 		if s.has("report"):
 			reports.append(s)
@@ -133,9 +135,7 @@ static func training(w: GameWorld, c: VBoxContainer, select: Callable) -> void:
 		c.add_child(UIKit.menu_group([UIKit.menu_row("users", I18n.t("Contratar técnico"), I18n.t("Sem técnicos livres para aulas"), select.bind("staff"))]))
 	else:
 		if used == 0:
-			c.add_child(UIKit.ink_card(func(v: VBoxContainer):
-				v.add_child(UIKit.label(I18n.t("Quatro sessões, uma habilidade"), "Section", true))
-				v.add_child(UIKit.label(I18n.t("O atleta treina com o mesmo técnico toda semana. Lesão, folga, camp fora e semana da luta pausam o ciclo."), "Small", true))))
+			c.add_child(UIKit.label(I18n.t("Quatro sessões semanais com um técnico."), "Small", true))
 		c.add_child(UIKit.section_header(I18n.t("Escolher atleta")))
 		var rows := []
 		for f: Fighter in roster:
@@ -238,6 +238,8 @@ static func _course_status(d: Dictionary) -> String:
 
 
 static func _current(w: GameWorld, s: Dictionary) -> String:
+	if int(s.get("group", {}).get("week", -1)) == w.week:
+		return I18n.t("Turma · %s · %d atletas") % [Classes.label(s.group.skill), s.group.rows.size()]
 	if s.has("course"):
 		return I18n.t(StaffMarket.role_name(s.role)) + "\n" + _course_status(s.course)
 	if s.has("lesson"):
@@ -254,7 +256,19 @@ static func staff(w: GameWorld, c: VBoxContainer, select: Callable) -> void:
 	var done := select.bind("staff")
 	c.add_child(UIKit.ink_card(func(v: VBoxContainer):
 		v.add_child(UIKit.label(I18n.t("Comissão técnica"), "Section"))
+		var line := UIKit.hbox(6)
+		var free := 0
+		for s: Dictionary in t.staff:
+			if Classes.lead_block(w, s) == "":
+				free += 1
+			if line.get_child_count() < 6:
+				var face := FightKit.staff_portrait(s, 76, t.color1)
+				face.cutout = true
+				line.add_child(face)
+		if line.get_child_count() > 0:
+			v.add_child(line)
 		v.add_child(UIKit.kv(I18n.t("Folha semanal"), Fmt.money(t.weekly_wages())))
+		v.add_child(UIKit.kv(I18n.t("Livres para turmas"), str(free)))
 		v.add_child(UIKit.kv(I18n.t("Clima"), I18n.t(Crew.climate_label(t.climate))))
 		v.add_child(UIKit.bar(t.climate, 100, Crew.climate_color(t.climate), 8))
 		var pair := Crew.conflict_pair(t)
@@ -295,6 +309,11 @@ static func _profile(w: GameWorld, s: Dictionary, done: Callable) -> void:
 	v.add_child(UIKit.kv(I18n.t("Salário semanal"), Fmt.money(s.wage)))
 	v.add_child(UIKit.kv(I18n.t("Na casa desde"), GameWorld.week_short(int(s.get("since", 0)))))
 	v.add_child(UIKit.separator())
+	if not Classes.keys(s).is_empty():
+		if Classes.lead_block(w, s) == "" and not w.user_fighters().is_empty():
+			v.add_child(UIKit.button(I18n.t("Montar turma"), "InkButton", group_plan.bind(w, s, done)))
+		if s.has("group"):
+			v.add_child(UIKit.button(I18n.t("Última turma · %s") % GameWorld.week_short(int(s.group.week)), "GhostButton", group_report.bind(w, s)))
 	v.add_child(course_control(w, s, done))
 	if s.role == "assistente":
 		v.add_child(UIKit.button(I18n.t("Delegar e ver candidatos"), "InkButton", func(): UIManager.push("assistant")))
@@ -318,7 +337,9 @@ static func exit_terms(s: Dictionary) -> String:
 
 static func course_control(w: GameWorld, s: Dictionary, done: Callable) -> Control:
 	var v := UIKit.vbox(8)
-	if s.has("lesson"):
+	if int(s.get("group", {}).get("week", -1)) == w.week:
+		v.add_child(UIKit.label(I18n.t("Novo horário na próxima semana"), "Small"))
+	elif s.has("lesson"):
 		v.add_child(UIKit.label(_current(w, s), "H3", true))
 		v.add_child(UIKit.label(I18n.t("Conclua as sessões individuais antes de iniciar um curso."), "Small", true))
 	elif s.has("course"):
@@ -372,6 +393,9 @@ static func _candidates(w: GameWorld, role: String, done: Callable) -> void:
 			continue
 		any = true
 		var caption := I18n.t("%s por semana") % Fmt.money(cand.wage)
+		if not cur.is_empty():
+			var delta := float(cand.wage) - float(cur.wage)
+			caption += "  ·  " + ("+" if delta > 0.0 else "") + Fmt.money(delta)
 		var note := I18n.t("Nível %d  ·  %s") % [int(cand.quality), I18n.t(Crew.pers_name(cand))]
 		if not cur.is_empty():
 			note = I18n.t("Nível %d (%+d)  ·  %s") % [int(cand.quality), int(cand.quality) - int(cur.quality), I18n.t(Crew.pers_name(cand))]
@@ -384,4 +408,164 @@ static func _candidates(w: GameWorld, role: String, done: Callable) -> void:
 		v.add_child(_person(FightKit.staff_portrait(cand, 82, t.color1), cand.name, note + "\n" + caption, "", cb))
 	if not any:
 		v.add_child(UIKit.label(I18n.t("Novos candidatos no mês que vem."), "Muted", true))
+	UIManager.show_modal(v, true)
+
+
+static func group_entry(w: GameWorld, done: Callable, staff: Callable) -> Control:
+	var t := w.user_team()
+	var completed := []
+	var free := []
+	for s: Dictionary in t.staff:
+		if int(s.get("group", {}).get("week", -1)) == w.week:
+			completed.append(s)
+		elif Classes.lead_block(w, s) == "":
+			free.append(s)
+	return UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(UIKit.label(I18n.t("Turmas da semana"), "Section"))
+		if not completed.is_empty():
+			for s: Dictionary in completed:
+				var label := I18n.t("%s · %s") % [Classes.label(s.group.skill), s.name]
+				var btn := UIKit.button(label, "GhostButton", group_report.bind(w, s))
+				btn.clip_text = true
+				v.add_child(btn)
+		if not free.is_empty() and not w.user_fighters().is_empty():
+			var line := UIKit.hbox(4)
+			for s: Dictionary in free.slice(0, 5):
+				var face := FightKit.staff_portrait(s, 84, t.color1)
+				face.cutout = true
+				line.add_child(face)
+			v.add_child(line)
+			v.add_child(UIKit.button(I18n.t("Montar turma"), "GhostButton", group_leads.bind(w, done)))
+		elif free.is_empty():
+			v.add_child(UIKit.button(I18n.t("Ver comissão"), "GhostButton", staff))
+		else:
+			v.add_child(UIKit.label(I18n.t("Aguardando o primeiro atleta"), "Small")))
+
+
+static func group_leads(w: GameWorld, done: Callable) -> void:
+	var v := UIKit.vbox(12)
+	v.add_child(_heading(I18n.t("Quem conduz a turma?")))
+	var rows := []
+	for s: Dictionary in w.user_team().staff:
+		if Classes.lead_block(w, s) != "":
+			continue
+		var sub := I18n.t("%s · até %d atletas") % [I18n.t(Classes.TITLES[s.role]), Classes.capacity(w.user_team(), s)]
+		rows.append(_person(FightKit.staff_portrait(s, 78, w.user_team().color1), s.name, sub,
+			I18n.t("Nível %d") % Coach.rating(s), group_plan.bind(w, s, done)))
+	if not rows.is_empty():
+		v.add_child(UIKit.menu_group(rows))
+	else:
+		v.add_child(UIKit.label(I18n.t("Nenhum profissional livre nesta semana."), "Small", true))
+	UIManager.show_modal(v, true)
+
+
+static func _outcome(d: Dictionary) -> String:
+	var desc := []
+	if float(d.gain) > 0.0:
+		desc.append(I18n.t("+%s%% de um ponto") % Fmt.dec(float(d.gain) * 100.0, 1))
+	if float(d.condition) != 0.0:
+		desc.append(I18n.t("%+d condição") % roundi(d.condition))
+	if float(d.morale) != 0.0:
+		desc.append(I18n.t("%+d moral") % roundi(d.morale))
+	return " · ".join(desc)
+
+
+static func group_report(w: GameWorld, s: Dictionary) -> void:
+	var d: Dictionary = s.group
+	var v := UIKit.vbox(12)
+	v.add_child(_heading(Classes.label(d.skill)))
+	v.add_child(_person(FightKit.staff_portrait(s, 92, w.user_team().color1), s.name,
+		GameWorld.week_short(int(d.week)), Fmt.money(d.fee), Callable()))
+	for r: Dictionary in d.rows:
+		var f := w.fighter(int(r.id))
+		v.add_child(UIKit.separator())
+		if f != null:
+			v.add_child(_person(FightKit.portrait(w, f, 64), f.display_name(), _outcome(r), "", Callable()))
+		else:
+			v.add_child(_name_line(r.name, _outcome(r)))
+	v.add_child(UIKit.button(I18n.t("Concluir"), "InkButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+static func group_plan(w: GameWorld, s: Dictionary, done: Callable) -> void:
+	var proposal := Classes.suggest(w, s)
+	var skills := Classes.keys(s)
+	var state := {"skill": proposal.get("key", skills[0]), "list": proposal.get("people", [])}
+	var v := UIKit.vbox(12)
+	v.add_child(_heading(I18n.t(Classes.TITLES[s.role])))
+	var capacity := Classes.capacity(w.user_team(), s)
+	var place := Classes.room(s)
+	var room := Facilities.level_name(place, Facilities.level(w.user_team(), place))
+	v.add_child(_person(FightKit.staff_portrait(s, 86, w.user_team().color1), s.name, I18n.t(room), "", Callable()))
+	var line := UIKit.label("", "Caps", true)
+	var controls := []
+	var people := w.user_fighters()
+	var err := UIKit.colored("", UIColors.ORANGE, "Small", true)
+	var action := UIKit.button("", "InkButton", func():
+		var error := Classes.hold(w, s, state.skill, state.list)
+		_commit(error, I18n.t("Turma concluída."), done)
+		if error == "":
+			group_report(w, s))
+	var update := func():
+		var count: int = state.list.size()
+		line.text = I18n.t("Atletas · %d/%d vagas") % [count, capacity]
+		var total := Classes.charge(s, count)
+		action.text = (I18n.t("Dar aula · %s") % Fmt.money(total) if count else I18n.t("Escolha os atletas")).to_upper()
+		err.text = Classes.reason(w, s, state.skill, state.list) if count else ""
+		err.visible = not err.text.is_empty()
+		action.disabled = count == 0 or err.visible
+		for row: Dictionary in controls:
+			var f: Fighter = row.f
+			var chosen: bool = state.list.has(f)
+			var blocked := Classes.lock(w, f, state.skill)
+			var d := Classes.forecast(w, s, f, state.skill, count + int(not chosen))
+			row.btn.set_pressed_no_signal(chosen)
+			row.btn.disabled = not blocked.is_empty() or (count >= capacity and not chosen)
+			var text := blocked
+			if blocked == "":
+				if chosen:
+					text = _outcome(d)
+					if int(d.streak) > 1:
+						text += I18n.t(" · %dª semana") % int(d.streak)
+				else:
+					text = I18n.t("Moral %d · Condição %d%%") % [roundi(f.morale), roundi(f.condition)]
+			row.info.text = text
+	if skills.size() > 1:
+		var grid := GridContainer.new()
+		grid.columns = 2
+		var switch := ButtonGroup.new()
+		for k: String in skills:
+			var b := UIKit.button(Classes.label(k), "GhostButton")
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.toggle_mode = true
+			b.button_group = switch
+			b.button_pressed = k == state.skill
+			b.pressed.connect(func():
+				state.skill = k
+				state.list = state.list.filter(func(f: Fighter): return Classes.lock(w, f, k) == "")
+				update.call())
+			grid.add_child(b)
+		v.add_child(grid)
+	v.add_child(line)
+	for f: Fighter in people:
+		var h := UIKit.hbox(12)
+		var names := _name_line(f.display_name(), "")
+		h.add_child(FightKit.portrait(w, f, 68))
+		h.add_child(names)
+		var toggle := CheckBox.new()
+		toggle.custom_minimum_size = Vector2(68, 68)
+		toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		toggle.toggled.connect(func(on: bool):
+			if on and not state.list.has(f):
+				state.list.append(f)
+			elif not on:
+				state.list.erase(f)
+			update.call())
+		h.add_child(toggle)
+		controls.append({"f": f, "info": names.get_child(1), "btn": toggle})
+		v.add_child(h)
+	v.add_child(UIKit.label(I18n.t("Uma turma por semana. A cada semana seguida, o mesmo treino rende mais, até a quarta."), "Small", true))
+	v.add_child(err)
+	v.add_child(action)
+	update.call()
 	UIManager.show_modal(v, true)

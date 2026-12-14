@@ -32,6 +32,28 @@ func _photo(view: PortraitView) -> Vector3:
 	return Vector3(absf(rad_to_deg(axis.angle())), 100.0 * diff, 100.0 * drift)
 
 
+## A expressão controla a contração e a abertura, sem remodelar a
+## anatomia, trocar a barba ou consumir o sorteio da próxima pessoa.
+func _expressions(fem: bool) -> int:
+	var failures := 0
+	var previous := {}
+	for ex in FaceGen.EXPRESSIONS.size():
+		var look := {"fem": fem, "hs": 433 if fem else 420, "bd": 268, "ex": ex}
+		var f := FaceGen.features(21903, 1, 28, look)
+		var signature := VisualIdentity.signature(f)
+		if previous.is_empty():
+			previous = {"signature": signature, "beard": f.beard, "style": f.style, "flow": f.crown_flow}
+		if f.expr != ex or f.beard != previous.beard or f.style != previous.style or f.crown_flow != previous.flow or signature != previous.signature:
+			print("Expressão alterou a identidade ", ex)
+			failures += 1
+		if (ex == 2) != (f.teeth > 0.0) or (ex in [2,12]) != (f.mouth_open > 0.0):
+			print("Abertura incompatível ", ex)
+			failures += 1
+		if not is_finite(f.masseter + f.jaw_clench + f.chin_pad + f.buccal) or not is_equal_approx(clampf(f.jaw_clench, 0.0, 1.0), f.jaw_clench):
+			failures += 1
+	return failures
+
+
 func _initialize() -> void:
 	var n := 400
 	var fem := false
@@ -41,7 +63,7 @@ func _initialize() -> void:
 		elif a == "--fem":
 			fem = true
 	var view := PortraitView.new()
-	var failures := 0
+	var failures := _expressions(fem)
 	var count := 0
 	var roll: Array = []
 	var gap: Array = []

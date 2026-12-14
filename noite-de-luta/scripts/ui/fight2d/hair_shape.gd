@@ -28,6 +28,9 @@ const BD_LONG := 6
 # Cada traço tem coordenadas locais na têmpora e acompanha a escala do
 # crânio. O perfil e a fotografia usam os mesmos pontos de referência.
 const RAZOR := {
+	"onda": [[Vector2(0.0,0.21), Vector2(0.19,0.35), Vector2(0.32,0.58), Vector2(0.49,0.68), Vector2(0.65,0.65), Vector2(0.89,0.4), Vector2(1,0.33)]],
+	"folha": [[Vector2(0.05,0.49), Vector2(0.26,0.23), Vector2(0.53,0.14), Vector2(0.83,0.31), Vector2(1,0.57)],
+		[Vector2(0.0,0.52), Vector2(0.29,0.67), Vector2(0.49,0.69), Vector2(0.72,0.58)]],
 	"swell": [[Vector2(0,0.58), Vector2(0.28,0.65), Vector2(0.57,0.58), Vector2(0.8,0.4), Vector2(1,0.12)],
 		[Vector2(0.22,0.92), Vector2(0.45,0.9), Vector2(0.7,0.79), Vector2(0.92,0.54)]],
 	"dash": [[Vector2(0,0.76), Vector2(0.17,0.48), Vector2(0.38,0.3)], [Vector2(0.55,0.24), Vector2(0.76,0.28), Vector2(1,0.47)]],
@@ -287,6 +290,7 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 	s["fan"] = float(p.get("fan", 0.0))
 	s["gap"] = float(p.get("gap", 0.0))
 	s["hook"] = float(p.get("hook", 0.0))
+	s["loop"] = float(p.get("loop", 0.0))
 	s["waves"] = tx == "waves"
 	s["flow"] = int(p.get("fl", -1))
 	s["locks"] = int(p.get("locks", 0))
@@ -379,6 +383,13 @@ static func _from_portrait(style: int, s: Dictionary) -> void:
 static func lane_shift(hs: Dictionary, t: float, across: float = 0.0) -> float:
 	# O trançado em arco abre nas têmporas e converge na nuca.
 	# A curva perde amplitude perto da risca para as fileiras não cruzarem.
+	var loop := float(hs.get("loop", 0.0))
+	if loop != 0.0:
+		# A trança curva abre no parietal e afunila na nuca. As duas
+		# metades permanecem separadas mesmo nas fileiras centrais.
+		var arc := sin(PI * t) * (0.93 + 0.36 * cos(PI * t))
+		var tip := float(hs.get("sweep", 0.0)) * sin(t * PI * int(hs.get("wave", 1)))
+		return loop * arc * sin(across * 3.2) + tip
 	var hook := float(hs.get("hook", 0.0))
 	if hook != 0.0:
 		return hook * sin(PI * t) * sin(2.9 * across) * (1.2 - 0.4 * t)

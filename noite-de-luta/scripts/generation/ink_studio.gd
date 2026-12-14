@@ -8,7 +8,11 @@ const ZONES := {"delt":"Braço", "forearm":"Antebraço", "neck":"Pescoço", "cla
 	"back":"Costas", "thigh":"Coxa", "calf":"Panturrilha"}
 const CENTRAL := ["chest", "sternum", "back"]
 const COVERED := ["pec", "chest", "sternum", "back"]
+const FLASH := ["fox","scarab","sunflower","orca","hourglass","ginkgo","lighthouse","balloon","cards","crescent","pulse","orbit"]
 const NAMES := {
+	"fox":"Raposa", "scarab":"Escaravelho", "sunflower":"Girassol", "orca":"Orca",
+	"hourglass":"Ampulheta", "ginkgo":"Ginkgo", "lighthouse":"Farol", "balloon":"Balão",
+	"cards":"Ases", "crescent":"Lua crescente", "pulse":"Pulso", "orbit":"Órbitas",
 	"tiger":"Tigre", "iris":"Olhar", "botan":"Peônia dupla", "raven":"Corvo",
 	"sierra":"Serra", "prism":"Diamante", "kraken":"Polvo", "nautilus":"Náutilo",
 	"owl":"Coruja", "panther":"Pantera", "crane":"Tsuru", "sakura":"Cerejeira",
@@ -23,7 +27,7 @@ const NAMES := {
 	"crown":"Coroa", "roman":"Romanos", "snake":"Serpente", "rosary":"Terço", "anchor":"Âncora",
 	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica"}
 const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide"]
-const WIDE := ["sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
+const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
 const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 
@@ -62,6 +66,8 @@ static func clean(source: Variant) -> Dictionary:
 			out[key] = {"m": motif, "tone": _number(spec.get("tone"), TONES.size() - 1, 0),
 				"size": _number(spec.get("size"), SIZES.size() - 1, 2)}
 			# Ausência conserva o desenho e o desbotamento dos saves antigos.
+			if spec.get("flip") is bool and spec.flip:
+				out[key]["flip"] = true
 			if spec.has("finish"):
 				out[key]["finish"] = _number(spec.finish, 3, 0)
 			if spec.has("turn"):
@@ -81,7 +87,7 @@ static func piece(zone: String, sx: float, spec: Dictionary, seed_value: int, ag
 		fade = 0.78
 	return {"z":z, "sx":sx, "m":m, "sd":hash([seed_value, zone, sx, m, 0]),
 		"tone":int(spec.get("tone", 0)), "scale":SIZES[int(spec.get("size", 2))],
-		"col":true, "fade":fade, "finish":int(spec.get("finish",0)), "angle":deg_to_rad(15.0 * (float(spec.get("turn", 1)) - 1.0))}
+		"col":true, "fade":fade, "flip":bool(spec.get("flip", false)), "finish":int(spec.get("finish",0)), "angle":deg_to_rad(15.0 * (float(spec.get("turn", 1)) - 1.0))}
 
 
 static func compose(face: Dictionary, base: Array) -> Array:

@@ -458,6 +458,9 @@ var _grip_load := [0.0, 0.0]
 var _unstable := [0.0, 0.0]
 var _contact := Vector3.ZERO # impulso, recuo, desequilíbrio do alvo
 var _impact_kind := "miss"
+# Ritmo próprio dentro da escola. São campos da luta, sem mutar o perfil
+# compartilhado do atleta quando a simulação roda em outra thread.
+var _rhythm := [Vector3.ZERO, Vector3.ZERO]
 ## Golpe da vez dentro de uma combinação (0, 1, 2...; -1 fora dela) e se a combinação é a da escola:
 ## vão no lance para o palco emendar um golpe no outro sem voltar à guarda.
 var _combo_i := -1
@@ -564,6 +567,13 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 			p["boldness"] = clampf(float(p.get("boldness", 0.5)) + 0.3 * g, 0.0, 1.0)
 			p["composure"] = clampf(float(p.get("composure", 0.5)) - 0.25 * g, 0.0, 1.0)
 			pers[i] = p
+	for i in 2:
+		var poise := float(pers[i].get("composure", 0.5)) - 0.5
+		var daring := float(pers[i].get("boldness", 0.5)) - 0.5
+		# Sinal pessoal e estável. Preferência por linha reta, arco ou saída.
+		var individual := float(hash([f[i].face_seed, f[i].id, "cadencia"]) % 1001) * 0.002 - 1.0
+		_rhythm[i] = Vector3(0.17 * individual + 0.22 * poise, 0.25 * daring - 0.12 * poise,
+			clampf(0.45 * daring - 0.38 * poise + 0.19 * individual, -0.5, 0.5))
 	rules = opts.get("rules", {})
 	var weights: Array = opts.get("night_kg", [])
 	for i in 2:
@@ -792,6 +802,9 @@ func _time_exchange(first: int, previous: float) -> void:
 			"finta": total += 0.33
 			"queda", "mat_return": total += 0.69
 			"kd": total += 1.02
+			"fin": total += 0.97 if b.get("lock", false) else 0.72
+			"aperta": total += 0.66 if b.get("sub", "") in CHOKES else 0.47
+			"escapa": total += 0.37
 			"clinch", "solta", "balanca", "disputa": total += 0.41
 		b["cue"] = total
 	var scale := minf(1.0, maxf(0.0, t - previous - 0.02) / maxf(0.01, total))
@@ -1036,6 +1049,7 @@ func _footwork(dt: float) -> void:
 	var edge := clampf((escape - cut) / 42.0 - float(s[d].rock) * 0.55 - 0.23 * trapped, -1.0, 1.0)
 	var before := lane
 	var speed := maxf(0.035, 0.105 + 0.049 * edge - 0.037 * float(s[d].effort))
+	speed *= 1.0 + 0.19 * _rhythm[d].z
 	# A inversão exige frear e apoiar o outro pé. Integra a rampa
 	# de velocidade em vez de trocar o sinal do passo instantaneamente.
 	var goal := _lane_goal * (1.0 - 0.55 * trapped)
@@ -1610,6 +1624,13 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 		if z == "body":
 			w *= body_k
 		w *= Persona.strike_k(f[i], k, z)
+		var accent: Vector3 = _rhythm[i]
+		if school in ["jab", "direto", "chute_frontal", "chute_lateral"]:
+			w *= 1.0 + accent.x - 0.4 * accent.y
+		elif school in ["gancho", "gancho_tras", "chute_alto", "overhand", "uppercut"]:
+			w *= 1.0 - 0.69 * accent.x + accent.y
+		elif k in SPINNING:
+			w *= 1.0 + accent.y * 1.8
 		if alvo == 1 and z == "head":
 			w *= 1.6
 		elif alvo == 2 and (z == "body" or k in ["gancho", "direto"]):
@@ -1767,7 +1788,11 @@ func _contact_quality(i: int, acc: float, roll: float, kick: bool) -> float:
 	if pos == "chao":
 		return margin
 	var base_loss := clampf(float(s[i]["legs"]), 0.0, 1.0)
-	return margin * (1.0 - base_loss * (0.26 if kick else 0.11))
+	# O pé em trânsito e o desequilíbrio após uma colisão afetam sobretudo
+	# a parte final da trajetória. O efeito desaparece ao refazer a base.
+	var step := absf(_lane_speed) if mover != i and pos == "solto" else 0.0
+	var unsteady := minf(1.0, float(_unstable[i]) + step * 0.78)
+	return margin * (1.0 - base_loss * (0.26 if kick else 0.11)) * (1.0 - unsteady * (0.15 if kick else 0.075))
 
 
 ## O mesmo sorteio que decidiu o erro dá a reação, tanto ao vivo como na simulação.
@@ -2057,9 +2082,18 @@ func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void
 		return
 	st.source = site
 	st.cut += new_cut
-	var renewed := minf(0.18, float(cuts[site]) * power * 0.17)
+	# A intensidade local não ultrapassa a capacidade da região. Um
+	# contato sobre o mesmo ponto pode reabrir uma marca já estancada.
+	var active := float(st.flows[site])
+	var renewed := minf(0.22, float(cuts[site]) * power * 0.21) * (1.0 - active)
 	var total := 0.0
-	st.flows[site] = minf(1.0, float(st.flows[site]) + new_cut * 1.6 + renewed)
+	var supply: float = [1.64, 1.31, 1.72, 1.19][site]
+	st.flows[site] = minf(1.0, active + new_cut * supply + renewed)
+	var strongest := -1.0
+	for j in 4:
+		if st.flows[j] > strongest:
+			strongest = st.flows[j]
+			st.source = j
 	for v: float in st.flows:
 		total += v
 	if total > 1.0:
@@ -2094,6 +2128,9 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		# 1.52.0: a luta passa mais tempo em pé (mais golpes); o apagão ficou um pouco mais raro para
 		# a divisão de resultados continuar perto do MMA de verdade.
 		var ko_p := clampf((shock - 1.0) * 0.38 + float(s[d]["rock"]) * 0.12, 0.0, 0.6)
+		# Um abalo passageiro pode derrubar sem apagar. A chance de perder
+		# a consciência é menor no contato de raspão que num golpe limpo.
+		ko_p *= lerpf(0.54, 1.045, smoothstep(0.13, 0.87, quality))
 		if rng.randf() < ko_p:
 			_finish(att, "KO", "nocaute (%s)" % _strike_name(kind, false, att), _ko_scene(att, kind, shock))
 			_log(att, "fim", _ko_text(att, kind))
@@ -2101,7 +2138,8 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 				_log(att, "forte", "É o golpe da casa de %s!" % f[att].short_name())
 			return true
 		s[d]["rock"] = minf(1.0, float(s[d]["rock"]) + 0.25 + shock * 0.15)
-		if shock > 0.95 and rng.randf() < 0.4:
+		var balance_loss := clampf(float(_unstable[d]) + float(s[d].sting) * 0.45, 0.0, 1.0)
+		if shock > 0.95 and rng.randf() < 0.34 + 0.18 * balance_loss:
 			if narrate or reel != null:
 				_beat("kd", att, {"k": kind})
 			s[d]["kd"] = int(s[d]["kd"]) + 1
@@ -2155,11 +2193,20 @@ func _ko_scene(att: int, kind: String, shock: float) -> Dictionary:
 		fall = "cara"
 	elif kind in ["uppercut", "joelhada", "joelhada_voadora", "chute_corpo", "chute_machado", "chute_frontal_rosto", "chute_troca", "cotovelada_ascendente"]:
 		fall = "desaba"
-	var walk := shock >= 1.9 and pos == "solto"
+	# A queda acompanha o movimento que já estava em curso. Quem vinha
+	# avançando pode ceder pelos joelhos. A grade bloqueia a queda longa.
+	var d := 1 - att
+	var folding := float(s[d].legs) + 0.56 * float(_unstable[d]) + 0.36 * float(s[d].effort)
+	if pos == "clinch" or (cage and space * (1.0 if att == 0 else -1.0) > 0.76):
+		fall = "desaba"
+	elif shock < 1.75 and folding > 0.64:
+		fall = "cara" if mover == d and movement == "cortar" else "desaba"
+	var walk := shock >= 1.9 and pos == "solto" and not cage
 	var follow := 0
-	if not walk:
-		follow = clampi(roundi((1.3 - ref_stop) * 3.5 + (1.0 if shock < 1.4 else 0.0) + 0.6 * _killer(att)), 0, 3)
-	return {"ko": fall, "follow": follow, "walk": walk, "shock": shock}
+	if not walk and shock < 1.65 and ref_stop < 1.06:
+		follow = int(shock < 1.34 and _killer(att) > 0.84)
+	return {"ko": fall, "follow": follow, "walk": walk, "shock": shock,
+		"imbalance": _contact.z, "impulse": _contact.x, "base_loss": clampf(folding, 0.0, 1.0)}
 
 
 func _stance_edge(att: int, kind: String) -> float:
@@ -3002,14 +3049,26 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	var leverage := _tr(i, "back") if gpos == "costas" else (_tr(i, "guard") if top != i else _tr(i, "ride"))
 	if bool(info.get("leg", false)):
 		leverage = _tr(i, "legs") - _tr(o, "legs")
+	# A reação é encadeada. A margem conquistada no primeiro ajuste não
+	# desaparece no segundo. Cada lado leva em conta o esforço acumulado.
+	var choke := sid in CHOKES
+	var on_top := top == i
+	var control := (pin_edge if on_top else -pin_edge) if _pin_owner == top and _pin_position == gpos else 0.0
+	var balance := clampf(control * 0.25 + 0.16 * leverage + (off - dfn) * 0.005, -0.55, 0.55)
 	var tapped := false
 	for n in squeezes:
 		var pressure := float(n + 1) / squeezes
 		var edge := float(s[i]["st"]) - float(s[o]["st"]) + 0.35 * leverage
-		var risk := hazard * (0.56 + 0.36 * float(n) / (squeezes - 1) + edge * 0.18)
-		_spend(i, 0.009)
-		_spend(o, 0.012)
-		_beat("aperta", i, {"sub": sid, "n": n + 1, "of": squeezes, "tension": pressure})
+		var resistance := _savvy(o) * (1.0 - float(_grip_load[o])) - 0.5
+		balance = clampf(balance + 0.11 * edge - 0.14 * resistance - 0.10 * float(_grip_load[i]), -0.8, 0.8)
+		var phase := float(n) / (squeezes - 1)
+		var risk := hazard * (0.56 + 0.36 * phase + edge * 0.18 + 0.26 * balance)
+		risk *= lerpf(0.90, 1.12, phase) if choke else lerpf(1.13, 0.90, phase)
+		_grip_load[i] = minf(1.0, float(_grip_load[i]) + (0.044 if choke else 0.027))
+		_grip_load[o] = minf(1.0, float(_grip_load[o]) + (0.032 if choke else 0.046))
+		_spend(i, 0.008 + 0.005 * pressure)
+		_spend(o, 0.010 + 0.004 * maxf(0.0, balance))
+		_beat("aperta", i, {"sub": sid, "n": n + 1, "of": squeezes, "tension": pressure, "leverage": snappedf(balance, 0.01)})
 		if rng.randf() < risk:
 			tapped = true
 			break
@@ -3212,6 +3271,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			var fatigue := 0.12 * float(s[side].effort) + 0.11 * float(s[side].winded)
 			fatigue += 0.096 * float(s[side].sting) if action.begins_with("chute") else 0.058 * float(s[side].guard_load)
 			var tempo := 1.0 + fatigue + (68.0 - _at(side, "velocidade")) * 0.0023
+			tempo -= _rhythm[side].z * (0.124 if _combo_i > 0 else 0.078)
+			tempo += 0.046 * float(_unstable[side])
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":

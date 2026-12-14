@@ -24,7 +24,7 @@ func _catalog() -> void:
 	var beards := FaceGen.BEARDS.size()
 	_check(count == PortraitView.STYLE_P.size() and count == FaceGen.STYLE_TEX_W.size(), "Tabelas de cabelo")
 	_check(beards == FaceGen.BEARD_PARTS.size() and beards == FaceGen.BEARD_MIN_CAP.size() and beards == FaceGen.BEARD_POP.size(), "Tabelas de barba")
-	_check(count >= 416 and beards >= 260, "Opções removidas")
+	_check(count >= 448 and beards >= 276, "Opções removidas")
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
@@ -34,7 +34,7 @@ func _catalog() -> void:
 		else:
 			_check(r.bald and r._woven.is_empty(), "Fios indevidos no careca")
 		_check(r._woven.size() == r._woven_col.size() and r._woven.size() % 2 == 0, "Fita de cabelo %d" % i)
-		if i in [335, 336, 337, 360, 361, 362, 400, 401, 402, 408, 409]:
+		if i in [335, 336, 337, 360, 361, 362, 400, 401, 402, 408, 409, 436, 437, 438, 441]:
 			_check(r._pony_drop > 0.0 and r._hang_flow.size() >= 8, "Rabo de cavalo sem fios %d" % i)
 			_check(not r._hang_tri.is_empty() and r._hang_uv.size() == r._hang_tri.size(), "Cauda sem textura %d" % i)
 			_check(is_zero_approx(r._hanging_weight(r._pony_point(0.0, 0.5) * r._skull_scale)), "Amarração solta")
@@ -50,7 +50,7 @@ func _catalog() -> void:
 	for table: Dictionary in FaceGen.FEM_STYLE_W:
 		for id: int in table:
 			_check(id >= 0 and id < count and table[id] > 0.0, "Sugestão da lutadora %d" % id)
-	for i in [344, 347, 348, 350, 353, 354, 357, 359, 360, 361, 373, 377, 384, 391, 392, 398, 401, 403, 408, 415]:
+	for i in [344, 347, 348, 350, 353, 354, 357, 359, 360, 361, 373, 377, 384, 391, 392, 398, 401, 403, 408, 415, 420, 425, 427, 431, 434, 438, 440, 444, 447]:
 		var actor := _actor(i, 230)
 		actor._prep_head()
 		var fibers := actor._woven.duplicate()
@@ -59,6 +59,15 @@ func _catalog() -> void:
 			_check(pt.is_finite(), "Coordenada de cabelo %d" % i)
 		actor._prep_head()
 		_check(fibers == actor._woven, "Fios mudaram ao preparar o replay %d" % i)
+	for i in [431,432,433,434,435,436,437,438,439]:
+		var cut := HairShape.of(i)
+		_check(int(cut.rows) > 0 and cut.loop != 0.0, "Fileiras em arco %d" % i)
+		for t in [0.0,0.25,0.5,0.75,1.0]:
+			var left := HairShape.lane_shift(cut, t, -0.36)
+			var right := HairShape.lane_shift(cut, t, 0.36)
+			_check(-0.36 + left < 0.36 + right, "Tranças sobrepostas %d" % i)
+			if t == 0.0 or t == 1.0:
+				_check(absf(left) + absf(right) < 0.0001, "Raiz ou ponta solta %d" % i)
 	var curved := HairShape.of(354)
 	_check(HairShape.lane_shift(curved, 0.5, 0.42) > 0.0 and HairShape.lane_shift(curved, 0.5, -0.42) < 0.0, "Tranças arqueadas")
 	_check(Rig2D.tie_of(38, true, curved) == 1 and Rig2D.tie_of(38, true, HairShape.of(355)) == 2, "Tranças presas em luta")
