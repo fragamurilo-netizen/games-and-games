@@ -7,6 +7,7 @@ extends BaseScreen
 ## A busca roda no mundo inteiro (ativos e aposentados): nome, apelido, equipe e país. Cada
 ## palavra digitada tem de começar uma palavra do atleta; sem acento e sem diferença de maiúscula.
 
+const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const MAX_HITS := 30
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
 var _debounce: Timer
@@ -35,6 +36,7 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S2)
 	c.add_child(_search_box())
 	_results = UIKit.vbox(UITokens.S1)
 	c.add_child(_results)
@@ -57,7 +59,8 @@ func _search_box() -> Control:
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(UIKit.icon_rect("search", 32, UIColors.ON_INK))
 	_field = LineEdit.new()
-	_field.placeholder_text = "Buscar atleta, apelido, equipe ou país"
+	_field.placeholder_text = I18n.t("Atleta, apelido, equipe ou país")
+	_field.accessibility_name = I18n.t("Buscar atleta, apelido, equipe ou país")
 	_field.text = _query
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_field.custom_minimum_size.y = 64
@@ -117,6 +120,7 @@ func _run_query() -> void:
 	var q := search_key(_query).strip_edges()
 	_below.visible = q == ""
 	if q == "":
+		_results.hide()
 		return
 	var hits := _search(q)
 	if hits.is_empty():
@@ -217,47 +221,54 @@ func _build_sections(w: GameWorld) -> void:
 		if recent.size() >= RECENT_SHOWN:
 			break
 	if not recent.is_empty():
-		var v := UIKit.vbox(UITokens.S1)
-		v.add_child(UIKit.section_header("Vistos por último"))
-		for f: Fighter in recent:
-			v.add_child(_row(w, f))
-		_below.add_child(v)
+		_below.add_child(UIKit.ink_card(func(v: VBoxContainer):
+			v.add_child(UIKit.kicker(I18n.t("Vistos por último"), UIColors.ON_INK_MUTED))
+			v.add_child(MenuKit.faces(w, recent, content_width() - 40, "recent"))
+		, UITokens.S1))
 	var pres := w.is_president()
-	var league: Array = [
-		UIKit.menu_row("news", "Combate", "Capa, notícias, matérias e peso por peso", func(): UIManager.push("combate")),
-		UIKit.menu_row("list", "Resultados", "Os cards das últimas semanas, luta a luta", func(): UIManager.push("results")),
-		UIKit.menu_row("play", I18n.t("Melhores momentos"), I18n.t("Reveja as lutas de todas as organizações"), func(): UIManager.push("highlights")),
-		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
-		UIKit.menu_row("trophy", "Legado", "Prêmios do ano, Hall da Fama e recordes", func(): UIManager.push("legacy")),
-		UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),
-		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao")),
+	var pend := Inbox.pending(w).size() if w.user_team() != null else 0
+	var box := I18n.t("%d para resolver") % pend if pend > 0 else I18n.t("Nada pendente")
+	var mine := [
+		["mail", I18n.t("Caixa de entrada"), _go.bind("inbox"), box, pend],
+		["user", I18n.t("Assistente"), _go.bind("assistant"), I18n.t("Agenda e montagem de cards") if pres else I18n.t("Delegar tarefas")],
+		["star", I18n.t("Temporada"), _go.bind("season"), I18n.t("Metas e conquistas")],
+		["palette", I18n.t("Editor de carreira"), _go.bind("career_editor")],
+	]
+	if pres:
+		mine.append(["play", I18n.t("Transmissão"), _go.bind("tv"), I18n.t("Contrato de TV e audiência")])
+		mine.append(["belt", I18n.t("Cinturões"), UIManager.switch_area.bind("titles")])
+	else:
+		mine.append(["globe", I18n.t("Mundo da academia"), _go.bind("hub_world"), I18n.t("Agenda, temporada, prêmios e notícias")])
+		mine.append(["money", I18n.t("Negócios"), _go.bind("business"), I18n.t("Alunos, turmas, loja e patrocínio")])
+	var league := [
+		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
+		["play", I18n.t("Melhores momentos"), _go.bind("highlights"), I18n.t("Reveja as lutas de todas as organizações")],
+		["list", I18n.t("Resultados"), _go.bind("results"), I18n.t("Os cards das últimas semanas, luta a luta")],
+		["bolt", I18n.t("Rivalidades"), _go.bind("rivalidade"), I18n.t("Quem não se suporta, e por quê")],
+		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
+		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
+		["globe", I18n.t("Organizações do mundo"), _go.bind("competicao"), I18n.t("Circuitos, promoções e os cinturões de cada casa")],
 	]
 	if not pres:
-		league.insert(2, UIKit.menu_row("belt", "Cinturões", "O campeão de cada categoria e a linhagem", func(): UIManager.push("titles")))
-	_below.add_child(_group("A liga", league))
-	var mine: Array = []
-	if pres:
-		mine.append(UIKit.menu_row("user", I18n.t("Assistente"), I18n.t("Agenda e montagem de cards"), func(): UIManager.push("assistant")))
-		mine.append(UIKit.menu_row("star", "Temporada", "Metas do ano e o que já foi cumprido", func(): UIManager.push("season")))
-		mine.append(UIKit.menu_row("play", "Transmissão", "Contrato de TV e audiência", func(): UIManager.push("tv")))
+		league.insert(3, ["belt", I18n.t("Cinturões"), _go.bind("titles"), I18n.t("O campeão de cada categoria e a linhagem")])
 	else:
-		mine.append(UIKit.menu_row("globe", "Mundo da academia", "Agenda, temporada, prêmios e notícias", func(): UIManager.push("hub_world")))
-		mine.append(UIKit.menu_row("star", "Temporada", "Metas do ano, cidade e conquistas", func(): UIManager.push("season")))
-		mine.append(UIKit.menu_row("money", "Negócios", "Alunos, turmas, loja e patrocínio", func(): UIManager.push("business")))
-		mine.append(UIKit.menu_row("user", "Assistente", "Quem cuida do que por você", func(): UIManager.push("assistant")))
-	var pend := Inbox.pending(w).size() if w.user_team() != null else 0
-	mine.insert(0, UIKit.menu_row("mail", "Caixa de entrada", ("%d para resolver" % pend) if pend > 0 else "Nada pendente", func(): UIManager.push("inbox")))
-	_below.add_child(_group("Organização" if pres else "Sua academia", mine))
-	_below.add_child(_group("Jogo", [
-		UIKit.menu_row("gear", "Opções", "Aparência, som, idioma e salvar", func(): UIManager.push("settings")),
-		UIKit.menu_row("info", "Créditos e licenças", "", func(): UIManager.push("licenses")),
+		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
+	_below.add_child(_group(I18n.t("Organização") if pres else I18n.t("Sua academia"), mine))
+	_below.add_child(_group(I18n.t("A liga"), league))
+	_below.add_child(_group(I18n.t("Jogo"), [
+		["gear", I18n.t("Opções"), _go.bind("settings"), I18n.t("Aparência, som, idioma e salvar")],
+		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
 	]))
-	# Tablet e celular deitado: os grupos em duas colunas.
-	columnize(_below, 0, 2)
+	columnize(_below, 1 if not recent.is_empty() else 0, 2)
+
+
+func _go(destination: String) -> void:
+	UIManager.push(destination)
 
 
 func _group(title: String, rows: Array) -> Control:
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(UIKit.section_header(title))
-	v.add_child(UIKit.menu_group(rows))
+	var cols := UILayout.columns_for(content_width(), 2)
+	v.add_child(MenuKit.grid(rows, content_width() / cols - (20 if cols > 1 else 0)))
 	return v

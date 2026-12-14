@@ -475,7 +475,8 @@ static func eval(key: String, p: float, g: String, _lock: bool) -> Dictionary:
 					var u := smoothstep(0.0, 1.0, lin)
 					cur = {}
 					for k: String in nxt:
-						cur[k] = lerpf(float(prev.get(k, nxt[k])), float(nxt[k]), u)
+						var start := float(prev.get(k, nxt[k]))
+						cur[k] = start + Rig2D.pose_delta(k, start, float(nxt[k])) * u
 					cur["f"] = prev["f"]
 					# Perna que troca de lado neste trecho: enquanto passa, não segura o corpo (Rig2D.swing).
 					for sd: String in ["nl", "fl"]:
@@ -516,7 +517,7 @@ static func joints_of(r: Rig2D) -> Dictionary:
 
 ## Pegadas: a mão (ou o pé) vai de verdade até a junta do outro, com o cotovelo (ou o joelho)
 ## resolvido por geometria. Cada uma: [quem, membro, em quem, junta, dx, dy, dobra, desde], com
-## dx no eixo da cena e dy para cima, em U; `dobra` escolhe o lado do cotovelo (1 ou -1) e `desde`
+## dx no eixo da cena e dy para cima, em U. `dobra` preserva o campo legado e `desde` é
 ## o instante em que ela fecha. `who` = {"T": rig, "B": rig}; `e` = eixo; `w` = peso da cena.
 static func apply_grabs(who: Dictionary, grabs: Array, p: float, e: float, w: float) -> void:
 	for gr: Array in grabs:
@@ -561,29 +562,24 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float, tip: floa
 		if not arm:
 			var o0 := "fl" if limb == "nl" else "nl"
 			w0 -= float(r.pose.get("crouch", 0.0)) * (28.0 if c0 >= float(r.pose.get(o0 + "_h", 0.0)) else 8.0)
-		r.pose[k0] = c0 + wrapf(w0 - c0, -180.0, 180.0) * k
+		r.pose[k0] = c0 + Rig2D.pose_delta(k0, c0, w0) * k
 		return
-	var d := clampf(v.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.005)
-	var to := rad_to_deg(atan2(v.x * r.dir, v.y))
-	var A := rad_to_deg(acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)))
-	var a1 := to + A * float(gr[6])
-	var el := R + Vector2(sin(deg_to_rad(a1)) * r.dir, cos(deg_to_rad(a1))) * l1
-	if el.y > float(jr["mat"]) - 0.12 * Uh:
-		# O cotovelo (ou o joelho) não entra na lona: dobra para o outro lado se lá couber.
-		var a1b := to - A * float(gr[6])
-		var elb := R + Vector2(sin(deg_to_rad(a1b)) * r.dir, cos(deg_to_rad(a1b))) * l1
-		if elb.y < el.y:
-			a1 = a1b
-			el = elb
-	var v2 := R + v.normalized() * d - el
-	var a2 := rad_to_deg(atan2(v2.x * r.dir, v2.y))
-	var rot := float(r.pose.get("rot", 0.0))
+	# Lei dos cossenos no plano local. O menor alcance depende da
+	# flexão máxima. No eixo da junta a direção não está definida.
+	var d2 := v.length_squared()
+	if d2 < 0.000001:
+		return
 	var k1 := limb + ("_s" if arm else "_h")
 	var k2 := limb + ("_e" if arm else "_k")
 	var cur1 := float(r.pose.get(k1, 0.0))
 	var cur2 := float(r.pose.get(k2, 0.0))
-	var want1 := a1 - rot
-	var want2 := (a2 - a1) if arm else (a1 - a2)
+	var max_fold := Rig2D.MAX_ELBOW if arm else Rig2D.MAX_KNEE
+	var fold := acos(clampf((d2 - l1*l1 - l2*l2) / (2.0*l1*l2), cos(deg_to_rad(max_fold)), 1.0))
+	var alpha := atan2(l2*sin(fold), l1 + l2*cos(fold))
+	# As rotações do tronco e do quadril são descontadas na junta proximal.
+	var rot := float(r.pose.get("rot", 0.0))
+	var want1 := rad_to_deg(atan2(v.x * r.dir, v.y) + (-alpha if arm else alpha)) - rot
+	var want2 := rad_to_deg(fold)
 	if not arm:
 		# A pose dobra os joelhos sozinha no agachamento: desconta, para o pé chegar onde foi pedido.
 		var cr := float(r.pose.get("crouch", 0.0))
@@ -591,8 +587,8 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float, tip: floa
 		var front := cur1 >= float(r.pose.get(other + "_h", 0.0))
 		want1 -= cr * (28.0 if front else 8.0)
 		want2 -= cr * (55.0 if front else 40.0)
-	r.pose[k1] = cur1 + wrapf(want1 - cur1, -180.0, 180.0) * k
-	r.pose[k2] = cur2 + wrapf(want2 - cur2, -180.0, 180.0) * k
+	r.pose[k1] = cur1 + Rig2D.pose_delta(k1, cur1, want1) * k
+	r.pose[k2] = cur2 + Rig2D.pose_delta(k2, cur2, want2) * k
 
 
 # --- Apoio de corpo em corpo ---------------------------------------------------------------
@@ -664,7 +660,9 @@ static func support(who: Dictionary, on: Array, lean: Array, ref: Dictionary, w:
 				var rot := float(r.pose.get("rot", 0.0))
 				for sd: String in ["nl", "fl"]:
 					var cur := wrapf(float(r.pose.get(sd + "_h", 0.0)) + rot, -180.0, 180.0)
-					var d := ((th if cur >= 0.0 else -th) - cur) * w
+					# Ao cruzar a vertical a pelve leva a carga. O joelho
+					# troca de apoio por baixo do quadril, sem saltar para a frente.
+					var d := (lerpf(-th, th, smoothstep(-19.0, 19.0, cur)) - cur) * w
 					r.pose[sd + "_h"] = float(r.pose[sd + "_h"]) + d
 					r.pose[sd + "_k"] = float(r.pose[sd + "_k"]) + d
 		r.pose["y"] = y0

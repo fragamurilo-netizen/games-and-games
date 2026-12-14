@@ -83,6 +83,12 @@ jobs:
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd
           bash tools/ci_run.sh colisao res://tools/collision_probe.gd
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
+      - name: Articulações, quedas, octógono e ferimentos
+        run: |
+          bash tools/ci_run.sh juntas res://tools/limb_probe.gd
+          bash tools/ci_run.sh quedas res://tools/ragdoll_probe.gd
+          bash tools/ci_run.sh octogono res://tools/octagon_probe.gd
+          bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
       - name: Academia, notícias, redes e pesagem
         run: |
           bash tools/ci_run.sh sala res://tools/gym_session_probe.gd

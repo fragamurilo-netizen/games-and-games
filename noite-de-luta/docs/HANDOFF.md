@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 115 de 14/12/2026 — CagePulse MMA 2.6.0 (versionCode 140) — Movimentos, octógono e uniformes
+
+- A luta separa a trajetória do ombro e da coxa da flexão de cotovelos e joelhos. O limite vale na pegada, na troca de lado e no replay. A sola descola aos poucos na queda. O pivô do chute, o alcance da cotovelada e a passagem de guarda ganharam correções de contato.
+- FallDynamics resolve quedas e knockdowns em 2D a cada 10 ms. Posição, inércia, direção, apoio e impulso determinam como o corpo bate na lona ou na grade. Lesões de perna e costela mantêm gestos conscientes de proteção. O motor de resultados permanece o mesmo.
+- A câmera acompanha o passo lateral e projeta os painéis de aço, a porta, as colunas e as almofadas do octógono. O arame cede na altura das costas. A luz da lona chega à pele e a torcida reage com defasagem entre as fileiras. O modo com movimento reduzido preserva a câmera estável.
+- Ombros, braços e pernas mudam com a contração. O perfil do tórax e a sustentação do top foram revistos na luta e na ficha. Íris, pálpebras, nariz e boca acompanham a expressão. O mapa de ferimentos usa inchaço local, suor e escorrimento por região. Portraits.VERSION passa a 56.
+- O ateliê mostra 8 cortes, 9 tecidos, 20 estampas e 14 conjuntos. O corpo e a luta compartilham as escolhas. As combinações automáticas podem mudar. Painel de carreira, seções, academia e presidência têm atalhos e menos texto repetido.
+- A malha da grade tem geometria reaproveitável. Anéis da lona usam um lote por faixa e reflexos do corpo usam quatro vértices no atlas. Para medir a mesma cena use tools/fight_strip.gd com --case=arena --medir e --fixed-fps 30 antes de --. Para gravar no ritmo da luta, acrescente --normal.
+- Regressões em tools/limb_probe.gd, ragdoll_probe.gd, octagon_probe.gd e damage_probe.gd. Esta última verifica os dois casos de prevalência do ferimento pelo fluxo. O teste antigo pressupunha que o corte mais recente prevalecia.
+
 ## Rodada 114 de 14/12/2026 — CagePulse MMA 2.5.0 (versionCode 139) — Apoio dos pés, editor de carreira e gestão da equipe
 
 - Rig2D desenha o pé descalço com o calcanhar menor, tornozelo contínuo, arco, dedos e apoio do antepé. Ao cair de joelhos, o peito do pé acompanha a lona. A sombra separa o apoio da frente e o do calcanhar. Mãos, antebraços, musculatura, boca e pálpebras respondem à pose. As verificações incluem deslocamento dos dois lados e apoio de joelhos. As capturas de referência usam atletas fictícios.

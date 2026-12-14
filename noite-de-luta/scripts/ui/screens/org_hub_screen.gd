@@ -31,6 +31,7 @@ func refresh() -> void:
 	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var t := w.user_team()
 	var champs := 0
 	for div: String in w.champions:
@@ -105,22 +106,35 @@ func refresh() -> void:
 
 
 func _night_card(w: GameWorld, ev: FightEvent) -> Control:
-	var card := UIKit.card("CardHighlight", UITokens.S1)
+	return UIKit.ink_link(func(card: VBoxContainer): _night_body(w, ev, card),
+		func(): UIManager.push("org_event", {"id": ev.id}), UITokens.S1)
+
+
+func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 	var head := UIKit.hbox(8)
 	var k := UIKit.kicker("Noite de luta")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
 	head.add_child(UIKit.pill("Hoje", UIColors.RED))
 	card.add_child(head)
-	var nm := UIKit.label(ev.name, "Section")
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	card.add_child(nm)
+	var nm := UIKit.label(ev.name, "Title")
+	card.add_child(UIKit.fit_font(nm, UITokens.F_SECTION))
 	var lst := Org.event_bouts(w, ev)
 	var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
-	card.add_child(UIKit.label("%s · %s · %d de %d lutas feitas" % [GameWorld.fight_date_text(ev.week), ev.city, done, lst.size()], "Small"))
+	card.add_child(UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), ev.city], "Small", true))
+	if not lst.is_empty():
+		var progress := UIKit.hbox(4)
+		for i in lst.size():
+			var bar := ColorRect.new()
+			bar.custom_minimum_size.y = 7
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.color = UIColors.GREEN if i < done else (UIColors.INK_ACCENT if i == done else UIColors.INK_LINE)
+			progress.add_child(bar)
+		card.add_child(progress)
+		card.add_child(UIKit.kicker(I18n.t("%d de %d lutas feitas") % [done, lst.size()], UIColors.ON_INK_MUTED))
 	if not lst.is_empty():
 		var main: Bout = lst.back()
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 120))
+		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128))
 		if main.title:
 			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 		elif main.interim:
@@ -134,7 +148,6 @@ func _night_card(w: GameWorld, ev: FightEvent) -> Control:
 		card.add_child(EventKit.hype_tag(hv, true))
 	else:
 		card.add_child(UIKit.colored("O card está vazio: a noite vai ser cancelada se ninguém lutar.", UIColors.RED, "Small", true))
-	return UIKit.card_panel(card)
 
 
 ## As próximas noites (menos a que já está em destaque), a venda de ingressos, o fim do contrato

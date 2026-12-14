@@ -49,6 +49,7 @@ class Swatch extends Button:
 class RigPreview extends Control:
 	var rig: Rig2D = null
 	var close_up := false
+	var kit_detail := false
 
 	func _lighting(ground: float, unit: float) -> void:
 		if not AppSettings.cinema:
@@ -64,6 +65,15 @@ class RigPreview extends Control:
 
 	func _draw() -> void:
 		if rig == null:
+			return
+		if kit_detail:
+			# O mesmo rig da luta, centrado no quadril em vez da cabeça.
+			draw_rect(Rect2(Vector2.ZERO,size),Color("#434953"))
+			var unit := minf(size.y*0.385,size.x*0.318)/rig.height_k
+			var pivot: Vector2 = rig.joints(0,0,unit).hip
+			var pos := Vector2(size.x*0.456,size.y*0.348)-pivot
+			_lighting(pos.y,unit)
+			rig.draw(self,pos.x,pos.y,unit)
 			return
 		if close_up:
 			var unit := size.y * 0.705 / rig.height_k
@@ -260,13 +270,15 @@ func _size_preview() -> void:
 	else:
 		h = minf(h, maxf(100.0, size.y - 426.0))
 	var frame := minf(232.0, h) if all_views else h
-	_portrait.visible = all_views or _view == "frente"
+	var detail := all_views and _tab in ["calcao","roupa"] and not _preview_walk
+	_rig.kit_detail = detail
+	_portrait.visible = (all_views and not detail) or _view == "frente"
 	_body.visible = all_views or _view == "corpo"
 	_rig.visible = all_views or _view in ["perfil", "guarda"]
 	_rig.close_up = _view == "perfil"
 	_portrait.custom_minimum_size = Vector2(frame, frame)
 	_body.custom_minimum_size = Vector2(h * 0.49, h)
-	_rig.custom_minimum_size = Vector2(h * (0.56 if all_views else 1.19), h)
+	_rig.custom_minimum_size = Vector2(h * (1.37 if detail else (0.56 if all_views else 1.19)), h)
 
 
 func refresh() -> void:
@@ -304,7 +316,6 @@ func refresh() -> void:
 			_tab_beard(c)
 		"calcao", "roupa":
 			_tab_shorts(c)
-			_tab_clothes(c)
 		"corpo":
 			_tab_body(c, fem)
 		_:
@@ -442,7 +453,7 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 			selected.append(key)
 			_f.look0["portrait_keys"] = selected
 	_preview_walk = key in ["sh_walk", "kit_color", "outfit"]
-	if key in ["sh_d", "sh_c", "sh_t", "sh_ink"] and Wardrobe.fight_kit(world(), _f).title:
+	if key in ["sh_d", "sh_c", "sh_t", "sh_ink", "sh_print"] and Wardrobe.fight_kit(world(), _f).title:
 		_f.look["sh_title"] = 2
 		rebuild = not _grouped
 	if key == "er":
@@ -545,6 +556,7 @@ func _update_preview() -> void:
 		_portrait.gear_trim = t.color1
 	# O retrato e a cabeça da figura são montados fora da thread principal: o ajuste responde na
 	# hora e a imagem troca quando fica pronta.
+	_size_preview()
 	var preview := _f.look.duplicate()
 	if _tab == "corpo" or (_tab in ["calcao", "roupa"] and not _preview_walk):
 		preview["outfit"] = 0
@@ -564,6 +576,8 @@ func _update_preview() -> void:
 		_rig.rig.walk_top = int(_f.look.sh_walk)
 		_rig.rig.shirt = colors[0]
 		_rig.rig.trim = colors[1]
+	if _rig.kit_detail:
+		_rig.rig.pose.merge({"nl_h":25.0,"nl_k":32.0,"fl_h":-15.0,"fl_k":21.0,"tw":12.0,"torso":6.0},true)
 	if _tab == "corpo" and _body_area == "tinta":
 		_rig.rig.dir = _ink_side
 		var side := 1.0 if _rig.rig.lead() == "n" else -1.0
@@ -1271,6 +1285,7 @@ func _tab_clothes(c: VBoxContainer) -> void:
 
 
 var _kit_slot := "1"
+var _kit_section := "sets"
 
 
 func _save_kit() -> void:
@@ -1296,22 +1311,127 @@ func _apply_kit(data: Dictionary) -> void:
 	refresh()
 
 
+## Miniatura vetorial. As duas pernas usam as medidas e a estampa do
+## conjunto em vez de carregar outro atleta por botão.
+class ShortsTile extends Button:
+	var kit: Dictionary
+	var caption: String
+	var active: bool
+	var unit: float
+	var form: Vector4
+	var height: float
+
+	func _init(value: Dictionary, label: String, chosen: bool, fem: bool) -> void:
+		kit = value
+		caption = I18n.tc("visual",label)
+		active = chosen
+		form = Wardrobe.block(kit.cut,fem)
+		custom_minimum_size = Vector2(0,112)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flat = true
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tooltip_text = caption
+
+	func _at(sx: float,u: float,v: float) -> Vector2:
+		var inner := smoothstep(0.43,0.77,v)*0.062
+		var outer := 0.834+(0.159+form.z*0.46)*sin(v*PI*0.62)
+		var y := height*v-form.w*smoothstep(0.66,1.0,u)*v*v
+		return Vector2(size.x*0.5,10)+Vector2(sx*lerpf(inner,outer,u),y)*unit
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#E1E4E8") if not active else Color("#FDFBF7"))
+		unit = minf((size.x-10.0)*0.42,47.0)
+		height = 0.82 + form.y*0.96
+		for sx: float in [-1.0,1.0]:
+			if kit.cut == 5:
+				var p := _at(sx,0.05,0.73)
+				draw_rect(Rect2(Vector2(p.x if sx>0.0 else p.x-unit*0.88,p.y), Vector2(unit*0.88,unit*0.51)),Wardrobe.lining(kit.color))
+			var cloth := PackedVector2Array()
+			for v: float in [0.0,0.23,0.58,1.0]:
+				cloth.append(_at(sx,1.0,v))
+			cloth.append(_at(sx,0.58,1.0))
+			cloth.append(_at(sx,0.0,1.0))
+			cloth.append(_at(sx,0.0,0.44))
+			cloth.append(_at(sx,0.0,0.0))
+			draw_colored_polygon(cloth,kit.color)
+			if kit.pattern in Wardrobe.INLAYS:
+				for island: Array in Wardrobe.INLAYS[kit.pattern]:
+					var poly := PackedVector2Array()
+					for j in range(1,island.size()):
+						poly.append(_at(sx,island[j].x,island[j].y))
+					for j in range(island.size()-1,0,-1):
+						poly.append(_at(sx,island[j].z,island[j].w))
+					var index := PackedInt32Array()
+					for i in range(1,island.size()-1):
+						var a := i-1
+						var b := poly.size()-i
+						index.append_array([a,b,a+1,b,b-1,a+1])
+					RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),index,poly,PackedColorArray([Color(kit.thread,island[0])]))
+			for line: Vector4 in Wardrobe.PANELS[kit.pattern]:
+				draw_line(_at(sx,line.x,line.y),_at(sx,line.z,line.w),Color(kit.thread,0.85),maxf(0.68,unit*0.039*kit.width),true)
+			var plus := PackedVector2Array([_at(sx,0.91,0),_at(sx,0.88,0.43),_at(sx,0.92,0.95)])
+			draw_polyline(plus,Color(kit.trim,0.9) if kit.stripe else Color("#090D18",0.33),unit*0.066,true)
+			draw_polyline(cloth,Color("#10131A",0.59),1.45,true)
+			draw_line(_at(sx,0.0,1.0),_at(sx,0.58,1.0),kit.trim if kit.band else Color("#090D18",0.54),1.67,true)
+		var band := Rect2(_at(-1.0,1.0,0.0),Vector2(unit*1.668,unit*(0.22 if kit.cut==4 else 0.127)))
+		draw_rect(band,kit.trim if kit.band else (kit.color as Color).darkened(0.36))
+		draw_rect(band,Color("#080C12",0.61),false,1.1)
+		var lettering := BrandLogo.font(730,75)
+		var fs := 21
+		while fs>14 and lettering.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>size.x-10:
+			fs -= 1
+		draw_string(lettering,Vector2(4,size.y-10),caption,HORIZONTAL_ALIGNMENT_CENTER,size.x-8,fs,Color("#16171B"))
+		if active or has_focus():
+			draw_rect(Rect2(Vector2.ONE*2,size-Vector2.ONE*4),UIColors.ACCENT if active else Color("#151515"),false,4.0)
+
+
+func _kit_gallery(c: VBoxContainer, kit: Dictionary) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation",5)
+	grid.add_theme_constant_override(&"v_separation",5)
+	var names := Wardrobe.COLLECTION.keys()
+	if _kit_section == "cut":
+		names = Wardrobe.CUTS
+	elif _kit_section == "pattern":
+		names = Wardrobe.PRINTS
+	for i in names.size():
+		var model := kit.duplicate()
+		var caption := String(names[i])
+		var selected := false
+		var action: Callable
+		match _kit_section:
+			"cut":
+				model.cut = i
+				selected = i == kit.cut
+				action = _put.bind("kit_cut",i)
+			"pattern":
+				model.pattern = i
+				selected = i == kit.pattern
+				action = _put.bind("sh_print",i)
+			_:
+				var spec := Wardrobe.collection_kit(caption)
+				model.color = Wardrobe.SHORTS_COLORS[spec.sh_c]
+				model.trim = Wardrobe.SHORTS_COLORS[spec.sh_t]
+				model.thread = model.trim
+				model.width = 1.0
+				model.cut = spec.kit_cut
+				model.stripe = spec.sh_d in [1,3]
+				model.band = spec.sh_d in [2,3]
+				model.pattern = spec.sh_print
+				selected = true
+				for key: String in spec:
+					if spec[key] != _f.look.get(key,-1):
+						selected = false
+						break
+				action = _apply_kit.bind(spec)
+		var tile := ShortsTile.new(model,caption,selected,_f.is_female())
+		tile.pressed.connect(action)
+		grid.add_child(tile)
+	c.add_child(grid)
+
+
 func _locker(c: VBoxContainer) -> void:
-	c.add_child(_title("Conjuntos"))
-	var ready := UIKit.flow(5)
-	for label: String in Wardrobe.COLLECTION:
-		var data := Wardrobe.collection_kit(label)
-		var pick := UIKit.button(label, "ChipButton", _apply_kit.bind(data))
-		var dot := ColorRect.new()
-		dot.color = Wardrobe.SHORTS_COLORS[data.sh_c]
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		dot.offset_left = 5
-		dot.offset_right = -5
-		dot.offset_top = -5
-		pick.add_child(dot)
-		ready.add_child(pick)
-	c.add_child(ready)
 	var bank: Dictionary = _f.look.get("sh_saved", {})
 	c.add_child(UIKit.segment([["1","Kit 1"],["2","Kit 2"],["3","Kit 3"]], _kit_slot, func(k: String):
 		_kit_slot = k
@@ -1327,25 +1447,44 @@ func _locker(c: VBoxContainer) -> void:
 	c.add_child(row)
 	if not saved.is_empty():
 		c.add_child(UIKit.label("%s · %s · %s" % [Wardrobe.CUTS[saved.kit_cut], Wardrobe.PRINTS[saved.sh_print], Wardrobe.FABRICS[saved.sh_fabric]], "Muted"))
-	c.add_child(UIKit.segment([["ring","Luta"], ["walk","Apresentação"]], "walk" if _preview_walk else "ring", func(k: String):
-		_preview_walk = k == "walk"
-		refresh()))
 
 
-## O calção de luta: desenho, corte, cor e detalhe. "Da equipe" segue as cores da academia.
+## O calção de luta e a roupa de apresentação conservam ajustes independentes.
 func _tab_shorts(c: VBoxContainer) -> void:
 	var w := world()
 	var design := Wardrobe.design_of(w, _f)
-	_locker(c)
-	c.add_child(UIKit.label("Calção de luta", "Section"))
-	var card := UIKit.card("Card", 0)
 	var kit := Wardrobe.fight_kit(w, _f)
+	c.add_child(UIKit.segment([["sets","Conjuntos"], ["cut","Corte"], ["pattern","Estampa"], ["colors","Cores"], ["mine","Meus kits"]], _kit_section, func(k: String):
+		_kit_section = k
+		_preview_walk = false
+		scroll().scroll_vertical = 0
+		refresh()))
+	if _kit_section == "mine":
+		c.add_child(UIKit.segment([["ring","Luta"], ["walk","Apresentação"]], "walk" if _preview_walk else "ring", func(k: String):
+			_preview_walk = k == "walk"
+			refresh()))
+		_locker(c)
+		_tab_clothes(c)
+		return
+	if _kit_section == "sets":
+		c.add_child(_title(Wardrobe.CUTS[kit.cut],I18n.tc("visual",Wardrobe.FABRICS[kit.fabric])))
+		_kit_gallery(c,kit)
+		return
+	if _kit_section == "cut":
+		_kit_gallery(c,kit)
+		c.add_child(UIKit.label(I18n.t(Wardrobe.CUT_INFO[kit.cut]),"Small",true))
+		var tailor := UIKit.card("Card",0)
+		_stepper(tailor,I18n.t("Tecido"),"sh_fabric",Wardrobe.FABRICS,kit.fabric)
+		_stepper(tailor,"Desenho","sh_d",Wardrobe.DESIGNS,design)
+		c.add_child(UIKit.card_panel(tailor))
+		return
+	if _kit_section == "pattern":
+		_kit_gallery(c,kit)
+		if kit.pattern > 0:
+			_stepper(c,"Traço","sh_thread",Wardrobe.WEIGHTS,int(_f.look.get("sh_thread",1)))
+		return
+	var card := UIKit.card("Card", 0)
 	_stepper(card, I18n.t("Com o título"), "sh_title", Wardrobe.TITLE_KITS, int(_f.look.get("sh_title", 0)))
-	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, kit.cut)
-	_stepper(card, I18n.t("Estampa"), "sh_print", Wardrobe.PRINTS, kit.pattern)
-	if kit.pattern > 0:
-		_stepper(card, "Traço", "sh_thread", Wardrobe.WEIGHTS, int(_f.look.get("sh_thread", 1)))
-	_stepper(card, I18n.t("Tecido"), "sh_fabric", Wardrobe.FABRICS, kit.fabric)
 	_stepper(card, "Desenho", "sh_d", Wardrobe.DESIGNS, design)
 	c.add_child(UIKit.card_panel(card))
 	if kit.title and int(_f.look.get("sh_title", 0)) != 2:

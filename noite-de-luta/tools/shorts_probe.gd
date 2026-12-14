@@ -48,7 +48,7 @@ func _mesh(r: Rig2D, side: String) -> void:
 			rows += 1
 	_check(is_equal_approx(ts[-2], ts[-3]), "A costura perdeu a barra")
 	_check(is_zero_approx(r._hem_drop(-1.0)) and is_zero_approx(r._hem_drop(1.0)), "A bainha abriu nos extremos")
-	if r.kit_cut == "sunga":
+	if r.kit_cut in ["sunga","vale"]:
 		_check(is_zero_approx(r._hem_vent), "Compressão não tem fenda")
 
 
@@ -94,7 +94,7 @@ func _initialize() -> void:
 		for fabric in Wardrobe.FABRICS.size():
 			r.kit_fabric = fabric
 			var loose := 0.0
-			for cut in ["curto", "medio", "sunga"]:
+			for cut: String in Wardrobe.CUT_IDS:
 				r.kit_cut = cut
 				var a := _series(r, 30)
 				var b := _series(r, 60)
@@ -102,7 +102,7 @@ func _initialize() -> void:
 				_check(b > 0.004 and absf(b - c) < 0.024 and absf(a - c) < 0.04, "Resposta instável em " + cut)
 				if cut == "curto":
 					loose = b
-				if cut == "sunga":
-					_check(b < loose * 0.58, "Compressão com folga excessiva")
+				if cut in ["sunga","vale"]:
+					_check(b < loose * 0.58, "Compressão com folga excessiva em " + cut)
 	print("Calções • %d amostras • %d vértices • %d falhas" % [samples, rows, failures])
 	quit(1 if failures else 0)

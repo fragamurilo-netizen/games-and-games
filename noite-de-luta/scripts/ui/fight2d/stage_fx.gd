@@ -61,16 +61,18 @@ void fragment() {
 	float lod = 0.0;
 	if (UV.y < y_feet) {
 		float k = clamp((y_feet - UV.y) / max(0.001, y_feet - y_base), 0.0, 1.0);
-		lod = 0.56 * k * k + 0.77 * smoothstep(0.61, 1.0, k) * house;
+		// A pele dos protetores e a malha estão na frente da torcida.
+		// Mantém a lona focada até perto da faixa da borda.
+		lod = 0.46 * smoothstep(0.56, 1.0, k) + 0.30 * smoothstep(0.79, 1.0, k) * house;
 		lod = mix(lod, max_lod, 1.0 - smoothstep(y_top - 0.14, y_top + 0.03, UV.y));
 	}
 	vec3 c;
-	if (lod < 0.05) {
+	if (lod < 0.105) {
 		c = texture(screen_tex, SCREEN_UV).rgb;
 	} else {
 		// Cinco leituras bilineares em cruz girada. Não gera a pirâmide de
 		// texturas da tela inteira para desfocar apenas a arquibancada.
-		vec2 px = SCREEN_PIXEL_SIZE * (0.44 + 0.74 * lod);
+		vec2 px = SCREEN_PIXEL_SIZE * (0.24 + 0.71 * lod);
 		vec2 u = px * vec2(1.0, 0.42);
 		vec2 v = px * vec2(-0.42, 1.0);
 		c = texture(screen_tex, SCREEN_UV).rgb * 0.28;
@@ -250,6 +252,11 @@ void fragment() {
 			tone += vec3(0.082, 0.028, 0.014) * (1. - abs(2. * key - 1.));
 			tone *= 1. - ring_light * (0.145 * shade * (1. - 0.6 * diffuse) + 0.22 * screen_k);
 			tone += vec3(0.095, 0.065, 0.045) * max(n.y, 0.) * occlusion * (1. - lit * 0.63);
+			// A lona devolve luz difusa às sombras do rosto e do tronco.
+			// O reforço cai nos tons claros e na pele escondida pela guarda.
+			float dark = 1. - smoothstep(0.16, 0.59, dot(COLOR.rgb, vec3(0.23,0.64,0.13)));
+			float fill = ring_light * dark * occlusion * (1. - screen_k) * (0.32 + 0.68 * lit);
+			tone += vec3(0.159, 0.138, 0.118) * fill;
 			// O retrato de perfil já traz a luz de base do rosto no atlas.
 			if (head) {
 				tone = mix(vec3(1.045, 1.019, 1.005), tone, 0.57);
@@ -277,7 +284,7 @@ void fragment() {
 			sheen_k += bead * smoothstep(0.6, 0.98, nh) * 0.29;
 			vec3 glow = vec3(1., 0.956, 0.89) * sheen_k * key_power * (1. - 0.81 * screen_k);
 			// Recorte frio na silhueta oposta, atenuado no contato e junto à lona.
-			float rim = kicker * (0.117 + 0.64 * fresnel) + pow(bh, 36.) * (0.058 + 0.32 * wetness);
+			float rim = kicker * (0.134 + 0.68 * fresnel) + pow(bh, 36.) * (0.058 + 0.32 * wetness);
 			glow += vec3(0.59, 0.775, 1.) * fill_power * rim * (0.55 + 0.45 * ring_light);
 			glow *= (1. - shade * ring_light * 0.37) * (0.71 + 0.29 * occlusion);
 			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light * occlusion;

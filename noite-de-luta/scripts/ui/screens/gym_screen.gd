@@ -1,5 +1,6 @@
 extends BaseScreen
-## Academia. Os quatro painéis conservam o contexto ao abrir uma ficha e voltar.
+const MenuKit := preload("res://scripts/ui/career_menu.gd")
+## Academia. Os painéis conservam o contexto ao abrir uma ficha e voltar.
 const Hall := preload("res://scripts/ui/components/gym_hall.gd")
 const CashBoard := preload("res://scripts/ui/cash_board.gd")
 const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
@@ -15,6 +16,8 @@ func setup(p: Dictionary) -> void:
 
 func _select(key: String) -> void:
 	_tab = key
+	params["tab"] = key
+	set_meta(&"scroll_y", 0)
 	refresh()
 	scroll().scroll_vertical = 0
 
@@ -25,13 +28,16 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S2)
 	c.add_child(UIKit.tabs([["casa", I18n.t("Casa")], ["treino", I18n.t("Treino")],
-		["staff", I18n.t("Comissão")], ["fin", I18n.t("Caixa")]], _tab, _select))
+		["staff", I18n.t("Comissão")], ["sede", I18n.t("Sede")], ["fin", I18n.t("Caixa")]], _tab, _select))
 	match _tab:
 		"treino":
 			CoachUI.training(w, c, _select)
 		"staff":
 			CoachUI.staff(w, c, _select)
+		"sede":
+			_building(w, t, c)
 		"fin":
 			_finances(w, t, c)
 		_:
@@ -48,13 +54,13 @@ func _identity(t: Team, id: VBoxContainer) -> void:
 	h.add_child(badge)
 	var v := UIKit.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIKit.label(t.name, "Section", true))
-	v.add_child(UIKit.label("%s · %s" % [t.city, DataDB.nation_name(t.nation)], "Small"))
+	v.add_child(UIKit.fit_font(UIKit.label(t.name, "Screen"), UITokens.F_BODY))
+	v.add_child(UIKit.fit_font(UIKit.label("%s · %s" % [t.city, DataDB.nation_name(t.nation)], "Small"), 18))
 	var st := StarsView.new()
 	st.star_size = 20
 	st.stars = StarsView.from_value(t.reputation)
 	v.add_child(st)
-	v.add_child(UIKit.label(_rep_text(t.reputation), "Small"))
+	v.add_child(UIKit.label(_rep_text(t.reputation), "Small", true))
 	v.add_child(UIKit.colored(Facilities.spec_name(Facilities.spec(t)), UIColors.ACCENT, "Caps"))
 	h.add_child(v)
 	id.add_child(h)
@@ -84,6 +90,25 @@ func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 			tile.add_child(UIKit.label(item[1], "Caps"))
 			strip.add_child(tile)
 		id.add_child(strip)))
+	var place := I18n.t("Sede e obras")
+	if not t.works.is_empty():
+		place = I18n.t("Obra · %d sem.") % int(t.works.left)
+	var cols := UILayout.columns_for(content_width(), 2)
+	c.add_child(MenuKit.grid([
+		["home", place, _select.bind("sede"), I18n.t("Estrutura e especialidade")],
+		["money", I18n.t("Negócios"), UIManager.push.bind("business")],
+		["user", I18n.t("Assistente"), UIManager.push.bind("assistant")],
+		["swap", I18n.t("Refazer o logo"), UIManager.push.bind("gym_logo")],
+		["gear", I18n.t("Opções"), UIManager.push.bind("settings")],
+		["save", I18n.t("Salvar e sair"), _save_exit],
+	], content_width() / cols - (20 if cols > 1 else 0)))
+
+
+func _save_exit() -> void:
+	SessionHook.open(world(), func(): UIManager.goto("menu"))
+
+
+func _building(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	if not t.works.is_empty():
 		var key := String(t.works.key)
 		var weeks := Facilities.weeks(key, int(t.works.to))
@@ -97,14 +122,6 @@ func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	var dp := CareerKit.dope_program_card(w, refresh)
 	if dp != null:
 		c.add_child(dp)
-	var menu := UIKit.menu_group([
-		UIKit.menu_row("swap", I18n.t("Refazer o logo"), "", func(): UIManager.push("gym_logo")),
-		UIKit.menu_row("user", "Assistente", "", func(): UIManager.push("assistant")),
-		UIKit.menu_row("gear", "Opções", "", func(): UIManager.push("settings")),
-		UIKit.menu_row("save", "Salvar e sair", "", func():
-			SessionHook.open(world(), func(): UIManager.goto("menu"))),
-	])
-	c.add_child(menu)
 
 
 func _finances(w: GameWorld, t: Team, c: VBoxContainer) -> void:
@@ -201,18 +218,20 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	hh.add_child(UIKit.label("%d / %d" % [Facilities.total(t), Facilities.MAX_TOTAL], "Caps"))
 	card.add_child(UIKit.label(Facilities.tier_name(t), "Caps"))
 	card.add_child(hh)
+	card.add_child(UIKit.bar(Facilities.total(t), Facilities.MAX_TOTAL, UIColors.ACCENT, 6))
 	var gv := GymView.new()
 	gv.team = t
 	card.add_child(gv)
 	var ob := t.works
 	for key: String in Facilities.KEYS:
+		card.add_child(UIKit.separator())
 		var lv := Facilities.level(t, key)
 		var row := UIKit.hbox(UITokens.S2)
 		var info := UIKit.vbox(2)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Nome em cima, nível (marcas e nome do nível) embaixo: tudo quebra linha, então o botão
 		# da obra nunca precisa encolher o preço.
-		info.add_child(UIKit.label(Facilities.part_name(key), "Body", true))
+		info.add_child(UIKit.label(Facilities.part_name(key), "H3", true))
 		var lvl_row := UIKit.hbox(8)
 		lvl_row.add_child(_pips(lv))
 		var ln := UIKit.label(Facilities.level_name(key, lv), "Small", true)
@@ -226,8 +245,7 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 			info.tooltip_text = Facilities.effect_text(t, key)
 			info.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(info)
-		if lv < Facilities.MAX:
-			info.add_child(UIKit.label(I18n.t("Próximo nível · %s") % Facilities.upgrade_text(key, lv + 1), "Small", true))
+
 		if String(ob.get("key", "")) == key:
 			row.add_child(UIKit.colored("Em obra · %s" % Fmt.plural(int(ob["left"]), "semana", "semanas"), UIColors.GOLD, "Small"))
 		elif lv < Facilities.MAX:
@@ -251,6 +269,11 @@ func _structure(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 				b.tooltip_text = why
 			row.add_child(b)
 		card.add_child(row)
+		if lv < Facilities.MAX:
+			var next := UIKit.hbox(UITokens.S1)
+			next.add_child(UIKit.icon_rect("up", 24, UIColors.MUTED))
+			next.add_child(UIKit.label(Facilities.upgrade_text(key, lv + 1), "Small", true))
+			card.add_child(next)
 	c.add_child(UIKit.card_panel(card))
 
 
