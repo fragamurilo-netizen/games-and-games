@@ -34,6 +34,16 @@ class Contour:
 	var taper: float
 	var limb: float
 	var joint: float
+	# Profundidade da pelve, largura do ilíaco e volume abdominal
+	# variam separadamente. Nenhuma dessas medidas muda o alcance.
+	var pelvis: float
+	var seat: float
+	var crest: float
+	var abdomen: float
+	var thigh_root: float
+	var sole_span: float
+	var instep: float
+	var toe_arc: float
 
 	func _init(face: Dictionary, stature: float) -> void:
 		var height := clampf(stature, 140.0, 225.0) * 0.01
@@ -49,6 +59,47 @@ class Contour:
 		taper = clampf((height - (1.66 if female else 1.785)) * 3.1 - bulk * 0.55, -1.0, 1.0)
 		limb = 1.0 + 0.062 * bulk + 0.052 * tone - 0.085 * soft - 0.024 * taper
 		joint = 1.0 + 0.053 * bulk - 0.045 * taper
+		var form: Dictionary = face.get("anatomy", {})
+		var hip := float(form.get("hips", 1.0)) - 1.0
+		var lower := float(form.get("lower", 1.0)) - 1.0
+		var posterior := float(form.get("hamstrings", 1.0)) - 1.0
+		var core := float(form.get("abdomen", 1.0)) - 1.0
+		var breadth := float(face.get("hips", 0.5)) - 0.5 if female else 0.0
+		# O perfil não ganha toda a largura vista de frente. A distribuição
+		# de tecido entre abdômen e coxa é individual mesmo no mesmo peso.
+		pelvis = clampf(1.0 + 0.54 * hip + 0.24 * lower + 0.091 * bulk + 0.083 * breadth, 0.81, 1.24)
+		seat = clampf(0.481 + (0.019 if female else 0.0) + 0.276 * (pelvis - 1.0)
+				+ 0.13 * posterior + 0.022 * tone + 0.021 * soft + 0.041 * breadth, 0.413, 0.614)
+		crest = clampf(0.32 + 0.31 * float(form.get("waist_height", 0.0)) - 0.13 * posterior
+				+ 0.021 * taper - 0.034 * soft, 0.218, 0.43)
+		abdomen = clampf(1.0 + 0.37 * core + 0.046 * bulk + 0.057 * soft - 0.018 * tone, 0.87, 1.19)
+		thigh_root = clampf(1.0 + 0.22 * lower + 0.13 * posterior + 0.058 * breadth
+				+ 0.035 * (bulk - taper) + 0.026 * soft, 0.88, 1.14)
+		# O pé largo não precisa ser o mais comprido. Usar somente traços
+		# persistentes mantém o mesmo desenho no espelho e na reprise.
+		var ankle := float(form.get("ankles", 1.0)) - 1.0
+		var foot := float(form.get("feet", 1.0)) - 1.0
+		sole_span = clampf(1.0 + ankle * 0.49 - 0.26 * foot + 0.029 * bulk, 0.875, 1.135)
+		instep = clampf(1.0 - ankle * 0.66 - 0.101 * soft + 0.051 * taper, 0.784, 1.156)
+		toe_arc = smoothstep(-0.16, 0.145, foot - ankle * 0.43)
+
+	## Secção sagital da bacia em cabeças. Do sacro ao ísquio a curva
+	## descreve um arco, fechando por baixo mesmo na flexão das duas pernas.
+	func hip_profile(y: float, front: float, rear: float) -> Vector2:
+		var weight := 1.0 - smoothstep(0.04, crest + 0.38, y)
+		var h := clampf((0.01 - y) / 0.456, 0.0, 1.0)
+		var arc := 0.072 + 0.928 * sqrt(maxf(0.0, 1.0 - h * h))
+		var forward := (0.443 + 0.167 * (pelvis - 1.0) + 0.09 * (abdomen - 1.0)) * (1.0 - 0.113 * h)
+		var flank := 1.0 - smoothstep(0.51, 1.48, y)
+		var sacrum := rear * (1.0 + flank * (0.28 * (pelvis - 1.0) + 0.18 * (abdomen - 1.0)))
+		var belly := front * lerpf(1.0, abdomen, flank)
+		return Vector2(lerpf(belly, forward * arc, weight), lerpf(sacrum, seat * arc, weight))
+
+
+## Variação vascular discreta sem tingir de rosa as peles escuras nem
+## apagar a pigmentação do atleta. O alfa acompanha o tecido original.
+static func perfusion(c: Color, level: float) -> Color:
+	return Color(c.r * (1.0 + 0.068 * level), c.g * (1.0 - 0.091 * level), c.b * (1.0 - 0.084 * level), c.a)
 
 
 ## A definição é visual. O controle não altera o peso nem a preparação física.

@@ -12,6 +12,26 @@ func _pct(a: Array, q: float) -> float:
 	return float(a[clampi(int(q * (a.size() - 1)), 0, a.size() - 1)])
 
 
+## A silhueta pode estar correta e ainda assim a câmera distorcer um
+## dos olhos. Mede os dois no espaço da foto, depois de todas as rotações.
+func _photo(view: PortraitView) -> Vector3:
+	view._build_projection()
+	var axis := Vector2.ZERO
+	var mid := Vector2.ZERO
+	var widths := Vector2.ZERO
+	for sx: float in [-1.0, 1.0]:
+		var center := Vector2(view._hc.x + sx * view._X * view._fw, view._orbit_y(sx))
+		var offset := Vector2(view._EW * view._fw, 0.0)
+		var pos := view._project_head(center)
+		axis += sx * pos
+		mid += pos * 0.5
+		widths[0 if sx < 0.0 else 1] = view._project_head(center - offset).distance_to(view._project_head(center + offset))
+	var nose := view._project_head(view._px(view._ND, view._N))
+	var drift := absf((nose - mid).dot(axis.normalized())) / maxf(axis.length(), 0.01)
+	var diff := maxf(widths.x, widths.y) / maxf(0.01, minf(widths.x, widths.y)) - 1.0
+	return Vector3(absf(rad_to_deg(axis.angle())), 100.0 * diff, 100.0 * drift)
+
+
 func _initialize() -> void:
 	var n := 400
 	var fem := false
@@ -23,6 +43,9 @@ func _initialize() -> void:
 	var view := PortraitView.new()
 	var failures := 0
 	var count := 0
+	var roll: Array = []
+	var gap: Array = []
+	var drift: Array = []
 	n = maxi(n, 1)
 	print("eth   nariz p5/med/p95        filtro p5/med/p95")
 	for e in FaceGen.ETH_COUNT:
@@ -49,6 +72,31 @@ func _initialize() -> void:
 					print("Fora do contorno ", ETH_KEYS[e], " nº ", i, " proporção ", aspect, " filtro ", philtrum)
 				failures += 1
 		print("%s   %.3f %.3f %.3f     %.3f %.3f %.3f" % [ETH_KEYS[e], _pct(nl, 0.05), _pct(nl, 0.5), _pct(nl, 0.95), _pct(ph, 0.05), _pct(ph, 0.5), _pct(ph, 0.95)])
+		# Limita a grade 3D às primeiras oito fotos por grupo. A amostra da
+		# câmera varia a semente por grupo, além do formato e da pigmentação.
+		for i in mini(8, n):
+			view._f = FaceGen.features(1000 + i * 7919 + e * 127, e, 22 + i, {"fem": fem})
+			view._setup(Vector2.ZERO, 220.0)
+			var photo := _photo(view)
+			roll.append(photo.x)
+			gap.append(photo.y)
+			drift.append(photo.z)
+			if not photo.is_finite() or photo.x > 2.0 or photo.y > 10.0 or photo.z > 13.0:
+				failures += 1
+				print("Distorção da foto ", ETH_KEYS[e], " nº ", i, " ", photo)
+	print("Fotos %d | inclinação p95 %.2f° | diferença de largura dos olhos med/p95/máx %.2f/%.2f/%.2f%% | desvio nasal p95 %.2f%%" % [gap.size(), _pct(roll, 0.95), _pct(gap, 0.5), _pct(gap, 0.95), _pct(gap, 1.0), _pct(drift, 0.95)])
+	for side: float in [-1.0, 1.0]:
+		var custom := {"fem": fem, "portrait_turn": side, "portrait_roll": -side, "portrait_pitch": side, "deviation": side}
+		view._f = FaceGen.features(1245, 0, 34, custom)
+		view._setup(Vector2.ZERO, 220.0)
+		var photo := _photo(view)
+		if not photo.is_finite() or photo.y > 25.0 or not is_equal_approx(view._ND, 0.096 * side):
+			failures += 1
+			print("Distorção da foto manual ", side, " ", photo)
+		for key: String in ["portrait_turn", "portrait_roll", "portrait_pitch"]:
+			if not is_equal_approx(view._f[key], custom[key]):
+				failures += 1
+				print("Controle manual ignorado ", key)
 	view.free()
 	print("Rostos ", count, " falhas ", failures)
 	quit(1 if failures else 0)

@@ -7,6 +7,9 @@ extends BaseScreen
 ## casa, quem saiu dali para a organização de topo, as próximas noites e as últimas.
 
 
+const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organizações"
@@ -110,6 +113,8 @@ func _page(w: GameWorld, series: String) -> void:
 	if String(lk.get("channel", "")) != "":
 		fc.add_child(UIKit.kv("Transmissão", String(lk["channel"])))
 	fc.add_child(UIKit.kv("Noites no calendário", str(mine.filter(func(e: FightEvent) -> bool: return not e.done).size())))
+	fc.add_child(UIKit.separator())
+	fc.add_child(ScaleKit.promoter(ScaleKit.Desk.profile(String(ident.get("league",ident.get("key",""))),String(ident.get("name","")))))
 	c.add_child(UIKit.card_panel(fc))
 	# Cinturão e campeões.
 	var bc := UIKit.card("Card", UITokens.S1)

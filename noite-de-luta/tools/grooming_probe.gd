@@ -24,7 +24,7 @@ func _catalog() -> void:
 	var beards := FaceGen.BEARDS.size()
 	_check(count == PortraitView.STYLE_P.size() and count == FaceGen.STYLE_TEX_W.size(), "Tabelas de cabelo")
 	_check(beards == FaceGen.BEARD_PARTS.size() and beards == FaceGen.BEARD_MIN_CAP.size() and beards == FaceGen.BEARD_POP.size(), "Tabelas de barba")
-	_check(count >= 368 and beards >= 235, "Opções removidas")
+	_check(count >= 416 and beards >= 260, "Opções removidas")
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
@@ -34,7 +34,7 @@ func _catalog() -> void:
 		else:
 			_check(r.bald and r._woven.is_empty(), "Fios indevidos no careca")
 		_check(r._woven.size() == r._woven_col.size() and r._woven.size() % 2 == 0, "Fita de cabelo %d" % i)
-		if i in [335, 336, 337, 360, 361, 362]:
+		if i in [335, 336, 337, 360, 361, 362, 400, 401, 402, 408, 409]:
 			_check(r._pony_drop > 0.0 and r._hang_flow.size() >= 8, "Rabo de cavalo sem fios %d" % i)
 			_check(not r._hang_tri.is_empty() and r._hang_uv.size() == r._hang_tri.size(), "Cauda sem textura %d" % i)
 			_check(is_zero_approx(r._hanging_weight(r._pony_point(0.0, 0.5) * r._skull_scale)), "Amarração solta")
@@ -50,7 +50,7 @@ func _catalog() -> void:
 	for table: Dictionary in FaceGen.FEM_STYLE_W:
 		for id: int in table:
 			_check(id >= 0 and id < count and table[id] > 0.0, "Sugestão da lutadora %d" % id)
-	for i in [344, 347, 348, 350, 353, 354, 357, 359, 360, 361]:
+	for i in [344, 347, 348, 350, 353, 354, 357, 359, 360, 361, 373, 377, 384, 391, 392, 398, 401, 403, 408, 415]:
 		var actor := _actor(i, 230)
 		actor._prep_head()
 		var fibers := actor._woven.duplicate()
@@ -209,6 +209,34 @@ func _garment(rate: int) -> void:
 		_check(is_equal_approx(blended[key], (snapshot[key] + athlete.pose[key]) * 0.5), "Replay de " + key)
 
 
+func _grooming_controls() -> void:
+	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
+	_check(editor._find_cuts(FaceGen.HAIR_STYLES, "NAGO losango").has(396), "Busca sem acentos")
+	_check(editor._find_cuts(FaceGen.HAIR_STYLES, "cobre trancas").has(398), "Busca fora da ordem")
+	_check(editor._find_cuts(FaceGen.BEARDS, "259") == [259], "Busca pelo código")
+	_check(FaceGen.HAIR_COLORS.size() == FaceGen.HAIR_COLOR_NAMES.size() and FaceGen.HAIR_COLORS.size() >= 22, "Tons de cabelo")
+	var controls := RosterLook._controls({"hs": 377, "bd": 247, "hc": 22, "hair_taper": 9, "hair_tint": 6, "beard_edge": 2, "beard_silver": 1})
+	_check(controls.hair_taper == 5 and controls.hc == 21, "Limites do editor")
+	var ash := FaceGen.features(1503752721, 0, 24, {"hc": 9})
+	_check(ash.hair.s >= 0.218 and is_zero_approx(ash.gray), "Loiro acinzentado jovem perdeu pigmentação")
+	var base_shape := HairShape.of(377).duplicate()
+	var base_hair: Dictionary = PortraitView.STYLE_P[377].duplicate()
+	var base_beard: Dictionary = FaceGen.BEARD_PARTS[247].duplicate()
+	var r := _actor(377, 247)
+	r.face = FaceGen.features(555, 1, 29, controls)
+	r._read_face()
+	r._prep_head()
+	_check(r.hair_shape.fd == 5 and r._hair_style.fd == 5 and Color(r._hair_style.tone) == FaceGen.HAIR_COLORS[21], "Degradê e luzes")
+	_check(r.beard_recipe.bend > 0.9 and r.beard_recipe.wing > 0.9 and not r._beard_tri.is_empty(), "Barba na luta")
+	_check(HairShape.of(377) == base_shape and PortraitView.STYLE_P[377] == base_hair and FaceGen.BEARD_PARTS[247] == base_beard, "Edição vazou para outro lutador")
+	_check(HairShape.cut_for({"style":398, "hair_tint":1}).twine == 0, "Remover tinta nas tranças")
+	_check(HairShape.cut_for({"style":398, "hair_tint":3}).twine == 2, "Tingir tranças")
+	_check(HairShape.cut_for({"style":FaceGen.H_BALD, "hair_tint":3}) == PortraitView.STYLE_P[FaceGen.H_BALD], "Luzes indevidas")
+	for i in range(FaceGen.NEW_HAIR, FaceGen.HAIR_STYLES.size()):
+		var p: Dictionary = PortraitView.STYLE_P[i]
+		_check(not p.has("razor") or p.razor in HairShape.RAZOR, "Traço da têmpora %d" % i)
+
+
 func _builds() -> void:
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
 	_check(editor.FRAMES.size() >= 33, "Catálogo de porte")
@@ -246,6 +274,7 @@ func _particles() -> void:
 
 func _initialize() -> void:
 	_catalog()
+	_grooming_controls()
 	_builds()
 	_particles()
 	var step_peak := _hair_support(120)

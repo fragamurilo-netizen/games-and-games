@@ -28,6 +28,10 @@ const BD_LONG := 6
 # Cada traço tem coordenadas locais na têmpora e acompanha a escala do
 # crânio. O perfil e a fotografia usam os mesmos pontos de referência.
 const RAZOR := {
+	"swell": [[Vector2(0,0.58), Vector2(0.28,0.65), Vector2(0.57,0.58), Vector2(0.8,0.4), Vector2(1,0.12)],
+		[Vector2(0.22,0.92), Vector2(0.45,0.9), Vector2(0.7,0.79), Vector2(0.92,0.54)]],
+	"dash": [[Vector2(0,0.76), Vector2(0.17,0.48), Vector2(0.38,0.3)], [Vector2(0.55,0.24), Vector2(0.76,0.28), Vector2(1,0.47)]],
+	"spear": [[Vector2(0,0.78), Vector2(0.38,0.49), Vector2(1,0.24), Vector2(0.62,0.62)]],
 	"raio": [[Vector2(0.0,0.18), Vector2(0.55,0.54), Vector2(0.42,0.16), Vector2(1.0,0.84)]],
 	"cruz": [[Vector2(0.1,0.0), Vector2(0.9,0.9)], [Vector2(0.0,0.8), Vector2(0.87,0.0)]],
 	"par": [[Vector2(0.0,0.04), Vector2(0.79,0.29)], [Vector2(0.05,0.4), Vector2(1.0,0.76)]],
@@ -44,6 +48,64 @@ static func _has(s: String, words: Array) -> bool:
 		if s.contains(w):
 			return true
 	return false
+
+
+## O perfil e o retrato consultam o mesmo acabamento. O cache indexado
+## por penteado guarda só o desenho original, nunca escolhas individuais.
+static func cut_for(face: Dictionary) -> Dictionary:
+	var id := clampi(int(face.get("style", 1)), 0, PortraitView.STYLE_P.size() - 1)
+	var base: Dictionary = PortraitView.STYLE_P[id]
+	var taper := int(face.get("hair_taper", 0))
+	var tint := int(face.get("hair_tint", 0))
+	if id == FaceGen.H_BALD or (taper == 0 and tint == 0):
+		return base
+	var p := base.duplicate()
+	if taper > 0:
+		p.fd = taper
+		p.sa = 0.09
+		if taper >= 2:
+			p.sd = minf(float(p.get("sd", 0.03)), 0.03)
+	if tint > 0:
+		p.dz = 0
+		p.streak = 0.0 if tint == 1 else 0.92
+		p.twine = 0
+		p.ribbon = 0.0
+		if tint > 1:
+			var pigment: Color = FaceGen.HAIR_COLORS[[12, 18, 19, 20, 21][tint - 2]]
+			p.tone = "#" + pigment.to_html(false)
+			if p.has("bn") or p.get("tx", "") in ["braid", "braid_zig"]:
+				p.twine = 2
+			else:
+				p.ribbon = float(base.get("ribbon", 0.31))
+	return p
+
+
+static func shape_for(style: int, cut: Dictionary) -> Dictionary:
+	var shape := of(style)
+	if is_same(cut, PortraitView.STYLE_P[style]):
+		return shape
+	var edited := shape.duplicate()
+	if cut.has("fd"):
+		edited.fd = cut.fd
+		edited.sa = float(cut.get("sa", 0.16))
+		if int(cut.fd) >= 2:
+			edited.side = minf(float(shape.side), 0.03)
+	for field: String in ["dz", "streak", "twine"]:
+		if cut.has(field):
+			edited[field] = cut[field]
+	return edited
+
+
+## Duas mechas que se separam da risca e se abrem em direção à testa.
+## A irregularidade acompanha o fio mesmo ao girar a cabeça.
+static func ribbon_mask(x: float, depth: float, span: float) -> float:
+	var axis := absf(x) - span * (1.29 - 0.65 * depth)
+	var arc := axis + 0.052 * sin(6.2 * depth + 1.5 * x) + 0.019 * sin(12.0 * depth - x * 3.3)
+	var striae := 0.71 + 0.18 * sin(arc * 153.0) + 0.11 * cos(arc * 229.0)
+	var taper := smoothstep(0.05, 0.49, depth) * (1.0 - 0.84 * smoothstep(0.61, 1.02, depth))
+	var core := 1.0 - smoothstep(0.015, 0.167, absf(arc))
+	var fine := 1.0 - smoothstep(0.003, 0.091, absf(arc - 0.154))
+	return striae * (core + fine * 0.36) * taper
 
 
 static func of(style: int) -> Dictionary:

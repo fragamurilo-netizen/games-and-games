@@ -4,6 +4,9 @@ extends BaseScreen
 ## luta mostra por que ela vende e leva ao perfil dos dois.
 
 
+const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
@@ -74,6 +77,8 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	head.add_child(nm)
 	head.add_child(UIKit.label(Card.slot_name(Card.slot(w, ev, b)), "Caps"))
 	v.add_child(head)
+	if b.weigh.get("kg",[]).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w,b.id)):
+		v.add_child(ScaleKit.entry(w,b,refresh))
 	if b.status == "marcada":
 		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
 		EventKit.add_journeys(v, w, b)

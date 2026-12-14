@@ -9,6 +9,8 @@ const ZONES := {"delt":"Braço", "forearm":"Antebraço", "neck":"Pescoço", "cla
 const CENTRAL := ["chest", "sternum", "back"]
 const COVERED := ["pec", "chest", "sternum", "back"]
 const NAMES := {
+	"tiger":"Tigre", "iris":"Olhar", "botan":"Peônia dupla", "raven":"Corvo",
+	"sierra":"Serra", "prism":"Diamante", "kraken":"Polvo", "nautilus":"Náutilo",
 	"owl":"Coruja", "panther":"Pantera", "crane":"Tsuru", "sakura":"Cerejeira",
 	"eclipse":"Eclipse", "moons":"Fases da lua", "plume":"Pena", "tide":"Maré",
 	"honeycomb":"Colmeia", "bamboo":"Bambu", "pine":"Pinheiros", "sunburst":"Aurora",
@@ -21,7 +23,7 @@ const NAMES := {
 	"crown":"Coroa", "roman":"Romanos", "snake":"Serpente", "rosary":"Terço", "anchor":"Âncora",
 	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica"}
 const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide"]
-const WIDE := ["moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
+const WIDE := ["sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
 const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 
@@ -60,6 +62,8 @@ static func clean(source: Variant) -> Dictionary:
 			out[key] = {"m": motif, "tone": _number(spec.get("tone"), TONES.size() - 1, 0),
 				"size": _number(spec.get("size"), SIZES.size() - 1, 2)}
 			# Ausência conserva o desenho e o desbotamento dos saves antigos.
+			if spec.has("finish"):
+				out[key]["finish"] = _number(spec.finish, 3, 0)
 			if spec.has("turn"):
 				out[key]["turn"] = _number(spec.turn, 2, 1)
 			if spec.has("wear"):
@@ -77,7 +81,7 @@ static func piece(zone: String, sx: float, spec: Dictionary, seed_value: int, ag
 		fade = 0.78
 	return {"z":z, "sx":sx, "m":m, "sd":hash([seed_value, zone, sx, m, 0]),
 		"tone":int(spec.get("tone", 0)), "scale":SIZES[int(spec.get("size", 2))],
-		"col":true, "fade":fade, "angle":deg_to_rad(15.0 * (float(spec.get("turn", 1)) - 1.0))}
+		"col":true, "fade":fade, "finish":int(spec.get("finish",0)), "angle":deg_to_rad(15.0 * (float(spec.get("turn", 1)) - 1.0))}
 
 
 static func compose(face: Dictionary, base: Array) -> Array:

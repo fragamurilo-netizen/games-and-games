@@ -19,6 +19,8 @@ extends RefCounted
 ##
 ## Nada aqui gasta `w.rng`: os sorteios saem de hash da semana e dos ids.
 
+const ScaleDesk = preload("res://scripts/systems/scale_desk.gd")
+
 const ROSTER_V := 1
 const CONTRACT := 4
 ## Derrotas seguidas no UFC que encerram o contrato (ex-campeão aguenta uma a mais).
@@ -596,7 +598,7 @@ static func _renewal(w: GameWorld, f: Fighter) -> void:
 		f.promo["n"] = CONTRACT
 		f.promo["k"] = float(f.promo.get("k", 1.0)) + (0.15 if wins * 2 >= fights else 0.0)
 		return
-	var raise := 0.15 if wins * 2 >= fights else 0.0
+	var raise := (0.15 if wins * 2 >= fights else 0.0) + ScaleDesk.raise_bonus(w, f)
 	var text := ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com bolsa %d%% maior." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas"), int(round(raise * 100.0))]) if raise > 0.0 else ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com a mesma bolsa." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas")])
 	var opts := [
 		["Renovar", "Mais %s no %s." % [Fmt.plural(CONTRACT, "luta", "lutas"), top_name()]],

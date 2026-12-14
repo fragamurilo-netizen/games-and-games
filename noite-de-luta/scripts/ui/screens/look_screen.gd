@@ -4,10 +4,12 @@ extends BaseScreen
 ## `Fighter.look` (as chaves que o FaceGen lê) e vale no jogo inteiro; o visual de antes da primeira
 ## edição fica em `Fighter.look0`, para o botão "Original".
 
+const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const HAIR_CATS := [["sug", "Sugeridos"], ["novos", "Novos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
-	["cacho", "Cachos"], ["medio", "Médios"], ["curto", "Curtos"], ["raspado", "Raspados"]]
+	["cacho", "Cachos"], ["medio", "Médios"], ["curto", "Curtos"], ["raspado", "Raspados"], ["fade", "Degradê"],
+	["luzes", "Luzes"], ["risco", "Riscos"]]
 const BEARD_CATS := [["novos", "Novas"], ["0", "Sem barba"], ["1", "Por fazer"], ["2", "Bigode"], ["3", "Cavanhaque"], ["4", "Curta"],
-	["5", "Média"], ["6", "Longa"]]
+	["5", "Média"], ["6", "Longa"], ["prata", "Grisalhas"], ["sem_mu", "Sem bigode"]]
 ## Cortes que mais se vê em lutador, para a aba Sugeridos deles.
 const MALE_HAIR := [1, 259, 261, 268, 263, 271, 281, 236, 4, 237, 238, 239, 17, 0, 3, 26, 16, 2, 12, 113, 115, 130, 131, 14, 46, 10, 54, 5, 30, 47, 6, 25, 13, 7, 8, 22, 9, 27, 21, 11]
 const TATTOO_OPTS := [["0", "Sem"], ["1", "Discreto"], ["2", "Médio"], ["3", "Manga"]]
@@ -153,6 +155,7 @@ const FRAMES := {
 	"Trapézio alto": VisualIdentity.BUILDS["Trapézio alto"],
 	"Posteriores": VisualIdentity.BUILDS["Posteriores"],
 }
+var _groom_query := {"bd": "", "hs": ""}
 var _hair_cat := "sug"
 var _beard_cat := ""
 var _feat: Dictionary = {}
@@ -438,8 +441,8 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		if key not in selected:
 			selected.append(key)
 			_f.look0["portrait_keys"] = selected
-	_preview_walk = key in ["sh_walk", "kit_color"]
-	if key in ["sh_d", "sh_c", "sh_t"] and Wardrobe.fight_kit(world(), _f).title:
+	_preview_walk = key in ["sh_walk", "kit_color", "outfit"]
+	if key in ["sh_d", "sh_c", "sh_t", "sh_ink"] and Wardrobe.fight_kit(world(), _f).title:
 		_f.look["sh_title"] = 2
 		rebuild = not _grouped
 	if key == "er":
@@ -527,7 +530,7 @@ func _randomize() -> void:
 		_put("lp", rng.randi() % FaceGen.LIP_COLORS.size(), false)
 		_put("sd", rng.randi() % FaceGen.SHADOW_COLORS.size(), false)
 	else:
-		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184, 185, 187, 190, 194, 196, 197, 198, 200, 204]
+		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184, 185, 187, 190, 194, 196, 197, 198, 200, 204, 208, 217, 220, 226, 229, 234, 235, 237, 240, 244, 246, 247, 248, 252, 254, 258]
 		_put("bd", int(beards[rng.randi() % beards.size()]), false)
 	_grouped = false
 	refresh()
@@ -543,7 +546,7 @@ func _update_preview() -> void:
 	# O retrato e a cabeça da figura são montados fora da thread principal: o ajuste responde na
 	# hora e a imagem troca quando fica pronta.
 	var preview := _f.look.duplicate()
-	if _tab == "corpo":
+	if _tab == "corpo" or (_tab in ["calcao", "roupa"] and not _preview_walk):
 		preview["outfit"] = 0
 	var portrait := RealPhotos.portrait_look(_f, w).duplicate()
 	if _tab == "corpo":
@@ -581,11 +584,14 @@ func _update_preview() -> void:
 func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 	_axis(c, "Densidade", "density")
 	_axis(c, "Volume", "volume")
+	_stepper(c, "Degradê", "hair_taper", FaceGen.HAIR_TAPER, int(_f.look.get("hair_taper", 0)))
+	_stepper(c, "Luzes", "hair_tint", FaceGen.HAIR_TINT, int(_f.look.get("hair_tint", 0)))
 	var hc := int(_feat.get("hair_i", 0))
 	_swatches(c, "Cor do cabelo", FaceGen.HAIR_COLOR_NAMES, FaceGen.HAIR_COLORS, hc, "hc")
 	var cur := int(_feat.get("style", 1))
-	c.add_child(_title("Penteado", FaceGen.HAIR_STYLES[cur], true))
+	c.add_child(_title("Penteado", _cut_name(cur, FaceGen.HAIR_STYLES[cur]), true))
 	c.add_child(UIKit.scroll_tabs(HAIR_CATS, _hair_cat, func(k: String):
+		_groom_query.hs = ""
 		_hair_cat = k
 		refresh()))
 	var ids: Array = []
@@ -597,26 +603,38 @@ func _tab_hair(c: VBoxContainer, fem: bool) -> void:
 			ids.push_front(cur)
 	else:
 		for i in FaceGen.HAIR_STYLES.size():
-			if _hair_cat_of(i) == _hair_cat:
+			var p: Dictionary = PortraitView.STYLE_P[i]
+			if _hair_cat_of(i) == _hair_cat \
+					or (_hair_cat == "fade" and int(p.get("fd", 0)) > 0) \
+					or (_hair_cat == "risco" and (p.has("razor") or p.has("slashes") or p.get("fr") == "shaved_part")) \
+					or (_hair_cat == "luzes" and (p.has("streak") or p.has("twine") or p.has("dz"))) \
+					or (_hair_cat == "preso" and int(HairShape.of(i).bun) != HairShape.BUN_NONE) \
+					or (_hair_cat == "tranca" and int(HairShape.of(i).rows) > 0):
 				ids.append(i)
-	_thumbs(c, "hs", ids, FaceGen.HAIR_STYLES, cur)
+	_catalog_grid(c, "hs", ids, FaceGen.HAIR_STYLES, cur)
 
 
 func _tab_beard(c: VBoxContainer) -> void:
 	_axis(c, "Crescimento da barba", "growth")
+	_stepper(c, "Contorno", "beard_edge", FaceGen.BEARD_EDGE, int(_f.look.get("beard_edge", 0)))
+	_stepper(c, "Grisalho", "beard_silver", FaceGen.BEARD_SILVER, int(_f.look.get("beard_silver", 0)))
 	_swatches(c, I18n.t("Cor da barba"), FaceGen.HAIR_COLOR_NAMES, FaceGen.HAIR_COLORS, int(_f.look.get("stubble_tone", _feat.hair_i)), "stubble_tone")
 	var cur := int(_feat.get("beard", 0))
 	if _beard_cat == "":
 		_beard_cat = str(HairShape.beard(cur))
-	c.add_child(_title("Barba", FaceGen.BEARDS[cur], true))
+	c.add_child(_title("Barba", _cut_name(cur, FaceGen.BEARDS[cur]), true))
 	c.add_child(UIKit.scroll_tabs(BEARD_CATS, _beard_cat, func(k: String):
+		_groom_query.bd = ""
 		_beard_cat = k
 		refresh()))
 	var ids: Array = []
 	for i in FaceGen.BEARDS.size():
-		if (_beard_cat == "novos" and i >= FaceGen.NEW_BEARD) or str(HairShape.beard(i)) == _beard_cat:
+		var p: Dictionary = FaceGen.BEARD_PARTS[i]
+		if (_beard_cat == "novos" and i >= FaceGen.NEW_BEARD) or str(HairShape.beard(i)) == _beard_cat \
+				or (_beard_cat == "sem_mu" and i != 0 and int(p.get("mu", 0)) == 0) \
+				or (_beard_cat == "prata" and (p.has("wing") or p.has("salt") or p.has("chin_salt"))):
 			ids.append(i)
-	_thumbs(c, "bd", ids, FaceGen.BEARDS, cur)
+	_catalog_grid(c, "bd", ids, FaceGen.BEARDS, cur)
 
 
 func _tab_face(c: VBoxContainer) -> void:
@@ -852,6 +870,13 @@ func _ink_tab(c: VBoxContainer, fem: bool) -> void:
 		for i in InkStudio.TONES.size():
 			palette.add_child(UIKit.chip(I18n.t(InkStudio.TONES[i]), int(spec.tone) == i, inks, _ink_edit.bind("tone", i)))
 		c.add_child(palette)
+		c.add_child(_title("Acabamento"))
+		var finishes := UIKit.flow(5)
+		var methods := ButtonGroup.new()
+		var labels := ["Original", "Gravura", "Pontilhado", "Marcado"]
+		for i in labels.size():
+			finishes.add_child(UIKit.chip(labels[i], int(spec.get("finish", 0)) == i, methods, _ink_edit.bind("finish", i)))
+		c.add_child(finishes)
 		c.add_child(_title("Inclinação"))
 		c.add_child(UIKit.segment([["0", "−15°"], ["1", "0°"], ["2", "+15°"]], str(int(spec.get("turn", 1))), func(k: String): _ink_edit("turn", int(k))))
 		c.add_child(_title("Tinta"))
@@ -971,6 +996,70 @@ static func _grab() -> Texture2D:
 	return _grabber
 
 
+static func _cut_name(id: int, option: String) -> String:
+	return "%d · %s" % [id, I18n.tc("visual", option)]
+
+
+## A busca cobre o catálogo inteiro. Aceita o código do elenco ou
+## palavras em qualquer ordem, com ou sem acentos, no idioma do jogador.
+static func _find_cuts(names: Array, query: String) -> Array:
+	var clean := query.strip_edges()
+	if clean.is_valid_int() and int(clean) >= 0 and int(clean) < names.size():
+		return [int(clean)]
+	var words := Sections.search_key(clean).split(" ", false)
+	var ids: Array = []
+	for i in names.size():
+		var name := String(names[i])
+		var shown := I18n.tc("visual", name)
+		var haystack := Sections.search_key(name if name == shown else name + " " + shown)
+		var match_all := true
+		for word: String in words:
+			if not haystack.contains(word):
+				match_all = false
+				break
+		if match_all:
+			ids.append(i)
+	return ids
+
+
+func _catalog_grid(c: VBoxContainer, key: String, ids: Array, names: Array, cur: int) -> void:
+	var field := LineEdit.new()
+	field.placeholder_text = I18n.t("Buscar em todos os cortes" if key == "hs" else "Buscar em todas as barbas")
+	field.clear_button_enabled = true
+	field.custom_minimum_size.y = 56
+	field.text = _groom_query[key]
+	c.add_child(field)
+	var host := UIKit.vbox(UITokens.S2)
+	c.add_child(host)
+	var update := func(query: String):
+		_groom_query[key] = query
+		_pending.clear()
+		_tiles.clear()
+		UIKit.clear(host)
+		var matches := ids if query.strip_edges().is_empty() else _find_cuts(names, query)
+		if matches.is_empty():
+			host.add_child(UIKit.label(I18n.t("Nenhum resultado"), "Muted"))
+		else:
+			_catalog_page(host, key, matches, names, cur, 0)
+		set_process(not _pending.is_empty())
+	field.text_changed.connect(update)
+	update.call(field.text)
+
+
+## Cada página cria no máximo 6 linhas de retratos. Uma busca de uma
+## letra não deve mandar renderizar centenas de retratos fora da tela.
+func _catalog_page(host: VBoxContainer, key: String, ids: Array, names: Array, cur: int, start: int) -> void:
+	var end := mini(ids.size(), start + 6 * maxi(4, int(content_width() / 150.0)))
+	_thumbs(host, key, ids.slice(start, end), names, int(_f.look.get(key, cur)))
+	if end < ids.size():
+		var more := UIKit.button(I18n.t("Mostrar mais") + "   %d / %d" % [end, ids.size()], "GhostButton")
+		more.pressed.connect(func():
+			more.queue_free()
+			_catalog_page(host, key, ids, names, cur, end)
+			set_process(true))
+		host.add_child(more)
+
+
 ## Grade de miniaturas: o próprio rosto com cada opção de `key` (penteado ou barba). Os retratos
 ## entram aos poucos (uns por quadro) para a aba abrir na hora mesmo com dezenas deles.
 func _thumbs(c: VBoxContainer, key: String, ids: Array, names: Array, cur: int) -> void:
@@ -984,6 +1073,7 @@ func _thumbs(c: VBoxContainer, key: String, ids: Array, names: Array, cur: int) 
 	_tile_key = key
 	for id: int in ids:
 		var b := Button.new()
+		b.tooltip_text = _cut_name(id, names[id])
 		b.custom_minimum_size = Vector2(tw, tw + TILE_LABEL_H)
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1039,7 +1129,7 @@ func _pick(key: String, id: int, name: String) -> void:
 			_tile_style(b, k == id)
 			(b.get_child(1) as Label).add_theme_color_override(&"font_color", UIColors.TEXT if k == id else UIColors.MUTED)
 	if _sel_label != null and is_instance_valid(_sel_label):
-		_sel_label.text = name
+		_sel_label.text = _cut_name(id, name)
 	_put(key, id, false)
 
 
@@ -1073,7 +1163,7 @@ func _process(_dt: float) -> void:
 
 func _suggested(fem: bool) -> Array:
 	if not fem:
-		return MALE_HAIR.duplicate() + [284, 285, 286, 287, 288, 290, 292, 294, 295, 299, 300, 302, 304]
+		return [368, 371, 373, 375, 377, 379, 381, 384, 385, 387, 388, 389, 391, 396] + MALE_HAIR.duplicate() + [284, 285, 286, 287, 288, 290, 292, 294, 295, 299, 300, 302, 304]
 	# Elas: os penteados que o gerador usa, primeiro os do tipo de fio dela, depois os outros.
 	var tex := clampi(int(_feat.get("texture", 0)), 0, FaceGen.FEM_STYLE_W.size() - 1)
 	var out: Array = []
@@ -1100,7 +1190,7 @@ static func _hair_cat_of(i: int) -> String:
 		return false
 	if has.call(["raspado", "careca", "máquina", "buzz", "militar"]):
 		return "raspado"
-	if has.call(["trança", "nagô", "dread", "locs", "twist", "box braids", "freeform", "tufinhos"]):
+	if has.call(["trança", "nagô", "boxeadoras", "dread", "locs", "twist", "box braids", "freeform", "tufinhos"]):
 		return "tranca"
 	if has.call(["coque", "rabo", "preso", "puff", "samurai", "rabinho"]):
 		return "preso"
@@ -1148,21 +1238,88 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 
 
+var _kit_slot := "1"
+
+
+func _save_kit() -> void:
+	var bank: Dictionary = _f.look.get("sh_saved", {}).duplicate(true)
+	bank[_kit_slot] = Wardrobe.snapshot(_f.look, Wardrobe.fight_kit(world(), _f, true))
+	_put("sh_saved", bank)
+
+
+func _apply_kit(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	_remember()
+	_grouped = true
+	for key: String in Wardrobe.STORED:
+		if data.has(key) and key != "sh_title":
+			_put(key, data[key], false)
+	if data.get("sh_c", -1) == -2:
+		_f.look.erase("sh_c")
+	if data.get("kit_color", 0) == -1:
+		_f.look.erase("kit_color")
+	_put("sh_title", data.get("sh_title", 2), false)
+	_grouped = false
+	refresh()
+
+
+func _locker(c: VBoxContainer) -> void:
+	c.add_child(_title("Conjuntos"))
+	var ready := UIKit.flow(5)
+	for label: String in Wardrobe.COLLECTION:
+		var data := Wardrobe.collection_kit(label)
+		var pick := UIKit.button(label, "ChipButton", _apply_kit.bind(data))
+		var dot := ColorRect.new()
+		dot.color = Wardrobe.SHORTS_COLORS[data.sh_c]
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		dot.offset_left = 5
+		dot.offset_right = -5
+		dot.offset_top = -5
+		pick.add_child(dot)
+		ready.add_child(pick)
+	c.add_child(ready)
+	var bank: Dictionary = _f.look.get("sh_saved", {})
+	c.add_child(UIKit.segment([["1","Kit 1"],["2","Kit 2"],["3","Kit 3"]], _kit_slot, func(k: String):
+		_kit_slot = k
+		refresh()))
+	var saved: Dictionary = bank.get(_kit_slot, {})
+	var row := HBoxContainer.new()
+	var save := UIKit.button("Guardar" if saved.is_empty() else "Substituir", "SecondaryButton", _save_kit)
+	var wear := UIKit.button("Vestir", "SecondaryButton", _apply_kit.bind(saved))
+	wear.disabled = saved.is_empty()
+	for btn: Button in [save,wear]:
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(btn)
+	c.add_child(row)
+	if not saved.is_empty():
+		c.add_child(UIKit.label("%s · %s · %s" % [Wardrobe.CUTS[saved.kit_cut], Wardrobe.PRINTS[saved.sh_print], Wardrobe.FABRICS[saved.sh_fabric]], "Muted"))
+	c.add_child(UIKit.segment([["ring","Luta"], ["walk","Apresentação"]], "walk" if _preview_walk else "ring", func(k: String):
+		_preview_walk = k == "walk"
+		refresh()))
+
+
 ## O calção de luta: desenho, corte, cor e detalhe. "Da equipe" segue as cores da academia.
 func _tab_shorts(c: VBoxContainer) -> void:
 	var w := world()
 	var design := Wardrobe.design_of(w, _f)
+	_locker(c)
 	c.add_child(UIKit.label("Calção de luta", "Section"))
 	var card := UIKit.card("Card", 0)
 	var kit := Wardrobe.fight_kit(w, _f)
 	_stepper(card, I18n.t("Com o título"), "sh_title", Wardrobe.TITLE_KITS, int(_f.look.get("sh_title", 0)))
 	_stepper(card, "Corte", "kit_cut", Wardrobe.CUTS, kit.cut)
 	_stepper(card, I18n.t("Estampa"), "sh_print", Wardrobe.PRINTS, kit.pattern)
+	if kit.pattern > 0:
+		_stepper(card, "Traço", "sh_thread", Wardrobe.WEIGHTS, int(_f.look.get("sh_thread", 1)))
 	_stepper(card, I18n.t("Tecido"), "sh_fabric", Wardrobe.FABRICS, kit.fabric)
 	_stepper(card, "Desenho", "sh_d", Wardrobe.DESIGNS, design)
 	c.add_child(UIKit.card_panel(card))
 	if kit.title and int(_f.look.get("sh_title", 0)) != 2:
 		c.add_child(UIKit.label(I18n.t("Mudar a cor ou o desenho ativa seu conjunto."), "Muted"))
+	if kit.pattern > 0:
+		_kit_swatches(c, "Estampa", "sh_ink", "Do detalhe", kit.trim)
 	if design == 4:
 		c.add_child(_title("Cor", DataDB.nation_name(_f.nation)))
 		return

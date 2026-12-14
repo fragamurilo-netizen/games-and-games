@@ -113,6 +113,7 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 		return
 	# Os dois fora do peso: a luta segue em peso combinado sem multa.
 	if missed.size() == 2:
+		WeightPlan.belt_on_scale(w,b)
 		b.title = false
 		b.title_for = -1
 		w.add_news("organizacao", "Pesagem da %s: %s e %s ficam fora do peso; a luta segue em peso combinado." % [ev.name, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], [b.a, b.b])
@@ -130,6 +131,9 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	if was_champ:
 		txt += " Perdeu o cinturão na balança."
 		_strip(w, b, f)
+	elif b.interim or (b.title and int(w.champions.get(b.division, -1)) < 0):
+		b.title_for = b.other(fid)
+		txt += " Só %s pode conquistar o cinturão." % w.fighter(b.title_for).short_name()
 	elif b.title:
 		txt += " A luta não vale mais o cinturão."
 		b.title = false
@@ -299,7 +303,7 @@ static func cancel_injury(w: GameWorld, i: Dictionary, pay: bool) -> Dictionary:
 
 static func fine_of(w: GameWorld, i: Dictionary) -> float:
 	var b := w.bout(int(i["bout"]))
-	return snappedf(float(b.purse_of(int(i["fighter"]))["show"]) * WEIGHT_FINE, 100.0)
+	return WeightPlan.fine(b, int(i["fighter"]))
 
 
 ## Extra que a organização paga ao adversário para ele aceitar o peso combinado.

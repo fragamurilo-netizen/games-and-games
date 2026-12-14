@@ -4,6 +4,8 @@ extends RefCounted
 ## jogadas na tela de luta antes de a semana fechar), pesagem, bolsas, ranking, treino,
 ## finanças, propostas novas e o calendário andando.
 
+const ScaleDesk = preload("res://scripts/systems/scale_desk.gd")
+
 const START_FUNDS := [100000.0, 250000.0, 500000.0]
 ## Despesas da academia por semana: o fixo (aluguel, luz), por aluno (material, professores de
 ## turma) e por lutador da equipe (o dia a dia do camp). Lutador de nível alto custa mais:
@@ -72,7 +74,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var rules := Promotions.rules_for_bout(w, b)
 	var limit := WeightPlan.scale_limit(b, rules)
-	var res := {"kg": [], "night_kg": [], "limit": limit, "strict": WeightPlan.strict_limit(b, rules), "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
+	var res := {"kg": [], "night_kg": [], "first_kg": [], "limit": limit, "strict": WeightPlan.strict_limit(b, rules), "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
 	# 1.68: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
 	var hg := Rivalry.heat(w, w.fighter(b.a), w.fighter(b.b))
 	if hg >= 20.0:
@@ -80,6 +82,9 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	# Regras da organização: pesagem na véspera, no mesmo dia (o corte cobra mais na luta) ou com
 	# teste de hidratação (corte grande reprova).
 	var wrule := String(rules.get("weigh", "vespera"))
+	res["schedule"] = wrule
+	if b.title or b.interim:
+		res["title_at_scale"] = true
 	for i in 2:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var team := w.team(f.team_id)
@@ -100,10 +105,14 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var margin := walk - limit
 		if r.randf() < miss_p * smoothstep(0.0, 1.2, margin) and margin >= 0.1:
 			kg = limit + minf(margin, r.randf_range(0.3, 2.4))
-			res["missed"].append(f.id)
 		kg = snappedf(kg, 0.1)
+		var report := WeightPlan.recheck(w, b, f, wrule, kg, limit, nutri, relief)
+		res["first_kg"].append(kg)
+		kg = float(report.kg)
+		if kg > limit + 0.001:
+			res["missed"].append(f.id)
 		res["kg"].append(kg)
-		res["night_kg"].append(WeightPlan.night_kg(kg, walk, wrule, nutri / 100.0))
+		res["night_kg"].append(WeightPlan.night_kg(kg, walk, wrule, nutri / 100.0) - float(report.loss))
 		# Corte pesado: fôlego e queixo cobram na luta.
 		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team) * WeightPlan.harsh_k(f)
 		if wrule == "mesmo_dia":
@@ -111,6 +120,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		elif wrule == "hidratacao":
 			harsh *= 0.4
 		var m := {}
+		harsh += float(report.strain)
 		if harsh > 0.0:
 			m["cardio"] = -harsh * 90.0
 			m["queixo"] = -harsh * 40.0
@@ -145,7 +155,11 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 			m[key] = float(m.get(key, 0.0)) + float(route.mods[key])
 		res["journey"].append(route)
 		res["mods"][i] = m
+	if res.kg == res.first_kg:
+		res.erase("first_kg")
 	b.weigh = res
+	if not w.is_president() and b.status == "marcada" and b.week == w.week:
+		WeightPlan.belt_on_scale(w, b)
 	return res
 
 
@@ -176,6 +190,9 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 		var m: Dictionary = ((wi.get("mods", [{}, {}]) as Array)[i] as Dictionary).duplicate()
 		for k: String in pm[i]:
 			m[k] = float(m.get(k, 0.0)) + float(pm[i][k])
+		var interview := ScaleDesk.fight_adjustment(b, b.a if i == 0 else b.b)
+		for k: String in interview:
+			m[k] = float(m.get(k, 0.0)) + float(interview[k])
 		mods.append(m)
 	return mods
 
@@ -306,6 +323,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	if b.result.has("damage"):
 		b.result["medical"] = [fa.suspension, fb.suspension]
 	Press.after_fight(w, b, winner_id, method)
+	ScaleDesk.close(w, b, winner_id, method)
 	_pay(w, b, winner_id)
 	_reputation(w, b, winner_id, ra, rb)
 	_news(w, b, winner_id, method, champ_before, ra, rb)
@@ -333,7 +351,6 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 
 
 static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
-	var wi := b.weigh
 	for fid: int in [b.a, b.b]:
 		var f := w.fighter(fid)
 		var p := b.purse_of(fid)
@@ -343,12 +360,9 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 		if ppv > 0.0:
 			b.result["ppv_" + str(fid)] = ppv
 			total += ppv
-		var missed: Array = wi.get("missed", [])
-		if missed.has(fid):
-			total -= float(p["show"]) * 0.2
+		# Uma única bolsa é transferida. Dois erros viram peso combinado sem multa.
 		var other := b.other(fid)
-		if missed.has(other):
-			total += float(b.purse_of(other)["show"]) * 0.2
+		total += WeightPlan.fine(b, other) - WeightPlan.fine(b, fid)
 		var team := w.team(f.team_id)
 		Fortuna.earn(w, f, total * (1.0 - (float(f.contract.get("cut", 0.2)) if team != null else 0.0)))
 		if team != null:

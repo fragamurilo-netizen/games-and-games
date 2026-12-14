@@ -77,6 +77,11 @@ func _run() -> void:
 				combinations += 1
 				motifs[m] = true
 	_check(motifs.size() == InkStudio.NAMES.size(), "Catálogo incompleto")
+	for m: String in InkStudio.NAMES:
+		for finish in range(1,4):
+			var pc := InkStudio.piece("delt", 1, {"m":m,"finish":finish,"turn":2}, 1717, 26)
+			var mesh := RigInk.bake(RigInk.prepare(RigInk.motif(pc), pc.fade, 0.44), 33.0, pc.z)
+			_check(not mesh.is_empty() and mesh.p.size() == mesh.m.size(), "Acabamento %d de %s" % [finish,m])
 	var bad := InkStudio.clean({"unknown":{"m":"rose"}, "calf_r":{"m":"inexistente"}, "delt_l":{"m":"koi", "size":200, "tone":-1}, "neck_l":5})
 	_check(bad.size() == 1 and bad.delt_l.size == 2 and bad.delt_l.tone == 0, "Validação de dados externos")
 	var w := GameWorld.new()
@@ -104,7 +109,7 @@ func _run() -> void:
 			for axis: String in values:
 				f.look["an_" + axis] = values[axis]
 			f.look.merge({"tt":0, "semente":91832, "chest_hair":0.62, "ink":{
-				"neck_r":{"m":"star"}, "delt_l":{"m":"honeycomb", "size":1, "tone":7, "turn":2, "wear":2},
+				"neck_r":{"m":"star"}, "delt_l":{"m":"honeycomb", "size":1, "tone":7, "turn":2, "wear":2, "finish":2},
 				"forearm_r":{"m":"peony"}, "thigh_l":{"m":"wolf"}, "calf_r":{"m":"koi"}}}, true)
 			var row := {}
 			RosterLook.write(row, f)
@@ -114,7 +119,7 @@ func _run() -> void:
 			var face := FaceGen.features(f.face_seed, f.eth, age, f.look)
 			var other := FaceGen.features(copy.face_seed, copy.eth, age, copy.look)
 			var expected := RigInk.for_face(face)
-			_check(other.ink_options.delt_l.turn == 2 and other.ink_options.delt_l.wear == 2 and other.ink_options.delt_l.tone == 7, "Inclinação, desgaste e pigmento da tinta")
+			_check(other.ink_options.delt_l.finish == 2 and other.ink_options.delt_l.turn == 2 and other.ink_options.delt_l.wear == 2 and other.ink_options.delt_l.tone == 7, "Inclinação, desgaste e pigmento da tinta")
 			_check(expected.size() == 5 and expected == RigInk.for_face(other), preset + " perdeu tatuagens no elenco")
 			_check(face.anatomy == other.anatomy, preset + " perdeu proporções no elenco")
 			var measures := AthleteAnatomy.measure(face, f.height_cm, f.reach_cm)

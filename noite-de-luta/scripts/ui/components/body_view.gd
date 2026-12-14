@@ -28,6 +28,8 @@ var kit_cut := 0
 var kit_stripe := true
 var kit_fabric := 0
 var kit_pattern := 0
+var kit_thread := Color.TRANSPARENT
+var kit_width := 1.0
 var kit_title := false
 var kit_band := false
 
@@ -110,6 +112,8 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	kit_band = kit.band
 	kit_fabric = kit.fabric
 	kit_pattern = kit.pattern
+	kit_thread = kit.thread
+	kit_width = kit.width
 	kit_title = kit.title
 	queue_redraw()
 
@@ -176,7 +180,10 @@ func _draw() -> void:
 	# O dorsal termina antes do braço. O peitoral se junta ao deltoide sem atravessá-lo.
 	var chest_w := clampf(U * float(volumes.chest), socket * 0.72, socket + arm_w * 0.42)
 	var waist_w := minf(U * float(volumes.waist), chest_w * (1.01 + bf * 0.24))
-	var hip_w := U*float(volumes.hips)
+	# A crista ilíaca é óssea. O resto da largura do quadril vem do
+	# volume da coxa e da cobertura na região do trocanter.
+	var hip_w := U * lerpf(float(volumes.hips), (0.757 if fem else 0.697) * _contour.pelvis, 0.43)
+	waist_w *= lerpf(1.0, _contour.abdomen, 0.36)
 	# Encaixe do braço no ombro (metade da distância entre os dois).
 	if fem:
 		# Corpo de atleta mulher: ombro mais estreito e caído, braço e pescoço mais finos, cintura
@@ -186,22 +193,27 @@ func _draw() -> void:
 		sw = socket+arm_w*0.16
 		nw *= 0.9
 		chest_w *= 0.95
-		waist_w *= 0.82+0.15*waist_k
-		hip_w *= 0.98+0.12*hips_k
+		waist_w *= 0.874 + 0.134 * waist_k
+		hip_w *= 0.976 + 0.086 * hips_k
+	# A distância entre a costela e a pelve limita a concavidade do flanco.
+	# Evita um salto até a cintura em combinações extremas do editor.
+	var room := minf(y_hip - y_waist, y_waist - y_chest)
+	waist_w = maxf(waist_w, maxf(chest_w - room * 0.47, hip_w - room * (0.383 if fem else 0.328)))
+	hip_w = maxf(hip_w, waist_w * (0.861 + 0.09 * _contour.soft))
 	# Cada atleta repousa o peso de maneira estável. O mesmo desvio
 	# inclina a linha dos ombros e abre a perna que está mais livre.
 	var side := float(posmod(hash([int(f.get("ink_seed", face_seed)), "postura"]), 2001)) / 1000.0 - 1.0
 	var bias := side * 0.52 + 0.36 * _lead
 	_tilt = bias
-	var leg_x := hip_w*0.48
+	var leg_x := hip_w * (0.465 + 0.013 * _contour.taper)
 	var stance_x := U*float(skeleton.shoulder_span)*0.40
 	if fem:
-		leg_x = hip_w*0.5
+		leg_x = hip_w * (0.473 + 0.014 * _contour.taper)
 		stance_x = maxf(leg_x*1.05, U*float(skeleton.shoulder_span)*0.3)
-	var thigh := U * float(volumes.thigh) * (0.98 - 0.074 * _contour.soft)
+	var thigh := U * float(volumes.thigh) * (0.968 - 0.082 * _contour.soft) * lerpf(1.0, _contour.thigh_root, 0.45)
 	if fem:
 		# A coxa continua a linha do quadril (o ponto mais largo delas fica na altura da virilha).
-		thigh = maxf(thigh*1.04, hip_w*0.98-leg_x)
+		thigh = maxf(thigh * 1.035, hip_w * 0.967 - leg_x)
 	# Pernas (atrás dos shorts).
 	var leg_cl: Array = []
 	var leg_wd: Array = []
@@ -212,6 +224,9 @@ func _draw() -> void:
 		# Coxa de atleta: enche a boca do calção em vez de um palito saindo dele.
 		thigh *= 1.028 + 0.054 * mus
 		stance_x = U*float(skeleton.shoulder_span)*0.37
+	# Abertura pelo eixo dos fêmures, não pela largura total da bacia.
+	# Um pesado tende a ter os adutores encostados até a metade da coxa.
+	leg_x = clampf(leg_x + (hip_w - leg_x - thigh) * 0.41, hip_w * 0.36, hip_w * 0.53)
 	stance_x += U * (0.014 + _spread * 0.085 + 0.08 * _contour.bulk)
 	for sx: float in [-1.0, 1.0]:
 		var support := bias * sx
@@ -219,7 +234,8 @@ func _draw() -> void:
 		# livre ele relaxa um pouco para fora. O pé continua na lona.
 		var ankle_x := cx + sx * (stance_x - U * 0.145 * support)
 		var loaded := smoothstep(-0.9, 0.9, support)
-		var knee_x := lerpf(cx + sx * leg_x, ankle_x, (0.55 if fem else 0.62) - 0.12 * loaded)
+		var angle := (0.424 if fem else 0.522) - 0.108 * loaded + 0.041 * _contour.bulk
+		var knee_x := lerpf(cx + sx * leg_x, ankle_x, angle)
 		var knee_y := y_knee + U * (0.024 - 0.048 * loaded)
 		var cl := PackedVector2Array([Vector2(cx+sx*leg_x,y_crotch-U*0.3),
 			Vector2(lerpf(cx+sx*leg_x,knee_x,0.41),lerpf(y_crotch,y_knee,0.40)),
@@ -228,7 +244,7 @@ func _draw() -> void:
 		if fem:
 			# Coxa cheia no alto, joelhos mais juntos e tornozelo fino
 			cl = PackedVector2Array([Vector2(cx+sx*leg_x,y_crotch-U*0.3),
-				Vector2(cx+sx*leg_x*1.0,lerpf(y_crotch,y_knee,0.40)),
+				Vector2(lerpf(cx + sx * leg_x, knee_x, 0.216),lerpf(y_crotch,y_knee,0.40)),
 				Vector2(knee_x, knee_y), Vector2(ankle_x,y_ankle)])
 			wd = PackedFloat32Array([thigh,thigh*0.8,U*(0.15+0.03*mus+0.03*bf),U*0.098])
 		leg_cl.append(cl)
@@ -253,7 +269,7 @@ func _draw() -> void:
 		# do quadril sem encurtar a envergadura de atletas longilíneos.
 		var flex := _flex * (0.7 + 0.3 * sx * _lead)
 		# A caixa torácica e o volume do braço determinam o afastamento de repouso.
-		var clearance := maxf(0.0, chest_w + arm_w * 0.83 - socket)
+		var clearance := maxf(0.0, maxf(chest_w, hip_w * 0.89) + arm_w * 0.83 - socket)
 		var arm_angle := deg_to_rad(5.4 + 3.0 * mus + sx * bias * 2.2 + 4.0 * flex + 12.0 * clearance / U)
 		var wrist_angle := deg_to_rad(-2.5 + 1.5 * mus - 3.8 * sx * bias - 9.3 * flex)
 		var el := sh+Vector2(sx*sin(arm_angle),cos(arm_angle))*float(skeleton.upper_arm)*U
@@ -266,15 +282,21 @@ func _draw() -> void:
 	var acr := socket - arm_w * 0.1
 	var rows := [
 		[chin - U * 0.25, nw], [ys + U * 0.06, nw * 1.07], [ys + U * (0.17 - 0.04 * trap), lerpf(nw * 1.07, acr, 0.52 + 0.1 * trap)], [ys + U * 0.29, acr], [ys + U * 0.46, sw * 0.96],
-		[ys + U * 0.7, sw * 0.94], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.55)], [y_waist, waist_w], [y_hip, hip_w], [y_crotch, hip_w * 1.02]]
+		[ys + U * 0.7, sw * 0.94], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.55)], [y_waist, waist_w]]
 	if fem:
 		# Trapézio baixo e em rampa até um ombro redondo (sem a "ombreira" quadrada), costelas
 		# afinando até a cintura e o quadril abrindo logo abaixo dela.
 		# Como neles, o trapézio desce em rampa do pescoço até o acrômio, mais baixo e mais fino.
 		rows = [
 			[chin - U * 0.25, nw], [ys + U * 0.02, nw * 1.05], [ys + U * (0.13 - 0.03 * trap), lerpf(nw * 1.05, acr, 0.46 + 0.08 * trap)], [ys + U * 0.26, acr], [ys + U * 0.44, sw * 0.97],
-			[ys + U * 0.64, sw * 0.93], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.62)], [y_waist, waist_w],
-			[lerpf(y_waist,y_hip,0.55), lerpf(waist_w, hip_w, 0.8)], [y_hip, hip_w], [y_crotch, hip_w * 0.97]]
+			[ys + U * 0.64, sw * 0.93], [y_chest, chest_w], [lerpf(y_chest,y_waist,0.5), lerpf(chest_w, waist_w, 0.62)], [y_waist, waist_w]]
+	# Do oblíquo ao trocanter, o desenho frontal acompanha o mesmo
+	# ponto alto da bacia que o perfil visto durante a luta.
+	var crest_y := lerpf(y_waist, y_hip, 0.79 - _contour.crest)
+	var crest_w := lerpf(waist_w, hip_w, (0.47 if fem else 0.4) + 0.12 * _contour.soft)
+	rows.append([crest_y, crest_w])
+	rows.append([y_hip, hip_w * 0.976])
+	rows.append([y_crotch, lerpf(hip_w, leg_x + thigh, 0.54)])
 	# O dorsal sai debaixo do braço e afunila antes da crista ilíaca.
 	rows[3][0] += U * anatomy.slope
 	rows[4][0] += U * anatomy.slope * 0.58
@@ -678,6 +700,10 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 		inn = [[y_top,thigh*0.98],[y_crotch+lt*0.10,thigh*0.88],[y_crotch+lt*0.52,thigh*0.60],
 			[y_knee-lt*0.15,maxf(thigh*0.58,knee_i)+U*(0.035+0.035*mus)*drop],[y_knee+U*0.03,knee_i],[y_knee+ls*0.13,maxf(U*0.185,knee_i*0.9)],
 			[y_knee+ls*0.36,calf*(1.0+0.08*mus)],[y_knee+ls*0.76,U*0.14],[y_ankle-U*0.10,U*0.152],[y_end,U*0.13]]
+	# O topo da coxa está sob a bacia. Evita uma linha horizontal
+	# visível sob o cós e reserva o maior diâmetro para o trocanter.
+	out[0][1] *= 0.867
+	inn[0][1] *= 0.888
 	# O lado externo da coxa perde volume antes da patela. Abaixo dela,
 	# a cabeça interna da panturrilha desce mais que a externa.
 	out.insert(3, [y_knee - lt * 0.155, lerpf(out[2][1], out[3][1], 0.57)])
@@ -689,7 +715,11 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 	# recua antes de chegar à patela e deixa o tendão aparente.
 	out[2][1] *= 1.0 + 0.082 * tension
 	out[3][1] *= 1.0 - 0.067 * drop
-	inn[3][1] *= 1.0 + 0.062 * tension
+	# A saliência medial se funde ao tendão em vez de formar uma
+	# ponta isolada acima do joelho quando o peso cai sobre esta perna.
+	var thigh_roll := lerpf(inn[2][1], inn[4][1], 0.61)
+	inn[3][1] = lerpf(inn[3][1], thigh_roll, 0.51) * (1.0 + 0.049 * tension)
+	inn[4][1] = lerpf(inn[3][1], inn[5][1], 0.58)
 	inn[3][0] += lt * 0.027 * tension
 	for edge: Array in [out, inn]:
 		for pair: Array in edge:
@@ -702,6 +732,14 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 			pair[1] *= lerpf(1.0, float(an.get("ankles", 1.0)), smoothstep(0.55, 0.94, shank))
 		# O maléolo termina dentro do pé e desaparece na transição do peito do pé.
 		edge[-1][1] *= 0.79
+	var high := lerpf(0.185, 0.068, _support)
+	var lateral := thigh * (0.956 + 0.031 * _support + 0.046 * _contour.soft)
+	out.insert(1, [y_crotch - U * high, lateral])
+	inn.insert(1, [y_crotch - U * 0.151, thigh * (0.965 + 0.038 * _contour.soft)])
+	# Os adutores continuam descendo até o terço médio. A curva
+	# posterior é mais longa nos atletas com maior base.
+	var inner_belly := lerpf(inn[2][1], inn[3][1], 0.49) * (1.013 + 0.058 * _contour.soft)
+	inn.insert(3, [y_crotch + lt * 0.36, inner_belly])
 	return [axis,out,inn]
 
 
@@ -795,13 +833,13 @@ func _skin_tone(c: Color, across: float, t: float, tile: int, sx: float) -> Colo
 	var flush := 0.0
 	var dark := 0.0
 	if tile == 5:
-		flush = 0.10*exp(-pow((t-_tk)/0.035,2)-pow((o+0.1)/0.5,2))
+		flush = (0.51 + 0.11 * _support) * exp(-pow((t-_tk)/0.052,2)-pow((o+0.1)/0.71,2)) + 0.27 * smoothstep(0.88,0.98,t)
 		dark = 0.05*smoothstep(_tk+0.05,0.8,t)*(1.0-smoothstep(0.9,1.0,t))
 	elif tile == 4:
-		flush = 0.08*exp(-pow((t-_te)/0.04,2)-pow((o-0.55)/0.4,2))
+		flush = 0.54 * exp(-pow((t-_te)/0.073,2)-pow((o-0.38)/0.65,2)) + 0.18 * (1.0 - smoothstep(0.1, 0.26, t))
 		dark = 0.05*smoothstep(0.4,0.9,o)*smoothstep(_te-0.05,_te+0.15,t)
 	dark -= 0.035*smoothstep(0.3,0.9,-o)
-	var out := c.lerp(Color(c.r*1.05,c.g*0.9,c.b*0.88),flush)
+	var out := AthleteAnatomy.perfusion(c, flush)
 	return out.darkened(dark) if dark > 0.0 else out.lightened(-dark)
 
 
@@ -871,7 +909,8 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			# O deltoide está sob esta borda: transição de pele, sem costura de dois cilindros.
 			var shoulder_blend := smoothstep(float(rows[3][0]),float(rows[4][0]),y)*(1.0-smoothstep(float(rows[6][0]),float(rows[7][0]),y))
 			normal.x *= 1.0-shoulder_blend*0.37
-			tint.append(_gain(_skin_light(base,normal.normalized())))
+			var warmth := 0.23 * (1.0 - smoothstep(0.27, 0.52, v))
+			tint.append(_gain(AthleteAnatomy.perfusion(_skin_light(base,normal.normalized()), warmth)))
 			# Clavícula a 0,08 e umbigo a 0,81 do relevo caem a 0,08 e 0,76 do quadro do MakeHuman.
 			uvs.append(_duv(0, (x + 1.0) * 0.5, 0.005 + 0.93 * v))
 	var triangles := PackedInt32Array()
@@ -914,6 +953,14 @@ static func _row_w(rows: Array, y: float) -> float:
 	return rows[-1][1]
 
 
+## União suave dos dois contornos. Quando o apoio muda de lado, o pano
+## encosta primeiro na superfície que estiver mais para fora.
+static func _hip_fit(body: float, thigh: float, weight: float, unit: float) -> float:
+	var extent := unit * 0.084
+	var gap := maxf(0.0, extent - absf(body - thigh))
+	return lerpf(body, maxf(body, thigh) + gap * gap / (4.0 * extent), weight)
+
+
 ## Calção de luta (eles): veste o corpo como o das lutadoras, só que folgado. O cós acompanha a
 ## cintura e dá a volta no corpo; o pano desce pelo quadril e cobre a coxa inteira até a barra, com
 ## folga que cresce para baixo, o painel lateral na cor de destaque (`kit_stripe`) e a fenda do lado
@@ -938,11 +985,12 @@ func _shorts(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, legs
 				var w_o := _row_w(shape[1], y)
 				var w_i := _row_w(shape[2], y)
 				var body := _row_w(rows, minf(y, y_crotch))
-				var crotch := smoothstep(y_crotch - U * 0.14, y_crotch + U * 0.08, y)
+				var crotch := smoothstep(y_crotch + U * 0.033, y_crotch + U * 0.216, y)
 				# No alto o pano veste o quadril e vai abrindo até cobrir o alto da coxa, que começa
 				# reto (sem isso a quina da coxa aparecia do lado do calção).
 				var thigh_k := smoothstep(leg_top - U * 0.3, leg_top + U * 0.02, y)
-				var fit := lerpf(lerpf(body, maxf(body, lc + w_o), thigh_k), maxf(lc + w_o, body), crotch)
+				var fit := _hip_fit(body, lc + w_o, thigh_k, U)
+				fit = lerpf(fit, maxf(lc + w_o, body), crotch)
 				# Justo no cós, folgado na barra.
 				var outer := fit * 1.02 + U * (0.012 + 0.065 * t * t * Wardrobe.material(kit_fabric).x)
 				# Por dentro o pano cobre a coxa inteira (antes sobrava um fio de pele entre as pernas).
@@ -1056,12 +1104,12 @@ func _shorts_fem(cx: float, rows: Array, y0: float, y_crotch: float, y1: float, 
 				var w_o := _row_w(shape[1], y)
 				var w_i := _row_w(shape[2], y)
 				var body := _row_w(rows, minf(y, y_crotch))
-				var crotch := smoothstep(y_crotch - U * 0.14, y_crotch + U * 0.08, y)
+				var crotch := smoothstep(y_crotch + U * 0.033, y_crotch + U * 0.216, y)
 				# No alto o tecido veste só o quadril (antes o cós saía da largura da coxa e virava um
 				# retângulo mais largo que a cintura) e vai abrindo até cobrir o alto da coxa, que
 				# começa reto: sem isso a quina dela aparecia do lado dos shorts.
 				var thigh_k := smoothstep(leg_top - U * 0.3, leg_top + U * 0.02, y)
-				var outer := lerpf(lerpf(body, maxf(body, lc + w_o), thigh_k), lc + w_o, crotch) * 1.02 + U * 0.008
+				var outer := lerpf(_hip_fit(body, lc + w_o, thigh_k, U), lc + w_o, crotch) * 1.02 + U * 0.008
 				var inner := maxf(0.0, lc - w_i * 0.98) * crotch
 				var d := lerpf(inner, outer, u)
 				# Luz: cilindro do quadril em cima, da coxa embaixo.
@@ -1124,10 +1172,11 @@ func _short_finish(pts: Array, sx: float, U: float) -> void:
 	var hem := PackedVector2Array()
 	for cell: Array in last:
 		hem.append(cell[0] - Vector2(0, U * 0.018))
+	var thread_color := kit_thread if kit_thread.a > 0.0 else trim
 	for line: Vector4 in Wardrobe.PANELS[kit_pattern]:
 		var from := _textile(pts, sx, line.x, line.y)
 		var to := _textile(pts, sx, line.z, line.w)
-		draw_line(from, to, Color(trim, 0.74 if kit_title else 0.53), maxf(0.85, U * (0.045 if kit_pattern == 2 else 0.021)), true)
+		draw_line(from, to, Color(thread_color, 0.74 if kit_title else 0.53), maxf(0.85, U * kit_width * (0.045 if kit_pattern == 2 else 0.021)), true)
 	if kit_fabric == 2:
 		for i in range(1, 9):
 			var t := i * 0.1
@@ -1723,9 +1772,9 @@ func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
 	var gy := p.y + u * 0.08
 	var y0 := gy - u * 0.346
 	var y1 := gy + u * 0.025
-	var turn := 0.121 - 0.059 * loaded
+	var turn := 0.127 - 0.071 * loaded + 0.019 * _contour.taper
 	var center := p.x + sx * u * turn
-	var spread := 0.963 + 0.072 * loaded
+	var spread := (0.953 + 0.083 * loaded) * _contour.sole_span
 	var shadow := Color(_skin.darkened(0.76), 0.47)
 	var light := Color(_skin.lightened(0.43), 0.29)
 	_soft(Vector2(center - sx * u * 0.027, gy + u * 0.059), u * 0.33, u * 0.067, Color(0.03, 0.02, 0.038, 0.43))
@@ -1743,6 +1792,10 @@ func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
 		inside += (0.087 + 0.016 * loaded) * smoothstep(0.46, 0.87, t) - 0.012 * smoothstep(0.88, 1.0, t)
 		var outside := 0.127 + 0.017 * exp(-pow((t - 0.39) * 8.0, 2.0))
 		outside += 0.084 * smoothstep(0.38, 0.84, t) - 0.035 * smoothstep(0.8, 1.0, t)
+		var fore := smoothstep(0.31, 0.91, t)
+		inside *= lerpf(1.0, spread, fore)
+		outside *= lerpf(1.0, spread, fore)
+		inside -= 0.018 * _contour.instep * sin(PI * fore)
 		var xc := p.x + sx * u * turn * smoothstep(0.28, 0.96, t)
 		var row: Array = []
 		var instep := smoothstep(0.22, 0.52, t) * (1.0 - smoothstep(0.78, 1.0, t))
@@ -1754,7 +1807,8 @@ func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
 			var hollow := exp(-pow((t - 0.57) * 6.4, 2.0)) * smoothstep(0.25, 1.0, -x)
 			var dark := 0.26 * pow(absf(x), 3.1) * t + 0.18 * hollow + 0.21 * smoothstep(0.83, 1.0, t)
 			var bone := exp(-pow((t - (0.35 + x * 0.045)) * 10.0, 2.0)) * smoothstep(0.38, 0.85, absf(x))
-			c = c.lightened(instep * 0.085 * exp(-pow((x + 0.21) * 2.7, 2.0)) + 0.093 * bone)
+			c = AthleteAnatomy.perfusion(c, 0.39 * bone + 0.27 * t)
+			c = c.lightened(instep * 0.085 * _contour.instep * exp(-pow((x + 0.21) * 2.7, 2.0)) + 0.093 * bone)
 			c = c.darkened(dark + 0.033 * instep * (1.0 - cos(12.5 * (x + 0.08) / (0.34 + 0.79 * t))))
 			c.a = smoothstep(0.0, 0.29, t)
 			row.append([Vector2(px, y), c])
@@ -1766,9 +1820,9 @@ func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
 		_soft(ankle, u * 0.028, u * 0.034, light)
 	# As cabeças dos metatarsos formam uma curva. A segunda pode
 	# avançar tanto quanto o hálux, de acordo com o físico do atleta.
-	var long_second := smoothstep(0.92, 1.09, float(_f.get("anatomy", {}).get("feet", 1.0)))
-	var widths := [0.120, 0.081, 0.074, 0.067, 0.061]
-	var lengths := [0.101, 0.081 + long_second * 0.021, 0.079, 0.066, 0.047]
+	var long_second := _contour.toe_arc
+	var widths := [0.118, 0.079, 0.073, 0.064, 0.056]
+	var lengths := [0.102 - long_second * 0.012, 0.079 + long_second * 0.028, 0.066 + long_second * 0.014, 0.054, 0.038]
 	var x := center - sx * u * 0.216 * spread
 	for i in 5:
 		var width := u * float(widths[i]) * spread
@@ -1786,14 +1840,14 @@ func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
 				_soft(line, u * 0.008, u * 0.024, Color(light, 0.096))
 		_soft(base - Vector2.DOWN * u * 0.008, width * 0.53, width * 0.47, light)
 		_toe(base, width * 0.5, bottom - top, sx, u >= 26.0, i, loaded, turn)
-		x += sx * (width + (u * 0.006 if i == 0 else -u * 0.002))
+		x += sx * (width + u * (0.007 + loaded * 0.005 if i == 0 else 0.001))
 
 
 ## Falange proximal, junta e polpa. A extremidade se achata na lona,
 ## com a unha acompanhando a inclinação de cada dedo.
 func _toe(top: Vector2, hw: float, h: float, sx: float, nail: bool, digit: int, loaded: float, turn: float) -> void:
 	var big := digit == 0
-	var tilt := sx * (turn * 1.27 + (0.049 if big else 0.104 - 0.053 * digit))
+	var tilt := sx * (turn * 0.91 + (-0.067 * loaded if big else 0.144 - 0.046 * digit))
 	var pts: Array = []
 	var rows := 17 if hw > 5.0 else 8
 	var cols := 8 if hw > 5.0 else 4
@@ -1810,7 +1864,7 @@ func _toe(top: Vector2, hw: float, h: float, sx: float, nail: bool, digit: int, 
 			var point := top + Vector2(x * width + t * h * tilt, h * t)
 			var c := _lit(_skin, x * 0.96, 0.37 - 0.23 * t)
 			var crease := exp(-pow((t - joint - 0.114 + 0.027 * x * x) * 22.0, 2.0))
-			c = c.lerp(Color("#BC6754"), (0.085 + 0.08 * loaded) * pad)
+			c = AthleteAnatomy.perfusion(c, (0.57 + 0.29 * loaded) * pad + knuckle * 0.38)
 			c = c.lightened(0.064 * knuckle * (1.0 - x * x))
 			c = c.darkened(0.264 * smoothstep(0.45, 1.0, absf(x)) + 0.24 * smoothstep(0.73, 1.0, t) + crease * 0.125)
 			c.a = smoothstep(0.0, 0.23, t)

@@ -20,6 +20,38 @@ static func location(kind: String, contacts: int) -> int:
 	return 1 if contacts % 2 == 0 else 0
 
 
+## A marca local persiste depois de o fluxo estancar. Quatro índices
+## independentes são guardados num inteiro nas gravações novas. Zero
+## distingue pele sem marcas de uma fita antiga, que não tem o campo.
+static func pack_marks(marks: Array) -> int:
+	var value := 0
+	for i in 4:
+		value |= index_of(float(marks[i])) << (7 * i)
+	return value
+
+
+static func unpack_marks(value: int) -> Vector4:
+	return Vector4(value & 127, (value >> 7) & 127, (value >> 14) & 127, (value >> 21) & 127) * 0.01
+
+
+## Acúmulo local com saturação suave. A área do olho, o arco da
+## sobrancelha, o nariz e a boca têm consequências visuais distintas.
+static func contusion(st: Dictionary, site: int, energy: float, quality: float) -> void:
+	var marks: Array = st.marks
+	var dose := maxf(0.0, energy) * (0.112 + 0.103 * quality)
+	marks[site] = 1.0 - (1.0 - float(marks[site])) * exp(-dose)
+
+
+## Solução exata de fluxo decrescente com coagulação. O resultado é
+## o mesmo em um intervalo longo de estudo e em vários trechos curtos.
+static func clot(flow: float, severity: float, site: int, elapsed: float) -> float:
+	if elapsed <= 0.0 or flow <= 0.0:
+		return maxf(0.0, flow)
+	var rate := (0.009 if site < 2 else 0.016) / (1.0 + severity)
+	var offset := 0.00045 / rate
+	return maxf(0.0, (flow + offset) * exp(-rate * elapsed) - offset)
+
+
 static func index_of(value: float, scale: float = 1.0) -> int:
 	return clampi(roundi(value * 100.0 / scale), 0, 100)
 

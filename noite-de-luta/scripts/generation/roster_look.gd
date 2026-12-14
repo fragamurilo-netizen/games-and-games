@@ -6,6 +6,8 @@ extends RefCounted
 const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
 const OPTIONS := {
+	"hair_taper": FaceGen.HAIR_TAPER, "hair_tint": FaceGen.HAIR_TINT,
+	"beard_edge": FaceGen.BEARD_EDGE, "beard_silver": FaceGen.BEARD_SILVER,
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
 	"stubble_tone": FaceGen.HAIR_COLORS, "fs": FaceGen.FACE_SHAPES, "es": FaceGen.EYE_SHAPES,
 	"ey": FaceGen.EYE_COLORS, "ns": FaceGen.NOSE_TYPES, "mt": FaceGen.MOUTH_TYPES,
@@ -13,7 +15,7 @@ const OPTIONS := {
 	"er": FaceGen.EAR_TYPES, "lp": FaceGen.LIP_COLORS, "sd": FaceGen.SHADOW_COLORS,
 	"mk": FaceGen.MAKEUP_NAMES, "outfit": Wardrobe.NAMES, "kit_color": Wardrobe.COLORS,
 	"sh_d": Wardrobe.DESIGNS, "kit_cut": Wardrobe.CUTS, "sh_c": Wardrobe.SHORTS_COLORS,
-	"sh_t": Wardrobe.SHORTS_COLORS, "sh_print": Wardrobe.PRINTS,
+	"sh_t": Wardrobe.SHORTS_COLORS, "sh_ink": Wardrobe.SHORTS_COLORS, "sh_thread":Wardrobe.WEIGHTS, "sh_print": Wardrobe.PRINTS,
 	"sh_walk": Wardrobe.WALK, "sh_fabric": Wardrobe.FABRICS, "sh_title": Wardrobe.TITLE_KITS,
 }
 const MAXIMUM := {"tt": 3, "marks": 3, "freckle": 1, "het": 2, "semente": 4294967295, "base_visual": FaceGen.ETH_COUNT - 1}
@@ -23,6 +25,23 @@ static func _controls(source: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in source:
 		var v: Variant = source[k]
+		if k == "sh_saved":
+			if v is Dictionary:
+				var bank := {}
+				for slot: String in ["1","2","3"]:
+					var item: Variant = v.get(slot)
+					if not item is Dictionary:
+						continue
+					var kit := {}
+					for name: String in Wardrobe.STORED:
+						var field: Variant = item.get(name)
+						if typeof(field) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(field)):
+							kit[name] = clampi(int(field), -2 if name == "sh_c" else (-1 if name in ["sh_t", "sh_ink", "kit_color"] else 0), OPTIONS[name].size() - 1)
+					if kit.size() == Wardrobe.STORED.size():
+						bank[slot] = kit
+				if not bank.is_empty():
+					out[k] = bank
+			continue
 		if k == "ink":
 			var ink := InkStudio.clean(v)
 			if not ink.is_empty():
@@ -34,7 +53,7 @@ static func _controls(source: Dictionary) -> Dictionary:
 		if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
 			continue
 		if k in OPTIONS:
-			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t"] else 0, OPTIONS[k].size() - 1)
+			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])
 		elif k in FRACTIONS:

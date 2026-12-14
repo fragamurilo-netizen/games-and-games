@@ -1,5 +1,6 @@
 extends BaseScreen
 ## Academia. Os quatro painéis conservam o contexto ao abrir uma ficha e voltar.
+const Hall := preload("res://scripts/ui/components/gym_hall.gd")
 const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
 const Coach := preload("res://scripts/systems/coaching.gd")
 var _tab := "casa"
@@ -59,6 +60,10 @@ func _identity(t: Team, id: VBoxContainer) -> void:
 
 
 func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
+	var hall := Hall.new()
+	hall.name = "GymHall"
+	hall.setup(w, _select)
+	c.add_child(hall)
 	c.add_child(UIKit.ink_card(func(id: VBoxContainer):
 		_identity(t, id)
 		id.add_child(UIKit.separator())

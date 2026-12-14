@@ -291,7 +291,7 @@ const PROMISE_KO := [
 	"Primeiro round. Uma mão certa e acabou.",
 	"Avisa o árbitro para ficar perto. Vai acabar cedo.",
 	"Os juízes podem tirar folga sábado.",
-	"Sábado eu durmo cedo. A luta não vai demorar.",
+	"Meu palpite? Vitória por nocaute. Pode guardar esse vídeo.",
 	"Contei: três golpes. Não preciso de mais.",
 	"%s não vai ouvir o gongo do segundo round.",
 	"Vai ter nocaute e vai ser bonito. Tira o celular do bolso.",
@@ -367,7 +367,7 @@ const NEWS_TAUNT := [
 const NEWS_PROMISE_KO := [
 	"%s promete nocaute e a imprensa compra a promessa.",
 	"%s crava o nocaute ao vivo. Agora vai ter que cumprir.",
-	"Promessa feita: %s garante que a luta não chega aos juízes.",
+	"%s promete vencer por nocaute e a torcida já cobra o resultado.",
 ]
 const NEWS_PROMISE_SUB := [
 	"%s promete finalização e a imprensa compra a promessa.",
@@ -384,7 +384,7 @@ const TALK_BELT := [
 	"%s, guarda bem esse cinturão. Ele já tem dono novo.",
 	"Presidente, está vendo? Me coloca com %s.",
 	"Essa foi a última parada antes do título. %s, se prepara.",
-	"Eu pedi, eu mereci, eu vou buscar. %s, nos vemos.",
+	"%s, agora quero uma chance pelo seu cinturão. Vamos marcar?",
 ]
 const TALK_CALL_TOP := [
 	"Quem é o próximo? %s, estou esperando.",
@@ -570,6 +570,77 @@ static func promise_kind(f: Fighter) -> String:
 	return "ko"
 
 
+## Pergunta do repórter. Trabalha só com fatos disponíveis naquele momento.
+static func question(w: GameWorld, b: Bout) -> String:
+	var me := mine(w, b)
+	if me == null:
+		return ""
+	var opp := w.fighter(b.other(me.id))
+	if opp == null:
+		return ""
+	var who := opp.short_name()
+	if b.status == "feita":
+		if not String(b.press.get("followup", "")).is_empty():
+			return I18n.t("Na coletiva você fez uma promessa. O que aconteceu lá dentro?")
+		if FightWeek._split(b):
+			return I18n.t("Um juiz discordou dos outros dois. Qual round você quer rever?")
+		if int(b.result.get("winner_id", -1)) == me.id:
+			if b.title and w.rank_of(me) == 0:
+				return I18n.t("Com o cinturão na cintura, quem merece a próxima chance?")
+			if b.short_notice == me.id:
+				return I18n.t("Você aceitou em cima da hora. O que fez a diferença contra %s?") % who
+			return I18n.t("Depois dessa vitória sobre %s, o que vem agora?") % who
+		if int(b.result.get("winner_id", -1)) < 0:
+			return I18n.t("Ficou alguma coisa por resolver contra %s?") % who
+		return I18n.t("O que você leva para casa depois dessa luta com %s?") % who
+	if b.short_notice == me.id:
+		return I18n.t("Quase sem tempo de preparação. Por que aceitar essa luta agora?")
+	if b.title:
+		return I18n.t("Quanto pesa a responsabilidade de defender o cinturão?") if w.rank_of(me) == 0 else I18n.t("Você chegou à disputa do cinturão. O que espera de %s?") % who
+	match _rematch(me, opp):
+		1: return I18n.t("Você já venceu %s. O que muda no reencontro?") % who
+		-1: return I18n.t("Depois da derrota para %s, por que acreditar na revanche?") % who
+		2: return I18n.t("O primeiro encontro terminou sem vencedor. Desta vez vai ser diferente?")
+	if me.streak < -1:
+		return I18n.t("São %d derrotas seguidas. Como lidar com a pressão?") % absi(me.streak)
+	if opp.streak >= 3:
+		return I18n.t("%s vem de %d vitórias seguidas. Como quebrar essa sequência?") % [who, opp.streak]
+	return I18n.t("%s acabou de falar sobre você. Qual é a sua resposta?") % who
+
+
+static func _fit(f: Fighter, key: String) -> int:
+	# O custo para quem é humilde já existe na provocação.
+	return 0 if key == "provocar" and Persona.has(f, "humilde") else Persona.mic_fit(f, key)
+
+
+static func _apply_fit(w: GameWorld, f: Fighter, key: String, fx: Array) -> void:
+	var fit := _fit(f, key)
+	if fit != 0:
+		Morale.bump(w, f, 1.5 * float(fit), I18n.t("À vontade no microfone") if fit > 0 else I18n.t("Desconforto com a exposição"))
+		fx.append([I18n.t("Confiança no microfone"), fit > 0])
+
+
+## O que a equipe pode apontar na gravação sem inventar uma explicação.
+static func _review(b: Bout, me: Fighter) -> String:
+	var side := 0 if me.id == b.a else 1
+	var stats: Array = b.result.stats if b.result.get("stats") is Array else []
+	if stats.size() != 2 or not stats[side] is Dictionary or not stats[1 - side] is Dictionary:
+		return ""
+	var mine_stats: Dictionary = stats[side]
+	var theirs: Dictionary = stats[1 - side]
+	if int(theirs.get("td", 0)) >= 2:
+		return I18n.t("Sofri %d quedas. Vou sentar com a equipe e rever cada entrada.") % int(theirs.td)
+	if int(mine_stats.get("counters", 0)) >= 3:
+		return I18n.t("Foram %d contragolpes. Vou rever com o corner as vezes em que acertei o tempo e as que deixei passar.") % int(mine_stats.counters)
+	if int(mine_stats.get("td", 0)) >= 2:
+		return I18n.t("Consegui %d quedas. Quero estudar o que dava para fazer melhor por cima.") % int(mine_stats.td)
+	if FightWeek._split(b):
+		return I18n.t("Quando a decisão é dividida, eu volto para o vídeo. Quero rever a luta com o som da torcida desligado.")
+	if int(mine_stats.get("sig_att", 0)) >= 12:
+		return I18n.t("Acertei %d de %d golpes significativos. Quero entender onde fiquei fora da distância.") % [int(mine_stats.get("sig_land", 0)), int(mine_stats.sig_att)]
+	return ""
+
+
 ## As três respostas: [{key, title, quote, tag, icon, fx}]. `fx` mostra antes da escolha o que ela
 ## mexe ([[texto, bom?], ...]), no mesmo formato do resultado.
 static func presser_options(w: GameWorld, b: Bout) -> Array:
@@ -604,7 +675,7 @@ static func presser_options(w: GameWorld, b: Bout) -> Array:
 	var taunt_fx: Array = [["Hype", true], ["Rivalidade", true], ["Fama", true], ["Adversário mais motivado", false]]
 	if Persona.has(me, "humilde"):
 		taunt_fx.append(["Moral", false])
-	return [
+	var options := [
 		{"key": "respeito", "title": "Respeitar", "tag": "Cabeça fria", "icon": "shield",
 			"quote": _line(RESPECT, resp_ctx, s, opp, me), "fx": [["Moral", true], ["Cabeça fria na luta", true]]},
 		{"key": "provocar", "title": "Provocar", "tag": "Vende a luta e esquenta a rivalidade", "icon": "bolt",
@@ -612,6 +683,9 @@ static func presser_options(w: GameWorld, b: Bout) -> Array:
 		{"key": "prometer", "title": "Prometer nocaute" if ko else "Prometer finalização", "tag": "Fama agora, cobrança depois", "icon": "glove",
 			"quote": _line(PROMISE_KO if ko else PROMISE_SUB, [], s + 2, opp, me), "fx": [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]},
 	]
+	for option: Dictionary in options:
+		option["fit"] = _fit(me, String(option.key))
+	return options
 
 
 ## Uma frase do contexto (7 em 10 vezes, quando há) ou da lista geral, com o nome de quem leva.
@@ -623,7 +697,7 @@ static func _line(base: Array, ctx: Array, seed_v: int, opp: Fighter, me: Fighte
 ## A resposta escolhida: aplica o efeito, guarda na luta e devolve {text, fx: [[texto, bom?], ...]}.
 static func presser_pick(w: GameWorld, b: Bout, key: String) -> Dictionary:
 	var me := mine(w, b)
-	if me == null or done(b):
+	if me == null or not presser_open(w, b):
 		return {"text": "", "fx": []}
 	var opp := w.fighter(b.other(me.id))
 	var ev := w.event(b.event_id)
@@ -632,6 +706,8 @@ static func presser_pick(w: GameWorld, b: Bout, key: String) -> Dictionary:
 	for o: Dictionary in presser_options(w, b):
 		if String(o["key"]) == key:
 			quote = String(o["quote"])
+	if quote == "" or opp == null:
+		return {"text": "", "fx": []}
 	var p := {"k": key, "fid": me.id, "ol": opp_line(w, b), "q": quote}
 	var fx: Array = []
 	var text := ""
@@ -678,9 +754,15 @@ static func presser_pick(w: GameWorld, b: Bout, key: String) -> Dictionary:
 			Fame.add(w, me, 2.0 * Persona.fame_k(me, false))
 			text = _say(_pick(NEWS_PROMISE_KO if kind == "ko" else NEWS_PROMISE_SUB, hash([b.id, "manchete"])), me, me.short_name())
 			fx = [["Fama", true], ["Mais pressão na luta", true], ["Menos fôlego", false], ["Cobrança depois", false]]
+	_apply_fit(w, me, key, fx)
 	p["r"] = text
-	b.press = p
-	return {"text": text, "fx": fx}
+	b.press.merge(p, true)
+	var post := Social.reaction(w, me, opp, quote, "coletiva", b.id)
+	if key == "prometer":
+		w.add_news("coletiva", I18n.t("%s promete %s contra %s no %s.") % [me.display_name(), I18n.t("nocaute") if p.kind == "ko" else I18n.t("finalização"), opp.display_name(), evn], [me.id, opp.id])
+	if post.has("reply"):
+		b.press["answer"] = post.reply
+	return {"text": text, "fx": fx, "post": post}
 
 
 ## Ajustes de atributo na noite: [{...lado a}, {...lado b}].
@@ -754,6 +836,16 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, method: String) -
 				w.add_news("equipe", "%s prometeu na coletiva e perdeu. A imprensa não perdoa." % me.display_name(), [me.id], true)
 			elif won:
 				Fame.add(w, me, -1.5)
+			if method not in ["SR", "NC"]:
+				var promised := I18n.t("nocaute") if ko else I18n.t("finalização")
+				var message := I18n.t("Prometi %s e cumpri. Quem guardou o vídeo da coletiva?") % promised
+				if won and not kept:
+					message = I18n.t("Ganhei, mas prometi %s e não foi assim. O plano mudou no cage.") % promised
+				elif not won:
+					message = I18n.t("Falei em %s antes da luta. Hoje faltou entregar o que prometi. A responsabilidade é minha.") % promised
+				b.press["followup"] = message
+				Social.reaction(w, me, opp, message, "promessa", b.id)
+				Social.bump(me, 1.08 if kept else (0.99 if won else 0.96))
 		"provocar":
 			if won:
 				Fame.add(w, me, 2.0 * Persona.fame_k(me, false))
@@ -829,16 +921,31 @@ static func talk_options(w: GameWorld, b: Bout) -> Array:
 		out.append({"key": "revanche", "title": "Pedir revanche", "tag": "Rivalidade e moral", "target": opp.id,
 			"quote": q.call(TALK_REMATCH_DRAW, 8, opp.short_name())})
 		out.append(thanks)
+	var review := _review(b, me)
+	if review != "":
+		out.append({"key": "analise", "title": I18n.t("Analisar a luta"), "tag": I18n.t("Respeito no meio da luta"),
+			"quote": review, "icon": "tactics"})
+	for option: Dictionary in out:
+		option["fit"] = _fit(me, String(option.key))
 	return out
 
 
 ## A fala escolhida: aplica o efeito e guarda na luta. Devolve {text, fx}.
 static func talk_pick(w: GameWorld, b: Bout, o: Dictionary) -> Dictionary:
 	var me := mine(w, b)
-	if me == null or talk_done(b):
+	if me == null or talk_done(b) or w.week < b.week or w.week > b.week + 1:
 		return {"text": "", "fx": []}
-	var key := String(o["key"])
-	var tgt := w.fighter(int(o.get("target", -1)))
+	var key := String(o.get("key", ""))
+	var selected := {}
+	for candidate: Dictionary in talk_options(w, b):
+		if candidate.key == key and int(candidate.get("target", -1)) == int(o.get("target", -1)):
+			selected = candidate
+			break
+	if selected.is_empty():
+		return {"text": "", "fx": []}
+	var tgt := w.fighter(int(selected.get("target", -1)))
+	if selected.has("target") and (tgt == null or tgt == me):
+		return {"text": "", "fx": []}
 	var text := ""
 	var fx: Array = []
 	match key:
@@ -883,7 +990,20 @@ static func talk_pick(w: GameWorld, b: Bout, o: Dictionary) -> Dictionary:
 			Morale.bump(w, me, 3.0 if Persona.has(me, "humilde") else 1.5, "Reconheceu a derrota")
 			text = "%s reconhece a derrota e o público aplaude." % me.short_name()
 			fx = [["Respeito do público", true], ["Moral", true]]
+		"analise":
+			Repute.add(w, me, 0.5, 2.5, "entrevista técnica")
+			text = I18n.t("%s comenta os números da luta e ganha o respeito de outros atletas.") % me.short_name()
+			fx = [[I18n.t("Respeito no esporte"), true]]
+	_apply_fit(w, me, key, fx)
 	b.press["t"] = key
-	b.press["tq"] = String(o.get("quote", ""))
+	b.press["fid"] = me.id
+	b.press["tq"] = String(selected.quote)
 	b.press["tr"] = text
-	return {"text": text, "fx": fx}
+	var post := Social.reaction(w, me, tgt, String(selected.quote), "entrevista", b.id)
+	if post.has("reply"):
+		b.press["reply"] = post.reply
+		b.press["respondent"] = tgt.id
+		if key in ["chamar", "revanche", "cinturao"]:
+			Social.bump(me, 1.035)
+			fx.append([I18n.t("Seguidores"), true])
+	return {"text": text, "fx": fx, "post": post}

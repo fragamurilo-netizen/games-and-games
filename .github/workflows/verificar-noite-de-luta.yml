@@ -83,6 +83,19 @@ jobs:
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd
           bash tools/ci_run.sh colisao res://tools/collision_probe.gd
           bash tools/ci_run.sh impacto res://tools/impact_probe.gd
+      - name: Academia, notícias, redes e pesagem
+        run: |
+          bash tools/ci_run.sh sala res://tools/gym_session_probe.gd
+          bash tools/ci_run.sh midia res://tools/media_probe.gd
+          bash tools/ci_run.sh entrevistas res://tools/scale_desk_probe.gd
+      - name: Resposta corporal, proporções e personalização
+        run: |
+          bash tools/ci_run.sh respostas res://tools/fight_response_probe.gd
+          bash tools/ci_run.sh quadris res://tools/pelvis_probe.gd
+          bash tools/ci_run.sh retrato res://tools/face_proportion_probe.gd
+          bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
+          bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
+          bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

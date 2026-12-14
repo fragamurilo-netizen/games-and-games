@@ -62,6 +62,51 @@ static func scale_limit(b: Bout, rules: Dictionary) -> float:
 	return snappedf((lb + (0.0 if strict_limit(b, rules) else 1.0)) * 0.45359237, 0.1)
 
 
+## No jogo a comissão abre uma segunda janela para excesso pequeno na
+## véspera. A nova leitura e o tempo perdido ficam fixos para essa luta.
+static func recheck(w: GameWorld, b: Bout, f: Fighter, rule: String, kg: float, limit: float, staff: float, relief: float) -> Dictionary:
+	var out := {"kg":kg, "loss":0.0, "strain":0.0}
+	var excess := kg - limit
+	if rule != "vespera" or excess < 0.05 or excess > minf(1.0, limit * 0.013):
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([w.seed, b.id, f.id, "retorno à balança"])
+	var ready := clampf(0.3 + staff * 0.003 + float(Persona.profile(f).discipline) * 0.24 + relief * 0.23, 0.0, 1.0)
+	var delta := snappedf(minf(excess, rng.randf_range(0.12, 0.25 + 0.64 * ready)), 0.1)
+	out.kg = maxf(limit, snappedf(kg - delta, 0.1))
+	out.loss = minf(snappedf(0.15 + delta * 0.30, 0.1), maxf(0.0, night_kg(out.kg, walk_kg(f), rule, staff / 100.0) - float(out.kg)))
+	out.strain = delta / maxf(limit, 1.0) * (1.6 - ready)
+	return out
+
+
+static func fine(b: Bout, fid: int) -> float:
+	var missed: Array = b.weigh.get("missed", [])
+	if missed.size() != 1 or int(missed[0]) != fid:
+		return 0.0
+	return snappedf(float(b.purse_of(fid).get("show",0.0)) * FightWeek.WEIGHT_FINE, 0.01)
+
+
+## No modo presidente a comissão registra o incidente em FightWeek.
+## No modo empresário a perda do título também vale para os rivais.
+static func belt_on_scale(w: GameWorld, b: Bout) -> void:
+	var missed: Array = b.weigh.get("missed", [])
+	if missed.is_empty() or not (b.title or b.interim):
+		return
+	var champ := int(w.champions.get(b.division, -1))
+	if b.title and champ in missed:
+		var f := w.fighter(champ)
+		FightWeek._strip(w, b, f)
+		w.add_news("cinturao", "%s perdeu o cinturão na balança." % f.display_name(), [champ], true)
+	if missed.size() == 2:
+		b.title = false
+		b.interim = false
+		b.title_for = -1
+	elif b.title and champ >= 0 and champ not in missed:
+		b.title = false
+	elif b.title or b.interim:
+		b.title_for = b.other(int(missed[0]))
+
+
 ## Estimativa de simulação. A janela até a luta limita a recuperação de massa.
 static func night_kg(measured: float, walk: float, schedule: String, readiness: float = 0.5) -> float:
 	var room := maxf(0.0, walk - measured)

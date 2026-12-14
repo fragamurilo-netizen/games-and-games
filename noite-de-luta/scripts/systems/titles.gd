@@ -103,7 +103,7 @@ static func on_result(w: GameWorld, b: Bout, win: int, champ_before: int) -> voi
 			w.add_news("cinturao", "Cinturão unificado nos %s: %s é campeão sem discussão." % [Matchmaker.division_name(div, true), wf.display_name()], [b.a, b.b], true)
 		return
 	if b.interim:
-		if win < 0:
+		if win < 0 or (b.title_for >= 0 and b.title_for != win):
 			return
 		var wf2 := w.fighter(win)
 		var lf := w.fighter(b.other(win))

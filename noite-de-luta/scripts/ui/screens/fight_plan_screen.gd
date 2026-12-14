@@ -11,6 +11,9 @@ var _tells_rows: Array = []
 var _plan_kv: Control
 
 
+const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Noite de luta"
@@ -93,6 +96,7 @@ func refresh() -> void:
 		refresh())
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	quick.add_child(more)
+	quick.add_child(ScaleKit.entry(w,b,refresh))
 	c.add_child(UIKit.card_panel(quick))
 	_foot(w, b)
 	if not _open:
@@ -125,7 +129,7 @@ func refresh() -> void:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var missed: bool = (wi["missed"] as Array).has(f.id)
 		var cut := float((wi["cut"] as Array)[i])
-		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), "errou o peso, perde 20% da bolsa" if missed else "no peso"]
+		var txt := "%s · %s" % [Fmt.kg(float((wi["kg"] as Array)[i])), ("peso combinado, sem multa" if wi.missed.size() == 2 else "perde 20% da bolsa de entrada") if missed else "no peso"]
 		wc.add_child(UIKit.kv(f.short_name(), txt, UIColors.RED if missed else (UIColors.ORANGE if cut > 0.11 else UIColors.TEXT)))
 		if wi.get("night_kg", []).size() == 2:
 			wc.add_child(UIKit.label(I18n.t("Na luta, cerca de %s") % Fmt.kg(float(wi.night_kg[i])), "Meta", true))

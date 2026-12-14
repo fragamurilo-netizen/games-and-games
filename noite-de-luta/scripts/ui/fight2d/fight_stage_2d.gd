@@ -1235,6 +1235,8 @@ var _org := Color("#C8102E")
 var _mark: Texture2D = null
 var _mark_w: Texture2D = null
 ## Circuito com emblema desenhado (ver OrgEmblems) e a segunda cor da casa.
+const Desk = preload("res://scripts/systems/scale_desk.gd")
+var _promoter_info := {}
 var _org_key := ""
 var _org2 := Color("#101216")
 ## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
@@ -1517,6 +1519,7 @@ func apply_identity(ident: Dictionary) -> void:
 	logo = I18n.t(String(ident.get("logo", logo)))
 	_mark = OrgMarks.logo(ident)
 	_mark_w = OrgMarks.logo(ident, true)
+	_promoter_info = Desk.profile(String(ident.get("league", ident.get("key",""))), String(ident.get("name","")))
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
 	_look = OrgLook.of(ident)
@@ -1666,7 +1669,13 @@ func idle() -> bool:
 
 ## Apresentação em andamento: a tela segura o relógio do round até ela acabar.
 func holding() -> bool:
-	return _intro_p() >= 0.0
+	# No primeiro quadro o relógio pode rodar antes do palco. O sino
+	# ainda não tocou se a abertura continua no início da fila.
+	if _intro_p() >= 0.0:
+		return true
+	if _queue.is_empty() or not intro or AppSettings.reduce_motion or not is_visible_in_tree():
+		return false
+	return _queue[0].type == "round" and int(_queue[0].get("n", 1)) == 1
 
 
 ## O locutor abrindo a noite no meio do octógono (antes da apresentação dos lutadores).
@@ -1773,6 +1782,11 @@ func _damage_state(b: Dictionary) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var before := r.cut
+		if b.has("marks"):
+			r.face_marks = FightDamage.unpack_marks(int(b.marks[i]))
+		if b.has("winded"):
+			r.winded = clampf(float(b.winded[i]), 0.0, 1.0)
+			r.sting = clampf(float(b.sting[i]), 0.0, 1.0)
 		if b.has("cut"):
 			r.cut = maxf(before, float(b["cut"][i]))
 		if b.has("head"):
@@ -1815,6 +1829,10 @@ func _damage_state(b: Dictionary) -> void:
 
 ## Se a transmissão saltar a preparação, registra o lance uma única vez.
 func _settle_strike() -> void:
+	if _act.get("type") == "queda" and _act.b.get("ok", false) and not _act.hit:
+		_damage_state(_act.b)
+		_act.hit = true
+		return
 	if _act.get("type", "") not in ["golpe", "gnp"] or _act.get("hit", false):
 		return
 	_record_strike(int(_act["side"]), _act["b"])
@@ -1850,7 +1868,8 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		rock = b["rock"].duplicate()
 	var type := String(b["type"])
 	var side := int(b["side"])
-	if silent or type not in ["golpe", "gnp"] or not bool(b.get("hit", false)):
+	var pending := (type in ["golpe", "gnp"] and bool(b.get("hit", false))) or (type == "queda" and bool(b.get("ok", false)))
+	if silent or not pending:
 		_damage_state(b)
 	if bool(st["cage"]) and (not was_cage or b.get("switch", false)) and side >= 0:
 		# Quem leva para a grade empurra o outro: a grade fica atrás de quem é empurrado.
@@ -1943,6 +1962,16 @@ func _start(b: Dictionary) -> void:
 		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
+	if type in ["golpe", "gnp"]:
+		# A duração vem do atleta naquele momento. O quadro de contato
+		# permanece na fase da técnica, inclusive na reprodução lenta.
+		d *= clampf(0.01 * float(b.get("cadence", 100)), 0.88, 1.37)
+		if k.begins_with("jab"):
+			d *= 0.94
+		elif k in SPINS or k in ["overhand", "superman", "chute_alto"]:
+			d *= 1.07
+		elif type == "gnp":
+			d *= 0.98 + 0.12 * float(b.get("posture", 0.5))
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
 	if _prev["pos"] == "chao" and st["pos"] == "chao" and type in ["passa", "repoe", "raspa"]:
 		_act["from_floor"] = []
@@ -2095,9 +2124,6 @@ func _start(b: Dictionary) -> void:
 		"pega_pescoco":
 			_headlock = true
 			_begin_sub(b)
-		"queda":
-			if bool(b.get("ok", false)) and String(b.get("td", "")) in THROWS:
-				_shake = 0.6
 
 
 ## Prepara a cena da finalização do lance `b` (tentativa, ou a pegada de pescoço que vem antes).
@@ -2176,7 +2202,7 @@ func _process(delta: float) -> void:
 	var backlog := float(_queue.size())
 	var speed := time_scale * (1.0 + 0.22 * backlog)
 	if time_scale <= 1.0:
-		speed = time_scale * (1.0 + minf(0.21, 0.052 * maxf(0.0, backlog - 1.0)))
+		speed = time_scale * (1.0 + minf(0.085, 0.034 * maxf(0.0, backlog - 2.0)))
 	var outgoing := {}
 	var posed_at_contact := false
 	if not _act.is_empty():
@@ -2208,8 +2234,13 @@ func _process(delta: float) -> void:
 			_animate(dt)
 			posed_at_contact = true
 			_impact()
+		# A projeção machuca na chegada à lona, no mesmo limiar da
+		# batida em _takedown. Pular a cena liquida o contato uma vez.
+		if _act.type == "queda" and not _act.hit and smoothstep(0.5, 0.8, _act.p) > 0.6:
+			_settle_strike()
 		# Combinação: o golpe seguinte do mesmo lutador sai antes do anterior voltar inteiro.
-		var chain := String(_act["type"]) in ["golpe", "gnp"] and float(_act["p"]) >= 0.68 and _queue.size() > 0 \
+		var release := 0.755 if _act.b.get("k", "") in KICKS else (0.72 if _act.type == "gnp" else 0.695)
+		var chain := not posed_at_contact and bool(_act.hit) and String(_act["type"]) in ["golpe", "gnp"] and float(_act["p"]) >= release and _queue.size() > 0 \
 			and String((_queue[0] as Dictionary)["type"]) == String(_act["type"]) and int((_queue[0] as Dictionary)["side"]) == int(_act["side"])
 		# A resposta parte da defesa, com o rival ainda recolhendo o braço.
 		# A guarda do defensor é o quadro inicial do golpe dele.
@@ -2458,7 +2489,7 @@ func _bleed_fx(delta: float) -> void:
 		if channel.length() < 0.18:
 			continue
 		_drip_t[i] = maxf(0.0, float(_drip_t[i]) - limit)
-		local += channel
+		local = r.wound_anchor(local) + channel
 		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
 		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
 		if ground and int(st.get("top", -1)) != i:
@@ -2567,7 +2598,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl)])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate()])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting])
 	return fr
 
 
@@ -2636,6 +2667,9 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.flows = state[20] if state.size() > 20 else []
 		r.residual = float(state[21]) if state.size() > 21 else 0.0
 		r.guard_load = float(state[22]) if state.size() > 22 else 0.0
+		r.face_marks = state[26] if state.size() > 26 else Vector4(-1, -1, -1, -1)
+		r.winded = float(state[27]) if state.size() > 27 else 0.0
+		r.sting = float(state[28]) if state.size() > 28 else 0.0
 		if state.size() > 25:
 			r.traces = state[25].duplicate()
 		else:
@@ -3061,8 +3095,14 @@ func _advance_rhythm(dt: float) -> void:
 		_strain[i] = strain
 		var tempo := float(r.manner["tempo"])
 		r.perspire(dt, tired * 0.95 + strain * 0.58 + minf(0.33, 0.008 * _time), _between)
-		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain)
-		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain)
+		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
+		# distantes, sem reiniciar a fase da respiração nem da passada.
+		r.winded *= exp(-dt / 9.0)
+		r.sting *= exp(-dt / 15.0)
+		var cycle := float(_rhythm_phase[i]) * 0.66 + float(r.manner.phase)
+		var drift := lerpf(_hash01(floori(cycle), i), _hash01(floori(cycle) + 1, i), smoothstep(0.0, 1.0, fposmod(cycle, 1.0)))
+		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain + 1.48 * r.winded)
+		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain) * (0.87 + 0.26 * drift - 0.15 * r.sting)
 
 
 ## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
@@ -3116,10 +3156,16 @@ func _measure_range() -> Vector2:
 	var wait := _time - maxf(float(_read_at[who]), float(_threw_at[who]))
 	var free := smoothstep(0.37, 0.93, wait) * (1.0 - smoothstep(0.04, 0.57, _eng))
 	free *= 1.0 - smoothstep(0.04, 0.36, maxf(float(rock[0]), float(rock[1])))
-	var at := phase - 0.36 * _hash01(beat, 293)
+	var mover: Rig2D = rigs[who]
+	free *= 1.0 - 0.38 * mover.sting - 0.22 * mover.winded
+	var at := phase - 0.48 * _hash01(beat, 293)
 	var release := 0.41 + 0.41 * _hash01(beat, 411)
 	var show := smoothstep(0.0, 0.27, at) * (1.0 - smoothstep(release, release + 0.39, at))
-	var read := at - (0.13 + 0.12 * float(_strain[other]))
+	# Às vezes a mão da frente faz uma ameaça curta antes de medir.
+	# A segunda extensão não gera golpe, contato nem estatística.
+	if _hash01(beat, 807) < 0.32:
+		show = maxf(show * 0.64, 0.93 * smoothstep(0.45, 0.77, at) * (1.0 - smoothstep(0.84, 1.28, at)))
+	var read := at - (0.11 + 0.16 * float(_strain[other]) + 0.09 * _hash01(beat, 828))
 	var answer := smoothstep(0.0, 0.21, read) * (1.0 - smoothstep(release, release + 0.51, read))
 	return Vector2(show, answer) * free * (1.0 if who == 0 else -1.0)
 
@@ -4635,6 +4681,7 @@ func _footwork_offset(i: int) -> float:
 	var forward := maxf(0.0, face * _range_beat.x)
 	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
 	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
+	amp *= 1.0 - 0.4 * r.sting - 0.22 * r.winded
 	return (lerpf(a0, a1, step) - give + half_step) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
 
 
@@ -5088,10 +5135,11 @@ func _promoter() -> Rig2D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_org_key if _org_key != "" else logo, "dirigente"])
 	var host := Rig2D.referee(rng)
-	var origins := [FaceGen.E_AFR, FaceGen.E_LAT, FaceGen.E_MED, FaceGen.E_EAS, FaceGen.E_NOR]
-	var styles := [FaceGen.H_SHORT, FaceGen.H_CURLY, FaceGen.H_PART, FaceGen.H_SLICK]
-	host.face = FaceGen.features(rng.randi(), origins[rng.randi() % origins.size()], rng.randi_range(45, 63),
-		{"hs":styles[rng.randi() % styles.size()], "bd":FaceGen.B_TRIMMED})
+	var p := _promoter_info if not _promoter_info.is_empty() else Desk.profile(_org_key,logo)
+	var look := {"staff_role":"promotor"}
+	if p.fem:
+		look["fem"] = 1
+	host.face = FaceGen.features(p.face, p.eth, p.age, look)
 	host.skin = host.face.skin
 	host.hair = host.face.hair
 	host.beard = host.face.get("beard_col", host.hair)
@@ -5751,6 +5799,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var m: Dictionary = r.manner
 		var tired := minf(1.0, float(_strain[i]) + 0.15 * r.guard_load + 0.11 * r.residual)
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
+		bn *= 1.0 - 0.37 * r.sting
 		var sw := float(m["sway"])
 		var t := float(_rhythm_phase[i]) + float(m["phase"])
 		var ld := r.lead()
@@ -5783,10 +5832,11 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var breath := sin(phase + 0.22 * sin(phase)) - 0.38 * r.effort
 		var shoulder := sin(phase - 0.48) * (1.5 + 2.7 * tired)
 		p["rib"] = breath * (0.48 + 0.68 * tired) * (1.0 - 0.45 * r.body_dmg)
-		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg
+		p["rib"] *= 1.0 - 0.33 * r.winded
+		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg + 5.5 * r.winded
 		p["nl_pivot"] = 0.0
 		p["fl_pivot"] = 0.0
-		r.gasp = smoothstep(0.3, 0.75, tired) * (0.55 + 0.45 * breath) if not r.ko else 0.0
+		r.gasp = maxf(smoothstep(0.3, 0.75, tired), r.winded) * (0.55 + 0.45 * breath) if not r.ko else 0.0
 		if pos == "solto" and not _between:
 			# A guarda pesa depois de uma sequência. Entre ataques, a cabeça sai
 			# da linha e a outra mão busca a têmpora antes de recuperar a base.
@@ -5797,6 +5847,11 @@ func _life(s: Dictionary, poses: Array) -> void:
 				var wait_s := _time - float(_read_at[i])
 				var recovery := (1.0 - smoothstep(0.38, 1.87 + tired, wait_s)) * (1.0 - _eng * 0.7)
 				var caught := String(_last_target[i])
+				if r.winded > 0.02:
+					_add(p, {"torso": 6.6, "head": -3.2, rr + "a_s": -9.8, ld + "a_e": 5.5, "rib": -0.4}, r.winded)
+				if r.sting > 0.02:
+					var test := r.sting * (0.5 + 0.5 * smoothstep(-0.55, 0.82, sin(t * 3.18)))
+					_add(p, {ld + "l_k": 9.0, ld + "l_h": -4.3, rr + "l_k": 5.0, "x": -0.135}, test)
 				if caught == "head":
 					_add(p, {rr + "a_e": 13.0, rr + "a_s": 7.0, "head": 5.7, "tw": -9.0, "crouch": 0.085}, recovery)
 				elif caught == "body":
@@ -7727,6 +7782,7 @@ func _impact() -> void:
 		var up := ((j["head"] as Vector2) - (j["neck"] as Vector2)).normalized()
 		var front := Vector2(-up.y, up.x) * rd.dir
 		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
+		wound = rd.wound_anchor(wound)
 		var wound_origin := (j["head"] as Vector2) + (front * wound.x + up * wound.y) * Rig2D.R_HEAD * float(j["U"])
 		var angle := -0.18
 		if kind.contains("uppercut") or kind.contains("ascendente"):
@@ -8521,7 +8577,8 @@ func _draw_treatment(ox: float) -> void:
 			var head: Vector2 = j["head"]
 			var up := (head - neck).normalized()
 			var fw := Vector2(-up.y, up.x) * athlete.dir
-			var center := head + (fw * athlete.wound.x + up * athlete.wound.y) * float(j["U"]) * Rig2D.R_HEAD
+			var anchor := athlete.wound_anchor(athlete.wound)
+			var center := head + (fw * anchor.x + up * anchor.y) * float(j["U"]) * Rig2D.R_HEAD
 			_ci.draw_rect(Rect2(center - Vector2(0.11, 0.08) * _U, Vector2(_U * 0.22, _U * 0.16)), Color("#EEEAE1"))
 			if AppSettings.injuries == 0:
 				_ci.draw_circle(center, 0.047 * _U, Color(0.49, 0.08, 0.08, 0.46))

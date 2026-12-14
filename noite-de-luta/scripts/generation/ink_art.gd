@@ -127,6 +127,22 @@ static func motif(piece: Dictionary) -> Array:
 	var colored: bool = bool(piece.get("col", false))
 	var o: Array = []
 	match String(piece.get("m", "rose")):
+		"iris":
+			_flash_eye(o, r, colored)
+		"botan":
+			_flash_peony(o, r, colored)
+		"tiger":
+			_flash_tiger(o, r, colored)
+		"raven":
+			_flash_raven(o, r, colored)
+		"sierra":
+			_sierra(o, r, asp, colored)
+		"prism":
+			_prism(o, colored)
+		"kraken":
+			_kraken(o, colored)
+		"nautilus":
+			_nautilus(o, colored)
 		"script":
 			_script(o, r, asp, 1 if asp > 3.0 else (2 if zone == "neck" else r.randi_range(2, 3)), zone == "chest")
 		"rose":
@@ -209,6 +225,9 @@ static func motif(piece: Dictionary) -> Array:
 	if not wash.is_empty():
 		wash.append_array(o)
 		o = wash
+	var finish := int(piece.get("finish", 0))
+	if finish in [1, 2, 3]:
+		_finish(o, finish)
 	# A projeção no braço vem depois do giro. Ajustar o raio à caixa
 	# original deixa a tinta da clavícula e do pescoço dentro da pele.
 	var angle := float(piece.get("angle", 0.0))
@@ -1370,3 +1389,411 @@ static func _branch_art(o: Array, kind: String, phase: float) -> void:
 				var center := p.lerp(edge,0.54)
 				_fl(o, [p,center-Vector2(0,0.089),edge,center+Vector2(0,0.081)], 0.95, 2)
 				_st(o, [p, edge], 0.048)
+
+## Contornos do desenho de estúdio em pares x,y. A lateral oposta usa o
+## mesmo molde, com variação só nas marcas, nas penas e nos pelos.
+static func _flash_curve(xy: Array, side := 1.0, loop := false) -> PackedVector2Array:
+	var line := PackedVector2Array()
+	for i in range(0, xy.size(), 2):
+		line.append(Vector2(float(xy[i]) * side, float(xy[i + 1])))
+	var smooth := _spline(line, 3, loop)
+	if loop:
+		smooth.resize(smooth.size() - 1)
+	return smooth
+
+
+## A luz é pele reservada entre os traços de tinta. A reentrância aberta
+## dispensa buraco no polígono e conserva o reflexo em qualquer tom.
+static func _flash_pupil(o: Array, c: Vector2, radius: float) -> void:
+	var ray := -2.27
+	var p := _arc_pts(c, Vector2.ONE * radius, ray + 0.223, ray + TAU - 0.223, 18)
+	var glint := c + Vector2.from_angle(ray) * radius * 0.73
+	p.append_array(_arc_pts(glint, Vector2.ONE * radius * 0.288, ray - 1.18, ray - TAU + 1.18, 9))
+	_fl(o, p)
+
+
+## Tigre frontal. Faixas interrompidas nas têmporas e nos coxins
+## dos bigodes deixam o olhar legível quando o desenho encolhe.
+static func _flash_tiger(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var ochre := 3 if colored else 0
+	var stripe := r.randf_range(0.91, 1.08)
+	_bl(o, Vector2(0.0, -0.46), Vector2(0.66, 0.39), 0.43, ochre)
+	_bl(o, Vector2(0.0, 0.18), Vector2(0.228, 0.36), 0.5, ochre)
+	_st(o, _flash_curve([-0.59,-0.63,-0.33,-0.79,0,-0.841,0.33,-0.79,0.59,-0.63]), 0.045)
+	_fl(o, _flash_curve([-0.041,-0.82,0,-0.85,0.055,-0.784,0.015,-0.574,0.032,-0.475,0,-0.327,-0.039,-0.52], 1.0, true), 0.94)
+	for s: float in [-1.0, 1.0]:
+		var side := Vector2(s, 1.0)
+		var ear := _flash_curve([0.432,-0.696,0.611,-0.878,0.827,-0.917,0.91,-0.766,0.877,-0.57,0.779,-0.434], s)
+		_st(o, ear, 0.067)
+		_fl(o, _flash_curve([0.525,-0.689,0.71,-0.827,0.822,-0.774,0.804,-0.577,0.767,-0.67,0.719,-0.619,0.731,-0.702,0.639,-0.656], s, true), 0.88)
+		_st(o, _flash_curve([0.56,-0.655,0.747,-0.507,0.866,-0.258,0.895,0.012,0.807,0.331,0.57,0.599,0.415,0.683], s), 0.052, true, true)
+		_bl(o, side * Vector2(0.663, -0.081), Vector2(0.219, 0.465), 0.58, ochre)
+		_bl(o, side * Vector2(0.52, 0.385), Vector2(0.178, 0.27), 0.54)
+		# A coroa abre para as têmporas com três faixas irregulares.
+		for j in 3:
+			var y := -0.765 + 0.142 * j
+			var origin := side * Vector2(0.027 + 0.026 * j, y + 0.197)
+			var reach := (0.27 + 0.117 * j) * stripe
+			var edge := origin + side * Vector2(reach, -0.204 + 0.023 * j)
+			var mid := origin.lerp(edge, 0.49) + Vector2(0.0, r.randf_range(-0.077, -0.043))
+			_fl(o, [origin, mid, edge, mid + Vector2(0.0, 0.079 - 0.013 * j)], 0.98)
+		# A linha escura do canto interno segue pelo flanco do nariz.
+		_st(o, _flash_curve([0.127,0.279,0.159,0.043,0.222,-0.066,0.385,-0.149,0.573,-0.169,0.694,-0.275], s), 0.067)
+		_st(o, _flash_curve([0.203,-0.075,0.348,0.019,0.494,-0.036,0.569,-0.167], s), 0.042)
+		_st(o, _flash_curve([0.185,-0.151,0.335,-0.229,0.516,-0.238], s), 0.032)
+		var eye := side * Vector2(0.377, -0.071)
+		_fl(o, _ellipse(eye, Vector2(0.098, 0.079), 16, -s * 0.18), 0.82 if colored else 0.2, ochre)
+		_flash_pupil(o, eye, 0.061)
+		_st(o, _flash_curve([0.22,0.047,0.37,0.109,0.504,0.044,0.637,-0.101], s), 0.032)
+		# Cada listra acompanha a direção do pelo, mudando de inclinação
+		# ao cruzar o arco zigomático.
+		for j in 4:
+			var z := 0.25 * j
+			var root := side * Vector2(0.814 + 0.068 * sin(PI * z * 2.0), -0.326 + 0.198 * j)
+			var tip := side * Vector2(r.randf_range(0.433, 0.504) + 0.114 * absf(j - 1.75), root.y + 0.233 - 0.137 * z)
+			var bend := root.lerp(tip, 0.43) - Vector2(0, 0.054)
+			var offset := side * Vector2(0.031, 0.091)
+			_fl(o, [root, bend, tip, bend + offset * 0.74, root + offset], 0.92)
+			_st(o, _spline([root + offset, bend + offset, tip + Vector2(0.0, 0.034)], 3), 0.023)
+		_st(o, _flash_curve([0,0.544,0.123,0.606,0.283,0.638,0.485,0.513,0.453,0.347,0.323,0.243], s), 0.044)
+		_fl(o, _flash_curve([0.025,0.57,0.224,0.659,0.412,0.604,0.308,0.73,0.102,0.695], s, true), 0.85)
+		for j in 3:
+			var base := side * Vector2(0.199 + 0.023 * j, 0.38 + j * 0.06)
+			_fl(o, _ellipse(base, Vector2(0.024, 0.016), 7))
+			_st(o, _spline([base + side * Vector2(0.077, -0.006), side * Vector2(0.59, 0.37 + j * 0.093), side * Vector2(0.946 - 0.064 * j, 0.505 + 0.118 * j)], 4), 0.019)
+		_st(o, _flash_curve([0.458,0.62,0.342,0.773,0.17,0.869,0.0,0.885], s), 0.051)
+	_bl(o, Vector2(0, 0.75), Vector2(0.281, 0.134), 0.42)
+	_fl(o, _flash_curve([-0.209,0.267,-0.117,0.248,0,0.273,0.115,0.248,0.209,0.267,0.171,0.351,0,0.475,-0.171,0.351], 1.0, true), 0.76, 1 if colored else 0)
+	_st(o, _flash_curve([-0.212,0.276,-0.168,0.354,0,0.462,0.168,0.354,0.212,0.276]), 0.067)
+	_st(o, [Vector2(0, 0.45), Vector2(0, 0.56)], 0.046, false)
+
+
+## Olho de frente com arco supraciliar, dois planos da pálpebra e
+## íris em negativo. Os cílios se abrem em leque no canto externo.
+static func _flash_eye(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var iris := (4 if r.randf() < 0.52 else 2) if colored else 0
+	var c := Vector2(r.randf_range(-0.052, 0.052), 0.009)
+	var upper := _flash_curve([-0.915,0.127,-0.709,-0.09,-0.427,-0.278,-0.068,-0.352,0.292,-0.303,0.617,-0.207,0.918,0.021])
+	var lower := _flash_curve([-0.913,0.134,-0.771,0.188,-0.492,0.298,-0.073,0.366,0.318,0.302,0.66,0.142,0.923,0.019])
+	_bl(o, Vector2(-0.24, -0.526), Vector2(0.577, 0.233), 0.57)
+	_bl(o, Vector2(0.598, -0.272), Vector2(0.299, 0.232), 0.51)
+	_bl(o, Vector2(-0.631, 0.246), Vector2(0.26, 0.19), 0.24)
+	_bl(o, Vector2(0.141, 0.532), Vector2(0.656, 0.204), 0.41)
+	_st(o, _flash_curve([-0.889,-0.369,-0.562,-0.584,-0.078,-0.717,0.368,-0.751,0.688,-0.689,0.94,-0.46]), 0.118)
+	for j in 8:
+		var start := Vector2(-0.842 + 0.143 * j, -0.295 - 0.393 * sin(0.237 * j))
+		_st(o, _spline([start, start + Vector2(0.086, -0.129), start + Vector2(0.204, -0.17 + j * 0.011)], 3), 0.025)
+	_st(o, _flash_curve([-0.81,0.014,-0.554,-0.266,-0.193,-0.476,0.195,-0.481,0.518,-0.402,0.854,-0.151]), 0.037)
+	_st(o, _flash_curve([-0.634,0.306,-0.28,0.46,0.196,0.447,0.611,0.231]), 0.031)
+	_st(o, _flash_curve([-0.821,0.256,-0.574,0.539,-0.176,0.662,0.254,0.603,0.613,0.397]), 0.029)
+	_st(o, _flash_curve([-0.866,0.125,-0.762,0.074,-0.683,0.188]), 0.032)
+	_fl(o, _ellipse(c, Vector2.ONE * 0.308, 32), 0.57 if colored else 0.12, iris)
+	_st(o, _closed(_ellipse(c, Vector2.ONE * 0.312, 32)), 0.043, false)
+	for j in 25:
+		var ang := TAU * j / 25.0
+		var d := Vector2.from_angle(ang)
+		var inner := c + d * r.randf_range(0.143, 0.21)
+		_st(o, [inner, c + d.rotated(0.081) * 0.237, c + d * 0.297], r.randf_range(0.015, 0.034), true, false, iris if j % 3 == 0 else 0)
+	_flash_pupil(o, c, 0.151)
+	_st(o, _arc_pts(c, Vector2.ONE * 0.258, -2.85, -0.585, 16), 0.056)
+	_st(o, upper, 0.082)
+	_st(o, lower, 0.043)
+	for j in 14:
+		var p := upper[j + 4]
+		var spread := minf(0.959 - p.x, (j / 13.0 - 0.39) * 0.312)
+		var height := r.randf_range(0.092, 0.187) * (0.61 + j * 0.039)
+		_st(o, _spline([p, p + Vector2(0.042 + spread * 0.45, -height * 0.33), p + Vector2(spread, -height)], 3), 0.022 + 0.013 * j / 13.0)
+	for j in 6:
+		var p := lower[11 + j]
+		_st(o, [p, p + Vector2(0.058, 0.051), p + Vector2(0.094, 0.085 + 0.013 * j)], 0.019)
+
+
+## Peônia aberta. A posição das nervuras acompanha cada pétala e as
+## dobras de tecido sombreiam apenas a base da coroa seguinte.
+static func _flash_peony(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var petal_ink := (1 if r.randf() < 0.78 else 5) if colored else 0
+	var leaf_ink := 2 if colored else 0
+	var center := Vector2(r.randf_range(-0.046, 0.046), -0.065)
+	var phase := r.randf_range(-0.33, 0.33)
+	for s: float in [-1.0, 1.0]:
+		for k in 2:
+			var root := Vector2(s * 0.239, 0.366 - k * 0.528)
+			var tip := Vector2(s * (0.856 + 0.033 * k), 0.905 - 1.482 * k)
+			var d := tip - root
+			var n := Vector2(-d.y, d.x).normalized() * (0.173 if k == 0 else 0.132)
+			var leaf := _spline([root, root + d * 0.32 + n, root + d * 0.72 + n * 0.59, tip, root + d * 0.61 - n * 0.78, root + d * 0.39 - n], 3, true)
+			_fl(o, leaf.slice(0, leaf.size() - 1), 0.531 if colored else 0.223, leaf_ink)
+			_st(o, leaf, 0.043, false)
+			_st(o, _spline([root, root + d * 0.43 - n * 0.16, tip], 4), 0.029)
+			for j in 3:
+				var vein := root + d * (0.34 + j * 0.136)
+				_st(o, _spline([vein - n * 0.1, vein + d * 0.08 + n * 0.27, vein + d * 0.12 + n * (0.759 - j * 0.14)], 3), 0.022, true, false, leaf_ink)
+	# Três coroas alternadas. Duas bordas arredondadas e uma reentrância
+	# formam o recorte exterior, sem desenhar círculos por cima das pétalas.
+	for layer in 3:
+		var count := 7 - layer
+		var extent := 0.81 - 0.227 * layer
+		var inset := 0.495 - 0.192 * layer
+		for i in count:
+			var a := phase + TAU * (i + 0.391 * layer) / count + r.randf_range(-0.057, 0.057)
+			var radius := extent * r.randf_range(0.946, 1.058)
+			var arc := PI / count
+			var base := center + Vector2.from_angle(a - 0.046) * inset
+			var rim := PackedVector2Array()
+			for point: Vector2 in [Vector2(-1.06,0.06), Vector2(-1.09,0.46), Vector2(-0.84,0.88),
+					Vector2(-0.441,0.98), Vector2(-0.12,0.878), Vector2(0.18,1.01), Vector2(0.68,0.94),
+					Vector2(0.924,0.683), Vector2(0.923,0.279), Vector2(0.76,0.069)]:
+				var angle := a + arc * (point.x + 0.104 * point.y)
+				var reach := lerpf(inset, radius, point.y)
+				rim.append(center + Vector2.from_angle(angle) * reach)
+			var edge := _spline(rim, 3)
+			var field := edge.duplicate()
+			field.append(base)
+			_fl(o, field, (0.239 if colored else 0.048) + layer * 0.041, petal_ink)
+			_st(o, edge, 0.042 - 0.005 * layer, true, true)
+			var cup := _spline([rim[1], rim[0], base, rim[9], rim[8]], 3)
+			_st(o, cup, 0.025)
+			_fl(o, cup, 0.384 if colored else 0.237, petal_ink)
+			_bl(o, base, Vector2.ONE * (0.145 - 0.024 * layer), 0.371)
+			for j in 2:
+				var fold := rim[2 + 4 * j]
+				var start := base.lerp(rim[9 * j], 0.42)
+				var mid := start.lerp(fold, 0.45) + Vector2.from_angle(a + PI * 0.5) * 0.039
+				_st(o, _spline([start, mid, fold.lerp(mid, 0.28)], 3), 0.022, true, false, petal_ink)
+	# Estames em torno do pistilo, com espaços de pele entre as anteras.
+	_bl(o, center, Vector2(0.155, 0.137), 0.547)
+	for i in 9:
+		var d := Vector2.from_angle(phase + TAU * i / 9.0)
+		var bud := center + d * r.randf_range(0.086, 0.144)
+		_st(o, [center + d * 0.017, bud], 0.017, false)
+		_fl(o, _ellipse(bud, Vector2(0.034, 0.021), 8, d.angle()), 0.926, 3 if colored else 0)
+
+
+## Corvo de perfil. O bico é separado em maxila e mandíbula. As
+## barbas das penas acompanham o eixo curvo da garganta até a nuca.
+static func _flash_raven(o: Array, r: RandomNumberGenerator, colored: bool) -> void:
+	var sheen := (4 if r.randf() < 0.78 else 5) if colored else 0
+	var crown := _flash_curve([-0.883,0.203,-0.792,-0.073,-0.751,-0.451,-0.523,-0.702,-0.204,-0.813,0.079,-0.761,0.313,-0.592,0.422,-0.462])
+	_st(o, crown, 0.062)
+	var cap := crown.duplicate()
+	cap.append_array(PackedVector2Array([Vector2(0.023,-0.494), Vector2(-0.293,-0.402), Vector2(-0.61,-0.134)]))
+	_fl(o, cap, 0.34, sheen)
+	_bl(o, Vector2(-0.418,-0.218), Vector2(0.39,0.49), 0.71, sheen)
+	_bl(o, Vector2(-0.012,0.178), Vector2(0.319,0.381), 0.57)
+	# Bico comprimido na base, com cúlmen arqueado e ponta em gancho.
+	var beak := _flash_curve([0.284,-0.478,0.456,-0.447,0.746,-0.327,0.886,-0.185,0.962,0.064,0.807,-0.031,0.503,-0.089,0.25,-0.133,0.156,-0.207], 1.0, true)
+	_fl(o, beak, 0.371)
+	_st(o, _closed(beak), 0.045, false)
+	_fl(o, _flash_curve([0.207,-0.226,0.449,-0.189,0.739,-0.135,0.95,0.045,0.729,-0.043,0.42,-0.093,0.216,-0.154], 1.0, true), 0.85)
+	_st(o, _flash_curve([0.402,-0.402,0.643,-0.327,0.802,-0.198]), 0.026)
+	_fl(o, _ellipse(Vector2(0.421,-0.319), Vector2(0.073,0.027), 12, 0.126), 0.96)
+	_fl(o, _flash_curve([0.153,-0.153,0.418,-0.06,0.82,-0.011,0.617,0.026,0.34,0.024,0.178,-0.026], 1.0, true), 0.78, sheen)
+	_st(o, _flash_curve([0.171,-0.124,0.34,0.034,0.684,0.019,0.849,-0.006]), 0.033)
+	# A máscara deixa o anel orbital claro entre a sobrancelha e a face.
+	_fl(o, _flash_curve([-0.593,-0.28,-0.384,-0.446,-0.11,-0.558,0.095,-0.525,0.345,-0.402,0.154,-0.421,-0.071,-0.467,-0.323,-0.347], 1.0, true), 0.915)
+	var eye := Vector2(0.006, -0.327)
+	_fl(o, _ellipse(eye, Vector2(0.106, 0.098), 19), 0.82 if colored else 0.14, 3 if colored else 0)
+	_st(o, _flash_curve([-0.207,-0.316,-0.069,-0.421,0.081,-0.416,0.174,-0.309]), 0.043)
+	_st(o, _flash_curve([-0.177,-0.319,-0.059,-0.226,0.066,-0.222,0.158,-0.303]), 0.039)
+	_flash_pupil(o, eye, 0.077)
+	_st(o, _flash_curve([-0.427,-0.249,-0.165,-0.18,0.05,-0.143,0.154,-0.237]), 0.041)
+	# Fileiras de penas sobrepostas. O filete negativo junto à ráquis
+	# dá brilho ao lado oposto da borda carregada de tinta.
+	for layer in 2:
+		var count := 7 - layer
+		for i in count:
+			var t := float(i) / (count - 1)
+			var root := Vector2(0.259 - 0.927 * t, 0.024 - 0.215 * t + 0.266 * layer)
+			var tip := root + Vector2(0.084 - 0.324 * t - 0.077 * layer, 0.38 + 0.25 * sin(PI * t) + r.randf_range(-0.046,0.042))
+			var d := tip - root
+			var n := Vector2(-d.y, d.x).normalized() * (0.117 - 0.018 * layer)
+			var mid := root + d * 0.51 - n * 0.281
+			var plume := _spline([root, mid + n * 0.61, tip, mid - n * 0.77], 4, true)
+			_fl(o, plume.slice(0, plume.size() - 1), r.randf_range(0.374, 0.682), sheen if i % 2 == 0 else 0)
+			_st(o, _spline([root, mid - n * 0.77, tip], 4), 0.044)
+			_st(o, _spline([root + n * 0.46, mid + n * 0.16, tip], 4), 0.024)
+			for j in 2:
+				var p := mid + d * (0.09 - 0.191 * j)
+				_st(o, [p - n * 0.55, p - n * 0.31 + d * 0.077, p + d * 0.17], 0.018)
+	# As pequenas penas da testa seguem a abóbada craniana.
+	for i in 7:
+		var p := crown[4 + i * 2]
+		var offset := Vector2(-0.114, 0.108 + 0.069 * r.randf())
+		_st(o, _spline([p, p + offset * 0.57 - Vector2(0.031, 0.0), p + offset], 3), 0.025, true, false, sheen)
+	_st(o, _flash_curve([-0.693,-0.372,-0.551,-0.506,-0.343,-0.577,-0.137,-0.59]), 0.036)
+	_st(o, _flash_curve([-0.711,-0.156,-0.532,-0.219,-0.321,-0.154,-0.064,-0.054]), 0.041)
+
+## As passagens secundárias ficam na malha estática e seguem a mesma
+## deformação que o traço. O limite é por peça, inclusive nas mangas.
+static func _finish(o: Array, finish: int) -> void:
+	var detail := []
+	for item: Dictionary in o:
+		if item.k != STROKE:
+			if finish == 3:
+				item.a = minf(1.0, item.a * 1.32)
+			continue
+		var pts: PackedVector2Array = item.p
+		var widths: PackedFloat32Array = item.w
+		var next := 0.03
+		for i in pts.size():
+			widths[i] *= 1.42 if finish == 3 else (0.88 if finish == 2 else 0.95)
+			if i == 0 or finish == 3 or detail.size() >= 72:
+				continue
+			var d := pts[i] - pts[i-1]
+			var length := d.length()
+			if length <= 0.0001:
+				continue
+			while next < length and detail.size() < 72:
+				var p := pts[i-1] + d * (next / length)
+				var n := d.orthogonal() / length
+				if p.dot(n) > 0:
+					n = -n
+				var reach := clampf(widths[i] * 2.2, 0.045, 0.14)
+				if finish == 1:
+					var angle := (n + d * 0.55 / length).normalized()
+					_st(detail, [p, p+angle*reach*0.45, p+angle*reach], 0.014, true, false, item.c)
+				else:
+					var q := p + n * (widths[i] * 0.6 + 0.036)
+					_fl(detail, _ellipse(q, Vector2.ONE * (0.011 + 0.007 * density(q)), 7), 0.84, item.c)
+				next += 0.068 if finish == 1 else 0.056
+			next -= length
+		item.w = widths
+	o.append_array(detail)
+
+
+static func _sierra(o: Array, r: RandomNumberGenerator, asp: float, colored: bool) -> void:
+	var x := clampf(asp, 0.84, 3.6)
+	var moon := Vector2(0.25*x, -0.49)
+	var vermilion := 1 if colored else 0
+	_bl(o, moon, Vector2(0.53,0.52), 0.51, vermilion)
+	_fl(o, _ellipse(moon, Vector2.ONE*0.33, 42), 0.83, vermilion)
+	_st(o, _arc_pts(moon,Vector2.ONE*0.39,PI*1.06,PI*1.93,32), 0.019)
+	for layer in 3:
+		var line := PackedVector2Array()
+		var count := int(24*x)
+		for i in count + 1:
+			var u := 2.0*i/count - 1.0
+			var y := 0.045 + 0.23*layer - 0.57*maxf(0, 1.0-absf(u+0.27-0.4*layer)*1.84)
+			y += 0.09*sin(u*12.8+2.1*layer) + r.randf_range(-0.057,0.056)
+			line.append(Vector2(x*u, y))
+		_st(o,line,0.034)
+		var shade := line.duplicate()
+		for i in range(count,-1,-1):
+			shade.append(Vector2(line[i].x, line[i].y + 0.33*(0.58+0.42*cos(2.6*line[i].x/x))))
+		_fl(o,shade,0.22+0.19*layer,6 if colored else 0)
+		for j in range(1,count,2):
+			var p := line[j]
+			_st(o,[p, p+Vector2(-0.031,0.06), p+Vector2(-0.089,r.randf_range(0.12,0.22))],0.022)
+	for i in int(x*10):
+		var u := r.randf_range(-0.94,0.94)
+		var root := Vector2(u*x,0.56+0.18*cos(u*3.1))
+		var h := r.randf_range(0.22,0.78)*(0.72+absf(u)*0.31)
+		_st(o,[root,root-Vector2(0,h*0.35),root-Vector2(0,h)],0.032)
+		for j in 4:
+			var apex := root - Vector2(0,h*(1.0-0.17*j))
+			var w := h*(0.08+j*0.044)
+			_fl(o, [apex,apex+Vector2(w,h*0.39),apex+Vector2(0,h*0.3),apex+Vector2(-w,h*0.39)],0.97)
+	for i in 7:
+		var knot := Vector2(r.randf_range(-0.42,0.42)*x, 0.61+i*0.047)
+		_st(o,[knot-Vector2(0.37*x,0),knot,knot+Vector2(0.28*x,0)],0.021)
+
+
+static func _prism(o: Array, colored: bool) -> void:
+	var ink := 4 if colored else 0
+	_bl(o, Vector2(0,0.14), Vector2(0.78,0.69), 0.54, ink)
+	var peak := Vector2(0,0.75)
+	for sign_x: float in [-1.0,1.0]:
+		var a := Vector2(0,-0.55)
+		var b := Vector2(0.44*sign_x,-0.55)
+		var c := Vector2(0.76*sign_x,-0.17)
+		var d := Vector2(0.33*sign_x,-0.17)
+		var e := Vector2(0,-0.17)
+		var f := Vector2(sign_x*0.16,-0.55)
+		_fl(o,[a,e,d],0.34,ink)
+		_fl(o,[f,b,d],0.73)
+		_fl(o,[c,d,peak],0.54,ink)
+		_fl(o,[b,c,d],0.20)
+		_fl(o,[e,d,peak],0.38 if sign_x<0 else 0.13)
+		_st(o,[a,b,c,peak],0.047,false)
+		_st(o,[a,d,b,c,e,peak,d,f],0.028,false)
+		for j in range(1,7):
+			_st(o,[c.lerp(peak, j/7.0),d.lerp(peak,(j+0.4)/7.0)],0.018,false)
+		for j in 8:
+			var angle := -PI*0.5 + sign_x*PI*(j+0.5)/9.0
+			var ray := Vector2.from_angle(angle)
+			var near := 0.71 + cos(angle)*sign_x*0.09
+			_st(o,[ray*near,ray*(near+0.05),ray*(near+0.14-0.046*(j%2))],0.028)
+			_fl(o,_ellipse(ray*(near+0.18),Vector2.ONE*0.019,8),0.9)
+
+
+static func _nautilus(o: Array, colored: bool) -> void:
+	var ink := 2 if colored else 0
+	var spine := PackedVector2Array()
+	var outer := PackedVector2Array()
+	for i in 145:
+		var t := i/144.0
+		var a := -2.68 + TAU * 2.12 * t
+		var u := Vector2.from_angle(a)
+		var c := Vector2(0.075,-0.075)
+		var radius := 0.069 * exp(2.65*t)
+		var p := c + u * radius
+		outer.append(p)
+		if i % 4 == 0 and i > 56:
+			var from := c + u * (radius * 0.295)
+			var rib := _spline([from, from.lerp(p,0.28)+u.orthogonal()*radius*0.21,from.lerp(p,0.76)+u.orthogonal()*radius*0.13,p])
+			_st(o,rib,0.041)
+			var border := rib.duplicate()
+			for j in range(rib.size()-1,-1,-1):
+				border.append(rib[j] - u.orthogonal() * radius * (0.017+0.06*sin(PI*j/(rib.size()-1))))
+			_fl(o,border,0.48,ink)
+			for j in range(4,15,3):
+				_fl(o, _ellipse(rib[j]+u.orthogonal()*radius*0.055,Vector2.ONE*0.018*radius,7),0.96)
+		spine.append(c+u*(radius-0.035))
+	_bl(o,Vector2(0.04,0),Vector2(0.86,0.79),0.59,ink)
+	_st(o,spine,0.019)
+	_st(o,outer,0.052,false)
+	for x: float in [-1.0,1.0]:
+		for j in 5:
+			var p := Vector2(x*(0.49+0.09*j),-0.64+0.062*j)
+			_fl(o,_ellipse(p,Vector2.ONE*0.032,10),0.9)
+
+
+static func _kraken(o: Array, colored: bool) -> void:
+	var ink := 5 if colored else 0
+	var c := Vector2(0,-0.5)
+	var hood := _spline([Vector2(-0.28,-0.19),Vector2(-0.41,-0.65),Vector2(-0.14,-0.96),
+		Vector2(0.27,-0.91),Vector2(0.4,-0.65),Vector2(0.28,-0.2),Vector2(0,0.12)],7,true)
+	_fl(o,hood,0.37,ink)
+	_st(o,_closed(hood),0.048,false)
+	_bl(o,c,Vector2(0.42,0.47),0.6,ink)
+	var curls := [
+		[Vector2(0.24,-0.06),Vector2(0.59,-0.13),Vector2(0.71,-0.53), Vector2(0.94,-0.43),Vector2(0.82,-0.32)],
+		[Vector2(0.19,0.03),Vector2(0.58,0.18),Vector2(0.91,0.0), Vector2(0.91,0.37),Vector2(0.78,0.27)],
+		[Vector2(0.12,0.08),Vector2(0.45,0.34),Vector2(0.69,0.51), Vector2(0.51,0.8),Vector2(0.47,0.64)],
+		[Vector2(0.03,0.05),Vector2(0.11,0.35),Vector2(0.24,0.58),Vector2(0.11,0.91),Vector2(0.30,0.9)]]
+	for sx: float in [-1.0,1.0]:
+		var eye := Vector2(0.227*sx,-0.194)
+		_fl(o,_ellipse(eye,Vector2(0.13,0.087),18,-sx*0.34))
+		_st(o,_arc_pts(eye,Vector2(0.174,0.14),PI*0.89,PI*2.1),0.076)
+		for j in 5:
+			_st(o,_arc_pts(c,Vector2(0.22+0.028*j,0.25+0.032*j), -1.44-sx*0.17,-1.44+sx*1.38),0.019)
+		for arm: Array in curls:
+			var mid := _spline(arm)
+			var edge := PackedVector2Array()
+			var belly := PackedVector2Array()
+			for i in mid.size():
+				var u := float(i)/(mid.size()-1)
+				var h := (1.0-u)*0.093+0.008
+				var p := mid[i]
+				p.y += sx*0.05*sin(9.0*u)*u
+				var n := (mid[mini(mid.size()-1,i+1)]-mid[maxi(0,i-1)]).normalized().orthogonal()
+				var mirror := Vector2(sx,1)
+				edge.append((p+n*h)*mirror)
+				belly.append((p-n*h)*mirror)
+				if i%3==0 and u<0.81:
+					var sucker := (p-n*1.12*h)*mirror
+					_st(o,_closed(_ellipse(sucker,Vector2.ONE*0.49*h,10)),0.014,false)
+			_st(o,edge,0.043)
+			_st(o,belly,0.022)
+			belly.reverse()
+			_fl(o,edge+belly,0.65,ink)

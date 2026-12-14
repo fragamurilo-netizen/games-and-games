@@ -32,7 +32,7 @@ func _initialize() -> void:
 			var fed_at := 0.0
 			while wall < FightEngine.ROUND_S / AppSettings.FIGHT_SPEEDS[speed] + 20.0:
 				clock += AppSettings.FIGHT_SPEEDS[speed] / 30.0
-				while at < e.beats.size() and float(e.beats[at]["t"]) <= clock:
+				while at < e.beats.size() and float(e.beats[at].get("cue", e.beats[at].t)) <= clock:
 					stage.add_beat(e.beats[at])
 					at += 1
 					fed_at = wall

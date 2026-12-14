@@ -69,6 +69,7 @@ var _stage: FightStage2D
 var _stage_holder: MarginContainer
 var _view3d: FightView3D
 var _bi := 0
+var _cue_i := 0
 var _skip := false
 ## Abas embaixo do palco e os números ao vivo: `_base` soma os rounds que já acabaram e
 ## `_live` é o round atual até o último lance mostrado (o motor corre o round inteiro antes).
@@ -488,9 +489,18 @@ func _feed_stage() -> void:
 		return
 	var before := _bi
 	_stage.time_scale = AppSettings.FIGHT_MOTION[clampi(_speed, 0, 2)]
+	# A preparação usa o espaço anterior ao lance. O mapa, as reservas
+	# e a narração continuam presos ao relógio oficial. No intervalo
+	# uma avaliação médica pode ter chegado diretamente ao palco.
+	_cue_i = maxi(_cue_i, _bi)
+	while _cue_i < _e.beats.size():
+		var next: Dictionary = _e.beats[_cue_i]
+		if float(next.get("cue", next.t)) > _clock:
+			break
+		_stage.add_beat(next)
+		_cue_i += 1
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
-		_stage.add_beat(beat)
 		if is_instance_valid(_floor_map):
 			_floor_map.receive(beat)
 		_live_damage = beat["damage"]
@@ -654,6 +664,8 @@ func _start_round() -> void:
 	_pos_lbl.visible = false
 	_size_stage(true)
 	_controls()
+	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
+	_feed_stage()
 	set_process(true)
 
 
@@ -793,6 +805,7 @@ func _process(delta: float) -> void:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
+	var previous := _clock
 	if not held:
 		_clock += delta * AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
 	var guard := 0
@@ -820,7 +833,7 @@ func _process(delta: float) -> void:
 		else:
 			_clock_lbl.remove_theme_color_override(&"font_color")
 	# Batida de madeira dos 10 segundos finais (como na transmissão).
-	if not _clap_done and _e.round_live and FightEngine.ROUND_S - shown_clock <= 10.0 and FightEngine.ROUND_S - shown_clock > 7.0:
+	if not _clap_done and previous < FightEngine.ROUND_S - 10.0 and closing and shown_clock < FightEngine.ROUND_S and not _e.finished:
 		_clap_done = true
 		Sfx.play("batida_10s", -5.0)
 	if not _stage_audible():
