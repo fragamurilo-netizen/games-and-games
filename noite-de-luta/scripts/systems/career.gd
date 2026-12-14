@@ -219,6 +219,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	var side := int(res.get("winner", -1))
 	var winner_id := -1 if side < 0 else (b.a if side == 0 else b.b)
 	var method := String(res.get("method", "DEC"))
+	if w.is_president():
+		Org.lock_sales(w, w.event(b.event_id))
 	b.result = res.duplicate(true)
 	b.result["winner_id"] = winner_id
 	b.status = "feita"

@@ -71,6 +71,35 @@ func _initialize() -> void:
 	w.role = "presidente"
 	check(Desk.pick(w,b,d.id,"equipe").is_empty(), "presidente não escolhe a fala")
 	check(not Desk.pick(w,b,d.id,"microfone").is_empty(), "presidente escolhe o atleta")
+	# O relatório guarda a venda anterior ao primeiro resultado da noite.
+	ev.slots = 1
+	ev.ppv = true
+	var sold := Org.projection(w,ev)
+	Org.lock_sales(w,ev)
+	var reloaded := FightEvent.from_dict(JSON.parse_string(JSON.stringify(ev.to_dict())))
+	a.popularity = 1.0
+	d.popularity = 1.0
+	b.weigh.erase("mic")
+	Org.lock_sales(w,ev)
+	check(not Desk.eligible(w,b), "microfone depois da abertura do card")
+	var now := Org.projection(w,reloaded)
+	for field: String in ["draw","ppv","gate","tv","sponsors"]:
+		check(is_equal_approx(float(now[field]),float(sold[field])), "venda na retomada de " + field)
+	b.status = "feita"
+	b.result = {"winner_id":a.id,"method":"KO"}
+	var payment := Org.close_event(w,ev,{})
+	check(not payment.has("sales") and is_equal_approx(payment.ppv,sold.ppv) and payment.purses == 13700.0, "vendas e bônus de vitória")
+	var after := team.balance
+	Org.close_event(w,ev,{})
+	check(team.balance == after,"receita duplicada")
+	team.reputation = 70.0
+	var full := Org.budget(w)
+	team.balance = 20.0 * full
+	check(Org.overhead(w) == full and Org.dividend(w,1000000.0) == 400000.0,"estrutura com caixa")
+	team.balance = 6.0 * full + 105000.0
+	check(Org.overhead(w) < full and Org.dividend(w,1000000.0) == 100000.0, "reservar seis semanas antes de distribuir")
+	team.balance = -500000.0
+	check(Org.overhead(w) >= Org.OVERHEAD and Org.dividend(w,1000000.0) == 0.0,"nenhum dividendo com saldo negativo")
 	b.week += 1
 	check(not Desk.eligible(w,b), "fora da semana")
 	print("Balança, duas funções, respostas, multa e cinturão · falhas ",failures)

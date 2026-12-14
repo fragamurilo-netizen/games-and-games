@@ -61,7 +61,10 @@ func refresh() -> void:
 		var note := ""
 		if lst.is_empty():
 			note = "Comece pela luta principal: ela é quase todo o hype da noite."
-		c.add_child(EventKit.thermometer(Hype.event(w, ev), "Termômetro da noite", note))
+		if ev.report.has("sales"):
+			c.add_child(UIKit.label("Vendas encerradas. O resultado das lutas ainda define as bolsas e os bônus.", "Small", true))
+		else:
+			c.add_child(EventKit.thermometer(Hype.event(w, ev), "Termômetro da noite", note))
 		c.add_child(EventKit.venue_card(w, ev, pr, func(): UIManager.push("venue", {"id": ev.id})))
 		c.add_child(OrgKit.money_card(pr, "Previsão das contas", ev.ppv))
 	var cardbox := UIKit.vbox(UITokens.S2)

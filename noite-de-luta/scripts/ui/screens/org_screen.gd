@@ -38,6 +38,10 @@ func refresh() -> void:
 	fin.add_child(UIKit.label("Finanças", "Section"))
 	fin.add_child(UIKit.kv("Caixa", Fmt.money(t.balance), UIColors.GREEN if t.balance >= 0.0 else UIColors.RED))
 	fin.add_child(UIKit.kv("Folha e estrutura", Fmt.money(-Org.overhead(w)) + "/sem.", UIColors.RED))
+	var saving := Org.budget(w) - Org.overhead(w)
+	if saving > 0.0:
+		fin.add_child(UIKit.kv("Economia semanal", Fmt.money(saving), UIColors.GREEN))
+		fin.add_child(UIKit.label("Com menos de oito semanas de reserva, a liga reduz campanhas e adia a expansão. Bolsas e bônus são mantidos.", "Small", true))
 	fin.add_child(UIKit.kv("Bônus da noite", "4 × " + Fmt.money(Org.BONUS)))
 	var past := Org.past_events(w)
 	var total := 0.0

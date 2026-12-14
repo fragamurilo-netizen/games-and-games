@@ -454,9 +454,19 @@ static func draw(w: GameWorld, ev: FightEvent) -> float:
 	return Hype.event_value(w, ev)
 
 
+## A primeira luta encerra a venda. Um resultado inesperado não pode
+## alterar retroativamente a procura, a renda da transmissão ou o patrocínio.
+static func lock_sales(w: GameWorld, ev: FightEvent) -> void:
+	if ev == null or ev.tier != 2 or ev.closed or ev.report.has("sales") or not w.is_president():
+		return
+	ev.report["sales"] = projection(w, ev)
+
+
 ## Projeção das contas da noite (usada antes, na tela do card, e no fechamento). A procura vem
 ## do hype, da sede e do preço do ingresso (Venue); a TV paga o que está no contrato (TVDeal).
 static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
+	if ev.report.has("sales"):
+		return ev.report.sales.duplicate()
 	var t := w.user_team()
 	var rep := t.reputation if t != null else 50.0
 	var dr := draw(w, ev)
@@ -612,7 +622,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 ## falas da coletiva) continuam nele.
 static func _keep_week_notes(ev: FightEvent, old: Dictionary) -> void:
 	for k: String in old:
-		if not ev.report.has(k):
+		if k != "sales" and not ev.report.has(k):
 			ev.report[k] = old[k]
 
 
@@ -625,11 +635,36 @@ static func prestige_gain(rep: float, raw: float) -> float:
 	return raw * clampf((106.0 - rep) / 100.0, 0.05, 0.6) * 0.45
 
 
-## Folha e estrutura da organização por semana (cresce com o prestígio).
-static func overhead(w: GameWorld) -> float:
+## Estrutura contratada e orçamento de expansão no ritmo normal da liga.
+static func budget(w: GameWorld) -> float:
 	var t := w.user_team()
 	var rep := t.reputation if t != null else 50.0
 	return snappedf(OVERHEAD + rep * OVERHEAD_REP, 10000.0)
+
+
+## Abaixo de oito semanas de caixa, a direção adia campanhas e expansão.
+## Custos fixos e a maior parte da verba variável continuam obrigatórios.
+const RESERVE_WEEKS := 8.0
+const FLEX_SHARE := 0.45
+
+
+static func overhead(w: GameWorld) -> float:
+	var t := w.user_team()
+	var full := budget(w)
+	if t == null:
+		return full
+	var shortfall := clampf(1.0 - t.balance / (RESERVE_WEEKS * full), 0.0, 1.0)
+	var saving := snappedf((full - OVERHEAD) * FLEX_SHARE * shortfall, 10000.0)
+	return full - saving
+
+
+## Só o lucro disponível acima da reserva operacional pode sair da liga.
+static func dividend(w: GameWorld, result: float) -> float:
+	var t := w.user_team()
+	if result <= 0.0 or t == null:
+		return 0.0
+	var free := maxf(0.0, t.balance - budget(w) * 6.0)
+	return floorf(minf(result * DIVIDEND, free) / 10000.0) * 10000.0
 
 
 ## Folha semanal da organização.

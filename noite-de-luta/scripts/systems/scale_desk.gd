@@ -41,7 +41,7 @@ static func featured(w: GameWorld, b: Bout) -> bool:
 
 static func eligible(w: GameWorld, b: Bout) -> bool:
 	var ev := w.event(b.event_id)
-	if ev == null or ev.done or b.week != w.week or b.status != "marcada" or b.weigh.has("mic") or not featured(w, b):
+	if ev == null or ev.done or ev.report.has("sales") or b.week != w.week or b.status != "marcada" or b.weigh.has("mic") or not featured(w, b):
 		return false
 	if w.is_president():
 		return ev.tier == 2 and not FightWeek.has_incident(w, b.id)
