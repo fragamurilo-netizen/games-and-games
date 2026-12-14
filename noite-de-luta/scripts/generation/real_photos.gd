@@ -21,6 +21,8 @@ static var rev := 0
 static var _has := {}
 static var _profiles := {}
 static var _links := {}
+static var _pfl := {}
+const PFL_HEADSHOTS := "https://pflmma-prod.s3.amazonaws.com/fighters/headshots/"
 ## A grafia da ficha às vezes difere da usada no ranking.
 const PAGES := {"regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
 	"sharabutdin-magomedov":"shara-magomedov", "beatriz-mesquita":"bia-mesquita",
@@ -44,6 +46,10 @@ static var updates := Updates.new()
 static func official_url(key: String) -> String:
 	if _links.is_empty():
 		_links = DataDB._load("res://data/world/fotos_ufc.json")
+		_pfl = DataDB._load("res://data/world/fotos_pfl.json")
+	if _pfl.has(key):
+		var url := PFL_HEADSHOTS + String(_pfl[key])
+		return url if is_site_photo(url) else ""
 	var leaf := String(_links.get(key, ""))
 	if leaf.is_empty() or ".." in leaf or ":" in leaf or leaf.begins_with("/"):
 		return ""
@@ -401,6 +407,9 @@ static func page_matches(html: String, key: String) -> bool:
 static func is_site_photo(url: String) -> bool:
 	if not url.begins_with("https://"):
 		return false
+	if url.begins_with(PFL_HEADSHOTS):
+		var file := url.trim_prefix(PFL_HEADSHOTS)
+		return file.ends_with(".png") and file.get_file() == file and not ".." in file and file.trim_suffix(".png").replace("-", "").is_valid_hex_number()
 	var host := url.get_slice("/", 2).to_lower()
 	if host not in ["www.ufc.com", "ufc.com", "www.ufc.com.br", "dmxg5wxfqgb4u.cloudfront.net"]:
 		return false

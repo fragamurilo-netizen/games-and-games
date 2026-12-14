@@ -22,6 +22,7 @@ const CROWD_REACT := {"uuuh": "torcida_uuuh", "grito": "torcida_grito", "explode
 var _players: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _last: Dictionary = {}
+var _unused: Dictionary = {}
 var _next := 0
 var _rng := RandomNumberGenerator.new()
 ## Torcida: laço calmo e laço vivo, nível pedido e nível atual (0 = muda, 1 = arena explodindo).
@@ -32,6 +33,7 @@ var _crowd_on := false
 var _crowd_target := 0.0
 var _crowd_level := 0.0
 var _crowd_size := 1.0
+var _duck_db := 0.0
 ## Música: dois tocadores para cruzar uma faixa na outra.
 var _mus: Array[AudioStreamPlayer] = []
 var _mus_cur := 0
@@ -149,9 +151,18 @@ func _pick(sound: String) -> AudioStream:
 	if v.size() == 1:
 		return v[0]
 	var last := int(_last.get(sound, -1))
-	var k := _rng.randi_range(0, v.size() - 2)
-	if k >= last and last >= 0:
-		k += 1
+	# Percorre todas as tomadas em ordem aleatória. Na virada do ciclo, a
+	# última fica fora do primeiro sorteio, mas continua disponível depois.
+	var bag: Array = _unused.get(sound, [])
+	var refill := bag.is_empty()
+	if refill:
+		bag = range(v.size())
+		_unused[sound] = bag
+	var skip := refill and last >= 0
+	var i := _rng.randi_range(0, bag.size() - (2 if skip else 1))
+	if skip and i >= last:
+		i += 1
+	var k := int(bag.pop_at(i))
 	_last[sound] = k
 	return v[k]
 
@@ -165,7 +176,22 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0) -> void
 	var p := _free_player()
 	p.stream = s
 	p.volume_db = volume_db
-	p.pitch_scale = 1.0 + (_rng.randf_range(-pitch_var, pitch_var) if pitch_var > 0.0 else 0.0)
+	var pitch := 1.0 + (_rng.randf_range(-pitch_var, pitch_var) if pitch_var > 0.0 else 0.0)
+	# O palco já codifica força e distância no nível de cada camada. Aqui a
+	# compressão dura mais nos golpes carregados e o ar escapa por mais tempo
+	# nos sopros de esforço. Nunca se altera a velocidade da simulação.
+	match sound:
+		"golpe_jab", "golpe_forte", "golpe_corpo", "chute_perna", "chute_corpo", "chute_cabeca", "joelhada", "cotovelada", "gnp":
+			var load_ratio := clampf(inverse_lerp(-12.5, -3.0, volume_db), 0.0, 1.0)
+			pitch *= lerpf(1.037, 0.963, load_ratio)
+			_focus_contact(1.9 * load_ratio)
+		"peso":
+			pitch *= lerpf(1.0, 0.939, clampf(inverse_lerp(-18.5, -8.0, volume_db), 0.0, 1.0))
+		"queda_arremesso", "queda_lona", "queda_ko":
+			_focus_contact(2.2)
+		"sopro_f", "sopro_m":
+			pitch *= lerpf(1.045, 0.912, clampf(inverse_lerp(-13.0, -9.0, volume_db), 0.0, 1.0))
+	p.pitch_scale = pitch
 	p.play()
 
 
@@ -216,6 +242,7 @@ func crowd_start(size: float = 1.0) -> void:
 
 func crowd_stop(fade_s: float = 1.2) -> void:
 	_crowd_on = false
+	_duck_db = 0.0
 	_crowd_target = 0.0
 	if fade_s <= 0.0:
 		_crowd_level = 0.0
@@ -260,8 +287,21 @@ func _process(delta: float) -> void:
 			_crowd_live.stop()
 		set_process(false)
 		return
-	# Calma sempre por baixo; a viva entra com a empolgação. Arena pequena soa mais baixa.
-	var size_db := linear_to_db(maxf(0.2, _crowd_size))
+	_duck_db *= exp(-delta / 0.056)
+	_mix_crowd()
+
+
+## Abre espaço para o ataque no ruído de fundo da arena, sem baixar o grito de reação.
+## Um novo toque reforça a atenuação sem empilhar ganhos durante uma combinação.
+func _focus_contact(db: float) -> void:
+	if _crowd_on and db > _duck_db:
+		_duck_db = db
+		_mix_crowd()
+
+
+func _mix_crowd() -> void:
+	# Calma sempre por baixo. A viva entra com a empolgação.
+	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db
 	var on := 1.0 if _crowd_on else _crowd_level / 0.25
 	var calm := clampf(on, 0.0, 1.0) * (1.0 - 0.45 * _crowd_level)
 	var live := clampf((_crowd_level - 0.15) / 0.75, 0.0, 1.0)

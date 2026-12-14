@@ -87,6 +87,8 @@ func _one(row: Array) -> void:
 		if not slugs.has(alt):
 			slugs.append(alt)
 	for sl: String in slugs:
+		if direct.begins_with(RealPhotos.PFL_HEADSHOTS):
+			break
 		if got or _stop or RealPhotos.changed_since(first, last, _started_at):
 			break
 		if sl.is_empty() or RealPhotos.slug(sl, "") != sl:

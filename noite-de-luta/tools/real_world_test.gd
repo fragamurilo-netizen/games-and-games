@@ -32,6 +32,14 @@ func _initialize() -> void:
 	var reals := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
 	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
 	var champs_ok := 0
+	var pfl := 0
+	var contracted := 0
+	for athlete: Fighter in reals:
+		if RealWorld.entry_of(athlete).has("pfl"):
+			pfl += 1
+			if athlete.league.get("o", "") == "vfl":
+				contracted += 1
+	_ok(pfl >= 74 and contracted > 0, "%d atletas da PFL, %d na liga de temporada" % [pfl, contracted])
 	var top5_real := 0
 	var top5_all := 0
 	for div: String in cats:
@@ -155,7 +163,7 @@ func _initialize() -> void:
 		"opp_sig": 30, "opp_sig_att": 88, "opp_td": 0, "opp_td_att": 2, "kd": 0, "opp_kd": 1, "ctrl": 10}
 	CareerStats._include_sample(totals, observed)
 	_ok(totals.n == 10 and totals.t == 3900 and totals.sl == 300 and totals.sa == 640, "amostra substitui só a parte conhecida sem somar lutas")
-	_ok(RealWorld.count() >= 668 and gyms.size() >= 36, "elenco ampliado e academias em todas as categorias")
+	_ok(RealWorld.count() >= 742 and gyms.size() >= 36, "elenco ampliado e academias em todas as categorias")
 	var edited := Fighter.new()
 	RealWorld._record(edited, {"cartel": "14-2-1", "sem_resultado": 2}, {})
 	_ok(edited.record.nc == 2 and edited.record.d == 1, "lutas sem resultado ficam separadas dos empates")

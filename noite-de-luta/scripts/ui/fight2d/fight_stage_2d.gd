@@ -726,6 +726,8 @@ var _hl_pending := {}
 ## Sangue que pinga e empoça na lona (relógio de cada lutador) e na vista do chão.
 var _drip_t := [0.0, 0.0]
 var _last_target := ["", ""]
+var _threw_at := [-10.0, -10.0]
+var _range_beat := Vector2.ZERO
 var _read_at := [-10.0, -10.0]
 var _pool_t := 0.0
 var _last_k := ""
@@ -973,6 +975,9 @@ var _tape_pics: Array = []
 var _rs_eng: Array = []
 var _plan := 1
 var _pan_speed := 0.0
+var _wide_until := 0.0
+var _track_speed := 0.0
+var _track_speed_v := 0.0
 var _pan_lead := 0.0
 var _plan_t := 0.0
 var _plan_len := 4.0
@@ -1395,6 +1400,7 @@ func _settle_strike() -> void:
 func _record_strike(side: int, b: Dictionary) -> void:
 	var row: Dictionary = _stat[side]
 	_last_target[1 - side] = b.get("z", "head")
+	_threw_at[side] = _time
 	_read_at[1 - side] = _time
 	row["a"] = int(row.get("a", 0)) + 1
 	if not bool(b.get("hit", b["type"] == "gnp")):
@@ -1917,6 +1923,23 @@ static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
 	return Vector2(float(f.v) * cos(angle), sin(angle)) * speed + Vector2(float(f.get("drift", 0.0)), 0.0)
 
 
+## A gota nasce no plano do rosto. A posição da câmera nesse instante
+## é a base do voo e da marca. O operador pode girar antes de ela cair.
+func _liquid_origin(r: Rig2D, fx: Dictionary) -> void:
+	fx["depth"] = -float(r.pose.get("orbit", 0.0))
+	fx["yaw"] = 0.0 if AppSettings.reduce_motion or ring else _azimuth
+
+
+static func _spray_depth(f: Dictionary, n: int, dx: float) -> float:
+	var divergence := _hash01(int(f.seed), n + 69) - 0.5
+	return float(f.get("depth", 0.0)) + 0.49 * divergence * absf(dx)
+
+
+func _liquid_pos(f: Dictionary, dx: float, height: float, depth: float) -> Vector2:
+	var ground := Vector2(float(f.x) + dx, depth).rotated(-float(f.get("yaw", 0.0)))
+	return _proj(ground.x, height, ground.y)
+
+
 func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = INF) -> void:
 	if stains.size() >= 48:
 		stains.pop_front()
@@ -1949,7 +1972,9 @@ func _tick_fx(delta: float) -> void:
 				if is_finite(offset):
 					var mass := (1.9 - drag) / 1.12
 					var radius := (0.018 + 0.072 * mass) * (0.64 + 0.73 * float(f.pw))
-					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset)
+					var depth := _spray_depth(f, n, offset)
+					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset, depth)
+					stains.back().yaw = f.get("yaw", stains.back().yaw)
 		elif f["kind"] == "drip":
 			var initial := Vector2(float(f.vx), float(f.get("vy", 0.0)))
 			var offset := _landing_x(initial, float(f.y), old, float(f.t), 0.83)
@@ -1957,6 +1982,7 @@ func _tick_fx(delta: float) -> void:
 				var radius := (0.042 + 0.045 * float(f.pw)) * (0.73 + 0.27 * smoothstep(0.25, 5.0, float(f.y)))
 				_spot(float(f.x) + offset, radius, int(f.seed), initial.x - 0.83 * offset, float(f.get("depth", 0.0)))
 				stains.back()["drop"] = true
+				stains.back().yaw = f.get("yaw", stains.back().yaw)
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -2011,9 +2037,9 @@ func _bleed_fx(delta: float) -> void:
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
 		else:
 			var drift := clampf(float(_vel[i]) * 0.72 + float(_push_v[i]) * 0.32 + _rng.randf_range(-0.13, 0.13), -2.1, 2.1)
-			var depth := -float(r.pose.get("orbit", 0.0)) + _rng.randf_range(-0.085, 0.085)
-			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "vy": 0.18 + flow * 0.57, "depth": depth,
+			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "vy": 0.18 + flow * 0.57,
 				"x": chin.x, "y": maxf(0.01, -chin.y), "pw": flow, "seed": _rng.randi() % 1000})
+			_liquid_origin(r, _fx.back())
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
 				var other: Rig2D = rigs[1 - i]
@@ -2243,6 +2269,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		for fxd: Dictionary in _fx:
 			fxd["x"] = 2.0 * mc - float(fxd["x"])
 			fxd["v"] = -float(fxd.get("v", 1.0))
+			if fxd.has("yaw"):
+				fxd.yaw = -float(fxd.yaw)
 			for key in ["vx", "drift"]:
 				if fxd.has(key):
 					fxd[key] = -float(fxd[key])
@@ -2613,9 +2641,33 @@ func _track_space(dt: float) -> float:
 	return _arc_depth * width * free * (0.65 if AppSettings.reduce_motion else 1.0)
 
 
+## A mão da frente pergunta e o adversário reage um instante depois. A dupla
+## compartilha o tempo da aproximação, sem consumir a semente da luta.
+## x é a pressão de quem entra e y a resposta do outro, ambos com sinal do lado.
+func _measure_range() -> Vector2:
+	if not _live_cam() or st.pos != "solto" or int(st.dist) >= 2 or not _act.is_empty():
+		return Vector2.ZERO
+	var clock := 0.5 * (float(_rhythm_phase[0]) + float(_rhythm_phase[1]))
+	var beat := floori(clock / 2.25)
+	var phase := fposmod(clock, 2.25)
+	var bias := 0.5 + 0.21 * (float(rigs[0].manner.press) - float(rigs[1].manner.press))
+	var who := 0 if _hash01(beat, 137) < clampf(bias, 0.22, 0.78) else 1
+	var other := 1 - who
+	var wait := _time - maxf(float(_read_at[who]), float(_threw_at[who]))
+	var free := smoothstep(0.37, 0.93, wait) * (1.0 - smoothstep(0.04, 0.57, _eng))
+	free *= 1.0 - smoothstep(0.04, 0.36, maxf(float(rock[0]), float(rock[1])))
+	var at := phase - 0.36 * _hash01(beat, 293)
+	var release := 0.41 + 0.41 * _hash01(beat, 411)
+	var show := smoothstep(0.0, 0.27, at) * (1.0 - smoothstep(release, release + 0.39, at))
+	var read := at - (0.13 + 0.12 * float(_strain[other]))
+	var answer := smoothstep(0.0, 0.21, read) * (1.0 - smoothstep(release, release + 0.51, read))
+	return Vector2(show, answer) * free * (1.0 if who == 0 else -1.0)
+
+
 func _animate(dt: float) -> void:
 	_advance_rhythm(dt)
 	_center_mix = 1.0 - exp(-1.21 * dt)
+	_range_beat = _measure_range()
 	var orbit := _track_space(dt)
 	var tg := _targets()
 	var poses: Array = tg[0]
@@ -2731,6 +2783,7 @@ func _animate(dt: float) -> void:
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
 	_apply_ik(dt)
 	for athlete: Rig2D in rigs:
+		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
 
 
@@ -3139,6 +3192,10 @@ func _director(delta: float) -> void:
 		return
 	if not _act.is_empty() and float(_act["p"]) > 0.06 and float(_act["p"]) < 0.94:
 		return
+	# Segura o mesmo eixo até ambos recomporem a base. Um passo lateral
+	# ou uma combinação não alternam entre a câmera da grade e a central.
+	if _rt < _wide_until or _eng > 0.3 or absf(_track_speed) > 1.65:
+		return
 	var pos := String(st["pos"])
 	var roll := fposmod(float(_act_n) * 0.6180339 + float(_plan) * 0.27, 1.0)
 	var next := 1
@@ -3150,9 +3207,10 @@ func _director(delta: float) -> void:
 	elif pos == "clinch":
 		next = 2 if _plan != 2 else 1
 	else:
-		next = [0, 1, 2, 2, 1][int(roll * 5.0)]
-		if next == _plan:
-			next = 1 if _plan != 1 else 2
+		if int(st.dist) == 0 or st.get("move", "") == "circular":
+			next = 1 if _plan == 0 else 0
+		else:
+			next = [0, 1, 1, 2, 1][int(roll * 5.0)]
 	_cut(next)
 
 
@@ -3171,13 +3229,17 @@ func _cut(kind: int) -> void:
 func _director_on(type: String, k: String) -> void:
 	if not _live_cam() or AppSettings.reduce_motion:
 		return
-	if type == "golpe" and k in KICKS + SPINS and _plan >= 2:
-		_cut(1)
+	if type == "golpe" and k in KICKS + SPINS:
+		_wide_until = _rt + 1.18 / maxf(0.45, time_scale)
+		if _plan >= 2:
+			_cut(1)
 	elif type in ["queda", "puxa_guarda"]:
+		_wide_until = _rt + 0.86 / maxf(0.45, time_scale)
 		_plan_len = minf(_plan_len, _plan_t + 1.4)
 	elif type == "kd":
+		_wide_until = _rt + 1.4
 		_cut(1)
-	elif bool(st.get("cage", false)) and _plan != 3 and _plan_t > 1.5:
+	elif _rt >= _wide_until and bool(st.get("cage", false)) and _plan != 3 and _plan_t > 1.5:
 		_cut(3)
 
 
@@ -3295,8 +3357,10 @@ func _shot() -> Array:
 		if type == "fin" and bool((_act["b"] as Dictionary).get("lock", false)):
 			return [1.62, 0.0]
 		return [[1.3, 0.0], [1.5, 0.0], [1.72, 0.0], [1.62, 0.0]][_plan]
-	if type == "golpe" and String(_act["b"].get("k", "")) in KICKS + SPINS:
-		return [1.02, 0.0]
+	if pos == "solto" and _rt < _wide_until:
+		return [1.0, 0.0]
+	if pos == "solto" and int(st.dist) == 0 and _plan != 3:
+		return [0.92 if _plan == 0 else 1.02, 0.0]
 	var base: Array = [[1.05, 0.02], [1.14, 0.07], [1.22, 0.11]][clampi(int(st.get("dist", 1)), 0, 2)]
 	if type == "balanca" or pos == "clinch":
 		base = [1.3, 0.16]
@@ -3441,15 +3505,36 @@ func _camera(delta: float, snap: bool = false) -> void:
 	# arrasta o plano junto com a mão. As extremidades limitam o enquadramento.
 	var tracking := _live_cam() and not _walk_on() and not _loc_cam and not _iv_cam
 	if tracking:
-		var v := clampf(0.5 * (float(_vel[0]) + float(_vel[1])), -3.8, 3.8)
-		var lead := 0.0 if down or AppSettings.reduce_motion else 0.135 * v
-		_pan_lead = lead if snap else lerpf(_pan_lead, lead, 1.0 - exp(-4.1 * delta))
+		# O operador começa a panorâmica quando a dupla se desloca.
+		# Se só um corpo avança, a diferença de velocidade é aproximação
+		# e pesa pouco na direção do quadro.
+		var v0 := float(_vel[0])
+		var v1 := float(_vel[1])
+		var shared := minf(absf(v0), absf(v1)) * signf(v0) if v0 * v1 > 0.0 else 0.0
+		var target := clampf(0.18 * (v0 + v1) + 0.64 * shared, -4.3, 4.3)
+		if down or AppSettings.reduce_motion or snap:
+			_track_speed = 0.0
+			_track_speed_v = 0.0
+		else:
+			var follow_v := _damped(_track_speed - target, _track_speed_v, 12.0, 1.0, delta)
+			_track_speed = follow_v.x + target
+			_track_speed_v = follow_v.y
+		var brake := smoothstep(0.15, 0.94, absf(_track_speed))
+		var space := 1.0 if not st.cage else 0.33
+		_pan_lead = 0.196 * _track_speed * brake * space
+		if st.pos == "solto" and not AppSettings.reduce_motion:
+			var lateral := smoothstep(0.64, 2.32, absf(_track_speed))
+			z = lerpf(z, minf(z, 1.01 * tall), lateral)
+			if z > _vz_t and (_eng > 0.16 or _rt < _wide_until):
+				z = _vz_t
 		var hip_mid := (float(rigs[0].px) + float(rigs[1].px)) * 0.5
 		cx = lerpf(cx, hip_mid, 0.22 if down else 0.72) + _pan_lead
 		if _plan < 2 and not down and absf(_vz_t - z) < 0.026:
 			z = _vz_t
 	else:
 		_pan_lead = 0.0
+		_track_speed = 0.0
+		_track_speed_v = 0.0
 	if focus >= 0 and not _loc_cam:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
 		cx += (1.4 if focus == 0 else -1.4)
@@ -3899,7 +3984,11 @@ func _footwork_offset(i: int) -> float:
 	var cycle := floori(other)
 	var approach := lerpf(_hash01(cycle, 1-i), _hash01(cycle + 1, 1-i), smoothstep(0.0, 0.38, other - cycle))
 	var give := 0.0 if bool(st.cage) else (0.46 - 0.21 * float(r.manner.press)) * smoothstep(0.46, 0.95, approach)
-	return (lerpf(a0, a1, step) - give) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
+	var face := 1.0 if i == 0 else -1.0
+	var forward := maxf(0.0, face * _range_beat.x)
+	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
+	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
+	return (lerpf(a0, a1, step) - give + half_step) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
 
 
 static func _hash01(k: int, i: int) -> float:
@@ -5014,16 +5103,25 @@ func _life(s: Dictionary, poses: Array) -> void:
 					_add(p, {ld + "a_s": -13.0, ld + "a_e": 9.0, "torso": 5.2, "rib": -1.6}, recovery)
 				elif caught in ["leg", "legs"]:
 					_add(p, {ld + "l_k": 8.0, ld + "l_h": -4.2, "x": -0.095, "torso": 2.8}, recovery)
-				var cycle := fposmod(t * 0.55 + i * 0.474, 1.0)
-				var feeler := smoothstep(0.03, 0.24, cycle) * (1.0 - smoothstep(0.24, 0.52, cycle))
-				var room := 1.0 - smoothstep(0.12, 0.83, _eng)
-				var probe := feeler * room * (1.0 - recovery) * (1.0 - 0.56 * tired)
-				if int(s.get("dist", 1)) < 2:
-					var shot_threat := r.family() in ["wrestler", "judo", "greco", "bjj", "sambo"]
-					if shot_threat:
-						_add(p, {"crouch": 0.15, "torso": 5.0, "head": -4.5, ld + "a_s": -6.0, ld + "a_e": -12.0}, probe)
+				var face := 1.0 if i == 0 else -1.0
+				var probe := maxf(0.0, face * _range_beat.x) * (1.0 - recovery) * (1.0 - 0.54 * tired)
+				var read := maxf(0.0, -face * _range_beat.y)
+				if probe > 0.0:
+					if r.family() in ["wrestler", "judo", "greco", "bjj", "sambo"]:
+						_add(p, {"crouch": 0.19, "torso": 6.5, "head": -5.0, ld + "a_s": -7.0, ld + "a_e": -19.0}, probe)
 					else:
-						_add(p, {ld + "a_s": 11.0, ld + "a_e": -21.0, rr + "a_s": 3.0, "spine": 5.0, "x": 0.046}, probe)
+						var extent := 1.0 if int(s.dist) == 0 else 0.67
+						_add(p, {ld + "a_s": 24.0, ld + "a_e": -47.0, rr + "a_s": 5.0,
+							"tw": 10.0, "spine": 4.0, "x": 0.075}, extent * probe)
+				if read > 0.0:
+					# Perto da tela, fecha os cotovelos e vira o ombro, sem recuar pela grade.
+					_add(p, {rr + "a_e": 11.0, ld + "a_s": 7.0, "head": 4.0, "crouch": 0.07,
+						"tw": -17.0 if s.cage else -6.0, "torso": -4.0}, read)
+				var elapsed := _time - float(_threw_at[i])
+				var protect := 1.0 - smoothstep(0.44, 1.08 + 0.21 * tired, elapsed)
+				if protect > 0.0:
+					_add(p, {ld + "a_s": 5.0, ld + "a_e": 9.0, rr + "a_e": 8.0,
+						"head": 4.0, "torso": -2.0, "x": -0.091}, protect)
 				var cover := r.residual * (0.66 + 0.34 * sin(phase + 0.4))
 				var roll := sin(t * 1.37 + float(i)) * (0.22 + cover)
 				p["tw"] = float(p.get("tw", 0.0)) + 9.0 * roll
@@ -5992,6 +6090,11 @@ func _recover_stance(pose: Dictionary, side: int, k: String, recovery: float) ->
 	var arc := smoothstep(0.14, peak, recovery) * (1.0 - smoothstep(peak, 1.0, recovery))
 	var sign_tw := 1.0 if String(CONTACT[k][0]).begins_with("L") else -1.0
 	pose["tw"] = float(pose.get("tw", 0.0)) + float(motion[1]) * sign_tw * arc
+	if k not in KICKS and k not in SPINS:
+		# No retorno o cotovelo dobra antes de o ombro perder a rotação.
+		var fist := rig.lead() if sign_tw > 0.0 else rig.rear()
+		var back := smoothstep(0.19, 0.61, recovery) * (1.0 - 0.6 * smoothstep(0.69, 1.0, recovery))
+		_add(pose, {fist + "a_e": 18.0, fist + "a_s": 3.5, "head": 3.0}, back * (1.0 - 0.41 * float(_strain[side])))
 	_add(pose, motion[2], arc)
 
 
@@ -6805,6 +6908,7 @@ func _impact() -> void:
 	if wet > 0.095 and z != "leg":
 		_fx.append({"t": 0.0, "kind": "sweat", "x": fx, "y": fy, "pw": 0.44 + wet * 0.76,
 			"v": away, "slope": motion.y * 0.69, "water": wet, "seed": _rng.randi() % 1000})
+		_liquid_origin(rd, _fx.back())
 		rd.sheen = maxf(0.0, rd.sheen - wet * 0.097)
 	var site := int(b.get("contact_site", -1))
 	var active := rd.local_flow(site) if site >= 0 else rd.bleed
@@ -6829,6 +6933,7 @@ func _impact() -> void:
 		angle = lerpf(angle, asin(clampf(motion.y, -0.93, 0.93)), 0.39)
 		var drift := clampf(float(_vel[d]) * 0.46, -1.6, 1.6)
 		var spray := {"angle": angle, "drift": drift, "t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
+		_liquid_origin(rd, spray)
 		_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
@@ -7543,7 +7648,7 @@ func _draw_bug(w: float, _h: float) -> void:
 			_ci.draw_texture_rect(_brand_w, Rect2(Vector2(w - bw2 - _U * 0.45, _U * 0.35), Vector2(bw2, bh2)), false, Color(1, 1, 1, a))
 		return
 	if not _ended and not _between and _intro_p() < 0.0 and not bug.is_empty():
-		UfcTv.live(_ci, w, _U, _mark_w, bout_info, UfcTv._secs(String(bug["clock"])))
+		UfcTv.live(_ci, w, _U, _mark_w, bout_info, UfcTv._secs(String(bug["clock"])), archive_clip or not replay.is_empty())
 		return
 	var bh := _U * 0.62
 	var bw := bh * OrgMarks.aspect(_mark_w)
@@ -8316,9 +8421,9 @@ func _draw_canvas(w: float, h: float) -> void:
 	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#B6CEE0")
-	var c_in := Color("#A2BBCE")
-	var c_out := Color("#8299AE")
+	var c_mid := Color("#CBD4DC")
+	var c_in := Color("#B8C4D0")
+	var c_out := Color("#8B9AA9")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -8864,9 +8969,10 @@ func _draw_fx(ox: float) -> void:
 					var v := _drop_velocity(f, i)
 					var drag := _drop_drag(sd, i)
 					var shift := _flight(v, t, drag)
-					var q := p + shift * _U
-					if q.y > _ground:
+					var height := float(f.y) - shift.y
+					if height <= 0.0:
 						continue
+					var q := _liquid_pos(f, shift.x, height, _spray_depth(f, i, shift.x))
 					var velocity := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
 					var radius := maxf(0.43, _U * (0.011 + 0.014 * pw) * (0.55 + (1.9 - drag) * 0.76))
 					var tail := q - velocity * (0.004 + 0.00042 * i)
@@ -8884,7 +8990,7 @@ func _draw_fx(ox: float) -> void:
 					continue
 				var depth := float(f.get("depth", 0.0))
 				var ratio := CAM_D / (CAM_D + depth)
-				var q3 := Vector2(size.x * 0.5 + (float(f.x) + fall.x - _cam) * _U * ratio, _ground + (_lens_height * (ratio - 1.0) - height * ratio) * _U)
+				var q3 := _liquid_pos(f, fall.x, height, depth)
 				var vel := (v0 + Vector2.DOWN * GRAVITY * t - 0.83 * fall) * _U * ratio
 				var rad := maxf(0.72, _U * (0.019 + 0.014 * pw))
 				var tail := q3 - vel.limit_length(_U * 12.0) * 0.009
@@ -8902,10 +9008,15 @@ func _draw_fx(ox: float) -> void:
 					var v := Vector2(cos(a) * float(f["v"]), sin(a)) * sp
 					var drag := 2.2 + 0.49 * (i % 3)
 					var shift := _flight(v, t, drag)
-					var q := p + shift * _U
-					if q.y > _ground:
+					var height := float(f.y) - shift.y
+					if height <= 0.0:
 						continue
+					var q := _liquid_pos(f, shift.x, height, _spray_depth(f, i, shift.x))
 					var vel := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
+					# O brilho aparece no topo da gota enquanto ela atravessa a luz.
+					var flash := maxf(0.0, sin(t * 21.0 + TAU * _hash01(sd2, i + 105)))
+					if flash > 0.45 and i % 3 == 1:
+						_ci.draw_circle(q, maxf(0.53, _U * 0.016), Color(0.94, 0.98, 1.0, flash * al2 * 0.75))
 					var length := minf(vel.length() * 0.017, _U * 0.15)
 					_ci.draw_line(q - vel.normalized() * length, q, Color(0.83, 0.91, 0.98, (0.18 + 0.24 * water + 0.11 * (i % 3)) * al2), maxf(0.53, _U * (0.012 + 0.005 * (i % 3))), true)
 			"mouth":

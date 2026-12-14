@@ -804,7 +804,8 @@ func _process(delta: float) -> void:
 		_refresh_live()
 	_feed_stage()
 	var shown_clock := minf(_clock, FightEngine.ROUND_S)
-	if _shown > 0 and _shown >= _events.size():
+	# No intervalo entre ações, o último texto não determina o relógio da luta.
+	if _e.finished and _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
 	var closing := FightEngine.ROUND_S - shown_clock <= 10.0

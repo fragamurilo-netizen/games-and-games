@@ -91,7 +91,7 @@
 	"geoff-neal": {"fs":7,"es":13,"ns":4,"mt":22,"bw":6,"cn":5,"ex":0},
 	"vicente-luque": {"fs":21,"es":5,"ns":23,"mt":0,"bw":8,"cn":3,"ex":1},
 	"kevin-holland": {"fs":16,"es":14,"ns":13,"mt":22,"bw":2,"cn":4,"ex":2,"an_neck_width":-0.28,"an_slope":-0.24},
-	"justin-gaethje": {"fs":13,"es":8,"ns":30,"mt":8,"bw":1,"cn":8,"ex":3,"hs":84,"hc":3,"bd":10,"an_width":0.33,"an_jaw":0.55,"an_length":-0.12,"an_nose":0.45,"an_neck_width":0.49},
+	"justin-gaethje": {"fs":13,"es":8,"ns":30,"mt":8,"bw":1,"cn":8,"ex":3,"hs":4,"hc":3,"bd":10,"an_width":0.33,"an_jaw":0.55,"an_length":-0.12,"an_nose":0.45,"an_neck_width":0.49,"sk":1.9},
 	"ilia-topuria": {"fs":2,"es":5,"ns":18,"mt":0,"bw":13,"cn":8,"ex":5,"hs":46,"bd":36,"an_width":0.23,"an_neck_width":0.33,"an_brow":0.65,"an_bridge":0.24,"an_orbit":0.3,"an_growth":0.89,"an_jaw":0.51,"an_lips":0.14,"ink":{"delt_l":{"m":"tribal","tone":1},"pec_l":{"m":"lion","tone":1},"delt_r":{"m":"geo","tone":1}}},
 	"arman-tsarukyan": {"fs":9,"es":5,"ns":14,"mt":2,"bw":6,"cn":5,"ex":0,"er":6,"cauliflower":0.75},
 	"charles-oliveira": {"fs":12,"es":13,"ns":30,"mt":3,"bw":8,"cn":3,"ex":5,"hs":55,"hc":7,"bd":1,"an_cheek":0.45,"an_mouth":0.38,"an_nose":0.54,"an_length":0.25,"an_width":-0.32,"ink":{"delt_l":{"m":"tribal","tone":1},"delt_r":{"m":"geo","tone":1},"pec_r":{"m":"lion","tone":1},"clav_l":{"m":"roman","tone":1}},"sk":3.9,"an_neck_width":-0.24,"an_arms":0.43,"an_shoulders":0.21},
@@ -272,8 +272,8 @@
 	"forrest-griffin": {"fs":28,"es":8,"ns":30,"mt":3,"bw":6,"cn":5,"ex":1,"hs":1,"hc":2,"bd":1,"sk":1,"gr":0.04},
 	"rashad-evans": {"fs":15,"es":14,"ns":4,"mt":2,"bw":2,"cn":7,"ex":1,"hs":0,"hc":0,"bd":4,"sk":8,"gr":0.02},
 	"lyoto-machida": {"fs":21,"es":17,"ns":14,"mt":3,"bw":1,"cn":8,"ex":1,"hs":1,"hc":0,"bd":0,"sk":3,"gr":0.07},
-	"mauricio-rua": {"fs":9,"es":13,"ns":14,"mt":0,"bw":6,"cn":5,"ex":0,"hs":1,"hc":0,"bd":1,"sk":3,"gr":0.05},
-	"glover-teixeira": {"fs":13,"es":19,"ns":23,"mt":3,"bw":9,"cn":5,"ex":1,"hs":11,"hc":0,"bd":1,"sk":3,"gr":0.14},
+	"mauricio-rua": {"fs":9,"es":13,"ns":14,"mt":0,"bw":6,"cn":5,"ex":0,"hs":1,"hc":0,"bd":1,"sk":3.0,"gr":0.05,"an_length":-0.07,"an_width":0.19,"an_jaw":0.22},
+	"glover-teixeira": {"fs":13,"es":19,"ns":23,"mt":3,"bw":9,"cn":5,"ex":1,"hs":11,"hc":0,"bd":1,"sk":3.0,"gr":0.14,"an_length":-0.19,"an_width":0.37,"an_jaw":0.34},
 	"dave-menne": {"fs":21,"es":16,"ns":21,"mt":1,"bw":12,"cn":5,"ex":1,"hs":1,"hc":2,"bd":0,"sk":2,"gr":0.12},
 	"murilo-bustamante": {"fs":5,"es":5,"ns":18,"mt":0,"bw":6,"cn":3,"ex":3,"hs":1,"hc":1,"bd":0,"sk":3,"gr":0.16},
 	"evan-tanner": {"fs":7,"es":13,"ns":9,"mt":8,"bw":1,"cn":8,"ex":3,"hs":12,"hc":2,"bd":2,"sk":2,"gr":0.04},
@@ -313,5 +313,11 @@
 	"ronda-rousey": {"fs":15,"es":8,"ns":21,"mt":3,"bw":2,"cn":7,"ex":1,"hs":59,"hc":5,"bd":0,"sk":1,"an_cheek":0.48,"an_width":0.32,"an_mouth":0.26,"ey":2,"gr":0,"an_jaw":0.32,"an_neck_width":0.43},
 	"urijah-faber": {"fs":10,"es":0,"ns":21,"mt":3,"bw":1,"cn":1,"ex":1,"hs":8,"hc":5,"bd":0,"sk":2,"gr":0.04},
 	"ethyn-ewing": {"hs":126,"hc":2,"bd":2,"sk":3.2,"an_jaw":-0.17,"an_cheek":0.22,"an_length":0.31,"an_neck_width":-0.2},
-	"shanelle-dyer": {"hs":186,"hc":11,"bd":0,"sk":7.12,"an_cheek":0.43,"an_brow":0.28,"an_length":0.18,"an_arms":0.36}
+	"shanelle-dyer": {"hs":186,"hc":11,"bd":0,"sk":7.12,"an_cheek":0.43,"an_brow":0.28,"an_length":0.18,"an_arms":0.36},
+	"alexander-gustafsson": {"fs":6,"es":13,"ns":3,"mt":1,"bw":6,"cn":3,"ex":3,"hs":4,"bd":10,"hc":4,"sk":1.5,"an_length":0.34,"an_width":-0.14,"an_jaw":0.38},
+	"michael-johnson": {"fs":13,"es":8,"ns":4,"mt":2,"bw":2,"cn":8,"ex":3,"hs":30,"bd":2,"hc":0,"sk":8.2,"an_length":-0.07,"an_width":0.26,"an_jaw":0.35},
+	"brandon-vera": {"fs":9,"es":13,"ns":4,"mt":2,"bw":6,"cn":3,"ex":1,"hs":0,"bd":4,"hc":0,"sk":4.1,"an_length":0.17,"an_width":0.02,"an_jaw":0.25},
+	"zabit-magomedsharipov": {"fs":28,"es":13,"ns":3,"mt":1,"bw":6,"cn":3,"ex":3,"hs":64,"bd":3,"hc":0,"sk":2.9,"an_length":0.51,"an_width":-0.21,"an_jaw":-0.12},
+	"kyle-bochniak": {"fs":13,"es":8,"ns":30,"mt":8,"bw":1,"cn":8,"ex":3,"hs":49,"bd":2,"hc":2,"sk":2.0,"an_length":-0.05,"an_width":0.29,"an_jaw":0.39},
+	"nate-diaz": {"fs":5,"es":14,"ns":3,"mt":1,"bw":6,"cn":3,"ex":1,"hs":0,"bd":1,"hc":1,"sk":3.2,"an_length":0.41,"an_width":-0.14,"an_jaw":0.06}
 }

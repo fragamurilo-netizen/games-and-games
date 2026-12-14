@@ -66,7 +66,7 @@ func refresh() -> void:
 			_download_photos = k == "web"
 			refresh()))
 		if _download_photos:
-			c.add_child(UIKit.label(I18n.t("Busca no UFC e na Wikipédia ao começar. Usa internet e mantém as fotos da galeria."), "Small", true))
+			c.add_child(UIKit.label(I18n.t("Busca no UFC, na PFL e na Wikipédia. Usa internet e preserva as fotos da galeria."), "Small", true))
 	c.add_child(UIKit.label("Dono de uma academia: contrata, treina, aceita lutas e leva alguém até o cinturão." if not pres else "Presidente da liga de elite: marca as noites, monta os cards, decide quem disputa o cinturão e cuida das contas.", "Small", true))
 	var ufc := pres and _ufc and Promotions.licensed()
 	if pres and Promotions.licensed():

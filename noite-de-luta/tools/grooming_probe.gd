@@ -106,6 +106,45 @@ func _secondary(rate: int) -> void:
 	_check(cloth.x > 0.04 and cloth.y < cloth.x * 0.35, "Barra solta e justa")
 
 
+func _hair_support(rate: int) -> float:
+	var dt := 1.0 / rate
+	var curls := _actor(137, 184)
+	var braid := _actor(273, 0)
+	var shaved := _actor(11, 0)
+	var peak := 0.0
+	var split := 0.0
+	for i in rate:
+		var foot := maxf(0.0, sin(TAU * (i * dt) * 2.0)) * 0.19
+		for actor: Rig2D in [curls, braid, shaved]:
+			actor.feet_up.nl = foot
+			actor.secondary(dt)
+		peak = maxf(absf(curls.pose.crown_lift), peak)
+		split = maxf(split, absf(braid.pose.tail_split))
+		_check(is_zero_approx(shaved.pose.crown_lift), "Careca não tem volume de cabelo")
+	_check(peak > 0.015 and split > 0.009, "Transferência de apoio a %d Hz" % rate)
+	var other := _actor(1, 0)
+	curls.pose = curls.stance()
+	other.pose = curls.pose.duplicate()
+	other.px = 5.5
+	_check(is_zero_approx(curls.hair_pressure(other)), "Oponente distante")
+	other.px = 0.37
+	var pressure := curls.hair_pressure(other)
+	_check(pressure > 0.42, "Contato no clinch a %d Hz" % rate)
+	curls.scalp_contact = pressure
+	for i in rate:
+		curls.secondary(dt)
+	var hold := curls.pose.duplicate()
+	_check(hold.crown_lift < -0.03, "Compressão dos cachos")
+	curls.scalp_contact = 0.0
+	for i in rate:
+		curls.secondary(dt)
+	_check(absf(curls.pose.crown_lift) < 0.0001, "Soltura do clinch")
+	var copy := Rig2D.blend(hold, curls.pose, 0.5)
+	_check(absf(copy.crown_lift - hold.crown_lift * 0.5) < 0.0001, "Replay da coroa")
+	print("Cachos a %d Hz, pico em passo %.4f, compressão %.4f, separação %.4f" % [rate, peak, hold.crown_lift, split])
+	return peak
+
+
 func _garment(rate: int) -> void:
 	var dt := 1.0 / rate
 	var loose := _actor(273, 0)
@@ -188,7 +227,10 @@ func _initialize() -> void:
 	_catalog()
 	_builds()
 	_particles()
+	var step_peak := _hair_support(120)
 	for rate in [30, 60, 120]:
+		if rate < 120:
+			_check(absf(_hair_support(rate) - step_peak) < 0.007, "Passos independem do FPS")
 		_secondary(rate)
 		_garment(rate)
 	var base := _peak(261, 184, 120, 1)

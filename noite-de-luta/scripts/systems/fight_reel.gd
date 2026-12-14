@@ -92,3 +92,52 @@ static func unpack(clip: Array) -> Array:
 				b[VITALS[i]] = [float(v[i * 2]) * 0.01, float(v[i * 2 + 1]) * 0.01]
 		beats.append(b)
 	return beats
+
+
+## O arquivo só lê lutas já gravadas. Não consulta a força atual dos atletas
+## nem executa de novo a premiação de um card que pode ter sido reduzido.
+static func playable(w: GameWorld, b: Bout) -> bool:
+	return b != null and b.status == "feita" and not b.reel.is_empty() and w.event(b.event_id) != null \
+		and w.fighter(b.a) != null and w.fighter(b.b) != null
+
+
+static func event_order(w: GameWorld, ev: FightEvent, selected: Dictionary) -> Array:
+	var ids := []
+	for id: int in ev.bouts:
+		if selected.has(id) and playable(w, w.bout(id)) and w.bout(id).event_id == ev.id:
+			ids.append(id)
+	return ids
+
+
+## Motivo verificável mesmo quando o card é antigo. KD é contado a favor do atacante.
+static func notable(b: Bout, ev: FightEvent) -> String:
+	if b.id >= 0 and int(ev.report.get("fotn", -1)) == b.id:
+		return I18n.t("Luta da noite")
+	var r := b.result
+	var stats: Array = r.get("stats", [])
+	if stats.size() == 2:
+		var a := int(stats[0].get("kd", 0))
+		var d := int(stats[1].get("kd", 0))
+		if a > 0 and d > 0:
+			return I18n.t("Knockdowns dos dois lados")
+		var winner := int(r.get("winner_id", -1))
+		if winner >= 0 and ((winner == b.a and d > 0) or (winner == b.b and a > 0)):
+			return I18n.t("Virada após knockdown")
+		if a + d >= 2:
+			return I18n.t("Vários knockdowns")
+	if r.get("method") in ["KO", "TKO", "FIN"]:
+		var seconds := float(r.get("time", -1))
+		if int(r.get("round", 0)) == b.rounds and seconds >= 240.0:
+			return I18n.t("Definição no último minuto")
+		if int(r.get("round", 0)) == 1 and seconds >= 0.0 and seconds <= 60.0:
+			return I18n.t("Definição no primeiro minuto")
+	if r.get("method") == "DEC":
+		var red := false
+		var blue := false
+		for card: Array in r.get("cards", []):
+			if card.size() >= 2:
+				red = red or int(card[0]) > int(card[1])
+				blue = blue or int(card[1]) > int(card[0])
+		if red and blue:
+			return I18n.t("Decisão dividida")
+	return ""

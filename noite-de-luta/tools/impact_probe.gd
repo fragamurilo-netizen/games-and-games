@@ -126,7 +126,51 @@ func _dripping(hz: int) -> void:
 	stage.free()
 
 
+## O desenho em perspectiva deve chegar exatamente na mancha mesmo que o
+## operador gire a câmera no ar. A defesa reage depois de quem inicia o passo.
+func _floor_and_range() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 814
+	var stage := FightStage2D.new()
+	stage.setup(world, FighterGenerator.make(world, "M70", 73, 30), FighterGenerator.make(world, "M70", 76, 30))
+	stage.intro = false
+	stage._azimuth = 0.14
+	var f := {"kind": "blood", "x": 1.2, "y": 5.3, "v": -1, "pw": 0.5, "seed": 20, "t": 0.0}
+	stage.rigs[0].pose["orbit"] = 0.73
+	stage._liquid_origin(stage.rigs[0], f)
+	stage._azimuth = -0.17
+	stage._yaw_c = cos(stage._azimuth)
+	stage._yaw_s = sin(stage._azimuth)
+	stage._fx.append(f)
+	stage._tick_fx(1.21)
+	check(stage.stains.size() == 4, "Trajetórias de sangue em profundidade")
+	for n in stage.stains.size():
+		var mark: Dictionary = stage.stains[n]
+		var dx := FightStage2D._landing_x(FightStage2D._drop_velocity(f, n), float(f.y), 0, 1.21, FightStage2D._drop_drag(int(f.seed), n))
+		var edge := stage._liquid_pos(f, dx, 0.0, stage._spray_depth(f, n, dx))
+		var point := Vector2(mark.x, mark.depth).rotated(-float(mark.yaw))
+		check(edge.distance_to(stage._proj(point.x, 0.0, point.y)) < 0.001, "Pouso durante uma panorâmica")
+	var first := -1
+	var reply := -1
+	for frame in 120:
+		stage._rhythm_phase = [float(frame) / 60.0, float(frame) / 60.0]
+		var beat := stage._measure_range()
+		if first < 0 and absf(beat.x) > 0.01:
+			first = frame
+		if reply < 0 and absf(beat.y) > 0.01:
+			reply = frame
+	check(first >= 0 and reply > first + 4, "Defesa com atraso ao medir a distância")
+	stage._rhythm_phase = [0.56, 0.56]
+	stage.st.dist = 2
+	check(stage._measure_range() == Vector2.ZERO, "Sem avançar sobre a outra guarda no raio curto")
+	stage.st.dist = 1
+	stage._eng = 1.0
+	check(stage._measure_range() == Vector2.ZERO, "Sem interferência no contato")
+	stage.free()
+
+
 func _initialize() -> void:
+	_floor_and_range()
 	_clean_strikes()
 	for rate in [30, 60, 120]:
 		_dripping(rate)

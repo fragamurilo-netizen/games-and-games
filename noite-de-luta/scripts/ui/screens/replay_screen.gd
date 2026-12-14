@@ -14,6 +14,12 @@ var _slow := false
 var _done := false
 var _gap := 0.0
 var _clock_action := -1
+## Fila local de ids. Fechar a tela descarta a sessão sem gravar nada na carreira.
+var _lineup: Array[int] = []
+var _cursor := 0
+var _summary: Label
+var _countdown := 0.0
+const BREAK_S := 3.0
 
 
 func setup(p: Dictionary) -> void:
@@ -23,6 +29,12 @@ func setup(p: Dictionary) -> void:
 	intro_enabled = false
 	fit_content = false
 	set_process(false)
+	for id: int in p.get("queue", []):
+		if not _lineup.has(id) and Reel.playable(world(), world().bout(id)):
+			_lineup.append(id)
+	if not _lineup.is_empty():
+		_cursor = maxi(0, _lineup.find(int(p.get("bout", -1))))
+		params.bout = _lineup[_cursor]
 
 
 func refresh() -> void:
@@ -44,21 +56,35 @@ func refresh() -> void:
 		var split := UIKit.hbox(16)
 		c.add_child(split)
 		split.add_child(_slot)
-		details.custom_minimum_size.x = clampf(content_width() * 0.35, 354.0, 510.0)
+		details.custom_minimum_size.x = clampf(content_width() * 0.38, 452.0, 510.0)
 		split.add_child(details)
 	else:
 		c.add_child(_slot)
 		c.add_child(details)
 	var vs := "%s × %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
+	if _lineup.size() > 1:
+		vs = "%d/%d    %s" % [_cursor + 1, _lineup.size(), vs]
 	var title := UIKit.fit_font(UIKit.label(vs, "Section"), 21)
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	details.add_child(title)
-	var controls := UIKit.hbox(8)
+	_summary = UIKit.label("", "H3", true)
+	_summary.visible = false
+	details.add_child(_summary)
+	var controls := UIKit.hbox(6)
+	if _lineup.size() > 1:
+		var prev := UIKit.icon_button("back", _jump.bind(_cursor - 1), I18n.t("Luta anterior"))
+		prev.disabled = _cursor == 0
+		controls.add_child(prev)
 	_toggle = UIKit.button("", "InkButton", _toggle_play)
 	_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(_toggle)
+	if _lineup.size() > 1:
+		var next := UIKit.icon_button("forward", _jump.bind(_cursor + 1), I18n.t("Próxima luta"))
+		next.disabled = _cursor + 1 >= _lineup.size()
+		controls.add_child(next)
+		UIKit.shrink_button(_toggle)
 	var speed := UIKit.button("0,5×" if _slow else "1×", "GhostButton")
-	speed.custom_minimum_size.x = 108
+	speed.custom_minimum_size.x = 82 if wide else 108
 	speed.tooltip_text = I18n.t("Câmera lenta")
 	speed.toggle_mode = true
 	speed.button_pressed = _slow
@@ -78,16 +104,42 @@ func refresh() -> void:
 		UIKit.shrink_button(btn)
 		_buttons.append(btn)
 		details.add_child(btn)
-	if ev != null:
+	if _lineup.size() > 1:
+		_queue_rows(w, c)
+	elif ev != null:
 		_related(w, ev, c)
-	_play(_index)
+	_play(clampi(_index, 0, _b.reel.size() - 1))
+
+
+func _queue_rows(w: GameWorld, c: VBoxContainer) -> void:
+	var rows: Array = []
+	for i in _lineup.size():
+		var b := w.bout(_lineup[i])
+		if not Reel.playable(w, b):
+			continue
+		var title := "%02d   %s × %s" % [i + 1, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+		var info := "%s  ·  %s" % [w.event(b.event_id).name, Matchmaker.division_short(b.division)]
+		var row := UIKit.menu_row("play" if i == _cursor else "", title, info, _jump.bind(i))
+		rows.append(row)
+	c.add_child(UIKit.section_header(I18n.t("Em sequência")))
+	c.add_child(UIKit.menu_group(rows))
+
+
+## Mesma tela e velocidade de reprodução ao avançar. Voltar leva à seleção original.
+func _jump(i: int) -> void:
+	if i < 0 or i >= _lineup.size():
+		return
+	_cursor = i
+	params.bout = _lineup[_cursor]
+	_index = 0
+	refresh()
 
 
 func _related(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 	var rows: Array = []
 	for id: int in ev.bouts:
 		var b := w.bout(id)
-		if b == null or b == _b or b.reel.is_empty() or w.fighter(b.a) == null or w.fighter(b.b) == null:
+		if b == _b or not Reel.playable(w, b):
 			continue
 		var title := "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 		var info := "%s  ·  %s  ·  R%d" % [Matchmaker.division_short(b.division), String(b.result.get("method", "")), int(b.result.get("round", 1))]
@@ -96,21 +148,25 @@ func _related(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 			break
 	if not rows.is_empty():
 		c.add_child(UIKit.section_header(I18n.t("Na mesma noite")))
+		c.add_child(UIKit.button(ev.name, "GhostButton", func(): UIManager.replace("highlights", {"event": ev.id}), "list"))
 		c.add_child(UIKit.menu_group(rows))
 
 
 func _caption(end: Dictionary) -> String:
 	match end.type:
-		"fim": return String(_b.result.get("detail", end.m))
+		"fim": return I18n.t(String(_b.result.get("detail", end.m)))
 		"kd": return I18n.t("Knockdown")
 		"escapa": return I18n.t("Defesa de finalização")
-		"fin": return String(Styles.sub(end.sub).get("name", I18n.t("Finalização")))
+		"fin": return I18n.t(String(Styles.sub(end.sub).get("name", "Finalização")))
 		"balanca": return I18n.t("Golpe que abalou")
 		"queda", "segura_chute": return I18n.t("Queda") if end.ok else I18n.t("Defesa de queda")
 		"raspa": return I18n.t("Raspagem")
 		"passa": return I18n.t("Passagem de guarda")
 		"gnp": return I18n.t("Golpes no chão")
-		"golpe": return String(FightEngine.STRIKE_NAMES.get(end.k, I18n.t("um golpe"))).split(" ", true, 1)[1]
+		"golpe":
+			var strike := String(FightEngine.STRIKE_NAMES.get(end.k, "um golpe"))
+			var local := I18n.t(strike)
+			return local if local != strike else strike.split(" ", true, 1)[-1]
 	return I18n.t("Disputa de posição")
 
 
@@ -123,6 +179,8 @@ func _play(index: int) -> void:
 	_clock_action = -1
 	scroll().scroll_vertical = 0
 	_gap = 0.0
+	_countdown = 0.0
+	_summary.visible = false
 	_done = false
 	_pause = false
 	_toggle.text = I18n.t("Pausar").to_upper()
@@ -157,6 +215,14 @@ func _feed() -> void:
 func _process(delta: float) -> void:
 	if _pause or _done:
 		return
+	if _countdown > 0.0:
+		var before := ceili(_countdown)
+		_countdown = maxf(0.0, _countdown - delta)
+		if _countdown <= 0.0:
+			_jump(_cursor + 1)
+		elif ceili(_countdown) != before:
+			_score()
+		return
 	if not _stage._act.is_empty() and _stage._act_n != _clock_action:
 		_clock_action = _stage._act_n
 		var beat: Dictionary = _stage._act.get("b", {})
@@ -174,18 +240,39 @@ func _process(delta: float) -> void:
 		return
 	if _index + 1 < _b.reel.size():
 		_play(_index + 1)
+		return
+	_stage.set_process(false)
+	if _cursor + 1 < _lineup.size():
+		_countdown = BREAK_S
 	else:
 		_done = true
 		_toggle.text = I18n.t("Rever").to_upper()
-		_stage.set_process(false)
 		Sfx.crowd_stop(0.7)
 		set_process(false)
+	_score()
+
+
+func _score() -> void:
+	var result := _b.result
+	var winner := world().fighter(int(result.get("winner_id", -1)))
+	var text := String(result.get("method", ""))
+	if winner != null:
+		text = "%s  ·  %s" % [I18n.t("Vitória de %s") % winner.short_name(), text]
+	elif text == "EMP":
+		text = I18n.t("Empate")
+	if _countdown > 0.0:
+		text += "    ·    " + I18n.t("Próxima luta em %d s") % ceili(_countdown)
+	_summary.text = text
+	_summary.visible = true
 
 
 func _toggle_play() -> void:
 	if _done:
-		_play(0)
+		if _lineup.size() > 1:
+			_jump(0)
+		else:
+			_play(0)
 		return
 	_pause = not _pause
-	_stage.set_process(not _pause)
+	_stage.set_process(not _pause and _countdown <= 0.0)
 	_toggle.text = (I18n.t("Continuar") if _pause else I18n.t("Pausar")).to_upper()

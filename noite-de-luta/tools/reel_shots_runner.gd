@@ -17,6 +17,9 @@ func _run() -> void:
 	UIManager.push("highlights")
 	await _frames(40)
 	await _shot("01-central")
+	if "--queue" in OS.get_cmdline_user_args():
+		await _sequence(w)
+		return
 	var bouts: Array = w.bouts.values().filter(func(b: Bout) -> bool: return b.reel.size() >= 2 and b.result.get("method") == "KO")
 	bouts.sort_custom(func(a: Bout, b: Bout) -> bool: return a.week > b.week)
 	if bouts.is_empty():
@@ -82,4 +85,81 @@ func _run() -> void:
 				screen.scroll().ensure_control_visible(button)
 				break
 		await _shot("05-carreira")
+	get_tree().quit()
+
+## A fila atravessa duas lutas, respeita a pausa na transição, deixa saltar
+## nas duas direções e volta à busca inicial sem criar uma tela por duelo.
+func _sequence(w: GameWorld) -> void:
+	var origin = UIManager.current()
+	var previous := w.rng.state
+	origin._mode = "notable"
+	origin.refresh()
+	await _shot("02-marcantes")
+	origin._mode = "events"
+	origin.refresh()
+	await _shot("03-eventos")
+	var ev: FightEvent
+	var lineup := []
+	for night: FightEvent in w.events.values():
+		var selected := {}
+		for id: int in night.bouts:
+			selected[id] = true
+		lineup = FightEngine.Reel.event_order(w, night, selected)
+		if lineup.size() >= 3:
+			ev = night
+			break
+	if ev == null:
+		push_error("Sem card para o teste")
+		get_tree().quit(1)
+		return
+	UIManager.push("highlights", {"event": ev.id})
+	await _shot("04-noite")
+	var current = UIManager.current()
+	var started := false
+	for btn: Button in current.find_children("*", "Button", true, false):
+		if btn.text.to_lower() == (I18n.t("Em sequência · %d lutas") % lineup.size()).to_lower():
+			btn.pressed.emit()
+			started = true
+			break
+	if not started:
+		push_error("Não encontrou o botão da sessão")
+		get_tree().quit(1)
+		return
+	var player = UIManager.current()
+	var depth := UIManager.stack.size()
+	await _frames(6)
+	for i in range(1800):
+		if player._countdown > 0.0:
+			break
+		player._process(1.0 / 30.0)
+		player._stage._process(1.0 / 30.0)
+	if player._countdown <= 0.0 or player._b.id != lineup[0]:
+		push_error("Ordem de transmissão incorreta ou sem transição")
+		get_tree().quit(1)
+		return
+	player._toggle.pressed.emit()
+	await _shot("05-intervalo")
+	player._process(5.0)
+	if player._b.id != lineup[0]:
+		push_error("A pausa não segurou a passagem")
+		get_tree().quit(1)
+		return
+	player._toggle.pressed.emit()
+	player._process(5.0)
+	await _frames(12)
+	player._toggle.pressed.emit()
+	await _shot("06-sequencia")
+	if player._b.id != lineup[1] or player._index != 0:
+		push_error("Não avançou automaticamente")
+		get_tree().quit(1)
+		return
+	player._jump(0)
+	player._jump(lineup.size() - 1)
+	if player._b.id != lineup.back() or depth != UIManager.stack.size() or w.rng.state != previous:
+		push_error("O salto na fila mudou o sorteio ou abriu outra tela")
+		get_tree().quit(1)
+		return
+	UIManager.back()
+	await _frames(8)
+	print("Fila de melhores momentos · %d lutas · falhas 0" % lineup.size())
 	get_tree().quit()

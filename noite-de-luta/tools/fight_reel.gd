@@ -1,10 +1,10 @@
 extends SceneTree
 ## Trecho de uma luta de verdade do motor tocada no palco 2D, quadro a quadro, como na tela da
-## luta (o relógio do round anda 6x o tempo real na velocidade normal). Salva os quadros em PNG
+## luta (o relógio do round acompanha o tempo real na velocidade normal). Salva os quadros em PNG
 ## numa pasta; com ffmpeg vira vídeo para comparar antes e depois.
 ## xvfb-run -a -s "-screen 0 900x700x24" godot --path . --resolution 780x560 --script res://tools/fight_reel.gd -- \
 ##   --out=/tmp/reel [--seed=3] [--ba=boxe --bb=muay_thai] [--secs=20] [--from=0] [--fps=30] [--every=1] \
-##   [--speed=6] [--intro] [--org=ufc] [--sw=568 --sh=384] [--div=M77] [--fem] [--rounds=3] [--stand]
+##   [--speed=1] [--intro] [--org=ufc] [--sw=568 --sh=384] [--div=M77] [--fem] [--rounds=3] [--stand]
 ##   [--ring] [--simples] [--sheet=/tmp/f.png --cols=6 --scale=0.5]
 ## ffmpeg -framerate 30 -i /tmp/reel/f%05d.png -pix_fmt yuv420p /tmp/reel.mp4
 
@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var from := 0.0
 	var fps := 30.0
 	var every := 1
-	var speed := 6.0
+	var speed := AppSettings.FIGHT_SPEEDS[0]
 	var with_intro := false
 	var org_arg := ""
 	var div := ""
@@ -98,6 +98,7 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if org_arg != "":
 		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
 		st.production = 2

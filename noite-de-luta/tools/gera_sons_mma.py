@@ -34,8 +34,8 @@ OUT_UI = os.path.join(ROOT, "assets", "audio", "efeitos")
 
 # Sonoridade-alvo de cada família (LUFS de curto prazo do arquivo inteiro). A mistura final no jogo
 # ainda passa pelo volume de cada chamada; aqui só deixa as famílias coerentes entre si.
-TARGET = {"leve": -20.0, "sopro": -31.0, "vento": -30.0,
-          "lona": -16.0, "grade": -24.0, "passo": -30.0, "sino": -18.0, "madeira": -18.0}
+TARGET = {"leve": -20.0, "sopro": -29.0, "vento": -30.0,
+          "lona": -16.0, "grade": -23.0, "passo": -30.0, "sino": -18.0, "madeira": -18.0}
 
 
 def level(x, lufs, peak=0.97):
@@ -47,17 +47,6 @@ def level(x, lufs, peak=0.97):
         # Golpe é pico curto: se passar, baixa tudo junto (sem esmagar o estalo).
         y = y * (peak / m)
     return y
-
-
-ARENA_IR = None
-HALL_IR = None
-
-
-def arena_ir():
-    global ARENA_IR
-    if ARENA_IR is None:
-        ARENA_IR = room_ir(Rng(901), rt60=0.85, pre=0.016, damp=4000.0)
-    return ARENA_IR
 
 
 def hall_ir(seed=902):
@@ -93,38 +82,79 @@ def pressure(hz):
     return (1.0 - 2.0 * u ** 2) * np.exp(-u ** 2)
 
 
+def rub(rng, duration, low, high, grains):
+    """Atrito descontínuo. O contato prende e solta à medida que a velocidade cai."""
+    t = t_of(duration)
+    u = t / t[-1]
+    slip = (1 - np.exp(-u * 14)) * (1 - u) ** 1.35
+    # O material abafa as frequências mais altas quando o movimento desacelera.
+    raw = rng.n(len(t))
+    x = bp(raw, low, high) * (1 - u) + bp(raw, low, high * 0.52) * u
+    envelope = np.full(len(t), 0.24)
+    for _ in range(grains):
+        center = rng.u(0.02, 0.88)
+        width = rng.u(0.012, 0.070) * (1 + center)
+        envelope += rng.u(0.25, 1.0) * np.exp(-((u - center) / width) ** 2)
+    return normalize(x * slip * envelope, 1.0)
+
+
+def damp(x):
+    """Amortece picos estreitos acidentais nos médios e graves, sem elevar os vales."""
+    # Compara cada faixa de 25 Hz à vizinhança de 225 Hz.
+    n = SR // 5 if len(x) <= SR // 5 else SR
+    step = SR // n
+    spectrum = np.fft.rfft(x, n)
+    power = np.abs(spectrum) ** 2
+
+    def average(width_hz):
+        width = width_hz // step
+        return np.convolve(power, np.ones(width) / width, "same")
+
+    near = average(25)
+    wide = average(225)
+    gain = np.minimum(1, np.sqrt(2.1 * wide / (near + 1e-15)))
+    gain[1800 // step:] = 1
+    return np.fft.irfft(spectrum * gain, n)[:len(x)]
+
+
 def contact(rng, name, hz, ms, edge, bands, peak):
-    """Os agudos cessam primeiro. A pele ainda cede quando o atrito do couro já passou."""
-    hz *= rng.u(0.90, 1.10)
-    tau = ms * 0.001 * rng.u(0.84, 1.16)
-    edge *= rng.u(0.82, 1.18)
-    dur = 0.26
-    # Frente irregular de pressão e dobras de couro em sequência, nos primeiros 6 ms.
-    x = burst(rng, dur, 850, edge, 0.0045, 0.00025)
-    for at in (rng.u(0.0003, 0.0015), rng.u(0.0018, 0.0032), rng.u(0.0035, 0.0058)):
-        place(x, rng.u(0.35, 0.85) * burst(rng, 0.045, 900, edge * 1.68, 0.0035, 0.0002), at)
-    # A mão raspou ou foi desviada de lado. Sobra o ruído de atrito, quase sem peso.
+    """Ataque largo, compressão e atrito bem mais fraco do material ao se separar."""
+    hz *= rng.u(0.89, 1.11)
+    tau = ms * 0.001 * rng.u(0.69, 0.92)
+    edge *= rng.u(0.84, 1.16)
+    kick = name.startswith("chute")
+    guard = name.startswith("defesa")
+    glove = name.startswith("golpe") or name in ("gnp", "defesa_luva")
+    body = name in ("golpe_corpo", "chute_corpo", "joelhada")
+    # A frente do contato percorre a superfície. A luva amortece o começo, a canela
+    # alarga o tapa. Cada região produz sua própria pressão sem eco da anterior.
+    spread = 0.014 if kick else (0.009 if glove else 0.005)
+    x = np.zeros(n_of(0.167))
+    for k in range(6):
+        pos = k / 6
+        at = (pos + rng.u(0, 0.14)) * spread
+        snap = burst(rng, 0.036, 740, edge * rng.u(1.15, 1.7), 0.004, 0.00048 if glove else 0.0002)
+        place(x, (1 - pos * 0.57) * snap, at)
     if name == "resvala":
-        place(x, burst(rng, 0.1, 620, 5200, 0.019, rng.u(0.004, 0.012)), 0.002)
+        place(x, rub(rng, 0.077, 415, 4900, 13), 0.001)
     else:
-        place(x, 0.47 * pressure(hz), rng.u(0.0, 0.002))
-    place(x, burst(rng, dur, 210, 1150, tau * 0.74, 0.001), rng.u(0.0002, 0.0025))
-    place(x, 0.93 * burst(rng, dur, 83, 405, tau, 0.0028), rng.u(0.001, 0.005))
-    if name == "gnp":
-        place(x, 0.58 * burst(rng, dur, 65, 330, 0.036, 0.004), rng.u(0.010, 0.018))
-    if name.startswith("chute"):
-        # A área maior que toca a pele alarga o tapa.
-        place(x, 0.62 * burst(rng, 0.10, 490, edge, 0.012), rng.u(0.003, 0.009))
-    if name in ("golpe_corpo", "chute_corpo", "joelhada"):
-        place(x, 0.29 * burst(rng, 0.19, 370, 1400, 0.043, 0.012), rng.u(0.009, 0.019))
-    # Pequenas reflexões amortecidas da lona, antes do retorno difuso da arena.
-    first = lp(x, 2650)
-    place(x, first * rng.u(0.11, 0.21), rng.u(0.005, 0.011))
-    place(x, first * rng.u(-0.16, -0.08), rng.u(0.012, 0.022))
-    x = match_bands(hp(x, 62), bands, 8.0)
-    x = soft_clip(normalize(x, 1.0), 1.63)
-    x = trim_tail(reverb(x, arena_ir(), rng.u(0.026, 0.040)), 0.004)
-    return normalize(fade(x, 0.0002), peak * rng.u(0.94, 1.0))
+        place(x, 0.78 * pressure(hz), rng.u(0.0, 0.0015))
+        place(x, burst(rng, 0.15, 78, 515, tau, 0.002), rng.u(0.002, 0.007))
+    place(x, burst(rng, 0.14, 236, 1230, tau * 0.80, 0.001), 0.001)
+    if guard or glove:
+        # Dobra do couro e deslizamento sobre a guarda.
+        place(x, (0.33 if guard else 0.15) * rub(rng, 0.070, 275, 2450, 9), rng.u(0.008, 0.016))
+    if kick:
+        place(x, 0.50 * burst(rng, 0.082, 490, edge, 0.013), rng.u(0.004, 0.009))
+    if body or name == "gnp":
+        # O tronco e a lona cedem depois da superfície.
+        place(x, 0.56 * burst(rng, 0.136, 78, 730, 0.024, 0.005), rng.u(0.011, 0.018))
+    # Reflexo único absorvido pela lona. Sem reverberação de cauda no microfone de contato.
+    place(x, lp(x, 1750) * rng.u(0.06, 0.11), rng.u(0.005, 0.012))
+    x = damp(match_bands(hp(x, 62), bands, 8.0))
+    drive = 1.45 if name in ("resvala", "defesa_canela") else (1.94 if name == "chute_corpo" else 1.72)
+    x = soft_clip(normalize(x, 1.0), drive)
+    return normalize(fade(x, 0.0004, 0.022), peak * rng.u(0.95, 1.0))
 
 
 def golpes(rng):
@@ -134,20 +164,24 @@ def golpes(rng):
         for k in range(count):
             s[f"{name}_{k+1}"] = contact(rng, name, *profile)
     for k in range(4):
-        # O peso vem depois da superfície. Os primeiros milissegundos ficam livres para o estalo.
-        x = mix(0.22, [
-            (0.007, burst(rng, 0.19, 75, 228, 0.030, 0.004)),
-            (0.010, 0.64 * burst(rng, 0.13, 190, 490, 0.019, 0.003)),
-            (0.013, 0.25 * burst(rng, 0.10, 395, 830, 0.016, 0.007)),
+        # Só a compressão profunda, já depois do primeiro toque.
+        x = mix(0.15, [
+            (0.006, 0.5 * pressure(rng.u(90, 127))),
+            (0.007, burst(rng, 0.14, 66, 285, 0.023, 0.005)),
+            (0.009, 0.64 * burst(rng, 0.13, 195, 645, 0.017, 0.003)),
         ])
-        s[f"peso_{k+1}"] = normalize(fade(x), 0.79)
+        s[f"peso_{k+1}"] = soft_clip(normalize(fade(damp(x), 0.006), 1.0), 1.05) * 0.81
     for k in range(3):
-        # Ar no golpe que não tocou. O ruído cresce com a velocidade, sem varrer uma nota.
-        t = t_of(rng.u(0.13, 0.20))
-        air = bp(rng.n(len(t)), 240, rng.u(940, 1390))
-        edge = bp(rng.n(len(t)), 1250, 3600)
-        e = np.sin(np.pi * t / t[-1])
-        s[f"vento_{k+1}"] = level(fade(air * e ** 2 + 0.38 * edge * e ** 5), TARGET["vento"])
+        # A luva aproxima-se e passa. O ar agudo dura menos que a esteira.
+        t = t_of(rng.u(0.135, 0.205))
+        air = bp(rng.n(len(t)), 156, rng.u(860, 1260))
+        edge = bp(rng.n(len(t)), 950, 2950)
+        u = t / t[-1]
+        e = np.exp(-((u - 0.44) / 0.21) ** 2)
+        wake = 0.37 * rub(rng, len(t) / SR, 300, 1600, 6)
+        x = (air + 0.31 * edge * e) * e
+        place(x, wake, float(t[-1]) * 0.48)
+        s[f"vento_{k+1}"] = level(fade(x), TARGET["vento"])
     return s
 
 
@@ -176,42 +210,31 @@ def formants(x, fs, bws=(90.0, 110.0, 160.0), amps=(1.0, 0.55, 0.28)):
 
 
 def sopro(rng, kind, fem):
-    """Sopro curto na hora do golpe (lutador de MMA solta o ar em cada golpe)."""
-    if kind == "ts":
-        d = rng.u(0.09, 0.14)
-        n = n_of(d)
-        fc = rng.u(4050, 5150) * (1.06 if fem else 1.0)
-        s_ = bp(rng.n(n), fc * 0.57, min(8700.0, fc * 1.5), 2) + 0.36 * peak_bp(rng.n(n), fc, 1.4)
-        s_ /= np.max(np.abs(s_)) + 1e-9
-        e = env_adsr(n, 0.006, 0.025, 0.65, rng.u(0.04, 0.06))
-        x = s_ * e
-        place(x, 0.18 * click(rng, 0.005, 1500, 6700), 0)
-    elif kind == "sh":
-        d = rng.u(0.1, 0.16)
-        n = n_of(d)
-        fc = rng.u(2900, 3500) * (1.08 if fem else 1.0)
-        s_ = bp(rng.n(n), fc * 0.65, fc * 2.0, 2) + 0.7 * peak_bp(rng.n(n), fc, 2.0)
-        s_ /= np.max(np.abs(s_)) + 1e-9
-        x = s_ * env_adsr(n, 0.01, 0.03, 0.6, rng.u(0.05, 0.07))
-    else:
-        # "hff"/"hup": ar com um fio de voz (mais agudo na lutadora).
-        d = rng.u(0.1, 0.15)
-        n = n_of(d)
-        f0 = rng.u(200, 250) if fem else rng.u(105, 140)
-        fs = (rng.u(650, 800), rng.u(1150, 1350), 2500.0)
-        if fem:
-            fs = (fs[0] * 1.15, fs[1] * 1.17, 2900.0)
-        air = formants(bp(rng.n(n), 500, 4000, 2), fs, (180, 220, 300), (1.0, 0.6, 0.3))
-        voice = formants(glottal(f0, n, rng), fs)
-        air /= np.max(np.abs(air)) + 1e-9
-        voice /= np.max(np.abs(voice)) + 1e-9
-        x = (air + (0.35 if kind == "hup" else 0.16) * voice) * env_adsr(n, 0.008, 0.03, 0.55, 0.06)
-    # O ar na boca começa antes do som entre os dentes e continua depois dele.
-    y = mix(d + 0.035, [
-        (0.0, 0.47 * burst(rng, d + 0.035, 410, 2230, d * 0.48, 0.013)),
-        (rng.u(0.004, 0.013), x),
-    ])
-    return level(trim_tail(reverb(fade(y), arena_ir(), 0.027), 0.004), TARGET["sopro"])
+    """Pressão do ar, garganta e dentes. Cada expiração abre e fecha em tempos distintos."""
+    d = rng.u(0.145, 0.205) if kind in ("ts", "sh") else rng.u(0.185, 0.255)
+    t = t_of(d)
+    u = t / t[-1]
+    shape = rng.u(0.88, 1.10) * (1.13 if fem else 1)
+    # A boca abre, o ruído de garganta cresce e sobra uma pequena fuga de ar.
+    key = rng.u(0.15, 0.25)
+    drive = np.interp(u, [0, key * 0.36, key, 0.41, 0.63, 0.85, 1],
+                      [0, 0.32, 1, rng.u(0.45, 0.82), 0.26, 0.09, 0])
+    fluct = normalize(lp(rng.n(len(t)), 44, 1), 0.24)
+    drive *= 1 + fluct
+    air = rng.n(len(t))
+    low = bp(air, 235, 890 * shape)
+    mid = bp(air, 550 * shape, 1750 * shape)
+    throat = normalize(low * (1 + u) + mid * (1.4 - u))
+    # O "hup" tem uma oclusão labial e o "ts" fecha mais cedo. Nada de notas
+    # sustentadas de sintetizador por baixo da respiração.
+    fc, strength, width = {"ts": (4400, 1.65, 0.18), "sh": (3200, 1.3, 0.32),
+                           "hff": (2350, 0.73, 0.34), "hup": (1750, 0.42, 0.21)}[kind]
+    teeth = normalize(bp(air, fc * shape * 0.54, fc * shape * 1.52))
+    hiss = np.exp(-((u - key * 1.35) / width) ** 2)
+    x = (throat + strength * teeth * hiss) * drive
+    if kind == "hup":
+        x *= np.interp(u, [0, 0.34, 0.43, 0.51, 1], [1, 1, 0.14, 0.53, 0])
+    return level(fade(x), TARGET["sopro"] + rng.u(-0.9, 0.8))
 
 
 def sopros(rng):
@@ -238,27 +261,33 @@ def lona(rng, heavy=False, ko=False):
         place(x, 1.34 * gain * burst(rng, 0.25, 148, 680, 0.037, 0.003), at + 0.005)
     for at in (rng.u(0.097, 0.13), rng.u(0.15, 0.22)):
         place(x, (0.39 if ko else 0.19) * burst(rng, 0.12, 245, 2400, 0.015), at)
+    # A roupa arrasta na lona entre as duas batidas e na acomodação do corpo.
+    place(x, 0.34 * rub(rng, 0.17, 340, 3300, 20), gap)
+    place(x, 0.14 * rub(rng, 0.18, 246, 1780, 12), rng.u(0.124, 0.175))
     x = match_bands(hp(x, 45), (60 if heavy else 51, 32, 15, 2))
-    x = reverb(soft_clip(normalize(x), 1.36), arena_ir(), 0.060)
-    return level(trim_tail(x, 0.003), TARGET["lona"] + (1.5 if heavy else 0.0))
+    x = soft_clip(normalize(damp(x)), 1.36)
+    return level(fade(x[:n_of(0.414)]), TARGET["lona"] + (1.5 if heavy else 0.0))
 
 
 def grade(rng):
-    """O poste cede e a malha roça brevemente. A grade não fica tilintando."""
-    x = burst(rng, 0.33, 72, 255, 0.057, 0.004)
-    place(x, burst(rng, 0.24, 218, 760, 0.04, 0.003), 0.005)
-    for at in (0.008, rng.u(0.027, 0.049), rng.u(0.069, 0.099)):
-        place(x, 0.37 * np.exp(-at / 0.076) * burst(rng, 0.17, 620, 3290, 0.021, 0.004), at)
+    """A malha revestida recebe a pressão e roça na volta, sem sinos metálicos."""
+    x = np.zeros(n_of(0.244))
+    place(x, burst(rng, 0.2, 93, 370, 0.033, 0.009), 0.004)
+    place(x, 0.67 * burst(rng, 0.14, 260, 910, 0.023, 0.004), 0.008)
+    for at, gain in [(0.012, 0.42), (rng.u(0.073, 0.11), 0.23)]:
+        place(x, gain * rub(rng, 0.13, 450, 3330, 18), at)
     return level(fade(x), TARGET["grade"])
 
 
-def passo(rng):
-    """Pé descalço na lona. Primeiro o apoio, depois um arrasto, às vezes longo."""
-    d = rng.u(0.10, 0.19)
-    x = burst(rng, d, 96, 505, 0.016, 0.002)
-    drag = burst(rng, d, 635, rng.u(1770, 3600), d / 4, rng.u(0.011, 0.022))
-    place(x, rng.u(0.38, 0.95) * drag, rng.u(0.006, 0.023))
-    return level(fade(x), TARGET["passo"])
+def passo(rng, pivot):
+    """Pivô roça a lona antes do apoio. Passada assenta o pé e termina nos dedos."""
+    x = np.zeros(n_of(0.21))
+    at = rng.u(0.032, 0.061) if pivot else 0.0
+    drag = rub(rng, rng.u(0.113, 0.17), 465, 3480, 10)
+    place(x, (0.67 if pivot else 0.32) * drag, 0.0 if pivot else rng.u(0.012, 0.028))
+    place(x, burst(rng, 0.13, 93, 510, 0.018, 0.0025), at)
+    place(x, 0.30 * burst(rng, 0.08, 290, 1550, 0.009), at + rng.u(0.012, 0.033))
+    return level(fade(x), TARGET["passo"] + rng.u(-1.9, 0.8))
 
 
 def bate(rng):
@@ -269,7 +298,7 @@ def bate(rng):
         hit = burst(rng, 0.12, 490, 3800, 0.011) + 0.52 * burst(rng, 0.12, 120, 480, 0.016)
         place(x, hit * rng.u(0.8, 1.0), at)
         at += rng.u(0.18, 0.24)
-    return level(trim_tail(reverb(x, arena_ir(), 0.05), 0.003), TARGET["leve"])
+    return level(fade(x[:n_of(at + 0.02)]), TARGET["leve"])
 
 
 # --- Sino e batida de madeira ----------------------------------------------------------------------
@@ -661,7 +690,7 @@ def main():
         for k in range(3):
             s["grade_%d" % (k + 1)] = grade(r)
         for k in range(4):
-            s["passo_%d" % (k + 1)] = passo(r)
+            s["passo_%d" % (k + 1)] = passo(r, pivot=k % 2 == 0)
         s["bate"] = bate(r)
         if only != "contato":
             s["sino_round"] = sino(Rng(1564), 3)

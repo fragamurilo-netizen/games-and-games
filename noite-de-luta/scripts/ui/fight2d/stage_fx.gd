@@ -47,7 +47,12 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	// Queda de luz da bateria sobre o perímetro, com sombra curta sob o rodapé.
 	float pool = 1.0 - smoothstep(0.21, 0.97, edge);
 	float rim = smoothstep(0.73, 0.99, edge) * (1.0 - 0.76 * lens.w);
-	vec3 out_c = src * mix(vec3(0.77, 0.81, 0.89), vec3(1.035, 1.048, 1.065), pool);
+	// Bancos cruzados de refletores. A variação fica no espaço da arena
+	// e acompanha a rotação, inclusive na câmera rente à grade.
+	vec2 beam = (pos + pos.yx * vec2(0.36, -0.36)) / lens.z;
+	vec2 fill = max(vec2(0.), 1. - 2.6 * (beam - vec2(0.22, -0.28)) * (beam - vec2(0.22, -0.28)));
+	vec3 key = vec3(1.034, 1.028, 1.015) - (1. - fill.x * fill.y) * vec3(0.043, 0.026, 0.009);
+	vec3 out_c = src * mix(vec3(0.76, 0.81, 0.86), key, pool);
 	out_c *= 1.0 - (0.22 * rim + 0.20 * smoothstep(0.94, 1.0, edge));
 	out_c += cloth_value * (0.36 + 0.64 * mark);
 	return mix(src, out_c, 1.0 - smoothstep(0.99, 1.002, edge));

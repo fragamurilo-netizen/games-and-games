@@ -15,6 +15,9 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	var url_pfl := RealPhotos.official_url("mitch-mckee")
+	_ok(url_pfl.begins_with(RealPhotos.PFL_HEADSHOTS) and RealPhotos.is_site_photo(url_pfl), "retrato da ficha oficial da PFL")
+	_ok(not RealPhotos.is_site_photo(RealPhotos.PFL_HEADSHOTS + "../abcdef.png"), "recusa outro caminho no servidor da PFL")
 	# Nome no endereço.
 	_ok(RealPhotos.slug("Jiří", "Procházka") == "jiri-prochazka", "acento some do endereço (%s)" % RealPhotos.slug("Jiří", "Procházka"))
 	_ok(RealPhotos.slug("Georges", "St-Pierre") == "georges-st-pierre", "hífen fica")

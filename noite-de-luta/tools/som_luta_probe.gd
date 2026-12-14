@@ -46,6 +46,43 @@ func _event(s: FightStage2D, e: Array, quality: float = 0.95) -> void:
 	s._impact()
 
 
+func _mix_checks(am: Node) -> void:
+	# Famílias com números distintos de variações, inclusive a virada de ciclo.
+	for family: String in ["golpe_jab", "chute_corpo", "grade", "sopro_f", "passo", "queda_ko"]:
+		var count: int = am._variants(family).size()
+		_check(count >= 2, "variações de " + family)
+		am._unused.erase(family)
+		for cycle in 4:
+			var seen := {}
+			for i in count:
+				var previous: int = am._last.get(family, -1)
+				var sound: AudioStream = am._pick(family)
+				var index: int = am._last[family]
+				_check(sound != null and sound.get_length() > 0.0, "amostra de " + family)
+				_check(index != previous and not seen.has(index), "ciclo de " + family)
+				seen[index] = true
+	AppSettings.sound = false
+	var muted: Dictionary = am._last.duplicate()
+	am.play("golpe_jab", -6.0)
+	_check(am._last == muted, "som desligado preserva as tomadas")
+	AppSettings.sound = true
+	am.crowd_start()
+	am._process(0.25)
+	var before: float = am._crowd_calm.volume_db
+	var react: float = am._crowd_react[0].volume_db
+	am.play("resvala", -9.0)
+	_check(am._duck_db == 0.0, "raspão sem afetar torcida")
+	am.play("chute_perna", -3.0)
+	am.play("golpe_jab", -11.0)
+	_check(is_equal_approx(before - am._crowd_calm.volume_db, 1.9), "combinação sem acumular atenuação")
+	_check(react == am._crowd_react[0].volume_db, "volume da reação preservado")
+	am._process(0.2)
+	_check(absf(am._crowd_calm.volume_db - before) < 0.1, "retorno da torcida")
+	am.play("queda_lona", -6.0)
+	am.crowd_stop(0.0)
+	_check(am._duck_db == 0.0, "fim da arena")
+
+
 func _go() -> void:
 	var movie := "--filme" in OS.get_cmdline_user_args()
 	var am := root.get_node("AudioManager")
@@ -68,6 +105,13 @@ func _go() -> void:
 	var rng_state := w.rng.state
 	for frame in 504:
 		s._tick_sound(1.0 / 60.0)
+		match frame:
+			7, 35, 123, 164, 202, 238, 291, 324:
+				s._sound("passo", -14.0, "passo", 0.1, 0.06)
+			19, 71, 139, 214, 299, 342, 429:
+				s._sound("sopro_m", -11.0, "sopro", 0.1, 0.04)
+			47, 101, 178, 258, 455:
+				s._sound("sopro_f", -11.0, "sopro", 0.1, 0.04)
 		for e: Array in LANCES:
 			if e[0] != frame:
 				continue
@@ -100,8 +144,14 @@ func _go() -> void:
 		s._tick_sound(0.1)
 		_event(s, LANCES[2])
 		_check(am._last == last, "canal mudo com palco oculto")
+		_mix_checks(am)
 		am.screen_changed("replay")
 		_check(am._want == "", "replay sem trilha dos menus")
+		# No modo sem janela, a série toda cai no mesmo quadro. Deixa o
+		# servidor de áudio encerrar os canais antes de destruir as amostras.
+		for player: AudioStreamPlayer in am._players + am._crowd_react:
+			player.stop()
+		await create_timer(0.12).timeout
 	c.queue_free()
 	await process_frame
 	print("Som da luta, %d lances, falhas %d" % [LANCES.size(), failures])

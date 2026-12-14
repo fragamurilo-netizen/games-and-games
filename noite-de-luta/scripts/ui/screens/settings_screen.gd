@@ -331,14 +331,14 @@ func _real_world(c: VBoxContainer) -> void:
 	c.add_child(UIKit.menu_group(rows))
 
 
-## Fotos de verdade (1.80): baixa no aparelho, do site do UFC (e da Wikipédia), e mostra o andamento.
+## Fotos de verdade (1.80): baixa no aparelho, do UFC, da PFL e da Wikipédia, e mostra o andamento.
 func _photos_row() -> Control:
 	var run := RealPhotoFetcher.running()
 	var sub := I18n.t("%d fotos no aparelho. Busca só as que faltam.") % RealPhotos.count()
 	if run:
 		var f := RealPhotoFetcher.current
 		sub = I18n.t("Baixando: %d de %d. Toque para parar.") % [f.done, f.total]
-	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos do UFC", sub, func():
+	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos", sub, func():
 		if RealPhotoFetcher.running():
 			RealPhotoFetcher.current.cancel()
 			UIManager.toast("Parando depois das fotos que já estão a caminho.")

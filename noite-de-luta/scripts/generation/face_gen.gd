@@ -1951,6 +1951,7 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	_morphology(f, seed_value, look)
 	_variety(f, seed_value)
 	_population_tails(f)
+	_facial_planes(f, seed_value, age)
 	# Ajuste fino da ficha (Mundo real, 1.78): {traço: fator}, para o rosto ficar parecido com o
 	# de quem existe de verdade (queixo, maçãs, nariz, lábios, olhos).
 	if look.has("gr"):
@@ -1973,6 +1974,33 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 	var salt := float(BEARD_PARTS[int(f.beard)].get("salt", 0.0))
 	if salt > 0.0 and not look.has("stubble_tone"):
 		f.beard_col = (f.beard_col as Color).lerp(Color("#B9B5AC"), 0.58 * salt)
+
+
+## Medidas complementares ligadas aos pontos anatômicos da ficha. A semente é
+## independente do sorteio do elenco. Ao envelhecer, a estrutura óssea se mantém
+## e o tecido da bochecha desce sem mudar o alinhamento dos olhos.
+static func _facial_planes(f: Dictionary, seed_value: int, age: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "planos_faciais"])
+	var fem := bool(f.get("fem", false))
+	var mature := smoothstep(27.0, 57.0, float(age))
+	var young := 1.0 - smoothstep(18.0, 28.0, float(age))
+	var bone := clampf(float(f.cheekbone), 0.23, 1.4)
+	var fat := clampf(0.55 * float(f.fat) + 0.63 * float(f.get("heavy", 0.0)) - 0.43 * float(f.get("thin", 0.0)), -0.35, 1.0)
+	var shelf := clampf(rng.randfn(0.0, 0.51), -1.0, 1.0)
+	f["malar_height"] = 0.179 - 0.023 * shelf - 0.017 * bone + (0.0 if fem else 0.014)
+	f["malar_width"] = clampf(rng.randfn(1.0 + 0.054 * shelf, 0.055), 0.84, 1.18)
+	f["cheek_pad"] = clampf(0.68 + 0.47 * fat + 0.13 * young - 0.2 * mature + (0.22 if fem else 0.0) + rng.randfn(0.0, 0.078), 0.35, 1.52)
+	f["cheek_drop"] = 0.038 * mature + 0.015 * fat - 0.011 * young
+	f["lip_pigment"] = clampf(rng.randfn(0.63 if fem else 0.48, 0.13) - 0.055 * mature, 0.24, 0.93)
+	f["lip_bow_span"] = clampf(rng.randfn(0.135, 0.021), 0.078, 0.198)
+	f["lip_seam"] = clampf(rng.randfn(0.83, 0.20), 0.38, 1.29)
+	f["alar_slope"] = clampf(0.014 * float(f.get("nose_up", 0.0)) - 0.008 * float(f.get("nose_hook", 0.0)) + rng.randfn(0.0, 0.004), -0.011, 0.015)
+	f["skin_gloss"] = clampf(rng.randfn(1.0 + 0.1 * young - 0.17 * mature, 0.158), 0.49, 1.36)
+	f["skin_flush"] = clampf(rng.randfn(0.72, 0.18) + 0.1 * young, 0.31, 1.14)
+	# O lábio perde um pouco de volume com a idade, sobretudo acima do arco.
+	f.lip_u = float(f.lip_u) * (1.0 - mature * 0.096 + young * 0.034)
+	f.lip_l = float(f.lip_l) * (1.0 - mature * 0.066 + young * 0.038)
 
 
 ## Medianas do comprimento do nariz e do filtro (base do nariz até a boca) em cada população,
@@ -2747,7 +2775,7 @@ static func _proportion_guard(f: Dictionary) -> void:
 	alar = _soft_range(alar + 0.017, 0.199, 0.312, 0.028)
 	f["nose_w"] = (alar * zygoma - ALAR_BASE) / ALAR_SCALE
 	var mr := float(f["mouth_w"]) * MOUTH_SCALE / px
-	var lip_span := px * _soft_range(mr + 0.05, 0.715, 0.95, 0.058)
+	var lip_span := px * _soft_range(mr + 0.022, 0.697, 0.934, 0.054)
 	f["mouth_w"] = _soft_range(lip_span / zygoma, 0.33, 0.435, 0.031) * zygoma / MOUTH_SCALE
 	f["brow_t"] = _soft_range(float(f["brow_t"]), 0.03, 0.13, 0.012)
 	f["brow_gap"] = _soft_range(float(f["brow_gap"]), 0.13, 0.27, 0.02)
@@ -2764,9 +2792,9 @@ static func _proportion_guard(f: Dictionary) -> void:
 	var axis := 1.0 + float(f["chin_len"]) - e
 	var nose_y := (float(f["nose_len"]) - e) * NOSE_SCALE / axis
 	var lip_y := (float(f["mouth_y"]) - e) / axis
-	var nose := e + axis * _soft_range(nose_y + 0.038, 0.34, 0.441, 0.028)
+	var nose := e + axis * _soft_range(nose_y + 0.044, 0.344, 0.452, 0.029)
 	f["nose_len"] = e + (nose - e) / NOSE_SCALE
-	f["mouth_y"] = minf(0.665, e + axis * _soft_range(lip_y + 0.056, 0.567, 0.651, 0.025))
+	f["mouth_y"] = minf(0.665, e + axis * _soft_range(lip_y + 0.047, 0.561, 0.642, 0.025))
 	var ul := lip_heights(f).x
 	var need := nose + ul + PHILTRUM_MIN
 	if float(f["mouth_y"]) < need:

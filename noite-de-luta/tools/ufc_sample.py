@@ -127,6 +127,8 @@ def main(folder):
     selected = {}
     for division in base["categorias"].values():
         for athlete in division:
+            if "pfl" in athlete:
+                continue
             name = (athlete["nome"] + " " + athlete["sobrenome"]).strip()
             key = norm(ALIASES.get(name, name))
             choices = db[key]

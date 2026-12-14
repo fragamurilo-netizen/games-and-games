@@ -87,11 +87,11 @@ static func flag(ci: CanvasItem, painter: FlagView, nat: String, r: Rect2, a: fl
 
 # --- Relógio da luta ----------------------------------------------------------------------
 
-static func live(ci: CanvasItem, w: float, u: float, mark: Texture2D, info: Dictionary, seconds: int) -> void:
+static func live(ci: CanvasItem, w: float, u: float, mark: Texture2D, info: Dictionary, seconds: int, replay: bool = false) -> void:
 	var h := u * 0.43
 	var right := w - u * 0.4
 	var y := u * 0.4
-	var label := I18n.t("AO VIVO")
+	var label := I18n.t("REPLAY") if replay else I18n.t("AO VIVO")
 	var fs := maxi(7, int(h * 0.68))
 	var width := tw(heavy(), label, fs) + h * 0.68
 	var x := right - width

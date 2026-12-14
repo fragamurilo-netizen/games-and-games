@@ -254,6 +254,7 @@ static func apply(w: GameWorld) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
+	var supplemental: Array = []
 	var cats: Dictionary = d.get("categorias", {})
 	for div: String in cats:
 		if DataDB.division(div).is_empty():
@@ -265,6 +266,9 @@ static func apply(w: GameWorld) -> void:
 		var put: Array = []
 		for i in mini(lst.size(), slots.size()):
 			if lst[i] is Dictionary:
+				if lst[i].has("pfl"):
+					supplemental.append([slots[i], lst[i], i])
+					continue
 				var nf := _put(w, slots[i], lst[i], gyms, rng, i)
 				put.append(nf)
 				var lk := String(by_name.get(nf.first + "|" + nf.last, ""))
@@ -280,6 +284,23 @@ static func apply(w: GameWorld) -> void:
 					History._set_record(nf, HL[lk], History._counts(lk))
 					nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
 		_order(w, div, put)
+	# Substitui vagas livres depois dos elencos originais, mantendo seus IDs e sorteios.
+	var previous := w.rng.state
+	var next_id := w.next_id
+	var added := {}
+	var spec: Dictionary = Leagues.ORGS["vfl"]
+	for link: Array in supplemental:
+		var old: Fighter = link[0]
+		var pos := int(added.get(old.division, 0))
+		var f := _put(w, old, link[1], gyms, rng, int(link[2]), pos)
+		w.fighters.erase(f.id)
+		f.id = old.id
+		w.fighters[f.id] = f
+		if f.division in spec.divs and pos < int(spec.per_div):
+			Leagues.join(w, f, "vfl", Leagues.offer_pay(w, f, "vfl"), 4, "", false)
+		added[f.division] = pos + 1
+	w.next_id = next_id
+	w.rng.state = previous
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
 	w.lore = {"v": 0, "ids": ids}
 	History.add_active(w)
@@ -332,10 +353,12 @@ static func _gyms(w: GameWorld, src: Dictionary) -> Dictionary:
 
 
 ## O lutador real no lugar do gerado: mesmo nível, rating e fama do lugar; o resto do arquivo.
-static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int) -> Fighter:
+static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int, pfl_rank: int = -1) -> Fighter:
 	var div := old.division
 	var dd := DataDB.division(div)
 	var level := float(old.level())
+	if pfl_rank >= 0:
+		level = maxf(level, 78.0 - 1.6 * pfl_rank)
 	var by := int(e.get("nascimento", 0))
 	var age := clampi(w.year() - by, 18, 46) if by > 1900 else 0
 	var nat := String(e.get("pais", old.nation))
