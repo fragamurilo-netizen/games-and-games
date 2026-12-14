@@ -2262,7 +2262,10 @@ func _process(delta: float) -> void:
 			_act["p"] = at
 			# Mede o vetor da própria luva/canela no último passo, antes de
 			# travar a articulação. Ignora poses sem uma ponta definida.
-			_act["last_tip"] = _strike_tip(clampi(int(_act.side), 0, 1), String(_act.b.get("k", "")))
+			var striker := clampi(int(_act.side), 0, 1)
+			_act["last_tip"] = _strike_tip(striker, String(_act.b.get("k", "")))
+			var defender: Rig2D = rigs[1 - striker]
+			_act["last_target"] = _impact_center(defender, defender.joints(0.0, 0.0, 1.0), String(_act.b.get("z", "head")))
 			_animate(dt)
 			posed_at_contact = true
 			_impact()
@@ -2639,7 +2642,8 @@ func _frame(dt: float) -> Dictionary:
 		fr["d"].append(r.dir)
 		fr["f"].append(r.flash)
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
-			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl)])
+			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl),
+			float(r.feet_depth.nl), float(r.feet_depth.fl)])
 	for r: Rig2D in rigs:
 		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting])
 	return fr
@@ -2784,6 +2788,11 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			r.feet_up = {"nl": ft[2], "fl": ft[3]}
 			r._free_w = {"nl": ft[4], "fl": ft[5]}
 			r.hold = {"nl": ft[6], "fl": ft[7]}
+		# As gravações antigas colocavam os dois apoios no mesmo
+		# corredor do corpo. Na câmera oposta troca-se o pé e o eixo.
+		var depth := float(r.pose.get("orbit", 0.0))
+		r.feet_depth.nl = (-float(ft[13]) if mirror else float(ft[12])) if ft.size() >= 14 else depth
+		r.feet_depth.fl = (-float(ft[12]) if mirror else float(ft[13])) if ft.size() >= 14 else depth
 		r.swing = {"nl": 0.0, "fl": 0.0}
 		if i < 2:
 			r.flash = float(fr["f"][i])
@@ -3537,6 +3546,42 @@ static func _punch_reach(k: String) -> float:
 	return 1.0
 
 
+## No passo atrás a mão termina curta. Na saída lateral mantém a
+## extensão, passando por cima do ombro. O arco tangente inclui a
+## espessura da luva. A correção só existe na projeção, nunca soma
+## um acerto, uma defesa na guarda, um som ou um impulso ao registro.
+func _clear_miss(r: Rig2D, limb: String, j: Dictionary, jd: Dictionary, face: float, defense: String) -> void:
+	var start: Vector2 = j[limb + "_sh"]
+	var head: Vector2 = jd.head
+	var radius := float(jd.U) * Rig2D.R_HEAD
+	var length := _glove_length(r, float(j.U), 0.0)
+	var wrist: Vector2 = j[limb + "_wr"]
+	var tip := wrist + (wrist - Vector2(j[limb + "_el"])).normalized() * length
+	var delta := head - start
+	var arm := tip - start
+	var gap := (head.x - tip.x) * face
+	if gap > 2.7 * radius or arm.length_squared() < 0.0025:
+		return
+	var goal := tip
+	if defense in ["back", "lean"] or String(_act.b.get("k", "")).begins_with("uppercut"):
+		var space := 1.52 * radius
+		# Desacelera no alcance máximo. Sem a curva, a mão ainda em
+		# extensão seguia a cabeça do rival quando ele voltava à base.
+		var diff := gap - space
+		# A projeção do ombro pode passar pela vertical da cabeça no
+		# uppercut. Não desligue a correção na troca de sinal.
+		var reach := (sqrt(diff * diff + 0.085 * radius * radius) - diff) * 0.5
+		goal.x -= face * reach
+	else:
+		var limit := asin(clampf(1.4 * radius / maxf(delta.length(), 0.001), 0.0, 0.94))
+		var angle := arm.angle_to(delta) * face
+		var near := 1.0 - smoothstep(1.14 * radius, 2.7 * radius, gap)
+		var bend := clampf(limit - angle, 0.0, 1.45) * near
+		goal = start + arm.rotated(-bend * face)
+	if tip.distance_squared_to(goal) > 0.000004:
+		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0, length, goal)
+
+
 ## Mede o alcance com a pose já apoiada. Compensa a inércia do passo com
 ## uma transferência curta do quadril, sem alongar os ossos nem mover o alvo.
 func _fit_strike(it: Dictionary) -> void:
@@ -3555,12 +3600,23 @@ func _fit_strike(it: Dictionary) -> void:
 	var length := r.upper_arm * r.reach_k if arm else r.thigh_length
 	var tip := 0.0
 	var calf := Vector2.INF
+	if it.has("evade"):
+		_clear_miss(r, limb, j, jd, e, it.evade)
+		return
 	if part == "a":
 		var k := String(it.get("k", ""))
 		var phase := float(_act.get("p", 0.0))
 		var amount := _contact_load(_act.get("b", {}), phase, _contact_time(k))
 		tip = _glove_length(r, float(j.U), amount)
 		target = _fist_target(it, jd, target, base, phase)
+		# Reserva a última fração do curso para a chegada da luva. Se
+		# a guarda já está perto, o ajuste de alcance não a empurra
+		# antes da batida. A distância cai a zero no instante do som.
+		if st.pos == "solto" and k not in SPINS:
+			var left := maxf(0.0, _contact_time(k) - phase)
+			var follow := 0.8 if k.begins_with("uppercut") else 1.0
+			var normal := (target - base).normalized()
+			target -= normal * minf(0.76, 4.9 * left) * follow * float(j.U)
 		length += r.forearm * r.reach_k
 		length *= _punch_reach(String(it.get("k", "")))
 	elif part == "l":
@@ -3570,6 +3626,9 @@ func _fit_strike(it: Dictionary) -> void:
 			# O contato é na canela, antes do tornozelo. O pivô leva
 			# o quadril até onde o terço distal ainda alcança a cabeça.
 			length -= 0.16 * r.shin_length
+			# A canela encontra a face de lado. A rotação já leva o
+			# tornozelo além do contato, sem mirar no centro do crânio.
+			target.x -= e * 0.19 * float(jd.U)
 		if String(it.get("k", "")).begins_with("chute_panturrilha") and landed:
 			# A panturrilha acompanha a inclinação da perna de apoio. Mira
 			# o terço médio e deixa o tornozelo passar além do contato.
@@ -3611,6 +3670,25 @@ func _fit_strike(it: Dictionary) -> void:
 		var pivot := minf(-shift.y * (0.92 if jumping else 0.52), (0.58 if jumping else 0.18) * w)
 		r.pose["y"] = float(r.pose.get("y", 0.0)) + pivot
 	SubScenes.apply_grab(who, gr, e, w, tip, target)
+	if part == "k" and not ground and w > 0.02 and gr[3] in ["belly", "chin"]:
+		# O joelho só aproxima uma articulação. Ao erguer a coxa, muda
+		# o pé que sustenta a bacia. Recalcula após transferir o peso,
+		# mantendo o fêmur rígido e o adversário na posição dele.
+		var air: bool = gr[3] == "chin" and it.get("k") == "joelhada_voadora"
+		var knot := limb.left(1) + "l_kn"
+		var leg := SubScenes.joints_of(r)
+		var residual := target - Vector2(leg[knot])
+		if air:
+			var chin: Vector2 = jd.head + Vector2(-e * 0.33, 0.38) * float(jd.U)
+			residual = chin - Vector2(leg[knot])
+		var move := residual.limit_length(0.99 if air else 0.46) * w * w
+		r.pose.x = float(r.pose.get("x", 0.0)) + move.x * r.dir
+		if air:
+			r.pose.y = float(r.pose.get("y", 0.0)) - move.y
+		else:
+			# A sola do pé oposto solta o calcanhar em vez de travar
+			# a bacia muito baixa na entrada contra um rival alto.
+			r.pose.y = float(r.pose.get("y", 0.0)) - clampf(move.y * 0.41, -0.113, 0.065)
 	if calf.is_finite() and w > 0.02:
 		# Corrige o arco real da canela com a rotação do quadril. Mantém
 		# o tornozelo solto e respeita o pé de apoio durante o pivô.
@@ -7153,7 +7231,10 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 		return
 	var c: Array = CONTACT[k]
 	var t := float(c[1])
-	var w := smoothstep(t - 0.14, t - 0.02, p) * (1.0 - smoothstep(t + 0.06, t + 0.2, p))
+	# Espalha a correção por todo o fim da extensão. Sincronizar o
+	# contato só nos últimos dois quadros fazia o punho dar um salto.
+	var windup := 0.245 if String(c[0]).ends_with("a") or b.get("z", "") == "head" else 0.166
+	var w := smoothstep(maxf(0.028, t - windup), t, p) * (1.0 - smoothstep(t + 0.038, t + 0.285, p))
 	if p > t + 0.54:
 		return
 	var ra: Rig2D = rigs[a]
@@ -7231,6 +7312,11 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 				if part == "a":
 					tgt = [dl + "a_wr", -0.25, 0.0]
 	if tgt.is_empty():
+		# Mesmo sem um impacto, a projeção lateral da luva não deve
+		# atravessar o rosto na extensão ou na volta da esquiva.
+		if part == "a" and z == "head" and k not in SPINS and st.pos == "solto" and p > t - 0.28:
+			_ik.append({"who": {"A": ra, "D": rd}, "gr": ["A", side + part, "D", "head", 0, 0, 0],
+				"e": e, "w": 1.0, "direct": true, "strike": true, "k": k, "evade": _defense(b, rd)})
 		return
 	var limb := side + part
 	var who := {"A": ra, "D": rd}
@@ -7238,7 +7324,7 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 	if part == "e" and bool(b.get("hit", false)) and z == "head":
 		# O cotovelo sai pela tangente enquanto o ombro desfaz o giro.
 		var unwind := smoothstep(t, t + 0.31, p)
-		w = smoothstep(t - 0.14, t - 0.02, p) * (1.0 - smoothstep(t + 0.22, minf(1.0, t + 0.41), p))
+		w = smoothstep(maxf(0.035, t - 0.25), t, p) * (1.0 - smoothstep(t + 0.16, minf(1.0, t + 0.41), p))
 		tgt = ["head", -0.49 - 0.75 * unwind, -0.06 + 0.22 * sin(PI * unwind)]
 	if bool(b.get("hit", false)) and part == "a" and p > t:
 		# A luva comprime, corre pela superfície e solta o contato. Desacopla
@@ -7730,10 +7816,29 @@ func _strike_tip(a: int, k: String) -> Vector2:
 	return Vector2.INF
 
 
+static func _impact_center(rd: Rig2D, j: Dictionary, zone: String) -> Vector2:
+	if zone == "body":
+		return (j["neck"] as Vector2).lerp(j["hip"], 0.45)
+	if zone == "leg":
+		return (j[rd.lead() + "l_kn"] as Vector2).lerp(j["hip"], 0.3)
+	return j.head
+
+
+## O deslocamento do alvo sai do curso da luva. Luva e cabeça que sobem
+## juntas no passo não devem transformar um direto horizontal em uppercut.
+static func _impact_direction(away: float, travel: Vector2, drift: Vector2) -> Vector2:
+	var relative := travel - drift
+	if not relative.is_finite() or relative.length_squared() <= 0.0004:
+		return Vector2(away, 0.0)
+	# Uma correção de alcance pode recolher o punho no quadro final.
+	var measured := relative.normalized()
+	return Vector2(away * maxf(0.28, absf(measured.x)), measured.y).normalized()
+
+
 ## Resposta visual ao contato. A transferência depende da velocidade relativa
 ## dos dois quadris, do apoio e da massa. A reação do atacante volta pelo membro
 ## usado. O palco nunca refaz o sorteio nem altera o resultado.
-func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool) -> float:
+func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool, motion: Vector2) -> float:
 	var src := 1 - d
 	var ra: Rig2D = rigs[src]
 	var rd: Rig2D = rigs[d]
@@ -7759,7 +7864,12 @@ func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool) ->
 	rd.secondary_impact(strength * (1.08 - 0.12 * brace) / mass_d, zone)
 	ra.secondary_impact(strength * rebound / mass_a, "body")
 	if st.pos == "solto":
-		var push := strength * (1.9 if zone == "leg" else 3.25)
+		# A parcela vertical ainda sacode o corpo, mas não empurra os
+		# dois atletas na horizontal. Um desvio dissipa mais que um bloqueio.
+		var axial := lerpf(0.48, 1.0, absf(motion.x))
+		if (blocked and _defense(event, rd) == "parry") or event.get("impact_kind", "") == "glance":
+			axial *= 0.72
+		var push := strength * axial * (1.9 if zone == "leg" else 3.25)
 		_push_v[d] += away * push * (1.12 - 0.23 * brace) * stagger / mass_d
 		_push_v[src] -= away * push * rebound / mass_a
 	var info: Array = CONTACT.get(kind, [])
@@ -7788,14 +7898,14 @@ func _impact() -> void:
 	var rd: Rig2D = rigs[d]
 	var j := rd.joints(0.0, 0.0, 1.0)
 	var z := String(b.get("z", "head"))
-	var pt: Vector2 = j["head"]
-	if z == "body":
-		pt = (j["neck"] as Vector2).lerp(j["hip"], 0.45)
-	elif z == "leg":
-		pt = (j[rd.lead() + "l_kn"] as Vector2).lerp(j["hip"], 0.3)
+	var pt := _impact_center(rd, j, z)
 	# O ponto do contato é a ponta do que bateu (luva, canela, joelho, cotovelo) quando ela
 	# chegou no corpo do outro: o efeito nasce ali, não no meio da cabeça.
 	var tip := _strike_tip(clampi(int(_act["side"]), 0, 1), String(b.get("k", "")))
+	var away := -rd.dir
+	var travel := tip - Vector2(_act.get("last_tip", tip))
+	var target_motion := pt - Vector2(_act.get("last_target", pt))
+	var motion := _impact_direction(away, travel, target_motion)
 	if tip != Vector2.INF and tip.distance_to(pt) < 1.6:
 		pt = tip
 	var fx := pt.x
@@ -7805,7 +7915,7 @@ func _impact() -> void:
 		var blocked := _defense(b, rd) in ["check", "cover", "parry", "block"]
 		if type == "golpe" and standing and blocked:
 			var kb0 := String(b.get("k", ""))
-			var stopped := _recoil(d, kb0, z, 0.41 + 0.58 * float(FightEngine.STRIKES.get(kb0, {}).get("pow", 0.5)), true)
+			var stopped := _recoil(d, kb0, z, 0.41 + 0.58 * float(FightEngine.STRIKES.get(kb0, {}).get("pow", 0.5)), true, motion)
 			if _defense(b, rd) == "check":
 				_jolt(d, _resolve(rd, rd.dir, {"Ll_k": 139.0 * stopped, "Ll_h": -84.0 * stopped, "torso": 51.0 * stopped}))
 			else:
@@ -7829,10 +7939,8 @@ func _impact() -> void:
 			var heavy := 1.0 if (kb in KICKS or kb in SPIN_KICKS) else 0.6
 			var block_seed := _rng.randi() % 1000
 			if tip.is_finite() and _guard_contact(rd, j, bp, z):
-				var last: Vector2 = _act.get("last_tip", Vector2.INF)
-				var path := (tip - last).normalized() if last.is_finite() else Vector2.ZERO
 				var local_wet := minf(1.0, rd.sheen * 0.74 + (rigs[1 - d] as Rig2D).sheen * 0.26)
-				_emit_sweat(d, bp, z, heavy * stopped, path.y, local_wet, block_seed, true)
+				_emit_sweat(d, bp, z, heavy * stopped, motion.y, local_wet, block_seed, true)
 			if heavy > 0.9 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
 				# Canela na canela (ou no braço): o chute também "trava" um instante na defesa.
 				_hitstop = maxf(_hitstop, 0.04)
@@ -7847,14 +7955,6 @@ func _impact() -> void:
 	_last_hit_at = _rec_clock
 	var quality := float(b.get("quality", 0.9))
 	var dmg := float(b.get("dmg", 0.3))
-	var away := -rd.dir
-	var previous: Vector2 = _act.get("last_tip", Vector2.INF)
-	var motion := Vector2(away, 0.0)
-	if previous.is_finite() and tip.is_finite() and previous.distance_squared_to(tip) > 0.0004:
-		var measured := (tip - previous).normalized()
-		# Uma correção de alcance pode trazer a mão de volta no último quadro.
-		# Mantém o sentido do golpe e aproveita a componente vertical medida.
-		motion = Vector2(away * maxf(0.28, absf(measured.x)), measured.y).normalized()
 	var impulse := lerpf(0.48, 1.06, quality)
 	if type == "golpe" and z == "head":
 		# Componente tangencial gira a cabeça. O pescoço e o tórax cedem depois.
@@ -7872,7 +7972,7 @@ func _impact() -> void:
 		rd.wince = minf(rd.wince, 0.55)
 		rd.smirk = 1.5
 	if String(st["pos"]) != "chao":
-		var pk := _recoil(d, String(b.get("k", "")), z, (0.29 + dmg * 0.86) * impulse, false)
+		var pk := _recoil(d, String(b.get("k", "")), z, (0.29 + dmg * 0.86) * impulse, false, motion)
 		_impact_momentum[d] = minf(2.0, 0.26 * float(_impact_momentum[d]) + pk)
 		match z:
 			"body":
@@ -8296,7 +8396,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 		for i: int in order:
 			var rg: Rig2D = rigs[i]
 			var lens := _project_athlete(rg, ox)
-			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0)
+			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, CAM_D))
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(_ci, ox, _ground, _U, 2)
 	_draw_girl(ox, xf)

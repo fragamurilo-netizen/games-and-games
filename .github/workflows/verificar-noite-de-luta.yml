@@ -184,3 +184,29 @@ jobs:
           [[ $ra -eq 0 ]] || echo "::error title=dez anos (empresário)::o portão reprovou ou deu erro (ver o resumo)"
           [[ $rb -eq 0 ]] || echo "::error title=dez anos (presidente)::o portão reprovou ou deu erro (ver o resumo)"
           [[ $ra -eq 0 && $rb -eq 0 ]]
+  atletas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Perfis e resposta ao adversário
+        run: |
+          bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
+          bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
+      - name: Esquivas, base, tecido e retratos
+        run: |
+          for prova in strike_path movement fabric_dynamics hair_motion portrait_detail; do
+            bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
+          done

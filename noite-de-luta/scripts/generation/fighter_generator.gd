@@ -4,6 +4,7 @@ extends RefCounted
 ## puxados pela base e pelo físico da categoria → idade, potencial e cartel compatíveis com o
 ## nível. O nível alvo vem de fora (o gerador do mundo distribui do campeão ao estreante).
 
+const Profile := preload("res://scripts/generation/generated_profile.gd")
 const ATTR_MIN := 18.0
 const ATTR_MAX := 99.0
 
@@ -93,21 +94,25 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if rare != "":
 		f.base = rare
 	f.base2 = Styles.pick_second(rng, f.base, fem)
-	# Idade
+	# O Mundo real prepara vagas antes de aplicar fichas e históricos na
+	# semana inicial. Mantém os sorteios dessas vagas e da importação.
+	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not (RealWorld.is_real(w) and w.week == 0)
 	var age := age_
 	if age <= 0:
 		if amateur:
 			age = rng.randi_range(18, 24)
+		elif generated:
+			age = Profile.age_for(rng, level, d)
 		else:
-			# Idade de quem está nesse degrau, pela categoria (ver GenReal: top 15 do UFC com 32 anos).
 			age = GenReal.age_for(rng, level, div, fem)
 	f.birth_month = rng.randi_range(1, 12)
 	f.birth_year = w.year() - age - (1 if f.birth_month > w.month() else 0)
 	f.peak_age = clampi(int(round(rng.randfn(29.5 + float(d.get("wt", 0.5)) * 1.5, 1.6))), 26, 34)
-	# Físico
-	# Altura, envergadura e peso de fora da balança medidos no UFC, com o jeito de cada país.
-	GenReal.body(f, rng, div)
-	_make_attrs(f, rng, level, age, d)
+	if generated:
+		Profile.body(f, rng, d)
+	else:
+		GenReal.body(f, rng, div)
+	_make_attrs(f, rng, level, age, d, generated)
 	# Potencial: os jovens ainda têm para onde crescer.
 	var gap := 0.0
 	if age < 29:
@@ -160,8 +165,11 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if not amateur:
 		f.nickname = Apelido.contextual(w, f, float(d.get("wt", 0.5)), age, f.nickname)
 	_grooming(f, rng, String(origin["c"]))
-	_marks(f, rng)
-	physique(f, rng, String(origin["c"]))
+	_marks(f, rng, generated)
+	if generated:
+		Profile.physique(f, rng, d, age)
+	else:
+		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))
 	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
 	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
@@ -199,20 +207,21 @@ static func grooming_table(rng: RandomNumberGenerator, culture: String) -> Dicti
 
 ## Marcas de quem luta: orelha de couve-flor em quem cresceu no tatame de luta agarrada, nariz
 ## torto em quem trocou muito em pé ou foi nocauteado, cicatriz na sobrancelha de cotovelada.
-static func _marks(f: Fighter, rng: RandomNumberGenerator) -> void:
+static func _marks(f: Fighter, rng: RandomNumberGenerator, generated: bool = false) -> void:
 	var fam1 := Styles.family(f.base)
 	var fam2 := Styles.family(f.base2) if f.base2 != "" else ""
 	var years := clampf(float(f.fights() + int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0))) / 20.0, 0.3, 1.4)
-	var sexk := 0.35 if f.is_female() else 1.0
+	var sexk := 0.35 if f.is_female() and not generated else 1.0
 	var ear: float = {"agarrada": 0.5, "completa": 0.12, "trocacao": 0.04}.get(fam1, 0.1)
 	if f.base in ["wrestling", "folkstyle", "greco", "kurash", "laamb", "kushti", "bokh", "sumo"]:
 		ear = 0.62
 	if fam2 == "agarrada":
 		ear += 0.1
-	# Daguestão e Chechênia: quase todo mundo passou a infância no tapete de luta livre
-	for c: String in String(f.look.get("cu", "")).split("+"):
-		if c in ["dag", "chech"]:
-			ear = maxf(ear * 1.35, 0.4)
+	# Nos novos perfis só a prática e a experiência entram no cálculo.
+	if not generated:
+		for c: String in String(f.look.get("cu", "")).split("+"):
+			if c in ["dag", "chech"]:
+				ear = maxf(ear * 1.35, 0.4)
 	if rng.randf() < ear * years * sexk:
 		f.look["er"] = 6
 	var hits := float(f.record.get("ko_l", 0)) * 0.12 + (0.18 if fam1 == "trocacao" else 0.05) + (0.12 if f.base == "boxe" else 0.0)
@@ -362,13 +371,17 @@ const RELATED := {
 
 ## Atributos: nível alvo + viés da arte marcial + físico da categoria + pontos fortes e fracos
 ## individuais; depois um ajuste para o nível calculado bater com o alvo.
-static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, d: Dictionary) -> void:
+static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, d: Dictionary, generated: bool = false) -> void:
 	var bias: Dictionary = Styles.attr_bias(f.base, f.base2)
 	var wt := float(d.get("wt", 0.5))
 	var ko := float(d.get("ko", 1.0))
 	var at := {}
 	for k: String in Fighter.ATTRS:
-		at[k] = level + float(bias.get(k, 0.0)) * rng.randf_range(0.6, 1.15) + _gauss(rng, 5.5)
+		at[k] = level + float(bias.get(k, 0.0)) * rng.randf_range(0.6, 1.15)
+		if not generated:
+			at[k] += _gauss(rng, 5.5)
+	if generated:
+		Profile.training(rng, at)
 	# Queixo, coração, velocidade e potência: mais nascença do que nível (ver AttrModel).
 	AttrModel.roll_innate(f, at, level, bias)
 	# Físico pela categoria: pesados batem mais forte e cansam mais; leves são rápidos.
@@ -384,7 +397,8 @@ static func _make_attrs(f: Fighter, rng: RandomNumberGenerator, level: float, ag
 	# Pontos fortes e fracos de cada um.
 	var keys: Array = Fighter.ATTRS.duplicate()
 	for i in 4:
-		var k: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
+		var idx := Profile.edge_index(rng, keys, bias, i) if generated else rng.randi_range(0, keys.size() - 1)
+		var k: String = keys.pop_at(idx)
 		var edge := rng.randf_range(6.0, 14.0) if i < 2 else -rng.randf_range(5.0, 13.0)
 		at[k] += edge * 0.86
 		at[RELATED[k]] += edge * 0.38

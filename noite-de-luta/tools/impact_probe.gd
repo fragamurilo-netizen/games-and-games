@@ -170,7 +170,41 @@ func _floor_and_range() -> void:
 	stage.free()
 
 
+func _relative_motion() -> void:
+	var path := Vector2(0.25, -0.38)
+	var drift := Vector2(0.0, -0.38)
+	check(FightStage2D._impact_direction(1.0, path, drift).is_equal_approx(Vector2.RIGHT), "subida conjunta")
+	var rise := FightStage2D._impact_direction(-1.0, path, Vector2.ZERO)
+	check(rise.y < -0.7 and rise.x < 0.0, "direção do contato na subida")
+	check(FightStage2D._impact_direction(-1.0, path, path) == Vector2.LEFT, "velocidade relativa nula")
+	var world := GameWorld.new()
+	world.rng.seed = 123
+	var stage := FightStage2D.new()
+	stage.setup(world, FighterGenerator.make(world, "F57", 72, 26), FighterGenerator.make(world, "F57", 72, 26))
+	var r: Rig2D = stage.rigs[1]
+	r.pose = r.stance()
+	r.reset_feet()
+	var planted := r.support_factor()
+	r.feet_up.nl = 0.029
+	var landing := r.support_factor()
+	r.feet_up.nl = 0.12
+	check(planted > landing and landing > r.support_factor() and r.support_factor() > 0.0, "carga parcial no pouso")
+	stage.st.pos = "solto"
+	stage._recoil(1, "direto", "head", 0.8, false, Vector2.RIGHT)
+	var stepping := absf(stage._push_v[1])
+	r.feet_up.nl = 0.0
+	stage._push_v[1] = 0.0
+	stage._recoil(1, "direto", "head", 0.8, false, Vector2.RIGHT)
+	var linear := absf(stage._push_v[1])
+	stage._push_v[1] = 0.0
+	stage._recoil(1, "uppercut", "head", 0.8, false, rise)
+	var rising := absf(stage._push_v[1])
+	check(stepping > linear and linear > rising and rising > 0.0, "apoio e impulso horizontal")
+	stage.free()
+
+
 func _initialize() -> void:
+	_relative_motion()
 	_floor_and_range()
 	_clean_strikes()
 	for rate in [30, 60, 120]:

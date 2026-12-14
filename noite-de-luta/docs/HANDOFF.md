@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 116 de 14/12/2026 — CagePulse MMA 2.7.0 (versionCode 141) — Atletas e contato
+
+- A [referência de MMA](REFERENCIA_MMA.md) reúne 2.577 lutas e 6.325 rounds de 2021 a 2025. A [geração](GERACAO_MMA.md) usa o recorte das doze divisões para altura, envergadura, idade e porte dos novos atletas. As carreiras salvas conservam as medidas. F66 tem só 19 pares de medidas e usa uma estimativa suavizada.
+- Os [estilos](ESTILOS_MMA.md) reagem à pressão, às entradas de queda, à série de bloqueios e ao desgaste. Os perfis mudaram a sequência de sorteios e a simulação. A referência de 26 semanas passou a 39debd9d8002d703 em 618 lutas. Os dois papéis passaram no portão local de dez anos. Os nocautes nas categorias masculinas de 77, 84 e 93 kg merecem nova medição.
+- Na luta, o pé que conduz a passada depende da direção. A sola plantada segura o pivô, e a carga volta no pouso. A esquiva separa a trajetória da luva do rosto inclusive na volta do uppercut. A posição do quadril compensa a transferência de peso na joelhada. A reação ao impacto desconta a velocidade do alvo e distingue força vertical, recuo e desvio.
+- FabricDynamics simula a barra de cada perna e a tensão do top. A malha responde ao movimento das coxas e à aterrissagem. O replay usa o estado gravado. O palco também atualiza as mechas conforme movimento, suor e contato com a lona. Os retratos ganharam detalhes de raiz, franja, barba, pálpebra e mandíbula. Portraits.VERSION passa a 57.
+- A verificação automática ganhou as sondas geracao, style_match, strike_path, movement, fabric_dynamics, hair_motion e portrait_detail. O teste de impacto também compara o mesmo golpe durante a passada e com os dois pés apoiados. Não houve troca do formato de save.
+
 ## Rodada 115 de 14/12/2026 — CagePulse MMA 2.6.0 (versionCode 140) — Movimentos, octógono e uniformes
 
 - A luta separa a trajetória do ombro e da coxa da flexão de cotovelos e joelhos. O limite vale na pegada, na troca de lado e no replay. A sola descola aos poucos na queda. O pivô do chute, o alcance da cotovelada e a passagem de guarda ganharam correções de contato. A pressão da sola segue a passada e a altura da bacia na queda, independentemente do ajuste de alcance do punho.

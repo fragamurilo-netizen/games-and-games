@@ -451,6 +451,30 @@ var corner_margin := [0.0, 0.0]
 var _observed := [0.0, 0.0]
 var _level_threat := [0.0, 0.0]
 var _entries: Array = [{}, {}]
+
+## Tendências relativas de iniciativa, busca de quedas e avanço. O plano
+## ainda decide se há entrada e a distância que cada atleta procura.
+const STYLE_TEMPO := {
+	"pressao": Vector3(1.07, 0.39, 1.17),
+	"contragolpe": Vector3(0.95, 0.35, 0.84),
+	"nocauteador": Vector3(0.96, 0.33, 1.04),
+	"distancia": Vector3(1.02, 0.30, 0.83),
+	"sprawl": Vector3(1.03, 0.26, 0.97),
+	"wrestleboxe": Vector3(1.00, 0.61, 1.09),
+	"grade": Vector3(0.99, 0.56, 1.15),
+	"pressao_chao": Vector3(0.93, 0.62, 1.13),
+	"controle": Vector3(0.91, 0.64, 1.11),
+	"finalizador": Vector3(0.94, 0.72, 1.04),
+	"brigador": Vector3(1.06, 0.33, 1.14),
+	"completo": Vector3(1.00, 0.49, 1.00),
+}
+var _style: Array[Vector3] = [Vector3.ONE, Vector3.ONE]
+var _mass_recovery := 0.0
+# Memória do atacante, antes de escolher o próximo golpe ou a entrada.
+var _denied: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _counter_risk := [0.0, 0.0]
+var _stuffed := [0.0, 0.0]
+
 var _counters := [[], []]
 var _secondary := [[], []]
 var _patterns: Array = [{}, {}]
@@ -544,15 +568,22 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	for i in 2:
 		_rust[i] = clampf(float(mods[i].get("rust", 0.0)), 0.0, 1.0)
 		_thin_air[i] = clampf(float(mods[i].get("altitude", 0.0)), 0.0, 1.0)
-	# Fator de nocaute da categoria, achatado: o pesado nocauteia mais, mas o mosca também derruba.
-	ko_factor = 1.0 + (float(opts.get("ko", 1.0)) - 1.0) * 0.5
+	# A colisão já considera a massa. Com mais ações por minuto,
+	# reduza o bônus adicional das categorias acima da referência.
+	var category := float(opts.get("ko", 1.0)) - 1.0
+	ko_factor = 1.0 + category * (0.19 if category > 0.0 else 0.5)
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
 	tells = [FightTells.of(fa), FightTells.of(fb)]
 	_reread()
 	# Repertório da escola com as marcas do estilo de jogo (pressão, contra-ataque, sprawl...).
 	prof = [Archetype.profile(fa), Archetype.profile(fb)]
 	_trait = [prof[0]["traits"], prof[1]["traits"]]
+	_sk = [{}, {}]
 	for i in 2:
+		_style[i] = STYLE_TEMPO[Archetype.of(f[i])]
+		_denied[i] = Vector3.ZERO
+		_counter_risk[i] = 0.0
+		_stuffed[i] = 0.0
 		_counters[i] = Styles.base(f[i].base).get("answers", [])
 		_secondary[i] = Styles.base(f[i].base2).get("answers", []) if f[i].base2 != "" and f[i].base2 != f[i].base else []
 	sigs = [Signature.ensure(fa), Signature.ensure(fb)]
@@ -582,6 +613,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 			var walk := maxf(30.0, WeightPlan.walk_kg(f[i]))
 			kg = WeightPlan.night_kg(minf(walk, WeightPlan.limit_of(f[i].division)), walk, String(rules.get("weigh", "vespera")))
 		night_mass[i] = kg
+	# Custo de recuperar a base em lutas mais pesadas, pela massa real
+	# da dupla naquela noite. Não depende do rótulo da categoria.
+	_mass_recovery = clampf((0.5 * (float(night_mass[0]) + float(night_mass[1])) - 84.0) / 30.0, 0.0, 1.0)
 	_mass_edge = clampf(16.0 * (float(night_mass[0]) - float(night_mass[1])) / (float(night_mass[0]) + float(night_mass[1])), -1.0, 1.0)
 	_span_edge = clampf((fa.reach_cm - fb.reach_cm) / 20.0, -1.0, 1.0)
 	_height_edge = clampf((fa.height_cm - fb.height_cm) / 16.0, -1.0, 1.0)
@@ -782,7 +816,16 @@ func _next_action_delay() -> float:
 	var range_k := 1.055 if dist == 0 else (0.87 if dist == 2 else 0.97)
 	var pursuit := minf(1.0, maxf(float(s[0].shock), float(s[1].shock)))
 	var reset := clampf(range_k - 0.12 * pursuit + 0.07 * strain, 0.79, 1.14)
-	return rng.randf_range(3.15, 6.61) * clampf(1.9 / maxf(0.5, pace), 0.68, 1.45) * reset
+	# Uma troca pode reabrir logo ou os dois voltam a medir a distância.
+	# Uma só amostra, em segundos de luta, também no modo sem transmissão.
+	var pressure := _tr(mover, "volume") + _tr(mover, "blitz") * 0.62
+	var burst := 0.18 + 0.12 * pressure + 0.13 * pursuit - 0.11 * strain
+	burst += 0.045 * (int(plans[mover].ritmo) - 1) - 0.09 * float(_counter_risk[mover])
+	burst = clampf(burst, 0.045, 0.43)
+	var roll := rng.randf()
+	var gap := lerpf(1.42, 2.75, roll / burst) if roll < burst else lerpf(2.75, 6.49, (roll - burst) / (1.0 - burst))
+	reset *= 1.0 + _mass_recovery * (0.15 + 0.08 * strain)
+	return gap * clampf(1.9 / maxf(0.5, pace), 0.68, 1.45) * reset
 
 
 ## A hora oficial é a do fim da troca. Na transmissão, cada movimento
@@ -834,6 +877,9 @@ func between_rounds() -> void:
 		var cap := 1.0 - float(s[i]["body"]) * 0.22
 		_grip_load[i] *= 0.24
 		_level_threat[i] *= 0.18
+		_denied[i] *= 0.19
+		_counter_risk[i] *= 0.12
+		_stuffed[i] *= 0.27
 		for entry: String in _entries[i]:
 			_entries[i][entry] *= 0.72
 		for sequence: String in _patterns[i]:
@@ -949,7 +995,8 @@ func _rate(i: int) -> float:
 	r *= 1.0 - 0.14 * float(s[i]["shock"]) - 0.085 * float(s[i]["guard_load"])
 	r *= 1.0 - 0.19 * float(s[i].winded) - 0.065 * float(s[i].sting)
 	# Quem é de volume solta mais golpes por lance.
-	r *= 1.0 + 0.14 * _tr(i, "volume")
+	r *= (1.0 + 0.14 * _tr(i, "volume")) * _style[i].x
+	r *= 1.0 - float(_counter_risk[i]) * (0.19 - 0.055 * int(p.postura))
 	# Faro de nocaute: o outro balançou e ele acelera (cada um no seu jeito).
 	var opp_rock := float(s[1 - i]["rock"])
 	if opp_rock > 0.15:
@@ -989,6 +1036,9 @@ func _urgency(i: int) -> float:
 ## O fôlego do round (st) e o esforço dos últimos segundos se recuperam em escalas
 ## diferentes. Quem está preso por baixo descansa menos, mesmo parado.
 func _recover_effort(i: int, dt: float) -> void:
+	_denied[i] *= exp(-dt * 0.053)
+	_counter_risk[i] = maxf(0.0, float(_counter_risk[i]) - dt * 0.045)
+	_stuffed[i] = maxf(0.0, float(_stuffed[i]) - dt * 0.024)
 	_unstable[i] = float(_unstable[i]) * exp(-dt * (0.54 if pos == "solto" else 0.38))
 	if pos == "solto" and _grip_load[i] > 0.0:
 		_grip_load[i] = maxf(0.0, float(_grip_load[i]) - dt * (0.018 if dist == 0 else 0.011))
@@ -1079,6 +1129,19 @@ func _footwork(dt: float) -> void:
 		s[d].total.escapes += 1
 
 
+## Evita mergulhar a seco a cada lance. Uma entrada preparada pelas mãos
+## ou pela reação do rival continua viável depois de uma defesa de queda.
+func _shot_window(i: int, linked: bool) -> float:
+	var drive := _style[i].y
+	if int(plans[i].jogo) == 2:
+		drive = maxf(drive, 0.54)
+	var cost := 0.46 * float(_stuffed[i]) + 0.31 * float(_grip_load[i]) + 0.15 * float(_unstable[i])
+	if linked:
+		drive = lerpf(drive, 1.0, 0.24)
+		cost *= 0.54
+	return drive * maxf(0.31, 1.0 - cost)
+
+
 func _tick_standing(dt: float) -> void:
 	# Distância: quem controla o espaço leva a luta para a sua.
 	var want := [_wanted_distance(0), _wanted_distance(1)]
@@ -1110,7 +1173,7 @@ func _tick_standing(dt: float) -> void:
 		if rng.randf() > clampf(step, 0.04, 0.8):
 			dist = 1
 	# Pressão, recuo e saída lateral nascem da mesma disputa que decide a distância.
-	mover = 0 if _rate(0) >= _rate(1) else 1
+	mover = 0 if _rate(0) * _style[0].z >= _rate(1) * _style[1].z else 1
 	var hurt := 1 - mover
 	# Escolas de pressão (o holandês, o kyokushin, o wrestler e o greco que querem a grade) cortam o
 	# octógono mesmo sem o plano agressivo; quem luta de longe (caratê, taekwondo) circula sempre.
@@ -1143,7 +1206,7 @@ func _tick_standing(dt: float) -> void:
 	var order := [0, 1] if rng.randf() < 0.5 else [1, 0]
 	for i: int in order:
 		var intent: float = float(TD_INTENT[int(plans[i]["jogo"])]) * (0.5 + _at(i, "queda") / 100.0)
-		intent *= float(TD_DIST[dist]) * _urgency(i) * (1.0 - 0.28 * float(s[i]["effort"]))
+		intent *= _shot_window(i, false) * float(TD_DIST[dist]) * _urgency(i) * (1.0 - 0.28 * float(s[i]["effort"]))
 		if float(s[1 - i]["rock"]) > 0.4:
 			intent *= 1.6
 		if rng.randf() < intent * dt / 8.1:
@@ -1176,7 +1239,14 @@ func _wanted_distance(i: int) -> int:
 	# Sem fôlego, quem sabe segurar procura o clinch para descansar o braço.
 	if float(s[i]["st"]) < 0.28 and int(plans[i]["jogo"]) >= 1 and _at(i, "clinch") > _at(i, "movimentacao") * 0.95:
 		return 2
-	return int(plans[i]["distancia"])
+	# Depois de uma resposta limpa ou de uma ameaça de queda, quem
+	# tem mobilidade para sair volta a medir, se o plano dá essa margem.
+	var wanted := int(plans[i]["distancia"])
+	if wanted == 1 and int(plans[i].postura) < 2 and int(plans[i].jogo) != 2 and float(s[i].legs) < 0.54:
+		var danger := float(_counter_risk[i]) + float(_level_threat[1-i]) * (0.9 - 0.53 * _tr(i, "sprawl"))
+		if danger * _savvy(i) > 0.44:
+			return 0
+	return wanted
 
 
 func _feint(att: int) -> bool:
@@ -1198,6 +1268,11 @@ func _feint(att: int) -> bool:
 	return true
 
 
+func _line_weight(i: int, zone: String, awareness: float) -> float:
+	var idx := 0 if zone == "head" else (1 if zone == "body" else 2)
+	return 1.0 - minf(0.69, _denied[i][idx] * awareness * 0.69)
+
+
 func _exchange() -> void:
 	var r: Array[float] = [_rate(0), _rate(1)]
 	var tot: float = r[0] + r[1]
@@ -1217,6 +1292,8 @@ func _exchange() -> void:
 	var combo: int = [1, rng.randi_range(2, 3), rng.randi_range(3, 5)][int(plans[att]["combinacoes"])]
 	if float(s[att]["st"]) < 0.3 or float(s[att]["rock"]) > 0.3 or float(s[att].winded) > 0.32:
 		combo = mini(combo, 2)
+	elif float(_counter_risk[att]) > 0.39 and int(plans[att].postura) < 2:
+		combo = maxi(1, combo - 1)
 	# O teep de quem sabe usar: o pé da frente no peito de quem vem pressionando para a entrada.
 	if _teep_stop(d, att):
 		return
@@ -1351,6 +1428,8 @@ func _react_grapple(i: int) -> bool:
 	var tie := maxf(_tr(i, "throws"), maxf(_tr(i, "cage"), _tr(i, "plum")))
 	var shot := maxf(_tr(i, "chain"), _tr(i, "ride"))
 	var chance := maxf(tie, shot) * (0.32 if int(plans[i].jogo) == 2 else 0.17)
+	if tie <= shot or dist != 2:
+		chance *= _shot_window(i, true)
 	if chance <= 0.0 or rng.randf() > chance * (1.0 - float(s[i].effort)):
 		return false
 	if tie > shot and dist == 2:
@@ -1385,11 +1464,18 @@ func _school_combo(att: int, combo: int) -> Dictionary:
 		if not (int(c.range_mask) & (1 << dist)) or (no_elbows and c.elbows):
 			continue
 		var steps: Array = c["parts"]
-		if steps.size() > maxi(combo, 1) + 1 or (tired and steps.size() > 2):
+		if steps.size() > (1 if combo <= 1 else combo + 1) or (tired and steps.size() > 2):
 			continue
 		var w := float(c["w"]) / (1.0 + float(look.get(c["name"], 0.0)) * awareness * 0.55)
+		# Um rival pode fechar a primeira linha de várias combinações
+		# diferentes. A saída treinada continua intacta quando escolhida.
+		var first: Array = steps[0]
+		var zone: String = first[1] if first[1] != "" else STRIKES[first[0]].zone
+		w *= _line_weight(att, zone, awareness)
 		if c.kicks > 0:
-			w *= pow(1.0 - support, int(c.kicks))
+			w *= pow(1.0 - support, int(c.kicks)) * (1.0 - float(_level_threat[1-att]) * 0.39)
+		if steps.size() > 2:
+			w *= 1.0 - float(_counter_risk[att]) * 0.55
 		var after := String(c.get("after", ""))
 		if not after.is_empty():
 			w *= 1.0 - float(_grip_load[att]) * 0.48
@@ -1426,7 +1512,7 @@ func _school_after(att: int, after: String, landed: bool) -> bool:
 		if int(plans[att]["jogo"]) == 0:
 			return false
 		var ch := (0.3 + 0.3 * _tr(att, "chain") + (0.1 if landed else 0.0)) * (0.6 if int(plans[att]["jogo"]) == 1 else 1.0)
-		if rng.randf() < ch:
+		if rng.randf() < ch * _shot_window(att, true):
 			# Os golpes escondem a entrada: o outro levanta a guarda e a perna fica aberta.
 			s[d]["opening"] = 0.05
 			if narrate and commentary_rng.randf() < 0.4:
@@ -1481,8 +1567,10 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 		var qi := _at(i, "qi")
 		var opp: Dictionary = s[1 - i]
 		for z: String in ["head", "body", "legs"]:
-			zone_k[z] = 1.0 + minf(0.4, float(opp.get(z, 0.0)) * qi / 200.0)
-	var has_follow := _last_strike != "" and FOLLOW.has(_last_strike)
+			zone_k[z] = (1.0 + minf(0.4, float(opp.get(z, 0.0)) * qi / 200.0)) * _line_weight(i, z, qi / 72.0)
+	var has_follow := _combo_i > 0 and FOLLOW.has(_last_strike)
+	var caution := float(_counter_risk[i]) * 0.45 + 0.29 * float(_level_threat[1-i])
+	kick_k *= 1.0 - 0.41 * float(_level_threat[1-i])
 	var follow: Dictionary = FOLLOW[_last_strike] if has_follow else {}
 	# Caçando quem balançou: golpe de força; o jab e o chute de medir somem.
 	var hunt := float(s[1 - i]["rock"]) * _killer(i)
@@ -1521,6 +1609,13 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 				w *= 1.0 - 0.42 * float(s[1 - i]["guard_read"]) * wits
 		if has_follow:
 			w *= float(follow.get(keys[n], FOLLOW_OTHER))
+		if _combo_i > 0 and keys[n] == _last_strike and not _last_strike.begins_with("jab"):
+			w *= 0.08
+		if caution > 0.0:
+			if flag & SK_SPIN:
+				w *= 1.0 - caution
+			elif flag & SK_MEASURE:
+				w *= 1.0 + caution
 		weights[n] = w
 	var pick := RngUtil.weighted_index(rng, weights)
 	return String(keys[pick]) if pick >= 0 else ""
@@ -1652,6 +1747,10 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 			flag |= SK_POWER
 		elif k in ["chute_panturrilha_troca", "chute_baixo_passo", "jab_vertical", "jab_peito", "jab_angulo", "chute_baixo_dentro", "chute_pontape", "joelhada_coxa_frente", "soco_cintura", "jab_recuo", "chute_lateral_passo", "chute_baixo_recuo", "jab_encontro", "chute_chicote", "jab", "chute_baixo", "chute_panturrilha", "chute_interno", "chute_frontal", "chute_obliquo"]:
 			flag |= SK_MEASURE
+		if flag & SK_MEASURE:
+			w *= 1.0 + 0.32 * _tr(i, "volume") + 0.26 * _tr(i, "blitz")
+		elif flag & SK_POWER:
+			w *= 1.0 + 0.36 * _tr(i, "power")
 		sw.append(w)
 		fl.append(flag)
 		cost.append(float(sp["cost"]))
@@ -1924,6 +2023,9 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# esquiva do boxeador abre o contragolpe).
 		var defense := _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		_last_defense = defense
+		if pos == "solto" and defense in ["check", "cover", "parry", "block"]:
+			var line := 0 if zone == "head" else (1 if zone == "body" else 2)
+			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)
 		_impact(att, kind, zone, float(sp["pow"]), 0.0, defense)
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
@@ -1947,6 +2049,11 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			_log(att, "info", _miss_text(att, kind))
 		return false
 	# Acertou
+	if pos == "solto":
+		var line := 0 if zone == "head" else (1 if zone == "body" else 2)
+		_denied[att][line] *= 0.32
+		if counter:
+			_counter_risk[d] = minf(1.0, float(_counter_risk[d]) + 0.69)
 	if counter:
 		rs[att].counters += 1
 		s[att].total.counters += 1
@@ -2280,6 +2387,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 	_spend(o, 0.008)
 	if rng.randf() < p:
 		_level_threat[i] = 1.0
+		_stuffed[i] = 0.0
 		if depth > 0 or linked:
 			rs[i].linked += 1
 			s[i].total.linked += 1
@@ -2319,6 +2427,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 			_log(i, "forte", "O impacto balança %s!" % f[o].short_name())
 		return
 	# Errou a queda: quem pega pescoço pune a entrada; quem encadeia tenta de novo.
+	_stuffed[i] = minf(1.0, float(_stuffed[i]) + 0.74)
 	_body_contact(i, 1.30 if from_clinch else 1.75, true)
 	if narrate or reel != null:
 		_beat("queda", i, {"td": tech, "ok": false})
@@ -2347,7 +2456,8 @@ func _pick_td(i: int, from_clinch: bool) -> String:
 	for k: String in tds:
 		var fr := String(Styles.takedown(k).get("from", "ambos"))
 		if fr == "ambos" or (fr == "clinch") == from_clinch:
-			w[k] = float(tds[k])
+			var path := ("clinch/" if from_clinch else "livre/") + k
+			w[k] = float(tds[k]) / (1.0 + 0.52 * float(_entries[1-i].get(path, 0.0)) * _savvy(i))
 	if w.is_empty():
 		return "corpo" if from_clinch else "duas_pernas"
 	return String(RngUtil.weighted_key(rng, w))
@@ -2519,7 +2629,7 @@ func _tick_clinch(dt: float) -> void:
 		var intent: float = [0.02, 0.16, 0.36][int(plans[i]["jogo"])] * (0.5 + _at(i, "queda") / 100.0)
 		if i == dom:
 			intent *= (1.0 + 0.42 * tie_edge) * (1.32 if grip == "cintura" else 1.0)
-		intent *= 1.0 + 0.5 * _tr(i, "throws") + 0.3 * _tr(i, "cage")
+		intent *= _shot_window(i, false) * (1.0 + 0.5 * _tr(i, "throws") + 0.3 * _tr(i, "cage"))
 		if rng.randf() < intent * (1.3 if i == dom else 0.7):
 			_takedown(i, true)
 			return
@@ -3273,6 +3383,11 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			var tempo := 1.0 + fatigue + (68.0 - _at(side, "velocidade")) * 0.0023
 			tempo -= _rhythm[side].z * (0.124 if _combo_i > 0 else 0.078)
 			tempo += 0.046 * float(_unstable[side])
+			if type == "golpe" and pos == "solto":
+				tempo -= 0.37 * (_style[side].x - 1.0)
+				if _combo_i > 0:
+					tempo -= 0.036 * (_tr(side, "blitz") + _tr(side, "volume")) * float(s[side].st)
+					tempo += 0.043 * float(_counter_risk[side])
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":

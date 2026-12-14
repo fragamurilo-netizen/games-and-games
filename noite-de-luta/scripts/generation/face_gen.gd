@@ -2575,6 +2575,14 @@ static func _facial_planes(f: Dictionary, seed_value: int, age: int) -> void:
 	f["crown_flow"] = clampf(rng.randfn(0.0, 0.034), -0.071, 0.071)
 	f["beard_flow"] = clampf(rng.randfn(0.0, 0.29), -0.54, 0.54)
 	f["root_tint"] = rng.randf_range(0.08, 0.31)
+	# A trama se mantém ao pentear ou raspar. Este gerador é exclusivo do
+	# retrato e não interfere no sorteio do elenco ou na carreira.
+	f["whorl_angle"] = rng.randf_range(-PI, PI)
+	f["fiber_scale"] = clampf(rng.randfn(1.0, 0.155), 0.71, 1.32)
+	f["beard_grain"] = rng.randf_range(0.68, 1.38)
+	f["arch_relief"] = clampf(0.43 + 0.33 * shelf + rng.randfn(0.0, 0.19), 0.0, 1.0)
+	f["jaw_plane"] = clampf(rng.randfn(0.0, 0.48) + 0.13 * bias, -1.0, 1.0)
+	f["orbital_axis"] = clampf(rng.randfn(0.0, 0.54), -1.0, 1.0)
 	# O lábio perde um pouco de volume com a idade, sobretudo acima do arco.
 	f.lip_u = float(f.lip_u) * (1.0 - mature * 0.096 + young * 0.034)
 	f.lip_l = float(f.lip_l) * (1.0 - mature * 0.066 + young * 0.038)
