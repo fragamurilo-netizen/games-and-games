@@ -2,7 +2,7 @@
 
 ## Rodada 115 de 14/12/2026 — CagePulse MMA 2.6.0 (versionCode 140) — Movimentos, octógono e uniformes
 
-- A luta separa a trajetória do ombro e da coxa da flexão de cotovelos e joelhos. O limite vale na pegada, na troca de lado e no replay. A sola descola aos poucos na queda. O pivô do chute, o alcance da cotovelada e a passagem de guarda ganharam correções de contato.
+- A luta separa a trajetória do ombro e da coxa da flexão de cotovelos e joelhos. O limite vale na pegada, na troca de lado e no replay. A sola descola aos poucos na queda. O pivô do chute, o alcance da cotovelada e a passagem de guarda ganharam correções de contato. A pressão da sola segue a passada e a altura da bacia na queda, independentemente do ajuste de alcance do punho.
 - FallDynamics resolve quedas e knockdowns em 2D a cada 10 ms. Posição, inércia, direção, apoio e impulso determinam como o corpo bate na lona ou na grade. Lesões de perna e costela mantêm gestos conscientes de proteção. O motor de resultados permanece o mesmo.
 - A câmera acompanha o passo lateral e projeta os painéis de aço, a porta, as colunas e as almofadas do octógono. O arame cede na altura das costas. A luz da lona chega à pele e a torcida reage com defasagem entre as fileiras. O modo com movimento reduzido preserva a câmera estável.
 - Ombros, braços e pernas mudam com a contração. O perfil do tórax e a sustentação do top foram revistos na luta e na ficha. Íris, pálpebras, nariz e boca acompanham a expressão. O mapa de ferimentos usa inchaço local, suor e escorrimento por região. Portraits.VERSION passa a 56.

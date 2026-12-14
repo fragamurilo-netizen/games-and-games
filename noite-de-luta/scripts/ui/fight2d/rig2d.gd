@@ -1289,17 +1289,21 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 	var Uh: float = j["U"]
 	# Cada parte apoia pelo próprio raio: o joelho, a canela deitada, o quadril, o tronco e a cabeça.
 	# Sentado ou deitado os pés não seguram o corpo: é a perna que se ajeita na lona (mais abaixo).
-	var sit := float(pose.get("sit", 0.0)) > 0.5
+	# O peso sai do pé à medida que a bacia chega à lona. Não há uma
+	# chave binária entre as duas soluções de apoio no meio da queda.
+	var seat := smoothstep(0.24, 0.82, float(pose.get("sit", 0.0)))
+	var sit := seat > 0.5
+	var ankle_low := -INF
 	for side: String in ["nl", "fl"]:
 		var kn0: Vector2 = j[side + "_kn"]
 		var an0: Vector2 = j[side + "_an"]
 		var sw := float(swing[side]) * 4.0 * Uh
 		low = maxf(low, kn0.y + Uh * KNEE_R - sw)
-		if not sit:
-			low = maxf(low, an0.y + Uh * 0.1 * (1.0 - absf((an0 - kn0).normalized().y)) - sw)
+		ankle_low = maxf(ankle_low, an0.y + Uh * 0.1 * (1.0 - absf((an0 - kn0).normalized().y)) - sw)
 	for k: String in ["hip", "neck", "sh"]:
 		low = maxf(low, (j[k] as Vector2).y + Uh * 0.35)
 	low = maxf(low, (j["head"] as Vector2).y + Uh * 0.42)
+	low = lerpf(maxf(low, ankle_low), low, seat)
 	var lift := float(pose.get("y", 0.0)) * U
 	var dy := ground_y - low - lift
 	j["gy"] = ground_y
@@ -1368,6 +1372,12 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			for k: String in j:
 				if j[k] is Vector2:
 					j[k] = (j[k] as Vector2) + Vector2(0, drop)
+		# Com a altura da bacia e dos ombros já resolvida, o calcanhar
+		# solta a âncora sem alterar a altura do ponto de contato.
+		var grip := 1.0 - smoothstep(0.0, 0.12, float(pose.get("step_lift", pose.get("y", 0.0))))
+		grip *= 1.0 - smoothstep(0.12, 0.49, float(pose.get("sit", 0.0)))
+		for side: String in ["nl", "fl"]:
+			pw[side] *= grip
 	if not sit:
 		for side: String in ["nl", "fl"]:
 			var hipj: Vector2 = j["hip"]
@@ -1411,6 +1421,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				h = (ground_y - an.y) / Uh
 				fwd = maxf(fwd, wp)
 			elif lift <= 0.0 and h > 0.02 and reach > 0.0 and not (projected & (1 if side=="nl" else 2)):
+				reach *= 1.0 - smoothstep(0.0, 0.5, seat)
 				var dx := clampf(an.x - hipj.x, -FOOT_SPAN * Uh, FOOT_SPAN * Uh)
 				var tgt := an.lerp(Vector2(hipj.x + dx, ground_y - minf(0.3 * h, 0.2) * Uh), reach)
 				_support_leg(j, side, tgt, Uh)
@@ -1442,7 +1453,7 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 			var h := (ground_y - an.y) / Uh
 			var stand := smoothstep(0.1, 0.4, (an.y - kn.y) / (shin_length * Uh))
 			var wgt := stand * (1.0 - smoothstep(0.7, 1.2, h)) + (1.0 - stand) * (1.0 - smoothstep(0.3, 0.7, absf(h - 0.1)))
-			wgt *= 1.0 - float(hold[side]) * 2.0
+			wgt *= (1.0 - float(hold[side]) * 2.0) * smoothstep(0.5, 1.0, seat)
 			if wgt <= 0.001:
 				continue
 			var tgt := an.lerp(Vector2(an.x, ground_y - (1.0 - stand) * 0.1 * Uh), wgt)

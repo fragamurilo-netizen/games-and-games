@@ -3335,7 +3335,9 @@ func _animate(dt: float) -> void:
 				var tg_p: Dictionary = poses[i]
 				gap = absf(wrapf(float(tg_p.get(sd + "_h", 0.0)) + float(tg_p.get("rot", 0.0)) - float(r.pose.get(sd + "_h", 0.0)) - float(r.pose.get("rot", 0.0)), -180.0, 180.0))
 				asked = float(tg_p.get("sw_" + sd, 0.0))
-			r.swing[sd] = maxf(maxf(smoothstep(30.0, 60.0, gap), asked), float(r.swing[sd]) - dt * 3.0)
+			var unloading := maxf(smoothstep(30.0, 60.0, gap), asked)
+			var weight := float(r.swing[sd])
+			r.swing[sd] = move_toward(weight, unloading, dt * (5.2 if unloading > weight else 3.0))
 		# Empurrão do golpe: o corpo vai para trás e volta para a distância com os próprios passos.
 		_impact_momentum[i] *= exp(-2.8 * dt)
 		var return_rate := 6.6 / r.inertia * (1.0 - 0.29 * r.leg_dmg - 0.13 * r.residual)
@@ -3598,7 +3600,10 @@ func _fit_strike(it: Dictionary) -> void:
 		# O ajuste do ombro não tira o pé de apoio da lona. Se o quadril
 		# já está baixo numa passada longa, o cotovelo abre para alcançar.
 		if part == "a" and not ground and r.grounded():
-			limit = minf(limit, maxf(0.0, 0.119 - float(r.pose.get("y", 0.0))))
+			# Só o ajuste de alcance do punho desloca a bacia neste
+			# trecho. A pressão da sola ainda vem do passo original.
+			r.pose["step_lift"] = float(r.pose.get("y", 0.0))
+			limit = minf(limit, maxf(0.0, 0.119 - float(r.pose["step_lift"])))
 		r.pose["y"] = float(r.pose.get("y", 0.0)) - clampf(shift.y, -limit, limit)
 	elif part == "l" and gr[3] in ["head", "chin"] and shift.y < 0.0:
 		# No chute alto o giro na ponta do pé eleva o quadril alguns centímetros.

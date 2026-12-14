@@ -261,7 +261,7 @@ func _pose(t: float) -> Dictionary:
 	var ease := smoothstep(0.0, 0.22, t)
 	var p := {"x":joints[0].x, "y":0.0, "rot":clampf(rot, -98.0, 98.0), "torso":0.0, "crouch":0.0,
 		"spine":0.0, "tw":float(_start.get("tw", 0.0)) * exp(-t * 3.6), "az":0.0, "lz":0.0,
-		"sit":1.0 if joints[0].y >= -0.52 * height else 0.0,
+		"sit":smoothstep(-1.08, -0.36, joints[0].y / height),
 		"head":clampf(-2.0 * rad_to_deg((joints[2] - joints[1]).angle_to(-down)), -42.0, 46.0)}
 	for b in [3, 5, 7, 9]:
 		var v := joints[b] - joints[PARENT[b]]
