@@ -24,7 +24,7 @@ uniform float max_lod = 2.6;
 // Centro e chão no quadro, unidade em pixels e avanço da câmera em U.
 uniform vec4 floor_view = vec4(0.);
 uniform vec2 viewport_size = vec2(1.);
-uniform vec4 lens = vec4(34., 6.4, 15.4, 0.);
+uniform vec4 lens = vec4(34., 10.35, 15.4, 0.);
 uniform vec2 turn = vec2(1., 0.);
 uniform sampler2D cloth : filter_linear_mipmap, repeat_enable;
 uniform float house = 0.;
@@ -43,7 +43,7 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	vec2 fine = textureLod(cloth, pos * vec2(0.32, 0.145), lod).rg - 0.5;
 	float chalk = textureLod(cloth, (pos + pos.yx * vec2(0.41,-0.41)) * 0.031, max(0., lod-2.)).r - 0.5;
 	float mark = smoothstep(0.15, 0.7, src.g);
-	float cloth_value = dot(fine, vec2(0.101, 0.092)) + 0.042 * chalk;
+	float cloth_value = dot(fine, vec2(0.071, 0.066)) + 0.027 * chalk;
 	// Queda de luz da bateria sobre o perímetro, com sombra curta sob o rodapé.
 	float pool = 1.0 - smoothstep(0.21, 0.97, edge);
 	float rim = smoothstep(0.73, 0.99, edge) * (1.0 - 0.76 * lens.w);
@@ -157,7 +157,7 @@ void fragment() {
 			across = len2 > 0.0000000001 ? tangent : across * inversesqrt(max(dot(across, across), 0.0000000001));
 			// O arco da seção dá o volume maior. O relevo gira junto com os músculos.
 			float arc = (2.0 * local.x - 1.0) * 0.93;
-			float amp = (px >= 512.0 ? 2.06 : 2.42) * relief_k;
+			float amp = (px >= 512.0 ? 1.8 : 2.25) * relief_k;
 			if (px >= 256.0 && px < 384.0) { amp *= smoothstep(0.19, 0.35, local.y); }
 			vec3 n = normalize(vec3(across * (arc - amp * du) - along * (amp * dv), sqrt(1.0 - arc * arc)));
 			// Dois refletores fixos no teto. Ao cruzar o centro, a incidência
@@ -190,12 +190,12 @@ void fragment() {
 			float seam = abs(wx - 0.5 * (hips_x.x + hips_x.y));
 			float shade = (1.0 - smoothstep(2.1, 4.3, span)) * (1.0 - smoothstep(0.05, 0.78, seam));
 			float key = mix(0.5, min(1.0, diffuse), contrast);
-			vec3 tone = mix(vec3(0.73, 0.755, 0.82), vec3(1.22, 1.17, 1.12), key);
+			vec3 tone = mix(vec3(0.68, 0.718, 0.775), vec3(1.2, 1.17, 1.14), key);
 			tone += vec3(0.079, 0.056, 0.036) * max(n.y, 0.0) * occlusion * (1.0 - lit * 0.63);
 			tone *= 1.0 - 0.16 * ring_light * shade * (1.0 - 0.6 * diffuse);
-			COLOR.rgb *= tone + 0.029 * grain * detail;
-			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.075 + moisture * 0.43) * key_power;
-			glow += vec3(0.64, 0.78, 1.0) * fill_power * (kicker * (0.13 + fresnel * 0.56) +
+			COLOR.rgb *= tone + 0.046 * grain * detail;
+			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.051 + moisture * 0.39) * key_power;
+			glow += vec3(0.64, 0.78, 1.0) * fill_power * (kicker * (0.079 + fresnel * 0.41) +
 				wet * ring_light * (0.03 + moisture * 0.32) * (1.0 + 0.48 * grain * detail));
 			// Reflexo comprido dos painéis de luz no contorno dos ombros.
 			float strip = max(0.0, 1.0 - abs(n.x - 0.67 + lane * 0.15) * 4.3);
@@ -211,7 +211,7 @@ void fragment() {
 			float side = abs(2.0 * local.x - 1.0);
 			float edge = smoothstep(0.78, 0.99, side) * (0.33 + lit * 0.67);
 			vec3 rim = vec3(0.68, 0.82, 1.0);
-			float rim_k = (0.12 + 0.31 * max(0., n.x - 0.42*n.y) * ring_light);
+			float rim_k = (0.09 + 0.25 * max(0., n.x - 0.42*n.y) * ring_light);
 			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * rim_k;
 			// Fonte larga sobre a curvatura, com queda sob a axila e a guarda.
 			vec3 half_panel = normalize(vec3(-0.22 - 0.38 * lane, -0.44, 0.87));

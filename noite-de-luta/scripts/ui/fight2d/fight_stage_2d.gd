@@ -1891,10 +1891,23 @@ static func _mouthguard(height: float, t: float, side: float) -> Vector3:
 	return Vector3(side * x, minf(y, floor_y), side * spin)
 
 
-static func _drop_velocity(seed_value: int, index: int, side: float, power: float) -> Vector2:
-	var a := -1.1 + float((seed_value + index * 37) % 100) * 0.014
-	var speed := (1.1 + float((seed_value * 3 + index * 17) % 100) * 0.035) * (0.6 + power)
-	return Vector2(side * cos(a), sin(a)) * speed
+# A mesma trajetória serve para o voo e para a marca que fica na lona.
+# Pingos pequenos perdem mais velocidade no ar. Os maiores carregam mais líquido.
+static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
+	var sd := int(f.seed)
+	var mass := float((sd + index * 3) % 5) * 0.25
+	var angle := float(f.get("angle", -0.25)) + (_hash01(sd, index + 7) - 0.5) * (1.15 - 0.43 * mass)
+	var speed := (1.9 + 3.2 * _hash01(sd + 37, index)) * (0.52 + float(f.pw)) * (1.26 - 0.51 * mass)
+	return Vector2(float(f.v) * cos(angle), sin(angle)) * speed + Vector2(float(f.get("drift", 0.0)), 0.0)
+
+
+func _spot(x: float, width: float, seed_v: int, speed: float) -> void:
+	if stains.size() >= 48:
+		stains.pop_front()
+	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
+	# Coordenadas no chão no instante do pouso. A câmera pode girar depois.
+	var depth := (_hash01(seed_v, 57) - 0.5) * 0.88
+	stains.append({"x": x, "depth": depth, "yaw": yaw, "w": width, "speed": speed, "seed": seed_v})
 
 
 func _tick_fx(delta: float) -> void:
@@ -1903,6 +1916,8 @@ func _tick_fx(delta: float) -> void:
 			mark["age"] = float(mark.get("age", 0.0)) + delta
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
+		if AppSettings.injuries == 0:
+			r.advance_tracks(delta, _between)
 	if AppSettings.injuries == 0 and not _between and not _ended:
 		_bleed_fx(delta)
 	for f: Dictionary in _fx:
@@ -1910,19 +1925,18 @@ func _tick_fx(delta: float) -> void:
 		f["t"] = old + delta
 		if f["kind"] == "blood":
 			for n in 2 + floori(5.0 * float(f["pw"])):
-				var v := _drop_velocity(int(f["seed"]), n, float(f["v"]), float(f["pw"]))
-				var offset := _landing_x(v, float(f.y), old, float(f.t), _drop_drag(int(f.seed), n))
+				var v := _drop_velocity(f, n)
+				var drag := _drop_drag(int(f.seed), n)
+				var offset := _landing_x(v, float(f.y), old, float(f.t), drag)
 				if is_finite(offset):
-					if stains.size() >= 48:
-						stains.pop_front()
-					stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.17 + n * 0.27, 1.0),
-						"w": 0.055 + 0.09 * float(f["pw"]) * (1.0 + n % 2)})
+					var mass := (1.9 - drag) / 1.12
+					var radius := (0.018 + 0.072 * mass) * (0.64 + 0.73 * float(f.pw))
+					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset)
 		elif f["kind"] == "drip":
-			var offset := _landing_x(Vector2(float(f.get("vx", 0.0)), 0), float(f.y), old, float(f.t), 0.83)
+			var vx := float(f.get("vx", 0.0))
+			var offset := _landing_x(Vector2(vx, 0), float(f.y), old, float(f.t), 0.83)
 			if is_finite(offset):
-				if stains.size() >= 48:
-					stains.pop_front()
-				stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
+				_spot(float(f.x) + offset, 0.03 + 0.032 * float(f.pw), int(f.seed), vx - 0.83 * offset)
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -1935,7 +1949,7 @@ func _bleed_fx(delta: float) -> void:
 		var r: Rig2D = rigs[i]
 		if r.bleed < 0.3:
 			continue
-		_drip_t[i] = float(_drip_t[i]) + delta * (0.5 + 2.0 * r.bleed)
+		_drip_t[i] = float(_drip_t[i]) + delta * (0.21 + 1.33 * r.bleed * r.bleed)
 		if float(_drip_t[i]) < 1.0:
 			continue
 		_drip_t[i] = 0.0
@@ -1955,6 +1969,11 @@ func _bleed_fx(delta: float) -> void:
 				break
 		var up := (hp - (j["neck"] as Vector2)).normalized()
 		var fw := Vector2(-up.y, up.x) * r.dir
+		var source := maxi(0, FightDamage.SITES.find(local)) if not r.sites.is_empty() else 0
+		var channel := r.tracks[source]
+		if channel.length() < 0.12:
+			continue
+		local += channel
 		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
 		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
 		if ground and int(st.get("top", -1)) != i:
@@ -1980,9 +1999,8 @@ func _pool(x: float, add: float) -> void:
 			stn["w"] = minf(0.6, float(stn["w"]) + add)
 			stn["age"] = 0.0
 			return
-	if stains.size() >= 48:
-		stains.pop_front()
-	stains.append({"x": x, "z": 0.85, "w": 0.09, "pool": true})
+	_spot(x, 0.09, 31, 0.0)
+	stains.back()["pool"] = true
 
 
 ## Rastro do golpe: a luva (ou a canela, o joelho, o cotovelo) deixa um risco enquanto viaja.
@@ -2060,7 +2078,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"])])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate()])
 	return fr
 
 
@@ -2128,6 +2146,10 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.flows = state[20] if state.size() > 20 else []
 		r.residual = float(state[21]) if state.size() > 21 else 0.0
 		r.guard_load = float(state[22]) if state.size() > 22 else 0.0
+		if state.size() > 23:
+			r.tracks = state[23].duplicate()
+		else:
+			r.tracks.fill(Vector2.ZERO)
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -2188,10 +2210,15 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		for fxd: Dictionary in _fx:
 			fxd["x"] = 2.0 * mc - float(fxd["x"])
 			fxd["v"] = -float(fxd.get("v", 1.0))
+			for key in ["vx", "drift"]:
+				if fxd.has(key):
+					fxd[key] = -float(fxd[key])
 		for tp: Dictionary in _trail:
 			tp["x"] = 2.0 * mc - float(tp["x"])
 		for stn: Dictionary in stains:
 			stn["x"] = 2.0 * mc - float(stn["x"])
+			stn["yaw"] = -float(stn.get("yaw", 0.0))
+			stn["speed"] = -float(stn.get("speed", 0.0))
 
 
 func _play_replay(delta: float) -> void:
@@ -3338,6 +3365,9 @@ func _camera(delta: float, snap: bool = false) -> void:
 	# No nocaute o plano abre além do normal para quem caiu (deitado ocupa o comprimento do corpo).
 	var zmin := 0.7 if _girl_cam else (0.74 if _ended and _method in ["KO", "TKO"] and replay.is_empty() else 1.0)
 	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), zmin, 1.6 * tall)
+	if _live_cam() and not down and _plan == 0:
+		# Reserva teto para a guarda alta e alguns centímetros de lona abaixo dos pés.
+		z = minf(z, maxf(0.92, 0.775 * hk / maxf(1.0, top)))
 	if AppSettings.reduce_motion:
 		z = minf(z, 1.0) if _girl_cam else 1.0
 	var cx := (x0 + x1) * 0.5
@@ -5064,6 +5094,22 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p["x"] = float(p.get("x", 0.0)) + 0.12 * sin(_time * 1.6 + float(i) * 2.0)
 			p["crouch"] = float(p.get("crouch", 0.0)) + 0.04 * sin(_time * 3.1 + float(i) * 1.3)
 			p["torso"] = float(p.get("torso", 0.0)) + 3.0 * tired * sin(_time * 4.2 + float(i))
+			if pos == "clinch" and _act.get("type", "") in ["", "clinch", "pausa", "move", "estudo"]:
+				# Um mesmo impulso une os dois corpos. Quem perde espaço
+				# cede primeiro no quadril e mantém o antebraço em contato.
+				var owner := _plum if _plum >= 0 else _tie_owner
+				var pinned := bool(s.get("cage", false))
+				if owner < 0:
+					owner = 0 if _cage_side > 0.0 else 1
+				var pushing := i == owner
+				var tick := _time * 3.45 - (0.0 if pushing else 0.31)
+				var drive := pow(0.5 + 0.5 * sin(tick + 0.34 * sin(tick * 0.63)), 1.6)
+				var force := drive * (1.0 - tired * 0.41) / r.inertia
+				if pushing:
+					_add(p, {"x": 0.17, "torso": 2.4, "crouch": 0.065, "spine": -3.8, "head": -4.0, "tw": 8.5}, force)
+				else:
+					_add(p, {"x": -0.055 if pinned else -0.19, "torso": -3.7, "crouch": 0.088,
+						"rib": -0.55, "spine": 4.5, "tw": -7.0, "head": 4.0}, force)
 			if pos == "clinch" and _act.is_empty():
 				# Briga no clinch: os braços trocam por dentro (a disputa do underhook), a cabeça
 				# empurra a do outro e o quadril entra; quem cansou briga menos.
@@ -5875,9 +5921,21 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			# Tira a perna da frente do caminho e o chute passa no vazio.
 			_mix(pd, _resolve(rd, dir, {"Ll_h": -4.0, "Ll_k": 34.0, "Rl_h": -30.0, "Rl_k": 16.0}), amt2)
 			_add(pd, {"x": -0.45}, amt2)
-		"cover":
-			_mix(pd, {"na_s": 25.0, "na_e": 140.0, "fa_s": 20.0, "fa_e": 145.0}, amt2)
-			_add(pd, {"x": -0.3, "torso": 8.0, "crouch": 0.1}, amt2)
+		"cover", "block":
+			# Dois planos de defesa. A mão de trás continua no rosto quando
+			# o cotovelo da frente desce para proteger a linha da cintura.
+			var high := z == "head"
+			var shell := defense == "cover"
+			var arm := 76.0 if shell else 84.0
+			var guard := {"La_s": arm if high else 22.0, "La_e": 137.0 if high else 144.0,
+				"Ra_s": 68.0 if high else 61.0, "Ra_e": 137.0}
+			_mix(pd, _resolve(rd, dir, guard), amt2)
+			_add(pd, {"x": -0.16, "head": 8.0, "torso": 3.0 if high else 11.0, "crouch": 0.08}, amt2)
+			var load := clampf(float(b.get("dmg", 0.34)) + (0.58 if k in KICKS else 0.27), 0.28, 1.1)
+			var give := smoothstep(impact, impact + 0.06, p) * (1.0 - smoothstep(impact + 0.06, impact + 0.27, p))
+			_add(pd, _resolve(rd, dir, {"La_e": 7.0, "La_s": 4.5, "Ra_s": 1.5,
+				"tw": -10.0, "rib": -0.42, "spine": -3.0 if high else 8.0}), give * load)
+			_add(pd, {"x": -0.19, "torso": -4.5 if high else 3.0, "crouch": 0.085}, exit_phase * load)
 		"duck":
 			_add(pd, {"head": 18.0, "torso": 18.0, "crouch": 0.34}, amt2)
 		"slip":
@@ -5898,9 +5956,6 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			# Esquiva da capoeira: o corpo desce de lado, uma mão vai à lona e a outra protege o rosto.
 			_add(pd, {"crouch": 0.75, "torso": 46.0, "head": -22.0, "x": -0.2}, amt2)
 			_mix(pd, _resolve(rd, dir, {"La_s": 14.0, "La_e": 6.0, "Ra_s": 96.0, "Ra_e": 122.0}), amt2)
-		"block":
-			_mix(pd, {"na_s": 95.0, "na_e": 140.0, "fa_s": 85.0, "fa_e": 150.0}, amt2)
-			_add(pd, {"head": 10.0, "crouch": 0.06}, amt2)
 		_:
 			_add(pd, {"x": -0.7, "torso": -10.0}, amt2)
 
@@ -5914,7 +5969,7 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 	var c: Array = CONTACT[k]
 	var t := float(c[1])
 	var w := smoothstep(t - 0.14, t - 0.02, p) * (1.0 - smoothstep(t + 0.06, t + 0.2, p))
-	if p > t + 0.36:
+	if p > t + 0.54:
 		return
 	var ra: Rig2D = rigs[a]
 	var rd: Rig2D = rigs[d]
@@ -5975,10 +6030,11 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 						tgt = ["head", 0.32, -0.1]
 	else:
 		match _defense(b, rd):
-			"block":
-				tgt = [dl + "a_wr", -0.22, -0.08] if part in ["a", "e"] else [dl + "a_el", 0.3, 0.2]
-			"cover":
-				tgt = [dl + "a_el", -0.22, 0.1] if part in ["a", "e", "k"] else [dl + "a_el", 0.32, 0.0]
+			"block", "cover":
+				if z == "head":
+					tgt = [dl + "a_wr", -0.37, 0.07] if part in ["a", "e"] else [dl + "a_wr", -0.22, -0.18]
+				else:
+					tgt = [dl + "a_el", -0.25, 0.1] if part in ["a", "e", "k"] else [dl + "a_el", -0.16, 0.0]
 			"check":
 				if part == "l":
 					tgt = [dl + "l_kn", 0.25, -0.5]
@@ -5989,9 +6045,23 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 		return
 	var limb := side + part
 	var who := {"A": ra, "D": rd}
+	var blocked_hand := part == "a" and not bool(b.get("hit", false))
+	if blocked_hand and p > t:
+		# A pose sem restrição ainda está estendendo o braço. Soltar a mão
+		# aqui deixa a luva passar pela guarda na recuperação. Recolhe em
+		# direção ao próprio ombro e só então devolve o controle à pose.
+		var recovery := smoothstep(t + 0.036, t + 0.43, p)
+		w = 1.0 - smoothstep(t + 0.34, minf(1.0, t + 0.53), p)
+		var pivot: Vector2 = SubScenes.joints_of(ra)[side + "a_sh"]
+		var anchor: Vector2 = SubScenes.joints_of(rd)[tgt[0]]
+		var room := maxf(0.0, (pivot.x - anchor.x) * -e - 0.92)
+		tgt[1] = float(tgt[1]) - minf(0.85, room) * recovery
+		tgt[2] = float(tgt[2]) + 0.12 * sin(recovery * PI)
 	if w > 0.0:
 		_ik.append({"who": who, "gr": ["A", limb, "D", tgt[0], tgt[1], tgt[2], float(c[2])], "e": e, "w": w, "direct": true, "strike": true, "k": k})
-	if not bool(b.get("hit", false)):
+	if not bool(b.get("hit", false)) and not blocked_hand:
+		return
+	if p > t + 0.36:
 		return
 	# Alcance: se o braço (ou a perna) esticado não vai chegar, o corpo entra o que falta (ou segura
 	# um pouco, se estiver em cima demais). A conta é feita desde o começo do golpe, com a pose que
@@ -6011,10 +6081,12 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 		reach *= _punch_reach(k)
 	var need := fwd - sqrt(maxf(0.04, reach * reach - dyp * dyp))
 	# O cotovelo é curto: de longe, o corpo inteiro entra no giro (o passo cruzado da cotovelada giratória).
-	var extra := clampf(need - float(plan["x"]) * sgn, -0.45 if part in ["a", "l"] else 0.0, 3.0 if part == "e" else 1.5)
+	var room_back := -0.73 if blocked_hand else (-0.45 if part in ["a", "l"] else 0.0)
+	var extra := clampf(need - float(plan["x"]) * sgn, room_back, 3.0 if part == "e" else 1.5)
 	if String(_prev.get("pos", "")) == "clinch" or String(st["pos"]) == "clinch":
 		extra = clampf(extra, 0.0, 0.5)
-	_act["reach"] = lerpf(float(_act.get("reach", extra)), extra, 0.25)
+	if not blocked_hand or p <= t or not _act.has("reach"):
+		_act["reach"] = lerpf(float(_act.get("reach", extra)), extra, 0.25)
 	# O que passa de um palmo vira passo: o corpo inteiro entra (pé da frente primeiro, o de trás
 	# arrastado atrás), em vez de esticar o quadril até a base virar um afundo.
 	var lean := minf(float(_act["reach"]), STEP_FREE)
@@ -6501,7 +6573,10 @@ func _impact() -> void:
 			if _defense(b, rd) == "check":
 				_jolt(d, _resolve(rd, rd.dir, {"Ll_k": 139.0 * stopped, "Ll_h": -84.0 * stopped, "torso": 51.0 * stopped}))
 			else:
-				_jolt(d, {"na_e": 175.0 * stopped, "fa_e": 125.0 * stopped, "x": -1.55 * stopped, "torso": -73.0 * stopped, "head": -54.0 * stopped})
+				var deflect := _defense(b, rd) == "parry"
+				var load := stopped * (0.48 if deflect else 1.0)
+				_jolt(d, _resolve(rd, rd.dir, {"La_e": 195.0 * load, "Ra_e": 54.0 * load,
+					"La_s": 84.0 * load, "x": -1.18 * load, "torso": -53.0 * load, "head": -32.0 * load}))
 			_sound("defesa_canela" if (kb0 in KICKS or kb0 in SPIN_KICKS) and _defense(b, rd) == "check" else "defesa_luva", -10.0, "hit", 0.05, 0.05)
 			# Suor onde o golpe parou: na luva, no antebraço ou na canela de quem defendeu.
 			var bp := tip if tip != Vector2.INF else pt
@@ -6575,7 +6650,13 @@ func _impact() -> void:
 		var front := Vector2(-up.y, up.x) * rd.dir
 		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
 		var wound_origin := (j["head"] as Vector2) + (front * wound.x + up * wound.y) * Rig2D.R_HEAD * float(j["U"])
-		var spray := {"t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
+		var angle := -0.18
+		if kind.contains("uppercut") or kind.contains("ascendente"):
+			angle = -0.75
+		elif type == "gnp" or kind.contains("descendente"):
+			angle = 0.62
+		var drift := clampf(float(_vel[d]) * 0.46, -1.6, 1.6)
+		var spray := {"angle": angle, "drift": drift, "t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
 		_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
@@ -6642,7 +6723,7 @@ func _frame_setup() -> bool:
 	_sh = Vector2(sin(_rt * 70.0), cos(_rt * 53.0)) * _shake * _U * 0.18 + Vector2(_kick * _U, absf(_kick) * _U * 0.15)
 	_sh += _handheld() * _U
 	# O tranco do golpe forte fecha um pouco o quadro (e dá folga para o tremor nas bordas).
-	_vzd = _vz * (1.0 + 0.045 * _punch) + 0.03 * minf(1.0, _shake)
+	_vzd = _vz * (1.0 + 0.018 * _punch) + 0.012 * minf(1.0, _shake)
 	_vo = Vector2(w * 0.5, _ground) * (1.0 - _vzd) + Vector2(0.0, _vy * h) + _sh
 	return true
 
@@ -6767,23 +6848,31 @@ func _paint_actors(ci: CanvasItem) -> void:
 	for stn: Dictionary in stains:
 		if AppSettings.injuries != 0:
 			break
-		var sp := Vector2(ox + float(stn["x"]) * _U, _ground - _U * 0.55 + float(stn["z"]) * _U * 0.5)
-		var sw := float(stn["w"]) * _U
-		var wet := maxf(0.0, 1.0 - float(stn.get("age", 0.0)) / 30.0)
-		var stain := Color(0.27, 0.042, 0.044, 0.66).lerp(Color(0.59, 0.023, 0.037, 0.84), wet)
+		var yaw := float(stn.get("yaw", 0.0))
+		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
+		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
+		var sw := maxf(0.55, float(stn.w) * _U)
+		var wet := exp(-float(stn.get("age", 0.0)) * 0.145)
+		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
 		if bool(stn.get("pool", false)):
 			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
 			_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), 16), Color(stain, 0.53))
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), 14), Color(0.3, 0.01, 0.02, 0.7))
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18 * wet))
 			continue
-		_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw, 0), Vector2(0, sw * 0.3), 12), stain)
-		_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(sw * 0.8, sw * 0.09), Vector2(sw * 0.35, 0), Vector2(0, sw * 0.1), 8), Color(stain, 0.54))
-		if sw > 2.0:
-			var axis := Vector2.from_angle(float(stn["x"]) * 17.0)
-			axis.y *= 0.43
-			_ci.draw_circle(sp + axis * sw * 1.65, sw * 0.19, stain)
-			_ci.draw_circle(sp - axis * sw * 1.27, sw * 0.12, stain)
+		var speed := float(stn.get("speed", 0.0))
+		var axis := Vector2(sw * (1.0 + minf(absf(speed), 4.0) * 0.17), 0)
+		var across := Vector2(0, maxf(0.43, sw * 0.36))
+		_ci.draw_colored_polygon(Rig2D._oval(sp, axis, across, 10), stain)
+		if sw > 1.5:
+			var sd := int(stn.get("seed", 0))
+			var sgn := -1.0 if speed < 0 else 1.0
+			_ci.draw_colored_polygon(Rig2D._oval(sp + axis * sgn * 0.82, axis * 0.58, across * 0.63, 8), Color(stain, stain.a * 0.68))
+			for k in 3:
+				var offset := axis * sgn * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
+				_ci.draw_circle(sp + offset, maxf(0.33, sw * (0.08 + 0.12 * _hash01(sd, k + 7))), stain)
+			if wet > 0.1:
+				_ci.draw_line(sp - across * 0.5 - axis * 0.38, sp - across * 0.5, Color(0.92, 0.68, 0.62, 0.47 * wet), 0.68, true)
 	if promoter != null and _ann >= 0.0 and _ann <= 7.2 and replay.is_empty():
 		_draw_presentation(ox)
 	# Árbitro: um pouco mais atrás (menor e mais alto na tela).
@@ -7866,7 +7955,7 @@ const Stands := preload("res://scripts/ui/fight2d/stands.gd")
 ## Quadrilátero com cor por vértice, sem triangulação.
 const QUAD_IDX := [0, 1, 2, 0, 2, 3]
 ## Cor do recorte de luz dos refletores nos lutadores (Rig2D.rim_light).
-const RIM_LIGHT := Color(1.0, 0.94, 0.82, 0.32)
+const RIM_LIGHT := Color(0.9, 0.94, 1.0, 0.21)
 var _bake_key := Vector2.ZERO
 ## Uma malha por fileira, com profundidade e tempo de reação próprios.
 var _crowd_layers: Array[Stands] = []
@@ -7886,11 +7975,13 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var event_key := _ev.id if _ev != null else 0
 	for j in rows:
 		var d := float(j) / (rows - 1)
-		var y := lerpf(h * (0.28 if apex or production == 0 else 0.075), _ground - _U * 1.75, d)
-		var rad := _U * lerpf(0.205, 0.365, d)
+		# A primeira fileira acompanha a altura da plataforma no enquadramento alto.
+		var apron := _ground - _U * EYE_H * OCT_R / (CAM_D + OCT_R)
+		var y := lerpf(h * (0.21 if apex or production == 0 else -0.025), apron - _U * 0.87, d)
+		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.26, 0.74, d), _org, d > 0.48, false)
+			lerpf(0.29, 0.82, d), _org, d > 0.48, false)
 		_crowd_layers.append(row)
 
 
@@ -7993,7 +8084,7 @@ func _draw_arena(w: float, h: float) -> void:
 # do chão (z = 0, y = 0) cai em `_ground`, como antes, e a câmera anda junto (`_cam`).
 
 const CAM_D := 34.0
-const EYE_H := 6.4
+const EYE_H := 10.35
 ## Apótema do octógono (do centro até a grade lateral) e altura da grade, em U.
 const OCT_R := ARENA + 0.4
 const FENCE_H := 6.9
@@ -8031,14 +8122,13 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 func _draw_canvas(w: float, h: float) -> void:
 	var rid := _ci.get_canvas_item()
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
-	var g0 := _proj(-120.0, 0.0, 70.0)
-	var g1 := _proj(120.0, 0.0, 70.0)
-	_quad(PackedVector2Array([Vector2(-w, g0.y), Vector2(w * 2.0, g1.y), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
+	var deck := _ground - _U * EYE_H * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
+	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
-	# Lona: miolo claro e quente, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#D3D7DB")
-	var c_in := Color("#C3C9CF")
-	var c_out := Color("#979FA7")
+	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
+	var c_mid := Color("#B6CEE0")
+	var c_in := Color("#A2BBCE")
+	var c_out := Color("#8299AE")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -8058,6 +8148,8 @@ func _draw_canvas(w: float, h: float) -> void:
 	# Logo da liga pintado na faixa escura, diante de cada painel do fundo (deitado na perspectiva),
 	# e as marcas grandes na lona da frente, dos dois lados do centro.
 	_canvas_marks()
+	if production > 0:
+		_canvas_print()
 	_canvas_front_logos()
 	# Poça de luz dos refletores em cima da lona (anéis sobrepostos, fraquinhos).
 	var ec := _proj(0.0, 0.0, 0.0)
@@ -8089,6 +8181,46 @@ func _draw_canvas(w: float, h: float) -> void:
 		var vb := _oct_v(kv + 1, OCT_R * 0.9).lerp(v0, 0.86) if side == 1 else _oct_v(kv - 1, OCT_R * 0.9).lerp(v0, 0.86)
 		var vo := _oct_v(kv, OCT_R * 0.995)
 		_ci.draw_colored_polygon(PackedVector2Array([_proj(va.x, 0.0, va.y), _proj(v0.x, 0.0, v0.y), _proj(vb.x, 0.0, vb.y), _proj(vo.x, 0.0, vo.y)]), Color(col, 0.85))
+
+
+## Pintura fosca no plano da lona. Os dois vetores da projeção mantêm a
+## inclinação e o encurtamento da impressão enquanto a câmera muda de lado.
+func _canvas_print() -> void:
+	var font := UfcTv.heavy()
+	var fs := maxi(16, roundi(_U * 1.03))
+	var title := "NOITE DE LUTA"
+	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ink := Color("#15243B", 0.66)
+	var at := _proj(0, 0, 9.2)
+	var dx := _proj(0.5, 0, 9.2) - _proj(-0.5, 0, 9.2)
+	var dy := _proj(0, 0, 8.7) - _proj(0, 0, 9.7)
+	_ci.draw_set_transform_matrix(Transform2D(dx * _vzd / _U, dy * _vzd * 1.4 / _U, _vo + at * _vzd))
+	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.32), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	_view()
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			var x := (4.15 + 0.47 * i) * side
+			var mark := PackedVector2Array([_proj(x, 0, 9.76), _proj(x + side * 0.32, 0, 9.76),
+				_proj(x + side * 0.63, 0, 8.64), _proj(x + side * 0.31, 0, 8.64)])
+			_ci.draw_colored_polygon(mark, Color(_org.darkened(0.16), 0.73) if i == 0 else ink)
+		# Faixa do corner na diagonal, deixando livre a área de contato.
+		var along := Vector2(side, -1.0).normalized()
+		var edge := Vector2(side, 1.0).normalized()
+		var spot := Vector2(side * 8.5, 7.3)
+		var patch := PackedVector2Array()
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var q := spot + along * corner.x * 2.7 + edge * corner.y * 1.06
+			patch.append(_proj(q.x, 0, q.y))
+		_ci.draw_colored_polygon(patch, Color("#182740", 0.81))
+		var center := _proj(spot.x, 0, spot.y)
+		dx = (_proj(spot.x + along.x, 0, spot.y + along.y) - center) * side / _U
+		dy = (center - _proj(spot.x + edge.x, 0, spot.y + edge.y)) / _U
+		_ci.draw_set_transform_matrix(Transform2D(dx * _vzd, dy * _vzd, _vo + center * _vzd))
+		var label := _org_key.to_upper() if _emblem() else logo.to_upper()
+		var type_size := _fit(font, label, int(_U * 1.54), _U * 4.6)
+		var ww := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size).x
+		_ci.draw_string(font, Vector2(-ww * 0.5, type_size * 0.32), label, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size, Color(0.88, 0.92, 0.97, 0.85))
+		_view()
 
 
 ## Marca da casa repetida na faixa escura da lona, na frente dos painéis do fundo.
@@ -8373,8 +8505,8 @@ func _draw_post(v: Vector2, k: int) -> void:
 ## Ringue (ligas de boxe e kickboxing): a lona quadrada em perspectiva, as cordas do fundo e os
 ## córneres acolchoados.
 func _draw_ring_back(w: float, h: float) -> void:
-	var g0 := _proj(-120.0, 0.0, 70.0)
-	_quad(PackedVector2Array([Vector2(-w, g0.y), Vector2(w * 2.0, g0.y), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
+	var deck := _ground - _U * EYE_H * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
+	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	var R := OCT_R
 	var cs := [Vector2(-R, R), Vector2(R, R), Vector2(R, -R), Vector2(-R, -R)]
@@ -8539,17 +8671,19 @@ func _draw_fx(ox: float) -> void:
 					continue
 				var sd := int(f["seed"])
 				for i in 2 + floori(5.0 * pw):
-					var v := _drop_velocity(sd, i, float(f["v"]), pw)
+					var v := _drop_velocity(f, i)
 					var drag := _drop_drag(sd, i)
 					var shift := _flight(v, t, drag)
 					var q := p + shift * _U
 					if q.y > _ground:
 						continue
 					var velocity := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
-					var radius := maxf(0.54, _U * (0.018 + 0.021 * pw) * (0.68 + float((sd + i * 3) % 5) * 0.15))
-					var tail := q - velocity * (0.004 + 0.0008 * i)
-					_ci.draw_line(tail, q, Color(0.35, 0.014, 0.029, 0.8), 2.0 * radius, true)
-					_ci.draw_circle(q, radius, Color(0.74, 0.045, 0.059, 0.93))
+					var radius := maxf(0.43, _U * (0.011 + 0.014 * pw) * (0.55 + (1.9 - drag) * 0.76))
+					var tail := q - velocity * (0.004 + 0.00042 * i)
+					_ci.draw_line(tail, q, Color(0.32, 0.013, 0.023, 0.76), 1.55 * radius, true)
+					_ci.draw_circle(q, radius, Color(0.52, 0.024, 0.03, 0.94))
+					if radius > 1.12:
+						_ci.draw_circle(q - Vector2(0.28, 0.38) * radius, radius * 0.28, Color(1, 0.63, 0.54, 0.56))
 			"drip":
 				if AppSettings.injuries != 0:
 					continue
@@ -8557,7 +8691,7 @@ func _draw_fx(ox: float) -> void:
 				if q3.y >= _ground:
 					continue
 				var vy := GRAVITY * _U * t - 0.83 * (q3.y - p.y)
-				var rad := maxf(0.6, _U * 0.03)
+				var rad := maxf(0.54, _U * (0.014 + 0.012 * pw))
 				_ci.draw_line(q3 - Vector2(0, minf(vy * 0.02, _U * 0.12)), q3, Color(0.5, 0.03, 0.05, 0.9), 2.0 * rad, true)
 			"sweat":
 				# Suor que voa da cabeça: gotas em leque para o lado da força, com um risco curto na direção do movimento.

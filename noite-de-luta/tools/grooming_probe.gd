@@ -74,6 +74,33 @@ func _peak(hs: int, bd: int, rate: int, fabric: int) -> Vector3:
 	return peak
 
 
+func _secondary(rate: int) -> void:
+	var dt := 1.0 / rate
+	var loose := _actor(273, 0)
+	var tight := _actor(273, 0)
+	tight.kit_cut = "sunga"
+	var peak := Vector2.ZERO
+	var cloth := Vector2.ZERO
+	var first := Vector2(-1, -1)
+	var split := 0.0
+	for i in rate:
+		var t := float(i) / rate
+		for actor: Rig2D in [loose, tight]:
+			var pulse := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.16, 0.33, t))
+			actor.pose = {"torso": 18.0 * pulse, "tw": 42.0 * pulse, "nl_h": 81.0 * pulse}
+			actor.secondary(dt)
+		var v := Vector2(absf(loose.pose.tail_root), absf(loose.pose.tail_end))
+		for k in 2:
+			if v[k] > peak[k]:
+				first[k] = t
+				peak[k] = v[k]
+		split = maxf(split, absf(loose.pose.tail_split))
+		cloth = cloth.max(Vector2(absf(loose.pose.vent_nl), absf(tight.pose.vent_nl)))
+	_check(peak.y > 0.01 and first.y > first.x, "Atraso da ponta a %d Hz" % rate)
+	_check(split > 0.01, "Separação das tranças")
+	_check(cloth.x > 0.04 and cloth.y < cloth.x * 0.35, "Barra solta e justa")
+
+
 func _builds() -> void:
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
 	_check(editor.FRAMES.size() >= 33, "Catálogo de porte")
@@ -113,6 +140,8 @@ func _initialize() -> void:
 	_catalog()
 	_builds()
 	_particles()
+	for rate in [30, 60, 120]:
+		_secondary(rate)
 	var base := _peak(261, 184, 120, 1)
 	var short := _peak(258, 175, 120, 2)
 	_check(base.x > short.x * 2.0 and base.y > short.y and base.z > short.z, "Material e comprimento")

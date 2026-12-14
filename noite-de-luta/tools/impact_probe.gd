@@ -15,7 +15,48 @@ func strike(zone: String, landed: bool) -> Dictionary:
 		"cage": false, "dist": 1, "k": "direto", "z": zone, "hit": landed, "dmg": 0.8}
 
 
+# Confere o intervalo entre contato e retorno da mão, inclusive nos
+# quadros em que a mola do braço ainda está avançando.
+func _guard(rate: int, side: int) -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 11
+	var stage := FightStage2D.new()
+	var a := FighterGenerator.make(world, "M77", 74, 28, false, "BRA")
+	var b := FighterGenerator.make(world, "M77", 74, 28, false, "USA")
+	a.base = "boxe"
+	b.base = "kickboxing"
+	stage.setup(world, a, b)
+	stage.intro = false
+	var dt := 1.0 / rate
+	var beat := strike("head", false)
+	beat.merge({"def": "cover", "k": "jab", "side": side, "t": 12.3}, true)
+	for i in rate:
+		stage._process(dt)
+	stage.add_beat(beat)
+	var samples := 0
+	var closest := INF
+	for i in rate:
+		stage._process(dt)
+		if stage._act.is_empty():
+			break
+		var p := float(stage._act.p)
+		if p < FightStage2D._contact_time("jab") or p > 0.78:
+			continue
+		var defender: Rig2D = stage.rigs[1 - side]
+		var joints := defender.joints(0.0, 0.0, 1.0)
+		var tip := stage._strike_tip(side, "jab")
+		closest = minf(closest, tip.distance_to(joints[defender.lead() + "a_wr"]))
+		var gap := (tip.x - float(joints.head.x)) * defender.dir
+		check(gap > 0.25, "Luva atravessou a guarda a %d Hz, lado %d, fase %.2f" % [rate, side, p])
+		samples += 1
+	check(samples >= 2 and closest < 0.8, "Contato com a guarda a %d Hz, lado %d" % [rate, side])
+	stage.free()
+
+
 func _initialize() -> void:
+	for rate in [30, 60, 120]:
+		for side in 2:
+			_guard(rate, side)
 	var world := GameWorld.new()
 	world.rng.seed = 121
 	var stage := FightStage2D.new()
@@ -51,16 +92,20 @@ func _initialize() -> void:
 	stage._impact()
 	check(is_equal_approx(victim.cut, 0.55) and is_equal_approx(victim.bleed, 0.72), "corte no contato")
 	check(victim.bruise > 0 and attacker.glove_blood > 0 and stage.stains.is_empty(), "luva e lona no contato")
-	for tick in 60:
+	check(victim.tracks[0].is_zero_approx(), "filete instantâneo no contato")
+	stage._tick_fx(1.0 / 60)
+	var first := victim.tracks[0].length()
+	for tick in 59:
 		stage._tick_fx(1.0 / 60)
+	check(first > 0 and victim.tracks[0].length() > 4.0 * first, "progressão do filete")
 	check(stage.stains.size() > 0 and stage.stains.size() <= 48, "gotas chegando à lona")
 	stage._record(1.0 / 60)
 	var after: Dictionary = stage._hist.back()
 	stage.replay = {"frames": [before, after], "t": 0.0, "take": 0}
 	stage._restore_damage(before)
-	check(stage.stains.is_empty() and victim.cut == 0 and attacker.glove_blood == 0, "volta ao quadro anterior")
+	check(stage.stains.is_empty() and victim.tracks[0].is_zero_approx() and victim.cut == 0 and attacker.glove_blood == 0, "volta ao quadro anterior")
 	stage.skip()
-	check(not stage.stains.is_empty() and victim.cut > 0 and attacker.glove_blood > 0, "saída do replay")
+	check(not stage.stains.is_empty() and victim.tracks[0].length() > first and victim.cut > 0 and attacker.glove_blood > 0, "saída do replay")
 	stage._restore_damage(before)
 	stage._fx.clear()
 	stage._start(strike("head", false))
@@ -75,6 +120,17 @@ func _initialize() -> void:
 	stage.add_beat(strike("leg", true))
 	stage.skip()
 	check(victim.body_dmg > 0 and victim.leg_dmg > 0 and victim.bleed == 0, "pular golpes sem dados de lesão")
+	var old_level := AppSettings.injuries
+	for level in [1, 2]:
+		AppSettings.injuries = level
+		stage._restore_damage(before)
+		stage._fx.clear()
+		stage._start(head)
+		stage._act["p"] = contact
+		stage._impact()
+		stage._tick_fx(1.0)
+		check(stage.stains.is_empty() and victim.tracks[0].is_zero_approx() and victim.cut > 0, "filtro de sangue %d" % level)
+	AppSettings.injuries = old_level
 	stage.free()
 	print("Sonda de impacto e replay, falhas ", failures)
 	quit(int(failures > 0))
