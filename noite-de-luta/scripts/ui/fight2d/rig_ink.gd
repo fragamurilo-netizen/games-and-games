@@ -105,13 +105,10 @@ static func prepare(items: Array, fade: float, dark: float) -> Dictionary:
 	var out: Array = []
 	for it: Dictionary in items:
 		var ink := clampi(int(it["c"]), 0, InkArt.INK_MULT.size() - 1)
-		var mul: Color = InkArt.INK_MULT[ink]
-		if ink == 0:
-			# O preto desbota e azula com os anos.
-			mul = mul.lerp(Color(0.26, 0.33, 0.36), fade * 0.7)
+		var mul := InkArt.pigment(ink, fade)
 		var kind := int(it["k"])
 		if kind == InkArt.BLOB:
-			var a := float(it["a"]) * 0.75 * strength
+			var a := float(it["a"]) * 0.95 * strength
 			if a >= 0.01:
 				out.append({"k": kind, "o": ((it["o"] as Vector2) - ctr) * k, "r": (it["r"] as Vector2) * k, "c": Color(mul, a)})
 			continue
@@ -172,7 +169,7 @@ static func _star_shaped(q: PackedVector2Array) -> bool:
 ## Assa o desenho preparado para `px` pixels por unidade (a meia altura vale 1). Antes de montar,
 ## estima os vértices e espaça os pontos (e deixa de fora os detalhes menores) até caber no teto.
 ## Devolve {"p": fita, "m": multiplicador da pele em rgb e a transparência em a} ou vazio.
-static func bake(prep: Dictionary, px: float) -> Dictionary:
+static func bake(prep: Dictionary, px: float, zone: String = "") -> Dictionary:
 	var items: Array = prep.get("items", [])
 	if items.is_empty() or px <= 0.0:
 		return {}
@@ -195,6 +192,30 @@ static func bake(prep: Dictionary, px: float) -> Dictionary:
 				_blob(p, m, it, px, small)
 	if p.size() < 4:
 		return {}
+	# Projeta uma única vez na pele arredondada. As coordenadas da pele e a posição
+	# da tinta passam pela mesma transformação quando a articulação se move.
+	var hw := maxf(0.01, float(prep.hw))
+	var arm := zone in ["sleeve", "delt", "forearm", "thigh", "calf"]
+	var taper := zone in ["forearm", "calf"]
+	for i in p.size():
+		var v := p[i]
+		var side := minf(1.0, absf(v.x) / hw)
+		var u := side * side
+		var edge := 1.0
+		if arm:
+			var end := clampf(v.y, -1.0, 1.0)
+			var width := 1.0 - (0.14 * end if taper else 0.13 * end * end)
+			v.x *= (1.08 - 0.12 * u) * minf(width, 1.02)
+			v.y -= 0.062 * u * (1.0 - end * end)
+			edge -= 0.19 * u
+		elif zone in ["pec", "back", "chest"]:
+			v.y -= 0.067 * u
+			edge -= 0.14 * u
+		if m[i].a > 0.0:
+			var col := m[i]
+			col.a *= edge * (0.36 + 0.64 * InkArt.density(v))
+			m[i] = col
+		p[i] = v
 	return {"p": p, "m": m}
 
 

@@ -725,6 +725,8 @@ var _round_now := 1
 var _hl_pending := {}
 ## Sangue que pinga e empoça na lona (relógio de cada lutador) e na vista do chão.
 var _drip_t := [0.0, 0.0]
+var _last_target := ["", ""]
+var _read_at := [-10.0, -10.0]
 var _pool_t := 0.0
 var _last_k := ""
 var _end_t := 0.0
@@ -834,6 +836,8 @@ var stains: Array = []
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
 var replay: Dictionary = {}
+## A central já é uma repetição. Não repete cada KO em mais dois ângulos.
+var archive_clip := false
 var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
@@ -1390,6 +1394,8 @@ func _settle_strike() -> void:
 ## pela aceleração usam o mesmo contador durante a aplicação silenciosa.
 func _record_strike(side: int, b: Dictionary) -> void:
 	var row: Dictionary = _stat[side]
+	_last_target[1 - side] = b.get("z", "head")
+	_read_at[1 - side] = _time
 	row["a"] = int(row.get("a", 0)) + 1
 	if not bool(b.get("hit", b["type"] == "gnp")):
 		return
@@ -1787,7 +1793,7 @@ func _process(delta: float) -> void:
 					Sfx.music("", 2.4)
 			_act = {}
 			_focus = -1
-			if was_ko and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
+			if was_ko and not archive_clip and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
 				_replayed = true
 				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
 				if _method == "FIN":
@@ -1827,7 +1833,7 @@ func _process(delta: float) -> void:
 	_tick_fx(delta)
 	# Histórico em 30 amostras/s, limitado a 4,2 s; a animação segue a taxa da tela.
 	_record_tick += dt
-	if _record_tick >= 1.0 / 30.0 or _hist.is_empty():
+	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty()):
 		if is_visible_in_tree():
 			_record(_record_tick)
 		_record_tick = 0.0
@@ -1911,12 +1917,14 @@ static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
 	return Vector2(float(f.v) * cos(angle), sin(angle)) * speed + Vector2(float(f.get("drift", 0.0)), 0.0)
 
 
-func _spot(x: float, width: float, seed_v: int, speed: float) -> void:
+func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = INF) -> void:
 	if stains.size() >= 48:
 		stains.pop_front()
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	# Coordenadas no chão no instante do pouso. A câmera pode girar depois.
 	var depth := (_hash01(seed_v, 57) - 0.5) * (0.29 + 0.12 * minf(absf(speed), 5.0))
+	if is_finite(depth_at):
+		depth = depth_at
 	stains.append({"x": x, "depth": depth, "yaw": yaw, "w": width, "speed": speed, "seed": seed_v})
 
 
@@ -1943,10 +1951,12 @@ func _tick_fx(delta: float) -> void:
 					var radius := (0.018 + 0.072 * mass) * (0.64 + 0.73 * float(f.pw))
 					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset)
 		elif f["kind"] == "drip":
-			var vx := float(f.get("vx", 0.0))
-			var offset := _landing_x(Vector2(vx, 0), float(f.y), old, float(f.t), 0.83)
+			var initial := Vector2(float(f.vx), float(f.get("vy", 0.0)))
+			var offset := _landing_x(initial, float(f.y), old, float(f.t), 0.83)
 			if is_finite(offset):
-				_spot(float(f.x) + offset, 0.03 + 0.032 * float(f.pw), int(f.seed), vx - 0.83 * offset)
+				var radius := (0.042 + 0.045 * float(f.pw)) * (0.73 + 0.27 * smoothstep(0.25, 5.0, float(f.y)))
+				_spot(float(f.x) + offset, radius, int(f.seed), initial.x - 0.83 * offset, float(f.get("depth", 0.0)))
+				stains.back()["drop"] = true
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -1957,12 +1967,17 @@ func _bleed_fx(delta: float) -> void:
 	var ground := String(st.get("pos", "")) == "chao"
 	for i in 2:
 		var r: Rig2D = rigs[i]
-		if r.bleed < 0.3:
+		if r.bleed < 0.075 or r.cut <= 0.0:
+			_drip_t[i] = move_toward(float(_drip_t[i]), 0.0, delta)
 			continue
-		_drip_t[i] = float(_drip_t[i]) + delta * (0.21 + 1.33 * r.bleed * r.bleed)
-		if float(_drip_t[i]) < 1.0:
+		# Uma gota se desprende quando o volume supera a tensão superficial.
+		# O esforço e o suor diluem o sangue, uma sacudida solta a gota mais cedo.
+		var flow := clampf(r.bleed, 0.0, 1.0)
+		var rate := (0.055 + flow * 0.67 + flow * flow * 1.31) * (1.0 + 0.23 * r.sheen)
+		_drip_t[i] = minf(1.0, float(_drip_t[i]) + delta * rate)
+		var limit := 1.0 - 0.18 * smoothstep(0.5, 3.5, absf(float(_push_v[i])))
+		if float(_drip_t[i]) < limit:
 			continue
-		_drip_t[i] = 0.0
 		var j := r.joints(0.0, 0.0, 1.0)
 		var hp: Vector2 = j["head"]
 		# Alterna os focos em proporção ao fluxo. A gota se desprende na borda
@@ -1981,8 +1996,9 @@ func _bleed_fx(delta: float) -> void:
 		var fw := Vector2(-up.y, up.x) * r.dir
 		var source := maxi(0, FightDamage.SITES.find(local)) if not r.sites.is_empty() else 0
 		var channel := r.tracks[source]
-		if channel.length() < 0.12:
+		if channel.length() < 0.18:
 			continue
+		_drip_t[i] = maxf(0.0, float(_drip_t[i]) - limit)
 		local += channel
 		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
 		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
@@ -1994,8 +2010,10 @@ func _bleed_fx(delta: float) -> void:
 				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
 		else:
-			var drift := clampf(float(_push_v[i]) * 0.42 + _rng.randf_range(-0.17, 0.17), -1.5, 1.5)
-			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "x": chin.x, "y": -chin.y, "pw": r.bleed, "seed": _rng.randi() % 1000})
+			var drift := clampf(float(_vel[i]) * 0.72 + float(_push_v[i]) * 0.32 + _rng.randf_range(-0.13, 0.13), -2.1, 2.1)
+			var depth := -float(r.pose.get("orbit", 0.0)) + _rng.randf_range(-0.085, 0.085)
+			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "vy": 0.18 + flow * 0.57, "depth": depth,
+				"x": chin.x, "y": maxf(0.01, -chin.y), "pw": flow, "seed": _rng.randi() % 1000})
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
 				var other: Rig2D = rigs[1 - i]
@@ -2509,11 +2527,20 @@ func _animate_ref(dt: float) -> void:
 	if not _ended and pos == "solto" and _intro_p() < 0.0 and not intervention:
 		var move := clampf((tx - ref.px) * ref.dir * 0.38, -1.0, 1.0)
 		var swing := move * sin(ref.px * 2.25) * 14.0
-		p["na_s"] += swing
-		p["fa_s"] -= swing
-		p["torso"] += move * 4.0
-		p["head"] = 2.0 + 5.0 * sin(_rt * 1.73 + ref.staff_phase) - move * 4.0
-		p["crouch"] += 0.08 * absf(move)
+		# Acompanha a aproximação baixando o centro do corpo. Ombros e
+		# braços oscilam em oposição aos passos, mantendo as mãos livres.
+		var watch := 1.0 - smoothstep(1.05, 2.98, half)
+		var breath := sin(_rt * 2.12 + ref.staff_phase)
+		p["na_s"] += swing + watch * 5.0 - 4.5
+		p["fa_s"] -= swing + 8.0 - 2.0 * breath
+		p["na_e"] -= 5.0 + swing * 0.31
+		p["fa_e"] -= 10.0 - swing * 0.27
+		p["torso"] += move * 4.0 + watch * 5.6
+		p["tw"] = 5.4 * breath - swing * 0.8 + 6.0 * watch
+		p["rib"] = 0.65 * breath
+		p["spine"] = 2.7 + 4.1 * watch
+		p["head"] = 2.0 + 5.0 * sin(_rt * 1.73 + ref.staff_phase) - move * 4.0 - 6.4 * watch
+		p["crouch"] += 0.08 * absf(move) + 0.096 * watch
 	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-8.0 * dt))
 	# Ajoelhado, o pé de trás deita com a canela na lona (o pé plantado puxaria a perna para cima).
 	var kneel_on := _ref_kneel < 0.3
@@ -3052,15 +3079,21 @@ func _animate_girl(delta: float) -> void:
 	var ph := x * 1.35
 	# Parada no meio: vira o peito para o público, sobe a placa e joga o quadril.
 	var stop := 1.0 - smoothstep(0.08, 0.45, speed)
-	var p := {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0,
-		"torso": -3.0 - 3.0 * stop, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
+	var cycle := sin(ph + girl.staff_phase) * speed
+	var shift := sin(_rt * 2.25 + girl.staff_phase) * stop
+	var carry := 2.7 * cycle + 1.8 * shift + 3.2 * stop
+	var p := {"x": 0.0, "y": 0.0, "crouch": 0.026 + 0.05 * absf(cycle), "sit": 0.0, "rot": 0.0,
+		"torso": -2.1 - 2.8 * stop + 1.4 * cycle, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
+		"spine": -1.7 * cycle + 1.1 * shift, "rib": 0.61 * sin(_rt * 2.61 + girl.staff_phase),
 		# Placa no alto com os cotovelos abertos para os lados (de lado, um cotovelo fica na frente e o
 		# outro atrás, os antebraços em pé e as mãos nas laterais da placa).
-		"na_s": 138.0, "na_e": 42.0, "fa_s": 222.0, "fa_e": -42.0,
-		"nl_h": 6.0 + 6.0 * stop, "nl_k": 3.0, "fl_h": -6.0 + 4.0 * stop, "fl_k": 4.0 + 10.0 * stop,
+		"na_s": 139.0 + carry, "na_e": 41.0 - carry * 0.57, "fa_s": 221.0 - carry, "fa_e": -41.0 + carry * 0.57,
+		"nl_h": 6.0 + 5.5 * stop + 4.0 * cycle, "nl_k": 3.0 + 3.0 * absf(cycle),
+		"fl_h": -6.0 + 4.0 * stop - 4.0 * cycle, "fl_k": 4.0 + 8.0 * stop + 2.0 * absf(cycle),
 		"tw": 7.0 * speed * sin(ph) - 26.0 * stop, "hair_lag": -0.45 * speed + 0.1 * sin(ph * 2.0) + 0.12 * stop * sin(_rt * 3.0)}
 	girl.pose = Rig2D.blend(girl.pose, p, 1.0 - exp(-10.0 * delta))
 	girl.step_feet(delta)
+	girl.secondary(delta)
 
 
 ## O intervalo no canto só acontece com a vista 2D na tela (a 3D lê as poses e segue como era).
@@ -3169,7 +3202,7 @@ func _project_athlete(r: Rig2D, ox: float) -> Vector3:
 	var z := float(r.pose.get("orbit", 0.0))
 	var scale_z := CAM_D / (CAM_D - z)
 	var unit := _U * scale_z
-	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + EYE_H * (scale_z - 1.0))
+	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + _lens_height * (scale_z - 1.0))
 	return Vector3(ox + _cam * (_U - unit), floor_y, unit)
 
 
@@ -3373,6 +3406,17 @@ func _camera(delta: float, snap: bool = false) -> void:
 	elif _caption_t > 0.0 and _caption != "" and not _ended:
 		# Folga em cima para a faixa da legenda não tampar o rosto de ninguém.
 		top += 1.35 if _loc_cam else 0.7
+	# A grua no plano geral, a câmera baixa na lateral da grade e a
+	# câmera sobre a lona compartilham as coordenadas da projeção do palco.
+	var lens := EYE_H
+	if not AppSettings.reduce_motion and _live_cam() and not _loc_cam and not _iv_cam and not _walk_on():
+		if down or st.pos == "chao":
+			lens = 12.75 if _plan != 3 else 9.45
+		elif not ring:
+			lens = [11.58, EYE_H, 9.37, 8.12][_plan]
+			if st.pos == "clinch":
+				lens += 0.36
+	_lens_height = lens if snap or AppSettings.reduce_motion else lerpf(_lens_height, lens, 1.0 - exp(-3.2 * delta))
 	var shot := _shot()
 	var drop := float(shot[1])
 	var slack := 0.06
@@ -4325,7 +4369,11 @@ func _animate_promoter(dt: float) -> void:
 	p.pose = _relaxed(p)
 	var step := sin(p.px * 2.38)
 	var release := smoothstep(3.62, 4.47, _ann)
-	p.pose.merge({"torso":5.0 + fit * 20.0, "head":6.0 + 8.0 * fit - release * 12.0,
+	var gait := step * (1.0 - fit)
+	var nod := sin(PI * smoothstep(4.0, 4.73, _ann))
+	p.pose.merge({"torso":5.0 + fit * 20.0 + 2.0 * nod, "head":6.0 + 8.0 * fit - release * 12.0 + 9.0 * nod,
+		"tw":gait * 7.0, "rib":0.49 * sin(2.74 * _ann), "spine":5.0 * fit,
+		"nl_h":9.0 + 5.0 * gait, "fl_h":-8.0 - 5.0 * gait,
 		"na_s":lerpf(32.0, 14.0 + step * 14.0, release), "na_e":lerpf(62.0, 17.0, release),
 		"fa_s":lerpf(40.0, 9.0 - step * 14.0, release), "fa_e":lerpf(68.0, 19.0, release),
 		"crouch":0.05 + fit * 0.24}, true)
@@ -4954,6 +5002,28 @@ func _life(s: Dictionary, poses: Array) -> void:
 			# A guarda pesa depois de uma sequência. Entre ataques, a cabeça sai
 			# da linha e a outra mão busca a têmpora antes de recuperar a base.
 			if _act.is_empty() or _act.get("type") in ["estudo", "move", "pausa"]:
+				# Quem recebeu o golpe cobre aquela linha quando sai da troca.
+				# A mão mede a distância apenas no espaço livre. No raio curto
+				# a proteção fica junto do rosto e não invade a outra guarda.
+				var wait_s := _time - float(_read_at[i])
+				var recovery := (1.0 - smoothstep(0.38, 1.87 + tired, wait_s)) * (1.0 - _eng * 0.7)
+				var caught := String(_last_target[i])
+				if caught == "head":
+					_add(p, {rr + "a_e": 13.0, rr + "a_s": 7.0, "head": 5.7, "tw": -9.0, "crouch": 0.085}, recovery)
+				elif caught == "body":
+					_add(p, {ld + "a_s": -13.0, ld + "a_e": 9.0, "torso": 5.2, "rib": -1.6}, recovery)
+				elif caught in ["leg", "legs"]:
+					_add(p, {ld + "l_k": 8.0, ld + "l_h": -4.2, "x": -0.095, "torso": 2.8}, recovery)
+				var cycle := fposmod(t * 0.55 + i * 0.474, 1.0)
+				var feeler := smoothstep(0.03, 0.24, cycle) * (1.0 - smoothstep(0.24, 0.52, cycle))
+				var room := 1.0 - smoothstep(0.12, 0.83, _eng)
+				var probe := feeler * room * (1.0 - recovery) * (1.0 - 0.56 * tired)
+				if int(s.get("dist", 1)) < 2:
+					var shot_threat := r.family() in ["wrestler", "judo", "greco", "bjj", "sambo"]
+					if shot_threat:
+						_add(p, {"crouch": 0.15, "torso": 5.0, "head": -4.5, ld + "a_s": -6.0, ld + "a_e": -12.0}, probe)
+					else:
+						_add(p, {ld + "a_s": 11.0, ld + "a_e": -21.0, rr + "a_s": 3.0, "spine": 5.0, "x": 0.046}, probe)
 				var cover := r.residual * (0.66 + 0.34 * sin(phase + 0.4))
 				var roll := sin(t * 1.37 + float(i)) * (0.22 + cover)
 				p["tw"] = float(p.get("tw", 0.0)) + 9.0 * roll
@@ -6803,7 +6873,7 @@ func _view(pos: Vector2 = Vector2.ZERO, scale: Vector2 = Vector2.ONE) -> void:
 ## O eixo da impressão na lona gira no plano do piso antes de ser achatado
 ## pela perspectiva. A escala vertical da arte é independente da rotação.
 func _mat_view(center: Vector2, height: float) -> void:
-	var k := EYE_H / CAM_D
+	var k := _lens_height / CAM_D
 	var dx := Vector2(_yaw_c, -_yaw_s * k)
 	var dy := Vector2(_yaw_s / k, _yaw_c) * height
 	_ci.draw_set_transform_matrix(Transform2D(dx * _vzd, dy * _vzd, _vo + center * _vzd))
@@ -6819,7 +6889,7 @@ func _frame_setup() -> bool:
 	# A escala vem da altura; num quadro alto demais (tablet deitado) a largura segura, para os
 	# dois lutadores caberem, e o que sobra em cima é o teto escuro do ginásio.
 	_U = minf(h / 9.6, w / 12.5)
-	_ground = h * 0.88
+	_ground = h * (0.861 if not bug.is_empty() else 0.88)
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	_yaw_c = cos(yaw)
 	_yaw_s = sin(yaw)
@@ -6902,7 +6972,7 @@ func _paint_back(ci: CanvasItem) -> void:
 		var m := _lay_dof.material as ShaderMaterial
 		m.set_shader_parameter("viewport_size", size)
 		m.set_shader_parameter("floor_view", Vector4(_vo.x + 0.5 * w * _vzd, _vo.y + _ground * _vzd, _U * _vzd, _cam))
-		m.set_shader_parameter("lens", Vector4(CAM_D, EYE_H, OCT_R, 1.0 if ring else 0.0))
+		m.set_shader_parameter("lens", Vector4(CAM_D, _lens_height, OCT_R, 1.0 if ring else 0.0))
 		m.set_shader_parameter("turn", Vector2(_yaw_c, _yaw_s))
 		m.set_shader_parameter("house", 0.64 + 0.18 * production)
 		m.set_shader_parameter("y_feet", (_vo.y + (_ground - _U * 0.2) * _vzd) / h)
@@ -6957,6 +7027,10 @@ func _paint_actors(ci: CanvasItem) -> void:
 		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
 		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
 		var sw := maxf(0.55, float(stn.w) * _U)
+		var age := float(stn.get("age", 0.0))
+		if stn.get("drop", false):
+			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
+			sw *= 0.46 + 0.54 * smoothstep(0.0, 0.063, age) + 0.29 * sin(PI * minf(1.0, age / 0.17))
 		var wet := exp(-float(stn.get("age", 0.0)) * 0.145)
 		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
 		if bool(stn.get("pool", false)):
@@ -6968,6 +7042,16 @@ func _paint_actors(ci: CanvasItem) -> void:
 		var speed := float(stn.get("speed", 0.0))
 		var axis := Vector2(sw * (1.0 + minf(absf(speed), 4.0) * 0.17), 0)
 		var across := Vector2(0, maxf(0.43, sw * 0.36))
+		if stn.get("drop", false) and sw > 1.1:
+			var seed_v := int(stn.seed)
+			var advance := smoothstep(0.013, 0.18, age)
+			for idx in 5:
+				var angle := (float(idx) + _hash01(seed_v, idx) * 0.71) * TAU / 5.0
+				var radial := axis * cos(angle) + across * sin(angle)
+				var where := sp + radial * (1.0 + advance * (0.35 + 1.36 * _hash01(idx, seed_v)))
+				where.y -= sw * 0.85 * sin(PI * advance)
+				_ci.draw_circle(where, maxf(0.39, sw * (0.06 + 0.14 * _hash01(idx+1, seed_v))), Color(stain, stain.a * 0.79))
+			_ci.draw_colored_polygon(Rig2D._oval(sp, axis * 1.31, across * 1.28, 10), Color(0.34, 0.032, 0.04, 0.17))
 		_ci.draw_colored_polygon(Rig2D._oval(sp, axis, across, 10), stain)
 		if sw > 1.5:
 			var sd := int(stn.get("seed", 0))
@@ -8081,7 +8165,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 	for j in rows:
 		var d := float(j) / (rows - 1)
 		# A primeira fileira acompanha a altura da plataforma no enquadramento alto.
-		var apron := _ground - _U * EYE_H * OCT_R / (CAM_D + OCT_R)
+		var apron := _ground - _U * _lens_height * OCT_R / (CAM_D + OCT_R)
 		var y := lerpf(h * (0.21 if apex or production == 0 else -0.025), apron - _U * 0.87, d)
 		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
@@ -8184,12 +8268,13 @@ func _draw_arena(w: float, h: float) -> void:
 
 
 # --- Octógono em perspectiva (1.52.0) --------------------------------------------------------
-# A lente fica a CAM_D U da linha onde eles lutam (z = 0, o meio do octógono), na altura EYE_H
+# A lente fica a CAM_D U da linha onde eles lutam (z = 0, o meio do octógono), na altura _lens_height
 # acima da lona. x é a mesma posição dos lutadores; z cresce para o fundo; y é a altura. A linha
 # do chão (z = 0, y = 0) cai em `_ground`, como antes, e a câmera anda junto (`_cam`).
 
 const CAM_D := 34.0
 const EYE_H := 10.35
+var _lens_height := EYE_H
 ## Apótema do octógono (do centro até a grade lateral) e altura da grade, em U.
 const OCT_R := ARENA + 0.4
 const FENCE_H := 6.9
@@ -8201,7 +8286,7 @@ func _proj(x: float, y: float, z: float) -> Vector2:
 	var depth := z * _yaw_c + x * _yaw_s
 	var side := x * _yaw_c - z * _yaw_s
 	var s := CAM_D / (CAM_D + depth)
-	return Vector2(size.x * 0.5 + (side - _cam) * _U * s, _ground - EYE_H * _U + (EYE_H - y) * _U * s)
+	return Vector2(size.x * 0.5 + (side - _cam) * _U * s, _ground - _lens_height * _U + (_lens_height - y) * _U * s)
 
 
 ## Vértice k do octógono no plano da lona (x, z).
@@ -8227,7 +8312,7 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 func _draw_canvas(w: float, h: float) -> void:
 	var rid := _ci.get_canvas_item()
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
-	var deck := _ground - _U * EYE_H * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
+	var deck := _ground - _U * _lens_height * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
 	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
@@ -8258,7 +8343,7 @@ func _draw_canvas(w: float, h: float) -> void:
 	_canvas_front_logos()
 	# Poça de luz dos refletores em cima da lona (anéis sobrepostos, fraquinhos).
 	var ec := _proj(0.0, 0.0, 0.0)
-	var sq := EYE_H / CAM_D
+	var sq := _lens_height / CAM_D
 	_view(ec, Vector2(1.0, sq))
 	for k in 5:
 		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.024))
@@ -8338,7 +8423,7 @@ func _canvas_marks() -> void:
 		if p.x < -_U * 4.0 or p.x > size.x + _U * 4.0:
 			continue
 		var s := CAM_D / (CAM_D + m.y)
-		var sq := EYE_H * CAM_D / pow(CAM_D + m.y, 2.0)
+		var sq := _lens_height * CAM_D / pow(CAM_D + m.y, 2.0)
 		# O painel do fundo fica de frente; os diagonais, de lado (a marca encurta junto).
 		var along := absf((b - a).normalized().x)
 		if _mark_w != null:
@@ -8373,7 +8458,7 @@ func _canvas_front_logos() -> void:
 		if p.x < -_U * 6.0 or p.x > size.x + _U * 6.0:
 			continue
 		var s := CAM_D / (CAM_D + z)
-		var sq := EYE_H * CAM_D / pow(CAM_D + z, 2.0)
+		var sq := _lens_height * CAM_D / pow(CAM_D + z, 2.0)
 		if _mark != null:
 			_view(p, Vector2(s, sq * 2.0))
 			OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, _U * 1.9, Color(1, 1, 1, 0.55))
@@ -8429,7 +8514,7 @@ static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
 				for x: float in [start, end]:
 					var p := a + dirv * x
 					var y := SKIRT_H + x - c if flipped == 0 else FENCE_H - (x - c)
-					wire.append(Vector3(p.x, EYE_H - y, p.y))
+					wire.append(Vector3(p.x, y, p.y))
 		c += 0.46
 	return wire
 
@@ -8453,11 +8538,11 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	var wire: PackedVector3Array = _fence_panels[a]
 	var segs := PackedVector2Array()
 	segs.resize(wire.size())
-	var offset := Vector2(w * 0.5, _ground - EYE_H * _U)
+	var offset := Vector2(w * 0.5, _ground - _lens_height * _U)
 	for i in wire.size():
 		var v := wire[i]
 		var zoom := CAM_D * _U / (CAM_D + v.z * _yaw_c + v.x * _yaw_s)
-		segs[i] = offset + Vector2(v.x * _yaw_c - v.z * _yaw_s - _cam, v.y) * zoom
+		segs[i] = offset + Vector2(v.x * _yaw_c - v.z * _yaw_s - _cam, _lens_height - v.y) * zoom
 	if segs.size() >= 2:
 		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
 		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))
@@ -8610,7 +8695,7 @@ func _draw_post(v: Vector2, k: int) -> void:
 ## Ringue (ligas de boxe e kickboxing): a lona quadrada em perspectiva, as cordas do fundo e os
 ## córneres acolchoados.
 func _draw_ring_back(w: float, h: float) -> void:
-	var deck := _ground - _U * EYE_H * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
+	var deck := _ground - _U * _lens_height * (OCT_R + 1.5) / (CAM_D + OCT_R + 1.5)
 	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	var R := OCT_R
@@ -8620,7 +8705,7 @@ func _draw_ring_back(w: float, h: float) -> void:
 		pts.append(_proj(c.x, 0.0, c.y))
 	_ci.draw_colored_polygon(pts, Color("#C1CAD1"))
 	var ec := _proj(0.0, 0.0, 0.0)
-	_view(ec, Vector2(1.0, EYE_H / CAM_D))
+	_view(ec, Vector2(1.0, _lens_height / CAM_D))
 	for k in 5:
 		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.027))
 	_view()
@@ -8658,7 +8743,7 @@ func _draw_mat_seal(ec: Vector2) -> void:
 		return
 	# 1.52.0: pintado na lona como nas arenas grandes (aro fino na cor da casa, miolo claro, a marca
 	# escrita), deitado na mesma perspectiva do octógono.
-	var sq := EYE_H / CAM_D
+	var sq := _lens_height / CAM_D
 	_view(ec, Vector2(1.0, sq))
 	_ci.draw_circle(Vector2.ZERO, _U * 5.0, Color(_org, 0.42))
 	_ci.draw_circle(Vector2.ZERO, _U * 4.55, Color(_org.lerp(Color("#E4E1D9"), 0.86), 0.9))
@@ -8792,12 +8877,20 @@ func _draw_fx(ox: float) -> void:
 			"drip":
 				if AppSettings.injuries != 0:
 					continue
-				var q3 := p + _flight(Vector2(float(f.get("vx", 0.0)), 0), t, 0.83) * _U
-				if q3.y >= _ground:
+				var v0 := Vector2(float(f.vx), float(f.get("vy", 0.0)))
+				var fall := _flight(v0, t, 0.83)
+				var height := float(f.y) - fall.y
+				if height <= 0.0:
 					continue
-				var vy := GRAVITY * _U * t - 0.83 * (q3.y - p.y)
-				var rad := maxf(0.54, _U * (0.014 + 0.012 * pw))
-				_ci.draw_line(q3 - Vector2(0, minf(vy * 0.02, _U * 0.12)), q3, Color(0.5, 0.03, 0.05, 0.9), 2.0 * rad, true)
+				var depth := float(f.get("depth", 0.0))
+				var ratio := CAM_D / (CAM_D + depth)
+				var q3 := Vector2(size.x * 0.5 + (float(f.x) + fall.x - _cam) * _U * ratio, _ground + (_lens_height * (ratio - 1.0) - height * ratio) * _U)
+				var vel := (v0 + Vector2.DOWN * GRAVITY * t - 0.83 * fall) * _U * ratio
+				var rad := maxf(0.72, _U * (0.019 + 0.014 * pw))
+				var tail := q3 - vel.limit_length(_U * 12.0) * 0.009
+				_ci.draw_line(tail, q3, Color(0.28, 0.018, 0.027, 0.51), rad * 1.29, true)
+				_ci.draw_circle(q3, rad, Color(0.52, 0.012, 0.028, 0.98))
+				_ci.draw_circle(q3 - Vector2(0.3, 0.37) * rad, rad * 0.36, Color(0.98, 0.64, 0.54, 0.73))
 			"sweat":
 				# Suor que voa da cabeça: gotas em leque para o lado da força, com um risco curto na direção do movimento.
 				var sd2 := int(f["seed"])

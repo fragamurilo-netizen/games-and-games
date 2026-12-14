@@ -1248,12 +1248,12 @@ func _torso_ink(inks: Array, cx: float, rows: Array, sw: float, y_chest: float, 
 		var asp := -1.0
 		match String(pc["z"]):
 			"pec":
-				c = Vector2(cx + sx * sw * 0.42, y_chest - U * 0.1)
-				h = U * 0.17
+				c = Vector2(cx + sx * sw * 0.42, y_chest - U * 0.156)
+				h = U * 0.256
 			"chest":
 				# Asas e águia ocupam o alto do peito; escrita é uma linha (antes as asas saíam com a
 				# altura de uma linha de letra e viravam uma fita espetada, como uma costura).
-				h = U * (0.2 if String(pc["m"]) in ["wings", "eagle"] else 0.11)
+				h = U * (0.235 if String(pc["m"]) in ["wings", "eagle"] else 0.11)
 				c = Vector2(cx, y_chest - U * 0.22)
 				asp = sw * 0.8 / h
 			"sternum":
@@ -1295,8 +1295,8 @@ func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, wr
 			continue
 		var sleeve := z == "sleeve"
 		var cy := sh.y + up * (0.42 if sleeve else 0.2)
-		var h := up * (0.4 if sleeve else 0.21)
-		var turn := 0.3 if sleeve else 0.5
+		var h := up * (0.445 if sleeve else 0.235)
+		var turn := 0.18 if sleeve else 0.31
 		var piece := pc
 		var y_end := INF
 		if z == "forearm":
@@ -1312,7 +1312,10 @@ func _arm_ink(inks: Array, shape: Array, sx: float, sh: Vector2, el: Vector2, wr
 		h *= float(pc.get("scale", 1.0))
 		_ink_draw(piece, h, -1.0, func(v: Vector2) -> Array:
 			var q := v * h
-			var y := cy + q.y
+			# Reduz o encurtamento no topo do deltoide e afina rumo ao punho.
+			var bend := 0.062 * minf(1.0, v.x * v.x)
+			var y := cy + q.y - h * bend
+			q.x *= (1.0 - 0.14 * v.y) if z == "forearm" else 1.0 - 0.12 * v.y * v.y
 			var wo := _row_w(out, y)
 			var wi := _row_w(inn, y)
 			var ang := q.x / maxf(1.0, (wo + wi) * 0.5) + turn
@@ -1425,11 +1428,9 @@ func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 		piece["asp"] = clampf(asp, 0.4, 8.0)
 	var fade: float = float(pc.get("fade", 0.2))
 	var dark := clampf(float(_f.get("skin_i", 3.0)) / 9.0, 0.0, 1.0)
-	var strength := (0.92 - 0.3 * fade) * (1.0 - 0.15 * dark)
+	var strength := (0.88 - 0.28 * fade) * (1.0 - 0.18 * dark)
 	var ink_col := func(nx: float, ink: int, a: float) -> Color:
-		var m: Color = InkArt.INK_MULT[ink]
-		if ink == 0:
-			m = m.lerp(Color(0.26, 0.33, 0.36), fade * 0.7)
+		var m := InkArt.pigment(ink, fade)
 		var sk := _skin_light(_skin, Vector3(nx * 0.85, -0.12, sqrt(maxf(0.08, 1.0 - nx * nx * 0.76))).normalized())
 		return Color(sk.r * m.r, sk.g * m.g, sk.b * m.b, clampf(a, 0.0, 1.0))
 	for it: Dictionary in InkArt.motif(piece):
@@ -1438,7 +1439,7 @@ func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 			InkArt.BLOB:
 				var o: Vector2 = it["o"]
 				var rr: Vector2 = it["r"]
-				var a := float(it["a"]) * 0.75 * strength
+				var a := float(it["a"]) * 0.95 * strength
 				var m0: Array = place.call(o)
 				var pts := PackedVector2Array([m0[0]])
 				var cols := PackedColorArray([ink_col.call(float(m0[2]), ink, a * float(m0[1]))])
@@ -1464,7 +1465,7 @@ func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 				for v in src:
 					var mv: Array = place.call(v)
 					pts.append(mv[0])
-					cols.append(ink_col.call(float(mv[2]), ink, a * float(mv[1])))
+					cols.append(ink_col.call(float(mv[2]), ink, a * float(mv[1]) * InkArt.density(v)))
 				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tri, pts, cols)
 				var ring := pts.duplicate()
 				ring.append(pts[0])
@@ -1489,8 +1490,8 @@ func _ink_draw(pc: Dictionary, h: float, asp: float, place: Callable) -> void:
 				var wide := ws.duplicate()
 				for i in wide.size():
 					wide[i] = wide[i] * 2.2 + 1.2
-				_ink_ribbon(pts, wide, cols, (0.1 + 0.12 * fade) * strength)
-				_ink_ribbon(pts, ws, cols, 0.95 * strength)
+				_ink_ribbon(pts, wide, cols, (0.09 + 0.10 * fade) * strength)
+				_ink_ribbon(pts, ws, cols, 0.83 * strength)
 
 
 ## Traço de largura variável como faixa de triângulos com 0,8 px de borda suave. Abaixo de 0,8 px

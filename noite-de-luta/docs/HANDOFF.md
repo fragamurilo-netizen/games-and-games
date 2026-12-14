@@ -1,5 +1,12 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 108 de 14/12/2026 — CagePulse MMA 1.99.1 (versionCode 133) — Câmera e detalhes da arena
+- A câmera varia a altura do plano entre grade, vista aberta e chão, acompanha a área do impacto e mantém os pés acima do placar. A opção de reduzir movimento fixa a altura. Os melhores momentos de nocaute tocam uma única vez por reprodução.
+- O sangue pode pingar de um corte aberto enquanto o atleta se move. A gota mantém o deslocamento lateral, cai por gravidade e deposita uma mancha na lona. O teste impact_probe.gd acompanha a queda e a aterrissagem a 30, 60 e 120 Hz.
+- O retrato e o perfil receberam ajustes de pálpebras, mandíbula, olhos e relevo da pele. As tranças agora usam a cor do cabelo da raiz à ponta. Revisamos a barba, o acabamento da cauda e a separação das mechas. O cache dos retratos passou para 49.
+- A tinta das tatuagens ganha sombreados irregulares e segue o contorno dos músculos. O teste ink_studio_probe.gd verifica 37 motivos, 19 posições, 568 combinações e 66 físicos.
+- As roupas dos atletas e da equipe receberam trama, costuras e dobras. O árbitro muda a postura conforme a distância, o promotor transfere o peso e acena na entrega e a assistente de round flexiona os cotovelos ao caminhar.
+
 ## Rodada 107 de 14/12/2026 — CagePulse MMA 1.99.0 (versionCode 132) — Ritmo, som e melhores momentos
 - Novo nome, monograma CP, ícone adaptável, abertura, menu e créditos. O identificador Android continua com.noitedeluta.mma para preservar a compatibilidade do pacote. Pasta do projeto, arquivos de exportação, identificadores de saves e fluxo de APK preservam o nome técnico antigo.
 - Agora o padrão de instalação é Normal, com 2,5 segundos no relógio por segundo de tela e animações a 0,82. Antes eram 6 e 1,0, e o padrão era Rápida. As preferências salvas continuam valendo. O atraso da fila tem compensação limitada no Normal. O recuo de jab, direto, gancho e overhand respeita a distância ao rosto. A câmera acompanha o centro dos quadris, deixa espaço na direção do deslocamento e abre para quedas e chutes. O ritmo e a pressão dos dois influenciam a passada.

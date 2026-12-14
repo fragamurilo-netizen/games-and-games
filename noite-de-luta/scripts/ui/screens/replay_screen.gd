@@ -136,6 +136,7 @@ func _play(index: int) -> void:
 	_stage.setup(w, fa, fb)
 	_stage.set_event(w, w.event(_b.event_id))
 	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(_stage.production, 0, 2)])
+	_stage.archive_clip = true
 	_stage.intro = false
 	_stage.walkout = false
 	_stage.time_scale = _rate()

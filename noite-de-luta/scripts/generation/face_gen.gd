@@ -2736,11 +2736,11 @@ static func _proportion_guard(f: Dictionary) -> void:
 	var zygoma := clampf(float(f["cheek_w"]) + 0.025 * float(f["cheekbone"]), 0.86, 1.18)
 	var pupil_scale := PUPIL_F if fem else PUPIL_M
 	var px := float(f["eye_dx"]) * pupil_scale
-	px = zygoma * _soft_range(lerpf(px / zygoma, 0.448, 0.28), 0.385, 0.507, 0.024)
+	px = zygoma * _soft_range(lerpf(px / zygoma, 0.448, 0.34), 0.396, 0.498, 0.026)
 	f["eye_dx"] = px / pupil_scale
 	var eye_scale := EYE_F if fem else EYE_M
 	var ew := float(f["eye_w"]) * eye_scale
-	var opening := _soft_range(ew / zygoma, 0.181, 0.243, 0.024) * zygoma
+	var opening := _soft_range(ew / zygoma, 0.186, 0.231, 0.021) * zygoma
 	f["eye_h"] = float(f["eye_h"]) * opening / ew
 	f["eye_w"] = opening / eye_scale
 	var alar := (float(f["nose_w"]) * ALAR_SCALE + ALAR_BASE) / zygoma

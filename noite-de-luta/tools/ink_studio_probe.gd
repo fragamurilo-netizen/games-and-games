@@ -29,7 +29,8 @@ func _run() -> void:
 				var pc := InkStudio.piece(zone, side, {"m":m}, 1717, 26)
 				var art := RigInk.motif(pc)
 				var prep := RigInk.prepare(art, pc.fade, 0.44)
-				var drawing := RigInk.bake(prep, 24.0)
+				var drawing := RigInk.bake(prep, 24.0, pc.z)
+				_check(drawing.get("p", []).size() == drawing.get("m", []).size(), "Cores e malha em %s / %s" % [key, m])
 				_check(not drawing.is_empty(), "Peça vazia em %s / %s" % [key, m])
 				for pt: Vector2 in drawing.get("p", []):
 					if not pt.is_finite():

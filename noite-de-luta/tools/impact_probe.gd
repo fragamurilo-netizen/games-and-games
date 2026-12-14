@@ -95,9 +95,41 @@ func _clean_strikes() -> void:
 			stage.free()
 
 
+# Um corte que continua escorrendo deve pingar por gravidade, mesmo
+# sem impacto novo. A gota só deixa uma marca quando toca a lona.
+func _dripping(hz: int) -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 814
+	var stage := FightStage2D.new()
+	stage.setup(world, FighterGenerator.make(world, "M70", 73, 30), FighterGenerator.make(world, "M70", 76, 30))
+	var r: Rig2D = stage.rigs[0]
+	r.pose = r.stance()
+	r.cut = 0.44
+	r.bleed = 0.27
+	var air := false
+	var wet := false
+	for step in 7 * hz:
+		stage._tick_fx(1.0 / hz)
+		if not stage._fx.is_empty() and stage.stains.is_empty():
+			air = true
+		if not stage.stains.is_empty() and stage.stains[0].get("drop", false):
+			wet = true
+			break
+	check(air and wet, "Gota livre e mancha ao pousar a %d Hz" % hz)
+	var x1 := FightStage2D._landing_x(Vector2(1.1, 0.64), 5.8, 0.0, 1.0, 0.83)
+	var x2 := INF
+	for step in hz:
+		x2 = FightStage2D._landing_x(Vector2(1.1, 0.64), 5.8, float(step) / hz, float(step+1) / hz, 0.83)
+		if is_finite(x2):
+			break
+	check(is_finite(x1) and absf(x1-x2) < 0.00035, "Queda independente da taxa de quadros")
+	stage.free()
+
+
 func _initialize() -> void:
 	_clean_strikes()
 	for rate in [30, 60, 120]:
+		_dripping(rate)
 		for side in 2:
 			_guard(rate, side)
 	var world := GameWorld.new()
