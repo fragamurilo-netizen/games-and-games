@@ -71,6 +71,8 @@ func _summary(w: GameWorld, ev: FightEvent, pr: Dictionary, locked: bool, frozen
 		note = "Casa cheia: dá prestígio para a organização."
 	card.add_child(UIKit.label(note, "Small", true))
 	card.add_child(UIKit.kv("Bilheteria", Fmt.money(float(pr["gate"])), UIColors.GREEN))
+	card.add_child(UIKit.kv("Acordo de sede", Fmt.money(float(pr.get("host_fee",0.0))), UIColors.GREEN))
+	card.add_child(UIKit.label("O apoio local acompanha o público e o interesse. Repetir a cidade reduz o valor. Com três visitas em seis meses, o incentivo acaba.", "Small", true))
 	card.add_child(UIKit.kv("Aluguel e produção", Fmt.money(-float(pr["production"])), UIColors.RED))
 	var pf := float(pr["profit"])
 	card.add_child(UIKit.kv("Resultado previsto da noite", Fmt.money(pf), UIColors.GREEN if pf >= 0.0 else UIColors.RED))
@@ -167,6 +169,8 @@ func _city_row(w: GameWorld, ev: FightEvent, city: String, nation: String, pr: D
 	var sub := UIKit.label(" · ".join(bits), "Small")
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sub)
+	if float(pr.get("host_fee",0.0)) > 0.0:
+		v.add_child(UIKit.colored("Sede  +%s" % Fmt.money(float(pr.host_fee)), UIColors.GREEN, "Small", true))
 	var facts: Array = []
 	var wl := Venue.wealth(city)
 	if wl >= 1.3:

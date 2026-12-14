@@ -490,11 +490,12 @@ static func projection(w: GameWorld, ev: FightEvent) -> Dictionary:
 			purses += float(p["show"])
 			# Projeção: metade dos bônus de vitória (um dos dois ganha).
 			purses += float(p["win"]) * 0.5
+	var host_fee := Venue.site_fee(w, ev, crowd, dr)
 	var production := Venue.cost(ev)
 	return {"draw": dr, "crowd": crowd, "capacity": cap, "demand": int(wanted), "ticket": ticket, "gate": gate, "ppv_buys": ppv_buys, "ppv": ppv,
 		"tv": tv, "tv_bonus": float(tvf["bonus"]), "viewers": TVDeal.viewers(w, dr), "sponsors": sponsors, "purses": purses,
 		"production": production, "bonuses": BONUS * 4.0, "venue": ev.venue, "price_level": ev.ticket, "ppv_in_deal": ev.ppv and ppv_k <= 0.0,
-		"profit": gate + ppv + tv + sponsors - purses - production - BONUS * 4.0}
+		"host_fee":host_fee, "profit": gate + ppv + tv + sponsors + host_fee - purses - production - BONUS * 4.0}
 
 
 ## Sugestão de bônus: a luta mais movimentada que foi para a decisão (ou a mais disputada) e as
@@ -581,7 +582,8 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		w.add_news("organizacao", "%s cancelada: sem lutas no card. A organização perde dinheiro e prestígio." % ev.name, [], true)
 		Season.on_night(w, ev, true)
 		return ev.report
-	var income: float = float(pr["gate"]) + float(pr["ppv"]) + float(pr["tv"]) + float(pr["sponsors"])
+	var host_fee := float(pr.get("host_fee", 0.0))
+	var income: float = host_fee + float(pr["gate"]) + float(pr["ppv"]) + float(pr["tv"]) + float(pr["sponsors"])
 	var cost: float = purses + float(pr["production"]) + paid_bonus
 	if t != null:
 		t.add_money(w.week, "%s: bilheteria (%s pessoas)" % [ev.name, Fmt.thousands(int(pr["crowd"]))], float(pr["gate"]))
@@ -589,6 +591,8 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 			t.add_money(w.week, "%s: pay-per-view (%s compras)" % [ev.name, Fmt.thousands(int(pr["ppv_buys"]))], float(pr["ppv"]))
 		t.add_money(w.week, "%s: direitos de TV%s" % [ev.name, " com bônus de audiência" if float(pr["tv_bonus"]) > 0.0 else ""], float(pr["tv"]))
 		t.add_money(w.week, "%s: patrocínio" % ev.name, float(pr["sponsors"]))
+		if host_fee > 0.0:
+			t.add_money(w.week, "%s: acordo de sede em %s" % [ev.name, ev.city], host_fee)
 		t.add_money(w.week, "%s: bolsas" % ev.name, -purses)
 		t.add_money(w.week, "%s: produção e arena" % ev.name, -float(pr["production"]))
 		if paid_bonus > 0.0:
@@ -601,7 +605,7 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 	ev.closed = true
 	var keep := ev.report
 	ev.report = {"crowd": pr["crowd"], "capacity": pr["capacity"], "gate": pr["gate"], "ppv_buys": pr["ppv_buys"], "ppv": pr["ppv"],
-		"tv": pr["tv"], "sponsors": pr["sponsors"], "purses": purses, "production": pr["production"], "bonus": paid_bonus,
+		"host_fee":host_fee, "tv": pr["tv"], "sponsors": pr["sponsors"], "purses": purses, "production": pr["production"], "bonus": paid_bonus,
 		"profit": income - cost, "draw": pr["draw"], "finishes": finishes, "fotn": fotn, "potn": potn,
 		"ticket": pr["ticket"], "viewers": pr["viewers"], "tv_bonus": pr["tv_bonus"], "venue": ev.venue, "price_level": ev.ticket,
 		"ppv_in_deal": pr["ppv_in_deal"], "partner": String(w.tv.get("partner", ""))}

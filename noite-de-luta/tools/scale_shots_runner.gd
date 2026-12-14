@@ -88,4 +88,20 @@ func _run() -> void:
 	look.scroll().scroll_vertical = 4000
 	await _frames(8)
 	await _shot("Catalogo")
+	UIManager.back()
+	await _frames(6)
+	var league := Org.new_career("Maré Alta", "MA", "BRA", Color("#991E26"), Color("#FDF1E2"), 6000000.0, 2171)
+	GameManager.world = league
+	Tutorial.skip(league)
+	UIManager.goto("hub")
+	await _frames(7)
+	UIManager.push("org")
+	await _shot("Reserva")
+	UIManager.back()
+	await _frames(6)
+	for night: FightEvent in Org.upcoming_events(league):
+		if not Org.event_bouts(league, night).is_empty():
+			UIManager.push("venue", {"id":night.id})
+			await _shot("Sede")
+			break
 	get_tree().quit()

@@ -69,6 +69,24 @@ static func cost_for(city: String, type: String, ppv: bool) -> float:
 	return float(t["fixed"]) * (0.8 + wealth(city) * 0.2) + cap_for(city, type) * float(t["seat"]) + (350000.0 if ppv else 0.0)
 
 
+## Acordo de sede do jogo. O parceiro local paga para receber visitantes.
+## Um retorno rápido à mesma cidade reduz o incentivo. O teto depende da
+## produção contratada, para que um ginásio não receba a verba de estádio.
+static func site_fee(w: GameWorld, ev: FightEvent, crowd: int, appeal: float) -> float:
+	if not w.is_president() or ev.tier != 2 or crowd <= 0 or ev.city.is_empty() or ev.bouts.is_empty():
+		return 0.0
+	var visits := int(saturation(w, ev).n)
+	if visits >= 3:
+		return 0.0
+	var destination := ev.city in ["Abu Dhabi", "Riad"]
+	var rate := (45.0 if ev.ppv else 22.0) * wealth(ev.city)
+	var city_factor := 1.5 if destination else 1.0
+	var interest := clampf(appeal / 70.0, 0.0, 1.0)
+	var fresh := 1.12 if novelty(w,ev) else 1.0
+	var share := (1.0 - visits * 0.32) * fresh * city_factor
+	return snappedf(minf(crowd * rate * interest * share, cost(ev) * 0.75), 1000.0)
+
+
 ## Aluguel e produção da noite.
 static func cost(ev: FightEvent) -> float:
 	return cost_for(ev.city, ev.venue, ev.ppv)

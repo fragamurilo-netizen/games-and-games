@@ -74,6 +74,21 @@ func _initialize() -> void:
 	# O relatório guarda a venda anterior ao primeiro resultado da noite.
 	ev.slots = 1
 	ev.ppv = true
+	var first := Venue.site_fee(w,ev,12000,72)
+	check(first > 0.0 and first <= Venue.cost(ev)*0.75+500 and Venue.site_fee(w,ev,0,72) == 0, "público e teto do acordo de sede")
+	var visits := []
+	for i in 3:
+		var other := FightEvent.new()
+		other.id = w.new_id()
+		other.city = ev.city
+		other.tier = ev.tier
+		other.week = ev.week - 2*(i+1)
+		w.events[other.id] = other
+		visits.append(other.id)
+		check(Venue.site_fee(w,ev,12000,72) < first, "redução pelo retorno")
+	check(Venue.site_fee(w,ev,12000,72) == 0.0, "limite de visitas")
+	for id: int in visits:
+		w.events.erase(id)
 	var sold := Org.projection(w,ev)
 	Org.lock_sales(w,ev)
 	var reloaded := FightEvent.from_dict(JSON.parse_string(JSON.stringify(ev.to_dict())))
@@ -83,11 +98,13 @@ func _initialize() -> void:
 	Org.lock_sales(w,ev)
 	check(not Desk.eligible(w,b), "microfone depois da abertura do card")
 	var now := Org.projection(w,reloaded)
-	for field: String in ["draw","ppv","gate","tv","sponsors"]:
+	for field: String in ["draw","ppv","gate","tv","sponsors","host_fee"]:
 		check(is_equal_approx(float(now[field]),float(sold[field])), "venda na retomada de " + field)
 	b.status = "feita"
 	b.result = {"winner_id":a.id,"method":"KO"}
+	var cash := team.balance
 	var payment := Org.close_event(w,ev,{})
+	check(payment.host_fee > 0 and payment.host_fee == sold.host_fee and is_equal_approx(team.balance - cash, payment.profit), "liquidação da sede e do evento")
 	check(not payment.has("sales") and is_equal_approx(payment.ppv,sold.ppv) and payment.purses == 13700.0, "vendas e bônus de vitória")
 	var after := team.balance
 	Org.close_event(w,ev,{})

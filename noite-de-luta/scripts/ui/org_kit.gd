@@ -179,6 +179,8 @@ static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContaine
 	if int(r.get("viewers", 0)) > 0:
 		card.add_child(UIKit.kv("Audiência", "%s mi de pessoas" % Fmt.dec(float(r["viewers"]) / 1000000.0, 1)))
 	card.add_child(UIKit.kv("Patrocínio", Fmt.money(float(r.get("sponsors", 0.0))), UIColors.GREEN))
+	if float(r.get("host_fee", 0.0)) > 0.0:
+		card.add_child(UIKit.kv("Acordo de sede", Fmt.money(float(r.host_fee)), UIColors.GREEN))
 	card.add_child(UIKit.kv("Bolsas", Fmt.money(-float(r.get("purses", 0.0))), UIColors.RED))
 	card.add_child(UIKit.kv("Produção e arena", Fmt.money(-float(r.get("production", 0.0))), UIColors.RED))
 	var bonus := float(r.get("bonus", r.get("bonuses", 0.0)))
