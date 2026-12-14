@@ -186,7 +186,7 @@ func _go() -> void:
 		# servidor de áudio encerrar os canais antes de destruir as amostras.
 		for player: AudioStreamPlayer in am._players + am._crowd_react:
 			player.stop()
-		await create_timer(0.12).timeout
+		await create_timer(0.50).timeout
 	c.queue_free()
 	await process_frame
 	print("Som da luta, %d lances, falhas %d" % [LANCES.size(), failures])

@@ -32,12 +32,21 @@ func _initialize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 250
 	var used := {}
+	var people := {}
+	var expected := {}
 	for region in ["br", "rio", "mx", "us", "pe", "co", "cl", "dag", "chech", "vn", "jp", "kr", "cn", "pt"]:
 		for i in 64:
-			var size := used.size()
 			var n := NameGenerator.generate(rng, region, used, i % 2 == 1)
-			check(n.first != "" and n.last != "" and used.size() == size + 1, region)
+			var full := String(n.first) + " " + String(n.last)
+			var key := NameGenerator._key(full)
+			check(n.first != "" and n.last != "" and key != "", region + " nome vazio")
+			check(not people.has(key), region + " nome repetido " + full)
+			people[key] = true
+			# O índice guarda a grafia original e a forma sem acentos para cada pessoa.
+			expected[full] = true
+			expected[key] = true
+			check(used.has(full) and used.has(key) and used.size() == expected.size(), region + " índice de " + full)
 			if region == "vn":
 				check(n.family_first, "sobrenome vietnamita")
-	print("Entradas ", gestures.size(), ", nomes ", used.size(), ", falhas ", failures)
+	print("Entradas ", gestures.size(), ", nomes ", people.size(), ", falhas ", failures)
 	quit(int(failures > 0))
