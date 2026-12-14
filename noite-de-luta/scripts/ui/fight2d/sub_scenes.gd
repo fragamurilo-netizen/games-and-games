@@ -525,7 +525,7 @@ static func apply_grabs(who: Dictionary, grabs: Array, p: float, e: float, w: fl
 
 
 ## Uma pegada, com peso `k` (0 = a pose como está, 1 = a mão na junta).
-static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
+static func apply_grab(who: Dictionary, gr: Array, e: float, k: float, tip: float = 0.0, anchor: Vector2 = Vector2.INF) -> void:
 	if k <= 0.0:
 		return
 	var r: Rig2D = who[String(gr[0])]
@@ -538,7 +538,9 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
 	var arm := limb.ends_with("a")
 	var Uh: float = jr["U"]
 	var P := Vector2.ZERO
-	if String(gr[2]) == "mat":
+	if anchor.is_finite():
+		P = anchor
+	elif String(gr[2]) == "mat":
 		# Na lona, na altura da junta dele mesmo.
 		P = Vector2((jr[String(gr[3])] as Vector2).x + float(gr[4]) * e, float(jr["mat"]) - float(gr[5]) - 0.12)
 	else:
@@ -548,7 +550,9 @@ static func apply_grab(who: Dictionary, gr: Array, e: float, k: float) -> void:
 		r.hold[limb] = maxf(float(r.hold[limb]), k)
 	var R: Vector2 = jr[limb + "_sh"] if arm else jr["hip"]
 	var l1 := (r.upper_arm * r.reach_k if arm else r.thigh_length) * Uh
-	var l2 := (r.forearm * r.reach_k if arm else r.shin_length) * Uh
+	# A luva acompanha o eixo do antebraço. Resolver o triângulo até a
+	# espuma mantém o pulso no fim do osso, mesmo com o cotovelo fletido.
+	var l2 := (r.forearm * r.reach_k if arm else r.shin_length) * Uh + tip
 	var v := P - R
 	if single:
 		var k0 := limb + ("_s" if arm else "_h")

@@ -107,6 +107,10 @@ uniform vec2 hips_x = vec2(-3.0, 3.0);
 uniform vec2 sheen = vec2(0.3);
 uniform vec4 forearm_a = vec4(0.);
 uniform vec4 forearm_b = vec4(0.);
+// Centro em pixels do palco, raio e carga remanescente. O contato
+// acompanha a pele em vez de ficar parado no ponto onde nasceu o spray.
+uniform vec4 pressure = vec4(0.);
+uniform vec2 pressure_axis = vec2(1., 0.);
 uniform float yaw = 0.;
 // Distância à cápsula do antebraço. A luva alarga a sombra perto do punho.
 float arm_shadow(vec4 ends, vec2 p, float scale) {
@@ -201,6 +205,19 @@ void fragment() {
 			float grain = textureLod(dermis, skin_uv * 1.36, max(0., detail + 0.45)).r - 0.5;
 			float pigment = textureLod(dermis, skin_uv * 0.305, max(0., detail - 1.71)).r - 0.5;
 			vec3 n = normalize(vec3(across * surface.x + along * surface.y, surface.z));
+			// A carga comprime a pele junto à luva e inclina a normal na
+			// direção do golpe. O reflexo acompanha a curvatura resultante.
+			float compression = 0.;
+			float exposed = 0.;
+			if (pressure.w > 0.) {
+				vec2 offset = (wpos - pressure.xy) / max(1., pressure.z);
+				float distance_in = dot(offset, pressure_axis);
+				float radius2 = dot(offset, offset) + 0.65 * distance_in * distance_in;
+				float fall = max(0., 1. - radius2);
+				compression = pressure.w * fall * fall;
+				exposed = pressure.w * fall * max(0., distance_in);
+				n = normalize(n - vec3(offset * compression * 1.8, 0.));
+			}
 			// Dois refletores fixos no teto. Ao cruzar o centro, a incidência
 			// desliza sobre o ombro, sem acompanhar o zoom ou a câmera.
 			float lane = clamp(wx / 13.0, -1.0, 1.0) * ring_light;
@@ -242,11 +259,16 @@ void fragment() {
 				tone *= 1. - smoothstep(0.74, 0.99, local.y) * (0.066 + 0.116 * tuck);
 			}
 			tone *= 1. + vec3(0.041, 0.061, 0.053) * pigment + grain * (head ? 0.076 : 0.099);
+			// A superfície em contato perde luz direta e parte do suor.
+			// A área contígua conserva o rubor e a luz rasante do refletor.
+			tone *= 1. - vec3(0.18, 0.285, 0.271) * compression;
+			tone *= 1. + vec3(0.23, 0.036, 0.021) * exposed;
 			COLOR.rgb *= tone * (1. + min(0., d));
 			COLOR.rgb += max(0., d) * max(vec3(0.), 1. - COLOR.rgb);
 			// Reflexo difuso do estrato córneo e reflexo mais estreito do suor.
 			// A água se acumula em ilhas. O brilho não depende da cor da pele.
 			float wetness = clamp(moisture * (0.85 + 0.72 * pigment + 0.53 * grain), 0., 1.);
+			wetness *= 1. - 0.8 * compression;
 			float nh = max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.);
 			float bh = max(dot(n, normalize(back + vec3(0., 0., 1.))), 0.);
 			float sheen_k = (0.074 + 0.066 * wetness) * pow(nh, 8.);
@@ -260,6 +282,8 @@ void fragment() {
 			glow *= (1. - shade * ring_light * 0.37) * (0.71 + 0.29 * occlusion);
 			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light * occlusion;
 			glow += vec3(0.088, 0.070, 0.054) * bounce;
+			glow *= 1. - 0.75 * compression;
+			glow += vec3(0.51, 0.59, 0.67) * exposed * wetness * max(kicker, diffuse);
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;
 		} else if (row < 16.) {
 			// Peças cilíndricas sem mapa anatômico.

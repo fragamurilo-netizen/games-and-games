@@ -75,6 +75,14 @@ jobs:
           bash tools/ci_run.sh golpes res://tools/strike_motion_probe.gd
           bash tools/ci_run.sh calcoes res://tools/shorts_probe.gd
           python3 tools/medidas_reais.py
+      - name: Apoios, músculos e transferência de impacto
+        run: |
+          bash tools/ci_run.sh apoio res://tools/footwork_probe.gd
+          bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
+          bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
+          bash tools/ci_run.sh luvas res://tools/glove_probe.gd
+          bash tools/ci_run.sh colisao res://tools/collision_probe.gd
+          bash tools/ci_run.sh impacto res://tools/impact_probe.gd
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

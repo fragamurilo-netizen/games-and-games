@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 112 de 14/12/2026 — CagePulse MMA 2.3.0 (versionCode 137) — Apoio, contato e reação dos corpos
+
+- O FightEngine calcula o impulso com a massa efetiva, o apoio e a direção da colisão. Distingue golpes limpos, amortecidos, de raspão, bloqueios e esquivas. O desequilíbrio se dissipa e pesa nas disputas seguintes. O palco lê os valores opcionais de cada lance e ainda aceita gravações antigas.
+- As luvas fecham, agarram e cedem ao contato. A cinemática usa o comprimento até a espuma, acompanha a superfície da cabeça e permite o recuo do quadril na cotovelada curta. Os chutes na panturrilha acompanham a inclinação da canela do adversário. A pele reage no local do impacto e as gotas de suor têm direção, profundidade, gravidade e arrasto.
+- Rig2D e BodyView ganharam mãos e pés articulados e novos contornos musculares. Na luta, o esforço altera o volume dos braços, tronco e pernas. A passada considera a velocidade e a carga na perna. O calcanhar gira em torno do antepé. A reprise preserva o apoio e a abertura das mãos também na câmera espelhada. Cache visual 53.
+- As sondas cobrem 100 poses, 20.796 apoios, 148 socos no rosto, 250 contatos com o catálogo completo nos dois lados e 336 situações de ataque e defesa. Corrigimos a região de comparação dos dois chutes derivados de chute_panturrilha na sonda de alcance. Com a luva sem deformação como régua comum, 23 dos 148 socos cruzavam o centro do rosto na 2.2.0 e nenhum cruzou na 2.3.0.
+- Nas 24 lutas pareadas, a simulação ao vivo e a automática deram os mesmos resultados. Na amostra de 1.800 lutas com semente 7, KO e TKO somaram 31,6% nas categorias masculinas e 11,4% nas femininas. Os 54 estilos passaram. O mundo de 26 semanas produziu 608 lutas, com a mesma impressão nas duas formas de execução. Falta conferir o desempenho e o toque em Android físico.
+
 ## Rodada 111 de 14/12/2026 — CagePulse MMA 2.2.0 (versionCode 136) — Medidas, contato e movimento
 
 - O elenco inicial do Mundo real tem 742 atletas com altura publicada, 739 com envergadura e 740 com peso de ficha compatível. O editor aceita décimos de kg, pesados mais leves e braços até 15 cm abaixo da altura. O peso da ficha é uma referência para a carreira. O início de um mundo novo carrega as medidas da base. Carreiras em andamento preservam os atletas do save.

@@ -63,6 +63,10 @@ var _tk := 0.5
 var _te := 0.55
 var _contour: AthleteAnatomy.Contour
 var _tilt := 0.0
+var _arm_tone := 0.0
+var _support := 0.0
+var _rectus_offset := Vector3.ZERO
+var _rectus_tilt := 0.0
 
 
 ## Relevo fino de anatomia assado do MakeHuman (tools/bake_detail.py): tronco de frente, braço e
@@ -229,6 +233,7 @@ func _draw() -> void:
 			wd = PackedFloat32Array([thigh,thigh*0.8,U*(0.15+0.03*mus+0.03*bf),U*0.098])
 		leg_cl.append(cl)
 		leg_wd.append(wd)
+		_support = loaded
 		var shape := _leg_rows(cl, y_crotch, knee_y, y_ankle, thigh * (0.98 + loaded * 0.04), calf, U, mus, bf, fem)
 		leg_shapes.append(shape)
 		_tk = (knee_y-cl[0].y)/maxf(1.0,y_ankle+U*0.08-cl[0].y)
@@ -277,7 +282,9 @@ func _draw() -> void:
 	rows[3][1] -= arm_w * 0.17
 	rows[4][1] = lerpf(sw, chest_w, 0.35)
 	rows[5][1] = lerpf(sw, chest_w, 0.71)
-	rows[6][1] *= lerpf(1.0, float(anatomy.lats), 0.43)
+	rows[6][1] *= lerpf(1.0, float(anatomy.lats), 0.36)
+	rows[6][1] *= 1.0 + 0.039 * _contour.tone
+	rows[7][0] = lerpf(y_chest, y_waist, 0.62 - 0.097 * _contour.soft)
 	rows[7][1] *= lerpf(1.0, float(anatomy.lats), 0.52)
 	# Contorno lateral contínuo da axila ao oblíquo. Mantém a linha do cós.
 	rows[7][1] = lerpf(rows[7][1], lerpf(rows[6][1], waist_w, 0.71), 0.33 + 0.44 * _contour.soft)
@@ -307,6 +314,9 @@ func _draw() -> void:
 	for arm in 2:
 		var sx := -1.0 if arm == 0 else 1.0
 		var j: PackedVector2Array = arm_joints[arm]
+		# Mesmo em repouso o lado em guarda tem uma flexão discreta.
+		var hinge := absf((j[1] - j[0]).angle_to(j[2] - j[1]))
+		_arm_tone = smoothstep(0.062, 0.53, hinge)
 		var shape := _arm_rows(j[0], j[1], j[2], arm_w, U, mus, bf, fem, sx)
 		_arm_shadow(shape, sx, U)
 		_te = (j[1].y-float(shape[0][0][0]))/maxf(1.0,j[2].y-float(shape[0][0][0]))
@@ -522,8 +532,8 @@ func _limb_mesh(rows_x: Array, rows_o: Array, rows_i: Array, base: Color, sx: fl
 			var dx := (relief[at_grid + 1] - relief[at_grid - 1]) * columns * 0.25
 			var dy := (relief[at_grid + stride] - relief[at_grid - stride]) * rows * 0.5
 			var cap := -0.34 * exp(-pow(t/0.10,2)) if tile == 4 else 0.0
-			var lean := 0.185 if shaped else 0.25
-			var rk := 0.91 if baked else 1.0
+			var lean := 0.161 if shaped else 0.25
+			var rk := 0.896 if baked else 1.0
 			var nx := across * 0.95 - dx * definition * rk
 			var slope := clampf(axis_slope * nx + edge_slope * 0.41, -0.56, 0.56)
 			var normal := Vector3(nx, -0.056 + cap - dy * lean * definition * rk - slope, sqrt(maxf(0.04, 1.0 - across * across * 0.963))).normalized()
@@ -589,35 +599,43 @@ func _limb_relief(x: float, y: float, tile: int, side: float) -> float:
 		var fore := (y-te)/maxf(0.05,1.0-te)
 		# Deltoide em cúpula; bíceps na frente, um pouco para dentro;
 		# braquial por fora; no antebraço, braquiorradial por fora e flexores por dentro.
-		var deltoid := 0.11*exp(-pow((o-0.15)/0.8,2)-pow((y-te*0.14)/(te*0.22),2))
+		var height := y / te
+		var tension := _arm_tone
+		var cap_t := height - 0.164
+		var deltoid := 0.195 * exp(-pow((o-0.18+0.49*cap_t)/0.76,2)-pow(cap_t/0.192,2))
+		var lower_cap := -0.035 * exp(-pow((o-0.21)/0.5,2)-pow((height-0.353+0.118*o)/0.064,2))
 		var peak := float(_f.anatomy.get("bicep_peak", 0.0))
-		var biceps := 0.143*exp(-pow((o+0.18+0.26*(y/te-0.55))/0.5,2)-pow((y-te*(0.61-peak))/(te*0.234),2))
-		var brach := 0.05*exp(-pow((o-0.75)/0.25,2)-pow((y-te*0.72)/(te*0.12),2))
-		var fossa := -0.025*exp(-pow((o+0.3)/0.3,2)-pow((y-te)/0.03,2))
-		var radialis := 0.08*exp(-pow((o-0.35)/0.42,2)-pow((fore-0.22)/0.2,2))
-		var flexors := 0.06*exp(-pow((o+0.45)/0.4,2)-pow((fore-0.28)/0.22,2))
-		var triceps := 0.088 * exp(-pow((o - 0.55) / 0.36, 2) - pow((y - te * 0.49) / (te * 0.27), 2))
-		var groove := -0.034 * exp(-pow((o - 0.19 - y * 0.19) / 0.22, 2) - pow((y - te * 0.54) / (te * 0.17), 2))
+		var belly := height - (0.617 - 0.79 * peak - 0.041 * tension)
+		var biceps := (0.153+0.066*tension)*exp(-pow((o+0.179+0.526*belly)/0.511,2)-pow(belly/(0.26-0.047*tension),2))
+		var brach := 0.083*exp(-pow((o-0.495)/0.322,2)-pow((height-0.779)/0.157,2))
+		var fossa := -0.046*exp(-pow((o+0.214)/0.394,2)-pow((height-0.972+o*0.074)/0.054,2))
+		var radialis := 0.124*exp(-pow((o-0.493+0.66*fore)/0.42,2)-pow((fore-0.19)/0.26,2))
+		var flexors := 0.091*exp(-pow((o+0.53-0.38*fore)/0.44,2)-pow((fore-0.22)/0.22,2))
+		var triceps := 0.132 * exp(-pow((o - 0.562 - 0.33*belly) / 0.388, 2) - pow((height - 0.508) / 0.2, 2))
+		var groove := -0.035 * exp(-pow((o - 0.283 + 0.4*belly) / 0.192, 2) - pow((height - 0.52) / 0.206, 2))
 		var tendon := 0.017 * exp(-pow((o - 0.14 + (fore - 0.46) * 0.3) / 0.17, 2) - pow((fore - 0.61) / 0.22, 2))
-		return deltoid * _f.anatomy.delts + biceps * _f.anatomy.biceps + triceps * _f.anatomy.triceps + groove + brach + fossa + (radialis + flexors + tendon) * _f.anatomy.forearms
+		return (deltoid + lower_cap) * _f.anatomy.delts + biceps * _f.anatomy.biceps + triceps * _f.anatomy.triceps + groove + brach + fossa + (radialis + flexors + tendon) * _f.anatomy.forearms
 	var tk := _tk
 	var o := x*side
 	var shin_t := (y-tk)/maxf(0.05,1.0-tk)
 	# Quadríceps: o vasto lateral por fora, o reto femoral no meio e o vasto medial em gota
 	# por dentro, logo acima do joelho, separados pelo sulco do sartório em diagonal.
-	var vl := 0.10*exp(-pow((o-0.38)/0.45,2)-pow((y-tk*0.45)/(tk*0.3),2))
-	var rf := 0.07*exp(-pow((o+0.02)/0.32,2)-pow((y-tk*0.52)/(tk*0.3),2))
-	var vm := 0.125*exp(-pow((o+0.5)/0.32,2)-pow((y-tk*0.86)/(tk*0.09),2))
-	var line_o := lerpf(0.8,-0.55,clampf(y/tk,0.0,1.0))
-	var groove := -0.025*exp(-pow((o-line_o)/0.11,2))*smoothstep(0.25,0.45,y/tk)*(1.0-smoothstep(0.85,0.98,y/tk))
+	var drive := 0.78 + 0.43 * _support
+	var level := y / tk
+	var vl := 0.154*exp(-pow((o-0.504+0.34*(level-0.5))/0.42,2)-pow((level-0.525)/0.339,2))
+	var rf := 0.117*exp(-pow((o+0.089-0.156*(level-0.5))/0.33,2)-pow((level-0.49)/0.35,2))
+	var vm := 0.135*drive*exp(-pow((o+0.422-0.69*(level-0.84))/0.346,2)-pow((level-0.827-0.022*_support)/0.129,2))
+	var line_o := lerpf(0.72,-0.55,clampf(level,0.0,1.0))
+	var groove := -0.032*exp(-pow((o-line_o)/0.17,2))*smoothstep(0.27,0.52,level)*(1.0-smoothstep(0.85,0.98,level))
 	# Joelho: patela e o tendão abaixo, com as cavidades dos lados.
 	var patella := 0.096*exp(-pow((o+0.06)/0.41,2)-pow((y-tk)/0.036,2))
 	var ligament := 0.027*exp(-pow(o/0.22,2)-pow((y-tk-0.055)/0.035,2))
 	var hollow := -0.027*exp(-pow((absf(o+0.06)-0.48)/0.14,2)-pow((y-tk-0.01)/0.04,2))
 	# Canela: tibial anterior por fora; os dois gastrocnêmios aparecem nas bordas.
 	var tib := 0.069*exp(-pow((o-0.4+0.34*shin_t)/0.38,2)-pow((shin_t-0.35)/0.25,2))
-	var gm := 0.05*exp(-pow((o+0.78)/0.3,2)-pow((shin_t-0.36)/0.16,2))
-	var gl := 0.035*exp(-pow((o-0.8)/0.28,2)-pow((shin_t-0.27)/0.15,2))
+	var calf_t := shin_t + float(_f.anatomy.calf_height) + 0.022 * _support
+	var gm := 0.078*drive*exp(-pow((o+0.705)/0.335,2)-pow((calf_t-0.36)/0.19,2))
+	var gl := 0.062*drive*exp(-pow((o-0.722)/0.355,2)-pow((calf_t-0.273)/0.182,2))
 	# Maléolos: o de dentro mais alto que o de fora.
 	var mm := 0.03*exp(-pow((o+0.55)/0.25,2)-pow((y-0.955)/0.018,2))
 	var lm := 0.03*exp(-pow((o-0.55)/0.25,2)-pow((y-0.975)/0.018,2))
@@ -641,8 +659,8 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 	var knee_o := U * (0.185 + 0.018 * mus) * _contour.joint + big * 0.16 + soft * 0.122
 	var knee_i := U * (0.19 + 0.018 * mus) * _contour.joint + big * 0.21 + soft * 0.145
 	calf = minf(calf, U * (0.265 + 0.025 * mus) * lerpf(1.0, _f.anatomy.calves, 0.60)) + soft * 0.048
-	var drop := clampf(1.0-bf*2.2,0.25,1.0)
-	calf *= 1.0 - _contour.soft * 0.055
+	var drop := clampf(1.0-bf*2.2,0.25,1.0) * (0.77 + 0.42 * _support)
+	calf *= 0.986 + 0.032 * _support - _contour.soft * 0.055
 	var out: Array
 	var inn: Array
 	if fem:
@@ -666,6 +684,13 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 	out.insert(5, [y_knee + ls * 0.091, knee_o * (0.87 if fem else 0.947)])
 	inn.insert(4, [y_knee - lt * 0.063, lerpf(inn[3][1], inn[4][1], 0.86)])
 	var an: Dictionary = _f.anatomy
+	var tension := _support * _contour.tone
+	# A gota medial fica mais baixa na perna de apoio. A borda externa
+	# recua antes de chegar à patela e deixa o tendão aparente.
+	out[2][1] *= 1.0 + 0.082 * tension
+	out[3][1] *= 1.0 - 0.067 * drop
+	inn[3][1] *= 1.0 + 0.062 * tension
+	inn[3][0] += lt * 0.027 * tension
 	for edge: Array in [out, inn]:
 		for pair: Array in edge:
 			var t := (float(pair[0]) - y_crotch) / lt
@@ -673,7 +698,7 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 				pair[1] *= lerpf(1.0, an.quads if edge == out else an.hamstrings, sin(t * PI))
 			var shank := (float(pair[0]) - y_knee) / ls
 			if shank > 0.21 and shank < 0.5:
-				pair[0] -= ls * an.calf_height
+				pair[0] -= ls * (an.calf_height + 0.022 * tension)
 			pair[1] *= lerpf(1.0, float(an.get("ankles", 1.0)), smoothstep(0.55, 0.94, shank))
 		# O maléolo termina dentro do pé e desaparece na transição do peito do pé.
 		edge[-1][1] *= 0.79
@@ -686,7 +711,7 @@ func _leg_rows(cl: PackedVector2Array, y_crotch: float, y_knee: float, y_ankle: 
 ## do cotovelo e os flexores por dentro, afinando até o punho.
 func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: float, bf: float, fem: bool, sx: float) -> Array:
 	# O alto do deltoide encosta na linha do trapézio, logo abaixo do acrômio.
-	var y_top := sh.y - U * (0.133 if fem else 0.128) - a * 0.095
+	var y_top := sh.y - U * (0.124 if fem else 0.122) - a * 0.091
 	var up := el.y-sh.y
 	var fo := wr.y-el.y
 	var soft := bf*U
@@ -694,7 +719,8 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	var axis: Array = [[y_top, sh.x - sx * a * 0.36], [sh.y, sh.x - sx * a * 0.064],
 		[sh.y + up * 0.30, lerpf(sh.x, el.x, 0.3)], [el.y - up * 0.23, lerpf(sh.x, el.x, 0.77)],
 		[el.y, el.x], [el.y + fo * 0.29, lerpf(el.x, wr.x, 0.29)], [wr.y, wr.x]]
-	var delt := (0.98 + 0.08*m - (0.06 if fem else 0.0)) * float(_f.anatomy.delts)
+	var tension := _arm_tone * (0.49 + 0.51 * _contour.tone)
+	var delt := (1.014 + 0.084*m + 0.05*tension - (0.043 if fem else 0.0)) * float(_f.anatomy.delts)
 	var fore := lerpf(a, U * 0.22 * _contour.joint, 0.21) * lerpf(1.0, _f.anatomy.forearms, 0.79)
 	var out: Array = [[y_top,a*0.1],[y_top+U*0.05,a*0.57],[y_top+U*0.13,a*(delt-0.18)],[sh.y+up*0.17,a*delt],
 		[sh.y+up*0.50,a*(0.81+0.03*m)+soft*0.052],[sh.y+up*0.70,a*(0.77+0.04*m)+soft*0.041],[el.y-up*0.04,a*0.66+soft*0.06],
@@ -702,7 +728,9 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	var inn: Array = [[y_top,a*0.1],[y_top+U*0.05,a*0.45],[y_top+U*0.16,a*0.64],[sh.y+up*0.34,a*(0.77+0.06*m)+soft*0.057],
 		[sh.y+up*0.56,a*(0.82+0.07*m)+soft*0.062],[sh.y+up*0.86,a*0.65+soft*0.06],[el.y+fo*0.02,a*0.60],
 		[el.y+fo*0.24,fore*(0.69+0.05*m)],[el.y+fo*0.66,lerpf(a,fore,0.6)*0.50],[wr.y,a*0.40]]
-	out[4][1] *= _f.anatomy.triceps
+	# A cabeça posterior do deltoide afunila no terço superior do braço.
+	out[3][0] -= up * 0.019 * tension
+	out[4][1] *= _f.anatomy.triceps * (1.084 - 0.039 * tension)
 	out[5][1] *= lerpf(1.0, _f.anatomy.triceps, 0.83)
 	inn[3][1] *= lerpf(1.0, _f.anatomy.biceps, 0.52)
 	# A inserção distal varia com o comprimento do ventre muscular.
@@ -710,7 +738,11 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	var peak := float(_f.anatomy.get("bicep_peak", 0.0))
 	inn[3][0] -= up * peak * 0.48
 	inn[4][0] -= up * peak
-	inn[4][1] *= _f.anatomy.biceps * (1.0 + peak * 0.76)
+	inn[4][1] *= _f.anatomy.biceps * (0.958 + peak * 0.54 + 0.13 * tension)
+	inn[4][0] -= up * 0.043 * tension
+	inn[5][0] -= up * 0.012 * tension
+	inn[5][1] *= 1.0 - 0.064 * tension
+	out[7][1] *= 0.98 + 0.094 * tension
 	inn[5][1] *= 1.0 - peak * 0.51
 	var carpal := lerpf(a * 0.41, U * (0.102 if fem else 0.114) * _contour.joint, 0.62) * float(_f.anatomy.get("wrists", 1.0))
 	for edge: Array in [out, inn]:
@@ -722,9 +754,13 @@ func _arm_rows(sh: Vector2, el: Vector2, wr: Vector2, a: float, U: float, mus: f
 	elbow = maxf(elbow, fore * 0.631)
 	out[6][1] = elbow
 	inn[6][1] = elbow * 0.93
-	out.insert(5, [sh.y + up * 0.37, a * (0.82 + 0.055 * mus)])
+	# As alturas do contorno precisam crescer: o fim do deltoide vem
+	# antes do ápice do tríceps. Suaviza a transição para braços finos.
+	var groove := lerpf(out[3][1], out[4][1], 0.77) - a * (0.055 * _contour.tone)
+	out.insert(4, [sh.y + up * 0.362, groove])
+	inn.insert(5, [sh.y + up * (0.731 - 0.045 * tension - 0.52 * peak), lerpf(inn[4][1], inn[5][1], 0.47)])
 	out.insert(8, [el.y + fo * 0.072, lerpf(elbow, out[7][1], 0.42)])
-	inn.insert(6, [el.y - up * 0.044, elbow * 0.94])
+	inn.insert(7, [el.y - up * 0.044, elbow * 0.94])
 	return [axis,out,inn]
 
 
@@ -797,12 +833,16 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 	var y1 := float(rows[-1][0])
 	var clavicle := float(rows[2][0])
 	var waistband := lerpf(float(rows[8][0]), y1, 0.48 if fem else 0.18)
-	var definition := 0.13 + 0.86 * _contour.tone
+	var definition := 0.19 + 0.77 * _contour.tone
+	var seed_ink := int(_f.ink_seed)
+	_rectus_tilt = 0.03 * sin(float(seed_ink % 101))
+	for k in 3:
+		_rectus_offset[k] = float((seed_ink >> (k * 4)) & 15) / 15.0 - 0.5
 	var anatomy: Dictionary = _f["anatomy"]
 	# Superfície bidimensional, em vez de esticar a mesma faixa entre duas bordas.
 	# Peitoral, oblíquos e abdômen deformam também o interior e suas normais.
-	var columns := 44 if size.y > 490.0 else 36
-	var height := 83 if size.y > 490.0 else 68
+	var columns := 52 if size.y > 490.0 else 36
+	var height := 92 if size.y > 490.0 else 68
 	var stride := columns + 3
 	var relief := PackedFloat32Array()
 	var dv := (y1 - y0) / (height * (waistband - clavicle))
@@ -815,7 +855,9 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 		var y := lerpf(y0, y1, float(i) / height)
 		var w := _row_w(rows, y)
 		var v := inverse_lerp(clavicle, waistband, y)
-		var shape := 1.0 + definition * 0.053 * exp(-pow((v - 0.31) / 0.165, 2))
+		var lat := exp(-pow((v - 0.423) / 0.129, 2))
+		var core := exp(-pow((v - 0.699) / 0.164, 2))
+		var shape := 1.0 + definition * (0.041 * lat - 0.025 * core)
 		var tilt := _tilt * (waistband - clavicle) * 0.023 * (1.0 - smoothstep(0.18, 0.66, v))
 		for k in columns + 1:
 			var x := lerpf(-1.0, 1.0, float(k) / columns)
@@ -824,7 +866,7 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			var dy := (relief[center + stride] - relief[center - stride]) / (2.0 * dv)
 			# O relevo fino (peitoral, abdômen, umbigo) vem do quadro assado; aqui fica só a forma
 			# larga (o volume do peito e da barriga), para os dois não brigarem.
-			var normal := Vector3(x * 0.926 - dx * 0.716, -0.072 - dy * 0.344, sqrt(maxf(0.048, 1.0 - x*x*0.95))).normalized()
+			var normal := Vector3(x * 0.931 - dx * 0.673, -0.058 - dy * 0.358, sqrt(maxf(0.048, 1.0 - x*x*0.95))).normalized()
 			pts.append(Vector2(cx + x * w * shape, y + x * tilt))
 			# O deltoide está sob esta borda: transição de pele, sem costura de dois cilindros.
 			var shoulder_blend := smoothstep(float(rows[3][0]),float(rows[4][0]),y)*(1.0-smoothstep(float(rows[6][0]),float(rows[7][0]),y))
@@ -1227,39 +1269,76 @@ func _top_fem(cx: float, rows: Array, ys: float, y_chest: float, nw: float, U: f
 ## acolchoado fechado, com o polegar na frente e a ponta dos dedos (luva aberta) por baixo. `wr` é
 ## o pulso, `wrist` a meia largura do antebraço ali e `U` já vem na escala da mão. Até a 1.68.0 a
 ## tira era uma barra reta mais larga que a luva, colada por cima.
+## Dedo em perspectiva. O centro da falange recebe a luz, a pele
+## comprime na articulação e termina numa ponta arredondada.
+func _card_digit(a: Vector2, b: Vector2, c: Vector2, radius: float, pigment: Color, nail: bool) -> void:
+	var rows: Array = []
+	var axis := (c-b).normalized()
+	var normal := Vector2(-axis.y,axis.x)
+	for t: float in [0.0,0.16,0.36,0.43,0.51,0.683,0.791,0.867,0.926,0.973,0.995,1.0]:
+		var joint := a.lerp(b,t).lerp(b.lerp(c,t),t)
+		var k := 1.0 - absf(0.64-t)
+		var thickness := radius * (0.94+0.084*k-0.113*t)
+		if t > 0.76:
+			thickness *= sqrt(maxf(0.015,1.0-pow((t-0.76)/0.24,2.0)))
+		var strip: Array = []
+		for j in 7:
+			var u := (j-3.0)/3.0
+			var center := joint + normal*thickness*u
+			var crease := 0.166*exp(-pow((t-0.434)/0.051,2.0))
+			var col := _lit(pigment,-u,0.31-0.22*k).darkened(0.17*u*u+crease+0.17*t*t)
+			strip.append([center,col])
+		rows.append(strip)
+	_grid(rows)
+	if radius > 1.1:
+		var knuckle := (a+b*2.0+c)*0.25
+		draw_line(knuckle-normal*radius*0.61,knuckle+normal*radius*0.48+axis*radius*0.091,Color(pigment.darkened(0.62),0.42),maxf(0.32,radius*0.076),true)
+		if nail:
+			var tip := c-axis*radius*0.71
+			var shade := pigment.lerp(Color("#F2C3AB"),0.54)
+			_soft(tip,radius*0.68,radius*0.79,Color(shade,0.88))
+			_soft(tip-normal*radius*0.08,radius*0.41,radius*0.36,Color(shade.lightened(0.32),0.64))
+
+
 func _glove(wr: Vector2, wrist: float, U: float, sx: float) -> void:
-	var c := wr + Vector2(-sx * U * 0.034, U * 0.295)
-	# Palma meio fechada. Os dedos recolhem em arco, do indicador ao
-	# mindinho, por baixo da borda costurada da luva.
+	var clench := _flex * (0.83+0.17*sx*_lead)
+	var turn := 0.018 + clench*0.049
+	var c := wr + Vector2(-sx * U * turn, U * 0.295)
 	var seam := Color(glove.darkened(0.83), 0.81)
-	var nail := Color(_skin.lerp(Color("#F2CDC4"), 0.39), 0.62)
 	for finger in 4:
-		var x := sx * (float(finger) - 1.5) * U * 0.088
-		var rad := U * (0.049 - 0.003 * finger)
-		var tip := c + Vector2(x, U * [0.195, 0.207, 0.192, 0.152][finger])
-		_blob(tip, rad, rad * 1.58, _skin.darkened(0.13), 0.63)
-		_soft(tip + Vector2(0, rad * 0.65), rad * 0.72, rad * 0.59, nail)
-	# A palma abre para os nós e afunila pelo lado da mão. A inclinação da
-	# almofada acompanha as falanges, sem a elipse de uma luva de boxe.
+		var x := (float(finger)-1.5)*0.09
+		var reach := float([0.308,0.347,0.327,0.269][finger]) - clench*(0.034+0.013*finger)
+		var tilt := 0.015*x - 0.035*clench
+		var a := c+Vector2(sx*x,0.092)*U
+		var b := c+Vector2(sx*(x+tilt*0.23),0.214-0.027*clench)*U
+		var tip := c+Vector2(sx*(x+tilt),reach)*U
+		var r := U*(0.049-0.0025*finger)
+		_card_digit(a,b,tip,r,_skin.darkened(0.03+0.036*finger),true)
+		var root := a.lerp(b,0.685)
+		draw_line(root-Vector2(r*0.91,0.0),root+Vector2(r*0.91,-0.011*U*sx),glove.darkened(0.56),maxf(0.38,0.017*U),true)
+	# A linha do couro desce sobre o médio e sobe sobre o mínimo.
 	var pad_rows: Array = []
-	for shape in [[-0.19,0.135],[-0.117,0.177],[-0.024,0.207],[0.074,0.218],[0.151,0.21],[0.19,0.173]]:
+	for shape in [[-0.201,0.139],[-0.153,0.162],[-0.107,0.18],[-0.043,0.196],[0.016,0.215],[0.061,0.222],[0.107,0.219],[0.156,0.206],[0.182,0.191],[0.193,0.179]]:
 		var row: Array = []
-		for i in 13:
-			var v := float(i) / 6.0 - 1.0
+		for i in 17:
+			var v := float(i) / 8.0 - 1.0
 			var y := float(shape[0])
-			var side := v * float(shape[1]) - y * 0.09
-			var end := smoothstep(0.015,0.19,y)
-			var z := y - (0.039 * v * v + 0.027 * v) * end
-			var lit := exp(-pow((v * sx + 0.32) / 0.63, 2.0) - pow((y - 0.014) / 0.106, 2.0))
-			var col := glove.lightened(0.226 * lit).darkened(0.61 * absf(v*v) + end * 0.26)
+			var side := v * float(shape[1]) - y * 0.052
+			var end := smoothstep(0.018,0.185,y)
+			var z := y - (0.039*v*v+0.014*v)*end
+			z += 0.006*end*sin(12.4*v+0.15)
+			var lit := exp(-pow((v*sx+0.32)/0.62,2.0)-pow((y-0.037)/0.125,2.0))
+			var col := glove.lightened(0.164 * lit).darkened(0.52 * absf(v*v) + end * 0.29)
 			row.append([c + Vector2(sx * side, z) * U, col])
 		pad_rows.append(row)
 	_grid(pad_rows)
-	# Polegar voltado para a coxa e parcialmente coberto de couro.
-	var thumb := c + Vector2(-sx * U * 0.199, U * 0.057)
-	_blob(thumb, U * 0.069, U * 0.113, _skin.darkened(0.08), 0.8)
-	_soft(thumb + U * Vector2(-sx * 0.017, 0.057), U * 0.036, U * 0.046, nail)
-	_blob(thumb - U * Vector2(-sx * 0.013, 0.076), U * 0.077, U * 0.103, glove.lightened(0.036), 0.8)
+	var thumb := c+Vector2(-sx*0.184,0.041)*U
+	var joint := thumb+Vector2(-sx*0.081,0.071)*U
+	var end := thumb+Vector2(sx*(0.028+0.071*clench),0.206-0.042*clench)*U
+	_soft(joint+Vector2(sx*U*0.058,0),0.099*U,0.132*U,Color(0.0,0.0,0.0,0.54))
+	_card_digit(thumb,joint,end,0.059*U,_skin.darkened(0.021),true)
+	var start := thumb+Vector2(sx*0.09,-0.154)*U
+	_card_digit(start,thumb+Vector2(-sx*0.081,-0.043)*U,thumb+Vector2(-sx*0.027,0.095)*U,U*0.077,glove.lightened(0.038),false)
 	# Punho da luva: do pulso até o acolchoado, um cilindro que abre um pouco.
 	var y_top := wr.y - U * 0.098
 	var y_bot := c.y - U * 0.08
@@ -1306,9 +1385,13 @@ func _glove(wr: Vector2, wrist: float, U: float, sx: float) -> void:
 		_soft(pad, U * 0.054, U * 0.093, Color(glove.lightened(0.3), 0.39))
 		if k < 3:
 			draw_line(pad + U * Vector2(sx*0.046,-0.036),pad + U * Vector2(sx*0.035,0.1),seam,maxf(0.45,U*0.012),true)
-	var stitch := Color(trim.lightened(0.12),0.61)
-	for i in range(1,11,2):
-		draw_line(rim[i],rim[i+1],stitch,maxf(0.35, U*0.008),true)
+	var stitch := Color(glove.lightened(0.34),0.58)
+	for i in range(1,15,2):
+		var shift := Vector2.UP*U*0.015
+		draw_line(rim[i]+shift,rim[i+1]+shift,stitch,maxf(0.32,U*0.005),true)
+	var a := c+Vector2(sx*0.023,-0.038)*U
+	draw_line(a+Vector2(sx*0.046,-0.016)*U,a+Vector2(-sx*0.029,0.058)*U,trim,maxf(0.55,U*0.019),true)
+	draw_line(a+Vector2(sx*0.018,-0.019)*U,a+Vector2(-sx*0.043,0.043)*U,stitch,maxf(0.34,U*0.009),true)
 
 
 ## Elipse com luz de cilindro.
@@ -1634,91 +1717,132 @@ func _ink_ribbon(pts: PackedVector2Array, ws: PackedFloat32Array, cols_in: Packe
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, vs, cols)
 
 
-## Pé descalço visto de frente, como na pesagem: uma peça só do tornozelo até a base dos dedos,
-## abrindo para baixo (o lado do dedão um pouco mais largo) e levemente virada para fora, com a luz
-## de cima no peito do pé e as beiradas escurecendo; o alto se mistura à perna. Na frente, os cinco
-## dedos encostados no chão, o dedão maior do lado de dentro e os outros diminuindo e subindo para
-## fora, com os sulcos entre eles e as unhas; embaixo, a sombra no chão. Até a 1.69.0 era uma pilha
-## de bolinhas (tornozelo, peito do pé, antepé e dedos) que lia como um casco.
+## Na ficha o pé está em escorço. Com mais peso, o arco desce, o
+## antepé se abre e os dedos passam a ocupar uma área maior na lona.
 func _foot(p: Vector2, u: float, sx: float, loaded: float) -> void:
-	# `p` fica 0,08 acima do chão. O peito do pé desce em escorço do tornozelo até a base dos dedos
-	# e os dedos vêm para a frente, um pouco abaixo da linha do chão (o calcanhar fica atrás).
 	var gy := p.y + u * 0.08
-	var y0 := gy - u * 0.3
-	var y1 := gy + u * 0.014
-	var turn_out := 0.132 - 0.069 * loaded
-	var turn := func(t: float) -> float:
-		return p.x + sx * u * turn_out * smoothstep(0.10,1.0,t)
-	var xc1: float = turn.call(1.0)
-	_soft(Vector2(xc1 - sx * u * 0.03, gy + u * 0.07), u * 0.33, u * 0.06, Color(0, 0, 0, 0.4))
-	# Sombra de contato dos dedos no chão
-	_soft(Vector2(xc1 - sx * u * 0.02, gy + u * 0.1), u * 0.21, u * 0.02, Color(0, 0, 0, 0.32))
-	# Peito do pé: linhas de cima para baixo, colunas do lado de dentro (-sx) para fora (+sx).
+	var y0 := gy - u * 0.346
+	var y1 := gy + u * 0.025
+	var turn := 0.121 - 0.059 * loaded
+	var center := p.x + sx * u * turn
+	var spread := 0.963 + 0.072 * loaded
+	var shadow := Color(_skin.darkened(0.76), 0.47)
+	var light := Color(_skin.lightened(0.43), 0.29)
+	_soft(Vector2(center - sx * u * 0.027, gy + u * 0.059), u * 0.33, u * 0.067, Color(0.03, 0.02, 0.038, 0.43))
+	_soft(Vector2(center - sx * u * 0.02, gy + u * 0.076), u * 0.224, u * 0.05, Color(0.03, 0.02, 0.038, 0.39))
+	# As duas saliências dos maléolos ficam em alturas diferentes.
+	# A borda interna recua antes do primeiro metatarso. A externa
+	# desce em arco e encontra a base do dedo mínimo.
 	var pts: Array = []
-	var rows := 14
-	var cols := 12
+	var rows := 22 if u > 82.0 else 15
+	var cols := 22 if u > 82.0 else 12
 	for i in rows + 1:
 		var t := float(i) / rows
-		var w_in := u * (0.134 + 0.081 * smoothstep(0.25, 0.9, t) + 0.014 * loaded)
-		var w_out := u * (0.131 + 0.083 * smoothstep(0.25, 0.84, t) - 0.018 * smoothstep(0.86, 1.0, t))
-		var xc: float = turn.call(t)
+		var t2 := t * t
+		var inside := 0.127 + 0.019 * exp(-pow((t - 0.31) * 9.0, 2.0))
+		inside += (0.087 + 0.016 * loaded) * smoothstep(0.46, 0.87, t) - 0.012 * smoothstep(0.88, 1.0, t)
+		var outside := 0.127 + 0.017 * exp(-pow((t - 0.39) * 8.0, 2.0))
+		outside += 0.084 * smoothstep(0.38, 0.84, t) - 0.035 * smoothstep(0.8, 1.0, t)
+		var xc := p.x + sx * u * turn * smoothstep(0.28, 0.96, t)
 		var row: Array = []
+		var instep := smoothstep(0.22, 0.52, t) * (1.0 - smoothstep(0.78, 1.0, t))
 		for k in cols + 1:
 			var x := lerpf(-1.0, 1.0, float(k) / cols)
-			var px := xc + sx * x * (w_out if x > 0.0 else w_in)
-			# A base dos dedos desce um pouco do lado do dedão.
-			var y := lerpf(y0,y1,t) - u * (0.018 * x + 0.019 * x*x) * t*t
-			# Em cima o pé olha para a frente (como a perna); embaixo vira para cima e pega a luz.
-			var c := _lit(_skin, sx * x * 0.9, 0.6 - 0.45 * smoothstep(0.1, 0.8, t))
-			c = c.lightened(0.05 * exp(-pow((x + 0.2) / 0.5, 2.0)) * smoothstep(0.2, 0.7, t))
-			# Beiradas e o arco de dentro, perto do chão, na sombra.
-			c = c.darkened(0.16 * smoothstep(0.5, 1.0, absf(x)) * t + (0.08 * smoothstep(0.0, -1.0, x) * smoothstep(0.6, 1.0, t)))
-			# Tendões do dorso abrem em leque até a raiz dos dedos.
-			var instep := smoothstep(0.18,0.49,t) * (1.0 - smoothstep(0.68,1.0,t))
-			c = c.darkened(instep * (0.038 + 0.042*cos(11.0*x + 1.3*t)))
-			c.a = smoothstep(0.0, 0.28, t)
+			var px := xc + sx * x * u * (outside if x > 0.0 else inside)
+			var y := lerpf(y0, y1, t) - u * (0.022 * x + 0.023 * x * x) * t2
+			var c := _lit(_skin, sx * x * 0.94, 0.57 - 0.42 * smoothstep(0.13, 0.67, t))
+			var hollow := exp(-pow((t - 0.57) * 6.4, 2.0)) * smoothstep(0.25, 1.0, -x)
+			var dark := 0.26 * pow(absf(x), 3.1) * t + 0.18 * hollow + 0.21 * smoothstep(0.83, 1.0, t)
+			var bone := exp(-pow((t - (0.35 + x * 0.045)) * 10.0, 2.0)) * smoothstep(0.38, 0.85, absf(x))
+			c = c.lightened(instep * 0.085 * exp(-pow((x + 0.21) * 2.7, 2.0)) + 0.093 * bone)
+			c = c.darkened(dark + 0.033 * instep * (1.0 - cos(12.5 * (x + 0.08) / (0.34 + 0.79 * t))))
+			c.a = smoothstep(0.0, 0.29, t)
 			row.append([Vector2(px, y), c])
 		pts.append(row)
 	_grid(pts)
-	# Dedos, do dedão (dentro) para fora: largura e quanto descem (o dedão vai mais longe).
-	# De frente os dedos ficam em escorço: curtos, quase tão altos quanto largos, encostados uns nos
-	# outros; só o dedão se afasta um pouco.
-	var toes := [[0.119, 0.105], [0.078, 0.097], [0.071, 0.082], [0.065, 0.063], [0.061, 0.037]]
-	var x := xc1 - sx * u * (0.21 + 0.006 * loaded)
-	var nails := u >= 26.0
-	for i in toes.size():
-		var tw := u * float(toes[i][0])
-		var top := y1 - u * 0.046 - u * 0.011 * maxf(0.0, i - 2.0)
-		var bottom := gy + u * float(toes[i][1])
-		_toe(Vector2(x + sx * tw * 0.5, top), tw * 0.5, bottom - top, sx, nails)
-		x += sx * (tw + (u * 0.008 if i == 0 else -u * 0.002))
+	for sign_x: float in [-1.0, 1.0]:
+		var ankle := Vector2(p.x + sx * sign_x * 0.107 * u, y0 + (0.142 + 0.017 * sign_x) * u)
+		_soft(ankle + Vector2.DOWN * u * 0.024, u * 0.027, u * 0.047, Color(shadow, 0.36))
+		_soft(ankle, u * 0.028, u * 0.034, light)
+	# As cabeças dos metatarsos formam uma curva. A segunda pode
+	# avançar tanto quanto o hálux, de acordo com o físico do atleta.
+	var long_second := smoothstep(0.92, 1.09, float(_f.get("anatomy", {}).get("feet", 1.0)))
+	var widths := [0.120, 0.081, 0.074, 0.067, 0.061]
+	var lengths := [0.101, 0.081 + long_second * 0.021, 0.079, 0.066, 0.047]
+	var x := center - sx * u * 0.216 * spread
+	for i in 5:
+		var width := u * float(widths[i]) * spread
+		var top := y1 - u * (0.064 + 0.009 * maxf(0.0, i - 1.0))
+		var bottom := gy + u * (float(lengths[i]) - 0.006 * loaded)
+		var base := Vector2(x + sx * width * 0.5, top)
+		var arch := Vector2(p.x + sx * (0.027 * i - 0.049) * u, y0 + 0.135 * u)
+		if u > 58.0 and i < 4:
+			# Tendões abrem em leque e desaparecem antes da junta.
+			for step in 9:
+				var phase := float(step + 1) * 0.1
+				var line := arch.lerp(base, phase)
+				line.x += sx * sin(PI * phase) * (0.007 * i - 0.012) * u
+				_soft(line + Vector2.RIGHT * u * 0.006, u * 0.009, u * 0.029, Color(shadow, 0.083))
+				_soft(line, u * 0.008, u * 0.024, Color(light, 0.096))
+		_soft(base - Vector2.DOWN * u * 0.008, width * 0.53, width * 0.47, light)
+		_toe(base, width * 0.5, bottom - top, sx, u >= 26.0, i, loaded, turn)
+		x += sx * (width + (u * 0.006 if i == 0 else -u * 0.002))
 
 
-## Um dedo do pé visto de frente: some no antepé em cima, ponta redonda embaixo, luz de cilindro,
-## unha na ponta e o sulco do lado.
-func _toe(top: Vector2, hw: float, h: float, sx: float, nail: bool) -> void:
+## Falange proximal, junta e polpa. A extremidade se achata na lona,
+## com a unha acompanhando a inclinação de cada dedo.
+func _toe(top: Vector2, hw: float, h: float, sx: float, nail: bool, digit: int, loaded: float, turn: float) -> void:
+	var big := digit == 0
+	var tilt := sx * (turn * 1.27 + (0.049 if big else 0.104 - 0.053 * digit))
 	var pts: Array = []
-	for i in 9:
-		var t := float(i) / 8.0
-		# Pescoço do dedo um pouco mais fino que a ponta, que é redonda.
-		var w := hw * lerpf(0.9, 1.0, smoothstep(0.2, 0.55, t))
-		if t > 0.5:
-			w *= sqrt(maxf(0.0, 1.0 - pow((t - 0.5) / 0.52, 2.0)))
+	var rows := 17 if hw > 5.0 else 8
+	var cols := 8 if hw > 5.0 else 4
+	var joint := 0.23 if big else 0.32
+	for i in rows + 1:
+		var t := float(i) / rows
+		var knuckle := exp(-pow((t - joint) * 7.2, 2.0))
+		var width := hw * (0.905 + 0.095 * knuckle + (0.079 + 0.043 * loaded) * smoothstep(0.37, 0.7, t))
+		var pad := smoothstep(0.57, 1.0, t)
+		width *= pow(maxf(0.0, 1.0 - 0.91 * pow(pad, 2.65)), 0.34)
 		var row: Array = []
-		for k in 5:
-			var x := lerpf(-1.0, 1.0, float(k) / 4.0)
-			var c := _lit(_skin, x * 0.95, 0.4 - 0.3 * t)
-			c = c.darkened(0.14 * smoothstep(0.55, 1.0, absf(x)) + 0.1 * smoothstep(0.75, 1.0, t))
-			c.a = smoothstep(0.0, 0.4, t)
-			row.append([top + Vector2(x * w, t * h), c])
+		for k in cols + 1:
+			var x := 2.0 * k / cols - 1.0
+			var point := top + Vector2(x * width + t * h * tilt, h * t)
+			var c := _lit(_skin, x * 0.96, 0.37 - 0.23 * t)
+			var crease := exp(-pow((t - joint - 0.114 + 0.027 * x * x) * 22.0, 2.0))
+			c = c.lerp(Color("#BC6754"), (0.085 + 0.08 * loaded) * pad)
+			c = c.lightened(0.064 * knuckle * (1.0 - x * x))
+			c = c.darkened(0.264 * smoothstep(0.45, 1.0, absf(x)) + 0.24 * smoothstep(0.73, 1.0, t) + crease * 0.125)
+			c.a = smoothstep(0.0, 0.23, t)
+			row.append([point, c])
 		pts.append(row)
+	var tip := top + Vector2(tilt, 1.0) * h
+	_soft(tip, hw * 1.12, h * 0.097, Color(0.041, 0.021, 0.029, 0.59))
 	_grid(pts)
-	# Sulcos dos dois lados, onde o dedo encosta nos vizinhos.
-	var line := Color(_skin.darkened(0.62), 0.3)
-	for e: float in [-1.0, 1.0]:
-		draw_line(top + Vector2(e * hw * 0.96, h * 0.3), top + Vector2(e * hw * 0.8, h * 0.86), line, maxf(0.6, hw * 0.1), true)
-	if nail:
-		_soft(top + Vector2(0, h * 0.7), hw * 0.58, h * 0.19, Color(_skin.lerp(Color(1.0, 0.9, 0.86), 0.4), 0.85))
+	if not nail:
+		return
+	var center := top + Vector2(tilt, 1.0) * (h * 0.705)
+	var scale_x := hw * (0.594 if big else 0.502)
+	var scale_y := h * (0.154 if big else 0.124)
+	var plate := _skin.lerp(Color("#E3AE9B"), 0.35)
+	if hw < 4.2:
+		_soft(center, scale_x, scale_y, Color(plate, 0.85))
+		return
+	# Placa levemente convexa, meia-lua e borda livre.
+	var nail_rows: Array = []
+	for k in 7:
+		var t := k / 3.0 - 1.0
+		var row: Array = []
+		for j in 7:
+			var x := j / 3.0 - 1.0
+			var px := x * scale_x * (1.0 - 0.21 * pow(t, 4.0))
+			var py := scale_y * (t + (0.039 - 0.17 * t) * x * x)
+			var c := plate.darkened(x * x * 0.19 + (0.25 if k == 0 else 0.0))
+			c = c.lightened((0.16 if k == 6 else 0.0) + 0.092 * exp(-pow((x + 0.22) * 2.6, 2.0)))
+			c.a = 0.85
+			row.append([center + Vector2(px + py * tilt, py - px * tilt), c])
+		nail_rows.append(row)
+	_grid(nail_rows)
 
 
 ## Calçado fechado na escala individual do pé, com cabedal e sola.
@@ -1831,33 +1955,40 @@ func _clothes(cx: float, rows: Array, ys: float, hip: float, ankle: float, arm_w
 func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) -> float:
 	var lateral := absf(x)
 	var side := float(_f.get("asym", 0.0)) * x
-	var attachment := 0.236 - 0.061 * smoothstep(0.39, 0.97, lateral) + 0.014 * side + 0.027 * _contour.soft
-	var fan := exp(-pow((y-attachment)/(0.165+0.017*(1.0-lateral)),4))
-	# A borda inferior do peitoral curva-se em direção ao braço. A divisão
-	# central termina abaixo da clavícula e não atravessa o torso inteiro.
-	var fold := -0.028 * exp(-pow((y-attachment-0.176)/0.04,2) - pow((lateral-0.438)/0.37,4))
-	var dip := 1.0 - 0.59 * exp(-pow(lateral / 0.098, 2.0))
-	var pectoral: float = 0.129*anatomy.pecs*anatomy.upper*fan*dip*(1.0-smoothstep(0.72,1.10,lateral))
-	# Caixa torácica sustenta o músculo; evita dois caroços sobre uma chapa plana.
-	var ribcage := 0.055*exp(-pow(x/0.86,4)-pow((y-0.38)/0.40,4))
+	# A borda inferior se volta para cima perto da axila. As fibras
+	# esternais formam um leque largo, as superiores convergem no ombro.
+	var outer := smoothstep(0.42, 0.998, lateral)
+	var attachment := 0.235 - 0.071 * outer + 0.013 * side + 0.025 * _contour.soft
+	var centerline := 1.0 - 0.382 * exp(-pow(lateral/0.136,2))
+	var fan := exp(-pow((y-attachment)/(0.17 - 0.028*outer), 2) - pow((lateral - 0.387)/0.493,4))
+	var insertion := exp(-pow((lateral - 0.43) / 0.47,4))
+	var shelf := exp(-pow((y - attachment - 0.081) / 0.098, 2)) * insertion
+	var fold := -0.028 * exp(-pow((y-attachment-0.167)/0.046,2)) * insertion
+	var pectoral: float = (0.101*fan + 0.048*shelf)*anatomy.pecs*anatomy.upper*centerline
+	# O arco costal sustenta os oblíquos e suaviza a passagem para a
+	# barriga quando aumenta a espessura do tecido subcutâneo.
+	var arch := y - 0.432 - 0.235*lateral
+	var ribcage := 0.074*exp(-pow(x/0.846,4)-pow((y-0.36)/0.357,4))
+	ribcage += 0.032 * exp(-pow(arch/0.093,2)-pow((lateral-0.51)/0.29,2))
 	var abdominal := 0.0
-	# Desnível das interseções tendíneas próprio de cada atleta.
-	var skew := 0.028 * sin(float(int(_f.ink_seed) % 101)) * x
+	var midline := absf(x - 0.016 * _tilt * smoothstep(0.41,0.85,y))
 	for row in 3:
-		var offset := ((int(_f.ink_seed) >> (row * 4)) & 15) / 15.0 - 0.5
-		var center := 0.48 + row * 0.137 + 0.018 * side + skew + 0.043 * lateral + offset * 0.036 * x
-		var width := 0.177 + offset * 0.031 + _contour.soft * 0.026
-		abdominal += (0.079 - row * 0.007) * exp(-pow((lateral - 0.207) / width, 2) - pow((y - center) / 0.073, 2))
-	var oblique := 0.057 * exp(-pow((absf(x) - 0.68 + y * 0.16) / 0.12, 2) - pow((y - 0.63) / 0.27, 2))
-	var belly: float = 0.4 * float(_f.get("body_fat", 0.16)) * anatomy.abdomen * exp(-pow(x / 0.66, 2) - pow((y - 0.75) / 0.3, 2))
+		var offset := _rectus_offset[row]
+		var center := 0.477 + row * 0.132 + 0.014 * side + _rectus_tilt * x + 0.047 * lateral + offset * 0.031 * x
+		var width := 0.207 + offset * 0.027 + _contour.soft * 0.021
+		var block := midline - (0.215 - 0.012 * row)
+		abdominal += (0.082 - row * 0.004) * exp(-pow(block / width, 2) - pow((y - center) / (0.076 + 0.004 * row), 2))
+	var oblique := 0.071 * exp(-pow((lateral - 0.849 + y * 0.358) / 0.201, 2) - pow((y - 0.659) / 0.226, 2))
+	var semilunar := -0.015 * exp(-pow((lateral - 0.507 + y * 0.109)/0.096,2) - pow((y-0.67)/0.188,2))
+	var belly: float = 0.37 * float(_f.get("body_fat", 0.16)) * anatomy.abdomen * exp(-pow(x / 0.68, 2) - pow((y - 0.733) / 0.361, 2))
 	var clavicle := 0.023 * exp(-pow((y - 0.09 + lateral * 0.046 - sin(lateral * PI) * 0.018) / 0.041, 2))
 	var notch := -0.019 * exp(-pow(x / 0.16, 2) - pow((y - 0.066) / 0.05, 2))
-	var serratus := 0.017 * exp(-pow((lateral - 0.74) / 0.14, 2) - pow((y - 0.46) / 0.16, 2)) * cos((y + lateral * 0.28) * 51.0)
+	var serratus := 0.049 * exp(-pow((lateral - 0.74) / 0.168, 2) - pow((y - 0.503 + (lateral - 0.71) * 0.287) / 0.069, 2))
 	var sternum := -0.014 * exp(-pow(x/0.106,2)-pow((y-0.3)/0.26,2))
 	var axilla := -0.049 * exp(-pow((lateral - 0.84 + (y - 0.18) * 0.42) / 0.146, 2) - pow((y - 0.186) / 0.138, 2))
 	var collar := 0.025 * exp(-pow((lateral - 0.54) / 0.31, 2) - pow((y - 0.11 + lateral * 0.041) / 0.076, 2))
 	var navel := -0.018 * exp(-pow(x/0.05,2)-pow((y-0.81)/0.025,2))
 	var iliac := 0.044 * exp(-pow((y - 1.02 + lateral * 0.39) / 0.065, 2.0) - pow((lateral - 0.68) / 0.26, 2.0))
 	var lat := 0.055 * float(anatomy.lats) * exp(-pow((lateral - 0.83) / 0.19, 2) - pow((y - 0.35) / 0.22, 2))
-	var linea := -0.012 * exp(-pow(x / 0.07, 2.0) - pow((y - 0.67) / 0.22, 2.0))
-	return ribcage + pectoral * (0.46 + definition * 0.65) + (abdominal + fold + lat + oblique + sternum + serratus + iliac + linea + axilla) * definition + belly + clavicle + collar + navel + notch
+	var linea := -0.007 * exp(-pow(midline / 0.094, 2.0) - pow((y - 0.647) / 0.205, 2.0))
+	return ribcage + pectoral * (0.46 + definition * 0.65) + (abdominal + fold + lat + oblique + semilunar + sternum + serratus + iliac + linea + axilla) * definition + belly + clavicle + collar + navel + notch

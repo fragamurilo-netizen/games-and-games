@@ -455,6 +455,9 @@ var _counters := [[], []]
 var _secondary := [[], []]
 var _patterns: Array = [{}, {}]
 var _grip_load := [0.0, 0.0]
+var _unstable := [0.0, 0.0]
+var _contact := Vector3.ZERO # impulso, recuo, desequilíbrio do alvo
+var _impact_kind := "miss"
 ## Golpe da vez dentro de uma combinação (0, 1, 2...; -1 fora dela) e se a combinação é a da escola:
 ## vão no lance para o palco emendar um golpe no outro sem voltar à guarda.
 var _combo_i := -1
@@ -523,6 +526,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	_entries = [{}, {}]
 	_patterns = [{}, {}]
 	_grip_load = [0.0, 0.0]
+	_unstable = [0.0, 0.0]
+	_contact = Vector3.ZERO
+	_impact_kind = "miss"
 	f.assign([fa, fb])
 	rounds = n_rounds
 	title = is_title
@@ -641,6 +647,9 @@ func run_round() -> Array:
 ## O round pode correr aos poucos: `begin_round` abre e cada `step_round` anda um trecho da luta.
 ## Assim o plano trocado no meio do round (o grito do corner) vale dali em diante.
 func begin_round() -> Array:
+	_unstable = [0.0, 0.0]
+	_contact = Vector3.ZERO
+	_impact_kind = "miss"
 	round_no += 1
 	tie_owner = -1
 	tie_edge = 0.0
@@ -920,6 +929,7 @@ func _urgency(i: int) -> float:
 ## O fôlego do round (st) e o esforço dos últimos segundos se recuperam em escalas
 ## diferentes. Quem está preso por baixo descansa menos, mesmo parado.
 func _recover_effort(i: int, dt: float) -> void:
+	_unstable[i] = float(_unstable[i]) * exp(-dt * (0.54 if pos == "solto" else 0.38))
 	if pos == "solto" and _grip_load[i] > 0.0:
 		_grip_load[i] = maxf(0.0, float(_grip_load[i]) - dt * (0.018 if dist == 0 else 0.011))
 	var recovery := 0.065 + clampf(_at(i, "cardio"), 0.0, 100.0) * 0.0013
@@ -1580,6 +1590,89 @@ func _read_line(d: int, zone: String) -> float:
 	return (-0.075 if same else 0.037) * recent * focus
 
 
+## Choque unidimensional na normal do contato. Massas efetivamente acopladas
+## em kg, velocidade de fechamento em m/s, restituição entre 0 e 1.
+## Retorna impulso (N s), energia dissipada (J) e variação de velocidade do alvo.
+static func _collision(a: float, b: float, speed: float, bounce: float) -> Vector3:
+	if a <= 0.0 or b <= 0.0 or speed <= 0.0:
+		return Vector3.ZERO
+	var reduced := a * b / (a + b)
+	var e := clampf(bounce, 0.0, 1.0)
+	var impulse := (1.0 + e) * reduced * speed
+	return Vector3(impulse, 0.5 * reduced * speed * speed * (1.0 - e * e), impulse / b)
+
+
+## Quanto do corpo ainda consegue se firmar neste instante da troca.
+func _support(i: int) -> float:
+	var base := float(_grip_load[i]) if pos == "chao" else float(s[i].legs)
+	return clampf(1.0 - 0.22 * base - 0.17 * float(s[i].effort) - 0.22 * float(s[i].shock) - 0.39 * float(_unstable[i]), 0.25, 1.0)
+
+
+func _reaction(i: int, hit: Vector3, rebound: float, travel: float, scale: float) -> void:
+	var d := 1 - i
+	var recoil := clampf(hit.x * rebound / maxf(30.0, float(night_mass[i])) * (1.6 - 0.6 * _support(i)), 0.0, 1.0)
+	var shift := clampf(hit.z * travel * (1.85 - 0.85 * _support(d)), 0.0, 1.0)
+	_contact = Vector3(clampf(hit.x / scale, 0.0, 1.0), recoil, shift)
+	_unstable[i] = minf(1.0, float(_unstable[i]) + 0.36 * recoil)
+	_unstable[d] = minf(1.0, float(_unstable[d]) + 0.78 * shift)
+
+
+## Aproximação de jogo. A potência já incorpora peso relativo, fadiga,
+## movimento e tempo da resposta. A referência de 110 J por ponto serve
+## apenas à calibração. Não estima lesões ou medições reais de um atleta.
+func _impact(i: int, kind: String, zone: String, power: float, quality: float, defense: String = "") -> float:
+	var d := 1 - i
+	var guard := defense in ["block", "check", "cover", "parry"]
+	if not defense.is_empty() and not guard:
+		_impact_kind = "miss"
+		_contact = Vector3.ZERO
+		_unstable[i] = minf(1.0, float(_unstable[i]) + 0.035 * power)
+		return 0.0
+	_impact_kind = "clean" if quality > 0.74 else ("glance" if quality < 0.23 else "damped")
+	var limb := 0.078
+	if kind.begins_with("jab"):
+		limb = 0.042
+	elif kind.begins_with("chute"):
+		limb = 0.145
+	elif kind.begins_with("joelhada"):
+		limb = 0.115
+	elif kind.begins_with("cotovel"):
+		limb = 0.094
+	var ground := pos == "chao"
+	if pos == "clinch":
+		limb *= 0.83
+	var target := 0.52 if zone == "body" else (0.26 if zone == "legs" else 0.22)
+	if ground:
+		target += 0.21
+	elif cage:
+		target += 0.07
+	var ma := maxf(30.0, float(night_mass[i])) * limb
+	var md := maxf(30.0, float(night_mass[d])) * target
+	# Só a componente normal dissipa energia. Um desvio tangencial conserva
+	# a trajetória, uma guarda rígida devolve mais impulso ao atacante.
+	var q := clampf(quality, 0.0, 1.0)
+	var normal := 0.825 + 0.257 * q + 0.035 * q * (1.0 - q)
+	if ground:
+		normal += 0.009
+	if guard:
+		_impact_kind = "block"
+		normal = 0.28 if defense == "parry" else (0.78 if defense == "check" else 0.56)
+	var speed := sqrt(220.0 * maxf(0.0, power) * (1.0 / ma + 1.0 / md)) * normal
+	var hit := _collision(ma * (0.83 + 0.17 * _support(i)), md * (0.90 + 0.1 * _support(d)), speed, 0.34 if guard else 0.13)
+	var travel := 0.047 if ground else (0.091 if cage or pos == "clinch" else 0.125)
+	_reaction(i, hit, 0.91 if guard else 0.32, travel * (0.56 if guard else 1.0), 53.0)
+	return 0.0 if guard else hit.y / (110.0 * (1.0 - 0.13 * 0.13))
+
+
+## No corpo a corpo o tronco todo participa. Uma entrada defendida
+## desloca menos o rival e cobra mais recuperação de quem entrou.
+func _body_contact(i: int, speed: float, stopped: bool = false) -> void:
+	var ma := maxf(30.0, float(night_mass[i])) * (0.40 + 0.24 * _support(i))
+	var md := maxf(30.0, float(night_mass[1 - i])) * (0.78 if cage or stopped else 0.61)
+	var hit := _collision(ma, md, speed, 0.16 if stopped else 0.04)
+	_reaction(i, hit, 0.65 if stopped else 0.23, 0.10 if stopped else 0.28, 85.0)
+
+
 ## Aproxima a transferência com a razão entre as massas e a velocidade de
 ## aproximação, com a massa recuperada desde a pesagem.
 ## A categoria já tem seu próprio fator de potência. Aqui só conta a diferença.
@@ -1742,6 +1835,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# esquiva do boxeador abre o contragolpe).
 		var defense := _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		_last_defense = defense
+		_impact(att, kind, zone, float(sp["pow"]), 0.0, defense)
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
 			_spend(att, float(sp["cost"]) * 0.32)
@@ -1783,11 +1877,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	elif pos == "solto" and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
 		quality *= 0.88
 	dmg *= _transfer(att, kind, counter)
-	dmg *= lerpf(0.68, 1.17, quality) * (1.0 - 0.14 * float(s[att]["effort"]))
+	dmg *= 1.0 - 0.14 * float(s[att]["effort"])
 	# Mão pesada do nocauteador. O volume troca força por quantidade.
 	dmg *= 1.0 + 0.12 * _tr(att, "power") - 0.06 * _tr(att, "volume")
 	if float(s[d]["rock"]) > 0.0:
 		dmg *= 1.0 + float(s[d]["rock"]) * 0.2
+	dmg = _impact(att, kind, zone, dmg, quality)
 	_record_quality(att, quality)
 	rs[att]["dmg"] += dmg
 	s[att]["total"]["dmg"] += dmg
@@ -2037,6 +2132,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 	var p := 0.36 + (off - dfn) / 150.0 + float(s[o]["legs"]) * 0.1 + float(s[o]["rock"]) * 0.3
 	p += (float(s[i]["st"]) - float(s[o]["st"])) * 0.15
 	p += _edge(i, 0.037 * _mass_edge - (0.006 if from_clinch else 0.018) * _height_edge)
+	p += 0.061 * (float(_unstable[o]) - float(_unstable[i]))
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
@@ -2071,6 +2167,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 		if land.has("lateral"):
 			land["lateral"] = float(land["lateral"]) * (1.0 + edge)
 		gpos = String(RngUtil.weighted_key(rng, land))
+		_body_contact(i, 2.10 + 1.4 * float(td.get("dmg", 0.0)))
 		if narrate or reel != null:
 			_beat("queda", i, {"td": tech, "ok": true})
 		var texts: Array = td.get("texts", ["{a} derruba {b}."])
@@ -2079,6 +2176,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 		var dmg := float(td.get("dmg", 0.0))
 		if dmg > 0.0:
 			var hit := dmg * rng.randf_range(0.6, 1.3) * (1.0 + _at(i, "forca") / 200.0)
+			hit *= 0.91 + 0.13 * _contact.x
 			s[o]["head"] = float(s[o]["head"]) + hit * 0.05
 			s[o]["body"] = float(s[o]["body"]) + hit * 0.06
 			s[o]["st"] = maxf(0.05, float(s[o]["st"]) - hit * 0.05)
@@ -2089,6 +2187,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 				_log(i, "forte", "O impacto balança %s!" % f[o].short_name())
 		return
 	# Errou a queda: quem pega pescoço pune a entrada; quem encadeia tenta de novo.
+	_body_contact(i, 1.30 if from_clinch else 1.75, true)
 	if narrate or reel != null:
 		_beat("queda", i, {"td": tech, "ok": false})
 	if not from_clinch and _front_headlock(o):
@@ -2177,6 +2276,7 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 
 
 func _enter_clinch(i: int) -> void:
+	_body_contact(i, 1.55 if pos == "solto" else 0.86)
 	pos = "clinch"
 	dist = 2
 	tie_owner = i
@@ -2227,6 +2327,7 @@ func _tick_clinch(dt: float) -> void:
 		var load := 0.008 if tie_owner == i and cage else 0.014
 		_grip_load[i] = minf(1.0, float(_grip_load[i]) + dt * load * (1.24 - 0.004 * _at(i, "cardio")))
 		c[i] = _skill(i, "grade") * 0.6 + _at(i, "forca") * 0.4 + 8.0 * maxf(_tr(i, "plum"), _tr(i, "cage")) + 4.0 * _tr(i, "throws")
+		c[i] -= 4.0 * float(_unstable[i])
 		c[i] -= 7.5 * float(_grip_load[i]) + 10.0 * float(s[i]["effort"]) + 14.0 * float(s[i]["rock"])
 	if tie_owner < 0:
 		tie_owner = 0 if c[0] >= c[1] else 1
@@ -2245,6 +2346,7 @@ func _tick_clinch(dt: float) -> void:
 		dom = 1 - dom
 		tie_owner = dom
 		tie_edge = -0.35 * tie_edge
+		_body_contact(dom, 1.13)
 		_spend(dom, 0.005)
 		if cage:
 			space = -space
@@ -2399,6 +2501,7 @@ func _tick_ground(dt: float) -> void:
 	balance += (float(s[tp].st) - float(s[bt].st)) * 0.6
 	balance += 0.22 * (float(_grip_load[bt]) - float(_grip_load[tp]))
 	balance += _edge(tp, 0.17 * _mass_edge)
+	balance += 0.11 * (float(_unstable[bt]) - float(_unstable[tp]))
 	balance -= 0.24 * _hip_space
 	balance += 0.19 * (_tr(tp, "ride") - _tr(bt, "guard"))
 	balance += 0.26 if gpos in ["costas", "montada", "lateral"] else (-0.13 if cage else 0.0)
@@ -2512,8 +2615,11 @@ func _gnp(tp: int) -> void:
 	var roll := rng.randf()
 	if roll >= acc:
 		s[bt]["unans"] = 0
+		var defense := "block" if (roll - acc) / (1.0 - acc) < 0.68 + 0.22 * frame else "slip"
+		var target := "body" if gk == "joelhada" and not bool(rules.get("ground_knees", false)) else "head"
+		_impact(tp, gk, target, 0.45 * (0.7 + 0.6 * posture), 0.0, defense)
 		if narrate or reel != null:
-			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": "body" if gk == "joelhada" and not bool(rules.get("ground_knees", false)) else "head"})
+			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": target, "def": defense})
 		return
 	rs[tp]["sig_land"] += 1
 	s[tp]["total"]["sig_land"] += 1
@@ -2521,7 +2627,7 @@ func _gnp(tp: int) -> void:
 	var dmg := 0.50 * mult * (0.5 + _at(tp, "potencia") / 100.0 * 0.5 + _at(tp, "forca") / 250.0) * ko_factor * rng.randf_range(0.6, 1.3) * (1.0 + 0.25 * _tr(tp, "gnp"))
 	var quality := _contact_quality(tp, acc, roll, false)
 	dmg *= (0.85 + 0.3 * posture) * (1.0 - 0.12 * frame)
-	dmg *= lerpf(0.69, 1.19, quality) * (1.0 - 0.10 * float(s[tp]["effort"]))
+	dmg *= 1.0 - 0.10 * float(s[tp]["effort"])
 	dmg *= {"soco": 1.0, "martelo": 0.9, "cotovelada": 1.15, "joelhada": 1.05}.get(gk, 1.0)
 	# A regra habilita o alvo. Joelhadas no corpo têm o mesmo peso nos dois regulamentos.
 	var to_head := rng.randf() < 0.75 and (gk != "joelhada" or bool(rules.get("ground_knees", false)))
@@ -2529,6 +2635,7 @@ func _gnp(tp: int) -> void:
 		dmg *= 1.2
 	if not bool(rules.get("elbows", true)):
 		dmg *= 0.9
+	dmg = _impact(tp, gk, "head" if to_head else "body", dmg, quality)
 	_record_quality(tp, quality)
 	rs[tp]["dmg"] += dmg
 	s[tp]["total"]["dmg"] += dmg
@@ -2655,6 +2762,7 @@ func _get_up(bt: int) -> void:
 			s[tp]["total"]["td"] += 1
 			gpos = "costas" if rng.randf() < 0.25 * _tr(tp, "back") + 0.1 else "meia"
 			_hip_space = 0.0
+			_body_contact(tp, 2.22)
 			_beat("mat_return", tp)
 			_spend(bt, 0.01)
 			_log(tp, "queda", _say(["{b} levanta, mas {a} cola nas costas e devolve ao chão.", "{b} quase sai, {a} prende a cintura e derruba de novo.", "Mat return de {a}: {b} volta para o chão."], tp))
@@ -2995,6 +3103,12 @@ func finalize() -> Dictionary:
 func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if reel == null and not narrate:
 		return
+	if type in ["golpe", "gnp", "kd", "balanca", "clinch", "queda", "mat_return"]:
+		data["impulse"] = _contact.x
+		data["recoil"] = _contact.y
+		data["imbalance"] = _contact.z
+		if type in ["golpe", "gnp"]:
+			data["impact_kind"] = _impact_kind
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
 		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), int(s[side]["total"]["head"]))
 	if type == "golpe" and not _reply_from.is_empty() and bool(data.get("ctr", false)):
