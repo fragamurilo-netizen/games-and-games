@@ -138,7 +138,7 @@ func refresh() -> void:
 
 	c.add_child(UIKit.section_header("Sobre"))
 	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("book", "Créditos e licenças", "Noite de Luta, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
+		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
 
 

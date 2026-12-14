@@ -1,23 +1,22 @@
-"""Sons da luta, da torcida e da interface (1.56.0), feitos por conta (sem amostras de terceiros).
+"""Sons da luta, da torcida e da interface, feitos por conta (sem amostras de terceiros).
 
 Pedido da dona: "Sons de luta precisam ser muito semelhantes a uma luta de verdade de MMA". O que se
 ouve numa transmissão de MMA e virou som aqui:
-  - o golpe que entra: estalo de contato, o tapa da luva (ou da canela) na pele e o "tum" do corpo,
+  - o golpe que entra: estalo de contato, o tapa da luva (ou da canela) na pele e o peso do corpo,
     com variações para o mesmo golpe não soar igual duas vezes (jab, soco forte, soco no corpo,
     chute na coxa, no corpo e na cabeça, joelhada, cotovelada, golpe por cima no chão);
-  - o golpe defendido (luva na luva, canela na canela) e o golpe no vento;
+  - o golpe defendido (luva, braço, canela, desvio) e o golpe no vento;
   - o sopro de quem bate ("tss", "shh"), de homem e de mulher;
-  - a queda na lona, o corpo nocauteado caindo, a grade balançando, os pés na lona, a batida de
+  - a queda na lona, o corpo nocauteado caindo, o atrito da grade, os pés na lona, a batida de
     quem desiste;
   - o sino do round (três batidas), a batida de madeira dos 10 segundos;
   - a torcida: o burburinho da arena em dois níveis (calma e viva, em laço), o "uuuh" do golpe
     grande, o grito do knockdown, a explosão do nocaute, aplausos e vaia;
   - os toques da interface com cara de noite de luta (luva, sino, chicote de ar).
 
-Uso: python3 tools/gera_sons_mma.py [--so=luta|torcida|ui] (na pasta noite-de-luta).
+Uso: python3 tools/gera_sons_mma.py [--so=contato|luta|torcida|ui] (na pasta noite-de-luta).
 Saída: assets/audio/luta/ (luta e torcida) e assets/audio/efeitos/ (interface). Imprime pico,
-sonoridade (LUFS) e centro do espectro de cada arquivo. Ninguém ouviu ainda: o ajuste foi pelo
-espectro, pela duração e pela sonoridade.
+sonoridade (LUFS) e centro do espectro de cada arquivo. --so=contato exclui sinos e torcida.
 """
 import os
 import sys
@@ -26,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from som_base import (SR, Rng, bp, burst, click, env_adsr, env_exp, fade, hp, k_loudness, lp, match_bands, mix,  # noqa: E402
-                      modal, n_of, normalize, peak_bp, pink, place, polyblep_saw, report, reso_burst,
+                      modal, n_of, normalize, peak_bp, pink, place, polyblep_saw, report,
                       reverb, room_ir, save_ogg, save_wav, sine_sweep, soft_clip, sweep_bp, t_of, trim_tail)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -35,8 +34,8 @@ OUT_UI = os.path.join(ROOT, "assets", "audio", "efeitos")
 
 # Sonoridade-alvo de cada família (LUFS de curto prazo do arquivo inteiro). A mistura final no jogo
 # ainda passa pelo volume de cada chamada; aqui só deixa as famílias coerentes entre si.
-TARGET = {"leve": -20.0, "forte": -16.0, "chute": -15.0, "defesa": -24.0, "sopro": -30.0, "vento": -30.0,
-          "lona": -16.0, "grade": -20.0, "passo": -34.0, "sino": -18.0, "madeira": -18.0}
+TARGET = {"leve": -20.0, "sopro": -31.0, "vento": -30.0,
+          "lona": -16.0, "grade": -24.0, "passo": -30.0, "sino": -18.0, "madeira": -18.0}
 
 
 def level(x, lufs, peak=0.97):
@@ -67,112 +66,88 @@ def hall_ir(seed=902):
 
 # --- Golpes ------------------------------------------------------------------------------------
 
-def impact(rng, dur, *, click_amp=0.4, click_lo=2200.0, slap=(900.0, 3200.0, 0.016, 0.9), reso=(1400.0, 1.4, 0.014, 0.45),
-           thump=(200.0, 90.0, 0.012, 0.035, 0.6), thump_drive=2.2, flesh=(450.0, 0.022, 0.25), crack=None, bone=None,
-           wet=0.1, delay_thump=0.0, body=(260.0, 900.0, 0.024, 0.8), target=None):
-    """Um golpe que encosta: estalo + tapa + ressonância + "tum" (saturado para aparecer no alto-falante
-    do celular, que não toca grave) + carne + (estalo de osso)."""
-    n = n_of(dur)
-    out = np.zeros(n)
-    j = lambda v, k=0.12: v * rng.u(1 - k, 1 + k)  # noqa: E731
-    if click_amp > 0:
-        place(out, j(click_amp) * click(rng, 0.0025, click_lo, 14000.0), 0)
-    lo, hi, tau, amp = slap
-    place(out, j(amp) * burst(rng, dur, j(lo), j(hi), j(tau), 0.0006), 0)
-    if reso is not None:
-        fc, q, tau2, amp2 = reso
-        place(out, j(amp2) * reso_burst(rng, dur, j(fc, 0.15), q, j(tau2), 0.0006), 0)
-    if thump is not None:
-        f0, f1, drop, tau3, amp3 = thump
-        th = sine_sweep(dur, j(f0), j(f1), drop, j(tau3), rng.u(0, 6.28))
-        th = soft_clip(th, thump_drive)
-        place(out, j(amp3) * th, n_of(delay_thump))
-    if flesh is not None:
-        fh, tau4, amp4 = flesh
-        fl = lp(rng.n(n), fh, 2)
-        fl /= np.max(np.abs(fl)) + 1e-9
-        place(out, j(amp4) * fl * env_exp(n, j(tau4), 0.001), 0)
-    if body is not None:
-        # O "corpo" do tapa (250 a 900 Hz): é o que faz soar carne, e não bumbo.
-        b0, b1, tau6, amp6 = body
-        place(out, j(amp6) * burst(rng, dur, j(b0), j(b1), j(tau6), 0.0008), 0)
-    if crack is not None:
-        fc, q, tau5, amp5 = crack
-        place(out, j(amp5) * reso_burst(rng, dur, j(fc, 0.1), q, tau5, 0.0003), 0)
-    if bone is not None:
-        modes = [(j(f, 0.08), a, t) for f, a, t in bone]
-        place(out, modal(dur, modes, rng), 0)
-    if target is not None:
-        out = match_bands(out, target, 10.0)
-    out = reverb(out, arena_ir(), wet)
-    return trim_tail(out, 0.004)
+# Variações / centro da pressão (Hz) / duração da compressão (ms) / velocidade do
+# estalo (Hz) / distribuição de energia até 250, 1.000, 4.000 Hz e acima / pico.
+# O pico de cada família deixa margem para somar o peso e o sopro no jogo.
+CONTACTS = {
+    "golpe_jab":    (5, 196, 17, 4200, (30, 35, 30, 5), 0.74),
+    "golpe_forte":  (5, 149, 26, 3300, (43, 32, 21, 4), 0.90),
+    "golpe_corpo":  (4, 124, 34, 1900, (55, 33, 11, 1), 0.84),
+    "chute_perna":  (5, 148, 23, 5300, (28, 25, 39, 8), 0.92),
+    "chute_corpo":  (4, 108, 39, 3650, (49, 29, 19, 3), 0.93),
+    "chute_cabeca": (3, 143, 30, 4300, (37, 30, 28, 5), 0.95),
+    "joelhada":     (3, 112, 36, 1850, (56, 32, 11, 1), 0.88),
+    "cotovelada":   (3, 185, 18, 4900, (28, 36, 30, 6), 0.85),
+    "gnp":          (4, 136, 23, 3250, (42, 36, 19, 3), 0.84),
+    "defesa_luva":  (4, 190, 17, 1800, (24, 56, 18, 2), 0.65),
+    "defesa_braco": (3, 156, 24, 2600, (37, 40, 20, 3), 0.73),
+    "defesa_canela": (3, 195, 19, 3800, (27, 40, 29, 4), 0.78),
+    "resvala":      (4, 225, 12, 5200, (10, 31, 51, 8), 0.56),
+}
+
+
+def pressure(hz):
+    """Um pulso de pressão com compressão e alívio, sem repetir ciclos de uma nota."""
+    t = t_of(0.04)
+    u = np.pi * hz * t - 3.3
+    return (1.0 - 2.0 * u ** 2) * np.exp(-u ** 2)
+
+
+def contact(rng, name, hz, ms, edge, bands, peak):
+    """Os agudos cessam primeiro. A pele ainda cede quando o atrito do couro já passou."""
+    hz *= rng.u(0.90, 1.10)
+    tau = ms * 0.001 * rng.u(0.84, 1.16)
+    edge *= rng.u(0.82, 1.18)
+    dur = 0.26
+    # Frente irregular de pressão e dobras de couro em sequência, nos primeiros 6 ms.
+    x = burst(rng, dur, 850, edge, 0.0045, 0.00025)
+    for at in (rng.u(0.0003, 0.0015), rng.u(0.0018, 0.0032), rng.u(0.0035, 0.0058)):
+        place(x, rng.u(0.35, 0.85) * burst(rng, 0.045, 900, edge * 1.68, 0.0035, 0.0002), at)
+    # A mão raspou ou foi desviada de lado. Sobra o ruído de atrito, quase sem peso.
+    if name == "resvala":
+        place(x, burst(rng, 0.1, 620, 5200, 0.019, rng.u(0.004, 0.012)), 0.002)
+    else:
+        place(x, 0.47 * pressure(hz), rng.u(0.0, 0.002))
+    place(x, burst(rng, dur, 210, 1150, tau * 0.74, 0.001), rng.u(0.0002, 0.0025))
+    place(x, 0.93 * burst(rng, dur, 83, 405, tau, 0.0028), rng.u(0.001, 0.005))
+    if name == "gnp":
+        place(x, 0.58 * burst(rng, dur, 65, 330, 0.036, 0.004), rng.u(0.010, 0.018))
+    if name.startswith("chute"):
+        # A área maior que toca a pele alarga o tapa.
+        place(x, 0.62 * burst(rng, 0.10, 490, edge, 0.012), rng.u(0.003, 0.009))
+    if name in ("golpe_corpo", "chute_corpo", "joelhada"):
+        place(x, 0.29 * burst(rng, 0.19, 370, 1400, 0.043, 0.012), rng.u(0.009, 0.019))
+    # Pequenas reflexões amortecidas da lona, antes do retorno difuso da arena.
+    first = lp(x, 2650)
+    place(x, first * rng.u(0.11, 0.21), rng.u(0.005, 0.011))
+    place(x, first * rng.u(-0.16, -0.08), rng.u(0.012, 0.022))
+    x = match_bands(hp(x, 62), bands, 8.0)
+    x = soft_clip(normalize(x, 1.0), 1.63)
+    x = trim_tail(reverb(x, arena_ir(), rng.u(0.026, 0.040)), 0.004)
+    return normalize(fade(x, 0.0002), peak * rng.u(0.94, 1.0))
 
 
 def golpes(rng):
-    """Todos os golpes, com variações (nome_1, nome_2...)."""
+    """Contato e peso saem separados. O palco mistura os dois conforme o lance."""
     s = {}
-    for k in range(5):
-        # Jab na cabeça: estalo seco de luva de 4 onças, pouco corpo.
-        s["golpe_jab_%d" % (k + 1)] = level(impact(rng, 0.28, click_amp=0.2, slap=(600, 2400, 0.013, 0.9),
-            reso=(1100, 1.5, 0.011, 0.45), thump=(260, 120, 0.01, 0.02, 0.45), flesh=(450, 0.02, 0.3), target=(45, 30, 22, 3)), TARGET["leve"])
-    for k in range(5):
-        # Direto, cruzado, gancho, overhand: tapa mais cheio, o osso do rosto estala, o "tum" pesa.
-        s["golpe_forte_%d" % (k + 1)] = level(impact(rng, 0.42, click_amp=0.3, slap=(500, 2200, 0.02, 1.0),
-            reso=(1000, 1.2, 0.018, 0.6), thump=(200, 80, 0.014, 0.04, 0.8), thump_drive=2.6, flesh=(500, 0.035, 0.45),
-            crack=(3200, 3.0, 0.004, 0.2), wet=0.1, body=(250, 900, 0.03, 0.9), target=(55, 27, 16, 2)), TARGET["forte"])
+    for name, (count, *profile) in CONTACTS.items():
+        for k in range(count):
+            s[f"{name}_{k+1}"] = contact(rng, name, *profile)
     for k in range(4):
-        # Soco no corpo: pancada surda, o ar saindo da barriga.
-        s["golpe_corpo_%d" % (k + 1)] = level(impact(rng, 0.46, click_amp=0.15, click_lo=1500, slap=(300, 1200, 0.02, 0.55),
-            reso=(650, 1.0, 0.024, 0.45), thump=(140, 48, 0.018, 0.07, 1.0), thump_drive=2.3, flesh=(360, 0.05, 0.6), body=(200, 700, 0.035, 0.9), target=(70, 22, 7, 1)), TARGET["forte"] - 1.5)
-    for k in range(5):
-        # Chute na coxa (e na panturrilha): o "PÁ" mais alto da noite, canela na pele.
-        s["chute_perna_%d" % (k + 1)] = level(impact(rng, 0.4, click_amp=0.4, slap=(800, 3600, 0.02, 1.0),
-            reso=(1700, 1.4, 0.018, 0.65), thump=(180, 70, 0.012, 0.035, 0.7), flesh=(500, 0.026, 0.38),
-            crack=(4200, 2.5, 0.004, 0.18), bone=[(330, 0.25, 0.03)], wet=0.1, body=(300, 1000, 0.022, 0.9), target=(35, 30, 30, 5)), TARGET["chute"])
-    for k in range(4):
-        # Chute no corpo: tapa largo e o tronco que afunda.
-        s["chute_corpo_%d" % (k + 1)] = level(impact(rng, 0.5, click_amp=0.35, slap=(650, 3000, 0.026, 1.0),
-            reso=(1400, 1.2, 0.022, 0.6), thump=(130, 45, 0.02, 0.08, 1.0), thump_drive=2.4, flesh=(380, 0.06, 0.6), wet=0.1, body=(250, 900, 0.03, 0.9), target=(55, 27, 16, 2)), TARGET["chute"])
+        # O peso vem depois da superfície. Os primeiros milissegundos ficam livres para o estalo.
+        x = mix(0.22, [
+            (0.007, burst(rng, 0.19, 75, 228, 0.030, 0.004)),
+            (0.010, 0.64 * burst(rng, 0.13, 190, 490, 0.019, 0.003)),
+            (0.013, 0.25 * burst(rng, 0.10, 395, 830, 0.016, 0.007)),
+        ])
+        s[f"peso_{k+1}"] = normalize(fade(x), 0.79)
     for k in range(3):
-        # Chute na cabeça: tapa, estalo de osso e o tranco.
-        s["chute_cabeca_%d" % (k + 1)] = level(impact(rng, 0.46, click_amp=0.4, slap=(700, 3200, 0.024, 1.0),
-            reso=(1500, 1.3, 0.02, 0.6), thump=(210, 80, 0.012, 0.045, 0.8), thump_drive=2.4, flesh=(500, 0.03, 0.38),
-            crack=(3600, 3.0, 0.005, 0.3), wet=0.1, body=(280, 1000, 0.026, 0.9), target=(45, 28, 24, 3)), TARGET["chute"])
-    for k in range(3):
-        # Joelhada: pancada funda, osso no osso.
-        s["joelhada_%d" % (k + 1)] = level(impact(rng, 0.46, click_amp=0.3, click_lo=1500, slap=(500, 2000, 0.018, 0.6),
-            reso=None, thump=(120, 45, 0.015, 0.07, 1.0), thump_drive=2.6, flesh=(400, 0.045, 0.45),
-            bone=[(420, 0.4, 0.02), (980, 0.25, 0.012)], body=(220, 800, 0.03, 0.8), target=(65, 25, 9, 1)), TARGET["forte"])
-    for k in range(3):
-        # Cotovelada: "toc" de osso, curto e claro (é o golpe que abre o supercílio).
-        s["cotovelada_%d" % (k + 1)] = level(impact(rng, 0.3, click_amp=0.45, click_lo=2500, slap=(1000, 3800, 0.012, 0.6),
-            reso=None, thump=(230, 110, 0.008, 0.03, 0.6), flesh=(500, 0.02, 0.25),
-            bone=[(950, 0.6, 0.018), (1900, 0.4, 0.012), (3000, 0.25, 0.008)], target=(30, 35, 30, 5)), TARGET["forte"] - 1.0)
-    for k in range(4):
-        # Por cima, no chão: o soco que encontra a cabeça encostada na lona (a lona responde).
-        x = impact(rng, 0.42, click_amp=0.25, slap=(550, 2300, 0.018, 0.9), reso=(950, 1.2, 0.016, 0.5),
-                   thump=(180, 70, 0.014, 0.04, 0.8), thump_drive=2.5, flesh=(480, 0.03, 0.42), wet=0.08, target=(50, 30, 17, 3))
-        lona = soft_clip(sine_sweep(0.3, 95, 44, 0.02, 0.06, rng.u(0, 6)), 2.0) * 0.55 + burst(rng, 0.3, 280, 900, 0.025) * 0.35
-        place(x, lona, n_of(0.005))
-        s["gnp_%d" % (k + 1)] = level(match_bands(x, (55, 28, 15, 2), 8.0), TARGET["forte"])
-    for k in range(4):
-        # Soco na guarda: luva na luva (ou no antebraço), abafado.
-        s["defesa_luva_%d" % (k + 1)] = level(impact(rng, 0.2, click_amp=0.1, click_lo=1500, slap=(250, 900, 0.016, 0.9),
-            reso=(550, 1.2, 0.015, 0.4), thump=(170, 110, 0.01, 0.02, 0.5), flesh=None, wet=0.06, body=(250, 800, 0.016, 0.7), target=(40, 45, 13, 2)), TARGET["defesa"])
-    for k in range(3):
-        # Chute checado: canela na canela, "toc" duro.
-        s["defesa_canela_%d" % (k + 1)] = level(impact(rng, 0.32, click_amp=0.35, slap=(900, 3200, 0.014, 0.6),
-            reso=None, thump=(160, 80, 0.01, 0.03, 0.6), flesh=None,
-            bone=[(520, 0.6, 0.03), (1200, 0.45, 0.02), (2400, 0.3, 0.012)], target=(30, 35, 30, 5)), TARGET["defesa"] + 3.0)
-    for k in range(3):
-        # Golpe no vento: o ar cortado (só nos golpes grandes que erram).
-        d = rng.u(0.18, 0.28)
-        x = noise(rng, d)
-        h = len(x) // 2
-        up_ = sweep_bp(x[:h], rng.u(500, 700), rng.u(1400, 1900), 1.3, 24)
-        dn = sweep_bp(x[h:], rng.u(1400, 1900), rng.u(600, 800), 1.3, 24)
-        y = np.concatenate([up_, dn]) * np.sin(np.pi * np.arange(len(x)) / len(x)) ** 2
-        s["vento_%d" % (k + 1)] = level(fade(y), TARGET["vento"])
+        # Ar no golpe que não tocou. O ruído cresce com a velocidade, sem varrer uma nota.
+        t = t_of(rng.u(0.13, 0.20))
+        air = bp(rng.n(len(t)), 240, rng.u(940, 1390))
+        edge = bp(rng.n(len(t)), 1250, 3600)
+        e = np.sin(np.pi * t / t[-1])
+        s[f"vento_{k+1}"] = level(fade(air * e ** 2 + 0.38 * edge * e ** 5), TARGET["vento"])
     return s
 
 
@@ -205,12 +180,12 @@ def sopro(rng, kind, fem):
     if kind == "ts":
         d = rng.u(0.09, 0.14)
         n = n_of(d)
-        fc = rng.u(5600, 6800) * (1.06 if fem else 1.0)
-        s_ = bp(rng.n(n), fc * 0.7, min(10500.0, fc * 1.6), 2) + 0.6 * peak_bp(rng.n(n), fc, 2.5)
+        fc = rng.u(4050, 5150) * (1.06 if fem else 1.0)
+        s_ = bp(rng.n(n), fc * 0.57, min(8700.0, fc * 1.5), 2) + 0.36 * peak_bp(rng.n(n), fc, 1.4)
         s_ /= np.max(np.abs(s_)) + 1e-9
         e = env_adsr(n, 0.006, 0.025, 0.65, rng.u(0.04, 0.06))
         x = s_ * e
-        place(x, 0.5 * click(rng, 0.004, 2500, 9000), 0)
+        place(x, 0.18 * click(rng, 0.005, 1500, 6700), 0)
     elif kind == "sh":
         d = rng.u(0.1, 0.16)
         n = n_of(d)
@@ -231,12 +206,17 @@ def sopro(rng, kind, fem):
         air /= np.max(np.abs(air)) + 1e-9
         voice /= np.max(np.abs(voice)) + 1e-9
         x = (air + (0.35 if kind == "hup" else 0.16) * voice) * env_adsr(n, 0.008, 0.03, 0.55, 0.06)
-    return level(trim_tail(reverb(fade(x, 0.001), arena_ir(), 0.05), 0.004), TARGET["sopro"])
+    # O ar na boca começa antes do som entre os dentes e continua depois dele.
+    y = mix(d + 0.035, [
+        (0.0, 0.47 * burst(rng, d + 0.035, 410, 2230, d * 0.48, 0.013)),
+        (rng.u(0.004, 0.013), x),
+    ])
+    return level(trim_tail(reverb(fade(y), arena_ir(), 0.027), 0.004), TARGET["sopro"])
 
 
 def sopros(rng):
     s = {}
-    kinds = ["ts", "ts", "sh", "hff", "ts", "hup"]
+    kinds = ["ts", "hff", "sh", "hff", "sh", "hup"]
     for k, kind in enumerate(kinds):
         s["sopro_m_%d" % (k + 1)] = sopro(rng, kind, False)
     for k, kind in enumerate(kinds):
@@ -246,95 +226,50 @@ def sopros(rng):
 
 # --- Lona, grade, pés, batida ---------------------------------------------------------------------
 
-def lona(rng, heavy):
-    """Corpo jogado na lona: estrondo do tablado, o tapa da pele, o ar que sai do peito."""
-    d = 0.8
-    n = n_of(d)
-    x = np.zeros(n)
-    place(x, 1.0 * burst(rng, d, 800, 3000, 0.02), 0)
-    boom = sine_sweep(d, rng.u(80, 92), rng.u(34, 40), 0.03, rng.u(0.12, 0.15) * (1.2 if heavy else 1.0), rng.u(0, 6))
-    place(x, (1.15 if heavy else 1.0) * soft_clip(boom, 2.0), 0)
-    place(x, 0.9 * reso_burst(rng, d, rng.u(200, 240), 2.0, 0.06), 0)
-    place(x, 0.6 * reso_burst(rng, d, rng.u(440, 520), 3.0, 0.04), 0)
-    place(x, 0.8 * burst(rng, d, 300, 1200, 0.04), 0)
-    mat = lp(rng.n(n), 300.0, 2)
-    place(x, 0.4 * mat / (np.max(np.abs(mat)) + 1e-9) * env_exp(n, 0.12, 0.002), 0)
-    place(x, 0.22 * burst(rng, 0.2, 500, 1800, 0.06), n_of(0.012))
-    for k in range(rng.i(1, 3)):
-        place(x, rng.u(0.15, 0.3) * burst(rng, 0.08, 1000, 3000, 0.01), n_of(rng.u(0.05, 0.16)))
-    x = match_bands(x, (72, 20, 7, 1), 10.0)
-    x = reverb(x, arena_ir(), 0.15)
+def lona(rng, heavy=False, ko=False):
+    """Ombro e quadril tocam em tempos diferentes. A lona cede e as mãos chegam por último."""
+    x = np.zeros(n_of(0.57))
+    depth = 0.084 if heavy else 0.069
+    gap = rng.u(0.042, 0.088) if ko else rng.u(0.013, 0.035)
+    for at, gain in [(0.0, 1.0), (gap, rng.u(0.54, 0.78))]:
+        place(x, gain * pressure(rng.u(74, 108)), at)
+        place(x, gain * burst(rng, 0.18, 380, 3200, 0.017, 0.001), at)
+        place(x, 1.12 * gain * burst(rng, 0.48, 52, 174, depth, 0.007), at + 0.002)
+        place(x, 1.34 * gain * burst(rng, 0.25, 148, 680, 0.037, 0.003), at + 0.005)
+    for at in (rng.u(0.097, 0.13), rng.u(0.15, 0.22)):
+        place(x, (0.39 if ko else 0.19) * burst(rng, 0.12, 245, 2400, 0.015), at)
+    x = match_bands(hp(x, 45), (60 if heavy else 51, 32, 15, 2))
+    x = reverb(soft_clip(normalize(x), 1.36), arena_ir(), 0.060)
     return level(trim_tail(x, 0.003), TARGET["lona"] + (1.5 if heavy else 0.0))
 
 
-def queda_ko(rng):
-    """Corpo mole caindo: as costas e o quadril, a cabeça que quica, os braços que batem depois."""
-    d = 1.0
-    n = n_of(d)
-    x = np.zeros(n)
-    place(x, soft_clip(sine_sweep(d, rng.u(76, 86), 36, 0.03, 0.12, rng.u(0, 6)), 2.0), 0)
-    place(x, 0.85 * reso_burst(rng, d, rng.u(220, 260), 2.0, 0.05), 0)
-    place(x, 0.7 * burst(rng, d, 700, 2500, 0.018), 0)
-    place(x, 0.8 * burst(rng, d, 280, 1100, 0.045), 0)
-    hb = n_of(rng.u(0.07, 0.1))
-    place(x, 0.45 * soft_clip(sine_sweep(0.2, 150, 80, 0.01, 0.03), 1.8) + 0.25 * burst(rng, 0.2, 900, 2600, 0.01), hb)
-    for at in (rng.u(0.13, 0.17), rng.u(0.2, 0.26)):
-        place(x, 0.3 * burst(rng, 0.1, 900, 2500, 0.012) + 0.2 * sine_sweep(0.1, 140, 90, 0.01, 0.02), n_of(at))
-    x = match_bands(x, (72, 20, 7, 1), 10.0)
-    x = reverb(x, arena_ir(), 0.16)
-    return level(trim_tail(x, 0.003), TARGET["lona"])
-
-
 def grade(rng):
-    """Alguém prensado (ou jogado) na grade: a tela de arame chacoalha e o poste responde."""
-    d = 1.0
-    n = n_of(d)
-    t = np.arange(n) / SR
-    x = np.zeros(n)
-    place(x, 0.7 * soft_clip(sine_sweep(d, rng.u(100, 120), 68, 0.02, 0.07), 1.8), 0)
-    place(x, 0.3 * reso_burst(rng, d, rng.u(140, 165), 4.0, 0.15), 0)
-    m = rng.i(45, 80)
-    for k in range(m):
-        at = min(0.85, rng.g.exponential(0.13))
-        f = rng.u(1900, 6200)
-        amp = rng.u(0.05, 0.22) * np.exp(-at / 0.25)
-        modes = [(f, 1.0, rng.u(0.003, 0.012)), (f * rng.u(1.42, 1.58), 0.6, rng.u(0.002, 0.008)),
-                 (f * rng.u(2.2, 2.45), 0.35, 0.003)]
-        place(x, amp * modal(0.06, modes, rng), n_of(at))
-    sh = bp(rng.n(n), 3000, 9000, 2)
-    sh /= np.max(np.abs(sh)) + 1e-9
-    # A tela vibra sem compasso: tremor de 12 a 25 Hz que muda o tempo todo.
-    rate = rng.u(14, 20) * (1 + 0.35 * np.clip(lp(rng.n(n), 3.0, 1) * 30, -1, 1))
-    trem = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(rate) / SR)
-    place(x, 0.22 * sh * trem * np.exp(-t / 0.22), 0)
-    x = match_bands(x, (40, 12, 28, 20), 10.0)
-    x = reverb(x, arena_ir(), 0.12)
-    return level(trim_tail(x, 0.003), TARGET["grade"])
+    """O poste cede e a malha roça brevemente. A grade não fica tilintando."""
+    x = burst(rng, 0.33, 72, 255, 0.057, 0.004)
+    place(x, burst(rng, 0.24, 218, 760, 0.04, 0.003), 0.005)
+    for at in (0.008, rng.u(0.027, 0.049), rng.u(0.069, 0.099)):
+        place(x, 0.37 * np.exp(-at / 0.076) * burst(rng, 0.17, 620, 3290, 0.021, 0.004), at)
+    return level(fade(x), TARGET["grade"])
 
 
 def passo(rng):
-    """Pé descalço na lona: arrasto curto e, às vezes, o chiado do giro."""
-    d = 0.12
-    x = 0.6 * burst(rng, d, 1200, 5000, rng.u(0.008, 0.014), 0.002)
-    if rng.u(0, 1) > 0.5:
-        f0 = rng.u(1700, 2100)
-        sq = np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f0 * rng.u(1.1, 1.25), n_of(d))) / SR) * env_exp(n_of(d), 0.018, 0.004)
-        x = x + 0.18 * sq
-    x = x + 0.3 * sine_sweep(d, 120, 90, 0.01, 0.015)
+    """Pé descalço na lona. Primeiro o apoio, depois um arrasto, às vezes longo."""
+    d = rng.u(0.10, 0.19)
+    x = burst(rng, d, 96, 505, 0.016, 0.002)
+    drag = burst(rng, d, 635, rng.u(1770, 3600), d / 4, rng.u(0.011, 0.022))
+    place(x, rng.u(0.38, 0.95) * drag, rng.u(0.006, 0.023))
     return level(fade(x), TARGET["passo"])
 
 
 def bate(rng):
-    """Quem desiste bate três vezes (na lona ou no corpo de quem finaliza)."""
+    """Três toques curtos da desistência."""
     x = np.zeros(n_of(0.8))
     at = 0.0
-    for k in range(3):
-        hit = 0.9 * burst(rng, 0.12, 900, 3200, 0.014) + 0.4 * sine_sweep(0.12, 160, 100, 0.01, 0.02)
-        place(x, hit * rng.u(0.8, 1.0), n_of(at))
+    for _ in range(3):
+        hit = burst(rng, 0.12, 490, 3800, 0.011) + 0.52 * burst(rng, 0.12, 120, 480, 0.016)
+        place(x, hit * rng.u(0.8, 1.0), at)
         at += rng.u(0.18, 0.24)
-    x = match_bands(x, (35, 35, 27, 3), 10.0)
-    x = reverb(x, arena_ir(), 0.1)
-    return level(trim_tail(x, 0.003), TARGET["leve"])
+    return level(trim_tail(reverb(x, arena_ir(), 0.05), 0.003), TARGET["leve"])
 
 
 # --- Sino e batida de madeira ----------------------------------------------------------------------
@@ -712,7 +647,7 @@ def main():
             only = a[5:]
     rng = Rng(156)
     groups = []
-    if only in ("", "luta"):
+    if only in ("", "luta", "contato"):
         s = {}
         s.update(golpes(Rng(1561)))
         s.update(sopros(Rng(1562)))
@@ -722,15 +657,16 @@ def main():
         for k in range(2):
             s["queda_arremesso_%d" % (k + 1)] = lona(r, True)
         for k in range(2):
-            s["queda_ko_%d" % (k + 1)] = queda_ko(r)
+            s["queda_ko_%d" % (k + 1)] = lona(r, ko=True)
         for k in range(3):
             s["grade_%d" % (k + 1)] = grade(r)
         for k in range(4):
             s["passo_%d" % (k + 1)] = passo(r)
         s["bate"] = bate(r)
-        s["sino_round"] = sino(Rng(1564), 3)
-        s["sino_fim"] = sino(Rng(1565), 4, 0.24)
-        s["batida_10s"] = madeira(Rng(1566))
+        if only != "contato":
+            s["sino_round"] = sino(Rng(1564), 3)
+            s["sino_fim"] = sino(Rng(1565), 4, 0.24)
+            s["batida_10s"] = madeira(Rng(1566))
         groups.append((OUT_LUTA, s))
     if only in ("", "torcida"):
         groups.append((OUT_LUTA, torcida(Rng(1567))))

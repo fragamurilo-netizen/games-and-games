@@ -301,6 +301,8 @@ var events: Array = []
 ## raspa, repoe, fin {sub, lock}, escapa {sub}, fim {m}, fim_round. Não gasta sorteio: o resultado
 ## é o mesmo com ou sem animação.
 var beats: Array = []
+const Reel := preload("res://scripts/systems/fight_reel.gd")
+var reel: Reel
 var ko_factor := 1.0
 var mods: Array = [{}, {}]
 var _round_events: Array = []
@@ -380,6 +382,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	timeline = []
 	events = []
 	beats = []
+	reel = Reel.new() if bool(opts.get("capture", false)) else null
 	space = 0.0
 	corner_balance = [0, 0]
 	corner_margin = [0.0, 0.0]
@@ -647,7 +650,7 @@ func between_rounds() -> void:
 			s[i]["flows"][site] *= 0.35
 		s[i]["bleed"] = active * 0.35
 		if severity > 1.05 and rng.randf() < clampf(stop_chance, 0.0, 0.9):
-			if narrate:
+			if narrate or reel != null:
 				_beat("medico", i, {"stop": true})
 			_finish(1 - i, "TKO", "interrupção médica (corte)")
 			_log(i, "fim", "O médico olha o corte de %s e não deixa voltar. Fim de luta!" % f[i].short_name())
@@ -657,12 +660,12 @@ func between_rounds() -> void:
 		s[i]["edema"] = 0.0
 		s[i]["swell"] = swell * 0.82
 		if swell > 1.5 and rng.randf() < clampf((swell - 1.5) * 0.55, 0.0, 0.6):
-			if narrate:
+			if narrate or reel != null:
 				_beat("medico", i, {"stop": true, "eye": true})
 			_finish(1 - i, "TKO", "interrupção médica (olho fechado)")
 			_log(i, "fim", "O olho de %s fechou. O médico não deixa voltar. Fim de luta!" % f[i].short_name())
 			return
-		if (severity > 0.5 or swell > 1.1) and narrate:
+		if (severity > 0.5 or swell > 1.1) and (narrate or reel != null):
 			_beat("medico", i, {"stop": false, "eye": swell > 1.1 and severity <= 0.5})
 		if float(s[i]["head"]) > 2.6 and float(s[i]["st"]) < 0.45 and rng.randf() < 0.25:
 			_finish(1 - i, "TKO", "desistência no corner")
@@ -925,7 +928,7 @@ func _tick_standing(dt: float) -> void:
 			if int(plans[i]["distancia"]) == 2 and rng.randf() < 0.22 + (_at(i, "clinch") - _at(1 - i, "movimentacao")) / 250.0 + 0.06 * maxf(_tr(i, "cage"), _tr(i, "plum")):
 				_enter_clinch(i)
 				cage = rng.randf() < 0.55 + 0.3 * _tr(i, "cage") and not ring
-				if narrate:
+				if narrate or reel != null:
 					_beat("clinch", i, {"plum": _tr(i, "plum") >= 0.6 and not cage})
 				if _tr(i, "plum") >= 0.6 and not cage:
 					_log(i, "info", "%s prende %s pela nuca no clinch tailandês." % [f[i].short_name(), f[1 - i].short_name()])
@@ -953,7 +956,7 @@ func _feint(att: int) -> bool:
 	var read := 0.46 + (_at(att, "qi") - _at(d, "qi")) / 220.0 + 0.08 * _tr(att, "counter")
 	var fooled := rng.randf() < clampf(read, 0.15, 0.75)
 	s[d]["opening"] = 0.075 if fooled else 0.0
-	if narrate:
+	if narrate or reel != null:
 		_beat("finta", att, {"ok": fooled, "z": "body" if int(plans[att]["alvo"]) == 2 else "head"})
 	if narrate and t - _last_feint_comment >= 24.0 and commentary_rng.randf() < 0.5:
 		_last_feint_comment = t
@@ -1207,7 +1210,7 @@ func _school_after(att: int, after: String, landed: bool) -> bool:
 		if rng.randf() < clampf(ch2, 0.1, 0.7):
 			_enter_clinch(att)
 			cage = rng.randf() < 0.45 + 0.3 * _tr(att, "cage") and not ring
-			if narrate:
+			if narrate or reel != null:
 				_beat("clinch", att, {})
 			_log(att, "info", _say(["{a} bate para entrar e já amarra {b} pela pegada.", "{a} usa os socos para fechar a distância e agarra {b}."], att))
 			return true
@@ -1528,7 +1531,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			s[d]["guard_load"] = minf(1.0, float(s[d]["guard_load"]) + float(sp["pow"]) * load_k)
 		if defense in ["slip", "roll"]:
 			s[d]["slipped"] = true
-		if narrate:
+		if narrate or reel != null:
 			_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter, "def": defense})
 		if defense == "check" and kind in ["chute_baixo", "chute_panturrilha", "chute_interno"] and rng.randf() < 0.4:
 			# Canela contra canela: quem chutou sente mais que quem aparou.
@@ -1579,7 +1582,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			var bd := dmg * (1.0 - 0.2 * _tr(d, "tough"))
 			s[d]["body"] = float(s[d]["body"]) + bd * 0.1
 			s[d]["st"] = maxf(0.05, float(s[d]["st"]) - bd * 0.045 * (1.0 + 0.3 * _tr(att, "body")))
-			if narrate:
+			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.9 or commentary_rng.randf() < 0.45):
 				_log(att, "golpe" if dmg < 1.1 else "forte", _hit_text(att, kind, "body", dmg))
@@ -1593,7 +1596,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			s[d]["legs"] = float(s[d]["legs"]) + dmg * 0.085 * lk
 			if kind == "chute_panturrilha":
 				s[d]["calf"] += dmg * 0.085 * lk
-			if narrate:
+			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.4):
 				_log(att, "golpe", _hit_text(att, kind, "legs", dmg))
@@ -1691,7 +1694,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 			_log(att, "forte", "%s abre um corte em %s. O sangue escorre." % [f[att].short_name(), f[d].short_name()])
 	else:
 		_bleeding(d, dmg, kind)
-	if narrate:
+	if narrate or reel != null:
 		_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 	var rock_p := clampf((shock - 0.64) * 0.5, 0.0, 0.6)
 	if rng.randf() < rock_p:
@@ -1708,7 +1711,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 			return true
 		s[d]["rock"] = minf(1.0, float(s[d]["rock"]) + 0.25 + shock * 0.15)
 		if shock > 0.95 and rng.randf() < 0.4:
-			if narrate:
+			if narrate or reel != null:
 				_beat("kd", att, {"k": kind})
 			s[d]["kd"] = int(s[d]["kd"]) + 1
 			var rs: Array = round_stats.back()
@@ -1725,7 +1728,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 					if finished:
 						break
 			return true
-		if narrate:
+		if narrate or reel != null:
 			_beat("balanca", att, {"k": kind})
 		_log(att, "forte", "%s acerta %s e %s sente! %s está balançado." % [f[att].short_name(), _strike_name(kind, true, att), f[d].short_name(), f[d].short_name()])
 	elif narrate and (dmg > 0.85 or commentary_rng.randf() < 0.35):
@@ -1848,7 +1851,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 		if land.has("lateral"):
 			land["lateral"] = float(land["lateral"]) * (1.0 + edge)
 		gpos = String(RngUtil.weighted_key(rng, land))
-		if narrate:
+		if narrate or reel != null:
 			_beat("queda", i, {"td": tech, "ok": true})
 		var texts: Array = td.get("texts", ["{a} derruba {b}."])
 		_log(i, "queda", "%s %s" % [_say(texts, i), _say([GPOS_IN[gpos]], i)])
@@ -1866,7 +1869,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 				_log(i, "forte", "O impacto balança %s!" % f[o].short_name())
 		return
 	# Errou a queda: quem pega pescoço pune a entrada; quem encadeia tenta de novo.
-	if narrate:
+	if narrate or reel != null:
 		_beat("queda", i, {"td": tech, "ok": false})
 	if not from_clinch and _front_headlock(o):
 		return
@@ -1913,7 +1916,7 @@ func _front_headlock(o: int) -> bool:
 			w[k] = float(subs[k])
 	var sid := "guilhotina" if w.is_empty() else String(RngUtil.weighted_key(rng, w))
 	pos = "chao"
-	if narrate:
+	if narrate or reel != null:
 		_beat("pega_pescoco", o, {"sub": sid})
 	if sid == "guilhotina":
 		top = i
@@ -1943,13 +1946,13 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 		pos = "chao"
 		top = d
 		gpos = "guarda" if rng.randf() < 0.6 else "meia"
-		if narrate:
+		if narrate or reel != null:
 			_beat("segura_chute", d, {"ok": true})
 		_log(d, "queda", _say(["{a} segura o chute de {b} e derruba com uma rasteira!", "{a} prende a perna de {b} debaixo do braço e varre o pé de apoio."], d))
-	elif narrate:
+	elif narrate or reel != null:
+		_beat("segura_chute", d, {"ok": false})
 		if narrate:
-			_beat("segura_chute", d, {"ok": false})
-		_log(d, "info", _say(["{a} segura o chute, mas {b} se equilibra num pé só e solta.", "{a} agarra a perna, {b} pula e se livra."], d))
+			_log(d, "info", _say(["{a} segura o chute, mas {b} se equilibra num pé só e solta.", "{a} agarra a perna, {b} pula e se livra."], d))
 	return true
 
 
@@ -2118,7 +2121,7 @@ func _watch_ground(dt: float, active: bool) -> void:
 		gpos = ""
 		cage = false
 		dist = 1
-		if narrate:
+		if narrate or reel != null:
 			_beat("levanta", -1, {"referee": true})
 		_log(-1, "info", "Sem ação no chão, o árbitro manda os dois levantarem.")
 	elif not ground_warned and ground_idle >= patience:
@@ -2256,7 +2259,7 @@ func _gnp(tp: int) -> void:
 	var roll := rng.randf()
 	if roll >= acc:
 		s[bt]["unans"] = 0
-		if narrate:
+		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": false, "gk": gk})
 		return
 	rs[tp]["sig_land"] += 1
@@ -2288,7 +2291,7 @@ func _gnp(tp: int) -> void:
 			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4))
 		else:
 			_bleeding(bt, dmg, gk)
-		if narrate:
+		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "head", "gk": gk})
 		if narrate and (dmg > 0.8 or commentary_rng.randf() < 0.3):
 			var gl: Array = {"soco": ["{a} castiga {b} com socos por cima.", "{a} solta o peso das mãos em {b}."],
@@ -2308,7 +2311,7 @@ func _gnp(tp: int) -> void:
 		s[tp]["total"]["body"] += 1
 		s[bt]["body"] = float(s[bt]["body"]) + dmg * 0.08
 		s[bt]["st"] = maxf(0.05, float(s[bt]["st"]) - dmg * 0.04)
-		if narrate:
+		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "body", "gk": gk})
 		if narrate and gk == "joelhada" and commentary_rng.randf() < 0.4:
 			_log(tp, "golpe", _say(["{a} crava a joelhada nas costelas de {b} nos cem quilos.", "Joelhada de {a} no corpo de {b}, que perde o ar."], tp))
@@ -2515,7 +2518,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	var p_lock := clampf(0.23 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
-		if narrate:
+		if narrate or reel != null:
 			_beat("fin", i, {"sub": sid, "lock": false, "chain": depth})
 		if narrate and not announced:
 			_log(o, "info", "%s ameaça um%s %s, mas %s se defende." % [f[i].short_name(), art, name, f[o].short_name()])
@@ -2528,7 +2531,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		return
 	rs[i]["sub_lock"] += 1
 	s[i]["total"]["sub_lock"] += 1
-	if narrate:
+	if narrate or reel != null:
 		_beat("fin", i, {"sub": sid, "lock": true, "chain": depth})
 	if not announced:
 		_log(i, "fin", "%s encaixa um%s %s!" % [f[i].short_name(), art, name])
@@ -2574,7 +2577,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 			_log(i, "forte", "É a especialidade de %s!" % f[i].short_name())
 	else:
 		_spend(o, 0.02)
-		if narrate:
+		if narrate or reel != null:
 			_beat("escapa", o, {"sub": sid})
 		_log(o, "info", "%s aguenta firme e escapa d%s %s." % [f[o].short_name(), "a" if art == "a" else "o", name])
 		if _chain_sub(i, sid, depth + 1):
@@ -2631,7 +2634,7 @@ func _chain_sub(i: int, sid: String, depth: int) -> bool:
 func _finish(winner: int, method: String, detail: String, scene: Dictionary = {}) -> void:
 	finished = true
 	result = {"winner": winner, "method": method, "detail": detail, "round": round_no, "time": minf(ROUND_S, t)}
-	if narrate:
+	if narrate or reel != null:
 		var data := {"m": method, "medical": detail.begins_with("interrupção médica") or detail == "desistência no corner"}
 		data.merge(scene)
 		_beat("fim", winner, data)
@@ -2738,6 +2741,18 @@ func finalize() -> Dictionary:
 # --- Narração -----------------------------------------------------------------------------
 
 func _beat(type: String, side: int, data: Dictionary = {}) -> void:
+	if reel == null and not narrate:
+		return
+	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
+		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), int(s[side]["total"]["head"]))
+	if type == "golpe" and not _reply_from.is_empty() and bool(data.get("ctr", false)):
+		data["intercept"] = _reply_from
+	if type == "golpe" and _combo_i >= 0:
+		data["ci"] = _combo_i
+	if type == "golpe" and _combo_school:
+		data["sc"] = true
+	if reel != null:
+		reel.record(self, type, side, data)
 	if not narrate:
 		return
 	var b := {"r": round_no, "t": t, "type": type, "side": side, "pos": pos, "g": gpos, "top": top, "cage": cage, "dist": dist,
@@ -2763,14 +2778,6 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 		b["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0
 	b["damage"] = damage_snapshot()
 	b.merge(data)
-	if type in ["golpe", "gnp"] and bool(b.get("hit", false)) and b.get("z", "head") == "head":
-		b["contact_site"] = FightDamage.location(String(b.get("k", b.get("gk", ""))), int(s[side]["total"]["head"]))
-	if type == "golpe" and not _reply_from.is_empty() and bool(data.get("ctr", false)):
-		b["intercept"] = _reply_from
-	if type == "golpe" and _combo_i >= 0:
-		b["ci"] = _combo_i
-	if type == "golpe" and _combo_school:
-		b["sc"] = true
 	beats.append(b)
 
 

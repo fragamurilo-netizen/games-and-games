@@ -14,7 +14,7 @@ const ACCENTS := {"á": "a", "à": "a", "â": "a", "ã": "a", "ä": "a", "å": "
 	"ę": "e", "ě": "e", "í": "i", "ì": "i", "î": "i", "ï": "i", "ı": "i", "ó": "o", "ò": "o", "ô": "o", "õ": "o", "ö": "o", "ő": "o",
 	"ø": "o", "ú": "u", "ù": "u", "û": "u", "ü": "u", "ů": "u", "ű": "u", "ç": "c", "č": "c", "ć": "c", "ñ": "n", "ń": "n", "ň": "n",
 	"ř": "r", "š": "s", "ś": "s", "ș": "s", "ş": "s", "ž": "z", "ź": "z", "ż": "z", "ď": "d", "đ": "d", "ť": "t", "ț": "t", "ł": "l",
-	"ľ": "l", "ý": "y", "ğ": "g"}
+	"ľ": "l", "ý": "y", "ğ": "g", "ė": "e", "İ": "i"}
 
 ## Sobe a cada foto nova ou apagada (o retrato guardado na memória troca).
 static var rev := 0
@@ -25,7 +25,8 @@ static var _links := {}
 const PAGES := {"regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
 	"sharabutdin-magomedov":"shara-magomedov", "beatriz-mesquita":"bia-mesquita",
 	"patricio-pitbull":"patricio-freire", "quinton-jackson":"rampage-jackson"}
-const HEADINGS := {"mingyang-zhang":"zhang-mingyang", "weili-zhang":"zhang-weili",
+const HEADINGS := {"maheshate-hayisaer":"maheshate", "rong-zhu":"rongzhu", "alateng-heili":"alatengheili",
+	"mingyang-zhang":"zhang-mingyang", "weili-zhang":"zhang-weili",
 	"xiaonan-yan":"yan-xiaonan", "cong-wang":"wang-cong",
 	"su-mudaerji":"sumudaerji", "mizuki-inoue":"mizuki", "benson-henderson":"ben-henderson",
 	"abusupiyan-magomedov":"abus-magomedov", "sharabutdin-magomedov":"shara-magomedov",
@@ -38,7 +39,7 @@ class Updates:
 	signal changed(path: String)
 static var updates := Updates.new()
 
-## Mapeamento consultado em 13/12/2026 nas fichas oficiais. Só caminhos
+## Mapeamento consultado em 14/12/2026 nas fichas oficiais. Só caminhos
 ## relativos do site, sem guardar imagens nem identificar o jogador na rede.
 static func official_url(key: String) -> String:
 	if _links.is_empty():
@@ -46,7 +47,7 @@ static func official_url(key: String) -> String:
 	var leaf := String(_links.get(key, ""))
 	if leaf.is_empty() or ".." in leaf or ":" in leaf or leaf.begins_with("/"):
 		return ""
-	return "https://www.ufc.com/images/" + leaf
+	return "https://www.ufc.com.br/images/" + leaf
 
 
 ## As lendas aposentadas da primeira temporada entram pelo arquivo de
@@ -92,7 +93,20 @@ static func bind_photo(spec: Dictionary) -> void:
 static func profile(key: String) -> Dictionary:
 	if _profiles.is_empty():
 		_profiles = DataDB._load("res://data/world/retratos_reais.json")
-	return _profiles.get(key, {})
+	var study: Dictionary = _profiles.get(key, {})
+	if not study.has_all(["fs", "es", "ns", "mt", "bw", "cn", "ex"]) and not official_url(key).is_empty():
+		# Quando só temos a ficha e o endereço oficial, o desenho provisório
+		# usa variações moderadas, estáveis por atleta e independentes da vaga.
+		# Não inventar uma análise facial nem copiar a foto no save ou no rig.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(["retrato provisório", key])
+		var fallback := {}
+		for part: String in ["fs", "es", "ns", "mt", "bw", "cn"]:
+			fallback[part] = rng.randi_range(0, RosterLook.OPTIONS[part].size() - 1)
+		fallback["ex"] = [0, 1, 3, 5][rng.randi_range(0, 3)]
+		study.merge(fallback, false)
+		_profiles[key] = study
+	return study
 
 
 ## A ficha antiga também recebe o retrato. Nunca gravar esta cópia no lutador,
@@ -222,34 +236,74 @@ static func image_from_buffer(buf: PackedByteArray) -> Image:
 	return img if err == OK and not img.is_empty() else null
 
 
-## Enquadramento inicial em pixels da imagem. A posição da cabeça vem
-## de três faixas, para uma franja ou trança solta não puxar o corte.
+## O maior trecho contínuo evita confundir luva levantada, franja
+## solta ou ruído nas bordas com a posição horizontal da cabeça.
+static func _span(img: Image, used: Rect2i, row: int) -> Vector2i:
+	var step := maxi(1, used.size.x / 384)
+	var best := Vector2i.ZERO
+	var start := -1
+	for x in range(used.position.x, used.end.x, step):
+		if img.get_pixel(x, row).a >= 0.52:
+			if start < 0:
+				start = x
+			var width := x - start + step
+			if width > best.y:
+				best = Vector2i((start + x) / 2, width)
+		else:
+			start = -1
+	return best
+
+
+## Busca a passagem do pescoço para os ombros. A transição pode vir
+## antes da metade da foto quando a ficha traz também o tronco. A mesma
+## regra serve para as poses de corpo inteiro e para os recortes da galeria.
 static func framing(img: Image) -> Rect2i:
 	var w := img.get_width()
 	var h := img.get_height()
 	var side := mini(w, h)
 	var center := w / 2
 	var y := 0 if h <= w else mini(int(h * 0.04), h - side)
-	if img.detect_alpha() != Image.ALPHA_NONE:
-		var used := img.get_used_rect()
-		var tall := used.size.y
-		if used.size.x > 8 and tall > 8:
-			var full := float(tall) / used.size.x > 1.6
-			side = mini(side, maxi(16, int(tall * 0.28) if full else tall))
-			var centers: Array[int] = []
-			for k: float in [0.65, 1.0, 1.35]:
-				var sample := used.position.y + int(tall * (0.06 if full else 0.18) * k)
-				var sx := 0
-				var n := 0
-				for x in range(used.position.x, used.end.x, maxi(1, used.size.x / 384)):
-					if img.get_pixel(x, sample).a > 0.5:
-						sx += x
-						n += 1
-				if n > 0:
-					centers.append(sx / n)
-			centers.sort()
-			center = centers[centers.size() / 2] if not centers.is_empty() else used.get_center().x
-			y = clampi(used.position.y - int(side * 0.055), 0, h - side)
+	if img.detect_alpha() == Image.ALPHA_NONE:
+		return Rect2i(center - side / 2, y, side, side)
+	var used := img.get_used_rect()
+	var tall := used.size.y
+	if used.size.x < 16 or tall < 32:
+		return Rect2i(center - side / 2, y, side, side)
+	var centers: Array[int] = []
+	var widths: Array[int] = []
+	# A escala vem da silhueta, inclusive se o enquadramento for largo.
+	var ref := mini(tall, used.size.x * 3)
+	for pct: int in [6, 8, 10, 12, 14]:
+		var span := _span(img, used, used.position.y + ref * pct / 100)
+		if span.y >= used.size.x / 12:
+			centers.append(span.x)
+			widths.append(span.y)
+	var full := float(tall) / used.size.x > 1.6
+	var target := roundi(tall * 0.28) if full else tall
+	if centers.size() >= 3:
+		centers.sort()
+		widths.sort()
+		center = centers[centers.size() / 2]
+		var head := widths[widths.size() / 2]
+		var run := 0
+		var stride := maxi(1, tall / 100)
+		for row in range(ref * 12 / 100, tall * 60 / 100, stride):
+			var upper := _span(img, used, used.position.y + row)
+			if upper.y >= 1.55 * head and absi(upper.x - center) < head:
+				run += 1
+				if run == 3:
+					var neck := row - 2 * stride
+					# Restringir o zoom para não cortar a cabeça quando o cabelo
+					# forma um pequeno trecho isolado no alto da foto.
+					if neck >= head * 0.78 and neck <= head * 2.5:
+						target = maxi(roundi(neck * 1.71), roundi(head * 1.94))
+					break
+			else:
+				run = 0
+	else:
+		center = used.get_center().x
+	side = clampi(target, mini(side, 16), side)
+	y = clampi(used.position.y - int(side * 0.065), 0, h - side)
 	return Rect2i(clampi(center - side / 2, 0, w - side), y, side, side)
 
 
@@ -350,15 +404,34 @@ static func is_site_photo(url: String) -> bool:
 	var host := url.get_slice("/", 2).to_lower()
 	if host not in ["www.ufc.com", "ufc.com", "www.ufc.com.br", "dmxg5wxfqgb4u.cloudfront.net"]:
 		return false
-	for word: String in ["logo", "comingsoon", "no_image", "placeholder", "default-avatar"]:
+	for word: String in ["logo", "comingsoon", "no_image", "no-profile-image", "placeholder", "default-avatar", "/photo_galleries/"]:
 		if url.to_lower().contains(word):
 			return false
 	return true
 
 
-## A foto do atleta na página dele no site do UFC: a de corpo inteiro do topo (PNG recortado);
-## senão a imagem do topo da página; senão a de compartilhamento. "" se não achar.
-static func parse_ufc(html: String) -> String:
+## A ficha atual do UFC fornece o retrato de rosto em og:image. No
+## histórico da mesma página há também fotos dos adversários.
+static func _portrait_url(html: String) -> String:
+	var m := html.find('property="og:image"')
+	if m < 0:
+		return ""
+	var c := html.find('content="', m)
+	if c < 0 or c > m + 200 or html.find(">", m) < c:
+		return ""
+	var end := html.find('"', c + 9)
+	if end <= c + 9:
+		return ""
+	var url := html.substr(c + 9, end - c - 9).xml_unescape()
+	return url if is_site_photo(url) else ""
+
+
+## Se o retrato mudou de endereço, usar o novo. Se o próprio endereço
+## da ficha já falhou, tentar o corpo inteiro, que permite recorte local.
+static func parse_ufc(html: String, failed_url: String = "") -> String:
+	var portrait := _portrait_url(html)
+	if portrait != "" and (failed_url == "" or portrait.get_slice("/images/", 1) != failed_url.get_slice("/images/", 1)):
+		return portrait
 	var i := html.find("styles/athlete_bio_full_body/")
 	if i < 0:
 		var h := html.find("hero-profile__image")
@@ -376,14 +449,6 @@ static func parse_ufc(html: String) -> String:
 			url = "https://www.ufc.com" + url
 		if url.begins_with("http"):
 			return url
-	var m := html.find("property=\"og:image\"")
-	if m >= 0:
-		var c := html.find("content=\"", m)
-		if c >= 0 and c - m < 200:
-			var e := html.find("\"", c + 9)
-			var u := html.substr(c + 9, e - c - 9).replace("&amp;", "&")
-			if u.begins_with("http") and not u.to_lower().contains("logo"):
-				return u
 	return ""
 
 
@@ -444,15 +509,22 @@ static func wanted() -> Array:
 	var out: Array = []
 	var seen := {}
 	var cats: Dictionary = RealWorld.doc().get("categorias", {})
-	for div: String in cats:
-		for e: Variant in cats[div]:
-			if e is Dictionary:
-				var n := String(e.get("nome", ""))
-				var s := String(e.get("sobrenome", ""))
-				var k := slug(n, s)
-				if k != "" and not seen.has(k):
-					seen[k] = true
-					out.append([n, s, String(e.get("ufc", k))])
+	# Baixar primeiro os campeões de todas as categorias, depois os
+	# primeiros colocados de cada uma. Uma fila longa pode ser interrompida.
+	var depth := 0
+	for group: Array in cats.values():
+		depth = maxi(depth, group.size())
+	for index in depth:
+		for div: String in cats:
+			if index >= cats[div].size() or not cats[div][index] is Dictionary:
+				continue
+			var e: Dictionary = cats[div][index]
+			var n := String(e.get("nome", ""))
+			var s := String(e.get("sobrenome", ""))
+			var k := slug(n, s)
+			if k != "" and not seen.has(k):
+				seen[k] = true
+				out.append([n, s, String(e.get("ufc", k))])
 	var hist := DataDB._load("res://data/world/historia_real.json")
 	for key: String in (hist.get("lendas", {}) as Dictionary):
 		var d: Dictionary = hist["lendas"][key]

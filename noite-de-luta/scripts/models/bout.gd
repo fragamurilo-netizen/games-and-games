@@ -37,6 +37,9 @@ var result: Dictionary = {}
 var weigh: Dictionary = {}
 ## Narração resumida das lutas da equipe do jogador (lances principais), para rever.
 var log: Array = []
+## Ações gravadas para os melhores momentos. Em branco nas lutas de versões antigas.
+var reel: Array = []
+var home_reel := false
 ## Coletiva e entrevista do lutador do jogador (ver Press): {k, fid, ol, q, r, brawl, kind, fine,
 ## paid, t, tq, tr}.
 var press: Dictionary = {}
@@ -114,6 +117,10 @@ func to_dict() -> Dictionary:
 		wg["cut"] = (weigh["cut"] as Array).map(func(x: Variant) -> float: return snappedf(float(x), 0.0001))
 	var d := {"id": id, "ev": event_id, "week": week, "a": a, "b": b, "div": division, "rounds": rounds,
 		"title": title, "main": main_event, "pa": purse_a, "pb": purse_b, "status": status, "res": res, "weigh": wg, "tf": title_for}
+	if not reel.is_empty():
+		d["hl"] = reel
+		if home_reel:
+			d["hl_home"] = true
 	if not log.is_empty():
 		d["log"] = log
 	if interim:
@@ -149,6 +156,8 @@ static func from_dict(d: Dictionary) -> Bout:
 	if x.result.has("stats"):
 		x.result["stats"] = (x.result["stats"] as Array).map(_unpack_stats)
 	x.log = d.get("log", [])
+	x.reel = d.get("hl", [])
+	x.home_reel = bool(d.get("hl_home", false))
 	x.weigh = d.get("weigh", {})
 	x.title_for = int(d.get("tf", -1))
 	x.interim = bool(d.get("int", false))

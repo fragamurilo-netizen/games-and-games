@@ -328,10 +328,10 @@ func track() -> String:
 ## Música de cada tela: a luta não tem música (é a torcida); as telas da noite de luta têm a
 ## faixa pesada; o resto, o tema do jogo.
 func screen_changed(screen_name: String) -> void:
-	if screen_name != "fight" and _crowd_on:
+	if screen_name not in ["fight", "replay"] and _crowd_on:
 		crowd_stop()
 	match screen_name:
-		"fight":
+		"fight", "replay":
 			music("", 1.6)
 		"gala", "night", "event", "org_event":
 			music("noite")

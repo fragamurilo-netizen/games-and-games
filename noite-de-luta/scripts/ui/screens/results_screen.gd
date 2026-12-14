@@ -30,6 +30,7 @@ func refresh() -> void:
 	c.add_child(UIKit.segment(items, str(_wk), func(k: String):
 		_wk = int(k)
 		refresh()))
+	c.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("highlights")))
 	var evs := Calendar.events_in_week(w, _wk)
 	var any := false
 	for ev: FightEvent in evs:
@@ -44,6 +45,14 @@ func refresh() -> void:
 		ids.reverse()
 		for bid: int in ids:
 			var b := w.bout(bid)
-			c.add_child(OrgKit.bout_row(w, b, func(): UIManager.push("fighter", {"id": b.a})))
+			var row := OrgKit.bout_row(w, b, func(): UIManager.push("fighter", {"id": b.a}))
+			if b.reel.is_empty():
+				c.add_child(row)
+			else:
+				var strip := UIKit.hbox(4)
+				row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				strip.add_child(row)
+				strip.add_child(UIKit.icon_button("play", func(): UIManager.push("replay", {"bout": b.id}), I18n.t("Melhores momentos")))
+				c.add_child(strip)
 	if not any:
 		c.add_child(UIKit.state_block("empty", "Sem lutas nessa semana", "Os resultados aparecem depois do sábado."))

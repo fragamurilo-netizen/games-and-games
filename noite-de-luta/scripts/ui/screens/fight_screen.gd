@@ -45,7 +45,7 @@ var _shown := 0
 var _clock := 0.0
 var _paused := false
 var _live_damage: Array = []
-var _speed := 1
+var _speed := 0
 ## Batida dos 10 segundos já tocou neste round.
 var _clap_done := false
 var _plan: Dictionary = {}
@@ -482,7 +482,7 @@ func _feed_stage() -> void:
 	if _stage == null:
 		return
 	var before := _bi
-	_stage.time_scale = [1.0, 1.4, 2.4][clampi(_speed, 0, 2)]
+	_stage.time_scale = AppSettings.FIGHT_MOTION[clampi(_speed, 0, 2)]
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
 		_stage.add_beat(beat)
@@ -1144,6 +1144,8 @@ func _show_result(fresh: bool = false) -> void:
 		var share := UIKit.button("Salvar imagem", "GhostButton", func(): Moment.save(func() -> Control: return Moment.win_poster(w, bb), "vitoria-" + me.short_name()), "save")
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END
 		card.add_child(share)
+	if not _b.reel.is_empty():
+		card.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("replay", {"bout": _b.id})))
 	if _b.result.has("damage"):
 		card.add_child(UIKit.button(I18n.t("Mapa de danos"), "GhostButton", _open_damage))
 	var result_panel := UIKit.card_panel(card)

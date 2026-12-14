@@ -55,7 +55,7 @@ func _ready() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(titles)
-	title_lbl = UIKit.label("Noite de Luta", "Screen")
+	title_lbl = UIKit.label("CagePulse MMA", "Screen")
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_size_override(&"font_size", TITLE_MAX)
 	# A letra de cartaz dos menus (Saira mais comprimida que a do tema escuro): o nome inteiro cabe.

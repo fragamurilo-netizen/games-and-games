@@ -53,7 +53,50 @@ func _guard(rate: int, side: int) -> void:
 	stage.free()
 
 
+func _clean_strikes() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 11
+	var a := FighterGenerator.make(world, "M77", 74, 28, false, "BRA")
+	var b := FighterGenerator.make(world, "M77", 74, 28, false, "USA")
+	a.base = "boxe"
+	b.base = "kickboxing"
+	for side in 2:
+		for key in ["jab", "direto", "direto_cruzado", "gancho", "uppercut", "jab_passo", "overhand", "chute_alto", "chute_frontal_rosto"]:
+			var stage := FightStage2D.new()
+			stage.setup(world, a, b)
+			stage.intro = false
+			stage.time_scale = AppSettings.FIGHT_MOTION[0]
+			var dt := 1.0 / 60.0
+			var beat := strike("head", true)
+			beat.merge({"k": key, "side": side, "t": 12.3}, true)
+			for i in 25:
+				stage._process(dt)
+			stage.add_beat(beat)
+			var distance := INF
+			var at := FightStage2D._contact_time(key)
+			var worst := 20.0
+			for i in 78:
+				stage._process(dt)
+				if stage._act.is_empty():
+					break
+				var p := float(stage._act.p)
+				if p < at-0.001 or p > 0.84:
+					continue
+				var defender: Rig2D = stage.rigs[1-side]
+				var joints := defender.joints(0,0,1)
+				var tip := stage._strike_tip(side, key)
+				var gap := (tip.x - float(joints.head.x)) * defender.dir
+				if absf(tip.y - joints.head.y) < 0.52:
+					worst = minf(worst,gap)
+				if absf(p-at) < 0.0001:
+					distance = tip.distance_to(joints.head)
+			check(distance < 0.93, "Contato distante em %s do lado %d" % [key, side])
+			check(worst > 0.025, "Recolhimento atravessou a cabeça em %s do lado %d" % [key, side])
+			stage.free()
+
+
 func _initialize() -> void:
+	_clean_strikes()
 	for rate in [30, 60, 120]:
 		for side in 2:
 			_guard(rate, side)
@@ -99,12 +142,21 @@ func _initialize() -> void:
 		stage._tick_fx(1.0 / 60)
 	check(first > 0 and victim.tracks[0].length() > 4.0 * first, "progressão do filete")
 	check(stage.stains.size() > 0 and stage.stains.size() <= 48, "gotas chegando à lona")
+	check(victim.traces[0].length() > 0.03, "trilha aderida à pele")
+	victim.perspire(4.0, 0.86, false)
+	var phase := victim.sweat_phase
+	var wet := victim.sheen
+	check(wet > 0.5, "acúmulo de suor")
 	stage._record(1.0 / 60)
 	var after: Dictionary = stage._hist.back()
 	stage.replay = {"frames": [before, after], "t": 0.0, "take": 0}
 	stage._restore_damage(before)
 	check(stage.stains.is_empty() and victim.tracks[0].is_zero_approx() and victim.cut == 0 and attacker.glove_blood == 0, "volta ao quadro anterior")
+	check(victim.traces[0].is_zero_approx() and victim.sweat_phase == 0.0, "pele no início do replay")
 	stage.skip()
+	check(is_equal_approx(victim.sweat_phase, phase) and victim.traces[0].length() > 0.03, "pele depois do replay")
+	victim.perspire(3.0, 0.5, true)
+	check(victim.sheen < wet * 0.5, "corner seca o rosto")
 	check(not stage.stains.is_empty() and victim.tracks[0].length() > first and victim.cut > 0 and attacker.glove_blood > 0, "saída do replay")
 	stage._restore_damage(before)
 	stage._fx.clear()

@@ -37,7 +37,7 @@ func refresh() -> void:
 
 	var game := UIKit.card()
 	game.add_child(UIKit.section("O jogo"))
-	game.add_child(UIKit.label("Noite de Luta é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
+	game.add_child(UIKit.label("CagePulse MMA é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
 	for line: Array in signature():
 		game.add_child(UIKit.kv(String(line[0]), String(line[1])))
 	c.add_child(UIKit.card_panel(game))

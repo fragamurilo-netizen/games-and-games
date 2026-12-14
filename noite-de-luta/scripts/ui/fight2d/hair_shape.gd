@@ -3,7 +3,7 @@ extends RefCounted
 ## Silhueta do cabelo e da barba na luta (2D e 3D). O retrato desenha cada um dos mais de 200
 ## penteados; na luta o boneco é pequeno, então o penteado vira um volume: quanto cabelo tem no
 ## alto, nos lados e na nuca, se é crista, coque, rabo, tranças ou black power. A leitura sai do
-## nome do penteado (`FaceGen.HAIR_STYLES`), então penteado novo entra sozinho.
+## contorno do corte e das partes do catálogo de retratos, com o nome como referência de volume.
 ##
 ## Chaves: bald, top (altura no alto, em raios da cabeça), side (grossura nos lados e atrás),
 ## back (comprimento caindo da nuca), front (franja na testa, 0–1), lift (topete: sobe na frente),
@@ -215,31 +215,56 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 	s["razor"] = String(p.get("razor", ""))
 	s["streak"] = float(p.get("streak", 0.0))
 	s["twine"] = int(p.get("twine", 0))
-	s["rows"] = int(p.get("bn", 0))
+	# A mesma receita do retrato vale inclusive para os primeiros cortes do catálogo.
+	s["fiber"] = {"str": 0, "wavy": 1, "waves": 1, "curl": 2, "coil": 3, "locs": 3, "braid": 0, "braid_zig": 0}.get(tx, -1)
+	s["rows"] = int(p.get("bn", 4 if tx == "braid_zig" else (8 if tx == "braid" else 0)))
+	s["weave"] = tx == "braid_zig"
+	s["crescent"] = fr == "halfmoon"
+	s["sweep"] = float(p.get("sweep", 0.0))
+	s["wave"] = int(p.get("wave", 1))
+	s["fan"] = float(p.get("fan", 0.0))
+	s["gap"] = float(p.get("gap", 0.0))
+	s["waves"] = tx == "waves"
+	s["flow"] = int(p.get("fl", -1))
+	s["locks"] = int(p.get("locks", 0))
+	var bk := String(p.get("bk", ""))
+	s["puff"] = bk in ["puff", "puffs2"]
 	if style >= FaceGen.SHAPED_HAIR:
-		s.strands = fr == "braid_locks"
-		s.curly = tx in ["coil", "curl", "locs"]
+		s.strands = false
 		s.bun = BUN_NONE
 		s.back = 0.0
-		if tx == "braid_zig":
-			s.rows = 4
-		match String(p.get("bk", "")):
-			"bun_low":
-				s.bun = BUN_LOW
-			"dread_bun", "puff":
-				s.bun = BUN_TOP
-			"pony":
-				s.bun = BUN_TAIL
-			"mullet":
-				s.back = 0.67
-			"long", "curly_long":
-				s.back = 1.3
-			"long_short":
-				s.back = 0.64
-		if int(s.rows) > 0:
-			s.strands = false
-			if int(s.bun) == BUN_NONE:
-				s.back = 1.0 if int(s.rows) == 2 else 0.0
+	if tx != "":
+		s.curly = tx in ["coil", "curl", "locs"]
+	match bk:
+		"bun_low":
+			s.bun = BUN_LOW
+		"bun", "knot", "dread_bun", "puff":
+			s.bun = BUN_TOP
+		"puffs2":
+			s.bun = BUN_PUFFS
+		"pony":
+			s.bun = BUN_TAIL
+		"mullet":
+			s.back = 0.67
+		"long", "curly_long":
+			s.back = 1.3
+		"long_short":
+			s.back = 0.64
+		"braids", "dreads":
+			s.back = maxf(s.back, float(p.get("lk", 1.0)))
+	if fr == "braid_locks" or bk in ["braids", "dreads"]:
+		s.strands = true
+		s.rows = 0
+	elif int(s.rows) > 0:
+		s.strands = false
+		s.curly = false
+		s.fiber = 0
+		s.front = 0.0
+		if bk == "":
+			s.bun = BUN_NONE
+			s.back = 1.0 if int(s.rows) <= 2 and float(p.get("tl", 1.0)) > 0.0 else 0.0
+	elif int(s.bun) != BUN_NONE:
+		s.strands = false
 	s["flat"] = _has(n, ["flat top", "high top"])
 	s["dz"] = int(p.get("dz", 0))
 	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
@@ -286,30 +311,32 @@ static func _from_portrait(style: int, s: Dictionary) -> void:
 		s["curly"] = true
 
 
+## Caminho lateral do trançado, em raios da cabeça. A crista do zigue-zague
+## é arredondada para os fios não quebrarem na mudança de direção.
+static func lane_shift(hs: Dictionary, t: float) -> float:
+	if bool(hs.get("weave", false)) or hs.get("tx", "") == "braid_zig":
+		return 0.062 * asin(0.94 * sin(t * TAU * 2.0))
+	return float(hs.get("sweep", 0.0)) * sin(PI * t * int(hs.get("wave", 1)))
+
+
+## O nome podia ocultar uma costeleta, bigode ou cavanhaque. A cobertura
+## e o comprimento do próprio retrato determinam o recorte no perfil.
 static func beard(i: int) -> int:
+	if i <= 0 or i >= FaceGen.BEARD_PARTS.size():
+		return BD_NONE
 	if _bcache.has(i):
 		return _bcache[i]
-	var n := ""
-	if i >= 0 and i < FaceGen.BEARDS.size():
-		n = FaceGen.BEARDS[i].to_lower()
-	if i >= FaceGen.SHAPED_BEARD and i < FaceGen.BEARD_PARTS.size():
-		return int(FaceGen.BEARD_PARTS[i].kind)
+	var p: Dictionary = FaceGen.BEARD_PARTS[i]
 	var k := BD_SHORT
-	if i <= 0 or n == "" or n.contains("sem barba"):
-		k = BD_NONE
-	elif _has(n, ["por fazer", "três dias", "penugem", "sombra", "buço", "falhada", "sombreado"]) or n == "rala" or n == "rala desigual":
+	if p.has("kind"):
+		k = int(p.kind)
+	elif float(p.ch) <= 0.0 and float(p.sd) <= 0.0 and float(p.jw) < 0.5:
+		k = BD_GOATEE if float(p.cn) > 0.0 or float(p.so) > 0.0 else BD_MUSTACHE
+	elif int(p.tx) == 0:
 		k = BD_STUBBLE
-	elif n == "bigode fino com mosca":
-		k = BD_MUSTACHE
-	elif _has(n, ["longa", "lenhador", "garibaldi", "verdi", "bifurcada", "comprida", "volumosa", "desgrenhada"]) and not _has(n, ["cavanhaque", "mosca", "costeletas"]):
+	elif float(p.ln) >= 0.28:
 		k = BD_LONG
-	elif _has(n, ["cavanhaque", "mosca", "âncora", "balbo", "imperial", "queixo", "tufo", "círculo"]) and not _has(n, ["mandíbula", "cheio", "curta com"]):
-		k = BD_GOATEE
-	elif _has(n, ["bigode", "fu manchu", "ferradura", "guidão", "morsa"]) and not _has(n, ["barba"]):
-		k = BD_MUSTACHE
-	elif _has(n, ["costeletas"]):
-		k = BD_NONE
-	elif _has(n, ["cheia", "média", "quadrada", "cerrada", "arredondada", "dez dias", "duas semanas", "crespa longa", "alta"]):
+	elif float(p.ln) >= 0.1:
 		k = BD_MEDIUM
 	_bcache[i] = k
 	return k

@@ -37,6 +37,13 @@ func _initialize() -> void:
 	_ok(RealPhotos.parse_ufc(og) == "https://www.ufc.com/images/c.jpg", "sem nada: a imagem de compartilhamento")
 	_ok(RealPhotos.parse_ufc("<html>não encontrado</html>") == "", "página sem foto: nada")
 
+	var original_url := "https://www.ufc.com.br/images/2026-12/TESTE_ATLETA.png"
+	var profile := '<meta property="og:image" content="' + original_url + '">' + full
+	_ok(RealPhotos.parse_ufc(profile) == original_url, "a foto da ficha tem prioridade sobre o recorte de corpo inteiro")
+	_ok(RealPhotos.parse_ufc(profile, original_url) == RealPhotos.parse_ufc(full), "foto indisponível usa o recorte de corpo inteiro")
+	_ok(RealPhotos.parse_ufc(profile.replace("TESTE_ATLETA", "comingsoon")) == RealPhotos.parse_ufc(full), "imagem provisória é ignorada")
+	_ok(not RealPhotos.is_site_photo("https://ufc.com/images/image/photo_galleries/Archive_01/123.jpg"), "uma imagem de galeria não é um retrato")
+
 	# Wikipédia.
 	var wj := "{\"query\":{\"pages\":{\"123\":{\"pageid\":123,\"title\":\"Fedor Emelianenko\",\"thumbnail\":{\"source\":\"https://upload.wikimedia.org/x/640px-Fedor.jpg\",\"width\":640,\"height\":800}}}}}"
 	_ok(RealPhotos.parse_wiki(wj) == "https://upload.wikimedia.org/x/640px-Fedor.jpg", "Wikipédia: a miniatura do primeiro achado")
@@ -79,6 +86,16 @@ func _initialize() -> void:
 		skin /= n
 	_ok(n > 0 and absf(skin.x - c.get_width() * 0.5) < c.get_width() * 0.12, "cabeça no meio do quadro (x %.0f)" % skin.x)
 	_ok(n > 0 and skin.y < c.get_height() * 0.45 and skin.y > c.get_height() * 0.12, "cabeça no alto do quadro (y %.0f)" % skin.y)
+	# Em um recorte de meio corpo a cabeça ocupa muito mais de 1/8
+	# da altura. A luva à esquerda não é o centro do rosto.
+	var torso := Image.create(420, 640, false, Image.FORMAT_RGBA8)
+	torso.fill(Color.TRANSPARENT)
+	torso.fill_rect(Rect2i(180, 52, 136, 188), Color.WHITE)
+	torso.fill_rect(Rect2i(98, 240, 304, 400), Color.WHITE)
+	torso.fill_rect(Rect2i(8, 62, 98, 146), Color.WHITE)
+	var box := RealPhotos.framing(torso)
+	_ok(absi(box.get_center().x - 248) < 8 and box.position.y <= 52 and box.end.y > 286,
+		"o recorte inclui cabelo, queixo e ombros mesmo com a guarda alta")
 	# Foto comum em pé: quadrado do alto.
 	var ph := Image.create(300, 500, false, Image.FORMAT_RGB8)
 	ph.fill(Color(0.2, 0.3, 0.4))
@@ -143,7 +160,16 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 	for div: String in RealWorld.doc().categorias:
 		for row: Dictionary in RealWorld.doc().categorias[div]:
 			active[RealPhotos.slug(row.nome, row.sobrenome)] = true
-	for row: Array in RealPhotos.wanted():
+	var order := RealPhotos.wanted()
+	var champions := {}
+	for group: Array in RealWorld.doc().categorias.values():
+		champions[RealPhotos.slug(group[0].nome, group[0].sobrenome)] = true
+	var first_batch := 0
+	for row: Array in order.slice(0, champions.size()):
+		if champions.has(RealPhotos.slug(row[0], row[1])):
+			first_batch += 1
+	_ok(first_batch == champions.size(), "os campeões das categorias abrem a fila de fotos")
+	for row: Array in order:
 		var key := RealPhotos.slug(row[0], row[1])
 		var study := RealPhotos.profile(key)
 		var url := RealPhotos.official_url(key)

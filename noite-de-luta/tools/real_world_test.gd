@@ -147,7 +147,7 @@ func _initialize() -> void:
 			checks += 1
 		else:
 			print("Rever amostra ", f.display_name())
-	_ok(samples >= 239 and samples == checks, "vínculos, medidas e cartéis conferidos após o save (%d de %d)" % [checks, samples])
+	_ok(samples >= 645 and samples == checks, "vínculos, medidas e cartéis conferidos após o save (%d de %d)" % [checks, samples])
 	_ok(UfcSample._rate(1, 1, 0.4, 20) < UfcSample._rate(50, 100, 0.4, 20), "uma tentativa tem pouco peso")
 	var totals := CareerStats.blank()
 	totals.merge({"n": 10, "t": 6000.0, "sa": 1000, "sl": 500}, true)
@@ -155,7 +155,10 @@ func _initialize() -> void:
 		"opp_sig": 30, "opp_sig_att": 88, "opp_td": 0, "opp_td_att": 2, "kd": 0, "opp_kd": 1, "ctrl": 10}
 	CareerStats._include_sample(totals, observed)
 	_ok(totals.n == 10 and totals.t == 3900 and totals.sl == 300 and totals.sa == 640, "amostra substitui só a parte conhecida sem somar lutas")
+	_ok(RealWorld.count() >= 668 and gyms.size() >= 36, "elenco ampliado e academias em todas as categorias")
 	var edited := Fighter.new()
+	RealWorld._record(edited, {"cartel": "14-2-1", "sem_resultado": 2}, {})
+	_ok(edited.record.nc == 2 and edited.record.d == 1, "lutas sem resultado ficam separadas dos empates")
 	RealWorld._record(edited, {"cartel": "7-1", "nocautes": 1, "finalizacoes": 5}, {"ko_w": 7})
 	_ok(edited.record.ko_w == 1 and edited.record.sub_w == 5 and edited.record.dec_w == 1, "elenco editado prevalece sobre a amostra")
 	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")

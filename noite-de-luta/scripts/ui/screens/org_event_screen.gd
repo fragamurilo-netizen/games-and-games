@@ -24,6 +24,8 @@ func refresh() -> void:
 	var lst := Org.event_bouts(w, ev)
 	var open := not (ev.closed or ev.done)
 	c.add_child(EventPoster.make(w, ev))
+	if lst.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
+		c.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
 	var head := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
 	var tl := UIKit.label("Evento numerado" if ev.ppv else "Fight Night", "Section")
@@ -141,6 +143,8 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 				Org.cancel(w, b)
 				GameManager.save_now()
 				refresh())))
+	if not b.reel.is_empty():
+		rows.push_front(UIKit.menu_row("play", I18n.t("Melhores momentos"), "", func(): UIManager.push("replay", {"bout": b.id})))
 	v.add_child(UIKit.menu_group(rows))
 	UIManager.show_modal(v, true)
 

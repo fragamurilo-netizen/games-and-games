@@ -2678,6 +2678,16 @@ const LIP_U_RANGE := Vector2(0.055, 0.09) # 1.63: mínimo 0,055 (era 0,045)
 const LIP_L_RANGE := Vector2(0.075, 0.125)
 ## Filtro mínimo (da base do nariz à borda do lábio de cima), em alturas do rosto: uns 9 mm.
 const PHILTRUM_MIN := 0.085
+## Conversão das medidas salvas em distâncias frontais. O ajuste de proporções
+## e o retrato aplicam os mesmos fatores nos dois sentidos.
+const PUPIL_F := 1.0
+const PUPIL_M := 1.06
+const EYE_F := 0.92
+const EYE_M := 0.94
+const NOSE_SCALE := 1.22
+const ALAR_SCALE := 1.18
+const ALAR_BASE := 0.02
+const MOUTH_SCALE := 1.135
 
 
 static func lip_heights(f: Dictionary) -> Vector2:
@@ -2718,12 +2728,27 @@ static func _proportion_guard(f: Dictionary) -> void:
 	f["nose_len"] = _soft_range(float(f["nose_len"]), 0.22, 0.4, 0.02)
 	f["nose_w"] = _soft_range(float(f["nose_w"]), 0.1, 0.33, 0.02)
 	f["mouth_w"] = clampf(float(f["mouth_w"]), 0.22, 0.43)
-	# Boca contra as pupilas (no desenho, a meia largura da boca é mouth_w × 1,265 e a pupila fica em
-	# eye_dx, × 1,06 neles): a boca passava da pupila em um quarto dos rostos e chegava a 1,4 vez a
-	# distância dela ao meio (boca de fenda); em gente fica perto de 0,85 e raramente passa dela.
-	var px := float(f["eye_dx"]) * (1.0 if bool(f.get("fem", false)) else 1.06)
-	var mr := _soft_range(_soft_cap(float(f["mouth_w"]) * 1.265 / px, -1.0, 1.03, 0.16), 0.6, 2.0, 0.05)
-	f["mouth_w"] = mr * px / 1.265
+	# As larguras sorteadas são independentes. Registrar pupilas, asas e comissuras
+	# na mesma referência (a largura das maçãs) evita olhos nas têmporas em
+	# rostos estreitos e um nariz menor que a distância entre os cantos internos.
+	# O editor continua deslocando cada medida, com transição suave nos extremos.
+	var fem := bool(f.get("fem", false))
+	var zygoma := clampf(float(f["cheek_w"]) + 0.025 * float(f["cheekbone"]), 0.86, 1.18)
+	var pupil_scale := PUPIL_F if fem else PUPIL_M
+	var px := float(f["eye_dx"]) * pupil_scale
+	px = zygoma * _soft_range(lerpf(px / zygoma, 0.448, 0.28), 0.385, 0.507, 0.024)
+	f["eye_dx"] = px / pupil_scale
+	var eye_scale := EYE_F if fem else EYE_M
+	var ew := float(f["eye_w"]) * eye_scale
+	var opening := _soft_range(ew / zygoma, 0.181, 0.243, 0.024) * zygoma
+	f["eye_h"] = float(f["eye_h"]) * opening / ew
+	f["eye_w"] = opening / eye_scale
+	var alar := (float(f["nose_w"]) * ALAR_SCALE + ALAR_BASE) / zygoma
+	alar = _soft_range(alar + 0.017, 0.199, 0.312, 0.028)
+	f["nose_w"] = (alar * zygoma - ALAR_BASE) / ALAR_SCALE
+	var mr := float(f["mouth_w"]) * MOUTH_SCALE / px
+	var lip_span := px * _soft_range(mr + 0.05, 0.715, 0.95, 0.058)
+	f["mouth_w"] = _soft_range(lip_span / zygoma, 0.33, 0.435, 0.031) * zygoma / MOUTH_SCALE
 	f["brow_t"] = _soft_range(float(f["brow_t"]), 0.03, 0.13, 0.012)
 	f["brow_gap"] = _soft_range(float(f["brow_gap"]), 0.13, 0.27, 0.02)
 	f["lip_u"] = _soft_range(float(f["lip_u"]), 0.018, 0.078, 0.01)
@@ -2734,7 +2759,14 @@ static func _proportion_guard(f: Dictionary) -> void:
 	f["chin_width"] = _soft_range(float(f["chin_width"]), 0.74, 1.3, 0.06)
 	f["fw"] = clampf(float(f["fw"]), float(f["fh"]) * 0.64, float(f["fh"]) * 0.98)
 	var e := float(f["eye_y"])
-	var nose := e + (float(f["nose_len"]) - e) * 1.22
+	# Alturas no eixo pupila–queixo. A boca desce junto quando a ponta do
+	# nariz desce. O filtro mantém espaço sobre o arco do lábio superior.
+	var axis := 1.0 + float(f["chin_len"]) - e
+	var nose_y := (float(f["nose_len"]) - e) * NOSE_SCALE / axis
+	var lip_y := (float(f["mouth_y"]) - e) / axis
+	var nose := e + axis * _soft_range(nose_y + 0.038, 0.34, 0.441, 0.028)
+	f["nose_len"] = e + (nose - e) / NOSE_SCALE
+	f["mouth_y"] = minf(0.665, e + axis * _soft_range(lip_y + 0.056, 0.567, 0.651, 0.025))
 	var ul := lip_heights(f).x
 	var need := nose + ul + PHILTRUM_MIN
 	if float(f["mouth_y"]) < need:
@@ -2742,9 +2774,9 @@ static func _proportion_guard(f: Dictionary) -> void:
 		f["mouth_y"] = m
 		var short := need - m
 		if short > 0.0:
-			var nl := maxf(0.22, float(f["nose_len"]) - short / 1.22)
+			var nl := maxf(0.22, float(f["nose_len"]) - short / NOSE_SCALE)
 			f["nose_len"] = nl
-			nose = e + (nl - e) * 1.22
+			nose = e + (nl - e) * NOSE_SCALE
 			short = nose + ul + PHILTRUM_MIN - m
 			if short > 0.0:
 				f["lip_u"] = maxf(0.018, (ul - short) / 1.55)

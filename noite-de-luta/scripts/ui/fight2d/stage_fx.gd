@@ -190,13 +190,21 @@ void fragment() {
 			float seam = abs(wx - 0.5 * (hips_x.x + hips_x.y));
 			float shade = (1.0 - smoothstep(2.1, 4.3, span)) * (1.0 - smoothstep(0.05, 0.78, seam));
 			float key = mix(0.5, min(1.0, diffuse), contrast);
-			vec3 tone = mix(vec3(0.68, 0.718, 0.775), vec3(1.2, 1.17, 1.14), key);
+			vec3 tone = mix(vec3(0.624, 0.677, 0.757), vec3(1.24, 1.196, 1.158), key);
 			tone += vec3(0.079, 0.056, 0.036) * max(n.y, 0.0) * occlusion * (1.0 - lit * 0.63);
 			tone *= 1.0 - 0.16 * ring_light * shade * (1.0 - 0.6 * diffuse);
-			COLOR.rgb *= tone + 0.046 * grain * detail;
+			// Luz rasante nas inserções. O tom quente se conserva na transição
+			// para a sombra e um refletor oposto separa a silhueta da grade.
+			tone += vec3(0.055, 0.018, 0.012) * (1.0 - abs(2.0 * key - 1.0)) * ring_light;
+			COLOR.rgb *= tone + 0.068 * grain * detail;
 			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.051 + moisture * 0.39) * key_power;
 			glow += vec3(0.64, 0.78, 1.0) * fill_power * (kicker * (0.079 + fresnel * 0.41) +
 				wet * ring_light * (0.03 + moisture * 0.32) * (1.0 + 0.48 * grain * detail));
+			// Microgotas em coordenadas da malha, sem ruído preso à câmera.
+			float bead = smoothstep(0.38, 0.492, grain) * detail * moisture * moisture;
+			float gloss_strip = smoothstep(0.68, 0.99, dot(n, half_ray));
+			glow += vec3(0.67, 0.84, 0.99) * bead * (gloss_strip * 0.31 + kicker * 0.16) * ring_light;
+			glow += vec3(0.056, 0.075, 0.096) * kicker * fresnel * occlusion * ring_light;
 			// Reflexo comprido dos painéis de luz no contorno dos ombros.
 			float strip = max(0.0, 1.0 - abs(n.x - 0.67 + lane * 0.15) * 4.3);
 			glow += vec3(0.12, 0.16, 0.21) * strip * strip * lit * moisture * ring_light * max(0.0, 0.65 - n.y);

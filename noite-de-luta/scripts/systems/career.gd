@@ -151,7 +151,7 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "luta"])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate,
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true,
 		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
 		"rules": Promotions.rules_for_bout(w, b), "grudge": float(weigh_in(w, b).get("grudge", 0.0))})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
@@ -200,6 +200,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.result = res.duplicate(true)
 	b.result["winner_id"] = winner_id
 	b.status = "feita"
+	if e != null and e.reel != null:
+		b.reel = e.reel.pack()
 	# Luta da equipe do jogador: o porquê do resultado, do lado dele (ver FightReading).
 	if e != null and not w.is_president():
 		var my_side := 0 if w.is_user_fighter(fa) else (1 if w.is_user_fighter(fb) else -1)
@@ -210,7 +212,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	var ev := w.event(b.event_id)
 	# Preserva também a luta pulada. Não guardar décadas de laudos de toda a base regional.
 	var my_card := w.is_president() and ev != null and ev.tier == 2
-	var featured := b.title or b.interim or b.main_event or my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	b.home_reel = my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	var featured := b.title or b.interim or b.main_event or b.home_reel
 	if e != null and not e.round_damage.is_empty() and (e.narrate or featured):
 		b.result["damage"] = e.round_damage
 	if e != null and not e.timeline.is_empty():

@@ -71,6 +71,8 @@ static func check_file(path: String) -> String:
 				return I18n.t("Visual inválido em %s.") % div
 			if e.has("mes") and (not (e.mes is int or e.mes is float) or e.mes < 1 or e.mes > 12 or int(e.mes) != e.mes):
 				return I18n.t("Mês de nascimento inválido em %s.") % div
+			if e.has("sem_resultado") and (not (e.sem_resultado is int or e.sem_resultado is float) or e.sem_resultado < 0 or e.sem_resultado > 999 or int(e.sem_resultado) != e.sem_resultado):
+				return I18n.t("Cartel inválido em %s.") % div
 			if e.has("alterna") and not e.alterna is bool:
 				return I18n.t("Base alternada inválida em %s.") % div
 			var overrides: Variant = e.get("atributos", {})
@@ -564,7 +566,7 @@ static func _record(f: Fighter, e: Dictionary, sample: Dictionary) -> void:
 	sub = mini(sub, wv - ko)
 	var kol := losses[0]
 	var subl := losses[1]
-	f.record = {"w": wv, "l": lv, "d": dv, "nc": 0, "ko_w": ko, "sub_w": sub, "dec_w": wv - ko - sub,
+	f.record = {"w": wv, "l": lv, "d": dv, "nc": clampi(int(e.get("sem_resultado", 0)), 0, 999), "ko_w": ko, "sub_w": sub, "dec_w": wv - ko - sub,
 		"ko_l": kol, "sub_l": subl, "dec_l": lv - kol - subl}
 	f.streak = clampi(UfcSample.streak(sample), -lv, wv)
 	if lv == 0:

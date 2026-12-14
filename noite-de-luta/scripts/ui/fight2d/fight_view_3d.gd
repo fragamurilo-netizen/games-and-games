@@ -309,7 +309,7 @@ func _build_world() -> void:
 			var right := Vector3.UP.cross(inward).normalized()
 			_add(bar, bmat, sp0 + inward * 0.05 + Vector3(0, -1.75, 0) + right * (-2.7 if cs == 0 else 2.7), sa + PI).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sl := Label3D.new()
-		sl.text = (_logo if _logo != "" else "Noite de Luta").to_upper()
+		sl.text = (_logo if _logo != "" else "CagePulse MMA").to_upper()
 		sl.font_size = 110
 		sl.pixel_size = 0.016
 		sl.outline_size = 0

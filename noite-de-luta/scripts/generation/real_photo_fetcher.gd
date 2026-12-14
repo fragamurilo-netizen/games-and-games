@@ -1,7 +1,7 @@
 class_name RealPhotoFetcher
 extends Node
 ## Baixa no aparelho as fotos dos lutadores do Mundo real (1.80): a página do atleta no site do
-## UFC (www.ufc.com/athlete/<nome>), e a Wikipédia quando o UFC não tem (lutadores da PFL, do ONE,
+## UFC (www.ufc.com.br/athlete/<nome>), e a Wikipédia quando o UFC não tem (lutadores da PFL, do ONE,
 ## lendas antigas). Roda pendurado na raiz da árvore, então continua se o jogador trocar de tela.
 ## Só um por vez: `RealPhotoFetcher.current`.
 
@@ -10,8 +10,6 @@ signal finished(ok: int, total: int, missing: Array)
 
 const PARALLEL := 4
 const UA_SITE := "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-const UA_WIKI := "NoiteDeLuta/1.80 (jogo pessoal; Godot)"
-
 static var current: RealPhotoFetcher = null
 
 var queue: Array = []
@@ -91,21 +89,25 @@ func _one(row: Array) -> void:
 	for sl: String in slugs:
 		if got or _stop or RealPhotos.changed_since(first, last, _started_at):
 			break
-		var page := await _fetch("https://www.ufc.com/athlete/" + sl, UA_SITE)
+		if sl.is_empty() or RealPhotos.slug(sl, "") != sl:
+			continue
+		var page := await _fetch("https://www.ufc.com.br/athlete/" + sl, UA_SITE)
 		if page.size() > 0:
 			var html := page.get_string_from_utf8()
 			if not RealPhotos.page_matches(html, key):
 				continue
-			var url := RealPhotos.parse_ufc(html)
+			var url := RealPhotos.parse_ufc(html, direct)
 			if url != direct and RealPhotos.is_site_photo(url):
 				got = await _save_from(url, first, last, UA_SITE)
 	# 2) Wikipédia (só fotos de licença livre).
 	if not got and not _stop and not RealPhotos.changed_since(first, last, _started_at):
-		var js := await _fetch(RealPhotos.wiki_url(first, last), UA_WIKI)
+		var app := String(ProjectSettings.get_setting("application/config/name")).replace(" ", "")
+		var agent := "%s/%s (jogo pessoal, Godot)" % [app, ProjectSettings.get_setting("application/config/version")]
+		var js := await _fetch(RealPhotos.wiki_url(first, last), agent)
 		if js.size() > 0:
 			var url2 := RealPhotos.parse_wiki(js.get_string_from_utf8(), key)
 			if url2 != "":
-				got = await _save_from(url2, first, last, UA_WIKI)
+				got = await _save_from(url2, first, last, agent)
 	done += 1
 	if got:
 		ok += 1

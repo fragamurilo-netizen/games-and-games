@@ -28,17 +28,22 @@ func _catalog() -> void:
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
-		if i < FaceGen.SHAPED_HAIR and (i < FaceGen.SHAPED_BEARD or i >= beards):
-			continue
 		r._prep_head()
-		if i >= FaceGen.SHAPED_HAIR:
+		if i != FaceGen.H_BALD:
 			_check(not r.bald and not (r._main_tri.is_empty() and r._stub_tri.is_empty()), "Penteado sem malha %d" % i)
-			var ff := FaceGen.features(9602 + i, 7, 26, {"hs": i, "fem": 1})
-			_check(ff.style == i and ff.beard == 0, "Penteado da lutadora %d" % i)
 		else:
+			_check(r.bald and r._woven.is_empty(), "Fios indevidos no careca")
+		_check(r._woven.size() == r._woven_col.size() and r._woven.size() % 2 == 0, "Fita de cabelo %d" % i)
+		_check(r._fuzz.size() == r._fuzz_col.size() and r._fuzz.size() % 2 == 0, "Fita de barba %d" % i)
+		var ff := FaceGen.features(9602 + i, 7, 26, {"hs": i, "fem": 1})
+		_check(ff.style == i and ff.beard == 0, "Penteado da lutadora %d" % i)
+		if i > 0 and i < beards:
 			_check(r.beard_kind > HairShape.BD_NONE, "Barba invisível %d" % i)
-			if r.has_beard and r.beard_length > 0.1:
+			_check(r.has_stache() == (int(FaceGen.BEARD_PARTS[i].mu) != 0), "Bigode diferente da foto %d" % i)
+			if r.beard_kind != HairShape.BD_MUSTACHE:
 				_check(not r._beard_tri.is_empty() and r._beard_uv.size() == r._beard_tri.size(), "Malha de barba %d" % i)
+	_check(HairShape.of(13).rows == 8 and HairShape.of(73).weave, "Nagô e zigue-zague do primeiro catálogo")
+	_check(HairShape.beard(65) != HairShape.BD_NONE and HairShape.beard(12) == HairShape.BD_GOATEE, "Costeletas e mosca")
 	_check(not _actor(271, 182).has_stache() and _actor(271, 184).has_stache(), "Bigode em perfil")
 	_check(HairShape.of(271).rows == 6 and HairShape.of(270).rows == 3, "Fileiras de tranças")
 	_check(Rig2D.tie_of(21, true, HairShape.of(273)) == 1, "Duas tranças")
@@ -101,6 +106,49 @@ func _secondary(rate: int) -> void:
 	_check(cloth.x > 0.04 and cloth.y < cloth.x * 0.35, "Barra solta e justa")
 
 
+func _garment(rate: int) -> void:
+	var dt := 1.0 / rate
+	var loose := _actor(273, 0)
+	var tights := _actor(273, 0)
+	tights.kit_cut = "sunga"
+	var athlete := _actor(273, 0)
+	athlete.fem = true
+	var crest := Vector2.ZERO
+	var time_peak := Vector2i.ZERO
+	var tight_roll := 0.0
+	var tension := 0.0
+	var actors: Array[Rig2D] = [loose, tights, athlete]
+	for i in rate:
+		var t := i * dt
+		var swing := smoothstep(0.0, 0.17, t) * (1.0 - smoothstep(0.19, 0.39, t))
+		for rig in actors:
+			rig.pose = {"nl_h": 99.0 * swing, "na_s": 81.0 * swing, "torso": 9.0 * swing}
+			rig.secondary(dt)
+		var value := Vector2(absf(loose.pose.vent_nl), absf(loose.pose.curl_nl))
+		for k in 2:
+			if value[k] > crest[k]:
+				time_peak[k] = i
+				crest[k] = value[k]
+		tight_roll = maxf(tight_roll, absf(tights.pose.curl_nl))
+		tension = maxf(tension, absf(athlete.pose.strap))
+		_check(is_zero_approx(loose.pose.curl_fl) and is_zero_approx(loose.pose.strap), "Movimento na outra perna")
+		if i == int(rate / 6):
+			var mirror := Rig2D.swap_sides(loose.pose)
+			_check(mirror.curl_fl == loose.pose.curl_nl and mirror.vent_fl == loose.pose.vent_nl, "Bainha na guarda espelhada")
+	_check(crest.y > 0.025 and time_peak.y > time_peak.x, "A bainha precisa acompanhar a fenda com atraso a %d Hz" % rate)
+	_check(tight_roll < crest.y * 0.2 and tension > 0.008, "Compressão e alça do top a %d Hz" % rate)
+	var snapshot := athlete.pose.duplicate()
+	for i in rate:
+		athlete.pose = {"rot": -126.0, "sit": 1.0}
+		athlete.secondary(dt)
+		_check(absf(athlete.pose.tail_end - athlete.pose.tail_tip) < 0.835, "Ponta da trança dobrada demais")
+		_check(absf(athlete.pose.tail_tip - athlete.pose.tail_root) < 0.835, "Raiz da trança dobrada demais")
+	_check(athlete.pose.hem_nl > 0.031, "Roupa invertida na queda")
+	var blended := Rig2D.blend(snapshot, athlete.pose, 0.5)
+	for key in ["strap", "curl_nl", "curl_fl"]:
+		_check(is_equal_approx(blended[key], (snapshot[key] + athlete.pose[key]) * 0.5), "Replay de " + key)
+
+
 func _builds() -> void:
 	var editor := load("res://scripts/ui/screens/look_screen.gd") as GDScript
 	_check(editor.FRAMES.size() >= 33, "Catálogo de porte")
@@ -142,6 +190,7 @@ func _initialize() -> void:
 	_particles()
 	for rate in [30, 60, 120]:
 		_secondary(rate)
+		_garment(rate)
 	var base := _peak(261, 184, 120, 1)
 	var short := _peak(258, 175, 120, 2)
 	_check(base.x > short.x * 2.0 and base.y > short.y and base.z > short.z, "Material e comprimento")

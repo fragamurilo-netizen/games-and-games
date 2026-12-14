@@ -18,6 +18,15 @@ ALIASES = {
     "Patrício Pitbull": "Patricio Freire", "Mizuki Inoue": "Mizuki", "Beatriz Mesquita": "Bia Mesquita",
     "Mingyang Zhang": "Zhang Mingyang", "Weili Zhang": "Zhang Weili",
     "Xiaonan Yan": "Yan Xiaonan", "Cong Wang": "Wang Cong",
+    "Muhammad Saidov": "Muhammad Said", "Levi Rodrigues Jr.": "Levi Rodrigues",
+    "Nick Galanti": "Nicholas Galanti", "Joe Kropschot": "Joseph Kropschot",
+    "Ben Johnston": "Benjamin Donovan Johnston", "José Souza": "Jose Henrique",
+    "Nueraji Taiyilake": "Taiyilake Nueraji", "Cam Nelson": "Cameron Nelson",
+    "Gabriel Green": "Gabe Green", "Maheshate Hayisaer": "Maheshate",
+    "José Miguel Delgado": "Jose Delgado", "Sean King III": "Sean King",
+    "Michael Aswell Jr.": "Michael Aswell", "Hector Santiago": "Hector de Sousa Santiago",
+    "Ilimbek Akylbek": "Ilimbek Akylbek Uulu", "Mahammadali Osmanli": "Mehemmedeli Osmanli",
+    "Tina Black": "Valesca Machado",
 }
 # O CSV das lutas não tem identificador individual. Separe homônimos por categoria.
 HOMONYMS = {"Bruno Silva": ("125 lbs.", "Flyweight"), "Jean Silva": ("145 lbs.", "Featherweight")}
@@ -130,15 +139,18 @@ def main(folder):
             assert key not in selected
             uid = row["URL"].split("/")[-1]
             assert re.fullmatch("[a-f0-9]{16}", uid)
-            if row["DOB"] != "--":
+            if "ufcstats" in athlete and athlete["ufcstats"] != uid:
+                raise ValueError(f"Confira a troca de identificador de {name} antes de atualizar")
+            # Manter medidas e datas já conferidas nas fichas oficiais ou ajustadas à mão.
+            if row["DOB"] != "--" and "mes" not in athlete:
                 born = datetime.strptime(row["DOB"], "%b %d, %Y")
                 athlete.update(nascimento=born.year, mes=born.month)
-            if row["HEIGHT"] != "--":
+            if row["HEIGHT"] != "--" and "altura" not in athlete:
                 feet, inches = map(int, re.findall(r"\d+", row["HEIGHT"]))
                 athlete["altura"] = round((12 * feet + inches) * 2.54)
-            if row["REACH"] != "--":
+            if row["REACH"] != "--" and "envergadura" not in athlete:
                 athlete["envergadura"] = round(float(row["REACH"].strip('"')) * 2.54)
-            if row["STANCE"] in ("Southpaw", "Orthodox", "Switch"):
+            if row["STANCE"] in ("Southpaw", "Orthodox", "Switch") and "canhoto" not in athlete:
                 athlete["canhoto"] = row["STANCE"] == "Southpaw"
                 if row["STANCE"] == "Switch":
                     athlete["alterna"] = True

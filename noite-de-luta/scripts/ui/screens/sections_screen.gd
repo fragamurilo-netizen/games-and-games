@@ -114,7 +114,7 @@ func _run_query() -> void:
 		return
 	_results.show()
 	UIKit.clear(_results)
-	var q := _norm(_query).strip_edges()
+	var q := search_key(_query).strip_edges()
 	_below.visible = q == ""
 	if q == "":
 		return
@@ -185,11 +185,11 @@ func _build_index(w: GameWorld) -> void:
 		var f: Fighter = w.fighters[id]
 		var t := w.team(f.team_id)
 		var s := " %s %s %s | %s %s %s" % [f.first, f.last, f.nickname, t.name if t != null else "", DataDB.nation_name(f.nation), f.nation]
-		_index[id] = _norm(s)
+		_index[id] = search_key(s)
 
 
 ## Minúsculas e sem acento: "Žukauskas" acha com "zuk", "Araújo" com "arau".
-static func _norm(s: String) -> String:
+static func search_key(s: String) -> String:
 	var low := s.to_lower()
 	var out := ""
 	for ch in low:
@@ -226,6 +226,7 @@ func _build_sections(w: GameWorld) -> void:
 	var league: Array = [
 		UIKit.menu_row("news", "Combate", "Capa, notícias, matérias e peso por peso", func(): UIManager.push("combate")),
 		UIKit.menu_row("list", "Resultados", "Os cards das últimas semanas, luta a luta", func(): UIManager.push("results")),
+		UIKit.menu_row("play", I18n.t("Melhores momentos"), I18n.t("Reveja as lutas de todas as organizações"), func(): UIManager.push("highlights")),
 		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("trophy", "Legado", "Prêmios do ano, Hall da Fama e recordes", func(): UIManager.push("legacy")),
 		UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),

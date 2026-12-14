@@ -896,8 +896,13 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 	for i in shown:
 		box.add_child(_fight_row(w, all[i]))
 		var b := w.bout(int(all[i].get("bout", -1)))
-		if b != null and b.result.has("damage"):
-			box.add_child(UIKit.button(I18n.t("Mapa de danos"), "TextButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
+		if b != null and (b.result.has("damage") or not b.reel.is_empty()):
+			var actions := HFlowContainer.new()
+			if not b.reel.is_empty():
+				actions.add_child(UIKit.button(I18n.t("Melhores momentos"), "TextButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
+			if b.result.has("damage"):
+				actions.add_child(UIKit.button(I18n.t("Mapa de danos"), "TextButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
+			box.add_child(actions)
 	if all.size() > shown:
 		box.add_child(UIKit.button("Ver as %d lutas" % all.size(), "TextButton", func():
 			_all_fights = true
