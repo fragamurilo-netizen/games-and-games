@@ -5,7 +5,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 900x700x24" godot --path . --resolution 780x560 --script res://tools/fight_reel.gd -- \
 ##   --out=/tmp/reel [--seed=3] [--ba=boxe --bb=muay_thai] [--secs=20] [--from=0] [--fps=30] [--every=1] \
 ##   [--speed=6] [--intro] [--org=ufc] [--sw=568 --sh=384] [--div=M77] [--fem] [--rounds=3] [--stand]
-##   [--sheet=/tmp/f.png --cols=6 --scale=0.5]
+##   [--ring] [--simples] [--sheet=/tmp/f.png --cols=6 --scale=0.5]
 ## ffmpeg -framerate 30 -i /tmp/reel/f%05d.png -pix_fmt yuv420p /tmp/reel.mp4
 
 var SW := 568
@@ -103,6 +103,11 @@ func _initialize() -> void:
 		st.production = 2
 		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"])), "c2": Color(String(o["c2"]))})
 		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "4", "title": "", "rounds": n_rounds})
+	# A mesma sequência permite comparar as bordas da lona e o modo sem pós-processamento.
+	if "--ring" in OS.get_cmdline_user_args():
+		st.ring = true
+	if "--simples" in OS.get_cmdline_user_args():
+		AppSettings.cinema = false
 	st.custom_minimum_size = Vector2.ZERO
 	st.position = Vector2.ZERO
 	st.size = Vector2(SW, SH)

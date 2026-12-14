@@ -531,7 +531,7 @@ func _skin_light(base: Color, normal: Vector3) -> Color:
 	var key := Vector3(-0.425, -0.735, 0.53).normalized()
 	var diffuse := clampf((normal.dot(key) + 0.14) / 1.14, 0.0, 1.0)
 	var fill := maxf(0.0, normal.dot(Vector3(0.81, 0.1, 0.57)))
-	var c := PortraitView._shade(base, 0.31 + 0.78 * diffuse + 0.115 * fill)
+	var c := PortraitView._shade(base, 0.31 + 0.86 * diffuse + 0.122 * fill)
 	var spec := pow(maxf(0.0, normal.dot((key + Vector3.BACK).normalized())), 29.0)
 	var rim := pow(clampf(1.0 - normal.z, 0.0, 1.0), 2.0) * smoothstep(-0.6, 0.85, normal.x)
 	var sheen := base.lightened(0.44).lerp(Color("#FFEEE1"), 0.47)
@@ -539,8 +539,12 @@ func _skin_light(base: Color, normal: Vector3) -> Color:
 	var softbox := pow(maxf(0.0, normal.dot(Vector3(-0.24, -0.46, 0.855))), 8.0)
 	var bounce := smoothstep(0.07, 0.75, normal.y) * (1.0 - diffuse)
 	c = c.lerp(Color("#D5BAAB"), 0.077 * bounce)
-	c = c.lerp(sheen, 0.13 * softbox + 0.16 * spec * spec)
-	return c.lerp(Color("#CBDFF8"), 0.42 * rim)
+	# A faixa longa de retorno do lado oposto separa o braço do tronco
+	# em fundo escuro. A fonte frontal se espalha mais em pele escura.
+	var back := maxf(0.0, normal.dot(Vector3(0.91, -0.34, 0.22)))
+	var exposure := 1.0 - smoothstep(0.16, 0.7, base.get_luminance())
+	c = c.lerp(sheen, (0.11 + 0.087 * exposure) * softbox + 0.14 * spec * spec)
+	return c.lerp(Color("#CEE3FB"), 0.35 * rim + (0.073 + 0.079 * exposure) * pow(back, 8.0))
 
 
 func _limb_relief(x: float, y: float, tile: int, side: float) -> float:

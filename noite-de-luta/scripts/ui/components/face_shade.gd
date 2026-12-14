@@ -646,7 +646,8 @@ func _run() -> void:
 	# O refletor é fixo no estúdio. O rosto gira em relação à luz.
 	var L := KEY.lerp(Vector3(-0.16, -0.42, 0.9), _soft * 0.85).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
-	L = L.rotated(Vector3.UP, -pv._turn)
+	# Um recorte frio ilumina a têmpora oposta à luz principal.
+	var side_light := Vector3(0.89, -0.42, -0.17).normalized().rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
 	var cast_k := lerpf(CAST if _fem_k >= 1.0 else 0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,5 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.55, _soft)
 	var wrap := WRAP if _fem_k >= 1.0 else 0.32
@@ -719,7 +720,13 @@ func _run() -> void:
 			# Luz de recorte sobre o lado oposto da face e preenchimento das órbitas.
 			var edge := pow(maxf(0.0, nrm.dot(Vector3(0.91, -0.38, -0.15))), 3.0)
 			lum += 0.28 * edge + 0.072 * (1.0 - smoothstep(0.4, 0.94, lum))
-			val[id] = lum * 0.882 + fill * (1.0 - 0.5 * direct) - BASE
+			# A área na sombra mantém o tom da pele. O rebatedor acende os
+			# volumes que viram para o lado, sem contornar o rosto inteiro.
+			var cheek := smoothstep(-0.18, 0.8, p.x)
+			var edge_lit := pow(maxf(0.0, side_light.dot(nrm)), 2.5) * cheek
+			lum = (lum - 0.8) * (1.17 - 0.07 * _soft) + 0.8
+			lum *= 1.04 - 0.13 * cheek
+			val[id] = lum * 0.882 + fill * (1.0 - 0.5 * direct) - BASE + 0.21 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
@@ -729,7 +736,8 @@ func _run() -> void:
 				# (1.64: reflexo largo 0,16, era 0,25: a testa e o dorso do nariz acendiam em branco, como
 				# pele pintada de óleo)
 				var pore := 0.55 + 0.9 * PortraitView._vnoise(p.x * 90.0 + 13.1, p.y * 90.0 - 7.3) * (0.6 + 0.4 * PortraitView._vnoise(p.x * 31.0, p.y * 31.0))
-				spc[id] = (0.103 * pow(half_dot, 11.0) + 1.14 * oil * pow(half_dot, 35.0) * pore) * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (0.128 * pow(half_dot, 11.0) + 1.24 * oil * pow(half_dot, 35.0) * pore) * (1.0 - sh) * (1.0 - ao)
+				spc[id] += 0.61 * edge_lit * (0.77 + 0.22 * pore)
 	# 1.64: fora do contorno a luz copia a dos vizinhos de dentro. Lá fora a cabeça "acaba" (normal de
 	# frente, luz cheia) e a borda, que interpola com esses pontos, ganhava um fio claro em volta do
 	# rosto: o contorno da máscara.
@@ -845,7 +853,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	_lift = lift
 	_lift_cap = lift_cap
 	var spec_c := Color(1.0, 0.98, 0.95)
-	var spec_k := 0.3 + 0.08 * dark_k
+	var spec_k := 0.32 + 0.13 * dark_k
 	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
 	# em manchas no lado da luz e virava máscara marrom na sombra
 	var has_beard := int(pv._f["beard"]) != FaceGen.B_NONE
@@ -880,11 +888,18 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 			c_lift[i] = Color(0, 0, 0, 0)
 			c_spec[i] = Color(1, 1, 1, clampf(sp * spec_k, 0.0, 0.6))
 			continue
+		# Pele e córnea refletem fontes diferentes. O próprio olho já tem
+		# relevo e brilho, desenhados até a borda da pálpebra.
+		var aperture := 1.0 - smoothstep(0.034, 0.105, absf(q.y / _a - _E))
+		aperture *= 1.0 - smoothstep(0.105, 0.243, absf(absf(q.x) - _X))
+		sp *= 1.0 - aperture
+		vv = minf(vv, 0.0) + maxf(vv, 0.0) * (1.0 - aperture)
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
 		var bd := pv._beard_cover(px[i]) if has_beard and q.y > beard_top else 0.0
 		c_dark[i] = Color(warm.lerp(deep, smoothstep(0.08, 0.45, ad)).lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
 		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, lift_cap) * (1.0 - 0.75 * bd))
-		c_spec[i] = Color(spec_c, clampf(sp * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
+		var panel := spec_c.lerp(Color("#ACCEFF"), smoothstep(0.46, 0.95, q.x))
+		c_spec[i] = Color(panel, clampf(sp * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)
 	pv._r_tri(idx, px, c_spec)

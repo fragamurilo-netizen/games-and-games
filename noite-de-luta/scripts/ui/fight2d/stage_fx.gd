@@ -21,26 +21,65 @@ uniform float y_feet = 0.86;
 uniform float y_base = 0.8;
 uniform float y_top = 0.2;
 uniform float max_lod = 2.6;
+// Centro e chão no quadro, unidade em pixels e avanço da câmera em U.
+uniform vec4 floor_view = vec4(0.);
+uniform vec2 viewport_size = vec2(1.);
+uniform vec4 lens = vec4(34., 6.4, 15.4, 0.);
+uniform vec2 turn = vec2(1., 0.);
+uniform sampler2D cloth : filter_linear_mipmap, repeat_enable;
+uniform float house = 0.;
+
+// Inversa da perspectiva do palco. As fibras continuam presas à lona quando a câmera gira.
+vec3 canvas_light(vec3 src, vec2 uv) {
+	vec2 d = (uv - floor_view.xy) / max(0.001, floor_view.z);
+	float scale = max(0.38, 1. + d.y / lens.y);
+	vec2 projected = vec2(d.x / scale + floor_view.w, lens.x * (1. / scale - 1.));
+	vec2 pos = vec2(dot(projected, turn), dot(projected, vec2(-turn.y, turn.x)));
+	vec2 a = abs(pos);
+	float edge = max(max(a.x, a.y), (1.0 - lens.w) * (a.x + a.y) * 0.707107) / lens.z;
+	// Trama e desgaste em duas escalas. A filtragem acompanha o encurtamento em profundidade.
+	float pixel = 1.0 / max(0.1, floor_view.z * scale);
+	float lod = clamp(log2(78.0 * pixel / scale), 0.0, 5.0);
+	vec2 fine = textureLod(cloth, pos * vec2(0.32, 0.145), lod).rg - 0.5;
+	float chalk = textureLod(cloth, (pos + pos.yx * vec2(0.41,-0.41)) * 0.031, max(0., lod-2.)).r - 0.5;
+	float mark = smoothstep(0.15, 0.7, src.g);
+	float cloth_value = dot(fine, vec2(0.101, 0.092)) + 0.042 * chalk;
+	// Queda de luz da bateria sobre o perímetro, com sombra curta sob o rodapé.
+	float pool = 1.0 - smoothstep(0.21, 0.97, edge);
+	float rim = smoothstep(0.73, 0.99, edge) * (1.0 - 0.76 * lens.w);
+	vec3 out_c = src * mix(vec3(0.77, 0.81, 0.89), vec3(1.035, 1.048, 1.065), pool);
+	out_c *= 1.0 - (0.22 * rim + 0.20 * smoothstep(0.94, 1.0, edge));
+	out_c += cloth_value * (0.36 + 0.64 * mark);
+	return mix(src, out_c, 1.0 - smoothstep(0.99, 1.002, edge));
+}
 void fragment() {
 	float lod = 0.0;
 	if (UV.y < y_feet) {
 		float k = clamp((y_feet - UV.y) / max(0.001, y_feet - y_base), 0.0, 1.0);
-		lod = 0.85 * k * k;
+		lod = 0.56 * k * k + 0.77 * smoothstep(0.61, 1.0, k) * house;
 		lod = mix(lod, max_lod, 1.0 - smoothstep(y_top - 0.14, y_top + 0.03, UV.y));
 	}
+	vec3 c;
 	if (lod < 0.05) {
-		COLOR = vec4(texture(screen_tex, SCREEN_UV).rgb, 1.0);
+		c = texture(screen_tex, SCREEN_UV).rgb;
 	} else {
 		// Cinco leituras bilineares em cruz girada. Não gera a pirâmide de
 		// texturas da tela inteira para desfocar apenas a arquibancada.
 		vec2 px = SCREEN_PIXEL_SIZE * (0.44 + 0.74 * lod);
 		vec2 u = px * vec2(1.0, 0.42);
 		vec2 v = px * vec2(-0.42, 1.0);
-		vec3 c = texture(screen_tex, SCREEN_UV).rgb * 0.28;
+		c = texture(screen_tex, SCREEN_UV).rgb * 0.28;
 		c += (texture(screen_tex, SCREEN_UV + u).rgb + texture(screen_tex, SCREEN_UV - u).rgb) * 0.18;
 		c += (texture(screen_tex, SCREEN_UV + v).rgb + texture(screen_tex, SCREEN_UV - v).rgb) * 0.18;
-		COLOR = vec4(c, 1.0);
 	}
+	if (floor_view.z > 0.) {
+		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
+		c *= mix(vec3(1.), vec3(0.76, 0.86, 1.035), above * house);
+		if (UV.y > y_base - 0.04) {
+			c = canvas_light(c, UV * viewport_size);
+		}
+	}
+	COLOR = vec4(c, 1.);
 }
 """
 
@@ -108,11 +147,17 @@ void fragment() {
 			float dv = texture(relief, st + vec2(0.0, delta.y)).r - texture(relief, st - vec2(0.0, delta.y)).r;
 			vec2 across = vec2(uvx.x, uvy.x);
 			vec2 along = vec2(uvx.y, uvy.y);
-			across *= inversesqrt(max(dot(across, across), 0.0000000001));
-			along *= inversesqrt(max(dot(along, along), 0.0000000001));
+			// A largura varia entre as fileiras do atlas. Usar o gradiente de U
+			// diretamente inclinava o reflexo em cada triângulo de uma mesma faixa.
+			// A direção transversal é tangente à linha de V constante.
+			float len2 = dot(along, along);
+			along *= inversesqrt(max(len2, 0.0000000001));
+			vec2 tangent = vec2(along.y, -along.x);
+			if (dot(tangent, across) < 0.0) { tangent = -tangent; }
+			across = len2 > 0.0000000001 ? tangent : across * inversesqrt(max(dot(across, across), 0.0000000001));
 			// O arco da seção dá o volume maior. O relevo gira junto com os músculos.
 			float arc = (2.0 * local.x - 1.0) * 0.93;
-			float amp = (px >= 512.0 ? 2.3 : 2.9) * relief_k;
+			float amp = (px >= 512.0 ? 2.06 : 2.42) * relief_k;
 			if (px >= 256.0 && px < 384.0) { amp *= smoothstep(0.19, 0.35, local.y); }
 			vec3 n = normalize(vec3(across * (arc - amp * du) - along * (amp * dv), sqrt(1.0 - arc * arc)));
 			// Dois refletores fixos no teto. Ao cruzar o centro, a incidência
@@ -131,7 +176,9 @@ void fragment() {
 			float wet = pow(max(dot(n, normalize(back + vec3(0., 0., 1.))), 0.0), 42.0);
 			// Microtextura presa ao corpo. Atenuação na minificação, para evitar cintilação.
 			vec2 grain_uv = floor(vec2(px, row) * 1.17);
-			float grain = fract(52.982 * fract(dot(grain_uv, vec2(0.06711, 0.00584)))) - 0.5;
+			vec3 pore = fract(grain_uv.xyx * vec3(0.1031, 0.1030, 0.0973));
+			pore += dot(pore, pore.yzx + 33.33);
+			float grain = fract((pore.x + pore.y) * pore.z) - 0.5;
 			float detail = 1.0 - smoothstep(1.0, 4.2, length((abs(uvx) + abs(uvy)) / TEXTURE_PIXEL_SIZE));
 			diffuse *= key_power;
 			// A luz rebatida na lona some na região de contato.
@@ -143,13 +190,13 @@ void fragment() {
 			float seam = abs(wx - 0.5 * (hips_x.x + hips_x.y));
 			float shade = (1.0 - smoothstep(2.1, 4.3, span)) * (1.0 - smoothstep(0.05, 0.78, seam));
 			float key = mix(0.5, min(1.0, diffuse), contrast);
-			vec3 tone = mix(vec3(0.76, 0.78, 0.84), vec3(1.19, 1.15, 1.09), key);
+			vec3 tone = mix(vec3(0.73, 0.755, 0.82), vec3(1.22, 1.17, 1.12), key);
 			tone += vec3(0.079, 0.056, 0.036) * max(n.y, 0.0) * occlusion * (1.0 - lit * 0.63);
 			tone *= 1.0 - 0.16 * ring_light * shade * (1.0 - 0.6 * diffuse);
-			COLOR.rgb *= tone + 0.038 * grain * detail;
+			COLOR.rgb *= tone + 0.029 * grain * detail;
 			vec3 glow = vec3(1.0, 0.92, 0.85) * spec * (0.075 + moisture * 0.43) * key_power;
 			glow += vec3(0.64, 0.78, 1.0) * fill_power * (kicker * (0.13 + fresnel * 0.56) +
-				wet * ring_light * (0.03 + moisture * 0.36) * (1.0 + grain * detail));
+				wet * ring_light * (0.03 + moisture * 0.32) * (1.0 + 0.48 * grain * detail));
 			// Reflexo comprido dos painéis de luz no contorno dos ombros.
 			float strip = max(0.0, 1.0 - abs(n.x - 0.67 + lane * 0.15) * 4.3);
 			glow += vec3(0.12, 0.16, 0.21) * strip * strip * lit * moisture * ring_light * max(0.0, 0.65 - n.y);
@@ -163,8 +210,15 @@ void fragment() {
 			// pernas e antebraços recebem a luz mais difusa refletida na lona.
 			float side = abs(2.0 * local.x - 1.0);
 			float edge = smoothstep(0.78, 0.99, side) * (0.33 + lit * 0.67);
-			vec3 rim = vec3(0.67, 0.78, 0.94);
-			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * 0.12;
+			vec3 rim = vec3(0.68, 0.82, 1.0);
+			float rim_k = (0.12 + 0.31 * max(0., n.x - 0.42*n.y) * ring_light);
+			COLOR.rgb += max(vec3(0.0), rim - COLOR.rgb) * edge * rim_k;
+			// Fonte larga sobre a curvatura, com queda sob a axila e a guarda.
+			vec3 half_panel = normalize(vec3(-0.22 - 0.38 * lane, -0.44, 0.87));
+			float panel = pow(max(dot(n, half_panel), 0.0), 9.0) * lit;
+			float exposure = 1.0 - smoothstep(0.15, 0.76, COLOR.g);
+			float energy = (0.036 + 0.075 * exposure + 0.064 * moisture) * (1.0 - shade * 0.55);
+			COLOR.rgb += (1.0 - COLOR.rgb) * vec3(1., 0.972, 0.925) * panel * energy * ring_light;
 			if (px >= 512.0) {
 				d *= 0.65 * (1.0 - smoothstep(0.88, 0.995, local.y));
 			}
@@ -224,23 +278,33 @@ vec3 over(vec3 c, float t) {
 }
 void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-	// Reconstrói o halo curto dos refletores sem uma segunda cadeia de mipmaps.
-	vec2 dp = SCREEN_PIXEL_SIZE * vec2(1.65, 1.2);
-	vec3 halo = texture(screen_tex, SCREEN_UV + dp).rgb + texture(screen_tex, SCREEN_UV - dp).rgb;
+	// Reaproveita as quatro amostras do halo para suavizar as diagonais de
+	// alto contraste. A placa de placar e os textos são desenhados depois.
+	vec2 dp = SCREEN_PIXEL_SIZE * vec2(0.74);
+	vec3 nw = texture(screen_tex, SCREEN_UV - dp).rgb;
+	vec3 se = texture(screen_tex, SCREEN_UV + dp).rgb;
 	dp.y = -dp.y;
-	halo += texture(screen_tex, SCREEN_UV + dp).rgb + texture(screen_tex, SCREEN_UV - dp).rgb;
-	vec3 b = over(halo * 0.25, 0.66) * 0.86;
+	vec3 sw = texture(screen_tex, SCREEN_UV - dp).rgb;
+	vec3 ne = texture(screen_tex, SCREEN_UV + dp).rgb;
+	vec3 avg = (nw + se + sw + ne) * 0.25;
+	vec3 y = vec3(0.25, 0.61, 0.14);
+	float a = abs(dot(nw - se, y));
+	float b2 = abs(dot(sw - ne, y));
+	float staircase = smoothstep(0.08, 0.39, max(a, b2)) * smoothstep(0.0, 0.14, abs(a - b2));
+	vec3 tangent = mix(nw + se, sw + ne, smoothstep(-0.07, 0.07, a - b2)) * 0.5;
+	c = mix(c, mix(tangent, avg, 0.24), 0.54 * staircase);
+	vec3 b = over(avg, 0.70) * 0.72;
 	// Preserva a textura no lado iluminado do corpo e no centro da lona.
 	c += b * bloom * (1.0 - 0.78 * smoothstep(0.42, 0.96, max(c.r, max(c.g, c.b))));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	// Sombras um pouco frias, luzes quentes (refletor de tungstênio sobre o ginásio escuro).
-	c = mix(c * vec3(0.93, 0.98, 1.07), c * vec3(1.05, 1.0, 0.93), smoothstep(0.12, 0.72, l));
+	c = mix(c * vec3(0.93, 0.98, 1.07), c * vec3(1.032, 1.005, 0.986), smoothstep(0.12, 0.72, l));
 	float peak = max(c.r, max(c.g, c.b));
 	float excess = max(0.0, peak - 0.74);
 	c *= (peak - excess + excess / (1.0 + 1.9 * excess)) / max(peak, 0.0001);
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.16) + vec3(0.008, 0.009, 0.013);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.13) + vec3(0.008, 0.009, 0.013);
 	float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	c = mix(vec3(l2), c, 1.08);
+	c = mix(vec3(l2), c, 1.035);
 	vec2 d = (UV - focus) * vec2(1.2, 1.0);
 	c *= 1.0 - vig * smoothstep(0.32, 0.98, length(d));
 	float g = hash(floor(FRAGCOORD.xy * 0.5) + fract(time_s * 7.0) * vec2(113.0, 71.0)) - 0.5;
@@ -256,11 +320,31 @@ static func _make(code: String) -> Shader:
 	return s
 
 
+# Uma única trama pequena para todas as arenas. Os mipmaps evitam moiré ao afastar a câmera.
+static var _fabric: ImageTexture
+
+
+static func _weave() -> ImageTexture:
+	if _fabric == null:
+		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1709
+		for y in 128:
+			var thread := rng.randf_range(-0.13, 0.13)
+			for x in 128:
+				var over := 0.27 if (x + (y >> 1)) % 2 == 0 else 0.73
+				img.set_pixel(x, y, Color(rng.randf(), over + thread, 0.5))
+		img.generate_mipmaps()
+		_fabric = ImageTexture.create_from_image(img)
+	return _fabric
+
+
 static func dof() -> ShaderMaterial:
 	if _sh_dof == null:
 		_sh_dof = _make(DOF)
 	var m := ShaderMaterial.new()
 	m.shader = _sh_dof
+	m.set_shader_parameter("cloth", _weave())
 	return m
 
 

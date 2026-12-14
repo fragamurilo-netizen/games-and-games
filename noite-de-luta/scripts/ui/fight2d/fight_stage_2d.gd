@@ -6698,6 +6698,8 @@ func _paint_back(ci: CanvasItem) -> void:
 	if not _frame_setup():
 		return
 	if _walk_on():
+		if _lay_dof != null:
+			(_lay_dof.material as ShaderMaterial).set_shader_parameter("floor_view", Vector4.ZERO)
 		_wk.paint_back(ci)
 		return
 	_ci = ci
@@ -6712,6 +6714,11 @@ func _paint_back(ci: CanvasItem) -> void:
 	_ci = self
 	if _lay_dof != null:
 		var m := _lay_dof.material as ShaderMaterial
+		m.set_shader_parameter("viewport_size", size)
+		m.set_shader_parameter("floor_view", Vector4(_vo.x + 0.5 * w * _vzd, _vo.y + _ground * _vzd, _U * _vzd, _cam))
+		m.set_shader_parameter("lens", Vector4(CAM_D, EYE_H, OCT_R, 1.0 if ring else 0.0))
+		m.set_shader_parameter("turn", Vector2(_yaw_c, _yaw_s))
+		m.set_shader_parameter("house", 0.64 + 0.18 * production)
 		m.set_shader_parameter("y_feet", (_vo.y + (_ground - _U * 0.2) * _vzd) / h)
 		m.set_shader_parameter("y_base", (_vo.y + _proj(0.0, 0.0, OCT_R).y * _vzd) / h)
 		m.set_shader_parameter("y_top", (_vo.y + _proj(0.0, FENCE_H + 0.3, OCT_R).y * _vzd) / h)
@@ -7887,6 +7894,27 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 		_crowd_layers.append(row)
 
 
+## Luzes de serviço sobre a arquibancada. Continuidade nas panorâmicas, sem sorteio por quadro.
+func _rafters(w: float, y: float) -> void:
+	var span := _U * 3.5
+	var scroll := fposmod((-_cam * 0.21 - _yaw_s * 12.0) * _U, span)
+	var start := floori((-_vo.x / _vzd - scroll) / span)
+	var end := ceili(((w - _vo.x) / _vzd - scroll) / span)
+	var rail := y + 0.48 * _U
+	var tint := Color("#448CDB").lerp(_org, 0.22)
+	var alpha := 1.0 if production == 2 else 0.58
+	for j in range(start, end):
+		var at := Vector2(scroll + j * span, rail)
+		_ci.draw_rect(Rect2(at, Vector2(span, _U * 0.145)), Color("#070B13", 0.87))
+		var p := at + Vector2(_U * 0.08, _U * 0.02)
+		_ci.draw_rect(Rect2(p, Vector2(span * 0.91, _U * 0.046)), Color(tint, 0.85 * alpha))
+		_ci.draw_rect(Rect2(p + Vector2(0, _U * 0.066), Vector2(span * 0.91, _U * 0.032)), Color(tint, 0.55 * alpha))
+		for k in 3:
+			var at_lamp := at + Vector2(_U * (1.45 + 0.23 * k), -_U * 0.18)
+			_ci.draw_circle(at_lamp, _U * 0.18, Color(0.33, 0.62, 0.97, 0.18 * alpha))
+			_ci.draw_circle(at_lamp, _U * 0.075, Color(0.84, 0.91, 1.0, 0.92 * alpha))
+
+
 func _draw_arena(w: float, h: float) -> void:
 	var apex: bool = _ufc() and bout_info.get("venue", "") == "UFC APEX"
 	_bake_arena(w, h, apex)
@@ -7921,7 +7949,10 @@ func _draw_arena(w: float, h: float) -> void:
 	var spill0 := Color(1.0, 0.86, 0.66, 0.0)
 	var sp_top := fence_bot - (fence_bot - fence_top) * 0.55
 	_quad(PackedVector2Array([Vector2(0, sp_top), Vector2(w, sp_top), Vector2(w, fence_bot), Vector2(0, fence_bot)]), PackedColorArray([spill0, spill0, spill, spill]))
-	var truss_y := h * 0.035
+	# A bateria acompanha a linha da grade. O trilho recua um pouco mais que o público.
+	var truss_y := maxf(h * 0.035, fence_top - _U * 1.16)
+	if production > 0 and not apex:
+		_rafters(w, truss_y)
 	# Fachos dos refletores na fumaça do ginásio: um cone largo e fraco e um miolo mais estreito.
 	var beam_c := PackedColorArray([Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.0), Color(1.0, 0.95, 0.84, 0.0)])
 	var core_c := PackedColorArray([Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.015), Color(1.0, 0.97, 0.9, 0.015)])
@@ -7941,8 +7972,12 @@ func _draw_arena(w: float, h: float) -> void:
 	for i in lamps:
 		var lx2 := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
 		_ci.draw_rect(Rect2(lx2 - _U * 0.32, truss_y - _U * 0.1, _U * 0.64, _U * 0.3), Color("#16181E"))
-		_ci.draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.55, Color(1.0, 0.95, 0.82, 0.1))
-		_ci.draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.2, Color(1.0, 0.97, 0.9, 0.9))
+		var lamp := Vector2(lx2, truss_y + _U * 0.18)
+		var cool := Color("#BDDFFF") if i % 2 == 0 else Color("#FFF3DD")
+		_ci.draw_circle(lamp, _U * 0.75, Color(cool, 0.05))
+		_ci.draw_circle(lamp, _U * 0.43, Color(cool, 0.14))
+		_ci.draw_circle(lamp, _U * 0.21, Color(cool, 0.54))
+		_ci.draw_circle(lamp, _U * 0.15, Color.WHITE)
 	# 1.52.0: o octógono em perspectiva (lona, faixa da borda, grade com tela de losangos, postes
 	# acolchoados e rodapé com placas), na mesma câmera em que os lutadores pisam.
 	if ring:
@@ -8001,9 +8036,9 @@ func _draw_canvas(w: float, h: float) -> void:
 	_quad(PackedVector2Array([Vector2(-w, g0.y), Vector2(w * 2.0, g1.y), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
 		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
 	# Lona: miolo claro e quente, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#E4E0D6")
-	var c_in := Color("#D5D1C7")
-	var c_out := Color("#A9A69E")
+	var c_mid := Color("#D3D7DB")
+	var c_in := Color("#C3C9CF")
+	var c_out := Color("#979FA7")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -8029,7 +8064,7 @@ func _draw_canvas(w: float, h: float) -> void:
 	var sq := EYE_H / CAM_D
 	_view(ec, Vector2(1.0, sq))
 	for k in 5:
-		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(1.0, 0.97, 0.88, 0.045))
+		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.024))
 	_view()
 	var ec2 := ec + Vector2(0, _U * 0.15)
 	if _mark != null:
@@ -8189,7 +8224,7 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	if segs.size() >= 2:
 		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
 		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))
-		_ci.draw_multiline(segs, Color(0.7, 0.73, 0.8, 0.26), maxf(1.0, _U * 0.026))
+		_ci.draw_multiline(segs, Color(0.63, 0.68, 0.76, 0.21), maxf(1.0, _U * 0.026))
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
 	_ci.draw_colored_polygon(PackedVector2Array([ab0, bb0, b1, a1]), Color("#0D0E12"))
 	_ci.draw_line(a1, b1, Color(_org, 0.8), maxf(1.0, _U * 0.07 * CAM_D / (CAM_D + (a.y + b.y) * 0.5)))
@@ -8319,6 +8354,15 @@ func _draw_post(v: Vector2, k: int) -> void:
 	var cr := Rect2(top + Vector2(-hw, 0), Vector2(hw * 2.0, cap_h))
 	_quad(PackedVector2Array([cr.position, cr.position + Vector2(cr.size.x, 0), cr.end, cr.position + Vector2(0, cr.size.y)]),
 		PackedColorArray([cap_col.lightened(0.12), cap_col.darkened(0.35), cap_col.darkened(0.35), cap_col.lightened(0.12)]))
+	# Vira do vinil, vivo da costura e cintas de fixação.
+	var seam := Vector2(-hw * 0.71, 0)
+	_ci.draw_line(top + seam, base + seam, Color(0.68, 0.79, 0.96, 0.27), hw * 0.079)
+	_ci.draw_line(top + Vector2(hw * 0.72, 0), base + Vector2(hw * 0.72, 0), Color(0.01, 0.01, 0.03, 0.57), hw * 0.16)
+	for y in [top.y + cap_h, base.y - 1.7 * hw]:
+		var at := Vector2(top.x - hw, y)
+		_ci.draw_rect(Rect2(at, Vector2(hw * 2., hw * 0.39)), Color("#090B12", 0.83))
+		_ci.draw_rect(Rect2(at, Vector2(hw * 2., hw * 0.055)), Color(0.80, 0.88, 0.98, 0.35))
+		_ci.draw_rect(Rect2(at + Vector2(0, hw * 0.32), Vector2(hw * 2., hw * 0.045)), Color(0.61, 0.67, 0.77, 0.23))
 	_ci.draw_colored_polygon(Rig2D._oval(top, Vector2(hw, 0), Vector2(0, hw * 0.32), 10), cap_col.lightened(0.25))
 	if k in [1, 2] and _mark_w != null:
 		OrgMarks.draw_centered(_ci, _mark_w, cr.get_center(), cr.size.y * 0.32, Color(1, 1, 1, 0.75))
@@ -8337,11 +8381,11 @@ func _draw_ring_back(w: float, h: float) -> void:
 	var pts := PackedVector2Array()
 	for c: Vector2 in cs:
 		pts.append(_proj(c.x, 0.0, c.y))
-	_ci.draw_colored_polygon(pts, Color("#CFCBC1"))
+	_ci.draw_colored_polygon(pts, Color("#C1CAD1"))
 	var ec := _proj(0.0, 0.0, 0.0)
 	_view(ec, Vector2(1.0, EYE_H / CAM_D))
 	for k in 5:
-		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(1.0, 0.97, 0.88, 0.05))
+		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.027))
 	_view()
 	_draw_mat_seal(ec + Vector2(0, _U * 0.15))
 	for k in 4:

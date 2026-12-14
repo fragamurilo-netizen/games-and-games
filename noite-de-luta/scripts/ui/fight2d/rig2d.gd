@@ -1955,7 +1955,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				tint.b *= 1.0 - minf(key_light, 0.0) * 0.13
 				tint.a = _cl[i].a
 				if key == "na" and outfit == "":
-					tint.a *= 0.38 + 0.62 * smoothstep(-0.23, 0.095, t)
+					tint.a *= 0.12 + 0.88 * smoothstep(-0.23, 0.18, t)
 				cols[k] = tint
 				if blend > 0.001:
 					next_uv[k] = uvs[k] + Vector2(128.0 / ATLAS_W, 0.0)
@@ -2310,7 +2310,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				_cl[i] = shirt.darkened(0.22) if walk_top >= 2 else shirt
 				_fr[i] *= 1.06
 				_bk[i] *= 1.06
-	_emit(side, dim, 0.38 if near else 0.0, maxf(0.6, Uh * 0.024), 0, -1.0 if is_ref or (outfit == "walk" and walk_top >= 2) else 4.0)
+	_emit(side, dim, 0.265 if near else 0.0, maxf(0.6, Uh * 0.024), 0, -1.0 if is_ref or (outfit == "walk" and walk_top >= 2) else 4.0)
 	if _ol <= 0.0 and near and outfit == "":
 		var cap := (el - sh).normalized()
 		var across := Vector2(cap.y, -cap.x) * dir
@@ -2383,26 +2383,49 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 	_cov(wr + fd * Uh * 0.3 - fn * Uh * 0.15, fd * Uh * 0.17, fn * Uh * 0.11, 8, _tone(sk, dim * 0.78))
 	_cov(wr + fd * Uh * 0.26 + fn * Uh * 0.02, fd * Uh * 0.28, fn * Uh * 0.24, 12, gc)
 	if _ol <= 0.0:
-		# Almofada dos nós com as costuras entre os dedos, pontas dos dedos de fora, polegar e a tira do punho.
-		_ov(wr + fd * Uh * 0.35 + fn * Uh * 0.07, fd * Uh * 0.15, fn * Uh * 0.17, 10, gc.lightened(0.13))
-		_ov(wr + fd * Uh * 0.4 + fn * Uh * 0.12, fd * Uh * 0.05, fn * Uh * 0.08, 8, Color(gc.lightened(0.42), 0.55))
-		var seam := Color(gc.darkened(0.55), 0.8)
-		var sw := maxf(0.55, Uh * 0.015)
-		var pad := wr + fd * Uh * 0.36 + fn * Uh * 0.046
-		_glow(pad, fd * Uh * 0.17, fn * Uh * 0.20, Color(gc.lightened(0.18), 0.59))
-		_glow(wr - fd * Uh * 0.1 + fn * Uh * 0.06, fd * Uh * 0.13, fn * Uh * 0.14, Color(cuff.lightened(0.42), 0.7))
-		_ln(wr - fd * Uh * 0.18 + fn * Uh * 0.19, wr - fd * Uh * 0.18 - fn * Uh * 0.18, Color("#171923", 0.79), sw * 1.65)
-		for q in 3:
-			var so := fn * Uh * (-0.045 + 0.085 * float(q))
-			_ln(wr + fd * Uh * 0.24 + so, wr + fd * Uh * 0.49 + so * 0.8, seam, sw)
-		var tip := _tone(sk, dim * 0.86)
-		for q in 3:
-			var fp := wr + fd * Uh * (0.21 + 0.1 * float(q)) - fn * Uh * (0.2 - 0.012 * float(q))
-			_ov(fp, fd * Uh * 0.052, fn * Uh * 0.06, 6, tip)
-		_ov(wr + fd * Uh * 0.1 + fn * Uh * 0.2, fd * Uh * 0.13, fn * Uh * 0.075, 8, _tone(sk, dim * 0.9))
-		_ov(wr + fd * Uh * 0.19 + fn * Uh * 0.21, fd * Uh * 0.04, fn * Uh * 0.04, 6, _tone(sk, dim * 1.05))
-		_ln(wr - fd * Uh * 0.09 + fn * Uh * 0.2, wr - fd * Uh * 0.09 - fn * Uh * 0.19, Color(cuff.darkened(0.3), 0.9), maxf(1.0, Uh * 0.03))
-		_ln(wr - fd * Uh * 0.02 + fn * Uh * 0.04, wr - fd * Uh * 0.02 + fn * Uh * 0.14, Color(1, 1, 1, 0.55 * dim), maxf(1.0, Uh * 0.028))
+		_glove_detail(wr, fd * Uh, fn * Uh, gc, cuff, sk, dim)
+
+
+## O enchimento vira com a mão. O lado voltado para cima recebe o reflexo do couro,
+## enquanto a tira comprime o pulso e cobre a base da palma.
+func _glove_detail(wr: Vector2, along: Vector2, across: Vector2, leather: Color, cuff: Color, sk: Color, dim: float) -> void:
+	var u := along.length()
+	var sw := maxf(0.5, u * 0.012)
+	var dark := Color(leather.darkened(0.63), 0.88)
+	var light := Color("#D2E4FB", 0.36 * dim)
+	var turn := clampf(-across.y / maxf(u, 0.01), -1.0, 1.0)
+	var patch := wr + along * 0.314 + across * 0.02
+	_glow(patch - along * 0.086, along * 0.21, across * 0.21, dark)
+	_glow(patch + across * (0.092 * turn), along * 0.205, across * 0.164, Color(leather.lightened(0.21), 0.91))
+	# Quatro nós sob uma almofada contínua. As pequenas dobras acompanham a curvatura.
+	for k in 4:
+		var off := 0.094 * (k - 1.5)
+		var pad := patch + along * (0.081 - 1.48 * off * off) + across * off
+		_glow(pad, along * 0.13, across * 0.068, Color(leather.lightened(0.22), 0.72 * dim), 8)
+		_glow(pad + along * 0.042 + across * 0.009, along * 0.032, across * 0.041, light, 8)
+		if k < 3:
+			var seam := pad + across * 0.047
+			_ln(seam - along * 0.122, seam + along * 0.041, dark, sw)
+	# Borda costurada e polegar sobre os dedos fechados.
+	var seam_a := patch - along * 0.145 - across * 0.147
+	var seam_b := patch - along * 0.10 + across * 0.015
+	var seam_c := patch - along * 0.153 + across * 0.193
+	_pl(PackedVector2Array([seam_a, seam_b, seam_c]), Color(leather.lightened(0.22), 0.73), sw)
+	var tip := _tone(sk, dim * 0.81)
+	for q in 3:
+		var fp := wr + along * (0.215 + 0.094 * q) - across * (0.194 - 0.012 * q)
+		_ov(fp, along * 0.049, across * 0.061, 8, tip)
+		_glow(fp + along * 0.014, along * 0.042, across * 0.043, Color(sk.lightened(0.28), 0.56 * dim), 6)
+	var thumb := wr + along * 0.118 + across * 0.185
+	_ov(thumb, along * 0.112, across * 0.079, 10, tip)
+	_glow(thumb + along * 0.022, along * 0.10, across * 0.052, Color(sk.lightened(0.17), 0.84))
+	_ln(thumb + along * 0.014 + across * 0.027, thumb + along * 0.032 - across * 0.021, Color(sk.darkened(0.72), 0.44), sw)
+	var strap := wr - along * 0.087
+	_glow(strap + across * 0.067, along * 0.109, across * 0.144, Color(cuff.lightened(0.4), 0.84))
+	_glow(strap - across * 0.144, along * 0.106, across * 0.07, Color(cuff.darkened(0.76), 0.86))
+	_ln(strap - along * 0.094 + across * 0.19, strap - along * 0.094 - across * 0.185, dark, sw * 1.7)
+	_ln(strap + across * 0.203, strap - across * 0.195, Color(cuff.darkened(0.47), 0.83), sw * 1.45)
+	_ln(strap + along * 0.07 - across * 0.19, strap + along * 0.07 + across * 0.198, dark, sw * 1.55)
 
 
 ## Dedos articulados no eixo do antebraço. A luva assenta no pulso e
@@ -2901,6 +2924,25 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 				var u := i * 0.2 - 1
 				_ln(_at(0.02, u), _at(hem * 0.94, u), Color(1, 1, 1, 0.11), thread)
 				_ln(_at(hem * i * 0.1, -0.94), _at(hem * i * 0.1, 0.94), Color(0, 0, 0, 0.14), thread)
+		# O relevo do tecido acompanha a direção coxa-joelho, inclusive no chute.
+		var tension := absf(d.x)
+		var shift := float(pose.get("fold_" + side, 0.0)) * 0.44
+		var matte := 0.62 if kit_fabric == 2 else 1.0
+		var high := Color(0.90, 0.94, 1.0, (0.135 + 0.075 * tension) * matte * dim)
+		var low := Color(0.026, 0.037, 0.064, 0.19 * dim)
+		var cross := _at(hem * 0.52, 0.78) - _at(hem * 0.52, -0.78)
+		var axis := _at(hem * 0.92, 0.0) - _at(hem * 0.1, 0.0)
+		_glow(_at(hem * 0.47, 0.29), cross * 0.32, axis * 0.52, high)
+		_glow(_at(hem * 0.56, -0.58), cross * 0.25, axis * 0.48, low)
+		for j_fold in 2:
+			var t := 0.54 + j_fold * 0.22
+			var a := _at(hem * (t - 0.18), 0.78)
+			var b := _at(hem * t, 0.21 + shift)
+			var c := _at(hem * (t + 0.12), -0.24 - 0.21 * tension)
+			var fold_axis := (c - a) * 0.54
+			var normal := d * Uh * (0.032 + 0.04 * tension)
+			_glow(b, fold_axis, normal, low, 8)
+			_glow(b - normal * 0.57, fold_axis * 0.88, normal * 0.62, high, 8)
 		var dark_edge := Color("#090B12", 0.53)
 		_ln(_at(hem - 0.02, -0.98), _at(hem - 0.02, 0.98), dark_edge, thread)
 		if dim >= 1.0:
@@ -2909,7 +2951,7 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 			var seam := _at(hem * 0.47, -0.26)
 			var vent := _at(hem * 0.77, -0.04)
 			var back := _at(hem - 0.015, -0.44)
-			var shade := Color("#0B0E18", 0.48)
+			var shade := Color("#0B0E18", 0.34)
 			_cquad(PackedVector2Array([_at(-0.04, -0.89), _at(-0.04, -0.13), seam, _at(hem * 0.55, -0.94)]), shade)
 			_cquad(PackedVector2Array([_at(hem * 0.55, -0.94), seam, vent, _at(hem - 0.015, -0.98)]), shade)
 			_cquad(PackedVector2Array([_at(hem - 0.015, -0.98), vent, _at(hem, -0.12), back]), shade)
@@ -4552,6 +4594,11 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	cols.fill(Color(sk.r * SHADE_MAX, sk.g * SHADE_MAX, sk.b * SHADE_MAX))
 	_push(fan, cols, _head_uv)
 	var dk := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36)
+	# Luz rebatida na face lateral. A cavidade do olho e a maçã giram com a cabeça.
+	var intensity := clampf(0.24 + sheen * 0.16 - up.y * 0.12, 0.12, 0.52)
+	_glow(c + X * 0.51 + Y * 0.13, X * 0.316, Y * 0.157, Color(dk, intensity * 0.94))
+	_glow(c + X * 0.45 - Y * 0.13, X * 0.255 + Y * 0.054, Y * 0.081, Color(sk.lightened(0.4), intensity * 0.67))
+	_glow(c + X * 0.16 - Y * 0.28, X * 0.22, Y * 0.135, Color(0.87, 0.27, 0.19, 0.094))
 	if not _stub_tri.is_empty():
 		# Pelo rente da máquina e do degradê (1.74), por baixo da calota de fios.
 		_push(T * _stub_tri, _stub_cols, _stub_uv)

@@ -1,5 +1,10 @@
 # Noite de Luta — nota de passagem (24/11/2026)
 
+## Rodada 105 de 14/12/2026 — Noite de Luta 1.97.0 (versionCode 130) — Luz de arena e retratos
+- A lona tem luz mais neutra no centro, sombra nas bordas e uma trama que acompanha o giro e o zoom da câmera. O palco passa a perspectiva ao shader de foco em `StageFX`, que reaproveita uma textura de 128 × 128 com mipmaps e semente própria. A grade perde contraste, os postes ganham costuras e uma fileira de refletores separa a torcida da luta. O efeito de cor aproveita as amostras do brilho para suavizar diagonais antes do placar.
+- Nos lutadores, a luz acompanha o volume dos braços e do tronco com menos quebras entre os triângulos. As luvas mostram as divisões dos dedos, a costura e o fecho. As dobras do calção têm reflexos que se movem com a barra. No editor e na ficha, os olhos conservam o contraste, a direção da luz acompanha o giro do rosto uma vez só e os riscos raspados seguem o cabelo. Ajustamos também pescoço, ombros, barba e textura da pele. `Portraits.VERSION` subiu para 47 para renovar o cache.
+- No Godot 4.7.2, passaram os 414 scripts, as sondas de arena, cabelo e tatuagens, os 144 pares com e sem transmissão e os 29.402 quadros dos pés. Uma carreira exportada da 1.96.0 reabriu no editor com físico e intensidade preservados. Conferimos octógono e ringue com atletas fictícios. Em `tools/fight_reel.gd`, use `--ring` para testar as cordas e `--simples` para desligar os efeitos de cinema. Falta medir num aparelho Android.
+
 ## Rodada 104 de 13/12/2026 — Noite de Luta 1.96.0 (versionCode 129) — Mais visuais e respostas durante a luta
 
 - Em Visual há 30 cabelos (282–311) e 20 barbas (185–204) a mais, inclusive mechas, tranças em leque, riscos e grisalhos. Os índices antigos continuam válidos. FaceGen, HairShape, retrato e boneco compartilham os novos detalhes. Portraits.VERSION passou a 46.
