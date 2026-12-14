@@ -224,6 +224,7 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 	s["wave"] = int(p.get("wave", 1))
 	s["fan"] = float(p.get("fan", 0.0))
 	s["gap"] = float(p.get("gap", 0.0))
+	s["hook"] = float(p.get("hook", 0.0))
 	s["waves"] = tx == "waves"
 	s["flow"] = int(p.get("fl", -1))
 	s["locks"] = int(p.get("locks", 0))
@@ -313,7 +314,12 @@ static func _from_portrait(style: int, s: Dictionary) -> void:
 
 ## Caminho lateral do trançado, em raios da cabeça. A crista do zigue-zague
 ## é arredondada para os fios não quebrarem na mudança de direção.
-static func lane_shift(hs: Dictionary, t: float) -> float:
+static func lane_shift(hs: Dictionary, t: float, across: float = 0.0) -> float:
+	# O trançado em arco abre nas têmporas e converge na nuca.
+	# A curva perde amplitude perto da risca para as fileiras não cruzarem.
+	var hook := float(hs.get("hook", 0.0))
+	if hook != 0.0:
+		return hook * sin(PI * t) * sin(2.9 * across) * (1.2 - 0.4 * t)
 	if bool(hs.get("weave", false)) or hs.get("tx", "") == "braid_zig":
 		return 0.062 * asin(0.94 * sin(t * TAU * 2.0))
 	return float(hs.get("sweep", 0.0)) * sin(PI * t * int(hs.get("wave", 1)))

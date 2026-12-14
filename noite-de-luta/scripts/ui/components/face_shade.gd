@@ -319,9 +319,9 @@ func _relief(u: float, v: float) -> float:
 	var lateral := au - _malar.x
 	var malar_y := _malar.y - 0.29 * lateral
 	var pad_y := malar_y + 0.065 + _cheek_drop - 0.044 * k[19]
-	h += (0.025 + 0.043 * k[6]) * _g2(lateral, v - malar_y, 0.245, 0.136)
-	h += 0.065 * _cheek_pad * _g2(lateral + 0.179, v - pad_y, 0.209, 0.163)
-	h -= 0.229 * k[7] * _fem_k * _g2(lateral - 0.019, v - (pad_y + 0.19), 0.172, 0.205)
+	h += (0.019 + 0.038 * k[6]) * _g2(lateral, v - malar_y, 0.245, 0.136)
+	h += 0.071 * _cheek_pad * _g2(lateral + 0.163, v - pad_y, 0.238, 0.181)
+	h -= 0.197 * k[7] * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.191, 0.229)
 	h += (0.021 + 0.025 * _fem_k) * _lean * _g2(au - 0.734 + 0.12 * v, v - 0.494, 0.165, 0.229)
 	h -= 0.014 * _g2(au - X + 0.045, v - (E + 0.113), 0.204, 0.067)
 	h += 0.015 * _g2(au - 0.19, v - (N - 0.058), 0.099, 0.071)
@@ -337,6 +337,12 @@ func _relief(u: float, v: float) -> float:
 	h += 0.062 * _g2(u, v - (0.857 + _chin_len * 0.45), 0.3, 0.121)
 	# 1.58: almofada do queixo (o músculo mentual), uma bola baixa logo acima da ponta
 	h += 0.016 * _g2(u, v - (0.846 + _chin_len * 0.31), 0.155, 0.063)
+	# A face anterior do queixo se encaixa entre os depressores da
+	# boca. O sulco oblíquo afina gradualmente em direção à mandíbula.
+	if v > M - 0.13:
+		var lower := v - M - 0.104
+		h -= 0.019 * _lean * _g2(au - _mw - 0.4 * lower, lower, 0.083, 0.152)
+		h += 0.026 * _fem_k * _g2(au - 0.51 + 0.55 * lower, lower, 0.144, 0.128)
 	if k[9] > 0.0:
 		h -= 0.022 * k[9] * _g2(u, v - 0.9, 0.03, 0.06)
 	h += _nose(u, v)
@@ -416,7 +422,7 @@ func _nose(u: float, v: float) -> float:
 	var w := lerpf(_BW*1.3,_NW*(0.77+0.10*k[24]-0.06*k[23])*_tipw,smoothstep(0.30,1.0,t))
 	# A ponta se projeta adiante das asas; a columela desce no centro.
 	var base_y := N - 0.015 + 0.035 * _g2(nu, 0.0, _NW * 0.42, 1.0) - _alar_slope * smoothstep(0.0, _NW, anu)
-	var under := 1.0 - smoothstep(base_y - 0.071, base_y + 0.053, v)
+	var under := 1.0 - smoothstep(base_y - 0.086, base_y + 0.056, v)
 	var tip_shape := 1.0 + (0.11 * k[22] + 0.48 * (_tip_z - 1.0)) * _g2(nu, v - (N - 0.065), _NW, 0.09)
 	# 1.28.2: flanco do nariz mais gradual (com 2,4 a sombra do lado virava uma dobra de papel)
 	# 1.64: dorso de topo mais largo e lados mais firmes (o perfil em gota fazia um risco de luz fino
@@ -433,23 +439,23 @@ func _nose(u: float, v: float) -> float:
 	h -= 0.007 * _g2(nu, v - (tip_c - tip_ry * 1.15), tip_rx * 0.8, 0.03)
 	var wing := _NW * (0.82 + 0.14 * k[24])
 	var alar_dy := v - (N - 0.029 + _alar_y - _alar_slope)
-	var alar := (0.069 + 0.016 * k[24]) * _g2(anu - wing, alar_dy, _NW * 0.41 * _alar_round, 0.057 * _alar_round)
+	var alar := (0.061 + 0.014 * k[24]) * _g2(anu - wing, alar_dy, _NW * 0.472 * _alar_round, 0.07 * _alar_round)
 	# União suave preserva a asa sem produzir uma bola destacada.
-	h = pow(pow(h,4.0)+pow(alar,4.0),0.25)
+	h = sqrt(h * h + alar * alar)
 	# 1.64: o vinco em volta da asa (em cima e na frente, separando a asa da ponta) e a dobra onde a
 	# asa encontra a bochecha
 	var adx := (anu - wing) / (_NW * 0.5)
 	var ady := alar_dy / (0.068 * _alar_round)
 	var ar := sqrt(adx * adx + ady * ady)
-	h -= (0.008 + 0.004 * k[23]) * exp(-pow((ar - 1.0) / 0.22, 2.0)) * smoothstep(0.55, -0.35, ady)
-	h -= 0.015*_g2(anu-wing*1.40,v-(N-0.01),_NW*0.16,0.04)
-	h -= 0.023 * _g2(anu - _NW * 0.49, v - (N + _alar_y + 0.007), _NW * 0.21, 0.019)
+	h -= (0.005 + 0.003 * k[23]) * exp(-pow((ar - 1.0) / 0.32, 2.0)) * smoothstep(0.55, -0.35, ady)
+	h -= 0.011 * _g2(anu - wing * 1.40, v - (N - 0.01), _NW * 0.19, 0.054)
+	h -= 0.014 * _g2(anu - _NW * 0.49, v - (N + _alar_y - _alar_slope + 0.007), _NW * 0.25, 0.029)
 	# 1.58: ponta redonda (os dois domos da cartilagem formam uma bola que pega luz em cima e faz
 	# sombra embaixo), a columela entre as narinas e o vinco em volta da asa, que separa a asa da
 	# bochecha. Antes a ponta era o fim do dorso e o nariz parecia de massinha.
 	var tw := _NW*0.36*_tipw*(1.0+0.15*k[22])
 	h += (0.026+0.012*k[22])*_g2(nu,v-(N-0.052),tw,0.05)
-	h += 0.019 * _g2(nu, v - (N + 0.004), _NW * 0.16, 0.023)
+	h += 0.011 * _g2(nu, v - (N + 0.004), _NW * 0.22, 0.04)
 	h -= 0.017 * _split * _g2(nu, v - tip_c, _NW * 0.12, 0.034)
 	# A fossa canina faz a transição do flanco para o lábio e a maçã.
 	h -= 0.012 * _g2(anu - _NW * 1.22, v - (N + 0.016), _NW * 0.28, 0.053)
@@ -676,11 +682,13 @@ func _run() -> void:
 	var L := KEY.lerp(Vector3(-0.24, -0.46, 0.87), _soft * 0.69).normalized()
 	L = L.rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
 	# Um recorte frio ilumina a têmpora oposta à luz principal.
-	var side_light := Vector3(0.89, -0.42, -0.17).normalized().rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
+	var side_light := Vector3(0.93, -0.32, 0.045).normalized().rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
 	var cast_k := lerpf(CAST if _fem_k >= 1.0 else 0.62, 0.38, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,5 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.56, _soft)
 	var wrap := WRAP if _fem_k >= 1.0 else 0.32
 	var Hv := (L + Vector3(0, 0, 1)).normalized()
+	var Hs := (side_light + Vector3(0.0, 0.0, 1.0)).normalized()
+	var shine_k := 1.0 - 0.22 * clampf(float(pv._f.get("aging", 0.0)), 0.0, 1.0)
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
 	# desde que o relevo ganhou força) jogava uma faixa escura comprida até a boca
@@ -732,7 +740,7 @@ func _run() -> void:
 			var front := smoothstep(0.1, 0.5, _d[id])
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
-			var ao := clampf((hb[id] - h0) * 4.48, 0.0, 0.347) * front if _in[id] == 1 else 0.0
+			var ao := clampf((hb[id] - h0) * 3.84, 0.0, 0.339) * front if _in[id] == 1 else 0.0
 			var lum := (lerpf(AMB, 0.36, _soft) + lerpf(KEY_K, 0.76, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
@@ -753,26 +761,31 @@ func _run() -> void:
 			var edge := pow(maxf(0.0, nrm.dot(Vector3(0.91, -0.38, -0.15))), 3.0)
 			# O painel lateral está atrás da cabeça. O nariz e as concavidades
 			# ficam protegidos. A luz de recorte cai antes da linha do queixo.
-			var rim := smoothstep(0.52, 0.89, p.x) * (1.0 - smoothstep(0.21, 0.86, p.y / _a))
-			lum += 0.21 * edge * rim + 0.069 * (1.0 - smoothstep(0.4, 0.94, lum))
+			var rim := smoothstep(0.46, 0.91, p.x) * (1.0 - smoothstep(0.44, 0.91, p.y / _a))
+			lum += 0.19 * edge * rim + 0.073 * (1.0 - smoothstep(0.4, 0.94, lum))
 			# A área na sombra mantém o tom da pele. O rebatedor acende os
 			# volumes que viram para o lado, sem contornar o rosto inteiro.
 			var cheek := smoothstep(-0.18, 0.8, p.x)
 			var edge_lit := pow(maxf(0.0, side_light.dot(nrm)), 2.5) * rim
 			lum = (lum - 0.8) * (1.126 - 0.075 * _soft) + 0.8
-			lum *= 1.036 - 0.107 * cheek
+			lum *= 1.022 - 0.159 * cheek
 			val[id] = lum * 0.916 + fill * (1.0 - 0.45 * direct) - BASE + 0.26 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
 				var half_dot := maxf(0.0, nrm.dot(Hv))
-				# Reflexo largo da pele e um núcleo estreito só nas regiões oleosas.
-				# (1.37.0: pele de atleta suada sob a luz de estúdio: brilho mais vivo nos pontos altos)
-				# 1.58: o brilho quebra nos poros (um reflexo liso parecia plástico)
-				# (1.64: reflexo largo 0,16, era 0,25: a testa e o dorso do nariz acendiam em branco, como
-				# pele pintada de óleo)
-				var pore := 0.34 + 1.32 * PortraitView._vnoise(p.x * 89.0 + grain, p.y * 89.0 - grain) * (0.62 + 0.38 * PortraitView._vnoise(p.x * 31.0 + grain, p.y * 31.0))
-				spc[id] = (0.10 * pow(half_dot, 12.0) + 1.21 * oil * pow(half_dot, 49.0) * pore) * (1.0 - sh) * (1.0 - ao)
-				spc[id] += 0.54 * edge_lit * (0.77 + 0.22 * pore)
+				# A superfície seca espalha a luz. O filme de suor concentra o
+				# brilho no centro, sem clarear a testa inteira. O painel lateral
+				# afeta a têmpora e a maçã da face pela sua própria normal.
+				var pore := PortraitView._vnoise(p.x * 91.0 + grain, p.y * 91.0 - grain)
+				var grain_k := PortraitView._vnoise(p.x * 28.0 + grain, p.y * 28.0)
+				var wet := clampf(oil * (0.53 + 0.88 * grain_k) * shine_k, 0.0, 1.0)
+				var skin_k := 0.122 * pow(half_dot, 8.0) + 0.26 * wet * pow(half_dot, 26.0)
+				var sweat_k := 0.99 * wet * pow(half_dot, 81.0) * (0.16 + 1.91 * pore * pore)
+				spc[id] = (skin_k + sweat_k) * (1.0 - sh) * (1.0 - ao)
+				var panel := maxf(0.0, nrm.dot(Hs))
+				spc[id] += rim * (0.139 + 0.43 * wet) * pow(panel, 19.0) * (0.61 + 0.76 * pore)
+				spc[id] += 0.54 * edge_lit * (0.79 + 0.39 * pore)
+				val[id] += (0.029 * (grain_k - 0.5) + 0.046 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,
 	# preservando os reflexos da superfície. Faz o lado da sombra ganhar
 	# volume sem apagar as texturas da pele nem iluminar o fundo.
@@ -898,9 +911,9 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	_deep = deep
 	_lift = lift
 	_lift_cap = lift_cap
-	var spec_c := Color(1.0, 0.982, 0.966)
+	var spec_c := Color(1.0, 0.951, 0.883)
 	var flush := float(pv._f.get("skin_flush", 0.7)) * (1.0 - dark_k * 0.43)
-	var spec_k := 0.31 + 0.14 * dark_k
+	var spec_k := 0.33 + 0.12 * dark_k
 	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
 	# em manchas no lado da luz e virava máscara marrom na sombra
 	var has_beard := int(pv._f["beard"]) != FaceGen.B_NONE
@@ -951,7 +964,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		shade.b *= 1.0 - 0.049 * scatter
 		c_dark[i] = Color(shade.lerp(b_dark, bd), ad * (1.0 - 0.2 * bd))
 		c_lift[i] = Color(lift.lerp(b_lift, bd), clampf(vv / 0.4, 0.0, lift_cap) * (1.0 - 0.75 * bd))
-		var panel := spec_c.lerp(Color("#ACCEFF"), smoothstep(0.46, 0.95, q.x))
+		var panel := spec_c.lerp(Color("#ACD5FF"), smoothstep(0.41, 0.814, q.x))
 		c_spec[i] = Color(panel, clampf(sp * spec_k, 0.0, 0.6) * (1.0 - 0.8 * bd))
 	pv._r_tri(idx, px, c_dark)
 	pv._r_tri(idx, px, c_lift)

@@ -77,7 +77,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 	var kg: Variant = row.get("peso_habitual")
 	if typeof(kg) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(kg)):
 		var limit := float(DataDB.division(f.division).get("limit_kg", 77.0))
-		f.natural_kg = clampf(float(kg), limit * 0.87, limit * 1.2)
+		f.natural_kg = clampf(float(kg), limit * (0.78 if f.division == "M120" else 0.87), limit * 1.2)
 	var edits := _controls(row.get("visual", {}))
 	if not edits.is_empty():
 		# Um visual completo substitui até as escolhas automáticas (p. ex. barba de outro sorteio).

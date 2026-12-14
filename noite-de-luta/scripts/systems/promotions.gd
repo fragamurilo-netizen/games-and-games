@@ -13,7 +13,7 @@ extends RefCounted
 ##   quem está em alta no ranking. Na equipe do jogador, a proposta vem como decisão com prazo.
 ## - **Circuitos continentais** têm cinturão próprio (`w.cont_belts`), defendido na luta
 ##   principal de uma noite do circuito.
-## - **Regras** de cada organização (gaiola ou ringue, cotoveladas, joelhada e tiro de meta no
+## - **Regras** de cada organização (gaiola ou ringue, cotoveladas, joelhada na cabeça no
 ##   chão, julgamento por round ou pela luta inteira, pesagem na véspera, no mesmo dia ou com
 ##   teste de hidratação) entram no motor da luta e na pesagem.
 ##
@@ -399,6 +399,7 @@ static func rules_key(w: GameWorld, ev: FightEvent) -> String:
 static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var r: Dictionary = (RULES[rules_key(w, ev)] as Dictionary).duplicate()
 	r["key"] = rules_key(w, ev)
+	r["league"] = org_key(w, ev)
 	return r
 
 
@@ -412,7 +413,10 @@ static func rules_lines(r: Dictionary) -> Array:
 	out.append("Octógono" if bool(r.get("cage", true)) else "Ringue com cordas")
 	out.append("Cotoveladas liberadas" if bool(r.get("elbows", true)) else "Sem cotoveladas")
 	if bool(r.get("ground_knees", false)):
-		out.append("Joelhada e tiro de meta no chão")
+		out.append("Joelhada na cabeça permitida no chão")
+	else:
+		out.append("No chão, joelhada só no corpo")
+	out.append("Sem chutes na cabeça de quem está no chão")
 	out.append("Juízes avaliam a luta inteira" if String(r.get("judging", "round")) == "luta" else "Pontuação por round")
 	out.append(String(WEIGH_TEXT.get(String(r.get("weigh", "vespera")), "")))
 	return out

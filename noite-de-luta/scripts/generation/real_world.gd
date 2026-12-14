@@ -48,6 +48,38 @@ static func _read(path: String) -> Dictionary:
 	return {}
 
 
+## Peso listado na ficha esportiva, em kg. É uma referência histórica,
+## separada do limite da divisão atual e do peso habitual da simulação.
+## Em um save anterior, não associar a ficha atual a uma carreira já editada.
+static func profile_kg(f: Fighter) -> float:
+	if not is_real_fighter(f):
+		return 0.0
+	var value: Variant = f.vida.get("peso_ficha")
+	return float(value) if _number(value, 35.0, 150.0) else 0.0
+
+
+static func _number(value: Variant, low: float, high: float) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value) >= low and float(value) <= high
+
+
+## Só centímetros inteiros. O editor também aceita fichas parciais, nas
+## quais uma medida publicada convive com outra estimada pelo gerador.
+static func _measure_error(e: Dictionary, div: String) -> String:
+	var limit := float(DataDB.division(div).get("limit_kg", 0.0))
+	if e.has("altura") and (not _number(e.altura, 145.0, 215.0) or int(e.altura) != e.altura):
+		return "A altura deve ser um número inteiro de 145 a 215 cm."
+	var low := float(e.get("altura", 145.0)) - 15.0
+	var high := float(e.get("altura", 215.0)) + 25.0
+	if e.has("envergadura") and (not _number(e.envergadura, low, high) or int(e.envergadura) != e.envergadura):
+		return "A envergadura deve ser um número inteiro de %d a %d cm." % [int(low), int(high)]
+	if e.has("peso_ficha") and not _number(e.peso_ficha, 35.0, 150.0):
+		return "O peso da ficha deve ser informado em kg, entre 35 e 150."
+	var min_kg := limit * (0.78 if div == "M120" else 0.87)
+	if e.has("peso_habitual") and not _number(e.peso_habitual, min_kg, limit * 1.2):
+		return "O peso habitual deve estar entre %.1f e %.1f kg." % [ceilf(min_kg * 10.0) / 10.0, floorf(limit * 12.0) / 10.0]
+	return ""
+
+
 ## Lê um arquivo de elenco e diz o que há de errado ("" = serve).
 static func check_file(path: String) -> String:
 	if not FileAccess.file_exists(path):
@@ -67,6 +99,9 @@ static func check_file(path: String) -> String:
 		for e: Variant in (cats[div] as Array):
 			if not e is Dictionary or String((e as Dictionary).get("sobrenome", "")) == "":
 				return "Lutador sem sobrenome em %s." % div
+			var issue := _measure_error(e, div)
+			if issue != "":
+				return "%s (%s) · %s" % [String(e.sobrenome), div, issue]
 			if not e.get("visual", {}) is Dictionary:
 				return I18n.t("Visual inválido em %s.") % div
 			if e.has("mes") and (not (e.mes is int or e.mes is float) or e.mes < 1 or e.mes > 12 or int(e.mes) != e.mes):
@@ -385,14 +420,34 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.birth_month = clampi(int(e.get("mes", f.birth_month)), 1, 12)
 	if String(e.get("cidade", "")) != "":
 		f.city = String(e["cidade"])
+	# Arquivos antigos podem ter sido copiados fora da tela de importação.
+	# Não deixar unidade inválida chegar à simulação nem alterar o JSON original.
+	if _measure_error(e, div) != "":
+		e = e.duplicate()
+		for key: String in ["altura", "envergadura", "peso_ficha", "peso_habitual"]:
+			if not e.has(key):
+				continue
+			var check := {key: e[key]}
+			if key == "envergadura" and e.has("altura"):
+				check["altura"] = e.altura
+			if _measure_error(check, div) != "":
+				e.erase(key)
 	GenReal.body(f, local, div, int(e.get("altura", 0)))
-	f.reach_cm = int(e.get("envergadura", f.reach_cm))
+	if e.has("envergadura"):
+		f.reach_cm = int(e.envergadura)
+		if not e.has("altura"):
+			f.height_cm = clampi(f.height_cm, maxi(145, f.reach_cm - 25), mini(215, f.reach_cm + 15))
+	if e.has("peso_ficha"):
+		f.vida["peso_ficha"] = float(e.peso_ficha)
+	if e.has("peso_habitual"):
+		f.natural_kg = float(e.peso_habitual)
 	f.southpaw = bool(e.get("canhoto", f.southpaw))
 	if bool(e.get("alterna", false)):
 		f.vida["alterna"] = true
 	if e.has("ufcstats"):
 		f.vida["ufcstats"] = String(e.ufcstats)
-	f.vida["medidas"] = (1 if e.has("altura") else 0) + (2 if e.has("envergadura") else 0)
+	# Bits independentes para medidas fornecidas, inclusive as do editor.
+	f.vida["medidas"] = (1 if e.has("altura") else 0) | (2 if e.has("envergadura") else 0) | (4 if e.has("peso_habitual") else 0)
 	var sample := UfcSample.of(f)
 	# Uma segunda arte escrita no elenco prevalece inclusive quando vazia.
 	# Amostra fraca deixa só a base em vez de atribuir uma escola por sorteio.

@@ -168,6 +168,7 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 	f.neck_w *= 1.0 + g.neck * 0.11
 	var fat := float(f.get("body_fat", 0.15))
 	var height := maxf(1.4, float(look.get("body_h", 178)) / 100.0)
+	f["stature_cm"] = float(look.get("body_h", 178.0))
 	f["weight_kg"] = float(look.get("body_kg",77.0))
 	var bmi := float(f.weight_kg) / (height * height)
 	if look.has("body_kg"):

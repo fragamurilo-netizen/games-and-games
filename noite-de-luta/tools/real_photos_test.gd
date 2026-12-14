@@ -18,6 +18,9 @@ func _initialize() -> void:
 	var url_pfl := RealPhotos.official_url("mitch-mckee")
 	_ok(url_pfl.begins_with(RealPhotos.PFL_HEADSHOTS) and RealPhotos.is_site_photo(url_pfl), "retrato da ficha oficial da PFL")
 	_ok(not RealPhotos.is_site_photo(RealPhotos.PFL_HEADSHOTS + "../abcdef.png"), "recusa outro caminho no servidor da PFL")
+	var homonym := '<div class="hero-profile__name">Anthony Romero</div>'
+	_ok(RealPhotos.PAGES["anthony-romero"] == "anthony-romero-0" and RealPhotos.official_url("anthony-romero").ends_with("ROMERO_ANTHONY_10-03.png"), "Anthony Romero do peso-pena tem ficha própria")
+	_ok(RealPhotos.page_matches(homonym + "Los Angeles", "anthony-romero") and not RealPhotos.page_matches(homonym + "Welland", "anthony-romero"), "recusa a ficha do homônimo canadense")
 	# Nome no endereço.
 	_ok(RealPhotos.slug("Jiří", "Procházka") == "jiri-prochazka", "acento some do endereço (%s)" % RealPhotos.slug("Jiří", "Procházka"))
 	_ok(RealPhotos.slug("Georges", "St-Pierre") == "georges-st-pierre", "hífen fica")

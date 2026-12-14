@@ -14,6 +14,52 @@ func _ok(cond: bool, what: String) -> void:
 		fails += 1
 
 
+func _check_measures(reals: Array, back: GameWorld) -> void:
+	var heights := 0
+	var reaches := 0
+	var weights := 0
+	var bad := []
+	for fighter: Fighter in reals:
+		var row := RealWorld.entry_of(fighter)
+		var saved := back.fighter(fighter.id)
+		var flags := int(saved.vida.get("medidas", 0))
+		var kg := RealWorld.profile_kg(saved)
+		if (flags & 1) != 0:
+			heights += 1
+		if (flags & 2) != 0:
+			reaches += 1
+		if kg > 0.0:
+			weights += 1
+		var valid := ((flags & 1) != 0) == row.has("altura") and ((flags & 2) != 0) == row.has("envergadura")
+		valid = valid and saved.height_cm == int(row.get("altura", fighter.height_cm))
+		valid = valid and saved.reach_cm == int(row.get("envergadura", fighter.reach_cm))
+		valid = valid and is_equal_approx(kg, float(row.get("peso_ficha", 0.0)))
+		valid = valid and ((flags & 4) != 0) == row.has("peso_habitual")
+		if not valid:
+			bad.append(fighter.display_name())
+	_ok(heights == reals.size() and reaches >= 739 and weights >= 740 and bad.is_empty(),
+		"%d alturas, %d envergaduras, %d pesos publicados após carregar a carreira, falhas %s" % [heights, reaches, weights, str(bad)])
+	var invalid := [{"altura": "179"}, {"altura": 72}, {"altura": 175.9}, {"envergadura": -1}, {"envergadura": 71},
+		{"altura": 180, "envergadura": 206}, {"altura": 180, "envergadura": 164}, {"peso_habitual": 155},
+		{"peso_habitual": false}, {"peso_habitual": -5}, {"peso_ficha": INF}, {"peso_ficha": "70 kg"}]
+	var rejected := invalid.all(func(row: Dictionary) -> bool: return RealWorld._measure_error(row, "M70") != "")
+	_ok(rejected, "rejeita polegadas, libras, texto, frações de cm e proporções inválidas")
+	_ok(RealWorld._measure_error({"altura": 163, "envergadura": 150}, "F52") == "", "aceita as medidas publicadas de Puja Tomar")
+	_ok(RealWorld._measure_error({"peso_habitual": 96.0}, "M120") == "" and RealWorld._measure_error({"peso_habitual": 90.0}, "M120") != "", "peso-pesado pode andar abaixo de 104 kg")
+	_ok(RealWorld._measure_error({"altura": 183}, "M77") == "" and RealWorld._measure_error({"envergadura": 188}, "M77") == "", "aceita medidas parciais")
+	# A mesma validação precisa barrar arquivos de elenco, antes de aplicar os dados.
+	var fixture := "user://teste-medidas-elenco.json"
+	var file := FileAccess.open(fixture, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"categorias": {"M70": [{"sobrenome": "Amostra", "altura": 70}]}}))
+	file.close()
+	_ok(RealWorld.check_file(fixture).contains("altura"), "arquivo de elenco recusa altura em polegadas")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))
+	var legacy := Fighter.new()
+	legacy.vida["real"] = 1
+	legacy.natural_kg = 80.0
+	_ok(RealWorld.profile_kg(legacy) == 0.0, "peso habitual em save antigo não se torna peso publicado")
+
+
 func _initialize() -> void:
 	var weeks := 26
 	var detail := false
@@ -160,6 +206,7 @@ func _initialize() -> void:
 	# Save e volta.
 	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
+	_check_measures(reals, back)
 	_ok(Leagues.spec(back, "vfl").divs.size() == 8, "o save guarda as oito categorias do torneio da PFL")
 	back.event_counters.erase("_pfl8")
 	_ok(Leagues.spec(back, "vfl").divs.size() == 6 and Leagues.prize(back) == 1000000.0, "save anterior mantém seis categorias e prêmio")
@@ -203,11 +250,12 @@ func _initialize() -> void:
 	_ok(edited.record.ko_w == 1 and edited.record.sub_w == 5 and edited.record.dec_w == 1, "elenco editado prevalece sobre a amostra")
 	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
 	# Usa uma cópia do save e um arquivo de teste. Não substitui o elenco instalado.
-	var source := back.fighter((reals[0] as Fighter).id)
+	var source := back.fighter(int(back.champions["M120"]))
 	source.look0 = source.look.duplicate(true)
 	source.look0["measurements"] = [source.height_cm, source.reach_cm, source.natural_kg]
 	source.height_cm += 2
 	source.reach_cm += 3
+	source.natural_kg = 96.0
 	source.look.merge({"ed": 1, "marks": 2, "an_delts": 0.66, "an_orbit": -0.5, "freckle": 1,
 		"stubble_tone": 4, "portrait_turn": -0.75, "portrait_pitch": 0.55, "portrait_roll": 0.25, "drawn_portrait": 1, "hs": 17, "er": 6, "cauliflower": 0.62}, true)
 	VisualIdentity.sync(source)
@@ -266,6 +314,8 @@ func _initialize() -> void:
 			break
 	_ok(target != null and target.look.get("marks") == 2 and target.look.get("an_delts") == 0.66 and target.height_cm == source.height_cm and target.reach_cm == source.reach_cm, "outra carreira mantém marcas, corpo, altura e alcance")
 	if target != null:
+		_ok(is_equal_approx(target.natural_kg, source.natural_kg) and (int(target.vida.medidas) & 4) != 0, "peso habitual editado mantido na carreira seguinte")
+		_ok(is_equal_approx(RealWorld.profile_kg(target), RealWorld.profile_kg(source)) and not is_equal_approx(RealWorld.profile_kg(target), target.natural_kg), "peso publicado e peso habitual continuam separados")
 		var src := FaceGen.features(source.face_seed, source.eth, 27, source.look)
 		var dst := FaceGen.features(target.face_seed, target.eth, 27, target.look)
 		# O JSON lê a versão inteira do genoma como float. Compara cada eixo numérico.

@@ -84,7 +84,7 @@ func _one(row: Array) -> void:
 	# Se a foto mudou de endereço, verificar a página oficial antes de usar.
 	var slugs: Array = [String(RealPhotos.PAGES.get(key, row[2]))]
 	for alt: String in [String(row[2]).trim_suffix("-jr"), RealPhotos.slug(first, last)]:
-		if not slugs.has(alt):
+		if not RealPhotos.HOMONYMS.has(key) and not slugs.has(alt):
 			slugs.append(alt)
 	for sl: String in slugs:
 		if direct.begins_with(RealPhotos.PFL_HEADSHOTS):
@@ -102,7 +102,7 @@ func _one(row: Array) -> void:
 			if url != direct and RealPhotos.is_site_photo(url):
 				got = await _save_from(url, first, last, UA_SITE)
 	# 2) Wikipédia (só fotos de licença livre).
-	if not got and not _stop and not RealPhotos.changed_since(first, last, _started_at):
+	if not got and not _stop and not RealPhotos.HOMONYMS.has(key) and not RealPhotos.changed_since(first, last, _started_at):
 		var app := String(ProjectSettings.get_setting("application/config/name")).replace(" ", "")
 		var agent := "%s/%s (jogo pessoal, Godot)" % [app, ProjectSettings.get_setting("application/config/version")]
 		var js := await _fetch(RealPhotos.wiki_url(first, last), agent)

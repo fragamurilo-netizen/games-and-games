@@ -24,7 +24,7 @@ static var _links := {}
 static var _pfl := {}
 const PFL_HEADSHOTS := "https://pflmma-prod.s3.amazonaws.com/fighters/headshots/"
 ## A grafia da ficha às vezes difere da usada no ranking.
-const PAGES := {"regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
+const PAGES := {"anthony-romero":"anthony-romero-0", "regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
 	"sharabutdin-magomedov":"shara-magomedov", "beatriz-mesquita":"bia-mesquita",
 	"patricio-pitbull":"patricio-freire", "quinton-jackson":"rampage-jackson"}
 const HEADINGS := {"maheshate-hayisaer":"maheshate", "rong-zhu":"rongzhu", "alateng-heili":"alatengheili",
@@ -33,6 +33,9 @@ const HEADINGS := {"maheshate-hayisaer":"maheshate", "rong-zhu":"rongzhu", "alat
 	"su-mudaerji":"sumudaerji", "mizuki-inoue":"mizuki", "benson-henderson":"ben-henderson",
 	"abusupiyan-magomedov":"abus-magomedov", "sharabutdin-magomedov":"shara-magomedov",
 	"beatriz-mesquita":"bia-mesquita", "quinton-jackson":"rampage-jackson"}
+## O endereço sem sufixo é do peso-leve canadense. Só aceitar a
+## ficha de Los Angeles para o atleta do peso-pena, inclusive ao renovar a foto.
+const HOMONYMS := {"anthony-romero": "Los Angeles"}
 static var _versions := {}
 static var _cleared_at := 0
 
@@ -392,6 +395,8 @@ static func image_at(path: String, px: int) -> Image:
 ## Busca por nome e sobrenome, nunca pelo nome de um adversário citado
 ## na página. Só aceita a ficha se o título também identificar o atleta.
 static func page_matches(html: String, key: String) -> bool:
+	if HOMONYMS.has(key) and not html.contains(String(HOMONYMS[key])):
+		return false
 	var h := html.find("hero-profile__name")
 	if h < 0:
 		return false

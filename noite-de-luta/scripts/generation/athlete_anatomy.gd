@@ -24,6 +24,33 @@ const FEMALE_BASES := [
 	{"chest":0.85,"waist":0.84,"hips":0.92,"arm":0.27,"thigh":0.48,"calf":0.275,"neck":0.29},
 ]
 
+## Correção de superfície, compartilhada pela foto e a luta. A escala geral de massa
+## já vem de composition. Aqui separam-se os tecidos moles dos pontos ósseos e o
+## ventre muscular de cada inserção, sem deslocar as articulações nem o alcance.
+class Contour:
+	var bulk: float
+	var soft: float
+	var tone: float
+	var taper: float
+	var limb: float
+	var joint: float
+
+	func _init(face: Dictionary, stature: float) -> void:
+		var height := clampf(stature, 140.0, 225.0) * 0.01
+		var female := bool(face.get("fem", false))
+		var mass := clampf(float(face.get("weight_kg", 77.0)), 38.0, 190.0)
+		var fat := clampf(float(face.get("body_fat", 0.16)), 0.04, 0.65)
+		var bmi := mass / (height * height)
+		bulk = clampf((bmi - (22.7 if female else 25.5)) / 7.2, -1.0, 1.0)
+		soft = smoothstep(0.13 if female else 0.105, 0.48, fat)
+		tone = AthleteAnatomy.definition(face)
+		# Atletas longilíneos: ventre mais alongado, articulações proporcionalmente
+		# menores. No robusto, a gordura suaviza a transição para o tendão.
+		taper = clampf((height - (1.66 if female else 1.785)) * 3.1 - bulk * 0.55, -1.0, 1.0)
+		limb = 1.0 + 0.062 * bulk + 0.052 * tone - 0.085 * soft - 0.024 * taper
+		joint = 1.0 + 0.053 * bulk - 0.045 * taper
+
+
 ## A definição é visual. O controle não altera o peso nem a preparação física.
 static func definition(face: Dictionary) -> float:
 	var muscle := float(face.get("muscle", 0.5))

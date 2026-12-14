@@ -69,6 +69,12 @@ jobs:
         run: bash tools/ci_run.sh estudo res://tools/fight_study_probe.gd
       - name: Penteados, barbas e movimento
         run: bash tools/ci_run.sh visual res://tools/grooming_probe.gd
+      - name: Balança, regulamentos, contato dos golpes e tecido
+        run: |
+          bash tools/ci_run.sh medidas res://tools/measures_probe.gd
+          bash tools/ci_run.sh golpes res://tools/strike_motion_probe.gd
+          bash tools/ci_run.sh calcoes res://tools/shorts_probe.gd
+          python3 tools/medidas_reais.py
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality

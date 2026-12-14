@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 111 de 14/12/2026 — CagePulse MMA 2.2.0 (versionCode 136) — Medidas, contato e movimento
+
+- O elenco inicial do Mundo real tem 742 atletas com altura publicada, 739 com envergadura e 740 com peso de ficha compatível. O editor aceita décimos de kg, pesados mais leves e braços até 15 cm abaixo da altura. O peso da ficha é uma referência para a carreira. O início de um mundo novo carrega as medidas da base. Carreiras em andamento preservam os atletas do save.
+- A pesagem distingue o limite acordado, o peso efetivo e a massa estimada na luta. A ficha de transmissão e a reprise usam os dados guardados, com um traço se a balança não constar do arquivo. Na liga com hidratação as categorias do jogo seguem os tetos em libras da ONE. As janelas de recuperação, o impacto no desempenho e as regras de tolerância dos eventos genéricos são aproximações do jogo.
+- O alcance disponível orienta a entrada e a seleção de golpes. A massa na noite da luta influencia a troca, as quedas e o controle na grade e no chão. Há 28 variações novas, 125 entradas na tabela de golpes, além das quedas e finalizações. O clinch considera a pegada. As restrições de cotoveladas valem também para respostas e sequências. Joelhada na cabeça de quem está no chão depende do regulamento.
+- O corpo usa composição e estatura para dar volume aos segmentos. Revisamos punhos, mãos, pés, pele, olhos, suor e sombras. O catálogo soma 368 cabelos e 235 barbas. A roupa reage à aceleração de cada perna, ao contato com as coxas e à lona, com três cortes e seis tecidos.
+- Novas sondas em tools verificam a pesagem, golpes e calções. Conferimos 336 contatos em duas bases, dois sexos e diferentes biotipos, incluindo 19 cm de diferença de altura. A sonda de regras contou 701 contatos no chão. A amostra de 3.000 lutas teve 17,8% de KO, 9,7% de TKO, 18,7% de finalização, 51,3% de decisão e 2,6% de empate.
+- A simulação de 26 semanas mudou intencionalmente. O resultado sequencial e o paralelo foram c3b1654663ca1131 com 626 lutas. Incluímos a carreira de teste da 2.1.0 para conferir leitura e avanço de quatro semanas. Os novos campos em Bout.weigh são opcionais.
+
+As referências para as regras incluem [ABC](https://www.abcboxing.com/wp-content/uploads/2026/08/Unified-Rules-of-MMA-8.2026.pdf), [ONE](https://www.onefc.com/martial-arts/) e [PFL World Tournament 2025](https://pflmma.com/news/pfl-announces-2025-world-tournament). Fontes individuais das medidas em tools/medidas_reais.tsv.
+
 ## Rodada 110 de 14/12/2026 — CagePulse MMA 2.1.0 (versionCode 135) — Da academia ao cinturão
 
 - Em Academia, a aba Treino permite escolher atleta, profissional, habilidade e carga para quatro sessões individuais. O número de horários depende do tatame. A aba Comissão oferece cursos de quatro, seis e oito semanas, com salário e ganhos previstos. Coaching controla pausas por contusão, camp externo e luta, registra o ganho real, respeita o teto e devolve as sessões não usadas. Estado no registro de cada profissional. Testes em coaching_probe e coaching_shots_runner.

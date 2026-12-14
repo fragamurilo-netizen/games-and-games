@@ -16,6 +16,13 @@ const MATERIALS := [
 	Vector4(0.74, 1.08, 0.70, 0.61), Vector4(0.42, 0.89, 0.92, 0.59),
 	Vector4(1.08, 0.72, 0.58, 0.51), Vector4(0.79, 1.37, 0.76, 0.63),
 ]
+# Rigidez à flexão, brilho, densidade das pregas e resistência à passagem
+# do ar. Separadas da massa: o cetim leve infla, a microfibra respira.
+const WEAVE := [
+	Vector4(0.94, 0.14, 1.04, 0.90), Vector4(0.72, 0.95, 1.24, 1.12),
+	Vector4(1.26, 0.32, 0.86, 0.97), Vector4(1.38, 0.41, 1.30, 0.35),
+	Vector4(0.88, 0.24, 1.17, 0.65), Vector4(1.14, 0.09, 0.76, 0.85),
+]
 const TITLE_KITS := ["Preto e ouro", "Branco e ouro", "Meu conjunto"]
 
 # Segmentos em coordenadas da malha da coxa. A mesma arte acompanha o corte e a dobra nos dois desenhos.
@@ -30,6 +37,10 @@ const PANELS := [
 
 static func material(index: int) -> Vector4:
 	return MATERIALS[clampi(index, 0, MATERIALS.size() - 1)]
+
+
+static func weave(index: int) -> Vector4:
+	return WEAVE[clampi(index, 0, WEAVE.size() - 1)]
 
 
 static func surface_friction(index: int) -> float:

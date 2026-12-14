@@ -1,5 +1,5 @@
 {
-	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, com a ordem de jogo da primeira lista e os demais por desempenho aproximado (base de setembro a dezembro de 2026). Adições em 14/12/2026, fichas em www.ufc.com.br/athlete/<ufc>. Cartéis e anos de nascimento sujeitos a divergências entre fontes. Edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). mes é o mês de nascimento, alterna indica troca de base e atributos aceita as chaves do jogo com notas de 1 a 100. ufcstats é o ID da amostra de lutas. Remova esse campo se trocar a pessoa. O retrato pode usar foto local ou o desenho do jogo. sem_resultado é a quantidade de lutas sem resultado. Ao trocar a pessoa, remova também ufc. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json.",
+	"_doc": "Elenco do Mundo real (versão pessoal). Uma lista por categoria, do campeão para baixo, com a ordem de jogo da primeira lista e os demais por desempenho aproximado (base de setembro a dezembro de 2026). Adições em 14/12/2026, fichas em www.ufc.com.br/athlete/<ufc>. Cartéis e anos de nascimento sujeitos a divergências entre fontes. Edite à vontade. Campos de cada lutador: nome, sobrenome, apelido, pais (código de três letras do jogo), nascimento (ano), cartel (V-D ou V-D-E), estilo (id de styles.json), academia (nome de 'academias'; vazio = uma academia do país). Opcionais: cidade (onde nasceu), altura e envergadura (cm), canhoto (true/false), nocautes e finalizacoes (vitórias por cada método). mes é o mês de nascimento, alterna indica troca de base e atributos aceita as chaves do jogo com notas de 1 a 100. ufcstats é o ID da amostra de lutas. Remova esse campo se trocar a pessoa. O retrato pode usar foto local ou o desenho do jogo. sem_resultado é a quantidade de lutas sem resultado. Ao trocar a pessoa, remova também ufc. As organizações trocam o nome das inventadas, na mesma ordem de mma.json; 'ligas' dá o nome das duas ligas rivais (vfl = PFL, zen = ONE). A história de verdade do UFC fica em historia_real.json. Medidas em centímetros inteiros. Quando disponível, peso_ficha é a referência publicada em kg. Só peso_habitual altera o peso cotidiano, também em kg. O limite vem da categoria. Veja docs/MUNDO_REAL.md.",
 	"versao": 1,
 	"academias": {
 		"MMA Factory": {
@@ -311,7 +311,8 @@
 				"mes": 4,
 				"canhoto": false,
 				"ufcstats": "787bb1f087ccff8a",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 111.1
 			},
 			{
 				"nome": "Tom",
@@ -362,7 +363,8 @@
 				"mes": 4,
 				"canhoto": false,
 				"ufcstats": "399afbabc02376b5",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 116.1
 			},
 			{
 				"nome": "Alex",
@@ -416,7 +418,8 @@
 				"mes": 7,
 				"canhoto": false,
 				"ufcstats": "e5549c82bfb5582d",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 110.0
 			},
 			{
 				"nome": "Alexander",
@@ -451,7 +454,8 @@
 				"mes": 10,
 				"canhoto": false,
 				"ufcstats": "279566840aa55bf2",
-				"estilo2": "karate"
+				"estilo2": "karate",
+				"peso_ficha": 113.4
 			},
 			{
 				"nome": "Sergei",
@@ -479,12 +483,13 @@
 					"frio",
 					"matador"
 				],
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 213,
 				"mes": 5,
 				"canhoto": true,
 				"ufcstats": "f14cf73e51b29254",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 116.6
 			},
 			{
 				"nome": "Josh",
@@ -515,11 +520,12 @@
 				],
 				"mes": 11,
 				"altura": 185,
-				"envergadura": 185,
+				"envergadura": 187,
 				"canhoto": false,
 				"ufcstats": "955da1675ad58a50",
 				"academia": "Jackson Wink MMA",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 108.0
 			},
 			{
 				"nome": "Curtis",
@@ -553,7 +559,8 @@
 				"mes": 2,
 				"canhoto": false,
 				"ufcstats": "fa6796c55d6c5440",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Waldo",
@@ -587,7 +594,8 @@
 				"envergadura": 198,
 				"canhoto": false,
 				"ufcstats": "fc08099550072fe4",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 117.9
 			},
 			{
 				"nome": "Rizvan",
@@ -618,7 +626,8 @@
 				"envergadura": 193,
 				"canhoto": false,
 				"ufcstats": "739fd4fbb5d862f4",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 108.9
 			},
 			{
 				"nome": "Vitor",
@@ -641,10 +650,11 @@
 				"perfil": "forca+ queda+ potencia+",
 				"mes": 8,
 				"altura": 188,
-				"envergadura": 196,
+				"envergadura": 197,
 				"canhoto": false,
 				"ufcstats": "71171fc96445bf65",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Serghei",
@@ -672,11 +682,12 @@
 					"guerreiro"
 				],
 				"mes": 1,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
 				"ufcstats": "e2f6b2769aaedd6c",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 117.9
 			},
 			{
 				"nome": "Ante",
@@ -702,11 +713,12 @@
 					"humilde"
 				],
 				"mes": 8,
-				"altura": 190,
+				"altura": 192,
 				"envergadura": 198,
 				"canhoto": false,
 				"ufcstats": "7d8435c56043b0ae",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 108.4
 			},
 			{
 				"nome": "Valter",
@@ -736,10 +748,11 @@
 				],
 				"mes": 12,
 				"altura": 198,
-				"envergadura": 198,
+				"envergadura": 199,
 				"canhoto": false,
 				"ufcstats": "f5779a2303ed76ec",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Tyrell",
@@ -761,7 +774,10 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "queda+ forca+ por_cima+",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"altura": 191,
+				"envergadura": 192,
+				"peso_ficha": 117.0
 			},
 			{
 				"nome": "Derrick",
@@ -791,7 +807,7 @@
 				"bio": [
 					"The Black Beast, de Houston, tem o recorde de nocautes da história do UFC e as entrevistas mais engraçadas."
 				],
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 201,
 				"cidade": "Houston",
 				"rosto": {
@@ -809,7 +825,8 @@
 				"canhoto": false,
 				"ufcstats": "d3df1add9d9a7efb",
 				"academia": "4oz Fight Club",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 117.9
 			},
 			{
 				"nome": "Mario",
@@ -835,7 +852,8 @@
 				"envergadura": 201,
 				"canhoto": false,
 				"ufcstats": "39d309957c5c210d",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Jailton",
@@ -866,10 +884,11 @@
 					"Baiano de Salvador, chegou ao UFC pela Contender Series e venceu as primeiras lutas sem levar quase nenhum golpe."
 				],
 				"mes": 6,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "41e83a89929d1327"
+				"ufcstats": "41e83a89929d1327",
+				"peso_ficha": 113.0
 			},
 			{
 				"nome": "Shamil",
@@ -899,9 +918,10 @@
 				],
 				"mes": 2,
 				"altura": 193,
-				"envergadura": 198,
+				"envergadura": 199,
 				"canhoto": false,
-				"ufcstats": "6747ccd6d1acd266"
+				"ufcstats": "6747ccd6d1acd266",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Marcin",
@@ -929,10 +949,11 @@
 					"guerreiro"
 				],
 				"mes": 11,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "c9cf753cfdf77fc2"
+				"ufcstats": "c9cf753cfdf77fc2",
+				"peso_ficha": 111.6
 			},
 			{
 				"nome": "Jairzinho",
@@ -963,7 +984,8 @@
 				"altura": 188,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "2cd428e9606856fd"
+				"ufcstats": "2cd428e9606856fd",
+				"peso_ficha": 109.8
 			},
 			{
 				"nome": "Tai",
@@ -996,9 +1018,10 @@
 				],
 				"mes": 3,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "c62fbc117d57b943"
+				"ufcstats": "c62fbc117d57b943",
+				"peso_ficha": 119.7
 			},
 			{
 				"nome": "Marcos Rogério",
@@ -1028,9 +1051,10 @@
 				],
 				"mes": 6,
 				"altura": 185,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "ab943cd2c3c17825"
+				"ufcstats": "ab943cd2c3c17825",
+				"peso_ficha": 114.8
 			},
 			{
 				"nome": "Martin",
@@ -1062,7 +1086,8 @@
 				"altura": 193,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "8eb046f83e82bf26"
+				"ufcstats": "8eb046f83e82bf26",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Mick",
@@ -1093,7 +1118,8 @@
 				"altura": 193,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "0d5cc0170c1a7e71"
+				"ufcstats": "0d5cc0170c1a7e71",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Brando",
@@ -1110,7 +1136,8 @@
 				"altura": 196,
 				"envergadura": 202,
 				"canhoto": false,
-				"ufcstats": "d0fd0d9ee560dae7"
+				"ufcstats": "d0fd0d9ee560dae7",
+				"peso_ficha": 111.1
 			},
 			{
 				"nome": "Anthony",
@@ -1126,7 +1153,8 @@
 				"cidade": "Miami",
 				"altura": 180,
 				"envergadura": 198,
-				"ufcstats": "b34976c022b24568"
+				"ufcstats": "b34976c022b24568",
+				"peso_ficha": 108.0
 			},
 			{
 				"nome": "Kennedy",
@@ -1142,7 +1170,8 @@
 				"altura": 196,
 				"envergadura": 211,
 				"canhoto": true,
-				"ufcstats": "8667caa0451d245b"
+				"ufcstats": "8667caa0451d245b",
+				"peso_ficha": 107.0
 			},
 			{
 				"nome": "Tanner",
@@ -1158,7 +1187,8 @@
 				"altura": 188,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "04c8b08b16a5b99e"
+				"ufcstats": "04c8b08b16a5b99e",
+				"peso_ficha": 112.3
 			},
 			{
 				"nome": "Tallison",
@@ -1174,7 +1204,8 @@
 				"altura": 201,
 				"envergadura": 211,
 				"canhoto": false,
-				"ufcstats": "17923f676f100e16"
+				"ufcstats": "17923f676f100e16",
+				"peso_ficha": 117.0
 			},
 			{
 				"nome": "Joel",
@@ -1189,7 +1220,8 @@
 				"cidade": "Augusta",
 				"altura": 188,
 				"envergadura": 187,
-				"ufcstats": "6188ad39d85a8bf8"
+				"ufcstats": "6188ad39d85a8bf8",
+				"peso_ficha": 118.4
 			},
 			{
 				"nome": "Jovan",
@@ -1203,8 +1235,9 @@
 				"ufc": "jovan-leka",
 				"cidade": "Vojvodina",
 				"altura": 193,
-				"envergadura": 190,
-				"ufcstats": "182a73d5b4e57871"
+				"envergadura": 191,
+				"ufcstats": "182a73d5b4e57871",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Gökhan",
@@ -1216,9 +1249,10 @@
 				"cartel": "12-2",
 				"estilo": "boxe",
 				"ufc": "gokhan-saricam",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 192,
-				"ufcstats": "1a97a3ef4c758fae"
+				"ufcstats": "1a97a3ef4c758fae",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Steven",
@@ -1234,7 +1268,8 @@
 				"altura": 196,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "e56cee1ad697db04"
+				"ufcstats": "e56cee1ad697db04",
+				"peso_ficha": 118.4
 			},
 			{
 				"nome": "Thomas",
@@ -1249,7 +1284,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "764d39074a352e33"
+				"ufcstats": "764d39074a352e33",
+				"peso_ficha": 119.7
 			},
 			{
 				"nome": "José",
@@ -1264,7 +1300,8 @@
 				"cidade": "Nova Olímpia",
 				"altura": 193,
 				"envergadura": 193,
-				"ufcstats": "4e30f2761b6bd3b5"
+				"ufcstats": "4e30f2761b6bd3b5",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Jhonata",
@@ -1280,7 +1317,8 @@
 				"altura": 193,
 				"envergadura": 202,
 				"canhoto": false,
-				"ufcstats": "25f9a5f3e8a52618"
+				"ufcstats": "25f9a5f3e8a52618",
+				"peso_ficha": 115.2
 			},
 			{
 				"nome": "Robelis",
@@ -1295,7 +1333,8 @@
 				"altura": 201,
 				"envergadura": 213,
 				"canhoto": false,
-				"ufcstats": "140567899d98978a"
+				"ufcstats": "140567899d98978a",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Allen",
@@ -1310,7 +1349,8 @@
 				"cidade": "Mineola",
 				"altura": 196,
 				"envergadura": 204,
-				"ufcstats": "73a78713bd899f4c"
+				"ufcstats": "73a78713bd899f4c",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "RJ",
@@ -1323,10 +1363,11 @@
 				"estilo": "wrestling",
 				"ufc": "rj-harris",
 				"cidade": "Zanesville",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "e03187ec8b5b6abc"
+				"ufcstats": "e03187ec8b5b6abc",
+				"peso_ficha": 117.0
 			},
 			{
 				"nome": "Denzel",
@@ -1341,7 +1382,8 @@
 				"cidade": "Atlanta",
 				"altura": 185,
 				"envergadura": 196,
-				"ufcstats": "b5c19c34f12c917e"
+				"ufcstats": "b5c19c34f12c917e",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Gable",
@@ -1357,7 +1399,8 @@
 				"cidade": "Portage",
 				"altura": 180,
 				"envergadura": 188,
-				"ufcstats": "f7e856a73c96048e"
+				"ufcstats": "f7e856a73c96048e",
+				"peso_ficha": 112.9
 			},
 			{
 				"nome": "Guilherme",
@@ -1372,7 +1415,8 @@
 				"cidade": "São José dos Campos",
 				"altura": 198,
 				"envergadura": 206,
-				"ufcstats": "ba15006c804a8de0"
+				"ufcstats": "ba15006c804a8de0",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Sean",
@@ -1389,7 +1433,8 @@
 				"altura": 188,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "0f3a990526c5e706"
+				"ufcstats": "0f3a990526c5e706",
+				"peso_ficha": 114.3
 			},
 			{
 				"nome": "Alexander",
@@ -1402,10 +1447,11 @@
 				"estilo": "mma",
 				"ufc": "alexander-poppeck",
 				"sem_resultado": 1,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "56bf3ed155bd0fcd"
+				"ufcstats": "56bf3ed155bd0fcd",
+				"peso_ficha": 97.5
 			},
 			{
 				"nome": "Lucas",
@@ -1420,7 +1466,8 @@
 				"cidade": "Big Rapids",
 				"altura": 189,
 				"envergadura": 199,
-				"ufcstats": "20e04625a5395a06"
+				"ufcstats": "20e04625a5395a06",
+				"peso_ficha": 119.7
 			},
 			{
 				"nome": "Gabriel",
@@ -1435,7 +1482,8 @@
 				"cidade": "Roca Sales",
 				"altura": 188,
 				"envergadura": 193,
-				"ufcstats": "e3fc6c1fab298561"
+				"ufcstats": "e3fc6c1fab298561",
+				"peso_ficha": 106.1
 			},
 			{
 				"nome": "Louie",
@@ -1448,10 +1496,11 @@
 				"estilo": "boxe",
 				"ufc": "louie-sutherland",
 				"cidade": "London",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "cdb7b38b1b357f26"
+				"ufcstats": "cdb7b38b1b357f26",
+				"peso_ficha": 119.7
 			},
 			{
 				"nome": "Javad",
@@ -1465,7 +1514,10 @@
 				"ufc": "javad-mahjoub",
 				"academia": "Tristar Gym",
 				"cidade": "Mashhad",
-				"ufcstats": "e9f9add1481fc11c"
+				"ufcstats": "e9f9add1481fc11c",
+				"altura": 185,
+				"envergadura": 193,
+				"peso_ficha": 114.5
 			},
 			{
 				"nome": "Max",
@@ -1478,7 +1530,9 @@
 				"estilo": "bjj",
 				"ufc": "max-gimenis",
 				"altura": 185,
-				"ufcstats": "6a311920edd73c85"
+				"ufcstats": "6a311920edd73c85",
+				"envergadura": 192,
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Terrance",
@@ -1493,7 +1547,9 @@
 				"academia": "4oz Fight Club",
 				"cidade": "Houston",
 				"altura": 188,
-				"ufcstats": "23a81656507b56a3"
+				"ufcstats": "23a81656507b56a3",
+				"envergadura": 194,
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Alvin",
@@ -1509,7 +1565,8 @@
 				"altura": 185,
 				"envergadura": 187,
 				"canhoto": false,
-				"ufcstats": "ab2a4b5e04dc5fe9"
+				"ufcstats": "ab2a4b5e04dc5fe9",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Marcus",
@@ -1525,7 +1582,8 @@
 				"altura": 188,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "095854a135e6db55"
+				"ufcstats": "095854a135e6db55",
+				"peso_ficha": 115.7
 			},
 			{
 				"nome": "Elisha",
@@ -1541,7 +1599,8 @@
 				"altura": 183,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "87e4a3a5080ee7ce"
+				"ufcstats": "87e4a3a5080ee7ce",
+				"peso_ficha": 108.0
 			},
 			{
 				"nome": "Sergei",
@@ -1554,8 +1613,9 @@
 				"estilo": "combat_sambo",
 				"altura": 185,
 				"pfl": "sergei-bilostenniy",
-				"envergadura": 190,
-				"estilo2": "kickboxing"
+				"envergadura": 191,
+				"estilo2": "kickboxing",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Vadim",
@@ -1570,7 +1630,8 @@
 				"pfl": "vadim-nemkov",
 				"sem_resultado": 1,
 				"envergadura": 193,
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Oleg",
@@ -1584,7 +1645,8 @@
 				"altura": 188,
 				"pfl": "oleg-popov",
 				"envergadura": 192,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Denis",
@@ -1598,7 +1660,8 @@
 				"altura": 196,
 				"pfl": "denis-goltsov",
 				"envergadura": 198,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Alexandr",
@@ -1612,7 +1675,8 @@
 				"altura": 188,
 				"pfl": "alexandr-romanov",
 				"envergadura": 192,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Maxwell",
@@ -1626,7 +1690,8 @@
 				"altura": 196,
 				"pfl": "maxwell-djantounana",
 				"envergadura": 199,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Jose",
@@ -1637,10 +1702,11 @@
 				"mes": 3,
 				"cartel": "12-6-0",
 				"estilo": "bjj",
-				"altura": 190,
+				"altura": 191,
 				"pfl": "jose-augusto",
 				"envergadura": 185,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 120.7
 			},
 			{
 				"nome": "Pouya",
@@ -1654,7 +1720,8 @@
 				"altura": 188,
 				"pfl": "pouya-rahmani",
 				"envergadura": 201,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 120.2
 			},
 			{
 				"nome": "Eduardo",
@@ -1668,7 +1735,8 @@
 				"altura": 188,
 				"pfl": "eduardo-neves",
 				"envergadura": 199,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 120.2
 			}
 		],
 		"M93": [
@@ -1719,7 +1787,8 @@
 				"mes": 11,
 				"canhoto": false,
 				"ufcstats": "9014c02eff8b3d62",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Magomed",
@@ -1749,8 +1818,8 @@
 					"Daguestanês de Makhachkala, perdeu só para um golpe no último segundo em 2018 e passou anos invicto.",
 					"Tirou o cinturão de Alex Pereira em março de 2025 e o perdeu na revanche em outubro."
 				],
-				"altura": 190,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"cidade": "Makhachkala",
 				"rosto": {
 					"formato": "Largo",
@@ -1764,7 +1833,8 @@
 				"mes": 6,
 				"canhoto": false,
 				"ufcstats": "d802174b0c0c1f4e",
-				"estilo2": "combat_sambo"
+				"estilo2": "combat_sambo",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Jiří",
@@ -1795,7 +1865,7 @@
 					"Samurai de Brno que estuda o Bushido, luta de guarda baixa e foi campeão do Rizin antes do UFC.",
 					"Finalizou Glover Teixeira a 28 segundos do fim na luta do ano de 2022."
 				],
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 203,
 				"cidade": "Hostěradice",
 				"rosto": {
@@ -1813,7 +1883,8 @@
 				"mes": 10,
 				"canhoto": false,
 				"ufcstats": "009341ed974bad72",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Khalil",
@@ -1845,10 +1916,11 @@
 				],
 				"mes": 2,
 				"altura": 185,
-				"envergadura": 193,
+				"envergadura": 194,
 				"canhoto": true,
 				"ufcstats": "749f572d1d3161fb",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Navajo",
@@ -1875,7 +1947,8 @@
 				"envergadura": 201,
 				"canhoto": false,
 				"ufcstats": "b4b496ec2197ee3e",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Aleksandar",
@@ -1906,7 +1979,8 @@
 				"mes": 2,
 				"canhoto": false,
 				"ufcstats": "333b9e5c723ac873",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Paulo",
@@ -1954,7 +2028,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"ufcstats": "2e5c2aa8e4ab9d82",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Jamahal",
@@ -1993,7 +2068,8 @@
 				"altura": 193,
 				"envergadura": 201,
 				"ufcstats": "5444c5a201d3ee5a",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Azamat",
@@ -2021,10 +2097,11 @@
 				],
 				"mes": 4,
 				"altura": 178,
-				"envergadura": 180,
+				"envergadura": 182,
 				"canhoto": true,
 				"ufcstats": "e90a2f22417af68e",
-				"estilo2": "combat_sambo"
+				"estilo2": "combat_sambo",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Jan",
@@ -2058,7 +2135,8 @@
 				"envergadura": 198,
 				"canhoto": false,
 				"ufcstats": "99df7d0a2a08a8a8",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Dominick",
@@ -2090,7 +2168,8 @@
 				"envergadura": 196,
 				"ufcstats": "2e19380f34871c6a",
 				"academia": "Teixeira MMA & Fitness",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Bogdan",
@@ -2112,11 +2191,12 @@
 				},
 				"perfil": "potencia+ maos+",
 				"mes": 9,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 193,
 				"canhoto": false,
 				"ufcstats": "ef5dcb10d2bd4b0f",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Johnny",
@@ -2146,7 +2226,8 @@
 				"envergadura": 208,
 				"canhoto": false,
 				"ufcstats": "c21f26bbde777573",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Alonzo",
@@ -2173,7 +2254,8 @@
 				"envergadura": 193,
 				"canhoto": false,
 				"ufcstats": "a495f599e787614f",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Nikita",
@@ -2200,11 +2282,12 @@
 					"humilde"
 				],
 				"mes": 3,
-				"altura": 190,
-				"envergadura": 196,
+				"altura": 191,
+				"envergadura": 197,
 				"canhoto": false,
 				"ufcstats": "1091d4d957141094",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Volkan",
@@ -2233,10 +2316,11 @@
 				],
 				"mes": 9,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "0845c81e37d3bcb3",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Oumar",
@@ -2267,7 +2351,8 @@
 				"altura": 193,
 				"envergadura": 211,
 				"canhoto": false,
-				"ufcstats": "46e2011d92463b7e"
+				"ufcstats": "46e2011d92463b7e",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Mingyang",
@@ -2297,9 +2382,10 @@
 				"ufc": "zhang-mingyang",
 				"mes": 8,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "8a65fd9ba31fd3f7"
+				"ufcstats": "8a65fd9ba31fd3f7",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Modestas",
@@ -2323,11 +2409,12 @@
 				},
 				"perfil": "chutes+ maos+",
 				"mes": 2,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 193,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "476fe566d2df676e"
+				"ufcstats": "476fe566d2df676e",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Ryan",
@@ -2354,7 +2441,8 @@
 				"altura": 196,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "a67f5afa8d6a1b80"
+				"ufcstats": "a67f5afa8d6a1b80",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Dustin",
@@ -2378,10 +2466,11 @@
 				},
 				"perfil": "maos+ chutes+",
 				"mes": 4,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "e4277e87a789d687"
+				"ufcstats": "e4277e87a789d687",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Ion",
@@ -2410,9 +2499,10 @@
 				],
 				"mes": 12,
 				"altura": 185,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "cd13728ae1151f46"
+				"ufcstats": "cd13728ae1151f46",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Abdul-Rakhman",
@@ -2427,7 +2517,8 @@
 				"altura": 188,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "95aff2fd8d09a5f0"
+				"ufcstats": "95aff2fd8d09a5f0",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Damian",
@@ -2443,7 +2534,8 @@
 				"altura": 185,
 				"envergadura": 202,
 				"canhoto": false,
-				"ufcstats": "fdd22e895a70e4a8"
+				"ufcstats": "fdd22e895a70e4a8",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Jimmy",
@@ -2459,7 +2551,8 @@
 				"altura": 188,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "70e1f8a821b72c8b"
+				"ufcstats": "70e1f8a821b72c8b",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Magomed",
@@ -2474,7 +2567,8 @@
 				"cidade": "Dagestan",
 				"altura": 196,
 				"envergadura": 198,
-				"ufcstats": "bc5a51159ec2fdf2"
+				"ufcstats": "bc5a51159ec2fdf2",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Iwo",
@@ -2490,7 +2584,8 @@
 				"altura": 184,
 				"envergadura": 187,
 				"canhoto": false,
-				"ufcstats": "1c23ec2f1b71be40"
+				"ufcstats": "1c23ec2f1b71be40",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Lucas",
@@ -2503,9 +2598,10 @@
 				"estilo": "kickboxing",
 				"ufc": "lucas-fernando",
 				"cidade": "State of Rio de Janeiro",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 203,
-				"ufcstats": "3df223aeaacecf3f"
+				"ufcstats": "3df223aeaacecf3f",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Diyar",
@@ -2521,7 +2617,8 @@
 				"altura": 188,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "709fadb644ee3f51"
+				"ufcstats": "709fadb644ee3f51",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Uran",
@@ -2538,7 +2635,8 @@
 				"altura": 193,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "02f484417a6fa69d"
+				"ufcstats": "02f484417a6fa69d",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Billy",
@@ -2551,10 +2649,11 @@
 				"estilo": "mma",
 				"ufc": "billy-elekana",
 				"cidade": "Victorville",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 196,
 				"canhoto": true,
-				"ufcstats": "07a74004d964c7f4"
+				"ufcstats": "07a74004d964c7f4",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Muhammad",
@@ -2569,7 +2668,9 @@
 				"cidade": "Republic of Dagestan",
 				"altura": 188,
 				"canhoto": false,
-				"ufcstats": "b01a5e0dcd9f231d"
+				"ufcstats": "b01a5e0dcd9f231d",
+				"envergadura": 185,
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Luis",
@@ -2585,7 +2686,8 @@
 				"cidade": "Miami",
 				"altura": 175,
 				"envergadura": 187,
-				"ufcstats": "5dad1e8a516e6477"
+				"ufcstats": "5dad1e8a516e6477",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Liu",
@@ -2599,7 +2701,9 @@
 				"ufc": "liu-ce",
 				"cidade": "Liaoning",
 				"altura": 193,
-				"ufcstats": "a9936818d709e2d7"
+				"ufcstats": "a9936818d709e2d7",
+				"envergadura": 197,
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Rodolfo",
@@ -2612,10 +2716,11 @@
 				"estilo": "mma",
 				"ufc": "rodolfo-bellato",
 				"sem_resultado": 1,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "69898645d600abdb"
+				"ufcstats": "69898645d600abdb",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "İbo",
@@ -2628,10 +2733,11 @@
 				"estilo": "kickboxing",
 				"ufc": "ibo-aslan",
 				"cidade": "İstanbul",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "6e8f1bcdda94ff45"
+				"ufcstats": "6e8f1bcdda94ff45",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Junior",
@@ -2644,10 +2750,11 @@
 				"estilo": "kickboxing",
 				"ufc": "junior-tafa",
 				"cidade": "Brisbane",
-				"altura": 190,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "c15fa95b9a12fde4"
+				"ufcstats": "c15fa95b9a12fde4",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Julius",
@@ -2663,7 +2770,8 @@
 				"altura": 193,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "6add18754930182b"
+				"ufcstats": "6add18754930182b",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Christian",
@@ -2679,7 +2787,8 @@
 				"cidade": "Muskogee",
 				"altura": 196,
 				"envergadura": 198,
-				"ufcstats": "f5d82eccdea4e2dd"
+				"ufcstats": "f5d82eccdea4e2dd",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Felipe",
@@ -2695,7 +2804,8 @@
 				"altura": 187,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "e564146b9cf6dbef"
+				"ufcstats": "e564146b9cf6dbef",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Brendson",
@@ -2709,10 +2819,11 @@
 				"ufc": "brendson-ribeiro",
 				"sem_resultado": 1,
 				"cidade": "Belem do Para",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 206,
 				"canhoto": false,
-				"ufcstats": "49edd0d90f60fb7d"
+				"ufcstats": "49edd0d90f60fb7d",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Sedriques",
@@ -2728,7 +2839,8 @@
 				"altura": 188,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "4e6738062d469256"
+				"ufcstats": "4e6738062d469256",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Ivan",
@@ -2742,7 +2854,9 @@
 				"ufc": "ivan-gnizditskiy",
 				"cidade": "Uray",
 				"altura": 185,
-				"ufcstats": "057a241e4ba90c4d"
+				"ufcstats": "057a241e4ba90c4d",
+				"envergadura": 189,
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Luke",
@@ -2759,7 +2873,8 @@
 				"altura": 187,
 				"envergadura": 194,
 				"canhoto": false,
-				"ufcstats": "d62e280d0f7b6d6f"
+				"ufcstats": "d62e280d0f7b6d6f",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Chris",
@@ -2773,9 +2888,10 @@
 				"ufc": "christopher-ewert",
 				"cidade": "Quinta Normal",
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "54c2576b7f2f1f57"
+				"ufcstats": "54c2576b7f2f1f57",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Alik",
@@ -2792,7 +2908,8 @@
 				"altura": 188,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "92b5f4ee9ff40321"
+				"ufcstats": "92b5f4ee9ff40321",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Quentin",
@@ -2807,7 +2924,8 @@
 				"cidade": "New Haven",
 				"altura": 193,
 				"envergadura": 198,
-				"ufcstats": "15b1f83a90302adf"
+				"ufcstats": "15b1f83a90302adf",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Rafael",
@@ -2823,7 +2941,8 @@
 				"altura": 188,
 				"envergadura": 189,
 				"canhoto": false,
-				"ufcstats": "d6a8edb7410223a0"
+				"ufcstats": "d6a8edb7410223a0",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Kevin",
@@ -2839,7 +2958,8 @@
 				"altura": 201,
 				"envergadura": 203,
 				"canhoto": false,
-				"ufcstats": "7e9b36a9847db116"
+				"ufcstats": "7e9b36a9847db116",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Levi",
@@ -2855,7 +2975,8 @@
 				"cidade": "State of São Paulo",
 				"altura": 183,
 				"envergadura": 194,
-				"ufcstats": "9ac4e43ed56429ed"
+				"ufcstats": "9ac4e43ed56429ed",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Corey",
@@ -2866,11 +2987,12 @@
 				"mes": 9,
 				"cartel": "20-6-0",
 				"estilo": "folkstyle",
-				"altura": 190,
+				"altura": 191,
 				"pfl": "corey-anderson",
 				"sem_resultado": 1,
 				"envergadura": 198,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Luke",
@@ -2884,7 +3006,8 @@
 				"altura": 198,
 				"pfl": "luke-trainer",
 				"envergadura": 197,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Simeon",
@@ -2898,7 +3021,8 @@
 				"altura": 196,
 				"pfl": "simeon-powell",
 				"envergadura": 216,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Dovlet",
@@ -2912,7 +3036,8 @@
 				"altura": 180,
 				"pfl": "dovlet-yagshimuradov",
 				"envergadura": 183,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Rasul",
@@ -2926,7 +3051,8 @@
 				"altura": 178,
 				"pfl": "rasul-magomedov",
 				"envergadura": 185,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Sullivan",
@@ -2937,10 +3063,11 @@
 				"mes": 5,
 				"cartel": "8-3-0",
 				"estilo": "boxe",
-				"altura": 190,
+				"altura": 191,
 				"pfl": "sullivan-cauley",
 				"envergadura": 193,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Emiliano",
@@ -2954,7 +3081,8 @@
 				"altura": 188,
 				"pfl": "emiliano-sordi",
 				"envergadura": 196,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Rafael",
@@ -2968,7 +3096,8 @@
 				"altura": 193,
 				"pfl": "rafael-xavier",
 				"envergadura": 198,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Khabib",
@@ -2981,7 +3110,8 @@
 				"estilo": "wrestling",
 				"altura": 185,
 				"pfl": "khabib-nabiev",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 93.0
 			},
 			{
 				"nome": "Moustapha",
@@ -2995,7 +3125,8 @@
 				"altura": 193,
 				"pfl": "moustapha-diakhat",
 				"envergadura": 193,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 93.0
 			}
 		],
 		"M84": [
@@ -3045,7 +3176,8 @@
 				"mes": 2,
 				"canhoto": false,
 				"ufcstats": "0d8011111be000b2",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Khamzat",
@@ -3078,7 +3210,7 @@
 					"Dominou Dricus du Plessis por cinco rounds pelo cinturão em 2025 e o perdeu para Sean Strickland em 2026."
 				],
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"cidade": "Gerzel-Aul",
 				"rosto": {
 					"formato": "Quadrado",
@@ -3095,7 +3227,8 @@
 				"mes": 5,
 				"canhoto": false,
 				"ufcstats": "767755fd74662dbf",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Dricus",
@@ -3144,7 +3277,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "0d7b51c9d2649a6e",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Nassourdine",
@@ -3172,11 +3306,12 @@
 					"disciplinado"
 				],
 				"mes": 3,
-				"altura": 190,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "881bf86d4cba8578",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Brendan",
@@ -3205,10 +3340,11 @@
 				],
 				"mes": 12,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "2f181c0467965b98",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Caio",
@@ -3239,11 +3375,12 @@
 					"O líder do Fighting Nerds, de São Paulo, entra no octógono de óculos e jaleco."
 				],
 				"mes": 1,
-				"altura": 185,
-				"envergadura": 190,
+				"altura": 187,
+				"envergadura": 191,
 				"canhoto": true,
 				"ufcstats": "4126a78111c0855a",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Joe",
@@ -3271,10 +3408,11 @@
 				],
 				"mes": 9,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "c1085e1701b13eca",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Gregory",
@@ -3297,12 +3435,13 @@
 				},
 				"perfil": "potencia+ forca+ por_baixo+",
 				"mes": 2,
-				"altura": 190,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "d1c65d2cf2925ddd",
 				"academia": "Kill Cliff FC",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Anthony",
@@ -3330,10 +3469,11 @@
 				],
 				"mes": 10,
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "093e1f5bb73850be",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Robert",
@@ -3364,10 +3504,11 @@
 				],
 				"mes": 12,
 				"altura": 183,
-				"envergadura": 185,
+				"envergadura": 187,
 				"canhoto": false,
 				"ufcstats": "e1147d3d2dabe1ce",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Israel",
@@ -3420,7 +3561,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "1338e2c7480bdf9e",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Christian Leroy",
@@ -3447,7 +3589,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "a93f94c923c3a9cb",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Jared",
@@ -3471,11 +3614,12 @@
 				"perfil": "potencia+ maos+ queixo+",
 				"mes": 3,
 				"altura": 180,
-				"envergadura": 196,
+				"envergadura": 197,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "13a0275fa13c4d26",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Abusupiyan",
@@ -3502,7 +3646,8 @@
 				"envergadura": 198,
 				"canhoto": false,
 				"ufcstats": "36b8f265bcd1b7a4",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ikram",
@@ -3529,7 +3674,8 @@
 				"envergadura": 193,
 				"canhoto": true,
 				"ufcstats": "b07aed698fba8624",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Bo",
@@ -3563,7 +3709,8 @@
 				"envergadura": 193,
 				"canhoto": true,
 				"ufcstats": "35673bf5204524ee",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Sharabutdin",
@@ -3596,7 +3743,8 @@
 				"altura": 188,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "06734ca9d88dec3a"
+				"ufcstats": "06734ca9d88dec3a",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Reinier",
@@ -3630,7 +3778,8 @@
 				"altura": 193,
 				"envergadura": 198,
 				"canhoto": true,
-				"ufcstats": "d549cefc7c54ab78"
+				"ufcstats": "d549cefc7c54ab78",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Roman",
@@ -3657,7 +3806,8 @@
 				"altura": 188,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "327d5f279895110d"
+				"ufcstats": "327d5f279895110d",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Marvin",
@@ -3688,7 +3838,8 @@
 				"altura": 183,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "7acbb0972e75281a"
+				"ufcstats": "7acbb0972e75281a",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Roman",
@@ -3713,9 +3864,10 @@
 				"perfil": "potencia+ maos+",
 				"mes": 5,
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "9d83f6da776ff7d6"
+				"ufcstats": "9d83f6da776ff7d6",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Michel",
@@ -3749,7 +3901,8 @@
 				"altura": 185,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "595db60957de51d3"
+				"ufcstats": "595db60957de51d3",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Kelvin",
@@ -3775,8 +3928,9 @@
 				"canhoto": true,
 				"mes": 10,
 				"altura": 175,
-				"envergadura": 180,
-				"ufcstats": "8c0580d4fff106c1"
+				"envergadura": 182,
+				"ufcstats": "8c0580d4fff106c1",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Jun",
@@ -3792,7 +3946,8 @@
 				"altura": 178,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "285ae0b4a68221f4"
+				"ufcstats": "285ae0b4a68221f4",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ateba",
@@ -3810,7 +3965,8 @@
 				"envergadura": 206,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "2f815ed5f8278ba6"
+				"ufcstats": "2f815ed5f8278ba6",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Edmen",
@@ -3826,7 +3982,8 @@
 				"altura": 189,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "4144798612ef96e5"
+				"ufcstats": "4144798612ef96e5",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Andre",
@@ -3843,7 +4000,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "5f61780fe5e9b6d0"
+				"ufcstats": "5f61780fe5e9b6d0",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Baisangur",
@@ -3860,7 +4018,8 @@
 				"altura": 188,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "d1feea7a4bdcd503"
+				"ufcstats": "d1feea7a4bdcd503",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ryan",
@@ -3875,7 +4034,8 @@
 				"altura": 185,
 				"envergadura": 189,
 				"canhoto": false,
-				"ufcstats": "e463ce0a2ca474f4"
+				"ufcstats": "e463ce0a2ca474f4",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Brad",
@@ -3891,7 +4051,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "0c6d9ea8306c029e"
+				"ufcstats": "0c6d9ea8306c029e",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Nursulton",
@@ -3908,7 +4069,8 @@
 				"altura": 196,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "49d2a08964c5eb11"
+				"ufcstats": "49d2a08964c5eb11",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Michał",
@@ -3925,7 +4087,8 @@
 				"altura": 183,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "0d65c432720accb9"
+				"ufcstats": "0d65c432720accb9",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Rodolfo",
@@ -3940,7 +4103,8 @@
 				"altura": 183,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "260e9e0d4954aea6"
+				"ufcstats": "260e9e0d4954aea6",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ismail",
@@ -3956,7 +4120,8 @@
 				"altura": 183,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "6a96ad1bc34fb113"
+				"ufcstats": "6a96ad1bc34fb113",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Abubakar",
@@ -3969,7 +4134,9 @@
 				"estilo": "mma",
 				"ufc": "abubakar-vagaev",
 				"altura": 183,
-				"ufcstats": "f7adc1fd115f8fdd"
+				"ufcstats": "f7adc1fd115f8fdd",
+				"envergadura": 185,
+				"peso_ficha": 84.0
 			},
 			{
 				"nome": "Jacob",
@@ -3985,7 +4152,8 @@
 				"altura": 175,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "d4270315cbcf2569"
+				"ufcstats": "d4270315cbcf2569",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Mansur",
@@ -4002,7 +4170,8 @@
 				"altura": 188,
 				"envergadura": 202,
 				"canhoto": false,
-				"ufcstats": "841695e02c99a521"
+				"ufcstats": "841695e02c99a521",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Donte",
@@ -4018,7 +4187,8 @@
 				"altura": 173,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "ad5cb64af10fc946"
+				"ufcstats": "ad5cb64af10fc946",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Cam",
@@ -4032,10 +4202,11 @@
 				"ufc": "cameron-rowston",
 				"academia": "City Kickboxing",
 				"cidade": "Sydney",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "8ebc3a8da015d70c"
+				"ufcstats": "8ebc3a8da015d70c",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Matthieu",
@@ -4051,7 +4222,8 @@
 				"altura": 192,
 				"envergadura": 194,
 				"canhoto": false,
-				"ufcstats": "ec322adbabbfa6e7"
+				"ufcstats": "ec322adbabbfa6e7",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Brunno",
@@ -4067,7 +4239,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "1e719d4b676dc19a"
+				"ufcstats": "1e719d4b676dc19a",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Yousri",
@@ -4084,7 +4257,8 @@
 				"envergadura": 201,
 				"canhoto": false,
 				"ufcstats": "7674b836ce0698a0",
-				"academia": "Teixeira MMA & Fitness"
+				"academia": "Teixeira MMA & Fitness",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Zachary",
@@ -4103,7 +4277,8 @@
 				"envergadura": 196,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "23dec7c47cb418f8"
+				"ufcstats": "23dec7c47cb418f8",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "César",
@@ -4118,7 +4293,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "64d47ef881a437a4"
+				"ufcstats": "64d47ef881a437a4",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Anvarbek",
@@ -4132,7 +4308,9 @@
 				"ufc": "anvarbek-daniyalbekov",
 				"cidade": "Atlanaul",
 				"altura": 180,
-				"ufcstats": "859e0dafd04fe1ca"
+				"ufcstats": "859e0dafd04fe1ca",
+				"envergadura": 185,
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Nick",
@@ -4147,8 +4325,9 @@
 				"academia": "Dante Rivera BJJ",
 				"cidade": "Howell Township",
 				"altura": 185,
-				"envergadura": 190,
-				"ufcstats": "8988705468d04ef7"
+				"envergadura": 191,
+				"ufcstats": "8988705468d04ef7",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Cezary",
@@ -4162,10 +4341,11 @@
 				"ufc": "cezary-oleksiejczuk",
 				"academia": "Fighting Nerds",
 				"cidade": "Wlodawa",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 192,
 				"canhoto": true,
-				"ufcstats": "084532da3d25f3b8"
+				"ufcstats": "084532da3d25f3b8",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Marc-André",
@@ -4183,7 +4363,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "8e9eb3fc86db0f7d"
+				"ufcstats": "8e9eb3fc86db0f7d",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Joe",
@@ -4196,9 +4377,10 @@
 				"estilo": "mma",
 				"ufc": "joseph-kropschot",
 				"cidade": "San Ramon",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 201,
-				"ufcstats": "8a81a0707350c4a8"
+				"ufcstats": "8a81a0707350c4a8",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Tresean",
@@ -4212,10 +4394,11 @@
 				"ufc": "tresean-gore",
 				"academia": "American Top Team",
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "147e70aa6cc48cfc"
+				"ufcstats": "147e70aa6cc48cfc",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Cody",
@@ -4233,7 +4416,8 @@
 				"altura": 183,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "f14f644d41ade29f"
+				"ufcstats": "f14f644d41ade29f",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Azamat",
@@ -4249,7 +4433,8 @@
 				"altura": 183,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "3bc3f60b21cddc6a"
+				"ufcstats": "3bc3f60b21cddc6a",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Jackson",
@@ -4266,7 +4451,8 @@
 				"altura": 193,
 				"envergadura": 196,
 				"canhoto": true,
-				"ufcstats": "3eeec2f53cebdf12"
+				"ufcstats": "3eeec2f53cebdf12",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Mickey",
@@ -4283,7 +4469,8 @@
 				"envergadura": 188,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "9e50097a89442158"
+				"ufcstats": "9e50097a89442158",
+				"peso_ficha": 84.0
 			},
 			{
 				"nome": "Kyle",
@@ -4297,10 +4484,11 @@
 				"ufc": "kyle-daukaus",
 				"sem_resultado": 1,
 				"cidade": "Philadelphia",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "d6c0cdd7e467c440"
+				"ufcstats": "d6c0cdd7e467c440",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Torrez",
@@ -4316,7 +4504,8 @@
 				"altura": 173,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "fbb60f24af5d5a02"
+				"ufcstats": "fbb60f24af5d5a02",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Mantas",
@@ -4332,7 +4521,8 @@
 				"altura": 188,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "3cc506f115cbb9d5"
+				"ufcstats": "3cc506f115cbb9d5",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Luis Felipe",
@@ -4347,7 +4537,8 @@
 				"cidade": "São José dos Campos",
 				"altura": 178,
 				"envergadura": 188,
-				"ufcstats": "33a86e839ad202d8"
+				"ufcstats": "33a86e839ad202d8",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Marco",
@@ -4363,7 +4554,8 @@
 				"altura": 183,
 				"envergadura": 189,
 				"canhoto": false,
-				"ufcstats": "9384e71bca6c409d"
+				"ufcstats": "9384e71bca6c409d",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Dustin",
@@ -4377,9 +4569,10 @@
 				"ufc": "dustin-stoltzfus",
 				"cidade": "Lancaster",
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "71505842fb6455c3"
+				"ufcstats": "71505842fb6455c3",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Duško",
@@ -4395,7 +4588,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "866fd7b1a6c90e7f"
+				"ufcstats": "866fd7b1a6c90e7f",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Eric",
@@ -4412,7 +4606,8 @@
 				"altura": 183,
 				"envergadura": 196,
 				"canhoto": true,
-				"ufcstats": "9508cc6184cb2450"
+				"ufcstats": "9508cc6184cb2450",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Robert",
@@ -4429,7 +4624,8 @@
 				"altura": 188,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "0cd0456d6029cec2"
+				"ufcstats": "0cd0456d6029cec2",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Gilbert",
@@ -4441,10 +4637,11 @@
 				"cartel": "8-4",
 				"estilo": "mma",
 				"ufc": "gilbert-urbina",
-				"altura": 175,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "b12fb759e02378de"
+				"ufcstats": "b12fb759e02378de",
+				"peso_ficha": 84.0
 			},
 			{
 				"nome": "Yilizhati",
@@ -4457,7 +4654,10 @@
 				"estilo": "mma",
 				"ufc": "yilizhati-maimaitijiang",
 				"cidade": "Xinjiang",
-				"ufcstats": "df1e855932897f45"
+				"ufcstats": "df1e855932897f45",
+				"altura": 193,
+				"envergadura": 197,
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Wes",
@@ -4474,7 +4674,8 @@
 				"altura": 188,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "b4443fae47e7eb9d"
+				"ufcstats": "b4443fae47e7eb9d",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ryan",
@@ -4490,7 +4691,8 @@
 				"altura": 188,
 				"envergadura": 193,
 				"canhoto": true,
-				"ufcstats": "d5bab53a1a603aac"
+				"ufcstats": "d5bab53a1a603aac",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Djorden",
@@ -4507,7 +4709,8 @@
 				"altura": 183,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "312f7d7b2b2f7de4"
+				"ufcstats": "312f7d7b2b2f7de4",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Robert",
@@ -4521,9 +4724,10 @@
 				"ufc": "robert-bryczek",
 				"cidade": "Bielsko-Biała",
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "f96856f9d69fd7e4"
+				"ufcstats": "f96856f9d69fd7e4",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Vlasto",
@@ -4537,7 +4741,9 @@
 				"ufc": "vlasto-cepo",
 				"cidade": "Vojvodina",
 				"altura": 185,
-				"ufcstats": "025c1ee70b2cedf4"
+				"ufcstats": "025c1ee70b2cedf4",
+				"envergadura": 185,
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ozzy",
@@ -4553,7 +4759,8 @@
 				"altura": 193,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "6967153c7edb4d87"
+				"ufcstats": "6967153c7edb4d87",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "YiSak",
@@ -4567,7 +4774,9 @@
 				"ufc": "yi-sak-lee",
 				"cidade": "Seoul",
 				"altura": 188,
-				"ufcstats": "e6666480a830f764"
+				"ufcstats": "e6666480a830f764",
+				"envergadura": 188,
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Modestino",
@@ -4580,9 +4789,10 @@
 				"estilo": "kickboxing",
 				"ufc": "modestino-rodrigues",
 				"cidade": "Fonte Boa",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 197,
-				"ufcstats": "48e43b65f7838878"
+				"ufcstats": "48e43b65f7838878",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Tre'ston",
@@ -4598,7 +4808,8 @@
 				"altura": 185,
 				"envergadura": 202,
 				"canhoto": false,
-				"ufcstats": "563a1d42bb0e3cef"
+				"ufcstats": "563a1d42bb0e3cef",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Ben",
@@ -4612,7 +4823,9 @@
 				"ufc": "benjamin-johnston",
 				"cidade": "QLD",
 				"altura": 193,
-				"ufcstats": "3261aa79bf6caa64"
+				"ufcstats": "3261aa79bf6caa64",
+				"envergadura": 192,
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Andrey",
@@ -4628,7 +4841,8 @@
 				"altura": 193,
 				"envergadura": 199,
 				"canhoto": true,
-				"ufcstats": "22e07d3da1aa3475"
+				"ufcstats": "22e07d3da1aa3475",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Julien",
@@ -4643,7 +4857,8 @@
 				"cidade": "Ottawa",
 				"altura": 188,
 				"envergadura": 189,
-				"ufcstats": "cd0dfd9846bd03b9"
+				"ufcstats": "cd0dfd9846bd03b9",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Nick",
@@ -4660,7 +4875,8 @@
 				"altura": 185,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "7eaa5e31c2dd86aa"
+				"ufcstats": "7eaa5e31c2dd86aa",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Costello",
@@ -4674,7 +4890,8 @@
 				"altura": 185,
 				"pfl": "costello-vansteenis",
 				"envergadura": 196,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Johnny",
@@ -4688,7 +4905,8 @@
 				"altura": 185,
 				"pfl": "johnny-eblen",
 				"envergadura": 188,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Fabian",
@@ -4702,7 +4920,8 @@
 				"altura": 185,
 				"pfl": "fabian-edwards",
 				"envergadura": 201,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Impa",
@@ -4716,7 +4935,8 @@
 				"altura": 183,
 				"pfl": "impa-kasanganay",
 				"envergadura": 185,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Bryan",
@@ -4730,7 +4950,8 @@
 				"altura": 185,
 				"pfl": "bryan-battle",
 				"envergadura": 196,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Boris",
@@ -4744,7 +4965,8 @@
 				"altura": 183,
 				"pfl": "boris-atangana",
 				"envergadura": 193,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Aaron",
@@ -4758,7 +4980,8 @@
 				"altura": 188,
 				"pfl": "aaron-jeffery",
 				"envergadura": 188,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Dalton",
@@ -4771,8 +4994,9 @@
 				"estilo": "folkstyle",
 				"altura": 183,
 				"pfl": "dalton-rosta",
-				"envergadura": 190,
-				"estilo2": "wrestling"
+				"envergadura": 191,
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Josh",
@@ -4786,7 +5010,8 @@
 				"altura": 193,
 				"pfl": "josh-fremd",
 				"envergadura": 193,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Josh",
@@ -4799,8 +5024,9 @@
 				"estilo": "folkstyle",
 				"altura": 185,
 				"pfl": "josh-silveira",
-				"envergadura": 190,
-				"estilo2": "wrestling"
+				"envergadura": 191,
+				"estilo2": "wrestling",
+				"peso_ficha": 83.9
 			},
 			{
 				"nome": "Jhony",
@@ -4814,7 +5040,8 @@
 				"altura": 183,
 				"pfl": "jhony-gregory",
 				"envergadura": 183,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 83.9
 			}
 		],
 		"M77": [
@@ -4848,7 +5075,7 @@
 					"Campeão dos leves de 2022 a 2025, subiu aos meio-médios e tirou o cinturão de Jack Della Maddalena."
 				],
 				"altura": 178,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": true,
 				"cidade": "Makhachkala",
 				"rosto": {
@@ -4865,7 +5092,8 @@
 				},
 				"mes": 10,
 				"ufcstats": "275aca31f61ba28c",
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Carlos",
@@ -4902,7 +5130,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "7ee0fd831c0fe7c3",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ian",
@@ -4931,7 +5160,7 @@
 				"bio": [
 					"O Futuro de Dublin, invicto por anos, disputou o cinturão contra Makhachev em agosto de 2026."
 				],
-				"altura": 190,
+				"altura": 191,
 				"rosto": {
 					"formato": "Estreito",
 					"olhos": "Amendoado",
@@ -4942,10 +5171,11 @@
 					"queixo": "Pontudo"
 				},
 				"mes": 11,
-				"envergadura": 188,
+				"envergadura": 189,
 				"canhoto": false,
 				"ufcstats": "442c9011034ae1fd",
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Michael",
@@ -4975,7 +5205,8 @@
 				"envergadura": 201,
 				"canhoto": false,
 				"ufcstats": "c32aeb1a59e6272d",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jack",
@@ -5019,7 +5250,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "6b453bc35a823c3f",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Gabriel",
@@ -5043,10 +5275,11 @@
 				"perfil": "finalizacao+ potencia+",
 				"mes": 8,
 				"altura": 185,
-				"envergadura": 183,
+				"envergadura": 184,
 				"canhoto": false,
 				"ufcstats": "01641ba5df0c69b0",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Sean",
@@ -5076,7 +5309,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"ufcstats": "45f7cb591c3ab00b",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Belal",
@@ -5119,7 +5353,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"ufcstats": "b1b0729d27936f2f",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Leon",
@@ -5163,7 +5398,8 @@
 				"altura": 188,
 				"envergadura": 188,
 				"ufcstats": "f1fac969a1d70b08",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Kamaru",
@@ -5212,7 +5448,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "f1b2aa7853d1ed6e",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Joaquin",
@@ -5244,7 +5481,8 @@
 				"envergadura": 193,
 				"canhoto": true,
 				"ufcstats": "b9437600497350f3",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Yaroslav",
@@ -5275,7 +5513,10 @@
 				"mes": 9,
 				"ufcstats": "f139d6836efd43dd",
 				"academia": "American Top Team",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"altura": 183,
+				"envergadura": 191,
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Uroš",
@@ -5303,7 +5544,8 @@
 				"canhoto": true,
 				"ufcstats": "681399317dbf4701",
 				"academia": "Kings MMA",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Mike",
@@ -5331,7 +5573,8 @@
 				"canhoto": false,
 				"ufcstats": "dd6103dd7127db1d",
 				"academia": "Team Alpha Male",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Daniel",
@@ -5358,7 +5601,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"ufcstats": "8a1f3b5c526cd6e6",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Neil",
@@ -5385,12 +5629,13 @@
 					"disciplinado"
 				],
 				"mes": 8,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 203,
 				"canhoto": false,
 				"ufcstats": "84b3e7d38f2d2ec5",
 				"academia": "Elevation Fight Team",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Shavkat",
@@ -5433,7 +5678,8 @@
 				},
 				"mes": 10,
 				"canhoto": false,
-				"ufcstats": "01afe0916a40c7c5"
+				"ufcstats": "01afe0916a40c7c5",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Gilbert",
@@ -5465,7 +5711,8 @@
 				"altura": 178,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "23024fdfc966410a"
+				"ufcstats": "23024fdfc966410a",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Colby",
@@ -5509,7 +5756,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "dc9572dd6ec74859"
+				"ufcstats": "dc9572dd6ec74859",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Stephen",
@@ -5540,7 +5788,7 @@
 					"O Wonderboy é caratê de família e um dos homens mais simpáticos do esporte."
 				],
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"cidade": "Simpsonville",
 				"rosto": {
 					"formato": "Alongado",
@@ -5552,7 +5800,8 @@
 				},
 				"mes": 2,
 				"canhoto": false,
-				"ufcstats": "4a28cb716c19157a"
+				"ufcstats": "4a28cb716c19157a",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Geoff",
@@ -5577,9 +5826,10 @@
 				"perfil": "maos+ potencia+",
 				"mes": 8,
 				"altura": 180,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "b997be68943010fc"
+				"ufcstats": "b997be68943010fc",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Vicente",
@@ -5608,9 +5858,10 @@
 				],
 				"mes": 11,
 				"altura": 180,
-				"envergadura": 190,
+				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "6d4b63c767106d3a"
+				"ufcstats": "6d4b63c767106d3a",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Kevin",
@@ -5638,10 +5889,11 @@
 					"festeiro"
 				],
 				"mes": 11,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 206,
 				"canhoto": false,
-				"ufcstats": "3a46b268013afede"
+				"ufcstats": "3a46b268013afede",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jacobe",
@@ -5657,7 +5909,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": true,
-				"ufcstats": "85497ffd934ecf7e"
+				"ufcstats": "85497ffd934ecf7e",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jake",
@@ -5673,7 +5926,8 @@
 				"altura": 182,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "a845f0735bc67405"
+				"ufcstats": "a845f0735bc67405",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Daniil",
@@ -5689,7 +5943,8 @@
 				"altura": 180,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "70dd69b6a703257e"
+				"ufcstats": "70dd69b6a703257e",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Joel",
@@ -5705,7 +5960,8 @@
 				"altura": 188,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "58bbef3770bb2dfc"
+				"ufcstats": "58bbef3770bb2dfc",
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Gunnar",
@@ -5722,7 +5978,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "fd55393021a8c255"
+				"ufcstats": "fd55393021a8c255",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jeremiah",
@@ -5740,7 +5997,8 @@
 				"envergadura": 188,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "d66a46de8d705353"
+				"ufcstats": "d66a46de8d705353",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Randy",
@@ -5753,10 +6011,11 @@
 				"estilo": "mma",
 				"ufc": "randy-brown",
 				"cidade": "Spanish Town",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "c6aee362c7a7d482"
+				"ufcstats": "c6aee362c7a7d482",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Muslim",
@@ -5771,7 +6030,8 @@
 				"altura": 180,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "447f9858ae78f921"
+				"ufcstats": "447f9858ae78f921",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Nicolas",
@@ -5788,7 +6048,8 @@
 				"altura": 178,
 				"envergadura": 189,
 				"canhoto": false,
-				"ufcstats": "9d19d9e4aa2662e8"
+				"ufcstats": "9d19d9e4aa2662e8",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Santiago",
@@ -5804,7 +6065,8 @@
 				"altura": 183,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "6d1bffff14897645"
+				"ufcstats": "6d1bffff14897645",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jack",
@@ -5820,7 +6082,8 @@
 				"altura": 185,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "0a1942069c9ad6b6"
+				"ufcstats": "0a1942069c9ad6b6",
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Jonathan",
@@ -5836,7 +6099,8 @@
 				"altura": 183,
 				"envergadura": 196,
 				"canhoto": true,
-				"ufcstats": "f782f953bfe7b5f2"
+				"ufcstats": "f782f953bfe7b5f2",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jean-Paul",
@@ -5852,7 +6116,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "a3dda21be645be93"
+				"ufcstats": "a3dda21be645be93",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Myktybek",
@@ -5868,7 +6133,8 @@
 				"altura": 178,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "bf2c8e01b07d3eb1"
+				"ufcstats": "bf2c8e01b07d3eb1",
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Sam",
@@ -5881,10 +6147,11 @@
 				"estilo": "mma",
 				"ufc": "sam-patterson",
 				"cidade": "Watford",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "8b6e5dc2ba1edbe7"
+				"ufcstats": "8b6e5dc2ba1edbe7",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ignacio",
@@ -5897,10 +6164,11 @@
 				"estilo": "mma",
 				"ufc": "ignacio-bahamondes",
 				"cidade": "Santiago Metropolitan Region",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "e4a47b07044ddd72"
+				"ufcstats": "e4a47b07044ddd72",
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Khaos",
@@ -5916,7 +6184,8 @@
 				"altura": 183,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "2558ae2e5671e318"
+				"ufcstats": "2558ae2e5671e318",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Punahele",
@@ -5932,7 +6201,8 @@
 				"altura": 180,
 				"envergadura": 184,
 				"canhoto": true,
-				"ufcstats": "64facb6cc564262d"
+				"ufcstats": "64facb6cc564262d",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ty",
@@ -5948,7 +6218,8 @@
 				"altura": 188,
 				"envergadura": 197,
 				"canhoto": false,
-				"ufcstats": "0859524157a19045"
+				"ufcstats": "0859524157a19045",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Tahir",
@@ -5964,7 +6235,8 @@
 				"altura": 173,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "e047d3b541afd4a7"
+				"ufcstats": "e047d3b541afd4a7",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "José",
@@ -5977,10 +6249,11 @@
 				"estilo": "bjj",
 				"ufc": "jose-henrique",
 				"cidade": "Manaus",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 201,
 				"canhoto": false,
-				"ufcstats": "20a0e4cc5227c117"
+				"ufcstats": "20a0e4cc5227c117",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Levan",
@@ -5996,7 +6269,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "a69a7120cf26669d"
+				"ufcstats": "a69a7120cf26669d",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Seokhyeon",
@@ -6012,7 +6286,8 @@
 				"altura": 178,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "4a07b1988477502c"
+				"ufcstats": "4a07b1988477502c",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Charles",
@@ -6028,7 +6303,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "feedf3053472fe56"
+				"ufcstats": "feedf3053472fe56",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Chris",
@@ -6046,7 +6322,8 @@
 				"altura": 178,
 				"envergadura": 192,
 				"canhoto": false,
-				"ufcstats": "5442f1bc4b47eaf3"
+				"ufcstats": "5442f1bc4b47eaf3",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Chidi",
@@ -6060,10 +6337,11 @@
 				"ufc": "chidi-njokuani",
 				"sem_resultado": 1,
 				"cidade": "Dallas",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 203,
 				"canhoto": false,
-				"ufcstats": "c68c68efaa5ca6ef"
+				"ufcstats": "c68c68efaa5ca6ef",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Michael",
@@ -6077,7 +6355,8 @@
 				"ufc": "michael-oliveira",
 				"altura": 185,
 				"envergadura": 199,
-				"ufcstats": "037cfd34a27d59e9"
+				"ufcstats": "037cfd34a27d59e9",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Nueraji",
@@ -6091,9 +6370,10 @@
 				"ufc": "taiyilake-nueraji",
 				"sem_resultado": 1,
 				"altura": 188,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "7498b3ac79a3b948"
+				"ufcstats": "7498b3ac79a3b948",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ramiz",
@@ -6110,7 +6390,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "3d074044a33825e7"
+				"ufcstats": "3d074044a33825e7",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Roberto",
@@ -6126,7 +6407,8 @@
 				"cidade": "Nova Bila",
 				"altura": 179,
 				"envergadura": 185,
-				"ufcstats": "5a229cbd9cdd28ca"
+				"ufcstats": "5a229cbd9cdd28ca",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Cam",
@@ -6140,7 +6422,8 @@
 				"ufc": "cameron-nelson",
 				"cidade": "Charlottetown",
 				"altura": 183,
-				"ufcstats": "34d4cae19105eb68"
+				"ufcstats": "34d4cae19105eb68",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Oban",
@@ -6156,7 +6439,8 @@
 				"altura": 183,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "6b56e94a59b7b134"
+				"ufcstats": "6b56e94a59b7b134",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Carlos",
@@ -6172,7 +6456,8 @@
 				"altura": 180,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "28d421729451c8ca"
+				"ufcstats": "28d421729451c8ca",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Islam",
@@ -6185,10 +6470,11 @@
 				"estilo": "mma",
 				"ufc": "islam-dulatov",
 				"cidade": "Grozny",
-				"altura": 190,
-				"envergadura": 190,
+				"altura": 191,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "e803242fb2e41112"
+				"ufcstats": "e803242fb2e41112",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Austin",
@@ -6205,7 +6491,8 @@
 				"altura": 180,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "32c3ee378671a5d9"
+				"ufcstats": "32c3ee378671a5d9",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Rodrigo",
@@ -6220,7 +6507,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "c06d6b18862f9a53"
+				"ufcstats": "c06d6b18862f9a53",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Farman",
@@ -6235,7 +6523,8 @@
 				"academia": "American Top Team",
 				"altura": 183,
 				"envergadura": 185,
-				"ufcstats": "c88f8a9c1ea7165d"
+				"ufcstats": "c88f8a9c1ea7165d",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Jonny",
@@ -6251,7 +6540,8 @@
 				"altura": 175,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "2975297f505e9447"
+				"ufcstats": "2975297f505e9447",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Nikolay",
@@ -6268,7 +6558,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "0f1efce7d2571d10"
+				"ufcstats": "0f1efce7d2571d10",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Bassil",
@@ -6283,7 +6574,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "f4d92416da98804b"
+				"ufcstats": "f4d92416da98804b",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Eric",
@@ -6300,7 +6592,8 @@
 				"altura": 183,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "64b12fe31be7560c"
+				"ufcstats": "64b12fe31be7560c",
+				"peso_ficha": 77.0
 			},
 			{
 				"nome": "Jefferson",
@@ -6315,7 +6608,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "4b85abc5abbe657c"
+				"ufcstats": "4b85abc5abbe657c",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Billy Ray",
@@ -6332,7 +6626,8 @@
 				"envergadura": 184,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "fa07345cc9db5cc9"
+				"ufcstats": "fa07345cc9db5cc9",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Bruce",
@@ -6347,7 +6642,8 @@
 				"cidade": "Houston",
 				"altura": 179,
 				"envergadura": 187,
-				"ufcstats": "6c39d016053601ee"
+				"ufcstats": "6c39d016053601ee",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ding",
@@ -6363,7 +6659,8 @@
 				"altura": 188,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "e0664abaa023fd6f"
+				"ufcstats": "e0664abaa023fd6f",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Leon",
@@ -6380,7 +6677,8 @@
 				"altura": 193,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "9eed2bcc9e0b92af"
+				"ufcstats": "9eed2bcc9e0b92af",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Theodor",
@@ -6397,7 +6695,8 @@
 				"envergadura": 192,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "feef5f8f5629e5e7"
+				"ufcstats": "feef5f8f5629e5e7",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Thad",
@@ -6411,7 +6710,8 @@
 				"altura": 188,
 				"pfl": "thad-jean",
 				"envergadura": 193,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Shamil",
@@ -6425,7 +6725,8 @@
 				"altura": 178,
 				"pfl": "shamil-musaev",
 				"envergadura": 183,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Magomed",
@@ -6438,8 +6739,9 @@
 				"estilo": "wrestling",
 				"altura": 185,
 				"pfl": "magomed-umalatov",
-				"envergadura": 190,
-				"estilo2": "boxe"
+				"envergadura": 191,
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Patrick",
@@ -6452,8 +6754,9 @@
 				"estilo": "kickboxing",
 				"altura": 185,
 				"pfl": "patrick-habirora",
-				"envergadura": 190,
-				"estilo2": "boxe"
+				"envergadura": 191,
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Abdoul",
@@ -6468,7 +6771,8 @@
 				"pfl": "abdoul-abdouraguimov",
 				"sem_resultado": 1,
 				"envergadura": 180,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Omar",
@@ -6482,7 +6786,8 @@
 				"altura": 183,
 				"pfl": "omar-eldafrawy",
 				"envergadura": 188,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Florim",
@@ -6496,7 +6801,8 @@
 				"altura": 185,
 				"pfl": "florim-zendeli",
 				"envergadura": 196,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Ernesto",
@@ -6510,7 +6816,8 @@
 				"altura": 175,
 				"pfl": "ernesto-rodriguez",
 				"envergadura": 187,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Eliezer",
@@ -6524,7 +6831,8 @@
 				"altura": 180,
 				"pfl": "eliezer-kubanza",
 				"envergadura": 189,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 77.1
 			},
 			{
 				"nome": "Eoin",
@@ -6538,7 +6846,8 @@
 				"altura": 196,
 				"pfl": "eoin-sheridan",
 				"envergadura": 206,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 77.1
 			}
 		],
 		"M70": [
@@ -6607,7 +6916,8 @@
 				"mes": 11,
 				"canhoto": false,
 				"ufcstats": "9e8f6c728eb01124",
-				"estilo2": "folkstyle"
+				"estilo2": "folkstyle",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Ilia",
@@ -6653,7 +6963,8 @@
 				"mes": 1,
 				"canhoto": false,
 				"ufcstats": "54f64b5e283b0ce7",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Arman",
@@ -6690,11 +7001,12 @@
 				},
 				"mes": 10,
 				"altura": 170,
-				"envergadura": 183,
+				"envergadura": 184,
 				"canhoto": false,
 				"ufcstats": "eae48ff31db420c2",
 				"academia": "Syndicate MMA",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Charles",
@@ -6746,7 +7058,8 @@
 				"mes": 10,
 				"canhoto": false,
 				"ufcstats": "07225ba28ae309b6",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Max",
@@ -6793,7 +7106,8 @@
 				"mes": 12,
 				"canhoto": false,
 				"ufcstats": "150ff4cc642270b9",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Paddy",
@@ -6841,7 +7155,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"ufcstats": "7826923b47f8d72a",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Benoît",
@@ -6875,7 +7190,8 @@
 				"envergadura": 185,
 				"canhoto": true,
 				"ufcstats": "c2299ec916bc7c56",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Maurício",
@@ -6903,10 +7219,11 @@
 				],
 				"mes": 6,
 				"altura": 180,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "9c393e836a852f30",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Quillan",
@@ -6929,10 +7246,11 @@
 				"perfil": "queda+ potencia+",
 				"mes": 12,
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"ufcstats": "17734443a833cdf7",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Salahdine",
@@ -6955,7 +7273,10 @@
 				"perfil": "maos+ velocidade+",
 				"mes": 12,
 				"ufcstats": "b3cb9dfccff3be76",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"altura": 178,
+				"envergadura": 182,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Rafael",
@@ -6983,11 +7304,12 @@
 				],
 				"mes": 3,
 				"altura": 173,
-				"envergadura": 180,
+				"envergadura": 182,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "c814b4c899793af6",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Renato",
@@ -7019,7 +7341,8 @@
 				"canhoto": false,
 				"ufcstats": "b6452706b373eea1",
 				"academia": "American Top Team",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mateusz",
@@ -7044,10 +7367,11 @@
 				"perfil": "queda++ cardio+ por_cima+",
 				"mes": 12,
 				"altura": 178,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": true,
 				"ufcstats": "72db2a14ffa73ece",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Dan",
@@ -7076,11 +7400,12 @@
 				],
 				"mes": 2,
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "193b9d1858bc4df3",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Tom",
@@ -7102,11 +7427,12 @@
 				},
 				"perfil": "velocidade+ chutes+",
 				"mes": 3,
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 185,
 				"canhoto": true,
 				"ufcstats": "6c3b2525436cf5d4",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Beneil",
@@ -7137,7 +7463,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"ufcstats": "08af939f41b5a57b",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Michael",
@@ -7182,9 +7509,10 @@
 				},
 				"mes": 4,
 				"altura": 173,
-				"envergadura": 180,
+				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "4b93a88f3b1de35b"
+				"ufcstats": "4b93a88f3b1de35b",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Grant",
@@ -7212,7 +7540,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "99bd51917728c25d"
+				"ufcstats": "99bd51917728c25d",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jalin",
@@ -7235,11 +7564,12 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "potencia+ chutes+",
-				"altura": 190,
+				"altura": 191,
 				"envergadura": 196,
 				"mes": 5,
 				"canhoto": true,
-				"ufcstats": "4d8fa64202cee4c1"
+				"ufcstats": "4d8fa64202cee4c1",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Ľudovít",
@@ -7264,9 +7594,10 @@
 				"perfil": "chutes+ potencia+",
 				"mes": 2,
 				"altura": 170,
-				"envergadura": 183,
+				"envergadura": 184,
 				"canhoto": true,
-				"ufcstats": "5b86d491d63890c5"
+				"ufcstats": "5b86d491d63890c5",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Manuel",
@@ -7295,10 +7626,11 @@
 				],
 				"mes": 3,
 				"altura": 178,
-				"envergadura": 185,
+				"envergadura": 187,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "2e7878927067fdca"
+				"ufcstats": "2e7878927067fdca",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Chris",
@@ -7323,9 +7655,10 @@
 				"perfil": "coracao+ maos+",
 				"mes": 5,
 				"altura": 178,
-				"envergadura": 180,
+				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "fd406a32a6fb3a29"
+				"ufcstats": "fd406a32a6fb3a29",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mairon",
@@ -7342,7 +7675,8 @@
 				"altura": 170,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "480779d7f9a424d3"
+				"ufcstats": "480779d7f9a424d3",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Drakkar",
@@ -7359,7 +7693,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "7cbf7c78d3b34218"
+				"ufcstats": "7cbf7c78d3b34218",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Chris",
@@ -7376,7 +7711,8 @@
 				"altura": 175,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "06626b6287e1ae1e"
+				"ufcstats": "06626b6287e1ae1e",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "MarQuel",
@@ -7392,7 +7728,8 @@
 				"altura": 178,
 				"envergadura": 177,
 				"canhoto": false,
-				"ufcstats": "e2be0c1a9b886d92"
+				"ufcstats": "e2be0c1a9b886d92",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Chase",
@@ -7409,7 +7746,8 @@
 				"altura": 185,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "971246648e162f0d"
+				"ufcstats": "971246648e162f0d",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Farès",
@@ -7424,9 +7762,10 @@
 				"academia": "Kill Cliff FC",
 				"cidade": "Vénissieux",
 				"altura": 185,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "1e4f273069fb9e85"
+				"ufcstats": "1e4f273069fb9e85",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Nasrat",
@@ -7442,7 +7781,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": true,
-				"ufcstats": "b7b84ccd221be298"
+				"ufcstats": "b7b84ccd221be298",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jim",
@@ -7459,7 +7799,8 @@
 				"altura": 173,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "d1941565abf50b16"
+				"ufcstats": "d1941565abf50b16",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Diego",
@@ -7476,7 +7817,8 @@
 				"altura": 175,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "f53d4f21d1b5f2dc"
+				"ufcstats": "f53d4f21d1b5f2dc",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Drew",
@@ -7494,7 +7836,8 @@
 				"envergadura": 178,
 				"canhoto": true,
 				"ufcstats": "519e4fe37ce9ff75",
-				"academia": "Elevation Fight Team"
+				"academia": "Elevation Fight Team",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "King",
@@ -7511,7 +7854,8 @@
 				"altura": 178,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "887961364be5ceb3"
+				"ufcstats": "887961364be5ceb3",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Terrance",
@@ -7527,7 +7871,8 @@
 				"envergadura": 187,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "809bd1a871491508"
+				"ufcstats": "809bd1a871491508",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Esteban",
@@ -7543,7 +7888,8 @@
 				"altura": 178,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "323d4ca260dfa0ba"
+				"ufcstats": "323d4ca260dfa0ba",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Alexander",
@@ -7560,7 +7906,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"ufcstats": "262a7d06203657e6",
-				"academia": "Factory X"
+				"academia": "Factory X",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Nurullo",
@@ -7576,7 +7923,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "ca28cdf526d6b6e9"
+				"ufcstats": "ca28cdf526d6b6e9",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Rafa",
@@ -7592,7 +7940,8 @@
 				"altura": 170,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "e132d47bd9efbbe0"
+				"ufcstats": "e132d47bd9efbbe0",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jared",
@@ -7610,7 +7959,8 @@
 				"altura": 175,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "7026eca45f65377b"
+				"ufcstats": "7026eca45f65377b",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Joaquim",
@@ -7627,7 +7977,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": true,
-				"ufcstats": "ae7fe94f117f98cf"
+				"ufcstats": "ae7fe94f117f98cf",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Rong",
@@ -7643,7 +7994,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "a13d755965a4ec9f"
+				"ufcstats": "a13d755965a4ec9f",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Tommy",
@@ -7659,7 +8011,8 @@
 				"altura": 180,
 				"envergadura": 194,
 				"canhoto": false,
-				"ufcstats": "de83f920fd302871"
+				"ufcstats": "de83f920fd302871",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Manoel",
@@ -7674,7 +8027,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "5870c541798124ae"
+				"ufcstats": "5870c541798124ae",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Sodiq",
@@ -7690,7 +8044,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "94426bb170c88115"
+				"ufcstats": "94426bb170c88115",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Axel",
@@ -7706,7 +8061,8 @@
 				"altura": 185,
 				"envergadura": 187,
 				"canhoto": true,
-				"ufcstats": "1d2d98ddd05b38fb"
+				"ufcstats": "1d2d98ddd05b38fb",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Elves",
@@ -7722,7 +8078,8 @@
 				"altura": 178,
 				"envergadura": 184,
 				"canhoto": false,
-				"ufcstats": "48a9a128784d53d1"
+				"ufcstats": "48a9a128784d53d1",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Evan",
@@ -7740,7 +8097,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "d9a56ecb6e94f02e"
+				"ufcstats": "d9a56ecb6e94f02e",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mike",
@@ -7755,7 +8113,8 @@
 				"academia": "American Top Team",
 				"cidade": "Hudson",
 				"altura": 183,
-				"envergadura": 184
+				"envergadura": 184,
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Nazim",
@@ -7770,7 +8129,8 @@
 				"altura": 178,
 				"envergadura": 175,
 				"canhoto": true,
-				"ufcstats": "ff62013d2fce6d13"
+				"ufcstats": "ff62013d2fce6d13",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Michael",
@@ -7804,7 +8164,8 @@
 					"an_jaw": 0.35,
 					"tt": 2,
 					"semente": 1360953958
-				}
+				},
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mason",
@@ -7821,7 +8182,8 @@
 				"altura": 178,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "f6ad6a1e4d600e0d"
+				"ufcstats": "f6ad6a1e4d600e0d",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Claudio",
@@ -7837,7 +8199,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": true,
-				"ufcstats": "d747eb273a40a920"
+				"ufcstats": "d747eb273a40a920",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Billy",
@@ -7853,7 +8216,8 @@
 				"altura": 178,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "aa171d55d4b5208f"
+				"ufcstats": "aa171d55d4b5208f",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Mateusz",
@@ -7869,7 +8233,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "849c5d9979df5357"
+				"ufcstats": "849c5d9979df5357",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jeremy",
@@ -7886,7 +8251,8 @@
 				"altura": 174,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "18968f97ad34f15c"
+				"ufcstats": "18968f97ad34f15c",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Kauê",
@@ -7902,7 +8268,8 @@
 				"altura": 175,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "ec13c393d029297d"
+				"ufcstats": "ec13c393d029297d",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jai",
@@ -7918,7 +8285,8 @@
 				"altura": 185,
 				"envergadura": 196,
 				"canhoto": false,
-				"ufcstats": "4c88a1db5a46c6a4"
+				"ufcstats": "4c88a1db5a46c6a4",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Kody",
@@ -7935,7 +8303,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"ufcstats": "aebaa8cec15b083d",
-				"academia": "Syndicate MMA"
+				"academia": "Syndicate MMA",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Tofiq",
@@ -7950,7 +8319,8 @@
 				"altura": 175,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "ae81a3ac7b260411"
+				"ufcstats": "ae81a3ac7b260411",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Magomed",
@@ -7966,7 +8336,8 @@
 				"altura": 178,
 				"envergadura": 174,
 				"canhoto": false,
-				"ufcstats": "04ff3a711504d6b3"
+				"ufcstats": "04ff3a711504d6b3",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Stan",
@@ -7979,7 +8350,9 @@
 				"estilo": "mma",
 				"ufc": "stan-dorsainvil",
 				"altura": 178,
-				"ufcstats": "5be51426ff3c1929"
+				"ufcstats": "5be51426ff3c1929",
+				"envergadura": 193,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Dom",
@@ -7994,9 +8367,10 @@
 				"academia": "City Kickboxing",
 				"cidade": "Brisbane",
 				"altura": 180,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "530af2900b5a1693"
+				"ufcstats": "530af2900b5a1693",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Charlie",
@@ -8013,7 +8387,8 @@
 				"altura": 183,
 				"envergadura": 184,
 				"canhoto": false,
-				"ufcstats": "b39f7a6c2be17ee8"
+				"ufcstats": "b39f7a6c2be17ee8",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "John",
@@ -8025,7 +8400,10 @@
 				"cartel": "12-3",
 				"estilo": "mma",
 				"ufc": "john-mitchell",
-				"cidade": "Cork"
+				"cidade": "Cork",
+				"altura": 183,
+				"envergadura": 191,
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Matt",
@@ -8042,7 +8420,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "dccb63727f2f5f74"
+				"ufcstats": "dccb63727f2f5f74",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Gabriel",
@@ -8059,7 +8438,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "5eb50529a8418b77"
+				"ufcstats": "5eb50529a8418b77",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Nate",
@@ -8075,7 +8455,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "583ee11abddfc581"
+				"ufcstats": "583ee11abddfc581",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Gauge",
@@ -8091,7 +8472,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "b2a78df161bd67f9"
+				"ufcstats": "b2a78df161bd67f9",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Daniel",
@@ -8109,7 +8491,8 @@
 				"envergadura": 196,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "4148802ae4a50768"
+				"ufcstats": "4148802ae4a50768",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Matheus",
@@ -8126,7 +8509,8 @@
 				"altura": 178,
 				"envergadura": 177,
 				"canhoto": false,
-				"ufcstats": "72f890c5d421e705"
+				"ufcstats": "72f890c5d421e705",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Kyle",
@@ -8143,7 +8527,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "31f8081c7600da93"
+				"ufcstats": "31f8081c7600da93",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Maheshate",
@@ -8159,7 +8544,8 @@
 				"altura": 183,
 				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "8c1ca54b5089d199"
+				"ufcstats": "8c1ca54b5089d199",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Nikolas",
@@ -8177,7 +8563,8 @@
 				"altura": 175,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "37f560436d745c18"
+				"ufcstats": "37f560436d745c18",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Abdul-Kareem",
@@ -8193,7 +8580,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "597499ac7a5aac62"
+				"ufcstats": "597499ac7a5aac62",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Lance",
@@ -8208,7 +8596,8 @@
 				"cidade": "Seattle",
 				"altura": 175,
 				"envergadura": 183,
-				"ufcstats": "07bc580bdf3eb9c8"
+				"ufcstats": "07bc580bdf3eb9c8",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mandel",
@@ -8223,9 +8612,10 @@
 				"academia": "Tristar Gym",
 				"cidade": "North Vancouver",
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": false,
-				"ufcstats": "8f4528c10bd34fab"
+				"ufcstats": "8f4528c10bd34fab",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Damir",
@@ -8241,7 +8631,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "38c626ca912c7bac"
+				"ufcstats": "38c626ca912c7bac",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Noah",
@@ -8255,7 +8646,9 @@
 				"ufc": "noah-gugnon",
 				"cidade": "Spicheren",
 				"altura": 178,
-				"ufcstats": "6266abf6e4245c72"
+				"ufcstats": "6266abf6e4245c72",
+				"envergadura": 180,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Ottman",
@@ -8272,7 +8665,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "ee18ff42063174df"
+				"ufcstats": "ee18ff42063174df",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Trey",
@@ -8289,7 +8683,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "cfc3e7bb44685289"
+				"ufcstats": "cfc3e7bb44685289",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Anshul",
@@ -8306,7 +8701,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "a72a2a769fa5a2be"
+				"ufcstats": "a72a2a769fa5a2be",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Francisco",
@@ -8322,7 +8718,8 @@
 				"altura": 178,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "3920d0cc288f9b0d"
+				"ufcstats": "3920d0cc288f9b0d",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Akbar",
@@ -8337,7 +8734,8 @@
 				"cidade": "Mady",
 				"altura": 175,
 				"envergadura": 178,
-				"ufcstats": "24cb8f04de1310cb"
+				"ufcstats": "24cb8f04de1310cb",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Damian",
@@ -8352,7 +8750,9 @@
 				"cidade": "Piotrków Trybunalski",
 				"altura": 178,
 				"canhoto": false,
-				"ufcstats": "99223fbb4a05326b"
+				"ufcstats": "99223fbb4a05326b",
+				"envergadura": 180,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Richie",
@@ -8366,9 +8766,10 @@
 				"ufc": "richie-miranda",
 				"cidade": "Santa Ana",
 				"altura": 173,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
-				"ufcstats": "abde3388a589103c"
+				"ufcstats": "abde3388a589103c",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Miloš",
@@ -8380,7 +8781,10 @@
 				"cartel": "19-4",
 				"estilo": "boxe",
 				"ufc": "milos-janicic",
-				"ufcstats": "dfcadfcbd3a3f097"
+				"ufcstats": "dfcadfcbd3a3f097",
+				"altura": 180,
+				"envergadura": 180,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Samuel",
@@ -8396,7 +8800,8 @@
 				"altura": 178,
 				"envergadura": 189,
 				"canhoto": false,
-				"ufcstats": "438d497617ecb16e"
+				"ufcstats": "438d497617ecb16e",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mark",
@@ -8413,7 +8818,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "001eb2ab0f30e7ea"
+				"ufcstats": "001eb2ab0f30e7ea",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Artur",
@@ -8427,7 +8833,9 @@
 				"ufc": "artur-minev",
 				"cidade": "Odesa Oblast",
 				"altura": 175,
-				"ufcstats": "20d37922ba85e6fc"
+				"ufcstats": "20d37922ba85e6fc",
+				"envergadura": 175,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Shoaib",
@@ -8442,7 +8850,9 @@
 				"academia": "Manchester Top Team",
 				"cidade": "Nelson",
 				"canhoto": false,
-				"ufcstats": "5f183a54b8875e61"
+				"ufcstats": "5f183a54b8875e61",
+				"altura": 178,
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Lucas",
@@ -8459,7 +8869,8 @@
 				"altura": 178,
 				"envergadura": 183,
 				"canhoto": true,
-				"ufcstats": "33a8708747b7f943"
+				"ufcstats": "33a8708747b7f943",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Josiah",
@@ -8474,7 +8885,8 @@
 				"altura": 171,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "e5864a42c80294f6"
+				"ufcstats": "e5864a42c80294f6",
+				"peso_ficha": 70.0
 			},
 			{
 				"nome": "Darrius",
@@ -8490,7 +8902,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "65db4065e2bc107d"
+				"ufcstats": "65db4065e2bc107d",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Mitch",
@@ -8505,7 +8918,8 @@
 				"altura": 177,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "e99eb0ef25885de5"
+				"ufcstats": "e99eb0ef25885de5",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Kyle",
@@ -8521,7 +8935,8 @@
 				"altura": 178,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "873626e5547b5235"
+				"ufcstats": "873626e5547b5235",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Usman",
@@ -8536,7 +8951,8 @@
 				"pfl": "usman-nurmagomedov",
 				"sem_resultado": 1,
 				"envergadura": 182,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Alexander",
@@ -8550,7 +8966,8 @@
 				"altura": 175,
 				"pfl": "alexander-shabliy",
 				"envergadura": 178,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Gadzhi",
@@ -8564,7 +8981,8 @@
 				"altura": 173,
 				"pfl": "gadzhi-rabadanov",
 				"envergadura": 180,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Alfie",
@@ -8578,7 +8996,8 @@
 				"altura": 180,
 				"pfl": "alfie-davis",
 				"envergadura": 180,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Archie",
@@ -8592,7 +9011,8 @@
 				"altura": 175,
 				"pfl": "archie-colgan",
 				"envergadura": 178,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jakub",
@@ -8606,7 +9026,8 @@
 				"altura": 180,
 				"pfl": "jakub-kaszuba",
 				"envergadura": 185,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Paul",
@@ -8620,7 +9041,8 @@
 				"altura": 175,
 				"pfl": "paul-hughes",
 				"envergadura": 178,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Jay-Jay",
@@ -8634,7 +9056,8 @@
 				"altura": 178,
 				"pfl": "jay-jay-wilson",
 				"envergadura": 188,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Natan",
@@ -8648,7 +9071,8 @@
 				"altura": 178,
 				"pfl": "natan-schulte",
 				"envergadura": 175,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Amru",
@@ -8662,7 +9086,8 @@
 				"altura": 180,
 				"pfl": "amru-magomedov",
 				"envergadura": 180,
-				"estilo2": "combat_sambo"
+				"estilo2": "combat_sambo",
+				"peso_ficha": 70.3
 			},
 			{
 				"nome": "Darragh",
@@ -8676,7 +9101,8 @@
 				"altura": 183,
 				"pfl": "darragh-kelly",
 				"envergadura": 185,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 70.3
 			}
 		],
 		"M66": [
@@ -8710,7 +9136,7 @@
 					"Campeão de 2019 a 2024 e de novo desde 2025, com defesas contra Diego Lopes e Movsar Evloev em 2026."
 				],
 				"altura": 168,
-				"envergadura": 180,
+				"envergadura": 182,
 				"cidade": "Windang",
 				"rosto": {
 					"formato": "Quadrado",
@@ -8727,7 +9153,8 @@
 				"mes": 9,
 				"canhoto": false,
 				"ufcstats": "e1248941344b3288",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Movsar",
@@ -8764,11 +9191,12 @@
 				},
 				"mes": 2,
 				"altura": 170,
-				"envergadura": 183,
+				"envergadura": 184,
 				"canhoto": false,
 				"ufcstats": "76e2870ffafbe38f",
 				"academia": "American Top Team",
-				"estilo2": "sambo"
+				"estilo2": "sambo",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Diego",
@@ -8810,10 +9238,11 @@
 				},
 				"mes": 12,
 				"altura": 180,
-				"envergadura": 183,
+				"envergadura": 184,
 				"canhoto": false,
 				"ufcstats": "f166e93d04a8c274",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Lerone",
@@ -8844,10 +9273,11 @@
 				],
 				"mes": 7,
 				"altura": 175,
-				"envergadura": 185,
+				"envergadura": 187,
 				"canhoto": false,
 				"ufcstats": "396fe87b84ac2e1c",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Aljamain",
@@ -8890,7 +9320,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"ufcstats": "cb696ebfb6598724",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jean",
@@ -8922,7 +9353,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"ufcstats": "52ef95b5860fb28c",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Yair",
@@ -8953,7 +9385,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"ufcstats": "cbf5e6f231b55443",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Arnold",
@@ -8980,7 +9413,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"ufcstats": "040a74bb0a465c54",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Youssef",
@@ -9008,7 +9442,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "52c2ae6d2f2d2613",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Kevin",
@@ -9035,7 +9470,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "239d8e5359022f3b",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Steve",
@@ -9059,11 +9495,12 @@
 				"perfil": "potencia+",
 				"mes": 5,
 				"altura": 183,
-				"envergadura": 190,
+				"envergadura": 191,
 				"canhoto": true,
 				"ufcstats": "97cf1a2c7c5e7889",
 				"academia": "Jackson Wink MMA",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Brian",
@@ -9095,7 +9532,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "def8166ff24bd237",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Aaron",
@@ -9118,11 +9556,12 @@
 				"perfil": "queda+ potencia+",
 				"mes": 9,
 				"altura": 173,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": false,
 				"ufcstats": "5537efc6e496dd84",
 				"academia": "Jackson Wink MMA",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Melquizael",
@@ -9148,7 +9587,8 @@
 				"envergadura": 180,
 				"canhoto": true,
 				"ufcstats": "20bccc9bb4ceb23e",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "David",
@@ -9174,7 +9614,8 @@
 				"envergadura": 188,
 				"canhoto": false,
 				"ufcstats": "ffe9703408fb5964",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Patrício",
@@ -9207,7 +9648,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "98a58c26c5b1ed17",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Josh",
@@ -9231,10 +9673,11 @@
 				},
 				"perfil": "potencia++ queixo+",
 				"mes": 3,
-				"altura": 168,
+				"altura": 169,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "fba03cd6cc28dc41"
+				"ufcstats": "fba03cd6cc28dc41",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Giga",
@@ -9261,7 +9704,8 @@
 				"altura": 183,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "9560ff14eb3129f7"
+				"ufcstats": "9560ff14eb3129f7",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Dan",
@@ -9288,7 +9732,8 @@
 				"altura": 170,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "82a5152216251682"
+				"ufcstats": "82a5152216251682",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Calvin",
@@ -9315,7 +9760,8 @@
 				"altura": 180,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "751de04455cfaac0"
+				"ufcstats": "751de04455cfaac0",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Bryce",
@@ -9373,7 +9819,8 @@
 				"altura": 168,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "329e403448756217"
+				"ufcstats": "329e403448756217",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Pat",
@@ -9389,7 +9836,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "b8bbdeff718dbb7d"
+				"ufcstats": "b8bbdeff718dbb7d",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Sean",
@@ -9405,7 +9853,8 @@
 				"altura": 189,
 				"envergadura": 198,
 				"canhoto": false,
-				"ufcstats": "4682bc59d5f55145"
+				"ufcstats": "4682bc59d5f55145",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Joanderson",
@@ -9421,7 +9870,8 @@
 				"altura": 173,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "791c8437b341fba5"
+				"ufcstats": "791c8437b341fba5",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Luke",
@@ -9436,7 +9886,8 @@
 				"cidade": "Widnes",
 				"altura": 175,
 				"envergadura": 175,
-				"ufcstats": "b1de86d835638319"
+				"ufcstats": "b1de86d835638319",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Chepe",
@@ -9453,7 +9904,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "e0c6edcb5b5d0b90"
+				"ufcstats": "e0c6edcb5b5d0b90",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Tommy",
@@ -9469,7 +9921,8 @@
 				"altura": 183,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "6b0a6def604de298"
+				"ufcstats": "6b0a6def604de298",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Daniel",
@@ -9485,7 +9938,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "b67d6bacc68d4c92"
+				"ufcstats": "b67d6bacc68d4c92",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Miles",
@@ -9502,7 +9956,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "46e0d677f91bacc0"
+				"ufcstats": "46e0d677f91bacc0",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Andre",
@@ -9519,7 +9974,8 @@
 				"altura": 180,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "8fd808923cffff82"
+				"ufcstats": "8fd808923cffff82",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Dooho",
@@ -9534,7 +9990,8 @@
 				"altura": 178,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "e93b04e308913c2e"
+				"ufcstats": "e93b04e308913c2e",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jamall",
@@ -9550,7 +10007,8 @@
 				"altura": 178,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "e00a3dee329a51f7"
+				"ufcstats": "e00a3dee329a51f7",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jordan",
@@ -9567,7 +10025,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "ac026518a9b4dc0f"
+				"ufcstats": "ac026518a9b4dc0f",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Christian",
@@ -9584,7 +10043,8 @@
 				"altura": 170,
 				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "5ec591b78349ba7e"
+				"ufcstats": "5ec591b78349ba7e",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Murtazali",
@@ -9599,7 +10059,8 @@
 				"altura": 175,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "d436f5d55156a521"
+				"ufcstats": "d436f5d55156a521",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Márcio",
@@ -9614,7 +10075,8 @@
 				"altura": 168,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "c85bad793cd14e28"
+				"ufcstats": "c85bad793cd14e28",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Felipe",
@@ -9630,7 +10092,8 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "9256f591b30c073e"
+				"ufcstats": "9256f591b30c073e",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Yadier",
@@ -9645,7 +10108,8 @@
 				"altura": 175,
 				"envergadura": 175,
 				"canhoto": true,
-				"ufcstats": "70380ccdc81915b8"
+				"ufcstats": "70380ccdc81915b8",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "José Miguel",
@@ -9663,7 +10127,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "7d6ceff6747f2de2"
+				"ufcstats": "7d6ceff6747f2de2",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Danny",
@@ -9680,7 +10145,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "d964a59c48381cb6"
+				"ufcstats": "d964a59c48381cb6",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jack",
@@ -9697,7 +10163,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "a9da3158dd2c2b5a"
+				"ufcstats": "a9da3158dd2c2b5a",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Kaan",
@@ -9713,7 +10180,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "7facc9c45d792985"
+				"ufcstats": "7facc9c45d792985",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Rodrigo",
@@ -9727,7 +10195,9 @@
 				"ufc": "rodrigo-vera",
 				"cidade": "Callao Region",
 				"altura": 168,
-				"ufcstats": "2b266e623e20737a"
+				"ufcstats": "2b266e623e20737a",
+				"envergadura": 173,
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Marwan",
@@ -9741,7 +10211,8 @@
 				"ufc": "marwan-rahiki",
 				"altura": 173,
 				"envergadura": 183,
-				"ufcstats": "6eedb757f13b9978"
+				"ufcstats": "6eedb757f13b9978",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Shane",
@@ -9756,7 +10227,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "70fc8214822b5a85"
+				"ufcstats": "70fc8214822b5a85",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Sean",
@@ -9770,7 +10242,9 @@
 				"ufc": "sean-king-iii",
 				"cidade": "Metairie",
 				"altura": 183,
-				"ufcstats": "41523699f37d400c"
+				"ufcstats": "41523699f37d400c",
+				"envergadura": 183,
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Gastón",
@@ -9786,7 +10260,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "96924b0019b3aff1"
+				"ufcstats": "96924b0019b3aff1",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Francis",
@@ -9802,7 +10277,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "5d495dec23d7c68e"
+				"ufcstats": "5d495dec23d7c68e",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Hyder",
@@ -9819,7 +10295,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "41cc71cbf210e0fe"
+				"ufcstats": "41cc71cbf210e0fe",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Austin",
@@ -9834,7 +10311,8 @@
 				"altura": 168,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "d3f89fa685bd8420"
+				"ufcstats": "d3f89fa685bd8420",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Melsik",
@@ -9849,7 +10327,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "a52bc1e62cf0b7c6"
+				"ufcstats": "a52bc1e62cf0b7c6",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Bogdan",
@@ -9865,7 +10344,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "fb37795db81f93f3"
+				"ufcstats": "fb37795db81f93f3",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Fernando",
@@ -9881,7 +10361,8 @@
 				"altura": 185,
 				"envergadura": 193,
 				"canhoto": false,
-				"ufcstats": "d2f43cfaf8ca3560"
+				"ufcstats": "d2f43cfaf8ca3560",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "John",
@@ -9897,7 +10378,8 @@
 				"altura": 170,
 				"envergadura": 179,
 				"canhoto": true,
-				"ufcstats": "450bcab0968562c4"
+				"ufcstats": "450bcab0968562c4",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Kurtis",
@@ -9914,7 +10396,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "9d51798e61f2e0c7"
+				"ufcstats": "9d51798e61f2e0c7",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Alberto",
@@ -9930,7 +10413,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "a112097ad877a48f"
+				"ufcstats": "a112097ad877a48f",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Dakota",
@@ -9945,7 +10429,8 @@
 				"academia": "4oz Fight Club",
 				"altura": 169,
 				"envergadura": 174,
-				"ufcstats": "6142edbd477d20c9"
+				"ufcstats": "6142edbd477d20c9",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Javier",
@@ -9960,7 +10445,8 @@
 				"cidade": "Bogota",
 				"altura": 170,
 				"envergadura": 185,
-				"ufcstats": "4a574b8512fc1b30"
+				"ufcstats": "4a574b8512fc1b30",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jose",
@@ -9976,7 +10462,8 @@
 				"altura": 173,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "d7c4956d61ae76a9"
+				"ufcstats": "d7c4956d61ae76a9",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Steven",
@@ -9993,7 +10480,8 @@
 				"envergadura": 185,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "69037fc7730e4225"
+				"ufcstats": "69037fc7730e4225",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Morgan",
@@ -10009,7 +10497,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "5b03b61f9d90125e"
+				"ufcstats": "5b03b61f9d90125e",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Keiichiro",
@@ -10025,7 +10514,8 @@
 				"altura": 173,
 				"envergadura": 179,
 				"canhoto": true,
-				"ufcstats": "3618e0632ecdba9c"
+				"ufcstats": "3618e0632ecdba9c",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Gabriel",
@@ -10041,7 +10531,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "f2f140ce7532e327"
+				"ufcstats": "f2f140ce7532e327",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Lerryan",
@@ -10057,7 +10548,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "640a0f838f057a81"
+				"ufcstats": "640a0f838f057a81",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Michael",
@@ -10074,7 +10566,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "01c9e4013afce141"
+				"ufcstats": "01c9e4013afce141",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Ollie",
@@ -10089,7 +10582,9 @@
 				"academia": "City Kickboxing",
 				"cidade": "New York",
 				"altura": 180,
-				"ufcstats": "b701f095e6ccb149"
+				"ufcstats": "b701f095e6ccb149",
+				"envergadura": 180,
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Losene",
@@ -10104,7 +10599,8 @@
 				"altura": 175,
 				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "5b43d68174b6e2ab"
+				"ufcstats": "5b43d68174b6e2ab",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "JooSang",
@@ -10120,7 +10616,8 @@
 				"altura": 170,
 				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "a44020ea2e8cd026"
+				"ufcstats": "a44020ea2e8cd026",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Malcolm",
@@ -10138,7 +10635,8 @@
 				"envergadura": 182,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "2e45d08b3f2f02c8"
+				"ufcstats": "2e45d08b3f2f02c8",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Kai",
@@ -10154,7 +10652,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "eee0ef3e2b14816b"
+				"ufcstats": "eee0ef3e2b14816b",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Trevor",
@@ -10172,7 +10671,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "0bc697c5936a2d0a"
+				"ufcstats": "0bc697c5936a2d0a",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Ramon",
@@ -10188,7 +10688,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "c5ccd878231c5407"
+				"ufcstats": "c5ccd878231c5407",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Bolaji",
@@ -10204,7 +10705,8 @@
 				"altura": 178,
 				"envergadura": 185,
 				"canhoto": false,
-				"ufcstats": "4bdedbdeedff7d1d"
+				"ufcstats": "4bdedbdeedff7d1d",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Yi",
@@ -10220,7 +10722,8 @@
 				"altura": 170,
 				"envergadura": 179,
 				"canhoto": false,
-				"ufcstats": "3f11fd1751fa83b1"
+				"ufcstats": "3f11fd1751fa83b1",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Zhu",
@@ -10235,7 +10738,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "6f4ec5aa3eced219"
+				"ufcstats": "6f4ec5aa3eced219",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jessie",
@@ -10250,7 +10754,8 @@
 				"cidade": "Clovis",
 				"altura": 171,
 				"envergadura": 173,
-				"ufcstats": "d1026588fa65693f"
+				"ufcstats": "d1026588fa65693f",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Isaac",
@@ -10266,7 +10771,8 @@
 				"cidade": "NSW",
 				"altura": 178,
 				"envergadura": 177,
-				"ufcstats": "5d8006587d6a6711"
+				"ufcstats": "5d8006587d6a6711",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Damien",
@@ -10282,7 +10788,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": true,
-				"ufcstats": "df619b9a86ce0a9a"
+				"ufcstats": "df619b9a86ce0a9a",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Ryan",
@@ -10295,7 +10802,9 @@
 				"estilo": "mma",
 				"ufc": "ryan-kuse",
 				"altura": 175,
-				"ufcstats": "d958ed9e5a08c849"
+				"ufcstats": "d958ed9e5a08c849",
+				"envergadura": 180,
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Carlos",
@@ -10311,7 +10820,8 @@
 				"altura": 180,
 				"envergadura": 180,
 				"canhoto": true,
-				"ufcstats": "7d4d7583df7eebf9"
+				"ufcstats": "7d4d7583df7eebf9",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Anthony",
@@ -10322,9 +10832,12 @@
 				"mes": 10,
 				"cartel": "7-3",
 				"estilo": "mma",
-				"ufc": "anthony-romero",
+				"ufc": "anthony-romero-0",
 				"sem_resultado": 1,
-				"cidade": "Welland"
+				"cidade": "Los Angeles",
+				"altura": 165,
+				"envergadura": 168,
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Robert",
@@ -10341,7 +10854,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "92aed9d16794f42b"
+				"ufcstats": "92aed9d16794f42b",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Harry",
@@ -10358,7 +10872,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "2dbc60c52de126d8"
+				"ufcstats": "2dbc60c52de126d8",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Manolo",
@@ -10374,7 +10889,8 @@
 				"altura": 173,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "fd7ab338e4953644"
+				"ufcstats": "fd7ab338e4953644",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Gianni",
@@ -10391,7 +10907,8 @@
 				"altura": 170,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "51ec9dc3b4964f19"
+				"ufcstats": "51ec9dc3b4964f19",
+				"peso_ficha": 66.0
 			},
 			{
 				"nome": "Roberto",
@@ -10408,7 +10925,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "15ea371202eb25e1"
+				"ufcstats": "15ea371202eb25e1",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "AJ",
@@ -10422,7 +10940,8 @@
 				"altura": 178,
 				"pfl": "aj-mckee",
 				"envergadura": 187,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Timur",
@@ -10436,7 +10955,8 @@
 				"altura": 173,
 				"pfl": "timur-khizriev",
 				"envergadura": 174,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Jesus",
@@ -10451,7 +10971,8 @@
 				"pfl": "jesus-pinedo",
 				"sem_resultado": 1,
 				"envergadura": 188,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Salamat",
@@ -10465,7 +10986,8 @@
 				"altura": 170,
 				"pfl": "salamat-isbulaev",
 				"envergadura": 175,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 65.8
 			},
 			{
 				"nome": "Adam",
@@ -10479,7 +11001,8 @@
 				"altura": 180,
 				"pfl": "adam-borics",
 				"envergadura": 180,
-				"estilo2": "taekwondo"
+				"estilo2": "taekwondo",
+				"peso_ficha": 65.8
 			}
 		],
 		"M61": [
@@ -10511,7 +11034,7 @@
 					"O No Mercy de Dudinka, na Sibéria, foi campeão dos galos em 2020 e perdeu o cinturão por desclassificação.",
 					"Voltou ao topo vencendo Merab Dvalishvili em dezembro de 2025 e na revanche de outubro de 2026."
 				],
-				"altura": 170,
+				"altura": 171,
 				"envergadura": 170,
 				"cidade": "Dudinka",
 				"rosto": {
@@ -10527,7 +11050,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "d661ce4da776fc20",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Merab",
@@ -10576,7 +11100,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"ufcstats": "c03520b5c88ed6b4",
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Sean",
@@ -10625,7 +11150,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "b50a426a33da0012",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Song",
@@ -10657,7 +11183,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "efb96bf3e9ada36f",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Umar",
@@ -10690,7 +11217,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"ufcstats": "2b6fc1c02736833d",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Mario",
@@ -10718,7 +11246,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "bc711b6dd95c1af6",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Cory",
@@ -10751,7 +11280,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "65f09bacd3957381",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Aiemann",
@@ -10775,10 +11305,11 @@
 				"perfil": "maos+ defesa+",
 				"mes": 11,
 				"altura": 173,
-				"envergadura": 173,
+				"envergadura": 174,
 				"canhoto": false,
 				"ufcstats": "24656ef4d605c96f",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "David",
@@ -10801,10 +11332,11 @@
 				"perfil": "potencia+ chutes+",
 				"mes": 8,
 				"altura": 165,
-				"envergadura": 170,
+				"envergadura": 171,
 				"canhoto": false,
 				"ufcstats": "9a97acbfd5a08bfa",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Deiveson",
@@ -10848,7 +11380,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"ufcstats": "aa72b0f831d0bfe5",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Marlon",
@@ -10876,11 +11409,12 @@
 				],
 				"mes": 12,
 				"altura": 173,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "7c7332319c14094c",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Payton",
@@ -10903,11 +11437,12 @@
 				"perfil": "velocidade+ maos+",
 				"mes": 9,
 				"altura": 178,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "6e743a33d56bdaa4",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Raul",
@@ -10935,7 +11470,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "fe2babf95de24fb1",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Raoni",
@@ -10957,11 +11493,12 @@
 				},
 				"perfil": "potencia+ queda+",
 				"mes": 5,
-				"altura": 170,
+				"altura": 171,
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "b9f28e7045fdfce7",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Farid",
@@ -10987,7 +11524,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"ufcstats": "a09ed60aa67a3f67",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Marcus",
@@ -11013,7 +11551,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"ufcstats": "c0ac37a4a1133da9",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Rob",
@@ -11038,9 +11577,10 @@
 				"perfil": "maos+ queixo+",
 				"mes": 6,
 				"altura": 173,
-				"envergadura": 180,
+				"envergadura": 182,
 				"canhoto": false,
-				"ufcstats": "05339613bf8e9808"
+				"ufcstats": "05339613bf8e9808",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Kyler",
@@ -11070,7 +11610,8 @@
 				"altura": 173,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "60425d07ef4b91a7"
+				"ufcstats": "60425d07ef4b91a7",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Montel",
@@ -11095,9 +11636,10 @@
 				"perfil": "queda+ potencia+",
 				"mes": 4,
 				"altura": 178,
-				"envergadura": 190,
+				"envergadura": 192,
 				"canhoto": true,
-				"ufcstats": "cc1a8b4b38b92c6d"
+				"ufcstats": "cc1a8b4b38b92c6d",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Vinicius",
@@ -11126,10 +11668,11 @@
 				],
 				"mes": 11,
 				"altura": 175,
-				"envergadura": 178,
+				"envergadura": 179,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "18d01f7f8338ae72"
+				"ufcstats": "18d01f7f8338ae72",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Daniel",
@@ -11156,7 +11699,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "850266b3dc4e506e"
+				"ufcstats": "850266b3dc4e506e",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Chris",
@@ -11173,7 +11717,8 @@
 				"altura": 175,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "45f0cc9d18f35137"
+				"ufcstats": "45f0cc9d18f35137",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Elijah",
@@ -11189,7 +11734,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "7478b7f959ba61f5"
+				"ufcstats": "7478b7f959ba61f5",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Adrian",
@@ -11205,7 +11751,8 @@
 				"altura": 170,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "0232cabbc30a2372"
+				"ufcstats": "0232cabbc30a2372",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Ricky",
@@ -11221,7 +11768,8 @@
 				"altura": 168,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "5987b2458f4b5290"
+				"ufcstats": "5987b2458f4b5290",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Cody",
@@ -11237,7 +11785,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "8e6654e9f0461b8f"
+				"ufcstats": "8e6654e9f0461b8f",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Said",
@@ -11254,7 +11803,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "0fd5f4b838e890cc"
+				"ufcstats": "0fd5f4b838e890cc",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Ethyn",
@@ -11280,7 +11830,8 @@
 					"gordura": 0.136,
 					"trapezio": 0.31,
 					"grisalho": 0.0
-				}
+				},
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "SuYoung",
@@ -11296,7 +11847,8 @@
 				"altura": 168,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "a474aade8eb3a8f0"
+				"ufcstats": "a474aade8eb3a8f0",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Brady",
@@ -11312,7 +11864,8 @@
 				"altura": 173,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "7af33fc4435017f1"
+				"ufcstats": "7af33fc4435017f1",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Davey",
@@ -11328,7 +11881,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "113df4fde64735c6"
+				"ufcstats": "113df4fde64735c6",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Charles",
@@ -11345,7 +11899,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "f1d64ae34e088832"
+				"ufcstats": "f1d64ae34e088832",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Jean",
@@ -11361,7 +11916,8 @@
 				"altura": 168,
 				"envergadura": 174,
 				"canhoto": false,
-				"ufcstats": "ffd3224638c01b57"
+				"ufcstats": "ffd3224638c01b57",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Juan",
@@ -11376,7 +11932,8 @@
 				"cidade": "Lima",
 				"altura": 174,
 				"envergadura": 177,
-				"ufcstats": "74939a16c7b56f33"
+				"ufcstats": "74939a16c7b56f33",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Pavel",
@@ -11392,7 +11949,8 @@
 				"altura": 170,
 				"envergadura": 169,
 				"canhoto": false,
-				"ufcstats": "93f9c19ae41d2a97"
+				"ufcstats": "93f9c19ae41d2a97",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "Rafael",
@@ -11408,7 +11966,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "83455a9d17f57dae"
+				"ufcstats": "83455a9d17f57dae",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "Abdul",
@@ -11424,7 +11983,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "0e6bc8d1d6c0ad90"
+				"ufcstats": "0e6bc8d1d6c0ad90",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Colby",
@@ -11441,7 +12001,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "ed7d329d7c29428d"
+				"ufcstats": "ed7d329d7c29428d",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Victor",
@@ -11458,7 +12019,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "eb8d8c2a95cfccb8"
+				"ufcstats": "eb8d8c2a95cfccb8",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Jakub",
@@ -11474,7 +12036,8 @@
 				"altura": 175,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "6902fcf0610dd303"
+				"ufcstats": "6902fcf0610dd303",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Rinya",
@@ -11490,7 +12053,8 @@
 				"altura": 170,
 				"envergadura": 174,
 				"canhoto": true,
-				"ufcstats": "d8c811df0386d5e8"
+				"ufcstats": "d8c811df0386d5e8",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Santiago",
@@ -11506,7 +12070,8 @@
 				"altura": 175,
 				"envergadura": 188,
 				"canhoto": false,
-				"ufcstats": "faf317c665546a36"
+				"ufcstats": "faf317c665546a36",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Alateng",
@@ -11522,7 +12087,8 @@
 				"altura": 165,
 				"envergadura": 169,
 				"canhoto": false,
-				"ufcstats": "1897b7b913736a7c"
+				"ufcstats": "1897b7b913736a7c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Da'Mon",
@@ -11539,7 +12105,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "da22387a0407a2dc"
+				"ufcstats": "da22387a0407a2dc",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Serhiy",
@@ -11556,7 +12123,8 @@
 				"envergadura": 183,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "1a2bf44edb8055b6"
+				"ufcstats": "1a2bf44edb8055b6",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "ChangHo",
@@ -11571,7 +12139,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "117a06469813e4ef"
+				"ufcstats": "117a06469813e4ef",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Benardo",
@@ -11586,7 +12155,8 @@
 				"altura": 168,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "b6c37948cb226e8c"
+				"ufcstats": "b6c37948cb226e8c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Borislav",
@@ -11600,7 +12170,9 @@
 				"ufc": "borislav-nikolic",
 				"altura": 175,
 				"canhoto": false,
-				"ufcstats": "5f926979c980b87e"
+				"ufcstats": "5f926979c980b87e",
+				"envergadura": 183,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Francesco",
@@ -11614,7 +12186,9 @@
 				"ufc": "francesco-nuzzi",
 				"sem_resultado": 2,
 				"altura": 170,
-				"ufcstats": "874cfc98877daecd"
+				"ufcstats": "874cfc98877daecd",
+				"envergadura": 175,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Aleksandre",
@@ -11630,7 +12204,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "4a6dff1b260bcf61"
+				"ufcstats": "4a6dff1b260bcf61",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Hector",
@@ -11644,7 +12219,9 @@
 				"ufc": "hector-de-sousa-santiago",
 				"cidade": "São Bernardo do Campo",
 				"altura": 168,
-				"ufcstats": "8e4902b4a8045070"
+				"ufcstats": "8e4902b4a8045070",
+				"envergadura": 176,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Ilimbek",
@@ -11658,7 +12235,8 @@
 				"ufc": "ilimbek-akylbek-uulu",
 				"altura": 170,
 				"envergadura": 165,
-				"ufcstats": "130b65b53f30f33c"
+				"ufcstats": "130b65b53f30f33c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Timmy",
@@ -11674,7 +12252,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "0e46690e55a8df75"
+				"ufcstats": "0e46690e55a8df75",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "Cameron",
@@ -11690,7 +12269,8 @@
 				"altura": 173,
 				"envergadura": 170,
 				"canhoto": true,
-				"ufcstats": "3c8a5200436e19f3"
+				"ufcstats": "3c8a5200436e19f3",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "John",
@@ -11707,7 +12287,8 @@
 				"envergadura": 180,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "5fa2974cbd18e05c"
+				"ufcstats": "5fa2974cbd18e05c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Kai",
@@ -11723,7 +12304,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "d33da8a3d82bdb62"
+				"ufcstats": "d33da8a3d82bdb62",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "Cristian",
@@ -11739,7 +12321,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "7debc13b36343605"
+				"ufcstats": "7debc13b36343605",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Hecher",
@@ -11755,7 +12338,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "ec3bd30378d63dd1"
+				"ufcstats": "ec3bd30378d63dd1",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Otari",
@@ -11772,7 +12356,8 @@
 				"altura": 175,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "b9124c308671e303"
+				"ufcstats": "b9124c308671e303",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Steven",
@@ -11789,7 +12374,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "84512339473dd300"
+				"ufcstats": "84512339473dd300",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "Lawrence",
@@ -11805,7 +12391,8 @@
 				"altura": 170,
 				"envergadura": 184,
 				"canhoto": false,
-				"ufcstats": "a1ad35b98a9136e5"
+				"ufcstats": "a1ad35b98a9136e5",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Carlos",
@@ -11821,7 +12408,8 @@
 				"altura": 168,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "07f959e6596307bb"
+				"ufcstats": "07f959e6596307bb",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Muin",
@@ -11838,7 +12426,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "a54660deb6a8489c"
+				"ufcstats": "a54660deb6a8489c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Chad",
@@ -11854,7 +12443,8 @@
 				"altura": 168,
 				"envergadura": 164,
 				"canhoto": false,
-				"ufcstats": "c7c39e2fb70248b3"
+				"ufcstats": "c7c39e2fb70248b3",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Asaf",
@@ -11868,7 +12458,8 @@
 				"ufc": "asaf-chopurov",
 				"altura": 170,
 				"envergadura": 170,
-				"ufcstats": "a24bc9922ee76e9f"
+				"ufcstats": "a24bc9922ee76e9f",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Cody",
@@ -11885,7 +12476,8 @@
 				"envergadura": 171,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "3c4320a1b6106611"
+				"ufcstats": "3c4320a1b6106611",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Toshiomi",
@@ -11901,7 +12493,8 @@
 				"altura": 170,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "148bb103cfbf123e"
+				"ufcstats": "148bb103cfbf123e",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Jamie",
@@ -11916,7 +12509,8 @@
 				"cidade": "Chilliwack",
 				"altura": 170,
 				"envergadura": 169,
-				"ufcstats": "e6679e38e7fab7a8"
+				"ufcstats": "e6679e38e7fab7a8",
+				"peso_ficha": 61.0
 			},
 			{
 				"nome": "John",
@@ -11932,7 +12526,8 @@
 				"altura": 173,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "a54b961a1f8be1d5"
+				"ufcstats": "a54b961a1f8be1d5",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Mark",
@@ -11947,7 +12542,8 @@
 				"altura": 160,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "0e6b611451a9a7d8"
+				"ufcstats": "0e6b611451a9a7d8",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Louis",
@@ -11963,7 +12559,8 @@
 				"altura": 175,
 				"envergadura": 177,
 				"canhoto": false,
-				"ufcstats": "91cd52cb92dfdd52"
+				"ufcstats": "91cd52cb92dfdd52",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Xiao",
@@ -11979,7 +12576,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "86bace9e4ad85542"
+				"ufcstats": "86bace9e4ad85542",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Mahammadali",
@@ -11993,7 +12591,8 @@
 				"ufc": "mehemmedeli-osmanli",
 				"altura": 177,
 				"envergadura": 182,
-				"ufcstats": "2bbdbc925f4323ac"
+				"ufcstats": "2bbdbc925f4323ac",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Josias",
@@ -12009,7 +12608,8 @@
 				"altura": 173,
 				"envergadura": 188,
 				"canhoto": true,
-				"ufcstats": "723b64c0e9a8f348"
+				"ufcstats": "723b64c0e9a8f348",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Angel",
@@ -12025,7 +12625,8 @@
 				"altura": 173,
 				"envergadura": 178,
 				"canhoto": false,
-				"ufcstats": "07797f10b9569cfc"
+				"ufcstats": "07797f10b9569cfc",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Saimon",
@@ -12041,7 +12642,8 @@
 				"altura": 163,
 				"envergadura": 183,
 				"canhoto": false,
-				"ufcstats": "72ea1984c52019b5"
+				"ufcstats": "72ea1984c52019b5",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Mitch",
@@ -12055,7 +12657,8 @@
 				"altura": 170,
 				"pfl": "mitch-mckee",
 				"envergadura": 168,
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Renat",
@@ -12069,7 +12672,8 @@
 				"altura": 170,
 				"pfl": "renat-khavalov",
 				"envergadura": 163,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Taylor",
@@ -12083,7 +12687,8 @@
 				"altura": 168,
 				"pfl": "taylor-lapilus",
 				"envergadura": 185,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Lazaro",
@@ -12097,7 +12702,8 @@
 				"altura": 168,
 				"pfl": "lazaro-dayron",
 				"envergadura": 170,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Sergio",
@@ -12111,7 +12717,8 @@
 				"altura": 168,
 				"pfl": "sergio-pettis",
 				"envergadura": 175,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Sarvarjon",
@@ -12125,7 +12732,8 @@
 				"altura": 168,
 				"pfl": "sarvarjon-khamidov",
 				"envergadura": 173,
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Magomed",
@@ -12139,7 +12747,8 @@
 				"altura": 170,
 				"pfl": "magomed-magomedov",
 				"envergadura": 178,
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Lewis",
@@ -12153,7 +12762,8 @@
 				"altura": 168,
 				"pfl": "lewis-mcgrillen",
 				"envergadura": 173,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			}
 		],
 		"M57": [
@@ -12198,7 +12808,8 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"ufcstats": "17e97649403ba428",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Manel",
@@ -12232,7 +12843,8 @@
 				"envergadura": 173,
 				"canhoto": true,
 				"ufcstats": "5d1b7e3dd9e11074",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alexandre",
@@ -12277,7 +12889,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "a0f0004aadf10b71",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Brandon",
@@ -12309,7 +12922,8 @@
 				"envergadura": 173,
 				"canhoto": true,
 				"ufcstats": "6e15f63b6c2e2c15",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tatsuro",
@@ -12339,7 +12953,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"ufcstats": "4461d7e47375a895",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Lone'er",
@@ -12365,7 +12980,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "bb2c3c3a466224af",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Kyoji",
@@ -12395,7 +13011,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"ufcstats": "98aa60cf58071fd6",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Amir",
@@ -12423,7 +13040,8 @@
 				"canhoto": false,
 				"ufcstats": "6d35bf94f7d30241",
 				"academia": "Xtreme Couture",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Asu",
@@ -12450,7 +13068,8 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"ufcstats": "8d3273573b85be09",
-				"estilo2": "sambo"
+				"estilo2": "sambo",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Brandon",
@@ -12497,7 +13116,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"ufcstats": "792be9a24df82ed6",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Ramazan",
@@ -12523,7 +13143,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"ufcstats": "7d0a1968b38ca439",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Su",
@@ -12551,7 +13172,8 @@
 				"canhoto": true,
 				"ufcstats": "3cf18e01cb6cbde3",
 				"academia": "American Top Team",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Mitch",
@@ -12574,11 +13196,12 @@
 				"perfil": "maos+",
 				"mes": 10,
 				"altura": 165,
-				"envergadura": 163,
+				"envergadura": 164,
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "0be6776db31d98ec",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Imanol",
@@ -12602,7 +13225,10 @@
 				"mes": 11,
 				"canhoto": false,
 				"ufcstats": "6e8349a0a0476d60",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"altura": 163,
+				"envergadura": 164,
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jafel",
@@ -12625,10 +13251,11 @@
 				"perfil": "finalizacao+ queda+",
 				"mes": 5,
 				"altura": 170,
-				"envergadura": 173,
+				"envergadura": 174,
 				"canhoto": false,
 				"ufcstats": "65adf3856c4d9256",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Rei",
@@ -12654,7 +13281,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"ufcstats": "2f43a3e82661fa99",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Kai",
@@ -12685,7 +13313,8 @@
 				"altura": 163,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "853eb0dd5c0e2149"
+				"ufcstats": "853eb0dd5c0e2149",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Steve",
@@ -12712,7 +13341,8 @@
 				"altura": 173,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "32ab52e5de93092d"
+				"ufcstats": "32ab52e5de93092d",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Matheus",
@@ -12739,7 +13369,8 @@
 				"altura": 168,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "1a31ef98efce7a79"
+				"ufcstats": "1a31ef98efce7a79",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Bruno",
@@ -12766,7 +13397,8 @@
 				"altura": 163,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "294aa73dbf37d281"
+				"ufcstats": "294aa73dbf37d281",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tim",
@@ -12797,7 +13429,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": true,
-				"ufcstats": "c96d9178c9ed9e62"
+				"ufcstats": "c96d9178c9ed9e62",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Charles",
@@ -12825,7 +13458,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "814e5233e2acf2ee"
+				"ufcstats": "814e5233e2acf2ee",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "André",
@@ -12841,7 +13475,8 @@
 				"altura": 170,
 				"envergadura": 171,
 				"canhoto": false,
-				"ufcstats": "b1f21ce050035d58"
+				"ufcstats": "b1f21ce050035d58",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tagir",
@@ -12857,7 +13492,8 @@
 				"altura": 170,
 				"envergadura": 178,
 				"canhoto": true,
-				"ufcstats": "f00ac08ab056af5d"
+				"ufcstats": "f00ac08ab056af5d",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alex",
@@ -12875,7 +13511,8 @@
 				"altura": 168,
 				"envergadura": 166,
 				"canhoto": false,
-				"ufcstats": "ab2b4ff41d6ebe0f"
+				"ufcstats": "ab2b4ff41d6ebe0f",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alden",
@@ -12892,7 +13529,8 @@
 				"altura": 173,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "5e9ca8dd7d783a75"
+				"ufcstats": "5e9ca8dd7d783a75",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alessandro",
@@ -12908,7 +13546,8 @@
 				"altura": 163,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "3fa97913cfd205d3"
+				"ufcstats": "3fa97913cfd205d3",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Cody",
@@ -12924,7 +13563,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": true,
-				"ufcstats": "7f6ed67d3ed3c036"
+				"ufcstats": "7f6ed67d3ed3c036",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "HyunSung",
@@ -12939,7 +13579,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "b671bdf981ad527d"
+				"ufcstats": "b671bdf981ad527d",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Édgar",
@@ -12955,7 +13596,8 @@
 				"altura": 170,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "5ef94841c4bc3f86"
+				"ufcstats": "5ef94841c4bc3f86",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Nyamjargal",
@@ -12971,7 +13613,8 @@
 				"altura": 170,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "17cb6d8e8187f304"
+				"ufcstats": "17cb6d8e8187f304",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "DongHun",
@@ -12987,7 +13630,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "3be16d817b36098b"
+				"ufcstats": "3be16d817b36098b",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Roque",
@@ -13003,7 +13647,8 @@
 				"altura": 165,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "b4ebc1539a08054b"
+				"ufcstats": "b4ebc1539a08054b",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Fabià",
@@ -13018,7 +13663,8 @@
 				"cidade": "Balearic Islands",
 				"altura": 170,
 				"envergadura": 165,
-				"ufcstats": "9911989cf48b195d"
+				"ufcstats": "9911989cf48b195d",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Joseph",
@@ -13036,7 +13682,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "2fe9032955c2e013"
+				"ufcstats": "2fe9032955c2e013",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "José",
@@ -13052,7 +13699,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": true,
-				"ufcstats": "88be62d6c1e6dadb"
+				"ufcstats": "88be62d6c1e6dadb",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Lucas",
@@ -13068,7 +13716,8 @@
 				"altura": 160,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "e0d3d9b564f95635"
+				"ufcstats": "e0d3d9b564f95635",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Bilal",
@@ -13083,7 +13732,8 @@
 				"sem_resultado": 1,
 				"altura": 170,
 				"envergadura": 178,
-				"ufcstats": "5182316da3c1d891"
+				"ufcstats": "5182316da3c1d891",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Ode'",
@@ -13100,7 +13750,8 @@
 				"altura": 170,
 				"envergadura": 185,
 				"canhoto": true,
-				"ufcstats": "6d68c1afe954f121"
+				"ufcstats": "6d68c1afe954f121",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Clayton",
@@ -13115,7 +13766,8 @@
 				"altura": 168,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "b62d5280966b2460"
+				"ufcstats": "b62d5280966b2460",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Luis",
@@ -13131,7 +13783,8 @@
 				"altura": 165,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "29162be25ebef5f0"
+				"ufcstats": "29162be25ebef5f0",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alibi",
@@ -13148,7 +13801,8 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "30cad5a751adcb48"
+				"ufcstats": "30cad5a751adcb48",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Kevin",
@@ -13164,7 +13818,8 @@
 				"altura": 165,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "34b96d52db1d26e6"
+				"ufcstats": "34b96d52db1d26e6",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Eduardo",
@@ -13180,7 +13835,8 @@
 				"altura": 171,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "62f3039da2f92a8c"
+				"ufcstats": "62f3039da2f92a8c",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Namsrai",
@@ -13195,7 +13851,8 @@
 				"altura": 163,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "e1f8beeb6d2d871a"
+				"ufcstats": "e1f8beeb6d2d871a",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Marcos",
@@ -13210,7 +13867,8 @@
 				"cidade": "Campos do Jordão",
 				"altura": 168,
 				"envergadura": 170,
-				"ufcstats": "0575068a0f83f963"
+				"ufcstats": "0575068a0f83f963",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Michael",
@@ -13226,7 +13884,8 @@
 				"cidade": "Aleppo",
 				"altura": 165,
 				"envergadura": 168,
-				"ufcstats": "22e3458965d5d08a"
+				"ufcstats": "22e3458965d5d08a",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Nilson",
@@ -13241,7 +13900,8 @@
 				"cidade": "Lima",
 				"altura": 168,
 				"envergadura": 160,
-				"ufcstats": "bf60dd3256801649"
+				"ufcstats": "bf60dd3256801649",
+				"peso_ficha": 56.7
 			}
 		],
 		"F52": [
@@ -13285,7 +13945,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"ufcstats": "7447e9f28508106a",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Weili",
@@ -13330,7 +13991,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "1ebe20ebbfa15e29",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Virna",
@@ -13356,7 +14018,8 @@
 				"envergadura": 163,
 				"canhoto": false,
 				"ufcstats": "7dda2cf308f24a02",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Tatiana",
@@ -13385,7 +14048,8 @@
 				"envergadura": 168,
 				"canhoto": true,
 				"ufcstats": "b08012bbe542592a",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Denise",
@@ -13410,7 +14074,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"ufcstats": "cffb87059e645bd1",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Gillian",
@@ -13436,7 +14101,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"ufcstats": "38c7f72747f4f712",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Xiaonan",
@@ -13463,7 +14129,8 @@
 				"envergadura": 160,
 				"canhoto": false,
 				"ufcstats": "c41d426cc7326d1b",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Fatima",
@@ -13488,7 +14155,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "745fa7b605f8e2da",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Loopy",
@@ -13517,7 +14185,8 @@
 				"envergadura": 155,
 				"canhoto": false,
 				"ufcstats": "8e5d953bdb9ae5e7",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Alexia",
@@ -13542,7 +14211,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "545092d13c67aa49",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Jéssica",
@@ -13580,11 +14250,12 @@
 					"expressao": "Sorriso aberto"
 				},
 				"mes": 9,
-				"altura": 155,
+				"altura": 156,
 				"envergadura": 157,
 				"canhoto": false,
 				"ufcstats": "6a1901c62ab3870f",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Tabatha",
@@ -13610,7 +14281,8 @@
 				"envergadura": 155,
 				"canhoto": false,
 				"ufcstats": "d25240135aee03e5",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Amanda",
@@ -13636,7 +14308,8 @@
 				"envergadura": 165,
 				"canhoto": true,
 				"ufcstats": "3df5493bb279226f",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Amanda",
@@ -13665,7 +14338,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"ufcstats": "beecb672a279223e",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Angela",
@@ -13692,10 +14366,11 @@
 				"perfil": "cardio+ clinch+",
 				"mes": 1,
 				"altura": 160,
-				"envergadura": 163,
+				"envergadura": 164,
 				"canhoto": false,
 				"ufcstats": "f0feeb2192937424",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Mizuki",
@@ -13717,10 +14392,11 @@
 				"perfil": "maos+",
 				"mes": 8,
 				"altura": 160,
-				"envergadura": 165,
+				"envergadura": 166,
 				"canhoto": false,
 				"ufcstats": "43a59ce3bb40449e",
-				"estilo2": "kyokushin"
+				"estilo2": "kyokushin",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Marina",
@@ -13746,7 +14422,8 @@
 				"altura": 168,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "cd2c4d30c6e13b47"
+				"ufcstats": "cd2c4d30c6e13b47",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Iasmin",
@@ -13772,7 +14449,8 @@
 				"altura": 160,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "abcf2cc6efc42031"
+				"ufcstats": "abcf2cc6efc42031",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Karolina",
@@ -13798,7 +14476,8 @@
 				"altura": 160,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "d7c3816669784109"
+				"ufcstats": "d7c3816669784109",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Luana",
@@ -13821,10 +14500,11 @@
 				},
 				"perfil": "queda+ por_cima+",
 				"mes": 11,
-				"altura": 157,
-				"envergadura": 157,
+				"altura": 159,
+				"envergadura": 159,
 				"canhoto": false,
-				"ufcstats": "a3a542074109b347"
+				"ufcstats": "a3a542074109b347",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Piera",
@@ -13848,9 +14528,10 @@
 				"perfil": "potencia+",
 				"mes": 11,
 				"altura": 160,
-				"envergadura": 160,
+				"envergadura": 161,
 				"canhoto": false,
-				"ufcstats": "e375cb5caf4717b6"
+				"ufcstats": "e375cb5caf4717b6",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Jaqueline",
@@ -13867,7 +14548,8 @@
 				"altura": 160,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "bc7d1ad49fcb2d08"
+				"ufcstats": "bc7d1ad49fcb2d08",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Loma",
@@ -13883,7 +14565,8 @@
 				"altura": 155,
 				"envergadura": 156,
 				"canhoto": false,
-				"ufcstats": "4e30e4250cb08b61"
+				"ufcstats": "4e30e4250cb08b61",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Yazmin",
@@ -13899,7 +14582,8 @@
 				"altura": 160,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "40cb680ae1cd331f"
+				"ufcstats": "40cb680ae1cd331f",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Talita",
@@ -13915,7 +14599,8 @@
 				"altura": 155,
 				"envergadura": 149,
 				"canhoto": false,
-				"ufcstats": "d35298b6df168456"
+				"ufcstats": "d35298b6df168456",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Sam",
@@ -13932,7 +14617,8 @@
 				"altura": 165,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "e94085e821bd81de"
+				"ufcstats": "e94085e821bd81de",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Shi",
@@ -13948,7 +14634,8 @@
 				"altura": 157,
 				"envergadura": 152,
 				"canhoto": false,
-				"ufcstats": "d683f4870742b273"
+				"ufcstats": "d683f4870742b273",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Carol",
@@ -13964,7 +14651,8 @@
 				"altura": 157,
 				"envergadura": 156,
 				"canhoto": false,
-				"ufcstats": "77ba5b2939c4018b"
+				"ufcstats": "77ba5b2939c4018b",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Shanelle",
@@ -13991,7 +14679,8 @@
 					"gordura": 0.168,
 					"trapezio": 0.38,
 					"grisalho": 0.0
-				}
+				},
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Alice",
@@ -14007,7 +14696,8 @@
 				"altura": 160,
 				"envergadura": 157,
 				"canhoto": false,
-				"ufcstats": "87f8699fdcc2c404"
+				"ufcstats": "87f8699fdcc2c404",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Ketlen",
@@ -14023,7 +14713,8 @@
 				"altura": 160,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "8bd4200561c77a62"
+				"ufcstats": "8bd4200561c77a62",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Tina",
@@ -14040,7 +14731,8 @@
 				"altura": 163,
 				"envergadura": 161,
 				"canhoto": false,
-				"ufcstats": "a1a91dbf41a029c4"
+				"ufcstats": "a1a91dbf41a029c4",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Delphine",
@@ -14055,7 +14747,8 @@
 				"cidade": "Evry",
 				"altura": 160,
 				"envergadura": 161,
-				"ufcstats": "3138df4d117ebc12"
+				"ufcstats": "3138df4d117ebc12",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Julia",
@@ -14071,7 +14764,8 @@
 				"altura": 157,
 				"envergadura": 161,
 				"canhoto": false,
-				"ufcstats": "abb68e3c7ca128f2"
+				"ufcstats": "abb68e3c7ca128f2",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Vanessa",
@@ -14087,7 +14781,8 @@
 				"altura": 157,
 				"envergadura": 151,
 				"canhoto": false,
-				"ufcstats": "2c483cf443f38ece"
+				"ufcstats": "2c483cf443f38ece",
+				"peso_ficha": 52.6
 			},
 			{
 				"nome": "Elise",
@@ -14103,7 +14798,8 @@
 				"altura": 160,
 				"envergadura": 160,
 				"canhoto": false,
-				"ufcstats": "ac7c765882f2c68c"
+				"ufcstats": "ac7c765882f2c68c",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Shauna",
@@ -14120,7 +14816,8 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"alterna": true,
-				"ufcstats": "9c442aaf149ea982"
+				"ufcstats": "9c442aaf149ea982",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Polyana",
@@ -14136,7 +14833,8 @@
 				"altura": 165,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "9673a497a9da119a"
+				"ufcstats": "9673a497a9da119a",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Puja",
@@ -14152,7 +14850,8 @@
 				"altura": 163,
 				"envergadura": 150,
 				"canhoto": true,
-				"ufcstats": "19f8a2f6eecd92ac"
+				"ufcstats": "19f8a2f6eecd92ac",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Melissa",
@@ -14167,7 +14866,8 @@
 				"cidade": "El Paso",
 				"altura": 164,
 				"envergadura": 164,
-				"ufcstats": "71758ab9f337716c"
+				"ufcstats": "71758ab9f337716c",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Nicolle",
@@ -14196,7 +14896,9 @@
 				"estilo": "kickboxing",
 				"ufc": "marina-spasic",
 				"altura": 163,
-				"ufcstats": "5847c1a960bb23af"
+				"ufcstats": "5847c1a960bb23af",
+				"envergadura": 163,
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Gigi",
@@ -14212,7 +14914,8 @@
 				"altura": 159,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "651d209fa8c8cd83"
+				"ufcstats": "651d209fa8c8cd83",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Sofia",
@@ -14228,7 +14931,8 @@
 				"altura": 168,
 				"envergadura": 171,
 				"canhoto": false,
-				"ufcstats": "8b1b051038354655"
+				"ufcstats": "8b1b051038354655",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Montserrat",
@@ -14244,7 +14948,8 @@
 				"altura": 152,
 				"envergadura": 155,
 				"canhoto": true,
-				"ufcstats": "1235b31de15d0c6e"
+				"ufcstats": "1235b31de15d0c6e",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Xiong",
@@ -14259,7 +14964,8 @@
 				"cidade": "Shandong",
 				"altura": 165,
 				"envergadura": 160,
-				"ufcstats": "2cdb479a0ef0ee1d"
+				"ufcstats": "2cdb479a0ef0ee1d",
+				"peso_ficha": 52.2
 			},
 			{
 				"nome": "Rayanne",
@@ -14275,7 +14981,8 @@
 				"altura": 157,
 				"envergadura": 157,
 				"canhoto": false,
-				"ufcstats": "02bb48869eb7ac8f"
+				"ufcstats": "02bb48869eb7ac8f",
+				"peso_ficha": 52.2
 			}
 		],
 		"F57": [
@@ -14319,7 +15026,8 @@
 				"envergadura": 165,
 				"canhoto": true,
 				"ufcstats": "262d32ebda89efc4",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Valentina",
@@ -14359,10 +15067,11 @@
 				},
 				"mes": 3,
 				"altura": 165,
-				"envergadura": 168,
+				"envergadura": 170,
 				"canhoto": true,
 				"ufcstats": "132deb59abae64b1",
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Alexa",
@@ -14404,7 +15113,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"ufcstats": "e8b731feff72294b",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Manon",
@@ -14430,7 +15140,8 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"ufcstats": "34ff304266360297",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Erin",
@@ -14456,7 +15167,8 @@
 				"envergadura": 168,
 				"canhoto": false,
 				"ufcstats": "669970f7feba8ecd",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Rose",
@@ -14498,7 +15210,8 @@
 				"envergadura": 165,
 				"canhoto": false,
 				"ufcstats": "47b63240018d5d86",
-				"estilo2": "karate"
+				"estilo2": "karate",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Maycee",
@@ -14526,7 +15239,8 @@
 				"alterna": true,
 				"ufcstats": "6a740daf1b279661",
 				"academia": "Team Alpha Male",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jasmine",
@@ -14551,7 +15265,8 @@
 				"envergadura": 173,
 				"canhoto": false,
 				"ufcstats": "a9e260472d321361",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Cong",
@@ -14575,10 +15290,11 @@
 				"ufc": "wang-cong",
 				"mes": 5,
 				"altura": 168,
-				"envergadura": 168,
+				"envergadura": 166,
 				"canhoto": true,
 				"ufcstats": "2997e7fe3c9d3d4a",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tracy",
@@ -14600,10 +15316,11 @@
 				"perfil": "queda+",
 				"mes": 12,
 				"altura": 165,
-				"envergadura": 165,
+				"envergadura": 166,
 				"canhoto": false,
 				"ufcstats": "68d4a891e5cf2029",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Miranda",
@@ -14624,11 +15341,12 @@
 				},
 				"perfil": "queda+ por_cima+",
 				"mes": 7,
-				"altura": 160,
-				"envergadura": 165,
+				"altura": 161,
+				"envergadura": 166,
 				"canhoto": true,
 				"ufcstats": "f29a6350c69f4a33",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Karine",
@@ -14654,7 +15372,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "9d62c2d8ee151f08",
-				"estilo2": "muay_thai"
+				"estilo2": "muay_thai",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Casey",
@@ -14681,7 +15400,8 @@
 				"canhoto": false,
 				"ufcstats": "04835018f90b118c",
 				"academia": "Xtreme Couture",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Eduarda",
@@ -14706,7 +15426,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "de594b35c45c2e9a",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Gabriella",
@@ -14731,7 +15452,8 @@
 				"envergadura": 168,
 				"canhoto": true,
 				"ufcstats": "a6eb54ae17a551be",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Regina",
@@ -14751,7 +15473,10 @@
 					"cor_cabelo": "Preto"
 				},
 				"perfil": "maos+",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"altura": 170,
+				"envergadura": 168,
+				"peso_ficha": 57.0
 			},
 			{
 				"nome": "Viviane",
@@ -14777,7 +15502,8 @@
 				"altura": 163,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "36541f1e6c5d4955"
+				"ufcstats": "36541f1e6c5d4955",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Ariane",
@@ -14803,7 +15529,8 @@
 				"altura": 168,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "6551c64fbcd1a467"
+				"ufcstats": "6551c64fbcd1a467",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jennifer",
@@ -14829,7 +15556,8 @@
 				"altura": 163,
 				"envergadura": 163,
 				"canhoto": false,
-				"ufcstats": "8e1f36476ef02a6a"
+				"ufcstats": "8e1f36476ef02a6a",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Katlyn",
@@ -14855,7 +15583,8 @@
 				"altura": 175,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "e872e9a9a902c045"
+				"ufcstats": "e872e9a9a902c045",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "JJ",
@@ -14872,7 +15601,8 @@
 				"envergadura": 171,
 				"canhoto": true,
 				"ufcstats": "6fd953151d981979",
-				"academia": "Elevation Fight Team"
+				"academia": "Elevation Fight Team",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Carli",
@@ -14888,7 +15618,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "f1ab6f37492c630a"
+				"ufcstats": "f1ab6f37492c630a",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Dione",
@@ -14904,7 +15635,8 @@
 				"altura": 168,
 				"envergadura": 166,
 				"canhoto": false,
-				"ufcstats": "27b388f0aab49780"
+				"ufcstats": "27b388f0aab49780",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jamey-Lyn",
@@ -14920,7 +15652,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "5c637af9472ae7cc"
+				"ufcstats": "5c637af9472ae7cc",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Lucia",
@@ -14935,7 +15668,8 @@
 				"cidade": "Bratislava",
 				"altura": 171,
 				"envergadura": 170,
-				"ufcstats": "184f6ec4ee712e9f"
+				"ufcstats": "184f6ec4ee712e9f",
+				"peso_ficha": 57.0
 			},
 			{
 				"nome": "Veronica",
@@ -14950,7 +15684,8 @@
 				"altura": 163,
 				"envergadura": 163,
 				"canhoto": true,
-				"ufcstats": "4798e823ada58fe9"
+				"ufcstats": "4798e823ada58fe9",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Melissa",
@@ -14966,7 +15701,8 @@
 				"altura": 165,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "a4a80dd7336ffd59"
+				"ufcstats": "a4a80dd7336ffd59",
+				"peso_ficha": 57.2
 			},
 			{
 				"nome": "Juliana",
@@ -14982,7 +15718,8 @@
 				"altura": 170,
 				"envergadura": 168,
 				"canhoto": false,
-				"ufcstats": "aa0c573da7119292"
+				"ufcstats": "aa0c573da7119292",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jeisla",
@@ -14998,7 +15735,8 @@
 				"altura": 168,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "8061a3136026a673"
+				"ufcstats": "8061a3136026a673",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tainara",
@@ -15014,7 +15752,8 @@
 				"altura": 170,
 				"envergadura": 170,
 				"canhoto": false,
-				"ufcstats": "2c5f5749569eef66"
+				"ufcstats": "2c5f5749569eef66",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tereza",
@@ -15030,7 +15769,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "59c438c81fbf3ece"
+				"ufcstats": "59c438c81fbf3ece",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Ernesta",
@@ -15046,7 +15786,8 @@
 				"altura": 175,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "e4faa79383c9f214"
+				"ufcstats": "e4faa79383c9f214",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Anna",
@@ -15062,7 +15803,8 @@
 				"altura": 164,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "40a7ec5d1ad6ffa8"
+				"ufcstats": "40a7ec5d1ad6ffa8",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Mackenzie",
@@ -15077,7 +15819,8 @@
 				"cidade": "McHenry",
 				"altura": 159,
 				"envergadura": 159,
-				"ufcstats": "55896e25df067f9d"
+				"ufcstats": "55896e25df067f9d",
+				"peso_ficha": 57.0
 			},
 			{
 				"nome": "Yuneisy",
@@ -15094,7 +15837,8 @@
 				"altura": 163,
 				"envergadura": 166,
 				"canhoto": false,
-				"ufcstats": "c3d2b9bcb4cead6b"
+				"ufcstats": "c3d2b9bcb4cead6b",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Jena",
@@ -15108,7 +15852,8 @@
 				"altura": 163,
 				"pfl": "jena-bishop",
 				"envergadura": 169,
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Dakota",
@@ -15122,7 +15867,8 @@
 				"altura": 173,
 				"pfl": "dakota-ditcheva",
 				"envergadura": 178,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Liz",
@@ -15136,7 +15882,8 @@
 				"altura": 168,
 				"pfl": "liz-carmouche",
 				"envergadura": 168,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Taila",
@@ -15150,7 +15897,8 @@
 				"altura": 168,
 				"pfl": "taila-santos",
 				"envergadura": 171,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Paulina",
@@ -15164,7 +15912,8 @@
 				"altura": 168,
 				"pfl": "paulina-wisniewska",
 				"envergadura": 174,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Sabrinna",
@@ -15178,7 +15927,8 @@
 				"altura": 160,
 				"pfl": "sabrinna-desousa",
 				"envergadura": 157,
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Denise",
@@ -15191,7 +15941,9 @@
 				"estilo": "dutch_kb",
 				"altura": 160,
 				"pfl": "denise-kielholtz",
-				"estilo2": "judo"
+				"estilo2": "judo",
+				"envergadura": 168,
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Shannon",
@@ -15205,7 +15957,8 @@
 				"altura": 165,
 				"pfl": "shannon-clark",
 				"envergadura": 164,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Tatiana",
@@ -15219,7 +15972,8 @@
 				"altura": 168,
 				"pfl": "tatiana-postarnakova",
 				"envergadura": 165,
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 56.7
 			},
 			{
 				"nome": "Cheyanne",
@@ -15233,7 +15987,8 @@
 				"altura": 165,
 				"pfl": "cheyanne-bowers",
 				"envergadura": 168,
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 56.7
 			}
 		],
 		"F61": [
@@ -15280,7 +16035,8 @@
 				"envergadura": 168,
 				"canhoto": true,
 				"ufcstats": "1af1170ed937cba7",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Amanda",
@@ -15325,7 +16081,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"ufcstats": "80fa8218c99f9c58",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Julianna",
@@ -15363,7 +16120,8 @@
 				"envergadura": 175,
 				"canhoto": false,
 				"ufcstats": "3253b16d38ae087d",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Raquel",
@@ -15386,10 +16144,11 @@
 				"perfil": "maos+ cardio+",
 				"mes": 9,
 				"altura": 170,
-				"envergadura": 170,
+				"envergadura": 171,
 				"canhoto": false,
 				"ufcstats": "fc169c387b4b465d",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Joselyne",
@@ -15415,7 +16174,8 @@
 				"canhoto": false,
 				"ufcstats": "f9ab66e67240db7b",
 				"academia": "Xtreme Couture",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Norma",
@@ -15440,7 +16200,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "d3f5d33d61cd00c9",
-				"estilo2": "wrestling"
+				"estilo2": "wrestling",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Ailín",
@@ -15470,7 +16231,8 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "06e4245d16fc5315",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Yana",
@@ -15492,11 +16254,12 @@
 				"perfil": "maos+",
 				"mes": 11,
 				"altura": 168,
-				"envergadura": 173,
+				"envergadura": 174,
 				"canhoto": false,
 				"ufcstats": "3143bf892608139a",
 				"academia": "American Top Team",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Luana",
@@ -15521,7 +16284,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "5078e1dacf9d25f4",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Macy",
@@ -15547,7 +16311,8 @@
 				"canhoto": false,
 				"ufcstats": "9cdd2da1a9104a0b",
 				"academia": "Fortis MMA",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Jacqueline",
@@ -15572,7 +16337,8 @@
 				"envergadura": 178,
 				"canhoto": false,
 				"ufcstats": "e3964ece586e0635",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Karol",
@@ -15594,10 +16360,11 @@
 				"perfil": "coracao+",
 				"mes": 12,
 				"altura": 165,
-				"envergadura": 170,
+				"envergadura": 171,
 				"canhoto": false,
 				"ufcstats": "351c4ec637380ad5",
-				"estilo2": "boxe"
+				"estilo2": "boxe",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Beatriz",
@@ -15621,7 +16388,10 @@
 				"canhoto": false,
 				"ufcstats": "eff9074bc066f0f2",
 				"academia": "American Top Team",
-				"estilo2": "nogi"
+				"estilo2": "nogi",
+				"altura": 168,
+				"envergadura": 171,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Michelle",
@@ -15643,11 +16413,12 @@
 				"perfil": "queda+",
 				"mes": 11,
 				"altura": 175,
-				"envergadura": 173,
+				"envergadura": 174,
 				"canhoto": true,
 				"ufcstats": "ca80d72da81d7224",
 				"academia": "American Top Team",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Nora",
@@ -15672,7 +16443,8 @@
 				"envergadura": 170,
 				"canhoto": false,
 				"ufcstats": "f2b3f4ef3f780168",
-				"estilo2": "kickboxing"
+				"estilo2": "kickboxing",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Miesha",
@@ -15703,7 +16475,8 @@
 				"canhoto": false,
 				"ufcstats": "b96619b3acd7d9da",
 				"academia": "Xtreme Couture",
-				"estilo2": "bjj"
+				"estilo2": "bjj",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Melissa",
@@ -15724,7 +16497,10 @@
 				},
 				"perfil": "maos+",
 				"mes": 4,
-				"ufcstats": "51e2f44a8dbf6984"
+				"ufcstats": "51e2f44a8dbf6984",
+				"altura": 175,
+				"envergadura": 174,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Mayra",
@@ -15748,9 +16524,10 @@
 				"perfil": "finalizacao+",
 				"mes": 8,
 				"altura": 168,
-				"envergadura": 168,
+				"envergadura": 169,
 				"canhoto": false,
-				"ufcstats": "cc8c623cca88f54f"
+				"ufcstats": "cc8c623cca88f54f",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Irene",
@@ -15774,9 +16551,10 @@
 				"perfil": "maos+ potencia+",
 				"mes": 3,
 				"altura": 175,
-				"envergadura": 173,
+				"envergadura": 174,
 				"canhoto": false,
-				"ufcstats": "578ef12674df1e6a"
+				"ufcstats": "578ef12674df1e6a",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Ketlen",
@@ -15802,7 +16580,8 @@
 				"altura": 173,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "b9706f80d005036c"
+				"ufcstats": "b9706f80d005036c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Holly",
@@ -15844,7 +16623,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": true,
-				"ufcstats": "634e2fb70bde3fd5"
+				"ufcstats": "634e2fb70bde3fd5",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Nina",
@@ -15856,7 +16636,10 @@
 				"cartel": "10-1",
 				"estilo": "mma",
 				"ufc": "nina-milosevic",
-				"ufcstats": "eabece0edc2d62ca"
+				"ufcstats": "eabece0edc2d62ca",
+				"altura": 166,
+				"envergadura": 170,
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Chelsea",
@@ -15872,7 +16655,8 @@
 				"altura": 174,
 				"envergadura": 173,
 				"canhoto": true,
-				"ufcstats": "af9efbfd63d39734"
+				"ufcstats": "af9efbfd63d39734",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Alice",
@@ -15888,7 +16672,8 @@
 				"altura": 173,
 				"envergadura": 180,
 				"canhoto": false,
-				"ufcstats": "81d2c551886bd5a1"
+				"ufcstats": "81d2c551886bd5a1",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Josiane",
@@ -15904,7 +16689,8 @@
 				"altura": 157,
 				"envergadura": 170,
 				"canhoto": true,
-				"ufcstats": "68d35296f566792b"
+				"ufcstats": "68d35296f566792b",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Klaudia",
@@ -15921,7 +16707,8 @@
 				"altura": 173,
 				"envergadura": 175,
 				"canhoto": false,
-				"ufcstats": "9f5e3c20ce40b344"
+				"ufcstats": "9f5e3c20ce40b344",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Daria",
@@ -15937,7 +16724,8 @@
 				"altura": 175,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "07047eb7d17fb0a2"
+				"ufcstats": "07047eb7d17fb0a2",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Melissa",
@@ -15953,7 +16741,8 @@
 				"altura": 170,
 				"envergadura": 173,
 				"canhoto": false,
-				"ufcstats": "bd532e9a2b93870c"
+				"ufcstats": "bd532e9a2b93870c",
+				"peso_ficha": 61.2
 			},
 			{
 				"nome": "Priscila",
@@ -15968,7 +16757,8 @@
 				"altura": 170,
 				"envergadura": 165,
 				"canhoto": false,
-				"ufcstats": "b1e5bcaad32a3cac"
+				"ufcstats": "b1e5bcaad32a3cac",
+				"peso_ficha": 61.2
 			}
 		]
 	}

@@ -41,9 +41,42 @@ static func limit_of(div: String) -> float:
 	return float(DataDB.division(div).get("limit_kg", 70.0))
 
 
+# Limites oficiais em libras. A categoria representa a mesma turma de atletas na
+# liga com hidratação, mas o teto da balança é diferente.
+const DIV_LB := {"M57": 125, "M61": 135, "M66": 145, "M70": 155, "M77": 170, "M84": 185, "M93": 205, "M120": 265, "F52": 115, "F57": 125, "F61": 135, "F66": 145}
+const HYDRATED_LB := {"M57": 135, "M61": 145, "M66": 155, "M70": 170, "M77": 185, "M84": 205, "M93": 225, "M120": 265, "F52": 125, "F57": 135, "F61": 145, "F66": 155}
+
+
+static func strict_limit(b: Bout, rules: Dictionary) -> bool:
+	return b.title or b.interim or b.belt != "" or b.lg in ["vfl:f", "zen:t"] or rules.get("weigh", "") == "hidratacao"
+
+
+static func scale_limit(b: Bout, rules: Dictionary) -> float:
+	# Uma falha na pesagem pode tirar o cinturão de jogo. Preserve o acordo inicial.
+	if b.weigh.has("limit"):
+		return float(b.weigh.limit)
+	var table := HYDRATED_LB if rules.get("league", "") == "zen" else DIV_LB
+	var lb := float(table.get(b.division, 0))
+	if lb <= 0.0:
+		return limit_of(b.division)
+	return snappedf((lb + (0.0 if strict_limit(b, rules) else 1.0)) * 0.45359237, 0.1)
+
+
+## Estimativa de simulação. A janela até a luta limita a recuperação de massa.
+static func night_kg(measured: float, walk: float, schedule: String, readiness: float = 0.5) -> float:
+	var room := maxf(0.0, walk - measured)
+	var recovery := clampf(readiness, 0.0, 1.0)
+	var regain := minf(room * (0.63 + 0.19 * recovery), measured * (0.065 + 0.03 * recovery))
+	if schedule == "mesmo_dia":
+		regain = minf(0.25 * room, measured * 0.025)
+	elif schedule == "hidratacao":
+		regain = minf(0.12 * room, measured * 0.014)
+	return snappedf(measured + regain, 0.1)
+
+
 ## Corte até o limite da categoria (0 a 1).
 static func cut(f: Fighter, limit: float) -> float:
-	var kg := walk_kg(f)
+	var kg := maxf(1.0, walk_kg(f))
 	return maxf(0.0, (kg - limit) / kg)
 
 
@@ -131,7 +164,7 @@ static func fight_week(w: GameWorld) -> void:
 	for b: Bout in w.bouts.values():
 		if b.status != "marcada" or b.week != w.week:
 			continue
-		var limit := limit_of(b.division) + (0.5 if not b.title else 0.0)
+		var limit := scale_limit(b, Promotions.rules_for_bout(w, b))
 		for fid: int in [b.a, b.b]:
 			var f := w.fighter(fid)
 			if f == null:

@@ -24,7 +24,7 @@ func _catalog() -> void:
 	var beards := FaceGen.BEARDS.size()
 	_check(count == PortraitView.STYLE_P.size() and count == FaceGen.STYLE_TEX_W.size(), "Tabelas de cabelo")
 	_check(beards == FaceGen.BEARD_PARTS.size() and beards == FaceGen.BEARD_MIN_CAP.size() and beards == FaceGen.BEARD_POP.size(), "Tabelas de barba")
-	_check(count >= 344 and beards >= 223, "Opções removidas")
+	_check(count >= 368 and beards >= 235, "Opções removidas")
 	for i in count:
 		var r := _actor(i, i % beards)
 		_check(r.face.style == i and r.face.beard == i % beards, "Escolha salva mudou em %d" % i)
@@ -34,7 +34,7 @@ func _catalog() -> void:
 		else:
 			_check(r.bald and r._woven.is_empty(), "Fios indevidos no careca")
 		_check(r._woven.size() == r._woven_col.size() and r._woven.size() % 2 == 0, "Fita de cabelo %d" % i)
-		if i in [335, 336, 337]:
+		if i in [335, 336, 337, 360, 361, 362]:
 			_check(r._pony_drop > 0.0 and r._hang_flow.size() >= 8, "Rabo de cavalo sem fios %d" % i)
 			_check(not r._hang_tri.is_empty() and r._hang_uv.size() == r._hang_tri.size(), "Cauda sem textura %d" % i)
 			_check(is_zero_approx(r._hanging_weight(r._pony_point(0.0, 0.5) * r._skull_scale)), "Amarração solta")
@@ -50,6 +50,19 @@ func _catalog() -> void:
 	for table: Dictionary in FaceGen.FEM_STYLE_W:
 		for id: int in table:
 			_check(id >= 0 and id < count and table[id] > 0.0, "Sugestão da lutadora %d" % id)
+	for i in [344, 347, 348, 350, 353, 354, 357, 359, 360, 361]:
+		var actor := _actor(i, 230)
+		actor._prep_head()
+		var fibers := actor._woven.duplicate()
+		_check(not fibers.is_empty(), "Fios de perfil %d" % i)
+		for pt: Vector2 in fibers:
+			_check(pt.is_finite(), "Coordenada de cabelo %d" % i)
+		actor._prep_head()
+		_check(fibers == actor._woven, "Fios mudaram ao preparar o replay %d" % i)
+	var curved := HairShape.of(354)
+	_check(HairShape.lane_shift(curved, 0.5, 0.42) > 0.0 and HairShape.lane_shift(curved, 0.5, -0.42) < 0.0, "Tranças arqueadas")
+	_check(Rig2D.tie_of(38, true, curved) == 1 and Rig2D.tie_of(38, true, HairShape.of(355)) == 2, "Tranças presas em luta")
+	_check(HairShape.of(356).bun == HairShape.BUN_LOW and HairShape.of(357).bun == HairShape.BUN_PUFFS, "Coques da lutadora")
 	_check(HairShape.of(13).rows == 8 and HairShape.of(73).weave, "Nagô e zigue-zague do primeiro catálogo")
 	_check(HairShape.beard(65) != HairShape.BD_NONE and HairShape.beard(12) == HairShape.BD_GOATEE, "Costeletas e mosca")
 	_check(not _actor(271, 182).has_stache() and _actor(271, 184).has_stache(), "Bigode em perfil")

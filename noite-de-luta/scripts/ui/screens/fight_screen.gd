@@ -418,6 +418,7 @@ func _board_done() -> void:
 func _build_stage(w: GameWorld) -> void:
 	_stage = FightStage2D.new()
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
+	_stage.set_weigh(_b.weigh if _b.status == "feita" else Career.weigh_in(w, _b))
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)

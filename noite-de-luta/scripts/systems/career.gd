@@ -70,15 +70,16 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		return b.weigh
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "pesagem"])
-	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
-	var res := {"kg": [], "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
+	var rules := Promotions.rules_for_bout(w, b)
+	var limit := WeightPlan.scale_limit(b, rules)
+	var res := {"kg": [], "night_kg": [], "limit": limit, "strict": WeightPlan.strict_limit(b, rules), "missed": [], "mods": [{}, {}], "cut": [], "camp": [], "journey": []}
 	# 1.68: rivalidade quente entra no octógono (mais ousadia, menos sangue-frio; ver FightEngine).
 	var hg := Rivalry.heat(w, w.fighter(b.a), w.fighter(b.b))
 	if hg >= 20.0:
 		res["grudge"] = snappedf(hg / 100.0, 0.01)
 	# Regras da organização: pesagem na véspera, no mesmo dia (o corte cobra mais na luta) ou com
 	# teste de hidratação (corte grande reprova).
-	var wrule := String(Promotions.rules_for_bout(w, b).get("weigh", "vespera"))
+	var wrule := String(rules.get("weigh", "vespera"))
 	for i in 2:
 		var f := w.fighter(b.a if i == 0 else b.b)
 		var team := w.team(f.team_id)
@@ -94,11 +95,15 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 		var miss_p := clampf((0.03 + (cut - 0.08) * 0.6 - (nutri - 50.0) / 2000.0 - (f.a("qi") - 50.0) / 3000.0) * Persona.weight_k(f) * (1.0 - relief * 0.9) * Facilities.cut_k(team) * WeightPlan.miss_k(f), 0.002, 0.4)
 		if wrule == "hidratacao" and cut > 0.08:
 			miss_p = clampf(miss_p * 2.0 + (cut - 0.08) * 1.5, 0.002, 0.6)
-		var kg := limit - r.randf_range(0.0, 0.4)
-		if r.randf() < miss_p:
-			kg = limit + r.randf_range(0.3, 2.4)
+		var walk := maxf(1.0, WeightPlan.walk_kg(f))
+		var kg := minf(walk, limit) - r.randf_range(0.0, 0.4)
+		var margin := walk - limit
+		if r.randf() < miss_p * smoothstep(0.0, 1.2, margin) and margin >= 0.1:
+			kg = limit + minf(margin, r.randf_range(0.3, 2.4))
 			res["missed"].append(f.id)
-		res["kg"].append(snappedf(kg, 0.1))
+		kg = snappedf(kg, 0.1)
+		res["kg"].append(kg)
+		res["night_kg"].append(WeightPlan.night_kg(kg, walk, wrule, nutri / 100.0))
 		# Corte pesado: fôlego e queixo cobram na luta.
 		var harsh := maxf(0.0, cut - 0.1) * (1.0 - nutri / 200.0) * (1.0 - relief) * Facilities.cut_k(team) * WeightPlan.harsh_k(f)
 		if wrule == "mesmo_dia":
@@ -110,7 +115,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 			m["cardio"] = -harsh * 90.0
 			m["queixo"] = -harsh * 40.0
 		# Pequeno demais para a categoria: o tamanho do outro pesa.
-		var sm := WeightPlan.size_mods(f, limit)
+		var sm := {} if b.division == "M120" else WeightPlan.size_mods(f, minf(limit, WeightPlan.limit_of(b.division)))
 		for k0: String in sm:
 			m[k0] = float(m.get(k0, 0.0)) + float(sm[k0])
 		# Condição física abaixo de 100%.
@@ -153,7 +158,7 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	r.seed = hash([w.seed, b.id, "luta"])
 	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true,
 		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
-		"rules": Promotions.rules_for_bout(w, b), "grudge": float(weigh_in(w, b).get("grudge", 0.0))})
+		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0))})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
 	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
 	for i in 2:

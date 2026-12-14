@@ -120,7 +120,7 @@ static func _weigh(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	var fid := int(missed[0])
 	var f := w.fighter(fid)
 	var idx := 0 if fid == b.a else 1
-	var limit := float(DataDB.division(b.division).get("limit_kg", 70.0)) + (0.5 if not b.title else 0.0)
+	var limit := WeightPlan.scale_limit(b, Promotions.rules_for_bout(w, b))
 	var kg := float((wi["kg"] as Array)[idx])
 	var i := {"id": w.new_id(), "kind": "peso", "event": ev.id, "bout": b.id, "fighter": fid, "opp": b.other(fid),
 		"week": w.week, "kg": kg, "limit": limit, "refused": []}

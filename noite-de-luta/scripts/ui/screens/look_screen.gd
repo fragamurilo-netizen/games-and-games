@@ -446,11 +446,11 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 		_f.look.erase("cauliflower")
 	if key == "height_cm":
 		_f.height_cm = int(value)
-		_f.reach_cm = clampi(_f.reach_cm, _f.height_cm - 12, _f.height_cm + 25)
+		_f.reach_cm = clampi(_f.reach_cm, _f.height_cm - 15, _f.height_cm + 25)
 		if is_instance_valid(_reach):
 			_reach.set_block_signals(true)
 			_reach.max_value = _f.height_cm + 25
-			_reach.min_value = _f.height_cm - 12
+			_reach.min_value = _f.height_cm - 15
 			_reach.value = _f.reach_cm
 			_reach.set_block_signals(false)
 			_reach_value.text = "%d cm" % _f.reach_cm
@@ -687,9 +687,9 @@ func _tab_body(c: VBoxContainer, fem: bool) -> void:
 		return
 	if _body_area == "medidas":
 		_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
-		_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 12, _f.height_cm + 25, "cm")
+		_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 15, _f.height_cm + 25, "cm")
 		var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
-		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * 0.87, limit * 1.2, "kg")
+		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * (0.78 if _f.division == "M120" else 0.87), limit * 1.2, "kg")
 		return
 	if _body_area == "membros":
 		_axes(c, [["Ombros", "shoulders"], ["Inclinação dos ombros", "slope"], ["Deltoides", "delts"], ["Bíceps", "biceps"], ["Altura do bíceps", "bicep_peak"], ["Tríceps", "triceps"], ["Quadríceps", "quads"], ["Posterior da coxa", "hamstrings"], ["Altura da panturrilha", "calf_height"], ["Antebraços", "forearms"], ["Punhos", "wrists"], ["Panturrilhas", "calves"], ["Tornozelos", "ankles"], ["Proporção dos braços", "arms"], ["Proporção das pernas", "legs"], ["Mãos", "hands"], ["Pés", "feet"]])
@@ -1119,13 +1119,13 @@ func _axis(c: VBoxContainer, title: String, axis: String) -> void:
 
 
 func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: float, hi: float, unit: String) -> void:
-	var head := _title(title, "%d %s" % [roundi(current), unit])
+	var head := _title(title, Fmt.kg(current) if unit == "kg" else "%d %s" % [roundi(current), unit])
 	c.add_child(head)
 	var value := head.get_child(1) as Label
 	var control := HSlider.new()
-	control.min_value = lo
-	control.max_value = hi
-	control.step = 1.0
+	control.step = 0.1 if unit == "kg" else 1.0
+	control.min_value = ceilf(lo * 10.0) / 10.0
+	control.max_value = floorf(hi * 10.0) / 10.0
 	control.value = current
 	control.custom_minimum_size.y = 52
 	_track_drag(control)
@@ -1133,7 +1133,7 @@ func _measure(c: VBoxContainer, title: String, key: String, current: float, lo: 
 		_reach = control
 		_reach_value = value
 	control.value_changed.connect(func(x: float):
-		value.text = "%d %s" % [roundi(x), unit]
+		value.text = Fmt.kg(x) if unit == "kg" else "%d %s" % [roundi(x), unit]
 		_put(key, x, false))
 	c.add_child(control)
 

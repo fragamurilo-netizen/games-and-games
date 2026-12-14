@@ -39,7 +39,10 @@ const FX_LIFE := {"hit": 0.5, "block": 0.25, "blood": 1.35, "dust": 0.5, "sweat"
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
-const KICKS := ["chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
+const KICKS := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca",
+	"chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
+	"joelhada_entrada", "joelhada_tras", "joelhada_coxa_interna",
+	"chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
 	"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto", "chute_pergunta", "chute_interno", "joelhada_coxa", "chute_gancho"]
@@ -48,6 +51,34 @@ const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chut
 const SPIN_KICKS := ["chute_giratorio", "chute_rodado", "chute_meia_lua", "chute_voador"]
 ## Golpes: pose estendida. Chaves com L/R são o braço/perna da frente/de trás (La_s, Rl_h...).
 const STRIKE := {
+	"jab_finta": {"La_s": 102.0, "La_e": 8.0, "tw": -24.0, "torso": 12.0, "x": 0.42, "crouch": 0.05, "Ra_e": 137.0, "head": -6.0, "Ra_s": 60.0},
+	"jab_vertical": {"La_s": 105.0, "La_e": 6.0, "tw": -16.0, "torso": 9.0, "x": 0.34, "crouch": 0.02, "Ra_e": 145.0, "head": -7.0, "Ra_s": 58.0},
+	"jab_ombro": {"La_s": 89.0, "La_e": 9.0, "tw": -18.0, "torso": 8.0, "x": 0.3, "crouch": 0.1, "Ra_e": 137.0, "head": -5.0},
+	"direto_esquiva": {"Ra_s": 104.0, "Ra_e": 9.0, "tw": 57.0, "torso": 15.0, "x": 0.59, "crouch": 0.11, "La_e": 149.0, "head": -6.0, "La_s": 53.0},
+	"direto_troca": {"La_s": 104.0, "La_e": 7.0, "tw": -49.0, "torso": 17.0, "x": 0.66, "crouch": 0.08, "Ra_e": 137.0, "head": -9.0, "Ra_s": 55.0},
+	"direto_plexo": {"Ra_s": 72.0, "Ra_e": 10.0, "tw": 50.0, "torso": 26.0, "x": 0.5, "crouch": 0.4, "La_e": 146.0, "head": -14.0, "La_s": 55.0},
+	"overhand_passo": {"Ra_s": 107.0, "Ra_e": 22.0, "tw": 63.0, "torso": 25.0, "x": 0.64, "crouch": 0.22, "La_e": 141.0, "head": -15.0, "La_s": 54.0},
+	"gancho_pivo": {"La_s": 94.0, "La_e": 68.0, "tw": -53.0, "torso": 5.0, "x": 0.18, "crouch": 0.14, "Ra_e": 144.0, "head": -4.0, "Ll_h": 20.0, "Ll_k": 25.0},
+	"gancho_ombro": {"Ra_s": 113.0, "Ra_e": 64.0, "tw": 60.0, "torso": 15.0, "x": 0.34, "crouch": 0.09, "La_e": 148.0, "head": -6.0, "La_s": 51.0},
+	"uppercut_intercepta": {"Ra_s": 64.0, "Ra_e": 88.0, "tw": 43.0, "torso": -4.0, "x": 0.2, "crouch": 0.05, "La_e": 143.0, "head": 6.0, "La_s": 61.0},
+	"uppercut_curto": {"La_s": 60.0, "La_e": 101.0, "tw": -37.0, "torso": 9.0, "x": 0.17, "crouch": 0.09, "Ra_e": 142.0, "head": -4.0, "Ra_s": 67.0},
+	"cruzado_finta": {"La_s": 102.0, "La_e": 51.0, "tw": -52.0, "torso": 10.0, "x": 0.41, "crouch": 0.08, "Ra_e": 143.0, "head": -5.0, "Ra_s": 54.0},
+	"chute_baixo_passo": {"Rl_h": 58.0, "Rl_k": 15.0, "tw": 51.0, "torso": -12.0, "x": 0.51, "crouch": 0.04, "La_e": 132.0, "Ra_s": 3.0, "Ra_e": 42.0, "head": 7.0, "Ll_h": -7.0, "Ll_k": 13.0, "La_s": 72.0},
+	"chute_baixo_externo": {"Rl_h": 55.0, "Rl_k": 12.0, "tw": 68.0, "torso": -9.0, "x": 0.3, "crouch": 0.1, "La_e": 132.0, "Ra_s": -19.0, "Ra_e": 31.0, "head": 8.0, "Ll_h": -4.0, "Ll_k": 15.0, "La_s": 63.0},
+	"chute_panturrilha_troca": {"Ll_h": 44.0, "Ll_k": 10.0, "tw": -44.0, "torso": -13.0, "x": 0.33, "crouch": 0.09, "Ra_e": 132.0, "La_s": -5.0, "La_e": 43.0, "head": 6.0, "Rl_h": 1.0, "Rl_k": 12.0},
+	"chute_frontal_passo": {"Ll_h": 92.0, "Ll_k": 6.0, "tw": -20.0, "torso": -24.0, "x": 0.65, "crouch": 0.0, "Ra_e": 132.0, "La_s": 47.0, "La_e": 78.0, "head": 13.0, "Rl_h": -9.0, "Rl_k": 7.0, "Ra_s": 57.0},
+	"chute_frontal_troca": {"Rl_h": 95.0, "Rl_k": 8.0, "tw": 24.0, "torso": -26.0, "x": 0.54, "crouch": 0.01, "La_e": 132.0, "Ra_s": 36.0, "Ra_e": 70.0, "head": 13.0, "Ll_h": -5.0, "Ll_k": 9.0},
+	"chute_lateral_tras": {"Rl_h": 90.0, "Rl_k": 5.0, "tw": 74.0, "torso": -36.0, "x": 0.58, "crouch": 0.01, "La_e": 132.0, "Ra_s": 68.0, "Ra_e": 133.0, "head": 19.0, "Ll_h": -9.0, "Ll_k": 11.0, "La_s": 57.0},
+	"chute_medio_troca": {"Ll_h": 99.0, "Ll_k": 10.0, "tw": -56.0, "torso": -24.0, "x": 0.45, "crouch": 0.01, "Ra_e": 132.0, "La_s": -8.0, "La_e": 43.0, "head": 12.0, "Rl_h": -4.0, "Rl_k": 12.0, "Ra_s": 65.0},
+	"chute_medio_pivo": {"Rl_h": 101.0, "Rl_k": 9.0, "tw": 71.0, "torso": -21.0, "x": 0.42, "crouch": 0.0, "La_e": 132.0, "Ra_s": -16.0, "Ra_e": 35.0, "head": 10.0, "Ll_h": -3.0, "Ll_k": 9.0, "La_s": 65.0},
+	"chute_alto_passo": {"Rl_h": 137.0, "Rl_k": 13.0, "tw": 71.0, "torso": -39.0, "x": 0.54, "crouch": 0.01, "La_e": 132.0, "Ra_s": -15.0, "Ra_e": 32.0, "head": 16.0, "Ll_h": -6.0, "Ll_k": 7.0, "La_s": 64.0, "y": 0.05},
+	"chute_pergunta_frente": {"Ll_h": 142.0, "Ll_k": 18.0, "tw": -67.0, "torso": -41.0, "x": 0.45, "crouch": 0.01, "Ra_e": 132.0, "La_s": -11.0, "La_e": 32.0, "head": 18.0, "Rl_h": -5.0, "Rl_k": 12.0, "y": 0.06},
+	"joelhada_entrada": {"Ll_h": 115.0, "Ll_k": 123.0, "tw": -28.0, "torso": -16.0, "x": 0.56, "crouch": 0.01, "Ra_e": 62.0, "La_s": 99.0, "La_e": 78.0, "head": 9.0, "Ra_s": 73.0, "Rl_h": -6.0, "Rl_k": 9.0, "y": 0.12},
+	"joelhada_tras": {"Rl_h": 109.0, "Rl_k": 130.0, "tw": 34.0, "torso": -19.0, "x": 0.44, "crouch": 0.01, "La_e": 72.0, "Ra_s": 91.0, "Ra_e": 92.0, "head": 9.0, "La_s": 73.0, "Ll_h": -6.0, "Ll_k": 9.0, "y": 0.09},
+	"joelhada_coxa_interna": {"Rl_h": 65.0, "Rl_k": 116.0, "tw": 36.0, "torso": 7.0, "x": 0.24, "crouch": 0.13, "La_e": 66.0, "Ra_s": 106.0, "Ra_e": 85.0, "head": -6.0, "La_s": 81.0, "Ll_k": 23.0},
+	"cotovelada_cruzada": {"Ra_s": 111.0, "Ra_e": 150.0, "tw": 55.0, "torso": 14.0, "x": 0.34, "crouch": 0.11, "La_e": 139.0, "head": -4.0, "La_s": 64.0},
+	"cotovelada_subida": {"La_s": 112.0, "La_e": 157.0, "tw": -32.0, "torso": 11.0, "x": 0.29, "crouch": 0.06, "Ra_e": 136.0, "head": -5.0, "Ra_s": 64.0},
+	"cotovelada_corte": {"La_s": 112.0, "La_e": 148.0, "tw": -48.0, "torso": 17.0, "x": 0.37, "crouch": 0.15, "Ra_e": 137.0, "head": -8.0, "Ra_s": 64.0},
 	"jab_peito": {"La_s": 84.0, "La_e": 7.0, "tw": -12.0, "torso": 12.0, "crouch": 0.17, "x": 0.39, "Ra_e": 139.0, "head": -4.1},
 	"jab_angulo": {"La_s": 103.0, "La_e": 11.0, "tw": -29.0, "torso": 7.0, "crouch": 0.11, "x": 0.42, "Ra_e": 139.0, "head": -2.4},
 	"direto_alto": {"Ra_s": 111.0, "Ra_e": 12.0, "tw": 48.0, "torso": 18.0, "crouch": 0.11, "x": 0.55, "La_e": 139.0, "head": -6.1},
@@ -163,6 +194,257 @@ const CHAMBER := {
 ## Regras que valem para todos: a mão que não bate volta para o queixo, o golpe sai do chão (pé que
 ## gira, quadril que vira, ombro que acompanha) e volta pelo mesmo caminho, sem cair a guarda.
 const MOVES := {
+	# Jab depois da finta.
+	"jab_finta": [[0.0, {}],
+		[0.11, {"La_s": 69.0, "La_e": 76.0, "tw": -12.0, "torso": 10.0, "x": 0.14, "crouch": 0.08, "Ra_e": 137.0, "head": -5.0}],
+		[0.23, {"La_s": 44.0, "La_e": 131.0, "tw": 6.0, "torso": 4.0, "x": -0.06, "crouch": 0.17, "Ra_e": 137.0, "head": 2.0}],
+		[0.33, {"La_s": 53.0, "La_e": 110.0, "tw": 5.0, "torso": 6.0, "x": 0.01, "crouch": 0.11, "Ra_e": 137.0, "head": -4.0}],
+		[0.5, STRIKE["jab_finta"]],
+		[0.58, {"La_s": 99.0, "La_e": 16.0, "tw": -23.0, "torso": 11.0, "x": 0.37, "crouch": 0.06, "Ra_e": 137.0, "head": -4.0}],
+		[0.69, {"La_s": 70.0, "La_e": 83.0, "tw": -11.0, "torso": 5.0, "x": 0.15, "crouch": 0.08, "Ra_e": 137.0, "head": 2.0}],
+		[0.84, {"La_s": 48.0, "La_e": 134.0, "tw": 6.0, "torso": 3.0, "x": -0.09, "crouch": 0.12, "Ra_e": 137.0}], [1.0, {}]],
+	# Jab vertical.
+	"jab_vertical": [[0.0, {}],
+		[0.09, {"La_s": 47.0, "La_e": 128.0, "tw": 2.0, "torso": 4.0, "x": -0.04, "crouch": 0.05, "Ra_e": 137.0, "head": -4.0}],
+		[0.18, {"La_s": 61.0, "La_e": 91.0, "tw": -2.0, "torso": 6.0, "x": 0.02, "crouch": 0.07, "Ra_e": 137.0, "head": -5.0}],
+		[0.31, STRIKE["jab_vertical"]],
+		[0.38, {"La_s": 101.0, "La_e": 21.0, "tw": -12.0, "torso": 8.0, "x": 0.28, "crouch": 0.02, "Ra_e": 137.0, "head": -7.0}],
+		[0.55, {"La_s": 58.0, "La_e": 109.0, "tw": 5.0, "torso": 3.0, "x": -0.05, "crouch": 0.09, "Ra_e": 137.0, "head": -4.0}],
+		[0.76, {"La_s": 46.0, "La_e": 142.0, "tw": 13.0, "torso": 1.0, "x": -0.12, "crouch": 0.07, "Ra_e": 137.0}], [1.0, {}]],
+	# Jab no ombro.
+	"jab_ombro": [[0.0, {}],
+		[0.11, {"La_s": 66.0, "La_e": 103.0, "tw": -8.0, "torso": 5.0, "x": 0.04, "crouch": 0.06, "Ra_e": 137.0}],
+		[0.21, {"La_s": 72.0, "La_e": 78.0, "tw": -12.0, "torso": 6.0, "x": 0.13, "crouch": 0.08, "Ra_e": 137.0, "head": -3.0}],
+		[0.35, STRIKE["jab_ombro"]],
+		[0.47, {"La_s": 92.0, "La_e": 13.0, "tw": -23.0, "torso": 9.0, "x": 0.34, "crouch": 0.12, "Ra_e": 137.0, "head": -6.0}],
+		[0.63, {"La_s": 85.0, "La_e": 41.0, "tw": -18.0, "torso": 5.0, "x": 0.15, "crouch": 0.09, "Ra_e": 137.0, "head": -3.0}],
+		[0.8, {"La_s": 62.0, "La_e": 105.0, "tw": -10.0, "torso": 6.0, "x": -0.07, "crouch": 0.05, "Ra_e": 137.0}], [1.0, {}]],
+	# Direto após esquiva.
+	"direto_esquiva": [[0.0, {}],
+		[0.13, {"Ra_s": 41.0, "Ra_e": 145.0, "tw": -20.0, "torso": -7.0, "x": -0.16, "crouch": 0.15, "La_e": 137.0, "head": 10.0, "La_s": 64.0}],
+		[0.25, {"Ra_s": 32.0, "Ra_e": 132.0, "tw": -31.0, "torso": 1.0, "x": -0.22, "crouch": 0.33, "La_e": 122.0, "head": 8.0, "La_s": 72.0}],
+		[0.35, {"Ra_s": 58.0, "Ra_e": 88.0, "tw": 4.0, "torso": 8.0, "x": 0.01, "crouch": 0.22, "La_e": 137.0, "head": 3.0}],
+		[0.47, STRIKE["direto_esquiva"]],
+		[0.55, {"Ra_s": 99.0, "Ra_e": 22.0, "tw": 60.0, "torso": 13.0, "x": 0.56, "crouch": 0.1, "La_e": 137.0, "head": -8.0}],
+		[0.7, {"Ra_s": 69.0, "Ra_e": 97.0, "tw": 32.0, "torso": 1.0, "x": 0.2, "crouch": 0.13, "La_e": 137.0, "head": 6.0}],
+		[0.85, {"Ra_s": 46.0, "Ra_e": 139.0, "tw": -6.0, "torso": 3.0, "x": -0.13, "crouch": 0.19, "La_e": 137.0}], [1.0, {}]],
+	# Direto com troca de base.
+	"direto_troca": [[0.0, {}],
+		[0.13, {"La_s": 36.0, "La_e": 136.0, "tw": 23.0, "torso": 7.0, "x": -0.07, "crouch": 0.19, "Ra_e": 78.0, "Ra_s": 75.0}],
+		[0.25, {"La_s": 25.0, "La_e": 145.0, "tw": 39.0, "torso": 8.0, "x": 0.02, "crouch": 0.08, "Ra_e": 83.0, "Ll_h": -17.0, "Ll_k": 18.0, "Rl_h": 16.0, "Rl_k": 23.0, "y": 0.09, "Ra_s": 71.0}],
+		[0.37, {"La_s": 53.0, "La_e": 92.0, "tw": 16.0, "torso": 9.0, "x": 0.23, "crouch": 0.14, "Ra_e": 137.0, "head": -5.0, "Rl_h": 20.0, "Rl_k": 29.0}],
+		[0.51, STRIKE["direto_troca"]],
+		[0.6, {"La_s": 96.0, "La_e": 39.0, "tw": -40.0, "torso": 15.0, "x": 0.53, "crouch": 0.1, "Ra_e": 137.0, "head": -3.0}],
+		[0.72, {"La_s": 55.0, "La_e": 120.0, "tw": -19.0, "torso": 9.0, "x": 0.32, "crouch": 0.17, "Ra_e": 137.0, "Ll_h": 14.0, "Rl_h": -18.0, "y": 0.05}],
+		[0.87, {"La_s": 42.0, "La_e": 140.0, "tw": 5.0, "torso": 6.0, "x": 0.09, "crouch": 0.11, "Ra_e": 137.0}], [1.0, {}]],
+	# Direto no plexo.
+	"direto_plexo": [[0.0, {}],
+		[0.12, {"Ra_s": 50.0, "Ra_e": 143.0, "tw": -11.0, "torso": 9.0, "x": -0.1, "crouch": 0.21, "La_e": 137.0, "head": 1.0}],
+		[0.26, {"Ra_s": 31.0, "Ra_e": 123.0, "tw": -29.0, "torso": 19.0, "x": -0.06, "crouch": 0.46, "La_e": 120.0, "head": -11.0, "La_s": 68.0}],
+		[0.42, STRIKE["direto_plexo"]],
+		[0.51, {"Ra_s": 78.0, "Ra_e": 19.0, "tw": 54.0, "torso": 23.0, "x": 0.44, "crouch": 0.32, "La_e": 137.0, "head": -9.0}],
+		[0.67, {"Ra_s": 42.0, "Ra_e": 104.0, "tw": 22.0, "torso": 17.0, "x": 0.12, "crouch": 0.2, "La_e": 137.0, "head": -7.0}],
+		[0.82, {"Ra_s": 46.0, "Ra_e": 131.0, "tw": -9.0, "torso": 6.0, "x": -0.05, "crouch": 0.11, "La_e": 137.0, "head": 2.0}], [1.0, {}]],
+	# Overhand com passada.
+	"overhand_passo": [[0.0, {}],
+		[0.11, {"Ra_s": 31.0, "Ra_e": 122.0, "tw": -17.0, "torso": 6.0, "x": -0.07, "crouch": 0.13, "La_e": 98.0, "La_s": 67.0}],
+		[0.23, {"Ra_s": 16.0, "Ra_e": 101.0, "tw": -28.0, "torso": 13.0, "x": 0.04, "crouch": 0.3, "La_e": 78.0, "head": -3.0, "Ll_h": 28.0, "Ll_k": 38.0, "La_s": 80.0}],
+		[0.36, {"Ra_s": 83.0, "Ra_e": 87.0, "tw": 9.0, "torso": 19.0, "x": 0.31, "crouch": 0.24, "La_e": 108.0, "head": -6.0, "La_s": 69.0}],
+		[0.44, {"Ra_s": 125.0, "Ra_e": 53.0, "tw": 37.0, "torso": 20.0, "x": 0.47, "crouch": 0.17, "La_e": 137.0, "head": -11.0}],
+		[0.52, STRIKE["overhand_passo"]],
+		[0.62, {"Ra_s": 85.0, "Ra_e": 51.0, "tw": 67.0, "torso": 23.0, "x": 0.51, "crouch": 0.29, "La_e": 137.0, "head": -10.0}],
+		[0.75, {"Ra_s": 51.0, "Ra_e": 112.0, "tw": 32.0, "torso": 14.0, "x": 0.32, "crouch": 0.19, "La_e": 137.0, "head": -9.0}],
+		[0.88, {"Ra_s": 42.0, "Ra_e": 140.0, "tw": -8.0, "torso": 6.0, "x": -0.01, "crouch": 0.11, "La_e": 137.0}], [1.0, {}]],
+	# Gancho no pivô.
+	"gancho_pivo": [[0.0, {}],
+		[0.14, {"La_s": 47.0, "La_e": 110.0, "tw": 17.0, "torso": 7.0, "x": 0.07, "crouch": 0.22, "Ra_e": 137.0, "head": 1.0}],
+		[0.26, {"La_s": 67.0, "La_e": 94.0, "tw": 23.0, "torso": 12.0, "x": 0.17, "crouch": 0.3, "Ra_e": 137.0, "head": -7.0, "Ra_s": 58.0}],
+		[0.41, STRIKE["gancho_pivo"]],
+		[0.5, {"La_s": 104.0, "La_e": 82.0, "tw": -60.0, "torso": 1.0, "x": 0.1, "crouch": 0.13, "Ra_e": 137.0, "head": 4.0}],
+		[0.64, {"La_s": 81.0, "La_e": 117.0, "tw": -41.0, "torso": -10.0, "x": -0.11, "crouch": 0.19, "Ra_e": 137.0, "head": 10.0, "Rl_h": -28.0, "Rl_k": 23.0}],
+		[0.82, {"La_s": 48.0, "La_e": 136.0, "tw": -12.0, "torso": 1.0, "x": -0.2, "crouch": 0.13, "Ra_e": 137.0, "head": 4.0}], [1.0, {}]],
+	# Gancho por cima do ombro.
+	"gancho_ombro": [[0.0, {}],
+		[0.12, {"Ra_s": 48.0, "Ra_e": 121.0, "tw": -12.0, "torso": 10.0, "x": 0.01, "crouch": 0.12, "La_e": 137.0, "head": -5.0}],
+		[0.24, {"Ra_s": 53.0, "Ra_e": 93.0, "tw": -25.0, "torso": 16.0, "x": 0.06, "crouch": 0.24, "La_e": 137.0, "head": -8.0}],
+		[0.34, {"Ra_s": 100.0, "Ra_e": 79.0, "tw": 12.0, "torso": 18.0, "x": 0.17, "crouch": 0.19, "La_e": 137.0, "head": -8.0}],
+		[0.43, STRIKE["gancho_ombro"]],
+		[0.55, {"Ra_s": 94.0, "Ra_e": 88.0, "tw": 62.0, "torso": 18.0, "x": 0.3, "crouch": 0.23, "La_e": 137.0, "head": -7.0}],
+		[0.7, {"Ra_s": 53.0, "Ra_e": 128.0, "tw": 28.0, "torso": 7.0, "x": 0.16, "crouch": 0.29, "La_e": 137.0, "head": 3.0}],
+		[0.85, {"Ra_s": 42.0, "Ra_e": 140.0, "tw": -6.0, "torso": 4.0, "x": -0.06, "crouch": 0.09, "La_e": 137.0}], [1.0, {}]],
+	# Uppercut de encontro.
+	"uppercut_intercepta": [[0.0, {}],
+		[0.12, {"Ra_s": 33.0, "Ra_e": 116.0, "tw": -15.0, "torso": -7.0, "x": -0.16, "crouch": 0.23, "La_e": 137.0, "head": 4.0}],
+		[0.22, {"Ra_s": 12.0, "Ra_e": 76.0, "tw": -19.0, "torso": 7.0, "x": -0.18, "crouch": 0.41, "La_e": 137.0, "head": -3.0}],
+		[0.3, {"Ra_s": 38.0, "Ra_e": 68.0, "tw": 5.0, "torso": 3.0, "x": 0.02, "crouch": 0.22, "La_e": 137.0, "head": 2.0}],
+		[0.38, STRIKE["uppercut_intercepta"]],
+		[0.49, {"Ra_s": 91.0, "Ra_e": 97.0, "tw": 51.0, "torso": -8.0, "x": 0.17, "crouch": 0.02, "La_e": 137.0, "head": 7.0}],
+		[0.63, {"Ra_s": 83.0, "Ra_e": 126.0, "tw": 30.0, "torso": 2.0, "x": 0.02, "crouch": 0.1, "La_e": 137.0, "head": 1.0}],
+		[0.81, {"Ra_s": 51.0, "Ra_e": 142.0, "tw": -7.0, "torso": 5.0, "x": -0.09, "crouch": 0.1, "La_e": 137.0}], [1.0, {}]],
+	# Uppercut curto de frente.
+	"uppercut_curto": [[0.0, {}],
+		[0.1, {"La_s": 36.0, "La_e": 126.0, "tw": 12.0, "torso": 11.0, "x": 0.07, "crouch": 0.19, "Ra_e": 137.0, "head": -6.0}],
+		[0.19, {"La_s": 17.0, "La_e": 87.0, "tw": 19.0, "torso": 17.0, "x": 0.12, "crouch": 0.32, "Ra_e": 125.0, "head": -11.0, "Ra_s": 72.0}],
+		[0.33, STRIKE["uppercut_curto"]],
+		[0.43, {"La_s": 88.0, "La_e": 112.0, "tw": -44.0, "torso": 4.0, "x": 0.12, "crouch": 0.05, "Ra_e": 137.0, "head": 2.0}],
+		[0.58, {"La_s": 73.0, "La_e": 129.0, "tw": -15.0, "torso": 5.0, "x": 0.03, "crouch": 0.1, "Ra_e": 137.0, "head": -1.0}],
+		[0.78, {"La_s": 43.0, "La_e": 136.0, "tw": 9.0, "torso": 3.0, "x": 0.01, "crouch": 0.08, "Ra_e": 137.0}], [1.0, {}]],
+	# Cruzado após finta de nível.
+	"cruzado_finta": [[0.0, {}],
+		[0.14, {"La_s": 51.0, "La_e": 112.0, "tw": 10.0, "torso": 16.0, "x": 0.11, "crouch": 0.26, "Ra_e": 137.0, "head": -5.0}],
+		[0.26, {"La_s": 67.0, "La_e": 76.0, "tw": 19.0, "torso": 29.0, "x": 0.28, "crouch": 0.55, "Ra_e": 99.0, "head": -13.0, "Ra_s": 55.0}],
+		[0.38, {"La_s": 41.0, "La_e": 96.0, "tw": 34.0, "torso": 19.0, "x": 0.12, "crouch": 0.32, "Ra_e": 137.0, "head": -6.0}],
+		[0.45, {"La_s": 69.0, "La_e": 81.0, "tw": 1.0, "torso": 8.0, "x": 0.22, "crouch": 0.17, "Ra_e": 137.0, "head": -2.0}],
+		[0.54, STRIKE["cruzado_finta"]],
+		[0.63, {"La_s": 92.0, "La_e": 88.0, "tw": -61.0, "torso": 16.0, "x": 0.34, "crouch": 0.16, "Ra_e": 137.0, "head": -6.0}],
+		[0.75, {"La_s": 58.0, "La_e": 119.0, "tw": -28.0, "torso": 12.0, "x": 0.15, "crouch": 0.23, "Ra_e": 137.0, "head": -9.0}],
+		[0.87, {"La_s": 48.0, "La_e": 136.0, "tw": 4.0, "torso": 6.0, "x": -0.06, "crouch": 0.15, "Ra_e": 137.0}], [1.0, {}]],
+	# Chute baixo com passada.
+	"chute_baixo_passo": [[0.0, {}],
+		[0.12, {"Rl_h": -25.0, "Rl_k": 18.0, "tw": -15.0, "torso": 10.0, "x": 0.05, "crouch": 0.15, "La_e": 132.0, "Ra_s": 40.0, "Ra_e": 122.0, "Ll_h": 29.0, "Ll_k": 41.0}],
+		[0.23, {"Rl_h": 6.0, "Rl_k": 48.0, "tw": -7.0, "torso": 3.0, "x": 0.22, "crouch": 0.11, "La_e": 132.0, "Ra_s": 41.0, "Ra_e": 95.0, "La_s": 69.0}],
+		[0.34, {"Rl_h": 47.0, "Rl_k": 61.0, "tw": 27.0, "torso": -7.0, "x": 0.39, "crouch": 0.06, "La_e": 132.0, "Ra_s": 22.0, "Ra_e": 70.0, "head": 3.0}],
+		[0.45, STRIKE["chute_baixo_passo"]],
+		[0.56, {"Rl_h": 57.0, "Rl_k": 21.0, "tw": 56.0, "torso": -13.0, "x": 0.41, "crouch": 0.08, "La_e": 132.0, "Ra_s": -4.0, "Ra_e": 36.0, "head": 6.0}],
+		[0.71, {"Rl_h": 35.0, "Rl_k": 64.0, "tw": 27.0, "torso": -8.0, "x": 0.22, "crouch": 0.09, "La_e": 132.0, "Ra_s": 18.0, "Ra_e": 80.0, "head": 2.0}],
+		[0.85, {"Rl_h": 3.0, "Rl_k": 36.0, "tw": -6.0, "torso": 4.0, "x": 0.07, "crouch": 0.13, "La_e": 132.0, "Ra_s": 48.0, "Ra_e": 126.0}], [1.0, {}]],
+	# Chute baixo por fora.
+	"chute_baixo_externo": [[0.0, {}],
+		[0.11, {"Rl_h": -21.0, "Rl_k": 23.0, "tw": -6.0, "torso": 5.0, "x": -0.09, "crouch": 0.16, "La_e": 132.0, "Ra_s": 46.0, "Ra_e": 121.0}],
+		[0.22, {"Rl_h": 11.0, "Rl_k": 52.0, "tw": 12.0, "torso": 2.0, "x": 0.04, "crouch": 0.13, "La_e": 106.0, "Ra_s": 21.0, "Ra_e": 93.0, "La_s": 71.0}],
+		[0.33, {"Rl_h": 49.0, "Rl_k": 50.0, "tw": 44.0, "torso": -4.0, "x": 0.18, "crouch": 0.1, "La_e": 132.0, "Ra_s": 2.0, "Ra_e": 42.0, "head": 3.0}],
+		[0.43, STRIKE["chute_baixo_externo"]],
+		[0.52, {"Rl_h": 49.0, "Rl_k": 16.0, "tw": 70.0, "torso": -6.0, "x": 0.31, "crouch": 0.13, "La_e": 132.0, "Ra_s": -20.0, "Ra_e": 38.0, "head": 3.0}],
+		[0.68, {"Rl_h": 32.0, "Rl_k": 59.0, "tw": 41.0, "torso": 4.0, "x": 0.2, "crouch": 0.18, "La_e": 132.0, "Ra_s": 13.0, "Ra_e": 59.0, "head": -4.0}],
+		[0.84, {"Rl_h": -3.0, "Rl_k": 26.0, "tw": 10.0, "torso": 6.0, "x": 0.03, "crouch": 0.1, "La_e": 132.0, "Ra_s": 48.0, "Ra_e": 126.0}], [1.0, {}]],
+	# Chute de troca na panturrilha.
+	"chute_panturrilha_troca": [[0.0, {}],
+		[0.11, {"Ll_h": 27.0, "Ll_k": 38.0, "tw": 8.0, "torso": 9.0, "x": -0.06, "crouch": 0.17, "Ra_e": 132.0, "La_s": 53.0, "La_e": 118.0}],
+		[0.22, {"Ll_h": -17.0, "Ll_k": 22.0, "tw": 21.0, "torso": 5.0, "x": -0.13, "crouch": 0.06, "Ra_e": 132.0, "La_s": 61.0, "La_e": 97.0, "y": 0.12, "Rl_h": 15.0, "Rl_k": 19.0}],
+		[0.34, {"Ll_h": 21.0, "Ll_k": 54.0, "tw": -5.0, "torso": 1.0, "x": 0.02, "crouch": 0.13, "Ra_e": 132.0, "La_s": 30.0, "La_e": 73.0}],
+		[0.48, STRIKE["chute_panturrilha_troca"]],
+		[0.57, {"Ll_h": 40.0, "Ll_k": 16.0, "tw": -47.0, "torso": -14.0, "x": 0.29, "crouch": 0.12, "Ra_e": 132.0, "La_s": -8.0, "La_e": 41.0, "head": 5.0}],
+		[0.69, {"Ll_h": 33.0, "Ll_k": 48.0, "tw": -29.0, "torso": -3.0, "x": 0.08, "crouch": 0.08, "Ra_e": 132.0, "La_s": 13.0, "La_e": 85.0, "head": 4.0}],
+		[0.83, {"Ll_h": 22.0, "Ll_k": 26.0, "tw": -10.0, "torso": 3.0, "x": -0.07, "crouch": 0.11, "Ra_e": 132.0, "La_s": 51.0, "La_e": 112.0}], [1.0, {}]],
+	# Frontal com passada.
+	"chute_frontal_passo": [[0.0, {}],
+		[0.12, {"Ll_h": 23.0, "Ll_k": 40.0, "tw": -8.0, "torso": 6.0, "x": 0.03, "crouch": 0.14, "Ra_e": 132.0, "La_s": 61.0, "La_e": 119.0, "Rl_h": -4.0, "Rl_k": 36.0}],
+		[0.23, {"Ll_h": 70.0, "Ll_k": 102.0, "tw": -10.0, "torso": -1.0, "x": 0.13, "crouch": 0.04, "Ra_e": 132.0, "La_s": 72.0, "La_e": 107.0, "head": 1.0}],
+		[0.34, {"Ll_h": 108.0, "Ll_k": 116.0, "tw": -13.0, "torso": -11.0, "x": 0.31, "crouch": 0.01, "Ra_e": 132.0, "La_s": 66.0, "La_e": 83.0, "head": 6.0}],
+		[0.46, STRIKE["chute_frontal_passo"]],
+		[0.55, {"Ll_h": 90.0, "Ll_k": 11.0, "tw": -21.0, "torso": -23.0, "x": 0.63, "crouch": 0.03, "Ra_e": 132.0, "La_s": 43.0, "La_e": 74.0, "head": 11.0}],
+		[0.69, {"Ll_h": 101.0, "Ll_k": 113.0, "tw": -16.0, "torso": -9.0, "x": 0.29, "crouch": 0.02, "Ra_e": 132.0, "La_s": 53.0, "La_e": 110.0, "head": 4.0}],
+		[0.82, {"Ll_h": 50.0, "Ll_k": 70.0, "tw": -9.0, "torso": 4.0, "x": 0.03, "crouch": 0.11, "Ra_e": 132.0, "La_s": 59.0, "La_e": 125.0}], [1.0, {}]],
+	# Frontal com troca de base.
+	"chute_frontal_troca": [[0.0, {}],
+		[0.12, {"Rl_h": -4.0, "Rl_k": 30.0, "tw": -14.0, "torso": 9.0, "x": -0.07, "crouch": 0.17, "La_e": 132.0, "Ra_s": 58.0, "Ra_e": 118.0}],
+		[0.23, {"Rl_h": 28.0, "Rl_k": 39.0, "tw": -18.0, "torso": 4.0, "x": 0.03, "crouch": 0.04, "La_e": 132.0, "Ra_s": 65.0, "Ra_e": 96.0, "Ll_h": -16.0, "Ll_k": 20.0, "y": 0.11}],
+		[0.36, {"Rl_h": 113.0, "Rl_k": 124.0, "tw": 9.0, "torso": -8.0, "x": 0.32, "crouch": 0.02, "La_e": 132.0, "Ra_s": 57.0, "Ra_e": 88.0, "head": 4.0}],
+		[0.5, STRIKE["chute_frontal_troca"]],
+		[0.6, {"Rl_h": 90.0, "Rl_k": 20.0, "tw": 27.0, "torso": -20.0, "x": 0.47, "crouch": 0.01, "La_e": 132.0, "Ra_s": 31.0, "Ra_e": 70.0, "head": 8.0}],
+		[0.73, {"Rl_h": 93.0, "Rl_k": 108.0, "tw": 13.0, "torso": -5.0, "x": 0.27, "crouch": 0.04, "La_e": 132.0, "Ra_s": 52.0, "Ra_e": 104.0, "head": 2.0}],
+		[0.87, {"Rl_h": 9.0, "Rl_k": 45.0, "tw": -6.0, "torso": 3.0, "x": 0.08, "crouch": 0.15, "La_e": 132.0, "Ra_s": 53.0, "Ra_e": 132.0}], [1.0, {}]],
+	# Chute lateral de trás.
+	"chute_lateral_tras": [[0.0, {}],
+		[0.14, {"Rl_h": -13.0, "Rl_k": 36.0, "tw": -14.0, "torso": 5.0, "x": -0.08, "crouch": 0.15, "La_e": 116.0, "Ra_s": 55.0, "Ra_e": 129.0, "La_s": 66.0}],
+		[0.27, {"Rl_h": 65.0, "Rl_k": 118.0, "tw": 32.0, "torso": -8.0, "x": 0.06, "crouch": 0.07, "La_e": 132.0, "Ra_s": 61.0, "Ra_e": 111.0, "head": 6.0}],
+		[0.39, {"Rl_h": 109.0, "Rl_k": 129.0, "tw": 61.0, "torso": -17.0, "x": 0.25, "crouch": 0.02, "La_e": 132.0, "Ra_s": 64.0, "Ra_e": 131.0, "head": 11.0}],
+		[0.53, STRIKE["chute_lateral_tras"]],
+		[0.63, {"Rl_h": 90.0, "Rl_k": 13.0, "tw": 71.0, "torso": -35.0, "x": 0.49, "crouch": 0.02, "La_e": 132.0, "Ra_s": 62.0, "Ra_e": 124.0, "head": 17.0}],
+		[0.75, {"Rl_h": 100.0, "Rl_k": 103.0, "tw": 46.0, "torso": -12.0, "x": 0.26, "crouch": 0.06, "La_e": 132.0, "Ra_s": 57.0, "Ra_e": 121.0, "head": 8.0}],
+		[0.88, {"Rl_h": 27.0, "Rl_k": 50.0, "tw": 13.0, "torso": 1.0, "x": 0.06, "crouch": 0.14, "La_e": 132.0, "Ra_s": 53.0, "Ra_e": 136.0}], [1.0, {}]],
+	# Circular de troca na cintura.
+	"chute_medio_troca": [[0.0, {}],
+		[0.11, {"Ll_h": 23.0, "Ll_k": 28.0, "tw": -10.0, "torso": 6.0, "x": -0.06, "crouch": 0.12, "Ra_e": 132.0, "La_s": 71.0, "La_e": 100.0}],
+		[0.21, {"Ll_h": -23.0, "Ll_k": 18.0, "tw": 14.0, "torso": 4.0, "x": -0.09, "crouch": 0.04, "Ra_e": 132.0, "La_s": 69.0, "La_e": 84.0, "Rl_h": 13.0, "Rl_k": 26.0, "y": 0.13}],
+		[0.33, {"Ll_h": 52.0, "Ll_k": 88.0, "tw": -17.0, "torso": -9.0, "x": 0.07, "crouch": 0.03, "Ra_e": 132.0, "La_s": 47.0, "La_e": 71.0, "head": 2.0}],
+		[0.42, {"Ll_h": 94.0, "Ll_k": 53.0, "tw": -39.0, "torso": -16.0, "x": 0.22, "crouch": 0.02, "Ra_e": 132.0, "La_s": 19.0, "La_e": 54.0, "head": 7.0}],
+		[0.49, STRIKE["chute_medio_troca"]],
+		[0.6, {"Ll_h": 91.0, "Ll_k": 19.0, "tw": -61.0, "torso": -22.0, "x": 0.43, "crouch": 0.02, "Ra_e": 132.0, "La_s": -11.0, "La_e": 35.0, "head": 10.0}],
+		[0.73, {"Ll_h": 72.0, "Ll_k": 86.0, "tw": -33.0, "torso": -10.0, "x": 0.18, "crouch": 0.05, "Ra_e": 132.0, "La_s": 26.0, "La_e": 104.0, "head": 5.0}],
+		[0.86, {"Ll_h": 31.0, "Ll_k": 39.0, "tw": -12.0, "torso": 0.0, "x": 0.01, "crouch": 0.11, "Ra_e": 132.0, "La_s": 59.0, "La_e": 118.0}], [1.0, {}]],
+	# Circular no pivô.
+	"chute_medio_pivo": [[0.0, {}],
+		[0.13, {"Rl_h": -24.0, "Rl_k": 24.0, "tw": -25.0, "torso": 9.0, "x": -0.04, "crouch": 0.14, "La_e": 88.0, "Ra_s": 44.0, "Ra_e": 116.0, "La_s": 75.0}],
+		[0.24, {"Rl_h": 17.0, "Rl_k": 62.0, "tw": -7.0, "torso": 5.0, "x": 0.05, "crouch": 0.09, "La_e": 70.0, "Ra_s": 31.0, "Ra_e": 91.0, "La_s": 81.0}],
+		[0.35, {"Rl_h": 78.0, "Rl_k": 81.0, "tw": 38.0, "torso": -7.0, "x": 0.25, "crouch": 0.04, "La_e": 132.0, "Ra_s": 10.0, "Ra_e": 52.0, "head": 5.0}],
+		[0.47, STRIKE["chute_medio_pivo"]],
+		[0.57, {"Rl_h": 96.0, "Rl_k": 16.0, "tw": 74.0, "torso": -24.0, "x": 0.39, "crouch": 0.02, "La_e": 132.0, "Ra_s": -19.0, "Ra_e": 31.0, "head": 11.0}],
+		[0.7, {"Rl_h": 72.0, "Rl_k": 68.0, "tw": 51.0, "torso": -9.0, "x": 0.27, "crouch": 0.06, "La_e": 132.0, "Ra_s": 11.0, "Ra_e": 57.0, "head": 4.0}],
+		[0.84, {"Rl_h": 13.0, "Rl_k": 42.0, "tw": 21.0, "torso": 3.0, "x": 0.11, "crouch": 0.16, "La_e": 132.0, "Ra_s": 39.0, "Ra_e": 108.0, "head": -2.0}], [1.0, {}]],
+	# Chute alto com passada.
+	"chute_alto_passo": [[0.0, {}],
+		[0.13, {"Rl_h": -24.0, "Rl_k": 19.0, "tw": -13.0, "torso": 8.0, "x": 0.02, "crouch": 0.16, "La_e": 132.0, "Ra_s": 46.0, "Ra_e": 119.0, "Ll_h": 33.0, "Ll_k": 40.0}],
+		[0.25, {"Rl_h": 1.0, "Rl_k": 68.0, "tw": -11.0, "torso": -3.0, "x": 0.16, "crouch": 0.11, "La_e": 132.0, "Ra_s": 34.0, "Ra_e": 82.0, "head": 2.0}],
+		[0.37, {"Rl_h": 83.0, "Rl_k": 116.0, "tw": 19.0, "torso": -10.0, "x": 0.31, "crouch": 0.05, "La_e": 132.0, "Ra_s": 23.0, "Ra_e": 67.0, "head": 4.0}],
+		[0.48, {"Rl_h": 131.0, "Rl_k": 72.0, "tw": 49.0, "torso": -26.0, "x": 0.41, "crouch": 0.02, "La_e": 132.0, "Ra_s": 2.0, "Ra_e": 53.0, "head": 9.0}],
+		[0.56, STRIKE["chute_alto_passo"]],
+		[0.65, {"Rl_h": 124.0, "Rl_k": 40.0, "tw": 64.0, "torso": -36.0, "x": 0.43, "crouch": 0.02, "La_e": 132.0, "Ra_s": -10.0, "Ra_e": 39.0, "head": 14.0}],
+		[0.77, {"Rl_h": 87.0, "Rl_k": 88.0, "tw": 42.0, "torso": -15.0, "x": 0.24, "crouch": 0.04, "La_e": 132.0, "Ra_s": 16.0, "Ra_e": 68.0, "head": 7.0}],
+		[0.89, {"Rl_h": 26.0, "Rl_k": 52.0, "tw": 9.0, "torso": 2.0, "x": 0.12, "crouch": 0.14, "La_e": 132.0, "Ra_s": 50.0, "Ra_e": 118.0}], [1.0, {}]],
+	# Chute brasileiro de frente.
+	"chute_pergunta_frente": [[0.0, {}],
+		[0.12, {"Ll_h": 46.0, "Ll_k": 67.0, "tw": -8.0, "torso": 3.0, "x": 0.03, "crouch": 0.08, "Ra_e": 132.0, "La_s": 57.0, "La_e": 122.0}],
+		[0.25, {"Ll_h": 85.0, "Ll_k": 101.0, "tw": -12.0, "torso": -6.0, "x": 0.13, "crouch": 0.03, "Ra_e": 132.0, "La_s": 62.0, "La_e": 97.0, "head": 1.0}],
+		[0.34, {"Ll_h": 84.0, "Ll_k": 64.0, "tw": -20.0, "torso": -15.0, "x": 0.23, "crouch": 0.01, "Ra_e": 132.0, "La_s": 49.0, "La_e": 71.0, "head": 8.0}],
+		[0.46, {"Ll_h": 121.0, "Ll_k": 103.0, "tw": -45.0, "torso": -25.0, "x": 0.3, "crouch": 0.0, "Ra_e": 132.0, "La_s": 19.0, "La_e": 55.0, "head": 10.0}],
+		[0.58, STRIKE["chute_pergunta_frente"]],
+		[0.67, {"Ll_h": 127.0, "Ll_k": 39.0, "tw": -62.0, "torso": -36.0, "x": 0.39, "crouch": 0.02, "Ra_e": 132.0, "La_s": -7.0, "La_e": 44.0, "head": 15.0}],
+		[0.78, {"Ll_h": 101.0, "Ll_k": 98.0, "tw": -31.0, "torso": -14.0, "x": 0.17, "crouch": 0.05, "Ra_e": 132.0, "La_s": 26.0, "La_e": 80.0, "head": 6.0}],
+		[0.89, {"Ll_h": 57.0, "Ll_k": 62.0, "tw": -12.0, "torso": -6.0, "x": 0.06, "crouch": 0.09, "Ra_e": 132.0, "La_s": 52.0, "La_e": 113.0}], [1.0, {}]],
+	# Joelhada na entrada.
+	"joelhada_entrada": [[0.0, {}],
+		[0.12, {"Ll_h": 14.0, "Ll_k": 27.0, "tw": 6.0, "torso": 10.0, "x": 0.04, "crouch": 0.17, "Ra_e": 103.0, "La_s": 75.0, "La_e": 87.0, "Ra_s": 61.0}],
+		[0.23, {"Ll_h": 39.0, "Ll_k": 76.0, "tw": -3.0, "torso": 5.0, "x": 0.17, "crouch": 0.09, "Ra_e": 29.0, "La_s": 104.0, "La_e": 59.0, "Ra_s": 96.0}],
+		[0.33, {"Ll_h": 85.0, "Ll_k": 121.0, "tw": -15.0, "torso": 0.0, "x": 0.36, "crouch": 0.03, "Ra_e": 40.0, "La_s": 111.0, "La_e": 50.0, "Ra_s": 91.0, "y": 0.08}],
+		[0.44, STRIKE["joelhada_entrada"]],
+		[0.55, {"Ll_h": 111.0, "Ll_k": 125.0, "tw": -34.0, "torso": -13.0, "x": 0.51, "crouch": 0.03, "Ra_e": 64.0, "La_s": 91.0, "La_e": 85.0, "head": 5.0, "Ra_s": 71.0, "y": 0.07}],
+		[0.67, {"Ll_h": 76.0, "Ll_k": 111.0, "tw": -23.0, "torso": -4.0, "x": 0.21, "crouch": 0.06, "Ra_e": 38.0, "La_s": 106.0, "La_e": 62.0, "head": 2.0, "Ra_s": 86.0}],
+		[0.82, {"Ll_h": 35.0, "Ll_k": 57.0, "tw": -9.0, "torso": 4.0, "x": 0.09, "crouch": 0.13, "Ra_e": 87.0, "La_s": 85.0, "La_e": 89.0, "head": -5.0, "Ra_s": 73.0}], [1.0, {}]],
+	# Joelhada reta de trás.
+	"joelhada_tras": [[0.0, {}],
+		[0.1, {"Rl_h": -24.0, "Rl_k": 20.0, "tw": -11.0, "torso": 13.0, "x": 0.06, "crouch": 0.12, "La_e": 34.0, "Ra_s": 112.0, "Ra_e": 58.0, "La_s": 101.0}],
+		[0.22, {"Rl_h": 17.0, "Rl_k": 87.0, "tw": -4.0, "torso": 6.0, "x": 0.12, "crouch": 0.06, "La_e": 26.0, "Ra_s": 122.0, "Ra_e": 44.0, "La_s": 104.0}],
+		[0.32, {"Rl_h": 82.0, "Rl_k": 119.0, "tw": 21.0, "torso": -4.0, "x": 0.25, "crouch": 0.04, "La_e": 40.0, "Ra_s": 107.0, "Ra_e": 76.0, "head": 2.0, "La_s": 89.0}],
+		[0.41, STRIKE["joelhada_tras"]],
+		[0.51, {"Rl_h": 104.0, "Rl_k": 118.0, "tw": 38.0, "torso": -18.0, "x": 0.41, "crouch": 0.03, "La_e": 78.0, "Ra_s": 86.0, "Ra_e": 91.0, "head": 7.0, "La_s": 68.0, "y": 0.08}],
+		[0.64, {"Rl_h": 68.0, "Rl_k": 106.0, "tw": 24.0, "torso": -7.0, "x": 0.17, "crouch": 0.06, "La_e": 42.0, "Ra_s": 107.0, "Ra_e": 60.0, "head": 6.0, "La_s": 88.0}],
+		[0.83, {"Rl_h": -6.0, "Rl_k": 36.0, "tw": 3.0, "torso": 4.0, "x": 0.04, "crouch": 0.13, "La_e": 65.0, "Ra_s": 87.0, "Ra_e": 74.0, "head": 1.0, "La_s": 91.0}], [1.0, {}]],
+	# Joelhada na parte interna da coxa.
+	"joelhada_coxa_interna": [[0.0, {}],
+		[0.12, {"Rl_h": -8.0, "Rl_k": 36.0, "tw": -19.0, "torso": 13.0, "x": -0.04, "crouch": 0.2, "La_e": 64.0, "Ra_s": 102.0, "Ra_e": 63.0, "La_s": 93.0}],
+		[0.24, {"Rl_h": 34.0, "Rl_k": 99.0, "tw": -3.0, "torso": 12.0, "x": 0.05, "crouch": 0.17, "La_e": 72.0, "Ra_s": 111.0, "Ra_e": 73.0, "head": -5.0, "La_s": 80.0}],
+		[0.36, STRIKE["joelhada_coxa_interna"]],
+		[0.48, {"Rl_h": 61.0, "Rl_k": 109.0, "tw": 39.0, "torso": 7.0, "x": 0.21, "crouch": 0.12, "La_e": 56.0, "Ra_s": 105.0, "Ra_e": 77.0, "head": -5.0, "La_s": 92.0}],
+		[0.64, {"Rl_h": 39.0, "Rl_k": 78.0, "tw": 13.0, "torso": 10.0, "x": 0.12, "crouch": 0.17, "La_e": 44.0, "Ra_s": 90.0, "Ra_e": 77.0, "head": -6.0, "La_s": 97.0}],
+		[0.81, {"Rl_h": 2.0, "Rl_k": 36.0, "tw": 1.0, "torso": 9.0, "x": -0.07, "crouch": 0.1, "La_e": 78.0, "Ra_s": 69.0, "Ra_e": 113.0, "head": -4.0, "La_s": 82.0}], [1.0, {}]],
+	# Cotovelada cruzada.
+	"cotovelada_cruzada": [[0.0, {}],
+		[0.11, {"Ra_s": 43.0, "Ra_e": 131.0, "tw": -18.0, "torso": 10.0, "x": -0.04, "crouch": 0.12, "La_e": 77.0, "La_s": 85.0}],
+		[0.23, {"Ra_s": 70.0, "Ra_e": 151.0, "tw": -33.0, "torso": 5.0, "x": 0.02, "crouch": 0.14, "La_e": 52.0, "head": -4.0, "La_s": 96.0}],
+		[0.33, {"Ra_s": 92.0, "Ra_e": 157.0, "tw": 9.0, "torso": 11.0, "x": 0.23, "crouch": 0.09, "La_e": 106.0, "head": -5.0, "La_s": 81.0}],
+		[0.42, STRIKE["cotovelada_cruzada"]],
+		[0.52, {"Ra_s": 113.0, "Ra_e": 145.0, "tw": 65.0, "torso": 13.0, "x": 0.28, "crouch": 0.15, "La_e": 137.0, "head": -6.0}],
+		[0.67, {"Ra_s": 88.0, "Ra_e": 132.0, "tw": 42.0, "torso": 18.0, "x": 0.15, "crouch": 0.22, "La_e": 137.0, "head": -8.0}],
+		[0.83, {"Ra_s": 64.0, "Ra_e": 128.0, "tw": 6.0, "torso": 3.0, "x": 0.05, "crouch": 0.13, "La_e": 137.0}], [1.0, {}]],
+	# Cotovelada ascendente de frente.
+	"cotovelada_subida": [[0.0, {}],
+		[0.12, {"La_s": 34.0, "La_e": 135.0, "tw": 12.0, "torso": 12.0, "x": 0.03, "crouch": 0.21, "Ra_e": 99.0, "head": -7.0, "Ra_s": 69.0}],
+		[0.23, {"La_s": 42.0, "La_e": 151.0, "tw": 19.0, "torso": 8.0, "x": 0.09, "crouch": 0.35, "Ra_e": 83.0, "head": -4.0, "Ra_s": 81.0}],
+		[0.3, {"La_s": 74.0, "La_e": 159.0, "tw": -6.0, "torso": 10.0, "x": 0.14, "crouch": 0.19, "Ra_e": 115.0, "head": -3.0, "Ra_s": 73.0}],
+		[0.37, STRIKE["cotovelada_subida"]],
+		[0.47, {"La_s": 134.0, "La_e": 145.0, "tw": -42.0, "torso": 5.0, "x": 0.23, "crouch": 0.03, "Ra_e": 137.0, "head": 3.0}],
+		[0.62, {"La_s": 104.0, "La_e": 141.0, "tw": -24.0, "torso": -1.0, "x": 0.12, "crouch": 0.11, "Ra_e": 137.0, "head": 4.0}],
+		[0.81, {"La_s": 62.0, "La_e": 131.0, "tw": 4.0, "torso": 4.0, "x": -0.05, "crouch": 0.1, "Ra_e": 137.0}], [1.0, {}]],
+	# Cotovelada em arco de fora.
+	"cotovelada_corte": [[0.0, {}],
+		[0.14, {"La_s": 62.0, "La_e": 129.0, "tw": 16.0, "torso": 4.0, "x": -0.06, "crouch": 0.15, "Ra_e": 104.0, "head": -4.0, "Ra_s": 80.0}],
+		[0.26, {"La_s": 126.0, "La_e": 146.0, "tw": 19.0, "torso": -3.0, "x": 0.05, "crouch": 0.1, "Ra_e": 63.0, "head": 1.0, "Ra_s": 95.0}],
+		[0.37, {"La_s": 142.0, "La_e": 155.0, "tw": -12.0, "torso": 6.0, "x": 0.19, "crouch": 0.03, "Ra_e": 82.0, "head": -3.0, "Ra_s": 83.0}],
+		[0.46, STRIKE["cotovelada_corte"]],
+		[0.55, {"La_s": 84.0, "La_e": 139.0, "tw": -57.0, "torso": 21.0, "x": 0.34, "crouch": 0.27, "Ra_e": 137.0, "head": -12.0}],
+		[0.67, {"La_s": 62.0, "La_e": 152.0, "tw": -36.0, "torso": 17.0, "x": 0.17, "crouch": 0.21, "Ra_e": 137.0, "head": -7.0}],
+		[0.83, {"La_s": 55.0, "La_e": 142.0, "tw": -9.0, "torso": 6.0, "x": 0.03, "crouch": 0.09, "Ra_e": 137.0, "head": -4.0}], [1.0, {}]],
 	"jab_peito": [[0.0, {}], [0.112, {"tw": -8.45, "crouch": 0.14, "x": -0.085}],
 		[0.231, {"La_s": 27.0, "La_e": 144.0, "tw": -13.0, "torso": 9.0, "crouch": 0.18, "x": -0.12, "Ra_e": 139.0}], [0.34, STRIKE["jab_peito"]],
 		[0.475, {"La_s": 66.0, "La_e": 61.0, "tw": -18.0, "torso": 6.0, "crouch": 0.11, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -6.66, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
@@ -596,6 +878,34 @@ const MOVES := {
 ## Onde cada golpe encosta: [membro (L/R = da frente/de trás; a braço, l perna, k joelho, e cotovelo),
 ## instante do contato, lado da dobra]. No contato a luva (ou a canela) vai até o corpo do outro.
 const CONTACT := {
+	"jab_finta": ["La", 0.5, -1.0],
+	"jab_vertical": ["La", 0.31, -1.0],
+	"jab_ombro": ["La", 0.35, -1.0],
+	"direto_esquiva": ["Ra", 0.47, -1.0],
+	"direto_troca": ["La", 0.51, -1.0],
+	"direto_plexo": ["Ra", 0.42, -1.0],
+	"overhand_passo": ["Ra", 0.52, -1.0],
+	"gancho_pivo": ["La", 0.41, 1.0],
+	"gancho_ombro": ["Ra", 0.43, 1.0],
+	"uppercut_intercepta": ["Ra", 0.38, 1.0],
+	"uppercut_curto": ["La", 0.33, 1.0],
+	"cruzado_finta": ["La", 0.54, 1.0],
+	"chute_baixo_passo": ["Rl", 0.45, 1.0],
+	"chute_baixo_externo": ["Rl", 0.43, 1.0],
+	"chute_panturrilha_troca": ["Ll", 0.48, 1.0],
+	"chute_frontal_passo": ["Ll", 0.46, -1.0],
+	"chute_frontal_troca": ["Rl", 0.5, -1.0],
+	"chute_lateral_tras": ["Rl", 0.53, -1.0],
+	"chute_medio_troca": ["Ll", 0.49, 1.0],
+	"chute_medio_pivo": ["Rl", 0.47, 1.0],
+	"chute_alto_passo": ["Rl", 0.56, 1.0],
+	"chute_pergunta_frente": ["Ll", 0.58, 1.0],
+	"joelhada_entrada": ["Lk", 0.44, 1.0],
+	"joelhada_tras": ["Rk", 0.41, 1.0],
+	"joelhada_coxa_interna": ["Rk", 0.36, 1.0],
+	"cotovelada_cruzada": ["Re", 0.42, -1.0],
+	"cotovelada_subida": ["Le", 0.37, -1.0],
+	"cotovelada_corte": ["Le", 0.46, -1.0],
 	"jab_peito": ["La", 0.34, -1.0],
 	"jab_angulo": ["La", 0.37, -1.0],
 	"direto_alto": ["Ra", 0.43, -1.0],
@@ -785,11 +1095,17 @@ const SPRING := {
 	"nl_h": [13.0, 40.0, 0.8], "nl_k": [14.0, 44.0, 0.75], "fl_h": [13.0, 40.0, 0.8], "fl_k": [14.0, 44.0, 0.75],
 }
 ## Socos que mudam de jeito pela escola (`_moves_for`) e as escolas de agarre.
-const PUNCHES := ["jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "soco_cintura",
+const PUNCHES := ["jab_finta", "jab_vertical", "jab_ombro", "direto_esquiva", "direto_troca",
+	"direto_plexo", "overhand_passo", "gancho_pivo", "gancho_ombro", "uppercut_intercepta",
+	"uppercut_curto", "cruzado_finta",
+	"jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "soco_cintura",
 	"jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente", "jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
 const GRAPPLER_FAMS := ["wrestler", "greco", "sambo", "judo", "bjj", "sumo"]
 ## Golpes em que a perna sai da lona (o pé deixa de ficar plantado).
-const LEG_FREE := ["chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
+const LEG_FREE := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca",
+	"chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
+	"joelhada_entrada", "joelhada_tras", "joelhada_coxa_interna",
+	"chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
 	"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_giratorio", "chute_rodado", "superman", "chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto",
@@ -1068,6 +1384,7 @@ var _lay_grade: ColorRect
 var _fence_wob := 0.0
 var _fence_t := 0.0
 ## Linhas da ficha técnica de cada um: cartel, idade, altura, envergadura e base.
+var _scale_kg: Array = []
 var _tape: Array = []
 ## 1.64.0, pacote de TV do UFC (UfcTv): os dois lutadores, o mundo, a bandeira emprestada para
 ## desenhar no próprio canvas, os retratos da ficha técnica e os números do round vindos do motor.
@@ -1114,6 +1431,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_org = org_color
 	_info = []
 	_tape = []
+	_scale_kg = []
 	_fgt = [fa, fb]
 	_wld = w
 	if _flagp == null:
@@ -1644,7 +1962,8 @@ func _start(b: Dictionary) -> void:
 	if type in ["golpe", "finta"] and String(st["pos"]) == "solto":
 		_eng_side = clampi(int(b["side"]), 0, 1)
 		var idle_gap: float = GAP[clampi(int(st["dist"]), 0, 2)]
-		_eng_gap = _hit_gap(k, String(b.get("z", "head"))) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
+		var target := String(b.get("z", "head"))
+		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -2975,9 +3294,9 @@ func _apply_ik(dt: float) -> void:
 ## do contato. Usar o alcance total em todo soco transformava o uppercut em direto.
 static func _punch_reach(k: String) -> float:
 	match k:
-		"uppercut", "uppercut_frente":
+		"uppercut", "uppercut_frente", "uppercut_intercepta", "uppercut_curto":
 			return 0.69
-		"gancho", "gancho_tras", "gancho_figado", "soco_curto", "cruzado_corpo":
+		"gancho_pivo", "gancho_ombro", "cruzado_finta", "gancho", "gancho_tras", "gancho_figado", "soco_curto", "cruzado_corpo":
 			return 0.81
 		"gancho_longo":
 			return 0.94
@@ -3015,6 +3334,10 @@ func _fit_strike(it: Dictionary) -> void:
 	if ground or arm or part == "k":
 		var limit := 0.34 if part == "e" and not ground else 0.16
 		r.pose["y"] = float(r.pose.get("y", 0.0)) - clampf(shift.y, -limit, limit)
+	elif part == "l" and gr[3] in ["head", "chin"] and shift.y < 0.0:
+		# No chute alto o giro na ponta do pé eleva o quadril alguns centímetros.
+		var pivot := minf(-shift.y * 0.52, 0.18 * w)
+		r.pose["y"] = float(r.pose.get("y", 0.0)) + pivot
 	SubScenes.apply_grab(who, gr, e, w)
 
 
@@ -3996,6 +4319,9 @@ func _base(s: Dictionary) -> Array:
 	if pos == "chao":
 		return _ground_base(s)
 	var gap: float = GAP[clampi(int(s["dist"]), 0, 2)]
+	if pos == "solto" and _fgt.size() == 2:
+		var span := float(_fgt[0].reach_cm + _fgt[1].reach_cm) * 0.5
+		gap += clampf((span - 181.0) * 0.016, -0.33, 0.40)
 	if pos == "clinch":
 		# Clinch de verdade (1.52.1): quadris afastados e peitos encostados, como um "A" visto de lado.
 		# Antes os dois ficavam a 2 U um do outro e inclinados 30 graus, e os troncos e as cabeças se
@@ -4142,11 +4468,34 @@ static func _hash01(k: int, i: int) -> float:
 	return fposmod(sin(float(k) * 12.9898 + float(i) * 78.233) * 43758.5453, 1.0)
 
 
-## Distância entre as cinturas na hora do golpe `k`.
+## Distância entre quadris no contato. Só o segmento que alcança o alvo
+## entra na conta, e subir o golpe consome parte da projeção horizontal.
+func _attack_gap(side: int, k: String, zone: String) -> float:
+	var gap := _hit_gap(k, zone)
+	if rigs.size() != 2:
+		return gap
+	var r: Rig2D = rigs[side]
+	var kick := k.begins_with("chute")
+	var short_arc := k.begins_with("cotovelada") or k.begins_with("joelhada")
+	var leg := kick or k.begins_with("joelhada")
+	var length := (r.thigh_length + r.shin_length if leg else r.upper_arm + r.forearm) * r.height_k
+	var base := Rig2D.L_THIGH + Rig2D.L_SHIN if leg else Rig2D.L_UARM + Rig2D.L_FARM
+	var offset := (length - base) * (0.38 if short_arc else 0.81)
+	if zone == "head" and _fgt.size() == 2:
+		var rise := maxf(0.0, float(_fgt[1 - side].height_cm - _fgt[side].height_cm) / 23.0)
+		offset -= minf(0.21, rise * (0.29 if kick else 0.17))
+	return gap + clampf(offset, -0.44, 0.44)
+
+
 static func _hit_gap(k: String, z: String = "head") -> float:
+	if k == "cotovelada_corte":
+		return HIT_GAP["perto"] + 0.62
+	if k in ["uppercut_intercepta", "uppercut_curto", "joelhada_entrada", "joelhada_tras",
+			"joelhada_coxa_interna", "cotovelada_cruzada", "cotovelada_subida"]:
+		return HIT_GAP["perto"]
 	if k in ["gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "joelhada_coxa_frente", "joelhada_lateral", "cotovelada_interna", "cotovelada_recuo", "soco_cintura", "joelhada_diagonal", "cotovelada_volta", "cruzado_corpo", "gancho_pa", "cotovelada_passo", "joelhada_longa", "gancho_costela", "uppercut_corpo", "cotovelada_horizontal", "joelhada_curta", "uppercut", "uppercut_frente", "gancho_figado", "soco_curto"]:
 		return HIT_GAP["perto"]
-	if k in ["gancho", "gancho_tras", "cruzado_pivo"] and z == "head":
+	if k in ["gancho", "gancho_tras", "cruzado_pivo", "gancho_pivo", "gancho_ombro", "cruzado_finta"] and z == "head":
 		return HIT_GAP["maos"] - 0.43
 	if z == "body" and k in ["jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]:
 		# Soco no corpo: o tronco desce e vai para a frente na troca de nível, e quem apanha dobra.
@@ -4156,7 +4505,7 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["perto"]
 	if k == "cotovelada_giratoria":
 		return HIT_GAP["perto"] + 0.7
-	if k in ["chute_baixo_dentro", "chute_panturrilha_frente", "chute_baixo_recuo", "chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
+	if k in ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_baixo_dentro", "chute_panturrilha_frente", "chute_baixo_recuo", "chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
 		return HIT_GAP["baixo"]
 	if k in ["joelhada_voadora", "superman"]:
 		return HIT_GAP["maos"] + 0.35
@@ -4164,9 +4513,9 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["chute"]
 	# O direto e o cruzado de trás giram o ombro de trás para a frente: alcançam mais que o jab e,
 	# da distância do jab, chegavam com o braço dobrado e a cabeça em cima do outro.
-	if k == "direto_passo":
+	if k in ["direto_passo", "direto_troca", "direto_plexo"]:
 		return HIT_GAP["maos"] + 0.72
-	if k == "direto":
+	if k in ["direto", "direto_esquiva", "overhand_passo"]:
 		return HIT_GAP["maos"] + 0.42
 	if k == "backfist":
 		return HIT_GAP["maos"] + 0.2
@@ -5209,7 +5558,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var p: Dictionary = poses[i]
-		p["cloth"] = sin(_time * 4.8 + float(i)) * 0.014 + sin(deg_to_rad(float(p.get("tw", 0.0)))) * 0.018
+		p["cloth"] = r.waist_tension(p)
 		var m: Dictionary = r.manner
 		var tired := minf(1.0, float(_strain[i]) + 0.15 * r.guard_load + 0.11 * r.residual)
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
@@ -6388,13 +6737,15 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 		if part == "e":
 			tgt = ["chin", -0.12, 0.13]
 		elif part == "a":
-			if k == "jab_peito":
+			if k == "jab_ombro":
+				tgt = [dl + "a_sh", -0.23, 0.03]
+			elif k == "jab_peito":
 				tgt = ["neck", -0.34, -0.51]
 			elif z == "body":
 				tgt = ["belly", -0.3, 0.2]
-			elif k in ["uppercut", "uppercut_frente", "jab_ascendente", "uppercut_saida"]:
+			elif k in ["uppercut", "uppercut_frente", "jab_ascendente", "uppercut_saida", "uppercut_intercepta", "uppercut_curto"]:
 				tgt = ["chin", -0.32, -0.12]
-			elif k in ["overhand", "overhand_frente"]:
+			elif k in ["overhand", "overhand_frente", "overhand_passo"]:
 				tgt = ["head", -0.57, 0.19]
 			else:
 				tgt = ["chin", -0.40, 0.18]
@@ -6405,7 +6756,7 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 				tgt = ["chin", -0.1, -0.25] if z == "head" else ["belly", -0.1, 0.0]
 		else:
 			match k:
-				"chute_frontal", "chute_frontal_tras":
+				"chute_frontal", "chute_frontal_tras", "chute_frontal_passo", "chute_frontal_troca":
 					tgt = ["chin", -0.55, -0.2] if z == "head" else ["belly", -0.55, -0.05]
 				"chute_frontal_rosto":
 					tgt = ["chin", -0.55, -0.2]
@@ -6413,12 +6764,12 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 					tgt = [dl + "l_kn", -0.04, 0.58]
 				"chute_obliquo":
 					tgt = [dl + "l_kn", -0.5, 0.15]
-				"chute_lateral", "chute_lateral_passo":
+				"chute_lateral", "chute_lateral_passo", "chute_lateral_tras":
 					tgt = ["belly", -0.25, 0.0]
 				"chute_machado":
 					# Calcanhar descendo no alto da cabeça (ou na clavícula).
 					tgt = ["head", -0.15, 0.35]
-				"chute_panturrilha", "chute_panturrilha_frente":
+				"chute_panturrilha", "chute_panturrilha_frente", "chute_panturrilha_troca":
 					tgt = [dl + "l_an", 0.3, 0.6]
 				"chute_giratorio":
 					# Calcanhar no fígado (ou no queixo, quando sobe).
@@ -6926,9 +7277,9 @@ func _strike_tip(a: int, k: String) -> Vector2:
 			var ankle: Vector2 = j[side + "l_an"]
 			var toe: Vector2 = j[side + "l_toe"]
 			# O efeito segue a sola, o calcanhar ou o terço distal da canela.
-			if k in ["chute_chicote", "chute_frontal", "chute_frontal_tras", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
+			if k in ["chute_chicote", "chute_frontal", "chute_frontal_tras", "chute_frontal_passo", "chute_frontal_troca", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
 				return ankle.lerp(toe, 0.62)
-			if k in ["chute_lateral_passo", "chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
+			if k in ["chute_lateral_passo", "chute_lateral_tras", "chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
 				return ankle
 			return (j[side + "l_kn"] as Vector2).lerp(ankle, 0.84)
 	return Vector2.INF
@@ -8051,8 +8402,8 @@ func _draw_tape(w: float, h: float, k: float) -> void:
 	if _bug_font == null:
 		_bug_font = BrandLogo.font(760.0, 88.0)
 	var font := get_theme_default_font()
-	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base"]
-	var rh := _U * 0.56
+	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base", "Peso"]
+	var rh := _U * 0.49
 	var head := _U * 0.78
 	var pw := minf(w - _U * 0.5, _U * 11.5)
 	var ph := head + rh * float(labels.size()) + _U * 0.22
@@ -8092,7 +8443,7 @@ func _draw_tape(w: float, h: float, k: float) -> void:
 		var lw := font.get_string_size(lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 		_ci.draw_string(font, Vector2(cx - lw * 0.5, ry + rh * 0.5 + lfs * 0.36), lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, Color(0.62, 0.63, 0.66, a))
 		for i in 2:
-			var v := String((_tape[i] as Array)[r])
+			var v := _weigh_in(_fgt[i]) if r == 5 else String((_tape[i] as Array)[r])
 			var vfs := _fit(font, v, int(_U * 0.36), pw * 0.3)
 			var vw := font.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
 			var vx := x0 + _U * 0.45 if i == 0 else x0 + pw - _U * 0.45 - vw
@@ -8323,14 +8674,23 @@ func _tale_data() -> Dictionary:
 	return {"names": _short_names(), "nats": [_nat(0), _nat(1)], "ranks": [_rank_tag(0), _rank_tag(1)], "rows": rows}
 
 
-## Peso da pesagem: o limite da categoria (o que a balança mostrou na véspera).
+## A ficha registra a balança. O corpo ganha inércia com a massa recuperada.
+## Reprises antigas podem não ter um ou ambos os dados.
+func set_weigh(weigh: Dictionary) -> void:
+	_scale_kg = weigh.get("kg", [])
+	var actual: Array = weigh.get("night_kg", [])
+	if actual.size() == 2 and rigs.size() == 2:
+		for i in 2:
+			var kg := float(actual[i])
+			if kg > 0.0 and is_finite(kg):
+				(rigs[i] as Rig2D).inertia = clampf(pow(maxf(45.0, kg) / 78.0, 0.36), 0.84, 1.22)
+
+
 func _weigh_in(f: Fighter) -> String:
-	if f == null:
-		return ""
-	var lim := String(f.division).substr(1).to_float()
-	if lim <= 0.0 or lim > 130.0:
-		lim = f.natural_kg
-	return ("%.1f kg" % lim).replace(".", ",")
+	var side := _fgt.find(f)
+	if side < 0 or _scale_kg.size() != 2 or float(_scale_kg[side]) <= 0.0:
+		return "—"
+	return Fmt.kg(float(_scale_kg[side]))
 
 
 func _team_of(f: Fighter) -> String:

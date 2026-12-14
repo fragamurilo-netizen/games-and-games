@@ -393,21 +393,33 @@ func _athlete_card(w: GameWorld, f: Fighter) -> Control:
 	body.add_child(fig)
 	body.add_child(UIKit.label(FightKit.physique_text(f, w.age_of(f)), "Small", true))
 	var limit := float(DataDB.division(f.division).get("limit_kg", 70.0))
-	var cut := maxf(0.0, (f.natural_kg - limit) / f.natural_kg)
+	var cut := WeightPlan.cut(f, limit)
 	var facts := GridContainer.new()
 	facts.columns = 2
 	facts.add_theme_constant_override(&"h_separation", UITokens.S3)
 	facts.add_theme_constant_override(&"v_separation", UITokens.S2)
 	var measured := int(f.vida.get("medidas", 3))
+	var original: Array = f.look0.get("measurements", [])
+	if original.size() == 3:
+		if int(original[0]) != f.height_cm:
+			measured |= 1
+		if int(original[1]) != f.reach_cm:
+			measured |= 2
 	facts.add_child(_fact(I18n.t("Altura estimada") if (measured & 1) == 0 else "Altura", Fmt.height(f.height_cm)))
 	facts.add_child(_fact(I18n.t("Envergadura estimada") if (measured & 2) == 0 else "Envergadura", "%d cm" % f.reach_cm))
-	facts.add_child(_fact("Peso fora de luta", Fmt.kg(f.natural_kg)))
+	var delta_cm := f.reach_cm - f.height_cm
+	facts.add_child(_fact("Envergadura − altura", "%+d cm" % delta_cm))
+	facts.add_child(_fact("Limite da categoria", Fmt.kg(limit)))
+	facts.add_child(_fact("Peso habitual", Fmt.kg(WeightPlan.walk_kg(f))))
 	facts.add_child(_fact("Corte de peso", "%d%%" % int(round(cut * 100.0)), UIColors.ORANGE if cut > 0.11 else Color(0, 0, 0, 0)))
 	facts.add_child(_fact("Base", f.stance_name()))
 	facts.add_child(_fact("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
 	body.add_child(facts)
 	if RealWorld.is_real_fighter(f):
-		body.add_child(UIKit.label(I18n.t("O peso fora de luta e o corte de peso são estimativas do jogo."), "Small", true))
+		var published := RealWorld.profile_kg(f)
+		if published > 0:
+			body.add_child(UIKit.label(I18n.t("Peso na ficha pública") + " · " + Fmt.kg(published), "Body", true))
+		body.add_child(UIKit.label(I18n.t("O peso habitual e o corte seguem a dieta da carreira. O limite varia por evento."), "Small", true))
 	var looks := UIKit.hbox(UITokens.S2)
 	var ev := UIKit.button("Editar visual", "GhostButton", func(): UIManager.push("look", {"id": f.id, "tab": "corpo"}), "palette")
 	ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
