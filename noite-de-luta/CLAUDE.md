@@ -42,7 +42,7 @@ cd noite-de-luta
   UFCStats vai até 12/12/2026. As fichas do ONE cobrem MMA e não criam
   contratos no mundo. Separe fatos históricos, atributos simulados e o
   estado da carreira. Preserve as edições do jogador ao reabrir o save.
-  Desde a 3.18.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN
+  Desde a 3.22.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN
   (`data/world/elenco_regional.json`, 722 nomes) entra na carreira nova do
   Mundo real: cerca de 380 cabem, os do ONE assinam com a liga asiática.
 - A PFL destaca a chave, a fase e o prêmio. O ONE destaca o cinturão, os
@@ -51,10 +51,10 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 3.18.0 (código 160)
+## O que entrou na 3.22.0 (código 164)
 
-Rodada 135 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.16.0
-(PR #147). A 3.17.0 (cabelo pela foto) é da frente dos retratos.
+Rodada 136 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.21.0
+(PR #149). O cabelo pela foto é da frente dos retratos.
 
 - Perfil do atleta com cara de jogo de luta: nota geral e três notas (em pé,
   agarrada, físico) no topo, forma recente em quadros, medidas em grade,
@@ -84,6 +84,13 @@ Rodada 133 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.15.0
   medidos em 1.242 fotos da ESPN e do Sherdog (só completa o estudo à mão). Refaça com `tools/modelagem/medir_fotos.py` e
   `tools/photo_model_bake.gd`. O passo a passo do treino está em
   `data/modelagem/LEIAME.md`.
+
+## O que entrou na 3.20.0 (código 162)
+
+Rodada 134 do HANDOFF, branch `claude/project-thread-26sl19`, sobre a 3.16.0.
+O matchmaking do presidente ganhou a nota de casamento (`MatchIdeas`), a tela
+Marcar luta abre em **Ideias de luta** e o **Completar** monta cards mais
+quentes e variados. Compare com `tools/matchmaking_probe.gd`.
 
 ## Arquivos de entrada
 
