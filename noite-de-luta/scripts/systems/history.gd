@@ -739,8 +739,8 @@ static func _awards(w: GameWorld) -> void:
 				var ia := -1 if String(pair[0]).begins_with("N:") else id_of(w, String(pair[0]))
 				var ib := -1 if String(pair[1]).begins_with("N:") else id_of(w, String(pair[1]))
 				var wk := week_of(it["d"])
-				var aw := {"key": "luta", "title": "Luta do ano", "name": "%s × %s" % [ref_name(String(pair[0])), ref_name(String(pair[1]))],
-					"text": "%s × %s, %s" % [ref_name(String(it["a"])), ref_name(String(it["b"])), fight_how(it)], "event": event_name(w, wk), "week": wk}
+				var aw := {"key": "luta", "title": "Luta do ano", "name": "%s vs %s" % [ref_name(String(pair[0])), ref_name(String(pair[1]))],
+					"text": "%s vs %s, %s" % [ref_name(String(it["a"])), ref_name(String(it["b"])), fight_how(it)], "event": event_name(w, wk), "week": wk}
 				if ia >= 0 and ib >= 0:
 					aw["a"] = ia
 					aw["b"] = ib

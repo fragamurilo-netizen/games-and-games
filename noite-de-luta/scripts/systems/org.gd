@@ -295,7 +295,7 @@ static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, t
 		Titles.mark_interim(w, b)
 		Eliminators.track(w, b)
 	Season.bump(w, "booked")
-	return {"ok": true, "text": "Fechado: %s × %s na %s%s." % [fa.short_name(), fb.short_name(), ev.name, ", valendo o cinturão" if title else (", valendo o cinturão interino" if interim else "")], "bout": b.id}
+	return {"ok": true, "text": "Fechado: %s vs %s na %s%s." % [fa.short_name(), fb.short_name(), ev.name, ", valendo o cinturão" if title else (", valendo o cinturão interino" if interim else "")], "bout": b.id}
 
 
 ## Marca a luta (já aceita) no card, com a bolsa da tabela vezes `mult`.
@@ -322,9 +322,9 @@ static func book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: 
 	_reorder(w, ev)
 	if title:
 		Eliminators.track(w, b)
-		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s × %s na %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), ev.name, GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
+		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s vs %s na %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), ev.name, GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
 	elif main and (b.main_event or not Calendar.ufc_calendar(w)):
-		w.add_news("organizacao", "Luta principal da %s: %s × %s." % [ev.name, w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
+		w.add_news("organizacao", "Luta principal da %s: %s vs %s." % [ev.name, w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
 	return b
 
 
@@ -448,7 +448,7 @@ static func _fill_vacant_belts(w: GameWorld, now: bool = false) -> int:
 					if done or book_reason(w, ev, pool[i], pool[j]) != "" or title_reason(w, pool[i], pool[j]) != "":
 						continue
 					book(w, ev, pool[i], pool[j], true, true, 1.0)
-					w.add_news("cinturao", "Cinturão vago dos %s: o matchmaker fechou %s × %s na %s." % [Matchmaker.division_name(div, true), (pool[i] as Fighter).display_name(), (pool[j] as Fighter).display_name(), ev.name], [(pool[i] as Fighter).id, (pool[j] as Fighter).id], true)
+					w.add_news("cinturao", "Cinturão vago dos %s: o matchmaker fechou %s vs %s na %s." % [Matchmaker.division_name(div, true), (pool[i] as Fighter).display_name(), (pool[j] as Fighter).display_name(), ev.name], [(pool[i] as Fighter).id, (pool[j] as Fighter).id], true)
 					done = true
 					made += 1
 			if done:

@@ -83,7 +83,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	var head := UIKit.hbox(8)
-	var nm := UIKit.label("%s × %s" % [fa.short_name(), fb.short_name()], "Section")
+	var nm := UIKit.label("%s vs %s" % [fa.short_name(), fb.short_name()], "Section")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(nm)

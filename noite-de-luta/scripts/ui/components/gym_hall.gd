@@ -310,7 +310,7 @@ func _start(expected: int) -> void:
 	Sfx.play("sino_round", -10.0)
 	UIKit.clear(panel)
 	var v := UIKit.card("Card", 10)
-	v.add_child(UIKit.fit_font(UIKit.label("%s  ×  %s" % [a.short_name(), partner.short_name()], "Section"), 20))
+	v.add_child(UIKit.fit_font(UIKit.label("%s  vs  %s" % [a.short_name(), partner.short_name()], "Section"), 20))
 	v.add_child(UIKit.label(I18n.t("Sparring · round %d/2 · %s") % [expected, Session.title(drill)], "Caps", true))
 	var toggle := _button(I18n.t("Pausar"), Callable())
 	toggle.pressed.connect(_pause.bind(toggle))
@@ -331,7 +331,7 @@ func _review() -> void:
 		return
 	UIKit.clear(panel)
 	var v := UIKit.card("Card", 9)
-	v.add_child(UIKit.fit_font(UIKit.label(I18n.t("R%d · %s × %s") % [int(d.n), a.short_name(), String(d.get("with", ""))], "Section"), 20))
+	v.add_child(UIKit.fit_font(UIKit.label(I18n.t("R%d · %s vs %s") % [int(d.n), a.short_name(), String(d.get("with", ""))], "Section"), 20))
 	v.add_child(UIKit.label(I18n.t("Golpes %d × %d    /    Quedas %d × %d") % [int(d.hits), int(d.taken), int(d.td), int(d.td_opp)], "Body", true))
 	var gain := I18n.t("%s · +%s%% de um ponto") % [I18n.t(Fighter.ATTR_NAMES[d.skill]), Fmt.dec(float(d.gain) * 100, 1)]
 	if d.up:

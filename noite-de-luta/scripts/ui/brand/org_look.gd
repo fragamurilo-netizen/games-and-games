@@ -134,7 +134,7 @@ static func title_font(look: Dictionary) -> Font:
 		fallback = _cache[k]
 	else:
 		var spec: Array = {"inclinada": [900.0, 118.0, 0.16], "reta": [760.0, 96.0, 0.0], "chanfro": [860.0, 108.0, 0.06], "ponta": [880.0, 88.0, 0.1]}.get(String(look.get("cut", "")), [900.0, 112.0, 0.0])
-		var f := BrandLogo.font(float(spec[0]), float(spec[1]))
+		var f := BrandLogo.saira(float(spec[0]), float(spec[1]))
 		if float(spec[2]) != 0.0:
 			f.variation_transform = Transform2D(Vector2(1, 0), Vector2(float(spec[2]), 1), Vector2.ZERO)
 		fallback = f

@@ -218,7 +218,7 @@ static func _manager(w: GameWorld) -> Array:
 		var ev := w.event(b.event_id)
 		var f := w.fighter(b.a) if w.is_user_fighter(w.fighter(b.a)) else w.fighter(b.b)
 		var o := w.fighter(b.other(f.id))
-		out.append(_c("noite:%d" % b.id, "luta", _org_of(ev), "Noite de luta: %s × %s" % [f.short_name(), o.short_name()],
+		out.append(_c("noite:%d" % b.id, "luta", _org_of(ev), "Noite de luta: %s vs %s" % [f.short_name(), o.short_name()],
 			"%s, em %s. Monte o plano de luta e vá para o corner." % [ev.name if ev != null else "Evento", ev.city if ev != null else ""],
 			[f.id, o.id], "fight_plan", {"bout": b.id}, 100))
 	var with_offer := {}
@@ -251,7 +251,7 @@ static func _manager(w: GameWorld) -> Array:
 		var text := "Bolsa de %s mais %s pela vitória. %s, %s. %s" % [Fmt.money(float(o["show"])), Fmt.money(float(o["win"])),
 			ev.name if ev != null else "Evento", w.weeks_from_now(int(o["week"])),
 			"Responda nesta semana ou ela expira." if left <= 0 else "Responda em até %s." % Fmt.plural(left, "semana", "semanas")]
-		out.append(_c("offer:%d" % int(o["id"]), "luta", _org_of(ev), "%s: %s × %s" % [head, f.short_name(), opp.short_name()], text,
+		out.append(_c("offer:%d" % int(o["id"]), "luta", _org_of(ev), "%s: %s vs %s" % [head, f.short_name(), opp.short_name()], text,
 			[f.id, opp.id], "offer", {"id": int(o["id"])}, 92 if left <= 0 else (88 if belt or interim else 80)))
 	# Decisões com prazo (tratamento, concussão, antidoping, categoria, comissão, contrato).
 	for d: Dictionary in w.decisions:

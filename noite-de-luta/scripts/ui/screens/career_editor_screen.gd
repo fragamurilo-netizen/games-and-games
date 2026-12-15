@@ -9,7 +9,9 @@ const Studio := preload("res://scripts/ui/components/logo_studio.gd")
 const PAGE := 12
 const Preview := preload("res://scripts/ui/components/athlete_preview.gd")
 const Look := preload("res://scripts/ui/screens/look_screen.gd")
-const TABS := [["ficha", "Perfil"], ["estilo", "Estilo"], ["atributos", "Atributos"], ["valor", "Valores"]]
+## "hub" é o menu (3.26): o lutador grande e a lista de seções, como a tela de criar lutador dos
+## jogos de luta. As outras abas são as seções; o menu volta pela primeira aba.
+const TABS := [["hub", "Menu"], ["ficha", "Perfil"], ["estilo", "Estilo"], ["atributos", "Atributos"], ["valor", "Valores"]]
 const METRICS := ["age", "height_cm", "reach_cm", "natural_kg"]
 const FORM := ["morale", "condition", "popularity", "potential"]
 
@@ -44,7 +46,7 @@ func setup(p: Dictionary) -> void:
 	screen_title = I18n.t("Editor de carreira")
 	show_nav = false
 	max_content_width = 820.0
-	_tab = String(p.get("tab", "ficha"))
+	_tab = String(p.get("tab", "hub" if p.has("fighter") else "ficha"))
 	if p.has("fighter"):
 		screen_title = I18n.t("Criar atleta" if p.has("studio") else "Editar atleta")
 		fit_content = false
@@ -67,13 +69,18 @@ func setup(p: Dictionary) -> void:
 		scroll().follow_focus = true
 		content().add_theme_constant_override(&"separation", 14)
 		resized.connect(_arrange)
+		# No menu a tela toda fica escura, como o estúdio de criar lutador.
+		_columns.draw.connect(func():
+			if _tab == "hub":
+				_columns.draw_rect(Rect2(Vector2.ZERO, _columns.size), UIColors.INK))
 		_arrange()
 
 
 func _arrange() -> void:
 	var wide := size.x >= 1040 and size.x > size.y
 	_columns.vertical = not wide
-	_preview.custom_minimum_size = Vector2(floorf(size.x * 0.47), 0) if wide else Vector2(0, clampf(size.y * 0.33, 230, 420))
+	var tall := clampf(size.y * (0.46 if _tab == "hub" else 0.33), 230, 460 if _tab == "hub" else 420)
+	_preview.custom_minimum_size = Vector2(floorf(size.x * 0.47), 0) if wide else Vector2(0, tall)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,9 +127,17 @@ func refresh() -> void:
 			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 			_visual = _initial.duplicate(true)
 		var sample := _sample(w, f)
+		_preview.band = I18n.t("Criar lutador" if params.has("studio") else "Editar lutador")
 		_preview.show_athlete(w, sample, _tab, int(_group), _stat_key, _edit.original)
+		_arrange()
+		_columns.queue_redraw()
 		UIKit.clear(_tabs)
-		var nav := UIKit.tabs(TABS, _tab, func(k: String):
+		if _tab == "hub":
+			_hub(w, sample, c)
+			_hub_footer()
+			_update()
+			return
+		var nav := UIKit.tabs(TABS.filter(func(it: Array): return it[0] != "valor" or _has_values()), _tab, func(k: String):
 			_tab = k
 			_focus_after = "tab"
 			_redraw())
@@ -163,6 +178,133 @@ func refresh() -> void:
 func _redraw() -> void:
 	scroll().scroll_vertical = 0
 	refresh.call_deferred()
+
+
+## A ficha tem valores de contrato ou de bolsa para mexer (o atleta criado no estúdio não tem).
+func _has_values() -> bool:
+	for k: String in ["cash", "cut", "fights", "fee", "pay", "rate", "show"]:
+		if (_edit.draft as Dictionary).has(k):
+			return true
+	return false
+
+
+## O menu do lutador (3.26), no jeito da tela de criar lutador dos jogos de luta: cada seção numa
+## faixa inclinada com o valor de agora ao lado; a primeira e a do visual abrem direto.
+func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
+	var d: Dictionary = _edit.draft
+	var go := func(tab: String) -> Callable:
+		return func():
+			_tab = tab
+			_focus_after = "tab"
+			_redraw()
+	var hair := I18n.t("Careca") if int(f.look.get("hs", 0)) == 0 and f.look.has("hs") else I18n.t("Corte e barba")
+	var inks := (f.look.get("ink", []) as Array).size() if f.look.get("ink", []) is Array else 0
+	var rows: Array = [
+		["Informações básicas", "%s · %d cm" % [Matchmaker.division_short(f.division), int(d.get("height_cm", f.height_cm))], go.call("ficha")],
+		["Aparência física", "%.1f kg" % float(d.get("natural_kg", f.natural_kg)), _open_visual.bind("corpo")],
+		["Rosto", I18n.t("Traços"), _open_visual.bind("rosto")],
+		["Cabelo e barba", hair, _open_visual.bind("cabelo")],
+		["Tatuagens e cicatrizes", (I18n.t("%d tatuagens") % inks) if inks > 0 else I18n.t("Pele limpa"), _open_visual_area.bind("corpo", "tinta")],
+		["Calção e roupa", I18n.t("Cores da equipe"), _open_visual.bind("calcao")],
+		["Estilo de luta", Styles.describe(f), go.call("estilo")],
+		["Atributos", I18n.t("Nível %d") % f.level(), go.call("atributos")],
+	]
+	if _has_values():
+		rows.append(["Contrato e valores", "", go.call("valor")])
+	var list := UIKit.vbox(6)
+	for r: Array in rows:
+		list.add_child(SlantButton.new(String(r[0]), String(r[1]), r[2]))
+	var done := SlantButton.new("Concluir", "", _review, true)
+	list.add_child(UIKit.margin(done, 0, 6, 0, 0))
+	var band := UIKit.ink_card(func(v: VBoxContainer): v.add_child(list), 0)
+	c.add_child(band)
+	if _focus_after == "tab":
+		(list.get_child(0) as Control).grab_focus.call_deferred()
+
+
+## Rodapé do menu: a faixa vermelha com Aceitar, Aleatório e Sair, como na tela de criar
+## lutador dos jogos de luta.
+func _hub_footer() -> void:
+	var foot := footer()
+	UIKit.clear(foot)
+	var bar := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = OrgMarks.UFC_RED
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	bar.add_theme_stylebox_override(&"panel", sb)
+	var h := UIKit.hbox(6)
+	bar.add_child(h)
+	_review_button = _bar_button("Aceitar", "check", _review)
+	_undo_button = _bar_button("Desfazer", "back", func():
+		_edit.draft = _edit.original.duplicate()
+		_visual.clear()
+		_redraw())
+	h.add_child(_review_button)
+	h.add_child(_bar_button("Aleatório", "swap", _shuffle))
+	h.add_child(_undo_button)
+	h.add_child(_bar_button("Sair", "close", func(): UIManager.back()))
+	foot.add_child(bar)
+
+
+func _bar_button(label: String, icon: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = I18n.t(label).to_upper()
+	b.icon = UIKit.icon(icon)
+	b.add_theme_constant_override(&"icon_max_width", 20)
+	b.add_theme_font_override(&"font", BrandLogo.font(860, 72))
+	b.add_theme_font_size_override(&"font_size", 21)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y = 52
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for s: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0, 0, 0, 0.0 if s == "normal" else (0.22 if s != "disabled" else 0.0))
+		if s == "focus":
+			st.border_color = Color.WHITE
+			st.set_border_width_all(2)
+		b.add_theme_stylebox_override(s, st)
+	for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
+		b.add_theme_color_override(k, Color.WHITE)
+	b.add_theme_color_override(&"font_disabled_color", Color(1, 1, 1, 0.45))
+	b.add_theme_color_override(&"icon_disabled_color", Color(1, 1, 1, 0.45))
+	b.pressed.connect(cb)
+	return b
+
+
+## Aleatório: sorteia um visual novo para o lutador pelo mesmo estúdio do Visual (rosto,
+## cabelo, barba e corpo, na intensidade forte), sem mexer em nome, medidas nem atributos.
+## Desfazer volta ao de antes; nada vai para a carreira antes de Aceitar.
+var _shuffles := 0
+
+
+func _shuffle() -> void:
+	var w := _desk()
+	var f := w.fighter(int(_edit.id))
+	if f == null:
+		return
+	var sample := _sample(w, f)
+	_shuffles += 1
+	var feat := FaceGen.features(sample.face_seed, sample.eth, w.age_of(sample), RealPhotos.portrait_look(sample, w))
+	var studio := preload("res://scripts/generation/look_studio.gd")
+	var rows: Array = studio.proposals(sample, feat, Look.FRAMES, studio.areas(sample.is_female()), 100, 7000 + _shuffles + randi() % 997)
+	var row: Dictionary = rows[randi() % rows.size()]
+	var look0 := sample.look0.duplicate(true)
+	if look0.is_empty():
+		look0 = sample.look.duplicate(true)
+		look0.o = 1
+	var look := sample.look.duplicate(true)
+	var delta: Dictionary = studio.values(row)
+	if RealPhotos.eligible(sample, w):
+		var keys: Array = look0.get("portrait_keys", [])
+		keys.append_array(delta.keys())
+		look0.portrait_keys = keys
+	look.merge(delta, true)
+	_visual = {"look": look, "look0": look0}
+	Sfx.play("tab", -6.0)
+	_redraw()
 
 
 func _title(title: String, sub: String, detail: String = "") -> VBoxContainer:
@@ -470,6 +612,13 @@ func _open_visual(tab: String) -> void:
 	var sample := _sample(_desk(), f)
 	_built_stamp = ""
 	UIManager.push("look", {"id": f.id, "tab": tab, "sample": sample, "accept": _accept_visual})
+
+
+func _open_visual_area(tab: String, area: String) -> void:
+	var f := _desk().fighter(int(_edit.id))
+	var sample := _sample(_desk(), f)
+	_built_stamp = ""
+	UIManager.push("look", {"id": f.id, "tab": tab, "area": area, "sample": sample, "accept": _accept_visual})
 
 
 func _accept_visual(sample: Fighter) -> void:
@@ -791,7 +940,7 @@ func _update() -> void:
 		clean = false
 	_review_button.disabled = clean
 	if _preview != null:
-		if clean:
+		if clean and _tab != "hub":
 			hide_footer()
 		else:
 			footer()

@@ -124,7 +124,7 @@ static func font(e: Dictionary) -> Font:
 		return null
 	var k := "F|%s" % str(spec)
 	if not _tex.has(k):
-		var f := BrandLogo.font(float(spec[0]), float(spec[1]))
+		var f := BrandLogo.saira(float(spec[0]), float(spec[1]))
 		var slant := float(spec[2]) if spec.size() > 2 else 0.0
 		if slant != 0.0:
 			f.variation_transform = Transform2D(Vector2(1, 0), Vector2(slant, 1), Vector2.ZERO)

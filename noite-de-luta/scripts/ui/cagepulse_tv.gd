@@ -111,7 +111,7 @@ static func browse(p: Dictionary = {}) -> void:
 
 
 static func names(w: GameWorld, b: Bout) -> String:
-	return "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+	return "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 
 
 static func favorite(w: GameWorld, b: Bout) -> Button:

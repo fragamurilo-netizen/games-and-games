@@ -529,7 +529,7 @@ func _pair(w: GameWorld, pair: Dictionary, seeds: Array) -> HBoxContainer:
 		if side == "a":
 			box.add_child(seed_label)
 		else:
-			row.add_child(UIKit.colored("×", UIColors.MUTED, "H3"))
+			row.add_child(UIKit.colored("VS", UIColors.MUTED, "H3"))
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			box.add_child(copy)
@@ -613,7 +613,7 @@ func _main_line(w: GameWorld, ev: FightEvent) -> String:
 				return I18n.t("%s venceu %s") % [fa.short_name(), fb.short_name()]
 			if wid == fb.id:
 				return I18n.t("%s venceu %s") % [fb.short_name(), fa.short_name()]
-		return "%s × %s" % [fa.short_name(), fb.short_name()]
+		return "%s vs %s" % [fa.short_name(), fb.short_name()]
 	return ""
 
 
@@ -1235,7 +1235,7 @@ class SiteHero:
 					fa = w.fighter(b.a)
 					fb = w.fighter(b.b)
 					if fa != null and fb != null:
-						h.matchup = "%s  ×  %s" % [fa.short_name().to_upper(), fb.short_name().to_upper()]
+						h.matchup = "%s  vs  %s" % [fa.short_name().to_upper(), fb.short_name().to_upper()]
 					break
 			if ev != null:
 				var days := maxi(0, (ev.week - w.week) * 7)

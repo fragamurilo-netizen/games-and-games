@@ -159,11 +159,11 @@ static func _announce(w: GameWorld) -> void:
 		var when := "%s, %s" % [GameWorld.week_short(ev.week), ev.city]
 		var text := ""
 		if b.title:
-			text = "Cinturão dos %s em jogo: %s × %s no %s (%s)." % [Matchmaker.division_name(b.division, true), fa.display_name(), fb.display_name(), ev.name, when]
+			text = "Cinturão dos %s em jogo: %s vs %s no %s (%s)." % [Matchmaker.division_name(b.division, true), fa.display_name(), fb.display_name(), ev.name, when]
 		elif b.main_event:
-			text = "Luta principal do %s (%s): %s × %s." % [ev.name, when, _ranked(w, fa), _ranked(w, fb)]
+			text = "Luta principal do %s (%s): %s vs %s." % [ev.name, when, _ranked(w, fa), _ranked(w, fb)]
 		else:
-			text = "Luta marcada no %s: %s × %s, nos %s." % [ev.name, _ranked(w, fa), _ranked(w, fb), Matchmaker.division_name(b.division, true)]
+			text = "Luta marcada no %s: %s vs %s, nos %s." % [ev.name, _ranked(w, fa), _ranked(w, fb), Matchmaker.division_name(b.division, true)]
 		var tag := Vida.event_tag(ev)
 		if tag != "" and (b.title or b.main_event):
 			text += " É %s." % tag
@@ -299,7 +299,7 @@ static func aftermath(w: GameWorld, exclude_id: int) -> Variant:
 				continue
 			var title := I18n.t("Como foi o duelo entre %s e %s") % [fa.short_name(), fb.short_name()]
 			if disputed:
-				title = I18n.t("Onde os juízes discordaram em %s × %s") % [fa.short_name(), fb.short_name()]
+				title = I18n.t("Onde os juízes discordaram em %s vs %s") % [fa.short_name(), fb.short_name()]
 			elif b.press.has("followup") and w.fighter(int(b.press.get("fid", -1))) != null:
 				title = I18n.t("O que ficou da promessa de %s") % w.fighter(int(b.press.fid)).display_name()
 			var art := Combate._art("analise", float(importance), title, I18n.t("No %s, %s.") % [ev.name, _line(w, b)], body, [fa.id, fb.id])

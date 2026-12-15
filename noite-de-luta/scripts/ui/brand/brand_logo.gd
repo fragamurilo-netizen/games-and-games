@@ -31,14 +31,14 @@ var bar_grow := 1.0:
 		place()
 
 
+## A letra da interface (Barlow, ver Fonts.ui) no peso e na largura da escala da Saira.
 static func font(weight: float, width: float, spacing: int = 0) -> FontVariation:
-	var f := FontVariation.new()
-	f.base_font = FONT
-	f.variation_opentype = {"weight": weight, "width": width}
-	f.spacing_glyph = spacing
-	f.spacing_top = -2
-	f.spacing_bottom = -3
-	return Fonts.add_fallbacks(f, weight, width)
+	return Fonts.ui(weight, width, spacing)
+
+
+## A letra da marca (Saira): o "CAGEPULSE" e as siglas das ligas.
+static func saira(weight: float, width: float, spacing: int = 0) -> FontVariation:
+	return Fonts.saira(weight, width, spacing)
 
 
 func _init(p_emblem := 200.0, p_big := 118, p_side := false, with_tagline := false) -> void:
@@ -54,7 +54,7 @@ func _init(p_emblem := 200.0, p_big := 118, p_side := false, with_tagline := fal
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(emblem)
 	word_a = _word("CAGEPULSE", int(round(big_px * 0.57)), 900.0, -1)
-	var face := font(900.0, 72.0, -1)
+	var face := saira(900.0, 72.0, -1)
 	face.variation_transform = Transform2D(Vector2(1, 0.14), Vector2.DOWN, Vector2.ZERO)
 	word_a.add_theme_font_override(&"font", face)
 	word_b = _word("MMA MANAGER", int(round(big_px * 0.208)), 740.0, maxi(1, int(round(big_px * 0.041))))
@@ -76,7 +76,7 @@ func _word(text: String, px: int, weight: float, spacing: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	l.add_theme_font_override(&"font", font(weight, 87.5, spacing))
+	l.add_theme_font_override(&"font", saira(weight, 87.5, spacing))
 	l.add_theme_font_size_override(&"font_size", px)
 	l.add_theme_color_override(&"font_color", UIColors.D_TEXT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

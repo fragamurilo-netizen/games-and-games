@@ -96,7 +96,7 @@ func _row(w: GameWorld, fa: Fighter, fb: Fighter, heat: float, why: String, ende
 	var v := UIKit.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var n := UIKit.label("%s × %s" % [fa.short_name(), fb.short_name()], "H3")
+	var n := UIKit.label("%s vs %s" % [fa.short_name(), fb.short_name()], "H3")
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(n)
 	var l := UIKit.colored("%s · %s" % [Rivalry.label(heat), why if why != "" else "eles têm história"], UIColors.ink(col), "Small")
