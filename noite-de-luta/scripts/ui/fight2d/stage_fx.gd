@@ -146,24 +146,56 @@ vec2 plane_slope(vec2 offset, vec2 radius) {
 	float weight = max(0., 1. - dot(v, v));
 	return v * weight * weight;
 }
+// O atlas acompanha o giro do tórax. Cada coluna projeta a linha do
+// esterno numa posição diferente, do frontal até a vista das costas.
+vec2 trunk_slope(vec2 p, float column) {
+	float sternum = 0.075 + 0.563 * column;
+	float x = p.x - sternum;
+	float y = p.y;
+	float side = abs(x);
+	float flank = x + 0.804;
+	// Sob a escápula o grande dorsal se abre para o braço e se afina
+	// junto à cintura. O oblíquo externo cruza no sentido oposto.
+	vec2 s = 1.29 * plane_slope(vec2(flank + 0.24 + 0.57 * (y - 0.35), y - 0.346), vec2(0.49, 0.364));
+	s += 1.08 * plane_slope(vec2(flank + 0.30 - 0.81 * (y - 0.176), y - 0.176), vec2(0.46, 0.18));
+	s += 0.94 * plane_slope(vec2(flank - 0.15 - 0.61 * (y - 0.671), y - 0.671), vec2(0.48, 0.353));
+	// As digitações do serrátil são oblíquas, mais curtas no alto.
+	vec2 ribs = vec2(flank - 0.102, y - 0.194 * (flank - 0.102));
+	s += 0.76 * plane_slope(ribs - vec2(0.063, 0.337), vec2(0.274, 0.076));
+	s += 0.72 * plane_slope(ribs - vec2(0.014, 0.405), vec2(0.309, 0.078));
+	s += 0.57 * plane_slope(ribs - vec2(-0.053, 0.485), vec2(0.321, 0.093));
+	// Dois lados do peitoral e do reto abdominal. O sulco central e
+	// as interseções mudam de altura ao virar, sem espelhar os ventres.
+	vec2 belly = vec2(side, y - x * 0.042 + side * 0.087);
+	vec2 a = 1.24 * plane_slope(belly - vec2(0.366, 0.254), vec2(0.42, 0.184));
+	a += 0.95 * plane_slope(belly - vec2(0.154, 0.454), vec2(0.203, 0.126));
+	a += 0.92 * plane_slope(belly - vec2(0.176, 0.589), vec2(0.217, 0.133));
+	a += 0.67 * plane_slope(belly - vec2(0.151, 0.742), vec2(0.208, 0.162));
+	return s + vec2(a.x * smoothstep(-0.069, 0.069, x) * 2. - a.x, a.y);
+}
 // Planos no referencial de cada membro. A borda anterior do joelho e
 // da dobra do cotovelo fica à direita no atlas mesmo com a base invertida.
 vec2 limb_slope(vec2 p, bool leg) {
 	vec2 slope;
 	if (leg) {
 		// Vasto lateral, porção distal do quadríceps e patela.
-		slope = 0.83 * plane_slope(p - vec2(-0.07 + 1.08 * (p.y - 0.29), 0.29), vec2(0.78, 0.19));
-		slope += 0.92 * plane_slope(p - vec2(0.40, 0.39), vec2(0.59, 0.108));
+		slope = 1.11 * plane_slope(p - vec2(-0.11 + 1.22 * (p.y - 0.29), 0.29), vec2(0.76, 0.23));
+		slope += 1.04 * plane_slope(p - vec2(0.40, 0.39), vec2(0.55, 0.108));
+		slope += 0.81 * plane_slope(p - vec2(-0.56, 0.306), vec2(0.397, 0.145));
+		slope += 0.87 * plane_slope(p - vec2(-0.066, 0.455), vec2(0.398, 0.079));
 		slope += 1.11 * plane_slope(p - vec2(0.47, 0.485), vec2(0.54, 0.060));
 		// A fossa poplítea desaparece na sombra da panturrilha.
 		slope -= 0.73 * plane_slope(p - vec2(-0.39, 0.497), vec2(0.51, 0.065));
 		slope += 0.89 * plane_slope(p - vec2(-0.34, 0.657), vec2(0.65, 0.156));
-		slope += 0.50 * plane_slope(p - vec2(0.33, 0.696), vec2(0.33, 0.196));
+		slope += 0.61 * plane_slope(p - vec2(0.33, 0.696), vec2(0.33, 0.196));
+		slope += 0.62 * plane_slope(p - vec2(-0.13 + 0.87 * (p.y - 0.771), 0.771), vec2(0.406, 0.167));
 	} else {
 		// Deltoide arredondado acima da inserção, bíceps e cabeça do tríceps.
-		slope = 1.03 * plane_slope(p - vec2(0.04, 0.118), vec2(0.97, 0.137));
-		slope += 0.94 * plane_slope(p - vec2(0.366, 0.309), vec2(0.61, 0.172));
-		slope += 0.79 * plane_slope(p - vec2(-0.395, 0.295), vec2(0.604, 0.185));
+		slope = 1.43 * plane_slope(p - vec2(0.04, 0.112), vec2(0.92, 0.153));
+		slope += 1.26 * plane_slope(p - vec2(0.412, 0.303), vec2(0.603, 0.166));
+		slope += 1.17 * plane_slope(p - vec2(-0.436, 0.285), vec2(0.55, 0.175));
+		slope += 0.81 * plane_slope(p - vec2(-0.079 - 0.98 * (p.y - 0.363), 0.363), vec2(0.329, 0.116));
+		slope -= 0.53 * plane_slope(p - vec2(0.441, 0.486), vec2(0.491, 0.068));
 		slope += 0.78 * plane_slope(p - vec2(-0.429, 0.511), vec2(0.485, 0.063));
 		// O braquiorradial parte do lado externo do cotovelo e se
 		// afina em direção ao punho. A sombra acompanha a rotação.
@@ -181,6 +213,22 @@ vec3 skull_normal(vec2 local) {
 	slope += 0.56 * plane_slope(p - vec2(0.77, 0.78), vec2(0.27, 0.21));
 	slope += 0.72 * plane_slope(p - vec2(0.94, 0.17), vec2(0.18, 0.20));
 	return vec3(arc + slope, sqrt(max(0.19, 1. - dot(arc, arc))));
+}
+// Uma gota é uma lente. O ponto do refletor ocupa a borda superior
+// e a luz refratada se concentra do lado oposto. A posição vem dos
+// poros locais da pele, inclusive quando a câmera inverte o eixo.
+vec2 sweat_lens(vec2 cell, vec2 axis, float wet, float pixel) {
+	vec2 pore = textureLod(dermis, (floor(cell) + 0.5) / 128., 0.).rb;
+	float size_k = fract(dot(pore, vec2(31.31, 59.73)));
+	vec2 v = (fract(cell) - 0.5 - (pore - 0.5) * 0.58) * vec2(1.06, 0.91);
+	v /= 0.076 + 0.103 * size_k;
+	float density = smoothstep(1. - wet * 0.385, 1.08 - wet * 0.385, size_k);
+	float cover = 1. - smoothstep(0.29, 1., dot(v,v));
+	float light = clamp(dot(v, axis), -1., 1.);
+	vec2 focus = v - 0.34 * axis;
+	float glint = max(0., 1. - (1. - 0.42 * pixel) * 5.38 * dot(focus, focus));
+	float caustic = max(-light, 0.) * cover;
+	return vec2(cover, glint * glint + caustic) * density;
 }
 varying vec2 wpos;
 varying float textile_strength;
@@ -204,13 +252,22 @@ void fragment() {
 		// Derivadas fora da ramificação: na borda de cada ilha há pixels de outro material.
 		vec2 uvx = dFdx(UV);
 		vec2 uvy = dFdy(UV);
-		if (row > 24.0 && row < 1944.0) {
-			bool head = px >= 768.0;
+		// Rig2D.NAPE_RECT, na faixa livre sob a mancha radial.
+		bool nape = row > 2262. && row < 2310. && px > 776. && px < 832.;
+		if ((row > 24.0 && row < 1944.0) || nape) {
+			bool head = px >= 768.0 && !nape;
 			vec2 local = fract(vec2(px / 128.0, (row - 24.0) / 192.0));
 			vec3 surface;
 			float d = 0.;
 			if (head) {
 				surface = skull_normal(local);
+			} else if (nape) {
+				local = (vec2(px, row) - vec2(776., 2262.)) / vec2(56., 48.);
+				float x = local.x * 2. - 1.;
+				float y = local.y;
+				vec2 neck = 0.931 * plane_slope(vec2(x + 0.43 - 1.12 * y, y - 0.55), vec2(0.39, 0.65));
+				neck += 0.67 * plane_slope(vec2(x + 0.62, y - 0.78), vec2(0.51, 0.59));
+				surface = vec3(vec2(0.82 * x, -0.16 * y) + neck, sqrt(1. - 0.84 * x * x));
 			} else {
 				vec2 texel = vec2(1.0 / 768.0, 1.0 / 1920.0);
 				vec2 st = vec2(px, row - 24.0) * texel;
@@ -230,10 +287,16 @@ void fragment() {
 				float tilt = bulb * sin(6.283185 * (local.y - 0.27));
 				float front = sqrt(1. - arc * arc);
 				surface = vec3(arc - amp * du, tilt * front - amp * dv, front);
+				// A cobertura subcutânea arredonda o relevo mais cedo
+				// nas costelas. Patela e cotovelo preservam a forma óssea.
+				float build = floor((row - 24.) / 384.) * 0.25;
+				vec2 body = vec2(arc, local.y);
 				if (px >= 512.) {
-					// Os cinco níveis de definição têm o mesmo encaixe ósseo.
-					float build = floor((row - 24.) / 384.);
-					surface.xy += limb_slope(vec2(arc, local.y), px >= 640.) * front * (0.55 + 0.174 * build);
+					float joint = 1. - smoothstep(0.022, 0.102, abs(local.y - 0.491));
+					float strength = mix(0.39 + 1.07 * build, 1.09, joint);
+					surface.xy += limb_slope(body, px >= 640.) * front * strength;
+				} else {
+					surface.xy += trunk_slope(body, floor(px / 128.)) * front * (0.114 + 1.37 * build);
 				}
 				d = (texture(relief, st).r - 0.5) * (px >= 512. ? 1.3 : 1.9) * k;
 			}
@@ -251,11 +314,17 @@ void fragment() {
 			// contínuo inclusive nas bordas e evita cintilação nos planos abertos.
 			vec2 skin_uv = vec2(px, row) / 128.;
 			float footprint = max(length(uvx / TEXTURE_PIXEL_SIZE), length(uvy / TEXTURE_PIXEL_SIZE));
+			// A nuca ocupa uma ilha menor. Compensar a densidade do
+			// atlas para não ampliar os poros ao lado dos do rosto.
+			if (nape) {
+				skin_uv *= vec2(1.64, 2.13);
+				footprint *= 1.91;
+			}
 			float detail = log2(max(0.01, footprint));
 			vec2 pores = textureLod(dermis, skin_uv * 1.36, max(0., detail + 0.45)).rb - 0.5;
 			float grain = pores.x;
 			float pigment = textureLod(dermis, skin_uv * 0.305, max(0., detail - 1.71)).r - 0.5;
-			surface.xy += pores * (0.147 - 0.055 * moisture);
+			surface.xy += pores * (0.147 - 0.055 * moisture) * (nape ? 0.51 : 1.);
 			vec3 n = normalize(vec3(across * surface.x + along * surface.y, surface.z));
 			// A carga comprime a pele junto à luva e inclina a normal na
 			// direção do golpe. O reflexo acompanha a curvatura resultante.
@@ -319,6 +388,11 @@ void fragment() {
 				float tuck = smoothstep(-0.28, 0.58, across.y);
 				tone *= 1. - smoothstep(0.74, 0.99, local.y) * (0.066 + 0.116 * tuck);
 			}
+			if (nape) {
+				tone = mix(vec3(0.931, 0.901, 0.903), tone, 0.413 + 0.242 * ring_light);
+				grain *= 0.46;
+				pigment *= 0.46;
+			}
 			tone *= 1. + vec3(0.056, 0.129, 0.147) * pigment + grain * (head ? 0.091 : 0.133);
 			// A superfície em contato perde luz direta e parte do suor.
 			// A área contígua conserva o rubor e a luz rasante do refletor.
@@ -348,6 +422,35 @@ void fragment() {
 			glow += vec3(0.88, 0.93, 1.) * ring_light * pow(bank, 24.) * (0.029 + 0.158 * wetness) * (1. - 0.68 * screen_k);
 			glow *= 1. - 0.75 * compression;
 			glow += vec3(0.51, 0.59, 0.67) * exposed * wetness * max(kicker, diffuse);
+			if (!head) {
+				// A passagem do refletor ao rebote da lona é mais quente
+				// que a contraluz. Sob o suor a cor absorve um pouco de luz.
+				vec2 skin = nape ? vec2(13., 17.) : vec2(px < 512. ? 27. : 13., px < 512. ? 46. : 54.);
+				vec2 patches = textureLod(dermis, skin_uv * 0.114, max(0., detail - 3.12)).rb - 0.5;
+				float scatter = 1. - smoothstep(0., 0.66, abs(incidence));
+				float damp = smoothstep(0.11, 0.94, moisture + 0.57 * patches.y + 0.24 * pigment);
+				float penumbra = 1. - smoothstep(-0.27, 0.77, incidence);
+				COLOR.rgb *= vec3(1.008, 1., 0.977) + vec3(0.082, -0.014, -0.044) * scatter;
+				COLOR.rgb *= 1. - (0.163 - 0.063 * dark) * penumbra - 0.073 * damp;
+				COLOR.rgb *= 1. + vec3(0.043, 0.102, 0.12) * patches.x;
+				// As gotas menores desaparecem já no plano geral. O filme
+				// úmido persiste nas superfícies que recebem luz rasante.
+				float closeup = 1. - smoothstep(0.63, 2.18, footprint);
+				if (closeup * moisture > 0.053) {
+					vec2 axis = vec2(dot(light.xy, across), dot(light.xy, along));
+					vec2 lens = sweat_lens(local * skin, axis, moisture, 1. - closeup) * closeup * moisture;
+					COLOR.rgb *= 1. - 0.292 * lens.x;
+					glow += vec3(1., 0.976, 0.947) * lens.y * (0.37 + 1.64 * diffuse) * (1. - screen_k);
+				}
+				float gleam = smoothstep(0.81, 0.996, nh) * (1. - screen_k);
+				glow += vec3(1., 0.957, 0.908) * gleam * damp * (0.184 + 0.285 * grain);
+				glow += vec3(0.44, 0.59, 0.77) * kicker * (0.102 + 0.168 * damp);
+				if (nape) {
+					// A cabeça intercepta a maior parte da luz de cima.
+					COLOR.rgb *= 0.824 + 0.134 * local.y;
+					glow *= 0.27 + 0.33 * local.y;
+				}
+			}
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;
 		} else if (row >= 1944. && row < 2200. && px >= 768.) {
 			// A malha do calção cisalha junto à costura. Filtrar o fio
@@ -376,7 +479,7 @@ void fragment() {
 			float gloss = smoothstep(0.766, 0.957, max(t.r, max(t.g, t.b))) * (0.21 + 0.79 * lit);
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * vec3(0.59, 0.62, 0.67) * gloss * moisture * COLOR.a;
 		}
-		if (row < 16. || (row > 24. && row < 1944.)) {
+		if (row < 16. || (row > 24. && row < 1944.) || nape) {
 			// Curva de ombro contínua para manter cor nos pontos mais luminosos.
 			float peak = max(COLOR.r, max(COLOR.g, COLOR.b));
 			float excess = max(0., peak - 0.84);

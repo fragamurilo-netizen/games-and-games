@@ -53,6 +53,15 @@ static func _has(s: String, words: Array) -> bool:
 	return false
 
 
+## Direção da raiz, corpo da mecha, ondulação e relevo da linha frontal.
+## A semente já faz parte do rosto. O atleta mantém o mesmo caimento ao
+## mudar de penteado e o perfil lê os mesmos parâmetros que a ficha.
+static func growth(seed_value: int) -> Vector4:
+	var bits := hash([seed_value, "implantação"])
+	return Vector4((bits & 255) / 127.5 - 1.0, ((bits >> 8) & 255) / 127.5 - 1.0,
+		((bits >> 16) & 255) / 255.0, ((bits >> 24) & 255) / 255.0)
+
+
 ## O perfil e o retrato consultam o mesmo acabamento. O cache indexado
 ## por penteado guarda só o desenho original, nunca escolhas individuais.
 static func cut_for(face: Dictionary) -> Dictionary:
@@ -60,9 +69,22 @@ static func cut_for(face: Dictionary) -> Dictionary:
 	var base: Dictionary = PortraitView.STYLE_P[id]
 	var taper := int(face.get("hair_taper", 0))
 	var tint := int(face.get("hair_tint", 0))
-	if id == FaceGen.H_BALD or (taper == 0 and tint == 0):
+	if id == FaceGen.H_BALD or (taper == 0 and tint == 0 and not face.has("hair_seed")):
 		return base
 	var p := base.duplicate()
+	if face.has("hair_seed"):
+		var g := growth(int(face.hair_seed))
+		p.growth = g
+		var close: bool = p.get("tx","") in ["dots", "waves", "braid", "braid_zig"] or p.has("bn")
+		var pulled: bool = p.get("bk","") in ["bun", "bun_low", "pony", "dread_bun", "braids"]
+		p.slack = 0.0 if close else (0.33 if pulled else 1.0)
+		if not close:
+			p.part_at = clampf(float(p.get("part_at", 0.18)) + 0.061 * g.x, 0.068, 0.28)
+		# A divisão da trança serpenteia discretamente à volta do
+		# crânio. Os extremos ficam fixos junto ao couro e à amarra.
+		if p.get("tx", "") == "braid" and not p.has("sweep") and not p.has("hook"):
+			p.sweep = g.x * 0.049
+			p.wave = 1 if g.w > 0.43 else 2
 	if taper > 0:
 		p.fd = taper
 		p.sa = 0.09
@@ -88,6 +110,16 @@ static func shape_for(style: int, cut: Dictionary) -> Dictionary:
 	if is_same(cut, PortraitView.STYLE_P[style]):
 		return shape
 	var edited := shape.duplicate()
+	if cut.has("growth"):
+		var g: Vector4 = cut.growth
+		var slack := float(cut.slack)
+		edited.top = float(shape.top) * (1.0 + (0.24 * g.y + 0.087 * g.z) * slack)
+		if float(shape.side) > 0.035:
+			edited.side = float(shape.side) * (1.0 + (0.19 * g.y + 0.084 * absf(g.x)) * slack)
+		edited.front = clampf(float(shape.front) * (1.0 + (g.w - 0.5) * 0.46 * slack), 0.0, 0.89)
+		if cut.has("sweep"):
+			edited.sweep = cut.sweep
+			edited.wave = cut.get("wave",1)
 	if cut.has("fd"):
 		edited.fd = cut.fd
 		edited.sa = float(cut.get("sa", 0.16))

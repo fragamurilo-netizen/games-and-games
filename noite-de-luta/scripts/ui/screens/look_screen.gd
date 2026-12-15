@@ -2,6 +2,7 @@ extends BaseScreen
 ## Visual. No perfil, grava direto no atleta. Dentro do editor de carreira
 ## trabalha numa cópia e só devolve as escolhas ao tocar em Aplicar.
 
+const Studio := preload("res://scripts/generation/look_studio.gd")
 const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const HAIR_CATS := [["sug", "Sugeridos"], ["novos", "Novos"], ["longo", "Longos"], ["preso", "Presos"], ["tranca", "Tranças"],
 	["cacho", "Cachos"], ["medio", "Médios"], ["curto", "Curtos"], ["raspado", "Raspados"], ["fade", "Degradê"],
@@ -102,6 +103,16 @@ var _finish := false
 var _motion: FighterStage
 var _modes: Control
 var _before: Fighter
+var _studio_ticket := 0
+var _studio_area := ""
+var _studio_power := 70
+var _studio_keep := {}
+var _studio_selected := -1
+var _studio_actor: Fighter
+var _studio_rows := []
+var _studio_cards := []
+var _studio_apply_btn: Button
+var _studio_caption: Label
 var _comparing := false
 var _face_area := "forma"
 var _body_area := "porte"
@@ -278,7 +289,7 @@ func _size_preview() -> void:
 	var panel_w := floorf(width * 0.45) if wide else width
 	_panel.custom_minimum_size.x = panel_w if wide else 0.0
 	var all_views := _view == "todos"
-	var faces := all_views and _tab in ["rosto", "cabelo", "barba", "maquiagem"]
+	var faces := all_views and (_tab in ["rosto", "cabelo", "barba", "maquiagem"] or (_tab == "estudio" and not _studio_body()))
 	var detail := all_views and _tab in ["calcao", "roupa"] and not _preview_walk
 	var target := 2.0 if faces or detail else (1.56 if all_views else 1.19)
 	var max_h := (panel_w - 38) / target
@@ -335,22 +346,33 @@ func refresh() -> void:
 		_before = Fighter.from_dict(_f.to_dict().duplicate(true))
 		_before.look = _f.look.duplicate(true)
 		_before.look0 = _f.look0.duplicate(true)
+		_studio_ticket = Time.get_ticks_usec()
+		if not _f.look0.is_empty():
+			for key: String in _f.look:
+				if _f.look[key] != _f.look0.get(key):
+					_protect(key)
 	var fem := _f.is_female()
 	screen_subtitle = _f.display_name()
 	UIManager.refresh_chrome()
 	if _tab == "maquiagem" and not fem or _tab == "barba" and fem:
 		_tab = "cabelo"
 	_feat = FaceGen.features(_f.face_seed, _f.eth, w.age_of(_f), RealPhotos.portrait_look(_f, w))
-	var tabs := [["cabelo", "Cabelo"], ["rosto", "Rosto"]]
+	var tabs := [["estudio", "Estúdio"], ["cabelo", "Cabelo"], ["rosto", "Rosto"]]
 	tabs.append(["maquiagem", "Maquiagem"] if fem else ["barba", "Barba"])
 	tabs.append(["corpo", "Corpo"])
 	tabs.append(["calcao", "Roupa"])
 	UIKit.clear(_tabs_host)
-	_tabs_host.add_child(UIKit.tabs(tabs, _tab, func(k: String):
+	var sections := UIKit.tabs(tabs, _tab, func(k: String):
 		_tab = k
+		_studio_selected = -1
+		_studio_actor = null
 		_finish = false
 		scroll().scroll_vertical = 0
-		refresh()))
+		refresh())
+	for tab: Button in sections.get_children():
+		tab.add_theme_font_override(&"font", BrandLogo.font(800, 69))
+		tab.add_theme_font_size_override(&"font_size", 22)
+	_tabs_host.add_child(sections)
 	var c := reset()
 	_reach = null
 	_reach_value = null
@@ -358,6 +380,11 @@ func refresh() -> void:
 	_tiles.clear()
 	_sel_label = null
 	match _tab:
+		"estudio":
+			_studio(c)
+			_update_preview()
+			set_process(false)
+			return
 		"rosto":
 			_tab_face(c)
 		"maquiagem":
@@ -372,7 +399,8 @@ func refresh() -> void:
 			_tab_hair(c, fem)
 	var foot := footer()
 	var h := UIKit.hbox(UITokens.S2)
-	var rnd := UIKit.button("Sortear", "GhostButton", _randomize)
+	var solo := not (_tab in ["calcao","roupa"] or (_tab == "corpo" and _body_area == "tinta"))
+	var rnd := UIKit.button(I18n.t("Variar" if solo else "Sortear"), "GhostButton", _randomize)
 	rnd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(rnd)
 	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
@@ -394,6 +422,8 @@ func refresh() -> void:
 
 
 func _done() -> void:
+	if _tab == "estudio" and _studio_selected >= 0:
+		_studio_apply(false)
 	if params.has("sample"):
 		if _dirty:
 			params.accept.call(_f)
@@ -415,7 +445,7 @@ func _save() -> void:
 ## Uma entrada por gesto, inclusive quando o controle dispara dezenas de valores.
 func _remember() -> void:
 	_undo.append({"look": _f.look.duplicate(true), "original": _f.look0.duplicate(true),
-		"h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
+		"keep": _studio_keep.duplicate(), "h": _f.height_cm, "r": _f.reach_cm, "kg": _f.natural_kg})
 	if _undo.size() > 32:
 		_undo.pop_front()
 	_undo_button.disabled = false
@@ -425,6 +455,9 @@ func _undo_last() -> void:
 	if _undo.is_empty():
 		return
 	var old: Dictionary = _undo.pop_back()
+	_studio_keep = old.keep
+	_studio_actor = null
+	_studio_selected = -1
 	_f.look = old.look
 	_f.look0 = old.original
 	_f.height_cm = old.h
@@ -499,8 +532,11 @@ func _put(key: String, value: Variant, rebuild: bool = true) -> void:
 	if not _grouped and not (_dragging and _remembered_drag):
 		_remember()
 		_remembered_drag = _dragging
+	if _tab != "estudio":
+		_protect(key)
 	if _f.look0.is_empty():
-		_original_button.disabled = false
+		if is_instance_valid(_original_button):
+			_original_button.disabled = false
 		_f.look0 = _f.look.duplicate(true)
 		_f.look0["o"] = 1
 		_f.look0["measurements"] = [_f.height_cm, _f.reach_cm, _f.natural_kg]
@@ -558,28 +594,26 @@ func _restore() -> void:
 		_f.natural_kg = float(measures[2])
 		_f.look.erase("measurements")
 	_f.look0 = {}
+	_studio_keep.clear()
 	_changed()
 	if not params.has("sample"):
 		UIManager.toast("%s voltou ao visual original." % _f.short_name())
 	refresh()
 
 
-## Um visual novo de uma vez: penteado, e maquiagem (elas) ou barba (eles).
+## O sorteio da região abre uma prévia. Tinta e uniforme mantêm o sorteio direto.
 func _randomize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	if _tab == "corpo":
-		if _body_area == "tinta":
-			var options := InkStudio.available(_ink_zone)
-			var chosen: String = options[rng.randi_range(0, options.size() - 1)]
-			_ink_page = options.find(chosen) / 12
-			_ink_edit("m", chosen)
-		else:
-			_apply_frame(FRAMES.keys()[rng.randi_range(0, FRAMES.size() - 1)])
+	if _tab == "corpo" and _body_area == "tinta":
+		var options := InkStudio.available(_ink_zone)
+		var chosen: String = options[rng.randi_range(0, options.size() - 1)]
+		_ink_page = options.find(chosen) / 12
+		_ink_edit("m", chosen)
 		return
-	_remember()
-	_grouped = true
 	if _tab in ["calcao", "roupa"]:
+		_remember()
+		_grouped = true
 		var primary := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 1)
 		var accent := rng.randi_range(0, Wardrobe.SHORTS_COLORS.size() - 2)
 		_put("sh_c", primary, false)
@@ -591,22 +625,17 @@ func _randomize() -> void:
 		_grouped = false
 		refresh()
 		return
-	var fem := _f.is_female()
-	var hair := _suggested(fem)
-	_put("hs", int(hair[rng.randi() % hair.size()]), false)
-	if fem:
-		_put("mk", 1 + rng.randi() % 3, false)
-		_put("lp", rng.randi() % FaceGen.LIP_COLORS.size(), false)
-		_put("sd", rng.randi() % FaceGen.SHADOW_COLORS.size(), false)
-	else:
-		var beards := [0, 0, 1, 10, 2, 3, 4, 6, 7, 26, 36, 9, 170, 175, 176, 178, 179, 180, 184, 185, 187, 190, 194, 196, 197, 198, 200, 204, 208, 217, 220, 226, 229, 234, 235, 237, 240, 244, 246, 247, 248, 252, 254, 258]
-		_put("bd", int(beards[rng.randi() % beards.size()]), false)
-	_grouped = false
-	refresh()
+	var target := {"cabelo":"hair", "corpo":"body", "barba":"beard", "maquiagem":"makeup"}
+	_studio_area = target.get(_tab, {"olhos":"eyes","centro":"nose"}.get(_face_area, "face"))
+	_tab = "estudio"
+	scroll().scroll_vertical = 0
+	_studio_more()
 
 
 func _update_preview() -> void:
 	var actor := _before if _comparing else _f
+	if _tab == "estudio":
+		actor = _f if _comparing or _studio_actor == null else _studio_actor
 	if actor == null or _portrait == null:
 		return
 	var w := world()
@@ -626,7 +655,7 @@ func _update_preview() -> void:
 		_rig.get_parent().add_child(_motion)
 	_size_preview()
 	var preview := actor.look.duplicate()
-	if _tab == "corpo" or (_tab in ["calcao", "roupa"] and not _preview_walk):
+	if _tab in ["corpo", "estudio"] or (_tab in ["calcao", "roupa"] and not _preview_walk):
 		preview["outfit"] = 0
 	var portrait := RealPhotos.portrait_look(actor, w).duplicate()
 	if _tab == "corpo":
@@ -1714,3 +1743,252 @@ func _kit_swatches(c: VBoxContainer, title: String, key: String, auto_name: Stri
 			_put(key, i - 1))
 		fl.add_child(s)
 	c.add_child(fl)
+
+
+# --- Estúdio de variações -----------------------------------------------------
+
+func _protect(key: String) -> void:
+	var group := Studio.area_of(key)
+	if group != "":
+		_studio_keep[group] = true
+
+
+func _studio_active() -> Array:
+	if _studio_area != "":
+		return [_studio_area]
+	var groups := Studio.areas(_f.is_female())
+	for key: String in _studio_keep:
+		groups.erase(key)
+	return groups
+
+
+func _studio_body() -> bool:
+	return _f != null and _studio_active() == ["body"]
+
+
+func _studio_more() -> void:
+	_studio_ticket += 1
+	_studio_selected = -1
+	refresh()
+
+
+func _studio_isolate(key: String) -> void:
+	_studio_area = key
+	_studio_selected = -1
+	scroll().scroll_vertical = 0
+	refresh()
+
+
+func _studio_pin(key: String) -> void:
+	if not _studio_keep.erase(key):
+		_studio_keep[key] = true
+	refresh()
+
+
+func _studio_intensity(key: String) -> void:
+	_studio_power = int(key)
+	refresh()
+
+
+func _studio_pick(index: int) -> void:
+	_studio_selected = -1 if _studio_selected == index else index
+	_studio_highlight()
+	_update_preview()
+
+
+func _studio_highlight() -> void:
+	_studio_actor = null
+	for i in _studio_cards.size():
+		_tile_style(_studio_cards[i], i == _studio_selected)
+		_studio_cards[i].set_pressed_no_signal(i == _studio_selected)
+	_studio_apply_btn.disabled = _studio_selected < 0
+	if _studio_selected < 0:
+		_studio_apply_btn.text = I18n.t("Usar opção").to_upper()
+		_studio_caption.text = I18n.t("Visual atual")
+		_studio_caption.tooltip_text = ""
+		return
+	var row: Dictionary = _studio_rows[_studio_selected]
+	var labels := PackedStringArray()
+	for part: Dictionary in row.values():
+		labels.append(I18n.tc("visual", part.label))
+	var info := "  ·  ".join(labels)
+	_studio_caption.text = info if labels.size() < 3 else "  ·  ".join(labels.slice(0, 3))
+	_studio_caption.tooltip_text = info
+	_studio_apply_btn.text = (I18n.t("Usar %02d") % [_studio_selected + 1]).to_upper()
+	var draft := Fighter.from_dict(_f.to_dict().duplicate(true))
+	draft.look0 = _f.look0.duplicate(true)
+	draft.look = _f.look.duplicate(true)
+	if draft.look0.is_empty():
+		draft.look0 = draft.look.duplicate(true)
+		draft.look0.o = 1
+	var delta := Studio.values(row)
+	if RealPhotos.eligible(_f, world()):
+		var keys: Array = draft.look0.get("portrait_keys", [])
+		keys.append_array(delta.keys())
+		draft.look0.portrait_keys = keys
+	draft.look.merge(delta, true)
+	VisualIdentity.sync(draft)
+	draft.look.ed = 1
+	_studio_actor = draft
+
+
+func _studio_apply(continue_editing := true) -> void:
+	if _studio_selected < 0 or _studio_actor == null:
+		return
+	var delta := Studio.values(_studio_rows[_studio_selected])
+	if delta.is_empty():
+		return
+	_remember()
+	_grouped = true
+	for key: String in delta:
+		_put(key, delta[key], false)
+	_grouped = false
+	_timer.stop()
+	if continue_editing:
+		_studio_more()
+
+
+func _studio(c: VBoxContainer) -> void:
+	var groups := Studio.areas(_f.is_female())
+	var active := _studio_active()
+	var selectors := [["", "Conjunto"]]
+	for key: String in groups:
+		selectors.append([key, Studio.AREAS[key]])
+	var bank := UIKit.vbox(3)
+	c.add_child(bank)
+	for i in [0,4]:
+		bank.add_child(UIKit.segment(selectors.slice(i, i + 4), _studio_area, _studio_isolate))
+	var bar := UIKit.hbox(8)
+	var intensity := UIKit.segment([["35","Sutil"],["70","Média"],["100","Forte"]], str(_studio_power), _studio_intensity)
+	intensity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(intensity)
+	var more := UIKit.button(I18n.t("Outras"), "GhostButton", _studio_more, "swap")
+	more.custom_minimum_size.y = 56
+	more.disabled = active.is_empty()
+	bar.add_child(more)
+	var shallow := _wide() and size.y < 750
+	if not shallow:
+		c.add_child(bar)
+	_studio_rows = Studio.proposals(_f, _feat, FRAMES, active, _studio_power, _studio_ticket)
+	_studio_cards.clear()
+	if active.is_empty():
+		_studio_selected = -1
+		c.add_child(UIKit.label(I18n.t("Todos os grupos estão fixos."), "Muted"))
+	else:
+		var cards := UIKit.hbox(8)
+		c.add_child(cards)
+		for i in _studio_rows.size():
+			var b := _studio_card(i, active)
+			_studio_cards.append(b)
+			cards.add_child(b)
+	if shallow:
+		c.add_child(bar)
+	var compare := UIKit.hbox(8)
+	_studio_caption = UIKit.label("", "Small")
+	_studio_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_studio_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_studio_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_studio_caption.max_lines_visible = 2
+	_studio_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	compare.add_child(_studio_caption)
+	var before := UIKit.button(I18n.t("Antes"), "GhostButton")
+	before.custom_minimum_size.y = 56
+	before.button_down.connect(func():
+		_comparing = true
+		_update_preview())
+	before.button_up.connect(func():
+		_comparing = false
+		_update_preview())
+	compare.add_child(before)
+	c.add_child(compare)
+	var header := _title("Fixar no conjunto", "%d / %d" % [_studio_keep.size(), groups.size()])
+	c.add_child(header)
+	var pins := GridContainer.new()
+	pins.columns = 4
+	pins.add_theme_constant_override(&"h_separation", 5)
+	pins.add_theme_constant_override(&"v_separation", 5)
+	c.add_child(pins)
+	for key: String in groups:
+		var locked := _studio_keep.has(key)
+		var b := UIKit.chip(I18n.t(Studio.AREAS[key]), locked, null, _studio_pin.bind(key))
+		b.add_theme_font_override(&"font", BrandLogo.font(750,69))
+		b.add_theme_font_size_override(&"font_size", 22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		if locked:
+			b.icon = UIKit.icon("shield")
+			b.add_theme_constant_override(&"icon_max_width", 22)
+		pins.add_child(b)
+	var row := UIKit.hbox(8)
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo_last)
+	_undo_button.disabled = _undo.is_empty()
+	_studio_apply_btn = UIKit.button("", "PrimaryButton", _studio_apply)
+	var done := UIKit.button(I18n.t("Aplicar" if params.has("sample") else "Pronto"), "GhostButton", _done)
+	for b: Button in [_undo_button, _studio_apply_btn, done]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	footer().add_child(row)
+	_studio_highlight()
+
+
+func _studio_card(index: int, active: Array) -> Button:
+	var row: Dictionary = _studio_rows[index]
+	var primary: String = "hair" if row.has("hair") else active[0]
+	var label := I18n.tc("visual", row[primary].label)
+	var b := Button.new()
+	b.toggle_mode = true
+	b.pressed.connect(_studio_pick.bind(index))
+	b.tooltip_text = label
+	b.accessibility_name = "%02d · %s" % [index + 1, label]
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_contents = true
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var side := floorf(clampf((_grid_width() - 16) / 3.0, 110, 232))
+	var is_body := _studio_body()
+	if _wide() and size.y < 750:
+		side = minf(side, floorf(maxf(118, size.y - 495)))
+	var card_h := floorf(side * 1.26) if is_body else side
+	b.custom_minimum_size.y = card_h + 50
+	var content := Control.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.clip_contents = true
+	b.add_child(content)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_top = 5
+	content.offset_left = 5
+	content.offset_right = -5
+	content.offset_bottom = -51
+	var look := RealPhotos.portrait_look(_f, world()).duplicate()
+	look.merge(Studio.values(row), true)
+	if is_body:
+		var model := FightKit.body(world(), _f, int(card_h - 6))
+		model.live = true
+		model.look = _f.look.duplicate()
+		model.look.merge(Studio.values(row), true)
+		model.look.outfit = 0
+		content.add_child(model)
+		model.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		var team := world().team(_f.team_id)
+		var p := Portrait.new()
+		p.cutout = true
+		var crop: Array = {"eyes":[2.95,0.382], "nose":[3.0,0.467], "mouth":[3.1,0.555], "beard":[2.1,0.522]}.get(_studio_area, [1.3,0.37])
+		var zoom := float(crop[0])
+		p.setup({"seed":_f.face_seed, "eth":_f.eth, "age":world().age_of(_f), "look":look, "trim":team.color1 if team != null else Color("#C8102E"), "temp":true}, mini(480, int(side * zoom)))
+		p.custom_minimum_size = Vector2.ZERO
+		p.size = Vector2.ONE * (side - 8) * zoom
+		p.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+		p.position.y += p.size.y * (0.5 - float(crop[1]))
+		content.add_child(p)
+	var caption := UIKit.fit_font(UIKit.label("%02d   %s" % [index + 1, label], "Caps"), 15)
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_top = -49
+	caption.offset_bottom = -3
+	caption.offset_left = 6
+	caption.offset_right = -6
+	return b

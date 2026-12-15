@@ -73,6 +73,9 @@ var _masseter := 1.0
 var _brace := 0.0
 var _buccal := 1.0
 var _chin_pad := 1.0
+var _chin_span := 1.0
+var _maxilla := Vector2(1.0, 0.051)
+var _malar_angle := 0.19
 var _malar_lift := Vector2.ZERO
 var _brow_tension := 0.0
 var _brow_height := 0.0
@@ -185,6 +188,9 @@ func _setup(pv: PortraitView) -> void:
 	_brace = float(f.get("jaw_clench", 0.0))
 	_buccal = float(f.get("buccal", 1.0))
 	_chin_pad = float(f.get("chin_pad", 1.0))
+	_chin_span = float(f.get("chin_span", 1.0))
+	_maxilla = Vector2(float(f.get("maxilla_span", 1.0)), float(f.get("maxilla_depth", 0.051)))
+	_malar_angle = float(f.get("malar_angle", 0.19))
 	_brow_tension = float(f.get("brow_in", 0.0))
 	_brow_height = 0.053 * float(f.get("brow_raise", 0.0))
 	_dimple = float(f.get("dimple", 0.0))
@@ -440,15 +446,18 @@ func _relief(u: float, v: float) -> float:
 	# fica mais próxima do nariz e acompanha a idade e o sorriso, enquanto
 	# o osso continua no mesmo lugar. O feixe do masseter é mais posterior.
 	var lateral := au - _malar.x
-	var malar_y := _malar.y - 0.236 * lateral
+	var malar_y := _malar.y - _malar_angle * lateral
 	var lift := _malar_lift.x if u < 0.0 else _malar_lift.y
 	var pad_y := malar_y + 0.08 + _cheek_drop - 0.062 * lift
-	h += (0.036 + 0.05 * k[6] + 0.076 * _arch) * _g2(lateral, v - malar_y, 0.288, 0.154)
-	h += (0.08 + 0.078 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.067 * lift, v - pad_y, 0.284, 0.207)
-	h -= (0.022 * _arch + 0.231 * k[7]) * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.191, 0.232)
+	h += (0.029 + 0.04 * k[6] + 0.057 * _arch) * _g2(lateral, v - malar_y, 0.32, 0.193)
+	h += (0.057 + 0.079 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.067 * lift, v - pad_y, 0.305, 0.252)
+	h -= (0.012 * _arch + 0.153 * k[7]) * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.209, 0.257)
 	# O ventre do masseter se projeta ao apertar a mandíbula e afina
 	# na inserção. A almofada bucal preenche a depressão à sua frente.
 	if v > -0.12:
+		# O apoio do canino conecta a asa do nariz ao volume sobre o lábio.
+		var canine := au - _maxilla.x * (0.208 + 0.43 * (v - N))
+		h += _maxilla.y * _g2(canine, v - N + 0.041, 0.214, 0.221) * smoothstep(-0.12, 0.05, v)
 		var jaw_axis := au - 0.764 + 0.154 * v - 0.026 * _brace - 0.046 * _jaw_plane
 		h += (0.032 + 0.039 * _fem_k + 0.051 * _brace + 0.029 * _jaw_plane) * _masseter * _lean * _g2(jaw_axis, v - 0.487, 0.154, 0.223)
 		h += 0.069 * (_buccal - 0.64) * _g2(lateral + 0.129, v - 0.354 + 0.072 * lift, 0.245, 0.208)
@@ -464,10 +473,11 @@ func _relief(u: float, v: float) -> float:
 		h += 0.035 * k[16] * _g2(au - _MW * 1.7, v - 0.8, 0.1, 0.08)
 	# Arco dos dentes: a região da boca vem para a frente; queixo (mais leve que os outros volumes:
 	# com o RELIEF forte o focinho saía com contorno)
-	h += 0.052 * _g2(u, v - (M - 0.04), 0.42, 0.21)
-	h += 0.079 * _chin_pad * _g2(u, v - (0.857 + _chin_len * 0.45), 0.305, 0.124)
+	h += (0.031 + 0.47 * _maxilla.y) * _g2(u, v - (M - 0.04), 0.414 * _maxilla.x, 0.212)
+	var menton := 0.857 + _chin_len * 0.45
+	h += 0.073 * _chin_pad * _g2(u, v - menton, 0.319 * _chin_span, 0.152)
 	# 1.58: almofada do queixo (o músculo mentual), uma bola baixa logo acima da ponta
-	h += (0.016 + 0.015 * _brace) * _g2(u, v - (0.846 + _chin_len * 0.31), 0.155, 0.063)
+	h += (0.013 + 0.018 * _brace) * _g2(au - 0.063 * _chin_span, v - menton + 0.017, 0.124, 0.084)
 	# A face anterior do queixo se encaixa entre os depressores da
 	# boca. O sulco oblíquo afina gradualmente em direção à mandíbula.
 	if v > M - 0.13:
@@ -683,6 +693,14 @@ func _nasolabial(au: float, v: float) -> float:
 
 
 ## Pele oleosa: onde o brilho aparece (zona T, maçãs, queixo, lábio de baixo).
+## Distribuição GGX normalizada pelo pico. O quadrado da abertura do
+## painel se soma à rugosidade da superfície para não produzir um ponto
+## branco nas normais voltadas para a lente. Só a forma do reflexo muda.
+static func _reflection(ndh: float, width2: float) -> float:
+	var d := width2 / maxf(0.001, 1.0 - (1.0 - width2) * ndh * ndh)
+	return d * d
+
+
 func _oil(u: float, v: float) -> float:
 	var nu := u - _ND * smoothstep(_E - 0.05, _N, v)
 	var o := 0.0
@@ -691,7 +709,7 @@ func _oil(u: float, v: float) -> float:
 	o += 0.6 * _g2(u + 0.12, v + 0.5, 0.36, 0.22)
 	o += 0.55 * _g2(nu + 0.02, v - (_E + _N) * 0.55, _BW * 1.5, (_N - _E) * 0.45)
 	o += 1.0 * _g2(nu + 0.01, v - (_N - 0.065), _NW * 0.45, 0.05)
-	o += 0.55 * _g2(absf(u) - _malar.x + 0.04, v - _malar.y + 0.013, 0.21, 0.085)
+	o += 0.55 * _g2(absf(u) - _malar.x + 0.04, v - _malar.y + _malar_angle * (absf(u) - _malar.x) + 0.013, 0.247, 0.121)
 	o += 0.55 * _g2(u, v - 0.86, 0.16, 0.07)
 	o += 0.4 * _g2(u, v - (_M + _ll * 0.45), _mw * 0.55, _ll * 0.4) # brilho forte no lábio deixava a boca cinzenta
 	return minf(o * _skin_gloss, 1.16)
@@ -855,6 +873,10 @@ func _run() -> void:
 	var Hv := (L + camera).normalized()
 	var Hs := (side_light + camera).normalized()
 	var Hr := (return_light + camera).normalized()
+	var roughness := clampf(float(pv._f.get("skin_roughness", 0.51)), 0.39, 0.66)
+	var transmission := clampf(float(pv._f.get("skin_transmission", 0.82)), 0.47, 1.25)
+	var panel_width := 0.052 + pow(roughness, 4.0)
+	var sheen := 1.0 + 1.08 * (0.52 - roughness)
 	var shine_k := 1.0 - 0.22 * clampf(float(pv._f.get("aging", 0.0)), 0.0, 1.0)
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
@@ -937,16 +959,20 @@ func _run() -> void:
 			var edge_lit := pow(maxf(0.0, side_light.dot(nrm)), 2.04) * rim
 			# A luz de estúdio alcança a face pela esquerda. O rebatimento
 			# de baixo preserva o subtom quente sob o nariz e o queixo.
-			lum = (lum - 0.817) * (1.199 - 0.108 * _soft) + 0.808
+			lum = (lum - 0.817) * (1.132 - 0.095 * _soft) + 0.808
 			lum += 0.032 * front * maxf(0.0, nrm.y) * (1.0 - direct)
 			# A passagem do painel para a sombra se estende sobre uma
 			# bochecha inteira. Em cada plano a normal define a luz direta.
-			lum *= 1.037 - 0.149 * cheek
+			lum *= 1.027 - 0.119 * cheek
 			lum += (0.085 + 0.02 * fill_k) * maxf(0.0, nrm.z) * (1.0 - direct)
 			# A luz rebatida abaixo da lente recupera o volume em pele
 			# retinta na órbita e na face sem desbotar a testa iluminada.
 			var returned := maxf(0.0, return_light.dot(nrm)) * (1.0 - direct) * (1.0 - ao)
-			lum += (0.057 + fill_k * 0.126) * returned
+			lum += (0.077 + fill_k * 0.162) * returned
+			# A luz indireta suaviza a quebra abrupta no plano inferior
+			# da maçã. Preserva a sombra projetada do nariz e dos lábios.
+			var undersurface := smoothstep(0.025, 0.34, p.y / _a) * smoothstep(0.151, 0.416, absf(p.x))
+			lum += 0.125 * undersurface * front * (1.0 - direct) * (1.0 - sh)
 			val[id] = lum * 0.923 * key_scale + fill * (1.0 - 0.58 * direct) - BASE + 0.301 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
@@ -956,19 +982,21 @@ func _run() -> void:
 				# afeta a têmpora e a maçã da face pela sua própria normal.
 				var pore := PortraitView._vnoise(p.x * 91.0 + grain, p.y * 91.0 - grain)
 				var grain_k := PortraitView._vnoise(p.x * 28.0 + grain, p.y * 28.0)
-				var wet := clampf(oil * (0.54 + 1.27 * grain_k) * shine_k, 0.0, 1.0)
-				var skin_k := 0.079 * pow(half_dot, 7.0) + 0.43 * wet * pow(half_dot, 16.0)
+				var wet := clampf(oil * (0.68 + 0.91 * grain_k) * shine_k, 0.0, 1.0)
+				var width2 := panel_width * (1.08 - 0.31 * wet + 0.14 * pore)
+				var skin_k := (0.103 + 0.263 * wet) * _reflection(half_dot, width2)
 				var reflected := maxf(0.0, nrm.dot(Hr))
-				skin_k += (0.028 + 0.093 * fill_k) * pow(reflected, 13.0) * (0.24 + wet) * (0.65 + 0.61 * pore)
-				var sweat_k := 0.976 * wet * pow(half_dot, 48.0) * (0.197 + 2.51 * pore * pore)
-				spc[id] = (skin_k + sweat_k) * (1.0 - sh) * (1.0 - ao)
+				skin_k += (0.051 + 0.133 * fill_k) * _reflection(reflected, width2 + 0.021) * (0.44 + wet)
+				var sweat_k := wet * _reflection(half_dot, 0.018 + 0.068 * width2) * (0.151 + 1.49 * pore * pore)
+				spc[id] = (skin_k * (0.83 + 0.35 * pore) + sweat_k) * sheen * (1.0 - sh) * (1.0 - ao)
 				var panel := maxf(0.0, nrm.dot(Hs))
 				# Reflexo frio seleto nos pontos convexos. O lobo amplo
 				# modela a têmpora e o estreito quebra em pontos na pele.
 				var fresnel := pow(1.0 - nrm.z, 2.0)
-				var glow := (0.146 + 0.444 * wet) * pow(panel, 11.0) + (0.224 + 0.563 * fresnel) * pow(panel, 46.0)
+				var glow := (0.121 + 0.311 * wet) * _reflection(panel, width2) + (0.174 + 0.53 * fresnel) * _reflection(panel, 0.04)
 				spc[id] += rim * glow * (0.64 + 0.78 * pore)
-				spc[id] += 0.559 * edge_lit * (0.788 + 0.396 * pore)
+				spc[id] += 0.434 * edge_lit * (0.788 + 0.396 * pore)
+				spc[id] /= 1.0 + 0.45 * spc[id]
 				val[id] += (0.025 * (grain_k - 0.5) + 0.047 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,
 	# preservando os reflexos da superfície. Faz o lado da sombra ganhar
@@ -980,7 +1008,7 @@ func _run() -> void:
 				# A penumbra se abre mais nas áreas côncavas. Luz especular
 				# e poros continuam nítidos na camada separada.
 				var scattered := maxf(0.0, diffuse[id] - val[id])
-				val[id] = lerpf(val[id], diffuse[id], 0.286 + 0.096 * _soft) + 0.081 * scattered
+				val[id] = lerpf(val[id], diffuse[id], (0.361 + 0.099 * _soft) * transmission) + 0.155 * transmission * scattered
 	# 1.64: fora do contorno a luz copia a dos vizinhos de dentro. Lá fora a cabeça "acaba" (normal de
 	# frente, luz cheia) e a borda, que interpola com esses pontos, ganhava um fio claro em volta do
 	# rosto: o contorno da máscara.

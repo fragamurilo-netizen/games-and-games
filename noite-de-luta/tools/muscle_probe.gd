@@ -93,6 +93,36 @@ func _profile_light() -> void:
 	var canal := atlas.get_pixelv(center + Vector2i(7, 6))
 	var ridge := atlas.get_pixelv(center + Vector2i(-6, 0))
 	_check(canal.a > 0.9 and ridge.get_luminance() > canal.get_luminance() + 0.21, "Relevo da orelha invertido")
+	var nape := Rig2D.NAPE_RECT
+	_check(not nape.intersects(spot) and not nape.intersects(ear) and Rect2i(Vector2i.ZERO, atlas.get_size()).encloses(nape), "Nuca fora do atlas")
+	Rig2D._nape_shade(atlas)
+	var lit := atlas.get_pixelv(nape.get_center() + Vector2i(4,0))
+	var pit := atlas.get_pixelv(nape.get_center() + Vector2i(-6,0))
+	_check(lit.a > 0.99 and lit.get_luminance() > pit.get_luminance() + 0.081, "Relevo do pescoço sem sombra lateral")
+	_check(atlas.get_pixelv(center + Vector2i(7, 6)) == canal, "Nuca invadiu a orelha")
+
+
+## Altera a composição sem recriar o atleta. O editor precisa refazer o
+## perfil da musculatura, mantendo as articulações e os pontos de contato.
+func _composition(rig: Rig2D) -> void:
+	var original := rig.face.duplicate(true)
+	var joints := rig.joints(123.0, 389.0, 48.0)
+	var widths: Array[Vector3] = []
+	for mass: float in [57.0, 101.0, 57.0]:
+		rig.face.merge({"weight_kg": mass, "stature_cm": 178.0, "body_fat": 0.16, "muscle": 0.64}, true)
+		rig._prep()
+		var arm := (rig._arm_p[0] as PackedFloat32Array).bsearch(0.71)
+		var leg := (rig._leg_p[0] as PackedFloat32Array).bsearch(1.03)
+		var cuff := (rig._arm_p[0] as PackedFloat32Array).bsearch(2.51)
+		widths.append(Vector3(rig._arm_p[2][arm], rig._leg_p[1][leg], rig._arm_p[1][cuff]))
+		var current := rig.joints(123.0, 389.0, 48.0)
+		for key in ["na_el", "na_wr", "nl_kn", "nl_an"]:
+			_check(joints[key] == current[key], "O volume mudou o contato em " + key)
+	_check(widths[1].x > 1.08 * widths[0].x and widths[1].y > 1.06 * widths[0].y, "Distribuição da massa no perfil")
+	_check(widths[1].z / widths[0].z < widths[1].x / widths[0].x, "O punho engrossou na proporção do braço")
+	_check(widths[0] == widths[2], "Contorno residual após desfazer")
+	rig.face = original
+	rig._prep()
 
 
 ## A trama pode ceder nas duas direções. A deformação só muda o
@@ -146,6 +176,7 @@ func _run() -> void:
 		for facing: float in [1.0, -1.0]:
 			var rig := Rig2D.from_fighter(world, athlete, facing)
 			rig._prep()
+			_composition(rig)
 			rig._ink_ready()
 			var contour := Rig2D._profile_curve(rig._hp)
 			_check(not Geometry2D.triangulate_polygon(contour).is_empty(), "Curva de perfil inválida")

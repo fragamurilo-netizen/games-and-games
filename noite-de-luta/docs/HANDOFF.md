@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 121 de 15/12/2026 — CagePulse MMA 3.4.0 (versionCode 146) — Retratos, corpo e Estúdio
+
+- Em Visual → Estúdio, experimente três propostas de conjunto ou selecione apenas uma região. Sutil, Média e Forte regulam a intensidade. Proteja os traços que deseja manter no conjunto. Compare com Antes, escolha Usar e salve em Aplicar. Dá para desfazer uma proposta inteira. A cópia de trabalho e os sorteios locais preservam atributos, peso da categoria e sequência da carreira.
+- A ficha e o perfil da luta usam a mesma largura e projeção da maxila, largura do mento e inclinação das maçãs do rosto. O desenho dos olhos acompanha a expressão. Lábios e nariz ganham relevo próprio. FaceShade separa o reflexo da pele e do suor pela rugosidade e espalha a luz difusa. A textura da bochecha acompanha a expressão. O cache de retratos passa a v61 e é refeito conforme o uso.
+- Os penteados e as barbas mantêm os identificadores dos elencos existentes. A implantação, as entradas, a direção dos fios e a densidade variam com o atleta. A barba acompanha o contorno da mandíbula. Em BodyView e no busto, composição física e altura influenciam ombros, cintura, braços e pernas. O tecido acompanha o apoio do corpo.
+- Na luta, a luz do tronco, da nuca e dos membros acompanha o movimento. O volume muscular muda com a postura e a contração, mantendo os pontos de contato do esqueleto. O perfil reage ao esforço, à dor e ao sorriso. Continua sendo arte procedural 2D. A validação de imagem usa atletas fictícios no Godot 4.7.2 com OpenGL em software. Falta medir o custo em aparelho Android.
+- A verificação inclui look_studio_runner, skin_light_probe e profile_geometry_probe. As sondas de retrato e de musculatura também passaram a verificar as novas relações de expressão e proporção. A carreira conserva o formato dos dados da 3.3.0.
+
 ## Rodada 120 de 15/12/2026 — CagePulse MMA 3.3.0 (versionCode 145) — Criar atleta, pesquisar MMA e buscar fotos
 
 - Em Opções → Editor de carreira, Criar atleta monta uma prévia com país, idade, divisão, nível, fase e modalidade. Rostos, corpos, tatuagens e atributos continuam editáveis antes da confirmação. Salvar inclui um atleta livre no mercado. O rascunho usa gerador e identificador isolados, sem substituir uma pessoa da carreira ou simular resultados para o passado da liga.

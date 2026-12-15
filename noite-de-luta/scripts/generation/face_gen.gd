@@ -2583,6 +2583,19 @@ static func _facial_planes(f: Dictionary, seed_value: int, age: int) -> void:
 	f["arch_relief"] = clampf(0.43 + 0.33 * shelf + rng.randfn(0.0, 0.19), 0.0, 1.0)
 	f["jaw_plane"] = clampf(rng.randfn(0.0, 0.48) + 0.13 * bias, -1.0, 1.0)
 	f["orbital_axis"] = clampf(rng.randfn(0.0, 0.54), -1.0, 1.0)
+	# A arcada superior dá apoio ao nariz, à maçã e ao lábio. Uma arcada
+	# larga pode coexistir com um queixo fino e vice-versa. A mesma base
+	# óssea acompanha a pessoa quando muda de peso ou de expressão.
+	var breadth := clampf(rng.randfn(0.0, 0.61), -1.0, 1.0)
+	var depth := clampf(rng.randfn(0.0, 0.57), -1.0, 1.0)
+	f["maxilla_span"] = 1.0 + 0.173 * breadth
+	f["maxilla_depth"] = 0.051 + 0.032 * depth + 0.009 * breadth
+	f["chin_span"] = clampf(rng.randfn(1.0 + breadth * 0.061, 0.132), 0.73, 1.31)
+	f["malar_angle"] = clampf(rng.randfn(0.19 - 0.081 * breadth, 0.095), 0.033, 0.392)
+	# Microtextura e oleosidade são independentes. A rugosidade aumenta
+	# com a idade, mas não muda a cada visita ao editor.
+	f["skin_roughness"] = clampf(rng.randfn(0.51 + 0.062 * mature, 0.054), 0.392, 0.655)
+	f["skin_transmission"] = clampf(rng.randfn(0.82 + 0.13 * young - 0.08 * mature, 0.175), 0.47, 1.25)
 	# O lábio perde um pouco de volume com a idade, sobretudo acima do arco.
 	f.lip_u = float(f.lip_u) * (1.0 - mature * 0.096 + young * 0.034)
 	f.lip_l = float(f.lip_l) * (1.0 - mature * 0.066 + young * 0.038)
@@ -3398,6 +3411,11 @@ static func _soft_range(x: float, lo: float, hi: float, knee: float) -> float:
 ## populações; agora a boca desce, o nariz encurta ou o lábio afina, nessa ordem. Medido como o
 ## `PortraitView` desenha: nariz em `_E + (nose_len - _E) * 1,22`, boca em `mouth_y`.
 static func _proportion_guard(f: Dictionary) -> void:
+	# Os fatores livres de um elenco importado também passam aqui.
+	f["maxilla_span"] = clampf(float(f.maxilla_span), 0.786, 1.223)
+	f["maxilla_depth"] = clampf(float(f.maxilla_depth), 0.008, 0.102)
+	f["malar_angle"] = clampf(float(f.malar_angle), 0.03, 0.42)
+	f["chin_span"] = clampf(float(f.chin_span), 0.716, 1.35)
 	f["eye_dx"] = _soft_range(float(f["eye_dx"]), 0.36, 0.52, 0.02)
 	f["eye_w"] = _soft_range(minf(float(f["eye_w"]), float(f["eye_dx"]) - 0.02), 0.18, 0.3, 0.012)
 	f["eye_h"] = _soft_range(float(f["eye_h"]), 0.066, 0.18, 0.02)

@@ -101,6 +101,22 @@ func _eye_light() -> void:
 				rng.seed = key
 				view._brows(rng)
 				view._mouth()
+				for j in view._mouth_line.size():
+					var a := view._mouth_top[j].y
+					var b := view._mouth_upper_edge[j].y
+					var c := view._mouth_line[j].y
+					var d := view._mouth_lo[j].y
+					_check(a <= b and b <= c and c <= d, ex, "contornos dos lábios cruzados")
+					if j == 0 or j == view._mouth_line.size() - 1:
+						_check(is_equal_approx(b, c), ex, "canto aberto fora do sorriso")
+				if ex == 11:
+					var side_delta := view._malar_lift(1.0) - view._malar_lift(-1.0)
+					var raised := view._mouth_line[0].y - view._mouth_line[-1].y
+					_check(side_delta * raised > 0.0, ex, "bochecha e sorriso em lados opostos")
+				if size_px == 220:
+					view._eyes_finish()
+					view._nose_finish()
+					view._mouth_finish()
 				var shade := FaceShade.new()
 				shade._setup(view)
 				shade._st = clampf(1.45 / view._fw, 0.021, 0.08)
@@ -111,6 +127,9 @@ func _eye_light() -> void:
 					var lid := PortraitView._lid_limits(eye.upper, eye.lower, iris.x)
 					var section := shade._lid_section(q.x, (absf(q.x) - view._X) / view._EW)
 					var arc := PortraitView._lid_limits(eye.arch, eye.lower, iris.x)
+					for pt: Vector2 in view._brow_paths[index]:
+						var above := PortraitView._lid_limits(eye.arch, eye.lower, pt.x)
+						_check(pt.y < above.x, ex, "sobrancelha atravessou a dobra do olho")
 					_check(absf(section.z * view._fw + view._hc.y - arc.x) < 0.0001 and arc.x < lid.x, ex, "dobra fora do tarso")
 					_check(absf(iris.x - clear[index].ic.x) < 0.0001, ex, "edema desviou o olhar")
 					var glint := view._corneal_glint(eye)
