@@ -543,7 +543,13 @@ func _fight_card(f: Fighter) -> Control:
 		card.add_child(UIKit.label(String(Styles.base(f.base).get("desc", "")), "Small", true))
 		for t: Array in Styles.trait_list(f):
 			card.add_child(UIKit.kv(String(t[0]), String(t[1])))
-		var p := Styles.profile(f)
+		var p := Archetype.profile(f)
+		var gol: Array = RealRep.of(f).get("gol", [])
+		if not gol.is_empty():
+			card.add_child(UIKit.kv("Golpes marcantes", ", ".join(gol.map(func(k: String) -> String: return String(Signature.NAMES.get(k, k))))))
+		var ufc := RealRep.reading(f)
+		if ufc != "":
+			card.add_child(UIKit.label("No UFC: " + ufc, "Meta", true))
 		var fav := func(d: Dictionary, n: int, info: Callable) -> String:
 			var ks := d.keys()
 			ks.sort_custom(func(x: String, y: String) -> bool: return float(d[x]) > float(d[y]))

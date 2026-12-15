@@ -106,6 +106,10 @@ static func scores(f: Fighter) -> Dictionary:
 
 ## O estilo de jogo de hoje.
 static func of(f: Fighter) -> String:
+	# Atleta real com números claros no UFC: o jeito que ele mostrou nas lutas (RealRep).
+	var real := RealRep.game_style(f)
+	if real != "" and INFO.has(real):
+		return real
 	var sc := scores(f)
 	var best := "completo"
 	var bv := -INF
@@ -124,6 +128,7 @@ static func profile(f: Fighter) -> Dictionary:
 	var add: Dictionary = MARKS.get(of(f), {})
 	for t: String in add:
 		tr[t] = minf(1.0, float(tr.get(t, 0.0)) + float(add[t]))
+	RealRep.blend(f, p)
 	return p
 
 
