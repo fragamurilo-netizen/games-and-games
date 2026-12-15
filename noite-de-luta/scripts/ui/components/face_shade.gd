@@ -1052,7 +1052,7 @@ func _run() -> void:
 				var fresnel := pow(1.0 - nrm.z, 2.0)
 				var glow := (0.121 + 0.311 * wet) * _reflection(panel, width2) + (0.174 + 0.53 * fresnel) * _reflection(panel, 0.04)
 				spc[id] += rim * glow * (0.64 + 0.78 * pore)
-				spc[id] += 0.555 * edge_lit * (0.788 + 0.396 * pore)
+				spc[id] += 0.422 * edge_lit * (0.788 + 0.396 * pore)
 				spc[id] /= 1.0 + 0.45 * spc[id]
 				val[id] += (0.044 * (grain_k - 0.5) + 0.061 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,

@@ -106,6 +106,7 @@ jobs:
         run: |
           bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
           bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
+          bash tools/ci_run.sh interrupcao res://tools/design_shots.gd -- --runner=round_tv_runner --stoppage
           bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
           bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner

@@ -9,10 +9,10 @@ func _check(ok: bool, why: String) -> void:
 		_fail += 1
 
 
-func _world() -> GameWorld:
+func _world(fight_seed: int) -> GameWorld:
 	var w := GameWorld.new()
-	w.rng.seed = 213
-	w.seed = 213
+	w.rng.seed = fight_seed
+	w.seed = fight_seed
 	var team := Team.new()
 	team.name = "Nova Era"
 	team.id = 4
@@ -48,7 +48,9 @@ func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(6)
-	var w := _world()
+	# Com a formação por escola, a luta 213 termina aos 42 s. A 214 chega ao gongo.
+	var stoppage := "--stoppage" in OS.get_cmdline_user_args()
+	var w := _world(213 if stoppage else 214)
 	GameManager.world = w
 	Tutorial.skip(w)
 	AppSettings.fight_view = "2d"
@@ -76,6 +78,14 @@ func _run() -> void:
 			await _frames(1)
 	fs.set_process(false)
 	print("Gongo ",fs._state," | ",stage.clips.size()," cortes | ",stage._rec_clock," s | ",fs._e.round_no)
+	if stoppage:
+		_check(fs._state == "done" and fs._e.finished and fs._e.round_no == 1, "Interrupção no primeiro round")
+		_check(not stage.in_replay() and not fs._b.result.is_empty(), "Resultado direto sem abrir o intervalo")
+		AudioManager.crowd_stop(0.01)
+		await _frames(12)
+		print("CagePulse TV na interrupção · ",_fail," falhas")
+		get_tree().quit(int(_fail > 0))
+		return
 	if fs._state != "recap":
 		push_error("Sem resumo no primeiro gongo")
 		get_tree().quit(1)
