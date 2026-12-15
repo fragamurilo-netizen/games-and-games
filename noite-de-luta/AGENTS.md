@@ -227,7 +227,11 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   por `tools/photo_model_bake.gd`, só completa) < `retratos_reais.json` (estudo à mão) <
   `user://modelos_foto.json` (botão "Modelar boneco pelas fotos") < edição do jogador. A foto em si
   nunca vai para o save nem para o git. Mudou o desenho do retrato? Refaça a calibração (renders com
-  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json.
+  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json. Desde a 3.23.0 o cabelo, a barba e a
+  pele também vêm da foto (`PhotoLayers`, `data/modelagem/camadas.json` e `cabelos.json`) e o
+  `PhotoModel` grava um ajuste fino `fxf`. Mudou um corte, uma barba ou uma cor? Refaça a tabela
+  (`tools/modelagem/tabela_cabelos.py`). A grade de `tools/modelagem/grade.py` e a de
+  `photo_layers.gd` têm de ser a mesma conta.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.
