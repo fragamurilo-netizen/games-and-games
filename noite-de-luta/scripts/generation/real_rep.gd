@@ -31,6 +31,15 @@ static func of(f: Fighter) -> Dictionary:
 ## Chamar na thread principal (lê o arquivo uma vez).
 static func apply(f: Fighter, e: Dictionary, grit: bool = true) -> void:
 	var rep: Dictionary = (_doc().get(String(f.vida.get("ufcstats", "")), {}) as Dictionary).duplicate(true)
+	# Das outras ligas (3.23): o que a carreira na ESPN mostra (RealBouts), sem números de golpe.
+	# O golpe da casa delas já vem escolhido (pode ser uma finalização).
+	var keep_sig := false
+	if rep.is_empty() and e.get("_rep") is Dictionary:
+		keep_sig = (e["_rep"] as Dictionary).has("sig")
+		rep = (e["_rep"] as Dictionary).duplicate(true)
+		rep["gol"] = (rep.get("gol", []) as Array).filter(func(k: Variant) -> bool: return String(k) in FightEngine.STRIKES)
+		if (rep["gol"] as Array).is_empty():
+			rep.erase("gol")
 	var golpes: Array = []
 	if e.get("golpes") is Array:
 		for k: Variant in e["golpes"]:
@@ -39,7 +48,7 @@ static func apply(f: Fighter, e: Dictionary, grit: bool = true) -> void:
 		rep["gol"] = golpes
 	elif rep.get("gol") is Array:
 		golpes = rep["gol"]
-	if not golpes.is_empty():
+	if not golpes.is_empty() and not (keep_sig and not (e.get("golpes") is Array)):
 		rep["sig"] = golpes[0]
 	if rep.is_empty():
 		f.vida.erase("rep")

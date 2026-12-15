@@ -61,12 +61,6 @@ func _ready() -> void:
 			UIManager.show_modal(FightKit.faceoff(w, f, rival, 380))
 			await _shot("encarada")
 			UIManager.close_modal()
-			if "--arquivo" in OS.get_cmdline_user_args():
-				var sample := {"n": 8, "s": 4800, "sig": 356, "opp_sig": 243, "td": 9, "opp_td": 1, "opp_td_att": 4,
-					"recent": [["2026-09-10", "V", "Atleta fictício", "FIN", 2, "3:21"], ["2026-12-01", "D", "Segundo adversário", "DEC", 3, "5:00"]]}
-				UIManager.show_modal(AthleteKit.archive(sample))
-				await _shot("teste-amostra")
-				UIManager.close_modal()
 		UIManager.back()
 	while Portraits.pending() > 0:
 		await get_tree().process_frame

@@ -363,6 +363,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 		AttrModel.migrate(w)
 		w.attr_v = AttrModel.VERSION
 	RealRep.migrate(w)
+	RealBouts.migrate(w)
 	for ed: Dictionary in d.get("events", []):
 		var e := FightEvent.from_dict(ed)
 		w.events[e.id] = e

@@ -195,7 +195,12 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
   pé da lista ou ladrilho atrás de ícone. Desde a 3.15.0 (pedido do dono: "menos vibe-coded") também
   nada de cortes "///" em botão, barra, aba ou título de seção, nem listras e trama nos cartazes:
-  `Ringside.poster` e `Ringside.backdrop` são chapados. Página de atleta: corpo inteiro à direita
+  `Ringside.poster` e `Ringside.backdrop` são chapados. Perfil do atleta desde a 3.24.0 (pedido do
+  dono: "mais jogo de luta, tipo EA Sports UFC e UFC Undisputed 3, menos textos e mais visual, menos
+  info de editor ou das infos oficiais"): nota geral e três notas no topo, forma recente, medidas em
+  grade e golpes marcantes; nada de fonte (UFCStats, ficha pública), aviso de estimativa ou parágrafo
+  explicando a tela. Opção com explicação longa usa `UIKit.option_grid(..., help_on_pick = true)`.
+  Página de atleta: corpo inteiro à direita
   (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). Navegação (1.72): o
   Menu do cabeçalho (`TopBar.menu_btn`, tela `secoes`) leva busca de atletas e todas as seções;
   seção nova do jogo entra num grupo dele. Página de leitura mostra a barra de baixo (`show_nav`);
@@ -216,7 +221,7 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   outros eventos continuam fictícios.
   **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
   (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
-  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda. Desde a 3.15.0 cada competição real tem ficha em `data/world/competicoes_reais.json` (site, cores, letra, menu, placar de TV, patrocinador, regulamento, cidades, numeração) lida só por `RealOrgs`; logos oficiais em `assets/brand/real/` (origem em `FONTES.md`).
+  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda. Desde a 3.15.0 cada competição real tem ficha em `data/world/competicoes_reais.json` (site, cores, letra, menu, placar de TV, patrocinador, regulamento, cidades, numeração) lida só por `RealOrgs`; logos oficiais em `assets/brand/real/` (origem em `FONTES.md`). Desde a 3.24.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN fica em `data/world/elenco_regional.json` (refazer com `tools/elenco_regional.py` a partir das listas "List of current … fighters" da Wikipedia); `RealWorld._regional` os põe no mundo (marca `vida.liga_real`), fora do arquivo editável do elenco. A carreira luta a luta deles e da PFL vem da ESPN em `data/world/lutas_ligas.json` (`tools/lutas_ligas.py baixar CACHE` com rede, depois `montar CACHE`; o cache fica fora do repositório), lida por `RealBouts` pela chave `vida.ligas`; a linha escrita no elenco sempre prevalece sobre o que a ESPN completa.
 - **Rosto modelado pelas fotos (3.16.0, pedido do dono: "o boneco tem que ficar o mais próximo
   possível"; ele permite usar fotos não livres só para modelar).** Tudo roda no aparelho, sem rede:
   `FaceFinder` (cascata Haar do OpenCV, `data/modelagem/rosto_haar.json`) → `FacePoints` (60 pontos,
@@ -227,7 +232,11 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   por `tools/photo_model_bake.gd`, só completa) < `retratos_reais.json` (estudo à mão) <
   `user://modelos_foto.json` (botão "Modelar boneco pelas fotos") < edição do jogador. A foto em si
   nunca vai para o save nem para o git. Mudou o desenho do retrato? Refaça a calibração (renders com
-  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json.
+  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json. Desde a 3.23.0 o cabelo, a barba e a
+  pele também vêm da foto (`PhotoLayers`, `data/modelagem/camadas.json` e `cabelos.json`) e o
+  `PhotoModel` grava um ajuste fino `fxf`. Mudou um corte, uma barba ou uma cor? Refaça a tabela
+  (`tools/modelagem/tabela_cabelos.py`). A grade de `tools/modelagem/grade.py` e a de
+  `photo_layers.gd` têm de ser a mesma conta.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.

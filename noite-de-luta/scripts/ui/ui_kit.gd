@@ -997,7 +997,8 @@ static func tile_grid(tiles: Array, cols: int = 2) -> GridContainer:
 ## Grade de opções escolhíveis (foco de treino, setor de captação...): cada opção é um ladrilho
 ## com ícone, nome e uma linha de efeito; a escolhida fica destacada. Substitui fileiras de chips
 ## quando a escolha merece explicação. `items` = [[chave, título, subtítulo, ícone], ...].
-static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true) -> GridContainer:
+## help_on_pick: a explicação só aparece na opção escolhida (listas longas ficam enxutas).
+static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true, help_on_pick: bool = false) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = cols
 	grid.add_theme_constant_override(&"h_separation", UITokens.S3)
@@ -1017,7 +1018,7 @@ static func option_grid(items: Array, selected: String, cb: Callable, cols: int 
 		if on and check:
 			head.add_child(icon_rect("check", 22, UIColors.ACCENT))
 		v.add_child(head)
-		if it.size() > 2 and String(it[2]) != "":
+		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
 			var s := label(String(it[2]), "Small", true)
 			s.max_lines_visible = 2
 			v.add_child(s)
