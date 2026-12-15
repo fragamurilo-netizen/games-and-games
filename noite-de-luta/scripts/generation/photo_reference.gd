@@ -29,6 +29,9 @@ var lens_score := 0.0
 var clarity := 0.0
 var exposure := 0.0
 var fingerprint: int
+## 3.16: os 60 pontos que o próprio jogo achou na foto (pixels da foto), quando achou.
+var landmarks := PackedVector2Array()
+var auto := {}
 
 
 func _init(source: Image, full: bool) -> void:
@@ -53,6 +56,7 @@ func _init(source: Image, full: bool) -> void:
 		_body(bounds)
 	else:
 		_face(bounds)
+		_from_landmarks()
 	_read_light()
 	var scale := Vector2(img.get_size()) / Vector2(_small.get_size())
 	for i in points.size():
@@ -305,6 +309,46 @@ func _face(rect: Rect2i) -> void:
 		_hairline(cx, top, width, h)
 
 
+## 3.16: com o rosto achado pelo próprio jogo (FaceFinder + FacePoints), cada guia vai para
+## o ponto anatômico que a ajuda da tela descreve. O jogador ainda pode ajustar qualquer uma.
+## O alto da cabeça não tem ponto: sai da testa e do queixo pela proporção média da cabeça.
+const LANDMARK_GUIDES := 11
+
+
+func _from_landmarks() -> void:
+	var m := PhotoModel.measure(img)
+	if m.is_empty() or float(m.quality) < 0.2:
+		return
+	auto = m
+	landmarks = m.points
+	var k := Vector2(_small.get_size()) / Vector2(img.get_size())
+	var p := func(i: int) -> Vector2: return landmarks[FacePoints.I[i]] * k
+	var lr := func(a: Vector2, b: Vector2) -> Array: return [a, b] if a.x <= b.x else [b, a]
+	var chin: Vector2 = p.call(152)
+	var brow_top: Vector2 = p.call(10)
+	var vertex := chin + (brow_top - chin) * 1.24
+	# O olho à esquerda da foto é o direito do atleta (33 e 133) quando ele olha para a câmera.
+	var straight: bool = (p.call(33) as Vector2).x < (p.call(263) as Vector2).x
+	var left_eye := [33, 133, 160, 158, 144, 153] if straight else [263, 362, 385, 387, 380, 373]
+	var right_eye := [362, 263] if straight else [133, 33]
+	var pairs := [lr.call(p.call(234), p.call(454)), lr.call(p.call(172), p.call(397)), [vertex, chin],
+		lr.call(p.call(468), p.call(473)), lr.call(p.call(64), p.call(294)), lr.call(p.call(61), p.call(291)),
+		lr.call((p.call(234) as Vector2).lerp(p.call(132), 0.3), (p.call(454) as Vector2).lerp(p.call(361), 0.3)),
+		[p.call(left_eye[0]), p.call(left_eye[1])], [p.call(right_eye[0]), p.call(right_eye[1])],
+		[((p.call(left_eye[2]) as Vector2) + p.call(left_eye[3])) * 0.5, ((p.call(left_eye[4]) as Vector2) + p.call(left_eye[5])) * 0.5],
+		[p.call(0), p.call(17)]]
+	for i in LANDMARK_GUIDES:
+		points[i * 2] = pairs[i][0]
+		points[i * 2 + 1] = pairs[i][1]
+		measured[i] = true
+	# A raiz do cabelo continua pela cor (guia 11); o topo acompanha o alto da cabeça.
+	points[22] = Vector2(points[22].x, minf(points[22].y, vertex.y))
+	points[24] = (p.call(left_eye[0]) as Vector2).lerp(p.call(61 if straight else 291), 0.5)
+	points[25] = vertex.lerp(chin, 0.05)
+	points[26] = (p.call(17) as Vector2).lerp(chin, 0.55)
+	lens_score = clampf(0.55 + 0.45 * float(m.quality), 0.0, 1.0)
+
+
 ## O limite superior do cabelo e o começo da testa não coincidem.
 ## Busca uma transição persistente entre a cor da coroa e a da pele
 ## em várias colunas, ignorando brilhos e o fundo da foto.
@@ -421,6 +465,7 @@ func assess() -> Dictionary:
 	var score := 0.23 + 0.21 * clarity + 0.17 * exposure + 0.14 * smoothstep(82, 360, coverage)
 	score += 0.11 if outline else 0.0
 	score += 0.14 * (float(measured.size()) / 5.0 if body else lens_score)
+	score += 0.08 * float(auto.get("quality", 0.0))
 	score -= 0.15 * smoothstep(7, 24, tilt) + 0.21 * smoothstep(0.064, 0.183, center)
 	var tip := problem()
 	if not tip.is_empty():
@@ -429,6 +474,8 @@ func assess() -> Dictionary:
 		tip = "Luz muito forte ou muito fraca"
 	elif coverage < 125 or clarity < 0.125:
 		tip = "Pouco detalhe"
+	elif not body and not landmarks.is_empty():
+		tip = "Pontos achados no rosto"
 	elif center > 0.107:
 		tip = "Confira o eixo central"
 	elif not body and lens_score < 0.25 and not confirmed.has(3):
@@ -501,36 +548,54 @@ func targets() -> Dictionary:
 			if tracked(i + BODY_BASE):
 				physique[extra[i][0]] = _axis(size_of(i + BODY_BASE) / h, extra[i][1], extra[i][2])
 		return physique
+	var raw := head_ratios()
+	# Com os pontos do jogo, a média e o espalhamento vêm de rostos reais medidos
+	# do mesmo jeito (calibracao.json › guias). Sem eles, os valores de antes.
+	var scale: Dictionary = PhotoModel.guides() if not landmarks.is_empty() else {}
+	var traits := {}
+	for key: String in raw:
+		var ref: Array = scale.get(key, HEAD_SCALE[key])
+		traits[key] = _axis(float(raw[key]), float(ref[0]), float(ref[1]))
+	return traits
+
+
+## Média e espalhamento de cada proporção (guias marcadas à mão).
+const HEAD_SCALE := {"width": [0.70, 0.13], "length": [0.697, 0.153], "jaw": [0.785, 0.145], "chin": [0.209, 0.07],
+	"spacing": [0.435, 0.087], "nose": [0.243, 0.083], "bridge": [0.174, 0.05], "mouth": [0.355, 0.09],
+	"cheek": [0.984, 0.106], "eyes": [0.208, 0.055], "slant": [0.012, 0.041], "lid": [0.066, 0.032],
+	"lips": [0.06, 0.028], "volume": [0.21, 0.156]}
+
+
+## As proporções das guias do rosto, antes de virar eixo.
+func head_ratios() -> Dictionary:
+	var width := size_of(0)
 	var h := size_of(2)
 	var eyes := _mid(3)
 	var nose := _mid(4)
 	var chin := points[5]
-	var length := _axis(drop(eyes, chin) / width, 0.697, 0.153)
-	var traits := {
-		"width": _axis(width / h, 0.70, 0.13),
-		"length": length,
-		"jaw": _axis(size_of(1) / width, 0.785, 0.145),
-		"chin": _axis(drop(_mid(5), chin) / h, 0.209, 0.07),
-		"spacing": _axis(size_of(3) / width, 0.435, 0.087),
-		"nose": _axis(size_of(4) / width, 0.243, 0.083),
-		"bridge": _axis(drop(eyes, nose) / h, 0.174, 0.05),
-		"mouth": _axis(size_of(5) / width, 0.355, 0.09),
+	var out := {
+		"width": width / h,
+		"length": drop(eyes, chin) / width,
+		"jaw": size_of(1) / width,
+		"chin": drop(_mid(5), chin) / h,
+		"spacing": size_of(3) / width,
+		"nose": size_of(4) / width,
+		"bridge": drop(eyes, nose) / h,
+		"mouth": size_of(5) / width,
 	}
 	if tracked(6):
-		traits.cheek = _axis(size_of(6) / width, 0.984, 0.106)
+		out.cheek = size_of(6) / width
 	var count := int(tracked(7)) + int(tracked(8))
 	if count > 0:
-		var span := (size_of(7) * int(tracked(7)) + size_of(8) * int(tracked(8))) / count
-		traits.eyes = _axis(span / width, 0.208, 0.055)
-		var slant := (drop(points[14], points[15]) * int(tracked(7)) - drop(points[16], points[17]) * int(tracked(8))) / count
-		traits.slant = _axis(slant / width, 0.012, 0.041)
+		out.eyes = (size_of(7) * int(tracked(7)) + size_of(8) * int(tracked(8))) / count / width
+		out.slant = (drop(points[14], points[15]) * int(tracked(7)) - drop(points[16], points[17]) * int(tracked(8))) / count / width
 	if tracked(9):
-		traits.lid = _axis(size_of(9) / width, 0.066, 0.032)
+		out.lid = size_of(9) / width
 	if tracked(10):
-		traits.lips = _axis(size_of(10) / h, 0.06, 0.028)
+		out.lips = size_of(10) / h
 	if tracked(11):
-		traits.volume = _axis(size_of(11) / h, 0.21, 0.156)
-	return traits
+		out.volume = size_of(11) / h
+	return out
 
 
 ## A mediana reduz o peso de um reflexo isolado. A cor só muda por opção do usuário.

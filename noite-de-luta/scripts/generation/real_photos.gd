@@ -20,6 +20,13 @@ const ACCENTS := {"á": "a", "à": "a", "â": "a", "ã": "a", "ä": "a", "å": "
 static var rev := 0
 static var _has := {}
 static var _profiles := {}
+static var _modeled := {}
+static var _merged := {}
+static var _provisional := {}
+static var _baked := {}
+static var _baked_loaded := false
+static var baked_models := true
+const BAKED := "res://data/world/modelos_foto.json"
 static var _links := {}
 static var _pfl := {}
 static var _one := {}
@@ -126,6 +133,27 @@ static func bind_photo(spec: Dictionary) -> void:
 ## de formato, olhos, nariz, boca, sobrancelhas, queixo e expressão. As medidas
 ## locais an_* seguem VisualIdentity. O desenho é uma interpretação artística.
 static func profile(key: String) -> Dictionary:
+	var base := study(key)
+	var model := PhotoModel.applicable_keys(PhotoModel.stored(key))
+	if model.is_empty() or base.is_empty():
+		return base
+	if not _modeled.has(key):
+		# 3.16: o modelo medido nas fotos (no aparelho) entra por cima do estudo.
+		var out := base.duplicate()
+		out.merge(model, true)
+		_modeled[key] = out
+	return _modeled[key]
+
+
+## Esquece o estudo montado com o modelo das fotos (depois de medir de novo ou desfazer).
+static func forget_profile(key: String) -> void:
+	_modeled.erase(key)
+	rev += 1
+	updates.changed.emit(path_for(key, ""))
+
+
+## O estudo do retrato sem o modelo das fotos.
+static func study(key: String) -> Dictionary:
 	if _profiles.is_empty():
 		_profiles = DataDB._load("res://data/world/retratos_reais.json")
 	var study: Dictionary = _profiles.get(key, {})
@@ -139,9 +167,47 @@ static func profile(key: String) -> Dictionary:
 		for part: String in ["fs", "es", "ns", "mt", "bw", "cn"]:
 			fallback[part] = rng.randi_range(0, RosterLook.OPTIONS[part].size() - 1)
 		fallback["ex"] = [0, 1, 3, 5][rng.randi_range(0, 3)]
+		for part: String in fallback:
+			if not study.has(part):
+				_provisional[key] = _provisional.get(key, []) + [part]
 		study.merge(fallback, false)
 		_profiles[key] = study
+	# 3.16: medidas tiradas de fotos de cada atleta (ESPN e Sherdog), já no jogo.
+	# Só completam o que o estudo feito à mão não definiu.
+	if baked_models:
+		var baked := baked_model(key)
+		if not baked.is_empty():
+			if not _merged.has(key):
+				var out := study.duplicate()
+				out.merge(baked, false)
+				_merged[key] = out
+			return _merged[key]
 	return study
+
+
+## Partes do rosto (formato, olhos, nariz...) que o estudo só sorteou, sem análise à mão.
+static func provisional(key: String) -> Array:
+	study(key)
+	return _provisional.get(key, [])
+
+
+## Traços medidos nas fotos e gravados no jogo (data/world/modelos_foto.json, 3.16).
+static func baked_model(key: String) -> Dictionary:
+	if not _baked_loaded:
+		_baked_loaded = true
+		if FileAccess.file_exists(BAKED):
+			var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(BAKED))
+			if raw is Dictionary and raw.get("atletas") is Dictionary:
+				_baked = raw.atletas
+	var entry: Variant = _baked.get(key, {})
+	return PhotoModel.applicable_keys(entry) if entry is Dictionary else {}
+
+
+## Para comparar com a 3.11 (ferramentas): liga ou desliga as medidas gravadas.
+static func use_baked(on: bool) -> void:
+	baked_models = on
+	_merged.clear()
+	_modeled.clear()
 
 
 ## A ficha antiga também recebe o retrato. Nunca gravar esta cópia no lutador,
@@ -185,6 +251,47 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 					out[control] = f.look[control]
 				else:
 					out.erase(control)
+	return out
+
+
+## Eixos do genoma que desenham a cabeça. Os demais são do corpo e continuam
+## vindo da ficha do lutador, para a troca de rosto não mexer no porte.
+const HEAD_AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip",
+	"mouth", "lips", "asym", "density", "volume", "growth", "brow", "brow_gap", "slant", "orbit", "ears"]
+## Só fazem sentido na fotografia do retrato.
+const PORTRAIT_ONLY := ["portrait_turn", "portrait_roll", "portrait_pitch"]
+## O retrato limpa o peito e as marcas. O boneco mantém o que a ficha diz.
+const BODY_KEEP := ["tt", "er", "sc", "marks", "chest_hair"]
+
+
+## O rosto do retrato levado ao boneco da luta, ao corpo inteiro e ao vestiário (3.16).
+## O boneco usava só a ficha e saía com outra cara. Agora segue o mesmo estudo do
+## retrato (traços, cabelo, barba, pele e medidas an_*). O porte continua o da ficha.
+## Nunca gravar no lutador nem no save: é montado a cada desenho.
+static func model_look(f: Fighter, w: GameWorld = null) -> Dictionary:
+	if f == null:
+		return {}
+	var portrait := portrait_look(f, w)
+	if is_same(portrait, f.look):
+		return f.look
+	var study := profile(slug(f.first, f.last))
+	var out := portrait.duplicate()
+	for key: String in PORTRAIT_ONLY:
+		out.erase(key)
+	for key: String in BODY_KEEP:
+		if study.has(key):
+			continue
+		if f.look.has(key):
+			out[key] = f.look[key]
+		else:
+			out.erase(key)
+	# O genoma do retrato é mais neutro (um terço do sorteio). No corpo, manter
+	# os eixos já resolvidos da ficha, inclusive o tipo físico e o treino.
+	var body := VisualIdentity.resolve(f.face_seed, f.look)
+	for axis: String in VisualIdentity.AXES + VisualIdentity.DETAILS:
+		if axis in HEAD_AXES or study.has("an_" + axis):
+			continue
+		out["an_" + axis] = snappedf(float(body.get(axis, 0.0)), 0.001)
 	return out
 
 

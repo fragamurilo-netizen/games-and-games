@@ -178,10 +178,11 @@ static func _gain(c: Color) -> Color:
 
 
 func set_fighter(w: GameWorld, f: Fighter) -> void:
-	face_seed = int(f.look.get("semente", f.face_seed))
-	eth = int(f.look.get("base_visual", f.eth))
+	var model := RealPhotos.model_look(f, w)
+	face_seed = int(model.get("semente", f.face_seed))
+	eth = int(model.get("base_visual", f.eth))
 	age = w.age_of(f)
-	look = f.look
+	look = model
 	height_cm = f.height_cm
 	reach_cm = f.reach_cm
 	_lead = -1.0 if f.southpaw else 1.0

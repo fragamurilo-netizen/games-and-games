@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pesquisa de imagens fixas. Uma ficha precisa identificar o atleta antes
-## de oferecer qualquer foto. A galeria não alimenta o editor de desenho.
+## de oferecer qualquer foto. Desde a 3.16 o jogador pode pedir que as fotos
+## achadas modelem o rosto (PhotoModel); a foto em si nunca vai para o save.
 const UFC := "https://www.ufc.com.br/athlete/"
 const PFL := "https://pflmma.com/all-fighter/"
 const ONE := "https://www.onefc.com/athletes/"
@@ -10,7 +11,12 @@ const WIKI := "https://en.wikipedia.org/w/api.php?"
 const COMMONS := "https://commons.wikimedia.org/w/api.php?"
 const LIMIT := 10
 const HOSTS := ["www.ufc.com.br", "www.ufc.com", "ufc.com", "dmxg5wxfqgb4u.cloudfront.net"]
-const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wikimedia"]]
+const ESPN := "https://site.web.api.espn.com/apis/search/v2?"
+const ESPN_HEADSHOTS := "https://a.espncdn.com/i/headshots/mma/players/full/"
+const SHERDOG := "https://www.sherdog.com"
+const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"]]
+## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem.
+const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki"]
 
 
 static func slugs(key: String, suggested: String, source := "ufc") -> Array[String]:
@@ -60,7 +66,8 @@ static func allowed(url: String, image: bool) -> bool:
 	if not _safe(url):
 		return false
 	if not image:
-		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS]:
+		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
+				ESPN, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/"]:
 			if url.begins_with(root):
 				return true
 		return false
@@ -68,7 +75,7 @@ static func allowed(url: String, image: bool) -> bool:
 	var path := url.get_slice("?", 0).to_lower()
 	if not path.get_extension() in ["jpg", "jpeg", "webp", "png"]:
 		return false
-	for word: String in ["logo", "placeholder", "default-", "comingsoon", "no_image", "no-profile", "montagem", "silhouette"]:
+	for word: String in ["logo", "placeholder", "default-", "_default", "comingsoon", "no_image", "no-profile", "montagem", "silhouette"]:
 		if path.contains(word):
 			return false
 	if host in HOSTS:
@@ -78,6 +85,10 @@ static func allowed(url: String, image: bool) -> bool:
 		return RealPhotos.is_site_photo(url.replace(PFL_BODY, RealPhotos.PFL_HEADSHOTS))
 	if url.begins_with(ONE_CDN):
 		return true
+	if url.begins_with(ESPN_HEADSHOTS):
+		return url.get_file().get_basename().is_valid_int()
+	if url.begins_with(SHERDOG + "/image_crop/"):
+		return "/_images/fighter/" in path
 	return host in ["upload.wikimedia.org", "thumb.wikimedia.org"] and path.begins_with("https://" + host + "/wikipedia/commons/")
 
 
@@ -206,6 +217,83 @@ static func one(html: String, key: String, link: String) -> Array:
 	return out
 
 
+## ESPN: a busca devolve o atleta de MMA com o retrato oficial da ficha.
+static func espn_url(first: String, last: String) -> String:
+	return ESPN + "limit=10&type=player&query=" + (first + " " + last).strip_edges().left(96).uri_encode()
+
+
+static func espn(raw: String, key: String) -> Array:
+	var out := []
+	var answer: Variant = JSON.parse_string(raw)
+	if not answer is Dictionary or not answer.get("results") is Array:
+		return out
+	for group: Variant in answer.results:
+		if not group is Dictionary or not group.get("contents") is Array:
+			continue
+		for row: Variant in group.contents:
+			if not row is Dictionary or String(row.get("sport", "")) != "mma" or not _matches(String(row.get("displayName", "")), key):
+				continue
+			var image: Variant = row.get("image")
+			var url := String(image.get("default", "")) if image is Dictionary else String(image)
+			var link: Variant = row.get("link")
+			var web := String(link.get("web", "")) if link is Dictionary else ""
+			_add(out, url, "espn", "portrait", web if web.begins_with("https://www.espn.com/mma/fighter/") else "https://www.espn.com/mma/", "ESPN")
+	return out
+
+
+## Sherdog: a busca por nome leva à ficha; a ficha tem a foto oficial do atleta.
+static func sherdog_search(first: String, last: String) -> String:
+	return SHERDOG + "/stats/fightfinder?SearchTxt=" + (first + " " + last).strip_edges().left(96).uri_encode()
+
+
+static func sherdog_pages(html: String, key: String) -> Array[String]:
+	var out: Array[String] = []
+	for result: RegExMatch in RegEx.create_from_string('href="(/fighter/([A-Za-z0-9-]{3,90})-(\\d{1,8}))"').search_all(html):
+		var name := result.get_string(2).replace("-", " ")
+		var link := SHERDOG + result.get_string(1)
+		if _matches(name, key) and link not in out:
+			out.append(link)
+	return out.slice(0, 2)
+
+
+static func sherdog(html: String, key: String, link: String) -> Array:
+	var out := []
+	var title := _match(html, "(?is)<title>([^<]+)</title>").get_slice(" MMA Stats", 0)
+	if not _matches(title, key):
+		return out
+	var tag := _match(html, '(?i)(<meta[^>]{0,300}property="og:image"[^>]{0,300}>)')
+	var path := _attr(tag, "content")
+	if path.begins_with("/image_crop/") and "/_images/fighter/" in path:
+		var original := path.get_slice("/_images/", 1)
+		_add(out, SHERDOG + "/image_crop/600/900/_images/" + original, "sherdog", "portrait", link, "Sherdog")
+	return out
+
+
+## Commons: as fotos da categoria do atleta (mais ângulos que o verbete).
+static func commons_category_url(first: String, last: String) -> String:
+	var title := (first + " " + last).strip_edges().left(96).replace("|", "")
+	if title == title.to_lower() or title == title.to_upper():
+		title = title.capitalize()
+	return COMMONS + "action=query&format=json&list=categorymembers&cmtype=file&cmlimit=40&cmtitle=" + ("Category:" + title).uri_encode()
+
+
+static func category_files(raw: String, key: String, last: String, have: Array) -> Array:
+	var out := []
+	var answer: Variant = JSON.parse_string(raw)
+	if not answer is Dictionary or not answer.get("query") is Dictionary or not answer.query.get("categorymembers") is Array:
+		return out
+	var surname := RealPhotos.slug(last, "").get_slice("-", 0)
+	for row: Variant in answer.query.categorymembers:
+		if not row is Dictionary or not row.get("title") is String:
+			continue
+		var file := String(row.title)
+		var fn := RealPhotos.slug(file.trim_prefix("File:").replace("_", " "), "")
+		if file.begins_with("File:") and file not in have and file not in out and not "-vs-" in fn and (surname == "" or surname in fn) \
+				and file.get_extension().to_lower() in ["jpg", "jpeg", "png", "webp"]:
+			out.append(file)
+	return out
+
+
 ## Usa o verbete de MMA como índice. Uma categoria homônima no Commons
 ## pode ser de outro esportista. Só são exibidos arquivos daquele verbete.
 static func wiki_url(first: String, last: String) -> String:
@@ -240,7 +328,7 @@ static func wiki_files(raw: String, key: String) -> Array:
 				var fn := RealPhotos.slug(file.trim_prefix("File:").replace("_", " "), "")
 				if file.begins_with("File:") and fn.begins_with(key + "-") and not "-vs-" in fn and file not in out and file.get_extension().to_lower() in ["jpg", "jpeg", "png", "webp"]:
 					out.append(file)
-	return out.slice(0, 6)
+	return out.slice(0, LIMIT)
 
 
 static func commons_url(files: Array) -> String:

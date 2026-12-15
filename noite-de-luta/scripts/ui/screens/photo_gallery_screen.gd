@@ -1,8 +1,12 @@
 extends BaseScreen
 ## Fotos estáticas. O conteúdo da pesquisa vive só nesta tela. Uma escolha
 ## explícita salva o recorte e a fonte no aparelho, sem mexer no boneco.
+## 3.16: "Modelar boneco pelas fotos" busca em todas as fontes, mede o rosto
+## (e o porte, nas fotos de corpo inteiro) no aparelho e, se o jogador aplicar,
+## o retrato e o boneco passam a seguir as medidas (PhotoModel).
 const Catalog := preload("res://scripts/generation/real_photo_gallery.gd")
 const Job := preload("res://scripts/generation/real_photo_request.gd")
+const Study := preload("res://scripts/generation/photo_reference.gd")
 const KINDS := {"portrait":"Retrato", "body":"Corpo inteiro", "event":"Eventos", "archive":"Arquivo"}
 const SYMBOLS := {"portrait":"user", "body":"shirt", "event":"news", "archive":"archive"}
 var _fighter: Fighter
@@ -22,6 +26,11 @@ var _error := ""
 var _loading := ""
 var _textures := {}
 var _last_result := ""
+## 3.16: "Modelar pelas fotos" busca em todas as fontes, mede o rosto e propõe o retrato.
+var _model_job: Job
+var _model_text := ""
+var _measures: Array = []
+var _bodies: Array = []
 
 
 func setup(p: Dictionary) -> void:
@@ -53,6 +62,7 @@ func _set_target(input: String) -> void:
 
 func on_hide() -> void:
 	_stop(false)
+	_stop_model(false)
 
 
 func refresh() -> void:
@@ -291,6 +301,9 @@ func _paint() -> void:
 		info.add_child(UIKit.label(item.caption, "Small", true))
 	info.add_child(UIKit.label(item.credit, "Meta", true))
 	info.add_child(UIKit.button(I18n.t("Abrir fonte"), "GhostButton", _open_source.bind(item.page), "globe"))
+	if texture != null and _fighter != null and _applicable():
+		# 3.16: a tatuagem que aparece nesta foto vai para o boneco (editor de tatuagem por foto).
+		info.add_child(UIKit.button(I18n.t("Tatuagem desta foto"), "GhostButton", _ink_from.bind(texture), "palette"))
 	if texture != null and _applicable():
 		footer().add_child(UIKit.button(I18n.t("Usar como retrato"), "PrimaryButton", _preview.bind(texture, item)))
 
@@ -376,6 +389,16 @@ func _show_batch() -> void:
 	else:
 		var text := I18n.t("Elenco importado e lendas") if RealWorld.has_user_file() else I18n.t("Mundo real")
 		_batch.add_child(UIKit.menu_row("down", I18n.t("Baixar fotos que faltam"), _last_result if _last_result != "" else text, _start_batch))
+	if _fighter != null and _applicable() and PhotoModel.ready():
+		var key := RealPhotos.slug(_fighter.first, _fighter.last)
+		var stored := PhotoModel.stored(key)
+		if is_instance_valid(_model_job):
+			_batch.add_child(UIKit.menu_row("close", I18n.t("Parar modelagem"), _model_text, _stop_model))
+		else:
+			var sub := I18n.t("Modelado com %d fotos") % int(stored.fotos) if stored.has("fotos") else I18n.t("UFC, PFL, ONE, ESPN, Sherdog e Wiki")
+			_batch.add_child(UIKit.menu_row("palette", I18n.t("Modelar boneco pelas fotos"), sub, _model_from_photos))
+			if not stored.is_empty():
+				_batch.add_child(UIKit.menu_row("close", I18n.t("Desfazer modelo das fotos"), "", _undo_model))
 	if _applicable():
 		var saved := RealPhotos.credit_for(_name, "")
 		if not saved.is_empty():
@@ -405,3 +428,197 @@ func _finish_batch(ok: int, total: int, missing: Array) -> void:
 	if not missing.is_empty():
 		_last_result += I18n.t(" · %d sem foto") % missing.size()
 	_show_batch()
+
+
+# --- Modelar pelas fotos (3.16) ---------------------------------------------------------------
+
+func _stop_model(show := true) -> void:
+	var old := _model_job
+	_model_job = null
+	if is_instance_valid(old):
+		old.cancel()
+		old.queue_free()
+	if show and is_inside_tree():
+		_show_batch()
+
+
+## Busca em todas as fontes, baixa as fotos de rosto e corpo e mede cada uma no aparelho.
+func _model_from_photos() -> void:
+	if _fighter == null or is_instance_valid(_model_job):
+		return
+	var client := Job.new()
+	add_child(client)
+	_model_job = client
+	_measures.clear()
+	_bodies.clear()
+	var first := _fighter.first
+	var last := _fighter.last
+	var hint := _hint
+	# O retrato já salvo no aparelho também conta.
+	var local := RealPhotos.path_of(_fighter)
+	if FileAccess.file_exists(local):
+		var saved := Image.load_from_file(local)
+		await _measure_photo(saved, {"source": "local", "kind": "portrait", "credit": I18n.t("Retrato salvo")})
+	var items := []
+	for source: String in Catalog.ALL_SOURCES:
+		if client != _model_job:
+			return
+		_model_text = I18n.t("Procurando em %s…") % _source_name(source)
+		_show_batch()
+		client.offline = false
+		var rows: Array = await client.search(source, first, last, hint if source == "ufc" else "")
+		if client != _model_job:
+			return
+		for row: Dictionary in rows:
+			if row.kind in ["portrait", "body", "archive"] and items.size() < 18:
+				items.append(row)
+	for i in items.size():
+		if client != _model_job:
+			return
+		_model_text = I18n.t("Medindo foto %d de %d") % [i + 1, items.size()]
+		_show_batch()
+		client.offline = false
+		var img := await client.photo(items[i].url)
+		if client != _model_job:
+			return
+		await _measure_photo(img, items[i])
+	if client != _model_job:
+		return
+	_model_job = null
+	client.queue_free()
+	_show_batch()
+	_offer_model()
+
+
+func _measure_photo(img: Image, item: Dictionary) -> void:
+	if img == null or not PhotoModel.ready():
+		return
+	# A medida leva um instante: fora da linha da tela, para a interface não travar.
+	var m := {}
+	var bodies := []
+	var full := String(item.get("kind", "")) == "body"
+	var task := WorkerThreadPool.add_task(func():
+		m.merge(PhotoModel.measure(img))
+		# Corpo inteiro recortado (UFC, PFL): as guias de corpo do editor medem o porte.
+		if full:
+			var study := Study.new(img, true)
+			if study.assess().valid:
+				bodies.append(study))
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	if not is_inside_tree():
+		return
+	_bodies.append_array(bodies)
+	if m.is_empty():
+		return
+	m["item"] = item
+	# Miniatura recortada no rosto, para mostrar quais fotos entraram.
+	var r: Rect2 = m.rect
+	var side := r.size.x * 1.7
+	var crop := Rect2i(Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if crop.has_area():
+		var thumb := img.get_region(crop)
+		thumb.resize(120, 120, Image.INTERPOLATE_BILINEAR)
+		m["thumb"] = ImageTexture.create_from_image(thumb)
+	_measures.append(m)
+
+
+static func _source_name(source: String) -> String:
+	for g: Array in Catalog.GROUPS:
+		if g[0] == source:
+			return g[1]
+	return source
+
+
+func _offer_model() -> void:
+	if _fighter == null or not is_inside_tree():
+		return
+	var result := PhotoModel.model_for(_fighter, _measures, world())
+	if result.is_empty():
+		UIManager.toast(I18n.t("Nenhuma foto com o rosto de frente. Tente de novo mais tarde ou use o editor de referência."), UIColors.RED)
+		return
+	var model: Dictionary = result.model
+	if not _bodies.is_empty():
+		var physique: Dictionary = Study.combine(_bodies, _fighter, 0.75, world()).changes
+		for k: String in physique:
+			if k.begins_with("an_"):
+				model[k] = physique[k]
+	var age := world().age_of(_fighter)
+	var box := UIKit.vbox(UITokens.S2)
+	box.custom_minimum_size.x = minf(560.0, content_width() * 0.9)
+	box.add_child(UIKit.fit_font(UIKit.label(_fighter.display_name(), "Section"), UITokens.F_META))
+	var faces := UIKit.hbox(UITokens.S2)
+	faces.alignment = BoxContainer.ALIGNMENT_CENTER
+	for pair: Array in [[I18n.t("Antes"), PhotoModel.base_look(_fighter, world())], [I18n.t("Pelas fotos"), PhotoModel.look_with(_fighter, world(), model)]]:
+		var col := UIKit.vbox(UITokens.S1)
+		var view := PortraitView.new()
+		view.stage = false
+		view.custom_minimum_size = Vector2(200, 200)
+		view.set_face(_fighter.face_seed, _fighter.eth, age, pair[1])
+		col.add_child(view)
+		var caption := UIKit.label(pair[0], "Caps")
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(caption)
+		faces.add_child(col)
+	box.add_child(faces)
+	var used := UIKit.hbox(UITokens.S1)
+	var shown := _measures.duplicate()
+	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.quality) > float(b.quality))
+	for m: Dictionary in shown.slice(0, 6):
+		if not m.has("thumb"):
+			continue
+		var t := TextureRect.new()
+		t.texture = m.thumb
+		t.custom_minimum_size = Vector2(64, 64)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		t.modulate.a = 1.0 if float(m.quality) >= PhotoModel.MIN_QUALITY else 0.35
+		t.tooltip_text = "%s · %d%%" % [_source_name(String(m.item.get("source", ""))), roundi(float(m.quality) * 100.0)]
+		used.add_child(t)
+	var rail := ScrollContainer.new()
+	rail.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rail.custom_minimum_size.y = 72
+	rail.add_child(used)
+	box.add_child(rail)
+	box.add_child(UIKit.label(I18n.t("%d fotos medidas · %d traços ajustados") % [int(result.combined.count), _changed_axes(model)], "Meta", true))
+	var key := RealPhotos.slug(_fighter.first, _fighter.last)
+	box.add_child(UIKit.button(I18n.t("Aplicar no retrato e no boneco"), "PrimaryButton", func():
+		var kept := PhotoModel.stored(key)
+		if kept.has("ink"):
+			model["ink"] = kept.ink
+		PhotoModel.store(key, model)
+		UIManager.close_modal()
+		UIManager.toast(I18n.t("Rosto modelado pelas fotos."), UIColors.GREEN)
+		_show_batch()))
+	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(box)
+
+
+static func _changed_axes(model: Dictionary) -> int:
+	var n := 0
+	for k: String in model:
+		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey"]:
+			n += 1
+	return n
+
+
+func _undo_model() -> void:
+	if _fighter == null:
+		return
+	PhotoModel.store(RealPhotos.slug(_fighter.first, _fighter.last), {})
+	UIManager.toast(I18n.t("Modelo das fotos removido."))
+	_show_batch()
+
+
+func _ink_from(texture: ImageTexture) -> void:
+	if _fighter == null:
+		return
+	var key := RealPhotos.slug(_fighter.first, _fighter.last)
+	var current: Dictionary = RealPhotos.model_look(_fighter, world()).get("ink", {})
+	UIManager.push("ink_reference", {"actor": _fighter, "image": texture.get_image(), "base_ink": current,
+		"accept": func(ink: Dictionary, _zone: String, _side: float):
+			var entry := PhotoModel.stored(key).duplicate()
+			entry["ink"] = ink
+			PhotoModel.store(key, entry)
+			UIManager.toast(I18n.t("Tatuagem aplicada no boneco."), UIColors.GREEN)})

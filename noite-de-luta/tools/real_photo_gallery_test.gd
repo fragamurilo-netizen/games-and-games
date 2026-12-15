@@ -58,6 +58,22 @@ func _initialize() -> void:
 	var media := {"query":{"pages":{"2":{"title":"File:Rafa Coral.jpg", "imageinfo":[info]}}}}
 	var commons := G.commons(JSON.stringify(media), files)
 	_check(commons.size() == 1 and commons[0].credit == "Equipe  ·  CC BY 4.0", "Autoria e licença")
+	# 3.16: ESPN, Sherdog e a categoria do Commons.
+	var espn := {"results":[{"contents":[
+		{"displayName":"Rafa Coral", "sport":"soccer", "image":{"default":"https://a.espncdn.com/i/headshots/soccer/players/full/1.png"}},
+		{"displayName":"Rafa Coral", "sport":"mma", "image":{"default":G.ESPN_HEADSHOTS + "4705658.png"}, "link":{"web":"https://www.espn.com/mma/fighter/_/id/4705658/rafa-coral"}},
+		{"displayName":"Bruno Luz", "sport":"mma", "image":{"default":G.ESPN_HEADSHOTS + "99.png"}}]}]}
+	var espn_rows := G.espn(JSON.stringify(espn), key)
+	_check(espn_rows.size() == 1 and espn_rows[0].url.ends_with("4705658.png") and espn_rows[0].source == "espn", "ESPN: só o atleta de MMA")
+	_check(not G.allowed(G.ESPN_HEADSHOTS + "x.png", true) and G.allowed(G.espn_url("Rafa", "Coral"), false), "ESPN: endereços")
+	var listing := '<a href="/fighter/Bruno-Luz-12">x</a><a href="/fighter/Rafa-Coral-224511">y</a>'
+	_check(G.sherdog_pages(listing, key) == [G.SHERDOG + "/fighter/Rafa-Coral-224511"], "Sherdog: ficha pelo nome")
+	var sd := '<title>Rafa &quot;Sol&quot; Coral MMA Stats, Pictures</title><meta property="og:image" content="/image_crop/300/300/_images/fighter/2022_Rafa_Coral_ff.JPG" />'
+	var sd_rows := G.sherdog(sd, key, G.SHERDOG + "/fighter/Rafa-Coral-224511")
+	_check(sd_rows.size() == 1 and sd_rows[0].url == G.SHERDOG + "/image_crop/600/900/_images/fighter/2022_Rafa_Coral_ff.JPG", "Sherdog: foto da ficha")
+	_check(G.sherdog(sd.replace("Rafa", "Bruno"), key, "").is_empty() and not G.allowed(G.SHERDOG + "/image_crop/1/1/_images/fighter_small_default.jpg", true), "Sherdog: outro atleta e foto padrão")
+	var cat := {"query":{"categorymembers":[{"title":"File:Coral UFC 300.jpg"}, {"title":"File:Rafa Coral vs Bruno Luz.jpg"}, {"title":"File:Arena.jpg"}, {"title":"File:Rafa Coral.jpg"}]}}
+	_check(G.category_files(JSON.stringify(cat), key, "Coral", ["File:Rafa Coral.jpg"]) == ["File:Coral UFC 300.jpg"], "Commons: categoria sem rival nem repetida")
 	var first := "Teste " + str(OS.get_process_id())
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
 	if not rows.is_empty():
@@ -71,5 +87,5 @@ func _initialize() -> void:
 	var imported := RealPhotos.wanted()
 	_check(imported.front() == ["Rafa","Coral",key] and imported.filter(func(row): return row[0] == "Rafa").size() == 1, "Importado por nome, uma vez")
 	RealWorld._doc = saved
-	print("Busca por nome e catálogo · UFC, PFL, ONE e Wikimedia · %d falhas" % _errors)
+	print("Busca por nome e catálogo · UFC, PFL, ONE, Wikimedia, ESPN e Sherdog · %d falhas" % _errors)
 	quit(int(_errors > 0))
