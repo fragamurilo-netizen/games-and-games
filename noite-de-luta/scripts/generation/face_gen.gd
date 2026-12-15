@@ -2475,6 +2475,12 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 		for k: Variant in fx:
 			if f.get(k) is float:
 				f[k] = float(f[k]) * clampf(float(fx[k]), 0.5, 1.6)
+	# 3.23: ajuste fino medido nas fotos (PhotoModel), por cima do ajuste da ficha.
+	var fxf: Variant = look.get("fxf")
+	if fxf is Dictionary:
+		for k: Variant in fxf:
+			if f.get(k) is float:
+				f[k] = float(f[k]) * clampf(float(fxf[k]), 0.8, 1.25)
 	_proportion_guard(f)
 	if not (look.has("an_mouth") or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
 		# A base do nariz e o vermelhão limitam o filtro em conjunto.

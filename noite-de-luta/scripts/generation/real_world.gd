@@ -20,6 +20,7 @@ const BUNDLED := "res://data/world/mundo_real.json"
 const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
 const UFC_PROFILES := "res://data/world/ufc_ativos.json"
 const USER := "user://mundo_real.json"
+const REGIONAL := "res://data/world/elenco_regional.json"
 
 ## Pedido da tela de carreira nova: o próximo mundo gerado sai real (o gerador apaga o pedido).
 static var pending := false
@@ -432,7 +433,10 @@ static func apply(w: GameWorld) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
+	if not has_user_file():
+		gyms.merge(_gyms(w, _league_gyms(d, gyms), gyms, 62.0))
 	var supplemental: Array = []
+	var free := {}
 	var cats: Dictionary = d.get("categorias", {})
 	var official := not has_user_file()
 	if official:
@@ -492,6 +496,10 @@ static func apply(w: GameWorld) -> void:
 			put.append_array(slots.slice(lst.size(), lst.size() + vacancies))
 			put.append_array(inactive)
 		_order(w, div, put)
+		# Quem sobrou gerado (fora da fila do UFC e da equipe do jogador) pode dar lugar ao elenco
+		# regional, do melhor para o pior.
+		free[div] = slots.slice(mini(lst.size(), slots.size())).filter(func(x: Fighter) -> bool:
+			return not put.has(x) and not w.is_user_fighter(x))
 	# Substitui vagas livres depois dos elencos originais, mantendo seus IDs e sorteios.
 	var previous := w.rng.state
 	var next_id := w.next_id
@@ -510,6 +518,8 @@ static func apply(w: GameWorld) -> void:
 		added[f.division] = pos + 1
 	w.next_id = next_id
 	w.rng.state = previous
+	if official:
+		_regional(w, free, gyms, rng)
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
 	w.lore = {"v": 0, "ids": ids}
 	History.add_active(w)
@@ -521,12 +531,85 @@ static func apply(w: GameWorld) -> void:
 			lf.contract = {"cut": 0.2, "fights": 4} if lf.team_id >= 0 else {}
 
 
+## Elenco das ligas regionais (KSW, Oktagon, ACA, RIZIN) e do ONE (3.18): cada atleta entra no
+## lugar de um gerado livre da mesma categoria, de preferência do mesmo país, e fica com o nível,
+## o rating e o id dele. Acabadas as vagas, até REGIONAL_EXTRA por categoria entram como atletas
+## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
+## os campeões na frente. Os do ONE assinam com a liga asiática e o campeão de verdade fica com o
+## cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
+const REGIONAL_EXTRA := 12
+
+static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
+	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
+	var zen: Array = Leagues.spec(w, "zen")["divs"]
+	for div: String in cats:
+		if DataDB.division(div).is_empty():
+			continue
+		var pool: Array = free.get(div, [])
+		var used := {}
+		var one_pos := 0
+		var extra := 0
+		# Campeões, depois o ONE, depois quem tem a carreira na ESPN (3.23), na ordem do arquivo.
+		var rows: Array = []
+		for i in (cats[div] as Array).size():
+			var r: Dictionary = cats[div][i]
+			var has_c := not RealBouts.league_item(String(r.get("nome", "")) + "|" + String(r.get("sobrenome", ""))).is_empty()
+			rows.append([0 if bool(r.get("campeao", false)) else (1 if String(r.get("org", "")) == "one" else (2 if has_c else 3)), i, r])
+		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+		for row: Array in rows:
+			var e: Dictionary = row[2]
+			var old: Fighter = null
+			for cand: Fighter in pool:
+				if not used.has(cand.id) and cand.nation == String(e.get("pais", "")):
+					old = cand
+					break
+			if old == null:
+				for cand: Fighter in pool:
+					if not used.has(cand.id):
+						old = cand
+						break
+			var lvl := -1.0
+			if old == null:
+				if extra >= REGIONAL_EXTRA:
+					break
+				# Vaga nova no circuito, no nível de quem chega dos eventos nacionais. Só a moldura
+				# que _put lê (sem gerar um lutador inteiro para jogar fora).
+				lvl = rng.randf_range(50.0, 64.0)
+				old = Fighter.new()
+				old.id = w.new_id()
+				old.division = div
+				old.nation = String(e.get("pais", ""))
+				old.rating = 1000.0 + (lvl - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
+				old.popularity = clampf((lvl - 45.0) * 1.3 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
+				old.last_fight_week = w.week - rng.randi_range(2, 22)
+				old.contract = {"cut": 0.2, "fights": rng.randi_range(2, 6)}
+				extra += 1
+			used[old.id] = true
+			var one := String(e.get("org", "")) == "one" and div in zen
+			var f := _put(w, old, e, gyms, rng, 99, one_pos if one else -1, lvl)
+			w.fighters.erase(f.id)
+			f.id = old.id
+			w.fighters[f.id] = f
+			f.vida["liga_real"] = String(e.get("org", ""))
+			if bool(e.get("campeao", false)):
+				f.vida["liga_real_c"] = 1
+			if one:
+				Leagues.join(w, f, "zen", Leagues.offer_pay(w, f, "zen"), 4, "", false)
+				if bool(e.get("campeao", false)):
+					f.league["c"] = 1
+				one_pos += 1
+		if extra > 0 and w.event_counters.has("_pool_" + div):
+			w.event_counters["_pool_" + div] = int(w.event_counters["_pool_" + div]) + extra
+
+
 ## As academias de verdade: cada uma toma o nome de uma equipe inventada do mesmo país (as de
 ## mais nome primeiro) ou entra como equipe nova.
-static func _gyms(w: GameWorld, src: Dictionary) -> Dictionary:
+static func _gyms(w: GameWorld, src: Dictionary, prior: Dictionary = {}, floor_rep: float = 78.0) -> Dictionary:
 	var out := {}
 	var used := {}
-	var ci := 0
+	for nm: String in prior:
+		used[(prior[nm] as Team).id] = true
+	var ci := prior.size()
 	for nm: String in src:
 		var g: Dictionary = src[nm] if src[nm] is Dictionary else {}
 		var nat := String(g.get("pais", "USA"))
@@ -555,17 +638,22 @@ static func _gyms(w: GameWorld, src: Dictionary) -> Dictionary:
 		t.crest_shape = int(cr[0])
 		t.crest_pattern = int(cr[1])
 		t.logo_style = absi(hash(t.name + "logo")) % GymLogo.STYLES.size()
-		t.reputation = clampf(maxf(t.reputation, 78.0 + float(absi(hash(nm)) % 14)), 0.0, 92.0)
+		t.reputation = clampf(maxf(t.reputation, floor_rep + float(absi(hash(nm)) % 14)), 0.0, 92.0)
 		t.balance = maxf(t.balance, t.reputation * 20000.0)
 		out[nm] = t
 	return out
 
 
 ## O lutador real no lugar do gerado: mesmo nível, rating e fama do lugar; o resto do arquivo.
-static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int, pfl_rank: int = -1) -> Fighter:
+static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int, pfl_rank: int = -1, lvl: float = -1.0) -> Fighter:
 	var div := old.division
 	var dd := DataDB.division(div)
-	var level := float(old.level())
+	# Das outras ligas (PFL do elenco, ONE, regionais): a ficha da ESPN completa o que a linha não diz.
+	var lkey := String(e.get("nome", "")) + "|" + String(e.get("sobrenome", ""))
+	var lg: Dictionary = RealBouts.league_item(lkey) if not e.has("ufcstats") and (e.has("pfl") or e.has("org")) else {}
+	if not lg.is_empty():
+		e = _with_league(e, lg, gyms)
+	var level := lvl if lvl >= 0.0 else float(old.level())
 	if pfl_rank >= 0:
 		level = maxf(level, 78.0 - 1.6 * pfl_rank)
 	var by := int(e.get("nascimento", 0))
@@ -616,6 +704,8 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.vida["alterna"] = true
 	if e.has("ufcstats"):
 		f.vida["ufcstats"] = String(e.ufcstats)
+	if not lg.is_empty():
+		f.vida["ligas"] = lkey
 	# Bits independentes para medidas fornecidas, inclusive as do editor.
 	f.vida["medidas"] = (1 if e.has("altura") else 0) | (2 if e.has("envergadura") else 0) | (4 if e.has("peso_habitual") else 0)
 	var sample := UfcSample.of(f)
@@ -635,6 +725,9 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 				f.attrs[key] = clampf(float(value), 1.0, 100.0)
 	f.potential = maxf(f.potential, float(f.level()))
 	_record(f, e, sample)
+	if not lg.is_empty():
+		RealBouts.fit_record(f)
+		_temper(f, String(e.get("_traco", "")), e.has("tracos"))
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
 	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
@@ -647,8 +740,12 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	f.last_fight_week = old.last_fight_week
 	# Quem segue no UFC chega com a última luta na data de verdade (RealBouts).
 	var status := String((e.get("_profile", {}) as Dictionary).get("status", "ativo")) if e.get("_profile") is Dictionary else "ativo"
-	if not e.has("pfl") and status == "ativo":
+	if not e.has("pfl") and not e.has("org") and status == "ativo":
 		RealBouts.settle(f)
+	elif not lg.is_empty() and RealBouts.complete(f):
+		# Das outras ligas: a última luta é a de verdade, mas ninguém do elenco atual chega parado
+		# há mais de um ano.
+		f.last_fight_week = maxi(RealBouts.last_week(f), -52)
 	var gym := String(e.get("academia", ""))
 	if gyms.has(gym):
 		f.team_id = (gyms[gym] as Team).id
@@ -659,6 +756,107 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	w.fighters.erase(old.id)
 	w.fighters[f.id] = f
 	return f
+
+
+## As equipes da ESPN de quem é das outras ligas que ainda não são academias do jogo e reúnem ao
+## menos dois atletas do elenco (o país é o da maioria). Quem treina sozinho numa equipe pequena
+## fica numa inventada do país.
+static func _league_gyms(d: Dictionary, gyms: Dictionary) -> Dictionary:
+	var rows: Array = []
+	for div: String in (d.get("categorias", {}) as Dictionary):
+		for e: Variant in d["categorias"][div]:
+			if e is Dictionary and (e as Dictionary).has("pfl"):
+				rows.append(e)
+	var reg: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
+	for div: String in reg:
+		rows.append_array(reg[div])
+	var count := {}
+	var nations := {}
+	for e: Dictionary in rows:
+		var it := RealBouts.league_item(String(e.get("nome", "")) + "|" + String(e.get("sobrenome", "")))
+		var nm := String(it.get("equipe", "")).split(" / ")[0].strip_edges()
+		if nm == "" or nm.length() > 34 or _gym_named(gyms, nm) != "":
+			continue
+		count[nm] = int(count.get(nm, 0)) + 1
+		var nc: Dictionary = nations.get(nm, {})
+		var nat := String(e.get("pais", "USA"))
+		nc[nat] = int(nc.get(nat, 0)) + 1
+		nations[nm] = nc
+	var out := {}
+	for nm: String in count:
+		if int(count[nm]) < 2:
+			continue
+		var best := ""
+		for nat: String in (nations[nm] as Dictionary):
+			if best == "" or int(nations[nm][nat]) > int(nations[nm][best]):
+				best = nat
+		out[nm] = {"pais": best}
+	return out
+
+
+## A linha do elenco com o que a ficha da ESPN acrescenta: nascimento, altura, envergadura e
+## apelido quando a linha não tem; a equipe quando é uma das academias de verdade do jogo; os pontos
+## fortes, o repertório e o traço que o cartel mostra. A linha escrita sempre prevalece.
+static func _with_league(e: Dictionary, lg: Dictionary, gyms: Dictionary) -> Dictionary:
+	var out := e.duplicate()
+	var nasc := String(lg.get("nasc", "")).split("-")
+	if not out.has("nascimento") and nasc.size() == 3 and nasc[0].is_valid_int():
+		out["nascimento"] = int(nasc[0])
+		out["mes"] = int(nasc[1])
+	for k: String in ["altura", "envergadura", "apelido", "perfil"]:
+		if not out.has(k) and lg.has(k):
+			out[k] = lg[k]
+	if String(out.get("apelido", "")) == "":
+		out.erase("apelido")
+		if lg.has("apelido"):
+			out["apelido"] = lg["apelido"]
+	if not out.has("academia") and lg.has("equipe"):
+		var gym := _gym_named(gyms, String(lg["equipe"]).split(" / ")[0].strip_edges())
+		if gym != "":
+			out["academia"] = gym
+	if lg.get("rep") is Dictionary:
+		out["_rep"] = lg["rep"]
+	if lg.has("traco"):
+		out["_traco"] = lg["traco"]
+	return out
+
+
+## A academia de verdade do jogo com esse nome (sem diferença de caixa, acento, "Team"/"MMA").
+static func _gym_named(gyms: Dictionary, name: String) -> String:
+	var want := _gym_key(name)
+	if want == "":
+		return ""
+	for g: String in gyms:
+		if _gym_key(g) == want:
+			return g
+	return ""
+
+
+static func _gym_key(name: String) -> String:
+	var words: Array = []
+	for t: String in RealPhotos.slug(name, "").split("-", false):
+		if not t in ["team", "mma", "the", "academy", "gym", "fight", "club", "fc"]:
+			words.append(t)
+	return "".join(words)
+
+
+## O traço que a carreira mostra (frio em noite de cinturão, matador, showman...) entra no lugar
+## de um dos dois sorteados, sem formar par que não combina. Traços escritos no elenco prevalecem.
+static func _temper(f: Fighter, hint: String, written: bool) -> void:
+	if written or hint == "" or not Persona.TRAITS.has(hint) or f.traits.has(hint):
+		return
+	var keep := ""
+	for t: Variant in f.traits:
+		if not Persona._clashes(String(t), [hint]):
+			keep = String(t)
+			break
+	if keep == "":
+		for t: String in ["disciplinado", "humilde", "leal", "estrategista", "guerreiro"]:
+			if t != hint and not Persona._clashes(t, [hint]):
+				keep = t
+				break
+	f.traits = [hint, keep]
+	f.look["ex"] = int(((Persona.TRAITS[hint] as Dictionary)["ex"] as Array)[0])
 
 
 static func _fictional_team(w: GameWorld, f: Fighter, gyms: Dictionary, rng: RandomNumberGenerator) -> int:

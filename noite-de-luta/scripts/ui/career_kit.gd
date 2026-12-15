@@ -94,9 +94,9 @@ static func repute_card(w: GameWorld, f: Fighter) -> Control:
 	return UIKit.card_panel(card)
 
 
-## Golpe da casa, jeito na encarada e comemoração (vai no cartão da personalidade).
+## Jeito na encarada e comemoração (vão no cartão da noite de luta).
 static func signature_rows(f: Fighter) -> Array:
-	return [UIKit.kv("Golpe da casa", Signature.name_of(f), UIColors.GOLD), UIKit.kv("Na encarada", Signature.habit(f)), UIKit.kv("Comemoração", Signature.celebration(f))]
+	return [UIKit.kv("Na encarada", Signature.habit(f)), UIKit.kv("Comemoração", Signature.celebration(f))]
 
 
 # --- Organização -----------------------------------------------------------------------------
@@ -134,7 +134,7 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 	if Promotions.on_roster(w, f):
 		_head(card, top, "Elenco", UIColors.GOLD)
 		card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, int(f.promo.get("n", 0))), "luta restante", "lutas restantes")))
-		var how: String = {"inicial": "já era do elenco", "ranking": "em alta no ranking", "cinturao": "campeão continental",
+		var how: String = {"ranking": "em alta no ranking", "cinturao": "campeão continental",
 			"dwcs": "Contender Series", "presidente": I18n.t("convite da presidência"), "retorno": I18n.t("nova passagem"),
 			"reality": I18n.t("reality"), "olheiro": I18n.t("avaliação dos olheiros"), "substituto": "substituto de última hora", "estreia": "venceu na estreia"}.get(String(f.promo.get("how", "")), "")
 		if how != "":

@@ -7,10 +7,24 @@ extends RefCounted
 ##
 ## Cada item do arquivo: [data AAAA-MM-DD, V/D/E/SR, adversário, método, detalhe, round, m:ss,
 ## evento, cinturão 0/1, identificador do adversário no UFCStats].
+##
+## 3.23: quem é das outras ligas (PFL do elenco, ONE, KSW, Oktagon, ACA, RIZIN) tem a carreira
+## da ESPN em `data/world/lutas_ligas.json` (feito por `tools/lutas_ligas.py`), pela chave
+## "Nome|Sobrenome" da linha do elenco, guardada em `vida.ligas`. Mesmo formato de luta; o último
+## campo é a chave do adversário quando ele também está no arquivo e a luta aparece dos dois lados.
+## A ficha traz também nascimento, altura, envergadura, equipe, apelido e o que o cartel mostra
+## (repertório, pontos fortes e um traço de personalidade), que `RealWorld._put` aplica.
 
 const PATH := "res://data/world/lutas_ufc.json"
+const LEAGUES_PATH := "res://data/world/lutas_ligas.json"
+## Eventos que contam como circuito grande (o resto é regional). UFC é a liga (2).
+const MAJOR := ["PFL", "Bellator", "ONE", "RIZIN", "Rizin", "KSW", "OKTAGON", "Oktagon", "ACA", "ACB", "Cage Warriors",
+	"M-1", "LFA", "Strikeforce", "WEC", "PRIDE", "Pride", "DREAM", "BRAVE", "Brave", "UAE Warriors", "Invicta",
+	"Fight Nights", "AMC Fight Nights", "Jungle Fight", "Titan FC", "ROAD FC", "Road FC", "Shooto", "Pancrase", "DEEP",
+	"Eagle FC", "Hexagone", "ARES", "Ares", "Professional Fighters League", "Absolute Championship", "Dana White's Contender"]
 
 static var _data: Dictionary = {}
+static var _leagues: Dictionary = {}
 static var _index_key := ""
 static var _index: Dictionary = {}
 
@@ -22,15 +36,54 @@ static func _doc() -> Dictionary:
 	return _data
 
 
-## As lutas no UFC de um atleta real, da mais antiga para a mais nova ([] para os demais).
+static func _ligas() -> Dictionary:
+	if _leagues.is_empty():
+		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEAGUES_PATH)) if FileAccess.file_exists(LEAGUES_PATH) else null
+		_leagues = raw_doc if raw_doc is Dictionary else {"_": {}}
+	return _leagues
+
+
+## A ficha da ESPN de quem é das outras ligas, pela chave "Nome|Sobrenome" do elenco ({} se não houver).
+static func league_item(key: String) -> Dictionary:
+	var v: Variant = _ligas().get(key, {})
+	return v if v is Dictionary else {}
+
+
+## As lutas de verdade de um atleta real, da mais antiga para a mais nova ([] para os demais): as
+## do UFC (UFCStats) ou, para quem é das outras ligas, a carreira da ESPN.
 static func raw(f: Fighter) -> Array:
 	if f == null or not RealWorld.is_real_fighter(f):
 		return []
 	var uid := String(f.vida.get("ufcstats", ""))
-	if uid == "":
-		return []
-	var v: Variant = _doc().get(uid, [])
-	return v if v is Array else []
+	if uid != "":
+		var v: Variant = _doc().get(uid, [])
+		if v is Array and not (v as Array).is_empty():
+			return v
+	var lk := String(f.vida.get("ligas", ""))
+	if lk != "":
+		var l: Variant = league_item(lk).get("lutas", [])
+		if l is Array:
+			return l
+	return []
+
+
+## A lista da ESPN cobre a carreira inteira (o cartel do elenco tem no máximo uma luta a mais).
+static func complete(f: Fighter) -> bool:
+	var lk := String(f.vida.get("ligas", ""))
+	if lk == "" or String(f.vida.get("ufcstats", "")) != "":
+		return false
+	var n := (league_item(lk).get("lutas", []) as Array).size()
+	return n > 0 and n >= f.fights() - f.history.size() - 1
+
+
+## Do UFC é a liga (2); PFL, Bellator, ONE, as europeias e as asiáticas grandes são circuito (1).
+static func tier_of(event: String) -> int:
+	if event.begins_with("UFC") or event.begins_with("The Ultimate Fighter"):
+		return 2
+	for m: String in MAJOR:
+		if event.begins_with(m) or event.contains(" " + m + " ") or event.begins_with("20") and event.contains(m):
+			return 1
+	return 0
 
 
 static func has(f: Fighter) -> bool:
@@ -76,7 +129,8 @@ static func count_key(b: Array) -> String:
 	return kind + ("_w" if res == "V" else "_l")
 
 
-## O adversário no mundo do jogo, pelo identificador do UFCStats (null se não estiver).
+## O adversário no mundo do jogo, pelo identificador do UFCStats ou pela chave do elenco das
+## outras ligas (null se não estiver).
 static func opponent(w: GameWorld, uid: String) -> Fighter:
 	if uid == "":
 		return null
@@ -87,6 +141,9 @@ static func opponent(w: GameWorld, uid: String) -> Fighter:
 			var u := String(o.vida.get("ufcstats", ""))
 			if u != "":
 				_index[u] = o.id
+			var lk := String(o.vida.get("ligas", ""))
+			if lk != "":
+				_index[lk] = o.id
 		_index_key = key
 	return w.fighter(int(_index.get(uid, -1))) if _index.has(uid) else null
 
@@ -104,7 +161,7 @@ static func entry(w: GameWorld, f: Fighter, b: Array) -> Dictionary:
 		method = "DEC"
 	return {"method": method, "detail": String(b[4]), "round": int(b[5]), "time": secs, "week": wk,
 		"opp": o.id if o != null else -1, "opp_name": o.display_name() if o != null else String(b[2]),
-		"opp_nation": o.nation if o != null else "", "res": String(b[1]), "event": String(b[7]), "tier": 2,
+		"opp_nation": o.nation if o != null else "", "res": String(b[1]), "event": String(b[7]), "tier": tier_of(String(b[7])),
 		"title": int(b[8]) == 1, "bout": -1, "past": true, "real": true}
 
 
@@ -113,3 +170,74 @@ static func settle(f: Fighter) -> void:
 	var lw := last_week(f)
 	if lw > -99999 and lw < 0:
 		f.last_fight_week = lw
+
+
+## O cartel com as lutas de verdade dentro: cada tipo (nocaute, finalização, decisão) tem ao menos
+## as que a lista mostra; o que sobra do total do elenco fica na proporção sorteada. Se a lista
+## passa do total, vale a lista (a ESPN é mais nova). Com a carreira inteira na lista, a sequência
+## de chegada é a dela.
+static func fit_record(f: Fighter) -> void:
+	var l := before_game(null, f)
+	if l.is_empty():
+		return
+	var real := {"ko_w": 0, "sub_w": 0, "dec_w": 0, "ko_l": 0, "sub_l": 0, "dec_l": 0, "d": 0, "nc": 0}
+	for b: Array in l:
+		var k := count_key(b)
+		real[k] = int(real[k]) + 1
+	var r := f.record.duplicate()
+	# A lista é a carreira inteira (o elenco tem no máximo uma luta a mais): vale o cartel dela.
+	if f.history.is_empty() and l.size() >= f.fights() - 1:
+		r = real.duplicate()
+		r["w"] = int(real["ko_w"]) + int(real["sub_w"]) + int(real["dec_w"])
+		r["l"] = int(real["ko_l"]) + int(real["sub_l"]) + int(real["dec_l"])
+	for side: String in ["_w", "_l"]:
+		var keys: Array = ["ko" + side, "sub" + side, "dec" + side]
+		var total_key := "w" if side == "_w" else "l"
+		var need := 0
+		var pool := 0
+		for k: String in keys:
+			need += int(real[k])
+			pool += maxi(0, int(r.get(k, 0)) - int(real[k]))
+		var total := maxi(int(r.get(total_key, 0)), need)
+		var rest := total - need
+		var given := 0
+		for k: String in keys:
+			var add := 0
+			if pool > 0:
+				add = int(floor(float(rest) * float(maxi(0, int(r.get(k, 0)) - int(real[k]))) / float(pool)))
+			r[k] = int(real[k]) + add
+			given += add
+		r[keys[2]] = int(r[keys[2]]) + rest - given
+		r[total_key] = total
+	r["d"] = maxi(int(r.get("d", 0)), int(real["d"]))
+	r["nc"] = maxi(int(r.get("nc", 0)), int(real["nc"]))
+	f.record = r
+	if complete(f) and f.history.is_empty():
+		var run := 0
+		var want := ""
+		for i in range(l.size() - 1, -1, -1):
+			var res := String((l[i] as Array)[1])
+			if want == "":
+				if not res in ["V", "D"]:
+					break
+				want = res
+			if res != want:
+				break
+			run += 1
+		f.streak = run if want == "V" else -run
+
+
+## Saves de antes da 3.23 no Mundo real: quem é das outras ligas e tem ficha da ESPN recebe a
+## carreira de verdade, o cartel acertado e o repertório (sem mexer em atributos).
+static func migrate(w: GameWorld) -> void:
+	for f: Fighter in w.fighters.values():
+		if not RealWorld.is_real_fighter(f) or f.vida.has("ligas") or f.vida.has("ufcstats"):
+			continue
+		var lk := f.first + "|" + f.last
+		var it := league_item(lk)
+		if it.is_empty():
+			continue
+		f.vida["ligas"] = lk
+		fit_record(f)
+		if not f.vida.has("rep") and it.get("rep") is Dictionary:
+			RealRep.apply(f, {"_rep": it["rep"]}, false)
