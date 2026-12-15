@@ -28,6 +28,7 @@ func refresh() -> void:
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)
+	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenciar lutas, ver cards e cinturões", UIManager.push.bind("circuito")))
 	c.add_child(DashKit.shortcuts([
 		["belt", "Cinturões", func(): UIManager.push("titles")],
 		["list", "Resultados", func(): UIManager.push("results")],

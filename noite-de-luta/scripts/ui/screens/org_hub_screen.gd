@@ -67,6 +67,12 @@ func refresh() -> void:
 		var desk := Desk.new()
 		c.add_child(desk)
 		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
+	var reserved := 0
+	for div: String in Org.Eliminators.entries(w):
+		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
+			reserved += 1
+	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e defesas de cinturão"
+	c.add_child(UIKit.menu_row("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"})))
 	c.add_child(InboxKit.todo_block(w, refresh))
 	c.add_child(Secretary.make(w))
 	var scn := DashKit.scenario_card(w)
@@ -83,7 +89,9 @@ func refresh() -> void:
 	c.add_child(_champions_strip(w))
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
-	c.add_child(UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
+	c.add_child(UIKit.menu_group([
+		UIKit.menu_row("globe", "Circuito mundial", "", UIManager.push.bind("circuito")),
+		UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights"))]))
 	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)

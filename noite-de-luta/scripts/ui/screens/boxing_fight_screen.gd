@@ -3,6 +3,17 @@ extends BaseScreen
 ## O relógio só revela os dados que já chegaram ao ringue.
 const BoxUI = preload("res://scripts/ui/screens/boxing_screen.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
+const Match = preload("res://scripts/systems/boxing_match.gd")
+const DEFENSE := [["movel","Móvel"],["alta","Alta"],["fechada","Costelas"]]
+const PACE := [["medido","Poupar"],["regular","Normal"],["forte","Acelerar"]]
+const CARE := [["folego","Fôlego"],["gelo","Gelo"],["corte","Corte"]]
+const NOTES := {
+	"equilibrado":"Alterne o jab e as combinações.",
+	"pressao":"Feche as saídas e aumente o volume.",
+	"distancia":"Pontue com o jab e saia pelo lado.",
+	"contra":"Espere o rival entrar para responder.",
+	"corpo":"Castigue o tronco para tirar o fôlego.",
+	"clinch":"Trave a curta distância. Insistir pode custar um ponto."}
 const SPEED := [1.0, 2.0, 6.0]
 const TINT := [BoxUI.RED,BoxUI.BLUE]
 var _league: League
@@ -16,6 +27,12 @@ var _state := "corner"
 var _round := {}
 var _plans := []
 var _plan := "equilibrado"
+var _guard := "movel"
+var _pace := "regular"
+var _care := "folego"
+var _panel := "plan"
+var _history := []
+var _inspect := 0
 var _clock := 0.0
 var _index := 0
 var _speed := 0
@@ -57,7 +74,10 @@ func _rebuild() -> void:
 	_engine = _league.open_match(_row)
 	_plans = []
 	_round = {}
-	_plan = "equilibrado"
+	_use_order("equilibrado")
+	_history.clear()
+	_inspect = 0
+	_panel = "read" if _mode == "replay" else "plan"
 	_state = "corner"
 	_index = 0
 	_reports.clear()
@@ -68,7 +88,7 @@ func _rebuild() -> void:
 			_round = _engine.run_round(pair[0],pair[1])
 			_store_damage()
 			_plans.append(pair)
-			_plan = pair[0]
+			_use_order(pair[0])
 	set_process(false)
 
 
@@ -93,8 +113,8 @@ func refresh() -> void:
 			_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
 		return
 	var c := reset()
-	c.add_theme_constant_override(&"separation",14)
-	var label := "EXIBIÇÃO" if _mode == "friendly" else ("CAGEPULSE TV" if _mode == "replay" else "CINTURÃO" if _row.title else "CIRCUITO MUNDIAL")
+	c.add_theme_constant_override(&"separation",9 if _round.is_empty() else 14)
+	var label := "EXIBIÇÃO" if _mode == "friendly" else ("CAGEPULSE TV" if _mode == "replay" else BoxUI.stage_name(_row).to_upper())
 	BoxUI.heading(c,_leave,label)
 	BoxUI.ribbon(c,League.DIVISIONS[_row.div][1], "%s   •   %d × %d min" % [_row.venue,_row.rounds,int(_engine.limit / 60)])
 	if _save_error:
@@ -107,21 +127,150 @@ func refresh() -> void:
 		_corner(c)
 
 
+func _use_order(order: String) -> void:
+	var fields := Match.instructions(order)
+	_plan = fields[0]
+	_guard = fields[1]
+	_pace = fields[2]
+	_care = fields[3]
+
+
+func _options(c: VBoxContainer, heading: String, choices: Array, current: String, select: Callable) -> void:
+	var row := UIKit.hbox(8)
+	var name_label := UIKit.colored(heading.to_upper(), BoxUI.MUTED, "Meta")
+	name_label.custom_minimum_size.x = 101
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name_label)
+	var controls := UIKit.segment(choices, current, func(key: String):
+		select.call(key)
+		refresh())
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(controls)
+	c.add_child(row)
+
+
+func _advice(read: Dictionary) -> String:
+	var diff := absi(int(_f[0].reach_cm - _f[1].reach_cm))
+	var own: Dictionary = {} if _round.is_empty() else _round.stats[0]
+	var other: Dictionary = {} if _round.is_empty() else _round.stats[1]
+	match read.reason:
+		"curto": return "O rival tem %d cm a mais de alcance. Entre por trás do jab." % diff
+		"longo": return "Use os %d cm de vantagem no alcance. Pontue de fora." % diff
+		"atras": return "A luta parece desfavorável. Precisamos tomar a iniciativa."
+		"frente": return "Parece que temos vantagem. Pontue sem aceitar a troca."
+		"queda": return "Você derrubou o rival. Corte as saídas sem se expor."
+		"recuperar": return "Recupere o fôlego. Saia da linha depois de golpear."
+		"resposta": return "Entraram %d contragolpes. Encurte as séries e saia de lado." % other.counters
+		"costelas": return "%d acertos no tronco. Feche os cotovelos e responda." % other.body
+		"jab": return "Você tomou %d jabs. Tire a distância do rival." % other.jab_landed
+		"volume": return "O rival ditou o ritmo. Espere a entrada para responder."
+		"bloqueio": return "%d golpes pararam na guarda. Varie a altura dos ataques." % own.blocked
+		"abertura": return "%d acertos no corpo. Continue buscando essa abertura." % own.body
+	return NOTES[_f[0].look.bx_style]
+
+
+func _corner_card(c: VBoxContainer) -> void:
+	var read: Dictionary = _engine.read_corner(0)
+	var choices := Match.instructions(read.order)
+	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
+		var heading := "R%d   /   %s" % [_engine.round_no + 1, League.PLANS[choices[0]]]
+		BoxUI.ribbon(box, "Seu canto", heading.to_upper())
+		var row := UIKit.hbox(12)
+		var note := UIKit.colored(_advice(read), Color.WHITE, "Small", true)
+		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(note)
+		var active: bool = read.order == Match.command(_plan, _guard, _pace, _care)
+		var apply := UIKit.button("Em uso" if active else "Aplicar","ChipButton",func():
+			_use_order(read.order)
+			refresh())
+		apply.disabled = active
+		apply.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(apply)
+		box.add_child(row)
+		if read.warning:
+			box.add_child(UIKit.colored("Advertência por amarrar. Reincidir pode custar um ponto.", BoxUI.GOLD, "Small", true))
+		if not _round.is_empty():
+			var metrics := UIKit.hbox(12)
+			for spec in [["Fôlego",_round.stamina[0],Color("#53D9B9")],["Inchaço",read.swell,BoxUI.GOLD],["Corte",read.cut,BoxUI.RED]]:
+				var tile := UIKit.vbox(4)
+				tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tile.add_child(BoxUI._text(spec[0],"Meta",BoxUI.MUTED))
+				tile.add_child(UIKit.bar(clampf(spec[1],0.0,1.0),1.0,spec[2],7))
+				metrics.add_child(tile)
+			box.add_child(metrics)
+	, 9))
+
+
+func _round_review(c: VBoxContainer, final: bool) -> void:
+	if _history.is_empty():
+		return
+	var round_data: Dictionary = _history[_inspect]
+	var options := []
+	for i in _history.size():
+		options.append([str(i), "R%d" % (i + 1)])
+	c.add_child(UIKit.scroll_tabs(options,str(_inspect),func(key: String):
+		_inspect = int(key)
+		refresh()))
+	_line(c,_f[0].last,"R%d" % round_data.round,_f[1].last)
+	var a: Dictionary = round_data.stats[0]
+	var b: Dictionary = round_data.stats[1]
+	for spec in [["landed","Acertos","thrown"],["jab_landed","Jabs","jabs"],["body","Tronco","body_thrown"],
+			["clean","Golpes limpos"],["counters","Contragolpes"],["blocked","Na guarda"],["kd","Knockdowns"]]:
+		var key: String = spec[0]
+		var left := str(a[key])
+		var right := str(b[key])
+		if spec.size() > 2:
+			left += " / " + str(a[spec[2]])
+			right += " / " + str(b[spec[2]])
+		_line(c,left,spec[1],right)
+		var bars := UIKit.hbox(6)
+		var top := maxf(1, maxf(a[key], b[key]))
+		for side in 2:
+			var meter := UIKit.bar(round_data.stats[side][key],top,TINT[side],5)
+			meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if side == 0:
+				meter.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+			bars.add_child(meter)
+		c.add_child(bars)
+	_line(c,"%.0f%%" % (round_data.stamina[0]*100),"Fôlego","%.0f%%" % (round_data.stamina[1]*100))
+	_line(c,"%.0f%%" % (round_data.damage[0]*100),"Desgaste","%.0f%%" % (round_data.damage[1]*100))
+	for field in ["warnings","deductions"]:
+		if a.get(field,0) or b.get(field,0):
+			_line(c,str(a[field]),"Advertências" if field == "warnings" else "Pontos perdidos",str(b[field]))
+	if final or _mode == "replay":
+		var red := Match.instructions(round_data.plans[0])
+		var blue := Match.instructions(round_data.plans[1])
+		_line(c,League.PLANS[red[0]],"Plano",League.PLANS[blue[0]])
+		if _engine.modern:
+			for spec in [[1,"Guarda",DEFENSE],[2,"Ritmo",PACE],[3,"Cuidado",CARE]]:
+				if spec[0] == 3 and round_data.round == 1:
+					continue
+				var titles := {}
+				for option in spec[2]:
+					titles[option[0]] = option[1]
+				_line(c,titles[red[spec[0]]],spec[1],titles[blue[spec[0]]])
+	if final and round_data.cards[0] != [0,0]:
+		for i in 3:
+			var pts: Array = round_data.cards[i]
+			_line(c,str(pts[0]),"Jurado %d" % (i + 1),str(pts[1]))
+
+
 func _corner(c: VBoxContainer) -> void:
 	if _round.is_empty():
 		c.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
-		for i in 2:
-			var f := _f[i]
-			BoxUI.ribbon(c, f.display_name(), "%d cm  /  %d de alcance" % [f.height_cm,f.reach_cm], TINT[i])
+		_line(c,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
 	else:
-		BoxUI.ribbon(c,"Intervalo", "Após o round %d" % _engine.round_no)
-		_line(c,_f[0].last,"",_f[1].last)
-		_stats(c,_round)
-		_line(c, "%.0f%%" % (_round.stamina[0]*100),"Fôlego","%.0f%%" % (_round.stamina[1]*100))
-		_line(c, "%.0f%%" % (_round.damage[0]*100),"Desgaste","%.0f%%" % (_round.damage[1]*100))
-		c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
-	if _mode != "replay":
-		c.add_child(UIKit.section_header("Seu canto   /   " + _f[0].last))
+		if _mode != "replay":
+			c.add_child(UIKit.segment([["plan","Seu canto"],["read","Análise"]],_panel,func(tab: String):
+				_panel = tab
+				refresh()))
+		if _panel == "read":
+			_round_review(c,false)
+			c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
+	if _mode != "replay" and _panel == "plan" and _engine.modern:
+		_corner_card(c)
+	if _mode != "replay" and _panel == "plan":
+		BoxUI.ribbon(c, "Plano de luta", _f[0].last)
 		for pair in [["equilibrado","pressao","distancia"],["contra","corpo","clinch"]]:
 			var row := UIKit.hbox(7)
 			for key in pair:
@@ -135,9 +284,14 @@ func _corner(c: VBoxContainer) -> void:
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				row.add_child(b)
 			c.add_child(row)
-		var notes := {"equilibrado":"Alterne jab e combinações conforme a distância.","pressao":"Encurte o ringue e aumente o volume. Gasta mais fôlego.","distancia":"Use o jab e saia pelas laterais.","contra":"Espere o ataque e responda na abertura.","corpo":"Concentre os golpes no tronco para cansar o rival.","clinch":"Trave a curta distância e recupere o fôlego."}
-		c.add_child(UIKit.colored(notes[_plan],BoxUI.MUTED,"Small",true))
-	else:
+		if _engine.modern:
+			_options(c, "Guarda", DEFENSE, _guard, func(key: String): _guard = key)
+			_options(c, "Ritmo", PACE, _pace, func(key: String): _pace = key)
+			if not _round.is_empty():
+				_options(c, "Cuidado", CARE, _care, func(key: String): _care = key)
+		if not _round.is_empty():
+			c.add_child(UIKit.colored(NOTES[_plan],BoxUI.MUTED,"Small",true))
+	elif _mode == "replay" and _round.is_empty():
 		c.add_child(UIKit.label("Reprise com as instruções originais dos dois cantos.", "Small",true))
 	var actions := UIKit.hbox(10)
 	var next := UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
@@ -147,11 +301,13 @@ func _corner(c: VBoxContainer) -> void:
 	footer().add_child(actions)
 
 
-func _next() -> void:
+func _next(auto := false) -> void:
 	var plans: Array = _row.plans
 	var pair := [_plan,"equilibrado"]
 	if _mode == "replay":
-		pair = plans[_engine.round_no] if _engine.round_no < plans.size() else ["equilibrado","equilibrado"]
+		pair = plans[_engine.round_no] if _engine.round_no < plans.size() else ["",""]
+	elif _engine.modern:
+		pair = ["" if auto else Match.command(_plan, _guard, _pace, _care), ""]
 	elif _engine.round_no > 0:
 		# O outro canto administra o gás, reage à desvantagem e
 		# procura responder à última instrução do jogador.
@@ -167,7 +323,7 @@ func _next() -> void:
 		elif _round.damage[1] > 0.56:
 			pair[1] = "distancia"
 	_round = _engine.run_round(pair[0],pair[1])
-	_plans.append(pair.duplicate())
+	_plans.append(_round.plans.duplicate())
 
 
 func _start_round() -> void:
@@ -187,7 +343,7 @@ func _start_round() -> void:
 
 func _show_ring(c: VBoxContainer) -> void:
 	_stage = FightStage2D.new()
-	_stage.setup_boxing(_world,_f[0],_f[1])
+	_stage.setup_boxing(_world,_f[0],_f[1],String(_row.get("stage","title" if _row.title else "ranked")))
 	_stage.event_shown.connect(_on_event_shown)
 	_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
 	_stage.intro = _engine.round_no == 1 and _mode != "replay"
@@ -313,6 +469,8 @@ func _on_event_shown(beat: Dictionary) -> void:
 		_label.text = "%s   •   %s   /   %s" % [_f[beat.side].last,action,label]
 	elif beat.type == "kd":
 		_label.text = "Knockdown   •   " + _f[beat.side].last
+	elif beat.has("sanction"):
+		_label.text = ("Advertência" if beat.sanction == "warning" else "−1 ponto") + "   •   " + _f[beat.offender].last
 	for i in 2:
 		var stats: Dictionary = beat.stats[i]
 		_score[i].text = "%d / %d" % [stats.landed,stats.thrown]
@@ -321,6 +479,9 @@ func _on_event_shown(beat: Dictionary) -> void:
 
 func _store_damage() -> void:
 	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))
+	_history.append({"stats":_round.stats,"round":_round.round,"plans":_round.plans,
+		"cards":_round.cards,"stamina":_round.stamina,"damage":_round.damage})
+	_inspect = _history.size() - 1
 
 
 func _open_damage() -> void:
@@ -379,6 +540,7 @@ func _complete() -> void:
 	_stage = null
 	if _engine.result.is_empty():
 		_state = "corner"
+		_panel = "read" if _mode == "replay" else "plan"
 		if _mode == "career":
 			_row.plans = _plans.duplicate(true)
 			_save_error = not _league.save(_write_path)
@@ -391,8 +553,10 @@ func _complete() -> void:
 func _resolve() -> void:
 	if _state != "corner":
 		return
+	var auto := false
 	while _engine.result.is_empty():
-		_next()
+		_next(auto)
+		auto = true
 		_store_damage()
 	_commit()
 
@@ -442,9 +606,12 @@ func _verdict(c: VBoxContainer) -> void:
 	if _mode == "career":
 		var f := _league.w.fighter(_league.player)
 		BoxUI.ribbon(c,"Cartel " + f.record_text(), ("Campeã" if f.is_female() else "Campeão") if _league.rank_of(f.id) == 0 else "#%d no mundo" % _league.rank_of(f.id))
-		BoxUI.ribbon(c,"Bolsa " + Fmt.money(_row.gross), "Equipe e camp  −" + Fmt.money(_row.cost))
+		BoxUI.ribbon(c,"Garantia " + Fmt.money(_row.gross), "Equipe e camp  −" + Fmt.money(_row.cost))
+		if _row.get("win_bonus", 0) > 0:
+			BoxUI.ribbon(c,"Bônus de vitória",Fmt.money(_row.get("bonus",0)))
 		BoxUI.ribbon(c,"Líquido",Fmt.money(_row.net))
 	c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
+	_round_review(c, true)
 	var buttons := UIKit.hbox(10)
 	var again := UIKit.button("Reprise","GhostButton",func():
 		_mode = "replay"

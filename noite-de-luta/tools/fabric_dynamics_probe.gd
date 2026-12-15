@@ -168,6 +168,36 @@ func _seek() -> void:
 	_check(not _surface(r).is_empty(), "Gravação antiga perdeu o calção")
 
 
+## O calção do boxe e a bermuda de MMA compartilham o identificador
+## board nos elencos antigos. A troca não pode herdar o molde do outro.
+func _boxing_trunks() -> void:
+	for female in [false,true]:
+		var r := _actor("board",1,female)
+		r.face = FaceGen.features(324,2,29,{"fem":int(female)})
+		r._read_face()
+		r._prep()
+		for frame in 22:
+			r.pose = {"nl_h": 1.85 * frame, "nl_k": 22.0, "fl_h": -17.0, "torso": 12.0}
+			r.secondary(1.0/60.0)
+		var held := r.pose.duplicate()
+		var mma := _surface(r)
+		var end_mma := r._tt[-1]
+		r.boxing = true
+		var box := _surface(r)
+		var colors := r._mc.duplicate()
+		_check(r._tt[-1] > end_mma and box != mma, "Boxe herdou a bermuda do MMA")
+		_check(r._tt[-1] < Rig2D.L_THIGH, "A barra encobriu o joelho")
+		_mesh(r,"nl")
+		_mesh(r,"fl")
+		for frame in 17:
+			r.pose = {"nl_h": -2.3 * frame,"nl_k":33.0}
+			r.secondary(1.0/60.0)
+		r.pose = held.duplicate()
+		_check(_surface(r) == box and colors == r._mc, "A reprise do boxe alterou a prega ou a iluminação")
+		r.boxing = false
+		_check(_surface(r) == mma, "O molde do boxe ficou preso no calção de MMA")
+
+
 ## Mantém as coxas paralelas e gira apenas o joelho. A extremidade
 ## recolhida deve puxar mais tecido, mesmo depois de cessar a rotação.
 func _stretch(rate: int) -> void:
@@ -191,6 +221,7 @@ func _stretch(rate: int) -> void:
 
 func _initialize() -> void:
 	_seek()
+	_boxing_trunks()
 	for rate in [30, 60, 120]:
 		_stretch(rate)
 	var peak := Vector3.ZERO

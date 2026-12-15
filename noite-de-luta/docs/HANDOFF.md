@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 125 de 15/12/2026 — CagePulse MMA 3.8.0 (versionCode 150) — Circuitos e cinturões
+
+- Empresário → Circuito mundial → Agenciar procura até quatro vagas reais de três a nove semanas à frente. A casa considera público local, ranking, equilíbrio e rivalidade. A proposta combina garantia e bônus. Recusa bloqueia aquela dupla por seis semanas. A tela confere disponibilidade e valores novamente ao enviar e só então consome o sorteio.
+- Presidente → Organização → Divisões abre eliminatórias, defesas, unificações e títulos vagos ou interinos. O vencedor elegível de uma eliminatória tem 20 semanas de preferência. A organização protege a vaga ao completar o card. Cumprir ou retirar a preferência afeta o apoio dos sócios. O registro opcional fica em `w.support.eliminators`.
+- Agenda e Resultados abrem as noites do mundo por circuito. Títulos acompanha os campeões, a fila e as chaves da temporada. Na liga asiática, a ordem de seleção para uma disputa combina rating e até três resultados da própria casa nas últimas 52 semanas. Não há sorteio ao navegar.
+- Boxe → Carreira tem eliminatória, defesa obrigatória, propostas com garantia, bônus ou TV e camps de 5, 8 ou 12 semanas. A cronologia guarda até 128 resultados por categoria, separada dos clipes. No intervalo, o córner lê as ações do round e pode ajustar guarda, ritmo e cuidado. Amarrações repetidas podem render advertência e desconto. Partidas antigas do arquivo .cpb mantêm a lógica de replay anterior.
+- A profundidade e os apoios na freada, na saída da grade e no giro agora variam com a carga. Os calções acompanham o movimento da perna e têm detalhes por distância de câmera. Cordas e grade reagem ao lado pressionado. A identidade de luz, lona e LED muda por competição e por tipo de luta de boxe.
+- Verificações específicas em `tools/org_divisions_probe.gd`, `tools/design_shots.gd -- --runner=circuit_runner`, `boxing_world_probe.gd`, `boxing_match_probe.gd`, `movement_probe.gd` e `fabric_dynamics_probe.gd`. Para capturar exemplos, rode o circuito com janela e acrescente `--out=DIR` depois de `--runner=circuit_runner`.
+
 ## Rodada 124 de 15/12/2026 — CagePulse MMA 3.7.0 (versionCode 149) — Contato e danos
 
 - Em `fight_stage_2d.gd`, a extensão de socos e cotoveladas considera a superfície do alvo e o tamanho da luva. Alternar as mãos, repetir o jab e voltar de uma defesa têm tempos diferentes. Chutes e joelhadas ao corpo acompanham a altura do tronco, inclusive no clinch. A pressão na panturrilha segue a canela.

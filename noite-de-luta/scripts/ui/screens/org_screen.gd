@@ -4,13 +4,21 @@ extends BaseScreen
 
 
 const CashBoard := preload("res://scripts/ui/cash_board.gd")
+const Divisions := preload("res://scripts/ui/org_divisions.gd")
 var _tab := "geral"
+var _division := ""
+var _kind := ""
+var _selected: Array = []
 
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organização"
 	_tab = String(p.get("tab", "geral"))
+	_division = String(p.get("div", ""))
+	if _division != "":
+		screen_title = Matchmaker.division_title(_division)
+		show_nav = false
 
 
 func _select(key: String) -> void:
@@ -27,7 +35,14 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(UIKit.tabs([["geral", "Panorama"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	if w.is_president() and _division != "":
+		Divisions.detail(self, w, c, _division)
+		return
+	c.add_child(UIKit.tabs([["geral", "Panorama"], ["divisoes", "Divisões"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	if _tab == "divisoes":
+		Divisions.list(w, c)
+		columnize(c, 2, 2)
+		return
 	if _tab == "extrato":
 		c.add_child(UIKit.kv("Saldo em caixa", Fmt.money(t.balance)))
 		c.add_child(CashBoard.ledger(t))

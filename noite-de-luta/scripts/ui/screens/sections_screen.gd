@@ -241,6 +241,7 @@ func _build_sections(w: GameWorld) -> void:
 		mine.append(["globe", I18n.t("Mundo da academia"), _go.bind("hub_world"), I18n.t("Agenda, temporada, prêmios e notícias")])
 		mine.append(["money", I18n.t("Negócios"), _go.bind("business"), I18n.t("Alunos, turmas, loja e patrocínio")])
 	var league := [
+		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
 		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
 		["list", I18n.t("Resultados"), _go.bind("results"), I18n.t("Os cards das últimas semanas, luta a luta")],

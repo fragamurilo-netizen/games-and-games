@@ -1335,10 +1335,15 @@ var _yaw_s := 0.0
 var _yaw_c := 1.0
 var _arc_depth := 0.0
 var _cut_angle := Vector2.ZERO
+var _lane_width := Vector2(1.58, 0.0)
+var _stride_speed := [0.0, 0.0]
+var _brake_load := [Vector2.ZERO, Vector2.ZERO]
+var _side_speed := [0.0, 0.0]
 var _orbit_steps := [0.0, 0.0]
 var _arc_speed := 0.0
 var _angle_advantage := 0.0
 var _escape_side := 0.0
+var _escape_rate := 0.0
 var _center_mix := 0.02
 var _cage_side := 1.0
 var _plum := -1
@@ -1539,6 +1544,20 @@ var _fence_wob := 0.0
 var _net_left := Vector2.ZERO
 var _net_right := Vector2.ZERO
 var _net_y := Vector2(3.7, 3.7)
+## Centro da pressão no eixo de profundidade e deslocamento de cada
+## corda (de baixo para cima). A velocidade fica só no palco ao vivo.
+var _net_depth := Vector2.ZERO
+var _cables: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+var _cable_speed: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+var _rope_ink := PackedColorArray()
+var _light_a := Color("#80BFFF")
+var _light_b := Color("#FFD898")
+var _mat_face := Color("#E1E1DA")
+var _mat_edge := Color("#818E9B")
+var _pad_leather := Color("#182335")
+var _paint_accent := Color("#CAD6DF")
+var _belt_night := false
+var _apron_pattern := 0
 ## Linhas da ficha técnica de cada um: cartel, idade, altura, envergadura e base.
 var _scale_kg: Array = []
 var _tape: Array = []
@@ -1568,17 +1587,16 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_net_left = Vector2.ZERO
 	_net_right = Vector2.ZERO
 	_net_y = Vector2(3.7, 3.7)
+	_net_depth = Vector2.ZERO
+	_cables.fill(Vector4.ZERO)
+	_cable_speed.fill(Vector4.ZERO)
+	_venue_colors({})
 	_fence_wob = 0.0
-	_cut_angle = Vector2.ZERO
 	_lens_distance = CAM_D
 	_lens_height = EYE_H
 	_lens_focus = 0.0
 	_azimuth = 0.0
-	_arc_depth = 0.0
-	_arc_speed = 0.0
-	_angle_advantage = 0.0
-	_escape_side = 0.0
-	_orbit_steps = [0.0, 0.0]
+	_reset_stride()
 	_eng = 0.0
 	_eng_hold = 0.0
 	_schools = [fa.base, fb.base]
@@ -1666,13 +1684,13 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 
 ## Equipamento e identidade exclusivos do boxe. As escolhas ficam
 ## no palco e não alteram a ficha do atleta ou uma carreira de MMA.
-func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter) -> void:
+func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranked") -> void:
 	setup(w, fa, fb, Color("#D61D3A"))
 	boxing = true
 	ring = true
 	production = 2
 	custom_minimum_size = Vector2(0, 236)
-	apply_identity({"key": "boxe", "name": "CagePulse Boxe", "logo": "BOXE", "c1": _org, "c2": Color("#D4AD62")})
+	apply_identity({"key": "boxe", "name": "CagePulse Boxe", "logo": "BOXE", "c1": _org, "c2": Color("#D4AD62"), "stage": stage})
 	_brand = OrgEmblems.mark_texture("BOXE", "escudo", _org, _org2, 160, false, "estrela")
 	_brand_w = OrgEmblems.mark_texture("BOXE", "escudo", _org, _org2, 128, true, "estrela")
 	_schools = ["boxe", "boxe"]
@@ -1744,6 +1762,7 @@ func apply_identity(ident: Dictionary) -> void:
 	_promoter_info = Desk.profile(String(ident.get("league", ident.get("key",""))), String(ident.get("name","")))
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
+	_venue_colors(ident)
 	_look = OrgLook.of(ident)
 	_brand = null
 	_brand_w = null
@@ -2166,6 +2185,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_replayed = false
 			_cx = 0.0
 			_plum = -1
+			_reset_stride()
 			for i in 2:
 				(rigs[i] as Rig2D).dir = 1.0 if i == 0 else -1.0
 		"fim_round":
@@ -2920,6 +2940,8 @@ func _record(dt: float) -> void:
 func _frame(dt: float) -> Dictionary:
 	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	fr["net"] = [_net_left, _net_right, _net_y]
+	if ring or not _net_depth.is_zero_approx():
+		fr["tension"] = [_net_depth, _cables[0], _cables[1]]
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
 		fr["p"].append(r.pose.duplicate())
 		if r != ref:
@@ -3468,6 +3490,21 @@ func _advance_rhythm(dt: float) -> void:
 		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain) * (0.87 + 0.26 * drift - 0.15 * r.sting)
 
 
+func _reset_stride() -> void:
+	_stride_speed.fill(0.0)
+	_side_speed.fill(0.0)
+	_brake_load.fill(Vector2.ZERO)
+	_vel.fill(0.0)
+	_orbit_steps.fill(0.0)
+	_cut_angle = Vector2.ZERO
+	_lane_width = Vector2(1.58, 0.0)
+	_arc_speed = 0.0
+	_arc_depth = 0.0
+	_angle_advantage = 0.0
+	_escape_side = 0.0
+	_escape_rate = 0.0
+
+
 ## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
 ## atraso e os atletas descrevem dois arcos opostos no chão. Em golpes e
 ## quedas as duas profundidades convergem antes do instante de contato.
@@ -3481,10 +3518,17 @@ func _track_space(dt: float) -> float:
 	var evader := 1 - presser
 	var move := String(st.get("move", "circular"))
 	var wall := smoothstep(0.45, 0.90, absf(float(st.get("space", 0.0))))
+	if upright and bool(st.cage):
+		wall = 1.0
 	var role := (1.0 if evader == 0 else -1.0) * (0.42 if move == "circular" else 1.0)
-	_escape_side = lerpf(_escape_side, role if upright else 0.0, 1.0 - exp(-6.5 * dt))
+	# Ao trocar quem persegue e quem contorna, os dois ainda carregam
+	# a velocidade transversal da passada anterior.
+	var goal := role if upright else 0.0
+	var turn := _damped(_escape_side - goal, _escape_rate, 7.1, 1.0, dt)
+	_escape_side = goal + turn.x
+	_escape_rate = turn.y
 	var lane_target := 0.0
-	if upright and not bool(st.cage) and not AppSettings.reduce_motion:
+	if upright and not AppSettings.reduce_motion:
 		var strain := float(_strain[evader])
 		var cycle := (_time + float(rigs[evader].manner.phase)) / (2.58 + 0.36 * float(rigs[evader].inertia))
 		var phase := fposmod(cycle, 1.0)
@@ -3496,6 +3540,14 @@ func _track_space(dt: float) -> float:
 		# ajuste curto da base, sem oscilação extra durante o contato.
 		var trail := smoothstep(0.51, 0.71, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
 		var room := (0.54 if int(st.dist) < 2 else 0.29) * (1.0 - 0.47 * wall)
+		# Contra o limite, transforma o recuo num passo ao longo da
+		# lateral. O corte do adversário fecha parte dessa saída.
+		if wall > 0.0:
+			var edge := float(st.get("angle", 0.0)) * (1.0 if evader == 0 else -1.0)
+			var open := clampf(0.69 + edge * 0.44 - (0.15 if cut else 0.0), 0.26, 0.95)
+			room = lerpf(room, open * (0.95 if ring else 1.14), wall)
+			var plant := smoothstep(0.06, 0.32, phase) * (1.0 - smoothstep(0.48, 0.94, phase))
+			exit_step = lerpf(exit_step, plant, wall)
 		room *= (rigs[evader] as Rig2D).style_motion.gait.w
 		lane_target = bias * (exit_step - trail * (0.32 if cut else 0.14)) * room
 		lane_target *= (1.0 - 0.52 * strain) * (1.0 - _eng)
@@ -3504,7 +3556,9 @@ func _track_space(dt: float) -> float:
 	travel += _cut_angle.x * maxf(0.0, 1.0 - absf(travel))
 	var edge := float(st.get("angle", 0.0)) if upright else 0.0
 	_angle_advantage = lerpf(_angle_advantage, edge, 1.0 - exp(-5.0 * dt))
-	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8, 0.9, dt)
+	var outside: Rig2D = rigs[evader]
+	var mobility := clampf((1.0 - 0.32 * float(_strain[evader]) - 0.28 * outside.leg_dmg) / outside.inertia, 0.46, 1.13)
+	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8 * mobility, 0.94, dt)
 	_arc_depth = clampf(travel + arc.x, -1.0, 1.0)
 	_arc_speed = arc.y
 	var edge_limit := 1.0 - smoothstep(0.45, 0.85, absf(float(st.get("space", 0.0))))
@@ -3524,11 +3578,15 @@ func _track_space(dt: float) -> float:
 	if _act.get("type", "") == "golpe":
 		var hit_at := _contact_time(String(_act["b"].get("k", "")))
 		free *= 1.0 - smoothstep(0.0, maxf(0.08, hit_at * 0.88), float(_act["p"]))
-	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta"]:
+	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta", "move", "pausa"]:
 		return 0.0
 	var width := 1.92 if int(st.dist) == 0 else (1.58 if int(st.dist) == 1 else 1.0)
-	width *= 1.0 - 0.41 * wall
-	return _arc_depth * width * free * (0.65 if AppSettings.reduce_motion else 1.0)
+	width *= 1.0 - (0.29 if ring else 0.21) * wall
+	# Distância e proximidade da grade mudam entre lances. Transportar
+	# a largura anterior evita saltos de profundidade na troca de faixa.
+	var radius := _damped(_lane_width.x - width, _lane_width.y, 7.0, 1.0, dt)
+	_lane_width = Vector2(width + radius.x, radius.y)
+	return _arc_depth * _lane_width.x * free * (0.65 if AppSettings.reduce_motion else 1.0)
 
 
 ## A mão da frente pergunta e o adversário reage um instante depois. A dupla
@@ -3570,6 +3628,7 @@ func _animate(dt: float) -> void:
 	_center_mix = 1.0 - exp(-1.21 * dt)
 	_range_beat = _measure_range()
 	var orbit := _track_space(dt)
+	var stepping: bool = standing and _act.get("type", "") in ["", "move", "pausa", "estudo"] and _eng < 0.14
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -3612,25 +3671,39 @@ func _animate(dt: float) -> void:
 		# conserva a separação entre os dois e zera no choque.
 		var pivot_center := 0.31 * _escape_side * orbit
 		tg_pose["orbit"] = (orbit if i == 0 else -orbit) + pivot_center
+		var lateral := (float(tg_pose.orbit) - float(r.pose.get("orbit", 0.0))) / maxf(dt, 0.001)
+		_side_speed[i] = lerpf(float(_side_speed[i]), clampf(lateral, -4.2, 4.2) if stepping else 0.0, 1.0 - exp(-20.0 * dt))
 		if absf(orbit) > 0.001:
 			# A linha do peito gira junto à direção do adversário.
 			var line := atan2(2.0 * orbit, maxf(1.4, absf(float(pxs[1]) - float(pxs[0]))))
 			var lead_sign := 1.0 if r.lead() == "n" else -1.0
 			tg_pose["tw"] = float(tg_pose.get("tw", 0.0)) + rad_to_deg(line) * float(dirs[i]) * lead_sign * 0.77
 			var outside := _angle_advantage if i == 0 else -_angle_advantage
-			var pivot := clampf(absf(_arc_speed) * 0.45, 0.0, 1.0) * absf(orbit)
-			var leg := r.lead() if _arc_speed * float(dirs[i]) > 0.0 else r.rear()
+			var travel_speed := float(_side_speed[i]) if stepping else _arc_speed * float(dirs[i])
+			var pivot := clampf(absf(travel_speed) * 0.45, 0.0, 1.0) * minf(absf(orbit), 1.0)
+			var leg := r.lead() if travel_speed > 0.0 else r.rear()
 			# A passada depende da distância transversal percorrida. Quem
 			# abre o ângulo pisa antes de o outro ajustar a base.
-			var load := minf(1.0, absf(_arc_speed) * 0.94) * minf(1.0, absf(orbit) * 2.8)
+			var load := minf(1.0, absf(travel_speed) * 0.68)
+			if not stepping:
+				load *= minf(1.0, absf(orbit) * 2.8)
 			var opening := _escape_side if i == 0 else -_escape_side
 			var stride := (1.0 + 0.27 * opening) * (1.0 - 0.25 * float(_strain[i]))
-			var total := float(_orbit_steps[i]) + absf(_arc_speed) * dt * 5.25 * stride
+			var total := float(_orbit_steps[i]) + absf(travel_speed) * dt * 4.25 * stride
 			_orbit_steps[i] = fposmod(total, TAU)
 			var gait := sin(total + 0.38 * opening)
 			load *= stride
 			var step: String = leg if gait >= 0.0 else (r.rear() if leg == r.lead() else r.lead())
 			var lift := load * gait * gait
+			if stepping:
+				# O joelho segue o pé realmente suspenso, mesmo se o
+				# lutador mudou o sentido da órbita no meio do passo.
+				var height := float(r.feet_up.nl) - float(r.feet_up.fl)
+				step = "n" if height > 0.0 else "f"
+				lift = load * smoothstep(0.001, 0.15, absf(height))
+				var base := "f" if step == "n" else "n"
+				_add(tg_pose, {base+"l_pivot":0.36, base+"l_k":6.0, "crouch":0.045,
+					"tw":4.0 if step == "n" else -4.0, base+"a_s":6.0}, lift)
 			_add(tg_pose, {step+"l_h": 6.4, step+"l_k": 12.5, "tw": 5.0 * signf(gait),
 				"head": -2.7, "rib": -0.15}, lift)
 			_add(tg_pose, {"crouch": 0.075, "torso": 1.8, "x": -0.052}, load - lift)
@@ -3704,14 +3777,22 @@ func _animate(dt: float) -> void:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
 			_fence_wob = maxf(_fence_wob, minf(0.85, absf(float(_push_v[i])) * 0.18))
 			r.secondary_impact(float(_push_v[i]) * r.dir * 0.23, "body")
-			_push_v[i] *= -0.19
+			_push_v[i] *= -0.31 if ring else -0.19
 			_push[i] = signf(want) * maxf(0.0, ARENA - 0.6 - absf(float(pxs[i])))
-		r.px = clampf(r.px + clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax), -ARENA + 0.6, ARENA - 0.6)
+		var advance := clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax)
+		if stepping and absf(float(_push_v[i])) < 0.38:
+			advance = _advance_base(i, r, want, dt)
+		else:
+			_stride_speed[i] = clampf(advance / maxf(0.001, dt), -4.0, 4.0)
+			_brake_load[i] = Vector2.ZERO
+		r.px = clampf(r.px + advance, -ARENA + 0.6, ARENA - 0.6)
 		if dt > 0.0005:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
 			var length := r.style_motion.gait.y if standing else 1.0
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / (3.0 * length)
 		r.step_feet(dt)
+		if stepping:
+			_balance_taps(r)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 		r.wince = maxf(0.0, r.wince - dt * 2.4)
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
@@ -3723,6 +3804,51 @@ func _animate(dt: float) -> void:
 	for athlete: Rig2D in rigs:
 		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
+
+
+## Velocidade em U/s. A perna de apoio acelera o quadril. Ao inverter
+## a direção ele ainda percorre a distância de frenagem antes de voltar.
+func _advance_base(i: int, r: Rig2D, target: float, dt: float) -> float:
+	if dt <= 0.0:
+		return 0.0
+	var pace := r.style_motion.gait
+	var grip := r.support_factor()
+	var power := clampf((0.62 + 0.38 * grip) * (1.0 - 0.29 * float(_strain[i]) - 0.22 * r.leg_dmg) / r.inertia, 0.38, 1.17)
+	var velocity := float(_stride_speed[i])
+	var heel_room := (1.98 if ring else 2.06) * r.height_k
+	var edge := ARENA - heel_room
+	var gap := clampf(target, -edge, edge) - r.px
+	var brake := 34.0 * power
+	var reversing := gap * velocity < 0.0
+	var stopping := reversing or velocity * velocity > 2.0 * brake * absf(gap)
+	var cap := (6.6 if gap * r.dir > 0.0 else 5.8) * pace.y * sqrt(power)
+	var lateral := clampf(absf(float(_side_speed[i])) / 4.2, 0.0, 0.9)
+	cap *= sqrt(1.0 - lateral * lateral)
+	# O calcanhar precisa de espaço para terminar a passada antes do
+	# limite da lona. A frenagem também vale se o alvo mudar de lado.
+	var limit := sqrt(2.0 * brake * absf(gap))
+	var goal := clampf(gap * 5.7, -minf(cap, limit), minf(cap, limit))
+	var accel := brake if stopping or absf(goal) < absf(velocity) else 23.0 * power * pace.x
+	var next := move_toward(velocity, goal, dt * accel)
+	var force := clampf((next - velocity) * r.dir / (dt * 27.0), -1.0, 1.0)
+	var resist := -signf(velocity * r.dir) * force
+	var weight := Vector2(force, maxf(0.0, resist))
+	_brake_load[i] = Vector2(_brake_load[i]).lerp(weight, 1.0 - exp(-16.0 * dt))
+	_stride_speed[i] = next
+	return 0.5 * (velocity + next) * dt
+
+
+## O toque rítmico do pé da frente não pode tirar o último apoio
+## enquanto o outro pé cruza a lona. Saltos têm sua própria pose.
+static func _balance_taps(r: Rig2D) -> void:
+	for leg: String in ["nl", "fl"]:
+		var other := "fl" if leg == "nl" else "nl"
+		var airborne := smoothstep(0.002, 0.033, float(r.feet_up[other]))
+		r.feet_tap[leg] = float(r.feet_tap[leg]) * (1.0 - airborne)
+		# Uma passada longa pode ter sido calculada antes da freada.
+		# O calcanhar precisa pousar no piso, sem passar pelo painel.
+		var edge := ARENA - 0.16 * r.height_k
+		r.feet[leg] = clampf(r.feet[leg], -edge, edge)
 
 
 ## A IK trabalha sobre a pose crua a cada quadro. Uma mão que troca de alvo
@@ -5638,6 +5764,10 @@ func _base(s: Dictionary) -> Array:
 		# Em pé o pé de trás precisa de espaço. Com a pegada fechada a base
 		# encurta e as costas chegam até o acolchoado.
 		var heel_room := 1.64 if pos == "solto" else 0.45
+		if pos == "solto" and not ring:
+			# No octógono o painel lateral se aproxima durante a
+			# circulação. Sai um pouco da grade para contornar o canto.
+			heel_room += 0.60 * absf(_arc_depth) * (1.0 - _eng)
 		target_cx = _cage_side * (ARENA - heel_room - gap * 0.5)
 	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]
@@ -8226,6 +8356,15 @@ func _defense(b: Dictionary, rd: Rig2D) -> String:
 ## a carga muda no recuo. A base cansada amortece o passo por mais tempo.
 func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
 	var velocity := float(_vel[i]) * r.dir
+	# Aceleração e frenagem têm sentidos opostos mesmo que o atleta
+	# ainda esteja avançando. O pé que recebe peso amortece no joelho.
+	var load: Vector2 = _brake_load[i]
+	var support := r.lead() if load.x < 0.0 else r.rear()
+	var force := absf(load.x) * (1.0 - _eng)
+	if force > 0.001:
+		_add(p, {support+"l_k":9.0, support+"l_h":4.1, support+"l_pivot":0.22,
+			"crouch":0.064 + 0.11 * load.y, "rib":-0.18}, force)
+		_add(p, {"torso":6.8, "head":-4.2, "x":0.115, "spine":-3.0}, load.x * (1.0 - _eng))
 	var speed := smoothstep(0.18, 2.8, absf(velocity)) * (1.0 - _eng)
 	if speed <= 0.001:
 		return
@@ -9802,6 +9941,8 @@ func _paint_back(ci: CanvasItem) -> void:
 		m.set_shader_parameter("turn", Vector2(_yaw_c, _yaw_s))
 		m.set_shader_parameter("house", 0.64 + 0.18 * production)
 		m.set_shader_parameter("portrait_lens", _lens_focus)
+		m.set_shader_parameter("key_tint", Vector3(_light_a.r, _light_a.g, _light_a.b))
+		m.set_shader_parameter("fill_tint", Vector3(_light_b.r, _light_b.g, _light_b.b))
 		m.set_shader_parameter("y_feet", (_vo.y + (_ground - _U * 0.2) * _vzd) / h)
 		m.set_shader_parameter("y_base", (_vo.y + _proj(0.0, 0.0, OCT_R).y * _vzd) / h)
 		m.set_shader_parameter("y_top", (_vo.y + _proj(0.0, FENCE_H + 0.3, OCT_R).y * _vzd) / h)
@@ -11373,6 +11514,74 @@ func _draw_arena(w: float, h: float) -> void:
 		_draw_cage_back(w, h)
 
 
+## A seleção é estável entre a luta ao vivo e o replay. Sem sorteio
+## da carreira e sem mudar as cores dos dois cantos dos atletas.
+func _venue_colors(ident: Dictionary) -> void:
+	var key := String(ident.get("league", ident.get("key", "")))
+	var base: Color = ident.get("c1", Color("#C8102E"))
+	var trim: Color = ident.get("c2", Color("#F0DEC3"))
+	var stage := String(ident.get("stage", "ranked"))
+	_rope_shades.clear()
+	_belt_night = boxing and stage in ["title", "mandatory"]
+	_apron_pattern = posmod(hash([key, ident.get("logo", ""), stage]), 3)
+	_light_a = base.lightened(0.36)
+	_light_b = trim.lightened(0.41) if trim.get_luminance() > 0.24 else Color("#A8D5FF")
+	_mat_face = Color("#E5E8ED").lerp(base, 0.091)
+	_mat_edge = Color("#657889").lerp(base, 0.39)
+	_paint_accent = trim if trim.get_luminance() > 0.30 else Color("#E9EFFA")
+	_pad_leather = Color("#141D2A").lerp(base,0.46)
+	_rope_ink = PackedColorArray([base,Color("#F5F6EF"),base,Color("#F5F6EF")])
+	if boxing:
+		_mat_face = Color("#336DB0")
+		_mat_edge = Color("#10284A")
+		_light_a = Color("#7AB9FD")
+		_light_b = Color("#FF9B8B")
+		_paint_accent = Color("#E9D5A3")
+		_rope_ink = PackedColorArray(ROPE_INK)
+		if _belt_night:
+			_mat_face = Color("#304563")
+			_mat_edge = Color("#0A1222")
+			_light_a = Color("#FFDA8E")
+			_light_b = Color("#F7E6C8")
+			_paint_accent = Color("#F4C368")
+			_rope_ink = PackedColorArray([Color("#C9A25C"), Color("#1E293B"), Color("#F4F1E9"), Color("#DFAF5A")])
+		elif stage == "eliminator":
+			_mat_face = Color("#366D74")
+			_mat_edge = Color("#0D3446")
+			_light_a = Color("#74EBD4")
+			_light_b = Color("#98D5F5")
+			_paint_accent = Color("#74EBD4")
+			_rope_ink = PackedColorArray([Color("#1A8591"),Color("#EAEEE8"),Color("#267C8A"),Color("#F5F9EF")])
+		elif stage == "comeback":
+			_mat_face = Color("#74405A")
+			_mat_edge = Color("#391329")
+			_light_a = Color("#FD826A")
+			_light_b = Color("#AABBDC")
+			_paint_accent = Color("#FFE3C0")
+			_rope_ink = PackedColorArray([Color("#891833"),Color("#DDE1E6"),Color("#B12C46"),Color("#F2EEE8")])
+	elif key in ["lgc","ufc",""]:
+		_mat_face = Color("#E6E6DE")
+		_mat_edge = Color("#748596")
+		_light_a = Color("#B7DAFD")
+	elif key in ["UEFA", "CONCACAF","vfl"]:
+		_mat_face = Color("#C8DDF1")
+		_light_a = Color("#4B9CFF")
+	elif key == "CONMEBOL":
+		_mat_face = Color("#CCE1D9")
+		_light_a = Color("#49E19D")
+	elif key in ["AFC","CAF"]:
+		_mat_face = Color("#F5E3CB")
+		_mat_edge = Color("#9A6254")
+		_light_a = Color("#FF894E")
+	elif key in ["dwcs","rival"]:
+		_mat_face = Color("#E1D6BC")
+		_light_a = Color("#EDC364")
+
+
+func _rope_y(i: int) -> float:
+	return 1.74 + 1.27 * i if boxing else 1.5 + 1.45 * i
+
+
 ## As baterias de luz ficam atrás da grade. O movimento relativo
 ## acompanha as fileiras distantes, sem piscar nas panorâmicas.
 func _ringside_lights(w: float, left: float, right: float, top: float, bottom: float) -> void:
@@ -11389,11 +11598,34 @@ func _ringside_lights(w: float, left: float, right: float, top: float, bottom: f
 	var glow := Vector2.RIGHT * _U
 	var up := Vector2.UP * _U
 	var power := 0.62 if production == 1 else 1.0
-	var blue := Color("#80BFFF")
-	var bronze := Color("#FFD898")
+	var blue := _light_a
+	var bronze := _light_b
+	# Painel de LED diante da arquibancada. Os grafismos são
+	# desenhados juntos, atrás das cordas e da tela de proteção.
+	var deck_y := lerpf(top, bottom, 0.94 if ring else 0.827)
+	var panel := Vector2.UP * (0.223 * _U)
+	var band := Color("#070D19").lerp(blue, 0.23)
+	var seam := band.darkened(0.45)
+	var head := Vector2(left,deck_y)
+	var tail := Vector2(right,deck_y)
+	_quad(PackedVector2Array([head+panel,tail+panel,tail-panel,head-panel]), PackedColorArray([band,band,seam,seam]))
+	_ci.draw_line(head+panel,tail+panel,Color(blue,0.72),maxf(1.0,_U*0.043))
+	_ci.draw_line(head-panel,tail-panel,Color("#020711"),maxf(1.0,_U*0.092))
+	var strokes := PackedVector2Array()
 	for i in range(start, end):
 		var lamp := Vector2(offset + span * (i + 0.5), horizon)
 		var tint := blue if i % 2 == 0 else bronze
+		var board := Vector2(lamp.x, deck_y)
+		_light_spot(board, glow * 3.04, up * 0.83, Color(tint,0.24 * power))
+		for j in 3:
+			var mark := board + glow * (j-1) * 0.248
+			if _apron_pattern == 0:
+				var tip := mark + glow * 0.124
+				strokes.append_array(PackedVector2Array([mark+panel*0.62,tip,tip,mark-panel*0.62]))
+			else:
+				var tilt := glow * (0.103 if _apron_pattern == 1 else 0.0)
+				strokes.append(mark + panel * 0.59 + tilt)
+				strokes.append(mark - panel * 0.59 - tilt)
 		# Barra de alumínio, dois conjuntos de LED e luz derramada
 		# sobre a torcida. A difusão passa pelo foco do fundo.
 		_ci.draw_line(lamp - glow * 1.02, lamp + glow * 1.02, Color("#070C15"), 0.227 * _U)
@@ -11407,6 +11639,8 @@ func _ringside_lights(w: float, left: float, right: float, top: float, bottom: f
 		for k in 4:
 			var src := rear + glow * (0.37 * k)
 			_light_spot(src, glow * 0.12, up * 0.11, Color(tint,0.83 * power))
+	if not strokes.is_empty():
+		_ci.draw_multiline(strokes,Color(_paint_accent,0.58 * power),0.096*_U)
 	_emit_spots()
 
 
@@ -11547,9 +11781,9 @@ func _draw_canvas(w: float, h: float) -> void:
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
 	_ringside_deck(w,h)
 	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#E1E1DA") if production > 0 else Color("#C4C7C4")
-	var c_in := Color("#BFC9CF").lerp(_org, 0.035) if production > 0 else Color("#A7B0B2")
-	var c_out := Color("#818E9B").lerp(_org, 0.1) if production > 0 else Color("#818786")
+	var c_mid := _mat_face if production > 0 else Color("#C4C7C4")
+	var c_in := _mat_face.lerp(_mat_edge, 0.284) if production > 0 else Color("#A7B0B2")
+	var c_out := _mat_edge if production > 0 else Color("#818786")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -11565,7 +11799,7 @@ func _draw_canvas(w: float, h: float) -> void:
 	# Faixa da borda (escura), o filete na cor da casa e o arremate junto da grade.
 	_oct_ring(0.86, 0.875, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.7))
 	_oct_ring(0.875, 0.895, Color(_org, 0.95), Color(_org, 0.95))
-	_oct_ring(0.895, 1.0, Color("#1C1D22"), Color("#141519"))
+	_oct_ring(0.895, 1.0, _pad_leather.darkened(0.26), Color("#141519"))
 	# Logo da liga pintado na faixa escura, diante de cada painel do fundo (deitado na perspectiva),
 	# e as marcas grandes na lona da frente, dos dois lados do centro.
 	_canvas_marks()
@@ -11810,16 +12044,18 @@ func _side_web(end: Vector2) -> PackedVector2Array:
 		var depth := end.y * k / M
 		var top := _proj(x, FENCE_H, depth)
 		var bottom := _proj(x, SKIRT_H, depth)
-		var flex := 1.0 - smoothstep(0.0, 3.9, absf(depth))
+		var origin := _net_depth[0 if sgn < 0.0 else 1]
+		var flex := 1.0 - smoothstep(0.0, 3.9, absf(depth - origin))
 		var center := top.lerp(bottom, (bulge.y - (_ground - FENCE_H * _U)) / (_U * (FENCE_H - SKIRT_H)))
 		for i in N + 1:
 			var t := float(i) / N
 			var v := top.lerp(bottom, t)
 			if flex > 0.0 and bulge.x != 0.0 and i > 0 and i < N:
-				var gap := (v.y - center.y) / (_U * 1.62)
+				var gap := (v.y - center.y) / (_U * 1.54)
 				var weight := exp(-gap * gap) * sin(t * PI) * flex
-				v.x += sgn * bulge.x * weight
-				v.y += absf(bulge.x) * weight * 0.12
+				var deform := bulge.x * weight
+				v.x += sgn * deform
+				v.y += deform * (0.13 - 0.32 * gap)
 			pts[i * (M + 1) + k] = v
 	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), spec.idx, pts, spec.shade,
 		spec.uv, PackedInt32Array(), PackedFloat32Array(), _chain_link().get_rid())
@@ -11901,6 +12137,9 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 		_skirt_ads(a, b)
 	# Tubo acolchoado de cima: preto, com a luz dos refletores no alto.
 	_pad(at-ra, bt-rb, bt+rb, at+ra)
+	var rim := Color(_pad_leather.lightened(0.18), 0.56)
+	var under := Color(_pad_leather, 0.24)
+	_quad(PackedVector2Array([at-ra,bt-rb,bt+rb,at+ra]), PackedColorArray([rim,rim,under,under]))
 	_ci.draw_line(at-ra*0.67, bt-rb*0.67, Color("#ABC0D6",0.34), maxf(0.84, (ra.y+rb.y)*0.06))
 	if production > 0 and at.distance_to(bt) > (ra.y + rb.y) * 10.0:
 		_rail_name(at-ra, bt-rb, at+ra, bt+rb)
@@ -12078,7 +12317,7 @@ func _draw_post(v: Vector2, k: int) -> void:
 	var top := _proj(v.x, FENCE_H + 0.42, v.y)
 	var hw := _U * 0.414 * s
 	var dark := Color("#080A10")
-	var mid := Color("#17202C").lerp(_org.darkened(0.70), 0.17)
+	var mid := _pad_leather.darkened(0.35)
 	var pts := PackedVector2Array([base + Vector2(-hw, 0), base, top, top + Vector2(-hw, 0)])
 	_quad(pts, PackedColorArray([mid, mid.lightened(0.15), mid.lightened(0.15), mid]))
 	pts = PackedVector2Array([base, base + Vector2(hw, 0), top + Vector2(hw, 0), top])
@@ -12127,20 +12366,18 @@ func _draw_ring_back(w: float, h: float) -> void:
 	var pts := PackedVector2Array()
 	for c: Vector2 in cs:
 		pts.append(_proj(c.x, 0.0, c.y))
-	var far := Color("#778697").lerp(_org,0.15)
-	if boxing:
-		far = Color("#152F5B")
+	var far := _mat_edge
 	_quad(pts, PackedColorArray([far, far, Color("#ACB4B9"), Color("#ACB4B9")]))
 	var mid := _proj(0.0, 0.0, 0.0)
 	for i in 4:
 		var a := pts[i]
 		var b := pts[(i+1)%4]
-		var light := Color("#D7D9D6")
-		if boxing:
-			light = Color("#3C6598")
+		var light := _mat_face
 		_quad(PackedVector2Array([a,b,mid.lerp(b,0.26),mid.lerp(a,0.26)]), PackedColorArray([far,far,light,light]))
-		_ci.draw_line(a.lerp(mid,0.024), b.lerp(mid,0.024), Color(_org,0.9),_U*0.082)
-	_ci.draw_colored_polygon(PackedVector2Array([mid.lerp(pts[0],0.26),mid.lerp(pts[1],0.26),mid.lerp(pts[2],0.26),mid.lerp(pts[3],0.26)]), Color("#3C6598") if boxing else Color("#D7D9D6"))
+		var band := _paint_accent if boxing else _org
+		_ci.draw_line(a.lerp(mid,0.024), b.lerp(mid,0.024), Color(band,0.94),_U*0.113)
+		_ci.draw_line(a.lerp(mid,0.046), b.lerp(mid,0.046), Color(band,0.73),_U*0.044)
+	_ci.draw_colored_polygon(PackedVector2Array([mid.lerp(pts[0],0.26),mid.lerp(pts[1],0.26),mid.lerp(pts[2],0.26),mid.lerp(pts[3],0.26)]), _mat_face)
 	if production > 0:
 		_canvas_print()
 	var ec := _proj(0.0, 0.0, 0.0)
@@ -12150,29 +12387,9 @@ func _draw_ring_back(w: float, h: float) -> void:
 	_view()
 	if boxing:
 		_draw_boxing_ring()
-		return
-	_draw_mat_seal(ec + Vector2(0, _U * 0.15))
-	for k in 4:
-		var y := 1.5 + 1.45 * float(k)
-		var rc := _org if k % 2 == 0 else Color("#E8E6E0")
-		var l0 := _proj(-R, y, R)
-		var l1 := _proj(R, y, R)
-		var drop := Vector2.DOWN * _U * 0.069 * _lens_distance / (_lens_distance + R)
-		_quad(PackedVector2Array([l0-drop,l1-drop,l1+drop,l0+drop]), PackedColorArray([rc.lightened(0.23),rc.lightened(0.23),rc.darkened(0.45),rc.darkened(0.45)]))
-		_ci.draw_line(l0-drop,l1-drop,Color("#F3F7FB",0.48),maxf(0.7,drop.y*0.34))
-		for sg: float in [-1.0, 1.0]:
-			_ci.draw_line(_proj(sg * R, y, R), _proj(sg * R, y, 0.0), Color(rc, 0.85), maxf(2.0, _U * 0.16))
-	for sg: float in [-1.0, 1.0]:
-		var hi := _proj(sg*R*0.42,5.96,R)
-		var lo := _proj(sg*R*0.42,1.39,R)
-		var dx := Vector2.RIGHT * _U * 0.09
-		_pad(hi-dx,lo-dx,lo+dx,hi+dx)
-	for c2: Vector2 in [Vector2(-R, R), Vector2(R, R)]:
-		var b0 := _proj(c2.x, 0.0, c2.y)
-		var t0 := _proj(c2.x, 6.6, c2.y)
-		var hw := _U * 0.3 * _lens_distance / (_lens_distance + c2.y)
-		_ci.draw_rect(Rect2(t0 + Vector2(-hw, 0), Vector2(hw * 2.0, b0.y - t0.y)), Color("#15171C"))
-		_ci.draw_rect(Rect2(t0 + Vector2(-hw, 0), Vector2(hw * 2.0, _U * 1.0)), UIColors.CORNER_RED if c2.x < 0.0 else UIColors.CORNER_BLUE)
+	else:
+		_draw_mat_seal(ec + Vector2(0, _U * 0.15))
+	_draw_ring_hardware()
 
 
 const ROPE_INK := [Color("#2965BC"), Color("#DADBE6"), Color("#EDF0F5"), Color("#C62240")]
@@ -12181,38 +12398,51 @@ const ROPE_INK := [Color("#2965BC"), Color("#DADBE6"), Color("#EDF0F5"), Color("
 func _draw_boxing_ring() -> void:
 	_ink_plane(Vector2(0, 0.15), Vector2.RIGHT, 1.27)
 	var ink := Color("#EBF2FF", 0.78)
-	var gold := Color("#F8D998", 0.92)
+	var gold := Color(_paint_accent, 0.96)
+	if _belt_night:
+		# Selo exclusivo da disputa de título, estampado no centro.
+		var unit := _U
+		_ci.draw_circle(Vector2.ZERO,unit * 3.14,Color("#101827",0.68))
+		for radius: float in [3.0, 3.29]:
+			_ci.draw_arc(Vector2.ZERO, radius * unit, 0, TAU, 48, gold, unit * (0.104 if radius < 3.1 else 0.045),true)
+		for i in 7:
+			var angle := (i-3) * 0.28
+			var pt := Vector2(sin(angle), -cos(angle)) * unit * 2.52
+			var star := PackedVector2Array()
+			for k in 10:
+				star.append(pt + Vector2.UP.rotated(k * PI * 0.2 + angle) * unit * (0.26 if k % 2 == 0 else 0.128))
+			_ci.draw_colored_polygon(star,gold)
 	var font := UfcTv.heavy()
 	var fs := maxi(12, roundi(_U * 1.73))
 	var width := font.get_string_size("BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.37), "BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	for sg: float in [-1.0, 1.0]:
-		for i in 2:
+		for i in (3 if _belt_night else 2):
 			var x := sg * (_U * (0.18 + i * 0.47) + width * 0.5)
+			if _belt_night:
+				x = sg * (3.56 + i * 0.48) * _U
 			var ends := Vector2(0.47 * sg, 0.6) * _U
 			var path := PackedVector2Array([Vector2(x, -ends.y), Vector2(x + ends.x, 0), Vector2(x, ends.y)])
 			_ci.draw_polyline(path, ink if i == 0 else gold, 0.27 * _U, true)
 		_ci.draw_line(Vector2(-width * 0.5, sg * _U), Vector2(width * 0.5, sg * _U), gold, 0.065 * _U, true)
 	_view()
-	# Quatro cabos revestidos de vinil. As presilhas separam os
-	# cabos, com pequena flecha no vão entre os dois córneres.
-	for i in 4:
-		var y := 1.74 + 1.27 * float(i)
-		for j in 8:
-			var a := (float(j) - 4.0) * 0.25
-			var b := a + 0.25
-			_boxing_rope(_proj(a * OCT_R, y + 0.115 * a * a, OCT_R), _proj(b * OCT_R, y + 0.115 * b * b, OCT_R), i, 0.69, 0.69)
-		for sg: float in [-1.0, 1.0]:
-			var x := sg * OCT_R
-			_boxing_rope(_proj(x, y + 0.115, OCT_R), _proj(x, y, 0.0), i, 0.69, 1.0)
+
+
+## As ligas de MMA em ringue e o boxe usam as mesmas ferragens.
+## Os cabos de fundo ficam atrás do corpo. Os das laterais têm
+## metades dianteira e traseira e se encontram na linha de contato.
+func _draw_ring_hardware() -> void:
+	_rope_span(0.0, false)
+	for sg: float in [-1.0, 1.0]:
+		_rope_span(sg, false)
 	for sg: float in [-1.0, 1.0]:
 		var tape := sg * OCT_R / 3.0
-		var hi := _proj(tape, 5.69, OCT_R)
-		var lo := _proj(tape, 1.62, OCT_R)
+		var hi := _proj(tape, _rope_y(3)+0.14, OCT_R)
+		var lo := _proj(tape, _rope_y(0)-0.12, OCT_R)
 		_ci.draw_line(hi, lo, Color("#101625"), _U * 0.145)
 		_ci.draw_line(hi, lo, Color("#B2C1D5", 0.66), _U * 0.09)
 		for k in 4:
-			var joint := _proj(tape, 1.752 + k * 1.27, OCT_R)
+			var joint := _proj(tape, _rope_y(k)+0.012, OCT_R)
 			_ci.draw_rect(Rect2(joint - Vector2(0.102,0.09) * _U, Vector2(0.204,0.18) * _U),Color("#CCD7DE"))
 			_ci.draw_line(joint - Vector2.RIGHT * _U * 0.10, joint + Vector2.RIGHT * _U * 0.10,Color("#455371"), _U*0.061)
 		var post := sg * OCT_R
@@ -12236,7 +12466,7 @@ func _draw_boxing_ring() -> void:
 			colors.append(vinyl)
 		RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), PAD_IDX, panel, colors)
 		for j in 4:
-			var knot := _proj(post, 1.855 + j * 1.27, OCT_R)
+			var knot := _proj(post, _rope_y(j)+0.115, OCT_R)
 			_ci.draw_line(knot - half, knot + half, Color("#090F23",0.54), _U * 0.082)
 			_ci.draw_line(knot - half + Vector2.DOWN, knot + half + Vector2.DOWN, Color("#D2DEF1",0.42), 0.88)
 		_ci.draw_colored_polygon(Rig2D._oval(top,half,Vector2.UP*half.x*0.24,14),pad.lightened(0.27))
@@ -12245,26 +12475,72 @@ func _draw_boxing_ring() -> void:
 			OrgMarks.draw_centered(_ci,mark,start.lerp(top,0.58),half.x*1.29)
 
 
-func _boxing_rope(a: Vector2, b: Vector2, index: int, start: float, end: float) -> void:
-	var normal := (b - a).normalized().orthogonal()
-	if normal.y > 0:
-		normal *= -1.0
-	var dx := normal * (_U * 0.095)
-	var da := dx * start
-	var db := dx * end
-	var col: Color = ROPE_INK[index]
-	var bright := col.lightened(0.61)
-	var dark := col.darkened(0.77)
-	# Reflexo estreito na geratriz alta, meia-luz na frente e
-	# contra-luz azul na borda inferior do revestimento de vinil.
-	var pts := PackedVector2Array([a+da,b+db,a+da*0.49,b+db*0.49,a,b,
-		a-da*0.86,b-db*0.86,a-da,b-db])
-	var edge := col.lerp(Color("#6D94CB"),0.5)
-	var colors := PackedColorArray([edge,edge,bright,bright,col,col,dark,dark,edge,edge])
-	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), ROPE_INDEX,pts,colors)
+## Flecha pela gravidade mais flexão do cabo empurrado para fora.
+## A presilha impõe uma curva contínua em torno do ponto de pressão.
+func _rope_position(side: int, k: int, z: float) -> Vector2:
+	var t := z / OCT_R
+	var contact := _net_depth[side]
+	var run := absf(z-contact) / (OCT_R - signf(z-contact)*contact)
+	var amp := _cables[side][k] * (1.0-smoothstep(0.0, 1.0, run)) / (1.0+2.25*run)
+	var y := _rope_y(k) + 0.115*t*t - amp * (0.16+0.058*(k-1.5))
+	return _proj((OCT_R + amp) * (-1.0 if side == 0 else 1.0), y, z)
 
 
-static var ROPE_INDEX := PackedInt32Array([0,1,2,1,3,2,2,3,4,3,5,4,4,5,6,5,7,6,6,7,8,7,9,8])
+const ROPE_BANDS := [1.0, 0.49, 0.0, -0.86, -1.0]
+const ROPE_SPANS := 8
+static var _rope_idx := PackedInt32Array()
+var _rope_shades := PackedColorArray()
+
+
+## As quatro cordas inteiras cabem em um envio por painel. Só as
+## posições precisam mudar por quadro. O meio do cabo é mais denso.
+func _rope_span(sgn: float, front: bool) -> void:
+	var side := 0 if sgn < 0.0 else 1
+	var width := ROPE_BANDS.size()
+	var count := ROPE_SPANS + 1
+	if sgn != 0.0:
+		var outer := _proj(OCT_R * sgn, 0, 0.0 if front else OCT_R)
+		var screen := _vo.x + outer.x * _vzd
+		if (sgn < 0.0 and screen < -2.0 * _U) or (sgn > 0.0 and screen > size.x + 2.0 * _U):
+			return
+	if _rope_idx.is_empty():
+		for k in 4:
+			for i in ROPE_SPANS:
+				for j in width - 1:
+					var a := (k * count + i) * width + j
+					var b := a + width
+					_rope_idx.append_array(PackedInt32Array([a,b,a+1,b,b+1,a+1]))
+	if _rope_shades.is_empty():
+		for col: Color in _rope_ink:
+			var edge := col.lerp(Color("#6D94CB"),0.36)
+			var stripe := PackedColorArray([edge,col.lightened(0.58),col,col.darkened(0.76),edge])
+			for j in count:
+				_rope_shades.append_array(stripe)
+	var pts := PackedVector2Array()
+	pts.resize(4 * count * width)
+	var line := PackedVector2Array()
+	var radius := PackedFloat32Array()
+	line.resize(count)
+	radius.resize(count)
+	for k in 4:
+		for i in count:
+			var t := float(i) / ROPE_SPANS
+			var z := OCT_R
+			if sgn == 0.0:
+				var along := 2.0 * t - 1.0
+				line[i] = _proj(along * OCT_R, _rope_y(k) + 0.115 * along * along, OCT_R)
+			else:
+				z *= t * (0.44 + 0.56 * t) * (-1.0 if front else 1.0)
+				line[i] = _rope_position(side,k,z)
+			radius[i] = _U * 0.093 * _lens_distance / (_lens_distance + z)
+		for i in count:
+			var axis := (line[mini(i+1,ROPE_SPANS)] - line[maxi(i-1,0)]).normalized()
+			var n := axis.orthogonal() * radius[i]
+			if n.y > 0:
+				n *= -1.0
+			for j in width:
+				pts[(k*count+i)*width+j] = line[i] + n * float(ROPE_BANDS[j])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(),_rope_idx,pts,_rope_shades)
 
 
 ## Selo pintado no centro da lona das organizações sem logo oficial: círculo na cor da casa e a
@@ -12317,8 +12593,11 @@ func _draw_mat_seal(ec: Vector2) -> void:
 
 
 ## Grade da frente nas pontas: o alambrado por cima de quem está encostado.
-func _draw_front_fence(w: float, h: float) -> void:
+func _draw_front_fence(w: float, _h: float) -> void:
 	for sgn: float in [-1.0, 1.0]:
+		if ring:
+			_rope_span(sgn, true)
+			continue
 		var x := sgn * OCT_R
 		var foot := _proj(x, 0.0, 0.0)
 		var end := _oct_v(7 if sgn > 0.0 else 4)
@@ -12326,20 +12605,6 @@ func _draw_front_fence(w: float, h: float) -> void:
 		var edge := minf(foot.x, near.x) if sgn > 0.0 else maxf(foot.x, near.x)
 		var screen := _vo.x + edge * _vzd
 		if (sgn > 0.0 and screen > w + _U) or (sgn < 0.0 and screen < -_U):
-			continue
-		if boxing:
-			for i in 4:
-				var y := 1.74 + 1.27 * float(i)
-				_boxing_rope(_proj(x, y, 0.0), _proj(x, y + 0.115, -OCT_R), i, 1.0, 1.82)
-			continue
-		if ring:
-			var r := Rect2(minf(foot.x, foot.x + sgn*w), 0.0, w, h)
-			_ci.draw_rect(r, Color(0.04,0.05,0.07,0.55))
-			for k in 4:
-				var ry := lerpf(_ground - _U * 6.6, _ground - _U * 1.2, float(k) / 3.0)
-				var rc := _org if k % 2 == 0 else Color("#E8E6E0")
-				_ci.draw_rect(Rect2(r.position.x, ry - _U * 0.1, r.size.x, _U * 0.2), Color(rc, 0.9))
-			_ci.draw_rect(Rect2(foot.x - _U * 0.35, _ground - _U * 7.2, _U * 0.7, _U * 7.2), Color("#15171C"))
 			continue
 		var pts := _side_web(end)
 		_pad(pts[-2], pts[-1], near, foot)
@@ -12373,35 +12638,98 @@ static func _net_spring(pair: Vector2, load_u: float, dt: float) -> Vector2:
 
 
 func _tension_step(dt: float) -> void:
-	if ring or not replay.is_empty() or rigs.size() != 2:
+	if not replay.is_empty() or rigs.size() != 2 or dt <= 0.0:
 		return
 	var sgn := signf(_cage_side)
+	var position := String(st.get("pos", "solto"))
+	var wall := bool(st.get("cage", false))
+	var space := float(st.get("space", 0.0))
+	if not wall and absf(space) > 0.72:
+		sgn = signf(space)
 	var pressure := 0.0
-	if bool(st.get("cage", false)) and st.get("pos", "") != "chao":
+	if (wall or absf(space) > 0.72) and not _ended and not _between:
 		var idx := 0 if (rigs[0] as Rig2D).px * sgn > (rigs[1] as Rig2D).px * sgn else 1
 		var pinned: Rig2D = rigs[idx]
-		var j := pinned.joints(_origin_x(), _ground, _U)
-		var back := (j.hip as Vector2).lerp(j.neck, 0.48)
-		var h := clampf((_ground - back.y) / maxf(_U, 0.1), SKIRT_H + 0.5, FENCE_H - 0.42)
-		var pos := 0 if sgn < 0.0 else 1
-		_net_y[pos] = lerpf(_net_y[pos], h, 1.0 - exp(-19.0 * dt))
-		var speed := maxf(0.0, float(_push_v[idx]) * sgn)
-		pressure = (0.235 if st.pos == "clinch" else 0.155) + minf(0.28, _fence_wob * 0.22 + speed * 0.026)
+		if pinned.px * sgn > OCT_R - 3.05:
+			# Espaço não significa contato. Mede a distância das costas,
+			# inclusive se o golpe moveu o tronco antes de os pés pararem.
+			var j := pinned.joints(0.0, 0.0, 1.0)
+			var back := (j.hip as Vector2).lerp(j.neck, 0.61)
+			var reach := maxf(back.x * sgn + 0.63, (j.hip as Vector2).x * sgn + 0.44)
+			var speed := maxf(0.0, float(_push_v[idx]) * sgn)
+			var force := minf(1.0, _fence_wob * 0.86 + speed * 0.12)
+			var gap := OCT_R - reach
+			var overlap := 1.0 - smoothstep(0.05, 1.12 + 0.38 * force, gap)
+			var sustained := 0.52 if position == "clinch" else 0.26
+			if position == "chao":
+				sustained = 0.23 * maxf(0.0, _pin_edge)
+			pressure = overlap * (sustained + 0.39 * force)
+			if pressure > 0.001:
+				var pos := 0 if sgn < 0.0 else 1
+				var h := clampf(-back.y, SKIRT_H + 0.03, FENCE_H - 0.4)
+				var orbit := clampf(-float(pinned.pose.get("orbit", 0.0)), -2.3, 2.3)
+				var blend := 1.0 - exp(-23.0 * dt)
+				_net_y[pos] = lerpf(_net_y[pos], h, blend)
+				_net_depth[pos] = lerpf(_net_depth[pos], orbit, blend)
 	var left := pressure if sgn < 0.0 else 0.0
 	var right := pressure if sgn > 0.0 else 0.0
+	if ring:
+		_tension_ropes(0, left, dt)
+		_tension_ropes(1, right, dt)
+		return
 	if AppSettings.reduce_motion:
 		_net_left = Vector2(left * 0.6, 0.0)
 		_net_right = Vector2(right * 0.6, 0.0)
 	else:
-		_net_left = _net_spring(_net_left, left, dt)
-		_net_right = _net_spring(_net_right, right, dt)
+		_net_left = _net_spring(_net_left, left * 0.8, dt)
+		_net_right = _net_spring(_net_right, right * 0.8, dt)
+
+
+## As presilhas transferem só parte da carga às cordas vizinhas.
+## A corda superior tem maior vão livre e vibra mais devagar.
+func _tension_ropes(side: int, load_u: float, dt: float) -> void:
+	var x := _cables[side]
+	var v := _cable_speed[side]
+	if load_u < 0.001 and x.length_squared() + v.length_squared() < 0.000001:
+		_cables[side] = Vector4.ZERO
+		_cable_speed[side] = Vector4.ZERO
+		return
+	var load_y := _net_y[side]
+	for i in 4:
+		var delta := absf(load_y - _rope_y(i))
+		var target := load_u * (0.17 + 1.06 * (1.0 - smoothstep(0.2, 2.44, delta)))
+		if AppSettings.reduce_motion:
+			x[i] = target * 0.58
+			v[i] = 0.0
+		else:
+			var response := _damped(x[i] - target, v[i], 26.0 - i * 2.4, 0.35, dt)
+			x[i] = clampf(target + response.x, -0.29, 1.14)
+			v[i] = response.y
+	_cables[side] = x
+	_cable_speed[side] = v
 
 
 func _net_replay(fr: Dictionary, nxt: Dictionary, f: float, mirror: bool) -> void:
+	var tension: Array = fr.get("tension", [])
+	var second: Array = nxt.get("tension", [])
+	_net_depth = Vector2.ZERO
+	_cables.fill(Vector4.ZERO)
+	_cable_speed.fill(Vector4.ZERO)
+	if tension.size() == 3:
+		var depth: Vector2 = tension[0]
+		if second.size() == 3:
+			depth = depth.lerp(second[0], f)
+		_net_depth = Vector2(depth.y, depth.x) if mirror else depth
+		for side in 2:
+			var shift: Vector4 = tension[side + 1]
+			if second.size() == 3:
+				shift = shift.lerp(second[side + 1], f)
+			_cables[1-side if mirror else side] = shift
 	var values: Array = fr.get("net", [])
 	if values.size() != 3:
 		_net_left = Vector2.ZERO
 		_net_right = Vector2.ZERO
+		_net_y = Vector2(3.7, 3.7)
 		return
 	var after: Array = nxt.get("net", [])
 	var l: Vector2 = values[0]

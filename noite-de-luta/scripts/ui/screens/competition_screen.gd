@@ -34,6 +34,7 @@ func _directory(w: GameWorld) -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	var tops: Array = [Promotions.top_short(), "Contender Series"]
+	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenda e resultados por organização", UIManager.push.bind("circuito", {"tab": "agenda"})))
 	var rows: Array = []
 	for s: String in tops:
 		rows.append(_org_row(w, s, Promotions.ident_of_name(w, s + " 1")))

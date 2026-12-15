@@ -571,6 +571,36 @@ static func _book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, tag: S
 	return b
 
 
+## Na fila do ringue contam as três últimas lutas na casa no último ano.
+## O rating ainda decide a entrada, mas uma vitória recente pode inverter a ordem.
+static func zen_form(w: GameWorld, f: Fighter) -> Dictionary:
+	var score := f.rating
+	var form: Array = []
+	for i in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[i]
+		var ago := w.week - int(h.get("week", -999))
+		if ago > 52 or form.size() == 3:
+			break
+		var b := w.bout(int(h.get("bout", -1)))
+		if b == null or b.lg not in ["zen", "zen:t"] or b.status != "feita":
+			continue
+		var code := String(h.get("res", "E"))
+		var pts := 38.0 if code == "V" else (-30.0 if code == "D" else 0.0)
+		score += pts * (1.0 - ago / 104.0) * (1.0 - form.size() * 0.2)
+		form.push_front(code)
+	return {"score": score, "form": " · ".join(form)}
+
+
+static func zen_order(w: GameWorld, div: String) -> Array:
+	var lst := roster(w, "zen", div)
+	var scores := {}
+	for f: Fighter in lst:
+		scores[f.id] = zen_form(w, f).score
+	lst.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		return scores[a.id] > scores[b.id] if scores[a.id] != scores[b.id] else a.id < b.id)
+	return lst
+
+
 static func _book_zen_title(w: GameWorld, ev: FightEvent) -> void:
 	var st := state(w, "zen")
 	var last: Dictionary = st.get("last_t", {})
@@ -585,7 +615,7 @@ static func _book_zen_title(w: GameWorld, ev: FightEvent) -> void:
 			return
 		if ev.week - int(last.get(div, -999)) < ZEN_TITLE_GAP:
 			continue
-		var lst := roster(w, "zen", div).filter(func(f: Fighter) -> bool: return _ready_for(w, f, ev))
+		var lst := zen_order(w, div).filter(func(f: Fighter) -> bool: return _ready_for(w, f, ev))
 		var ch := champion(w, "zen", div)
 		var a: Fighter = null
 		var b: Fighter = null

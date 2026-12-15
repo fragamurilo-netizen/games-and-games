@@ -29,6 +29,8 @@ uniform vec2 turn = vec2(1., 0.);
 uniform sampler2D cloth : filter_linear_mipmap, repeat_enable;
 uniform float house = 0.;
 uniform float portrait_lens = 0.;
+uniform vec3 key_tint = vec3(0.26, 0.56, 0.91);
+uniform vec3 fill_tint = vec3(0.91, 0.73, 0.41);
 
 // Inversa da perspectiva do palco. As fibras continuam presas à lona quando a câmera gira.
 vec3 canvas_light(vec3 src, vec2 uv) {
@@ -67,7 +69,8 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	float strip_x = abs(band.x) - 0.433;
 	float spec = max(0., 1. - strip_x * strip_x * 6.0 - band.y * band.y * 1.7);
 	float sheen = spec * spec * (0.076 + 0.048 * lens.w + cloth_value * 1.15) * house;
-	out_c += mix(vec3(0.26, 0.56, 0.91), vec3(0.91, 0.73, 0.41), fill.x * fill.y) * sheen;
+	vec3 light_bank = mix(key_tint, fill_tint, smoothstep(-0.44, 0.44, beam.x));
+	out_c += light_bank * (sheen + 0.057 * (1. - pool) * house);
 	// Rodapé acolchoado ou quatro cordas: a oclusão se fecha
 	// antes do limite físico e volta a abrir fora do tablado.
 	float contact = smoothstep(0.75, 0.946, edge);

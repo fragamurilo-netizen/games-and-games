@@ -13,6 +13,8 @@ var group := 2
 var pick := 10
 var opp := 0
 var focus := "manoplas"
+var camp := "normal"
+var contract := "garantia"
 var chosen := 0
 var opponent := 1
 var distance := 6
@@ -147,7 +149,9 @@ static func faceoff(c: VBoxContainer, w: GameWorld, red: Fighter, blue: Fighter,
 func _hero(c: VBoxContainer, f: Fighter) -> void:
 	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
 		var line := UIKit.hbox(16)
-		line.add_child(_face(league.w, f, clampi(int(content_width() * 0.33),112,232)))
+		var portrait := _face(league.w, f, clampi(int(content_width() * 0.33),112,232))
+		portrait.belt = league.rank_of(f.id) == 0
+		line.add_child(portrait)
 		var info := UIKit.vbox(3)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(_text("CAMPEÃO" if league.rank_of(f.id) == 0 and not f.is_female() else ("CAMPEÃ" if league.rank_of(f.id) == 0 else "#%d   •   %s" % [league.rank_of(f.id), style(f).to_upper()]), "Meta", GOLD))
@@ -192,7 +196,13 @@ func _row(c: VBoxContainer, f: Fighter, cb: Callable, selected := false, offer: 
 	var texts := UIKit.vbox(0)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_child(_fighter_name(f,24))
-	texts.add_child(_text("%s  •  %s" % [style(f), f.record_text()],"Meta",MUTED))
+	var reason := ""
+	if not offer.is_empty() and offer.get("stage","ranked") != "ranked":
+		reason = stage_name(offer)
+	elif league.reigns[league.div_of(f.id)].challenger == f.id:
+		reason = "Desafiante oficial"
+	var line2 := "%s  •  %s" % [style(f) if reason.is_empty() else reason, f.record_text()]
+	texts.add_child(_text(line2,"Meta",MUTED if reason.is_empty() else GOLD))
 	line.add_child(texts)
 	if not offer.is_empty():
 		var details := UIKit.vbox(0)
@@ -256,56 +266,203 @@ func _start(id: int) -> void:
 	_navigate("camp")
 
 
+static func stage_name(row: Dictionary) -> String:
+	var stage := String(row.get("stage","title" if row.get("title",false) else "ranked"))
+	return {"title":"Cinturão mundial","mandatory":"Defesa obrigatória","eliminator":"Eliminatória",
+		"comeback":"Recuperação","ranked":"Ranking"}.get(stage,"Ranking")
+
+
+func _path_label(d: int, id: int) -> String:
+	var reign: Dictionary = league.reigns[d]
+	var rank := league.rank_of(id)
+	if rank == 0:
+		if reign.challenger:
+			return ("Defesa obrigatória" if league.mandatory(d) else "Próxima defesa") + "   •   " + league.w.fighter(reign.challenger).last
+		return "Defesa livre   •   Top 4"
+	if id == reign.challenger:
+		return "Vaga garantida no mundial"
+	if reign.challenger:
+		return "Desafiante   •   " + league.w.fighter(reign.challenger).last
+	if rank == 1 and league.w.fighter(id).streak >= 0 or rank in [2,3] and league.w.fighter(id).streak >= 2:
+		return "Disputa de título disponível"
+	if league.w.fighter(id).streak <= -2:
+		return "Volte a vencer para disputar a vaga"
+	return "Vença a eliminatória" if rank <= 4 else "Entre no Top 4"
+
+
+func _race(c: VBoxContainer, d: int) -> void:
+	# Uma foto do campeão e o primeiro da fila dão contexto ao ranking.
+	var champ := league.w.fighter(league.crowns[d])
+	var state: Dictionary = league.reigns[d]
+	var target := league.player if league.player and league.div_of(league.player) == d else champ.id
+	var row := UIKit.hbox(14)
+	var face := _face(league.w,champ,100)
+	face.belt = true
+	row.add_child(face)
+	var panel := UIKit.vbox(1)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line := UIKit.hbox(8)
+	line.add_child(_text("CAMPEÃ MUNDIAL" if champ.is_female() else "CAMPEÃO MUNDIAL","Meta",GOLD))
+	line.add_child(UIKit.colored("%d DEF" % state.defenses,GOLD,"Meta"))
+	panel.add_child(line)
+	panel.add_child(_fighter_name(champ,24))
+	panel.add_child(_text(_path_label(d,target),"Small",MUTED))
+	row.add_child(panel)
+	row.add_child(UIKit.icon_rect("forward",22,GOLD))
+	var press := UIKit.tap_row(row, _division_story.bind(d),"RowPanel")
+	press.find_child("Tap",true,false).accessibility_name = "Histórico do cinturão"
+	c.add_child(press)
+
+
+func _division_story(d: int) -> void:
+	var box := UIKit.vbox(12)
+	var champ := league.w.fighter(league.crowns[d])
+	var reign: Dictionary = league.reigns[d]
+	ribbon(box,League.DIVISIONS[d][1],"TÍTULO MUNDIAL")
+	_hero(box,champ)
+	ribbon(box,"Defesas no reinado",str(reign.defenses))
+	if reign.since > 0:
+		ribbon(box,"Conquista",GameWorld.fight_date_text(reign.since))
+	if reign.challenger:
+		var f := league.w.fighter(reign.challenger)
+		ribbon(box,"Desafiante","Obrigatória" if league.mandatory(d) else "Vaga garantida")
+		_row(box,f,func():
+			UIManager.close_modal()
+			_bio(f))
+	else:
+		box.add_child(UIKit.label("Vencer a eliminatória garante a vaga. A disputa direta também está aberta ao número 1 sem derrota na última luta e ao Top 3 com duas vitórias seguidas.", "Small",true))
+	var items := league.recent(d,0,18)
+	if not items.is_empty():
+		box.add_child(UIKit.section_header("Noites da divisão"))
+		for item: Dictionary in items:
+			_history_row(box,item,0)
+	box.add_child(UIKit.button("Voltar","GhostButton",UIManager.close_modal))
+	UIManager.show_modal(box,true)
+
+
+func _history_row(c: VBoxContainer, item: Dictionary, id: int) -> void:
+	var win := int(item.winner)
+	var victor := int(item.a if win == 0 else item.b)
+	var name := "%s   ×   %s" % [item.red,item.blue]
+	var tag := "EMP" if win < 0 else ("V" if id == victor else "D")
+	var tint := MUTED if win < 0 else (BLUE if id == victor else RED)
+	var result := "%s   R%d" % [item.method,item.round]
+	if id != 0:
+		name = String(item.red if item.b == id else item.blue)
+		if id == league.player and item.net > 0:
+			result += "   •   " + Fmt.money(item.net)
+		if not item.after.is_empty():
+			var pos := int(item.after[0 if id == item.a else 1])
+			name += "   /   " + ("C" if pos == 0 else "#%d" % pos)
+	else:
+		tag = "R%d" % item.round
+		tint = GOLD if item.stage in ["mandatory","title"] else MUTED
+		result = "Empate" if win < 0 else "%s   •   %s" % [item.red if win == 0 else item.blue,item.method]
+	var line := UIKit.hbox(12)
+	line.add_child(UIKit.pill(tag,tint))
+	var info := UIKit.vbox(2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(_text(name,"Section"))
+	ribbon(info,stage_name(item),GameWorld.fight_date_text(item.week),GOLD if item.stage in ["eliminator","title","mandatory"] else MUTED)
+	info.add_child(_text(item.venue + "   /   " + result,"Meta",MUTED))
+	line.add_child(info)
+	for row: Dictionary in league.journal + league.archive:
+		if row.a == item.a and row.b == item.b and row.week == item.week:
+			line.add_child(UIKit.icon_rect("play",24,RED))
+			c.add_child(UIKit.tap_row(line,func():
+				UIManager.close_modal()
+				_live(row,"replay")))
+			return
+	c.add_child(line)
+
+
 func _camp(c: VBoxContainer) -> void:
 	var f := league.w.fighter(league.player)
 	group = league.div_of(f.id)
 	ribbon(c, League.DIVISIONS[group][1], Fmt.money(league.balance))
 	_hero(c, f)
+	_race(c,group)
 	if not league.pending.is_empty():
 		var row := league.pending
-		ribbon(c, "Luta marcada", GameWorld.fight_date_text(row.week))
+		ribbon(c, stage_name(row), GameWorld.fight_date_text(row.week))
 		var rival := league.w.fighter(row.b)
 		_row(c, rival, _bio.bind(rival),false,row)
-		c.add_child(_text("Treino   •   " + League.GYMS[row.focus]))
+		ribbon(c, League.GYMS[row.focus], League.CAMPS[row.get("camp","normal")])
 		var label := "Voltar ao ringue" if not row.plans.is_empty() else "Ir ao ringue"
 		footer().add_child(UIKit.button(label,"PrimaryButton",_live.bind(row,"career")))
 		return
 	var choices := league.options()
 	if not choices.has(opp):
 		opp = choices[0]
-	ribbon(c, "Próximo rival", "Bolsa bruta")
+	c.add_child(UIKit.section_header("Propostas","Meu histórico",_bio.bind(f)))
 	for id: int in choices:
 		_row(c,league.w.fighter(id),func():
 			opp = id
 			refresh(),id == opp,league.quote(f.id,id))
-	var quote := league.quote(f.id,opp)
-	var action := "Disputar cinturão" if quote.title else "Preparar luta"
+	var offer := league.quote(f.id,opp)
+	var action := "Disputar cinturão" if offer.title else ("Eliminatória" if offer.stage == "eliminator" else "Negociar")
+	if league.rank_of(f.id) == 0:
+		action = "Defender título"
 	footer().add_child(UIKit.button(action + "   /   " + league.w.fighter(opp).last,"PrimaryButton", _training))
 
 
+func _terms(field: String, value: String) -> void:
+	set(field,value)
+	UIManager.close_modal()
+	_training()
+
+
 func _training() -> void:
-	var box := UIKit.vbox(14)
-	var row := league.quote(league.player, opp)
-	ribbon(box, row.venue, GameWorld.fight_date_text(row.week))
-	faceoff(box,league.w,league.w.fighter(row.a),league.w.fighter(row.b),content_width()-60)
-	ribbon(box,"Cinturão" if row.title else "Bolsa bruta", Fmt.money(row.gross))
-	box.add_child(UIKit.section_header("Treino principal"))
+	var box := UIKit.vbox(10)
+	var row := league.quote(league.player, opp, contract, camp)
+	var red := league.w.fighter(row.a)
+	var blue := league.w.fighter(row.b)
+	ribbon(box, stage_name(row), "%s   •   %d R" % [row.venue,row.rounds])
+	var line := UIKit.hbox(16)
+	line.add_child(_face(league.w,red,100))
+	var names := UIKit.vbox(1)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(_text("%s   ×   %s" % [red.last,blue.last],"Section",Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER))
+	names.add_child(_text(GameWorld.fight_date_text(row.week),"Meta",GOLD,HORIZONTAL_ALIGNMENT_CENTER))
+	names.add_child(_text("Rival   •   %s   /   %d cm" % [style(blue),blue.reach_cm],"Meta",MUTED,HORIZONTAL_ALIGNMENT_CENTER))
+	line.add_child(names)
+	line.add_child(_face(league.w,blue,100))
+	box.add_child(line)
+	if row.stage == "eliminator":
+		box.add_child(_text("Vitória garante uma disputa pelo cinturão.","Small",GOLD))
+	elif league.reigns[row.div].challenger == league.player and not row.title:
+		box.add_child(UIKit.colored("Assinar esta luta abre mão da vaga no mundial.",RED,"Small",true))
+	if row.rest > 0:
+		ribbon(box,"Descanso antes do treino","%d semanas" % row.rest)
+	box.add_child(UIKit.section_header("Contrato"))
+	box.add_child(UIKit.segment([["garantia","Bolsa fixa"],["vitoria","Bônus"],["tv","TV"]],contract,func(key: String): _terms("contract",key)))
+	var note := "Valor garantido, mesmo em caso de derrota."
+	if contract == "tv":
+		note = "+3 de popularidade   •   2 semanas de divulgação"
+	elif contract == "vitoria":
+		note = "Bônus por vitória   + " + Fmt.money(row.win_bonus)
+	box.add_child(_text(note,"Small",MUTED))
+	ribbon(box, "Camp", "%d%% de evolução" % roundi(100.0 * League.camp_gain(camp,contract)))
+	box.add_child(UIKit.segment([["acelerado","5 semanas"],["normal","8 semanas"],["longo","12 semanas"]],camp,func(key: String): _terms("camp",key)))
+	var form := League.conditioning(camp,contract)
+	ribbon(box,"Cardio e velocidade",("%+d nesta luta" % form) if form != 0 else "Sem ajuste")
 	var choices := []
 	for key in League.CAMP:
 		var attrs: Array = League.CAMP[key]
 		choices.append([key,League.GYMS[key],"%s e %s" % [Fighter.ATTR_NAMES[attrs[0]],String(Fighter.ATTR_NAMES[attrs[1]]).to_lower()]])
-	box.add_child(UIKit.option_grid(choices,focus,func(k: String):
-		focus = k
-		UIManager.close_modal()
-		_training()))
-	box.add_child(UIKit.button("Fechar   •   %d rounds" % row.rounds,"PrimaryButton",func():
+	box.add_child(UIKit.option_grid(choices,focus,func(key: String): _terms("focus",key)))
+	ribbon(box,"Garantia   /   Custos",Fmt.money(row.gross) + "   /   −" + Fmt.money(row.cost))
+	var net := int(row.gross) - int(row.cost)
+	var total := Fmt.money(net) if row.win_bonus == 0 else "%s a %s" % [Fmt.money(net),Fmt.money(net+row.win_bonus)]
+	ribbon(box,"Líquido",total)
+	box.add_child(UIKit.button("Assinar   •   " + blue.last,"PrimaryButton",func():
 		UIManager.close_modal()
 		_book()))
 	UIManager.show_modal(box,true)
 
 
 func _book() -> void:
-	if not league.book(opp,focus):
+	if not league.book(opp,focus,contract,camp):
 		return
 	refresh()
 	if _save():
@@ -316,11 +473,27 @@ func _bio(f: Fighter) -> void:
 	var box := UIKit.vbox(12)
 	_hero(box,f)
 	ribbon(box,DataDB.nation_name(f.nation), f.city)
-	ribbon(box,style(f),"%d defesas de título" % f.title_defenses)
-	var list: Array = league.ladder[league.div_of(f.id)]
+	ribbon(box,"%d títulos" % f.titles_won,"%d defesas na carreira" % f.title_defenses)
+	ribbon(box,"Popularidade","%d   /   100" % roundi(f.popularity))
+	box.add_child(UIKit.bar(f.popularity,100,GOLD,6))
+	var d := league.div_of(f.id)
+	var list: Array = league.ladder[d]
 	chosen = list.find(f.id)
 	opponent = 1 if chosen == 0 else 0
+	if league.player and league.pending.is_empty() and f.id in league.options():
+		var offer := league.quote(league.player,f.id)
+		box.add_child(UIKit.button("Negociar   •   " + stage_name(offer),"PrimaryButton",func():
+			opp = f.id
+			UIManager.close_modal()
+			_navigate("camp")
+			_training()))
+	var recent := league.recent(d,f.id,20)
+	if not recent.is_empty():
+		box.add_child(UIKit.section_header("Últimas lutas"))
+		for item: Dictionary in recent:
+			_history_row(box,item,f.id)
 	box.add_child(UIKit.button("Luta de exibição", "InkButton",func():
+		group = d
 		UIManager.close_modal()
 		_navigate("quick")))
 	UIManager.show_modal(box,true)
@@ -328,6 +501,8 @@ func _bio(f: Fighter) -> void:
 
 func _rankings(c: VBoxContainer) -> void:
 	_division(c)
+	_race(c,group)
+	c.add_child(UIKit.section_header("Ranking mundial","Noites da divisão",_division_story.bind(group)))
 	for id: int in league.ladder[group]:
 		var f := league.w.fighter(id)
 		_row(c,f,_bio.bind(f))
@@ -363,6 +538,7 @@ func _exhibition(c: VBoxContainer) -> void:
 		var row := league.quote(fa.id,fb.id)
 		row.rounds = distance
 		row.title = false
+		row.stage = "ranked"
 		row.seed = randi()
 		row.red = fa.to_dict()
 		row.blue = fb.to_dict()
@@ -398,6 +574,8 @@ func _tv(c: VBoxContainer) -> void:
 				var info := UIKit.vbox(3)
 				var winner := int(row.result.winner)
 				ribbon(info, League.DIVISIONS[row.div][1], GameWorld.fight_date_text(row.week), GOLD if row.title else MUTED)
+				if row.title or row.get("stage","") == "eliminator":
+					info.add_child(_text(stage_name(row).to_upper(),"Meta",GOLD))
 				info.add_child(_text("%s  ×  %s" % [row.red.last,row.blue.last],"Section"))
 				var label := "Empate" if winner < 0 else "%s   •   %s   R%d" % [row.red.last if winner == 0 else row.blue.last,row.result.method,row.result.round]
 				info.add_child(_text(label, "Small", MUTED))

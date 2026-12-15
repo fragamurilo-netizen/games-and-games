@@ -41,6 +41,7 @@ const SCREENS := {
 	"replay": "res://scripts/ui/screens/replay_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
+	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",

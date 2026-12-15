@@ -4,6 +4,36 @@ extends RefCounted
 ## com a mesma semente e os dois planos usados em cada round.
 
 const PLANS := ["equilibrado", "pressao", "distancia", "contra", "corpo", "clinch"]
+const GUARDS := ["movel", "alta", "fechada"]
+const PACES := ["regular", "medido", "forte"]
+const CARE := ["folego", "gelo", "corte"]
+
+
+## O arquivo continua guardando um par de strings por round. Planos sem
+## ajustes permanecem válidos, inclusive os gravados antes do novo canto.
+static func valid_plan(value: Variant, modern: bool) -> bool:
+	if not value is String:
+		return false
+	if value in PLANS:
+		return true
+	if not modern or value.length() > 48:
+		return false
+	var fields := String(value).split("|")
+	return fields.size() == 4 and fields[0] in PLANS and fields[1] in GUARDS and fields[2] in PACES and fields[3] in CARE
+
+
+static func instructions(value: String) -> Array:
+	if not valid_plan(value, true):
+		return ["equilibrado", "movel", "regular", "folego"]
+	if value in PLANS:
+		return [value, "movel", "regular", "folego"]
+	return Array(value.split("|"))
+
+
+static func command(plan: String, guard: String, pace: String, care: String) -> String:
+	var key := "|".join([plan, guard, pace, care])
+	return key if valid_plan(key, true) else "equilibrado"
+
 # Iniciativa, volume extra na combinação, preferência pelo tronco, pressão nas cordas.
 const TACTIC := {
 	"equilibrado":Vector4.ZERO, "pressao":Vector4(0.024,0.116,0.017,0.61),
@@ -84,6 +114,9 @@ class Boxer:
 	var winded := 0.0
 	var tactic := Vector4.ZERO
 	var plan := "equilibrado"
+	var guard := "movel"
+	var pace := "regular"
+	var warning := false
 	var chain := 0
 	var stats := {}
 	var total := {}
@@ -146,6 +179,34 @@ class Boxer:
 			if active > 0.0:
 				source = flows.find(flows.max())
 
+	func corner(fields: Array, n: int, duration: float) -> void:
+		start(fields[0], n, duration)
+		guard = fields[1]
+		pace = fields[2]
+		stats["deductions"] = 0
+		stats["warnings"] = 0
+		if n == 1:
+			total["deductions"] = 0
+			total["warnings"] = 0
+		else:
+			# A equipe trabalha um problema por intervalo. O corte continua
+			# aberto e a contusão permanece mesmo quando o fluxo diminui.
+			match fields[3]:
+				"folego":
+					stamina = minf(1.0, stamina + 0.042 * (1.0 - 0.46 * body))
+					effort *= 0.52
+				"gelo":
+					swell *= 0.72
+				"corte":
+					bleed *= 0.19
+					active *= 0.19
+					for site in 4:
+						flows[site] *= 0.19
+		if pace == "forte":
+			tactic += Vector4(0.041, 0.125, 0, 0.16)
+		elif pace == "medido":
+			tactic += Vector4(-0.024, -0.146, 0, -0.09)
+
 	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
 		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
 		# sem saturar o rosto numa luta de doze rounds.
@@ -177,6 +238,8 @@ var _mover := 0
 var _move := "circular"
 var _mass := 1.0
 var _stop := {}
+var modern := false
+var _trend := 0
 
 
 func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_value: int, opts: Dictionary = {}) -> void:
@@ -188,6 +251,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_value: int, opts: Dicti
 	_mass = clampf(1.0 + 0.0043 * (0.5 * (fa.natural_kg + fb.natural_kg) - 73.0), 0.9, 1.15)
 	cards = [[0, 0], [0, 0], [0, 0]]
 	_record = bool(opts.get("record", true))
+	modern = bool(opts.get("corner", false))
+	_trend = 0
 	result = {}
 	_stop = {}
 
@@ -214,9 +279,89 @@ func run_all() -> Dictionary:
 	return result
 
 
-func run_round(plan_a: String = "equilibrado", plan_b: String = "equilibrado") -> Dictionary:
+## Leitura do canto sem acesso às papeletas nem às ordens do rival.
+func read_corner(side: int) -> Dictionary:
+	var a := _pair[side]
+	var d := _pair[1 - side]
+	var choice := a.style
+	var guard := "movel"
+	var pace := "regular"
+	var care := "folego"
+	var reason := "estilo"
+	var lead := _trend if side == 0 else -_trend
+	var last := round_no + 1 == rounds
+	if a.cut >= 0.15 and (a.bleed > 0.025 or a.cut > 0.54):
+		care = "corte"
+	elif a.swell > 0.39 and (a.swell > 0.86 or a.stamina > 0.45):
+		care = "gelo"
+	if round_no == 0:
+		if d.reach > a.reach + 5.0:
+			choice = "pressao" if a.style != "corpo" else "corpo"
+			reason = "curto"
+		elif a.reach > d.reach + 5.0 and a.style != "contra":
+			choice = "distancia"
+			reason = "longo"
+	else:
+		var own := a.stats
+		var other := d.stats
+		var body_rate := float(other.body) / maxf(1, other.landed)
+		var accuracy := float(own.landed) / maxf(1, own.thrown)
+		if body_rate > 0.33 and other.body >= 3:
+			guard = "fechada"
+		elif other.kd > 0 or a.swell > 0.47 or other.landed - other.body >= 10:
+			guard = "alta"
+		if last and lead < 0:
+			choice = "pressao"
+			pace = "forte"
+			reason = "atras"
+		elif other.kd > 0 or a.damage() > 0.73 or a.stamina < 0.29:
+			choice = "clinch" if not a.warning and other.pressure >= 4 else "distancia"
+			pace = "medido"
+			reason = "recuperar"
+		elif last and lead > 1:
+			choice = "distancia"
+			pace = "medido"
+			reason = "frente"
+		elif own.kd > 0 and a.stamina > 0.40:
+			choice = "pressao"
+			pace = "forte"
+			reason = "queda"
+		elif other.counters >= 3 and other.counters * 4 >= other.landed:
+			choice = "distancia"
+			pace = "medido"
+			reason = "resposta"
+		elif body_rate > 0.33 and other.body >= 3:
+			choice = "contra"
+			reason = "costelas"
+		elif other.jab_landed >= 4 and other.jab_landed * 3 >= other.landed:
+			choice = "pressao"
+			reason = "jab"
+		elif other.pressure > own.pressure + 4 or other.thrown > own.thrown * 1.35:
+			choice = "contra"
+			reason = "volume"
+		elif accuracy < 0.22 and own.blocked >= 8:
+			choice = "corpo" if own.body_thrown * 3 < own.thrown else "distancia"
+			reason = "bloqueio"
+		elif own.body >= 4 and own.body * 3 >= own.landed:
+			choice = "corpo"
+			reason = "abertura"
+		elif lead < -1 and round_no * 2 >= rounds:
+			choice = "pressao"
+			pace = "forte"
+			reason = "atras"
+	return {"order":command(choice, guard, pace, care), "reason":reason, "trend":lead,
+		"warning":a.warning, "swell":a.swell, "cut":a.cut, "bleed":a.bleed}
+
+
+func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	if not result.is_empty():
 		return {}
+	if modern:
+		# Decidem ao mesmo tempo. Nenhum canto conhece a ordem nova do outro.
+		if not valid_plan(plan_a, true):
+			plan_a = read_corner(0).order
+		if not valid_plan(plan_b, true):
+			plan_b = read_corner(1).order
 	round_no += 1
 	_time = 0.0
 	_beats = []
@@ -229,8 +374,12 @@ func run_round(plan_a: String = "equilibrado", plan_b: String = "equilibrado") -
 	_move = "circular"
 	var a := _pair[0]
 	var b := _pair[1]
-	a.start(plan_a, round_no, limit)
-	b.start(plan_b, round_no, limit)
+	if modern:
+		a.corner(instructions(plan_a), round_no, limit)
+		b.corner(instructions(plan_b), round_no, limit)
+	else:
+		a.start(plan_a, round_no, limit)
+		b.start(plan_b, round_no, limit)
 	_event("round", -1, {"n":round_no})
 	while _time < limit and _stop.is_empty():
 		_exchange()
@@ -239,6 +388,10 @@ func run_round(plan_a: String = "equilibrado", plan_b: String = "equilibrado") -
 	if _stop.is_empty():
 		_time = limit
 		scores = _score()
+		if modern:
+			var balance := int(a.stats.landed - b.stats.landed) + int(a.stats.clean - b.stats.clean)
+			_trend += signi(balance) if absi(balance) >= 3 else 0
+			_trend += int(a.stats.kd - b.stats.kd) + int(b.stats.deductions - a.stats.deductions)
 	for boxer in _pair:
 		for field in boxer.stats:
 			boxer.total[field] += boxer.stats[field]
@@ -258,7 +411,8 @@ func run_round(plan_a: String = "equilibrado", plan_b: String = "equilibrado") -
 		_event("fim_round", -1, {"n":round_no, "rs":[_summary(a.stats), _summary(b.stats)]})
 	return {"beats":_beats, "round":round_no, "time":_time, "limit":limit,
 		"stats":[a.stats, b.stats], "cards":scores, "damage":[a.damage(), b.damage()],
-		"stamina":[a.stamina, b.stamina], "plans":[a.plan, b.plan], "end":not result.is_empty()}
+		"stamina":[a.stamina, b.stamina], "plans":[plan_a, plan_b] if modern else [a.plan, b.plan],
+		"end":not result.is_empty()}
 
 
 func _summary(stats: Dictionary) -> Dictionary:
@@ -359,7 +513,28 @@ func _hold(i: int) -> void:
 	_advance(_rng.randf_range(1.41, 3.11))
 	_dist = 1
 	_space *= 0.81
-	_event("solta", 1-i, {"exit":"giro" if _rng.randf() < 0.39 else "quadro"})
+	var release := {"exit":"giro" if _rng.randf() < 0.39 else "quadro"}
+	if modern:
+		var action := _referee(a)
+		if action != "":
+			release["sanction"] = action
+			release["offender"] = i
+	_event("solta", 1-i, release)
+
+
+## Critério do árbitro do circuito. A advertência vale para a luta
+## inteira. Só a reincidência na amarração gera desconto no cartão.
+static func _referee(a: Boxer) -> String:
+	if a.plan != "clinch" or int(a.stats.clinches) < 3 or a.stats.deductions > 0:
+		return ""
+	if not a.warning:
+		a.warning = true
+		a.stats.warnings += 1
+		return "warning"
+	if a.stats.warnings == 0 or a.stats.clinches >= 5:
+		a.stats.deductions += 1
+		return "point"
+	return ""
 
 
 func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> String:
@@ -369,6 +544,13 @@ func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> Strin
 	var menu := RIBS if _rng.randf() < ribs else (RETURN if counter else POCKET if _dist == 2 else OUTSIDE)
 	var seq: Array = menu[_rng.randi_range(0, menu.size()-1)]
 	var volume := 0.62 + a.tactic.y - a.effort * 0.24 - a.shock * 0.31
+	if modern:
+		if d.stats.counters >= 3:
+			volume -= 0.095 * a.craft
+		if _time >= limit - 28.0 and a.stamina > 0.42 and a.stats.landed + 2 < d.stats.landed:
+			volume += 0.11 * a.craft
+		if a.guard == "alta":
+			volume -= 0.035
 	var answer := ""
 	for j in seq.size():
 		if j > 0:
@@ -433,11 +615,24 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 		chance += 0.068 if a.favors("contra") else 0.035
 	if step > 0:
 		chance += (0.041 if a.chain > 0 else -0.02) - 0.015 * (step - 1)
+	if modern:
+		if d.guard == "alta":
+			chance += 0.061 if body else -0.041
+		elif d.guard == "fechada":
+			chance += -0.096 if body else 0.033
+		if d.pace == "forte" and counter:
+			chance += 0.048
+		if a.pace == "medido" and step == 0:
+			chance += 0.025
+		elif a.pace == "forte" and step > 0:
+			chance -= 0.018
 	chance = clampf(chance, 0.07, 0.72)
 	# Fadiga duradoura e débito transitório de uma sequência são separados.
 	var spend := (0.00113 + 0.00291 * power) * (1.0 - a.cardio * 0.26)
 	if a.favors("pressao"):
 		spend *= 1.09
+	if modern:
+		spend *= 1.16 if a.pace == "forte" else (0.82 if a.pace == "medido" else 1.0)
 	a.stamina = maxf(0.065, a.stamina - spend)
 	a.effort = minf(1.0, a.effort + 0.037 + power * 0.044)
 	a.stats.thrown += 1
@@ -572,6 +767,9 @@ func _score() -> Array:
 			gap = 2
 		var row := [10, 10]
 		row[1 - winner] -= gap
+		if modern:
+			row[0] -= int(a.deductions)
+			row[1] -= int(b.deductions)
 		points.append(row)
 		for i in 2:
 			cards[j][i] += row[i]

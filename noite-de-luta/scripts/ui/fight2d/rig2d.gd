@@ -1029,7 +1029,7 @@ func secondary(dt: float) -> void:
 	var weave := Wardrobe.weave(kit_fabric)
 	# A aba longa tem maior momento de inércia. O forro de compressão
 	# reduz a velocidade relativa da sobreposição, mesmo em tecido leve.
-	var swing_mass := 1.28 if kit_cut == "board" else (1.18 if kit_cut == "duplo" else 1.0)
+	var swing_mass := 1.47 if boxing else (1.28 if kit_cut == "board" else (1.18 if kit_cut == "duplo" else 1.0))
 	var hem_response := sqrt(weave.x / (cloth.y * swing_mass))
 	var fabric_drag := clampf(cloth.z + maxf(0.0, 1.0 - elastic) * 0.19 + 0.036 * sheen, 0.45, 1.0)
 	if kit_cut == "duplo":
@@ -1073,6 +1073,10 @@ func secondary(dt: float) -> void:
 	var spread := smoothstep(32.0, 110.0, absf(near_h - far_h))
 	var seated := smoothstep(0.2, 0.84, float(pose.get("sit", 0.0))) * (1.0 - smoothstep(0.03, 0.24, lift))
 	var length := _hem_length()
+	var pattern := _garment_cut()
+	# A aba avança mais que a costura quando a perna freia. O
+	# quadríceps da perna de apoio traciona o painel dianteiro.
+	var slack := smoothstep(0.038,0.313,pattern.z)
 	for i in 2:
 		var rate := clampf(deg_to_rad(wrapf(mount[1+i] - _mount[1+i], -180.0, 180.0)) / dt, -10.0, 10.0)
 		# A barra ultrapassa a coxa na frenagem. O filtro evita confundir
@@ -1095,17 +1099,26 @@ func secondary(dt: float) -> void:
 		var tucked := smoothstep(17.0, 125.0, mount[1+i] - spin + float(pose.get("torso", 0.0)))
 		var grounded := seated * (1.0 - smoothstep(0.08, 0.57, radial.y))
 		var loose_panel := elastic * (1.0 - grounded * cloth.w) * (1.0 - 0.16 * spread)
+		var support := float(pose.get("quad_nl" if i == 0 else "quad_fl",0.0))
+		var taut := clampf(tension[i] * (0.38 + 0.62 * support),0.0,1.0)
+		loose_panel *= 1.0 - taut * (0.33 - 0.2 * slack)
 		# Gravidade no eixo da coxa e força centrífuga em sentidos
 		# opostos na perna erguida. Ao fechar a guarda o tecido acumula.
 		var lift_hem := tucked * 0.076 + maxf(radial.y, 0.0) * 0.104 + absf(radial.x) * 0.017 + ram * 0.009
 		lift_hem += absf(omega) * 0.008 - omega * omega * length * 0.00124
 		var fold := -inertia * 0.00092 - 0.055 * radial.x - omega * 0.0084 - pressure * 0.31
 		var turn_leg := omega * 0.022 + alpha * 0.0013 + twist * (0.00016 if i == 0 else -0.00016)
-		_target[2+i] = loose_panel * clampf(fold, -0.127, 0.127)
+		# Inércia da bainha ao inverter o passo. A defasagem entre
+		# abertura e dobra enrola o cetim ao redor da coxa. Estes
+		# deslocamentos já integram a pose persistida pela transmissão.
+		var lag := slack * (omega * length * 0.007 + alpha * length * length * 0.00056)
+		fold -= lag + _flex_q[11+i] * 0.164 * slack
+		lift_hem += (1.0 - taut) * absf(lag) * 0.23
+		_target[2+i] = loose_panel * clampf(fold, -0.148, 0.148)
 		_target[4+i] = loose_panel * clampf(lift_hem, -0.037, 0.134)
 		# A fenda abre sob a tração do quadril e começa a fechar
 		# enquanto a borda livre ainda acompanha a extensão da perna.
-		var opening := clampf(pressure + turn_leg, -0.176, 0.176) + 0.071 * tucked
+		var opening := clampf(pressure + turn_leg + lag * 0.64, -0.182, 0.182) + 0.071 * tucked
 		_target[11+i] = loose_panel * opening
 	var rates := PackedFloat32Array([24.0 - 7.0 * tail_length + 3.2 * _braid_tension, 17.0 - 6.0 * tail_length + 1.1 * _braid_tension,
 		31.0 - 7.0 * elastic, 31.0 - 7.0 * elastic, 34.0, 34.0, 38.0 - 29.0 * beard_length,
@@ -1149,7 +1162,7 @@ func secondary(dt: float) -> void:
 		pose[SOFT[i]] = _flex_q[i]
 	if outfit == "" or outfit == "walk":
 		_fabric_motion.step(dt, pose, mount, Vector2(velocity, rise), Vector2(accel, vertical), _panel_rate,
-			twist, seated, elastic, Wardrobe.block(_cut_index, fem), cloth, weave, fem, tension)
+			twist, seated, elastic, pattern, cloth, weave, fem, tension)
 	_travel = velocity
 	_rise = rise
 	_mount = mount
@@ -1987,6 +2000,7 @@ var _hem_axis := Vector2.ZERO
 var _hem_curl := 0.0
 var _hem_vent := 0.0
 var _waist_join := Vector2.ZERO
+var _waist_normal := Vector2.RIGHT
 var _vent_center := -0.30
 var _vent_half := 0.17
 var _hem_arc := 0.0
@@ -5219,26 +5233,53 @@ func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Co
 	_foot_digits(data, unit, sk, dim, near, pivot, weight)
 
 
-## Três cortes no eixo do tecido, como no calção da ficha.
+## Escudo bordado. No plano aberto sobra a silhueta do escudo.
+## O pulso e a coroa são símbolos próprios dos kits de competição.
 func _print_mark(center: Vector2, x: Vector2, y: Vector2, scale_px: float) -> void:
-	if kit_title:
-		for i in 5:
-			var ang := i * TAU / 5.0
-			var peak := center + (x * sin(ang) - y * cos(ang)) * (0.14 * scale_px)
-			_ln(center, peak, Color("#F5CB64"), maxf(0.9, scale_px * 0.055))
+	var gold := Color("#F3C86F")
+	var ink := Color("#0B1220") if shorts.get_luminance() > 0.57 else Color("#F3F5F7")
+	if scale_px < 21.0:
+		_ov(center,x*scale_px*0.089,y*scale_px*0.103,6,gold if kit_title else ink)
 		return
-	var paint := Color("#161923") if shorts.get_luminance() > 0.64 else Color("#F4F2ED")
-	for i in 3:
-		var p := center + x * (i - 1.0) * scale_px * 0.071
-		var h := (x * 0.032 - y * (0.073 - i * 0.013)) * scale_px
-		_ln(p - h, p + h, Color(paint, 0.93), maxf(0.8, scale_px * 0.039))
+	var accent := gold if kit_title else ink
+	var body := shorts.darkened(0.71) if accent.get_luminance() > 0.36 else Color("#F4EDD9")
+	var u := x * (scale_px * 0.099)
+	var v := y * (scale_px * 0.111)
+	# As duas faces laterais e o vértice da base dividem o mesmo eixo.
+	var frame := PackedVector2Array([center-u*0.914-v*0.79,center+u*0.914-v*0.79,
+		center-u*0.831+v*0.247,center+u*0.831+v*0.247,center-u*0.594+v*0.628,
+		center+u*0.594+v*0.628,center+v*0.991,center+v*0.991])
+	_push_flat(frame,accent)
+	for j in frame.size():
+		frame[j] = center.lerp(frame[j],0.818)
+	_push_flat(frame,body)
+	if scale_px > 47.0:
+		var path := PackedVector2Array([center-u*0.678,center-u*0.388,
+			center-u*0.154-v*0.384,center+u*0.085+v*0.357,center+u*0.316,center+u*0.632])
+		if kit_title:
+			path = PackedVector2Array([center-u*0.52-v*0.237,center-u*0.448+v*0.147,
+				center+u*0.448+v*0.147,center+u*0.52-v*0.237,center+u*0.22-v*0.053,
+				center-v*0.392,center-u*0.22-v*0.053,center-u*0.52-v*0.237])
+		_pl(path,accent,scale_px*0.0118)
+		if kit_title:
+			_ln(center-u*0.402+v*0.336,center+u*0.402+v*0.336,gold,scale_px*0.01)
+	else:
+		_dot(center,scale_px*0.033,accent)
+
+
+## A bermuda de boxe tem pernas amplas, pequenas aberturas e espaço
+## até o joelho. O mesmo molde alimenta a malha e a simulação.
+func _garment_cut() -> Vector4:
+	if boxing:
+		return Vector4(1.463,0.79,0.363 if not fem else 0.318,0.056)
+	return Wardrobe.block(_cut_index,fem)
 
 
 ## Do quadril até a costura, antes do movimento secundário.
 func _hem_length() -> float:
 	if outfit == "ring":
 		return 0.54 + 0.072 * kit_pattern
-	return Wardrobe.block(_cut_index, fem).x
+	return _garment_cut().x
 
 
 ## A fenda não ultrapassa a última fileira inteira nem a barra afunda
@@ -5265,7 +5306,9 @@ func _hem_drop(u: float) -> float:
 	var arc := 1.0 - u * u
 	var pleat := u * (1.0 - 1.34 * u * u) * 1.16 * _hem_curl
 	var slit := 1.0 - smoothstep(0.0, _vent_half, absf(u - _vent_center))
-	if kit_cut == "thai":
+	if boxing:
+		pleat += 0.009 * sin(13.0*u + _hem_curl*8.0) + 0.028 * _hem_shear
+	elif kit_cut == "thai":
 		# Curva arredondada nas duas bocas, mais alta na lateral.
 		pleat += 0.045 * u
 	elif kit_cut == "fenda":
@@ -5396,7 +5439,7 @@ var _short_key := ""
 
 
 func _short_profile() -> Array:
-	var key := outfit + kit_cut + ("f" if fem else "m") + (str(kit_pattern) if outfit == "ring" else "")
+	var key := outfit + kit_cut + ("f" if fem else "m") + (str(kit_pattern) if outfit == "ring" else ("bx" if boxing else ""))
 	if _short_key == key:
 		return _short_rows
 	var cut: Array = [[-0.12, 0.98, 0], [0.04, 1.02, 0], [0.15, 1.035, 0], [0.45, 1.06, 0], [0.69, 1.09, 0], [0.934, 1.12, 0], [0.934, 1.12, 1], [0.98, 1.13, 1]]
@@ -5406,8 +5449,16 @@ func _short_profile() -> Array:
 		var pipe := end - (0.032 if kit_pattern == 1 else 0.052)
 		cut = [[-0.14, 1.03, 0], [0.08, 1.04, 0], [0.22, 1.045, 0], [0.35, 1.052, 0],
 			[pipe, 1.048, 0], [pipe, 1.048, 1], [end, 1.05, 1]]
+	elif boxing:
+		var shape := _garment_cut()
+		var end := shape.x
+		var tape := end - 0.077
+		# O cetim é franzido no quadril e cai quase reto na lateral.
+		cut = [[-0.118,1.004,0],[0.06,1.057,0],[0.18,1.112,0],
+			[0.37,1.146,0],[0.638,1.185,0],[0.971,1.263,0],
+			[tape,1.0+shape.z,0],[tape,1.0+shape.z,1],[end,1.0+shape.z,1]]
 	elif _cut_index >= 3:
-		var shape := Wardrobe.block(_cut_index, fem)
+		var shape := _garment_cut()
 		var end := shape.x
 		var gap := shape.z
 		var tight := kit_cut == "vale"
@@ -5488,7 +5539,7 @@ func _shorts_rows(leg: Array, side: String, n: Vector2, unit: float, floor_y: fl
 	var air := (0.13 * absf(sway) + 0.069 * absf(flare) + 0.084 * maxf(pull, 0.0)) * grain.w
 	var pad := 0.010 if fem or kit_cut in ["sunga","vale"] else 0.016
 	var drape := maxf(0.78, material.x) if _cut_index in [3,4,5,7] else material.x
-	var rim := Wardrobe.block(_cut_index, fem).z
+	var rim := _garment_cut().z
 	var capacity := (0.044 * ease + rim * 0.41) * (0.97 + 0.12 * leg_k)
 	var bias := sway * 0.32 - flare * 0.077 + _hem_curl * 0.18 + twist * ease * 0.74
 	var rate := 15.0 * grain.z + 2.0 * tuck
@@ -5497,6 +5548,7 @@ func _shorts_rows(leg: Array, side: String, n: Vector2, unit: float, floor_y: fl
 	var traction := float(pose.get("quad_" + side, 0.0))
 	var recovery := float(pose.get("ham_" + side, 0.0))
 	var wave := -pull * 9.5 + _hem_curl * 8.0 + _hem_dart * 14.0
+	var billow := smoothstep(0.035,0.333,rim) * (0.014 + 0.046 * absf(sway) + 0.139 * absf(_hem_curl))
 	for row: Array in _short_profile():
 		var t := float(row[0])
 		var free := smoothstep(0.12, hem, t)
@@ -5511,13 +5563,13 @@ func _shorts_rows(leg: Array, side: String, n: Vector2, unit: float, floor_y: fl
 		var room := pad + fullness * 0.39 * leg_k + free * air
 		if kit_cut == "board":
 			# A bermuda não afunila junto ao joelho como uma calça justa.
-			room += smoothstep(0.77,1.38,t) * 0.071
+			room += smoothstep(0.76,1.38,t) * (0.043 if boxing else 0.071)
 		if kit_cut == "duplo":
 			room += 0.023
 		# O painel passa pelo ponto intermediário, mesmo quando a borda
 		# já inverteu seu movimento no recolhimento do chute.
 		var gather := sin(PI * ratio)
-		var ripple := gather * ease * (0.007 + 0.003 * tuck + 0.031 * absf(flare))
+		var ripple := gather * ease * (0.009 + 0.007 * tuck + 0.057 * absf(flare) + (0.517 if boxing else 1.0) * billow)
 		ripple *= 1.0 - 0.47 * traction + 0.23 * recovery
 		var phase := rate * ratio + wave
 		var pleat := _hem_dart * 0.78 * gather + bias * free
@@ -5526,7 +5578,7 @@ func _shorts_rows(leg: Array, side: String, n: Vector2, unit: float, floor_y: fl
 		room_f *= 1.0 - 0.24 * traction * free
 		room_b *= 1.0 - 0.23 * recovery * free
 		var edge := smoothstep(0.79, 1.0, ratio)
-		var cap := pad + 0.012 + capacity * (0.18 * gather + free) * (1.0 - edge * 0.18)
+		var cap := pad + 0.012 + capacity * (0.317 * gather + free) * (1.0 - edge * (0.043 if boxing else 0.146))
 		var contact := (1.0 - 0.52 * folded * free)
 		var front := clampf(room_f * (1.0 - 0.31 * folded), 0.009, cap) * unit
 		var back := clampf(room_b * contact, 0.009, cap * contact) * unit
@@ -5573,7 +5625,7 @@ func _short_liner(leg: Array, n: Vector2, unit: float, dim: float, floor_y: floa
 ## Painéis recortados e tinta usam a superfície da roupa, inclusive
 ## durante a abertura da fenda. O UV da luz é o do cilindro de tecido.
 func _garment_panels(hem: float, unit: float, dim: float, bend: float, shift: float, pigment: Color) -> void:
-	if _cut_index >= 3:
+	if _cut_index >= 3 and not boxing:
 		var path := PackedVector2Array()
 		var panel := PackedVector2Array()
 		for i in 9:
@@ -5633,46 +5685,151 @@ func _weave_line(hem: float, line: Vector4, bend: float, shear: float, color: Co
 
 ## As dobras nascem na costura, com sombra e reflexo em faces opostas.
 ## O cetim concentra a luz numa crista fina, a sarja dispersa na largura.
-func _panel_folds(hem: float, unit: float, dim: float, tuck: float, shift: float, flare: float, ease: float) -> void:
+func _panel_folds(unit: float, dim: float, tuck: float, shift: float, flare: float, ease: float) -> void:
+	# Relevo sobre a peça, da cintura até a costura da barra. Cada
+	# amostra segue o mesmo atlas e a mesma deformação que a estampa.
+	var side := "nl" if dim >= 1.0 else "fl"
 	var weave := Wardrobe.weave(kit_fabric)
-	var count := 2 if dim < 1.0 or unit < 24.0 else (3 if kit_cut == "sunga" else 5)
-	var pinch := clampf(0.14 + tuck * 0.48 + absf(flare) * 1.17 + 3.9 * absf(_hem_dart), 0.0, 1.0)
-	var shade := Color(shorts.darkened(0.859), dim * (0.468 + pinch * 0.33) * (0.36 + 0.64 * ease))
-	var light := Color(shorts.lightened(0.684), dim * (0.243 + 0.248 * weave.y) * (0.33 + ease * 0.67))
-	var width := unit * (0.095 + ease * 0.042) / weave.z
+	var drive := float(pose.get("quad_" + side,0.0))
+	var ham := float(pose.get("ham_" + side,0.0))
+	var draw_in := -0.5 * (float(pose.get("front_slip_" + side,0.0)) + float(pose.get("back_slip_" + side,0.0)))
+	var curl := _hem_curl + 0.61 * _hem_dart
+	var fold := clampf(0.74 * tuck + 0.36 * ham + 1.34 * draw_in + 0.83 * absf(flare),0.0,1.0)
+	var loose := smoothstep(0.015,0.35,_garment_cut().z) * clampf(ease,0.0,1.17)
+	var excess := (0.22 + 0.79 * loose + 0.33 * fold) * (1.0 - 0.286 * drive)
 	var beam := Vector2(LIGHT.x,LIGHT.y)
-	for i in count:
-		# Duas pregas saem do gancho. Outras descem do cós em leque e
-		# terminam antes da bainha, que pode continuar em movimento.
-		var a: Vector2
-		var b: Vector2
-		var c: Vector2
-		if i % 2 == 0:
-			var v := 0.22 + 0.14 * i + 0.36 * flare - 0.24 * _hem_curl
-			a = _at(hem * (v - 0.12), 0.89)
-			b = _at(hem * (v - 0.045 - 0.092 * tuck), 0.49 + shift * 0.22)
-			c = _at(hem * (v + 0.11 - tuck * 0.14), -0.25 - 0.11 * tuck + 0.24 * shift)
-		else:
-			var u := -0.37 + 0.28 * i
-			a = _at(0.01, u - 0.09 + 0.15 * shift)
-			b = _at(hem * (0.43 - 0.08 * pinch), u - 0.035 + 0.69 * shift)
-			c = _at(hem * (0.91 - 0.12 * i + flare * 0.25), u - 0.15 + 0.6 * shift)
-		var normal := (c - a).orthogonal().normalized()
-		var incidence := normal.dot(beam)
-		if incidence < 0.0:
+	var perp := _ns[_ns.size()/2]
+	var transverse := perp.dot(beam)
+	var axial := _hem_axis.normalized().dot(beam)
+	var hi := _tone(shorts.lightened(0.558 + 0.316 * weave.y),dim)
+	var lo := _tone(shorts.darkened(0.924).lerp(Color("#080B15"),0.34),dim)
+	var luma := shorts.get_luminance()
+	# Menos amostras ao fundo e em plano aberto, com transições largas
+	# para as pregas não cintilarem ao mudar de câmera.
+	var detail := dim >= 1.0 and unit >= 34.0
+	var close := detail and unit >= 73.0
+	var rows := 14 if close else (9 if detail else 5)
+	var columns := 23 if close else (14 if detail else 8)
+	var tape := _tt[-3]
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	points.resize((rows + 1) * columns)
+	colors.resize(points.size())
+	var wave := 7.39 + 1.83 * weave.z if detail else 6.21
+	var gloss_gain := weave.y * weave.y * (0.099 + 0.345 * loose)
+	var specularity := (0.48 + 0.31 * weave.y) * (0.978 if detail else 0.747)
+	var shadow := (0.814 + 0.186 * luma) * (0.978 if detail else 0.747)
+	var squeeze := 12.31 + 3.79 * fold
+	var bias := shift - _hem_shear * 1.17
+	var shift_angle := 5.19 * bias
+	var pitch := 0.282 + 0.117 * fold
+	var tension := 0.51 * ham - 0.36 * drive
+	for i in rows + 1:
+		var v := i / float(rows)
+		var y := tape * v
+		var middle := sin(v * PI)
+		var fall := 1.0 - 0.71 * v
+		var at := clampi(_tt.bsearch(y) - 1,0,_tt.size()-2)
+		var mix_k := clampf((y-_tt[at]) / maxf(0.0001,_tt[at+1]-_tt[at]),0.0,1.0)
+		var center := _cs[at].lerp(_cs[at+1],mix_k)
+		var span := (_ns[at] * _fr[at]).lerp(_ns[at+1] * _fr[at+1],mix_k)
+		var fraction := clampf(inverse_lerp(_tt[-4],tape,y),0.0,1.0)
+		var fall_phase := wave * (bias * middle + 1.21 * v * curl + 0.111 * middle)
+		var lean := 0.94 - 0.17 * v + 0.064 * middle
+		# O cetim solto cai em pregas verticais. A virilha acumula
+		# pregas oblíquas, que se fecham na face fletida do quadril.
+		var drape := loose * (0.38 + 0.62 * fall) * (0.68 + 0.43 * weave.y)
+		var compression := excess * (0.48 + 0.462 * fold + 0.28 * middle) * (0.473 if boxing else 1.0)
+		var height := smoothstep(0.0,0.204,v) * (1.0 - smoothstep(0.866,1.0,v))
+		var lateral := (1.38 - 0.72 * v) * transverse - 0.16 * shift
+		for j in columns:
+			var u := 2.0 * j / (columns - 1) - 1.0
+			var p := center + u * span
+			if fraction > 0.0:
+				p += _hem_axis * (fraction * _hem_drop(u))
+			var front := 0.5 + 0.5 * u
+			var stretched := clampf(1.0 - 0.43 * drive * front - 0.45 * ham * (1.0-front),0.34,1.0)
+			var angle := wave * u * lean + fall_phase + 0.872 * u * u
+			var side_fold := sin(angle) + 0.334 * sin(1.73 * angle + 1.19 + v * 4.63)
+			var angle_bias := v + u * (pitch + 0.097 * u + 0.172 * v)
+			var ripple := sin(angle_bias * squeeze + 4.31 * tension - shift_angle * u)
+			var amplitude := compression * (0.196 + 0.84 * front) * (1.14 - v * 0.46)
+			var across := side_fold * drape + ripple * amplitude * (u * 0.61 + 0.426)
+			var along := ripple * amplitude - side_fold * drape * 0.34 * (u - bias)
+			var normal := lateral * across + axial * along
+			# O fio de cetim reflete um feixe concentrado na crista.
+			var gloss := clampf(1.0 - absf(0.47 * across + 0.19 * along - transverse * 0.53 - 0.41 * u),0.0,1.0)
+			gloss *= gloss
+			var spec := gloss * gloss * gloss_gain
+			var light := 0.57 * normal + spec - (0.047 + 0.18 * absf(across))
+			var opacity := height * (1.0-u*u*u*u) * stretched
+			var k := i * columns + j
+			points[k] = p
+			if light > 0.0:
+				colors[k] = Color(hi,opacity * minf(0.66,light * specularity))
+			else:
+				colors[k] = Color(lo,opacity * minf(0.747,-light * shadow))
+	_hand_grid(points,colors,columns)
+
+
+## Painel lateral tecido de uma peça só. A fita começa na posição
+## e na direção do cós e desce até a fenda. A largura projetada diminui
+## na torção e o vinco da bainha interrompe o reflexo do cetim.
+func _side_tape(path: PackedVector2Array, unit: float, join_normal: Vector2, upper: bool) -> void:
+	var n := path.size()
+	var shine := Wardrobe.weave(kit_fabric).y
+	var amplitude := 0.094 if boxing else (0.053 if kit_cut=="thai" else 0.031)
+	var beam := Vector2(LIGHT.x,LIGHT.y)
+	var border := Color("#060C14")
+	var stripe := trim.lerp(Color("#FFF7DF"),0.124)
+	var under := trim.lerp(border,0.44)
+	var high := trim.lightened(0.447)
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var marks := PackedVector2Array()
+	var cut := maxi(1,n-1)
+	var wide := (boxing or kit_cut=="thai") and unit>23.0
+	var columns := 7 if wide else 3
+	var previous := join_normal
+	const POS := [-1.0,-0.859,-0.671,0.046,0.709,0.878,1.0]
+	for i in n:
+		var t := float(i)/cut
+		var tangent := path[mini(i+1,cut)] - path[maxi(i-1,0)]
+		var normal := tangent.orthogonal().normalized() * dir
+		if normal.dot(previous) < 0.0:
 			normal = -normal
-		var span := width * (0.84 if i % 2 == 0 else 1.18)
-		# Ao girar a coxa a prega troca de face iluminada. Fazer a
-		# distância e a intensidade do reflexo passarem juntas por zero.
-		var lit := smoothstep(0.0,0.69,absf(incidence))
-		var offset := normal * (span * 0.248 * lit)
-		var ridge := b.lerp((a + c) * 0.5, 0.22) + normal * unit * (_hem_dart * 0.34 + _hem_shear * 0.31)
-		var start := a.lerp(ridge, 0.56)
-		var end := c.lerp(ridge, 0.55)
-		var peak := ridge.lerp((a + c) * 0.5, 0.29)
-		_soft(PackedVector2Array([a, start, peak, end, c]), Color(shade,shade.a * (0.49 + 0.51 * lit)), span, peak - normal)
-		_soft(PackedVector2Array([a, start + offset * 0.84, peak + offset, end + offset * 0.84, c]),
-			Color(light,light.a * lit), span * (0.81 - 0.34 * weave.y), peak + normal)
+		var near_join := 1.0 - smoothstep(0.0,0.32,1.0 - t if upper else t)
+		normal = normal.lerp(join_normal,near_join).normalized()
+		previous = normal
+		var r := maxf(0.53,amplitude * unit)
+		var shine_k := 0.49 + 0.494 * normal.dot(beam)
+		if not upper:
+			var fold := sin(PI*t)
+			r *= 1.0 + 0.106 * fold - 0.331 * t*t
+			shine_k += fold * 0.348 * sin(11.0*t + 7.0*_hem_dart + _hem_curl*5.6)
+		var span := normal*r
+		var color := stripe.lerp(high,clampf(shine_k,0.0,1.0)*shine*0.731)
+		var p := path[i]
+		if wide:
+			for j in columns:
+				points.append(p+span*float(POS[j]))
+				match j:
+					0,6: colors.append(Color(border,0.77))
+					1,5: colors.append(high)
+					2,4: colors.append(under)
+					_: colors.append(color)
+		else:
+			points.append(p-span)
+			points.append(p)
+			points.append(p+span)
+			colors.append(under)
+			colors.append(color)
+			colors.append(trim)
+		if unit > 47.0:
+			marks.append(p-span*1.33)
+	_hand_grid(points,colors,columns)
+	if marks.size()>1:
+		_pl(marks,Color(trim,0.72 if wide else 0.46),maxf(0.57,unit*0.009))
 
 
 func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: float) -> void:
@@ -5694,7 +5851,7 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 	_hem_curl = float(pose.get("curl_" + side, 0.0)) if outfit != "ring" else 0.0
 	if outfit != "ring":
 		_hem_axis = seg
-		var depth := Wardrobe.block(_cut_index, fem).w
+		var depth := _garment_cut().w
 		_hem_arc = ((0.056 if kit_cut == "thai" else 0.034) + absf(flare) * 0.058) * ease
 		_vent_center = -0.30 + flare * 0.32 - _hem_curl * 0.17 + _hem_dart * 0.41
 		_vent_half = 0.21 + depth * 0.83 + 0.057 * tuck + 0.36 * absf(flare) + absf(_hem_shear) * 0.37
@@ -5740,11 +5897,7 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 		_garment_panels(hem, Uh, dim, bend, shift, thread_color)
 		for line: Vector4 in Wardrobe.PANELS[kit_pattern]:
 			_weave_line(hem, line, bend, shift * 0.48, Color(thread_color, dim * (0.84 if kit_title else 0.62)), thread * kit_width * (3.2 if kit_pattern == 2 else 1.55))
-		if kit_fabric == 1:
-			var reflection := PackedVector2Array([_at(0.04, 0.21), _at(hem * 0.46, 0.41 + shift), _at(hem * 0.85, 0.30 + shift)])
-			var tilt := 1.0 - 0.37 * absf(d.x)
-			_soft(reflection, Color(0.91, 0.94, 1.0, 0.24 * tilt * dim), Uh * 0.23, _at(hem * 0.38, -0.61))
-		elif kit_fabric == 2 and dim >= 1.0 and Uh > 32.0:
+		if kit_fabric == 2 and dim >= 1.0 and Uh > 32.0:
 			for i in range(1, 10):
 				var p := i * 0.1
 				_weave_line(hem, Vector4(p, 0.04, p, 0.94), bend, shift * 0.48, Color(1, 1, 1, 0.074), thread * 0.52)
@@ -5752,7 +5905,7 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 		elif kit_fabric >= 3 and dim >= 1.0 and Uh > 18:
 			_textile_detail(hem, Uh, tuck)
 		var shine := Wardrobe.weave(kit_fabric).y
-		var high := Color(0.90, 0.94, 1.0, (0.109 + 0.075 * tuck + shine * 0.09) * dim)
+		var high := Color(0.94, 0.96, 1.0, (0.067 + 0.055 * tuck + shine * 0.06) * dim)
 		var low := Color(0.026, 0.037, 0.064, 0.19 * dim)
 		var cross := _at(hem * 0.52, 0.78) - _at(hem * 0.52, -0.78)
 		var axis := _at(hem * 0.92, 0.0) - _at(hem * 0.1, 0.0)
@@ -5760,18 +5913,19 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 		var crest := clampf(0.58 * side_light + 0.49 * shift, -0.59, 0.58)
 		_glow(_at(hem * 0.476, crest), cross * 0.335, axis * 0.51, high)
 		_glow(_at(hem * 0.55, -0.607 * side_light), cross * 0.284, axis * 0.473, low)
-		_panel_folds(hem, Uh, dim, tuck, shift, flare, ease)
+		_panel_folds(Uh, dim, tuck, shift, flare, ease)
 		if Uh > 18.0:
 			# A malha passa sobre as estampas mas sob o bordado.
 			# Em compressão a trama fecha junto à fenda.
 			var stop := _tt[-4] if _hem_axis != Vector2.ZERO else _tt[-1]
 			var twist := clampf(shift*0.39 + 1.17*_hem_dart - 0.14*tuck, -0.169, 0.169)
-			_fabric_grain(0.0, stop, dim * (0.52 if kit_fabric == 1 else 0.82), twist)
+			_fabric_grain(0.0, stop, dim * (0.36 if kit_fabric == 1 else 0.683), twist)
 		if dim >= 1.0:
 			# Recorte lateral e fenda para o chute. Emblema e costura
 			# acompanham a coxa nos três comprimentos do calção.
-			var pivot := _at(hem * 0.51, -0.32 + shift * 0.28)
-			var turn := _at(hem * 0.74, _vent_center + shift * 0.23)
+			var curve := 0.176 if kit_cut == "fenda" else (0.112 if kit_cut == "duplo" else 0.0)
+			var pivot := _at(hem * 0.49,-0.31 + shift * 0.438 + curve)
+			var turn := _at(hem * 0.74,_vent_center + shift * 0.23 + curve*0.62)
 			var back := _at(hem - 0.008, _vent_center)
 			var shadow := Color("#0B0E18", 0.39)
 			var join := _at(0.058, -0.2)
@@ -5783,17 +5937,20 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 				var waist_seam := (j["hip"] as Vector2) - (Vector2(-spine.y, spine.x) * dir * 0.065 + spine * 0.02) * Uh
 				if _parts.has("tronco"):
 					waist_seam = _waist_join
-				var start := waist_seam + (waist_seam - join).normalized() * Uh * 0.017
+				var start := waist_seam
+				# A tangente à cintura precede o giro da perna. No chute
+				# a fita dobra aos poucos em vez de reverter a normal.
+				var follow := start + (d*0.33 - spine*0.67) * minf(0.142*Uh,0.24*hem*Uh)
 				# A costura muda de direção aos poucos ao passar pelo quadril.
 				var seam := PackedVector2Array()
 				var segments := 9 if Uh > 31.0 else 5
 				var across := pivot.lerp(turn, 0.54)
 				for i in segments:
-					seam.append(start.bezier_interpolate(join, pivot, across, float(i) / segments))
+					seam.append(start.bezier_interpolate(follow, pivot, across, float(i) / segments))
 				seam.append(across)
 				seam.append(across.lerp(turn, 0.65).lerp(back, 0.23))
 				seam.append(back)
-				_pl(seam, Color(trim, 0.91), maxf(0.9, Uh * 0.049))
+				_side_tape(seam,Uh,_waist_normal if _parts.has("tronco") else n,false)
 			if _hem_vent > 0.022 and Uh > 22.0:
 				# O viés acompanha as duas abas da fenda visível.
 				for direction in [-1.0, 1.0]:
@@ -5962,6 +6119,80 @@ func _staff_fabric(u: float, y: Vector2, x: Vector2) -> void:
 ## giro. `open` > 0: peito virado para a câmera; < 0: costas.
 ## O cós se prende ao ilíaco. Pesponto, recorte da lateral e dobras
 ## da cintura acompanham as mesmas curvas do tecido na coxa.
+## Elástico preso ao tronco. Toda a borda inferior é amostrada na
+## curva do quadril, inclusive as costuras dos canais franzidos.
+func _waist_band(unit: float, turn: float, squeeze: float, gather: float) -> void:
+	var broad := boxing or kit_cut == "thai"
+	var top := 0.476
+	var low := 0.134 if boxing else (0.239 if broad else (0.321 if kit_cut == "board" else 0.354))
+	var base := trim if kit_band else shorts.darkened(0.24)
+	var ribs := 5 if boxing else (4 if broad else 2)
+	var n := 12 if unit > 57.0 else 7
+	var pts := PackedVector2Array()
+	var colors := PackedColorArray()
+	var line := PackedVector2Array()
+	var dark := Color("#080C16")
+	var lamp := Color("#FFF4DB")
+	# No plano aberto os pares de sulco e luz se fundem num só.
+	var ridges := 2*ribs if unit > 30.0 else 4
+	var deform := 0.015 + 0.044 * squeeze + 0.032 * absf(gather)
+	for i in ridges + 1:
+		var t := float(i)/ridges
+		for j in n + 1:
+			var u := 1.986 * j / n - 0.993
+			var sag := (1.0-u*u) * (deform + 0.012 * turn * u)
+			var y := lerpf(top,low,t) - sag * (0.28 + 0.72 * t)
+			var point := _at(y,u)
+			var light := 1.0 - u*u
+			var under := 0.177 + 0.293*u*u + 0.126*t
+			var tone := base.lerp(dark,under)
+			if i % 2 == 0:
+				tone = tone.lerp(dark, 0.162 if i>0 else 0.056)
+			else:
+				tone = base.lerp(lamp,0.263*light).darkened(0.304*u*u)
+			pts.append(point)
+			colors.append(tone)
+			if i == ridges:
+				line.append(point)
+	_hand_grid(pts,colors,n+1)
+	var w := maxf(0.51,0.011 * unit)
+	_soft(line,Color(dark,0.57),unit*0.116,_at(low-0.153,0.0))
+	_pl(line,Color(dark,0.728),w)
+	if unit > 32.0:
+		var count := 23 if unit > 74.0 else 13
+		for i in count:
+			var u := -0.938 + 1.876 * i / (count-1)
+			var p := _at(top-0.016,u)
+			var q := _at(low+0.016-deform*(1.0-u*u),u+0.018*gather)
+			_ln(p,q,Color(dark,0.086),w*0.781)
+			if unit > 74.0:
+				var dx := (q-p).orthogonal().normalized()*w*1.08
+				_ln(p+dx,q+dx,Color(lamp,0.098),w*0.61)
+	if unit > 25.0 and broad:
+		# Etiqueta central costurada ao elástico, sem marca comercial.
+		var k := clampf(-0.233-0.237*turn,-0.395,0.21)
+		var center := _at(0.5*(top+low)-deform*0.57,k)
+		var x := (_at(top,0.63)-_at(top,-0.63)).normalized()
+		var y := (_at(low,k)-_at(top,k)).normalized()
+		var span := unit * (0.126 if boxing else 0.108)
+		var high := unit * (0.094 if boxing else 0.067)
+		var patch := PackedVector2Array([center-x*span-y*high,center+x*span-y*high,
+			center-x*span+y*high,center+x*span+y*high])
+		_push_flat(patch,dark)
+		if unit > 42.0:
+			var inset := 0.877
+			for i in patch.size():
+				patch[i] = center.lerp(patch[i],inset)
+			_push_flat(patch,base.lightened(0.27))
+			for i in patch.size():
+				patch[i] = center.lerp(patch[i],inset)
+			_push_flat(patch,dark)
+		var mark := PackedVector2Array([center-x*span*0.671,center-x*span*0.383,
+			center-x*span*0.117-y*high*0.476,center+x*span*0.097+y*high*0.462,
+			center+x*span*0.343,center+x*span*0.671])
+		_pl(mark,lamp,maxf(0.672,unit*0.014))
+
+
 func _waist_fabric(unit: float, x: Vector2, y: Vector2, turn: float) -> void:
 	var dark := Color(shorts.darkened(0.78), 0.55)
 	var light := Color(shorts.lightened(0.57), 0.32)
@@ -5974,6 +6205,7 @@ func _waist_fabric(unit: float, x: Vector2, y: Vector2, turn: float) -> void:
 	var b := _at(0.14, -0.225 + 0.07 * turn + 0.38 * gather)
 	var c := _at(-0.025, -0.14 + float(pose.get("fold_nl", 0.0)) * 0.31)
 	_waist_join = c
+	_waist_normal = x.normalized()
 	var side := PackedVector2Array([a, a.lerp(b, 0.5), b.lerp((a + c) * 0.5, 0.5), b.lerp(c, 0.5), c])
 	_soft(side, dark, unit * 0.216, _at(0.14, -0.84))
 	# O glúteo recebe luz difusa no alto e uma meia-sombra sob a
@@ -5982,24 +6214,9 @@ func _waist_fabric(unit: float, x: Vector2, y: Vector2, turn: float) -> void:
 	_glow(_at(0.12, -0.57), x * span * 0.50, y * unit * 0.259, Color(light, 0.14))
 	_glow(_at(-0.184, -0.48), x * span * 0.47, y * unit * 0.16, Color(dark, 0.34))
 	if kit_stripe:
-		_pl(side, Color(trim, 0.91), maxf(0.95, unit * 0.051))
-	var edge := PackedVector2Array([_at(0.38, -0.97), _at(0.364, -0.57), _at(0.359, 0.29), _at(0.38, 0.97)])
-	_soft(edge, dark, unit * 0.095, _at(0.12, 0.1))
-	_pl(edge, Color("#10121B", 0.69), thread * 1.48)
-	_ln(_at(0.46, -0.97), _at(0.46, 0.97), Color(Color.WHITE, 0.36), thread)
-	if boxing or kit_cut == "thai":
-		var ribs := PackedVector2Array()
-		var low := 0.171 if boxing else 0.267
-		for i in 9:
-			var u := -0.99+0.2475*i
-			ribs.append(_at(0.378,u))
-			ribs.append(_at(low+0.019*u*u,u))
-		_push_flat(ribs,Color(trim if kit_band else shorts.darkened(0.31),0.94))
-		for i in 5:
-			var t := 0.193+0.057*i if boxing else 0.282+0.038*i
-			_ln(_at(t,-0.94),_at(t,0.94),Color("#100F19",0.49),thread)
-			_ln(_at(t+0.011,-0.94),_at(t+0.011,0.94),Color("#FFF8DE",0.27),thread*0.83)
-	elif kit_cut == "board":
+		_side_tape(side,unit,_waist_normal,true)
+	_waist_band(unit,turn,compression,gather)
+	if kit_cut == "board" and not boxing:
 		# Presilha no elástico presa com dois travetes.
 		var buckle := PackedVector2Array([_at(0.456,-0.27),_at(0.456,0.16),_at(0.367,-0.28),_at(0.367,0.15)])
 		_push_flat(buckle,Color(shorts.darkened(0.61),0.94))
@@ -6007,11 +6224,7 @@ func _waist_fabric(unit: float, x: Vector2, y: Vector2, turn: float) -> void:
 			var u := -0.212+0.297*i
 			_ln(_at(0.438,u),_at(0.384,u),Color(trim,0.86),thread)
 	if unit > 18.0:
-		_fabric_grain(-0.23, 0.38, 0.41)
-		# Nervuras curtas do elástico e a sombra das pregas sob tensão.
-		for i in 16:
-			var u := -0.94 + 0.125 * i
-			_ln(_at(0.387, u), _at(0.469, u + 0.016), Color(dark, 0.21), thread * 0.88)
+		_fabric_grain(-0.23, 0.12 if boxing else 0.31, 0.41)
 		for i in 2:
 			var t := 0.20 - i * (0.14 - 0.024 * compression) + 0.18 * panel_lift
 			var ridge := _at(t - 0.044 * i, -0.79 + 0.127 * i)

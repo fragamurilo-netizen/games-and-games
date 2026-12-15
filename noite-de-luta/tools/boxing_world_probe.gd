@@ -13,7 +13,52 @@ func _check(ok: bool, detail: String) -> void:
 			push_error(detail)
 
 
+func _commission() -> void:
+	var l := League.new()
+	l.generate(411)
+	l.choose(l.ladder[0][4])
+	var id := l.player
+	var next := int(l.ladder[0][1])
+	var champ := int(l.crowns[0])
+	var red := l.w.fighter(id)
+	var fixed := l.quote(id,next)
+	var bonus := l.quote(id,next,"vitoria","longo")
+	var tv := l.quote(id,next,"tv","acelerado")
+	_check(fixed.stage == "eliminator" and not fixed.title,"Eliminatória do Top 4")
+	_check(tv.week < fixed.week and fixed.week < bonus.week and tv.gross > fixed.gross,"Agenda e TV")
+	_check(bonus.gross < fixed.gross and bonus.win_bonus + bonus.gross > fixed.gross,"Risco e prêmio")
+	_check(not l.book(next,"manoplas","desconhecido"),"Contrato inválido")
+	var original := red.a("cardio")
+	_check(l.book(next,"sparring","vitoria","longo"),"Contrato longo")
+	var weigh_in := Fighter.from_dict(l.pending.red.duplicate(true))
+	_check(is_equal_approx(weigh_in.a("cardio"),minf(99.0,original + 3.0)) and red.a("cardio") == original,"Condição temporária")
+	var plans := [["contra|alta|medido|gelo","equilibrado"]]
+	l.pending.plans = plans
+	_check(l.save(path) and l.restore(path,false) and l.pending.plans == plans,"Retomada do canto")
+	var outcome := {"winner":0,"method":"DU","round":10}
+	var paid := l.finish(outcome,plans)
+	_check(paid.bonus == bonus.win_bonus and paid.net == bonus.gross + paid.bonus - bonus.cost,"Liquidação de bônus")
+	_check(l.rank_of(id) == 1 and l.reigns[0].challenger == id and l.options()[0] == champ,"Vaga do vencedor")
+	_check(l.save(path) and l.restore(path,false) and l.reigns[0].challenger == id,"Preservação da vaga")
+	_check(l.book(champ,"forca") and l.pending.stage == "mandatory","Defesa obrigatória")
+	l.finish(outcome,[])
+	_check(l.crowns[0] == id and l.reigns[0].defenses == 0 and l.reigns[0].since == l.w.week,"Novo reinado")
+	var challenger := int(l.reigns[0].challenger)
+	if challenger == 0:
+		challenger = l.ladder[0][1]
+		l._nominate(0,challenger)
+	l.cycle = l.reigns[0].due
+	_check(l.options() == [challenger] and not l.book(l.ladder[0][2],"forca"),"Sem furar a fila")
+	_check(l.book(challenger,"manoplas"),"Defesa marcada")
+	l.finish(outcome,[])
+	_check(l.reigns[0].defenses == 1 and l.w.fighter(id).title_defenses == 1,"Primeira defesa")
+	_check(l.recent(0,id).size() == 3 and l.recent(0,id)[0].stage == "mandatory","Histórico")
+	l.reigns[0].challenger = l.ladder[0][5]
+	_check(League._decode(l.pack()).is_empty(),"Desafiante inválido no arquivo")
+
+
 func _initialize() -> void:
+	_commission()
 	var l := League.new()
 	l.generate(78)
 	_check(l.w.fighters.size() == 112, "Divisões")
@@ -52,6 +97,7 @@ func _initialize() -> void:
 				_check(not booked.has(id), "Dois combates na mesma noite")
 				booked[id] = true
 		for d in l.ladder.size():
+			_check(l.reigns[d].challenger in [0,l.ladder[d][1]], "Ordem do desafiante")
 			_check(l.crowns[d] == l.ladder[d][0] and l.ladder[d].size() == 14,"Ranking")
 		if night % 8 == 0 or night == 31:
 			_check(l.save(path) and l.restore(path), "Reabertura")

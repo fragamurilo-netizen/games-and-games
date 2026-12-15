@@ -26,6 +26,7 @@ const PURSE_STEPS := [1.0, 1.25, 1.5, 2.0]
 const PURSE_NAMES := ["Tabela", "+25%", "+50%", "Dobro"]
 ## Semanas antes da noite em que o matchmaker completa as vagas.
 const DELEGATE_WEEKS := 3
+const Eliminators := preload("res://scripts/systems/org_eliminators.gd")
 
 
 # --- Começo ------------------------------------------------------------------------------
@@ -162,6 +163,10 @@ static func title_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 	var champ := int(w.champions.get(fa.division, -1))
 	if title_booked(w, fa.division) != null:
 		return "Já há uma disputa de cinturão marcada nessa categoria."
+	if w.support.has(Eliminators.KEY):
+		var reason := Eliminators.blocking(w, fa, fb)
+		if reason != "":
+			return reason
 	var ra := w.rank_of(fa)
 	var rb := w.rank_of(fb)
 	if champ >= 0:
@@ -265,6 +270,12 @@ static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, t
 		why = Titles.interim_reason(w, fa, fb)
 		if why != "":
 			return {"ok": false, "text": why}
+	if w.support.has(Eliminators.KEY):
+		var fid := Eliminators.priority(w, fa.division)
+		if not title and not interim and fid >= 0 and fid in [fa.id, fb.id]:
+			return {"ok": false, "text": "A luta está reservada para o cinturão. Libere a prioridade em Divisões."}
+		if interim and fid >= 0 and w.rank_of(w.fighter(fid)) <= 8 and fid not in [fa.id, fb.id]:
+			return {"ok": false, "text": "O vencedor da eliminatória tem prioridade para o interino."}
 	var key := "%d:%d" % [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
 	var blk: Dictionary = w.bout_block.get(key, {})
 	if not blk.is_empty() and int(blk.get("until", -1)) > w.week and mult <= float(blk.get("mult", 1.0)):
@@ -277,6 +288,7 @@ static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, t
 	var b := book(w, ev, fa, fb, title, main or title or interim, mult)
 	if interim:
 		Titles.mark_interim(w, b)
+		Eliminators.track(w, b)
 	Season.bump(w, "booked")
 	return {"ok": true, "text": "Fechado: %s × %s na %s%s." % [fa.short_name(), fb.short_name(), ev.name, ", valendo o cinturão" if title else (", valendo o cinturão interino" if interim else "")], "bout": b.id}
 
@@ -304,6 +316,7 @@ static func book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: 
 		p["win"] = snappedf(float(p["win"]) * mult, 500.0)
 	_reorder(w, ev)
 	if title:
+		Eliminators.track(w, b)
 		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s × %s na %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), ev.name, GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
 	elif main:
 		w.add_news("organizacao", "Luta principal da %s: %s × %s." % [ev.name, w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
@@ -351,13 +364,14 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 	while event_bouts(w, ev).size() < ev.slots and guard < 80:
 		guard += 1
 		var div: String = divs[w.rng.randi_range(0, divs.size() - 1)]
+		var reserve := Eliminators.priority(w, div) if w.support.has(Eliminators.KEY) else -1
 		var pool := roster(w, div).filter(func(f: Fighter) -> bool:
-			return f.bout_id < 0 and f.injury.is_empty() and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ev.week - w.week) and w.rank_of(f) != 0)
+			return f.id != reserve and f.bout_id < 0 and f.injury.is_empty() and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ev.week - w.week) and w.rank_of(f) != 0)
 		if pool.size() < 2:
 			continue
 		pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
 		var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
-		var opts := suggestions(w, ev, fa, 4).filter(func(o: Fighter) -> bool: return w.rank_of(o) != 0)
+		var opts := suggestions(w, ev, fa, 4).filter(func(o: Fighter) -> bool: return w.rank_of(o) != 0 and o.id != reserve)
 		if opts.is_empty():
 			continue
 		var fb: Fighter = opts[w.rng.randi_range(0, mini(opts.size() - 1, 1))]
@@ -374,6 +388,8 @@ static func ensure_main(w: GameWorld, ev: FightEvent) -> void:
 
 ## Semana a semana: o matchmaker completa os cards que estão chegando (se o presidente deixou).
 static func delegate_fill(w: GameWorld) -> void:
+	if w.support.has(Eliminators.KEY):
+		Eliminators.update(w)
 	if not w.delegate_cards:
 		return
 	_fill_vacant_belts(w)
@@ -652,6 +668,8 @@ static func close_event(w: GameWorld, ev: FightEvent, bonuses: Dictionary) -> Di
 		txt += " Bônus: " + ", ".join(names) + "."
 	w.add_news("organizacao", txt, [], true)
 	Season.on_night(w, ev)
+	if w.support.has(Eliminators.KEY):
+		Eliminators.update(w)
 	Achievements.check(w)
 	return ev.report
 
@@ -742,3 +760,35 @@ static func record_title(w: GameWorld, div: String, f: Fighter, how: String, ev_
 	if not w.title_history.has(div):
 		w.title_history[div] = []
 	(w.title_history[div] as Array).append({"week": w.week, "id": f.id, "name": f.display_name(), "how": how, "event": ev_name})
+
+
+## Uma eliminatória disputa a preferência pela próxima oferta de cinturão,
+## sem alterar o ranking ou transformar o vencedor em campeão interino.
+static func division_reason(w: GameWorld, fa: Fighter, fb: Fighter, kind: String) -> String:
+	if not w.is_president() or fa == null or fb == null or fa.id == fb.id or fa.division != fb.division:
+		return "Confronto indisponível."
+	if kind == "title":
+		return title_reason(w, fa, fb)
+	if kind == "interim":
+		var fid := Eliminators.priority(w, fa.division)
+		if fid >= 0 and w.rank_of(w.fighter(fid)) <= 8 and fid not in [fa.id, fb.id]:
+			return "O vencedor da eliminatória tem prioridade para o interino."
+		return Titles.interim_reason(w, fa, fb)
+	if kind != "qualifier" or Eliminators.active(w, fa.division):
+		return "Já há uma eliminatória ou prioridade em vigor."
+	for f: Fighter in [fa, fb]:
+		if w.rank_of(f) < 1 or w.rank_of(f) > 10 or w.is_interim(f):
+			return "Escolha dois desafiantes do top 10."
+	return ""
+
+
+static func division_offer(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, kind: String, mult: float) -> Dictionary:
+	if ev == null or w.event(ev.id) != ev or ev.week <= w.week or ev.tier != 2 or ev.report.has("sales") or mult not in PURSE_STEPS:
+		return {"ok":false, "text":"A oferta não está mais disponível."}
+	var why := division_reason(w, fa, fb, kind)
+	if why != "":
+		return {"ok":false, "text":why}
+	var result := offer_bout(w, ev, fa, fb, kind == "title", false, mult, kind == "interim")
+	if result.ok and kind == "qualifier":
+		Eliminators.record(w, w.bout(result.bout))
+	return result

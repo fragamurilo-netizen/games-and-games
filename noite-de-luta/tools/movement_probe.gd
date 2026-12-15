@@ -178,6 +178,71 @@ func _replay(w: GameWorld) -> bool:
 	return ok
 
 
+## A dupla entra na linha de fundo, inverte o passo lateral e sai
+## para o centro. Medir o palco permite detectar trancos na passagem
+## de um lance para outro que o teste isolado da perna não reproduz.
+func _pressure(hz: int, ring: bool) -> bool:
+	var world := GameWorld.new()
+	world.rng.seed = 612
+	var a := FighterGenerator.make(world, "M77", 78.0, 27, false, "BRA")
+	var b := FighterGenerator.make(world, "M77", 78.0, 27, false, "USA")
+	a.base = "kickboxing"
+	b.base = "muay_thai"
+	var stage := FightStage2D.new()
+	stage.setup(world, a, b)
+	stage.intro = false
+	stage.ring = ring
+	stage.st.merge({"space":0.45, "lane":0.23, "dist":1, "mover":0, "move":"cortar", "angle":-0.12}, true)
+	var r: Rig2D = stage.rigs[1]
+	var dt := 1.0 / hz
+	var last := Vector2(r.px, 0.0)
+	var velocity := Vector2.ZERO
+	var peak := Vector2.ZERO
+	var acceleration := Vector2.ZERO
+	var edge := 0.0
+	var contact := 1.0
+	var left := INF
+	var right := -INF
+	var far := 0.0
+	for tick in hz * 8:
+		if tick == 2 * hz:
+			stage.st.merge({"space":0.88, "lane":0.4, "dist":0, "cage":true}, true)
+			stage._act = {"type":"move", "side":0, "b":{}, "p":0.0}
+		elif tick == roundi(2.6 * hz):
+			stage._act = {}
+		elif tick == 3 * hz:
+			stage.st.merge({"space":0.94, "lane":-0.47, "dist":2, "angle":-0.43}, true)
+		elif tick == roundi(4.5 * hz):
+			stage.st.merge({"space":0.86, "lane":0.5, "dist":1, "angle":-0.35, "move":"circular"}, true)
+		elif tick == 6 * hz:
+			stage.st.merge({"space":0.52, "lane":0.75, "angle":-0.44, "cage":false, "mover":1}, true)
+			stage._act = {"type":"pausa", "side":0, "b":{}, "p":0.0}
+		elif tick == roundi(6.5 * hz):
+			stage._act = {}
+		stage._time += dt
+		stage._animate(dt)
+		var point := Vector2(r.px, r.pose.orbit)
+		var speed := (point - last) / dt
+		peak = peak.max(speed.abs())
+		acceleration = acceleration.max(((speed - velocity) / dt).abs())
+		contact = minf(contact, r.support_factor())
+		edge = maxf(edge, maxf(r.feet.nl, r.feet.fl))
+		if stage.st.cage:
+			left = minf(left, point.y)
+			right = maxf(right, point.y)
+			far = maxf(far, point.x)
+		last = point
+		velocity = speed
+	var reverse := left < -0.55 and right > 0.25 and far > 12.0 and far - last.x > 2.5
+	var smooth := peak.x < 7.0 and peak.y < 5.0 and acceleration.x < 43.0 and acceleration.y < 70.0
+	var grounded := contact > 0.25 and edge < FightStage2D.ARENA and r.steps_landed > 20
+	var valid := reverse and smooth and grounded
+	print("%s %d Hz · velocidades %s · acelerações %s · apoio %.3f · borda %.3f · arco %.2f a %.2f · ok %s" %
+		["Cordas" if ring else "Grade", hz, peak, acceleration, contact, edge, left, right, valid])
+	stage.free()
+	return valid
+
+
 func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 577
@@ -204,4 +269,11 @@ func _initialize() -> void:
 	var stride_ok := hops == 0 and overlap == 0 and crossing == 0 and most_narrow > 0.35 and max_speed < 25.0
 	var turn_ok := wrong_dir == 0 and backward_errors == 0 and rolls > 900 and mesh_drift < 0.002
 	var depth_ok := lateral_steps > 90 and lateral_samples > 1000 and lateral_drift < 0.001
-	quit(int(not (balance_ok and stride_ok and turn_ok and depth_ok and replay_ok)))
+	var pressure_ok := true
+	var reduce := AppSettings.reduce_motion
+	AppSettings.reduce_motion = false
+	for hz: int in [30, 60, 120]:
+		for ring in [false, true]:
+			pressure_ok = _pressure(hz, ring) and pressure_ok
+	AppSettings.reduce_motion = reduce
+	quit(int(not (balance_ok and stride_ok and turn_ok and depth_ok and replay_ok and pressure_ok)))

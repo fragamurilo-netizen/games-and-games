@@ -27,6 +27,11 @@ func refresh() -> void:
 	var lst := Org.event_bouts(w, ev)
 	var open := not (ev.closed or ev.done)
 	c.add_child(EventPoster.make(w, ev))
+	for b: Bout in lst:
+		if b == Org.Eliminators.bout(w, b.division):
+			var division := b.division
+			var fighters := "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+			c.add_child(UIKit.menu_row("belt", "Eliminatória · %s" % Matchmaker.division_short(division), fighters, UIManager.push.bind("org", {"div": division})))
 	if lst.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
 		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
 	var head := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S1)

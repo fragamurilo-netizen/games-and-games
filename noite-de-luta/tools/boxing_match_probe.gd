@@ -210,7 +210,78 @@ func _injuries() -> void:
 	_check(FightDamage.breath_loss("gancho_figado", 0.7, 1) > FightDamage.breath_loss("jab_peito", 0.7, 1), "Alvo no tronco")
 
 
+func _corner() -> void:
+	var a := _boxer("distancia", false)
+	var b := _boxer("contra", false)
+	a.reach_cm = 190
+	b.reach_cm = 179
+	var bid := Match.command("pressao","alta","forte","gelo")
+	_check(Match.valid_plan(bid,true) and not Match.valid_plan(bid,false), "Plano moderno em reprise antiga")
+	_check(not Match.valid_plan("pressao|alta|forte|dopagem",true) and not Match.valid_plan({},true), "Ordem inválida aceita")
+	var fast := 0
+	var slow := 0
+	var savings := 0.0
+	var penalties := 0
+	for seed_v in 12:
+		var e := Match.new()
+		e.setup(a,b,6,seed_v,{"corner":true})
+		_check(e.read_corner(0).reason == "longo" and e.read_corner(1).reason == "curto", "Alcance ignorado")
+		var logbook := []
+		var orders := []
+		while e.result.is_empty():
+			var request := bid if e.round_no == 0 else Match.command("clinch","fechada","medido","corte")
+			var suggestion := e.read_corner(1)
+			var rd := e.run_round(request)
+			_check(rd.plans == [request, suggestion.order], "O canto leu a instrução do adversário")
+			for beat: Dictionary in rd.beats:
+				if beat.get("sanction") == "point":
+					penalties += 1
+					_check(beat.type == "solta" and e._pair[beat.offender].warning, "Desconto sem advertência")
+			for row: Array in rd.cards:
+				if row != [0,0]:
+					_check(maxi(int(row[0])+rd.stats[0].deductions, int(row[1])+rd.stats[1].deductions)==10, "Desconto na papeleta")
+			logbook.append(rd)
+			orders.append(rd.plans)
+		var result := e.result
+		fast += int(logbook[0].stats[0].thrown)
+		savings -= float(logbook[0].stamina[0])
+		e.setup(a,b,6,seed_v,{"corner":true})
+		_check(e.replay(orders) == logbook and e.result == result, "Ordens do canto alteradas na reprise")
+		e.setup(a,b,6,seed_v,{"corner":true})
+		e.run_round(bid)
+		var partial := e.run_all()
+		e.setup(a,b,6,seed_v,{"corner":true})
+		e.replay(orders.slice(0,1))
+		_check(e.result == partial, "Canto automático divergiu na TV")
+		e.setup(a,b,6,seed_v,{"corner":true,"record":false})
+		var careful := e.run_round("pressao|alta|medido|gelo")
+		slow += int(careful.stats[0].thrown)
+		savings += float(careful.stamina[0])
+	_check(fast > slow and savings > 0.0 and penalties > 0,"Ritmo ou arbitragem sem efeito")
+	var e := Match.new()
+	e.setup(a,b,6,11,{"corner":true})
+	e.run_round()
+	e._pair[0].stats.counters = 7
+	e._pair[0].stats.landed = 11
+	e._pair[0].stats.kd = 0
+	_check(e.read_corner(1).reason == "resposta", "O canto não percebeu os contragolpes")
+	var read := e.read_corner(1)
+	e.cards = [[7,10],[7,10],[7,10]]
+	_check(e.read_corner(1) == read,"Canto teve acesso ao placar")
+	for care: String in Match.CARE:
+		var red := Match.Boxer.new(a)
+		red.stamina = 0.38
+		red.swell = 0.76
+		red.bleed = 0.50
+		red.corner(["corpo","alta","regular",care],2,180)
+		_check((red.stamina > 0.49) == (care == "folego"),"Recuperação de fôlego")
+		_check((red.swell < 0.7) == (care == "gelo"), "Gelo sem efeito")
+		_check((red.bleed < 0.1) == (care == "corte"),"Tratamento do corte")
+	print("Canto · 12 reprises · %d socos em ritmo alto, %d ao poupar · %d descontos" % [fast,slow,penalties])
+
+
 func _initialize() -> void:
+	_corner()
 	_injuries()
 	for i in 24:
 		_night(i, false, false)
