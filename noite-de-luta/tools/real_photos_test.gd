@@ -217,12 +217,20 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 				missing.append([key, "foto"])
 			urls[url] = true
 		seen[key] = false
+	var regional := 0
 	for f: Fighter in w.fighters.values():
 		if not RealPhotos.eligible(f, w):
 			continue
 		var before := hash(f.look)
 		var look := RealPhotos.portrait_look(f, w)
 		var key := RealPhotos.slug(f.first, f.last)
+		# Elenco das ligas regionais e do ONE (3.24): fora do estudo de retratos, o rosto é o
+		# gerado pela vaga e a foto/modelagem do aparelho corrige um a um. Não pode mudar sozinho.
+		if f.vida.has("liga_real") and RealPhotos.profile(key).is_empty():
+			if look != f.look or hash(f.look) != before:
+				missing.append([key, "regional mudou sem estudo"])
+			regional += 1
+			continue
 		if seen.get(key, false):
 			missing.append([key, "duplicado"])
 		seen[key] = true
@@ -238,7 +246,7 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 	for key: String in seen:
 		if not seen[key]:
 			missing.append([key, "ausente do mundo"])
-	_ok(missing.is_empty(), "%d perfis, %d aposentados, %d fotos oficiais distintas, pendências %s" % [drawn, history, urls.size(), str(missing)])
+	_ok(missing.is_empty(), "%d perfis, %d aposentados, %d fotos oficiais distintas, %d regionais sem estudo, pendências %s" % [drawn, history, urls.size(), regional, str(missing)])
 	var previous := real.look.duplicate(true)
 	real.look["ed"] = 1
 	real.look["fs"] = 4
