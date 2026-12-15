@@ -42,11 +42,31 @@ cd noite-de-luta
   UFCStats vai até 12/12/2026. As fichas do ONE cobrem MMA e não criam
   contratos no mundo. Separe fatos históricos, atributos simulados e o
   estado da carreira. Preserve as edições do jogador ao reabrir o save.
+  Desde a 3.18.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN
+  (`data/world/elenco_regional.json`, 722 nomes) entra na carreira nova do
+  Mundo real: cerca de 380 cabem, os do ONE assinam com a liga asiática.
 - A PFL destaca a chave, a fase e o prêmio. O ONE destaca o cinturão, os
   desafiantes e o recinto. Confira a identidade em sede, cartaz e placar,
   inclusive na câmera 3D. Replays e melhores momentos ficam na CagePulse TV.
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
+
+## O que entrou na 3.18.0 (código 160)
+
+Rodada 135 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.16.0
+(PR #147). A 3.17.0 (cabelo pela foto) é da frente dos retratos.
+
+- Perfil do atleta com cara de jogo de luta: nota geral e três notas (em pé,
+  agarrada, físico) no topo, forma recente em quadros, medidas em grade,
+  golpes marcantes e lutas em uma linha. Sem texto de editor nem dado de
+  fonte (UFCStats, ficha pública, avisos). Veja `tools/perfil_runner.gd`.
+- 722 atletas atuais das ligas regionais e do ONE em
+  `data/world/elenco_regional.json` (`tools/elenco_regional.py`, listas da
+  Wikipedia). `RealWorld._regional` põe cada um no lugar de um gerado do
+  mesmo país e categoria, mais até 12 vagas novas por categoria.
+- Página de cada liga mostra o elenco de verdade da casa (`elenco` na ficha
+  de `competicoes_reais.json`), sem linha de fonte e com três linhas de
+  estrutura.
 
 ## O que entrou na 3.16.0 (código 158, `Portraits.VERSION` 66)
 

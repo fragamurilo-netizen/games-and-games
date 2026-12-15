@@ -20,6 +20,7 @@ const BUNDLED := "res://data/world/mundo_real.json"
 const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
 const UFC_PROFILES := "res://data/world/ufc_ativos.json"
 const USER := "user://mundo_real.json"
+const REGIONAL := "res://data/world/elenco_regional.json"
 
 ## Pedido da tela de carreira nova: o próximo mundo gerado sai real (o gerador apaga o pedido).
 static var pending := false
@@ -433,6 +434,7 @@ static func apply(w: GameWorld) -> void:
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
 	var supplemental: Array = []
+	var free := {}
 	var cats: Dictionary = d.get("categorias", {})
 	var official := not has_user_file()
 	if official:
@@ -492,6 +494,10 @@ static func apply(w: GameWorld) -> void:
 			put.append_array(slots.slice(lst.size(), lst.size() + vacancies))
 			put.append_array(inactive)
 		_order(w, div, put)
+		# Quem sobrou gerado (fora da fila do UFC e da equipe do jogador) pode dar lugar ao elenco
+		# regional, do melhor para o pior.
+		free[div] = slots.slice(mini(lst.size(), slots.size())).filter(func(x: Fighter) -> bool:
+			return not put.has(x) and not w.is_user_fighter(x))
 	# Substitui vagas livres depois dos elencos originais, mantendo seus IDs e sorteios.
 	var previous := w.rng.state
 	var next_id := w.next_id
@@ -510,6 +516,8 @@ static func apply(w: GameWorld) -> void:
 		added[f.division] = pos + 1
 	w.next_id = next_id
 	w.rng.state = previous
+	if official:
+		_regional(w, free, gyms, rng)
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
 	w.lore = {"v": 0, "ids": ids}
 	History.add_active(w)
@@ -519,6 +527,69 @@ static func apply(w: GameWorld) -> void:
 			lf.vida["real"] = 1
 			lf.team_id = _fictional_team(w, lf, gyms, rng)
 			lf.contract = {"cut": 0.2, "fights": 4} if lf.team_id >= 0 else {}
+
+
+## Elenco das ligas regionais (KSW, Oktagon, ACA, RIZIN) e do ONE (3.18): cada atleta entra no
+## lugar de um gerado livre da mesma categoria, de preferência do mesmo país, e fica com o nível,
+## o rating e o id dele. Acabadas as vagas, até REGIONAL_EXTRA por categoria entram como atletas
+## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
+## os campeões na frente. Os do ONE assinam com a liga asiática e o campeão de verdade fica com o
+## cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
+const REGIONAL_EXTRA := 12
+
+static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
+	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
+	var zen: Array = Leagues.spec(w, "zen")["divs"]
+	for div: String in cats:
+		if DataDB.division(div).is_empty():
+			continue
+		var pool: Array = free.get(div, [])
+		var used := {}
+		var one_pos := 0
+		var extra := 0
+		for e: Dictionary in cats[div]:
+			var old: Fighter = null
+			for cand: Fighter in pool:
+				if not used.has(cand.id) and cand.nation == String(e.get("pais", "")):
+					old = cand
+					break
+			if old == null:
+				for cand: Fighter in pool:
+					if not used.has(cand.id):
+						old = cand
+						break
+			var lvl := -1.0
+			if old == null:
+				if extra >= REGIONAL_EXTRA:
+					break
+				# Vaga nova no circuito, no nível de quem chega dos eventos nacionais. Só a moldura
+				# que _put lê (sem gerar um lutador inteiro para jogar fora).
+				lvl = rng.randf_range(50.0, 64.0)
+				old = Fighter.new()
+				old.id = w.new_id()
+				old.division = div
+				old.nation = String(e.get("pais", ""))
+				old.rating = 1000.0 + (lvl - 44.0) * 17.0 + rng.randfn(0.0, 25.0)
+				old.popularity = clampf((lvl - 45.0) * 1.3 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
+				old.last_fight_week = w.week - rng.randi_range(2, 22)
+				old.contract = {"cut": 0.2, "fights": rng.randi_range(2, 6)}
+				extra += 1
+			used[old.id] = true
+			var one := String(e.get("org", "")) == "one" and div in zen
+			var f := _put(w, old, e, gyms, rng, 99, one_pos if one else -1, lvl)
+			w.fighters.erase(f.id)
+			f.id = old.id
+			w.fighters[f.id] = f
+			f.vida["liga_real"] = String(e.get("org", ""))
+			if bool(e.get("campeao", false)):
+				f.vida["liga_real_c"] = 1
+			if one:
+				Leagues.join(w, f, "zen", Leagues.offer_pay(w, f, "zen"), 4, "", false)
+				if bool(e.get("campeao", false)):
+					f.league["c"] = 1
+				one_pos += 1
+		if extra > 0 and w.event_counters.has("_pool_" + div):
+			w.event_counters["_pool_" + div] = int(w.event_counters["_pool_" + div]) + extra
 
 
 ## As academias de verdade: cada uma toma o nome de uma equipe inventada do mesmo país (as de
@@ -562,10 +633,10 @@ static func _gyms(w: GameWorld, src: Dictionary) -> Dictionary:
 
 
 ## O lutador real no lugar do gerado: mesmo nível, rating e fama do lugar; o resto do arquivo.
-static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int, pfl_rank: int = -1) -> Fighter:
+static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator, rank: int, pfl_rank: int = -1, lvl: float = -1.0) -> Fighter:
 	var div := old.division
 	var dd := DataDB.division(div)
-	var level := float(old.level())
+	var level := lvl if lvl >= 0.0 else float(old.level())
 	if pfl_rank >= 0:
 		level = maxf(level, 78.0 - 1.6 * pfl_rank)
 	var by := int(e.get("nascimento", 0))

@@ -75,8 +75,22 @@ func _initialize() -> void:
 	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	_ok(not RealWorld.pending, "o pedido é usado uma vez só")
 	_ok(RealWorld.is_real(w), "o mundo fica marcado como real")
-	var reals := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
+	var everyone := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
+	# O elenco regional e do ONE (3.18) fica à parte: não está no arquivo editável do elenco.
+	var regional := everyone.filter(func(f: Fighter) -> bool: return f.vida.has("liga_real"))
+	var reals := everyone.filter(func(f: Fighter) -> bool: return not f.vida.has("liga_real"))
 	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
+	var reg_rows := 0
+	var reg_champs := {}
+	for div: String in (DataDB._load(RealWorld.REGIONAL).get("categorias", {}) as Dictionary):
+		for e: Dictionary in DataDB._load(RealWorld.REGIONAL)["categorias"][div]:
+			reg_rows += 1
+			if String(e.get("org", "")) == "one" and bool(e.get("campeao", false)):
+				reg_champs[div] = true
+	# As vagas livres de cada categoria mais RealWorld.REGIONAL_EXTRA: os melhores do arquivo entram.
+	_ok(regional.size() >= 350 and regional.size() <= reg_rows, "elenco regional e do ONE no mundo (%d de %d)" % [regional.size(), reg_rows])
+	var one_roster := regional.filter(func(f: Fighter) -> bool: return Leagues.org_of(f) == "zen" and String(f.vida.get("liga_real", "")) == "one").size()
+	print("     elenco regional: %d (ONE na liga: %d)" % [regional.size(), one_roster])
 	var champs_ok := 0
 	var pfl := 0
 	var contracted := 0
@@ -248,7 +262,7 @@ func _initialize() -> void:
 	_ok(edited.record.nc == 2 and edited.record.d == 1, "lutas sem resultado ficam separadas dos empates")
 	RealWorld._record(edited, {"cartel": "7-1", "nocautes": 1, "finalizacoes": 5}, {"ko_w": 7})
 	_ok(edited.record.ko_w == 1 and edited.record.sub_w == 5 and edited.record.dec_w == 1, "elenco editado prevalece sobre a amostra")
-	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
+	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == everyone.size(), "o save guarda quem é real")
 	# Usa uma cópia do save e um arquivo de teste. Não substitui o elenco instalado.
 	var source := back.fighter(int(back.champions["M120"]))
 	source.look0 = source.look.duplicate(true)
@@ -302,6 +316,13 @@ func _initialize() -> void:
 			champs.append("%s %s" % [div, c.display_name()])
 	print("     depois de %d semanas: %s" % [weeks, ", ".join(champs)])
 	_ok(true, "%d semanas andaram sem erro" % weeks)
+	# O cinturão do ONE nasce na primeira semana (Leagues.ensure) com o campeão de verdade.
+	var one_real := 0
+	for div: String in reg_champs:
+		var ch := Leagues.champion(w, "zen", div)
+		if ch != null and String(ch.vida.get("liga_real", "")) == "one":
+			one_real += 1
+	_ok(one_real == reg_champs.size(), "campeões de verdade do ONE com o cinturão (%d de %d)" % [one_real, reg_champs.size()])
 	# Presidente do UFC no mundo real.
 	RealWorld.pending = true
 	RealWorld._doc = RealWorld._read(path)
