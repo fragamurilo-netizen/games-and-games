@@ -69,6 +69,10 @@ func refresh() -> void:
 	var metrics := UIKit.hbox(10)
 	var in_league := Promotions.roster(w, _div).size() if roster_on else Rankings.lgc_size(_div)
 	var metric := Promotions.top_short() if Promotions.has_division(w, _div) else I18n.t("Fora do UFC")
+	# Categoria que o UFC desta edição não tem (peso-pena feminino): todas estão fora dele.
+	var no_belt := roster_on and not Promotions.has_division(w, _div)
+	if no_belt:
+		in_league = n_rank
 	if w.plays_ufc() and not Promotions.expanded(w):
 		in_league = Org.roster(w, _div).filter(func(f: Fighter) -> bool: return not Rival.signed(f) and not Leagues.signed(f)).size()
 		metric = "Elegíveis"
@@ -90,7 +94,10 @@ func refresh() -> void:
 		metrics.add_child(v)
 	c.add_child(metrics)
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
-	if champ != null:
+	if no_belt:
+		c.add_child(UIKit.state_block("empty", I18n.t("Sem cinturão no %s") % Promotions.top_short(),
+			I18n.t("O %s encerrou esta categoria. Elas lutam em eventos regionais e podem descer de peso para entrar no %s.") % [Promotions.top_short(), Promotions.top_short()]))
+	elif champ != null:
 		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
 		# liga: o rosto com o cinturão, o nome em letra de cartaz, o cartel e as defesas.
 		var band := UIKit.ink_link(func(card: VBoxContainer): _champ_body(w, champ, card), func(): _open(w, champ, challenger), UITokens.S1)
@@ -101,7 +108,7 @@ func refresh() -> void:
 		c.add_child(band)
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
-	if challenger == null:
+	if challenger == null and not no_belt:
 		c.add_child(DivisionDesk.title_race(w, _div))
 	var lst: Array = w.rankings.get(_div, [])
 	c.add_child(RosterKit.view_switch(_switch_view))

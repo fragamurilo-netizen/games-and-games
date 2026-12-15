@@ -238,6 +238,9 @@ static func month(w: GameWorld) -> void:
 			# luta regularmente. Desgaste, inatividade e o limite de idade continuam abaixo.
 			if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and age < 41:
 				p *= 0.22 if f.streak > 0 else (0.38 if f.streak >= -1 else 0.60)
+				# 3.19: no UFC de verdade, uns 30 a 40 por ano se aposentam saindo do elenco; os
+				# veteranos que perdem são mais dispensados do que aposentados.
+				p *= 0.55
 		# 1.56.0: quem não chega ao topo larga antes (cartel negativo, derrotas seguidas, cabeça
 		# cansada de nocaute), como no MMA de verdade, onde a maioria para antes dos 30. Dinheiro
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
@@ -256,7 +259,8 @@ static func month(w: GameWorld) -> void:
 				elif Fortuna.broke(f):
 					p *= 0.6
 		if age >= 42:
-			p = 0.6
+			# Quem ainda tem contrato e luta todo ano (Jim Miller aos 44) segue um pouco mais.
+			p = 0.07 if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and f.streak >= -1 else 0.6
 		# Quem parou de lutar e não tem academia acaba largando.
 		if f.is_pro() and idle > 78 and f.team_id < 0 and age >= 26:
 			p = maxf(p, 0.12)
@@ -383,6 +387,11 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 	elif idx < divs.size() - 1 and f.title_defenses >= 3 and f.streak >= 4 and w.rng.randf() < 0.04:
 		to = idx + 1
 		why = "busca um segundo cinturão numa categoria acima"
+	elif idx > 0 and not Promotions.has_division(w, f.division) and f.streak >= 2 and age < 34 \
+			and f.natural_kg < float(divs[idx - 1].get("limit_kg", 0.0)) * 1.22 and w.rng.randf() < 0.08:
+		# Mundo real: o UFC fechou o peso-pena feminino; quem vence desce para os galos para entrar.
+		to = idx - 1
+		why = "desce de categoria para lutar no %s" % Promotions.top_short()
 	if to < 0:
 		return
 	WeightPlan.change(w, f, String((divs[to] as Dictionary)["id"]), why)
