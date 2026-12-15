@@ -52,8 +52,6 @@ func _draw() -> void:
 		bg = bg.darkened(0.15)
 	draw_colored_polygon(PackedVector2Array([Vector2(sk, 0), Vector2(w, 0), Vector2(w - sk, h), Vector2(0, h)]), bg)
 	if not on:
-		# O filete vermelho na ponta, como a marca de seção.
-		draw_colored_polygon(PackedVector2Array([Vector2(sk, 0), Vector2(sk + 6, 0), Vector2(6, h), Vector2(0, h)]), OrgMarks.UFC_RED)
 		draw_line(Vector2(sk, 0), Vector2(w, 0), EDGE, 1.0)
 	var px := 25
 	var room := w * (0.62 if value != "" else 0.9) - sk

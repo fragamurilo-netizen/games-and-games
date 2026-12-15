@@ -53,6 +53,19 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.26.0 (código 169)
+
+Rodada 141 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.25.1.
+
+- Jeito do ufc.com.br: letra Barlow na interface (`Fonts.ui`, `BrandLogo.font`;
+  a Saira fica na marca com `BrandLogo.saira`), fundo `#F3F3F3`, vermelho
+  `#D20A0A`, cinza `#585B63`. Confronto escrito "vs", resultado com Round,
+  Tempo e Método (`FightKit.result_trio`) e etiqueta "VITÓRIA", placar da luta
+  chapado, notícias do Combate com manchete e resumo.
+- Criar e editar lutador no jeito do UFC Undisputed 3: o editor abre no menu
+  do lutador (aba `hub`, `SlantButton`, barra vermelha Aceitar/Aleatório/Sair).
+- Topo do perfil com a arte da competição do atleta (`CompetitionArt`).
+
 ## O que entrou na 3.24.0 (código 166)
 
 Rodada 138 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.22.0

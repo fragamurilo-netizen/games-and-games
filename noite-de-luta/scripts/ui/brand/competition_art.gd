@@ -3,8 +3,8 @@ extends RefCounted
 ## Arte da competição atrás do lutador no topo da ficha (3.26): o fundo no painel escuro da casa,
 ## o palco dela visto de frente (octógono, decágono da PFL, hexágono, ringue do RIZIN, jaula
 ## redonda do ONE) em linhas na cor de destaque, o logo oficial grande em marca-d'água (Mundo
-## real; no UFC licenciado, o logo do UFC), três fachos de luz chapados de cima e o filete da
-## casa embaixo. Sem degradê nem brilho: formas lisas, como nos cartazes oficiais.
+## real; no UFC licenciado, o logo do UFC), o logo pequeno no canto e o filete da casa embaixo.
+## Sem degradê, brilho nem cone de luz (regra dos menus): formas lisas, como nos cartazes oficiais.
 
 ## Lados do palco pelo nome das regras (RealOrgs) ou pela forma da marca no mundo fictício.
 const SIDES := {"octogono": 8, "gaiola": 8, "decagono": 10, "hexagono": 6, "ringue": 4, "circular": 0}
@@ -96,13 +96,7 @@ static func paint(c: Control, p: Dictionary, focus_x: float) -> void:
 	var edge := sz.x * (focus_x - 0.34)
 	c.draw_colored_polygon(PackedVector2Array([Vector2(edge + sz.y * 0.18, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(edge, sz.y)]),
 		Color(accent.darkened(0.62), 0.85))
-	# Fachos de luz de cima, chapados.
 	var cx := sz.x * focus_x
-	for i in 3:
-		var top := cx + (i - 1) * sz.x * 0.16
-		var spread := sz.x * (0.2 + 0.04 * i)
-		c.draw_colored_polygon(PackedVector2Array([Vector2(top - 8, 0), Vector2(top + 8, 0), Vector2(top + spread * 0.5, sz.y), Vector2(top - spread * 0.5, sz.y)]),
-			Color(1, 1, 1, 0.04))
 	# O logo da casa em marca-d'água, grande, atrás do lutador e cortado pela borda de cima.
 	var logo: Texture2D = p["logo"]
 	if logo != null:

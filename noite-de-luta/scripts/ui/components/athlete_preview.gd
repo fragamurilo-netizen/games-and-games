@@ -228,11 +228,6 @@ func _draw() -> void:
 		Vector2(left - 15, h)]), UIColors.INK_2)
 	draw_line(Vector2(left + 39, 0), Vector2(left - 15, h), UIColors.INK_LINE, 2, true)
 	if _tab == "hub":
-		# Luz de cima no lutador, como no estúdio de criação dos jogos de luta.
-		var cx := (left + w) * 0.5 + 10
-		for i in 6:
-			var r := (w - left) * (0.62 - i * 0.08)
-			draw_circle(Vector2(cx, h * 0.18), r, Color(1, 1, 1, 0.018))
 		_draw_hub(w, h, left)
 		return
 	for i in 3:
