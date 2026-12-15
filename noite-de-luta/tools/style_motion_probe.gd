@@ -92,6 +92,55 @@ func _feint(w: GameWorld, a: Fighter, b: Fighter) -> void:
 	stage.free()
 
 
+func _boxing() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 921
+	var a := FighterGenerator.make(world, "M77", 77.0, 28, false, "BRA")
+	var b := FighterGenerator.make(world, "M77", 77.0, 28, false, "USA")
+	for f in [a, b]:
+		f.base = "boxe"
+		f.base2 = ""
+	var poses := {}
+	for style: String in ["pressao", "distancia", "contra", "corpo", "equilibrado"]:
+		for hz: int in [30, 60]:
+			a.look["bx_style"] = style
+			a.southpaw = hz == 30
+			var stage := FightStage2D.new()
+			stage.setup_boxing(world, a, b)
+			stage.intro = false
+			stage.time_scale = AppSettings.FIGHT_MOTION[0]
+			var dt := 1.0 / hz
+			var r: Rig2D = stage.rigs[0]
+			if not a.southpaw:
+				poses[hash(r.stance())] = true
+			for tick in roundi(0.52 * hz):
+				stage._process(dt)
+			stage.add_beat({"type":"golpe", "side":0, "pos":"solto", "cage":false, "dist":1,
+				"g":"", "top":-1, "r":1, "t":11.2, "k":"jab", "z":"head", "hit":true,
+				"dmg":0.65, "boxing":true})
+			var touched := false
+			var shortest := INF
+			for tick in 2 * hz:
+				stage._process(dt)
+				if stage._act.is_empty() or float(stage._act.p) > 0.73:
+					break
+				if not stage._act.has("punch_start"):
+					continue
+				var j := SubScenes.joints_of(r)
+				var tip := stage._strike_tip(0, "jab")
+				if not touched:
+					var target := SubScenes.joints_of(stage.rigs[1])
+					check(tip.distance_to(target.head) / float(target.U) < 0.80, "contato do jab " + style)
+					touched = true
+				# A luva volta ao próprio ombro sem disparar outro soco.
+				var reach := tip.distance_to(j[r.lead() + "a_sh"]) / float(j.U)
+				check(reach < shortest + 0.13, "segundo impulso no jab " + style)
+				shortest = minf(shortest, reach)
+			check(touched and shortest < 1.95, "retorno à guarda " + style)
+			stage.free()
+	check(poses.size() == 5, "posturas do boxe")
+
+
 func _initialize() -> void:
 	var world := GameWorld.new()
 	world.rng.seed = 42
@@ -129,6 +178,7 @@ func _initialize() -> void:
 	check(mix.stance().crouch > pure.stance().crouch and mix.style_motion.palm > pure.style_motion.palm, "segunda arte")
 	check(mix.style_motion.gait == Rig2D.from_fighter(world, a, 1.0).style_motion.gait, "repetição")
 	_feint(world, a, b)
+	_boxing()
 	check(state == world.rng.state, "sorteio da carreira")
 	print("Estilos ", profiles.size(), " · posturas ", poses.size(), " · quadros ", samples,
 		" · passos ", steps, " · maior distância ", worst, " · falhas ", failures)

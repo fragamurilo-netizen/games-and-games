@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 123 de 15/12/2026 — CagePulse MMA 3.6.0 (versionCode 148) — Boxe, golpes e expressões
+
+- No menu inicial, Boxe abre um circuito próprio com 112 atletas fictícios em seis divisões masculinas e duas femininas. Há carreira com qualquer atleta, treinos, propostas, recuperação, bolsas, rankings e cinturões. Cada noite movimenta as oito divisões. Em Exibição, escolha os dois cantos e a distância sem alterar o cartel.
+- Em `boxing_match.gd`, o relógio, os socos, as defesas, a separação do clinch, o desgaste e a contagem alimentam a transmissão e três cartões independentes. A luta é simulada. Dê instruções ao seu canto antes de cada round ou simule o restante. Ampliar abre a visão horizontal com placar. A CagePulse TV dentro do boxe guarda as dez lutas mais recentes da carreira e as 16 lutas paralelas da noite mais recente. A reprise usa os dados da pesagem, a semente e as instruções originais.
+- `boxing_world.gd` grava uma carreira em `user://boxe.cpb` com verificação de integridade e cópia anterior. A marcação e os rounds concluídos permitem retomar do último intervalo. A engrenagem do Boxe oferece exportação e importação .cpb. Os três espaços de MMA mantêm o formato da 3.5.0.
+- Em FightStage2D, Rig2D e StyleMotion, o jab volta direto à guarda. Diretos, ganchos, esquivas e passos usam o apoio das pernas e a rotação do tronco. Nos chutes do MMA, mudam a preparação, o giro do pé de apoio e a recuperação conforme a técnica. O boxe usa luvas fechadas, botas, ringue com quatro cordas e contagem do árbitro.
+- Os retratos ajustam abertura dos olhos, pálpebras, sobrancelhas, nariz, maçãs e lábios. Na luta, o contorno do rosto de perfil usa referências anatômicas HM08 para o nariz, a boca e o queixo. Cache de retratos v63. Desenho procedural em 2D.
+- Sondas novas em `boxing_match_probe.gd`, `boxing_world_probe.gd` e `boxing_runner.gd`. Verificação visual no Godot 4.7.2 com OpenGL por software. A interface nova foi escrita em português. Faltam traduções e teste em aparelho Android.
+
 ## Rodada 122 de 15/12/2026 — CagePulse MMA 3.5.0 (versionCode 147) — Rostos, cabelos e corpos
 
 - Cada retrato combina formas jovens e maduras do MakeHuman HM08 (CC0). O atlas tem 12 campos simétricos de profundidade, registrados pelos olhos, base do nariz, boca e queixo. A semente de cada atleta mantém a mistura estável entre poses. FaceShade usa duas escalas para a sombra das órbitas e dos sulcos e para o espalhamento na pele. O filtro da foto distingue a textura fina do contraste das mechas. O cache v62 é refeito sob demanda. Para reconstruir só o atlas facial, rode `python3 tools/bake_anatomy.py /tmp/makehuman-cache --face-only`.

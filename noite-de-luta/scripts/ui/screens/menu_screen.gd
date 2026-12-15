@@ -274,12 +274,20 @@ func _actions() -> VBoxContainer:
 		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
 	if used >= 2:
 		box.add_child(UIKit.button("Carreiras (%d de %d)" % [used, GameManager.SLOTS], "GhostButton", _slots_sheet))
-	box.add_child(UIKit.button("Nova carreira", "GhostButton" if GameManager.has_save() else "PrimaryButton", func():
+	var sports := UIKit.hbox(10)
+	var mma := UIKit.button("Carreira MMA", "GhostButton" if GameManager.has_save() else "PrimaryButton", func():
 		var free := GameManager.free_slot()
 		if free > 0:
 			UIManager.push("new_career", {"slot": free})
 		else:
-			_slots_sheet(true)))
+			_slots_sheet(true))
+	mma.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sports.add_child(mma)
+	var boxing := UIKit.button("Boxe", "GhostButton", func(): UIManager.push("boxing"), "glove")
+	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boxing.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sports.add_child(boxing)
+	box.add_child(sports)
 	var row := UIKit.hbox(UITokens.S2)
 	for item: Array in [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]:
 		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))

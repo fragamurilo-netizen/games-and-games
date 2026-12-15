@@ -65,6 +65,52 @@ var secondary := ""
 var blend := 0.0
 var active := false
 var palm := 0.24
+var boxing_style := ""
+
+
+## O estilo muda o compasso e a guarda de repouso da armação inteira.
+## Os deslocamentos já vêm com a troca de frente e os limites dos apoios.
+func set_boxing(style: String) -> void:
+	boxing_style = style
+	match style:
+		"pressao":
+			gait = Vector4(1.13, 0.92, 0.77, 1.05)
+			stance.merge({"crouch":0.226, "na_s":58.0, "na_e":128.0, "fa_s":49.0, "fa_e":136.0, "tw":15.0}, true)
+		"distancia":
+			gait = Vector4(1.09, 1.116, 0.947, 1.26)
+			stance.merge({"torso":8.0, "na_s":67.0, "na_e":96.0, "fa_s":40.0, "fa_e":138.0, "nl_h":27.0, "tw":-6.0}, true)
+		"contra":
+			gait = Vector4(1.193, 0.872, 0.748, 1.46)
+			stance.merge({"torso":6.0, "na_s":42.0, "na_e":113.0, "fa_s":53.0, "fa_e":131.0, "tw":-16.0}, true)
+		"corpo":
+			gait = Vector4(1.004, 0.918, 0.81, 1.19)
+			stance.merge({"torso":18.0, "crouch":0.245, "na_s":53.0, "na_e":125.0, "fa_s":45.0, "fa_e":136.0, "tw":11.0}, true)
+
+
+## Passa de uma perna à outra em dois tempos. O centro baixa na troca
+## de apoio e a cabeça sai da linha entre as duas elevações do tronco.
+func boxing_rhythm(p: Dictionary, lead: String, t: float, bounce: float, sway: float, fatigue: float, open: float) -> void:
+	var rear := "f" if lead == "n" else "n"
+	var moving := clampf((1.0 - 0.58 * fatigue) * open, 0.0, 1.0)
+	var cycle := t * 2.78 + 0.43 * sin(t * 1.57)
+	var inside := boxing_style == "pressao" or boxing_style == "corpo"
+	var outside := boxing_style == "distancia" or boxing_style == "contra"
+	var pendulum := sin(cycle) * moving * sway
+	var dip := pow(maxf(0.0, sin(cycle + 0.78)), 2) * moving
+	var load := pow(maxf(0.0, cos(cycle - 0.34)), 2) * moving
+	var slide := sin(cycle - 0.72) * moving
+	p.crouch += 0.046 * bounce * cos(cycle * 2.0) * open + (0.141 if inside else 0.087) * dip
+	p.torso += 5.2 * pendulum + (5.5 if inside else 2.6) * load
+	p.head += -4.0 * pendulum + 2.6 * slide
+	p.tw += (11.4 if outside else 8.4) * slide + 4.6 * dip
+	p.x += (0.158 if outside else 0.088) * pendulum + (0.103 if inside else -0.082) * load
+	p[lead + "l_k"] += 7.6 * dip
+	p[rear + "l_k"] += 5.7 * load
+	p[lead + "l_pivot"] += 0.21 * load
+	p[rear + "l_pivot"] += 0.3 * dip
+	p[lead + "a_s"] += 4.5 * slide + 4.4 * load
+	p[lead + "a_e"] -= (12.7 if outside else 4.2) * load
+	p[rear + "a_s"] += 5.2 * dip - 2.4 * slide
 
 
 static func _posture(guards: Dictionary, family: String, school: String) -> Dictionary:

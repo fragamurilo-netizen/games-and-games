@@ -4,6 +4,8 @@ extends Node
 
 const SCREENS := {
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
+	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
+	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
@@ -62,7 +64,7 @@ const TABS_BY_ROLE := {
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
-const DARK_SCREENS := ["photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night"]
+const DARK_SCREENS := ["photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

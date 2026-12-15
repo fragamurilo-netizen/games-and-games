@@ -97,7 +97,70 @@ func _step_elbow(hz: int) -> void:
 	stage.free()
 
 
+## O joelho dobra na preparação e outra vez durante o recolhimento.
+## No alto, o pé deixa de seguir a cabeça do defensor após o impacto.
+## O pivô acontece sobre os dedos, sem arrastar a base atrás do alvo.
+func _kick_arc(move: String, hz: int) -> void:
+	var w := GameWorld.new()
+	w.rng.seed = 11
+	var a := FighterGenerator.make(w, "M77", 74, 28, false, "BRA")
+	var b := FighterGenerator.make(w, "M77", 74, 28, false, "USA")
+	a.base = "kickboxing"
+	b.base = "muay_thai"
+	var stage := FightStage2D.new()
+	stage.setup(w, a, b)
+	stage.intro = false
+	stage.time_scale = AppSettings.FIGHT_MOTION[0]
+	var dt := 1.0 / hz
+	var at := FightStage2D._contact_time(move)
+	var r: Rig2D = stage.rigs[0]
+	var front := move == "chute_frontal"
+	var limb := (r.lead() if front else r.rear()) + "l"
+	var brace := (r.rear() if front else r.lead()) + "l"
+	for i in roundi(hz * 0.42):
+		stage._process(dt)
+	stage.add_beat({"r":1, "t":12.3, "type":"golpe", "pos":"solto", "side":0, "top":-1, "g":"",
+		"cage":false, "dist":1, "hit":true, "dmg":0.75, "k":move, "z":FightEngine.STRIKES[move].zone})
+	var planted := Vector2.INF
+	var slip := 0.0
+	var fold := 0.0
+	var tuck := 0.0
+	var hip := 0.0
+	var pivot := 0.0
+	var hit_x := INF
+	var carry := 0.0
+	for tick in 2 * hz:
+		stage._process(dt)
+		if stage._act.is_empty():
+			break
+		var p := float(stage._act.p)
+		var j := r.joints(0, 0, 1)
+		var toe: Vector2 = j[brace + "_toe"]
+		if p >= 0.76 * at and p <= 0.75:
+			if not planted.is_finite():
+				planted = toe
+			slip = maxf(slip, toe.distance_to(planted))
+		if p <= at * 0.72:
+			fold = maxf(fold, float(r.pose[limb + "_k"]))
+		if is_equal_approx(p, at):
+			hip = -Vector2(j.hip).y
+			pivot = float(r.pose[brace + "_pivot"])
+			hit_x = Vector2(j[limb + "_an"]).x
+		if move == "chute_alto" and p > at and p < 0.70:
+			carry = maxf(carry, Vector2(j[limb + "_an"]).x - hit_x)
+		if p >= at + 0.12 and p < 0.80:
+			tuck = maxf(tuck, float(r.pose[limb + "_k"]))
+	var rotates := pivot > 0.80 if not front else pivot > 0.20 and pivot < 0.6
+	if slip > 0.10 or fold < 37.0 or hip < 2.94 or tuck < 35.0 or not rotates or carry > 0.23:
+		printerr("%s · %d Hz · apoio %.3f · flexão %.1f/%.1f · quadril %.2f · pivô %.2f · avanço %.2f" % [move, hz, slip, fold, tuck, hip, pivot, carry])
+		errors += 1
+	stage.free()
+
+
 func _initialize() -> void:
+	for move: String in ["chute_alto", "chute_corpo", "chute_frontal", "chute_baixo"]:
+		for hz in [30, 60, 120]:
+			_kick_arc(move, hz)
 	_step_elbow(30)
 	_step_elbow(60)
 	for div: String in ["M77", "F57"]:

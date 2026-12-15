@@ -122,6 +122,18 @@ func _eye_light() -> void:
 				shade._st = clampf(1.45 / view._fw, 0.021, 0.08)
 				for index in 2:
 					var eye: Dictionary = view._eye_fin[index]
+					# O relevo deve acompanhar os dois cantos reais, inclusive
+					# no meio sorriso em que só um lado sobe.
+					var inner: Vector2 = eye.upper[0]
+					var outer: Vector2 = eye.upper[-1]
+					var axis := shade._orbit_y[index] * view._fh + view._hc.y
+					var rise := shade._orbit_slope[index] * width
+					_check(absf(axis - rise - inner.y) < 0.0001 and absf(axis + rise - outer.y) < 0.0001, ex, "luz desalinhada nos cantos do olho")
+					_check(absf(inner.y - outer.y) < absf(outer.x - inner.x) * 0.14, ex, "inclinação excessiva do olho")
+					var healthy: Dictionary = clear[index]
+					var limits := PortraitView._lid_limits(healthy.upper, healthy.lower, healthy.ic.x)
+					var opening: float = (limits.y - limits.x) / healthy.ir
+					_check(opening > 0.93 and opening < 1.94, ex, "abertura da pálpebra desproporcional à íris")
 					var iris: Vector2 = eye.ic
 					_check(eye.cornea >= 0.91 and eye.cornea <= 1.0, ex, "projeção da íris")
 					_check(is_equal_approx(eye.cornea, clear[index].cornea), ex, "edema alterou a córnea")

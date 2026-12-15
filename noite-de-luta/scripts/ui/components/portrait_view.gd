@@ -656,7 +656,7 @@ static func face_aspect(f: Dictionary) -> Vector2:
 	var ref := 1.47 if fem else 1.39
 	# Preserva o contraste entre um crânio longo e um largo, mas
 	# comprime os extremos de largura e altura sorteados juntos.
-	var target := (1.454 if fem else 1.427) + 0.174 * tanh((ratio - ref) / 0.295)
+	var target := (1.434 if fem else 1.426) + 0.128 * tanh((ratio - ref) / 0.263)
 	var k := sqrt(clampf(target / ratio, 0.79, 1.27))
 	return base * Vector2(1.0 / k, k)
 
@@ -1254,6 +1254,12 @@ func _setup(c: Vector2, s: float) -> void:
 	_E = float(f["eye_y"])
 	_X = float(f["eye_dx"]) * (FaceGen.PUPIL_F if fem_f else FaceGen.PUPIL_M)
 	_EW = float(f["eye_w"]) * (FaceGen.EYE_F if fem_f else FaceGen.EYE_M)
+	# O espaçamento das órbitas acompanha a largura óssea da face.
+	# O efeito cresce nas combinações de olhos largos com rosto fino.
+	var breadth := float(f.cheek_w) + 0.025 * float(f.cheekbone)
+	var spacing := _X / breadth
+	_X = breadth * (0.442 + 0.041 * tanh((spacing - 0.449) / 0.053))
+	_EW = breadth * (0.209 + 0.019 * tanh((_EW / breadth - 0.214) / 0.025))
 	_N = _E + (float(f["nose_len"]) - _E) * FaceGen.NOSE_SCALE
 	_M = float(f["mouth_y"])
 	_NW = clampf(float(f["nose_w"]) * FaceGen.ALAR_SCALE + FaceGen.ALAR_BASE, 0.165, 0.325)
@@ -1650,7 +1656,7 @@ func _hw(v: float) -> float:
 	# chegam mais perto da média de gente, sem trocar a ordem (quem tinha a mais larga continua)
 	jaw = lerpf(jaw, 0.76, 0.2) if bool(f.get("fem", false)) else lerpf(jaw, 0.86, 0.3)
 	# A posição do ângulo mandibular também altera a largura do ramo.
-	jaw *= 0.918 + 0.056 * _jaw_plane
+	jaw *= 0.953 + 0.049 * _jaw_plane
 	var w: float
 	if v <= jv:
 		# Começa a afinar já abaixo das maçãs, sem a lateral reta de "caixa". Mandíbula de quina
@@ -1686,11 +1692,11 @@ func _hw(v: float) -> float:
 		var ov := cw * pow(maxf(0.0, 1.0 - pow(minf(v, 1.0), on)), 1.0 / on)
 		w = lerpf(w, ov, oval * smoothstep(0.0, 0.25, v))
 	# A maçã alta fecha mais cedo, com transição contínua para a têmpora.
-	w += (0.016 + 0.042 * _arch_relief) * float(f["cheekbone"]) * _g(v - 0.106 + 0.044 * _arch_relief, 0.144)
+	w += (0.013 + 0.033 * _arch_relief) * float(f["cheekbone"]) * _g(v - 0.141 + 0.038 * _arch_relief, 0.185)
 	w *= 1.0 + (float(f["fat"]) * 0.08 + 0.012 - 0.029 * _arch_relief) * _g(v - 0.39, 0.226)
 	# Gordo: bochecha e mandíbula cheias; fino: afunda logo abaixo das maçãs
 	w *= 1.0 + float(f.get("heavy", 0.0)) * 0.088 * _g(v - 0.62, 0.23)
-	w *= 1.0 - float(f.get("thin", 0.0)) * 0.081 * _g(v - 0.42, 0.18)
+	w *= 1.0 - float(f.get("thin", 0.0)) * 0.062 * _g(v - 0.42, 0.21)
 	# Buldogue: a pele desce e alarga a linha da mandíbula perto do queixo
 	w *= 1.0 + float(f.get("jowl", 0.0)) * 0.071 * _g(v - 0.72, 0.136)
 	# A inserção do masseter ganha largura e o queixo fecha abaixo das comissuras.
@@ -1700,7 +1706,7 @@ func _hw(v: float) -> float:
 	# ângulo da mandíbula, sem alterar o diâmetro do crânio.
 	var masseter := clampf(float(f.get("masseter", 0.8)), 0.42, 1.42)
 	var hollow := clampf(1.12 - float(f.get("buccal", 1.0)), 0.0, 0.64)
-	var angle := (-0.038 if fem else 0.013) + _jaw_load + 0.141 * (masseter - 0.777)
+	var angle := (-0.019 if fem else 0.012) + _jaw_load + 0.108 * (masseter - 0.777)
 	var breadth := float(f.get("maxilla_span", 1.0)) - 1.0
 	w *= 1.0 + 0.208 * breadth * _g(v - 0.189, 0.232)
 	w *= 1.0 - (0.021 * _arch_relief + 0.029 * hollow) * _g(v - 0.334, 0.171)
@@ -4024,9 +4030,10 @@ func _orbit_y(sx: float) -> float:
 
 
 func _eye_tilt() -> float:
-	# A inclinação é a da fenda, e não a da sobrancelha. Preserva o
-	# sentido nos dois extremos sem levantar o canto acima da dobra.
-	return 0.049 * tanh((float(_f.eye_tilt) * 0.66 + 0.014 * _orbital_axis) / 0.049)
+	# Inclinação relativa à largura do olho. Um mesmo desnível em
+	# pixels inclinava muito mais os cantos dos olhos estreitos.
+	var slope := (float(_f.eye_tilt) * 0.52 + 0.008 * _orbital_axis) / _EW
+	return _EW * (0.007 + 0.112 * tanh((slope - 0.007) / 0.184))
 
 
 ## O zigomático desloca junto a comissura, a asa do nariz e a pálpebra
@@ -4048,7 +4055,7 @@ static func _lid_limits(upper: PackedVector2Array, lower: PackedVector2Array, x:
 
 func _iris_radius() -> float:
 	var iris := 0.086 * clampf(float(_f.get("iris_scale", 1.0)), 0.91, 1.10)
-	return _fw * clampf(lerpf(iris, 0.41 * _EW, 0.31), 0.356 * _EW, 0.442 * _EW)
+	return _fw * clampf(lerpf(iris, 0.417 * _EW, 0.44), 0.381 * _EW, 0.453 * _EW)
 
 
 ## Um único alvo para os dois olhos. A rotação do globo compensa a
@@ -4057,7 +4064,7 @@ func _iris_radius() -> float:
 func _gaze_vector() -> Vector2:
 	var aside := float(_f.gaze)
 	var pitch := 0.0 if head_only else float(_f.portrait_pitch)
-	var target := Vector2(aside * (0.37 + 0.56 * absf(aside)), -0.063 * float(_f.brow_in))
+	var target := Vector2(aside * (0.21 + 0.721 * absf(aside)), -0.045 * float(_f.brow_in))
 	if int(_f.expr) == 7:
 		target.y = 0.18
 	elif int(_f.expr) == 8:
@@ -4090,8 +4097,6 @@ func _eyes() -> void:
 	var ew := _fw * _EW
 	# (1.53: a altura acompanha a largura nova, para o olho não ficar mais redondo)
 	var eh := _fw * float(f["eye_h"]) * 0.967 * _EW / maxf(float(f["eye_w"]), 0.05) # 1.28.2: olho um pouco mais aberto (era 0,85, olhar miúdo)
-	# Inclinação natural: o canto de fora um pouco acima do de dentro. Forte demais vira "olho de
-	# gato" (cara de réptil), então entra pouco mais da metade.
 	var tilt := _fw * _eye_tilt()
 	var iris_main := _iris_natural(f["eye"])
 	# Anel central fraco e em castanho: amarelo forte em volta da pupila dava olho de réptil
@@ -4124,7 +4129,7 @@ func _eyes() -> void:
 	# olho ampliava as pupilas nos olhos largos.
 	var iris_radius := _iris_radius()
 	var target := _gaze_vector()
-	var convergence := clampf(0.012 * _X / _EW, 0.014, 0.031)
+	var convergence := clampf(0.014 * _X / _EW, 0.014, 0.031)
 	var eh0 := eh
 	_eye_fin = []
 	_eye_up_u = 0.0
@@ -4140,10 +4145,10 @@ func _eyes() -> void:
 		var up_k := (1.0 - lid * 0.362) * (1.0 - squint * 0.253 - 0.127 * knit + alert * 0.103)
 		var side_smile := _malar_lift(sx)
 		var cheek_lift := side_smile * (0.47 + 0.53 * side_smile)
-		cy -= eh * 0.159 * cheek_lift
-		var lo_k := (1.0 + bulge * 0.298 + scleral * 0.26) * (1.0 - squint * 0.463 - 0.319 * cheek_lift)
-		var inner := Vector2(cx - sx * ew, cy + tilt * 0.35 + eh * (0.151 if mono else 0.073))
-		var outer := Vector2(cx + sx * ew, cy - tilt - 0.211 * eh * cheek_lift)
+		cy -= eh * 0.137 * cheek_lift
+		var lo_k := (1.0 + bulge * 0.262 + scleral * 0.19) * (1.0 - squint * 0.36 - 0.239 * cheek_lift)
+		var inner := Vector2(cx - sx * ew, cy + tilt * 0.35 + iris_radius * (0.135 if mono else 0.095))
+		var outer := Vector2(cx + sx * ew, cy - tilt + iris_radius * (0.047 - 0.049 * cheek_lift))
 		# A pálpebra cobre o polo superior da íris; a abertura não cresce como um círculo.
 		# Olho de gente: a pálpebra de cima arqueia bem mais que a de baixo e as duas cobrem só a
 		# beirada da íris (com as duas rasas e iguais o olho virava uma fenda de desenho animado).
@@ -4164,17 +4169,24 @@ func _eyes() -> void:
 			var pull := maxf(0.0, sx * float(f.smirk))
 			upper_height *= 1.0 - 0.071 * pull
 			lower_height *= 1.0 - 0.14 * pull
-		# A pálpebra desce da altura do supercílio até o tarso.
-		# A parte inferior sobe com o sorriso. O canto não se fecha
-		# por completo, inclusive com a órbita inchada.
-		upper_height *= 1.0 - 0.104 * knit
-		lower_height *= 1.0 - 0.079 * knit
+		# O músculo orbicular comprime as duas margens juntas. Ao sorrir,
+		# a inferior sobe mais. O olhar cansado baixa a superior.
+		var tone := 0.5 * squint + 0.247 * cheek_lift + 0.209 * knit
+		var aperture := (upper_height + lower_height) / iris_radius
+		var rest := (1.639 if fem else 1.603) - 0.499 * tone - 0.118 * lid + 0.154 * alert
+		if tired:
+			rest -= 0.176
+		var calibrated := rest + 0.177 * tanh((aperture - rest) * 1.88)
+		var balance := upper_height / maxf(0.01, iris_radius * aperture)
+		var fraction := lerpf(0.498 + 0.119 * cheek_lift, balance, 0.53)
+		upper_height = iris_radius * calibrated * fraction
+		lower_height = iris_radius * calibrated * (1.0 - fraction)
 		# A margem superior acompanha o olhar vertical mais do que a
 		# inferior. O ápice se desloca sobre a córnea quando se olha de lado.
 		var gaze := target.x - sx * convergence
 		upper_height = maxf(0.29 * iris_radius, upper_height - target.y * iris_radius * 0.55)
 		lower_height = maxf(0.19 * iris_radius, lower_height + target.y * iris_radius * 0.236)
-		var gaze_y := 0.113 * (lower_height - upper_height) + iris_radius * (target.y - 0.119) - tilt * 0.28
+		var gaze_y := 0.183 * (lower_height - upper_height) + iris_radius * (target.y - 0.024 + 0.034 * cheek_lift) - tilt * 0.28
 		# O inchaço acompanha as pálpebras. O centro da íris e o olho
 		# oposto permanecem na mesma posição da foto normal.
 		if recovery.x == Recovery.ORBIT and recovery.z == sx:
@@ -4188,7 +4200,7 @@ func _eyes() -> void:
 			var base := inner.lerp(outer, t)
 			# A margem superior atinge o ápice perto da pupila. A inferior
 			# recua no canto interno e faz uma curva ampla sob a íris.
-			var peak := pow(t, clampf(lerpf(float(f.get("eye_upper", 0.78)), 0.924, 0.45 if mono else 0.26) + 0.073 * _orbital_axis + 0.348 * sx * gaze, 0.61, 1.26))
+			var peak := pow(t, clampf(lerpf(float(f.get("eye_upper", 0.78)), 0.871, 0.49) + 0.049 * _orbital_axis + 0.278 * sx * gaze, 0.72, 1.137))
 			# Canto de fora encoberto: a pele da pálpebra desce sobre o terço de fora do olho
 			var hood := 1.0 - 0.35 * hood_o * smoothstep(0.5, 0.95, t)
 			var canthal := 1.0 - float(f.get("eye_canthal", 0.0)) * exp(-pow((t - 0.12) / 0.12, 2.0))
@@ -4199,18 +4211,18 @@ func _eyes() -> void:
 			# O ponto lacrimal forma um pequeno degrau. A fenda abre
 			# primeiro por cima e fecha em cunha no canto externo.
 			var duct := exp(-pow((t - 0.088) / 0.077, 2.0))
-			var roof := pow(maxf(0.0, sin(PI * peak)), 0.774 - 0.125 * _orbital_axis) * lid_weight
+			var roof := pow(maxf(0.0, sin(PI * peak)), 0.786 - 0.074 * _orbital_axis) * lid_weight
 			# O tarso é mais horizontal no terço central e acompanha a
 			# curvatura da lente ao aproximar-se do canto lateral.
-			roof *= 1.0 - 0.429 * duct - (0.131 + 0.193 * squint) * smoothstep(0.578, 0.931, t)
+			roof *= 1.0 - 0.386 * duct - (0.056 + 0.158 * squint) * smoothstep(0.578, 0.931, t)
 			roof = lerpf(roof, minf(1.0, roof * 1.26), 0.397 * absf(2.0 * t - 1.0))
-			var floor_k := pow(maxf(0.0, sin(PI * pow(t, float(f.get("eye_lower", 1.15))))), 0.858 + 0.11 * _orbital_axis)
+			var floor_k := pow(maxf(0.0, sin(PI * pow(t, lerpf(float(f.get("eye_lower", 1.15)), 1.13, 0.56)))), 0.687 + 0.072 * _orbital_axis)
 			upper.append(base + Vector2(0, -roof * upper_height * (0.94 if mono else 1.0) * hood * canthal))
 			floor_k = lerpf(floor_k, 0.86 * pow(maxf(0.0, sin(PI * t)), 0.56), cheek_lift)
 			# A pálpebra inferior acompanha o volume da córnea.
 			var dome := _g((2.0 * t - 1.0) - sx * gaze, 0.451)
 			var lift := 0.971 + 0.306 * duct - (0.195 * cheek_lift + 0.157 * squint) * smoothstep(0.27, 0.81, t)
-			lift *= 0.968 + 0.152 * dome * (1.0 - cheek_lift)
+			lift *= 0.989 + 0.066 * dome * (1.0 - cheek_lift)
 			lower.append(base + Vector2(0, floor_k * lower_height * canthal * lift))
 		var sclera := PackedVector2Array(upper)
 		for i in range(lower.size() - 2, 0, -1):
@@ -4260,9 +4272,9 @@ func _eyes() -> void:
 			var tx := 2.0 * t - 1.0
 			var xy := (p - ecen) / ew
 			var norm := Vector3(xy.x, xy.y, sqrt(maxf(0.13, 1.0 - xy.length_squared()))).normalized()
-			var lum := 0.842 + 0.187 * norm.dot(panel) - 0.243 * tx * tx
-			lum -= (0.352 + 0.079 * shade) * pow(1.0 - w, 2.11) + 0.126 * w * w
-			var pink := 0.486 * smoothstep(0.52, 1.0, absf(tx)) * (1.0 if tx < 0.0 else 0.57)
+			var lum := 0.864 + 0.194 * norm.dot(panel) - 0.217 * tx * tx
+			lum -= (0.307 + 0.088 * shade) * pow(1.0 - w, 2.243) + 0.147 * w * w
+			var pink := 0.521 * smoothstep(0.55, 0.97, absf(tx)) * (1.0 if tx < 0.0 else 0.49)
 			return _shade(sc_base.lerp(sc_pink, pink), lum))
 		# Íris com anel escuro, centro claro e sombra da pálpebra
 		var iris_col := eye_b if het == 1 and sx == het_side else iris_main
@@ -4293,20 +4305,23 @@ func _eyes() -> void:
 				var ang := atan2(d.y, d.x)
 				var transmitted := smoothstep(-0.193, 0.563, -Vector2(panel.x, panel.y).dot(d))
 				var fibers := sin(ang * 11.0 + phase) * 0.59 + sin(ang * 23.0 - radius * 4.36 + phase * 1.19) * 0.41
-				var rim := smoothstep(0.736, 0.993, radius + 0.021 * fibers)
+				var rim := smoothstep(0.752, 0.957, radius + 0.026 * fibers)
 				var collar := _g(radius - pupil - 0.162 + fibers * 0.066, 0.119)
 				var base := iris_col
 				if sector:
 					var window := 1.0 - smoothstep(0.35, 0.65, absf(angle_difference(ang, het_ang)))
 					base = base.lerp(eye_b, window * smoothstep(0.3, 0.45, radius))
 				base = base.lerp(gold, (ring + 0.13 * brown) * collar)
-				base = base.lerp(Color("#AF7E52"), 0.256 * transmitted * brown)
-				var lum := 0.819 + 0.385 * transmitted + 0.144 * fibers + 0.111 * collar
-				lum *= 1.0 - (0.31 + 0.197 * limbal) * rim
+				base = base.lerp(Color("#B78760"), 0.318 * transmitted * brown)
+				var lum := 0.829 + 0.447 * transmitted + 0.134 * fibers + 0.107 * collar
+				lum *= 1.0 - (0.348 + 0.198 * limbal) * rim
 				lum *= 0.51 + 0.49 * smoothstep(pupil - 0.056, pupil + 0.097, radius)
 				var boundary := _lid_limits(upper, lower, p.x)
 				lum *= 0.69 + 0.31 * smoothstep(0.0, 0.61 * ir, p.y - boundary.x)
-				return _shade(base, lum))
+				# A transição do limbo para o branco é difusa. Trabalhar
+				# no raio evita esmaecer a íris onde a pálpebra a recorta.
+				var edge := 1.0 - 0.587 * smoothstep(0.884, 1.003, radius)
+				return Color(_shade(base, lum), edge))
 			if _s >= DETAIL_MIN * 1.5:
 				var ipts: PackedVector2Array = im[1]
 				var iuv := PackedVector2Array()
@@ -4845,8 +4860,8 @@ func _eyes_finish() -> void:
 			# A luz atravessa a córnea. O fundo da íris recebe o
 			# reflexo oposto à fonte, inclusive sob a pálpebra baixa.
 			var reflected := ic - gc
-			var at := ic + Vector2(reflected.x * 0.43, ir * 0.417)
-			_panel_glint(at, Vector2(ir * 0.678, ir * 0.419), sclera, Color(iris.lightened(0.297), 0.242))
+			var at := ic + Vector2(reflected.x * 0.56, ir * 0.493)
+			_panel_glint(at, Vector2(ir * 0.725, ir * 0.384), sclera, Color(iris.lightened(0.318), 0.326))
 		# Linha úmida, carúncula e sombra fina do tarso no globo.
 		if _s >= 110.0:
 			var lower: PackedVector2Array = e.lower
@@ -4865,7 +4880,7 @@ func _eyes_finish() -> void:
 			for j in upper.size():
 				shade_band.append(upper[j].lerp(lower[j], 0.39))
 			_strip(upper, shade_band, 3, func(_p: Vector2, t: float, w: float) -> Color:
-				return Color(socket.darkened(0.28), (0.55 + 0.14 * hood) * pow(1.0 - w, 1.7) * sin(PI * t)))
+				return Color(socket.darkened(0.28), (0.437 + 0.13 * hood) * pow(1.0 - w, 1.7) * sin(PI * t)))
 			# Na transição da pálpebra para o globo, a sombra
 			# envolve a esclera e se dissipa no canto externo.
 			var lens := clampf(inverse_lerp(upper[0].x, upper[-1].x, ic.x), 0.0, 1.0)
@@ -4896,17 +4911,18 @@ func _eyes_finish() -> void:
 			var lid_edge := PackedVector2Array()
 			for j in lower.size():
 				var t := j / float(lower.size() - 1)
-				lid_edge.append(lower[j] + Vector2(0, ir * (0.096 + 0.38 * sin(PI * t))))
+				lid_edge.append(lower[j] + Vector2(0, ir * (0.064 + (0.33 + 0.21 * t) * sin(PI * t))))
 			_strip(lower, lid_edge, 3, func(_p: Vector2, t: float, w: float) -> Color:
 				var band := sin(PI * t)
-				var top := _skin.lightened(0.112).lerp(Color("#B5746A"), 0.15)
-				return Color(top.lerp(socket, w * w), band * (0.269 - 0.17 * w)))
+				var top := _skin.lightened(0.143).lerp(Color("#B5746A"), 0.117)
+				return Color(top.lerp(socket, w * w), band * (0.347 - 0.198 * w)))
 			var fold := PackedVector2Array()
 			var sign_x := signf(cen.x - _hc.x)
 			for j in range(1, 13):
 				var t := j / 14.0
-				fold.append(lower[j] + Vector2(-sign_x * ir * 0.18, ir * (0.32 + 0.29 * sin(PI * t))))
-			_fade_line(fold, Color(socket, 0.15 + 0.12 * _k[10]), lw * 0.74)
+				fold.append(lower[j] + Vector2(-sign_x * ir * (0.36 - 0.23 * t), ir * (0.214 + 0.399 * sin(PI * t) + 0.161 * t)))
+			_skin_band(fold, ir * 0.353, Color(socket, 0.126 + 0.094 * _k[10]))
+			_fade_line(fold, Color(socket, 0.112 + 0.092 * _k[10]), lw * 0.632)
 			# Abaixo da pálpebra, o sulco lacrimal começa junto à raiz do
 			# nariz e desaparece onde a bochecha começa a ganhar volume.
 			var trough := _bez(lower[1], lower[2] + Vector2(-sign_x * ir * 0.6, ir * 1.02), lower[9] + Vector2(0, ir * 1.21), 9)
@@ -4934,9 +4950,9 @@ func _eyes_finish() -> void:
 			var rim_light := ic + Vector2(ir * 0.58, -ir * 0.18)
 			_panel_glint(rim_light, Vector2(ir * 0.144, ir * 0.309), sclera, Color(0.76, 0.84, 0.94, 0.234))
 		if _s >= 110.0:
-			var size_px := Vector2(maxf(0.384, ir * 0.138), maxf(0.291, ir * 0.117))
-			_panel_glint(gc, size_px * 2.67, sclera, Color(0.82, 0.91, 1.0, 0.193))
-			_panel_glint(gc, size_px, sclera, Color(1.0, 0.99, 0.96, 0.957))
+			var size_px := Vector2(maxf(0.384, ir * 0.168), maxf(0.291, ir * 0.127))
+			_panel_glint(gc, size_px * 2.54, sclera, Color(0.82, 0.91, 1.0, 0.197))
+			_panel_glint(gc, size_px, sclera, Color(1.0, 0.99, 0.96, 0.877))
 			_tear_film(e, gc)
 		elif Geometry2D.is_point_in_polygon(gc, sclera):
 			# Uma única amostra pequena, macia e limitada à pálpebra.
@@ -4981,12 +4997,12 @@ func _brows(rng: RandomNumberGenerator) -> void:
 	col.g = minf(col.g, col.r * 0.84)
 	# 1.64: o azul sobe só até perto do verde (acima dele a cor vira rosa ou roxa)
 	col.b = maxf(col.b, minf(col.r * 0.5, col.g * 0.88))
-	col = col.lerp(_skin, 0.163)
+	col = col.lerp(_skin, 0.139).darkened(0.145 * smoothstep(0.28, 0.66, col.v))
 	var ew := _fw * _EW
 	# Homens: sobrancelha mais cheia (fina como a feita delas ficava com cara de depilada)
-	var th := _fw * clampf(float(f["brow_t"]) * 1.082, 0.052, 0.123) * (1.159 if bool(f.get("fem", false)) else 1.242)
-	var arch := _fw * lerpf(float(f["brow_arch"]), 0.046 if bool(f.get("fem", false)) else 0.033, 0.235)
-	var tilt := _fw * clampf(float(f["brow_tilt"]) * 0.79 + 0.31 * float(f.get("brow_rest", 0.0)), -0.097, 0.095)
+	var th := _fw * clampf(float(f["brow_t"]) * 1.123, 0.059, 0.123) * (1.176 if bool(f.get("fem", false)) else 1.242)
+	var arch := _fw * lerpf(float(f["brow_arch"]), 0.046 if bool(f.get("fem", false)) else 0.033, 0.356)
+	var tilt := _fw * clampf(float(f["brow_tilt"]) * 0.666 + 0.233 * float(f.get("brow_rest", 0.0)), -0.073, 0.085)
 	# 1.60: a cauda não passa do canto do olho até a têmpora (virava um risco comprido)
 	# A cauda não invade a costeleta nos crânios estreitos.
 	var limit := (_skull_rx(0.17) * 0.817 - _X) * _fw + ew * 1.05
@@ -5016,7 +5032,7 @@ func _brows(rng: RandomNumberGenerator) -> void:
 		var brow_shape := 0.5 + 0.5 * sin(float(int(f.texture_seed) % 3517) * 1.67 + sx * 0.513)
 		# 1.60: nos homens a sobrancelha fica mais perto do olho (o vão alto dava cara de espanto)
 		var rest := lerpf(float(f["brow_gap"]), 0.168 if bool(f.get("fem", false)) else 0.15, 0.23)
-		var by := _orbit_y(sx) - rest * (0.889 if bool(f.get("fem", false)) else 0.783) * _fh
+		var by := _orbit_y(sx) - rest * (0.816 if bool(f.get("fem", false)) else 0.739) * _fh
 		by -= sx * _fh * (float(f.get("brow_lift", 0.0)) + 0.011 * float(f.smirk))
 		# Expressão: sobrancelhas sobem (surpresa), descem e se juntam (bravo), uma sobe (desconfiado)
 		by -= _fh * (raise * 0.063 + 0.055 * maxf(0.0, uneven * sx) - 0.016 * lift)
@@ -5031,10 +5047,10 @@ func _brows(rng: RandomNumberGenerator) -> void:
 			if peak > 0.0:
 				# Angulosa: sobe reto até o pico e cai reto
 				var pointed := by - arch * (t / high if t < high else 1.0 - (t - high) * 2.2) - tilt * t
-				y = lerpf(y, pointed, clampf(peak, 0.31, 0.83))
+				y = lerpf(y, pointed, clampf(peak, 0.25, 0.61))
 			y += knit * _fh * 0.062 * pow(1.0 - t, 1.3) - tension * _fh * 0.032 * t
 			y -= _fw * (0.027 * lift * t + 0.021 * brow_shape * sin(t * PI))
-			y += _fw * (0.017 * (1.0 - t) - 0.027 * _orbital_axis * t + 0.044 * smoothstep(0.65, 1.0, t))
+			y += _fw * (0.012 * (1.0 - t) - 0.021 * _orbital_axis * t + 0.033 * smoothstep(0.62, 1.0, t))
 			# Mesmo franzindo o cenho, a cabeça da sobrancelha fica sobre a
 			# dobra, sem cortar a pálpebra. A cauda termina antes da têmpora.
 			var baseline := _orbit_y(sx) - _fw * (0.064 + 0.047 * sin(PI * t)) - th * 0.48
@@ -5304,7 +5320,7 @@ func _inner_mouth(upper: PackedVector2Array, lower: PackedVector2Array, teeth: f
 				var seam := pow(absf(2.0 * t - 1.0), 5.0) if relief else 0.0
 				var occlusion := 0.394 * pow(1.0 - w, 2.3) + 0.446 * x * x
 				var enamel_glint := _g(w - 0.584, 0.197) * _g(t - 0.504 + side * 0.123, 0.342)
-				var tone := ivory.darkened(occlusion + 0.138 * seam + 0.043 * lean)
+				var tone := ivory.darkened(occlusion + 0.075 * seam + 0.029 * lean)
 				tone = tone.lightened(0.133 * enamel_glint).lerp(Color("#BDC4CA"), 0.169 * w * w)
 				return Color(tone, (0.945 - 0.096 * x) * (1.0 - smoothstep(0.597, 0.918, x)) * (1.0 - 0.226 * pow(w, 7.0))))
 
@@ -5361,7 +5377,7 @@ func _mouth() -> void:
 		mopen = maxf(mopen, 0.144)
 	var asym: float = float(f.get("lip_asym", 0.0))
 	var pout: float = float(f.get("pout", 0.0))
-	var gap_curve := lerpf(0.893, 0.713, teeth)
+	var gap_curve := lerpf(0.952, 0.865, teeth)
 	var gap := _fh * (teeth * 0.084 + mopen * 0.096) * smoothstep(40.0, 98.0, _s)
 	gap = minf(gap, _fh * 0.116)
 	if gap <= 0.5:
@@ -5389,15 +5405,17 @@ func _mouth() -> void:
 		var shift := float(f.get("lip_center_shift", 0.0))
 		var pos := absf(t - 0.5 - shift)
 		var wave := seam_k * (0.0113 * _g(pos, 0.091) - 0.0065 * _g(pos - peaks, 0.094)) * (1.0 - 0.82 * stretch)
-		wave += (0.0068 - 0.0021 * lift) * _g(pos - 0.373, 0.082)
+		wave += (0.0068 - 0.0057 * lift) * _g(pos - 0.373, 0.088)
 		var amplitude := maxf(0.0, sin(PI * t))
 		# O músculo zigomático puxa mais os cantos que o arco central.
 		var opening := pow(amplitude, 0.853 + 0.174 * lift)
-		var baseline := lerpf(cy, mouth_y, lerpf(opening, 1.0 - pow(absf(side), 2.089), stretch))
-		var yb := baseline + _fh * (wave + 0.008 * float(f.get("lip_tubercle", 0.0)) * _g(t - 0.5, 0.1) + smile * 0.008 * amplitude)
+		var baseline := lerpf(cy, mouth_y, lerpf(opening, 1.0 - pow(absf(side), 1.914), stretch))
+		# A tração sobe a comissura, mas o centro continua na altura
+		# dos incisivos. O arco superior permanece legível no sorriso.
+		var yb := baseline + _fh * (wave + 0.0062 * float(f.get("lip_tubercle", 0.0)) * _g(t - 0.5, 0.1) + smile * 0.004 * amplitude)
 		line.append(Vector2(x, yb))
 		bot.append(Vector2(x, yb + gap * pow(amplitude, gap_curve)))
-		var cupid := ul * (0.083 + 0.146 * bow) * _g(pos, peaks * 0.671) * (1.0 - 0.38 * stretch)
+		var cupid := ul * (0.124 + 0.172 * bow) * _g(pos, peaks * 0.685) * (1.0 - 0.27 * stretch)
 		var lobes := 0.971 + (0.152 + float(f.get("lip_lobes", 0.0)) * 0.132) * _g(pos - peaks, 0.092)
 		# Assimétrica: um lado do lábio de cima mais cheio que o outro
 		var ua := 1.0 + asym * 0.3 * (t - 0.5) * 2.0
@@ -5580,7 +5598,7 @@ func _nose_finish() -> void:
 			var x := 2.0 * u - 1.0
 			var arch := pow(maxf(0.0, sin(u * PI)), 0.664 - 0.264 * u) * (0.84 + 0.21 * u)
 			var depth := ry * arch
-			var offset := Vector2(rx * (0.141 + 1.16 * x), ry * (0.027 - 0.108 * x * x - 0.115 * x))
+			var offset := Vector2(sx * rx * (0.081 + 1.074 * x), ry * (0.027 - 0.108 * x * x - 0.115 * x))
 			vault.append(nc + (offset - Vector2(0.0, depth * (0.978 - 0.167 * x))).rotated(angle))
 			rim.append(nc + (offset + Vector2(0.0, depth * 0.533)).rotated(angle))
 		_soft_spot(nc, rx * 1.984, ry * 2.261, Color(dark, 0.236 if sx > 0.0 else 0.182))
@@ -5591,7 +5609,7 @@ func _nose_finish() -> void:
 			var width_fade := pow(maxf(0.0, sin(PI * t)), 0.508)
 			var cavity := _g(w - 0.381, 0.512)
 			var tone := dark.darkened(0.441 * cavity).lerp(_skin, 0.194 * w * w)
-			var opacity := (0.273 + 0.614 * cavity + 0.036 * septum) * width_fade
+			var opacity := (0.226 + 0.533 * cavity + 0.036 * septum) * width_fade
 			return Color(tone, opacity * (1.0 if big else 0.786)))
 		# Borda de baixo da asa, da columela até o vinco, e a luz na bola da cartilagem
 		var under_w := PackedVector2Array()

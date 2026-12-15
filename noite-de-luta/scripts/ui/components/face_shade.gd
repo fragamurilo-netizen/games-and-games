@@ -114,7 +114,7 @@ var _split := 0.0
 # Olho (1.56): meia largura, abertura de cima e de baixo (meias larguras do rosto) e o tipo de pálpebra
 var _ew := 0.2
 var _orbit_y := Vector2.ZERO
-var _canthus := 0.0
+var _orbit_slope := Vector2.ZERO
 var _socket_l := Vector2.ZERO
 var _socket_r := Vector2.ZERO
 var _arch := 0.0
@@ -225,7 +225,7 @@ func _setup(pv: PortraitView) -> void:
 	_chin_len = float(f.get("chin_len", 0.0))
 	_ew = maxf(0.08, pv._EW)
 	_orbit_y = (Vector2(pv._orbit_y(-1.0), pv._orbit_y(1.0)) - Vector2.ONE * pv._hc.y) / pv._fh
-	_canthus = pv._eye_tilt() / _ew
+	_orbit_slope = Vector2.ONE * (-0.675 * pv._eye_tilt() / _ew)
 	_arch = pv._arch_relief
 	_jaw_plane = pv._jaw_plane
 	_lid_weight = 0.76 if int(f.expr) == 7 else 0.0
@@ -253,6 +253,10 @@ func _setup(pv: PortraitView) -> void:
 			_cornea[side] = (absf(eye.ic.x - pv._hc.x) / pv._fw - _X) / _ew
 			for j in eye.upper.size():
 				lid.append((Vector3(eye.upper[j].y, eye.lower[j].y, eye.arch[j].y) - Vector3.ONE * pv._hc.y) / pv._fw)
+			# O eixo da órbita passa pelos dois cantos reais deste olho.
+			# Isso inclui a pequena elevação do canto externo ao sorrir.
+			_orbit_y[side] = (lid[0].x + lid[-1].x) * 0.5 / _a
+			_orbit_slope[side] = (lid[-1].x - lid[0].x) * 0.5 / _ew
 			if side == 0:
 				_brow_left = brow
 				_lid_left = lid
@@ -531,7 +535,7 @@ func _eye_relief(u: float, v: float) -> float:
 	# entre os cantos do olho. Assim a sombra não cruza a íris.
 	var ex := (absf(u) - _X) / _ew
 	var ey := (v - (_orbit_y.x if u < 0.0 else _orbit_y.y)) * _a / _ew
-	ey += _canthus * (0.325 + 0.675 * ex)
+	ey -= _orbit_slope[0 if u < 0.0 else 1] * ex
 	if ey < -3.2 or ey > 2.6 or ex < -2.2 or ex > 2.4:
 		return 0.0
 	var k := _k
@@ -543,9 +547,9 @@ func _eye_relief(u: float, v: float) -> float:
 	var fem := 1.0 - _fem_k
 	var h := 0.0
 	# Fossa da órbita (larga) e o bolso escuro no alto do canto de dentro
-	var sock := (0.172 + 0.134 * deep) * (1.0 - 0.45 * mono) * (1.0 - 0.25 * fem)
+	var sock := (0.158 + 0.113 * deep) * (1.0 - 0.45 * mono) * (1.0 - 0.25 * fem)
 	h -= sock * exp(-pow((ex + 0.12) / 1.45, 2.0) - pow((ey + 0.35) / 1.05, 2.0))
-	h -= (0.045 + 0.04 * deep) * (1.0 - 0.5 * mono) * exp(-pow((ex + 1.05) / 0.45, 2.0) - pow((ey + 0.6) / 0.6, 2.0))
+	h -= (0.028 + 0.032 * deep) * (1.0 - 0.5 * mono) * _g2(ex + 1.05, ey + 0.58, 0.54, 0.67)
 	# Globo e pálpebra de cima: uma cúpula da linha dos cílios até a dobra. A borda de cima da cúpula
 	# é a dobra; embaixo ela se perde na pálpebra de baixo
 	var crease := up + lerpf(0.417, 0.309, _hood) + 0.13 * mono
@@ -554,8 +558,10 @@ func _eye_relief(u: float, v: float) -> float:
 	var yy := ey + 0.04
 	var r2 := pow(ex / 1.12, 2.0) + pow(yy / (ry_up if yy < 0.0 else ry_lo), 2.0)
 	if r2 < 1.0:
-		var cap := sqrt(1.0 - r2) if yy < 0.0 and mono < 0.5 else (1.0 - r2) * (1.0 - r2 * 0.35)
-		h += (0.113 + 0.036 * mono) * cap
+		# A curvatura muda aos poucos. Uma emenda horizontal entre
+		# hemisférios criava uma faixa de luz cortando ambos os cantos.
+		var cap := pow(1.0 - r2, lerpf(0.77 + 0.21 * mono, 1.43, smoothstep(-0.32, 0.36, yy)))
+		h += (0.117 + 0.034 * mono) * cap
 	# Dobra da pálpebra: um vinco estreito ao longo da borda de cima da cúpula (some na pálpebra única)
 	var arc := ey + crease * sqrt(maxf(0.0, 1.0 - pow((ex + 0.041) / 1.19, 2.0)))
 	if absf(ex) < 1.18 and not _lid_left.is_empty():
@@ -568,7 +574,7 @@ func _eye_relief(u: float, v: float) -> float:
 		lo = lerpf(lo, ey - section.y, edge)
 		h += 0.028 * edge * _g2(lens, ey, 0.519, 0.46)
 		h += 0.018 * edge * _g2(lens * 0.64, section.x + 0.12, 0.73, 0.16)
-		h -= 0.013 * edge * _g2(ex + 0.47, section.y - 0.346, 0.5, 0.143)
+		h -= 0.012 * edge * _g2(ex + 0.47, section.y - 0.343 - 0.13 * ex, 0.51, 0.18)
 	if mono < 0.5:
 		h -= (0.02 + 0.014 * deep) * (1.0 - 0.5 * _hood) * exp(-pow(arc / 0.154, 2.0)) * exp(-pow(ex / 1.05, 4.0))
 		# Encapuzada: a pele acima da dobra desce como um rolo sobre ela
@@ -578,10 +584,16 @@ func _eye_relief(u: float, v: float) -> float:
 	if _epi > 0.0:
 		h += 0.035 * _epi * exp(-pow((ex + 0.95) / 0.28, 2.0) - pow((ey + 0.05) / 0.45, 2.0))
 	# Borda da pálpebra de baixo e, logo abaixo, o sulco da olheira (mais no canto de dentro)
-	h += (0.018 + 0.015 * _lid_weight) * exp(-pow(ex / 0.85, 2.0) - pow((ey - lo - 0.12) / 0.21, 2.0))
+	var rim := ey - lo
+	h += (0.027 + 0.014 * _lid_weight) * _g2(ex - 0.06, rim - 0.107, 0.89, 0.223)
 	if _lid_weight > 0.0:
 		h += 0.028 * _lid_weight * exp(-pow(ex / 0.87, 2.0) - pow((ey - lo - 0.45) / 0.31, 2.0))
-	h -= (0.018 + 0.026 * float(k[14]) + 0.023 * float(k[10])) * exp(-pow((ex + 0.3) / 0.75, 2.0) - pow((ey - lo - 0.7) / 0.28, 2.0))
+	# A olheira começa perto do nariz e se abre na direção da maçã
+	# do rosto. Ao sorrir o orbicular empurra essa região para cima.
+	var lift := maxf(0.0, _malar_lift[0 if u < 0.0 else 1])
+	var trough := rim - 0.72 - 0.26 * ex + 0.178 * lift
+	h -= (0.018 + 0.025 * float(k[14]) + 0.019 * float(k[10])) * _g2(ex + 0.32, trough, 0.77, 0.298)
+	h += (0.017 + 0.033 * lift) * _g2(ex - 0.52, ey - 0.97 + 0.18 * lift, 0.89, 0.49)
 	return h
 
 
@@ -624,9 +636,9 @@ func _nose(u: float, v: float) -> float:
 	h -= 0.007 * _g2(nu, v - (tip_c - tip_ry * 1.15), tip_rx * 0.8, 0.03)
 	var wing := _NW * (0.799 + 0.12 * k[24])
 	var alar_dy := v - (N - 0.029 + _alar_y - _alar_slope)
-	var alar := (0.101 + 0.029 * k[24]) * _g2(anu - wing, alar_dy, _NW * 0.444 * _alar_round, 0.075 * _alar_round)
+	var alar := (0.097 + 0.026 * k[24]) * _g2(anu - wing, alar_dy, _NW * 0.488 * _alar_round, 0.081 * _alar_round)
 	# União suave preserva a asa sem produzir uma bola destacada.
-	h = sqrt(h * h + alar * alar + 0.38 * h * alar)
+	h = sqrt(h * h + alar * alar + 0.62 * h * alar)
 	# 1.64: o vinco em volta da asa (em cima e na frente, separando a asa da ponta) e a dobra onde a
 	# asa encontra a bochecha
 	var adx := (anu - wing) / (_NW * 0.5)
