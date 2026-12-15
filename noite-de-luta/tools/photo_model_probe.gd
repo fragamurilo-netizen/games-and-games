@@ -1,7 +1,7 @@
 extends SceneTree
 ## Modelar pelas fotos (3.16), de ponta a ponta e sem rede: lê fotos de uma pasta por atleta,
 ## mede no jogo (FaceFinder + FacePoints), resolve os traços (PhotoModel) e monta a folha
-## Foto com os pontos | Retrato antes | Retrato pelas fotos | Boneco antes | Boneco pelas fotos.
+## Foto com os pontos | Retrato antes | Retrato pelas fotos | Boneco na 3.14 (só a ficha) | Boneco na 3.16.
 ## xvfb-run -a -s "-screen 0 2400x2600x24" godot --audio-driver Dummy --path . --resolution 2200x2400 \
 ##   --script res://tools/photo_model_probe.gd -- --fotos=/tmp/fotos --out=/tmp/modelo_fotos.png
 ## Cada subpasta de --fotos tem o nome do atleta no jeito do site do UFC (alex-pereira).
@@ -54,6 +54,8 @@ func _initialize() -> void:
 		push_error("PhotoModel sem dados (calibracao.json, pontos.bin ou rosto_haar.json)")
 		quit(1)
 		return
+	# "Antes" é o retrato da 3.14: sem os rostos gravados do elenco (modelos_foto.json).
+	RealPhotos.use_baked(false)
 	RealWorld.pending = true
 	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	var by_slug := {}
@@ -131,26 +133,29 @@ func _initialize() -> void:
 			pv.set_face(f.face_seed, f.eth, age, look)
 			sh.add_child(pv)
 			x += cell + 8
-		# Boneco: antes e depois de guardar o modelo no aparelho.
-		for k in 2:
-			if k == 1:
-				PhotoModel.store(key, model)
-			var r := Rig2D.from_fighter(w, f, 1.0)
+		# Boneco: como era na 3.14 (só a ficha, sem o retrato) e na 3.16 (retrato + fotos).
+		var old_f := Fighter.from_dict(f.to_dict())
+		old_f.vida.erase("real")
+		PhotoModel.store(key, model)
+		for who: Fighter in [old_f, f]:
+			var r := Rig2D.from_fighter(w, who, 1.0)
 			for p in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:
 				r.pose[p] = 0.0
+			var j := r.joints(0.0, 0.0, 1.0)
+			var head: Vector2 = j.head
 			var c := Cell.new()
 			c.rig = r
 			c.clip_contents = true
 			c.position = Vector2(x, y)
 			c.size = Vector2(cell, cell)
-			c.at = Vector2(cell * 0.40, cell * 4.6)
-			c.k = cell * 0.6
+			c.k = cell * 0.62
+			c.at = Vector2(cell * 0.5, cell * 0.36) - head * c.k
 			sh.add_child(c)
 			x += cell + 8
 		PhotoModel.store(key, {})
 		labels.append([Vector2(8, y + cell - 30), "%s %s · %d fotos" % [f.first, f.last, int(result.combined.count)]])
 		row += 1
-	var heads := ["Foto e pontos achados", "Retrato antes", "Retrato pelas fotos", "Boneco antes", "Boneco pelas fotos"]
+	var heads := ["Foto e pontos achados", "Retrato antes", "Retrato pelas fotos", "Boneco na 3.14", "Boneco na 3.16"]
 	for i in heads.size():
 		labels.append([Vector2(8 + i * (cell + 8), 8), heads[i]])
 	root.add_child(load("res://scripts/autoload/portraits.gd").photo_grade(512, Vector2(8 + 3 * (cell + 8), 40 + row * (cell + 8))))

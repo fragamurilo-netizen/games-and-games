@@ -24,6 +24,9 @@ const STEP := 0.12
 const PRIOR := 0.6
 const MIN_QUALITY := 0.18
 const MAX_PHOTOS := 8
+## Ganho mínimo (no custo do ajuste) para trocar uma parte do desenho.
+const PART_MARGIN := 1.0
+const PART_MARGIN_STUDY := 3.0
 
 static var _cal := {}
 static var _keys := PackedStringArray()
@@ -284,19 +287,69 @@ static func _cost(r: PackedFloat64Array, a: PackedFloat64Array, a0: PackedFloat6
 
 
 ## Gauss-Newton com amortecimento. Devolve os an_* (só os que a foto moveu de verdade).
-static func solve(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary) -> Dictionary:
+static func solve(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary, parts: Dictionary = {}) -> Dictionary:
 	if not ready() or goal_by_name.is_empty():
 		return {}
+	var result := _solve_axes(seed_value, eth, age, look, goal_by_name)
+	if parts.is_empty() or result.is_empty():
+		return result
+	# Partes do desenho (formato do rosto, olhos, nariz, boca, sobrancelha, queixo): a opção
+	# que mais aproxima as proporções, com os eixos já achados. Só troca com ganho claro.
+	var goal := _goal(goal_by_name)
+	var trial := look.duplicate()
+	trial.merge(result.axes, true)
+	var a := _axes_of(seed_value, trial)
+	var chosen := {}
+	for part: String in parts:
+		var margin := float(parts[part])
+		var base := _cost(_residual(seed_value, eth, age, trial, a, goal), a, a)
+		var best := -1
+		var best_cost := base - margin
+		for option in RosterLook.OPTIONS[part].size():
+			if option == int(trial.get(part, -1)):
+				continue
+			var t := trial.duplicate()
+			t[part] = option
+			var c := _cost(_residual(seed_value, eth, age, t, a, goal), a, a)
+			if c < best_cost:
+				best_cost = c
+				best = option
+		if best >= 0:
+			trial[part] = best
+			chosen[part] = best
+	if chosen.is_empty():
+		return result
+	var look2 := look.duplicate()
+	look2.merge(chosen, true)
+	var again := _solve_axes(seed_value, eth, age, look2, goal_by_name)
+	if again.is_empty():
+		return result
+	again.axes.merge(chosen, true)
+	again["start"] = result.start
+	return again
+
+
+static func _goal(goal_by_name: Dictionary) -> Array:
 	var goal: Array = []
 	for j in _cal.ratios.size():
 		var name: String = _cal.ratios[j]
-		if goal_by_name.has(name) and float(_cal.jogo.get("r2", {}).get(name, 1.0)) > 0.05:
+		if goal_by_name.has(name):
 			var t: Vector2 = goal_by_name[name]
 			goal.append([j, t.x, maxf(0.0005, t.y)])
+	return goal
+
+
+static func _axes_of(seed_value: int, look: Dictionary) -> PackedFloat64Array:
 	var base := VisualIdentity.resolve(seed_value, look)
 	var a := PackedFloat64Array()
 	for axis: String in SOLVE:
 		a.append(clampf(float(base.get(axis, 0.0)), -1.0, 1.0))
+	return a
+
+
+static func _solve_axes(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary) -> Dictionary:
+	var goal := _goal(goal_by_name)
+	var a := _axes_of(seed_value, look)
 	var a0 := a.duplicate()
 	var r := _residual(seed_value, eth, age, look, a, goal)
 	var cost := _cost(r, a, a0)
@@ -432,6 +485,7 @@ static func _apart(a: Color, b: Color) -> float:
 
 
 ## Cor do cabelo, barba e olhos. Só o que a foto mostra com clareza; o resto fica do estudo.
+## `look`: o visual de partida (ficha + estudo). O que ele já define fica como está.
 static func styling(combined: Dictionary, female: bool, study: Dictionary, current: Dictionary) -> Dictionary:
 	var out := {}
 	var skin: Color = combined.get("skin", Color.TRANSPARENT)
@@ -480,12 +534,21 @@ static func model_for(f: Fighter, measures: Array, w: GameWorld = null) -> Dicti
 	var look := base_look(f, w)
 	var age := w.age_of(f) if w != null else 28
 	var goal := targets(combined)
-	var result := solve(f.face_seed, f.eth, age, look, goal)
+	# Parte só sorteada pelo estudo pode trocar com pouco ganho; a escolhida à mão, só o
+	# formato do rosto e com ganho grande.
+	var parts := {}
+	var loose := RealPhotos.provisional(key)
+	for part: String in ["fs", "cn", "ns", "es", "mt", "bw"]:
+		if part in loose or not look.has(part):
+			parts[part] = PART_MARGIN
+		elif part == "fs":
+			parts[part] = PART_MARGIN_STUDY
+	var result := solve(f.face_seed, f.eth, age, look, goal, parts)
 	if result.is_empty():
 		return {}
 	var out: Dictionary = result.axes
 	var feat := FaceGen.features(f.face_seed, f.eth, age, look)
-	out.merge(styling(combined, f.is_female(), RealPhotos.study(key), feat), true)
+	out.merge(styling(combined, f.is_female(), look, feat), true)
 	out["fotos"] = int(combined.count)
 	out["v"] = VERSION
 	return {"model": out, "fit": result, "combined": combined}

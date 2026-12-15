@@ -22,6 +22,7 @@ static var _has := {}
 static var _profiles := {}
 static var _modeled := {}
 static var _merged := {}
+static var _provisional := {}
 static var _baked := {}
 static var _baked_loaded := false
 static var baked_models := true
@@ -166,6 +167,9 @@ static func study(key: String) -> Dictionary:
 		for part: String in ["fs", "es", "ns", "mt", "bw", "cn"]:
 			fallback[part] = rng.randi_range(0, RosterLook.OPTIONS[part].size() - 1)
 		fallback["ex"] = [0, 1, 3, 5][rng.randi_range(0, 3)]
+		for part: String in fallback:
+			if not study.has(part):
+				_provisional[key] = _provisional.get(key, []) + [part]
 		study.merge(fallback, false)
 		_profiles[key] = study
 	# 3.16: medidas tiradas de fotos de cada atleta (ESPN e Sherdog), já no jogo.
@@ -179,6 +183,12 @@ static func study(key: String) -> Dictionary:
 				_merged[key] = out
 			return _merged[key]
 	return study
+
+
+## Partes do rosto (formato, olhos, nariz...) que o estudo só sorteou, sem análise à mão.
+static func provisional(key: String) -> Array:
+	study(key)
+	return _provisional.get(key, [])
 
 
 ## Traços medidos nas fotos e gravados no jogo (data/world/modelos_foto.json, 3.16).
