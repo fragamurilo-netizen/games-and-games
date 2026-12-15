@@ -102,6 +102,21 @@ func _initialize() -> void:
 	var box := RealPhotos.framing(torso)
 	_ok(absi(box.get_center().x - 248) < 8 and box.position.y <= 52 and box.end.y > 286,
 		"o recorte inclui cabelo, queixo e ombros mesmo com a guarda alta")
+	# O fundo do estúdio tem o mesmo tom da luva e dos olhos.
+	# A travessia desde a margem não pode perfurar o atleta.
+	var studio := Image.create(220, 280, false, Image.FORMAT_RGB8)
+	var dark := Color("#0e0e0e")
+	studio.fill(dark)
+	studio.fill_rect(Rect2i(67, 11, 86, 109), Color("#944e3b"))
+	studio.fill_rect(Rect2i(87, 54, 9, 5), dark)
+	studio.fill_rect(Rect2i(28, 116, 157, 164), Color("#94563e"))
+	var isolated := RealPhotos.studio_cutout(studio)
+	_ok(isolated != studio and isolated.get_pixel(2, 4).a < 0.01 and isolated.get_pixel(89, 57).a > 0.99, "o fundo escuro sai sem apagar o olho")
+	_ok(studio.get_pixel(2, 4).a > 0.99, "a imagem original da galeria permanece intacta")
+	studio.fill_rect(Rect2i(210, 0, 10, 200), Color.RED)
+	_ok(RealPhotos.studio_cutout(studio) == studio, "fundo irregular preservado")
+	var pose := RealPhotos.bust_image(torso)
+	_ok(pose != null and pose.get_height() == RealPhotos.SIDE and pose.get_width() == RealPhotos.SIDE and pose.get_used_rect().position.y > 0, "busto com margem acima do cabelo")
 	# Foto comum em pé: quadrado do alto.
 	var ph := Image.create(300, 500, false, Image.FORMAT_RGB8)
 	ph.fill(Color(0.2, 0.3, 0.4))
@@ -127,6 +142,15 @@ func _initialize() -> void:
 			fake = f
 	_profiles(w, real, fake)
 	_ok(not RealPhotos.has_photo(real), "sem foto guardada: retrato desenhado")
+	var sample := {"source":"ufc","page":"https://www.ufc.com.br/athlete/teste","credit":"UFC"}
+	var path := RealPhotos.path_for("Amostra", "Local")
+	_ok(RealPhotos.save_for("Amostra", "Local", img, Rect2i(), sample, torso) == "", "salva o rosto e a pose da mesma ficha")
+	var tile := RealPhotos.image_at(path, 144)
+	var large := RealPhotos.image_at(path + ".bust.webp", 512)
+	_ok(RealPhotos.count() == 1 and tile != null and large != null and tile.get_width() == 144 and large.get_width() == 512, "duas escalas e um único atleta")
+	_ok(RealPhotos.credit_for("Amostra", "Local").get("page") == sample.page, "crédito vinculado ao atleta")
+	_ok(RealPhotos.save_for("Amostra", "Local", ph, Rect2i(200, 400, 100, 100)) == "" and not FileAccess.file_exists(path + ".bust.webp"), "escolher outra foto remove o busto anterior")
+	_ok(RealPhotos.image_at(path, 144).get_pixel(72, 72).r > 0.92, "o recorte manual prevalece sobre a foto de estúdio")
 	var rev0 := RealPhotos.rev
 	_ok(RealPhotos.save_for(real.first, real.last, img) == "", "guarda a foto de %s" % real.short_name())
 	_ok(RealPhotos.has_photo(real) and RealPhotos.rev != rev0, "a foto fica no aparelho e o retrato troca")
@@ -166,7 +190,7 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 	for div: String in RealWorld.doc().categorias:
 		for row: Dictionary in RealWorld.doc().categorias[div]:
 			active[RealPhotos.slug(row.nome, row.sobrenome)] = true
-	var order := RealPhotos.wanted()
+	var order := RealPhotos.wanted(false)
 	var champions := {}
 	for group: Array in RealWorld.doc().categorias.values():
 		champions[RealPhotos.slug(group[0].nome, group[0].sobrenome)] = true

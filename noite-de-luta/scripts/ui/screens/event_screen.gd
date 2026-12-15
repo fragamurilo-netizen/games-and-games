@@ -31,17 +31,38 @@ func refresh() -> void:
 		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
 	var ufc := Promotions.org_key(w, ev) == "ufc"
 	var groups := Card.air_blocks(w, ev) if ufc else {}
+	var selection := "ufc_tab" if ufc else "event_tab"
 	if ufc:
 		c.add_child(UfcCard.tabs(groups, params, "Evento", refresh))
-	var tab := String(params.get("ufc_tab", "main"))
-	if not ufc or tab == "info":
+	else:
+		var items := [["main", "Resultados" if ev.done else "Card"]]
+		var has_draw := ev.kind == "vfl" and lst.any(func(b: Bout) -> bool: return b.lg.begins_with("vfl:"))
+		if has_draw:
+			items.append(["bracket", "Torneio"])
+		elif params.get(selection) == "bracket":
+			params[selection] = "main"
+		items.append(["info", "Evento"])
+		var tabs := UIKit.tabs(items, String(params.get(selection, "main")), func(key: String):
+			params[selection] = key
+			refresh())
+		var look := OrgLook.of_event(w, ev)
+		var active := StyleBoxFlat.new()
+		active.bg_color = look.panel
+		active.border_color = look.stripe
+		active.border_width_bottom = 4
+		for button: Button in tabs.get_children():
+			for state in ["pressed", "hover_pressed"]:
+				button.add_theme_stylebox_override(state, active)
+				button.add_theme_color_override("font_" + state + "_color", look.accent)
+		c.add_child(tabs)
+	var tab := String(params.get(selection, "main"))
+	if tab == "info":
 		if ufc:
 			UfcCard.agenda_link(c, w, ev)
 		_details(c, w, ev, lst)
-		if ufc:
-			if not lst.is_empty() and not ev.done and ev.week >= w.week:
-				c.add_child(EventKit.thermometer(Hype.event(w, ev)))
-			return
+		if not lst.is_empty() and not ev.done and ev.week >= w.week:
+			c.add_child(EventKit.thermometer(Hype.event(w, ev)))
+		return
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Card ainda vazio", "As lutas desta noite ainda não foram anunciadas."))
 		return
@@ -50,9 +71,9 @@ func refresh() -> void:
 	var show_fight := func(b: Bout): _bout_sheet(w, ev, b)
 	if ufc:
 		c.add_child(UfcCard.fights(w, ev, tab, groups[tab], show_fight))
+	elif tab == "bracket":
+		c.add_child(EventKit.tournament(w, ev, show_fight))
 	else:
-		if not ev.done and ev.week >= w.week:
-			c.add_child(EventKit.thermometer(Hype.event(w, ev)))
 		c.add_child(EventKit.card_blocks(w, ev, show_fight))
 
 
@@ -99,6 +120,16 @@ func _details(c: VBoxContainer, w: GameWorld, ev: FightEvent, lst: Array) -> voi
 	hh.add_child(tl)
 	hh.add_child(UIKit.label(Fmt.plural(lst.size(), "luta", "lutas"), "H3"))
 	head.add_child(hh)
+	if OrgMarks.logo(ident) == null:
+		var look := OrgLook.of(ident)
+		if not ev.done:
+			head.add_child(UIKit.label("%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)], "Meta", true))
+			head.add_child(UIKit.label(Broadcast.week_line(w, ev), "Meta", true))
+			if not String(look.channel).is_empty():
+				head.add_child(UIKit.label(I18n.t("Ao vivo: %s") % look.channel, "Meta"))
+		var phase := Leagues.event_line(w, ev)
+		if phase != "":
+			head.add_child(UIKit.label(phase, "Meta", true))
 	var pl := Promotions.profile_line(w, ev)
 	if pl != "":
 		var pll := UIKit.label(pl, "Meta", true)

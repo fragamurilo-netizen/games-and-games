@@ -10,6 +10,7 @@ var ident: Dictionary = {}
 var look: Dictionary = {}
 var _accent := UIColors.GOLD
 var numbered := false
+var _house := ""
 
 
 static func make(w: GameWorld, ev: FightEvent) -> EventPoster:
@@ -22,21 +23,25 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	ident = Promotions.identity(w, ev)
 	look = OrgLook.of(ident)
 	var ufc := OrgMarks.logo(ident) != null
+	_house = String(ident.get("league", ident.key))
 	# 1.62.0: o destaque vem do pacote da casa (o dourado do Imperium, o amarelo do Condor, a cor
 	# clara da marca de cada promoção).
 	numbered = ufc and ev.ppv
 	_accent = (OrgMarks.UFC_GOLD if numbered else Color("#FF5148")) if ufc else (look.get("accent", UIColors.GOLD) as Color)
 	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	var bg := _Bg.new()
+	bg.clip_contents = true
 	bg.poster = self
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	if not ufc:
+		_house_bill(w, ev)
+		return
 	var title_font := OrgLook.title_font(look)
 	var v := UIKit.vbox(UITokens.S1)
 	# Topo: logo e o tipo de noite.
 	var top := UIKit.hbox(8)
-	var league := OrgMarks.league(ident)
-	var tex := OrgMarks.league_texture(league) if league != "" else OrgMarks.logo(ident, true)
+	var tex := OrgMarks.logo(ident, true)
 	if tex != null:
 		var tr := TextureRect.new()
 		tr.texture = tex
@@ -48,7 +53,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	else:
 		top.add_child(OrgBadge.make(ident, 40.0))
 	var short := OrgMarks.short_event_name(ident, ev.name)
-	var lockup := ufc and (short.is_valid_int() or short.begins_with("Fight Night"))
+	var lockup := short.is_valid_int() or short.begins_with("Fight Night")
 	if lockup:
 		var series := UIKit.label(short.to_upper(), "")
 		series.add_theme_font_override(&"font", title_font)
@@ -78,9 +83,6 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	for b: Bout in Card.bouts(w, ev):
 		if b.main_event:
 			main = b
-			# Saves antigos podiam marcar duas disputas como principais.
-			if not ufc:
-				break
 	if main != null and w.fighter(main.a) != null and w.fighter(main.b) != null:
 		var fa := w.fighter(main.a)
 		var fb := w.fighter(main.b)
@@ -101,19 +103,14 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 			l.add_theme_color_override(&"font_color", _accent if i == 1 else Color.WHITE)
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			mid.add_child(l)
-		var trophy := league != "" and main.lg in ["zen:t", "vfl:f"]
-		var belt := ("Cinturão %s" % Matchmaker.division_name(main.division)) if main.title else ("Luta principal · %s" % Matchmaker.division_name(main.division))
-		if trophy:
-			belt = ("Final · " if main.lg == "vfl:f" else "Cinturão · ") + Matchmaker.division_short(main.division)
-		if ufc:
-			var label := "Cinturão interino" if main.interim else ("Cinturão" if main.title else "Luta principal")
-			belt = "%s · %s" % [I18n.t(label), Matchmaker.division_short(main.division)]
+		var label := "Cinturão interino" if main.interim else ("Cinturão" if main.title else "Luta principal")
+		var belt := "%s · %s" % [I18n.t(label), Matchmaker.division_short(main.division)]
 		var bl := UIKit.label(belt.to_upper(), "Caps")
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if (main.title or main.interim) and ufc else Color("#E3E5EB"))
+		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title or main.interim else Color("#E3E5EB"))
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		mid.add_child(UIKit.margin(UIKit.fit_font(bl, 13) if ufc else bl, 0, 4, 0, 0))
-		if main.title or main.belt != "" or main.interim or trophy:
+		mid.add_child(UIKit.margin(UIKit.fit_font(bl, 13), 0, 4, 0, 0))
+		if main.title or main.belt != "" or main.interim:
 			# O cinturão da casa em jogo, desenhado (BeltArt).
 			var belt_look := look
 			if main.belt != "" and not main.title:
@@ -127,25 +124,23 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	# Rodapé: data e sede, grade da transmissão e a semana da luta.
 	var venue := Promotions.venue(w, ev)
 	var where := ("%s, %s" % [venue, ev.city]) if venue != "" else ("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)])
-	if ufc and venue != "":
+	if venue != "":
 		var arena := UIKit.label(where.to_upper(), "Caps")
 		arena.add_theme_color_override(&"font_color", Color.WHITE)
 		arena.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(arena)
 	var date := GameWorld.fight_date_text(ev.week)
-	var when := UIKit.label(date if ufc and venue != "" else "%s · %s" % [date, where], "Meta")
+	var when := UIKit.label(date if venue != "" else "%s · %s" % [date, where], "Meta")
 	when.add_theme_color_override(&"font_color", Color.WHITE)
 	when.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(when)
 	if not ev.done:
 		var grade := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
-		var sched := UIKit.label(grade, "Small", not ufc)
-		if ufc:
-			UIKit.fit_font(sched, 16)
-		sched.add_theme_color_override(&"font_color", Color.WHITE if ufc else _accent)
+		var sched := UIKit.fit_font(UIKit.label(grade, "Small"), 16)
+		sched.add_theme_color_override(&"font_color", Color.WHITE)
 		v.add_child(sched)
 		var ch := String(look.get("channel", ""))
-		if ufc and w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
+		if w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
 			ch = String(TVDeal.partner_of(w).name)
 		if ch != "":
 			var chl := UIKit.label(I18n.t("Ao vivo: %s") % ch, "Small")
@@ -159,6 +154,116 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		if ev.week >= w.week:
 			v.add_child(_countdown(w, ev))
 	add_child(UIKit.margin(v, 14, 12, 14, 12))
+
+
+## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
+## fica no eixo dos dois atletas e a sede define gaiola ou ringue.
+func _house_bill(w: GameWorld, ev: FightEvent) -> void:
+	var grid := UIKit.vbox(0)
+	var season := _house == "vfl"
+	var east := _house == "zen"
+	var banner := UIKit.hbox(UITokens.S2)
+	var mark := OrgLook.mark(look, 128)
+	if mark != null:
+		var logo := TextureRect.new()
+		logo.texture = mark
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		logo.custom_minimum_size = Vector2(minf(135, 56 * OrgMarks.aspect(mark)), 56)
+		banner.add_child(logo)
+	var title := UIKit.vbox(-3)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var headline := ev.name
+	if OrgMarks.league(ident) == "pfl" and ev.name.begins_with("PFL World Tournament "):
+		headline = ev.name.trim_prefix("PFL ")
+	var topic := Broadcast.night_kind(w, ev)
+	if season:
+		var phase := Leagues.stage_of(ev)
+		topic = String(Leagues.STAGE_NAMES.get(phase, "Temporada"))
+	elif east:
+		topic = Promotions.rules_lines(Promotions.rules(w, ev))[0]
+	if not ev.name.to_lower().contains(topic.to_lower()):
+		title.add_child(_type(topic.to_upper(), UITokens.F_CAPTION, _accent, false))
+	title.add_child(_type(headline.to_upper(), UITokens.F_SECTION, Color.WHITE, false))
+	banner.add_child(title)
+	if DataDB.nation(ev.nation).has("flag"):
+		banner.add_child(UIKit.flag(ev.nation, 36))
+	elif ev.nation != "":
+		banner.add_child(UIKit.colored(ev.nation, _accent, "Caps"))
+	grid.add_child(UIKit.margin(banner, 18, 12, 18, 6))
+	var fights := Card.bouts(w, ev)
+	# O último confronto anunciado também vende o evento quando o card
+	# ainda está aberto. Não dar a ele o título de principal antes da hora.
+	if not fights.is_empty():
+		var b: Bout = fights.back()
+		var fa := w.fighter(b.a)
+		var fb := w.fighter(b.b)
+		if fa != null and fb != null:
+			var stage := UIKit.hbox(0)
+			var portraits := 192 if east else 174
+			stage.add_child(FightKit.cutout(w, fa, portraits, false, 1.17))
+			var center := UIKit.vbox(0)
+			center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var stake := EventKit.stakes(b)
+			if not stake.is_empty():
+				var belt_look := look if b.belt == "" else OrgLook.of(Promotions.circuit_ident(b.belt))
+				var art := BeltArt.make(belt_look, 138.0)
+				art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				center.add_child(art)
+				center.add_child(_type(stake.to_upper(), UITokens.F_CAPTION, _accent))
+			else:
+				center.add_child(_type("VS", UITokens.F_SCREEN, _accent))
+			center.add_child(_type(Matchmaker.division_short(b.division).to_upper(), UITokens.F_META, Color.WHITE))
+			stage.add_child(center)
+			stage.add_child(FightKit.cutout(w, fb, portraits, true, 1.17))
+			grid.add_child(stage)
+			var names := UIKit.hbox(6)
+			for f: Fighter in [fa, fb]:
+				var n := _type(f.short_name().to_upper(), UITokens.F_SCREEN, Color.WHITE)
+				n.add_theme_font_override(&"font", RosterKit.name_font(w))
+				names.add_child(n)
+			grid.add_child(_strip(names, Color(look.panel, 0.94), look.stripe))
+	var schedule := UIKit.hbox(12)
+	var location := _type(ev.city.to_upper(), UITokens.F_BODY, Color.WHITE, false)
+	schedule.add_child(location)
+	var day := GameWorld.fight_date_text(ev.week).to_upper()
+	if not ev.done:
+		day += "  ·  %02dh" % Broadcast.block_hour(ev, "main", w)
+	var date := _type(day, UITokens.F_META, _accent)
+	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	date.size_flags_stretch_ratio = 1.42
+	schedule.add_child(date)
+	grid.add_child(_strip(schedule, Color(look.panel, 0.86)))
+	if _house == "org" and not ev.done:
+		var air := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
+		grid.add_child(_strip(_type(air, UITokens.F_META, Color.WHITE), look.panel))
+		grid.add_child(_strip(_type(Broadcast.week_line(w, ev), UITokens.F_CAPTION, _accent), look.panel))
+		if ev.week >= w.week:
+			grid.add_child(_strip(_countdown(w, ev), look.panel))
+	add_child(grid)
+
+
+func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:
+	var line := UIKit.colored(value, ink)
+	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
+	line.add_theme_font_override(&"font", OrgLook.title_font(look))
+	line.add_theme_font_size_override(&"font_size", px)
+	return UIKit.fit_font(line, 16)
+
+
+static func _strip(content: Control, bg: Color, edge := Color.TRANSPARENT) -> Control:
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.border_width_top = 3 if edge.a > 0 else 0
+	box.add_theme_stylebox_override(&"panel", sb)
+	box.add_child(UIKit.margin(content, 18, 6, 18, 6))
+	return box
 
 
 ## "FALTAM 12 DIAS" em blocos (semanas e dias), ou "É HOJE" / "É NESTA SEMANA".
@@ -215,9 +320,9 @@ class _Bg:
 		var w := size.x
 		var h := size.y
 		var c1: Color = poster.ident.get("c1", UIColors.GOLD)
-		var league := OrgMarks.league(poster.ident)
-		if league != "":
-			c1 = Color("#1449BF") if league == "pfl" else Color("#86451C")
+		if poster._house != "ufc":
+			_bill_ground(w, h)
+			return
 		var cut := 14.0
 		var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w, 0), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h), Vector2(0, cut)])
 		draw_colored_polygon(shape, Color("#0B0B0D"))
@@ -237,23 +342,50 @@ class _Bg:
 		var lk: Dictionary = poster.look
 		if not lk.is_empty():
 			OrgLook.draw_pattern(self, Rect2(cut, 0, w - cut * 2.0, h), String(lk.get("pattern", "riscos")), Color(1, 1, 1, 0.045), 1.2)
-		# A marca da casa, grande e apagada, no alto à direita.
-		var key := String(poster.ident.get("key", ""))
-		if key == "ufc":
-			var ink := OrgMarks.UFC_GOLD if poster.numbered else OrgMarks.UFC_RED
-			draw_rect(Rect2(cut, 0, w - cut * 2.0, 3), ink)
-			var mark := OrgMarks.logo(poster.ident, true)
-			if mark != null:
-				OrgMarks.draw_centered(self, mark, Vector2(w * 0.55, h * 0.33), w * 0.8 / OrgMarks.aspect(mark), Color(1, 1, 1, 0.045))
-		if OrgEmblems.has(key):
-			OrgEmblems.draw(self, key, Vector2(w * 0.84, h * 0.2), h * 0.22, c1, poster.ident.get("c2", c1), Color(1, 1, 1, 0.07))
-		elif not lk.is_empty() and key != "ufc":
-			var tex := OrgLook.mark(lk, 256, true)
-			if tex != null:
-				var mh := h * 0.42
-				var mw := minf(mh * OrgMarks.aspect(tex), w * 0.5)
-				mh = mw / OrgMarks.aspect(tex)
-				draw_texture_rect(tex, Rect2(Vector2(w - mw - 10.0, h * 0.06), Vector2(mw, mh)), false, Color(1, 1, 1, 0.08))
-		var stripe: Color = lk.get("stripe", c1) if not lk.is_empty() else c1
+		var mark := OrgMarks.logo(poster.ident, true)
+		if mark != null:
+			OrgMarks.draw_centered(self, mark, Vector2(w * 0.55, h * 0.33), w * 0.8 / OrgMarks.aspect(mark), Color(1, 1, 1, 0.045))
+		var stripe: Color = lk.stripe
 		draw_line(Vector2(cut, 1), Vector2(w, 1), poster._accent, 2.0)
 		draw_line(Vector2(0, h - 1), Vector2(w - cut, h - 1), Color(stripe, 0.95), 3.0)
+
+
+	func _bill_ground(w: float, h: float) -> void:
+		var lk := poster.look
+		var panel: Color = lk.panel
+		var edge: Color = lk.stripe
+		var east := poster._house == "zen"
+		var season := poster._house == "vfl"
+		var light := edge
+		if season:
+			light = Color("#175ABD") if OrgMarks.league(poster.ident) == "pfl" else Color(lk.c2).lightened(0.32)
+		var origin := Vector2(w * 0.5, h * 0.52)
+		draw_rect(Rect2(0, 0, w, h), panel)
+		# Iluminação e textura ficam no Control estático, sem desenhar
+		# novamente a cada quadro enquanto os retratos são carregados.
+		var center := origin + Vector2(0, h * 0.22)
+		var spread := w * 0.64
+		var middle := panel.lerp(light, 0.84 if east else 0.67)
+		for i in 32:
+			var a := Vector2.from_angle(TAU * i / 32.0) * spread
+			var b := Vector2.from_angle(TAU * (i + 1) / 32.0) * spread
+			draw_polygon(PackedVector2Array([center, center + a, center + b]), PackedColorArray([middle, panel, panel]))
+		if east:
+			for side in [-1.0, 1.0]:
+				for i in range(7):
+					var x := (i + 1) * 0.105
+					draw_line(origin + Vector2(side * w * x, -h * 0.54), origin + Vector2(side * w * (x - 0.28), h * 0.24), Color(edge, 0.12), 1.5, true)
+			for radius in [0.36, 0.39, 0.64]:
+				draw_arc(origin, h * radius, 0, TAU, 96, Color(lk.accent, 0.18), 1.0, true)
+		elif season:
+			OrgLook.draw_pattern(self, Rect2(0, 0, w, h), "grade", Color(light, 0.32), 1.42)
+			for side in [-1.0, 1.0]:
+				for i in 4:
+					var v := Vector2(w * (0.5 + side * (0.39 - i * 0.06)), 0)
+					var off := Vector2(-side * 0.28 * w, h)
+					draw_line(v, v + off, Color(light, 0.30), 18, true)
+			draw_rect(Rect2(0, 0, 6, h), edge)
+		else:
+			OrgLook.draw_pattern(self, Rect2(0, 0, w, h), lk.pattern, Color(lk.accent, 0.13), 1.4)
+			draw_colored_polygon(OrgLook.plate_points(Rect2(0, 0, w, 88), lk.cut), Color(panel, 0.83))
+		draw_rect(Rect2(0, 0, w, 3), edge)

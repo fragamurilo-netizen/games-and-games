@@ -81,7 +81,7 @@ static func motif(pc: Dictionary) -> Array:
 	var piece := pc.duplicate()
 	var zone := String(pc["z"])
 	piece["asp"] = float(ASP_2D.get(zone, InkArt.ZONE_ASP.get(zone, 1.0)))
-	if zone == "chest" and String(pc["m"]) in ["wings", "eagle"]:
+	if zone == "chest" and String(pc["m"]) in ["wings", "eagle", "pine_wings"]:
 		# As asas de lado a lado no peito: no tronco visto de lado a curva já as estreita.
 		piece["asp"] = 2.2
 	if zone == "forearm":

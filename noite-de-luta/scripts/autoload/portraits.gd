@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 64
+const VERSION := 65
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -52,6 +52,7 @@ class Job:
 	var path := ""
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
+	var photograph := false
 	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
@@ -287,7 +288,17 @@ func _worker() -> void:
 			continue
 		if job.want > 0 or job.keep:
 			if job.spec.has("photo"):
-				job.image = RealPhotos.image_at(String(job.spec["photo"]).get_slice("#", 0), int(SIZES[job.bucket][1]))
+				var photo := String(job.spec.photo).get_slice("#", 0)
+				var px := int(SIZES[job.bucket][1])
+				if job.spec.get("bust", false):
+					job.image = RealPhotos.image_at(photo + ".bust.webp", px)
+				if job.image == null:
+					job.image = RealPhotos.image_at(photo, px)
+				job.photograph = job.image != null
+				if not job.photograph and job.spec.get("photo_only", false):
+					# O diretório exibe a inicial do nome se a foto falhar.
+					job.image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
+					job.image.fill(Color(0, 0, 0, 0))
 			if job.image == null and _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
@@ -549,6 +560,8 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	var tex := ImageTexture.create_from_image(img)
+	if job.photograph:
+		tex.set_meta(&"photograph", true)
 	var bytes := img.get_width() * img.get_height() * 4
 	_mem[job.key] = [tex, bytes]
 	_order.append(job.key)

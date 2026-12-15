@@ -127,6 +127,18 @@ static func motif(piece: Dictionary) -> Array:
 	var colored: bool = bool(piece.get("col", false))
 	var o: Array = []
 	match String(piece.get("m", "rose")):
+		"crowned_t":
+			_crowned_t(o)
+		"pine_wings":
+			_pine_wings(o, asp)
+		"red_bolt":
+			_red_bolt(o)
+		"storm_dragon":
+			_storm_dragon(o)
+		"warrior_crest":
+			_warrior_crest(o)
+		"neck_rosary":
+			_neck_rosary(o)
 		"fox":
 			_flash_fox(o)
 		"scarab":
@@ -1989,3 +2001,99 @@ static func _flash_orbit(o: Array, asp: float) -> void:
 		_st(o,_closed(line),0.053,false)
 		_fl(o,_ellipse(line[3+i*7],Vector2.ONE*0.105,10),1.0,4)
 	_fl(o,_ellipse(Vector2.ZERO,Vector2.ONE*0.19),0.95,1)
+
+
+## Peças editáveis. A cor interna da tinta respeita o acabamento e a
+## projeção usa as mesmas coordenadas no retrato, na ficha e no palco.
+static func _corners(xy: Array) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(0, xy.size(), 2):
+		pts.append(Vector2(xy[i], xy[i+1]))
+	return pts
+
+
+static func _crowned_t(o: Array) -> void:
+	_fl(o, _corners([-0.33,-0.95, -0.13,-0.81, 0,-0.99, 0.13,-0.81, 0.33,-0.95, 0.24,-0.62, -0.24,-0.62]))
+	_st(o, _corners([-0.22,-0.56,0.22,-0.56]), 0.055, false)
+	for s: float in [-1.0,1.0]:
+		_st(o, _flash_curve([0,-0.46, 0.36,-0.41, 0.52,-0.24, 0.49,0.28, 0.34,0.51, 0,0.67],s),0.053,false)
+		_st(o, _flash_curve([0.11,0.93, 0.26,0.72, 0.41,0.64, 0.49,0.43],s),0.068)
+	_fl(o, _corners([-0.35,-0.3,0.35,-0.3,0.35,-0.09,0.26,-0.18,0.07,-0.18,0.07,0.31,0.18,0.39,-0.18,0.39,-0.07,0.31,-0.07,-0.18,-0.26,-0.18,-0.35,-0.09]))
+
+
+static func _pine_wings(o: Array, asp: float) -> void:
+	# O canal no centro deixa espaço livre para a peça do esterno.
+	for s: float in [-1.0,1.0]:
+		var a := asp * s
+		_bl(o, Vector2(0.6*a,0.12),Vector2(asp*0.37,0.74),0.59)
+		for i in 5:
+			var d := 0.19 * i
+			var x := a * (0.46 - 0.06*i)
+			_st(o,_flash_curve([0.14*a,0.66-d, x,0.35-d, x*1.32,0.21-d, x*1.88,-0.16-d]),0.093,true,true)
+			_st(o,_flash_curve([x,0.35-d, x*1.23,0.11-d, x*1.5,0.08-d]),0.058)
+		for i in 5:
+			var x := a * (0.51 + i*0.113)
+			var y: float = [-0.42,-0.83,-0.26,-0.56,-0.17][i]
+			var half := 0.1 * asp
+			_st(o, _corners([x,y, x,0.88]), 0.067, false)
+			for j in 5:
+				var h := lerpf(y,0.68,j/5.0)
+				var r := half*(0.32+0.17*j)
+				_fl(o,_corners([x-r,h+0.35, x,h, x+r,h+0.35,x,h+0.23]),0.82)
+
+
+static func _red_bolt(o: Array) -> void:
+	var tail := _corners([-0.92,-0.97,-0.56,-0.76,-0.7,-0.5,-0.49,-0.24,-0.56,0.01,-0.22,0.12,
+		-0.07,-0.25,0.03,-0.06,0.85,-0.32,0.21,0.1,0.92,0.21,0.35,0.29,0.62,0.74,0.03,0.33,
+		-0.03,0.51,-0.29,0.25,-0.73,0.08,-0.87,-0.38,-0.76,-0.58])
+	_fl(o,tail,0.85,1)
+	_st(o,_closed(tail),0.039,false)
+	_st(o,_flash_curve([-0.84,-0.84,-0.68,-0.77,-0.78,-0.38,-0.65,0.02,-0.29,0.18,0.09,0.16,0.58,0.21]),0.067,true,true,1)
+	_st(o,_corners([-0.68,0.03,-0.13,0.14,0.02,0.07,0.61,-0.21]),0.036)
+	_st(o,_corners([0.05,0.22,0.37,0.37,0.67,0.95]),0.053,true,true,1)
+
+
+static func _storm_dragon(o: Array) -> void:
+	_bl(o,Vector2(0.11,-0.1),Vector2(0.79,0.9),0.49)
+	_st(o,_flash_curve([-0.64,0.56,-0.84,0.41,-0.71,0.19,-0.45,0.15,-0.34,-0.13,-0.21,-0.45,0.12,-0.56,0.41,-0.3,0.31,0.02,0.07,0.23,-0.32,0.36]),0.055,true,true)
+	for i in 6:
+		var x := -0.2 + 0.104 * i
+		var h := -0.33 + i * 0.095
+		_st(o,_flash_curve([x,h, x+0.24,h-0.14, x+0.29,h-0.38, x+0.46,h-0.58, x+0.43,h-0.3]),0.056,true,true)
+		_st(o,_flash_curve([-0.12 + i*0.077,0.18, -0.14+i*0.097,0.46, -0.39+i*0.15,0.74, -0.22+i*0.14,0.94]),0.065,true,true)
+	_st(o,_corners([-0.18,-0.22,-0.49,-0.86,-0.12,-0.58,-0.15,-0.95,0.25,-0.46]),0.051)
+	_st(o,_flash_curve([-0.93,-0.29,-0.67,0.03,-0.35,0.04,-0.19,-0.1,0.17,-0.12,0.38,-0.3]),0.071,true,true)
+	_fl(o,_flash_curve([-0.38,0.02,-0.21,-0.04,-0.02,-0.05,-0.21,0.09],1.0,true))
+	_fl(o,_ellipse(Vector2(-0.71,0.31),Vector2(0.066,0.054)))
+	_st(o,_flash_curve([-0.97,0.39,-0.58,0.49,-0.12,0.33,-0.24,0.58,-0.67,0.68,-0.49,0.91]),0.072,true,true)
+	_st(o,_corners([-0.69,0.5,-0.54,0.66,-0.51,0.48,-0.42,0.57,-0.31,0.42]),0.046)
+
+
+static func _warrior_crest(o: Array) -> void:
+	_st(o, _flash_curve([-0.49,-0.35,-0.52,0.06,-0.37,0.53,0.03,0.88,0.44,0.57,0.54,-0.21]),0.065,false)
+	_st(o, _flash_curve([-0.48,0.4,-0.39,0.64,0,0.98,0.41,0.68,0.53,0.33]),0.047)
+	_fl(o,_ellipse(Vector2(-0.08,-0.62), Vector2(0.12,0.16)))
+	_st(o,_flash_curve([-0.29,-0.59,-0.25,-0.86,-0.09,-0.93,0.13,-0.87,0.14,-0.67]),0.069)
+	_fl(o,_corners([-0.22,-0.45,0.12,-0.49,0.07,-0.17,0.29,0.26,-0.32,0.23,-0.13,-0.16]))
+	_st(o,_flash_curve([-0.16,-0.44,-0.37,-0.2,-0.21,0.04,0.21,-0.06,0.37,-0.35]),0.086)
+	_st(o,_flash_curve([0.04,-0.39,0.21,-0.23,0.42,-0.53,0.29,-0.83]),0.082)
+	for s: float in [-1.0,1.0]:
+		_st(o,_flash_curve([0.08,0.21, 0.15,0.42,0.08,0.57,0.13,0.69],s),0.1,true,true)
+		_st(o,_flash_curve([0.4,-0.55,0.54,-0.43,0.47,-0.17,0.39,-0.22],s),0.052)
+	_fl(o,_ellipse(Vector2(0.26,0.28),Vector2(0.14,0.16)),0.75,1)
+
+
+static func _neck_rosary(o: Array) -> void:
+	for side: float in [-1.0,1.0]:
+		_bl(o,Vector2(side*0.41,-0.11),Vector2(0.33,0.68),0.57)
+		var strand := _flash_curve([0.68,-0.93,0.58,-0.38,0.32,-0.04,0,0.27],side)
+		_st(o,strand,0.044,false)
+		for i in 7:
+			var p := strand[roundi(i * (strand.size()-1)/6.0)]
+			_fl(o,_ellipse(p,Vector2(0.069,0.072),9),0.94)
+		for j in 3:
+			var d := 0.37*j
+			_st(o,_flash_curve([0.59,0.78-d,0.68,0.42-d,0.45,0.26-d,0.31,0.46-d,0.48,0.52-d,0.48,0.39-d],side),0.072,true,true)
+			_st(o,_flash_curve([0,0.17-d,0.18,-0.06-d,0.21,-0.22-d,0.07,-0.15-d],side),0.078,true,true)
+	_st(o,_corners([0,0.24,0,0.96]),0.109,false)
+	_st(o,_corners([-0.23,0.47,0.23,0.47]),0.097,false)

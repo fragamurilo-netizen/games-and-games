@@ -20,6 +20,7 @@ var missing: Array = []
 var _busy := 0
 var _stop := false
 var _started_at := 0
+var _individual := false
 
 
 ## Começa a baixar (as que faltam, ou todas com `again`). Devolve o que está rodando.
@@ -30,6 +31,7 @@ static func start(tree: SceneTree, again := false, only: Array = []) -> RealPhot
 	var f := RealPhotoFetcher.new()
 	f.name = "RealPhotoFetcher"
 	f._started_at = RealPhotos.rev
+	f._individual = only.size() == 1
 	if not only.is_empty():
 		again = true
 	for row: Array in (only if not only.is_empty() else RealPhotos.wanted()):
@@ -97,10 +99,11 @@ func _find(client: Job, first: String, last: String, hint: String) -> bool:
 	var slugs := Catalog.slugs(key, hint)
 	if key.is_empty() or slugs.is_empty() or _stop:
 		return false
-	var direct := RealPhotos.official_url(key)
+	var preferred := RealPhotos.official_source(key)
 	var sources := ["ufc", "pfl", "one", "wiki"]
-	if direct.begins_with(RealPhotos.PFL_HEADSHOTS):
-		sources = ["pfl", "ufc", "one", "wiki"]
+	if preferred != "":
+		sources.erase(preferred)
+		sources.push_front(preferred)
 	var seen := {}
 	for source: String in sources:
 		if _stop or RealPhotos.changed_since(first, last, _started_at):
@@ -123,10 +126,23 @@ func _find(client: Job, first: String, last: String, hint: String) -> bool:
 				if _stop or RealPhotos.changed_since(first, last, _started_at):
 					return FileAccess.file_exists(RealPhotos.path_for(first, last))
 				if img != null:
-					return RealPhotos.save_for(first, last, img, Rect2i(), item) == ""
+					var torso: Image
+					if _individual and item.kind == "portrait" and source in ["ufc", "pfl"]:
+						# O lote baixa só a imagem principal. A ficha individual
+						# pode guardar também a pose oficial da mesma página.
+						var gallery := candidates if pass_no == 1 else await client.search(source, first, last, hint)
+						if not _stop and not RealPhotos.changed_since(first, last, _started_at):
+							for other: Dictionary in gallery:
+								if other.kind == "body" and other.url != item.url and other.source == source and other.page == item.page:
+									torso = await client.photo(other.url)
+									break
+						if _stop or RealPhotos.changed_since(first, last, _started_at):
+							return FileAccess.file_exists(RealPhotos.path_for(first, last))
+					return RealPhotos.save_for(first, last, img, Rect2i(), item, torso) == ""
 			if _stop or (client.offline and client.last_code == 0):
 				return false
-	return FileAccess.file_exists(RealPhotos.path_for(first, last))
+	# A presença da foto antiga não confirma uma atualização.
+	return false
 
 
 func _end() -> void:

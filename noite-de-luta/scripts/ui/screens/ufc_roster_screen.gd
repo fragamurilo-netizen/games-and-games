@@ -1,6 +1,7 @@
 extends BaseScreen
 ## A publicação pode ser consultada até no menu inicial. Nenhuma ficha publicada
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
+const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
 const GOLD := Color("#E7BF70")
@@ -67,6 +68,8 @@ func refresh() -> void:
 	if career:
 		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
 		c.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
+	else:
+		c.add_child(UIKit.button(I18n.t("Perfis reais") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
 	var pool_label := I18n.t("Contratos") if book.contracts else I18n.t("Elegíveis")
 	var sections := [["all",pool_label if career else I18n.t("Ativos")], ["top",I18n.t("Top 15")], ["champs",I18n.t("Campeões")], ["p4p",I18n.t("Peso por peso")]]
 	if career:
@@ -284,37 +287,7 @@ func _text(txt: String, px: int, tint: Color, expand: bool, heavy: bool = false)
 func _portrait(r: Dictionary, px: int, zoom: float) -> Control:
 	if career:
 		return FightKit.cutout(world(), world().fighter(int(r.key)), px, false, zoom)
-	var e: Dictionary = r.entry
-	if e.is_empty():
-		var initial := _text(String(r.title).left(1), int(px * 0.53), UIColors.D_MUTED, false, true)
-		initial.custom_minimum_size = Vector2(px, px)
-		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		return initial
-	var f := Fighter.new()
-	f.first = e.nome
-	f.last = e.sobrenome
-	f.face_seed = hash(["perfil", r.key])
-	f.nation = r.nation
-	f.vida.real = 1
-	f.division = r.div
-	f.sex = "f" if String(r.div).begins_with("F") else "m"
-	if f.is_female():
-		f.look.fem = 1
-	f.base = e.get("estilo", "mma")
-	f.birth_year = int(e.get("nascimento", 1998))
-	RealWorld._profile(f,e,75.0)
-	RosterLook.apply(e,f)
-	var spec := Portraits.spec_of(null,f)
-	spec.age = clampi(int(book.dates.year) - f.birth_year, 18, 60)
-	var p := Portrait.new().setup(spec, px)
-	p.cutout = true
-	p.zoom = zoom
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if r.rank == 0:
-		p.belt = true
-		p.set_belt_logo(OrgMarks.ufc(true))
-	return p
+	return PublicPortrait.make(r, px, zoom, int(book.dates.year))
 
 
 func _badge(r: Dictionary) -> String:
@@ -441,6 +414,7 @@ func _result_color(result: String) -> Color:
 func _profile(c: VBoxContainer, r: Dictionary) -> void:
 	var line := book._line(r,r.div,r.media.get(r.div,{}))
 	c.add_child(UIKit.ink_card(func(v: VBoxContainer): _hero(v,line), 0))
+	c.add_child(UIKit.button(I18n.t("Retrato e estatísticas"), "GhostButton", UIManager.push.bind("perfis_mma", {"key":r.key}), "user"))
 	if r.nickname != "":
 		c.add_child(_text("“%s”" % r.nickname, 26, GOLD, true))
 	if r.entry.is_empty():

@@ -5,7 +5,7 @@ const UFC := "https://www.ufc.com.br/athlete/"
 const PFL := "https://pflmma.com/all-fighter/"
 const ONE := "https://www.onefc.com/athletes/"
 const PFL_BODY := "https://pflmma-prod.s3.amazonaws.com/fighters/bodyshots/"
-const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
+const ONE_CDN := RealPhotos.ONE_CDN
 const WIKI := "https://en.wikipedia.org/w/api.php?"
 const COMMONS := "https://commons.wikimedia.org/w/api.php?"
 const LIMIT := 10
@@ -13,9 +13,12 @@ const HOSTS := ["www.ufc.com.br", "www.ufc.com", "ufc.com", "dmxg5wxfqgb4u.cloud
 const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wikimedia"]]
 
 
-static func slugs(key: String, suggested: String) -> Array[String]:
+static func slugs(key: String, suggested: String, source := "ufc") -> Array[String]:
 	var out: Array[String] = []
-	var values := [RealPhotos.PAGES.get(key, ""), suggested, key, key.trim_suffix("-jr"), RealPhotos.HEADINGS.get(key, "")]
+	var official := RealPhotos.page_slug(key, source)
+	var values := [official if official != key else "", suggested, key, key.trim_suffix("-jr")]
+	if source == "ufc":
+		values.append(RealPhotos.HEADINGS.get(key, ""))
 	if RealPhotos.HOMONYMS.has(key):
 		values = [RealPhotos.PAGES[key]]
 	for raw: String in values:
@@ -42,6 +45,11 @@ static func _safe(url: String) -> bool:
 		if bad in url:
 			return false
 	var path := url.get_slice("?", 0).to_lower()
+	# A CDN do UFC guarda alguns retratos antigos com %252F literal na chave.
+	# Manter a URL intacta e abrir a exceção somente para os caminhos locais
+	# conferidos. URLs livres, inclusive as de redirecionamento, seguem restritas.
+	if "%25" in path and RealPhotos.known_legacy_photo(url):
+		path = path.replace("%252f", "")
 	for part: String in ["%2e", "%2f", "%5c", "%25", "%0a", "%0d", "%00"]:
 		if part in path:
 			return false
@@ -104,9 +112,10 @@ static func _add(items: Array, url: String, source: String, kind: String, link: 
 
 static func official(key: String, source: String, slug: String) -> Array:
 	var out := []
-	var url := RealPhotos.official_url(key)
-	if (source == "ufc" and not url.begins_with(RealPhotos.PFL_HEADSHOTS)) or (source == "pfl" and url.begins_with(RealPhotos.PFL_HEADSHOTS)):
-		_add(out, url, source, "portrait", page(source, slug), source.to_upper())
+	if source != "" and source == RealPhotos.official_source(key):
+		var profile := RealPhotos.page_slug(key, source)
+		var credit := "ONE Championship" if source == "one" else source.to_upper()
+		_add(out, RealPhotos.official_url(key), source, "portrait", page(source, profile if profile != "" else slug), credit)
 	return out
 
 
@@ -159,7 +168,9 @@ static func ufc(html: String, key: String, link: String) -> Array:
 
 static func pfl(html: String, key: String, link: String) -> Array:
 	var out := []
-	if RealPhotos.slug(_match(html, "(?is)<title>([^<]+)</title>"), "") != key:
+	# A PFL acrescenta a categoria após a barra vertical em parte das fichas.
+	var title := _match(html, "(?is)<title>([^<]+)</title>").get_slice("|", 0)
+	if key.is_empty() or RealPhotos.slug(title, "") != key:
 		return out
 	var portrait := _match(html, '"url"\\s*:\\s*"(https://pflmma-prod\\.s3\\.amazonaws\\.com/fighters/headshots/[^"]+)"')
 	_add(out, portrait, "pfl", "portrait", link, "PFL")
@@ -175,11 +186,23 @@ static func pfl(html: String, key: String, link: String) -> Array:
 static func one(html: String, key: String, link: String) -> Array:
 	var out := []
 	var name := _match(html, "(?is)<h1[^>]*>([^<]+)</h1>")
-	if RealPhotos.slug(_without_nick(name), "") != key:
+	if key.is_empty() or RealPhotos.slug(_without_nick(name), "") != key:
 		return out
-	var url := _match(html, 'property="og:image"\\s+content="([^"]+)"')
-	if url.begins_with(ONE_CDN) and _matches(url.get_file().replace("_", " "), key):
+	var tag := _match(html, '(?i)(<meta[^>]{0,600}property="og:image"[^>]{0,600}>)')
+	var url := _attr(tag, "content")
+	if not url.begins_with(ONE_CDN):
+		return out
+	# A foto de capa pode vir só com o apelido no nome do arquivo. Nesses
+	# casos conferir o mesmo endereço no bloco do retrato, antes do título.
+	var banner := html.find('class="athlete-banner')
+	var end := html.find("<h1", banner) if banner >= 0 else -1
+	var header := html.substr(banner, end - banner) if end > banner and end - banner <= 16000 else ""
+	var photo := _match(header, "(?i)(<img[^>]{1,8192}>)")
+	if _matches(url.get_file().replace("_", " "), key) or (photo != "" and url in photo):
 		_add(out, url, "one", "portrait", link, "ONE Championship")
+		var small := _attr(photo, "src")
+		if small.begins_with(ONE_CDN) and small.get_basename() == url.get_basename() + "-600x583":
+			_add(out, small, "one", "portrait", link, "ONE Championship")
 	return out
 
 

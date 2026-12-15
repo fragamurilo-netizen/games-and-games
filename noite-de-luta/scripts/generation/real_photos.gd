@@ -22,6 +22,11 @@ static var _has := {}
 static var _profiles := {}
 static var _links := {}
 static var _pfl := {}
+static var _one := {}
+static var _pages := {}
+static var _directory: Array = []
+const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
+const UFC_IMAGES := "https://www.ufc.com.br/images/"
 const PFL_HEADSHOTS := "https://pflmma-prod.s3.amazonaws.com/fighters/headshots/"
 ## A grafia da ficha às vezes difere da usada no ranking.
 const PAGES := {"anthony-romero":"anthony-romero-0", "regina-tarin":"regina-malpica-rivera", "abusupiyan-magomedov":"abus-magomedov",
@@ -44,19 +49,40 @@ class Updates:
 	signal changed(path: String)
 static var updates := Updates.new()
 
-## Mapeamento consultado em 14/12/2026 nas fichas oficiais. Só caminhos
-## relativos do site, sem guardar imagens nem identificar o jogador na rede.
-static func official_url(key: String) -> String:
+## Fichas conferidas em 15/12/2026 com tools/real_photo_catalog.py.
+## Só caminhos e nomes. Não há imagens no pacote.
+static func official_source(key: String) -> String:
 	if _links.is_empty():
 		_links = DataDB._load("res://data/world/fotos_ufc.json")
 		_pfl = DataDB._load("res://data/world/fotos_pfl.json")
+		_one = DataDB._load("res://data/world/fotos_one.json")
+	if _one.has(key):
+		return "one"
 	if _pfl.has(key):
-		var url := PFL_HEADSHOTS + String(_pfl[key])
-		return url if is_site_photo(url) else ""
-	var leaf := String(_links.get(key, ""))
-	if leaf.is_empty() or ".." in leaf or ":" in leaf or leaf.begins_with("/"):
-		return ""
-	return "https://www.ufc.com.br/images/" + leaf
+		return "pfl"
+	return "ufc" if _links.has(key) else ""
+
+
+## A chave do arquivo no aparelho continua sendo o nome. A URL de origem
+## usa a grafia da ficha da organização, inclusive em apelidos e homônimos.
+static func page_slug(key: String, source: String) -> String:
+	if _pages.is_empty():
+		_pages = DataDB._load("res://data/world/fotos_paginas.json")
+	var fallback: String = PAGES.get(key, key) if source == "ufc" else key
+	return _pages.get(source, {}).get(key, fallback)
+
+
+static func official_url(key: String) -> String:
+	var url := ""
+	match official_source(key):
+		"one": url = ONE_CDN + String(_one[key])
+		"pfl": url = PFL_HEADSHOTS + String(_pfl[key])
+		"ufc":
+			var leaf := String(_links[key])
+			if leaf.is_empty() or ".." in leaf or ":" in leaf or leaf.begins_with("/"):
+				return ""
+			url = UFC_IMAGES + leaf
+	return url if is_site_photo(url) else ""
 
 
 ## As lendas aposentadas da primeira temporada entram pelo arquivo de
@@ -217,7 +243,7 @@ static func remove_all() -> void:
 	var d := DirAccess.open(DIR)
 	if d != null:
 		for fn in d.get_files():
-			if fn.ends_with(".png") or fn.ends_with(".png.credit"):
+			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp"):
 				d.remove(fn)
 	_changed("")
 
@@ -225,6 +251,7 @@ static func remove_all() -> void:
 static func remove(f: Fighter) -> void:
 	if f != null and FileAccess.file_exists(path_of(f)):
 		DirAccess.remove_absolute(path_of(f))
+		_clear_bust(path_of(f))
 		if FileAccess.file_exists(path_of(f) + ".credit"):
 			DirAccess.remove_absolute(path_of(f) + ".credit")
 		_changed(path_of(f))
@@ -348,17 +375,119 @@ static func _soft_edges(img: Image) -> void:
 				img.set_pixel(x, y, c)
 
 
+## A ONE fotografa o atleta sobre fundo cinza quase preto. Só se
+## elimina o fundo quando os dois lados concordam no tom de estúdio.
+## Percorrer das bordas para dentro preserva olhos, tinta e roupa escura.
+static func studio_cutout(src: Image) -> Image:
+	if src.detect_alpha() != Image.ALPHA_NONE or mini(src.get_width(), src.get_height()) < 96:
+		return src
+	var w := src.get_width()
+	var h := src.get_height()
+	var bg := src.get_pixel(1, int(h * 0.15))
+	if bg.v > 0.19 or bg.v - minf(bg.r, minf(bg.g, bg.b)) > 0.028:
+		return src
+	for edge: int in [1, w - 2]:
+		for level: float in [0.02, 0.15, 0.27, 0.38]:
+			if _difference(src.get_pixel(edge, int(h * level)), bg) > 0.037:
+				return src
+	var img := src.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var clear := Color(0, 0, 0, 0)
+	for y in h:
+		var left := 0
+		var right := w - 1
+		# Salto curto para as margens uniformes do JPEG. A transição de
+		# três pixels mantém o recorte suave antes da redução de tamanho.
+		while left + 3 < w and _difference(img.get_pixel(left + 3, y), bg) < 0.039:
+			left += 4
+		while left < w and _difference(img.get_pixel(left, y), bg) < 0.039:
+			left += 1
+		if left > 0:
+			img.fill_rect(Rect2i(0, y, left, 1), clear)
+		if left >= w:
+			continue
+		while right - 3 > left and _difference(img.get_pixel(right - 3, y), bg) < 0.039:
+			right -= 4
+		while right > left and _difference(img.get_pixel(right, y), bg) < 0.039:
+			right -= 1
+		if right + 1 < w:
+			img.fill_rect(Rect2i(right + 1, y, w - right - 1, 1), clear)
+		if right - left > 6:
+			for i in 3:
+				for x: int in [left + i, right - i]:
+					var c := img.get_pixel(x, y)
+					c.a = maxf(smoothstep(0.037, 0.146, _difference(c, bg)), (i + 1) * 0.25)
+					img.set_pixel(x, y, c)
+	var used := img.get_used_rect()
+	if used.size.y < h * 0.59 or used.size.x < w * 0.24:
+		return src
+	return img
+
+
+static func _difference(a: Color, b: Color) -> float:
+	return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
+
+
+## Arquivo adicional apenas para fotografias oficiais com tronco.
+## Fichas e miniaturas compartilham a mesma versão do retrato.
+static func _clear_bust(path: String) -> void:
+	if FileAccess.file_exists(path + ".bust.webp"):
+		DirAccess.remove_absolute(path + ".bust.webp")
+
+
+static func bust_image(src: Image, studio := false) -> Image:
+	if src.detect_alpha() == Image.ALPHA_NONE:
+		return null
+	var used := src.get_used_rect()
+	if used.size.y < 160 or used.size.x < 88:
+		return null
+	var frame := framing(src)
+	# A foto com só o rosto e os ombros deve continuar em primeiro plano.
+	if not studio and used.size.y < frame.size.y * 1.23:
+		return null
+	var height := mini(used.size.y, roundi(frame.size.y * 2.17))
+	var rect := Rect2i(used.position, Vector2i(used.size.x, height))
+	var cut := src.get_region(rect)
+	cut.convert(Image.FORMAT_RGBA8)
+	cut.fix_alpha_edges()
+	var k := float(SIDE) * 0.953 / maxi(height, rect.size.x)
+	cut.resize(maxi(1, roundi(rect.size.x * k)), maxi(1, roundi(height * k)), Image.INTERPOLATE_LANCZOS)
+	var out := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	out.blit_rect(cut, Rect2i(Vector2i.ZERO, cut.get_size()), Vector2i((SIDE - cut.get_width()) / 2, SIDE - cut.get_height()))
+	return out
+
+
 ## Guarda a foto (já recortada) de um lutador. "" se deu certo, senão o motivo.
-static func save_for(first: String, last: String, img: Image, frame: Rect2i = Rect2i(), source: Dictionary = {}) -> String:
+static func save_for(first: String, last: String, img: Image, frame: Rect2i = Rect2i(), source: Dictionary = {}, torso: Image = null) -> String:
 	if img == null or img.is_empty():
 		return "Imagem inválida."
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var path := path_for(first, last)
 	var tmp := path + ".part"
-	if crop(img, frame).save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
+	var automatic: bool = frame == Rect2i() and source.get("source", "") in ["ufc", "pfl", "one"]
+	var studio: bool = automatic and source.source == "one"
+	var original := studio_cutout(img) if studio else img
+	# Na ONE a imagem de capa inclui o tronco. A ficha preserva a pose
+	# inteira e a miniatura se aproxima do rosto sem perder o cabelo.
+	if studio and original != img:
+		frame = framing(original)
+		var side := mini(frame.size.x, roundi(original.get_height() * 0.72))
+		var left := clampi(frame.get_center().x - side / 2, 0, original.get_width() - side)
+		var top := clampi(frame.position.y, 0, original.get_height() - side)
+		frame = Rect2i(left, top, side, side)
+	if crop(original, frame).save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
 		if FileAccess.file_exists(tmp):
 			DirAccess.remove_absolute(tmp)
 		return "Não foi possível guardar a foto."
+	# Uma troca manual de enquadramento também substitui a versão
+	# aberta. Não reutilizar o busto do arquivo anterior na nova ficha.
+	_clear_bust(path)
+	if automatic:
+		var bust := bust_image(torso if torso != null else original, studio)
+		if bust != null and bust.save_webp(tmp, true, 0.94) == OK:
+			if DirAccess.rename_absolute(tmp, path + ".bust.webp") != OK:
+				DirAccess.remove_absolute(tmp)
 	var credit := path + ".credit"
 	if FileAccess.file_exists(credit):
 		DirAccess.remove_absolute(credit)
@@ -400,13 +529,16 @@ static func gallery_image(src: String) -> Image:
 static func image_at(path: String, px: int) -> Image:
 	if not FileAccess.file_exists(path):
 		return null
-	var img := Image.load_from_file(path)
-	if img == null or img.is_empty():
+	var img := image_from_buffer(FileAccess.get_file_as_bytes(path))
+	if img == null or img.is_empty() or img.get_width() != img.get_height() or not img.get_used_rect().has_area():
 		return null
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
-	img.resize(px, px, Image.INTERPOLATE_LANCZOS)
+	# Reduzir depois da pré-multiplicação impede que a cor de fundo
+	# invisível se misture aos fios de cabelo em miniatura.
 	img.premultiply_alpha()
+	if img.get_width() != px:
+		img.resize(px, px, Image.INTERPOLATE_LANCZOS)
 	return img
 
 
@@ -429,9 +561,22 @@ static func page_matches(html: String, key: String) -> bool:
 	return title == key or title == HEADINGS.get(key, key)
 
 
+## Alguns caminhos históricos de imagem do UFC usam barras duplamente
+## codificadas. Só a chave literal em fotos_ufc é uma exceção válida.
+static func known_legacy_photo(url: String) -> bool:
+	if not url.begins_with(UFC_IMAGES) or not "%252F" in url:
+		return false
+	if _links.is_empty():
+		official_source("")
+	return _links.find_key(url.trim_prefix(UFC_IMAGES)) != null
+
+
 static func is_site_photo(url: String) -> bool:
 	if not url.begins_with("https://"):
 		return false
+	if url.begins_with(ONE_CDN):
+		var file_one := url.trim_prefix(ONE_CDN)
+		return RegEx.create_from_string("^[0-9]{4}/[0-9]{2}/[A-Za-z0-9_-]+[.](jpg|png|webp)$").search(file_one) != null
 	if url.begins_with(PFL_HEADSHOTS):
 		var file := url.trim_prefix(PFL_HEADSHOTS)
 		return file.ends_with(".png") and file.get_file() == file and not ".." in file and file.trim_suffix(".png").replace("-", "").is_valid_hex_number()
@@ -538,8 +683,24 @@ static func parse_wiki(body: String, key: String = "") -> String:
 	return ""
 
 
-## Quem o Mundo real pode mostrar com foto: o elenco e as lendas da história real. [[nome, sobrenome, slug do UFC]]
-static func wanted() -> Array:
+## As fichas publicadas também aparecem no diretório fora da carreira.
+## Uma foto salva para um convidado não o adiciona ao mundo da simulação.
+static func _directory_names() -> Array:
+	if _directory.is_empty():
+		var guests: Dictionary = DataDB._load(RealWorld.UFC_PROFILES).get("convidados", {})
+		var leagues: Dictionary = DataDB._load("res://data/world/perfis_ligas.json").get("atletas", {}) if FileAccess.file_exists("res://data/world/perfis_ligas.json") else {}
+		for group: Dictionary in [guests, leagues]:
+			for key: String in group:
+				var title := String(group[key].get("nome", "")).strip_edges()
+				if slug(title, "") != key or official_source(key).is_empty():
+					continue
+				var first := title.get_slice(" ", 0)
+				_directory.append([first, title.trim_prefix(first).strip_edges(), key])
+	return _directory
+
+
+## [[nome, sobrenome, slug do UFC]]. Campeões, elenco, história e diretório.
+static func wanted(include_directory := true) -> Array:
 	var out: Array = []
 	var seen := {}
 	var cats: Dictionary = RealWorld.doc().get("categorias", {})
@@ -566,4 +727,9 @@ static func wanted() -> Array:
 		if not seen.has(k2):
 			seen[k2] = true
 			out.append([String(d["n"]), String(d["s"]), k2])
+	if include_directory:
+		for row: Array in _directory_names():
+			if not seen.has(row[2]):
+				seen[row[2]] = true
+				out.append(row.duplicate())
 	return out

@@ -46,7 +46,9 @@ func _set_target(input: String) -> void:
 	_name = input.strip_edges().left(96)
 	var key := RealPhotos.slug(_name, "")
 	_hint = String(_wanted[key][2]) if _wanted.has(key) else ""
-	_source = "pfl" if RealPhotos.official_url(key).begins_with(RealPhotos.PFL_HEADSHOTS) else "ufc"
+	_source = RealPhotos.official_source(key)
+	if _source.is_empty():
+		_source = "ufc"
 
 
 func on_hide() -> void:

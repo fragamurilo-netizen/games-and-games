@@ -1395,13 +1395,15 @@ var _org2 := Color("#101216")
 ## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
 ## organização; `_brand` é a marca colorida das ligas sem emblema próprio (promoções, séries,
 ## liga do presidente e liga rival) e `_brand_w`, a branca, para a lona e a marca d'água.
+const CompetitionTV := preload("res://scripts/ui/fight2d/competition_tv.gd")
+var _broadcast := CompetitionTV.new()
 var _look := {}
 var _brand: Texture2D = null
 var _brand_w: Texture2D = null
 ## Gráficos de TV (TvGfx): a faixa da luta na apresentação e o resultado oficial com os cartões.
 var bout_info := {}
 var result_info := {}
-## Placar da transmissão (só nas noites com marca oficial): sobrenomes, etiqueta de ranking ("C",
+## Placar da transmissão: sobrenomes, etiqueta de ranking ("C",
 ## "4"), linha do cinturão, relógio e round. A tela da luta preenche (`set_scorebug`, `set_clock`).
 var bug := {}
 var _rng := RandomNumberGenerator.new()
@@ -1770,6 +1772,7 @@ func apply_identity(ident: Dictionary) -> void:
 		rig.league_belt = _league_art
 	_venue_colors(ident)
 	_look = OrgLook.of(ident)
+	_broadcast.configure(_look)
 	_brand = null
 	_brand_w = null
 	if _mark == null and not OrgEmblems.has(_org_key):
@@ -9880,7 +9883,8 @@ func _frame_setup() -> bool:
 	# A escala vem da altura; num quadro alto demais (tablet deitado) a largura segura, para os
 	# dois lutadores caberem, e o que sobra em cima é o teto escuro do ginásio.
 	_U = minf(h / 9.6, w / 12.5)
-	_ground = h * ((0.827 if bug.get("title", "") != "" else 0.851) if not bug.is_empty() else 0.88)
+	var tall_score: bool = bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc())
+	_ground = h * ((0.827 if tall_score else 0.851) if not bug.is_empty() else 0.88)
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	_yaw_c = cos(yaw)
 	_yaw_s = sin(yaw)
@@ -10441,6 +10445,27 @@ func _draw() -> void:
 		# Variação de exposição discreta na queda. Os golpes em si
 		# alteram apenas a luz incidente no local do contato.
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.98, 0.94, 0.027 * _flash))
+	draw_broadcast(self, size)
+
+
+## O visor 3D tem um CanvasItem próprio sobre o SubViewport. Reutiliza o mesmo relógio,
+## a mesma identidade e o mesmo estado de transmissão. Nada volta para as poses.
+func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> void:
+	if frame.x < 40 or frame.y < 40:
+		return
+	var previous := _ci
+	var unit := _U
+	_ci = target
+	_U = minf(frame.y / 9.6, frame.x / 12.5)
+	_draw_graphics(frame.x, frame.y, interval)
+	_U = unit
+	_ci = previous
+
+
+func _draw_graphics(w: float, h: float, interval: float) -> void:
+	if _wipe > 0.0:
+		_draw_wipe(w, h)
+		return
 	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
 		var bar := h * 0.07
 		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
@@ -10449,8 +10474,9 @@ func _draw() -> void:
 		var tv_font := UfcTv.heavy()
 		var tv_size := maxi(7, int(_U * 0.42))
 		var tv_w := UfcTv.tw(tv_font, "CAGEPULSE TV", tv_size) + _U * 0.56
-		_ci.draw_rect(Rect2(0, 0, tv_w, bar), UIColors.L_RED)
-		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, "CAGEPULSE TV", tv_size, Color.WHITE)
+		var tint := UIColors.L_RED if _ufc() else _broadcast.stripe
+		_ci.draw_rect(Rect2(0, 0, tv_w, bar), tint)
+		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, "CAGEPULSE TV", tv_size, OrgLook.ink_on(tint))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		var wins: Array = replay.get("win", [])
 		var tk := replay_take()
@@ -10465,12 +10491,25 @@ func _draw() -> void:
 				lbl += " · " + I18n.t("ROUND %d") % int(rs[tk])
 		var caption_size := UfcTv.fit(tv_font, lbl, tv_size, w - tv_w - _U * 0.56)
 		UfcTv.mid_text(_ci, tv_font, tv_w + _U * 0.28, 0, bar, lbl, caption_size, Color.WHITE)
-	if _wipe > 0.0:
-		_draw_wipe(w, h)
-	_draw_bug(w, h)
+		return
+	if not replay.is_empty():
+		return
+	var count := _act.has("count") and _boxing_count() >= 1.0
+	var caption := _caption_t > 0 and _caption != ""
+	if not count and not caption:
+		_draw_bug(w, h)
 	_draw_scorebug(w, h)
-	_draw_plates(w, h)
-	if _act.has("count") and replay.is_empty() and _boxing_count() >= 1.0:
+	if interval >= 0 and _between and not _ended and _stat.size() >= 2 and _medical_side < 0 and _info.size() >= 2:
+		# Em 3D não há percurso até o banco. A faixa entra logo após a sirene.
+		var k := smoothstep(0.0, 0.28, interval) * (1.0 - smoothstep(STATS_S - 0.35, STATS_S, interval))
+		if k > 0:
+			if _ufc():
+				UfcTv.round_stats(_ci, w, h, _U, k, _mark_w, _short_names(), _ufc_rows(), _stat_r)
+			elif not boxing:
+				TvGfx.round_stats(_ci, w, h, _U, k, _look, _tv_mark(), _short_names(), _stat, _stat_r)
+	else:
+		_draw_plates(w, h)
+	if count:
 		_draw_boxing_count(w)
 	else:
 		_draw_caption(w, h)
@@ -10505,10 +10544,10 @@ func _draw_boxing_count(w: float) -> void:
 func _draw_wipe(w: float, h: float) -> void:
 	var k := 1.0 - _wipe / WIPE_S
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
-	var slant := h * 0.22
+	var slant := h * (0.22 if _ufc() else float({"reta": 0.0, "inclinada": 0.31, "ponta": -0.18, "chanfro": 0.12}.get(_broadcast.cut, 0.18)))
 	# Larga o bastante para cobrir a tela inteira no meio da passagem (é ali que o corte acontece).
-	var bw := w + 2.0 * slant + w * 0.12
-	var cx := lerpf(-bw * 0.5 - slant - w * 0.1, w + bw * 0.5 + slant + w * 0.1, e)
+	var bw := w + 2.0 * absf(slant) + w * 0.12
+	var cx := lerpf(-bw * 0.5 - absf(slant) - w * 0.1, w + bw * 0.5 + absf(slant) + w * 0.1, e)
 	var band := PackedVector2Array([Vector2(cx - bw * 0.5 + slant, 0), Vector2(cx + bw * 0.5 + slant, 0),
 		Vector2(cx + bw * 0.5 - slant, h), Vector2(cx - bw * 0.5 - slant, h)])
 	# Rastro escuro na frente e atrás da faixa, e dois filetes brancos nas bordas.
@@ -10517,10 +10556,10 @@ func _draw_wipe(w: float, h: float) -> void:
 		var shade := PackedVector2Array([Vector2(cx + off + slant, 0), Vector2(cx + off + sd * w * 0.08 + slant, 0),
 			Vector2(cx + off + sd * w * 0.08 - slant, h), Vector2(cx + off - slant, h)])
 		_ci.draw_colored_polygon(shade, Color(0.02, 0.02, 0.03, 0.55))
-	_ci.draw_colored_polygon(band, _org.darkened(0.08))
+	_ci.draw_colored_polygon(band, _org.darkened(0.08) if _ufc() else _broadcast.stripe)
 	var inner := PackedVector2Array([Vector2(cx - bw * 0.42 + slant, 0), Vector2(cx + bw * 0.42 + slant, 0),
 		Vector2(cx + bw * 0.42 - slant, h), Vector2(cx - bw * 0.42 - slant, h)])
-	_ci.draw_colored_polygon(inner, _org.lightened(0.06))
+	_ci.draw_colored_polygon(inner, _org.lightened(0.06) if _ufc() else _broadcast.panel)
 	for sd2: float in [-1.0, 1.0]:
 		var ex := cx + sd2 * bw * 0.5
 		_ci.draw_line(Vector2(ex + slant, 0), Vector2(ex - slant, h), Color(1, 1, 1, 0.9), maxf(2.0, _U * 0.08))
@@ -10529,8 +10568,8 @@ func _draw_wipe(w: float, h: float) -> void:
 		var mh := _U * 1.1
 		var mw := mh * OrgMarks.aspect(_mark_w)
 		_ci.draw_texture_rect(_mark_w, Rect2(mid - Vector2(mw, mh) * 0.5, Vector2(mw, mh)), false)
-	elif _emblem():
-		OrgEmblems.draw(_ci, _org_key, mid, _U * 0.75, _org, _org2, Color.WHITE)
+	elif _tv_mark() != null:
+		OrgMarks.draw_centered(_ci, _package_logo(), mid - Vector2(0, _U * 0.2), _U * 1.8)
 	else:
 		var font := get_theme_default_font()
 		var fs := _fit(font, logo, int(_U * 0.85), w * 0.8)
@@ -10587,130 +10626,40 @@ func set_clock(round_no: int, clock: String) -> void:
 		queue_redraw()
 
 
-static var _bug_font: Font = null
 ## Aba de números do round ao lado do relógio do UFC.
 var _stab: Dictionary = {}
 const STAB_S := 6.0
 
 
-## Placar da transmissão do UFC, embaixo do quadro: faixa escura com o sobrenome de cada um e a
-## etiqueta do ranking ("C" dourado do campeão), a cor de cada canto, o logo, o relógio, o round
-## com os riscos dos rounds e, embaixo, a placa da luta de cinturão.
+## A faixa de nomes e tempo não divide o rodapé com apresentação, replay ou intervalo.
+func _score_visible() -> bool:
+	return not bug.is_empty() and replay.is_empty() and _intro_p() < 0.0 and not _ended and not _between and not _walk_on() and not _loc_on() and _wipe <= 0.0
+
+
+func _package_logo() -> Texture2D:
+	return _brand if _league_art == "pfl" and _brand != null else _tv_mark()
+
+
 func _draw_scorebug(w: float, h: float) -> void:
-	if bug.is_empty() or (_mark_w == null and not _emblem() and _brand_w == null) or not replay.is_empty() or _intro_p() >= 0.0 or _ended:
+	if not _score_visible():
 		return
-	if _ufc():
-		_draw_ufc_clock(w, h)
-		return
-	if _bug_font == null:
-		_bug_font = BrandLogo.font(760.0, 88.0)
-	var font := _bug_font
-	var bh := _U * 0.66
-	var bw := minf(w - _U * 0.4, _U * 12.6)
-	var x0 := (w - bw) * 0.5
-	var y0 := h - bh - _U * 0.105
-	var has_title := String(bug.get("title", "")) != ""
-	if has_title:
-		y0 -= _U * 0.42
-	var fs := int(bh * 0.56)
-	var mid_w := bh * 5.3
-	var side_w := (bw - mid_w) * 0.5
-	var dark := Color(0.13, 0.13, 0.15, 0.93)
-	var black := Color(0.03, 0.03, 0.04, 0.97)
-	# Circuito: o miolo na cor da casa e o destaque na segunda cor (o UFC é preto e dourado).
-	var hi := OrgMarks.UFC_GOLD
-	if _mark_w == null:
-		# Cada casa com o painel e o destaque do pacote dela (OrgLook).
-		black = Color((_look.get("panel", _org.darkened(0.5)) as Color).lightened(0.04), 0.97)
-		hi = _look.get("accent", _org2 if _org2.get_luminance() > 0.45 else _org.lightened(0.35))
-		dark = Color((_look.get("panel", dark) as Color).lerp(Color(0.13, 0.13, 0.15), 0.6), 0.93)
-	_ci.draw_rect(Rect2(x0, y0, side_w, bh), dark)
-	_ci.draw_rect(Rect2(x0 + side_w + mid_w, y0, side_w, bh), dark)
-	_ci.draw_rect(Rect2(x0 + side_w, y0, mid_w, bh), black)
-	# Cor de cada canto encostada no miolo.
-	var cw := bh * 0.14
-	_ci.draw_rect(Rect2(x0 + side_w - cw, y0, cw, bh), UIColors.CORNER_RED)
-	_ci.draw_rect(Rect2(x0 + side_w + mid_w, y0, cw, bh), UIColors.CORNER_BLUE)
-	for i in 2:
-		var tag := String(bug.get("ta" if i == 0 else "tb", ""))
-		var nm := String(bug.get("a" if i == 0 else "b", ""))
-		var chip := bh * 0.62
-		var cy := y0 + (bh - chip) * 0.5
-		var tx := 0.0
-		var max_w := side_w - bh * 0.5 - (chip + bh * 0.25 if tag != "" else 0.0) - cw
-		var nfs := fs
-		while nfs > 8 and font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > max_w:
-			nfs -= 1
-		var nw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		if i == 0:
-			tx = x0 + bh * 0.3
-		else:
-			tx = x0 + bw - bh * 0.3 - nw - (chip + bh * 0.25 if tag != "" else 0.0)
-		if tag != "":
-			var champ := tag == "C" or tag == "IC"
-			_ci.draw_rect(Rect2(tx, cy, chip if tag.length() < 2 else chip * 1.5, chip), OrgMarks.UFC_GOLD if champ else Color(0.36, 0.36, 0.38))
-			var tfs := int(chip * 0.8)
-			var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-			var cwid := chip if tag.length() < 2 else chip * 1.5
-			_ci.draw_string(font, Vector2(tx + (cwid - tw) * 0.5, cy + chip * 0.8), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(0.08, 0.08, 0.08) if champ else Color.WHITE)
-			tx += cwid + bh * 0.25
-		_ci.draw_string(font, Vector2(tx, y0 + bh * 0.5 + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0.95, 0.95, 0.95))
-	# Miolo: logo, relógio e round.
-	var mx := x0 + side_w + cw + bh * 0.2
-	var lh := bh * 0.5
-	var lw := lh * 1.0
-	if _mark_w != null:
-		lw = lh * OrgMarks.aspect(_mark_w)
-		_ci.draw_texture_rect(_mark_w, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
-	elif _brand != null:
-		lh = bh * 0.78
-		lw = minf(lh * OrgMarks.aspect(_brand), bh * 1.6)
-		lh = lw / OrgMarks.aspect(_brand)
-		_ci.draw_texture_rect(_brand, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
-	else:
-		lw = bh * 0.76
-		OrgEmblems.draw(_ci, _org_key, Vector2(mx + lw * 0.5, y0 + bh * 0.5), bh * 0.38, _org, _org2)
-	var clock := String(bug.get("clock", ""))
-	var cfs := int(bh * 0.66)
-	var cx := mx + lw + bh * 0.3
-	_ci.draw_string(font, Vector2(cx, y0 + bh * 0.5 + cfs * 0.36), clock, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color.WHITE)
-	var rx := cx + font.get_string_size("0:00", HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x + bh * 0.25
-	var rtag := "R%d" % int(bug.get("r", 1))
-	var rfs := int(bh * 0.44)
-	var rw := font.get_string_size(rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x + bh * 0.24
-	_ci.draw_rect(Rect2(rx, y0 + bh * 0.2, rw, bh * 0.6), hi)
-	_ci.draw_string(font, Vector2(rx + bh * 0.12, y0 + bh * 0.5 + rfs * 0.36), rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, Color(0.08, 0.08, 0.08))
-	var rounds := int(bug.get("rounds", 3))
-	for k in rounds:
-		var px := rx + rw + bh * 0.14 + float(k) * bh * 0.14
-		if px + bh * 0.06 > x0 + side_w + mid_w - bh * 0.1:
-			break
-		var lit := k < int(bug.get("r", 1))
-		_ci.draw_rect(Rect2(px, y0 + bh * 0.24, bh * 0.06, bh * 0.52), Color(1, 1, 1, 0.85 if lit else 0.3))
-	if has_title:
-		var tt := String(bug["title"])
-		var tfs2 := int(bh * 0.4)
-		var ttw := font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2).x
-		var pw := ttw + bh * 0.6
-		var pr := Rect2(w * 0.5 - pw * 0.5, y0 + bh, pw, _U * 0.42)
-		_ci.draw_rect(pr, Color(0.24, 0.24, 0.26, 0.92) if _mark_w != null else Color(_org.darkened(0.3), 0.92))
-		_ci.draw_string(font, Vector2(pr.position.x + bh * 0.3, pr.position.y + pr.size.y * 0.5 + tfs2 * 0.36), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2, Color(0.9, 0.9, 0.9))
-
-
-## 1.64.0: o relógio da luta do UFC como na TV (UfcTv.clock): canto de baixo à esquerda, os dois
-## nomes empilhados com bandeira e ranking, round e tempo, a aba da categoria em cima.
-func _draw_ufc_clock(w: float, h: float) -> void:
-	var d := {"a": bug.get("a", ""), "b": bug.get("b", ""), "ta": bug.get("ta", ""), "tb": bug.get("tb", ""), "r": bug.get("r", 1),
-		"rounds": bug.get("rounds", 3), "clock": bug.get("clock", ""), "tab": _ufc_tab(), "gold": bool(bout_info.get("title", false))}
-	if _fgt.size() == 2:
-		d["na"] = (_fgt[0] as Fighter).nation
-		d["nb"] = (_fgt[1] as Fighter).nation
-	if not _stab.is_empty() and not _between:
+	var stat := {}
+	if not _stab.is_empty() and _stat.size() >= 2 and not boxing:
 		var t := float(_stab["t"])
 		var kind := String(_stab["kind"])
 		var label := String({"pct": "PRECISÃO", "g": "GOLPES SIG.", "q": "QUEDAS", "sub": "TENT. FINAL.", "h": "NA CABEÇA"}.get(kind, ""))
-		d["stat"] = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
+		stat = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
 			"label": I18n.t(label), "va": _live_value(_stat[0], kind), "vb": _live_value(_stat[1], kind)}
+	if not _ufc():
+		_broadcast.score(_ci, w, h, _package_logo(), bug, stat)
+		return
+	var d := bug.duplicate()
+	d["tab"] = _ufc_tab()
+	d["gold"] = bool(bout_info.get("title", false))
+	d["stat"] = stat
+	if _fgt.size() == 2:
+		d["na"] = (_fgt[0] as Fighter).nation
+		d["nb"] = (_fgt[1] as Fighter).nation
 	UfcTv.clock(_ci, w, h, _U, 1.0, _mark_w, d, _flagp)
 
 
@@ -10861,7 +10810,7 @@ func _draw_caption(w: float, h: float) -> void:
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
 	# Resultados no alto, sem cobrir o contato com a lona.
-	var dock := 1.0 if (still or _loc_cam or not _cap_big or _ended or _act.get("type", "") == "kd") else smoothstep(0.4, 0.66, _cap_age)
+	var dock := 1.0 if (still or _loc_cam or not _cap_big or _ended or _score_visible() or _act.get("type", "") == "kd") else smoothstep(0.4, 0.66, _cap_age)
 	var base := clampi(int(_U * (0.9 if dock < 0.5 else 0.57)), 11, maxi(13, int(w * 0.052)))
 	if _iv_cam or _loc_cam:
 		base = maxi(10, int(minf(w * 0.035, h * 0.052)))
@@ -10903,9 +10852,8 @@ func _draw_caption(w: float, h: float) -> void:
 		c.y = h - space - bh
 		pop = 1.0
 	var sl := float(fs) * 0.33 if n == 1 else 0.0
-	var gold := Color(UIColors.GOLD, a)
-	var line := gold
-	var ink := gold
+	var line := Color(_broadcast.stripe, a)
+	var ink := Color(_broadcast.accent, a)
 	if _ufc():
 		# Na transmissão do UFC: faixa preta, filetes vermelhos e letra branca.
 		line = Color(OrgMarks.UFC_RED, a)
@@ -10959,60 +10907,16 @@ func _tv_mark() -> Texture2D:
 	return null
 
 
-## Ficha técnica (o "tale of the tape" da transmissão): na encarada, sobe do pé do quadro uma
-## faixa preta com os dois lados frente a frente, cartel, idade, altura, envergadura e base.
+## Durante a encarada só há ficha com medidas dos dois atletas.
 func _draw_tape(w: float, h: float, k: float) -> void:
-	if k <= 0.0 or _tape.size() < 2:
+	if k <= 0.0 or _tape.size() < 2 or _fgt.size() < 2:
 		return
-	if _bug_font == null:
-		_bug_font = BrandLogo.font(760.0, 88.0)
-	var font := get_theme_default_font()
-	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base", "Peso"]
-	var rh := _U * 0.49
-	var head := _U * 0.78
-	var pw := minf(w - _U * 0.5, _U * 11.5)
-	var ph := head + rh * float(labels.size()) + _U * 0.22
-	var x0 := (w - pw) * 0.5
-	var y0 := h - ph - _U * 0.3 + (1.0 - k) * (ph + _U * 0.5)
-	var a := clampf(k * 1.4, 0.0, 1.0)
-	var tpanel := Color(0.02, 0.02, 0.025) if _ufc() else (_look.get("panel", Color(0.02, 0.02, 0.025)) as Color)
-	var tline: Color = OrgMarks.UFC_RED if _ufc() else _look.get("stripe", _org)
-	_ci.draw_rect(Rect2(x0, y0, pw, ph), Color(tpanel, 0.93 * a))
-	_ci.draw_rect(Rect2(x0, y0, pw, maxf(2.0, _U * 0.06)), Color(tline, a))
-	_ci.draw_rect(Rect2(x0, y0, _U * 0.12, ph), Color(UIColors.CORNER_RED, a))
-	_ci.draw_rect(Rect2(x0 + pw - _U * 0.12, y0, _U * 0.12, ph), Color(UIColors.CORNER_BLUE, a))
-	# Cabeçalho: a marca e o título no meio, os dois nomes nas pontas.
-	var title := I18n.t("FICHA TÉCNICA")
-	var tfs := _fit(_bug_font, title, int(_U * 0.42), pw * 0.36)
-	var tw := _bug_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-	var tvm := _tv_mark()
-	var mh := _U * 0.34 if _ufc() else _U * 0.5
-	var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.6)
-	mh = mw / OrgMarks.aspect(tvm)
-	var cx := w * 0.5
-	_ci.draw_texture_rect(tvm, Rect2(cx - (mw + _U * 0.15 + tw) * 0.5, y0 + (head - mh) * 0.5 + _U * 0.03, mw, mh), false, Color(1, 1, 1, a))
-	_ci.draw_string(_bug_font, Vector2(cx - (mw + _U * 0.15 + tw) * 0.5 + mw + _U * 0.15, y0 + head * 0.5 + tfs * 0.4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(1, 1, 1, a))
-	for i in 2:
-		var nm := String((_info[i] as Dictionary)["name"]).get_slice(" ", String((_info[i] as Dictionary)["name"]).get_slice_count(" ") - 1)
-		var nfs := _fit(_bug_font, nm, int(_U * 0.44), pw * 0.3)
-		var nw := _bug_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		var nx := x0 + _U * 0.4 if i == 0 else x0 + pw - _U * 0.4 - nw
-		_ci.draw_string(_bug_font, Vector2(nx, y0 + head * 0.5 + nfs * 0.4), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(1, 1, 1, a))
-	_ci.draw_rect(Rect2(x0 + _U * 0.3, y0 + head - 1.0, pw - _U * 0.6, 1.0), Color(1, 1, 1, 0.14 * a))
-	for r in labels.size():
-		var ry := y0 + head + rh * float(r)
-		if r % 2 == 1:
-			_ci.draw_rect(Rect2(x0 + _U * 0.12, ry, pw - _U * 0.24, rh), Color(1, 1, 1, 0.035 * a))
-		var lb := I18n.t(String(labels[r])).to_upper()
-		var lfs := _fit(font, lb, int(_U * 0.28), pw * 0.3)
-		var lw := font.get_string_size(lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
-		_ci.draw_string(font, Vector2(cx - lw * 0.5, ry + rh * 0.5 + lfs * 0.36), lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, Color(0.62, 0.63, 0.66, a))
-		for i in 2:
-			var v := _weigh_in(_fgt[i]) if r == 5 else String((_tape[i] as Array)[r])
-			var vfs := _fit(font, v, int(_U * 0.36), pw * 0.3)
-			var vw := font.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
-			var vx := x0 + _U * 0.45 if i == 0 else x0 + pw - _U * 0.45 - vw
-			_ci.draw_string(font, Vector2(vx, ry + rh * 0.5 + vfs * 0.36), v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(0.96, 0.96, 0.96, a))
+	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base"]
+	var rows := []
+	for i in labels.size():
+		rows.append([labels[i], _tape[0][i], _tape[1][i]])
+	rows.append(["Peso", _weigh_in(_fgt[0]), _weigh_in(_fgt[1])])
+	_broadcast.tape(_ci, w, h, k, _package_logo(), _short_names(), rows)
 
 
 ## Quanto tempo os números do round ficam na tela no intervalo.
@@ -11057,10 +10961,19 @@ func _draw_result_gfx(w: float, h: float) -> void:
 		var kc := smoothstep(0.0, 0.3, _ann) * (1.0 - smoothstep(2.55, 2.8, _ann))
 		TvGfx.scorecards(_ci, w, h, _U, kc, _look, _tv_mark(), _short_names(), cards, clampi(int((_ann - 0.35) / 0.6) + 1, 0, cards.size()))
 	var out := result_out if _iv_ok() or _signature > 0 else 1.0
-	TvGfx.result(_ci, w, h, _U, smoothstep(2.75, 3.15, _ann) * out, _look, _tv_mark(), rd)
+	var winner := int(rd.get("side", -1))
+	var title := String(rd.get("caption", ""))
+	if title.is_empty():
+		title = "VENCEDOR" if winner >= 0 else "EMPATE"
+	var how := String(rd.get("method", ""))
+	if rd.get("when", "") != "":
+		how += "  ·  " + String(rd.when)
+	_broadcast.lower(_ci, w, h, smoothstep(2.8, 3.15, _ann) * out, _package_logo(), winner, rd.align_right,
+		I18n.t(title).trim_suffix("!"), String(rd.get("name", "")).to_upper(), how)
 	if _iv != null and _iv.active():
-		TvGfx.interview(_ci, w, h, _U, smoothstep(7.1, 7.6, _ann), _look, _tv_mark(), "ENTREVISTA NO RINGUE" if ring else ("ENTREVISTA NA GAIOLA" if _circle else "ENTREVISTA NO OCTÓGONO"),
-			_iv.plate_name(), _iv.side, String((_info[_iv.side] as Dictionary).get("sub", "")))
+		var where := "ENTREVISTA NO RINGUE" if ring else ("ENTREVISTA NA GAIOLA" if _circle else "ENTREVISTA NO OCTÓGONO")
+		_broadcast.lower(_ci, w, h, smoothstep(7.1, 7.6, _ann), _package_logo(), _iv.side, false,
+			I18n.t(where), _iv.plate_name(), String((_info[_iv.side] as Dictionary).get("sub", "")))
 
 
 ## Placas: na apresentação, canto, nome e cartel de cada um enquanto a câmera está nele; no
@@ -11069,7 +10982,24 @@ func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
 		return
 	if _walk_on():
-		_wk.draw_plates(w, h)
+		if _ufc():
+			_wk.draw_plates(w, h)
+			return
+		var who := _wk.who()
+		var lt := _wk.local_t()
+		var k := smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
+		var data: Dictionary = _wk.cast[who]
+		var corner := "CANTO VERMELHO" if who == 0 else "CANTO AZUL"
+		var rank := _rank_tag(who)
+		if rank == "" and data.get("champ", false):
+			rank = "C"
+		var head := I18n.t("ENTRADA") + "  /  " + I18n.t(corner)
+		if rank != "":
+			head += "  ·  " + rank
+		var nm := String(_info[who].name)
+		if _info[who].get("nick", "") != "":
+			nm += "  “%s”" % String(_info[who].nick)
+		_broadcast.lower(_ci, w, h, k, _package_logo(), who, false, head, nm, data.song if lt < 3.0 else data.profile)
 		return
 	_draw_result_gfx(w, h)
 	if _ufc():
@@ -11078,7 +11008,7 @@ func _draw_plates(w: float, h: float) -> void:
 	var p := _intro_p()
 	if _loc_on():
 		_plate(w, h, 0, smoothstep(0.35, 0.6, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), "LOCUTOR OFICIAL", ANN_NAME.to_upper(),
-			"A voz do ringue" if ring else "A voz do octógono")
+			"A voz do ringue" if ring else ("A voz da gaiola" if _circle else "A voz do octógono"))
 	if p >= 0.0 and _tv_mark() != null:
 		_draw_tape(w, h, _tape_k())
 	if p >= 0.0 and not bout_info.is_empty():
@@ -11311,65 +11241,11 @@ static func _pct2(l: int, att: int) -> int:
 	return 0 if att <= 0 else int(round(100.0 * float(l) / float(att)))
 
 
-## Uma placa (terço inferior): faixa escura inclinada com a cor do canto, entrando pelo lado
-## oposto ao lutador (a do canto vermelho à direita, para onde ele olha; a do azul à esquerda).
-## `k`: 0 fora da tela, 1 no lugar.
+## A faixa entra pelo lado oposto ao atleta e segue as cores da transmissão.
 func _plate(w: float, h: float, i: int, k: float, tag: String, title: String, sub: String) -> void:
-	tag = I18n.t(tag)
-	sub = I18n.t(sub)
 	if k <= 0.0:
 		return
-	var font := get_theme_default_font()
-	var col := UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
-	var pw := minf(w * 0.6, _U * 8.6)
-	var ph := _U * 2.3
-	var sl := _U * 0.5
-	var y := h * 0.66
-	var slide := (1.0 - k) * (pw + sl + 4.0)
-	var tx := 0.0
-	var ufc := _ufc()
-	var name_font: Font = font
-	var panel := Color(0.04, 0.045, 0.06, 0.9)
-	var tvm := _tv_mark()
-	var line_col := OrgMarks.UFC_RED
-	if ufc:
-		# Placa da casa: preta, filete vermelho em cima, nome na letra pesada do placar.
-		if _bug_font == null:
-			_bug_font = BrandLogo.font(760.0, 88.0)
-		name_font = _bug_font
-		panel = Color(0.015, 0.015, 0.02, 0.94)
-	elif not _look.is_empty():
-		# 1.62.0: toda organização com o pacote dela (painel, filete, letra e marca).
-		name_font = OrgLook.title_font(_look)
-		panel = Color(_look.get("panel", panel) as Color, 0.94)
-		line_col = _look.get("stripe", _org)
-		ufc = tvm != null
-	if i == 0:
-		var x := w - pw + slide
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(w + slide + 2.0, y), Vector2(w + slide + 2.0, y + ph), Vector2(x, y + ph)]), panel)
-		if ufc:
-			_ci.draw_rect(Rect2(x + sl, y, w + slide + 2.0 - x - sl, maxf(2.0, _U * 0.06)), line_col)
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(x + sl + _U * 0.2, y), Vector2(x + _U * 0.2, y + ph), Vector2(x, y + ph)]), col)
-		tx = x + sl + _U * 0.5
-	else:
-		var x2 := pw - slide
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(-slide - 2.0, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(-slide - 2.0, y + ph)]), panel)
-		if ufc:
-			_ci.draw_rect(Rect2(-slide - 2.0, y, x2 + slide + 2.0, maxf(2.0, _U * 0.06)), line_col)
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x2 - _U * 0.2, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(x2 - sl - _U * 0.2, y + ph)]), col)
-		tx = _U * 0.4 - slide
-	var maxw := pw - sl - _U * 1.2
-	if ufc:
-		var mh := _U * 0.3 if _mark_w != null else _U * 0.42
-		var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.4)
-		mh = mw / OrgMarks.aspect(tvm)
-		_ci.draw_texture_rect(tvm, Rect2(tx, y + _U * 0.45 - mh * 0.5, mw, mh), false)
-		var tfs := _fit(font, tag, int(_U * 0.36), maxw - mw - _U * 0.2)
-		_ci.draw_string(font, Vector2(tx + mw + _U * 0.2, y + _U * 0.58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, col.lightened(0.45))
-	else:
-		_ci.draw_string(font, Vector2(tx, y + _U * 0.58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(font, tag, int(_U * 0.4), maxw), col.lightened(0.35))
-	_ci.draw_string(name_font, Vector2(tx, y + _U * 1.42), title, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(name_font, title, int(_U * (0.86 if ufc else 0.8)), maxw), Color.WHITE)
-	_ci.draw_string(font, Vector2(tx, y + _U * 1.98), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(font, sub, int(_U * 0.4), maxw), Color(0.8, 0.82, 0.87))
+	_broadcast.lower(_ci, w, h, k, _package_logo(), -1 if _loc_on() else i, i == 0, I18n.t(tag), title, I18n.t(sub))
 
 
 const Stands := preload("res://scripts/ui/fight2d/stands.gd")

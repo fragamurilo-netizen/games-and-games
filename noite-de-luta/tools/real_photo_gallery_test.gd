@@ -34,6 +34,21 @@ func _initialize() -> void:
 	_check(G.pfl(pfl, key, G.PFL + key).size() == 2 and G.pfl(pfl, "bruno-luz", "").is_empty(), "PFL")
 	var one := '<h1>Rafa “Sol” Coral</h1><meta property="og:image" content="' + G.ONE_CDN + 'Rafa_Coral-Hero.jpg">'
 	_check(G.one(one, key, G.ONE + key).size() == 1 and G.one(one, "bruno-luz", "").is_empty(), "ONE")
+	_check(G.pfl(pfl.replace("Coral</title>", "Coral | Lightweight (155)</title>"), key, G.PFL + key).size() == 2, "PFL com categoria no título")
+	_check(G.slugs("costello-van-steenis", "", "pfl")[0] == "costello-vansteenis", "Grafia oficial da PFL")
+	_check(G.slugs("vick-souza", "", "one")[0] == "victoria-souza", "Grafia oficial da ONE")
+	_check(G.official("anatoly-malykhin", "ufc", "").is_empty(), "Crédito da ONE não migra para outra fonte")
+	var count := 0
+	var issues := []
+	for source: String in ["ufc", "pfl", "one"]:
+		for name_slug: String in DataDB._load("res://data/world/fotos_" + source + ".json"):
+			var official := G.official(name_slug, source, name_slug)
+			if official.size() != 1 or not G.allowed(official[0].page, false) or official[0].source != source:
+				issues.append(name_slug)
+			count += 1
+	_check(issues.is_empty(), "URLs e origens válidas para %d fotos. Erros %s" % [count, str(issues)])
+	var legacy := RealPhotos.official_url("frank-mir")
+	_check(G.allowed(legacy, true) and not G.allowed(legacy.replace("FrankMir", "Other"), true), "Somente arquivos antigos conferidos")
 	var wiki := {"query":{"pages":{"1":{"title":"Rafa Coral (fighter)", "extract":"Brazilian mixed martial artist", "pageimage":"Rafa_Coral.jpg", "images":[{"title":"File:Bruno Luz.jpg"}]}}}}
 	var files := G.wiki_files(JSON.stringify(wiki), key)
 	_check(files == ["File:Rafa Coral.jpg"], "Usar o arquivo da pessoa")

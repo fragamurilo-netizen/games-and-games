@@ -101,7 +101,7 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 			return []
 		var meta := await _bytes(Catalog.commons_url(files), false)
 		return Catalog.commons(meta.get_string_from_utf8(), files)
-	var slugs := Catalog.slugs(key, hint if source == "ufc" else "")
+	var slugs := Catalog.slugs(key, hint if source == "ufc" else "", source)
 	if slugs.is_empty():
 		return []
 	var rows := Catalog.official(key, source, slugs[0])

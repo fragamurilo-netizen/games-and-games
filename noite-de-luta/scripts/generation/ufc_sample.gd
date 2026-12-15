@@ -1,6 +1,6 @@
 class_name UfcSample
 extends RefCounted
-## Amostra fechada em 05/12/2026. Só entra na geração do Mundo real e na ficha.
+## Amostra fechada em 12/12/2026. Só entra na geração do Mundo real e na ficha.
 ## Não insere lutas no histórico da liga nem altera o placar de uma carreira em curso.
 
 static var _data: Dictionary = {}

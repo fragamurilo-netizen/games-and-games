@@ -1937,11 +1937,11 @@ func _torso_ink(inks: Array, cx: float, rows: Array, sw: float, y_chest: float, 
 			"chest":
 				# Asas e águia ocupam o alto do peito; escrita é uma linha (antes as asas saíam com a
 				# altura de uma linha de letra e viravam uma fita espetada, como uma costura).
-				h = U * (0.235 if String(pc["m"]) in ["wings", "eagle"] else 0.11)
+				h = U * (0.235 if String(pc["m"]) in ["wings", "eagle", "pine_wings"] else 0.11)
 				c = Vector2(cx, y_chest - U * 0.22)
 				asp = sw * 0.8 / h
 			"sternum":
-				c = Vector2(cx, y_chest)
+				c = Vector2(cx, y_chest - (0.2 * U if pc.m == "crowned_t" else 0.0))
 				h = U * 0.2
 			"flank":
 				c = Vector2(cx + sx * float(rows[7][1]) * 0.77, lerpf(y_chest, float(rows[8][0]), 0.58))

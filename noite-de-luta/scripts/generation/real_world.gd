@@ -15,6 +15,7 @@ extends RefCounted
 ## organizações nos dados do jogo quando a carreira aberta é de mundo real e devolve os inventados
 ## quando não é.
 
+const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const BUNDLED := "res://data/world/mundo_real.json"
 const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
 const UFC_PROFILES := "res://data/world/ufc_ativos.json"
@@ -285,11 +286,11 @@ static func _opening_categories(cats: Dictionary, profiles: Dictionary, ranking:
 		pfl[div] = []
 		for row: Dictionary in cats[div]:
 			if row.has("pfl"):
-				pfl[div].append(row)
+				pfl[div].append(AthleteBook.opening(row))
 				continue
 			var name := ("%s %s" % [row.nome, row.sobrenome]).strip_edges()
 			var bio: Dictionary = profiles.get(RealPhotos.slug(row.nome, row.sobrenome), {})
-			var entry := row.duplicate()
+			var entry := AthleteBook.opening(row)
 			if bio.get("cartel", "") != "":
 				entry.cartel = bio.cartel
 			entry["_profile"] = bio

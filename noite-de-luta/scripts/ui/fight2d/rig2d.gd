@@ -7108,13 +7108,13 @@ func _torso_ink(open: float) -> void:
 			"sternum":
 				if fem:
 					continue
-				t0 = 1.9
+				t0 = 2.08 if pc.m == "crowned_t" else 1.9
 				ht = 0.24
 			"chest":
 				if fem:
 					continue
 				t0 = 2.08
-				ht = 0.227 if String(pc["m"]) in ["wings", "eagle"] else 0.12
+				ht = 0.227 if String(pc["m"]) in ["wings", "eagle", "pine_wings"] else 0.12
 			"clav":
 				th = -0.62 if near else 0.62
 				t0 = 2.42

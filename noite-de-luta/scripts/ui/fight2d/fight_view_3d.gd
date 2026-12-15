@@ -14,7 +14,8 @@ var _vp: SubViewport
 var _cam: Camera3D
 var _figs: Array = []
 var _fx: Array = []
-var _cap: Label
+var _hud: Control
+var _interval := 0.0
 var _t := 0.0
 var _org := Color("#C8102E")
 var _cam_pos := Vector3(0, 6, 18)
@@ -22,8 +23,6 @@ var _cam_look := Vector3(0, 3, 0)
 var _ref_fig: Dictionary = {}
 var _drops: Array = []
 var _stains: Array = []
-var _rep: Label
-var _was_replay := false
 var _canvas_label: Label3D
 ## Lados da grade ([peças], centro no chão): os que ficam entre a câmera e a luta somem.
 var _fence: Array = []
@@ -32,7 +31,7 @@ var _logo := ""
 
 func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: String = "") -> void:
 	brain = brain_
-	_org = brain._org if brain._league_art != "" else org_color
+	_org = brain._org if not brain._look.is_empty() else org_color
 	_logo = logo
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
@@ -86,24 +85,16 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 		m.visible = false
 		_vp.add_child(m)
 		_fx.append(m)
-	_cap = Label.new()
-	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_cap.offset_top = 16
-	_cap.add_theme_font_size_override(&"font_size", 30)
-	_cap.add_theme_color_override(&"font_color", UIColors.GOLD)
-	_cap.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.85))
-	_cap.add_theme_constant_override(&"outline_size", 6)
-	add_child(_cap)
-	_rep = Label.new()
-	_rep.text = "● REPLAY"
-	_rep.position = Vector2(12, 10)
-	_rep.add_theme_font_size_override(&"font_size", 18)
-	_rep.add_theme_color_override(&"font_color", Color.WHITE)
-	_rep.add_theme_color_override(&"font_outline_color", Color(0.75, 0.05, 0.05))
-	_rep.add_theme_constant_override(&"outline_size", 5)
-	_rep.visible = false
-	add_child(_rep)
+	_hud = Control.new()
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_hud)
+	_hud.draw.connect(_draw_hud)
+
+
+func _draw_hud() -> void:
+	if is_instance_valid(brain) and brain.get_parent() == self:
+		brain.draw_broadcast(_hud, _hud.size, _interval)
 
 
 ## Devolve o cérebro para quem vai mostrar a luta de outro jeito.
@@ -335,10 +326,11 @@ func _build_world() -> void:
 			bmat.albedo_color = (UIColors.CORNER_RED if cs == 0 else UIColors.CORNER_BLUE)
 			var right := Vector3.UP.cross(inward).normalized()
 			_add(bar, bmat, sp0 + inward * 0.05 + Vector3(0, -1.75, 0) + right * (-2.7 if cs == 0 else 2.7), sa + PI).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if league != "":
+		var mark := brain._package_logo()
+		if mark != null:
 			var screen := Sprite3D.new()
-			screen.texture = OrgMarks.league_texture(league)
-			screen.pixel_size = 7.6 / screen.texture.get_width()
+			screen.texture = mark
+			screen.pixel_size = minf(7.6 / mark.get_width(), 3.8 / mark.get_height())
 			screen.position = sp0 + inward * 0.08 + Vector3(0,0.25,0)
 			screen.rotation.y = sa + PI
 			_vp.add_child(screen)
@@ -921,6 +913,9 @@ func _process(delta: float) -> void:
 			var w := float(stn["w"]) * 2.0
 			sm.position = Vector3(float(stn["x"]), 0.047 + float(i) * 0.0006, lerpf(1.6, -2.4, float(stn["z"])))
 			sm.scale = Vector3(w, 1.0, w * 0.8)
-	_cap.text = brain._caption if brain._caption_t > 0.0 else ""
-	_rep.visible = brain.in_replay()
-	_rep.text = "● REPLAY" if brain.replay_take() <= 0 else "● REPLAY · CÂMERA LENTA"
+	if brain._between and not brain._ended:
+		if not brain.in_replay():
+			_interval += delta
+	else:
+		_interval = 0.0
+	_hud.queue_redraw()

@@ -7,12 +7,98 @@ extends Control
 ## `tone` é a cor do fundo (a do corner na luta, a da equipe, dourado para o campeão). Com
 ## `cutout` não há fundo: só o lutador recortado, sumindo na base (cartazes e cabeçalhos).
 
+## O cache compartilha a mesma foto entre carreiras. Só a ficha ampliada
+## pede a pose opcional. Uma substituição não altera a escolha de desenho.
+static func request_photos(tree: SceneTree, f: Fighter = null, key := "") -> void:
+	if RealPhotoFetcher.running():
+		var active := RealPhotoFetcher.current
+		UIManager.toast(I18n.t("Baixando fotos · %d de %d") % [active.done, active.total])
+		return
+	if f == null and key == "":
+		var pending := 0
+		for row: Array in RealPhotos.wanted():
+			if not FileAccess.file_exists(RealPhotos.path_for(row[0], row[1])):
+				pending += 1
+		if pending == 0:
+			UIManager.toast(I18n.t("Todas as fotos já estão no aparelho."))
+			return
+		UIManager.confirm(I18n.t("Baixar %d retratos?") % pending,
+			I18n.t("A busca usa internet e continua ao sair da tela. Fotos salvas são mantidas."),
+			I18n.t("Baixar"), _download.bind(tree, []))
+		return
+	var record := []
+	if f != null:
+		if not RealPhotos.eligible(f, GameManager.world):
+			return
+		key = RealPhotos.slug(f.first, f.last)
+		record = [f.first, f.last, String(RealWorld.entry_of(f).get("ufc", key))]
+	else:
+		for row: Array in RealPhotos.wanted():
+			if RealPhotos.slug(row[0], row[1]) == key:
+				record = row
+				break
+		if record.is_empty() and RealPhotos.official_source(key) != "":
+			record = [key, "", key]
+	if key == "" or record.is_empty():
+		UIManager.toast(I18n.t("Atleta sem ficha de origem."))
+		return
+	if FileAccess.file_exists(RealPhotos.path_for(key, "")):
+		UIManager.confirm(I18n.t("Substituir o retrato salvo?"), I18n.t("A foto atual só será trocada se a busca encontrar outra imagem."),
+			I18n.t("Substituir"), _download.bind(tree, [record]))
+	else:
+		_download(tree, [record])
+
+
+static func _download(tree: SceneTree, selected: Array) -> void:
+	if RealPhotoFetcher.running():
+		UIManager.toast(I18n.t("Já há fotos baixando. Espere terminar."))
+		return
+	var job := RealPhotoFetcher.start(tree, false, selected)
+	UIManager.toast(I18n.t("Baixando a foto...") if not selected.is_empty() else I18n.t("Baixando %d fotos. Pode jogar enquanto isso.") % job.total)
+	job.finished.connect(func(ok: int, total: int, _missing: Array):
+		var result := I18n.t("%d de %d salvas") % [ok, total]
+		if not selected.is_empty():
+			result = I18n.t("Retrato salvo no aparelho.") if ok > 0 else I18n.t("Não foi possível baixar a foto.")
+		UIManager.toast(result, UIColors.GREEN if ok > 0 else UIColors.MUTED))
+
+
+## Convidado do diretório sem Fighter na carreira. Nunca gera uma
+## identidade fictícia para preencher uma foto ausente ou ilegível.
+static func for_slug(key: String, px: int, scale_k: float, placeholder: Control, full := false) -> Portrait:
+	var out := Portrait.new()
+	out.cutout = true
+	out.zoom = scale_k
+	out.bust = full
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out._placeholder = placeholder
+	out.add_child(placeholder)
+	placeholder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return out.setup({"photo_path":RealPhotos.path_for(key, ""), "photo_only":true}, px)
+
+
+## O retrato fotográfico já vem iluminado. Microcontraste só no interior
+## opaco, sem halo nos fios nem ganho de saturação nos tons de pele.
+const PHOTO_SHADER := "
+uniform bool photograph = false;
+vec3 develop(vec4 avg, vec2 uv, vec4 pixel) {
+	vec3 c = pixel.rgb / max(pixel.a, 0.004);
+	vec3 detail = c - avg.rgb / max(0.004, avg.a);
+	float high = clamp(dot(detail, vec3(0.299, 0.587, 0.114)), -0.065, 0.065);
+	c += high * 0.35 * smoothstep(0.80, 0.99, min(avg.a, pixel.a));
+	c *= 1.0 - 0.088 * smoothstep(0.66, 1.0, uv.y);
+	// Luz suave na borda interna da silhueta.
+	c += vec3(0.12, 0.15, 0.18) * max(0.0, pixel.a - avg.a);
+	return clamp(c, 0.0, 1.0) * pixel.a;
+}
+"
+
 ## A cor do vértice traz o tom do fundo multiplicado pelo `modulate` do nó (no Godot 4 o modulate
 ## chega pelo vértice): o alfa é a opacidade do conjunto, como em qualquer outro item.
 const SHADER_TILE := "
 shader_type canvas_item;
 uniform float radius = 0.13;
 uniform float empty = 0.0;
+" + PHOTO_SHADER + "
 varying vec4 tint;
 // Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
 // pouco mais de cor, sobre a cor sem a opacidade.
@@ -37,7 +123,14 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV) * (1.0 - empty);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
-		t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+		if (photograph) {
+			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
+			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
+			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
+			t.rgb = develop(avg, UV, t);
+		} else {
+			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+		}
 	}
 	vec3 base = tint.rgb;
 	// Fundo de estúdio: a luz bate atrás da cabeça e cai para as bordas e para baixo, onde o
@@ -69,6 +162,7 @@ void fragment() {
 const SHADER_CUT := "
 shader_type canvas_item;
 render_mode blend_premul_alpha;
+" + PHOTO_SHADER + "
 varying vec4 tint;
 // Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
 // pouco mais de cor, sobre a cor sem a opacidade.
@@ -91,7 +185,14 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
-		t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+		if (photograph) {
+			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
+			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
+			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
+			t.rgb = develop(avg, UV, t);
+		} else {
+			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+		}
 	}
 	t.rgb *= tint.rgb;
 	COLOR = t * (smoothstep(1.0, 0.84, UV.y) * tint.a);
@@ -100,6 +201,8 @@ void fragment() {
 
 static var _mat_tile: ShaderMaterial
 static var _mat_empty: ShaderMaterial
+static var _mat_photo: ShaderMaterial
+static var _mat_pose: ShaderMaterial
 static var _mat_cut: ShaderMaterial
 static var _blank: Texture2D
 
@@ -136,7 +239,7 @@ var belt := false:
 			_belt.zoom = zoom
 			_belt.gem = OrgMarks.UFC_RED if Promotions.licensed() else UIColors.GOLD
 			# Sem o retrato na tela, o cinturão sozinho ficava boiando no fundo: aparece com ele.
-			_belt.visible = _tex != null
+			_belt.visible = _tex != null and not _tex.has_meta(&"photograph")
 			add_child(_belt)
 		elif not v and _belt != null:
 			_belt.queue_free()
@@ -157,6 +260,13 @@ var zoom := 1.0:
 		if _belt != null:
 			_belt.zoom = zoom
 		queue_redraw()
+
+var _placeholder: Control
+var bust := false:
+	set(v):
+		bust = v
+		if is_inside_tree() and _spec.has("photo_path"):
+			_ask()
 
 var _spec: Dictionary = {}
 var _px := 64
@@ -184,6 +294,12 @@ static func _prepare() -> void:
 	b.code = SHADER_CUT
 	_mat_cut = ShaderMaterial.new()
 	_mat_cut.shader = b
+	_mat_photo = ShaderMaterial.new()
+	_mat_photo.shader = a
+	_mat_photo.set_shader_parameter(&"photograph", true)
+	_mat_pose = ShaderMaterial.new()
+	_mat_pose.shader = b
+	_mat_pose.set_shader_parameter(&"photograph", true)
 	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_blank = ImageTexture.create_from_image(img)
@@ -196,7 +312,15 @@ func _init() -> void:
 
 
 func _pick_material() -> void:
-	material = _mat_cut if cutout else (_mat_tile if _tex != null else _mat_empty)
+	var photo := _tex != null and _tex.has_meta(&"photograph")
+	if _belt != null:
+		_belt.visible = _tex != null and not photo
+	if _placeholder != null:
+		_placeholder.visible = not photo
+	if photo:
+		material = _mat_pose if cutout else _mat_photo
+	else:
+		material = _mat_cut if cutout else (_mat_tile if _tex != null else _mat_empty)
 
 
 ## `spec` no formato do PortraitCache; `px` é o lado na tela (escolhe o tamanho guardado).
@@ -243,14 +367,24 @@ func _exit_tree() -> void:
 func _ask() -> void:
 	if _asked and not _real:
 		Portraits.release(_key, self)
+	if _placeholder != null and not _spec.has("photo"):
+		_asked = false
+		_tex = null
+		_real = false
+		_pick_material()
+		queue_redraw()
+		return
 	_asked = true
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
 	var px := int(_px * zoom) if cutout else _px
-	_key = Portraits.want(_spec, px, self)
+	var spec := _spec
+	if bust and cutout and _spec.has("photo"):
+		spec = _spec.duplicate()
+		spec.photo = String(spec.photo) + "#bust"
+		spec["bust"] = true
+	_key = Portraits.want(spec, px, self)
 	_tex = Portraits.texture(_key)
 	_real = _tex != null
-	if _belt != null:
-		_belt.visible = _tex != null
 	_pick_material()
 	queue_redraw()
 
@@ -266,8 +400,6 @@ func _on_texture(tex: Texture2D) -> void:
 	var was_empty := _tex == null
 	_tex = tex
 	_real = true
-	if _belt != null:
-		_belt.visible = true
 	_pick_material()
 	queue_redraw()
 	if was_empty and is_visible_in_tree():
@@ -323,7 +455,7 @@ func _draw() -> void:
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:
-			if zoom > 1.0:
+			if zoom > 1.0 and not _tex.has_meta(&"photograph"):
 				var ts := _tex.get_size()
 				var cw := ts / zoom
 				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.

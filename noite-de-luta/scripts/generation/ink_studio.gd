@@ -25,9 +25,11 @@ const NAMES := {
 	"geo":"Geometria", "swallow":"Andorinha", "sun":"Sol", "cross":"Cruz", "web":"Teia",
 	"script":"Cursiva", "barbed":"Arame", "leaves":"Louro", "heart":"Coração", "star":"Estrela",
 	"crown":"Coroa", "roman":"Romanos", "snake":"Serpente", "rosary":"Terço", "anchor":"Âncora",
-	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica"}
+	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica",
+	"crowned_t":"T coroado", "pine_wings":"Asas e pinheiros", "red_bolt":"Raio carmim",
+	"storm_dragon":"Dragão oriental", "warrior_crest":"Brasão", "neck_rosary":"Rosário e arabescos"}
 const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide"]
-const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves"]
+const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves", "pine_wings"]
 const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 
@@ -36,7 +38,7 @@ static func available(zone: String) -> Array:
 	if zone in ["chest", "clav"]:
 		return WIDE
 	var out := NAMES.keys()
-	for wide: String in ["wings", "eagle", "blackletter"]:
+	for wide: String in ["wings", "eagle", "blackletter", "pine_wings"]:
 		out.erase(wide)
 	return out
 

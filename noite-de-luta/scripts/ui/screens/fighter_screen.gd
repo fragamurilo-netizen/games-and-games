@@ -2,6 +2,7 @@ extends BaseScreen
 ## Perfil do lutador: retrato sob a luz do octógono, ficha (atributos em três blocos e físico),
 ## carreira e, se for da equipe, treino e contrato. Daqui sai o desafio e a contratação.
 
+const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 var _tab := "ficha"
 var _f: Fighter
 ## A lista do que pesa na moral está aberta.
@@ -76,6 +77,7 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	# no pé dela. Até a 1.74 o recorte era mais fechado, passava da borda direita e o cinturão do
 	# campeão cobria o queixo; e a faixa tinha altura fixa, que cortava a última linha do texto.
 	var cut := FightKit.cutout(w, f, HERO_PX, false, HERO_ZOOM)
+	cut.bust = true
 	# Campeão: o cinturão no ombro de fora, longe do texto.
 	cut.belt_right = true
 	cut.anchor_left = 1.0
@@ -214,18 +216,13 @@ func _use_drawing(f: Fighter, drawing: bool) -> void:
 
 func _photo_menu(f: Fighter) -> void:
 	var has := RealPhotos.has_photo(f, world())
+	var source := RealPhotos.official_source(RealPhotos.slug(f.first, f.last)).to_upper()
+	var caption := I18n.t("Atualizar foto") if has else I18n.t("Baixar foto")
+	if source != "":
+		caption += " · " + source
 	var opts: Array = [
-		{"text": "Buscar fotos online", "style": "PrimaryButton", "cb": func(): UIManager.push("photo_gallery", {"id": f.id})},
-		{"text": "Baixar do site do UFC", "style": "PrimaryButton", "cb": func():
-			if RealPhotoFetcher.running():
-				UIManager.toast("Já há fotos baixando. Espere terminar.")
-				return
-			var job := RealPhotoFetcher.start(get_tree(), true, [[f.first, f.last, String(RealWorld.entry_of(f).get("ufc", RealPhotos.slug(f.first, f.last)))]])
-			UIManager.toast("Baixando a foto...")
-			job.finished.connect(func(ok: int, _t: int, _m: Array):
-				UIManager.toast("Foto nova." if ok > 0 else "Não achei foto. Tente pela galeria.", UIColors.GREEN if ok > 0 else UIColors.RED)
-				if ok > 0 and is_inside_tree():
-					_use_drawing.call_deferred(f, false))},
+		{"text": caption, "style": "PrimaryButton", "cb": func(): Portrait.request_photos(get_tree(), f)},
+		{"text": "Buscar fotos online", "style": "GhostButton", "cb": func(): UIManager.push("photo_gallery", {"id": f.id})},
 		{"text": "Escolher na galeria", "style": "GhostButton", "cb": func(): _photo_pick(f)},
 		{"text": I18n.t("Ajustar desenho por foto"), "style": "GhostButton", "cb": func():
 			UIManager.push("look", {"id": f.id, "reference": true})},
@@ -337,6 +334,11 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
 	var cards: Array = [_fight_card(f), _athlete_card(w, f)]
+	if RealWorld.is_real_fighter(f) and not RealWorld.has_user_file():
+		var ref_key := RealPhotos.slug(f.first, f.last)
+		var facts: Dictionary = AthleteBook.published().get(ref_key, {})
+		if not facts.is_empty():
+			cards.push_front(UIKit.menu_row("user", I18n.t("Retrato e estatísticas"), facts.liga + "  /  " + I18n.t("Ficha publicada"), UIManager.push.bind("perfis_mma", {"key":ref_key})))
 	if w.plays_ufc() and Promotions.expanded(w) and not f.retired and f.is_pro() and Promotions.has_division(w, f.division):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:

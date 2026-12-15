@@ -215,7 +215,7 @@ const STYLE_P: Array = [
 	{"tp": 0.03, "sd": 0.0, "tx": "dots", "op": 0.8, "fd": 1}, # nevou
 	{"tp": 0.14, "sd": 0.0, "fd": 2, "tx": "locs", "bk": "dreads"}, # dreads com degradê
 	{"tp": 0.24, "sd": 0.05, "hl": 0.12, "fd": 2, "sp": 3, "tx": "curl", "fr": "curl_fringe"}, # franja cacheada
-	{"tp": 0.12, "sd": 0.0, "fd": 2, "gl": 0.35}, # para trás com degradê
+	{"tp": 0.08, "sd": 0.0, "fd": 2, "gl": 0.25, "tx": "str"}, # para trás com degradê
 	{"tp": 0.04, "sd": 0.02, "tx": "braid", "bk": "bun", "op": 0.8}, # tranças com coque
 	{"tp": 0.1, "sd": 0.0, "fd": 2, "fr": "quiff", "fr2": "shaved_part"}, # topete com risco
 	{"tp": 0.1, "sd": 0.06, "sb": 0.2, "bk": "long", "gl": 0.35}, # longo para trás
@@ -290,7 +290,7 @@ const STYLE_P: Array = [
 	{"tp": 0.08, "sd": 0.02, "fd": 1, "fl": 1}, # degradê baixo
 	{"tp": 0.09, "sd": 0.0, "fd": 2, "fl": 1}, # degradê médio
 	{"tp": 0.05, "sd": 0.02, "tx": "dots", "op": 0.9, "fd": 1}, # máquina 3
-	{"tp": 0.015, "sd": 0.0, "tx": "dots", "op": 0.45}, # raspado rente
+	{"tp": 0.004, "sd": 0.0, "tx": "dots", "op": 0.28, "stubble": true}, # raspado rente
 	{"tp": 0.13, "sd": 0.02, "fd": 2, "sp": 5, "fl": 0}, # topete bagunçado curto
 	{"tp": 0.11, "sd": 0.05, "hl": 0.18, "fd": 1, "fr": "fringe", "fl": 2, "sp": 5}, # franja desfiada
 	{"tp": 0.17, "sd": 0.12, "sb": 0.14, "sp": 5, "fl": 1, "fr": "locks", "lk": 0.35}, # médio desarrumado
@@ -299,7 +299,7 @@ const STYLE_P: Array = [
 	{"tp": 0.3, "sd": 0.1, "fd": 1, "sp": 3, "tx": "coil"}, # afro com degradê baixo
 	{"tp": 0.035, "sd": 0.0, "fd": 1, "tx": "braid", "op": 0.8}, # nagô reto com degradê
 	{"tp": 0.05, "sd": 0.0, "fd": 2, "bk": "bun_low", "gl": 0.25, "fl": 0}, # coque baixo com degradê
-	{"tp": 0.1, "sd": 0.1, "sb": 0.28, "bk": "long", "fr": "locks", "lk": 1.2, "fl": 3}, # longo solto repartido
+	{"tp": 0.04, "sd": 0.073, "sb": 0.22, "bk": "long", "fr": "locks", "lk": 1.17, "fl": 3, "part_at": 0.012, "tx": "str"}, # longo solto repartido
 	{"tp": 0.15, "sd": 0.1, "sb": 0.14, "tx": "wavy", "gl": 0.2, "fr": "locks", "lk": 0.25, "fl": 0}, # médio ondulado para trás
 	{"tp": 0.16, "sd": 0.03, "fd": 2, "tx": "wavy", "fr": "quiff"}, # topete ondulado
 	{"tp": 0.16, "sd": 0.0, "hl": 0.12, "fd": 2, "sp": 3, "tx": "curl", "fr": "curl_fringe"}, # crop cacheado
@@ -3076,18 +3076,20 @@ func _ink_frame(pc: Dictionary) -> Dictionary:
 	match String(pc["z"]):
 		"neck":
 			var top := _chin_y + s * 0.03
+			if pc.m == "neck_rosary":
+				return {"c": Vector2(_hc.x + sx * _nwt * 0.46, lerpf(top, _ynb, 0.61)), "h": maxf(s * 0.052, (_ynb - top) * 0.64), "rot": -sx * 0.12, "cyl": _nwt * 1.05}
 			return {"c": Vector2(_hc.x + sx * _nwt * 0.4, lerpf(top, _ynb, 0.56)), "h": maxf(4.0, (_ynb - top) * 0.5), "rot": -sx * 0.12, "cyl": _nwt * 1.05}
 		"delt":
 			return {"c": Vector2(_hc.x + sx * _sw * 0.8, _ysp + s * 0.06), "h": s * 0.092, "rot": sx * 0.15, "bulge": true}
 		"sleeve":
 			return {"c": Vector2(_hc.x + sx * _sw * 0.84, _ysp + s * 0.12), "h": s * 0.14, "rot": sx * 0.12, "bulge": true}
 		"pec":
-			return {"c": Vector2(_hc.x + sx * _sw * 0.42, _ynotch + s * 0.13), "h": s * 0.091, "rot": 0.0, "cyl": _sw * 1.1}
+			return {"c": Vector2(_hc.x + sx * _sw * 0.42, _ynotch + s * (0.083 if pc.m in ["red_bolt","storm_dragon"] else 0.13)), "h": s * 0.091, "rot": 0.0, "cyl": _sw * 1.1}
 		"chest":
 			var h := s * 0.07
-			return {"c": Vector2(_hc.x, _ynotch + s * 0.11), "h": h, "rot": 0.0, "cyl": _sw * 1.1, "asp": _sw * 0.8 / h}
+			return {"c": Vector2(_hc.x, _ynotch + s * (0.079 if pc.m == "pine_wings" else 0.11)), "h": h, "rot": 0.0, "cyl": _sw * 1.1, "asp": _sw * 0.8 / h}
 		"sternum":
-			return {"c": Vector2(_hc.x, _ynotch + s * 0.15), "h": s * 0.085, "rot": 0.0, "cyl": _sw * 1.1}
+			return {"c": Vector2(_hc.x, _ynotch + s * (0.081 if pc.m == "crowned_t" else 0.15)), "h": s * 0.085, "rot": 0.0, "cyl": _sw * 1.1}
 		_: # clavícula
 			var h := s * 0.019
 			return {"c": Vector2(_hc.x + sx * _sw * 0.38, _ynotch + s * 0.05), "h": h, "rot": sx * 0.13, "cyl": _sw * 1.1, "asp": _sw * 0.26 / h}
@@ -6855,6 +6857,8 @@ func _hair_col(p: Vector2, w: float, t: float, gloss: float) -> Color:
 	var spiral := float(f.get("whorl_angle", 0.0))
 	var lane := t * 28.0 + spiral + 0.81 * sin(t * 15.0 + w * 1.8)
 	var root := 1.0 - smoothstep(0.047, 0.419 + 0.112 * sin(lane) + 0.078 * cos(3.5 * lane), w)
+	if f.style == FaceGen.H_BLEACHED:
+		root *= 0.45
 	var pigment_k := float(f.get("root_tint", 0.12)) * root
 	# O couro e a raiz absorvem a luz que atravessa as mechas.
 	# No cabelo claro a raiz é mais quente e escura que a ponta.
@@ -6949,7 +6953,8 @@ func _cap_alpha(p: Vector2, w: float) -> float:
 	if String(_hs("tx", "")) == "dots" and a < 0.95:
 		# Máquina em cabelo preto: o pelo curto e grosso cobre mais o couro (no claro a mistura
 		# com a pele dava cabeça castanha em quem tem cabelo preto)
-		a = minf(0.95, a + 0.3 * (1.0 - clampf((_f["hair"] as Color).v * 2.0, 0.0, 1.0)))
+		var density := 0.07 if _hs("stubble", false) else 0.3
+		a = minf(0.95, a + density * (1.0 - clampf((_f["hair"] as Color).v * 2.0, 0.0, 1.0)))
 	a *= _fade_k(q)
 	var crown: float = f["crown"]
 	if crown > 0.0:

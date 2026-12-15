@@ -77,6 +77,8 @@ jobs:
         run: |
           bash tools/ci_run.sh ufc-contratos res://tools/ufc_contract_probe.gd
           bash tools/ci_run.sh talentos res://tools/design_shots.gd -- --runner=talent_runner
+          bash tools/ci_run.sh perfis-reais res://tools/design_shots.gd -- --runner=athlete_files_runner
+          bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
           bash tools/ci_run.sh nomes-e-trajetorias res://tools/athlete_generation_probe.gd
       - name: Fotos do Mundo real
         run: |
