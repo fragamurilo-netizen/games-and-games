@@ -289,10 +289,17 @@ func _actions() -> VBoxContainer:
 	sports.add_child(boxing)
 	box.add_child(sports)
 	var row := UIKit.hbox(UITokens.S2)
-	for item: Array in [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]:
+	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
+	if Promotions.licensed():
+		shortcuts.push_front(["Elenco UFC", "ufc_roster", ""])
+	for item: Array in shortcuts:
 		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if shortcuts.size() > 2:
+			b.add_theme_font_size_override(&"font_size", 22)
+			b.icon = null
+			UIKit.shrink_button(b)
 		row.add_child(b)
 	box.add_child(row)
 	var ver := UIKit.label(I18n.t("Versão %s") % GameManager.app_version(), "Meta")

@@ -8,7 +8,7 @@ static func list(w: GameWorld, c: VBoxContainer) -> void:
 	var fixed := 0
 	var open := 0
 	var waiting := 0
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d.id)
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		var belt := Org.title_booked(w, div)

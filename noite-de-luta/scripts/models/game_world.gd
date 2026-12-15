@@ -34,6 +34,8 @@ var staff_market: Array = []
 var played_this_week: Array = []
 ## Numeração dos eventos por nome ("LGC" → 41) e semanas do calendário já montadas.
 var event_counters: Dictionary = {}
+## Índice derivado do ranking em memória. Refeito sob demanda ao abrir um save.
+var circuit_tiers: Dictionary = {}
 var calendar_weeks: Array = []
 ## Desafios recusados: "meu_id:alvo_id" → semana em que pode tentar de novo.
 var challenge_block: Dictionary = {}

@@ -141,7 +141,7 @@ static func week(w: GameWorld) -> void:
 	for div: String in w.belt_wait.keys():
 		if champion_out(w, div) == "" or interim_of(w, div) != null:
 			w.belt_wait.erase(div)
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		if champ == null or champ.retired:

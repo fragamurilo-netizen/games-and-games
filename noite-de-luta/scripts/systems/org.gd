@@ -32,7 +32,7 @@ const Eliminators := preload("res://scripts/systems/org_eliminators.gd")
 # --- Começo ------------------------------------------------------------------------------
 
 static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "", ufc: bool = false) -> GameWorld:
-	var w := WorldGenerator.generate(seed_v)
+	var w := WorldGenerator.generate(seed_v, ufc)
 	w.role = "presidente"
 	var t := Team.new()
 	t.is_ufc = ufc
@@ -62,7 +62,8 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 		if e.tier == 2:
 			if not w.plays_ufc():
 				e.name = event_name(w, e.week)
-			e.ppv = is_ppv_week(e.week)
+			if not Calendar.ufc_calendar(w):
+				e.ppv = is_ppv_week(e.week)
 	# A gestão anterior deixou as noites das próximas semanas fechadas (a primeira é já no sábado).
 	for e: FightEvent in upcoming_events(w):
 		if e.week - w.week < 4:
@@ -108,6 +109,8 @@ static func capacity(city: String) -> int:
 static func eligible(w: GameWorld, f: Fighter) -> bool:
 	if f == null or f.retired or not f.is_pro() or Leagues.signed(f):
 		return false
+	if Promotions.expanded(w):
+		return Promotions.on_roster(w, f)
 	var r := w.rank_of(f)
 	return r == 0 or (r > 0 and r <= Rankings.lgc_size(f.division) + 15)
 
@@ -262,6 +265,8 @@ static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, t
 	var why := book_reason(w, ev, fa, fb)
 	if why != "":
 		return {"ok": false, "text": why}
+	if main and not title and not interim and Calendar.ufc_calendar(w) and Card.has_belt(w, ev):
+		return {"ok": false, "text": "Uma disputa de cinturão já encabeça o card."}
 	if title:
 		why = title_reason(w, fa, fb)
 		if why != "":
@@ -318,7 +323,7 @@ static func book(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: 
 	if title:
 		Eliminators.track(w, b)
 		w.add_news("cinturao", "Luta pelo cinturão dos %s: %s × %s na %s (%s)." % [Matchmaker.division_name(b.division, true), w.fighter(b.a).display_name(), w.fighter(b.b).display_name(), ev.name, GameWorld.fight_date_text(ev.week)], [b.a, b.b], true)
-	elif main:
+	elif main and (b.main_event or not Calendar.ufc_calendar(w)):
 		w.add_news("organizacao", "Luta principal da %s: %s × %s." % [ev.name, w.fighter(b.a).display_name(), w.fighter(b.b).display_name()], [b.a, b.b])
 	return b
 
@@ -360,7 +365,7 @@ static func suggestions(w: GameWorld, ev: FightEvent, f: Fighter, limit: int = 1
 static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 	var made := 0
 	var guard := 0
-	var divs: Array = DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
+	var divs: Array = Promotions.divisions(w).map(func(d: Dictionary) -> String: return String(d["id"]))
 	while event_bouts(w, ev).size() < ev.slots and guard < 80:
 		guard += 1
 		var div: String = divs[w.rng.randi_range(0, divs.size() - 1)]
@@ -371,7 +376,10 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 			continue
 		pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
 		var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
-		var opts := suggestions(w, ev, fa, 4).filter(func(o: Fighter) -> bool: return w.rank_of(o) != 0 and o.id != reserve)
+		var opts := suggestions(w, ev, fa, 4).filter(func(o: Fighter) -> bool:
+			if w.rank_of(o) == 0 or o.id == reserve:
+				return false
+			return not Calendar.ufc_calendar(w) or Matchmaker.ufc_pair(w.rank_of(fa), w.rank_of(o)))
 		if opts.is_empty():
 			continue
 		var fb: Fighter = opts[w.rng.randi_range(0, mini(opts.size() - 1, 1))]
@@ -406,7 +414,7 @@ const VACANT_WEEKS := 10
 static func _fill_vacant_belts(w: GameWorld, now: bool = false) -> int:
 	var made := 0
 	var vac: Dictionary = w.support.get("vac", {})
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		if int(w.champions.get(div, -1)) >= 0 or title_booked(w, div) != null:
 			continue

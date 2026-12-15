@@ -34,6 +34,8 @@ func refresh() -> void:
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	c.add_child(UIKit.segment(tabs, tab, _open))
+	if tab != "agenciar" and (w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))):
+		c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true}), "users"))
 	match tab:
 		"agenciar":
 			_agency(w, c)

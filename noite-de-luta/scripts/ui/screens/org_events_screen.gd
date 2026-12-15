@@ -3,6 +3,7 @@ extends BaseScreen
 ## as contas). Aqui fica a escolha de deixar o matchmaker completar as vagas sozinho.
 
 var _view := "next"
+var _series := "all"
 
 
 func setup(p: Dictionary) -> void:
@@ -20,6 +21,13 @@ func refresh() -> void:
 	c.add_child(UIKit.tabs([["next", "Próximas"], ["past", "Anteriores"]], _view, func(k: String):
 		_view = k
 		refresh()))
+	var events := Org.upcoming_events(w) if _view == "next" else Org.past_events(w)
+	if w.plays_ufc():
+		c.add_child(UIKit.segment([["all", "Todos"], ["numbered", "Numerados"], ["fn", "Fight Night"]], _series, func(k: String):
+			_series = k
+			refresh()))
+		if _series != "all":
+			events = events.filter(func(e: FightEvent) -> bool: return e.ppv == (_series == "numbered"))
 	if _view == "next":
 		var del := CheckButton.new()
 		del.text = "Matchmaker completa as vagas"
@@ -30,18 +38,11 @@ func refresh() -> void:
 			GameManager.save_now())
 		c.add_child(del)
 		c.add_child(UIKit.label("O matchmaker fecha o que faltar %d semanas antes da noite. Cinturão e luta principal são seus." % Org.DELEGATE_WEEKS, "Small", true))
-		var ups := Org.upcoming_events(w)
-		if ups.is_empty():
-			c.add_child(UIKit.state_block("empty", "Nenhuma noite marcada", "O calendário marca uma noite da liga a cada duas semanas."))
-		for ev: FightEvent in ups:
-			var id := ev.id
-			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
-	else:
-		var past := Org.past_events(w)
-		if past.is_empty():
-			c.add_child(UIKit.state_block("empty", "Nenhuma noite fechada ainda", "As contas de cada noite aparecem aqui depois do evento."))
-		for ev: FightEvent in past:
-			var id := ev.id
-			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
-	columnize(c, 3 if _view == "next" else 1, 2)
+	if events.is_empty():
+		c.add_child(UIKit.state_block("empty", "Nenhuma noite marcada" if _view == "next" else "Nenhuma noite fechada ainda"))
+	var start := c.get_child_count()
+	for ev: FightEvent in events:
+		var id := ev.id
+		c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
+	columnize(c, start, 2)
 	TutorialKit.tip(self, "events")

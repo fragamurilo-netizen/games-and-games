@@ -450,6 +450,8 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 	var ev := w.event(b.event_id)
 	if ev != null:
 		ev.bouts.erase(b.id)
+		if b.main_event and Calendar.ufc_calendar(w) and ev.tier == 2 and not (ev.done or ev.closed):
+			Card.ensure_main(w, ev)
 	for fid: int in [b.a, b.b]:
 		var f := w.fighter(fid)
 		if f != null and f.bout_id == b.id:

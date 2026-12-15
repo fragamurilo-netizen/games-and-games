@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 126 de 15/12/2026 — CagePulse MMA 3.9.0 (versionCode 151) — Elenco do UFC
+
+- O menu inicial, as seções, o UFC e os rankings dão acesso a Elenco UFC. Em `ufc_roster_screen.gd`, as abas de ativos, top 15, campeões, peso por peso, agenda e inativos usam o retrato esportivo local de 15/12. Há busca por nome, apelido, país e equipe, filtros de categoria, ordenação e ficha com forma recente e próxima luta. Em uma carreira, a lista também permite consultar a situação de cada contrato e abrir o perfil do jogo.
+- `ufc_directory.gd` separa o recorte público da simulação. Foram conferidas 683 fichas, com 662 ativos, 18 inativos e três aposentados. Dos ativos, 15 estão só na consulta. Os rankings da imprensa e do Meta têm datas próprias. Preservam empates e atletas em mais de uma divisão. A ficha avisa sobre a divergência no cartel de Guskov. Fontes do [elenco](https://www.ufc.com.br/athletes), dos [rankings](https://www.ufc.com.br/rankings) e dos [cards](https://www.ufc.com.br/events). A consulta funciona offline e não se atualiza sozinha.
+- As carreiras novas do Mundo real padrão começam com 647 contratos no UFC em 11 divisões nos dois cargos. Ajustes no gerador, rankings, cinturões, elegibilidade e montagem de cards. A divisão feminina até 66 kg continua disponível fora do UFC. As mudanças de elenco inicial preservam carreiras em andamento e bases personalizadas.
+- `calendar.gd` traz as nove primeiras datas e sedes de 2027, conferidas com o [Sherdog](https://www.sherdog.com/organizations/Ultimate-Fighting-Championship-UFC-2/recent-events/1). A agenda de consulta reúne 47 lutas em seis eventos até 20/02, com disputa de título e interino. `ufc_card.gd` liga a tela do evento ao card divulgado. O jogo continua negociando suas próprias lutas.
+- Para atualizar as fichas, liste as páginas com `python3 tools/ufc_ativos.py --listar`, salve os HTML em PASTA e rode `python3 tools/ufc_ativos.py PASTA --consulta 2026-12-15 --gravar`. Para os rankings use `python3 tools/ufc_rankings.py /tmp/br.html --consulta 2026-12-15 --ingles /tmp/en.html` com as duas páginas locais. Ajuste as datas para a coleta.
+- Testes adicionados à integração em `tools/ufc_start_probe.gd`, `tools/ufc_card_probe.gd` e `tools/ufc_roster_runner.gd` (via `design_shots.gd -- --runner=ufc_roster_runner`). Validados os dois cargos, retomada, simulação de dez anos e telas em retrato e paisagem. Falta validar em aparelho Android.
+
 ## Rodada 125 de 15/12/2026 — CagePulse MMA 3.8.0 (versionCode 150) — Circuitos e cinturões
 
 - Empresário → Circuito mundial → Agenciar procura até quatro vagas reais de três a nove semanas à frente. A casa considera público local, ranking, equilíbrio e rivalidade. A proposta combina garantia e bônus. Recusa bloqueia aquela dupla por seis semanas. A tela confere disponibilidade e valores novamente ao enviar e só então consome o sorteio.

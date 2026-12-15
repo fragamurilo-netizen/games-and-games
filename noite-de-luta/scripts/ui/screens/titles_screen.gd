@@ -19,7 +19,7 @@ func refresh() -> void:
 		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
 		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		c.add_child(_division(w, div))
 	columnize(c, 1, 2)

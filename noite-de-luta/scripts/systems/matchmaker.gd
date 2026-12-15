@@ -233,7 +233,9 @@ static func book_cpu(w: GameWorld) -> void:
 		# Presidente: as noites da liga são do jogador (o matchmaker dele completa à parte, Org).
 		if tier == 2 and w.is_president():
 			continue
-		for ev: FightEvent in Calendar.open_events(w, tier, w.week + 2, w.week + 8):
+		# O primeiro Fight Night do calendário real já chega com card anunciado.
+		var first := 1 if tier == 2 and w.week == 0 and Calendar.ufc_calendar(w) else w.week + 2
+		for ev: FightEvent in Calendar.open_events(w, tier, first, w.week + 8):
 			if ev.kind != "":
 				continue
 			var cap := ev.slots - house_slots(w, ev)
@@ -372,6 +374,8 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		if not can_face(w, fa, fb) or not can_fight_on(w, fb, ev.week) or ev.week - fb.last_fight_week < camp_gap(w, fb):
 			continue
 		var rb := w.rank_of(fb)
+		if tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(ra, rb):
+			continue
 		var d := absf(float(ra if ra >= 0 else 999) - float(rb if rb >= 0 else 999)) + w.rng.randf_range(0.0, 3.0)
 		d += (1.0 - _loc(w, ev, fb, loc)) * float(AWAY_COST[tier])
 		# Rivalidade puxa a luta: quem tem história se encontra de novo. 1.68: puxa de verdade (a
@@ -396,6 +400,19 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 	return true
 
 
+## Regra do matchmaker do UFC na carreira real, inclusive quando a rivalidade
+## ou a delegação ao assistente pularia a comparação de posições. O presidente
+## continua livre para negociar exceções pessoalmente.
+static func ufc_pair(ra: int, rb: int) -> bool:
+	var top := mini(ra, rb)
+	if top < 1:
+		return false
+	if top > 15:
+		return true
+	var gap := absi(ra - rb)
+	return gap <= (5 if top <= 5 else 8)
+
+
 ## A rivalidade mais quente com os dois lados nesta fila e prontos para a noite ([a, b] ou []).
 static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
 	if w.rivalries.is_empty() or pool.size() < 2:
@@ -411,6 +428,8 @@ static func _hot_pair(w: GameWorld, ev: FightEvent, pool: Array) -> Array:
 		var fa: Fighter = ids.get(int(parts[0]))
 		var fb: Fighter = ids.get(int(parts[1]))
 		if fa == null or fb == null or not can_face(w, fa, fb):
+			continue
+		if ev.tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(w.rank_of(fa), w.rank_of(fb)):
 			continue
 		if not can_fight_on(w, fa, ev.week) or not can_fight_on(w, fb, ev.week):
 			continue
@@ -462,7 +481,7 @@ static func user_shot(w: GameWorld, champ: Fighter) -> Fighter:
 static func _title_fights(w: GameWorld) -> void:
 	if w.is_president():
 		return # quem decide as disputas de cinturão é o presidente
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		if _title_booked(w, div):
 			continue
@@ -482,8 +501,11 @@ static func _title_fights(w: GameWorld) -> void:
 			if ex != null and (not Promotions.ready(w) or Promotions.on_roster(w, ex)) and not ex.retired and not w.is_user_fighter(ex) and ex.division == div and ready_to_book(w, ex, 4) and Rivalry.rematch_ok(w, champ, ex) and absi(hash([champ.id, ex.id, "revanche"])) % 100 < 45:
 				contenders.erase(ex)
 				contenders.push_front(ex)
-		var evs := Calendar.open_events(w, 2, w.week + 4, w.week + 9)
-		evs = evs.filter(func(e: FightEvent) -> bool: return not _has_main(w, e))
+		# Na estreia, o primeiro numerado já está a três semanas. Os atletas
+		# continuam sujeitos a descanso, impedimentos e disponibilidade na data.
+		var first := 3 if w.week == 0 and Calendar.ufc_calendar(w) else w.week + 4
+		var evs := Calendar.open_events(w, 2, first, w.week + 9)
+		evs = evs.filter(func(e: FightEvent) -> bool: return _title_slot(w, e))
 		if evs.is_empty():
 			continue
 		if champ == null:
@@ -524,10 +546,35 @@ static func _vacant_pair(w: GameWorld, div: String, candidates: Array, events: A
 
 
 static func _title_date(w: GameWorld, events: Array, a: Fighter, b: Fighter) -> FightEvent:
+	var best: FightEvent = null
+	var priority := -1
 	for ev: FightEvent in events:
-		if can_fight_on(w, a, ev.week) and can_fight_on(w, b, ev.week) and not Card.has_belt(w, ev):
+		if not _title_slot(w, ev) or not can_fight_on(w, a, ev.week) or not can_fight_on(w, b, ev.week):
+			continue
+		if not Calendar.ufc_calendar(w):
 			return ev
-	return null
+		# Os numerados recebem as defesas. Só recorrer ao Fight Night para
+		# evitar que o cinturão fique vago ou parado por um ano inteiro.
+		var holder := w.fighter(int(w.champions.get(a.division, -1)))
+		if not ev.ppv and holder != null and ev.week - holder.last_fight_week < 52:
+			continue
+		var score := (1 if Card.has_belt(w, ev) else 2) if ev.ppv else 0
+		if score > priority:
+			priority = score
+			best = ev
+	return best
+
+
+static func _title_slot(w: GameWorld, ev: FightEvent) -> bool:
+	if ev.done or ev.closed or ev.bouts.size() >= ev.slots:
+		return false
+	if Calendar.ufc_calendar(w) and ev.ppv and ev.tier == 2:
+		var count := 0
+		for b: Bout in Card.bouts(w, ev):
+			if b.title or b.interim:
+				count += 1
+		return count < 2
+	return not Card.has_belt(w, ev)
 
 
 ## O primeiro da fila espera a disputa em vez de arriscar a vaga noutra luta, quando o campeão
@@ -845,6 +892,8 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 		if Promotions.ready(w) and (ev.tier == 2) != Promotions.on_roster(w, o):
 			continue
 		var ro := w.rank_of(o)
+		if ev.tier == 2 and Calendar.ufc_calendar(w) and not ufc_pair(r, ro):
+			continue
 		var gap := absf(float(r if r >= 0 else 999) - float(ro if ro >= 0 else 999))
 		if not f.is_pro():
 			# Estreia: contra outro amador ou um profissional de poucas lutas.

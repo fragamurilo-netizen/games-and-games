@@ -179,8 +179,14 @@ static func _sign_outsiders(w: GameWorld) -> void:
 		var div := String(d["id"])
 		var lst: Array = w.rankings.get(div, [])
 		var lo := Rankings.lgc_size(div) + 1
+		if Promotions.expanded(w):
+			lo = 0
+			while lo < lst.size() and Promotions.on_roster(w, w.fighter(int(lst[lo]))):
+				lo += 1
 		for i in range(lo, mini(lst.size(), lo + 15)):
 			var f := w.fighter(int(lst[i]))
+			if Promotions.expanded(w) and Promotions.on_roster(w, f):
+				continue
 			if f != null and not f.retired and f.bout_id < 0 and w.age_of(f) <= 33 and not signed(f) and not Leagues.signed(f) and not Reality.busy(f):
 				cands.append(f)
 	var picked: Array = []

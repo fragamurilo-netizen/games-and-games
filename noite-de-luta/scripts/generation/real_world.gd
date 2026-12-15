@@ -16,6 +16,8 @@ extends RefCounted
 ## quando não é.
 
 const BUNDLED := "res://data/world/mundo_real.json"
+const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
+const UFC_PROFILES := "res://data/world/ufc_ativos.json"
 const USER := "user://mundo_real.json"
 
 ## Pedido da tela de carreira nova: o próximo mundo gerado sai real (o gerador apaga o pedido).
@@ -269,6 +271,129 @@ static func circuit_logo(confed: String, dflt: String) -> String:
 
 # --- Geração -----------------------------------------------------------------------------------
 
+## Só para estreias com o arquivo do jogo. A classificação da mídia decide o peso de
+## quem aparece nela (inclusive quando a ficha ainda indica a categoria anterior).
+## Os empates conservam a ordem de publicação. O simulador precisa de uma fila única.
+static func _opening_categories(cats: Dictionary, profiles: Dictionary, ranking: Dictionary) -> Dictionary:
+	var indexed := {}
+	var result := {}
+	var outside := {}
+	var pfl := {}
+	for div: String in cats:
+		result[div] = []
+		outside[div] = []
+		pfl[div] = []
+		for row: Dictionary in cats[div]:
+			if row.has("pfl"):
+				pfl[div].append(row)
+				continue
+			var name := ("%s %s" % [row.nome, row.sobrenome]).strip_edges()
+			var bio: Dictionary = profiles.get(RealPhotos.slug(row.nome, row.sobrenome), {})
+			var entry := row.duplicate()
+			if bio.get("cartel", "") != "":
+				entry.cartel = bio.cartel
+			entry["_profile"] = bio
+			indexed[name] = [div, entry]
+	for div: String in ranking:
+		if not result.has(div):
+			continue
+		for pos: Dictionary in ranking[div]:
+			var name := String(pos.ficha)
+			if indexed.has(name):
+				result[div].append(indexed[name][1])
+				indexed.erase(name)
+	# Ordem do arquivo para o restante, sem perder a vaga de quem mudou de peso.
+	for item: Array in indexed.values():
+		var entry: Dictionary = item[1]
+		var bio: Dictionary = entry._profile
+		var div := String(bio.get("div", item[0]))
+		if not result.has(div):
+			div = item[0]
+		if bio.get("status", "") == "ativo":
+			result[div].append(entry)
+		else:
+			outside[div].append(entry)
+	for div: String in result:
+		result[div].append_array(outside[div])
+		result[div].append_array(pfl[div])
+	return result
+
+
+## A ficha traz as últimas lutas da mais nova para a mais antiga. A sequência
+## da amostra anterior não deve sobreviver a uma derrota, empate ou sem resultado.
+static func _recent_form(f: Fighter, recent: Array) -> void:
+	if recent.is_empty():
+		return
+	var last := String(recent[0].res)
+	var run := 0
+	for bout: Dictionary in recent:
+		if bout.res != last or last not in ["V", "D"]:
+			break
+		run += 1 if last == "V" else -1
+	f.streak = clampi(run, -int(f.record.l), int(f.record.w))
+	if run > 0 and int(f.record.l) + int(f.record.d) + int(f.record.nc) == 0:
+		f.streak = int(f.record.w)
+
+
+## Uma luta do histórico de cinturão já conta no cartel publicado. Reserve cada
+## resultado antes que History.build o recoloque, inclusive nas fichas atualizadas.
+static func _legend_record(f: Fighter, old: Dictionary, counts: Dictionary, profile: Dictionary) -> void:
+	if profile.get("cartel", "") == "":
+		History._set_record(f, old, counts)
+		return
+	var rec := f.record
+	var adjusted := {"rec": [rec.w, rec.l, rec.d, maxi(int(rec.nc), int(old.rec[3]))]}
+	for side: String in ["w", "l"]:
+		var extra := int(rec[side])
+		var methods := []
+		for method: String in ["ko_", "sub_", "dec_"]:
+			var n := int(counts.get(method + side, 0))
+			methods.append(n)
+			extra -= n
+		for i in 3:
+			var key := String(["ko_", "sub_", "dec_"][i]) + side
+			var add := clampi(int(rec[key]) - int(methods[i]), 0, maxi(0, extra))
+			methods[i] += add
+			extra -= add
+		adjusted["k" + side] = methods
+	History._set_record(f, adjusted, counts)
+
+
+## Os contratos do UFC não podem consumir as vagas da PFL, do ONE nem as
+## dos profissionais que alimentam os circuitos e o Contender Series.
+const CIRCUIT_PROS := 24
+
+
+static func _complete_pool(w: GameWorld, div: String, entries: Array, slots: Array) -> void:
+	var active := 0
+	var retired := 0
+	for row: Dictionary in entries:
+		match row.get("_profile", {}).get("status", ""):
+			"ativo":
+				active += 1
+			"aposentado":
+				retired += 1
+	var pros := active + CIRCUIT_PROS
+	for org: String in Leagues.KINDS:
+		var league := Leagues.spec(w, org)
+		if div in league.divs:
+			pros += int(league.per_div)
+	# As inscrições iniciais da PFL já ocupam parte das vagas de liga.
+	# Preserve também as fichas aposentadas, fora da meta de reposição mensal.
+	var size := maxi(slots.size(), maxi(entries.size(), pros + retired))
+	var amateurs := maxi(4, int(int(DataDB.division(div).count) * 0.14))
+	w.event_counters["_pool_" + div] = size - retired + amateurs
+	for i in range(slots.size(), size):
+		var f := FighterGenerator.make(w, div, w.rng.randf_range(46.0, 65.0), w.rng.randi_range(22, 31))
+		if w.rng.randf() >= 0.08:
+			var team := WorldGenerator.team_for(w, f, w.rng)
+			if team != null:
+				f.team_id = team.id
+				f.contract = {"cut": 0.2, "fights": w.rng.randi_range(2, 6)}
+		w.fighters[f.id] = f
+		slots.append(f)
+
+
 ## Põe o elenco real no mundo recém-gerado (antes das famílias, dos rankings e dos campeões).
 static func apply(w: GameWorld) -> void:
 	var d := doc()
@@ -294,21 +419,41 @@ static func apply(w: GameWorld) -> void:
 	var gyms := _gyms(w, d.get("academias", {}))
 	var supplemental: Array = []
 	var cats: Dictionary = d.get("categorias", {})
+	var official := not has_user_file()
+	if official:
+		var profiles: Dictionary = DataDB._load(UFC_PROFILES).get("atletas", {})
+		var ranking: Dictionary = DataDB._load(UFC_RANKINGS).get("categorias", {})
+		cats = _opening_categories(cats, profiles, ranking)
 	for div: String in cats:
 		if DataDB.division(div).is_empty():
 			continue
 		var slots: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
 			return f.division == div and f.is_pro() and not f.retired)
-		slots.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.rating > b.rating)
 		var lst: Array = cats[div]
+		if w.event_counters.has("_ufc_full"):
+			_complete_pool(w, div, lst, slots)
+		slots.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.rating > b.rating)
 		var put: Array = []
+		var inactive: Array = []
 		for i in mini(lst.size(), slots.size()):
 			if lst[i] is Dictionary:
 				if lst[i].has("pfl"):
 					supplemental.append([slots[i], lst[i], i])
 					continue
 				var nf := _put(w, slots[i], lst[i], gyms, rng, i)
-				put.append(nf)
+				var profile: Dictionary = lst[i].get("_profile", {}) if official else {}
+				if w.event_counters.has("_ufc_full") and profile.get("status") == "ativo":
+					nf.vida["ufc_start"] = 1
+				_recent_form(nf, profile.get("ultimas", []))
+				if profile.get("status") == "aposentado":
+					nf.retired = true
+					nf.retired_week = -1
+					nf.contract = {}
+					nf.team_id = -1
+				elif profile.get("status") == "inativo":
+					inactive.append(nf)
+				else:
+					put.append(nf)
 				var lk := String(by_name.get(nf.first + "|" + nf.last, ""))
 				if lk == "":
 					lk = String(archived.get([nf.first, nf.last, nf.nation, int(lst[i].get("nascimento", 0))], ""))
@@ -319,8 +464,16 @@ static func apply(w: GameWorld) -> void:
 					var ltr: Array = (HL[lk] as Dictionary).get("tracos", [])
 					if not le.has("tracos") and ltr.size() >= 2:
 						nf.traits = [String(ltr[0]), String(ltr[1])]
-					History._set_record(nf, HL[lk], History._counts(lk))
-					nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
+					_legend_record(nf, HL[lk], History._counts(lk), profile)
+					# History.build repõe as lutas históricas antes do primeiro card.
+					if profile.is_empty():
+						nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
+		if not inactive.is_empty():
+			# Complete a faixa elegível do presidente com profissionais livres antes de
+			# quem já deixou o UFC. Os inativos ainda podem lutar em outros circuitos.
+			var vacancies := maxi(0, Rankings.lgc_size(div) + 16 - put.size())
+			put.append_array(slots.slice(lst.size(), lst.size() + vacancies))
+			put.append_array(inactive)
 		_order(w, div, put)
 	# Substitui vagas livres depois dos elencos originais, mantendo seus IDs e sorteios.
 	var previous := w.rng.state
@@ -500,14 +653,14 @@ static func _fictional_team(w: GameWorld, f: Fighter, gyms: Dictionary, rng: Ran
 	return -1
 
 
-## A fila do ranking na ordem do arquivo: o rating de cada um fica acima do seguinte (contando a
-## sequência, que também pesa no ranking) e o último real fica acima de todo gerado da categoria.
+## A fila de abertura: o rating de cada um fica acima do seguinte, levando em conta
+## a sequência. O último da fila fica acima de todo gerado que ainda não entrou nela.
 static func _order(w: GameWorld, div: String, put: Array) -> void:
 	if put.is_empty():
 		return
 	var floor_sc := -INF
 	for f: Fighter in w.fighters.values():
-		if f.division == div and f.is_pro() and not f.retired and not is_real_fighter(f):
+		if f.division == div and f.is_pro() and not f.retired and not is_real_fighter(f) and not put.has(f):
 			floor_sc = maxf(floor_sc, Rankings.score(w, f))
 	var prev := INF
 	var scores: Array = []

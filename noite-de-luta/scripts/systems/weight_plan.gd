@@ -273,7 +273,7 @@ static func options(w: GameWorld, f: Fighter) -> Array:
 	var champ := int(w.champions.get(f.division, -1)) == f.id
 	for step: int in [1, -1]:
 		var div := neighbor(f, step)
-		if div == "":
+		if div == "" or (Promotions.on_roster(w, f) and not Promotions.has_division(w, div)):
 			continue
 		var c := cut_for(f, div)
 		var dn := Matchmaker.division_name(div, true)
@@ -333,6 +333,8 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 ## Troca de categoria (de qualquer um): cinturão vago, rating um pouco abaixo, o físico do novo peso.
 static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String:
 	var old := f.division
+	if Promotions.on_roster(w, f) and not Promotions.has_division(w, div):
+		return I18n.t("O UFC não tem essa categoria.")
 	if div == old or div == "":
 		return ""
 	if int(w.champions.get(old, -1)) == f.id:

@@ -64,6 +64,8 @@ func refresh() -> void:
 		_real = k == "real"
 		refresh()))
 	if _real:
+		if Promotions.licensed():
+			c.add_child(UIKit.button("Consultar elenco do UFC", "GhostButton", UIManager.push.bind("ufc_roster"), "users"))
 		c.add_child(UIKit.label(I18n.t("%d lutadores de verdade no topo das categorias, com academias e organizações reais.") % RealWorld.count(), "Small", true))
 		c.add_child(UIKit.segment([["local", I18n.t("Retratos locais")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
 			_download_photos = k == "web"

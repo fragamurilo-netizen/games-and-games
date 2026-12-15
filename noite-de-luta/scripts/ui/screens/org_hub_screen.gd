@@ -73,6 +73,8 @@ func refresh() -> void:
 			reserved += 1
 	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e defesas de cinturão"
 	c.add_child(UIKit.menu_row("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"})))
+	if w.plays_ufc():
+		c.add_child(UIKit.menu_row("users", "Elenco UFC", I18n.t("Contratos, agenda e departamento médico") if Promotions.ready(w) else I18n.t("Elegíveis, agendados e departamento médico"), UIManager.push.bind("ufc_roster", {"career":true})))
 	c.add_child(InboxKit.todo_block(w, refresh))
 	c.add_child(Secretary.make(w))
 	var scn := DashKit.scenario_card(w)

@@ -77,7 +77,9 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	for b: Bout in Card.bouts(w, ev):
 		if b.main_event:
 			main = b
-			break
+			# Saves antigos podiam marcar duas disputas como principais.
+			if not ufc:
+				break
 	if main != null and w.fighter(main.a) != null and w.fighter(main.b) != null:
 		var fa := w.fighter(main.a)
 		var fb := w.fighter(main.b)
@@ -99,11 +101,14 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			mid.add_child(l)
 		var belt := ("Cinturão %s" % Matchmaker.division_name(main.division)) if main.title else ("Luta principal · %s" % Matchmaker.division_name(main.division))
+		if ufc:
+			var label := "Cinturão interino" if main.interim else ("Cinturão" if main.title else "Luta principal")
+			belt = "%s · %s" % [I18n.t(label), Matchmaker.division_short(main.division)]
 		var bl := UIKit.label(belt.to_upper(), "Caps")
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title and ufc else Color("#E3E5EB"))
+		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if (main.title or main.interim) and ufc else Color("#E3E5EB"))
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		mid.add_child(UIKit.margin(bl, 0, 4, 0, 0))
+		mid.add_child(UIKit.margin(UIKit.fit_font(bl, 13) if ufc else bl, 0, 4, 0, 0))
 		if main.title or main.belt != "" or main.interim:
 			# O cinturão da casa em jogo, desenhado (BeltArt).
 			var belt_look := look
@@ -129,10 +134,15 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	when.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(when)
 	if not ev.done:
-		var sched := UIKit.label(Broadcast.schedule_line(ev) + " " + I18n.t("(hora local)"), "Small")
+		var grade := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
+		var sched := UIKit.label(grade, "Small", not ufc)
+		if ufc:
+			UIKit.fit_font(sched, 16)
 		sched.add_theme_color_override(&"font_color", Color.WHITE if ufc else _accent)
 		v.add_child(sched)
 		var ch := String(look.get("channel", ""))
+		if ufc and w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
+			ch = String(TVDeal.partner_of(w).name)
 		if ch != "":
 			var chl := UIKit.label(I18n.t("Ao vivo: %s") % ch, "Small")
 			chl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))

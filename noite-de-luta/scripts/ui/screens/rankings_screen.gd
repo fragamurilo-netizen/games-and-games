@@ -40,6 +40,8 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	if challenger == null:
+		if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
+			c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true, "div":_div}), "users"))
 		c.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(k: String):
 			_sex = k
 			_shown = 50
@@ -66,7 +68,11 @@ func refresh() -> void:
 	var n_rank := (w.rankings.get(_div, []) as Array).size()
 	var metrics := UIKit.hbox(10)
 	var in_league := Promotions.roster(w, _div).size() if roster_on else Rankings.lgc_size(_div)
-	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), Promotions.top_short()]]:
+	var metric := Promotions.top_short() if Promotions.has_division(w, _div) else I18n.t("Fora do UFC")
+	if w.plays_ufc() and not Promotions.expanded(w):
+		in_league = Org.roster(w, _div).filter(func(f: Fighter) -> bool: return not Rival.signed(f) and not Leagues.signed(f)).size()
+		metric = "Elegíveis"
+	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), metric]]:
 		if metrics.get_child_count() > 0:
 			var rule := ColorRect.new()
 			rule.color = UIColors.LINE

@@ -119,7 +119,7 @@ static func _open(w: GameWorld) -> void:
 ## entre os três primeiros; rivalidade conta. Só categoria com prospectos para a chave.
 static func options(w: GameWorld) -> Array:
 	var scored: Array = []
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var np := prospects(w, div).size()
 		if np < 8:
@@ -374,6 +374,8 @@ static func _finale(w: GameWorld) -> void:
 		wid = f1.id if f1.level() >= f2.level() else f2.id
 	var champ := w.fighter(wid)
 	Fame.add(w, champ, 12.0)
+	if Promotions.expanded(w) and not Promotions.on_roster(w, champ):
+		Promotions.sign_up(w, champ, "reality", Promotions.CONTRACT, false)
 	champ.promo["rsw"] = int(s["n"])
 	# Lugar na liga: entra no ranking perto do 15º da categoria.
 	var lst: Array = w.rankings.get(champ.division, [])

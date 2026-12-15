@@ -40,7 +40,7 @@ func refresh() -> void:
 
 func _div_tabs(c: VBoxContainer) -> void:
 	var items: Array = []
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(world()):
 		items.append([String(d["id"]), Matchmaker.division_short(String(d["id"]))])
 	c.add_child(UIKit.scroll_tabs(items, _div, func(k: String):
 		_div = k
@@ -148,8 +148,9 @@ func _last(w: GameWorld, f: Fighter) -> String:
 func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> void:
 	var can_title := Org.title_reason(w, fa, fb) == ""
 	var can_interim := not can_title and Titles.interim_reason(w, fa, fb) == ""
+	var belt_at_top := Calendar.ufc_calendar(w) and Card.has_belt(w, ev)
 	var state := {"title": can_title and (w.rank_of(fa) == 0 or w.rank_of(fb) == 0 or int(w.champions.get(fa.division, -1)) < 0),
-		"interim": can_interim, "main": not Org.has_main(w, ev), "mult": 1.0}
+		"interim": can_interim, "main": not belt_at_top and not Org.has_main(w, ev), "mult": 1.0}
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	v.add_child(FightKit.faceoff(w, fa, fb, 84))
@@ -168,7 +169,10 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		var slot := "principal" if belt or bool(state["main"]) else Card.slot_guess(w, ev, fa, fb, false)
 		if slot == "principal" and not belt and not bool(state["main"]):
 			slot = "co"
-		info.add_child(UIKit.kv("Lugar no card", Card.slot_name(slot)))
+		var label := Card.slot_name(slot)
+		if belt_at_top and belt:
+			label = "Card principal · 5 rounds"
+		info.add_child(UIKit.kv("Lugar no card", label))
 		for f: Fighter in [fa, fb]:
 			var p := Org.table_purse(w, f, bool(state["title"]))
 			var k := mult * (Titles.PURSE_K if bool(state["interim"]) else 1.0)
@@ -203,7 +207,10 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 	mb.toggled.connect(func(on: bool):
 		state["main"] = on
 		update.call())
-	opts.add_child(mb)
+	if belt_at_top:
+		mb.free()
+	else:
+		opts.add_child(mb)
 	var items: Array = []
 	for i in Org.PURSE_STEPS.size():
 		items.append([str(i), Org.PURSE_NAMES[i]])

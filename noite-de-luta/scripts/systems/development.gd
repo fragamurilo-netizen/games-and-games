@@ -275,6 +275,8 @@ static func month(w: GameWorld) -> void:
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		var target := int(d.get("count", 60)) + maxi(4, int(int(d.get("count", 60)) * 0.14))
+		if w.event_counters.has("_ufc_full"):
+			target = int(w.event_counters.get("_pool_" + div, target))
 		var gap := float(target - int(active.get(div, 0)))
 		var n := clampi(int(round(gap * 0.2 + w.rng.randf_range(-0.3, 1.0))), 0, 5)
 		for _i in n:

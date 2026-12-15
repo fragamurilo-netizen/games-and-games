@@ -13,7 +13,7 @@ extends RefCounted
 
 ## Lutas no card principal (contando principal e co-principal), por camada.
 const MAIN_CARD := [3, 4, 5]
-const SLOT_NAMES := {"principal": "Luta principal", "co": "Co-principal", "card": "Card principal", "prelim": "Preliminares"}
+const SLOT_NAMES := {"principal": "Luta principal", "co": "Co-principal", "card": "Card principal", "prelim": "Preliminares", "early": "Preliminares iniciais"}
 const SLOT_ORDER := ["principal", "co", "card", "prelim"]
 
 
@@ -85,10 +85,39 @@ static func refresh(w: GameWorld, ev: FightEvent) -> void:
 
 ## Reordena pelo peso (a não ser que o card tenha sido mexido à mão).
 static func sort(w: GameWorld, ev: FightEvent, force: bool = false) -> void:
-	if ev == null or (ev.manual and not force):
+	if ev == null:
+		return
+	var ufc_belt := Calendar.ufc_calendar(w) and ev.tier == 2 and not (ev.done or ev.closed) and has_belt(w, ev)
+	if ev.manual and not force and not ufc_belt:
 		return
 	var lst := bouts(w, ev)
-	lst.sort_custom(func(x: Bout, y: Bout) -> bool: return weight(w, x) < weight(w, y))
+	# No UFC, só a última disputa encabeça a noite. As demais disputas
+	# ficam logo abaixo. Ordenar os dois grupos separadamente mantém o
+	# controle do presidente e não permite que o bônus de principal fure a fila.
+	if ufc_belt and lst.all(func(b: Bout) -> bool: return b.status == "marcada"):
+		var belts: Array = []
+		var normal: Array = []
+		for b: Bout in lst:
+			if b.title or b.interim:
+				belts.append(b)
+			else:
+				normal.append(b)
+				b.main_event = false
+				if not _signed_by_user(w, b):
+					b.rounds = 3
+		if not ev.manual or force:
+			normal.sort_custom(func(x: Bout, y: Bout) -> bool: return weight(w, x) < weight(w, y))
+			for b: Bout in belts:
+				b.main_event = false
+			belts.sort_custom(func(x: Bout, y: Bout) -> bool: return weight(w, x) < weight(w, y))
+		for b: Bout in belts:
+			b.main_event = b == belts.back()
+			b.rounds = 5
+		lst = normal + belts
+	elif not ev.manual or force:
+		lst.sort_custom(func(x: Bout, y: Bout) -> bool: return weight(w, x) < weight(w, y))
+	else:
+		return
 	ev.bouts = lst.map(func(b: Bout) -> int: return b.id)
 
 
@@ -106,6 +135,26 @@ static func slot(w: GameWorld, ev: FightEvent, b: Bout) -> String:
 	if from_top == 1:
 		return "co"
 	return "card" if from_top < main_card_size(ev) else "prelim"
+
+
+## As preliminares iniciais são um bloco de transmissão. Continuam valendo
+## como preliminares nos contratos, no moral e na fama.
+static func air_slot(w: GameWorld, ev: FightEvent, b: Bout) -> String:
+	var key := slot(w, ev, b)
+	if key == "prelim" and ev.ppv and Promotions.org_key(w, ev) == "ufc":
+		var lst := bouts(w, ev)
+		if lst.size() - lst.find(b) > main_card_size(ev) + 4 and Broadcast.blocks(ev, w).size() == 3:
+			return "early"
+	return key
+
+
+static func air_blocks(w: GameWorld, ev: FightEvent) -> Dictionary:
+	var out := {"main": [], "prelim": [], "early": []}
+	for b: Bout in bouts(w, ev):
+		var s := air_slot(w, ev, b)
+		var key := s if s in ["prelim", "early"] else "main"
+		out[key].push_front(b)
+	return out
 
 
 static func slot_of(w: GameWorld, b: Bout) -> String:
@@ -146,6 +195,17 @@ static func slot_guess(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, t
 
 # --- Na mão do presidente -------------------------------------------------------------------
 
+static func can_swap(w: GameWorld, ev: FightEvent, lst: Array, i: int, j: int) -> bool:
+	if i < 0 or j < 0 or i >= lst.size() or j >= lst.size():
+		return false
+	var a: Bout = lst[i]
+	var b: Bout = lst[j]
+	if Calendar.ufc_calendar(w) and ev.tier == 2:
+		return (a.title or a.interim) == (b.title or b.interim)
+	var top := lst.size() - 1
+	return not ((i == top and (a.title or a.interim)) or (j == top and (b.title or b.interim)))
+
+
 ## Sobe (`dir` = 1) ou desce (-1) a luta uma posição. A principal de cinturão não sai do topo.
 static func move(w: GameWorld, ev: FightEvent, b: Bout, dir: int) -> String:
 	var lst := bouts(w, ev)
@@ -153,10 +213,9 @@ static func move(w: GameWorld, ev: FightEvent, b: Bout, dir: int) -> String:
 	var j := i + dir
 	if i < 0 or j < 0 or j >= lst.size():
 		return "Não dá para mover mais."
-	var top := lst.size() - 1
 	var other: Bout = lst[j]
-	if (i == top and (b.title or b.interim)) or (j == top and (other.title or other.interim)):
-		return "Disputa de cinturão é sempre a luta principal."
+	if not can_swap(w, ev, lst, i, j):
+		return "As disputas de cinturão ficam no topo do card."
 	lst[i] = other
 	lst[j] = b
 	ev.bouts = lst.map(func(x: Bout) -> int: return x.id)
@@ -171,8 +230,8 @@ static func set_main(w: GameWorld, ev: FightEvent, b: Bout) -> String:
 	if lst.is_empty() or not lst.has(b):
 		return "A luta não está neste card."
 	var top: Bout = lst.back()
-	if top != b and (top.title or top.interim):
-		return "Disputa de cinturão é sempre a luta principal."
+	if top != b and (top.title or top.interim) and not can_swap(w, ev, lst, lst.find(b), lst.size() - 1):
+		return "As disputas de cinturão ficam no topo do card."
 	lst.erase(b)
 	lst.append(b)
 	ev.bouts = lst.map(func(x: Bout) -> int: return x.id)
@@ -189,7 +248,7 @@ static func _fix_main(w: GameWorld, ev: FightEvent) -> void:
 		var top := i == lst.size() - 1
 		if b.status != "marcada":
 			continue
-		b.main_event = top or b.title or b.interim
+		b.main_event = top or ((b.title or b.interim) and not (Calendar.ufc_calendar(w) and ev.tier == 2))
 		if b.title or b.interim:
 			b.rounds = 5
 		else:

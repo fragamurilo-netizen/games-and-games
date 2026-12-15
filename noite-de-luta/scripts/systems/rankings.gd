@@ -118,6 +118,7 @@ static func title_queue(w: GameWorld, div: String, limit := 5) -> Array:
 
 
 static func rebuild(w: GameWorld) -> void:
+	w.circuit_tiers.clear()
 	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
 	if w.week != w.rank_week:
 		w.rank_week = w.week
@@ -202,12 +203,32 @@ static func lgc_size(div: String) -> int:
 	return clampi(int(int(d.get("count", 60)) * 0.3), 10, 32)
 
 
+## Com uma categoria de quase 100 contratos, classificar os demais pelo tamanho
+## global deixaria o circuito continental vazio. Separamos só os livres, na ordem
+## do ranking do jogo, mantendo vagas nos dois níveis de acesso.
+static func _circuit_tiers(w: GameWorld, div: String) -> Dictionary:
+	var ids := []
+	for fid: int in w.rankings.get(div, []):
+		var candidate := w.fighter(fid)
+		if candidate == null or candidate.retired or Promotions.on_roster(w, candidate) or Leagues.signed(candidate) or Rival.signed(candidate):
+			continue
+		ids.append(fid)
+	var tiers := {}
+	for i in ids.size():
+		tiers[ids[i]] = 1 if i < floori(ids.size() * 0.5) else 0
+	return tiers
+
+
 static func tier_of(w: GameWorld, f: Fighter) -> int:
 	var r := w.rank_of(f)
 	if Promotions.ready(w):
 		# Com o elenco montado, o UFC é de quem tem contrato (ver Promotions).
 		if r == 0 or Promotions.on_roster(w, f):
 			return 2
+		if Promotions.expanded(w):
+			if not w.circuit_tiers.has(f.division):
+				w.circuit_tiers[f.division] = _circuit_tiers(w, f.division)
+			return int(w.circuit_tiers[f.division].get(f.id, 0))
 		var n0: int = (w.rankings.get(f.division, []) as Array).size()
 		return 1 if r > 0 and r <= int(n0 * 0.62) else 0
 	if r == 0 or (r > 0 and r <= lgc_size(f.division)):
