@@ -19,6 +19,8 @@ const PATTERNS := ["riscos", "grade", "raios", "colmeia", "ondas", "estrelas", "
 
 ## [destaque, painel, filete, corte, textura, canal, couro, metal, pedra, placa, lema da TV]
 const CURATED := {
+	"pfl": ["#EFEFF7", "#061028", "#F21D2E", "chanfro", "grade", "", "#0B0A0D", "#CA9E54", "#911322", "pfl", ""],
+	"one": ["#FDD88B", "#13100F", "#CF922C", "inclinada", "raios", "", "#151414", "#DFAF58", "#251604", "one", ""],
 	"ufc": ["#C9A54C", "#050506", "#D20A0A", "inclinada", "riscos", "", "#141416", "#D4B15A", "#D20A0A", "redonda", ""],
 	"lgc": ["#E9E5DC", "#0B0C10", "#C8102E", "chanfro", "grade", "LGC TV", "#121318", "#CFAE52", "#C8102E", "octogono", "Onde moram os campeões"],
 	"dwcs": ["#E2BF45", "#0D0D0E", "#C9A227", "reta", "estrelas", "Contender Live", "#141416", "#BFC3C8", "#C9A227", "estrela", "Uma noite, um contrato"],
@@ -53,11 +55,12 @@ static func of(ident: Dictionary) -> Dictionary:
 	var name := String(ident.get("name", ""))
 	var c1: Color = ident.get("c1", Color("#C8102E"))
 	var c2: Color = ident.get("c2", Color("#101216"))
-	var ck := "%s|%s|%s|%s" % [key, name, c1.to_html(false), c2.to_html(false)]
+	var league := OrgMarks.league(ident)
+	var ck := "%s|%s|%s|%s|%s" % [key, name, c1.to_html(false), c2.to_html(false), league]
 	if _cache.has(ck):
 		return _cache[ck]
 	var out := {"key": key, "name": name, "logo": String(ident.get("logo", "")), "c1": c1, "c2": c2, "ident": ident}
-	var row: Array = CURATED.get(key, [])
+	var row: Array = CURATED.get(league if league != "" else key, [])
 	if key == "ufc" and not Promotions.licensed():
 		row = CURATED["lgc"]
 	if not row.is_empty():
@@ -139,6 +142,9 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 	var key := String(look.get("key", ""))
 	var c1: Color = look.get("c1", Color.RED)
 	var c2: Color = look.get("c2", Color.BLACK)
+	var league := OrgMarks.league(ident)
+	if league != "":
+		return OrgMarks.league_texture(league, mono)
 	var off := OrgMarks.logo(ident, mono)
 	if off != null:
 		return off

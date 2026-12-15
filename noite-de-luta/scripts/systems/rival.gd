@@ -326,6 +326,7 @@ static func _leave(w: GameWorld, f: Fighter, bonus: float) -> void:
 		w.champions[div] = -1
 	if w.is_interim(f):
 		w.interim.erase(div)
+	Promotions.exit_record(w, f, "Assinou com a %s" % name(w))
 	f.promo["rv"] = w.week + STAR_DEAL
 	f.promo["rvo"] = 1
 	w.rival["cash"] = float(w.rival["cash"]) - bonus

@@ -468,6 +468,8 @@ static func apply(w: GameWorld) -> void:
 					# History.build repõe as lutas históricas antes do primeiro card.
 					if profile.is_empty():
 						nf.streak = clampi(nf.streak, -int(nf.record["l"]), int(nf.record["w"]))
+		if w.event_counters.has("_ufc_full") and Promotions.has_division(w, div):
+			FighterGenerator.Profile.regional(w, div, slots.slice(lst.size()))
 		if not inactive.is_empty():
 			# Complete a faixa elegível do presidente com profissionais livres antes de
 			# quem já deixou o UFC. Os inativos ainda podem lutar em outros circuitos.

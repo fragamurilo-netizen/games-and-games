@@ -191,6 +191,19 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 		var l_last := int((lp.back() as Array)[0])
 		for j in after:
 			weeks[nb + j] = l_last + int(round(float(j + 1) * float(end_total - l_last) / float(after)))
+	# Estreia simulada no gerador. A cronologia de ambas as fichas da liga
+	# é compartilhada e não pode ser movida. Só distribuir a fase regional.
+	if f.vida.has("estreia_mma") and nb > 1 and not RealWorld.is_real_fighter(f) and not History.is_pre_game(w, f):
+		var debut := first_week(f, int(f.vida.estreia_mma))
+		if end_w - debut >= nb - 1:
+			var width := end_w - debut - (nb - 1)
+			var total := 0
+			for i in nb - 1:
+				total += int(gaps[i])
+			var elapsed := 0
+			for i in nb - 1:
+				weeks[i] = debut + i + roundi(float(width) * elapsed / maxi(1, total))
+				elapsed += int(gaps[i])
 	# 4. Cada luta.
 	var fem := f.is_female()
 	var used := {f.display_name(): true}
@@ -214,7 +227,7 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 		# Adversário: no começo, gente da terra; mais para cima, do mundo todo.
 		var nat := f.nation if rng.randf() < [0.78, 0.4][tier] else FighterGenerator.pick_nation(rng, fem)
 		var origin := NameGenerator.pick_origin(rng, nat, fem)
-		var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem)
+		var nm := NameGenerator.generate(rng, String(origin["c"]), used, fem, null, nat if f.vida.has("estreia_mma") else "")
 		var opp_name := (String(nm["last"]) + " " + String(nm["first"])) if bool(nm.get("family_first", false)) else (String(nm["first"]) + " " + String(nm["last"]))
 		var o_w := maxi(0, int(float(i) * rng.randf_range(0.55, 1.15)) + rng.randi_range(0, 3) + tier * 2)
 		var o_l := int(float(o_w) * rng.randf_range(0.08, 0.6)) + (rng.randi_range(0, 2) if tier == 0 else 0)
@@ -355,6 +368,12 @@ static func _round(rng: RandomNumberGenerator, rounds: int) -> int:
 	if rounds >= 5:
 		return 1 if r < 0.3 else (2 if r < 0.55 else (3 if r < 0.75 else (4 if r < 0.9 else 5)))
 	return 1 if r < 0.46 else (2 if r < 0.78 else 3)
+
+
+## Primeira segunda-feira do mês em que o atleta completa a idade.
+static func first_week(f: Fighter, age: int) -> int:
+	var month := Time.get_unix_time_from_datetime_dict({"year": f.birth_year + age, "month": f.birth_month, "day": 1})
+	return ceili((month - GameWorld._unix_of(0, 0)) / 604800.0)
 
 
 ## A semana do jogo em que ele fez `age` anos (negativa: antes do início).

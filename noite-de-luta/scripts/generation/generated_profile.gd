@@ -189,3 +189,64 @@ static func amateur_stage(f: Fighter, fights: Array) -> Dictionary:
 			line = "Sem derrotas no circuito amador." if losses == 0 else "Primeiras competições de MMA."
 	var text := "%s %s · %d-%d." % [line, school, wins, losses]
 	return {"week": week, "year": int(GameWorld.date_of(week).year), "title": title, "text": text, "tone": ""}
+
+
+## A rodagem amadora é limitada pela idade ao entrar no MMA profissional.
+## O ajuste de leitura e técnica muda o perfil sem sortear outra carreira.
+static func experience(f: Fighter, week: int, age: int) -> void:
+	var debut := int(f.vida.get("estreia_mma", age))
+	var start := 17 if f.path.begins_with("prodigio:") else 18
+	var cap := clampi(2 + (debut - start) * 3, 1, 12)
+	var wins := int(f.amateur.w)
+	var losses := int(f.amateur.l)
+	if wins + losses > cap:
+		f.amateur.l = mini(cap - 1, losses)
+		f.amateur.w = cap - int(f.amateur.l)
+	if f.is_pro():
+		var earliest := PastFights.first_week(f, debut)
+		if age <= 19:
+			earliest += 8 * (f.fights() - 1)
+		f.last_fight_week = maxi(f.last_fight_week, mini(earliest, week))
+	var rounds := f.fights() + 0.45 * (int(f.amateur.w) + int(f.amateur.l))
+	var reading := lerpf(-2.5, 2.5, smoothstep(1.0, 18.0, rounds))
+	# A leitura sobe com o número de lutas. Um especialista com pouca
+	# experiência no MMA ainda deixa brechas fora da modalidade de origem.
+	var phase := roundi(reading)
+	var gaps := ["def_queda", "def_finalizacao"] if Styles.family(f.base) == "trocacao" else ["movimentacao", "defesa"]
+	for key: String in ["qi", gaps[0], gaps[1]]:
+		f.attrs[key] = clampf(f.a(key) + phase, FighterGenerator.ATTR_MIN, FighterGenerator.ATTR_MAX)
+
+
+## O elenco publicado toma as primeiras vagas por rating, deixando só a
+## cauda da distribuição nos circuitos. Recompõe uma faixa de profissionais
+## em ascensão e outra para a disputa das vagas de PFL e ONE ainda abertas.
+## A ordenação do UFC continua reservada às fichas publicadas.
+static func regional(w: GameWorld, div: String, remaining: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([w.seed, "circuito regional", div])
+	var d := DataDB.division(div)
+	var outside := maxi(0, remaining.size() - RealWorld.CIRCUIT_PROS)
+	var prospects := outside + rng.randi_range(5, 8)
+	for i in remaining.size():
+		var f: Fighter = remaining[i]
+		var age := w.age_of(f)
+		var level := float(f.level())
+		var floor_level := rng.randf_range(59.0, 68.0) if i < prospects else rng.randf_range(46.0, 57.0)
+		if level >= floor_level:
+			continue
+		level = floor_level
+		FighterGenerator._make_attrs(f, rng, level, age, d, true)
+		f.potential = maxf(f.potential, level + clampf((30.0 - age) * rng.randf_range(0.5, 1.8), 0.0, 18.0))
+		Trajetoria.assign(f, rng, level, age, false, true)
+		# Seleção de quem aparece nos eventos maiores. Um veterano em má
+		# fase ou em retorno ainda pode aparecer no restante do circuito.
+		for attempt in (3 if i < prospects else 1):
+			FighterGenerator._make_record(f, rng, level, age, true)
+			if f.record.w > f.record.l and f.streak > 0:
+				break
+		experience(f, w.week, age)
+		f.rating = 1000.0 + (level - 44.0) * 17.0 + rng.randfn(0.0, 25.0) + (f.record.w - f.record.l) * 2.0
+		f.popularity = clampf((level - 45.0) * 1.3 + f.record.w * 0.8 + rng.randf_range(0.0, 10.0), 1.0, 65.0)
+		f.wear = f.fights() * rng.randf_range(0.02, 0.06)
+		physique(f, rng, d, age)
+		training_build(f, w.week)

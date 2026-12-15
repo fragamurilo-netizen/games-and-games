@@ -154,6 +154,8 @@ static func prospects(w: GameWorld, div: String) -> Array:
 	for f: Fighter in w.in_division(div):
 		if f.retired or not f.is_pro() or Org.eligible(w, f) or busy(f) or Rival.signed(f) or Leagues.signed(f):
 			continue
+		if Promotions.expanded(w) and not Promotions._outside(w, f):
+			continue
 		if not _free(w, f) or not f.injury.is_empty() or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
 			continue
 		out.append(f)

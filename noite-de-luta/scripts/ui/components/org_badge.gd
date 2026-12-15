@@ -61,6 +61,11 @@ func _draw() -> void:
 	var c2: Color = ident.get("c2", Color("#101216"))
 	var r := minf(size.x / 1.25, size.y) * 0.5
 	var c := size * 0.5
+	var league := OrgMarks.league(ident)
+	if league != "":
+		var nameplate := OrgMarks.league_texture(league)
+		OrgMarks.draw_centered(self, nameplate, c, minf(size.y, size.x * 0.49))
+		return
 	# Os circuitos têm emblema próprio (ver OrgEmblems); as séries regionais e a organização do
 	# presidente, a moldura de liga com o símbolo e a sigla na faixa.
 	var key := String(ident.get("key", ""))

@@ -35,7 +35,8 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	var v := UIKit.vbox(UITokens.S1)
 	# Topo: logo e o tipo de noite.
 	var top := UIKit.hbox(8)
-	var tex := OrgMarks.logo(ident, true)
+	var league := OrgMarks.league(ident)
+	var tex := OrgMarks.league_texture(league) if league != "" else OrgMarks.logo(ident, true)
 	if tex != null:
 		var tr := TextureRect.new()
 		tr.texture = tex
@@ -100,7 +101,10 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 			l.add_theme_color_override(&"font_color", _accent if i == 1 else Color.WHITE)
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			mid.add_child(l)
+		var trophy := league != "" and main.lg in ["zen:t", "vfl:f"]
 		var belt := ("Cinturão %s" % Matchmaker.division_name(main.division)) if main.title else ("Luta principal · %s" % Matchmaker.division_name(main.division))
+		if trophy:
+			belt = ("Final · " if main.lg == "vfl:f" else "Cinturão · ") + Matchmaker.division_short(main.division)
 		if ufc:
 			var label := "Cinturão interino" if main.interim else ("Cinturão" if main.title else "Luta principal")
 			belt = "%s · %s" % [I18n.t(label), Matchmaker.division_short(main.division)]
@@ -109,7 +113,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if (main.title or main.interim) and ufc else Color("#E3E5EB"))
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		mid.add_child(UIKit.margin(UIKit.fit_font(bl, 13) if ufc else bl, 0, 4, 0, 0))
-		if main.title or main.belt != "" or main.interim:
+		if main.title or main.belt != "" or main.interim or trophy:
 			# O cinturão da casa em jogo, desenhado (BeltArt).
 			var belt_look := look
 			if main.belt != "" and not main.title:
@@ -211,6 +215,9 @@ class _Bg:
 		var w := size.x
 		var h := size.y
 		var c1: Color = poster.ident.get("c1", UIColors.GOLD)
+		var league := OrgMarks.league(poster.ident)
+		if league != "":
+			c1 = Color("#1449BF") if league == "pfl" else Color("#86451C")
 		var cut := 14.0
 		var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w, 0), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h), Vector2(0, cut)])
 		draw_colored_polygon(shape, Color("#0B0B0D"))

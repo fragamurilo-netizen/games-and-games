@@ -33,7 +33,7 @@ const SKULL_N := 2.35
 const WRAP := 0.3
 ## Painel alto à esquerda. A luz de recorte oposta e o rebatedor
 ## frontal separam os planos do rosto junto à têmpora e à mandíbula.
-const KEY := Vector3(-0.618, -0.662, 0.578)
+const KEY := Vector3(-0.55, -0.757, 0.543)
 const KEY_K := 1.14
 const CAST := 0.572
 const AMB := 0.182
@@ -1013,16 +1013,23 @@ func _run() -> void:
 			lum += 0.032 * front * maxf(0.0, nrm.y) * (1.0 - direct)
 			# A passagem do painel para a sombra se estende sobre uma
 			# bochecha inteira. Em cada plano a normal define a luz direta.
-			lum *= 1.027 - 0.119 * cheek
-			lum += (0.085 + 0.02 * fill_k) * maxf(0.0, nrm.z) * (1.0 - direct)
+			lum *= 1.033 - 0.237 * cheek
+			lum += (0.051 + 0.02 * fill_k) * maxf(0.0, nrm.z) * (1.0 - direct)
 			# A luz rebatida abaixo da lente recupera o volume em pele
 			# retinta na órbita e na face sem desbotar a testa iluminada.
 			var returned := maxf(0.0, return_light.dot(nrm)) * (1.0 - direct) * (1.0 - ao)
-			lum += (0.077 + fill_k * 0.162) * returned
+			lum += (0.048 + fill_k * 0.124) * returned
 			# A luz indireta suaviza a quebra abrupta no plano inferior
 			# da maçã. Preserva a sombra projetada do nariz e dos lábios.
 			var undersurface := smoothstep(0.025, 0.34, p.y / _a) * smoothstep(0.151, 0.416, absf(p.x))
-			lum += 0.125 * undersurface * front * (1.0 - direct) * (1.0 - sh)
+			lum += 0.086 * undersurface * front * (1.0 - direct) * (1.0 - sh)
+			# A arcada bloqueia parte da luz indireta junto à pálpebra.
+			# Cada lado acompanha a altura do próprio olho e sua largura.
+			var y := p.y / _a
+			var lid_y := _orbit_y[0 if p.x < 0.0 else 1]
+			var socket := _g2(absf(p.x) - _X, y - lid_y + 0.027, _ew * 1.52, 0.118)
+			var columella := _g2(p.x - _ND - 0.042, y - _N - 0.031, _NW * 1.13, 0.064)
+			lum *= 1.0 - (0.161 + 0.094 * _hood) * socket - 0.11 * columella
 			val[id] = lum * 0.923 * key_scale + fill * (1.0 - 0.58 * direct) - BASE + 0.301 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
@@ -1045,7 +1052,7 @@ func _run() -> void:
 				var fresnel := pow(1.0 - nrm.z, 2.0)
 				var glow := (0.121 + 0.311 * wet) * _reflection(panel, width2) + (0.174 + 0.53 * fresnel) * _reflection(panel, 0.04)
 				spc[id] += rim * glow * (0.64 + 0.78 * pore)
-				spc[id] += 0.434 * edge_lit * (0.788 + 0.396 * pore)
+				spc[id] += 0.555 * edge_lit * (0.788 + 0.396 * pore)
 				spc[id] /= 1.0 + 0.45 * spc[id]
 				val[id] += (0.044 * (grain_k - 0.5) + 0.061 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,
@@ -1178,7 +1185,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	_lift_cap = lift_cap
 	var spec_c := Color(1.0, 0.924, 0.843)
 	var flush := float(pv._f.get("skin_flush", 0.7)) * (1.0 - dark_k * 0.43)
-	var spec_k := 0.451 + 0.116 * dark_k
+	var spec_k := 0.518 + 0.136 * dark_k
 	# Sobre a barba a luz usa o tom do pelo (1.28.5): com o tom da pele, a barba escura clareava
 	# em manchas no lado da luz e virava máscara marrom na sombra
 	var has_beard := int(pv._f["beard"]) != FaceGen.B_NONE

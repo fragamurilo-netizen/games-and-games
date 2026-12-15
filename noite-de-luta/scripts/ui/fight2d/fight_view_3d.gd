@@ -32,7 +32,7 @@ var _logo := ""
 
 func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: String = "") -> void:
 	brain = brain_
-	_org = org_color
+	_org = brain._org if brain._league_art != "" else org_color
 	_logo = logo
 	custom_minimum_size = Vector2(0, 300)
 	clip_contents = true
@@ -168,35 +168,60 @@ func _build_world() -> void:
 	fill.light_energy = 0.2
 	_vp.add_child(fill)
 	# Lona: octógono claro com o anel e a marca no centro.
+	var league := brain._league_art
+	var ropes := league == "one" and brain.ring
+	var segments := 4 if ropes else (24 if brain._circle else 8)
+	var half := PI / segments
+	var apothem := R_OCT * cos(PI / 8.0)
+	var radius := apothem / cos(half)
 	var fl := CylinderMesh.new()
-	fl.top_radius = R_OCT
-	fl.bottom_radius = R_OCT
+	fl.top_radius = radius
+	fl.bottom_radius = radius
 	fl.height = 0.4
-	fl.radial_segments = 8
-	_add(fl, _mat(Color("#62666E"), 0.92), Vector3(0, -0.2, 0), deg_to_rad(22.5))
+	fl.radial_segments = segments
+	_add(fl, _mat(Color("#62666E"), 0.92), Vector3(0, -0.2, 0), half)
 	var apron := CylinderMesh.new()
-	apron.top_radius = R_OCT + 3.0
-	apron.bottom_radius = R_OCT + 3.0
+	apron.top_radius = radius + 3.0
+	apron.bottom_radius = radius + 3.0
 	apron.height = 0.4
-	apron.radial_segments = 8
-	_add(apron, _mat(Color("#16181D")), Vector3(0, -0.45, 0), deg_to_rad(22.5))
+	apron.radial_segments = segments
+	_add(apron, _mat(Color("#16181D")), Vector3(0, -0.45, 0), half)
 	# Pintura da lona em camadas finas: faixa na cor da liga junto à grade, a lona por dentro, o
 	# anel e o disco do centro com a marca.
-	var canvas := Color("#62666E")
-	for lay: Array in [[R_OCT - 0.12, 8, _org.darkened(0.5), 0.01], [R_OCT - 1.7, 8, canvas, 0.02], [6.2, 48, _org.darkened(0.42), 0.03], [5.3, 48, Color(_org, 1.0).darkened(0.3).lerp(canvas, 0.72), 0.04]]:
+	var canvas := brain._mat_face.darkened(0.18) if league != "" else Color("#62666E")
+	for lay: Array in [[radius - 0.12, segments, _org.darkened(0.5), 0.01], [radius - 1.7, segments, canvas, 0.02], [6.2, 48, _org.darkened(0.42), 0.03], [5.3, 48, Color(_org, 1.0).darkened(0.3).lerp(canvas, 0.72), 0.04]]:
 		var lc := CylinderMesh.new()
 		lc.top_radius = float(lay[0])
 		lc.bottom_radius = float(lay[0])
 		lc.height = 0.01
 		lc.radial_segments = int(lay[1])
-		var lmi := _add(lc, _mat(lay[2], 0.92), Vector3(0, float(lay[3]) - 0.005, 0), deg_to_rad(22.5) if int(lay[1]) == 8 else 0.0)
+		var lmi := _add(lc, _mat(lay[2], 0.92), Vector3(0, float(lay[3]) - 0.005, 0), half if int(lay[1]) == segments else 0.0)
 		lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Grade: painéis de alambrado, postes pretos e acolchoado em cima.
 	var link := _chain_texture()
-	var apothem := R_OCT * cos(deg_to_rad(22.5))
-	var side := 2.0 * R_OCT * sin(deg_to_rad(22.5))
-	for k in 8:
-		var a := deg_to_rad(45.0 * float(k))
+	var side := 2.0 * radius * sin(half)
+	for k in segments:
+		var a := 2.0 * half * k
+		if ropes:
+			var rope_line: Array = []
+			var edge := Vector3(sin(a) * apothem, 0, cos(a) * apothem)
+			for j in 4:
+				var cable := CylinderMesh.new()
+				cable.top_radius = 0.084
+				cable.bottom_radius = cable.top_radius
+				cable.height = side
+				cable.radial_segments = 8
+				var part := _add(cable, _mat(brain._rope_ink[j]), edge + Vector3.UP * brain._rope_y(j), a)
+				part.rotate_object_local(Vector3.FORWARD, PI*0.5)
+				rope_line.append(part)
+			_fence.append([rope_line,edge])
+			var corner := Vector3(sin(a+half),0,cos(a+half)) * radius
+			var bolster := BoxMesh.new()
+			bolster.size = Vector3(0.9,7.0,0.9)
+			var pad_color := UIColors.CORNER_RED if k == 2 else (UIColors.CORNER_BLUE if k == 0 else Color("#15151A"))
+			var column := _add(bolster, _mat(pad_color), corner + Vector3.UP * 3.5, a + half)
+			_fence.append([[column],corner])
+			continue
 		var q := QuadMesh.new()
 		q.size = Vector2(side, FENCE_H)
 		var fm := StandardMaterial3D.new()
@@ -220,18 +245,20 @@ func _build_world() -> void:
 		stripe.size = Vector3(side, 0.09, 0.42)
 		var sm0 := _add(stripe, _mat(_org.darkened(0.1)), Vector3(sin(a) * (apothem + 0.05), 0.5, cos(a) * (apothem + 0.05)), a)
 		_fence.append([[p, pm, bm0, sm0], Vector3(sin(a) * apothem, 0, cos(a) * apothem)])
-		var va := deg_to_rad(45.0 * float(k) + 22.5)
+		if brain._circle and k % 2 != 0:
+			continue
+		var va := a + half
 		var post := CylinderMesh.new()
 		post.top_radius = 0.28
 		post.bottom_radius = 0.28
 		post.height = FENCE_H + 0.6
 		var pc := Color("#101114")
-		if k == 6:
+		if k == 3 * segments / 4:
 			pc = UIColors.CORNER_RED
-		elif k == 2:
+		elif k == segments / 4:
 			pc = UIColors.CORNER_BLUE
-		var pst := _add(post, _mat(pc), Vector3(sin(va) * R_OCT, (FENCE_H + 0.6) * 0.5, cos(va) * R_OCT))
-		_fence.append([[pst], Vector3(sin(va) * R_OCT, 0, cos(va) * R_OCT)])
+		var pst := _add(post, _mat(pc), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
+		_fence.append([[pst], Vector3(sin(va) * radius, 0, cos(va) * radius)])
 	# Arquibancada: um anel inclinado em volta do octógono, com a torcida sentada (corpo e cabeça).
 	var bowl := CylinderMesh.new()
 	bowl.top_radius = R_OCT + 18.0
@@ -308,6 +335,14 @@ func _build_world() -> void:
 			bmat.albedo_color = (UIColors.CORNER_RED if cs == 0 else UIColors.CORNER_BLUE)
 			var right := Vector3.UP.cross(inward).normalized()
 			_add(bar, bmat, sp0 + inward * 0.05 + Vector3(0, -1.75, 0) + right * (-2.7 if cs == 0 else 2.7), sa + PI).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if league != "":
+			var screen := Sprite3D.new()
+			screen.texture = OrgMarks.league_texture(league)
+			screen.pixel_size = 7.6 / screen.texture.get_width()
+			screen.position = sp0 + inward * 0.08 + Vector3(0,0.25,0)
+			screen.rotation.y = sa + PI
+			_vp.add_child(screen)
+			continue
 		var sl := Label3D.new()
 		sl.text = (_logo if _logo != "" else "CagePulse MMA").to_upper()
 		sl.font_size = 110
@@ -320,7 +355,16 @@ func _build_world() -> void:
 		sl.rotation.y = sa + PI
 		_vp.add_child(sl)
 	# Nome do evento pintado na lona.
-	if _logo != "":
+	if league != "":
+		var ink := Sprite3D.new()
+		ink.texture = OrgMarks.league_texture(league,false,true)
+		ink.pixel_size = 8.1 / ink.texture.get_width()
+		ink.rotation.x = -PI * 0.5
+		ink.position.y = 0.062
+		ink.shaded = true
+		ink.double_sided = false
+		_vp.add_child(ink)
+	elif _logo != "":
 		_canvas_label = Label3D.new()
 		_canvas_label.text = _logo.to_upper()
 		_canvas_label.font_size = 160

@@ -337,6 +337,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
 	var cards: Array = [_fight_card(f), _athlete_card(w, f)]
+	if w.plays_ufc() and Promotions.expanded(w) and not f.retired and f.is_pro() and Promotions.has_division(w, f.division):
+		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:
 		var comeback := DivisionDesk.return_card(w, f)
 		if comeback != null:
@@ -452,6 +454,8 @@ func _fact(key: String, value: String, color: Color = Color(0, 0, 0, 0)) -> Cont
 func _story_card(w: GameWorld, f: Fighter) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
 	card.add_child(UIKit.label("Quem é", "Section"))
+	if not RealWorld.is_real_fighter(f) and not History.is_legend(w,f):
+		card.add_child(UIKit.kv(I18n.t("Formação"), FighterGenerator.formation(f)))
 	var chips := UIKit.flow(6)
 	# Nome da história feita à mão: lenda aposentada ou ex-campeão que ainda luta.
 	if History.is_legend(w, f) and (f.retired or f.titles_won > 0):

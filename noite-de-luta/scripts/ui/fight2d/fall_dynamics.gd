@@ -54,6 +54,11 @@ var _foot := 4
 var _anchor := 0.0
 var _initial_feet := Vector2.ZERO
 var _hip_speed := 0.0
+var _release := Vector2.ZERO
+var _rest := Vector2.ZERO
+var _contact_roll := 0.0
+var _shoulder_speed := 0.0
+var _fence_time := -1.0
 
 
 ## A pose usada é a que foi mostrada no contato, com os pés já plantados.
@@ -147,6 +152,23 @@ func start(r: Rig2D, info: Dictionary, kind: int, momentum: float, balance: floa
 			8, 10:
 				speed += Vector2(pull * 0.13, (1.38 if k == 8 else 0.85) - 1.3 * _lift)
 		previous.append(joints[k] - speed * STEP)
+	# Cada tornozelo perde a carga em seu próprio instante. O pé que
+	# já estava fora da lona não pode voltar a servir de pivô.
+	for j in 2:
+		var ankle := 4 + 2 * j
+		var loaded := ankle == _foot
+		var air := smoothstep(0.12, 0.63, -joints[ankle].y / height)
+		_release[j] = _plant_time * (1.0 if loaded else 0.48) * (1.0 - air)
+		var turn := _twist if j == 0 else -_twist
+		var lead := ankle - 1 == leg
+		var bend := (0.62 if lead else 0.14) + 0.35 * turn + 0.14 * loose
+		if buckled or conscious:
+			bend += 0.47 if lead else 0.14
+		if rigid:
+			bend *= 0.36
+		_rest[j] = clampf(bend * (0.36 + 0.74 * friction) - 0.16 * energy / inertia, 0.0, 1.0)
+	_start.fall_height = -_pelvis.y
+	_start.fall_mix = 1.0
 	frames.append(_start.duplicate())
 
 
@@ -227,7 +249,10 @@ func _trunk(t: float) -> void:
 	_pace.y += fall_g * STEP
 	_pace.x *= exp(-STEP * (1.12 + support_load))
 	_pelvis += _pace * STEP
-	_pelvis.x = clampf(_pelvis.x, low + radius[0], high - radius[0])
+	# A grade devolve parte do impulso do tronco. Sem essa reação a
+	# bacia continuava avançando e endireitava a coluna em um quadro.
+	var hip_limit := maxf(radius[0], radius[2])
+	_pelvis.x = clampf(_pelvis.x, low + hip_limit, high - hip_limit)
 	if _pelvis.y >= -radius[0]:
 		_touch_speed = _pace.y
 		if _hip_speed == 0.0:
@@ -253,10 +278,19 @@ func _trunk(t: float) -> void:
 		if not wall and stop < 1.52:
 			wall = true
 			hits.append({"time":t, "speed":absf(_omega) * _reach, "fence":true})
+		if stop < 1.52 and _fence_time < 0.0:
+			_fence_time = t
+			var incoming := maxf(0.0, -sign_rot * _pace.x)
+			var recoil := clampf(absf(_omega) * _reach * 0.115 + incoming * 0.32, 0.0, 1.75)
+			_pace.x = sign_rot * recoil / inertia
+			_pace.y *= 1.0 - 0.21 * friction
 		_spin = sign_rot * stop
 		# O ombro bate depois do quadril. Permite um único retorno
 		# amortecido sem deixar a cabeça girar por baixo da lona.
-		var restitution := 0.09 if wall else clampf(0.18 / inertia, 0.10, 0.23)
+		if not wall and _shoulder_speed == 0.0:
+			_shoulder_speed = absf(_omega) * length[1]
+			_contact_roll = clampf(_twist * _shoulder_speed * 1.6 / inertia, -16.0, 16.0)
+		var restitution := 0.09 if wall else clampf((0.19 - friction * 0.09) / inertia, 0.07, 0.21)
 		_omega *= -restitution if absf(_omega) > 0.8 else 0.0
 	joints[0] = _pelvis
 	joints[1] = _pelvis + Vector2.UP.rotated(-_spin) * length[1]
@@ -314,7 +348,10 @@ func _step() -> void:
 			v.x = move_toward(v.x, 0.0, grip * (gravity * STEP + speed * 0.47) * STEP)
 			v.y = -speed * STEP * (0.12 / inertia if speed > 1.32 else 0.0)
 		previous[k] = p - v.limit_length(0.219)
-	frames.append(_pose(t))
+	var frame := _pose(t)
+	frame.fall_height = -_pelvis.y
+	frame.fall_mix = 1.0
+	frames.append(frame)
 
 
 ## O braço que estava à frente pode ficar preso entre o rosto e a lona.
@@ -353,6 +390,13 @@ func _pose(t: float) -> Dictionary:
 	p.rot += torso
 	for key in ["nl_h", "fl_h", "na_s", "fa_s"]:
 		p[key] -= torso
+	if landed >= 0.0 and _shoulder_speed > 0.0:
+		var tau := t - landed
+		# A torção se dissipa no contato do ombro e o pescoço
+		# acompanha o retorno com atraso, sem superar sua amplitude.
+		p.tw += _contact_roll * exp(-6.8 * tau) * sin(15.0 * tau)
+		var nod := minf(12.0, 0.91 * _shoulder_speed) * exp(-10.0 * tau) * sin(26.0 * tau)
+		p.head = clampf(float(p.head) + (-nod if forward else nod), -42.0, 46.0)
 	_settle_arms(p, t)
 	# Com o quadril apoiado, a tíbia encontra a lona antes de
 	# continuar dobrando. A grade pode manter o tronco sentado.
@@ -374,32 +418,8 @@ func _pose(t: float) -> Dictionary:
 			var lift := (18.0 if near else 35.0) * smoothstep(0.38, 0.57, t) * (1.0 - settle)
 			p[k] = lerpf(float(p[k]), clampf(flat + lift, 2.0, 132.0), brace)
 	else:
-		var seated := smoothstep(2.47, 0.66, -_pelvis.y / height)
-		for which: String in ["nl", "fl"]:
-			var hip := which + "_h"
-			var knee := which + "_k"
-			var near := (which == "nl") == (leg == 3)
-			var flex := 90.0 + (48.0 if near else 29.0) + loose * 6.0
-			var relax := smoothstep(0.48, 1.10 + 0.24 * inertia, t)
-			var rest := 124.0 + loose * 7.0 if near and (buckled or conscious) else 90.0
-			if rigid:
-				flex = 109.0 if near else 101.0
-			elif wall and absf(rot) < 55.0:
-				rest = 118.0 if near else 99.0
-			var max_lift := acos(clampf((-radius[4] - _pelvis.y - length[4]) / length[3], -1.0, 1.0))
-			var angle := minf(lerpf(flex, rest, relax), rad_to_deg(max_lift))
-			p[hip] = lerpf(float(p[hip]), angle - float(p.rot), seated)
-			# Resolve a flexão pela altura disponível para a tíbia.
-			# O tornozelo solto pode acompanhar o repique da bacia,
-			# mas não projetar a perna reta para o alto ao final.
-			var actual := float(p[hip]) + float(p.rot)
-			var reach := -radius[4] - _pelvis.y - length[3] * cos(deg_to_rad(actual))
-			var pitch := rad_to_deg(acos(clampf(reach / length[4], -1.0, 1.0)))
-			var kick := minf(13.0, energy * 6.0) * sin(PI * smoothstep(0.42, 0.78, t))
-			var flat := clampf(actual - pitch - (0.0 if near else kick), 2.0, 132.0)
-			p[knee] = lerpf(float(p[knee]), flat, seated)
-			if rigid:
-				_stiff_leg(p, t, which, near, angle)
+		for j in 2:
+			_back_leg(p, t, j)
 	# A projeção pode trocar o lado mais curto perto da extensão total.
 	# Limita a velocidade angular observável sem inverter o cotovelo.
 	var last: Dictionary = frames.back()
@@ -414,22 +434,45 @@ func _pose(t: float) -> Dictionary:
 	return p
 
 
-## Na queda rígida a perna estende a partir do apoio real. O alvo
-## avança com a bacia, preservando os comprimentos de coxa e canela.
-func _stiff_leg(p: Dictionary, t: float, which: String, leading: bool, angle: float) -> void:
-	var origin := _initial_feet.x if which == "nl" else _initial_feet.y
-	var up := maxf(0.02, -_pelvis.y - radius[4])
+## O calcanhar parte da posição exata do último apoio. Na queda de
+## costas o pé de trás precisa escorregar para a frente antes de o
+## joelho fechar. A sola apoiada sai por último. A extensão de repouso
+## depende de atrito e torção, sem sortear uma pose pronta.
+func _back_leg(p: Dictionary, t: float, j: int) -> void:
+	var which := "nl" if j == 0 else "fl"
+	var ankle := 4 + j * 2
+	var lead := ankle - 1 == leg
 	var a := length[3]
 	var b := length[4]
-	var limit := sqrt(maxf(0.0, (a + b) * (a + b) * 0.998 - up * up))
-	var release := smoothstep(0.04 if leading else 0.06, 0.32 if leading else 0.43, t)
-	var slack := 0.025 + 0.11 * smoothstep(0.0, 1.0, (angle - 90.0) * 0.045)
-	var x := clampf(lerpf(origin - _pelvis.x, limit * (1.0 - slack), release), -limit, limit)
-	var reach := clampf(Vector2(x, up).length(), absf(a - b) + 0.01, a + b)
+	var up := maxf(0.02, -_pelvis.y - radius[4])
+	var total := a + b
+	var span := sqrt(maxf(0.0, total * total * 0.998 - up * up))
+	var tuck := (0.36 if lead else 0.22) + loose * 0.11
+	if rigid:
+		tuck *= 0.29
+	elif buckled or conscious:
+		tuck += 0.11
+	var release := _release[j]
+	var height_load := smoothstep(0.99, 0.23, up / total)
+	var slip := smoothstep(release, release + 0.31 + 0.06 * inertia, t)
+	var glide := maxf(height_load, slip)
+	var start := _initial_feet[j] - _pelvis.x
+	var touch := contact if contact >= 0.0 else t
+	var settle := smoothstep(0.04 + 0.08 * float(lead), 0.44 + 0.23 * inertia + 0.18 * friction, t - touch)
+	var slack := lerpf(tuck, 0.008 + 0.245 * _rest[j], settle)
+	var x := clampf(lerpf(start, span * (1.0 - slack), glide), -span, span)
+	# Um calcanhar preso junto ao pé da grade desliza pela borda.
+	x = clampf(x, low + radius[4] - _pelvis.x, high - radius[4] - _pelvis.x)
+	# Restaura o arco do calcanhar solto no repique da pelve.
+	var kick := minf(0.39, 0.016 * _hip_speed * energy / inertia)
+	if ankle != _foot:
+		up -= kick * sin(PI * smoothstep(0.0, 0.26, t - touch))
+	var reach := clampf(Vector2(x, up).length(), absf(a - b) + 0.01, total)
 	var knee := acos(clampf((reach * reach - a * a - b * b) / (2.0 * a * b), -1.0, 1.0))
 	var hip := atan2(x, up) + atan2(b * sin(knee), a + b * cos(knee))
-	p[which + "_h"] = rad_to_deg(hip) - float(p.rot)
-	p[which + "_k"] = clampf(rad_to_deg(knee), 2.0, 140.0)
+	var unweight := smoothstep(0.0, 0.12, t)
+	p[which + "_h"] = lerpf(float(p[which + "_h"]), rad_to_deg(hip) - float(p.rot), unweight)
+	p[which + "_k"] = lerpf(float(p[which + "_k"]), clampf(rad_to_deg(knee), 2.0, 140.0), unweight)
 
 
 ## Uma das mãos perde a guarda primeiro. Os cotovelos conservam a
@@ -441,7 +484,8 @@ func _settle_arms(p: Dictionary, t: float) -> void:
 		var s := arm + "_s"
 		var e := arm + "_e"
 		var high: bool = index == guard
-		var delay := (0.08 if high else 0.0) + (0.12 if rigid and high else 0.0)
+		var leverage := (1.0 if index == 7 else -1.0) * _twist
+		var delay := (0.08 if high else 0.0) + (0.12 if rigid and high else 0.0) + 0.062 * leverage
 		var release := smoothstep(delay, 0.42 * inertia + delay, t)
 		var settle := smoothstep(0.37 + delay, 0.83 * inertia + delay, t)
 		if forward and high:
@@ -458,10 +502,26 @@ func _settle_arms(p: Dictionary, t: float) -> void:
 			p[s] = lerpf(float(p[s]), 73.0 - 89.0 * unlock, release)
 			p[e] = lerpf(float(p[e]), 22.0 + 5.0 * unlock, release)
 		else:
-			var hang := -9.0 if high else -22.0
+			var hang := (-9.0 if high else -22.0) + 12.0 * leverage
+			if _fence_time >= 0.0:
+				# A mão não atravessa a grade quando o corpo termina sentado.
+				var away := -35.0 if forward else 17.0
+				hang = lerpf(hang, away, smoothstep(0.0, 0.19, t - _fence_time))
 			var reach := hang - 0.46 * float(p.rot) * (1.0 - settle)
 			p[s] = lerpf(float(p[s]), reach, release * 0.85)
 			p[e] = lerpf(float(p[e]), 37.0 - 21.0 * settle, release * 0.79)
+		# Na grade, abrir o braço em busca da lona faz a luva atravessar
+		# o alambrado. O cotovelo cede e o punho desce ao lado do corpo.
+		if forward and self.high - joints[1].x < length[index] + length[index + 1] + 0.65 * height:
+			var gap := self.high - joints[1].x - radius[index]
+			# O punho chega antes do ombro. Inicia o recuo quando o
+			# espaço entre o pescoço e a grade se torna menor que o braço.
+			var press := smoothstep(2.85 * height, 0.76 * height, gap) * smoothstep(0.0, 0.11, t)
+			var space := clampf((gap - 0.33 * height) / length[index], -0.7, 1.0)
+			var pitch := rad_to_deg(asin(space)) - 8.0
+			var target := minf(float(p[s]) + float(p.rot), pitch)
+			p[s] = lerpf(float(p[s]), target - float(p.rot), press)
+			p[e] = lerpf(float(p[e]), clampf(-target + 4.0, 4.0, 38.0), press)
 
 
 func sample(t: float) -> Dictionary:
@@ -471,7 +531,7 @@ func sample(t: float) -> Dictionary:
 		_step()
 	var a: Dictionary = frames[frame]
 	var b: Dictionary = frames[frame + 1]
-	var out := {}
+	var out := {"fall_height":lerpf(a.fall_height, b.fall_height, phase - frame), "fall_mix":1.0}
 	for key: String in BODY:
 		out[key] = lerpf(float(a.get(key, 0.0)), float(b.get(key, 0.0)), phase - frame)
 	return out

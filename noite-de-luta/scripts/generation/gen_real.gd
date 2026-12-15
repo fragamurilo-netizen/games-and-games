@@ -95,7 +95,7 @@ static func size_mult(sz: float, wt: float) -> float:
 
 ## O cartel, luta a luta. Devolve {record, streak, debut, last5} e deixa o resto com quem chamou.
 ## `level`: o nível de hoje; `path`: o caminho até o MMA (de onde vem a idade da estreia).
-static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String) -> Dictionary:
+static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String, generated: bool = false, capacity: int = 46) -> Dictionary:
 	var fem := f.is_female()
 	var kind := path.split(":")[0] if path != "" else "academia"
 	var dd: Array = DEBUT.get(kind, DEBUT["academia"])
@@ -103,7 +103,12 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 	# Ninguém chega à elite com cinco lutas: o nível alto pede estrada (e puxa a estreia para trás).
 	var min_years := maxf(0.0, (level - 60.0) / 2.2) / (2.9 * (0.82 if fem else 1.0))
 	debut = minf(debut, float(age) - min_years)
-	debut = clampf(debut, 18.0, float(age) - 0.3)
+	var floor_age := 18.0
+	if generated:
+		# A experiência vem de outras modalidades. Não inventar anos de MMA
+		# antes da fase universitária, da faixa ou da mudança de esporte.
+		floor_age = float({"tardio": 23, "universitario": 22, "faixa_preta": 21, "selecao": 20, "estadio": 20}.get(kind, 18))
+	debut = clampf(debut, floor_age, maxf(floor_age, float(age) - 0.3))
 	var years := maxf(0.3, float(age) - debut + rng.randf())
 	# O auge: a idade em que ele foi (ou vai ser) o melhor que pode. Passou dela, o nível de hoje
 	# já é a queda, e o auge foi mais alto.
@@ -123,7 +128,7 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 	var fin: Array = FINISH.get(f.division, [33.0, 17.0, 50.0])
 	var style := _style_tilt(f, level)
 	var pace_k := (0.82 if fem else 1.0) * rng.randf_range(0.8, 1.2)
-	while t < years and out.size() < 46:
+	while t < years and out.size() < capacity:
 		# Nível naquela altura da carreira.
 		if t <= t_peak:
 			lvl_t = lerpf(start, peak_lvl, pow(clampf(t / t_peak, 0.0, 1.0), 0.8))

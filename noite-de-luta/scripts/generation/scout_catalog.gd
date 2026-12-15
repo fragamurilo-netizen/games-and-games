@@ -165,11 +165,21 @@ static func prepare(w: GameWorld, div: String, level: int, age: int, beginner: b
 	box.set_meta(&"origin", [w.get_instance_id(), w.week, w.next_id])
 	level = clampi(level, 35, 94)
 	age = clampi(age, 18, 46)
-	var f := FighterGenerator.make(box, div, level, age, beginner, country)
-	if Styles.bases().has(base):
-		f.base = base
-		f.base2 = Styles.pick_second(box.rng, f.base, f.is_female())
-		FighterGenerator._make_attrs(f, box.rng, level, age, DataDB.division(div), true)
+	# Copiar só as chaves impede sugerir homônimos e não altera a carreira ao cancelar.
+	var used := {}
+	var surnames := {}
+	var nicknames := {}
+	for other: Fighter in w.fighters.values():
+		used[NameGenerator._key(other.display_name())] = true
+		used[NameGenerator._key(other.first + " " + other.last)] = true
+		if other.division == div:
+			surnames[other.last] = true
+		if other.nickname != "":
+			nicknames[other.nickname] = true
+	box.set_meta(&"used_names", used)
+	box.set_meta(&"div_last", {div: surnames})
+	box.set_meta(&"nick_used", nicknames)
+	var f := FighterGenerator.make(box, div, level, age, beginner, country, base)
 	f.team_id = -1
 	f.contract.clear()
 	box.fighters[f.id] = f

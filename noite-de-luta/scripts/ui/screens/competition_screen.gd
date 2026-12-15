@@ -40,6 +40,15 @@ func _directory(w: GameWorld) -> void:
 		rows.append(_org_row(w, s, Promotions.ident_of_name(w, s + " 1")))
 	c.add_child(UIKit.section_header("No topo"))
 	c.add_child(UIKit.menu_group(rows))
+	if RealWorld.is_real(w):
+		var leagues: Array = []
+		for league: String in Leagues.KINDS:
+			var idn := Promotions._league_ident(league)
+			if OrgMarks.league(idn) != "":
+				leagues.append(_org_row(w, Leagues.short_of(league), idn, String(Leagues.spec(w, league).sede)))
+		if not leagues.is_empty():
+			c.add_child(UIKit.section_header("Ligas mundiais"))
+			c.add_child(UIKit.menu_group(leagues))
 	c.add_child(UIKit.section_header("Circuitos continentais"))
 	var crow: Array = []
 	var cont: Dictionary = DataDB.mma()["continental"]
@@ -87,8 +96,11 @@ func _page(w: GameWorld, series: String) -> void:
 		reset().add_child(UIKit.state_block("empty", "Organização não encontrada"))
 		return
 	var lk := OrgLook.of(ident)
+	var league := OrgMarks.league(ident)
 	screen_title = String(ident.get("name", series))
 	var p := Promotions.profile_of(w, ident)
+	if league != "":
+		p = Leagues.spec(w, ident.league)
 	screen_subtitle = String(p.get("sede", ""))
 	UIManager.refresh_chrome()
 	var c := reset()
@@ -107,7 +119,8 @@ func _page(w: GameWorld, series: String) -> void:
 	var rules_ev: FightEvent = mine[0] if not mine.is_empty() else null
 	if rules_ev != null:
 		var r := Promotions.rules(w, rules_ev)
-		fc.add_child(UIKit.kv("Palco", "Octógono" if bool(r.get("cage", true)) else "Ringue com cordas"))
+		var stage := "Octógono" if bool(r.get("cage", true)) else "Ringue com cordas"
+		fc.add_child(UIKit.kv("Palco", "Gaiola circular ou ringue" if league == "one" else stage))
 		fc.add_child(UIKit.kv("Regras", I18n.t(String(r.get("name", "")))))
 		fc.add_child(UIKit.kv("Pesagem", I18n.t(String(Promotions.WEIGH_TEXT.get(String(r.get("weigh", "vespera")), "")))))
 		fc.add_child(UIKit.kv("Pontuação", "Por round" if String(r.get("judging", "round")) == "round" else "Pela luta inteira"))
@@ -130,6 +143,8 @@ func _page(w: GameWorld, series: String) -> void:
 		var f: Fighter = null
 		if key in ["ufc", "lgc", "org"]:
 			f = w.fighter(int(w.champions.get(div, -1)))
+		elif league != "" and w.leagues.has(ident.league):
+			f = Leagues.champion(w, ident.league, div)
 		elif OrgEmblems.has(key) and key != "dwcs":
 			f = Promotions.cont_champ(w, key, div)
 		if f != null:

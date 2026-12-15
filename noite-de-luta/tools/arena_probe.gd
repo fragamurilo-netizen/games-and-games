@@ -82,7 +82,42 @@ func _league_belt() -> void:
 	_check(screen._holder(w, b) == 24, "Cinturão principal")
 
 
+func _league_venues() -> void:
+	var old := RealWorld._active
+	var w := GameWorld.new()
+	w.event_counters._real = 1
+	RealWorld.sync(w)
+	var stage := FightStage2D.new()
+	var ev := FightEvent.new()
+	ev.tier = 1
+	var state := w.rng.state
+	for item in [["vfl","Las Vegas","pfl",false,false], ["zen","Singapura","one",false,true],
+			["zen","Bangcoc","one",true,false], ["zen","Tóquio","one",true,false]]:
+		ev.kind = item[0]
+		ev.city = item[1]
+		var identity := Promotions.identity(w,ev)
+		var look := OrgLook.of(identity)
+		var code := OrgMarks.league(identity)
+		var rules := Promotions.rules(w,ev)
+		stage.set_event(w,ev)
+		_check(code == item[2] and look.belt.plate == code and not stage._ufc(), "Identidade de " + ev.city)
+		_check(stage.ring == item[3] and stage._circle == item[4] and stage.ring != rules.cage, "Arena de " + ev.city)
+		if ev.kind == "zen":
+			_check(rules.weigh == "hidratacao" and rules.judging == "luta" and rules.ground_knees, "Regras do ONE em " + ev.city)
+		for tex: Texture2D in [stage._brand, stage._brand_w, BeltArt.league_plate(code), OrgMarks.league_texture(code,false,true)]:
+			_check(tex != null and tex.get_width() > 0, "Textura da liga em " + ev.city)
+	w.event_counters.erase("_real")
+	RealWorld.sync(w)
+	ev.city = "Singapura"
+	stage.set_event(w,ev)
+	_check(stage._league_art == "" and stage.ring and not stage._circle, "Arena da Zenith fictícia")
+	_check(state == w.rng.state, "O desenho de arena afetou o sorteio")
+	stage.free()
+	RealWorld.activate(old)
+
+
 func _run() -> void:
+	_league_venues()
 	_league_belt()
 	_mechanics()
 	for song: String in Walkout.BPM:

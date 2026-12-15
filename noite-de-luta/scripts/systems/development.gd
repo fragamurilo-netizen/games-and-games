@@ -234,6 +234,10 @@ static func month(w: GameWorld) -> void:
 			if rk0 >= 0 and rk0 <= 15 and f.streak >= 0:
 				# Quem ainda briga pelo cinturão (top 5) segura mais: é a elite que vende o evento.
 				p *= 0.3 if rk0 <= 5 else 0.5
+			# No elenco completo, o contrato e a boa fase dão fôlego a quem ainda
+			# luta regularmente. Desgaste, inatividade e o limite de idade continuam abaixo.
+			if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and age < 41:
+				p *= 0.22 if f.streak > 0 else (0.38 if f.streak >= -1 else 0.60)
 		# 1.56.0: quem não chega ao topo larga antes (cartel negativo, derrotas seguidas, cabeça
 		# cansada de nocaute), como no MMA de verdade, onde a maioria para antes dos 30. Dinheiro
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
@@ -452,6 +456,7 @@ static func _culture_guess(f: Fighter) -> String:
 
 
 static func retire(w: GameWorld, f: Fighter) -> void:
+	Promotions.exit_record(w, f, "Aposentadoria")
 	f.retired = true
 	f.retired_week = w.week
 	Vida.on_retire(w, f)

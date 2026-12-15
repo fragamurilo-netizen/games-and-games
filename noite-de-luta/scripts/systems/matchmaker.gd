@@ -760,7 +760,7 @@ static func _make_offer(w: GameWorld, f: Fighter, opp_override: Fighter = null, 
 	var tier := Rankings.tier_of(w, f)
 	if not f.is_pro():
 		tier = 0
-	elif w.rng.randf() < 0.15 and tier < 2:
+	elif w.rng.randf() < 0.15 and tier < 2 and (tier == 0 or not Promotions.expanded(w)):
 		tier += 1 # chance de subir de nível
 	# Sem noite na semana em que ele não luta (Ramadã): a proposta cairia ao aceitar.
 	var evs := Calendar.open_events(w, tier, maxi(w.week + 3, free_from(w, f)), w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week))
@@ -810,7 +810,7 @@ static func _offer_set(w: GameWorld, f: Fighter) -> Array:
 	var lo := maxi(w.week + 3, free_from(w, f))
 	var evs := Calendar.open_events(w, tier, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 4)
 	var up: Array = []
-	if f.is_pro() and tier < 2 and w.rng.randf() < 0.3:
+	if f.is_pro() and tier < 2 and w.rng.randf() < 0.3 and (tier == 0 or not Promotions.expanded(w)):
 		up = Calendar.open_events(w, tier + 1, lo, w.week + 9).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Vida.blocked(f, e.week)).slice(0, 3)
 	if evs.is_empty() and up.is_empty():
 		return []
@@ -913,6 +913,19 @@ static func accept_offer(w: GameWorld, offer: Dictionary) -> String:
 	if f == null or o == null or ev == null:
 		return "A proposta não vale mais."
 	# Lesão leve (até duas semanas) não impede: a proposta foi feita contando com a volta (`bookable`).
+	if Promotions.expanded(w):
+		# Convites podem sobreviver a uma virada de semana e à assinatura em outra liga.
+		if ev.closed or ev.week < w.week or int(offer.get("expires", ev.week)) < w.week or f.division != o.division:
+			return "A data ou a categoria mudou."
+		if Leagues.signed(f) or Leagues.signed(o) or Rival.signed(f) or Rival.signed(o):
+			return "Um dos atletas assinou com outra liga."
+		if ev.kind == "dwcs" and (not Promotions.dwcs_eligible(w, f) or not Promotions.dwcs_eligible(w, o)):
+			return "O convite do Contender Series perdeu a validade."
+		if Promotions.on_roster(w, o) != (ev.tier == 2):
+			return "O adversário mudou de organização."
+		if Promotions.on_roster(w, f) != (ev.tier == 2):
+			if ev.tier != 2 or not offer.get("substituto", false) or Promotions._candidate(w, f).is_empty():
+				return "A proposta não vale para o contrato atual."
 	if f.bout_id >= 0 or (not f.injury.is_empty() and int(f.injury.get("weeks", 0)) > 2) or not can_fight_on(w, f, ev.week):
 		return "%s não está disponível." % f.short_name()
 	if o.bout_id >= 0 or not o.injury.is_empty() or not can_fight_on(w, o, ev.week):

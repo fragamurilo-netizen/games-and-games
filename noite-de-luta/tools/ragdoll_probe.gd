@@ -22,6 +22,8 @@ func _run(kind: int, direction: float, wall: bool, hz: int, heavy: bool) -> Dict
 	rig.reset_feet()
 	var body := Body.new()
 	body.start(rig, {"base_loss":0.21, "impulse":1.2}, kind, 1.36, 0.72, -0.75 * direction, 15.0, 0.53)
+	var previous_height := -float(rig.joints(0.0, 0.0, 1.0).hip.y)
+	rig.plant = false
 	var peak := 0.0
 	var prev_rot := 0.0
 	var midway := {}
@@ -31,6 +33,27 @@ func _run(kind: int, direction: float, wall: bool, hz: int, heavy: bool) -> Dict
 		frame = body.sample(float(frame_id) / rate)
 		if frame_id == hz / 2:
 			midway = frame.duplicate()
+		rig.pose = frame
+		var drawn := rig.joints(0.0, 0.0, 1.0)
+		var hip := -float(drawn.hip.y)
+		_check(absf(hip - previous_height) < 23.0 / rate, "Salto vertical na bacia")
+		_check(absf(hip - float(frame.fall_height)) < 0.45, "O pé puxou a bacia para fora da trajetória")
+		# A guarda inicial do ensaio começa sobre a grade. Depois de
+		# recolher a proteção, nenhuma junta pode permanecer para fora.
+		if wall and float(frame_id) / rate >= 0.26:
+			for key: String in ["na_el", "na_wr", "fa_el", "fa_wr", "nl_an", "fl_an"]:
+				_check(absf(drawn[key].x) <= 15.0, "%s fora da grade. Queda %d, quadro %d, x %.3f" % [key, kind, frame_id, drawn[key].x])
+		previous_height = hip
+		for side: String in ["nl","fl"]:
+			var knee: Vector2 = drawn[side + "_kn"]
+			var ankle: Vector2 = drawn[side + "_an"]
+			var thigh := knee - Vector2(drawn.hip)
+			var shin := ankle - knee
+			_check(knee.y <= 0.003 and ankle.y <= 0.003, "Perna desenhada abaixo da lona")
+			_check(absf(thigh.length() - rig.thigh_length * rig.height_k) < 0.003, "Fêmur encurtado")
+			_check(absf(shin.length() - rig.shin_length * rig.height_k) < 0.003, "Canela esticada")
+			var angle := rad_to_deg(thigh.angle_to(shin)) * direction
+			_check(angle >= -0.1 and angle <= 156.1, "Dobra inválida na projeção do joelho")
 		_check(is_finite(frame.x) and absf(rig.px + frame.x * direction) < 15.0, "Quadril fora da grade")
 		_check(absf(float(frame.rot) - prev_rot) <= 840.0 / rate, "Tronco invertido")
 		prev_rot = frame.rot
@@ -115,7 +138,33 @@ func _continuation(guard: String, legacy: bool) -> void:
 	stage.free()
 
 
+func _impact_handoff() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 327
+	var stage := FightStage2D.new()
+	stage.setup(world, FighterGenerator.make(world, "M84", 75.0), FighterGenerator.make(world, "M84", 74.0))
+	stage.archive_clip = true
+	var strike := {"type":"golpe", "k":"direto", "side":0, "pos":"solto", "dist":1, "g":"", "top":-1, "cage":false, "r":1, "t":22.0,
+		"hit":true, "dmg":1.4, "z":"head"}
+	var result := {"type":"fim", "m":"KO", "ko":"desaba", "side":0, "pos":"solto", "dist":1, "g":"", "top":-1, "cage":false, "r":1, "t":22.0}
+	var events := [strike.duplicate(), result.duplicate()]
+	stage.add_beat(strike)
+	stage.add_beat(result)
+	var delay := 0.0
+	for i in 150:
+		stage._process(1.0 / 60.0)
+		if stage._ended:
+			break
+		if stage._act.get("hit", false):
+			delay += 1.0 / 60.0
+	_check(stage._ended and delay > 0.0 and delay < 0.14, "Retorno à guarda antes do nocaute")
+	_check(events == [strike, result], "A queda modificou o resultado")
+	_check(stage._fall.has("body"), "Sem trajetória para o nocaute")
+	stage.free()
+
+
 func _initialize() -> void:
+	_impact_handoff()
 	_contact_response()
 	for guard: String in ["", "guarda", "lateral"]:
 		_continuation(guard, false)

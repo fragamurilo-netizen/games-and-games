@@ -4,8 +4,9 @@ extends RefCounted
 ## X é a distância para fora da coxa e Y o deslizamento em direção ao joelho.
 ## O quadro grava só o deslocamento resolvido, sem velocidades ou impulsos.
 const KEYS := ["dart_nl", "dart_fl", "front_gap_nl", "front_gap_fl", "back_gap_nl", "back_gap_fl",
-	"front_slip_nl", "front_slip_fl", "back_slip_nl", "back_slip_fl", "strap_rear", "band_pull"]
-const PAIRS := 5
+	"front_slip_nl", "front_slip_fl", "back_slip_nl", "back_slip_fl",
+	"pocket_nl", "pocket_fl", "ripple_nl", "ripple_fl", "strap_rear", "band_pull"]
+const PAIRS := 7
 
 var _q := PackedVector2Array()
 var _v := PackedVector2Array()
@@ -19,6 +20,11 @@ var _touch := 0.0
 var _draw_in := Vector2.ZERO
 var _last_reach := Vector2.ZERO
 var _attached := false
+# Ar entre a coxa e os dois painéis. O tecido tem inércia própria mesmo
+# quando as bordas já mudaram de direção. Um estado independente por perna.
+var _pocket := Vector2.ZERO
+var _flap := Vector2.ZERO
+var _flap_rate := Vector2.ZERO
 
 
 func _init() -> void:
@@ -38,6 +44,9 @@ func reset(p: Dictionary) -> void:
 	_touch = 0.0
 	_draw_in = Vector2.ZERO
 	_attached = false
+	_pocket = Vector2.ZERO
+	_flap = Vector2.ZERO
+	_flap_rate = Vector2.ZERO
 
 
 func impact(force: float, zone: String) -> void:
@@ -124,14 +133,47 @@ func _top_step(dt: float, p: Dictionary, rise: float, twist: float, fabric: Vect
 	p.band_pull = _top.y
 
 
+## O ar entra pela boca da perna ao levantar o joelho. O volume decai
+## conforme a abertura, a permeabilidade do tecido e a pressão de contato.
+## A borda segue a diferença de velocidade das tiras e o golpe de ar
+## ao fechar a fenda. A frequência cresce no tecido curto e rígido.
+func _flutter(side: int, dt: float, wind: Vector2, freedom: float, seal: float, speed: float,
+		fabric: Vector4, weave: Vector4, support: float, wet: float) -> void:
+	var volume := _pocket[side]
+	var exposed := freedom * (1.0 - support) * (1.0 - wet * 0.27)
+	var inlet := maxf(0.0, wind.y) + 0.38 * absf(wind.x)
+	var close := clampf(inlet * inlet * 0.0024 * weave.w * seal, 0.0, 0.116) * exposed
+	var leak := 7.0 + 14.0 * (1.0 - seal) + 12.0 * maxf(0.0, 1.0 - weave.w) + support * 23.0
+	var response := 27.0 if close > volume else leak
+	_pocket[side] = lerpf(volume, close, 1.0 - exp(-dt * response))
+	var release := (volume - _pocket[side]) / dt
+	var front := _v[4 * side + 1]
+	var back := _v[4 * side + 3]
+	var pull := 0.021 * (front.x - back.x) - 0.017 * (front.y + back.y)
+	var offset := clampf(pull + 0.048 * release, -0.097, 0.097) * exposed
+	var rate := _flap_rate[side]
+	var position := _flap[side]
+	var frequency := clampf(speed * 1.58, 21.0, 43.0)
+	var damping := 0.19 + 0.43 * fabric.z + support * 0.46 + wet * 0.18
+	var n := clampi(ceili(dt * 150.0), 1, 36)
+	var h := dt / n
+	for k in n:
+		rate += h * (frequency * frequency * (offset - position) - 2.0 * frequency * damping * rate)
+		var next := clampf(position + rate * h, -0.113, 0.113)
+		rate = (next - position) / h
+		position = next
+	_flap[side] = position
+	_flap_rate[side] = rate
+
+
 func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, accel: Vector2, turns: Vector2,
-		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4, top: bool, tension: Vector4) -> void:
+		twist: float, seated: float, mobility: float, shape: Vector4, fabric: Vector4, weave: Vector4, top: bool, tension: Vector4, wet: float = 0.0) -> void:
 	# Chegada do corpo no chão. Uma vez apoiado, a carga fica estática.
 	var landing := maxf(0.0, seated - _touch)
 	_touch = seated
 	_mat = maxf(_mat, landing * (0.37 + 0.094 * maxf(0.0, -move.y)))
 	var gap := shape.z * 0.36 * maxf(0.62, fabric.x)
-	var mass := fabric.y * (0.73 + 0.29 * shape.x)
+	var mass := fabric.y * (0.73 + 0.29 * shape.x) * (1.0 + 0.23 * wet)
 	var speed := clampf(19.5 * sqrt(weave.x / mass), 14.0, 31.0)
 	var stretch := 1.024 + 0.039 * mobility / weave.x
 	var freedom := mobility * (0.31 + 0.69 * smoothstep(0.018, 0.232, shape.z))
@@ -142,7 +184,7 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 		var release := clampf((reach - _last_reach[side]) / dt, -3.0, 3.0) if _attached else 0.0
 		_last_reach[side] = reach
 		var shortening := smoothstep(0.018, 0.47, 1.0 - reach)
-		var friction := fabric.w * (0.58 + 0.42 * seated)
+		var friction := minf(1.0, fabric.w * (0.58 + 0.42 * seated + 0.42 * wet))
 		var pull := shortening * (0.059 + 0.046 * shape.x)
 		var delta := pull - _draw_in[side]
 		var response := 29.0 if delta > 0.0 else 13.0 - 7.0 * friction
@@ -162,24 +204,29 @@ func step(dt: float, p: Dictionary, mount: PackedFloat32Array, move: Vector2, ac
 		var pressure := seal * drag * (0.38 * wind.x * wind.x + maxf(0.0, wind.y) * 3.4)
 		var first := side * 4
 		var slip := 0.5 * (_q[first + 1].y + _q[first + 3].y)
+		var contact := 0.0
 		for edge in 2:
 			var sign_edge := 1.0 if edge == 0 else -1.0
 			var grip := seated * fabric.w * (1.0 - smoothstep(-0.21, 0.32, cross.y * sign_edge + radial.y))
+			contact = maxf(contact, grip)
 			var drive := Vector2(sign_edge * 0.49 * load_x, 0.43 * load_y + sign_edge * (omega * 1.66 + turn * 5.1))
 			var wrap := _draw_in[side] * (1.0 + 0.31 * sign_edge)
 			drive.y += 8.6 * release - speed * speed * wrap
 			drive.x += speed * speed * (0.45 * wrap - 0.011 * maxf(0.0, release))
 			drive *= freedom * (1.0 - grip)
 			var airflow := Vector2(sign_edge * wind.x, wind.y + sign_edge * omega * 0.36)
-			_strip(first + edge * 2, dt, shape.x, gap, freedom, stretch, speed, fabric.z,
+			_strip(first + edge * 2, dt, shape.x, gap, freedom, stretch, speed, fabric.z + 0.14 * wet,
 				drive, airflow, drag, pressure, grip, slip)
-		# Prega tensionada entre as duas tiras. Só os cinco deslocamentos
+		_flutter(side, dt, wind, freedom, seal, speed, fabric, weave, contact, wet)
+		# Prega tensionada entre as duas tiras. Só os deslocamentos
 		# efetivamente necessários ao desenho seguem para o replay.
 		p[KEYS[side]] = _q[first].x - _q[first + 2].x + 0.48 * (_q[first].y + _q[first + 2].y)
 		p[KEYS[side+2]] = _q[first + 1].x
 		p[KEYS[side+4]] = _q[first + 3].x
 		p[KEYS[side+6]] = _q[first + 1].y
 		p[KEYS[side+8]] = _q[first + 3].y
+		p[KEYS[side+10]] = _pocket[side]
+		p[KEYS[side+12]] = _flap[side]
 	if top:
 		_top_step(dt, p, accel.y, twist, fabric, tension)
 	else:

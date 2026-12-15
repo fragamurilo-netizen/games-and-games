@@ -64,6 +64,9 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	if params.get("career", false):
 		c.add_child(UIKit.segment([["game",I18n.t("Carreira")], ["real",I18n.t("UFC real")]], "game" if career else "real", _source))
+	if career:
+		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
+		c.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
 	var pool_label := I18n.t("Contratos") if book.contracts else I18n.t("Elegíveis")
 	var sections := [["all",pool_label if career else I18n.t("Ativos")], ["top",I18n.t("Top 15")], ["champs",I18n.t("Campeões")], ["p4p",I18n.t("Peso por peso")]]
 	if career:
