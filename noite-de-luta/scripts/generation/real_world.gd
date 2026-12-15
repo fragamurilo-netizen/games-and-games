@@ -535,8 +535,8 @@ static func apply(w: GameWorld) -> void:
 ## lugar de um gerado livre da mesma categoria, de preferência do mesmo país, e fica com o nível,
 ## o rating e o id dele. Acabadas as vagas, até REGIONAL_EXTRA por categoria entram como atletas
 ## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
-## os campeões na frente. Os do ONE assinam com a liga asiática e o campeão de verdade fica com o
-## cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
+## os campeões na frente. Os do ONE assinam com a liga asiática, cada um numa vaga nova (3.26: não
+## tiram ninguém dos circuitos), e o campeão de verdade fica com o cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
 const REGIONAL_EXTRA := 12
 
 static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -558,23 +558,27 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 		for row: Array in rows:
 			var e: Dictionary = row[2]
+			var one := String(e.get("org", "")) == "one" and div in zen
 			var old: Fighter = null
-			for cand: Fighter in pool:
-				if not used.has(cand.id) and cand.nation == String(e.get("pais", "")):
-					old = cand
-					break
-			if old == null:
+			# Quem é do ONE assina com a liga asiática: entra numa vaga nova, sem tirar ninguém
+			# dos circuitos (com as vagas tomadas, uma categoria ficava com menos de dez por nível).
+			if not one:
 				for cand: Fighter in pool:
-					if not used.has(cand.id):
+					if not used.has(cand.id) and cand.nation == String(e.get("pais", "")):
 						old = cand
 						break
+				if old == null:
+					for cand: Fighter in pool:
+						if not used.has(cand.id):
+							old = cand
+							break
 			var lvl := -1.0
 			if old == null:
-				if extra >= REGIONAL_EXTRA:
-					break
-				# Vaga nova no circuito, no nível de quem chega dos eventos nacionais. Só a moldura
-				# que _put lê (sem gerar um lutador inteiro para jogar fora).
-				lvl = rng.randf_range(50.0, 64.0)
+				if not one and extra >= REGIONAL_EXTRA:
+					continue
+				# Vaga nova, no nível de quem chega dos eventos nacionais (do ONE, no da liga). Só a
+				# moldura que _put lê (sem gerar um lutador inteiro para jogar fora).
+				lvl = clampf(78.0 - 1.6 * one_pos + rng.randf_range(-2.0, 2.0), 52.0, 80.0) if one else rng.randf_range(50.0, 64.0)
 				old = Fighter.new()
 				old.id = w.new_id()
 				old.division = div
@@ -583,9 +587,9 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 				old.popularity = clampf((lvl - 45.0) * 1.3 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
 				old.last_fight_week = w.week - rng.randi_range(2, 22)
 				old.contract = {"cut": 0.2, "fights": rng.randi_range(2, 6)}
-				extra += 1
+				if not one:
+					extra += 1
 			used[old.id] = true
-			var one := String(e.get("org", "")) == "one" and div in zen
 			var f := _put(w, old, e, gyms, rng, 99, one_pos if one else -1, lvl)
 			w.fighters.erase(f.id)
 			f.id = old.id
