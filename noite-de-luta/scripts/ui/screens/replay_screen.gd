@@ -4,6 +4,20 @@ const Reel := preload("res://scripts/systems/fight_reel.gd")
 const TV := preload("res://scripts/ui/cagepulse_tv.gd")
 const Special := preload("res://scripts/systems/tv_specials.gd")
 const BREAK_S := 3.0
+## Velocidades do botão, em ordem de toque. 1× é o ritmo real da luta (antes 0,82×, o mais
+## lento da tela de luta, e o replay parecia arrastado).
+const SPEEDS: Array[float] = [1.0, 2.0, 0.5]
+const SPEED_LABELS := ["1×", "2×", "0,5×"]
+## O lance que fecha o recorte, quando é grande (knockdown, nocaute, finalização encaixada,
+## golpe que balança), passa em câmera lenta, como na reprise da TV. O resto corre no ritmo.
+const CLIMAX_MIN := 3.4
+const CLIMAX_RATE := 0.5
+## Recorte fraco (o maior lance do round foi um golpe de raspão) é pulado na sequência
+## automática quando a luta tem algum lance de verdade. Tocar em "próximo lance" ainda mostra.
+const WEAK := 1.6
+## Pausa entre um recorte e outro e o máximo de segundos de luta antes do lance.
+const GAP_S := 0.45
+const LEAD_S := 8.0
 
 var _b: Bout
 var _slot: VBoxContainer
@@ -15,7 +29,8 @@ var _stage: FightStage2D
 var _index := 0
 var _pending: Array
 var _pause := false
-var _slow := false
+var _speed := 0
+var _climax := false
 var _done := false
 var _gap := 0.0
 var _clock_action := -1
@@ -147,14 +162,12 @@ func _controls() -> HBoxContainer:
 	controls.add_child(_toggle)
 	_next = UIKit.icon_button("forward", _step.bind(1), I18n.t("Próximo lance"))
 	controls.add_child(_next)
-	var speed := UIKit.button("0,5×" if _slow else "1×", "GhostButton")
+	var speed := UIKit.button(SPEED_LABELS[_speed], "GhostButton")
 	speed.custom_minimum_size.x = 84
-	speed.tooltip_text = I18n.t("Câmera lenta")
-	speed.toggle_mode = true
-	speed.button_pressed = _slow
-	speed.toggled.connect(func(on: bool):
-		_slow = on
-		speed.text = "0,5×" if on else "1×"
+	speed.tooltip_text = I18n.t("Velocidade")
+	speed.pressed.connect(func():
+		_speed = (_speed + 1) % SPEEDS.size()
+		speed.text = SPEED_LABELS[_speed]
 		_stage.time_scale = _rate())
 	controls.add_child(speed)
 	return controls
@@ -265,7 +278,18 @@ func _related(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 
 
 func _rate() -> float:
-	return AppSettings.FIGHT_MOTION[0] * (0.5 if _slow else 1.0)
+	return SPEEDS[_speed] * (CLIMAX_RATE if _climax else 1.0)
+
+
+## Próximo recorte da sequência automática. Pula os fracos se a luta tiver um lance forte.
+func _next_clip() -> int:
+	var strong := false
+	for clip: Array in _b.reel:
+		strong = strong or Reel.climax(clip) >= WEAK
+	for i in range(_index + 1, _b.reel.size()):
+		if not strong or Reel.climax(_b.reel[i]) >= WEAK:
+			return i
+	return -1
 
 
 func _update_controls() -> void:
@@ -304,11 +328,15 @@ func _play(index: int) -> void:
 	_stage.archive_clip = true
 	_stage.intro = false
 	_stage.walkout = false
+	_climax = false
 	_stage.time_scale = _rate()
 	_stage.set_scorebug({"a": fa.short_name().to_upper(), "b": fb.short_name().to_upper(),
 		"ta": "", "tb": "", "title": TV.NAME.to_upper(), "rounds": _b.rounds})
 	_mount()
 	_pending = Reel.unpack(_b.reel[index])
+	# Lances muito antes do principal ficam de fora: o recorte começa perto da jogada.
+	while _pending.size() > 2 and float(_pending.back().t) - float(_pending.front().t) > LEAD_S:
+		_pending.pop_front()
 	var first: Dictionary = _pending.front()
 	_stage.bug.r = int(first.r)
 	_stage.bug.clock = Fmt.clock(FightEngine.ROUND_S - float(first.t))
@@ -318,6 +346,9 @@ func _play(index: int) -> void:
 
 func _feed() -> void:
 	_stage.add_beat(_pending.pop_front())
+	if _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN:
+		_climax = true
+		_stage.time_scale = _rate()
 
 
 func _process(delta: float) -> void:
@@ -343,11 +374,15 @@ func _process(delta: float) -> void:
 		return
 	if not _stage.idle():
 		return
+	if _climax:
+		_climax = false
+		_stage.time_scale = _rate()
 	_gap += delta
-	if _gap < 0.85:
+	if _gap < GAP_S:
 		return
-	if _index + 1 < _b.reel.size():
-		_play(_index + 1)
+	var next := _next_clip()
+	if next >= 0:
+		_play(next)
 		return
 	_stage.set_process(false)
 	if _cursor + 1 < _lineup.size():

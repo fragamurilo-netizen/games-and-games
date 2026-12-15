@@ -1430,6 +1430,14 @@ var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
 const WIPE_S := 0.55
+## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
+## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
+## velocidade da tomada. Na 3.19 a tomada ficou quase no ritmo da luta: a câmera lenta funda
+## fica só perto do contato (a rampa de `_play_replay`), e o bloco inteiro caiu de ~30 s para ~15 s.
+const REEL_MIN := 1.2
+const REEL_LEAD := 1.0
+const REEL_TAIL := 0.85
+const REEL_SPEED := 0.78
 var _wipe := 0.0
 ## Tremor da câmera no golpe forte (deslocamento do quadro).
 var _sh := Vector2.ZERO
@@ -2529,12 +2537,14 @@ func _process(delta: float) -> void:
 		_time += dt
 		_play_replay(delta)
 		return
-	# Intervalo: o melhor momento do round em câmera lenta, enquanto eles vão para o canto.
+	# Intervalo: o melhor momento do round, enquanto eles vão para o canto. Só passa um lance
+	# que valha o replay; a entrada corre quase no ritmo da luta e a câmera lenta fica no contato.
 	if _corner_on() and _bt >= 0.5 and not _best.is_empty() and not bool(_best.get("played", false)) and _queue.is_empty() \
 			and production >= 1 and time_scale < 2.0 and not AppSettings.reduce_motion and _medical_side < 0:
 		_best["played"] = true
 		var at := float(_best["at"])
-		_start_replay(_best["frames"], [[at - 1.4, at + 1.3, 0.42, at - 0.1]], {"hl": true, "snap": _frame(0.0)})
+		if float(_best.get("score", 0.0)) >= REEL_MIN:
+			_start_replay(_best["frames"], [[at - REEL_LEAD, at + REEL_TAIL, REEL_SPEED, at - 0.1]], {"hl": true, "snap": _frame(0.0)})
 		if not replay.is_empty():
 			_caption_t = 0.0
 			return
@@ -4450,6 +4460,47 @@ func _fit_strike(it: Dictionary) -> void:
 			if r.grounded():
 				lift = minf(lift, maxf(0.0, 0.119 - float(r.pose.y)))
 			r.pose.y += lift
+			if part == "e" and gr[3] == "head":
+				_rise_to_elbow(r, who, gr, e, weight, target, limb.left(1))
+
+
+## Cotovelada no rosto de quem está mais ereto. A altura da bacia depende
+## de `y` em degrau: pouco acima de zero os pés se replantam e o quadril
+## desce quase uma coxa. Busca a menor elevação em que o úmero, mirado do
+## ombro final, ainda alcança o contato, sem passar do limite do salto.
+func _rise_to_elbow(r: Rig2D, who: Dictionary, gr: Array, e: float, weight: float, target: Vector2, arm: String) -> void:
+	if weight <= 0.02:
+		return
+	var key := arm + "a_s"
+	var length := r.upper_arm * r.reach_k * float(SubScenes.joints_of(r).U)
+	var y0 := float(r.pose.get("y", 0.0))
+	var aim0 := float(r.pose.get(key, 0.0))
+	var gap := func(y: float) -> float:
+		r.pose["y"] = y
+		return target.distance_to(SubScenes.joints_of(r)[arm + "a_sh"]) - length
+	var lo := y0
+	var hi := maxf(y0, 0.34)
+	var at0: float = gap.call(lo)
+	if at0 <= 0.0 or hi <= lo:
+		r.pose["y"] = y0
+		return
+	var best := hi
+	if float(gap.call(hi)) > 0.0:
+		# Mesmo no salto não alcança: fica onde o ombro chega mais perto.
+		if float(gap.call(hi)) >= at0:
+			r.pose["y"] = y0
+			return
+	else:
+		for i in 8:
+			var mid := 0.5 * (lo + hi)
+			if float(gap.call(mid)) > 0.0:
+				lo = mid
+			else:
+				hi = mid
+		best = hi
+	r.pose["y"] = lerpf(y0, best, weight)
+	r.pose[key] = aim0
+	SubScenes.apply_grab(who, gr, e, weight, 0.0, target)
 
 
 ## A patela encosta na superfície anterior do abdômen. O eixo acompanha
@@ -6353,7 +6404,10 @@ func _keep_best() -> void:
 func _play_reel() -> void:
 	if _reel.is_empty() or production < 1 or time_scale >= 2.0 or AppSettings.reduce_motion or not is_visible_in_tree():
 		return
-	var picks: Array = _reel.duplicate()
+	# Round sem lance forte não entra (antes um jab de raspão virava "melhor momento").
+	var picks: Array = _reel.filter(func(it: Dictionary) -> bool: return float(it["score"]) >= REEL_MIN)
+	if picks.is_empty():
+		return
 	if picks.size() > 3:
 		# Luta de cinco rounds: ficam os três maiores, na ordem em que aconteceram.
 		picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
@@ -6370,11 +6424,11 @@ func _play_reel() -> void:
 		var it: Dictionary = picks[i]
 		var at := float(it["at"])
 		frames.append_array(it["frames"])
-		wins.append([at - 1.3, at + 1.2, 0.45, at - 0.1])
+		wins.append([at - REEL_LEAD, at + REEL_TAIL, REEL_SPEED, at - 0.1])
 		rounds.append(int(it["round"]))
 	var best: Dictionary = picks[top]
 	if picks.size() > 1 and float(best["score"]) >= 2.2:
-		wins.append([float(best["at"]) - 0.7, float(best["at"]) + 1.0, 0.28, float(best["at"]) - 0.1, true])
+		wins.append([float(best["at"]) - 0.45, float(best["at"]) + 0.6, 0.4, float(best["at"]) - 0.1, true])
 		rounds.append(int(best["round"]))
 	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
 	if not replay.is_empty():
