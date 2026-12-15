@@ -1,0 +1,150 @@
+# Retomar o desenvolvimento do CagePulse MMA
+
+## Onde começar
+
+O jogo é um simulador de gestão de MMA para Android, em retrato (390 × 844),
+com carreiras de empresário de academia e de presidente de organização e um
+modo de boxe. A entrada é `scenes/main.tscn`. Use Godot 4.7.2, GDScript e
+GL Compatibility. No Windows, abra `project.godot`, aguarde a importação e
+pressione F5. Veja [o guia de Windows](docs/WINDOWS.md) para a prévia de luta.
+
+1. Leia [AGENTS.md](AGENTS.md) e o início de [docs/HANDOFF.md](docs/HANDOFF.md).
+   As rodadas estão em ordem decrescente. Comece pela 128 e pela 127. Consulte
+   as seções **Avisos** e **Comandos** no fim do diário conforme a tarefa.
+2. Em um clone, confira `git status -sb` e `git log -1 --oneline`. Na passagem
+   em 15/12/2026, o [PR #144](https://github.com/fragamurilo-netizen/games-and-games/pull/144)
+   estava aberto em `codex/ndl-197-luz`. O jogo veio de `5535b20` e o fluxo de
+   prévias de `e0fbfa5`. A versão é **3.11.0**, código Android **153** e
+   `Portraits.VERSION` **65**. Confira os arquivos atuais antes de incrementar.
+3. Enquanto o PR estiver aberto, crie sua branch a partir da ponta dele,
+   preservando mudanças locais. Se já foi integrado, use a base atualizada.
+   Uma cópia em ZIP permite testar sem Git. Para enviar alterações, use um
+   clone e transfira apenas os arquivos que você modificou.
+
+Para um clone novo enquanto a base estiver no PR #144, estes comandos trazem o
+jogo e os fluxos do GitHub. Escolha um nome novo para sua branch de trabalho.
+
+```bash
+git clone --filter=blob:none --sparse --branch codex/ndl-197-luz https://github.com/fragamurilo-netizen/games-and-games.git
+cd games-and-games
+git sparse-checkout set noite-de-luta .github/workflows
+git switch -c claude/cagepulse-continuacao
+cd noite-de-luta
+```
+
+## O que já funciona na 3.11.0
+
+- **Elenco UFC → Perfis reais → Visual** reúne Rose Namajunas, Valentina
+  Shevchenko, Alex Pereira, Charles Oliveira, Ilia Topuria, Islam Makhachev,
+  Alexa Grasso e Natália Silva. Compare retrato, corpo e guarda. A foto local
+  é opcional. Esses oito receberam revisão visual com referências fornecidas.
+- O catálogo tem **817 fichas** (683 UFC, 74 PFL, 60 ONE). O recorte de
+  UFCStats vai até 12/12/2026. As fichas do ONE cobrem MMA e não criam
+  contratos no mundo. Separe fatos históricos, atributos simulados e o
+  estado da carreira. Preserve as edições do jogador ao reabrir o save.
+- A PFL destaca a chave, a fase e o prêmio. O ONE destaca o cinturão, os
+  desafiantes e o recinto. Confira a identidade em sede, cartaz e placar,
+  inclusive na câmera 3D. Replays e melhores momentos ficam na CagePulse TV.
+- O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
+  saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
+
+## Arquivos de entrada
+
+Os caminhos da tabela são relativos a `scripts/`.
+
+| Área | Comece por |
+| --- | --- |
+| Saves e mundo | `autoload/game_manager.gd`, `generation/world_generator.gd`, `systems/career.gd` |
+| Ligas, academia e talentos | `systems/promotions.gd`, `systems/facilities.gd`, `systems/scouting.gd` |
+| Fichas e fotos | `systems/athlete_book.gd`, `generation/real_photos.gd`, `generation/real_photo_fetcher.gd`, `ui/screens/athlete_files_screen.gd` |
+| Traços, tatuagens e corpo | `generation/face_gen.gd`, `generation/roster_look.gd`, `generation/ink_art.gd`, `ui/components/portrait_view.gd`, `ui/components/body_view.gd` |
+| Simulação e som | `systems/fight_engine.gd`, `autoload/audio_manager.gd`, `systems/boxing_match.gd`, `systems/boxing_world.gd` |
+| Movimento e câmera | `ui/fight2d/rig2d.gd`, `ui/fight2d/fight_stage_2d.gd`, `ui/fight2d/fight_view_3d.gd` |
+| Transmissão e eventos | `ui/fight2d/competition_tv.gd`, `ui/cagepulse_tv.gd`, `ui/screens/competition_screen.gd`, `ui/screens/event_screen.gd` |
+
+## Próximas frentes sugeridas
+
+Siga a tarefa mais recente do Murilo. As frentes abaixo registram objetivos
+de produto, sem versão ou publicação agendada.
+
+**Distribuição com atletas fictícios e Mundo real opcional.** Nova carreira
+já começa com `_real = false` em `scripts/ui/screens/new_career_screen.gd`.
+O APK pessoal ainda inclui os JSON reais pelo filtro de `export_presets.cfg`,
+e `AppSettings.real_ufc` inicia ligado em `scripts/core/app_settings.gd`.
+Hoje `scripts/generation/real_world.gd` lê `user://mundo_real.json` antes
+de `res://data/world/mundo_real.json`. A importação de elenco já existe em
+`scripts/ui/screens/settings_screen.gd`. As fichas, o histórico, os rankings
+e os catálogos de fotos têm leitores próprios.
+
+- Primeiro mapeie as leituras em `data/world/`, inclusive o que abre sem
+  carreira. Separe o conteúdo opcional dos dados essenciais ao mundo fictício.
+  Revise nomes, marcas, fontes e permissões antes de qualquer distribuição.
+- Valide uma instalação limpa sem rede, as duas carreiras e o boxe.
+  Teste importação válida, arquivo incompleto, cancelamento, atualização
+  e reabertura de saves antigos sem perder atletas editados. Inspecione o
+  pacote exportado. O download separado do mundo completo ainda está pendente.
+
+**Visual e combate.** Priorize a comparação dos mesmos atletas, enquadramento
+e pose. Observe olhos, cabelo e barba nos retratos, a silhueta de pés e mãos,
+os calcanhares em apoio, os cotovelos e joelhos nas transições e a queda
+após um nocaute. Confira o som no quadro do contato, o ritmo em velocidade
+Normal e a leitura do dano. Mostre capturas reais de antes e depois ao entregar.
+Preserve as diferenças entre ligas e mantenha os menus com pouco texto.
+
+## Verificar uma alteração
+
+Na pasta `noite-de-luta/`, em Linux com Bash e Godot 4.7.2 no PATH, rode
+os comandos abaixo. Para instalar o editor no Linux, veja `tools/setup_godot.sh`.
+Use diretórios de teste isolados para proteger as carreiras pessoais.
+
+```bash
+export XDG_DATA_HOME="$(mktemp -d)"
+export XDG_CACHE_HOME="$XDG_DATA_HOME/cache" XDG_CONFIG_HOME="$XDG_DATA_HOME/config"
+godot --version
+godot --headless --path . --import
+bash tools/ci_run.sh compilar res://tools/check_scripts.gd
+bash tools/ci_run.sh perfis res://tools/design_shots.gd -- --runner=athlete_files_runner
+bash tools/ci_run.sh placares res://tools/competition_tv_probe.gd
+```
+
+Na primeira abertura, o tema pode tentar ler as fontes antes da criação de
+`.godot/imported/`. Nesse caso, aguarde o fim da importação e repita
+`godot --headless --path . --import`. Investigue qualquer erro persistente.
+Use `ci_run.sh` porque o Godot pode retornar zero após um erro de script.
+Na 3.11.0, a referência é 548 scripts, 4.935 verificações de perfis e
+288 combinações de placares em seis formatos.
+
+Para alterações no mundo, rode também os testes abaixo. A lista completa
+fica em [verificar-noite-de-luta.yml](../.github/workflows/verificar-noite-de-luta.yml).
+
+```bash
+bash tools/ci_run.sh mundo res://tools/world_sim.gd -- --weeks=52
+bash tools/ci_run.sh presidente res://tools/world_sim.gd -- --weeks=52 --role=presidente
+bash tools/ci_run.sh real res://tools/real_world_test.gd -- --semanas=8
+bash tools/ci_run.sh save res://tools/release_compat_probe.gd -- --in=res://tests/saves/2.1.0-empresario-26sem.json.gz
+```
+
+Para conferir imagens de perfis, use um ambiente gráfico ou Xvfb no Linux.
+Guarde as capturas fora do projeto.
+
+```bash
+saida="$(mktemp -d)"
+echo "$saida"
+xvfb-run -a -s "-screen 0 1400x1400x24" godot --audio-driver Dummy --path . --resolution 390x844 \
+  --script res://tools/design_shots.gd -- --runner=athlete_files_runner --out="$saida"
+```
+
+## Entregar
+
+- Ao mudar o desenho do retrato, suba `Portraits.VERSION` em
+  `scripts/autoload/portraits.gd`. Para tela ou `class_name` nova, importe
+  o projeto e rode `python3 tools/gen_screen_warmup.py`. Confira os `.gd.uid`.
+- Em uma nova versão, sincronize `config/version` em `project.godot` com
+  `version/name` em `export_presets.cfg`, use `version/code` acima do maior
+  entregue e registre a rodada no topo de `docs/HANDOFF.md`.
+- [Testes da base](https://github.com/fragamurilo-netizen/games-and-games/actions/runs/49532129406)
+  e [APK de teste 3.11.0](https://github.com/fragamurilo-netizen/games-and-games/releases/tag/noite-de-luta-v3.11.0-teste.153-49532119716-1).
+  A validação em aparelho Android físico segue pendente. A assinatura de
+  teste pode mudar entre builds. Antes de desinstalar, exporte a carreira
+  (`.ndl`), o boxe (`.cpb`) e o elenco (`.json`) para fora do app e confira
+  as cópias. Fotos e replays locais podem se perder.

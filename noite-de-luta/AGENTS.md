@@ -205,9 +205,10 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista
   (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
-- Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
-  **Exceção (pedido do dono na 1.22.0):** o UFC é licenciado no jogo, que é próprio e não será
-  comercializado. A organização de topo do modo carreira se chama UFC (eventos "UFC 341" e
+- O mundo fictício usa atletas e equipes gerados. O projeto é independente, sem vínculo oficial
+  com as organizações. O objetivo para a Play Store é oferecer lutadores fictícios e um mundo
+  real opcional separado. A versão pessoal ainda inclui os dados reais.
+  **Nome da liga na versão pessoal (1.22.0):** a organização de topo se chama UFC (eventos "UFC 341" e
   "UFC Fight Night 263", Contender Series). A opção "Nome real do UFC" (Opções) volta para a Liga
   Global de Combate (`AppSettings.real_ufc`, `Promotions.apply_name`). Lutadores, equipes e os
   outros eventos continuam fictícios.
@@ -227,8 +228,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   muda no `project.godot` e publica a Release `noite-de-luta-v<versão>` com o APK. Ela assina com a
   chave fixa dos segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS` (a chave
   mora fora do git, nos arquivos do projeto); sem eles, sai com chave de debug e a Release fica como
-  prévia. APK de um branch antes do PR: rode a mesma Action à mão nesse branch (sai só como
-  artefato). Não precisa mais de uma Action por versão.
+  prévia. Fora da `main`, a execução manual entrega um artefato por padrão. A opção
+  `previa=true` também publica um link de teste em uma Release pública quando solicitado.
 - Exportar à mão: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a).
   Modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com `build-tools;34.0.0` e
   uma chave (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` para `--export-release`;
