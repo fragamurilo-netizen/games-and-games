@@ -21,6 +21,52 @@ func _shot(slug: String) -> void:
 	print("[editor] ", slug, " ", result)
 
 
+## Confere o rascunho compartilhado com Visual sem gravar nenhum slot.
+func _athlete(w: GameWorld, f: Fighter) -> void:
+	var original := f.look.duplicate(true)
+	var editor := UIManager.current()
+	var draft: Dictionary = editor.get("_edit")
+	var height := f.height_cm
+	var meter := editor.find_children("*", "HSlider", true, false)[0] as HSlider
+	meter.value = height + 2
+	assert(f.height_cm == height and draft.draft.height_cm == height + 2)
+	editor.call("_open_visual", "corpo")
+	var look := UIManager.current()
+	look.call("_apply_frame", "Compacto")
+	look.call("_put", "hs", 371)
+	await _shot("11_porte")
+	look.call("_done")
+	await _shot("12_rascunho")
+	assert(f.look == original and f.height_cm == height)
+	assert(editor.call("_visual_changed") and editor.get("_visual").look.hs == 371)
+	editor.call("_open_visual", "rosto")
+	look = UIManager.current()
+	look.call("_put", "hs", 373)
+	UIManager.back()
+	await get_tree().process_frame
+	assert(editor.get("_visual").look.hs == 371 and f.look == original)
+	editor.call("_review")
+	await _shot("13_comparacao")
+	UIManager.close_modal()
+	var undo: Button = editor.get("_undo_button")
+	undo.pressed.emit()
+	for i in 3:
+		await get_tree().process_frame
+	assert(not editor.call("_visual_changed") and draft.draft == draft.original)
+	assert(f.look == original and f.height_cm == height)
+	var event := InputEventJoypadButton.new()
+	event.pressed = true
+	event.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	editor.call("_unhandled_input", event)
+	for i in 3:
+		await get_tree().process_frame
+	assert(editor.get("_tab") == "estilo")
+	event.button_index = JOY_BUTTON_Y
+	editor.call("_unhandled_input", event)
+	assert(editor.get("_preview").get("_view") == 2)
+	print("[editor] Rascunho, altura, comparação, descarte, controle e desfazer OK")
+
+
 func _ready() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -35,6 +81,7 @@ func _ready() -> void:
 	await _shot("01_editor")
 	UIManager.current().call("_open", "fighter", b.a)
 	await _shot("02_ficha")
+	await _athlete(w, w.fighter(b.a))
 	UIManager.push("career_editor", {"fighter": b.a, "tab": "estilo"})
 	await _shot("03_estilo")
 	UIManager.push("career_editor", {"fighter": b.a, "tab": "atributos"})
@@ -65,4 +112,14 @@ func _ready() -> void:
 	await _shot("08_presidencia")
 	UIManager.push("career_editor", {"team": w.user_team_id, "tab": "valor"})
 	await _shot("09_televisao")
-	get_tree().quit()
+	UIManager.goto("menu")
+	while Portraits.pending() > 0:
+		await get_tree().process_frame
+	main.queue_free()
+	for i in 3:
+		await get_tree().process_frame
+	UIManager.main = null
+	UIManager.stacks.clear()
+	UIManager.stack.clear()
+	GameManager.close_career()
+	get_tree().quit.call_deferred()

@@ -64,8 +64,54 @@ func _recovery() -> void:
 	_check(not cache.spec_of(w, f).has("recovery"), 0, "marca temporária em atleta real")
 
 
+## A mesma fenda limita a pupila e recorta a luz da pele. Exercita
+## os dois lados, incluindo semicerrados, edema e câmera nos extremos.
+func _eye_light() -> void:
+	var view := PortraitView.new()
+	view._silent = true
+	view._ml = true
+	view._fm = true
+	var count := 0
+	for ex in FaceGen.EXPRESSIONS.size():
+		for side in [-1, 1]:
+			var key := 5219 + ex * 8243
+			var look := {"fem": side > 0, "ex": ex, "portrait_turn": side, "portrait_pitch": -side}
+			view._f = FaceGen.features(key, ex % FaceGen.ETH_COUNT, 21 + ex, look)
+			for size_px in [64, 112, 220]:
+				view._setup(Vector2.ONE * size_px * 0.5, float(size_px))
+				view._build_projection()
+				view.recovery = Vector3i.ZERO
+				view._eyes()
+				var clear := view._eye_fin
+				view.recovery = Vector3i(PortraitView.Recovery.ORBIT, 1, side)
+				view._eyes()
+				var rng := RandomNumberGenerator.new()
+				rng.seed = key
+				view._brows(rng)
+				view._mouth()
+				var shade := FaceShade.new()
+				shade._setup(view)
+				shade._st = clampf(1.45 / view._fw, 0.021, 0.08)
+				for index in 2:
+					var eye: Dictionary = view._eye_fin[index]
+					var iris: Vector2 = eye.ic
+					var q := (iris - view._hc) / view._fw
+					var lid := PortraitView._lid_limits(eye.upper, eye.lower, iris.x)
+					var a: Vector2 = eye.aperture
+					var b: Vector2 = clear[index].aperture
+					_check(a.x < b.x and a.y < b.y if index * 2 - 1 == side else a == b, ex, "edema no olho errado")
+					_check(iris.y > lid.x and iris.y < lid.y and Geometry2D.is_point_in_polygon(iris, eye.sclera), ex, "pupila fora da abertura")
+					_check(shade._aperture(q) > 0.5, ex, "luz da pele sobre a pupila")
+					_check(shade._aperture(Vector2(q.x, (lid.x - view._hc.y) / view._fw - shade._st * 1.1)) < 0.001, ex, "sombra do olho na testa")
+					_check(view._project_head(iris).is_finite(), ex, "projeção da íris")
+					count += 1
+	view.free()
+	print("Olhos | %d combinações de lado, expressão e escala" % count)
+
+
 func _run() -> void:
 	_recovery()
+	_eye_light()
 	var view := PortraitView.new()
 	var total := FaceGen.HAIR_STYLES.size()
 	var beard_total := FaceGen.BEARDS.size()

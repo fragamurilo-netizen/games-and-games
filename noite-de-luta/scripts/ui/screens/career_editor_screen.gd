@@ -6,7 +6,22 @@ const Edit := preload("res://scripts/systems/career_edit.gd")
 const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const Studio := preload("res://scripts/ui/components/logo_studio.gd")
 const PAGE := 12
+const Preview := preload("res://scripts/ui/components/athlete_preview.gd")
+const Look := preload("res://scripts/ui/screens/look_screen.gd")
+const TABS := [["ficha", "Perfil"], ["estilo", "Estilo"], ["atributos", "Atributos"], ["valor", "Valores"]]
+const METRICS := ["age", "height_cm", "reach_cm", "natural_kg"]
+const FORM := ["morale", "condition", "popularity", "potential"]
 
+var _columns: BoxContainer
+var _preview: Preview
+var _tabs: VBoxContainer
+var _visual := {}
+var _initial := {}
+var _metric := "height_cm"
+var _stat_key := "maos"
+var _form_key := "morale"
+var _style_area := "base"
+var _focus_after := ""
 var _edit := {}
 var _tab := "ficha"
 var _group := "0"
@@ -16,7 +31,6 @@ var _limit := PAGE
 var _index: Array = []
 var _list: VBoxContainer
 var _review_button: Button
-var _look_button: Button
 var _undo_button: Button
 
 
@@ -26,6 +40,54 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	max_content_width = 820.0
 	_tab = String(p.get("tab", "ficha"))
+	if p.has("fighter"):
+		screen_title = I18n.t("Editar atleta")
+		fit_content = false
+		intro_enabled = false
+		_columns = BoxContainer.new()
+		_columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_columns.add_theme_constant_override(&"separation", 0)
+		var body := get_node("Body") as VBoxContainer
+		body.add_child(_columns)
+		body.move_child(_columns, 0)
+		_preview = Preview.new()
+		_columns.add_child(_preview)
+		var panel := UIKit.vbox(0)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_columns.add_child(panel)
+		_tabs = UIKit.vbox(0)
+		panel.add_child(_tabs)
+		scroll().reparent(panel, false)
+		scroll().follow_focus = true
+		content().add_theme_constant_override(&"separation", 14)
+		resized.connect(_arrange)
+		_arrange()
+
+
+func _arrange() -> void:
+	var wide := size.x >= 1040 and size.x > size.y
+	_columns.vertical = not wide
+	_preview.custom_minimum_size = Vector2(floorf(size.x * 0.47), 0) if wide else Vector2(0, clampf(size.y * 0.33, 230, 420))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _preview == null or UIManager.current() != self or UIManager.has_modal():
+		return
+	if not event is InputEventJoypadButton or not event.pressed:
+		return
+	match event.button_index:
+		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+			var step := 1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1
+			var i := TABS.find_custom(func(pair: Array): return pair[0] == _tab)
+			_tab = TABS[posmod(i + step, TABS.size())][0]
+			_focus_after = "tab"
+			_redraw()
+		JOY_BUTTON_Y:
+			_preview.advance()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func refresh() -> void:
@@ -43,40 +105,46 @@ func refresh() -> void:
 	if _edit.is_empty():
 		c.add_child(UIKit.label(I18n.t("Ficha indisponível."), "Muted"))
 		return
-	var tabs: Array = [["ficha", "Ficha"]]
-	_look_button = null
 	if kind == "fighter":
 		var f := w.fighter(id)
 		if f == null:
 			return
-		var t := w.team(f.team_id)
-		c.add_child(UIKit.ink_card(func(v: VBoxContainer):
-			var h := UIKit.hbox(16)
-			h.add_child(FightKit.portrait(w, f, 122))
-			h.add_child(_title(f.display_name(), Matchmaker.division_short(f.division) + "   ·   " + f.record_text(),
-				t.name if t != null else I18n.t("Sem academia")))
-			v.add_child(h)))
-		tabs.append_array([["estilo", "Estilo"], ["atributos", "Atributos"]])
+		if _visual.is_empty():
+			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
+			_visual = _initial.duplicate(true)
+		var sample := _sample(w, f)
+		_preview.show_athlete(w, sample, _tab, int(_group), _stat_key, _edit.original)
+		UIKit.clear(_tabs)
+		var nav := UIKit.tabs(TABS, _tab, func(k: String):
+			_tab = k
+			_focus_after = "tab"
+			_redraw())
+		_tabs.add_child(nav)
+		if _focus_after == "tab":
+			for btn: Button in nav.get_children():
+				if btn.button_pressed:
+					btn.grab_focus.call_deferred()
+		_fighter_fields(w, f, c)
+		_focus_after = ""
 	else:
 		var t := w.team(id)
 		if t == null:
 			return
+		var tabs: Array = [["ficha", "Ficha"]]
 		if _edit.draft.has("name"):
 			tabs.append(["marca", "Escudo"])
 		if _tab != "marca":
 			c.add_child(_banner(t, false))
-	tabs.append(["valor", "Valores"])
-	c.add_child(UIKit.segment(tabs, _tab, func(k: String):
-		_tab = k
-		_redraw()))
-	if kind == "fighter":
-		_fighter_fields(w, w.fighter(id), c)
-	else:
-		_team_fields(w.team(id), c)
+		tabs.append(["valor", "Valores"])
+		c.add_child(UIKit.segment(tabs, _tab, func(k: String):
+			_tab = k
+			_redraw()))
+		_team_fields(t, c)
 	_review_button = UIKit.button(I18n.t("Revisar alterações"), "PrimaryButton", _review)
 	var actions := UIKit.hbox(12)
 	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", func():
 		_edit.draft = _edit.original.duplicate()
+		_visual.clear()
 		_redraw())
 	actions.add_child(_undo_button)
 	_review_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -186,18 +254,57 @@ func _results() -> void:
 			rows.append(UIKit.tap_row(h, _open.bind("team", id)))
 		else:
 			var f := w.fighter(id)
-			var team := w.team(f.team_id)
-			var status := I18n.t("Inativo") if f.retired else (team.short if team != null else I18n.t("Livre"))
-			var sub := "   ·   ".join([Matchmaker.division_short(f.division), f.record_text(), status])
-			rows.append(FightKit.fighter_row(w, f, _open.bind("fighter", id), sub))
+			rows.append(_roster_card(w, f))
 	if rows.is_empty():
 		_list.add_child(UIKit.label(I18n.t("Nenhum resultado."), "Muted"))
 		return
-	_list.add_child(UIKit.menu_group(rows))
+	if _scope == "team":
+		_list.add_child(UIKit.menu_group(rows))
+	else:
+		var grid := GridContainer.new()
+		grid.columns = 3 if content_width() >= 760 else 2
+		grid.add_theme_constant_override(&"h_separation", 12)
+		grid.add_theme_constant_override(&"v_separation", 12)
+		for tile: Button in rows:
+			grid.add_child(tile)
+		_list.add_child(grid)
 	if count > _limit:
 		_list.add_child(UIKit.button(I18n.t("Ver mais") + "  ·  %d / %d" % [_limit, count], "GhostButton", func():
 			_limit += PAGE
 			_results()))
+
+
+func _roster_card(w: GameWorld, f: Fighter) -> Button:
+	var tile := UIKit.button("", "InkButton", _open.bind("fighter", f.id))
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.custom_minimum_size.y = 262
+	tile.clip_contents = true
+	var player := FightKit.cutout(w, f, 180)
+	player.position = Vector2(0, 4)
+	tile.add_child(player)
+	tile.resized.connect(func(): player.position.x = (tile.size.x - player.size.x) * 0.5)
+	var nation := UIKit.flag(f.nation, 35)
+	nation.position = Vector2(12, 14)
+	tile.add_child(nation)
+	var level := UIKit.colored(str(f.level()), UIColors.ON_INK, "Section")
+	level.position = Vector2(13, 42)
+	level.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(level)
+	var team := w.team(f.team_id)
+	var status := I18n.t("Inativo") if f.retired else (team.short if team != null else I18n.t("Livre"))
+	var sub := "   /   ".join([Matchmaker.division_short(f.division), f.record_text(), status])
+	var v := UIKit.vbox(0)
+	tile.add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 178
+	v.offset_left = 8
+	v.offset_right = -8
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for l: Label in [UIKit.colored(f.display_name(), UIColors.ON_INK, "Section"), UIKit.colored(sub, UIColors.ON_INK_MUTED, "Caps")]:
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(UIKit.fit_font(l, 17))
+	return tile
 
 
 func _open(kind: String, id: int) -> void:
@@ -321,54 +428,284 @@ func _stat(v: VBoxContainer, key: String) -> void:
 	v.add_child(h)
 
 
+## Só aplica à cópia campos que pertencem ao atleta. Os valores de bolsa
+## pertencem à luta e nunca podem passar por esta prévia.
+func _sample(w: GameWorld, f: Fighter) -> Fighter:
+	var sample := Fighter.from_dict(f.to_dict().duplicate(true))
+	sample.look = _visual.look.duplicate(true)
+	sample.look0 = _visual.look0.duplicate(true)
+	var values := {}
+	for k: String in Edit.SPORT + Fighter.ATTRS + ["first", "last", "nickname", "city"]:
+		if _edit.draft.has(k):
+			values[k] = _edit.draft[k]
+	Edit._apply_athlete(w, sample, values)
+	if _measures_changed():
+		VisualIdentity.sync(sample)
+	return sample
+
+
+func _measures_changed() -> bool:
+	for k: String in ["height_cm", "reach_cm", "natural_kg"]:
+		if _edit.draft[k] != _edit.original[k]:
+			return true
+	return false
+
+
+func _open_visual(tab: String) -> void:
+	var f := world().fighter(int(_edit.id))
+	var sample := _sample(world(), f)
+	_built_stamp = ""
+	UIManager.push("look", {"id": f.id, "tab": tab, "sample": sample, "accept": _accept_visual})
+
+
+func _accept_visual(sample: Fighter) -> void:
+	_visual = {"look": sample.look.duplicate(true), "look0": sample.look0.duplicate(true)}
+	for k: String in ["height_cm", "reach_cm", "natural_kg"]:
+		_edit.draft[k] = sample.get(k)
+
+
+func _visual_changed() -> bool:
+	if _visual.is_empty():
+		return false
+	return _visual != _initial
+
+
+func _visual_stale() -> bool:
+	if not _visual_changed():
+		return false
+	var f := world().fighter(int(_edit.id))
+	if f == null or _initial.look != f.look or _initial.look0 != f.look0:
+		UIManager.toast(I18n.t("A carreira mudou. Abra a ficha novamente."))
+		return true
+	return false
+
+
 func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var d: Dictionary = _edit.draft
 	match _tab:
 		"estilo":
-			var rows := [_choice("base"), _choice("base2"), _choice("stance")]
-			if d.has("trait_a"):
-				rows.append_array([_choice("trait_a"), _choice("trait_b")])
-			c.add_child(UIKit.menu_group(rows))
-			var stats := _card(c)
-			for key: String in ["morale", "condition", "popularity", "potential"]:
-				_stat(stats, key)
+			c.add_child(UIKit.segment([["base", "Artes"], ["personalidade", "Personalidade"], ["forma", "Momento"]], _style_area, func(k: String):
+				_style_area = k
+				_redraw()))
+			if _style_area == "forma":
+				_tuning(c, FORM, _form_key)
+			elif _style_area == "personalidade":
+				if d.has("trait_a"):
+					_cycle(c, "trait_a", Persona.TRAITS.keys())
+					_cycle(c, "trait_b", Persona.TRAITS.keys())
+				else:
+					c.add_child(UIKit.label(I18n.t("Atleta sem traços definidos."), "Muted"))
+			else:
+				_cycle(c, "base", Styles.bases().keys())
+				_cycle(c, "base2", [""] + Styles.bases().keys())
+				c.add_child(UIKit.segment([["orthodox", "Ortodoxa"], ["southpaw", "Canhota"], ["switch", "Alternada"]], d.stance, func(k: String):
+					d.stance = k
+					refresh.call_deferred()))
 		"atributos":
 			c.add_child(UIKit.segment([["0", "Em pé"], ["1", "Agarrada"], ["2", "Físico e mental"]], _group, func(k: String):
 				_group = k
+				_stat_key = Fighter.GROUPS[int(k)][1][0]
+				_focus_after = _stat_key
 				_redraw()))
-			var stats := _card(c)
-			for key: String in Fighter.GROUPS[int(_group)][1]:
-				_stat(stats, key)
+			_tuning(c, Fighter.GROUPS[int(_group)][1], _stat_key)
 		"valor":
-			var v := _card(c)
-			v.add_child(_field("cash"))
-			if d.has("cut") and d.has("fights"):
-				_pair(v, "cut", "fights")
-			elif d.has("cut"):
-				v.add_child(_field("cut"))
-			elif d.has("fights"):
-				v.add_child(_field("fights"))
-			for key: String in ["fee", "pay", "rate"]:
-				if d.has(key):
-					v.add_child(_field(key))
+			var rows := []
+			for k: String in ["cash", "cut", "fights", "fee", "pay", "rate"]:
+				if d.has(k):
+					rows.append(UIKit.menu_row("money", Edit.label(k), Edit.display(k, d[k]), _enter.bind(k)))
+			c.add_child(UIKit.menu_group(rows))
 			if d.has("show"):
 				var b := Edit.scheduled(w, f)
 				if b != null:
 					c.add_child(UIKit.section_header(w.event(b.event_id).name))
-					_pair(_card(c), "show", "win")
+					c.add_child(UIKit.menu_group([UIKit.menu_row("card", Edit.label("show"), Edit.display("show", d.show), _enter.bind("show")),
+						UIKit.menu_row("trophy", Edit.label("win"), Edit.display("win", d.win), _enter.bind("win"))]))
 		_:
-			var v := _card(c)
-			_pair(v, "first", "last")
-			_pair(v, "nickname", "age")
-			v.add_child(_field("city"))
-			c.add_child(UIKit.menu_group([_choice("nation")]))
-			var body := _card(c)
-			_pair(body, "height_cm", "reach_cm")
-			body.add_child(_field("natural_kg"))
-			_look_button = UIKit.button(I18n.t("Editar aparência"), "GhostButton", func():
-				_edit = {}
-				UIManager.push("look", {"id": f.id}))
-			c.add_child(_look_button)
+			var links := UIKit.hbox(8)
+			for item: Array in [["rosto", "Rosto", "user"], ["corpo", "Corpo", "glove"], ["calcao", "Roupa", "shirt"]]:
+				var b := UIKit.button(I18n.t(item[1]), "GhostButton", _open_visual.bind(item[0]), item[2])
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				links.add_child(b)
+			c.add_child(links)
+			c.add_child(UIKit.menu_group([UIKit.menu_row("card", I18n.t("Identidade"), _preview._fighter.ring_name(), _enter.bind("first")),
+				UIKit.menu_row("globe", d.city, DataDB.nation_name(d.nation), _enter.bind("city"), UIKit.flag(d.nation, 45))]))
+			_tuning(c, METRICS, _metric)
+
+
+## Edição de um dado específico. Fechar sem confirmar mantém o rascunho anterior.
+func _enter(key: String) -> void:
+	var v := UIKit.vbox(12)
+	var fields := [key]
+	if key == "first":
+		fields = ["first", "last", "nickname"]
+	var boxes := {}
+	for k: String in fields:
+		v.add_child(UIKit.label(Edit.label(k) + (" (US$)" if k in Edit.AMOUNTS else ""), "Section"))
+		var line := LineEdit.new()
+		line.name = k
+		line.custom_minimum_size.y = 72
+		line.max_length = int(Edit.TEXT.get(k, 16))
+		line.select_all_on_focus = true
+		var raw: Variant = _edit.draft[k]
+		line.text = Edit.number(raw) if raw is float else str(raw)
+		if not Edit.TEXT.has(k):
+			line.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
+		v.add_child(line)
+		boxes[k] = line
+	var submit := func(change_country: bool = false):
+		var changes := {}
+		for k: String in boxes:
+			var text := String(boxes[k].text)
+			var before: Variant = _edit.draft[k]
+			if text == (Edit.number(before) if before is float else str(before)):
+				continue
+			var parsed: Variant = Edit._parse(k, text, null)
+			if parsed == null:
+				UIManager.toast(I18n.t("Confira o campo %s.") % Edit.label(k))
+				return
+			changes[k] = parsed
+		_edit.draft.merge(changes, true)
+		UIManager.close_modal()
+		refresh.call_deferred()
+		if change_country:
+			_choose("nation")
+	v.add_child(UIKit.button(I18n.t("Aplicar"), "PrimaryButton", submit))
+	if key == "city":
+		v.add_child(UIKit.button(I18n.t("Alterar país"), "GhostButton", submit.bind(true)))
+	v.add_child(UIKit.button(I18n.t("Cancelar"), "TextButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+	boxes[key].grab_focus.call_deferred()
+
+
+func _cycle(c: VBoxContainer, key: String, options: Array) -> void:
+	var v := _card(c)
+	var at := options.find(_edit.draft[key])
+	var head := UIKit.label(Edit.label(key), "Caps")
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	var h := UIKit.hbox(8)
+	for step in [-1, 0, 1]:
+		var b: Button
+		if step == 0:
+			b = UIKit.button(Edit.display(key, _edit.draft[key]), "InkButton", _choose.bind(key))
+			b.clip_text = true
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_font_size_override(&"font_size", 26)
+		else:
+			b = UIKit.icon_button("back" if step < 0 else "forward", func():
+				_edit.draft[key] = options[posmod(at + step, options.size())]
+				_focus_after = key + str(step)
+				refresh.call_deferred())
+			if _focus_after == key + str(step):
+				b.grab_focus.call_deferred()
+		h.add_child(b)
+	v.add_child(h)
+
+
+func _metric_name(key: String) -> String:
+	return I18n.t({"height_cm": "Altura", "reach_cm": "Envergadura", "natural_kg": "Peso"}.get(key, Edit.label(key)))
+
+
+func _value_text(key: String, val: float) -> String:
+	if key in ["height_cm", "reach_cm"]:
+		return "%d cm" % roundi(val)
+	if key == "natural_kg":
+		return Edit.number(snappedf(val, 0.01)) + " kg"
+	return str(roundi(val))
+
+
+func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3 if keys.size() == 6 else 4
+	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	c.add_child(grid)
+	var labels := {}
+	for key: String in keys:
+		var on := key == selected
+		var button := UIKit.button("", "InkButton" if on else "GhostButton", func():
+			if key in METRICS:
+				_metric = key
+				_preview.focus_measure(key)
+			elif key in FORM:
+				_form_key = key
+			else:
+				_stat_key = key
+			_focus_after = key
+			refresh.call_deferred())
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 96
+		button.tooltip_text = Edit.label(key)
+		var col := UIKit.vbox(0)
+		button.add_child(col)
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		col.offset_top = 5
+		col.offset_left = 7
+		col.offset_right = -7
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var value := UIKit.colored(_value_text(key, _edit.draft[key]), UIColors.ON_INK if on else UIColors.TEXT, "Section")
+		value.uppercase = false
+		value.add_theme_font_size_override(&"font_size", 35)
+		var name_label := UIKit.colored(_metric_name(key), UIColors.ON_INK_MUTED if on else UIColors.MUTED, "Caps")
+		for l: Label in [value, name_label]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(UIKit.fit_font(l, 16))
+		if key not in METRICS:
+			var bar := UIKit.bar(float(_edit.draft[key]), 100, UIColors.INK_ACCENT if on else UIColors.DIM, 5)
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(bar)
+		labels[key] = value
+		grid.add_child(button)
+		if _focus_after == key:
+			button.grab_focus.call_deferred()
+	var row := UIKit.hbox(10)
+	var slider := HSlider.new()
+	var band: Array = Edit.NUMBERS.get(selected, [1, 100])
+	slider.max_value = float(band[1])
+	slider.min_value = float(band[0])
+	if selected == "reach_cm":
+		slider.min_value = float(_edit.draft.height_cm) - 15
+		slider.max_value = float(_edit.draft.height_cm) + 25
+	elif selected == "natural_kg":
+		var div := _preview._fighter.division
+		var limit := float(DataDB.division(div).get("limit_kg", 77.0))
+		slider.min_value = ceilf(limit * (0.78 if div == "M120" else 0.87) * 100.0) / 100.0
+		slider.max_value = floorf(limit * 120.0) / 100.0
+	slider.step = 0.01 if selected == "natural_kg" else 1.0
+	slider.value = float(_edit.draft[selected])
+	slider.custom_minimum_size.y = 66
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for icon: String in ["grabber", "grabber_highlight"]:
+		slider.add_theme_icon_override(icon, Look._grab())
+	var old := float(_edit.original[selected])
+	var desc := UIKit.label("", "Muted")
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var update_text := func(val: float):
+		var now := _value_text(selected, val)
+		var before := _value_text(selected, old)
+		desc.text = _metric_name(selected) + "   " + (before + "   →   " if now != before else "") + now
+	update_text.call(float(_edit.draft[selected]))
+	slider.value_changed.connect(func(val: float):
+		_edit.draft[selected] = int(val) if selected in ["age", "height_cm", "reach_cm"] else snappedf(val, 0.01)
+		labels[selected].text = _value_text(selected, val)
+		if selected == "height_cm":
+			var reach := clampi(int(_edit.draft.reach_cm), int(val) - 15, int(val) + 25)
+			_edit.draft.reach_cm = reach
+			labels.reach_cm.text = _value_text("reach_cm", reach)
+			_preview.adjust("reach_cm", reach)
+		elif selected not in METRICS:
+			labels[selected].get_parent().get_child(2).value = val
+		_preview.adjust(selected, val)
+		update_text.call(val)
+		_update())
+	row.add_child(UIKit.icon_button("minus", func(): slider.value -= slider.step, I18n.t("Diminuir")))
+	row.add_child(slider)
+	row.add_child(UIKit.icon_button("plus", func(): slider.value += slider.step, I18n.t("Aumentar")))
+	c.add_child(row)
+	c.add_child(UIKit.fit_font(desc, 17))
+	if _focus_after == selected:
+		scroll().ensure_control_visible.call_deferred(row)
 
 
 func _team_fields(t: Team, c: VBoxContainer) -> void:
@@ -418,26 +755,46 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 func _update() -> void:
 	if not is_instance_valid(_review_button):
 		return
-	var clean: bool = _edit.draft == _edit.original
+	var clean: bool = _edit.draft == _edit.original and not _visual_changed()
 	_review_button.disabled = clean
+	if _preview != null:
+		if clean:
+			hide_footer()
+		else:
+			footer()
 	_undo_button.visible = not clean
-	if is_instance_valid(_look_button):
-		_look_button.disabled = not clean
 
 
 func _review() -> void:
-	if GameManager.turning:
+	if GameManager.turning or _visual_stale():
 		return
 	var result := Edit.preview(world(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
-	if result.changes.is_empty():
+	if result.changes.is_empty() and not _visual_changed():
 		UIManager.toast(I18n.t("Nenhuma alteração."))
 		return
 	var team := world().team(int(_edit.id)) if _edit.kind == "team" else null
 	var v := UIKit.vbox(14)
 	v.add_child(UIKit.label(I18n.t("Revisar alterações"), "Section"))
+	if _visual_changed():
+		var row := UIKit.hbox(10)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		var f := world().fighter(int(_edit.id))
+		var after := _sample(world(), f)
+		row.add_child(FightKit.portrait(world(), f, 130))
+		var ref := maxi(f.height_cm, after.height_cm) + 4
+		var before_body := FightKit.body(world(), f, 178, ref)
+		var after_body := FightKit.body(world(), after, 178, ref)
+		before_body.live = true
+		after_body.live = true
+		row.add_child(before_body)
+		row.add_child(UIKit.label("→", "Section"))
+		row.add_child(after_body)
+		row.add_child(FightKit.portrait(world(), after, 130))
+		v.add_child(UIKit.label(I18n.t("Aparência"), "Muted"))
+		v.add_child(row)
 	for key: String in result.changes:
 		var old := Edit.display(key, _edit.original[key], team)
 		var val := Edit.display(key, result.changes[key], team)
@@ -455,10 +812,21 @@ func _save() -> void:
 	if GameManager.turning:
 		UIManager.toast(I18n.t("Aguarde o fim da semana."))
 		return
+	if _visual_stale():
+		return
 	var result := Edit.apply(world(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
+	if not _visual.is_empty():
+		var f := world().fighter(int(_edit.id))
+		if _visual_changed():
+			f.look = _visual.look.duplicate(true)
+			f.look0 = _visual.look0.duplicate(true)
+		if _measures_changed():
+			VisualIdentity.sync(f)
+		if world().has_meta(&"visual_index"):
+			world().remove_meta(&"visual_index")
 	GameManager.save_now()
 	UIManager.refresh_chrome()
 	if not UIManager.back():

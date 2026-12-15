@@ -472,6 +472,21 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 			"grito", "tapa":
 				p["na_e"] = float(p["na_e"]) + 16.0 * nod
 				p["tw"] = float(p["tw"]) - 12.0 * nod
+	# O técnico chega pelo ombro de trás. Escuta ainda no último apoio,
+	# confirma com a cabeça e volta a encarar a porta da arena.
+	var listen := _gesture(lt, 4.86, 5.45, 5.71, 6.21)
+	p.tw -= 20.0 * listen
+	p.head += 6.0 * listen
+	p.rib -= 0.84 * listen
+	p.spine += 3.5 * listen
+	if ent in ["concentrado", "capuz", "respira", "oracao"]:
+		p.torso += 7.0 * listen
+	elif ent in ["agitado", "esquiva", "intimidador", "punhos", "ombros"]:
+		p.na_s += 13.0 * nod
+		p.fa_s -= 9.0 * nod
+		p.rib += 1.6 * nod
+	else:
+		p.head -= 12.0 * nod
 	return p
 
 
@@ -485,22 +500,24 @@ func _team_pose(p: Dictionary, role: String, lt: float, pole: bool) -> void:
 	match role:
 		"coach":
 			var cheer := _gesture(lt, 0.82, 1.38, 2.04, 2.64)
-			var call := _gesture(lt, 3.74, 4.18, 5.10, 5.55)
+			var call := _gesture(lt, 4.34, 4.95, 5.68, 6.34)
 			p["na_s"] = lerpf(float(p["na_s"]), 82.0 + 24.0 * cheer, cheer + call)
 			p["na_e"] = lerpf(float(p["na_e"]), 12.0 + 48.0 * cheer, cheer + call)
 			p["head"] = float(p["head"]) - 7.0 * cheer + 4.0 * call
+			p["torso"] += 8.0 * call
+			p["tw"] += 13.0 * call
 		"aide":
 			if pole:
 				p["fa_s"] = 37.0
 				p["fa_e"] = 69.0
 		"security":
 			var ear := _gesture(lt, 0.08, 0.55, 1.4, 1.95)
-			var guide := smoothstep(3.96, 4.64, lt)
+			var guide := _gesture(lt, 3.96, 4.64, 4.92, 5.58)
 			p["na_s"] = lerpf(float(p["na_s"]), 79.0, ear)
 			p["na_e"] = lerpf(float(p["na_e"]), 147.0, ear)
 			p["fa_s"] = lerpf(float(p["fa_s"]), 78.0, guide)
 			p["fa_e"] = lerpf(float(p["fa_e"]), 13.0, guide)
-			p["tw"] = float(p["tw"]) - 18.0 * guide
+			p["tw"] = float(p["tw"]) - 18.0 * guide - 37.0 * smoothstep(4.91, 5.67, lt)
 			p["head"] = float(p["head"]) + 8.0 * ear
 
 
@@ -566,25 +583,27 @@ func _frame(w: float, h: float) -> void:
 	# Aberto para o portal, travelling de perfil e janela para o rosto antes da
 	# chegada. A aproximação preserva o espaço da bandeira e o letreiro do canto.
 	var track := _gesture(lt, 0.35, 2.25, 4.12, 5.54)
-	_close = _gesture(lt, 2.27, 3.24, 4.17, 5.16) if not AppSettings.reduce_motion else 0.0
+	_close = _gesture(lt, 2.1, 3.12, 4.04, 5.08) if not AppSettings.reduce_motion else 0.0
 	if c["ent"] in ["bandeira", "festa", "escuta", "saudacao"]:
 		_close *= 0.29 if c["ent"] == "bandeira" else 0.43
 		track *= 0.46
 	if st.production < 2:
 		_close *= 0.68
 	_base_unit = minf(h / 11.95, w / 12.25)
-	_scale = (1.0 + 0.17 * track + 0.87 * _close) / lerpf(1.0, rig.height_k, track)
+	var arrival := smoothstep(4.96, 6.09, lt) if not AppSettings.reduce_motion else 0.0
+	_scale = (1.0 + 0.17 * track + 0.95 * _close + 0.17 * arrival) / lerpf(1.0, rig.height_k, track)
 	_Uw = _base_unit * _scale
-	_gy = h * 0.905 + _base_unit * 4.92 * _close
+	_gy = h * 0.905 + _base_unit * (5.54 * _close + 0.25 * arrival)
 	_cam = X0 + float(c["v"]) * stride_time(lt)
-	_cam += 0.48 * (1.0 - smoothstep(0.0, 1.5, lt)) + 0.84 * smoothstep(SLOW_AT, WALK_S, lt)
+	_cam += 0.48 * (1.0 - smoothstep(0.0, 1.5, lt)) - 0.67 * arrival
 	_cam += 0.15 * _close
 	if c["ent"] == "bandeira":
 		_cam -= 0.88 * track
 	var accent: Color = st._look.get("accent", st._org)
-	_lamp = st._org.lerp(accent, 0.22).lightened(0.16)
+	var side := Color("#ff3349") if who() == 0 else Color("#318dff")
+	_lamp = side.lerp(st._org.lerp(accent, 0.22), 0.24).lightened(0.09)
 	if bool(c["champ"]):
-		_lamp = _lamp.lerp(Color("#ffc261"), 0.66)
+		_lamp = _lamp.lerp(Color("#ffcf6a"), 0.83)
 
 
 func _sx(x: float, par: float = 1.0) -> float:
@@ -596,7 +615,7 @@ func _quad(ci: CanvasItem, pts: PackedVector2Array, cols: PackedColorArray) -> v
 
 
 ## Halo com queda até alfa zero, inclusive nas sombras de contato e na fumaça.
-func _halo(ci: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
+static func _halo(ci: CanvasItem, center: Vector2, radius: Vector2, color: Color) -> void:
 	var pts := PackedVector2Array([center])
 	var colors := PackedColorArray([color])
 	for i in 12:
@@ -683,7 +702,7 @@ func paint_back(ci: CanvasItem) -> void:
 		var tx := bx + sin(st._rt * 0.5 + float(b)) * w * 0.35
 		var bw := _Uw * (0.3 + 0.1 * float(b))
 		var spread := _Uw * 2.6
-		var bc := st._org.lightened(0.35) if b == 1 else Color(0.85, 0.9, 1.0)
+		var bc := _lamp.lightened(0.21) if b == 1 else Color(0.85, 0.9, 1.0)
 		_quad(ci, PackedVector2Array([Vector2(bx - bw, -2.0), Vector2(bx + bw, -2.0), Vector2(tx + spread, bar_top), Vector2(tx - spread, bar_top)]),
 			PackedColorArray([Color(bc, 0.1), Color(bc, 0.1), Color(bc, 0.0), Color(bc, 0.0)]))
 	# As arquibancadas estão muito além da barreira. O plano aproximado
@@ -700,7 +719,23 @@ func paint_back(ci: CanvasItem) -> void:
 			ci.draw_set_transform(Vector2(dx, bob + shift), 0.0, Vector2.ONE * depth_scale)
 			_rows[row_index].draw(ci, 0.0 if AppSettings.reduce_motion else st._rt, 0.68, not AppSettings.reduce_motion, -dx / depth_scale, (w - dx) / depth_scale)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_vgrad(ci, 0.0, bar_top, Color("#03050a00"), Color(0.012, 0.017, 0.04, 0.19 + _close * 0.42))
+	_vgrad(ci, 0.0, bar_top, Color(_lamp, 0.105), Color(0.012, 0.017, 0.04, 0.24 + _close * 0.42))
+	# Refletores de contraluz entre a plateia e a pista. O brilho atravessa
+	# a névoa perto da grade, atrás dos ombros e fora da linha dos olhos.
+	if st.production > 0:
+		var lamp_gap := _Uw * 6.2
+		var x := fposmod(-_cam * _Uw * 0.86, lamp_gap) - lamp_gap
+		var hit := 0.0 if AppSettings.reduce_motion else _pulse()
+		while x < w + lamp_gap:
+			var src := Vector2(x, bar_top - 0.12 * _Uw)
+			var edge := _lamp.lightened(0.29)
+			_halo(ci, src, Vector2(4.95, 3.58) * _Uw, Color(_lamp, 0.33 + 0.09 * hit))
+			_halo(ci, src, Vector2(2.37, 0.95) * _Uw, Color(edge, 0.58))
+			_halo(ci, src, Vector2(2.91, 0.058) * _Uw, Color(edge, 0.76))
+			for index in 3:
+				var spot := src + Vector2.RIGHT * _Uw * (index - 1.0) * 0.26
+				ci.draw_circle(spot, _Uw * 0.093, Color.WHITE, true, -1, true)
+			x += lamp_gap
 	# Flashes de celular na torcida.
 	for ph: Array in _phones:
 		if not AppSettings.reduce_motion and fmod(float(ph[2]) * 53.0 + st._rt * 1.3, 7.0) < 0.05:
@@ -733,7 +768,7 @@ func _barricade(ci: CanvasItem, i: int, top: float, base: float) -> void:
 	var led0 := top + _Uw * 0.55
 	var led1 := base - _Uw * 0.45
 	ci.draw_rect(Rect2(0, top + _Uw * 0.35, w, base - top - _Uw * 0.35), Color("#07080B"))
-	_vgrad(ci, led0, led1, st._org.darkened(0.68), st._org.darkened(0.9))
+	_vgrad(ci, led0, led1, _lamp.darkened(0.68), _lamp.darkened(0.93))
 	var f: Fighter = st._fgt[i]
 	var name := (f.last if f.last != "" else f.short_name()).to_upper()
 	if _font == null:
@@ -780,12 +815,12 @@ func paint_actors(ci: CanvasItem) -> void:
 	var walker: Dictionary = c["walker"]
 	var wx := _place(walker, lt)
 	var pulse := _pulse()
-	var lc := Color(1.0, 0.95, 0.84).lerp(st._org, 0.17 * pulse)
+	var lc := Color(1.0, 0.95, 0.84).lerp(_lamp, 0.17 * pulse)
 	# Segundo refletor do lado da escada, alinhado ao compasso da entrada.
 	var top := Vector2(w * 0.9, 0.0)
 	var foot := Vector2(wx + _Uw * sin(lt * 1.9), _gy)
 	var width := Vector2.RIGHT * _Uw
-	var edge := Color(st._org.lightened(0.35), 0.08 + 0.06 * pulse)
+	var edge := Color(_lamp.lightened(0.35), 0.08 + 0.06 * pulse)
 	_quad(ci, PackedVector2Array([top - width * 0.2, top + width * 0.2, foot + width * 2.4, foot - width * 2.4]),
 		PackedColorArray([edge, edge, Color(edge, 0.0), Color(edge, 0.0)]))
 	_quad(ci, PackedVector2Array([Vector2(wx - _Uw * 0.5, -2.0), Vector2(wx + _Uw * 0.5, -2.0), Vector2(wx + _Uw * 2.8, _gy), Vector2(wx - _Uw * 2.8, _gy)]),
@@ -796,7 +831,9 @@ func paint_actors(ci: CanvasItem) -> void:
 	# Equipe atrás e o segurança na frente (um pouco mais longe da câmera: menores e mais altos).
 	var crew: Array = c["crew"]
 	for g: Dictionary in crew:
-		_draw_rig(ci, g, lt, "equipe", i)
+		var instruction := _gesture(lt, 4.42, 5.06, 5.74, 6.18) if g.role == "coach" else 0.0
+		var shoulder := _back_shoulder(c, wx, lt) if instruction > 0.0 else Vector2.INF
+		_draw_rig(ci, g, lt, "equipe", i, false, shoulder, instruction)
 	_draw_rig(ci, walker, lt, String(c["ent"]), i, true)
 	# Cabeças da torcida na frente da câmera, fora de foco.
 	var period := w + _base_unit * 6.0
@@ -809,22 +846,47 @@ func paint_actors(ci: CanvasItem) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## O segurança segue para a lateral, desimpedindo a escada. A posição e as
+## pernas usam a mesma fase, inclusive quando o resto da equipe já parou.
+static func _phase(g: Dictionary, lt: float) -> float:
+	var steps := lt if g.get("role", "") == "security" else stride_time(lt)
+	return float(g["ph0"]) + PI * float(g["f"]) * steps
+
+
 ## Onde (x na tela) fica quem anda, agora.
 func _place(g: Dictionary, lt: float) -> float:
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
+	var ph := _phase(g, lt)
 	var x := X0 + float(g["off"]) + float(g["k"]) * (_gx(g, ph) - float(g["x0"]))
 	return _sx(x)
 
 
+func _back_shoulder(c: Dictionary, wx: float, lt: float) -> Vector2:
+	# O ponto é medido já com o tamanho do atleta e a passada dele.
+	var r: Rig2D = c.walker.rig
+	var keep := [r.pose, r.px, r.dir, r.plant]
+	r.pose = c.drape.pose
+	r.px = 0.0
+	r.dir = 1.0
+	r.plant = false
+	var j := r.joints(wx, _gy, _Uw)
+	r.pose = keep[0]
+	r.px = keep[1]
+	r.dir = keep[2]
+	r.plant = keep[3]
+	var pat := sin(PI * _gesture(lt, 5.1, 5.38, 5.43, 5.72))
+	return Vector2(minf(j.na_sh.x, j.fa_sh.x) - 0.43 * _Uw, j.sh.y + (0.18 - 0.14 * pat) * _Uw)
+
+
 ## Desenha `g` (quem anda) na passada de agora. Troca por um instante a pose, o lugar e a luz do
 ## boneco e devolve tudo depois (o palco continua animando a pose de verdade embaixo).
-func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, main: bool = false) -> Dictionary:
+func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, main: bool = false,
+		shoulder: Vector2 = Vector2.INF, instruction: float = 0.0) -> Dictionary:
 	var rig: Rig2D = g["rig"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
+	var ph := _phase(g, lt)
 	var sx := _place(g, lt)
 	if sx < -_Uw * 4.0 or sx > _w + _Uw * 4.0:
 		return {}
-	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt]
+	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt, rig.talk, rig.smirk, rig.blink, rig.gasp]
 	rig.pose = pose_at(ph, g["sty"], ent, lt)
 	if not main:
 		_team_pose(rig.pose, String(g["role"]), lt, bool(cast[i]["pole"]))
@@ -832,17 +894,26 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 		var drape: Rig2D = cast[i]["drape"]
 		for key in Rig2D.SOFT:
 			rig.pose[key] = drape.pose.get(key, 0.0)
+		var greet := _gesture(lt, 0.78, 1.64, 3.91, 4.94) if ent in ["escuta", "saudacao", "festa", "bandeira"] else 0.0
+		var breath := _gesture(lt, 2.42, 3.11, 3.38, 4.57) if ent == "respira" else _gesture(lt, 5.28, 5.71, 5.89, 6.41)
+		rig.smirk = 0.89 * greet
+		rig.gasp = maxf(0.7 * breath, 0.46 * greet)
+		rig.blink = 1.0 - smoothstep(0.019, 0.09, absf(lt - 2.08 - 0.4 * float(i)))
 	rig.px = 0.0
 	rig.dir = 1.0
 	rig.plant = false
 	rig.view = Transform2D.IDENTITY
-	rig.rim_light = Color(1.0, 0.94, 0.82, 0.48 + 0.22 * _pulse() if main else 0.25)
+	rig.rim_light = Color(Color("#fff3d6").lerp(_lamp, 0.43), 0.54 + 0.22 * _pulse() if main else 0.25)
 	rig.belt = 0.0
 	var u := _Uw * float(g["k"])
 	var gy := _gy - _Uw * float(g["lift"])
 	# O segurança acompanha o atleta por fora da escada.
 	if g.get("role", "") == "security":
 		gy += _Uw * 0.78 * smoothstep(3.5, 5.0, lt)
+	if instruction > 0.0:
+		rig.talk = instruction * (0.36 + 0.56 * absf(sin(lt * 11.0)))
+		var anchor := (shoulder - Vector2(sx, gy)) / u
+		SubScenes.apply_grab({"C":rig}, ["C", "na"], 1.0, instruction, 0.19, anchor)
 	var j := rig.joints(sx, gy, u)
 	for foot: String in ["nl_an", "fl_an"]:
 		var ankle: Vector2 = j[foot]
@@ -860,6 +931,10 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 	rig.view = keep[4]
 	rig.rim_light = keep[5]
 	rig.belt = keep[6]
+	rig.talk = keep[7]
+	rig.smirk = keep[8]
+	rig.blink = keep[9]
+	rig.gasp = keep[10]
 	return j
 
 
@@ -908,7 +983,7 @@ func _tunnel(ci: CanvasItem) -> void:
 		return
 	var top := _gy - _Uw * 8.6
 	ci.draw_rect(Rect2(x0, top, x1 - x0, _gy - top), Color("#020203"))
-	_vgrad(ci, top, _gy, Color(0, 0, 0, 0.0), Color(st._org, 0.12), x0, x1)
+	_vgrad(ci, top, _gy, Color(0, 0, 0, 0.0), Color(_lamp, 0.12), x0, x1)
 	var beat := _pulse()
 	var pw := _Uw * 0.45
 	var depth := 5 if st.production >= 2 else 2
@@ -958,11 +1033,18 @@ func _cage_end(ci: CanvasItem, x_end: float) -> void:
 	var deck := _gy - _Uw * 1.5
 	# Plataforma (saia preta com a faixa de LED) e a escada de três degraus.
 	ci.draw_rect(Rect2(x0 + _Uw * 1.4, deck, _w, _gy - deck), Color("#0A0A0D"))
-	ci.draw_rect(Rect2(x0 + _Uw * 1.4, deck + _Uw * 0.35, _w, _Uw * 0.5), st._org.darkened(0.3))
+	_vgrad(ci, deck + _Uw * 0.28, deck + _Uw * 0.87, _lamp.darkened(0.22), _lamp.darkened(0.71), x0 + _Uw * 1.4)
 	for s in 3:
 		var sy := _gy - _Uw * 0.5 * float(s + 1)
-		ci.draw_rect(Rect2(x0 + _Uw * 0.45 * float(s), sy, _Uw * 1.4, _Uw * 0.5), Color("#1A1B21"))
-		ci.draw_line(Vector2(x0 + _Uw * 0.45 * float(s), sy), Vector2(x0 + _Uw * 0.45 * float(s) + _Uw * 1.4, sy), Color(1, 1, 1, 0.25), maxf(1.0, _Uw * 0.04))
+		var sx := x0 + _Uw * 0.45 * float(s)
+		var rim := Vector2(sx, sy)
+		var run := _Uw * Vector2.RIGHT * 1.4
+		var edge := Vector2(-0.18, -0.12) * _Uw
+		_vgrad(ci, sy, sy + 0.5 * _Uw, Color("#343945"), Color("#101219"), sx, sx + run.x)
+		_quad(ci, PackedVector2Array([rim + edge, rim + edge + run, rim + run, rim]),
+			PackedColorArray([Color("#343844"), Color("#292E36"), Color("#555A60"), Color("#737983")]))
+		ci.draw_line(rim, rim + run, Color(1, 1, 1, 0.38), maxf(1.0, _Uw * 0.04))
+		ci.draw_line(rim + Vector2(0.08, 0.16) * _Uw, rim + Vector2(0.33, 0.16) * _Uw, _lamp.lightened(0.25), maxf(1.0, _Uw * 0.047))
 	# Grade: o poste acolchoado da porta e a tela de losangos.
 	var gx := x0 + _Uw * 1.6
 	var gtop := deck - _Uw * 6.6

@@ -2269,18 +2269,22 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		s[d]["rock"] = minf(1.0, float(s[d]["rock"]) + 0.25 + shock * 0.15)
 		var balance_loss := clampf(float(_unstable[d]) + float(s[d].sting) * 0.45, 0.0, 1.0)
 		if shock > 0.95 and rng.randf() < 0.34 + 0.18 * balance_loss:
+			# O recorte da TV pode terminar exatamente no knockdown. Registra
+			# se houve perseguição ainda na posição de origem do lance.
+			var chase := int(plans[att]["por_cima"]) != 3 and rng.randf() < 0.7
+			var next_guard := ("guarda" if rng.randf() < 0.5 else "lateral") if chase else ""
 			if narrate or reel != null:
-				_beat("kd", att, {"k": kind})
+				_beat("kd", att, {"k": kind, "next_guard": next_guard, "base_loss": balance_loss})
 			s[d]["kd"] = int(s[d]["kd"]) + 1
 			var rs: Array = round_stats.back()
 			rs[att]["kd"] += 1
 			s[att]["total"]["kd"] += 1
 			_log(att, "kd", "%s vai ao chão com %s de %s!" % [f[d].short_name(), _strike_name(kind, true, att), f[att].short_name()])
 			# Quem derrubou parte para cima no chão ou deixa levantar.
-			if int(plans[att]["por_cima"]) != 3 and rng.randf() < 0.7:
+			if chase:
 				pos = "chao"
 				top = att
-				gpos = "guarda" if rng.randf() < 0.5 else "lateral"
+				gpos = next_guard
 				for _k in rng.randi_range(2, 4):
 					_gnp(att)
 					if finished:

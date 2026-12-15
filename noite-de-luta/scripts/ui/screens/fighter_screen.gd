@@ -900,6 +900,15 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 		box.add_child(UIKit.label("Ainda não lutou como profissional.", "Muted", true))
 		return box
 	if not f.history.is_empty():
+		for item: Dictionary in f.history:
+			var recorded := w.bout(int(item.get("bout", -1)))
+			if recorded != null and not recorded.reel.is_empty():
+				var channel := UIKit.button("CagePulse TV  ·  " + f.short_name(), "InkButton", func():
+					UIManager.push("highlights", {"athlete": f.id}))
+				UIKit.shrink_button(channel)
+				box.add_child(channel)
+				box.add_child(UIKit.gap(UITokens.S2))
+				break
 		var last := RosterKit.last_fight_card(w, f, f.history.back())
 		if last != null:
 			box.add_child(last)
@@ -911,7 +920,7 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 		if b != null and (b.result.has("damage") or not b.reel.is_empty()):
 			var actions := HFlowContainer.new()
 			if not b.reel.is_empty():
-				actions.add_child(UIKit.button(I18n.t("Melhores momentos"), "TextButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
+				actions.add_child(UIKit.button("CagePulse TV", "TextButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
 			if b.result.has("damage"):
 				actions.add_child(UIKit.button(I18n.t("Mapa de danos"), "TextButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
 			box.add_child(actions)

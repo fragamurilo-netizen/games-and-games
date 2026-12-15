@@ -76,7 +76,25 @@ func _motion(rate: int) -> Vector4:
 	return peak
 
 
+## A orelha divide o atlas com os reflexos. Verifica o recorte,
+## inclusive nas tomadas de perto, e a transparência das margens.
+func _profile_light() -> void:
+	var atlas := Image.create(int(Rig2D.ATLAS_W), Rig2D.SHADE_H, false, Image.FORMAT_RGBA8)
+	var spot := Rect2i(Rig2D.SPOT_X, Rig2D.SPOT_Y, Rig2D.SPOT_SIZE, Rig2D.SPOT_SIZE)
+	var ear := Rect2i(Rig2D.EAR_X, Rig2D.SPOT_Y, Rig2D.EAR_W, Rig2D.EAR_H)
+	_check(not spot.intersects(ear) and Rect2i(Vector2i.ZERO, atlas.get_size()).encloses(ear), "Cartilagem fora do atlas")
+	Rig2D._ear_shade(atlas)
+	for uv: Vector2 in Rig2D._ear_uv:
+		var px := Vector2i(uv * Vector2(atlas.get_size()))
+		_check(ear.has_point(px) and atlas.get_pixelv(px).a < 0.01, "Contorno da orelha sem transparência")
+	var center := ear.get_center()
+	var canal := atlas.get_pixelv(center + Vector2i(7, 6))
+	var ridge := atlas.get_pixelv(center + Vector2i(-6, 0))
+	_check(canal.a > 0.9 and ridge.get_luminance() > canal.get_luminance() + 0.21, "Relevo da orelha invertido")
+
+
 func _run() -> void:
+	_profile_light()
 	var fast := _motion(120)
 	for fps in [30, 60]:
 		_check((_motion(fps) - fast).length() < 0.18, "carga variou com o tempo do quadro")
@@ -91,6 +109,22 @@ func _run() -> void:
 			var rig := Rig2D.from_fighter(world, athlete, facing)
 			rig._prep()
 			rig._ink_ready()
+			var contour := Rig2D._profile_curve(rig._hp)
+			_check(not Geometry2D.triangulate_polygon(contour).is_empty(), "Curva de perfil inválida")
+			var head := rig._jaw_mesh(rig._hp_fan, 1.0)
+			_check(head.size() == rig._head_uv.size() and head != rig._hp_fan, "Mandíbula não acompanha a fala")
+			var neck_pose := rig.joints(123.0, 389.0, 48.0)
+			var axis := ((neck_pose.neck as Vector2) - (neck_pose.hip as Vector2)).normalized()
+			var across := Vector2(-axis.y, axis.x) * facing
+			rig._neck(neck_pose, rig.skin, across, neck_pose.U)
+			var rest_neck := rig._mp.duplicate()
+			rig._mp.clear()
+			rig._mu.clear()
+			rig._mc.clear()
+			rig.talk = 1.0
+			rig._neck(neck_pose, rig.skin, across, neck_pose.U)
+			_check(rest_neck.size() == rig._mp.size() and rest_neck != rig._mp, "Sombra imóvel sob o queixo")
+			rig.talk = 0.0
 			for angle: int in [4, 41, 83, 111, 127]:
 				rig.pose.merge({"na_s":66.0, "na_e":float(angle), "nl_k":31.0, "tw":15.0},true)
 				var j := rig.joints(123.0, 389.0, 48.0)

@@ -96,9 +96,11 @@ func _masthead() -> Control:
 	logo.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(logo)
-	var ic := UIKit.icon_rect("news", 40, UIColors.ON_INK)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
+	var watch := UIKit.button("CagePulse TV", "TextButton", func(): UIManager.push("highlights"), "play")
+	watch.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	watch.add_theme_color_override(&"icon_normal_color", UIColors.INK_ACCENT)
+	UIKit.fit_font(logo, UITokens.F_SECTION)
+	h.add_child(watch)
 	p.add_child(h)
 	return p
 
@@ -761,7 +763,7 @@ func _coverage(w: GameWorld, c: VBoxContainer, b: Bout, reader: bool) -> void:
 	if b == null:
 		return
 	if Reel.playable(w, b):
-		c.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
+		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
 	elif w.event(b.event_id) != null:
 		c.add_child(UIKit.button(I18n.t("Ver o card"), "GhostButton", func(): UIManager.push("event", {"id": b.event_id})))
 	if reader:

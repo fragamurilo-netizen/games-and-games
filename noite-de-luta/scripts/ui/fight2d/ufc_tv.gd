@@ -497,8 +497,8 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, mark:
 	var side := int(d.get("side", -1))
 	var open := smoothstep(0.0, 0.55, k)
 	var ta := smoothstep(0.4, 1.0, k)
-	var pw := minf(w - u * 0.6, u * 10.4)
-	var x0 := u * 0.3
+	var pw := minf(w * 0.61, u * 9.83)
+	var x0 := w - pw - u * 0.3 if d.get("align_right", false) else u * 0.3
 	var th := u * 0.5
 	var nh := u * 1.1
 	var lh := u * 0.6
@@ -510,7 +510,7 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, mark:
 	if cap != "":
 		tag = "%s  ·  %s" % [tag, I18n.t(cap).trim_suffix("!")]
 	var gold := cap != ""
-	var tfs := int(th * 0.62)
+	var tfs := fit(heavy(), tag, int(th * 0.62), pw - th * 0.9)
 	var tabw := minf(tw(heavy(), tag, tfs) + th * 0.9, cur)
 	ci.draw_rect(Rect2(x0, y0, tabw, th), Color(GOLD if gold else RED, 0.97))
 	ci.draw_string(heavy(), Vector2(x0 + th * 0.4, y0 + th * 0.5 + tfs * 0.36), tag, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, tabw - th * 0.5), tfs,

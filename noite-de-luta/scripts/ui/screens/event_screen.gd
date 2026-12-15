@@ -28,7 +28,7 @@ func refresh() -> void:
 	# organização com as regras da casa.
 	c.add_child(EventPoster.make(w, ev))
 	if lst.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
-		c.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
+		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
 	var ident := Promotions.identity(w, ev)
 	var head := UIKit.card("Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
@@ -89,7 +89,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			UIManager.close_modal()
 			UIManager.push("fighter", {"id": fid})))
 	if not b.reel.is_empty():
-		rows.push_front(UIKit.menu_row("play", I18n.t("Melhores momentos"), "", func(): UIManager.push("replay", {"bout": b.id})))
+		rows.push_front(UIKit.menu_row("play", "CagePulse TV", "", func(): UIManager.push("replay", {"bout": b.id})))
 	v.add_child(UIKit.menu_group(rows))
 	if b.result.has("damage"):
 		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))

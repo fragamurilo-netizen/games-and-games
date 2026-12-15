@@ -1164,7 +1164,7 @@ func _show_result(fresh: bool = false) -> void:
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END
 		card.add_child(share)
 	if not _b.reel.is_empty():
-		card.add_child(UIKit.button(I18n.t("Melhores momentos"), "InkButton", func(): UIManager.push("replay", {"bout": _b.id})))
+		card.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("replay", {"bout": _b.id})))
 	if _b.result.has("damage"):
 		card.add_child(UIKit.button(I18n.t("Mapa de danos"), "GhostButton", _open_damage))
 	var result_panel := UIKit.card_panel(card)

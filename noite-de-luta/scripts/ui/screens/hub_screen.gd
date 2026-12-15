@@ -271,11 +271,10 @@ func _world_link(w: GameWorld, t: Team, mine: Array) -> Control:
 	var v := UIKit.vbox(UITokens.S1)
 	var goal := Scenarios.line(w)
 	var items := [["globe", I18n.t("Mundo"), UIManager.push.bind("hub_world"), I18n.t("Temporada, agenda, Combate e notícias")]]
+	items.append(["play", "CagePulse TV", UIManager.push.bind("highlights"), I18n.t("Lutas e especiais")])
 	if Assistant.who(w).is_empty():
 		items.push_front(["user", I18n.t("Assistente"), UIManager.push.bind("assistant"), I18n.t("Agenda e candidatos")])
 	var actions := MenuKit.grid(items, content_width())
-	if items.size() == 1:
-		actions.columns = 1
 	v.add_child(actions)
 	var summary := UIKit.vbox(UITokens.S1)
 	if goal != "":

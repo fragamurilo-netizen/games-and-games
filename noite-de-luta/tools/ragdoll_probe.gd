@@ -49,7 +49,77 @@ func _run(kind: int, direction: float, wall: bool, hz: int, heavy: bool) -> Dict
 	return {"a":midway, "b":frame, "collisions":body.hits}
 
 
+func _contact_response() -> void:
+	var rig := Rig2D.new()
+	rig.pose = Rig2D.GUARDS.mma.duplicate()
+	rig.reset_feet()
+	var rising := Body.new()
+	var dropping := Body.new()
+	var buckle := Body.new()
+	var stiff := Body.new()
+	rising.start(rig, {"lift":0.8, "turn":-0.9}, 0, 1.38, 0.7, 0.0, 15.0, 0.53)
+	dropping.start(rig, {"lift":-0.8, "turn":0.9}, 0, 1.38, 0.7, 0.0, 15.0, 0.53)
+	buckle.start(rig, {}, 2, 1.38, 0.7, 0.0, 15.0, 0.53)
+	stiff.start(rig, {}, 3, 1.38, 0.7, 0.0, 15.0, 0.53)
+	_check(float(rising.sample(0.35).tw) + 30.0 < float(dropping.sample(0.35).tw), "Torção indiferente ao contato")
+	rising.sample(1.5)
+	dropping.sample(1.5)
+	_check(rising.contact > dropping.contact, "Impulso vertical perdido")
+	buckle.sample(1.5)
+	stiff.sample(1.5)
+	_check(buckle.contact < stiff.contact and buckle.landed - buckle.contact > 0.12, "Pelve e ombro caíram juntos")
+	_check(float(buckle.sample(0.4).rot) + 12.0 < float(stiff.sample(0.4).rot), "Quedas sem diferença de apoio")
+	# O último quadro projetado pelo esqueleto precisa mostrar os dois
+	# pés próximos do piso, inclusive quando sobrou um joelho dobrado.
+	rig.plant = false
+	for body in [rising, dropping, buckle, stiff]:
+		rig.pose = body.sample(1.5)
+		var j := rig.joints(0.0, 0.0, 1.0)
+		_check(absf(j.nl_an.y) < 0.25 and absf(j.fl_an.y) < 0.25, "Perna suspensa no fim da queda")
+
+
+func _continuation(guard: String, legacy: bool) -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 5
+	var a := FighterGenerator.make(world, "M77", 70.0)
+	var b := FighterGenerator.make(world, "M77", 70.0)
+	var stage := FightStage2D.new()
+	stage.setup(world, a, b)
+	stage.archive_clip = true
+	var kd := {"type":"kd", "side":0, "pos":"solto", "dist":1, "g":"", "top":-1, "cage":false, "r":1, "t":81.1}
+	if not legacy:
+		kd["next_guard"] = guard
+	var original := kd.duplicate()
+	stage.add_beat(kd)
+	if legacy and guard != "":
+		var gnp := kd.duplicate()
+		gnp.merge({"type":"gnp", "top":0, "pos":"chao", "g":guard, "gk":"soco", "z":"body", "hit":false}, true)
+		stage.add_beat(gnp)
+	var seated := false
+	var down: Rig2D = stage.rigs[1]
+	for tick in 210:
+		stage._process(1.0 / 60.0)
+		if stage._act.get("type") != "kd":
+			break
+		var load := float(down.pose.get("sit", 0.0))
+		seated = seated or load > 0.95
+		_check(not down.ko, "Knockdown tratado como apagão")
+		if guard != "" and float(stage._act.p) > 0.70:
+			_check(load > 0.87 and not down.plant, "Levantou antes da perseguição")
+	_check(stage._act.get("type") != "kd" and seated, "Knockdown não completou a queda")
+	_check(kd == original, "A transmissão alterou o evento da luta")
+	if guard == "":
+		_check(stage.st.pos == "solto" and float(down.pose.sit) < 0.1, "A recuperação não voltou à base")
+	else:
+		_check(stage.st.pos == "chao" and stage.st.g == guard and stage.st.top == 0, "Destino errado no chão")
+	stage.free()
+
+
 func _initialize() -> void:
+	_contact_response()
+	for guard: String in ["", "guarda", "lateral"]:
+		_continuation(guard, false)
+		_continuation(guard, true)
 	for k in [-1, 0, 1, 2, 3]:
 		for side: float in [-1.0, 1.0]:
 			for fence in [true,false]:

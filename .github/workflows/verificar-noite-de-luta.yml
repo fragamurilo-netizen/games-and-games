@@ -65,6 +65,30 @@ jobs:
         run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
       - name: Fotos do Mundo real
         run: bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+  # Os testes de transmissão e da luta podem correr em paralelo com os de save.
+  transmissao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: CagePulse TV, retomada, Grand Prix e defesas
+        run: |
+          bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
+          bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
+          bash tools/ci_run.sh acervo res://tools/reel_probe.gd
+          bash tools/ci_run.sh canais res://tools/design_shots.gd -- --runner=reel_shots_runner --quick --tv-test
       - name: Estilos, leitura do corner e disputa do cinturão
         run: bash tools/ci_run.sh estudo res://tools/fight_study_probe.gd
       - name: Penteados, barbas e movimento
@@ -109,6 +133,23 @@ jobs:
           bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
           bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
           bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd
+  carreira:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: noite-de-luta
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Rivalidades
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality
