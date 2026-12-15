@@ -60,6 +60,67 @@ func _check_measures(reals: Array, back: GameWorld) -> void:
 	_ok(RealWorld.profile_kg(legacy) == 0.0, "peso habitual em save antigo não se torna peso publicado")
 
 
+## 3.23: quem é das outras ligas tem a carreira da ESPN (RealBouts, lutas_ligas.json).
+func _check_league_careers(w: GameWorld, people: Array) -> void:
+	var lig: Array = people.filter(func(f: Fighter) -> bool: return f.vida.has("ligas"))
+	var full := 0
+	var bad_len: Array = []
+	var bad_keys: Array = []
+	var bad_mirror: Array = []
+	var links := 0
+	var reps := 0
+	var temper := 0
+	var hinted := 0
+	for f: Fighter in lig:
+		var it := RealBouts.league_item(String(f.vida["ligas"]))
+		var real := RealBouts.before_game(w, f)
+		var past := PastFights.of(w, f)
+		var n_real := past.filter(func(h: Dictionary) -> bool: return bool(h.get("real", false))).size()
+		if past.size() != f.fights() - f.history.size() or n_real != real.size():
+			bad_len.append("%s %d/%d/%d" % [f.display_name(), past.size(), n_real, real.size()])
+		var cnt := {}
+		for b: Array in real:
+			var k := RealBouts.count_key(b)
+			cnt[k] = int(cnt.get(k, 0)) + 1
+		for k: String in cnt:
+			if int(f.record.get(k, 0)) < int(cnt[k]):
+				bad_keys.append("%s %s" % [f.display_name(), k])
+		var r := f.record
+		if int(r.ko_w) + int(r.sub_w) + int(r.dec_w) != int(r.w) or int(r.ko_l) + int(r.sub_l) + int(r.dec_l) != int(r.l):
+			bad_keys.append("%s soma" % f.display_name())
+		if RealBouts.complete(f):
+			full += 1
+		if f.vida.has("rep"):
+			reps += 1
+		if it.has("traco"):
+			hinted += 1
+			if f.traits.has(String(it["traco"])):
+				temper += 1
+		for h: Dictionary in past:
+			var o := w.fighter(int(h.get("opp", -1)))
+			if not bool(h.get("real", false)) or o == null:
+				continue
+			links += 1
+			var back := PastFights.of(w, o).filter(func(x: Dictionary) -> bool: return int(x.get("opp", -1)) == f.id and int(x["week"]) == int(h["week"]))
+			var want := String({"V": "D", "D": "V"}.get(String(h["res"]), String(h["res"])))
+			if back.size() != 1 or String(back[0]["res"]) != want:
+				bad_mirror.append("%s x %s" % [f.display_name(), o.display_name()])
+	print("     carreiras da ESPN: %d (inteiras %d), adversários ligados %d, repertório %d, traço %d de %d" % [lig.size(), full, links, reps, temper, hinted])
+	_ok(lig.size() >= 280, "atletas das outras ligas com a carreira de verdade (%d)" % lig.size())
+	_ok(bad_len.is_empty(), "o histórico tem uma luta por luta do cartel e todas as de verdade %s" % str(bad_len.slice(0, 5)))
+	_ok(bad_keys.is_empty(), "o cartel cobre as lutas de verdade de cada tipo %s" % str(bad_keys.slice(0, 5)))
+	_ok(links >= 100 and bad_mirror.is_empty(), "a luta aparece dos dois lados (%d, erros %s)" % [links, str(bad_mirror.slice(0, 5))])
+	_ok(reps >= lig.size() * 0.9 and temper == hinted, "repertório e traço pela carreira (%d, %d de %d)" % [reps, temper, hinted])
+	var mck: Array = people.filter(func(f: Fighter) -> bool: return f.first == "AJ" and f.last == "McKee")
+	var mpast := PastFights.of(w, mck[0]) if not mck.is_empty() else []
+	_ok(not mpast.is_empty() and String((mpast.back() as Dictionary)["event"]).contains("Rizin") and RealBouts.complete(mck[0]) and mpast.all(func(h: Dictionary) -> bool: return bool(h.get("real", false))),
+		"AJ McKee com a carreira inteira de verdade, até o Super Rizin (%d lutas)" % mpast.size())
+	var abd: Array = people.filter(func(f: Fighter) -> bool: return f.last == "Abdouraguimov")
+	# Os golpes escritos no elenco (jab, direto) continuam valendo; a carreira põe o jogo e as finalizações.
+	_ok(not abd.is_empty() and RealRep.game_style(abd[0]) == "finalizador" and float((RealRep.of(abd[0]).get("s", {}) as Dictionary).get("mata_leao", 0.0)) >= 6.0
+		and (abd[0] as Fighter).sig == "jab", "Abdouraguimov finalizador de mata-leão, com o jab escrito no elenco")
+
+
 func _initialize() -> void:
 	var weeks := 26
 	var detail := false
@@ -91,6 +152,7 @@ func _initialize() -> void:
 	_ok(regional.size() >= 350 and regional.size() <= reg_rows, "elenco regional e do ONE no mundo (%d de %d)" % [regional.size(), reg_rows])
 	var one_roster := regional.filter(func(f: Fighter) -> bool: return Leagues.org_of(f) == "zen" and String(f.vida.get("liga_real", "")) == "one").size()
 	print("     elenco regional: %d (ONE na liga: %d)" % [regional.size(), one_roster])
+	_check_league_careers(w, everyone)
 	var champs_ok := 0
 	var pfl := 0
 	var contracted := 0
