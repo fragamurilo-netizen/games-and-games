@@ -1269,9 +1269,8 @@ class SiteHero:
 		var accent := RealOrgs.color(real, "destaque", Color.RED)
 		var font := OrgLook.title_font(look)
 		var small := BrandLogo.font(700.0, 92.0)
-		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
-			PackedVector2Array([Vector2(0, h - 140), Vector2(w, h - 140), Vector2(w, h), Vector2(0, h)]),
-			PackedColorArray([Color(panel, 0.0), Color(panel, 0.0), Color(panel, 0.97), Color(panel, 0.97)]))
+		# Faixa lisa embaixo para os nomes (sem degradê, como manda o jeito dos menus).
+		ci.draw_rect(Rect2(0, h - 96, w, 96), Color(panel, 0.94))
 		for i in 2:
 			var f: Fighter = fa if i == 0 else fb
 			var nm := f.last.to_upper() if f.last != "" else f.short_name().to_upper()
@@ -1331,9 +1330,6 @@ class SiteHero:
 					draw_string(small, Vector2(bx.get_center().x - uw * 0.5, bx.end.y - 14), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, us, Color.WHITE)
 			"cartaz":
 				draw_rect(Rect2(Vector2.ZERO, size), panel)
-				OrgLook.draw_pattern(self, Rect2(Vector2.ZERO, size), String(look.get("pattern", "riscos")), Color(1, 1, 1, 0.045), 1.6)
-				for i in range(46, 0, -1):
-					draw_circle(Vector2(w * 0.5, h * 0.66), 6.0 * i, Color(accent, 0.004 + 0.022 * (1.0 - i / 46.0)))
 				var y := 48.0
 				if sponsor != "":
 					_center(small, sponsor.to_upper(), y, 19, accent2 if accent2.get_luminance() > 0.3 else Color(1, 1, 1, 0.8))
@@ -1343,7 +1339,6 @@ class SiteHero:
 				_center(small, when.to_upper(), y + fs * 0.92 + 32, 19, Color(1, 1, 1, 0.78))
 			"vazio":
 				draw_rect(Rect2(Vector2.ZERO, size), panel)
-				OrgLook.draw_pattern(self, Rect2(Vector2.ZERO, size), String(look.get("pattern", "grade")), Color(1, 1, 1, 0.04), 1.4)
 				var tex: Texture2D = _logo[0] if not _logo.is_empty() else null
 				if tex != null:
 					var asp := OrgMarks.aspect(tex)
@@ -1355,7 +1350,6 @@ class SiteHero:
 				_center(small, when.to_upper(), h - 34, 19, Color(1, 1, 1, 0.7))
 			_:
 				draw_rect(Rect2(Vector2.ZERO, size), bar if bar.get_luminance() < 0.5 else panel)
-				OrgLook.draw_pattern(self, Rect2(w * 0.45, 0, w * 0.55, h), String(look.get("pattern", "grade")), Color(1, 1, 1, 0.04), 1.4)
 				var tag_t := tag.to_upper()
 				var tgw := small.get_string_size(tag_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 30
 				var tr := Rect2(24, 30, tgw, 34)

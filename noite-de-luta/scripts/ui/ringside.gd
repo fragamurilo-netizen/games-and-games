@@ -19,33 +19,23 @@ static func mesh(c: Control, alpha: float) -> void:
 			c.draw_line(Vector2(x, 0), Vector2(x + h * 0.86 * float(sign_x), h), Color(Color.WHITE, alpha), 1.2, true)
 
 
-## Fundo do busto: a cor da casa esmaecendo da direita para o preto, atrás do retrato. Sem
-## cortes nem anéis (desde a 3.13): o retrato é o desenho.
+## Fundo do busto: um painel liso na cor da casa, escurecida, atrás do retrato. Sem cortes,
+## anéis nem degradê (desde a 3.15): o retrato é o desenho.
 static func backdrop(stage: Control, accent: Color, width: float) -> void:
 	stage.draw.connect(func():
-		var w := stage.size.x
-		var h := stage.size.y
-		var x := maxf(w * 0.3, w - width * 1.5)
-		var on := Color(accent.darkened(0.4), 0.5)
-		var off := Color(on, 0.0)
-		stage.draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(w, 0), Vector2(w, h), Vector2(x, h)]),
-			PackedColorArray([off, on, on, off])))
+		var x := maxf(stage.size.x * 0.4, stage.size.x - width * 1.2)
+		stage.draw_rect(Rect2(x, 0, stage.size.x - x, stage.size.y), Color(accent.darkened(0.55), 0.6)))
 
 
-## Fundo do frente a frente: o campo de cada corner esmaecendo até o preto no meio, como nos
-## cartazes dos sites de luta. Sem cortes, listras nem trama (desde a 3.13).
+## Fundo do frente a frente: cada metade lisa na cor do seu corner, escurecida, com um vão preto
+## no meio, como nos cartazes dos sites de luta. Sem cortes, listras, trama nem degradê (3.15).
 static func poster(c: Control, left: Color, right: Color, arena := false) -> void:
 	var h := c.size.y
 	var w := c.size.x
 	var mid := w * 0.5
 	c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.INK)
-	for i in 2:
-		var col: Color = left if i == 0 else right
-		var edge := Color(col.darkened(0.3), 0.92)
-		var clear := Color(col.darkened(0.6), 0.0)
-		var x0 := 0.0 if i == 0 else w
-		c.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(mid, 0), Vector2(mid, h), Vector2(x0, h)]),
-			PackedColorArray([edge, clear, clear, edge]))
+	c.draw_rect(Rect2(0, 0, mid - 1, h), left.darkened(0.55))
+	c.draw_rect(Rect2(mid + 1, 0, w - mid - 1, h), right.darkened(0.55))
 	if not arena:
 		return
 	# Arquibancada em sombra, duas linhas de refletores. O plano fica atrás da guarda.
