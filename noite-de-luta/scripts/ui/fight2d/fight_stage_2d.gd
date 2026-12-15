@@ -4297,6 +4297,14 @@ func _fit_strike(it: Dictionary) -> void:
 	if part == "l" and gr[3] == "head":
 		max_shift += 0.16 * r.shin_length * float(j.U)
 	var shift := delta.normalized() * clampf(error, -0.53, max_shift) * w
+	if part == "a" and arm_blend > 0.0 and String(it.k).begins_with("overhand"):
+		# Se o ombro passa por baixo da luva, o antebraço dobra de volta
+		# para o próprio rosto. Abre espaço para o arco com o quadril,
+		# mantendo o cotovelo e a espuma do lado certo do contato.
+		# Na volta, desfaz o ajuste progressivamente sem perseguir o rival.
+		if not _act.has("punch_start"):
+			_act["arc_space"] = clampf(length * 0.58 - delta.x * e, 0.0, 0.90 * float(j.U))
+		shift.x -= e * float(_act.get("arc_space", 0.0)) * w * arm_blend
 	# Na cotovelada com passo, a base chega junto com o ombro. Outras
 	# trajetórias podem exigir elevação livre, como no corte descendente.
 	var keep_step: bool = part == "a" or it.get("k") == "cotovelada_passo"
