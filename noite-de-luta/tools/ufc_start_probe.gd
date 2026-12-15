@@ -43,7 +43,11 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 			continue
 		var key := RealPhotos.slug(f.first, f.last)
 		if not profiles.has(key):
-			_check(Leagues.org_of(f) == "vfl", "sem ficha e fora da PFL " + key)
+			# Elenco regional e do ONE (3.24): sem ficha do UFC por desenho, e fora do UFC na largada.
+			if f.vida.has("liga_real"):
+				_check(not Promotions.on_roster(w, f), "regional com contrato no UFC " + key)
+			else:
+				_check(Leagues.org_of(f) == "vfl", "sem ficha e fora da PFL " + key)
 			continue
 		_check(not checked.has(key), "duplicado " + key)
 		checked[key] = true
