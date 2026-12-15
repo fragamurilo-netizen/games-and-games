@@ -67,7 +67,9 @@ jobs:
           bash tools/ci_run.sh boxe-mundo res://tools/boxing_world_probe.gd
           bash tools/ci_run.sh boxe-telas res://tools/design_shots.gd -- --runner=boxing_runner
       - name: Mundo real
-        run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
+        run: |
+          bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
+          bash tools/ci_run.sh historico-real res://tools/historico_real_probe.gd
       - name: Elenco, agenda e cards do UFC
         run: |
           bash tools/ci_run.sh ufc-carreiras res://tools/ufc_start_probe.gd

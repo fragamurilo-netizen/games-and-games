@@ -645,6 +645,10 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	f.rating = old.rating
 	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)
 	f.last_fight_week = old.last_fight_week
+	# Quem segue no UFC chega com a última luta na data de verdade (RealBouts).
+	var status := String((e.get("_profile", {}) as Dictionary).get("status", "ativo")) if e.get("_profile") is Dictionary else "ativo"
+	if not e.has("pfl") and status == "ativo":
+		RealBouts.settle(f)
 	var gym := String(e.get("academia", ""))
 	if gyms.has(gym):
 		f.team_id = (gyms[gym] as Team).id
