@@ -123,12 +123,6 @@ func _ready() -> void:
 	row.add_child(menu_btn)
 
 
-func _draw() -> void:
-	if not night:
-		for i in 3:
-			Ringside.slash(self, 4 + i * 11, size.y - 6, 7, 6, UIColors.L_RED)
-
-
 func set_state(title: String, subtitle: String, show_back: bool, team: Team) -> void:
 	queue_redraw()
 	back_btn.visible = show_back
