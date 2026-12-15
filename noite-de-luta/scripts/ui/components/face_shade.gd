@@ -46,6 +46,22 @@ const PENUMBRA := 0.5
 ## Modo de depuração das ferramentas: 0 normal, 1 só a luz em cinza.
 static var debug := 0
 const CRANIAL := preload("res://assets/anatomy/cranial.json")
+static var _planes := _decode_planes()
+
+
+# O cache é só de leitura. Miniaturas, perfis e a thread dos retratos
+# reutilizam os mesmos campos, inclusive no primeiro elenco de uma carreira.
+static func _decode_planes() -> Array[PackedFloat32Array]:
+	var atlas: Array[PackedFloat32Array] = []
+	for source in CRANIAL.data["forms"]:
+		var raw := Marshalls.base64_to_raw(source)
+		var field := PackedFloat32Array()
+		field.resize(raw.size() >> 1)
+		for i in field.size():
+			field[i] = raw.decode_s16(i * 2) / 16384.0
+		atlas.append(field)
+	return atlas
+
 
 var _surface := PackedFloat32Array()
 var _surface_w := 0
@@ -249,7 +265,7 @@ func _setup(pv: PortraitView) -> void:
 	_soft = pv._soft
 	# O relevo medido (crânios reais) marca bem osso e músculo, mas forte demais vira dobras
 	# atravessando as bochechas (rosto amassado), sobretudo nos rostos femininos
-	_anat_k = 0.248 if f.get("fem", false) else 0.309
+	_anat_k = 0.51 if f.get("fem", false) else 0.59
 	# Atletas mulheres: sulcos e bochecha funda mais leves (no mesmo valor dos homens envelheciam o rosto)
 	_fem_k = 0.6 if f.get("fem", false) else 1.0
 	_build_surface(f)
@@ -264,23 +280,30 @@ func _setup(pv: PortraitView) -> void:
 ## O campo guarda deslocamentos do osso e tecido. Cor, olhos e luz são calculados à parte.
 func _build_surface(f: Dictionary) -> void:
 	var data: Dictionary = CRANIAL.data
-	_surface_w = data["width"]
+	_surface_w = data["half_width"]
 	_surface_h = data["height"]
-	var start := 3 if f.get("fem", false) else 0
-	var a := Marshalls.base64_to_raw(data["forms"][start])
-	var b := Marshalls.base64_to_raw(data["forms"][start + 1])
-	var c := Marshalls.base64_to_raw(data["forms"][start + 2])
+	var start := 6 if f.get("fem", false) else 0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = int(f["texture_seed"]) ^ 0x5d41a9
+	rng.seed = int(f["cranial_seed"]) if f.has("cranial_seed") else int(f["texture_seed"]) ^ 0x5d41a9
 	var wa := rng.randf()
 	var wb := rng.randf()
 	if wa + wb > 1.0:
 		wa = 1.0 - wa
 		wb = 1.0 - wb
 	var wc := 1.0 - wa - wb
-	_surface.resize(a.size())
-	for i in a.size():
-		_surface[i] = (wa * a[i] + wb * b[i] + wc * c[i] - 128.0) / 345.0
+	# A semente define o mesmo crânio ao envelhecer. Todos os campos
+	# têm olhos, base do nariz, lábios e queixo nas mesmas linhas.
+	var mature := smoothstep(25.0, 66.0, float(f.get("age", 27)))
+	_surface.resize(_surface_w * _surface_h)
+	_surface.fill(0.0)
+	var weights := Vector3(wa, wb, wc)
+	for j in 6:
+		var weight := weights[j % 3] * (1.0 - mature if j < 3 else mature)
+		if weight <= 0.0:
+			continue
+		var plane := _planes[start+j]
+		for i in _surface.size():
+			_surface[i] += weight * plane[i]
 	_asymmetry = rng.randf_range(-0.009, 0.009)
 	_lean = clampf(1.15 - float(f.get("fat", 0.15)) * 0.8, 0.72, 1.12)
 
@@ -305,12 +328,16 @@ func _anatomy(u: float, v: float, row: float, half_width: float) -> float:
 	shift += (0.21 - _NW) * nose_band + (0.40 - _MW) * lip_band
 	x += signf(x) * shift * smoothstep(0.0, 0.24, absf(x)) * (1.0 - smoothstep(0.64, 1.0, absf(x)))
 	x -= _ND * nose_band
-	var sx := clampf((x * 0.5 + 0.5) * (_surface_w - 1), 0, _surface_w - 1.001)
+	var sx := clampf(absf(x) * (_surface_w - 1), 0, _surface_w - 1.001)
 	var sy := clampf((row + _asymmetry * x * eye_band * 0.28) * (_surface_h - 1), 0, _surface_h - 1.001)
 	var ix := int(sx)
 	var iy := int(sy)
 	var i := iy * _surface_w + ix
-	return lerpf(lerpf(_surface[i], _surface[i+1], sx-ix), lerpf(_surface[i+_surface_w], _surface[i+_surface_w+1], sx-ix), sy-iy)
+	var z := lerpf(lerpf(_surface[i], _surface[i+1], sx-ix), lerpf(_surface[i+_surface_w], _surface[i+_surface_w+1], sx-ix), sy-iy)
+	# A rotação lateral da cabeça já entra em _round_dome. Retirar
+	# a curvatura média do atlas antes de cruzar com a silhueta evita
+	# um segundo rebordo luminoso entre a maçã e a orelha.
+	return z + x * x * (0.455 + 0.114 * smoothstep(0.54, 0.78, row))
 
 
 static func _g2(x: float, y: float, sx: float, sy: float) -> float:
@@ -835,7 +862,13 @@ func _run() -> void:
 			_d[id] = dm
 			if dm > 0.0:
 				_in[id] = 1
-				rel[id] = (FACE_RELIEF if _fem_k >= 1.0 else 1.05) * _relief(u, v) + _anat_k * _lean * _anatomy(u, v, row, width) * (1.0 - 0.75 * smoothstep(0.50, 0.98, absf(u)))
+				var sculpt := _anatomy(u, v, row, width)
+				var blend := _anat_k * _lean * smoothstep(0.12, 0.36, row) * (1.0 - smoothstep(0.88, 0.989, row))
+				blend *= 1.0 - smoothstep(0.512, 0.911, absf(u) / maxf(0.06, width))
+				# O atlas informa a curvatura larga. Os traços editáveis
+				# continuam responsáveis pela forma fina do nariz e da boca.
+				var personalized := FACE_RELIEF if _fem_k >= 1.0 else 1.05
+				rel[id] = personalized * (1.0 - 0.509 * blend) * _relief(u, v) + blend * sculpt
 			else:
 				_in[id] = 0
 				rel[id] = 0.0
@@ -846,6 +879,7 @@ func _run() -> void:
 	# a separação entre nariz e filtro. O espalhamento fica na luz difusa.
 	_h = _blur(_h, 1, 1 if pv._s >= 140.0 else 2)
 	var hb := _blur(_h, maxi(1, int(round(0.07 / _st))))
+	var bone := _blur(hb, maxi(1, roundi(0.143 / _st)))
 	var val := PackedFloat32Array()
 	var spc := PackedFloat32Array()
 	val.resize(n)
@@ -930,7 +964,11 @@ func _run() -> void:
 			var front := smoothstep(0.1, 0.5, _d[id])
 			# Luz de estúdio (1.24): a principal mais forte e a base mais baixa, para o rosto ter volume
 			# de foto oficial; vincos (olhos, asas do nariz, boca) mais fundos.
-			var ao := clampf((hb[id] - h0) * 3.84, 0.0, 0.339) * front if _in[id] == 1 else 0.0
+			# O painel alcança a crista do osso, enquanto a órbita e o
+			# sulco abaixo do lábio recebem menos luz indireta. O relevo
+			# do osso não deve reforçar a sombra fina de uma dobra.
+			var cavity := maxf(0.0, bone[id] - hb[id])
+			var ao := clampf((hb[id] - h0) * 3.26 + cavity * 1.84, 0.0, 0.39) * front if _in[id] == 1 else 0.0
 			var lum := (lerpf(AMB, 0.287, _soft) + lerpf(KEY_K, 0.971, _soft) * direct + bounce) * (1.0 - ao * (1.0 - 0.3 * _soft))
 			# A borda do rosto não cai no preto (o pescoço atrás também é pele): sem isso o
 			# contorno da mandíbula vira um traço escuro de máscara
@@ -983,12 +1021,12 @@ func _run() -> void:
 				var pore := PortraitView._vnoise(p.x * 91.0 + grain, p.y * 91.0 - grain)
 				var grain_k := PortraitView._vnoise(p.x * 28.0 + grain, p.y * 28.0)
 				var wet := clampf(oil * (0.68 + 0.91 * grain_k) * shine_k, 0.0, 1.0)
-				var width2 := panel_width * (1.08 - 0.31 * wet + 0.14 * pore)
+				var width2 := panel_width * (1.06 - 0.32 * wet + 0.095 * pore)
 				var skin_k := (0.103 + 0.263 * wet) * _reflection(half_dot, width2)
 				var reflected := maxf(0.0, nrm.dot(Hr))
 				skin_k += (0.051 + 0.133 * fill_k) * _reflection(reflected, width2 + 0.021) * (0.44 + wet)
 				var sweat_k := wet * _reflection(half_dot, 0.018 + 0.068 * width2) * (0.151 + 1.49 * pore * pore)
-				spc[id] = (skin_k * (0.83 + 0.35 * pore) + sweat_k) * sheen * (1.0 - sh) * (1.0 - ao)
+				spc[id] = (skin_k * (0.76 + 0.61 * pore) + sweat_k) * sheen * (1.0 - sh) * (1.0 - ao)
 				var panel := maxf(0.0, nrm.dot(Hs))
 				# Reflexo frio seleto nos pontos convexos. O lobo amplo
 				# modela a têmpora e o estreito quebra em pontos na pele.
@@ -997,18 +1035,20 @@ func _run() -> void:
 				spc[id] += rim * glow * (0.64 + 0.78 * pore)
 				spc[id] += 0.434 * edge_lit * (0.788 + 0.396 * pore)
 				spc[id] /= 1.0 + 0.45 * spc[id]
-				val[id] += (0.025 * (grain_k - 0.5) + 0.047 * (pore - 0.5)) * front
+				val[id] += (0.044 * (grain_k - 0.5) + 0.061 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,
 	# preservando os reflexos da superfície. Faz o lado da sombra ganhar
 	# volume sem apagar as texturas da pele nem iluminar o fundo.
 	if pv._s >= 140.0:
 		var diffuse := _blur(val, 1, 2)
+		var transmitted := _blur(diffuse, maxi(2, roundi(0.073 / _st)))
 		for id in n:
 			if _d[id] > 0.21:
 				# A penumbra se abre mais nas áreas côncavas. Luz especular
 				# e poros continuam nítidos na camada separada.
 				var scattered := maxf(0.0, diffuse[id] - val[id])
-				val[id] = lerpf(val[id], diffuse[id], (0.361 + 0.099 * _soft) * transmission) + 0.155 * transmission * scattered
+				var bounced := clampf(transmitted[id] - diffuse[id], -0.21, 0.27)
+				val[id] = lerpf(val[id], diffuse[id], (0.29 + 0.099 * _soft) * transmission) + transmission * (0.137 * scattered + 0.181 * bounced)
 	# 1.64: fora do contorno a luz copia a dos vizinhos de dentro. Lá fora a cabeça "acaba" (normal de
 	# frente, luz cheia) e a borda, que interpola com esses pontos, ganhava um fio claro em volta do
 	# rosto: o contorno da máscara.

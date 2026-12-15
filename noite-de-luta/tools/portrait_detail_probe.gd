@@ -123,6 +123,11 @@ func _eye_light() -> void:
 				for index in 2:
 					var eye: Dictionary = view._eye_fin[index]
 					var iris: Vector2 = eye.ic
+					_check(eye.cornea >= 0.91 and eye.cornea <= 1.0, ex, "projeção da íris")
+					_check(is_equal_approx(eye.cornea, clear[index].cornea), ex, "edema alterou a córnea")
+					_check(view._pupil_ratio() > 0.25 and view._pupil_ratio() < 0.5, ex, "raio da pupila")
+					for j in range(1, eye.upper.size() - 1):
+						_check(eye.upper[j].y < eye.lower[j].y, ex, "pálpebras cruzadas")
 					var q := (iris - view._hc) / view._fw
 					var lid := PortraitView._lid_limits(eye.upper, eye.lower, iris.x)
 					var section := shade._lid_section(q.x, (absf(q.x) - view._X) / view._EW)

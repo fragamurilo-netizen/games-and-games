@@ -148,20 +148,56 @@ func _cloth_and_skin() -> void:
 			var y := rig._mu[i].y * Rig2D.SHADE_H
 			_check(y > Rig2D.FIBER_Y and y < Rig2D.GLOSS_Y, "trama fora do atlas")
 			_check(i < 2 or rig._mu[i-2].y < rig._mu[i].y, "trama invertida")
-	for part in [4,5]:
-		var joint := Rig2D.L_UARM if part == 4 else Rig2D.L_THIGH
-		var length := joint + (Rig2D.L_FARM if part == 4 else Rig2D.L_SHIN)
-		_check(Rig2D._fibre_slide(part,joint) == 0.0, "relevo deslocado sobre articulação")
-		var previous := -1.0
-		for i in 101:
-			var t := length * i / 100.0
-			var y := t / length + 0.081 * Rig2D._fibre_slide(part,t)
-			_check(y > previous and y <= 1.0, "relevo anatômico invertido")
-			previous = y
+	# Conferir a fileira do atlas na malha desenhada, incluindo a
+	# inserção configurada no editor e a carga do golpe ao mesmo tempo.
+	for part: int in [4, 5]:
+		for sign_k: float in [-1.0, 1.0]:
+			rig.face["anatomy"] = {"bicep_peak": sign_k * 0.107, "calf_height": sign_k * 0.093}
+			rig.pose = {"flex_na": 1.0, "push_na": 1.0, "quad_nl": 1.0, "ham_nl": 1.0}
+			var joint := Rig2D.L_UARM if part == 4 else Rig2D.L_THIGH
+			var length := joint + (Rig2D.L_FARM if part == 4 else Rig2D.L_SHIN)
+			rig._begin()
+			rig._mp.clear()
+			rig._mu.clear()
+			rig._mc.clear()
+			for i in 201:
+				var t := lerpf(0.0, joint, i / 100.0) if i <= 100 else lerpf(joint, length, (i - 100) / 100.0)
+				rig._row(Vector2.DOWN * 50.0 * t, Vector2.RIGHT, 12.0, 12.0, Color.WHITE, t)
+			rig._emit("na" if part == 4 else "nl", 1.0, 0.0, 1.0, 0, part)
+			_check(rig._mu.size() == 6 * 201, "Faixas de iluminação incompletas")
+			for first in [0, 4 * 201 + 1]:
+				var previous := -1.0
+				for i in 201:
+					var v := rig._mu[first + i * 2].y * Rig2D.SHADE_H
+					v = (v - 24.5 - 192.0 * rig.surface_row) / 191.0
+					_check(v > previous and v <= 1.00001, "Relevo anatômico invertido")
+					if i == 100:
+						_check(is_equal_approx(v, joint / length), "Inserção deslocada sobre a articulação")
+					previous = v
+
+
+func _sweat() -> void:
+	# O fio desce na tela mesmo quando o braço aponta para o alto.
+	for angle: float in [0.0, PI / 2.0, PI, -PI / 2.0]:
+		var rig := Rig2D.new()
+		var axis := Vector2.DOWN.rotated(angle)
+		rig._begin()
+		for i in 9:
+			rig._row(axis * 25.0 * i, axis.orthogonal(), 42.0, 42.0, Color.WHITE, i * 0.25)
+		rig.sweat_phase = 0.69
+		rig.sheen = 0.0
+		rig._runoff(1.0, 0.0, 0.0, 100.0, 0.013, 1.0)
+		_check(rig._mp.is_empty(), "Suor em pele seca")
+		rig.sheen = 1.0
+		rig._runoff(1.0, 0.0, 0.0, 100.0, 0.013, 1.0)
+		_check(not rig._mp.is_empty(), "Gota de suor ausente")
+		for point in rig._mp:
+			_check(point.is_finite() and point.y > axis.y * 100.0, "Gota subiu pela pele")
 
 
 func _run() -> void:
 	_cloth_and_skin()
+	_sweat()
 	_profile_light()
 	var fast := _motion(120)
 	for fps in [30, 60]:

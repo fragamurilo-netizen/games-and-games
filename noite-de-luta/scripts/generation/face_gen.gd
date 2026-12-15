@@ -2527,6 +2527,7 @@ static func beard_parts(f: Dictionary) -> Dictionary:
 static func _facial_planes(f: Dictionary, seed_value: int, age: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed_value, "planos_faciais"])
+	f["cranial_seed"] = hash([seed_value, "cranio"])
 	var fem := bool(f.get("fem", false))
 	var mature := smoothstep(27.0, 57.0, float(age))
 	var young := 1.0 - smoothstep(18.0, 28.0, float(age))

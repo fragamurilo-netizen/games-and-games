@@ -512,7 +512,7 @@ func _read_face() -> void:
 	beard_kind = HairShape.beard(int(face.get("beard", 0))) if not bool(face.get("fem", false)) else HairShape.BD_NONE
 	has_beard = beard_kind >= HairShape.BD_GOATEE
 	beard_recipe = FaceGen.beard_parts(face) if beard_kind != HairShape.BD_NONE else {}
-	beard_length = clampf(float(beard_recipe.get("ln", 0.0)) * 1.35, 0.0, 0.61) if has_beard else 0.0
+	beard_length = clampf(float(beard_recipe.get("ln", 0.0)) * 1.09, 0.0, 0.51) if has_beard else 0.0
 	crown_flex = smoothstep(0.04, 0.51, float(hair_shape["top"]))
 	tail_length = clampf(float(hair_shape["back"]) * 0.73, 0.0, 1.0)
 	if int(hair_shape["bun"]) == HairShape.BUN_TAIL:
@@ -2000,6 +2000,9 @@ var _tor_p: Array = []
 var _hp := PackedVector2Array()
 var _facial_patch := PackedVector2Array()
 var _facial_shade := PackedColorArray()
+var _facial_hinge := 0
+var _jaw_rim := PackedVector2Array()
+var _jaw_tint := PackedColorArray()
 var _socket_center := Vector2.ZERO
 var _hair_main := PackedVector2Array()
 var _hair_side := PackedVector2Array()
@@ -2070,6 +2073,9 @@ var _hair_tuft: Array = []
 var _hair_tips: Array = []
 var _hair_sheen := PackedVector2Array()
 var _hang_flow: Array = []
+var _nape_hair := PackedVector2Array()
+var _nape_colors := PackedColorArray()
+var _nape_uv := PackedVector2Array()
 var _hair_edge := PackedVector2Array()
 var _woven := PackedVector2Array()
 var _woven_col := PackedColorArray()
@@ -2185,6 +2191,7 @@ func _prep() -> void:
 		var span := _contour.taper
 		var arm_mass := clampf(0.104 * build - 0.063 * span + 0.041 * (definition - 0.5), -0.139, 0.135)
 		var leg_mass := clampf(0.088 * build - 0.048 * span, -0.105, 0.113)
+		var calf_shift := _attachment_shift(5)
 		for i in _arm_p[0].size():
 			var t := float(_arm_p[0][i])
 			var cuff := 1.0 - smoothstep(0.12, 0.63, t)
@@ -2224,8 +2231,8 @@ func _prep() -> void:
 			var quad := smoothstep(0.06, 0.54, t) * (1.0 - smoothstep(1.08, 1.64, t))
 			_leg_p[1][i] *= lerpf(1.0, an.quads, quad)
 			_leg_p[2][i] *= lerpf(1.0, an.hamstrings, quad)
-			var calf := smoothstep(1.87, 2.35, t) * (1.0 - smoothstep(2.5, 3.28, t))
-			_leg_p[0][i] -= calf * an.calf_height * L_SHIN
+			var calf := _calf_slide(t)
+			_leg_p[0][i] -= calf * calf_shift
 			_leg_p[1][i] *= 1.0 + calf * (an.calves - 1.0) * 0.38
 			_leg_p[2][i] *= 1.0 + calf * (an.calves - 1.0)
 			# Tuberosidade da tíbia abaixo da patela, tendão de Aquiles
@@ -2543,7 +2550,8 @@ static func _ear_shade(atlas: Image) -> void:
 		for i in EAR_W:
 			var x := 2.0 * i / (EAR_W - 1) - 1.0
 			var low := smoothstep(0.26, -0.76, y)
-			var offset := (x - 0.13 * low) / (0.80 - 0.27 * low)
+			var lobe := _face_lobe(x - 0.199, y + 0.65, 0.232, 0.231)
+			var offset := (x - 0.166 * low) / (0.772 - 0.269 * low + 0.043 * lobe)
 			var radius := Vector2(offset, (y - 0.018) * 1.13).length()
 			var under := _face_lobe(x - 0.107, y + 0.579, 0.34, 0.208)
 			var tragus := _face_lobe(x - 0.446, y + 0.177, 0.142, 0.145)
@@ -2556,7 +2564,13 @@ static func _ear_shade(atlas: Image) -> void:
 			var fossa := (1.0 - smoothstep(0.0, 0.22, absf(radius - 0.598))) * (1.0 - low)
 			var light := 0.864 + 0.044 * y - 0.314 * concha - 0.405 * canal - 0.304 * fossa
 			light += 0.191 * under + 0.382 * tragus + 0.213 * helix + 0.352 * ridge + 0.283 * fork + 0.279 * notch
-			var mask := (1.0 - smoothstep(0.855, 1.032, radius)) * (1.0 - smoothstep(0.362, 0.83, x))
+			# A hélice projeta sombra na escafa, enquanto o antítrago
+			# marca a transição entre a concha e o lóbulo.
+			var scapha := _face_lobe(x + 0.359 - 0.21 * y * y, y - 0.133, 0.089, 0.296)
+			var antitragus := _face_lobe(x - 0.134 + 0.47 * (y + 0.38), y + 0.368, 0.166, 0.112)
+			var intertragic := _face_lobe(x - 0.331, y + 0.339 - 0.38 * (x - 0.331), 0.105, 0.117)
+			light += -0.183 * scapha + 0.29 * antitragus - 0.25 * intertragic + 0.129 * lobe
+			var mask := (1.0 - smoothstep(0.89, 1.017, radius)) * (1.0 - smoothstep(0.34, 0.764, x))
 			var red := clampf(1.1 - light, 0.0, 1.0)
 			atlas.set_pixel(EAR_X + i, SPOT_Y + j, Color((light + 0.104 * red) / SHADE_MAX,
 				(light - 0.081 * red) / SHADE_MAX, (light - 0.093 * red) / SHADE_MAX, mask))
@@ -2585,7 +2599,7 @@ static func _head_shade(fem_row: bool) -> Image:
 			var nz := sqrt(maxf(0.04, 1.0 - ex * ex - ey * ey)) * 1.1
 			var n := Vector3(ex, ey, nz).normalized()
 			var lam := clampf((n.dot(light) + 0.5) / 1.5, 0.0, 1.0)
-			var br := 0.334 + 0.792 * lam
+			var br := 0.297 + 0.832 * lam
 			var socket := exp(-pow((qx - 0.62) / 0.16, 2.0) - pow((qy - 0.08) / 0.1, 2.0))
 			var brow := exp(-pow((qx - 0.66) / 0.2, 2.0) - pow((qy - 0.27) / 0.06, 2.0))
 			var cheek := exp(-pow((qx - 0.52) / 0.18, 2.0) - pow((qy + 0.08) / 0.08, 2.0))
@@ -2603,7 +2617,7 @@ static func _head_shade(fem_row: bool) -> Image:
 			# deve deixar margem para o reflexo móvel do painel no shader.
 			var ramus := exp(-pow((qx - 0.073 + 0.21 * qy) / 0.14, 2.0) - pow((qy + 0.41) / 0.24, 2.0))
 			var side := exp(-pow((qx - 0.25) / 0.30, 2.0) - pow((qy + 0.245) / 0.22, 2.0))
-			br *= 1.0 + 0.078 * ramus - 0.056 * side
+			br *= 1.0 + 0.094 * ramus - 0.072 * side
 			# Transição da nuca para o lobo da orelha. O occipital é
 			# redondo, enquanto a borda inferior do ramo fica à sombra.
 			var occipital := smoothstep(0.15, -0.65, qx)
@@ -2616,7 +2630,9 @@ static func _head_shade(fem_row: bool) -> Image:
 			br -= 0.108 * _face_lobe(qx - 0.497, qy - 0.322, 0.091, 0.173)
 			# Grão da epiderme preso à superfície, inclusive nas cenas
 			# de entrada e nos menus sem o shader da transmissão.
-			br += (grain.randf() - 0.5) * (0.051 + 0.022 * cheek) + (grain.randf() - 0.5) * 0.019
+			var pore := grain.randf() - 0.5
+			var pigment := grain.randf() - 0.5
+			br += pore * (0.063 + 0.028 * cheek) + pigment * 0.019
 			var m := shadow.lerp(Vector3.ONE, clampf((br - 0.3) / 0.7, 0.0, 1.0))
 			var peak := maxf(0.0, br - 1.0)
 			m += Vector3(1.17, 1.08, 0.96) * peak / (1.0 + 2.5 * peak)
@@ -2625,6 +2641,7 @@ static func _head_shade(fem_row: bool) -> Image:
 			# Rubor sobre a bochecha e a ponta do nariz.
 			var blush := exp(-pow((qx - 0.544) / 0.28, 2.0) - pow((qy + 0.172) / 0.162, 2.0))
 			m += Vector3(0.043, -0.032, -0.029) * (blush + 0.53 * plane)
+			m += Vector3(0.021, -0.018, -0.014) * pigment * (0.34 + blush)
 			img.set_pixel(x, y, Color(m.x / SHADE_MAX, m.y / SHADE_MAX, m.z / SHADE_MAX, 1.0))
 	return img
 
@@ -2641,7 +2658,7 @@ func _wet_skin(surface: float, unit: float, dim: float) -> void:
 	var count := _tt.size()
 	var tiles := 2 if torso and surface - part > 0.001 else (1 if torso else 4)
 	var base := part if torso else (4 if arm else 8)
-	var factor := smoothstep(0.045, 0.94, sheen) * dim * (0.56 if arm else (0.49 if torso else 0.365))
+	var factor := smoothstep(0.045, 0.94, sheen) * dim * (0.47 if arm else (0.42 if torso else 0.31))
 	factor *= 0.69 + 0.31 * minf(1.0, _def())
 	var positions := PackedVector2Array()
 	var tint := PackedColorArray()
@@ -2651,18 +2668,18 @@ func _wet_skin(surface: float, unit: float, dim: float) -> void:
 	tint.resize(2 * count)
 	uv.resize(2 * count)
 	weights.resize(count)
+	var warp := _muscle_warp(part, dim >= 1.0)
 	for i in count:
 		var t := _tt[i]
-		var v := (2.56 - t) / 2.08 if torso else t / (L_UARM + L_FARM if arm else L_THIGH + L_SHIN)
-		if arm:
-			v += 0.24 * (1.0 - smoothstep(-0.24, 0.6, t)) / (L_UARM + L_FARM)
+		var v := _surface_row(part, t, warp.z)
+		var shift := 0.0 if torso else _fibre_slide(part, t) * 111.0 / SHADE_H
 		var y := (GLOSS_Y + 0.5 + 111.0 * clampf(v, 0.0, 1.0)) / SHADE_H
 		var k := i * 2
 		var n := _ns[i]
 		positions[k] = _cs[i] + n * _fr[i]
 		positions[k + 1] = _cs[i] - n * _bk[i]
-		uv[k] = Vector2((base * 64 + 63.5) / ATLAS_W, y)
-		uv[k + 1] = Vector2((base * 64 + 0.5) / ATLAS_W, y)
+		uv[k] = Vector2((base * 64 + 63.5) / ATLAS_W, y + warp.x * shift)
+		uv[k + 1] = Vector2((base * 64 + 0.5) / ATLAS_W, y + warp.y * shift)
 		if torso:
 			var weight := surface - part
 			var exposed := smoothstep(0.48, 0.82, t) * (1.0 - smoothstep(2.19, 2.52, t))
@@ -2707,11 +2724,11 @@ func _skin_glint(t: float, u: float, length: float, width: float, unit: float, i
 	active *= clampf(0.61 + 0.77 * u * face,0.12,0.96)
 	var spot := _at(at,roll)
 	active *= 1.0 - 0.33 * smoothstep(0.38,0.72,skin.get_luminance())
-	var lamp := Color(1.0,0.934,0.828,active * 0.467)
+	var lamp := Color(1.0,0.934,0.828,active * 0.324)
 	_glow(spot,x,y,lamp)
 	if unit > 29.0:
 		var crest := spot + x * 0.037 + y * 0.058
-		_glow(crest,x * 0.52 - y * 0.047,y * 0.272,Color(1.0,0.987,0.932,active * 0.68))
+		_glow(crest,x * 0.52 - y * 0.047,y * 0.272,Color(1.0,0.987,0.932,active * 0.46))
 		if active > 0.27 and unit > 43.0:
 			var drop := _at(t + length * 0.274, u * 0.7)
 			var rad := clampf(unit * 0.013,0.62,2.38)
@@ -2738,10 +2755,17 @@ func _runoff(t: float, u: float, phase: float, unit: float, width: float, amount
 	var tip := _at(t + gravity.x * distance, clampf(u + gravity.y * distance, -0.81, 0.81))
 	var end := _at(t + gravity.x * tail, clampf(u + gravity.y * tail, -0.81, 0.81))
 	var r := maxf(0.47, width * unit * (0.65 + 0.35 * rise))
-	if distance > 0.014:
-		_ln(end, tip, Color(0.96, 0.847, 0.708, 0.218 * power), r * 0.9)
-	_dot(tip + Vector2.DOWN * r * 0.48, r * 1.37, Color(0.18, 0.08, 0.047, 0.34 * power))
-	_dot(tip, r, Color(1.0, 0.964, 0.885, 0.84 * power))
+	# O fio fica na pele como uma película fina. Na ponta o
+	# menisco tem uma borda em sombra e um ponto de luz no alto.
+	var trail := tip - end
+	var extent := smoothstep(r, 5.0 * r, trail.length())
+	if extent > 0.01:
+		_glow(end.lerp(tip, 0.62), trail * 0.64, trail.orthogonal().normalized() * r,
+			Color(0.99, 0.884, 0.793, 0.284 * extent * power))
+	var bevel := Vector2(r, 0.0)
+	var height := Vector2(0.0, r * (1.12 + 0.64 * extent))
+	_glow(tip + height * 0.29, bevel * 1.16, height, Color(0.16, 0.074, 0.046, 0.69 * power))
+	_glow(tip - height * 0.18 - bevel * 0.19, bevel * 0.85, height * 0.65, Color(1.0, 0.983, 0.965, 0.91 * power))
 
 
 ## Tira já montada na passada de contorno: a passada do desenho reaproveita.
@@ -2821,15 +2845,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 		var body_color := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35 * _damage_alpha)
 		var shoulder_fade := lerpf(0.213, -0.167, smoothstep(0.125, 0.284, beard_length))
 		var turn := surface - first
-		# As fibras encurtam de lados opostos conforme o grupo recrutado.
-		var warp := Vector2.ZERO
-		if volume and not ko:
-			if first == 4:
-				warp = Vector2(0.079 * float(pose.get("flex_na" if dim >= 1.0 else "flex_fa", 0.0)),
-					-0.044 * float(pose.get("push_na" if dim >= 1.0 else "push_fa", 0.0)))
-			elif first == 5:
-				warp = Vector2(0.081 * float(pose.get("quad_nl" if dim >= 1.0 else "quad_fl", 0.0)),
-					0.06 * float(pose.get("ham_nl" if dim >= 1.0 else "ham_fl", 0.0)))
+		var warp := _muscle_warp(first, dim >= 1.0) if volume else Vector3.ZERO
 		var blend := 0.0 if volume else turn
 		var next_uv := PackedVector2Array()
 		var next_cols := PackedColorArray()
@@ -2843,13 +2859,9 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				continue
 			if outfit == "walk" and _cl[i] == shirt:
 				continue
-			var v := (2.56 - t) / 2.08 if key == "tronco" else t / (L_UARM + L_FARM if first == 4 else L_THIGH + L_SHIN)
-			if first == 4:
-				v += 0.24 * (1.0 - smoothstep(-0.24, 0.6, t)) / (L_UARM + L_FARM)
+			var v := _surface_row(first, t, warp.z)
 			var y := (24.5 + surface_row * 192.0 + clampf(v, 0, 1) * 191.0) / SHADE_H
-			var shift := 0.0
-			if warp != Vector2.ZERO:
-				shift = _fibre_slide(first, t) * 191.0 / SHADE_H
+			var shift := 0.0 if not volume or first < 4 else _fibre_slide(first, t) * 191.0 / SHADE_H
 			# A luz cruza o membro. Uma guarda alta troca o lado iluminado,
 			# sem clarear o antebraço inteiro quando o punho gira.
 			var incidence := _ns[i].x * LIGHT.x + _ns[i].y * LIGHT.y
@@ -2863,7 +2875,9 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 			for j in 2:
 				var k := i * 2 + j
 				uvs[k] = Vector2((128.0 * first + (127.5 if j == 0 else 0.5)) / ATLAS_W, y + warp[j] * shift)
-				var key_light := incidence * (0.34 if j == 0 else -0.34)
+				# A luz principal já incide sobre a normal reconstruída no
+				# shader. A luz de base deve manter a cor ao girar o membro.
+				var key_light := incidence * (0.205 if volume else 0.34) * (1.0 if j == 0 else -1.0)
 				# O contorno da canela vira superfície interna junto ao
 				# tornozelo. Retirar o escurecimento de borda nessa faixa.
 				if first == 5 and t > 3.31 and _cl[i].a < 0.999:
@@ -2899,6 +2913,43 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 			_push(pts, next_cols, next_uv)
 		return
 	_push(pts, cols, uvs)
+
+
+## A pele, a película de suor e a normal acompanham a mesma
+## inserção. A carga encurta o ventre, sem mover a articulação.
+func _muscle_warp(part: int, near: bool) -> Vector3:
+	if part < 4:
+		return Vector3.ZERO
+	var shift := _attachment_shift(part)
+	if part == 4:
+		if ko:
+			return Vector3(shift, 0.0, 0.0)
+		return Vector3(shift + 0.079 * float(pose.get("flex_na" if near else "flex_fa", 0.0)),
+			-0.044 * float(pose.get("push_na" if near else "push_fa", 0.0)), 0.0)
+	if ko:
+		return Vector3(0.0, 0.0, shift)
+	return Vector3(0.081 * float(pose.get("quad_nl" if near else "quad_fl", 0.0)),
+		0.06 * float(pose.get("ham_nl" if near else "ham_fl", 0.0)), shift)
+
+
+static func _surface_row(part: int, t: float, calf_shift: float) -> float:
+	if part < 4:
+		return (2.56 - t) / 2.08
+	if part == 4:
+		return (t + 0.24 * (1.0 - smoothstep(-0.24, 0.6, t))) / (L_UARM + L_FARM)
+	return (t + _calf_slide(t) * calf_shift) / (L_THIGH + L_SHIN)
+
+
+## Deslocamento nas mesmas unidades das fileiras da malha.
+func _attachment_shift(part: int) -> float:
+	var anatomy: Dictionary = face.get("anatomy", {})
+	if part == 4:
+		return clampf(float(anatomy.get("bicep_peak", 0.0)), -0.107, 0.107) * 0.72
+	return clampf(float(anatomy.get("calf_height", 0.0)), -0.093, 0.093) * L_SHIN
+
+
+static func _calf_slide(t: float) -> float:
+	return smoothstep(1.87, 2.35, t) * (1.0 - smoothstep(2.5, 3.28, t))
 
 
 ## O tendão e a pele sobre a articulação não acompanham o ventre muscular.
@@ -2976,15 +3027,19 @@ func _skin_volume(pts: PackedVector2Array, cols: PackedColorArray, uv: PackedVec
 			# À medida que o eixo muda, a projeção do facho sobre a
 			# seção do músculo passa do lado externo para o interno.
 			# A cor do piso chega primeiro à face inferior em sombra.
-			var facing := weight * (diffuse + 0.475 * slope - 0.042 * gloss)
+			# Em uma dobra fechada, a seção projetada diminui e
+			# cresce rapidamente mesmo quando a massa não muda.
+			var joint := 0.0 if torso else 1.0 - smoothstep(0.04, 0.35, absf(t - (L_UARM if arm else L_THIGH)))
+			slope *= 1.0 - 0.69 * joint
+			var facing := weight * (diffuse + 0.39 * slope - 0.024 * gloss)
 			if torso:
 				facing -= 0.118 * weight * smoothstep(2.021,2.314,t)
-			var wrap := weight * (0.302 + 0.046 * gloss - 0.156 * slope)
+			var wrap := weight * (0.283 + 0.037 * gloss - 0.136 * slope - 0.044 * joint)
 			var fill := 0.062 * weight * reflected
 			var dark := 1.0 + facing - wrap
 			var gain := 1.0 + facing
-			var front := dark + weight * 0.137 * across
-			var back := dark - weight * 0.137 * across
+			var front := dark + weight * 0.12 * across
+			var back := dark - weight * 0.12 * across
 			var floor_f := fill * (0.52 + 0.48 * _ns[i].y)
 			var floor_b := fill - floor_f
 			f = Color(f.r * front + floor_f, f.g * (front - 0.059*weight) + floor_f, f.b * (front - 0.041*weight) + floor_f, f.a)
@@ -2994,9 +3049,14 @@ func _skin_volume(pts: PackedVector2Array, cols: PackedColorArray, uv: PackedVec
 			fa = Color(fa.r * (sun + weight*0.052), fa.g * sun, fa.b * (sun - weight*0.033), fa.a)
 			ba = Color(ba.r * (sky + weight*0.052), ba.g * sky, ba.b * (sky - weight*0.033), ba.a)
 		if t < 0.676 and not ribs.is_empty():
-			var join := 1.0 - smoothstep(0.152,0.676,t)
+			var join := 1.0 - smoothstep(0.20,0.676,t)
 			f.a *= 1.0 - join * _on_chest(ribs,pts[k],axis.dot(pts[k]-base))
 			a.a *= 1.0 - join * _on_chest(ribs,pts[k+1],axis.dot(pts[k+1]-base))
+			# Na raiz do braço as colunas centrais também apoiam
+			# sobre o tórax. O pico do deltoide fica livre para girar.
+			var bridge := 0.43 * join * (1.0 - smoothstep(0.03,0.37,t))
+			fa.a = lerpf(fa.a, f.a, bridge)
+			ba.a = lerpf(ba.a, a.a, bridge)
 		full[k] = pts[k]
 		full[k+1] = pts[k].lerp(pts[k+1],0.319)
 		full[b] = full[k+1]
@@ -3531,6 +3591,9 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		# perspectiva e comprimento individual não são contração.
 		var contraction := _elbow_curl((el - sh).normalized(), (wr - el).normalized())
 		var muscle := 0.57 + 0.51 * _contour.tone
+		# O volume de repouso vem do perfil do atleta. É o músculo
+		# recrutado que cresce, sem arredondar a seção inteira do braço.
+		var definition := clampf(_def(), 0.0, 1.0)
 		# A pegada aumenta a seção dos flexores. O impacto viaja da
 		# face da luva ao tríceps, sem mudar as juntas de contato.
 		var force := hand_near if side == "na" else hand_far
@@ -3541,9 +3604,9 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var humerus := (el - sh).normalized()
 		var extended := smoothstep(0.62, 0.99, humerus.dot((wr - el).normalized()))
 		var lift := clampf(-humerus.y, -1.0, 1.0)
-		var insertion := float(face.get("anatomy", {}).get("bicep_peak", 0.0))
+		var insertion := _attachment_shift(4)
 		var contracted := contraction * (0.56 + 0.26 * resistance + 0.18 * pull_load)
-		var bicep_at := 0.823 - 0.16 * contracted - 0.72 * insertion - 0.022 * pull_load
+		var bicep_at := _biceps_peak(contracted, insertion, pull_load)
 		var width := 0.492 - 0.103 * contracted
 		# O antebraço cobre parte do ventre do bíceps na guarda.
 		# No braço projetado o contorno migra para a cabeça longa do
@@ -3562,22 +3625,22 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				_cl[i] = AthleteAnatomy.perfusion(sk, 0.51 * elbow_heat + 0.24 * resistance * (1.0 - smoothstep(0.23, 0.94, t)))
 				# O deltoide envolve a cabeça do úmero e afina gradualmente até a
 				# inserção. Evita uma esfera separada do bíceps na guarda alta.
-				var cap := 1.0 - smoothstep(0.12, 0.56 + 0.056 * load_arm, t)
+				var cap := 1.0 - smoothstep(0.084, 0.615 + 0.047 * load_arm, t)
 				_fr[i] *= 1.0 - (0.094 - 0.055 * resistance) * cap
 				_bk[i] *= 1.0 - (0.036 - 0.083 * resistance) * cap
 				_cs[i] -= humerus * Uh * 0.041 * cap
 				# Na extensão o tríceps forma o contorno inferior. A cabeça do
 				# deltoide desliza sobre o ombro e acompanha o braço elevado.
 				var dome := smoothstep(-0.19, 0.145, t) * cap
-				_fr[i] *= 1.0 - 0.099 * cap + dome * (0.063 + 0.111 * load_arm)
-				_bk[i] *= 1.0 - 0.078 * cap + dome * (0.063 + 0.104 * load_arm)
+				_fr[i] *= 1.0 - 0.099 * cap + dome * (0.023 + 0.091 * load_arm * definition)
+				_bk[i] *= 1.0 - 0.078 * cap + dome * (0.029 + 0.099 * load_arm * definition)
 				var head := smoothstep(-0.15,0.18,t) * (1.0 - smoothstep(0.29,0.63,t))
 				_fr[i] += Uh * head * (0.015 + 0.009 * lift + 0.009 * pull_load)
 				_bk[i] += Uh * head * (0.018 - 0.013 * lift + 0.017 * press)
 				if t > 1.04 and t < 1.79:
-					var radial := smoothstep(1.04,1.32,t) * (1.0 - smoothstep(1.32,1.79,t))
-					_fr[i] *= 1.0 + radial * (0.062 + 0.106 * extended)
-					_bk[i] *= 1.0 + radial * (0.082 + 0.053 * extended)
+					var radial := smoothstep(1.04,1.361,t) * (1.0 - smoothstep(1.361,1.78,t))
+					_fr[i] *= 1.0 + radial * (0.038 + 0.083 * extended)
+					_bk[i] *= 1.0 + radial * (0.041 + 0.071 * extended)
 			if t > 0.26 and t < 1.28 and outfit != "ring" and not is_ref:
 				# O ventre sobe em direção ao ombro. O tendão distal fica
 				# estreito e o tríceps se firma do lado oposto na extensão.
@@ -3589,11 +3652,11 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				# A contração encurta o ventre muscular e deixa a inserção
 				# estreita. Na saída do golpe o tríceps assume o contorno.
 				var lateral := 1.0 - smoothstep(0.006, 0.49, absf(t - long_head))
-				_fr[i] *= 1.0 + muscle * (peak * (0.014 + 0.26 * contracted) - upper * (0.043 + 0.054 * push - 0.058 * contraction))
+				_fr[i] *= 1.0 + muscle * (peak * (0.009 + 0.192 * contracted) - upper * (0.043 + 0.054 * push - 0.058 * contraction))
 				_fr[i] += Uh * (peak * pull * 0.44 - tendon * (0.021 * contracted + 0.016 * pull))
-				_bk[i] *= 1.0 + muscle * triceps * (0.028 + 0.115 * push - 0.071 * contraction)
-				_bk[i] += Uh * (0.027 * lateral * press + tendon * 0.004 * press)
-				_bk[i] += Uh * brachial * (0.011 + 0.02 * tucked + 0.009 * pull_load)
+				_bk[i] *= 1.0 + muscle * triceps * (0.011 + 0.077 * push - 0.053 * contraction)
+				_bk[i] += Uh * (0.022 * lateral * press + tendon * 0.006 * press)
+				_bk[i] += Uh * brachial * (0.008 + 0.013 * tucked + 0.007 * pull_load)
 				_fr[i] += Uh * brachial * (0.005 + 0.011 * push)
 				_cs[i] -= humerus * Uh * (0.022 * upper * contracted)
 				_cs[i].y += Uh * 0.033 * slack * upper
@@ -3645,8 +3708,8 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var shadow := Color(sk.r * 0.29, sk.g * 0.17, sk.b * 0.2, 0.32)
 		var beam := Vector2(LIGHT.x,LIGHT.y)
 		var summit := root + beam * Uh * 0.13
-		_glow(root - beam * Uh * 0.166, across * Uh * 0.244, cap * Uh * 0.373, Color(shadow,0.529))
-		_glow(summit, across * Uh * 0.254, cap * Uh * 0.332, Color(sk.lightened(0.39), 0.178 + 0.147 * push_load))
+		_glow(root - beam * Uh * 0.166, across * Uh * 0.244, cap * Uh * 0.373, Color(shadow,0.302))
+		_glow(summit, across * Uh * 0.254, cap * Uh * 0.332, Color(sk.lightened(0.39), 0.132 + 0.126 * push_load))
 		var tone := clampf(_def(), 0.0, 1.0)
 		if Uh > 13.0:
 			_arm_planes(cap, (wr - el).normalized(), Uh, sk, tone)
@@ -3659,7 +3722,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var flex := 1.0 - smoothstep(-0.54, 0.99, cap.dot(fore))
 		var tip := _at(1.36, -0.629)
 		var hollow := _at(1.31, -0.219)
-		_glow(hollow,cap * Uh * 0.129,across * Uh * 0.113,Color(sk.darkened(0.61),0.261 + 0.19 * flex))
+		_glow(hollow,cap * Uh * 0.129,across * Uh * 0.113,Color(sk.darkened(0.61),0.174 + 0.133 * flex))
 		_glow(tip,elbow_axis * Uh * 0.131,bone * Uh * 0.094,Color(sk.lightened(0.31),0.144 + 0.167 * flex))
 		if Uh > 23.0:
 			var groove := PackedVector2Array([_at(1.023,-0.689),_at(1.189,-0.628),hollow,_at(1.552,-0.194)])
@@ -3671,7 +3734,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		var close := 1.0 - smoothstep(-0.85, 0.48, cap.dot(fore))
 		var insert := _at(1.343,0.238)
 		var pit := _at(1.285,0.67)
-		_glow(insert,cap * Uh * 0.179,across * Uh * 0.108,Color(sk.darkened(0.625),0.15 + 0.34 * close))
+		_glow(insert,cap * Uh * 0.179,across * Uh * 0.108,Color(sk.darkened(0.625),0.128 + 0.283 * close))
 		_soft(PackedVector2Array([_at(1.179,0.819),pit,insert,_at(1.49,0.092)]),Color(shadow,0.12+0.273*close),Uh*0.068,_at(1.55,0.77))
 	if _ol <= 0.0 and veins > 0.05 and outfit == "":
 		_arm_veins(dim, Uh, sk)
@@ -3702,8 +3765,8 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 			if near and sheen > 0.15:
 				# O reflexo cruza o deltoide ao levantar a guarda. O suor fica
 				# preso à pele na coordenada do músculo, sem ruído a cada quadro.
-				_skin_glint(0.193,0.018,0.238,0.422,Uh,1.04)
-				_skin_glint(0.776-0.133*pull_load,0.37,0.226,0.346,Uh,0.74+0.21*pull_load)
+				_skin_glint(0.193,0.018,0.238,0.422,Uh,1.096)
+				_skin_glint(0.776-0.133*pull_load-_attachment_shift(4),0.37,0.226,0.346,Uh,0.74+0.21*pull_load)
 				_skin_glint(0.62+0.149*push_load,-0.4,0.202,0.375,Uh,0.61+0.36*push_load)
 				_skin_glint(1.764-0.09*push_load,0.158,0.253,0.305,Uh,0.778)
 				_runoff(0.19, -0.31, 0.07, Uh, 0.014, 0.87)
@@ -4064,8 +4127,12 @@ func _muscle_plane(sk: Color, t: float, u: float, length: float, width: float, s
 	var beam := Vector2(LIGHT.x, LIGHT.y)
 	var pitch := along.normalized().dot(beam) * clampf(size * width * 2.0 / along.length(), 0.28, 0.77)
 	var shadow := sk * Color(0.163, 0.094, 0.15)
-	var light := sk.lightened(0.38 + 0.15 * sheen)
-	var warmth := sk.lerp(Color("#FE8B5A"), 0.194)
+	var light := sk.lightened(0.316 + 0.117 * sheen)
+	var warmth := sk.lerp(Color("#FE8B5A"), 0.14)
+	# Projeção da fibra sobre a secção. O plano não pode trocar
+	# de orientação quando o atleta fecha totalmente a guarda.
+	var tilt := clampf(size * slope / maxf(1.0, along.length() * 0.5), -0.57, 0.57)
+	var height := strength / (1.0 + 0.22 * strength)
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	const N := 7
@@ -4090,16 +4157,16 @@ func _muscle_plane(sk: Color, t: float, u: float, length: float, width: float, s
 		# A luz segue a tangente da fibra, inclusive durante a rotação
 		# do cotovelo. A metade em penumbra retém a cor da pele.
 		var energy := f.x * pitch - 0.085
-		var across := lateral - slope * pitch
+		var across := lateral - tilt * pitch
 		var a := energy - 0.76 * across
 		var b := energy + 0.76 * across
-		var weight := minf(f.z * strength, 2.04)
+		var weight := minf(f.z * height, 1.52)
 		var shade_a := shadow.lerp(warmth, smoothstep(-0.31, 0.23, a))
 		var shade_b := shadow.lerp(warmth, smoothstep(-0.31, 0.23, b))
 		shade_a.a = minf(0.79, weight * (0.126 + 0.342 * absf(a)))
 		shade_b.a = minf(0.79, weight * (0.126 + 0.342 * absf(b)))
 		# A face oposta à luz perde parte do brilho especular.
-		var crown := Color(light, weight * clampf(0.142 + 0.21 * energy + 0.102 * sheen + 0.213 * offset * lateral, 0.009, 0.327))
+		var crown := Color(light, weight * clampf(0.161 + 0.235 * energy + 0.089 * sheen + 0.198 * offset * lateral, 0.009, 0.304))
 		var k := 2 * i
 		var j := N * 4 - 2 - k
 		var r := N * 4 + k
@@ -4123,16 +4190,21 @@ func _muscle_plane(sk: Color, t: float, u: float, length: float, width: float, s
 	_push(points, colors, _flat_uv(points.size()))
 
 
+## O ponto mais espesso e o reflexo andam juntos ao flexionar o braço.
+static func _biceps_peak(curl: float, insertion: float, pull: float) -> float:
+	return 0.832 - 0.151 * curl - insertion - 0.032 * pull
+
+
 func _arm_planes(upper: Vector2, fore: Vector2, unit: float, sk: Color, tone: float) -> void:
 	var curl := _elbow_curl(upper, fore)
 	var load_k := clampf(0.64 * effort + 0.56 * guard_load, 0.0, 1.0)
 	var extended := smoothstep(0.62, 0.99, upper.dot(fore))
 	var high := smoothstep(-0.88, 0.29, -upper.y)
-	var insertion := float(face.get("anatomy", {}).get("bicep_peak", 0.0))
+	var insertion := _attachment_shift(4)
 	var pull := float(pose.get("flex_na", 0.0))
 	var push := float(pose.get("push_na", 0.0))
 	var curl_load := curl * (0.56 + 0.26 * load_k + 0.18 * pull)
-	var peak := 0.823 - 0.16 * curl_load - 0.72 * insertion - 0.022 * pull
+	var peak := _biceps_peak(curl_load, insertion, pull)
 	var rotation := clampf(upper.cross(fore) * dir, -1.0, 1.0)
 	var brachial := 0.093 + 0.162 * rotation
 	var roll := clampf(upper.x * dir, -1.0, 1.0)
@@ -4152,7 +4224,7 @@ func _arm_planes(upper: Vector2, fore: Vector2, unit: float, sk: Color, tone: fl
 	# As fibras anteriores e posteriores do deltoide se encontram
 	# abaixo da cabeça lateral. A marca curva termina na tuberosidade.
 	var crista := _at(0.488 + 0.045 * high,-0.086 + 0.113 * roll)
-	var shade := Color(sk * Color(0.22,0.132,0.164),tone*(0.236 + 0.137*load_k))
+	var shade := Color(sk * Color(0.22,0.132,0.164),tone*(0.16 + 0.116*load_k))
 	var side := _at(0.264,-0.735)
 	var front := _at(0.331,0.756)
 	var hollow := _at(0.405,-0.411)
@@ -4161,7 +4233,7 @@ func _arm_planes(upper: Vector2, fore: Vector2, unit: float, sk: Color, tone: fl
 	_glow(hollow,upper*unit*0.146,Vector2(upper.y,-upper.x)*unit*0.11,Color(shade,0.146*tone))
 	var crease := PackedVector2Array([crista, _at(peak, -0.043 + 0.071 * push),
 		_at(0.935, -0.121 + 0.113 * pull), _at(1.223, -0.324)])
-	_soft(crease, Color(shade, tone * (0.295 + 0.212 * maxf(pull,push))), unit * 0.121, _at(0.85,-0.92))
+	_soft(crease, Color(shade, tone * (0.192 + 0.179 * maxf(pull,push))), unit * 0.121, _at(0.85,-0.92))
 
 
 ## O vinco do dorso e a borda costurada seguem a mesma malha da espuma.
@@ -4386,6 +4458,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 	var col := shorts if is_ref else sk
 	var quad_load := float(pose.get("quad_nl" if near else "quad_fl", 0.0))
 	var ham_load := float(pose.get("ham_nl" if near else "ham_fl", 0.0))
+	var calf_shift := _attachment_shift(5) if outfit == "" else 0.0
 	# Pé: gira em volta do osso do tornozelo (acima da sola), com o peito do pé para o lado da frente
 	# da canela. Vai por baixo da canela, sem risco entre os dois: é pele contínua.
 	var f := (toe - an).normalized()
@@ -4542,15 +4615,17 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 				if t > 1.97 and t < 3.19:
 					# O gastrocnêmio encurta pelo topo. A base do sóleo
 					# perde espessura ao mesmo tempo, sem engrossar a tíbia.
-					var peak := 2.427 - 0.088 * calf_flex
-					var muscle := 1.0 - smoothstep(0.0,0.474,absf(t-peak))
+					var peak := 2.427 - 0.088 * calf_flex - calf_shift
+					var muscle := 1.0 - smoothstep(0.0,0.474 - 0.59 * calf_shift,absf(t-peak))
 					var lower := smoothstep(2.41,2.81,t) * (1.0-smoothstep(2.81,3.19,t))
 					_bk[i] *= 1.0 + (0.094 * muscle - 0.039 * lower) * calf_flex - 0.057 * muscle
 					_cs[i] += kw * (Uh * 0.028 * muscle * calf_flex)
-					# O sóleo faz a ponte até o tendão, numa inclinação
-					# mais longa que o relevo superior da panturrilha.
-					_bk[i] += Uh * lower * 0.018
-					_fr[i] -= Uh * muscle * 0.006
+					# O sóleo passa sob os gêmeos e continua até o Aquiles.
+					# A tensão sobe com a elevação do calcanhar, sem arredondar
+					# a borda anterior, onde a tíbia fica sob a pele.
+					var achilles := smoothstep(2.76 - calf_shift,3.03,t) * (1.0 - smoothstep(3.04,3.19,t))
+					_bk[i] += Uh * (lower * 0.018 - achilles * 0.014 * calf_flex)
+					_fr[i] -= Uh * muscle * (0.007 + 0.014 * calf_flex)
 				elif t > 0.3 and t < 1.69:
 					var upper := smoothstep(0.3,0.73,t) * (1.0 - smoothstep(0.91,1.6,t))
 					var posterior := smoothstep(0.37,0.66,t) * (1.0 - smoothstep(0.83,1.51,t))
@@ -4562,8 +4637,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 					_bk[i] += Uh * 0.026 * ham_load * belly
 					_fr[i] *= 1.0 + upper * (0.011 + 0.123 * quad_flex - 0.044 * flex)
 					var distal := 1.0 - smoothstep(0.012, 0.33, absf(t - 1.36 + 0.097 * quad_load))
-					_fr[i] += Uh * distal * (0.024 * quad_flex + 0.026 * quad_load)
-					_bk[i] *= 1.0 - distal * (0.017 + 0.011 * knee_weight)
+					var patellar_cord := smoothstep(1.301,1.517,t) * (1.0 - smoothstep(1.517,1.69,t))
+					_fr[i] += Uh * (distal * (0.019 * quad_flex + 0.022 * quad_load) - patellar_cord * 0.016 * quad_flex)
+					_bk[i] *= 1.0 - distal * (0.013 + 0.009 * knee_weight)
 			if not ring:
 				_soften_flesh(1.04,3.02,0.69)
 				_joint_fold(L_THIGH,(kn-hip).normalized(),-kw,Uh)
@@ -4598,17 +4674,17 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			_muscle_plane(sk,1.147-0.105*drive,0.405,0.552-0.05*drive,0.542,-0.277,df*(0.803 + 1.032*drive))
 			_muscle_plane(sk,1.147-0.134*ham_load,-0.477,0.481-0.048*ham_load,0.498,0.228,df*(0.83 + 0.24*bend + 0.83*ham_load))
 			_muscle_plane(sk,1.377-0.097*drive,-0.009,0.355,0.462+0.086*drive,0.339,df*(0.829 + 0.854*drive))
-			_muscle_plane(sk,2.497 - 0.114*calf_force,-0.409,0.524,0.569,0.214,df*(1.061 + 0.544*calf_force))
+			_muscle_plane(sk,2.497 - 0.114*calf_force - calf_shift,-0.409,0.524 - 0.54*calf_shift,0.569,0.214,df*(1.061 + 0.544*calf_force))
 			_muscle_plane(sk,2.574,0.302,0.529,0.447,-0.243,df*0.91)
-			_glow(_at(1.81,-0.52),sa*0.158,sx*0.088,Color(sk.darkened(0.68),0.182+0.34*bend))
+			_glow(_at(1.81,-0.52),sa*0.158,sx*0.088,Color(sk.darkened(0.68),0.15+0.27*bend))
 			# O tendão recua com a tensão e a patela inclina junto
 			# com a bissetriz do joelho, entre o fêmur e a tíbia.
 			var middle := (sa.normalized() + ta.normalized()).normalized()
 			var patella := _at(1.813-0.026*drive,0.527)
 			var cross := middle.orthogonal() * dir
-			_glow(patella,middle*Uh*0.194,cross*Uh*0.137,Color(sk.lightened(0.32),0.307+0.103*loaded))
+			_glow(patella,middle*Uh*0.194,cross*Uh*0.137,Color(sk.lightened(0.32),0.219+0.107*loaded))
 			var socket := _at(1.929,0.238)
-			_glow(socket,middle*Uh*0.134,cross*Uh*0.096,Color(sk.darkened(0.594),0.231 + 0.183*bend))
+			_glow(socket,middle*Uh*0.134,cross*Uh*0.096,Color(sk.darkened(0.594),0.139 + 0.166*bend))
 			_soft(PackedVector2Array([_at(1.482,0.437),_at(1.672,0.142),_at(1.805,0.053),socket]),
 				Color(mc,0.164 + 0.187*drive),Uh*0.116,_at(1.753,-0.517))
 			# Vasto lateral e cabeça do perônio. As inserções ficam
@@ -4623,7 +4699,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_soft(PackedVector2Array([_at(2.12, -0.1), _at(2.6, -0.22), _at(3.05, -0.05)]), Color(mc, mc.a * 0.38), Uh * 0.11, _at(2.6, 1.0))
 		_glow(_at(0.85, 0.4), ta * 0.42, tx * 0.14, hl)
 		_glow(_at(1.84, 0.5), ta * 0.12, tx * 0.1, Color(hl, hl.a * 0.9), 8)
-		_glow(_at(2.45, -0.5), sa * 0.3, sx * 0.11, Color(hl, hl.a * 0.7))
+		_glow(_at(2.45 - calf_shift, -0.5), sa * 0.3, sx * 0.11, Color(hl, hl.a * 0.7))
 		_glow(_at(2.633,0.558),sa * 0.437 - sx*0.041,sx * 0.047,Color(hl,hl.a*0.482),8)
 		_glow(_at(1.0, -0.6), ta * 0.42, tx * 0.13, Color(mc, mc.a * 0.5))
 		# Contorno da patela e depressão lateral sob o tendão.
@@ -4634,7 +4710,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			if near:
 				_skin_glint(1.194-0.067*quad_load,0.127,0.312,0.457,Uh,0.97)
 				_skin_glint(1.828,0.305,0.119,0.407,Uh,0.72)
-				_skin_glint(2.445,-0.282,0.271,0.461,Uh,0.743)
+				_skin_glint(2.445 - calf_shift,-0.282,0.271,0.461,Uh,0.743)
 				_runoff(1.18, 0.08, 0.83, Uh, 0.013, 0.67)
 				_runoff(1.49, -0.32, 0.20, Uh, 0.01, 0.51)
 				_runoff(2.22, 0.24, 0.71, Uh, 0.011, 0.41)
@@ -5803,11 +5879,11 @@ func _arm_occlusion(j: Dictionary, unit: float, sk: Color) -> void:
 			var radius := (p-el-b*lower).length_squared() * fall
 			# A sombra do braço e a oclusão da axila têm alcances
 			# distintos. A primeira segue a luz e a segunda o encaixe.
-			var upper_occlusion := (1.0 - smoothstep(0.008,0.307,humerus)) * (0.565 - 0.147*a)
+			var upper_occlusion := (1.0 - smoothstep(0.008,0.307,humerus)) * (0.457 - 0.112*a)
 			var fore_occlusion := (1.0 - smoothstep(0.004,0.237,radius)) * 0.386
 			var socket := pt - sh - upper * clampf(upper.dot(pt-sh) * upper_k,0.0,0.62)
-			var cavity := (1.0 - smoothstep(0.052,0.25,socket.length_squared()*fall)) * 0.57
-			var opacity := lerpf(maxf(upper_occlusion,fore_occlusion),0.804,cavity)
+			var cavity := (1.0 - smoothstep(0.028,0.213,socket.length_squared()*fall)) * 0.471
+			var opacity := lerpf(maxf(upper_occlusion,fore_occlusion),0.653,cavity)
 			opacity *= coverage * (1.0 - smoothstep(0.68,0.99,absf(u)))
 			points.append(pt)
 			colors.append(Color(color,opacity))
@@ -5841,7 +5917,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		var anatomy: Dictionary = face.get("anatomy", {})
 		var depth := (0.499 if fem else 0.54) + 0.104 * (chest_k - 1.0)
 		depth += 0.15 * (float(anatomy.get("ribs", 1.0)) - 1.0)
-		depth += 0.117 * belly + 0.085 * absf(open) + 0.049 * open
+		depth += 0.117 * belly + 0.085 * absf(open) + 0.031 * open
 		depth += 0.017 * inhale + 0.013 * brace_k
 		if athlete:
 			depth += 0.044 * _contour.bulk - 0.027 * _contour.taper
@@ -5855,7 +5931,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		else:
 			relief += 0.012 * brace_k - 0.01 * arm_reach
 		var lift := 0.037 * raise_arm - 0.35 * pull if fem else 0.0
-		var collar := 0.155 + 0.09 * absf(open)
+		var collar := 0.148 + 0.097 * absf(open)
 		_begin()
 		for row: Array in _tor_p:
 			var y := float(row[0])
@@ -5868,9 +5944,9 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				# Em três quartos a largura já inclui os dorsais. Evitar
 				# duplicar o relevo do peitoral na rotação do tronco.
 				broad *= 1.0 - 0.096 * absf(open) * lats
-				broad *= 1.0 + (0.084 * lats - 0.014 * waist_t) * (1.0 - 0.84 * belly)
+				broad *= 1.0 + (0.057 * lats - 0.012 * waist_t) * (1.0 - 0.84 * belly)
 				broad *= 1.0 + (0.016 * effort + 0.021 * closing) * waist_t
-			var shift := 0.11 * (0.4 + open) * rib
+			var shift := 0.121 * (0.4 + open) * rib
 			var center := hip + tdir * (y * Uh * torso_length / L_TORSO)
 			var waist: Vector2 = j["waist"]
 			var curve := waist - hip.lerp(j["neck"], 0.42)
@@ -5911,19 +5987,21 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				if outfit == "":
 					# O serrátil acompanha a rotação das costelas. Na guarda
 					# fechada o peitoral encurta e a escápula sobe pelo dorso.
-					var brace := smoothstep(1.8, 2.19, y) * (1.0 - smoothstep(2.24, 2.55, y))
+					var brace := smoothstep(1.736, 2.17, y) * (1.0 - smoothstep(2.237, 2.55, y))
 					var protract := arm_reach
 					fr += 0.011 * smoothstep(0.45, 1.04, y)
 					# O dorsal contorna a caixa torácica. O ombro desliza sobre
 					# ela e o abdômen encurta com a coluna em flexão.
 					var wall := smoothstep(0.54,1.17,y) * (1.0-smoothstep(1.44,1.74,y))
-					var back := smoothstep(0.793,1.82,y) * (1.0-smoothstep(1.93,2.48,y))
+					var back := smoothstep(0.755,1.834,y) * (1.0-smoothstep(1.894,2.43,y))
 					var scapula := smoothstep(1.34,1.866,y) * (1.0-smoothstep(1.928,2.365,y))
 					var tension := 0.47 * raise_arm + 0.53 * maxf(0.0,protract)
 					fr -= wall * (0.021 * brace_k + 0.021 * inhale)
 					bk += 0.015 * brace * (raise_arm + protract)
 					bk += back * (0.037 * raise_arm + 0.039 * brace_k - 0.023 * closing)
-					bk += scapula * (0.086 * tension - 0.029)
+					# Quando o braço se projeta a escápula gira em torno da
+					# caixa torácica. O contorno perde espessura junto à coluna.
+					bk += scapula * (0.037 * tension - 0.028 - 0.057 * raise_arm * maxf(0.0, protract))
 					bk -= smoothstep(2.109,2.349,y) * (1.0 - smoothstep(2.349,2.53,y)) * 0.049
 					center -= tdir * Uh * wall * closing * 0.063
 					center += tdir * (Uh * brace * (0.037 * raise_arm - 0.021 * closing))
@@ -6148,10 +6226,14 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			var blade_u := -0.472 + 0.139 * arm_reach - 0.06 * open
 			var collect := 1.0 - smoothstep(-0.04,0.74,open)
 			var armpit := _at(1.867 + 0.169 * raise_arm,blade_u+0.341)
-			var scapular := _at(1.651 + 0.099 * raise_arm,blade_u)
-			_soft(PackedVector2Array([_at(2.211,blade_u-0.18),scapular,_at(1.281,blade_u+0.116)]),
-				Color(mc,mc.a * (0.33 + 0.51 * collect)), Uh * 0.132, armpit)
-			_glow(armpit,mx * 0.265 + my * 0.07,my * 0.334,Color(mc,0.24 + 0.199 * (1.0 - raise_arm)))
+			# O ângulo inferior avança sobre as costelas ao projetar o
+			# ombro. A sombra acompanha a borda medial da escápula.
+			var low := _at(1.588 + 0.173 * raise_arm, blade_u + 0.181 * arm_reach)
+			var blade_tip := _at(2.147 + 0.073 * raise_arm, blade_u - 0.19 - 0.07 * collect)
+			var spine := low.lerp(blade_tip, 0.62)
+			var sweep := blade_tip - low
+			_glow(spine, sweep * 0.847, sweep.orthogonal() * 0.252, Color(mc,mc.a * (0.52 + 0.42 * collect)))
+			_glow(armpit,mx * 0.275 + my * 0.07,my * 0.342,Color(mc,0.14 + 0.155 * (1.0 - raise_arm)))
 		# Tecido sobre o gradil costal. As áreas claras variam com a
 		# inspiração e a compressão e desaparecem na borda do top.
 		var roll := clampf(open, -0.82,0.82)
@@ -6169,7 +6251,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				var blade := -0.435 + 0.237 * arm_reach + 0.109 * reach_load - 0.083 * rowing
 				var back := 1.0 - smoothstep(0.03,0.76,open)
 				var dorsal := -0.521 + 0.106 * roll
-				_muscle_plane(sk,1.548 + 0.057*raise_arm + 0.105*rowing,dorsal,0.704,0.406,0.124,def * (0.764+0.43*back+0.61*rowing))
+				_muscle_plane(sk,1.548 + 0.057*raise_arm + 0.105*rowing,dorsal,0.737,0.496,0.206,def * (0.591+0.395*back+0.56*rowing))
 				_muscle_plane(sk,2.032 + 0.136*raise_arm,blade,0.373,0.441,-0.208,def * (0.58+0.63*back+0.51*reach_load))
 				_muscle_plane(sk,2.018 + 0.055 * inhale,clampf(uc-0.546,-0.34,0.55),0.247,0.624,-0.17,def * (0.38 + 0.35*brace_k))
 				var pit := _at(1.979 + 0.066 * raise_arm, 0.03+0.219*arm_reach)
@@ -6178,8 +6260,8 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				# extensão. Os arcos descem e se aproximam ao recolher o braço.
 				if Uh > 20.0:
 					var effort_k := clampf(core * (0.17 + 0.64 * raise_arm + 0.47 * reach_load),0.0,1.0)
-					var shadow := Color(sk.darkened(0.746),effort_k * 0.43)
-					var light := Color(sk.lightened(0.319),effort_k * 0.33)
+					var shadow := Color(sk.darkened(0.644),effort_k * 0.334)
+					var light := Color(sk.lightened(0.282),effort_k * 0.257)
 					for index in 3:
 						var u := oblique + 0.161 - 0.074 * index
 						var h := ribs + 0.35 - 0.135 * index
@@ -6221,7 +6303,8 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_soft(PackedVector2Array([_at(2.37, minf(0.9, uc)), _at(2.4, uc - 0.25), _at(2.45, uc - 0.52)]), soft, Uh * 0.1, _at(2.0, uc - 0.25))
 	# Oblíquo e costelas (serrátil).
 	var ou := clampf(uc - 0.4, -0.85, 0.9)
-	_soft(PackedVector2Array([_at(1.5, clampf(uc - 0.42, -0.85, 0.9)), _at(1.0, clampf(uc - 0.36, -0.85, 0.9)), _at(0.55, clampf(uc - 0.2, -0.8, 0.9))]), soft, Uh * 0.2, _at(1.0, ou - 1.0))
+	var flank := _at(0.683,clampf(ou + 0.143,-0.76,0.85)) - _at(1.377,ou - 0.04)
+	_glow(_at(1.039,ou), flank * 0.68, mx * 0.162, Color(soft,soft.a * 0.88))
 	if outfit == "" and uc < 0.97 and belly < 0.3 and not fem:
 		_muscle_plane(sk,1.411+0.034*inhale,ou-0.175,0.234,0.302,0.129,def*0.46)
 	if body_hair > 0.05 and uc < 1.0 and not fem:
@@ -6700,25 +6783,25 @@ static func _skull(deg: float) -> Vector2:
 static func _profile_curve(p: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in p.size():
-		var k := 0.48
+		var k := 0.495
 		if i in [4, 5, 8, 12]:
-			k = 0.415
-		elif i == 7:
-			k = 0.45
+			k = 0.474
 		elif i in [9, 10, 11]:
-			k = 0.29
+			k = 0.411
 		var a := p[i].lerp(p[i - 1], k)
 		var b := p[i].lerp(p[(i + 1) % p.size()], k)
 		if i == 7:
-			# A cartilagem da ponta faz uma curva curta e retorna à columela.
-			# Mantém a tangente do dorso até a ponta e suaviza a volta
-			# para a base do septo, inclusive num nariz curto e arrebitado.
-			var upper := p[7] + (a - p[7]) * 0.28
-			var lower := p[7] + Vector2(-0.006, -0.036)
-			for j in 9:
-				var u := j / 8.0
-				var mid := upper.lerp(lower, u)
-				out.append(a.lerp(upper, u).lerp(mid, u).lerp(mid.lerp(lower.lerp(b, u), u), u))
+			# A cartilagem faz a curva do dorso até a columela.
+			# A ponta tem a mesma tangente nas duas metades.
+			var roll := minf(0.061, (p[7].x - p[8].x) * 0.44)
+			var tip := Vector2(p[7].x - roll * 0.261, p[7].y + 0.003)
+			var turn := Vector2(0.0, (a.y - b.y) * 0.307)
+			var start := a.lerp(p[7], 0.526)
+			var end := b.lerp(p[7], 0.408) - Vector2(0.0, 0.012)
+			for j in 5:
+				out.append(a.bezier_interpolate(start, tip + turn, tip, j / 4.0))
+			for j in range(1, 5):
+				out.append(tip.bezier_interpolate(tip - turn, end, b, j / 4.0))
 			continue
 		for j in 4:
 			var t := float(j) / 3.0
@@ -6893,11 +6976,13 @@ func _prep_head() -> void:
 			flow.append(lane)
 			var lobe := _face_lobe(lane.x - 0.46 + 0.12 * sin(lane.y * 8.0), 0.0, 0.342, 1.0)
 			var roll := 0.5 + 0.5 * sin(19.0 * lane.x + 0.94 * sin(lane.y * 5.7))
-			var tint := hair.darkened(0.49 * (1.0 - lobe) + 0.15 * roll)
-			_hang_colors[n] = tint.lightened(lobe * (0.058 + 0.207 * roll))
+			var tint := hair.darkened(0.39 * (1.0 - lobe) + 0.08 * roll)
+			var shine := 0.51 + 0.49 * cos(lane.x * 11.0 + lane.y * 14.0)
+			_hang_colors[n] = tint.lightened(lobe * (0.055 + 0.18 * roll + 0.14 * shine))
 		_hang_uv = _fiber_uv(flow, clampi(flow_tex, 0, 3))
 	else:
 		_hang_uv = _fiber_uv(_hang_tri, clampi(flow_tex, 0, 3))
+	_prep_nape(csc, clampi(flow_tex, 0, 3))
 	_skin_tri = _tri_rows(_hair_skin)
 	_beard_p = _smooth_loop(_beard_p, 1)
 	_beard_tri = _grid_tri(_beard_p, 0.09, 0.09) if _beard_p.size() >= 3 else PackedVector2Array()
@@ -6907,6 +6992,49 @@ func _prep_head() -> void:
 	_fuzz_bind = _bind_jaw(_fuzz)
 	_prep_hair_detail(csc)
 	_prep_salon(csc)
+
+
+func _prep_nape(sc: Vector2, texture: int) -> void:
+	_nape_hair.clear()
+	_nape_colors.clear()
+	_nape_uv.clear()
+	if _hair_hang.is_empty() or _pony_drop > 0.0 or tie > 0 or hair_len > 0.0:
+		return
+	# A camada de trás é recortada pelo crânio. Esta faixa passa
+	# por cima do occipital e volta à mesma curva nas pontas.
+	var fall := 0.19 + 0.79 * float(hair_shape.back)
+	var shift := float(int(face.get("hair_seed", 7)) % 31) * 0.21
+	var grid := PackedVector2Array()
+	var shades := PackedColorArray()
+	var flow := PackedVector2Array()
+	for row in 10:
+		var t := row / 9.0
+		for col in 8:
+			var u := col / 7.0
+			var twist := sin(shift + u * 11.0 + t * 4.2)
+			var x := -1.038 + 0.117 * t + u * (0.657 - 0.304 * t) + 0.034 * twist
+			var y := lerpf(0.464, -fall * (0.959 + 0.064 * twist - u * 0.15), t)
+			var q := Vector2(x, y)
+			var gate := smoothstep(0.0, 0.29, t) * (1.0 - smoothstep(0.83, 1.0, t))
+			gate *= smoothstep(0.0, 0.176, u) * (1.0 - smoothstep(0.261 + 0.26 * t, 1.0, u))
+			var shine := 0.044 + 0.104 * pow(0.5 + 0.5 * twist, 2) * (1.0 - t)
+			grid.append(q * sc)
+			shades.append(Color(hair.lightened(shine), gate))
+			flow.append(Vector2(u, -t * 1.6))
+	# Cada tira de oito pares termina com uma emenda de área zero.
+	for row in 9:
+		var order := PackedInt32Array()
+		if row > 0:
+			order.append(row * 8 + 7)
+			order.append(row * 8)
+		for col in 8:
+			order.append(row * 8 + col)
+			order.append(row * 8 + col + 8)
+		for k in order:
+			_nape_hair.append(grid[k])
+			_nape_colors.append(shades[k])
+			_nape_uv.append(flow[k])
+	_nape_uv = _fiber_uv(_nape_uv, texture)
 
 
 ## Quanto da calota de fios aparece num ponto (em raios da cabeça, sem a escala do crânio): no
@@ -7046,8 +7174,10 @@ func _soften_beard(csc: Vector2) -> void:
 	var over: Dictionary = FaceGen.BEARD_PARTS[int(beard_recipe.get("ov", 0))]
 	var neck_l := PackedVector2Array()
 	if beard_kind == HairShape.BD_GOATEE:
-		cheek = PackedVector2Array([Vector2(0.62, -0.68), Vector2(0.74, -0.46)])
-		neck_l = PackedVector2Array([Vector2(0.52, -0.98), Vector2(0.62, -0.68)])
+		var base_chin := _hp[12]
+		var flank := base_chin + Vector2(-0.172, -0.067)
+		cheek = PackedVector2Array([flank, base_chin + Vector2(-0.067, 0.074)])
+		neck_l = PackedVector2Array([_hp[14] + Vector2(-0.204, -0.013), flank])
 	elif not only_side:
 		# A suavização duplica cada segmento do contorno. A borda da
 		# costeleta termina na própria orelha, sem cruzar a bochecha.
@@ -7089,7 +7219,7 @@ func _soften_beard(csc: Vector2) -> void:
 			var dn := INF
 			for k in neck_l.size() - 1:
 				dn = minf(dn, q.distance_to(Geometry2D.get_closest_point_to_segment(q, neck_l[k], neck_l[k + 1])))
-			var soft := (0.263 if shadow else (0.238 if short else 0.216)) * (1.0 - 0.37 * thick)
+			var soft := (0.241 if shadow else (0.197 if short else 0.16)) * (1.0 - 0.37 * thick)
 			# A linha da bochecha perde densidade em pequenos grupos de raízes.
 			var flank := smoothstep(0.17,0.43,q.x) * (1.0-smoothstep(0.71,0.89,q.x))
 			dc = maxf(0.0,dc - flank * (0.056 * pattern.x + 0.04 * pattern.w))
@@ -7099,9 +7229,15 @@ func _soften_beard(csc: Vector2) -> void:
 			if only_side or (beard_kind == HairShape.BD_GOATEE and float(beard_recipe.cn) == 0.0):
 				fill = 0.84
 			var base := lerpf(0.018 if shadow else 0.036, 1.0, fill) * density
+			# A barba que fecha junto ao bigode cresce perto da comissura,
+			# deixando a depressão abaixo do lábio menos povoada.
+			if beard_kind >= HairShape.BD_SHORT and float(beard_recipe.ch) > 0.0 and int(beard_recipe.mu) > 0:
+				var corner := _hp[10] - Vector2(0.224, 0.071)
+				var bridge := _face_lobe(q.x - corner.x + 0.27 * (q.y - corner.y), q.y - corner.y, 0.103, 0.165)
+				base = maxf(base, bridge * density * 0.72)
 			if not only_side and beard_kind != HairShape.BD_GOATEE:
 				base *= smoothstep(-0.025, 0.19 if shadow else 0.09, q.x - 0.08 * q.y)
-				base *= lerpf(0.57 if shadow else 0.74, 1.0, smoothstep(0.32, 0.84, -q.y))
+				base *= lerpf(0.57 if shadow else 0.87, 1.0, smoothstep(0.28, 0.78, -q.y))
 				var sparse := _face_lobe(q.x-0.44-0.072*pattern.y,q.y+0.46,0.174,0.232)
 				base *= 1.0 - sparse * (0.18 + 0.23*pattern.z) * (1.0 - 0.56*thick)
 				var junction := smoothstep(-0.49, -0.21, q.y) * smoothstep(0.012, 0.115, q.x)
@@ -7117,7 +7253,7 @@ func _soften_beard(csc: Vector2) -> void:
 			# claras. A rarefação na pele permanece visível.
 			if has_beard and beard_length > 0.06:
 				var under := smoothstep(0.72, 0.967, -q.y)
-				base = lerpf(base, 0.975, under * smoothstep(0.1, 0.46, q.x))
+				base = lerpf(base, 0.987, under * smoothstep(0.073, 0.29, q.x))
 			# O limite da massa se desfaz alguns milímetros antes das
 			# pontas. As fibras abaixo fecham a silhueta onde a barba cai.
 			if hem.size() > 1 and q.y < -0.59:
@@ -7126,7 +7262,7 @@ func _soften_beard(csc: Vector2) -> void:
 					edge_dist = minf(edge_dist,q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q,hem[i],hem[i+1])))
 				var rim := smoothstep(0.59,0.81,-q.y)
 				var gap := 0.079 + 0.028 * sin(q.x * 21.3 + phase)
-				base *= lerpf(1.0,0.2 + smoothstep(0.0,gap,sqrt(edge_dist))*0.8,rim)
+				base *= lerpf(1.0, 0.36 + smoothstep(0.0, gap, sqrt(edge_dist)) * 0.64, rim)
 			got = clampf(base, 0.0, 1.0)
 			memo[v] = got
 			# As células da malha percorrem do queixo à têmpora. Sorteamos
@@ -7134,7 +7270,7 @@ func _soften_beard(csc: Vector2) -> void:
 			if base > 0.065:
 				roots.append(v)
 				strengths.append(float(got))
-		var under_chin := smoothstep(0.58, 1.13, -v.y)
+		var under_chin := smoothstep(0.65, 1.29, -v.y)
 		var silver := chin_salt * smoothstep(0.41, 0.82, v.x) * under_chin
 		silver = maxf(silver, wing * _jaw_silver(v / csc))
 		# O contorno da mandíbula recebe uma luz curta, a garganta fica
@@ -7155,12 +7291,18 @@ func _soften_beard(csc: Vector2) -> void:
 			shade = shade.lerp(skin,(1.0 - under_chin)*0.102*(1.0-float(got)))
 			shade = shade.lerp(hair.darkened(0.217), side * smoothstep(-0.323, -0.049, v.y) * 0.67)
 		_beard_colors[n] = shade.lightened(crest * (0.075 + 0.11 * lane)).lerp(Color("#C0B8AC"), (0.28 + 0.33 * lane) * silver)
+		# O mapa de fios escurece o pigmento. Compensamos nos claros
+		# e nos grisalhos para evitar riscos brancos sobre fundo preto.
+		if not shadow:
+			var tone := _beard_colors[n]
+			var lift := clampf(beard.get_luminance() * 0.81 + silver * 0.29, 0.0, 0.77)
+			_beard_colors[n] = tone.lerp(beard.lightened(0.253 - 0.17 * under_chin), lift)
 		_beard_colors[n].a *= float(got)
 	_beard_uv = _fiber_uv(grain_map, 5 if shadow else (1 if wave > 0.27 else 0))
 	if roots.is_empty():
 		return
 	var full := not shadow and not only_side and beard_kind >= HairShape.BD_SHORT
-	var count := mini(218 if shadow else (124 if full else 161), roundi(roots.size() * (2.1 if shadow else 1.4)))
+	var count := mini(250 if shadow else (131 if full else 168), roundi(roots.size() * (2.78 if shadow else 2.31)))
 	var wave_size := 0.61 + float(beard_recipe.get("cr", 0.0)) * 1.89 + wave
 	var rough := clampf(float(beard_recipe.get("grain", 0.48)), 0.0, 1.0)
 	if full:
@@ -7168,7 +7310,7 @@ func _soften_beard(csc: Vector2) -> void:
 		_jaw_ends(hem,csc,pattern)
 	for i in count:
 		var index := mini(int((i + rng.randf()) * roots.size() / count), roots.size() - 1)
-		var point := roots[index] + Vector2(rng.randf_range(-0.026, 0.026), rng.randf_range(-0.023, 0.023))
+		var point := roots[index] + Vector2(rng.randf_range(-0.046, 0.046), rng.randf_range(-0.044, 0.044))
 		var q := point / csc
 		var below := smoothstep(0.55, 1.15, -q.y)
 		var twist := 0.21 * sin(q.x * 14.0 + q.y * 6.0)
@@ -7178,22 +7320,22 @@ func _soften_beard(csc: Vector2) -> void:
 		if shadow:
 			length = 0.021 + 0.055 * density
 		var tip := point + direction * length * rng.randf_range(0.54, 1.12)
-		var half := direction.orthogonal() * rng.randf_range(0.0035, 0.0084) * (0.86 if shadow else 1.0)
+		var half := direction.orthogonal() * rng.randf_range(0.0042, 0.0097) * (0.82 if shadow else 1.0)
 		var pigment := beard.darkened(0.39 if shadow else 0.57)
 		if not shadow and rng.randf() < 0.53:
 			pigment = beard.lightened(rng.randf_range(0.107, 0.224) * (1.0 - below * 0.46))
-		var gray := salt * (0.34 + 0.42 * smoothstep(-0.65, 0.0, q.y))
+		var gray := salt * (0.41 + 0.36 * smoothstep(-0.65, 0.0, q.y))
 		gray = maxf(gray, wing * _jaw_silver(q))
 		gray = maxf(gray, chin_salt * smoothstep(0.38, 0.76, q.x) * smoothstep(0.61, 0.94, -q.y))
 		if rng.randf() < gray:
-			pigment = Color("#CEC8BB")
-			half *= 0.54
-		var c := Color(pigment, minf(0.63, strengths[index] * (1.21 if shadow else 0.78)))
+			pigment = beard.lerp(Color("#D6CDBF"), rng.randf_range(0.24, 0.58)).darkened(0.28 * below)
+			half *= 0.67
+		var c := Color(pigment, minf(0.57, strengths[index] * (1.21 if shadow else 0.69)))
 		if not shadow:
 			# As raízes das mechas da borda voltam para dentro da
 			# barba. As pontas livres continuam ligadas à mandíbula.
 			var inset := smoothstep(0.61, 0.94, -q.y)
-			var shift := (roots[index] - point) * inset * 0.85 - direction * length * (0.26 + inset * 0.51)
+			var shift := (roots[index] - point) * inset * 0.44 - direction * length * (0.28 + inset * 0.48)
 			point += shift
 			tip += shift
 		var width := half * (1.0 if shadow else 0.25)
@@ -7215,10 +7357,9 @@ func _jaw_ends(arc: PackedVector2Array, sc: Vector2, pattern: Vector4) -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(face.get("beard_seed",0)),"pontas"])
-	var gray := float(face.get("gray",0.0))
 	var kind := float(beard_recipe.get("sh", 0.0))
 	for i in arc.size()-1:
-		var count := ceili(arc[i].distance_to(arc[i+1]) * 62.0)
+		var count := ceili(arc[i].distance_to(arc[i+1]) * 50.0)
 		for j in count:
 			var p := arc[i].lerp(arc[i+1], (j + rng.randf()) / count)
 			if p.y > -0.61 or p.x < 0.031:
@@ -7227,17 +7368,17 @@ func _jaw_ends(arc: PackedVector2Array, sc: Vector2, pattern: Vector4) -> void:
 			var loose := (1.0 - 0.47*kind) * (0.31 + 0.69*smoothstep(0.6,0.98,-p.y))
 			var dir := Vector2(0.446 - 0.79 * p.x + sway * 0.21,-1.0).normalized()
 			var axis := dir.orthogonal()
-			var fall := (0.067 + beard_length * 0.155) * (0.82+0.23*pattern.y) * rng.randf_range(0.59,1.21)
+			var fall := (0.074 + beard_length * 0.191) * (0.82+0.23*pattern.y) * rng.randf_range(0.59,1.21)
 			var a := p - dir * fall * 1.21
 			var b := p + dir * (0.019 + 0.013 * sway + 0.016*pattern.w) * loose
-			var c := beard.lightened(0.14) if rng.randf() < gray else beard.darkened(0.21+0.31*rng.randf())
-			var width := rng.randf_range(0.0041,0.013)
+			var c := beard.darkened(rng.randf_range(0.38, 0.72))
+			var width := rng.randf_range(0.0032, 0.009)
 			var shade := Color(c,0.0)
 			_fiber_pair(_fuzz,_fuzz_col,a*sc,a*sc,shade,shade,true)
 			for k: float in [0.35,0.72]:
 				var v := a.lerp(b,k) + axis * sway * width * sin(PI*k)
 				var h := axis * width * (1.22-k*0.73)
-				var light := c.lightened(0.082 if j%4 == 0 else 0.018)
+				var light := c.lightened(0.137 if j%4 == 0 else 0.044)
 				_fiber_pair(_fuzz,_fuzz_col,(v-h)*sc,(v+h)*sc,Color(c,0.64),Color(light,0.42),false)
 			_fiber_pair(_fuzz,_fuzz_col,b*sc,b*sc,shade,shade,false)
 
@@ -7247,34 +7388,52 @@ func _jaw_ends(arc: PackedVector2Array, sc: Vector2, pattern: Vector4) -> void:
 func _jaw_locks(roots: PackedVector2Array, alpha: PackedFloat32Array, sc: Vector2, wave: float, phase: float, salt: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(face.get("beard_seed", 0)), "maxilar"])
-	var count := mini(39, roots.size())
+	var count := mini(69, roots.size())
+	var wing := float(beard_recipe.get("wing", 0.0))
+	var chin_salt := float(beard_recipe.get("chin_salt", 0.0))
+	var natural: Color = face.get("brow_nat", beard)
 	for i in count:
 		var k := mini(int((i + rng.randf()) * roots.size() / count), roots.size() - 1)
 		var q := roots[k] / sc
-		if alpha[k] < 0.48 or q.y > -0.268:
+		if alpha[k] < 0.22:
 			continue
-		var chin := smoothstep(0.32, 0.747, q.x)
-		var lower := smoothstep(0.64, 1.096, -q.y)
-		var drift := 0.387 - 0.63 * chin + 0.197 * sin(q.x * 11.7 + phase + q.y * 2.9)
+		var chin := smoothstep(0.31, 0.774, q.x)
+		var lower := smoothstep(0.676, 1.064, -q.y)
+		var flute := phase + q.x * 22.5 + q.y * 3.9
+		var drift := 0.423 - 0.669 * chin + 0.174 * sin(flute * 0.72)
 		var axis := Vector2(drift, -1.0).normalized()
-		var width := rng.randf_range(0.012, 0.033)
-		var length := (0.124 + beard_length * 0.327) * rng.randf_range(0.82, 1.19)
-		var start := q - axis * length * (0.27 + 0.615 * lower)
-		var strength := (0.562 + 0.203 * chin) * alpha[k]
-		var shade := beard.darkened(0.68)
-		var tip := beard.lerp(Color("#E9C39E"), 0.34 if rng.randf() < salt else 0.149)
-		var light := 0.61 + 0.37 * cos(q.x * 24.0 + phase)
-		for j in 7:
-			var t := j / 6.0
-			var lobe := maxf(0.0, sin(PI * t))
-			var sweep := sin(phase + q.x * 17.0 + t * 5.26) * lobe
-			var center := start + axis * (length * t) + axis.orthogonal() * sweep * width * wave * 0.54
-			var span := axis.orthogonal() * width * lobe
-			var shine := 0.158 * sin(PI * (t + 0.18)) * light * (1.0 - 0.63 * lower)
-			var dye := tip.lightened(maxf(0.0, shine))
-			var a := Color(shade, strength * lobe * 0.86)
-			var b := Color(dye, strength * lobe * (0.363 + 0.487 * light))
-			_fiber_pair(_fuzz, _fuzz_col, (center - span) * sc, (center + span) * sc, a, b, j == 0)
+		var across := axis.orthogonal()
+		var width := rng.randf_range(0.013, 0.029)
+		var length := (0.132 + beard_length * 0.37) * rng.randf_range(0.76, 1.29)
+		length *= lerpf(0.48, 1.0, smoothstep(0.18, 0.61, -q.y))
+		var start := q - axis * length * (0.32 + 0.54 * lower)
+		start += across * rng.randf_range(-0.031, 0.031)
+		var silver := maxf(salt * 0.64, maxf(_jaw_silver(q) * wing, chin_salt * chin * lower))
+		var light := (0.69 + 0.28 * cos(flute)) * (1.0 - 0.58 * lower)
+		var dark := beard.lerp(natural, 0.49).darkened(0.51 + 0.11 * lower)
+		var glow := beard.lerp(Color("#F7D9B6"), 0.244 * light)
+		# Um sulco escuro e duas fibras de espessura desigual. A onda é
+		# comum às vizinhas, mas cada ponta se abre em ritmo próprio.
+		for strand in 3:
+			var bright := strand == 1
+			var offset := (0.0 if strand == 0 else (0.52 if bright else -0.82)) * width
+			var broad := width if strand == 0 else rng.randf_range(0.0048, 0.0094)
+			var variation := rng.randf_range(-0.018, 0.018)
+			var tint := glow if bright else dark
+			if strand != 0 and rng.randf() < silver:
+				tint = beard.lerp(Color("#DFDACC"), rng.randf_range(0.26, 0.58))
+			var intensity := alpha[k] * (0.59 if strand == 0 else 0.67)
+			for j in 5:
+				var t := j * 0.25
+				var lobe := maxf(0.0, sin(PI * t))
+				var sweep := sin(flute + t * 5.26) * lobe * wave * length * 0.073
+				var center := start + axis * length * t + across * (sweep + offset + t * variation)
+				var span := across * broad * (1.1 - t) * (0.31 + lobe)
+				var pigment := tint.darkened(0.17 * lower + 0.26 * (1.0 - lobe))
+				var c := Color(pigment, intensity * lobe)
+				var sheen_k := light * maxf(0.0, sin(PI * (t + 0.07 * cos(flute))))
+				var lit := Color(pigment.lightened(0.158 * sheen_k), c.a * 0.69)
+				_fiber_pair(_fuzz, _fuzz_col, (center - span) * sc, (center + span) * sc, c, lit, j == 0)
 
 
 static func _jaw_silver(q: Vector2) -> float:
@@ -7372,15 +7531,15 @@ func _clipped_fibers(sc: Vector2) -> void:
 		var k := _stub_density(point, fd, sa, bool(hair_shape.get("ridge", false)))
 		if k < 0.08:
 			continue
-		var length := rng.randf_range(0.014, 0.044) * (0.56 + 0.55 * k)
+		var length := rng.randf_range(0.011, 0.036) * (0.49 + 0.61 * k)
 		var tilt := -0.43 + point.y * 0.64 + 0.21 * sin(point.x * 6.0)
 		var axis := Vector2(tilt + rng.randf_range(-0.19, 0.19), 1.0).normalized()
-		var w := axis.orthogonal() * rng.randf_range(0.0061, 0.0117)
+		var w := axis.orthogonal() * rng.randf_range(0.0047, 0.0093)
 		var tip := a + axis * length
 		var pigment := hair.darkened(0.37) if i % 4 != 1 else hair.lightened(0.146)
 		if silver > 0.0 and rng.randf() < silver * _temple_silver(point):
 			pigment = Color("#C9C3B8")
-		var c := Color(pigment, rng.randf_range(0.37, 0.72) * sqrt(k))
+		var c := Color(pigment, rng.randf_range(0.31, 0.68) * sqrt(k))
 		_fiber_pair(_woven, _woven_col, a - w, a + w, c, Color(c, c.a * 0.61), true)
 		_fiber_pair(_woven, _woven_col, tip, tip, Color(c, 0.0), Color(c, 0.0), false)
 
@@ -7434,12 +7593,11 @@ func _crown_lane(u: float, depth: float, sc: Vector2) -> Vector2:
 func _profile_locks(sc: Vector2) -> void:
 	if _hair_outer.size() < 3 or bool(hair_shape.get("ridge", false)):
 		return
-	var pulled := tie > 0 or int(hair_shape.get("bun", 0)) > 0 or int(hair_shape.get("rows", 0)) > 0
+	if int(hair_shape.get("rows", 0)) > 0:
+		return
+	var pulled := tie > 0 or int(hair_shape.get("bun", 0)) > 0
 	var tile := _hair_tile()
 	var coil := tile >= 2 and not pulled
-	var waves := bool(hair_shape.get("waves", false))
-	if waves or int(hair_shape.get("rows", 0)) > 0:
-		return
 	var fd := int(hair_shape.get("fd", 0))
 	var front := float(hair_shape.get("front", 0.0))
 	var top := float(hair_shape.get("top", 0.1))
@@ -7447,7 +7605,7 @@ func _profile_locks(sc: Vector2) -> void:
 	rng.seed = hash([int(face.get("hair_seed", 7)), "mechas"])
 	var arched := float(hair_shape.get("lift", 0.0)) > 0.0
 	var g: Vector4 = _hair_style.get("growth",Vector4.ZERO)
-	var n := 35 if coil else 26
+	var n := 51 if coil else 33
 	var pivot := Vector2(-0.854, 0.197 + (0.41 * _pony_height if _pony_drop > 0.0 else 0.0))
 	if tie == 1 or tie == 2:
 		pivot = Vector2(-0.71, 0.19)
@@ -7464,7 +7622,7 @@ func _profile_locks(sc: Vector2) -> void:
 		glint = glint.lerp(Color("#D4AC8B").lerp(Color("#A7BDD7"), reflected), 0.217)
 		var swing := rng.randf_range(0.83, 1.27)
 		var angle := rng.randf() * TAU
-		var width := rng.randf_range(0.026, 0.061)
+		var width := rng.randf_range(0.029, 0.066)
 		var sink := width * 0.74 + (0.097 + 0.056*g.z) * rng.randf()
 		var start := p - normal * sink
 		var end := pivot + Vector2(0.11 * cos(angle), 0.12 * sin(angle))
@@ -7473,10 +7631,13 @@ func _profile_locks(sc: Vector2) -> void:
 			if pos > 0.76:
 				start.x -= (pos - 0.76) * 2.9
 				start.y += (pos - 0.76) * 0.91
-			width *= 0.71
+			width *= 0.88
+			# A sombra da mecha vizinha reduz o brilho das fibras
+			# puxadas até o elástico, sobretudo nos cabelos claros.
+			dye = dye.darkened(0.17 + 0.16 * sin(PI * pos))
 		elif coil:
 			start -= normal * rng.randf_range(0.0, minf(0.19, top + 0.073))
-			width *= 0.612
+			width *= 1.11 if tile == 2 else 0.87
 		var path := PackedVector2Array()
 		var steps := 10 if coil else 9
 		for j in steps + 1:
@@ -7487,7 +7648,7 @@ func _profile_locks(sc: Vector2) -> void:
 				q.y += (0.143 + 0.076 * pos + 0.044 * g.y) * sin(PI * t) * (1.0 - t * 0.48)
 				q.y += 0.024 * sin(t * 6.31 + 4.1 * pos + 2.0 * g.x) * sin(PI * t)
 			elif coil:
-				var theta := angle + t * (4.47 + 0.62 * swing)
+				var theta := angle + t * (2.66 + 1.29 * swing)
 				var hook := axis * (cos(theta) * (1.18 - 0.33 * t) + t * 0.72)
 				hook += normal * (sin(theta) * 0.721 - t * 0.212)
 				q += hook * swing * (0.082 if tile == 2 else 0.059) * (0.87 + 0.51*g.z)
@@ -7509,13 +7670,13 @@ func _profile_locks(sc: Vector2) -> void:
 				var shape := maxf(0.0, sin(PI * t))
 				var roll := _face_lobe(t - 0.529 - 0.199 * sin(angle), q.y - 0.841, 0.19, 0.521)
 				var vis := shape * _cap_alpha(q, fd)
-				var facing := absf(axis2.dot(Vector2(0.39, 0.92)))
-				var gloss := roll * (0.317 + 0.319 * facing) + 0.087 * facing
+				var facing := HairShape.strand_gloss(axis2, Vector2(0.39, 0.92), 0.12 * sin(angle))
+				var gloss := (roll * (0.19 + 0.61 * facing) + 0.12 * facing) * (0.68 if coil else 0.78)
 				var center := dye.lerp(glint, clampf(gloss, 0.0, 1.0))
 				var margin := root if side > 0.0 else root.lerp(dye, 0.56)
 				var half := axis2.orthogonal() * width * shape * side
-				var a := Color(center, 0.746 * vis)
-				var b := Color(margin, vis * (0.433 if side > 0.0 else 0.049))
+				var a := Color(center, 0.92 * vis)
+				var b := Color(margin, vis * (0.72 if side > 0.0 else 0.086))
 				_fiber_pair(_woven, _woven_col, q * sc, (q + half) * sc, a, b, j == 0)
 
 
@@ -7525,7 +7686,6 @@ func _profile_locks(sc: Vector2) -> void:
 func _profile_flyaways(sc: Vector2) -> void:
 	if _hair_outer.size() < 4 or bool(hair_shape.get("buzz",false)):
 		return
-	var clipped := bool(hair_shape.get("waves",false))
 	var tied := tie > 0 or int(hair_shape.get("bun",0)) > 0
 	var rows := int(hair_shape.get("rows",0))
 	var curl := not tied and _hair_tile() >= 2
@@ -7533,9 +7693,9 @@ func _profile_flyaways(sc: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(face.get("hair_seed",7)),"contorno"])
 	var g: Vector4 = _hair_style.get("growth",Vector4.ZERO)
-	var count := 14 if rows > 0 or clipped else 37
+	var count := 14 if rows > 0 else 42
 	var ridge := bool(hair_shape.get("ridge",false))
-	var slack := 0.34 if tied or rows > 0 or clipped else (0.87 if curl else 0.62)
+	var slack := 0.34 if tied or rows > 0 else (0.87 if curl else 0.62)
 	for i in count:
 		var u := (i + rng.randf()) / count
 		var span := rng.randf_range(0.049,0.183) * (0.52 if curl else 1.0)
@@ -7653,8 +7813,7 @@ func _comb_fibers(sc: Vector2) -> void:
 	var density := clampf(float(face.get("hair_density", 0.83)), 0.48, 1.0)
 	# Pequenos feixes nascem abaixo do recorte e terminam na direção
 	# do penteado. O reflexo aparece só na curvatura de cada feixe.
-	var short_wave := bool(hair_shape.get("waves", false))
-	for i in roundi((21 if short_wave else 37) * density):
+	for i in roundi(37 * density):
 		var x := rng.randf_range(0.0, _hair_outer.size() - 1.001)
 		var a := _hair_outer[int(x)].lerp(_hair_outer[int(x) + 1], fposmod(x, 1.0))
 		var normal := (a / sc).normalized()
@@ -7693,12 +7852,39 @@ func _comb_fibers(sc: Vector2) -> void:
 		_fiber_pair(_woven, _woven_col, tip, tip, Color(c, 0.0), Color(c, 0.0), false)
 
 
+## Ondas de escova rente à cabeça. Os arcos partem do redemoinho e
+## comprimem na curva da testa. A faixa lateral limita cada crista.
+func _scalp_waves(sc: Vector2) -> void:
+	var g: Vector4 = _hair_style.get("growth", Vector4.ZERO)
+	var pole := Vector2(-0.39 + 0.135 * g.x, 0.86 + 0.035 * g.y)
+	var fd := int(hair_shape.fd)
+	var sa := float(hair_shape.sa)
+	for row in 9:
+		var radius := 0.12 + row * (0.123 + 0.018 * g.z)
+		for shade in 2:
+			for j in 38:
+				var a := lerpf(-0.55, 3.34, j / 37.0)
+				var radial := Vector2(cos(a), -sin(a) * 0.83)
+				var bend := 0.021 * sin(a * 8.1 + radius * 3.21) + 0.008 * cos(a * 15.7 + g.y)
+				var q := pole + radial * (radius + bend - 0.034 * shade)
+				var k := _stub_density(q, fd, sa, false) * smoothstep(0.1, 0.59, q.y)
+				if not Geometry2D.is_point_in_polygon(q * sc, _hair_side):
+					k = 0.0
+				var sheen := 0.64 + 0.36 * sin(7.31 * a - row * 0.42)
+				var tint := Color(hair.darkened(0.81), k * 0.63) if shade == 0 else Color(hair.lightened(0.18), k * sheen * 0.49)
+				var side := radial * (0.063 if shade == 0 else -0.044)
+				_fiber_pair(_woven, _woven_col, q * sc, (q + side) * sc, tint, Color(tint, 0.0), j == 0)
+
+
 func _prep_salon(sc: Vector2) -> void:
 	_woven.clear()
 	_woven_col.clear()
 	if bald or hair_shape.is_empty():
 		return
 	_clipped_fibers(sc)
+	if bool(hair_shape.get("waves", false)):
+		_scalp_waves(sc)
+		return
 	_profile_locks(sc)
 	_temple_fibers(sc)
 	_comb_fibers(sc)
@@ -7707,18 +7893,21 @@ func _prep_salon(sc: Vector2) -> void:
 	var rows := int(hair_shape.get("rows", 0))
 	var tied := tie == 1 or tie == 2
 	if rows > 0 and not tied:
-		var low := 0.23 if _hair_full else 0.56
-		var step := (1.0 - low) / rows
+		# A câmera de lado vê a metade do couro voltada à lente.
+		# A distância entre as divisões encurta na curva da coroa.
+		var visible := maxi(2, ceili(rows * 0.57))
+		var step := (0.74 if _hair_full else 0.43) / visible
 		var gap := float(hair_shape.get("gap", 0.0))
-		var count := 36
-		var hw := minf(0.079, step * 0.41)
+		var count := 52
+		var hw := minf(0.112, step * 0.57)
 		var ink := hair.darkened(0.62)
-		var lit := hair.lightened(0.337)
+		var lit := hair.lightened(0.276)
 		var thread := int(hair_shape.get("twine", 0))
 		if thread > 0:
 			lit = lit.lerp(Color(String(_hair_style.get("tone", "#D6A86A"))), 0.32 if thread == 1 else 0.52)
-		for i in rows:
-			var level := (i + 0.5) / rows
+		for i in visible:
+			var lane := (i + 0.52) / visible
+			var level := sin(lane * 1.37)
 			var feed := int(_hair_style.get("feed", 0))
 			var gauge := 1.0 if feed == 0 else (0.54 if (i + feed) % 2 == 1 else 1.14)
 			# Duas metades cruzam a mesma crista. A parte de baixo
@@ -7728,22 +7917,22 @@ func _prep_salon(sc: Vector2) -> void:
 					var t := float(j) / count
 					var pt := _row_center(level, t, gap)
 					var dir := Vector2(1.0, -pt.x * level + 0.3 * (1.0 - level)).normalized().orthogonal()
-					var phase := cos(j * PI * 0.63 + 1.64 * i) * sign_x
+					var phase := cos(j * PI * 0.46 + 1.64 * i) * sign_x
 					var weight := pow(maxf(0.0, sin(PI * t)), 0.63)
-					var offset := dir * sc * hw * (0.17 + 0.83 * weight) * gauge
+					var offset := dir * sc * hw * (0.36 + 0.64 * weight) * gauge * (1.0 - 0.36 * lane * lane)
 					var center := pt * sc
-					var ca := ink.lerp(lit, 0.49 + 0.39 * phase)
-					var cb := ink.lerp(lit, 0.17 - 0.15 * phase)
+					var peak := 0.71 + 0.215 * cos(5.7 * t + 1.44 * i)
+					var ca := ink.lerp(lit, (0.51 + 0.49 * phase) * peak)
+					var cb := ink.lerp(lit, 0.105 - 0.095 * phase)
 					var opacity := smoothstep(0.0, 0.19, t) * (1.0 - smoothstep(0.76, 1.0, t))
-					_fiber_pair(_woven, _woven_col, center + offset * 0.07 * phase * sign_x, center + offset * sign_x, Color(ca, opacity), Color(cb, opacity * 0.75), j == 0)
+					_fiber_pair(_woven, _woven_col, center + offset * 0.245 * phase * sign_x, center + offset * sign_x * (0.95 + 0.095 * phase), Color(ca, opacity), Color(cb, opacity), j == 0)
 			for j in 17:
 				var t := j / 16.0
-				var seam := (_row_center(level, t, gap) - Vector2(0.0, hw * (0.35 + 0.65 * sin(PI * t)) * gauge)) * sc
-				var color := Color(skin.lerp(hair, 0.13), 0.71 * sin(PI * t))
+				var seam := _row_center(sin(i * 1.37 / visible), t, gap) * sc
+				var color := Color(skin.lerp(hair, 0.21), 0.49 * sin(PI * t))
 				_fiber_pair(_woven, _woven_col, seam, seam - Vector2(0, minf(0.027, hw * 0.61)), color, Color(skin, 0.0), j == 0)
 		return
 	var streak := float(hair_shape.get("streak", 0.0))
-	var waves := bool(hair_shape.get("waves", false))
 	var sweep := float(hair_shape.get("locks", 0))
 	var clipped := not _hair_full
 	var tile := _hair_tile()
@@ -7758,11 +7947,11 @@ func _prep_salon(sc: Vector2) -> void:
 		return
 	for i in count:
 		var q := (i + rng.randf()) / count
-		var lit := rng.randf() < 0.61
+		var lit := rng.randf() < 0.49
 		var shade := hair.lightened(0.268) if lit else hair.darkened(0.8)
 		if streak > 0.0 and ((span == 0.0 and i % 6 < 2) or (span > 0.0 and q <= span and i % 3 != 1)):
 			shade = shade.lerp(Color(String(_hair_style.get("tone", "#D4A472"))), streak * rng.randf_range(0.43, 0.76))
-		var alpha := rng.randf_range(0.23, 0.49)
+		var alpha := rng.randf_range(0.19, 0.42)
 		var offset := rng.randf_range(0.0, 0.17)
 		var size := rng.randf_range(0.59, 0.81)
 		var width := rng.randf_range(0.012, 0.026)
@@ -7773,13 +7962,7 @@ func _prep_salon(sc: Vector2) -> void:
 			var x := 0.96 * cos(a)
 			var y := 0.94 * sin(a)
 			var center := Vector2(x, y)
-			if waves:
-				var bend := 0.049 * cos(q * TAU + t * 3.72)
-				var radius := 0.124 + q * 0.79
-				var arc := -0.71 + t * 1.898 + q * 0.162
-				center = Vector2(-0.388, 0.863) + Vector2(cos(arc), -sin(arc)) * radius
-				center.y += bend * sin(t * PI)
-			elif curly:
+			if curly:
 				var theta := TAU * (q * 13.0 + t * 1.14)
 				center *= 0.84 + offset * 1.25
 				center += Vector2(cos(theta), sin(theta)) * (0.063 if tile == 2 else 0.04)
@@ -7792,10 +7975,8 @@ func _prep_salon(sc: Vector2) -> void:
 				if tile == 1:
 					center.y += 0.035 * sin(TAU * t + q * 15.0)
 			var vis := _cap_alpha(center, int(hair_shape.get("fd", 0)))
-			if waves:
-				vis *= (1.0 - smoothstep(0.86, 1.02, center.length())) * smoothstep(0.26, 0.537, center.y) * 0.721
 			var col := Color(shade, sin(PI * u) * alpha * vis)
-			var delta := ((center - Vector2(-0.388, 0.863)).normalized() * width if waves else Vector2(0.004, width)) * sin(PI * u)
+			var delta := Vector2(0.004, width) * sin(PI * u)
 			_fiber_pair(_woven, _woven_col, (center - delta) * sc, (center + delta) * sc, col, Color(col, col.a * 0.28), j == 0)
 
 
@@ -7849,7 +8030,7 @@ func _prep_hair_detail(sc: Vector2) -> void:
 				_hair_tuft.append([p - nrm * rr * rng.randf_range(0.403, 0.827), rr, rng.randf_range(-1.0, 1.0)])
 				acc += step * rng.randf_range(0.8, 1.2)
 			acc -= seg
-		var coils := (38 if tex == 3 else 26) / (2 if short else 1)
+		var coils := (18 if tex == 3 else 12) / (2 if short else 1)
 		for _k in coils:
 			var i2 := rng.randi_range(0, n_out - 1)
 			var depth := rng.randf_range(0.25, 0.85)
@@ -7860,7 +8041,7 @@ func _prep_hair_detail(sc: Vector2) -> void:
 			for s in 7:
 				var aa := ang + float(s) * 0.64
 				arc.append(p2 + Vector2(cos(aa) * (1.04 - s * 0.044), sin(aa) * 0.77 + s * 0.084) * cr * sc)
-			_hair_flow.append([arc, rng.randf_range(-1.0, 1.0), 0.6])
+			_hair_flow.append([arc, rng.randf_range(-1.0, 0.61), 0.48])
 	else:
 		# Liso e ondulado: mechas em camadas, paralelas ao contorno, cada uma começando e terminando
 		# num ponto diferente, afinando nas pontas. A ondulada balança um pouco.
@@ -7909,31 +8090,31 @@ func _prep_hair_detail(sc: Vector2) -> void:
 	# Cabelo solto pelas costas: fios descendo do alto até as pontas, por dentro da mecha.
 	if _pony_drop > 0.0:
 		var tint := Color(String(_hair_style.get("tone", "#D4A472")))
-		for i in 12:
-			var lane := (i + rng.randf_range(0.12, 0.88)) / 12.0
-			var t_end := rng.randf_range(0.91, 1.074)
+		for i in 20:
+			var lane := (i + rng.randf_range(0.12, 0.88)) / 20.0
+			var t_end := rng.randf_range(0.89, 1.089)
 			var fiber := PackedVector2Array()
 			for j in 13:
 				var t := t_end * j / 12.0
-				var across := lane + 0.083 * sin(t * 9.0 + i) + signf(lane - 0.5) * 0.17 * t * t
+				var across := lane + 0.083 * sin(t * 9.0 + i) + signf(lane - 0.5) * 0.21 * t * t
 				fiber.append(_pony_point(t, across) * sc)
 			var shade := hair.lerp(tint, float(_hair_style.get("streak", 0.0)) * (0.72 if i % 4 == 0 else 0.0))
 			if i % 5 == 2:
 				shade = shade.lightened(0.13)
-			_hang_flow.append([fiber, rng.randf_range(-0.77, 0.57), rng.randf_range(0.231, 0.538), shade])
-	elif not _hair_hang.is_empty() and hair_len > 0.0:
+			_hang_flow.append([fiber, rng.randf_range(-0.64, 0.63), rng.randf_range(0.25, 0.76), shade])
+	elif not _hair_hang.is_empty():
 		var bot := 0.0
 		for q2 in _hair_hang:
 			bot = minf(bot, q2.y)
-		for k2 in 7:
-			var x0 := lerpf(-1.08, -0.42, (float(k2) + rng.randf_range(0.2, 0.8)) / 7.0) * sc.x
-			var y1 := lerpf(-0.45 * sc.y, bot, rng.randf_range(0.72, 0.92))
-			var bend := rng.randf_range(-0.05, 0.05) * (2.0 if tex >= 1 else 1.0)
+		for k2 in 13:
+			var x0 := lerpf(-0.94, -0.59, (float(k2) + rng.randf_range(0.2, 0.8)) / 13.0) * sc.x
+			var y1 := bot * rng.randf_range(0.73, 1.056)
+			var bend := rng.randf_range(-0.029, 0.029) * (2.0 if tex >= 1 else 1.0)
 			var line2 := PackedVector2Array()
 			for s2 in 5:
 				var f := float(s2) / 4.0
 				line2.append(Vector2(x0 + bend * sin(f * PI * (1.5 if tex >= 1 else 1.0)) * sc.x - f * 0.04, lerpf(0.05 * sc.y, y1, f)))
-			_hang_flow.append([line2, rng.randf_range(-1.0, 1.0), 1.0])
+			_hang_flow.append([line2, rng.randf_range(-0.83, 0.71), rng.randf_range(0.37, 0.85)])
 
 
 ## Cor por vértice em coordenadas da cabeça. A sombra na raiz e o brilho irregular
@@ -8016,7 +8197,25 @@ func _prepare_face_planes(contour: PackedVector2Array) -> void:
 	var cheek := peak - Vector2(-0.076, 0.133 + float(face.get("cheek_drop", 0.0)))
 	var shadow := _tone(skin, 0.33).lerp(Color("#542325"), 0.155)
 	var shine := skin.lightened(0.32)
+	# A borda sob o queixo acompanha o contorno individual, mesmo
+	# nos planos em que o perfil só ocupa alguns pixels.
+	_jaw_rim.clear()
+	_jaw_tint.clear()
+	for i in range(1, contour.size() - 1):
+		var pos := contour[i] / _skull_scale
+		if pos.y >= -0.417 or pos.x <= -0.324:
+			continue
+		var down := smoothstep(0.42, 0.77, -pos.y)
+		var wrap := smoothstep(-0.32, 0.016, pos.x)
+		var inset := Vector2(0.13, -0.12) - pos
+		var side := smoothstep(0.56, 0.74, pos.x)
+		var falloff := lerpf(0.106, 0.177, down) * (1.0 - 0.23 * side)
+		_jaw_rim.append(contour[i])
+		_jaw_rim.append((pos + inset.normalized() * falloff) * _skull_scale)
+		_jaw_tint.append(Color(shadow.darkened(0.42), down * wrap * (0.57 - 0.24 * side)))
+		_jaw_tint.append(Color(shadow, 0.0))
 	var phase := float(int(face.get("texture_seed", 0)) % 44)
+	var hinge_row := clampi(floori(inverse_lerp(0.618, -0.887, _hp[10].y + 0.021) * rows), 0, rows)
 	for j in rows + 1:
 		var v := float(j) / rows
 		var y := lerpf(0.618, -0.887, v)
@@ -8055,13 +8254,25 @@ func _prepare_face_planes(contour: PackedVector2Array) -> void:
 			z += 0.17 * _face_lobe(x - _hp[10].x + 0.17, y - _hp[10].y - 0.028, 0.19 * span, 0.119)
 			z -= 0.19 * _face_lobe(x - _hp[10].x + 0.27, y - _hp[10].y + 0.005, 0.069, 0.056)
 			var mask := smoothstep(0.0, 0.15, u) * smoothstep(1.0, 0.911, u) * smoothstep(0.0, 0.11, v) * smoothstep(1.0, 0.947, v)
-			z += 0.019 * sin(phase + i * 42.41 + j * 17.48)
+			# O arco zigomático cruza o centro da face até a orelha.
+			# Acima incide a luz do teto, embaixo começa o bucinador.
+			var cheek_y := y - peak.y + slope * (x - peak.x)
+			z += 0.232 * bone * _face_lobe(x - peak.x + 0.112, cheek_y - 0.022, 0.244, 0.063)
+			z -= 0.194 * bone * lean * _face_lobe(x - peak.x + 0.171, cheek_y + 0.137, 0.206, 0.083)
+			z += 0.064 * jaw * _face_lobe(x - 0.227 - (y + 0.38) * 0.39, y + 0.455, 0.118, 0.283)
+			z -= 0.15 * jaw * lean * _face_lobe(x - 0.319 - (y + 0.43) * 0.39, y + 0.437, 0.09, 0.256)
+			z += 0.2 * _face_lobe(ex + 0.066, ey - 0.21 + 0.24 * ex, 0.234, 0.068)
+			z -= 0.177 * _face_lobe(ex + 0.008, ey - 0.079, 0.259, 0.054)
+			z -= 0.152 * _face_lobe(ex + 0.127, ey + 0.072 - 0.253 * ex, 0.106, 0.032)
+			z += 0.021 * sin(phase + i * 42.41 + j * 17.48)
 			points.append(Vector2(x, y) * _skull_scale)
 			tint.append(Color(shine if z >= 0.0 else shadow, minf(absf(z) * mask, 0.69)))
 	_facial_patch.clear()
 	_facial_shade.clear()
 	for j in rows:
 		var start := j * (cols + 1)
+		if j == hinge_row:
+			_facial_hinge = _facial_patch.size()
 		if j > 0:
 			_facial_patch.append(_facial_patch[-1])
 			_facial_patch.append(points[start])
@@ -8087,17 +8298,17 @@ func _prep_eye() -> void:
 	var lid := clampf(float(face.get("lid", 0.0)), 0.0, 0.55) + (0.08 if bool(face.get("hooded", false)) else 0.0)
 	var tilt := clampf(float(face.get("eye_tilt", 0.01)), -0.09, 0.1)
 	var width := clampf(float(face.get("eye_w", 0.22)) / 0.22, 0.84, 1.1)
-	var xb := -0.098 * width
-	var xf := 0.105 * width
+	var xb := -0.109 * width
+	var xf := 0.097 * width
 	var angle := clampf(float(face.get("orbital_axis", 0.0)), -1.0, 1.0)
-	var yb := 0.005 + tilt * 0.49 + 0.013 * angle
+	var yb := -0.002 + tilt * 0.37 + 0.012 * angle
 	var upper_arc := clampf(float(face.get("eye_upper", 0.78)), 0.61, 0.92)
 	var lower_arc := clampf(float(face.get("eye_lower", 1.15)), 0.92, 1.32)
 	var corner := clampf(0.88 - float(face.get("eye_canthal", 0.12)), 0.68, 0.85)
 	var hood := float(face.get("hood_outer", 0.45))
 	var exposed := float(face.get("scleral", 0.35))
-	var top_h := 0.049 * lerpf(1.0, hk, 0.65) * (1.0 - lid * 0.37) * (1.0 + dir * float(face.get("lid_bias", 0.0)))
-	var bot_h := 0.032 * hk * (1.0 + 0.25 * clampf(float(face.get("bulge", 0.0)), 0.0, 1.0))
+	var top_h := 0.043 * lerpf(1.0, hk, 0.58) * (1.0 - lid * 0.37) * (1.0 + dir * float(face.get("lid_bias", 0.0)))
+	var bot_h := 0.028 * lerpf(1.0, hk, 0.73) * (1.0 + 0.25 * clampf(float(face.get("bulge", 0.0)), 0.0, 1.0))
 	top_h *= 0.93 * (1.0 - dir * float(face.get("eye_uneven", 0.0)))
 	var n := 14
 	_eye_pts = PackedVector2Array()
@@ -8120,16 +8331,16 @@ func _prep_eye() -> void:
 		_eye_pts.append(Vector2(x, t))
 		_eye_pts.append(Vector2(x, b))
 		# O branco escurece para trás e embaixo da pálpebra de cima.
-		var sh := lerpf(0.245, 0.578, smoothstep(0.02, 0.63, s))
+		var sh := lerpf(0.172, 0.622, smoothstep(0.088, 0.693, s))
 		var sclera := Color(sh, 0.965 * sh, 0.934 * sh).lerp(skin, 0.24)
 		sclera = sclera.lerp(Color("#923E32"), 0.43 * smoothstep(0.85, 1.0, s))
 		_eye_cols.append(sclera.darkened(0.29))
-		_eye_cols.append(sclera.lightened(0.078))
+		_eye_cols.append(sclera.lightened(0.061))
 		_eye_lash.append(Vector2(x, t + 0.006))
 		if i >= 1 and i <= n - 1:
 			_eye_low.append(Vector2(x, b - 0.01))
 		if not bool(face.get("monolid", false)) and i >= 1 and i <= n - 2:
-			var fold := 0.03 if lid > 0.1 else 0.05 + 0.02 * clampf(float(face.get("deep", 0.8)) - 0.8, 0.0, 0.6)
+			var fold := lerpf(0.047, 0.024, smoothstep(0.01, 0.4, lid)) + 0.022 * clampf(float(face.get("deep", 0.8)) - 0.8, 0.0, 0.6)
 			_eye_crease.append(Vector2(x, t + fold * sin(float(i) / float(n - 1) * PI)))
 	# A córnea arredonda a frente.
 	_eye_pts.append(Vector2(xf + 0.009, tops[n] * 0.23))
@@ -8137,7 +8348,7 @@ func _prep_eye() -> void:
 	_eye_cols.append(Color(0.48, 0.39, 0.34))
 	_eye_cols.append(Color(0.68, 0.53, 0.46))
 	_eye_lash.append(Vector2(xf + 0.012, tops[n] * 0.45))
-	var ix := xf * 0.505
+	var ix := xf * 0.53
 	var si := (ix - xb) / (xf - xb)
 	var k := clampi(int(si * float(n)), 0, n - 1)
 	var f := si * float(n) - float(k)
@@ -8178,12 +8389,14 @@ func _prep_head_shapes() -> void:
 	var relief := float(face.get("arch_relief", 0.43)) - 0.43
 	var rd := clampf(float(face.get("ridge", 0.9)) - 0.9, -0.4, 0.5)
 	var eye_y := clampf(-float(face.get("eye_y", 0.0)) * 0.77 + 0.01, -0.038, 0.078)
-	var eye_x := 0.656 + float(face.get("orbital_set", 0.0)) - 0.069 * depth
-	_socket_center = Vector2(clampf(eye_x, 0.596, 0.71), eye_y + 0.009 * dir * float(face.get("asym", 0.0)))
-	p[1].x += 0.021 * fh
-	p[2].x += 0.044 * fh + 0.17 * temple_width
-	p[3] = Vector2(0.864 + 0.044 * fh + 0.13 * temple_width, 0.405 + 0.31 * eye_y)
-	p[4] = Vector2(0.886 + 0.066 * rd + 0.039 * relief - 0.021 * soft, 0.149 + eye_y)
+	var eye_x := 0.625 + float(face.get("orbital_set", 0.0)) - 0.054 * depth
+	_socket_center = Vector2(clampf(eye_x, 0.582, 0.694), eye_y - 0.008 + 0.009 * dir * float(face.get("asym", 0.0)))
+	# A testa corre da linha do cabelo à glabela pelo arco supraorbital.
+	var forehead := 0.836 + 0.026 * fh + 0.1 * temple_width + 0.009 * soft
+	p[1].x += 0.014 * fh
+	p[2].x = 0.713 + 0.025 * fh + 0.127 * temple_width + 0.023 * soft
+	p[3] = Vector2(forehead, 0.405 + 0.31 * eye_y)
+	p[4] = Vector2(0.88 + 0.066 * rd + 0.043 * relief - 0.009 * soft, 0.156 + eye_y)
 	# A ponte termina na cartilagem. A columela e o lábio ficam atrás da
 	# ponta, inclusive com ponta curta ou após editar a largura da asa.
 	var nl := clampf(float(face.get("nose_len", 0.305)), 0.235, 0.389)
@@ -8196,20 +8409,18 @@ func _prep_head_shapes() -> void:
 	var up := clampf(float(face.get("nose_up", 0.0)), -0.2, 0.55)
 	var bulb := clampf(float(face.get("nose_bulb", 0.5)), 0.0, 1.0) - 0.5
 	var deviation := dir * clampf(float(face.get("nose_dx_t", 0.0)) + float(face.get("nose_dx", 0.0)), -0.08, 0.08)
-	var bridge := 0.851 + root + 0.033 * br - 0.029 * depth + 0.011 * fh
-	var forward := 1.037 + 0.28 * (nl - 0.305) + 0.055 * tip + 0.04 * br + 0.117 * projection + 0.03 * bulb
-	forward += 0.16 * deviation - 0.016 * nw - 0.014 * soft - 0.041 * up
-	var subnasal := clampf(eye_y * 0.42 - nl - 0.016 + up * 0.019, -0.354, -0.271)
-	var tip_rise := clampf(0.087 + 0.079 * up - 0.016 * aq - 0.026 * float(face.get("nose_hook", 0.0)), 0.061, 0.131)
-	p[5] = Vector2(clampf(bridge, 0.779, p[4].x - 0.013), eye_y + 0.029)
-	# A córnea e a extremidade da pálpebra precisam caber atrás da raiz
-	# do nariz, inclusive combinando olhos largos e ponte baixa no editor.
-	var eye_extent := 0.105 * clampf(float(face.get("eye_w", 0.22)) / 0.22, 0.84, 1.1) + 0.036
+	var bridge := 0.824 + 0.87 * root + 0.029 * br - 0.014 * depth + 0.011 * fh
+	var forward := 1.008 + 0.21 * (nl - 0.305) + 0.054 * tip + 0.024 * br + 0.137 * projection + 0.029 * bulb
+	forward += 0.13 * deviation - 0.009 * nw - 0.008 * soft - 0.032 * up
+	var subnasal := clampf(eye_y * 0.62 - 0.79 * nl - 0.062 + up * 0.019, -0.361, -0.255)
+	var tip_rise := clampf(0.097 + 0.069 * up - 0.009 * aq - 0.021 * float(face.get("nose_hook", 0.0)), 0.079, 0.122)
+	p[5] = Vector2(clampf(bridge, 0.772, p[4].x - 0.028), eye_y + 0.021)
+	var eye_extent := 0.097 * clampf(float(face.get("eye_w", 0.22)) / 0.22, 0.84, 1.1) + 0.036
 	_socket_center.x = minf(_socket_center.x, p[5].x - eye_extent)
-	p[7] = Vector2(clampf(forward, 1.001, 1.083), subnasal + tip_rise)
-	p[6] = p[5].lerp(p[7], 0.535) + Vector2(-0.011 + 0.042 * aq + 0.039 * br - 0.021 * bulb + 0.09 * deviation, -0.011)
+	p[7] = Vector2(clampf(forward, 0.959, 1.078), subnasal + tip_rise)
+	p[6] = p[5].lerp(p[7], 0.509) + Vector2(-0.002 + 0.031 * aq + 0.032 * br - 0.008 * bulb + 0.079 * deviation, -0.005)
 	p[6].x = clampf(p[6].x, p[5].x + 0.024, p[7].x - 0.036)
-	p[8] = Vector2(0.898 + 0.013 * nw - 0.029 * (float(face.get("nose_septum", 0.47)) - 0.47) - 0.014 * soft, subnasal)
+	p[8] = Vector2(0.871 + 0.014 * nw - 0.028 * (float(face.get("nose_septum", 0.47)) - 0.47) - 0.011 * soft, subnasal)
 	# O canto da boca segue a altura do lábio e o sulco sob a boca
 	# separa o vermelhão do volume da ponta do queixo.
 	var lip := clampf((float(face.get("lip_l", 0.06)) - 0.066) / 0.045, -0.85, 1.3)
@@ -8218,14 +8429,14 @@ func _prep_head_shapes() -> void:
 	var roll := clampf(float(face.get("lip_roll", 1.0)), 0.65, 1.35)
 	var mouth_y := -0.505 - clampf(float(face.get("mouth_y", 0.59)) - 0.59, -0.064, 0.072) * 0.75
 	mouth_y = clampf(mouth_y + (subnasal + 0.303) * 0.28, subnasal - 0.242, subnasal - 0.163)
-	var oral_x := 0.892 + lipu * 0.014 + lip * 0.012 + 0.24 * advance + 0.03 * (float(face.get("pout", 0.5)) - 0.5)
+	var oral_x := 0.849 + lipu * 0.012 + lip * 0.013 + 0.24 * advance + 0.022 * (float(face.get("pout", 0.5)) - 0.5)
 	var maxilla := clampf(float(face.get("maxilla_depth", 0.051)), 0.01, 0.092) - 0.051
-	p[8].x += 0.52 * maxilla
+	p[8].x = clampf(p[8].x + 0.51 * maxilla, p[7].x - 0.201, p[7].x - 0.098)
 	oral_x += 0.83 * maxilla
-	oral_x = clampf(oral_x, 0.851, minf(p[8].x + 0.036, p[7].x - 0.105))
-	p[9] = Vector2(oral_x + 0.041 * roll, mouth_y + 0.048 + 0.013 * lipu)
+	oral_x = clampf(oral_x, maxf(0.801, p[8].x - 0.042), minf(p[8].x + 0.023, p[7].x - 0.099))
+	p[9] = Vector2(oral_x + 0.036 * roll, mouth_y + 0.049 + 0.012 * lipu)
 	p[10] = Vector2(oral_x, mouth_y)
-	p[11] = Vector2(oral_x + 0.026 * roll + 0.009 * lip, mouth_y - 0.062 - 0.017 * lip)
+	p[11] = Vector2(oral_x + 0.022 * roll + 0.008 * lip, mouth_y - 0.058 - 0.013 * lip)
 	# Largura, inclinação do ramo mandibular e avanço do mento variam
 	# separadamente. Preserva a distância vertical entre os três marcos.
 	var jw := clampf((float(face.get("jaw", 0.79)) - 0.79) / 0.13, -1.0, 1.0)
@@ -8236,20 +8447,27 @@ func _prep_head_shapes() -> void:
 	var mass := clampf(float(face.get("masseter", 0.91)) - 0.91, -0.48, 0.51)
 	var incline := clampf(float(face.get("jaw_plane", 0.0)), -1.0, 1.0)
 	var hinge := clampf(float(face.get("jaw_v", 0.55)) - 0.55, -0.16, 0.16)
-	var chin := 0.862 + 0.027 * jw - 0.02 * soft + 0.088 * cwd + 0.23 * cl + 0.82 * advance
-	chin += 0.08 * (float(face.get("chin_pad", 1.0)) - 0.9) + dir * float(face.get("jaw_shift", 0.0))
-	p[12] = Vector2(lerpf(p[11].x - 0.087, chin - 0.034, 0.49), mouth_y - 0.148 - 0.021 * lip)
-	p[13] = Vector2(clampf(chin, p[12].x + 0.023, p[11].x + 0.032), minf(-0.807 - 0.32 * cl + 0.028 * chin_sq, p[12].y - 0.076))
-	p[14] = Vector2(p[13].x - 0.101 + 0.057 * chin_sq, -0.943 - 0.407 * cl - 0.024 * fat + 0.023 * soft)
-	p[15] = Vector2(0.502 + 0.074 * cwd, p[14].y + 0.038 - 0.021 * jw - 0.049 * mass - 0.026 * fat)
-	p[16] = Vector2(0.175 - 0.109 * box - 0.058 * mass, -0.735 - 0.06 * jw - 0.071 * box - 0.056 * fat - 0.182 * hinge + 0.033 * soft)
-	p[17] = Vector2(-0.034 - 0.042 * jw - 0.06 * box, p[16].y + 0.146 + 0.059 * incline)
-	p[18] += Vector2(0.051, 0.063)
-	p[19].y += 0.04
+	# A projeção do mento é relativa ao lábio inferior. A largura da
+	# base e a inserção do masseter determinam o ângulo da mandíbula.
+	var chin := 0.838 + 0.023 * jw - 0.013 * soft + 0.068 * cwd + 0.139 * cl + 0.684 * advance
+	chin += 0.074 * (float(face.get("chin_pad", 1.0)) - 0.9) + dir * float(face.get("jaw_shift", 0.0))
+	chin = clampf(chin, p[11].x - 0.069, minf(p[11].x + 0.022, p[7].x - 0.063))
+	var sulcus := clampf(0.038 - 0.008 * soft + 0.017 * incline + 0.005 * lip, 0.024, 0.06)
+	p[12] = Vector2(lerpf(p[11].x, chin, 0.68) - sulcus, mouth_y - 0.134 - 0.019 * lip)
+	p[13] = Vector2(chin, minf(-0.798 - 0.31 * cl + 0.016 * chin_sq, p[12].y - 0.07))
+	var breadth := clampf(0.128 - 0.048 * chin_sq + 0.018 * soft, 0.095, 0.172)
+	p[14] = Vector2(chin - breadth, minf(-0.951 - 0.326 * cl - 0.022 * fat + 0.022 * soft, p[13].y - 0.101))
+	p[15] = Vector2(0.461 + 0.086 * cwd, p[14].y + 0.051 - 0.019 * jw - 0.035 * mass - 0.036 * fat)
+	var angle_y := -0.711 - 0.041 * jw - 0.046 * box - 0.041 * fat - 0.171 * hinge + 0.042 * soft
+	p[16] = Vector2(0.099 - 0.08 * box - 0.056 * mass, maxf(angle_y, p[15].y + 0.077))
+	p[17] = Vector2(-0.046 - 0.039 * jw - 0.041 * box, p[16].y + 0.136 + 0.04 * incline)
+	p[18] = Vector2(-0.211 - 0.03 * fat, lerpf(-0.364, p[17].y, 0.181))
+	p[19].y += 0.089 - 0.016 * fat
+	p[20].y += 0.046
 	_hp = p
 	_prep_eye()
-	var ac := p[8] + Vector2(-0.076 - 0.019 * nw, 0.064 + 0.01 * up)
-	var ar := 0.063 * (1.0 + 0.22 * nw) * clampf(float(face.get("alar_round", 1.0)), 0.86, 1.17)
+	var ac := p[8] + Vector2(-0.079 - 0.019 * nw, 0.055 + 0.01 * up)
+	var ar := 0.071 * (1.0 + 0.18 * nw) * clampf(float(face.get("alar_round", 1.0)), 0.86, 1.17)
 	_ala = PackedVector2Array()
 	for i in 9:
 		var a := deg_to_rad(lerpf(65.0, 244.0, float(i) / 8.0))
@@ -8262,8 +8480,11 @@ func _prep_head_shapes() -> void:
 		# A mosca ocupa só a cavidade sob o lábio inferior.
 		_beard_p = PackedVector2Array([Vector2(0.81, -0.62), p[12], p[12] + Vector2(0.022, -0.09), Vector2(0.8, -0.76)])
 	elif beard_kind == HairShape.BD_GOATEE:
-		_beard_p = PackedVector2Array([Vector2(0.72, -0.62), p[12], p[13] + Vector2(0.02, -0.26 * ext),
-			p[14] + Vector2(0.02, -0.05 - ext), Vector2(0.71 - 0.2 * spread, -0.98 - 0.57 * ext), Vector2(0.62, -0.68)])
+		# O cavanhaque acompanha a ponta e a largura deste queixo.
+		var lower := p[14] + Vector2(-0.016, -0.035 - ext)
+		_beard_p = PackedVector2Array([p[12] + Vector2(-0.096, 0.039), p[12], p[13] + Vector2(0.022, -0.26 * ext),
+			lower + Vector2(0.083, 0.046), lower, lower + Vector2(-0.219 * spread, 0.067 + 0.39 * ext),
+			p[12] + Vector2(-0.184 * spread, -0.084)])
 	elif beard_kind == HairShape.BD_STUBBLE or beard_kind >= HairShape.BD_SHORT:
 		_beard_p = _beard_line()
 		if float(beard_recipe.get("jw", 0.0)) == 0.0 and float(beard_recipe.get("ch", 0.0)) == 0.0:
@@ -8278,7 +8499,7 @@ func _prep_head_shapes() -> void:
 			var first := p[12] if float(beard_recipe.get("ch", 0.0)) == 0.0 else p[11]
 			_beard_p.append_array(PackedVector2Array([first, p[12] + Vector2(0.02 + ext * 0.1, 0),
 				p[13] + Vector2(0.02 + ext * 0.08, -ext * beard_square), p[14] + Vector2(-ext * 0.1, -ext),
-				p[15] + Vector2(-ext * 0.23 * spread, -ext * minf(1.0, 0.69 * spread)), p[16] + Vector2(0, -ext * 0.3 * spread),
+				p[15] + Vector2(-ext * 0.19 * spread, -ext * minf(1.0, 0.81 * spread)), p[16] + Vector2(0, -ext * 0.35 * spread),
 				p[17] + Vector2(-0.02, -0.02), Vector2(0.005, -0.236), Vector2(0.083, 0.04)]))
 	# Cabelo.
 	_hair_main = PackedVector2Array()
@@ -8327,7 +8548,7 @@ func _prep_head_shapes() -> void:
 		# à frente e o penteado alto concentra volume no primeiro terço.
 		top *= 1.29 if lifted else (1.21 if curly else 1.13)
 	var faded := int(hs.get("fd", 0)) >= 2
-	var a1 := (176.0 if full else 156.0) if faded else (198.0 if full else 165.0)
+	var a1 := (176.0 if full else 156.0) if faded else (192.0 if full else 165.0)
 	if full and int(hs.fd) == 1 and side < 0.1:
 		a1 = 179.0
 	if ridge:
@@ -8397,9 +8618,11 @@ func _prep_head_shapes() -> void:
 	var side_end := 0.121 if fem else -0.079 - 0.118 * float(beard_recipe.get("sd", 0.0))
 	if faded and not fem:
 		side_end += 0.062
-	var nape := -0.404 + 0.083 * float(fem)
-	var side_line := [Vector2(-0.776, nape - 0.019), Vector2(-0.62, nape - 0.022),
-		Vector2(-0.451, nape + 0.076), Vector2(-0.314, -0.108),
+	var nape := -0.36 + 0.068 * float(fem) + 0.046 * cos(1.81 * seed_f)
+	if not pulled and back < 0.2:
+		nape += 0.09 * (1.0 - smoothstep(0.03, 0.16, side))
+	var side_line := [Vector2(-0.831, nape), Vector2(-0.671, nape + 0.019),
+		Vector2(-0.476, nape + 0.116), Vector2(-0.326, -0.048),
 		Vector2(-0.261, 0.086), Vector2(-0.17, 0.186), Vector2(-0.041, 0.189),
 		Vector2(0.077, 0.142), Vector2(0.113, side_end + 0.036),
 		Vector2(0.166, side_end), Vector2(0.199, side_end + 0.047),
@@ -8454,8 +8677,13 @@ func _prep_head_shapes() -> void:
 			Vector2(-0.86, -1.02 - back - L * 0.93), Vector2(-0.66, -1.12 - back - L * 0.97), Vector2(-0.44, -0.98 - back - L * 0.86),
 			Vector2(-0.34, -0.7 - L * 0.55), Vector2(-0.28, -0.5), Vector2(-0.12, -0.3)])
 	elif back >= 0.2 and not bool(hs["strands"]):
-		_hair_hang = PackedVector2Array([Vector2(-0.3, 0.35), Vector2(-1.0 - side, 0.2), Vector2(-1.04 - side * 0.6, -0.25 - back * 0.55), Vector2(-0.8, -0.42 - back),
-			Vector2(-0.3, -0.4 - back * 0.85), Vector2(-0.1, -0.3)])
+		# A nuca de um corte médio afina abaixo da orelha e não
+		# forma um coque. As pontas em camadas respondem à mesma flexão.
+		var drape := -0.19 - back * 0.79
+		_hair_hang = PackedVector2Array([Vector2(-0.32, 0.44), Vector2(-0.94 - side, 0.37),
+			Vector2(-1.0 - side * 0.48, 0.01), Vector2(-1.009, drape * 0.63),
+			Vector2(-0.895, drape), Vector2(-0.81, drape + 0.081), Vector2(-0.76, drape - 0.035),
+			Vector2(-0.53, drape + 0.096), Vector2(-0.21, -0.18)])
 	if bool(hs["strands"]):
 		var n := 11 # 1.27: mais tranças, mais finas (as 7 grossas pareciam tábuas)
 		for i in n:
@@ -8492,8 +8720,12 @@ func _pony_point(t: float, lane: float) -> Vector2:
 	var amp := 0.098 if curly else (0.021 if _pony_kind == "str" else 0.065)
 	var x := -0.77 - 0.55 * smoothstep(0.0, 0.39, t) + 0.22 * smoothstep(0.36, 1.0, t)
 	var y := root - _pony_drop * t + 0.11 * sin(t * PI * 2.0)
-	var width := (0.119 + 0.115 * sin(PI * t)) * (1.0 - 0.72 * smoothstep(0.73, 1.0, t))
+	var width := (0.119 + 0.115 * sin(PI * t)) * (1.0 - 0.29 * smoothstep(0.56, 1.0, t))
 	var wave := amp * sin(t * (17.0 if curly else 8.0) + lane * 1.4) * smoothstep(0.0, 0.29, t)
+	# As pontas perdem comprimento em camadas sem deslocar a presilha.
+	var fan := smoothstep(0.56, 1.0, t)
+	y += (0.073 * absf(lane - 0.5) + 0.021 * sin(lane * 9.0)) * fan
+	x -= 0.145 * fan
 	return Vector2(x + wave + (lane - 0.5) * width * (2.64 if curly else 2.0), y)
 
 
@@ -8916,57 +9148,70 @@ func _draw_moustache(T: Transform2D, X: Vector2, Y: Vector2, r: float) -> void:
 	# Nasce logo atrás da curva do lábio, com o mesmo recuo da pele.
 	# A postura e a escala da face também valem para a implantação.
 	var root := T * (_hp[9].lerp(_hp[8], 0.333) * _skull_scale) - X * (0.014 + split)
-	width *= _skull_scale.x * (1.21 if mu in [1, 4, 8] else 1.06)
-	height *= 1.16 if sparse else 1.04
+	width *= _skull_scale.x * (1.077 if mu in [1, 4, 8] else 0.962)
+	height *= 0.73 if sparse else 0.95
 	var bend := -0.087 - 0.054 * sweep
 	if mu in [5, 6]:
 		bend = 0.061
 	elif mu in [3, 7]:
 		bend = -0.235 if mu == 3 else -0.171
 	bend += 0.047 * smirk - 0.014 * wince
-	var shade := beard.darkened(0.25)
+	var shade := beard.darkened(0.36)
 	var fullness := lerpf(0.57, 1.0, smoothstep(0.3, 0.94, float(face.get("beard_density", 0.82))))
-	var alpha := minf(0.98, float(m.op) * fullness * (0.96 if sparse else 1.18))
+	var alpha := minf(0.98, float(m.op) * fullness * (0.89 if sparse else 1.02))
 	var edges := PackedVector2Array()
+	# O filtro deixa ver pele entre as raízes. O bojo projeta
+	# uma sombra curta junto ao lábio e se estreita no canto.
+	var phase := float(int(face.get("beard_seed", 0)) % 129)
+	var tuft := PackedVector2Array()
+	var tints := PackedColorArray()
+	var upper := PackedVector2Array()
 	var colors := PackedColorArray()
 	for i in 13:
 		var t := i / 12.0
 		var roll := sin(t * PI)
-		var mid := root - X * (width * t) + Y * (0.008 * roll + bend * pow(t, 1.79) + 0.002 * sin(t * 14.0))
-		var half := height * (0.199 + 0.446 * roll) * (1.0 - 0.501 * t * t)
-		var coverage := alpha * smoothstep(-0.13, 0.2, t) * (1.0 - smoothstep(0.76, 1.05, t))
+		var mid := root - X * (width * t) + Y * (0.006 * roll + bend * pow(t, 1.68) + 0.002 * sin(t * 14.0))
+		var half := height * (0.351 + 0.38 * roll) * (1.0 - 0.339 * t * t)
+		var coverage := alpha * smoothstep(-0.13, 0.22, t) * (1.0 - smoothstep(0.73, 1.13, t))
+		coverage *= 0.92 + 0.08 * sin(phase + 23.4 * t)
 		edges.append(mid - Y * half)
 		edges.append(mid + Y * half)
-		colors.append(Color(shade, coverage))
-		colors.append(Color(beard.lightened(0.048 * roll), coverage * 0.67))
-	_push(edges, colors, _flat_uv(edges.size()))
+		var shadow := Color(shade, coverage * 0.83)
+		var glint := Color(beard.lightened(0.051 * roll), coverage * 0.73)
+		_fiber_pair(tuft, tints, mid - Y * half * 1.31, mid, Color(shade, 0.0), shadow, false)
+		_fiber_pair(upper, colors, mid, mid + Y * half * 1.36, glint, Color(beard, 0.0), false)
+	_push(tuft, tints, _flat_uv(tuft.size()))
+	_push(upper, colors, _flat_uv(upper.size()))
 	if beard_kind == HairShape.BD_MUSTACHE and float(m.get("so", 0.0)) > 0.0:
-		var spot := T * (_hp[11].lerp(_hp[12], 0.57) * _skull_scale) - X * 0.024
-		_ov(spot, X * 0.067, Y * 0.043, 8, Color(shade, alpha * 0.78))
+		var spot := T * (_hp[11].lerp(_hp[12], 0.57) * _skull_scale) - X * 0.041
+		_glow(spot, X * 0.086, Y * 0.067, Color(shade, alpha * 0.79))
 	if r < 13.0:
 		return
 	# Fios do bigode nascem no filtro e acompanham o canto do lábio.
 	# A parte iluminada é uma curva curta dentro de cada feixe.
-	var tufts := PackedVector2Array()
-	var tints := PackedColorArray()
-	var count := 26 if r > 38.0 else 12
+	tuft.clear()
+	tints.clear()
+	var count := 37 if r > 38.0 else 16
 	for i in count:
-		var pos := (i + 0.26 + 0.25 * sin(i * 1.56)) / count * 10.5
+		var pos := (i + 0.42 + 0.31 * sin(i * 2.56 + phase)) / count * 10.96
 		var k := int(pos)
 		var t := pos - k
 		var u := pos / 11.0
-		var lean := 0.016 + 0.017 * cos(i * 5.8)
-		var start := edges[2*k+1].lerp(edges[2*k+3], t) + Y * (0.007 + lean * 0.271)
-		var end := edges[2*k+2].lerp(edges[2*k+4], t) - X * (lean + width * 0.104 * u) - Y * (0.003 + 0.014 * cos(i * 3.01))
-		var off := X * (0.009 + 0.003 * sin(i * 2.47))
+		var curl := sin(i * 2.83 + phase)
+		var lean := 0.017 + 0.011 * curl
+		var start := edges[2*k+1].lerp(edges[2*k+3], t) + Y * (0.007 + lean * 0.351)
+		var end := edges[2*k+2].lerp(edges[2*k+4], t) - X * (lean + width * 0.13 * u) - Y * (0.019 + 0.012 * cos(i * 3.37))
+		var off := X * (0.0077 + 0.002 * sin(i * 2.47))
 		var arch := 0.5 + 0.5 * sin(i * 1.97 + u * 3.0)
-		var pigment := beard.darkened(0.38) if i % 3 else beard.lightened(0.072 + arch * 0.111)
-		var tint := Color(pigment, alpha * (0.55 + 0.299 * sin(i * 2.31)) * smoothstep(1.0, 0.54, u))
-		var mid := start.lerp(end, 0.56) + X * (0.011 + 0.009 * sin(i * 4.17))
-		_fiber_pair(tufts, tints, start - off * 0.37, start + off * 0.37, Color(tint, 0.1), Color(tint, 0.02), true)
-		_fiber_pair(tufts, tints, mid - off, mid + off, tint, Color(tint, tint.a * 0.46), false)
-		_fiber_pair(tufts, tints, end, end, Color(tint, 0.0), Color(tint, 0.0), false)
-	_push(tufts, tints, _flat_uv(tufts.size()))
+		var pigment := beard.darkened(0.51 - 0.23 * arch) if i % 3 else beard.lightened(0.119 + arch * 0.12)
+		var color := Color(pigment, alpha * (0.587 + 0.207 * curl) * (1.0 - smoothstep(0.73, 1.16, u)))
+		var mid := start.lerp(end, 0.41) + X * (0.009 + 0.009 * sin(i * 4.17))
+		_fiber_pair(tuft, tints, start, start, Color(color, 0.0), Color(color, 0.0), true)
+		_fiber_pair(tuft, tints, mid - off, mid + off, color, Color(color, color.a * 0.58), false)
+		mid = mid.lerp(end, 0.54) + X * 0.004
+		_fiber_pair(tuft, tints, mid - off, mid + off, Color(color.darkened(0.23), color.a), color, false)
+		_fiber_pair(tuft, tints, end, end, Color(color, 0.0), Color(color, 0.0), false)
+	_push(tuft, tints, _flat_uv(tuft.size()))
 
 
 ## Mechas, cachos, pontas soltas e o brilho por cima do volume do cabelo.
@@ -9051,13 +9296,13 @@ func _head(j: Dictionary, Uh: float, sk: Color) -> void:
 
 ## O pelo, o corte e o curativo do intervalo usam o mesmo arco.
 func _brow_curve(sq: float) -> PackedVector2Array:
-	var h := clampf(float(face.get("brow_gap", 0.18)) * 0.627 + float(face.get("brow_lift", 0.0)) * dir, 0.088, 0.151)
+	var h := clampf(float(face.get("brow_gap", 0.18)) * 0.597 + float(face.get("brow_lift", 0.0)) * dir, 0.088, 0.151)
 	h += 0.023 * clampf(smirk, 0.0, 1.0) - 0.01 * sq + 0.13 * float(face.get("brow_raise", 0.0))
 	var tail := clampf(float(face.get("brow_len", 0.43)), 0.359, 0.541) - 0.154
 	var a := Vector2(-tail, h - 0.031 + sq * 0.022 + float(face.get("brow_tilt", 0.0)))
-	var b := Vector2(-0.086, h + 0.077 + 0.58 * float(face.get("brow_arch", 0.0)) - sq * 0.03 + (0.017 if fem else 0.0))
+	var b := Vector2(-0.127, h + 0.059 + 0.72 * float(face.get("brow_arch", 0.0)) - sq * 0.038 + (0.026 if fem else 0.0))
 	var brow_x := minf(0.138 + float(face.get("brow_in", 0.0)) * 0.042, _hp[4].x - _socket_center.x - 0.023)
-	var d := Vector2(brow_x, h - 0.014 - sq * 0.05 + 0.27 * float(face.get("brow_rest", 0.0)))
+	var d := Vector2(brow_x, h - 0.029 - sq * 0.052 + 0.27 * float(face.get("brow_rest", 0.0)))
 	return PackedVector2Array([a,b,d])
 
 
@@ -9081,11 +9326,12 @@ func _profile_brow(e: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: 
 		_glow(d + Y * 0.041 - X * 0.021, Y * 0.105 - X * 0.039, X * 0.053, Color(dk, 0.136 + 0.33 * sq))
 	var pts := PackedVector2Array()
 	var tint := PackedColorArray()
-	for i in 8:
-		var t := float(i) / 7.0
+	var segments := 13 if r >= 19.0 else 7
+	for i in segments + 1:
+		var t := float(i) / segments
 		var p := a.lerp(b, t).lerp(b.lerp(d, t), t)
 		var k := smoothstep(0.0, 0.54, t) * (1.0 - 0.81 * smoothstep(0.74, 1.0, t))
-		var span := Y * thick * (0.048 + 0.421 * k)
+		var span := Y * thick * (0.057 + 0.51 * k)
 		pts.append(p - span)
 		pts.append(p + span)
 		tint.append(Color(bc.darkened(0.24), 0.55 + density * 0.43))
@@ -9096,10 +9342,10 @@ func _profile_brow(e: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: 
 		var count := 7 if r < 36.0 else int(31.0 * density)
 		for i in count:
 			var s := (i + 0.59 + 0.211 * sin(i * 5.7)) / count
-			var k := mini(6, int(s * 7.0))
-			var root := pts[2 * k].lerp(pts[2 * k + 2], s * 7.0 - k)
-			var along := maxf(0.0, s - (0.163 - 0.122 * s * s + 0.033 * sin(4.8 * i))) * 7.0
-			var m := mini(6, int(along))
+			var k := mini(segments - 1, int(s * segments))
+			var root := pts[2 * k].lerp(pts[2 * k + 2], s * segments - k)
+			var along := maxf(0.0, s - (0.163 - 0.122 * s * s + 0.033 * sin(4.8 * i))) * segments
+			var m := mini(segments - 1, int(along))
 			var tip := pts[2 * m + 1].lerp(pts[2 * m + 3], along - m)
 			tip += Y * thick * (0.067 + 0.126 * sin(i * 5.21))
 			_ln(root, tip, Color(bc, 0.37), maxf(0.26, r * 0.0049))
@@ -9350,6 +9596,13 @@ func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: C
 			# Margem úmida entre a pálpebra e a córnea.
 			_glow(lower_lid + x * 0.046 + y * 0.011, x * 0.069, y * 0.009, Color(sk.lightened(0.71), 0.51 * (1.0 - close)), 8)
 			_glow(e - x * 0.086 + y * 0.076, x * 0.099 + y * 0.029, y * 0.052, Color(dk, 0.37))
+			# O tarsal é iluminado acima da dobra. A linha úmida
+			# acompanha a pálpebra real ao fechar o olho.
+			var margin := t * lower
+			_soft(margin, Color(sk.lightened(0.43), 0.52 * (1.0 - close)), r * 0.014, e - y)
+			if not fold.is_empty():
+				_soft(t * fold, Color(dk, 0.38 - close * 0.14), r * 0.036, e + y)
+				_soft(t * fold, Color(sk.lightened(0.38), 0.41), r * 0.024, e)
 		_glow(e - x * 0.026 - y * 0.129, x * 0.141 + y * 0.023, y * 0.031, Color(dk, 0.31))
 		_glow(e + x * 0.035 + y * (0.085 - 0.052 * close), x * 0.14, y * 0.063, Color(sk, 0.37 + 0.31 * close))
 	if puff > 0.025 and r >= 11.0:
@@ -9363,7 +9616,9 @@ func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: C
 		_push(t * points, sclera, _flat_uv(points.size()))
 		var ic := e + x * (_eye_iris.x + 0.005 * sq) + y * (_eye_iris.y - _eye_iris.z * (0.67 - 0.32 * puff) * close)
 		var ih := _eye_iris.z * (1.0 - close)
-		var iw := 0.039 * clampf(float(face.get("iris_scale", 1.0)), 0.89, 1.12)
+		# De perfil a íris é estreita. Mantém inclusive sua borda
+		# anterior dentro da última coluna regular da córnea.
+		var iw := minf(0.035 * clampf(float(face.get("iris_scale", 1.0)), 0.89, 1.12), points[-4].x - _eye_iris.x - 0.005)
 		if r >= 24.0:
 			# O olhar compensa pequenas inclinações da cabeça. A sombra do
 			# arco cobre a parte superior da íris e o brilho acompanha o olhar.
@@ -9443,7 +9698,7 @@ func _jaw_pose() -> float:
 	return maxf(maxf(exhale, 0.74 * speech), smirk * 0.196)
 
 
-func _jaw_mesh(source: PackedVector2Array, open: float) -> PackedVector2Array:
+func _jaw_mesh(source: PackedVector2Array, open: float, first: int = 0) -> PackedVector2Array:
 	if open < 0.009:
 		return source
 	var out := source.duplicate()
@@ -9451,7 +9706,7 @@ func _jaw_mesh(source: PackedVector2Array, open: float) -> PackedVector2Array:
 	var pivot := Vector2(-0.034, -0.101)
 	var y0 := _hp[10].y
 	var turn := Transform2D(-theta, Vector2.ZERO)
-	for i in out.size():
+	for i in range(first, out.size()):
 		var pt := source[i] / _skull_scale
 		if pt.y > y0 + 0.021 or pt.x < 0.0:
 			continue
@@ -9475,7 +9730,12 @@ func _profile_nose(t: Transform2D, r: float, sk: Color, dk: Color, sq: float) ->
 	var congestion := smoothstep(0.056, 0.614, face_marks.z) * _damage_alpha
 	var opening := (0.031 + 0.013 * flare + 0.007 * breathe) * clampf(float(face.get("nostril", 1.0)), 0.68, 1.18) * (1.0 - 0.283 * congestion)
 	var axis := x * opening - y * (0.009 + float(face.get("alar_slope", 0.0)))
-	var tip := t * (_hp[7] + Vector2(-0.061, 0.022))
+	var tip := t * (_hp[7] + Vector2(-0.052, 0.017))
+	# Sombra contínua da ponta até a base da narina, com a columela
+	# separada da asa que se dilata na expiração.
+	var columella := t * _hp[7] - x * 0.024 - y * 0.035
+	var support := wing.lerp(columella, 0.57)
+	_glow(support, (columella - wing) * 0.76, y * 0.035, Color(dk.darkened(0.11), 0.57))
 	_glow(nostril, x * (opening * 1.93), y * 0.039, Color(dk.darkened(0.13), 0.73), 8)
 	_glow(tip, x * 0.041, y * 0.037 * width, Color(sk.lightened(0.34), 0.49), 8)
 	if r < 17.0:
@@ -9506,6 +9766,10 @@ func _profile_nose(t: Transform2D, r: float, sk: Color, dk: Color, sq: float) ->
 	_glow(bridge - x * 0.089, slope * 0.41, x * 0.053, Color(dk, 0.32))
 	_glow(tip - y * 0.055, x * 0.052 + y * 0.011, y * 0.026, Color(dk, 0.43))
 	if r > 29.0:
+		var crease := PackedVector2Array([alar[-1], nostril - axis * 0.83 + y * 0.023, nostril + axis + y * 0.018, columella])
+		_soft(crease, Color(sk.lightened(0.26), 0.42), r * 0.026, center + y)
+		var dorsum := PackedVector2Array([root, bridge + x * 0.014, tip + y * 0.029, tip])
+		_soft(dorsum, Color(sk.lightened(0.38), 0.35), r * 0.049, bridge - x)
 		_glow(tip + y * 0.007, x * 0.025 - y * 0.01, y * 0.012, Color(sk.lightened(0.68), 0.22 + 0.24 * sheen))
 		if sq > 0.04:
 			_glow(root - y * 0.028, x * 0.064 - y * 0.023, y * 0.012, Color(dk, 0.55 * sq))
@@ -9518,7 +9782,10 @@ func _lip_corner(open: float) -> Vector2:
 	var seam := _hp[10]
 	var half_width := float(face.get("mouth_w", 0.34))
 	var pout := float(face.get("pout", 0.32))
-	var back := clampf(0.932 - half_width * 0.83, 0.55, 0.723) - 0.052 * expression + 0.023 * open + 0.041 * pout - 0.03 * pressure
+	# A comissura fica abaixo da metade anterior do olho. O
+	# comprimento da boca varia sem se soltar da maxila.
+	var back := lerpf(seam.x, _socket_center.x, 0.67) - clampf(half_width * 0.76 - 0.144, 0.07, 0.19)
+	back += -0.051 * expression + 0.021 * open + 0.029 * pout - 0.034 * pressure
 	var tilt := (float(face.get("lip_rest", 0.0)) + 0.016 * float(face.get("lip_asym", 0.0))) * dir + float(face.get("corner", 0.0)) * 0.028
 	var corner_y := seam.y - 0.009 + tilt + 0.082 * expression - 0.036 * wince - 0.019 * winded
 	return Vector2(back, corner_y)
@@ -9538,13 +9805,13 @@ func _profile_mouth(t: Transform2D, r: float, sk: Color, dk: Color, open: float)
 	var alpha := 0.68 if has_stache() or has_beard else 0.96
 	var pigment := clampf(float(face.get("lip_pigment", 0.47)), 0.2, 0.88)
 	var tint := Color("#A64B46").lerp(Color("#703338"), smoothstep(0.52, 0.08, sk.get_luminance()))
-	var base := _tone(sk, 0.82).lerp(tint, 0.82 * pigment)
+	var base := _tone(sk, 0.82).lerp(tint, 0.92 * pigment)
 	if fem:
 		base = base.lerp(face.get("lip_tint", tint) as Color, float(face.get("lip_tint_k", 0.0)))
 	var lip_load := smoothstep(0.038, 0.579, face_marks.w) * _damage_alpha
 	base = base.lerp(Color("#842139"), 0.78 * lip_load)
 	var shade := base.darkened(0.27)
-	var light := base.lerp(sk.lightened(0.31), 0.29)
+	var light := base.lerp(sk.lightened(0.25), 0.24)
 	var join := dk.lerp(Color("#391914"), 0.58)
 	var hs := clampf(float(face.get("lip_u", 0.045)) / 0.045, 0.67, 1.35) * (1.0 - 0.34 * pressure)
 	var hi := clampf(float(face.get("lip_l", 0.06)) / 0.06, 0.68, 1.34) * (1.0 - 0.27 * pressure)
@@ -9570,13 +9837,13 @@ func _profile_mouth(t: Transform2D, r: float, sk: Color, dk: Color, open: float)
 		var arch := sin(PI * u)
 		var peak := smoothstep(0.0, 0.93, u)
 		var bow := smoothstep(0.31, 0.83, u) * (1.0 - smoothstep(0.84, 1.0, u))
-		var apex := lerpf(corner_y, seam.y, u) + 0.016 * arch * sin(5.4 * u) - 0.019 * expression * arch
+		var apex := lerpf(corner_y, seam.y, u) + 0.011 * arch * sin(6.1 * u) - 0.019 * expression * arch
 		apex -= 0.011 * arch * (pout + pressure)
 		var top := Vector2(at, apex + 0.008 * open * peak)
 		var floor_pt := Vector2(at - 0.54 * gap * peak, apex - gap * (peak * 0.83 + arch * 0.34 * lower_curve))
-		var vermilion := top + Vector2(0.039 * shape * peak, (0.041 * peak + 0.014 * arch * upper_curve + 0.08 * lobe * bow) * hs)
+		var vermilion := top + Vector2(0.029 * shape * peak, (0.041 * peak + 0.014 * arch * upper_curve + 0.08 * lobe * bow) * hs)
 		var local_swell := lip_load * (1.0 - smoothstep(0.0, 0.46, absf(u - 0.46)))
-		var cushion := floor_pt + Vector2(0.028 * shape * peak, -(0.047 * peak + 0.031 * arch * lower_curve) * hi * (1.0 + 0.569 * local_swell))
+		var cushion := floor_pt + Vector2(0.021 * shape * peak, -(0.047 * peak + 0.031 * arch * lower_curve) * hi * (1.0 + 0.569 * local_swell))
 		var intensity := alpha * smoothstep(0.0, 0.4, u)
 		upper.append(t * top)
 		upper.append(t * vermilion)
@@ -9612,12 +9879,15 @@ func _profile_mouth(t: Transform2D, r: float, sk: Color, dk: Color, open: float)
 			_glow(lower[n + 1], tangent * 1.27, y * 0.067, Color(Color("#381024"), lip_load * 0.84))
 			_glow(swollen, tangent, y * 0.057, Color(Color("#B84549"), lip_load * 0.77))
 			_glow(swollen + y * 0.021, tangent * 0.74, y * 0.018, Color(sk.lightened(0.63), lip_load * 0.58))
-		_glow(roll, x * 0.079, y * 0.022, Color(sk.lightened(0.52), 0.49 * alpha), 8)
+		_glow(roll, x * 0.079, y * 0.022, Color(sk.lightened(0.52), 0.38 * alpha), 8)
 		_glow(roll - y * 0.082, x * 0.103, y * 0.04, Color(dk, 0.335 * alpha), 8)
 		if r >= 24.0:
 			# A metade superior recebe menos luz. O brilho na mucosa
 			# acompanha a abertura da mandíbula e some ao apertar os lábios.
 			var fullness := alpha * (1.0 - 0.68 * pressure)
+			_soft(line, Color(join, 0.56 * alpha), r * 0.026, line[n/2] + y)
+			var lower_fold := PackedVector2Array([lower[3],lower[n + 1],lower[3 * n / 2 + 1],lower[-1]])
+			_soft(lower_fold, Color(dk, 0.41 * fullness), r * 0.056, roll - y)
 			# A comissura se retrai quando o masseter trava.
 			var muscle := pressure * 0.41 + expression * 0.6
 			var crease := line[0] - x * 0.028
@@ -9666,7 +9936,7 @@ func _knot(crown: Transform2D, b: Array, r: float) -> void:
 		var v := x * cos(a) + y * sin(a)
 		var n := v.orthogonal() * dir
 		var group := bc + v * br * (0.763 + 0.074 * sin(19.1 * k))
-		var tone := ink.lerp(lit, 0.44 - v.y * 0.263 + 0.12 * sin(k * 21.0))
+		var tone := ink.lerp(lit, 0.49 - v.y * 0.273 + 0.16 * sin(k * 21.0))
 		if puff:
 			_dot(group, br * (0.32 + sin(3.7 * k) * 0.08), tone)
 		else:
@@ -9676,20 +9946,31 @@ func _knot(crown: Transform2D, b: Array, r: float) -> void:
 		# Cada dobra sai da borda e volta ao elástico. A inclinação da
 		# fibra muda ao longo do arco, evitando raios concêntricos rígidos.
 		var start := bc + v * br * (0.71 + 0.149 * cos(k * 3.7)) - n * br * 0.35
-		var bend := bc + v * br * (1.11 + 0.17 * sin(k * 1.56)) + n * br * (0.79 + 0.17 * sin(k * 3.11))
-		var end := bc + (n * (0.161 + 0.198 * sin(k * 2.71)) - v * 0.117) * br
-		for j in 8:
-			var u := j / 7.0
-			var center := start.bezier_interpolate(bend, bc + n * br * 0.53, end, u)
-			var curve := (v * cos(u * 1.86) + n * sin(u * 1.86)) * br
-			var broad := sin(PI * u) * (0.111 if puff else 0.243 + 0.065 * sin(k * 3.47))
-			var shade := tone.lerp(lit, 0.245 + 0.31 * sin(PI * u))
+		var bend := bc + v * br * (1.12 + 0.13 * sin(k * 1.56)) + n * br * 0.89
+		var end := bc + (n * (0.41 + 0.29 * sin(k * 2.71)) - v * 0.31) * br
+		# Os gomos do coque se sobrepõem de lado. O último feixe
+		# passa por cima do elástico e esconde o centro.
+		var over := k >= count - 3
+		if over:
+			var lane := float(k - count + 2) * 0.32
+			start = bc - x * br * 0.85 + y * br * (lane - 0.09)
+			bend = bc + x * br * 0.091 + y * br * (lane + 0.61 + 0.08 * cos(phase))
+			end = bc + x * br * 0.89 + y * br * (lane + 0.13)
+		var bridge := bc + n * br * 0.79 if not over else bc + x * br * 0.47 - y * br * 0.38
+		for j in 10:
+			var u := j / 9.0
+			var center := start.bezier_interpolate(bend, bridge, end, u)
+			var curve := y if over else (v * cos(u * 1.86) + n * sin(u * 1.86))
+			var roll := maxf(0.0, sin(PI * u))
+			var broad := br * roll * (0.14 if puff and not over else 0.32 + 0.065 * sin(k * 3.47))
+			var shine := HairShape.strand_gloss(curve.orthogonal(), Vector2(-0.39, -0.92), 0.2 * sin(a))
+			var shade := tone.lerp(lit, 0.14 + 0.51 * roll * shine)
 			_fiber_pair(pts, colors, center - curve * broad, center + curve * broad, ink, shade, j == 0)
 		if woven:
 			_ln(group - n * br * 0.14, group + n * br * 0.18 + v * br * 0.106, Color(lit, 0.53), maxf(0.36, br * 0.096))
 	if not pts.is_empty():
 		_push(pts, colors, _flat_uv(pts.size()))
-	_glow(bc - y * (0.017 * br), x * (0.35 * br), y * (0.28 * br), Color(ink.darkened(0.5), 0.86))
+	_glow(bc - y * (0.52 * br), x * (0.63 * br), y * (0.37 * br), Color(ink.darkened(0.5), 0.55))
 
 
 func _profile_band(t: Transform2D, r: float) -> void:
@@ -9780,7 +10061,10 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	_push(fan, cols, _head_uv)
 	var dk := Color(sk.r * 0.42, sk.g * 0.33, sk.b * 0.36)
 	if r >= 12.0 and not _facial_patch.is_empty():
-		_push(T * _facial_patch, _facial_shade, _flat_uv(_facial_patch.size()))
+		var patch := _jaw_mesh(_facial_patch, jaw_open, _facial_hinge)
+		_push(T * patch, _facial_shade, _flat_uv(patch.size()))
+	if r >= 7.0 and not _jaw_rim.is_empty():
+		_push(T * _jaw_mesh(_jaw_rim, jaw_open), _jaw_tint, _flat_uv(_jaw_rim.size()))
 	# Luz rebatida na face lateral. A cavidade do olho e a maçã giram com a cabeça.
 	var intensity := clampf(0.208 + sheen * 0.065 - up.y * 0.112, 0.12, 0.42)
 	_glow(c + X * 0.51 + Y * 0.13, X * 0.316, Y * 0.157, Color(dk, intensity * 0.94))
@@ -9819,6 +10103,13 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 			curl = curl.lerp(Color("#A8C3DB"), 0.091 * lt * lt)
 			_dot(crown * tp, float(tf[1]) * r, curl)
 		_push(crown * _main_tri, _hair_colors, _scalp_uv)
+	if not _nape_hair.is_empty():
+		var nape := T * _nape_hair
+		for k in nape.size():
+			var q := _nape_hair[k]
+			nape[k] += _hang_offset(T, q)
+			nape[k].y = minf(nape[k].y, _hair_floor)
+		_push(nape, _nape_colors, _nape_uv)
 	if not _main_tri.is_empty() or not _woven.is_empty() or int(hair_shape.get("slashes", 0)) > 0 or not String(hair_shape.get("razor", "")).is_empty():
 		_hair_detail(crown, X, Y, r, hcol)
 	for b: Array in _braids:
@@ -10734,7 +11025,7 @@ func _ear(ear_c: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: Color
 		var ear_xf := Transform2D(ax, ay, ear_c)
 		var crease := dk.lerp(Color("#5B291E"), 0.25).darkened(0.3)
 		var rim := tone.lightened(0.35)
-		var depth := 1.0 - 0.66 * cauli
+		var depth := 1.0 - 0.31 * cauli
 		var helix := ear_xf * PackedVector2Array([
 			Vector2(-0.37, -0.29), Vector2(-0.66, 0.126), Vector2(-0.615, 0.492),
 			Vector2(-0.31, 0.691), Vector2(0.092, 0.66), Vector2(0.48, 0.424),
@@ -10755,8 +11046,12 @@ func _ear(ear_c: Vector2, X: Vector2, Y: Vector2, r: float, sk: Color, dk: Color
 			var lobe := ear_xf * PackedVector2Array([Vector2(0.047, -0.465), Vector2(0.332, -0.492), Vector2(0.521, -0.331)])
 			_soft(lobe, Color(crease, 0.46 * depth), r * 0.021, ear_c)
 	if cauli > 0.05:
-		_glow(ear_c + Y * 0.07, X * 0.131, Y * 0.137, Color(sk.lightened(0.19), 0.65 * cauli))
-		_glow(ear_c - Y * 0.05 - X * 0.033, X * 0.081, Y * 0.106, Color(sk.lightened(0.09), 0.62 * cauli))
+		# A cartilagem espessada preenche a parte alta da concha.
+		# Mantém o canal, o trago e o contorno do lóbulo visíveis.
+		var scar := ear_c - ax * 0.229 + ay * 0.226
+		_glow(scar, ax * 0.53, ay * 0.36, Color(tone.lightened(0.193), 0.69 * cauli))
+		_glow(scar + ay * 0.105, ax * 0.32, ay * 0.11, Color(tone.lightened(0.52), 0.4 * cauli))
+		_glow(scar - ay * 0.311, ax * 0.215 - ay * 0.29, ax * 0.263, Color(tone.lightened(0.162), 0.49 * cauli))
 
 
 func _ov(c: Vector2, ax: Vector2, ay: Vector2, n: int, col: Color) -> void:

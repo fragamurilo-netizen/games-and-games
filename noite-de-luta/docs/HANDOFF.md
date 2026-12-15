@@ -1,5 +1,12 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 122 de 15/12/2026 — CagePulse MMA 3.5.0 (versionCode 147) — Rostos, cabelos e corpos
+
+- Cada retrato combina formas jovens e maduras do MakeHuman HM08 (CC0). O atlas tem 12 campos simétricos de profundidade, registrados pelos olhos, base do nariz, boca e queixo. A semente de cada atleta mantém a mistura estável entre poses. FaceShade usa duas escalas para a sombra das órbitas e dos sulcos e para o espalhamento na pele. O filtro da foto distingue a textura fina do contraste das mechas. O cache v62 é refeito sob demanda. Para reconstruir só o atlas facial, rode `python3 tools/bake_anatomy.py /tmp/makehuman-cache --face-only`.
+- No retrato, os reflexos do olho respeitam a pálpebra. Cílios, sobrancelhas, narinas, orelhas, contorno dos lábios e dentes foram redesenhados. Na luta, o perfil incorpora a curva da mandíbula, a compressão das pálpebras e a abertura da boca. A incidência da luz nas mechas segue a direção dos fios nas duas vistas. Ondas curtas, tranças, pontas soltas, barba e bigode usam as escolhas atuais do editor.
+- O busto conecta clavículas e pescoço à postura. No corpo inteiro, a malha dos calções conduz a estampa sobre as dobras. Na luta, os músculos acompanham o movimento e a inserção escolhida no editor. A gravidade orienta o suor. A leitura do relevo anatômico passou de cinco amostras para uma por fragmento.
+- Verificações ampliadas em skin_light_probe, portrait_detail_probe, profile_geometry_probe, muscle_probe e hair_motion_probe. O formato de carreira é o da 3.4.0. As comparações usam atletas fictícios em Godot 4.7.2 com OpenGL por software. O desenho continua procedural em 2D. O desempenho em aparelho Android ainda precisa de medição.
+
 ## Rodada 121 de 15/12/2026 — CagePulse MMA 3.4.0 (versionCode 146) — Retratos, corpo e Estúdio
 
 - Em Visual → Estúdio, experimente três propostas de conjunto ou selecione apenas uma região. Sutil, Média e Forte regulam a intensidade. Proteja os traços que deseja manter no conjunto. Compare com Antes, escolha Usar e salve em Aplicar. Dá para desfazer uma proposta inteira. A cópia de trabalho e os sorteios locais preservam atributos, peso da categoria e sequência da carreira.

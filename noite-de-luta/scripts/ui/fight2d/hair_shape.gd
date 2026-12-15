@@ -283,6 +283,15 @@ static func of(style: int) -> Dictionary:
 	return s
 
 
+## Reflexo longitudinal de um feixe cilíndrico nas duas vistas. Tangente e luz
+## usam a mesma orientação em cada vista. A cutícula desloca o segundo brilho.
+static func strand_gloss(tangent: Vector2, key: Vector2, twist: float) -> float:
+	var u := tangent.dot(key) + twist
+	var band := maxf(0.0, 1.0 - u * u)
+	var glint := maxf(0.0, 1.0 - 4.1 * (u + 0.18) * (u + 0.18))
+	return 0.68 * pow(band, 4) + 0.32 * pow(glint, 6)
+
+
 ## 1.74: o corte como o barbeiro faz, para o boneco da luta desenhar degradê, máquina e raspado de
 ## verdade (antes todo cabelo curto era a mesma calota de borda dura, cara de capacete). Lê o mesmo
 ## penteado do retrato (`PortraitView.STYLE_P`):
@@ -324,6 +333,10 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 	s["hook"] = float(p.get("hook", 0.0))
 	s["loop"] = float(p.get("loop", 0.0))
 	s["waves"] = tx == "waves"
+	# As ondas são vincos no cabelo curto escovado rente ao couro.
+	# A lateral já faz o volume neste corte, inclusive no degradê.
+	if tx == "waves":
+		s.buzz = true
 	s["flow"] = int(p.get("fl", -1))
 	s["locks"] = int(p.get("locks", 0))
 	var bk := String(p.get("bk", ""))

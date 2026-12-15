@@ -27,40 +27,41 @@ float hash(vec2 p) {
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
-	vec2 px = SCREEN_PIXEL_SIZE * radius_px;
 	vec4 src = texture(screen_tex, uv);
-	// Média local em dois anéis (12 amostras): a diferença para ela é a textura fina.
-	// (1.56: pesada pelo alfa: no recorte, o transparente em volta puxava a média para o preto)
-	vec3 sum = src.rgb * 2.0 * src.a;
-	float wsum = 2.0 * src.a;
+	vec3 c = src.rgb;
+	float l = luma(c);
+	vec2 sum = vec2(l * src.a);
+	vec2 mass = vec2(src.a);
+	vec2 radii = vec2(max(0.75, radius_px * 0.54), radius_px * 3.4);
 	for (int i = 0; i < 6; i++) {
 		float a = float(i) * 1.0472;
 		vec2 d = vec2(cos(a), sin(a));
-		vec4 s1 = texture(screen_tex, uv + d * px);
-		vec4 s2 = texture(screen_tex, uv + d.yx * vec2(1.0, -1.0) * px * 2.0);
-		sum += s1.rgb * s1.a + s2.rgb * s2.a * 0.7;
-		wsum += s1.a + s2.a * 0.7;
+		vec4 s1 = texture(screen_tex, uv + d * SCREEN_PIXEL_SIZE * radii.x);
+		vec4 s2 = texture(screen_tex, uv + d.yx * vec2(1.0, -1.0) * SCREEN_PIXEL_SIZE * radii.y);
+		// Um fio diante da pele ou a orelha diante da arena não
+		// devem trazer a cor do outro plano para dentro do retrato.
+		vec2 light = vec2(luma(s1.rgb), luma(s2.rgb));
+		vec2 w = vec2(s1.a, s2.a) * (1.0 - smoothstep(vec2(0.075), vec2(0.23, 0.31), abs(light - l)));
+		sum += light * w;
+		mass += w;
 	}
-	vec3 c = src.rgb;
-	vec3 blur = wsum > 0.001 ? sum / wsum : c;
-	float l = luma(c);
-	// Microcontraste: mais forte nos meios-tons, quase nada no preto e no branco
+	// O anel interno resolve fios, íris e poros. O externo dá relevo
+	// à sobrancelha e à barba sem aumentar o ruído de cor.
+	vec2 blur = sum / max(mass, vec2(0.001));
+	float fine = l - blur.x;
+	float shape = blur.x - blur.y;
 	float mid = smoothstep(0.03, 0.2, l) * (1.0 - smoothstep(0.75, 0.98, l));
-	// 1.56: só a textura fina; num contorno forte (rosto contra o fundo escuro, ombro, cabelo) o
-	// realce fazia um fio claro em volta de tudo, o recorte de "máscara" e de adesivo
-	vec3 dt = c - blur;
-	dt *= 1.0 - smoothstep(0.05, 0.14, abs(luma(dt)));
-	// Conserva o relevo dos fios escuros sem aumentar a granulação
-	// cromática da pele nas zonas iluminadas.
 	float fibers = 1.0 - smoothstep(0.12, 0.42, l);
-	c += mix(vec3(luma(dt)), dt, 0.28) * clarity * (mid + 0.33 * fibers);
+	float micro = fine * (1.0 - smoothstep(0.057, 0.16, abs(fine)));
+	float relief = shape * (1.0 - smoothstep(0.09, 0.195, abs(shape)));
+	c += (micro * 0.91 + relief * 0.47) * clarity * (mid + 0.43 * fibers);
 	c += vec3(0.009, 0.009, 0.012) * fibers;
-	// Curva em S suave em torno dos meios-tons (sombra mais densa, luz que respira)
-	vec3 s = c * c * (3.0 - 2.0 * c);
-	c = mix(c, s, contrast);
+	// A curva da luz preserva a matiz, inclusive no vermelho dos lábios.
+	float y = clamp(luma(c), 0.0, 1.0);
+	c += (y * y * (3.0 - 2.0 * y) - y) * contrast * 1.19;
 	// Meios-tons um pouco menos saturados; sombras levemente frias, luzes neutras
 	float l2 = luma(c);
-	c = mix(vec3(l2), c, saturation);
+	c = mix(vec3(l2), c, saturation + 0.043 * mid);
 	c += vec3(-0.008, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.35, l2));
 	// Grão fino, mais visível nas sombras
 	float g = hash(FRAGCOORD.xy + seed) - 0.5;

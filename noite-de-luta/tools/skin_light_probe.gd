@@ -38,7 +38,36 @@ func _surface(view: PortraitView, key: int, px: int) -> void:
 	_check(peak > 0.06 and hot < total * 0.045, "Brilho perdido ou excessivo em %d a %d px" % [key, px])
 
 
+func _atlas() -> void:
+	var fields := FaceShade._planes
+	_check(fields.size() == 12, "Atlas incompleto")
+	for i in fields.size():
+		_check(fields[i].size() == 49 * 121, "Dimensões inválidas no campo %d" % i)
+		_check(fields.find(fields[i]) == i, "Campo repetido no atlas %d" % i)
+		for h in fields[i]:
+			if not is_finite(h) or absf(h) >= 1.999:
+				_check(false, "Altura truncada no campo %d" % i)
+				break
+	for fem in 2:
+		var skin := FaceShade.new()
+		var samples: Array[PackedFloat32Array] = []
+		for age in [25, 45, 66]:
+			var f := FaceGen.features(7382, 2, age, {"fem": fem, "ex": 0})
+			skin._build_surface(f)
+			samples.append(skin._surface.duplicate())
+		var weight := smoothstep(25.0, 66.0, 45.0)
+		_check(samples[0] != samples[2], "Envelhecimento ausente no atlas")
+		for j in samples[0].size():
+			if absf(lerpf(samples[0][j], samples[2][j], weight) - samples[1][j]) > 0.00001:
+				_check(false, "Mudança brusca de crânio com a idade")
+				break
+		var pose := FaceGen.features(7382, 2, 45, {"fem": fem, "ex": 3, "hs": 7})
+		skin._build_surface(pose)
+		_check(samples[1] == skin._surface, "Mudança de crânio com expressão ou penteado")
+
+
 func _initialize() -> void:
+	_atlas()
 	var view := PortraitView.new()
 	view._silent = true
 	view._ml = true
@@ -66,5 +95,5 @@ func _initialize() -> void:
 			_check(edited.maxilla_depth <= 0.102 and edited.malar_angle <= 0.42, "Relevo excessivo")
 	_check(high.x - low.x > 0.25 and high.y - low.y > 0.049 and high.z - low.z > 0.39, "Pouca variação entre os atletas")
 	view.free()
-	print("Pele e relevo • 256 atletas, 8 malhas, %d falhas" % failures)
+	print("Pele e relevo • 12 campos, 256 atletas, 8 malhas, %d falhas" % failures)
 	quit(1 if failures > 0 else 0)

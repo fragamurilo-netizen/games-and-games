@@ -116,7 +116,34 @@ func _cohesion(rate: int) -> void:
 	print("Pico de separação a %d Hz, seco %.4f, úmido %.4f" % [rate, peak.x, peak.y])
 
 
+func _surface() -> void:
+	var cut := _make(21, 0, true)
+	var strip := cut._nape_hair
+	_check(strip.size() > 0 and strip.size() % 2 == 0 and strip.size() == cut._nape_colors.size() and strip.size() == cut._nape_uv.size(), "Faixa da nuca incompleta")
+	for i in range(16, strip.size(), 18):
+		_check(strip[i] == strip[i - 1] and strip[i + 1] == strip[i + 2], "Emenda na nuca")
+	_check(_make(22, 0, true)._nape_hair.is_empty(), "Faixa solta no rabo de cavalo")
+	# Os vincos do waves devem ficar no corte rente nas duas vistas,
+	# inclusive ao aplicar a máquina e os riscos opcionais do editor.
+	for style in PortraitView.STYLE_P.size():
+		if PortraitView.STYLE_P[style].get("tx", "") == "waves":
+			var shape := HairShape.of(style)
+			_check(shape.buzz and shape.waves, "Ondas sem corte rente %d" % style)
+	for style in [25, 123, 13, 47, 22]:
+		var rig := _make(style, 0, style in [13, 22])
+		var copy := _make(style, 0, style in [13, 22])
+		_check(not rig._woven.is_empty() and rig._woven.size() == rig._woven_col.size(), "Malha do corte %d" % style)
+		_check(rig._woven == copy._woven and rig._woven_col == copy._woven_col, "Corte instável %d" % style)
+		if rig.hair_shape.waves:
+			_check(rig._main_tri.is_empty() and not rig._stub_tri.is_empty(), "Volume alto no waves %d" % style)
+		for pt in rig._woven:
+			_check(pt.is_finite(), "Mecha inválida %d" % style)
+	var light := Vector2.UP
+	_check(HairShape.strand_gloss(Vector2.RIGHT, light, 0.0) > HairShape.strand_gloss(Vector2.UP, light, 0.0), "Brilho longitudinal")
+
+
 func _initialize() -> void:
+	_surface()
 	_locks()
 	_pony()
 	_jaw()
