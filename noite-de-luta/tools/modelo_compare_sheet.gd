@@ -1,5 +1,5 @@
 extends SceneTree
-## Retrato, boneco antes e boneco depois para atletas do Mundo real (3.12). O "antes" é o
+## Retrato, boneco antes e boneco depois para atletas do Mundo real (3.16). O "antes" é o
 ## boneco montado só pela ficha (como até a 3.11), o "depois" segue o rosto do retrato.
 ## xvfb-run -a -s "-screen 0 2200x2600x24" godot --path . --resolution 1800x2400 \
 ##   --script res://tools/modelo_compare_sheet.gd -- --out=/tmp/modelo.png [--names=alex-pereira,islam-makhachev]

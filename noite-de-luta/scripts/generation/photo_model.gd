@@ -1,6 +1,6 @@
 class_name PhotoModel
 extends RefCounted
-## O rosto das fotos levado ao retrato e ao boneco (3.12). Tudo roda no aparelho, sem rede:
+## O rosto das fotos levado ao retrato e ao boneco (3.16). Tudo roda no aparelho, sem rede:
 ## o FaceFinder acha o rosto, o FacePoints marca 60 pontos e leva o rosto "de frente", e daí
 ## saem 22 proporções (largura, mandíbula, olhos, nariz, boca, sobrancelhas...). Depois o jogo
 ## procura os traços an_* que fazem o retrato DESENHADO ter as mesmas proporções.

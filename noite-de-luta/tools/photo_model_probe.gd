@@ -1,5 +1,5 @@
 extends SceneTree
-## Modelar pelas fotos (3.12), de ponta a ponta e sem rede: lê fotos de uma pasta por atleta,
+## Modelar pelas fotos (3.16), de ponta a ponta e sem rede: lê fotos de uma pasta por atleta,
 ## mede no jogo (FaceFinder + FacePoints), resolve os traços (PhotoModel) e monta a folha
 ## Foto com os pontos | Retrato antes | Retrato pelas fotos | Boneco antes | Boneco pelas fotos.
 ## xvfb-run -a -s "-screen 0 2400x2600x24" godot --audio-driver Dummy --path . --resolution 2200x2400 \

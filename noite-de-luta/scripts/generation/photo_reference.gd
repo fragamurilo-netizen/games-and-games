@@ -29,7 +29,7 @@ var lens_score := 0.0
 var clarity := 0.0
 var exposure := 0.0
 var fingerprint: int
-## 3.12: os 60 pontos que o próprio jogo achou na foto (pixels da foto), quando achou.
+## 3.16: os 60 pontos que o próprio jogo achou na foto (pixels da foto), quando achou.
 var landmarks := PackedVector2Array()
 var auto := {}
 
@@ -309,7 +309,7 @@ func _face(rect: Rect2i) -> void:
 		_hairline(cx, top, width, h)
 
 
-## 3.12: com o rosto achado pelo próprio jogo (FaceFinder + FacePoints), cada guia vai para
+## 3.16: com o rosto achado pelo próprio jogo (FaceFinder + FacePoints), cada guia vai para
 ## o ponto anatômico que a ajuda da tela descreve. O jogador ainda pode ajustar qualquer uma.
 ## O alto da cabeça não tem ponto: sai da testa e do queixo pela proporção média da cabeça.
 const LANDMARK_GUIDES := 11

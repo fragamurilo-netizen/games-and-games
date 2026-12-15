@@ -1,4 +1,4 @@
-# Dados da modelagem pelas fotos (3.12.0)
+# Dados da modelagem pelas fotos (3.16.0)
 
 Usados por `FaceFinder`, `FacePoints` e `PhotoModel` (scripts/generation/). Nenhuma foto fica aqui.
 

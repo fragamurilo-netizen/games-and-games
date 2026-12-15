@@ -137,7 +137,7 @@ static func profile(key: String) -> Dictionary:
 	if model.is_empty() or base.is_empty():
 		return base
 	if not _modeled.has(key):
-		# 3.12: o modelo medido nas fotos (no aparelho) entra por cima do estudo.
+		# 3.16: o modelo medido nas fotos (no aparelho) entra por cima do estudo.
 		var out := base.duplicate()
 		out.merge(model, true)
 		_modeled[key] = out
@@ -168,7 +168,7 @@ static func study(key: String) -> Dictionary:
 		fallback["ex"] = [0, 1, 3, 5][rng.randi_range(0, 3)]
 		study.merge(fallback, false)
 		_profiles[key] = study
-	# 3.12: medidas tiradas de fotos de cada atleta (ESPN e Sherdog), já no jogo.
+	# 3.16: medidas tiradas de fotos de cada atleta (ESPN e Sherdog), já no jogo.
 	# Só completam o que o estudo feito à mão não definiu.
 	if baked_models:
 		var baked := baked_model(key)
@@ -181,7 +181,7 @@ static func study(key: String) -> Dictionary:
 	return study
 
 
-## Traços medidos nas fotos e gravados no jogo (data/world/modelos_foto.json, 3.12).
+## Traços medidos nas fotos e gravados no jogo (data/world/modelos_foto.json, 3.16).
 static func baked_model(key: String) -> Dictionary:
 	if not _baked_loaded:
 		_baked_loaded = true
@@ -254,7 +254,7 @@ const PORTRAIT_ONLY := ["portrait_turn", "portrait_roll", "portrait_pitch"]
 const BODY_KEEP := ["tt", "er", "sc", "marks", "chest_hair"]
 
 
-## O rosto do retrato levado ao boneco da luta, ao corpo inteiro e ao vestiário (3.12).
+## O rosto do retrato levado ao boneco da luta, ao corpo inteiro e ao vestiário (3.16).
 ## O boneco usava só a ficha e saía com outra cara. Agora segue o mesmo estudo do
 ## retrato (traços, cabelo, barba, pele e medidas an_*). O porte continua o da ficha.
 ## Nunca gravar no lutador nem no save: é montado a cada desenho.

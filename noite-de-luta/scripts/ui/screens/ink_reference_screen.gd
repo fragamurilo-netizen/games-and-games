@@ -140,7 +140,7 @@ func setup(p: Dictionary) -> void:
 	_side = 1.0 if float(p.get("side",1)) > 0.0 else -1.0
 	_age = world().age_of(_actor)
 	_seed = FaceGen.features(_actor.face_seed, _actor.eth, _age, _actor.look).ink_seed
-	# 3.12: a foto pode vir da busca online (tela de fotos), já aberta.
+	# 3.16: a foto pode vir da busca online (tela de fotos), já aberta.
 	if p.get("image") is Image and _photo == null:
 		var given: Image = p.image
 		if not given.is_empty() and mini(given.get_width(), given.get_height()) >= 64:

@@ -58,7 +58,7 @@ func _initialize() -> void:
 	var media := {"query":{"pages":{"2":{"title":"File:Rafa Coral.jpg", "imageinfo":[info]}}}}
 	var commons := G.commons(JSON.stringify(media), files)
 	_check(commons.size() == 1 and commons[0].credit == "Equipe  ·  CC BY 4.0", "Autoria e licença")
-	# 3.12: ESPN, Sherdog e a categoria do Commons.
+	# 3.16: ESPN, Sherdog e a categoria do Commons.
 	var espn := {"results":[{"contents":[
 		{"displayName":"Rafa Coral", "sport":"soccer", "image":{"default":"https://a.espncdn.com/i/headshots/soccer/players/full/1.png"}},
 		{"displayName":"Rafa Coral", "sport":"mma", "image":{"default":G.ESPN_HEADSHOTS + "4705658.png"}, "link":{"web":"https://www.espn.com/mma/fighter/_/id/4705658/rafa-coral"}},

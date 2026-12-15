@@ -1,5 +1,5 @@
 extends SceneTree
-## Grava data/world/modelos_foto.json (3.12): os traços do rosto medidos nas fotos de cada
+## Grava data/world/modelos_foto.json (3.16): os traços do rosto medidos nas fotos de cada
 ## atleta do Mundo real, pelo mesmo caminho do botão "Modelar boneco pelas fotos".
 ## As fotos ficam fora do repositório (só os números entram no jogo).
 ## godot --headless --path . --script res://tools/photo_model_bake.gd -- --fotos=/opt/treino/fotos_elenco \

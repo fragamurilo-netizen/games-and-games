@@ -1,7 +1,7 @@
 extends BaseScreen
 ## Fotos estáticas. O conteúdo da pesquisa vive só nesta tela. Uma escolha
 ## explícita salva o recorte e a fonte no aparelho, sem mexer no boneco.
-## 3.12: "Modelar boneco pelas fotos" busca em todas as fontes, mede o rosto
+## 3.16: "Modelar boneco pelas fotos" busca em todas as fontes, mede o rosto
 ## (e o porte, nas fotos de corpo inteiro) no aparelho e, se o jogador aplicar,
 ## o retrato e o boneco passam a seguir as medidas (PhotoModel).
 const Catalog := preload("res://scripts/generation/real_photo_gallery.gd")
@@ -26,7 +26,7 @@ var _error := ""
 var _loading := ""
 var _textures := {}
 var _last_result := ""
-## 3.12: "Modelar pelas fotos" busca em todas as fontes, mede o rosto e propõe o retrato.
+## 3.16: "Modelar pelas fotos" busca em todas as fontes, mede o rosto e propõe o retrato.
 var _model_job: Job
 var _model_text := ""
 var _measures: Array = []
@@ -302,7 +302,7 @@ func _paint() -> void:
 	info.add_child(UIKit.label(item.credit, "Meta", true))
 	info.add_child(UIKit.button(I18n.t("Abrir fonte"), "GhostButton", _open_source.bind(item.page), "globe"))
 	if texture != null and _fighter != null and _applicable():
-		# 3.12: a tatuagem que aparece nesta foto vai para o boneco (editor de tatuagem por foto).
+		# 3.16: a tatuagem que aparece nesta foto vai para o boneco (editor de tatuagem por foto).
 		info.add_child(UIKit.button(I18n.t("Tatuagem desta foto"), "GhostButton", _ink_from.bind(texture), "palette"))
 	if texture != null and _applicable():
 		footer().add_child(UIKit.button(I18n.t("Usar como retrato"), "PrimaryButton", _preview.bind(texture, item)))
@@ -430,7 +430,7 @@ func _finish_batch(ok: int, total: int, missing: Array) -> void:
 	_show_batch()
 
 
-# --- Modelar pelas fotos (3.12) ---------------------------------------------------------------
+# --- Modelar pelas fotos (3.16) ---------------------------------------------------------------
 
 func _stop_model(show := true) -> void:
 	var old := _model_job

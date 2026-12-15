@@ -1,6 +1,6 @@
 extends RefCounted
 ## Pesquisa de imagens fixas. Uma ficha precisa identificar o atleta antes
-## de oferecer qualquer foto. Desde a 3.12 o jogador pode pedir que as fotos
+## de oferecer qualquer foto. Desde a 3.16 o jogador pode pedir que as fotos
 ## achadas modelem o rosto (PhotoModel); a foto em si nunca vai para o save.
 const UFC := "https://www.ufc.com.br/athlete/"
 const PFL := "https://pflmma.com/all-fighter/"
@@ -15,7 +15,7 @@ const ESPN := "https://site.web.api.espn.com/apis/search/v2?"
 const ESPN_HEADSHOTS := "https://a.espncdn.com/i/headshots/mma/players/full/"
 const SHERDOG := "https://www.sherdog.com"
 const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"]]
-## Fontes da busca completa do "Modelar pelas fotos" (3.12), na ordem.
+## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem.
 const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki"]
 
 

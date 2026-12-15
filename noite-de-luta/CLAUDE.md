@@ -48,11 +48,11 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 3.12.0 (código 154, `Portraits.VERSION` 66)
+## O que entrou na 3.16.0 (código 158, `Portraits.VERSION` 66)
 
-Rodada 129 do HANDOFF, branch `claude/project-thread-jyeodj`, saindo da ponta
-do PR #144. Outras frentes da mesma base reservaram 3.13.0/155 (competições
-reais) e 3.14.0/156 (742 atletas). Quem integrar por último refaz o número.
+Rodada 133 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.14.0
+(PR #144 com o PR #145). A frente de competições reais reservou 3.15.0/157.
+Quem integrar por último refaz o número.
 
 - O boneco da luta, o corpo inteiro e o vestiário usam o rosto do retrato
   (`RealPhotos.model_look`). Antes, 732 dos 742 atletas reais tinham outra cara.
@@ -63,7 +63,8 @@ reais) e 3.14.0/156 (742 atletas). Quem integrar por último refaz o número.
   a imagem no editor de tatuagem.
 - `data/world/modelos_foto.json` traz os rostos medidos em fotos da ESPN e do
   Sherdog para o elenco real. Refaça com `tools/modelagem/medir_fotos.py` e
-  `tools/photo_model_bake.gd`. O passo a passo do treino está na rodada 129.
+  `tools/photo_model_bake.gd`. O passo a passo do treino está em
+  `data/modelagem/LEIAME.md`.
 
 ## Arquivos de entrada
 

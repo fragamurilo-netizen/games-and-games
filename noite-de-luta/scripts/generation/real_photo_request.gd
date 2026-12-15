@@ -99,7 +99,7 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 		var files := Catalog.wiki_files(js.get_string_from_utf8(), key)
 		if stopped:
 			return []
-		# 3.12: a categoria do atleta no Commons traz mais ângulos que o verbete.
+		# 3.16: a categoria do atleta no Commons traz mais ângulos que o verbete.
 		if not files.is_empty() and files.size() < Catalog.LIMIT:
 			var cat := await _bytes(Catalog.commons_category_url(first, last), false)
 			files.append_array(Catalog.category_files(cat.get_string_from_utf8(), key, last, files))
