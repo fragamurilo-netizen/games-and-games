@@ -77,7 +77,14 @@ func _initialize() -> void:
 	# Meio ano de mundo: as noites dela.
 	var signed_at := w.week
 	var gone := [champ.id, f3.id]
+	# Registrar os contratos antes das lutas. Ao fechar a semana,
+	# Rival.week libera quem se aposentou ou terminou o contrato.
+	var signed_on_fight_week := {}
 	for i in 26:
+		var ids := {}
+		for fighter: Fighter in Rival.roster(w):
+			ids[fighter.id] = true
+		signed_on_fight_week[w.week] = ids
 		Career.advance_week(w, true)
 	var nights := 0
 	var only_hers := true
@@ -89,8 +96,16 @@ func _initialize() -> void:
 			var b := w.bout(bid)
 			if b == null:
 				continue
-			if ev.kind == "rival" and not (Rival.signed(w.fighter(b.a)) and Rival.signed(w.fighter(b.b))):
-				only_hers = false
+			if ev.kind == "rival":
+				var eligible: bool
+				if ev.week < w.week:
+					var roster: Dictionary = signed_on_fight_week[ev.week]
+					eligible = roster.has(b.a) and roster.has(b.b)
+				else:
+					eligible = Rival.signed(w.fighter(b.a)) and Rival.signed(w.fighter(b.b))
+				if not eligible:
+					print("Contrato ausente na semana %d, luta %d" % [ev.week, bid])
+					only_hers = false
 			if ev.tier == 2 and (gone.has(b.a) or gone.has(b.b)):
 				org_clean = false
 		if ev.kind == "rival" and ev.report.has("rival") and not ev.bouts.is_empty():
