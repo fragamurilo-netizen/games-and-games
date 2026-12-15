@@ -12,10 +12,16 @@ as de data/world/elenco_regional.json. A ESPN acha o id pela busca
 (espn.com/mma/fighter/history/_/id/ID) traz as lutas no JSON window['__espnfitt__'].
 
 Formato de saída: "Nome|Sobrenome" (como na linha do elenco) → {"espn": id, "nasc": AAAA-MM-DD,
-"altura": cm, "equipe": texto, "apelido": texto, "lutas": [...]}, com as lutas da mais antiga para a
-mais nova no mesmo formato de lutas_ufc.json: [data, V/D/E/SR, adversário, KO/TKO/FIN/DEC/EMP/SR,
-detalhe, round, m:ss, evento, cinturão 0/1, "Nome|Sobrenome" do adversário se ele também estiver
-no arquivo e a luta aparecer dos dois lados].
+"altura": cm, "envergadura": cm, "equipe": texto, "apelido": texto, "pais_espn": sigla,
+"rep": repertório (n, s, gol, sig, j, cr, qx como em repertorio_real.json), "perfil": pontos fortes
+("potencia+ finalizacao-"), "traco": traço de personalidade, "lutas": [...]}, com as lutas da mais
+antiga para a mais nova no mesmo formato de lutas_ufc.json: [data, V/D/E/SR, adversário,
+KO/TKO/FIN/DEC/EMP/SR, detalhe, round, m:ss, evento, cinturão 0/1, "Nome|Sobrenome" do adversário se
+ele também estiver no arquivo e a luta aparecer dos dois lados].
+
+A lista é recusada quando passa do cartel do elenco (outro atleta com o mesmo nome ou cartel velho)
+ou quando é parcial e o país não bate. A ESPN só cobre parte dos eventos regionais: a lista parcial
+vale e o jogo sorteia o resto do cartel antes dela.
 """
 import json
 import re

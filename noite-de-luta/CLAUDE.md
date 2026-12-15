@@ -42,19 +42,21 @@ cd noite-de-luta
   UFCStats vai até 12/12/2026. As fichas do ONE cobrem MMA e não criam
   contratos no mundo. Separe fatos históricos, atributos simulados e o
   estado da carreira. Preserve as edições do jogador ao reabrir o save.
-  Desde a 3.22.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN
+  Desde a 3.24.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN
   (`data/world/elenco_regional.json`, 722 nomes) entra na carreira nova do
   Mundo real: cerca de 380 cabem, os do ONE assinam com a liga asiática.
+  Quem é dessas ligas ou da PFL tem a carreira luta a luta da ESPN
+  (`data/world/lutas_ligas.json`, `tools/lutas_ligas.py`, lido por `RealBouts`).
 - A PFL destaca a chave, a fase e o prêmio. O ONE destaca o cinturão, os
   desafiantes e o recinto. Confira a identidade em sede, cartaz e placar,
   inclusive na câmera 3D. Replays e melhores momentos ficam na CagePulse TV.
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
-## O que entrou na 3.22.0 (código 164)
+## O que entrou na 3.24.0 (código 166)
 
-Rodada 136 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.21.0
-(PR #149). O cabelo pela foto é da frente dos retratos.
+Rodada 138 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.22.0
+(PR #150). A 3.23.0 (código 165, rodada 137) é da frente dos retratos.
 
 - Perfil do atleta com cara de jogo de luta: nota geral e três notas (em pé,
   agarrada, físico) no topo, forma recente em quadros, medidas em grade,
@@ -64,6 +66,11 @@ Rodada 136 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.21.0
   `data/world/elenco_regional.json` (`tools/elenco_regional.py`, listas da
   Wikipedia). `RealWorld._regional` põe cada um no lugar de um gerado do
   mesmo país e categoria, mais até 12 vagas novas por categoria.
+- Carreira de verdade de 340 atletas da PFL, do ONE e das regionais em
+  `data/world/lutas_ligas.json` (ESPN; `tools/lutas_ligas.py baixar` e
+  `montar`). `RealBouts` lê pela chave `vida.ligas`; `RealWorld._put` acerta
+  o cartel (`fit_record`), completa nascimento, altura, envergadura, apelido
+  e equipe, e aplica repertório, pontos fortes e traço que o cartel mostra.
 - Página de cada liga mostra o elenco de verdade da casa (`elenco` na ficha
   de `competicoes_reais.json`), sem linha de fonte e com três linhas de
   estrutura.
@@ -91,6 +98,16 @@ Rodada 134 do HANDOFF, branch `claude/project-thread-26sl19`, sobre a 3.16.0.
 O matchmaking do presidente ganhou a nota de casamento (`MatchIdeas`), a tela
 Marcar luta abre em **Ideias de luta** e o **Completar** monta cards mais
 quentes e variados. Compare com `tools/matchmaking_probe.gd`.
+
+## O que entrou na 3.22.0 (código 164)
+
+Rodada 136 do HANDOFF, branch `claude/project-thread-cbowjz`, sobre a 3.21.0.
+Os atletas lutam mais em pé: guarda mais alta em `Rig2D.GUARDS`, quadril que
+não afunda para alcançar o pé de trás em `Rig2D.joints` e `_upright` na
+movimentação. `_rise_to_elbow` faz a cotovelada alcançar o rival mais ereto.
+Os melhores momentos ficaram mais curtos e só com lances fortes (`REEL_*`
+em `fight_stage_2d.gd`). Na CagePulse TV, o replay roda no ritmo real e só o
+lance grande fica em câmera lenta (`FightReel.climax`).
 
 ## Arquivos de entrada
 
