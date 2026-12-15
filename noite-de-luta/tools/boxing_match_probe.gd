@@ -8,6 +8,8 @@ var actions := 0
 var techniques := {}
 var methods := {}
 var knockdowns := 0
+var cuts := 0
+var guarded := 0
 
 
 func _check(ok: bool, detail: String) -> void:
@@ -28,6 +30,39 @@ func _boxer(style: String, female: bool) -> Fighter:
 	return f
 
 
+func _damage(beat: Dictionary, prev: Dictionary) -> void:
+	for i in 2:
+		var flows: Array = beat.flows[i]
+		var sites: Array = beat.sites[i]
+		var bleed := float(beat.bleed[i])
+		var total := 0.0
+		var severity := 0.0
+		for j in 4:
+			total += float(flows[j])
+			severity += float(sites[j])
+			_check(flows[j] >= 0.0 and (sites[j] > 0.0 or flows[j] == 0.0), "Fluxo fora da ferida")
+		_check(is_equal_approx(total, bleed) and bleed <= 1.0, "Fluxo total divergente")
+		_check(is_equal_approx(severity, beat.cut[i]) and flows[beat.source[i]] == flows.max(), "Foco incorreto")
+		if prev.is_empty():
+			_check(beat.winded[i] == 0.0, "Fôlego não voltou no intervalo")
+			continue
+		var hit: bool = beat.type == "golpe" and beat.side != i and bool(beat.hit)
+		if not hit or beat.z != "head":
+			_check(beat.marks[i] == prev.marks[i] and sites == prev.sites[i] and bleed <= prev.bleed[i], "Dano no rosto sem contato")
+		elif beat.cut[i] > prev.cut[i]:
+			cuts += 1
+			var zone := int(beat.contact_site)
+			_check(sites[zone] > prev.sites[i][zone] and flows[zone] > 0.0, "Corte no lugar errado")
+		if not hit or beat.z != "body":
+			_check(beat.winded[i] <= prev.winded[i], "Perda de fôlego sem golpe no corpo")
+		else:
+			_check(beat.winded[i] > 0.0, "Contato no tronco sem reação")
+	if beat.type == "golpe" and not beat.hit:
+		var block: bool = beat.def in ["cover","block","parry"]
+		guarded += int(block)
+		_check(beat.dmg == 0.0 and (beat.impulse > 0.0) == block, "Erro de transferência na defesa")
+
+
 func _round(rd: Dictionary, duration: float) -> void:
 	var previous := -1.0
 	var got := [{"thrown":0,"landed":0,"body":0,"kd":0}, {"thrown":0,"landed":0,"body":0,"kd":0}]
@@ -35,7 +70,10 @@ func _round(rd: Dictionary, duration: float) -> void:
 	var wait := 0.0
 	_check(rd.limit == duration and rd.time <= duration, "Relógio fora do regulamento")
 	_check(rd.beats[0].type == "round" and rd.beats[-1].type == ("fim" if rd.end else "fim_round"), "Faltou o sino")
+	var prev := {}
 	for beat: Dictionary in rd.beats:
+		_damage(beat, prev)
+		prev = beat
 		actions += 1
 		_check(beat.boxing and beat.pos in ["solto","clinch"] and beat.r == rd.round, "Posição inválida")
 		_check(float(beat.t) >= previous and beat.t <= duration, "Tempo voltou")
@@ -106,6 +144,14 @@ func _night(seed_v: int, female: bool, mixed: bool) -> void:
 	e.setup(a,b,n,seed_v)
 	if mixed:
 		_check(e.replay(plans) == history and e.result == r, "A reprise mudou o resultado ou o gesto")
+		# Cartões e golpes conferidos no pacote exportado de 3.6.0.
+		# Uma regressão no sorteio pode manter a paridade CPU × TV
+		# e ainda assim mudar a história dos jogadores antigos.
+		var legacy: Array = [r.method, r.cards, r.stats[0].landed, r.stats[1].landed]
+		if seed_v == 18:
+			_check(legacy == ["EMP", [[95,95],[95,95],[95,95]], 92, 110], "Reprise de dez rounds de 3.6")
+		elif seed_v == 77:
+			_check(legacy == ["DM", [[75,75],[77,74],[76,74]], 113, 119], "Reprise de oito rounds de 3.6")
 	else:
 		_check(e.run_all() == r, "Resultado diferente sem animação")
 
@@ -147,7 +193,25 @@ func _styles() -> void:
 	_check(totals.clinch.clinches > totals.equilibrado.clinches, "Sem amarração")
 
 
+func _injuries() -> void:
+	var boxer := Match.Boxer.new(_boxer("contra", false))
+	boxer.face_hit(0, 0.86, 0.98, 0.32)
+	var first := boxer.active
+	boxer.advance(21.0)
+	var rested := boxer.active
+	boxer.face_hit(3, 0.92, 0.94, 0.0)
+	_check(first > rested and rested == boxer.active, "Contato no lábio reabriu supercílio")
+	boxer.face_hit(0, 0.92, 0.94, 0.0)
+	_check(boxer.active > rested and boxer.sites[0] == 0.32, "Falhou a reabertura local")
+	var flow := boxer.active
+	boxer.start("pressao", 2, 180.0)
+	_check(is_equal_approx(boxer.flows[0], flow * 0.24) and boxer.sites[0] == 0.32, "Tratamento no intervalo")
+	_check(FightDamage.bruise(0, 1, 0.6, 1) > FightDamage.bruise(0, 1, 0.6, 0.1), "Contusão de raspão")
+	_check(FightDamage.breath_loss("gancho_figado", 0.7, 1) > FightDamage.breath_loss("jab_peito", 0.7, 1), "Alvo no tronco")
+
+
 func _initialize() -> void:
+	_injuries()
 	for i in 24:
 		_night(i, false, false)
 	_night(18, true, true)
@@ -155,5 +219,6 @@ func _initialize() -> void:
 	_styles()
 	_skip()
 	_check(methods.has("KO") and methods.has("TKO") and methods.has("DU") and knockdowns > 0, "Amostra insuficiente")
-	print("Boxe · %d lances, %d socos distintos, %d knockdowns · %s · %d falhas" % [actions, techniques.size(), knockdowns, methods, failures])
+	_check(cuts > 0 and guarded > 0, "Amostra sem defesas e cortes")
+	print("Boxe · %d lances, %d socos distintos, %d knockdowns · %d cortes, %d bloqueios · %s · %d falhas" % [actions, techniques.size(), knockdowns, cuts, guarded, methods, failures])
 	quit(int(failures > 0))

@@ -24,7 +24,9 @@ var _label: Label
 var _time: Label
 var _score := []
 var _gauge := []
-var _last := {}
+var _shown := 0
+var _reports := []
+var _map_button: Button
 var _write_path := League.PATH
 var _save_error := false
 var _full := false
@@ -58,11 +60,13 @@ func _rebuild() -> void:
 	_plan = "equilibrado"
 	_state = "corner"
 	_index = 0
-	_last = {}
+	_reports.clear()
+	_shown = 0
 	if _mode == "career":
 		# Apenas rounds já vistos entram no arquivo de retomada.
 		for pair: Array in _row.plans:
 			_round = _engine.run_round(pair[0],pair[1])
+			_store_damage()
 			_plans.append(pair)
 			_plan = pair[0]
 	set_process(false)
@@ -115,6 +119,7 @@ func _corner(c: VBoxContainer) -> void:
 		_stats(c,_round)
 		_line(c, "%.0f%%" % (_round.stamina[0]*100),"Fôlego","%.0f%%" % (_round.stamina[1]*100))
 		_line(c, "%.0f%%" % (_round.damage[0]*100),"Desgaste","%.0f%%" % (_round.damage[1]*100))
+		c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
 	if _mode != "replay":
 		c.add_child(UIKit.section_header("Seu canto   /   " + _f[0].last))
 		for pair in [["equilibrado","pressao","distancia"],["contra","corpo","clinch"]]:
@@ -172,7 +177,7 @@ func _start_round() -> void:
 	_index = 0
 	_clock = 0
 	_paused = false
-	_last = {}
+	_shown = 0
 	_state = "live"
 	scroll().scroll_vertical = 0
 	refresh()
@@ -183,6 +188,7 @@ func _start_round() -> void:
 func _show_ring(c: VBoxContainer) -> void:
 	_stage = FightStage2D.new()
 	_stage.setup_boxing(_world,_f[0],_f[1])
+	_stage.event_shown.connect(_on_event_shown)
 	_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
 	_stage.intro = _engine.round_no == 1 and _mode != "replay"
 	_stage.walkout = false
@@ -221,6 +227,9 @@ func _show_ring(c: VBoxContainer) -> void:
 	c.add_child(UIKit.segment(speeds,str(_speed),func(k: String):
 		_speed = int(k)
 		_stage.time_scale = SPEED[_speed]))
+	_map_button = UIKit.button("Mapa de danos","GhostButton",_open_damage)
+	_map_button.disabled = true
+	c.add_child(_map_button)
 	var actions := UIKit.hbox(9)
 	_pause_button = UIKit.button("Pausar","GhostButton",_pause)
 	_pause_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -284,17 +293,53 @@ func _pause() -> void:
 func _feed() -> void:
 	var beats: Array = _round.beats
 	while _index < beats.size() and beats[_index].t <= _clock + 0.001:
-		_last = beats[_index]
-		_stage.add_beat(_last)
+		_stage.add_beat(beats[_index])
 		_index += 1
-		if _last.type == "golpe":
-			var label := "Acerto" if _last.hit else "Defesa"
-			_label.text = "%s   •   %s   /   %s" % [_f[_last.side].last,label,"Tronco" if _last.z == "body" else "Cabeça"]
-		for i in 2:
-			var stats: Dictionary = _last.stats[i]
-			_score[i].text = "%d / %d" % [stats.landed,stats.thrown]
-			_gauge[i].value = float(_last.stamina[i])*100.0
 	_show_clock()
+
+
+func _on_event_shown(beat: Dictionary) -> void:
+	if _state != "live" or _shown >= _round.beats.size() or not is_same(beat,_round.beats[_shown]):
+		return
+	_shown += 1
+	_map_button.disabled = false
+	if beat.type == "golpe":
+		var action := String(FightEngine.STRIKE_NAMES.get(beat.k,"um soco")).trim_prefix("um ").trim_prefix("uma ")
+		var label := "Acerto" if beat.hit else "Esquiva"
+		match String(beat.get("impact_kind","")):
+			"guard": label = "Na guarda"
+			"glance": label = "Raspão"
+			"damped": label = "Parcial"
+		_label.text = "%s   •   %s   /   %s" % [_f[beat.side].last,action,label]
+	elif beat.type == "kd":
+		_label.text = "Knockdown   •   " + _f[beat.side].last
+	for i in 2:
+		var stats: Dictionary = beat.stats[i]
+		_score[i].text = "%d / %d" % [stats.landed,stats.thrown]
+		_gauge[i].value = float(beat.stamina[i])*100.0
+
+
+func _store_damage() -> void:
+	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))
+
+
+func _open_damage() -> void:
+	var rounds := _reports.duplicate()
+	var live := _state == "live"
+	if live:
+		if _shown == 0:
+			return
+		rounds.append(DamageMap.boxing_round(_round.beats,_shown,int(_engine.limit)))
+	if rounds.is_empty():
+		return
+	var resume := live and not _paused
+	if resume:
+		_pause()
+	var modal := DamageMap.show_boxing(_f[0],_f[1],rounds,resume,int(_engine.limit))
+	if resume:
+		modal.tree_exited.connect(func():
+			if _state == "live" and _paused and is_instance_valid(_stage):
+				_pause(), CONNECT_ONE_SHOT)
 
 
 func _show_clock() -> void:
@@ -327,6 +372,7 @@ func _skip() -> void:
 
 func _complete() -> void:
 	set_process(false)
+	_store_damage()
 	if _full:
 		_expand()
 	_stage.set_process(false)
@@ -347,6 +393,7 @@ func _resolve() -> void:
 		return
 	while _engine.result.is_empty():
 		_next()
+		_store_damage()
 	_commit()
 
 
@@ -397,6 +444,7 @@ func _verdict(c: VBoxContainer) -> void:
 		BoxUI.ribbon(c,"Cartel " + f.record_text(), ("Campeã" if f.is_female() else "Campeão") if _league.rank_of(f.id) == 0 else "#%d no mundo" % _league.rank_of(f.id))
 		BoxUI.ribbon(c,"Bolsa " + Fmt.money(_row.gross), "Equipe e camp  −" + Fmt.money(_row.cost))
 		BoxUI.ribbon(c,"Líquido",Fmt.money(_row.net))
+	c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
 	var buttons := UIKit.hbox(10)
 	var again := UIKit.button("Reprise","GhostButton",func():
 		_mode = "replay"

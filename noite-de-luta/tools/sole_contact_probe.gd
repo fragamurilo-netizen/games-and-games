@@ -157,7 +157,70 @@ func _kick_arc(move: String, hz: int) -> void:
 	stage.free()
 
 
+## Mede na animação completa, de ambos os lados. Usa a componente
+## perpendicular ao tronco para detectar penetração em adversário inclinado.
+func _body_contact(w: GameWorld, a: Fighter, b: Fighter, move: String, side: int, hz: int) -> void:
+	var stage := FightStage2D.new()
+	stage.setup(w, a, b)
+	stage.intro = false
+	stage.time_scale = AppSettings.FIGHT_MOTION[0]
+	var r: Rig2D = stage.rigs[side]
+	var knee := move.begins_with("joelhada")
+	var at := FightStage2D._contact_time(move)
+	var dt := 1.0 / hz
+	var lead := String(stage.CONTACT[move][0]).begins_with("L")
+	var brace := (r.rear() if lead else r.lead()) + "l_toe"
+	for tick in roundi(hz * 0.42):
+		stage._process(dt)
+	stage.add_beat({"r":1, "t":12.3, "type":"golpe", "pos":"solto", "side":side, "top":-1, "g":"",
+		"cage":false, "dist":1, "hit":true, "dmg":0.75, "k":move, "z":"body"})
+	var planted := Vector2.INF
+	var slip := 0.0
+	var gap := INF
+	var closest := INF
+	var away := 0.0
+	var hip := INF
+	for tick in 2 * hz:
+		stage._process(dt)
+		if stage._act.is_empty():
+			break
+		var p := float(stage._act.p)
+		var j := SubScenes.joints_of(r)
+		if p > 0.14 and p < 0.74:
+			hip = minf(hip, -Vector2(j.hip).y / float(j.U))
+		if p < at * 0.8 or p > at + 0.25:
+			continue
+		if not planted.is_finite():
+			planted = j[brace]
+		slip = maxf(slip, planted.distance_to(j[brace]))
+		var d := SubScenes.joints_of(stage.rigs[1 - side])
+		var axis := Vector2(d.hip).direction_to(d.neck)
+		var normal := Vector2(axis.y, -axis.x) * r.dir
+		var tip := stage._strike_tip(side, move)
+		var distance := normal.dot(tip - Vector2(d.hip)) / float(d.U)
+		closest = minf(closest, distance)
+		if is_equal_approx(p, at):
+			gap = distance
+		if p > at + 0.11:
+			away = maxf(away, distance)
+	if slip > 0.11 or closest < 0.28 or gap > 0.72 or away < 0.77 or (knee and hip < 2.75):
+		errors += 1
+		printerr("%s · %d Hz · lado %d · apoio %.3f · mínimo %.3f · contato %.3f · saída %.3f · quadril %.3f" % [move, hz, side, slip, closest, gap, away, hip])
+	stage.free()
+
+
 func _initialize() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 11
+	var red := FighterGenerator.make(world, "M77", 74, 28, false, "BRA")
+	var blue := FighterGenerator.make(world, "M77", 74, 28, false, "USA")
+	red.base = "kickboxing"
+	blue.base = "muay_thai"
+	for move: String in ["joelhada", "joelhada_frente", "joelhada_entrada", "joelhada_lateral", "joelhada_puxada",
+			"chute_corpo", "chute_lateral", "chute_diagonal", "chute_chicote", "chute_pontape"]:
+		for side in 2:
+			_body_contact(world, red, blue, move, side, 60 if side == 0 else 30)
+	print("Contato no corpo · 20 trajetórias · falhas %d" % errors)
 	for move: String in ["chute_alto", "chute_corpo", "chute_frontal", "chute_baixo"]:
 		for hz in [30, 60, 120]:
 			_kick_arc(move, hz)

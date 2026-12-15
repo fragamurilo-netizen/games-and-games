@@ -1954,6 +1954,9 @@ func _impact(i: int, kind: String, zone: String, power: float, quality: float, d
 	# a trajetória, uma guarda rígida devolve mais impulso ao atacante.
 	var q := clampf(quality, 0.0, 1.0)
 	var normal := 0.825 + 0.257 * q + 0.035 * q * (1.0 - q)
+	# O contato tangencial raspa a superfície. Quase todo o impulso
+	# de um acerto central é conservado, sem bônus no golpe pleno.
+	normal -= 0.142 * (1.0 - smoothstep(0.0, 0.63, q))
 	if ground:
 		normal += 0.009
 	if guard:
@@ -1961,6 +1964,11 @@ func _impact(i: int, kind: String, zone: String, power: float, quality: float, d
 		normal = 0.28 if defense == "parry" else (0.78 if defense == "check" else 0.56)
 	var speed := sqrt(220.0 * maxf(0.0, power) * (1.0 / ma + 1.0 / md)) * normal
 	var hit := _collision(ma * (0.83 + 0.17 * _support(i)), md * (0.90 + 0.1 * _support(d)), speed, 0.34 if guard else 0.13)
+	if guard and defense != "check":
+		# Mede o esforço pelo contato absorvido, inclusive por baixo no chão.
+		# O desvio já tem componente normal menor. Não penalizar duas vezes.
+		var strain := hit.y / 110.0 * (0.68 if defense == "cover" else 0.82)
+		s[d].guard_load = minf(1.0, float(s[d].guard_load) + strain)
 	var travel := 0.047 if ground else (0.091 if cage or pos == "clinch" else 0.125)
 	if APPROACH.has(kind):
 		travel *= APPROACH[kind].y
@@ -2156,17 +2164,16 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
 			_spend(att, exertion * (0.52 if kind in ["gancho_gazela", "chute_frontal_salto"] else 0.32))
-		if defense in ["block", "cover", "parry"]:
-			var load_k := 0.07 if defense == "parry" else 0.23
-			s[d]["guard_load"] = minf(1.0, float(s[d]["guard_load"]) + float(sp["pow"]) * load_k)
 		if defense in ["slip", "roll"]:
 			s[d]["slipped"] = true
-		if defense == "check" and kind in ["chute_baixo", "chute_panturrilha", "chute_interno", "chute_baixo_resposta", "chute_panturrilha_interno"] and rng.randf() < 0.4:
-			# Canela contra canela: quem chutou sente mais que quem aparou.
-			s[att]["legs"] = float(s[att]["legs"]) + 0.045 * (1.0 + 0.5 * _tr(d, "tough"))
+		if defense == "check" and zone == "legs" and rng.randf() < 0.4:
+			# Inclui as variações de passo e de base. No chute linear a
+			# perna se recolhe com menos choque que no arco de canela.
+			var return_load := float(sp.pow) * (0.38 if kind in ["chute_obliquo", "chute_lateral_perna"] else 1.0)
+			s[att].legs += return_load * 0.078 * (1.0 + 0.5 * _tr(d, "tough"))
 			if narrate and commentary_rng.randf() < 0.35:
 				_log(d, "info", _say(["{a} levanta a canela e o chute baixo de {b} bate no osso.", "Chute checado por {a}: {b} volta mancando um pouco.", "{a} apara com a canela; quem sentiu foi {b}."], d))
-			s[att].sting = minf(1.0, float(s[att].sting) + 0.17)
+			s[att].sting = minf(1.0, float(s[att].sting) + 0.30 * return_load)
 		if narrate or reel != null:
 			_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter, "def": defense})
 		if kind in CATCHABLE and _catch_kick(d, att, false):
@@ -2218,10 +2225,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			return _head_hit(att, kind, dmg, counter, quality)
 		"body":
 			var bd := dmg * (1.0 - 0.2 * _tr(d, "tough"))
-			var deep := 1.24 if kind.contains("figado") or kind.contains("plexo") else 1.0
-			s[d].winded = minf(1.0, float(s[d].winded) + bd * deep * (0.19 + quality * 0.24))
-			s[d]["body"] = float(s[d]["body"]) + bd * 0.1
-			s[d]["st"] = maxf(0.05, float(s[d]["st"]) - bd * 0.045 * (1.0 + 0.3 * _tr(att, "body")))
+			_absorb_body(d, kind, bd, quality, false)
 			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.9 or commentary_rng.randf() < 0.45):
@@ -2248,6 +2252,17 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	return true
 
 
+## A falta de ar responde sobretudo à região e ao contato. Uma parte
+## do custo de resistência permanece mesmo depois de retomar o fôlego.
+func _absorb_body(d: int, kind: String, energy: float, quality: float, ground: bool) -> void:
+	var state: Dictionary = s[d]
+	var breath := FightDamage.breath_loss(kind, energy, quality)
+	var drain := (0.64 * energy + 0.96 * breath) * (1.0 + 0.3 * _tr(1 - d, "body"))
+	state.winded = minf(1.0, float(state.winded) + breath)
+	state.body += energy * (0.08 if ground else 0.1)
+	state.st = maxf(0.05, float(state.st) - drain * (0.04 if ground else 0.045))
+
+
 ## Choque recente e desgaste acumulado têm tempos diferentes. O golpe limpo
 ## transfere mais energia. O inchaço continua aparecendo após a troca.
 func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = false) -> float:
@@ -2269,7 +2284,7 @@ func _absorb(d: int, dmg: float, quality: float, kind: String, ground: bool = fa
 	state.head += dmg * (0.08 if ground else 0.09)
 	var swelling := dmg * (0.13 if kind in SWELLERS else 0.065) * (0.56 if ground else 1.0)
 	# Perto da órbita o volume cresce muito mais que no lábio.
-	swelling *= [1.22, 1.14, 0.73, 0.44][site]
+	swelling *= [1.22, 1.14, 0.73, 0.44][site] * lerpf(0.68, 1.08, quality)
 	state.swell += swelling * 0.42
 	state.edema += swelling * 0.58
 	if shock > 0.93:
@@ -2297,19 +2312,17 @@ func _recover_contact(st: Dictionary, dt: float) -> void:
 		st.edema -= spread
 	if float(st.bleed) <= 0.0:
 		return
-	var total := 0.0
-	var strongest := 0.0
-	for site in 4:
-		var flow := float(st.flows[site])
-		if flow <= 0.0:
-			continue
-		flow = FightDamage.clot(flow, float(st.sites[site]), site, dt)
-		st.flows[site] = flow
-		total += flow
-		if flow > strongest:
-			st.source = site
-			strongest = flow
-	st.bleed = minf(1.0, total)
+	st.bleed = FightDamage.dry(st.sites, st.flows, dt)
+	if st.bleed > 0.0:
+		st.source = st.flows.find(st.flows.max())
+
+
+## Um novo corte sobre tecido já atingido tem mais efeito que o
+## mesmo toque de raspão numa área sem marcas. Sem sorteio adicional.
+func _cut_depth(d: int, kind: String, quality: float) -> float:
+	var site := FightDamage.location(kind, int(s[1 - d].total.head))
+	var worn := minf(1.0, float(s[d].marks[site]) + float(s[d].sites[site]))
+	return lerpf(0.70, 1.0, quality) + 0.14 * worn
 
 
 ## O corte só reabre se houver contato na região. O fluxo local diminui com
@@ -2317,30 +2330,11 @@ func _recover_contact(st: Dictionary, dt: float) -> void:
 func _bleeding(i: int, power: float, kind: String, new_cut: float = 0.0) -> void:
 	var site := FightDamage.location(kind, int(s[1 - i]["total"]["head"]))
 	var st: Dictionary = s[i]
-	var cuts: Array = st.sites
-	cuts[site] += new_cut
-	if float(cuts[site]) <= 0.0:
+	if float(st.sites[site]) <= 0.0 and new_cut <= 0.0:
 		return
-	st.source = site
 	st.cut += new_cut
-	# A intensidade local não ultrapassa a capacidade da região. Um
-	# contato sobre o mesmo ponto pode reabrir uma marca já estancada.
-	var active := float(st.flows[site])
-	var renewed := minf(0.22, float(cuts[site]) * power * 0.21) * (1.0 - active)
-	var total := 0.0
-	var supply: float = [1.64, 1.31, 1.72, 1.19][site]
-	st.flows[site] = minf(1.0, active + new_cut * supply + renewed)
-	var strongest := -1.0
-	for j in 4:
-		if st.flows[j] > strongest:
-			strongest = st.flows[j]
-			st.source = j
-	for v: float in st.flows:
-		total += v
-	if total > 1.0:
-		for j in 4:
-			st.flows[j] /= total
-	st.bleed = minf(1.0, total)
+	st.bleed = FightDamage.reopen(st.sites, st.flows, site, power, new_cut)
+	st.source = st.flows.find(st.flows.max())
 	st.peak = maxf(st.peak, st.bleed)
 	var trend: Array = st.trend
 	trend[-1] = maxi(trend[-1], FightDamage.index_of(st.bleed))
@@ -2355,7 +2349,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 	var shock := _absorb(d, dmg, quality, kind)
 	var cut_k := 3.0 * (1.0 + _tr(att, "elbows")) if kind in ELBOWS else (1.6 if kind in ["joelhada_voadora", "backfist", "chute_machado"] else 1.0)
 	if rng.randf() < dmg * 0.045 * cut_k:
-		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45))
+		_bleeding(d, dmg, kind, rng.randf_range(0.2, 0.45) * _cut_depth(d, kind, quality))
 		if narrate:
 			_log(att, "forte", "%s abre um corte em %s. O sangue escorre." % [f[att].short_name(), f[d].short_name()])
 	else:
@@ -3007,8 +3001,6 @@ func _gnp(tp: int) -> void:
 		var defense := "block" if (roll - acc) / (1.0 - acc) < 0.68 + 0.22 * frame else "slip"
 		var target := "body" if gk == "joelhada" and not bool(rules.get("ground_knees", false)) else "head"
 		_impact(tp, gk, target, 0.45 * (0.7 + 0.6 * posture), 0.0, defense)
-		if defense == "block":
-			s[bt].guard_load = minf(1.0, float(s[bt].guard_load) + 0.044 + 0.08 * posture)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": target, "def": defense})
 		return
@@ -3040,7 +3032,7 @@ func _gnp(tp: int) -> void:
 		if rng.randf() < clampf((shock - 0.8) * 0.45, 0.0, 0.5):
 			s[bt]["rock"] = minf(1.0, float(s[bt]["rock"]) + 0.25)
 		if rng.randf() < dmg * 0.04 * (2.5 if gk == "cotovelada" else (1.18 if gk == "martelo" else 0.9)):
-			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4))
+			_bleeding(bt, dmg, gk, rng.randf_range(0.15, 0.4) * _cut_depth(bt, gk, quality))
 		else:
 			_bleeding(bt, dmg, gk)
 		if narrate or reel != null:
@@ -3062,9 +3054,7 @@ func _gnp(tp: int) -> void:
 	else:
 		rs[tp]["body"] += 1
 		s[tp]["total"]["body"] += 1
-		s[bt].winded = minf(1.0, float(s[bt].winded) + dmg * (0.19 + 0.21 * quality))
-		s[bt]["body"] = float(s[bt]["body"]) + dmg * 0.08
-		s[bt]["st"] = maxf(0.05, float(s[bt]["st"]) - dmg * 0.04)
+		_absorb_body(bt, gk, dmg * (1.0 - 0.2 * _tr(bt, "tough")), quality, true)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": true, "dmg": dmg, "quality": quality, "z": "body", "gk": gk, "posture": posture, "frame": frame})
 		if narrate and gk == "joelhada" and commentary_rng.randf() < 0.4:

@@ -73,7 +73,15 @@ class Boxer:
 	var swell := 0.0
 	var load := 0.0
 	var guard_low := 0.21
+	# As reprises de boxe reconstroem a luta por semente. O juiz e o
+	# médico continuam lendo os índices globais de 3.6. Esta camada
+	# resolve os efeitos locais para o palco sem alterar o sorteio.
 	var marked := [0.0, 0.0, 0.0, 0.0]
+	var sites := [0.0, 0.0, 0.0, 0.0]
+	var flows := [0.0, 0.0, 0.0, 0.0]
+	var source := 0
+	var active := 0.0
+	var winded := 0.0
 	var tactic := Vector4.ZERO
 	var plan := "equilibrado"
 	var chain := 0
@@ -116,6 +124,10 @@ class Boxer:
 			# Um minuto de intervalo para recuperar o fôlego e reduzir o sangramento.
 			stamina = minf(1.0, stamina + maxf(0.03, 0.102 * duration / 180.0 + cardio * 0.033 - body * 0.052))
 			bleed *= 0.24
+			active *= 0.24
+			for site in 4:
+				flows[site] *= 0.24
+			winded = 0.0
 			shock *= 0.19
 			effort *= 0.12
 			load *= 0.45
@@ -126,6 +138,21 @@ class Boxer:
 		load = maxf(0.0, load - dt * 0.021)
 		if bleed > 0.0:
 			bleed = FightDamage.clot(bleed, cut, 0, dt)
+
+		if winded > 0.0:
+			winded *= exp(-dt / 9.0)
+		if active > 0.0:
+			active = FightDamage.dry(sites, flows, dt)
+			if active > 0.0:
+				source = flows.find(flows.max())
+
+	func face_hit(site: int, impulse: float, quality: float, new_cut: float) -> void:
+		# Mais contatos com luvas acolchoadas. A marca cresce aos poucos
+		# sem saturar o rosto numa luta de doze rounds.
+		marked[site] = FightDamage.bruise(marked[site], site, impulse * 0.35, quality)
+		if new_cut > 0.0 or sites[site] > 0.0:
+			active = FightDamage.reopen(sites, flows, site, impulse * 0.64, new_cut)
+			source = flows.find(flows.max())
 
 	func favors(id: String) -> bool:
 		return plan == id or (plan == "equilibrado" and style == id)
@@ -254,7 +281,10 @@ func _event(kind: String, side: int, data: Dictionary = {}) -> void:
 		"effort":[a.effort,b.effort], "residual":[a.shock,b.shock], "rock":[a.shock,b.shock],
 		"load":[a.load,b.load], "head":[a.head * 2.5,b.head * 2.5], "body":[a.body,b.body],
 		"marks":[FightDamage.pack_marks(a.marked),FightDamage.pack_marks(b.marked)],
-		"swell":[a.swell,b.swell], "cut":[a.cut,b.cut], "bleed":[a.bleed,b.bleed],
+		"winded":[a.winded,b.winded], "sting":[0.0,0.0],
+		"sites":[a.sites.duplicate(),b.sites.duplicate()], "flows":[a.flows.duplicate(),b.flows.duplicate()],
+		"source":[a.source,b.source], "bleed":[a.active,b.active],
+		"swell":[a.swell,b.swell], "cut":[a.cut,b.cut],
 		"damage":[a.damage(),b.damage()], "stats":[a.stats.duplicate(),b.stats.duplicate()]}
 	ev.merge(data)
 	_beats.append(ev)
@@ -435,24 +465,37 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 		a.stats.power += impulse
 		d.chain = 0
 		if body:
+			if _record:
+				d.winded = minf(1.0, d.winded + FightDamage.breath_loss(kind, impulse, quality))
 			d.body = minf(1.0, d.body + 0.021 * impulse)
 			d.stamina = maxf(0.065, d.stamina - 0.0078 * impulse)
 			d.effort = minf(1.0, d.effort + 0.17 * impulse)
 		else:
 			site = FightDamage.location(kind, int(a.stats.landed) + int(a.total.landed))
 			d.head = minf(1.0, d.head + impulse * 0.0117 * _mass * (1.0 - 0.17 * d.chin))
-			d.marked[site] = minf(1.0, float(d.marked[site]) + 0.049 * impulse)
+			var before := d.cut
 			if site < 2:
 				d.swell += impulse * 0.024
 			if quality > 0.52 and _rng.randf() < 0.015 * impulse + d.cut * 0.033:
 				d.cut = minf(1.0, d.cut + 0.27 * impulse + 0.09)
 				d.bleed = minf(1.0, d.bleed + d.cut)
+			if _record:
+				d.face_hit(site, impulse, quality, d.cut - before)
 		d.shock = minf(1.0, d.shock + impulse * (0.13 if body else 0.22))
 	if _record:
-		var transfer := impulse if landed else (impulse * 0.66 if guard else 0.0)
+		# Um desvio redireciona parte do movimento sem o mesmo tranco
+		# do bloqueio. A esquiva completa deixa o defensor sem recuo.
+		var transfer := impulse if landed else 0.0
+		match defense:
+			"block":
+				transfer = impulse * 0.66
+			"cover":
+				transfer = impulse * 0.52
+			"parry":
+				transfer = impulse * 0.29
 		var beat := {"k":kind, "z":tech.zone, "ci":step, "ctr":counter, "hit":landed,
 			"dmg":impulse if landed else 0.0, "quality":quality, "impulse":minf(1.0,transfer),
-			"imbalance":minf(1.0,transfer * (0.74 + d.shock * 0.34)),
+			"imbalance":minf(1.0,transfer * (0.74 + d.shock * 0.34) * (0.53 if guard else 1.0)),
 			"recoil":transfer * (0.5 if guard else 0.23),
 			"cadence":clampi(roundi(100.0 + (67.0 - a.speed) * 0.28 + a.effort * 18.0 + 9.0 * (1.0-a.stamina)),88,137)}
 		if not reacted.is_empty():

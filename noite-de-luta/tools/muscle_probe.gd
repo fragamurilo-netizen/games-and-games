@@ -176,6 +176,30 @@ func _cloth_and_skin() -> void:
 					previous = v
 
 
+## Mantém a seção central fixa e fecha apenas as duas adjacentes.
+## O cotovelo recebe sombra pela frente, o joelho pelo lado de trás.
+func _fold_light() -> void:
+	for part in [4,5]:
+		var rig := Rig2D.new()
+		var t := Rig2D.L_UARM if part == 4 else Rig2D.L_THIGH
+		var shades := PackedVector2Array()
+		for angle: float in [0.0,1.05]:
+			rig._begin()
+			rig._mp.clear()
+			rig._mu.clear()
+			rig._mc.clear()
+			for i in range(-6,7):
+				var n := Vector2.RIGHT.rotated(signf(i) * angle)
+				rig._row(Vector2.DOWN * i * 7.0,n,14.0,14.0,Color("#815337"),t + i * 0.1)
+			rig._emit("na" if part == 4 else "nl",1.0,0.0,1.0,0,part)
+			var front := rig._mc[12].get_luminance()
+			var back := rig._mc[4 * 13 + 13].get_luminance()
+			shades.append(Vector2(front,back))
+		var loss := shades[0] - shades[1]
+		var inside := 0 if part == 4 else 1
+		_check(loss[inside] > loss[1 - inside] + 0.034, "Sombra no lado errado da flexão")
+
+
 func _sweat() -> void:
 	# O fio desce na tela mesmo quando o braço aponta para o alto.
 	for angle: float in [0.0, PI / 2.0, PI, -PI / 2.0]:
@@ -197,6 +221,7 @@ func _sweat() -> void:
 
 func _run() -> void:
 	_cloth_and_skin()
+	_fold_light()
 	_sweat()
 	_profile_light()
 	var fast := _motion(120)

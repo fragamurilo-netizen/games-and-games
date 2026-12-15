@@ -50,17 +50,28 @@ vec3 canvas_light(vec3 src, vec2 uv) {
 	vec2 strip = (pos - vec2(-3.1,4.4)) * vec2(0.15,0.29);
 	float grazing = max(0.,1. - dot(strip,strip));
 	// Queda de luz da bateria sobre o perímetro, com sombra curta sob o rodapé.
-	float pool = 1.0 - smoothstep(0.21, 0.97, edge);
+	float pool = 1.0 - smoothstep(0.14, 0.97, edge);
 	float rim = smoothstep(0.73, 0.99, edge) * (1.0 - 0.76 * lens.w);
 	// Bancos cruzados de refletores. A variação fica no espaço da arena
 	// e acompanha a rotação, inclusive na câmera rente à grade.
 	vec2 beam = (pos + pos.yx * vec2(0.36, -0.36)) / lens.z;
 	vec2 fill = max(vec2(0.), 1. - 2.6 * (beam - vec2(0.22, -0.28)) * (beam - vec2(0.22, -0.28)));
-	vec3 key = vec3(1.034, 1.028, 1.015) - (1. - fill.x * fill.y) * vec3(0.043, 0.026, 0.009);
-	vec3 out_c = src * mix(vec3(0.76, 0.81, 0.86), key, pool);
+	vec3 key = vec3(1.026, 1.031, 1.035) - (1. - fill.x * fill.y) * vec3(0.075, 0.048, 0.018);
+	vec3 out_c = src * mix(vec3(0.68, 0.76, 0.88), key, pool);
 	out_c *= 1.0 - (0.22 * rim + 0.20 * smoothstep(0.94, 1.0, edge));
 	out_c += cloth_value * (0.36 + 0.64 * mark);
 	out_c += vec3(0.066,0.078,0.088) * grazing * grazing * (0.43 + 0.57 * mark);
+	// Luz de recorte refletida nas duas faixas de contato com o
+	// piso. O desgaste da trama quebra a faixa sem amostra extra.
+	vec2 band = beam * vec2(1.96, 1.55) - vec2(0.0, 0.13);
+	float strip_x = abs(band.x) - 0.433;
+	float spec = max(0., 1. - strip_x * strip_x * 6.0 - band.y * band.y * 1.7);
+	float sheen = spec * spec * (0.076 + 0.048 * lens.w + cloth_value * 1.15) * house;
+	out_c += mix(vec3(0.26, 0.56, 0.91), vec3(0.91, 0.73, 0.41), fill.x * fill.y) * sheen;
+	// Rodapé acolchoado ou quatro cordas: a oclusão se fecha
+	// antes do limite físico e volta a abrir fora do tablado.
+	float contact = smoothstep(0.75, 0.946, edge);
+	out_c *= 1. - (0.24 - lens.w * 0.09) * contact;
 	return mix(src, out_c, 1.0 - smoothstep(0.99, 1.002, edge));
 }
 void fragment() {
@@ -91,7 +102,7 @@ void fragment() {
 	}
 	if (floor_view.z > 0.) {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
-		c *= mix(vec3(1.), vec3(0.76, 0.86, 1.035), above * house);
+		c *= mix(vec3(1.), vec3(0.78, 0.89, 1.075), above * house);
 		if (UV.y > y_base - 0.04) {
 			c = canvas_light(c, UV * viewport_size);
 		}

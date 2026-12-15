@@ -234,6 +234,19 @@ func _initialize() -> void:
 	check(maxf(posture["nl_pivot"], posture["fl_pivot"]) > 0.9 and posture["spine"] > 8, "pivô e tronco no chute")
 	check(Rig2D.physique_row({"muscle": 0.15, "body_fat": 0.36}) != Rig2D.physique_row({"muscle": 0.9, "body_fat": 0.09}), "morfologias corporais")
 	var head := strike("head", true)
+	var lift := FightStage2D._head_axis("uppercut",-0.7,0.0)
+	var drop := FightStage2D._head_axis("chute_machado",0.7,0.0)
+	check(lift.x > 1.0 and drop.x < 0.0, "inclinação conforme o sentido do golpe")
+	check(FightStage2D._reaction_load({"dmg":0.2,"quality":0.1}) < FightStage2D._reaction_load(head),"reação menor ao raspão")
+	var jab := {"side":0,"k":"jab","hit":true,"ci":1}
+	var cross := {"side":0,"k":"direto","ci":2}
+	var alternate := FightStage2D._combination_release(jab,cross,0.9)
+	check(alternate < FightStage2D._combination_release(jab,jab,0.9), "alternar mãos antecipa saída")
+	var calf := FightStage2D._skin_frame(attacker,joints,"calf")
+	var middle := Vector2(joints[attacker.lead()+"l_kn"]).lerp(joints[attacker.lead()+"l_an"],0.5)
+	check(calf.origin.is_equal_approx(middle) and not FightStage2D._touches_skin(Vector2(0.6,0.0),"calf"),"limites da panturrilha")
+	var shown := []
+	stage.event_shown.connect(func(beat: Dictionary): shown.append(beat))
 	head.merge({"cut": [0, 0.55], "head": [0, 1.5], "bleed": [0, 0.72]})
 	stage._record(1.0 / 60)
 	var before: Dictionary = stage._hist.back()
@@ -242,6 +255,7 @@ func _initialize() -> void:
 	stage._act["p"] = contact - 0.01
 	stage._impact()
 	check(victim.cut == 0 and stage._fx.is_empty(), "preparação do golpe")
+	check(shown.is_empty(), "placar não antecipa o contato")
 	# O motor posiciona a luva antes de calcular o impacto. Uma guarda
 	# imóvel pode estar fora do alcance e não pode originar partículas.
 	for frame in 14:
@@ -252,6 +266,8 @@ func _initialize() -> void:
 	check(actual.is_finite() and actual.distance_to(target) < 0.93, "direto chegou à cabeça")
 	stage._impact()
 	check(is_equal_approx(victim.cut, 0.55) and is_equal_approx(victim.bleed, 0.72), "corte no contato")
+	stage._impact()
+	check(shown.size() == 1 and is_same(shown[0],head),"um único lance no placar")
 	check(victim.bruise > 0 and attacker.glove_blood > 0 and stage.stains.is_empty(), "luva e lona no contato")
 	check(victim.tracks[0].is_zero_approx(), "filete instantâneo no contato")
 	stage._tick_fx(1.0 / 60)

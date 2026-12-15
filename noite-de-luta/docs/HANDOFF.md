@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 124 de 15/12/2026 — CagePulse MMA 3.7.0 (versionCode 149) — Contato e danos
+
+- Em `fight_stage_2d.gd`, a extensão de socos e cotoveladas considera a superfície do alvo e o tamanho da luva. Alternar as mãos, repetir o jab e voltar de uma defesa têm tempos diferentes. Chutes e joelhadas ao corpo acompanham a altura do tronco, inclusive no clinch. A pressão na panturrilha segue a canela.
+- A cabeça reage à trajetória e ao ponto de contato. A qualidade e a energia transferida mudam a resposta do corpo. Em `fight_engine.gd`, os raspões perdem força, a defesa absorve carga e o dano no tronco afeta o fôlego. O ajuste altera resultados futuros no MMA. Atualizada a referência de 26 semanas em `tests/mundo_26sem.txt`.
+- `fight_damage.gd` e `boxing_match.gd` distinguem supercílio, maçã do rosto, nariz e lábio. No boxe, a simulação continua usando os mesmos sorteios para reproduzir as lutas salvas. O placar acompanha o lance exibido. O mapa mostra o que já ocorreu, inclusive ao retomar do intervalo ou abrir uma reprise. A curva de sangramento respeita rounds de dois, três ou cinco minutos e a opção de exibição de sangue.
+- Em `rig2d.gd`, contusões, inchaço, cortes e filetes se distribuem pela pele conforme a região. Nova luz nos músculos e nos calções. O palco e `stage_fx.gd` ajustam reflexos na lona, sombras de apoio, cordas, grade e área externa do ringue.
+- Sondas ampliadas em `tools/` para contato, mapa de danos, braços e pernas, além da retomada do boxe. Em 140 encaixes de mão e cotovelo, três defesas ainda ultrapassaram o desvio geométrico de 0,10 unidade do modelo. Verificação visual com OpenGL por software. Falta validar em aparelho Android.
+
 ## Rodada 123 de 15/12/2026 — CagePulse MMA 3.6.0 (versionCode 148) — Boxe, golpes e expressões
 
 - No menu inicial, Boxe abre um circuito próprio com 112 atletas fictícios em seis divisões masculinas e duas femininas. Há carreira com qualquer atleta, treinos, propostas, recuperação, bolsas, rankings e cinturões. Cada noite movimenta as oito divisões. Em Exibição, escolha os dois cantos e a distância sem alterar o cartel.

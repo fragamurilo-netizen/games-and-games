@@ -6,13 +6,47 @@ const AMBER := Color("#FFBD55")
 const HIGH := Color("#FF493C")
 var _values: Array
 var _history := Control.new()
+var _round_seconds := 300
+
+
+## Lê o histórico visível em vez do resultado pré-calculado. O boxe
+## registra as exposições por lance e não grava um laudo no cartel.
+static func boxing_round(beats: Array, shown: int, seconds: int) -> Array:
+	var pair := []
+	var end := clampi(shown,0,beats.size())
+	if end == 0:
+		return pair
+	var last: Dictionary = beats[end-1]
+	for i in 2:
+		var trend := []
+		var peak := 0.0
+		for index in end:
+			var beat: Dictionary = beats[index]
+			var bucket := mini(int(beat.t / 30.0),seconds / 30 - 1)
+			while trend.size() <= bucket:
+				trend.append(0)
+			var flow := float(beat.bleed[i])
+			peak = maxf(peak,flow)
+			trend[bucket] = maxi(trend[bucket],FightDamage.index_of(flow))
+		var exposure := FightDamage.snapshot({"head":last.head[i],"body":last.body[i]*1.3,"legs":0,
+			"swell":last.swell[i],"cut":last.cut[i],"bleed":last.bleed[i],"sites":last.sites[i],
+			"source":last.source[i],"peak":peak,"trend":trend})
+		pair.append(exposure)
+	return pair
 
 
 static func show_report(w: GameWorld, bout: Bout, rounds: Array, live := false) -> Control:
+	return _report(w.fighter(bout.a),w.fighter(bout.b),rounds,live,300,bout.result.get("medical",[]))
+
+
+static func show_boxing(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int) -> Control:
+	return _report(fa,fb,rounds,live,seconds,[])
+
+
+static func _report(fa: Fighter, fb: Fighter, rounds: Array, live: bool, seconds: int, medical: Array) -> Control:
 	var box := UIKit.vbox(UITokens.S2)
-	var fa := w.fighter(bout.a)
-	var fb := w.fighter(bout.b)
 	var panel := DamageMap.new()
+	panel._round_seconds = seconds
 	var status := [UIKit.label("", "Small", true), UIKit.label("", "Small", true)]
 	var set_round := func(key: String):
 		panel._values = rounds[int(key)]
@@ -29,7 +63,7 @@ static func show_report(w: GameWorld, bout: Bout, rounds: Array, live := false) 
 				label.text = I18n.t("Sem corte")
 			else:
 				var state := I18n.t("Fluxo contido") if int(v[FightDamage.FLOW]) == 0 else I18n.t("Sangramento ativo")
-				label.text = ", ".join(sites) + "\n" + state
+				label.text = ", ".join(sites) + ("\n" + state if AppSettings.injuries == 0 else "")
 	var items := []
 	for r in rounds.size():
 		var text := "R%d" % (r + 1)
@@ -37,7 +71,22 @@ static func show_report(w: GameWorld, bout: Bout, rounds: Array, live := false) 
 			text += " •"
 		items.append([str(r), text])
 	box.add_child(UIKit.label(I18n.t("Mapa de danos"), "Title"))
-	box.add_child(UIKit.segment(items, str(items.size() - 1), set_round))
+	if items.size() <= 5:
+		box.add_child(UIKit.segment(items, str(items.size() - 1), set_round))
+	else:
+		# Doze rounds continuam legíveis nos aparelhos estreitos.
+		var selector := GridContainer.new()
+		selector.columns = 6
+		var group := ButtonGroup.new()
+		for item in items:
+			var button := UIKit.button(item[1],"ChipButton",set_round.bind(item[0]))
+			button.add_theme_font_size_override(&"font_size",21)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.toggle_mode = true
+			button.button_group = group
+			button.button_pressed = item == items.back()
+			selector.add_child(button)
+		box.add_child(selector)
 	box.add_child(UIKit.ink_card(func(card: VBoxContainer):
 		var names := UIKit.hbox(16)
 		var marks := UIKit.hbox(16)
@@ -58,14 +107,15 @@ static func show_report(w: GameWorld, bout: Bout, rounds: Array, live := false) 
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(panel)
 		card.add_child(marks)
-		card.add_child(UIKit.separator())
-		card.add_child(UIKit.kicker(I18n.t("Sangramento  /  pico a cada 30 s"), UIColors.ON_INK_MUTED))
+		panel._history.visible = AppSettings.injuries == 0
+		if panel._history.visible:
+			card.add_child(UIKit.separator())
+			card.add_child(UIKit.kicker(I18n.t("Sangramento  /  pico a cada 30 s"), UIColors.ON_INK_MUTED))
 		panel._history.custom_minimum_size.y = 104
 		panel._history.draw.connect(panel._draw_history)
 		card.add_child(panel._history), UITokens.S1))
 	set_round.call(str(items.size() - 1))
 	box.add_child(UIKit.label(I18n.t("Índice de 0 a 100. Dano acumulado até o fim do round ou o momento da pausa."), "Small", true))
-	var medical: Array = bout.result.get("medical", [])
 	if medical.size() == 2 and maxi(medical[0], medical[1]) > 0:
 		box.add_child(UIKit.section_header(I18n.t("Suspensão médica após a luta")))
 		for i in 2:
@@ -85,8 +135,9 @@ func _draw_history() -> void:
 	if _values.size() != 2:
 		return
 	var w := _history.size.x
-	var step := w / 10.0
-	for j in 10:
+	var slots := _round_seconds / 30
+	var step := w / slots
+	for j in slots:
 		var mid := (j + 0.5) * step
 		for i in 2:
 			var values: Array = _values[i][FightDamage.TREND]
@@ -96,8 +147,8 @@ func _draw_history() -> void:
 			if j < values.size():
 				var h := maxf(2.0, 66.0 * int(values[j]) / 100.0)
 				_history.draw_rect(Rect2(x, 68 - h, step * 0.35, h), ink)
-	for m in 6:
-		var x := clampf(m * w / 5 - 24, 0, w - 48)
+	for m in 1 + _round_seconds / 60:
+		var x := clampf(m * w * 60.0 / _round_seconds - 24, 0, w - 48)
 		_history.draw_string(_font, Vector2(x, 94), Fmt.clock(m * 60), HORIZONTAL_ALIGNMENT_CENTER, 48, 18, UIColors.ON_INK_MUTED)
 
 
@@ -114,8 +165,15 @@ func _draw() -> void:
 		draw_set_transform(Vector2(x, (size.y - k * 302) * 0.5), 0, Vector2(k, k))
 		_athlete(_values[i])
 		draw_set_transform(Vector2.ZERO)
-	for row in METRICS.size():
-		var y := 32.0 + row * 50.0
+	var rows := [FightDamage.HEAD, FightDamage.BODY]
+	if _round_seconds == 300:
+		rows.append(FightDamage.LEGS)
+	rows.append_array([FightDamage.SWELL,FightDamage.CUT])
+	if AppSettings.injuries == 0:
+		rows.append_array([FightDamage.FLOW,FightDamage.PEAK])
+	for n in rows.size():
+		var row: int = rows[n]
+		var y := 32.0 + 300.0 * n / (rows.size()-1)
 		var txt := I18n.t(METRICS[row]).to_upper()
 		var fs := 21
 		while fs > 13 and _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width * 2 - 74:

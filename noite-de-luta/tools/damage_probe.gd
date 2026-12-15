@@ -16,6 +16,35 @@ func _skin(stage: FightStage2D) -> void:
 	for r: Rig2D in stage.rigs:
 		r._prep()
 		r.swelling = 0.76
+		r._damage_alpha = 1.0
+		r.face_marks = Vector4(0.0, 0.0, 0.86, 0.91)
+		check(r._orbital_edema() == 0.0, "trauma de nariz e lábio não fecha o olho")
+		r.face_marks = Vector4(0.0, 0.58, 0.0, 0.0)
+		var malar := r._orbital_edema()
+		r.face_marks = Vector4(0.58, 0.0, 0.0, 0.0)
+		check(malar > 0.0 and malar < r._orbital_edema(), "edema local da maçã e do olho")
+		var masks := {}
+		for zone in [Rig2D.RIBS, Rig2D.THIGH, Rig2D.CALF, Rig2D.ORBIT, Rig2D.CHEEK]:
+			r._damage_alpha = 1.0
+			var normal := r._injury_colors(zone, 0.63, 12)
+			masks[hash(normal)] = true
+			r._damage_alpha = 0.3
+			var reduced := r._injury_colors(zone, 0.63, 12)
+			r._damage_alpha = 0.0
+			var off := r._injury_colors(zone, 0.63, 12)
+			var maximum := 0.0
+			var valid := true
+			for j in normal.size():
+				maximum = maxf(maximum, normal[j].a)
+				valid = valid and is_zero_approx(off[j].a) and absf(reduced[j].a - normal[j].a * 0.3) < 0.003
+			check(valid and maximum > 0.41, "intensidade dos danos na zona %d" % zone)
+			r._damage_alpha = 1.0
+			check(normal == r._injury_colors(zone, 0.63, 12), "máscara estável no replay")
+		check(masks.size() == 5, "texturas distintas por zona")
+		for tone in [Color("#4C2C21"), Color("#A6694B"), Color("#EBB18C")]:
+			var red := Rig2D._bruise_color(tone, 0.02)
+			var deep := Rig2D._bruise_color(tone, 0.98)
+			check(deep.get_luminance() < red.get_luminance() and red.r > red.g, "progressão de cor por pele")
 		r.face_marks = Vector4(0.46, 0.56, 0.12, 0.09)
 		r._damage_alpha = 0.0
 		check(r._orbital_edema() == 0.0, "inchaço desligado")
