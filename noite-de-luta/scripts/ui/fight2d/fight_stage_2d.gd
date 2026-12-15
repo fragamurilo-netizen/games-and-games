@@ -1400,6 +1400,16 @@ var _broadcast := CompetitionTV.new()
 var _look := {}
 var _brand: Texture2D = null
 var _brand_w: Texture2D = null
+## Placas da grade e da lona (patrocínio, casa, site), a palavra impressa na lona e o nome da
+## transmissão no replay. No Mundo real saem do site da casa (RealOrgs, 3.13.0).
+const ADS := ["VÉRTICE", "IMPACTO", "GARRA"]
+var _ads: Array = ADS.duplicate()
+var _print_word := ""
+var _tv_name := "CAGEPULSE TV"
+## Logo real em cores para os gráficos de TV (Mundo real) e o da lona clara, com a tinta.
+var _brand_tv: Texture2D = null
+var _brand_mat: Texture2D = null
+var _brand_mat_tint := Color.WHITE
 ## Gráficos de TV (TvGfx): a faixa da luta na apresentação e o resultado oficial com os cartões.
 var bout_info := {}
 var result_info := {}
@@ -1752,8 +1762,12 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		logo = ev.name.rstrip("0123456789 ").to_upper()
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
 	var ident := Promotions.identity(w, ev)
-	ring = not bool(Promotions.rules(w, ev).get("cage", true))
+	var rules := Promotions.rules(w, ev)
+	ring = not bool(rules.get("cage", true))
 	apply_identity(ident)
+	# Mundo real: gaiola circular quando o regulamento da casa pede (3.13.0).
+	if bool(rules.get("circle", false)) and not ring:
+		_circle = true
 
 
 ## Cor, sigla e logo oficial da casa (ver Promotions.identity). As ferramentas chamam direto.
@@ -1775,7 +1789,30 @@ func apply_identity(ident: Dictionary) -> void:
 	_broadcast.configure(_look)
 	_brand = null
 	_brand_w = null
-	if _mark == null and not OrgEmblems.has(_org_key):
+	_brand_tv = null
+	_brand_mat = null
+	# Mundo real: o logo oficial da casa na lona, na grade e nos gráficos (3.13.0).
+	var real := RealOrgs.of(ident) if _mark == null else {}
+	_ads = ADS.duplicate()
+	_print_word = ""
+	_tv_name = "CAGEPULSE TV"
+	if not real.is_empty():
+		var site := String(real.get("site", "")).trim_prefix("www.").trim_prefix("jp.").to_upper()
+		var spon := String(real.get("patrocinio", "")).to_upper()
+		var canal := String(real.get("canal", "")).get_slice(" · ", 0).to_upper()
+		_ads[0] = spon if spon != "" else site
+		_ads[2] = site if site != "" else _ads[2]
+		_print_word = site
+		if canal != "":
+			_tv_name = canal
+	if not real.is_empty() and RealOrgs.has_logo(real):
+		_brand = RealOrgs.logo(real, "escuro")
+		_brand_w = RealOrgs.logo(real, "branco")
+		_brand_tv = _brand
+		var mat := RealOrgs.canvas_logo(real)
+		_brand_mat = mat[0]
+		_brand_mat_tint = mat[1]
+	elif _mark == null and not OrgEmblems.has(_org_key):
 		_brand = OrgLook.mark(_look, 160)
 		_brand_w = OrgLook.mark(_look, 128, true)
 	_bake_key = Vector2.ZERO
@@ -10473,10 +10510,10 @@ func _draw_graphics(w: float, h: float, interval: float) -> void:
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.15, 0.1, 0.05, 0.12))
 		var tv_font := UfcTv.heavy()
 		var tv_size := maxi(7, int(_U * 0.42))
-		var tv_w := UfcTv.tw(tv_font, "CAGEPULSE TV", tv_size) + _U * 0.56
+		var tv_w := UfcTv.tw(tv_font, _tv_name, tv_size) + _U * 0.56
 		var tint := UIColors.L_RED if _ufc() else _broadcast.stripe
 		_ci.draw_rect(Rect2(0, 0, tv_w, bar), tint)
-		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, "CAGEPULSE TV", tv_size, OrgLook.ink_on(tint))
+		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, _tv_name, tv_size, OrgLook.ink_on(tint))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		var wins: Array = replay.get("win", [])
 		var tk := replay_take()
@@ -10900,6 +10937,8 @@ func _ufc() -> bool:
 func _tv_mark() -> Texture2D:
 	if _mark_w != null:
 		return _mark_w
+	if _brand_tv != null:
+		return _brand_tv
 	if _brand_w != null:
 		return _brand_w
 	if _emblem():
@@ -11866,7 +11905,7 @@ func _house_word() -> String:
 func _canvas_print() -> void:
 	var font := UfcTv.heavy()
 	var fs := maxi(16, roundi(_U * 0.92))
-	var title := "CAGEPULSE BOXE" if boxing else "CAGEPULSE MMA"
+	var title := "CAGEPULSE BOXE" if boxing else (_print_word if _print_word != "" else "CAGEPULSE MMA")
 	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var ink := Color("#DCE9FB", 0.74) if boxing else Color("#132139", 0.72)
 	_ink_plane(Vector2(0, 9.25), Vector2.RIGHT, 1.55)
@@ -11895,7 +11934,7 @@ func _canvas_print() -> void:
 			# Patrocínios diferentes em cada lateral. A tinta escura absorve
 			# parte da luz do tecido e não compete com os pés.
 			_ink_plane(Vector2(side * (7.58 if _ufc() else 6.53), 1.64), Vector2(1.0, -side * 0.33).normalized(), 1.42)
-			_sign("VÉRTICE" if side < 0.0 else "GARRA", _U * 1.33, _U * 4.34, Color("#132037", 0.68), 0 if side < 0.0 else 2)
+			_sign(_ads[0] if side < 0.0 else _ads[2], _U * 1.33, _U * 4.34, Color("#132037", 0.68), 0 if side < 0.0 else 2)
 			_view()
 
 
@@ -11928,7 +11967,7 @@ func _canvas_front_logos() -> void:
 		if mark != null:
 			OrgMarks.draw_centered(_ci, mark, Vector2.ZERO, minf(_U * 2.3, _U * 5.0 / OrgMarks.aspect(mark)), Color("#122039", 0.56))
 		else:
-			_sign("VÉRTICE" if sg < 0.0 else "GARRA", _U * 1.18, _U * 4.8, Color("#18293c", 0.53), 0 if sg < 0.0 else 2)
+			_sign(_ads[0] if sg < 0.0 else _ads[2], _U * 1.18, _U * 4.8, Color("#18293c", 0.53), 0 if sg < 0.0 else 2)
 		_view()
 
 
@@ -12239,7 +12278,7 @@ func _skirt_ads(a: Vector2, b: Vector2) -> void:
 		elif i == 1 and _brand_w != null:
 			OrgMarks.draw_centered(_ci, _brand_w, Vector2.ZERO, minf(height * 0.72, across.length() * 0.91 / OrgMarks.aspect(_brand_w)))
 		else:
-			_sign(["VÉRTICE", "IMPACTO", "GARRA"][i], height, across.length(), Color.WHITE if i == 1 else ink, i)
+			_sign(_ads[i], height, across.length(), Color.WHITE if i == 1 else ink, i)
 		_view()
 
 
@@ -12248,6 +12287,10 @@ func _sign(label: String, height: float, width: float, ink: Color, variant: int)
 		_apron_face = BrandLogo.font(865.0, 73.0)
 	var sz := _fit(_apron_face, label, maxi(8, int(height * 0.91)), width * 0.71)
 	var tw := _apron_face.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	if label not in ADS:
+		# Patrocínio e site de verdade: só a palavra, sem o símbolo inventado do lado.
+		_ci.draw_string(_apron_face, Vector2(-tw * 0.5, sz * 0.34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, ink)
+		return
 	var start := -tw * 0.5 + height * 0.47
 	_ci.draw_string(_apron_face, Vector2(start, sz * 0.34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, ink)
 	var p := Vector2(start - height * 0.55, 0)
@@ -12373,7 +12416,7 @@ func _draw_post(v: Vector2, k: int) -> void:
 		_ci.draw_line(band + Vector2(-hw, 0), band + Vector2(hw, 0), Color(0.02, 0.025, 0.03, 0.55), maxf(0.8, hw * 0.14))
 		_ci.draw_line(band + Vector2(-hw * 0.93, 1), band + Vector2(hw * 0.76, 1), Color(0.79, 0.84, 0.92, 0.17), 0.9)
 	if k in [1, 2] and production > 0 and not _ufc():
-		var name := "VÉRTICE" if k == 1 else "GARRA"
+		var name: String = _ads[0] if k == 1 else _ads[2]
 		if _league_art != "":
 			name = "PFL MMA" if _league_art == "pfl" else "ONEFC.COM"
 		_ci.draw_set_transform(_vo + base.lerp(top, 0.45)*_vzd, -PI*0.5, Vector2.ONE*_vzd)
@@ -12594,7 +12637,7 @@ func _draw_mat_seal(ec: Vector2) -> void:
 		_view()
 		for side: float in [-1,1]:
 			_ink_plane(Vector2(side * 7.28, 3.34), Vector2(1,-side*0.45).normalized(), 1.25)
-			_sign("VÉRTICE" if side < 0 else "GARRA",_U*1.24,_U*4.32,edge,0 if side < 0 else 2)
+			_sign(_ads[0] if side < 0 else _ads[2],_U*1.24,_U*4.32,edge,0 if side < 0 else 2)
 			_view()
 		return
 	if _emblem():
@@ -12632,9 +12675,12 @@ func _draw_mat_seal(ec: Vector2) -> void:
 		_ci.draw_arc(Vector2.ZERO, 4.08*_U, 0.0, TAU, 80, Color(_org,0.45), _U * 0.14)
 		_view()
 	if _brand != null:
-		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
+		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0). O logo
+		# real usa a versão que aparece na lona clara (3.13.0).
+		var seal := _brand_mat if _brand_mat != null else _brand
+		var tint := _brand_mat_tint if _brand_mat != null else Color(1, 1, 1, 0.78)
 		_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.0)
-		OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(_brand)), Color(1, 1, 1, 0.78))
+		OrgMarks.draw_centered(_ci, seal, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(seal)), tint)
 		_view()
 		return
 	_mat_view(ec, sq * 1.18)
@@ -13107,4 +13153,4 @@ static func _water_bead(verts: PackedVector2Array, colors: PackedColorArray, ind
 
 ## A noite é de um circuito com emblema desenhado (e não do UFC licenciado)?
 func _emblem() -> bool:
-	return _mark == null and OrgEmblems.has(_org_key)
+	return _mark == null and _brand_tv == null and OrgEmblems.has(_org_key)

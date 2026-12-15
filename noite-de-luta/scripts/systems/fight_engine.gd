@@ -448,6 +448,8 @@ var gpos := ""
 var judges: Array = []
 var ref_stop := 1.0
 var cards: Array = [[], [], []]
+## Mundo real (KSW): quem perdeu o peso começa o 1º round com 1 ponto a menos.
+var miss_point := [0, 0]
 var round_stats: Array = []
 var round_damage: Array = []
 ## Acertos a cada 30 s, mais o tempo em cada fase. Só para lutas com relatório.
@@ -642,6 +644,11 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 		_rhythm[i] = Vector3(0.17 * individual + 0.22 * poise, 0.25 * daring - 0.12 * poise,
 			clampf(0.45 * daring - 0.38 * poise + 0.19 * individual, -0.5, 0.5))
 	rules = opts.get("rules", {})
+	miss_point = [0, 0]
+	if bool(rules.get("miss_point", false)):
+		for side: Variant in opts.get("missed", []):
+			if int(side) in [0, 1]:
+				miss_point[int(side)] = 1
 	var weights: Array = opts.get("night_kg", [])
 	for i in 2:
 		var kg := float(weights[i]) if weights.size() == 2 else 0.0
@@ -3439,6 +3446,9 @@ func _score_round() -> void:
 			var dominant := lead >= 7.0 and float(impact[winner]) > 2.5 * float(impact[loser])
 			var threat := int(rs[winner]["kd"]) > 0 or int(rs[winner]["sub_lock"]) >= 2
 			card[loser] = 8 if dominant and (threat or float(rs[winner]["dmg"]) >= 10.0) else 9
+		if (cards[j] as Array).is_empty():
+			for i in 2:
+				card[i] -= int(miss_point[i])
 		cards[j].append(card)
 
 

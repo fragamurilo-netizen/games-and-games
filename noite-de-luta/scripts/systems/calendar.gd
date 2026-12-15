@@ -56,6 +56,10 @@ static func start_num(w: GameWorld, kind: String, key: String = "") -> int:
 			# https://www.sherdog.com/organizations/Ultimate-Fighting-Championship-UFC-2/recent-events/1
 			return 296 if ufc_calendar(w) else 262
 		"cont":
+			# Mundo real: a numeração de verdade da casa (CW, Jungle Fight, LFA, Brave).
+			var real := RealOrgs.number_of(Promotions.circuit_name(key)) if RealOrgs.active() else 0
+			if real > 0:
+				return real - 1
 			return int(CONT_START.get(key, 200)) if v2 else 20
 	return (125 + int(abs(hash(key)) % 40)) if v2 else 15
 
@@ -207,6 +211,11 @@ static func _continental(w: GameWorld, wk: int) -> void:
 	var city := _city(w, nat)
 	if nat == casa and String(cd.get("sede", "")) != "" and w.rng.randf() < 0.6:
 		city = String(cd["sede"])
+	if RealOrgs.active():
+		var spot := RealOrgs.pick_city(name, hash([w.seed, wk, "cidade-real"]))
+		if not spot.is_empty():
+			city = String(spot[0])
+			nat = String(spot[1])
 	var n := _next_num(w, name, start_num(w, "cont", confed))
 	_new_event(w, wk, 1, "%s %d" % [name, n], city, nat, int(cd.get("card", 8)))
 

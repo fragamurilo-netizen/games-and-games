@@ -60,6 +60,8 @@ static func of(ident: Dictionary) -> Dictionary:
 	if _cache.has(ck):
 		return _cache[ck]
 	var out := {"key": key, "name": name, "logo": String(ident.get("logo", "")), "c1": c1, "c2": c2, "ident": ident}
+	# Mundo real: o pacote vem do site da casa (RealOrgs). O UFC segue com o dele.
+	var real := RealOrgs.of(ident) if key != "ufc" else {}
 	var row: Array = CURATED.get(league if league != "" else key, [])
 	if key == "ufc" and not Promotions.licensed():
 		row = CURATED["lgc"]
@@ -76,6 +78,8 @@ static func of(ident: Dictionary) -> Dictionary:
 			out["channel"] = "%s TV" % String(ident.get("logo", "Liga"))
 	else:
 		_derive(out, ident)
+	if not real.is_empty():
+		RealOrgs.look(out, real)
 	_cache[ck] = out
 	return out
 
@@ -120,6 +124,10 @@ static func _derive(out: Dictionary, ident: Dictionary) -> void:
 ## da forma da marca (a placa inclinada pede letra larga e inclinada; o selo redondo, mais fina).
 static func title_font(look: Dictionary) -> Font:
 	var ident: Dictionary = look.get("ident", {})
+	if look.has("real"):
+		var rf := RealOrgs.font(look["real"])
+		if rf != null:
+			return rf
 	var fallback: Font = null
 	var k := "F|" + String(look.get("cut", "")) + "|" + String(look.get("key", ""))
 	if _cache.has(k):
@@ -142,6 +150,9 @@ static func mark(look: Dictionary, px: int, mono: bool = false) -> Texture2D:
 	var key := String(look.get("key", ""))
 	var c1: Color = look.get("c1", Color.RED)
 	var c2: Color = look.get("c2", Color.BLACK)
+	# Mundo real: o logo oficial baixado do site (a versão que aparece sobre o painel escuro).
+	if look.has("real") and RealOrgs.has_logo(look["real"]):
+		return RealOrgs.logo(look["real"], "branco" if mono else "escuro")
 	var league := OrgMarks.league(ident)
 	if league != "":
 		return OrgMarks.league_texture(league, mono)

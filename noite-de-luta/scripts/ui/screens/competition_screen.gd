@@ -37,6 +37,7 @@ func refresh() -> void:
 # --- Diretório ----------------------------------------------------------------------------
 
 func _directory(w: GameWorld) -> void:
+	_site_mode(false)
 	screen_title = "Organizações do mundo"
 	screen_subtitle = "Da liga de bairro ao topo"
 	UIManager.refresh_chrome()
@@ -97,8 +98,15 @@ func _org_row(w: GameWorld, series: String, ident: Dictionary, sub: String = "")
 func _page(w: GameWorld, series: String) -> void:
 	var ident := Promotions.ident_of_name(w, series + " 1")
 	if ident.is_empty():
+		_site_mode(false)
 		reset().add_child(UIKit.state_block("empty", "Organização não encontrada"))
 		return
+	# Mundo real: a página copia o site da casa (3.13.0).
+	var real := RealOrgs.of(ident)
+	if not real.is_empty():
+		_real_page(w, series, ident, real)
+		return
+	_site_mode(false)
 	var lk := OrgLook.of(ident)
 	var league := OrgMarks.league(ident)
 	screen_title = String(ident.get("name", series))
@@ -281,7 +289,7 @@ func _choose_stage(key: String) -> void:
 	refresh()
 
 
-func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, events: Array, lead: FightEvent) -> void:
+func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, events: Array, lead: FightEvent, own_tabs := true) -> void:
 	var tournament := org == "vfl"
 	var tabs := [["home", "Torneio" if tournament else "Títulos"], ["agenda", "Agenda"], ["info", "Liga"]]
 	if mark != "":
@@ -332,18 +340,19 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 		c.add_child(_tap(head, UIManager.push.bind("fighter", {"id":holder.id}), Color.TRANSPARENT))
 	else:
 		c.add_child(head)
-	var switches := UIKit.tabs(tabs, _tab, func(k: String):
-		if k == "files":
-			UIManager.push("perfis_mma", {"league": mark.to_upper()})
-		else:
-			_choose_tab(k))
-	if mark != "":
-		var files := switches.get_child(tabs.size() - 1) as Button
-		files.button_group = null
-		files.toggle_mode = false
-	c.add_child(switches)
-	if _tab != "home":
-		return
+	if own_tabs:
+		var switches := UIKit.tabs(tabs, _tab, func(k: String):
+			if k == "files":
+				UIManager.push("perfis_mma", {"league": mark.to_upper()})
+			else:
+				_choose_tab(k))
+		if mark != "":
+			var files := switches.get_child(tabs.size() - 1) as Button
+			files.button_group = null
+			files.toggle_mode = false
+		c.add_child(switches)
+		if _tab != "home":
+			return
 	var options := []
 	for div: String in divisions:
 		options.append([div, Matchmaker.division_short(div)])
@@ -661,3 +670,701 @@ class OrgHero:
 		if not prof.is_empty():
 			var l := I18n.t("Desde %d · %s") % [int(prof.get("desde", 1993)), String(prof.get("sede", ""))]
 			draw_string(small, Vector2(x, h * 0.42 + 46), l, HORIZONTAL_ALIGNMENT_LEFT, maxw, 13, Color(1, 1, 1, 0.75))
+
+
+# --- Página no estilo do site (Mundo real, 3.13.0) ---------------------------------------------
+# A casa real ganha a página que ela tem na internet: o cabeçalho com o logo, o menu com as abas
+# na ordem do site, a capa do tipo que o site usa (cartaz de encarada, cartão do próximo evento ou
+# faixa com o nome da noite) e as cores, a letra e o fundo da casa. As abas mostram o que o jogo
+# tem de verdade: noites, campeões, atletas, regulamento e a estrutura da organização.
+
+var _rtab := ""
+var _site_bg: ColorRect = null
+
+
+func _site_mode(on: bool, real: Dictionary = {}) -> void:
+	if on and _site_bg == null:
+		_site_bg = ColorRect.new()
+		_site_bg.name = "SiteBg"
+		_site_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_site_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_site_bg)
+		move_child(_site_bg, 0)
+	if _site_bg != null:
+		_site_bg.visible = on
+		if on:
+			_site_bg.color = RealOrgs.color(real, "fundo", Color("#111111"))
+	_margin_node.add_theme_constant_override(&"margin_left", 0 if on else UITokens.GUTTER)
+	_margin_node.add_theme_constant_override(&"margin_right", 0 if on else UITokens.GUTTER)
+	_margin_node.add_theme_constant_override(&"margin_top", 0 if on else UITokens.S3)
+
+
+## As noites da casa (pelo nome da identidade de cada uma): todas, as próximas, as últimas e a
+## primeira da fila.
+func _events_of(w: GameWorld, ident: Dictionary, org: String) -> Dictionary:
+	var mine: Array = []
+	var names := {}
+	for ev: FightEvent in w.events.values():
+		if org != "" and ev.kind != org:
+			continue
+		var idn := Promotions.identity(w, ev)
+		if String(idn.get("name", "")) == String(ident.get("name", "")) and String(idn.get("key", "")) == String(ident.get("key", "")):
+			mine.append(ev)
+			names[ev.name.rstrip("0123456789 ").strip_edges()] = true
+	var next := mine.filter(func(e: FightEvent) -> bool: return not e.done and e.week >= w.week)
+	next.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week < y.week)
+	var past := mine.filter(func(e: FightEvent) -> bool: return e.done)
+	past.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week > y.week)
+	return {"mine": mine, "names": names, "next": next, "past": past, "lead": next.front() if not next.is_empty() else null}
+
+
+## As abas do site que o jogo sabe mostrar, sempre com Regras e Sobre no fim quando o menu do
+## site não tem.
+func _site_tabs(real: Dictionary) -> Array:
+	var out: Array = []
+	var seen := {}
+	for it: Array in real.get("menu", []):
+		var kind := String(it[1])
+		if kind in RealOrgs.TABS and not seen.has(kind):
+			out.append([kind, String(it[0])])
+			seen[kind] = true
+	if not seen.has("eventos"):
+		out.push_front(["eventos", "Eventos"])
+	if not seen.has("regras") and not (real.get("regras", {}) as Dictionary).is_empty():
+		out.append(["regras", "Regras"])
+	if not seen.has("sobre"):
+		out.append(["sobre", "Sobre"])
+	return out
+
+
+func _choose_rtab(kind: String) -> void:
+	_rtab = kind
+	scroll_to_top()
+	refresh()
+
+
+func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionary) -> void:
+	var lk := OrgLook.of(ident)
+	var org := String(ident.get("league", ""))
+	var evs := _events_of(w, ident, org)
+	screen_title = String(ident.get("name", series))
+	screen_subtitle = String(real.get("site", real.get("sede", "")))
+	UIManager.refresh_chrome()
+	_site_mode(true, real)
+	var c := reset()
+	c.add_theme_constant_override(&"separation", 0)
+	var tabs := _site_tabs(real)
+	var kinds := tabs.map(func(t: Array) -> String: return String(t[0]))
+	if _rtab not in kinds:
+		_rtab = String(params.get("tab", kinds[0]))
+		if _rtab not in kinds:
+			_rtab = kinds[0]
+	c.add_child(SiteBar.make(real, lk))
+	c.add_child(_site_nav(real, tabs))
+	var dark := RealOrgs.color(real, "fundo").get_luminance() < 0.5
+	var ink := RealOrgs.color(real, "tinta", Color.WHITE if dark else Color("#111111"))
+	var body := UIKit.vbox(UITokens.S3)
+	match _rtab:
+		"eventos":
+			c.add_child(SiteHero.make(w, real, lk, evs.lead, evs.past.front() if not (evs.past as Array).is_empty() else null))
+			_site_events(w, body, real, ink, "Próximos eventos", (evs.next as Array).slice(0, 6))
+			_site_events(w, body, real, ink, "Resultados", (evs.past as Array).slice(0, 8))
+			if (evs.mine as Array).is_empty():
+				# Sem noite no calendário: a página mostra quem manda na casa, como o site faz
+				# entre um evento e outro.
+				body.add_child(_site_text("Sem noites no calendário agora.", Color(ink, 0.7), 24))
+				_site_champions(w, body, real, ink, ident, lk, evs)
+		"campeoes":
+			if org in Leagues.KINDS:
+				_tab = "home"
+				_league_home(w, body, lk, Leagues.spec(w, org), org, OrgMarks.league(ident), evs.mine, evs.lead, false)
+			else:
+				_site_champions(w, body, real, ink, ident, lk, evs)
+		"atletas":
+			_site_athletes(w, body, real, ink, ident, series, evs)
+		"regras":
+			_site_rules(w, body, real, ink, evs)
+		"sobre":
+			_site_about(w, body, real, ink, ident, evs)
+	c.add_child(UIKit.margin(body, UITokens.GUTTER, UITokens.S4, UITokens.GUTTER, UITokens.S4))
+
+
+## Título de seção do site: a letra da casa em caixa alta, com o filete do destaque embaixo.
+func _site_head(real: Dictionary, text: String, ink: Color) -> Control:
+	var box := UIKit.vbox(6)
+	var l := UIKit.colored(I18n.t(text).to_upper(), ink)
+	var f := RealOrgs.font(real)
+	if f != null:
+		l.add_theme_font_override(&"font", f)
+	l.add_theme_font_size_override(&"font_size", 31)
+	box.add_child(UIKit.fit_font(l, 20))
+	var rule := ColorRect.new()
+	rule.color = RealOrgs.color(real, "destaque", Color.RED)
+	rule.custom_minimum_size = Vector2(52, 4)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(rule)
+	return box
+
+
+func _site_text(text: String, color: Color, px: int, weight := 560.0) -> Label:
+	var l := UIKit.colored(I18n.t(text), color, "", true)
+	l.add_theme_font_override(&"font", BrandLogo.font(weight, 96))
+	l.add_theme_font_size_override(&"font_size", px)
+	return l
+
+
+## O menu do site: as abas na ordem da casa, na letra dela, com o destaque embaixo da aba aberta
+## (ou a pílula, nos sites que usam botão redondo).
+func _site_nav(real: Dictionary, tabs: Array) -> Control:
+	var bar := RealOrgs.color(real, "barra", Color("#111111"))
+	var ink := OrgLook.ink_on(bar)
+	var accent := RealOrgs.color(real, "destaque", Color.RED)
+	var pill := String(real.get("botao", "")) == "pilula"
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bar
+	sb.border_width_bottom = 1
+	sb.border_color = Color(ink, 0.14)
+	panel.add_theme_stylebox_override(&"panel", sb)
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sc.custom_minimum_size.y = 66
+	var row := UIKit.hbox(2)
+	var font := RealOrgs.font(real)
+	for t: Array in tabs:
+		var kind := String(t[0])
+		var on := kind == _rtab
+		var b := Button.new()
+		b.text = I18n.t(String(t[1])).to_upper()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 50 if on and pill else 64)
+		if font != null:
+			b.add_theme_font_override(&"font", font)
+		b.add_theme_font_size_override(&"font_size", 21)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0, 0, 0, 0)
+		st.content_margin_left = 18
+		st.content_margin_right = 18
+		st.content_margin_top = 10
+		st.content_margin_bottom = 10
+		var col := Color(ink, 0.7)
+		if on and pill:
+			st.bg_color = accent
+			st.set_corner_radius_all(26)
+			st.content_margin_top = 8
+			st.content_margin_bottom = 8
+			col = OrgLook.ink_on(accent)
+		elif on:
+			st.border_width_bottom = 4
+			st.border_color = accent
+			col = ink
+		for sname: StringName in [&"normal", &"hover", &"pressed", &"focus", &"hover_pressed"]:
+			b.add_theme_stylebox_override(sname, st)
+		for cname: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
+			b.add_theme_color_override(cname, col)
+		b.pressed.connect(_choose_rtab.bind(kind))
+		if on and pill:
+			var holder := CenterContainer.new()
+			holder.add_child(b)
+			row.add_child(holder)
+		else:
+			row.add_child(b)
+	sc.add_child(UIKit.margin(row, 8, 0, 8, 0))
+	panel.add_child(sc)
+	return panel
+
+
+## Lista de noites como no site: a data em bloco na cor da casa, o nome como a casa escreve e a
+## luta principal.
+func _site_events(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, title: String, list: Array) -> void:
+	if list.is_empty():
+		return
+	body.add_child(_site_head(real, title, ink))
+	var accent := RealOrgs.color(real, "destaque", Color.RED)
+	var date_ink := accent if absf(accent.get_luminance() - RealOrgs.color(real, "fundo").get_luminance()) > 0.25 else ink
+	var font := RealOrgs.font(real)
+	var rows := UIKit.vbox(0)
+	for ev: FightEvent in list:
+		var d := GameWorld.date_of(ev.week, 5)
+		var row := UIKit.hbox(18)
+		var day := UIKit.vbox(0)
+		day.custom_minimum_size.x = 66
+		var dn := UIKit.colored("%02d" % int(d["day"]), date_ink)
+		dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dn.add_theme_font_override(&"font", font if font != null else BrandLogo.font(860, 90))
+		dn.add_theme_font_size_override(&"font_size", 38)
+		day.add_child(dn)
+		var mn := UIKit.colored(Fmt.month(int(d["month"])).to_upper(), Color(ink, 0.7))
+		mn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mn.add_theme_font_override(&"font", BrandLogo.font(700, 90))
+		mn.add_theme_font_size_override(&"font_size", 17)
+		day.add_child(mn)
+		row.add_child(day)
+		var copy := UIKit.vbox(2)
+		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var tl := UIKit.colored(RealOrgs.event_title(real, ev.name, ev.city).to_upper(), ink)
+		tl.add_theme_font_override(&"font", font if font != null else BrandLogo.font(820, 90))
+		tl.add_theme_font_size_override(&"font_size", 26)
+		copy.add_child(UIKit.fit_font(tl, 17))
+		var sub := ev.city
+		var me := _main_line(w, ev)
+		if me != "":
+			sub = me + "  ·  " + sub
+		copy.add_child(_site_text(sub, Color(ink, 0.72), 21))
+		row.add_child(copy)
+		var eid := ev.id
+		rows.add_child(_tap(UIKit.margin(row, 0, 16, 0, 16), func(): UIManager.push("event", {"id": eid}), Color(0, 0, 0, 0)))
+		var line := ColorRect.new()
+		line.color = Color(ink, 0.12)
+		line.custom_minimum_size.y = 1
+		rows.add_child(line)
+	body.add_child(rows)
+
+
+## Campeões da casa: o cinturão desenhado e quem tem cada um. Promoção sem cinturão no jogo mostra
+## os nomes que mais venceram ali (o ranking da casa).
+func _site_champions(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, lk: Dictionary, evs: Dictionary) -> void:
+	var key := String(ident.get("key", ""))
+	var champs: Array = []
+	if OrgEmblems.has(key) and key not in ["dwcs", "lgc"]:
+		for d: Dictionary in DataDB.divisions():
+			var f := Promotions.cont_champ(w, key, String(d["id"]))
+			if f != null:
+				champs.append([String(d["id"]), f])
+	body.add_child(_site_head(real, "Cinturão" if not champs.is_empty() else "Ranking da casa", ink))
+	if not champs.is_empty():
+		var belt := BeltArt.make(lk, 300.0)
+		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(belt)
+		var cc := UIKit.card("Card", UITokens.S1)
+		for it: Array in champs:
+			var cf: Fighter = it[1]
+			var cid := cf.id
+			cc.add_child(FightKit.fighter_row(w, cf, func(): UIManager.push("fighter", {"id": cid}), "%s · %s" % [Matchmaker.division_name(String(it[0])), cf.record_text()], UIColors.GOLD, "Campeã" if cf.is_female() else "Campeão"))
+		body.add_child(UIKit.card_panel(cc))
+		return
+	_site_winners(w, body, real, ink, ident, String(ident.get("name", "")), evs, 8)
+
+
+func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, series: String, evs: Dictionary, n: int) -> Array:
+	var key := String(ident.get("key", ""))
+	var names: Dictionary = evs.names
+	var home := ""
+	for nat: String in DataDB.mma().get("national_promos", {}):
+		if nat.begins_with("_"):
+			continue
+		for pr: Array in (DataDB.mma()["national_promos"] as Dictionary)[nat]:
+			if String(pr[0]) == series:
+				home = nat
+	var wins := {}
+	var grads: Array = []
+	for f: Fighter in w.fighters.values():
+		var won := 0
+		var fought := false
+		var hist: Array = f.history
+		if (home != "" and f.nation == home) or (OrgEmblems.has(key) and key not in ["lgc", "dwcs"] and Promotions.circuit_of(f) == key):
+			hist = f.history + PastFights.of(w, f)
+		for h: Dictionary in hist:
+			var s := String(h.get("event", "")).rstrip("0123456789 ").strip_edges()
+			if names.has(s) or s == series:
+				fought = true
+				if String(h.get("res", "")) in ["W", "V"]:
+					won += 1
+		if won > 0:
+			wins[f.id] = won
+		if fought and Promotions.on_roster(w, f) and not f.retired:
+			grads.append(f)
+	if wins.is_empty():
+		body.add_child(_site_text("Ninguém venceu aqui ainda nesta carreira.", Color(ink, 0.7), 22))
+		return grads
+	var ids := wins.keys()
+	ids.sort_custom(func(x: int, y: int) -> bool: return int(wins[x]) > int(wins[y]) or (int(wins[x]) == int(wins[y]) and w.fighter(x).popularity > w.fighter(y).popularity))
+	var cc := UIKit.card("Card", UITokens.S1)
+	var pos := 0
+	for fid: int in ids.slice(0, n):
+		pos += 1
+		var f := w.fighter(fid)
+		var num := UIKit.colored("%d" % pos, RealOrgs.color(real, "destaque", UIColors.GOLD), "H2")
+		num.custom_minimum_size.x = 30
+		cc.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [f.record_text(), Matchmaker.division_name(f.division)], Color(0, 0, 0, 0),
+			Fmt.plural(int(wins[fid]), "vitória", "vitórias"), null, "", Color(0, 0, 0, 0), num))
+	body.add_child(UIKit.card_panel(cc))
+	return grads
+
+
+func _site_athletes(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, series: String, evs: Dictionary) -> void:
+	body.add_child(_site_head(real, "Quem manda na casa", ink))
+	var grads := _site_winners(w, body, real, ink, ident, String(ident.get("name", series)), evs, 6)
+	if grads.is_empty():
+		return
+	grads.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.popularity > y.popularity)
+	body.add_child(_site_head(real, I18n.t("Daqui para o %s") % Promotions.top_short(), ink))
+	var gc := UIKit.card("Card", UITokens.S1)
+	for f: Fighter in grads.slice(0, 5):
+		var fid := f.id
+		gc.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [w.rank_text(f), f.record_text()]))
+	body.add_child(UIKit.card_panel(gc))
+
+
+## O regulamento da casa: seis fichas curtas (palco, cotoveladas, chão, juízes, pesagem e rounds)
+## e embaixo só o que é dela.
+func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, evs: Dictionary) -> void:
+	var rg: Dictionary = real.get("regras", {})
+	body.add_child(_site_head(real, String(rg.get("nome", "Regras")), ink))
+	var r: Dictionary = {}
+	if not (evs.mine as Array).is_empty():
+		r = Promotions.rules(w, (evs.mine as Array)[0])
+	else:
+		r = RealOrgs.apply_rules((Promotions.RULES["unificadas"] as Dictionary).duplicate(), real)
+	var rounds: Array = r.get("rounds", [3, 5])
+	var ground := "Joelhada na cabeça" if bool(r.get("ground_knees", false)) else "Joelhada só no corpo"
+	if bool(r.get("soccer", false)):
+		ground = "Chute, pisão e joelhada"
+	var weigh := String({"vespera": "Na véspera", "mesmo_dia": "No dia da luta", "hidratacao": "Com hidratação"}.get(String(r.get("weigh", "vespera")), "Na véspera"))
+	var tiles := [["Palco", RealOrgs.stage_name(r)], ["Cotoveladas", "Liberadas" if bool(r.get("elbows", true)) else "Proibidas"],
+		["No chão", ground], ["Juízes", "Luta inteira" if String(r.get("judging", "round")) == "luta" else "Round a round"],
+		["Pesagem", weigh], ["Rounds", ("%d × 5 min" % int(rounds[0])) + ("" if rounds.size() < 2 or int(rounds[1]) == int(rounds[0]) else ("  ·  " + I18n.t("título %d") % int(rounds[1])))]]
+	var accent := RealOrgs.color(real, "destaque", Color.RED)
+	var dark := RealOrgs.color(real, "fundo").get_luminance() < 0.5
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 10)
+	grid.add_theme_constant_override(&"v_separation", 10)
+	for it: Array in tiles:
+		var p := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(1, 1, 1, 0.06) if dark else Color(0, 0, 0, 0.045)
+		st.border_width_left = 4
+		st.border_color = accent
+		st.content_margin_left = 16
+		st.content_margin_right = 12
+		st.content_margin_top = 12
+		st.content_margin_bottom = 12
+		p.add_theme_stylebox_override(&"panel", st)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := UIKit.vbox(2)
+		v.add_child(_site_text(String(it[0]).to_upper(), Color(ink, 0.55), 17, 720.0))
+		var val := _site_text(String(it[1]), ink, 24, 700.0)
+		v.add_child(val)
+		p.add_child(v)
+		grid.add_child(p)
+	body.add_child(grid)
+	var own: Array = rg.get("extra", [])
+	var house := []
+	for x: String in ["Árbitro pode rever o lance no vídeo", "Quem perde o peso começa com 1 ponto a menos", "Cartão amarelo: 10% da bolsa", "Disputa de título não termina empatada"]:
+		if x in RealOrgs.rule_lines(r):
+			house.append(x)
+	if own.is_empty() and house.is_empty():
+		return
+	body.add_child(_site_head(real, I18n.t("Diferenças das regras unificadas"), ink))
+	var list := UIKit.vbox(12)
+	for line: Variant in own + house.filter(func(x: String) -> bool: return not own.any(func(o: Variant) -> bool: return String(o).begins_with(x.left(14)))):
+		var row := UIKit.hbox(12)
+		var dot := ColorRect.new()
+		dot.color = accent
+		dot.custom_minimum_size = Vector2(8, 8)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(dot)
+		var l := _site_text(String(line), ink, 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		list.add_child(row)
+	body.add_child(list)
+	var src: Array = real.get("fontes", [])
+	if not src.is_empty():
+		body.add_child(_site_text(I18n.t("Fonte: %s") % String(src.back()).replace("https://", "").replace("www.", ""), Color(ink, 0.5), 17))
+
+
+## Estrutura da organização: ficha, transmissão, patrocínio, numeração e o que a faz diferente.
+func _site_about(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, evs: Dictionary) -> void:
+	var p := Promotions.profile_of(w, ident)
+	body.add_child(_site_head(real, String(real.get("completo", ident.get("name", ""))), ink))
+	var lema := String(real.get("lema", p.get("lema", "")))
+	var accent := RealOrgs.color(real, "destaque", ink)
+	var readable := accent if absf(accent.get_luminance() - RealOrgs.color(real, "fundo").get_luminance()) > 0.25 else ink
+	if lema != "":
+		body.add_child(_site_text(lema, readable, 26, 760.0))
+	var facts: Array = []
+	if int(p.get("desde", 0)) > 0:
+		facts.append(["Desde", str(int(p["desde"]))])
+	if String(p.get("sede", "")) != "":
+		facts.append(["Sede", String(p["sede"])])
+	if String(real.get("canal", "")) != "":
+		facts.append(["Transmissão", String(real["canal"])])
+	if String(real.get("patrocinio", "")) != "":
+		facts.append(["Patrocínio", String(real["patrocinio"])])
+	var lead: FightEvent = evs.lead
+	if lead != null:
+		facts.append(["Próxima noite", RealOrgs.event_title(real, lead.name, lead.city)])
+	facts.append(["Noites marcadas", str((evs.next as Array).size())])
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 22)
+	grid.add_theme_constant_override(&"v_separation", 12)
+	for it: Array in facts:
+		var k := _site_text(String(it[0]).to_upper(), Color(ink, 0.55), 18, 720.0)
+		k.autowrap_mode = TextServer.AUTOWRAP_OFF
+		grid.add_child(k)
+		var v := _site_text(String(it[1]), ink, 23, 660.0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(v)
+	body.add_child(grid)
+	var st: Array = real.get("estrutura", [])
+	if not st.is_empty():
+		body.add_child(_site_head(real, "Estrutura", ink))
+		var list := UIKit.vbox(14)
+		for line: Variant in st:
+			var row := UIKit.hbox(12)
+			var dot := ColorRect.new()
+			dot.color = accent
+			dot.custom_minimum_size = Vector2(8, 8)
+			dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(dot)
+			var l := _site_text(String(line), ink, 22)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(l)
+			list.add_child(row)
+		body.add_child(list)
+	var promoter := ScaleKit.promoter(ScaleKit.Desk.profile(String(ident.get("league", ident.get("key", ""))), String(ident.get("name", ""))))
+	body.add_child(UIKit.card_panel(_wrap_card(promoter)))
+
+
+func _wrap_card(inner: Control) -> VBoxContainer:
+	var c := UIKit.card("Card", UITokens.S1)
+	c.add_child(inner)
+	return c
+
+
+## Cabeçalho do site: a barra da casa com o logo oficial.
+class SiteBar:
+	extends Control
+	var real: Dictionary
+	var look: Dictionary
+	var _logo: Array = []
+
+	static func make(r: Dictionary, lk: Dictionary) -> SiteBar:
+		var b := SiteBar.new()
+		b.real = r
+		b.look = lk
+		b.custom_minimum_size = Vector2(0, 100)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b._logo = RealOrgs.logo_on(r, RealOrgs.color(r, "barra", Color("#111111")))
+		return b
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var bar := RealOrgs.color(real, "barra", Color("#111111"))
+		draw_rect(Rect2(Vector2.ZERO, size), bar)
+		var tex: Texture2D = _logo[0] if not _logo.is_empty() else null
+		if tex != null:
+			var asp := OrgMarks.aspect(tex)
+			var mh := h * (0.8 if asp < 1.6 else 0.56)
+			var mw := minf(mh * asp, w * 0.62)
+			mh = mw / asp
+			draw_texture_rect(tex, Rect2(Vector2(22, (h - mh) * 0.5), Vector2(mw, mh)), false, _logo[1])
+		else:
+			var f := OrgLook.title_font(look)
+			var nm := String(look.get("name", "")).to_upper()
+			var fs := 46
+			while fs > 20 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.8:
+				fs -= 1
+			draw_string(f, Vector2(22, h * 0.5 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OrgLook.ink_on(bar))
+			var accent := RealOrgs.color(real, "destaque", Color.RED)
+			draw_rect(Rect2(22, h * 0.5 + fs * 0.36 + 8, 40, 4), accent)
+
+
+## A capa do site: cartaz da encarada (KSW, PFL, Jungle), cartão do próximo evento (ONE, Oktagon)
+## ou faixa com o nome da noite (Cage Warriors, LFA).
+class SiteHero:
+	extends Control
+	var real: Dictionary
+	var look: Dictionary
+	var kind := "faixa"
+	var tag := ""
+	var title := ""
+	var when := ""
+	var matchup := ""
+	var countdown := ""
+	var sponsor := ""
+	var hashtag := ""
+	var _logo: Array = []
+
+	static func make(w: GameWorld, r: Dictionary, lk: Dictionary, ev: FightEvent, last: FightEvent) -> SiteHero:
+		var h := SiteHero.new()
+		h.real = r
+		h.look = lk
+		h.kind = String(r.get("capa", "faixa"))
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.clip_contents = true
+		h.sponsor = String(r.get("patrocinio", ""))
+		var shown := ev if ev != null else last
+		var fa: Fighter = null
+		var fb: Fighter = null
+		if shown != null:
+			h.tag = I18n.t("Próximo evento" if ev != null else "Último evento")
+			h.title = RealOrgs.event_title(r, shown.name, shown.city)
+			h.hashtag = RealOrgs.hashtag(r, shown.name)
+			h.when = "%s  ·  %s" % [GameWorld.fight_date_text(shown.week, false), shown.city]
+			for b: Bout in Card.bouts(w, shown):
+				if b.main_event:
+					fa = w.fighter(b.a)
+					fb = w.fighter(b.b)
+					if fa != null and fb != null:
+						h.matchup = "%s  ×  %s" % [fa.short_name().to_upper(), fb.short_name().to_upper()]
+					break
+			if ev != null:
+				var days := maxi(0, (ev.week - w.week) * 7)
+				h.countdown = I18n.t("Esta semana") if days == 0 else I18n.t("Em %s") % Fmt.plural(days, "dia", "dias")
+		else:
+			h.kind = "vazio"
+			h._logo = RealOrgs.logo_on(r, RealOrgs.color(r, "painel", Color("#111111")))
+			h.tag = I18n.t("Calendário")
+			h.when = I18n.t("Sem noite marcada")
+		var poster := h.kind == "cartaz" and fa != null and fb != null
+		if h.kind == "cartaz" and not poster:
+			h.kind = "faixa"
+		h.custom_minimum_size = Vector2(0, {"cartaz": 470, "cartao": 300, "faixa": 290, "vazio": 230}.get(h.kind, 290))
+		if poster:
+			for i in 2:
+				var f: Fighter = fa if i == 0 else fb
+				var cut := FightKit.cutout(w, f, 300, i == 1)
+				cut.belt = false
+				h.add_child(cut)
+				cut.size = cut.custom_minimum_size
+				cut.set_meta(&"side", i)
+			# Nomes e contagem por cima dos dois recortes.
+			var over := Control.new()
+			over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			h.add_child(over)
+			over.draw.connect(h._draw_names.bind(over, fa, fb))
+		return h
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			for ch: Node in get_children():
+				var c := ch as Control
+				if c != null and c.has_meta(&"side"):
+					var side := int(c.get_meta(&"side"))
+					c.position = Vector2(-30.0 if side == 0 else size.x - c.size.x + 30.0, size.y - c.size.y)
+				elif c != null:
+					c.queue_redraw()
+
+	func _fit(f: Font, text: String, px: int, maxw: float) -> int:
+		while px > 16 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > maxw:
+			px -= 1
+		return px
+
+	func _center(f: Font, text: String, y: float, px: int, col: Color) -> void:
+		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(f, Vector2((size.x - tw) * 0.5, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+	func _draw_names(ci: Control, fa: Fighter, fb: Fighter) -> void:
+		var w := ci.size.x
+		var h := ci.size.y
+		var panel := RealOrgs.color(real, "painel", Color("#111111"))
+		var accent := RealOrgs.color(real, "destaque", Color.RED)
+		var font := OrgLook.title_font(look)
+		var small := BrandLogo.font(700.0, 92.0)
+		# Faixa lisa embaixo para os nomes (sem degradê, como manda o jeito dos menus).
+		ci.draw_rect(Rect2(0, h - 96, w, 96), Color(panel, 0.94))
+		for i in 2:
+			var f: Fighter = fa if i == 0 else fb
+			var nm := f.last.to_upper() if f.last != "" else f.short_name().to_upper()
+			var fs := _fit(font, nm, 44, w * 0.4)
+			var tw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			ci.draw_string(font, Vector2(22.0 if i == 0 else w - 22.0 - tw, h - 56), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+			var rec := f.record_text()
+			var rw := small.get_string_size(rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			ci.draw_string(small, Vector2(22.0 if i == 0 else w - 22.0 - rw, h - 28), rec, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.72))
+		var vs := "VS"
+		var vw := font.get_string_size(vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+		ci.draw_string(font, Vector2((w - vw) * 0.5, h - 60), vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, accent if accent.get_luminance() > 0.2 else Color.WHITE)
+		if countdown != "":
+			var ct := countdown.to_upper()
+			var cw := small.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26
+			var r := Rect2((w - cw) * 0.5, h - 42, cw, 28)
+			ci.draw_rect(r, accent)
+			ci.draw_string(small, Vector2(r.position.x + 13, r.position.y + 21), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, OrgLook.ink_on(accent))
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var panel := RealOrgs.color(real, "painel", Color("#111111"))
+		var bar := RealOrgs.color(real, "barra", panel)
+		var accent := RealOrgs.color(real, "destaque", Color.RED)
+		var accent2 := RealOrgs.color(real, "destaque2", accent)
+		var font := OrgLook.title_font(look)
+		var small := BrandLogo.font(700.0, 92.0)
+		var pill := String(real.get("botao", "")) == "pilula"
+		match kind:
+			"cartao":
+				draw_rect(Rect2(Vector2.ZERO, size), RealOrgs.color(real, "fundo", panel))
+				var card := Rect2(20, 20, w - 40, h - 40)
+				draw_rect(card, accent)
+				var ink := OrgLook.ink_on(accent)
+				draw_string(small, Vector2(card.position.x + 24, card.position.y + 40), tag.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(ink, 0.75))
+				var box_w := 128.0 if countdown != "" else 0.0
+				var tw := card.size.x - 48 - box_w
+				var fs := _fit(font, title.to_upper(), 50, tw)
+				draw_string(font, Vector2(card.position.x + 24, card.position.y + 96), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+				draw_string(small, Vector2(card.position.x + 24, card.position.y + 134), when, HORIZONTAL_ALIGNMENT_LEFT, tw, 21, ink)
+				if matchup != "":
+					var ms := _fit(font, matchup, 32, card.size.x - 48)
+					draw_string(font, Vector2(card.position.x + 24, card.end.y - 32), matchup, HORIZONTAL_ALIGNMENT_LEFT, -1, ms, ink)
+				if countdown != "":
+					var bx := Rect2(card.end.x - 24 - box_w, card.position.y + 24, box_w, 92)
+					draw_rect(bx, Color("#111111"))
+					var txt := countdown.to_upper().replace(I18n.t("Em").to_upper() + " ", "")
+					var parts := txt.split(" ", false)
+					var num := parts[0] if not parts.is_empty() else txt
+					var unit := " ".join(parts.slice(1))
+					var ns := _fit(font, num, 46, bx.size.x - 14)
+					var nw := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x
+					draw_string(font, Vector2(bx.get_center().x - nw * 0.5, bx.position.y + 54), num, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, accent)
+					var us := _fit(small, unit, 16, bx.size.x - 12)
+					var uw := small.get_string_size(unit, HORIZONTAL_ALIGNMENT_LEFT, -1, us).x
+					draw_string(small, Vector2(bx.get_center().x - uw * 0.5, bx.end.y - 14), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, us, Color.WHITE)
+			"cartaz":
+				draw_rect(Rect2(Vector2.ZERO, size), panel)
+				var y := 48.0
+				if sponsor != "":
+					_center(small, sponsor.to_upper(), y, 19, accent2 if accent2.get_luminance() > 0.3 else Color(1, 1, 1, 0.8))
+					y += 8
+				var fs := _fit(font, title.to_upper(), 58, w - 48)
+				_center(font, title.to_upper(), y + fs * 0.92, fs, Color.WHITE)
+				_center(small, when.to_upper(), y + fs * 0.92 + 32, 19, Color(1, 1, 1, 0.78))
+			"vazio":
+				draw_rect(Rect2(Vector2.ZERO, size), panel)
+				var tex: Texture2D = _logo[0] if not _logo.is_empty() else null
+				if tex != null:
+					var asp := OrgMarks.aspect(tex)
+					var mh := minf(h * 0.5, (w * 0.6) / asp)
+					draw_texture_rect(tex, Rect2(Vector2((w - mh * asp) * 0.5, h * 0.42 - mh * 0.5), Vector2(mh * asp, mh)), false, _logo[1])
+				else:
+					var nm := String(look.get("name", "")).to_upper()
+					_center(font, nm, h * 0.48, _fit(font, nm, 54, w - 48), Color.WHITE)
+				_center(small, when.to_upper(), h - 34, 19, Color(1, 1, 1, 0.7))
+			_:
+				draw_rect(Rect2(Vector2.ZERO, size), bar if bar.get_luminance() < 0.5 else panel)
+				var tag_t := tag.to_upper()
+				var tgw := small.get_string_size(tag_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 30
+				var tr := Rect2(24, 30, tgw, 34)
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = accent
+				sb.set_corner_radius_all(17 if pill else 0)
+				draw_style_box(sb, tr)
+				draw_string(small, Vector2(tr.position.x + 15, tr.position.y + 24), tag_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, OrgLook.ink_on(accent))
+				if hashtag != "":
+					var hw := small.get_string_size(hashtag, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+					draw_string(small, Vector2(w - 24 - hw, 54), hashtag, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, 0.6))
+				var fs := _fit(font, title.to_upper(), 62, w - 48)
+				draw_string(font, Vector2(24, 92 + fs * 0.9), title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+				var line := when.to_upper() + ("" if countdown == "" else "  ·  " + countdown.to_upper())
+				draw_string(small, Vector2(24, 92 + fs * 0.9 + 40), line, HORIZONTAL_ALIGNMENT_LEFT, w - 48, 20, Color(1, 1, 1, 0.75))
+				if matchup != "":
+					var ms := _fit(font, matchup, 32, w - 48)
+					draw_string(font, Vector2(24, h - 34), matchup, HORIZONTAL_ALIGNMENT_LEFT, -1, ms, accent if accent.get_luminance() > 0.25 else Color.WHITE)

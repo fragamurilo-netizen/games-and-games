@@ -193,7 +193,9 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   fundo preto chapado, barras pretas, cinzas neutros, `InkButton` em chapa branca com letra preta;
   o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
   noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
-  pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
+  pé da lista ou ladrilho atrás de ícone. Desde a 3.15.0 (pedido do dono: "menos vibe-coded") também
+  nada de cortes "///" em botão, barra, aba ou título de seção, nem listras e trama nos cartazes:
+  `Ringside.poster` e `Ringside.backdrop` são chapados. Página de atleta: corpo inteiro à direita
   (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). Navegação (1.72): o
   Menu do cabeçalho (`TopBar.menu_btn`, tela `secoes`) leva busca de atletas e todas as seções;
   seção nova do jogo entra num grupo dele. Página de leitura mostra a barra de baixo (`show_nav`);
@@ -214,7 +216,7 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   outros eventos continuam fictícios.
   **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
   (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
-  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda.
+  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda. Desde a 3.15.0 cada competição real tem ficha em `data/world/competicoes_reais.json` (site, cores, letra, menu, placar de TV, patrocinador, regulamento, cidades, numeração) lida só por `RealOrgs`; logos oficiais em `assets/brand/real/` (origem em `FONTES.md`).
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.

@@ -124,6 +124,16 @@ static func circuit_of(f: Fighter) -> String:
 	return circuit_of_nation(f.nation)
 
 
+## O circuito de uma noite continental pelo nome dela ("Southern Cross FC 114" é da Oceania
+## mesmo em Sydney, que no mapa do jogo é da Ásia); sem nome conhecido, pelo país da noite.
+static func circuit_of_event(ev: FightEvent) -> String:
+	var cont: Dictionary = DataDB.mma().get("continental", {})
+	for confed: String in cont:
+		if ev.name.begins_with(String(cont[confed]) + " "):
+			return confed
+	return circuit_of_nation(ev.nation)
+
+
 static func circuit_name(confed: String) -> String:
 	return String((DataDB.mma()["continental"] as Dictionary).get(confed, "Circuito Continental"))
 
@@ -144,15 +154,15 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 	if ev.kind == "reality":
 		return "reality"
 	if ev.tier == 1:
-		return circuit_of_nation(ev.nation)
+		return circuit_of_event(ev)
 	return "reg"
 
 
 ## Identidade de um circuito continental (para o emblema fora da noite: cinturões, rankings).
 static func circuit_ident(confed: String) -> Dictionary:
 	var o: Dictionary = ORGS.get(confed, ORGS["lgc"])
-	return {"key": confed, "name": circuit_name(confed), "logo": RealWorld.circuit_logo(confed, String(o.get("logo", confed))), "c1": Color(String(o["c1"])),
-		"c2": Color(String(o["c2"])), "shape": String(o["shape"])}
+	return RealOrgs.dress({"key": confed, "name": circuit_name(confed), "logo": RealWorld.circuit_logo(confed, String(o.get("logo", confed))), "c1": Color(String(o["c1"])),
+		"c2": Color(String(o["c2"])), "shape": String(o["shape"])})
 
 
 ## Mesmo emblema nos cards, no histórico e na página da liga. Os
@@ -163,8 +173,8 @@ static func _league_ident(o: String) -> Dictionary:
 	var mark := {"s": label, "sub": "", "m": "louros" if season else "cinturao",
 		"f": "escudo" if season else "hexagono", "c1": "#B01C36" if season else "#15171A",
 		"c2": "#101B35" if season else "#D0AA57", "c3": "#FFFFFF"}
-	return {"key": "reg", "league": o, "name": Leagues.name_of(o), "logo": label,
-		"shape": mark.f, "c1": Color(mark.c1), "c2": Color(mark.c2), "mark": mark}
+	return RealOrgs.dress({"key": "reg", "league": o, "name": Leagues.name_of(o), "logo": label,
+		"shape": mark.f, "c1": Color(mark.c1), "c2": Color(mark.c2), "mark": mark})
 
 
 static func _series(ev: FightEvent) -> String:
@@ -172,6 +182,10 @@ static func _series(ev: FightEvent) -> String:
 
 
 static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
+	return RealOrgs.dress(_identity(w, ev))
+
+
+static func _identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var k := org_key(w, ev)
 	var out := {"key": k}
 	if k == "org":
@@ -261,6 +275,10 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 ## Identidade pelo nome da noite (o histórico do lutador só guarda o nome): o topo (UFC ou LGC),
 ## a liga do presidente, o Contender, um circuito continental ou a série regional.
 static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
+	return RealOrgs.dress(_ident_of_name(w, ev_name))
+
+
+static func _ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 	var series := ev_name.rstrip("0123456789 ").strip_edges()
 	if series == "":
 		return {}
@@ -292,6 +310,21 @@ static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 
 ## Ano de fundação, sede e lema da organização da noite ({} nos eventos regionais).
 static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
+	return _real_profile(_profile(w, ev), RealOrgs.of(identity(w, ev)) if RealOrgs.active() and ev != null else {})
+
+
+## Mundo real: fundação, sede e lema de verdade por cima da ficha do jogo.
+static func _real_profile(p: Dictionary, e: Dictionary) -> Dictionary:
+	if e.is_empty():
+		return p
+	var out := p.duplicate()
+	for k: String in ["desde", "sede", "lema"]:
+		if e.has(k) and str(e[k]) != "" and str(e[k]) != "0":
+			out[k] = e[k]
+	return out
+
+
+static func _profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var k := org_key(w, ev)
 	if k == "org":
 		var t := w.user_team()
@@ -320,6 +353,10 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 
 ## Ficha (desde, sede, lema) de uma identidade, sem precisar de uma noite (página da competição).
 static func profile_of(w: GameWorld, ident: Dictionary) -> Dictionary:
+	return _real_profile(_profile_of(w, ident), RealOrgs.of(ident))
+
+
+static func _profile_of(w: GameWorld, ident: Dictionary) -> Dictionary:
 	var k := String(ident.get("key", ""))
 	if k == "org" and w != null and w.user_team() != null:
 		return {"desde": 1993, "sede": w.user_team().city, "lema": ""}
@@ -365,6 +402,12 @@ static func _initials(series: String) -> String:
 ## mma.json › promo_marks, com o nome e a sede em volta do selo; as de nome genérico ("Curitiba
 ## Fight Night") saem do pedaço fixo do nome e de uma cor sorteada pelo nome.
 static func series_mark(series: String) -> Dictionary:
+	var real := RealOrgs.of_name(series)
+	var mk := _series_mark(series)
+	return RealOrgs.mark_dict(real, mk) if not real.is_empty() else mk
+
+
+static func _series_mark(series: String) -> Dictionary:
 	var marks: Dictionary = DataDB.mma().get("promo_marks", {})
 	if marks.has(series):
 		var mk: Dictionary = (marks[series] as Dictionary).duplicate()
@@ -418,6 +461,16 @@ static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 	if r.league == "zen" and RealWorld.is_real(w) and Leagues.short_of("zen") == "ONE" and ev.city != "" and ev.city not in ["Bangcoc", "Tóquio"]:
 		r["cage"] = true
 		r["circle"] = true
+	# Mundo real: o regulamento publicado pela casa (3.13.0). O ONE segue a sede acima.
+	if RealOrgs.active() and ev != null:
+		var e := RealOrgs.of(identity(w, ev))
+		if not e.is_empty():
+			var ring_one: bool = r.league == "zen" and not bool(r.get("cage", true))
+			RealOrgs.apply_rules(r, e)
+			if r.league == "zen":
+				r["cage"] = not ring_one
+				r["circle"] = not ring_one
+				r["stage"] = "ringue" if ring_one else "circular"
 	return r
 
 
@@ -428,15 +481,17 @@ static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
 ## As regras em frases curtas para a tela do evento.
 static func rules_lines(r: Dictionary) -> Array:
 	var out: Array = []
-	out.append("Gaiola circular" if r.get("circle", false) else ("Octógono" if bool(r.get("cage", true)) else "Ringue com cordas"))
+	out.append(RealOrgs.stage_name(r))
 	out.append("Cotoveladas liberadas" if bool(r.get("elbows", true)) else "Sem cotoveladas")
 	if bool(r.get("ground_knees", false)):
 		out.append("Joelhada na cabeça permitida no chão")
 	else:
 		out.append("No chão, joelhada só no corpo")
-	out.append("Sem chutes na cabeça de quem está no chão")
+	if not bool(r.get("soccer", false)):
+		out.append("Sem chutes na cabeça de quem está no chão")
 	out.append("Juízes avaliam a luta inteira" if String(r.get("judging", "round")) == "luta" else "Pontuação por round")
 	out.append(String(WEIGH_TEXT.get(String(r.get("weigh", "vespera")), "")))
+	out.append_array(RealOrgs.rule_lines(r))
 	return out
 
 
@@ -887,7 +942,7 @@ static func book_cont_titles(w: GameWorld) -> void:
 	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 3, w.week + 9):
 		if ev.kind != "" or _has_cont_belt(w, ev):
 			continue
-		var confed := circuit_of_nation(ev.nation)
+		var confed := circuit_of_event(ev)
 		var divs: Array = DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
 		var start := absi(hash([ev.id, "cinturao"])) % divs.size()
 		for i in divs.size():

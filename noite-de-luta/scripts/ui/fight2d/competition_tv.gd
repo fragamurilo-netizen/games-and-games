@@ -2,7 +2,7 @@ extends RefCounted
 ## Pacote gráfico de uma transmissão. A geometria é a mesma no palco e no visor 3D.
 ## Cada célula reserva sua largura antes da composição dos nomes, títulos e cronômetro.
 
-enum { SHIELD, GOLD, TICKET, WINGS, STRIP, MEDALLION }
+enum { SHIELD, GOLD, TICKET, WINGS, STRIP, MEDALLION, FINE }
 const FORMATS := {
 	"pfl": SHIELD, "one": GOLD, "vfl": WINGS, "zen": MEDALLION, "boxe": TICKET,
 	"lgc": STRIP, "dwcs": WINGS, "rival": MEDALLION, "reality": TICKET,
@@ -31,6 +31,9 @@ func configure(look: Dictionary) -> void:
 	var pattern := String(look.get("pattern", "grade"))
 	var house := hash([look.get("name", ""), cut, pattern])
 	style = int(FORMATS.get(signature, [TICKET, WINGS, STRIP, MEDALLION][posmod(house, 4)]))
+	# Mundo real: a família que lembra a transmissão da casa (RealOrgs, ficha "tv").
+	if look.has("tv"):
+		style = int(RealOrgs.TV.get(String(look["tv"]), style))
 	panel = look.get("panel", Color("#111521"))
 	stripe = look.get("stripe", Color("#B09B75"))
 	accent = look.get("accent", Color.WHITE)
@@ -112,6 +115,16 @@ func layout(w: float, h: float, detail: bool) -> Dictionary:
 			d.clock = _part(base, 0.44, 0, 0.12, 1)
 			d.b = _part(base, 0.564, 0, 0.35, 1)
 			d.logo = _part(base, 0.914, 0, 0.086, 1)
+		FINE:
+			# Barra fina no meio de baixo, como a do Cage Warriors: nome | marca e relógio | nome,
+			# com o filete do córner nas pontas e os rounds em tracinhos ao lado do relógio.
+			base = Rect2((w - bar * 0.84) * 0.5, h - bh * 0.72 - unit * 0.2, bar * 0.84, bh * 0.72)
+			d.a = _part(base, 0, 0, 0.395, 1)
+			d.logo = _part(base, 0.395, 0, 0.075, 1)
+			d.clock = _part(base, 0.47, 0, 0.1, 1)
+			d.rd = _part(base, 0.57, 0, 0.035, 1)
+			d.b = _part(base, 0.605, 0, 0.395, 1)
+			label = _part(base, 0.24, -0.62, 0.52, 0.56)
 		MEDALLION:
 			d.a = _part(base, 0, 0, 0.353, 1)
 			d.logo = _part(base, 0.353, 0, 0.085, 1)
@@ -158,6 +171,10 @@ func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -
 			ci.draw_colored_polygon(OrgLook.plate_points(r, "ponta", side == 1), back)
 			ci.draw_rect(_part(r, 0, 0, 1, 0.075), corner.lightened(0.22))
 			pad = 0.09
+		FINE:
+			ci.draw_rect(r, Color("#2E2F35"))
+			ci.draw_rect(_part(r, 0.0 if side == 0 else 0.984, 0, 0.016, 1), corner)
+			pad = 0.05
 		_:
 			ci.draw_rect(r, back)
 			ci.draw_rect(_part(r, 0, 0.9, 1, 0.10), corner.lightened(0.26))
@@ -169,7 +186,10 @@ func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -
 		ci.draw_rect(tag, Color("#FAD47D") if champ else Color("#535F74"))
 		_text(ci, small, tag, rank, 0.75, Color("#10131D") if champ else Color.WHITE)
 		room = _part(room, 0.205, 0, 0.795, 1)
-	_text(ci, title_font if title_font != null else small, room, name, 0.54 if style != TICKET else 0.65, ink, HORIZONTAL_ALIGNMENT_LEFT if style == TICKET else HORIZONTAL_ALIGNMENT_CENTER)
+	var align := HORIZONTAL_ALIGNMENT_LEFT if style == TICKET else HORIZONTAL_ALIGNMENT_CENTER
+	if style == FINE:
+		align = HORIZONTAL_ALIGNMENT_RIGHT if side == 0 else HORIZONTAL_ALIGNMENT_LEFT
+	_text(ci, title_font if title_font != null else small, room, name, 0.54 if style != TICKET else 0.65, ink, align)
 
 
 func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary, stat: Dictionary) -> void:
@@ -227,6 +247,11 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 			ci.draw_rect(crest, panel)
 			ci.draw_colored_polygon(OrgLook.plate_points(clock, "chanfro"), accent)
 			clock_ink = OrgLook.ink_on(accent)
+		FINE:
+			ci.draw_rect(crest, Color("#0B0B0D"))
+			ci.draw_rect(clock, Color("#0B0B0D"))
+			ci.draw_rect(rd, Color("#0B0B0D"))
+			inset = 0.06
 		MEDALLION:
 			ci.draw_rect(crest, panel)
 			ci.draw_rect(clock, panel)
@@ -247,6 +272,12 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 	_text(ci, number, _part(clock, inset, 0, 1 - inset * 2, 1), time, 0.45 if style == MEDALLION else 0.68, clock_ink)
 	if style == TICKET:
 		_text(ci, small, _part(rd, 0.055, 0, 0.89, 1), "R%d / %d" % [round_no, rounds], 0.64, rd_ink)
+	elif style == FINE:
+		# Um tracinho por round, aceso até o round atual.
+		var gap := rd.size.x / float(rounds + 1)
+		for i in rounds:
+			var x := rd.position.x + gap * (i + 0.6)
+			ci.draw_rect(Rect2(x, rd.position.y + rd.size.y * 0.24, maxf(1.0, gap * 0.42), rd.size.y * 0.52), Color(accent, 1.0 if i < round_no else 0.3))
 	else:
 		_text(ci, small, _part(rd, 0.1, 0.015, 0.8, 0.73), "R%d" % round_no, 0.61, rd_ink)
 		var track := _part(rd, 0.20, 0.76, 0.60, 0.061)

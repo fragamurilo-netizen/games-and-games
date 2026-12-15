@@ -197,6 +197,11 @@ static func sync(w: GameWorld) -> void:
 	activate(is_real(w))
 
 
+## Os nomes de verdade estão nos dados do jogo agora (carreira do Mundo real aberta).
+static func active() -> bool:
+	return _active
+
+
 ## Troca os nomes das organizações inventadas pelos de verdade nos dados do jogo (ou desfaz).
 static func activate(on: bool) -> void:
 	if on == _active:
@@ -235,6 +240,15 @@ static func activate(on: bool) -> void:
 			var row: Array = lst[i]
 			var old := String(row[0])
 			row[0] = nm
+			# Sede, fundação e a próxima noite numerada de verdade (3.13.0, competicoes_reais.json).
+			# A cidade só troca o nome sorteado; o sorteio da semana anda igual.
+			var real: Dictionary = ((RealOrgs.doc().get("orgs", {}) as Dictionary).get(nm, {}) as Dictionary)
+			if String(real.get("cidade", "")) != "":
+				row[1] = String(real["cidade"])
+			if int(real.get("desde", 0)) > 0:
+				row[2] = int(real["desde"])
+			if int(real.get("numero", 0)) > 0:
+				row[3] = int(real["numero"])
 			if marks.has(old):
 				var mk: Dictionary = (marks[old] as Dictionary).duplicate()
 				var words := nm.split(" ", false)

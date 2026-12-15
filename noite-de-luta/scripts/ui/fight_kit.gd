@@ -413,7 +413,7 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 
 
 ## Frente a frente em forma de cartaz: os dois recortados sobre o campo do seu corner (vermelho à
-## esquerda, azul à direita, cortados em diagonal), o "VS" no meio e, embaixo, o sobrenome em
+## esquerda, azul à direita, esmaecendo até o preto no meio), o "VS" no meio e, embaixo, o sobrenome em
 ## letra de cartaz, o apelido ou o primeiro nome, a bandeira e o cartel. `px` é a altura do palco.
 ## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
 static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true) -> VBoxContainer:

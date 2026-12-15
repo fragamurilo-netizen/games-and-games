@@ -28,7 +28,16 @@ func _run() -> void:
 		_check(package.style == TV.FORMATS[key], "Identidade errada em " + key)
 		formats[package.style] = true
 		_layouts(package)
-	_check(formats.size() == 6, "Família de placar sem cobertura")
+	# Mundo real (3.13.0): cada família pedida pela ficha da casa, inclusive a barra fina.
+	for fam: String in RealOrgs.TV:
+		var lk := OrgLook.of({"key": "reg", "name": "real-" + fam})
+		lk = lk.duplicate()
+		lk["tv"] = fam
+		package.configure(lk)
+		_check(package.style == int(RealOrgs.TV[fam]), "Família real errada em " + fam)
+		formats[package.style] = true
+		_layouts(package)
+	_check(formats.size() == 7, "Família de placar sem cobertura")
 	var house := Promotions.ident_of_name(null, "Manaus Fight Night 12")
 	package.configure(OrgLook.of(house))
 	var style := package.style
