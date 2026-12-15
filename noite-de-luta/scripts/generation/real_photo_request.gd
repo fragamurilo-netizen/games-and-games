@@ -97,10 +97,30 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 	if source == "wiki":
 		var js := await _bytes(Catalog.wiki_url(first, last), false)
 		var files := Catalog.wiki_files(js.get_string_from_utf8(), key)
+		if stopped:
+			return []
+		# 3.12: a categoria do atleta no Commons traz mais ângulos que o verbete.
+		if not files.is_empty() and files.size() < Catalog.LIMIT:
+			var cat := await _bytes(Catalog.commons_category_url(first, last), false)
+			files.append_array(Catalog.category_files(cat.get_string_from_utf8(), key, last, files))
+			files = files.slice(0, Catalog.LIMIT)
 		if files.is_empty() or stopped:
 			return []
 		var meta := await _bytes(Catalog.commons_url(files), false)
 		return Catalog.commons(meta.get_string_from_utf8(), files)
+	if source == "espn":
+		var found := await _bytes(Catalog.espn_url(first, last), false)
+		return Catalog.espn(found.get_string_from_utf8(), key)
+	if source == "sherdog":
+		var listing := await _bytes(Catalog.sherdog_search(first, last), false)
+		for link: String in Catalog.sherdog_pages(listing.get_string_from_utf8(), key):
+			if stopped:
+				break
+			var page := await _bytes(link, false)
+			var rows := Catalog.sherdog(page.get_string_from_utf8(), key, link)
+			if not rows.is_empty():
+				return rows
+		return []
 	var slugs := Catalog.slugs(key, hint if source == "ufc" else "", source)
 	if slugs.is_empty():
 		return []

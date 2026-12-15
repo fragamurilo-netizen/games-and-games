@@ -290,7 +290,8 @@ static func physique_row(features: Dictionary) -> int:
 
 static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	var r := Rig2D.new()
-	r.face = FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look)
+	# Mundo real: o boneco tem o rosto do retrato (RealPhotos.model_look). Fictícios: a ficha.
+	r.face = FaceGen.features(f.face_seed, f.eth, w.age_of(f), RealPhotos.model_look(f, w))
 	r.skin = r.face["skin"]
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.face.get("beard_col", r.hair)

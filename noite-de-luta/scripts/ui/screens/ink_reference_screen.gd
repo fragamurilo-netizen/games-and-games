@@ -140,6 +140,14 @@ func setup(p: Dictionary) -> void:
 	_side = 1.0 if float(p.get("side",1)) > 0.0 else -1.0
 	_age = world().age_of(_actor)
 	_seed = FaceGen.features(_actor.face_seed, _actor.eth, _age, _actor.look).ink_seed
+	# 3.12: a foto pode vir da busca online (tela de fotos), já aberta.
+	if p.get("image") is Image and _photo == null:
+		var given: Image = p.image
+		if not given.is_empty() and mini(given.get_width(), given.get_height()) >= 64:
+			_photo = given.duplicate()
+			_texture = ImageTexture.create_from_image(_photo)
+			_overlay = true
+			_measure.call_deferred(DEFAULT_CROP)
 
 
 func refresh() -> void:
@@ -282,7 +290,7 @@ func _compare() -> void:
 
 
 func _result() -> Dictionary:
-	return Study.propose(_actor.look.get("ink",{}),_zone,_side,_spec,_actor.is_female())
+	return Study.propose(params.get("base_ink", _actor.look.get("ink",{})),_zone,_side,_spec,_actor.is_female())
 
 
 func _view(changes: Dictionary, height: float, detail: bool) -> Control:

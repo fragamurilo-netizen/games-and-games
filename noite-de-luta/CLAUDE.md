@@ -48,6 +48,23 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.12.0 (código 154, `Portraits.VERSION` 66)
+
+Rodada 129 do HANDOFF, branch `claude/project-thread-jyeodj`, saindo da ponta
+do PR #144. Outras frentes da mesma base reservaram 3.13.0/155 (competições
+reais) e 3.14.0/156 (742 atletas). Quem integrar por último refaz o número.
+
+- O boneco da luta, o corpo inteiro e o vestiário usam o rosto do retrato
+  (`RealPhotos.model_look`). Antes, 732 dos 742 atletas reais tinham outra cara.
+- Fotos online → **Modelar boneco pelas fotos** busca em UFC, PFL, ONE, ESPN,
+  Sherdog e Wiki (Commons), mede o rosto no aparelho e mostra antes e depois.
+  `PhotoModel` usa `FaceFinder` e `FacePoints`, com dados em `data/modelagem/`.
+  Fotos de corpo inteiro recortadas medem o porte e **Tatuagem desta foto** abre
+  a imagem no editor de tatuagem.
+- `data/world/modelos_foto.json` traz os rostos medidos em fotos da ESPN e do
+  Sherdog para o elenco real. Refaça com `tools/modelagem/medir_fotos.py` e
+  `tools/photo_model_bake.gd`. O passo a passo do treino está na rodada 129.
+
 ## Arquivos de entrada
 
 Os caminhos da tabela são relativos a `scripts/`.

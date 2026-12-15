@@ -215,6 +215,17 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
   (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
   verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda.
+- **Rosto modelado pelas fotos (3.12.0, pedido do dono: "o boneco tem que ficar o mais próximo
+  possível"; ele permite usar fotos não livres só para modelar).** Tudo roda no aparelho, sem rede:
+  `FaceFinder` (cascata Haar do OpenCV, `data/modelagem/rosto_haar.json`) → `FacePoints` (60 pontos,
+  `data/modelagem/pontos.bin`, treinado em `tools/modelagem/treinar_pontos.py`) → `PhotoModel`
+  (22 proporções e o solver que acha os eixos `an_*`, com `data/modelagem/calibracao.json` de
+  `tools/modelagem/calibrar.py`). O boneco da luta e o corpo usam o mesmo rosto do retrato
+  (`RealPhotos.model_look`). Ordem das camadas: ficha < `data/world/modelos_foto.json` (gravado
+  por `tools/photo_model_bake.gd`, só completa) < `retratos_reais.json` (estudo à mão) <
+  `user://modelos_foto.json` (botão "Modelar boneco pelas fotos") < edição do jogador. A foto em si
+  nunca vai para o save nem para o git. Mudou o desenho do retrato? Refaça a calibração (renders com
+  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.
