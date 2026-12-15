@@ -148,5 +148,3 @@ func _draw() -> void:
 	if _slide < 1.0:
 		to = Rect2(_from.position.lerp(to.position, _slide), _from.size.lerp(to.size, _slide))
 	draw_rect(to, UIColors.L_RED)
-	for i in 2:
-		Ringside.slash(self, to.end.x - 6 - i * 9, to.position.y, 4, to.size.y, UIColors.INK)

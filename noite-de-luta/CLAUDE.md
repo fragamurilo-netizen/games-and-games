@@ -50,9 +50,8 @@ cd noite-de-luta
 
 ## O que entrou na 3.16.0 (código 158, `Portraits.VERSION` 66)
 
-Rodada 133 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.14.0
-(PR #144 com o PR #145). A frente de competições reais reservou 3.15.0/157.
-Quem integrar por último refaz o número.
+Rodada 133 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.15.0
+(PR #146, competições reais, rodada 132), que já traz a 3.14.0 (PR #145).
 
 - O boneco da luta, o corpo inteiro e o vestiário usam o rosto do retrato
   (`RealPhotos.model_look`). Antes, 732 dos 742 atletas reais tinham outra cara.
@@ -61,8 +60,8 @@ Quem integrar por último refaz o número.
   `PhotoModel` usa `FaceFinder` e `FacePoints`, com dados em `data/modelagem/`.
   Fotos de corpo inteiro recortadas medem o porte e **Tatuagem desta foto** abre
   a imagem no editor de tatuagem.
-- `data/world/modelos_foto.json` traz os rostos medidos em fotos da ESPN e do
-  Sherdog para o elenco real. Refaça com `tools/modelagem/medir_fotos.py` e
+- `data/world/modelos_foto.json` traz os rostos de 704 atletas do elenco real,
+  medidos em 1.242 fotos da ESPN e do Sherdog (só completa o estudo à mão). Refaça com `tools/modelagem/medir_fotos.py` e
   `tools/photo_model_bake.gd`. O passo a passo do treino está em
   `data/modelagem/LEIAME.md`.
 
