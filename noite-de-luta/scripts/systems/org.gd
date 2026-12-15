@@ -345,45 +345,57 @@ static func cancel(w: GameWorld, b: Bout) -> void:
 		t.reputation = maxf(1.0, t.reputation - 0.4)
 
 
-## Adversários sugeridos para `f` numa noite: perto no ranking, disponíveis, sem revanche.
+## Adversários sugeridos para `f` numa noite, pela nota de casamento (`MatchIdeas.rate`): o que
+## a luta vende, se é parelha, o que vale no ranking e a história dos dois. Para o campeão, a fila
+## do cinturão pesa junto.
 static func suggestions(w: GameWorld, ev: FightEvent, f: Fighter, limit: int = 12) -> Array:
 	var rf := w.rank_of(f)
 	var out: Array = []
 	for o: Fighter in roster(w, f.division):
 		if o.id == f.id or book_reason(w, ev, f, o) != "":
 			continue
+		var sc := float(MatchIdeas.rate(w, ev, f, o)["score"])
 		var ro := w.rank_of(o)
-		var d := absf(float(rf if rf >= 0 else 60) - float(ro if ro >= 0 else 60))
-		if rf == 0 and ro >= 1 and ro <= 5:
-			d = -float(Rankings.claim(w, o).priority)
-		out.append([d, o])
-	out.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		if rf == 0 and ro >= 1:
+			sc += float(Rankings.claim(w, o).priority) * 3.0
+		out.append([sc, o])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	return out.slice(0, limit).map(func(x: Array) -> Fighter: return x[1])
 
 
-## Completa as vagas do card com lutas da tabela (o matchmaker da organização fecha direto).
+## Completa as vagas do card com as melhores lutas do quadro (`MatchIdeas.board`), variando as
+## categorias: cada luta a mais na mesma categoria pesa contra. Sem cinturão (isso é com o
+## presidente) e, no calendário do UFC, só com a distância de ranking que o UFC aceita.
 static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 	var made := 0
-	var guard := 0
-	var divs: Array = Promotions.divisions(w).map(func(d: Dictionary) -> String: return String(d["id"]))
-	while event_bouts(w, ev).size() < ev.slots and guard < 80:
-		guard += 1
-		var div: String = divs[w.rng.randi_range(0, divs.size() - 1)]
-		var reserve := Eliminators.priority(w, div) if w.support.has(Eliminators.KEY) else -1
-		var pool := roster(w, div).filter(func(f: Fighter) -> bool:
-			return f.id != reserve and f.bout_id < 0 and f.injury.is_empty() and not Reality.busy(f) and Matchmaker.ready_to_book(w, f, ev.week - w.week) and w.rank_of(f) != 0)
-		if pool.size() < 2:
+	var left := ev.slots - event_bouts(w, ev).size()
+	if left <= 0:
+		ensure_main(w, ev)
+		return 0
+	var per_div := {}
+	for b: Bout in event_bouts(w, ev):
+		per_div[b.division] = int(per_div.get(b.division, 0)) + 1
+	var ideas := MatchIdeas.board(w, ev, left * 3, "", false, Calendar.ufc_calendar(w))
+	var used := {}
+	while made < left and not ideas.is_empty():
+		var best := -1
+		var best_v := -INF
+		for i in ideas.size():
+			var idea: Dictionary = ideas[i]
+			var v := float(idea["rate"]["score"]) - 9.0 * float(per_div.get(idea["div"], 0))
+			if v > best_v:
+				best_v = v
+				best = i
+		var pick: Dictionary = ideas[best]
+		ideas.remove_at(best)
+		var fa: Fighter = pick["a"]
+		var fb: Fighter = pick["b"]
+		if used.has(fa.id) or used.has(fb.id) or book_reason(w, ev, fa, fb) != "":
 			continue
-		pool.sort_custom(func(x: Fighter, y: Fighter) -> bool: return x.last_fight_week < y.last_fight_week)
-		var fa: Fighter = pool[mini(pool.size() - 1, w.rng.randi_range(0, 2))]
-		var opts := suggestions(w, ev, fa, 4).filter(func(o: Fighter) -> bool:
-			if w.rank_of(o) == 0 or o.id == reserve:
-				return false
-			return not Calendar.ufc_calendar(w) or Matchmaker.ufc_pair(w.rank_of(fa), w.rank_of(o)))
-		if opts.is_empty():
-			continue
-		var fb: Fighter = opts[w.rng.randi_range(0, mini(opts.size() - 1, 1))]
 		book(w, ev, fa, fb, false, false, 1.0)
+		used[fa.id] = true
+		used[fb.id] = true
+		per_div[pick["div"]] = int(per_div.get(pick["div"], 0)) + 1
 		made += 1
 	ensure_main(w, ev)
 	return made
