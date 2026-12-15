@@ -753,7 +753,7 @@ static func swap_sides(p: Dictionary) -> Dictionary:
 ## ou fecha o peito para a câmera (quadrado no muay thai e no kyokushin, de lado no caratê).
 const GUARDS := {
 	# MMA: joelhos soltos e base na largura dos ombros (mais em pé que um afundo), mão da frente
-	# medindo, a de trás no queixo, pronto para trocar ou entrar. Na 3.19 a guarda subiu: o
+	# medindo, a de trás no queixo, pronto para trocar ou entrar. Na 3.21 a guarda subiu: o
 	# tronco quase em pé e os joelhos só destravados, como no octógono de verdade.
 	"mma": {"crouch": 0.11, "torso": 8.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
 		"nl_h": 18.0, "nl_k": 15.0, "fl_h": -17.0, "fl_k": 17.0, "tw": 4.0},

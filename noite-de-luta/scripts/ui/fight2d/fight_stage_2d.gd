@@ -1432,7 +1432,7 @@ var _replayed := false
 const WIPE_S := 0.55
 ## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
 ## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
-## velocidade da tomada. Na 3.19 a tomada ficou quase no ritmo da luta: a câmera lenta funda
+## velocidade da tomada. Na 3.21 a tomada ficou quase no ritmo da luta: a câmera lenta funda
 ## fica só perto do contato (a rampa de `_play_replay`), e o bloco inteiro caiu de ~30 s para ~15 s.
 const REEL_MIN := 1.2
 const REEL_LEAD := 1.0
@@ -4460,7 +4460,7 @@ func _fit_strike(it: Dictionary) -> void:
 			if r.grounded():
 				lift = minf(lift, maxf(0.0, 0.119 - float(r.pose.y)))
 			r.pose.y += lift
-			if part == "e" and gr[3] == "head":
+			if part == "e" and gr[3] == "head" and not keep_step:
 				_rise_to_elbow(r, who, gr, e, weight, target, limb.left(1))
 
 

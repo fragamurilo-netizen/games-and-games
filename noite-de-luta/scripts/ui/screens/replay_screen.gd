@@ -31,6 +31,7 @@ var _pending: Array
 var _pause := false
 var _speed := 0
 var _climax := false
+var _armed := false
 var _done := false
 var _gap := 0.0
 var _clock_action := -1
@@ -329,6 +330,7 @@ func _play(index: int) -> void:
 	_stage.intro = false
 	_stage.walkout = false
 	_climax = false
+	_armed = false
 	_stage.time_scale = _rate()
 	_stage.set_scorebug({"a": fa.short_name().to_upper(), "b": fb.short_name().to_upper(),
 		"ta": "", "tb": "", "title": TV.NAME.to_upper(), "rounds": _b.rounds})
@@ -346,9 +348,8 @@ func _play(index: int) -> void:
 
 func _feed() -> void:
 	_stage.add_beat(_pending.pop_front())
-	if _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN:
-		_climax = true
-		_stage.time_scale = _rate()
+	# A câmera lenta espera o lance anterior terminar: só vale quando o último entra em cena.
+	_armed = _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN
 
 
 func _process(delta: float) -> void:
@@ -367,6 +368,10 @@ func _process(delta: float) -> void:
 		var beat: Dictionary = _stage._act.get("b", {})
 		if beat.has("r"):
 			_stage.set_clock(int(beat.r), Fmt.clock(FightEngine.ROUND_S - float(beat.t)))
+	if _armed and _pending.is_empty() and _stage._queue.is_empty() and not _stage._act.is_empty():
+		_armed = false
+		_climax = true
+		_stage.time_scale = _rate()
 	# Só um lance na frente. Uma fila maior faria a transmissão correr para alcançar o relógio.
 	if not _pending.is_empty():
 		if _stage._queue.is_empty():
