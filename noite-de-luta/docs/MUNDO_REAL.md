@@ -51,6 +51,12 @@ Cada atleta com lutas no UFC tem um repertório próprio em `data/world/repertor
 
 O campo opcional `golpes` do elenco lista até três golpes marcantes, com as chaves do motor (por exemplo `gancho`, `chute_baixo`, `joelhada`). O primeiro vira o golpe da casa. Os 128 preenchidos foram escritos à mão a partir de lutas públicas. Quem não tinha `perfil` recebeu pontos fortes e fracos pelos percentis da amostra, com no mínimo quatro lutas, ou escritos à mão para quem não tem amostra no UFC.
 
+## Lutas de verdade no histórico
+
+Desde a 3.21.0, o passado de cada atleta com lutas no UFC vem de `data/world/lutas_ufc.json`, gerado por `python3 tools/lutas_ufc.py PASTA_DOS_CSVS` com a mesma revisão dos CSVs. São 5.541 lutas de 645 atletas, com data, adversário, evento, método, round e tempo. `RealBouts` entrega essas lutas a `PastFights`. O restante do cartel publicado continua sorteado em eventos regionais e continentais, sempre antes da estreia no UFC. Só quem saiu do UFC há mais de um ano ganha lutas fora depois da última no UFC. O adversário só abre ficha quando a mesma luta aparece nos dois lados, o que separa homônimos como os dois Bruno Silva. Quem segue no elenco começa o jogo com a última luta na data real. Confira com `tools/historico_real_probe.gd`.
+
+O UFC desta edição não tem o peso-pena feminino. No Mundo real o ranking da categoria mostra só quem luta fora do UFC, sem cinturão nem disputa de título. Quem vence em sequência pode descer para o galo para entrar no UFC. `tools/transito_probe.gd` mede, em N semanas, quem entra, sai, se aposenta e troca de liga.
+
 ## Temporada e títulos
 
 A PFL em carreiras novas usa o [formato anunciado para o World Tournament de 2025](https://pflmma.com/news/pfl-announces-2025-world-tournament). São oito categorias com até oito atletas cada, incluindo os galos e os médios. As quartas e semifinais duram até três rounds, as finais até cinco. O [bônus de campeão de US$ 500 mil](https://pflmma.com/news/pfl-announces-dates-and-locations-for-2025-world-tournament-finals) é separado das bolsas de luta. O jogo adapta o calendário e concentra as finais numa noite. Empates continuam como empates no cartel. Na chave, o jogo usa a soma dos cartões, a classificação original e, em último caso, sorteio determinístico. Carreiras anteriores mantêm o contrato da temporada com seis divisões e prêmio de US$ 1 milhão.
