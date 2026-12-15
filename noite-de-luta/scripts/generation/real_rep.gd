@@ -29,7 +29,7 @@ static func of(f: Fighter) -> Dictionary:
 
 ## Na criação do Mundo real: números do UFC (quando há) mais os golpes escritos no elenco.
 ## Chamar na thread principal (lê o arquivo uma vez).
-static func apply(f: Fighter, e: Dictionary) -> void:
+static func apply(f: Fighter, e: Dictionary, grit: bool = true) -> void:
 	var rep: Dictionary = (_doc().get(String(f.vida.get("ufcstats", "")), {}) as Dictionary).duplicate(true)
 	var golpes: Array = []
 	if e.get("golpes") is Array:
@@ -45,9 +45,22 @@ static func apply(f: Fighter, e: Dictionary) -> void:
 		f.vida.erase("rep")
 		return
 	f.vida["rep"] = rep
+	if grit:
+		_grit(f, rep)
 	var sig := String(rep.get("sig", ""))
 	if sig != "" and (sig in FightEngine.STRIKES or Styles.doc().get("subs", {}).has(sig)):
 		f.sig = sig
+
+
+## Coração e queixo pelo que ele viveu no UFC (percentis no elenco, a partir de quatro lutas):
+## quem vence tarde, levanta do knockdown e ganha em cinco rounds tem coração; quem quase nunca
+## é nocauteado nem vai ao chão tem queixo. Antes desta versão os dois saíam do sorteio.
+static func _grit(f: Fighter, rep: Dictionary) -> void:
+	var level := float(f.level())
+	for pair: Array in [["cr", "coracao"], ["qx", "queixo"]]:
+		if rep.has(pair[0]):
+			var target := level + (float(rep[pair[0]]) - 0.5) * 36.0
+			f.attrs[pair[1]] = clampf(lerpf(f.a(pair[1]), target, 0.75), 20.0, 98.0)
 
 
 ## Saves de antes da 3.12: quem tem ficha do UFCStats recebe o repertório (sem mexer em atributos).
@@ -55,7 +68,7 @@ static func migrate(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.vida.has("ufcstats") and not f.vida.has("rep"):
 			var sig_before := f.sig
-			apply(f, {})
+			apply(f, {}, false)
 			if sig_before != "" and not f.vida.has("rep"):
 				f.sig = sig_before
 

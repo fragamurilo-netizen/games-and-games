@@ -260,9 +260,19 @@ def gather(folder, wanted):
 			c.update({"n": 1, "s": duration})
 			for k in ("td", "td_att", "sig", "sig_att", "kd", "ctrl", "head", "leg_att"):
 				c["opp_" + k] += other[k]
-			if fight["OUTCOME"].split("/")[i] != "W":
-				continue
+			outcome = fight["OUTCOME"].split("/")[i]
 			method, detail = fight["METHOD"], fight["DETAILS"]
+			if outcome == "L" and (method.startswith("KO") or method.startswith("TKO")):
+				c["ko_l"] += 1
+			if outcome != "W":
+				continue
+			# Coração: vence tarde, vence depois de ir ao chão, vence em cinco rounds.
+			if last >= 3 or method.startswith("Decision"):
+				c["late_w"] += 1
+			if other["kd"] > 0:
+				c["kd_back"] += 1
+			if "5 Rnd" in fight["TIME FORMAT"] and last >= 4:
+				c["w5"] += 1
 			if method.startswith("KO") or method.startswith("TKO"):
 				arm, where = weapon(detail)
 				c["ko"] += 1
@@ -318,6 +328,8 @@ def metrics(c):
 	m["ctrl"] = shrink(c["ctrl"], c["s"], 0.17, 1800.0)
 	m["ctrl_sofre"] = shrink(c["opp_ctrl"], c["s"], 0.17, 1800.0)
 	m["rev"] = shrink(c["rev"], units, 0.1, 4.0)
+	m["coracao"] = shrink(c["late_w"] + 1.5 * c["kd_back"] + 0.5 * c["w5"], c["n"], 0.35, 5.0)
+	m["queixo"] = -(3.0 * shrink(c["ko_l"], c["n"], 0.12, 6.0) + shrink(c["opp_kd"], units, 0.3, 4.0))
 	return m
 
 
@@ -423,6 +435,9 @@ def derive(c, m, P):
 	z = [round(m["head"], 2), round(m["body"], 2), round(m["leg"], 2)]
 	pos = [round(m["dist"], 2), round(m["clinch"], 2), round(m["ground"], 2)]
 	out = {"n": m["n"], "z": z, "p": pos, "r": round(m["ritmo"], 1), "mv": mv}
+	if m["n"] >= 4:
+		out["cr"] = round(p["coracao"], 2)
+		out["qx"] = round(p["queixo"], 2)
 	for key, value in (("t", t), ("g", g), ("s", s), ("j", j), ("sig", sig)):
 		if value:
 			out[key] = value
@@ -492,7 +507,7 @@ def main(folder, write):
 	data = gather(folder, set(names))
 	ms = {names[k]: metrics(c) for k, c in data.items() if c["n"] > 0}
 	keys = ["ritmo", "head", "body", "leg", "dist", "clinch", "ground", "prec", "defesa", "sofre", "saldo", "kd",
-		"td", "td_prec", "td_def", "sub", "ctrl", "ctrl_sofre", "rev"]
+		"td", "td_prec", "td_def", "sub", "ctrl", "ctrl_sofre", "rev", "coracao", "queixo"]
 	P = {k: pct_table([m[k] for m in ms.values()]) for k in keys}
 	rep = {}
 	changes = Counter()

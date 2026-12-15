@@ -491,14 +491,16 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 		"folego_sem_fim":
 			m["bounce"] = float(m["bounce"]) * 1.3
 			m["tempo"] = float(m["tempo"]) + 0.08
-	# 3.12: o jeito de se mover que ele mostrou nas lutas (RealRep, números do UFC) ou, sem números,
-	# o do estilo de jogo: o de pressão anda para a frente, o contra-atacador espera e cintura.
-	var mv := RealRep.motion(f)
-	var k := 0.65 if RealRep.of(f).has("mv") else 0.35
-	m["tempo"] = lerpf(float(m["tempo"]), float(m["tempo"]) * float(mv[0]), k * 1.4)
-	m["bounce"] = lerpf(float(m["bounce"]), float(mv[1]) * (1.0 - 0.3 * heavy), k)
-	m["press"] = clampf(float(m["press"]) * (1.0 - k) + float(mv[2]) * (0.6 + k), -1.0, 1.0)
-	m["sway"] = lerpf(float(m["sway"]), float(mv[3]), k)
+	# 3.14: atleta real se move como mostrou nas lutas do UFC (RealRep): cadência, quique, pêndulo
+	# da cintura e a inclinação do tronco de quem pressiona ou de quem espera.
+	if RealRep.of(f).has("mv"):
+		var mv := RealRep.motion(f)
+		m["tempo"] = float(m["tempo"]) * lerpf(1.0, float(mv[0]), 0.9)
+		m["bounce"] = lerpf(float(m["bounce"]), float(mv[1]) * (1.0 - 0.3 * heavy), 0.65)
+		# A pressão fica no plano do motor (Archetype): no palco, `press` muda o espaçamento do
+		# contato e só os traços de personalidade mexem nele (tools/sole_contact_probe.gd).
+		m["lean"] = clampf(float(mv[2]), -1.0, 1.0)
+		m["sway"] = lerpf(float(m["sway"]), float(mv[3]), 0.65)
 	return m
 
 
