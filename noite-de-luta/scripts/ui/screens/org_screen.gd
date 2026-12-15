@@ -146,7 +146,7 @@ func _reality_card(w: GameWorld) -> Control:
 				var ev := w.event(int(s.get("fin", -1)))
 				if fb != null and ev != null:
 					var id := ev.id
-					card.add_child(UIKit.tap_row(UIKit.label("Final: %s × %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
+					card.add_child(UIKit.tap_row(UIKit.label("Final: %s vs %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
 						func(): UIManager.push("org_event", {"id": id}), "CardFlat"))
 		_:
 			card.add_child(UIKit.label("Uma temporada por ano, aberta em fevereiro. Quem vence a final ganha lugar na liga.", "Small", true))

@@ -202,6 +202,9 @@ func setup(p: Dictionary) -> void:
 	screen_title = I18n.t("Visual")
 	show_nav = false
 	_tab = String(p.get("tab", "rosto"))
+	# O menu do lutador abre direto numa parte do corpo (tatuagens: "tinta").
+	if p.has("area") and _tab == "corpo":
+		_body_area = String(p["area"])
 	if p.get("reference", false):
 		_photo_ref.call_deferred(_tab == "corpo")
 	_build_preview()

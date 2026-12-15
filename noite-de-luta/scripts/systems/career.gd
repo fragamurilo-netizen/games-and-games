@@ -370,7 +370,7 @@ static func _pay(w: GameWorld, b: Bout, winner_id: int) -> void:
 		Fortuna.earn(w, f, total * (1.0 - (float(f.contract.get("cut", 0.2)) if team != null else 0.0)))
 		if team != null:
 			var cut := float(f.contract.get("cut", 0.2))
-			var label := "%s × %s" % [f.short_name(), w.fighter(other).short_name()]
+			var label := "%s vs %s" % [f.short_name(), w.fighter(other).short_name()]
 			team.add_money(w.week, label, total * cut)
 			if team.is_user:
 				Season.bump(w, "purse", total * cut)
@@ -460,7 +460,7 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
 	if w.is_user_fighter(fa) or w.is_user_fighter(fb) or b.title:
-		w.add_news("equipe", "Luta cancelada: %s × %s. %s." % [fa.display_name(), fb.display_name(), reason], [fa.id, fb.id], true)
+		w.add_news("equipe", "Luta cancelada: %s vs %s. %s." % [fa.display_name(), fb.display_name(), reason], [fa.id, fb.id], true)
 
 
 # --- Semana -------------------------------------------------------------------------------

@@ -85,7 +85,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 			side.add_child(tv)
 		h.add_child(side)
 		if i == 0:
-			var vs := UIKit.label("×", "Section")
+			var vs := UIKit.label("VS", "Section")
 			vs.add_theme_color_override(&"font_color", UIColors.DIM)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(vs)

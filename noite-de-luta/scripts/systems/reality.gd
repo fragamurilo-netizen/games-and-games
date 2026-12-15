@@ -355,7 +355,7 @@ static func _book_finale(w: GameWorld) -> void:
 				c.promo.erase("rc")
 	s["fin"] = ev.id
 	s["st"] = "final"
-	w.add_news("organizacao", "Final de %s %d na %s (%s): %s × %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week),
+	w.add_news("organizacao", "Final de %s %d na %s (%s): %s vs %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week),
 		f1.display_name(), f2.display_name(), (", e os técnicos %s e %s na luta principal" % [ca.short_name(), cb.short_name()]) if coaches_ok else ""], [f1.id, f2.id], true)
 
 

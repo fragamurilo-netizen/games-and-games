@@ -303,7 +303,7 @@ func _news_rows(w: GameWorld, limit: int) -> Array:
 	for i in range(w.news.size() - 1, -1, -1):
 		if rows.size() >= limit:
 			break
-		rows.append(DashKit._news_row(w, w.news[i], HATS))
+		rows.append(DashKit._news_row(w, w.news[i], HATS, true))
 	return rows
 
 
@@ -348,7 +348,7 @@ func _news(w: GameWorld, c: VBoxContainer) -> void:
 				rows = []
 			wk = int(it["week"])
 			c.add_child(UIKit.section_header(GameWorld.week_short(wk)))
-		rows.append(DashKit._news_row(w, it, HATS))
+		rows.append(DashKit._news_row(w, it, HATS, true))
 	if not rows.is_empty():
 		c.add_child(UIKit.menu_group(rows))
 	if news.size() > _news_count:
@@ -565,7 +565,7 @@ func _social(w: GameWorld, c: VBoxContainer) -> void:
 		var b := w.bout(_bout_filter)
 		var a := w.fighter(b.a) if b != null else null
 		var o := w.fighter(b.b) if b != null else null
-		var title := I18n.t("Repercussão") if a == null or o == null else "%s × %s" % [a.short_name(), o.short_name()]
+		var title := I18n.t("Repercussão") if a == null or o == null else "%s vs %s" % [a.short_name(), o.short_name()]
 		c.add_child(UIKit.section_header(title, I18n.t("Ver tudo"), func():
 			_bout_filter = -1
 			_feed_mode = "todas"

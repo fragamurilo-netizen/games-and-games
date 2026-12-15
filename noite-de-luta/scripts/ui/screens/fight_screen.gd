@@ -120,7 +120,7 @@ func _ready() -> void:
 	_b = w.bout(int(params["bout"]))
 	var ev := w.event(_b.event_id)
 	screen_title = ev.name
-	screen_subtitle = "%s × %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
+	screen_subtitle = "%s vs %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
 	_spectator = bool(params.get("spectator", false))
 	_side = -1 if _spectator else (0 if w.is_user_fighter(w.fighter(_b.a)) else 1)
 	_base = [FightHud.blank(), FightHud.blank()]
@@ -285,12 +285,9 @@ func _build_board(w: GameWorld) -> void:
 			mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var clock_box := PanelContainer.new()
 			var cb := StyleBoxFlat.new()
-			cb.bg_color = Color("#070707")
-			cb.border_color = UIColors.ACCENT
+			cb.bg_color = Color("#000000")
+			cb.border_color = OrgMarks.UFC_RED
 			cb.border_width_top = 3
-			cb.set_corner_radius_all(UITokens.CUT_SM)
-			cb.corner_detail = 1
-			cb.anti_aliasing = true
 			cb.content_margin_left = 14
 			cb.content_margin_right = 14
 			cb.content_margin_top = 6
@@ -357,16 +354,17 @@ func _build_board(w: GameWorld) -> void:
 	_pos_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_pos_lbl)
 	_board.add_child(v)
-	# Placar de transmissão: a cor de cada corner vem da sua ponta e some antes do meio.
-	_board.draw.connect(func():
-		var sz := _board.size
-		var reach := sz.x * 0.46
-		for i in 2:
-			var c := FightHud.corner_color(i)
-			var x0 := 0.0 if i == 0 else sz.x
-			var x1 := reach if i == 0 else sz.x - reach
-			_board.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, sz.y), Vector2(x0, sz.y)]),
-				PackedColorArray([Color(c, 0.26), Color(c, 0.0), Color(c, 0.0), Color(c, 0.26)])))
+	# Placar de transmissão chapado, como o da TV do UFC: preto liso, o corner só no filete de
+	# cada ponta (sem brilho de cor), e uma linha vermelha embaixo da faixa da noite.
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color("#141414")
+	flat.border_color = Color("#2A2A2A")
+	flat.border_width_bottom = 1
+	flat.content_margin_left = 12
+	flat.content_margin_right = 12
+	flat.content_margin_top = 10
+	flat.content_margin_bottom = 10
+	_board.add_theme_stylebox_override(&"panel", flat)
 	_board_holder = UIKit.margin(_board, UITokens.GUTTER_DENSE, UITokens.S2, UITokens.GUTTER_DENSE, 0)
 
 
@@ -1261,25 +1259,41 @@ func _show_result(fresh: bool = false) -> void:
 		(psb as StyleBoxFlat).set_border_width_all(0)
 		(psb as StyleBoxFlat).border_width_left = 10
 		plate.add_theme_stylebox_override(&"panel", psb)
+	# 3.26: no jeito do site do UFC. A foto do vencedor com a etiqueta vermelha "VITÓRIA", a
+	# categoria em cima ("PESO-LEVE · LUTA"), o nome e "VS" o outro, e embaixo Round, Tempo e
+	# Método lado a lado.
 	var hrow := UIKit.hbox(UITokens.S3)
 	if wid >= 0:
 		var wf := w.fighter(wid)
+		var pcol := UIKit.vbox(0)
+		pcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var pr := FightKit.portrait(w, wf, 112, FightKit.tone_of(w, wf))
-		pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hrow.add_child(pr)
+		pcol.add_child(pr)
+		pcol.add_child(FightKit.win_tag())
+		hrow.add_child(pcol)
 	var hv := UIKit.vbox(0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var mine_won := me != null and wid == me.id
-	var kick := "Empate" if wid < 0 else ("Vitória da sua equipe" if mine_won else ("Derrota" if me != null else "Vencedor"))
+	var bout_kind := ("Luta pelo cinturão" if _b.title else "Luta")
+	var kick := "%s · %s" % [Matchmaker.division_name(_b.division), I18n.t(bout_kind)]
+	if me != null:
+		kick = "Vitória da sua equipe" if mine_won else ("Empate" if wid < 0 else "Derrota da sua equipe")
 	hv.add_child(UIKit.kicker(kick, Color("#3FC380") if mine_won else (UIColors.RED if me != null and wid >= 0 else Color(0, 0, 0, 0))))
 	var hl := UIKit.label("Empate" if wid < 0 else w.fighter(wid).display_name(), "Title", true)
 	hl.uppercase = true
 	hl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if wid >= 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
 	hv.add_child(hl)
-	hv.add_child(UIKit.label(FightKit.result_text(_b), "H3", true))
+	var other := w.fighter(_b.b if wid == _b.a else _b.a) if wid >= 0 else null
+	var vs := UIKit.label(("VS " + other.display_name()) if other != null else ("%s VS %s" % [fa.display_name(), fb.display_name()]), "Caps", true)
+	vs.uppercase = true
+	vs.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	vs.add_theme_color_override(&"font_color", UIColors.MUTED)
+	hv.add_child(vs)
 	hrow.add_child(hv)
 	card.add_child(hrow)
+	card.add_child(UIKit.separator())
+	card.add_child(FightKit.result_trio(_b))
 	card.add_child(UIKit.separator())
 	if dec and not has_cards and not res.has("ballots"):
 		card.add_child(UIKit.kv("Juízes", FightKit.cards_text(_b)))

@@ -181,7 +181,7 @@ static func _recap(w: GameWorld) -> Variant:
 	else:
 		var cards := _cards(b)
 		if cards != "":
-			lede = I18n.t("Os juízes marcaram %s, na ordem %s × %s.") % [cards, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+			lede = I18n.t("Os juízes marcaram %s, na ordem %s vs %s.") % [cards, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 	var paras: Array = []
 	if method != "DEC" and _behind_on_all_cards(b, 0 if win_id == b.a else 1):
 		paras.append("Antes do desfecho, %s estava atrás nos três cartões." % wf.short_name())
@@ -286,7 +286,7 @@ static func teaser(w: GameWorld) -> String:
 			continue
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
-		return ("%s × %s vale o cinturão" if b.title else "%s × %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
+		return ("%s vs %s vale o cinturão" if b.title else "%s vs %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
 	return ""
 
 
@@ -304,7 +304,7 @@ static func _preview(w: GameWorld) -> Variant:
 	var fb := w.fighter(b.b)
 	var ev := w.event(b.event_id)
 	var evn := ev.name if ev != null else ""
-	var title := ("%s × %s vale o cinturão" if b.title else "%s × %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
+	var title := ("%s vs %s vale o cinturão" if b.title else "%s vs %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
 	var lede := ("O cinturão está em jogo no %s." % evn) if b.title else ("%s e %s fazem a luta principal do %s." % [fa.short_name(), fb.short_name(), evn] if b.main_event else "%s e %s se enfrentam no %s." % [fa.short_name(), fb.short_name(), evn])
 	var paras: Array = []
 	paras.append("%s chega com cartel de %s; %s, com %s." % [fa.short_name(), fa.record_text(), fb.short_name(), fb.record_text()])
@@ -644,7 +644,7 @@ static func _memory(w: GameWorld) -> Variant:
 	for f: Fighter in [wa, wb]:
 		if f != null:
 			ids.append(f.id)
-	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s × %s" % [years, na, nb], History.note_of(e), paras, ids)
+	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s vs %s" % [years, na, nb], History.note_of(e), paras, ids)
 	# Marca a luta (não o lutador) como lembrada
 	var seen: Dictionary = w.site.get("seen", {})
 	var mm: Dictionary = seen.get("memoria", {})
@@ -771,7 +771,7 @@ static func _year_review(w: GameWorld) -> Variant:
 			var fa := w.fighter(int(it["a"]))
 			var fb := w.fighter(int(it["b"]))
 			if fa != null and fb != null:
-				paras.append("%s: %s × %s." % [String(it["title"]), fa.display_name(), fb.display_name()])
+				paras.append("%s: %s vs %s." % [String(it["title"]), fa.display_name(), fb.display_name()])
 		else:
 			var f := w.fighter(int(it.get("id", -1)))
 			if f != null:

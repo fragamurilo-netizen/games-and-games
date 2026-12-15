@@ -80,7 +80,7 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 			split = va == 1 or va == 2
 		war += 4.0 if split else 0.0
 		war += 2.0 if b.rounds == 5 else 0.0
-	_candidate(w, "luta", war + stage, b, winner, "%s × %s, %s" % [fa.display_name(), fb.display_name(), _how(b)])
+	_candidate(w, "luta", war + stage, b, winner, "%s vs %s, %s" % [fa.display_name(), fb.display_name(), _how(b)])
 	# Evento do ano: a soma das lutas da noite.
 	if ev != null:
 		var evs: Dictionary = w.season.get("ev", {})
@@ -96,7 +96,7 @@ static func on_bout(w: GameWorld, b: Bout, e: FightEngine) -> void:
 	var heat := Rivalry.heat(w, fa, fb)
 	if heat >= Rivalry.NAMED:
 		var re := Rivalry.entry(w, fa.id, fb.id)
-		_candidate(w, "rivalidade", heat + stage * 0.6 + war * 0.3, b, winner, "%s × %s: %s" % [fa.display_name(), fb.display_name(), String(re.get("why", "eles têm história"))])
+		_candidate(w, "rivalidade", heat + stage * 0.6 + war * 0.3, b, winner, "%s vs %s: %s" % [fa.display_name(), fb.display_name(), String(re.get("why", "eles têm história"))])
 	if winner < 0:
 		return
 	var wf := w.fighter(winner)

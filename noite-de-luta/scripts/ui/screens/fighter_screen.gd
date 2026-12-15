@@ -70,7 +70,8 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(0, HERO_PX)
 	stage.clip_contents = true
-	Ringside.backdrop(stage, ChampBelt.GOLD if w.rank_of(f) == 0 else UIColors.L_RED, HERO_PX)
+	# 3.26: a arte da competição dele (painel, palco, logo oficial e fachos de luz).
+	CompetitionArt.backdrop(stage, w, f)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 1.71: o retrato voltou ao topo da ficha (pedido do dono). 1.75: a foto de rosto do UFC, a
 	# mesma das listas (o mesmo enquadramento em todo tamanho), inteira dentro da faixa e assentada

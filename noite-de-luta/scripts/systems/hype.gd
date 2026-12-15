@@ -161,7 +161,7 @@ static func bout_value(w: GameWorld, b: Bout) -> float:
 
 
 static func _names(w: GameWorld, b: Bout) -> String:
-	return "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+	return "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 
 
 ## Hype da noite: {value, reasons, main: hype da luta principal (com os motivos dela)}.

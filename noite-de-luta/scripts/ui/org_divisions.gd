@@ -79,7 +79,7 @@ static func list(w: GameWorld, c: VBoxContainer) -> void:
 
 
 static func _booked(w: GameWorld, b: Bout, title: String) -> Control:
-	var pair := "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+	var pair := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 	return UIKit.menu_row("clock", title, "%s · %s" % [GameWorld.fight_date_text(b.week, false), pair], UIManager.push.bind("org_event", {"id": b.event_id}))
 
 
@@ -222,7 +222,7 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 		if not reason.is_empty():
 			c.add_child(UIKit.colored(reason, UIColors.ORANGE, "Small", true))
 		else:
-			screen.footer().add_child(UIKit.button("Negociar · %s × %s" % [fa.short_name(), fb.short_name()], "PrimaryButton", func(): offer(screen, w, fa, fb, mode, dates)))
+			screen.footer().add_child(UIKit.button("Negociar · %s vs %s" % [fa.short_name(), fb.short_name()], "PrimaryButton", func(): offer(screen, w, fa, fb, mode, dates)))
 	var context := "Fila de desafiantes" if ids.size() == 0 else ("Escolha o adversário" if ids.size() == 1 else "Dupla selecionada")
 	if locked != null and ids.size() == 2:
 		context = "Desafiante"

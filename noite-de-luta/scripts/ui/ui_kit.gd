@@ -270,7 +270,7 @@ static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Tex
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2E2E2E' stroke='#6E6E6E' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C4C4C4'/></svg>" % a
 	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
 	elif on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#D20A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
 	else:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#E4E4E4' stroke='#B5B5B5' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#FFFFFF' stroke='#B5B5B5' stroke-width='2'/></svg>" % a
 	var img := Image.new()

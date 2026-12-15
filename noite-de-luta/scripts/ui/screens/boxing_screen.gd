@@ -343,7 +343,7 @@ func _division_story(d: int) -> void:
 func _history_row(c: VBoxContainer, item: Dictionary, id: int) -> void:
 	var win := int(item.winner)
 	var victor := int(item.a if win == 0 else item.b)
-	var name := "%s   ×   %s" % [item.red,item.blue]
+	var name := "%s   vs   %s" % [item.red,item.blue]
 	var tag := "EMP" if win < 0 else ("V" if id == victor else "D")
 	var tint := MUTED if win < 0 else (BLUE if id == victor else RED)
 	var result := "%s   R%d" % [item.method,item.round]
@@ -422,7 +422,7 @@ func _training() -> void:
 	line.add_child(_face(league.w,red,100))
 	var names := UIKit.vbox(1)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_child(_text("%s   ×   %s" % [red.last,blue.last],"Section",Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER))
+	names.add_child(_text("%s   vs   %s" % [red.last,blue.last],"Section",Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER))
 	names.add_child(_text(GameWorld.fight_date_text(row.week),"Meta",GOLD,HORIZONTAL_ALIGNMENT_CENTER))
 	names.add_child(_text("Rival   •   %s   /   %d cm" % [style(blue),blue.reach_cm],"Meta",MUTED,HORIZONTAL_ALIGNMENT_CENTER))
 	line.add_child(names)
@@ -576,7 +576,7 @@ func _tv(c: VBoxContainer) -> void:
 				ribbon(info, League.DIVISIONS[row.div][1], GameWorld.fight_date_text(row.week), GOLD if row.title else MUTED)
 				if row.title or row.get("stage","") == "eliminator":
 					info.add_child(_text(stage_name(row).to_upper(),"Meta",GOLD))
-				info.add_child(_text("%s  ×  %s" % [row.red.last,row.blue.last],"Section"))
+				info.add_child(_text("%s  vs  %s" % [row.red.last,row.blue.last],"Section"))
 				var label := "Empate" if winner < 0 else "%s   •   %s   R%d" % [row.red.last if winner == 0 else row.blue.last,row.result.method,row.result.round]
 				info.add_child(_text(label, "Small", MUTED))
 				var h := UIKit.hbox(12)

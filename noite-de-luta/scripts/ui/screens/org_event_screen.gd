@@ -31,7 +31,7 @@ func refresh() -> void:
 	for b: Bout in lst:
 		if b == Org.Eliminators.bout(w, b.division):
 			var division := b.division
-			var fighters := "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+			var fighters := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 			c.add_child(UIKit.menu_row("belt", "Eliminatória · %s" % Matchmaker.division_short(division), fighters, UIManager.push.bind("org", {"div": division})))
 	if lst.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
 		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
@@ -106,7 +106,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	var head := UIKit.hbox(8)
-	var nm := UIKit.label("%s × %s" % [fa.short_name(), fb.short_name()], "Section")
+	var nm := UIKit.label("%s vs %s" % [fa.short_name(), fb.short_name()], "Section")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(nm)
@@ -138,7 +138,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	if open:
 		rows.append(UIKit.menu_row("close", "Tirar do card", "As equipes não gostam: a organização perde um pouco de prestígio", func():
 			UIManager.close_modal()
-			UIManager.confirm("Tirar a luta do card?", "%s × %s sai da %s." % [fa.short_name(), fb.short_name(), ev.name], "Remover", func():
+			UIManager.confirm("Tirar a luta do card?", "%s vs %s sai da %s." % [fa.short_name(), fb.short_name(), ev.name], "Remover", func():
 				Org.cancel(w, b)
 				GameManager.save_now()
 				refresh())))

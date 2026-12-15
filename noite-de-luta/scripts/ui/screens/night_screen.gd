@@ -91,7 +91,7 @@ func _bonus_sheet(w: GameWorld, ev: FightEvent) -> void:
 	var fl := UIKit.flow(8)
 	for b: Bout in Org.event_bouts(w, ev):
 		var bid := b.id
-		fl.add_child(UIKit.chip("%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], bid == int(state["fotn"]), g, func(): state["fotn"] = bid))
+		fl.add_child(UIKit.chip("%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], bid == int(state["fotn"]), g, func(): state["fotn"] = bid))
 	v.add_child(fl)
 	v.add_child(UIKit.label("Performance da noite (até duas)", "Caps"))
 	var fl2 := UIKit.flow(8)
@@ -130,7 +130,7 @@ func _report(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 	bonus.add_child(UIKit.label("Bônus", "Section"))
 	var fb := w.bout(int(r.get("fotn", -1)))
 	if fb != null:
-		bonus.add_child(UIKit.kv("Luta da noite", "%s × %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()]))
+		bonus.add_child(UIKit.kv("Luta da noite", "%s vs %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name()]))
 	for fid in r.get("potn", []):
 		var f := w.fighter(int(fid))
 		if f != null:

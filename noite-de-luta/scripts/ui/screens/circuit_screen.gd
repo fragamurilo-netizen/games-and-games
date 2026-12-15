@@ -232,7 +232,7 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 		if stage != "":
 			sub = "%s  ·  %s" % [ev.city, stage]
 		if b != null and w.fighter(b.a) != null and w.fighter(b.b) != null:
-			var matchup := "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+			var matchup := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 			if past and not b.result.is_empty():
 				matchup = Circuit.result_line(w, b)
 			if b.title or b.interim or b.belt != "" or b.lg in ["zen:t", "vfl:f"]:
@@ -309,7 +309,7 @@ func _titles(w: GameWorld, c: VBoxContainer) -> void:
 	if booked != null:
 		var ev := w.event(booked.event_id)
 		if ev != null:
-			c.add_child(UIKit.menu_row("belt", ev.name, "%s × %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
+			c.add_child(UIKit.menu_row("belt", ev.name, "%s vs %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
 	c.add_child(UIKit.section_header("Fila do título"))
 	if zen:
 		c.add_child(UIKit.label("Contam a classificação e as três últimas lutas na casa em 12 meses.", "Small", true))
@@ -363,7 +363,7 @@ func _bracket(w: GameWorld, c: VBoxContainer) -> void:
 			var bout := w.bout(pair.get("bt", -1))
 			if a == null and b == null:
 				continue
-			var title := "%s  ×  %s" % [a.short_name() if a != null else "—", b.short_name() if b != null else "—"]
+			var title := "%s  vs  %s" % [a.short_name() if a != null else "—", b.short_name() if b != null else "—"]
 			var detail := "Aguardando confirmação"
 			var cb := UIManager.push.bind("fighter", {"id": a.id if a != null else b.id})
 			if bout != null and w.event(bout.event_id) != null and bout.status != "cancelada":

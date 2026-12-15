@@ -27,12 +27,15 @@ static func lv(light_v: Variant, dark_v: Variant) -> Variant:
 
 func _build(dark: bool, out: String) -> void:
 	UIColors.set_dark(dark)
-	f_reg = _saira(430, 100)
-	f_semi = _saira(620, 100)
-	f_cond = _saira(680, 87.5)
-	f_bold = _saira(800, 87.5)
-	# Títulos: Saira bem comprimida e pesada, como os letreiros das ligas grandes.
-	f_head = _saira(820, 72) if not dark else _saira(800, 80)
+	# Desde a 3.26 a letra é a Barlow (Fonts.ui), parente livre da sans condensada do
+	# ufc.com.br: texto em largura normal, títulos e botões condensados em caixa alta.
+	f_reg = Fonts.ui(430, 100)
+	f_semi = Fonts.ui(620, 100)
+	f_cond = Fonts.ui(680, 87.5)
+	f_bold = Fonts.ui(860, 87.5)
+	# Títulos: condensada (a "Condensed Medium" do site do UFC, aqui a SemiBold, que no
+	# celular lê melhor); na noite, a semicondensada, um pouco mais larga.
+	f_head = Fonts.ui(820, 72) if not dark else Fonts.ui(820, 84)
 	var th := Theme.new()
 	th.default_font = f_reg
 	th.default_font_size = 24
@@ -44,16 +47,6 @@ func _build(dark: bool, out: String) -> void:
 	_misc(th)
 	var err := ResourceSaver.save(th, out)
 	print("tema salvo: ", out, " (", error_string(err), ")")
-
-
-func _saira(weight: float, width: float) -> FontVariation:
-	var font := FontVariation.new()
-	font.base_font = load("res://assets/fonts/Saira-Variable.ttf")
-	font.variation_opentype = {"weight": weight, "width": width}
-	# Saira includes generous vertical metrics; keep compact UI leading.
-	font.spacing_top = -2
-	font.spacing_bottom = -3
-	return Fonts.add_fallbacks(font, weight, width)
 
 
 ## Caixa lisa. `cut` é o tamanho do corte em diagonal dos quatro cantos (0 = canto reto): o
@@ -104,7 +97,7 @@ func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) ->
 	th.set_color(&"font_color", name, color)
 	# Título que quebra em duas linhas fica junto, como em cartaz.
 	if font == f_head and size >= 28:
-		th.set_constant(&"line_spacing", name, -roundi(size * 0.24))
+		th.set_constant(&"line_spacing", name, -roundi(size * 0.1))
 
 
 ## Fonte com espaço extra entre as letras. Parte do arquivo da fonte de novo: uma variação em
@@ -123,7 +116,7 @@ func _spaced(base: Font, px: int) -> FontVariation:
 	return fv
 
 
-## Títulos em Saira comprimida, pesada e em caixa alta (cartaz de luta; quem liga a caixa alta é
+## Títulos em Barlow condensada e em caixa alta (cartaz de luta; quem liga a caixa alta é
 ## UIKit.label); leitura em largura normal.
 func _labels(th: Theme) -> void:
 	th.set_color(&"font_color", "Label", UIColors.TEXT)

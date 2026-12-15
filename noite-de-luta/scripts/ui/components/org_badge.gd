@@ -122,7 +122,7 @@ func _draw_league(key: String, c: Vector2, r: float, c1: Color, c2: Color) -> bo
 ## vermelho com contorno escuro, como a marca aparece no octógono e na transmissão.
 func _draw_wordmark(logo: String, red: Color) -> void:
 	if _word_font == null:
-		_word_font = BrandLogo.font(900.0, 125.0, 0)
+		_word_font = BrandLogo.saira(900.0, 125.0, 0)
 	var fs := int(size.y * 0.92)
 	var tw := _word_font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	while fs > 6 and tw > size.x * 0.92:

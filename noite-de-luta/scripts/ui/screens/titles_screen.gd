@@ -61,7 +61,7 @@ func _division(w: GameWorld, div: String) -> Control:
 			var ib := Titles.booked(w, div)
 			if ib != null and ib.interim:
 				var iev := w.event(ib.event_id)
-				card.add_child(UIKit.colored("Cinturão interino em jogo: %s × %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
+				card.add_child(UIKit.colored("Cinturão interino em jogo: %s vs %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
 	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
 	if Promotions.ready(w):
 		var cont: Array = []
