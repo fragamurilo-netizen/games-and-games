@@ -613,6 +613,7 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	FighterGenerator._make_attrs(f, local, level, f.age(w.year(), w.month()), dd)
 	_profile(f, e, level)
 	UfcSample.calibrate(f, sample)
+	RealRep.apply(f, e)
 	if e.get("atributos") is Dictionary:
 		for key: String in Fighter.ATTRS:
 			var value: Variant = e.atributos.get(key)

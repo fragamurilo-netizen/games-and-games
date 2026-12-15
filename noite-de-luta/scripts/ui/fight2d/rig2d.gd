@@ -491,6 +491,14 @@ static func _manner_of(w: GameWorld, f: Fighter) -> Dictionary:
 		"folego_sem_fim":
 			m["bounce"] = float(m["bounce"]) * 1.3
 			m["tempo"] = float(m["tempo"]) + 0.08
+	# 3.12: o jeito de se mover que ele mostrou nas lutas (RealRep, números do UFC) ou, sem números,
+	# o do estilo de jogo: o de pressão anda para a frente, o contra-atacador espera e cintura.
+	var mv := RealRep.motion(f)
+	var k := 0.65 if RealRep.of(f).has("mv") else 0.35
+	m["tempo"] = lerpf(float(m["tempo"]), float(m["tempo"]) * float(mv[0]), k * 1.4)
+	m["bounce"] = lerpf(float(m["bounce"]), float(mv[1]) * (1.0 - 0.3 * heavy), k)
+	m["press"] = clampf(float(m["press"]) * (1.0 - k) + float(mv[2]) * (0.6 + k), -1.0, 1.0)
+	m["sway"] = lerpf(float(m["sway"]), float(mv[3]), k)
 	return m
 
 
