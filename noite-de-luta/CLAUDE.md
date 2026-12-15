@@ -65,6 +65,13 @@ Rodada 133 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.15.0
   `tools/photo_model_bake.gd`. O passo a passo do treino está em
   `data/modelagem/LEIAME.md`.
 
+## O que entrou na 3.20.0 (código 162)
+
+Rodada 134 do HANDOFF, branch `claude/project-thread-26sl19`, sobre a 3.16.0.
+O matchmaking do presidente ganhou a nota de casamento (`MatchIdeas`), a tela
+Marcar luta abre em **Ideias de luta** e o **Completar** monta cards mais
+quentes e variados. Compare com `tools/matchmaking_probe.gd`.
+
 ## Arquivos de entrada
 
 Os caminhos da tabela são relativos a `scripts/`.
