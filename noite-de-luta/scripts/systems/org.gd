@@ -377,12 +377,25 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 		per_div[b.division] = int(per_div.get(b.division, 0)) + 1
 	var ideas := MatchIdeas.board(w, ev, left * 3, "", false, Calendar.ufc_calendar(w))
 	var used := {}
+	# Caixa curto: as bolsas pesam contra. Sem isso, a liga quase falida (cenário "liga") fechava
+	# o primeiro card só com nomes caros e ficava no negativo na segunda semana.
+	var t := w.user_team() if w.is_president() else null
+	var tight := clampf(1.0 - t.balance / 6000000.0, 0.0, 1.0) if t != null else 0.0
+	var cost := {}
+	if tight > 0.0:
+		for idea: Dictionary in ideas:
+			for f: Fighter in [idea["a"], idea["b"]]:
+				if not cost.has(f.id):
+					var p := Matchmaker.purse(w, f, ev.tier, false)
+					cost[f.id] = float(p["show"]) + float(p["win"])
 	while made < left and not ideas.is_empty():
 		var best := -1
 		var best_v := -INF
 		for i in ideas.size():
 			var idea: Dictionary = ideas[i]
 			var v := float(idea["rate"]["score"]) - 9.0 * float(per_div.get(idea["div"], 0))
+			if tight > 0.0:
+				v -= tight * (float(cost[(idea["a"] as Fighter).id]) + float(cost[(idea["b"] as Fighter).id])) / 15000.0
 			if v > best_v:
 				best_v = v
 				best = i
