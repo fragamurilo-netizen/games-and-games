@@ -72,6 +72,16 @@ O matchmaking do presidente ganhou a nota de casamento (`MatchIdeas`), a tela
 Marcar luta abre em **Ideias de luta** e o **Completar** monta cards mais
 quentes e variados. Compare com `tools/matchmaking_probe.gd`.
 
+## O que entrou na 3.22.0 (código 164)
+
+Rodada 136 do HANDOFF, branch `claude/project-thread-cbowjz`, sobre a 3.20.0.
+Os atletas lutam mais em pé: guarda mais alta em `Rig2D.GUARDS`, quadril que
+não afunda para alcançar o pé de trás em `Rig2D.joints` e `_upright` na
+movimentação. `_rise_to_elbow` faz a cotovelada alcançar o rival mais ereto.
+Os melhores momentos ficaram mais curtos e só com lances fortes (`REEL_*`
+em `fight_stage_2d.gd`). Na CagePulse TV, o replay roda no ritmo real e só o
+lance grande fica em câmera lenta (`FightReel.climax`).
+
 ## Arquivos de entrada
 
 Os caminhos da tabela são relativos a `scripts/`.
