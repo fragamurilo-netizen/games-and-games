@@ -831,7 +831,12 @@ static func month(w: GameWorld) -> void:
 static func dwcs_week(w: GameWorld, wk: int) -> bool:
 	if w.is_president():
 		return false
-	var m := int(GameWorld.date_of(wk)["month"])
+	var d := GameWorld.date_of(wk)
+	var m := int(d["month"])
+	if expanded(w):
+		# 3.19: no elenco completo, uma noite por semana de agosto ao começo de outubro, como o
+		# Contender Series de verdade (dez noites, uns 40 contratos por temporada).
+		return m == 8 or m == 9 or (m == 10 and int(d["day"]) <= 10)
 	return (m == 8 or m == 9) and wk % 2 == 1
 
 

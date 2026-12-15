@@ -174,6 +174,9 @@ static func _division(w: GameWorld, div: String, rng: RandomNumberGenerator) -> 
 		# Mundo real: as lutas de quem está na história real são as de verdade (History).
 		if real and History.is_legend(w, f):
 			continue
+		# E quem tem as lutas de verdade no UFC (RealBouts) não ganha lutas inventadas na liga.
+		if real and RealBouts.has(f):
+			continue
 		var c := PastFights.counts(f)
 		var n := 0
 		for k: String in c:

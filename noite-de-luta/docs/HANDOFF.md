@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 135 de 15/12/2026 — CagePulse MMA 3.21.0 (versionCode 163) — Históricos reais, trânsito entre ligas e peso-pena feminino
+
+- Pedido do Murilo: "refinar os históricos, tem varios lutadores com histórico errado ou que lutou recentemente em competiçoes que eles lutaram há muito tempo atras... um exemplo é o deiveson figuredo", "tornar mundo mais vivo e fiel a realidade em relação a quem sai das competiçoes, entra ou vai pra outras... peso pena feminino bugado". Saiu da 3.16.0 (`49a3485`), branch `claude/project-thread-hatl0f`, e juntou a 3.20.0 (PR 148).
+- Causa do Deiveson: `PastFights` só punha na liga as seis lutas de cinturão da história; as outras lutas reais viravam lutas inventadas em circuitos regionais, e as de "depois da liga" iam até a última luta sorteada (Jungle Fight em novembro de 2026). Agora `RealBouts` (`scripts/generation/real_bouts.gd`) lê `data/world/lutas_ufc.json` (`tools/lutas_ufc.py`, 645 atletas, 5.541 lutas) e `PastFights._build` usa as lutas reais; o resto do cartel fica antes da estreia no UFC. Lutas fora depois do UFC só para quem saiu há mais de um ano. `LeaguePast._division` pula quem tem arquivo. `RealWorld._put` acerta `last_fight_week` pela última luta real de quem segue no UFC.
+- Trânsito: Contender Series semanal de agosto ao começo de outubro no elenco completo (`Promotions.dwcs_week`; antes, noites quinzenais em agosto e setembro, 9 contratos por ano); com contrato e luta no ano, a aposentadoria mensal cai para 55% e aos 42+ fica em 7% ao mês (antes 60%). `tools/transito_probe.gd` mostra o saldo por ano.
+- Peso-pena feminino: no Mundo real o UFC não tem a categoria, mas o ranking mostrava "Cinturão vago", a disputa de título e "0 fora do UFC". Agora mostra "Sem cinturão no UFC" e a contagem certa; `Development._maybe_change_division` deixa quem vence descer para o galo.
+- Testes: `historico_real_probe` (645 atletas, 0 falhas, 3.242 lutas com os dois lados batendo), compilar, mundo real, carreiras/contratos/eventos UFC, perfis reais, os 11 saves de `tests/saves`, mundo 52 semanas nas duas carreiras e `world_fingerprint` (mundo fictício sem mudança). Capturas: `tools/historico_shots_runner.gd`.
+
 ## Rodada 134 de 15/12/2026 — CagePulse MMA 3.20.0 (versionCode 162) — Matchmaking do presidente
 
 - Pedido do Murilo: "Melhorar match making no modo promoter". Saiu da 3.16.0 (`49a3485`, ponta de `codex/ndl-197-luz`), branch `claude/project-thread-26sl19`. As versões 3.17.0 a 3.19.0 (códigos 159 a 161) ficaram para as frentes em andamento (retratos, perfil, atletas e animações); esta entra como 3.20.0/162. Não muda o desenho do retrato.
