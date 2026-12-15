@@ -1,5 +1,11 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 137 de 15/12/2026 — CagePulse MMA 3.22.1 (versionCode 165) — Matchmaking pesa o caixa da liga
+
+- A Action do PR 148 (3.20.0, rodada 134) reprovou depois da junção em `tools/scenario_test.gd`: no cenário "A liga quase falida" (caixa de US$ 1,2 mi) a liga quebrava na segunda semana. O "Completar" da carreira nova escolhia as lutas pela nota de casamento sem olhar a bolsa: o card da primeira semana saiu com US$ 3,46 mi de bolsa fixa contra 1,63 mi na 3.16.0, com o mesmo hype (as preliminares quase não somam no hype da noite).
+- `Org.auto_fill` agora desconta `_cost_pen`: 10 × (bolsa fixa da tabela + metade da de vitória, dos dois) dividido pelo que a liga pode pagar por luta (um sexto do caixa, no mínimo US$ 60 mil). Liga rica quase não sente; liga apertada casa quem cabe no bolso. As Ideias de luta da tela não mudam (o presidente vê a bolsa na oferta).
+- Sobre a 3.22.0 (PR 150). Verificação: `check_scripts` 568 scripts, 0 erros; `scenario_test` 0 falhas; nesta correção, antes da junção: `world_sim` presidente, `slots_test`, `plan_test`, `swap_test`, `rival_test`, `real_world_test`, `ufc_start_probe`, `ufc_card_probe`, `ufc_contract_probe`, `tv_specials_probe`, `victory_probe`, impressão de 26 semanas igual, os três saves do presidente e o portão de dez anos do presidente, todos sem falha. `matchmaking_probe`: hype médio por luta 32,7 (igual), categorias por card 10,3.
+
 ## Rodada 136 de 15/12/2026 — CagePulse MMA 3.22.0 (versionCode 164) — Postura na luta e melhores momentos
 
 - Pedido do Murilo: "refinar melhores momento e velocidade dos melhores moimentos" e "refinar movimentaçao dos atletas tbm, estão curvados andando igual caranguejo". Saiu da 3.16.0 (`49a3485`) e juntou a 3.20.0 (PR 148) e a 3.21.0 (PR 149, históricos, `e3a63bb`), branch `claude/project-thread-cbowjz`. As versões 3.17.0 a 3.19.0 seguem reservadas para as frentes em andamento; esta entra como 3.22.0/164. Não muda o desenho do retrato.
