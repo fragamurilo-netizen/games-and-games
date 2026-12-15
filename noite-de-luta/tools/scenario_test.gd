@@ -29,6 +29,8 @@ func _run() -> void:
 		_check(Scenarios.id_of(w) == id and Scenarios.state(w) == "", "%s: começa ativo" % id)
 		_check(w.is_president() == (String(d["role"]) == "presidente"), "%s: papel certo" % id)
 		_check(Scenarios.weeks_left(w) == int(d["weeks"]), "%s: prazo de %d semanas" % [id, int(d["weeks"])])
+		var hint := Scenarios.checkpoint(w)
+		_check(hint != "" and not hint.contains("%s"), "%s: etapa da temporada (%s)" % [id, hint])
 		match id:
 			"vermelho":
 				_check(t.balance < 0.0 and Facilities.level(t, "tatame") == 1, "vermelho: começa devendo, com tatame grande")
@@ -56,6 +58,7 @@ func _run() -> void:
 	w2.user_team().add_money(w2.week, "teste", Scenarios.VERMELHO_CASH + 1.0 - w2.user_team().balance)
 	Scenarios.week(w2)
 	_check(Scenarios.state(w2) == "ok" and Scenarios.medals().has("vermelho"), "vermelho: meta cumprida dá medalha")
+	_check(Scenarios.checkpoint(w2) == "", "Cenário concluído não cobra outra meta")
 	_check(Scenarios.line(w2).begins_with("Medalha"), "vermelho: o Início diz que a medalha veio")
 	# Quebra: o socorro do banco encerra o cenário.
 	var w3 := Scenarios.new_world("vermelho", 79)

@@ -77,12 +77,24 @@ func _eye_light() -> void:
 			var key := 5219 + ex * 8243
 			var look := {"fem": side > 0, "ex": ex, "portrait_turn": side, "portrait_pitch": -side}
 			view._f = FaceGen.features(key, ex % FaceGen.ETH_COUNT, 21 + ex, look)
+			var direction := Vector2.ZERO
 			for size_px in [64, 112, 220]:
 				view._setup(Vector2.ONE * size_px * 0.5, float(size_px))
 				view._build_projection()
+				var studio := FaceShade.studio_basis(view)
+				_check(is_equal_approx(studio.determinant(), 1.0), ex, "deformação do painel")
+				var gaze := view._gaze_vector()
+				if size_px == 64:
+					direction = gaze
+				_check(gaze.is_equal_approx(direction), ex, "direção diferente na miniatura")
 				view.recovery = Vector3i.ZERO
 				view._eyes()
 				var clear := view._eye_fin
+				var width := view._fw * view._EW
+				var left: float = (clear[0].ic.x - clear[0].c.x) / width
+				var right: float = (clear[1].ic.x - clear[1].c.x) / width
+				_check(absf(0.5 * (left + right) - gaze.x) < 0.0001, ex, "alvo divergente")
+				_check(left > right and left - right < 0.064, ex, "convergência ocular")
 				view.recovery = Vector3i(PortraitView.Recovery.ORBIT, 1, side)
 				view._eyes()
 				var rng := RandomNumberGenerator.new()
@@ -97,6 +109,12 @@ func _eye_light() -> void:
 					var iris: Vector2 = eye.ic
 					var q := (iris - view._hc) / view._fw
 					var lid := PortraitView._lid_limits(eye.upper, eye.lower, iris.x)
+					var section := shade._lid_section(q.x, (absf(q.x) - view._X) / view._EW)
+					var arc := PortraitView._lid_limits(eye.arch, eye.lower, iris.x)
+					_check(absf(section.z * view._fw + view._hc.y - arc.x) < 0.0001 and arc.x < lid.x, ex, "dobra fora do tarso")
+					_check(absf(iris.x - clear[index].ic.x) < 0.0001, ex, "edema desviou o olhar")
+					var glint := view._corneal_glint(eye)
+					_check(glint.is_finite() and glint.distance_to(iris) <= 0.59 * eye.ir, ex, "reflexo fora da córnea")
 					var a: Vector2 = eye.aperture
 					var b: Vector2 = clear[index].aperture
 					_check(a.x < b.x and a.y < b.y if index * 2 - 1 == side else a == b, ex, "edema no olho errado")
@@ -109,8 +127,45 @@ func _eye_light() -> void:
 	print("Olhos | %d combinações de lado, expressão e escala" % count)
 
 
+func _gaze() -> void:
+	var view := PortraitView.new()
+	view._silent = true
+	var cases := 0
+	for ex in [0, 7, 8, 10, 13]:
+		var last := 1.0
+		for turn in [-1.0, 0.0, 1.0]:
+			view._f = FaceGen.features(18308, 6, 27, {"ex": ex, "portrait_turn": turn, "portrait_roll": 0.0, "portrait_pitch": 0.0})
+			view._setup(Vector2.ZERO, 220.0)
+			view._build_projection()
+			var direction := view._gaze_vector()
+			_check(direction.x < last, ex, "olhos sem compensar a rotação da cabeça")
+			last = direction.x
+			if is_zero_approx(turn):
+				if ex == 10:
+					_check(is_zero_approx(direction.x), ex, "concentração fora do eixo")
+				elif ex == 8 or ex == 13:
+					_check(direction.x * view._f.gaze > 0.05, ex, "desvio do olhar")
+				elif ex == 7:
+					_check(direction.y > 0.1, ex, "olhar cansado")
+			cases += 1
+	view.free()
+	print("Direção | %d poses" % cases)
+
+
+func _cache_scope() -> void:
+	var cache := root.get_node("Portraits")
+	_check(cache._cache_root_allowed(cache.DIR), 0, "raiz do cache")
+	for other in ["", ".", "/", "res://", "user://", "user://cache", cache.DIR + "/..", cache.DIR + "/v1", cache.DIR + "2"]:
+		_check(not cache._cache_root_allowed(other), 0, "raiz de cache indevida " + other)
+	for other in ["AGENTS.md", "manual.webp", "folder/32.webp", "../1.webp", "cache", "34.webp.txt", "v00"]:
+		_check(not cache._portrait_file(other), 0, "arquivo indevido " + other)
+	_check(cache._portrait_file("0.webp") and cache._portrait_file("4294967295.webp"), 0, "chave de cache não reconhecida")
+
+
 func _run() -> void:
+	_cache_scope()
 	_recovery()
+	_gaze()
 	_eye_light()
 	var view := PortraitView.new()
 	var total := FaceGen.HAIR_STYLES.size()

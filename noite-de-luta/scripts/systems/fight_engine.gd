@@ -10,6 +10,18 @@ const ROUND_S := 300.0
 
 ## Golpes: precisão-base, força, atributo técnico, alvo padrão e custo de fôlego.
 const STRIKES := {
+	"jab_corpo_passo": {"acc": 0.54, "pow": 0.36, "skill": "maos", "zone": "body", "cost": 0.0027},
+	"direto_desvio": {"acc": 0.41, "pow": 0.77, "skill": "maos", "zone": "head", "cost": 0.0034},
+	"gancho_gazela": {"acc": 0.28, "pow": 1.07, "skill": "maos", "zone": "head", "cost": 0.0056},
+	"uppercut_circular": {"acc": 0.36, "pow": 0.88, "skill": "maos", "zone": "head", "cost": 0.0037},
+	"overhand_curto": {"acc": 0.35, "pow": 0.92, "skill": "maos", "zone": "head", "cost": 0.0039},
+	"chute_panturrilha_interno": {"acc": 0.57, "pow": 0.49, "skill": "chutes", "zone": "legs", "cost": 0.0038},
+	"chute_baixo_resposta": {"acc": 0.59, "pow": 0.55, "skill": "chutes", "zone": "legs", "cost": 0.0041},
+	"chute_frontal_salto": {"acc": 0.37, "pow": 0.82, "skill": "chutes", "zone": "body", "cost": 0.0062},
+	"chute_alto_chicote": {"acc": 0.27, "pow": 1.09, "skill": "chutes", "zone": "head", "cost": 0.0056},
+	"chute_medio_saida": {"acc": 0.48, "pow": 0.74, "skill": "chutes", "zone": "body", "cost": 0.0047},
+	"joelhada_puxada": {"acc": 0.48, "pow": 0.90, "skill": "clinch", "zone": "body", "cost": 0.0046},
+	"cotovelada_corpo": {"acc": 0.47, "pow": 0.65, "skill": "clinch", "zone": "body", "cost": 0.0034},
 	"jab_finta": {"acc": 0.49, "pow": 0.39, "skill": "maos", "zone": "head", "cost": 0.0029},
 	"jab_vertical": {"acc": 0.51, "pow": 0.36, "skill": "maos", "zone": "head", "cost": 0.0022},
 	"jab_ombro": {"acc": 0.56, "pow": 0.27, "skill": "maos", "zone": "body", "cost": 0.0021},
@@ -160,11 +172,13 @@ const STRIKES := {
 const SPINNING := ["chute_giratorio", "chute_rodado", "backfist", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
 ## Chutes que dá para segurar (o chute baixo e o oblíquo não).
 const CATCHABLE := ["chute_frontal_passo", "chute_frontal_troca", "chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
+	"chute_frontal_salto", "chute_alto_chicote", "chute_medio_saida",
 	"chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca",
 	"chute_chicote", "chute_lateral_alto", "chute_diagonal", "chute_escora", "chute_frontal_tras", "chute_alto_frente",
 	"chute_corpo", "chute_alto", "chute_frontal", "chute_giratorio", "chute_rodado", "chute_lateral", "chute_troca", "chute_pergunta"]
 ## Golpes de cotovelo (proibidos onde a regra não deixa).
 const ELBOWS := ["cotovelada_cruzada", "cotovelada_subida", "cotovelada_corte",
+	"cotovelada_corpo",
 	"cotovelada_interna", "cotovelada_recuo",
 	"cotovelada_volta", "cotovelada_passo", "cotovelada_horizontal", "cotovelada_diagonal", "cotovelada_curta",
 	"cotovelada", "cotovelada_giratoria", "cotovelada_ascendente", "cotovelada_descendente"]
@@ -173,6 +187,8 @@ const ELBOWS := ["cotovelada_cruzada", "cotovelada_subida", "cotovelada_corte",
 ## panturrilha aparecem bem mais; o gancho é de meia e curta distância). Ver tools/fight_pace_probe.gd.
 const POOL := [
 	{"jab_finta": 0.21, "jab_vertical": 0.25, "jab_ombro": 0.17, "direto_esquiva": 0.08,
+		"jab_corpo_passo": 0.39, "gancho_gazela": 0.15, "chute_panturrilha_interno": 0.24,
+		"chute_baixo_resposta": 0.21, "chute_frontal_salto": 0.12, "chute_alto_chicote": 0.14, "chute_medio_saida": 0.18,
 		"direto_troca": 0.1, "direto_plexo": 0.08, "overhand_passo": 0.08, "chute_baixo_passo": 0.19,
 		"chute_baixo_externo": 0.16, "chute_panturrilha_troca": 0.12, "chute_frontal_passo": 0.19, "chute_frontal_troca": 0.12,
 		"chute_lateral_tras": 0.1, "chute_medio_troca": 0.12, "chute_medio_pivo": 0.11, "chute_alto_passo": 0.07,
@@ -189,6 +205,9 @@ const POOL := [
 		"chute_lateral": 0.12, "chute_machado": 0.03, "chute_troca": 0.35, "chute_frontal_rosto": 0.03,
 		"chute_pergunta": 0.05, "chute_interno": 0.4, "chute_meia_lua": 0.02, "chute_voador": 0.012, "chute_gancho": 0.03, "palmada": 0.02},
 	{"jab_finta": 0.19, "jab_vertical": 0.22, "jab_ombro": 0.13, "direto_esquiva": 0.22,
+		"jab_corpo_passo": 0.21, "direto_desvio": 0.36, "gancho_gazela": 0.08,
+		"uppercut_circular": 0.16, "overhand_curto": 0.13, "chute_panturrilha_interno": 0.32,
+		"chute_baixo_resposta": 0.34, "chute_alto_chicote": 0.11, "chute_medio_saida": 0.31,
 		"direto_troca": 0.08, "direto_plexo": 0.17, "overhand_passo": 0.12, "gancho_pivo": 0.19,
 		"gancho_ombro": 0.11, "uppercut_intercepta": 0.08, "uppercut_curto": 0.04, "cruzado_finta": 0.14,
 		"chute_baixo_passo": 0.16, "chute_baixo_externo": 0.25, "chute_panturrilha_troca": 0.16, "chute_frontal_passo": 0.05,
@@ -209,6 +228,7 @@ const POOL := [
 		"chute_lateral": 0.06, "chute_machado": 0.03, "gancho_tras": 0.7, "chute_troca": 0.3,
 		"chute_pergunta": 0.04, "chute_interno": 0.32, "chute_meia_lua": 0.02, "chute_voador": 0.01, "chute_gancho": 0.025, "palmada": 0.04},
 	{"jab_vertical": 0.08, "direto_plexo": 0.04, "gancho_pivo": 0.16, "gancho_ombro": 0.18,
+		"uppercut_circular": 0.32, "overhand_curto": 0.24, "joelhada_puxada": 0.23, "cotovelada_corpo": 0.16,
 		"uppercut_intercepta": 0.2, "uppercut_curto": 0.24, "cruzado_finta": 0.07, "joelhada_entrada": 0.14,
 		"joelhada_tras": 0.24, "joelhada_coxa_interna": 0.17, "cotovelada_cruzada": 0.17, "cotovelada_subida": 0.14,
 		"cotovelada_corte": 0.15,
@@ -226,6 +246,18 @@ const POOL := [
 ## chute baixo (a escola holandesa) e o chute raramente é seguido de mais nada. O que não está na
 ## lista ainda pode sair, com peso baixo.
 const FOLLOW := {
+	"jab_corpo_passo": {"direto_alto": 3.3, "gancho_gazela": 2.4, "chute_alto_chicote": 2.1},
+	"direto_desvio": {"gancho": 2.5, "chute_medio_saida": 2.2},
+	"gancho_gazela": {"direto": 2.9, "jab_recuo": 1.6},
+	"uppercut_circular": {"gancho_tras": 2.6, "overhand_curto": 2.1},
+	"overhand_curto": {"gancho_figado": 2.4, "uppercut_circular": 1.8},
+	"chute_panturrilha_interno": {"direto_passo": 2.8, "jab": 1.3},
+	"chute_baixo_resposta": {"jab_recuo": 2.2, "jab": 1.4},
+	"chute_frontal_salto": {"jab": 1.8, "jab_recuo": 1.4},
+	"chute_alto_chicote": {"direto": 2.4, "jab_recuo": 1.6},
+	"chute_medio_saida": {"jab_recuo": 2.7, "direto_recuo": 1.3},
+	"joelhada_puxada": {"cotovelada_curta": 2.3, "soco_curto": 1.9},
+	"cotovelada_corpo": {"uppercut_frente": 2.4, "joelhada_curta": 1.8},
 	"jab_finta": {"direto_esquiva": 2.55, "chute_baixo_passo": 1.7},
 	"jab_vertical": {"direto_troca": 2.55, "cruzado_saida": 1.7},
 	"jab_ombro": {"direto_alto": 2.55, "chute_panturrilha_troca": 1.7},
@@ -350,6 +382,7 @@ const SK_CLINCH := 2
 const SK_SPIN := 4
 const SK_POWER := 8
 const SK_MEASURE := 16
+const SK_SITUATIONAL := 32
 
 ## Estrangulamentos: quem não bate apaga (finalização técnica). O resto é chave de articulação:
 ## quem não bate sai machucado.
@@ -1425,7 +1458,9 @@ func _intercept(i: int, known: float) -> bool:
 	elif dist == 2:
 		reply = "gancho_pa" if _last_defense == "roll" else "uppercut_frente"
 	elif _last_defense == "check":
-		reply = "direto"
+		reply = "chute_baixo_resposta" if _can_return_kick(i) else "direto"
+	elif _last_defense == "parry" and _skill(i, "contra") >= 62.0:
+		reply = "direto_desvio"
 	_combo_i = -1
 	_combo_school = false
 	if narrate:
@@ -1561,7 +1596,43 @@ func _teep_stop(d: int, att: int) -> bool:
 	return hit or finished or pos != "solto"
 
 
-func _pick_strike(i: int, zone_dist: int) -> String:
+func _can_return_kick(i: int) -> bool:
+	return _support(i) > 0.73 and float(s[i].sting) < 0.32 and _skill(i, "chute") >= _at(i, "maos") - 3.0
+
+
+## O plano muda de round em round, mas a janela muda a cada lance.
+## Nunca guardar este multiplicador na tabela da escola.
+func _window(i: int, kind: String, counter: bool) -> float:
+	var opponent := 1 - i
+	var closing := movement == "cortar" and mover == opponent
+	var pinned := cage and space * (1.0 if i == 1 else -1.0) > 0.76
+	match kind:
+		"direto_desvio":
+			return 2.2 if counter else (0.83 if closing and _combo_i <= 0 else 0.0)
+		"chute_baixo_resposta":
+			return 2.65 if counter and _can_return_kick(i) else 0.0
+		"chute_panturrilha_interno":
+			return 1.66 if _stance(i) != _stance(opponent) else 0.66
+		"gancho_gazela", "chute_frontal_salto":
+			if pinned or closing or float(s[i].st) < 0.42 or _support(i) < 0.72 or _combo_i > 1:
+				return 0.0
+			return (1.12 if mover == i else 0.62) * (1.0 - 0.82 * float(_level_threat[opponent]))
+		"chute_medio_saida":
+			return 0.0 if pinned else (1.6 if _combo_i > 0 or closing else 0.48)
+		"chute_alto_chicote":
+			return _support(i) * (1.64 if s[opponent].guard_zone == "body" else 0.74)
+		"joelhada_puxada":
+			return 0.0 if _grip_load[i] > 0.64 else (1.32 if closing else 0.7)
+		"uppercut_circular":
+			return 1.0 + 0.75 * float(_level_threat[opponent])
+		"overhand_curto", "cotovelada_corpo":
+			return 1.34 if cage else 0.86
+		"jab_corpo_passo":
+			return 0.53 if closing else (1.4 if s[opponent].guard_zone == "head" else 0.9)
+	return 1.0
+
+
+func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 	# O peso de cada golpe é o mesmo de sempre: a parte fixa na luta (estilo, jeito, alvo do plano,
 	# golpe preferido, regra das cotoveladas) vem pronta de `_strike_table`; aqui entra só o que muda
 	# no lance (fôlego, pernas, distância das mãos e dos pés, o castigo no outro, a emenda).
@@ -1600,6 +1671,8 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 			weights[n] = 0.0
 			continue
 		var flag := fl[n]
+		if flag & SK_SITUATIONAL:
+			w *= _window(i, keys[n], counter)
 		if flag & SK_KICK:
 			w *= kick_k
 		if flag & SK_CLINCH:
@@ -1637,6 +1710,11 @@ func _pick_strike(i: int, zone_dist: int) -> String:
 
 ## Variações herdam a preferência da escola pela técnica de origem.
 const SCHOOL_MOVE := {
+	"jab_corpo_passo": "jab", "direto_desvio": "direto", "gancho_gazela": "gancho",
+	"uppercut_circular": "uppercut", "overhand_curto": "overhand",
+	"chute_panturrilha_interno": "chute_panturrilha", "chute_baixo_resposta": "chute_baixo",
+	"chute_frontal_salto": "chute_frontal", "chute_alto_chicote": "chute_alto", "chute_medio_saida": "chute_corpo",
+	"joelhada_puxada": "joelhada", "cotovelada_corpo": "cotovelada",
 	"jab_finta": "jab",
 	"jab_vertical": "jab",
 	"jab_ombro": "jab",
@@ -1739,7 +1817,9 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 		elif school in ["gancho", "gancho_tras", "chute_alto", "overhand", "uppercut"]:
 			w *= 1.0 - 0.69 * accent.x + accent.y
 		elif k in SPINNING:
-			w *= 1.0 + accent.y * 1.8
+			# A escola que treina giros preserva esse repertório à medida
+			# que cresce a variedade de chutes retos e circulares.
+			w *= (1.0 + accent.y * 1.8) * (1.0 + 0.56 * _tr(i, "spin"))
 		if alvo == 1 and z == "head":
 			w *= 1.6
 		elif alvo == 2 and (z == "body" or k in ["gancho", "direto"]):
@@ -1751,6 +1831,9 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 		if k in ELBOWS and no_elbows:
 			w = 0.0
 		var flag := 0
+		if APPROACH.has(k):
+			flag |= SK_SITUATIONAL
+			flag |= SK_MEASURE if float(sp.pow) < 0.56 else SK_POWER
 		if k.begins_with("chute"):
 			flag |= SK_KICK
 		if sp["skill"] == "clinch":
@@ -1805,6 +1888,25 @@ func _support(i: int) -> float:
 	return clampf(1.0 - 0.22 * base - 0.17 * float(s[i].effort) - 0.22 * float(s[i].shock) - 0.39 * float(_unstable[i]), 0.25, 1.0)
 
 
+## Massa acoplada, deslocamento relativo e duração da animação.
+## A calibração compartilha a energia do motor: a mesma potência pode
+## deslocar o corpo todo ou produzir um contato curto de menos impulso.
+const APPROACH := {
+	"jab_corpo_passo": Vector3(0.049, 1.08, 1.05),
+	"direto_desvio": Vector3(0.069, 0.95, 0.96),
+	"gancho_gazela": Vector3(0.103, 1.25, 1.23),
+	"uppercut_circular": Vector3(0.072, 0.84, 1.04),
+	"overhand_curto": Vector3(0.081, 0.86, 0.94),
+	"chute_panturrilha_interno": Vector3(0.116, 0.93, 0.96),
+	"chute_baixo_resposta": Vector3(0.133, 1.06, 0.92),
+	"chute_frontal_salto": Vector3(0.178, 1.45, 1.19),
+	"chute_alto_chicote": Vector3(0.109, 0.86, 0.96),
+	"chute_medio_saida": Vector3(0.132, 0.97, 1.05),
+	"joelhada_puxada": Vector3(0.136, 0.72, 1.11),
+	"cotovelada_corpo": Vector3(0.082, 0.64, 0.91),
+}
+
+
 func _reaction(i: int, hit: Vector3, rebound: float, travel: float, scale: float) -> void:
 	var d := 1 - i
 	var recoil := clampf(hit.x * rebound / maxf(30.0, float(night_mass[i])) * (1.6 - 0.6 * _support(i)), 0.0, 1.0)
@@ -1823,11 +1925,14 @@ func _impact(i: int, kind: String, zone: String, power: float, quality: float, d
 	if not defense.is_empty() and not guard:
 		_impact_kind = "miss"
 		_contact = Vector3.ZERO
-		_unstable[i] = minf(1.0, float(_unstable[i]) + 0.035 * power)
+		var lost := 0.096 if kind in ["gancho_gazela", "chute_frontal_salto"] else 0.035
+		_unstable[i] = minf(1.0, float(_unstable[i]) + lost * power)
 		return 0.0
 	_impact_kind = "clean" if quality > 0.74 else ("glance" if quality < 0.23 else "damped")
 	var limb := 0.078
-	if kind.begins_with("jab"):
+	if APPROACH.has(kind):
+		limb = APPROACH[kind].x
+	elif kind.begins_with("jab"):
 		limb = 0.042
 	elif kind.begins_with("chute"):
 		limb = 0.145
@@ -1857,6 +1962,8 @@ func _impact(i: int, kind: String, zone: String, power: float, quality: float, d
 	var speed := sqrt(220.0 * maxf(0.0, power) * (1.0 / ma + 1.0 / md)) * normal
 	var hit := _collision(ma * (0.83 + 0.17 * _support(i)), md * (0.90 + 0.1 * _support(d)), speed, 0.34 if guard else 0.13)
 	var travel := 0.047 if ground else (0.091 if cage or pos == "clinch" else 0.125)
+	if APPROACH.has(kind):
+		travel *= APPROACH[kind].y
 	_reaction(i, hit, 0.91 if guard else 0.32, travel * (0.56 if guard else 1.0), 53.0)
 	return 0.0 if guard else hit.y / (110.0 * (1.0 - 0.13 * 0.13))
 
@@ -1952,7 +2059,7 @@ func _range_advantage(side: int, kind: String, zone: String, distance: int) -> f
 
 func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: int = -1, zone_force: String = "") -> bool:
 	var d := 1 - att
-	var kind := forced if forced != "" else _pick_strike(att, dist if zone_dist < 0 else zone_dist)
+	var kind := forced if forced != "" else _pick_strike(att, dist if zone_dist < 0 else zone_dist, counter)
 	# Contra-ataques e sequências também passam pelo regulamento.
 	if kind in ELBOWS and not bool(rules.get("elbows", true)):
 		kind = "soco_curto" if pos == "clinch" or dist == 2 else "jab"
@@ -1980,7 +2087,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	var rs: Array = round_stats.back()
 	rs[att]["sig_att"] += 1
 	s[att]["total"]["sig_att"] += 1
-	_spend(att, float(sp["cost"]))
+	var exertion := float(sp["cost"])
+	if kind in ["gancho_gazela", "chute_frontal_salto", "chute_alto_chicote"]:
+		exertion *= 1.0 + 0.52 * (1.0 - _support(att))
+	elif kind == "joelhada_puxada":
+		exertion *= 1.0 + 0.28 * float(_grip_load[att])
+	_spend(att, exertion)
 	var skill: String = sp["skill"]
 	var technique := _at(att, skill)
 	if skill == "maos":
@@ -2043,13 +2155,13 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		_impact(att, kind, zone, float(sp["pow"]), 0.0, defense)
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
-			_spend(att, float(sp["cost"]) * 0.32)
+			_spend(att, exertion * (0.52 if kind in ["gancho_gazela", "chute_frontal_salto"] else 0.32))
 		if defense in ["block", "cover", "parry"]:
 			var load_k := 0.07 if defense == "parry" else 0.23
 			s[d]["guard_load"] = minf(1.0, float(s[d]["guard_load"]) + float(sp["pow"]) * load_k)
 		if defense in ["slip", "roll"]:
 			s[d]["slipped"] = true
-		if defense == "check" and kind in ["chute_baixo", "chute_panturrilha", "chute_interno"] and rng.randf() < 0.4:
+		if defense == "check" and kind in ["chute_baixo", "chute_panturrilha", "chute_interno", "chute_baixo_resposta", "chute_panturrilha_interno"] and rng.randf() < 0.4:
 			# Canela contra canela: quem chutou sente mais que quem aparou.
 			s[att]["legs"] = float(s[att]["legs"]) + 0.045 * (1.0 + 0.5 * _tr(d, "tough"))
 			if narrate and commentary_rng.randf() < 0.35:
@@ -2120,11 +2232,11 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			elif kind in CATCHABLE and rng.randf() < 0.35:
 				_catch_kick(d, att, true)
 		"legs":
-			var lk := (1.0 + 0.35 * _tr(att, "low_kicks")) * (1.3 if kind in ["chute_panturrilha", "chute_panturrilha_frente", "chute_panturrilha_troca"] else 1.0) * (1.15 if kind == "chute_baixo" else 1.0)
+			var lk := (1.0 + 0.35 * _tr(att, "low_kicks")) * (1.3 if kind.begins_with("chute_panturrilha") else 1.0) * (1.15 if kind == "chute_baixo" else 1.0)
 			var sudden := 0.61 if kind.begins_with("chute_panturrilha") else 0.37
 			s[d].sting = minf(1.0, float(s[d].sting) + dmg * sudden * (0.66 + 0.34 * quality))
 			s[d]["legs"] = float(s[d]["legs"]) + dmg * 0.085 * lk
-			if kind in ["chute_panturrilha", "chute_panturrilha_frente", "chute_panturrilha_troca"]:
+			if kind.begins_with("chute_panturrilha"):
 				s[d]["calf"] += dmg * 0.085 * lk
 			if narrate or reel != null:
 				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
@@ -2674,6 +2786,9 @@ func _tick_clinch(dt: float) -> void:
 		var knees := (1.0 + _tr(att, "plum")) * (1.35 if grip == "nuca" and dom == att else 0.85)
 		dirty *= 1.28 if grip in ["grade", "braco"] else 0.9
 		var weights := {"joelhada_coxa_interna": 0.24 * knees if grip in ["grade", "cintura"] else 0.0,
+			"joelhada_puxada": 0.86 * knees if grip == "nuca" and dom == att and _grip_load[att] < 0.64 else 0.0,
+			"cotovelada_corpo": 0.56 * elb if grip in ["braco", "grade"] else 0.0,
+			"overhand_curto": 0.25 * dirty if grip == "braco" else 0.0,
 			"joelhada_tras": 0.26 * knees if grip == "nuca" and dom == att else 0.0,
 			"gancho_ombro": 0.11 * dirty if grip == "braco" else 0.0, "uppercut_curto": 0.2 * dirty,
 			"cotovelada_cruzada": 0.21 * elb if grip == "nuca" else 0.0,
@@ -3415,6 +3530,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 					tempo -= 0.036 * (_tr(side, "blitz") + _tr(side, "volume")) * float(s[side].st)
 					tempo += 0.043 * float(_counter_risk[side])
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
+			if APPROACH.has(action):
+				tempo *= APPROACH[action].z
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
 		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), int(s[side]["total"]["head"]))
@@ -3478,6 +3595,18 @@ func _pick(arr: Array) -> String:
 
 
 const STRIKE_NAMES := {
+	"jab_corpo_passo": "um jab no corpo com passada",
+	"direto_desvio": "um direto após aparar a luva",
+	"gancho_gazela": "um gancho gazela",
+	"uppercut_circular": "um uppercut em arco",
+	"overhand_curto": "um overhand curto",
+	"chute_panturrilha_interno": "um chute por dentro na panturrilha",
+	"chute_baixo_resposta": "um chute baixo de resposta",
+	"chute_frontal_salto": "um chute frontal saltando",
+	"chute_alto_chicote": "um chute alto em chicote",
+	"chute_medio_saida": "um circular na saída",
+	"joelhada_puxada": "uma joelhada com puxada",
+	"cotovelada_corpo": "uma cotovelada no corpo",
 	"jab_finta": "um jab depois da finta",
 	"jab_vertical": "um jab vertical",
 	"jab_ombro": "um jab no ombro",
@@ -3609,6 +3738,30 @@ func _hit_text(att: int, kind: String, zone: String, _dmg: float, counter: bool 
 		t2 = "%s acerta %s %s %s." % [a, _strike_name(kind, true, att), where, b]
 		return ("No contragolpe: " + t2) if counter else t2
 	match kind:
+		"jab_corpo_passo":
+			t2 = "%s muda de nível e o jab entra no corpo de %s." % [a, b]
+		"direto_desvio":
+			t2 = "%s tira a luva de %s do caminho e encaixa o direto." % [a, b]
+		"gancho_gazela":
+			t2 = "%s encurta de um salto e pega %s com o gancho da frente!" % [a, b]
+		"uppercut_circular":
+			t2 = "O uppercut de %s sobe em arco e alcança %s." % [a, b]
+		"overhand_curto":
+			t2 = "%s acha espaço por cima da guarda de %s com um overhand curto." % [a, b]
+		"chute_panturrilha_interno":
+			t2 = "%s acerta por dentro a panturrilha de %s." % [a, b]
+		"chute_baixo_resposta":
+			t2 = "%s responde com um chute baixo em %s." % [a, b]
+		"chute_frontal_salto":
+			t2 = "%s sai do chão e empurra %s com o chute frontal." % [a, b]
+		"chute_alto_chicote":
+			t2 = "Que velocidade! O chute da frente de %s passa pela guarda de %s." % [a, b]
+		"chute_medio_saida":
+			t2 = "Na saída, %s deixa um circular nas costelas de %s." % [a, b]
+		"joelhada_puxada":
+			t2 = "%s traz %s para perto e acerta a joelhada no corpo." % [a, b]
+		"cotovelada_corpo":
+			t2 = "De perto, %s encaixa uma cotovelada nas costelas de %s." % [a, b]
 		"jab_finta":
 			t2 = I18n.t("%s ameaça o jab, quebra o ritmo e alcança %s.") % [a, b]
 		"jab_vertical":

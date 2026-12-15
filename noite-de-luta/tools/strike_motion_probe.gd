@@ -1,9 +1,12 @@
 extends SceneTree
 ## godot --headless --path . --script res://tools/strike_motion_probe.gd [-- --detalhe]
-## Os golpes da 2.2 precisam chegar ao alvo no quadro marcado, tanto na guarda
+## Os golpes da 2.2 e da 3.2 precisam chegar ao alvo no quadro marcado, tanto na guarda
 ## convencional quanto na canhota. Não compara uma foto a uma pose ideal.
 
 const TECHNIQUES := [
+	"jab_corpo_passo", "direto_desvio", "gancho_gazela", "uppercut_circular", "overhand_curto",
+	"chute_panturrilha_interno", "chute_baixo_resposta", "chute_frontal_salto", "chute_alto_chicote",
+	"chute_medio_saida", "joelhada_puxada", "cotovelada_corpo",
 	"jab_finta", "jab_vertical", "jab_ombro", "direto_esquiva", "direto_troca", "direto_plexo",
 	"overhand_passo", "gancho_pivo", "gancho_ombro", "uppercut_intercepta", "uppercut_curto", "cruzado_finta",
 	"chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo",
@@ -64,7 +67,7 @@ func _distance(d: Rig2D, tip: Vector2, k: String, zone: String, covered: bool) -
 	if k == "jab_ombro":
 		return tip.distance_to(j[lead + "a_sh"])
 	if zone == "leg":
-		var end: Vector2 = j[lead + "l_an"] if k == "chute_panturrilha_troca" else j.hip
+		var end: Vector2 = j[lead + "l_an"] if k.begins_with("chute_panturrilha") else j.hip
 		return tip.distance_to(Geometry2D.get_closest_point_to_segment(tip, j[lead + "l_kn"], end))
 	return tip.distance_to(j.head if zone == "head" else (j.neck as Vector2).lerp(j.hip, 0.45))
 
@@ -78,7 +81,7 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, k: String, side: int, rate: int
 	var zone: String = FightEngine.STRIKES[k].zone
 	if zone == "legs":
 		zone = "leg"
-	var distance := 1 if FightEngine.POOL[1].has(k) else 2
+	var distance := 1 if FightEngine.POOL[1].has(k) else (2 if FightEngine.POOL[2].has(k) else 0)
 	var beat := {"r": 1, "t": 12.3, "type": "golpe", "side": side, "pos": "solto", "g": "", "top": -1, "cage": false,
 		"dist": distance, "k": k, "z": zone, "hit": not covered, "dmg": 0.0 if covered else 0.75}
 	if covered:
@@ -106,11 +109,99 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, k: String, side: int, rate: int
 	samples += 1
 
 
+## Na grade a mão de controle continua presa, mas a luva que sai
+## precisa ser a dona da IK no contato. Uma rajada inteira no chão
+## compartilha o mesmo tempo oficial e não deve repetir o mesmo braço.
+func _inside(side: int, hz: int) -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 721
+	var a := FighterGenerator.make(world, "M77", 72)
+	var b := FighterGenerator.make(world, "M77", 72)
+	var stage := FightStage2D.new()
+	stage.setup(world, a, b)
+	stage.intro = false
+	stage.archive_clip = true
+	var beat := {"r":1, "t":14.0, "type":"clinch", "side":side, "pos":"clinch", "top":-1, "g":"",
+		"control":side, "grip":"cintura", "tie":0.79, "cage":true, "dist":2}
+	var dt := 1.0 / hz
+	var punch := beat.merged({"type":"golpe", "k":"soco_curto", "hit":true, "dmg":0.44, "z":"head"}, true)
+	stage.add_beat(beat)
+	stage.add_beat(punch)
+	var reached := false
+	for tick in hz * 4:
+		stage._process(dt)
+		if stage.idle():
+			break
+		if not reached and stage._act.type == "golpe" and stage._act.hit:
+			reached = true
+			var r: Rig2D = stage.rigs[side]
+			var key := "%d:%sa" % [side, r.rear()]
+			_check(stage._ikw.get(key, {}).get("strike", false), "A pegada cancelou o soco curto")
+			var other := "%d:%sa" % [side, r.lead()]
+			_check(float(stage._ikw.get(other, {}).get("w", 0.0)) > 0.4, "Soltou a segunda mão")
+	_check(reached and stage.idle(), "Clinch sem contato")
+	var ground := {"r":1, "t":25.0, "type":"gnp", "pos":"chao", "g":"guarda", "top":side,
+		"side":side, "dist":2, "cage":false, "gk":"soco", "hit":true, "z":"head", "dmg":0.55, "posture":0.73}
+	var hands := []
+	for kind: String in ["soco", "martelo", "cotovelada"]:
+		var next := ground.merged({"gk":kind}, true)
+		stage.add_beat(next)
+		var hand := ""
+		for tick in hz * 2:
+			stage._process(dt)
+			if stage.idle():
+				break
+			if hand == "":
+				hand = stage._act.arm
+			_check(hand == stage._act.arm, "Trocou a mão durante o movimento")
+			if is_equal_approx(float(stage._act.p), 0.42):
+				hands.append(hand)
+		_check(not next.has("arm"), "O quadro alterou o lance salvo")
+	_check(hands.size() == 3 and hands[0] != hands[1] and hands[2] == hands[0], "Rajada com braço repetido")
+	stage.free()
+
+
+func _choices() -> void:
+	var world := GameWorld.new()
+	world.rng.seed = 9031
+	var a := FighterGenerator.make(world, "M70", 74)
+	var b := FighterGenerator.make(world, "M70", 74)
+	a.attrs.chutes = 90.0
+	a.attrs.maos = 60.0
+	var engine := FightEngine.new()
+	engine.setup(a, b, 3, false, world.rng, {"rules":{"elbows":false}})
+	engine.begin_round()
+	engine.cage = false
+	engine.movement = "circular"
+	engine.s[0].st = 1.0
+	_check(engine._window(0, "chute_baixo_resposta", false) == 0, "Resposta saiu sem ataque")
+	_check(engine._window(0, "chute_baixo_resposta", true) > 0, "Perdeu janela de resposta")
+	engine.s[0].sting = 0.6
+	_check(engine._window(0, "chute_baixo_resposta", true) == 0, "Respondeu sem base")
+	engine.s[0].sting = 0.0
+	for move: String in ["gancho_gazela", "chute_frontal_salto"]:
+		engine.s[0].st = 1.0
+		_check(engine._window(0, move, false) > 0.0, "Sem salto em espaço livre")
+		engine.s[0].st = 0.24
+		_check(engine._window(0, move, false) == 0.0, "Salto sem fôlego")
+	var table := engine._strike_table(0, 2, 0)
+	var elbow: int = table[0].find("cotovelada_corpo")
+	_check(elbow >= 0 and table[1][elbow] == 0.0, "Cotovelada entrou com a regra desligada")
+	var state := world.rng.state
+	engine._impact(0, "chute_frontal_salto", "body", 0.8, 0.9)
+	var shift := engine._contact.z
+	engine._impact(0, "cotovelada_corpo", "body", 0.8, 0.9)
+	_check(engine._contact.z < shift and state == world.rng.state, "Deslocamento ou sorteio do impacto")
+
+
 func _initialize() -> void:
 	verbose = "--detalhe" in OS.get_cmdline_user_args()
 	if not _catalog():
 		quit(1)
 		return
+	_inside(0, 30)
+	_inside(1, 60)
+	_choices()
 	for div: String in ["M77", "F57"]:
 		var w := GameWorld.new()
 		w.rng.seed = 11

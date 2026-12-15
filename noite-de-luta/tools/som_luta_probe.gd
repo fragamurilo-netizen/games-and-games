@@ -2,6 +2,8 @@ extends SceneTree
 ## godot --headless --path . --script res://tools/som_luta_probe.gd
 ## godot --path . --fixed-fps 60 --write-movie /tmp/som.png --script res://tools/som_luta_probe.gd -- --filme
 ## A faixa /tmp/som.wav grava os efeitos isolados, passando pelo limitador do jogo.
+## Use --filme --arena para incluir a torcida. --fonte carrega os mesmos
+## WAVs sem compressão antes de uma reimportação local.
 
 # Quadro, técnica, alvo, dano, defesa, distância e efeitos esperados no canal de luta.
 const LANCES := [
@@ -33,16 +35,16 @@ func _check(ok: bool, what: String) -> void:
 		failures += 1
 
 
-func _event(s: FightStage2D, e: Array, quality: float = 0.95) -> void:
+func _event(s: FightStage2D, e: Array, quality: float = 0.95, side: int = 0) -> void:
 	if e[1] == "queda":
 		s._sound("queda_lona", -7.0, "lona", 0.2, 0.04)
 		return
 	var pos := String(e[7]) if e.size() == 8 else "solto"
 	var type := "gnp" if pos == "chao" else "golpe"
 	var b := {"type": type, "k": e[1], "z": e[2], "dmg": e[3], "def": e[4], "dist": e[5], "pos": pos,
-		"side": 0, "hit": e[3] > 0.0, "r": 1, "t": float(e[0]) / 60.0, "gk": e[1], "quality": quality}
+		"side": side, "hit": e[3] > 0.0, "r": 1, "t": float(e[0]) / 60.0, "gk": e[1], "quality": quality}
 	s.st.merge({"pos": pos, "dist": e[5], "cage": pos == "clinch"}, true)
-	s._act = {"hit": false, "p": 0.89, "b": b, "type": type, "side": 0, "gk": e[1]}
+	s._act = {"hit": false, "p": 0.89, "b": b, "type": type, "side": side, "gk": e[1]}
 	s._impact()
 
 
@@ -115,15 +117,94 @@ func _mix_checks(am: Node) -> void:
 	_check(am._duck_db == 0.0, "fim da arena")
 
 
+func _venue_checks(am: Node) -> void:
+	var shot := {"audio_x0":0.81, "audio_x1":-0.7, "side":0, "audio_depth":0.0, "quality":0.99}
+	_check(am._ring_bus("golpe_jab", shot) == &"ArenaL2", "alvo no contracampo")
+	_check(am._ring_bus("sopro_m", shot) == &"ArenaR2", "origem do fôlego")
+	_check(am._ring_bus("peso", shot) == &"ArenaL2", "carga acompanha contato")
+	am.crowd_start(0.55)
+	var gym_room: float = am._room.room_size
+	var gym_pre: float = am._room.predelay_msec
+	am.crowd_start(1.12)
+	_check(am._room.room_size > gym_room and am._room.predelay_msec > gym_pre, "porte do local")
+	_check(am._room.dry == 0.0 and AudioServer.get_bus_send(AudioServer.get_bus_index(&"Arquibancada")) == &"SFX", "som direto duplicado")
+	am.play("golpe_forte", -5.0, 0.0, shot)
+	var near_db: float = am._reflections[0].volume_db
+	shot.audio_depth = 1.0
+	am.play("golpe_forte", -5.0, 0.0, shot)
+	_check(am._reflections[1].volume_db > near_db, "distância de escuta")
+	_check(am._surge > 0.0, "combinação sem reação coletiva")
+	am.react("uuuh", -7.0)
+	am.react("uuuh", -7.0)
+	_check(am._reaction_queue.size() == 1, "reação duplicada")
+	am._process(0.06)
+	_check(am._reaction_queue.size() == 1, "som do público à frente do golpe")
+	am.react("explode", -3.0)
+	_check(am._reaction_queue.size() == 2 and am._reaction_queue[0].kind == "explode", "prioridade do desfecho")
+	am._process(0.29)
+	_check(am._reaction_queue.size() == 1 and am._surge > 0.9, "primeira onda")
+	am.crowd_stop(0.3)
+	am._process(0.35)
+	_check(am._reaction_queue.is_empty() and not am._crowd_live.playing and not am._crowd_react[0].playing, "público vazou para o menu")
+	am.crowd_start(0.55)
+	am.react("explode")
+	_check(am._reaction_queue.size() == 1, "segunda arquibancada no ginásio")
+	am.crowd_stop(0.0)
+
+
+## O palco emite posições de tela a cada lance. O replay preserva
+## seus campos originais e pode mudar de câmera durante o mesmo lance.
+func _projection_checks(s: FightStage2D, am: Node) -> void:
+	var source := {"side":0, "k":"jab", "pos":"solto"}
+	s._act = {"b":source}
+	s.size = Vector2(360, 640)
+	s._U = 24.0
+	s._cam = 0.0
+	s._vz = 0.86
+	for i in 2:
+		s.rigs[i].pose = {}
+		s.rigs[i].px = -3.0 if i == 0 else 3.0
+	var wide := s._audio_beat()
+	_check(am._ring_bus("golpe_jab",wide) == &"ArenaR1", "plano aberto")
+	s._vz = 1.6
+	var close := s._audio_beat()
+	_check(close.audio_depth < wide.audio_depth, "aproximação de câmera")
+	_check(am._ring_bus("golpe_jab",close) == &"ArenaR2", "panorama em close")
+	_check(am._ring_bus("sopro_m",close) == &"ArenaL2", "respiração em close")
+	_check(source.size() == 3 and not source.has("audio_depth"), "câmera gravada no replay")
+
+
+func _source_bank(am: Node) -> void:
+	const DIR := "res://assets/audio/luta/"
+	for file in DirAccess.get_files_at(DIR):
+		if not file.ends_with(".wav"):
+			continue
+		var key := file.get_basename()
+		var suffix := key.get_slice("_", key.get_slice_count("_")-1)
+		if suffix.is_valid_int():
+			key = key.trim_suffix("_" + suffix)
+		if not am._cache.has(key):
+			am._cache[key] = []
+		var sample := AudioStreamWAV.load_from_file(ProjectSettings.globalize_path(DIR + file))
+		_check(sample != null and sample.get_length() > 0.0, "WAV inválido " + file)
+		am._cache[key].append(sample)
+
+
 func _go() -> void:
 	var movie := "--filme" in OS.get_cmdline_user_args()
+	var arena := movie and "--arena" in OS.get_cmdline_user_args()
 	var am := root.get_node("AudioManager")
 	am._rng.seed = 302
 	am._detail_rng.seed = 442
+	am._room_rng.seed = 1337
+	if "--fonte" in OS.get_cmdline_user_args():
+		_source_bank(am)
 	AppSettings.sound = true
 	AppSettings.sfx_volume = 90
 	am.apply_volumes()
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Torcida"), true)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Torcida"), not arena)
+	if arena:
+		am.crowd_start(1.12)
 	if not movie:
 		_contact_checks(am)
 	var w := GameWorld.new()
@@ -138,8 +219,15 @@ func _go() -> void:
 	s.set_process(false)
 	s.hide()
 	var rng_state := w.rng.state
-	for frame in 504:
+	for frame in (720 if arena else 504):
 		s._tick_sound(1.0 / 60.0)
+		if arena:
+			match frame:
+				510:
+					s._sound("queda_ko", -4.5, "lona", 0.2, 0.04)
+					am.react("explode",-2.0)
+				650:
+					am.crowd_stop(1.0)
 		match frame:
 			7, 35, 123, 164, 202, 238, 291, 324:
 				s._sound("passo", -14.0, "passo", 0.1, 0.06)
@@ -151,7 +239,7 @@ func _go() -> void:
 			if e[0] != frame:
 				continue
 			var old: Dictionary = am._last.duplicate()
-			_event(s, e)
+			_event(s, e, 0.95, int(arena and e[0] in [52, 76, 145, 264, 304]))
 			for sample: String in e[6]:
 				_check(am._last.get(sample) != old.get(sample), "%s em %s" % [sample, e[1]])
 		if movie:
@@ -180,6 +268,8 @@ func _go() -> void:
 		_event(s, LANCES[2])
 		_check(am._last == last, "canal mudo com palco oculto")
 		_mix_checks(am)
+		_venue_checks(am)
+		_projection_checks(s, am)
 		am.screen_changed("replay")
 		_check(am._want == "", "replay sem trilha dos menus")
 		# No modo sem janela, a série toda cai no mesmo quadro. Deixa o
@@ -188,6 +278,8 @@ func _go() -> void:
 			player.stop()
 		await create_timer(0.50).timeout
 	c.queue_free()
+	if arena:
+		am.crowd_stop(0.0)
 	await process_frame
 	print("Som da luta, %d lances, falhas %d" % [LANCES.size(), failures])
 	quit(1 if failures > 0 else 0)

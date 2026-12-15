@@ -1,4 +1,8 @@
 extends BaseScreen
+const Desk := preload("res://scripts/ui/season_desk.gd")
+var _desk_open := false
+var _desk_goal := ""
+var _desk_event := -1
 const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início do presidente: o painel da semana. Em cima, a organização (caixa com tendência,
 ## prestígio e os números); depois a noite desta semana ou a próxima, o que espera decisão (a
@@ -58,6 +62,11 @@ func refresh() -> void:
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
 		c.add_child(guide)
+	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
+	if _desk_open:
+		var desk := Desk.new()
+		c.add_child(desk)
+		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
 	c.add_child(InboxKit.todo_block(w, refresh))
 	c.add_child(Secretary.make(w))
 	var scn := DashKit.scenario_card(w)
@@ -210,3 +219,13 @@ func _champions_strip(w: GameWorld) -> Control:
 			col = UIColors.ORANGE
 		tiles.append(DashKit.fighter_tile(w, f, tag, UIColors.GOLD, line, col, func(): UIManager.push("fighter", {"id": fid})))
 	return DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles"))
+
+func _toggle_desk() -> void:
+	_desk_open = not _desk_open
+	refresh()
+
+
+func _refresh_desk(goal: String, event_id: int) -> void:
+	_desk_goal = goal
+	_desk_event = event_id
+	refresh()

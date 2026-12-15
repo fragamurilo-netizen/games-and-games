@@ -24,6 +24,12 @@ var best := 0
 var archive: Array = []
 var _owner := ""
 var _path := ""
+## Um atendimento extra por edição. Os palpites são pessoais e não entram
+## na semente, no plano, nas condições ou no resultado do combate.
+const CARE := 0.15
+var corner_bout := -1
+var corner_fighter := -1
+var picks: Dictionary = {}
 
 
 static func eligible(f: Fighter) -> bool:
@@ -51,6 +57,9 @@ func start(source: GameWorld, ids: Array, defense: bool, ring: bool, draw_seed: 
 	w.week = source.week
 	edition += 1
 	ended_early = false
+	corner_bout = -1
+	corner_fighter = -1
+	picks = {}
 	belt = defense
 	seeds = ids.duplicate()
 	advanced = []
@@ -109,6 +118,46 @@ func _carry(fid: int, state: Dictionary) -> void:
 	wear[fid] = minf(0.80, (fatigue(fid) + work * 0.30 + impact) * (0.38 if belt else 0.65))
 
 
+func can_recover(fid: int) -> bool:
+	return ev != null and not ev.done and corner_bout < 0 and fatigue(fid) > 0.005 and pair_at(ev.bouts.size()).has(fid)
+
+
+func recover(fid: int) -> bool:
+	if not can_recover(fid):
+		return false
+	corner_fighter = fid
+	corner_bout = ev.bouts.size()
+	wear[fid] = maxf(0.0, fatigue(fid) - CARE)
+	return true
+
+
+func predict(fid: int) -> bool:
+	if ev == null or ev.done:
+		return false
+	var next := ev.bouts.size()
+	if fid == -1:
+		picks.erase(next)
+		return true
+	if not pair_at(next).has(fid):
+		return false
+	picks[next] = fid
+	return true
+
+
+func score() -> Vector2i:
+	var result := Vector2i.ZERO
+	for i in ev.bouts.size():
+		if not picks.has(i):
+			continue
+		var b := w.bout(ev.bouts[i])
+		var winner := int(b.result.get("winner_id", -1))
+		if winner >= 0:
+			result.y += 1
+			if winner == int(picks[i]):
+				result.x += 1
+	return result
+
+
 func play(plan: String = "auto", side: int = 0) -> Bout:
 	if ev == null or ev.done or not PLANS.has(plan) or side < 0 or side > 1:
 		return null
@@ -157,7 +206,8 @@ func snapshot() -> Dictionary:
 	if ev == null:
 		return {}
 	return {"world": w.to_dict(), "ended": ended_early, "belt": belt, "seeds": seeds, "advanced": advanced,
-		"wear": wear, "wins": wins, "edition": edition}
+		"wear": wear, "wins": wins, "edition": edition, "care": corner_bout,
+		"attended": corner_fighter, "picks": picks}
 
 
 func restore(d: Dictionary) -> bool:
@@ -193,6 +243,9 @@ func restore(d: Dictionary) -> bool:
 	wins = d.wins
 	edition = d.edition
 	ended_early = d.get("ended", false)
+	corner_bout = int(d.get("care", -1))
+	corner_fighter = int(d.get("attended", -1))
+	picks = d.get("picks", {}).duplicate()
 	return true
 
 

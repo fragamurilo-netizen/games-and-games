@@ -86,6 +86,9 @@ jobs:
       - name: CagePulse TV, retomada, Grand Prix e defesas
         run: |
           bash tools/ci_run.sh especiais res://tools/tv_specials_probe.gd
+          bash tools/ci_run.sh intervalo res://tools/design_shots.gd -- --runner=round_tv_runner
+          bash tools/ci_run.sh temporada res://tools/design_shots.gd -- --runner=modes_shots_runner
+          bash tools/ci_run.sh vitoria res://tools/victory_probe.gd
           bash tools/ci_run.sh chave res://tools/design_shots.gd -- --runner=specials_shots_runner
           bash tools/ci_run.sh acervo res://tools/reel_probe.gd
           bash tools/ci_run.sh canais res://tools/design_shots.gd -- --runner=reel_shots_runner --quick --tv-test
@@ -248,7 +251,7 @@ jobs:
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
         run: |
-          for prova in strike_path movement fabric_dynamics hair_motion portrait_detail regional_impact nomes_mma som_luta broadcast sole_contact; do
+          for prova in photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail regional_impact nomes_mma som_luta broadcast sole_contact; do
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
           done
           bash tools/ci_run.sh previa res://tools/previa_luta.gd -- --teste

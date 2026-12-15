@@ -18,6 +18,36 @@ func _run() -> void:
 	stage.size = Vector2(720, 480)
 	stage._U = 50.0
 	stage._ground = 420.0
+	# Mesma carga na grade a 30, 60 e 120 Hz. O ressalto se dissipa
+	# após soltar a malha, os lados trocam na câmera reversa.
+	var loaded := Vector2.ZERO
+	for rate: int in [30, 60, 120]:
+		var pair := Vector2.ZERO
+		for step in rate / 5:
+			pair = FightStage2D._net_spring(pair, 0.33, 1.0 / rate)
+		if rate > 30:
+			_check(loaded.distance_to(pair) < 0.0001, "Pressão depende da frequência")
+		loaded = pair
+		for step in rate:
+			pair = FightStage2D._net_spring(pair, 0.0, 1.0 / rate)
+		_check(absf(pair.x) < 0.0001 and absf(pair.y) < 0.001, "Grade sem repouso")
+	stage._net_replay({"net": [loaded, Vector2.ZERO, Vector2(2, 4)]}, {}, 0.0, true)
+	_check(stage._fence_bulge(-1).is_zero_approx() and stage._fence_bulge(1).x > 0, "Câmera espelhada")
+	stage._net_replay({}, {}, 0, false)
+	_check(stage._fence_bulge(1).is_zero_approx(), "Replay legado")
+	var left_rig := Rig2D.new()
+	var right_rig := Rig2D.new()
+	left_rig.px = -3.0
+	right_rig.px = 3.0
+	stage.rigs = [left_rig, right_rig]
+	var original := {"side": 0, "dmg": 0.68}
+	stage._act = {"b": original}
+	var wide := stage._audio_beat()
+	stage._vz = 1.5
+	var close := stage._audio_beat()
+	_check(original.size() == 2 and wide.audio_x0 < 0 and wide.audio_x1 > 0, "Posições estéreo")
+	_check(close.audio_depth < wide.audio_depth and close.audio_x0 < wide.audio_x0, "Som segue a câmera")
+	stage._vz = 1.0
 	var wire := FightStage2D._chain_link()
 	_check(wire == FightStage2D._chain_link() and wire.get_width() == 96, "Grade não compartilhada")
 	for i in 8:

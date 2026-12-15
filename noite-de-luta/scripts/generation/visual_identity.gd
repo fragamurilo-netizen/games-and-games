@@ -93,7 +93,40 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 		for axis: String in model:
 			if not look.has("an_" + axis) and not (custom and axis in JOINT_AXES):
 				g[axis] = lerpf(float(g[axis]), float(model[axis]), amount)
+	# Só os novos atletas gerados trazem os índices. A edição de um modelo
+	# inteiro e os controles individuais continuam tendo a última palavra.
+	if not custom and look.has("treino"):
+		_training(g, look)
 	return g
+
+
+static func _training(g: Dictionary, look: Dictionary) -> void:
+	var t: Variant = look.treino
+	if not t is Array or t.size() < 4:
+		return
+	var grip := float(t[0]) * 0.01
+	var hands := float(t[1]) * 0.01
+	var kicks := float(t[2]) * 0.01
+	var frame := float(t[3]) * 0.01
+	var muscle := clampf((float(look.get("ms", 0.55)) - 0.55) / 0.3, -1.0, 1.0)
+	var fat := clampf((float(look.get("bf", 0.16)) - 0.16) / 0.14, -1.0, 1.0)
+	var traps := clampf((float(look.get("tr", 0.35)) - 0.35) / 0.38, -1.0, 1.0)
+	# Variar o volume sem esticar os ossos. Cada região preserva boa parte
+	# da variação de nascença, inclusive em dois atletas da mesma escola.
+	var shape := {
+		"upper": 0.32 * muscle + 0.14 * frame + 0.07 * grip,
+		"lower": 0.26 * muscle + 0.15 * frame + 0.14 * kicks,
+		"abdomen": 0.48 * fat + 0.1 * frame, "waist": 0.36 * fat + 0.13 * frame,
+		"neck_width": 0.33 * traps + 0.10 * grip, "slope": -0.21 * traps,
+		"forearms": 0.28 * grip + 0.13 * muscle, "lats": 0.23 * grip + 0.15 * muscle,
+		"biceps": 0.15 * grip + 0.2 * muscle, "delts": 0.20 * hands + 0.17 * muscle,
+		"triceps": 0.25 * hands + 0.15 * muscle, "calves": 0.17 * kicks + 0.14 * frame,
+		"quads": 0.25 * kicks + 0.18 * muscle, "hamstrings": 0.16 * kicks + 0.17 * muscle,
+		"cuts": 0.2 * muscle - 0.37 * fat, "veins": 0.14 * muscle - 0.29 * fat,
+	}
+	for axis: String in shape:
+		if not look.has("an_" + axis):
+			g[axis] = clampf(float(g[axis]) * 0.84 + float(shape[axis]), -1.0, 1.0)
 
 
 ## Os detalhes locais vêm depois dos limites de proporção do gerador. Edição manual tem prioridade.

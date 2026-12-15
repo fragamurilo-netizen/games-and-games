@@ -34,8 +34,10 @@ func _measure(r: Rig2D, j: Dictionary, load_k: float) -> PackedFloat32Array:
 	r._leg(j, "nl", Vector2.ZERO, r.skin, 1.0, j.U)
 	r._torso(j, r.skin, axis, Vector2(-axis.y, axis.x) * r.dir, 0.2, j.U)
 	var valid := r._mp.size() % 2 == 0 and r._mp.size() == r._mu.size() and r._mp.size() == r._mc.size()
-	for point in r._mp:
-		valid = valid and point.is_finite()
+	for i in r._mp.size():
+		var uv := r._mu[i]
+		valid = valid and r._mp[i].is_finite() and uv.is_finite()
+		valid = valid and uv.x >= 0.0 and uv.x <= 1.0 and uv.y >= 0.0 and uv.y <= 1.0
 	_check(valid, "malha de musculatura inválida")
 	r._mp.clear()
 	r._mu.clear()
@@ -93,7 +95,43 @@ func _profile_light() -> void:
 	_check(canal.a > 0.9 and ridge.get_luminance() > canal.get_luminance() + 0.21, "Relevo da orelha invertido")
 
 
+## A trama pode ceder nas duas direções. A deformação só muda o
+## material e não pode inverter os fios nem invadir as ilhas vizinhas.
+func _cloth_and_skin() -> void:
+	var rig := Rig2D.new()
+	rig._begin()
+	for i in 31:
+		rig._row(Vector2.DOWN * i,Vector2.RIGHT,6.0,6.0,Color.WHITE,i*0.05)
+	var points := PackedVector2Array()
+	var original := PackedVector2Array()
+	for twist: float in [0.0, -0.169, 0.169]:
+		rig._mp.clear()
+		rig._mu.clear()
+		rig._mc.clear()
+		rig._fabric_grain(0.0,1.5,0.82,twist)
+		if twist == 0.0:
+			points = rig._mp.duplicate()
+			original = rig._mu.duplicate()
+		else:
+			_check(points == rig._mp and original != rig._mu, "cisalhamento da trama")
+		for i in rig._mu.size():
+			var y := rig._mu[i].y * Rig2D.SHADE_H
+			_check(y > Rig2D.FIBER_Y and y < Rig2D.GLOSS_Y, "trama fora do atlas")
+			_check(i < 2 or rig._mu[i-2].y < rig._mu[i].y, "trama invertida")
+	for part in [4,5]:
+		var joint := Rig2D.L_UARM if part == 4 else Rig2D.L_THIGH
+		var length := joint + (Rig2D.L_FARM if part == 4 else Rig2D.L_SHIN)
+		_check(Rig2D._fibre_slide(part,joint) == 0.0, "relevo deslocado sobre articulação")
+		var previous := -1.0
+		for i in 101:
+			var t := length * i / 100.0
+			var y := t / length + 0.081 * Rig2D._fibre_slide(part,t)
+			_check(y > previous and y <= 1.0, "relevo anatômico invertido")
+			previous = y
+
+
 func _run() -> void:
+	_cloth_and_skin()
 	_profile_light()
 	var fast := _motion(120)
 	for fps in [30, 60]:

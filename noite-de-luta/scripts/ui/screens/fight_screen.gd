@@ -10,6 +10,7 @@ extends BaseScreen
 ## Com o aparelho deitado, o placar e o palco ficam à esquerda e as abas, o conteúdo e o rodapé
 ## vão para uma coluna à direita.
 
+const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
 ## Gritos do corner durante o round: [chave, texto do botão, o que muda no plano, o que volta ao soltar].
 const SHOUTS := {
@@ -39,7 +40,7 @@ var _b: Bout
 var _side := 0
 ## Campeão da categoria antes da luta (para o anúncio: "e ainda" ou "e o novo").
 var _champ_before := -1
-var _state := "round" # round | corner | done
+var _state := "round" # round | recap | corner | done
 var _events: Array = []
 var _shown := 0
 var _clock := 0.0
@@ -65,7 +66,12 @@ var _spectator := false
 var _ctx := "pe"
 var _shout_row: HBoxContainer
 ## Luta animada (lances do motor encenados) e onde ela está na lista de lances.
-var _stage: FightStage2D
+var _stage: RoundTV
+var _tv_tag: Label
+var _recap_take := -1
+var _recap_pause := false
+var _recap_caption: VBoxContainer
+var _recap_marks: Array[ProgressBar] = []
 var _stage_holder: MarginContainer
 var _view3d: FightView3D
 var _bi := 0
@@ -211,6 +217,8 @@ func _stage_h() -> float:
 	if _land:
 		return 220.0
 	var h := FightStage2D.stage_height()
+	if _state == "recap":
+		return clampf(UILayout.viewport.y - 650.0, 280.0, h)
 	if _state == "round":
 		# Reserva lugar para ler o lance mais recente ou o quadro de alvos.
 		var free := UILayout.viewport.y - (698.0 if _tab == "lances" else 936.0)
@@ -393,6 +401,7 @@ func _broadcast_strip(w: GameWorld) -> Control:
 	live.add_theme_stylebox_override(&"panel", sb)
 	var ll := UIKit.label(I18n.t("AO VIVO") if _b.status != "feita" else I18n.t("REPRISE"), "Caps")
 	ll.add_theme_color_override(&"font_color", Color.WHITE)
+	_tv_tag = ll
 	live.add_child(ll)
 	h.add_child(live)
 	return h
@@ -417,7 +426,7 @@ func _board_done() -> void:
 
 
 func _build_stage(w: GameWorld) -> void:
-	_stage = FightStage2D.new()
+	_stage = RoundTV.new()
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
 	_stage.set_weigh(_b.weigh if _b.status == "feita" else Career.weigh_in(w, _b))
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
@@ -634,6 +643,7 @@ func _set_tab(k: String) -> void:
 # --- Round ao vivo ----------------------------------------------------------------------
 
 func _start_round() -> void:
+	_stage.reset_round()
 	_state = "round"
 	_clap_done = false
 	# Na vista em texto o palco não toca o sino; a tela toca.
@@ -801,6 +811,9 @@ func _push_line(h: Control) -> void:
 
 
 func _process(delta: float) -> void:
+	if _state == "recap":
+		_update_recap()
+		return
 	if _state != "round" or _paused:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
@@ -890,10 +903,127 @@ func _end_round() -> void:
 			while _bi < _e.beats.size():
 				_stage.add_beat(_e.beats[_bi])
 				_bi += 1
+	# Sem interrupção, o gongo abre a janela da TV antes da próxima
+	# decisão. Uma avaliação médica na fila do palco tem prioridade.
+	if not _e.finished and _stage_audible() and _stage.play_round(_e.round_no, _speed):
+		_begin_recap()
+		return
+	_after_round()
+
+
+func _after_round() -> void:
 	if _e.finished or _e.round_no >= _e.rounds:
 		_finish()
+	else:
+		_corner()
+
+
+# --- CagePulse TV · intervalo -------------------------------------------------------------
+
+func _begin_recap() -> void:
+	_state = "recap"
+	_tabs_holder.visible = false
+	_tv_tag.text = I18n.t("REPRISE")
+	_bars_box.visible = false
+	_pos_lbl.visible = false
+	_mini.visible = false
+	_recap_take = -1
+	_recap_pause = false
+	_size_stage()
+	var c := reset()
+	_feed = null
+	_shout_row = null
+	_num_panel = null
+	_lean_bar = null
+	scroll().scroll_vertical = 0
+	var marks := UIKit.hbox(UITokens.S1)
+	c.add_child(marks)
+	for i in _stage.clips.size():
+		var mark := UIKit.bar(0, 1, UIColors.ACCENT, 6)
+		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mark.step = 0.001
+		marks.add_child(mark)
+		_recap_marks.append(mark)
+	_recap_caption = UIKit.vbox(UITokens.S1)
+	c.add_child(_recap_caption)
+	var rs: Array = _e.round_stats.back()
+	var second := "td"
+	if int(rs[0].kd) + int(rs[1].kd) > 0:
+		second = "kd"
+	elif int(rs[0].sub_att) + int(rs[1].sub_att) > 0:
+		second = "sub_att"
+	var stats := FightHud.StatPanel.new(["sig", second])
+	stats.set_stats(rs[0], rs[1])
+	c.add_child(stats)
+	_recap_controls()
+	_update_recap()
+	set_process(true)
+
+
+func _recap_controls() -> void:
+	var foot := footer()
+	UIKit.clear(foot)
+	var row := UIKit.hbox(UITokens.S1)
+	var pause := UIKit.button(I18n.t("Continuar") if _recap_pause else I18n.t("Pausar"), "GhostButton", _pause_recap)
+	UIKit.shrink_button(pause)
+	row.add_child(pause)
+	var skip := UIKit.button(I18n.t("Pular reprise"), "PrimaryButton", _leave_recap, "forward")
+	UIKit.shrink_button(skip)
+	row.add_child(skip)
+	foot.add_child(row)
+
+
+func _pause_recap() -> void:
+	if _state != "recap":
 		return
-	_corner()
+	_recap_pause = not _recap_pause
+	_stage.set_process(not _recap_pause)
+	_recap_controls()
+
+
+func _update_recap() -> void:
+	if AppSettings.reduce_motion or not _stage_audible() or not _stage.in_replay():
+		_leave_recap()
+		return
+	var take := _stage.replay_take()
+	if take < 0 or take >= _stage.clips.size():
+		return
+	var clip: Dictionary = _stage.clips[take]
+	if _recap_take != take:
+		_recap_take = take
+		for i in _recap_marks.size():
+			_recap_marks[i].value = 1.0 if i < take else 0.0
+		var beat: Dictionary = clip.beat
+		_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - beat.t)
+		_clock_lbl.remove_theme_color_override(&"font_color")
+		UIKit.clear(_recap_caption)
+		var row := UIKit.hbox(UITokens.S2)
+		var person := _e.f[beat.side] as Fighter
+		var who := UIKit.fit_font(UIKit.colored(person.display_name().to_upper(), FightHud.corner_ink(beat.side), "Section"), UITokens.F_META)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		row.add_child(who)
+		var label := UIKit.label("%02d / %02d" % [take + 1, _stage.clips.size()], "Caps")
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(label)
+		_recap_caption.add_child(row)
+		_recap_caption.add_child(UIKit.fit_font(UIKit.label(RoundTV.label_for(beat), "H3"), UITokens.F_META))
+	_recap_marks[take].value = float(_stage.replay.t) / (clip.finish - clip.start)
+
+
+func _leave_recap() -> void:
+	if _state != "recap":
+		return
+	set_process(false)
+	_stage.leave_round()
+	_stage.set_process(true)
+	_recap_marks.clear()
+	_recap_pause = false
+	_recap_caption = null
+	_clock_lbl.text = Fmt.clock(0.0)
+	_tv_tag.text = I18n.t("AO VIVO")
+	_bars_box.visible = true
+	_after_round()
 
 
 # --- Corner -----------------------------------------------------------------------------

@@ -27,6 +27,10 @@ var levels := 0.0
 var upper := 0
 var capped := 0
 var simulations := 0
+var athletic := {}
+var state_check := 0
+var stages := 0
+var international := 0
 var errors := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 
@@ -65,6 +69,15 @@ class Series:
 
 func _measure(f: Fighter, level: float, d: Dictionary) -> void:
 	simulations += 1
+	var g := VisualIdentity.resolve(f.face_seed, f.look)
+	var grade := float(f.level())
+	athletic.forearms.add(f.avg(["clinch", "queda", "por_cima"]) - grade, g.forearms)
+	athletic.quads.add(f.a("chutes") - grade, g.quads)
+	athletic.triceps.add(f.a("maos") - grade, g.triceps)
+	athletic.cuts.add(f.look.bf, g.cuts)
+	athletic.waist.add(f.look.bf, g.waist)
+	athletic.neck_width.add(f.look.tr, g.neck_width)
+	athletic.lats.add(f.avg(["queda", "por_cima"]) - grade, g.lats)
 	check(f.attrs.size() == Fighter.ATTRS.size(), "atributos incompletos")
 	for k: String in Fighter.ATTRS:
 		check(f.a(k) >= 18 and f.a(k) <= 99, k)
@@ -85,6 +98,29 @@ func _measure(f: Fighter, level: float, d: Dictionary) -> void:
 		styles[f.base][1].add(f.a(attr) - level, f.level() - level)
 
 
+func _timeline(w: GameWorld, f: Fighter) -> void:
+	var state := w.rng.state
+	var events := Bio.timeline(w, f)
+	var amateur := false
+	var past := PastFights.of(w, f)
+	for event: Dictionary in events:
+		if String(event.title).begins_with("MMA amador"):
+			stages += 1
+			amateur = true
+			check(String(event.text).contains("%d-%d" % [f.amateur.w, f.amateur.l]), "cartel do amador")
+			check(String(event.title).contains(Bio.hometown(f)), "cidade natal")
+			check(past.is_empty() or int(event.week) < int(past[0].week), "amador antes da estreia")
+		if event.title == "Vitória no circuito internacional":
+			international += 1
+			var valid := false
+			for bout: Dictionary in past:
+				if int(bout.week) == int(event.week) and bout.res == "V" and int(bout.tier) >= 1 and bout.opp_nation != f.nation:
+					valid = String(event.text).contains(bout.opp_name)
+			check(valid, "marco sem resultado confirmado")
+	check(amateur == (int(f.amateur.w) + int(f.amateur.l) > 0), "circuito amador")
+	check(state == w.rng.state, "biografia alterou os sorteios")
+
+
 func _group(d: Dictionary, start: int) -> void:
 	var heights := Series.new()
 	var ages := Series.new()
@@ -95,6 +131,9 @@ func _group(d: Dictionary, start: int) -> void:
 		var level: float = LEVELS[i % LEVELS.size()]
 		var f := FighterGenerator.make(w, d.id, level)
 		_measure(f, level, d)
+		state_check = hash([state_check, w.rng.state, f.first, f.base, f.base2, f.city, f.amateur, f.attrs, f.record, f.rating])
+		if i < 20:
+			_timeline(w, f)
 		var age := w.age_of(f)
 		check(age >= 20 and age <= 41, "idade")
 		heights.add(f.height_cm, f.reach_cm)
@@ -127,6 +166,7 @@ func _controls() -> void:
 			Profile.body(f, rng, d)
 			FighterGenerator._make_attrs(f, rng, 70.0, 27, d, true)
 			Profile.physique(f, rng, d, 27)
+			Profile.training_build(f, 0)
 			var body := [f.height_cm, f.reach_cm, f.natural_kg, f.attrs, f.look]
 			check(ref.is_empty() or ref == body, "efeito de nacionalidade no modelo físico")
 			ref = body
@@ -136,7 +176,19 @@ func _controls() -> void:
 		for i in 8:
 			var age := 29 if i == 0 else 0
 			var a := FighterGenerator.make(w, d.id, 45.0, age, true)
-			var b := Fighter.from_dict(a.to_dict())
+			var b := Fighter.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
+			var profile := VisualIdentity.resolve(a.face_seed, a.look)
+			var loaded := VisualIdentity.resolve(b.face_seed, b.look)
+			for axis: String in athletic:
+				check(is_equal_approx(profile[axis], loaded[axis]), "porte após carregar")
+				b.look["an_" + axis] = 0.75
+				check(VisualIdentity.resolve(b.face_seed, b.look)[axis] == 0.75, "controle " + axis)
+			check(Bio.timeline(w, a) == Bio.timeline(w, b), "marcos após carregar")
+			b.vida.erase("circuito")
+			check(Bio.timeline(w, b).is_empty(), "amador de save anterior")
+			b.vida["circuito"] = 0
+			b.vida["real"] = 1
+			check(Bio.timeline(w, b).is_empty(), "amador do elenco real")
 			check(w.age_of(a) == age if age > 0 else w.age_of(a) >= 18 and w.age_of(a) <= 24, "idade de amador")
 			check(a.fights() == 0 and not a.amateur.is_empty(), "estreante")
 			check(a.height_cm == b.height_cm and a.reach_cm == b.reach_cm and is_equal_approx(a.natural_kg, b.natural_kg), "medidas após carregar")
@@ -147,6 +199,8 @@ func _controls() -> void:
 
 
 func _initialize() -> void:
+	for key in ["forearms", "quads", "triceps", "cuts", "waist", "neck_width", "lats"]:
+		athletic[key] = Series.new()
 	for pair in ["queda/por_cima", "por_cima/finalizacao", "finalizacao/por_baixo", "movimentacao/defesa", "maos/chutes"]:
 		pairs[pair] = Series.new()
 	styles = {"boxe": ["maos",Series.new()], "wrestling": ["queda",Series.new()], "bjj": ["finalizacao",Series.new()], "muay_thai": ["clinch",Series.new()]}
@@ -173,6 +227,15 @@ func _initialize() -> void:
 	check(capped < simulations * 0.075, "musculatura saturada")
 	for key in ["queda/por_cima", "movimentacao/defesa", "finalizacao/por_baixo"]:
 		check(pairs[key].r() > 0.45 and pairs[key].r() < 0.91, "associação sem duplicar " + key)
+	print("Ficha esportiva e sorteios ", state_check)
+	for key: String in athletic:
+		var measure: Series = athletic[key]
+		print("r(%s) = %.3f, dispersão = %.3f" % [key, measure.r(), measure.sy()])
+		var direction := -1.0 if key == "cuts" else 1.0
+		check(measure.r() * direction > 0.2 and absf(measure.r()) < 0.80, "associação visual " + key)
+		check(measure.sy() > 0.22, "variação de " + key)
+	print("240 fichas, %d etapas amadoras e %d vitórias internacionais destacadas" % [stages, international])
+	check(stages > 0 and international > 0, "marcos da carreira")
 	_controls()
 	print("Falhas ", failures)
 	quit(int(failures > 0))

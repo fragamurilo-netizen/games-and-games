@@ -28,6 +28,15 @@ var _unused: Dictionary = {}
 var _next := 0
 var _rng := RandomNumberGenerator.new()
 var _detail_rng := RandomNumberGenerator.new()
+var _room_rng := RandomNumberGenerator.new()
+var _room: AudioEffectReverb
+var _reflections: Array[AudioStreamPlayer] = []
+var _reaction_queue: Array[Dictionary] = []
+var _reaction_windows := {}
+var _surge := 0.0
+var _release := 1.2
+var _combination := 0.0
+var _crowd_envelope := 0.0
 ## Torcida: laço calmo e laço vivo, nível pedido e nível atual (0 = muda, 1 = arena explodindo).
 var _crowd_calm: AudioStreamPlayer
 var _crowd_live: AudioStreamPlayer
@@ -50,10 +59,12 @@ func _ready() -> void:
 	AppSettings.load_settings()
 	_rng.randomize()
 	_detail_rng.randomize()
+	_room_rng.randomize()
 	_bus(&"SFX", &"Master")
 	_bus(&"Torcida", &"Master")
 	_bus(&"Musica", &"Master")
 	_ringside_buses()
+	_arena_bus()
 	_limiter()
 	for i in 12:
 		var p := AudioStreamPlayer.new()
@@ -182,8 +193,41 @@ func _ringside_buses() -> void:
 			continue
 		_bus(bus, &"SFX")
 		var pan := AudioEffectPanner.new()
-		pan.pan = 0.13 * (i - 2)
+		pan.pan = 0.192 * (i - 2)
 		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), pan)
+
+
+## Apenas o retorno difuso dos impactos usa este barramento. Três envios
+## curtos compartilham o mesmo efeito estéreo. A frente mono continua seca.
+func _arena_bus() -> void:
+	_bus(&"Arquibancada", &"SFX")
+	var idx := AudioServer.get_bus_index(&"Arquibancada")
+	for i in AudioServer.get_bus_effect_count(idx):
+		var effect := AudioServer.get_bus_effect(idx, i)
+		if effect is AudioEffectReverb:
+			_room = effect
+			break
+	if _room == null:
+		_room = AudioEffectReverb.new()
+		_room.dry = 0.0
+		_room.wet = 1.0
+		_room.predelay_feedback = 0.0
+		_room.hipass = 0.24
+		AudioServer.add_bus_effect(idx, _room)
+	for i in 3:
+		_reflections.append(_loop_player(&"Arquibancada"))
+
+
+func _room_send(direct: AudioStreamPlayer, depth: float, floor_hit: bool) -> void:
+	if not _crowd_on:
+		return
+	for reflection in _reflections:
+		if not reflection.playing:
+			reflection.stream = direct.stream
+			reflection.pitch_scale = direct.pitch_scale
+			reflection.volume_db = direct.volume_db - 12.8 + 5.2 * depth - (3.0 if floor_hit else 0.0)
+			reflection.play()
+			break
 
 
 ## O impacto acompanha o alvo e a expiração vem de quem golpeia. No clinch
@@ -194,6 +238,12 @@ func _ring_bus(sound: String, beat: Dictionary) -> StringName:
 	var side := int(beat.get("side", -1))
 	if sound == "passo":
 		side = int(beat.get("mover", side))
+	if side in [0, 1] and beat.has("audio_x0") and beat.has("audio_x1"):
+		# No contracampo muda o lado visível. O ar parte da boca de
+		# quem golpeia e o som do contato sai da posição do adversário.
+		var source := side if sound in ["sopro_f", "sopro_m", "passo", "vento"] else 1 - side
+		var x := float(beat.audio_x0 if source == 0 else beat.audio_x1)
+		return RINGSIDE[clampi(2 + roundi(x * 2.76), 0, 4)]
 	var offset := clampf(float(beat.get("space", 0.0)), -1.0, 1.0) * 1.62
 	if side in [0, 1]:
 		var wide := String(beat.get("pos", "solto")) == "solto"
@@ -243,44 +293,58 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 	var detail := ""
 	var detail_db := volume_db
 	var mat := false
+	var reflect := false
+	var depth := clampf(float(beat.get("audio_depth", 0.45)), 0.0, 1.0)
+	var close := 0.45 - depth
 	match sound:
 		"golpe_jab", "golpe_forte", "golpe_corpo", "chute_perna", "chute_corpo", "chute_cabeca", "joelhada", "cotovelada", "gnp":
 			var strike := 0.56 * force + 0.44 * load_ratio
-			pitch *= lerpf(1.052, 0.924, strike) + speed * 0.087
+			reflect = true
+			var kind := String(beat.get("gk", beat.get("k", "")))
+			var arc := kind.begins_with("gancho") or kind.begins_with("upper") or kind == "overhand"
+			pitch *= lerpf(1.075, 0.946, strike) + speed * 0.087 - (0.036 if arc else 0.0)
 			volume_db += 3.4 * (q - 0.87) + 1.8 * (strike - 0.72)
+			volume_db += close * 1.52
 			_focus_contact(1.9 * strike)
+			if _crowd_on:
+				_combination = minf(1.0, _combination + 0.42 * strike * q)
+				_surge = maxf(_surge, smoothstep(0.35, 0.97, _combination) * 0.43)
 			mat = sound == "gnp" or beat.get("pos", "") == "chao"
 			if beat.get("impact_kind", "clean" if q > 0.74 else "damped") == "clean":
 				# Uma batida limpa tem uma frente curta de pele. A área
 				# maior de contato de canela e pé amplia o estalo.
 				detail = "contato_pele"
-				detail_db += -10.2 + 3.3 * q + 2.1 * strike + (1.9 if sound.begins_with("chute") else 0.0)
+				detail_db += -8.4 + 3.3 * q + 1.8 * strike + (1.9 if sound.begins_with("chute") else 0.0)
 				if sound in ["golpe_corpo", "joelhada"]:
 					detail_db -= 3.7
 			elif sound in ["golpe_jab", "golpe_forte", "golpe_corpo", "gnp"]:
 				detail = "contato_couro"
-				detail_db += -5.8 + 2.8 * recoil
+				detail_db += -8.1 + 2.8 * recoil
 			else:
 				detail = "resvala"
 				detail_db += -3.6 - 4.4 * q
 		"defesa_luva", "defesa_braco", "defesa_canela":
 			var resistance := 0.61 * force + 0.39 * recoil
+			reflect = resistance > 0.45
 			volume_db += 1.7 * resistance
 			pitch *= 1.01 - 0.068 * resistance
 			var leg := String(beat.get("k", "")).begins_with("chute")
 			detail = "contato_pele" if sound == "defesa_canela" or (sound == "defesa_braco" and leg) else "contato_couro"
-			detail_db += -4.3 + 3.8 * resistance
+			detail_db += -6.4 + 3.7 * resistance
 		"peso":
 			var compression := clampf(inverse_lerp(-18.5, -8.0, volume_db), 0.0, 1.0)
-			pitch *= lerpf(1.016, 0.905, compression)
-			volume_db += lerpf(-2.0, 2.2, force) + 2.4 * (q - 0.7)
+			pitch *= lerpf(1.013, 0.941, compression)
+			volume_db += lerpf(-2.5, 1.6, force) + 2.4 * (q - 0.7)
+			volume_db -= 1.5 if beat.get("pos", "") == "chao" else 0.0
 		"resvala":
 			pitch *= 1.02 + 0.19 * speed
 			volume_db -= 1.7 * (1.0 - q)
 		"queda_arremesso", "queda_lona", "queda_ko":
+			reflect = true
 			_focus_contact(2.2)
 			pitch *= lerpf(1.04, 0.945, load_ratio)
 		"sopro_f", "sopro_m":
+			volume_db += 1.4 + 3.4 * close
 			pitch *= lerpf(1.045, 0.912, clampf(inverse_lerp(-13.0, -9.0, volume_db), 0.0, 1.0))
 		"passo":
 			if beat.get("move", "") == "cortar":
@@ -295,8 +359,10 @@ func play(sound: String, volume_db: float = 0.0, pitch_var: float = 0.0, beat: D
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.play()
+	if reflect:
+		_room_send(p, depth, mat)
 	if not detail.is_empty():
-		_detail(detail, detail_db, pitch, bus)
+		_detail(detail, detail_db + 4.0 * close, pitch, bus)
 	if mat:
 		_detail("contato_apoio", volume_db - 7.5 + 3.7 * force, pitch, bus)
 
@@ -328,10 +394,16 @@ func vibrate(ms: int) -> void:
 
 ## Liga a torcida da arena. `size`: 0,6 num ginásio pequeno, 1 numa arena, 1,15 num evento grande.
 func crowd_start(size: float = 1.0) -> void:
-	_crowd_size = size
+	_crowd_size = clampf(size, 0.2, 1.35)
+	var scale := smoothstep(0.5, 1.18, _crowd_size)
+	_room.predelay_msec = lerpf(12.0, 47.0, scale)
+	_room.room_size = lerpf(0.18, 0.61, scale)
+	_room.damping = lerpf(0.59, 0.79, scale)
+	_room.spread = lerpf(0.37, 0.96, scale)
 	if _crowd_on:
 		return
 	_crowd_on = true
+	_crowd_envelope = 0.0
 	_crowd_level = 0.0
 	_crowd_target = 0.25
 	for pair: Array in [[_crowd_calm, "torcida_calma"], [_crowd_live, "torcida_viva"]]:
@@ -344,18 +416,33 @@ func crowd_start(size: float = 1.0) -> void:
 		p.stream = s
 		p.volume_db = -80.0
 		# Cada laço começa num ponto diferente: a mesma noite não repete o mesmo trecho.
-		p.play(_rng.randf_range(0.0, 28.0))
+		p.pitch_scale = _room_rng.randf_range(0.976, 1.027)
+		p.play(_room_rng.randf_range(0.0, s.get_length() * 0.98))
 	set_process(true)
 
 
 func crowd_stop(fade_s: float = 1.2) -> void:
 	_crowd_on = false
+	_reaction_windows.clear()
+	_reaction_queue.clear()
+	_surge = 0.0
+	_combination = 0.0
+	_release = maxf(0.001, fade_s)
 	_duck_db = 0.0
 	_crowd_target = 0.0
 	if fade_s <= 0.0:
+		_crowd_envelope = 0.0
 		_crowd_level = 0.0
-		_crowd_calm.stop()
-		_crowd_live.stop()
+		_quiet_arena()
+
+
+func _quiet_arena() -> void:
+	_crowd_calm.stop()
+	_crowd_live.stop()
+	for p in _crowd_react:
+		p.stop()
+	for p in _reflections:
+		p.stop()
 
 
 ## Quanto a torcida está empolgada agora (0 a 1). Ela sobe depressa e desce devagar.
@@ -372,6 +459,29 @@ func crowd_on() -> bool:
 func react(kind: String, volume_db: float = 0.0) -> void:
 	if not AppSettings.sound or not CROWD_REACT.has(kind):
 		return
+	if not _crowd_on:
+		_play_reaction(kind, volume_db)
+		return
+	# A arquibancada identifica o lance depois do microfone da grade.
+	# A fileira da frente reage primeiro. No nocaute a segunda onda
+	# vem com o restante da casa e substitui o susto de um golpe comum.
+	if float(_reaction_windows.get(kind, 0.0)) > 0.0:
+		return
+	if kind == "explode":
+		_reaction_queue.clear()
+	elif float(_reaction_windows.get("explode", 0.0)) > 0.0 and kind in ["uuuh","grito"]:
+		return
+	var scale := smoothstep(0.5, 1.18, _crowd_size)
+	var arrival := _room_rng.randf_range(0.096, 0.164) + 0.078 * scale
+	_reaction_windows[kind] = 2.9 if kind == "explode" else 0.84
+	_reaction_queue.append({"kind":kind, "db":volume_db, "wait":arrival})
+	if kind == "explode" and scale > 0.36:
+		_reaction_queue.append({"kind":"grito", "db":volume_db - 10.0, "wait":arrival + 0.36 + 0.33 * scale})
+
+
+func _play_reaction(kind: String, volume_db: float) -> void:
+	if not AppSettings.sound:
+		return
 	var s := _pick(String(CROWD_REACT[kind]))
 	if s == null:
 		return
@@ -382,17 +492,39 @@ func react(kind: String, volume_db: float = 0.0) -> void:
 			break
 	p.stream = s
 	p.volume_db = volume_db + linear_to_db(maxf(0.3, _crowd_size))
-	p.pitch_scale = _rng.randf_range(0.97, 1.03)
+	p.pitch_scale = _room_rng.randf_range(0.948, 1.048)
 	p.play()
+	if _crowd_on:
+		_surge = maxf(_surge, float({"explode":1.0, "grito":0.68, "uuuh":0.42, "aplauso":0.24}.get(kind,0.0)))
+
+
+func _stands(delta: float) -> void:
+	_combination = maxf(0.0, _combination - delta * 0.36)
+	_surge = maxf(0.0, _surge - delta * (0.34 - 0.12 * _crowd_size))
+	for key: String in _reaction_windows:
+		_reaction_windows[key] = maxf(0.0, float(_reaction_windows[key]) - delta)
+	for i in range(_reaction_queue.size()-1, -1, -1):
+		var reply := _reaction_queue[i]
+		reply.wait = float(reply.wait) - delta
+		if reply.wait <= 0.0:
+			_reaction_queue.remove_at(i)
+			_play_reaction(reply.kind, reply.db)
 
 
 func _process(delta: float) -> void:
-	var up := _crowd_target > _crowd_level
-	_crowd_level = move_toward(_crowd_level, _crowd_target, delta * (1.8 if up else 0.35))
-	if not _crowd_on and _crowd_level <= 0.001:
-		if _crowd_calm.playing or _crowd_live.playing:
-			_crowd_calm.stop()
-			_crowd_live.stop()
+	if _crowd_on:
+		_stands(delta)
+		_crowd_envelope = minf(1.0, _crowd_envelope + delta * 5.0)
+	else:
+		_crowd_envelope = maxf(0.0, _crowd_envelope - delta / _release)
+		for p in _crowd_react:
+			if p.playing:
+				p.volume_db -= 48.0 * delta / _release
+	var target := maxf(_surge, _crowd_target)
+	var up := target > _crowd_level
+	_crowd_level = move_toward(_crowd_level, target, delta * (1.8 if up else 0.35))
+	if not _crowd_on and _crowd_envelope <= 0.001:
+		_quiet_arena()
 		set_process(false)
 		return
 	_duck_db *= exp(-delta / 0.056)
@@ -410,11 +542,12 @@ func _focus_contact(db: float) -> void:
 func _mix_crowd() -> void:
 	# Calma sempre por baixo. A viva entra com a empolgação.
 	var size_db := linear_to_db(maxf(0.2, _crowd_size)) - _duck_db
-	var on := 1.0 if _crowd_on else _crowd_level / 0.25
-	var calm := clampf(on, 0.0, 1.0) * (1.0 - 0.45 * _crowd_level)
-	var live := clampf((_crowd_level - 0.15) / 0.75, 0.0, 1.0)
-	_crowd_calm.volume_db = linear_to_db(maxf(0.0005, calm)) + size_db - 4.0
-	_crowd_live.volume_db = linear_to_db(maxf(0.0005, live)) + size_db - 3.0
+	var size_k := smoothstep(0.5, 1.18, _crowd_size)
+	var energy := smoothstep(0.24 - 0.14 * size_k, 1.0, _crowd_level)
+	var calm := _crowd_envelope * sqrt(1.0 - 0.84 * energy)
+	var live := _crowd_envelope * sqrt(energy)
+	_crowd_calm.volume_db = linear_to_db(maxf(0.0005, calm)) + size_db - 5.2
+	_crowd_live.volume_db = linear_to_db(maxf(0.0005, live)) + size_db - 4.2
 
 
 # --- Música ----------------------------------------------------------------------------------

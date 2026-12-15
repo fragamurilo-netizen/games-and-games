@@ -137,7 +137,7 @@ uniform float contrast = 1.0;
 // seis primeiras colunas do atlas, nas fileiras 24 a 1943.
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform float relief_k = 0.0;
-// O canal R contém ruído isotrópico filtrado, ancorado às coordenadas da pele.
+// R e B são os dois eixos do microrrelevo da pele. G contém os fios do tecido.
 uniform sampler2D dermis : filter_linear_mipmap, repeat_enable;
 // Derivada de uma saliência elíptica com borda suave. A direção local de
 // cada plano acompanha o giro da cabeça, enquanto a luz fica na arena.
@@ -145,6 +145,32 @@ vec2 plane_slope(vec2 offset, vec2 radius) {
 	vec2 v = offset / radius;
 	float weight = max(0., 1. - dot(v, v));
 	return v * weight * weight;
+}
+// Planos no referencial de cada membro. A borda anterior do joelho e
+// da dobra do cotovelo fica à direita no atlas mesmo com a base invertida.
+vec2 limb_slope(vec2 p, bool leg) {
+	vec2 slope;
+	if (leg) {
+		// Vasto lateral, porção distal do quadríceps e patela.
+		slope = 0.83 * plane_slope(p - vec2(-0.07 + 1.08 * (p.y - 0.29), 0.29), vec2(0.78, 0.19));
+		slope += 0.92 * plane_slope(p - vec2(0.40, 0.39), vec2(0.59, 0.108));
+		slope += 1.11 * plane_slope(p - vec2(0.47, 0.485), vec2(0.54, 0.060));
+		// A fossa poplítea desaparece na sombra da panturrilha.
+		slope -= 0.73 * plane_slope(p - vec2(-0.39, 0.497), vec2(0.51, 0.065));
+		slope += 0.89 * plane_slope(p - vec2(-0.34, 0.657), vec2(0.65, 0.156));
+		slope += 0.50 * plane_slope(p - vec2(0.33, 0.696), vec2(0.33, 0.196));
+	} else {
+		// Deltoide arredondado acima da inserção, bíceps e cabeça do tríceps.
+		slope = 1.03 * plane_slope(p - vec2(0.04, 0.118), vec2(0.97, 0.137));
+		slope += 0.94 * plane_slope(p - vec2(0.366, 0.309), vec2(0.61, 0.172));
+		slope += 0.79 * plane_slope(p - vec2(-0.395, 0.295), vec2(0.604, 0.185));
+		slope += 0.78 * plane_slope(p - vec2(-0.429, 0.511), vec2(0.485, 0.063));
+		// O braquiorradial parte do lado externo do cotovelo e se
+		// afina em direção ao punho. A sombra acompanha a rotação.
+		slope += 0.93 * plane_slope(p - vec2(0.234 - 1.8 * (p.y - 0.647), 0.647), vec2(0.581, 0.188));
+		slope += 0.61 * plane_slope(p - vec2(-0.407, 0.698), vec2(0.479, 0.173));
+	}
+	return slope;
 }
 vec3 skull_normal(vec2 local) {
 	vec2 p = vec2(2.15 * local.x - 1., 2. * local.y - 1.);
@@ -157,8 +183,10 @@ vec3 skull_normal(vec2 local) {
 	return vec3(arc + slope, sqrt(max(0.19, 1. - dot(arc, arc))));
 }
 varying vec2 wpos;
+varying float textile_strength;
 void vertex() {
 	wpos = VERTEX;
+	textile_strength = COLOR.a;
 }
 void fragment() {
 	if (abs(TEXTURE_PIXEL_SIZE.x - 1.0 / 896.0) < 0.000001) {
@@ -202,6 +230,11 @@ void fragment() {
 				float tilt = bulb * sin(6.283185 * (local.y - 0.27));
 				float front = sqrt(1. - arc * arc);
 				surface = vec3(arc - amp * du, tilt * front - amp * dv, front);
+				if (px >= 512.) {
+					// Os cinco níveis de definição têm o mesmo encaixe ósseo.
+					float build = floor((row - 24.) / 384.);
+					surface.xy += limb_slope(vec2(arc, local.y), px >= 640.) * front * (0.55 + 0.174 * build);
+				}
 				d = (texture(relief, st).r - 0.5) * (px >= 512. ? 1.3 : 1.9) * k;
 			}
 			vec2 across = vec2(uvx.x, uvy.x);
@@ -219,8 +252,10 @@ void fragment() {
 			vec2 skin_uv = vec2(px, row) / 128.;
 			float footprint = max(length(uvx / TEXTURE_PIXEL_SIZE), length(uvy / TEXTURE_PIXEL_SIZE));
 			float detail = log2(max(0.01, footprint));
-			float grain = textureLod(dermis, skin_uv * 1.36, max(0., detail + 0.45)).r - 0.5;
+			vec2 pores = textureLod(dermis, skin_uv * 1.36, max(0., detail + 0.45)).rb - 0.5;
+			float grain = pores.x;
 			float pigment = textureLod(dermis, skin_uv * 0.305, max(0., detail - 1.71)).r - 0.5;
+			surface.xy += pores * (0.147 - 0.055 * moisture);
 			vec3 n = normalize(vec3(across * surface.x + along * surface.y, surface.z));
 			// A carga comprime a pele junto à luva e inclina a normal na
 			// direção do golpe. O reflexo acompanha a curvatura resultante.
@@ -284,7 +319,7 @@ void fragment() {
 				float tuck = smoothstep(-0.28, 0.58, across.y);
 				tone *= 1. - smoothstep(0.74, 0.99, local.y) * (0.066 + 0.116 * tuck);
 			}
-			tone *= 1. + vec3(0.065, 0.091, 0.086) * pigment + grain * (head ? 0.088 : 0.113);
+			tone *= 1. + vec3(0.056, 0.129, 0.147) * pigment + grain * (head ? 0.091 : 0.133);
 			// A superfície em contato perde luz direta e parte do suor.
 			// A área contígua conserva o rubor e a luz rasante do refletor.
 			tone *= 1. - vec3(0.18, 0.285, 0.271) * compression;
@@ -297,23 +332,44 @@ void fragment() {
 			wetness *= 1. - 0.8 * compression;
 			float nh = max(dot(n, normalize(light + vec3(0., 0., 1.))), 0.);
 			float bh = max(dot(n, normalize(back + vec3(0., 0., 1.))), 0.);
-			float sheen_k = (0.074 + 0.066 * wetness) * pow(nh, 8.);
-			sheen_k += wetness * pow(nh, 54.) * (0.32 + 0.23 * grain);
+			float sheen_k = (0.059 + 0.047 * wetness) * pow(nh, 9.);
+			sheen_k += wetness * pow(nh, 48.) * (0.294 + 0.34 * grain);
 			float bead = smoothstep(0.284, 0.465, grain) * wetness * wetness;
 			sheen_k += bead * smoothstep(0.6, 0.98, nh) * 0.29;
 			vec3 glow = vec3(1., 0.956, 0.89) * sheen_k * key_power * (1. - 0.81 * screen_k);
 			// Recorte frio na silhueta oposta, atenuado no contato e junto à lona.
 			float rim = kicker * (0.166 + 0.56 * fresnel) + pow(bh, 28.) * (0.086 + 0.41 * wetness);
-			glow += vec3(0.59, 0.775, 1.) * fill_power * rim * (0.55 + 0.45 * ring_light);
+			glow += vec3(0.53, 0.663, 0.84) * fill_power * rim * (0.55 + 0.45 * ring_light);
 			glow *= (1. - shade * ring_light * 0.37) * (0.71 + 0.29 * occlusion);
 			float bounce = max(n.y, 0.) * (1. - 0.67 * lit) * ring_light * occlusion;
 			glow += vec3(0.088, 0.070, 0.054) * bounce;
 			// Um reflexo largo vem do banco de luz da lateral do octógono.
 			float bank = max(dot(n, normalize(vec3(0.64 - lane * 0.32, -0.22, 0.78))), 0.);
-			glow += vec3(0.88, 0.93, 1.) * ring_light * pow(bank, 19.) * (0.033 + 0.19 * wetness) * (1. - 0.68 * screen_k);
+			glow += vec3(0.88, 0.93, 1.) * ring_light * pow(bank, 24.) * (0.029 + 0.158 * wetness) * (1. - 0.68 * screen_k);
 			glow *= 1. - 0.75 * compression;
 			glow += vec3(0.51, 0.59, 0.67) * exposed * wetness * max(kicker, diffuse);
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;
+		} else if (row >= 1944. && row < 2200. && px >= 768.) {
+			// A malha do calção cisalha junto à costura. Filtrar o fio
+			// pela projeção da peça impede o moiré em câmera aberta.
+			vec2 cloth_pos = vec2(px - 768., row - 1944.);
+			float span = max(length(uvx / TEXTURE_PIXEL_SIZE), length(uvy / TEXTURE_PIXEL_SIZE));
+			vec2 yarn = textureLod(dermis, cloth_pos * vec2(0.0051, 0.0037), max(0., log2(max(0.01, span)) - 0.91)).rg - 0.5;
+			vec2 along = vec2(uvx.y, uvy.y);
+			along *= inversesqrt(max(dot(along, along), 0.0000000001));
+			float light = dot(along, vec2(-0.42, -0.88));
+			float bias = sin(cloth_pos.y * 0.035 + cloth_pos.x * 0.022);
+			float ridge = sin(cloth_pos.y * 0.102 + cloth_pos.x * 0.021 + bias * 2.74);
+			float thread = dot(yarn, vec2(0.126, 0.26));
+			float lobe = ridge * (0.071 - 0.044 * light) + bias * 0.055;
+			float value = lobe + thread;
+			// A trama original tem fios de um texel. Na distância de
+			// transmissão prevalecem apenas as pregas maiores.
+			float fine = COLOR.a * (1. - smoothstep(0.91, 2.8, span));
+			float alpha = abs(value) * textile_strength;
+			vec3 dye = value > 0. ? vec3(0.81, 0.869, 0.99) : vec3(0.006, 0.009, 0.021);
+			COLOR.rgb = mix(COLOR.rgb, dye, alpha / max(0.0001, fine + alpha));
+			COLOR.a = fine + alpha;
 		} else if (row < 16.) {
 			// Peças cilíndricas sem mapa anatômico.
 			vec3 t = texture(TEXTURE, UV).rgb;
@@ -398,11 +454,13 @@ static func _weave() -> ImageTexture:
 		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1709
+		var pores := RandomNumberGenerator.new()
+		pores.seed = 32103
 		for y in 128:
 			var thread := rng.randf_range(-0.13, 0.13)
 			for x in 128:
 				var over := 0.27 if (x + (y >> 1)) % 2 == 0 else 0.73
-				img.set_pixel(x, y, Color(rng.randf(), over + thread, 0.5))
+				img.set_pixel(x, y, Color(rng.randf(), over + thread, pores.randf()))
 		img.generate_mipmaps()
 		_fabric = ImageTexture.create_from_image(img)
 	return _fabric

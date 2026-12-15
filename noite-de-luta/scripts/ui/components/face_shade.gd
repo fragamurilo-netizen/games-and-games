@@ -78,8 +78,9 @@ var _brow_tension := 0.0
 var _brow_height := 0.0
 var _brow_left := PackedVector2Array()
 var _brow_right := PackedVector2Array()
-var _lid_left := PackedVector2Array()
-var _lid_right := PackedVector2Array()
+var _lid_left := PackedVector3Array()
+var _lid_right := PackedVector3Array()
+var _cornea := Vector2.ZERO
 var _dimple := 0.0
 var _cheek_drop := 0.0
 var _alar_slope := 0.0
@@ -124,6 +125,7 @@ var _in := PackedByteArray()
 var _d := PackedFloat32Array()
 # Luz final em cada ponto da grade e as cores das camadas (para `lit`)
 var _val := PackedFloat32Array()
+var _specular := PackedFloat32Array()
 var _warm := Color.BLACK
 var _deep := Color.BLACK
 var _lift := Color.WHITE
@@ -149,6 +151,11 @@ func lit(base: Color, q: Vector2) -> Color:
 	var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
 	var c := base.lerp(_warm.lerp(_deep, smoothstep(0.08, 0.45, ad)), ad)
 	return c.lerp(_lift, clampf(vv / 0.4, 0.0, _lift_cap))
+
+
+## O acabamento dos poros usa a mesma energia especular da superfície.
+func gloss(q: Vector2) -> float:
+	return 0.0 if _specular.is_empty() else smoothstep(0.027, 0.644, _at(_specular, q))
 
 
 func _setup(pv: PortraitView) -> void:
@@ -220,9 +227,10 @@ func _setup(pv: PortraitView) -> void:
 			for p: Vector2 in pv._brow_paths[side]:
 				var q := pv._uv(p)
 				brow.append(Vector2(absf(q.x), q.y))
-			var lid := PackedVector2Array()
+			var lid := PackedVector3Array()
+			_cornea[side] = (absf(eye.ic.x - pv._hc.x) / pv._fw - _X) / _ew
 			for j in eye.upper.size():
-				lid.append(Vector2(eye.upper[j].y - pv._hc.y, eye.lower[j].y - pv._hc.y) / pv._fw)
+				lid.append((Vector3(eye.upper[j].y, eye.lower[j].y, eye.arch[j].y) - Vector3.ONE * pv._hc.y) / pv._fw)
 			if side == 0:
 				_brow_left = brow
 				_lid_left = lid
@@ -360,19 +368,22 @@ func _brow_contour(u: float, neutral: float) -> float:
 	return lerpf(neutral, lerpf(path[i].y, path[i + 1].y, t - i), 0.69)
 
 
-## Quanto da célula está dentro da abertura do olho. A borda suaviza
-## em uma célula de cada lado, inclusive na miniatura. As pálpebras
-## abertas ou inchadas podem ter alturas diferentes em cada olho.
+## Mesma amostra para o relevo e para o recorte da córnea. Devolve
+## a pálpebra superior, a inferior e a dobra do tarso em unidades de fw.
+func _lid_section(u: float, ex: float) -> Vector3:
+	var lid := _lid_left if u < 0.0 else _lid_right
+	var t := clampf(0.5 + 0.5 * ex, 0.0, 1.0) * (lid.size() - 1)
+	var i := mini(int(t), lid.size() - 2)
+	return lid[i].lerp(lid[i + 1], t - i)
+
+
 func _aperture(q: Vector2) -> float:
 	var x := absf(q.x) - _X
 	if absf(x) >= _ew or absf(q.y / _a - _E) > 0.23:
 		return 0.0
-	var lid := _lid_left if q.x < 0.0 else _lid_right
-	if lid.size() < 2:
+	if _lid_left.is_empty():
 		return 0.0
-	var t := (0.5 + 0.5 * x / _ew) * (lid.size() - 1)
-	var i := mini(int(t), lid.size() - 2)
-	var bounds := lid[i].lerp(lid[i + 1], t - i)
+	var bounds := _lid_section(q.x, x / _ew)
 	var inside := minf(q.y - bounds.x, bounds.y - q.y)
 	return smoothstep(-_st, _st, inside)
 
@@ -410,7 +421,10 @@ func _relief(u: float, v: float) -> float:
 	var brow := E - 0.161 - _brow_height + _brow_tension * 0.089 * (0.47 - au)
 	if v > E - 0.434 and v < E + 0.099:
 		brow = _brow_contour(u, brow)
-		h += (0.033 + 0.078 * k[1]) * _g2(au - X * 0.96, v - brow, 0.321, 0.079)
+		h += (0.042 + 0.084 * k[1]) * _g2(au - X * 0.96, v - brow, 0.34, 0.089)
+		# O arco se une à raiz do nariz e à borda externa da órbita.
+		h += (0.018 + 0.021 * _brow_tension) * _g2(au - X + 0.158, v - brow - 0.021, 0.127, 0.081)
+		h += 0.031 * _arch * _g2(au - X - 0.248, v - brow - 0.087, 0.133, 0.153)
 	h += (0.033 + 0.018 * _brow_tension) * k[1] * _g2(u, v - (E - 0.13), 0.127, 0.077)
 	h -= 0.015 * _g2(au - 0.3, v - (E - 0.3), 0.25, 0.06)
 	# Órbitas: fundas no canto de dentro e embaixo do arco; o globo ocular estufa as pálpebras
@@ -429,8 +443,8 @@ func _relief(u: float, v: float) -> float:
 	var malar_y := _malar.y - 0.236 * lateral
 	var lift := _malar_lift.x if u < 0.0 else _malar_lift.y
 	var pad_y := malar_y + 0.08 + _cheek_drop - 0.062 * lift
-	h += (0.032 + 0.04 * k[6] + 0.068 * _arch) * _g2(lateral, v - malar_y, 0.274, 0.156)
-	h += (0.071 + 0.066 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.067 * lift, v - pad_y, 0.277, 0.213)
+	h += (0.036 + 0.05 * k[6] + 0.076 * _arch) * _g2(lateral, v - malar_y, 0.288, 0.154)
+	h += (0.08 + 0.078 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.067 * lift, v - pad_y, 0.284, 0.207)
 	h -= (0.022 * _arch + 0.231 * k[7]) * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.191, 0.232)
 	# O ventre do masseter se projeta ao apertar a mandíbula e afina
 	# na inserção. A almofada bucal preenche a depressão à sua frente.
@@ -507,8 +521,19 @@ func _eye_relief(u: float, v: float) -> float:
 		h += (0.113 + 0.036 * mono) * cap
 	# Dobra da pálpebra: um vinco estreito ao longo da borda de cima da cúpula (some na pálpebra única)
 	var arc := ey + crease * sqrt(maxf(0.0, 1.0 - pow((ex + 0.041) / 1.19, 2.0)))
+	if absf(ex) < 1.18 and not _lid_left.is_empty():
+		# A córnea se projeta levemente à frente do globo e desloca
+		# o ponto mais alto da pálpebra na direção do olhar.
+		var edge := 1.0 - smoothstep(0.7, 1.18, absf(ex))
+		var lens := ex - (_cornea.x if u < 0.0 else _cornea.y)
+		var section := (Vector3.ONE * (v * _a) - _lid_section(u, ex)) / _ew
+		arc = lerpf(arc, section.z, edge)
+		lo = lerpf(lo, ey - section.y, edge)
+		h += 0.028 * edge * _g2(lens, ey, 0.519, 0.46)
+		h += 0.018 * edge * _g2(lens * 0.64, section.x + 0.12, 0.73, 0.16)
+		h -= 0.013 * edge * _g2(ex + 0.47, section.y - 0.346, 0.5, 0.143)
 	if mono < 0.5:
-		h -= (0.018 + 0.01 * deep) * (1.0 - 0.5 * _hood) * exp(-pow(arc / 0.13, 2.0)) * exp(-pow(ex / 1.05, 4.0))
+		h -= (0.02 + 0.014 * deep) * (1.0 - 0.5 * _hood) * exp(-pow(arc / 0.154, 2.0)) * exp(-pow(ex / 1.05, 4.0))
 		# Encapuzada: a pele acima da dobra desce como um rolo sobre ela
 		if _hood > 0.0:
 			h += 0.03 * _hood * exp(-pow((arc + 0.2) / 0.22, 2.0)) * exp(-pow((ex - 0.2) / 1.0, 4.0))
@@ -747,6 +772,18 @@ func _round_dome() -> void:
 			_d[id] = maxf(0.004, sqrt(s * (2.0 - s)))
 
 
+## A pose projeta primeiro a rotação lateral, depois a inclinação
+## vertical e por último o giro no plano da foto. Converte os painéis
+## e a câmera para o espaço da cabeça na ordem inversa.
+static func studio_basis(pv: PortraitView) -> Basis:
+	var pitch := 0.0 if pv.head_only else deg_to_rad(7.0 * float(pv._f.portrait_pitch))
+	return Basis(Vector3.UP, -pv._turn) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, -pv._roll)
+
+
+static func studio_key(soft: float) -> Vector3:
+	return KEY.lerp(Vector3(-0.43, -0.51, 0.743), 0.176 + soft * 0.61).normalized()
+
+
 func _run() -> void:
 	var pv := _pv
 	var pigment := pv._skin.get_luminance()
@@ -799,7 +836,9 @@ func _run() -> void:
 	spc.fill(0.0)
 	# O painel é fixo no estúdio. Mesmo a luz suave mantém a direção
 	# do reflexo nos olhos, nas maçãs, na implantação e nos ombros.
-	var L := KEY.lerp(Vector3(-0.43, -0.51, 0.743), 0.176 + _soft * 0.61).normalized()
+	var studio := studio_basis(pv)
+	var camera := studio * Vector3.BACK
+	var L := studio * studio_key(_soft)
 	# Rebatedor amplo em frente e abaixo dos olhos. Usa o tom de pele
 	# para preservar contraste na sombra sem estourar os tons claros.
 	var fill_k := 1.0 - smoothstep(0.204, 0.624, pigment)
@@ -807,16 +846,15 @@ func _run() -> void:
 	# lente. A potência cresce em pele escura. Nos tons muito claros,
 	# resguarda os detalhes do lóbulo difuso antes do brilho especular.
 	var key_scale := 1.019 + 0.071 * fill_k - 0.053 * smoothstep(0.571, 0.84, pigment)
-	var return_light := Vector3(0.34, -0.12, 0.942).rotated(Vector3.UP, -pv._turn)
-	L = L.rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
+	var return_light := studio * Vector3(0.34, -0.12, 0.942)
 	# Um recorte frio ilumina a têmpora oposta à luz principal.
-	var side_light := Vector3(0.93, -0.27, -0.089).normalized().rotated(Vector3.UP, -pv._turn).rotated(Vector3.BACK, -pv._roll)
+	var side_light := studio * Vector3(0.93, -0.27, -0.089).normalized()
 	var cast_k := lerpf(CAST if _fem_k >= 1.0 else 0.53, 0.35, _soft) # 1.28.2: sombra do nariz menos chapada (era 0,74); 1.58: 0,5 com a luz mais alta
 	var pen := lerpf(PENUMBRA, 0.56, _soft)
 	var wrap := WRAP if _fem_k >= 1.0 else 0.36
-	var Hv := (L + Vector3(0, 0, 1)).normalized()
-	var Hs := (side_light + Vector3(0.0, 0.0, 1.0)).normalized()
-	var Hr := (return_light + Vector3(0.0, 0.0, 1.0)).normalized()
+	var Hv := (L + camera).normalized()
+	var Hs := (side_light + camera).normalized()
+	var Hr := (return_light + camera).normalized()
 	var shine_k := 1.0 - 0.22 * clampf(float(pv._f.get("aging", 0.0)), 0.0, 1.0)
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
@@ -1053,6 +1091,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 	var lift := Color(minf(skin.r * lk, 1.0), minf(skin.g * lk * 0.985, 1.0), minf(skin.b * lk * 0.96, 1.0))
 	var lift_cap := lerpf(0.71, 0.28, light_k)
 	_val = val
+	_specular = spc
 	_warm = warm
 	_deep = deep
 	_lift = lift
@@ -1098,7 +1137,7 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		# relevo e brilho, desenhados até a borda da pálpebra.
 		var aperture := _aperture(q)
 		sp *= 1.0 - aperture
-		vv = minf(vv, 0.0) + maxf(vv, 0.0) * (1.0 - aperture)
+		vv *= 1.0 - aperture * (0.48 if vv < 0.0 else 1.0)
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)
 		var bd := pv._beard_cover(px[i]) if has_beard and q.y > beard_top else 0.0
 		# O componente vermelho atravessa melhor a derme, principalmente

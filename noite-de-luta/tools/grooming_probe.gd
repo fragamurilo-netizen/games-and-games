@@ -54,11 +54,27 @@ func _catalog() -> void:
 		var actor := _actor(i, 230)
 		actor._prep_head()
 		var fibers := actor._woven.duplicate()
+		var tint := actor._hair_colors.duplicate()
+		var beard := actor._beard_uv.duplicate()
+		var jaw := actor._fuzz.duplicate()
 		_check(not fibers.is_empty(), "Fios de perfil %d" % i)
 		for pt: Vector2 in fibers:
 			_check(pt.is_finite(), "Coordenada de cabelo %d" % i)
 		actor._prep_head()
 		_check(fibers == actor._woven, "Fios mudaram ao preparar o replay %d" % i)
+		_check(tint == actor._hair_colors, "Reflexos mudaram ao preparar o replay %d" % i)
+		_check(beard == actor._beard_uv and jaw == actor._fuzz, "Barba mudou ao preparar o replay %d" % i)
+	for i in [1, 3, 9, 24, 25, 26, 27]:
+		var actor := _actor(47, i)
+		actor._prep_head()
+		var beard := actor._beard_uv
+		_check(not beard.is_empty() and beard.size() == actor._beard_colors.size(), "Mapa de barba %d" % i)
+		var valid := true
+		for j in beard.size():
+			var uv := beard[j]
+			valid = valid and uv.is_finite() and uv.x > 0.0 and uv.x < 1.0 and uv.y > 0.0 and uv.y < 1.0
+			valid = valid and actor._beard_colors[j].a >= 0.0 and actor._beard_colors[j].a <= 1.0
+		_check(valid, "Barba fora do atlas ou opacidade inválida %d" % i)
 	for i in [431,432,433,434,435,436,437,438,439]:
 		var cut := HairShape.of(i)
 		_check(int(cut.rows) > 0 and cut.loop != 0.0, "Fileiras em arco %d" % i)

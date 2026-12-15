@@ -226,6 +226,8 @@ func _photo_menu(f: Fighter) -> void:
 				if ok > 0 and is_inside_tree():
 					_use_drawing.call_deferred(f, false))},
 		{"text": "Escolher na galeria", "style": "GhostButton", "cb": func(): _photo_pick(f)},
+		{"text": I18n.t("Ajustar desenho por foto"), "style": "GhostButton", "cb": func():
+			UIManager.push("look", {"id": f.id, "reference": true})},
 	]
 	if has:
 		var drawn := int(f.look.get("drawn_portrait", 0)) == 1

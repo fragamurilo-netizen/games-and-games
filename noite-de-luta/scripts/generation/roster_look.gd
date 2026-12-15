@@ -5,7 +5,10 @@ extends RefCounted
 
 const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
+## Ordem persistida no visual. O zero preserva o gesto da personalidade.
+const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida"]
 const OPTIONS := {
+	"victory": VICTORIES,
 	"hair_taper": FaceGen.HAIR_TAPER, "hair_tint": FaceGen.HAIR_TINT,
 	"beard_edge": FaceGen.BEARD_EDGE, "beard_silver": FaceGen.BEARD_SILVER,
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,

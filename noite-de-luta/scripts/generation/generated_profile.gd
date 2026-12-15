@@ -128,3 +128,64 @@ static func physique(f: Fighter, rng: RandomNumberGenerator, d: Dictionary, age:
 	f.look["tr"] = snappedf(clampf(neck, 0.0, 1.0), 0.01)
 	if rng.randf() < 0.36:
 		f.look["tt"] = 1 + int(rng.randf() < 0.45) + int(rng.randf() < 0.25)
+
+
+## O treino é um retrato da formação do atleta. Usamos diferenças em relação ao
+## próprio nível para um veterano da elite não ter todos os músculos maiores.
+## Gravamos os índices em centésimos para o visual se manter ao salvar e carregar.
+## Os pesos são escolhas de desenho, independentes da amostra antropométrica.
+static func training_build(f: Fighter, week: int) -> void:
+	var level := float(f.level())
+	var grappling := (f.avg(["clinch", "queda", "por_cima", "finalizacao"]) - level) / 12.0
+	var punches := (f.a("maos") - level) / 13.0
+	var kicks := (f.a("chutes") - level) / 13.0
+	var bouts := f.fights() + int(f.amateur.get("w", 0)) + int(f.amateur.get("l", 0))
+	var path: String = Trajetoria.of(f)[0]
+	var practice := float(bouts)
+	if path in ["selecao", "universitario", "estadio", "faixa_preta", "prodigio"]:
+		practice += 10.0
+	var training := lerpf(0.55, 1.0, smoothstep(0.0, 26.0, practice))
+	var row: Array = DIVISIONS[f.division]
+	var relative_height := (f.height_cm - float(row[0])) / float(row[1])
+	var frame := clampf(-relative_height / 1.9, -1.0, 1.0)
+	f.look["treino"] = [
+		roundi(clampf(grappling, -1.0, 1.0) * training * 100.0),
+		roundi(clampf(punches, -1.0, 1.0) * training * 100.0),
+		roundi(clampf(kicks, -1.0, 1.0) * training * 100.0),
+		roundi(frame * 100.0)
+	]
+	# A referência do amador não anda com o calendário nem com as edições de aparência.
+	f.vida["circuito"] = week
+
+
+## Um único marco, antes da estreia. O cartel vem da ficha e a escola vem da
+## trajetória sorteada. Não cria resultados nem medalhas em outros esportes.
+static func amateur_stage(f: Fighter, fights: Array) -> Dictionary:
+	var wins := int(f.amateur.get("w", 0))
+	var losses := int(f.amateur.get("l", 0))
+	if wins + losses == 0:
+		return {}
+	var week := int(f.vida.circuito)
+	if not fights.is_empty():
+		week = mini(week, int(fights[0].week) - 1)
+	var school := Styles.describe(f)
+	var home := Bio.hometown(f)
+	var title := "MMA amador · %s" % home
+	var line := ""
+	match String(Trajetoria.of(f)[0]):
+		"selecao":
+			line = "Chegou ao MMA com experiência em torneios nacionais."
+		"universitario":
+			line = "Dos torneios universitários para as primeiras lutas de MMA."
+		"estadio":
+			line = "Já competia no ringue quando passou a treinar para o cage."
+		"faixa_preta":
+			line = "Começou nos torneios de luta de solo antes de entrar no MMA."
+		"tardio":
+			line = "Mudou de esporte e começou a competir no MMA já na vida adulta."
+		"prodigio":
+			line = "Começou a treinar na infância e chegou ao circuito amador."
+		_:
+			line = "Sem derrotas no circuito amador." if losses == 0 else "Primeiras competições de MMA."
+	var text := "%s %s · %d-%d." % [line, school, wins, losses]
+	return {"week": week, "year": int(GameWorld.date_of(week).year), "title": title, "text": text, "tone": ""}

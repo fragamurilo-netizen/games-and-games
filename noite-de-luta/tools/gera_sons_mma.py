@@ -14,7 +14,7 @@ ouve numa transmissão de MMA e virou som aqui:
     grande, o grito do knockdown, a explosão do nocaute, aplausos e vaia;
   - os toques da interface com cara de noite de luta (luva, sino, chicote de ar).
 
-Uso: python3 tools/gera_sons_mma.py [--so=contato|luta|torcida|ui] (na pasta noite-de-luta).
+Uso: python3 tools/gera_sons_mma.py [--so=golpes|contato|luta|torcida|ui] (na pasta noite-de-luta).
 Saída: assets/audio/luta/ (luta e torcida) e assets/audio/efeitos/ (interface). Imprime pico,
 sonoridade (LUFS) e centro do espectro de cada arquivo. --so=contato exclui sinos e torcida.
 """
@@ -61,18 +61,18 @@ def hall_ir(seed=902):
 # luva fecha antes da espuma, a canela varre uma área maior da pele e o tronco
 # cede por mais tempo. As bandas orientam o balanço e deixam variar as tomadas.
 CONTACTS = {
-    "golpe_jab":     (5, 179, 21, 5300, (24, 36, 32, 8), 0.76),
-    "golpe_forte":   (5, 133, 33, 4200, (44, 33, 19, 4), 0.89),
-    "golpe_corpo":   (4, 106, 39, 2500, (56, 32, 11, 1), 0.83),
-    "chute_perna":   (5, 155, 28, 7100, (24, 21, 40, 15), 0.92),
-    "chute_corpo":   (4, 106, 46, 4400, (49, 28, 20, 3), 0.94),
+    "golpe_jab":     (5, 179, 21, 5300, (25, 31, 36, 8), 0.76),
+    "golpe_forte":   (5, 133, 33, 4200, (41, 31, 23, 5), 0.89),
+    "golpe_corpo":   (4, 106, 39, 2500, (55, 30, 14, 1), 0.83),
+    "chute_perna":   (5, 155, 28, 7100, (26, 19, 42, 13), 0.92),
+    "chute_corpo":   (4, 106, 46, 4400, (44, 27, 24, 5), 0.94),
     "chute_cabeca":  (3, 130, 35, 6100, (38, 28, 26, 8), 0.93),
     "joelhada":      (3, 101, 43, 2100, (57, 33, 9, 1), 0.86),
-    "cotovelada":    (3, 170, 21, 5800, (24, 37, 30, 9), 0.83),
+    "cotovelada":    (3, 170, 21, 5800, (24, 29, 37, 10), 0.83),
     "gnp":           (4, 128, 26, 4100, (41, 37, 19, 3), 0.82),
-    "defesa_luva":   (4, 196, 17, 2150, (16, 56, 26, 2), 0.63),
+    "defesa_luva":   (4, 196, 17, 2150, (25, 44, 28, 3), 0.63),
     "defesa_braco":  (3, 150, 21, 3950, (29, 33, 32, 6), 0.71),
-    "defesa_canela": (3, 194, 16, 5100, (18, 37, 35, 10), 0.76),
+    "defesa_canela": (3, 194, 16, 5100, (21, 28, 42, 9), 0.76),
     "resvala":       (4, 228, 14, 6500, (5, 25, 53, 17), 0.55),
 }
 
@@ -164,34 +164,57 @@ def compress(rng, hz, tau):
     return x
 
 
+def compact(rng, hz, tau, glove, body):
+    """O ar sai sob a luva, a superfície cede e a massa deslocada se acomoda.
+    A maior parte da pressão está no primeiro ciclo. Não há oscilador nem
+    repiques discretos com a mesma frequência no fim do som.
+    """
+    x = np.zeros(n_of(0.16))
+    pulse = pressure(hz, rng.u(1.17, 1.49))
+    place(x, pulse, 0.0013)
+    # Bordas de contato em oposição. Uma frente arredondada e assimétrica
+    # mantém o impacto audível em aparelhos que pouco reproduzem abaixo de 180 Hz.
+    rim = pressure(hz * rng.u(2.37, 3.62), 1.12)
+    place(x, -0.51 * rim, rng.u(0.0014, 0.003))
+    base = burst(rng, 0.15, 65, 480 if body else 635, tau * 0.76, 0.0025)
+    place(x, normalize(base, 0.72), 0.0028)
+    bulk = burst(rng, 0.103, 183, 960 if glove else 1350, tau * 0.48, 0.0015)
+    place(x, normalize(bulk, 0.82), 0.0006)
+    return x
+
+
 def contact(rng, name, hz, ms, edge, bands, peak):
-    """Som direto do contato. O jogo dosa pele, dobra da luva e peso separadamente."""
-    hz *= rng.u(0.85, 1.16)
-    tau = ms * 0.001 * rng.u(0.80, 1.17)
-    edge *= rng.u(0.82, 1.17)
+    """Transiente, pressão e arrasto com curvas próprias em cada superfície."""
+    hz *= rng.u(0.91, 1.09)
+    tau = ms * 0.001 * rng.u(0.89, 1.10)
+    edge *= rng.u(0.88, 1.13)
     kick = name.startswith("chute")
     guard = name.startswith("defesa")
     glove = name.startswith("golpe") or name in ("gnp", "defesa_luva")
     body = name in ("golpe_corpo", "chute_corpo", "joelhada")
-    width = rng.u(0.010, 0.017) if kick else rng.u(0.005, 0.009) if glove else rng.u(0.003, 0.006)
+    width = rng.u(0.005, 0.009) if kick else rng.u(0.002, 0.004) if glove else rng.u(0.001, 0.003)
     x = np.zeros(n_of(0.231))
     if name == "resvala":
-        place(x, rub(rng, rng.u(0.069, 0.11), 295, edge, 18), 0.001)
-        place(x, 0.43 * slap(rng, 0.012, edge, True), 0.002)
+        place(x, rub(rng, rng.u(0.073, 0.119), 320, edge, 16), 0.001)
+        place(x, 0.41 * slap(rng, 0.013, edge, True), 0.005)
     else:
-        place(x, compress(rng, hz, tau), rng.u(0.0012, 0.0045))
-        place(x, rng.u(0.63, 1.06) * slap(rng, width, edge, glove), 0.0001)
-    if guard or glove:
-        place(x, (0.49 if guard else 0.22) * rub(rng, 0.095, 350, 2930, 11), rng.u(0.008, 0.015))
-        place(x, (0.59 if guard else 0.31) * pressure(rng.u(290, 480)), width + rng.u(0.001, 0.008))
-    if kick:
-        place(x, 0.58 * burst(rng, 0.092, 410, edge, 0.018), rng.u(0.006, 0.012))
-    if body or name == "gnp":
-        place(x, 0.44 * compress(rng, hz * 0.88, tau * 0.85), rng.u(0.01, 0.021))
-    x = damp(match_bands(hp(x, 55), bands, 9.0))
-    x = soft_clip(normalize(x, 1.0), 1.17 if guard else 1.39)
-    x = ringside(rng, x, rng.u(0.14, 0.21) if name != "gnp" else 0.10)
-    return normalize(fade(x, 0.00054, 0.029), peak * rng.u(0.91, 1.0))
+        delay = rng.u(0.002, 0.004) if body else rng.u(0.0005, 0.0021)
+        place(x, compact(rng, hz, tau, glove, body), delay)
+        place(x, rng.u(0.85, 1.15) * slap(rng, width, edge, glove), 0.0002)
+        # Frente larga da canela deslizando. A guarda redistribui o contato
+        # entre couro e espuma. O deslizamento não se prolonga no ar.
+        if kick:
+            place(x, 0.49 * rub(rng, 0.038, 1050, edge, 14), width * 0.55)
+        if glove or guard:
+            place(x, (0.46 if guard else 0.17) * rub(rng, 0.057, 520, 2740, 8), 0.005)
+        if body:
+            place(x, 0.31 * rub(rng, 0.089, 80, 650, 14), 0.007)
+    # Retirar o som oco de médios estreitos. O ruído de alta frequência
+    # morre antes do deslocamento de ar. As reflexões longas ficam no jogo.
+    x = damp(match_bands(hp(x, 52), bands, 10.0))
+    x = soft_clip(normalize(x, 1.0), 1.69 if guard else 1.91)
+    x = ringside(rng, x, 0.085 if name == "gnp" else rng.u(0.09, 0.143))
+    return normalize(fade(x, 0.00034, 0.025), peak * rng.u(0.96, 1.0))
 
 
 def accent(rng, material):
@@ -199,13 +222,13 @@ def accent(rng, material):
     x = np.zeros(n_of(0.16))
     if material == "pele":
         place(x, slap(rng, rng.u(0.004, 0.008), rng.u(5100, 8200), False), 0.0006)
-        place(x, 0.36 * rub(rng, 0.056, 580, 4800, 11), rng.u(0.003, 0.009))
-        target, peak = (4, 23, 52, 21), 0.68
+        place(x, 0.47 * rub(rng, 0.032, 580, 4800, 11), rng.u(0.003, 0.009))
+        target, peak = (6, 17, 58, 19), 0.68
     elif material == "couro":
-        place(x, 0.42 * pressure(rng.u(260, 415)), 0.003)
-        place(x, rub(rng, 0.089, 390, 2900, 14), rng.u(0.007, 0.011))
-        place(x, 0.48 * rub(rng, 0.081, 540, 1900, 7), rng.u(0.021, 0.038))
-        target, peak = (11, 53, 33, 3), 0.55
+        place(x, 0.51 * compact(rng, rng.u(135, 210), 0.017, True, False), 0.0012)
+        place(x, rub(rng, 0.047, 410, 2710, 8), rng.u(0.007, 0.011))
+        place(x, 0.23 * rub(rng, 0.071, 540, 2230, 7), rng.u(0.021, 0.038))
+        target, peak = (21, 38, 37, 4), 0.55
     else:
         # O apoio de quem está por baixo transmite o segundo pulso à lona.
         place(x, 0.77 * pressure(rng.u(84, 133)), rng.u(0.009, 0.017))
@@ -222,9 +245,9 @@ def golpes(rng):
             s[f"{name}_{k+1}"] = contact(rng, name, *profile)
     for k in range(4):
         x = np.zeros(n_of(0.213))
-        place(x, compress(rng, rng.u(83, 117), rng.u(0.029, 0.041)), rng.u(0.006, 0.011))
-        x = soft_clip(normalize(damp(hp(x, 49)), 1.0), 1.32)
-        s[f"peso_{k+1}"] = 0.81 * fade(ringside(rng, x, 0.13), 0.006)
+        place(x, compact(rng, rng.u(81, 117), rng.u(0.027, 0.039), True, True), rng.u(0.002, 0.005))
+        x = soft_clip(normalize(damp(bp(x, 48, 498)), 1.0), 1.49)
+        s[f"peso_{k+1}"] = 0.76 * fade(ringside(rng, x, 0.09), 0.003)
     for material in ("pele", "couro", "apoio"):
         for k in range(4):
             s[f"contato_{material}_{k+1}"] = accent(rng, material)
@@ -753,6 +776,8 @@ def main():
             only = a[5:]
     rng = Rng(156)
     groups = []
+    if only == "golpes":
+        groups.append((OUT_LUTA, golpes(Rng(1561))))
     if only in ("", "luta", "contato"):
         s = {}
         s.update(golpes(Rng(1561)))

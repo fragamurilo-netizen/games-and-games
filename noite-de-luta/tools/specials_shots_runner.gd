@@ -39,7 +39,13 @@ func _run() -> void:
 	tv._night.start(tv._roster, tv._ids, false, true, 4755)
 	tv._show_builder(false)
 	for i in 4:
+		tv._pick_winner(str(tv._night.pair_at(i)[0]))
 		tv._play(false)
+	tv._switch_program("bracket")
+	await _shot("03-chave")
+	tv._switch_program("archive")
+	await _shot("03-reprises")
+	tv._switch_program("fight")
 	await _shot("03-semifinal")
 	tv._play(true)
 	await _frames(42)

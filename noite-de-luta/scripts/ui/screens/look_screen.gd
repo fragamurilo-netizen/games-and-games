@@ -191,6 +191,8 @@ func setup(p: Dictionary) -> void:
 	screen_title = I18n.t("Visual")
 	show_nav = false
 	_tab = String(p.get("tab", "rosto"))
+	if p.get("reference", false):
+		_photo_ref.call_deferred(_tab == "corpo")
 	_build_preview()
 	set_process(false)
 
@@ -746,7 +748,31 @@ func _tab_beard(c: VBoxContainer) -> void:
 	_catalog_grid(c, "bd", ids, FaceGen.BEARDS, cur)
 
 
+func _photo_ref(full: bool) -> void:
+	if _f != null and UIManager.current() == self:
+		UIManager.push("photo_ref", {"actor": _f, "body": full, "accept": _photo_apply})
+
+
+func _photo_apply(changes: Dictionary, full: bool) -> void:
+	if changes.is_empty():
+		return
+	_remember()
+	_grouped = true
+	for key: String in changes:
+		_put(key, changes[key], false)
+	_grouped = false
+	_timer.stop()
+	_tab = "corpo" if full else "rosto"
+	_view = "corpo" if full else "frente"
+	_body_area = "porte"
+	_face_area = "forma"
+	scroll().scroll_vertical = 0
+	refresh()
+
+
 func _tab_face(c: VBoxContainer) -> void:
+	if _face_area == "forma":
+		c.add_child(UIKit.button(I18n.t("Ajustar rosto por foto"), "GhostButton", _photo_ref.bind(false), "user"))
 	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
 	c.add_child(UIKit.segment(groups, _face_area, func(k: String):
 		_face_area = k
@@ -804,6 +830,8 @@ func _tab_makeup(c: VBoxContainer) -> void:
 
 
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
+	if _body_area == "porte":
+		c.add_child(UIKit.button(I18n.t("Ajustar corpo por foto"), "GhostButton", _photo_ref.bind(true), "user"))
 	var groups := [["porte", I18n.t("Porte")], ["medidas", I18n.t("Medidas")], ["tronco", I18n.t("Tronco")], ["membros", I18n.t("Membros")], ["tinta", I18n.t("Tatuagens")]]
 	c.add_child(UIKit.segment(groups, _body_area, func(k: String):
 		_body_area = k
@@ -1434,6 +1462,7 @@ func _tab_clothes(c: VBoxContainer) -> void:
 	var card := UIKit.card("Card", 0)
 	_stepper(card, "Roupa", "outfit", Wardrobe.NAMES, Wardrobe.outfit(_f.look))
 	_stepper(card, I18n.t("Entrada"), "sh_walk", Wardrobe.WALK, int(_f.look.get("sh_walk", 0)))
+	_stepper(card, I18n.t("Vitória"), "victory", RosterLook.VICTORIES, int(_f.look.get("victory", 0)))
 	c.add_child(UIKit.card_panel(card))
 	_swatches(c, "Cor da roupa", Wardrobe.COLOR_NAMES, Wardrobe.COLORS, int(_f.look.get("kit_color", 0)), "kit_color")
 

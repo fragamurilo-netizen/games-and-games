@@ -1,4 +1,8 @@
 extends BaseScreen
+const Desk := preload("res://scripts/ui/season_desk.gd")
+var _desk_open := false
+var _desk_goal := ""
+var _desk_event := -1
 const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início da academia. Prioriza a luta da semana, mostra a equipe nas semanas sem
@@ -47,6 +51,11 @@ func refresh() -> void:
 		c.add_child(_lineup(w, t, mine, market_step))
 	if guide != null:
 		c.add_child(guide)
+	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
+	if _desk_open:
+		var desk := Desk.new()
+		c.add_child(desk)
+		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
 	var covered := []
 	if not pending.is_empty():
 		covered.append("noite")
@@ -294,3 +303,13 @@ func _world_link(w: GameWorld, t: Team, mine: Array) -> Control:
 	stats.custom_minimum_size.y = UITokens.H_BUTTON
 	v.add_child(stats)
 	return v
+
+func _toggle_desk() -> void:
+	_desk_open = not _desk_open
+	refresh()
+
+
+func _refresh_desk(goal: String, event_id: int) -> void:
+	_desk_goal = goal
+	_desk_event = event_id
+	refresh()

@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 59
+const VERSION := 60
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -88,7 +88,7 @@ func _ready() -> void:
 	set_process(false)
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
-	_disk_ok = DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+	_disk_ok = _cache_ready()
 	# Celular de 8 núcleos: 3 montando ao mesmo tempo (eram 4, e os núcleos rápidos ficavam todos
 	# ocupados: a tela engasgava enquanto as listas montavam os retratos).
 	var n := clampi(int(OS.get_processor_count() * 0.5), 1, 3)
@@ -215,7 +215,7 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.frame = Engine.get_process_frames() if who != null else 0
 	_seq += 1
 	job.seq = _seq
-	job.path = "%s/%d.webp" % [VDIR, key]
+	job.path = VDIR.path_join("%d.webp" % key) if _disk_ok else ""
 	job.temp = bool(spec.get("temp", false))
 	job.spec = spec.duplicate() if spec.has("photo_path") else spec
 	_jobs[key] = job
@@ -349,25 +349,70 @@ func _pick() -> Job:
 static func _dir() -> String:
 	if OS.get_name() == "Android":
 		var c := OS.get_cache_dir()
-		if not c.is_empty():
+		if c.is_absolute_path() and c != "/":
 			return c.path_join("retratos")
 	return OLD_DIR
 
 
+## Em uma falha de inicialização, abrir "" pode devolver a pasta de trabalho.
+## Só os dois caminhos do aplicativo são válidos. Não seguir links sob eles.
+static func _cache_root_allowed(path: String) -> bool:
+	if path.is_empty() or (path != OLD_DIR and path != _dir()):
+		return false
+	if path == OLD_DIR:
+		var user := DirAccess.open("user://")
+		if user == null or user.is_link("cache"):
+			return false
+	var parent := DirAccess.open(path.get_base_dir())
+	return parent == null or not parent.is_link("retratos")
+
+
+static func _cache_ready() -> bool:
+	if DIR != _dir() or VDIR != DIR.path_join("v%d" % VERSION) or not _cache_root_allowed(DIR):
+		return false
+	var root := DirAccess.open(DIR)
+	if root != null and root.is_link(VDIR.get_file()):
+		return false
+	return DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+
+
+static func _portrait_file(name: String) -> bool:
+	return name.get_extension() == "webp" and name.get_basename().is_valid_int()
+
+
+## Limpeza rasa. Arquivos alheios ao jogo e subpastas desconhecidas
+## ficam intactos, inclusive se estiverem em um cache antigo.
+static func _clear_previous(path: String, keep: String) -> void:
+	if not _cache_root_allowed(path):
+		return
+	var root := DirAccess.open(path)
+	if root == null:
+		return
+	for name in root.get_files():
+		if _portrait_file(name) and not root.is_link(name):
+			root.remove(name)
+	for sub in root.get_directories():
+		if sub == keep or not sub.begins_with("v") or not sub.substr(1).is_valid_int() or root.is_link(sub):
+			continue
+		var old := DirAccess.open(path.path_join(sub))
+		if old == null:
+			continue
+		for name in old.get_files():
+			if _portrait_file(name) and not old.is_link(name):
+				old.remove(name)
+		if old.get_files().is_empty() and old.get_directories().is_empty():
+			root.remove(sub)
+
+
 func _trim_disk() -> void:
-	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
-	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
-		_remove_tree(OLD_DIR)
-	# Desenhos de versões anteriores: os arquivos soltos (até a 1.74) e as pastas `v<n>` de outras
-	# versões. Nenhum deles volta a ser lido.
-	var base := DirAccess.open(DIR)
-	if base != null:
-		for name in base.get_files():
-			base.remove(name)
-		for sub in base.get_directories():
-			if sub.begins_with("v") and DIR.path_join(sub) != VDIR:
-				_remove_tree(DIR.path_join(sub))
-	var d := DirAccess.open(VDIR)
+	if not _cache_ready():
+		return
+	var root := DIR
+	var version := VDIR
+	if root != OLD_DIR:
+		_clear_previous(OLD_DIR, "")
+	_clear_previous(root, version.get_file())
+	var d := DirAccess.open(version)
 	if d == null:
 		return
 	var files := d.get_files()
@@ -375,21 +420,13 @@ func _trim_disk() -> void:
 		return
 	var rows: Array = []
 	for name in files:
-		rows.append([FileAccess.get_modified_time(VDIR.path_join(name)), name])
+		if _portrait_file(name) and not d.is_link(name):
+			rows.append([FileAccess.get_modified_time(version.path_join(name)), name])
+	if rows.size() <= DISK_MAX:
+		return
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	for i in rows.size() - DISK_MAX * 3 / 4:
 		d.remove(String(rows[i][1]))
-
-
-static func _remove_tree(path: String) -> void:
-	var d := DirAccess.open(path)
-	if d == null:
-		return
-	for name in d.get_files():
-		d.remove(name)
-	for sub in d.get_directories():
-		_remove_tree(path.path_join(sub))
-	DirAccess.remove_absolute(path)
 
 
 # ---------------------------------------------------------------------------

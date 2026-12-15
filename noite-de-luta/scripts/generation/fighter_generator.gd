@@ -193,6 +193,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	_marks(f, rng, generated)
 	if generated:
 		Profile.physique(f, rng, d, age)
+		Profile.training_build(f, w.week)
 	else:
 		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))
@@ -261,6 +262,8 @@ static func _marks(f: Fighter, rng: RandomNumberGenerator, generated: bool = fal
 ## clinch e na luta agarrada, `bf` gordura (pesados, pouco fôlego, veteranos), `tt` tatuagens no
 ## tronco (0 a 3, pela cultura: comuns no Brasil, nos EUA e no México, raras no Daguestão e no Japão).
 static func physique(f: Fighter, rng: RandomNumberGenerator, culture: String = "") -> void:
+	# As lendas reusam uma vaga e trocam os atributos e a escola por uma ficha histórica.
+	f.look.erase("treino")
 	var wt := float(DataDB.division(f.division).get("wt", 0.5))
 	# A categoria mais pesada delas (66 kg) ainda é corpo de leve: a gordura não sobe como nos homens.
 	var wt_fat := wt * (0.55 if f.is_female() else 1.0)
