@@ -16,6 +16,9 @@ extends RefCounted
 const KO_HOW := ["direto", "gancho", "cruzado", "uppercut", "overhand", "chute alto", "joelhada", "cotovelada", "joelhada voadora"]
 const SUB_W := {"mata_leao": 30, "guilhotina": 18, "chave_braco": 16, "triangulo": 12, "kimura": 7, "katagatame": 6, "darce": 4, "americana": 3, "chave_calcanhar": 3, "anaconda": 1}
 
+## Sem luta na liga (as do UFC de verdade começam em 1993, bem antes da semana -900).
+const NONE := -99999
+
 static var _cache: Dictionary = {}
 static var _raw_cache: Dictionary = {}
 
@@ -101,9 +104,15 @@ static func _rng(f: Fighter, salt: int) -> RandomNumberGenerator:
 static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array:
 	var rng := _rng(f, 0)
 	# 0. As últimas, na liga, são de verdade; o resto do cartel fica para os circuitos de antes.
-	var lp: Array = LeaguePast.of(w, f)
+	# Atleta do Mundo real com lutas no UFC: valem as de verdade, com data, adversário e evento.
+	var ufc: Array = RealBouts.before_game(w, f)
+	var lp: Array = LeaguePast.of(w, f) if ufc.is_empty() else []
 	var c := c0.duplicate()
 	var lres: Array = []
+	for b: Array in ufc:
+		lres.append(String(b[1]))
+		var bk := RealBouts.count_key(b)
+		c[bk] = maxi(0, int(c[bk]) - 1)
 	for e: Array in lp:
 		var rk := LeaguePast.result_for(e, f.id)
 		lres.append(String(rk[0]))
@@ -126,7 +135,15 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 	# Quem passou pela liga e voltou para os circuitos: as últimas `after` são depois dela.
 	var end_total := f.last_fight_week if f.history.is_empty() else f.pre_week
 	var after := 0
-	if not lp.is_empty() and end_total > -900 and int((lp.back() as Array)[0]) < end_total:
+	var l_end := int((lp.back() as Array)[0]) if not lp.is_empty() else NONE
+	var l_start := int((lp[0] as Array)[0]) if not lp.is_empty() else NONE
+	if not ufc.is_empty():
+		l_start = RealBouts.week_of(String((ufc[0] as Array)[0]))
+		l_end = RealBouts.week_of(String((ufc.back() as Array)[0]))
+		# Só lutou fora depois do UFC quem saiu de lá há mais de um ano.
+		if end_total < l_end + 52:
+			end_total = l_end
+	if l_end > NONE and end_total > -900 and l_end < end_total:
 		after = mini(LeaguePast.after_count(f, f.pre_streak if not f.history.is_empty() else f.streak, n0), n)
 	for i in range(n - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -155,14 +172,14 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 	var wins := int(c["ko_w"]) + int(c["sub_w"]) + int(c["dec_w"])
 	var rate := float(wins) / float(maxi(1, n))
 	var peak := 0
-	if not lp.is_empty() or (wins >= 9 and rate >= 0.7):
+	if l_start > NONE or (wins >= 9 and rate >= 0.7):
 		peak = 2
 	elif wins >= 5 and rate >= 0.55:
 		peak = 1
 	# 3. As datas, de trás para a frente, terminando um pouco antes da estreia na liga.
 	var end_w := end_total
-	if not lp.is_empty():
-		end_w = int((lp[0] as Array)[0]) - rng.randi_range(10, 24)
+	if l_start > NONE:
+		end_w = l_start - rng.randi_range(10, 24)
 	elif end_w < -900:
 		end_w = (int((f.history[0] as Dictionary).get("week", 0)) if not f.history.is_empty() else w.week) - rng.randi_range(8, 22)
 	var nb := n - after
@@ -188,7 +205,7 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 		if i > 0:
 			wk -= int(gaps[i - 1])
 	if after > 0:
-		var l_last := int((lp.back() as Array)[0])
+		var l_last := l_end
 		for j in after:
 			weeks[nb + j] = l_last + int(round(float(j + 1) * float(end_total - l_last) / float(after)))
 	# Estreia simulada no gerador. A cronologia de ambas as fichas da liga
@@ -252,6 +269,12 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 	# 5. As da liga, com o cartel que o adversário tinha naquela noite.
 	var tail: Array = list.slice(nb)
 	list = list.slice(0, nb)
+	for b: Array in ufc:
+		var it := RealBouts.entry(w, f, b)
+		var o := w.fighter(int(it["opp"]))
+		if rec and o != null:
+			it["opp_rec"] = _rec_before(w, o, int(it["week"]))
+		list.append(it)
 	for e: Array in lp:
 		var it := LeaguePast.entry(w, e, f)
 		var o := w.fighter(int(it["opp"]))
