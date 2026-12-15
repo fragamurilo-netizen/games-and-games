@@ -15,8 +15,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grade  # noqa: E402
 import medir  # noqa: E402
 import pontos_py  # noqa: E402
+
+NET = None
 
 
 def measure(model, det, path):
@@ -40,8 +43,22 @@ def measure(model, det, path):
     q = np.clip(1 - abs(turn) / 0.55, 0, 1) * np.clip((face[2] - 36) / 110, 0.15, 1)
     q *= np.clip(neighbors / 10, 0.35, 1) * np.clip(1 - (roll - 12) / 25, 0.2, 1)
     ratios = medir.ratios(pontos_py.frontal(model, pts))
-    return {"file": os.path.basename(path), "quality": float(q), "turn": turn,
-            "ratios": {k: float(v) for k, v in ratios.items()}}
+    out = {"file": os.path.basename(path), "quality": float(q), "turn": turn,
+           "ratios": {k: float(v) for k, v in ratios.items()}}
+    if NET is not None and abs(turn) < 0.45:
+        # 3.23: camadas da foto (cabelo, barba, pele), as mesmas do PhotoLayers do jogo.
+        g, L, inside, fr, bg = grade.sample(rgb, pts, P)
+        if fr[1] >= 12:
+            U, V = grade.grid_uv()
+            skin = grade.skin_of(L, U, V)
+            d = grade.descriptors(L, grade.mlp(NET, grade.features(L, inside, skin, bg)), skin)
+            def lst(v):
+                v = np.asarray(v, dtype=float)
+                return None if np.isnan(v).any() else np.round(v, 4).tolist()
+            out["camadas"] = {"mapa": lst(d["mapa"]), "barba": lst(d["barba"]), "couro": round(d["couro"], 4),
+                              "fios": round(d["fios"], 4), "contraste": round(d["contraste"], 3),
+                              "cor_cabelo": lst(d["cor_cabelo"]), "cor_barba": lst(d["cor_barba"]), "pele": lst(d["pele"])}
+    return out
 
 
 def main():
@@ -49,10 +66,14 @@ def main():
     ap.add_argument("--fotos", required=True)
     ap.add_argument("--pontos", required=True)
     ap.add_argument("--saida", required=True)
+    ap.add_argument("--camadas", help="data/modelagem/camadas.json (3.23: cabelo, barba e pele)")
     args = ap.parse_args()
     import cv2
     det = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_alt.xml"))
     model = pontos_py.load(args.pontos)
+    global NET
+    if args.camadas and os.path.exists(args.camadas):
+        NET = grade.load_net(args.camadas)
     out = {}
     photos = faces = 0
     for key in sorted(os.listdir(args.fotos)):

@@ -180,6 +180,10 @@ static func study(key: String) -> Dictionary:
 			if not _merged.has(key):
 				var out := study.duplicate()
 				out.merge(baked, false)
+				# 3.23: o que a foto mostra com clareza (corte, barba, cor) vale por cima.
+				for k: Variant in baked_forced(key):
+					if baked.has(k):
+						out[k] = baked[k]
 				_merged[key] = out
 			return _merged[key]
 	return study
@@ -192,6 +196,12 @@ static func provisional(key: String) -> Array:
 
 
 ## Traços medidos nas fotos e gravados no jogo (data/world/modelos_foto.json, 3.16).
+static func baked_forced(key: String) -> Array:
+	baked_model(key)
+	var entry: Variant = _baked.get(key)
+	return (entry as Dictionary).get("forca", []) if entry is Dictionary else []
+
+
 static func baked_model(key: String) -> Dictionary:
 	if not _baked_loaded:
 		_baked_loaded = true

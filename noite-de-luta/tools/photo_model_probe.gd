@@ -55,6 +55,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	# "Antes" é o retrato da 3.14: sem os rostos gravados do elenco (modelos_foto.json).
+	# Com --antes=gravado, o "antes" é o que o jogo já traz gravado (data/world/modelos_foto.json).
+	var with_baked := "--antes=gravado" in OS.get_cmdline_user_args()
 	RealPhotos.use_baked(false)
 	RealWorld.pending = true
 	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
@@ -107,7 +109,10 @@ func _initialize() -> void:
 		var model: Dictionary = result.model
 		print("%s: %d fotos, custo %.1f → %.1f, %s (%d ms)" % [key, int(result.combined.count), float(result.fit.start), float(result.fit.cost), JSON.stringify(model), Time.get_ticks_msec() - t0])
 		var age := w.age_of(f)
-		var before := PhotoModel.base_look(f, w)
+		if with_baked:
+			RealPhotos.use_baked(true)
+		var before := RealPhotos.portrait_look(f, w).duplicate() if with_baked else PhotoModel.base_look(f, w)
+		RealPhotos.use_baked(false)
 		var after := PhotoModel.look_with(f, w, model)
 		report[key] = {"model": model, "start": result.fit.start, "cost": result.fit.cost, "ratios": result.combined.ratios,
 			"before": PhotoModel.predict(f.face_seed, f.eth, age, before), "after": PhotoModel.predict(f.face_seed, f.eth, age, after),
@@ -134,10 +139,17 @@ func _initialize() -> void:
 			sh.add_child(pv)
 			x += cell + 8
 		# Boneco: como era na 3.14 (só a ficha, sem o retrato) e na 3.16 (retrato + fotos).
-		var old_f := Fighter.from_dict(f.to_dict())
+		var old_f := Fighter.from_dict(f.to_dict().duplicate(true))
 		old_f.vida.erase("real")
-		PhotoModel.store(key, model)
-		for who: Fighter in [old_f, f]:
+		for k in 2:
+			var who: Fighter = f
+			if k == 0 and with_baked:
+				RealPhotos.use_baked(true)
+			elif k == 0:
+				who = old_f
+			else:
+				RealPhotos.use_baked(false)
+				PhotoModel.store(key, model)
 			var r := Rig2D.from_fighter(w, who, 1.0)
 			for p in ["head", "torso", "na_s", "fa_s", "na_e", "fa_e"]:
 				r.pose[p] = 0.0
@@ -156,6 +168,8 @@ func _initialize() -> void:
 		labels.append([Vector2(8, y + cell - 30), "%s %s · %d fotos" % [f.first, f.last, int(result.combined.count)]])
 		row += 1
 	var heads := ["Foto e pontos achados", "Retrato antes", "Retrato pelas fotos", "Boneco na 3.14", "Boneco na 3.16"]
+	if with_baked:
+		heads = ["Foto e pontos achados", "Retrato na 3.16", "Retrato agora", "Boneco na 3.16", "Boneco agora"]
 	for i in heads.size():
 		labels.append([Vector2(8 + i * (cell + 8), 8), heads[i]])
 	root.add_child(load("res://scripts/autoload/portraits.gd").photo_grade(512, Vector2(8 + 3 * (cell + 8), 40 + row * (cell + 8))))

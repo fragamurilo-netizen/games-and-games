@@ -109,6 +109,24 @@ Os melhores momentos ficaram mais curtos e só com lances fortes (`REEL_*`
 em `fight_stage_2d.gd`). Na CagePulse TV, o replay roda no ritmo real e só o
 lance grande fica em câmera lenta (`FightReel.climax`).
 
+## O que entrou na 3.25.0 (código 167, `Portraits.VERSION` 67)
+
+Rodada 139 do HANDOFF, branch `claude/project-thread-jyeodj`, sobre a 3.24.0.
+A modelagem pelas fotos passou a trazer cabelo, barba e pele e um ajuste fino
+do rosto:
+
+- `PhotoLayers` lê a foto numa grade presa às pupilas e diz, ponto a ponto, se
+  é fundo, cabelo, pele ou roupa (rede pequena em `data/modelagem/camadas.json`).
+  Daí saem o mapa do cabelo, a barba, as cores e o nível do corte (careca,
+  raspado, curto, volume, longo), comparados com os cortes e barbas do próprio
+  jogo medidos do mesmo jeito (`data/modelagem/cabelos.json`).
+- O ajuste fino `fxf` (18 fatores sobre traços do `FaceGen`, aplicado no fim de
+  `features_finish`) aproxima as proporções que os eixos `an_*` não alcançam.
+- `data/world/modelos_foto.json` foi regravado: corte, barba, cor e pele entram
+  quando a foto é clara; nos atletas com estudo à mão, só por cima (campo
+  `forca`) quando a foto discorda com folga. Os oito revisados à mão e os dez
+  com visual editado de fábrica (`ed`) não mudam.
+
 ## Arquivos de entrada
 
 Os caminhos da tabela são relativos a `scripts/`.

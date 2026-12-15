@@ -36,6 +36,13 @@ static var _w: Array[PackedFloat64Array] = []
 static var _b := PackedFloat64Array()
 static var _store := {}
 static var _store_loaded := false
+## Ajuste fino (3.23): fatores sobre traços do FaceGen ("fxf" no visual) e quanto cada um
+## mexe nas 22 proporções, medido renderizando (tools/modelagem/jacobiano_fx.py).
+static var _fx_keys := PackedStringArray()
+static var _fx_j: Array[PackedFloat64Array] = []
+static var _fx_lim := Vector2(0.86, 1.16)
+## Quanto o ajuste fino pode fugir de 1 sem a foto insistir (desvio do prior).
+const FX_SPREAD := 0.08
 
 
 static func ready() -> bool:
@@ -50,6 +57,14 @@ static func ready() -> bool:
 			_w.clear()
 			for row: Array in raw.jogo.W:
 				_w.append(PackedFloat64Array(row))
+			_fx_keys = PackedStringArray()
+			_fx_j.clear()
+			if raw.has("fx"):
+				_fx_keys = PackedStringArray(raw.fx["keys"])
+				for row: Array in raw.fx.J:
+					_fx_j.append(PackedFloat64Array(row))
+				var lim: Array = raw.fx.get("lim", [0.86, 1.16])
+				_fx_lim = Vector2(float(lim[0]), float(lim[1]))
 	return not _cal.is_empty() and FaceFinder.ready() and FacePoints.ready()
 
 
@@ -81,6 +96,11 @@ static func measure(img: Image) -> Dictionary:
 	quality *= clampf(1.0 - (roll - 12.0) / 25.0, 0.2, 1.0)
 	var out := {"rect": rect, "points": pts, "turn": turn, "ratios": values, "quality": quality}
 	out.merge(colors(img, pts))
+	# 3.23: cabelo, barba e pele pela grade da foto (PhotoLayers).
+	if absf(turn) < 0.45:
+		var layers := PhotoLayers.analyze(img, pts)
+		if not layers.is_empty():
+			out["camadas"] = layers
 	return out
 
 
@@ -182,6 +202,14 @@ static func combine(measures: Array) -> Dictionary:
 			wt.append(float(m.quality))
 		if not wt.is_empty():
 			out[key] = Color(_consensus(ch[0], wt), _consensus(ch[1], wt), _consensus(ch[2], wt))
+	var layers: Array = []
+	var lw: Array = []
+	for m: Dictionary in good:
+		if m.has("camadas"):
+			layers.append(m.camadas)
+			lw.append(float(m.quality))
+	if not layers.is_empty():
+		out["camadas"] = PhotoLayers.combine(layers, lw)
 	return out
 
 
@@ -253,8 +281,10 @@ static func targets(combined: Dictionary) -> Dictionary:
 		var sd_real := maxf(0.0001, float(real.std[j]))
 		var sd_game := maxf(0.0001, float(game.spread[j]))
 		var z := clampf((float(combined.ratios[name]) - float(real.mean[j])) / sd_real, -2.6, 2.6)
-		# Medida pouco confiável encolhe para a média (z · confiança).
-		var value := float(game.mean[j]) + z * rel * sd_game
+		# Medida pouco confiável encolhe para a média (z · confiança). 3.23: menos encolhimento,
+		# para o rosto não ficar "médio" demais; o que distingue a pessoa é o que foge da média.
+		var gain := clampf(rel * 1.3, 0.75, 1.1)
+		var value := float(game.mean[j]) + z * gain * sd_game
 		var noise_meas := sd_game * sqrt(maxf(0.04, 1.0 - rel * rel)) / sqrt(n_eff)
 		var spread := float(combined.spread.get(name, 0.0)) / sd_real * sd_game
 		var sigma := sqrt(pow(float(game.noise[j]), 2) + pow(noise_meas, 2) + pow(spread * 0.5, 2))
@@ -286,8 +316,107 @@ static func _cost(r: PackedFloat64Array, a: PackedFloat64Array, a0: PackedFloat6
 	return c
 
 
-## Gauss-Newton com amortecimento. Devolve os an_* (só os que a foto moveu de verdade).
+## Eixos an_*, partes do desenho e, por fim, o ajuste fino "fxf" (3.23) no que ainda faltar.
 static func solve(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary, parts: Dictionary = {}) -> Dictionary:
+	var result := _solve_shape(seed_value, eth, age, look, goal_by_name, parts)
+	if result.is_empty() or _fx_keys.is_empty():
+		return result
+	var trial := look.duplicate()
+	trial.merge(result.axes, true)
+	var fine := solve_fine(seed_value, eth, age, trial, goal_by_name)
+	if not fine.is_empty():
+		result.axes["fxf"] = fine.fxf
+		result["cost"] = fine.cost
+	return result
+
+
+## Fatores "fxf" que levam as proporções previstas até o alvo, com um prior em 1.
+## Linear (o efeito de cada fator foi medido em retratos); dois passes para respeitar os limites.
+static func solve_fine(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary, measured: Dictionary = {}) -> Dictionary:
+	if _fx_keys.is_empty():
+		return {}
+	var goal := _goal(goal_by_name)
+	# Sem medida de um retrato já desenhado, parte do previsto sem ajuste fino (o W não conhece o fxf).
+	var bare := look.duplicate()
+	bare.erase("fxf")
+	var p := _predict(FaceGen.features(seed_value, eth, age, bare)) if measured.is_empty() else PackedFloat64Array()
+	var r := PackedFloat64Array()
+	for g: Array in goal:
+		var now := float(measured[_cal.ratios[int(g[0])]]) if not measured.is_empty() else p[int(g[0])]
+		r.append((float(g[1]) - now) / float(g[2]))
+	var before: Dictionary = look.get("fxf", {}) if not measured.is_empty() else {}
+	var n := _fx_keys.size()
+	var free: Array[bool] = []
+	free.resize(n)
+	free.fill(true)
+	var m := PackedFloat64Array()
+	m.resize(n)
+	for k in n:
+		m[k] = float(before.get(_fx_keys[k], 1.0))
+	var start := m.duplicate()
+	for pass_i in 3:
+		var mat: Array[PackedFloat64Array] = []
+		var rhs := PackedFloat64Array()
+		for i in n:
+			var row := PackedFloat64Array()
+			row.resize(n)
+			var g := 0.0
+			for j in n:
+				var s := 0.0
+				for q in goal.size():
+					var gi := int(goal[q][0])
+					var sg := float(goal[q][2])
+					s += _fx_j[gi][i] * _fx_j[gi][j] / (sg * sg)
+				row[j] = s if free[i] and free[j] else 0.0
+			row[i] += 1.0 / (FX_SPREAD * FX_SPREAD)
+			for q in goal.size():
+				var gi := int(goal[q][0])
+				g += _fx_j[gi][i] * r[q] / float(goal[q][2])
+			mat.append(row)
+			# Prior em 1: o fator já guardado (start) conta como passo dado.
+			rhs.append((g - (start[i] - 1.0) / (FX_SPREAD * FX_SPREAD)) if free[i] else 0.0)
+		var d := _linear(mat, rhs)
+		if d.is_empty():
+			return {}
+		var clipped := false
+		for i in n:
+			if not free[i]:
+				continue
+			var v := start[i] + d[i]
+			if v < _fx_lim.x or v > _fx_lim.y:
+				m[i] = clampf(v, _fx_lim.x, _fx_lim.y)
+				free[i] = false
+				clipped = true
+			else:
+				m[i] = v
+		if not clipped:
+			break
+		# O que bateu no limite fica fixo; o resto recalcula com o que sobrou do erro.
+		for q in goal.size():
+			var gi := int(goal[q][0])
+			for i in n:
+				if not free[i]:
+					r[q] -= _fx_j[gi][i] * (m[i] - start[i]) / float(goal[q][2])
+		for i in n:
+			if not free[i]:
+				start[i] = m[i]
+	var cost := 0.0
+	for q in goal.size():
+		var gi := int(goal[q][0])
+		var e := r[q]
+		for i in n:
+			if free[i]:
+				e -= _fx_j[gi][i] * (m[i] - start[i]) / float(goal[q][2])
+		cost += e * e
+	var out := {}
+	for i in n:
+		if absf(m[i] - 1.0) >= 0.01:
+			out[_fx_keys[i]] = snappedf(m[i], 0.001)
+	return {"fxf": out, "cost": cost}
+
+
+## Gauss-Newton com amortecimento. Devolve os an_* (só os que a foto moveu de verdade).
+static func _solve_shape(seed_value: int, eth: int, age: int, look: Dictionary, goal_by_name: Dictionary, parts: Dictionary = {}) -> Dictionary:
 	if not ready() or goal_by_name.is_empty():
 		return {}
 	var result := _solve_axes(seed_value, eth, age, look, goal_by_name)
@@ -548,10 +677,51 @@ static func model_for(f: Fighter, measures: Array, w: GameWorld = null) -> Dicti
 		return {}
 	var out: Dictionary = result.axes
 	var feat := FaceGen.features(f.face_seed, f.eth, age, look)
-	out.merge(styling(combined, f.is_female(), look, feat), true)
+	var old_style := styling(combined, f.is_female(), look, feat)
+	if combined.has("camadas"):
+		# 3.23: cabelo, barba, cor do cabelo e pele pelas camadas da foto. O olho segue o de antes.
+		var hair := hair_from(combined.camadas, f.is_female(), look)
+		if hair.keys.has("sk"):
+			# A luz da foto engana o tom: fica dentro da faixa da origem do atleta, com folga.
+			var rg: Array = FaceGen.ETH_SKIN_RANGE[clampi(f.eth, 0, FaceGen.ETH_SKIN_RANGE.size() - 1)]
+			hair.keys["sk"] = snappedf(clampf(float(hair.keys.sk), float(rg[0]) - 0.8, float(rg[1]) + 0.8), 0.1)
+		out.merge(hair.keys, true)
+		if old_style.has("ey"):
+			out["ey"] = old_style.ey
+		result["cabelo"] = hair
+	else:
+		out.merge(old_style, true)
 	out["fotos"] = int(combined.count)
 	out["v"] = VERSION
 	return {"model": out, "fit": result, "combined": combined}
+
+
+## Corte e barba: PhotoLayers.pick só troca quando o nível muda. Cor e pele, com folga:
+## nos atletas com tom conferido à mão, a pele lida nas fotos erra 2,3 tons (mediana).
+const SKIN_SWITCH := 3.0
+const SKIN_LIGHT_SPREAD := 8.0
+const HAIR_COLOR_SWITCH := 20.0
+const HAIR_LIGHT_SPREAD := 15.0
+
+
+static func hair_from(layers: Dictionary, female: bool, look: Dictionary) -> Dictionary:
+	var pick := PhotoLayers.pick(layers, female, look)
+	var keys := {}
+	if pick.has("hs"):
+		keys["hs"] = int(pick.hs)
+	if pick.has("bd"):
+		keys["bd"] = int(pick.bd)
+	# Cor do cabelo e pele dependem da luz de cada foto. Só trocar quando as fotos
+	# concordam entre si e a diferença para o que o jogo já tem é grande.
+	if pick.has("hc") and float(layers.get("cor_cabelo_spread", 0.0)) < HAIR_LIGHT_SPREAD:
+		var far := PhotoLayers.hair_color_distance(layers, int(look.get("hc", -1))) if look.has("hc") else INF
+		if far - float(pick.d_hc) > HAIR_COLOR_SWITCH:
+			keys["hc"] = int(pick.hc)
+	if pick.has("sk"):
+		var agree := int(layers.get("fotos", 1)) >= 2 and float(layers.get("pele_spread", 99.0)) < SKIN_LIGHT_SPREAD
+		if not look.has("sk") or (agree and absf(float(look.sk) - float(pick.sk)) > SKIN_SWITCH):
+			keys["sk"] = float(pick.sk)
+	return {"keys": keys, "pick": pick}
 
 
 ## O retrato sem o modelo guardado: medir de novo parte do estudo e não acumula.
@@ -616,7 +786,7 @@ static func count() -> int:
 static func applicable_keys(entry: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in entry:
-		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink"]:
+		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr"]:
 			out[k] = entry[k]
 	return out
 
