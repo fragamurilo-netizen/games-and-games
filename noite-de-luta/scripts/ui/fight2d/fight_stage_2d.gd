@@ -3766,6 +3766,8 @@ func _animate(dt: float) -> void:
 			_add(tg_pose, {"crouch": 0.075, "torso": 1.8, "x": -0.052}, load - lift)
 			_add(tg_pose, {"crouch": 0.084, "head": -4.0 * outside, "torso": 3.0 * outside,
 				leg + "l_h": 5.0, leg + "l_k": 9.0, leg + "l_pivot": 0.52}, pivot)
+		if standing and String(_act.get("type", "")) in ["", "move", "pausa", "estudo"]:
+			_upright(i, tg_pose)
 		poses[i] = tg_pose
 		if _act.is_empty() or String(_act["type"]) != "golpe":
 			r.slide_max = move_toward(r.slide_max, 2.4, dt * 6.0)
@@ -4896,6 +4898,33 @@ func _corner_on() -> bool:
 
 ## Passos: quem está em pé e se deslocando mexe as pernas (uma vai, a outra empurra) em vez de
 ## deslizar. A fase anda com a distância percorrida; a amplitude, com a velocidade.
+## Em pé, entre um lance e outro, o atleta fica na guarda dele. As camadas de vida (balanço,
+## leitura, passada, órbita) somavam agachamento e inclinação até o lutador andar curvado e
+## de pernas abertas, "igual caranguejo". O que passa de uma folga pequena acima da guarda
+## vira só uma fração. Quem está balançado, cansado ou ferido no corpo mantém o peso dele.
+const UPRIGHT_BAND := {"crouch": 0.04, "torso": 4.0, "l_k": 8.0}
+
+
+func _upright(i: int, pose: Dictionary) -> void:
+	var r: Rig2D = rigs[i]
+	var hurt := clampf(maxf(float(rock[i]) * 1.6, maxf(r.body_dmg, r.leg_dmg) * 0.8), 0.0, 1.0)
+	var keep := lerpf(0.36, 1.0, hurt)
+	if keep >= 0.999:
+		return
+	var base := r.stance()
+	for k: String in ["crouch", "torso"]:
+		var top := float(base.get(k, 0.0)) + float(UPRIGHT_BAND[k])
+		var v := float(pose.get(k, 0.0))
+		if v > top:
+			pose[k] = top + (v - top) * keep
+	for sd: String in ["nl", "fl"]:
+		var key := sd + "_k"
+		var top := float(base.get(key, 0.0)) + float(UPRIGHT_BAND.l_k)
+		var v := float(pose.get(key, 0.0))
+		if v > top:
+			pose[key] = top + (v - top) * keep
+
+
 func _footwork(i: int, pose: Dictionary, _dt: float) -> void:
 	if (rigs[i] as Rig2D).plant:
 		return

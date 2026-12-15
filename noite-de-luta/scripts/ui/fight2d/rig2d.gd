@@ -753,51 +753,53 @@ static func swap_sides(p: Dictionary) -> Dictionary:
 ## ou fecha o peito para a câmera (quadrado no muay thai e no kyokushin, de lado no caratê).
 const GUARDS := {
 	# MMA: joelhos soltos e base na largura dos ombros (mais em pé que um afundo), mão da frente
-	# medindo, a de trás no queixo, pronto para trocar ou entrar.
-	"mma": {"crouch": 0.18, "torso": 12.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
-		"nl_h": 23.0, "nl_k": 18.0, "fl_h": -21.0, "fl_k": 20.0, "tw": 4.0},
+	# medindo, a de trás no queixo, pronto para trocar ou entrar. Na 3.19 a guarda subiu: o
+	# tronco quase em pé e os joelhos só destravados, como no octógono de verdade.
+	"mma": {"crouch": 0.11, "torso": 8.0, "head": 5.0, "na_s": 64.0, "na_e": 98.0, "fa_s": 42.0, "fa_e": 126.0,
+		"nl_h": 18.0, "nl_k": 15.0, "fl_h": -17.0, "fl_k": 17.0, "tw": 4.0},
 	# Boxe: de perfil, queixo no ombro, mão de trás colada no rosto, joelhos soltos.
-	"boxe": {"crouch": 0.17, "torso": 13.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
-		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -22.0, "fl_k": 22.0, "tw": -8.0},
+	"boxe": {"crouch": 0.13, "torso": 10.0, "head": 13.0, "na_s": 58.0, "na_e": 114.0, "fa_s": 36.0, "fa_e": 140.0,
+		"nl_h": 17.0, "nl_k": 15.0, "fl_h": -18.0, "fl_k": 20.0, "tw": -8.0},
 	# Muay thai: alto e de frente, guarda longa na altura da testa, peso na perna de trás.
 	"thai": {"crouch": 0.03, "torso": -4.0, "head": 4.0, "na_s": 66.0, "na_e": 84.0, "fa_s": 50.0, "fa_e": 112.0,
-		"nl_h": 21.0, "nl_k": 12.0, "fl_h": -23.0, "fl_k": 6.0, "tw": 22.0},
+		"nl_h": 19.0, "nl_k": 12.0, "fl_h": -21.0, "fl_k": 6.0, "tw": 22.0},
 	# Kickboxing (e sanda, savate): guarda de boxe mais alta, base mais estreita para chutar.
-	"kick": {"crouch": 0.12, "torso": 9.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
-		"nl_h": 20.0, "nl_k": 13.0, "fl_h": -21.0, "fl_k": 13.0, "tw": 6.0},
+	"kick": {"crouch": 0.10, "torso": 7.0, "head": 9.0, "na_s": 64.0, "na_e": 118.0, "fa_s": 46.0, "fa_e": 134.0,
+		"nl_h": 18.0, "nl_k": 13.0, "fl_h": -19.0, "fl_k": 13.0, "tw": 6.0},
 	# Holandês: guarda fechada e alta, cotovelos juntos, andando para a frente.
-	"dutch": {"crouch": 0.15, "torso": 11.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
-		"nl_h": 20.0, "nl_k": 16.0, "fl_h": -20.0, "fl_k": 20.0, "tw": 10.0},
+	"dutch": {"crouch": 0.12, "torso": 9.0, "head": 12.0, "na_s": 62.0, "na_e": 130.0, "fa_s": 50.0, "fa_e": 140.0,
+		"nl_h": 18.0, "nl_k": 16.0, "fl_h": -18.0, "fl_k": 20.0, "tw": 10.0},
 	# Kyokushin: de frente, mãos nas têmporas com os cotovelos abertos, bem perto para trocar.
 	"kyokushin": {"crouch": 0.12, "torso": 5.0, "head": 6.0, "na_s": 50.0, "na_e": 132.0, "fa_s": 46.0, "fa_e": 136.0,
-		"nl_h": 21.0, "nl_k": 16.0, "fl_h": -21.0, "fl_k": 16.0, "tw": 26.0},
+		"nl_h": 19.0, "nl_k": 16.0, "fl_h": -19.0, "fl_k": 16.0, "tw": 26.0},
 	# Caratê: de lado e com base longa, a mão da frente esticada e baixa, a de trás no plexo.
-	"karate": {"crouch": 0.14, "torso": 2.0, "head": 0.0, "na_s": 62.0, "na_e": 50.0, "fa_s": 26.0, "fa_e": 112.0,
-		"nl_h": 33.0, "nl_k": 14.0, "fl_h": -32.0, "fl_k": 16.0, "tw": -14.0},
+	"karate": {"crouch": 0.10, "torso": 2.0, "head": 0.0, "na_s": 62.0, "na_e": 50.0, "fa_s": 26.0, "fa_e": 112.0,
+		"nl_h": 28.0, "nl_k": 12.0, "fl_h": -27.0, "fl_k": 14.0, "tw": -14.0},
 	# Taekwondo: bem de lado, mãos baixas, pernas compridas e soltas.
 	"tkd": {"crouch": 0.08, "torso": -3.0, "head": -2.0, "na_s": 16.0, "na_e": 76.0, "fa_s": 26.0, "fa_e": 112.0,
-		"nl_h": 31.0, "nl_k": 10.0, "fl_h": -30.0, "fl_k": 12.0, "tw": -18.0},
+		"nl_h": 27.0, "nl_k": 10.0, "fl_h": -26.0, "fl_k": 12.0, "tw": -18.0},
 	# Capoeira: base da ginga (a ginga é a vida do palco que mexe).
 	"capoeira": {"crouch": 0.3, "torso": 18.0, "head": -8.0, "na_s": 66.0, "na_e": 104.0, "fa_s": -4.0, "fa_e": 56.0,
 		"nl_h": 26.0, "nl_k": 30.0, "fl_h": -27.0, "fl_k": 22.0, "tw": 8.0},
-	# Wrestling: base baixa, cabeça erguida à frente dos joelhos, mãos ciscando na frente.
-	"wrestler": {"crouch": 0.44, "torso": 34.0, "head": -20.0, "na_s": 50.0, "na_e": 58.0, "fa_s": 34.0, "fa_e": 84.0,
-		"nl_h": 30.0, "nl_k": 40.0, "fl_h": -24.0, "fl_k": 30.0, "tw": 14.0},
+	# Wrestling: base mais baixa que a do trocador, cabeça erguida à frente dos joelhos, mãos
+	# ciscando na frente. No MMA o lutador de luta olímpica só afunda na hora de entrar na perna.
+	"wrestler": {"crouch": 0.25, "torso": 19.0, "head": -10.0, "na_s": 50.0, "na_e": 58.0, "fa_s": 34.0, "fa_e": 84.0,
+		"nl_h": 22.0, "nl_k": 26.0, "fl_h": -19.0, "fl_k": 22.0, "tw": 14.0},
 	# Greco-romana (e laamb): de frente, mãos abertas na altura do peito para o underhook.
-	"greco": {"crouch": 0.24, "torso": 15.0, "head": -4.0, "na_s": 52.0, "na_e": 84.0, "fa_s": 44.0, "fa_e": 92.0,
-		"nl_h": 20.0, "nl_k": 28.0, "fl_h": -21.0, "fl_k": 28.0, "tw": 24.0},
+	"greco": {"crouch": 0.18, "torso": 12.0, "head": -4.0, "na_s": 52.0, "na_e": 84.0, "fa_s": 44.0, "fa_e": 92.0,
+		"nl_h": 19.0, "nl_k": 28.0, "fl_h": -19.0, "fl_k": 28.0, "tw": 24.0},
 	# Judô: em pé, as mãos para a frente atrás da pegada.
 	"judo": {"crouch": 0.12, "torso": 6.0, "head": 2.0, "na_s": 80.0, "na_e": 36.0, "fa_s": 44.0, "fa_e": 72.0,
-		"nl_h": 19.0, "nl_k": 18.0, "fl_h": -19.0, "fl_k": 20.0, "tw": 14.0},
+		"nl_h": 18.0, "nl_k": 18.0, "fl_h": -18.0, "fl_k": 20.0, "tw": 14.0},
 	# Sambo: meio caminho entre o judô e o wrestling, mais baixo e com a mão de trás no queixo.
-	"sambo": {"crouch": 0.28, "torso": 18.0, "head": -4.0, "na_s": 66.0, "na_e": 64.0, "fa_s": 40.0, "fa_e": 126.0,
-		"nl_h": 25.0, "nl_k": 28.0, "fl_h": -23.0, "fl_k": 30.0, "tw": 10.0},
+	"sambo": {"crouch": 0.19, "torso": 13.0, "head": -4.0, "na_s": 66.0, "na_e": 64.0, "fa_s": 40.0, "fa_e": 126.0,
+		"nl_h": 20.0, "nl_k": 22.0, "fl_h": -19.0, "fl_k": 24.0, "tw": 10.0},
 	# Sumô (shikiri): bem baixo e largo, de frente, mãos abertas na altura do peito para empurrar.
 	"sumo": {"crouch": 0.52, "torso": 30.0, "head": -18.0, "na_s": 44.0, "na_e": 56.0, "fa_s": 38.0, "fa_e": 62.0,
 		"nl_h": 22.0, "nl_k": 34.0, "fl_h": -22.0, "fl_k": 34.0, "tw": 28.0},
-	# Jiu-jitsu: corcunda, mãos estendidas como moldura, sem pressa de trocar.
-	"bjj": {"crouch": 0.34, "torso": 31.0, "head": -12.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
-		"nl_h": 22.0, "nl_k": 32.0, "fl_h": -21.0, "fl_k": 30.0, "tw": 8.0},
+	# Jiu-jitsu: ombros um pouco à frente, mãos estendidas como moldura, sem pressa de trocar.
+	"bjj": {"crouch": 0.21, "torso": 17.0, "head": -6.0, "na_s": 72.0, "na_e": 58.0, "fa_s": 50.0, "fa_e": 92.0,
+		"nl_h": 19.0, "nl_k": 24.0, "fl_h": -18.0, "fl_k": 22.0, "tw": 8.0},
 }
 
 
@@ -827,10 +829,10 @@ func _stance_raw() -> Dictionary:
 	out.na_e = clampf(out.na_e - 14.0 * measure - 4.0 * low, 28.0, 138.0)
 	out.fa_s += 2.0 * read - 3.0 * low
 	out.fa_e = minf(142.0, out.fa_e + 4.0 * read)
-	out.torso += 4.5 * low - 2.8 * measure
+	out.torso += 3.0 * low - 2.8 * measure
 	out.head += 2.0 * read - 2.2 * low
 	out.tw += 4.0 * low - 4.0 * measure
-	out.crouch = maxf(0.0, out.crouch + 0.075 * low)
+	out.crouch = maxf(0.0, out.crouch + 0.045 * low)
 	out.nl_h += 2.0 * measure + 1.6 * low
 	out.fl_h -= 2.0 * measure + 1.6 * low
 	_level_rear(out)
@@ -1643,7 +1645,12 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				continue
 			pw[side] = balance * (1.0 - smoothstep(0.75, 1.15, h0)) * (1.0 - float(_free_w[side]))
 			var dxp := absf(origin_x + float(feet[side]) * U - (j["hip"] as Vector2).x)
-			var top := ground_y - sqrt(maxf(0.0, reach0 * reach0 - minf(dxp, reach0) * minf(dxp, reach0)))
+			# O pé de trás apoia na ponta, com o calcanhar no ar (o mesmo `heel` do apoio abaixo).
+			# Medir o alcance até a lona baixava o quadril um décimo da perna e dobrava o joelho da
+			# frente para 120°: o atleta andava agachado, de pernas abertas.
+			var behind := clampf(-(origin_x + float(feet[side]) * U - (j["hip"] as Vector2).x) * dir / (1.2 * Uh), 0.0, 1.0)
+			var toes := 0.2 * behind * Uh
+			var top := ground_y - toes - sqrt(maxf(0.0, reach0 * reach0 - minf(dxp, reach0) * minf(dxp, reach0)))
 			drop = maxf(drop, (top - (j["hip"] as Vector2).y) * float(pw[side]))
 		# A mesma transferência de peso solta o pé e libera a bacia.
 		# Usa a elevação de decolagem, anterior ao ajuste de alcance do
