@@ -48,7 +48,7 @@ def time_s(text):
     return m * 60 + s
 
 
-def sample(folder, wanted):
+def sample(folder, wanted, *, archive=False):
     dates = {r["EVENT"]: datetime.strptime(r["DATE"], "%B %d, %Y").date().isoformat()
              for r in rows(folder, "event_details") if r["DATE"]}
     dates["UFC Fight Night: Lopes vs. Silva"] = dates["Noche UFC: Lopes vs. Silva"]
@@ -106,11 +106,14 @@ def sample(folder, wanted):
             outcome = {"W": "V", "L": "D", "D": "E"}.get(result, "N")
             label = "DEC" if method.startswith("Decision") else "FIN" if method == "Submission" else method
             label = {"Overturned": "Revertida", "Could Not Continue": "Interrupção", "DQ": "Desclassificação"}.get(label, label)
-            form[name].append((dates[event], outcome, rival, label, last, fight["TIME"]))
+            item = (dates[event], outcome, rival, label, last, fight["TIME"])
+            if archive:
+                item += (event, stats[name]["sig"], other["sig"], stats[name]["td"], other["td"])
+            form[name].append(item)
     for key, history in form.items():
         history.sort()
         out[key]["form"] = "".join(row[1] for row in history[-5:])
-        out[key]["recent"] = history[-5:]
+        out[key]["recent"] = history if archive else history[-5:]
         out[key]["last"] = history[-1][0]
     return out
 

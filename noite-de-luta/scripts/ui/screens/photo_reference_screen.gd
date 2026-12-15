@@ -9,6 +9,12 @@ const HEAD_HELP := [
 	"Centralize um ponto em cada pupila.",
 	"Marque as bordas externas das narinas.",
 	"Marque os dois cantos da boca em repouso.",
+	"Marque a largura do rosto logo abaixo dos olhos.",
+	"Do canto externo ao interno do olho à esquerda da foto.",
+	"Do canto interno ao externo do olho à direita da foto.",
+	"Marque a abertura entre as pálpebras sobre a pupila.",
+	"Do alto do lábio superior à base do inferior, com a boca fechada.",
+	"Da ponta do cabelo até a raiz, no centro da testa.",
 ]
 const BODY_HELP := [
 	"Use as bordas dos ombros, na parte mais larga.",
@@ -16,6 +22,11 @@ const BODY_HELP := [
 	"Marque as laterais dos quadris, acima das coxas.",
 	"Trace a altura do alto da cabeça até o chão.",
 	"Marque os lados do pescoço logo abaixo do queixo.",
+	"Do lado esquerdo ao direito do tórax, sem os braços.",
+	"Marque a parte mais larga de um antebraço.",
+	"Marque a largura de uma coxa, sem incluir a outra perna.",
+	"Marque a maior largura de uma panturrilha.",
+	"Marque a parte mais estreita de um tornozelo.",
 ]
 var _actor: Fighter
 var _body := false
@@ -32,6 +43,15 @@ var _sample_button: Button
 var _swatch: ColorRect
 var _next: Button
 var _proposal := {}
+var _studies: Array[Study] = []
+var _history: Array[Dictionary] = []
+var _styles := {}
+var _single := false
+var _original := false
+var _quality: Label
+var _undo_button: Button
+var _include: Button
+var _add := false
 
 
 func setup(p: Dictionary) -> void:
@@ -63,29 +83,40 @@ func _start(c: VBoxContainer) -> void:
 	c.add_child(shot)
 	c.add_child(UIKit.label(I18n.t("De frente, da cabeça aos pés" if _body else "De frente, da cabeça aos ombros"), "H3", true))
 	c.add_child(UIKit.label(I18n.t("Mantenha os braços afastados do tronco. Evite roupas largas." if _body else "Use luz uniforme, sem inclinar a cabeça. Deixe olhos e queixo visíveis."), "Meta", true))
-	c.add_child(UIKit.label(I18n.t("Ajuste os pontos e compare. A imagem fica neste aparelho e o jogo salva apenas os ajustes que você aceitar."), "Meta", true))
-	footer().add_child(UIKit.button(I18n.t("Escolher foto"), "PrimaryButton", _pick, "user"))
+	c.add_child(UIKit.label(I18n.t("Compare até quatro fotos do mesmo atleta. Só os ajustes aceitos vão para o editor. As fotos ficam no aparelho."), "Meta", true))
+	footer().add_child(UIKit.button(I18n.t("Escolher fotos"), "PrimaryButton", _pick.bind(true), "user"))
 
 
-func _pick() -> void:
+func _pick(add := false) -> void:
+	_add = add
+	var mode := DisplayServer.FILE_DIALOG_MODE_OPEN_FILES if add else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-		var err := DisplayServer.file_dialog_show("Escolher foto", "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+		var err := DisplayServer.file_dialog_show("Escolher foto", "", "", false, mode,
 			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
 				if ok and not paths.is_empty() and is_inside_tree():
-					_open.call_deferred(paths[0]))
+					_open_many.call_deferred(paths))
 		if err == OK:
 			return
 	var picker := FileDialog.new()
 	picker.title = I18n.t("Escolher foto")
 	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILES if add else FileDialog.FILE_MODE_OPEN_FILE
 	picker.filters = PackedStringArray(["*.png,*.jpg,*.jpeg,*.webp ; Fotos"])
 	picker.file_selected.connect(_open)
+	picker.files_selected.connect(_open_many)
 	picker.visibility_changed.connect(func():
 		if not picker.visible:
 			picker.queue_free())
 	add_child(picker)
 	picker.popup_centered_ratio(0.9)
+
+
+func _open_many(paths: PackedStringArray) -> void:
+	for path in paths:
+		if _add and _studies.size() >= Study.MAX_PHOTOS:
+			UIManager.toast(I18n.t("Até quatro fotos por vez."))
+			break
+		_open(path)
 
 
 func _open(path: String) -> void:
@@ -100,21 +131,63 @@ func _open(path: String) -> void:
 	if img == null or mini(img.get_width(), img.get_height()) < 64 or not img.get_used_rect().has_area():
 		UIManager.toast(I18n.t("Escolha uma foto JPG, PNG ou WebP com pelo menos 64 × 64 pixels."), UIColors.RED)
 		return
-	_study = Study.new(img, _body)
-	_texture = ImageTexture.create_from_image(img)
-	_reset_guides()
+	if _add and _studies.size() >= Study.MAX_PHOTOS:
+		return
+	var side := maxi(img.get_width(), img.get_height())
+	if side > 1280:
+		var width := roundi(img.get_width() * 1280.0 / side)
+		var height := roundi(img.get_height() * 1280.0 / side)
+		if mini(width, height) < 64:
+			UIManager.toast(I18n.t("Recorte a imagem em torno do atleta."), UIColors.RED)
+			return
+		img.resize(width, height, Image.INTERPOLATE_BILINEAR)
+	var model := Study.new(img, _body)
+	for previous in _studies:
+		if previous.fingerprint == model.fingerprint:
+			UIManager.toast(I18n.t("Esta foto já está na seleção."))
+			return
+	if _study != null:
+		_remember()
+	if _study == null or _add:
+		_studies.append(model)
+	else:
+		_studies[_studies.find(_study)] = model
+	_single = false
+	_activate(model)
 
 
-func _rotate() -> void:
-	var img := _study.img
-	img.rotate_90(CLOCKWISE)
-	_study = Study.new(img, _body)
-	_texture = ImageTexture.create_from_image(img)
-	_reset_guides()
+func _remember() -> void:
+	var entry := {"items": _studies.duplicate(), "active": _study, "points": _study.points.duplicate(),
+		"colors": _study.sampled.duplicate(), "marks": _study.confirmed.duplicate(), "excluded": _study.excluded.duplicate(),
+		"zoom": _zoom, "index": _index, "center": _center, "single": _single}
+	_history.append(entry)
+	if _history.size() > 12:
+		_history.pop_front()
+	if is_instance_valid(_undo_button):
+		_undo_button.disabled = false
 
 
-func _reset_guides() -> void:
-	_study.reset()
+func _undo() -> void:
+	if _history.is_empty():
+		return
+	var entry: Dictionary = _history.pop_back()
+	_studies = entry.items
+	_study = entry.active
+	_study.points = entry.points
+	_study.sampled = entry.colors
+	_study.confirmed = entry.marks
+	_study.excluded = entry.excluded
+	_zoom = entry.zoom
+	_index = entry.index
+	_center = entry.center
+	_single = entry.single
+	_texture = ImageTexture.create_from_image(_study.img)
+	refresh()
+
+
+func _activate(model: Study) -> void:
+	_study = model
+	_texture = ImageTexture.create_from_image(model.img)
 	_center = _texture.get_size() * 0.5
 	_zoom = 1.0
 	_index = 0
@@ -123,38 +196,100 @@ func _reset_guides() -> void:
 	scroll().scroll_vertical = 0
 
 
+func _remove() -> void:
+	if _studies.size() < 2:
+		return
+	_remember()
+	var pos := _studies.find(_study)
+	_studies.remove_at(pos)
+	_activate(_studies[mini(pos, _studies.size() - 1)])
+
+
+func _rotate() -> void:
+	_remember()
+	var img: Image = _study.img.duplicate()
+	img.rotate_90(CLOCKWISE)
+	var model := Study.new(img, _body)
+	_studies[_studies.find(_study)] = model
+	_activate(model)
+
+
+func _reset_guides() -> void:
+	_remember()
+	_study.reset()
+	_activate(_study)
+
+
 func _names() -> Array:
 	if _body:
 		return Study.BODY
 	return Study.HEAD + Study.COLORS.slice(0, 2 if _actor.is_female() else 3)
 
 
+func _strip(c: VBoxContainer) -> void:
+	var row := UIKit.hbox(8)
+	c.add_child(row)
+	var compact := _studies.size() >= 3
+	for model in _studies:
+		var pic := Button.new()
+		var side := 54 if compact else 64
+		pic.custom_minimum_size = Vector2(side, side)
+		pic.theme_type_variation = "ChipButton"
+		pic.toggle_mode = true
+		pic.button_pressed = model == _study
+		var image := TextureRect.new()
+		if model.thumb == null:
+			var miniature: Image = model.img.duplicate()
+			var factor := minf(1.0, 112.0 / maxi(miniature.get_width(), miniature.get_height()))
+			miniature.resize(maxi(1, roundi(miniature.get_width() * factor)), maxi(1, roundi(miniature.get_height() * factor)), Image.INTERPOLATE_BILINEAR)
+			model.thumb = ImageTexture.create_from_image(miniature)
+		image.texture = model.thumb
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		image.position = Vector2(4, 4)
+		image.size = Vector2(side - 8, side - 8)
+		pic.add_child(image)
+		pic.pressed.connect(_activate.bind(model))
+		pic.draw.connect(func():
+			var tint := UIColors.D_RED if model.problem() != "" else (UIColors.D_GOLD if model == _study else UIColors.D_LINE)
+			pic.draw_rect(Rect2(Vector2.ZERO, pic.size), tint, false, 3.0))
+		row.add_child(pic)
+	if _studies.size() < Study.MAX_PHOTOS:
+		row.add_child(UIKit.icon_button("plus", _pick.bind(true), I18n.t("Adicionar foto")))
+	if _studies.size() > 1:
+		row.add_child(UIKit.icon_button("minus", _remove, I18n.t("Remover foto selecionada")))
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(space)
+	row.add_child(UIKit.button(I18n.t("Trocar"), "TextButton", _pick))
+	row.add_child(UIKit.button(I18n.t("Girar"), "TextButton", _rotate))
+
+
 func _workspace(c: VBoxContainer) -> void:
 	var panel := c
 	var wide := content_width() > 740
+	_strip(c)
 	if wide:
 		var row := UIKit.hbox(20)
 		c.add_child(row)
 		panel = UIKit.vbox(12)
-		panel.custom_minimum_size.x = 328
+		panel.custom_minimum_size.x = 356
 		row.add_child(panel)
 		c = UIKit.vbox(12)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(c)
-	var heading := "Contorno sugerido" if _study.outline else "Guias iniciais"
-	if _study.plain_background:
-		heading = "Fundo uniforme"
-	var bar := UIKit.section_header(I18n.t(heading), I18n.t("Trocar foto"), _pick)
-	bar.add_child(UIKit.button(I18n.t("Girar"), "TextButton", _rotate))
-	c.add_child(bar)
 	_guides = Guides.new()
-	_guides.custom_minimum_size.y = clampf(UILayout.viewport.y - (325 if wide else 575), 304, 668)
+	_guides.custom_minimum_size.y = clampf(UILayout.viewport.y - (335 if wide else 654), 300, 644)
 	c.add_child(_guides)
 	_guides.setup(_study, _texture, _index, _zoom, _center)
 	_guides.moved.connect(func():
 		_zoom = _guides.zoom
 		_center = _guides.center)
 	_guides.edited.connect(_update_status)
+	_guides.editing_started.connect(_remember)
+	_quality = UIKit.label("", "Meta", true)
+	panel.add_child(_quality)
 	var names := _names()
 	var items := []
 	for i in names.size():
@@ -163,7 +298,7 @@ func _workspace(c: VBoxContainer) -> void:
 	_hint = UIKit.label("", "Meta", true)
 	_hint.custom_minimum_size.y = 56
 	panel.add_child(_hint)
-	if _index >= Study.HEAD.size():
+	if not _body and _index >= Study.HEAD.size():
 		var row := UIKit.hbox()
 		_swatch = ColorRect.new()
 		_swatch.custom_minimum_size.x = 52
@@ -172,17 +307,23 @@ func _workspace(c: VBoxContainer) -> void:
 		_sample_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(_sample_button)
 		panel.add_child(row)
-	panel.add_child(UIKit.segment([["1", "1×"], ["2", "2×"], ["4", "4×"]], str(int(_zoom)), func(k: String):
+	elif _index >= (Study.BODY_BASE if _body else Study.HEAD_BASE):
+		_include = UIKit.button("", "GhostButton", _toggle_guide)
+		panel.add_child(_include)
+	panel.add_child(UIKit.segment([["1", "1×"], ["2", "2×"], ["4", "4×"], ["6", "6×"]], str(int(_zoom)), func(k: String):
 		_guides.magnify(float(k))
 		refresh()))
 	var actions := UIKit.hbox()
 	footer().add_child(actions)
-	actions.add_child(UIKit.button(I18n.t("Reiniciar"), "GhostButton", _reset_guides))
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo)
+	_undo_button.disabled = _history.is_empty()
+	actions.add_child(_undo_button)
 	if _index < names.size() - 1:
 		actions.add_child(UIKit.button(I18n.t("Próximo"), "GhostButton", func(): _select(str(_index + 1))))
 	_next = UIKit.button(I18n.t("Comparar"), "PrimaryButton", _compare)
 	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_next)
+	panel.add_child(UIKit.button(I18n.t("Restaurar pontos desta foto"), "TextButton", _reset_guides))
 	_update_status()
 
 
@@ -193,15 +334,31 @@ func _select(key: String) -> void:
 
 
 func _toggle_color() -> void:
+	_remember()
 	var i := _index - Study.HEAD.size()
 	_study.sampled[i] = not _study.sampled.get(i, false)
 	_update_status()
 
 
+func _toggle_guide() -> void:
+	_remember()
+	if _study.tracked(_index):
+		_study.confirmed.erase(_index)
+		_study.excluded[_index] = true
+	else:
+		_study.confirmed[_index] = true
+	_guides.queue_redraw()
+	_update_status()
+
+
 func _update_status() -> void:
+	var info := _study.assess()
 	var warning := _study.problem()
+	var status := "Boa leitura" if info.score >= 0.72 else ("Leitura regular" if info.score >= 0.46 else "Leitura baixa")
+	_quality.text = "%d/%d   •   %s   •   %s" % [_studies.find(_study) + 1, _studies.size(), I18n.t(status), I18n.t(info.tip if warning.is_empty() else "Revisar pontos")]
+	_quality.add_theme_color_override("font_color", UIColors.D_GOLD if info.valid else UIColors.D_RED)
 	_next.disabled = warning != ""
-	if _index >= Study.HEAD.size():
+	if not _body and _index >= Study.HEAD.size():
 		var i := _index - Study.HEAD.size()
 		var rgb := _study.sample(i)
 		_swatch.color = rgb
@@ -212,6 +369,8 @@ func _update_status() -> void:
 			_hint.text = I18n.t("Mova o ponto para dentro da silhueta.")
 	else:
 		_hint.text = I18n.t(BODY_HELP[_index] if _body else HEAD_HELP[_index])
+		if _index >= (Study.BODY_BASE if _body else Study.HEAD_BASE):
+			_include.text = I18n.t("Retirar medida" if _study.tracked(_index) else "Incluir medida")
 	if warning != "":
 		_hint.text = I18n.t(warning)
 	_hint.add_theme_color_override("font_color", UIColors.D_RED if warning != "" else UIColors.D_MUTED)
@@ -221,6 +380,7 @@ func _compare() -> void:
 	if _study.problem() != "":
 		return
 	_comparing = true
+	_original = _studies.size() > 1
 	refresh()
 	scroll().scroll_vertical = 0
 
@@ -250,28 +410,61 @@ func _view_control(changes: Dictionary, height: float) -> Control:
 
 
 func _preview(c: VBoxContainer) -> void:
-	_proposal = _study.propose(_actor, float(_power) / 100.0, world())
+	var set_used := [_study] if _single else _studies
+	var result := Study.combine(set_used, _actor, float(_power) / 100.0, world(), _styles)
+	_proposal = result.changes
+	var options := [["current", "Atual"], ["source", "Foto"]]
+	c.add_child(UIKit.segment(options, "source" if _original else "current", func(k: String):
+		_original = k == "source"
+		refresh()))
 	var width := (content_width() - 22.0) * 0.5
-	var h := minf(width * (1.94 if _body else 1.0), maxf(225, UILayout.viewport.y - 528))
+	var h := minf(width * (1.94 if _body else 1.0), maxf(225, UILayout.viewport.y - 655))
 	var pair := UIKit.hbox(12)
 	c.add_child(pair)
 	for changed in [false, true]:
 		var col := UIKit.vbox(10)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pair.add_child(col)
-		var title := UIKit.colored(I18n.t("Com ajustes" if changed else "Atual"), UIColors.D_GOLD if changed else UIColors.D_MUTED, "Caps")
+		var source := "Foto %d" % (_studies.find(_study) + 1) if _original else "Atual"
+		var title := UIKit.colored(I18n.t("Com ajustes" if changed else source), UIColors.D_GOLD if changed else UIColors.D_MUTED, "Caps")
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(title)
-		col.add_child(_view_control(_proposal if changed else {}, h))
-	c.add_child(UIKit.label(I18n.t("Influência das proporções"), "H3"))
+		if not changed and _original:
+			var photo := TextureRect.new()
+			photo.texture = _texture
+			photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			photo.custom_minimum_size.y = h
+			col.add_child(photo)
+		else:
+			col.add_child(_view_control(_proposal if changed else {}, h))
+	if _studies.size() > 1:
+		c.add_child(UIKit.segment([["all", "Combinar fotos"], ["one", "Só esta foto"]], "one" if _single else "all", func(k: String):
+			_single = k == "one"
+			refresh()))
+	var note := "1 foto  •  %d medidas" % result.axes if set_used.size() == 1 else "%d de %d fotos  •  %d medidas" % [result.count, set_used.size(), result.axes]
+	if not result.disagree.is_empty():
+		note += "  •  %d a revisar" % result.disagree.size()
+	c.add_child(UIKit.colored(note, UIColors.D_GOLD, "Meta", true))
 	c.add_child(UIKit.segment([["25", "25%"], ["50", "50%"], ["75", "75%"], ["100", "100%"]], _power, func(p: String):
 		_power = p
 		refresh()))
-	var detail := "7 ajustes de porte. Altura, peso e alcance ficam iguais." if _body else "8 ajustes faciais. As cores selecionadas usam a paleta do jogo."
+	if not _body:
+		c.add_child(UIKit.label(I18n.t("Sugestões de estilo"), "H3"))
+		var suggestions := HFlowContainer.new()
+		suggestions.add_theme_constant_override("h_separation", 8)
+		c.add_child(suggestions)
+		var catalogs := {"fs": FaceGen.FACE_SHAPES, "hs": FaceGen.HAIR_STYLES, "bd": FaceGen.BEARDS}
+		for key: String in result.styles:
+			var name_style: String = catalogs[key][result.styles[key]]
+			suggestions.add_child(UIKit.chip(I18n.t(name_style), _styles.get(key, false), null, _toggle_style.bind(key)))
+	var detail := "Altura, peso e alcance ficam iguais." if _body else "Toque para testar cada sugestão."
+	if result.count != set_used.size():
+		detail = "Fotos com pontos inválidos ou repetidas ficaram de fora."
 	if not _body and RealPhotos.show_photo(_actor, world()):
 		detail += " A ficha passa a usar o desenho. Sua foto salva continua disponível."
 	c.add_child(UIKit.label(I18n.t(detail), "Meta", true))
-	_changes(c)
+	_changes(c, result.disagree)
 	var actions := UIKit.hbox()
 	footer().add_child(actions)
 	actions.add_child(UIKit.button(I18n.t("Rever pontos"), "GhostButton", func():
@@ -282,9 +475,14 @@ func _preview(c: VBoxContainer) -> void:
 	actions.add_child(apply)
 
 
+func _toggle_style(key: String) -> void:
+	_styles[key] = not _styles.get(key, false)
+	refresh()
+
+
 ## Mais perto do desenho atual ou da referência. Mostra variações relativas na
 ## escala do editor, sem inventar medidas em centímetros a partir da foto.
-func _changes(c: VBoxContainer) -> void:
+func _changes(c: VBoxContainer, conflicts: Array) -> void:
 	var current := _actor.look if _body else RealPhotos.portrait_look(_actor, world())
 	var dna := VisualIdentity.resolve(_actor.face_seed, current)
 	var delta := {}
@@ -294,7 +492,15 @@ func _changes(c: VBoxContainer) -> void:
 		"bridge": "Ponte nasal", "mouth": "Boca", "shoulders": "Ombros",
 		"waist": "Cintura", "hips": "Quadris", "neck_width": "Pescoço",
 		"torso": "Tronco", "waist_height": "Altura da cintura", "lats": "Dorsais",
+		"cheek": "Maçãs", "eyes": "Largura dos olhos", "slant": "Inclinação", "lid": "Pálpebras",
+		"lips": "Lábios", "volume": "Volume do cabelo", "ribs": "Tórax", "forearms": "Antebraços",
+		"quads": "Coxas", "calves": "Panturrilhas", "ankles": "Tornozelos",
 	}
+	if not conflicts.is_empty():
+		var labels := PackedStringArray()
+		for key: String in conflicts:
+			labels.append(I18n.t(captions.get(key, key)))
+		c.add_child(UIKit.colored(I18n.t("Confira nas fotos") + "  •  " + ", ".join(labels), UIColors.D_GOLD, "Meta", true))
 	for axis: String in captions:
 		if _proposal.has("an_" + axis):
 			delta[axis] = float(_proposal["an_" + axis]) - float(dna[axis])

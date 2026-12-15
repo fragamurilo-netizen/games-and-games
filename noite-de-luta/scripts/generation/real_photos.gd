@@ -217,7 +217,7 @@ static func remove_all() -> void:
 	var d := DirAccess.open(DIR)
 	if d != null:
 		for fn in d.get_files():
-			if fn.ends_with(".png"):
+			if fn.ends_with(".png") or fn.ends_with(".png.credit"):
 				d.remove(fn)
 	_changed("")
 
@@ -225,6 +225,8 @@ static func remove_all() -> void:
 static func remove(f: Fighter) -> void:
 	if f != null and FileAccess.file_exists(path_of(f)):
 		DirAccess.remove_absolute(path_of(f))
+		if FileAccess.file_exists(path_of(f) + ".credit"):
+			DirAccess.remove_absolute(path_of(f) + ".credit")
 		_changed(path_of(f))
 
 
@@ -347,7 +349,7 @@ static func _soft_edges(img: Image) -> void:
 
 
 ## Guarda a foto (já recortada) de um lutador. "" se deu certo, senão o motivo.
-static func save_for(first: String, last: String, img: Image, frame: Rect2i = Rect2i()) -> String:
+static func save_for(first: String, last: String, img: Image, frame: Rect2i = Rect2i(), source: Dictionary = {}) -> String:
 	if img == null or img.is_empty():
 		return "Imagem inválida."
 	DirAccess.make_dir_recursive_absolute(DIR)
@@ -357,8 +359,26 @@ static func save_for(first: String, last: String, img: Image, frame: Rect2i = Re
 		if FileAccess.file_exists(tmp):
 			DirAccess.remove_absolute(tmp)
 		return "Não foi possível guardar a foto."
+	var credit := path + ".credit"
+	if FileAccess.file_exists(credit):
+		DirAccess.remove_absolute(credit)
+	if not source.is_empty():
+		var f := FileAccess.open(credit, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify({"credit":source.credit, "page":source.page, "source":source.source}))
+			f.close()
 	_changed(path)
 	return ""
+
+
+static func credit_for(first: String, last: String) -> Dictionary:
+	var file := path_for(first, last) + ".credit"
+	if not FileAccess.file_exists(file):
+		return {}
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if info is Dictionary and info.get("credit") is String and info.get("page") is String and info.get("source") is String:
+		return info
+	return {}
 
 
 ## Foto escolhida na galeria para um lutador.
@@ -509,7 +529,7 @@ static func parse_wiki(body: String, key: String = "") -> String:
 		if not t is Dictionary:
 			continue
 		var url := String(t.get("source", ""))
-		if not url.begins_with("https://upload.wikimedia.org/"):
+		if not url.begins_with("https://upload.wikimedia.org/") and not url.begins_with("https://thumb.wikimedia.org/"):
 			continue
 		# Evitar miniaturas de eventos, duplas ou logotipos.
 		var file := slug(url.get_slice("?", 0).get_file().uri_decode().replace("_", " "), "")

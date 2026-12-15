@@ -24,7 +24,10 @@ func _run() -> void:
 	for x in [200, 300]:
 		source.fill_rect(Rect2i(x - 4, 196, 9, 9), Color.BLACK)
 	var head := Study.new(source, false)
-	_check(head.points.size() == 15 and not head.outline, "Guias manuais")
+	_check(head.points.size() == 27 and not head.outline, "Guias manuais")
+	var shadow: Image = source.duplicate()
+	shadow.fill_rect(Rect2i(250, 214, 220, 260), skin.darkened(0.5))
+	_check(Study.new(shadow, false).styling(false).bd == FaceGen.B_NONE, "Sombra lateral sem barba")
 	_check(absf(head.points[6].y - 200) <= 5, "Sugestão por contraste")
 	var controls := head.propose(actor, 1.0)
 	_check(controls.size() == 8 and not controls.has("sk"), "Rosto sem cor automática")
@@ -59,8 +62,8 @@ func _run() -> void:
 	body_img.fill_rect(Rect2i(111, 230, 98, 55), skin)
 	var body := Study.new(body_img, true)
 	var build := body.propose(actor, 1.0)
-	_check(body.outline and body.points.size() == 10 and absf(body._length(0) - 144) < 1.0, "Largura em fundo transparente")
-	_check(build.size() == 7 and build.an_shoulders > 0.5, "Sete proporções")
+	_check(body.outline and body.points.size() == 20 and absf(body._length(0) - 144) < 1.0, "Largura em fundo transparente")
+	_check(build.size() >= 7 and build.an_shoulders > 0.5, "Proporções de base")
 	var studio := Image.create(320, 500, false, Image.FORMAT_RGBA8)
 	studio.fill(Color("#374256"))
 	studio.blend_rect(body_img, Rect2i(0, 0, 320, 500), Vector2i.ZERO)
@@ -77,6 +80,41 @@ func _run() -> void:
 	var scaled := Study.new(bigger, true).propose(actor, 1.0)
 	for key: String in build:
 		_check(absf(build[key] - scaled[key]) < 0.14, "Mudança de escala em " + key)
+	# Uma inclinação no plano não muda as proporções anatômicas.
+	for model in [head, body]:
+		var start: Dictionary = model.targets()
+		var pivot: Vector2 = model._mid(0)
+		for i in model.points.size():
+			model.points[i] = pivot + (model.points[i] - pivot).rotated(deg_to_rad(-11.0))
+		var aligned: Dictionary = model.targets()
+		for axis: String in start:
+			_check(aligned.has(axis) and absf(start[axis] - aligned[axis]) < 0.001, "Alinhamento de " + axis)
+		model.reset()
+		for i in (Study.BODY.size() if model.body else Study.HEAD.size()):
+			model.confirmed[i] = true
+		var extended: Dictionary = model.targets()
+		_check(extended.size() == (12 if model.body else 14), "Número de eixos opcionais")
+		for axis: String in extended:
+			_check(axis in VisualIdentity.AXES or axis in VisualIdentity.DETAILS, "Eixo suportado " + axis)
+		model.reset()
+	var refs := [head]
+	for i in 2:
+		var sample: Image = source.duplicate()
+		sample.set_pixel(0, i, Color.BLUE)
+		var next := Study.new(sample, false)
+		next.points[10].x -= 31.0 if i == 1 else 0.2
+		refs.append(next)
+	var blended := Study.combine(refs, actor, 1.0)
+	_check(blended.count == 3 and "mouth" in blended.disagree, "Divergência localizada entre três fotos")
+	_check(absf(blended.changes.an_mouth - controls.an_mouth) < 0.04, "Robustez contra uma medida isolada")
+	_check(blended.changes == Study.combine([refs[2], refs[1], head, head, body], actor, 1.0).changes, "Ordem, foto repetida e corpo no rosto")
+	_check(not blended.changes.has("hs") and not blended.styles.has("bd"), "Estilo opcional")
+	var requested := Study.combine(refs, actor, 1.0, null, {"hs": true, "fs": true, "bd": true})
+	_check(requested.changes.has("hs") and requested.changes.has("fs") and not requested.changes.has("bd"), "Sugestões femininas")
+	refs[2].points[1] = refs[2].points[0]
+	_check(Study.combine(refs, actor, 1.0).count == 2, "Medida inválida excluída")
+	_check(Study.consensus([0.0, 1.0], [1.0, 0.25]) < 0.25, "Peso de qualidade")
+	_check(actor.look.is_empty(), "Comparações não alteram a ficha")
 	actor.look = controls.merged(build)
 	var copy := Fighter.from_dict(actor.to_dict().duplicate(true))
 	var dna := VisualIdentity.resolve(copy.face_seed, copy.look)
@@ -84,5 +122,5 @@ func _run() -> void:
 		_check(key.begins_with("an_") and absf(float(dna[key.substr(3)]) - float(actor.look[key])) < 0.001, "Save de " + key)
 	body.points[7] = body.points[6]
 	_check(body.propose(actor, 1.0).is_empty(), "Altura inválida")
-	print("[foto] 8 medidas de rosto, 7 de corpo, 3 cores, 3 ampliações e save. Falhas ", failures)
+	print("[foto] 14 eixos faciais, 12 corporais, alinhamento, consenso, cores, zoom e save. Falhas ", failures)
 	quit(1 if failures else 0)

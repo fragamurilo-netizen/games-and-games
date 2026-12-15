@@ -215,6 +215,7 @@ func _use_drawing(f: Fighter, drawing: bool) -> void:
 func _photo_menu(f: Fighter) -> void:
 	var has := RealPhotos.has_photo(f, world())
 	var opts: Array = [
+		{"text": "Buscar fotos online", "style": "PrimaryButton", "cb": func(): UIManager.push("photo_gallery", {"id": f.id})},
 		{"text": "Baixar do site do UFC", "style": "PrimaryButton", "cb": func():
 			if RealPhotoFetcher.running():
 				UIManager.toast("Já há fotos baixando. Espere terminar.")
@@ -418,6 +419,7 @@ func _athlete_card(w: GameWorld, f: Fighter) -> Control:
 	facts.add_child(_fact("Condição física", "%d%%" % int(f.condition), UIColors.GREEN if f.condition >= 90.0 else (UIColors.ORANGE if f.condition >= 70.0 else UIColors.RED)))
 	body.add_child(facts)
 	if RealWorld.is_real_fighter(f):
+		body.add_child(UIKit.button("Estilo e histórico real", "PrimaryButton", func(): UIManager.push("scout", {"id":f.id}), "tactics"))
 		var published := RealWorld.profile_kg(f)
 		if published > 0:
 			body.add_child(UIKit.label(I18n.t("Peso na ficha pública") + " · " + Fmt.kg(published), "Body", true))

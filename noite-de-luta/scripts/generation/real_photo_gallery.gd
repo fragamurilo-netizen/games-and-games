@@ -1,0 +1,249 @@
+extends RefCounted
+## Pesquisa de imagens fixas. Uma ficha precisa identificar o atleta antes
+## de oferecer qualquer foto. A galeria não alimenta o editor de desenho.
+const UFC := "https://www.ufc.com.br/athlete/"
+const PFL := "https://pflmma.com/all-fighter/"
+const ONE := "https://www.onefc.com/athletes/"
+const PFL_BODY := "https://pflmma-prod.s3.amazonaws.com/fighters/bodyshots/"
+const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
+const WIKI := "https://en.wikipedia.org/w/api.php?"
+const COMMONS := "https://commons.wikimedia.org/w/api.php?"
+const LIMIT := 10
+const HOSTS := ["www.ufc.com.br", "www.ufc.com", "ufc.com", "dmxg5wxfqgb4u.cloudfront.net"]
+const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wikimedia"]]
+
+
+static func slugs(key: String, suggested: String) -> Array[String]:
+	var out: Array[String] = []
+	var values := [RealPhotos.PAGES.get(key, ""), suggested, key, key.trim_suffix("-jr"), RealPhotos.HEADINGS.get(key, "")]
+	if RealPhotos.HOMONYMS.has(key):
+		values = [RealPhotos.PAGES[key]]
+	for raw: String in values:
+		if raw.length() < 2 or raw.length() > 90 or raw != RealPhotos.slug(raw, "") or out.has(raw):
+			continue
+		out.append(raw)
+	return out
+
+
+static func page(source: String, slug: String) -> String:
+	if slug.is_empty() or slug != RealPhotos.slug(slug, ""):
+		return ""
+	match source:
+		"ufc": return UFC + slug
+		"pfl": return PFL + slug
+		"one": return ONE + slug + "/"
+	return ""
+
+
+static func _safe(url: String) -> bool:
+	if not url.begins_with("https://") or url.length() > 2048:
+		return false
+	for bad: String in ["\\", "..", "@", "\n", "\r", "\t", "#", " "]:
+		if bad in url:
+			return false
+	var path := url.get_slice("?", 0).to_lower()
+	for part: String in ["%2e", "%2f", "%5c", "%25", "%0a", "%0d", "%00"]:
+		if part in path:
+			return false
+	return true
+
+
+static func allowed(url: String, image: bool) -> bool:
+	if not _safe(url):
+		return false
+	if not image:
+		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS]:
+			if url.begins_with(root):
+				return true
+		return false
+	var host := url.get_slice("/", 2)
+	var path := url.get_slice("?", 0).to_lower()
+	if not path.get_extension() in ["jpg", "jpeg", "webp", "png"]:
+		return false
+	for word: String in ["logo", "placeholder", "default-", "comingsoon", "no_image", "no-profile", "montagem", "silhouette"]:
+		if path.contains(word):
+			return false
+	if host in HOSTS:
+		var local := path.trim_prefix("https://" + host)
+		return local.begins_with("/images/") or local.begins_with("/styles/") or local.begins_with("/s3/files/")
+	if url.begins_with(RealPhotos.PFL_HEADSHOTS) or url.begins_with(PFL_BODY):
+		return RealPhotos.is_site_photo(url.replace(PFL_BODY, RealPhotos.PFL_HEADSHOTS))
+	if url.begins_with(ONE_CDN):
+		return true
+	return host in ["upload.wikimedia.org", "thumb.wikimedia.org"] and path.begins_with("https://" + host + "/wikipedia/commons/")
+
+
+static func _match(text: String, pattern: String) -> String:
+	var result := RegEx.create_from_string(pattern).search(text)
+	return result.get_string(1).strip_edges().xml_unescape() if result != null else ""
+
+
+static func _attr(tag: String, key: String) -> String:
+	var pattern := "(?i)\\s" + key + "\\s*=\\s*"
+	var value := _match(tag, pattern + '"([^"]*)"')
+	return value if value != "" else _match(tag, pattern + "'([^']*)'")
+
+
+static func _without_nick(title: String) -> String:
+	return RegEx.create_from_string('[“"«][^”"»]{1,52}[”"»]').sub(title, "", true)
+
+
+static func _plain(text: String) -> String:
+	return RegEx.create_from_string("<[^>]*>").sub(text, "", true).xml_unescape().replace("\n", " ").strip_edges().left(220)
+
+
+static func _add(items: Array, url: String, source: String, kind: String, link: String, credit: String, caption := "") -> void:
+	if not allowed(url, true) or items.size() >= LIMIT:
+		return
+	var filename := url.get_slice("?", 0).get_file().to_lower()
+	for item: Dictionary in items:
+		if item.url.get_slice("?", 0).get_file().to_lower() == filename:
+			return
+	items.append({"url": url, "source":source, "kind":kind, "page":link, "credit":credit, "caption":caption})
+
+
+static func official(key: String, source: String, slug: String) -> Array:
+	var out := []
+	var url := RealPhotos.official_url(key)
+	if (source == "ufc" and not url.begins_with(RealPhotos.PFL_HEADSHOTS)) or (source == "pfl" and url.begins_with(RealPhotos.PFL_HEADSHOTS)):
+		_add(out, url, source, "portrait", page(source, slug), source.to_upper())
+	return out
+
+
+static func _matches(label: String, key: String) -> bool:
+	var clean := RealPhotos.slug(_without_nick(label), "")
+	for target: String in [key, RealPhotos.HEADINGS.get(key, key)]:
+		if clean == target or clean.begins_with(target + "-"):
+			return true
+	return false
+
+
+static func ufc(html: String, key: String, link: String) -> Array:
+	if key.is_empty() or not RealPhotos.page_matches(html, key):
+		return []
+	var out := []
+	var photos := []
+	var reports := []
+	_add(out, RealPhotos._portrait_url(html), "ufc", "portrait", link, "UFC")
+	for result: RegExMatch in RegEx.create_from_string("(?i)<(?:img|source|meta)\\b[^>]{1,4000}>").search_all(html):
+		var tag := result.get_string()
+		var url := _attr(tag, "src")
+		var caption := _attr(tag, "alt")
+		if tag.begins_with("<meta") and _attr(tag, "property") in ["og:image", "og:image:url"]:
+			url = _attr(tag, "content")
+			if url.get_slice("/", 2) in HOSTS and RealPhotos.is_site_photo(url):
+				_add(out, url, "ufc", "portrait", link, "UFC")
+			continue
+		if url.is_empty():
+			url = _attr(tag, "data-src")
+		if url.is_empty():
+			url = _attr(tag, "srcset").get_slice(" ", 0).trim_suffix(",")
+		if url.begins_with("/") and not url.begins_with("//"):
+			url = "https://" + link.get_slice("/", 2) + url
+		if url.get_slice("/", 2) not in HOSTS or not allowed(url, true):
+			continue
+		if "hero-profile__image" in _attr(tag, "class") or "/athlete_bio_full_body/" in url:
+			if caption == "" or _matches(caption, key):
+				_add(out, url, "ufc", "body", link, "UFC")
+		elif "headshot" in url and RealPhotos.slug(caption, "") in [key, RealPhotos.HEADINGS.get(key, key)]:
+			_add(photos, url, "ufc", "portrait", link, "UFC")
+		elif _matches(caption, key) and not "headshot" in url:
+			var credit := _match(caption, "\\(([^()]{3,155})\\)\\s*$")
+			if credit != "":
+				caption = caption.trim_suffix("(" + credit + ")").strip_edges()
+			_add(reports, url, "ufc", "event", link, credit if credit != "" else "UFC", _plain(caption))
+	for item: Dictionary in photos + reports:
+		_add(out, item.url, item.source, item.kind, item.page, item.credit, item.caption)
+	return out
+
+
+static func pfl(html: String, key: String, link: String) -> Array:
+	var out := []
+	if RealPhotos.slug(_match(html, "(?is)<title>([^<]+)</title>"), "") != key:
+		return out
+	var portrait := _match(html, '"url"\\s*:\\s*"(https://pflmma-prod\\.s3\\.amazonaws\\.com/fighters/headshots/[^"]+)"')
+	_add(out, portrait, "pfl", "portrait", link, "PFL")
+	for result: RegExMatch in RegEx.create_from_string("(?i)<img\\b[^>]{1,2048}>").search_all(html):
+		var tag := result.get_string()
+		var url := _attr(tag, "src")
+		if "fighter-body" in _attr(tag, "class") and url.begins_with(PFL_BODY):
+			_add(out, url, "pfl", "body", link, "PFL")
+			break
+	return out
+
+
+static func one(html: String, key: String, link: String) -> Array:
+	var out := []
+	var name := _match(html, "(?is)<h1[^>]*>([^<]+)</h1>")
+	if RealPhotos.slug(_without_nick(name), "") != key:
+		return out
+	var url := _match(html, 'property="og:image"\\s+content="([^"]+)"')
+	if url.begins_with(ONE_CDN) and _matches(url.get_file().replace("_", " "), key):
+		_add(out, url, "one", "portrait", link, "ONE Championship")
+	return out
+
+
+## Usa o verbete de MMA como índice. Uma categoria homônima no Commons
+## pode ser de outro esportista. Só são exibidos arquivos daquele verbete.
+static func wiki_url(first: String, last: String) -> String:
+	var title := (first + " " + last).strip_edges().left(96).replace("|", "")
+	if title == title.to_lower() or title == title.to_upper():
+		title = title.capitalize()
+	return WIKI + "action=query&format=json&redirects=1&prop=extracts%7Cpageimages%7Cimages&exintro=1&explaintext=1&pilicense=free&piprop=name&imlimit=100&titles=" + (title + "|" + title + " (fighter)|" + title + " (mixed martial artist)").uri_encode()
+
+
+static func _pages(raw: String) -> Array:
+	var answer: Variant = JSON.parse_string(raw)
+	if answer is Dictionary and answer.get("query") is Dictionary and answer.query.get("pages") is Dictionary:
+		return answer.query.pages.values()
+	return []
+
+
+static func wiki_files(raw: String, key: String) -> Array:
+	var out := []
+	for doc: Variant in _pages(raw):
+		if not doc is Dictionary or doc.has("missing") or not doc.get("title") is String:
+			continue
+		if RealPhotos.slug(doc.title.get_slice(" (", 0), "") != key or not "mixed martial artist" in String(doc.get("extract", "")).to_lower():
+			continue
+		var main := String(doc.get("pageimage", "")).replace("_", " ")
+		if main != "":
+			out.append("File:" + main)
+		if doc.get("images") is Array:
+			for row: Variant in doc.images:
+				if not row is Dictionary or not row.get("title") is String:
+					continue
+				var file := String(row.title)
+				var fn := RealPhotos.slug(file.trim_prefix("File:").replace("_", " "), "")
+				if file.begins_with("File:") and fn.begins_with(key + "-") and not "-vs-" in fn and file not in out and file.get_extension().to_lower() in ["jpg", "jpeg", "png", "webp"]:
+					out.append(file)
+	return out.slice(0, 6)
+
+
+static func commons_url(files: Array) -> String:
+	return COMMONS + "action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=800&iiurlheight=1024&iiextmetadatafilter=Artist%7CLicenseShortName%7CUsageTerms&titles=" + "|".join(files).uri_encode()
+
+
+static func _metadata(info: Dictionary, field: String) -> String:
+	var data: Variant = info.get("extmetadata")
+	if data is Dictionary and data.get(field) is Dictionary:
+		return _plain(String(data[field].get("value", "")))
+	return ""
+
+
+static func commons(raw: String, files: Array) -> Array:
+	var out := []
+	for doc: Variant in _pages(raw):
+		if not doc is Dictionary or doc.get("title") not in files or not doc.get("imageinfo") is Array or doc.imageinfo.is_empty():
+			continue
+		var info: Variant = doc.imageinfo[0]
+		if not info is Dictionary:
+			continue
+		var url := String(info.get("thumburl", info.get("url", ""))).get_slice("?", 0)
+		var credit := _metadata(info, "Artist")
+		var license := _metadata(info, "LicenseShortName")
+		var link := String(info.get("descriptionurl", ""))
+		if not _safe(link) or not link.begins_with("https://commons.wikimedia.org/wiki/File:") or license == "" or credit == "" or url.get_slice("/", 2) not in ["upload.wikimedia.org", "thumb.wikimedia.org"]:
+			continue
+		_add(out, url, "wiki", "archive", link, credit + "  ·  " + license)
+	return out

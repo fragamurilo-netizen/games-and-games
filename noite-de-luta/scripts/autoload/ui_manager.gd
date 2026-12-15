@@ -14,6 +14,9 @@ const SCREENS := {
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
 	"photo_ref": "res://scripts/ui/screens/photo_reference_screen.gd",
+	"ink_reference": "res://scripts/ui/screens/ink_reference_screen.gd",
+	"photo_gallery": "res://scripts/ui/screens/photo_gallery_screen.gd",
+	"scout": "res://scripts/ui/screens/scout_screen.gd",
 	"offer": "res://scripts/ui/screens/offer_screen.gd",
 	"offer_set": "res://scripts/ui/screens/offer_set_screen.gd",
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
@@ -59,7 +62,7 @@ const TABS_BY_ROLE := {
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
-const DARK_SCREENS := ["photo_ref", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night"]
+const DARK_SCREENS := ["photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

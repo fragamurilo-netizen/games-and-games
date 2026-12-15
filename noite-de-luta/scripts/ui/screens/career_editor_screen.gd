@@ -2,6 +2,7 @@ extends BaseScreen
 ## Uma ficha de cada vez. As abas compartilham o mesmo rascunho local, inclusive
 ## na prévia do escudo. Só o botão de confirmação escreve na carreira.
 
+const Catalog := preload("res://scripts/generation/scout_catalog.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const Studio := preload("res://scripts/ui/components/logo_studio.gd")
@@ -34,6 +35,10 @@ var _review_button: Button
 var _undo_button: Button
 
 
+func _desk() -> GameWorld:
+	return params.get("studio", world())
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = I18n.t("Editor de carreira")
@@ -41,7 +46,7 @@ func setup(p: Dictionary) -> void:
 	max_content_width = 820.0
 	_tab = String(p.get("tab", "ficha"))
 	if p.has("fighter"):
-		screen_title = I18n.t("Editar atleta")
+		screen_title = I18n.t("Criar atleta" if p.has("studio") else "Editar atleta")
 		fit_content = false
 		intro_enabled = false
 		_columns = BoxContainer.new()
@@ -92,7 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func refresh() -> void:
 	var c := reset()
-	var w := world()
+	var w := _desk()
 	if w == null:
 		return
 	if not params.has("fighter") and not params.has("team"):
@@ -102,6 +107,8 @@ func refresh() -> void:
 	var id := int(params[kind])
 	if _edit.is_empty():
 		_edit = Edit.begin(w, kind, id)
+		if not _edit.is_empty() and params.has("proposta"):
+			_edit.draft.merge(params.proposta, true)
 	if _edit.is_empty():
 		c.add_child(UIKit.label(I18n.t("Ficha indisponível."), "Muted"))
 		return
@@ -190,6 +197,13 @@ func _banner(t: Team, link: bool) -> PanelContainer:
 
 
 func _home(w: GameWorld, c: VBoxContainer) -> void:
+	var quick := UIKit.hbox(8)
+	var create := UIKit.button("Criar atleta", "PrimaryButton", func(): UIManager.push("scout", {"create":true}), "user")
+	var lookup := UIKit.button("Pesquisar MMA", "GhostButton", func(): UIManager.push("scout"), "globe")
+	for item: Button in [create, lookup]:
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quick.add_child(item)
+	c.add_child(quick)
 	if w.user_team() != null:
 		c.add_child(_banner(w.user_team(), true))
 	c.add_child(UIKit.segment([["fighter", "Atletas"], ["own", "Elenco" if w.is_president() else "Minha equipe"], ["team", "Academias"]], _scope, func(k: String):
@@ -234,7 +248,7 @@ func _home(w: GameWorld, c: VBoxContainer) -> void:
 func _results() -> void:
 	if not is_instance_valid(_list):
 		return
-	var w := world()
+	var w := _desk()
 	var key := Sections.search_key(_query.strip_edges())
 	var rows := []
 	var count := 0
@@ -452,8 +466,8 @@ func _measures_changed() -> bool:
 
 
 func _open_visual(tab: String) -> void:
-	var f := world().fighter(int(_edit.id))
-	var sample := _sample(world(), f)
+	var f := _desk().fighter(int(_edit.id))
+	var sample := _sample(_desk(), f)
 	_built_stamp = ""
 	UIManager.push("look", {"id": f.id, "tab": tab, "sample": sample, "accept": _accept_visual})
 
@@ -473,11 +487,26 @@ func _visual_changed() -> bool:
 func _visual_stale() -> bool:
 	if not _visual_changed():
 		return false
-	var f := world().fighter(int(_edit.id))
+	var f := _desk().fighter(int(_edit.id))
 	if f == null or _initial.look != f.look or _initial.look0 != f.look0:
 		UIManager.toast(I18n.t("A carreira mudou. Abra a ficha novamente."))
 		return true
 	return false
+
+
+func _study() -> void:
+	var w := _desk()
+	var f := _sample(w, w.fighter(int(_edit.id)))
+	UIManager.push("scout", {"actor":f, "accept":_read_style, "studio":params.has("studio")})
+
+
+func _read_style(values: Dictionary) -> void:
+	for k: String in values:
+		if _edit.draft.has(k) and (k in ["stance","base","base2"] or k in Fighter.ATTRS):
+			_edit.draft[k] = values[k]
+	_tab = "estilo"
+	_style_area = "base"
+	_redraw()
 
 
 func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
@@ -496,6 +525,7 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				else:
 					c.add_child(UIKit.label(I18n.t("Atleta sem traços definidos."), "Muted"))
 			else:
+				c.add_child(UIKit.button("Estudar um atleta", "GhostButton", _study, "tactics"))
 				_cycle(c, "base", Styles.bases().keys())
 				_cycle(c, "base2", [""] + Styles.bases().keys())
 				c.add_child(UIKit.segment([["orthodox", "Ortodoxa"], ["southpaw", "Canhota"], ["switch", "Alternada"]], d.stance, func(k: String):
@@ -756,43 +786,49 @@ func _update() -> void:
 	if not is_instance_valid(_review_button):
 		return
 	var clean: bool = _edit.draft == _edit.original and not _visual_changed()
+	_undo_button.visible = not clean
+	if params.has("studio"):
+		clean = false
 	_review_button.disabled = clean
 	if _preview != null:
 		if clean:
 			hide_footer()
 		else:
 			footer()
-	_undo_button.visible = not clean
 
 
 func _review() -> void:
 	if GameManager.turning or _visual_stale():
 		return
-	var result := Edit.preview(world(), _edit)
+	var result := Edit.preview(_desk(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
-	if result.changes.is_empty() and not _visual_changed():
+	if result.changes.is_empty() and not _visual_changed() and not params.has("studio"):
 		UIManager.toast(I18n.t("Nenhuma alteração."))
 		return
-	var team := world().team(int(_edit.id)) if _edit.kind == "team" else null
+	var team := _desk().team(int(_edit.id)) if _edit.kind == "team" else null
 	var v := UIKit.vbox(14)
 	v.add_child(UIKit.label(I18n.t("Revisar alterações"), "Section"))
+	if params.has("studio"):
+		var draft := _sample(_desk(), _desk().fighter(int(_edit.id)))
+		v.add_child(UIKit.label("%s   ·   %s   ·   %s" % [draft.display_name(), draft.division, draft.record_text()], "Body", true))
+		v.add_child(UIKit.label("Entra no mercado sem contrato. Nenhum atleta será substituído.", "Muted", true))
 	if _visual_changed():
 		var row := UIKit.hbox(10)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		var f := world().fighter(int(_edit.id))
-		var after := _sample(world(), f)
-		row.add_child(FightKit.portrait(world(), f, 130))
+		var f := _desk().fighter(int(_edit.id))
+		var after := _sample(_desk(), f)
+		row.add_child(FightKit.portrait(_desk(), f, 130))
 		var ref := maxi(f.height_cm, after.height_cm) + 4
-		var before_body := FightKit.body(world(), f, 178, ref)
-		var after_body := FightKit.body(world(), after, 178, ref)
+		var before_body := FightKit.body(_desk(), f, 178, ref)
+		var after_body := FightKit.body(_desk(), after, 178, ref)
 		before_body.live = true
 		after_body.live = true
 		row.add_child(before_body)
 		row.add_child(UIKit.label("→", "Section"))
 		row.add_child(after_body)
-		row.add_child(FightKit.portrait(world(), after, 130))
+		row.add_child(FightKit.portrait(_desk(), after, 130))
 		v.add_child(UIKit.label(I18n.t("Aparência"), "Muted"))
 		v.add_child(row)
 	for key: String in result.changes:
@@ -814,19 +850,35 @@ func _save() -> void:
 		return
 	if _visual_stale():
 		return
-	var result := Edit.apply(world(), _edit)
+	var result := Edit.preview(_desk(), _edit) if params.has("studio") else Edit.apply(_desk(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
+	if params.has("studio"):
+		var box := _desk()
+		var original := box.fighter(int(_edit.id))
+		var rookie := _sample(box, original)
+		Edit._apply_athlete(box, rookie, result.changes)
+		box.fighters[rookie.id] = rookie
+		var error := Catalog.insert(world(), box, rookie.id)
+		if not error.is_empty():
+			box.fighters[original.id] = original
+			UIManager.toast(error)
+			return
+		GameManager.save_now()
+		UIManager.refresh_chrome()
+		UIManager.replace("fighter", {"id":rookie.id})
+		UIManager.toast("Atleta disponível no mercado.")
+		return
 	if not _visual.is_empty():
-		var f := world().fighter(int(_edit.id))
+		var f := _desk().fighter(int(_edit.id))
 		if _visual_changed():
 			f.look = _visual.look.duplicate(true)
 			f.look0 = _visual.look0.duplicate(true)
 		if _measures_changed():
 			VisualIdentity.sync(f)
-		if world().has_meta(&"visual_index"):
-			world().remove_meta(&"visual_index")
+		if _desk().has_meta(&"visual_index"):
+			_desk().remove_meta(&"visual_index")
 	GameManager.save_now()
 	UIManager.refresh_chrome()
 	if not UIManager.back():

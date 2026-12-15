@@ -13,6 +13,7 @@ extends RefCounted
 ## tw gira ombros e quadril (graus; + leva o lado de trás para a frente, como na direita e no chute).
 
 const FabricDynamics := preload("res://scripts/ui/fight2d/fabric_dynamics.gd")
+const StyleMotion := preload("res://scripts/ui/fight2d/style_motion.gd")
 const MUSCLES := ["flex_na", "flex_fa", "push_na", "push_fa", "quad_nl", "quad_fl", "ham_nl", "ham_fl"]
 const KEYS := ["x", "y", "crouch", "sit", "rot", "torso", "head", "na_s", "na_e", "fa_s", "fa_e", "nl_h", "nl_k", "fl_h", "fl_k", "lz", "az", "zz", "orbit", "tw", "spine", "rib", "nl_pivot", "fl_pivot", "hair_lag", "cloth", "tail_root", "tail_tip", "fold_nl", "fold_fl", "hem_nl", "hem_fl", "beard_swing", "crown_lag", "cloth_lift", "tail_end", "tail_split", "vent_nl", "vent_fl", "curl_nl", "curl_fl", "strap", "crown_lift"] + FabricDynamics.KEYS + MUSCLES
 ## Comprimentos em U (U = tamanho da cabeça).
@@ -100,6 +101,7 @@ var pose: Dictionary = {}
 var px := 0.0
 ## Família do estilo (guarda): boxe, thai, karate, wrestler, mma.
 var guard := "mma"
+var style_motion := StyleMotion.new()
 ## Pisca vermelho quando apanha.
 var flash := 0.0
 ## "ref" veste o árbitro (camisa e calça escuras, sem luvas); "suit" o locutor (smoking: paletó,
@@ -344,6 +346,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
 	r.kit_width = kit.width
 	r.kit_title = kit.title
 	r.guard = guard_of(f)
+	r.style_motion.setup(f.base, f.base2, _guard_for(f.base), _guard_for(f.base2), GUARDS)
 	r.manner = _manner_of(w, f)
 	# Assinatura da guarda. A diferença de técnica pesa mais que o nível geral.
 	r.manner["range"] = clampf((f.reach_cm - f.height_cm - 3.0) / 16.0
@@ -773,15 +776,15 @@ const GUARDS := {
 
 
 func _stance_raw() -> Dictionary:
-	var g := guard
+	# Armações avulsas usadas no treino e nas prévias ainda aceitam só a guarda.
+	var base := style_motion.stance
 	var mix := 0.0
-	if g.begins_with("mma_"):
-		g = g.substr(4)
-		mix = 0.5
-	var base: Dictionary = GUARDS.get(g, GUARDS["mma"])
+	if base.is_empty():
+		base = GUARDS.get(family(), GUARDS["mma"])
+		mix = 0.5 if guard.begins_with("mma_") else 0.0
 	var out := {"x": 0.0, "y": 0.0, "rot": 0.0}
 	for k: String in base:
-		out[k] = lerpf(float(base[k]), float((GUARDS["mma"] as Dictionary).get(k, 0.0)), mix)
+		out[k] = lerpf(float(base[k]), float(GUARDS.mma[k]), mix) if mix > 0.0 else base[k]
 	if fem:
 		# Lutadora: base um pouco mais estreita (quadril e pés mais perto da linha) e as mãos um
 		# pouco mais altas, como nas divisões leves do MMA feminino.
@@ -1365,6 +1368,12 @@ func step_feet(dt: float) -> void:
 	var width := (float(fk[lead_foot][0]) - float(fk[rear_foot][0])) * dir
 	var spacing := (float(feet[lead_foot]) - float(feet[rear_foot])) * dir
 	var shuffle := width > 0.72 * height_k and step_k <= 1.0 and not _clothed()
+	# Uma vez que o pé sai, seu tempo e arco ficam gravados até o pouso.
+	# Na corrida ou no impacto a prioridade é refazer a base a tempo.
+	var gait := Vector4.ONE
+	if shuffle and style_motion.active:
+		gait = style_motion.gait.lerp(Vector4.ONE, pace * 0.83)
+		threshold = minf(threshold * gait.y, slide_max)
 	var pick := ""
 	var best := threshold * friction
 	for sd: String in ["nl", "fl"]:
@@ -1403,6 +1412,7 @@ func step_feet(dt: float) -> void:
 	var dur := clampf(0.14 + 0.055 * e, 0.14, 0.24) * (1.0 + (step_k - 1.0) * 0.55)
 	dur *= 1.0 + 0.18 * (inertia - 1.0) + 0.12 * leg_dmg
 	dur = lerpf(dur, 0.134 * step_k, pace)
+	dur = maxf(0.127, dur / gait.x)
 	var bounds := Vector2(-INF, INF)
 	if shuffle:
 		var other := float(feet[rear_foot if pick == lead_foot else lead_foot])
@@ -1418,6 +1428,7 @@ func step_feet(dt: float) -> void:
 	if distance < 0.08 * height_k:
 		return
 	var height := clampf(0.048 + 0.14 * distance, 0.07, 0.32)
+	height = clampf(height * gait.z, 0.055, 0.34)
 	_fstep[pick] = {"from": float(feet[pick]), "to": dest, "bounds": bounds,
 		"z0": z0, "z1": z1, "t": 0.0, "dur": dur,
 		"h": height * (1.0 if step_k <= 1.0 else 0.55)}

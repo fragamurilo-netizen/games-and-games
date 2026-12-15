@@ -1022,7 +1022,16 @@ func _ink_set(amount: int) -> void:
 	_set_ink_zone(_ink_zone)
 
 
+func _ink_apply(ink: Dictionary, zone: String, side: float) -> void:
+	_ink_zone = zone
+	_ink_side = side
+	_ink_custom = true
+	_put("ink", ink)
+
+
 func _ink_tab(c: VBoxContainer, fem: bool) -> void:
+	c.add_child(UIKit.button("Tatuagem por foto", "GhostButton", func():
+		UIManager.push("ink_reference", {"actor": _f, "zone": _ink_zone, "side": _ink_side, "accept": _ink_apply}), "palette"))
 	var regions := UIKit.flow(5)
 	var group := ButtonGroup.new()
 	for zone: String in InkStudio.ZONES:

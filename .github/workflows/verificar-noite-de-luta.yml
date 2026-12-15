@@ -64,7 +64,11 @@ jobs:
       - name: Mundo real
         run: bash tools/ci_run.sh mundo-real res://tools/real_world_test.gd -- --semanas=8
       - name: Fotos do Mundo real
-        run: bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+        run: |
+          bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
+          bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
+          bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
   # Os testes de transmissão e da luta podem correr em paralelo com os de save.
   transmissao:
     runs-on: ubuntu-24.04
@@ -133,6 +137,7 @@ jobs:
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
           bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
+          bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
           bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
           bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
           bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd
@@ -251,7 +256,7 @@ jobs:
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
         run: |
-          for prova in photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail regional_impact nomes_mma som_luta broadcast sole_contact; do
+          for prova in style_motion style_scout ink_reference photo_reference strike_path movement fabric_dynamics hair_motion portrait_detail regional_impact nomes_mma som_luta broadcast sole_contact; do
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
           done
           bash tools/ci_run.sh previa res://tools/previa_luta.gd -- --teste

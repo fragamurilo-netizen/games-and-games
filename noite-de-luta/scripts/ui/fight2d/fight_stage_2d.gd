@@ -3381,6 +3381,7 @@ func _track_space(dt: float) -> float:
 		# ajuste curto da base, sem oscilação extra durante o contato.
 		var trail := smoothstep(0.51, 0.71, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
 		var room := (0.54 if int(st.dist) < 2 else 0.29) * (1.0 - 0.47 * wall)
+		room *= (rigs[evader] as Rig2D).style_motion.gait.w
 		lane_target = bias * (exit_step - trail * (0.32 if cut else 0.14)) * room
 		lane_target *= (1.0 - 0.52 * strain) * (1.0 - _eng)
 	var drive := _damped(_cut_angle.x - lane_target, _cut_angle.y, 6.3, 0.91, dt)
@@ -3445,6 +3446,11 @@ func _measure_range() -> Vector2:
 
 
 func _animate(dt: float) -> void:
+	# Só a luta em pé usa a cadência da escola. Quedas, entradas, replays
+	# gravados, árbitro e cerimônias têm coreografia própria.
+	var standing: bool = _live_cam() and st.pos == "solto" and not _walk_on() and not _loc_on() and _act.get("type", "") in ["", "move", "estudo", "pausa", "golpe", "finta"]
+	for r: Rig2D in rigs:
+		r.style_motion.active = standing
 	_advance_rhythm(dt)
 	_center_mix = 1.0 - exp(-1.21 * dt)
 	_range_beat = _measure_range()
@@ -3459,7 +3465,7 @@ func _animate(dt: float) -> void:
 		if not (_raw[i] as Dictionary).is_empty():
 			(rigs[i] as Rig2D).pose = _raw[i]
 			_raw[i] = {}
-	_free_legs(dirs)
+	_free_legs(dirs, poses)
 	# No chão ninguém fica de pé plantado: o joelho e o quadril vão à lona como a pose manda.
 	var s_now: Dictionary = st
 	var sole_load := 1.0
@@ -3588,7 +3594,8 @@ func _animate(dt: float) -> void:
 		r.px = clampf(r.px + clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax), -ARENA + 0.6, ARENA - 0.6)
 		if dt > 0.0005:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
-			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
+			var length := r.style_motion.gait.y if standing else 1.0
+			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / (3.0 * length)
 		r.step_feet(dt)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 		r.wince = maxf(0.0, r.wince - dt * 2.4)
@@ -3656,6 +3663,8 @@ func _pose_hands(dt: float, position: String) -> void:
 			var old := r.hand_near if side == "na" else r.hand_far
 			var lead := side == r.lead() + "a"
 			var open := (0.24 if lead else 0.13) + 0.085 * r.guard_load
+			if r.style_motion.active:
+				open = r.style_motion.palm * (1.0 if lead else 0.64) + 0.085 * r.guard_load
 			var grasp := 0.0
 			var compress := 0.0
 			var link: Dictionary = _ikw.get(("0:" if i == 0 else "1:") + side, {})
@@ -4120,7 +4129,7 @@ func _jolt(i: int, amounts: Dictionary) -> void:
 
 
 ## Quais pernas estão fora da lona neste lance: a de quem chuta, a de quem levanta para checar.
-func _free_legs(dirs: Array) -> void:
+func _free_legs(dirs: Array, poses: Array) -> void:
 	for r: Rig2D in rigs:
 		r.free["nl"] = false
 		r.free["fl"] = false
@@ -4143,6 +4152,13 @@ func _free_legs(dirs: Array) -> void:
 	elif type == "segura_chute" and p < 0.72:
 		var rk: Rig2D = rigs[1 - a]
 		rk.free[("f" if (float(dirs[1 - a]) > 0.0) != rk.southpaw else "n") + "l"] = true
+	elif type == "estudo" and st.pos == "solto":
+		# A finta de joelho usa o mesmo apoio de um chute sem soltar a
+		# perna que sustenta o corpo e sem registrar contato.
+		for i in 2:
+			var feint: Rig2D = rigs[i]
+			if float(poses[i].get("knee_feint", 0.0)) > 0.46:
+				feint.free[feint.lead() + "l"] = true
 
 
 ## Técnicos: fora da grade durante o round; no intervalo entram, param na frente do lutador
@@ -5298,8 +5314,9 @@ func _footwork_offset(i: int) -> float:
 	var r: Rig2D = rigs[i]
 	var amp: float = {"boxe": 0.55, "karate": 0.8, "tkd": 0.85, "kick": 0.5, "dutch": 0.3, "thai": 0.24, "kyokushin": 0.22, "capoeira": 0.55,
 		"wrestler": 0.4, "greco": 0.28, "sumo": 0.15, "sambo": 0.34, "judo": 0.32, "bjj": 0.3}.get(r.family(), 0.42)
-	var per := 1.31 / maxf(0.5, float(r.manner["tempo"]))
-	var t := _time / per + float(r.manner["phase"]) * 0.37 + float(i) * 0.5
+	# O mesmo relógio contínuo alimenta a passada, a finta e a reação.
+	# O ritmo individual desacelera com a fadiga, sem saltar de fase.
+	var t := _measure_step(i)
 	var k := int(floor(t))
 	var u := t - float(k)
 	var a0 := _hash01(k, i) * 2.0 - 1.0
@@ -5307,19 +5324,25 @@ func _footwork_offset(i: int) -> float:
 	var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
 	# Primeiro se transfere o peso, então avança um pé e o de trás encurta a base.
 	# Quem observa recua uma fração do passo do adversário, com atraso.
-	var step := 0.71 * smoothstep(0.02, 0.33, u) + 0.29 * smoothstep(0.32, 0.57, u)
+	var step := r.style_motion.step_at(u)
 	var opponent: Rig2D = rigs[1 - i]
 	var delay := (0.15 + 0.12 * tired) * (1.0 - 0.33 * float(r.manner.press))
-	var other := (_time - delay) * maxf(0.5, float(opponent.manner.tempo)) / 1.31 + float(opponent.manner.phase) * 0.37 + float(1 - i) * 0.5
+	var other := _measure_step(1 - i) - delay * float(opponent.manner.tempo) * opponent.style_motion.gait.x / 1.31
 	var cycle := floori(other)
-	var approach := lerpf(_hash01(cycle, 1-i), _hash01(cycle + 1, 1-i), smoothstep(0.0, 0.38, other - cycle))
+	var approach := lerpf(_hash01(cycle, 1-i), _hash01(cycle + 1, 1-i), opponent.style_motion.step_at(other - cycle))
 	var give := 0.0 if bool(st.cage) else (0.46 - 0.21 * float(r.manner.press)) * smoothstep(0.46, 0.95, approach)
 	var face := 1.0 if i == 0 else -1.0
 	var forward := maxf(0.0, face * _range_beat.x)
 	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
 	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
 	amp *= 1.0 - 0.4 * r.sting - 0.22 * r.winded
+	amp *= r.style_motion.gait.y
 	return (lerpf(a0, a1, step) - give + half_step) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
+
+
+func _measure_step(i: int) -> float:
+	var r: Rig2D = rigs[i]
+	return float(_rhythm_phase[i]) * r.style_motion.gait.x / 1.31 + float(r.manner.phase) * 0.37 + float(i) * 0.5
 
 
 static func _hash01(k: int, i: int) -> float:
@@ -6798,17 +6821,9 @@ func _life(s: Dictionary, poses: Array) -> void:
 				var face := 1.0 if i == 0 else -1.0
 				var probe := maxf(0.0, face * _range_beat.x) * (1.0 - recovery) * (1.0 - 0.54 * tired)
 				var read := maxf(0.0, -face * _range_beat.y)
-				if probe > 0.0:
-					if r.family() in ["wrestler", "judo", "greco", "bjj", "sambo"]:
-						_add(p, {"crouch": 0.19, "torso": 6.5, "head": -5.0, ld + "a_s": -7.0, ld + "a_e": -19.0}, probe)
-					else:
-						var extent := 1.0 if int(s.dist) == 0 else 0.67
-						_add(p, {ld + "a_s": 24.0, ld + "a_e": -47.0, rr + "a_s": 5.0,
-							"tw": 10.0, "spine": 4.0, "x": 0.075}, extent * probe)
-				if read > 0.0:
-					# Perto da tela, fecha os cotovelos e vira o ombro, sem recuar pela grade.
-					_add(p, {rr + "a_e": 11.0, ld + "a_s": 7.0, "head": 4.0, "crouch": 0.07,
-						"tw": -17.0 if s.cage else -6.0, "torso": -4.0}, read)
+				if probe > 0.0 or read > 0.0:
+					var extent := 1.0 if int(s.dist) == 0 else 0.59
+					r.style_motion.read_range(p, ld, extent * probe, read * (1.0 - 0.46 * tired), bool(s.cage))
 				var elapsed := _time - float(_threw_at[i])
 				var protect := 1.0 - smoothstep(0.44, 1.08 + 0.21 * tired, elapsed)
 				if protect > 0.0:
@@ -6873,17 +6888,17 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["x"] = float(p.get("x", 0.0)) + 0.75 * g
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.14 * absf(g)
 					p["torso"] = float(p.get("torso", 0.0)) + 9.0 * g
-					p["na_s"] = float(p.get("na_s", 0.0)) + 34.0 * g
-					p["fa_s"] = float(p.get("fa_s", 0.0)) - 34.0 * g
-					p["na_e"] = float(p.get("na_e", 0.0)) - 20.0 * g
+					p[ld + "a_s"] += 34.0 * g
+					p[rr + "a_s"] -= 34.0 * g
+					p[ld + "a_e"] -= 20.0 * g
 					p["head"] = float(p.get("head", 0.0)) - 6.0 * absf(g)
 				"wrestler":
 					# Base baixa, mãos ciscando, e de vez em quando a ameaça de entrar nas pernas.
 					var lvl := pow(maxf(0.0, sin(t * 0.9 + float(i))), 8.0)
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.04 * bn * sin(t * 5.0) + 0.22 * lvl
 					p["torso"] = float(p.get("torso", 0.0)) + 12.0 * lvl
-					p["na_e"] = float(p.get("na_e", 0.0)) + 15.0 * sin(t * 3.9)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) + 13.0 * sin(t * 3.9 + 1.6)
+					p[ld + "a_e"] += 15.0 * sin(t * 3.9)
+					p[rr + "a_e"] += 13.0 * sin(t * 3.9 + 1.6)
 					p["head"] = float(p.get("head", 0.0)) + 5.0 * sin(t * 2.4)
 					p["x"] = float(p.get("x", 0.0)) + 0.22 * sin(t * 1.5)
 				"kick":
@@ -6899,8 +6914,8 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["tw"] = float(p.get("tw", 0.0)) + 8.0 * sin(t * 2.0)
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * bn * absf(sin(t * 2.0))
 					p["x"] = float(p.get("x", 0.0)) + 0.16 * sin(t * 0.9)
-					p["na_e"] = float(p.get("na_e", 0.0)) + 5.0 * sin(t * 2.0)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) - 5.0 * sin(t * 2.0)
+					p[ld + "a_e"] += 5.0 * sin(t * 2.0)
+					p[rr + "a_e"] -= 5.0 * sin(t * 2.0)
 				"greco":
 					# Greco: mãos abertas buscando o underhook, cabeça baixa, andando para a frente.
 					var reach := pow(maxf(0.0, sin(t * 1.7 + float(i))), 3.0)
@@ -6930,16 +6945,16 @@ func _life(s: Dictionary, poses: Array) -> void:
 				"judo":
 					# Em pé, as mãos buscando a pegada, uma de cada vez.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * bn * sin(t * 4.4)
-					p["na_s"] = float(p.get("na_s", 0.0)) + 10.0 * sin(t * 3.1)
-					p["na_e"] = float(p.get("na_e", 0.0)) - 20.0 * maxf(0.0, sin(t * 3.1))
-					p["fa_s"] = float(p.get("fa_s", 0.0)) + 10.0 * sin(t * 3.1 + PI)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) - 18.0 * maxf(0.0, sin(t * 3.1 + PI))
+					p[ld + "a_s"] += 10.0 * sin(t * 3.1)
+					p[ld + "a_e"] -= 20.0 * maxf(0.0, sin(t * 3.1))
+					p[rr + "a_s"] += 10.0 * sin(t * 3.1 + PI)
+					p[rr + "a_e"] -= 18.0 * maxf(0.0, sin(t * 3.1 + PI))
 					p["x"] = float(p.get("x", 0.0)) + 0.16 * sin(t * 1.3)
 				"bjj":
 					# Pé no chão, pouca pressa, mãos abertas medindo.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 3.8)
-					p["na_e"] = float(p.get("na_e", 0.0)) + 10.0 * sin(t * 2.3)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) + 8.0 * sin(t * 2.3 + 1.2)
+					p[ld + "a_e"] += 10.0 * sin(t * 2.3)
+					p[rr + "a_e"] += 8.0 * sin(t * 2.3 + 1.2)
 					p["x"] = float(p.get("x", 0.0)) + 0.14 * sin(t * 0.9)
 				_:
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.055 * bn * sin(t * 5.5)
@@ -6955,8 +6970,8 @@ func _life(s: Dictionary, poses: Array) -> void:
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 6.2)
 			# Altura das mãos de cada um; quem pressiona pende para a frente.
 			var hd := float(m["hands"]) * (1.0 - r.bruise)
-			p["na_s"] = float(p.get("na_s", 0.0)) + hd
-			p["fa_s"] = float(p.get("fa_s", 0.0)) + hd * 0.7
+			p[ld + "a_s"] += hd
+			p[rr + "a_s"] += hd * 0.7
 			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"])
 			_habit(r, p, m, t)
 			# Cansaço: as mãos caem, o tronco pesa e o peito sobe e desce.
@@ -7104,6 +7119,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					_add(pe, _resolve(r, dr, {"x": 0.95, "La_s": 22.0, "La_e": -40.0, "torso": 6.0, "y": 0.05}), dart)
 					_add(pe, {"x": -0.35}, w * smoothstep(0.5, 0.9, p))
 				elif v == 1:
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 34.0, "Ll_k": 62.0, "torso": -6.0}), w)
 				else:
 					_add(pe, {"x": -0.55, "y": 0.04}, w)
@@ -7112,6 +7128,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					_add(pe, {"x": 0.6, "y": 0.05}, dart)
 				else:
 					# A perna da frente sobe dobrada: ameaça o chute e desce sem chutar.
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 62.0, "Ll_k": 96.0, "torso": -10.0, "La_s": -10.0}), w)
 			"boxe":
 				if v == 0:
@@ -7126,6 +7143,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 			"thai", "kyokushin":
 				if v == 0:
 					# O joelho da frente sobe: finta de chute e aviso de que o chute baixo vai ser checado.
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 48.0, "Ll_k": 88.0, "torso": -7.0}), w)
 				elif v == 1:
 					_add(pe, _resolve(r, dr, {"La_s": 20.0, "La_e": -42.0, "x": 0.2}), w)
@@ -7139,6 +7157,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					# Troca de base num pulinho (o switch que vira chute) e volta.
 					_add(pe, {"y": 0.08, "tw": 18.0, "x": 0.15}, dart)
 				else:
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 30.0, "Ll_k": 50.0, "La_s": 14.0, "La_e": -26.0}), w)
 			"capoeira":
 				# A ginga desce mais fundo: a mão de trás cobre o rosto e o tronco foge para o lado.
@@ -7833,13 +7852,16 @@ func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
 	var advance := velocity > 0.0
 	var leg := r.lead() if advance else r.rear()
 	var brace := r.rear() if advance else r.lead()
-	var weight := 0.5 + 0.5 * cos(float(_step[i]))
+	# O braço oposto à perna no ar compensa o giro do quadril.
+	var stepping := float(r.feet_up[leg + "l"]) - float(r.feet_up[brace + "l"])
+	var weight := clampf(0.5 + 0.27 * cos(float(_step[i])) + stepping * 1.8, 0.0, 1.0)
 	var flex := (0.4 + 0.6 * weight) * speed
 	var drive := (1.0 - 0.46 * tired - 0.28 * r.leg_dmg) * speed
-	_add(p, {leg + "l_h":8.0, leg + "l_k":13.0, brace + "l_pivot":0.34,
+	var gait := r.style_motion.gait
+	_add(p, {leg + "l_h":8.0 * gait.y, leg + "l_k":13.0 * gait.z, brace + "l_pivot":0.34 * gait.w,
 		"crouch":0.093 + 0.075 * tired, "rib":-0.16}, flex)
 	_add(p, {"torso":4.5 if advance else -4.0, "head":-3.0 if advance else 6.0,
-		"tw":9.0 if advance else -11.0, leg + "a_s":-7.0, brace + "a_s":5.0,
+		"tw":(9.0 if advance else -11.0) * gait.w, leg + "a_s":-7.0, brace + "a_s":5.0,
 		brace + "a_e":7.0}, drive * (0.62 + 0.38 * sin(float(_step[i]) - 0.58)))
 
 
@@ -7912,6 +7934,8 @@ func _transfer_weight(pose: Dictionary, rig: Rig2D, k: String, p: float, at: flo
 	var other := rig.lead() if rear else rig.rear()
 	var coil := wind * prepare * amount * (1.0 - tired)
 	if k not in SPINS:
+		var preload_weight := sin(PI * smoothstep(0.0, at * 0.85, p)) * prepare * (1.0 - tired)
+		rig.style_motion.transition(pose, rig.lead(), action_side, leg, preload_weight)
 		_add(pose, {other + "l_h":8.0, other + "l_k":13.0, action_side + "l_h":-5.0,
 			"crouch":0.085, "x":-0.095, "head":4.0}, coil)
 		if not leg:
@@ -7936,8 +7960,8 @@ func _transfer_weight(pose: Dictionary, rig: Rig2D, k: String, p: float, at: flo
 			_add(pose, {"crouch": 0.23, "x": 0.16, "spine": 7.0}, hip_catch * rig.inertia)
 
 
-## Uma pose de saída para cada base principal. O segundo estilo segue na guarda
-## de repouso. A rotação se inverte conforme o lado que acabou de golpear.
+## Uma pose de saída para cada arte, misturada à segunda na volta à guarda.
+## A rotação se inverte conforme o lado que acabou de golpear.
 ## [instante de maior deslocamento, rotação, ajustes de pose]
 const RECOVERY := {
 	# Esquiva curta, recomposição da guarda, ou saída longa de perfil.
@@ -7979,10 +8003,12 @@ const RECOVERY := {
 func _recover_stance(pose: Dictionary, side: int, k: String, recovery: float) -> void:
 	var rig: Rig2D = rigs[side]
 	var motion: Array = RECOVERY.get(_schools[side], RECOVERY["mma"])
-	var peak := clampf(float(motion[0]) + 0.25 * (rig.inertia - 1.0) + float(_strain[side]) * 0.12, 0.4, 0.8)
+	var mix := rig.style_motion.blend
+	var other: Array = RECOVERY.get(_fgt[side].base2, motion) if mix > 0.0 else motion
+	var peak := clampf(lerpf(motion[0], other[0], mix) + 0.25 * (rig.inertia - 1.0) + float(_strain[side]) * 0.12, 0.4, 0.8)
 	var arc := smoothstep(0.14, peak, recovery) * (1.0 - smoothstep(peak, 1.0, recovery))
 	var sign_tw := 1.0 if String(CONTACT[k][0]).begins_with("L") else -1.0
-	pose["tw"] = float(pose.get("tw", 0.0)) + float(motion[1]) * sign_tw * arc
+	pose["tw"] = float(pose.get("tw", 0.0)) + lerpf(motion[1], other[1], mix) * sign_tw * arc
 	var contact: Dictionary = _act.get("b", {})
 	var active := rig.lead() if sign_tw > 0.0 else rig.rear()
 	var brace := rig.rear() if sign_tw > 0.0 else rig.lead()
@@ -8004,7 +8030,11 @@ func _recover_stance(pose: Dictionary, side: int, k: String, recovery: float) ->
 		_add(pose, {active + "l_k":24.0, active + "l_h":10.0, active + "a_s":15.0,
 			brace + "l_pivot":0.34, "tw":sign_tw * 12.0}, tuck * load)
 		_add(pose, {"crouch":0.11, "torso":4.0, brace + "l_k":9.0, "x":-0.11}, drop * rig.inertia)
-	_add(pose, motion[2], arc)
+	if k not in SPINS:
+		rig.style_motion.transition(pose, rig.lead(), active, k in KICKS, arc * (0.38 if follow else 0.72))
+	_add(pose, motion[2], arc * (1.0 - mix))
+	if mix > 0.0:
+		_add(pose, other[2], arc * mix)
 
 
 func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> void:
@@ -8071,6 +8101,10 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 	var amt2 := _ext(p, maxf(0.04, impact - 0.31), impact - 0.025, impact + 0.075)
 	var exit_phase := smoothstep(impact, impact + 0.16, p) * (1.0 - smoothstep(impact + 0.16, 1.0, p))
 	var defense := _defense(b, rd)
+	# A saída recupera o apoio da escola depois que a luva já passou.
+	if exit_phase > 0.0 and rd.style_motion.active:
+		var rebound := exit_phase * smoothstep(impact + 0.08, impact + 0.22, p)
+		rd.style_motion.read_range(pd, rd.lead(), 0.0, rebound * 0.65, bool(b.get("cage", false)))
 	if defense in ["slip", "roll", "duck", "esquiva"]:
 		_add(pd, {"tw": -18.0, "torso": -9.0, "x": 0.21, "head": -10.0}, exit_phase)
 	elif defense in ["back", "lean", "legback"]:
