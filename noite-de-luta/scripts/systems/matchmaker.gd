@@ -1065,4 +1065,4 @@ static func challenge(w: GameWorld, mine: Fighter, target: Fighter, ask: int = 0
 		pm["win"] = snappedf(float(pm["win"]) * k, 100.0)
 	var what := " valendo o cinturão" if title else (" valendo o cinturão interino" if interim else "")
 	w.add_news("equipe", "Desafio aceito: %s enfrenta %s na %s%s." % [mine.display_name(), target.display_name(), ev.name, what], [mine.id, target.id], title or interim)
-	return {"ok": true, "text": "Desafio aceito! %s × %s na %s, %s%s." % [mine.short_name(), target.short_name(), ev.name, GameWorld.fight_date_text(ev.week), what], "bout": b.id}
+	return {"ok": true, "text": "Desafio aceito! %s vs %s na %s, %s%s." % [mine.short_name(), target.short_name(), ev.name, GameWorld.fight_date_text(ev.week), what], "bout": b.id}

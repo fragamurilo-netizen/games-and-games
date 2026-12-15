@@ -120,6 +120,19 @@ func _run() -> void:
 		fs.set("_skip", true)
 		await get_tree().process_frame
 	await _shot("15_resultado")
+	# A placa do resultado (3.26: foto com "VITÓRIA", Round, Tempo e Método).
+	if fs.has_method("_end_reveal") and fs.get("_reveal") != null:
+		fs.call("_end_reveal")
+	for i in 20:
+		await get_tree().process_frame
+	for n: Node in fs.find_children("*", "PanelContainer", true, false):
+		if (n as PanelContainer).theme_type_variation == "CardHighlight":
+			var sc: ScrollContainer = fs.scroll()
+			sc.scroll_vertical = int((n as Control).global_position.y - sc.global_position.y + sc.scroll_vertical) - 8
+			break
+	for i in 10:
+		await get_tree().process_frame
+	await _shot("15b_resultado_placa")
 	AppSettings.fight_view = "2d"
 	AppSettings.save_settings()
 	# Um ano depois: o mundo andou (prêmios do ano, Hall da Fama, recordes, visual mais velho).

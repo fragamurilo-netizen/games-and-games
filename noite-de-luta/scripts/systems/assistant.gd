@@ -295,17 +295,17 @@ static func _offers(w: GameWorld) -> void:
 				continue
 			var why := String(verdict["why"])
 			if slip:
-				log_line(w, "Fechou %s × %s na %s, contra alguém bem acima." % [me.short_name(), opp.short_name(), ev.name], -1, "propostas")
+				log_line(w, "Fechou %s vs %s na %s, contra alguém bem acima." % [me.short_name(), opp.short_name(), ev.name], -1, "propostas")
 			elif k >= 1.02:
-				log_line(w, "Fechou %s × %s na %s, com %d%% a mais na bolsa: %s." % [me.short_name(), opp.short_name(), ev.name, int(round((k - 1.0) * 100.0)), why], 1, "propostas")
+				log_line(w, "Fechou %s vs %s na %s, com %d%% a mais na bolsa: %s." % [me.short_name(), opp.short_name(), ev.name, int(round((k - 1.0) * 100.0)), why], 1, "propostas")
 			else:
-				log_line(w, "Fechou %s × %s na %s: %s." % [me.short_name(), opp.short_name(), ev.name, why], 1, "propostas")
+				log_line(w, "Fechou %s vs %s na %s: %s." % [me.short_name(), opp.short_name(), ev.name, why], 1, "propostas")
 		elif left <= 0:
 			w.offers.erase(o)
 			if slip:
-				log_line(w, "Deixou passar a proposta de %s × %s." % [me.short_name(), opp.short_name()], -1, "propostas")
+				log_line(w, "Deixou passar a proposta de %s vs %s." % [me.short_name(), opp.short_name()], -1, "propostas")
 			else:
-				log_line(w, "Recusou %s × %s: %s." % [me.short_name(), opp.short_name(), String(verdict["why"])], 1, "propostas")
+				log_line(w, "Recusou %s vs %s: %s." % [me.short_name(), opp.short_name(), String(verdict["why"])], 1, "propostas")
 
 
 ## Lutador parado há três meses, sem proposta: ele desafia alguém pelo ranking.
@@ -343,7 +343,7 @@ static func _challenges(w: GameWorld) -> void:
 			continue
 		var res := Matchmaker.challenge(w, f, best, ask)
 		if bool(res["ok"]):
-			log_line(w, "Desafio aceito: %s × %s." % [f.short_name(), best.short_name()], 1, "propostas")
+			log_line(w, "Desafio aceito: %s vs %s." % [f.short_name(), best.short_name()], 1, "propostas")
 		elif slip:
 			log_line(w, "Pediu bolsa alta demais e a equipe de %s recusou o desafio de %s." % [best.short_name(), f.short_name()], -1, "propostas")
 		else:
@@ -829,7 +829,7 @@ static func advice(w: GameWorld, n: int = 4) -> Array:
 			if me == null or opp == null:
 				continue
 			var v := offer_verdict(w, o)
-			out.append({"t": ("Aceite %s × %s: %s." if bool(v["ok"]) else "Recuse %s × %s: %s.") % [me.short_name(), opp.short_name(), String(v["why"])],
+			out.append({"t": ("Aceite %s vs %s: %s." if bool(v["ok"]) else "Recuse %s vs %s: %s.") % [me.short_name(), opp.short_name(), String(v["why"])],
 				"act": "offer", "arg": {"id": int(o["id"])}})
 	if not on(w, "contratos"):
 		for f: Fighter in w.user_fighters():

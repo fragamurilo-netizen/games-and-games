@@ -45,7 +45,7 @@ static func ufc_font() -> Font:
 			fv.base_font = load(_UFC_FONT_PATH)
 			fv = Fonts.add_fallbacks(fv, 800.0, 100.0)
 			# Letras que a fonte não tem (ł, č, ő...) saem na Saira pesada, antes do cirílico.
-			var fb: Array[Font] = [BrandLogo.font(800.0, 100.0)]
+			var fb: Array[Font] = [BrandLogo.saira(800.0, 100.0)]
 			fb.append_array(fv.fallbacks)
 			fv.fallbacks = fb
 			f = fv

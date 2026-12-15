@@ -161,7 +161,7 @@ func _opportunity() -> Control:
 		if best.is_empty() or _priority(o, key) > _priority(best, key):
 			best = o
 	if not best.is_empty():
-		var title := "%s × %s" % [_w.fighter(best.fighter).short_name(), _w.fighter(best.opp).short_name()]
+		var title := "%s vs %s" % [_w.fighter(best.fighter).short_name(), _w.fighter(best.opp).short_name()]
 		var info := I18n.t("Proposta até %s") % GameWorld.week_short(best.expires)
 		var siblings := OfferRead.siblings(_w, best)
 		if siblings.size() > 1:

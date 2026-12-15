@@ -80,7 +80,21 @@ func _ready() -> void:
 	UIManager.push("career_editor")
 	await _shot("01_editor")
 	UIManager.current().call("_open", "fighter", b.a)
-	await _shot("02_ficha")
+	# 3.26: a ficha abre no menu do lutador (faixa vermelha, seções inclinadas, Aceitar/Aleatório).
+	await _shot("02_menu")
+	var hub := UIManager.current()
+	assert(hub.get("_tab") == "hub")
+	var looks_before: Dictionary = (hub.get("_visual") as Dictionary).duplicate(true)
+	hub.call("_shuffle")
+	await _shot("02b_menu_aleatorio")
+	assert(hub.get("_visual") != looks_before and w.fighter(b.a).look == looks_before.look)
+	hub.get("_undo_button").pressed.emit()
+	for i in 3:
+		await get_tree().process_frame
+	assert(not hub.call("_visual_changed"))
+	UIManager.back()
+	UIManager.push("career_editor", {"fighter": b.a, "tab": "ficha"})
+	await _shot("02c_ficha")
 	await _athlete(w, w.fighter(b.a))
 	UIManager.push("career_editor", {"fighter": b.a, "tab": "estilo"})
 	await _shot("03_estilo")

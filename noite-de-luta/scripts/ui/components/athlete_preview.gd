@@ -25,6 +25,8 @@ var _caption := BrandLogo.font(680, 80)
 var _small := BrandLogo.font(580, 84)
 var _layout_key := 0
 var _tab := ""
+## Faixa vermelha do menu (3.26, "CRIAR LUTADOR" ou "EDITAR LUTADOR"): só no menu do editor.
+var band := ""
 
 
 func _init() -> void:
@@ -61,7 +63,7 @@ func show_athlete(w: GameWorld, f: Fighter, tab: String, group: int, key: String
 	_group = group if tab == "atributos" else -1
 	_flag.code = f.nation
 	if tab != _tab:
-		_view = 1 if tab == "estilo" else 0
+		_view = 1 if tab == "estilo" else (2 if tab == "hub" else 0)
 		_tab = tab
 	_layout_key = 0
 	_arrange()
@@ -90,8 +92,11 @@ func _arrange() -> void:
 	_switch.text = I18n.t("Atributos" if radar else VIEWS[_view - 1 if _group >= 0 else _view]).to_upper()
 	_switch.position = Vector2(22, h - 68)
 	_switch.size = Vector2(minf(212, left - 28), 54)
+	_switch.visible = _tab != "hub"
 	_flag.position = Vector2(22, h * 0.085)
 	_flag.size = Vector2(36, 24)
+	if _tab == "hub":
+		_flag.position = Vector2(22, _hub_y(h)["flag"] - 19)
 	var next := hash([_view, _group])
 	if next != _layout_key:
 		_layout_key = next
@@ -162,6 +167,55 @@ func _line(text: String, font: Font, px: int, color: Color, baseline: Vector2, l
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, limit, px, color)
 
 
+## Linhas de base do menu (de cima para baixo): categoria, nome, sobrenome, apelido, bandeira
+## e a nota, como a ficha ao lado do lutador nos jogos de luta.
+func _hub_y(h: float) -> Dictionary:
+	var k := clampf(h / 400.0, 0.78, 1.15)
+	return {"div": 98.0 * k, "first": 134.0 * k, "last": 186.0 * k, "nick": 220.0 * k, "flag": 256.0 * k, "rate": 282.0 * k, "k": k}
+
+
+func _draw_hub(w: float, h: float, left: float) -> void:
+	var f := _fighter
+	var y := _hub_y(h)
+	var k := float(y["k"])
+	var limit := left - 20
+	# A faixa vermelha do título, inclinada na ponta.
+	if band != "":
+		var bh := 46.0 * k
+		var bw := left + 30.0
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 14), Vector2(bw + bh * 0.4, 14), Vector2(bw, 14 + bh), Vector2(0, 14 + bh)]), OrgMarks.UFC_RED)
+		_line(band.to_upper(), _name_font, int(30 * k), Color.WHITE, Vector2(22, 14 + bh * 0.5 + 30 * k * 0.35), bw - 30)
+	_line(Matchmaker.division_name(f.division).to_upper(), _caption, int(21 * k), UIColors.ON_INK_MUTED, Vector2(22, y["div"]), limit)
+	var lead := f.last if f.family_first else f.first
+	var last := f.first if f.family_first else f.last
+	if last.is_empty():
+		last = lead
+		lead = ""
+	_line(lead.to_upper(), _caption, int(28 * k), UIColors.ON_INK, Vector2(22, y["first"]), limit)
+	_line(last.to_upper(), _name_font, int(58 * k), UIColors.ON_INK, Vector2(22, y["last"]), limit)
+	if f.nickname != "":
+		_line("“%s”" % f.nickname, _caption, int(23 * k), Color("#E8E8E8"), Vector2(22, y["nick"]), limit)
+	var place := f.city if f.city != "" else DataDB.nation_name(f.nation)
+	_line(place.to_upper(), _small, int(20 * k), UIColors.ON_INK_MUTED, Vector2(66, y["flag"]), limit - 44)
+	# A nota geral num quadro vermelho, como o "rating" da tela de criar lutador.
+	if h >= 300:
+		var side := 66.0 * k
+		var box := Rect2(22, y["rate"], side, side)
+		draw_rect(box, OrgMarks.UFC_RED)
+		var num := str(f.level())
+		var npx := int(40 * k)
+		var nw := _name_font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, npx).x
+		draw_string(_name_font, Vector2(box.position.x + (side - nw) * 0.5, box.position.y + side * 0.56), num, HORIZONTAL_ALIGNMENT_LEFT, -1, npx, Color.WHITE)
+		var cap := I18n.t("Geral").to_upper()
+		var cpx := int(14 * k)
+		var cw := _small.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx).x
+		draw_string(_small, Vector2(box.position.x + (side - cw) * 0.5, box.position.y + side * 0.86), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx, Color.WHITE)
+		var club := _world.team(f.team_id) if _world != null else null
+		var info := f.record_text() + "   /   " + (club.short if club != null else I18n.t("Livre"))
+		_line(Styles.describe(f), _small, int(19 * k), UIColors.ON_INK, Vector2(22 + side + 14, box.position.y + side * 0.42), limit - side - 14)
+		_line(info, _small, int(18 * k), UIColors.ON_INK_MUTED, Vector2(22 + side + 14, box.position.y + side * 0.82), limit - side - 14)
+
+
 func _draw() -> void:
 	if _fighter == null or size.y < 80:
 		return
@@ -173,6 +227,9 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(left + 39, 0), Vector2(w, 0), size,
 		Vector2(left - 15, h)]), UIColors.INK_2)
 	draw_line(Vector2(left + 39, 0), Vector2(left - 15, h), UIColors.INK_LINE, 2, true)
+	if _tab == "hub":
+		_draw_hub(w, h, left)
+		return
 	for i in 3:
 		var x := left + 46.0 + i * 12.0
 		draw_line(Vector2(x, 0), Vector2(x - 5, 26), UIColors.L_RED, 7, true)

@@ -120,7 +120,7 @@ static func _gym(w: GameWorld) -> Array:
 			var f := w.fighter(int(o.fighter))
 			var opp := w.fighter(int(o.opp))
 			if f != null and opp != null:
-				out.append(_item("%s × %s" % [f.short_name(), opp.short_name()], I18n.t("Proposta até %s") % GameWorld.week_short(int(o.expires)), "offer", {"id": int(o.id)}, f.id))
+				out.append(_item("%s vs %s" % [f.short_name(), opp.short_name()], I18n.t("Proposta até %s") % GameWorld.week_short(int(o.expires)), "offer", {"id": int(o.id)}, f.id))
 	if lost != null:
 		out.append(_item(I18n.t("Conversar com %s") % lost.short_name(), I18n.t("Moral · %s") % Morale.label(lost), "gym", {"talk": lost.id}, lost.id))
 	if tired != null:

@@ -180,10 +180,19 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   `data/i18n/` ficam para quando ele pedir tradução de novo. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
   caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
 - **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
-  IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação
-  `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas para o que pesa na tela
-  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o topo da ficha do atleta,
-  o campeão do ranking), cantos retos, títulos em Saira bem comprimida e pesada, em maiúsculas.
+  IA"): menus claros (papel branco sobre cinza `#F3F3F3`, tinta `#111111`, cinza de apoio
+  `#585B63`), vermelho de ação `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas
+  para o que pesa na tela (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o
+  topo da ficha do atleta, o campeão do ranking), cantos retos, títulos condensados em maiúsculas.
+  Desde a 3.26.0 a letra da interface é a Barlow (OFL; `Fonts.ui(peso, largura)` na escala da
+  Saira, `BrandLogo.font` chama ela): larga no texto, semicondensada e condensada nos títulos, como
+  a sans do ufc.com.br. A Saira fica para a marca (`BrandLogo.saira`: o "CAGEPULSE", as siglas e
+  letreiros das ligas, brasões). Confronto escreve "vs" ("Oliveira vs Lopes"); resultado traz
+  Round, Tempo e Método lado a lado (`FightKit.result_trio`) e a etiqueta vermelha "VITÓRIA"
+  (`FightKit.win_tag`); notícia do Combate vem com manchete em caixa alta e resumo
+  (`DashKit.headline_split`). O topo da ficha mostra a arte da competição do atleta
+  (`CompetitionArt`: painel, palco, logo oficial; chapado). O editor de atleta abre no menu do
+  lutador (`career_editor_screen` aba `hub`, `SlantButton`, barra vermelha Aceitar/Aleatório/Sair).
   Desde a 1.67.0 o topo (`TopBar`) e a barra de abas (`BottomNav`) são pretos nos menus claros, como
   o cabeçalho do site, e o vermelho cheio fica só para a ação principal da tela (o botão do rodapé):
   botão de ação dentro de cartão é preto (`InkButton`; `InboxKit.card_style` troca o

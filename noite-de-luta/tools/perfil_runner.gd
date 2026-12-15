@@ -6,6 +6,8 @@ extends Node
 
 var out_dir := "user://shots"
 var prefix := ""
+## Quantas telas descer em cada aba (--paginas=1 só o topo).
+var _max_pages := 8
 
 
 func _ready() -> void:
@@ -36,7 +38,7 @@ func _pages(name: String) -> void:
 	sc.scroll_vertical = 0
 	await _frames(3)
 	var i := 0
-	while i < 8:
+	while i < _max_pages:
 		await _shot("%s-%d" % [name, i])
 		var before := sc.scroll_vertical
 		sc.scroll_vertical = before + int(sc.size.y * 0.85)
@@ -48,9 +50,14 @@ func _pages(name: String) -> void:
 
 func _run() -> void:
 	var nomes := ["Alex Pereira"]
+	var abas := ["ficha", "tecnicas", "carreira", "treino", "contrato"]
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--nomes="):
 			nomes = Array(a.trim_prefix("--nomes=").split(","))
+		elif a.begins_with("--abas="):
+			abas = Array(a.trim_prefix("--abas=").split(","))
+		elif a.begins_with("--paginas="):
+			_max_pages = int(a.trim_prefix("--paginas="))
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
@@ -75,7 +82,7 @@ func _run() -> void:
 				break
 	for it: Array in alvos:
 		var f: Fighter = it[1]
-		for tab: String in ["ficha", "tecnicas", "carreira", "treino", "contrato"]:
+		for tab: String in abas:
 			UIManager.push("fighter", {"id": f.id, "tab": tab})
 			await _frames(4)
 			await _pages("%s-%s" % [it[0], tab])
