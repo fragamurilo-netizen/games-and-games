@@ -376,13 +376,16 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 	for b: Bout in event_bouts(w, ev):
 		per_div[b.division] = int(per_div.get(b.division, 0)) + 1
 	var ideas := MatchIdeas.board(w, ev, left * 3, "", false, Calendar.ufc_calendar(w))
+	# O caixa manda: liga apertada não enche o card de bolsa grande que pouco vende.
+	var t := w.user_team()
+	var afford := maxf(60000.0, (t.balance if t != null else 0.0) / 6.0)
 	var used := {}
 	while made < left and not ideas.is_empty():
 		var best := -1
 		var best_v := -INF
 		for i in ideas.size():
 			var idea: Dictionary = ideas[i]
-			var v := float(idea["rate"]["score"]) - 9.0 * float(per_div.get(idea["div"], 0))
+			var v := float(idea["rate"]["score"]) - 9.0 * float(per_div.get(idea["div"], 0)) - _cost_pen(w, idea, afford)
 			if v > best_v:
 				best_v = v
 				best = i
@@ -399,6 +402,15 @@ static func auto_fill(w: GameWorld, ev: FightEvent) -> int:
 		made += 1
 	ensure_main(w, ev)
 	return made
+
+
+## Quanto a bolsa da tabela das duas pesa contra a luta, pelo que a liga pode pagar por luta.
+static func _cost_pen(w: GameWorld, idea: Dictionary, afford: float) -> float:
+	var cost := 0.0
+	for f: Fighter in [idea["a"], idea["b"]]:
+		var p := table_purse(w, f, false)
+		cost += float(p["show"]) + float(p["win"]) * 0.5
+	return 10.0 * cost / afford
 
 
 ## Card sem luta principal: a mais vendável vira a principal (5 rounds).
