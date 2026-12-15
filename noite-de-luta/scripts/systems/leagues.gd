@@ -312,6 +312,11 @@ static func ensure(w: GameWorld) -> void:
 			if lst.is_empty():
 				continue
 			var ch: Fighter = lst[0]
+			# No Mundo real, o campeão de verdade do ONE (RealWorld._regional) fica com o cinturão.
+			for x: Fighter in lst:
+				if int(x.league.get("c", 0)) == 1:
+					ch = x
+					break
 			if o == "zen":
 				state(w, o)["champ"][div] = ch.id
 				_hist(w, o, div, ch, "campeão quando a carreira começou")

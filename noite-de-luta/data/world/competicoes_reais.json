@@ -59,7 +59,6 @@
 				"sem_empate": false
 			},
 			"estrutura": [
-				"Eventos numerados e Fight Nights quase toda semana",
 				"Luta principal em 5 rounds, mesmo sem cinturão",
 				"Ranking oficial por categoria e libra por libra"
 			],
@@ -232,7 +231,8 @@
 				"https://www.onefc.com",
 				"https://combatsportslaw.com"
 			],
-			"id": "one"
+			"id": "one",
+			"elenco": "one"
 		},
 		"Cage Warriors": {
 			"completo": "Cage Warriors Fighting Championship",
@@ -312,7 +312,6 @@
 			"estrutura": [
 				"Fundado em Londres em 2002, a vitrine europeia do UFC",
 				"Conor McGregor foi campeão em duas categorias ao mesmo tempo",
-				"Eventos numerados com a cidade: CW 218: Dublin",
 				"Transmissão no UFC Fight Pass"
 			],
 			"fontes": [
@@ -939,7 +938,8 @@
 				"https://www.kswmma.com",
 				"https://www.kswmma.com/zasady-ksw"
 			],
-			"id": "ksw"
+			"id": "ksw",
+			"elenco": "ksw"
 		},
 		"FEN": {
 			"completo": "Fight Exclusive Night",
@@ -1078,7 +1078,8 @@
 			"fontes": [
 				"https://oktagonmma.com"
 			],
-			"id": "oktagon"
+			"id": "oktagon",
+			"elenco": "oktagon"
 		},
 		"ACA": {
 			"completo": "Absolute Championship Akhmat",
@@ -1156,7 +1157,8 @@
 			"fontes": [
 				"https://aca-mma.com"
 			],
-			"id": "aca"
+			"id": "aca",
+			"elenco": "aca"
 		},
 		"Eagle FC": {
 			"completo": "Eagle Fighting Championship",
@@ -1301,14 +1303,14 @@
 			},
 			"estrutura": [
 				"Tóquio, desde 2015; a grande noite é a de 31 de dezembro",
-				"Eventos numerados com ponto: RIZIN.53, RIZIN.54",
 				"Pay-per-view próprio no RIZIN.tv"
 			],
 			"fontes": [
 				"https://jp.rizinff.com",
 				"https://jp.rizinff.com/rule"
 			],
-			"id": "rizin"
+			"id": "rizin",
+			"elenco": "rizin"
 		},
 		"DEEP": {
 			"completo": "DEEP",

@@ -94,6 +94,19 @@ static func unpack(clip: Array) -> Array:
 	return beats
 
 
+## Peso do lance que fecha o recorte (o maior do round), com a mesma conta da gravação.
+## Recortes de saves antigos podem não trazer todas as chaves do lance.
+static func climax(clip: Array) -> float:
+	if clip.size() < 2 or (clip[1] as Array).is_empty():
+		return 0.0
+	var last: Array = (clip[1] as Array).back()
+	if last.size() < 11 or not last[10] is Dictionary:
+		return 0.0
+	var data := {"lock": false, "ok": false, "hit": false, "dmg": 0.0, "quality": 0.0}
+	data.merge(last[10], true)
+	return _weight(String(last[1]), data)
+
+
 ## O arquivo só lê lutas já gravadas. Não consulta a força atual dos atletas
 ## nem executa de novo a premiação de um card que pode ter sido reduzido.
 static func playable(w: GameWorld, b: Bout) -> bool:

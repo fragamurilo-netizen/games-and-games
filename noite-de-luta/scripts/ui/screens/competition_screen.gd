@@ -770,10 +770,10 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 			_site_events(w, body, real, ink, "Próximos eventos", (evs.next as Array).slice(0, 6))
 			_site_events(w, body, real, ink, "Resultados", (evs.past as Array).slice(0, 8))
 			if (evs.mine as Array).is_empty():
-				# Sem noite no calendário: a página mostra quem manda na casa, como o site faz
-				# entre um evento e outro.
-				body.add_child(_site_text("Sem noites no calendário agora.", Color(ink, 0.7), 24))
-				_site_champions(w, body, real, ink, ident, lk, evs)
+				# Sem noite no calendário: a página mostra o elenco da casa ou quem manda nela, como
+				# o site faz entre um evento e outro.
+				if not _site_roster(w, body, real, ink, 8):
+					_site_champions(w, body, real, ink, ident, lk, evs)
 		"campeoes":
 			if org in Leagues.KINDS:
 				_tab = "home"
@@ -977,7 +977,7 @@ func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Col
 		if fought and Promotions.on_roster(w, f) and not f.retired:
 			grads.append(f)
 	if wins.is_empty():
-		body.add_child(_site_text("Ninguém venceu aqui ainda nesta carreira.", Color(ink, 0.7), 22))
+		body.add_child(_site_text("Ninguém venceu aqui ainda.", Color(ink, 0.7), 22))
 		return grads
 	var ids := wins.keys()
 	ids.sort_custom(func(x: int, y: int) -> bool: return int(wins[x]) > int(wins[y]) or (int(wins[x]) == int(wins[y]) and w.fighter(x).popularity > w.fighter(y).popularity))
@@ -994,7 +994,31 @@ func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Col
 	return grads
 
 
+## O elenco de verdade da casa (RealWorld._regional): os campeões e os melhores dela.
+func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, n: int) -> bool:
+	var code := String(real.get("elenco", ""))
+	if code == "":
+		return false
+	var list: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
+		return not f.retired and String(f.vida.get("liga_real", "")) == code)
+	if list.is_empty():
+		return false
+	# Os campeões de verdade na frente, depois o nível (o rating mistura categorias).
+	list.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		var ca := a.vida.has("liga_real_c")
+		var cb := b.vida.has("liga_real_c")
+		return ca and not cb if ca != cb else a.level() > b.level())
+	body.add_child(_site_head(real, "Elenco", ink))
+	var cc := UIKit.card("Card", UITokens.S1)
+	for f: Fighter in list.slice(0, n):
+		var fid := f.id
+		cc.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [f.record_text(), Matchmaker.division_name(f.division)]))
+	body.add_child(UIKit.card_panel(cc))
+	return true
+
+
 func _site_athletes(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, series: String, evs: Dictionary) -> void:
+	_site_roster(w, body, real, ink, 12)
 	body.add_child(_site_head(real, "Quem manda na casa", ink))
 	var grads := _site_winners(w, body, real, ink, ident, String(ident.get("name", series)), evs, 6)
 	if grads.is_empty():
@@ -1072,9 +1096,6 @@ func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 		row.add_child(l)
 		list.add_child(row)
 	body.add_child(list)
-	var src: Array = real.get("fontes", [])
-	if not src.is_empty():
-		body.add_child(_site_text(I18n.t("Fonte: %s") % String(src.back()).replace("https://", "").replace("www.", ""), Color(ink, 0.5), 17))
 
 
 ## Estrutura da organização: ficha, transmissão, patrocínio, numeração e o que a faz diferente.
@@ -1115,7 +1136,8 @@ func _site_about(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 	if not st.is_empty():
 		body.add_child(_site_head(real, "Estrutura", ink))
 		var list := UIKit.vbox(14)
-		for line: Variant in st:
+		# Três linhas no máximo: o que faz a casa diferente, sem virar a página da Wikipedia.
+		for line: Variant in st.slice(0, 3):
 			var row := UIKit.hbox(12)
 			var dot := ColorRect.new()
 			dot.color = accent

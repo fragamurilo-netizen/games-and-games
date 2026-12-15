@@ -1,0 +1,7007 @@
+{
+	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. Fonte: listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026, montadas por tools/elenco_regional.py. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'.",
+	"consulta": "2026-12-15",
+	"ligas": {
+		"one": 67,
+		"ksw": 121,
+		"oktagon": 233,
+		"aca": 216,
+		"rizin": 85
+	},
+	"categorias": {
+		"M120": [
+			{
+				"nome": "Phil",
+				"sobrenome": "De Fries",
+				"apelido": "F-11",
+				"pais": "ENG",
+				"cartel": "28-6-0",
+				"org": "ksw",
+				"sem_resultado": 1,
+				"campeao": true
+			},
+			{
+				"nome": "Evgeniy",
+				"sobrenome": "Goncharov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "24-3-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1986,
+				"mes": 8,
+				"campeao": true
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Erdogan",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "14-0-0",
+				"org": "one",
+				"nascimento": 1990,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Paul",
+				"sobrenome": "Elliott",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "8-3-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 185
+			},
+			{
+				"nome": "Ben",
+				"sobrenome": "Tynan",
+				"apelido": "Vanilla Thunder",
+				"pais": "CAN",
+				"cartel": "6-1-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1994,
+				"mes": 2,
+				"altura": 190
+			},
+			{
+				"nome": "Ryugo",
+				"sobrenome": "Takeuchi",
+				"apelido": "Rising Rock Star",
+				"pais": "JPN",
+				"cartel": "6-3-0",
+				"org": "one",
+				"nascimento": 2003,
+				"mes": 2,
+				"altura": 185
+			},
+			{
+				"nome": "Kirill",
+				"sobrenome": "Kornilov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "20-3-1",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 4
+			},
+			{
+				"nome": "Szymon",
+				"sobrenome": "Bajor",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "26-13-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marcin",
+				"sobrenome": "Wójcik",
+				"apelido": "The Giant",
+				"pais": "POL",
+				"cartel": "22-10-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Salimgerey",
+				"sobrenome": "Rasulov",
+				"apelido": "Gubden Tank",
+				"pais": "RUS",
+				"cartel": "23-12-0",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 11
+			},
+			{
+				"nome": "Anton",
+				"sobrenome": "Vyazigin",
+				"apelido": "Cherepovets Giant",
+				"pais": "RUS",
+				"cartel": "18-6-0",
+				"org": "aca",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Alikhan",
+				"sobrenome": "Vakhaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-3-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 4
+			},
+			{
+				"nome": "Augusto",
+				"sobrenome": "Sakai",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "17-7-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Klidson",
+				"sobrenome": "Abreu",
+				"apelido": "White Bear",
+				"pais": "BRA",
+				"cartel": "17-9-0",
+				"org": "aca",
+				"sem_resultado": 2,
+				"nascimento": 1992,
+				"mes": 12
+			},
+			{
+				"nome": "Tony",
+				"sobrenome": "Johnson",
+				"apelido": "Hulk",
+				"pais": "USA",
+				"cartel": "18-11-1",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1986,
+				"mes": 2
+			},
+			{
+				"nome": "Luis",
+				"sobrenome": "Henrique",
+				"apelido": "Lion Heart",
+				"pais": "BRA",
+				"cartel": "17-10-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 8,
+				"altura": 185
+			},
+			{
+				"nome": "Matheus",
+				"sobrenome": "Scheffel",
+				"apelido": "Buffa",
+				"pais": "BRA",
+				"cartel": "18-13-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marek",
+				"sobrenome": "Samociuk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "13-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Zumso",
+				"sobrenome": "Zuraev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-0-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1994,
+				"mes": 1
+			},
+			{
+				"nome": "Denis",
+				"sobrenome": "Smoldarev",
+				"apelido": "",
+				"pais": "EST",
+				"cartel": "18-14-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 4
+			},
+			{
+				"nome": "Ricardo",
+				"sobrenome": "Prasel",
+				"apelido": "Alemão",
+				"pais": "BRA",
+				"cartel": "13-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Lazar",
+				"sobrenome": "Todev",
+				"apelido": "The Punisher",
+				"pais": "BUL",
+				"cartel": "13-7-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 188
+			},
+			{
+				"nome": "Carlos",
+				"sobrenome": "Felipe",
+				"apelido": "Boi",
+				"pais": "BRA",
+				"cartel": "13-7-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 1
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Škvor",
+				"apelido": "DeeDee",
+				"pais": "CZE",
+				"cartel": "11-4-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 4,
+				"altura": 193
+			},
+			{
+				"nome": "Mohammed",
+				"sobrenome": "Usman",
+				"apelido": "The Motor",
+				"pais": "NGA",
+				"cartel": "11-4-0",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 4
+			},
+			{
+				"nome": "Yevhenii",
+				"sobrenome": "Orlov",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "9-1-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 185
+			},
+			{
+				"nome": "Kasim",
+				"sobrenome": "Aras",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "11-5-0",
+				"org": "oktagon",
+				"nascimento": 1987,
+				"mes": 7,
+				"altura": 178
+			},
+			{
+				"nome": "Michal",
+				"sobrenome": "Martínek",
+				"apelido": "Blackbeard",
+				"pais": "CZE",
+				"cartel": "12-7-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mukhamad",
+				"sobrenome": "Vakhaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-9-1",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 3
+			},
+			{
+				"nome": "Štefan",
+				"sobrenome": "Vojčák",
+				"apelido": "Mutant",
+				"pais": "SVK",
+				"cartel": "9-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kirill",
+				"sobrenome": "Grishenko",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "9-2-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 7
+			},
+			{
+				"nome": "Shoma",
+				"sobrenome": "Shibisai",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "10-4-0",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Simon",
+				"sobrenome": "Biyong",
+				"apelido": "Hemlé",
+				"pais": "ITA",
+				"cartel": "11-6-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 4,
+				"altura": 196
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Medzhidov",
+				"apelido": "",
+				"pais": "AZE",
+				"cartel": "11-6-0",
+				"org": "aca",
+				"nascimento": 1997,
+				"mes": 12
+			},
+			{
+				"nome": "Yuriy",
+				"sobrenome": "Fedorov",
+				"apelido": "Ragnar",
+				"pais": "RUS",
+				"cartel": "11-7-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 5
+			},
+			{
+				"nome": "Khadis",
+				"sobrenome": "Ibragimov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "11-7-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 5
+			},
+			{
+				"nome": "Timo",
+				"sobrenome": "Feucht",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "8-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 190
+			},
+			{
+				"nome": "Tsuyoshi",
+				"sobrenome": "Sudario",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "9-4-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Filip",
+				"sobrenome": "Stawowy",
+				"apelido": "The Tank",
+				"pais": "POL",
+				"cartel": "10-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Bogatyrev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-6-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 2
+			},
+			{
+				"nome": "Arkadiusz",
+				"sobrenome": "Wrzosek",
+				"apelido": "The Polish Hightower",
+				"pais": "POL",
+				"cartel": "7-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Pałasz",
+				"apelido": "Adaś z Jawora",
+				"pais": "POL",
+				"cartel": "9-5-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 10,
+				"altura": 193
+			},
+			{
+				"nome": "Marc",
+				"sobrenome": "Doussis",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "9-5-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 183
+			},
+			{
+				"nome": "Hamdy",
+				"sobrenome": "Abdelwahab",
+				"apelido": "The Hammer",
+				"pais": "EGY",
+				"cartel": "7-2-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 1
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Piwowarski",
+				"apelido": "Piwo",
+				"pais": "POL",
+				"cartel": "8-4-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 11,
+				"altura": 183
+			},
+			{
+				"nome": "Olutobi",
+				"sobrenome": "Ayodeji Kalejaiye",
+				"apelido": "Mad Dog",
+				"pais": "NED",
+				"cartel": "10-9-0",
+				"org": "oktagon",
+				"nascimento": 1979,
+				"mes": 10,
+				"altura": 190
+			},
+			{
+				"nome": "Ruben",
+				"sobrenome": "Wolf",
+				"apelido": "The Viking",
+				"pais": "GER",
+				"cartel": "12-13-0",
+				"org": "oktagon",
+				"nascimento": 1986,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Artur",
+				"sobrenome": "Szpilka",
+				"apelido": "Szpila",
+				"pais": "POL",
+				"cartel": "5-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Sebastian",
+				"sobrenome": "Herzberg",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "5-1-0",
+				"org": "oktagon",
+				"nascimento": 1985,
+				"mes": 11,
+				"altura": 188
+			},
+			{
+				"nome": "Patrick",
+				"sobrenome": "Vespaziani",
+				"apelido": "IL Gladiatore",
+				"pais": "GER",
+				"cartel": "6-3-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 2,
+				"altura": 201
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Paczóski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "4-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kamil",
+				"sobrenome": "Gawryjołek",
+				"apelido": "Mały",
+				"pais": "POL",
+				"cartel": "5-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Arash",
+				"sobrenome": "Sadeghi",
+				"apelido": "",
+				"pais": "IRN",
+				"cartel": "5-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mikio",
+				"sobrenome": "Ueda",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "5-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "King",
+				"sobrenome": "Edokpolo",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "2-0-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Nicolaj",
+				"sobrenome": "Wagner",
+				"apelido": "Zangief",
+				"pais": "GER",
+				"cartel": "4-4-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 10,
+				"altura": 188
+			}
+		],
+		"M93": [
+			{
+				"nome": "Rafał",
+				"sobrenome": "Haratyk",
+				"apelido": "Polish Tank",
+				"pais": "POL",
+				"cartel": "21-5-2",
+				"org": "ksw",
+				"campeao": true
+			},
+			{
+				"nome": "Muslim",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-0-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 1,
+				"campeao": true
+			},
+			{
+				"nome": "Arbi",
+				"sobrenome": "Aguev",
+				"apelido": "Monster",
+				"pais": "RUS",
+				"cartel": "40-13-0",
+				"org": "aca",
+				"sem_resultado": 2,
+				"nascimento": 1987,
+				"mes": 12
+			},
+			{
+				"nome": "Attila",
+				"sobrenome": "Végh",
+				"apelido": "Pumukli",
+				"pais": "SVK",
+				"cartel": "33-11-2",
+				"org": "oktagon",
+				"nascimento": 1985,
+				"mes": 8,
+				"altura": 196
+			},
+			{
+				"nome": "Maxim",
+				"sobrenome": "Grishin",
+				"apelido": "Maximus",
+				"pais": "RUS",
+				"cartel": "34-13-2",
+				"org": "aca",
+				"nascimento": 1984,
+				"mes": 5
+			},
+			{
+				"nome": "Faridun",
+				"sobrenome": "Odilov",
+				"apelido": "Terminator",
+				"pais": "TJK",
+				"cartel": "21-4-2",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 8
+			},
+			{
+				"nome": "Leonardo",
+				"sobrenome": "Silva",
+				"apelido": "Cabeção",
+				"pais": "BRA",
+				"cartel": "22-7-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 4
+			},
+			{
+				"nome": "Evgeny",
+				"sobrenome": "Erokhin",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "26-13-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1986,
+				"mes": 6
+			},
+			{
+				"nome": "Tomasz",
+				"sobrenome": "Narkun",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "21-7-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 12,
+				"altura": 190
+			},
+			{
+				"nome": "Ibragim",
+				"sobrenome": "Chuzhigaev",
+				"apelido": "The Million First",
+				"pais": "TUR",
+				"cartel": "19-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Artur",
+				"sobrenome": "Astakhov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "22-10-0",
+				"org": "aca",
+				"nascimento": 1988,
+				"mes": 1
+			},
+			{
+				"nome": "Jorge",
+				"sobrenome": "Gonzalez",
+				"apelido": "George St.",
+				"pais": "MEX",
+				"cartel": "17-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Alexey",
+				"sobrenome": "Efremov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "23-15-1",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 11
+			},
+			{
+				"nome": "Wagner",
+				"sobrenome": "Prado",
+				"apelido": "Caldeirão",
+				"pais": "BRA",
+				"cartel": "18-8-1",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 12
+			},
+			{
+				"nome": "Caio",
+				"sobrenome": "Bittencourt",
+				"apelido": "Leão",
+				"pais": "BRA",
+				"cartel": "18-11-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 5
+			},
+			{
+				"nome": "Bartosz",
+				"sobrenome": "Leśko",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "15-6-2",
+				"org": "ksw"
+			},
+			{
+				"nome": "Vitaly",
+				"sobrenome": "Bigdash",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-5-0",
+				"org": "aca",
+				"nascimento": 1984,
+				"mes": 7
+			},
+			{
+				"nome": "Grigor",
+				"sobrenome": "Matevosyan",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-6-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 9
+			},
+			{
+				"nome": "Oleg",
+				"sobrenome": "Olenichev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-13-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 3
+			},
+			{
+				"nome": "Sulim",
+				"sobrenome": "Batalov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "11-1-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 11
+			},
+			{
+				"nome": "Mariusz",
+				"sobrenome": "Książkiewicz",
+				"apelido": "The Iron Pol",
+				"pais": "CAN",
+				"cartel": "11-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Sergiusz",
+				"sobrenome": "Zając",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "9-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Elkhan",
+				"sobrenome": "Musaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Emilio",
+				"sobrenome": "Quissua",
+				"apelido": "Rixa",
+				"pais": "GER",
+				"cartel": "8-0-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 4,
+				"altura": 193
+			},
+			{
+				"nome": "Adlan",
+				"sobrenome": "Ibragimov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-3-0",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 2
+			},
+			{
+				"nome": "Damian",
+				"sobrenome": "Piwowarczyk",
+				"apelido": "Piwo / Długi / Damsyn",
+				"pais": "POL",
+				"cartel": "9-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Strzelczyk",
+				"apelido": "Pająk",
+				"pais": "POL",
+				"cartel": "16-16-1",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1991,
+				"mes": 2,
+				"altura": 193
+			},
+			{
+				"nome": "Cedric",
+				"sobrenome": "Lushima",
+				"apelido": "Drik’o-Velli",
+				"pais": "BEL",
+				"cartel": "7-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Jesus",
+				"sobrenome": "Samuel Chavarría",
+				"apelido": "",
+				"pais": "HON",
+				"cartel": "7-1-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 4,
+				"altura": 185
+			},
+			{
+				"nome": "Pavol",
+				"sobrenome": "Langer",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "13-12-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 7,
+				"altura": 196
+			},
+			{
+				"nome": "Fabio",
+				"sobrenome": "Moraes",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-2-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 1,
+				"altura": 183
+			},
+			{
+				"nome": "Artem",
+				"sobrenome": "Dushenko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Bartosz",
+				"sobrenome": "Szewczyk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-4-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Zdeněk",
+				"sobrenome": "Polívka",
+				"apelido": "Game Over",
+				"pais": "CZE",
+				"cartel": "10-8-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 4,
+				"altura": 185
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Dreczkowski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "6-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Sebastian",
+				"sobrenome": "Heil",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "7-3-0",
+				"org": "oktagon",
+				"nascimento": 1985,
+				"mes": 10,
+				"altura": 188
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Gabaraev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Stepan",
+				"sobrenome": "Gorshechnikov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-7-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Frederic",
+				"sobrenome": "Vosgröne",
+				"apelido": "Neandertaler",
+				"pais": "GER",
+				"cartel": "5-0-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 183
+			},
+			{
+				"nome": "Jorick",
+				"sobrenome": "Montagnac",
+				"apelido": "Publiuss",
+				"pais": "FRA",
+				"cartel": "7-4-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 10,
+				"altura": 188
+			},
+			{
+				"nome": "Vojtech",
+				"sobrenome": "Garba",
+				"apelido": "Silesian Knight",
+				"pais": "CZE",
+				"cartel": "9-8-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 193
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Sochacki",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Harun",
+				"sobrenome": "Uzun",
+				"apelido": "The Turkish Airline",
+				"pais": "GER",
+				"cartel": "5-2-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 183
+			},
+			{
+				"nome": "Sergey",
+				"sobrenome": "Starodub",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "4-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Duczmal",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "4-3-0",
+				"org": "oktagon",
+				"altura": 193
+			},
+			{
+				"nome": "Dawid",
+				"sobrenome": "Kasperski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "2-0-0",
+				"org": "ksw"
+			}
+		],
+		"M84": [
+			{
+				"nome": "Paweł",
+				"sobrenome": "Pawlak",
+				"apelido": "Plastinho",
+				"pais": "POL",
+				"cartel": "25-4-1",
+				"org": "ksw",
+				"campeao": true
+			},
+			{
+				"nome": "Kerim",
+				"sobrenome": "Engizek",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "24-5-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 5,
+				"altura": 183,
+				"campeao": true
+			},
+			{
+				"nome": "Magomedrasul",
+				"sobrenome": "Gasanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "20-2-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 11,
+				"campeao": true
+			},
+			{
+				"nome": "Mamed",
+				"sobrenome": "Khalidov",
+				"apelido": "Cannibal",
+				"pais": "POL",
+				"cartel": "38-8-2",
+				"org": "ksw"
+			},
+			{
+				"nome": "Krzysztof",
+				"sobrenome": "Jotko",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "29-6-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 8,
+				"altura": 185
+			},
+			{
+				"nome": "Makhmud",
+				"sobrenome": "Muradov",
+				"apelido": "Mach",
+				"pais": "UZB",
+				"cartel": "29-8-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 2,
+				"altura": 183
+			},
+			{
+				"nome": "Patrik",
+				"sobrenome": "Kincl",
+				"apelido": "The Inspector",
+				"pais": "CZE",
+				"cartel": "29-12-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 7,
+				"altura": 180
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Emeev",
+				"apelido": "Gorets",
+				"pais": "RUS",
+				"cartel": "21-6-0",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 5
+			},
+			{
+				"nome": "Nikola",
+				"sobrenome": "Dipchikov",
+				"apelido": "",
+				"pais": "BUL",
+				"cartel": "24-11-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1984,
+				"mes": 5
+			},
+			{
+				"nome": "Artem",
+				"sobrenome": "Frolov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "20-6-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 9
+			},
+			{
+				"nome": "Murad",
+				"sobrenome": "Abdulaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "23-11-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 6
+			},
+			{
+				"nome": "Scott",
+				"sobrenome": "Askham",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "20-7-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 5,
+				"altura": 190
+			},
+			{
+				"nome": "Abdul-Rakhman",
+				"sobrenome": "Dzhanaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-4-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 1
+			},
+			{
+				"nome": "Piotr",
+				"sobrenome": "Kuberski",
+				"apelido": "Qbear",
+				"pais": "POL",
+				"cartel": "16-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Abdulaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "15-1-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 6
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Bogdanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-3-0",
+				"org": "aca",
+				"nascimento": 1998,
+				"mes": 1
+			},
+			{
+				"nome": "Salamu",
+				"sobrenome": "Abdurakhmanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "15-3-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 9
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Zawada",
+				"apelido": "Sagat",
+				"pais": "GER",
+				"cartel": "20-12-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 8,
+				"altura": 183
+			},
+			{
+				"nome": "Tomasz",
+				"sobrenome": "Romanowski",
+				"apelido": "Tommy",
+				"pais": "POL",
+				"cartel": "19-11-0",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Vitaly",
+				"sobrenome": "Slipenko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-6-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 9
+			},
+			{
+				"nome": "Samuel",
+				"sobrenome": "Krištofič",
+				"apelido": "Pirát",
+				"pais": "SVK",
+				"cartel": "17-8-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 8,
+				"altura": 183
+			},
+			{
+				"nome": "Stanislav",
+				"sobrenome": "Vlasenko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-8-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 2
+			},
+			{
+				"nome": "Cezary",
+				"sobrenome": "Kęsik",
+				"apelido": "Lublin's Tank / Polish Tank",
+				"pais": "POL",
+				"cartel": "15-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Khusein",
+				"sobrenome": "Kushagov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-9-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Yasubey",
+				"sobrenome": "Enomoto",
+				"apelido": "The Swiss Samurai",
+				"pais": "SUI",
+				"cartel": "22-16-0",
+				"org": "oktagon",
+				"nascimento": 1983,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Robert",
+				"sobrenome": "Pukač",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "20-14-1",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 180
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Michalski",
+				"apelido": "Cukier",
+				"pais": "POL",
+				"cartel": "14-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Albert",
+				"sobrenome": "Odzimkowski",
+				"apelido": "Dzik / Złoty",
+				"pais": "POL",
+				"cartel": "15-7-0",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Andreas",
+				"sobrenome": "Michailidis",
+				"apelido": "The Spartan",
+				"pais": "GRE",
+				"cartel": "16-9-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 7,
+				"altura": 183
+			},
+			{
+				"nome": "Gadzhimurad",
+				"sobrenome": "Khiramagomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-6-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 8
+			},
+			{
+				"nome": "Chris",
+				"sobrenome": "Honeycutt",
+				"apelido": "The Cutt",
+				"pais": "USA",
+				"cartel": "15-8-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1988,
+				"mes": 7
+			},
+			{
+				"nome": "Dominik",
+				"sobrenome": "Humburger",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "12-3-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 185
+			},
+			{
+				"nome": "Ibragim",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "12-3-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 2
+			},
+			{
+				"nome": "Piotr",
+				"sobrenome": "Wawrzyniak",
+				"apelido": "Pitrek",
+				"pais": "POL",
+				"cartel": "14-7-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 2,
+				"altura": 180
+			},
+			{
+				"nome": "Zebaztian",
+				"sobrenome": "Kadestam",
+				"apelido": "The Bandit",
+				"pais": "SWE",
+				"cartel": "15-9-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Cihad",
+				"sobrenome": "Akipa",
+				"apelido": "Punisher",
+				"pais": "GER",
+				"cartel": "11-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 190
+			},
+			{
+				"nome": "Vladimir",
+				"sobrenome": "Vasilyev",
+				"apelido": "Tot Samyy",
+				"pais": "RUS",
+				"cartel": "12-4-1",
+				"org": "aca",
+				"nascimento": 1999,
+				"mes": 7
+			},
+			{
+				"nome": "Anderson",
+				"sobrenome": "Gonçalves",
+				"apelido": "Big Bones",
+				"pais": "BRA",
+				"cartel": "13-6-0",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 2
+			},
+			{
+				"nome": "Matěj",
+				"sobrenome": "Peňáz",
+				"apelido": "Money",
+				"pais": "CZE",
+				"cartel": "10-1-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 193
+			},
+			{
+				"nome": "Laïd",
+				"sobrenome": "Zerhouni",
+				"apelido": "Bulldozer",
+				"pais": "FRA",
+				"cartel": "15-10-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kamil",
+				"sobrenome": "Oniszczuk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-5-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 9,
+				"altura": 190
+			},
+			{
+				"nome": "Mikhail",
+				"sobrenome": "Dolgov",
+				"apelido": "Misha",
+				"pais": "RUS",
+				"cartel": "13-7-0",
+				"org": "aca",
+				"nascimento": 1996,
+				"mes": 9
+			},
+			{
+				"nome": "Wojciech",
+				"sobrenome": "Janusz",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "14-9-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mick",
+				"sobrenome": "Stanton",
+				"apelido": "The Huyton Hammer",
+				"pais": "ENG",
+				"cartel": "14-9-0",
+				"org": "oktagon",
+				"nascimento": 1987,
+				"mes": 1,
+				"altura": 180
+			},
+			{
+				"nome": "Jamie",
+				"sobrenome": "Cordero",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "10-2-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 178
+			},
+			{
+				"nome": "Sergey",
+				"sobrenome": "Kalinin",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Janur",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-6-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Hošek",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "13-8-1",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 4,
+				"altura": 180
+			},
+			{
+				"nome": "Vladislav",
+				"sobrenome": "Yankovsky",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "10-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Alain",
+				"sobrenome": "Van De Merckt",
+				"apelido": "Top Boy",
+				"pais": "BEL",
+				"cartel": "9-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Bay-Ali",
+				"sobrenome": "Shaipov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Hojat",
+				"sobrenome": "Khajevand",
+				"apelido": "",
+				"pais": "IRN",
+				"cartel": "10-5-0",
+				"org": "oktagon",
+				"altura": 188
+			},
+			{
+				"nome": "Ondřej",
+				"sobrenome": "Raška",
+				"apelido": "Andrés",
+				"pais": "SVK",
+				"cartel": "12-9-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 6,
+				"altura": 188
+			},
+			{
+				"nome": "Radosław",
+				"sobrenome": "Paczuski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marek",
+				"sobrenome": "Mazúch",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "9-4-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 183
+			},
+			{
+				"nome": "Azamat",
+				"sobrenome": "Dzhigkaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Ewerton",
+				"sobrenome": "Polaquini",
+				"apelido": "Hulk",
+				"pais": "BRA",
+				"cartel": "9-6-1",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 11
+			},
+			{
+				"nome": "Milan",
+				"sobrenome": "Ďatelinka",
+				"apelido": "Mr. Comeback",
+				"pais": "SVK",
+				"cartel": "10-8-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 188
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Schwindt",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "8-5-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 10,
+				"altura": 188
+			},
+			{
+				"nome": "Bartosz",
+				"sobrenome": "Kurek",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Damian",
+				"sobrenome": "Janikowski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "10-9-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Andi",
+				"sobrenome": "Vrtačić",
+				"apelido": "",
+				"pais": "CRO",
+				"cartel": "6-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Radovan",
+				"sobrenome": "Úškrt",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "8-6-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 8,
+				"altura": 180
+			},
+			{
+				"nome": "Brajan",
+				"sobrenome": "Przysiwek",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-1-0",
+				"org": "oktagon",
+				"altura": 170
+			},
+			{
+				"nome": "Ion",
+				"sobrenome": "Taburceanu",
+				"apelido": "",
+				"pais": "MDA",
+				"cartel": "6-3-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"altura": 178
+			},
+			{
+				"nome": "Georg",
+				"sobrenome": "Bilogrevic",
+				"apelido": "",
+				"pais": "CRO",
+				"cartel": "7-5-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 8,
+				"altura": 185
+			},
+			{
+				"nome": "Robin",
+				"sobrenome": "Roos",
+				"apelido": "Pretty Boy",
+				"pais": "SWE",
+				"cartel": "8-7-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 10,
+				"altura": 178
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Pakeltys",
+				"apelido": "Sandro",
+				"pais": "POL",
+				"cartel": "4-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Ligocki",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "5-3-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 6,
+				"altura": 193
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Frątczak",
+				"apelido": "Chini / The Polish Robocop",
+				"pais": "POL",
+				"cartel": "3-0-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Borys",
+				"sobrenome": "Dzikowski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "4-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Piechaczek",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "4-2-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 190
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Gola",
+				"apelido": "Gruby",
+				"pais": "POL",
+				"cartel": "6-7-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Damian",
+				"sobrenome": "Mieczkowski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "3-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Vašek",
+				"sobrenome": "Klimša",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "2-1-0",
+				"org": "oktagon",
+				"altura": 185
+			},
+			{
+				"nome": "Andre",
+				"sobrenome": "Langen",
+				"apelido": "Angry",
+				"pais": "GER",
+				"cartel": "3-3-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"altura": 185
+			},
+			{
+				"nome": "Zoran",
+				"sobrenome": "Solaja",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "3-4-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 1,
+				"altura": 175
+			}
+		],
+		"M77": [
+			{
+				"nome": "Adrian",
+				"sobrenome": "Bartosiński",
+				"apelido": "Bartos",
+				"pais": "POL",
+				"cartel": "18-1-0",
+				"org": "ksw",
+				"campeao": true
+			},
+			{
+				"nome": "Kaik",
+				"sobrenome": "Brito",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "19-6-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 3,
+				"altura": 180,
+				"campeao": true
+			},
+			{
+				"nome": "Christian",
+				"sobrenome": "Lee",
+				"apelido": "The Warrior",
+				"pais": "USA",
+				"cartel": "18-5-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 178
+			},
+			{
+				"nome": "Maurice",
+				"sobrenome": "Abévi",
+				"apelido": "",
+				"pais": "SUI",
+				"cartel": "9-1-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Isi",
+				"sobrenome": "Fitikefu",
+				"apelido": "Doxz",
+				"pais": "AUS",
+				"cartel": "9-2-0",
+				"org": "one",
+				"nascimento": 1992,
+				"mes": 9,
+				"altura": 178
+			},
+			{
+				"nome": "Chase",
+				"sobrenome": "Mann",
+				"apelido": "Mannimal",
+				"pais": "USA",
+				"cartel": "8-1-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Saygid",
+				"sobrenome": "Guseyn Arslanaliev",
+				"apelido": "Dagi",
+				"pais": "TUR",
+				"cartel": "9-3-0",
+				"org": "one",
+				"nascimento": 1994,
+				"mes": 10,
+				"altura": 188
+			},
+			{
+				"nome": "Dzhabir",
+				"sobrenome": "Dzhabrailov",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "7-0-0",
+				"org": "one",
+				"nascimento": 2005,
+				"mes": 2,
+				"altura": 188
+			},
+			{
+				"nome": "Joilton",
+				"sobrenome": "Lutterbach",
+				"apelido": "Peregrino",
+				"pais": "BRA",
+				"cartel": "42-10-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 183
+			},
+			{
+				"nome": "Keita",
+				"sobrenome": "Nakamura",
+				"apelido": "K-Taro",
+				"pais": "JPN",
+				"cartel": "36-12-2",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Michel",
+				"sobrenome": "Prazeres",
+				"apelido": "Trator",
+				"pais": "BRA",
+				"cartel": "27-6-0",
+				"org": "aca",
+				"nascimento": 1981,
+				"mes": 7
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Kozma",
+				"apelido": "Pink Panther",
+				"pais": "CZE",
+				"cartel": "33-15-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 8,
+				"altura": 183
+			},
+			{
+				"nome": "Leandro",
+				"sobrenome": "Silva",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "30-12-1",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1985,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Alexey",
+				"sobrenome": "Makhno",
+				"apelido": "Ataman",
+				"pais": "RUS",
+				"cartel": "29-14-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 5
+			},
+			{
+				"nome": "Marat",
+				"sobrenome": "Gafurov",
+				"apelido": "Cobra",
+				"pais": "RUS",
+				"cartel": "20-4-0",
+				"org": "aca",
+				"nascimento": 1984,
+				"mes": 11
+			},
+			{
+				"nome": "Edil",
+				"sobrenome": "Esengulov",
+				"apelido": "Issyk-Kul Dragon",
+				"pais": "KGZ",
+				"cartel": "21-6-1",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1998,
+				"mes": 11
+			},
+			{
+				"nome": "Andrzej",
+				"sobrenome": "Grzebyk",
+				"apelido": "Double Champ",
+				"pais": "POL",
+				"cartel": "22-8-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Uzair",
+				"sobrenome": "Abdurakov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-1-1",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 5
+			},
+			{
+				"nome": "Michel",
+				"sobrenome": "Silva",
+				"apelido": "Sassarito",
+				"pais": "BRA",
+				"cartel": "25-12-1",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 12
+			},
+			{
+				"nome": "Marcel",
+				"sobrenome": "Mohamed Grabinski",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "24-11-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Ronald",
+				"sobrenome": "Paradeiser",
+				"apelido": "Rony",
+				"pais": "SVK",
+				"cartel": "23-10-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 6,
+				"altura": 188
+			},
+			{
+				"nome": "Amiran",
+				"sobrenome": "Gogoladze",
+				"apelido": "The Sniper",
+				"pais": "GEO",
+				"cartel": "18-3-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 185
+			},
+			{
+				"nome": "Andrei",
+				"sobrenome": "Koshkin",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "23-11-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 9
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Skibiński",
+				"apelido": "Skiba",
+				"pais": "POL",
+				"cartel": "22-10-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Chersi",
+				"sobrenome": "Dudaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-2-0",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 11
+			},
+			{
+				"nome": "Renato",
+				"sobrenome": "Gomes",
+				"apelido": "Pezinho",
+				"pais": "BRA",
+				"cartel": "28-18-0",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 4
+			},
+			{
+				"nome": "Jessin",
+				"sobrenome": "Ayari",
+				"apelido": "Abacus",
+				"pais": "GER",
+				"cartel": "19-6-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 183
+			},
+			{
+				"nome": "Adlan",
+				"sobrenome": "Bataev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-5-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 8
+			},
+			{
+				"nome": "Adrian",
+				"sobrenome": "Zieliński",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "24-14-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Yusup",
+				"sobrenome": "Umarov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "19-8-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 12
+			},
+			{
+				"nome": "Elias",
+				"sobrenome": "Silvério",
+				"apelido": "Xuxu",
+				"pais": "BRA",
+				"cartel": "20-11-1",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 9
+			},
+			{
+				"nome": "Gábor",
+				"sobrenome": "Boráros",
+				"apelido": "Punisher",
+				"pais": "SVK",
+				"cartel": "20-11-1",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 4
+			},
+			{
+				"nome": "Andreas",
+				"sobrenome": "Stahl",
+				"apelido": "Real Steel",
+				"pais": "SWE",
+				"cartel": "17-6-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 5,
+				"altura": 183
+			},
+			{
+				"nome": "Christian",
+				"sobrenome": "Eckerlin",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "18-8-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1986,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Geraldo",
+				"sobrenome": "Neto",
+				"apelido": "Luan Santana",
+				"pais": "BRA",
+				"cartel": "18-8-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Jozef",
+				"sobrenome": "Wittner",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "16-6-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 2,
+				"altura": 183
+			},
+			{
+				"nome": "Alexey",
+				"sobrenome": "Shurkevich",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-6-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 4
+			},
+			{
+				"nome": "Ion",
+				"sobrenome": "Surdu",
+				"apelido": "Dracula",
+				"pais": "MDA",
+				"cartel": "17-8-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 185
+			},
+			{
+				"nome": "Jakshylyk",
+				"sobrenome": "Myrzabekov",
+				"apelido": "Kyrgyz Bars",
+				"pais": "KGZ",
+				"cartel": "13-2-0",
+				"org": "aca",
+				"nascimento": 1999,
+				"mes": 2
+			},
+			{
+				"nome": "Muslim",
+				"sobrenome": "Tulshaev",
+				"apelido": "Urus",
+				"pais": "GER",
+				"cartel": "14-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Viktor",
+				"sobrenome": "Azatyan",
+				"apelido": "",
+				"pais": "ARM",
+				"cartel": "14-4-0",
+				"org": "aca",
+				"nascimento": 1996,
+				"mes": 6
+			},
+			{
+				"nome": "Denis",
+				"sobrenome": "Maher",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "12-1-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 10
+			},
+			{
+				"nome": "Felix",
+				"sobrenome": "Klinkhammer",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "11-0-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 183
+			},
+			{
+				"nome": "Christian",
+				"sobrenome": "Jungwirth",
+				"apelido": "The Kelt",
+				"pais": "GER",
+				"cartel": "16-9-0",
+				"org": "oktagon",
+				"nascimento": 1987,
+				"mes": 2,
+				"altura": 180
+			},
+			{
+				"nome": "Anatoly",
+				"sobrenome": "Boyko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "12-2-0",
+				"org": "aca",
+				"nascimento": 1998,
+				"mes": 11
+			},
+			{
+				"nome": "Tymoteusz",
+				"sobrenome": "Łopaczyk",
+				"apelido": "Honey Badger",
+				"pais": "POL",
+				"cartel": "13-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Soloviev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "11-1-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 12
+			},
+			{
+				"nome": "Artur",
+				"sobrenome": "Szczepaniak",
+				"apelido": "King/King Arthur",
+				"pais": "POL",
+				"cartel": "12-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Igor",
+				"sobrenome": "Michaliszyn",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marcin",
+				"sobrenome": "Krakowiak",
+				"apelido": "Krakus",
+				"pais": "POL",
+				"cartel": "13-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Madars",
+				"sobrenome": "Fleminas",
+				"apelido": "Latvian Express",
+				"pais": "LVA",
+				"cartel": "14-7-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Andrej",
+				"sobrenome": "Kalašnik",
+				"apelido": "Vagabund",
+				"pais": "CZE",
+				"cartel": "13-6-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Vinicius",
+				"sobrenome": "Cruz",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "13-6-1",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 10
+			},
+			{
+				"nome": "Máté",
+				"sobrenome": "Kertész",
+				"apelido": "The Cold Blooded",
+				"pais": "HUN",
+				"cartel": "15-10-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 10,
+				"altura": 183
+			},
+			{
+				"nome": "Niklas",
+				"sobrenome": "Stolze",
+				"apelido": "Green Mask",
+				"pais": "GER",
+				"cartel": "14-9-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 185
+			},
+			{
+				"nome": "Wahed",
+				"sobrenome": "Nazhand",
+				"apelido": "The Stoneeater",
+				"pais": "AFG",
+				"cartel": "10-2-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Kolodko",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "15-11-0",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 6
+			},
+			{
+				"nome": "Zelimkhan",
+				"sobrenome": "Amirov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "11-4-0",
+				"org": "aca",
+				"nascimento": 1997,
+				"mes": 7
+			},
+			{
+				"nome": "Krystian",
+				"sobrenome": "Kaszubowski",
+				"apelido": "Kris",
+				"pais": "POL",
+				"cartel": "12-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Daichi",
+				"sobrenome": "Abe",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "13-8-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Henry",
+				"sobrenome": "Fadipe",
+				"apelido": "Herculeez",
+				"pais": "NGA",
+				"cartel": "15-12-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Lincoln",
+				"sobrenome": "Puig",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "12-7-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 1
+			},
+			{
+				"nome": "Dawid",
+				"sobrenome": "Kuczmarski",
+				"apelido": "Kuczmar",
+				"pais": "POL",
+				"cartel": "8-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Koziorzębski",
+				"apelido": "Wiór",
+				"pais": "POL",
+				"cartel": "11-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Romain",
+				"sobrenome": "Debienne",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "11-7-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Wiktor",
+				"sobrenome": "Zalewski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Niedźwiedź",
+				"apelido": "Niedziu",
+				"pais": "POL",
+				"cartel": "9-4-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marek",
+				"sobrenome": "Bartl",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "16-16-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Mikhail",
+				"sobrenome": "Doroshenko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "11-8-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 6
+			},
+			{
+				"nome": "Tyrone",
+				"sobrenome": "Pfeifer",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "7-1-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 10,
+				"altura": 175
+			},
+			{
+				"nome": "Matouš",
+				"sobrenome": "Kohout",
+				"apelido": "Mighty Rooster",
+				"pais": "CZE",
+				"cartel": "12-10-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Khamzat",
+				"sobrenome": "Sakalov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-5-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 2
+			},
+			{
+				"nome": "Vítězslav",
+				"sobrenome": "Rajnoch",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "10-7-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 6
+			},
+			{
+				"nome": "Yakub",
+				"sobrenome": "Sulimanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "6-0-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Oskar",
+				"sobrenome": "Szczepaniak",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "7-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Pawlik",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "7-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Handanagić",
+				"apelido": "",
+				"pais": "BIH",
+				"cartel": "9-7-1",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Oskar",
+				"sobrenome": "Staszczak",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-0-0",
+				"org": "oktagon",
+				"altura": 185
+			},
+			{
+				"nome": "Cristian",
+				"sobrenome": "Brinzan",
+				"apelido": "",
+				"pais": "ITA",
+				"cartel": "10-9-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 11
+			},
+			{
+				"nome": "Endrit",
+				"sobrenome": "Brajshori",
+				"apelido": "AK47",
+				"pais": "GER",
+				"cartel": "6-2-0",
+				"org": "oktagon",
+				"altura": 183
+			},
+			{
+				"nome": "Tamerlan",
+				"sobrenome": "Dulatov",
+				"apelido": "Most Wanted",
+				"pais": "GER",
+				"cartel": "4-0-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 5,
+				"altura": 190
+			},
+			{
+				"nome": "Lukáš",
+				"sobrenome": "Eliáš",
+				"apelido": "TongPo",
+				"pais": "SVK",
+				"cartel": "5-2-0",
+				"org": "oktagon",
+				"altura": 180
+			},
+			{
+				"nome": "Amazasp",
+				"sobrenome": "Martirosyan",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "5-2-0",
+				"org": "aca",
+				"nascimento": 1998,
+				"mes": 9
+			},
+			{
+				"nome": "Steven",
+				"sobrenome": "Krt",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "6-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Evgeniy",
+				"sobrenome": "Galochkin",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "4-1-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Patrik",
+				"sobrenome": "Šebek",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "3-0-0",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Natan",
+				"sobrenome": "Niewiadomski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "3-0-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 10,
+				"altura": 180
+			},
+			{
+				"nome": "Viktor",
+				"sobrenome": "Červinský",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "4-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Patrick",
+				"sobrenome": "Spirk",
+				"apelido": "Panzer",
+				"pais": "AUT",
+				"cartel": "5-4-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 8,
+				"altura": 173
+			},
+			{
+				"nome": "Joël",
+				"sobrenome": "Kouadja",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "10-13-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Morgann",
+				"sobrenome": "Gbolou",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "4-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Arian",
+				"sobrenome": "Sadiković",
+				"apelido": "Game Over",
+				"pais": "GER",
+				"cartel": "2-0-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Petr",
+				"sobrenome": "Bartoněk",
+				"apelido": "Pitras",
+				"pais": "CZE",
+				"cartel": "5-7-0",
+				"org": "oktagon",
+				"altura": 183
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Makin",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "10-16-0",
+				"org": "oktagon",
+				"altura": 178
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Havran",
+				"apelido": "OP",
+				"pais": "CZE",
+				"cartel": "1-1-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Emir-Can",
+				"sobrenome": "Al",
+				"apelido": "The Turkish Bull",
+				"pais": "GER",
+				"cartel": "2-3-0",
+				"org": "oktagon",
+				"altura": 178
+			},
+			{
+				"nome": "Viktor",
+				"sobrenome": "Kováč",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "1-2-0",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Jixie",
+				"sobrenome": "Molapo",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "1-2-0",
+				"org": "oktagon"
+			}
+		],
+		"M70": [
+			{
+				"nome": "Tye",
+				"sobrenome": "Ruotolo",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "3-0-0",
+				"org": "one",
+				"nascimento": 2003,
+				"mes": 1,
+				"altura": 178,
+				"campeao": true
+			},
+			{
+				"nome": "Abdul-Aziz",
+				"sobrenome": "Abdulvakhabov",
+				"apelido": "Lion",
+				"pais": "RUS",
+				"cartel": "21-2-0",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 1,
+				"campeao": true
+			},
+			{
+				"nome": "Roberto",
+				"sobrenome": "Satoshi Souza",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "18-3-0",
+				"org": "rizin",
+				"campeao": true
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Legierski",
+				"apelido": "Dynamite",
+				"pais": "POL",
+				"cartel": "13-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 178,
+				"campeao": true
+			},
+			{
+				"nome": "Zhang",
+				"sobrenome": "Lipeng",
+				"apelido": "The Warrior",
+				"pais": "CHN",
+				"cartel": "35-13-2",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 3,
+				"altura": 180
+			},
+			{
+				"nome": "Ok",
+				"sobrenome": "Rae-Yoon",
+				"apelido": "",
+				"pais": "KOR",
+				"cartel": "17-6-0",
+				"org": "one",
+				"nascimento": 1991,
+				"mes": 3,
+				"altura": 183
+			},
+			{
+				"nome": "Eduard",
+				"sobrenome": "Folayang",
+				"apelido": "Landslide",
+				"pais": "PHI",
+				"cartel": "23-15-0",
+				"org": "one",
+				"nascimento": 1984,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Alibeg",
+				"sobrenome": "Rasulov",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "14-1-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 170
+			},
+			{
+				"nome": "Hiroyuki",
+				"sobrenome": "Tetsuka",
+				"apelido": "Japanese Beast",
+				"pais": "JPN",
+				"cartel": "15-7-0",
+				"org": "one",
+				"nascimento": 1990,
+				"mes": 2,
+				"altura": 168
+			},
+			{
+				"nome": "Lucas",
+				"sobrenome": "Gabriel",
+				"apelido": "Sinister",
+				"pais": "BRA",
+				"cartel": "11-2-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 2000,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Kouta",
+				"sobrenome": "Abe",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "7-1-0",
+				"org": "one",
+				"nascimento": 1998,
+				"mes": 1,
+				"altura": 168
+			},
+			{
+				"nome": "Shozo",
+				"sobrenome": "Isojima",
+				"apelido": "Great Teacher",
+				"pais": "JPN",
+				"cartel": "7-3-0",
+				"org": "one",
+				"nascimento": 1997,
+				"mes": 9,
+				"altura": 178
+			},
+			{
+				"nome": "Kade",
+				"sobrenome": "Ruotolo",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-0-0",
+				"org": "one",
+				"nascimento": 2003,
+				"mes": 1,
+				"altura": 180
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Buchinger",
+				"apelido": "Buki",
+				"pais": "SVK",
+				"cartel": "46-10-0",
+				"org": "oktagon",
+				"nascimento": 1986,
+				"mes": 2,
+				"altura": 175
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Weichel",
+				"apelido": "Drake",
+				"pais": "GER",
+				"cartel": "43-15-0",
+				"org": "oktagon",
+				"nascimento": 1984,
+				"mes": 11,
+				"altura": 178
+			},
+			{
+				"nome": "Vener",
+				"sobrenome": "Galiev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "38-16-0",
+				"org": "aca",
+				"nascimento": 1975,
+				"mes": 7
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Bagov",
+				"apelido": "Hulk",
+				"pais": "RUS",
+				"cartel": "34-11-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 2
+			},
+			{
+				"nome": "Valeriu",
+				"sobrenome": "Mircea",
+				"apelido": "The Solitary Wolf",
+				"pais": "MDA",
+				"cartel": "31-9-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marcin",
+				"sobrenome": "Held",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "31-10-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Alan",
+				"sobrenome": "Omer",
+				"apelido": "Mr. Erbil",
+				"pais": "IRQ",
+				"cartel": "25-5-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Coga",
+				"apelido": "Mad",
+				"pais": "GER",
+				"cartel": "27-8-1",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Johnny",
+				"sobrenome": "Case",
+				"apelido": "Hollywood",
+				"pais": "USA",
+				"cartel": "28-10-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Artem",
+				"sobrenome": "Reznikov",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "25-8-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 1
+			},
+			{
+				"nome": "Amirkhan",
+				"sobrenome": "Adaev",
+				"apelido": "Predator",
+				"pais": "RUS",
+				"cartel": "22-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Hacran",
+				"sobrenome": "Dias",
+				"apelido": "Barnabe",
+				"pais": "BRA",
+				"cartel": "27-12-1",
+				"org": "aca",
+				"nascimento": 1984,
+				"mes": 5
+			},
+			{
+				"nome": "Pavel",
+				"sobrenome": "Gordeev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "21-5-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 10
+			},
+			{
+				"nome": "Marian",
+				"sobrenome": "Ziółkowski",
+				"apelido": "Golden Boy",
+				"pais": "POL",
+				"cartel": "25-11-1",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Aurel",
+				"sobrenome": "Pîrtea",
+				"apelido": "The Miner",
+				"pais": "ROU",
+				"cartel": "28-15-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1988,
+				"mes": 8
+			},
+			{
+				"nome": "Mikhail",
+				"sobrenome": "Odintsov",
+				"apelido": "No Name",
+				"pais": "BLR",
+				"cartel": "19-3-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 2
+			},
+			{
+				"nome": "Herdeson",
+				"sobrenome": "Batista",
+				"apelido": "Capoeira",
+				"pais": "BRA",
+				"cartel": "21-7-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1992,
+				"mes": 7
+			},
+			{
+				"nome": "Yusuke",
+				"sobrenome": "Yachi",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "27-15-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Konrad",
+				"sobrenome": "Dyrschka",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "17-2-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1991,
+				"mes": 10,
+				"altura": 180
+			},
+			{
+				"nome": "Lom-Ali",
+				"sobrenome": "Nalgiev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "22-12-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 2
+			},
+			{
+				"nome": "Herbert",
+				"sobrenome": "Batista",
+				"apelido": "Matagal",
+				"pais": "BRA",
+				"cartel": "18-6-1",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 3
+			},
+			{
+				"nome": "Mukhamed",
+				"sobrenome": "Kokov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "20-10-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 1
+			},
+			{
+				"nome": "Daud",
+				"sobrenome": "Shaikhaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Kishev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-7-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 11
+			},
+			{
+				"nome": "Artem",
+				"sobrenome": "Damkovsky",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "25-17-0",
+				"org": "aca",
+				"nascimento": 1983,
+				"mes": 9
+			},
+			{
+				"nome": "Matěj",
+				"sobrenome": "Kuzník",
+				"apelido": "Spartacus",
+				"pais": "SVK",
+				"cartel": "19-10-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 8,
+				"altura": 178
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Abdulkhalikov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "15-3-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 7
+			},
+			{
+				"nome": "Brent",
+				"sobrenome": "Primus",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "16-5-0",
+				"org": "aca",
+				"sem_resultado": 1,
+				"nascimento": 1985,
+				"mes": 4
+			},
+			{
+				"nome": "Raush",
+				"sobrenome": "Manfio",
+				"apelido": "Cavalo de Guerra",
+				"pais": "BRA",
+				"cartel": "17-7-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 11
+			},
+			{
+				"nome": "Bibert",
+				"sobrenome": "Tumenov",
+				"apelido": "Bounty Hunter",
+				"pais": "RUS",
+				"cartel": "14-2-0",
+				"org": "aca",
+				"nascimento": 1997,
+				"mes": 4
+			},
+			{
+				"nome": "Abdul-Rakhman",
+				"sobrenome": "Temirov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-8-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Alexander",
+				"sobrenome": "Matmuratov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-7-0",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 10
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Szymański",
+				"apelido": "Demolka",
+				"pais": "POL",
+				"cartel": "17-9-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Luiz",
+				"sobrenome": "Gustavo",
+				"apelido": "Killer",
+				"pais": "BRA",
+				"cartel": "14-4-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Suleymanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "12-1-0",
+				"org": "aca",
+				"nascimento": 2001,
+				"mes": 7
+			},
+			{
+				"nome": "Aymard",
+				"sobrenome": "Guih",
+				"apelido": "Barakuda",
+				"pais": "FRA",
+				"cartel": "19-13-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kim",
+				"sobrenome": "Kyung-pyo",
+				"apelido": "Red Horse",
+				"pais": "KOR",
+				"cartel": "14-5-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Spike",
+				"sobrenome": "Carlyle",
+				"apelido": "The Alpha Ginger",
+				"pais": "USA",
+				"cartel": "15-7-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Bekbolot",
+				"sobrenome": "Abdylda Uulu",
+				"apelido": "Pan",
+				"pais": "KGZ",
+				"cartel": "19-14-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 9
+			},
+			{
+				"nome": "Gökhan",
+				"sobrenome": "Aksu",
+				"apelido": "Abinator",
+				"pais": "TUR",
+				"cartel": "14-6-1",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Viktor",
+				"sobrenome": "Makarenko",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "11-1-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 4
+			},
+			{
+				"nome": "Yoshinori",
+				"sobrenome": "Horie",
+				"apelido": "Rising Star",
+				"pais": "JPN",
+				"cartel": "13-5-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Mateusz",
+				"sobrenome": "Makarowski",
+				"apelido": "Makaron",
+				"pais": "POL",
+				"cartel": "14-7-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Masaev",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "10-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Attila",
+				"sobrenome": "Korkmaz",
+				"apelido": "The Fearless",
+				"pais": "GER",
+				"cartel": "16-11-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 10,
+				"altura": 173
+			},
+			{
+				"nome": "Welisson",
+				"sobrenome": "Paiva",
+				"apelido": "Mão de Pedra",
+				"pais": "BRA",
+				"cartel": "12-4-2",
+				"org": "ksw"
+			},
+			{
+				"nome": "Hafeni",
+				"sobrenome": "Nafuka",
+				"apelido": "The Namibian Nightmare",
+				"pais": "NAM",
+				"cartel": "12-4-0",
+				"org": "oktagon",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 175
+			},
+			{
+				"nome": "Jakub",
+				"sobrenome": "Dohnal",
+				"apelido": "Hezoun",
+				"pais": "CZE",
+				"cartel": "13-7-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Vladimir",
+				"sobrenome": "Palchenkov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-7-2",
+				"org": "aca"
+			},
+			{
+				"nome": "Jan",
+				"sobrenome": "Malach",
+				"apelido": "Kral Severu",
+				"pais": "CZE",
+				"cartel": "19-17-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Fedor",
+				"sobrenome": "Duric",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "9-1-0",
+				"org": "oktagon",
+				"nascimento": 2004,
+				"mes": 8,
+				"altura": 185
+			},
+			{
+				"nome": "Hascen",
+				"sobrenome": "Neri Gelezi",
+				"apelido": "Morning Breakfast",
+				"pais": "ENG",
+				"cartel": "10-3-0",
+				"org": "oktagon",
+				"altura": 183
+			},
+			{
+				"nome": "Imam",
+				"sobrenome": "Vitakhanov",
+				"apelido": "Jackpot",
+				"pais": "RUS",
+				"cartel": "10-3-0",
+				"org": "aca",
+				"nascimento": 1997,
+				"mes": 11
+			},
+			{
+				"nome": "Yusaku",
+				"sobrenome": "Inoue",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "11-5-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Mashrapov",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "16-14-0",
+				"org": "aca",
+				"nascimento": 1996,
+				"mes": 3
+			},
+			{
+				"nome": "Aboubakar",
+				"sobrenome": "Tounkara",
+				"apelido": "Yondaime",
+				"pais": "FRA",
+				"cartel": "12-7-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 7,
+				"altura": 180
+			},
+			{
+				"nome": "Davi",
+				"sobrenome": "Ramos",
+				"apelido": "The Tasmanian Devil",
+				"pais": "BRA",
+				"cartel": "12-7-0",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 11
+			},
+			{
+				"nome": "Bartłomiej",
+				"sobrenome": "Kopera",
+				"apelido": "Małpa",
+				"pais": "POL",
+				"cartel": "13-9-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Arijan",
+				"sobrenome": "Topallaj",
+				"apelido": "The Albanian Eagle",
+				"pais": "GER",
+				"cartel": "9-2-1",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 12,
+				"altura": 185
+			},
+			{
+				"nome": "Amir",
+				"sobrenome": "Elzhurkaev",
+				"apelido": "Bullet",
+				"pais": "RUS",
+				"cartel": "9-2-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 4
+			},
+			{
+				"nome": "Shunta",
+				"sobrenome": "Nomura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "9-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Ozan",
+				"sobrenome": "Aslaner",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "11-6-1",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 6,
+				"altura": 178
+			},
+			{
+				"nome": "Basir",
+				"sobrenome": "Saraliev",
+				"apelido": "Ozden",
+				"pais": "RUS",
+				"cartel": "8-1-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 5
+			},
+			{
+				"nome": "Jakub",
+				"sobrenome": "Bahník",
+				"apelido": "Bahňas",
+				"pais": "CZE",
+				"cartel": "10-5-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 10,
+				"altura": 183
+			},
+			{
+				"nome": "Jan",
+				"sobrenome": "Stanovský",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "8-2-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 180
+			},
+			{
+				"nome": "Tomáš",
+				"sobrenome": "Mudroch",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "8-2-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 173
+			},
+			{
+				"nome": "Łukasz",
+				"sobrenome": "Rajewski",
+				"apelido": "Raju",
+				"pais": "POL",
+				"cartel": "13-11-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 5,
+				"altura": 178
+			},
+			{
+				"nome": "Wojciech",
+				"sobrenome": "Kawa",
+				"apelido": "Coffee",
+				"pais": "POL",
+				"cartel": "9-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Szymon",
+				"sobrenome": "Karolczyk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Maciej",
+				"sobrenome": "Kazieczko",
+				"apelido": "Kowadłoręki",
+				"pais": "POL",
+				"cartel": "9-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Isaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-5-0",
+				"org": "aca",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "František",
+				"sobrenome": "Fodor",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "11-9-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 1,
+				"altura": 180
+			},
+			{
+				"nome": "Łukasz",
+				"sobrenome": "Kopera",
+				"apelido": "Dajmos",
+				"pais": "POL",
+				"cartel": "11-9-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Krystian",
+				"sobrenome": "Blezień",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "9-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Vladimír",
+				"sobrenome": "Lengál",
+				"apelido": "Valdo",
+				"pais": "CZE",
+				"cartel": "9-6-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Bayzet",
+				"sobrenome": "Khatkhokhu",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-8-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 1
+			},
+			{
+				"nome": "Hugo",
+				"sobrenome": "Deux",
+				"apelido": "Némésis",
+				"pais": "FRA",
+				"cartel": "6-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Alik",
+				"sobrenome": "Albogachiev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Amaury",
+				"sobrenome": "Wako-Zabo",
+				"apelido": "Le Wakss",
+				"pais": "FRA",
+				"cartel": "5-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Ramzan",
+				"sobrenome": "Jembiev",
+				"apelido": "Loup Noir",
+				"pais": "FRA",
+				"cartel": "6-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "David-Tonatiuh",
+				"sobrenome": "Crol",
+				"apelido": "The Immortal / Tona",
+				"pais": "FRA",
+				"cartel": "11-11-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 3,
+				"altura": 170
+			},
+			{
+				"nome": "Peter",
+				"sobrenome": "Gabal",
+				"apelido": "PIMP",
+				"pais": "CZE",
+				"cartel": "7-4-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 4,
+				"altura": 180
+			},
+			{
+				"nome": "Tomáš",
+				"sobrenome": "Cigánik",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "7-4-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 168
+			},
+			{
+				"nome": "Ahmad",
+				"sobrenome": "Halimson",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "7-4-1",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Sho",
+				"sobrenome": "Patrick Usami",
+				"apelido": "Savage",
+				"pais": "JPN",
+				"cartel": "7-4-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Robin",
+				"sobrenome": "Frank",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "5-1-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 183
+			},
+			{
+				"nome": "El",
+				"sobrenome": "Hadji Ndiaye",
+				"apelido": "Gaindeh",
+				"pais": "FRA",
+				"cartel": "6-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Petru",
+				"sobrenome": "Buzdugan",
+				"apelido": "The Mace",
+				"pais": "MDA",
+				"cartel": "6-3-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 7,
+				"altura": 173
+			},
+			{
+				"nome": "Takeshi",
+				"sobrenome": "Izumi",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "6-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Hutyra",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "4-0-0",
+				"org": "oktagon",
+				"nascimento": 2004,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Benny",
+				"sobrenome": "Bajrami",
+				"apelido": "The Prodigy",
+				"pais": "GER",
+				"cartel": "6-4-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Maurice",
+				"sobrenome": "Adorf",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "6-4-0",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Sasha",
+				"sobrenome": "Moisa",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "4-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Elias",
+				"sobrenome": "Jakobi",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "4-1-0",
+				"org": "oktagon",
+				"altura": 180
+			},
+			{
+				"nome": "Murat",
+				"sobrenome": "Tüysüz",
+				"apelido": "",
+				"pais": "TUR",
+				"cartel": "4-1-0",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Igor",
+				"sobrenome": "Włodarczyk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "3-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Altin",
+				"sobrenome": "Zenuni",
+				"apelido": "",
+				"pais": "ALB",
+				"cartel": "3-0-0",
+				"org": "oktagon",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 180
+			},
+			{
+				"nome": "Jakub",
+				"sobrenome": "Tichota",
+				"apelido": "CHIMP",
+				"pais": "CZE",
+				"cartel": "5-4-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 6,
+				"altura": 183
+			},
+			{
+				"nome": "Bartłomiej",
+				"sobrenome": "Skowyra",
+				"apelido": "Bucketboy",
+				"pais": "POL",
+				"cartel": "5-4-0",
+				"org": "oktagon",
+				"altura": 185
+			},
+			{
+				"nome": "Hassan",
+				"sobrenome": "Kayani",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "3-1-1",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Umut",
+				"sobrenome": "Birdal",
+				"apelido": "The Sniper",
+				"pais": "GER",
+				"cartel": "3-1-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 183
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Klevets",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "4-3-0",
+				"org": "oktagon",
+				"altura": 170
+			},
+			{
+				"nome": "Artur",
+				"sobrenome": "Krawczyk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Enz",
+				"apelido": "Violenz",
+				"pais": "GER",
+				"cartel": "4-4-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 178
+			},
+			{
+				"nome": "Jan",
+				"sobrenome": "Široký",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "13-20-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1988,
+				"mes": 8,
+				"altura": 170
+			},
+			{
+				"nome": "Tibor",
+				"sobrenome": "Balázs",
+				"apelido": "Tibi",
+				"pais": "SVK",
+				"cartel": "3-3-1",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Fornalski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "1-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Taisei",
+				"sobrenome": "Sakuraba",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "1-1-0",
+				"org": "rizin"
+			}
+		],
+		"M66": [
+			{
+				"nome": "Razhabali",
+				"sobrenome": "Shaydullaev",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "20-0-0",
+				"org": "rizin",
+				"campeao": true
+			},
+			{
+				"nome": "Mochamed",
+				"sobrenome": "Machaev",
+				"apelido": "Mago",
+				"pais": "AUT",
+				"cartel": "17-2-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1999,
+				"mes": 12,
+				"altura": 170,
+				"campeao": true
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Omarov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "15-0-0",
+				"org": "aca",
+				"nascimento": 1997,
+				"mes": 6,
+				"campeao": true
+			},
+			{
+				"nome": "Tang",
+				"sobrenome": "Kai",
+				"apelido": "",
+				"pais": "CHN",
+				"cartel": "21-4-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 178
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Gasanov",
+				"apelido": "The Cobra",
+				"pais": "RUS",
+				"cartel": "14-2-0",
+				"org": "one",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 170
+			},
+			{
+				"nome": "João",
+				"sobrenome": "Pedro Dantas",
+				"apelido": "Guerreirinho",
+				"pais": "BRA",
+				"cartel": "7-1-0",
+				"org": "one",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 178
+			},
+			{
+				"nome": "Julio",
+				"sobrenome": "Cesar Neves",
+				"apelido": "Morceguinho",
+				"pais": "BRA",
+				"cartel": "36-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Luis",
+				"sobrenome": "Rafael Laurentino",
+				"apelido": "Japa",
+				"pais": "BRA",
+				"cartel": "36-7-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 10
+			},
+			{
+				"nome": "Kleber",
+				"sobrenome": "Koike Erbst",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "34-8-1",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Alexey",
+				"sobrenome": "Polpudnikov",
+				"apelido": "Gladiator",
+				"pais": "RUS",
+				"cartel": "35-10-1",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 9
+			},
+			{
+				"nome": "Abdul-Rakhman",
+				"sobrenome": "Dudaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "33-9-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Juan",
+				"sobrenome": "Archuleta",
+				"apelido": "The Spaniard",
+				"pais": "USA",
+				"cartel": "29-7-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Viktor",
+				"sobrenome": "Kolesnik",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "26-6-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "John",
+				"sobrenome": "Macapá",
+				"apelido": "Macapá",
+				"pais": "BRA",
+				"cartel": "27-10-2",
+				"org": "aca",
+				"nascimento": 1986,
+				"mes": 11
+			},
+			{
+				"nome": "Masanori",
+				"sobrenome": "Kanehara",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "31-15-5",
+				"org": "rizin"
+			},
+			{
+				"nome": "Felipe",
+				"sobrenome": "Froes",
+				"apelido": "Saiyajin",
+				"pais": "BRA",
+				"cartel": "25-8-1",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 11
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Oliveira",
+				"apelido": "Jubileu",
+				"pais": "BRA",
+				"cartel": "29-13-1",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 1
+			},
+			{
+				"nome": "Rustam",
+				"sobrenome": "Kerimov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "20-1-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 1
+			},
+			{
+				"nome": "Marcos",
+				"sobrenome": "Rodrigues",
+				"apelido": "Marajó",
+				"pais": "BRA",
+				"cartel": "23-7-0",
+				"org": "aca",
+				"nascimento": 1987,
+				"mes": 6
+			},
+			{
+				"nome": "Carlos",
+				"sobrenome": "Augusto",
+				"apelido": "Sparta",
+				"pais": "BRA",
+				"cartel": "22-6-0",
+				"org": "aca",
+				"nascimento": 1993,
+				"mes": 10
+			},
+			{
+				"nome": "Anderson",
+				"sobrenome": "dos Santos",
+				"apelido": "Berinja",
+				"pais": "BRA",
+				"cartel": "25-12-0",
+				"org": "aca",
+				"nascimento": 1985,
+				"mes": 7
+			},
+			{
+				"nome": "Vugar",
+				"sobrenome": "Karamov",
+				"apelido": "Vugi",
+				"pais": "AZE",
+				"cartel": "20-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Karshyga",
+				"sobrenome": "Dautbek",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "18-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Apti",
+				"sobrenome": "Bimarzaev",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "19-5-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 5
+			},
+			{
+				"nome": "Nashkho",
+				"sobrenome": "Galaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "22-10-0",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 7
+			},
+			{
+				"nome": "Alimardan",
+				"sobrenome": "Abdykaarov",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "21-9-1",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 11
+			},
+			{
+				"nome": "Yutaka",
+				"sobrenome": "Saito",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "21-9-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Formela",
+				"apelido": "Polish Machida",
+				"pais": "POL",
+				"cartel": "18-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mikuru",
+				"sobrenome": "Asakura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "18-5-0",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Levan",
+				"sobrenome": "Makashvili",
+				"apelido": "The Hornet",
+				"pais": "GEO",
+				"cartel": "20-9-1",
+				"org": "aca",
+				"nascimento": 1989,
+				"mes": 1
+			},
+			{
+				"nome": "Saifulla",
+				"sobrenome": "Dzhabrailov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-2-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 10
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Rutkowski",
+				"apelido": "Rutek",
+				"pais": "POL",
+				"cartel": "17-4-0",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Takahiro",
+				"sobrenome": "Ashida",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "26-17-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Werlleson",
+				"sobrenome": "Martins",
+				"apelido": "Galinho",
+				"pais": "BRA",
+				"cartel": "19-8-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Denis",
+				"sobrenome": "Silva",
+				"apelido": "Alagoas",
+				"pais": "BRA",
+				"cartel": "19-8-0",
+				"org": "aca",
+				"nascimento": 1994,
+				"mes": 10
+			},
+			{
+				"nome": "Yoshiki",
+				"sobrenome": "Nakahara",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "18-7-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Khasan",
+				"sobrenome": "Dadalov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "15-2-0",
+				"org": "aca",
+				"nascimento": 1999,
+				"mes": 6
+			},
+			{
+				"nome": "Alioune",
+				"sobrenome": "Nahaye",
+				"apelido": "Le Jaguar",
+				"pais": "FRA",
+				"cartel": "16-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Vojto",
+				"sobrenome": "Barborík",
+				"apelido": "NRP",
+				"pais": "SVK",
+				"cartel": "16-4-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 183
+			},
+			{
+				"nome": "Alikhan",
+				"sobrenome": "Suleimanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Bagdos",
+				"sobrenome": "Olzhabay",
+				"apelido": "Jauynger",
+				"pais": "KAZ",
+				"cartel": "16-4-0",
+				"org": "aca",
+				"nascimento": 1996,
+				"mes": 8
+			},
+			{
+				"nome": "Kazumasa",
+				"sobrenome": "Majima",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "17-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Khalid",
+				"sobrenome": "Taha",
+				"apelido": "The Warrior",
+				"pais": "GER",
+				"cartel": "16-5-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 2,
+				"altura": 165
+			},
+			{
+				"nome": "Koji",
+				"sobrenome": "Takeda",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "17-7-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Damien",
+				"sobrenome": "Lapilus",
+				"apelido": "Walking Dead",
+				"pais": "FRA",
+				"cartel": "22-15-3",
+				"org": "oktagon",
+				"sem_resultado": 3,
+				"nascimento": 1988,
+				"mes": 5,
+				"altura": 173
+			},
+			{
+				"nome": "Rodrigo",
+				"sobrenome": "Praia",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "18-10-0",
+				"org": "aca",
+				"nascimento": 1991,
+				"mes": 9
+			},
+			{
+				"nome": "Łukasz",
+				"sobrenome": "Charzewski",
+				"apelido": "Harry",
+				"pais": "POL",
+				"cartel": "14-3-0",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Cleverson",
+				"sobrenome": "Silva",
+				"apelido": "Carrilho",
+				"pais": "BRA",
+				"cartel": "18-11-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 10
+			},
+			{
+				"nome": "Suguru",
+				"sobrenome": "Nii",
+				"apelido": "Kombaouji",
+				"pais": "JPN",
+				"cartel": "18-11-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Zafar",
+				"sobrenome": "Mohsen",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "14-4-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 170
+			},
+			{
+				"nome": "Kurban",
+				"sobrenome": "Taygibov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Patryk",
+				"sobrenome": "Kaczmarczyk",
+				"apelido": "Prince of Radom",
+				"pais": "POL",
+				"cartel": "13-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Gjoni",
+				"sobrenome": "Palokaj",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "13-3-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Yusup-Khadzhi",
+				"sobrenome": "Zubariev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-3-1",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 5
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Holzer",
+				"apelido": "Stifler",
+				"pais": "GER",
+				"cartel": "11-0-0",
+				"org": "oktagon",
+				"nascimento": 2002,
+				"mes": 1,
+				"altura": 170
+			},
+			{
+				"nome": "Samuel",
+				"sobrenome": "Bark",
+				"apelido": "Sammon Decker",
+				"pais": "SWE",
+				"cartel": "13-4-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Leo",
+				"sobrenome": "Brichta",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "14-6-0",
+				"org": "ksw",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Ayton",
+				"sobrenome": "De Paepe",
+				"apelido": "Hitman",
+				"pais": "BEL",
+				"cartel": "14-6-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 10,
+				"altura": 178
+			},
+			{
+				"nome": "Édgar",
+				"sobrenome": "Delgado Jimenez",
+				"apelido": "Cebollero",
+				"pais": "CRC",
+				"cartel": "15-8-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 173
+			},
+			{
+				"nome": "Sora",
+				"sobrenome": "Yamamoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "16-10-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Tetsuya",
+				"sobrenome": "Seki",
+				"apelido": "Iron Arrow",
+				"pais": "JPN",
+				"cartel": "16-10-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Meshev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-7-0",
+				"org": "aca",
+				"nascimento": 1990,
+				"mes": 4
+			},
+			{
+				"nome": "Niko",
+				"sobrenome": "Samsonidse",
+				"apelido": "One Love",
+				"pais": "GER",
+				"cartel": "12-4-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Ogulchansky",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-6-1",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 2
+			},
+			{
+				"nome": "Chihiro",
+				"sobrenome": "Suzuki",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "13-6-0",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Schordje",
+				"apelido": "",
+				"pais": "AUT",
+				"cartel": "10-1-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 2,
+				"altura": 185
+			},
+			{
+				"nome": "Karol",
+				"sobrenome": "Ryšavý",
+				"apelido": "Bomby",
+				"pais": "SVK",
+				"cartel": "15-10-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 3,
+				"altura": 180
+			},
+			{
+				"nome": "Ilkhom",
+				"sobrenome": "Nazimov",
+				"apelido": "",
+				"pais": "UZB",
+				"cartel": "11-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Piotr",
+				"sobrenome": "Kacprzak",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Damian",
+				"sobrenome": "Stasiak",
+				"apelido": "Webster",
+				"pais": "POL",
+				"cartel": "14-10-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Soldaev",
+				"apelido": "Czhonkur",
+				"pais": "POL",
+				"cartel": "10-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Nikita",
+				"sobrenome": "Prikhodko",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mate",
+				"sobrenome": "Sanikidze",
+				"apelido": "The NextGen",
+				"pais": "GEO",
+				"cartel": "11-5-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 183
+			},
+			{
+				"nome": "Davlatmand",
+				"sobrenome": "Chuponov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "11-5-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 4
+			},
+			{
+				"nome": "Mohammed",
+				"sobrenome": "Sadok Trabelsi",
+				"apelido": "Momo",
+				"pais": "GER",
+				"cartel": "12-7-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Jakub",
+				"sobrenome": "Batfalský",
+				"apelido": "Batfal",
+				"pais": "CZE",
+				"cartel": "9-2-0",
+				"org": "oktagon",
+				"nascimento": 2002,
+				"mes": 11,
+				"altura": 183
+			},
+			{
+				"nome": "Gleb",
+				"sobrenome": "Khabibulin",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-2-2",
+				"org": "aca",
+				"nascimento": 1992,
+				"mes": 12
+			},
+			{
+				"nome": "Rustam",
+				"sobrenome": "Asuev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "James",
+				"sobrenome": "Hendin",
+				"apelido": "The Honeybadger",
+				"pais": "ENG",
+				"cartel": "10-4-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 173
+			},
+			{
+				"nome": "Kyoma",
+				"sobrenome": "Akimoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "8-1-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Deniz",
+				"sobrenome": "Ilbay",
+				"apelido": "El Pistolero",
+				"pais": "GER",
+				"cartel": "9-3-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 168
+			},
+			{
+				"nome": "Henrique",
+				"sobrenome": "Madureira",
+				"apelido": "Mad Max",
+				"pais": "BRA",
+				"cartel": "11-7-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Said-Magomed",
+				"sobrenome": "Gimbatov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-4-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 5
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Deiga-Scheck",
+				"apelido": "Vivo",
+				"pais": "GER",
+				"cartel": "11-8-0",
+				"org": "oktagon",
+				"nascimento": 1985,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Tural",
+				"sobrenome": "Ragimov",
+				"apelido": "Iron Man",
+				"pais": "AZE",
+				"cartel": "11-8-0",
+				"org": "aca",
+				"nascimento": 1988,
+				"mes": 5
+			},
+			{
+				"nome": "Hugo",
+				"sobrenome": "Vach",
+				"apelido": "The German Tarzan",
+				"pais": "GER",
+				"cartel": "7-1-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 5,
+				"altura": 175
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Tărchilă",
+				"apelido": "",
+				"pais": "MDA",
+				"cartel": "8-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Ryo",
+				"sobrenome": "Takagi",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "8-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Eugen",
+				"sobrenome": "Black-Dell",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "11-9-0",
+				"org": "oktagon",
+				"altura": 173
+			},
+			{
+				"nome": "Marco",
+				"sobrenome": "Novák",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "7-2-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 7,
+				"altura": 180
+			},
+			{
+				"nome": "Radek",
+				"sobrenome": "Roušal",
+				"apelido": "Ruchy",
+				"pais": "CZE",
+				"cartel": "7-2-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 178
+			},
+			{
+				"nome": "Eemil",
+				"sobrenome": "Kurhela",
+				"apelido": "Sergeant",
+				"pais": "FIN",
+				"cartel": "8-4-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 180
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Domin",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "7-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Mikhail",
+				"sobrenome": "Egorov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Nikolaos",
+				"sobrenome": "Serbezis",
+				"apelido": "Niko",
+				"pais": "GER",
+				"cartel": "8-5-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 175
+			},
+			{
+				"nome": "Takeji",
+				"sobrenome": "Yokoyama",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "6-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Firas",
+				"sobrenome": "Daud",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "5-1-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 1,
+				"altura": 178
+			},
+			{
+				"nome": "Shuya",
+				"sobrenome": "Kimura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "5-1-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Václav",
+				"sobrenome": "Štěpán",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "4-0-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Hyuma",
+				"sobrenome": "Yasui",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "4-0-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Josef",
+				"sobrenome": "Štummer",
+				"apelido": "Air",
+				"pais": "CZE",
+				"cartel": "5-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Raphael",
+				"sobrenome": "Federico",
+				"apelido": "Virtuoso",
+				"pais": "ITA",
+				"cartel": "5-2-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 11,
+				"altura": 173
+			},
+			{
+				"nome": "Yuta",
+				"sobrenome": "Kubo",
+				"apelido": "The Smiling Sniper",
+				"pais": "JPN",
+				"cartel": "5-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Corey",
+				"sobrenome": "Fry",
+				"apelido": "The Sniper",
+				"pais": "ENG",
+				"cartel": "6-4-0",
+				"org": "oktagon",
+				"altura": 168
+			},
+			{
+				"nome": "Joel",
+				"sobrenome": "Batobo",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "4-1-0",
+				"org": "oktagon"
+			},
+			{
+				"nome": "Teo",
+				"sobrenome": "Saldaña Smith",
+				"apelido": "Sangre",
+				"pais": "SUI",
+				"cartel": "4-1-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Kyohei",
+				"sobrenome": "Hagiwara",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "9-10-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Jonatan",
+				"sobrenome": "Kujawa",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-3-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Dawid",
+				"sobrenome": "Kareta",
+				"apelido": "Kanar",
+				"pais": "POL",
+				"cartel": "5-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Arsen",
+				"sobrenome": "Shibzukhov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "5-4-0",
+				"org": "aca",
+				"nascimento": 1995,
+				"mes": 7
+			},
+			{
+				"nome": "Igor",
+				"sobrenome": "Olchonov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "6-6-0",
+				"org": "aca",
+				"nascimento": 1998,
+				"mes": 1
+			},
+			{
+				"nome": "Vojtěch",
+				"sobrenome": "Khol",
+				"apelido": "Vichr Z Hor",
+				"pais": "CZE",
+				"cartel": "3-1-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Eriglent",
+				"sobrenome": "Prizreni",
+				"apelido": "Bisha",
+				"pais": "ALB",
+				"cartel": "3-1-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 175
+			},
+			{
+				"nome": "Adrian",
+				"sobrenome": "Hamerski",
+				"apelido": "Adi",
+				"pais": "POL",
+				"cartel": "4-3-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 183
+			},
+			{
+				"nome": "Ren",
+				"sobrenome": "Hiramoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "4-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Lukáš",
+				"sobrenome": "Závičák",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "6-7-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 175
+			},
+			{
+				"nome": "Souheil",
+				"sobrenome": "Kaouchen",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "2-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Nacim",
+				"sobrenome": "Belhouachi",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "4-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Solaja",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "3-3-0",
+				"org": "oktagon",
+				"altura": 175
+			},
+			{
+				"nome": "Taisei",
+				"sobrenome": "Nishitani",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "6-9-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Moritz",
+				"sobrenome": "Merten",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "2-2-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 2
+			},
+			{
+				"nome": "Kota",
+				"sobrenome": "Miura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "2-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Hiroaki",
+				"sobrenome": "Suzuki",
+				"apelido": "Kaibutsu-kun",
+				"pais": "JPN",
+				"cartel": "4-6-0",
+				"org": "rizin"
+			}
+		],
+		"M61": [
+			{
+				"nome": "Elbek",
+				"sobrenome": "Alyshov",
+				"apelido": "",
+				"pais": "AZE",
+				"cartel": "11-0-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 168,
+				"campeao": true
+			},
+			{
+				"nome": "Naoki",
+				"sobrenome": "Inoue",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "19-4-0",
+				"org": "rizin",
+				"campeao": true
+			},
+			{
+				"nome": "Pavel",
+				"sobrenome": "Vitruk",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "19-6-1",
+				"org": "aca",
+				"campeao": true
+			},
+			{
+				"nome": "Sebastian",
+				"sobrenome": "Przybysz",
+				"apelido": "Sebić",
+				"pais": "POL",
+				"cartel": "13-4-1",
+				"org": "ksw",
+				"campeao": true
+			},
+			{
+				"nome": "Igor",
+				"sobrenome": "Severino",
+				"apelido": "The Hannibal",
+				"pais": "BRA",
+				"cartel": "10-1-0",
+				"org": "oktagon",
+				"nascimento": 2003,
+				"mes": 4,
+				"altura": 170,
+				"campeao": true
+			},
+			{
+				"nome": "Enkh-Orgil",
+				"sobrenome": "Baatarkhuu",
+				"apelido": "The Tormentor",
+				"pais": "MNG",
+				"cartel": "14-5-0",
+				"org": "one",
+				"nascimento": 1988,
+				"mes": 12,
+				"altura": 168
+			},
+			{
+				"nome": "Ilmadi",
+				"sobrenome": "Israilov",
+				"apelido": "Cowboy",
+				"pais": "RUS",
+				"cartel": "10-0-0",
+				"org": "one",
+				"nascimento": 2002,
+				"mes": 12,
+				"altura": 173
+			},
+			{
+				"nome": "Marcos",
+				"sobrenome": "Aurélio",
+				"apelido": "Peruano",
+				"pais": "BRA",
+				"cartel": "10-1-0",
+				"org": "one",
+				"nascimento": 2004,
+				"mes": 8,
+				"altura": 173
+			},
+			{
+				"nome": "Jeremy",
+				"sobrenome": "Pacatiw",
+				"apelido": "The Juggernaut",
+				"pais": "PHI",
+				"cartel": "13-7-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 165
+			},
+			{
+				"nome": "Carlo",
+				"sobrenome": "Bumina-ang",
+				"apelido": "The Bull",
+				"pais": "PHI",
+				"cartel": "10-2-0",
+				"org": "one",
+				"nascimento": 1994,
+				"mes": 3,
+				"altura": 165
+			},
+			{
+				"nome": "Fabrício",
+				"sobrenome": "Andrade",
+				"apelido": "Wonder Boy",
+				"pais": "BRA",
+				"cartel": "10-3-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Taiga",
+				"sobrenome": "Orii",
+				"apelido": "Black Samurai",
+				"pais": "JPN",
+				"cartel": "6-0-0",
+				"org": "one",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 170
+			},
+			{
+				"nome": "Jhanlo",
+				"sobrenome": "Mark Sangiao",
+				"apelido": "The Machine",
+				"pais": "PHI",
+				"cartel": "7-2-0",
+				"org": "one",
+				"nascimento": 2002,
+				"mes": 7,
+				"altura": 168
+			},
+			{
+				"nome": "Kalandar",
+				"sobrenome": "Tabarov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "5-1-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Yuki",
+				"sobrenome": "Motoya",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "37-13-0",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Shoko",
+				"sobrenome": "Sato",
+				"apelido": "Masamitsu",
+				"pais": "JPN",
+				"cartel": "36-16-2",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Oleg",
+				"sobrenome": "Borisov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "27-7-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Ryuya",
+				"sobrenome": "Fukuda",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "25-8-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Bruno",
+				"sobrenome": "Azevedo",
+				"apelido": "Macaco",
+				"pais": "BRA",
+				"cartel": "21-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Josiel",
+				"sobrenome": "Silva",
+				"apelido": "Sobrinho",
+				"pais": "BRA",
+				"cartel": "21-7-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mehdi",
+				"sobrenome": "Baydulaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "18-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Timur",
+				"sobrenome": "Valiev",
+				"apelido": "The Lucky",
+				"pais": "RUS",
+				"cartel": "18-4-0",
+				"org": "aca",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Mamoru",
+				"sobrenome": "Uoi",
+				"apelido": "Fullswing",
+				"pais": "JPN",
+				"cartel": "25-15-5",
+				"org": "rizin"
+			},
+			{
+				"nome": "Jonas",
+				"sobrenome": "Mågård",
+				"apelido": "Shark",
+				"pais": "DEN",
+				"cartel": "19-7-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Murad",
+				"sobrenome": "Kalamov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "19-7-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Tomáš",
+				"sobrenome": "Deák",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "23-13-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Makharbek",
+				"sobrenome": "Karginov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Goga",
+				"sobrenome": "Shamatava",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "22-12-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Juntaro",
+				"sobrenome": "Ushiku",
+				"apelido": "Fighting Bull",
+				"pais": "JPN",
+				"cartel": "21-11-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Murad",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-0-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Rogério",
+				"sobrenome": "Bontorin",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "17-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Maycon",
+				"sobrenome": "Silvan",
+				"apelido": "Boca",
+				"pais": "BRA",
+				"cartel": "18-9-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Dzhambulat",
+				"sobrenome": "Zelimkhanov",
+				"apelido": "Boets",
+				"pais": "RUS",
+				"cartel": "14-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Charles",
+				"sobrenome": "Henrique",
+				"apelido": "Blackout",
+				"pais": "BRA",
+				"cartel": "16-6-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Khurshed",
+				"sobrenome": "Kakhorov",
+				"apelido": "Killer",
+				"pais": "TJK",
+				"cartel": "13-2-0",
+				"org": "oktagon",
+				"nascimento": 1993,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Tamerlan",
+				"sobrenome": "Kulaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Ayk",
+				"sobrenome": "Kazaryan",
+				"apelido": "Arm",
+				"pais": "ARM",
+				"cartel": "14-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Oleksii",
+				"sobrenome": "Polischuck",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "15-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Francisco",
+				"sobrenome": "Maciel",
+				"apelido": "De Assis",
+				"pais": "BRA",
+				"cartel": "17-10-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Wanderley",
+				"sobrenome": "Junior",
+				"apelido": "Mexicano",
+				"pais": "BRA",
+				"cartel": "18-12-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 5,
+				"altura": 170
+			},
+			{
+				"nome": "Renat",
+				"sobrenome": "Ondar",
+				"apelido": "Bulldozer",
+				"pais": "RUS",
+				"cartel": "13-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Vazha",
+				"sobrenome": "Tsiptauri",
+				"apelido": "",
+				"pais": "GEO",
+				"cartel": "14-6-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Shohei",
+				"sobrenome": "Nose",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "14-6-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Magerram",
+				"sobrenome": "Gasanzade",
+				"apelido": "",
+				"pais": "AZE",
+				"cartel": "11-1-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Akhmed",
+				"sobrenome": "Musakaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "12-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Elvis",
+				"sobrenome": "Batista da Silva",
+				"apelido": "Karate Kid",
+				"pais": "BRA",
+				"cartel": "15-9-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 10,
+				"altura": 168
+			},
+			{
+				"nome": "Farbod",
+				"sobrenome": "Iran Nezhad",
+				"apelido": "",
+				"pais": "IRN",
+				"cartel": "12-4-1",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 7,
+				"altura": 170
+			},
+			{
+				"nome": "Taichi",
+				"sobrenome": "Nakajima",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "17-13-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Igor",
+				"sobrenome": "Zhirkov",
+				"apelido": "Golden Tiger",
+				"pais": "KAZ",
+				"cartel": "14-8-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Dastan",
+				"sobrenome": "Amangeldy",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "10-1-0",
+				"org": "oktagon",
+				"altura": 168
+			},
+			{
+				"nome": "Raul",
+				"sobrenome": "Lemberanskij",
+				"apelido": "",
+				"pais": "AZE",
+				"cartel": "9-0-0",
+				"org": "oktagon",
+				"nascimento": 2002,
+				"mes": 4,
+				"altura": 165
+			},
+			{
+				"nome": "Vitaliy",
+				"sobrenome": "Yakimenko",
+				"apelido": "King",
+				"pais": "UKR",
+				"cartel": "10-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Osimkhon",
+				"sobrenome": "Rakhmonov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "11-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Yunusov",
+				"apelido": "Zubilo",
+				"pais": "RUS",
+				"cartel": "11-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mariusz",
+				"sobrenome": "Joniak",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-6-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Alfan",
+				"sobrenome": "Rocher-Labes",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "11-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Kenji",
+				"sobrenome": "Bortoluzzi",
+				"apelido": "",
+				"pais": "SUI",
+				"cartel": "11-6-1",
+				"org": "ksw"
+			},
+			{
+				"nome": "Dzhaddal",
+				"sobrenome": "Alibekov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Yuto",
+				"sobrenome": "Hokamura",
+				"apelido": "Kintaro",
+				"pais": "JPN",
+				"cartel": "15-14-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Kenta",
+				"sobrenome": "Takizawa",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "14-13-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Kamil",
+				"sobrenome": "Szkaradek",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "7-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Sebastian",
+				"sobrenome": "Decowski",
+				"apelido": "Joker",
+				"pais": "POL",
+				"cartel": "6-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Harun",
+				"sobrenome": "Kurt",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "6-0-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 2,
+				"altura": 170
+			},
+			{
+				"nome": "Lukáš",
+				"sobrenome": "Chotěnovský",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "7-2-0",
+				"org": "oktagon",
+				"altura": 183
+			},
+			{
+				"nome": "Rikuto",
+				"sobrenome": "Shirakawa",
+				"apelido": "Dark",
+				"pais": "JPN",
+				"cartel": "12-11-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Paulus",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "9-6-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Gündüz",
+				"apelido": "The Gorilla",
+				"pais": "GER",
+				"cartel": "6-1-0",
+				"org": "oktagon",
+				"nascimento": 2003,
+				"mes": 12,
+				"altura": 175
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Hawro",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "7-3-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Patryk",
+				"sobrenome": "Surdyn",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Tobiasz",
+				"sobrenome": "Le",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "6-2-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Albert",
+				"sobrenome": "Misikov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "6-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Marcelo",
+				"sobrenome": "Morelli",
+				"apelido": "El Diablo",
+				"pais": "VEN",
+				"cartel": "7-4-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Shinobu",
+				"sobrenome": "Ota",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "7-5-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Liam",
+				"sobrenome": "Pitts",
+				"apelido": "",
+				"pais": "SWE",
+				"cartel": "4-0-0",
+				"org": "oktagon",
+				"nascimento": 2003,
+				"mes": 7,
+				"altura": 180
+			},
+			{
+				"nome": "Šimon",
+				"sobrenome": "Bruknar",
+				"apelido": "Hobbit",
+				"pais": "CZE",
+				"cartel": "5-2-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 2,
+				"altura": 165
+			},
+			{
+				"nome": "Junya",
+				"sobrenome": "Hibino",
+				"apelido": "Ebichu",
+				"pais": "JPN",
+				"cartel": "7-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Przemysław",
+				"sobrenome": "Górny",
+				"apelido": "The Polish Wolf",
+				"pais": "POL",
+				"cartel": "6-5-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Nathan",
+				"sobrenome": "Haywood",
+				"apelido": "Little Red",
+				"pais": "ENG",
+				"cartel": "4-3-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Ryusei",
+				"sobrenome": "Ashizawa",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "2-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Kacper",
+				"sobrenome": "Matyszewski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "3-4-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 3,
+				"altura": 183
+			},
+			{
+				"nome": "Stephan",
+				"sobrenome": "Guidea",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "2-3-0",
+				"org": "oktagon",
+				"altura": 165
+			}
+		],
+		"M57": [
+			{
+				"nome": "Joshua",
+				"sobrenome": "Pacio",
+				"apelido": "The Passion",
+				"pais": "PHI",
+				"cartel": "25-5-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 163,
+				"campeao": true
+			},
+			{
+				"nome": "Avazbek",
+				"sobrenome": "Kholmirzaev",
+				"apelido": "Ninzya",
+				"pais": "UZB",
+				"cartel": "16-2-0",
+				"org": "one",
+				"nascimento": 2000,
+				"mes": 12,
+				"altura": 175,
+				"campeao": true
+			},
+			{
+				"nome": "Kurban",
+				"sobrenome": "Gadzhiev",
+				"apelido": "Python",
+				"pais": "RUS",
+				"cartel": "20-3-0",
+				"org": "aca",
+				"campeao": true
+			},
+			{
+				"nome": "Zhalgas",
+				"sobrenome": "Zhumagulov",
+				"apelido": "Zhako",
+				"pais": "KAZ",
+				"cartel": "19-9-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 8,
+				"altura": 163,
+				"campeao": true
+			},
+			{
+				"nome": "Jarred",
+				"sobrenome": "Brooks",
+				"apelido": "The Monkey God",
+				"pais": "USA",
+				"cartel": "22-6-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 160
+			},
+			{
+				"nome": "Yuya",
+				"sobrenome": "Wakamatsu",
+				"apelido": "Little Piranha",
+				"pais": "JPN",
+				"cartel": "21-7-0",
+				"org": "one",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 168
+			},
+			{
+				"nome": "Tatsumitsu",
+				"sobrenome": "Wada",
+				"apelido": "The Sweeper",
+				"pais": "JPN",
+				"cartel": "27-15-2",
+				"org": "one",
+				"nascimento": 1988,
+				"mes": 11,
+				"altura": 170
+			},
+			{
+				"nome": "Seiichiro",
+				"sobrenome": "Ito",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "19-5-2",
+				"org": "one",
+				"nascimento": 1993,
+				"mes": 12,
+				"altura": 163
+			},
+			{
+				"nome": "Ryohei",
+				"sobrenome": "Kurosawa",
+				"apelido": "Ken Asuka",
+				"pais": "JPN",
+				"cartel": "20-7-0",
+				"org": "one",
+				"nascimento": 1993,
+				"mes": 6,
+				"altura": 163
+			},
+			{
+				"nome": "Fabio",
+				"sobrenome": "Henrique",
+				"apelido": "The Giant",
+				"pais": "BRA",
+				"cartel": "16-3-0",
+				"org": "one",
+				"nascimento": 1992,
+				"mes": 4,
+				"altura": 157
+			},
+			{
+				"nome": "Lito",
+				"sobrenome": "Adiwang",
+				"apelido": "Thunder Kid",
+				"pais": "PHI",
+				"cartel": "18-7-0",
+				"org": "one",
+				"nascimento": 1993,
+				"mes": 3,
+				"altura": 163
+			},
+			{
+				"nome": "Antonio",
+				"sobrenome": "Cesar",
+				"apelido": "The Flash",
+				"pais": "BRA",
+				"cartel": "15-2-0",
+				"org": "one",
+				"nascimento": 2004,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Hiroba",
+				"sobrenome": "Minowa",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "17-6-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 7,
+				"altura": 160
+			},
+			{
+				"nome": "Lee",
+				"sobrenome": "Seung-chul",
+				"apelido": "The Flash",
+				"pais": "KOR",
+				"cartel": "14-1-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 2,
+				"altura": 163
+			},
+			{
+				"nome": "Mansur",
+				"sobrenome": "Malachiev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-2-0",
+				"org": "one",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 168
+			},
+			{
+				"nome": "Keito",
+				"sobrenome": "Yamakita",
+				"apelido": "Pocket Monk",
+				"pais": "JPN",
+				"cartel": "13-2-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 155
+			},
+			{
+				"nome": "Hu",
+				"sobrenome": "Yong",
+				"apelido": "Wolf Warrior",
+				"pais": "CHN",
+				"cartel": "13-6-0",
+				"org": "one",
+				"nascimento": 1996,
+				"mes": 2,
+				"altura": 168
+			},
+			{
+				"nome": "Nazareth",
+				"sobrenome": "Lalthazuala",
+				"apelido": "The Northstar",
+				"pais": "IND",
+				"cartel": "8-1-0",
+				"org": "one",
+				"nascimento": 2001,
+				"mes": 1,
+				"altura": 165
+			},
+			{
+				"nome": "Viet",
+				"sobrenome": "Anh Do",
+				"apelido": "",
+				"pais": "VIE",
+				"cartel": "7-0-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 163
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Satiev",
+				"apelido": "",
+				"pais": "QAT",
+				"cartel": "7-0-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 168
+			},
+			{
+				"nome": "Gilbert",
+				"sobrenome": "Nakatani",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "9-4-0",
+				"org": "one",
+				"nascimento": 1993,
+				"mes": 10,
+				"altura": 165
+			},
+			{
+				"nome": "Hisashi",
+				"sobrenome": "Ezaki",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "7-1-0",
+				"org": "one",
+				"nascimento": 1988,
+				"mes": 2,
+				"altura": 165
+			},
+			{
+				"nome": "Joshua",
+				"sobrenome": "Pereira",
+				"apelido": "Flyin Hawaiian",
+				"pais": "USA",
+				"cartel": "6-1-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1997,
+				"mes": 3,
+				"altura": 170
+			},
+			{
+				"nome": "Davi",
+				"sobrenome": "Brandão",
+				"apelido": "Ajuricaba",
+				"pais": "BRA",
+				"cartel": "6-1-0",
+				"org": "one",
+				"nascimento": 2005,
+				"mes": 8,
+				"altura": 165
+			},
+			{
+				"nome": "Karen",
+				"sobrenome": "Ghazaryan",
+				"apelido": "",
+				"pais": "ARM",
+				"cartel": "6-1-0",
+				"org": "one",
+				"nascimento": 2001,
+				"mes": 6,
+				"altura": 160
+			},
+			{
+				"nome": "Ryoto",
+				"sobrenome": "Nishiyama",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "6-2-0",
+				"org": "one",
+				"nascimento": 2000,
+				"mes": 10,
+				"altura": 168
+			},
+			{
+				"nome": "Hiromasa",
+				"sobrenome": "Ougikubo",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "27-8-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Vartan",
+				"sobrenome": "Asatryan",
+				"apelido": "Corsair",
+				"pais": "RUS",
+				"cartel": "27-10-0",
+				"org": "aca"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Dvořák",
+				"apelido": "The Undertaker",
+				"pais": "CZE",
+				"cartel": "22-7-0",
+				"org": "oktagon",
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 165
+			},
+			{
+				"nome": "Makoto",
+				"sobrenome": "Takahashi",
+				"apelido": "Shinryu",
+				"pais": "JPN",
+				"cartel": "19-4-1",
+				"org": "rizin",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Abiltarov",
+				"apelido": "The Predator",
+				"pais": "UKR",
+				"cartel": "25-13-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Azamat",
+				"sobrenome": "Kerefov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-1-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Sam",
+				"sobrenome": "Creasey",
+				"apelido": "Urai",
+				"pais": "ENG",
+				"cartel": "19-6-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 2,
+				"altura": 168
+			},
+			{
+				"nome": "Aren",
+				"sobrenome": "Akopyan",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "17-3-1",
+				"org": "aca",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Yuki",
+				"sobrenome": "Ito",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "18-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Yuya",
+				"sobrenome": "Shibata",
+				"apelido": "Monkey",
+				"pais": "JPN",
+				"cartel": "19-8-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Imran",
+				"sobrenome": "Bukuev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "16-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Yusaku",
+				"sobrenome": "Nakamura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "19-10-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Umalat",
+				"sobrenome": "Israpilov",
+				"apelido": "Lion Heart",
+				"pais": "RUS",
+				"cartel": "16-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Ryskulbek",
+				"sobrenome": "Ibraimov",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "23-16-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Azam",
+				"sobrenome": "Gaforov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "15-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Daichi",
+				"sobrenome": "Kitakata",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "20-13-1",
+				"org": "rizin",
+				"sem_resultado": 2
+			},
+			{
+				"nome": "Hideo",
+				"sobrenome": "Tokoro",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "36-33-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Matheus",
+				"sobrenome": "Severino",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "15-5-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 7,
+				"altura": 165
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "Aby",
+				"apelido": "",
+				"pais": "WAL",
+				"cartel": "18-11-1",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 8,
+				"altura": 163
+			},
+			{
+				"nome": "Alan",
+				"sobrenome": "Gomes de Castro",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "15-6-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Azamat",
+				"sobrenome": "Pshukov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "13-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Mansur",
+				"sobrenome": "Khatuev",
+				"apelido": "Malysh",
+				"pais": "RUS",
+				"cartel": "14-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Akhmed",
+				"sobrenome": "Khamzaev",
+				"apelido": "Black Angel",
+				"pais": "RUS",
+				"cartel": "11-1-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Rasul",
+				"sobrenome": "Albaskhanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-7-0",
+				"org": "aca",
+				"sem_resultado": 1
+			},
+			{
+				"nome": "Kholmurod",
+				"sobrenome": "Nurmatov",
+				"apelido": "Warrior",
+				"pais": "UZB",
+				"cartel": "14-7-1",
+				"org": "aca"
+			},
+			{
+				"nome": "Anatoly",
+				"sobrenome": "Kondratiev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "12-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Oyatullo",
+				"sobrenome": "Muminov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "12-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Takaki",
+				"sobrenome": "Soya",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "13-6-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Saygid",
+				"sobrenome": "Abdulaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-2-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Masud",
+				"sobrenome": "Zamonov",
+				"apelido": "Black Spider",
+				"pais": "TJK",
+				"cartel": "10-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Tony",
+				"sobrenome": "Laramie",
+				"apelido": "",
+				"pais": "CAN",
+				"cartel": "10-3-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Astemir",
+				"sobrenome": "Nagoev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Ramzan",
+				"sobrenome": "Suleymanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Yutaro",
+				"sobrenome": "Muramoto",
+				"apelido": "Baaan!",
+				"pais": "JPN",
+				"cartel": "13-9-2",
+				"org": "rizin"
+			},
+			{
+				"nome": "Anis",
+				"sobrenome": "Ekubov",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "8-1-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Beno",
+				"sobrenome": "Adamia",
+				"apelido": "",
+				"pais": "GEO",
+				"cartel": "12-9-2",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Muso",
+				"sobrenome": "Vistokadamov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-6-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Zokirjon",
+				"sobrenome": "Khoshimov",
+				"apelido": "",
+				"pais": "UZB",
+				"cartel": "11-8-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Jo",
+				"sobrenome": "Arai",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "13-12-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Alexsandro",
+				"sobrenome": "Praia",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "9-5-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Shawn",
+				"sobrenome": "Marcos da Silva",
+				"apelido": "Vato Loco",
+				"pais": "GER",
+				"cartel": "7-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 2,
+				"altura": 170
+			},
+			{
+				"nome": "Ruan",
+				"sobrenome": "Miqueias",
+				"apelido": "Hunter",
+				"pais": "BRA",
+				"cartel": "8-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Abdul",
+				"sobrenome": "Karim Badakhshi",
+				"apelido": "The Rock",
+				"pais": "AFG",
+				"cartel": "7-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Alibek",
+				"sobrenome": "Gadzhammatov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "5-0-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Mohammed",
+				"sobrenome": "Walid",
+				"apelido": "No Mercy",
+				"pais": "IRQ",
+				"cartel": "8-6-0",
+				"org": "oktagon",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 168
+			},
+			{
+				"nome": "Abdullah",
+				"sobrenome": "Sultani",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "5-2-0",
+				"org": "oktagon",
+				"nascimento": 2001,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Mkhitar",
+				"sobrenome": "Barseghyan",
+				"apelido": "",
+				"pais": "ARM",
+				"cartel": "6-4-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Hiroya",
+				"sobrenome": "Kondo",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "11-13-1",
+				"org": "rizin"
+			},
+			{
+				"nome": "Emomakhdi",
+				"sobrenome": "Orzuzoda",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "5-3-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Andrey",
+				"sobrenome": "Kalechits",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "6-6-0",
+				"org": "aca"
+			},
+			{
+				"nome": "Joe",
+				"sobrenome": "Hiramoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "2-1-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Erson",
+				"sobrenome": "Yamamoto",
+				"apelido": "Badman",
+				"pais": "JPN",
+				"cartel": "5-7-0",
+				"org": "rizin"
+			}
+		],
+		"F61": [
+			{
+				"nome": "Lucie",
+				"sobrenome": "Pudilová",
+				"apelido": "",
+				"pais": "CZE",
+				"cartel": "17-11-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Alina",
+				"sobrenome": "Dalaslan",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "5-0-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 8,
+				"altura": 170
+			},
+			{
+				"nome": "Katharina",
+				"sobrenome": "Lehner",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "9-9-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Cecilie",
+				"sobrenome": "Bolander",
+				"apelido": "",
+				"pais": "NOR",
+				"cartel": "4-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 165
+			},
+			{
+				"nome": "Danielle",
+				"sobrenome": "Misteli",
+				"apelido": "The Housewife",
+				"pais": "SUI",
+				"cartel": "5-4-0",
+				"org": "oktagon",
+				"altura": 173
+			},
+			{
+				"nome": "Karolina",
+				"sobrenome": "Sobek",
+				"apelido": "The Alligator",
+				"pais": "POL",
+				"cartel": "5-4-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Brittney",
+				"sobrenome": "Cloudy",
+				"apelido": "The Quiet Storm",
+				"pais": "USA",
+				"cartel": "6-6-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Róża",
+				"sobrenome": "Gumienna",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-5-0",
+				"org": "oktagon",
+				"nascimento": 1989,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Niamh",
+				"sobrenome": "Kinehan",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "2-0-0",
+				"org": "oktagon",
+				"nascimento": 1999,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Emilia",
+				"sobrenome": "Czerwińska",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "3-2-0",
+				"org": "oktagon",
+				"nascimento": 1990,
+				"mes": 7,
+				"altura": 173
+			},
+			{
+				"nome": "Clara",
+				"sobrenome": "Ricignuolo",
+				"apelido": "Rici",
+				"pais": "FRA",
+				"cartel": "3-4-0",
+				"org": "oktagon",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 170
+			}
+		],
+		"F57": [
+			{
+				"nome": "Veronika",
+				"sobrenome": "Smolková",
+				"apelido": "Sweetheart",
+				"pais": "SVK",
+				"cartel": "9-3-0",
+				"org": "oktagon",
+				"nascimento": 2002,
+				"mes": 5,
+				"altura": 163
+			},
+			{
+				"nome": "Leidiane",
+				"sobrenome": "Fernandes",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-3-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 163
+			},
+			{
+				"nome": "Stephanie",
+				"sobrenome": "Egger",
+				"apelido": "",
+				"pais": "SUI",
+				"cartel": "8-6-0",
+				"org": "oktagon",
+				"nascimento": 1988,
+				"mes": 8,
+				"altura": 168
+			},
+			{
+				"nome": "Wiktoria",
+				"sobrenome": "Czyżewska",
+				"apelido": "Chicatoro",
+				"pais": "POL",
+				"cartel": "5-1-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Laura",
+				"sobrenome": "Grzyb",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "2-0-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Marta",
+				"sobrenome": "Sós",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "2-1-0",
+				"org": "oktagon",
+				"nascimento": 2004,
+				"mes": 7,
+				"altura": 165
+			},
+			{
+				"nome": "Megan",
+				"sobrenome": "Morris",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "2-3-0",
+				"org": "oktagon",
+				"nascimento": 1998,
+				"mes": 3,
+				"altura": 165
+			}
+		],
+		"F52": [
+			{
+				"nome": "Mallory",
+				"sobrenome": "Martin",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "11-6-0",
+				"org": "oktagon",
+				"nascimento": 1994,
+				"mes": 1,
+				"altura": 163,
+				"campeao": true
+			},
+			{
+				"nome": "Ayaka",
+				"sobrenome": "Miura",
+				"apelido": "Zombie",
+				"pais": "JPN",
+				"cartel": "16-7-0",
+				"org": "one",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 9,
+				"altura": 155
+			},
+			{
+				"nome": "Chihiro",
+				"sobrenome": "Sawada",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "12-1-1",
+				"org": "one",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 150
+			},
+			{
+				"nome": "Denice",
+				"sobrenome": "Zamboanga",
+				"apelido": "The Menace",
+				"pais": "PHI",
+				"cartel": "12-2-0",
+				"org": "one",
+				"nascimento": 1997,
+				"mes": 1,
+				"altura": 157
+			},
+			{
+				"nome": "Victória",
+				"sobrenome": "Souza",
+				"apelido": "Vick",
+				"pais": "BRA",
+				"cartel": "10-4-0",
+				"org": "one",
+				"nascimento": 1997,
+				"mes": 8,
+				"altura": 152
+			},
+			{
+				"nome": "Jihin",
+				"sobrenome": "Radzuan",
+				"apelido": "Shadow Cat",
+				"pais": "MAS",
+				"cartel": "10-5-0",
+				"org": "one",
+				"nascimento": 1998,
+				"mes": 9,
+				"altura": 157
+			},
+			{
+				"nome": "Anastasia",
+				"sobrenome": "Nikolakakos",
+				"apelido": "Anniemale",
+				"pais": "CAN",
+				"cartel": "7-0-0",
+				"org": "one",
+				"nascimento": 1989,
+				"mes": 11,
+				"altura": 152
+			},
+			{
+				"nome": "Itsuki",
+				"sobrenome": "Hirata",
+				"apelido": "Android 18",
+				"pais": "JPN",
+				"cartel": "9-5-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 157
+			},
+			{
+				"nome": "Magdalena",
+				"sobrenome": "Czaban",
+				"apelido": "The Powerpuff Girl",
+				"pais": "POL",
+				"cartel": "6-0-0",
+				"org": "one",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 155
+			},
+			{
+				"nome": "Gabriela",
+				"sobrenome": "Fujimoto",
+				"apelido": "Gabi",
+				"pais": "BRA",
+				"cartel": "7-2-0",
+				"org": "one",
+				"nascimento": 2003,
+				"mes": 2,
+				"altura": 163
+			},
+			{
+				"nome": "Natalie",
+				"sobrenome": "Salcedo",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-2-0",
+				"org": "one",
+				"nascimento": 1992,
+				"mes": 3,
+				"altura": 152
+			},
+			{
+				"nome": "Ayaka",
+				"sobrenome": "Hamasaki",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "25-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Seika",
+				"sobrenome": "Izawa",
+				"apelido": "Starflower",
+				"pais": "JPN",
+				"cartel": "15-0-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Rena",
+				"sobrenome": "Kubota",
+				"apelido": "RENA",
+				"pais": "JPN",
+				"cartel": "15-5-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Saori",
+				"sobrenome": "Oshima",
+				"apelido": "Little Giant",
+				"pais": "JPN",
+				"cartel": "14-6-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Katharina",
+				"sobrenome": "Dalisda",
+				"apelido": "Tigress",
+				"pais": "GER",
+				"cartel": "11-4-0",
+				"org": "oktagon",
+				"nascimento": 1991,
+				"mes": 9,
+				"altura": 160
+			},
+			{
+				"nome": "Ewelina",
+				"sobrenome": "Woźniak",
+				"apelido": "The Mad Queen",
+				"pais": "POL",
+				"cartel": "9-3-0",
+				"org": "ksw"
+			},
+			{
+				"nome": "Josefine",
+				"sobrenome": "Lindgren Knutsson",
+				"apelido": "Thunder",
+				"pais": "SWE",
+				"cartel": "8-2-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 160
+			},
+			{
+				"nome": "Machi",
+				"sobrenome": "Fukuda",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "7-2-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Mileide",
+				"sobrenome": "Simplicio",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-3-0",
+				"org": "oktagon",
+				"nascimento": 2000,
+				"mes": 11,
+				"altura": 165
+			},
+			{
+				"nome": "Claire",
+				"sobrenome": "Lopez",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "8-7-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Shim",
+				"sobrenome": "Yu-ri",
+				"apelido": "",
+				"pais": "KOR",
+				"cartel": "6-5-0",
+				"org": "rizin"
+			},
+			{
+				"nome": "Monika",
+				"sobrenome": "Chochlíková",
+				"apelido": "",
+				"pais": "SVK",
+				"cartel": "3-1-0",
+				"org": "oktagon",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 170
+			},
+			{
+				"nome": "Kate",
+				"sobrenome": "Oyama",
+				"apelido": "Lotus",
+				"pais": "JPN",
+				"cartel": "6-7-0",
+				"org": "rizin"
+			}
+		]
+	}
+}
