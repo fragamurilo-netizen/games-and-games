@@ -1,5 +1,11 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 140 de 15/12/2026 — CagePulse MMA 3.25.1 (versionCode 168) — Matchmaking pesa o caixa da liga
+
+- A Action do PR 148 (3.20.0, rodada 134) reprovou depois da junção em `tools/scenario_test.gd`: no cenário "A liga quase falida" (caixa de US$ 1,2 mi) a liga quebrava na segunda semana. O "Completar" da carreira nova escolhia as lutas pela nota de casamento sem olhar a bolsa: o card da primeira semana saiu com US$ 3,46 mi de bolsa fixa contra 1,63 mi na 3.16.0, com o mesmo hype (as preliminares quase não somam no hype da noite).
+- `Org.auto_fill` agora desconta `_cost_pen`: 10 × (bolsa fixa da tabela + metade da de vitória, dos dois) dividido pelo que a liga pode pagar por luta (um sexto do caixa, no mínimo US$ 60 mil). Liga rica quase não sente; liga apertada casa quem cabe no bolso. As Ideias de luta da tela não mudam (o presidente vê a bolsa na oferta).
+- Saiu como 3.22.1/165 (PR 152) e foi renumerada para 3.25.1/168 ao juntar a 3.25.0 (PR 154), que já tinha usado o 165 e a rodada 137 ficou sem uso. Verificação: `check_scripts` 568 scripts, 0 erros; `scenario_test` 0 falhas; nesta correção, antes da junção: `world_sim` presidente, `slots_test`, `plan_test`, `swap_test`, `rival_test`, `real_world_test`, `ufc_start_probe`, `ufc_card_probe`, `ufc_contract_probe`, `tv_specials_probe`, `victory_probe`, impressão de 26 semanas igual, os três saves do presidente e o portão de dez anos do presidente, todos sem falha. `matchmaking_probe`: hype médio por luta 32,7 (igual), categorias por card 10,3.
+
 ## Rodada 139 de 15/12/2026 — CagePulse MMA 3.25.0 (versionCode 167) — Cabelo, barba, pele e ajuste fino pelas fotos
 
 - Pedido do Murilo depois da 3.16.0: "Alcançar um NOVO nivel de qualidade na modelagem para ser muito mais próximo + tem que trazer o cabelo junto", "Rosto MUITO mais fiel", "até o corpo, tatuagens, TUDO". Saiu da 3.16.0 (`49a3485`), branch `claude/project-thread-jyeodj`, e juntou a 3.21.0 (`e3a63bb`, PRs 148 e 149) e a 3.24.0 do perfil (`a29d300`, PR 151, que já traz a 3.22.0 do PR 150). A 3.23.0/165 e a rodada 137 ficaram sem uso: o perfil fechou antes, então esta entra como 3.25.0/167. `Portraits.VERSION` 67.
