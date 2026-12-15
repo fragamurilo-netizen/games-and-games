@@ -45,6 +45,12 @@ Em 250 fichas, `estilo` e `estilo2` definem a combinação inicial. Os 74 partic
 
 Quando `estilo2` está ausente, o jogo compara o ritmo de golpes tentados, a parcela de ataques às pernas, o controle, as quedas e as tentativas de finalização. Exige no mínimo três lutas e 15 minutos de amostra. O cálculo em `UfcSample.complement` adiciona tempo de referência para conter valores extremos em amostras pequenas. Isso acrescentou 196 complementos de repertório. As outras 296 fichas mantêm apenas a base principal. Use `"estilo2": ""` para deixar só a base ou escolha uma das chaves em `data/world/styles.json`. As estimativas servem para o jogo e não comprovam formação formal em uma modalidade.
 
+## Repertório individual
+
+Cada atleta com lutas no UFC tem um repertório próprio em `data/world/repertorio_real.json`, gerado por `python3 tools/repertorio_real.py PASTA_DOS_CSVS --write` com a mesma revisão dos CSVs de Amostras estatísticas. O arquivo resume onde o atleta golpeia, de onde, em que ritmo, quanto derruba, controla e finaliza, e com que arma venceu. O jogo transforma isso em marcas de repertório, peso por golpe e por alvo, cadência, finalizações preferidas, estilo de jogo e jeito de se mover na luta 2D. São interpretações para a simulação.
+
+O campo opcional `golpes` do elenco lista até três golpes marcantes, com as chaves do motor (por exemplo `gancho`, `chute_baixo`, `joelhada`). O primeiro vira o golpe da casa. Os 128 preenchidos foram escritos à mão a partir de lutas públicas. Quem não tinha `perfil` recebeu pontos fortes e fracos pelos percentis da amostra, com no mínimo quatro lutas, ou escritos à mão para quem não tem amostra no UFC.
+
 ## Temporada e títulos
 
 A PFL em carreiras novas usa o [formato anunciado para o World Tournament de 2025](https://pflmma.com/news/pfl-announces-2025-world-tournament). São oito categorias com até oito atletas cada, incluindo os galos e os médios. As quartas e semifinais duram até três rounds, as finais até cinco. O [bônus de campeão de US$ 500 mil](https://pflmma.com/news/pfl-announces-dates-and-locations-for-2025-world-tournament-finals) é separado das bolsas de luta. O jogo adapta o calendário e concentra as finais numa noite. Empates continuam como empates no cartel. Na chave, o jogo usa a soma dos cartões, a classificação original e, em último caso, sorteio determinístico. Carreiras anteriores mantêm o contrato da temporada com seis divisões e prêmio de US$ 1 milhão.

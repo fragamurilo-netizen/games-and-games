@@ -544,6 +544,8 @@ var prof: Array = [{}, {}]
 ## `_base` zera quando os planos são relidos (`_reread`) e quando a forma do dia entra.
 var _base: Array = [{}, {}]
 var _trait: Array = [{}, {}]
+## Cadência própria do atleta real (RealRep); 1 para os demais.
+var _pace: Array = [1.0, 1.0]
 var _sk: Array = [{}, {}]
 ## Golpe da casa de cada lado (ver Signature): sai mais e acerta um pouco mais.
 var sigs: Array = ["", ""]
@@ -613,6 +615,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# Repertório da escola com as marcas do estilo de jogo (pressão, contra-ataque, sprawl...).
 	prof = [Archetype.profile(fa), Archetype.profile(fb)]
 	_trait = [prof[0]["traits"], prof[1]["traits"]]
+	_pace = [float(prof[0].get("pace", 1.0)), float(prof[1].get("pace", 1.0))]
 	_sk = [{}, {}]
 	for i in 2:
 		_style[i] = STYLE_TEMPO[Archetype.of(f[i])]
@@ -1045,6 +1048,8 @@ func _rate(i: int) -> float:
 	r *= 1.0 - 0.19 * float(s[i].winded) - 0.065 * float(s[i].sting)
 	# Quem é de volume solta mais golpes por lance.
 	r *= (1.0 + 0.14 * _tr(i, "volume")) * _style[i].x
+	# Atleta real: a cadência que ele mostrou no UFC (RealRep).
+	r *= _pace[i]
 	r *= 1.0 - float(_counter_risk[i]) * (0.19 - 0.055 * int(p.postura))
 	# Faro de nocaute: o outro balançou e ele acelera (cada um no seu jeito).
 	var opp_rock := float(s[1 - i]["rock"])
@@ -1804,6 +1809,7 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 	var low_k := 1.0 + 0.8 * _tr(i, "low_kicks")
 	var body_k := 1.0 + 0.5 * _tr(i, "body")
 	var no_elbows := not bool(rules.get("elbows", true))
+	var zone_k: Dictionary = prof[i].get("zone", {})
 	for k: String in keys:
 		var sp: Dictionary = STRIKES[k]
 		var z: String = sp["zone"]
@@ -1817,6 +1823,7 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 			w *= low_k
 		if z == "body":
 			w *= body_k
+		w *= float(zone_k.get(z, 1.0))
 		w *= Persona.strike_k(f[i], k, z)
 		var accent: Vector3 = _rhythm[i]
 		if school in ["jab", "direto", "chute_frontal", "chute_lateral"]:

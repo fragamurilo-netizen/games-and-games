@@ -7535,7 +7535,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 			var hd := float(m["hands"]) * (1.0 - r.bruise)
 			p[ld + "a_s"] += hd
 			p[rr + "a_s"] += hd * 0.7
-			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"])
+			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"]) + 3.0 * float(m.get("lean", 0.0))
 			_habit(r, p, m, t)
 			# Cansaço: as mãos caem, o tronco pesa e o peito sobe e desce.
 			for side: String in ["na", "fa"]:
