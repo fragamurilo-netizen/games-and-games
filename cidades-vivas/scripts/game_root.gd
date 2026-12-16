@@ -61,6 +61,7 @@ func _ready() -> void:
 	fx = Fx.new()
 	world.add_child(fx)
 	Weather.build(self, rng.randi())
+	WeatherFx.build(world, sky)
 	BeachSafety.build(world, city, sim, self)
 	camera = CameraRig.new()
 	world.add_child(camera)

@@ -8,8 +8,12 @@ extends RefCounted
 ## Molhado: a roupa escurece até onde a água chegou e seca aos poucos (mais rápido no sol, nunca
 ## na chuva); a pistola molhada falha; o celular no bolso estraga se a pessoa nadar com ele.
 ## Resgate: o salva-vidas (`BeachSafety`) chama `tow_to` e o nado passa a ser o reboque dele.
+## Qualquer água: mar, rio, lago ou piscina (`Water.at`); no rio a correnteza leva como a do mar.
+## Mergulho (segurando "agachar" no fundo, ou `dive_wish`): desce até ~2,6 m ou até perto do
+## fundo, a onda empurra menos, gasta o ar (`breath`, apneia de ~40 s) e solta bolhas; sem ar
+## volta à tona afogando.
 
-enum { DRY, WADE, SWIM }
+enum { DRY, WADE, SWIM, DIVE }
 
 var state := DRY
 var stamina := 1.0                 # 0..1
@@ -23,39 +27,50 @@ var gun_wet := 0.0                 # 0..1 pólvora/mecanismo molhado
 var tow_to := Vector3.INF          # reboque do salva-vidas até este ponto da areia
 var tow_speed := 1.4
 var _shown_wet := -1.0
+var breath := 1.0                  # 0..1 ar no mergulho
+var dive_wish := false             # mergulhar (além da tecla "agachar"; usado no teste)
+var _bubble_t := 0.0
 
 
 static func float_y(p: Vector3) -> float:
 	## Altura dos pés de quem nada no ponto (o corpo deitado fica logo abaixo da superfície).
-	if Ocean.current == null:
+	var w := Water.at(p.x, p.z)
+	if w == null:
 		return p.y
-	return Ocean.current.height_at(p.x, p.z) - 0.16
+	return float(w.call("height_at", p.x, p.z)) - 0.16
 
 
 func _cfg(k: String, d: float) -> float:
-	if Ocean.current == null:
-		return d
-	return float(Ocean.current.cfg.get("nado", {}).get(k, d))
+	return float(Water.cfg().get("nado", {}).get(k, d))
 
 
 func update(pl: CharacterBody3D, wish: Vector3, run: bool, delta: float) -> Dictionary:
 	## Chamado a cada quadro a pé. Devolve {"swim": bool, "slow": fator de velocidade ao andar,
 	## "push": Vector3 de empurrão da água}. Quando "swim" é true o nado já moveu o corpo.
-	var oc := Ocean.current
-	if oc == null:
-		return {"swim": false, "slow": 1.0, "push": Vector3.ZERO}
 	var p := pl.global_position
-	var surf := oc.height_at(p.x, p.z)
-	var bed := oc.terrain.height(p.x, p.z)
+	var oc: Object = Water.at(p.x, p.z)
+	if oc == null:
+		state = DRY
+		drowning = 0.0
+		breath = minf(breath + delta * 0.25, 1.0)
+		stamina = minf(stamina + delta * 0.08, 1.0)
+		return {"swim": false, "slow": 1.0, "push": Vector3.ZERO}
+	var surf: float = oc.height_at(p.x, p.z)
+	var bed: float = oc.bed_at(p.x, p.z)
 	var col := surf - bed
 	var feet_depth := surf - p.y
 	var swim_d := _cfg("profundidade_nado", 1.2)
 	var stand_d := _cfg("profundidade_pe", 0.95)
 	_toast_t = maxf(_toast_t - delta, 0.0)
 	var prev := state
-	if state == SWIM:
+	var want_dive := dive_wish or (InputMap.has_action("agachar") and Input.is_action_pressed("agachar"))
+	if state == SWIM or state == DIVE:
 		if col < stand_d:
 			state = WADE
+		elif want_dive and col > 1.6 and breath > (0.05 if state == DIVE else 0.3) and tow_to == Vector3.INF:
+			state = DIVE
+		else:
+			state = SWIM
 	elif col > swim_d and feet_depth > swim_d * 0.6:
 		state = SWIM
 	elif feet_depth > 0.12:
@@ -64,13 +79,15 @@ func update(pl: CharacterBody3D, wish: Vector3, run: bool, delta: float) -> Dict
 		state = DRY
 	if prev == DRY and state != DRY and absf(pl.velocity.y) > 3.0:
 		oc.splash(p, clampf(absf(pl.velocity.y) / 6.0, 0.5, 2.0))
+	if state != DIVE:
+		breath = minf(breath + delta * 0.25, 1.0)
 	if state == DRY:
 		stamina = minf(stamina + delta * 0.08, 1.0)
 		drowning = 0.0
 		tow_to = Vector3.INF
 		return {"swim": false, "slow": 1.0, "push": Vector3.ZERO}
 	_soak(pl, feet_depth if state == WADE else 2.2)
-	var flow := oc.velocity_at(p.x, p.z)
+	var flow: Vector3 = oc.velocity_at(p.x, p.z)
 	if tow_to != Vector3.INF:
 		return _towed(pl, delta)
 	if state == WADE:
@@ -81,26 +98,37 @@ func update(pl: CharacterBody3D, wish: Vector3, run: bool, delta: float) -> Dict
 		var push := flow * clampf(dd * 0.9, 0.0, 0.9)
 		push.y = 0.0
 		return {"swim": false, "slow": slow, "push": push}
-	# ---- nadando
-	var spd := _cfg("velocidade_rapida", 1.85) if run and stamina > 0.05 else _cfg("velocidade", 1.05)
+	# ---- nadando ou mergulhando
+	var diving := state == DIVE
+	var spd := _cfg("velocidade_mergulho", 1.2) if diving else (_cfg("velocidade_rapida", 1.85) if run and stamina > 0.05 else _cfg("velocidade", 1.05))
 	var stroke := wish * spd
-	var cur := oc.current_at(p.x, p.z)
+	var cur: Vector3 = oc.current_at(p.x, p.z)
 	var against := maxf(-stroke.normalized().dot(cur), 0.0) * cur.length() if stroke.length() > 0.1 else 0.0
 	var drain := (0.0 if stroke.length() < 0.1 else (1.0 / _cfg("folego_s", 150.0))) * (2.2 if run else 1.0) + against * 0.012
 	stamina = clampf(stamina - drain * delta + (0.012 * delta if stroke.length() < 0.1 else 0.0), 0.0, 1.0)
+	if diving:
+		breath = maxf(breath - delta / _cfg("apneia_s", 40.0), 0.0)
 	if stamina <= 0.0:
 		stroke *= 0.25
-	var v := stroke + Vector3(flow.x, 0, flow.z)
+	# embaixo d'água a onda empurra menos (o vai e vem da onda cai com a profundidade)
+	var v := stroke + Vector3(flow.x, 0, flow.z) * (0.5 if diving else 1.0)
 	pl.velocity.x = move_toward(pl.velocity.x, v.x, delta * 3.5)
 	pl.velocity.z = move_toward(pl.velocity.z, v.z, delta * 3.5)
-	var target := surf - 0.16 - (0.0 if stamina > 0.0 else minf(drowning * 0.35, 1.6))
-	pl.velocity.y = clampf((target - p.y) * 6.0, -3.0, 4.0)
+	var no_air := stamina <= 0.0 or (diving and breath <= 0.0)
+	var target := surf - 0.16 - (0.0 if not no_air else minf(drowning * 0.35, 1.6))
+	if diving and not no_air:
+		target = maxf(surf - _cfg("profundidade_mergulho", 2.6), bed + 0.3)
+	pl.velocity.y = clampf((target - p.y) * (2.5 if diving else 6.0), -2.0 if diving else -3.0, 4.0)
 	pl.move_and_slide()
 	_wake_t -= delta
-	if _wake_t <= 0.0 and Vector2(pl.velocity.x, pl.velocity.z).length() > 0.5:
+	if not diving and _wake_t <= 0.0 and Vector2(pl.velocity.x, pl.velocity.z).length() > 0.5:
 		oc.add_wake(pl.global_position, 0.25)
 		_wake_t = 0.6
-	if stamina <= 0.0:
+	_bubble_t -= delta
+	if diving and _bubble_t <= 0.0:
+		oc.add_wake(pl.global_position, 0.08)        # bolhas chegando na superfície
+		_bubble_t = 1.2
+	if no_air:
 		drowning += delta
 	else:
 		drowning = maxf(drowning - delta * 2.0, 0.0)
@@ -109,11 +137,13 @@ func update(pl: CharacterBody3D, wish: Vector3, run: bool, delta: float) -> Dict
 		_say(pl, "Corrente de retorno puxando para o fundo. Nade de lado, paralelo à praia.")
 	elif oc.rip_mask(Vector2(p.x, p.z)) < 0.1:
 		_rip_warned = false
-	if stamina < 0.2 and stamina > 0.0:
+	if diving and breath < 0.25 and breath > 0.0:
+		_say(pl, "Ficando sem ar. Solte para subir.")
+	elif stamina < 0.2 and stamina > 0.0:
 		_say(pl, "Cansado de nadar. Volte para a areia.")
-	elif stamina <= 0.0:
+	elif no_air:
 		_say(pl, "Afogando! Sem fôlego.")
-	return {"swim": true, "slow": 1.0, "push": Vector3.ZERO, "drown": drowning > 1.0}
+	return {"swim": true, "slow": 1.0, "push": Vector3.ZERO, "drown": drowning > 1.0, "dive": diving}
 
 
 func is_towed() -> bool:
@@ -132,7 +162,7 @@ func _towed(pl: CharacterBody3D, delta: float) -> Dictionary:
 	pl.velocity.x = v.x
 	pl.velocity.z = v.z
 	var p := pl.global_position
-	pl.velocity.y = clampf((Ocean.current.height_at(p.x, p.z) - 0.16 - p.y) * 6.0, -3.0, 4.0)
+	pl.velocity.y = clampf((float_y(p) - p.y) * 6.0, -3.0, 4.0)
 	pl.move_and_slide()
 	return {"swim": true, "slow": 1.0, "push": Vector3.ZERO, "drown": false}
 
@@ -152,7 +182,7 @@ func _soak(pl: Node, h: float) -> void:
 
 func dry(pl: Node, delta: float) -> void:
 	## Todo quadro, em qualquer modo (a pé, dirigindo, sentado).
-	var mc: Dictionary = Ocean.current.cfg.get("molhado", {}) if Ocean.current else {}
+	var mc: Dictionary = Water.cfg().get("molhado", {})
 	var rate := 1.0 / maxf(float(mc.get("secar_s", 300.0)), 1.0)
 	var wx := Weather.current
 	if wx:
@@ -182,7 +212,7 @@ static func apply_wet(body: Variant, amount: float, height: float) -> void:
 
 func gun_misfires(rng: RandomNumberGenerator) -> bool:
 	## Pistola que foi para a água falha (pólvora e mecanismo molhados) até secar.
-	var mc: Dictionary = Ocean.current.cfg.get("molhado", {}) if Ocean.current else {}
+	var mc: Dictionary = Water.cfg().get("molhado", {})
 	return gun_wet > 0.05 and rng.randf() < gun_wet * float(mc.get("falha_pistola", 0.8))
 
 

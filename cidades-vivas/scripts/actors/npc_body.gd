@@ -58,6 +58,7 @@ func _process(delta: float) -> void:
 	if p.in_uniform != _uniform:
 		_rebuild()
 	var wpose := NpcWater.update(p, delta)   # no mar: anda no raso, foge da onda, a corrente leva
+	NpcWater.wet_clothes(self, p, delta)    # roupa molhada (água ou chuva) e secando
 	var target := p.pos
 	global_position = target
 	var moved := (target - _last_pos).length()

@@ -24,10 +24,13 @@
   "velocidade": 1.05,
   "velocidade_rapida": 1.85,
   "folego_s": 150,
-  "dano_afogando": 9.0
+  "dano_afogando": 9.0,
+  "apneia_s": 40,
+  "profundidade_mergulho": 2.6,
+  "velocidade_mergulho": 1.2
  },
  "molhado": {"_doc": "roupa e coisas no bolso", "secar_s": 300, "secar_sol_mult": 1.8, "pistola_secar_s": 240, "falha_pistola": 0.8},
  "salva_vidas": {"_doc": "resgate (cap. 12.5)", "alcance": 260, "corrida": 5.4, "nado": 2.3, "reboque": 1.4, "saude_resgate": 35, "minutos_resgate": 25},
- "npc": {"_doc": "moradores na água", "fadiga_retorno_s": 60, "chance_sabe_sair": 0.6, "fuga_onda_altura": 0.45, "longe_da_vaga_m": 7},
+ "npc": {"_doc": "moradores na água; afogar_s = tempo afogando até a onda jogar para o raso (criança e adolescente) ou o adulto morrer", "fadiga_retorno_s": 60, "afogar_s": 30, "chance_sabe_sair": 0.6, "fuga_onda_altura": 0.45, "longe_da_vaga_m": 7},
  "densidades": {"_doc": "kg/m³ por tipo físico; objeto sem tipo usa massa/volume da colisão", "madeira": 600, "plastico": 300, "isopor": 40, "borracha": 1100, "vidro": 2500, "metal": 7800, "corpo": 985, "agua": 1025}
 }

@@ -587,9 +587,10 @@ func _process(_delta: float) -> void:
 	stars.searching = game.crime.searching
 	health_bar.value = p.health
 	(health_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("58d68d") if p.health > 35 else Color("ff4d5a")
-	breath_bar.visible = p.swim.state != Swimmer.DRY or p.swim.stamina < 0.99
-	breath_bar.value = p.swim.stamina
-	(breath_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("5dade2") if p.swim.stamina > 0.25 else Color("ff4d5a")
+	var air: float = p.swim.breath if p.swim.state == Swimmer.DIVE else p.swim.stamina
+	breath_bar.visible = p.swim.state != Swimmer.DRY or p.swim.stamina < 0.99 or p.swim.breath < 0.99
+	breath_bar.value = air
+	(breath_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("ff4d5a") if air <= 0.25 else (Color("a9dcf5") if p.swim.state == Swimmer.DIVE else Color("5dade2"))
 	if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
 		lbl_speed.text = "%d" % int(absf(p.vehicle.speed) * 3.6)
 		lbl_unit.text = "KM/H  ·  " + String(p.vehicle.def.get("nome", "")).to_upper()

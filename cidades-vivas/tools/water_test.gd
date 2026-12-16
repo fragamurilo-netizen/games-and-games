@@ -7,6 +7,9 @@ extends Node
 ##   · lancha acompanha a onda; carro afoga o motor.
 ##   · clima muda o mar sem salto; bandeiras; moradores no mar (retorno, onda, bandeira vermelha);
 ##   · salva-vidas resgata quem se afoga; roupa molhada seca; pistola molhada falha.
+##   · sem salva-vidas, adulto morre afogado e adolescente não; roupa de morador molha e seca;
+##   · piscina, lago e rio pela mesma porta (`Water`): nadar, boiar, correnteza do rio; mergulho;
+##   · visual do clima (céu fechado, neblina, anéis de chuva na água).
 ## godot --headless --path . -- --tool=water_test
 ## Com tela salva fotos da praia em várias condições do mar:
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
@@ -63,6 +66,9 @@ func _run() -> void:
 	_test_weather_blend(world)
 	_test_beach(world)
 	_test_wet()
+	await _test_water_bodies(world)
+	await _test_dive(world)
+	_test_weather_fx(world)
 	_finish()
 
 
@@ -434,6 +440,64 @@ func _test_beach(world: Node3D) -> void:
 	_ok(not bs.allows_swim(RandomNumberGenerator.new()), "morador entra no mar com bandeira vermelha")
 	oc.set_condition("normal")
 	bs.step(0.1)
+	_test_drowning(sim, bs, guard, o)
+
+
+func _drown_until_end(q: Person, at: Vector2) -> void:
+	q.state = Person.ACT
+	q.goal = {"act": "nadar", "pos": Vector3(at.x, 0, at.y)}
+	q.act_until = Clock.minutes + 600.0
+	q.pos = Vector3(at.x, oc.terrain.height(at.x, at.y), at.y)
+	q.swim = {}
+	NpcWater.update(q, 0.0)
+	q.swim["afogando"] = true
+	q.swim["afog_t"] = 0.0
+	for i in 30 * 40:
+		oc.step(1.0 / 30.0)
+		if NpcWater.update(q, 1.0 / 30.0) == "morto" or q.state == Person.DEAD or not q.swim.get("afogando", false):
+			break
+
+
+func _test_drowning(sim: SimWorld, bs: BeachSafety, guard: Person, at: Vector2) -> void:
+	# sem salva-vidas de plantão: adulto morre afogado; adolescente a onda joga para o raso
+	guard.state = Person.IDLE
+	guard.goal = {}
+	bs.rescue = {}
+	var adult: Person = null
+	var teen: Person = null
+	for p: Person in sim.people:
+		if p.state == Person.DEAD or p.job == "salva_vidas":
+			continue
+		if adult == null and p.is_adult() and p.age < 60 and p.swim.is_empty():
+			adult = p
+		elif teen == null and p.age >= 13 and p.age <= 17:
+			teen = p
+	_ok(adult != null and teen != null, "sem adulto ou adolescente para o teste de afogamento")
+	if adult == null or teen == null:
+		return
+	_drown_until_end(adult, at)
+	_drown_until_end(teen, at + Vector2(3, 0))
+	print("afogamento sem salva-vidas: adulto %s, adolescente %s" % ["morreu" if adult.state == Person.DEAD else "vivo", "morreu" if teen.state == Person.DEAD else "vivo"])
+	_ok(adult.state == Person.DEAD, "adulto sem resgate não morre afogado")
+	_ok(teen.state != Person.DEAD and not teen.swim.get("afogando", false), "adolescente morreu afogado ou não saiu do afogamento")
+	# roupa de morador: molha na água e seca depois
+	var nb := Node3D.new()
+	add_child(nb)
+	var dp := _deep_point(2.0)
+	teen.pos = Vector3(dp.x, oc.terrain.height(dp.x, dp.z), dp.z)
+	nb.global_position = teen.pos
+	teen.bid = -1
+	NpcWater.wet_clothes(nb, teen, 0.1)
+	var mw: Vector2 = teen.get_meta("molhado", Vector2.ZERO)
+	teen.pos = Vector3(dp.x, 5.0, -100.0)
+	nb.global_position = teen.pos
+	for i in 60 * 30:
+		NpcWater.wet_clothes(nb, teen, 1.0)
+	var md: Vector2 = teen.get_meta("molhado", Vector2.ZERO)
+	print("roupa do morador: na água %.2f até %.1f m; seca para %.2f" % [mw.x, mw.y, md.x])
+	_ok(mw.x > 0.9 and mw.y > 1.0, "morador na água não molha a roupa")
+	_ok(md.x < 0.05, "roupa do morador não seca")
+	nb.queue_free()
 
 
 func _test_wet() -> void:
@@ -453,6 +517,126 @@ func _test_wet() -> void:
 	_ok(fails > 50, "pistola molhada quase não falha")
 	_ok(sw.wet < 0.05 and sw.gun_wet < 0.05, "roupa e pistola não secam")
 	dummy.free()
+
+
+# ------------------------------------------------------------------ piscina, lago, rio, mergulho
+
+class Body extends CharacterBody3D:
+	var swim := Swimmer.new()
+	var health := 100.0
+	var bag: Array = []
+
+
+func _swimmer_at(world: Node3D, p: Vector3) -> Body:
+	var b := Body.new()
+	b.collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position = Vector3(0, 0.875, 0)
+	b.add_child(cs)
+	world.add_child(b)
+	b.global_position = p
+	return b
+
+
+func _test_water_bodies(world: Node3D) -> void:
+	# longe da cidade, em terreno sem colisão: a água é que segura
+	var pool := WaterBody.pool(world, Rect2(-600, -600, 12, 6), 10.0, 1.9, 1.1)
+	var lake := WaterBody.lake(world, PackedVector2Array([Vector2(-700, -700), Vector2(-640, -705), Vector2(-630, -650), Vector2(-690, -640)]), 8.0, 4.0)
+	var river := WaterBody.river(world, [[-560, -760, 5.0, 14.0], [-520, -760, 4.9, 14.0], [-480, -750, 4.8, 16.0], [-440, -750, 4.7, 16.0]], 1.3, 2.6)
+	_ok(Water.at(-594, -597) == pool and Water.at(-670, -670) == lake and Water.at(-500, -756) == river, "Water.at não acha a água certa")
+	_ok(Water.at(-500, -740) != river, "rio cobre a margem")
+	_ok(absf(pool.water_depth_at(-599, -597) - 1.1) < 0.05 and absf(pool.water_depth_at(-589, -597) - 1.9) < 0.05, "piscina sem lado raso e fundo")
+	_ok(lake.water_depth_at(-668, -672) > lake.water_depth_at(-698, -690), "lago não fica mais fundo longe da margem")
+	var c_mid := river.current_at(-500, -755)
+	var c_edge := river.current_at(-500, -755 + 6.5)
+	print("rio: correnteza no meio %.2f m/s, na margem %.2f m/s" % [c_mid.length(), c_edge.length()])
+	_ok(c_mid.x > 1.0 and c_mid.length() > c_edge.length() * 1.5, "rio sem correnteza (ou igual na margem)")
+	# nadar na piscina: boia na superfície, a 10 m de altura
+	var a := _swimmer_at(world, Vector3(-591, 10.0 - 1.9 + 0.1, -597))
+	for i in 60 * 3:
+		await get_tree().physics_frame
+		a.swim.update(a, Vector3.ZERO, false, 1.0 / 60.0)
+	print("piscina: estado %d, pés %.2f (água 10.00)" % [a.swim.state, a.global_position.y])
+	_ok(a.swim.state == Swimmer.SWIM and absf(a.global_position.y - (10.0 - 0.16)) < 0.3, "não nada na piscina")
+	# o rio leva quem não nada
+	a.global_position = Vector3(-540, 4.9 - 0.16, -760)
+	var x0 := a.global_position.x
+	for i in 60 * 5:
+		await get_tree().physics_frame
+		a.swim.update(a, Vector3.ZERO, false, 1.0 / 60.0)
+	print("rio: levou o nadador %.1f m em 5 s" % (a.global_position.x - x0))
+	_ok(a.global_position.x - x0 > 3.0, "correnteza do rio não leva o nadador")
+	a.queue_free()
+	# madeira boia no lago
+	var wood := _box(world, Vector3(-668, 9.0, -672), Vector3(1.0, 0.3, 0.6), "madeira", 108.0)
+	wood.collision_mask = 0
+	for i in 60 * 6:
+		await get_tree().physics_frame
+	print("lago: madeira em %.2f (água 8.00)" % wood.global_position.y)
+	_ok(absf(wood.global_position.y - 8.0) < 0.4, "madeira não boia no lago")
+	wood.queue_free()
+	for b: WaterBody in [pool, lake, river]:
+		b.queue_free()
+	await get_tree().process_frame
+	_ok(Water.bodies.is_empty(), "água removida continua registrada")
+
+
+func _test_dive(world: Node3D) -> void:
+	oc.set_condition("calmo")
+	var p := _deep_point(4.5)
+	var a := _swimmer_at(world, Vector3(p.x, oc.height_at(p.x, p.z) - 0.16, p.z))
+	a.swim.state = Swimmer.SWIM
+	a.swim.dive_wish = true
+	var deepest := 0.0
+	for i in 60 * 8:
+		await get_tree().physics_frame
+		a.swim.update(a, Vector3.ZERO, false, 1.0 / 60.0)
+		deepest = maxf(deepest, oc.height_at(a.global_position.x, a.global_position.z) - a.global_position.y)
+	var air := a.swim.breath
+	print("mergulho: estado %d, desceu %.2f m, ar %.2f depois de 8 s" % [a.swim.state, deepest, air])
+	_ok(a.swim.state == Swimmer.DIVE and deepest > 1.6, "não mergulha")
+	_ok(air < 0.9 and air > 0.6, "mergulho não gasta o ar na medida (%.2f)" % air)
+	# sem ar: sobe à força, mesmo segurando o mergulho
+	a.swim.breath = 0.0
+	for i in 60 * 1:
+		await get_tree().physics_frame
+		a.swim.update(a, Vector3.ZERO, false, 1.0 / 60.0)
+	var gap := oc.height_at(a.global_position.x, a.global_position.z) - 0.16 - a.global_position.y
+	_ok(a.swim.state == Swimmer.SWIM and gap < 0.5, "sem ar não volta à tona (%.2f m abaixo)" % gap)
+	a.swim.dive_wish = false
+	for i in 60 * 6:
+		await get_tree().physics_frame
+		a.swim.update(a, Vector3.ZERO, false, 1.0 / 60.0)
+	_ok(a.swim.state == Swimmer.SWIM and a.swim.breath > 0.9, "não volta à tona e não recupera o ar")
+	a.queue_free()
+	oc.set_condition("normal")
+
+
+func _test_weather_fx(world: Node3D) -> void:
+	var sky := SkyRig.new()
+	sky.fixed_hour = 13.0
+	world.add_child(sky)
+	var fx := WeatherFx.build(world, sky)
+	var wx := Weather.current
+	wx.force("sol")
+	sky.update_sky()
+	var sun_clear := sky.sun.light_energy
+	wx.force("temporal")
+	fx.cloud = 1.0
+	sky.update_sky()
+	fx.step(0.0)
+	var sun_storm := sky.sun.light_energy
+	var rain: float = oc.mat_near.get_shader_parameter("rain")
+	print("clima visual: sol %.2f -> %.2f no temporal, neblina %s, chuva na água %.2f" % [sun_clear, sun_storm, sky.env.fog_enabled, rain])
+	_ok(sun_storm < sun_clear * 0.5, "temporal não fecha o céu")
+	_ok(sky.env.fog_enabled and rain > 0.9, "temporal sem neblina ou sem chuva na água")
+	wx.force("sol")
+	fx.queue_free()
+	sky.queue_free()
 
 
 # ------------------------------------------------------------------ fotos

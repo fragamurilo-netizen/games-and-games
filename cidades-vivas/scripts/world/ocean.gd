@@ -458,6 +458,11 @@ func normal_at(x: float, z: float) -> Vector3:
 	return Vector3(-(hx - h0) / e, 1.0, -(hz - h0) / e).normalized()
 
 
+func bed_at(x: float, z: float) -> float:
+	## Altura do fundo (a mesma interface do `WaterBody`, ver `Water`).
+	return terrain.height(x, z)
+
+
 func water_depth_at(x: float, z: float) -> float:
 	## Coluna de água no ponto (superfície menos fundo); <= 0 é seco.
 	return height_at(x, z) - terrain.height(x, z)
@@ -722,6 +727,11 @@ func add_wake(p: Vector3, strength := 1.0) -> void:
 
 func splash(p: Vector3, strength := 1.0) -> void:
 	add_wake(p, clampf(strength, 0.3, 2.0))
+	splash_fx(Vector3(p.x, height_at(p.x, p.z), p.z), strength)
+
+
+func splash_fx(at: Vector3, strength := 1.0) -> void:
+	## Só as gotas (o respingo de qualquer água: mar, rio, piscina).
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
 	var ps := CPUParticles3D.new()
@@ -751,7 +761,7 @@ func splash(p: Vector3, strength := 1.0) -> void:
 	grad.set_color(1, Color(1, 1, 1, 0.0))
 	ps.color_ramp = grad
 	add_child(ps)
-	ps.global_position = Vector3(p.x, height_at(p.x, p.z), p.z)
+	ps.global_position = at
 	ps.emitting = true
 	_splashes.append({"node": ps, "t": 0.0})
 
