@@ -29,6 +29,13 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
   avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
   árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
+- Água (cap. 12.5/22.4): `world/ocean.gd` (`Ocean`, mar com ondas que refratam e quebram, maré,
+  retornos, empuxo `floater.gd`, lancha e carro na água; `blend_to` troca o mar aos poucos),
+  `actors/swimmer.gd` (nado, fôlego, afogamento, roupa e pistola molhadas, reboque),
+  `actors/npc_water.gd` (moradores no mar) e `world/beach_safety.gd` (bandeiras e salva-vidas).
+  Parâmetros em `data/water.json`; teste `tools/water_test.gd`.
+- Clima: `world/weather.gd` (`Weather`, `data/weather.json`): sol, nublado, chuva, temporal e
+  ressaca; o vento decide o mar e a chuva liga `cv_wet`.
 - Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, madeira…, com
   recorte de parede e raio-x perto do jogador), `glass`, `water`, `terrain`, `foliage`,
   `character` e `outline` (contorno leve de "maquete").

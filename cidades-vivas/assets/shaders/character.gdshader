@@ -6,9 +6,13 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float cv_wet;
+// Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
+instance uniform float soak = 0.0;
+instance uniform float soak_h = 0.0;
 
 varying flat int mid;
 varying vec2 puv;
+varying float body_y;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -25,6 +29,7 @@ float vnoise(vec2 p) {
 void vertex() {
 	mid = int(UV.x + 0.5);
 	puv = UV2;
+	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
 void fragment() {
@@ -88,6 +93,14 @@ void fragment() {
 		spec = 0.25;
 	}
 	rough = mix(rough, 0.25, cv_wet * 0.5);
+	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
+	float sw = soak * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
+	if (sw > 0.001) {
+		bool cloth = mid == 1 || mid == 2 || mid == 7;
+		c *= mix(1.0, cloth ? 0.5 : (mid == 4 ? 0.7 : 0.94), sw);
+		rough = mix(rough, cloth ? 0.55 : 0.22, sw);
+		spec = mix(spec, 0.6, sw);
+	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	float dhx = dFdx(h);

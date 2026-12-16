@@ -50,6 +50,8 @@ var wind := 6.5
 var wind_dir := Vector2(0, 1)
 var swell_w: Array = [0.0, 0.0, 0.0]
 var swell_a: Array = [0.0, 0.0, 0.0]
+var swell_off: Array = [0.0, 0.0, 0.0]  # fase somada (transição de clima sem salto)
+var _blend: Dictionary = {}
 var chop_k: Array = []
 var chop_w: Array = []
 var chop_a: Array = []
@@ -118,14 +120,41 @@ func _load_cfg() -> Dictionary:
 
 
 func set_condition(id: String) -> void:
-	## calmo, normal, agitado, ressaca (data/water.json). Pode mudar a qualquer hora (clima).
+	## calmo, normal, agitado, ressaca (data/water.json). Troca na hora; para o clima use `blend_to`.
 	var c: Dictionary = cfg.get("condicoes", {}).get(id, {})
 	condition = id
-	swell_h = float(c.get("swell_altura", 1.1))
-	swell_period = float(c.get("swell_periodo", 9.5))
-	wind = float(c.get("vento", 6.5))
+	_blend = {}
+	swell_off = [0.0, 0.0, 0.0]
+	_apply(float(c.get("swell_altura", 1.1)), float(c.get("swell_periodo", 9.5)), float(c.get("vento", 6.5)), false)
+
+
+func blend_to(id: String, seconds := 90.0) -> void:
+	## Muda o mar aos poucos (o clima piorou). A fase das ondas é mantida, então nada salta.
+	if seconds <= 0.0 or swell_w[0] == 0.0:
+		set_condition(id)
+		return
+	var c: Dictionary = cfg.get("condicoes", {}).get(id, {})
+	condition = id
+	_blend = {"a": Vector3(swell_h, swell_period, wind),
+		"b": Vector3(float(c.get("swell_altura", 1.1)), float(c.get("swell_periodo", 9.5)), float(c.get("vento", 6.5))),
+		"t": 0.0, "dur": seconds}
+
+
+func flag() -> String:
+	## Bandeira do salva-vidas para o mar de agora: verde, amarela ou vermelha (data/water.json).
+	return str(cfg.get("bandeiras", {}).get(condition, "amarela"))
+
+
+func _apply(h: float, period: float, w: float, keep_phase: bool) -> void:
+	swell_h = h
+	swell_period = period
+	wind = w
 	for i in 3:
-		swell_w[i] = TAU / (swell_period * float(SWELL_T[i]))
+		var nw := TAU / (swell_period * float(SWELL_T[i]))
+		if keep_phase:
+			# fase = w·t + off: ao mudar w, o off compensa para a onda continuar de onde estava
+			swell_off[i] = float(swell_off[i]) + (float(swell_w[i]) - nw) * t
+		swell_w[i] = nw
 		swell_a[i] = swell_h * 0.5 * float(SWELL_A[i]) / 0.62   # a onda dominante tem metade da altura; as outras fazem as séries
 	chop_k.clear(); chop_w.clear(); chop_a.clear(); chop_d.clear()
 	var steep := clampf(0.035 + wind * 0.007, 0.03, 0.16)
@@ -139,7 +168,7 @@ func set_condition(id: String) -> void:
 		var a := base + float(CHOP_DIR[i])
 		chop_d.append(Vector2(sin(a), cos(a)))
 	if mat_near:
-		_push_uniforms()
+		_push_waves()
 
 
 # ------------------------------------------------------------------ montagem: profundidade e tempo de viagem
@@ -366,7 +395,7 @@ func eval_wave(x: float, z: float) -> Dictionary:
 	var cx := 0.0
 	var sy := 0.0
 	for i in 3:
-		var th: float = float(swell_w[i]) * (t + tt) + float(SWELL_PH[i])
+		var th: float = float(swell_w[i]) * (t + tt) + float(SWELL_PH[i]) + float(swell_off[i])
 		cx += float(swell_a[i]) * cos(th)
 		sy += float(swell_a[i]) * sin(th)
 	var env := sqrt(cx * cx + sy * sy) * _set_mod(p)
@@ -597,36 +626,43 @@ func _on_body_entered(b: Node3D) -> void:
 
 
 func _push_uniforms() -> void:
-	for m: ShaderMaterial in [mat_near]:
-		m.set_shader_parameter("bake", bake_tex)
-		m.set_shader_parameter("bake_origin", area.position)
-		m.set_shader_parameter("bake_n", Vector2(nx, nz))
-		m.set_shader_parameter("bake_cell", cell)
-		m.set_shader_parameter("sea_level", sea_level)
-		m.set_shader_parameter("swell_w", Vector3(swell_w[0], swell_w[1], swell_w[2]))
-		m.set_shader_parameter("swell_a", Vector3(swell_a[0], swell_a[1], swell_a[2]))
-		var ck := PackedFloat32Array(); var cw := PackedFloat32Array(); var ca := PackedFloat32Array()
-		var cd := PackedVector2Array()
-		for i in chop_k.size():
-			ck.append(chop_k[i]); cw.append(chop_w[i]); ca.append(chop_a[i]); cd.append(chop_d[i])
-		m.set_shader_parameter("chop_k", ck)
-		m.set_shader_parameter("chop_w", cw)
-		m.set_shader_parameter("chop_a", ca)
-		m.set_shader_parameter("chop_d", cd)
-		var rv := PackedVector4Array()
-		var rp := PackedVector4Array()
-		for i in MAX_RIPS:
-			if i < rips.size():
-				var r: Dictionary = rips[i]
-				rv.append(Vector4((r["o"] as Vector2).x, (r["o"] as Vector2).y, (r["s"] as Vector2).x, (r["s"] as Vector2).y))
-				rp.append(Vector4(r["w"], r["len"], r["v"], 0))
-			else:
-				rv.append(Vector4(0, 0, 0, 0))
-				rp.append(Vector4(1, 0, 0, 0))
-		m.set_shader_parameter("rips", rv)
-		m.set_shader_parameter("rip_p", rp)
-		m.set_shader_parameter("rip_count", rips.size())
-		m.set_shader_parameter("wind", wind)
+	var m := mat_near
+	m.set_shader_parameter("bake", bake_tex)
+	m.set_shader_parameter("bake_origin", area.position)
+	m.set_shader_parameter("bake_n", Vector2(nx, nz))
+	m.set_shader_parameter("bake_cell", cell)
+	m.set_shader_parameter("sea_level", sea_level)
+	var rv := PackedVector4Array()
+	var rp := PackedVector4Array()
+	for i in MAX_RIPS:
+		if i < rips.size():
+			var r: Dictionary = rips[i]
+			rv.append(Vector4((r["o"] as Vector2).x, (r["o"] as Vector2).y, (r["s"] as Vector2).x, (r["s"] as Vector2).y))
+			rp.append(Vector4(r["w"], r["len"], r["v"], 0))
+		else:
+			rv.append(Vector4(0, 0, 0, 0))
+			rp.append(Vector4(1, 0, 0, 0))
+	m.set_shader_parameter("rips", rv)
+	m.set_shader_parameter("rip_p", rp)
+	m.set_shader_parameter("rip_count", rips.size())
+	_push_waves()
+
+
+func _push_waves() -> void:
+	## O que muda com o clima: swell, fase somada, ondulação do vento.
+	var m := mat_near
+	m.set_shader_parameter("swell_w", Vector3(swell_w[0], swell_w[1], swell_w[2]))
+	m.set_shader_parameter("swell_a", Vector3(swell_a[0], swell_a[1], swell_a[2]))
+	m.set_shader_parameter("swell_off", Vector3(swell_off[0], swell_off[1], swell_off[2]))
+	var ck := PackedFloat32Array(); var cw := PackedFloat32Array(); var ca := PackedFloat32Array()
+	var cd := PackedVector2Array()
+	for i in chop_k.size():
+		ck.append(chop_k[i]); cw.append(chop_w[i]); ca.append(chop_a[i]); cd.append(chop_d[i])
+	m.set_shader_parameter("chop_k", ck)
+	m.set_shader_parameter("chop_w", cw)
+	m.set_shader_parameter("chop_a", ca)
+	m.set_shader_parameter("chop_d", cd)
+	m.set_shader_parameter("wind", wind)
 
 
 # ------------------------------------------------------------------ quadro a quadro
@@ -637,6 +673,13 @@ func _process(delta: float) -> void:
 
 func step(delta: float) -> void:
 	t += delta
+	if not _blend.is_empty():
+		_blend["t"] = float(_blend["t"]) + delta
+		var k := smoothstep(0.0, 1.0, clampf(float(_blend["t"]) / float(_blend["dur"]), 0.0, 1.0))
+		var v: Vector3 = (_blend["a"] as Vector3).lerp(_blend["b"], k)
+		_apply(v.x, v.y, v.z, true)
+		if k >= 1.0:
+			_blend = {}
 	var mare: Dictionary = cfg.get("mare", {})
 	var hours := Clock.minutes / 60.0 + float(mare.get("fase_horas", 0.0))
 	tide = float(mare.get("amplitude", 0.45)) * sin(TAU * hours / float(mare.get("periodo_horas", 12.42)))

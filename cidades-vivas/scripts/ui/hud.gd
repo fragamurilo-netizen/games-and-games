@@ -35,6 +35,7 @@ var lbl_ammo: Label
 var lbl_speed: Label
 var lbl_unit: Label
 var health_bar: ProgressBar
+var breath_bar: ProgressBar      # fôlego na água (some em terra quando cheio)
 var dossier: PanelContainer
 var dossier_body: VBoxContainer
 var taxi_panel: PanelContainer
@@ -165,6 +166,19 @@ void fragment() {
 	health_bar.add_theme_stylebox_override("background", bg)
 	health_bar.add_theme_stylebox_override("fill", fg)
 	holder.add_child(health_bar)
+	breath_bar = ProgressBar.new()
+	breath_bar.show_percentage = false
+	breath_bar.position = Vector2(0, 256)
+	breath_bar.size = Vector2(340, 5)
+	breath_bar.max_value = 1.0
+	breath_bar.step = 0.0
+	var bbg := bg.duplicate() as StyleBoxFlat
+	var bfg := fg.duplicate() as StyleBoxFlat
+	bfg.bg_color = Color("5dade2")
+	breath_bar.add_theme_stylebox_override("background", bbg)
+	breath_bar.add_theme_stylebox_override("fill", bfg)
+	breath_bar.visible = false
+	holder.add_child(breath_bar)
 
 
 func _build_status() -> void:
@@ -565,7 +579,7 @@ func _process(_delta: float) -> void:
 		return
 	var p: Player = game.player
 	lbl_time.text = Clock.hhmm()
-	lbl_date.text = Clock.date_label()
+	lbl_date.text = Clock.date_label() + ("  ·  " + Weather.current.label() if Weather.current else "")
 	if Game.money != _money_shown:
 		_money_shown = Game.money
 		lbl_money.text = "R$ " + _fmt(Game.money)
@@ -573,6 +587,9 @@ func _process(_delta: float) -> void:
 	stars.searching = game.crime.searching
 	health_bar.value = p.health
 	(health_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("58d68d") if p.health > 35 else Color("ff4d5a")
+	breath_bar.visible = p.swim.state != Swimmer.DRY or p.swim.stamina < 0.99
+	breath_bar.value = p.swim.stamina
+	(breath_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("5dade2") if p.swim.stamina > 0.25 else Color("ff4d5a")
 	if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
 		lbl_speed.text = "%d" % int(absf(p.vehicle.speed) * 3.6)
 		lbl_unit.text = "KM/H  ·  " + String(p.vehicle.def.get("nome", "")).to_upper()

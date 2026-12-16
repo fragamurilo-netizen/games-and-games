@@ -580,6 +580,8 @@ func _find_target(p: Person, ad: Dictionary) -> Dictionary:
 			var q := _random_walk_point(p)
 			return {"pos": q, "dist": q.distance_to(p.pos)}
 		if aid == "nadar":
+			if BeachSafety.current and not BeachSafety.current.allows_swim(rng):
+				return {}
 			var x := clampf(p.pos.x + rng.randf_range(-40, 40), -200, 200)
 			var q := Vector3(x, 0, res.terrain.water_z + rng.randf_range(4, 14))
 			return {"pos": q, "dist": q.distance_to(p.pos)}

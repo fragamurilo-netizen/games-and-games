@@ -95,6 +95,7 @@ func has_key_for(building: Node, unit: String) -> bool:
 func _physics_process(delta: float) -> void:
 	_cool = maxf(_cool - delta, 0.0)
 	_hurt_t += delta
+	swim.dry(self, delta)
 	if _hurt_t > 6.0 and health < 100.0:
 		health = minf(health + delta * 4.0, 100.0)
 	match mode:
@@ -290,6 +291,9 @@ func _attack() -> void:
 	if weapon == "pistola":
 		if ammo <= 0:
 			game.hud.toast("Sem munição", "info")
+			return
+		if swim.gun_misfires(game.rng):
+			game.hud.toast("Clique. A pistola molhada falhou.", "arma")
 			return
 		ammo -= 1
 		var from := global_position + Vector3(0, 1.38, 0) + global_transform.basis.z * 0.45

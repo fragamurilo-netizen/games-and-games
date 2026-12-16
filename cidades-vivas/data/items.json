@@ -46,6 +46,12 @@
   "valor": 900
  },
  {
+  "id": "celular_molhado",
+  "nome": "Celular molhado (não liga)",
+  "tipo": "valor",
+  "valor": 70
+ },
+ {
   "id": "joias",
   "nome": "Joias",
   "tipo": "valor",

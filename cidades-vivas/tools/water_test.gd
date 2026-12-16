@@ -5,6 +5,8 @@ extends Node
 ##   · empuxo: madeira e isopor boiam, metal afunda;
 ##   · nado: quem cai no fundo boia na superfície, cansa e a correnteza leva;
 ##   · lancha acompanha a onda; carro afoga o motor.
+##   · clima muda o mar sem salto; bandeiras; moradores no mar (retorno, onda, bandeira vermelha);
+##   · salva-vidas resgata quem se afoga; roupa molhada seca; pistola molhada falha.
 ## godot --headless --path . -- --tool=water_test
 ## Com tela salva fotos da praia em várias condições do mar:
 ## xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
@@ -58,6 +60,9 @@ func _run() -> void:
 	await _test_floaters(world)
 	await _test_swimmer(world)
 	_test_boat_and_car(world)
+	_test_weather_blend(world)
+	_test_beach(world)
+	_test_wet()
 	_finish()
 
 
@@ -299,6 +304,157 @@ func _test_boat_and_car(world: Node3D) -> void:
 	car.queue_free()
 
 
+# ------------------------------------------------------------------ clima, praia e molhado
+
+func _test_weather_blend(world: Node3D) -> void:
+	# a troca de condição pelo clima não pode fazer a onda saltar
+	oc.set_condition("normal")
+	oc.t = 20.0
+	var p := _deep_point(6.0)
+	var worst := 0.0
+	var h0 := oc.height_at(p.x, p.z)
+	oc.blend_to("ressaca", 30.0)
+	for i in 60 * 32:
+		oc.step(1.0 / 60.0)
+		var h := oc.height_at(p.x, p.z)
+		worst = maxf(worst, absf(h - h0))
+		h0 = h
+	print("clima: maior salto da água num quadro %.3f m, swell %.2f m" % [worst, oc.swell_h])
+	_ok(worst < 0.12, "transição de clima faz a onda saltar (%.3f m)" % worst)
+	_ok(absf(oc.swell_h - float(oc.cfg["condicoes"]["ressaca"]["swell_altura"])) < 0.01, "transição não chega na ressaca")
+	_ok(oc.flag() == "vermelha", "ressaca sem bandeira vermelha")
+	# o clima decide o mar
+	var wx := Weather.build(world, 7)
+	wx.force("temporal")
+	_ok(oc.condition in ["agitado", "ressaca"], "temporal com mar %s" % oc.condition)
+	wx.force("sol", 20.0)
+	_ok(oc.condition == "ressaca", "ressaca (swell de longe) não vale com sol")
+	wx.force("sol")
+	_ok(oc.condition in ["calmo", "normal"], "sol com mar %s" % oc.condition)
+	print("clima: sol -> mar %s, bandeira %s" % [oc.condition, oc.flag()])
+	oc.set_condition("normal")
+
+
+func _test_beach(world: Node3D) -> void:
+	var nav := Nav.new()
+	nav.build(res)
+	var sim := SimWorld.new()
+	sim.set_process(false)
+	world.add_child(sim)
+	sim.setup(res, nav)
+	var bs := BeachSafety.build(world, res, sim, null)
+	bs.set_process(false)
+	var rip_flags := bs.flags.filter(func(f: Dictionary) -> bool: return f["rip"])
+	print("praia: %d bandeiras (%d nos retornos)" % [bs.flags.size(), rip_flags.size()])
+	_ok(bs.flags.size() > rip_flags.size(), "posto do salva-vidas sem bandeira")
+	_ok(rip_flags.size() == oc.rips.size(), "retorno sem bandeira")
+	oc.set_condition("calmo")
+	bs.step(0.1)
+	_ok(bs.color == "verde" and not (rip_flags[0]["root"] as Node3D).visible, "mar calmo devia ter bandeira verde e sem bandeira no retorno")
+	oc.set_condition("normal")
+	bs.step(0.1)
+	_ok((rip_flags[0]["root"] as Node3D).visible, "retorno sem bandeira vermelha com mar normal")
+	# um salva-vidas de plantão no posto e dois banhistas
+	var guard: Person = null
+	var swimmers: Array = []
+	for p: Person in sim.people:
+		if p.job == "salva_vidas" and guard == null:
+			guard = p
+		elif p.is_adult() and p.job != "salva_vidas" and swimmers.size() < 2:
+			swimmers.append(p)
+	_ok(guard != null, "nenhum salva-vidas na cidade")
+	if guard == null or oc.rips.is_empty():
+		return
+	var post: Dictionary = res.index.objects[res.index.by_activity["vigiar_praia"][0]]
+	guard.pos = post["pos"]
+	guard.state = Person.ACT
+	guard.goal = {"act": "vigiar_praia"}
+	guard.act_until = Clock.minutes + 600.0
+	var r: Dictionary = oc.rips[0]
+	var o: Vector2 = (r["o"] as Vector2) + (r["s"] as Vector2) * 10.0
+	while oc.water_depth_at(o.x, o.y) < 1.8 and o.distance_to(r["o"]) < 70.0:
+		o += (r["s"] as Vector2)
+	# quem não sabe sair do retorno nada contra, cansa e se afoga
+	var a: Person = swimmers[0]
+	var b: Person = swimmers[1]
+	for q: Person in [a, b]:
+		q.state = Person.ACT
+		q.goal = {"act": "nadar", "pos": Vector3(o.x, 0, o.y)}
+		q.act_until = Clock.minutes + 600.0
+		q.pos = Vector3(o.x, oc.terrain.height(o.x, o.y), o.y)
+		q.swim = {}
+	NpcWater.update(a, 0.0)
+	NpcWater.update(b, 0.0)
+	a.swim["sabe"] = false
+	b.swim["sabe"] = true
+	b.pos += Vector3(1.5, 0, 0)
+	var b0 := Vector2(b.pos.x, b.pos.z)
+	var drowned := false
+	for i in 30 * 120:
+		oc.step(1.0 / 30.0)
+		NpcWater.update(a, 1.0 / 30.0)
+		NpcWater.update(b, 1.0 / 30.0)
+		if a.swim.get("afogando", false):
+			drowned = true
+			break
+	var across := absf((Vector2(b.pos.x, b.pos.z) - b0).dot(Vector2(-(r["s"] as Vector2).y, (r["s"] as Vector2).x)))
+	print("praia: quem não sabe afogou=%s, quem sabe nadou %.1f m de lado" % [drowned, across])
+	_ok(drowned, "banhista que nada contra o retorno não cansa")
+	_ok(across > 8.0, "banhista que sabe não sai do retorno nadando de lado")
+	# o salva-vidas vai até ele e reboca para a areia
+	var rescued := false
+	var started := false
+	for i in 30 * 150:
+		oc.step(1.0 / 30.0)
+		bs.step(1.0 / 30.0)
+		started = started or not bs.rescue.is_empty()
+		if started and bs.rescue.is_empty():
+			rescued = true
+			break
+	var depth := oc.water_depth_at(a.pos.x, a.pos.z)
+	print("praia: resgate terminou=%s, vítima em %.2f m de água, salva-vidas: %s" % [rescued, depth, guard.label])
+	_ok(rescued and depth < 0.6, "salva-vidas não trouxe o banhista para a areia")
+	_ok(a.swim.is_empty() and a.act_until <= Clock.minutes, "banhista resgatado continua no banho")
+	# bandeira vermelha: quem está na água sai
+	b.swim = {}
+	b.state = Person.ACT
+	b.goal = {"act": "nadar", "pos": b.pos}
+	b.act_until = Clock.minutes + 600.0
+	oc.set_condition("ressaca")
+	bs.step(0.1)
+	var left := false
+	for i in 30 * 200:
+		oc.step(1.0 / 30.0)
+		NpcWater.update(b, 1.0 / 30.0)
+		if b.act_until <= Clock.minutes:
+			left = true
+			break
+	print("praia: bandeira %s, banhista saiu=%s" % [bs.color, left])
+	_ok(left, "banhista não sai da água com bandeira vermelha")
+	_ok(not bs.allows_swim(RandomNumberGenerator.new()), "morador entra no mar com bandeira vermelha")
+	oc.set_condition("normal")
+	bs.step(0.1)
+
+
+func _test_wet() -> void:
+	var sw := Swimmer.new()
+	var dummy := Node3D.new()
+	sw._soak(dummy, 2.2)
+	_ok(sw.wet == 1.0 and sw.gun_wet == 1.0, "nadar não molha a roupa e a pistola")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var fails := 0
+	for i in 100:
+		if sw.gun_misfires(rng):
+			fails += 1
+	for i in 60 * 400:
+		sw.dry(dummy, 1.0 / 60.0)
+	print("molhado: pistola falhou %d/100 molhada; depois de 400 s roupa %.2f, pistola %.2f" % [fails, sw.wet, sw.gun_wet])
+	_ok(fails > 50, "pistola molhada quase não falha")
+	_ok(sw.wet < 0.05 and sw.gun_wet < 0.05, "roupa e pistola não secam")
+	dummy.free()
+
+
 # ------------------------------------------------------------------ fotos
 
 func _photos(world: Node3D) -> void:
@@ -306,11 +462,24 @@ func _photos(world: Node3D) -> void:
 	var rig := CameraRig.new()
 	world.add_child(rig)
 	rig.zoom_max = 1000.0
+	BeachSafety.build(world, res, null, null)
+	# um banhista saindo da água: roupa molhada até a cintura
+	var lk := {"sexo": "m", "idade": 34, "altura": 1.78, "peso": 0.4, "musculo": 0.5, "pele": "#b07a55",
+		"cabelo": "curto", "cabelo_cor": "#1b1410", "blusa": "camiseta", "cor_blusa": "#c8553d",
+		"calca": "bermuda", "cor_calca": "#2c3e50", "cor_calcado": "#ecf0f1"}
+	var guy := HumanBuilder.instantiate(lk)
+	world.add_child(guy)
+	guy.position = Vector3(7, res.terrain.height(7, 74), 74)
+	Swimmer.apply_wet(guy, 1.0, 0.95)
+	var dry_guy := HumanBuilder.instantiate(lk)
+	world.add_child(dry_guy)
+	dry_guy.position = Vector3(8.2, res.terrain.height(8.2, 74), 74)
 	var shots := [
 		{"nome": "arrebentacao", "focus": Vector3(20, 0, 88), "zoom": 46.0, "yaw": 45.0},
 		{"nome": "beira", "focus": Vector3(10, 0, 82), "zoom": 22.0, "yaw": 45.0},
 		{"nome": "retorno", "focus": Vector3(-95, 0, 100), "zoom": 60.0, "yaw": 45.0},
 		{"nome": "aberto", "focus": Vector3(0, 0, 120), "zoom": 140.0, "yaw": 45.0},
+		{"nome": "posto", "focus": Vector3(3, 1, 71), "zoom": 9.0, "yaw": 45.0},
 	]
 	for c in _conds:
 		oc.set_condition(c)
