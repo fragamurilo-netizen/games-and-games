@@ -13,6 +13,10 @@ uniform vec4 leaf_b : source_color = vec4(0.45, 0.6, 0.2, 1.0);
 uniform float wind = 1.0;
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 varying float sway_w;
 
 float h2(vec2 p) {
@@ -37,6 +41,8 @@ float vn3(vec3 p) {
 }
 
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float w = COLOR.a; // quanto o vértice balança (0 no tronco, 1 na ponta)
 	// vento do clima: brisa balança pouco, temporal dobra a copa para o lado do vento e chacoalha
@@ -51,8 +57,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (cv_xray > 0.0 && wpos.y > cv_focus.y + 1.2) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 1.2) {
+		vec3 fwd = normalize(main_fwd);
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
 		float r = length(v - fwd * t);

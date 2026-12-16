@@ -31,6 +31,10 @@ uniform float emission_strength = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 varying vec3 wnrm;
 
 float hash12(vec2 p) {
@@ -374,14 +378,16 @@ float leaf_cover(vec2 uv, float fw, vec2 luv) {
 }
 
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
 	// Recorte de paredes do prédio onde está o foco (jogador ou binóculo).
-	if (cut_mode == 1 && abs(building_id - cv_cut_building) < 0.5) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cut_mode == 1 && shadow_pass < 0.5 && abs(building_id - cv_cut_building) < 0.5) {
+		vec3 fwd = normalize(main_fwd);
 		vec2 f2 = normalize(fwd.xz);
 		float side = dot(wpos.xz - cv_focus.xz, f2);
 		if (side < 0.6 && wpos.y > base_y + cv_cut_height) {
@@ -389,8 +395,8 @@ void fragment() {
 		}
 	}
 	// Raio-x pontilhado entre a câmera e o foco.
-	if (cut_mode >= 1 && cv_xray > 0.0 && wpos.y > cv_focus.y + 0.25) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cut_mode >= 1 && cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 0.25) {
+		vec3 fwd = normalize(main_fwd);
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
 		if (t < -0.4) {
