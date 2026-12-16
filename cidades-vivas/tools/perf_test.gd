@@ -55,6 +55,7 @@ func _run() -> void:
 	if g.region:
 		print("  moradores ativos: %d (perto %d, agenda %d), custo médio %.2f ms" % [
 			g.region.people.size(), g.region.lod_count[0], g.region.lod_count[1], g.region.cost_ms])
+	print("  carros: %d montados, %d cópias" % [VehicleCache.stats["built"], VehicleCache.stats["copied"]])
 	print("RESULTADO: " + ("lento" if bad else "ok"))
 	get_tree().quit(1 if bad else 0)
 
