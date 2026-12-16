@@ -43,6 +43,7 @@ var _work_cache: Dictionary = {}          # Vector2i da célula -> Array de [id 
 var _area_cache: Dictionary = {}          # Vector2i -> Array de áreas
 var _beach_cache: Dictionary = {}         # célula -> ponto de praia mais perto
 var cost_ms := 0.0                        ## tempo médio do _process (para medir)
+var lod_count := [0, 0]                   ## moradores no passo a passo (perto) e só na agenda (longe)
 
 
 func setup_region(g: Node, cv: CostaVerde, parent3d: Node3D) -> void:

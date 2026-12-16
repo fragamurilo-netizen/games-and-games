@@ -83,7 +83,7 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	is_police = kind == "viatura" or service == "policia"
 	mass = float(vdef.get("massa", 1300.0))
 	name = "%s_%d" % [kind, get_instance_id()]
-	parts = VehicleBuilder.build(vdef, col, extra)
+	parts = VehicleCache.build(vdef, col, extra)   # molde reaproveitado (ver vehicle_cache.gd)
 	add_child(parts.root)
 	# caixa de colisão da carroceria: começa no vão livre (meio-fio, lombada e rampa ficam com as
 	# rodas, não com a lataria) e vai até perto do teto; inclina junto com o chão

@@ -35,8 +35,47 @@ var _cut: Building
 var _night := false
 var _down := false
 
+signal progress(frac: float, label: String)   ## em etapas: quanto da abertura já foi e o que vem
+signal ready_to_play                           ## partida montada (em etapas ou de uma vez)
+var staged := false        ## true (antes do add_child): monta em etapas, um quadro entre cada uma
+var built := false
+var stage_ms: Dictionary = {}                  ## etapa -> ms (para medir a abertura)
+var stage_max_block_ms := 0.0                  ## maior tempo sem desenhar um quadro, em etapas
+var _st_t := 0
+var _st_i := 0
+const STAGE_COUNT := 16
+const STAGE_LABELS := {
+	"cidade": "Erguendo Porto Aurora", "mapa": "Abrindo o mapa da Costa Verde",
+	"celulas": "Montando as ruas em volta", "interiores": "Preparando os interiores",
+	"navegacao": "Traçando as calçadas", "transito": "Colocando os carros na rua",
+	"moradores": "Acordando os moradores", "tripulacao": "Gente nos veículos",
+	"pessoas": "Gente na rua", "regiao": "Moradores do estado", "policia": "Polícia e efeitos",
+	"clima": "Tempo e mar", "jogador": "Você", "interface": "Interface", "luzes": "Luzes da rua",
+}
+
 
 func _ready() -> void:
+	if staged:
+		# nada roda até a partida estar inteira; a tela de carregamento continua desenhando
+		process_mode = Node.PROCESS_MODE_DISABLED
+	_build()
+
+
+## Fecha a etapa que acabou de rodar: guarda o tempo e, em etapas, deixa a tela desenhar um quadro.
+func _stage(done: String, next: String) -> void:
+	var now := Time.get_ticks_msec()
+	var ms := now - _st_t
+	stage_ms[done] = float(stage_ms.get(done, 0.0)) + ms
+	stage_max_block_ms = maxf(stage_max_block_ms, ms)
+	_st_i += 1
+	if staged:
+		progress.emit(clampf(float(_st_i) / STAGE_COUNT, 0.0, 1.0), String(STAGE_LABELS.get(next, "")))
+		await get_tree().process_frame
+	_st_t = Time.get_ticks_msec()
+
+
+func _build() -> void:
+	_st_t = Time.get_ticks_msec()
 	_inputs()
 	Game.reset()
 	rng.seed = int(DB.cfg("semente", 2026)) + 5
@@ -46,14 +85,19 @@ func _ready() -> void:
 	sky = SkyRig.new()
 	world.add_child(sky)
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
+	await _stage("inicio", "cidade")
 	city = CityBuilder.build(DB.cities[cid], world)
 	for b: Building in city.buildings:
 		for d in b.doors:
 			doors.append(d)
+	await _stage("cidade", "mapa")
 	costa = CostaVerde.new()
 	world.add_child(costa)
-	if costa.setup(city.terrain, city.root):
+	var costa_ok := costa.setup(city.terrain, city.root)
+	await _stage("mapa", "celulas")
+	if costa_ok:
 		costa.preload_around(city.spawn, 1)
+		await _stage("celulas", "interiores")
 		interiors = InteriorStreamer.new()
 		world.add_child(interiors)
 		interiors.setup(costa, city.index)
@@ -64,24 +108,30 @@ func _ready() -> void:
 	else:
 		costa.queue_free()
 		costa = null
+	await _stage("interiores", "navegacao")
 	nav = Nav.new()
 	nav.build(city)
+	await _stage("navegacao", "transito")
 	traffic = Traffic.new()
 	traffic.name = "Transito"
 	world.add_child(traffic)
 	traffic.setup(city)
+	await _stage("transito", "moradores")
 	sim = SimWorld.new()
 	sim.name = "Moradores"
 	add_child(sim)
 	sim.setup(city, nav)
 	traffic.bus_at_stop.connect(sim.on_bus_at_stop)
+	await _stage("moradores", "tripulacao")
 	crew = VehicleCrew.new()
 	add_child(crew)
 	crew.setup(sim, traffic, costa.data.districts if costa else city.def.get("bairros", []))
+	await _stage("tripulacao", "pessoas")
 	npcs = NpcManager.new()
 	npcs.name = "Pessoas"
 	world.add_child(npcs)
 	npcs.setup(sim, city.index)
+	await _stage("pessoas", "regiao")
 	if costa:
 		region = RegionSim.new()
 		add_child(region)
@@ -92,6 +142,7 @@ func _ready() -> void:
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
+	await _stage("regiao", "policia")
 	crime = CrimeSystem.new()
 	crime.name = "Policia"
 	world.add_child(crime)
@@ -100,6 +151,7 @@ func _ready() -> void:
 	world.add_child(fx)
 	gore = GoreFx.new()
 	world.add_child(gore)
+	await _stage("policia", "clima")
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
 	Atmosphere.build(world, sky)
@@ -110,6 +162,7 @@ func _ready() -> void:
 	rides.setup(self)
 	FishWater.bind(costa)
 	piers = Pier.build_all(world, city.terrain, cid)
+	await _stage("clima", "jogador")
 	camera = CameraRig.new()
 	world.add_child(camera)
 	player = Player.new()
@@ -123,6 +176,7 @@ func _ready() -> void:
 	horses.place_player_horse(player.global_position)
 	camera.zoom = 22.0
 	camera._apply(true)
+	await _stage("jogador", "interface")
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -133,6 +187,7 @@ func _ready() -> void:
 		state_map.setup(self, costa)
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
+	await _stage("interface", "luzes")
 	for i in 14:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.82, 0.58)
@@ -151,6 +206,11 @@ func _ready() -> void:
 			crime.commit("dano", pos))
 	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
 	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
+	await _stage("final", "")
+	built = true
+	if staged:
+		process_mode = Node.PROCESS_MODE_INHERIT
+	ready_to_play.emit()
 
 
 func _start_point() -> Vector3:
