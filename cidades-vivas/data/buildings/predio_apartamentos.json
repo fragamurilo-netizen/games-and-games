@@ -1,5 +1,6 @@
 {
  "id": "predio_apartamentos",
+ "gerar": {"uso": "apartamentos", "classes": ["B", "C", "C", "D"], "_doc": "Cada lote com este prédio ganha planta e interior próprios (InteriorGen), com este tamanho e fachada; o lote pode pedir planta fixa com \"planta_fixa\": true."},
  "nome": "Edifício residencial",
  "tipo": "apartamentos",
  "_planta": "18 x 14 m, 3 andares, 2 apartamentos por andar (101/102 ... 301/302) e escada em L no hall comum.",

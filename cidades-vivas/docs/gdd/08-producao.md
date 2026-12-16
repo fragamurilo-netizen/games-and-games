@@ -21,9 +21,9 @@ jogo jogável a cada passo, crescendo a partir de Porto Aurora.
 | 2 | **Corpo e movimento** | esqueleto de 65 ossos, captura própria + motion matching, IK de pés e mãos, ragdoll ativo, rosto e emoções, criador de personagem, corpo que muda, primeira pessoa | 3.1, 7.1, 7.7, 13.1, 26, 27 |
 | 3 | **Vida funda** | decisão em quatro camadas, planejador do dia, memória e fofoca, relações, família e gerações, economia doméstica, trabalhos de verdade, acontecimentos naturais com diretor, mente a fundo (crenças, conversa, segredos), amor e traição, camada de linguagem local opcional | 2, 19, 25, 33, 42, 43, 44 |
 | 4 | **Porto Aurora completa** | gerador de território, as 6 zonas e 22 bairros, serviços do dia a dia, casa do protagonista, celular, comprar e possuir, trânsito realista, rede de ônibus com itinerário e rodoviária, casas que fazem sentido, praia viva | 1.9, 10, 45, 46, 14.8, 17, 21.10, 24, 29, 31, cidade 1 |
-| 5 | **Violência e emergências** | lutas e armas, dano por região, sangue persistente, desmembramento, SAMU, polícia, bombeiros, fogo que se alastra, destruição | 4, 16 |
+| 5 | **Violência e emergências** | lutas e armas, dano por região, sangue persistente, desmembramento, SAMU, polícia, bombeiros, fogo que se alastra, mapa destrutível com reparo pela cidade, ~120 armas (fogo, motosserra, brancas) | 4, 16, 47 |
 | 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas realistas não explícitas, sete pecados, vícios e drogas | 5, 18 |
-| 7 | **Crime fundo** | facções, favela com tráfico, investigação, justiça e vida civil, presídio, assaltos planejados | 4.8–4.11, 21.7, 36 |
+| 7 | **Crime fundo** | três facções com territórios e guerras, bandidos de rua, pobreza, lixo e população de rua, favela com tráfico, investigação, justiça e vida civil, presídio, assaltos planejados | 4.8–4.11, 21.7, 36, 48, 49 |
 | 8 | **Atividades e esporte** | os ~120 minijogos, clubes, futebol jogável e assistido, eventos com público | 15, 28, 40 |
 | 9 | **Primeira estrada e a serra** | Rodovia Litorânea e Estrada da Serra, vilarejos do Vale, primeiras linhas intermunicipais, Serra Azul completa, cavernas | 46.8, cidade 3, campo |
 | 10 | **Metrópole** | Nova Paulânia completa (7 zonas, 32 bairros), metrô, aeroporto, Paulânia Arena, reality | cidade 2, 21.1 |
@@ -52,7 +52,9 @@ O marco 1 começa por quatro PRs pequenos e testáveis, nesta ordem:
 - `sim_test --dias=30`: nenhum morador preso em lugar, nenhum dia repetido, todo emprego
   ocupado ou em processo de contratação, sem fome crônica sem causa.
 - Densidade: ≥ 1 ponto de interesse a cada 40 m de calçada (script de contagem).
-- Desempenho: 60 qps na máquina de referência no pior ponto da cidade (hora do rush).
+- Desempenho: 60 qps na máquina-alvo (o PC do dono) no pior ponto da cidade (hora do rush).
+  Tamanho em disco não entra na conta de "pronto": não há teto (README, "Tamanho e
+  máquina-alvo").
 - Testes do `ActionGate` contra menores: 100% bloqueados.
 
 ## 8.4 Formato de dados novos (resumo)
@@ -79,6 +81,7 @@ O marco 1 começa por quatro PRs pequenos e testáveis, nesta ordem:
 | Risco | Plano |
 |---|---|
 | Desempenho com ~315 mil moradores simulados | camadas de simulação + C++ cedo (marco 1), medir sempre |
+| Build e dados com dezenas de GB | dados pesados gerados por ferramenta no PC do dono, fora do git; `.pck` separado; entrega gerada no próprio PC |
 | Animação ruim derruba tudo | marco 2 inteiro dedicado; captura própria |
 | Conteúdo sexual e lojas | cenas não explícitas, regras de idade no código, checar regras da loja antes de publicar |
 | Escopo infinito | cada marco jogável; cidade nova só depois da anterior passar nas métricas |

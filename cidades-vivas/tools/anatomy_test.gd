@@ -8,8 +8,8 @@ const STYLES := ["raspado", "curto", "militar", "cacheado_curto", "careca", "top
 	"longo", "rabo", "coque", "cacheado", "chanel", "trancas"]
 const TEXTURES := ["liso", "ondulado", "cacheado", "crespo"]
 const BEARDS := ["nenhuma", "rala", "cheia", "bigode", "cavanhaque"]
-const TOPS := ["camiseta", "regata", "camisa_polo", "camisa", "blusa_social", "farda", "nenhuma"]
-const BOTTOMS := ["calca_jeans", "calca_social", "bermuda", "short", "saia_social"]
+const TOPS := ["camiseta", "regata", "camisa_polo", "camisa", "blusa_social", "farda", "nenhuma", "moletom", "vestido", "blusa_alca", "cropped", "camisa_curta"]
+const BOTTOMS := ["calca_jeans", "calca_social", "bermuda", "short", "saia_social", "legging", "saia_rodada", "saia_longa", "short_jeans"]
 
 
 func _ready() -> void:
@@ -40,7 +40,10 @@ func _ready() -> void:
 		total_ms += ms
 		worst = maxi(worst, ms)
 		n += 1
-		var err := _check(r["arrays"])
+		var err := ""
+		for sf: Dictionary in r["surfaces"]:
+			if err == "":
+				err = _check(sf["arrays"])
 		if err != "":
 			fails += 1
 			print("FALHOU %s %d anos (%s, %s): %s" % [sexo, int(age), p["cabelo"], p["textura"], err])

@@ -1,0 +1,278 @@
+{
+ "_comentario": "Trânsito do mapa gerado (RegionTraffic + LaneNet). Faixas por sentido e hierarquia de cada classe de via, tempos de semáforo, quanto carro roda a cada hora do dia, perfis de motorista (modelo IDM: velocidade desejada, distância em segundos, aceleração, freio, brecha aceita para entrar, paciência antes de buzinar) e o que muda por classe de veículo e por tipo de via. Velocidades em m/s; fatores multiplicam.",
+ "classes": {
+  "0": {
+   "nome": "rua",
+   "faixas": 1,
+   "hierarquia": 2,
+   "vel": 11.0,
+   "canteiro": 0.0
+  },
+  "1": {
+   "nome": "avenida",
+   "faixas": 2,
+   "hierarquia": 3,
+   "vel": 15.0,
+   "canteiro": 0.08
+  },
+  "3": {
+   "nome": "rodovia",
+   "faixas": 1,
+   "hierarquia": 4,
+   "vel": 21.0,
+   "canteiro": 0.0
+  },
+  "4": {
+   "nome": "rodovia dupla",
+   "faixas": 2,
+   "hierarquia": 5,
+   "vel": 24.0,
+   "canteiro": 0.1
+  },
+  "5": {
+   "nome": "estrada de terra",
+   "faixas": 1,
+   "hierarquia": 0,
+   "vel": 8.5,
+   "canteiro": 0.0
+  },
+  "8": {
+   "nome": "vicinal",
+   "faixas": 1,
+   "hierarquia": 1,
+   "vel": 9.5,
+   "canteiro": 0.0
+  }
+ },
+ "faixa_min": 2.6,
+ "semaforo": {
+  "verde_principal": 24.0,
+  "verde_secundaria": 15.0,
+  "amarelo": 3.0,
+  "vermelho_geral": 2.0,
+  "distancia_min": 70.0,
+  "onda_verde": 13.0
+ },
+ "por_hora": [
+  0.1,
+  0.07,
+  0.05,
+  0.05,
+  0.08,
+  0.22,
+  0.55,
+  0.95,
+  1.0,
+  0.8,
+  0.7,
+  0.75,
+  0.85,
+  0.8,
+  0.72,
+  0.74,
+  0.85,
+  1.0,
+  0.98,
+  0.8,
+  0.6,
+  0.45,
+  0.3,
+  0.18
+ ],
+ "fim_de_semana": 0.7,
+ "madrugada": [
+  0.0,
+  5.0
+ ],
+ "perfis": {
+  "calmo": {
+   "peso": 0.3,
+   "vel": 0.92,
+   "tempo": 1.6,
+   "acel": 1.6,
+   "freio": 2.0,
+   "brecha": 5.0,
+   "cortesia": 0.5,
+   "buzina": 9.0,
+   "fura_amarelo": 0.0,
+   "fura_madrugada": 0.15
+  },
+  "normal": {
+   "peso": 0.38,
+   "vel": 1.0,
+   "tempo": 1.3,
+   "acel": 2.0,
+   "freio": 2.4,
+   "brecha": 4.0,
+   "cortesia": 0.3,
+   "buzina": 6.0,
+   "fura_amarelo": 0.2,
+   "fura_madrugada": 0.4
+  },
+  "apressado": {
+   "peso": 0.14,
+   "vel": 1.12,
+   "tempo": 1.0,
+   "acel": 2.6,
+   "freio": 3.0,
+   "brecha": 3.0,
+   "cortesia": 0.15,
+   "buzina": 3.0,
+   "fura_amarelo": 0.7,
+   "fura_madrugada": 0.7
+  },
+  "agressivo": {
+   "peso": 0.06,
+   "vel": 1.22,
+   "tempo": 0.8,
+   "acel": 3.0,
+   "freio": 3.5,
+   "brecha": 2.4,
+   "cortesia": 0.0,
+   "buzina": 1.5,
+   "fura_amarelo": 1.0,
+   "fura_madrugada": 0.9
+  },
+  "idoso": {
+   "peso": 0.07,
+   "vel": 0.82,
+   "tempo": 2.0,
+   "acel": 1.3,
+   "freio": 1.8,
+   "brecha": 6.0,
+   "cortesia": 0.6,
+   "buzina": 12.0,
+   "fura_amarelo": 0.0,
+   "fura_madrugada": 0.05
+  },
+  "aprendiz": {
+   "peso": 0.05,
+   "vel": 0.75,
+   "tempo": 2.2,
+   "acel": 1.2,
+   "freio": 2.0,
+   "brecha": 7.0,
+   "cortesia": 0.7,
+   "buzina": 15.0,
+   "fura_amarelo": 0.0,
+   "fura_madrugada": 0.0
+  }
+ },
+ "perfil_por_traco": {
+  "malandro": "apressado",
+  "corajoso": "apressado",
+  "medroso": "calmo",
+  "honesto": "calmo"
+ },
+ "veiculo": {
+  "carro": {
+   "vel": 1.0,
+   "acel": 1.0
+  },
+  "moto": {
+   "vel": 1.08,
+   "acel": 1.35
+  },
+  "caminhao": {
+   "vel": 0.85,
+   "acel": 0.6
+  },
+  "onibus": {
+   "vel": 0.85,
+   "acel": 0.65
+  }
+ },
+ "mistura_por_via": {
+  "0": {
+   "caminhao": 0.35,
+   "moto": 1.3
+  },
+  "1": {
+   "caminhao": 1.0,
+   "moto": 1.2
+  },
+  "3": {
+   "caminhao": 2.4,
+   "moto": 0.6
+  },
+  "4": {
+   "caminhao": 2.8,
+   "moto": 0.5
+  },
+  "5": {
+   "caminhao": 0.6,
+   "moto": 1.0
+  },
+  "8": {
+   "caminhao": 0.8,
+   "moto": 0.9
+  }
+ },
+ "caminhao_de_noite": 1.6,
+ "chuva_vel": 0.22,
+ "curva_acel_lateral": 2.3,
+ "corredor_moto": {
+  "vel_fila": 4.0,
+  "vel_max": 7.0
+ },
+ "atendimento": {
+  "_doc": "Viatura e ambulância que atendem os chamados dos moradores no mapa gerado (Responders). Tempos em segundos reais (1 s = 1 min de jogo).",
+  "veiculo": {
+   "policia": [
+    "viatura",
+    "viatura",
+    "viatura_suv",
+    "camburao"
+   ],
+   "socorro": [
+    "ambulancia"
+   ]
+  },
+  "espera_s": [
+   10,
+   28
+  ],
+  "nasce_m": [
+   240,
+   420
+  ],
+  "junta_m": 90,
+  "max_ativos": 4,
+  "vel_chamado": 1.4,
+  "encosta_m": 28,
+  "no_local_s": {
+   "policia": [
+    40,
+    80
+   ],
+   "socorro": [
+    25,
+    45
+   ]
+  },
+  "desiste_s": 150,
+  "internado_min": [
+   600,
+   2880
+  ]
+ },
+ "estacionados": {
+  "_doc": "Carros parados no meio-fio do mapa gerado (CurbParking). lotacao: classe da via -> [dia, noite]; sem a classe, não estaciona.",
+  "lotacao": {
+   "0": [
+    0.42,
+    0.7
+   ],
+   "8": [
+    0.12,
+    0.2
+   ]
+  },
+  "raio": 150,
+  "fora_da_vista": 95,
+  "vaga_m": 6.5,
+  "por_revisao": 6,
+  "trancado": 0.7,
+  "faixa_com_vaga": 0.18
+ }
+}

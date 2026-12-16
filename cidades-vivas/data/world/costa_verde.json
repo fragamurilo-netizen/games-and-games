@@ -2316,7 +2316,7 @@
      ]
     },
     {
-     "nome": "Av. Conselheiro Nébias",
+     "nome": "Av. Conselheiro Aurélio Pestana",
      "classe": "avenida",
      "pontos": [
       [
@@ -2346,7 +2346,7 @@
      ]
     },
     {
-     "nome": "Av. Ana Costa da Serra",
+     "nome": "Av. Dona Emília Sampaio",
      "classe": "avenida",
      "pontos": [
       [
@@ -2853,7 +2853,7 @@
      ]
     },
     {
-     "nome": "Av. Vinte e Três de Maio",
+     "nome": "Av. Dezoito de Setembro",
      "classe": "avenida",
      "pontos": [
       [
@@ -2883,7 +2883,7 @@
      ]
     },
     {
-     "nome": "Av. Radial Leste",
+     "nome": "Av. Radial Leopoldo Guimarães",
      "classe": "avenida",
      "pontos": [
       [
@@ -3641,7 +3641,7 @@
    ],
    "avenidas": [
     {
-     "nome": "Eixo Monumental",
+     "nome": "Eixo Cívico",
      "classe": "avenida",
      "pontos": [
       [
@@ -3663,7 +3663,7 @@
      ]
     },
     {
-     "nome": "Eixo Rodoviário",
+     "nome": "Eixo Norte-Sul",
      "classe": "avenida",
      "pontos": [
       [

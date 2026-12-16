@@ -11,7 +11,8 @@ var _measure := false
 var _places: PackedStringArray = []
 var _hide: PackedStringArray = []
 
-const PLACES := {
+## --ponto=nome:x:z:zoom[:yaw[:hora]]  acrescenta um lugar avulso (pode repetir).
+var PLACES := {
 	"centro_pa": {"focus": [0, 0, -40], "zoom": 160.0, "yaw": 45.0, "dist": 260.0},
 	"borda_pa": {"focus": [250, 0, -120], "zoom": 120.0, "yaw": 225.0, "dist": 220.0},
 	"porto_aurora_alto": {"focus": [700, 0, -900], "zoom": 700.0, "yaw": 45.0, "dist": 900.0},
@@ -23,6 +24,10 @@ const PLACES := {
 	"lago_planalto": {"focus": [3000, 0, -20400], "zoom": 260.0, "yaw": 135.0, "dist": 380.0},
 	"ribeira": {"focus": [-4746, 0, -32454], "zoom": 220.0, "yaw": 225.0, "dist": 320.0},
 	"favela": {"focus": [-1400, 0, -2600], "zoom": 90.0, "yaw": 45.0},
+	"morro_farol": {"focus": [-1500, 0, -900], "zoom": 150.0, "yaw": 45.0, "dist": 240.0},
+	"campo_pivos": {"focus": [-9000, 0, -20500], "zoom": 420.0, "yaw": 45.0, "dist": 560.0},
+	"canavial": {"focus": [6500, 0, -18000], "zoom": 300.0, "yaw": 45.0, "dist": 420.0},
+	"amazonia": {"focus": [8000, 0, -33000], "zoom": 320.0, "yaw": 45.0, "dist": 440.0},
 	"noite_pa": {"focus": [400, 0, -600], "zoom": 160.0, "yaw": 45.0, "dist": 260.0, "hour": 21.0},
 }
 
@@ -37,6 +42,14 @@ func _ready() -> void:
 			_places = a.substr(10).split(",")
 		elif a.begins_with("--esconder="):
 			_hide = a.substr(11).split(",")
+		elif a.begins_with("--ponto="):
+			var q := a.substr(8).split(":")
+			if q.size() >= 4:
+				var pl := {"focus": [float(q[1]), 0, float(q[2])], "zoom": float(q[3]), "yaw": float(q[4]) if q.size() > 4 else 45.0, "dist": maxf(float(q[3]) * 1.4, 120.0)}
+				if q.size() > 5:
+					pl["hour"] = float(q[5])
+				PLACES[q[0]] = pl
+				_places.append(q[0])
 		elif a == "--medir":
 			_measure = true
 	if _places.is_empty():

@@ -255,7 +255,55 @@ static func _build_topo() -> Dictionary:
 		"bones": bones, "weights": weights, "fam": famv, "ref": ref_pos,
 	}
 	topo_d["rows"] = _rows(topo_d)
+	# listas planas para as contas por pessoa: quadrados de cada nível, vértices por família
+	# (tronco, braço, perna) e o fator do UV do tecido
+	topo_d["quads"] = _flat(s2["faces"])
+	topo_d["quads1"] = _flat(s1["faces"])
+	topo_d["quads0"] = _flat(faces)
+	var vt := PackedInt32Array()
+	var va := PackedInt32Array()
+	var vl := PackedInt32Array()
+	var uvk := PackedFloat32Array()
+	uvk.resize(nv2)
+	for i in nv2:
+		if famv[i * 9] > 0.001:
+			vt.append(i)
+		if famv[i * 9 + 3] > 0.001:
+			va.append(i)
+		if famv[i * 9 + 6] > 0.001:
+			vl.append(i)
+		if famv[i * 9 + 3] >= 0.5:
+			uvk[i] = absf(famv[i * 9 + 5]) * 0.03
+		elif famv[i * 9 + 6] >= 0.5:
+			uvk[i] = absf(wrapf(famv[i * 9 + 8] - 1.57, -PI, PI)) * 0.05
+		else:
+			uvk[i] = absf(famv[i * 9 + 2]) * 0.09
+	var vtop := PackedInt32Array()
+	var vbot := PackedInt32Array()
+	for i in nv2:
+		if famv[i * 9] > 0.001 or famv[i * 9 + 3] > 0.001:
+			vtop.append(i)
+		if famv[i * 9] > 0.001 or famv[i * 9 + 6] > 0.001:
+			vbot.append(i)
+	topo_d["v_top"] = vtop
+	topo_d["v_bot"] = vbot
+	topo_d["v_torso"] = vt
+	topo_d["v_arm"] = va
+	topo_d["v_leg"] = vl
+	topo_d["uvk"] = uvk
 	return topo_d
+
+
+static func _flat(faces: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(faces.size() * 4)
+	for i in faces.size():
+		var f: PackedInt32Array = faces[i]
+		out[i * 4] = f[0]
+		out[i * 4 + 1] = f[1]
+		out[i * 4 + 2] = f[2]
+		out[i * 4 + 3] = f[3]
+	return out
 
 
 static func _torso_w(r: int, k: int, side: int) -> Dictionary:
@@ -790,6 +838,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 	# --- pescoço
 	var NN: Array = ids["N"]
 	var neck_r: float = 0.033 * H * (1.0 + mr * 0.25 + maxf(gf - 0.3, 0.0) * 0.6) * lerpf(1.0, 0.87, fdev) * (1.0 + 0.06 * kid)
+	var neck_top: float = 0.033 * H * (1.0 + maxf(gf - 0.3, 0.0) * 0.25) * lerpf(1.0, 0.87, fdev) * (1.0 + 0.06 * kid)
 	var nz := kyph * H * 0.034
 	var chin: float = j["chin"]
 	var neck_y: float = j["neck"]
@@ -799,7 +848,8 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			var th := TAU * float(k) / K
 			var sn := sin(th)
 			var cs := cos(th)
-			var rr := neck_r * (0.97 if r == 1 else 1.0)
+			# o topo do pescoço (embaixo do maxilar) engrossa menos com músculo e gordura que a base
+			var rr := neck_r if r == 0 else lerpf(neck_r, neck_top, 0.65) * 0.97
 			var p: Vector3
 			if r == 0:
 				p = Vector3(sn * rr, (neck_y + chin) * 0.5 + 0.004 * H - cs * 0.006 * H, -0.006 * H + nz + cs * rr * (1.0 if cs > 0.0 else 1.04))
@@ -972,56 +1022,59 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 
 # ------------------------------------------------------------------ montagem por pessoa
 
-## Escreve o corpo em `o` (precisa estar vazio: os índices fixos começam em 0) e devolve as
-## posições e normais do nível final para as outras partes (mãos, pés, bainhas).
-## `paint(i, pos, família)` devolve [cor, material] ou [cor da pele, material, código das camadas,
-## peça de cima, peça de baixo] (ver MeshOut.set_layers).
-static func build(o: RefCounted, j: Dictionary, g: Array, fit: Dictionary, paint: Callable) -> Dictionary:
+## Superfície do corpo de uma pessoa no nível final: posições e normais. `fit` vazio = corpo nu;
+## com folgas (ver HumanBuilder / Wear) = a superfície por onde passa a roupa.
+static func surface(j: Dictionary, g: Array, fit: Dictionary) -> Dictionary:
 	var T := topo()
 	var P := _targets(T["ids"], int(T["nv"]), j, g, fit)
 	var C := _fit(T["lim"], P)
 	var V := _apply_v(T["s2"], _apply_v(T["s1"], C))
-	var nv2: int = T["nv2"]
-	var fam: PackedFloat32Array = T["fam"]
-	# normais do corpo (quadrados do nível final)
+	return {"pos": V, "nrm": normals(V)}
+
+
+## Normais do nível final pelas faces (quadrados).
+static func normals(V: PackedVector3Array) -> PackedVector3Array:
+	var T := topo()
+	var q: PackedInt32Array = T["quads"]
 	var nrm := PackedVector3Array()
-	nrm.resize(nv2)
-	for f: PackedInt32Array in T["faces2"]:
-		var n := (V[f[2]] - V[f[0]]).cross(V[f[3]] - V[f[1]])
-		nrm[f[0]] += n
-		nrm[f[1]] += n
-		nrm[f[2]] += n
-		nrm[f[3]] += n
-	for i in nv2:
+	nrm.resize(V.size())
+	var nq := q.size() / 4
+	for f in nq:
+		var a := q[f * 4]
+		var b := q[f * 4 + 1]
+		var c := q[f * 4 + 2]
+		var d := q[f * 4 + 3]
+		var n := (V[c] - V[a]).cross(V[d] - V[b])
+		nrm[a] += n
+		nrm[b] += n
+		nrm[c] += n
+		nrm[d] += n
+	for i in nrm.size():
 		nrm[i] = nrm[i].normalized()
-	var H: float = j["H"]
-	o.verts.append_array(V)
-	o.norms.append_array(nrm)
-	o.bones.append_array(T["bones"])
-	o.weights.append_array(T["weights"])
-	var fv := PackedFloat32Array()
-	fv.resize(9)
-	for i in nv2:
-		for q in 9:
-			fv[q] = fam[i * 9 + q]
-		var pc: Array = paint.call(i, V[i], fv)
-		o.cols.append(pc[0])
-		o.uvs.append(Vector2(pc[1], 0))
-		o.uv2s.append(_body_uv(fv, V[i], H))
-		o.smooth.append(1)
-		o._no_layers()
-		if pc.size() >= 5:
-			o.set_layers(i, pc[2], pc[3], pc[4])
-	o.idx.append_array(T["idx"])
-	o.lod1.append_array(T["lod1"])
-	o.lod2.append_array(T["lod2"])
-	return {"pos": V, "nrm": nrm}
+	return nrm
 
 
-static func _body_uv(fv: PackedFloat32Array, p: Vector3, H: float) -> Vector2:
-	# padrão do tecido em metros; o ângulo vira |ângulo| para não ter costura de textura
-	if fv[3] >= 0.5:
-		return Vector2(absf(fv[5]) * 0.03 * H, -p.y)
-	if fv[6] >= 0.5:
-		return Vector2(absf(wrapf(fv[8] - 1.57, -PI, PI)) * 0.05 * H, -p.y)
-	return Vector2(absf(fv[2]) * 0.09 * H, -p.y)
+## Triângulos (frente horária vista de fora) dos quadrados em que `keep` deixa passar.
+## `keep` tem um byte por vértice; `mode` 0 = fica se algum canto tem 1 (peça de roupa),
+## 1 = fica se algum canto tem 0 (corpo: some o que está todo coberto). `remap` troca os índices.
+static func tris(level: int, keep: PackedByteArray, mode: int, remap: PackedInt32Array = PackedInt32Array()) -> PackedInt32Array:
+	var T := topo()
+	var q: PackedInt32Array = T["quads" if level == 0 else ("quads1" if level == 1 else "quads0")]
+	var out := PackedInt32Array()
+	var nq := q.size() / 4
+	var use_map := remap.size() > 0
+	for f in nq:
+		var a := q[f * 4]
+		var b := q[f * 4 + 1]
+		var c := q[f * 4 + 2]
+		var d := q[f * 4 + 3]
+		var sum := keep[a] + keep[b] + keep[c] + keep[d]
+		if (mode == 0 and sum == 0) or (mode == 1 and sum == 4):
+			continue
+		if use_map:
+			a = remap[a]
+			b = remap[b]
+			c = remap[c]
+			d = remap[d]
+		out.append_array([a, c, b, a, d, c])
+	return out

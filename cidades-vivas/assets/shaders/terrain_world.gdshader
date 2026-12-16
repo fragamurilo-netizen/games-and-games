@@ -130,15 +130,37 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, out float rough)
 		c = mix(crop, soil, stripe * 0.75) * (0.88 + 0.22 * fine);
 		h = stripe;
 	} else if (b == 1 || b == 12 || b == 0) { // areia, restinga, fundo do mar
+		// areia de praia: seca e clara em cima (fofa, cheia de pegadas e pequenas dunas), linha de
+		// maré com conchas, alga e gravetos, faixa molhada escura e lisa que brilha, marcas de
+		// ondulação perto da água; restinga com moitas por cima
+		float y = wpos.y - sea_level;
 		float rip = sin(p.y * 1.9 + p.x * 0.35 + mid * 5.0) * 0.5 + 0.5;
-		vec3 sand = mix(vec3(0.91, 0.83, 0.66), vec3(0.82, 0.72, 0.54), mid * 0.8 + big * 0.2);
-		sand *= 0.95 + 0.07 * rip + 0.05 * (fine - 0.5);
-		float wet = 1.0 - smoothstep(sea_level + 0.08, sea_level + 0.7, wpos.y);
-		sand = mix(sand, vec3(0.60, 0.52, 0.40), wet * 0.85);
-		rough = mix(0.92, 0.35, wet);
+		float rip2 = sin(dot(p, vec2(0.83, 2.6)) + fbm(p * 0.21) * 6.0) * 0.5 + 0.5;
+		vec3 dry = mix(vec3(0.87, 0.79, 0.63), vec3(0.78, 0.69, 0.53), mid * 0.7 + big * 0.3);
+		// pegadas e bolsões de areia revolvida (só na areia seca)
+		float steps = smoothstep(0.62, 0.8, vnoise(p * 1.7 + vec2(fine * 3.0)));
+		dry *= 1.0 - steps * 0.09;
+		dry *= 0.96 + 0.06 * rip2 + 0.05 * (fine - 0.5);
+		// linha de maré: onde a onda alcança na maré cheia
+		float tide = 1.05 + 0.35 * (vnoise(p * 0.05) - 0.5);
+		float wrack = smoothstep(0.16, 0.0, abs(y - tide)) * smoothstep(0.35, 0.75, vnoise(p * 0.9 + 3.1));
+		vec3 c_wrack = mix(vec3(0.36, 0.30, 0.20), vec3(0.20, 0.26, 0.14), vnoise(p * 2.3));
+		// faixa molhada
+		float wet = 1.0 - smoothstep(tide - 0.35, tide - 0.05, y);
+		vec3 damp = mix(vec3(0.62, 0.54, 0.41), vec3(0.47, 0.41, 0.31), smoothstep(0.35, 0.9, 1.0 - y / max(tide, 0.1)));
+		damp *= 0.94 + 0.08 * rip;
+		vec3 sand = mix(dry, damp, wet);
+		sand = mix(sand, c_wrack, wrack * 0.7);
+		// conchas e pedrinhas espalhadas
+		float shell = step(0.985, hash12(floor(p * 6.0))) * (1.0 - wet * 0.6);
+		sand = mix(sand, vec3(0.97, 0.95, 0.9), shell * 0.8);
+		rough = mix(0.95, 0.22, wet * wet);
 		c = sand;
-		if (b == 12) c = mix(sand, vec3(0.45, 0.55, 0.26), smoothstep(0.4, 0.7, mid) * 0.6);
-		h = rip * 0.35 + fine * 0.15;
+		if (b == 12) {
+			float scrub = smoothstep(0.42, 0.62, fbm(p * 0.35));
+			c = mix(sand, mix(vec3(0.40, 0.50, 0.24), vec3(0.55, 0.56, 0.30), vnoise(p * 1.3)), scrub * 0.85);
+		}
+		h = mix(rip2 * 0.45 + steps * 0.25, rip * 0.55, wet) + fine * 0.12;
 	} else if (b == 7) { // rocha
 		float strata = sin(wpos.y * 2.6 + mid * 4.0) * 0.5 + 0.5;
 		c = mix(vec3(0.58, 0.55, 0.50), vec3(0.40, 0.38, 0.35), smoothstep(0.3, 0.7, mid + strata * 0.25));

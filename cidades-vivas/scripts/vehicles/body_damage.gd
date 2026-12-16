@@ -7,7 +7,10 @@ extends RefCounted
 ## lanterna) e ficam lá por um tempo.
 
 const REGIONS := ["frente", "tras", "esquerda", "direita"]
-const DETACH := {"frente": 9.0, "tras": 9.0, "esquerda": 5.0, "direita": 5.0}
+## Soma das pancadas (variação de velocidade, m/s) de uma região para as peças dela soltarem.
+## Frente a 50 km/h num muro (~15 m/s) solta na hora; raspadas leves (< 2,5 m/s) não contam.
+const DETACH := {"frente": 12.0, "tras": 12.0, "esquerda": 8.0, "direita": 8.0}
+const COUNT_MIN := 2.5
 
 var v: Vehicle
 var region := {"frente": 0.0, "tras": 0.0, "esquerda": 0.0, "direita": 0.0}
@@ -43,7 +46,8 @@ func hit(at: Vector3, normal: Vector3, impact: float) -> void:
 	if dent.length() < 0.5:
 		return
 	var rg := region_of(lp)
-	region[rg] = float(region[rg]) + impact
+	if impact >= COUNT_MIN:
+		region[rg] = float(region[rg]) + impact
 	# a lataria só amassa de novo depois de um instante (a mesma batida dura vários quadros)
 	if _cool <= 0.0:
 		_cool = 0.2

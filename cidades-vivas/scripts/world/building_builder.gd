@@ -11,6 +11,7 @@ const SILL := 0.95
 const HEAD := 2.15
 const VIT_SILL := 0.35
 const VIT_HEAD := 2.55
+const BASC_SILL := 1.6
 const DOOR_W := 0.86
 const BASE_H := 0.45
 
@@ -19,6 +20,13 @@ const DIRS := {"N": Vector2i(0, -1), "S": Vector2i(0, 1), "E": Vector2i(1, 0), "
 
 class Ctx:
 	var b: Building
+	var index: WorldIndex
+	var stage := 0                 # montagem em fatias (build_begin / build_step)
+	var sub := 0                   # dentro do andar: 0 começa, 1 paredes por faixas, 2 fecha
+	var wz := 0                    # próxima fileira de paredes
+	var fnode: Node3D
+	var placements: Array = []
+	var pi := 0
 	var plan: Plan
 	var def: Dictionary
 	var fac: Dictionary
@@ -44,7 +52,18 @@ class Ctx:
 
 
 static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex) -> Building:
+	var c := build_begin(def, lot, bid, index)
+	while build_step(c):
+		pass
+	return c.b
+
+
+static func build_begin(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex) -> Ctx:
+	## Montagem em fatias: build_begin prepara, cada build_step faz um pedaço (um andar, a
+	## escada e o telhado, ou um lote de móveis) e devolve false quando acabou. Serve para montar
+	## prédios no meio do jogo sem travar a tela (InteriorStreamer).
 	var c := Ctx.new()
+	c.index = index
 	var b := Building.new()
 	c.b = b
 	c.def = def
@@ -80,53 +99,100 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 	c.body.collision_layer = 1
 	c.body.collision_mask = 0
 	b.add_child(c.body)
+	return c
 
-	for fi in b.plan.floors.size():
-		c.fi = fi
-		c.yb = b.plan.floor_y(fi)
-		c.walls = MeshBatch.new()
-		c.trims = MeshBatch.new()
-		c.floors = MeshBatch.new()
-		c.glass = MeshBatch.new()
-		c.panes = []
-		c.coll = PackedVector3Array()
-		var fnode := Node3D.new()
-		fnode.name = "andar_%d" % fi
-		b.add_child(fnode)
-		b.floor_nodes.append(fnode)
-		_build_floor_tiles(c)
-		_build_walls(c)
-		_build_floor_collision(c)
-		_emit_mesh(fnode, c.walls, "paredes", bid, c.yb, true)
-		_emit_mesh(fnode, c.trims, "acabamentos", bid, c.yb, true)
-		_emit_mesh(fnode, c.floors, "pisos", bid, c.yb, false)
-		if not c.glass.is_empty():
-			var g := _emit_mesh(fnode, c.glass, "vidros", bid, c.yb, true)
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			b.glass_meshes.append(g)
-		for pn: Array in c.panes:
-			# vitrine: vidro de verdade, sólido até quebrar (Breakable)
-			var bk := Breakable.pane(pn[0], pn[1], c.glass_mat)
-			fnode.add_child(bk)
-			b.breakables.append(bk)
-		if c.coll.size() > 0:
-			var shape := ConcavePolygonShape3D.new()
-			shape.set_faces(c.coll)
-			shape.backface_collision = true
-			var cs := CollisionShape3D.new()
-			cs.shape = shape
-			cs.name = "paredes_%d" % fi
-			c.body.add_child(cs)
-		_build_doors(c, fnode)
-		_build_room_lights(c, fnode)
-	if b.entrance_world == Vector3.ZERO:
-		_open_front_entrance(c)
-	_build_stairs(c)
-	_build_roof(c)
-	_build_extras(c)
-	_register_rooms_units(c, index)
-	_build_furniture(c, index)
-	return b
+
+static func build_step(c: Ctx, furniture_chunk := 1 << 30) -> bool:
+	var n_fl := c.b.plan.floors.size()
+	if c.stage < n_fl:
+		# cada andar em três tempos; as paredes, em faixas de fileiras (andar de prédio grande
+		# passava de 0,1 s num passo só)
+		if c.sub == 0:
+			_begin_floor(c, c.stage)
+			c.sub = 1
+			c.wz = 0
+		elif c.sub == 1:
+			var z1 := mini(c.wz + WALL_ROWS, c.plan.d)
+			_build_walls(c, c.wz, z1)
+			c.wz = z1
+			if c.wz >= c.plan.d:
+				c.sub = 2
+		else:
+			_finish_floor(c, c.fnode)
+			c.sub = 0
+			c.stage += 1
+		return true
+	# depois dos andares, cada parte é um passo (prédio alto: nenhum passo segura o quadro)
+	if c.stage == n_fl:
+		if c.b.entrance_world == Vector3.ZERO:
+			_open_front_entrance(c)
+		_build_stairs(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 1:
+		_build_roof(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 2:
+		_build_extras(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 3:
+		_register_rooms_units(c, c.index)
+		c.placements = _furniture_placements(c)
+		c.pi = 0
+		c.stage += 1
+		return true
+	var to := mini(c.pi + furniture_chunk, c.placements.size())
+	_place_furniture(c, c.index, c.pi, to)
+	c.pi = to
+	return c.pi < c.placements.size()
+
+
+const WALL_ROWS := 6
+
+
+static func _begin_floor(c: Ctx, fi: int) -> void:
+	c.fi = fi
+	c.yb = c.b.plan.floor_y(fi)
+	c.walls = MeshBatch.new()
+	c.trims = MeshBatch.new()
+	c.floors = MeshBatch.new()
+	c.glass = MeshBatch.new()
+	c.panes = []
+	c.coll = PackedVector3Array()
+	var fnode := Node3D.new()
+	fnode.name = "andar_%d" % fi
+	c.b.add_child(fnode)
+	c.b.floor_nodes.append(fnode)
+	c.fnode = fnode
+	_build_floor_tiles(c)
+
+
+static func _finish_floor(c: Ctx, fnode: Node3D) -> void:
+	_build_floor_collision(c)
+	_emit_mesh(fnode, c.walls, "paredes", c.b.bid, c.yb, true)
+	_emit_mesh(fnode, c.trims, "acabamentos", c.b.bid, c.yb, true)
+	_emit_mesh(fnode, c.floors, "pisos", c.b.bid, c.yb, false)
+	if not c.glass.is_empty():
+		var g := _emit_mesh(fnode, c.glass, "vidros", c.b.bid, c.yb, true)
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.b.glass_meshes.append(g)
+	for pn: Array in c.panes:
+		# vitrine: vidro de verdade, sólido até quebrar (Breakable)
+		var bk := Breakable.pane(pn[0], pn[1], c.glass_mat)
+		fnode.add_child(bk)
+		c.b.breakables.append(bk)
+	if c.coll.size() > 0:
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(c.coll)
+		shape.backface_collision = true
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.name = "paredes_%d" % c.fi
+		c.body.add_child(cs)
+	_build_doors(c, fnode)
+	_build_room_lights(c, fnode)
 
 
 static func _merged_rooms(def: Dictionary, lot: Dictionary) -> Dictionary:
@@ -330,13 +396,13 @@ static func _piece(c: Ctx, x: int, z: int, axis: int, a: float, bnd: float, rang
 			_coll_box(c, Vector3(center.x, (ya + yt) * 0.5, center.z), Vector3(absf(size.x) + (0.0 if axis == 0 else 0.0), yt - ya, absf(size.z)))
 
 
-static func _build_walls(c: Ctx) -> void:
+static func _build_walls(c: Ctx, z_from := 0, z_to := -1) -> void:
 	var p := c.plan
 	var fi := c.fi
 	var y0 := c.yb - (0.15 if fi > 0 else 0.0)
 	var top := c.yb + Plan.WALL_H
 	var ht := T * 0.5
-	for z in p.d:
+	for z in range(z_from, p.d if z_to < 0 else z_to):
 		for x in p.w:
 			var k := p.kind(fi, x, z)
 			if not (k in Plan.WALLISH):
@@ -345,7 +411,7 @@ static func _build_walls(c: Ctx) -> void:
 			var w := p.is_wallish(fi, x - 1, z)
 			var n := p.is_wallish(fi, x, z - 1)
 			var s := p.is_wallish(fi, x, z + 1)
-			var opening := k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE
+			var opening := k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE or k == Plan.BASC
 			if opening:
 				var axis := 0 if (e or w) else 1
 				_opening(c, x, z, k, axis, y0, top)
@@ -408,7 +474,7 @@ static func _grade(c: Ctx, x: int, z: int, along_x: bool, y0: float, top: float)
 
 
 static func _is_open_kind(k: int) -> bool:
-	return k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE
+	return k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE or k == Plan.BASC
 
 
 static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: float) -> void:
@@ -435,9 +501,11 @@ static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: 
 			for sg: float in [-1.0, 1.0]:
 				var pc := cc + axis_v * sg * 0.47
 				c.trims.box(Transform3D(Basis(Vector3.UP, yaw), Vector3(pc.x, yb + (MURO_H + 0.2) * 0.5, pc.z)), Vector3(0.08, MURO_H + 0.2, T + 0.06), c.m_fac)
-		Plan.WINDOW, Plan.VITRINE:
-			var s0 := SILL if k == Plan.WINDOW else VIT_SILL
-			var s1 := HEAD if k == Plan.WINDOW else VIT_HEAD
+		Plan.WINDOW, Plan.VITRINE, Plan.BASC:
+			var s0 := SILL if k == Plan.WINDOW else (VIT_SILL if k == Plan.VITRINE else BASC_SILL)
+			var s1 := HEAD if k != Plan.VITRINE else VIT_HEAD
+			if k == Plan.BASC:
+				k = Plan.WINDOW
 			_piece(c, x, z, axis, -0.5, 0.5, [[y0, yb + s0], [yb + s1, top]], false, false, true)
 			var mid := Vector3(cc.x, yb + (s0 + s1) * 0.5, cc.z)
 			var gh := s1 - s0
@@ -719,7 +787,22 @@ static func _build_roof(c: Ctx) -> void:
 			mx = Vector2i(max(mx.x, cv.x), max(mx.y, cv.y))
 		var rect_full: bool = cells.size() == (mx.x - mn.x + 1) * (mx.y - mn.y + 1)
 		var this_kind := kind_r if (fi == p.floors.size() - 1 and rect_full) else "laje"
-		if this_kind == "laje":
+		if this_kind == "laje" and rect_full:
+			# laje retangular inteira: uma placa e quatro platibandas compridas (prédio alto tem
+			# centenas de células por andar: caixa por célula travava a montagem)
+			var a0 := p.cell_center(mn.x, mn.y) - Vector3(0.5, 0, 0.5)
+			var a1 := p.cell_center(mx.x, mx.y) + Vector3(0.5, 0, 0.5)
+			var mid := (a0 + a1) * 0.5
+			var sz := a1 - a0
+			batch.box_at(Vector3(mid.x, y + 0.08, mid.z), Vector3(sz.x, 0.16, sz.z), m_laje)
+			for e in [[Vector3(0, 0, -1), sz.x], [Vector3(0, 0, 1), sz.x], [Vector3(-1, 0, 0), sz.z], [Vector3(1, 0, 0), sz.z]]:
+				var dv: Vector3 = e[0]
+				var ln: float = e[1]
+				var cpos := Vector3(mid.x + dv.x * (sz.x * 0.5 - 0.06), 0, mid.z + dv.z * (sz.z * 0.5 - 0.06))
+				var size := Vector3(ln if dv.x == 0 else 0.12, 0.55, ln if dv.z == 0 else 0.12)
+				batch.box_at(cpos + Vector3(0, y + 0.16 + 0.275, 0), size, m_fac2)
+				batch.box_at(cpos + Vector3(0, y + 0.16 + 0.57, 0), size + Vector3(0.04 if dv.x != 0 else 0.0, 0.04, 0.04 if dv.z != 0 else 0.0), m_top2)
+		elif this_kind == "laje":
 			# laje: placa sobre as células, platibanda na borda
 			for cv in cells:
 				var cc := p.cell_center(cv.x, cv.y)
@@ -1036,7 +1119,7 @@ static func _wall_offset(m: Dictionary, rot: float) -> Vector3:
 	return o
 
 
-static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
+static func _furniture_placements(c: Ctx) -> Array:
 	var p := c.plan
 	var furn: Dictionary = c.def.get("mobilia", {})
 	var xf := c.b.world_xf()
@@ -1054,10 +1137,16 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var at: Array = e.get("at", [0, 0])
 		var local := Vector3(at[0] - p.w * 0.5, p.floor_y(fi), at[1] - p.d * 0.5)
 		var cell := p.local_to_cell(local)
+		local.y += float(e.get("y", 0.0))   # peça em cima de outro móvel (tampo da cômoda, pia...)
 		placements.append({"obj": e["obj"], "local": local, "rot": float(e.get("rot", 0)), "floor": fi, "room": p.room(fi, cell.x, cell.y), "var": e.get("var", -1), "dono": e.get("dono", ""), "seq": ai})
 		ai += 1
-	var default_unit := "casa" if c.b.kind == "residencia" else "publico"
-	for pl in placements:
+	return placements
+
+
+static func _place_furniture(c: Ctx, index: WorldIndex, from: int, to: int) -> void:
+	var xf := c.b.world_xf()
+	for i in range(from, to):
+		var pl: Dictionary = c.placements[i]
 		var def: Dictionary = DB.objects.get(pl["obj"], {})
 		if def.is_empty():
 			push_warning("%s: móvel desconhecido %s" % [c.def.get("id", "?"), pl["obj"]])

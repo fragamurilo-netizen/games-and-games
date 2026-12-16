@@ -8,9 +8,9 @@ extends RefCounted
 ##   qualquer outro (1-9, !, @, $, %, &, *, +, =, ?, <, >) = âncora de móvel (definida em "mobilia")
 ## As paredes são finas e passam pelo meio da célula, ligando-se às vizinhas.
 
-enum { VOID, ROOM, WALL, DOOR, WINDOW, VITRINE, MURO, GATE, HOLE, GRADE }
+enum { VOID, ROOM, WALL, DOOR, WINDOW, VITRINE, MURO, GATE, HOLE, GRADE, BASC }
 
-const WALLISH := [WALL, DOOR, WINDOW, VITRINE, MURO, GATE, GRADE]
+const WALLISH := [WALL, DOOR, WINDOW, VITRINE, MURO, GATE, GRADE, BASC]
 const FLOOR_H := 3.0
 const GROUND_Y := 0.16
 const WALL_H := 2.85
@@ -67,6 +67,8 @@ func parse(def: Dictionary) -> void:
 						main_doors.append({"floor": fi, "x": x, "z": z})
 					"W":
 						k[i] = WINDOW
+					"B":
+						k[i] = BASC
 					"V":
 						k[i] = VITRINE
 					"M":

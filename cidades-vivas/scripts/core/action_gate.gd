@@ -5,7 +5,7 @@ extends RefCounted
 ## As regras são fixas no código e não têm opção de menu que as desligue:
 ##   · criança (0 a 12): só ações sociais e de comércio; nenhum dano, ameaça ou romance.
 ##   · adolescente (13 a 17): briga corporal sem morte (cai nocauteado), pode ser assaltado;
-##     armas, fogo, explosão e atropelamento não o atingem; namoro inocente só com outro
+##     armas, fogo, explosão, atropelamento e gore (sangue que fica, desmembramento) não o atingem; namoro inocente só com outro
 ##     adolescente NPC (até 2 anos de diferença); nada de sedução, sexo, nudez ou lugar adulto.
 ##   · adulto (18+): tudo o que o catálogo prevê; sexo só entre adultos conscientes e com
 ##     consentimento.
@@ -18,13 +18,13 @@ const TEEN_ROMANCE_GAP := 2
 
 ## Categorias que o catálogo pode usar.
 const KNOWN := ["social", "comercio", "dano", "briga", "arma", "letal", "veiculo", "explosao", "fogo",
-	"ameaca", "crime_pessoa", "romance_jovem", "romance_adulto", "seducao", "sexual", "nudez", "lugar_adulto"]
+	"ameaca", "crime_pessoa", "gore", "romance_jovem", "romance_adulto", "seducao", "sexual", "nudez", "lugar_adulto"]
 ## Categorias que não podem existir no catálogo, de jeito nenhum.
 const BANNED := ["violencia_sexual", "estupro", "abuso", "sexual_forcado"]
 ## O que uma criança pode receber ou fazer.
 const CHILD_OK := ["social", "comercio"]
 ## O que um adolescente nunca recebe nem faz.
-const TEEN_NEVER := ["arma", "letal", "veiculo", "explosao", "fogo", "romance_adulto", "seducao", "sexual", "nudez", "lugar_adulto"]
+const TEEN_NEVER := ["arma", "gore", "letal", "veiculo", "explosao", "fogo", "romance_adulto", "seducao", "sexual", "nudez", "lugar_adulto"]
 ## O que só adultos fazem e recebem.
 const ADULT_ONLY := ["romance_adulto", "seducao", "sexual", "nudez", "lugar_adulto"]
 

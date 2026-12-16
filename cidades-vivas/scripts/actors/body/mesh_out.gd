@@ -52,6 +52,56 @@ func add(p: Vector3, n: Vector3, c: Color, mat: int, puv: Vector2, bw: Array, sm
 	return i
 
 
+## Acrescenta um bloco de vértices de uma vez (mesma cor e material, normais lisas, sem camadas).
+## Devolve o índice do primeiro. `bw` e `ww` têm 4 por vértice.
+func add_bulk(V: PackedVector3Array, N: PackedVector3Array, bw: PackedInt32Array, ww: PackedFloat32Array, c: Color, mat: int) -> int:
+	var i0 := verts.size()
+	var n := V.size()
+	verts.append_array(V)
+	norms.append_array(N)
+	bones.append_array(bw)
+	weights.append_array(ww)
+	var cc := PackedColorArray()
+	cc.resize(n)
+	cc.fill(c)
+	cols.append_array(cc)
+	var uu := PackedVector2Array()
+	uu.resize(n)
+	uu.fill(Vector2(mat, 0))
+	uvs.append_array(uu)
+	uu.fill(Vector2.ZERO)
+	uv2s.append_array(uu)
+	var sm := PackedByteArray()
+	sm.resize(n)
+	sm.fill(1)
+	smooth.append_array(sm)
+	var lt := PackedFloat32Array()
+	lt.resize(n * 4)
+	lt.fill(-1.0)
+	lay_top.append_array(lt)
+	lay_bot.append_array(lt)
+	return i0
+
+
+## Dados extras de um vértice (CUSTOM0 e CUSTOM1) sem mexer no material.
+func set_custom(i: int, a: Color, b: Color) -> void:
+	lay_top[i * 4] = a.r
+	lay_top[i * 4 + 1] = a.g
+	lay_top[i * 4 + 2] = a.b
+	lay_top[i * 4 + 3] = a.a
+	lay_bot[i * 4] = b.r
+	lay_bot[i * 4 + 1] = b.g
+	lay_bot[i * 4 + 2] = b.b
+	lay_bot[i * 4 + 3] = b.a
+
+
+## Triângulos já prontos (índices deste buffer, frente horária) com os dois níveis de LOD.
+func add_tris(full: PackedInt32Array, l1: PackedInt32Array, l2: PackedInt32Array) -> void:
+	idx.append_array(full)
+	lod1.append_array(l1)
+	lod2.append_array(l2)
+
+
 ## Triângulo com o sentido acertado pela normal (frente do Godot = horário visto de fora).
 func tri(a: int, b: int, c: int, lod := 3) -> void:
 	var fn := (verts[b] - verts[a]).cross(verts[c] - verts[a])
@@ -109,6 +159,72 @@ func grid(rows: Array, closed: bool, lod_ok := true) -> void:
 		return
 	_grid_lod(rows, closed, 2, 2, 1)
 	_grid_lod(rows, closed, 4, 4, 2)
+
+
+## Grade grande com o mesmo sentido em todos os triângulos (decidido uma vez pelo primeiro
+## quadrado, como `tri` faria): bem mais rápida que `grid`. LODs pulando 2 e 4 linhas/colunas.
+func grid_fast(rows: Array, closed: bool) -> void:
+	var nr := rows.size()
+	if nr < 2:
+		return
+	var nc: int = (rows[0] as PackedInt32Array).size()
+	var r0: PackedInt32Array = rows[nr / 2 - 1] if nr > 2 else rows[0]
+	var r1: PackedInt32Array = rows[nr / 2] if nr > 2 else rows[1]
+	var a := r0[0]
+	var b := r1[0]
+	var c := r0[1]
+	var fn := (verts[b] - verts[a]).cross(verts[c] - verts[a])
+	var flip := fn.dot(norms[a] + norms[b] + norms[c]) > 0.0
+	for lv in 3:
+		var st := 1 << lv
+		var rr := PackedInt32Array()
+		for r in range(0, nr, st):
+			rr.append(r)
+		if rr[rr.size() - 1] != nr - 1:
+			rr.append(nr - 1)
+		var cc := PackedInt32Array()
+		var sc := st
+		if closed and (nc % sc != 0 or nc < sc * 3):
+			sc = 1
+		for k in range(0, nc, sc):
+			cc.append(k)
+		if not closed and cc[cc.size() - 1] != nc - 1:
+			cc.append(nc - 1)
+		var ncc := cc.size() if closed else cc.size() - 1
+		var out := PackedInt32Array()
+		out.resize((rr.size() - 1) * ncc * 6)
+		var w := 0
+		for i in rr.size() - 1:
+			var ra: PackedInt32Array = rows[rr[i]]
+			var rb: PackedInt32Array = rows[rr[i + 1]]
+			for k in ncc:
+				var c0 := cc[k]
+				var c1 := cc[(k + 1) % cc.size()]
+				var p0 := ra[c0]
+				var p1 := rb[c0]
+				var p2 := ra[c1]
+				var p3 := rb[c1]
+				if flip:
+					out[w] = p0
+					out[w + 1] = p2
+					out[w + 2] = p1
+					out[w + 3] = p2
+					out[w + 4] = p3
+					out[w + 5] = p1
+				else:
+					out[w] = p0
+					out[w + 1] = p1
+					out[w + 2] = p2
+					out[w + 3] = p2
+					out[w + 4] = p1
+					out[w + 5] = p3
+				w += 6
+		if lv == 0:
+			idx.append_array(out)
+		elif lv == 1:
+			lod1.append_array(out)
+		else:
+			lod2.append_array(out)
 
 
 func _grid_lod(rows: Array, closed: bool, sr: int, sc: int, mask: int) -> void:

@@ -5,7 +5,7 @@
 **Área** 36 km² (mais 25 km de rio navegável e mata) · **Moradores** 37.400 · **Prédios**
 7.600 · **Fundada** em 1669 como forte português no encontro dos rios · **Clima** quente e
 úmido, chuva torrencial diária, cheia de março a junho, vazante de setembro a novembro ·
-**Sotaque** nortista, "égua", "maninho" · **Time** Rio Negro dos Barqueiros (preto e
+**Sotaque** nortista, "égua", "maninho" · **Time** Jaraqui Esporte Clube (preto e
 branco).
 
 ## 1. História

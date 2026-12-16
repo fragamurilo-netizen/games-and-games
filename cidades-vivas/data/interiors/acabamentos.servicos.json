@@ -1,0 +1,1558 @@
+{
+ "servicos": {
+  "_doc": "Piso e parede por tipo de sala de serviço: 'publica' para rede pública e bairro C a E, 'particular' para rede particular ou bairro A e B.",
+  "circulacao": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "circulacao_saude": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "circulacao_hotel": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "sala_aula": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "sala_aula_faculdade": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "sala_professores": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "secretaria": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "coordenacao": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "biblioteca": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "sala_informatica": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "laboratorio": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "sala_artes": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "refeitorio": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "cantina": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "sala_infantil": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "bercario": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_bege",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_escola_amarela",
+     "tinta_escola_azul",
+     "tinta_verde_agua",
+     "tinta_branca"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   },
+   "particular": {
+    "piso": [
+     "porcelanato",
+     "piso_vinilico",
+     "laminado_claro"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ]
+   }
+  },
+  "recepcao_saude": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "sala_vacina": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "farmacia_posto": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "curativo": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "consultorio_odonto": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "triagem": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "raio_x": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "sala_emergencia": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "observacao": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "pronto_socorro": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "centro_cirurgico": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "uti": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "posto_enfermagem": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "enfermaria": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "quarto_internacao": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "preparo_cirurgico": {
+   "publica": {
+    "piso": [
+     "vinilico_hospitalar",
+     "vinilico_verde",
+     "granilite"
+    ],
+    "parede": [
+     "tinta_hospital",
+     "tinta_verde_hospital"
+    ],
+    "barrado": [
+     "azulejo_branco"
+    ],
+    "barrado_altura": 1.5
+   },
+   "particular": {
+    "piso": [
+     "vinilico_azul",
+     "porcelanato_grande",
+     "vinilico_hospitalar"
+    ],
+    "parede": [
+     "tinta_off_white",
+     "tinta_hospital"
+    ]
+   }
+  },
+  "expurgo": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "vestiario": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "fraldario": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "banheiro_infantil": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "producao_acougue": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "camara_fria": {
+   "publica": {
+    "piso": [
+     "ceramica_branca",
+     "porcelanato"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ],
+    "barrado": [
+     "azulejo_branco",
+     "azulejo_metro"
+    ],
+    "barrado_altura": 2.85
+   }
+  },
+  "plantao": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "cartorio": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "sala_delegado": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "identificacao": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "interrogatorio": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "armaria": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "investigacao": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "arquivo": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "estoque_provas": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "sala_comando_base": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "sala_operacoes": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "comando": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "sala_radio": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "alojamento": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "vestiario_epi": {
+   "publica": {
+    "piso": [
+     "granilite",
+     "ceramica_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_cinza_policia",
+     "tinta_branca",
+     "tinta_cinza_claro"
+    ],
+    "barrado": [
+     "tinta_cinza"
+    ],
+    "barrado_altura": 1.2
+   }
+  },
+  "cela": {
+   "publica": {
+    "piso": [
+     "piso_cela"
+    ],
+    "parede": [
+     "parede_cela"
+    ]
+   }
+  },
+  "garagem_viaturas": {
+   "publica": {
+    "piso": [
+     "epoxi_cinza",
+     "piso_industrial"
+    ],
+    "parede": [
+     "tinta_vermelha_bombeiros",
+     "bloco_concreto",
+     "tinta_cinza"
+    ]
+   }
+  },
+  "doca": {
+   "publica": {
+    "piso": [
+     "piso_industrial"
+    ],
+    "parede": [
+     "bloco_concreto"
+    ]
+   }
+  },
+  "lobby_hotel": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "quarto_hotel": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "suite_hotel": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "restaurante": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "bar_hotel": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "cafe_pousada": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "salao_festas": {
+   "publica": {
+    "piso": [
+     "porcelanato",
+     "laminado_claro",
+     "ceramica_bege"
+    ],
+    "parede": [
+     "tinta_bege_hotel",
+     "tinta_off_white"
+    ]
+   },
+   "particular": {
+    "piso": [
+     "carpete_hotel",
+     "carpete_hotel_azul",
+     "porcelanato_madeira",
+     "assoalho_largo"
+    ],
+    "parede": [
+     "papel_parede_hotel",
+     "tinta_bege_hotel",
+     "lambri"
+    ]
+   }
+  },
+  "auditorio": {
+   "publica": {
+    "piso": [
+     "carpete_cinza",
+     "piso_vinilico"
+    ],
+    "parede": [
+     "tinta_cinza_claro",
+     "lambri"
+    ]
+   }
+  },
+  "producao_padaria": {
+   "publica": {
+    "piso": [
+     "ceramica_branca"
+    ],
+    "parede": [
+     "azulejo_branco"
+    ]
+   }
+  }
+ }
+}

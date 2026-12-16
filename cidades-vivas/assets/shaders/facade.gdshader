@@ -11,8 +11,30 @@ global uniform float cv_night;
 global uniform float cv_wet;
 global uniform vec3 cv_focus;
 global uniform float cv_xray;
+// prédios do mapa trocados pela versão com interior (InteriorStreamer): até 8 caixas por vez,
+// a = (centro x, centro z, cos rot, sen rot), b = (meia largura, meia fundura, chão, 0)
+global uniform vec4 cv_hide_a0;
+global uniform vec4 cv_hide_b0;
+global uniform vec4 cv_hide_a1;
+global uniform vec4 cv_hide_b1;
+global uniform vec4 cv_hide_a2;
+global uniform vec4 cv_hide_b2;
+global uniform vec4 cv_hide_a3;
+global uniform vec4 cv_hide_b3;
+global uniform vec4 cv_hide_a4;
+global uniform vec4 cv_hide_b4;
+global uniform vec4 cv_hide_a5;
+global uniform vec4 cv_hide_b5;
+global uniform vec4 cv_hide_a6;
+global uniform vec4 cv_hide_b6;
+global uniform vec4 cv_hide_a7;
+global uniform vec4 cv_hide_b7;
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 varying vec4 vcol;
 
 float hash12(vec2 p) {
@@ -31,20 +53,39 @@ float box2(vec2 p, vec2 lo, vec2 hi) {
 	return a.x * a.y;
 }
 
+bool hidden_by(vec4 a, vec4 b) {
+	if (b.x <= 0.0 || wpos.y < b.z) return false;
+	vec2 v = wpos.xz - a.xy;
+	// local = rotação inversa (Basis(UP, rot)): x' = x·cos − z·sen, z' = x·sen + z·cos
+	vec2 l = vec2(v.x * a.z - v.y * a.w, v.x * a.w + v.y * a.z);
+	return abs(l.x) < b.x && abs(l.y) < b.y;
+}
+
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vcol = COLOR;
 }
 
 void fragment() {
+	if (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7)) {
+		discard;
+	}
 	// visão através do prédio que tapa o jogador (só a pé)
-	if (cv_xray > 0.0 && wpos.y > cv_focus.y + 1.6) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 1.6) {
+		vec3 fwd = normalize(main_fwd);
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
-		if (t < -0.4 && length(v - fwd * t) < cv_xray * 2.2) {
+		// buraco limpo em volta do jogador, com borda suave (pontilhado fino só na borda),
+		// em vez da tela de pontos em cima de tudo
+		float r = length(v - fwd * t);
+		float R = cv_xray * 1.35;
+		if (t < -0.4 && r < R) {
+			float a = smoothstep(R, R * 0.7, r);
 			vec2 px = floor(FRAGCOORD.xy);
-			if (fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0)) < 0.75) {
+			float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
+			if (a > bayer) {
 				discard;
 			}
 		}

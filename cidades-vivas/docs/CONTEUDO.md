@@ -60,7 +60,28 @@ Traço: `decai` (multiplica a queda de necessidades) e `gosta` (multiplica ativi
 `ruas` (eixo, faixas por sentido, canteiro, calçada, semáforo, prioridade, velocidade),
 `quadras`, `lotes`, `objetos` soltos, `onibus` (linhas com rota e pontos), `relevo` (morros,
 praia, nível do mar), `arborizacao`, `estacionamento`, `transito` (carros, táxis, tempos de
-semáforo) e `spawn_jogador`.
+semáforo) e `spawn_jogador`. Quadra pode ter `piso_calcada` (piso da calçada sem dono) e
+`praca` (calçada de praça, com piso tátil).
+
+## Rua e calçada (`data/rua.json` e `data/objects/rua.json`)
+
+Regras do acabamento da rua, iguais para toda cidade: piso da calçada de cada lote sorteado
+pelo `tipo` do prédio (`calcada.por_tipo`, com peso; `@verde` e `@servico:<piso>` montam
+faixas), meio-fio por prioridade da rua e amarelo nas esquinas, rampas, bocas de lobo, golas,
+tronco caiado, folhas no chão, capim (`mato`), sinalização pintada (`sinalizacao`: textos do
+PARE, ÔNIBUS e ESCOLA, setas, lombada) e mobiliário (`mobiliario`: poste, fiação, padrão de
+energia, lixeira de grade, orelhão, banca, frades, placas, caçamba). Os objetos da rua ficam em
+`data/objects/rua.json` e os pisos novos em `surfaces.json` (`ladrilho_hidraulico`,
+`intertravado`, `piso_tatil` com `s` 1 alerta, 2 barras em x e 3 barras em z, `granito`,
+`meio_fio_pintado`, `folhas`).
+
+Quintais (`quintais` em `rua.json`): o miolo do quarteirão é repartido entre os prédios (o
+lote vai até o meio da quadra; os da rua lateral têm a vez primeiro). Lá se escolhem altura dos
+muros, cores (`muros`), pisos por tipo de prédio (`pisos`, `pisos_comercio`, `pisos_publico`),
+edícula (`edicula`: chance, tamanhos, paredes, caixa d'água), árvores, varal, tanque e as
+coisas sorteadas do quintal (`coisas`, `coisas_comercio`, com peso). Para encher uma quadra,
+ponha lotes com os modelos pequenos (`sobrado_geminado`, `casa_estreita`, `loja_sobreloja`,
+`predio_pequeno`); cada lote ganha planta, interior e fachada próprios.
 
 ## Falas (`data/lines.json`)
 

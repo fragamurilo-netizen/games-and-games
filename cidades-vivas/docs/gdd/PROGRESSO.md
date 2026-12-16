@@ -52,14 +52,16 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
 - [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
 - [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Ragdoll volta para a animação: levanta de costas ou de bruços (#166)
 - [x] Soco empurra objetos soltos (#161)
 - [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
 - [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
-- [ ] Veículo com suspensão e pneus de verdade (hoje é física de arcade)
-- [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
-- [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
-- [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
-- [~] Areia, lama e água mudando como se anda e dirige (água feita: andar no raso, nadar, carro afoga; falta areia e lama)
+- [x] Veículo com suspensão por roda e pneus com deriva e limite de aderência (#166)
+- [x] Pessoas empurradas pelo carro em baixa velocidade (#166)
+- [x] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23) (#166, #169)
+- [x] Vidro que quebra, cerca que quebra, hidrante que esguicha (#166)
+- [~] Areia, lama e água mudando como se anda e dirige (água feita; areia e lama em #166)
+- [x] Deformação da lataria por região e peças que soltam (#166, #169)
 
 **Água** (cap. 12.5 e 22.4) — PR da física da água
 - [x] Ondas com refração pelo fundo, empinamento, quebra na arrebentação e séries de ondas
@@ -76,7 +78,6 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Molhado: roupa escurece até onde a água chegou e seca (sol mais rápido, chuva não), pistola falha, celular estraga; fôlego na HUD
 - [~] Clima básico (`Weather`): sol, nublado, chuva, temporal, ressaca; chuva molha o chão (`cv_wet`). Falta o visual da chuva e do céu nublado
 - [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
-- [ ] Deformação da lataria por região e peças que soltam
 
 **Salvar**
 - [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
@@ -97,11 +98,11 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 ## Marco 3 · Vida funda
 - [ ] Decisão em quatro camadas e planejador do dia
-- [ ] Memória e fofoca
+- [x] Memória e fofoca: base no `LifeSystem` (memória com peso, notícia de boca em boca, fama do jogador). Falta: segredos, mentira, memória de anos
 - [ ] Relações, família e gerações
 - [ ] Economia doméstica e trabalhos de verdade (cap. 25)
 - [ ] Acontecimentos naturais com diretor (cap. 19)
-- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43)
+- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43). Feito: jeito em seis eixos, emoções com meia-vida, percepção (ouvir e ver), reação por jeito e idade, conversa de rua, acontecimentos do dia, agenda pelo jeito
 - [ ] Amor e traição entre adultos (cap. 42)
 - [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
 - [ ] Camada de linguagem local opcional (cap. 44)
@@ -112,10 +113,24 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Casa do protagonista (cap. 24)
 - [ ] Celular (cap. 31)
 - [ ] Comprar e possuir (cap. 29)
-- [ ] Trânsito realista (cap. 10 e 17)
+- [x] Trânsito realista (cap. 10 e 17): base no mapa gerado (faixas, semáforos, preferencial, perfis de motorista, rota, contorno, buzina, corredor de moto, hora do dia). Falta: viagem do morador no próprio carro, estacionados, ônibus e serviços no mapa gerado, acidente com socorro e guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)
+
+**Ruas e calçadas** (cap. 17, 23 e 34)
+- [x] Asfalto com agregado, trilha de pneu, óleo na vaga, remendo, vala de obra, trinca selada, sarjeta de concreto e poça na chuva; tinta das faixas gasta pela idade da rua
+- [x] Calçada por lote (cada casa, loja e prédio calça o seu trecho), calçada verde, faixa de serviço, junta entre vizinhos
+- [x] Meio-fio com quina chanfrada (granito, caiado, concreto) e amarelo nas esquinas e nos prédios públicos
+- [x] Rampa rebaixada com abas e piso tátil de alerta em toda faixa de pedestre, com colisão inclinada
+- [x] Piso tátil direcional na praça e nos prédios públicos, com ramal até a porta
+- [x] Boca de lobo com grelha e tampa, gola de árvore, tronco caiado, folhas e flores de ipê no chão, capim nas juntas
+- [x] Sinalização pintada: PARE, setas, vagas, área de ônibus, lombada com ESCOLA, nariz dos canteiros
+- [x] Poste de concreto com transformador, fiação de média e baixa tensão, cabos de telefonia, ramal até o padrão de cada casa
+- [x] Lixeira de grade, lixeira laranja no poste, orelhão, banca de jornal, frades, placas de trânsito, caçamba de entulho, pingo-de-ouro nos canteiros
+- [x] Quarteirões cheios: lotes nas ruas laterais e nos vãos (sobrado geminado, casa estreita, loja com sobreloja e letreiro, prédio pequeno), miolo repartido em quintais com muro, edícula de laje e caixa d'água, árvore, varal com roupa, tanque e as coisas de cada casa
+- [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
+- [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
 
 ## Marco 5 · Violência e emergências
 - [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
@@ -154,8 +169,8 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 ## Marco 12 · História "Maré Alta"
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
-- [ ] Unificar caps. 11 e 30 com o material ampliado
-- [ ] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md)
+- [x] Unificar caps. 11 e 30 com o material ampliado (#176)
+- [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
 - [ ] 57 missões, escolhas e 6 finais (cap. 30)
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 

@@ -60,9 +60,74 @@ lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
 environment/defaults/default_clear_color=Color(0.07, 0.08, 0.1, 1)
 environment/ssao/quality=2
 environment/glow/upscale_mode=1
+limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+cv_hide_a0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_a7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cv_hide_b7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 cv_focus={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -82,6 +147,10 @@ cv_cut_height={
 cv_night={
 "type": "float",
 "value": 0.0
+}
+cv_wind={
+"type": "float",
+"value": 3.0
 }
 cv_wet={
 "type": "float",

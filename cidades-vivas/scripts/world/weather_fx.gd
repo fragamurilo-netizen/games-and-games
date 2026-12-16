@@ -81,8 +81,8 @@ func step(delta: float) -> void:
 	if Ocean.current and Ocean.current.mat_near:
 		Ocean.current.mat_near.set_shader_parameter("rain", rain)
 	Water.set_rain(rain)
-	if sky:
-		_grade(rain)
+	if sky and sky.atmos == null:
+		_grade(rain)      # com a Atmosphere, céu, nuvem e neblina são dela
 	if rain_ps:
 		var cam := get_viewport().get_camera_3d()
 		if cam:

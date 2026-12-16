@@ -95,3 +95,13 @@ mudam de roupa pela estação, ficam em casa com tempo ruim, vão à praia com s
   ondas para caber na máquina de referência a 60 qps.
 - Fotos de referência a cada marco (`play_test --out`) em 6 horários e 5 tempos, para
   revisar a luz.
+
+## 22.6 Estado (dezembro de 2026)
+
+Feito: sol e lua pela data e latitude, lua com fase, céu físico com nuvens que andam, estrelas,
+Via Láctea e poluição luminosa; névoa com a cor do céu que esmaece a distância nas duas câmeras;
+neblina da manhã; garoa; temporal com relâmpago e trovão atrasado pela distância; arco-íris;
+sombra de nuvem; vento nas árvores; sombras com cascatas ajustadas à câmera e filtro suave;
+postes próximos com sombra; filtro de cor por momento do dia; exposição que se adapta; reflexo
+em espaço de tela; névoa volumétrica; lente (grão, vinheta, nitidez, calor no asfalto); câmera
+aberta (tecla V) que mostra o horizonte. Detalhes e pendências em `HANDOFF.md`.

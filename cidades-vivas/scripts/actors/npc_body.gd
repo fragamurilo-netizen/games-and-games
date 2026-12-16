@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
 
 const LAYER_ACTOR := 2
+const Bn = preload("res://scripts/actors/body/bones.gd")
 
 var person: Person
 var sim: SimWorld
@@ -12,6 +13,8 @@ var body: Node3D
 var anim: HumanAnimator
 var head_h := 1.7
 var _uniform := false
+var _bump := 0                       # último encontrão já animado (Person.bump)
+var _looks_rev := 0
 var _last_pos := Vector3.ZERO
 var _speed := 0.0
 var hidden_by_cut := false
@@ -25,7 +28,15 @@ const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
 
 
-func setup(p: Person, s: SimWorld) -> void:
+var weapon_def: Dictionary = {}     # arma na mão (policial, soldado de facção, morador armado)
+var held: HeldWeapon
+
+var _job: HumanBuilder.BuildJob      # corpo novo sendo montado em segundo plano (troca de roupa)
+
+
+## `built` = corpo já montado em segundo plano (`HumanBuilder.BuildJob.take()`); sem ele o corpo
+## é montado na hora (ferramentas e testes).
+func setup(p: Person, s: SimWorld, built: Dictionary = {}, uniform: Variant = null) -> void:
 	person = p
 	sim = s
 	name = "npc_%d" % p.id
@@ -41,22 +52,49 @@ func setup(p: Person, s: SimWorld) -> void:
 	add_child(cs)
 	_cap = cs
 	head_h = h
-	_rebuild()
+	if built.is_empty():
+		_rebuild()
+	else:
+		_uniform = person.in_uniform if uniform == null else bool(uniform)
+		_apply_body(built)
 	global_position = p.pos
 	rotation.y = p.yaw
 	_last_pos = p.pos
 
 
 func _rebuild() -> void:
+	_uniform = person.in_uniform
+	_apply_body(HumanBuilder.build(person.current_looks()))
+
+
+## Troca o corpo na tela pelo que acabou de ser montado (mantém a pose em que a pessoa estava).
+func _apply_body(built: Dictionary) -> void:
 	_end_ragdoll(false)
 	ragdoll = null
+	var old_pose := anim.pose if anim else ""
 	if body:
 		body.queue_free()
-	_uniform = person.in_uniform
-	body = HumanBuilder.instantiate(person.current_looks())
+	body = HumanBuilder.assemble(built)
 	add_child(body)
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), person.id * 31 + 7)
+	if old_pose != "":
+		anim.set_pose(old_pose, 0.01)
+		anim.update(0.016)
+	head_h = float((body.get_meta("j") as Dictionary)["H"])
+	# membros perdidos continuam perdidos quando o corpo é refeito (troca de roupa, volta à tela)
+	if person.has_meta("membros_perdidos"):
+		for c: int in person.get_meta("membros_perdidos"):
+			Dismember.cut(self, c, Vector3.ZERO, false)
+	if weapon_def.size() > 0:
+		held = HeldWeapon.equip(body, weapon_def)
+
+
+## A aparência mudou (uniforme, roupa, corpo): monta o corpo novo em segundo plano; o antigo
+## fica na tela até o novo chegar.
+func refresh_looks() -> void:
+	_uniform = person.in_uniform
+	_job = HumanBuilder.start(person.current_looks(), _uniform)
 
 
 func has_key_for(building: Node, unit: String) -> bool:
@@ -66,11 +104,32 @@ func has_key_for(building: Node, unit: String) -> bool:
 
 func _process(delta: float) -> void:
 	var p := person
+	if has_meta("dano"):
+		var wd: Wounds = get_meta("dano")
+		wd.tick(delta)
+		if anim:
+			anim.limp = wd.leg_hurt
+			anim.arm_hurt = wd.arm_hurt
+	if held and is_instance_valid(held):
+		var fwd := global_transform.basis.z
+		held.place(fwd, anim.aiming if anim else false, fwd)
 	if ragdoll and ragdoll.active:
 		_ragdoll_tick(delta)
 		return
-	if p.in_uniform != _uniform:
-		_rebuild()
+	if _job and _job.done():
+		var built := _job.take()
+		_job = null
+		_apply_body(built)
+	if not p.ride.is_empty():
+		_ride_tick(delta)
+		return
+	if _cap.disabled:
+		# acabou de descer do veículo: volta a ficar em pé, com colisão
+		_cap.disabled = false
+		global_transform.basis = Basis(Vector3.UP, p.yaw)
+	if p.in_uniform != _uniform or p.looks_rev != _looks_rev:
+		_looks_rev = p.looks_rev
+		refresh_looks()
 	if _getup_t > 0.0 or _should_get_up():
 		_getup_tick(delta)
 		return
@@ -85,7 +144,7 @@ func _process(delta: float) -> void:
 	var pose := p.pose
 	match p.state:
 		Person.WALK:
-			pose = "andar"
+			pose = "andar" if p.pace > 0.08 else "em_pe"   # esperando alguém passar
 		Person.FLEE:
 			pose = "correr"
 		Person.DEAD:
@@ -96,6 +155,15 @@ func _process(delta: float) -> void:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
+	if p.state == Person.ACT and p.goal.get("act", "") == "revidar":
+		_fight_tick(delta)
+		pose = "em_pe"
+	elif held and weapon_def.size() > 0 and p.weapon != "" and String(weapon_def.get("id", "")) == p.weapon and p.goal.get("act", "") != "revidar":
+		arm_with("")      # guarda a arma de volta
+	if p.state == Person.ACT and p.goal.get("act", "") == "ferido_grave":
+		pose = "rastejar" if _down_pose == "caido_brucos" and fmod(Time.get_ticks_msec() * 0.001 + p.id, 14.0) < 5.0 else ("caido_brucos" if _down_pose == "caido_brucos" else "agonia")
+	elif p.alive() and has_meta("dano") and (get_meta("dano") as Wounds).shock > 0.5 and p.state != Person.FLEE:
+		pose = "choque"
 	if wpose != "":
 		pose = wpose
 	if pose in ["caido", "morto"] and _down_pose == "caido_brucos":
@@ -103,14 +171,45 @@ func _process(delta: float) -> void:
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
 	anim.set_pose(pose, 0.3)
+	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))
+	if person.bump != _bump:
+		# encontrão: quem levou a pancada de alguém correndo cambaleia; o resto recua o ombro
+		_bump = person.bump
+		anim.play_action("cambalear" if person.bump_hard else "esbarrao", person.bump_side)
 	if pose == "nadando" and Ocean.current:
 		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
-	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
+	anim.speed = (Sim_speed(p) * p.pace if p.state in [Person.WALK, Person.FLEE] else 0.0)
 	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
 		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
 	if p.seat > 0.0:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat
+	anim.update(delta)
+
+
+## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé
+## no corredor do ônibus), na pose do lugar, sem colisão própria (quem bate é o veículo).
+func _ride_tick(delta: float) -> void:
+	var p := person
+	var o: Variant = p.ride.get("v")
+	if not is_instance_valid(o):
+		return
+	var v := o as Vehicle
+	if v == null or v.parts == null:
+		return
+	var seats: Array = v.parts.seats
+	var si := int(p.ride.get("seat", 0))
+	if si < 0 or si >= seats.size():
+		return
+	var st: Dictionary = seats[si]
+	_cap.disabled = true
+	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	_last_pos = global_position
+	var h := float(st.get("h", 0.0))
+	if h > 0.0:
+		anim.seat_h = h
+	anim.speed = 0.0
+	anim.set_pose(String(st.get("pose", "sentado")), 0.3)
 	anim.update(delta)
 
 
@@ -123,16 +222,15 @@ func knock_down(impulse: Vector3) -> void:
 			if person.alive() and person.goal.get("act", "") != "nocaute":
 				sim.fall_down(person, 4.0)
 			return
-		var kg := 45.0 + float(person.looks.get("peso", 0.4)) * 60.0
-		if not person.is_adult():
-			kg *= 0.7
+		var kg := Anatomy.kg(person.looks)
 		ragdoll = Ragdoll.build(body.get_node("esqueleto"), kg)
+		_ragdoll_skip_severed()
 	if not ragdoll.active:
 		_active_ragdolls += 1
 	ragdoll.start(impulse)
 	_rag_t = 0.0
 	_cap.disabled = true
-	if person.alive() and person.goal.get("act", "") != "nocaute":
+	if person.alive() and not person.goal.get("act", "") in ["nocaute", "ferido_grave"]:
 		sim.fall_down(person, 4.0)
 
 
@@ -190,7 +288,7 @@ func _should_get_up() -> bool:
 	if _down_pose == "" or not person.alive():
 		return false
 	var act: String = person.goal.get("act", "")
-	return not (person.state == Person.ACT and act in ["caido_chao", "nocaute"])
+	return not (person.state == Person.ACT and act in ["caido_chao", "nocaute", "ferido_grave"])
 
 
 ## Levantar animado (de costas: senta, ajoelha, fica de pé; de bruços: flexão, de quatro,
@@ -238,9 +336,10 @@ func pushed_by_vehicle(v: Vehicle, dir: Vector3, spd: float) -> void:
 		if side.dot(global_position - v.global_position) < 0.0:
 			side = -side
 		var now0 := Time.get_ticks_msec()
-		if now0 >= _push_next:
+		if now0 >= _push_next or spd > 3.0:
+			# rápido: pula de lado na hora, longe o bastante para o carro passar
 			_push_next = now0 + 700
-			p.pos += side * 0.6
+			p.pos += side * (0.6 + minf(spd * 0.12, 1.6))
 			global_position = p.pos
 			p.fear = maxf(p.fear, 0.6)
 			if p.line == "":
@@ -268,6 +367,9 @@ func getting_up() -> bool:
 
 
 func _exit_tree() -> void:
+	if _job:
+		_job.drop()      # não deixa tarefa solta na fila
+		_job = null
 	if ragdoll and ragdoll.active:
 		_active_ragdolls = maxi(_active_ragdolls - 1, 0)
 
@@ -293,3 +395,124 @@ func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -
 		knock_down(impulse)
 	else:
 		anim.play_action("cambalear")
+
+
+# ------------------------------------------------------------------ armas e ferimentos
+
+## O corpo reage a um acerto já aplicado por `Wounds` (tiro, golpe, explosão, objeto): cambaleia
+## ou cai de verdade (ragdoll), com o impulso no osso atingido.
+func on_hit_physics(dmg: float, from: Vector3, action: String, dir: Vector3, hit: Dictionary) -> void:
+	var down: bool = not person.alive() or person.goal.get("act", "") in ["nocaute", "ferido_grave"]
+	var strong := dmg >= 26.0 or action in ["explosao", "atropelamento", "arremesso"] and dmg >= 10.0
+	if ragdoll and ragdoll.active:
+		var bi := int(hit.get("osso", 0))
+		var pb: PhysicalBone3D = ragdoll.bones.get(bi, ragdoll.bones.get(Bn.RAIZ))
+		if pb:
+			pb.apply_central_impulse(dir.normalized() * minf(dmg, 120.0) * 0.12)
+		return
+	if strong or down:
+		var d := dir
+		d.y = 0.0
+		d = d.normalized() if d.length() > 0.01 else (global_position - from).normalized()
+		var impulse := (d * 1.6 + Vector3.UP * 0.35) * minf(dmg, 90.0) * (1.6 if action == "explosao" else 1.0)
+		knock_down(impulse)
+		if ragdoll and ragdoll.active:
+			var bi2 := int(hit.get("osso", 0))
+			if ragdoll.bones.has(bi2):
+				(ragdoll.bones[bi2] as PhysicalBone3D).apply_central_impulse(d * minf(dmg, 90.0) * 0.08)
+
+
+## Perdeu um membro: larga a arma se foi a mão que a segurava; perna perdida derruba.
+func on_severed(cut: int, impulse: Vector3) -> void:
+	if cut in [Bn.BRACO_D, Bn.ANTEBRACO_D, Bn.MAO_D] and held:
+		held.queue_free()
+		held = null
+		weapon_def = {}
+	if cut in [Bn.COXA_E, Bn.COXA_D, Bn.CANELA_E, Bn.CANELA_D, Bn.PE_E, Bn.PE_D] and not (ragdoll and ragdoll.active):
+		knock_down(impulse * 0.5)
+
+
+func _ragdoll_skip_severed() -> void:
+	if not person.has_meta("membros_perdidos"):
+		return
+	for c: int in person.get_meta("membros_perdidos"):
+		for bi: int in Wounds.subtree(c):
+			if ragdoll.bones.has(bi):
+				var pb: PhysicalBone3D = ragdoll.bones[bi]
+				pb.collision_layer = 0
+				pb.collision_mask = 0
+
+
+## Põe (ou tira) uma arma na mão do morador.
+func arm_with(weapon_id: String) -> void:
+	weapon_def = DB.weapons.get(weapon_id, {})
+	if anim:
+		anim.hold = String(weapon_def.get("empunhadura", "")) if weapon_def.size() > 0 else ""
+	if body:
+		held = HeldWeapon.equip(body, weapon_def)
+
+
+var _gun: Weapon
+var _gun_rng := RandomNumberGenerator.new()
+
+
+## Revidando: saca a arma do morador, vira para o jogador e atira (a mesma balística de todos).
+func _fight_tick(delta: float) -> void:
+	if person.weapon == "" or not person.is_adult():
+		return
+	if weapon_def.get("id", "") != person.weapon:
+		arm_with(person.weapon)
+		_gun = Weapon.make(person.weapon, _gun_rng)
+		_gun_rng.seed = person.id * 7 + 3
+	var pl: Node3D = get_tree().get_first_node_in_group("jogador") if is_inside_tree() else null
+	var target: Vector3 = person.goal.get("pos", global_position)
+	if pl:
+		target = pl.global_position
+	var to := target - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		person.yaw = atan2(to.x, to.z)
+	anim.aiming = true
+	var from := held.muzzle() if held else global_position + Vector3(0, 1.4, 0)
+	var aim_at := target + Vector3(0, 1.2, 0)
+	anim.aim_pitch = rad_to_deg(atan2(aim_at.y - from.y, Vector2(aim_at.x - from.x, aim_at.z - from.z).length()))
+	if held:
+		held.place(aim_at - from, true, global_transform.basis.z)
+	if _gun == null:
+		return
+	_gun.tick(delta)
+	if _gun.is_melee():
+		return
+	if _gun.reload_len > 0.0 and not _gun.reloading():
+		_gun.finish_reload(99)
+		_gun.reload_len = 0.0
+	elif _gun.mag <= 0 and not _gun.reloading():
+		anim.play_action("recarregar", 1.0, _gun.start_reload(99))
+		return
+	if _gun.pull(true, _gun_rng) == 1:
+		_gun.pull(false, _gun_rng)
+		_gun.cool = maxf(_gun.cool, _gun_rng.randf_range(0.5, 1.2))
+		var spread := 3.5 + to.length() * 0.15 + _gun.bloom
+		var r := Ballistics.fire(_gun, self, {"age": person.age}, from, (aim_at - from).normalized(), spread, _gun_rng, [get_rid()])
+		if held:
+			held.flash_now()
+		anim.play_action("disparo")
+		if GoreFx.current:
+			GoreFx.current.add_child(_tracer(from, r["fim"]))
+		sim.scare(global_position, 30.0, "disparo", false)
+		Bus.noise.emit(global_position, 30.0, "disparo", self)
+
+
+static func _tracer(a: Vector3, b: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.85, 0.5)
+	im.surface_begin(Mesh.PRIMITIVE_LINES, m)
+	im.surface_add_vertex(a)
+	im.surface_add_vertex(b)
+	im.surface_end()
+	mi.mesh = im
+	mi.ready.connect(func() -> void: mi.get_tree().create_timer(0.06).timeout.connect(mi.queue_free))
+	return mi

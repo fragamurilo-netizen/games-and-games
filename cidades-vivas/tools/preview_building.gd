@@ -16,6 +16,17 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--fotos="):
 			_shots = a.substr(8).split(",")
+		elif a.begins_with("--gerar="):
+			# interiores gerados: uso:semente:largura:fundo:andares:classe[,...]
+			_ids = PackedStringArray()
+			for spec_s in a.substr(8).split(","):
+				var p := spec_s.split(":")
+				var spec := {"uso": p[0], "semente": int(p[1]) if p.size() > 1 else 1, "w": int(p[2]) if p.size() > 2 else 10,
+					"d": int(p[3]) if p.size() > 3 else 14, "andares": int(p[4]) if p.size() > 4 else 1, "classe": p[5] if p.size() > 5 else "C"}
+				var id := "gerado_%s_%d" % [p[0], spec["semente"]]
+				spec["id"] = id
+				DB.buildings[id] = InteriorGen.generate(spec)
+				_ids.append(id)
 	if _ids.size() == 1 and _ids[0] == "todos":
 		_ids = PackedStringArray(DB.buildings.keys())
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -79,6 +90,25 @@ func _run() -> void:
 				RenderingServer.global_shader_parameter_set("cv_cut_building", float(b.bid))
 				RenderingServer.global_shader_parameter_set("cv_focus", Vector3(0, b.plan.floor_y(fi) + 0.1, 0))
 				await _shot("%s/%s_dentro%d.png" % [_out, id, fi])
+		if "comodos" in _shots:
+			# um close de cada cômodo grande (gerados): câmera mais perto, recortada no andar
+			rig.yaw_deg = 45.0
+			var seen := {}
+			var k := 0
+			for key in b.rooms:
+				var r: Dictionary = b.rooms[key]
+				if r.get("externo", false) or (r["cells"] as Array).size() < 6 or seen.has(r["tipo"]) or k >= 8:
+					continue
+				seen[r["tipo"]] = true
+				k += 1
+				var fi := int(r["floor"])
+				rig.focus = r["center"]
+				rig.zoom = 9.0
+				rig._apply(true)
+				b.set_cut(fi)
+				RenderingServer.global_shader_parameter_set("cv_cut_building", float(b.bid))
+				RenderingServer.global_shader_parameter_set("cv_focus", (r["center"] as Vector3) + Vector3(0, 0.1, 0))
+				await _shot("%s/%s_%s_%d.png" % [_out, id, r["tipo"], fi])
 		if "noite" in _shots:
 			sky.fixed_hour = 21.0
 			sky.update_sky()

@@ -4,7 +4,7 @@ extends RefCounted
 ## onde trabalha ou estuda, como está (necessidades, humor, medo) e o que está fazendo agora.
 ## Só dados: o corpo na tela (NpcBody) só aparece quando ela está perto da câmera.
 
-enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT }
+enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT, RIDE }
 
 var id := 0
 var first := ""
@@ -14,6 +14,7 @@ var sex := "m"
 var age := 30
 var looks: Dictionary = {}          # parâmetros do HumanBuilder (roupa do dia a dia)
 var work_looks: Dictionary = {}     # com uniforme (se o emprego tem)
+var looks_rev := 0                  # sobe quando a aparência muda (roupa, corpo, idade): o corpo na tela é refeito
 var traits: Array = []
 var household := -1
 var home_bid := -1
@@ -49,6 +50,18 @@ var wait_since := 0.0
 var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
 var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
+var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var dodge := 0.0                    # desviando de alguém: -1 (para a esquerda) a 1 (para a direita); o corpo vira o ombro
+var bump := 0                       # sobe a cada encontrão: o corpo anima (Crowd)
+var bump_side := 1.0                # de que lado veio o encontrão: 1 = esquerda, -1 = direita
+var bump_hard := false              # levou a pancada de alguém correndo: cambaleia
+var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo, na fila, depois do encontrão)
+var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
+var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
+var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
+var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
+var sim_f := 0                      # quadro da última passada (RegionSim: tempo real acumulado de quem está longe)
+var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 
 func full_name() -> String:
