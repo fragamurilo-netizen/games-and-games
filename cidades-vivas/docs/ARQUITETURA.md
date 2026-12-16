@@ -36,7 +36,10 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   rampas com colisão inclinada, piso tátil, bocas de lobo, golas, folhas e capim),
   `city/road_marking.gd` (`RoadMarking`: PARE, setas, vagas, área de ônibus, lombada da escola,
   nariz dos canteiros) e `city/street_props.gd` (`StreetProps`: fiação entre os postes, ramais,
-  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba).
+  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba) e
+  `city/backyard_fill.gd` (`BackyardFill`: o miolo de cada quarteirão é repartido entre os
+  prédios e vira quintal, com muro de divisa, piso, edícula, árvore, varal e tanque; muros e
+  edículas entram como sólidos na `Nav` por `Result.nav_blocks`).
 - Água (cap. 12.5/22.4): `world/ocean.gd` (`Ocean`, mar com ondas que refratam e quebram, maré,
   retornos, empuxo `floater.gd`, lancha e carro na água; `blend_to` troca o mar aos poucos),
   `actors/swimmer.gd` (nado, fôlego, afogamento, roupa e pistola molhadas, reboque),

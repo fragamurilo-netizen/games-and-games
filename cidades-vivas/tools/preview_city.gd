@@ -21,6 +21,10 @@ const PLACES := {
 	"escola": {"focus": [-68, 0, -46], "zoom": 36.0, "yaw": 45.0},
 	"calcada": {"focus": [-62, 0, -38], "zoom": 22.0, "yaw": 45.0},
 	"onibus": {"focus": [-68, 0, 24], "zoom": 30.0, "yaw": 45.0},
+	"quadra_s2": {"focus": [1, 0, -9], "zoom": 75.0, "yaw": 45.0},
+	"quadra_n3": {"focus": [67, 0, -85], "zoom": 80.0, "yaw": 45.0},
+	"quadra_s1": {"focus": [-68, 0, -9], "zoom": 75.0, "yaw": 135.0},
+	"bairro": {"focus": [0, 0, -45], "zoom": 200.0, "yaw": 45.0, "dist": 300.0},
 }
 
 
