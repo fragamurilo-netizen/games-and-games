@@ -16,11 +16,13 @@ var _by_cell: Dictionary = {}    # Vector2i -> [Horse]
 var _t := 0.0
 var _biome_ids: Dictionary = {}  # id do bioma -> nome
 var _player_home := Vector3.INF
+static var _cv: CostaVerde
 
 
 func setup(g: Node, cv: CostaVerde) -> void:
 	game = g
 	costa = cv
+	_cv = cv
 	name = "Cavalos"
 	if costa:
 		var names: Array = costa.data.meta.get("biomas", [])
@@ -71,11 +73,13 @@ func place_player_horse(start: Vector3) -> void:
 		costa.preload_around(home, 0)
 		at = home
 	at.y = _ground_y(at)
+	if _player_home != Vector3.INF:
+		_player_home.y = at.y
 	mine = Horse.new()
 	add_child(mine)
 	mine.setup(lk, at, rng.randf() * TAU, "jogador")
 	mine.home_r = 10.0
-	horses.append(mine)
+	_track(mine)
 
 
 func player_horse_home() -> Vector3:
@@ -91,14 +95,36 @@ func whistle(who: Node3D) -> String:
 	var r := float(DB.horses.get("montaria", {}).get("assobio_raio", 450.0))
 	var d := mine.global_position.distance_to(who.global_position)
 	if d > r:
-		var back := -who.global_transform.basis.z
-		back.y = 0
-		var spot := who.global_position + back.normalized() * 55.0
-		spot.y = _ground_y(spot)
+		var spot := _arrival_spot(who)
 		mine.global_position = spot + Vector3(0, 0.3, 0)
 		mine.velocity = Vector3.ZERO
 	mine.call_to(who)
 	return "%s vem vindo." % mine.display_name
+
+
+func _arrival_spot(who: Node3D) -> Vector3:
+	## De onde o cavalo chega quando estava longe: um ponto a 30–50 m com chão e caminho livre
+	## até quem assobiou (sem prédio nem muro no meio); sem nenhum, ao lado de quem chamou.
+	var space := get_world_3d().direct_space_state
+	var to := who.global_position + Vector3(0, 1.2, 0)
+	var back := -who.global_transform.basis.z
+	var a0 := atan2(back.x, back.z)
+	for dist: float in [48.0, 32.0, 18.0]:
+		for i in 12:
+			var a := a0 + (float((i + 1) / 2) * (1.0 if i % 2 == 0 else -1.0)) * TAU / 12.0
+			var p := who.global_position + Vector3(sin(a), 0, cos(a)) * dist
+			var gy := _ground_hit(p)
+			if gy == INF or absf(gy - who.global_position.y) > 8.0:
+				continue
+			p.y = gy
+			if Water.depth_at(p.x, p.z) > 0.3:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.2, 0), to, 1)
+			if space.intersect_ray(q).is_empty():
+				return p
+	var side := who.global_position + who.global_transform.basis.x * 5.0
+	side.y = _ground_y(side)
+	return side
 
 
 # ------------------------------------------------------------------ manadas
@@ -176,7 +202,7 @@ func _spawn_cell(k: Vector2i) -> Array:
 				h.setup(lk, p, r.randf() * TAU)
 				h.home = c
 				h.home_r = 22.0
-				horses.append(h)
+				_track(h)
 				out.append(h)
 	return out
 
@@ -217,20 +243,59 @@ func _nearest_pasture(from: Vector3, max_r: float) -> Vector3:
 		for i in n:
 			var a := TAU * float(i) / float(n)
 			var p := from + Vector3(cos(a), 0, sin(a)) * ring * step
-			if costa.data.biome_at(p.x, p.z) == pasto and costa.data.flags_at(p.x, p.z) & (WorldData.F_VIA | WorldData.F_AGUA | WorldData.F_URB) == 0 \
-					and not costa.in_handmade_slice(p) and costa.data.height(p.x, p.z) > costa.data.sea_level + 1.0:
+			if _open_pasture(p, pasto):
 				return p
 		ring += 1
 	return Vector3.INF
 
 
+func _open_pasture(p: Vector3, pasto: int) -> bool:
+	## Pasto de verdade: o ponto e quase toda a volta (9 pontos a cada 40 m) são pasto aberto.
+	if costa.in_handmade_slice(p) or costa.data.height(p.x, p.z) <= costa.data.sea_level + 1.0:
+		return false
+	var ok := 0
+	for dz in [-40.0, 0.0, 40.0]:
+		for dx in [-40.0, 0.0, 40.0]:
+			var q := p + Vector3(dx, 0, dz)
+			if costa.data.biome_at(q.x, q.z) == pasto and costa.data.flags_at(q.x, q.z) & (WorldData.F_VIA | WorldData.F_AGUA | WorldData.F_URB) == 0:
+				ok += 1
+	return ok >= 8 and costa.data.biome_at(p.x, p.z) == pasto
+
+
+static func ground_at(world: World3D, p: Vector3) -> float:
+	## Chão de terra (não telhado nem copa de árvore) com colisão no ponto, ou INF se ali ainda
+	## não tem chão montado. Sem o mapa grande, o primeiro chão embaixo.
+	var space := world.direct_space_state
+	var gh := _cv.ground_height(p.x, p.z) if _cv and not _cv.in_handmade_slice(p) else NAN
+	var top := (gh if not is_nan(gh) else p.y) + 60.0
+	for i in 6:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, top, p.z), Vector3(p.x, top - 140.0, p.z), 1)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return INF
+		var y := (hit["position"] as Vector3).y
+		if is_nan(gh) or absf(y - gh) < 1.6:
+			return y + 0.05
+		top = y - 0.05
+	return INF
+
+
+func _ground_hit(p: Vector3) -> float:
+	return ground_at(get_world_3d(), p)
+
+
 func _ground_y(p: Vector3) -> float:
-	var y := costa.ground_height(p.x, p.z) if costa else 0.0
-	var hit := get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 40.0, p.z), Vector3(p.x, y - 40.0, p.z), 1))
-	if hit:
-		return (hit["position"] as Vector3).y + 0.05
-	return y + 0.1
+	var y := _ground_hit(p)
+	if y != INF:
+		return y
+	return (costa.ground_height(p.x, p.z) if costa else p.y) + 0.1
+
+
+func _track(h: Horse) -> void:
+	horses.append(h)
+	h.hurt_by_player.connect(func(_h: Horse, at: Vector3) -> void:
+		if game and game.crime:
+			game.crime.commit("maus_tratos_animal", at))
 
 
 # ------------------------------------------------------------------ susto

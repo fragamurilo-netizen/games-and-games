@@ -54,12 +54,18 @@ func _tap(action: String) -> void:
 	ev.action = action
 	ev.pressed = true
 	Input.parse_input_event(ev)
-	await _frames(2)
+	await _idle(3)
 	var ev2 := InputEventAction.new()
 	ev2.action = action
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
-	await _frames(2)
+	await _idle(3)
+
+
+func _idle(n: int) -> void:
+	## Os eventos de entrada só chegam no quadro de processo (não no de física).
+	for i in n:
+		await get_tree().process_frame
 
 
 func _run() -> void:
@@ -90,9 +96,16 @@ func _run() -> void:
 	_check(d1 < 6.0, "cavalo chegou perto (%.1f m → %.1f m)" % [d0, d1])
 	g.camera.zoom = 9.0
 	await _shot("01_cavalo_chegou")
-	# monta
+	# monta (no pasto do cavalo, campo aberto para galopar)
+	var pasture := hh.player_horse_home()
+	if pasture != Vector3.INF and g.costa:
+		g.costa.preload_around(pasture, 1)
+		mine.global_position = Vector3(pasture.x, HorseHerds.ground_at(mine.get_world_3d(), pasture) + 0.3, pasture.z)
+		mine.mode = Horse.FREE
+		await _frames(20)
 	pl.global_position = mine.global_position + mine.global_transform.basis.x * 1.2
 	await _frames(5)
+	print("  cavalo em %s, no chão %s, pode montar %s, distância %.1f" % [mine.global_position, mine.is_on_floor(), mine.can_mount(), pl.global_position.distance_to(mine.global_position)])
 	await _tap("veiculo")
 	_check(pl.mode == Player.RIDE and pl.horse == mine, "F monta o cavalo")
 	await _frames(20)
@@ -142,11 +155,11 @@ func _run() -> void:
 	await _frames(20)
 	await _shot("05_escovar")
 	await _frames(130)
-	# manadas: vai até o pasto do cavalo e espera as células
-	var home := hh.player_horse_home()
+	# manadas: vai até um pasto grande (célula quase toda de pasto) e espera as células
+	var home := _big_pasture(hh.player_horse_home() if hh.player_horse_home() != Vector3.INF else pl.global_position)
 	if home != Vector3.INF and g.costa:
-		pl.global_position = home + Vector3(0, 2, 0)
 		g.costa.preload_around(home, 1)
+		pl.global_position = Vector3(home.x, HorseHerds.ground_at(pl.get_world_3d(), home) + 0.5, home.z)
 		hh._t = 0.0
 		await _frames(90)
 		var wild := 0
@@ -167,6 +180,20 @@ func _run() -> void:
 			Bus.noise.emit(near.global_position + Vector3(8, 0, 0), 45.0, "disparo", pl)
 			await _frames(5)
 			_check(near.mode == Horse.FLEE, "tiro espanta o cavalo solto")
+			# bala de verdade (Ballistics) acerta o cavalo: perde vida
+			var victim: Horse = null
+			for h: Horse in hh.all_horses():
+				if h != mine and h != near and h.mode != Horse.DEAD and h.is_on_floor() and not h._frozen and h.global_position.distance_to(near.global_position) < 200.0:
+					victim = h
+					break
+			if victim:
+				var hp0 := victim.health
+				var at := victim.global_position + Vector3(0, 1.1 * victim.s, 0)
+				var from := at + Vector3(0.8, 3.0, 0.2)
+				var tr := Ballistics.trace(pl.get_world_3d(), from, (at - from).normalized(), 20.0, 10.0, 30.0, 0.0, "bala", "tiro", pl)
+				for hit: Dictionary in tr.get("acertos", []):
+					print("    bala: %s em %s" % [hit.get("tipo", "?"), hit.get("alvo", null)])
+				_check(victim.health < hp0, "bala acerta o cavalo (%.0f → %.0f de vida)" % [hp0, victim.health])
 			await _frames(60)
 			await _shot("07_manada_fugindo")
 			g.camera.set_target(pl)
@@ -195,42 +222,50 @@ func _run() -> void:
 	var f: Fishing = pl.fishing
 	var caught := 0
 	for attempt in 6:
+		if not await _wait_state(f, [Fishing.READY], 200):
+			print("  vara não ficou pronta (estado %d)" % f.state)
+			continue
 		await _attack_down()
 		await _frames(30)
 		await _attack_up()
-		await _frames(70)
-		if f.state != Fishing.WAIT:
+		if not await _wait_state(f, [Fishing.WAIT], 150):
 			print("  arremesso não caiu na água (estado %d)" % f.state)
-			await _frames(60)
 			continue
 		if attempt == 0:
 			await _shot("09_boia")
-		f._wait = 0.1
-		await _frames(4)
-		_check(f.state == Fishing.BITE, "peixe morde (%s)" % f.fish.get("nome", "?"))
+		f._wait = 0.0
+		var bit := await _wait_state(f, [Fishing.BITE], 30)
+		_check(bit, "peixe morde (%s)" % f.fish.get("nome", "?"))
 		await _attack_tap()
-		_check(f.state == Fishing.FIGHT, "clique fisga")
+		var hooked := await _wait_state(f, [Fishing.FIGHT], 10)
+		_check(hooked, "clique fisga")
+		if not hooked:
+			continue
 		if attempt == 0:
 			await _shot("10_briga")
 		# briga: recolhe enquanto a tensão está baixa, solta quando sobe
-		for i in 2400:
+		var held := false
+		for i in 3000:
 			if f.state != Fishing.FIGHT:
 				break
 			var want := f.tension < 0.7
-			if want != Input.is_action_pressed("atacar"):
+			if want != held:
+				held = want
 				if want:
 					await _attack_down()
 				else:
 					await _attack_up()
 			else:
 				await _frames(1)
-		await _attack_up()
+		if held:
+			await _attack_up()
 		if f.cooler.size() > caught:
 			caught = f.cooler.size()
 			print("  pegou: %s" % JSON.stringify(f.cooler[-1]))
 			if caught >= 2:
 				break
-		await _frames(60)
+		else:
+			print("  escapou (estado %d)" % f.state)
 	_check(caught >= 1, "peixe na caixa de isopor (%d)" % caught)
 	await _shot("11_pegou")
 	await _tap("interagir")
@@ -240,6 +275,35 @@ func _run() -> void:
 		pl._sell_fish()
 		_check(Game.money > money0 and f.cooler.is_empty(), "vende o peixe (+R$ %d)" % (Game.money - money0))
 	_end()
+
+
+func _big_pasture(from: Vector3) -> Vector3:
+	if g.costa == null:
+		return Vector3.INF
+	var c0: Vector2i = CostaVerde.cell_of(from)
+	for r in range(0, 40):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var k := c0 + Vector2i(dx, dz)
+				var n := 0
+				for i in 16:
+					var px := float(k.x) * 250.0 + (float(i % 4) + 0.5) * 62.5
+					var pz := float(k.y) * 250.0 + (float(i / 4) + 0.5) * 62.5
+					if g.costa.data.biome_at(px, pz) == WorldData.PASTO and g.costa.data.flags_at(px, pz) == 0:
+						n += 1
+				if n >= 15:
+					return Vector3(float(k.x) * 250.0 + 125.0, 0, float(k.y) * 250.0 + 125.0)
+	return Vector3.INF
+
+
+func _wait_state(f: Fishing, states: Array, max_frames: int) -> bool:
+	for i in max_frames:
+		if f.state in states:
+			return true
+		await _frames(1)
+	return f.state in states
 
 
 func _release_attack() -> InputEventAction:
@@ -255,13 +319,13 @@ func _attack_down() -> void:
 	ev.pressed = true
 	Input.action_press("atacar")
 	Input.parse_input_event(ev)
-	await _frames(1)
+	await _idle(2)
 
 
 func _attack_up() -> void:
 	Input.action_release("atacar")
 	Input.parse_input_event(_release_attack())
-	await _frames(1)
+	await _idle(2)
 
 
 func _attack_tap() -> void:

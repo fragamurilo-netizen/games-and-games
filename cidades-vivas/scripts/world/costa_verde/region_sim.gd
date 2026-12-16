@@ -34,7 +34,12 @@ var holder: Node3D
 var by_id: Dictionary = {}                # id -> Person (todos que já existiram e importam)
 var by_building: Dictionary = {}          # id do prédio -> Array[int] de moradores
 var touched: Dictionary = {}              # id -> true (ferido, morto, assaltado: não esquece)
-var _active_cells: Dictionary = {}        # Vector2i -> true
+var _active_cells: Dictionary = {}        # Vector2i -> true (moradores rodando)
+var _warm: Dictionary = {}                # Vector2i -> true (famílias prontas, paradas)
+var _jobs: Array = []                     # [célula, prédio, tipo, acordar?] na fila de montar
+var _near: Array = []                     # quem está perto do foco (refeito em _bodies)
+var _far_i := 0                          # rodízio de quem está longe
+var _body_jobs: Dictionary = {}           # id -> HumanBuilder.BuildJob (corpo montando em outra thread)
 var _center := Vector2i(1 << 20, 0)
 var _graph_center := Vector2i(1 << 20, 0)
 var _body_t := 0.0
@@ -80,39 +85,44 @@ func _process(delta: float) -> void:
 	if c != _center:
 		_center = c
 		_refresh(c)
+	if not _body_jobs.is_empty():
+		_finish_bodies()
+	if not _jobs.is_empty():
+		_drain(float(cfg.get("orcamento_familias_ms", 4.0)) * 1000.0)
 	var now := Clock.minutes
 	var dmin := clampf(now - _last_min, 0.0, 600.0)
 	_last_min = now
 	var mult := Clock.boost
 	var t_us := Time.get_ticks_usec()
-	# quem está na tela roda todo quadro; o resto, um oitavo por quadro, com o tempo acumulado
 	var frame := Engine.get_process_frames()
-	var n := people.size()
-	for i in n:
-		var p: Person = people[i]
-		if p.state == Person.DEAD:
+	# perto (quem tem corpo ou está falando): passo a passo, todo quadro
+	var n_near := 0
+	for p: Person in _near:
+		if p.state == Person.DEAD or not (p.on_screen or p.line_t > 0.0):
 			continue
-		var dt := delta
-		var dm := dmin
-		if p.on_screen or p.line_t > 0.0:
-			p.sim_t = now
-		else:
-			if (i + frame) % FAR_EVERY != 0:
-				continue
-			dm = clampf(now - p.sim_t, 0.0, 600.0) if p.sim_t > 0.0 else dmin
-			dt = delta * FAR_EVERY
-			p.sim_t = now
-		if p.line_t > 0.0:
-			p.line_t -= dt
-			if p.line_t <= 0.0:
-				p.line = ""
-		p.fear = maxf(p.fear - dt * 0.05, 0.0)
-		match p.state:
-			Person.WALK, Person.FLEE:
-				_step(p, dt * mult, dm)
-			Person.ACT, Person.AWAY, Person.IDLE, Person.WAIT:
-				if now >= p.act_until or p.state == Person.IDLE:
-					_next(p)
+		_tick(p, delta, dmin, now, mult, frame)
+		n_near += 1
+	# longe: só a agenda, em rodízio, até acabar o orçamento do quadro (com o tempo acumulado)
+	var n := people.size()
+	var budget := float(cfg.get("orcamento_agenda_ms", 2.0)) * 1000.0
+	var min_n := ceili(n / float(FAR_EVERY * 4))   # ninguém fica mais de ~32 quadros parado
+	var done := 0
+	var n_far := 0
+	while done < n:
+		if _far_i >= n:
+			_far_i = 0
+		var p: Person = people[_far_i]
+		_far_i += 1
+		done += 1
+		if p.state == Person.DEAD or p.on_screen or p.line_t > 0.0:
+			continue
+		var dt := clampf((frame - p.sim_f) * delta, 0.0, 2.0) if p.sim_f > 0 else delta
+		var dm := clampf(now - p.sim_t, 0.0, 600.0) if p.sim_t > 0.0 else dmin
+		_tick(p, dt, dm, now, mult, frame)
+		n_far += 1
+		if done >= min_n and Time.get_ticks_usec() - t_us > budget:
+			break
+	lod_count = [n_near, n_far]
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 	_body_t -= delta
 	if _body_t <= 0.0:
@@ -120,32 +130,91 @@ func _process(delta: float) -> void:
 		_bodies()
 
 
+func _tick(p: Person, dt: float, dm: float, now: float, mult: float, frame: int) -> void:
+	p.sim_t = now
+	p.sim_f = frame
+	if p.line_t > 0.0:
+		p.line_t -= dt
+		if p.line_t <= 0.0:
+			p.line = ""
+	p.fear = maxf(p.fear - dt * 0.05, 0.0)
+	match p.state:
+		Person.WALK, Person.FLEE:
+			_step(p, dt * mult, dm)
+		Person.ACT, Person.AWAY, Person.IDLE, Person.WAIT:
+			if now >= p.act_until or p.state == Person.IDLE:
+				_next(p)
+
+
+# ------------------------------------------------------------------ células: ativas e preparadas
+# Ativa = os moradores rodam (raio_celulas em volta do foco). Preparada = as famílias já existem
+# mas ninguém roda (um anel a mais, raio_preparo): quando você chega, só falta acordá-las. Criar
+# família é caro (~1 ms por pessoa), então tudo entra numa fila e anda alguns ms por quadro, do
+# prédio mais perto para o mais longe.
+
 func _refresh(c: Vector2i) -> void:
 	var r := int(cfg.get("raio_celulas", 1))
+	var rw := maxi(int(cfg.get("raio_preparo", r + 1)), r)
 	var rg := int(cfg.get("raio_grafo", 2))
 	if graph == null or (c - _graph_center).length() > 0.5:
 		_graph_center = c
 		graph = StreetGraph.new()
 		graph.build(data, c - Vector2i(rg, rg), c + Vector2i(rg, rg), data.pa_rect)
 	var want: Dictionary = {}
-	for dz in range(-r, r + 1):
-		for dx in range(-r, r + 1):
-			want[c + Vector2i(dx, dz)] = true
+	var warm: Dictionary = {}
+	for dz in range(-rw, rw + 1):
+		for dx in range(-rw, rw + 1):
+			var k := c + Vector2i(dx, dz)
+			if absi(dx) <= r and absi(dz) <= r:
+				want[k] = true
+			else:
+				warm[k] = true
 	for k: Vector2i in _active_cells.keys():
 		if not want.has(k):
-			_deactivate(k)
-	for k: Vector2i in want:
-		if not _active_cells.has(k):
+			_deactivate(k, warm.has(k))
+	for k: Vector2i in _warm.keys():
+		if not want.has(k) and not warm.has(k):
+			_forget(k)
+	var order: Array = want.keys() + warm.keys()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c).length_squared() < (b - c).length_squared())
+	for k: Vector2i in order:
+		if want.has(k) and not _active_cells.has(k):
 			_activate(k)
+		elif warm.has(k) and not _warm.has(k):
+			_warm[k] = true
+			_enqueue(k, false)
+	_sort_jobs()
 	people = people.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)))
+	_far_i = 0
 
 
-func _home_cell(p: Person) -> Vector2i:
-	return p.get_meta("cell", Vector2i(1 << 20, 0))
+## Monta já (sem orçamento) as células ativas em volta de `pos`: para a abertura e o teletransporte.
+func prime(pos: Vector3, radius := 1.0e9) -> void:
+	focus = pos
+	_center = CostaVerde.cell_of(pos)
+	_refresh(_center)
+	var rest: Array = []
+	for j: Array in _jobs:
+		if bool(j[3]) and Vector2(float(j[1]["x"]) - pos.x, float(j[1]["z"]) - pos.z).length() <= radius:
+			_job(j)
+		else:
+			rest.append(j)
+	_jobs = rest
 
 
 func _activate(k: Vector2i) -> void:
 	_active_cells[k] = true
+	_warm.erase(k)
+	_unqueue(k)
+	_enqueue(k, true)
+
+
+func _unqueue(k: Vector2i) -> void:
+	_jobs = _jobs.filter(func(j: Array) -> bool: return j[0] != k)
+
+
+func _enqueue(k: Vector2i, run: bool) -> void:
+	## Põe na fila os prédios residenciais da célula; com `run`, os moradores também acordam.
 	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
 		if CostaVerde.cell_of(Vector3(float(b["x"]), 0, float(b["z"]))) != k:
 			continue
@@ -154,19 +223,68 @@ func _activate(k: Vector2i) -> void:
 		var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
 		if not kind in RESIDENTIAL_KINDS:
 			continue
-		var ids: Array = by_building.get(int(b["id"]), [])
-		if ids.is_empty():
-			ids = _populate(b, kind, k)
-			by_building[int(b["id"])] = ids
-		for id: int in ids:
-			var p: Person = by_id[id]
-			people.append(p)
-			if p.state != Person.DEAD:
-				_settle_now(p)
+		_jobs.append([k, b, kind, run])
 
 
-func _deactivate(k: Vector2i) -> void:
+func _sort_jobs() -> void:
+	## Primeiro quem acorda (célula ativa), depois quem só se prepara; em cada grupo, o mais perto.
+	## A fila fica de trás para a frente (o próximo é o último: pop_back não move o resto).
+	var fx := focus.x
+	var fz := focus.z
+	_jobs.sort_custom(func(a: Array, b: Array) -> bool:
+		if bool(a[3]) != bool(b[3]):
+			return bool(b[3])
+		var da := Vector2(float(a[1]["x"]) - fx, float(a[1]["z"]) - fz).length_squared()
+		var db := Vector2(float(b[1]["x"]) - fx, float(b[1]["z"]) - fz).length_squared()
+		return da > db)
+
+
+func _drain(budget_us: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _jobs.is_empty() and Time.get_ticks_usec() - t0 < budget_us:
+		_job(_jobs.pop_back())
+
+
+func _job(j: Array) -> void:
+	var k: Vector2i = j[0]
+	var b: Dictionary = j[1]
+	var run := bool(j[3])
+	# a célula pode ter saído do raio enquanto o prédio esperava na fila
+	if run and not _active_cells.has(k):
+		return
+	if not run and not _warm.has(k):
+		return
+	var bid := int(b["id"])
+	var ids: Array = by_building.get(bid, [])
+	if ids.is_empty():
+		ids = _populate(b, String(j[2]), k)
+		by_building[bid] = ids
+	if not run:
+		return
+	for id: int in ids:
+		var p: Person = by_id[id]
+		people.append(p)
+		if p.state != Person.DEAD:
+			_settle_now(p)
+
+
+func _deactivate(k: Vector2i, keep_families := false) -> void:
 	_active_cells.erase(k)
+	_unqueue(k)
+	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
+		for id: int in by_building.get(int(b["id"]), []):
+			_drop_body(id)
+	if keep_families:
+		_warm[k] = true
+	else:
+		_forget(k)
+
+
+func _forget(k: Vector2i) -> void:
+	## Sai do anel preparado: as famílias somem (voltam iguais, pela semente do prédio), menos as
+	## que têm alguém marcado (ferido, morto, assaltado).
+	_warm.erase(k)
+	_unqueue(k)
 	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
 		var ids: Array = by_building.get(int(b["id"]), [])
 		var keep := false
@@ -180,7 +298,9 @@ func _deactivate(k: Vector2i) -> void:
 			by_building.erase(int(b["id"]))
 
 
-# ------------------------------------------------------------------ famílias
+func _home_cell(p: Person) -> Vector2i:
+	return p.get_meta("cell", Vector2i(1 << 20, 0))
+
 
 func _door(b: Dictionary) -> Vector3:
 	var rot := float(b["rot"])
@@ -322,8 +442,13 @@ func _work_in(c: Vector2i) -> Array:
 		return _work_cache[c]
 	var out: Array = []
 	var emp: Dictionary = cfg.get("empregos", {})
+	var civic := CivicPlan.of(data, InteriorStreamer.REGIONS)
 	for b: Dictionary in data.buildings_in_cell(c.x, c.y):
 		var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
+		# prédio de serviço (hospital, escola, delegacia...): emprego pelo uso, não pela caixa do mapa
+		var ci := civic.info(int(b["id"]))
+		if not ci.is_empty():
+			kind = String(ci["uso"])
 		if emp.has(kind) and CostaVerde.cell_of(Vector3(float(b["x"]), 0, float(b["z"]))) == c:
 			out.append([int(b["id"]), kind])
 	_work_cache[c] = out
@@ -635,29 +760,56 @@ func _bodies() -> void:
 		if int(id) >= ID0:
 			mine += 1
 	var want: Array = []
+	var near_r := NpcManager.R_OUT * 1.5
+	_near.clear()
 	for p: Person in people:
 		var d := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length()
 		var has := npcs.bodies.has(p.id)
 		var show := p.state != Person.AWAY and d < (NpcManager.R_OUT if has else NpcManager.R_IN)
 		p.on_screen = show
+		if d < near_r or p.line_t > 0.0:
+			_near.append(p)
 		if show and not has:
 			want.append([d, p])
 		elif not show and has:
 			_drop_body(p.id)
 			mine -= 1
 	want.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var spawned := 0
+	# o corpo é montado em outra thread (HumanBuilder.start); entra na cena em _finish_bodies
 	for w: Array in want:
-		if mine >= max_b or spawned >= 3:
+		if mine + _body_jobs.size() >= max_b or _body_jobs.size() >= NpcManager.MAX_JOBS:
 			break
 		var p: Person = w[1]
+		if not _body_jobs.has(p.id):
+			_body_jobs[p.id] = HumanBuilder.start(p.current_looks(), p.in_uniform)
+
+
+func _finish_bodies() -> void:
+	var npcs: NpcManager = game.npcs
+	var spawned := 0
+	for id: int in _body_jobs.keys():
+		var job: HumanBuilder.BuildJob = _body_jobs[id]
+		if not job.done():
+			continue
+		_body_jobs.erase(id)
+		var p: Person = by_id.get(id)
+		if p == null or not p.on_screen or npcs.bodies.has(id) or not _active_cells.has(_home_cell(p)):
+			job.drop()
+			continue
 		p.pos.y = _ground(p.pos, true)
 		var nb := NpcBody.new()
 		holder.add_child(nb)
-		nb.setup(p, self)
+		nb.setup(p, self, job.take(), job.tag)
 		npcs.bodies[p.id] = nb
-		mine += 1
 		spawned += 1
+		if spawned >= NpcManager.SPAWN_PER_FRAME:
+			break
+
+
+func _exit_tree() -> void:
+	for id: int in _body_jobs:
+		(_body_jobs[id] as HumanBuilder.BuildJob).drop()
+	_body_jobs.clear()
 
 
 func _drop_body(id: int) -> void:

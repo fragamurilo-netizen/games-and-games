@@ -70,3 +70,5 @@ jobs:
         run: bash tools/ci_run.sh responders_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
+      - name: Cavalos e pesca (assobio, montar, andamentos, manadas, píer, fisgar, vender)
+        run: bash tools/ci_run.sh horse_fish_test

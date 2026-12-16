@@ -132,6 +132,7 @@ func _physics_process(delta: float) -> void:
 					held.flash_now()
 				anim.play_action("disparo")
 			game.sim.scare(global_position, 30.0, "disparo", false)
+			Bus.noise.emit(global_position, 30.0, "disparo", self)
 	elif lvl == 1 and d < 1.7 and pl.mode == Player.FOOT:
 		anim.set_pose("em_pe_falando", 0.2)
 		_grab += delta

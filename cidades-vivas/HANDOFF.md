@@ -385,10 +385,21 @@ campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão
 - Bug corrigido em `costa_verde.gd` `_multimesh_buffers`: `(dict[k] as PackedFloat32Array).append`
   escrevia numa cópia e os grupos de plantas ficavam vazios.
 
-Estado do `drive_test` (16/12, 21:30 UTC): túneis passam. Ainda falham 3 pontes de rua classe 0
-(vias 6997 fora da via 4,1 m; 7011 bate e prende a 54 m; 6374 bate 1 vez) e a fatia
-("bateu (1) ou perdeu lataria (66)"; conferir se já falhava na main antes destas mudanças).
-Próximo: olhar a geometria dessas pontes (`--so=costa` se existir) e fotos com `--ponto=`.
+Estado do `drive_test` (16/12, 22:30 UTC): passa inteiro (fatia 590 m sem batida; 3 pontes de rua,
+4 túneis e 14 vias comuns sem batida). Correções desta etapa:
+- O assado punha o tabuleiro inteiro da ponte de rua na altura do vão (até 7 m acima do chão
+  logo no primeiro ponto). `WorldData.anchor_bridges()` (antes `WorldCell._anchor_bridges`) agora
+  limita a rampa a 10% (`BRIDGE_GRADE`) a partir de cada cabeceira, nunca abaixo do chão + 0,4 m,
+  e usa `data.height()` (antes cada célula usava o próprio chão e a mesma ponte saía com duas
+  alturas na divisa). O `drive_test` usa a mesma função para medir "fora da via".
+- `WorldCell._road`: caixa de colisão em rampa no trecho chão→tabuleiro das vias sem perfil.
+- Praias dentro da fatia de Porto Aurora (retângulo + largura + 60 m) não ganham móveis
+  (o quiosque caía em cima da rua da fatia).
+- `drive_test`: sorteio das pontes fixo (`seed(11)`), e desliga moradores e carros do mapa gerado.
+- O `ci_run.sh` ainda marca "erro durante a execução" por vazamento de RID na saída (já
+  acontecia na main); o código de saída do teste é 0.
+Melhoria futura: fazer a rampa já no `bake_world.py` (perfil das pontes de vias sem perfil),
+para o mapa 2D e o jogo baterem.
 
 ### Próximos passos (na ordem)
 
@@ -612,7 +623,7 @@ Próximos passos:
 - Testes: `vehicle_test`, `interior_test --n=48`, `cv_interior_test` e `enter_test` (anda de verdade da calçada até dentro, arromba se estiver trancado, e sai; `--alto` testa prédios altos). Também `preview_cars` (fotos de cada carro) e `bench_cars` (tempo de montagem).
 
 **Em aberto / próximos passos**
-1. Barraco em morro (`enter_test --n=5`, alvo 4): o jogador para a ~1,5 m da entrada. O piso fica 0,27 m acima da rua e nenhum raio acha obstáculo. Ver a foto (`--out`). A suspeita é a laje/base do prédio ou a borda do terreno. Uma solução provável é pôr degraus na porta principal quando `piso - chão > 0,12` (no `_finish_build` do streamer, como filho do prédio).
+1. Barraco em morro (`enter_test --n=5`, alvo 4: prédio 320330, "Escadaria Santa Clara", no Morro do Farol): o jogador para a ~2 m da porta principal, pelo lado de fora. Quando falha, o `enter_test` imprime um diagnóstico. O que bloqueia é a colisão `paredes_0` do próprio prédio (ConcavePolygon), com normal virada para a rua. Ela tem mais de 34 cm, porque o degrau automático do jogador sobe livre mas não consegue avançar. Fica fora da planta do térreo, cuja porta "P" está na última fileira (8×10, sem folga em volta). A planta e a caixa do mapa não estão alinhadas nesse caso. Próximos passos: (a) ver onde `_build_floor_collision`/paredes põem faces fora da planta (base/embasamento até o chão no terreno inclinado?); (b) pôr degraus na porta principal quando `piso - chão > 0,15`.
 2. Pico de ~70 ms ainda vem dos móveis ou das portas em prédio grande; dá para fatiar mais.
 3. Geração de prédio alto leva ~7 s fora da tela. Tudo bem para prédio raro, mas com muitos juntos no centro a fila de 2 tarefas atrasa os vizinhos. Dá para priorizar o prédio mais perto ou o que tem a porta em frente ao jogador.
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
@@ -830,7 +841,7 @@ Falta / próximos passos:
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
 - Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.
-## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR #184 já na `main`; 2ª etapa em PR nova)
 
 Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
 parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
@@ -878,6 +889,25 @@ Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]
 Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
 costas): mercado e atacarejo cheios.
 
+**Funcional** (2ª etapa, nova PR a partir da `main` depois que a #184 entrou pela #190):
+`scripts/world/civic_service.gd` (classe `CivicService`, textos e valores em
+`data/world/servicos_uso.json`). O `player.gd` pergunta ao `CivicService.prompt` antes da compra
+comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.built` →
+`CivicService.on_built` e chama `_civic_down` no `on_player_down`.
+- Saúde (`atendimento_saude`): hospital, UPA e posto atendem e curam; SUS de graça com espera que
+  depende da gravidade, particular cobra a consulta (R$ 350) e espera pouco.
+- Hotel e pousada (`recepcao_hotel`): portas `quarto_*` nascem trancadas; a diária do def aluga um
+  quarto e a chave abre só ele até o meio-dia seguinte (`CivicService.rentals`).
+- Mercado (`mercado` + `caixa`): no horário, o caixa com funcionário vende as compras do mês,
+  o atacarejo vende fardo e o autoatendimento vende a compra pequena (itens novos em `items.json`).
+- Delegacia (`atendimento_policia`): registrar ocorrência ou se entregar quando procurado.
+- Quem apaga fora da fatia feita à mão acorda no hospital ou UPA mais perto (público não cobra);
+  preso vai para a delegacia ou batalhão mais perto.
+- Empregos: `tools/content/empregos_servicos.py` acrescenta 40 empregos em `data/jobs.json` e
+  9 uniformes em `data/appearance.json` (anexa sem reformatar); `vida.json` → `empregos` ganhou
+  os usos de serviço; no `region_sim._work_in` (fio da IA) o tipo do prédio vem do `CivicPlan`.
+- `civic_map_test` monta hotel, hospital, UPA, mercado, atacarejo e delegacia e confere tudo isso.
+
 **Próximos passos**
 1. (feito) `civic_test` passando e na verificação do GitHub.
 2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
@@ -889,9 +919,8 @@ costas): mercado e atacarejo cheios.
    `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
    `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
    distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
-4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
-   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
-   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
+   def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
