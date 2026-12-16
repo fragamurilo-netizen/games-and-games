@@ -89,3 +89,22 @@ Toda interação deixa marca em **quem viu** (memória), **no lugar** (objeto mu
 quebrado, fora do lugar; o dono percebe) e **nos sistemas** (crime, economia, relação). O
 morador que volta para casa e encontra a gaveta revirada liga para a polícia; o que acha
 a porta destrancada desconfia; o que vê a geladeira vazia sai para o mercado.
+
+## 20.7 Interação ainda mais realista: corpo, tempo e transição
+
+- **Nada acontece por teletransporte**: toda interação tem aproximação, alinhamento,
+  ação e saída animadas (cap. 7.1). Abrir a geladeira é andar até ela, pegar na alça,
+  abrir, inclinar-se, pegar o item, fechar com o quadril.
+- **Tempo real das coisas**: café leva 4 minutos de jogo para passar; banho, 10;
+  arrombar uma porta reforçada, vários chutes; trocar um pneu, 15 minutos com macaco,
+  chave de roda e estepe. O jogador pode acelerar o tempo (cap. 13.4), não pular etapas.
+- **Mãos ocupadas importam**: com sacolas não dá para abrir a porta sem largar uma; com
+  a arma na mão não dá para atender o celular; com criança no colo não dá para correr.
+- **Objetos respondem fisicamente**: porta empurrada com força bate na parede e volta;
+  copo cheio derrama se você corre; prato cai e quebra; gaveta puxada demais sai do trilho.
+- **Interações a dois sincronizadas**: entregar algo para outra pessoa é um gesto em que
+  as duas mãos se encontram; abraço ajusta altura e lado; carregar alguém tem peso.
+- **Contexto muda a animação**: sentar no sofá cansado é desabar; sentar na igreja é
+  devagar; sentar no bar é se debruçar no balcão.
+- **Erros e acaso**: tropeçar no tapete quando bêbado, derrubar a chave no bueiro,
+  esquecer a carteira em casa, a porta bater com a chave dentro.

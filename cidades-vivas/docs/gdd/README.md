@@ -37,6 +37,9 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos, praia viva, nado, jet ski; regra "nada de placeholder" |
 | 22 | [22-luz-clima-e-agua.md](22-luz-clima-e-agua.md) | dia e noite, iluminação dinâmica, clima por região, mar com ondas que quebram, rios, chuva |
 | 23 | [23-altura-densidade-e-detalhe.md](23-altura-densidade-e-detalhe.md) | a cidade em 3D: subsolo, andares, telhados, elevados; favela vertical; densidade por volume; robustez |
+| 24 | [24-casa-do-protagonista.md](24-casa-do-protagonista.md) | apartamento 1104 do Mirante da Maré: planta, cômodo por cômodo, interações; casas do elenco |
+| 25 | [25-trabalhos.md](25-trabalhos.md) | trabalhos de verdade: contratação, expediente jogável, 40 profissões detalhadas, economia do trabalho |
+| 26 | [26-animacoes-para-tudo.md](26-animacoes-para-tudo.md) | catálogo de animações: água, mergulho, trilha, camping, cotidiano, esporte; gente fazendo cada possibilidade |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),

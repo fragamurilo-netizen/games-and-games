@@ -57,3 +57,42 @@ Base atual: faixas, semáforo com onda verde, PARE, IDM, A*, ônibus, táxis. Ex
 - Estrada de terra no campo com poeira na seca e lama na chuva (carro atola).
 - Acidentes de estrada graves (caminhão tomba, carga se espalha, saque da carga pelos
   moradores, como acontece no Brasil).
+
+## 10.5 Trânsito ainda mais realista
+
+**Como cada motorista dirige** (modelo por motorista, não por "carro")
+- Percepção limitada: olha espelhos, tem ponto cego, se distrai (celular, conversa,
+  criança atrás), reage com atraso de 0,6 a 1,5 s conforme idade, sono e bebida.
+- Decisões com intenção: dá seta (ou não), negocia a vez no cruzamento com olhar e
+  "piscada de farol", deixa entrar ou fecha, para em fila dupla "só um minutinho", entra
+  no posto, faz retorno proibido para cortar caminho, desvia de buraco que conhece.
+- Velocidade varia por pessoa e via: o mesmo trecho tem quem vá a 40 e quem vá a 70.
+- Erros reais: freada brusca, troca de faixa sem olhar, susto, raspada no retrovisor,
+  bater na traseira no engarrafamento, cochilar na estrada à noite.
+
+**Composição do trânsito pela hora e pelo lugar**
+- Pico da manhã: carros de trabalhadores, ônibus cheios, vans escolares, motoboys.
+- Meio do dia: entregas, caminhões de abastecimento, táxis, carros de serviço.
+- Noite: aplicativos, motos de delivery, carros indo para bares, ônibus vazios.
+- Madrugada: táxis, viaturas, caminhões de lixo, quem volta da balada, rachas.
+- Fim de semana: famílias para a praia ou para a serra, engarrafamento na Rodovia
+  Litorânea no domingo à tarde, carreata de futebol.
+
+**Pedestres e trânsito juntos**
+- Pedestres atravessam fora da faixa quando a rua está calma, correm no sinal amarelo,
+  param no meio do canteiro; motoristas dão passagem (ou não) pela personalidade.
+- Motos no corredor entre carros, ciclistas na ciclovia e na rua, skatistas, carroças de
+  catadores, cavalo na estrada de terra, carrinhos de mão de ambulantes.
+
+**Eventos de trânsito**
+- Sinal quebrado vira cruzamento caótico com um guarda improvisando; carro quebrado
+  trava uma faixa até o guincho; caminhão manobrando para a rua inteira; obra com
+  pare-siga; blitz que forma fila; ambulância pedindo passagem e os carros subindo na
+  calçada para abrir espaço; acidente com curiosos parados olhando.
+
+**Som e sensação**: buzinas com intenção (aviso curto, xingamento longo), freada, motor
+de ônibus, escapamento de moto, som alto de carro com paredão, alarme disparado.
+
+**Medição**: `preview_traffic` e um teste de 24 h de jogo comparam fluxo por hora,
+velocidade média, acidentes e engarrafamentos com metas por cidade (Nova Paulânia
+engarrafa todo dia; Serra Azul quase nunca).
