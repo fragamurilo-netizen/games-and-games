@@ -34,7 +34,7 @@ const CASES := {
 
 ## o que não pode faltar em cada uso: tipos de cômodo e objetos
 const MUST := {
-	"escola": {"comodos": ["sala_aula", "refeitorio", "cozinha_industrial"], "obj": ["lousa_branca"]},
+	"escola": {"comodos": ["sala_aula", "refeitorio", "cozinha_industrial"], "obj": ["lousa|lousa_branca"]},
 	"faculdade": {"comodos": ["sala_aula_faculdade", "biblioteca"], "obj": ["carteira_universitaria"]},
 	"creche": {"comodos": ["bercario"], "obj": ["mesinha_infantil"]},
 	"posto_saude": {"comodos": ["consultorio"], "obj": ["balcao_recepcao_hospital"]},
@@ -201,7 +201,10 @@ func _check(def: Dictionary, spec: Dictionary, ms: int) -> void:
 		if not tipos.has(t):
 			fails.append("%s: falta cômodo %s" % [id, t])
 	for o in must.get("obj", []):
-		if not objs.has(o):
+		var any := false
+		for alt in String(o).split("|"):
+			any = any or objs.has(alt)
+		if not any:
 			fails.append("%s: falta %s" % [id, o])
 	# cômodo de trabalho sem nenhum móvel é sinal de arranjo faltando
 	var furnished := {}

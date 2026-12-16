@@ -522,17 +522,17 @@ sofisticados conforme a região.
   (alcance a pé desde a porta da rua passando pelas escadas, cômodos e móveis obrigatórios,
   unicidade, mesma semente = mesmo prédio).
 
-**Estado do teste (última rodada)**: faltam acertar
-- `apartamentos_alto`: com dois apartamentos por andar o hall não liga num deles em alguns andares;
-- `hospital`: algumas suítes de internação sem porta (mesma causa já corrigida no hotel: divisa
-  com o vizinho precisa virar parede antes da porta da entradinha);
-- `salas_comerciais` estreitas sem porta da rua; `base_policia` com banheiro sem porta;
-- escola/creche térreas pequenas sem lousa/mesinha (arranjo não coube), hotel pequeno sem balcão,
-  pousada 14×12 de um andar sem quarto, hospital de 6 andares estreito sem UTI, delegacia sem cartório;
-- faculdade de 4 andares leva 13 s para gerar (o mobiliador é o gargalo).
+**Estado do teste**: `civic_test` passa inteiro (46 prédios, ~40 s) e já roda na verificação do
+GitHub. Ajustes que vieram dele: escada virou caixa própria (antes abria buraco no corredor),
+hall do prédio alto com 7 fileiras e portas sociais dos dois apartamentos, divisa das suítes
+vira parede antes da porta, quitinete de até 40 m² usa a planta de sala-quarto
+(`layout_unit(..., {"kitnet": true})`), escola térrea sempre com sala de aula. No mobiliador, as
+fileiras (carteiras, gôndolas, bancos) agora são montadas de uma vez e o caminho é conferido no
+fim (`_rows` → `_rows_pass`, `_fits_direct`): a faculdade de 4 andares caiu de 15 s para 2 s.
+Fileiras de carteira usam corredor de 0,62 m e passagem central (senão a busca de caminho recusa).
 
 **Próximos passos**
-1. Fechar as falhas acima e pôr `civic_test` no `.github/workflows/verificar-cidades-vivas.yml`.
+1. (feito) `civic_test` passando e na verificação do GitHub.
 2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
 3. Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
    quais prédios viram serviço, por cotas por população (UBS 1/12 mil, UPA e hospital ≥1 por

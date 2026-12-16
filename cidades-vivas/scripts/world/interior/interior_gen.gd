@@ -516,7 +516,7 @@ static func layout_unit(c: Ctx, fi: int, region: Rect2i, entry_side: int, entry_
 	var prog := _unit_program(c, hp, U * V, opts)
 	var made: Array = []
 	# kitnet: sala-quarto, cozinha num canto e banheiro
-	if U * V < 26 or U < 5 or V < 5:
+	if bool(opts.get("kitnet", false)) or U * V < 26 or U < 5 or V < 5:
 		return _layout_kitnet(c, fi, fr, prog, hp, unit, entry_u)
 	var back: Array = []      # [{tipo, area, grupo}]
 	for gq: Dictionary in prog["quartos"]:

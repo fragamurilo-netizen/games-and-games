@@ -919,8 +919,9 @@ static func _commit_best(o: Occ, cands: Array, dono := "") -> Item:
 	return null
 
 
-static func _commit(o: Occ, it: Item, flat := false) -> bool:
+static func _commit(o: Occ, it: Item, flat := false, check := true) -> bool:
 	## Marca o móvel na grade; desfaz se alguma porta ou espaço de uso ficar sem caminho.
+	## Com check = false só marca (quem chama confere o caminho no fim, de uma vez).
 	var tam := Vector3(it.w, it.d, it.h)
 	var fp := _local_rect(it.pos, it.rot, Rect2(-tam.x * 0.5, -tam.y * 0.5, tam.x, tam.y))
 	if flat:
@@ -928,6 +929,12 @@ static func _commit(o: Occ, it: Item, flat := false) -> bool:
 			if fr.intersects(fp):
 				return false
 		o.flat_used.append(fp)
+		_finish(o, it)
+		return true
+	if not check:
+		_mark_rect(o, fp, F_FURN, false)
+		for cr: Rect2 in it.clear:
+			_mark_rect(o, cr, F_CLEAR, true)
 		_finish(o, it)
 		return true
 	var crowded := fp.get_area() > 0.12 and _crowded(o, it, fp)
@@ -1148,6 +1155,36 @@ static func _fits_center(o: Occ, it: Item, tam: Vector3) -> bool:
 	return true
 
 
+static func _fits_direct(o: Occ, it: Item, tam: Vector3) -> bool:
+	## O mesmo que _fits_center, lendo a grade direto (sem refazer a tabela de somas, que custa
+	## a sala inteira a cada móvel marcado): usado nas fileiras, que marcam dezenas de peças.
+	var fp := _local_rect(it.pos, it.rot, Rect2(-tam.x * 0.5, -tam.y * 0.5, tam.x, tam.y))
+	if _count_direct(o, fp, false) > 0:
+		return false
+	for cr: Rect2 in it.clear:
+		if _count_direct(o, cr, true) > 0:
+			return false
+	return true
+
+
+static func _count_direct(o: Occ, rc: Rect2, hard: bool) -> int:
+	var i0 := int(floor((rc.position.x - o.x0) / o.r + 0.25))
+	var i1 := int(ceil((rc.end.x - o.x0) / o.r - 0.25))
+	var k0 := int(floor((rc.position.y - o.z0) / o.r + 0.25))
+	var k1 := int(ceil((rc.end.y - o.z0) / o.r - 0.25))
+	if i1 <= i0 or k1 <= k0:
+		return 0
+	if i0 < 0 or k0 < 0 or i1 > o.nx or k1 > o.nz:
+		return 1 << 20
+	for k in range(k0, k1):
+		var row := k * o.nx
+		for i in range(i0, i1):
+			var v := o.f[row + i]
+			if v == F_SOLID or v == F_FURN or (not hard and v != F_FREE):
+				return 1
+	return 0
+
+
 static func _place_front_of(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary) -> Item:
 	## Cadeira na frente da mesa, virada para ela, metade enfiada embaixo.
 	var key_it: Item = o.keys.get(String(rule.get("frente", "")), null)
@@ -1362,6 +1399,20 @@ static func _windows_dress(c: InteriorGen.Ctx, o: Occ, obj: String) -> void:
 # ------------------------------------------------------------- fileiras (gôndolas, bancos, baias)
 
 static func _rows(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary) -> void:
+	## Fileiras deixam corredor entre si: monta tudo de uma vez e confere o caminho só no fim
+	## (sala de aula com 40 carteiras levava segundos conferindo carteira por carteira). Se o
+	## caminho fechar, desfaz e monta de novo conferindo uma a uma.
+	var backup := o.f.duplicate()
+	var n0 := o.items.size()
+	var placed := _rows_pass(c, o, obj, rule, false)
+	if placed > 0 and not _connected(o, o.items[o.items.size() - 1]):
+		o.f = backup
+		o.items.resize(n0)
+		o.dirty = true
+		_rows_pass(c, o, obj, rule, true)
+
+
+static func _rows_pass(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary, check: bool) -> int:
 	var tam := _tam(obj)
 	var maxn := int(rule.get("max", 12))
 	var aisle := float(rule.get("corredor", 1.2))
@@ -1396,7 +1447,7 @@ static func _rows(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary) -> 
 				var cv := v + ext_v * 0.5
 				var p := _uv_to_plan(wall_p, n, u_axis, cu, cv)
 				var it := _row_item(obj, tam, p, it_rot)
-				if _fits_center(o, it, tam) and _commit(o, it):
+				if (_fits_center(o, it, tam) if check else _fits_direct(o, it, tam)) and _commit(o, it, false, check):
 					placed += 1
 					col += 1
 					v += ext_v + 0.02
@@ -1414,13 +1465,14 @@ static func _rows(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary) -> 
 					continue
 				var p := _uv_to_plan(wall_p, n, u_axis, u + ext_u * 0.5, v + ext_v * 0.5)
 				var it := _row_item(obj, tam, p, it_rot)
-				if _fits_center(o, it, tam) and _commit(o, it):
+				if (_fits_center(o, it, tam) if check else _fits_direct(o, it, tam)) and _commit(o, it, false, check):
 					placed += 1
 					row += 1
 					u += ext_u + 0.08
 				else:
 					u += o.r * 2.0
 			v += (ext_v + aisle) if row > 0 else o.r * 2.0
+	return placed
 
 
 static func _uv_to_plan(wall_p: Vector2, n: Vector2, u_axis: Vector2, u: float, v: float) -> Vector2:

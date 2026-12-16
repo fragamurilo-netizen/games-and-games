@@ -996,7 +996,8 @@
    ],
    "onde": "fileiras",
    "eixo": "atravessado",
-   "corredor": 0.45,
+   "corredor": 0.62,
+   "central": true,
    "max": 40,
    "olha": "porta",
    "se": {
@@ -1011,7 +1012,8 @@
    ],
    "onde": "fileiras",
    "eixo": "atravessado",
-   "corredor": 0.55,
+   "corredor": 0.65,
+   "central": true,
    "max": 16,
    "olha": "porta",
    "se": {
@@ -1127,7 +1129,8 @@
    ],
    "onde": "fileiras",
    "eixo": "atravessado",
-   "corredor": 0.5,
+   "corredor": 0.62,
+   "central": true,
    "max": 50,
    "olha": "porta"
   },

@@ -49,10 +49,11 @@ class CPlan:
 	var stair_dir := "N"
 	var well := Vector2i(-1, 0)  ## caixa de escada na faixa A: u inicial e largura
 	var well_top_u := -1
+	var well_band := 0
 
 	func band_range(which: int) -> Vector2i:
 		## u inicial e comprimento livres na faixa (a caixa de escada e a parede dela ficam de fora)
-		if which != 0 or well.x < 0:
+		if which != well_band or well.x < 0:
 			return Vector2i(0, fr.U)
 		if well.x == 0:
 			return Vector2i(well.y + 1, fr.U - well.y - 1)
@@ -83,12 +84,14 @@ static func _plan(c: InteriorGen.Ctx, cw: int, single := false) -> CPlan:
 	if c.nfl > 1 and U >= 8:
 		# escada enclausurada numa ponta da faixa A: 7 células ao longo do corredor (pé, 5 degraus,
 		# topo) encostadas na parede dele, com a fileira de trás livre para dar a volta no andar de cima
-		var from_end := c.rng.randf() < 0.5
+		# prédio fundo: a recepção fica na ponta da rua (u = 0), então a escada vai para o fundo
+		var from_end := c.rng.randf() < 0.5 or not p.along_x
 		p.well = Vector2i(U - 7 if from_end else 0, 7)
-		var row := p.a - 1
+		# na faixa de trás quando ela existe (a da frente fica para recepção e salas de atendimento)
+		p.well_band = 1 if p.b >= 2 else 0
 		for k in 5:
 			var u := (U - 2 - k) if from_end else (1 + k)
-			p.stair.append(p.fr.cell(u, row))
+			p.stair.append(_ck(p, p.well_band, u, 0))
 		var dv: Vector2i = p.stair[1] - p.stair[0]
 		p.stair_dir = "E" if dv.x > 0 else ("W" if dv.x < 0 else ("S" if dv.y > 0 else "N"))
 		p.well_top_u = (U - 7) if from_end else 6
@@ -119,13 +122,14 @@ static func _well(c: InteriorGen.Ctx, fi: int, p: CPlan, unit: String) -> void:
 	if p.well.x < 0:
 		return
 	var g: InteriorGen.Grid = c.grids[fi]
-	var fr := p.fr
-	var rm := c.add_room("escada", unit, fi, fr.rect(p.well.x, 0, p.well.y, p.a))
+	var wb := p.well_band
+	var depth := p.a if wb == 0 else p.b
+	var rm := c.add_room("escada", unit, fi, _rk(p, wb, p.well.x, p.well.y, 0, depth))
 	var wu := p.well.x + p.well.y if p.well.x == 0 else p.well.x - 1
-	for v in p.a:
-		var cl := fr.cell(wu, v)
+	for k in depth:
+		var cl := _ck(p, wb, wu, k)
 		g.put(cl.x, cl.y, C_WALL)
-	var dc := fr.cell(p.well_top_u, p.a)
+	var dc := _ck(p, wb, p.well_top_u, -1)
 	g.put(dc.x, dc.y, C_DOOR)
 	var s0: Vector2i = p.stair[0]
 	if fi < c.nfl - 1:
@@ -234,7 +238,11 @@ static func _item(c: InteriorGen.Ctx, fi: int, p: CPlan, corr: InteriorGen.Room,
 				var cl := _ck(p, which, u0 + du, k)
 				g.put(cl.x, cl.y, C_WALL)
 		_copy_extra(main, it)
-		InteriorGen._door_between(c, fi, corr, hall)
+		if not InteriorGen._door_between(c, fi, corr, hall):
+			# entradinha estreita perto de outra porta: abre no meio dela mesmo assim
+			var cl := _ck(p, which, u0 + bw + 1 + (du - bw - 1) / 2, -1)
+			if g.at(cl.x, cl.y) == C_WALL:
+				g.put(cl.x, cl.y, C_DOOR)
 		InteriorGen._door_between(c, fi, hall, main)
 		InteriorGen._door_between(c, fi, hall, bath)
 		main.parent = hall.id
@@ -500,7 +508,8 @@ static func _creche(c: InteriorGen.Ctx) -> void:
 			var lobby := _it("recepcao", 4, 3)
 			fa = _front(p, lobby, _shuffle(c, [_it("diretoria", 3, 2, {"unit": "restrito"}), _it("bercario", 6, 4), _it("fraldario", 3, 2, {"liga_anterior": true})]), c.rng)
 			fb = [_it("cozinha_industrial", 4, 3, {"unit": "restrito"}), _it("refeitorio", 6, 4, {"liga_anterior": true, "tambem_corredor": true}), _it("banheiro_infantil", 3, 2, {"janelas": 0})]
-			fb = _fit(fb, _it("sala_infantil", 5, 4), p.fr.U, 4)
+			var s1 := _it("sala_infantil", 5, 4, {"fixo": true})
+			fb = _fit(fb + [s1], _it("sala_infantil", 5, 4), p.fr.U, 3)
 		else:
 			fa = _fit([_it("banheiro_infantil", 3, 2, {"janelas": 0})], _it("sala_infantil", 5, 4), p.fr.U, 4)
 			fb = _fit([_it("sala_professores", 4, 3, {"unit": "restrito"})], _it("sala_infantil", 5, 4), p.fr.U, 3)
@@ -726,13 +735,19 @@ static func _base_policia(c: InteriorGen.Ctx) -> void:
 	for i in sizes.size():
 		var rm := c.add_room(tipos[i], "restrito", 0, fr.rect(u, fr.V - back, sizes[i], back))
 		made.append(rm)
-		InteriorGen._door_between(c, 0, front, rm)
 		u += int(sizes[i])
 		if i < sizes.size() - 1:
 			for v in back:
 				var cl := fr.cell(u, fr.V - back + v)
 				g.put(cl.x, cl.y, C_WALL)
 			u += 1
+	# portas só depois de todas as paredes (a divisa precisa existir para a porta caber)
+	u = 0
+	for i in sizes.size():
+		if not InteriorGen._door_between(c, 0, front, made[i + 1]):
+			var cl := fr.cell(u + int(sizes[i]) / 2, fr.V - back - 1)
+			g.put(cl.x, cl.y, C_DOOR)
+		u += int(sizes[i]) + 1
 	_win_room(c, 0, front, 2)
 	_main_door(c, front)
 	c.tags = ["policia", "base_policia", "policia_militar"]
@@ -834,8 +849,16 @@ static func _pousada(c: InteriorGen.Ctx) -> void:
 		var fb: Array = []
 		if fi == 0:
 			var lobby := _it("lobby_hotel", 4, 3)
-			fa = _front(p, lobby, [_it("cafe_pousada", 6, 4), _it("cozinha", 3, 3, {"unit": "restrito", "liga_anterior": true})], c.rng)
-			fb = _fit([_it("lavanderia", 2, 2, {"unit": "restrito"})], quarto, p.fr.U, 3)
+			if p.b > 0:
+				fa = _front(p, lobby, [_it("cafe_pousada", 6, 4), _it("cozinha", 3, 3, {"unit": "restrito", "liga_anterior": true})], c.rng)
+				fb = _fit([_it("lavanderia", 2, 2, {"unit": "restrito"})], quarto, p.fr.U, 3)
+			else:
+				# pousada pequena de uma faixa só: o café é servido na recepção; quartos ao lado
+				lobby["w"] = 6
+				lobby["min"] = 5
+				var q1 := quarto.duplicate()
+				q1["fixo"] = true
+				fa = _fit([lobby, _it("cozinha", 3, 3, {"unit": "restrito", "liga_anterior": true}), q1], quarto, p.fr.U, 3)
 		else:
 			fa = _fit([], quarto, p.fr.U, 4)
 			fb = _fit([], quarto, p.fr.U, 4)
@@ -1035,7 +1058,8 @@ static func _kitnets(c: InteriorGen.Ctx) -> void:
 				c.units[unit] = {"plano": hp}
 				var ufr := InteriorGen.Frame.new(rg, side)
 				var eu := ufr.U / 2
-				var made := InteriorGen.layout_unit(c, fi, rg, side, eu, hp, unit)
+				# até ~40 m² é quitinete de verdade (sala-quarto com a cozinha num canto)
+				var made := InteriorGen.layout_unit(c, fi, rg, side, eu, hp, unit, {"kitnet": rg.get_area() < 40})
 				var dcell := ufr.cell(eu, -1)
 				if g.at(dcell.x, dcell.y) == C_WALL:
 					g.put(dcell.x, dcell.y, C_DOOR)
@@ -1117,6 +1141,13 @@ static func _apartamentos_alto(c: InteriorGen.Ctx) -> void:
 			_win_room(c, 0, acad, 2)
 			_win_room(c, 0, hall, 3)
 			continue
+		# nenhuma porta abre em cima do buraco da escada
+		var guard: Array = []
+		for k in 5:
+			var gz := stair_z - k
+			if g.at(stair_x - 1, gz) == C_WALL:
+				g.put(stair_x - 1, gz, C_MURO)
+				guard.append(Vector2i(stair_x - 1, gz))
 		var regions: Array = []
 		var full := Rect2i(body.position.x, body.position.y, body.size.x, core.position.y - 1 - body.position.y)
 		for x in range(body.position.x, body.end.x):
@@ -1124,7 +1155,8 @@ static func _apartamentos_alto(c: InteriorGen.Ctx) -> void:
 		var side_l := Rect2i(body.position.x, core.position.y, cx0 - 1 - body.position.x, body.end.y - core.position.y)
 		var side_r := Rect2i(core.end.x + 1, core.position.y, body.end.x - core.end.x - 1, body.end.y - core.position.y)
 		if two:
-			var lw := full.size.x / 2
+			# a divisa entre os dois apartamentos cai no meio do núcleo: os dois encostam no hall
+			var lw := cx0 + 1 - full.position.x
 			regions.append([Rect2i(full.position.x, full.position.y, lw, full.size.y), side_l])
 			regions.append([Rect2i(full.position.x + lw + 1, full.position.y, full.size.x - lw - 1, full.size.y), side_r])
 			for z in range(full.position.y, full.end.y):
@@ -1139,7 +1171,6 @@ static func _apartamentos_alto(c: InteriorGen.Ctx) -> void:
 			c.units[unit] = {"plano": hp}
 			var rg: Rect2i = rr[0]
 			var made := InteriorGen.layout_unit(c, fi, rg, InteriorGen.S, rg.size.x / 2 if not two else (rg.size.x - 3 if k == 1 else 2), hp, unit)
-			InteriorGen._windows_all(c, fi, made)
 			# hall de serviço ao lado do núcleo vira escritório/dependência do apartamento
 			for ei in range(1, rr.size()):
 				var extra_r: Rect2i = rr[ei]
@@ -1154,6 +1185,8 @@ static func _apartamentos_alto(c: InteriorGen.Ctx) -> void:
 				if not ok:
 					InteriorGen._door_between(c, fi, hall, dep)
 				_win_room(c, fi, dep, 3)
+			# janelas só agora: antes disso a parede de baixo parecia de fora
+			InteriorGen._windows_all(c, fi, made)
 			# porta social: do hall do elevador para o apartamento
 			var linked := false
 			for rm: InteriorGen.Room in made:
@@ -1163,7 +1196,15 @@ static func _apartamentos_alto(c: InteriorGen.Ctx) -> void:
 			if not linked:
 				for rm: InteriorGen.Room in made:
 					if InteriorGen._door_between(c, fi, hall, rm):
+						linked = true
 						break
+			if not linked:
+				# hall estreito com as duas portas sociais lado a lado: abre na coluna do apartamento
+				var dx := cx0 if k == 1 else core.end.x - 1
+				if g.at(dx, core.position.y - 1) == C_WALL and rg.has_point(Vector2i(dx, core.position.y - 2)):
+					g.put(dx, core.position.y - 1, C_DOOR)
+		for cl: Vector2i in guard:
+			g.put(cl.x, cl.y, C_WALL)
 	var g0: InteriorGen.Grid = c.grids[0]
 	g0.put(core.position.x + 1, body.end.y, C_MAIN)
 	g0.put(core.position.x + 1, core.end.y, C_DOOR)
