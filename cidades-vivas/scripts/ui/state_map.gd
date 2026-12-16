@@ -93,9 +93,37 @@ func close() -> void:
 func _input(ev: InputEvent) -> void:
 	if not visible:
 		return
-	if ev.is_action_pressed("mapa") or ev.is_action_pressed("pausar"):
+	if ev.is_action_pressed("mapa") or ev.is_action_pressed("pausar") \
+			or ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_B:
 		close()
 		get_viewport().set_input_as_handled()
+	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+		# controle: marca (ou tira) o destino na mira do centro
+		_toggle_waypoint(size * 0.5)
+		get_viewport().set_input_as_handled()
+	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
+		var p: Vector3 = game.player.global_position
+		center = Vector2(p.x, p.z)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+
+
+## Controle: analógico esquerdo anda pelo mapa, gatilhos dão zoom (R2 aproxima, L2 afasta).
+func _process(delta: float) -> void:
+	if not visible or not Pad.active:
+		return
+	var ls := Pad.stick(false)
+	var d := Pad.dev()
+	var z := 0.0
+	if d >= 0:
+		z = Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT)
+	if ls == Vector2.ZERO and absf(z) < 0.1:
+		return
+	center += ls * 700.0 * delta / maxf(zoom, MIN_ZOOM)
+	if absf(z) >= 0.1:
+		zoom = clampf(zoom * pow(2.2, z * delta), MIN_ZOOM, MAX_ZOOM)
+	_hover = costa.place_name(Vector3(center.x, 0, center.y))
+	queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -165,9 +193,15 @@ func _draw() -> void:
 	_draw_labels()
 	_draw_waypoint()
 	_draw_player()
+	if Pad.active:
+		_draw_pad_cross()
 	# barra de baixo
 	draw_rect(Rect2(0, size.y - 46, size.x, 46), Color(0.03, 0.04, 0.05, 0.8))
-	draw_string(f_body, Vector2(28, size.y - 17), "Arraste para mover  ·  Roda do mouse aproxima  ·  Botão direito marca o destino  ·  M ou Esc fecha", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.86, 0.86))
+	var hint := "Arraste para mover  ·  Roda do mouse aproxima  ·  Botão direito marca o destino  ·  M ou Esc fecha"
+	if Pad.active:
+		hint = "Analógico move  ·  %s aproxima, %s afasta  ·  %s marca o destino  ·  %s volta para você  ·  %s fecha" % [
+			Pad.label("rt"), Pad.label("lt"), Pad.label("a"), Pad.label("rs"), Pad.label("b")]
+	draw_string(f_body, Vector2(28, size.y - 17), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.86, 0.86))
 	if _hover != "":
 		draw_string(f_title, Vector2(size.x - 28, size.y - 15), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5, 22, Color(1, 1, 1))
 	draw_string(f_title, Vector2(28, 52), "ESTADO DE COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1))
@@ -231,6 +265,14 @@ func _toggle_waypoint(sp: Vector2) -> void:
 		var w := _to_world(sp)
 		hud.call("set_waypoint", Vector3(w.x, 0.0, w.y))
 	queue_redraw()
+
+
+func _draw_pad_cross() -> void:
+	var c := size * 0.5
+	var col := Color(1, 1, 1, 0.85)
+	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		draw_line(c + d * 6.0, c + d * 18.0, Color(0, 0, 0, 0.5), 4.0, true)
+		draw_line(c + d * 6.0, c + d * 18.0, col, 2.0, true)
 
 
 func _draw_waypoint() -> void:

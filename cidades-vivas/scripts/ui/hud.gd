@@ -55,6 +55,10 @@ var dossier: PanelContainer
 var dossier_body: VBoxContainer
 var taxi_panel: PanelContainer
 var taxi_list: VBoxContainer
+var _taxi_pick := 0
+var _prompt_text := ""
+var _pause_grid: GridContainer
+var _pause_hint: Label
 var pause: Control
 var intro: Control
 var bubbles: Control
@@ -369,29 +373,72 @@ func _build_pause() -> void:
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 26)
 	col.add_child(sp)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 10)
-	col.add_child(grid)
-	var keys := [
-		["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
-		["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
-		["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
-		["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
-		["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
-		["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
-	]
-	for k: Array in keys:
-		grid.add_child(_keycap(k[0]))
-		var l := label(k[1], f_body, 22, DIM, false)
-		l.custom_minimum_size = Vector2(320, 0)
-		grid.add_child(l)
+	_pause_grid = GridContainer.new()
+	_pause_grid.columns = 4
+	_pause_grid.add_theme_constant_override("h_separation", 22)
+	_pause_grid.add_theme_constant_override("v_separation", 10)
+	col.add_child(_pause_grid)
 	var sp2 := Control.new()
 	sp2.custom_minimum_size = Vector2(0, 30)
 	col.add_child(sp2)
-	var hint := label("Esc para voltar  ·  F10 para sair do jogo", f_med, 26, TXT)
-	col.add_child(hint)
+	_pause_hint = label("", f_med, 26, TXT)
+	col.add_child(_pause_hint)
+	_fill_pause_keys()
+
+
+## Lista de comandos da pausa: do teclado ou do controle, conforme o que está sendo usado.
+func _fill_pause_keys() -> void:
+	for c in _pause_grid.get_children():
+		_pause_grid.remove_child(c)
+		c.queue_free()
+	var keys: Array
+	if Pad.active:
+		keys = [
+			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar (no carro e no cavalo: girar a câmera)"],
+			["pad:ls", "Correr (toque liga até soltar o analógico)"], ["pad:b", "Agachar (sem barulho)"],
+			["pad:a", "Interagir / segure para arrombar"], ["pad:y", "Entrar, roubar ou sair do veículo / montar e desmontar"],
+			["pad:rt", "Bater / atirar / acelerar"], ["pad:lt", "Mirar / frear e ré"],
+			["pad:rb", "Freio de mão / pular / saltar"], ["pad:rb+pad:rstick", "A pé: girar e inclinar a câmera"],
+			["pad:x", "Recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
+			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Modo de tiro / sirene (viatura)"],
+			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
+			["pad:rs", "Câmera de volta ao padrão"], ["pad:touch", "Câmera isométrica ou aberta (R1 + R3 também)"],
+			["pad:back", "Mapa (✕ marca destino, gatilhos dão zoom)"], ["pad:start", "Pausa"],
+			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
+		]
+		_pause_hint.text = "%s ou %s para voltar  ·  F10 para sair do jogo" % [Pad.label("start"), Pad.label("b")]
+	else:
+		keys = [
+			["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
+			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
+			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
+			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
+			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
+			["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
+		]
+		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"
+	for k: Array in keys:
+		_pause_grid.add_child(_keycap(k[0]))
+		var l := label(k[1], f_body, 22, DIM, false)
+		l.custom_minimum_size = Vector2(320, 0)
+		_pause_grid.add_child(l)
+
+
+## O jogador trocou entre teclado e controle: refaz os ícones que estão na tela.
+func on_pad_switched() -> void:
+	set_prompt(_prompt_text)
+	if pause.visible:
+		_fill_pause_keys()
+	if taxi_panel.visible:
+		taxi_highlight(_taxi_pick)
+
+
+## Destaca a linha escolhida no menu do táxi (controle: direcional ↑↓ e ✕).
+func taxi_highlight(i: int) -> void:
+	_taxi_pick = i
+	var rows := taxi_list.get_children().slice(2)
+	for r in rows.size():
+		(rows[r] as CanvasItem).modulate = Color(1, 0.86, 0.35) if Pad.active and r == i else Color.WHITE
 
 
 func _build_intro() -> void:
@@ -424,7 +471,16 @@ func show_intro(city_name: String, sub: String) -> void:
 	tw.tween_property(intro, "modulate:a", 0.0, 1.5)
 
 
-func _keycap(k: String) -> PanelContainer:
+func _keycap(k: String) -> Control:
+	if k.begins_with("pad:"):
+		# botões do controle: "pad:a" ou vários juntos, "pad:ls+pad:b"
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for part in k.split("+"):
+			hb.add_child(PadGlyph.make(part.trim_prefix("pad:"), f_cond, 30.0))
+		return hb
 	var pc := PanelContainer.new()
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(1, 1, 1, 0.08)
@@ -508,6 +564,7 @@ func _ledger_line(text: String) -> void:
 ## Mostra as ações disponíveis, empilhadas no canto de baixo à direita: texto e tecla.
 ## Formato: "F  Sair do veículo     E  Interagir" (dois espaços entre tecla e texto, cinco entre ações).
 func set_prompt(text: String) -> void:
+	_prompt_text = text
 	for c in prompt_box.get_children():
 		prompt_box.remove_child(c)
 		c.queue_free()
@@ -523,7 +580,7 @@ func set_prompt(text: String) -> void:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kv.size() == 2:
 			hb.add_child(label(kv[1].to_upper(), f_med, 23, TXT))
-			hb.add_child(_keycap(kv[0]))
+			hb.add_child(_keycap(Pad.prompt_key(kv[0])))
 		else:
 			hb.add_child(label(part, f_med, 22, DIM))
 		prompt_box.add_child(hb)
@@ -622,9 +679,11 @@ func mark_taxi(t: Vehicle) -> void:
 func show_taxi_menu(open: bool, options: Array) -> void:
 	taxi_panel.visible = open
 	for c in taxi_list.get_children():
+		taxi_list.remove_child(c)
 		c.queue_free()
 	if not open:
 		return
+	_taxi_pick = 0
 	taxi_list.add_child(label("TÁXI  ·  para onde?", f_cond, 34, TXT, false))
 	var bar := ColorRect.new()
 	bar.color = Color("f4d03f")
@@ -637,6 +696,7 @@ func show_taxi_menu(open: bool, options: Array) -> void:
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
 		hb.add_child(_keycap(str(i + 1)))
+		hb.modulate = Color(1, 0.86, 0.35) if Pad.active and i == _taxi_pick else Color.WHITE
 		hb.add_child(label(o["nome"], f_body, 24, TXT, false))
 		var fare := 6 + int(p.global_position.distance_to(o["pos"]) * 0.035)
 		var lf := label("R$ %d" % fare, f_med, 22, DIM, false)
@@ -660,12 +720,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 		else:
 			toggle_pause()
 		get_viewport().set_input_as_handled()
+	elif pause.visible and ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_B:
+		toggle_pause()
+		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("sair") and get_tree().paused:
 		get_tree().quit()
 
 
 func toggle_pause() -> void:
 	pause.visible = not pause.visible
+	if pause.visible:
+		_fill_pause_keys()
 	get_tree().paused = pause.visible
 
 
