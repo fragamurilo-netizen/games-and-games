@@ -117,6 +117,19 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)
 
+**Ruas e calçadas** (cap. 17, 23 e 34)
+- [x] Asfalto com agregado, trilha de pneu, óleo na vaga, remendo, vala de obra, trinca selada, sarjeta de concreto e poça na chuva; tinta das faixas gasta pela idade da rua
+- [x] Calçada por lote (cada casa, loja e prédio calça o seu trecho), calçada verde, faixa de serviço, junta entre vizinhos
+- [x] Meio-fio com quina chanfrada (granito, caiado, concreto) e amarelo nas esquinas e nos prédios públicos
+- [x] Rampa rebaixada com abas e piso tátil de alerta em toda faixa de pedestre, com colisão inclinada
+- [x] Piso tátil direcional na praça e nos prédios públicos, com ramal até a porta
+- [x] Boca de lobo com grelha e tampa, gola de árvore, tronco caiado, folhas e flores de ipê no chão, capim nas juntas
+- [x] Sinalização pintada: PARE, setas, vagas, área de ônibus, lombada com ESCOLA, nariz dos canteiros
+- [x] Poste de concreto com transformador, fiação de média e baixa tensão, cabos de telefonia, ramal até o padrão de cada casa
+- [x] Lixeira de grade, lixeira laranja no poste, orelhão, banca de jornal, frades, placas de trânsito, caçamba de entulho, pingo-de-ouro nos canteiros
+- [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
+- [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
+
 ## Marco 5 · Violência e emergências
 - [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
 - [ ] Lutas e armas (cap. 16)
