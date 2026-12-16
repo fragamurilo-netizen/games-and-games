@@ -14,6 +14,7 @@ var sex := "m"
 var age := 30
 var looks: Dictionary = {}          # parâmetros do HumanBuilder (roupa do dia a dia)
 var work_looks: Dictionary = {}     # com uniforme (se o emprego tem)
+var looks_rev := 0                  # sobe quando a aparência muda (roupa, corpo, idade): o corpo na tela é refeito
 var traits: Array = []
 var household := -1
 var home_bid := -1

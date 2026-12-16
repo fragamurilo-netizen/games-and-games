@@ -12,6 +12,7 @@ var body: Node3D
 var anim: HumanAnimator
 var head_h := 1.7
 var _uniform := false
+var _looks_rev := 0
 var _last_pos := Vector3.ZERO
 var _speed := 0.0
 var hidden_by_cut := false
@@ -25,7 +26,12 @@ const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
 
 
-func setup(p: Person, s: SimWorld) -> void:
+var _job: HumanBuilder.BuildJob      # corpo novo sendo montado em segundo plano (troca de roupa)
+
+
+## `built` = corpo já montado em segundo plano (`HumanBuilder.BuildJob.take()`); sem ele o corpo
+## é montado na hora (ferramentas e testes).
+func setup(p: Person, s: SimWorld, built: Dictionary = {}, uniform: Variant = null) -> void:
 	person = p
 	sim = s
 	name = "npc_%d" % p.id
@@ -41,22 +47,43 @@ func setup(p: Person, s: SimWorld) -> void:
 	add_child(cs)
 	_cap = cs
 	head_h = h
-	_rebuild()
+	if built.is_empty():
+		_rebuild()
+	else:
+		_uniform = person.in_uniform if uniform == null else bool(uniform)
+		_apply_body(built)
 	global_position = p.pos
 	rotation.y = p.yaw
 	_last_pos = p.pos
 
 
 func _rebuild() -> void:
+	_uniform = person.in_uniform
+	_apply_body(HumanBuilder.build(person.current_looks()))
+
+
+## Troca o corpo na tela pelo que acabou de ser montado (mantém a pose em que a pessoa estava).
+func _apply_body(built: Dictionary) -> void:
 	_end_ragdoll(false)
 	ragdoll = null
+	var old_pose := anim.pose if anim else ""
 	if body:
 		body.queue_free()
-	_uniform = person.in_uniform
-	body = HumanBuilder.instantiate(person.current_looks())
+	body = HumanBuilder.assemble(built)
 	add_child(body)
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), person.id * 31 + 7)
+	if old_pose != "":
+		anim.set_pose(old_pose, 0.01)
+		anim.update(0.016)
+	head_h = float((body.get_meta("j") as Dictionary)["H"])
+
+
+## A aparência mudou (uniforme, roupa, corpo): monta o corpo novo em segundo plano; o antigo
+## fica na tela até o novo chegar.
+func refresh_looks() -> void:
+	_uniform = person.in_uniform
+	_job = HumanBuilder.start(person.current_looks(), _uniform)
 
 
 func has_key_for(building: Node, unit: String) -> bool:
@@ -69,8 +96,13 @@ func _process(delta: float) -> void:
 	if ragdoll and ragdoll.active:
 		_ragdoll_tick(delta)
 		return
-	if p.in_uniform != _uniform:
-		_rebuild()
+	if _job and _job.done():
+		var built := _job.take()
+		_job = null
+		_apply_body(built)
+	if p.in_uniform != _uniform or p.looks_rev != _looks_rev:
+		_looks_rev = p.looks_rev
+		refresh_looks()
 	if _getup_t > 0.0 or _should_get_up():
 		_getup_tick(delta)
 		return
@@ -123,9 +155,7 @@ func knock_down(impulse: Vector3) -> void:
 			if person.alive() and person.goal.get("act", "") != "nocaute":
 				sim.fall_down(person, 4.0)
 			return
-		var kg := 45.0 + float(person.looks.get("peso", 0.4)) * 60.0
-		if not person.is_adult():
-			kg *= 0.7
+		var kg := Anatomy.kg(person.looks)
 		ragdoll = Ragdoll.build(body.get_node("esqueleto"), kg)
 	if not ragdoll.active:
 		_active_ragdolls += 1
@@ -268,6 +298,9 @@ func getting_up() -> bool:
 
 
 func _exit_tree() -> void:
+	if _job:
+		_job.drop()      # não deixa tarefa solta na fila
+		_job = null
 	if ragdoll and ragdoll.active:
 		_active_ragdolls = maxi(_active_ragdolls - 1, 0)
 

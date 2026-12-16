@@ -52,6 +52,56 @@ func add(p: Vector3, n: Vector3, c: Color, mat: int, puv: Vector2, bw: Array, sm
 	return i
 
 
+## Acrescenta um bloco de vértices de uma vez (mesma cor e material, normais lisas, sem camadas).
+## Devolve o índice do primeiro. `bw` e `ww` têm 4 por vértice.
+func add_bulk(V: PackedVector3Array, N: PackedVector3Array, bw: PackedInt32Array, ww: PackedFloat32Array, c: Color, mat: int) -> int:
+	var i0 := verts.size()
+	var n := V.size()
+	verts.append_array(V)
+	norms.append_array(N)
+	bones.append_array(bw)
+	weights.append_array(ww)
+	var cc := PackedColorArray()
+	cc.resize(n)
+	cc.fill(c)
+	cols.append_array(cc)
+	var uu := PackedVector2Array()
+	uu.resize(n)
+	uu.fill(Vector2(mat, 0))
+	uvs.append_array(uu)
+	uu.fill(Vector2.ZERO)
+	uv2s.append_array(uu)
+	var sm := PackedByteArray()
+	sm.resize(n)
+	sm.fill(1)
+	smooth.append_array(sm)
+	var lt := PackedFloat32Array()
+	lt.resize(n * 4)
+	lt.fill(-1.0)
+	lay_top.append_array(lt)
+	lay_bot.append_array(lt)
+	return i0
+
+
+## Dados extras de um vértice (CUSTOM0 e CUSTOM1) sem mexer no material.
+func set_custom(i: int, a: Color, b: Color) -> void:
+	lay_top[i * 4] = a.r
+	lay_top[i * 4 + 1] = a.g
+	lay_top[i * 4 + 2] = a.b
+	lay_top[i * 4 + 3] = a.a
+	lay_bot[i * 4] = b.r
+	lay_bot[i * 4 + 1] = b.g
+	lay_bot[i * 4 + 2] = b.b
+	lay_bot[i * 4 + 3] = b.a
+
+
+## Triângulos já prontos (índices deste buffer, frente horária) com os dois níveis de LOD.
+func add_tris(full: PackedInt32Array, l1: PackedInt32Array, l2: PackedInt32Array) -> void:
+	idx.append_array(full)
+	lod1.append_array(l1)
+	lod2.append_array(l2)
+
+
 ## Triângulo com o sentido acertado pela normal (frente do Godot = horário visto de fora).
 func tri(a: int, b: int, c: int, lod := 3) -> void:
 	var fn := (verts[b] - verts[a]).cross(verts[c] - verts[a])

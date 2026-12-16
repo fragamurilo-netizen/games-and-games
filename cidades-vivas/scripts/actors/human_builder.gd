@@ -14,6 +14,7 @@ const Cage = preload("res://scripts/actors/body/body_cage.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 const Hair = preload("res://scripts/actors/body/hair_mesh.gd")
+const Wear = preload("res://scripts/actors/body/wear.gd")
 
 const RAIZ := Bn.RAIZ
 const COLUNA := Bn.COLUNA
@@ -50,6 +51,8 @@ const M_CLOTH := 7
 const RING := 16
 
 static var _mat: ShaderMaterial
+static var _mat_wear: ShaderMaterial
+static var _warm := false
 
 
 static func material() -> ShaderMaterial:
@@ -59,11 +62,63 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
+## Material das peças por cima do corpo (roupa, cabelo, calçado): o mesmo shader, dupla face.
+static func material_wear() -> ShaderMaterial:
+	if _mat_wear == null:
+		_mat_wear = ShaderMaterial.new()
+		_mat_wear.shader = load("res://assets/shaders/character_wear.gdshader")
+	return _mat_wear
+
+
 ## Prepara o que é igual para todo mundo (topologia do corpo, material). Chame na thread principal
 ## antes de montar corpos em outras threads.
 static func warm_up() -> void:
+	if _warm:
+		return
+	_warm = true
 	material()
+	material_wear()
 	Cage.topo()
+
+
+# ------------------------------------------------------------------ montagem em segundo plano
+
+## Um corpo sendo montado fora da thread principal. `done()` diz se já acabou; `take()` devolve
+## {mesh, skeleton, j} pronto para `assemble` (a malha e o esqueleto nascem na thread principal).
+class BuildJob extends RefCounted:
+	var looks: Dictionary
+	var tag: Variant = null
+	var _arrays: Dictionary = {}
+	var _task := -1
+
+	func _run() -> void:
+		_arrays = HumanBuilder.build_arrays(looks)
+
+	func done() -> bool:
+		return _task < 0 or WorkerThreadPool.is_task_completed(_task)
+
+	func take() -> Dictionary:
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+		return HumanBuilder.finish(_arrays)
+
+	## Espera a tarefa e joga o resultado fora (a pessoa saiu de perto antes de ficar pronto).
+	func drop() -> void:
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+		_arrays = {}
+
+
+## Começa a montar o corpo de `p` em outra thread (a aparência é copiada). `tag` volta no job.
+static func start(p: Dictionary, tag: Variant = null) -> BuildJob:
+	warm_up()
+	var job := BuildJob.new()
+	job.looks = p.duplicate(true)
+	job.tag = tag
+	job._task = WorkerThreadPool.add_task(job._run, false, "corpo de morador")
+	return job
 
 
 # ------------------------------------------------------------------ proporções e esqueleto
@@ -121,35 +176,107 @@ static func make_skeleton(j: Dictionary) -> Skeleton3D:
 
 static func build(p: Dictionary) -> Dictionary:
 	## {mesh: ArrayMesh, skeleton: Skeleton3D, j: proporções}
-	var r := build_arrays(p)
+	return finish(build_arrays(p))
+
+
+## Malha e esqueleto a partir dos vetores (thread principal).
+static func finish(r: Dictionary) -> Dictionary:
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r["arrays"], [], r["lods"], MO.FORMAT)
-	mesh.surface_set_material(0, material())
-	return {"mesh": mesh, "skeleton": make_skeleton(r["j"]), "j": r["j"]}
+	var k := 0
+	for sf: Dictionary in r["surfaces"]:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
+		mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
+		k += 1
+	return {"mesh": mesh, "skeleton": make_skeleton(r["j"]), "j": r["j"], "face": r.get("face", {})}
 
 
-## Só os vetores (pode rodar fora da thread principal).
+## Só os vetores (pode rodar fora da thread principal). O corpo sai nu numa superfície; roupa,
+## calçado, cabelo e chapéu saem em outra (dupla face), cada peça com a sua casca.
 static func build_arrays(p: Dictionary) -> Dictionary:
 	var j := proportions(p)
 	var g := Rig.joint_positions(j)
-	var o := MO.new()
 	var look := _look(p, j)
-	var gar := _garment(look, j)
-	var body := Cage.build(o, j, g, gar["fit"], _body_paint(look, j, gar))
-	var head := Head.build(o, j, look, Cage.row(Cage.FAM_T, 0, 12.0), body["pos"])
-	Hair.build(o, head, j, look, body["pos"])
-	_hat(o, j, look)
-	for s: int in [1, -1]:
-		_hand(o, j, look, s)
-		_foot(o, j, look, s)
-	if look["saia"]:
-		_skirt(o, j, look)
-	if look["cinto"]:
-		_belt(o, j, look)
-	o.normals_from_tris()
+	var fit_d := _outfit(p, j, look)
+	var T := Cage.topo()
+	var nv2: int = T["nv2"]
 	var H: float = j["H"]
-	var lods := {0.012 * H: o.lod1, 0.03 * H: o.lod2}
-	return {"arrays": o.to_arrays(), "lods": lods, "j": j, "body": body}
+	var ob := MO.new()
+	var ow := MO.new()
+	# --- corpo nu
+	var nude := Cage.surface(j, g, {"sutia": fit_d["bra"]})
+	var Vn: PackedVector3Array = nude["pos"]
+	ob.add_bulk(Vn, nude["nrm"], T["bones"], T["weights"], look["skin"], M_SKIN)
+	var uvk: PackedFloat32Array = T["uvk"]
+	for i in nv2:
+		ob.uv2s[i] = Vector2(uvk[i] * H, -Vn[i].y)
+	_skin_paint(ob, j, look, Vn)
+	_tight_layers(ob, j, look, fit_d, Vn)
+	# --- roupa: cascas na superfície vestida
+	var hidden := PackedByteArray()
+	hidden.resize(nv2)
+	var top: Dictionary = fit_d["top"]
+	var bottom: Dictionary = fit_d["bottom"]
+	if not top.is_empty() or not bottom.is_empty():
+		var worn := Cage.surface(j, g, Wear.fit_of(top, bottom, fit_d["bra"]))
+		var Vc: PackedVector3Array = worn["pos"]
+		var Nc: PackedVector3Array = worn["nrm"]
+		var d_top := PackedFloat32Array()
+		var d_bot := PackedFloat32Array()
+		var skirt_b: Dictionary = bottom.get("saia", {})
+		if not top.is_empty():
+			d_top = Wear.cover_top(top, j, Vc)
+		if not bottom.is_empty() and skirt_b.is_empty():
+			d_bot = Wear.cover_bottom(bottom, j)
+		var tucked: bool = top.get("para_dentro", false) and not bottom.is_empty()
+		var both := d_top.size() > 0 and d_bot.size() > 0
+		var lift_top := PackedFloat32Array()
+		var lift_bot := PackedFloat32Array()
+		if both:
+			# onde as duas se cruzam uma passa por cima; a de baixo acaba um pouco para dentro
+			lift_top.resize(nv2)
+			lift_bot.resize(nv2)
+			var over := 0.0045 * H
+			for i: int in (T["v_torso"] as PackedInt32Array):
+				var a := d_top[i]
+				var b := d_bot[i]
+				if a > -Wear.MARGIN and b > -Wear.MARGIN:
+					if tucked:
+						lift_bot[i] = over * smoothstep(-Wear.MARGIN, 0.01, a)
+						d_top[i] = minf(a, 0.035 - b)
+					else:
+						lift_top[i] = over * smoothstep(-Wear.MARGIN, 0.01, b)
+						d_bot[i] = minf(b, 0.05 - a)
+		if d_top.size() > 0:
+			Wear.shell(ow, j, Vc, Nc, d_top, lift_top, look["top_style"])
+			Wear.mark_hidden(hidden, d_top)
+			if top.get("colarinho", false):
+				Wear.collar(ow, j, Vc, Nc, (look["top_style"] as Dictionary)["col"], look["top_mat"], top.get("gola", "") == "polo")
+			if int(top.get("botoes", 0)) > 0:
+				Wear.buttons(ow, j, Vc, Nc, int(top["botoes"]), float(top.get("barra", 1.5)), (look["top_style"]["col"] as Color).lerp(Color(0.92, 0.92, 0.9), 0.75))
+		if d_bot.size() > 0:
+			Wear.shell(ow, j, Vc, Nc, d_bot, lift_bot, look["bottom_style"])
+			Wear.mark_hidden(hidden, d_bot)
+		if not skirt_b.is_empty():
+			Wear.skirt(ow, j, g, Vc, float(bottom.get("cos", 2.35)), float(skirt_b.get("ate", 3.6)), float(skirt_b.get("roda", 0.1)), look["bottom_style"])
+		var skirt_t: Dictionary = top.get("saia", {})
+		if not skirt_t.is_empty():
+			Wear.skirt(ow, j, g, Vc, float(top.get("barra", 1.0)) + 0.75, float(skirt_t.get("ate", 3.6)), float(skirt_t.get("roda", 0.2)), look["top_style"])
+		if look["cinto"] and not bottom.is_empty():
+			Wear.belt(ow, j, Vc, Nc, float(bottom.get("cos", 1.85)), Color(0.07, 0.06, 0.055), look["coldre"])
+	ob.add_tris(Cage.tris(0, hidden, 1), Cage.tris(1, hidden, 1), Cage.tris(2, hidden, 1))
+	# --- cabeça, mãos e pés no corpo; cabelo, chapéu e calçado por cima
+	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn)
+	Hair.build(ow, head, j, look, Vn)
+	_hat(ow, j, look)
+	for s: int in [1, -1]:
+		_hand(ob, j, look, s)
+		_foot(ow, j, look, s)
+	ob.normals_from_tris()
+	ow.normals_from_tris()
+	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": {0.012 * H: ob.lod1, 0.03 * H: ob.lod2}, "wear": false}]
+	if ow.verts.size() > 0:
+		surfaces.append({"arrays": ow.to_arrays(), "lods": {0.012 * H: ow.lod1, 0.03 * H: ow.lod2}, "wear": true})
+	return {"surfaces": surfaces, "j": j, "face": head.get("face", {})}
 
 
 static func instantiate(p: Dictionary) -> Node3D:
@@ -168,6 +295,9 @@ static func assemble(r: Dictionary) -> Node3D:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
+	var face: Dictionary = r.get("face", {})
+	for k: String in face:
+		mi.set_instance_shader_parameter(k, face[k])
 	root.set_meta("j", r["j"])
 	return root
 
@@ -177,19 +307,14 @@ static func assemble(r: Dictionary) -> Node3D:
 static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := _c(p.get("pele", "#d9a582"))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
-	var top: String = p.get("blusa", "camiseta")
-	var bottom: String = p.get("calca", "calca_jeans")
 	var lk := {
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
-		"top": top, "top_col": _c(p.get("cor_blusa", "#2980b9")), "bottom": bottom, "bottom_col": _c(p.get("cor_calca", "#34495e")),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "cinto": p.get("cinto", false),
-		"chinelo": p.get("chinelo", false), "saia": bottom == "saia_social", "fem": j["fem"] > 0.5,
+		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
 	}
-	lk["top_mat"] = M_CLOTH if top in ["camisa", "blusa_social", "farda"] else M_KNIT
-	lk["bottom_mat"] = M_DENIM if bottom == "calca_jeans" else M_CLOTH
-	# compatibilidade com as peças antigas (saia, cinto)
+	# compatibilidade com as peças antigas
 	var H: float = j["H"]
 	lk["pants_top"] = float(j["hip"]) + 0.018 * H
 	return lk
@@ -201,151 +326,161 @@ static func _c(v: Variant) -> Color:
 	return Color.html(str(v))
 
 
-## Como cada peça veste: folga, caimento, até onde vai (em "s" das fileiras do corpo).
-static func _garment(lk: Dictionary, j: Dictionary) -> Dictionary:
-	var top: String = lk["top"]
-	var bottom: String = lk["bottom"]
-	var fit := {}
-	var g := {"neck": "redondo", "tucked": false, "has_top": top != "nenhuma", "sleeve": -1.0, "top_lo": 99.0,
-		"waist": 1.85, "leg": 8.0}
-	match bottom:
-		"calca_jeans":
-			g["waist"] = 1.85
-			g["leg"] = 8.0
-			fit["ease_leg"] = 0.004
-			fit["straight"] = 0.55
-		"calca_social":
-			g["waist"] = 2.35
-			g["leg"] = 8.0
-			fit["ease_leg"] = 0.007
-			fit["straight"] = 0.85
-		"bermuda":
-			g["waist"] = 1.8
-			g["leg"] = 3.55
-			fit["ease_leg"] = 0.009
-		"short":
-			g["waist"] = 1.9
-			g["leg"] = 1.6
-			fit["ease_leg"] = 0.005
-		"saia_social":
-			g["waist"] = 2.35
-			g["leg"] = -1.0
-		_:
-			g["leg"] = 1.4
-	fit["leg"] = g["leg"]
-	match top:
-		"camiseta":
-			g["top_lo"] = 1.25
-			g["sleeve"] = 2.6
-			fit["ease_top"] = 0.007
-			fit["drape"] = 0.55
-			fit["ease_arm"] = 0.006
-		"camisa_polo":
-			g["top_lo"] = 1.15
-			g["sleeve"] = 2.4
-			g["neck"] = "gola"
-			fit["ease_top"] = 0.008
-			fit["drape"] = 0.5
-			fit["ease_arm"] = 0.006
-		"regata":
-			g["top_lo"] = 1.3
-			g["neck"] = "regata"
-			fit["ease_top"] = 0.004
-			fit["drape"] = 0.3
-		"camisa", "blusa_social", "farda":
-			g["tucked"] = true
-			g["top_lo"] = float(g["waist"]) - 0.1
-			g["sleeve"] = 7.75
-			g["neck"] = "gola" if top != "blusa_social" else "v"
-			fit["ease_top"] = 0.009
-			fit["drape"] = 0.35
-			fit["ease_arm"] = 0.007
-	if g["has_top"]:
-		fit["top_lo"] = ceilf(float(g["top_lo"]))
-		fit["top_hi"] = 10.0
-	fit["sleeve"] = g["sleeve"]
-	fit["sutia"] = true
-	g["fit"] = fit
-	return g
+## Estampa de uma peça: "listras" ou {"tipo": "xadrez", "cor2": "#fff", "escala": 1.0}.
+static func _style(col: Color, mat: int, pat: Variant) -> Dictionary:
+	var st := {"col": col, "col2": col.lightened(0.5) if col.get_luminance() < 0.5 else col.darkened(0.45), "mat": mat, "pattern": 0, "scale": 1.0}
+	if pat is String:
+		st["pattern"] = int(Wear.PATTERN.get(pat, 0))
+	elif pat is Dictionary:
+		var d: Dictionary = pat
+		st["pattern"] = int(Wear.PATTERN.get(str(d.get("tipo", "liso")), 0))
+		if d.has("cor2"):
+			st["col2"] = _c(d["cor2"])
+		st["scale"] = float(d.get("escala", 1.0))
+	return st
 
 
-## Pintura do corpo em camadas: cada vértice leva a cor da pele e, para a peça de cima e a de baixo,
-## a distância com sinal (em metros) até a borda da peça. A distância é contínua no corpo (mistura
-## das famílias tronco/braço/perna pelo peso de cada uma), então o shader corta gola, cava, manga
-## e barra por pixel.
-static func _body_paint(lk: Dictionary, j: Dictionary, g: Dictionary) -> Callable:
+## O que a pessoa veste, já com as fichas do catálogo: peça de cima, de baixo, peças justas
+## (roupa de baixo, banho) e calçado. Menor de 18 anos sempre tem a roupa de baixo de menor por
+## baixo de tudo (e não tira); adulto pode não ter nenhuma.
+static func _outfit(p: Dictionary, j: Dictionary, lk: Dictionary) -> Dictionary:
+	var top_id: String = p.get("blusa", "camiseta")
+	var bot_id: String = p.get("calca", "calca_jeans")
+	var top: Dictionary = {} if top_id == "nenhuma" else Wear.piece(top_id)
+	var bottom: Dictionary = {} if bot_id == "nenhuma" else Wear.piece(bot_id)
+	if top.is_empty() and top_id != "nenhuma":
+		top = Wear.piece("camiseta")
+	if bottom.is_empty() and bot_id != "nenhuma":
+		bottom = Wear.piece("calca_jeans")
+	if not top.is_empty() and top.get("para_dentro", false) and not bottom.is_empty():
+		top = top.duplicate()
+		top["barra"] = minf(float(top.get("barra", 1.75)), float(bottom.get("cos", 1.85)) - 0.4)
+	var minor: bool = float(j["age"]) < 18.0
+	var sex := "f" if lk["fem"] else "m"
+	var defaults: Dictionary = (DB.clothes.get("padrao", {}) as Dictionary).get("intima", {})
+	var ids: Array = []
+	if p.has("intima"):
+		var v: Variant = p["intima"]
+		ids = (v as Array).duplicate() if v is Array else ([] if str(v) in ["", "nenhuma"] else [str(v)])
+	else:
+		ids = (defaults.get(sex, []) as Array).duplicate()
+	var tights: Array = []
+	for id: String in ids:
+		var t := Wear.tight(id)
+		if not t.is_empty():
+			tights.append(t)
+	var forced: Array = []
+	if minor:
+		for id: String in defaults.get("menor_" + sex, ["short_menor"]):
+			var t := Wear.tight(id)
+			if not t.is_empty():
+				forced.append(t)
+	var bra := false
+	for t: Dictionary in tights + forced:
+		if t.get("parte", "") == "cima":
+			bra = true
+	lk["top_mat"] = Wear.fabric(top)
+	lk["bottom_mat"] = Wear.fabric(bottom)
+	lk["top_style"] = _style(_c(p.get("cor_blusa", "#2980b9")), lk["top_mat"], p.get("estampa_blusa", "liso"))
+	lk["bottom_style"] = _style(_c(p.get("cor_calca", "#34495e")), lk["bottom_mat"], p.get("estampa_calca", "liso"))
+	var shoe_id: String = p.get("calcado", "chinelo" if p.get("chinelo", false) else str((DB.clothes.get("padrao", {}) as Dictionary).get("calcado", "tenis")))
+	var shoe := Wear.shoe(shoe_id)
+	if shoe.is_empty():
+		shoe = Wear.shoe("tenis")
+	return {"top": top, "bottom": bottom, "tights": tights, "forced": forced, "bra": bra or (lk["fem"] and not top.is_empty() and float(j["fdev"]) > 0.3),
+		"shoe": shoe, "under_col": _c(p.get("cor_intima", _under_color(p))), "minor": minor}
+
+
+static func _under_color(p: Dictionary) -> String:
+	var opts := ["#f4f1ea", "#1c1c1e", "#7d8794", "#2c3e50", "#e8dccf", "#5b2333"]
+	return opts[absi(("%s|%s|%s" % [p.get("nome", ""), p.get("altura", 0), p.get("pele", "")]).hash()) % opts.size()]
+
+
+## Tons da pele no corpo: umbigo, aréola (só adulto), joelho e cotovelo um pouco mais escuros.
+static func _skin_paint(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3Array) -> void:
+	var T := Cage.topo()
+	var fam: PackedFloat32Array = T["fam"]
 	var skin: Color = lk["skin"]
-	var top_c: Color = lk["top_col"]
-	var top_m: int = lk["top_mat"]
-	var bot_c: Color = lk["bottom_col"]
-	var bot_m: int = lk["bottom_mat"]
-	var H: float = j["H"]
-	var has_top: bool = g["has_top"]
-	var sleeve: float = g["sleeve"]
-	var top_lo: float = g["top_lo"]
-	var waist: float = g["waist"]
-	var leg_end: float = g["leg"]
-	if lk["saia"]:
-		leg_end = 2.6
-	var neck: String = g["neck"]
-	var bikini: bool = not has_top and lk["fem"] and float(j["fdev"]) > 0.3
-	if bikini:
-		top_m = M_CLOTH
-	var code: int = top_m + 16 * bot_m + (256 if g["tucked"] else 0)
-	var navel := skin.darkened(0.25)
-	var ut := 0.03 * H     # metros por fileira do tronco
-	var ua := 0.04 * H     # por fileira do braço
-	var ul := 0.058 * H    # por fileira da perna
-	var kr := 0.085 * H    # metros por radiano em volta do tronco
-	return func(_i: int, p: Vector3, fv: PackedFloat32Array) -> Array:
-		var wsum := 0.0
-		var st := 0.0
-		var sb := 0.0
-		var col := skin
-		var m := fv[0]
-		if m > 0.001:
-			var s := fv[1]
-			var a := absf(fv[2])
-			var t := -0.2
-			if has_top:
-				var lo := (s - top_lo) * ut
-				match neck:
-					"redondo":
-						t = minf(lo, (9.6 + 0.225 * (1.0 - cos(a)) - s) * ut)
-					"v":
-						t = minf(lo, (lerpf(8.6, 9.9, clampf(a / 0.9, 0.0, 1.0)) - s) * ut)
-					"gola":
-						t = minf(minf(lo, (10.6 - s) * ut), maxf((9.3 - s) * ut, (a - 0.22) * kr))
-					"regata":
-						var body := minf(lo, (lerpf(6.6, 7.15, smoothstep(0.4, 0.9, a)) - s) * ut)
-						var ax := absf(p.x)
-						var strap := minf(minf(ax - 0.042 * H, 0.072 * H - ax), minf((10.2 - s) * ut, (s - 6.0) * ut))
-						t = maxf(body, strap)
-			elif bikini:
-				var band := minf((s - 5.45) * ut, (6.75 - s) * ut)
-				t = minf(band, maxf((2.2 - a) * kr, minf((s - 6.2) * ut, (6.55 - s) * ut)))
-			st += m * t
-			sb += m * (waist - s) * ut
-			wsum += m
-			var nv := exp(-pow((s - 2.96) / 0.09, 2.0) - pow(a / 0.07, 2.0))
-			if nv > 0.01:
-				col = skin.lerp(navel, nv * m)
-		m = fv[3]
-		if m > 0.001:
-			var s := fv[4]
-			st += m * ((sleeve - s) * ua if has_top and sleeve > 0.0 else -(s + 0.5) * ua)
-			sb -= m * 0.1
-			wsum += m
-		m = fv[6]
-		if m > 0.001:
-			var s := fv[7]
-			st += m * (-s - top_lo) * ut
-			sb += m * (leg_end - s) * ul
-			wsum += m
-		if wsum > 0.0:
-			st /= wsum
-			sb /= wsum
-		return [col, MO.M_LAYERED, code, Color(top_c.r, top_c.g, top_c.b, st), Color(bot_c.r, bot_c.g, bot_c.b, sb)]
+	var navel := skin.darkened(0.3)
+	var adult: bool = float(j["age"]) >= 18.0
+	var areola := skin.darkened(0.22).lerp(Color(0.5, 0.25, 0.22), 0.35)
+	var joint := skin.darkened(0.1).lerp(Color(0.6, 0.35, 0.3), 0.06)
+	for i: int in (T["v_torso"] as PackedInt32Array):
+		var m := fam[i * 9]
+		if m < 0.5:
+			continue
+		var s := fam[i * 9 + 1]
+		var a := absf(fam[i * 9 + 2])
+		var nv := exp(-pow((s - 2.96) / 0.09, 2.0) - pow(a / 0.07, 2.0))
+		if nv > 0.01:
+			o.cols[i] = skin.lerp(navel, nv * m)
+		elif adult and s > 5.3 and s < 6.7 and a < 0.8:
+			var ar := exp(-pow((s - 5.95) / 0.13, 2.0) - pow((a - 0.44) / 0.085, 2.0))
+			if ar > 0.01:
+				o.cols[i] = skin.lerp(areola, minf(ar * 1.3, 1.0))
+	for i: int in (T["v_arm"] as PackedInt32Array):
+		if fam[i * 9 + 3] < 0.5:
+			continue
+		var s := fam[i * 9 + 4]
+		var w := exp(-pow((s - 5.0) / 0.5, 2.0)) * maxf(-cos(fam[i * 9 + 5]), 0.0)
+		if w > 0.02:
+			o.cols[i] = skin.lerp(joint, w)
+	for i: int in (T["v_leg"] as PackedInt32Array):
+		if fam[i * 9 + 6] < 0.5:
+			continue
+		var s := fam[i * 9 + 7]
+		var w := exp(-pow((s - 4.0) / 0.45, 2.0)) * maxf(cos(fam[i * 9 + 8]), 0.0)
+		if w > 0.02:
+			o.cols[i] = skin.lerp(joint, w)
+
+
+## Peças justas pintadas na pele (roupa de baixo, banho): cor e distância até a borda em CUSTOM0
+## (parte de cima) e CUSTOM1 (parte de baixo); o shader corta a borda por pixel.
+static func _tight_layers(o: MO, j: Dictionary, lk: Dictionary, od: Dictionary, V: PackedVector3Array) -> void:
+	var T := Cage.topo()
+	var nv2: int = T["nv2"]
+	var d_up := PackedFloat32Array()
+	var d_lo := PackedFloat32Array()
+	var m_up := M_KNIT
+	var m_lo := M_KNIT
+	for t: Dictionary in (od["tights"] as Array) + (od["forced"] as Array):
+		var d: PackedFloat32Array
+		if t.get("parte", "") == "cima":
+			d = Wear.cover_top(t, j, V)
+			m_up = Wear.fabric(t)
+			d_up = d if d_up.is_empty() else _max_f(d_up, d)
+		else:
+			d = Wear.cover_bottom(t, j)
+			m_lo = Wear.fabric(t)
+			d_lo = d if d_lo.is_empty() else _max_f(d_lo, d)
+	if d_up.is_empty() and d_lo.is_empty():
+		return
+	var col: Color = od["under_col"]
+	var code := float(m_up + 16 * m_lo)
+	var uv := Vector2(MO.M_LAYERED, code)
+	for i in nv2:
+		o.uvs[i] = uv
+	if not d_up.is_empty():
+		for i: int in (T["v_top"] as PackedInt32Array):
+			var k := i * 4
+			o.lay_top[k] = col.r
+			o.lay_top[k + 1] = col.g
+			o.lay_top[k + 2] = col.b
+			o.lay_top[k + 3] = d_up[i]
+	if not d_lo.is_empty():
+		for i: int in (T["v_bot"] as PackedInt32Array):
+			var k := i * 4
+			o.lay_bot[k] = col.r
+			o.lay_bot[k + 1] = col.g
+			o.lay_bot[k + 2] = col.b
+			o.lay_bot[k + 3] = d_lo[i]
+
+
+static func _max_f(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
+	for i in a.size():
+		if b[i] > a[i]:
+			a[i] = b[i]
+	return a
 
 
 # ------------------------------------------------------------------ peças antigas (cabeça, mãos, pés, cabelo)
@@ -444,7 +579,7 @@ static func _hat(o: MO, j: Dictionary, lk: Dictionary) -> void:
 	var hb := [[CABECA, 1.0]]
 	match hat:
 		"bone":
-			var col: Color = (lk["top_col"] as Color).darkened(0.1)
+			var col: Color = ((lk["top_style"] as Dictionary)["col"] as Color).darkened(0.1)
 			_blob(o, c + Vector3(0, 0.16 * hh, -0.02 * hh), Vector3(rr.x * 1.1, rr.y * 0.75, rr.z * 1.1), col, M_CLOTH, hb, 5, 14)
 			_blob(o, c + Vector3(0, 0.2 * hh, rr.z * 1.15), Vector3(rr.x * 0.85, 0.02 * hh, rr.z * 0.6), col.darkened(0.1), M_CLOTH, hb, 3, 12)
 		"boina":
@@ -537,34 +672,3 @@ static func _foot(o: MO, j: Dictionary, lk: Dictionary, s: int) -> void:
 		var r0 := _ring(o, an + Vector3(0, 0.0, -0.002 * H), Vector3.RIGHT, Vector3.BACK, 0.025 * H * k, 0.028 * H * k, 2.2, 0.0, [[pb, 0.7], [pb - 1, 0.3]], func(_p: Vector3, _v: Vector2) -> Array: return [col, mat])
 		var r1 := _ring(o, heel + Vector3(0, 0.0, 0.02 * H), Vector3.RIGHT, Vector3.BACK, 0.027 * H * k, 0.03 * H * k, 2.2, 0.03, fb, func(_p: Vector3, _v: Vector2) -> Array: return [col, mat])
 		_stitch(o, r1, r0)
-
-
-static func _skirt(o: MO, j: Dictionary, lk: Dictionary) -> void:
-	var H: float = j["H"]
-	var col: Color = lk["bottom_col"]
-	var top_y: float = float(j["hip"]) + 0.01 * H
-	var bot_y: float = float(j["knee"]) + 0.04 * H
-	var prev := PackedInt32Array()
-	for i in 4:
-		var t := float(i) / 3.0
-		var y := lerpf(top_y, bot_y, t)
-		var w: float = lerpf(0.108, 0.14, t) * H * (1.0 + maxf(j["wt"] - 0.4, 0.0) * 0.8)
-		var d: float = lerpf(0.074, 0.1, t) * H * (1.0 + maxf(j["wt"] - 0.4, 0.0) * 0.8)
-		var bones := [[RAIZ, 1.0]] if t < 0.3 else [[RAIZ, 0.5], [COXA_E, 0.25], [COXA_D, 0.25]]
-		var ring := _ring(o, Vector3(0, y, -0.004 * H), Vector3.RIGHT, Vector3.BACK, w, d, 2.4, t * 0.4, bones, func(_p: Vector3, _v: Vector2) -> Array: return [col, M_CLOTH])
-		if prev.size() > 0:
-			_stitch(o, prev, ring)
-		prev = ring
-
-
-static func _belt(o: MO, j: Dictionary, lk: Dictionary) -> void:
-	var H: float = j["H"]
-	var y: float = float(lk["pants_top"]) - 0.004 * H
-	var w: float = 0.104 * H * (1.0 + maxf(j["wt"] - 0.4, 0.0) * 0.9)
-	var d: float = 0.07 * H * (1.0 + maxf(j["wt"] - 0.4, 0.0) * 1.0)
-	var blk := Color(0.06, 0.06, 0.06)
-	var r0 := _ring(o, Vector3(0, y - 0.012 * H, -0.002 * H), Vector3.RIGHT, Vector3.BACK, w, d, 2.6, 0.0, [[RAIZ, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [blk, M_LEATHER])
-	var r1 := _ring(o, Vector3(0, y + 0.012 * H, -0.002 * H), Vector3.RIGHT, Vector3.BACK, w, d, 2.6, 0.03, [[RAIZ, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [blk, M_LEATHER])
-	_stitch(o, r0, r1)
-	# coldre no lado direito
-	_blob(o, Vector3(-w * 1.02, y - 0.04 * H, 0.0), Vector3(0.018, 0.05, 0.03) * H, blk, M_LEATHER, [[RAIZ, 1.0]], 3, 8)
