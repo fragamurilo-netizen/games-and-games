@@ -525,12 +525,18 @@ Feito:
   HUD mostra marcha/cadência/W e dados da onda. Veículos novos em `data/vehicles/leves.json`.
 - Teste: `godot --headless --path . -- --tool=ride_test [--so=bike|skate|surf] [--verbose]`.
 
+Feito depois (2ª etapa):
+- Rampinha: voo pela borda funciona ("Aéreo"), leitura da inclinação corrigida no `chassis.gd`
+  (entre-eixos mínimo 0,1 m) e o skate pousa só descendo. Ladeira trocada por teste de 12,5 m/s
+  com semente fixa (tremedeira).
+- Picos de surf: `data/water.json` "picos" (Pico do Canto x -40, Pico da Laje x 40) aumentam a
+  onda numa faixa; o mesmo fator no `ocean.gd` (CPU) e no `water.gdshader` (uniform `peaks`).
+- Nota da onda por tempo na parede, manobras e tubo; vaca só depois de 0,7 s do drop.
+- `ride_test` entrou no workflow do CI.
+
 Falta / próximos passos:
-- `ride_test`: o teste da ladeira do skate está com o chão do teste errado (o raio começa
-  dentro da caixa inclinada); e o voo da rampinha ainda não passa (ajustar layout/limiar).
-- Picos de surf: aumentar swell numa faixa (bancada/laje) por `data/rides.json`; nas praias do
-  mapa grande ler `mundo.json` "praias" (pontos a cada 24 m) — o fio do mapa definiu o formato.
+- Nas praias do mapa grande ler `mundo.json` "praias" (pontos a cada 24 m, formato do fio do
+  mapa) e pôr picos nas praias boas (Brava, Saco Fundo, Canoas, Conchas, Pedra Branca).
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
-- Colocar `ride_test` no workflow do CI; fotos (preview) da bicicleta, skate, prancha e pista.
-- Números com vírgula nos textos (hoje "6.0 m").
+- Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.

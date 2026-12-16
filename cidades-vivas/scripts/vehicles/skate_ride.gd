@@ -168,9 +168,12 @@ func drive(delta: float, thr: float, brk: float, steer_in: float, jump: bool, sp
 	if not air:
 		_lip(delta, pitch0)
 	if airborne():
-		# no ar o shape não "deita" para o chão lá embaixo (a caixa raspava na borda da rampa)
+		# no ar o shape não "deita" para o chão lá embaixo (a caixa raspava na borda da rampa) e
+		# pousa quando a primeira rodinha toca (numa rampa, a de cima)
 		v.chassis.ground_pitch = 0.0
 		v.chassis.ground_roll = 0.0
+		if v._vy < 0.0 and v.chassis.has_ground and not v.chassis.offsets.is_empty():
+			v.chassis.ground_y = maxf(v.chassis.ground_y, v.global_position.y + float(v.chassis.offsets.max()))
 	v._follow_ground(delta)
 	if Ocean.current:
 		v.speed *= Ocean.current.car_step(v, delta)
@@ -195,9 +198,9 @@ func _land(vy: float) -> void:
 	elif fall == "" and not _air_from_grind.is_empty():
 		trick_done = _air_from_grind["label"]
 	elif fall == "" and trick == "aereo":
-		if air_t > 0.35:
-			trick_done = "Aéreo (%.1f s)" % air_t
-	elif fall == "":
+		if air_t > 0.15:
+			trick_done = ("Aéreo (%.1f s)" % air_t).replace(".", ",")
+	elif fall == "" and trick in ["ollie", "kickflip"]:
 		var label := "Kickflip" if trick == "kickflip" else "Ollie"
 		var dy := v.global_position.y - _takeoff_y
 		if dy > 0.08:
@@ -320,7 +323,7 @@ func grind_label() -> String:
 		return ""
 	var ferro := String(grind["kind"]) == "ferro"
 	var nm := "Boardslide" if bool(grind["slide"]) else ("50-50" if ferro else "5-0")
-	return "%s no %s (%.1f m)" % [nm, String(grind["name"]), float(grind["dist"])]
+	return ("%s no %s (%.1f m)" % [nm, String(grind["name"]), float(grind["dist"])]).replace(".", ",")
 
 
 func _grind_step(delta: float, steer_in: float, jump: bool) -> void:

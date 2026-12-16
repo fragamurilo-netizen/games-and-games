@@ -168,14 +168,17 @@ func _paddle(delta: float, wish: Vector3, jump: bool, sprint: bool, low: bool, g
 func _pop_up(wdir: Vector3, h: Vector3, vk: float) -> void:
 	## Levantar: precisa da face empurrando e de a prancha já correr com a onda.
 	var along := vel.dot(wdir)
-	var need := wave_speed * _f("levantar_vel_frac", 0.72) / clampf(0.9 + 0.1 * vk, 1.0, 1.15)
+	# face em pé (íngreme) empurra mais: dá para levantar com menos velocidade, porque em pé a
+	# gravidade inteira da face acelera a prancha
+	var frac := lerpf(_f("levantar_vel_frac", 0.72), _f("levantar_vel_frac_ingreme", 0.42), smoothstep(0.5, 3.0, face_push))
+	var need := wave_speed * frac / clampf(0.9 + 0.1 * vk, 1.0, 1.15)
 	var slope_ok := face_push >= _f("levantar_ladeira", 0.5)
 	var aimed := h.dot(wdir) > 0.2
 	if slope_ok and along >= need and aimed:
 		state = STAND
 		crouch = 0.6
 		_slow_t = 0.0
-		_ride = {"t": 0.0, "dist": 0.0, "top": 0.0, "turns": 0, "tube": 0.0, "acc": 0.0, "t_turn": 0.0}
+		_ride = {"t": 0.0, "wall": 0.0, "dist": 0.0, "top": 0.0, "turns": 0, "tube": 0.0, "acc": 0.0, "t_turn": 0.0}
 		event = "dropou"
 		return
 	vel *= 0.6
@@ -231,6 +234,9 @@ func _stand(delta: float, turn: float, fwd_in: float, low: bool, g_face: Vector3
 	# tubo, vaca, borda e perder a onda
 	var br := float(w["break"])
 	var steep := face_push
+	# tempo na parede (onda ainda em pé, não na espuma): é o que vale nota
+	if float(w["zone"]) < 0.6 and steep > 0.3:
+		_ride["wall"] = float(_ride["wall"]) + delta
 	var angle := rad_to_deg(acos(clampf(h.dot(wdir), -1.0, 1.0)))
 	in_tube = br > 0.5 and steep > 1.0 and angle > 50.0 and crouch > 0.75
 	if in_tube:
@@ -238,7 +244,8 @@ func _stand(delta: float, turn: float, fwd_in: float, low: bool, g_face: Vector3
 	if absf(a_lat) > _f("cai_curva_g", 1.5) * G:
 		_wipeout("borda")
 		return
-	if br > _f("vaca_quebra", 0.6) and steep > _f("vaca_ladeira", 0.42) * G and angle < _f("vaca_angulo_graus", 28.0):
+	# o drop em si é reto para baixo: a vaca vale depois de ~0,7 s (era hora de cavar)
+	if float(_ride["t"]) > _f("drop_s", 0.7) and br > _f("vaca_quebra", 0.6) and steep > _f("vaca_ladeira", 0.42) * G and angle < _f("vaca_angulo_graus", 28.0):
 		_wipeout("vaca")
 		return
 	if br > 0.9 and steep > 0.5 * G and crouch < 0.7:
@@ -279,7 +286,7 @@ func _end_ride(why: String) -> void:
 	if _ride.is_empty():
 		return
 	var t := float(_ride["t"])
-	var sc := 0.28 * minf(t, 14.0) + 0.5 * minf(int(_ride["turns"]), 6) + 1.6 * minf(float(_ride["tube"]), 3.0) + 0.18 * float(_ride["top"])
+	var sc := 0.45 * minf(float(_ride["wall"]), 12.0) + 0.05 * minf(t, 20.0) + 0.5 * minf(int(_ride["turns"]), 6) + 1.6 * minf(float(_ride["tube"]), 3.0) + 0.18 * float(_ride["top"])
 	if why in ["vaca", "fechou", "borda"]:
 		sc *= 0.75
 	last_score = clampf(sc, 0.0, 10.0) if t > 1.5 else 0.0

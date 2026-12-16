@@ -29,6 +29,8 @@ uniform vec2 chop_d[6];
 uniform vec4 rips[4];          // origem xz, sentido do mar xz
 uniform vec4 rip_p[4];         // largura, comprimento, velocidade
 uniform int rip_count = 0;
+uniform vec4 peaks[4];         // picos de surf: x, z, raio, ganho (igual ao ocean.gd)
+uniform int peak_count = 0;
 uniform vec4 wakes[32];        // x, z, idade, força
 uniform float wind = 6.5;
 uniform float rain = 0.0;      // 0..1: anéis das gotas na superfície (Weather)
@@ -117,7 +119,13 @@ float rip_mask(vec2 p) {
 }
 
 float set_mod(vec2 p, float t) {
-	return 0.82 + 0.18 * sin(0.031 * p.x + 0.6 * sin(0.013 * p.y) + 0.07 * t) + 0.1 * sin(0.057 * p.x - 0.023 * p.y - 0.11 * t);
+	float m = 0.82 + 0.18 * sin(0.031 * p.x + 0.6 * sin(0.013 * p.y) + 0.07 * t) + 0.1 * sin(0.057 * p.x - 0.023 * p.y - 0.11 * t);
+	// pico de surf: bancada que concentra a onda (a série quebra maior e mais cheia ali)
+	for (int i = 0; i < peak_count; i++) {
+		vec2 d = p - peaks[i].xy;
+		m *= 1.0 + peaks[i].w * exp(-dot(d, d) / (peaks[i].z * peaks[i].z));
+	}
+	return m;
 }
 
 float chop_fade(float k, float mesh_step) {

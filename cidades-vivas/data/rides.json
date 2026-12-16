@@ -101,9 +101,9 @@
   "giro_em_pe": 2.6,
   "raio_min": 2.6,
   "cai_curva_g": 1.5,
-  "vaca_quebra": 0.6,
+  "vaca_quebra": 0.5,
   "vaca_angulo_graus": 28,
-  "vaca_ladeira": 0.42,
+  "vaca_ladeira": 0.26,
   "caldo_s": 1.2,
   "caldo_por_m": 1.6,
   "joelhinho_espuma": 0.4,
@@ -113,7 +113,8 @@
   "sai_m": 0.45,
   "sai_em_pe_m": 0.32,
   "bombear": 0.9,
-  "agachar_freia": 0.9
+  "agachar_freia": 0.9,
+  "levantar_vel_frac_ingreme": 0.42
  },
  "pontos": {
   "_doc": "Onde ficam as bicicletas, skates e pranchas. Relativos ao spawn da fatia (x, z). 'aluguel' cobra ao pegar; 'dono' -2 é do jogador.",
