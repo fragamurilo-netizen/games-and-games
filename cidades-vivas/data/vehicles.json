@@ -1,6 +1,7 @@
 [
  {
   "id": "hatch",
+  "massa": 1050,
   "nome": "Hatch compacto",
   "classe": "carro",
   "comp": 3.9,
@@ -25,6 +26,7 @@
  },
  {
   "id": "sedan",
+  "massa": 1300,
   "nome": "Sedã",
   "classe": "carro",
   "comp": 4.6,
@@ -48,6 +50,7 @@
  },
  {
   "id": "suv",
+  "massa": 1800,
   "nome": "SUV",
   "classe": "carro",
   "comp": 4.5,
@@ -70,6 +73,7 @@
  },
  {
   "id": "picape",
+  "massa": 1900,
   "nome": "Picape",
   "classe": "carro",
   "comp": 5.2,
@@ -91,6 +95,7 @@
  },
  {
   "id": "taxi",
+  "massa": 1300,
   "nome": "Táxi",
   "classe": "carro",
   "comp": 4.6,
@@ -112,6 +117,7 @@
  },
  {
   "id": "viatura",
+  "massa": 1450,
   "nome": "Viatura da PM",
   "classe": "carro",
   "comp": 4.7,
@@ -133,6 +139,7 @@
  },
  {
   "id": "onibus",
+  "massa": 11500,
   "nome": "Ônibus urbano",
   "classe": "onibus",
   "comp": 12.0,
@@ -153,6 +160,7 @@
  },
  {
   "id": "moto",
+  "massa": 180,
   "nome": "Moto 160",
   "classe": "moto",
   "comp": 2.0,
@@ -174,6 +182,7 @@
  },
  {
   "id": "bicicleta",
+  "massa": 14,
   "nome": "Bicicleta",
   "classe": "bicicleta",
   "comp": 1.75,
@@ -195,6 +204,7 @@
  },
  {
   "id": "skate",
+  "massa": 4,
   "nome": "Skate",
   "classe": "skate",
   "comp": 0.82,
@@ -215,6 +225,7 @@
  },
  {
   "id": "lancha",
+  "massa": 1600,
   "nome": "Lancha",
   "classe": "barco",
   "comp": 6.2,

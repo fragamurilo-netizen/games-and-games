@@ -142,6 +142,13 @@
   "Ai! Olha por onde anda!",
   "Tá cego?!"
  ],
+ "esbarrao": [
+  "Ô, olha por onde anda!",
+  "Opa! Calma aí, ô apressado.",
+  "Ei, cuidado!",
+  "Tá cego, é?",
+  "Desculpa... ah, não, quem esbarrou foi você."
+ ],
  "agredido": [
   "Ai! Qual é a tua?!",
   "Para com isso!",

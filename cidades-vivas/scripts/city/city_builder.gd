@@ -581,8 +581,12 @@ static func _build_props(r: Result) -> void:
 		var vi: int = int(p.get("cor", abs(hash("%s%s" % [obj, at])) % 97))
 		var node := ObjectBuilder.instantiate(obj, vi)
 		node.transform = xf
-		holder.add_child(node)
-		if def.get("bloqueia", true):
+		var loose := PhysProp.is_loose(def)
+		if loose:
+			holder.add_child(PhysProp.make(def, obj, node, xf))
+		else:
+			holder.add_child(node)
+		if def.get("bloqueia", true) and not loose:
 			var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()

@@ -59,7 +59,7 @@ func setup(g: Node, lk: Dictionary) -> void:
 	looks = lk
 	name = "Jogador"
 	collision_layer = LAYER_ACTOR
-	collision_mask = 1 | 4 | 8 | 32
+	collision_mask = 1 | 2 | 4 | 8 | 32 | PhysProp.LAYER_PROP   # não atravessa gente nem objeto solto
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.35
 	var cs := CollisionShape3D.new()
@@ -124,7 +124,9 @@ func _foot(delta: float) -> void:
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAV * delta
+	var vel_before := velocity
 	move_and_slide()
+	_bump(vel_before)
 	# sobe meio-fio e degrau baixo
 	if is_on_wall() and wish.length() > 0.1:
 		var up := Vector3(0, 0.34, 0)
@@ -299,6 +301,44 @@ func _attack() -> void:
 		game.fx.shot(from, end)
 		game.crime.commit("disparo", global_position)
 		game.sim.scare(global_position, float(it.get("barulho", 45)), "disparo", true)
+
+
+## Contato a pé: objeto leve é empurrado (correndo, voa um pouco); médio desliza devagar.
+## Esbarrar correndo numa pessoa faz ela cambalear para o lado e reclamar.
+var _bump_cool := 0.0
+
+
+func _bump(v: Vector3) -> void:
+	_bump_cool = maxf(_bump_cool - get_physics_process_delta_time(), 0.0)
+	var hv := Vector3(v.x, 0.0, v.z)
+	if hv.length() < 0.3:
+		return
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var other: Object = col.get_collider()
+		if other is PhysProp:
+			var p := other as PhysProp
+			var k := 0.9 if p.kind == "leve" else 0.25
+			if hv.length() > 2.6 and p.kind == "leve":
+				k = 1.6
+			p.knock(hv.normalized() * hv.length() * minf(p.mass, 60.0) * k * 0.35, col.get_position())
+		elif other is NpcBody and _bump_cool <= 0.0 and hv.length() > 2.6:
+			var nb := other as NpcBody
+			var per := nb.person
+			if not per.alive():
+				continue
+			_bump_cool = 0.8
+			var side := (nb.global_position - global_position)
+			side.y = 0.0
+			per.pos += side.normalized() * 0.35
+			nb.global_position = per.pos
+			nb.anim.play_action("cambalear")
+			if per.line == "":
+				per.say(game.sim._line("esbarrao"), 2.5)
+			if not per.rel.has(-1):
+				per.rel[-1] = {"tipo": "conhecido", "afeto": -0.1}
+			else:
+				per.rel[-1]["afeto"] = maxf(float(per.rel[-1]["afeto"]) - 0.05, -1.0)
 
 
 func hurt(dmg: float, _from: Vector3) -> void:
