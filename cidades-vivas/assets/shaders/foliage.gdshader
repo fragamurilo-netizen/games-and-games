@@ -55,9 +55,13 @@ void fragment() {
 		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
-		if (t < -0.4 && length(v - fwd * t) < cv_xray * 1.1) {
+		float r = length(v - fwd * t);
+		float R = cv_xray * 1.1;
+		if (t < -0.4 && r < R) {
+			float a = smoothstep(R, R * 0.65, r);
 			vec2 px = floor(FRAGCOORD.xy);
-			if (fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0)) < 0.7) {
+			float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
+			if (a > bayer) {
 				discard;
 			}
 		}
