@@ -82,13 +82,31 @@ e "Ausência" em cada ficha). Os números são os da ficha.
 | 45 | **Celina Andrade** | 50 | Procuradora da República | Perdeu um caso ao confiar numa planilha sem origem demonstrável. |
 | 46 | **Neide Conceição** | 63 | Cozinheira e liderança da Vila do Aterro | Organiza refeições para os trabalhadores da triagem de resíduos. |
 
-## 11.6 Campo e estrada
+## 11.6 Arcos secundários (exemplos, ~60 no total)
+
+- **A esposa do porteiro** (Valdir, ficha 04) quer terminar o curso de enfermagem; o jogador
+  pode ajudar a pagar, e o futuro dela muda (vira enfermeira da Santa Casa anos depois).
+- **O vereador da fé**: a pastora Débora Siqueira (igreja Chama Viva, Morro do Farol;
+  personagem de arco, fora das fichas) se elege e começa a mudar; o jogador decide se a
+  ajuda, a expõe ou a corrompe.
+- **O ex-presidiário** que tenta trabalhar com carteira assinada e ninguém contrata.
+- **A banda de pagode** do bairro que pode estourar ou se dissolver.
+- **Amor de verão** com uma turista que volta todo ano (ou não).
+- **A padaria que não fecha**: dona idosa do Jardim Marapé resiste à pressão da milícia para vender o ponto.
+- **O garimpeiro arrependido** que quer devolver o ouro da aldeia.
+- **O farol apagado**: luzes no farol desativado à noite; por trás, um ponto de desembarque de contrabando e um vigia desaparecido.
+
+Arcos secundários também são **gerados**: a simulação detecta padrões (alguém com rancor
+alto + arma + oportunidade) e cria um "arco" com começo, meio e fim que o jogador pode
+encontrar ou ignorar.
+
+## 11.7 Campo e estrada
 
 | # | Personagem | Idade | Papel | Gancho |
 |---|---|---|---|---|
 | 48 | **Marta Bastos** | 57 | Mãe do protagonista | Trabalha na recepção de uma clínica num vilarejo na estrada de Nova Paulânia. |
 
-## 11.7 O que mudou em relação à primeira versão
+## 11.8 O que mudou em relação à primeira versão
 
 Conflitos resolvidos a favor do material da dona (dez/2026):
 
@@ -117,21 +135,3 @@ Conflitos resolvidos a favor do material da dona (dez/2026):
 
 Regras de idade conferidas (cap. 7.5): ninguém do elenco é criança ou adolescente; romance
 e intimidade com qualquer um deles seguem as regras de adultos.
-
-## 11.8 Arcos secundários (exemplos, ~60 no total)
-
-- **A esposa do porteiro** (Valdir, ficha 04) quer terminar o curso de enfermagem; o jogador
-  pode ajudar a pagar, e o futuro dela muda (vira enfermeira da Santa Casa anos depois).
-- **O vereador da fé**: a pastora Débora Siqueira (igreja Chama Viva, Morro do Farol;
-  personagem de arco, fora das fichas) se elege e começa a mudar; o jogador decide se a
-  ajuda, a expõe ou a corrompe.
-- **O ex-presidiário** que tenta trabalhar com carteira assinada e ninguém contrata.
-- **A banda de pagode** do bairro que pode estourar ou se dissolver.
-- **Amor de verão** com uma turista que volta todo ano (ou não).
-- **A padaria que não fecha**: dona idosa do Jardim Marapé resiste à pressão da milícia para vender o ponto.
-- **O garimpeiro arrependido** que quer devolver o ouro da aldeia.
-- **O farol apagado**: luzes no farol desativado à noite; por trás, um ponto de desembarque de contrabando e um vigia desaparecido.
-
-Arcos secundários também são **gerados**: a simulação detecta padrões (alguém com rancor
-alto + arma + oportunidade) e cria um "arco" com começo, meio e fim que o jogador pode
-encontrar ou ignorar.
