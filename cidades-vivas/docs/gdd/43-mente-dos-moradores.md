@@ -25,8 +25,10 @@ O cap. 44 continua daqui: emoção, moral, negócios, idades, bichos e linguagem
 5. **A vida continua sem o jogador.** O que acontece longe tem as mesmas causas e as mesmas
    consequências do que acontece perto (cap. 33.9).
 6. **Criança é criança e está protegida.** Crianças e adolescentes têm IA própria (brincar,
-   estudar, aprontar, chorar, obedecer ou não), ficam fora de romance e de sexo e não podem
-   ser atacados (cap. 4.5). Os adultos em volta protegem os menores no perigo.
+   estudar, aprontar, chorar, obedecer ou não) e ficam fora de sexo e de romance adulto.
+   Crianças não podem ser atacadas; adolescentes entram em briga, mas nunca morrem
+   (cap. 4.5), e só namoram entre eles (cap. 42.0). Os adultos em volta protegem os
+   menores no perigo.
 
 ## 43.2 O ciclo de cada morador
 
@@ -407,7 +409,7 @@ em várias threads. O orçamento é por camada:
 | Crença | ninguém age por informação que não tem | alguém reage a um fato que nunca percebeu nem ouviu |
 | Conversa | repetição de falas | a mesma frase aparece mais de 2 vezes por hora no mesmo lugar |
 | Vida em anos | linha da vida em 10 anos de jogo | taxas de emprego, mudança, casamento e crime fora da faixa calibrada |
-| Proteção | menores fora de romance e de ataque | qualquer ocorrência (falha o CI) |
+| Proteção | criança fora de ataque; adolescente sem morte; menores fora de sexo e romance adulto | qualquer ocorrência (falha o CI) |
 | Consistência | mesma semente, mesmos fatos | dois resultados diferentes com a mesma semente |
 
 **Teste do sofá**: a cada marco, alguém que não fez o sistema assiste 20 minutos de uma rua

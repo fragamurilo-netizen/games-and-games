@@ -9,7 +9,8 @@ só cena. Moradores têm vida sexual de verdade, entre eles e com o jogador.
   adolescentes ficam totalmente fora desses sistemas**: não aparecem como alvo, participante,
   espectador ou tema, não entram em motel, boate, clube ou festa adulta, e o código bloqueia
   qualquer ação desse tipo com quem tem menos de 18 anos (checagem por idade no
-  `ActionGate`, cap. 7).
+  `ActionGate`, cap. 7). O namoro inocente entre adolescentes (cap. 42.0) é outro sistema,
+  separado deste, e nunca passa por nada deste capítulo.
 - **Consentimento simulado** em todo passo; recusa é respeitada pelo sistema.
 - **Sem violência sexual**, nunca, em nenhuma forma, nem como tema de missão.
 - **Exibição**: cenas de sexo entre adultos são mostradas **de verdade e com realismo, mas sem

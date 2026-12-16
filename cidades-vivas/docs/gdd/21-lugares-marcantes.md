@@ -123,6 +123,38 @@ hangar de carga, jatinho particular dos ricos, escola de aviação para tirar br
 - A praia muda com hora, maré, dia da semana e tempo: lotada no domingo de sol, vazia
   na chuva, pescadores de madrugada, casais no pôr do sol.
 
+**Régua visual da praia** (pedido do dono, dez/2026)
+
+A régua é a praia dos melhores mundos abertos de crime atuais: olhar a areia de perto e
+acreditar que é domingo de sol. A arte é **toda nossa** (Porto Aurora, litoral brasileiro);
+outro jogo serve só para medir o nível, nunca para copiar posto, prédio ou personagem.
+- **Lotação de verdade**: domingo de sol às 11 h tem centenas de pessoas na faixa de areia
+  visível, cada uma morador com ficha (21.11). Gente andando na beira d'água em grupos e
+  casais, gente parada em pé conversando, gente entrando e saindo do mar, crianças
+  correndo, vendedor cortando a multidão.
+- **Corpos variados e roupa de praia real**: sunga, bermuda, biquíni, maiô, saída de praia,
+  boné, chapéu e óculos escuros; todos os tipos de corpo, idade e tom de pele (cap. 27),
+  marca de sol e pele avermelhada em quem exagerou.
+- **Coisas espalhadas pelo chão**, deixadas por quem está ali (e que somem quando a pessoa
+  vai embora): cangas e toalhas listradas, bolsas, mochilas, chinelos, cooler, latinhas,
+  garrafa de água, protetor solar, celular em cima da canga, prancha, bola, pá e balde.
+- **Areia que conta história**: pegadas que ficam e o vento apaga, marca da canga quando
+  ela sai, areia molhada e escura na faixa da maré, espuma, conchas, sargaço e algas
+  trazidos pela maré, lixo de fim de domingo que o gari recolhe na segunda cedo.
+- **Mobília de praia**: posto de salva-vidas elevado com escada e bandeira, cones e faixas
+  de área de banho, guarda-sóis coloridos em fileira das barracas, cadeiras de aluguel,
+  quiosques, chuveirinho, lixeiras, rede de vôlei.
+- **Mar vivo ao fundo**: lanchas e veleiros ancorados, jet ski passando, boia de banana-boat,
+  banhistas até o peito, ondas quebrando em séries (cap. 22), horizonte com a linha de
+  prédios da orla.
+- **Sol e sombra fortes**: sombra dura das pessoas e dos guarda-sóis, areia clara que
+  ofusca ao meio-dia, luz dourada no fim da tarde.
+- **Câmera**: a praia tem de ficar bonita tanto na isométrica de cima quanto de perto, em
+  terceira e primeira pessoa (cap. 13.1).
+- **Teste**: `preview_beach --hora=11 --dia=domingo` tira fotos de cima e de perto; o
+  `check` conta pessoas, objetos de chão e veículos na água e falha se a praia de domingo
+  de sol ficar abaixo das metas de densidade do cap. 23.4.
+
 **Nado funcional**
 - Nadar com estilos (crawl, peito, costas, cachorrinho), mergulhar, boiar, fôlego que
   acaba, câimbra, corrente de retorno que puxa para o fundo, onda que derruba e arrasta.

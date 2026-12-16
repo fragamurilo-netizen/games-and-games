@@ -17,7 +17,7 @@ jogo jogável a cada passo, crescendo a partir de Porto Aurora.
 | # | Marco | Entrega principal | Capítulos |
 |---|---|---|---|
 | 0 | **Base** (PR 157/158) | Porto Aurora inicial, prédios por planta, trânsito, moradores, crime, polícia, nomes | — |
-| 1 | **Fundação técnica** | streaming por células e por andar, simulação em camadas em C++, `ActionGate`, interiores que só aparecem ao abrir, gerador de interiores únicos coerentes com a fachada, colisão em tudo (Jolt), salvar e carregar o mundo | 1.7, 7.3–7.5, 14.7, 23, 32 |
+| 1 | **Fundação técnica** | streaming por células e por andar, simulação em camadas em C++, `ActionGate`, interiores que só aparecem ao abrir, gerador de interiores únicos coerentes com a fachada, colisão em tudo (Jolt), salvar e carregar o mundo, jogar inteiro com controle (DualSense com ícones próprios) | 1.7, 7.3–7.5, 13.3, 14.7, 23, 32 |
 | 2 | **Corpo e movimento** | esqueleto de 65 ossos, captura própria + motion matching, IK de pés e mãos, ragdoll ativo, rosto e emoções, criador de personagem, corpo que muda, primeira pessoa | 3.1, 7.1, 7.7, 13.1, 26, 27 |
 | 3 | **Vida funda** | decisão em quatro camadas, planejador do dia, memória e fofoca, relações, família e gerações, economia doméstica, trabalhos de verdade, acontecimentos naturais com diretor, mente a fundo (crenças, conversa, segredos), amor e traição, camada de linguagem local opcional | 2, 19, 25, 33, 42, 43, 44 |
 | 4 | **Porto Aurora completa** | gerador de território, as 6 zonas e 22 bairros, serviços do dia a dia, casa do protagonista, celular, comprar e possuir, trânsito realista, rede de ônibus com itinerário e rodoviária, casas que fazem sentido, praia viva | 1.9, 10, 45, 46, 14.8, 17, 21.10, 24, 29, 31, cidade 1 |
@@ -30,7 +30,7 @@ jogo jogável a cada passo, crescendo a partir de Porto Aurora.
 | 11 | **Norte e capital** | Ribeira do Norte e Planalto Central completas, rio com cheia, barcos, aviões, cerrado, canaviais | cidades 4 e 5 |
 | 12 | **História "Maré Alta"** | 57 missões, escolhas, 6 finais; modos Vida Livre, Assumir morador, Dinastia e Observador | 6, 11, 30 |
 | 13 | **Cultura e mundo** | sotaques e falas por molde, fé, futebol estadual, carnaval, calendário completo, rádios e TV, moda, saúde, natureza, desastres, microdetalhes | 9, 12, 22, 34, 35, 37–39 |
-| 14 | **Acabamento** | interface no padrão do cap. 13.7, opções, acessibilidade, legendas, áudio completo, otimização final | 13 |
+| 14 | **Acabamento** | interface no padrão do cap. 13.7, opções, acessibilidade, legendas, áudio completo, DualSense completo (gatilhos adaptáveis, háptica, barra de luz, alto-falante), otimização final | 13 |
 
 ## 8.2.1 Primeiro passo
 

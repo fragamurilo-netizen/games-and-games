@@ -78,13 +78,21 @@ perseguição com batidas, PIT da polícia.
 
 ## 4.5 Crianças, adolescentes e proteção
 
-- **Crianças e adolescentes (menos de 18) não podem ser mortos nem atacados**, por ninguém:
-  jogador, NPC, polícia ou facção.
-- Na prática: não recebem dano de nenhuma fonte, a mira não trava neles, golpes passam
-  direto, veículos desviam e freiam (atropelamento bloqueado), explosões e fogo os afastam.
-  O mesmo `ActionGate` (cap. 7) que bloqueia conteúdo sexual bloqueia aqui.
-- Quando o perigo começa, crianças e adolescentes são levados por adultos ou correm para dentro de casa e
-  somem da área de combate.
+Decisão do dono (dez/2026): **criança é intocável; adolescente entra em briga, mas sem morte.**
+
+- **Crianças (até 12 anos) não podem ser mortas nem atacadas**, por ninguém: jogador, NPC,
+  polícia ou facção. Não recebem dano de nenhuma fonte, a mira não trava nelas, golpes
+  passam direto, veículos desviam e freiam (atropelamento bloqueado), explosões e fogo as
+  afastam.
+- **Adolescentes (13 a 17 anos): briga sem morte.** Podem brigar entre si e com adultos,
+  levar e dar soco, chute, empurrão e agarrão, ser assaltados e revidar. Ficam com roxo,
+  nariz sangrando e dor, mas **nunca morrem**: quando a vida chegaria a zero, caem
+  **nocauteados** e acordam depois (ou são levados ao posto de saúde). Armas de fogo,
+  facas, explosões, fogo e atropelamento **não os atingem** (a bala passa, a mira não trava,
+  o carro freia), e não há ferimento grave, sangue persistente nem desmembramento neles.
+- O mesmo `ActionGate` (cap. 7.5) que bloqueia conteúdo sexual aplica estas regras.
+- Quando um tiroteio começa, crianças e adolescentes são levados por adultos ou correm
+  para dentro de casa e somem da área de combate.
 - Escolas e creches são áreas sem armas: o jogador não saca arma dentro delas.
 
 ## 4.6 Emergências realistas
