@@ -841,7 +841,7 @@ Falta / próximos passos:
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
 - Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.
-## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR #184 já na `main`; 2ª etapa em PR nova)
 
 Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
 parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
@@ -889,6 +889,25 @@ Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]
 Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
 costas): mercado e atacarejo cheios.
 
+**Funcional** (2ª etapa, nova PR a partir da `main` depois que a #184 entrou pela #190):
+`scripts/world/civic_service.gd` (classe `CivicService`, textos e valores em
+`data/world/servicos_uso.json`). O `player.gd` pergunta ao `CivicService.prompt` antes da compra
+comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.built` →
+`CivicService.on_built` e chama `_civic_down` no `on_player_down`.
+- Saúde (`atendimento_saude`): hospital, UPA e posto atendem e curam; SUS de graça com espera que
+  depende da gravidade, particular cobra a consulta (R$ 350) e espera pouco.
+- Hotel e pousada (`recepcao_hotel`): portas `quarto_*` nascem trancadas; a diária do def aluga um
+  quarto e a chave abre só ele até o meio-dia seguinte (`CivicService.rentals`).
+- Mercado (`mercado` + `caixa`): no horário, o caixa com funcionário vende as compras do mês,
+  o atacarejo vende fardo e o autoatendimento vende a compra pequena (itens novos em `items.json`).
+- Delegacia (`atendimento_policia`): registrar ocorrência ou se entregar quando procurado.
+- Quem apaga fora da fatia feita à mão acorda no hospital ou UPA mais perto (público não cobra);
+  preso vai para a delegacia ou batalhão mais perto.
+- Empregos: `tools/content/empregos_servicos.py` acrescenta 40 empregos em `data/jobs.json` e
+  9 uniformes em `data/appearance.json` (anexa sem reformatar); `vida.json` → `empregos` ganhou
+  os usos de serviço; no `region_sim._work_in` (fio da IA) o tipo do prédio vem do `CivicPlan`.
+- `civic_map_test` monta hotel, hospital, UPA, mercado, atacarejo e delegacia e confere tudo isso.
+
 **Próximos passos**
 1. (feito) `civic_test` passando e na verificação do GitHub.
 2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
@@ -900,9 +919,8 @@ costas): mercado e atacarejo cheios.
    `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
    `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
    distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
-4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
-   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
-   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
+   def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
