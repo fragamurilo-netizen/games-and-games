@@ -18,15 +18,15 @@ const ROW := [
 	{"nome": "criança", "sexo": "f", "idade": 6, "peso": 0.35, "blusa": "camiseta", "cor_blusa": "#f1948a", "calca": "short", "cor_calca": "#1f618d", "cabelo": "rabo", "cabelo_cor": "#3d2a1d", "pele": "#c68a63"},
 	{"nome": "menino", "sexo": "m", "idade": 11, "peso": 0.3, "blusa": "camiseta", "cor_blusa": "#ffffff", "calca": "bermuda", "cor_calca": "#1f3a5f", "cabelo": "cacheado_curto", "cabelo_cor": "#1b1410", "pele": "#7a4b31"},
 	{"nome": "adolescente", "sexo": "f", "idade": 15, "peso": 0.33, "blusa": "camiseta", "cor_blusa": "#76d7c4", "calca": "calca_jeans", "cor_calca": "#2c3e50", "cabelo": "longo", "cabelo_cor": "#2b1d15", "pele": "#dcae8a"},
-	{"nome": "rapaz magro", "sexo": "m", "idade": 22, "peso": 0.12, "musculo": 0.35, "blusa": "regata", "cor_blusa": "#f7dc6f", "calca": "short", "cor_calca": "#e74c3c", "cabelo": "raspado", "cabelo_cor": "#1b1410", "pele": "#4a2c1d"},
-	{"nome": "forte", "sexo": "m", "idade": 29, "peso": 0.22, "musculo": 0.9, "blusa": "nenhuma", "calca": "bermuda", "cor_calca": "#283747", "cabelo": "militar", "cabelo_cor": "#2b1d15", "pele": "#c68a63", "barba": "rala"},
+	{"nome": "rapaz magro", "sexo": "m", "idade": 22, "calcado": "chinelo", "cor_calcado": "#2e86c1", "peso": 0.12, "musculo": 0.35, "blusa": "regata", "cor_blusa": "#f7dc6f", "calca": "short", "cor_calca": "#e74c3c", "cabelo": "raspado", "cabelo_cor": "#1b1410", "pele": "#4a2c1d"},
+	{"nome": "forte", "sexo": "m", "idade": 29, "calcado": "descalco", "peso": 0.22, "musculo": 0.9, "blusa": "nenhuma", "calca": "bermuda", "cor_calca": "#283747", "cabelo": "militar", "cabelo_cor": "#2b1d15", "pele": "#c68a63", "barba": "rala"},
 	{"nome": "mulher", "sexo": "f", "idade": 31, "peso": 0.38, "blusa": "regata", "cor_blusa": "#16a085", "calca": "calca_jeans", "cor_calca": "#2c3e50", "cabelo": "longo", "cabelo_cor": "#7a5232", "pele": "#f0c9a8"},
 	{"nome": "mulher gorda", "sexo": "f", "idade": 44, "peso": 0.82, "blusa": "camiseta", "cor_blusa": "#8e44ad", "calca": "calca_social", "cor_calca": "#1c2833", "cabelo": "cacheado", "cabelo_cor": "#1b1410", "pele": "#94603f"},
 	{"nome": "homem gordo", "sexo": "m", "idade": 52, "peso": 0.85, "musculo": 0.35, "blusa": "camisa_polo", "cor_blusa": "#ecf0f1", "calca": "bermuda", "cor_calca": "#d5c4a1", "cabelo": "careca", "cabelo_cor": "#b8b4ad", "barba": "bigode", "pele": "#b0754f"},
-	{"nome": "executiva", "sexo": "f", "idade": 38, "peso": 0.3, "blusa": "blusa_social", "cor_blusa": "#fdebd0", "calca": "saia_social", "cor_calca": "#1c2833", "cabelo": "coque", "cabelo_cor": "#1b1410", "pele": "#603a25"},
-	{"nome": "policial", "sexo": "m", "idade": 34, "peso": 0.35, "musculo": 0.7, "blusa": "farda", "cor_blusa": "#3c4a5c", "calca": "calca_social", "cor_calca": "#2a3442", "cor_calcado": "#0f0f0f", "cabelo": "militar", "cabelo_cor": "#2b1d15", "chapeu": "boina", "cinto": true, "pele": "#d9a582"},
+	{"nome": "executiva", "sexo": "f", "idade": 38, "calcado": "salto", "peso": 0.3, "blusa": "blusa_social", "cor_blusa": "#fdebd0", "calca": "saia_social", "cor_calca": "#1c2833", "cabelo": "coque", "cabelo_cor": "#1b1410", "pele": "#603a25"},
+	{"nome": "policial", "sexo": "m", "idade": 34, "calcado": "coturno", "peso": 0.35, "musculo": 0.7, "blusa": "farda", "cor_blusa": "#3c4a5c", "calca": "calca_social", "cor_calca": "#2a3442", "cor_calcado": "#0f0f0f", "cabelo": "militar", "cabelo_cor": "#2b1d15", "chapeu": "boina", "cinto": true, "pele": "#d9a582"},
 	{"nome": "grávida", "sexo": "f", "idade": 27, "peso": 0.42, "blusa": "camiseta", "cor_blusa": "#f5cba7", "calca": "calca_jeans", "cor_calca": "#5d6d7e", "cabelo": "medio", "cabelo_cor": "#5a3c26", "pele": "#e8bfa0", "corpo": {"gravidez": 0.85}},
-	{"nome": "idoso", "sexo": "m", "idade": 81, "peso": 0.4, "musculo": 0.2, "blusa": "camisa", "cor_blusa": "#a9cce3", "calca": "calca_social", "cor_calca": "#4d5656", "cabelo": "curto", "cabelo_cor": "#dcdad6", "pele": "#e8bfa0"},
+	{"nome": "idoso", "sexo": "m", "idade": 81, "calcado": "sapato", "cor_calcado": "#3b2416", "peso": 0.4, "musculo": 0.2, "blusa": "camisa", "cor_blusa": "#a9cce3", "calca": "calca_social", "cor_calca": "#4d5656", "cabelo": "curto", "cabelo_cor": "#dcdad6", "pele": "#e8bfa0"},
 	{"nome": "idosa", "sexo": "f", "idade": 76, "peso": 0.55, "musculo": 0.12, "blusa": "camisa", "cor_blusa": "#d6eaf8", "calca": "calca_social", "cor_calca": "#4d5656", "cabelo": "chanel", "cabelo_cor": "#b8b4ad", "pele": "#c68a63"},
 ]
 
@@ -178,6 +178,10 @@ func _run() -> void:
 			await _shot("%s/mao_%d_fora.png" % [_out, ids[k]])
 			_aim(cam, Vector3(xs[k], 0, 0) + wr + Vector3(0, -0.07 * hgt / 1.7, 0), Vector3(0.2, 0.1, 1.0), 0.3)
 			await _shot("%s/mao_%d_frente.png" % [_out, ids[k]])
+			_aim(cam, Vector3(xs[k], 0, 0) + wr + Vector3(0, -0.08 * hgt / 1.7, 0), Vector3(0.5, -0.2, 0.8), 0.16)
+			await _shot("%s/mao_%d_perto.png" % [_out, ids[k]])
+			_aim(cam, Vector3(xs[k], 0, 0) + wr + Vector3(0, -0.08 * hgt / 1.7, 0), Vector3(0.3, 0.0, -1.0), 0.16)
+			await _shot("%s/mao_%d_tras.png" % [_out, ids[k]])
 			_aim(cam, Vector3(xs[k], 0.06, 0.05), Vector3(0.6, 0.4, 1.0), 0.45)
 			await _shot("%s/pes_%d.png" % [_out, ids[k]])
 	if _only == "" or _only == "jogo":

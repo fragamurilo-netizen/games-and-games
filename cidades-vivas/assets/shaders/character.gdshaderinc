@@ -470,6 +470,16 @@ void fragment() {
 		edge = lt.a;
 		c = pattern(lay & 31, puv, lb.r, c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw);
 	}
+	if (mid == 16) {
+		// calçado: sola (e salto) até a altura de repouso em CUSTOM1.a, cabedal acima; costura na emenda
+		float yr = -puv.y;
+		float aa = max(fwidth(yr), 1e-4);
+		float so = 1.0 - smoothstep(lb.a - aa, lb.a + aa, yr);
+		m = so > 0.5 ? 11 : int(lt.r + 0.5);
+		c = mix(c, pow(max(lb.rgb, vec3(0.0)), vec3(2.2)), so);
+		c *= 1.0 - 0.35 * exp(-pow((yr - lb.a - 0.0025) / 0.0009, 2.0)) * fd(900.0, fw);
+		c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.004, yr + 0.002)) * so;
+	}
 	if ((lay & 1024) != 0) {
 		// cabelo: a borda (raiz, pontas) se desfaz em mechas e fios
 		float fn;
