@@ -1,0 +1,929 @@
+[
+ {
+  "id": "dormir",
+  "nome": "Dormindo",
+  "pose": "deitado",
+  "efeitos": {
+   "energia": 0.165,
+   "conforto": 0.06
+  },
+  "duracao": [
+   300,
+   600
+  ],
+  "ate": "energia",
+  "contexto": "casa",
+  "horario": [
+   21.5,
+   7.5
+  ],
+  "bonus_horario": 2.4,
+  "alvo": "cama",
+  "luz_apagada": true
+ },
+ {
+  "id": "cochilar",
+  "nome": "Cochilando",
+  "pose": "deitado",
+  "efeitos": {
+   "energia": 0.12,
+   "conforto": 0.12
+  },
+  "duracao": [
+   25,
+   70
+  ],
+  "contexto": "casa",
+  "alvo": "cama",
+  "precisa": {
+   "energia": 0.4
+  },
+  "horario": [
+   12.0,
+   17.0
+  ],
+  "bonus_horario": 1.3
+ },
+ {
+  "id": "intimidade",
+  "nome": "Momento a dois",
+  "pose": "deitado",
+  "efeitos": {
+   "social": 0.9,
+   "diversao": 0.7,
+   "conforto": 0.25
+  },
+  "duracao": [
+   25,
+   40
+  ],
+  "contexto": "casa",
+  "alvo": "cama_casal",
+  "par": true,
+  "adulto": true,
+  "horario": [
+   20.5,
+   1.0
+  ],
+  "bonus_horario": 1.2,
+  "discreto": true
+ },
+ {
+  "id": "comer",
+  "nome": "Comendo",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "fome": 1.5,
+   "social": 0.05
+  },
+  "duracao": [
+   20,
+   35
+  ],
+  "ate": "fome",
+  "contexto": "casa",
+  "alvo": "mesa_refeicao",
+  "usa_despensa": 0.06,
+  "precisa": {
+   "fome": 0.6
+  }
+ },
+ {
+  "id": "lanchar",
+  "nome": "Fazendo um lanche",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "fome": 1.1
+  },
+  "duracao": [
+   6,
+   12
+  ],
+  "contexto": "casa",
+  "alvo": "geladeira",
+  "usa_despensa": 0.03,
+  "precisa": {
+   "fome": 0.7
+  }
+ },
+ {
+  "id": "cozinhar",
+  "nome": "Cozinhando",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "fome": 0.15,
+   "diversao": 0.1
+  },
+  "duracao": [
+   15,
+   30
+  ],
+  "contexto": "casa",
+  "alvo": "fogao",
+  "depois": "comer",
+  "adulto": true,
+  "horario": [
+   11.0,
+   13.5
+  ],
+  "horario2": [
+   18.5,
+   21.0
+  ],
+  "bonus_horario": 0.6,
+  "precisa": {
+   "fome": 0.7
+  }
+ },
+ {
+  "id": "banho",
+  "nome": "Tomando banho",
+  "pose": "banho",
+  "efeitos": {
+   "higiene": 3.2,
+   "conforto": 0.2
+  },
+  "duracao": [
+   10,
+   20
+  ],
+  "ate": "higiene",
+  "contexto": "casa",
+  "alvo": "chuveiro",
+  "privado": true,
+  "precisa": {
+   "higiene": 0.55
+  }
+ },
+ {
+  "id": "usar_banheiro",
+  "nome": "No banheiro",
+  "pose": "sentado",
+  "efeitos": {
+   "bexiga": 9.0
+  },
+  "duracao": [
+   3,
+   7
+  ],
+  "ate": "bexiga",
+  "contexto": "qualquer",
+  "alvo": "vaso",
+  "privado": true,
+  "precisa": {
+   "bexiga": 0.55
+  }
+ },
+ {
+  "id": "lavar_maos",
+  "nome": "Lavando as mãos",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "higiene": 0.6
+  },
+  "duracao": [
+   2,
+   3
+  ],
+  "contexto": "qualquer",
+  "alvo": "pia",
+  "precisa": {
+   "higiene": 0.8
+  }
+ },
+ {
+  "id": "assistir_tv",
+  "nome": "Vendo TV",
+  "pose": "sentado",
+  "efeitos": {
+   "diversao": 0.42,
+   "conforto": 0.3
+  },
+  "duracao": [
+   30,
+   120
+  ],
+  "contexto": "casa",
+  "alvo": "sofa",
+  "precisa_tv": true
+ },
+ {
+  "id": "descansar",
+  "nome": "Descansando",
+  "pose": "sentado",
+  "efeitos": {
+   "conforto": 0.7,
+   "energia": 0.03
+  },
+  "duracao": [
+   10,
+   30
+  ],
+  "ate": "conforto",
+  "contexto": "qualquer",
+  "alvo": "assento",
+  "precisa": {
+   "conforto": 0.6
+  }
+ },
+ {
+  "id": "ler",
+  "nome": "Lendo",
+  "pose": "sentado",
+  "efeitos": {
+   "diversao": 0.3,
+   "conforto": 0.2
+  },
+  "duracao": [
+   20,
+   60
+  ],
+  "contexto": "casa",
+  "alvo": "poltrona"
+ },
+ {
+  "id": "usar_computador",
+  "nome": "No computador",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "diversao": 0.45,
+   "social": 0.12
+  },
+  "duracao": [
+   20,
+   90
+  ],
+  "contexto": "casa",
+  "alvo": "computador"
+ },
+ {
+  "id": "lavar_louca",
+  "nome": "Lavando a louça",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "higiene": -0.05
+  },
+  "duracao": [
+   8,
+   15
+  ],
+  "contexto": "casa",
+  "alvo": "pia",
+  "adulto": true,
+  "horario": [
+   19.5,
+   22.0
+  ],
+  "bonus_horario": 0.25,
+  "precisa": {
+   "higiene": 0.7
+  }
+ },
+ {
+  "id": "trocar_roupa",
+  "nome": "Trocando de roupa",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "conforto": 0.2
+  },
+  "duracao": [
+   3,
+   5
+  ],
+  "contexto": "casa",
+  "alvo": "guarda_roupa",
+  "precisa": {
+   "conforto": 0.5
+  }
+ },
+ {
+  "id": "conversar",
+  "nome": "Conversando",
+  "pose": "em_pe_falando",
+  "efeitos": {
+   "social": 1.0,
+   "diversao": 0.2
+  },
+  "duracao": [
+   8,
+   25
+  ],
+  "contexto": "qualquer",
+  "social": true
+ },
+ {
+  "id": "ligar_amigo",
+  "nome": "No celular",
+  "pose": "celular",
+  "efeitos": {
+   "social": 0.45,
+   "diversao": 0.1
+  },
+  "duracao": [
+   5,
+   15
+  ],
+  "contexto": "qualquer"
+ },
+ {
+  "id": "tomar_cafe",
+  "nome": "Tomando café",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "fome": 1.0,
+   "social": 0.25,
+   "diversao": 0.1
+  },
+  "duracao": [
+   15,
+   30
+  ],
+  "contexto": "publico",
+  "alvo": "mesa_cafe",
+  "custo": 14,
+  "horario": [
+   6.0,
+   10.5
+  ],
+  "bonus_horario": 0.8,
+  "lugar": "padaria"
+ },
+ {
+  "id": "comprar_pao",
+  "nome": "Comprando pão",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "fome": 0.3
+  },
+  "duracao": [
+   3,
+   6
+  ],
+  "contexto": "publico",
+  "alvo": "balcao_padaria",
+  "custo": 8,
+  "horario": [
+   6.0,
+   9.5
+  ],
+  "bonus_horario": 0.5,
+  "enche_despensa": 0.25,
+  "adulto": true
+ },
+ {
+  "id": "comer_fora",
+  "nome": "Comendo fora",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "fome": 1.4,
+   "social": 0.3,
+   "diversao": 0.15
+  },
+  "duracao": [
+   25,
+   45
+  ],
+  "contexto": "publico",
+  "alvo": "mesa_cafe",
+  "custo": 28,
+  "precisa": {
+   "fome": 0.65
+  }
+ },
+ {
+  "id": "beber",
+  "nome": "Bebendo",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "diversao": 0.55,
+   "social": 0.45
+  },
+  "duracao": [
+   40,
+   120
+  ],
+  "contexto": "publico",
+  "alvo": "mesa_bar",
+  "custo": 18,
+  "horario": [
+   17.0,
+   2.0
+  ],
+  "bonus_horario": 0.7,
+  "adulto": true,
+  "lugar": "bar"
+ },
+ {
+  "id": "jogar_sinuca",
+  "nome": "Jogando sinuca",
+  "pose": "taco",
+  "efeitos": {
+   "diversao": 0.75,
+   "social": 0.35
+  },
+  "duracao": [
+   20,
+   50
+  ],
+  "contexto": "publico",
+  "alvo": "sinuca",
+  "custo": 4,
+  "adulto": true
+ },
+ {
+  "id": "fazer_compras",
+  "nome": "Fazendo compras",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": 0.05
+  },
+  "duracao": [
+   12,
+   22
+  ],
+  "contexto": "publico",
+  "alvo": "prateleira",
+  "custo": 65,
+  "enche_despensa": 1.0,
+  "adulto": true,
+  "depois": "pagar"
+ },
+ {
+  "id": "pagar",
+  "nome": "Pagando",
+  "pose": "em_pe_usando",
+  "efeitos": {},
+  "duracao": [
+   2,
+   4
+  ],
+  "contexto": "publico",
+  "alvo": "caixa",
+  "interno": true
+ },
+ {
+  "id": "comprar_bebida",
+  "nome": "Comprando água de coco",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "fome": 0.2,
+   "diversao": 0.1
+  },
+  "duracao": [
+   3,
+   6
+  ],
+  "contexto": "publico",
+  "alvo": "balcao_quiosque",
+  "custo": 9
+ },
+ {
+  "id": "beber_agua",
+  "nome": "Bebendo água",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "fome": 0.05
+  },
+  "duracao": [
+   1,
+   2
+  ],
+  "contexto": "publico",
+  "alvo": "bebedouro",
+  "precisa": {
+   "fome": 0.8
+  }
+ },
+ {
+  "id": "esperar_onibus",
+  "nome": "Esperando o ônibus",
+  "pose": "sentado",
+  "efeitos": {},
+  "duracao": [
+   1,
+   60
+  ],
+  "contexto": "publico",
+  "alvo": "ponto_onibus",
+  "interno": true
+ },
+ {
+  "id": "passear",
+  "nome": "Passeando",
+  "pose": "andar",
+  "efeitos": {
+   "diversao": 0.2,
+   "conforto": -0.05
+  },
+  "duracao": [
+   15,
+   40
+  ],
+  "contexto": "rua",
+  "ponto": "passeio",
+  "horario": [
+   7.0,
+   20.0
+  ]
+ },
+ {
+  "id": "tomar_sol",
+  "nome": "Tomando sol",
+  "pose": "reclinado",
+  "efeitos": {
+   "diversao": 0.4,
+   "conforto": 0.35
+  },
+  "duracao": [
+   30,
+   90
+  ],
+  "contexto": "publico",
+  "alvo": "guarda_sol",
+  "horario": [
+   8.0,
+   16.5
+  ],
+  "bonus_horario": 0.5,
+  "clima": "sol"
+ },
+ {
+  "id": "nadar",
+  "nome": "Nadando no mar",
+  "pose": "nadando",
+  "efeitos": {
+   "diversao": 0.7,
+   "higiene": 0.3,
+   "energia": -0.08
+  },
+  "duracao": [
+   15,
+   40
+  ],
+  "contexto": "rua",
+  "ponto": "nadar",
+  "horario": [
+   8.0,
+   17.5
+  ],
+  "clima": "sol"
+ },
+ {
+  "id": "malhar",
+  "nome": "Malhando",
+  "pose": "exercicio",
+  "efeitos": {
+   "diversao": 0.3,
+   "energia": -0.12,
+   "higiene": -0.2
+  },
+  "duracao": [
+   20,
+   40
+  ],
+  "contexto": "publico",
+  "alvo": "barra",
+  "musculo": 0.004,
+  "horario": [
+   6.0,
+   19.0
+  ]
+ },
+ {
+  "id": "jogar_volei",
+  "nome": "Jogando vôlei",
+  "pose": "exercicio",
+  "efeitos": {
+   "diversao": 0.85,
+   "social": 0.45,
+   "energia": -0.1,
+   "higiene": -0.15
+  },
+  "duracao": [
+   25,
+   50
+  ],
+  "contexto": "publico",
+  "alvo": "volei",
+  "musculo": 0.002,
+  "horario": [
+   8.0,
+   18.0
+  ]
+ },
+ {
+  "id": "jogar_bola",
+  "nome": "Jogando bola",
+  "pose": "exercicio",
+  "efeitos": {
+   "diversao": 0.85,
+   "social": 0.4,
+   "energia": -0.12,
+   "higiene": -0.2
+  },
+  "duracao": [
+   25,
+   50
+  ],
+  "contexto": "publico",
+  "alvo": "trave",
+  "musculo": 0.002,
+  "horario": [
+   8.0,
+   21.0
+  ]
+ },
+ {
+  "id": "jogar_basquete",
+  "nome": "Jogando basquete",
+  "pose": "exercicio",
+  "efeitos": {
+   "diversao": 0.8,
+   "social": 0.3,
+   "energia": -0.1,
+   "higiene": -0.15
+  },
+  "duracao": [
+   20,
+   40
+  ],
+  "contexto": "publico",
+  "alvo": "cesta",
+  "musculo": 0.002,
+  "horario": [
+   8.0,
+   21.0
+  ]
+ },
+ {
+  "id": "brincar",
+  "nome": "Brincando",
+  "pose": "exercicio",
+  "efeitos": {
+   "diversao": 1.1,
+   "social": 0.3,
+   "energia": -0.06
+  },
+  "duracao": [
+   15,
+   40
+  ],
+  "contexto": "publico",
+  "alvo": "brinquedo",
+  "crianca": true,
+  "horario": [
+   8.0,
+   19.0
+  ]
+ },
+ {
+  "id": "trabalhar_balcao",
+  "nome": "Atendendo no balcão",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "balcao",
+  "trabalho": true
+ },
+ {
+  "id": "trabalhar_forno",
+  "nome": "Assando pão",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "forno",
+  "trabalho": true
+ },
+ {
+  "id": "trabalhar_caixa",
+  "nome": "No caixa",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "caixa",
+  "trabalho": true
+ },
+ {
+  "id": "trabalhar_bar",
+  "nome": "Servindo no bar",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "balcao_bar",
+  "trabalho": true
+ },
+ {
+  "id": "trabalhar_mesa",
+  "nome": "Trabalhando",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "mesa_trabalho",
+  "trabalho": true
+ },
+ {
+  "id": "repor_prateleira",
+  "nome": "Repondo mercadoria",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "prateleira",
+  "trabalho": true
+ },
+ {
+  "id": "dar_aula",
+  "nome": "Dando aula",
+  "pose": "em_pe_falando",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "mesa_professor",
+  "trabalho": true
+ },
+ {
+  "id": "vigiar_praia",
+  "nome": "Vigiando a praia",
+  "pose": "em_pe_vigia",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "posto_salva_vidas",
+  "trabalho": true
+ },
+ {
+  "id": "patrulhar",
+  "nome": "Patrulhando",
+  "pose": "andar",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "",
+  "trabalho": true
+ },
+ {
+  "id": "trabalho_fora",
+  "nome": "No trabalho (fora do bairro)",
+  "pose": "fora",
+  "efeitos": {
+   "diversao": -0.04,
+   "social": 0.06
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "",
+  "trabalho": true
+ },
+ {
+  "id": "estudar",
+  "nome": "Na aula",
+  "pose": "sentado_mesa",
+  "efeitos": {
+   "diversao": -0.03,
+   "social": 0.1
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "escola",
+  "alvo": "carteira",
+  "trabalho": true
+ },
+ {
+  "id": "visitar",
+  "nome": "Visitando alguém",
+  "pose": "em_pe_falando",
+  "efeitos": {
+   "social": 0.7,
+   "diversao": 0.2
+  },
+  "duracao": [
+   40,
+   90
+  ],
+  "contexto": "visita",
+  "social": true
+ },
+ {
+  "id": "abrir_cofre",
+  "nome": "Abrindo o cofre",
+  "pose": "agachado",
+  "efeitos": {},
+  "duracao": [
+   2,
+   3
+  ],
+  "contexto": "casa",
+  "alvo": "cofre",
+  "interno": true
+ },
+ {
+  "id": "esperar",
+  "nome": "Esperando",
+  "pose": "sentado",
+  "efeitos": {
+   "conforto": 0.3
+  },
+  "duracao": [
+   5,
+   20
+  ],
+  "contexto": "publico",
+  "alvo": "espera"
+ },
+ {
+  "id": "atender_salao",
+  "nome": "Cortando cabelo",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.03,
+   "social": 0.08
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "salao",
+  "trabalho": true
+ },
+{
+  "id": "atender_barbearia",
+  "nome": "Fazendo barba e cabelo",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "diversao": -0.03,
+   "social": 0.08
+  },
+  "duracao": [
+   60,
+   60
+  ],
+  "contexto": "trabalho",
+  "alvo": "barbearia",
+  "trabalho": true
+ }
+]

@@ -1,0 +1,324 @@
+{
+ "id": "escola",
+ "nome": "Escola Municipal",
+ "tipo": "publico",
+ "tags": [
+  "escola"
+ ],
+ "_planta": "24 x 16 m. Duas salas de aula com 12 carteiras e lousa, diretoria no meio, pátio coberto e banheiros.",
+ "andares": [
+  [
+   "##W###W#####W####W###W##",
+   "#aaa1aaaa#4dd6#uuu1uuuu#",
+   "#aaaaa2aa#dddd#uuuuu2uu#",
+   "Waaaaaaaa#dddd#uuuuuuuuW",
+   "Waaaaaaaa#dddd#uuuuuuuuW",
+   "#aaaaaaaa#dd7d#uuuuuuuu#",
+   "#aaaaaaaa#dddd#uuuuuuuu#",
+   "#aaaaaaaa#dddd#uuuuuuuu#",
+   "#####D#####D#######D####",
+   "#8hhhhhhhhhhhhhhh8hhhhh#",
+   "#hhhhhhhhhhhhhhhhh######",
+   "#hhhhhhhhhhhhhhhhh#b?b!#",
+   "WhhhhhhhhhhhhhhhhhDbbbbW",
+   "#hhhhhhhhhhhhhhhhh#bbbb#",
+   "#h=hhhhhhhhhh=hhhh#bbbb#",
+   "##WW#WW#P#WWW#WW###W##W#"
+  ]
+ ],
+ "comodos": {
+  "a": {
+   "tipo": "sala_aula"
+  },
+  "u": {
+   "tipo": "sala_aula",
+   "parede": "tinta_verde_agua"
+  },
+  "d": {
+   "tipo": "escritorio",
+   "unidade": "restrito"
+  },
+  "h": {
+   "tipo": "patio",
+   "piso": "granilite",
+   "externo": false,
+   "parede": "tinta_branca"
+  },
+  "b": {
+   "tipo": "banheiro"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "lousa",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "2": {
+   "obj": "mesa_professor",
+   "off": [
+    0.0,
+    0.3
+   ],
+   "rot": 0
+  },
+  "4": {
+   "obj": "mesa_escritorio",
+   "encostar": "NW",
+   "rot": 0
+  },
+  "6": {
+   "obj": "arquivo",
+   "encostar": "NE"
+  },
+  "7": {
+   "obj": "estante_livros",
+   "encostar": "E"
+  },
+  "8": {
+   "obj": "bebedouro",
+   "encostar": "NW"
+  },
+  "=": {
+   "obj": "banco_espera",
+   "encostar": "S",
+   "rot": 0
+  },
+  "?": {
+   "obj": "pia_banheiro",
+   "encostar": "N"
+  },
+  "!": {
+   "obj": "vaso_sanitario",
+   "encostar": "N"
+  }
+ },
+ "mobilia_extra": [
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    2.2,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    4.050000000000001,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    5.9,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    7.750000000000001,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    2.2,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    4.050000000000001,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    5.9,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    7.750000000000001,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    2.2,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    4.050000000000001,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    5.9,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    7.750000000000001,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    16.2,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    18.05,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    19.9,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    21.75,
+    3.9
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    16.2,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    18.05,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    19.9,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    21.75,
+    5.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    16.2,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    18.05,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    19.9,
+    6.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "carteira_escolar",
+   "at": [
+    21.75,
+    6.5
+   ],
+   "rot": 0
+  }
+ ],
+ "horario": [
+  7,
+  18
+ ],
+ "dias": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "empregos": [
+  {
+   "job": "diretor_escola",
+   "vagas": 1
+  },
+  {
+   "job": "professor",
+   "vagas": 2
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_branco",
+  "base": "pintura_faixa_azul",
+  "tipo_telhado": "duas_aguas",
+  "telhado": "telha_ceramica",
+  "letreiro": "E.M. PROFª DIRCE MARIA DA SILVA",
+  "letreiro_fundo": "#1f4e8c",
+  "letreiro_cor": "#ffffff",
+  "caixilho": "aluminio"
+ }
+}

@@ -1,0 +1,258 @@
+{
+ "id": "casa_terrea",
+ "gerar": {"uso": "casa", "classes": ["B", "C", "C", "C", "D"], "_doc": "Cada lote com este prédio ganha planta e interior próprios (InteriorGen), com este tamanho e fachada; o lote pode pedir planta fixa com \"planta_fixa\": true."},
+ "nome": "Casa térrea com jardim",
+ "tipo": "residencia",
+ "_planta": "15 x 15 m. Frente (rua) embaixo. Quartos e banheiro no fundo, cozinha integrada à sala na frente, jardim com muro e portão.",
+ "andares": [
+  [
+   "###W####W###W##",
+   "#qq12q#5b7#k8k#",
+   "#qqqqq#b6b#kkkW",
+   "#qqqq4#bbb#9k!#",
+   "#3qqqq#bbb#kkk#",
+   "###D####D###D##",
+   "#@ccccsss*ssss#",
+   "Wcccccsss=ssss#",
+   "#cccccsssssss?#",
+   "#$ccccsss+ssssW",
+   "#%ccc<ssssss>s#",
+   "####W###P##W###",
+   "MjjjjjjjjjjjjjM",
+   "MjjjjjjjjjjjjjM",
+   "MMMMMMMMGMMMMMM"
+  ]
+ ],
+ "comodos": {
+  "q": {
+   "tipo": "quarto_casal"
+  },
+  "b": {
+   "tipo": "banheiro"
+  },
+  "k": {
+   "tipo": "quarto_crianca"
+  },
+  "c": {
+   "tipo": "cozinha"
+  },
+  "s": {
+   "tipo": "sala"
+  },
+  "j": {
+   "tipo": "jardim"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "cama_casal",
+   "rot": 0,
+   "off": [
+    0.5,
+    0.12
+   ]
+  },
+  "2": {
+   "obj": "criado_mudo",
+   "rot": 0,
+   "off": [
+    0.9,
+    -0.72
+   ]
+  },
+  "3": {
+   "obj": "guarda_roupa",
+   "rot": 180,
+   "off": [
+    0.5,
+    0.62
+   ]
+  },
+  "4": {
+   "obj": "comoda",
+   "rot": 270,
+   "off": [
+    0.67,
+    0.0
+   ]
+  },
+  "5": {
+   "obj": "chuveiro_box",
+   "rot": 0,
+   "off": [
+    -0.445,
+    -0.445
+   ]
+  },
+  "6": {
+   "obj": "vaso_sanitario",
+   "rot": 270,
+   "off": [
+    0.57,
+    0.0
+   ]
+  },
+  "7": {
+   "obj": "pia_banheiro",
+   "rot": 0,
+   "off": [
+    0.0,
+    -0.68
+   ]
+  },
+  "8": {
+   "obj": "cama_solteiro",
+   "rot": 0,
+   "off": [
+    0.0,
+    0.08
+   ]
+  },
+  "9": {
+   "obj": "escrivaninha_pc",
+   "rot": 90,
+   "off": [
+    -0.62,
+    0.5
+   ]
+  },
+  "!": {
+   "obj": "guarda_roupa",
+   "rot": 270,
+   "off": [
+    0.62,
+    0.5
+   ]
+  },
+  "@": {
+   "obj": "bancada_pia",
+   "rot": 0,
+   "off": [
+    0.5,
+    -0.61
+   ]
+  },
+  "$": {
+   "obj": "fogao",
+   "rot": 90,
+   "off": [
+    -0.61,
+    0.0
+   ]
+  },
+  "%": {
+   "obj": "geladeira",
+   "rot": 90,
+   "off": [
+    -0.56,
+    0.0
+   ]
+  },
+  "*": {
+   "obj": "tv_rack",
+   "rot": 0,
+   "off": [
+    0.5,
+    -0.695
+   ]
+  },
+  "=": {
+   "obj": "mesa_centro",
+   "rot": 0,
+   "off": [
+    0.5,
+    0.4
+   ]
+  },
+  "+": {
+   "obj": "sofa_3",
+   "rot": 180,
+   "off": [
+    0.5,
+    -0.1
+   ]
+  },
+  "?": {
+   "obj": "poltrona",
+   "rot": 270,
+   "off": [
+    0.2,
+    0.0
+   ]
+  },
+  "<": {
+   "obj": "planta_vaso",
+   "rot": 0,
+   "off": [
+    -0.2,
+    0.3
+   ]
+  },
+  ">": {
+   "obj": "luminaria_chao",
+   "rot": 0,
+   "off": [
+    0.3,
+    0.3
+   ]
+  }
+ },
+ "mobilia_extra": [
+  {
+   "obj": "armario_aereo",
+   "at": [
+    2.0,
+    5.755
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "mesa_jantar_4",
+   "at": [
+    3.5,
+    8.6
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "tapete",
+   "at": [
+    10.0,
+    8.4
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arbusto",
+   "at": [
+    2.0,
+    13.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arbusto",
+   "at": [
+    12.5,
+    13.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "canteiro_flores",
+   "at": [
+    5.5,
+    13.0
+   ],
+   "rot": 0
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_creme",
+  "base": "soco_pedra",
+  "telhado": "telha_ceramica",
+  "tipo_telhado": "quatro_aguas",
+  "beiral": 0.5,
+  "porta": "madeira_porta"
+ }
+}

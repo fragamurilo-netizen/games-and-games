@@ -1,0 +1,85 @@
+{
+ "armario": [
+  [
+   "dinheiro",
+   20,
+   180
+  ],
+  [
+   "relogio",
+   0.15
+  ],
+  [
+   "celular",
+   0.05
+  ]
+ ],
+ "joias": [
+  [
+   "joias",
+   0.45
+  ],
+  [
+   "dinheiro",
+   10,
+   120
+  ],
+  [
+   "relogio",
+   0.2
+  ]
+ ],
+ "geladeira": [
+  [
+   "coxinha",
+   0.4
+  ],
+  [
+   "cerveja",
+   0.5
+  ],
+  [
+   "pao_frances",
+   0.5
+  ]
+ ],
+ "cofre": [
+  [
+   "dinheiro",
+   600,
+   3500
+  ],
+  [
+   "joias",
+   0.5
+  ]
+ ],
+ "eletronico": [
+  [
+   "notebook",
+   0.25
+  ],
+  [
+   "celular",
+   0.2
+  ]
+ ],
+ "caixa_registradora": [
+  [
+   "dinheiro",
+   150,
+   900
+  ]
+ ],
+ "papelada": [
+  [
+   "dinheiro",
+   0,
+   60
+  ]
+ ],
+ "remedios": [["dinheiro", 0, 20]],
+ "brinquedos": [["dinheiro", 0, 15], ["celular", 0.03]],
+ "ferramentas": [["pe_de_cabra", 0.35], ["dinheiro", 0, 30]],
+ "esconderijo": [["dinheiro", 80, 900], ["joias", 0.25], ["relogio", 0.15]]
+}

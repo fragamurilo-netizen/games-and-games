@@ -1,8 +1,12 @@
 # AGENTS.md — games-and-games
 
-Repositório de jogos do Murilo. O jogo ativo é o **Noite de Luta** (pasta `noite-de-luta/`,
-Godot 4.7.2, jogo de gestão de MMA para Android). Instruções do jogo em
-`noite-de-luta/AGENTS.md`; leia antes de mexer lá.
+Repositório de jogos do Murilo. Jogos ativos:
+
+- **Noite de Luta** (pasta `noite-de-luta/`, Godot 4.7.2, jogo de gestão de MMA para Android).
+  Instruções em `noite-de-luta/AGENTS.md`; leia antes de mexer lá.
+- **Cidades Vivas** (pasta `cidades-vivas/`, Godot 4.7.2, mundo aberto isométrico para PC, +18,
+  cinco cidades feitas uma por vez). Instruções em `cidades-vivas/AGENTS.md`; leia antes de mexer
+  lá. A verificação automática fica em `.github/workflows/verificar-cidades-vivas.yml`.
 
 ## Regras gerais
 

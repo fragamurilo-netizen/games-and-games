@@ -1,0 +1,498 @@
+# HANDOFF · Cidades Vivas
+
+Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
+português do Brasil.
+
+## Contexto
+
+- Repositório `fragamurilo-netizen/games-and-games`, jogo em `cidades-vivas/` (Godot 4.7.2,
+  GDScript, Jolt). GDD em `docs/gdd/` (README = índice; `PROGRESSO.md` = checklist por marco).
+- Cadeia de PRs (nenhuma mergeada): #157 (base jogável) ← #158 ← #159 (GDD) ← **#161**
+  (branch `claude/project-thread-3cxhgm`, trabalho deste thread). Não faça merge sem a Marcia pedir.
+- Antes de entregar, rode: `tools/ci_run.sh` com `check`, `sim_test --horas=24`, `play_test`,
+  `physics_test` (veja `.github/workflows/verificar-cidades-vivas.yml`). Fotos: `xvfb-run`
+  com `mesa-vulkan-drivers` (`tools/ragdoll_shots.gd`, `tools/interact_shots.gd`).
+- **Regra fixa:** sempre que entregar algo, marque no `docs/gdd/PROGRESSO.md` e republique a
+  página do GDD (artifact `9327f8f9-e134-46f4-a708-89126b4fdc3e`; fonte em `index.html` +
+  `index.json` + `gdd/*.md`, marked via cdn.jsdelivr).
+- Entregar exe Windows: export preset "Windows" (embed_pck), zip, partes de 20 MB, copiar
+  para `D:\CidadesVivas\builds\vN\` (desde 16/12/2026 todo o desenvolvimento fica em
+  `D:\CidadesVivas\`: código em `codigo\`, builds em `builds\`, dados pesados em `dados-gerados\`;
+  as versões antigas ficaram em `C:\Users\fraga\Downloads\CidadesVivas-teste\`) (última entregue: v3; próxima v4). Página do GDD: última versão 1797425496-b230.
+
+## Regras que não mudam (ActionGate, cap. 7.5)
+
+- Crianças (≤12) intocáveis. Adolescentes (13–17) podem brigar, mas só desmaiam (nunca morrem,
+  nunca são mutilados); arma, fogo, explosão, veículo e arremesso não os atingem.
+- Romance, sedução, nudez, intimidade e lugares adultos: só adultos. Romance juvenil inocente
+  só entre NPCs adolescentes, diferença máx. 2 anos, nunca com adulto nem com o jogador.
+- Arte original sempre (nada copiado de outros jogos).
+
+## 1. Física (feito na #161 e no PR do branch `claude/project-thread-qdan8c`)
+
+Feito na #161: Jolt, `PhysProp`, carro empurra objetos e toma dano por velocidade, balanço da
+carroceria, esbarrão faz cambalear, ragdoll básico, soco empurra objetos, pegar/largar/arremessar.
+
+Feito no branch `claude/project-thread-qdan8c` (PR empilhado sobre a #161), com testes em
+`tools/physics_test.gd` (passando) e `tools/check.gd` (passando):
+1. Ragdoll volta para a animação sem pular (`Ragdoll.capture_pose`, `HumanAnimator.set_pose_from`)
+   e a pessoa levanta animada de costas (senta, ajoelha, fica de pé) ou de bruços (flexão, de
+   quatro, ajoelha). `Ragdoll.face_up()` estava invertido e foi corrigido.
+2. Carro devagar (abaixo de ~11 km/h) empurra adulto, que cambaleia e cai acima de ~6 km/h
+   (ação `empurrao_carro`, crime "agressao" se cair); criança e adolescente saem da frente.
+3. `scripts/vehicles/chassis.gd`: suspensão por raio em cada roda (mola e amortecedor na
+   carroceria) e pneus com curva que satura (derrapa no limite, freio de mão solta a traseira);
+   tração e freio limitados pelo atrito do chão.
+4. `scripts/world/breakable.gd`: vitrines (Plan.VITRINE vira vidro sólido e quebrável), cercas
+   de restinga na praia (novo objeto `cerca_madeira`, 70 segmentos em `porto_aurora.json`) e
+   hidrantes na calçada (a cada ~70 m) que esguicham. Carro, tiro, soco, pé de cabra e objeto
+   arremessado quebram. Crime novo "dano" (Bus.broken -> GameRoot).
+5. Chão em `Terrain.surface_at` / `Terrain.ground_at` (pavimento, terra, rocha, areia, areia
+   molhada, lama; física em `data/config.json`, "chao"): andar a pé e dirigir mais lentos, roda
+   patina, carro afunda, poeira. A água ficou com a frente da água (PR #163, Ocean).
+6. `scripts/vehicles/body_damage.gd`: lataria amassa no ponto da batida (vértices da malha) e
+   peças soltam por região (para-choque com placa, retrovisor, farol, lanterna).
+7. Colisão em tudo: janelas agora têm colisão; o `check` percorre cada andar de cada prédio
+   (piso em todo cômodo, parede/janela/vitrine/muro/grade bloqueando).
+Pedidos da dona também feitos: só pega o que tem `"pegavel": true` em `objects.json`; encostar
+não empurra, empurrar é andar contra o objeto por 0,35 s (`scripts/actors/foot_contact.gd`,
+mais lento quanto mais pesado, sem tombar, vagas de sentar vão junto); parado perto de um apoio
+o jogador debruça (parapeito/balcão), encosta na parede ou olha a beirada.
+
+Falta:
+- Rodar e conferir as fotos: `tools/physics_shots.gd` (não chegou a rodar até o fim; use
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...` se não houver mesa-vulkan).
+  Ajustar as poses novas (levantar, debruçado, encostado, beirada, empurrar) olhando as fotos.
+- NPCs também debruçarem/encostarem quando esperam; NPC andando mais devagar na areia.
+- Vitrine quebrada não acende à noite (fica fora de `glass_meshes`).
+- Resolver conflitos com a PR #163 (água) em `player.gd`, `npc_body.gd` e `vehicle.gd` no merge.
+- Rodar `sim_test --horas=24` e `play_test` (não rodaram neste thread por falta de tempo).
+
+## 1b. Veículos: colisão, chão e batidas (branch `claude/project-thread-6r28am`, PR sobre a v5)
+
+Pedido do dono: "carros batendo em tudo, física e dano". Achado com `tools/drive_test.gd`
+(piloto automático nas faixas) e corrigido:
+- Costa Verde: lavoura em fileira e árvores nasciam no meio das vias (a ocupação só marcava as
+  pontas de cada trecho; agora marca a cada 1,5 m) e até dentro da fatia de PA (`_plant` pula a
+  fatia). Ponte: tabuleiro em caixas niveladas fazia degrau de ~2,4 m a cada 25 m; agora a caixa
+  inclina com a via (`_seg_box`) e tem guarda-corpo com colisão. Túnel: era parede (caixa no
+  fundo da boca + morro); agora o relevo fica sem colisão no corredor (`_in_tunnel`), com chão,
+  paredes e teto, e o morro por cima preenchido em caixas. Ferrovia ficou como estava.
+- `Vehicle`: caixa de colisão a partir do vão livre (meio-fio não é batida), altura e inclinação
+  pelas rodas, queda com gravidade, batida por troca de momento com dano por Δv, `knock` em
+  estacionado/trânsito (desliza; do trânsito vira destroço), giro na batida fora do centro,
+  fumaça no motor. `BodyDamage`: peças soltam por soma de pancadas ≥ 2,5 m/s (raspada não solta).
+- `Traffic._probe`: caixa arrastada pelo caminho (curvas e conversões), enxerga destroços.
+- Criança na frente de carro rápido pula de lado na hora (`NpcBody.pushed_by_vehicle`).
+
+Falta: carro dentro do túnel fica escondido pelo morro (sem recorte); motorista do carro batido
+não desce; trânsito não desvia do destroço (fica na fila até ele sumir).
+## 1. Física (feito: #161 e #176)
+
+> **Na junção na main (2026-12-16):** a #176 e a #166 fizeram as mesmas coisas de física em
+> paralelo. Ficou o código da #166 (mais os ajustes da #169), porque água, veículos com
+> interior e gente realista já estavam montados em cima dele. Os arquivos de física da #176
+> (`breakable.gd`, `body_damage.gd`, `vehicle.gd`, `player.gd`, `npc_body.gd`, `ragdoll.gd`,
+> `human_animator.gd`, `terrain.gd`, `building_builder.gd`, `objects.json`, `check.gd`,
+> `physics_test.gd`) não entraram, nem as ferramentas de foto `dent_shots` e `getup_shots`, que dependiam deles; o texto abaixo descreve a versão da #176 e serve de
+> referência para trazer o que ela tinha a mais. Os retratos e o GDD da #176 entraram.
+
+Feito na #176 (branch `claude/project-thread-jdv0r3`, empilhada sobre a #161): levantar do
+ragdoll de costas/de bruços (`HumanAnimator` poses `levantar_*`), carro devagar empurra gente
+(`NpcBody.car_nudge`), pneus com deriva e suspensão por roda (`Vehicle._tires`,
+`_suspension`), quebráveis (`scripts/world/breakable.gd`: vitrines do térreo, `painel_vidro`,
+`cerca_madeira`, hidrante que esguicha), piso (`Terrain.surface_at/ground`: areia, terra,
+lama; `relevo.lama` no JSON da cidade), lataria (`scripts/vehicles/body_damage.gd`) e o
+`check` conferindo colisão de cada andar. Fotos: `getup_shots`, `break_shots`, `dent_shots`.
+
+Ideias que ficaram de fora: cerca de madeira ainda não foi colocada no mapa (só existe como
+objeto); água mexendo no andar/dirigir está na frente da água; som de vidro e batida.
+
+## 2. Retratos de diálogo (feito na #176, faltam as artes)
+
+**Decidido pela dona:** busto semi-realista pintado (a primeira opção abaixo). Os retratos
+passaram para outra frente; este item fica registrado só para ela.
+
+A Marcia quer: ao falar com personagens da história, aparece **retrato + fala**. Ela perguntou
+**qual estilo gráfico usar para gerar os retratos** e ainda não recebeu resposta. Proposta a
+enviar e registrar no GDD:
+- Busto semi-realista pintado, vista 3/4, luz quente, fundo da cidade desfocado.
+- Expressões por personagem: neutra, feliz, brava, triste (mínimo).
+- Moldura na paleta da UI (coral, teal, painel escuro); 512×512 PNG; nome do arquivo
+  `retratos/<id_personagem>_<expressao>.png`.
+Tarefas: escrever subseção "Retrato e caixa de fala" no cap. 20.2 (`docs/gdd/20-interacao.md`)
+e a seção de retratos em `docs/ESTILO.md`; depois implementar a caixa de fala (UI) que lê o
+retrato pelo id do personagem com fallback para silhueta. Moradores comuns sem retrato.
+Caixa de fala pronta (`scripts/ui/dialogue_box.gd`, `hud.dialogue.show_line(id, fala,
+expressao)`), elenco em `data/personagens.json`, GDD 20.2 e `docs/ESTILO.md` "Retratos" com a
+proposta (busto semi-realista pintado). Foi feita uma pergunta à dona sobre o estilo; se ela
+escolher outro, mudar só o texto do 20.2 e do ESTILO. Falta gerar os PNGs em
+`assets/retratos/<id>_<expressao>.png` e ligar a caixa às conversas das missões.
+
+## 3. Elenco e catálogo "Maré Alta"
+
+Feito: anexos no GDD (#161), caps. 11 e 30 unificados (#176, tabela de mudanças no 11.8).
+Falta:
+1. (Feito) Arquivos no `index.json` da página do GDD, grupo "História", e página republicada.
+2. Unificar caps. 11 e 30 com o material ampliado (nomes, idades, papéis; resolver conflitos
+   a favor do material da Marcia, conferindo as regras de idade acima).
+3. Atualizar o corpo da PR #161 (ragdoll, pegar/arremessar, soco em objetos, novos objetos
+   soltos, docs Maré Alta).
+4. Gerar o exe v4 e avisar a Marcia dos controles novos: E pega/larga (só objetos pegáveis),
+   clique arremessa, andar contra um objeto empurra, parado perto de parapeito/parede apoia.
+   Itens 2, 3 e 4 desta seção ainda não foram feitos (os créditos acabaram).
+1. Republicar a página do GDD (artifact `9327f8f9-…`): a sessão da #176 não tinha acesso a
+   esse artifact. Arquivos mudados: `gdd/11-elenco.md`, `gdd/20-interacao.md`,
+   `gdd/30-historia-mare-alta.md`, `gdd/PROGRESSO.md`.
+2. Gerar o exe v4 e copiar para `C:\Users\fraga\Downloads\CidadesVivas-teste\v4\` (precisa
+   do computador da dona). Controles novos: E pega/larga e avança a fala, clique arremessa,
+   soco empurra objetos e quebra vidro.
+
+<!-- As tarefas de mapa e de água acrescentam as seções delas abaixo. -->
+# Passagem de trabalho — Cidades Vivas
+
+## Física da água
+
+**Prompt para o próximo agente:** continue a física da água do Cidades Vivas no branch
+`claude/project-thread-5oxlcx` (PR aberta em cima da #164, que está em cima da #163 e da #161). Leia `AGENTS.md`, `docs/gdd/12` (12.5)
+e `docs/gdd/22` (22.4). Rode `bash tools/setup_godot.sh` e depois
+`godot --headless --path . -- --tool=water_test` (tem de terminar com "água: tudo certo").
+
+### O que já existe
+- `scripts/world/ocean.gd` (`Ocean`, acesso por `Ocean.current`): mar inteiro. Na montagem calcula a
+  profundidade e o **tempo de viagem da onda até a praia** (Dijkstra pela celeridade real) numa grade
+  de 4 m; a fase do swell vem desse tempo, então a onda refrata, encurta e empina sozinha. Quebra
+  quando altura > 0,78 × profundidade. Espraiamento, ondulação de vento (Gerstner), maré pelo
+  `Clock`, correntes de retorno. API: `height_at`, `water_depth_at`, `normal_at`, `current_at`,
+  `velocity_at`, `rip_mask`, `splash`, `add_wake`, `boat_step`, `car_step`, `set_condition`.
+  Malha única que segue a câmera (1 m no centro, 8 m longe) e piso do mar além do relevo.
+- `assets/shaders/water.gdshader`: a MESMA função de onda (mudou uma, mude a outra). Fase passada
+  como (cos, sin) para não dar linha no salto de 2π; bilinear à mão no mapa do fundo.
+- `scripts/world/floater.gd` (`Floater`): empuxo por pontos; o `Ocean` põe sozinho em todo
+  `RigidBody3D` que entra na água. Densidade por meta `tipo_fisico` (tabela em `data/water.json`)
+  ou `densidade`. Usa a gravidade do projeto (19,6), senão nada boia.
+- `scripts/actors/swimmer.gd` (`Swimmer`): seco / andando na água / nadando, fôlego, afogamento,
+  aviso de retorno. Ligado em `player.gd` (`_foot` e `_swim_frame`) e em `npc_body.gd` (pose
+  "nadando" boia).
+- `vehicle.gd`: `_boat_move` usa `Ocean.boat_step`; carro do jogador usa `Ocean.car_step`.
+- `city_builder.gd`: o mar antigo virou `r.ocean = Ocean.build(...)`.
+- Parâmetros em `data/water.json` (condições, maré, retornos, nado, densidades).
+- Testes: `tools/water_test.gd` (CI, passo novo no workflow) e trecho do mar em `play_test`.
+  Fotos: `xvfb-run ... -- --tool=water_test --out=/tmp/agua` (com lavapipe:
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
+
+### Feito depois (branch `claude/project-thread-7ydhyn`, PR em cima da #163)
+- Clima: `scripts/world/weather.gd` (`Weather`, `data/weather.json`). Sol/nublado/chuva/temporal
+  trocando a cada 3–8 h de jogo, ressaca como evento raro (swell de longe, 12–36 h). O vento
+  escolhe a condição do mar e chama `Ocean.blend_to` (90 s). A transição guarda a fase das ondas
+  (`swell_off`, também no shader), então nada salta. Chuva liga `cv_wet` (chão e roupa).
+- `scripts/world/beach_safety.gd` (`BeachSafety`): bandeira em cada posto (`Ocean.flag()`,
+  tabela `bandeiras` em `water.json`) e vermelha na boca de cada retorno; balançam com o vento.
+  Salva-vidas de plantão (emprego `salva_vidas` em `vigiar_praia`) corre, nada e reboca quem se
+  afoga (jogador via `Swimmer.tow_to`, morador via `Person.swim`). Afogado com salva-vidas por
+  perto acorda na areia (`revive_player`, chamado em `game_root.on_player_down`).
+- `scripts/actors/npc_water.gd` (`NpcWater`, chamado no `npc_body.gd`): moradores entram andando,
+  ficam no raso, fogem da onda grande, o retorno leva; quem sabe nada de lado, quem não sabe
+  cansa e se afoga; bandeira vermelha tira todo mundo e impede de entrar (`sim_world._find_target`).
+- `Swimmer`: roupa molhada até a altura que a água chegou (`soak`/`soak_h`, instance uniforms
+  no `character.gdshader`), seca (mais rápido no sol, nunca na chuva), pistola molhada falha,
+  celular no bolso vira `celular_molhado`. Fôlego numa barra azul embaixo da vida na HUD; o
+  clima aparece ao lado da data.
+- `water_test` cobre tudo isso; fotos do posto com bandeira e de um banhista molhado.
+
+### Feito depois (branch `claude/project-thread-5oxlcx`, PR em cima da #164)
+- Visual da água (`water.gdshader`): a água agora é opaca e o fundo entra só pela refração, com
+  absorção por canal (`absorb`, o vermelho some primeiro) e turvação (`turbidity`). Isso acabou
+  com a **faixa escura na borda do relevo** (o fundo aparecia duas vezes, pela refração e pela
+  transparência). Brilho do sol com aspereza de Cox-Munk pelo vento (sem manchas estouradas),
+  `SPECULAR` 0,36 (F0 da água). Conferido só no lavapipe.
+- Anéis de chuva na água (uniform `rain`, vem do `WeatherFx`) e modo `still` (lago, piscina, rio:
+  sem swell nem mapa de fundo, `flow` arrasta as ondinhas). O `costa_verde.gd` da frente do mapa
+  já passa `still = 1.0`: esse uniform agora existe.
+- `scripts/world/weather_fx.gd` (`WeatherFx`, ligado no `game_root`): roda depois do `SkyRig` e
+  fecha o céu (sol mais fraco, céu cinza, menos saturação), neblina na chuva, gotas em volta da
+  câmera (GPUParticles). Quantidades em `data/weather.json`, campo `visual`.
+- Bandeira com pano de verdade (`flag.gdshader`, plano subdividido que ondula pelo vento).
+- `scripts/world/water.gd` (`Water`): porta única para toda água (`Water.at(x, z)` devolve o
+  `Ocean` ou um `WaterBody`); `Swimmer` e `Floater` usam essa porta. `Ocean.bed_at` e
+  `Ocean.splash_fx` novos.
+- `scripts/world/water_body.gd` (`WaterBody`): piscina (lado raso e fundo), lago (contorno, fundo
+  pela margem ou pelo relevo via `bed_fn`) e rio (linha do centro `[x, z, nível, largura]`, calha
+  e correnteza mais forte no meio). Mesma interface do mar; registra sozinho em `Water`.
+- Mergulho (`Swimmer.DIVE`, segurando "agachar" no fundo): desce até 2,6 m ou perto do fundo, gasta
+  o ar (apneia de 40 s, barra mais clara na HUD), bolhas na superfície; sem ar sobe à força.
+- Moradores: roupa molhada na água e na chuva, secando (`NpcWater.wet_clothes`, meta "molhado"
+  na Person). Afogamento: decisão da dona — **adulto sem resgate a tempo morre afogado**;
+  criança e adolescente a onda joga para o raso (`npc.afogar_s` em `water.json`).
+- `water_test` cobre tudo isso (piscina, lago, rio, mergulho, afogamento, roupa do morador, céu).
+
+### O que falta (em ordem)
+1. Conferir numa GPU de verdade: cor rasa/funda (`absorb`, `turbidity`), brilho do sol, anéis de
+   chuva, gotas, céu fechado, pano da bandeira, roupa molhada. Não houve tempo de tirar fotos do
+   que entrou nesta PR (rode `water_test --out=...` com lavapipe e acrescente fotos de chuva).
+2. Ligar os rios e lagos do mapa novo (`costa_verde.gd`, frente do mapa) ao `WaterBody.river` /
+   `WaterBody.lake` para nadar, boiar e a correnteza funcionarem lá; o `flow` do shader hoje é um
+   só por material (rio que faz curva precisaria da direção por vértice).
+3. Ressaca invadindo o calçadão e quiosques fechando (cap. 12.4); aviso do tempo na TV/rádio.
+4. Corpo de afogado: hoje vai ao fundo deitado; boiar depois de um tempo, achado na areia, notícia.
+5. Surf usando a mesma onda (cap. 15): prancha, remar, pegar a onda na zona de quebra
+   (`eval_wave` já dá fase, quebra e inclinação). Mergulho com equipamento, naufrágio, peixes.
+6. Piscinas nos prédios (clube, hotel, casa rica) com `WaterBody.pool` e azulejo no fundo.
+
+### Cuidado
+- Outras tarefas mexem em física geral, mapa e gráficos: mantenha as mudanças em `player.gd`,
+  `vehicle.gd`, `npc_body.gd`, `sim_world.gd`, `hud.gd`, `game_root.gd` e `city_builder.gd`
+  pequenas (são só ganchos).
+- A área do mar vem de `relevo.mar_area` na cidade (opcional) ou de `water_z`; o mapa novo pode
+  passar `mar_area` para cobrir o litoral todo.
+# HANDOFF — trabalho em andamento para o próximo agente
+
+## Mapa e gráficos
+
+> Prompt para o próximo agente. Siga sozinho, na ordem. Responda e escreva commits em pt-BR.
+> Branch: `claude/project-thread-an0np9` (continua a `claude/project-thread-tyqlwi`) (feito em cima da branch da PR 159,
+> `claude/project-thread-hc4tir`). Leia antes `AGENTS.md`, `docs/ARQUITETURA.md` e
+> `docs/gdd/01-mundo-e-cidades.md` (+ `docs/gdd/cidades/*.md`).
+
+### Objetivo (pedido da dona, Marcia)
+
+"Monte a base de todo o mapa do jogo + refinamento dos gráficos." O mapa é o estado inteiro de
+**Costa Verde** (5 cidades + zona rural, ~1.450 km² de terra) num mundo contínuo, com cara de
+mapa de verdade (litoral orgânico, ilhas, rios, lagos, serras, rodovias, bairros), nunca um
+"quadradão". Referência de realismo: mapas de jogos de mundo aberto atuais, mas a geografia é
+100% própria e segue o GDD. A fatia de Porto Aurora feita à mão (`data/cities/porto_aurora.json`)
+continua no meio, e o mapa gerado encosta nela.
+
+### O que já está pronto (commitado)
+
+| O quê | Onde |
+|---|---|
+| Geografia escrita à mão (km): litoral, ilhas, relevo (âncoras, serras, morros), 8 rios, 4 lagos, regiões de bioma, as 5 cidades com bairros/estilos/avenidas, 11 vilas, 16 rodovias, balsas, ferrovia, marcos, fronteira | `data/world/costa_verde.json` |
+| Gerador offline (Python 3 + numpy, scipy, pillow): relevo, litoral fractal, rios com meandro e vales, lagos, perfil das rodovias com pontes, estradas vicinais, biomas, ruas e lotes de cada bairro | `tools/world/bake_world.py`, `cityplan.py` (estilos de bairro, lotes, superquadras), `geo.py`, `noise.py`, `maprender.py` (imagem do mapa estilo GTA com nomes) |
+| Dados gerados (não editar à mão; rodar o gerador) | `data/world/relevo.dat` (PNG RGBA 20 m/px: R,G altura 16 bits de -100 a 1900 m; B = bioma&31 + bandeiras 32 via, 64 água, 128 urbano; A = bairro), `vias.dat` ("CVV1", pedaços de via ≤160 m + índice por célula de 250 m), `predios.dat` ("CVP1", 24 bytes por prédio + índice), `mundo.json` (bairros, cidades, rios, lagos, ilhas, marcos, nomes), `mapa.dat` (imagem do mapa) |
+| Plantas por espécie e o que nasce em cada bioma | `data/world/vegetacao.json`, malhas em `scripts/world/costa_verde/vegetation.gd` |
+| Leitura dos dados no jogo (altura, bioma, bairro, vias e prédios por célula, nome do lugar) | `scripts/world/costa_verde/world_data.gd` (`WorldData`) |
+| Montagem de uma célula de 250 m em thread (relevo com saias, vias com calçada/meio-fio/pontes/trilhos, prédios por tipo, plantas, postes, caixas de colisão) | `scripts/world/costa_verde/world_cell.gd` (`WorldCell.build`), `geo_buf.gd` (`GeoBuf`) |
+| Carregador de células em volta da câmera (WorkerThreadPool, 5×5 células, mar que segue a câmera, rios e lagos, colisão por HeightMapShape3D + caixas + troncos) | `scripts/world/costa_verde/costa_verde.gd` (`CostaVerde`) — **escrito, ainda não ligado nem testado** |
+| Shaders novos | `assets/shaders/terrain_world.gdshader` (chão por bioma lendo `relevo.dat`), `road.gdshader` (asfalto com faixas, terra, trilhos, calçadas), `facade.gdshader` (janelas que acendem à noite, lojas, telhados, raio-x perto do jogador) |
+
+Números do último assado (~400 s em resolução cheia): 16 rodovias, ~6.100 ruas, 123 vicinais,
+~255 mil prédios (115 mil barracos, 52 mil casas, 31 mil palafitas...). Por cidade: Nova Paulânia
+88 mil, Ribeira do Norte 63 mil, Porto Aurora 58 mil, Planalto Central 31 mil, Serra Azul 11 mil.
+
+Para assar de novo: `pip install numpy scipy pillow numba` e
+`python3 tools/world/bake_world.py` (rápido, sem saída: `--rapido`; só imagem: `--preview`).
+A imagem com nomes sai em `/tmp/mapa_nomes.png`.
+
+### Convenções que não podem mudar sem mexer nos dois lados
+
+- Metros, x = leste, z = sul (norte = -z). Origem = centro da fatia de Porto Aurora
+  (retângulo x -260..260, z -260..200). Células de 250 m alinhadas em 0.
+- Classes de via: 0 rua, 1 avenida, 2 viela, 3 rodovia, 4 rodovia dupla, 5 estrada de terra,
+  6 ferrovia, 7 pista de avião, 8 vicinal, 9 passarela (`WorldData.HALF_WIDTH`).
+- Biomas: 0 oceano ... 17 bananal (enum em `world_data.gd` = `BIOMAS` no gerador).
+- Prédio: frente = +Z local virada para a rua; `w` no X local, `d` no Z local;
+  `Basis(UP, rot)`. Tipos na ordem de `tipos_predio` do `mundo.json`.
+- Fachada (`facade.gdshader`): COLOR.rgb parede, COLOR.a = comprimento/100; UV em metros;
+  UV2.x = estilo (+32 = face da frente), UV2.y = semente/altura do andar.
+
+### Feito nesta rodada (branch `claude/project-thread-an0np9`, em cima da `tyqlwi`)
+
+- Tudo compila e roda no Godot 4.7.2; `--tool=check` passa ("tudo certo").
+- Vias estavam invisíveis (triângulos virados para baixo) e lagos idem: corrigido o sentido.
+- A Ferrovia de Carga abria um cânion de 370 m em Nova Paulânia. O assador agora marca túnel
+  (bandeira 4 por ponto, `WorldData.V_TUNNEL`) quando o corte passa de 18 m; o relevo não é
+  cavado ali e o jogo desenha boca de túnel (`WorldCell._portal`) e não desenha a via dentro.
+  Rampas máximas mais realistas (rodovia 10%, terra 20%, vicinal 22%, trilho 4,5%). Ainda sobram
+  29,7 km de túnel (quase todo na ferrovia, que sobe a serra): dá para rever o traçado dela no
+  `costa_verde.json` ou aceitar.
+- Mapa reassado com isso (`data/world/*.dat`, `mundo.json`).
+- Relevo distante: malha grossa (100 m) do estado inteiro por baixo das células, some onde já há
+  célula (`hole_a`) e na fatia de PA (`hole_b`). Vista do alto não tem mais buraco.
+- Colisão do relevo virou `ConcavePolygonShape3D` (sem escala; funciona no Jolt).
+- Chão urbano por estilo de bairro (`district_kind_tex` no `terrain_world.gdshader`): favela
+  com terra e cimento, centro calçado, gramado nos bairros nobres, pátio industrial.
+- Água nova `assets/shaders/water_world.gdshader` para rios (correnteza ao longo do leito),
+  lagos e mar aberto: sem as bolinhas repetidas de espuma, Fresnel, turbidez por cor. O
+  `water.gdshader` NÃO foi mexido, porque a frente da água (PR 163, `nni5sv`) reescreve ele.
+- Ligado no `game_root.gd` (só acréscimos): `costa` criado depois do `CityBuilder.build`,
+  foco, postes, `place_name`, tecla M (ação "mapa") abre `StateMap` (`scripts/ui/state_map.gd`:
+  arrastar, zoom no mouse, nomes, rodovias, jogador, ruas e prédios das células de perto).
+- `tools/preview_world.gd`: fotos em vários lugares (`--lugares=`, `--esconder=rios,lagos`) ou
+  `--medir` (tempo por célula, sem tela). Medido: montar 40–65 ms por célula na thread, virar nó
+  5–10 ms na thread principal (ok para 40 m/s).
+
+### Feito na rodada do mapa detalhado (branch `claude/project-thread-mphh09`, em cima da `an0np9`)
+
+Pedido do Murilo: mapa inteiro com detalhe e realismo extremos, sem limite de tamanho ou escopo.
+
+- **Relevo com erosão fluvial** (`tools/world/terra.py`, numba): o relevo autoral vira "alvo" e a
+  erosão (stream-power implícito com relaxação, priority-flood, D8 sorteado) cava vales e
+  espigões até o equilíbrio. `IT` e `KDT` no ambiente mudam iterações e força.
+- **Córregos** tirados da vazão acumulada (`build_creeks`): 175 (672 km), com nome
+  ("Córrego/Ribeirão ..."), leito cavado e mata ciliar.
+- **Ruas por campo de direções** (`tools/world/streets.py`, numba): linhas de fluxo espaçadas
+  seguindo curva de nível, margem d'água, avenidas autorais e ângulo do bairro. Pontes sobre
+  córrego e rio (bandeira 2 por ponto), fecho de anel, sem espiral. `_grid_lines` do
+  `cityplan.py` ficou sem uso.
+- **Mancha urbana orgânica**: distância com ruído e fita ao longo das rodovias, bairros por
+  Voronoi distorcido, encosta íngreme fica de fora.
+- **Nomes de rua** (`tools/world/nomes.py` + `data/names.json`): gente com título, santos, datas,
+  árvores, aves, pedras, estados; becos e travessas na favela. ~7 mil nomes.
+- **Áreas** (`areas` no `mundo.json`, `WorldData.areas_in_cell`, `WorldCell._area`): praças
+  (coreto, chafariz ou monumento, bancos, postes), campos de terra e de grama com traves,
+  cemitérios murados com capela e túmulos (terreno reservado ANTES de traçar as ruas, em
+  `_reserve`), escolas muradas, rodoviárias. O relevo é nivelado embaixo de campo e rodoviária.
+- **Campo**: glebas com talhões retangulares girados, pivôs centrais, desmate em espinha de peixe
+  na Amazônia, vicinais com três gerações de ramal, cerca de arame ao longo das estradas rurais
+  (`_rural_fence`).
+- Minimapa ligado ao mapa do estado (`hud.gd`, uma linha). `preview_world` ganhou
+  `--ponto=nome:x:z:zoom[:yaw[:hora]]`. `tools/world/zoom.py` desenha planta de perto a partir de
+  `--despejo arquivo.pkl` do assador.
+- Nomes reais trocados: a avenida da orla de Porto Aurora virou "Av. Almirante Teodoro Brandão";
+  em `costa_verde.json` saíram Conselheiro Nébias, Ana Costa, Vinte e Três de Maio, Radial Leste,
+  Eixo Monumental e Eixo Rodoviário.
+- Último assado (~370 s): 15.115 ruas, 343 mil prédios, 332 praças, 147 escolas, 29 campos,
+  7 cemitérios, 4 rodoviárias. `--tool=check` passa.
+
+Falta refinar: mancha de Nova Paulânia ainda arredondada; bordas de bioma um pouco geométricas;
+campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão; rodovias acabam
+na borda das cidades em vez de virar avenida.
+
+### Próximos passos (na ordem)
+
+1. Rodar o jogo de verdade (`play_test` ou `godot --path .`) e sair da fatia a pé e de carro:
+   conferir que o jogador não cai pelo relevo nas células novas e que a câmera acompanha.
+2. Fotos com `preview_world` em todos os lugares (lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`)
+   depois das correções acima; ainda não foram vistas: água nova, chão por bairro, relevo distante,
+   bocas de túnel.
+3. Minimapa: chamar `StateMap.draw_world(self, game.costa, origin, game.player.global_position)` no
+   `MiniMap._draw` do `hud.gd` logo depois do `draw_set_transform` (antes do `draw_texture` da fatia).
+   A função já existe; falta só essa linha.
+4. Densidade: favelas e barracos estão espalhados demais na grama (pouca viela visível);
+   apertar o estilo `favela` no `cityplan.py` e assar de novo. Mata com poucas árvores por célula
+   (subir densidade em `vegetacao.json`, conferir tempo).
+5. Céu: `sky_rig.gd` (neblina de distância e cor por hora) para esconder a borda do relevo distante.
+6. Quando a PR 163 (água) entrar: o `Ocean` dela cobre a fatia de PA; ligar `hole` do
+   `water_world.gdshader` no mar do `CostaVerde` com o retângulo do mar dela (hoje o
+   `setup` apaga o nó "mar" da fatia, que lá não existe mais).
+7. Atualizar `docs/ARQUITETURA.md`, `docs/ESTILO.md`, `docs/CONTEUDO.md` e marcar no
+   `docs/gdd/PROGRESSO.md` (vem da PR 161) os itens do Marco 1 "Mundo e streaming".
+8. Juntar a branch da PR 159 (`hc4tir`) e, se já entrou, a `main`; rodar `--tool=check`.
+9. Exportar para Windows (o `export_presets.cfg` não vai para o git; o filtro de arquivos
+   precisa incluir `*.json,*.dat`) e entregar na pasta da dona
+   `C:\Users\fraga\Downloads\CidadesVivas-teste\`.
+
+### Cuidados
+
+- Não mexer em `vehicle.gd`, `player.gd`, `action_gate.gd`, `sim_world.gd`, física e capítulos
+  de Segurança/Interiores/Física do GDD: são da outra frente.
+- Visual 100% próprio, nada de mapa ou nome copiado. Nomes de lugar sérios e críveis.
+- Não commitar `.godot/`, `*.import`, `build/`.
+
+## Gente realista (anatomia nova) · branch `claude/project-thread-we5vc8`, em cima da v5 (`9enadx`)
+
+Pedido do Eduardo: geometria e anatomia realistas para todo tipo de NPC (idades, corpos, origens).
+O trabalho parou no meio a pedido dele; o PR é rascunho. Continue no mesmo branch.
+
+### O que está pronto (commitado)
+
+- `scripts/actors/body/bones.gd`: esqueleto de **60 ossos** (19 de antes, nos mesmos índices, +
+  mandíbula, olhos, pálpebras, sobrancelhas, cantos da boca, dedos dos pés e 3 falanges por dedo
+  da mão). `human_builder.gd` reexporta as constantes antigas (`HumanBuilder.CABECA` etc.).
+- `body/rig.gd`: proporções por idade (tabelas de 1 a 18 anos), sexo, puberdade, genes, gordura e
+  músculo; `joint_positions` dos 19 ossos principais.
+- `body/anatomy.gd` (`class_name Anatomy`) + `data/anatomy.json`: genes do corpo (21) e do rosto
+  (25), ancestralidade por cidade, cor de pele por melanina, tipo de fio, cor de olho, herança dos
+  pais, curvas de crescimento, encolhimento na velhice, efeito do trabalho. `Anatomy.derive(p)`
+  completa qualquer aparência antiga com uma semente estável. **Ainda não está ligado no
+  `sim_world.gd`** (ver abaixo).
+- `body/body_cage.gd`: corpo contínuo (tronco, pescoço, braços, pernas) por gaiola de ~500 pontos
+  subdividida 2x por Catmull-Clark; topologia, pesos e LODs calculados uma vez (`topo()`, ~0,2 s).
+  Gordura e músculo por região, busto, glúteo, gravidez, folga e caimento da roupa.
+- `body/head_mesh.gd`: cabeça esculpida emendada no anel do pescoço (zíper), 13 linhas-chave +
+  relevo (nariz, lábios, queixo, arcada, maçãs, sulcos), órbitas, globo ocular com íris no shader,
+  pálpebras (a de cima no osso da pálpebra, para piscar), cílios, orelhas. `Head.landmarks(j)` dá a
+  posição dos ossos do rosto.
+- `body/hair_mesh.gd`: calota de cabelo da linha da raiz ao topo, cortina nos cortes compridos,
+  rabo, coque, tranças; liso/ondulado/cacheado/crespo mudam volume e cachos.
+- Roupa em camadas: `MeshOut.set_layers` + `character.gdshader` (material 8) cortam gola, alça,
+  manga, barra, lábios, sobrancelha, barba e couro cabeludo por pixel. Material 9 = pelo curto.
+- Ferramentas: `tools/anatomy_test.gd` (36 pessoas, malha válida; no CI) e
+  `tools/preview_anatomy.gd` (`--so=corpo|rosto|cabeca --quem=5,6`).
+
+### O que falta (em ordem)
+
+1. **Desempenho (urgente antes de juntar):** montar uma pessoa leva ~90 ms aqui no contêiner
+   (corpo ~25, cabeça ~55, cabelo ~10). O `npc_manager` monta até 2 por 0,12 s na thread
+   principal: vai engasgar. Fazer a montagem em segundo plano (`HumanBuilder.build_arrays` já não
+   mexe em nó; `warm_up()` na thread principal; `WorkerThreadPool` no `npc_body.gd`, o corpo antigo
+   fica invisível até chegar) e otimizar `head_mesh.gd` (`_relief` e `_paint` leem o dicionário `q`
+   a cada vértice: tirar para variáveis locais num laço só).
+2. **Mãos com dedos e pés/calçados:** hoje ainda são as peças antigas (`_hand`, `_foot` no
+   `human_builder.gd`). Plano: palma ligada ao anel do pulso (`Cage.row(Cage.FAM_A, lado, 8.0)`,
+   32 pontos), dedos em tubo com 3 falanges nos ossos `Bn.finger(s, f, seg)`, unhas pela camada de
+   cima; pé ligado ao anel do tornozelo (`Cage.row(Cage.FAM_L, lado, 8.0)`, 40 pontos) com tênis,
+   sapato social, chinelo com dedos e bota. Acertar a posição dos ossos dos dedos em `all_joints`.
+3. **Ligar na simulação:** em `sim_world._make_person` usar `Anatomy.generate(rng, sexo, idade,
+   mãe, pai, cidade)` (guardar `corpo`, `rosto`, `textura`, `olhos_cor`, `melanina` na pessoa e
+   manter `altura/peso/musculo/pele/cabelo_cor`); escolher corte com `Anatomy.style_fits`;
+   `_give_job` → `Anatomy.apply_job`; ragdoll do `npc_body` com `Anatomy.kg`.
+4. **Animação do rosto e dos dedos** (`human_animator.gd`): piscar (`PALPEBRA_*`), olhar
+   (`OLHO_*`), mandíbula falando, cantos da boca e sobrancelhas pelo humor; dedos fechando
+   (punho, segurar). Os ossos novos hoje ficam parados (rotação zero).
+5. Retoques visuais vistos nas fotos: sobrancelha fina demais em criança, orelha achatada,
+   leve degrau entre a calota e a cortina do cabelo, chapéus antigos (`_hat`) ainda pelos raios
+   aproximados da cabeça.
+6. Docs: `docs/ARQUITETURA.md` (seção Gente), `docs/ESTILO.md`, GDD cap. 7/27 e
+   `PROGRESSO.md` (Marco 2: esqueleto, rosto) e republicar a página do GDD quando entregar.
+
+### Cuidados
+
+- Pacote (`PackedInt32Array`, `PackedVector3Array`) dentro de `Array` é cópia: `(arr[i] as
+  PackedX).append()` não muda nada. Use `Array` ou monte a fileira e depois anexe.
+- O corpo tem que ser a primeira coisa escrita no `MeshOut` (índices fixos da topologia).
+- Frente +Z, esquerda +X. A cabeça usa unidades da altura da cabeça, origem embaixo do queixo,
+  z = 0 na linha do ouvido (`Head.to_body`/`from_body`).
+- Crianças e adolescentes: corpo sem busto adulto (o `fdev` só cresce na puberdade); nada de
+  conteúdo sexual.
+
+### Continuação (2026-12-16) · branch `claude/project-thread-s5owp6`, em cima do `we5vc8`
+
+Pedido novo do dono: personagens realistas de verdade, com a arte do The Sims 2 como régua
+mínima (só referência, nada copiado); corpo montado nu e roupas como peças separadas por cima;
+cada pessoa envelhece, engorda, emagrece, fica forte e troca de roupa. **O resultado ainda não
+chegou nessa régua** e o dono parou o trabalho aqui. Sem PR aberto para este branch.
+
+Pronto e commitado neste branch (em cima do que está descrito acima):
+
+- **Item 1 feito:** montagem em segundo plano (`HumanBuilder.build_arrays`/`finish`,
+  `WorkerThreadPool` no `npc_body.gd`/`npc_manager.gd`, `Person.looks_rev` para remontar).
+- **Corpo nu + roupas em cascas:** `body/wear.gd` + `data/clothes.json` (`DB.clothes`). O corpo e a
+  cabeça ficam na superfície 0 (`character.gdshader`); roupa, cabelo, calçado e chapéu na
+  superfície 1 (`character_wear.gdshader`, sem descarte de face). O corpo não tem genitália
+  modelada para ninguém; menor de 18 sempre recebe uma roupa de baixo justa que não sai; o
+  `preview_anatomy --roupa=intima` só despe adultos.
+- **Rosto:** pele da cabeça é o material 10; `CUSTOM0.xyz` leva a posição de repouso na cabeça em
+  medida real e o shader pinta tudo por pixel (`face_paint` em `character.gdshaderinc`, uniformes
+  por instância `face_a..face_k` montados em `Head._face_params`). A fenda do olho é recortada por
+  pixel com a mesma conta de `Head.lid_edges`; a pele assenta na esfera das pálpebras (`_orbits`).
+- **Cabelo:** bordas desfiadas por pixel (bit 1024), mechas (`_locks`), franja (`_fringe`), risca
+  no meio, material cacheado (15).
+- `preview_anatomy`: `--cabelo=X`, `--roupa=intima`, `--sem_lod`.
+
+O que falta, além dos itens 2 a 6 acima:
+
+- **Forma da cabeça (o pior ponto hoje):** perfil reto, mandíbula sem ângulo, nuca sem
+  arredondado, crânio em bulbo, têmpora afundada, olhos pequenos e arregalados, orelha em placa.
+  As 12 linhas-chave em superelipse (`KEYS`) + relevo por gaussianas (`_sculpt`) não dão conta.
+  Caminho que eu ia tentar: esculpir a cabeça como união suave de volumes (crânio, maxilar,
+  mandíbula com gônio, maçãs, nariz, lábios, queixo) numa ferramenta fora do jogo, amostrar na
+  mesma grade (fileiras × 64 colunas) e gravar a base e os deltas por sexo, idade, gordura e gene
+  num arquivo; em jogo, só somar os deltas. Olhos, pintura, ossos e cabelo continuam iguais.
+- Cabelo curto e liso comprido ainda com ar de capacete; franja do "chanel" deixa pele à mostra.
+- Gola da camisa com recorte estranho; alça do sutiã aparece na gola; pele com brilho de plástico.
+
+Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
+`sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
+Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.

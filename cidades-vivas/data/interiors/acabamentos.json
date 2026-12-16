@@ -1,0 +1,397 @@
+{
+ "_doc": "Acabamentos por época de construção (cap. 45.2). seco = salas e quartos, molhado = cozinha/banheiro/serviço, barrado = azulejo da parede molhada. As reformas (cap. 45.3) trocam o piso de alguns cômodos pelo do ano da reforma, deixando a mistura que conta a história da casa.",
+ "epocas": {
+  "colonial": {
+   "anos": [
+    1780,
+    1890
+   ],
+   "seco": [
+    "assoalho_largo",
+    "taco_escuro"
+   ],
+   "molhado": [
+    "azulejo_hidraulico",
+    "ladrilho_xadrez"
+   ],
+   "parede": [
+    "tinta_off_white",
+    "tinta_areia",
+    "tinta_azul_claro",
+    "tinta_descascada",
+    "papel_parede_floral"
+   ],
+   "barrado": [
+    "azulejo_decorado",
+    "azulejo_branco"
+   ],
+   "pe_direito": 3.0
+  },
+  "vila_operaria": {
+   "anos": [
+    1900,
+    1940
+   ],
+   "seco": [
+    "taco_mel",
+    "assoalho_largo",
+    "azulejo_hidraulico"
+   ],
+   "molhado": [
+    "azulejo_hidraulico",
+    "ladrilho_xadrez"
+   ],
+   "parede": [
+    "tinta_off_white",
+    "tinta_verde_agua",
+    "tinta_areia",
+    "tinta_descascada"
+   ],
+   "barrado": [
+    "azulejo_branco",
+    "azulejo_decorado"
+   ]
+  },
+  "imigrante": {
+   "anos": [
+    1900,
+    1950
+   ],
+   "seco": [
+    "assoalho_largo",
+    "taco_escuro"
+   ],
+   "molhado": [
+    "ladrilho_xadrez",
+    "azulejo_hidraulico"
+   ],
+   "parede": [
+    "lambri",
+    "tinta_off_white",
+    "papel_parede_listrado"
+   ],
+   "barrado": [
+    "azulejo_branco"
+   ]
+  },
+  "anos_50_70": {
+   "anos": [
+    1950,
+    1972
+   ],
+   "seco": [
+    "taco_mel",
+    "taco_escuro",
+    "granilite"
+   ],
+   "molhado": [
+    "granilite",
+    "ceramica_vermelha",
+    "azulejo_hidraulico"
+   ],
+   "parede": [
+    "tinta_areia",
+    "tinta_verde_agua",
+    "tinta_rosa",
+    "tinta_amarelo",
+    "tinta_off_white",
+    "papel_parede_floral"
+   ],
+   "barrado": [
+    "azulejo_amarelo",
+    "azulejo_rosa",
+    "azulejo_verde",
+    "azulejo_azul",
+    "azulejo_decorado"
+   ]
+  },
+  "anos_70": {
+   "anos": [
+    1970,
+    1984
+   ],
+   "seco": [
+    "taco_mel",
+    "taco_claro",
+    "ceramica_vermelha"
+   ],
+   "molhado": [
+    "ceramica_vermelha",
+    "ceramica_floral",
+    "granilite"
+   ],
+   "parede": [
+    "tinta_areia",
+    "tinta_mostarda",
+    "tinta_branca",
+    "tinta_verde_agua",
+    "tinta_pessego"
+   ],
+   "barrado": [
+    "azulejo_amarelo",
+    "azulejo_verde",
+    "azulejo_rosa",
+    "pastilha_bege",
+    "azulejo_decorado"
+   ]
+  },
+  "conjunto": {
+   "anos": [
+    1975,
+    1995
+   ],
+   "seco": [
+    "cimento_queimado",
+    "ceramica_bege",
+    "ceramica_vermelha"
+   ],
+   "molhado": [
+    "ceramica_bege",
+    "ceramica_cinza"
+   ],
+   "parede": [
+    "tinta_branca",
+    "tinta_areia",
+    "tinta_cinza_claro",
+    "tinta_mofada"
+   ],
+   "barrado": [
+    "azulejo_branco",
+    "ceramica_cinza"
+   ]
+  },
+  "anos_90": {
+   "anos": [
+    1986,
+    2002
+   ],
+   "seco": [
+    "ceramica_bege",
+    "ceramica_branca",
+    "laminado_claro"
+   ],
+   "molhado": [
+    "ceramica_branca",
+    "ceramica_bege"
+   ],
+   "parede": [
+    "tinta_branca",
+    "tinta_off_white",
+    "tinta_pessego",
+    "tinta_salmao",
+    "tinta_azul_claro"
+   ],
+   "barrado": [
+    "azulejo_branco",
+    "ceramica_branca",
+    "azulejo_azul"
+   ]
+  },
+  "anos_2000": {
+   "anos": [
+    2000,
+    2014
+   ],
+   "seco": [
+    "porcelanato",
+    "laminado_claro",
+    "ceramica_branca"
+   ],
+   "molhado": [
+    "porcelanato",
+    "ceramica_branca"
+   ],
+   "parede": [
+    "tinta_off_white",
+    "tinta_branca",
+    "tinta_cinza_claro",
+    "tinta_areia",
+    "tinta_coral"
+   ],
+   "barrado": [
+    "azulejo_branco",
+    "porcelanato",
+    "pastilha_azul"
+   ]
+  },
+  "recente": {
+   "anos": [
+    2014,
+    2026
+   ],
+   "seco": [
+    "porcelanato_grande",
+    "porcelanato_madeira",
+    "piso_vinilico",
+    "laminado_escuro"
+   ],
+   "molhado": [
+    "porcelanato_grande",
+    "porcelanato_escuro"
+   ],
+   "parede": [
+    "tinta_off_white",
+    "tinta_cinza_claro",
+    "tinta_verde_musgo",
+    "tinta_azul_marinho",
+    "tinta_menta"
+   ],
+   "barrado": [
+    "porcelanato_grande",
+    "azulejo_metro",
+    "pastilha_verde",
+    "marmore_travertino"
+   ]
+  },
+  "autoconstrucao": {
+   "anos": [
+    1970,
+    2026
+   ],
+   "seco": [
+    "cimento_queimado",
+    "ceramica_bege",
+    "cimento_vermelho",
+    "ceramica_rustica"
+   ],
+   "molhado": [
+    "cimento_queimado",
+    "ceramica_bege"
+   ],
+   "parede": [
+    "reboco_sem_pintura",
+    "bloco_concreto",
+    "tinta_branca",
+    "tinta_verde_agua",
+    "tinta_rosa",
+    "tinta_azul_claro",
+    "tinta_mofada"
+   ],
+   "barrado": [
+    "ceramica_bege",
+    "azulejo_branco"
+   ]
+  },
+  "ribeirinha": {
+   "anos": [
+    1960,
+    2026
+   ],
+   "seco": [
+    "assoalho_largo",
+    "madeira_ripada"
+   ],
+   "molhado": [
+    "assoalho_largo",
+    "cimento_queimado"
+   ],
+   "parede": [
+    "madeira_ripada",
+    "lambri",
+    "tinta_verde_agua"
+   ],
+   "barrado": [
+    "ceramica_bege"
+   ]
+  },
+  "rural": {
+   "anos": [
+    1900,
+    2026
+   ],
+   "seco": [
+    "cimento_vermelho",
+    "cimento_queimado",
+    "ceramica_rustica"
+   ],
+   "molhado": [
+    "cimento_queimado",
+    "ceramica_rustica"
+   ],
+   "parede": [
+    "tinta_off_white",
+    "reboco_cinza",
+    "tinta_azul_claro"
+   ],
+   "barrado": [
+    "azulejo_branco"
+   ]
+  }
+ },
+ "classe_seco": {
+  "A": [
+   "porcelanato_grande",
+   "porcelanato_madeira",
+   "marmore_travertino",
+   "laminado_escuro"
+  ],
+  "B": [
+   "porcelanato",
+   "laminado_claro",
+   "porcelanato_madeira",
+   "taco_mel"
+  ],
+  "E": [
+   "cimento_queimado",
+   "cimento_vermelho",
+   "chao_terra",
+   "ceramica_rustica"
+  ]
+ },
+ "classe_parede": {
+  "E": [
+   "reboco_sem_pintura",
+   "bloco_concreto",
+   "tinta_mofada",
+   "tinta_descascada"
+  ]
+ },
+ "reformas": [
+  {
+   "id": "cozinha_americana",
+   "nome": "parede da cozinha derrubada",
+   "desde": 1995,
+   "p": 0.35,
+   "classe": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  {
+   "id": "piso_novo_sala",
+   "nome": "porcelanato novo só na sala",
+   "desde": 2005,
+   "p": 0.4
+  },
+  {
+   "id": "banheiro_reformado",
+   "nome": "banheiro reformado",
+   "desde": 1990,
+   "p": 0.45
+  },
+  {
+   "id": "pintura_nova",
+   "nome": "pintura nova",
+   "desde": 2015,
+   "p": 0.5
+  },
+  {
+   "id": "grade_janelas",
+   "nome": "grade nas janelas",
+   "desde": 1985,
+   "p": 0.4,
+   "classe": [
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  {
+   "id": "em_obra",
+   "nome": "reforma em andamento",
+   "desde": 2026,
+   "p": 0.07
+  }
+ ]
+}

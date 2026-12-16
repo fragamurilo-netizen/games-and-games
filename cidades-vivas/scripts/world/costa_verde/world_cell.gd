@@ -1,0 +1,1273 @@
+class_name WorldCell
+extends RefCounted
+## Monta uma célula de 250 × 250 m do mapa: relevo (malha e colisão), ruas e rodovias (com
+## calçada, meio-fio, pontes e trilhos), prédios gerados (por tipo: casa, sobrado, prédio, torre,
+## barraco, palafita, galpão, chalé...), plantas por bioma, postes e árvores de rua.
+## Roda numa thread: só lê WorldData/Vegetation e devolve arrays; a cena é montada depois.
+
+const CELL := 250.0
+const FH := 3.0
+
+# estilos de fachada (UV2.x no shader facade.gdshader); +32 = fachada da frente (com porta)
+enum { S_PLASTER, S_BRICK, S_GLASS, S_SHOP, S_METAL, S_WOOD, S_TIMBER, S_LAJE, S_TELHA, S_ZINCO,
+	S_CONTAINER, S_STONE, S_GRID, S_PLAIN, S_MURO, S_POOL, S_FIELD, S_SEATS }
+const FRONT := 32
+
+# tipos de prédio (mesma ordem de cityplan.KIND_NAMES)
+enum { K_CASA, K_SOBRADO, K_PREDIO, K_TORRE, K_COMERCIO, K_BARRACO, K_BLOCO, K_GALPAO, K_CONTEINERES,
+	K_MANSAO, K_CHALE, K_ENXAIMEL, K_IGREJA, K_CAMPUS, K_LAMINA, K_MINISTERIO, K_PALACIO, K_TERMINAL,
+	K_HANGAR, K_ESTADIO, K_SITIO, K_CELEIRO, K_POSTO, K_PALAFITA, K_USINA }
+const FL_POOL := 1
+const FL_STILTS := 2
+const FL_GLASS := 4
+const FL_WALL := 8
+
+const PASTEL := ["#f1ece0", "#efe2c2", "#f3d9a4", "#e9c39b", "#f0b9a3", "#cfe0e8", "#bcd3c3", "#d9d2e6", "#e6e6e6", "#f5e8b8", "#e8a87c", "#c7ccd1", "#ffffff", "#d8c3a5", "#a9c4d8", "#e2b8b8"]
+const VIVID := ["#e2b33c", "#4f8fc0", "#d96b4a", "#6aa67a", "#e98fb0", "#f2d16b", "#5fb3b3", "#c0574a", "#9e7bc4", "#f0f0f0", "#3d7f6a", "#e07b39"]
+const ROOF := ["#a65233", "#8f4a2f", "#b86a42", "#6f4a3a", "#5e5e5e", "#8a3d2b"]
+const TOWER := ["#7d93a6", "#5d7487", "#8fa3a0", "#a3a8ad", "#6b7f99", "#4f6070"]
+
+var data: WorldData
+var veg: Vegetation
+var cx := 0
+var cz := 0
+var ox := 0.0
+var oz := 0.0
+var step := 5.0
+var n := 51
+var grid := PackedFloat32Array()      # (n + 2)² com borda
+var rng := RandomNumberGenerator.new()
+var occ := PackedByteArray()          # 2 m, 125 × 125
+const OCC_RES := 2.0
+const OCC_N := 125
+
+var terrain := {}
+var roads := GeoBuf.new()
+var structs := GeoBuf.new()
+var facades := GeoBuf.new()
+var boxes: Array = []                 # [Transform3D, Vector3 size]
+var trunks: Array = []                # [Vector3 pos, raio, altura]
+var plants: Dictionary = {}           # espécie -> Array[Transform3D]
+var lamps: Array = []                 # Transform3D
+var lights: Array = []                # Vector3 (luz de rua)
+
+
+static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
+	var c := WorldCell.new()
+	c.data = d
+	c.veg = v
+	c.cx = ccx
+	c.cz = ccz
+	c.ox = ccx * CELL
+	c.oz = ccz * CELL
+	c.rng.seed = hash(Vector2i(ccx, ccz)) & 0x7fffffff
+	c._run()
+	return c
+
+
+func _run() -> void:
+	occ.resize(OCC_N * OCC_N)
+	var all_roads := data.roads_in_cell(cx, cz)
+	_terrain(all_roads)
+	var blds := data.buildings_in_cell(cx, cz)
+	for b: Dictionary in blds:
+		if int(floor(float(b["x"]) / CELL)) == cx and int(floor(float(b["z"]) / CELL)) == cz:
+			_building(b)
+		_occ_rect(b["x"], b["z"], b["w"] + 2.0, b["d"] + 2.0, b["rot"])
+	for a: Dictionary in data.areas_in_cell(cx, cz):
+		var tipo := String(a["tipo"])
+		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
+			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
+		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
+			_area(a)
+	for rd: Dictionary in all_roads:
+		var home := (rd["pts"] as PackedVector3Array)[0]
+		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
+		_road(rd, mine)
+	_vegetation()
+
+
+# ------------------------------------------------------------------ relevo
+
+func _terrain(all_roads: Array) -> void:
+	var cell_rect := Rect2(ox, oz, CELL, CELL)
+	var near_pa := cell_rect.grow(80.0).intersects(data.pa_rect)
+	step = 2.5 if near_pa else 5.0
+	n = int(CELL / step) + 1
+	var prof: Array = []
+	for rd: Dictionary in all_roads:
+		if int(rd["cls"]) in WorldData.PROFILED:
+			var pts: PackedVector3Array = rd["pts"]
+			var r := Rect2(pts[0].x, pts[0].z, 0, 0)
+			for p in pts:
+				r = r.expand(Vector2(p.x, p.z))
+			rd["bb"] = r.grow(float(rd["hw"]) + 64.0)
+			prof.append(rd)
+	var m := n + 2
+	grid.resize(m * m)
+	for j in m:
+		var z := oz + (j - 1) * step
+		for i in m:
+			var x := ox + (i - 1) * step
+			var hh := data.base_height(x, z)
+			for rd: Dictionary in prof:
+				if (rd["bb"] as Rect2).has_point(Vector2(x, z)):
+					hh = WorldData.road_blend(rd, x, z, hh)
+			grid[j * m + i] = hh
+	# malha
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	verts.resize(n * n)
+	norms.resize(n * n)
+	var heights := PackedFloat32Array()
+	heights.resize(n * n)
+	for j in n:
+		for i in n:
+			var g := (j + 1) * m + (i + 1)
+			var hh := grid[g]
+			heights[j * n + i] = hh
+			verts[j * n + i] = Vector3(ox + i * step, hh, oz + j * step)
+			norms[j * n + i] = Vector3(grid[g - 1] - grid[g + 1], 2.0 * step, grid[g - m] - grid[g + m]).normalized()
+	var pa := data.pa_rect
+	for j in n - 1:
+		for i in n - 1:
+			var x0 := ox + i * step
+			var z0 := oz + j * step
+			if near_pa and x0 >= pa.position.x and x0 + step <= pa.end.x and z0 >= pa.position.y and z0 + step <= pa.end.y:
+				continue
+			var a := j * n + i
+			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	# colisão: os mesmos triângulos (sem as saias), já em ordem de faces; o morro em cima de um
+	# túnel fica sem colisão no corredor da via (o túnel tem chão, paredes e teto próprios)
+	var tun := _tunnel_segments(all_roads)
+	var faces := PackedVector3Array()
+	faces.resize(idx.size())
+	var nfc := 0
+	for q in range(0, idx.size(), 3):
+		var a := verts[idx[q]]
+		var b := verts[idx[q + 1]]
+		var c := verts[idx[q + 2]]
+		if not tun.is_empty() and _in_tunnel(tun, (a + b + c) / 3.0):
+			continue
+		faces[nfc] = a
+		faces[nfc + 1] = b
+		faces[nfc + 2] = c
+		nfc += 3
+	faces.resize(nfc)
+	# saias nas bordas (escondem frestas entre células de passo diferente)
+	var edges := [[0, 1, 0], [n * (n - 1), 1, 0], [0, n, 1], [n - 1, n, 1]]
+	for e in edges:
+		var start: int = e[0]
+		var stride: int = e[1]
+		var base := verts.size()
+		for k in n:
+			var vi := start + k * stride
+			verts.append(verts[vi] - Vector3(0, 1.8, 0))
+			norms.append(norms[vi])
+		for k in n - 1:
+			var a := start + k * stride
+			var b := a + stride
+			idx.append_array([a, base + k, b, b, base + k, base + k + 1])
+			idx.append_array([a, b, base + k, b, base + k + 1, base + k])
+	terrain = {"v": verts, "n": norms, "i": idx, "faces": faces, "heights": heights, "n_side": n, "step": step}
+
+
+## Trechos de túnel (os dois pontos dentro do morro) das vias que passam pela célula.
+## Ferrovia fica de fora: carro não anda nos trilhos dentro do morro.
+func _tunnel_segments(all_roads: Array) -> Array:
+	var out: Array = []
+	for rd: Dictionary in all_roads:
+		if int(rd["cls"]) == WorldData.FERROVIA:
+			continue
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		for i in pts.size() - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+				out.append([pts[i], pts[i + 1], float(rd["hw"])])
+	return out
+
+
+## O ponto está no corredor de um túnel, na altura da via ou acima (é morro por cima dela)?
+static func _in_tunnel(tun: Array, p: Vector3) -> bool:
+	for t: Array in tun:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var abx := b.x - a.x
+		var abz := b.z - a.z
+		var l2 := abx * abx + abz * abz
+		if l2 < 1e-6:
+			continue
+		var k := clampf(((p.x - a.x) * abx + (p.z - a.z) * abz) / l2, 0.0, 1.0)
+		var dx := p.x - a.x - abx * k
+		var dz := p.z - a.z - abz * k
+		var hw: float = t[2]
+		if dx * dx + dz * dz < (hw + 2.5) * (hw + 2.5) and p.y > lerpf(a.y, b.y, k) - 0.3:
+			return true
+	return false
+
+
+## Caixa inclinada ao longo de um trecho de via (de p0 a p1), com o topo `top` acima da linha
+## da via e `h` de altura, deslocada `side` metros para o lado. Para tabuleiro de ponte, chão e
+## parede de túnel e guarda-corpo: emendam sem degrau mesmo na rampa.
+func _seg_box(p0: Vector3, p1: Vector3, width: float, top: float, h: float, side := 0.0, extra := 0.5) -> void:
+	var d := p1 - p0
+	var flat := Vector2(d.x, d.z).length()
+	if flat < 0.05:
+		return
+	var pitch := atan2(d.y, flat)
+	var basis := Basis(Vector3.UP, atan2(d.x, d.z)) * Basis(Vector3.RIGHT, -pitch)
+	var mid := (p0 + p1) * 0.5 + basis * Vector3(side, top - h * 0.5, 0.0)
+	boxes.append([Transform3D(basis, mid), Vector3(width, h, d.length() + extra)])
+
+
+func grid_h(x: float, z: float) -> float:
+	var m := n + 2
+	var fx := (x - ox) / step + 1.0
+	var fz := (z - oz) / step + 1.0
+	var i := clampi(int(floor(fx)), 0, m - 2)
+	var j := clampi(int(floor(fz)), 0, m - 2)
+	var tx := clampf(fx - i, 0.0, 1.0)
+	var tz := clampf(fz - j, 0.0, 1.0)
+	var a := grid[j * m + i]
+	var b := grid[j * m + i + 1]
+	var c := grid[(j + 1) * m + i]
+	var d := grid[(j + 1) * m + i + 1]
+	if tx + tz <= 1.0:
+		return a + (b - a) * tx + (c - a) * tz
+	return d + (c - d) * (1.0 - tx) + (b - d) * (1.0 - tz)
+
+
+func _ground(x: float, z: float) -> float:
+	if x >= ox - step and x <= ox + CELL + step and z >= oz - step and z <= oz + CELL + step:
+		return grid_h(x, z)
+	return data.base_height(x, z)
+
+
+# ------------------------------------------------------------------ ocupação (para as plantas)
+
+func _occ_mark(x: float, z: float) -> void:
+	var i := int((x - ox) / OCC_RES)
+	var j := int((z - oz) / OCC_RES)
+	if i >= 0 and j >= 0 and i < OCC_N and j < OCC_N:
+		occ[j * OCC_N + i] = 1
+
+
+func _occ_free(x: float, z: float) -> bool:
+	var i := int((x - ox) / OCC_RES)
+	var j := int((z - oz) / OCC_RES)
+	if i < 0 or j < 0 or i >= OCC_N or j >= OCC_N:
+		return true
+	return occ[j * OCC_N + i] == 0
+
+
+func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
+	var b := Basis(Vector3.UP, rot)
+	var steps_w := int(ceil(w / OCC_RES)) + 1
+	var steps_d := int(ceil(d / OCC_RES)) + 1
+	for a in steps_w:
+		for c in steps_d:
+			var lp := Vector3(-w * 0.5 + a * w / maxf(steps_w - 1, 1), 0, -d * 0.5 + c * d / maxf(steps_d - 1, 1))
+			var wp := b * lp
+			_occ_mark(x + wp.x, z + wp.z)
+
+
+# ------------------------------------------------------------------ vias
+
+func _road(rd: Dictionary, mine: bool) -> void:
+	var cls: int = rd["cls"]
+	var pts: PackedVector3Array = rd["pts"]
+	var fl: PackedByteArray = rd["flags"]
+	var hw: float = rd["hw"]
+	var np := pts.size()
+	if np < 2:
+		return
+	var profiled := cls in WorldData.PROFILED
+	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
+	var sw := 3.5 if cls == WorldData.AVENIDA else (2.4 if cls == WorldData.RUA else 0.0)
+	# ocupação (plantas não nascem no leito)
+	var s_acc := 0.0
+	for i in np:
+		if fl[i] & WorldData.V_TUNNEL:
+			continue
+		var p := pts[i]
+		var t := _tangent(pts, i)
+		var nn := Vector3(-t.z, 0, t.x)
+		var k := -hw - sw - 1.0
+		while k <= hw + sw + 1.0:
+			_occ_mark(p.x + nn.x * k, p.z + nn.z * k)
+			k += 1.6
+		if i < np - 1:
+			# ao longo do trecho inteiro (a cada 1,5 m), não só nas pontas: sem isso nasciam
+			# árvores (com tronco de colisão) no meio das vias de trechos longos
+			var q := pts[i + 1]
+			var seg_l := Vector2(q.x - p.x, q.z - p.z).length()
+			var steps := maxi(int(ceil(seg_l / 1.5)), 1)
+			var tq := _tangent(pts, i + 1)
+			var nq := Vector3(-tq.z, 0, tq.x)
+			for st in range(1, steps):
+				var f := float(st) / steps
+				var mid := p.lerp(q, f)
+				var nm := nn.lerp(nq, f).normalized()
+				var kk := -hw - sw - 1.0
+				while kk <= hw + sw + 1.0:
+					_occ_mark(mid.x + nm.x * kk, mid.z + nm.z * kk)
+					kk += 1.6
+	if not mine:
+		return
+	var cols: PackedFloat32Array
+	if hw >= 5.0:
+		cols = PackedFloat32Array([-1.0, -0.5, 0.0, 0.5, 1.0])
+	else:
+		cols = PackedFloat32Array([-1.0, 0.0, 1.0])
+	var nc := cols.size()
+	var rows_base := roads.size()
+	var arc := 0.0
+	var lift := 0.05 if cls != WorldData.FERROVIA else 0.12
+	var normals := []
+	for i in np:
+		var p := pts[i]
+		if i > 0:
+			arc += Vector2(p.x - pts[i - 1].x, p.z - pts[i - 1].z).length()
+		var t := _tangent(pts, i)
+		var nn := Vector3(-t.z, 0, t.x)
+		normals.append(nn)
+		var bridge := (fl[i] & 2) != 0
+		for c in cols:
+			var o := c * hw
+			var x := p.x + nn.x * o
+			var z := p.z + nn.z * o
+			var y: float
+			if profiled or bridge:
+				y = p.y + lift - absf(c) * 0.06
+			else:
+				y = _ground(x, z) + lift
+			roads.vert(Vector3(x, y, z), Vector3.UP, Color.WHITE, Vector2(o, arc), Vector2(cls, float(fl[i] & 1)))
+	for i in np - 1:
+		if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+			continue
+		for c in nc - 1:
+			var a := rows_base + i * nc + c
+			var b := a + nc
+			# sentido horário visto de cima (a frente no Godot)
+			roads.idx.append_array([a, b, a + 1, a + 1, b, b + 1])
+	# calçadas e meio-fio (não nos cruzamentos)
+	if city and sw > 0.0:
+		var arc2 := 0.0
+		for i in np - 1:
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			var seglen := Vector2(p1.x - p0.x, p1.z - p0.z).length()
+			if ((fl[i] | fl[i + 1]) & 3) != 0:
+				arc2 += seglen
+				continue
+			var n0: Vector3 = normals[i]
+			var n1: Vector3 = normals[i + 1]
+			for side: float in [-1.0, 1.0]:
+				var ia := p0 + n0 * side * hw
+				var ib := p1 + n1 * side * hw
+				var oa := p0 + n0 * side * (hw + sw)
+				var ob := p1 + n1 * side * (hw + sw)
+				var ya := _ground(ia.x, ia.z) + 0.05
+				var yb := _ground(ib.x, ib.z) + 0.05
+				var ta := maxf(_ground(oa.x, oa.z), ya) + 0.17
+				var tb := maxf(_ground(ob.x, ob.z), yb) + 0.17
+				var top_a := ya + 0.17
+				var top_b := yb + 0.17
+				ta = maxf(ta, top_a)
+				tb = maxf(tb, top_b)
+				var st := Vector2(20, 0)
+				roads.quad(Vector3(ia.x, top_a, ia.z), Vector3(ib.x, top_b, ib.z), Vector3(ob.x, tb, ob.z), Vector3(oa.x, ta, oa.z), Vector3.UP, Color.WHITE,
+					Vector2(side * hw, arc2), Vector2(side * hw, arc2 + seglen), Vector2(side * (hw + sw), arc2 + seglen), Vector2(side * (hw + sw), arc2), st)
+				var cn := -n0 * side
+				roads.quad(Vector3(ia.x, ya - 0.05, ia.z), Vector3(ib.x, yb - 0.05, ib.z), Vector3(ib.x, top_b, ib.z), Vector3(ia.x, top_a, ia.z), cn, Color.WHITE,
+					Vector2(arc2, 0), Vector2(arc2 + seglen, 0), Vector2(arc2 + seglen, 0.22), Vector2(arc2, 0.22), Vector2(21, 0))
+				var on := n0 * side
+				roads.quad(Vector3(oa.x, ta - 0.6, oa.z), Vector3(ob.x, tb - 0.6, ob.z), Vector3(ob.x, tb, ob.z), Vector3(oa.x, ta, oa.z), on, Color.WHITE,
+					Vector2(arc2, 0), Vector2(arc2 + seglen, 0), Vector2(arc2 + seglen, 0.6), Vector2(arc2, 0.6), Vector2(21, 0))
+			arc2 += seglen
+		_street_furniture(rd, pts, fl, normals, hw, sw)
+	# ponte: tabuleiro, guarda-corpo e pilares
+	for i in np - 1:
+		if (fl[i] & 2) == 0 or (fl[i + 1] & 2) == 0:
+			continue
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var n0: Vector3 = normals[i]
+		var n1: Vector3 = normals[i + 1]
+		var grey := Color("#b9b6ae")
+		for side: float in [-1.0, 1.0]:
+			var a := p0 + n0 * side * (hw + 0.6)
+			var b := p1 + n1 * side * (hw + 0.6)
+			var on := n0 * side
+			structs.quad(Vector3(a.x, p0.y - 1.4, a.z), Vector3(b.x, p1.y - 1.4, b.z), Vector3(b.x, p1.y + 1.0, b.z), Vector3(a.x, p0.y + 1.0, a.z), on, grey,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 2.4), Vector2(0, 2.4), Vector2(S_PLAIN, 30.0))
+			var ai := p0 + n0 * side * (hw + 0.3)
+			var bi := p1 + n1 * side * (hw + 0.3)
+			structs.quad(Vector3(ai.x, p0.y + 0.05, ai.z), Vector3(bi.x, p1.y + 0.05, bi.z), Vector3(bi.x, p1.y + 1.0, bi.z), Vector3(ai.x, p0.y + 1.0, ai.z), -on, grey,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+			structs.quad(Vector3(ai.x, p0.y + 1.0, ai.z), Vector3(bi.x, p1.y + 1.0, bi.z), Vector3(b.x, p1.y + 1.0, b.z), Vector3(a.x, p0.y + 1.0, a.z), Vector3.UP, grey,
+				Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+		var l0 := p0 - n0 * (hw + 0.6)
+		var r0 := p0 + n0 * (hw + 0.6)
+		var l1 := p1 - n1 * (hw + 0.6)
+		var r1 := p1 + n1 * (hw + 0.6)
+		structs.quad(Vector3(l0.x, p0.y - 1.4, l0.z), Vector3(r0.x, p0.y - 1.4, r0.z), Vector3(r1.x, p1.y - 1.4, r1.z), Vector3(l1.x, p1.y - 1.4, l1.z), Vector3.DOWN, grey,
+			Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+		if i % 2 == 0:
+			var gy := _ground(p0.x, p0.z) - 1.0
+			if p0.y - 1.4 - gy > 1.0:
+				for side: float in [-1.0, 1.0]:
+					var pp := p0 + n0 * side * hw * 0.55
+					structs.cyl(Vector3(pp.x, gy, pp.z), 0.8, p0.y - 1.4 - gy, 10, grey, Vector2(S_PLAIN, 30.0), false)
+		# tabuleiro inclinado com a via (caixas niveladas faziam degraus de até 2 m na rampa da
+		# ponte) e guarda-corpo dos dois lados (o carro não cai da ponte)
+		_seg_box(p0, p1, (hw + 0.6) * 2.0, 0.05, 1.3)
+		for side: float in [-1.0, 1.0]:
+			_seg_box(p0, p1, 0.35, 1.0, 1.1, side * (hw + 0.42), 0.3)
+	# túnel: chão, paredes e teto, e o morro por cima preenchido em caixas (o relevo ficou sem
+	# colisão no corredor, ver _in_tunnel)
+	if cls != WorldData.FERROVIA:
+		for i in np - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) == 0:
+				continue
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			_seg_box(p0, p1, (hw + 2.6) * 2.0, 0.05, 1.3)
+			for side: float in [-1.0, 1.0]:
+				_seg_box(p0, p1, 1.0, 7.5, 8.0, side * (hw + 1.7), 0.3)
+			var d := p1 - p0
+			var flat := Vector2(d.x, d.z).length()
+			var yaw := atan2(d.x, d.z)
+			var nseg := maxi(int(ceil(flat / 5.0)), 1)
+			for k in nseg:
+				var f := (k + 0.5) / nseg
+				var c := p0.lerp(p1, f)
+				var roof := c.y + 7.0
+				var surf := _ground(c.x, c.z) - 0.1
+				if surf - roof < 0.4:
+					surf = roof + 0.4
+				boxes.append([Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, (roof + surf) * 0.5, c.z)), Vector3((hw + 6.0) * 2.0, surf - roof, flat / nseg + 0.4)])
+	# boca de túnel onde a via entra no morro
+	for i in np - 1:
+		var t0 := (fl[i] & WorldData.V_TUNNEL) != 0
+		var t1 := (fl[i + 1] & WorldData.V_TUNNEL) != 0
+		if t0 != t1:
+			var outside := i if t1 else i + 1
+			var inside := i + 1 if t1 else i
+			_portal(pts[outside], pts[inside], hw)
+	# cerca de arame na beira das estradas do campo (pasto, lavoura, cerrado)
+	if cls == WorldData.VICINAL or cls == WorldData.ESTRADA_TERRA or cls == WorldData.RODOVIA or cls == WorldData.RODOVIA_DUPLA:
+		_rural_fence(pts, fl, normals, hw + (5.0 if cls == WorldData.VICINAL else 9.0))
+	# trilhos
+	if cls == WorldData.FERROVIA:
+		var steel := Color("#6d6a66")
+		for i in np - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+				continue
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			var n0: Vector3 = normals[i]
+			var n1: Vector3 = normals[i + 1]
+			for side: float in [-0.72, 0.72]:
+				var a := p0 + n0 * side
+				var b := p1 + n1 * side
+				var y0 := p0.y + 0.14
+				var y1 := p1.y + 0.14
+				for dd: float in [-0.04, 0.04]:
+					var na := n0 * signf(dd)
+					structs.quad(Vector3(a.x + n0.x * dd, y0, a.z + n0.z * dd), Vector3(b.x + n1.x * dd, y1, b.z + n1.z * dd), Vector3(b.x + n1.x * dd, y1 + 0.15, b.z + n1.z * dd), Vector3(a.x + n0.x * dd, y0 + 0.15, a.z + n0.z * dd), na, steel,
+						Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+				structs.quad(Vector3(a.x - n0.x * 0.04, y0 + 0.15, a.z - n0.z * 0.04), Vector3(b.x - n1.x * 0.04, y1 + 0.15, b.z - n1.z * 0.04), Vector3(b.x + n1.x * 0.04, y1 + 0.15, b.z + n1.z * 0.04), Vector3(a.x + n0.x * 0.04, y0 + 0.15, a.z + n0.z * 0.04), Vector3.UP, Color("#a9a7a3"),
+					Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+
+
+func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
+	## Boca de túnel: pórtico de concreto virado para fora e o fundo escuro.
+	var dir := Vector3(in_p.x - out_p.x, 0, in_p.z - out_p.z).normalized()
+	var at := out_p + dir * 2.0
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+	var w := hw * 2.0 + 3.0
+	var hh := 7.5 if hw > 4.0 else 6.0
+	var conc := Color("#a8a49b")
+	var xf := Transform3D(basis, Vector3(at.x, at.y, at.z))
+	# paredes laterais, verga e muro de testa até o morro
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5, hh * 0.5, 0)), Vector3(1.5, hh, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.5, hh * 0.5, 0)), Vector3(1.5, hh, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 1.5, 0)), Vector3(w + 6.0, 3.0, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 6.0, 1.5)), Vector3(w + 14.0, 9.0, 1.0), conc.darkened(0.08), S_STONE, S_LAJE, 30.0, at.y)
+	# fundo escuro (a boca)
+	structs.quad(xf * Vector3(-w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, hh, 6.0), xf * Vector3(-w * 0.5, hh, 6.0),
+		-(basis * Vector3.BACK), Color("#0b0b0c"), Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+	# sem caixa de colisão no fundo: o túnel é de passar (chão, paredes e teto em _road)
+
+
+func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
+	var every_tree: float = veg.street.get("arvore_cada", 17.0)
+	var every_lamp: float = veg.street.get("poste_cada", 32.0)
+	var arc := 0.0
+	var next_tree := rng.randf_range(2.0, every_tree)
+	var next_lamp := rng.randf_range(4.0, every_lamp)
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var di := data.district_info(pts[0].x, pts[0].z)
+	var orla := String(di.get("estilo", "")) == "orla_alta"
+	for i in pts.size() - 1:
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var seg := Vector2(p1.x - p0.x, p1.z - p0.z).length()
+		var junction := ((fl[i] | fl[i + 1]) & 3) != 0
+		while next_lamp < arc + seg:
+			var t := (next_lamp - arc) / maxf(seg, 0.01)
+			var p := p0.lerp(p1, t)
+			var nn: Vector3 = normals[i]
+			if not junction:
+				var lp := p + nn * side * (hw + 0.6)
+				var dir := -nn * side
+				lamps.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), Vector3(lp.x, _ground(lp.x, lp.z) + 0.2, lp.z)))
+				lights.append(lp + dir * 1.6 + Vector3(0, 6.6, 0))
+				side = -side
+			next_lamp += every_lamp
+		while next_tree < arc + seg:
+			var t := (next_tree - arc) / maxf(seg, 0.01)
+			var p := p0.lerp(p1, t)
+			var nn: Vector3 = normals[i]
+			for s: float in [-1.0, 1.0]:
+				var tp := p + nn * s * (hw + sw - 0.8)
+				if junction or rng.randf() < 0.25:
+					continue
+				var b := data.biome_at(tp.x, tp.z)
+				if b != WorldData.URBANO and b != WorldData.PARQUE:
+					continue
+				var sp := "coqueiro" if orla and rng.randf() < 0.7 else "arvore_rua"
+				_plant(sp, Vector3(tp.x, _ground(tp.x, tp.z) + 0.15, tp.z), rng.randf_range(0.8, 1.15))
+			next_tree += every_tree * rng.randf_range(0.8, 1.25)
+		arc += seg
+
+
+func _rural_fence(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, off: float) -> void:
+	## Mourões de madeira a cada 4 m com quatro fios, dos dois lados, só onde é terra de fazenda.
+	var wood := Color("#6b5340")
+	var wire := Color("#8d8f92")
+	for side: float in [-1.0, 1.0]:
+		var prev := Vector3.ZERO
+		var has_prev := false
+		var carry := 0.0
+		for i in pts.size() - 1:
+			if ((fl[i] | fl[i + 1]) & 6) != 0:
+				has_prev = false
+				continue
+			var a := pts[i] + (normals[i] as Vector3) * side * off
+			var b := pts[i + 1] + (normals[i + 1] as Vector3) * side * off
+			var seg := Vector2(b.x - a.x, b.z - a.z).length()
+			var t := carry
+			while t < seg:
+				var p := a.lerp(b, t / maxf(seg, 0.01))
+				t += 4.0
+				var bio := data.biome_at(p.x, p.z)
+				if not (bio == WorldData.PASTO or bio == WorldData.LAVOURA or bio == WorldData.CERRADO or bio == WorldData.CANA or bio == WorldData.TERRA) or not _occ_free(p.x, p.z):
+					has_prev = false
+					continue
+				p.y = _ground(p.x, p.z)
+				structs.cyl(Vector3(p.x, p.y - 0.2, p.z), 0.07, 1.6, 5, wood, Vector2(S_PLAIN, 30.0), false)
+				if has_prev and prev.distance_to(p) < 6.0:
+					var nn := Vector3(-(p.z - prev.z), 0, p.x - prev.x).normalized()
+					for hy: float in [0.45, 0.75, 1.05, 1.32]:
+						structs.quad(prev + Vector3(0, hy, 0), p + Vector3(0, hy, 0), p + Vector3(0, hy + 0.025, 0), prev + Vector3(0, hy + 0.025, 0), nn, wire,
+							Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+						structs.quad(p + Vector3(0, hy, 0), prev + Vector3(0, hy, 0), prev + Vector3(0, hy + 0.025, 0), p + Vector3(0, hy + 0.025, 0), -nn, wire,
+							Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+				prev = p
+				has_prev = true
+			carry = t - seg
+
+
+static func _tangent(pts: PackedVector3Array, i: int) -> Vector3:
+	var a := pts[maxi(i - 1, 0)]
+	var b := pts[mini(i + 1, pts.size() - 1)]
+	var t := Vector3(b.x - a.x, 0, b.z - a.z)
+	if t.length_squared() < 1e-8:
+		return Vector3.FORWARD
+	return t.normalized()
+
+
+# ------------------------------------------------------------------ prédios
+
+func _pick(arr: Array, k: int) -> Color:
+	return Color(String(arr[k % arr.size()]))
+
+
+func _building(b: Dictionary) -> void:
+	var kind: int = b["kind"]
+	var w: float = b["w"]
+	var d: float = b["d"]
+	var rot: float = b["rot"]
+	var floors: int = maxi(1, int(b["floors"]))
+	var pal: int = b["pal"]
+	var flags: int = b["flags"]
+	var x: float = b["x"]
+	var z: float = b["z"]
+	var basis := Basis(Vector3.UP, rot)
+	var seed_v := fmod(pal * 0.6180339, 1.0) * 0.98
+	# chão: o prédio fica nivelado no ponto mais alto, com embasamento até o mais baixo
+	var gmin := 1e9
+	var gmax := -1e9
+	for c: Vector3 in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(w, 0, d), Vector3(-w, 0, d), Vector3.ZERO]:
+		var wp := basis * (c * 0.5)
+		var gh := _ground(x + wp.x, z + wp.z)
+		gmin = minf(gmin, gh)
+		gmax = maxf(gmax, gh)
+	var floor_y := gmax + 0.12
+	var stilts := (flags & FL_STILTS) != 0 and float(b["base"]) > -9000.0
+	if stilts:
+		floor_y = maxf(float(b["base"]), gmax + 0.3)
+	var origin := Vector3(x, floor_y, z)
+	var xf := Transform3D(basis, origin)
+	if not stilts and gmax - gmin > 0.08:
+		var fh := floor_y - gmin + 0.4
+		facades.box(Transform3D(basis, Vector3(x, gmin - 0.4 + fh * 0.5, z)), Vector3(w + 0.3, fh, d + 0.3), Color("#9b968c"), S_PLAIN, S_LAJE, seed_v + 40.0, gmin - 0.4)
+	var total_h := 0.0
+	match kind:
+		K_CASA, K_SITIO:
+			var col := _pick(PASTEL, pal) if kind == K_CASA else _pick(["#f3efe6", "#efe2c2", "#e9d6b6", "#dfe7da"], pal)
+			total_h = floors * FH
+			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, FH, floor_y)
+			if pal % 5 < 2 and kind == K_CASA:
+				_flat_roof(xf, w, d, total_h, col, seed_v, pal)
+			else:
+				facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, minf(w, d) * 0.24, 0.5, _pick(ROOF, pal / 3), S_TELHA, seed_v, pal % 3 != 0)
+			if kind == K_SITIO:
+				_veranda(xf, w, d, col, seed_v)
+			if flags & FL_WALL:
+				_front_wall(xf, w, d, _pick(PASTEL, pal + 5), seed_v)
+			if flags & FL_POOL:
+				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, -d * 0.5 - 3.5)), Vector3(w * 0.55, 0.12, 4.0), Color("#3aa6c9"), S_POOL, S_POOL, seed_v)
+		K_SOBRADO:
+			total_h = floors * 3.4
+			var col := _pick(VIVID, pal) if pal % 2 == 0 else _pick(PASTEL, pal)
+			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, 3.4, floor_y, S_SHOP + FRONT if pal % 3 == 0 else S_PLASTER + FRONT)
+			facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, d * 0.18, 0.4, _pick(ROOF, pal), S_TELHA, seed_v)
+			# platibanda da frente (fachada colonial)
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h + 0.6, d * 0.5 - 0.1)), Vector3(w, 1.2, 0.25), col, S_PLAIN, S_LAJE, seed_v)
+		K_PREDIO:
+			total_h = floors * FH + 1.0
+			var glass := (flags & FL_GLASS) != 0
+			var col := _pick(TOWER, pal) if glass else _pick(PASTEL, pal)
+			var front := S_SHOP + FRONT if pal % 3 == 0 else S_PLASTER + FRONT
+			_body(xf, w, d, total_h, col, S_GLASS if glass else S_PLASTER, seed_v, FH, floor_y, front, 4.0)
+			if not glass and floors >= 4:
+				_balconies(xf, w, d, floors, col, seed_v)
+			_flat_roof(xf, w, d, total_h, col, seed_v, pal, true)
+		K_TORRE, K_MINISTERIO:
+			total_h = floors * 3.4 + 2.0
+			var col := _pick(TOWER, pal)
+			_body(xf, w, d, total_h, col, S_GLASS, seed_v, 3.4, floor_y, S_GLASS + FRONT, 5.0)
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h + 3.0, 0)), Vector3(w * 0.7, 6.0, d * 0.7), col.darkened(0.15), S_GRID, S_LAJE, seed_v)
+			total_h += 6.0
+		K_COMERCIO:
+			total_h = 4.2 + (floors - 1) * FH
+			var col := _pick(VIVID if pal % 2 == 0 else PASTEL, pal)
+			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, FH, floor_y, S_SHOP + FRONT, 4.2)
+			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
+			# toldo
+			var tc := _pick(VIVID, pal + 3)
+			facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 3.4, d * 0.5 + 0.8)), Vector3(w * 0.9, 0.08, 1.6), tc, S_PLAIN, S_CONTAINER, seed_v)
+		K_BARRACO, K_PALAFITA:
+			var brick := kind == K_BARRACO and pal % 10 < 6
+			var col := Color("#b5653f") if brick else (_pick(VIVID, pal) if pal % 3 else _pick(PASTEL, pal))
+			if kind == K_PALAFITA:
+				col = _pick(["#8a6a4a", "#a07a52", "#6f8a9a", "#b0705a", "#7a9a6a", "#c9b48a"], pal)
+			var style := S_BRICK if brick else (S_WOOD if kind == K_PALAFITA else S_PLASTER)
+			var y := 0.0
+			var ww := w
+			var dd := d
+			for f in floors:
+				var off := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)) if f > 0 else Vector3.ZERO
+				var fxf := xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 1.4, 0) + off)
+				facades.box(fxf, Vector3(ww, 2.8, dd), col, style, S_LAJE, seed_v + f * 0.01, floor_y, true, style + FRONT)
+				y += 2.8
+				ww = maxf(3.5, ww + rng.randf_range(-0.6, 0.3))
+				dd = maxf(4.0, dd + rng.randf_range(-0.6, 0.3))
+			total_h = y
+			var top := xf * Transform3D(Basis.IDENTITY, Vector3(0, y, 0))
+			if kind == K_PALAFITA or pal % 4 == 0:
+				facades.gable(top, ww, dd, 0.9, 0.35, _pick(["#9aa0a3", "#8a8f91", "#a65233"], pal), S_ZINCO, seed_v)
+			else:
+				facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, 0.15, 0)), Vector3(ww, 0.3, dd), Color("#9c988f"), S_LAJE, S_LAJE, seed_v)
+				if pal % 3 == 0:
+					structs.cyl((top * Vector3(ww * 0.25, 0.3, -dd * 0.2)), 0.6, 0.9, 10, Color("#2f6fb0"), Vector2(S_PLAIN, 30.0 + seed_v))
+			if stilts:
+				_stilts(xf, w, d, floor_y)
+		K_BLOCO, K_CAMPUS:
+			total_h = floors * FH
+			var col := _pick(PASTEL, pal) if kind == K_BLOCO else _pick(["#e8e2d6", "#d6d0c4", "#c9b79c", "#e2d6c0"], pal)
+			_body(xf, w, d, total_h, col, S_GRID, seed_v, FH, floor_y, S_GRID + FRONT)
+			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
+			if kind == K_BLOCO:
+				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.5 + 1.4, total_h * 0.5 + 0.5, 0)), Vector3(2.8, total_h + 1.0, 4.0), col.darkened(0.08), S_PLAIN, S_LAJE, seed_v)
+		K_LAMINA:
+			var col := _pick(["#e9e4d8", "#d9d3c4", "#cfd6d8", "#e6dcc4"], pal)
+			var piloti := 3.5
+			var k := -w * 0.5 + 3.0
+			while k <= w * 0.5 - 3.0:
+				for zz: float in [-d * 0.3, d * 0.3]:
+					var pp := xf * Vector3(k, 0, zz)
+					structs.cyl(pp, 0.35, piloti, 8, Color("#d8d4cb"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+				k += 6.0
+			total_h = piloti + floors * FH
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, piloti + floors * FH * 0.5, 0)), Vector3(w, floors * FH, d), col, S_GRID, S_LAJE, seed_v, floor_y, false, S_GRID)
+			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
+		K_GALPAO, K_HANGAR, K_USINA:
+			var hh := 7.5 if kind == K_GALPAO else (12.0 if kind == K_HANGAR else 14.0)
+			var col := _pick(["#c9c5bb", "#b7bcc0", "#d1c2a3", "#9fb0b8", "#c4b8a8"], pal)
+			total_h = hh
+			_body(xf, w, d, hh, col, S_METAL, seed_v, hh, floor_y, S_METAL + FRONT)
+			facades.gable(xf * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, hh, 0)), d, w, minf(w, d) * 0.08, 0.6, Color("#9ea3a6"), S_ZINCO, seed_v)
+			if kind == K_USINA:
+				for k2 in 2:
+					structs.cyl(xf * Vector3(w * 0.3 - k2 * 6.0, 0, -d * 0.5 - 4.0), 1.6, 36.0, 12, Color("#b8b2a8"), Vector2(S_PLAIN, 30.0 + seed_v), true)
+		K_CONTEINERES:
+			var rows := maxi(1, int(w / 13.0))
+			var lines := maxi(1, int(d / 3.0))
+			for r in rows:
+				for l in lines:
+					var stack := rng.randi_range(1, maxi(1, floors))
+					for s in stack:
+						var cc := _pick(["#b0413e", "#2f6ea5", "#c98a2b", "#3f7f5a", "#8a8f93", "#d6d1c4", "#7a3e7a"], pal + r * 7 + l * 3 + s)
+						facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5 + 6.3 + r * 13.0, 1.3 + s * 2.6, -d * 0.5 + 1.3 + l * 2.9)), Vector3(12.1, 2.55, 2.45), cc, S_CONTAINER, S_CONTAINER, seed_v)
+			total_h = floors * 2.6
+		K_MANSAO:
+			total_h = floors * 3.3
+			var col := _pick(["#f4f2ee", "#e8e2d4", "#d9d6cf", "#f0e6d2", "#c9c3b8"], pal)
+			_body(xf, w * 0.62, d, total_h, col, S_PLASTER, seed_v, 3.3, floor_y, S_GLASS + FRONT)
+			var wing := xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.31 + w * 0.17, 0, d * 0.12))
+			_body(wing, w * 0.36, d * 0.7, 3.3, col.darkened(0.05), S_PLASTER, seed_v, 3.3, floor_y, S_GLASS + FRONT)
+			_flat_roof(xf, w * 0.62, d, total_h, col, seed_v, pal)
+			_flat_roof(wing, w * 0.36, d * 0.7, 3.3, col, seed_v, pal)
+			if flags & FL_POOL:
+				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, -d * 0.5 - 5.0)), Vector3(w * 0.6, 0.12, 6.0), Color("#3aa6c9"), S_POOL, S_POOL, seed_v)
+			_front_wall(xf, w, d, col.darkened(0.1), seed_v, 6.0)
+		K_CHALE, K_ENXAIMEL:
+			total_h = floors * 3.0
+			var col := _pick(["#7a5638", "#8f6a46", "#5f4532", "#a07c58"], pal) if kind == K_CHALE else _pick(["#f3eee2", "#efe6d0", "#f6f1e6"], pal)
+			var style := S_WOOD if kind == K_CHALE else S_TIMBER
+			_body(xf, w, d, total_h, col, style, seed_v, 3.0, floor_y, style + FRONT)
+			facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, d * 0.55, 0.7, _pick(["#3f3a36", "#6a2f24", "#4a3a2c", "#8a3d2b"], pal), S_TELHA, seed_v)
+			total_h += d * 0.55
+		K_IGREJA:
+			var col := _pick(["#f4f0e6", "#efe3c8", "#e9eef0"], pal)
+			var nh := 9.0
+			_body(xf, w, d, nh, col, S_STONE, seed_v, 4.5, floor_y, S_STONE + FRONT)
+			facades.gable(xf * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, nh, 0)), d, w, w * 0.35, 0.4, _pick(ROOF, pal), S_TELHA, seed_v)
+			var tw := minf(w * 0.32, 4.5)
+			var tower := xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, d * 0.5 + tw * 0.5 - 0.2))
+			_body(tower, tw, tw, nh + 10.0, col, S_STONE, seed_v, 4.5, floor_y, S_STONE)
+			facades.gable(tower * Transform3D(Basis.IDENTITY, Vector3(0, nh + 10.0, 0)), tw, tw, tw * 0.9, 0.2, Color("#6f6a62"), S_TELHA, seed_v, true)
+			total_h = nh + 10.0
+		K_PALACIO, K_TERMINAL:
+			var hh := 4.5 * floors if kind == K_PALACIO else 14.0
+			var col := Color("#f2f1ec") if kind == K_PALACIO else _pick(TOWER, pal)
+			_body(xf, w * 0.86, d * 0.8, hh, col, S_GLASS, seed_v, 4.5, floor_y, S_GLASS + FRONT)
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 0.4, 0)), Vector3(w + 4.0, 0.8, d + 4.0), Color("#efeeea"), S_PLAIN, S_LAJE, seed_v, floor_y, false)
+			var k := -w * 0.5
+			while k <= w * 0.5 + 0.1:
+				for zz: float in [-d * 0.5 - 1.0, d * 0.5 + 1.0]:
+					structs.cyl(xf * Vector3(k, 0, zz), 0.45, hh, 10, Color("#f5f4ef"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+				k += 9.0
+			total_h = hh + 0.8
+		K_ESTADIO:
+			_stadium(xf, w, d, seed_v)
+			total_h = 24.0
+		K_CELEIRO:
+			total_h = 6.0
+			var col := _pick(["#9b3b2e", "#8a5a3a", "#b0704a", "#7a6a5a"], pal)
+			_body(xf, w, d, total_h, col, S_WOOD, seed_v, 6.0, floor_y, S_WOOD + FRONT)
+			facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, d * 0.35, 0.5, Color("#8e9396"), S_ZINCO, seed_v)
+		K_POSTO:
+			var c1 := _pick(["#d62f2f", "#1f6fb2", "#f2b632", "#1d8a4a", "#e06a1c"], pal)
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 5.8, 3.0)), Vector3(w * 0.75, 0.7, d * 0.6), c1, S_PLAIN, S_PLAIN, seed_v)
+			for px: float in [-w * 0.25, w * 0.25]:
+				for pz: float in [0.5, 5.5]:
+					structs.cyl(xf * Vector3(px, 0, pz), 0.25, 5.5, 8, Color("#e8e8e8"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(px, 0.7, 3.0)), Vector3(0.8, 1.4, 0.5), Color("#f4f4f4"), S_PLAIN, S_PLAIN, seed_v)
+			var shop := xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, -d * 0.35))
+			_body(shop, w * 0.4, d * 0.3, 3.6, Color("#f3f1ec"), S_PLASTER, seed_v, 3.6, floor_y, S_SHOP + FRONT, 3.6)
+			_flat_roof(shop, w * 0.4, d * 0.3, 3.6, c1, seed_v, pal)
+			total_h = 6.2
+		_:
+			total_h = floors * FH
+			_body(xf, w, d, total_h, _pick(PASTEL, pal), S_PLASTER, seed_v, FH, floor_y)
+			_flat_roof(xf, w, d, total_h, Color.WHITE, seed_v, pal)
+	if kind == K_ESTADIO:
+		for k in 16:
+			var a := TAU * k / 16.0
+			var p := xf * Vector3(cos(a) * w * 0.5, 12.0, sin(a) * d * 0.5)
+			boxes.append([Transform3D(Basis(Vector3.UP, rot - a), p), Vector3(3.0, 24.0, maxf(w, d) * 0.22)])
+	elif kind != K_POSTO and kind != K_CONTEINERES:
+		boxes.append([Transform3D(basis, origin + Vector3(0, total_h * 0.5, 0)), Vector3(w, maxf(total_h, 2.0), d)])
+	elif kind == K_CONTEINERES:
+		boxes.append([Transform3D(basis, origin + Vector3(0, total_h * 0.5, 0)), Vector3(w, maxf(total_h, 2.0), d)])
+
+
+func _body(xf: Transform3D, w: float, d: float, h: float, col: Color, style: int, seed_v: float, fh: float, ground: float, front := -1, ground_floor := 0.0) -> void:
+	## Corpo do prédio. UV2.y leva a altura do andar (parte inteira ×10) e a semente (fração).
+	var fhv := floorf(fh * 10.0) + seed_v
+	if ground_floor > 0.0:
+		fhv = floorf(fh * 10.0) + seed_v
+	var bx := xf * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0))
+	facades.box(bx, Vector3(w, h, d), col, style, S_LAJE, fhv, xf.origin.y, true, front)
+
+
+func _flat_roof(xf: Transform3D, w: float, d: float, h: float, col: Color, seed_v: float, pal: int, big := false) -> void:
+	var top := xf * Transform3D(Basis.IDENTITY, Vector3(0, h, 0))
+	var t := 0.22
+	var ph := 0.9
+	# platibanda
+	facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, ph * 0.5, d * 0.5 - t * 0.5)), Vector3(w, ph, t), col, S_PLAIN, S_LAJE, seed_v)
+	facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, ph * 0.5, -d * 0.5 + t * 0.5)), Vector3(w, ph, t), col, S_PLAIN, S_LAJE, seed_v)
+	facades.box(top * Transform3D(Basis.IDENTITY, Vector3(w * 0.5 - t * 0.5, ph * 0.5, 0)), Vector3(t, ph, d - 2 * t), col, S_PLAIN, S_LAJE, seed_v)
+	facades.box(top * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5 + t * 0.5, ph * 0.5, 0)), Vector3(t, ph, d - 2 * t), col, S_PLAIN, S_LAJE, seed_v)
+	if big and w > 10.0 and d > 10.0:
+		# casa de máquinas e caixa d'água
+		facades.box(top * Transform3D(Basis.IDENTITY, Vector3(w * 0.15, 1.6, -d * 0.1)), Vector3(minf(6.0, w * 0.35), 3.2, minf(5.0, d * 0.3)), col.darkened(0.06), S_PLAIN, S_LAJE, seed_v)
+	if pal % 4 == 1 and w > 5.0:
+		# ar-condicionado
+		facades.box(top * Transform3D(Basis.IDENTITY, Vector3(-w * 0.25, 0.45, d * 0.2)), Vector3(0.9, 0.7, 0.6), Color("#e5e5e2"), S_PLAIN, S_PLAIN, seed_v)
+	if pal % 6 == 2 and w > 5.0:
+		structs.cyl(top * Vector3(-w * 0.2, 0.0, -d * 0.2), 0.7, 1.1, 10, Color("#2f6fb0"), Vector2(S_PLAIN, 30.0 + seed_v))
+
+
+func _balconies(xf: Transform3D, w: float, d: float, floors: int, col: Color, seed_v: float) -> void:
+	var bw := w * 0.72
+	for f in range(1, floors):
+		var y := 4.0 + (f - 1) * FH + 0.02
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, y, d * 0.5 + 0.65)), Vector3(bw, 0.16, 1.3), col.lightened(0.1), S_PLAIN, S_LAJE, seed_v)
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 0.55, d * 0.5 + 1.28)), Vector3(bw, 0.95, 0.06), Color("#cfd8dc"), S_GLASS, S_PLAIN, seed_v)
+
+
+func _front_wall(xf: Transform3D, w: float, d: float, col: Color, seed_v: float, dist := 2.2) -> void:
+	var z := d * 0.5 + dist
+	var wx := w + 1.0
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.95, z)), Vector3(wx, 1.9, 0.2), col, S_MURO, S_PLAIN, seed_v, xf.origin.y, true, S_MURO + FRONT)
+	for s: float in [-1.0, 1.0]:
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(s * wx * 0.5, 0.95, d * 0.5 + dist * 0.5)), Vector3(0.2, 1.9, dist), col, S_MURO, S_PLAIN, seed_v)
+
+
+func _veranda(xf: Transform3D, w: float, d: float, col: Color, seed_v: float) -> void:
+	facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 2.9, d * 0.5 + 1.3)), Vector3(w, 0.12, 2.6), Color("#a65233"), S_TELHA, S_TELHA, seed_v)
+	for s: float in [-0.45, 0.0, 0.45]:
+		structs.cyl(xf * Vector3(w * s, 0, d * 0.5 + 2.3), 0.1, 2.6, 6, Color("#6e5039"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+
+
+func _stilts(xf: Transform3D, w: float, d: float, floor_y: float) -> void:
+	for sx: float in [-0.42, 0.0, 0.42]:
+		for sz: float in [-0.42, 0.42]:
+			var p := xf * Vector3(w * sx, 0, d * sz)
+			var gy := _ground(p.x, p.z) - 1.0
+			if floor_y - gy > 0.2:
+				structs.cyl(Vector3(p.x, gy, p.z), 0.11, floor_y - gy, 6, Color("#5b4636"), Vector2(S_PLAIN, 30.0))
+
+
+func _stadium(xf: Transform3D, w: float, d: float, seed_v: float) -> void:
+	var seg := 40
+	var a0 := w * 0.5
+	var b0 := d * 0.5
+	var wall := Color("#d9d6cf")
+	for k in seg:
+		var t0 := TAU * k / seg
+		var t1 := TAU * (k + 1) / seg
+		var o0 := xf * Vector3(cos(t0) * a0, 0, sin(t0) * b0)
+		var o1 := xf * Vector3(cos(t1) * a0, 0, sin(t1) * b0)
+		var i0 := xf * Vector3(cos(t0) * a0 * 0.72, 0, sin(t0) * b0 * 0.66)
+		var i1 := xf * Vector3(cos(t1) * a0 * 0.72, 0, sin(t1) * b0 * 0.66)
+		var out_n := ((o0 + o1) * 0.5 - xf.origin)
+		out_n.y = 0
+		out_n = out_n.normalized()
+		facades.quad(o0, o1, o1 + Vector3(0, 22, 0), o0 + Vector3(0, 22, 0), out_n, wall, Vector2(0, 0), Vector2(1, 0), Vector2(1, 22), Vector2(0, 22), Vector2(S_GRID, 40.0 + seed_v))
+		var up_n := (out_n * -0.6 + Vector3(0, 1, 0)).normalized()
+		facades.quad(i0 + Vector3(0, 3.0, 0), i1 + Vector3(0, 3.0, 0), o1 + Vector3(0, 22, 0), o0 + Vector3(0, 22, 0), up_n, Color("#5a6f8a") if k % 2 == 0 else Color("#4f647e"),
+			Vector2(0, 0), Vector2(1, 0), Vector2(1, 24), Vector2(0, 24), Vector2(S_SEATS, seed_v))
+		facades.quad(i0, i1, i1 + Vector3(0, 3.0, 0), i0 + Vector3(0, 3.0, 0), -out_n, wall, Vector2(0, 0), Vector2(1, 0), Vector2(1, 3), Vector2(0, 3), Vector2(S_PLAIN, seed_v))
+	# campo
+	var fw := minf(a0 * 1.2, 105.0)
+	var fd := minf(b0 * 1.1, 68.0)
+	facades.quad(xf * Vector3(-fw * 0.5, 0.08, -fd * 0.5), xf * Vector3(fw * 0.5, 0.08, -fd * 0.5), xf * Vector3(fw * 0.5, 0.08, fd * 0.5), xf * Vector3(-fw * 0.5, 0.08, fd * 0.5), Vector3.UP, Color("#3f8a3a"),
+		Vector2(-fw * 0.5, -fd * 0.5), Vector2(fw * 0.5, -fd * 0.5), Vector2(fw * 0.5, fd * 0.5), Vector2(-fw * 0.5, fd * 0.5), Vector2(S_FIELD, seed_v))
+
+
+# ------------------------------------------------------------------ praças, campos, cemitérios
+
+func _strip(a: Vector3, b: Vector3, width: float, col: Color, style: int, seed_v: float, lift := 0.07) -> void:
+	## Faixa de piso que acompanha o chão (caminho de praça, calçada interna), em pedaços de 4 m.
+	var len := Vector2(b.x - a.x, b.z - a.z).length()
+	if len < 0.5:
+		return
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z) / len
+	var nn := Vector3(-dir.z, 0, dir.x) * (width * 0.5)
+	var segs := maxi(1, int(ceil(len / 4.0)))
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	for k in segs + 1:
+		var p := a + dir * (len * k / segs)
+		var l := p - nn
+		var r := p + nn
+		l.y = _ground(l.x, l.z) + lift
+		r.y = _ground(r.x, r.z) + lift
+		if k > 0:
+			facades.quad(prev_l, prev_r, r, l, Vector3.UP, col, Vector2(0, 0), Vector2(width, 0), Vector2(width, 4), Vector2(0, 4), Vector2(style, seed_v))
+		prev_l = l
+		prev_r = r
+		_occ_mark(p.x, p.z)
+		_occ_mark(l.x, l.z)
+		_occ_mark(r.x, r.z)
+
+
+func _fence(a: Vector3, b: Vector3, height: float, thick: float, col: Color, style: int, seed_v: float, solid := true) -> void:
+	## Muro (ou mureta) em lances de até 5 m, cada um nivelado no seu trecho de chão.
+	var len := Vector2(b.x - a.x, b.z - a.z).length()
+	if len < 0.5:
+		return
+	var segs := maxi(1, int(ceil(len / 5.0)))
+	var ang := atan2(b.x - a.x, b.z - a.z)
+	var basis := Basis(Vector3.UP, ang)
+	for k in segs:
+		var p0 := a.lerp(b, float(k) / segs)
+		var p1 := a.lerp(b, float(k + 1) / segs)
+		var m := (p0 + p1) * 0.5
+		var g0 := minf(_ground(p0.x, p0.z), _ground(p1.x, p1.z))
+		var g1 := maxf(_ground(p0.x, p0.z), _ground(p1.x, p1.z))
+		var hh := g1 - g0 + height
+		var xf := Transform3D(basis, Vector3(m.x, g0 + hh * 0.5 - 0.1, m.z))
+		var size := Vector3(thick, hh + 0.2, len / segs + 0.05)
+		facades.box(xf, size, col, style, S_PLAIN, seed_v, g0)
+		if solid:
+			boxes.append([xf, size])
+
+
+func _area(a: Dictionary) -> void:
+	var tipo := String(a["tipo"])
+	var x: float = a["x"]
+	var z: float = a["z"]
+	var w: float = a["w"]
+	var d: float = a["d"]
+	var basis := Basis(Vector3.UP, float(a["rot"]))
+	var seed_v := fmod(float(int(a["id"])) * 0.6180339, 1.0) * 0.98
+	var pick := int(a["id"])
+	var origin := Vector3(x, _ground(x, z), z)
+	var xf := Transform3D(basis, origin)
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var corners: Array[Vector3] = [xf * Vector3(-hw, 0, -hd), xf * Vector3(hw, 0, -hd), xf * Vector3(hw, 0, hd), xf * Vector3(-hw, 0, hd)]
+	match tipo:
+		"praca":
+			var stone := Color("#d8d2c4")
+			# calçada em volta, dois caminhos em cruz e dois em diagonal
+			for k in 4:
+				_strip(corners[k], corners[(k + 1) % 4], 2.4, stone, S_PLAIN, seed_v)
+			_strip(xf * Vector3(-hw, 0, 0), xf * Vector3(hw, 0, 0), 2.2, stone, S_PLAIN, seed_v)
+			_strip(xf * Vector3(0, 0, -hd), xf * Vector3(0, 0, hd), 2.2, stone, S_PLAIN, seed_v)
+			if w > 40.0:
+				_strip(corners[0], corners[2], 1.8, stone, S_PLAIN, seed_v)
+				_strip(corners[1], corners[3], 1.8, stone, S_PLAIN, seed_v)
+			var gy := origin.y
+			if w < 34.0:
+				# pracinha de comunidade: só o cruzeiro e os bancos
+				facades.box(Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(1.6, 0.6, 1.6), Color("#bdb7aa"), S_PLAIN, S_PLAIN, seed_v, gy)
+				facades.box(Transform3D(basis, Vector3(x, gy + 2.1, z)), Vector3(0.2, 3.0, 0.2), Color("#e9e6de"), S_PLAIN, S_PLAIN, seed_v, gy)
+				facades.box(Transform3D(basis, Vector3(x, gy + 2.9, z)), Vector3(1.3, 0.2, 0.2), Color("#e9e6de"), S_PLAIN, S_PLAIN, seed_v, gy)
+			elif pick % 3 == 0:
+				# coreto
+				structs.cyl(Vector3(x, gy - 0.3, z), 3.6, 1.2, 8, Color("#cfc9bb"), Vector2(S_PLAIN, 30.0 + seed_v))
+				for k in 8:
+					var ang := TAU * k / 8.0
+					structs.cyl(Vector3(x + cos(ang) * 3.2, gy + 0.9, z + sin(ang) * 3.2), 0.09, 2.7, 6, Color("#2f4f3a"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+				facades.gable(Transform3D(basis, Vector3(x, gy + 3.6, z)), 7.6, 7.6, 1.5, 0.4, Color("#8f4a2f"), S_TELHA, seed_v, true)
+				boxes.append([Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(6.4, 1.2, 6.4)])
+			elif pick % 3 == 1:
+				# chafariz
+				structs.cyl(Vector3(x, gy - 0.3, z), 4.2, 0.85, 14, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
+				structs.cyl(Vector3(x, gy + 0.5, z), 3.8, 0.08, 14, Color("#3aa6c9"), Vector2(S_POOL, 30.0 + seed_v))
+				structs.cyl(Vector3(x, gy + 0.5, z), 0.5, 1.9, 8, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
+				structs.cyl(Vector3(x, gy + 2.3, z), 1.2, 0.18, 10, Color("#c9c4b8"), Vector2(S_PLAIN, 30.0 + seed_v))
+				boxes.append([Transform3D(basis, Vector3(x, gy + 0.3, z)), Vector3(7.6, 1.2, 7.6)])
+			else:
+				# monumento: pedestal e obelisco
+				facades.box(Transform3D(basis, Vector3(x, gy + 0.6, z)), Vector3(2.6, 1.6, 2.6), Color("#b9b3a6"), S_STONE, S_PLAIN, seed_v, gy)
+				facades.box(Transform3D(basis, Vector3(x, gy + 4.2, z)), Vector3(0.9, 5.6, 0.9), Color("#cfcac0"), S_STONE, S_PLAIN, seed_v, gy)
+				boxes.append([Transform3D(basis, Vector3(x, gy + 1.0, z)), Vector3(2.6, 2.4, 2.6)])
+			# bancos ao longo do caminho principal e postes nos cantos
+			var nb := int(w / 9.0)
+			for k in nb:
+				var lx := -hw + 4.0 + (w - 8.0) * (k + 0.5) / nb
+				if absf(lx) < 6.0:
+					continue
+				for s: float in [-1.0, 1.0]:
+					var bp := xf * Vector3(lx, 0, s * 1.9)
+					var by := _ground(bp.x, bp.z)
+					facades.box(Transform3D(basis, Vector3(bp.x, by + 0.42, bp.z)), Vector3(1.7, 0.1, 0.5), Color("#7a5a3c"), S_WOOD, S_WOOD, seed_v)
+					facades.box(Transform3D(basis, Vector3(bp.x, by + 0.2, bp.z)), Vector3(1.5, 0.4, 0.12), Color("#55595c"), S_PLAIN, S_PLAIN, seed_v)
+					var back := xf.basis * Vector3(0, 0, s * 0.24)
+					facades.box(Transform3D(basis, Vector3(bp.x + back.x, by + 0.72, bp.z + back.z)), Vector3(1.7, 0.4, 0.07), Color("#7a5a3c"), S_WOOD, S_WOOD, seed_v)
+			for k in 4:
+				var lp: Vector3 = corners[k].lerp(origin, 0.28)
+				lamps.append(Transform3D(Basis(Vector3.UP, float(a["rot"]) + k * PI * 0.5), Vector3(lp.x, _ground(lp.x, lp.z) + 0.1, lp.z)))
+				lights.append(Vector3(lp.x, _ground(lp.x, lp.z) + 6.4, lp.z))
+		"campo_terra", "campo_grama":
+			var grass := tipo == "campo_grama"
+			var gmin := 1e9
+			var gmax := -1e9
+			for c: Vector3 in corners:
+				var gh := _ground(c.x, c.z)
+				gmin = minf(gmin, gh)
+				gmax = maxf(gmax, gh)
+			gmax = maxf(gmax, origin.y)
+			var top := gmax + 0.1
+			var th := top - gmin + 0.5
+			# platô nivelado (o campo é plano mesmo em terreno torto)
+			facades.box(Transform3D(basis, Vector3(x, top - th * 0.5, z)), Vector3(w, th, d), Color("#3f8a3a") if grass else Color("#b98f63"), S_PLAIN, S_FIELD if grass else S_PLAIN, seed_v, gmin, true)
+			boxes.append([Transform3D(basis, Vector3(x, top - th * 0.5, z)), Vector3(w, th, d)])
+			var white := Color("#f2f2ee")
+			if not grass:
+				# marcação a cal, já meio apagada
+				for s: float in [-1.0, 1.0]:
+					facades.box(Transform3D(basis, xf * Vector3(0, 0, s * (hd - 1.5)) + Vector3(0, top - origin.y + 0.02, 0)), Vector3(w - 3.0, 0.03, 0.14), Color("#e4dccb"), S_PLAIN, S_PLAIN, seed_v)
+					facades.box(Transform3D(basis, xf * Vector3(s * (hw - 1.5), 0, 0) + Vector3(0, top - origin.y + 0.02, 0)), Vector3(0.14, 0.03, d - 3.0), Color("#e4dccb"), S_PLAIN, S_PLAIN, seed_v)
+				facades.box(Transform3D(basis, Vector3(x, top + 0.02, z)), Vector3(0.14, 0.03, d - 3.0), Color("#e4dccb"), S_PLAIN, S_PLAIN, seed_v)
+			# traves
+			var gw := minf(7.32, d * 0.3)
+			for s: float in [-1.0, 1.0]:
+				var gx := s * (hw - 1.6)
+				for t: float in [-1.0, 1.0]:
+					var gp := xf * Vector3(gx, 0, t * gw * 0.5)
+					structs.cyl(Vector3(gp.x, top, gp.z), 0.06, 2.44, 6, white, Vector2(S_PLAIN, 30.0 + seed_v), false)
+				var cb := xf * Vector3(gx, 0, 0)
+				facades.box(Transform3D(basis, Vector3(cb.x, top + 2.44, cb.z)), Vector3(0.12, 0.12, gw + 0.12), white, S_PLAIN, S_PLAIN, seed_v)
+			if grass:
+				# arquibancada pequena e alambrado baixo
+				var ap := xf * Vector3(0, 0, -hd - 2.2)
+				for k in 3:
+					var sp := xf * Vector3(0, 0, -hd - 1.2 - k * 0.9)
+					facades.box(Transform3D(basis, Vector3(sp.x, top + 0.25 + k * 0.45, sp.z)), Vector3(w * 0.5, 0.5 + k * 0.9, 0.9), Color("#c9c6bf"), S_PLAIN, S_SEATS, seed_v, gmin)
+				boxes.append([Transform3D(basis, Vector3(ap.x, top + 0.7, ap.z)), Vector3(w * 0.5, 1.6, 2.8)])
+		"cemiterio":
+			var wall_col := Color("#e6e2d8")
+			for k in 4:
+				var p0: Vector3 = corners[k]
+				var p1: Vector3 = corners[(k + 1) % 4]
+				if k == 2:
+					# portão no meio do lado da frente
+					var m := (p0 + p1) * 0.5
+					var dir := (p1 - p0).normalized()
+					_fence(p0, m - dir * 3.0, 2.3, 0.3, wall_col, S_MURO, seed_v)
+					_fence(m + dir * 3.0, p1, 2.3, 0.3, wall_col, S_MURO, seed_v)
+					for s: float in [-1.0, 1.0]:
+						var pp := m + dir * 3.0 * s
+						facades.box(Transform3D(basis, Vector3(pp.x, _ground(pp.x, pp.z) + 1.7, pp.z)), Vector3(0.7, 3.6, 0.7), wall_col, S_PLAIN, S_PLAIN, seed_v, _ground(pp.x, pp.z))
+				else:
+					_fence(p0, p1, 2.3, 0.3, wall_col, S_MURO, seed_v)
+			# alameda central e capela no fundo
+			_strip(xf * Vector3(0, 0, hd), xf * Vector3(0, 0, -hd + 14.0), 4.0, Color("#cfc8b8"), S_PLAIN, seed_v)
+			_strip(xf * Vector3(-hw + 3.0, 0, 0), xf * Vector3(hw - 3.0, 0, 0), 3.0, Color("#cfc8b8"), S_PLAIN, seed_v)
+			var cp := xf * Vector3(0, 0, -hd + 9.0)
+			var cy := _ground(cp.x, cp.z)
+			var cxf := Transform3D(basis, Vector3(cp.x, cy, cp.z))
+			facades.box(cxf * Transform3D(Basis.IDENTITY, Vector3(0, 2.4, 0)), Vector3(8.0, 4.8, 11.0), Color("#f1ece0"), S_PLASTER, S_LAJE, seed_v, cy, true, S_PLASTER + FRONT)
+			facades.gable(cxf * Transform3D(Basis.IDENTITY, Vector3(0, 4.8, 0)), 8.0, 11.0, 2.4, 0.4, Color("#8f4a2f"), S_TELHA, seed_v)
+			facades.box(cxf * Transform3D(Basis.IDENTITY, Vector3(0, 8.4, 5.0)), Vector3(0.18, 1.8, 0.18), Color("#f4f4f0"), S_PLAIN, S_PLAIN, seed_v)
+			facades.box(cxf * Transform3D(Basis.IDENTITY, Vector3(0, 8.7, 5.0)), Vector3(0.9, 0.18, 0.18), Color("#f4f4f0"), S_PLAIN, S_PLAIN, seed_v)
+			boxes.append([cxf * Transform3D(Basis.IDENTITY, Vector3(0, 2.4, 0)), Vector3(8.0, 4.8, 11.0)])
+			# quadras de túmulos (gavetas e jazigos), com ciprestes nas alamedas
+			var tomb_cols := [Color("#d9d6cf"), Color("#c4c0b6"), Color("#e9e6de"), Color("#aaa69c"), Color("#8f8c86")]
+			var lx := -hw + 4.0
+			var col_i := 0
+			while lx < hw - 4.0:
+				if absf(lx) < 3.6:
+					lx += 3.2
+					continue
+				var lz := -hd + 20.0
+				while lz < hd - 4.0:
+					if absf(lz) > 2.8 and rng.randf() < 0.9:
+						var tp := xf * Vector3(lx, 0, lz)
+						var ty := _ground(tp.x, tp.z)
+						var tall := rng.randf() < 0.14
+						var tcol: Color = tomb_cols[rng.randi() % tomb_cols.size()]
+						if tall:
+							facades.box(Transform3D(basis, Vector3(tp.x, ty + 1.1, tp.z)), Vector3(1.9, 2.4, 2.6), tcol, S_STONE, S_PLAIN, seed_v, ty)
+						else:
+							facades.box(Transform3D(basis, Vector3(tp.x, ty + 0.28, tp.z)), Vector3(1.1, 0.7, 2.3), tcol, S_PLAIN, S_PLAIN, seed_v, ty)
+							if rng.randf() < 0.55:
+								var hp := xf * Vector3(lx, 0, lz - 1.0)
+								facades.box(Transform3D(basis, Vector3(hp.x, ty + 1.05, hp.z)), Vector3(0.1, 0.9, 0.1), Color("#f0efe9"), S_PLAIN, S_PLAIN, seed_v)
+								facades.box(Transform3D(basis, Vector3(hp.x, ty + 1.2, hp.z)), Vector3(0.5, 0.1, 0.1), Color("#f0efe9"), S_PLAIN, S_PLAIN, seed_v)
+					lz += 4.4
+				col_i += 1
+				lx += 3.0 if col_i % 2 == 1 else 4.6
+			var nt := int(d / 12.0)
+			for k in nt:
+				for s: float in [-1.0, 1.0]:
+					var pp := xf * Vector3(s * 3.4, 0, -hd + 18.0 + k * 12.0)
+					_plant("pinus", Vector3(pp.x, _ground(pp.x, pp.z), pp.z), rng.randf_range(0.5, 0.75))
+		"escola":
+			var wall_col := _pick(PASTEL, pick)
+			for k in 4:
+				var p0: Vector3 = corners[k]
+				var p1: Vector3 = corners[(k + 1) % 4]
+				if k == 2:
+					var m := (p0 + p1) * 0.5
+					var dir := (p1 - p0).normalized()
+					_fence(p0, m - dir * 2.5, 2.2, 0.2, wall_col, S_MURO, seed_v)
+					_fence(m + dir * 2.5, p1, 2.2, 0.2, wall_col, S_MURO, seed_v)
+				else:
+					_fence(p0, p1, 2.2, 0.2, wall_col, S_MURO, seed_v)
+			# mastro da bandeira no pátio da frente
+			var fp := xf * Vector3(-hw * 0.6, 0, hd - 5.0)
+			structs.cyl(Vector3(fp.x, _ground(fp.x, fp.z), fp.z), 0.05, 7.0, 6, Color("#dcdcdc"), Vector2(S_PLAIN, 30.0 + seed_v))
+		"rodoviaria":
+			# pátio de manobra de asfalto em volta e as baias cobertas dos ônibus
+			var asphalt := Color("#4b4d52")
+			for k in 5:
+				var lz := -hd + 4.0 + k * (d - 8.0) / 4.0
+				if absf(lz) < 19.0:
+					continue
+				_strip(xf * Vector3(-hw + 2.0, 0, lz), xf * Vector3(hw - 2.0, 0, lz), 7.5, asphalt, S_PLAIN, seed_v)
+			for s: float in [-1.0, 1.0]:
+				_strip(xf * Vector3(s * (hw - 5.0), 0, -hd + 2.0), xf * Vector3(s * (hw - 5.0), 0, hd - 2.0), 8.0, asphalt, S_PLAIN, seed_v)
+			var cover := xf * Vector3(0, 0, -22.0)
+			var ry := _ground(cover.x, cover.z)
+			facades.box(Transform3D(basis, Vector3(cover.x, ry + 4.6, cover.z)), Vector3(w * 0.7, 0.25, 9.0), Color("#d9dde0"), S_METAL, S_ZINCO, seed_v)
+			for k in 7:
+				var pp := xf * Vector3(-w * 0.33 + k * w * 0.11, 0, -22.0)
+				structs.cyl(Vector3(pp.x, _ground(pp.x, pp.z), pp.z), 0.16, ry + 4.6 - _ground(pp.x, pp.z), 8, Color("#8a9096"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+
+
+# ------------------------------------------------------------------ plantas
+
+func _plant(sp: String, p: Vector3, s: float) -> void:
+	# a fatia feita à mão tem as plantas dela (lavoura em fileira nascia em cima das ruas de lá)
+	if data.pa_rect.grow(4.0).has_point(Vector2(p.x, p.z)):
+		return
+	if not plants.has(sp):
+		plants[sp] = []
+	(plants[sp] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
+	var cr := veg.collision_radius(sp)
+	if cr > 0.0:
+		trunks.append([p, cr * s, 4.0])
+
+
+func _biome_key(b: int, hh: float) -> String:
+	match b:
+		WorldData.MATA:
+			return "mata_serra" if hh > 820.0 else "mata"
+		WorldData.AMAZONIA:
+			return "amazonia"
+		WorldData.CERRADO:
+			return "cerrado"
+		WorldData.PASTO:
+			return "pasto"
+		WorldData.LAVOURA:
+			return "lavoura"
+		WorldData.CANA:
+			return "cana"
+		WorldData.EUCALIPTO:
+			return "eucalipto"
+		WorldData.BANANAL:
+			return "bananal"
+		WorldData.RESTINGA:
+			return "restinga"
+		WorldData.MANGUE:
+			return "mangue"
+		WorldData.AREIA:
+			return "areia"
+		WorldData.CAMPO_ALTO:
+			return "campo_altitude"
+		WorldData.ROCHA:
+			return "rocha"
+		WorldData.TERRA:
+			return "terra"
+		WorldData.PARQUE:
+			return "parque"
+		WorldData.URBANO:
+			return "urbano"
+	return ""
+
+
+func _choose(table: Dictionary) -> String:
+	var tot := 0.0
+	for k in table:
+		tot += float(table[k])
+	var r := rng.randf() * tot
+	for k in table:
+		r -= float(table[k])
+		if r <= 0.0:
+			return k
+	return table.keys()[0]
+
+
+func _vegetation() -> void:
+	var pa := data.pa_rect.grow(4.0)
+	# 1) natural: grade de 3 m com sorteio pela densidade do bioma
+	var base := 3.0
+	var cells := int(CELL / base)
+	for j in cells:
+		for i in cells:
+			var x := ox + (i + rng.randf()) * base
+			var z := oz + (j + rng.randf()) * base
+			if pa.has_point(Vector2(x, z)):
+				continue
+			var fl := data.flags_at(x, z)
+			if fl & WorldData.F_AGUA:
+				continue
+			var b := data.biome_at(x, z)
+			if b == WorldData.OCEANO or b == WorldData.LEITO:
+				continue
+			var hh := grid_h(x, z)
+			if hh < data.sea_level + 0.15:
+				continue
+			var key := _biome_key(b, hh)
+			if key == "":
+				continue
+			var bd: Dictionary = veg.biomes.get(key, {})
+			if bd.is_empty():
+				continue
+			if not _occ_free(x, z):
+				continue
+			var capim: float = bd.get("capim", 0.0)
+			if capim > 0.0 and rng.randf() < capim * 0.5:
+				_plant(String(bd.get("capim_tipo", "capim")), Vector3(x + rng.randf_range(-1, 1), hh - 0.05, z + rng.randf_range(-1, 1)), rng.randf_range(0.7, 1.4))
+			if bd.get("fileiras", false):
+				continue
+			var esp: float = bd.get("espaco", 10.0)
+			if rng.randf() < (base * base) / (esp * esp):
+				var sp := _choose(bd["especies"])
+				_plant(sp, Vector3(x, hh - 0.1, z), rng.randf_range(0.75, 1.3))
+	# 2) lavouras em fileiras: talhões de 60 m com ângulo próprio
+	var tile := 62.5
+	for tj in 4:
+		for ti in 4:
+			var tx := ox + ti * tile
+			var tz := oz + tj * tile
+			var cxw := tx + tile * 0.5
+			var czw := tz + tile * 0.5
+			var hh0 := grid_h(cxw, czw)
+			var key := _biome_key(data.biome_at(cxw, czw), hh0)
+			var bd: Dictionary = veg.biomes.get(key, {})
+			if bd.is_empty() or not bd.get("fileiras", false):
+				continue
+			var esp: float = bd.get("espaco", 4.0)
+			var fid := hash(Vector2i(int(floor(cxw / 240.0)), int(floor(czw / 240.0))))
+			var ang := float(fid % 628) / 100.0
+			var u := Vector3(cos(ang), 0, sin(ang))
+			var v := Vector3(-u.z, 0, u.x)
+			var k0 := -tile * 0.75
+			var a := k0
+			while a < tile * 0.75:
+				var c := k0
+				while c < tile * 0.75:
+					var p := Vector3(cxw, 0, czw) + u * a + v * c * 0.75
+					c += esp
+					if p.x < tx or p.x >= tx + tile or p.z < tz or p.z >= tz + tile:
+						continue
+					if _biome_key(data.biome_at(p.x, p.z), hh0) != key or not _occ_free(p.x, p.z):
+						continue
+					var sp := _choose(bd["especies"])
+					_plant(sp, Vector3(p.x + rng.randf_range(-0.3, 0.3), grid_h(p.x, p.z) - 0.05, p.z + rng.randf_range(-0.3, 0.3)), rng.randf_range(0.85, 1.15))
+				a += esp

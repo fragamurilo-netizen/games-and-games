@@ -1,0 +1,201 @@
+{
+ "id": "delegacia",
+ "nome": "Delegacia de Polícia",
+ "tipo": "publico",
+ "tags": [
+  "policia",
+  "delegacia"
+ ],
+ "_planta": "18 x 14 m. Três celas com grade no fundo, sala do delegado, corredor; escritório aberto, recepção e banheiro na frente.",
+ "andares": [
+  [
+   "##################",
+   "#c1c#c2c#c3c#o4o8#",
+   "#ccc#ccc#ccc#oooo#",
+   "#ccc#ccc#ccc#5ooo#",
+   "#XDX#XDX#XDX##D###",
+   "#rrrrrrrrrrrrrrrr#",
+   "#rrrrrrrrrrrrrrr9#",
+   "###D#######D######",
+   "#e6eee7e#nnnn#?!b#",
+   "#eeeeeee#nnnn#bbb#",
+   "#eAeeeBeDnnnn##D##",
+   "#eeeeeee#nn%nnnn=#",
+   "#eCeeeEe#nnnnnnnn#",
+   "##WWW#WW##P##WWW##"
+  ]
+ ],
+ "comodos": {
+  "c": {
+   "tipo": "cela",
+   "unidade": "cela"
+  },
+  "o": {
+   "tipo": "escritorio",
+   "unidade": "restrito",
+   "piso": "laminado_escuro"
+  },
+  "r": {
+   "tipo": "corredor",
+   "unidade": "restrito"
+  },
+  "e": {
+   "tipo": "escritorio",
+   "unidade": "restrito"
+  },
+  "n": {
+   "tipo": "recepcao"
+  },
+  "b": {
+   "tipo": "banheiro"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "beliche_cela",
+   "encostar": "N",
+   "rot": 180
+  },
+  "2": {
+   "obj": "beliche_cela",
+   "encostar": "N",
+   "rot": 180
+  },
+  "3": {
+   "obj": "beliche_cela",
+   "encostar": "N",
+   "rot": 180
+  },
+  "4": {
+   "obj": "mesa_escritorio",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 0
+  },
+  "8": {
+   "obj": "arquivo",
+   "encostar": "NE"
+  },
+  "5": {
+   "obj": "cofre",
+   "encostar": "W"
+  },
+  "9": {
+   "obj": "bebedouro",
+   "encostar": "E"
+  },
+  "6": {
+   "obj": "arquivo",
+   "encostar": "N"
+  },
+  "7": {
+   "obj": "arquivo",
+   "encostar": "N"
+  },
+  "A": {
+   "obj": "mesa_escritorio",
+   "off": [
+    0,
+    -0.1
+   ],
+   "rot": 0
+  },
+  "B": {
+   "obj": "mesa_escritorio",
+   "off": [
+    0,
+    -0.1
+   ],
+   "rot": 0
+  },
+  "C": {
+   "obj": "mesa_escritorio",
+   "off": [
+    0,
+    -0.3
+   ],
+   "rot": 0
+  },
+  "E": {
+   "obj": "mesa_escritorio",
+   "off": [
+    0,
+    -0.3
+   ],
+   "rot": 0
+  },
+  "%": {
+   "obj": "mesa_escritorio",
+   "off": [
+    0,
+    0
+   ],
+   "rot": 180
+  },
+  "=": {
+   "obj": "banco_espera",
+   "encostar": "E",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "?": {
+   "obj": "pia_banheiro",
+   "encostar": "N"
+  },
+  "!": {
+   "obj": "vaso_sanitario",
+   "encostar": "N"
+  }
+ },
+ "mobilia_extra": [
+  {
+   "obj": "banco_espera",
+   "at": [
+    14.0,
+    12.5
+   ],
+   "rot": 180
+  }
+ ],
+ "horario": [
+  0,
+  24
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "delegado",
+   "vagas": 1
+  },
+  {
+   "job": "policial",
+   "vagas": 2
+  },
+  {
+   "job": "policial_noite",
+   "vagas": 2
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_cinza",
+  "base": "granito_preto",
+  "tipo_telhado": "laje",
+  "letreiro": "DELEGACIA DE POLÍCIA · 4º DP",
+  "letreiro_fundo": "#13294b",
+  "letreiro_cor": "#ffffff",
+  "caixilho": "metal_escuro"
+ }
+}

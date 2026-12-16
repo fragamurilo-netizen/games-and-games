@@ -1,0 +1,362 @@
+class_name NpcBody
+extends CharacterBody3D
+## O corpo na tela de uma pessoa da simulação. Segue o que a Person está fazendo (andar, correr,
+## sentar, deitar, conversar, trabalhar), mostra o balão de fala e recebe golpes e tiros
+## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
+
+const LAYER_ACTOR := 2
+
+var person: Person
+var sim: SimWorld
+var body: Node3D
+var anim: HumanAnimator
+var head_h := 1.7
+var _uniform := false
+var _looks_rev := 0
+var _last_pos := Vector3.ZERO
+var _speed := 0.0
+var hidden_by_cut := false
+var ragdoll: Ragdoll                 # montado só quando o corpo cai (golpe forte, carro, morte)
+var _rag_t := 0.0
+var _cap: CollisionShape3D
+var _down_pose := ""                 # "caido" ou "caido_brucos": como o corpo ficou no chão
+var _getup_t := 0.0                  # levantando (segura a pessoa no lugar até terminar)
+var _getup_pos := Vector3.ZERO
+const MAX_RAGDOLLS := 14
+static var _active_ragdolls := 0
+
+
+var _job: HumanBuilder.BuildJob      # corpo novo sendo montado em segundo plano (troca de roupa)
+
+
+## `built` = corpo já montado em segundo plano (`HumanBuilder.BuildJob.take()`); sem ele o corpo
+## é montado na hora (ferramentas e testes).
+func setup(p: Person, s: SimWorld, built: Dictionary = {}, uniform: Variant = null) -> void:
+	person = p
+	sim = s
+	name = "npc_%d" % p.id
+	collision_layer = LAYER_ACTOR
+	collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	var h := float(p.looks.get("altura", 1.7))
+	cap.radius = 0.28 if p.is_adult() else 0.2
+	cap.height = h
+	cs.shape = cap
+	cs.position = Vector3(0, h * 0.5, 0)
+	add_child(cs)
+	_cap = cs
+	head_h = h
+	if built.is_empty():
+		_rebuild()
+	else:
+		_uniform = person.in_uniform if uniform == null else bool(uniform)
+		_apply_body(built)
+	global_position = p.pos
+	rotation.y = p.yaw
+	_last_pos = p.pos
+
+
+func _rebuild() -> void:
+	_uniform = person.in_uniform
+	_apply_body(HumanBuilder.build(person.current_looks()))
+
+
+## Troca o corpo na tela pelo que acabou de ser montado (mantém a pose em que a pessoa estava).
+func _apply_body(built: Dictionary) -> void:
+	_end_ragdoll(false)
+	ragdoll = null
+	var old_pose := anim.pose if anim else ""
+	if body:
+		body.queue_free()
+	body = HumanBuilder.assemble(built)
+	add_child(body)
+	anim = HumanAnimator.new()
+	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), person.id * 31 + 7)
+	if old_pose != "":
+		anim.set_pose(old_pose, 0.01)
+		anim.update(0.016)
+	head_h = float((body.get_meta("j") as Dictionary)["H"])
+
+
+## A aparência mudou (uniforme, roupa, corpo): monta o corpo novo em segundo plano; o antigo
+## fica na tela até o novo chegar.
+func refresh_looks() -> void:
+	_uniform = person.in_uniform
+	_job = HumanBuilder.start(person.current_looks(), _uniform)
+
+
+func has_key_for(building: Node, unit: String) -> bool:
+	var b := building as Building
+	return b != null and b.bid == person.home_bid and (unit == person.home_unit or unit == "" or unit == "comum")
+
+
+func _process(delta: float) -> void:
+	var p := person
+	if ragdoll and ragdoll.active:
+		_ragdoll_tick(delta)
+		return
+	if _job and _job.done():
+		var built := _job.take()
+		_job = null
+		_apply_body(built)
+	if not p.ride.is_empty():
+		_ride_tick(delta)
+		return
+	if _cap.disabled:
+		# acabou de descer do veículo: volta a ficar em pé, com colisão
+		_cap.disabled = false
+		global_transform.basis = Basis(Vector3.UP, p.yaw)
+	if p.in_uniform != _uniform or p.looks_rev != _looks_rev:
+		_looks_rev = p.looks_rev
+		refresh_looks()
+	if _getup_t > 0.0 or _should_get_up():
+		_getup_tick(delta)
+		return
+	var wpose := NpcWater.update(p, delta)   # no mar: anda no raso, foge da onda, a corrente leva
+	NpcWater.wet_clothes(self, p, delta)    # roupa molhada (água ou chuva) e secando
+	var target := p.pos
+	global_position = target
+	var moved := (target - _last_pos).length()
+	_speed = lerpf(_speed, moved / maxf(delta, 0.001), clampf(delta * 6.0, 0.0, 1.0))
+	_last_pos = target
+	rotation.y = lerp_angle(rotation.y, p.yaw, clampf(delta * 10.0, 0.0, 1.0))
+	var pose := p.pose
+	match p.state:
+		Person.WALK:
+			pose = "andar"
+		Person.FLEE:
+			pose = "correr"
+		Person.DEAD:
+			pose = "morto"
+		Person.WAIT:
+			pose = "celular" if p.id % 3 == 0 else "em_pe"
+		Person.IDLE:
+			pose = "em_pe"
+	if p.fear > 0.6 and p.state == Person.ACT:
+		pose = "encolhido"
+	if wpose != "":
+		pose = wpose
+	if pose in ["caido", "morto"] and _down_pose == "caido_brucos":
+		pose = "caido_brucos" if pose == "caido" else "morto_brucos"
+	elif not pose in ["caido", "morto"]:
+		_down_pose = ""
+	anim.set_pose(pose, 0.3)
+	if pose == "nadando" and Ocean.current:
+		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
+	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
+	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
+		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
+	if p.seat > 0.0:
+		anim.seat_h = p.seat
+		anim.lie_h = p.seat
+	anim.update(delta)
+
+
+## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé
+## no corredor do ônibus), na pose do lugar, sem colisão própria (quem bate é o veículo).
+func _ride_tick(delta: float) -> void:
+	var p := person
+	var o: Variant = p.ride.get("v")
+	if not is_instance_valid(o):
+		return
+	var v := o as Vehicle
+	if v == null or v.parts == null:
+		return
+	var seats: Array = v.parts.seats
+	var si := int(p.ride.get("seat", 0))
+	if si < 0 or si >= seats.size():
+		return
+	var st: Dictionary = seats[si]
+	_cap.disabled = true
+	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	_last_pos = global_position
+	var h := float(st.get("h", 0.0))
+	if h > 0.0:
+		anim.seat_h = h
+	anim.speed = 0.0
+	anim.set_pose(String(st.get("pose", "sentado")), 0.3)
+	anim.update(delta)
+
+
+## Derruba o corpo: liga o ragdoll e segura a pessoa no chão enquanto ele cai e rola.
+func knock_down(impulse: Vector3) -> void:
+	if ragdoll == null:
+		if _active_ragdolls >= MAX_RAGDOLLS:
+			anim.set_pose("caido", 0.15)
+			_down_pose = "caido"
+			if person.alive() and person.goal.get("act", "") != "nocaute":
+				sim.fall_down(person, 4.0)
+			return
+		var kg := Anatomy.kg(person.looks)
+		ragdoll = Ragdoll.build(body.get_node("esqueleto"), kg)
+	if not ragdoll.active:
+		_active_ragdolls += 1
+	ragdoll.start(impulse)
+	_rag_t = 0.0
+	_cap.disabled = true
+	if person.alive() and person.goal.get("act", "") != "nocaute":
+		sim.fall_down(person, 4.0)
+
+
+func _ragdoll_tick(delta: float) -> void:
+	_rag_t += delta
+	var pel := ragdoll.pelvis_position()
+	# a pessoa da simulação acompanha onde o corpo foi parar
+	person.pos = Vector3(pel.x, person.pos.y, pel.z)
+	if not person.alive():
+		if _rag_t > 6.0 and ragdoll.speed() < 0.15:
+			_end_ragdoll(true)
+		return
+	var lying: bool = person.goal.get("act", "") in ["nocaute", "caido_chao"]
+	if _rag_t > 2.2 and ragdoll.speed() < 0.4 or _rag_t > 6.0:
+		if lying and person.goal.get("act", "") == "nocaute":
+			_end_ragdoll(true)
+		elif _rag_t > 2.2:
+			_end_ragdoll(true)
+
+
+## Desliga o ragdoll e devolve o corpo à animação, deitado onde caiu.
+func _end_ragdoll(settle: bool) -> void:
+	if ragdoll == null or not ragdoll.active:
+		return
+	var pel := ragdoll.pelvis_position()
+	_active_ragdolls = maxi(_active_ragdolls - 1, 0)
+	_cap.disabled = false
+	if settle:
+		# o corpo animado assume o lugar e a pose em que o ragdoll parou e, dali, acomoda
+		# devagar na pose de caído (de costas ou de bruços), sem pular
+		var up := ragdoll.face_up()
+		var hd := ragdoll.head_dir()
+		var fwd := -hd if up else hd
+		person.pos = Vector3(pel.x, person.pos.y, pel.z)
+		global_position = person.pos
+		rotation.y = atan2(fwd.x, fwd.z)
+		person.yaw = rotation.y
+		_last_pos = person.pos
+		var sk: Skeleton3D = body.get_node("esqueleto")
+		var sk_world := global_transform * (body.transform * sk.transform)
+		var cap := ragdoll.capture_pose(sk_world)
+		ragdoll.stop()
+		_down_pose = "caido" if up else "caido_brucos"
+		var lying := _down_pose
+		if not person.alive():
+			lying = "morto" if up else "morto_brucos"
+		anim.set_pose_from(lying, cap[0], cap[1], 0.45)
+		anim.update(0.016)
+		return
+	ragdoll.stop()
+
+
+## A pessoa estava no chão e a simulação já a liberou: hora de levantar de verdade.
+func _should_get_up() -> bool:
+	if _down_pose == "" or not person.alive():
+		return false
+	var act: String = person.goal.get("act", "")
+	return not (person.state == Person.ACT and act in ["caido_chao", "nocaute"])
+
+
+## Levantar animado (de costas: senta, ajoelha, fica de pé; de bruços: flexão, de quatro,
+## ajoelha). A pessoa fica parada no lugar enquanto isso; no fim o corpo anda o tanto que a
+## animação levou o quadril para a frente, e a simulação segue dali.
+func _getup_tick(delta: float) -> void:
+	var gp := "levantar_costas" if _down_pose == "caido" else "levantar_brucos"
+	if _getup_t <= 0.0:
+		_getup_t = HumanAnimator.pose_length(gp)
+		_getup_pos = global_position
+		anim.set_pose(gp, 0.2)
+		anim.speed = 0.0
+	_getup_t -= delta
+	person.pos = _getup_pos
+	global_position = _getup_pos
+	if _getup_t <= 0.0:
+		_getup_t = 0.0
+		_down_pose = ""
+		var off := global_transform.basis.z * HumanAnimator.getup_offset(gp, anim.H)
+		off.y = 0.0
+		person.pos = _getup_pos + off
+		global_position = person.pos
+		_last_pos = person.pos
+		anim.set_pose("em_pe", 0.25)
+		anim.shift_root(Vector3(0, 0, HumanAnimator.getup_offset(gp, anim.H)))
+	anim.update(delta)
+
+
+var _push_next := 0                  # ms: próximo empurrão de carro que conta (reclamar, cair)
+
+
+## Um carro encostou devagar (abaixo de ~11 km/h): a pessoa é empurrada à frente dele, perde o
+## equilíbrio e reclama; acima de ~6 km/h ou se a pessoa já estava cambaleando, vai ao chão.
+## Criança e adolescente não são empurrados (ActionGate): saem da frente e o carro para.
+func pushed_by_vehicle(v: Vehicle, dir: Vector3, spd: float) -> void:
+	var p := person
+	if not p.alive() or (ragdoll and ragdoll.active) or _getup_t > 0.0:
+		return
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else v.global_transform.basis.z
+	var driver: Variant = {"age": 30, "player": v.driver_id == -2}
+	if not ActionGate.allows("empurrao_carro", driver, p):
+		# sai da frente para o lado e o carro fica parado
+		var side := dir.cross(Vector3.UP).normalized()
+		if side.dot(global_position - v.global_position) < 0.0:
+			side = -side
+		var now0 := Time.get_ticks_msec()
+		if now0 >= _push_next or spd > 3.0:
+			# rápido: pula de lado na hora, longe o bastante para o carro passar
+			_push_next = now0 + 700
+			p.pos += side * (0.6 + minf(spd * 0.12, 1.6))
+			global_position = p.pos
+			p.fear = maxf(p.fear, 0.6)
+			if p.line == "":
+				p.say(sim._line("empurrado_carro"), 2.5)
+		return
+	# vai junto com o para-choque, um pouco à frente (o carro não para nela como num muro)
+	p.pos += dir * (spd / 60.0 + 0.01)
+	global_position = p.pos
+	var now := Time.get_ticks_msec()
+	if now < _push_next:
+		return
+	_push_next = now + 700
+	p.fear = maxf(p.fear, 0.5)
+	if p.line == "":
+		p.say(sim._line("empurrado_carro"), 2.5)
+	if spd > 1.7 or anim.action == "cambalear":
+		hit(clampf(spd * 2.0, 1.0, 6.0), v.global_position, "empurrao_carro", (dir * 1.6 + Vector3.UP * 0.4) * spd * 45.0)
+		v.pushed_person.emit(self, true)
+	else:
+		anim.play_action("cambalear")
+
+
+func getting_up() -> bool:
+	return _getup_t > 0.0
+
+
+func _exit_tree() -> void:
+	if _job:
+		_job.drop()      # não deixa tarefa solta na fila
+		_job = null
+	if ragdoll and ragdoll.active:
+		_active_ragdolls = maxi(_active_ragdolls - 1, 0)
+
+
+static func Sim_speed(p: Person) -> float:
+	return SimWorld.RUN if p.running else SimWorld.WALK
+
+
+func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -> void:
+	var was_alive := person.alive()
+	var applied := sim.hurt(person, dmg, from, true, action)
+	if applied <= 0.0:
+		return
+	# cai de verdade (ragdoll): carro, objeto arremessado, golpe forte, nocaute ou morte
+	var strong := applied >= 18.0 or action in ["atropelamento", "arremesso", "tiro", "empurrao_carro"]
+	var down: bool = not person.alive() or person.goal.get("act", "") == "nocaute"
+	if strong or down or (was_alive and not person.alive()):
+		var dir := global_position - from
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.01 else -global_transform.basis.z
+		if impulse == Vector3.ZERO:
+			impulse = (dir * 2.2 + Vector3.UP * 0.6) * minf(applied, 60.0) * 1.2
+		knock_down(impulse)
+	else:
+		anim.play_action("cambalear")

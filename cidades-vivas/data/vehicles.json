@@ -1,0 +1,272 @@
+[
+ {
+  "id": "hatch",
+  "massa": 1050,
+  "nome": "Hatch compacto",
+  "classe": "carro",
+  "comp": 3.9,
+  "larg": 1.72,
+  "alt": 1.48,
+  "perfil": "hatch",
+  "cores": [
+   "#c0392b",
+   "#ecf0f1",
+   "#2c3e50",
+   "#7f8c8d",
+   "#2e86c1",
+   "#d4ac0d",
+   "#1e8449"
+  ],
+  "vel_max": 42,
+  "acel": 7.5,
+  "freio": 16,
+  "giro": 2.2,
+  "assentos": 4,
+  "valor": 38000,
+  "transito": 0.2
+ },
+ {
+  "id": "sedan",
+  "massa": 1300,
+  "nome": "Sedã",
+  "classe": "carro",
+  "comp": 4.6,
+  "larg": 1.78,
+  "alt": 1.45,
+  "perfil": "sedan",
+  "cores": [
+   "#17202a",
+   "#ecf0f1",
+   "#5d6d7e",
+   "#922b21",
+   "#1f618d",
+   "#b3b6b7"
+  ],
+  "vel_max": 46,
+  "acel": 8.0,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 4,
+  "valor": 62000,
+  "transito": 0.17
+ },
+ {
+  "id": "suv",
+  "massa": 1800,
+  "nome": "SUV",
+  "classe": "carro",
+  "comp": 4.5,
+  "larg": 1.86,
+  "alt": 1.7,
+  "perfil": "suv",
+  "cores": [
+   "#212f3c",
+   "#f4f6f7",
+   "#7b241c",
+   "#566573",
+   "#1a5276"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 15,
+  "giro": 1.9,
+  "assentos": 5,
+  "valor": 120000,
+  "transito": 0.1
+ },
+ {
+  "id": "picape",
+  "massa": 1900,
+  "nome": "Picape",
+  "classe": "carro",
+  "comp": 5.2,
+  "larg": 1.88,
+  "alt": 1.8,
+  "perfil": "picape",
+  "cores": [
+   "#f4f6f7",
+   "#1c2833",
+   "#a04000",
+   "#7d6608"
+  ],
+  "vel_max": 40,
+  "acel": 7.0,
+  "freio": 14,
+  "giro": 1.7,
+  "assentos": 4,
+  "valor": 150000,
+  "transito": 0.06
+ },
+ {
+  "id": "taxi",
+  "massa": 1300,
+  "nome": "Táxi",
+  "classe": "carro",
+  "comp": 4.6,
+  "larg": 1.78,
+  "alt": 1.45,
+  "perfil": "sedan",
+  "cores": [
+   "#f2f3f4"
+  ],
+  "faixa": "#1f8a70",
+  "luminoso": "TÁXI",
+  "vel_max": 44,
+  "acel": 8.0,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 4,
+  "valor": 60000,
+  "servico": "taxi",
+  "tripulacao": {
+   "motorista": "taxista"
+  }
+ },
+ {
+  "id": "viatura",
+  "massa": 1450,
+  "nome": "Viatura da PM",
+  "classe": "carro",
+  "comp": 4.7,
+  "larg": 1.8,
+  "alt": 1.5,
+  "perfil": "sedan",
+  "cores": [
+   "#f4f6f7"
+  ],
+  "faixa": "#1b2a4a",
+  "sirene": true,
+  "vel_max": 52,
+  "acel": 9.5,
+  "freio": 18,
+  "giro": 2.2,
+  "assentos": 4,
+  "valor": 90000,
+  "servico": "policia",
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial"
+   ]
+  }
+ },
+ {
+  "id": "onibus",
+  "massa": 11500,
+  "nome": "Ônibus urbano",
+  "classe": "onibus",
+  "comp": 12.0,
+  "larg": 2.5,
+  "alt": 3.1,
+  "perfil": "onibus",
+  "cores": [
+   "#e67e22"
+  ],
+  "faixa": "#1d3557",
+  "vel_max": 30,
+  "acel": 3.2,
+  "freio": 8,
+  "giro": 1.0,
+  "assentos": 40,
+  "valor": 500000,
+  "servico": "onibus",
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "cobrador": "cobrador",
+   "passageiros": [
+    5,
+    22
+   ]
+  }
+ },
+ {
+  "id": "moto",
+  "massa": 180,
+  "nome": "Moto 160",
+  "classe": "moto",
+  "comp": 2.0,
+  "larg": 0.75,
+  "alt": 1.1,
+  "perfil": "moto",
+  "cores": [
+   "#c0392b",
+   "#17202a",
+   "#2471a3",
+   "#f4f6f7"
+  ],
+  "vel_max": 40,
+  "acel": 9.0,
+  "freio": 14,
+  "giro": 2.8,
+  "assentos": 2,
+  "valor": 16000,
+  "transito": 0.08
+ },
+ {
+  "id": "bicicleta",
+  "massa": 14,
+  "nome": "Bicicleta",
+  "classe": "bicicleta",
+  "comp": 1.75,
+  "larg": 0.6,
+  "alt": 1.0,
+  "perfil": "bicicleta",
+  "cores": [
+   "#1abc9c",
+   "#e74c3c",
+   "#34495e",
+   "#f1c40f"
+  ],
+  "vel_max": 9,
+  "acel": 3.0,
+  "freio": 8,
+  "giro": 3.0,
+  "assentos": 1,
+  "valor": 900
+ },
+ {
+  "id": "skate",
+  "massa": 4,
+  "nome": "Skate",
+  "classe": "skate",
+  "comp": 0.82,
+  "larg": 0.22,
+  "alt": 0.12,
+  "perfil": "skate",
+  "cores": [
+   "#e74c3c",
+   "#2c3e50",
+   "#f39c12"
+  ],
+  "vel_max": 7,
+  "acel": 2.6,
+  "freio": 6,
+  "giro": 3.4,
+  "assentos": 1,
+  "valor": 300
+ },
+ {
+  "id": "lancha",
+  "massa": 1600,
+  "nome": "Lancha",
+  "classe": "barco",
+  "comp": 6.2,
+  "larg": 2.3,
+  "alt": 1.4,
+  "perfil": "lancha",
+  "cores": [
+   "#f4f6f7",
+   "#1f618d"
+  ],
+  "vel_max": 30,
+  "acel": 5.0,
+  "freio": 4,
+  "giro": 1.2,
+  "assentos": 5,
+  "valor": 180000,
+  "agua": true,
+  "tripulacao": {
+   "motorista": "marinheiro"
+  }
+ }
+]

@@ -1,0 +1,158 @@
+{
+ "id": "bar",
+ "nome": "Bar",
+ "tipo": "comercio",
+ "tags": [
+  "bar",
+  "bebida"
+ ],
+ "_planta": "13 x 11 m. Cozinha e banheiros no fundo; salão com balcão, garrafas, sinuca, TV e mesas de plástico.",
+ "andares": [
+  [
+   "#############",
+   "#1k2k3k#b4b5#",
+   "#kkkkkk#bbbb#",
+   "#####D###D###",
+   "#6ssss7sssss#",
+   "#s8sssssss9s#",
+   "Wsssssssssss#",
+   "#sssssssssssW",
+   "#ssssss!ss@s#",
+   "#sssssssssss#",
+   "##VV#P#VVVV##"
+  ]
+ ],
+ "comodos": {
+  "k": {
+   "tipo": "cozinha_industrial"
+  },
+  "b": {
+   "tipo": "banheiro",
+   "barrado": {
+    "sup": "azulejo_azul",
+    "altura": 1.6
+   }
+  },
+  "s": {
+   "tipo": "bar"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "geladeira",
+   "encostar": "NW"
+  },
+  "2": {
+   "obj": "fogao",
+   "encostar": "N"
+  },
+  "3": {
+   "obj": "bancada_pia",
+   "encostar": "N",
+   "off": [
+    0.2,
+    0
+   ]
+  },
+  "4": {
+   "obj": "vaso_sanitario",
+   "encostar": "N"
+  },
+  "5": {
+   "obj": "pia_banheiro",
+   "encostar": "N"
+  },
+  "6": {
+   "obj": "prateleira_bebidas",
+   "encostar": "N",
+   "off": [
+    0.3,
+    0
+   ]
+  },
+  "7": {
+   "obj": "tv_parede",
+   "encostar": "N"
+  },
+  "8": {
+   "obj": "balcao_bar",
+   "off": [
+    0.5,
+    0.0
+   ],
+   "rot": 0
+  },
+  "9": {
+   "obj": "sinuca",
+   "off": [
+    0,
+    0.5
+   ],
+   "rot": 0
+  },
+  "!": {
+   "obj": "mesa_bar",
+   "off": [
+    0,
+    0.0
+   ]
+  },
+  "@": {
+   "obj": "mesa_bar",
+   "off": [
+    0,
+    0.0
+   ]
+  }
+ },
+ "mobilia_extra": [
+  {
+   "obj": "banqueta",
+   "at": [
+    2.0,
+    6.15
+   ]
+  },
+  {
+   "obj": "banqueta",
+   "at": [
+    3.0,
+    6.15
+   ]
+  },
+  {
+   "obj": "banqueta",
+   "at": [
+    4.0,
+    6.15
+   ]
+  }
+ ],
+ "horario": [
+  16,
+  2
+ ],
+ "dias": [
+  0,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "bartender",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "tijolo_aparente",
+  "base": "granito_preto",
+  "tipo_telhado": "laje",
+  "letreiro": "BAR E RESTAURANTE SÃO JORGE",
+  "letreiro_fundo": "#13361f",
+  "letreiro_cor": "#f6d365",
+  "caixilho": "metal_escuro"
+ }
+}

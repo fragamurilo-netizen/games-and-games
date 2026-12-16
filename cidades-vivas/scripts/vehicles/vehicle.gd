@@ -1,0 +1,586 @@
+class_name Vehicle
+extends CharacterBody3D
+## Um veículo do mundo. Três jeitos de existir:
+##   PARKED — parado na vaga (dá para arrombar e levar);
+##   AI     — no trânsito, posicionado pelo Traffic ao longo das faixas;
+##   PLAYER — dirigido pelo jogador (física de arcade: aceleração, freio, esterço pela velocidade,
+##            derrapagem lateral, batidas que tiram velocidade e lataria).
+## Frente = +Z. Lanchas só andam onde é água.
+
+enum { PARKED, AI, PLAYER }
+
+const LAYER_VEHICLE := 4
+const LAYER_TRAFFIC := 32
+const G := 9.8
+## Contato com normal mais em pé que isto é chão (rampa, lombada, beirada que a roda sobe):
+## o carro passa por cima, não conta como batida.
+const GROUND_NORMAL_Y := 0.6
+const BOUNCE_WALL := 0.12        ## quanto volta batendo em muro, poste, prédio
+const BOUNCE_CAR := 0.25         ## quanto volta batendo em outro veículo
+const HIT_MIN_DV := 1.5          ## variação de velocidade (m/s) abaixo da qual é só encostar
+const DAMAGE_K := 0.24           ## lataria perdida por (m/s)² de variação de velocidade
+const COAST_FRICTION := 6.5      ## m/s² que um carro empurrado sem motorista perde (pneu de lado)
+
+signal crashed(impact: float, other: Object)
+signal pushed_person(nb: Node, fell: bool)   # encostou devagar numa pessoa e a derrubou
+
+var def: Dictionary = {}
+var kind := ""
+var color := Color.WHITE
+var mode := PARKED
+var parts: VehicleBuilder.Parts
+var length := 4.3
+var width := 1.75
+var speed := 0.0               # m/s ao longo da frente (negativo = ré)
+var steer := 0.0
+var health := 100.0
+var locked := true
+var owner_id := -1             # pessoa dona (estacionado)
+var driver_id := -1            # pessoa dirigindo (-1 ninguém; -2 jogador)
+var is_bus := false
+var is_taxi := false
+var is_police := false
+var service := ""
+var siren_on := false
+var lights_on := false
+var braking := false
+var _wheel_angle := 0.0
+var _siren_t := 0.0
+var _water_check := 0.0
+var terrain: Terrain           # para lancha
+var mass := 1300.0             # kg (data/vehicles.json, "massa")
+var _pitch := 0.0              # balanço da carroceria (frente baixa ao frear, traseira ao acelerar)
+var _roll := 0.0               # inclinação para fora da curva
+var _last_speed := 0.0
+var chassis: Chassis           # suspensão, pneus e chão (só quando alguém dirige)
+var damage: BodyDamage         # lataria amassando por região e peças que soltam
+var clearance := 0.26          # vão livre: o que for mais baixo que isso a roda sobe (meio-fio)
+var wrecked := false           # tirado do trânsito por uma batida
+var _shape: CollisionShape3D
+var _shape_center := Vector3.ZERO
+var _tilt := Vector2.ZERO      # inclinação do chão sob as rodas (x = frente, y = lado)
+var _vy := 0.0                 # velocidade de queda (saiu de uma beirada)
+var _spin := 0.0               # giro extra de uma batida fora do centro (rad/s)
+var _coast := Vector3.ZERO     # sem motorista e empurrado: desliza até parar
+var _smoke: GPUParticles3D     # fumaça do motor quando a lataria está ruim
+var _smoke_h := 100.0
+
+
+func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
+	def = vdef
+	kind = vdef.get("id", "sedan")
+	color = col
+	length = float(vdef.get("comp", 4.3))
+	width = float(vdef.get("larg", 1.75))
+	service = vdef.get("servico", "")
+	is_bus = service == "onibus"
+	is_taxi = kind == "taxi" or service == "taxi"
+	is_police = kind == "viatura" or service == "policia"
+	mass = float(vdef.get("massa", 1300.0))
+	name = "%s_%d" % [kind, get_instance_id()]
+	parts = VehicleBuilder.build(vdef, col, extra)
+	add_child(parts.root)
+	# caixa de colisão da carroceria: começa no vão livre (meio-fio, lombada e rampa ficam com as
+	# rodas, não com a lataria) e vai até perto do teto; inclina junto com o chão
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	var h := float(vdef.get("alt", 1.45))
+	var top := h * 0.8
+	if is_boat():
+		clearance = h * 0.1
+	else:
+		clearance = clampf(parts.wheel_r * 0.85, 0.05, 0.42) if parts.wheel_r > 0.0 else 0.2
+		top = maxf(h * 0.85, clearance + 0.7)
+	bs.size = Vector3(width * 0.96, top - clearance, length * 0.97)
+	cs.shape = bs
+	_shape_center = Vector3(0, (top + clearance) * 0.5, 0)
+	cs.position = _shape_center
+	add_child(cs)
+	_shape = cs
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	wall_min_slide_angle = 0.0
+	chassis = Chassis.new()
+	chassis.setup(self)
+	damage = BodyDamage.new()
+	damage.setup(self)
+	set_mode(PARKED)
+	set_physics_process(false)
+
+
+func set_mode(m: int) -> void:
+	mode = m
+	if m == AI:
+		collision_layer = LAYER_TRAFFIC
+		collision_mask = 0
+	else:
+		collision_layer = LAYER_VEHICLE
+		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER else 0
+
+
+func is_boat() -> bool:
+	return def.get("classe", "") == "barco"
+
+
+func two_wheels() -> bool:
+	return def.get("classe", "") in ["moto", "bicicleta", "skate"]
+
+
+func fragility() -> float:
+	return float(def.get("fragil", {"moto": 1.8, "bicicleta": 2.5, "skate": 2.5, "onibus": 0.5, "barco": 1.0}.get(def.get("classe", ""), 1.0)))
+
+
+func max_speed() -> float:
+	return float(def.get("vel_max", 40.0))
+
+
+func seat_world() -> Vector3:
+	return global_transform * parts.seat_driver
+
+
+func exit_point() -> Vector3:
+	return global_transform * parts.exit_left
+
+
+## Inclinação atual da caixa de colisão (segue o chão debaixo das rodas).
+func tilt_basis() -> Basis:
+	return Basis(Vector3.RIGHT, -_tilt.x) * Basis(Vector3.BACK, _tilt.y)
+
+
+func set_brake(on: bool) -> void:
+	if on == braking:
+		return
+	braking = on
+	parts.brake_mat.emission_energy_multiplier = 2.5 if on else (0.9 if lights_on else 0.3)
+
+
+func set_lights(on: bool) -> void:
+	lights_on = on
+	parts.head_mat.emission_energy_multiplier = 3.0 if on else 0.0
+	if not braking:
+		parts.brake_mat.emission_energy_multiplier = 0.9 if on else 0.3
+
+
+func spin_wheels(dist: float) -> void:
+	if parts.wheel_r <= 0.0:
+		return
+	_wheel_angle += dist / parts.wheel_r
+	for w: Node3D in parts.wheels:
+		w.rotation.x = _wheel_angle
+	for fw: Node3D in parts.front_wheels:
+		fw.rotation.y = steer * 0.6
+
+
+func _process(delta: float) -> void:
+	if health != _smoke_h:
+		_smoke_h = health
+		_update_smoke()
+	if siren_on and parts.siren.size() == 2:
+		_siren_t += delta
+		var on := int(_siren_t * 6.0) % 2 == 0
+		(parts.siren[0].material_override as StandardMaterial3D).emission_energy_multiplier = 6.0 if on else 0.2
+		(parts.siren[1].material_override as StandardMaterial3D).emission_energy_multiplier = 0.2 if on else 6.0
+
+
+## Motor batido solta fumaça: cinza abaixo de 45% de lataria, preta abaixo de 20% (em zero o
+## motor não liga mais).
+func _update_smoke() -> void:
+	if is_boat() or two_wheels() and kind != "moto":
+		return
+	var lvl := 0 if health > 45.0 else (1 if health > 20.0 else 2)
+	if lvl == 0:
+		if _smoke:
+			_smoke.emitting = false
+		return
+	if _smoke == null:
+		_smoke = GPUParticles3D.new()
+		_smoke.name = "fumaca"
+		_smoke.amount = 40
+		_smoke.lifetime = 2.2
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(0, 1, -0.2)
+		pm.spread = 18.0
+		pm.initial_velocity_min = 0.6
+		pm.initial_velocity_max = 1.4
+		pm.gravity = Vector3(0, 0.5, 0)
+		pm.scale_min = 0.8
+		pm.scale_max = 2.4
+		pm.damping_min = 0.3
+		pm.damping_max = 0.8
+		_smoke.process_material = pm
+		var qm := SphereMesh.new()
+		qm.radius = 0.22
+		qm.height = 0.44
+		qm.radial_segments = 6
+		qm.rings = 3
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.material = mat
+		_smoke.draw_pass_1 = qm
+		var h := float(def.get("alt", 1.45))
+		_smoke.position = Vector3(0, h * 0.72, length * 0.32)
+		parts.root.add_child(_smoke)
+	_smoke.emitting = true
+	_smoke.amount_ratio = 0.5 if lvl == 1 else 1.0
+	var m := (_smoke.draw_pass_1 as SphereMesh).material as StandardMaterial3D
+	m.albedo_color = Color(0.62, 0.62, 0.6, 0.28) if lvl == 1 else Color(0.08, 0.08, 0.08, 0.5)
+
+
+# ------------------------------------------------------------------ direção do jogador
+
+func drive(delta: float, throttle: float, brake: float, steer_in: float, handbrake: bool) -> void:
+	## Física de arcade. throttle/brake 0..1, steer_in -1..1 (positivo = esquerda).
+	var vmax := max_speed()
+	var accel := float(def.get("acel", 7.0))
+	var brk := float(def.get("freio", 14.0))
+	var turn_rate := float(def.get("giro", 2.2))
+	if health <= 0.0:
+		throttle = 0.0
+	var s_in := speed
+	# aceleração / freio / ré
+	if throttle > 0.0:
+		if speed < -0.5:
+			speed = move_toward(speed, 0.0, brk * delta)
+		else:
+			speed += accel * throttle * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
+	elif brake > 0.0:
+		if speed > 0.5:
+			speed = move_toward(speed, 0.0, brk * brake * delta)
+		else:
+			speed = move_toward(speed, -vmax * 0.25, accel * 0.6 * delta)
+	else:
+		speed = move_toward(speed, 0.0, (1.5 + absf(speed) * 0.05) * delta)
+	if handbrake:
+		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
+	set_brake(brake > 0.0 and speed > 0.3 or handbrake)
+	# o chão limita tração e freio (asfalto quase nada; areia e lama patinam e seguram)
+	if not is_boat():
+		damage.tick(delta)
+		if _vy < -0.5:
+			speed = s_in   # no ar a roda não traciona nem freia
+		else:
+			speed = chassis.traction(s_in, speed, throttle, delta)
+	# esterço: menos ângulo em alta velocidade
+	var steer_target := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
+	steer = move_toward(steer, steer_target, delta * 2.5)
+	var yaw_kin := speed * tan(steer) / maxf(length * 0.62, 0.5) * (turn_rate / 2.2)
+	if handbrake and absf(speed) > 4.0:
+		yaw_kin *= 1.6
+	var lat0 := global_transform.basis.x
+	var grip := 0.25 if handbrake else 0.06
+	# devagar: geometria pura (manobra, ré). Rápido: pneus de verdade, que saturam e derrapam
+	var k_dyn := 0.0 if is_boat() or speed < 0.0 else smoothstep(4.0, 8.0, speed)
+	var yaw_rate := yaw_kin
+	var dyn: Array = []
+	if k_dyn > 0.0:
+		var acc := (speed - s_in) / maxf(delta, 0.0001)
+		dyn = chassis.lateral(speed, steer * (turn_rate / 2.2), acc, handbrake, delta)
+		yaw_rate = lerpf(yaw_kin, float(dyn[1]), k_dyn)
+	# arcade: a velocidade lateral vem do giro da carroceria e morre pela aderência
+	var v_lat := velocity.dot(lat0.rotated(Vector3.UP, yaw_rate * delta)) * pow(grip, delta * 6.0)
+	if k_dyn > 0.0:
+		v_lat = lerpf(v_lat, float(dyn[0]), k_dyn)
+	chassis.v_lat = v_lat
+	chassis.yaw_rate = yaw_rate
+	rotate_y((yaw_rate + _spin) * delta)
+	_spin = move_toward(_spin, 0.0, (2.5 + absf(_spin) * 2.0) * delta)
+	var fwd := global_transform.basis.z
+	var lateral := global_transform.basis.x
+	velocity = fwd * speed + lateral * v_lat
+	velocity.y = 0.0
+	var before := global_position
+	if is_boat():
+		_boat_move(delta)
+	else:
+		var pre := velocity
+		move_and_slide()
+		var v_new := _resolve_hits(pre)
+		speed = v_new.dot(fwd)
+		chassis.v_lat = v_new.dot(lateral)
+		velocity = v_new
+		chassis.sample(delta)
+		_follow_ground(delta)
+		if Ocean.current:
+			# água: freia pela profundidade, afoga o motor no fundo (cap. 12.5)
+			speed *= Ocean.current.car_step(self, delta)
+	_push_loose_props(delta, fwd)
+	var moved := (global_position - before).dot(fwd)
+	spin_wheels(moved + signf(speed + 0.01) * chassis.wheelspin * 0.5)
+	if not is_boat():
+		_body_motion(delta)
+
+
+# ------------------------------------------------------------------ batidas
+
+## Resolve os contatos do último move_and_slide como batidas de verdade: só conta o que é parede
+## (chão e rampa a roda sobe), cada coisa uma vez por quadro, e a velocidade muda pela troca de
+## momento ao longo da normal (muro não se mexe; carro mais leve perde mais; pessoa quase nada).
+## O dano vem da variação de velocidade, não da velocidade em si: raspar de lado tira pouco,
+## bater de frente a 50 km/h tira metade da lataria. Devolve a velocidade depois das batidas.
+func _resolve_hits(pre: Vector3) -> Vector3:
+	var v := Vector3(pre.x, 0.0, pre.z)
+	var seen := {}
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var n := col.get_normal()
+		if n.y > GROUND_NORMAL_Y:
+			continue
+		var nh := Vector3(n.x, 0.0, n.z)
+		if nh.length() < 0.05:
+			continue
+		nh = nh.normalized()
+		var other: Object = col.get_collider()
+		var oid := other.get_instance_id() if other else 0
+		if seen.has(oid):
+			continue
+		seen[oid] = true
+		var at := col.get_position()
+		var u := -v.dot(nh)          # velocidade contra a superfície (m/s)
+		if other is NpcBody:
+			v = _hit_person(other as NpcBody, nh, u, v, at)
+			continue
+		if other is Breakable and u > 1.0:
+			# vidro, cerca, hidrante: se a batida vence a resistência, quebra e o carro passa
+			var bk := other as Breakable
+			if bk.hit_by_vehicle(mass, u, pre, driver_id == -2):
+				v *= clampf(1.0 - bk.mass / (bk.mass + mass) * 2.0, 0.6, 1.0)
+				health -= clampf(bk.mass * u * 0.004 * fragility(), 0.0, 20.0)
+				damage_at(at, nh, u * 0.5)
+				crashed.emit(u * 0.4, bk)
+				continue
+		var ov := other as Vehicle
+		var m2 := INF
+		var u2 := 0.0
+		var e := BOUNCE_WALL
+		if ov:
+			m2 = ov.mass
+			u2 = -ov.moving_velocity().dot(nh)
+			e = BOUNCE_CAR
+		elif other is CharacterBody3D:
+			m2 = 80.0        # policial, jogador a pé
+			e = 0.0
+		if u - u2 <= 0.05:
+			continue          # já está se afastando
+		var u_new := -e * u if m2 == INF else (mass * u + m2 * u2 - m2 * e * (u - u2)) / (mass + m2)
+		var dv := u - u_new
+		v += nh * dv
+		# atrito na raspada: parte do impulso freia ao longo da parede
+		var vt := v - nh * v.dot(nh)
+		if vt.length() > 0.01:
+			v -= vt.normalized() * minf(dv * 0.3, vt.length())
+		_spin_from(at, nh * dv)
+		if ov:
+			var u2_new := (mass * u + m2 * u2 + mass * e * (u - u2)) / (mass + m2)
+			ov.knock(-nh * (u2_new - u2), at, self)
+		_take_hit(dv, at, nh, other)
+	return v
+
+
+## Pancada que muda a velocidade em `dv` m/s: amassa, tira lataria e avisa (câmera, polícia).
+func _take_hit(dv: float, at: Vector3, normal: Vector3, other: Object) -> void:
+	if dv < HIT_MIN_DV:
+		return
+	damage_at(at, normal, dv)
+	health -= DAMAGE_K * pow(dv - HIT_MIN_DV, 2.0) * fragility()
+	if dv > 3.0:
+		crashed.emit(dv, other)
+
+
+## Impulso fora do centro faz o carro girar (bater na quina traseira roda o carro).
+func _spin_from(at: Vector3, dv: Vector3) -> void:
+	var r := at - global_position
+	r.y = 0.0
+	var inertia := (length * length + width * width) / 12.0
+	_spin = clampf(_spin + r.cross(dv).y / inertia * 0.5, -2.5, 2.5)
+
+
+## Bateu numa pessoa. Rápido: atropela (o motorista decide o que acontece com ela; o carro mal
+## sente 70 kg). Devagar: empurra, ela cambaleia ou cai. Criança e adolescente pulam de lado.
+func _hit_person(nb: NpcBody, nh: Vector3, u: float, v: Vector3, at: Vector3) -> Vector3:
+	if u <= 3.0:
+		if absf(speed) > 0.25:
+			nb.pushed_by_vehicle(self, -nh, absf(speed))
+		return v
+	var driver: Variant = {"age": 30, "player": driver_id == -2}
+	if not ActionGate.allows("atropelamento", driver, nb.person):
+		nb.pushed_by_vehicle(self, -nh, u)
+		return v
+	var dv := u * 75.0 / (75.0 + mass)
+	if u > 7.0:
+		damage_at(at, nh, u * 0.35)
+	crashed.emit(u, nb)
+	return v + nh * dv
+
+
+## Velocidade atual, seja quem for que move o veículo.
+func moving_velocity() -> Vector3:
+	if mode == PLAYER:
+		return velocity
+	if mode == AI:
+		return global_transform.basis.z * speed
+	return _coast
+
+
+## Levou uma pancada de outro veículo (`dv` = mudança de velocidade). Dirigido: entra na
+## velocidade. Estacionado: sai deslizando. No trânsito: sai do trânsito (o motorista para).
+func knock(dv: Vector3, at: Vector3, by: Object) -> void:
+	if is_boat():
+		return
+	dv.y = 0.0
+	var amount := dv.length()
+	if mode == PLAYER:
+		var fwd := global_transform.basis.z
+		speed += dv.dot(fwd)
+		chassis.v_lat += dv.dot(global_transform.basis.x)
+		_spin_from(at, dv)
+		_take_hit(amount, at, dv.normalized() if amount > 0.01 else Vector3.UP, by)
+		return
+	if mode == AI:
+		if amount < 0.6:
+			return   # encostou de leve: o trânsito segue
+		var tr := get_parent() as Traffic
+		if tr:
+			tr.wreck(self)
+		else:
+			set_mode(PARKED)
+	_coast += dv
+	_spin_from(at, dv)
+	if amount >= HIT_MIN_DV:
+		damage_at(at, dv.normalized(), amount)
+		health -= DAMAGE_K * pow(amount - HIT_MIN_DV, 2.0) * fragility()
+	set_physics_process(true)
+
+
+## Sem motorista, depois de uma pancada: desliza com os pneus de lado até parar, batendo no
+## que tiver no caminho (e empurrando o próximo carro).
+func _physics_process(delta: float) -> void:
+	if mode != PARKED or (_coast.length() < 0.05 and absf(_spin) < 0.05):
+		_coast = Vector3.ZERO
+		_spin = 0.0
+		if mode == PARKED:
+			collision_mask = 0
+		set_physics_process(false)
+		return
+	collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC
+	speed = _coast.dot(global_transform.basis.z)
+	velocity = _coast
+	var pre := velocity
+	move_and_slide()
+	_coast = _resolve_hits(pre).move_toward(Vector3.ZERO, COAST_FRICTION * delta)
+	rotate_y(_spin * delta)
+	_spin = move_toward(_spin, 0.0, (3.0 + absf(_spin) * 2.0) * delta)
+	speed = 0.0
+	chassis.sample(delta)
+	_follow_ground(delta)
+
+
+## Objetos soltos na frente (lixeira, vaso, cone): o carro não para neles como num muro.
+## Leve: é arremessado e o carro quase não sente. Médio: é empurrado e o carro perde velocidade.
+func _push_loose_props(_delta: float, fwd: Vector3) -> void:
+	if absf(speed) < 0.6:
+		return
+	var h := float(def.get("alt", 1.45))
+	var ahead := fwd * signf(speed) * (length * 0.5 + 0.2)
+	var xf := Transform3D(global_transform.basis, global_position + ahead * 0.5 + Vector3(0, h * 0.4, 0))
+	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(width * 0.5, h * 0.4, length * 0.5 + 0.25)):
+		if p.linear_velocity.length() > absf(speed) * 0.8:
+			continue   # já está voando à frente
+		var v := absf(speed)
+		var dir := (fwd * signf(speed) + (p.global_position - global_position).normalized() * 0.4)
+		dir.y = 0.0
+		dir = dir.normalized()
+		var up := 0.35 if p.kind == "leve" else 0.12
+		p.knock((dir * 1.25 + Vector3.UP * up) * v * p.mass, p.global_position + Vector3(0, p.size.y * 0.75, 0))
+		speed *= clampf(1.0 - p.mass / (p.mass + mass) * 1.6, 0.4, 1.0)
+		health -= p.mass * v * 0.002
+		crashed.emit(v * 0.3, p)
+
+
+## Pancada na lataria (batida, tiro, objeto): amassa ali e pode soltar peças da região.
+func damage_at(at: Vector3, normal: Vector3, impact: float) -> void:
+	if damage and not is_boat():
+		damage.hit(at, normal, impact)
+
+
+## Balanço da carroceria: mola simples entre a aceleração e a inclinação visual.
+func _body_motion(delta: float) -> void:
+	var acc := (speed - _last_speed) / maxf(delta, 0.0001)
+	_last_speed = speed
+	var lat := speed * absf(speed) * tan(steer) / maxf(length * 0.62, 0.5) * 0.1
+	if two_wheels():
+		chassis.spring(delta)
+		parts.root.position.y = chassis.heave
+		_pitch = lerpf(_pitch, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+		parts.root.rotation.z = lerpf(parts.root.rotation.z, -steer * clampf(speed / 10.0, 0.0, 1.0) * 0.6, delta * 6.0)
+		parts.root.rotation.x = 0.0
+		return
+	var soft := 1.0 if kind != "onibus" else 0.6
+	_pitch = lerpf(_pitch, clampf(acc * 0.006, -0.06, 0.045) * soft, clampf(delta * 6.0, 0.0, 1.0))
+	_roll = lerpf(_roll, clampf(lat * 0.01, -0.07, 0.07) * soft, clampf(delta * 5.0, 0.0, 1.0))
+	# suspensão: cada roda no seu chão, carroceria na mola (meio-fio, lombada, rampa)
+	chassis.spring(delta)
+	parts.root.position.y = chassis.heave
+	parts.root.rotation.x = -_pitch - chassis.pitch
+	parts.root.rotation.z = _roll + chassis.roll
+
+
+## Acompanha o chão pelas rodas (raio em cada uma, ver Chassis.sample): a altura é a média do
+## chão debaixo delas e a caixa de colisão inclina com ele (rampa, morro, ponte, meio-fio). Se o
+## chão some (beirada, fim da ponte), o carro cai com gravidade e sente a aterrissagem.
+func _follow_ground(delta: float) -> void:
+	var gy: float = chassis.ground_y
+	if not chassis.has_ground:
+		# nenhuma roda achou chão por perto: raio longo no centro
+		var space := get_world_3d().direct_space_state
+		var from := global_position + Vector3(0, clearance, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -60.0, 0), 1)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			_vy = 0.0
+			return    # nada embaixo (célula ainda carregando): fica onde está
+		gy = (hit["position"] as Vector3).y
+	var y := global_position.y
+	var hs := Vector2(velocity.x, velocity.z).length()
+	if gy < y - (0.06 + hs * delta * 0.4) or _vy < -0.5:
+		# no ar
+		_vy -= G * delta
+		y += _vy * delta
+		if y <= gy:
+			y = gy
+			var land := -_vy
+			_vy = 0.0
+			chassis.bump(-land * 0.04)
+			if land > 5.0:
+				health -= DAMAGE_K * pow(land - 5.0, 2.0) * fragility() * 0.6
+				crashed.emit(land * 0.6, null)
+	else:
+		_vy = 0.0
+		y = lerpf(y, gy, clampf(delta * 18.0, 0.0, 1.0)) if gy > y else gy
+	global_position.y = y
+	# a lataria (colisão) deita com o chão
+	_tilt = _tilt.lerp(Vector2(chassis.ground_pitch, chassis.ground_roll), clampf(delta * 14.0, 0.0, 1.0))
+	if _shape:
+		var b := tilt_basis()
+		_shape.transform = Transform3D(b, b * _shape_center)
+
+
+func _boat_move(delta: float) -> void:
+	if Ocean.current:
+		# casco segue a onda, corrente leva, encalha no raso, rastro de espuma
+		var r := Ocean.current.boat_step(self, velocity, delta)
+		if r["stop"]:
+			speed = 0.0
+			velocity = Vector3.ZERO
+			return
+		parts.root.rotation.x = float(r["pitch"]) * -1.0 - clampf(speed / max_speed(), 0.0, 1.0) * 0.12
+		parts.root.rotation.z = float(r["roll"])
+		return
+	var nxt := global_position + velocity * delta
+	if terrain and terrain.height(nxt.x, nxt.z) > terrain.sea_level - 0.35:
+		speed = 0.0
+		velocity = Vector3.ZERO
+		return
+	global_position = nxt
+	global_position.y = (terrain.sea_level if terrain else -0.6) - 0.35 + sin(Time.get_ticks_msec() * 0.002) * 0.05
+	parts.root.rotation.x = -clampf(speed / max_speed(), 0.0, 1.0) * 0.12
