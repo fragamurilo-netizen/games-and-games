@@ -239,6 +239,20 @@ func _sort_jobs() -> void:
 		return da > db)
 
 
+## Quantos prédios de célula ativa a menos de `radius` do foco ainda esperam as famílias.
+func near_jobs(radius: float) -> int:
+	var n := 0
+	var r2 := radius * radius
+	for i in range(_jobs.size() - 1, -1, -1):
+		var j: Array = _jobs[i]
+		if not bool(j[3]):
+			break
+		if Vector2(float(j[1]["x"]) - focus.x, float(j[1]["z"]) - focus.z).length_squared() > r2:
+			break
+		n += 1
+	return n
+
+
 func _drain(budget_us: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	while not _jobs.is_empty() and Time.get_ticks_usec() - t0 < budget_us:

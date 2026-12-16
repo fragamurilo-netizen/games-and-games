@@ -629,7 +629,7 @@ Próximos passos:
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
-## Vida dos moradores e trânsito (PR da branch `claude/project-thread-a69srh`)
+## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
 seções "Vida interior dos moradores" e "Trânsito do mapa gerado" do `docs/ARQUITETURA.md`.
@@ -654,16 +654,26 @@ Feito:
 - `scripts/traffic/flow/responders.gd` (`Responders`): viatura e ambulância atendem os chamados
   dos moradores no mapa gerado, com sirene pelo trânsito, equipe descendo e atendendo, ferido
   indo ao hospital (ver `ARQUITETURA.md`). No teste a ambulância chegou em ~65 s e a viatura em
-  ~87 s (1 s = 1 min de jogo).
-- O desvio e o esbarrão entre moradores passaram para outra frente ("Fazer moradores desviarem
-  uns dos outros"). O meu rascunho (`Crowd`, não testado) ficou em
-  `/mnt/project-files/vida-e-transito/desvio-rascunho.patch` para ela.
+  ~87 s (1 s = 1 min de jogo). A central sorteia 8 pontos de partida e manda o de rota mais
+  curta: no mapa gerado, perto em linha reta pode ser 1 km de carro.
+- `scripts/traffic/flow/curb_parking.gd` (`CurbParking`, `region_traffic.parking`): carros
+  estacionados no meio-fio em volta do jogador, um carro fixo por vaga (mesma cor e modelo quando
+  volta), lotação por hora (rua de bairro mais cheia à noite). Rua de mão dupla tem vaga de um
+  lado só (`LaneNet.parks`) e a mão desse lado anda mais perto do eixo
+  (`estacionados.faixa_com_vaga`). Avenida e rodovia não têm vaga. São `Vehicle` PARKED de
+  verdade: o jogador pode tomar e o trânsito desvia. Teste dentro do `traffic_test`.
+- O desvio e o esbarrão entre moradores ficaram com outra frente (PR 185, já na main, `Crowd` e
+  `tools/crowd_test.gd`).
+- Atenção: o trecho "contorno de carro quebrado" do `traffic_test` falhou em 2 de 5 rodadas
+  (o carro parou atrás e não saiu pela contramão). Não achei a causa: nas rodadas com log
+  (`CV_DEBUG_TRANSITO=1`) passou. Se falhar no CI, comece por aí.
 
 Falta (próximos passos, por ordem de ganho):
 1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
    `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
    isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
-2. Carros estacionados no meio-fio das ruas do mapa gerado.
+2. Carro estacionado saindo da vaga e morador chegando e estacionando (hoje as vagas são
+   fixas; a ligação com o item 1 é natural: o carro do morador mora numa vaga perto de casa).
 3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
    Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
    rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.
@@ -924,31 +934,41 @@ comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.b
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
-Pedido do Murilo (2026-12-16): o jogo tem de rodar liso com o mapa inteiro (~343 mil prédios,
-milhares de moradores) e acabar com a espera de ~20 s ao abrir. Branch em cima da `main` (#177)
-com a PR 179 (IA dos moradores, `a69srh`) juntada, porque as duas mexem em `region_sim.gd`.
-Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Person.sim_t`), o
-`region_traffic.gd` e `scripts/life/`; esta frente fica com `_bodies`, `_ground`, `_refresh`,
-`_activate`, o orçamento por quadro, `traffic.gd` da fatia e a abertura.
+Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
+moradores) e acabar com a espera ao abrir. Primeira parte na #186, segunda na PR 199.
+Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o comportamento
+(`_step`, `_plan`, `pace`, `scripts/life/`, `region_traffic.gd`); esta frente fica com o laço de
+`_process`, `_bodies`, `_refresh`, a fila de famílias, o `traffic.gd` da fatia e a abertura.
 
 ### Feito
-- `tools/perf_test.gd`: mede a abertura por etapa e os quadros parado e andando.
-  `godot --headless --path . -- --tool=perf_test [--quadros=400] [--etapas] [--limite=50]`.
-- `game_root.gd`: abertura dividida em etapas (`_stage`), com `stage_ms`, sinais `progress` e
-  `ready_to_play`. Com `staged = true` antes do `add_child`, monta um quadro por etapa e fica
-  desligada até terminar. Sem isso (ferramentas e testes), continua montando tudo de uma vez.
+- `tools/perf_test.gd` (`--etapas`, `--quadros=N`, `--limite=ms`): abertura por etapa, quadros
+  parado / andando / parado de novo, fila de famílias, moldes de carro.
+- `game_root.gd`: `_stage` entre as etapas; `staged = true` monta uma etapa por quadro
+  (`progress`, `ready_to_play`, `stage_ms`, `stage_max_block_ms`). Sem isso, tudo de uma vez.
+- `main.start_game` + `scripts/ui/loading_screen.gd`: tela de carregamento por cima da partida
+  em etapas; espera as células (`CostaVerde._missing`) e as famílias a < 120 m
+  (`RegionSim.near_jobs`), no máximo 4 s, e some.
+- `CityBuilder.build_staged`: a fatia em partes (um quadro por etapa e por prédio).
+- `VehicleCache` (`vehicle.gd` chama no lugar do `VehicleBuilder.build`): molde por modelo,
+  guardado como `PackedScene`, cor trocada nas cores dos vértices (marcadora `MARK`), freio e
+  farol com material próprio por carro. Montar leva 50–120 ms; a cópia ~1 ms.
+- `RegionSim`: níveis (perto todo quadro; longe em rodízio com `orcamento_agenda_ms`, tempo
+  acumulado em `Person.sim_f`/`sim_t`); células ativas + anel preparado (`raio_preparo`) com
+  fila de prédios por distância (`orcamento_familias_ms`); `prime(pos, raio)` na abertura;
+  corpos em outra thread (`HumanBuilder.start`, `_finish_bodies`).
 
-### Medições (headless, container Linux, 2026-12-16)
-- Main + PR 179: abertura 17,7 s (trânsito 8,5 s, cidade 3,9 s, células 1,2 s, jogador 1,0 s);
-  quadro médio 72 ms parado, 77 ms andando. 5.732 moradores do mapa ativos.
-- Desligar o `RegionSim` derrubava o quadro de 120 para 20 ms na main antes da PR 179.
+### Medições (headless, container Linux)
+- Abertura: 17,7 s → ~10 s de uma vez (trânsito 8,5 → 2,3 s). Em etapas a tela não congela;
+  o maior bloco agora é um prédio da fatia ou o relevo (~1 s).
+- Moradores do mapa: 13 ms → 2 ms por quadro; trocar de célula travava ~2 s, agora não trava.
+- Depois da 2ª rodada de frentes (main cdb78e71), jogo assentado ~55–65 ms por quadro. Ganho ao
+  desligar cada sistema: SimWorld da fatia (`Moradores`) ~45 ms, `Transito` ~21 ms,
+  `TransitoDoEstado` ~21 ms, `Jogador` ~15 ms, `MoradoresDoEstado` ~6–15 ms, `Vida` ~10 ms.
 
 ### Próximos passos (na ordem)
-1. `RegionSim`: corpos (`_bodies`) sem varrer os 5.700 todo 0,15 s (grade espacial por célula),
-   chão por raio só para quem tem corpo, `_activate` de célula espalhado em vários quadros.
-2. `traffic.gd`: reaproveitar o visual de carro por tipo e cor (VehicleBuilder é da frente dos
-   veículos: só cache por fora, sem mudar o desenho); estacionados distantes sem física.
-3. `scripts/ui/loading_screen.gd` e `main.gd.start_game(opts)` (contrato com a frente da
-   interface: a tela de título só chama `start_game`).
-4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
+1. SimWorld da fatia (`sim_world.gd`, ~45 ms): mesmo esquema de níveis do RegionSim (perto
+   todo quadro, longe em rodízio com orçamento). Combinar antes com a frente da IA.
+2. `traffic.gd` da fatia: carros longe da câmera sem física e com passo espaçado.
+3. Jogador (~15 ms): ver o que roda todo quadro no `player.gd` (frente da física/veículos).
+4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.

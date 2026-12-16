@@ -114,6 +114,7 @@ var _ob_id := PackedInt32Array()
 var _ob_bucket: Dictionary = {}
 var _sirens: Array = []
 var responders: Responders          ## viatura e ambulância que atendem os chamados dos moradores
+var parking: CurbParking            ## carros estacionados no meio-fio
 var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
 var _dawn := false
 var _rain := 0.0
@@ -135,6 +136,9 @@ func setup(g: Node, r: RegionSim) -> void:
 	responders = Responders.new()
 	add_child(responders)
 	responders.setup(g, self)
+	parking = CurbParking.new()
+	add_child(parking)
+	parking.setup(self)
 
 
 func vehicles() -> Array:
@@ -145,6 +149,8 @@ func vehicles() -> Array:
 	for w: Array in wrecks:
 		if is_instance_valid(w[0]):
 			out.append(w[0])
+	if parking:
+		out.append_array(parking.vehicles())
 	return out
 
 
@@ -189,6 +195,7 @@ func _physics_process(delta: float) -> void:
 		net.build(_graph, cfg)
 		_rehome()
 		poles.reset(net, region)
+		parking.clear()
 	time += delta
 	var focus: Vector3 = region.focus
 	# carro tomado pelo jogador ou batido sai do trânsito
@@ -216,6 +223,7 @@ func _physics_process(delta: float) -> void:
 				_drive(c, c.acc_t, false)
 				c.acc_t = 0.0
 	poles.update(time, focus)
+	parking.update(delta, focus)
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 
 
@@ -573,6 +581,10 @@ func _index() -> void:
 		if is_instance_valid(w[0]):
 			var wv: Vehicle = w[0]
 			_add_ob(wv.global_position, Vector3.ZERO, wv.global_transform.basis.z, wv.width * 0.5, wv.length * 0.5, K_STATIC)
+	for v: Variant in parking.spots.values():
+		if is_instance_valid(v):
+			var pk := v as Vehicle
+			_add_ob(pk.global_position, Vector3.ZERO, pk.global_transform.basis.z, pk.width * 0.5, pk.length * 0.5, K_STATIC)
 	var pv: Vehicle = null
 	if game.player:
 		pv = game.player.vehicle
