@@ -12,6 +12,7 @@ var _pose := "em_pe"
 var _who: Array = []
 var _strip := ""
 var _hair := ""
+var _expr := ""
 
 const ROW := [
 	{"nome": "bebê", "sexo": "m", "idade": 1, "peso": 0.4, "blusa": "camiseta", "cor_blusa": "#f5cba7", "calca": "short", "cor_calca": "#5dade2", "cabelo": "curto", "cabelo_cor": "#7a5232", "pele": "#e8bfa0"},
@@ -47,6 +48,8 @@ func _ready() -> void:
 			_strip = a.substr(8)
 		elif a.begins_with("--cabelo="):
 			_hair = a.substr(9)
+		elif a.begins_with("--expr="):
+			_expr = a.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -115,8 +118,18 @@ func _run() -> void:
 		anims.append(an)
 	print("%d pessoas em %d ms" % [ids.size(), Time.get_ticks_msec() - t0])
 	var mid := x * 0.5
+	for an: HumanAnimator in anims:
+		if _expr == "punho":
+			an.aiming = true
+		elif _expr == "sorriso":
+			an.smile = 1.0
+		elif _expr == "falando":
+			an.talking = true
 	for k in 12:
 		for an: HumanAnimator in anims:
+			if _expr == "piscar" and k == 11:
+				an._blink_in = 0.0
+				an._blink_t = 0.08 - 1.0 / 30.0
 			an.update(1.0 / 30.0)
 		await get_tree().process_frame
 	var cam := Camera3D.new()

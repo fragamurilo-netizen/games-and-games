@@ -58,6 +58,19 @@ var _cur_rot: Array = []
 var _cur_root := Vector3.ZERO
 var _rest_root := Vector3.ZERO
 var _var := 0.0                # variação pessoal (cada um mexe um pouco diferente)
+## Rosto e mãos (camada por cima da pose): piscar, olhar, falar, sorriso e mão fechada.
+var talking := false           # mexe a boca (além das poses de conversa)
+var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
+var face_on := true            # longe da câmera dá para desligar
+var _blink_in := 2.0
+var _blink_t := -1.0
+var _gaze := Vector2.ZERO
+var _gaze_to := Vector2.ZERO
+var _gaze_in := 1.0
+var _grip := 0.0
+var _hand_a: Array = [Vector3.BACK, Vector3.BACK]
+var _thumb_a: Array = [Vector3.BACK, Vector3.BACK]
+var _face_rest: Dictionary = {}
 
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
@@ -72,6 +85,18 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	for i in _cur_rot.size():
 		_cur_rot[i] = Quaternion.IDENTITY
 		_from_rot[i] = Quaternion.IDENTITY
+	_blink_in = 1.0 + _var * 4.0
+	if j.has("child_w"):
+		var g := B.joint_positions(j)
+		for k in 2:
+			var hj: Dictionary = B.Hand.joints(j, g, 1 if k == 0 else -1)
+			var hf: Dictionary = hj["frame"]
+			_hand_a[k] = hf["A"] as Vector3
+			var dt: Vector3 = ((hj["f"] as Array)[0]["d"] as Array)[0]
+			_thumb_a[k] = dt.cross(-(hf["Nd"] as Vector3) - (hf["A"] as Vector3) * 0.6).normalized()
+	for b: int in [B.Bn.BOCA_E, B.Bn.BOCA_D, B.Bn.SOBRANCELHA_E, B.Bn.SOBRANCELHA_D]:
+		if b < sk.get_bone_count():
+			_face_rest[b] = sk.get_bone_rest(b).origin
 
 
 func set_pose(p: String, fade := 0.25) -> void:
@@ -153,6 +178,94 @@ func update(delta: float) -> void:
 	for i in rots.size():
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
+	if face_on and sk.get_bone_count() >= B.Bn.TOTAL:
+		_face_layer(delta)
+
+
+## Camada do rosto e das mãos: as pálpebras piscam, os olhos passeiam (e acompanham o giro da
+## cabeça), a mandíbula e os cantos da boca mexem quando fala, a sobrancelha sobe e desce com o
+## humor e os dedos fecham para socar ou segurar.
+func _face_layer(delta: float) -> void:
+	var Bn = B.Bn
+	var dead := pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+	# piscar: a cada 2 a 6 s, 0,16 s fechando e abrindo; às vezes duas seguidas
+	var lid := 0.0
+	if dead:
+		lid = 34.0 if pose != "agonia" else 18.0
+	else:
+		_blink_in -= delta
+		if _blink_in <= 0.0 and _blink_t < 0.0:
+			_blink_t = 0.0
+			_blink_in = 2.0 + fposmod(t * 7.31 + _var * 13.0, 4.0)
+			if fposmod(t * 3.7, 1.0) < 0.15:
+				_blink_in = 0.3
+		if _blink_t >= 0.0:
+			_blink_t += delta
+			var k := _blink_t / 0.16
+			lid = 34.0 * sin(PI * minf(k, 1.0))
+			if k >= 1.0:
+				_blink_t = -1.0
+		# olhar meio baixo quando vê o celular, lê ou está sentado cabisbaixo
+		lid = maxf(lid, 6.0 if pose in ["celular", "ler", "sentar_celular"] else 0.0)
+	var lq := qx(lid)
+	sk.set_bone_pose_rotation(Bn.PALPEBRA_E, lq)
+	sk.set_bone_pose_rotation(Bn.PALPEBRA_D, lq)
+	# olhos: pulinhos (sacadas) para pontos perto, liderando o giro da cabeça
+	_gaze_in -= delta
+	if _gaze_in <= 0.0:
+		_gaze_in = 0.6 + fposmod(t * 5.17 + _var * 7.0, 2.4)
+		var a := fposmod(t * 12.9898 + _var * 78.233, TAU)
+		var r := fposmod(t * 4.1414, 1.0)
+		_gaze_to = Vector2(cos(a) * 11.0 * r, sin(a) * 5.0 * r - 1.5)
+	var tgt := _gaze_to + Vector2(rad_to_deg(look) * 0.35, 0.0)
+	_gaze = _gaze.lerp(tgt, minf(delta * 22.0, 1.0))
+	if dead:
+		_gaze = Vector2.ZERO
+	var eq := qy(_gaze.x) * qx(-_gaze.y + lid * 0.12)
+	sk.set_bone_pose_rotation(Bn.OLHO_E, eq)
+	sk.set_bone_pose_rotation(Bn.OLHO_D, eq)
+	# boca: mandíbula abre e fecha nas sílabas, com pausas entre as palavras
+	var speak := talking or pose in ["em_pe_falando", "conversar", "sentar_falando", "telefone"]
+	var jaw := 0.0
+	if speak and not dead:
+		var word := smoothstep(-0.2, 0.4, sin(t * 2.1 + _var * 6.0) + 0.35 * sin(t * 3.7))
+		jaw = (2.0 + 5.5 * absf(sin(t * 11.0 + 1.7 * sin(t * 3.1)))) * word
+	elif dead:
+		jaw = 9.0
+	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
+	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
+	var hh: float = float(j.get("head_h", 0.23))
+	var sm := clampf(smile, -1.0, 1.0)
+	for side: int in [1, -1]:
+		var bb: int = Bn.BOCA_E if side == 1 else Bn.BOCA_D
+		if _face_rest.has(bb):
+			var off := Vector3(0.006 * side * maxf(sm, 0.0), 0.008 * sm, -0.004 * maxf(sm, 0.0)) * hh
+			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + off)
+		var sb: int = Bn.SOBRANCELHA_E if side == 1 else Bn.SOBRANCELHA_D
+		if _face_rest.has(sb):
+			var lift := 0.006 * sin(t * 1.3 + _var * 4.0) * (1.0 if speak else 0.3) - 0.008 * maxf(-sm, 0.0)
+			sk.set_bone_pose_position(sb, (_face_rest[sb] as Vector3) + Vector3(0, lift * hh, 0))
+	# mãos: punho no soco e na briga, pegada quando segura algo, solta no resto
+	var grip := 0.0
+	if action == "soco" or pose in ["brigar", "guarda"]:
+		grip = 1.0
+	elif hold != "" or aiming:
+		grip = 0.75
+	elif dead:
+		grip = 0.15
+	_grip = move_toward(_grip, grip, delta * 6.0)
+	for k in 2:
+		var s := 1 if k == 0 else -1
+		var ax: Vector3 = _hand_a[k]
+		for f in range(1, 5):
+			for sg in 3:
+				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * _grip
+				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), Quaternion(ax, -float(s) * ang))
+		# polegar dobra por cima dos dedos
+		var tax: Vector3 = _thumb_a[k]
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * _grip))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * _grip))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * _grip))
 
 
 # ------------------------------------------------------------------ ajudas

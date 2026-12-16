@@ -539,6 +539,21 @@ O que falta, além dos itens 2 a 6 acima:
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
 
+### Rodada 3 (2026-12-16) · branch `claude/project-thread-we5vc8` (PR 170, base main)
+
+Feito: `body/hand_mesh.gd` (mão emendada no pulso, 5 dedos com 3 falanges, unhas; ossos dos
+dedos no lugar), `body/foot_mesh.gd` (pé do anel do tornozelo com dedos; calçados como casca:
+tênis, sapato, sapatilha, salto, bota, coturno, chinelo/sandália com solado e tira; material 16
+no shader), texturas próprias em `assets/textures/gente/` (gerador
+`tools/content/texturas_gente.py`, mipmaps montados em `HumanBuilder._textures`), pele com SSS,
+cabelo anisotrópico, e no `HumanAnimator` a camada `_face_layer`: piscar, olhar, mandíbula ao
+falar (`talking`), sorriso (`smile`), punho/pegada. `preview_anatomy --expr=piscar|punho|sorriso|falando`.
+
+Falta: salto alto de verdade (calcanhar levantado), costura/cadarço no tênis, polegar no punho
+ainda meio solto, emenda do polegar na palma com quina, forma da cabeça e cabelo "capacete"
+(ver acima), gola/alça do sutiã, ligar `smile` ao humor da pessoa e `talking` às conversas,
+docs (ARQUITETURA, ESTILO: texturas próprias, GDD 7/27, PROGRESSO) e republicar o GDD.
+
 ## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
 
 **Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
