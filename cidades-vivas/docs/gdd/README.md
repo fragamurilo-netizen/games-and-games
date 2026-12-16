@@ -12,6 +12,9 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 
 ## Capítulos
 
+**Progresso**: o que já foi feito e o que falta, marco a marco, está em
+[PROGRESSO.md](PROGRESSO.md) (checklist atualizado a cada entrega).
+
 | # | Arquivo | Assunto |
 |---|---|---|
 | 0 | este | visão, pilares, réguas de qualidade, números de escala |
