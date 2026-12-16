@@ -17,6 +17,7 @@ var _by_cell: Dictionary = {}    # Vector2i -> [Horse]
 var _t := 0.0
 var _biome_ids: Dictionary = {}  # id do bioma -> nome
 var _player_home := Vector3.INF
+var _player_paddock: Dictionary = {}  # piquete onde o cavalo do jogador mora (vazio = pasto aberto)
 static var _cv: CostaVerde
 
 
@@ -67,8 +68,11 @@ func place_player_horse(start: Vector3) -> void:
 	var lk := HorseBuilder.roll(rng, String(d.get("raca", "mangalarga_marchador")), {
 		"nome": d.get("nome", "Sereno"), "pelagem": d.get("pelagem", "castanho"), "marca": d.get("marca", "estrela"),
 		"cernelha": float(d.get("cernelha", 1.54)), "sela": true, "calcado": 1, "vinculo": float(d.get("vinculo", 0.35))})
-	var home := _nearest_paddock(start, 6000.0)
-	if home == Vector3.INF:
+	_player_paddock = _nearest_paddock_site(start, 6000.0)
+	var home := Vector3.INF
+	if not _player_paddock.is_empty():
+		home = Vector3(float(_player_paddock["x"]), 0, float(_player_paddock["z"]))
+	else:
 		home = _nearest_pasture(start, 6000.0)
 	_player_home = home
 	var at := start + Vector3(4.0, 0, -3.0)
@@ -99,6 +103,12 @@ func whistle(who: Node3D) -> String:
 	var d := mine.global_position.distance_to(who.global_position)
 	if d > r:
 		var spot := _arrival_spot(who)
+		mine.global_position = spot + Vector3(0, 0.3, 0)
+		mine.velocity = Vector3.ZERO
+	elif in_paddock(mine.global_position, _player_paddock) and not in_paddock(who.global_position, _player_paddock):
+		# está fechado no piquete e quem chamou está fora: sai pela porteira
+		var spot := paddock_gate(_player_paddock, 3.0)
+		spot.y = _ground_y(spot)
 		mine.global_position = spot + Vector3(0, 0.3, 0)
 		mine.velocity = Vector3.ZERO
 	mine.call_to(who)
@@ -240,18 +250,51 @@ func _nearest_pasture(from: Vector3, max_r: float) -> Vector3:
 	return Vector3.INF
 
 
-func _nearest_paddock(from: Vector3, max_r: float) -> Vector3:
+func _nearest_paddock_site(from: Vector3, max_r: float) -> Dictionary:
 	if costa == null or costa.data.wilds == null:
-		return Vector3.INF
-	var best := Vector3.INF
+		return {}
+	var best: Dictionary = {}
 	var bd := max_r
 	for s: Dictionary in costa.data.wilds.sites_near(from, max_r, "piquete"):
 		var p := Vector3(float(s["x"]), 0, float(s["z"]))
 		var d := p.distance_to(Vector3(from.x, 0, from.z))
 		if d < bd:
 			bd = d
-			best = p
+			best = s
 	return best
+
+
+func nearest_paddock_with_horses(from: Vector3, max_r: float) -> Dictionary:
+	## O piquete com cavalos mais perto (fora o do cavalo do jogador).
+	if costa == null or costa.data.wilds == null:
+		return {}
+	var best: Dictionary = {}
+	var bd := max_r
+	for s: Dictionary in costa.data.wilds.sites_near(from, max_r, "piquete"):
+		if int(s.get("cavalos", 0)) <= 0 or s == _player_paddock:
+			continue
+		var d := Vector3(float(s["x"]), 0, float(s["z"])).distance_to(Vector3(from.x, 0, from.z))
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+
+static func in_paddock(p: Vector3, s: Dictionary) -> bool:
+	if s.is_empty():
+		return false
+	var l := Basis(Vector3.UP, float(s["rot"])).inverse() * (Vector3(p.x, 0, p.z) - Vector3(float(s["x"]), 0, float(s["z"])))
+	return absf(l.x) < float(s["w"]) * 0.5 and absf(l.z) < float(s["d"]) * 0.5
+
+
+static func paddock_gate(s: Dictionary, out := 0.0) -> Vector3:
+	## Meio da porteira (lado +Z local do piquete), `out` metros para fora.
+	return Vector3(float(s["x"]), 0, float(s["z"])) + Basis(Vector3.UP, float(s["rot"])) * Vector3(0, 0, float(s["d"]) * 0.5 + out)
+
+
+func open_pasture_near(from: Vector3, max_r: float) -> Vector3:
+	## Pasto aberto (sem cerca, via nem água em volta) para soltar o cavalo a galope.
+	return _nearest_pasture(from, max_r)
 
 
 func _open_pasture(p: Vector3, pasto: int) -> bool:
