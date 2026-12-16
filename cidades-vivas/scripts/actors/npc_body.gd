@@ -57,6 +57,7 @@ func _process(delta: float) -> void:
 	var p := person
 	if p.in_uniform != _uniform:
 		_rebuild()
+	var wpose := NpcWater.update(p, delta)   # no mar: anda no raso, foge da onda, a corrente leva
 	var target := p.pos
 	global_position = target
 	var moved := (target - _last_pos).length()
@@ -77,10 +78,14 @@ func _process(delta: float) -> void:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
+	if wpose != "":
+		pose = wpose
 	anim.set_pose(pose, 0.3)
 	if pose == "nadando" and Ocean.current:
 		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
 	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
+	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
+		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
 	if p.seat > 0.0:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat

@@ -21,6 +21,7 @@ uniform float tide = 0.0;
 uniform float sea_level = -0.6;
 uniform vec3 swell_w = vec3(0.66, 0.71, 0.61);
 uniform vec3 swell_a = vec3(0.26, 0.16, 0.13);
+uniform vec3 swell_off = vec3(0.0);   // fase somada pela transição de clima (igual ao ocean.gd)
 uniform float chop_k[6];
 uniform float chop_w[6];
 uniform float chop_a[6];
@@ -128,7 +129,7 @@ Wave eval_wave(vec2 p, float t, float mesh_step) {
 	float sy = 0.0;
 	float ph[3] = float[3](0.0, 2.1, 4.4);
 	for (int i = 0; i < 3; i++) {
-		float th = swell_w[i] * (t + tt) + ph[i];
+		float th = swell_w[i] * (t + tt) + ph[i] + swell_off[i];
 		cx += swell_a[i] * cos(th);
 		sy += swell_a[i] * sin(th);
 	}

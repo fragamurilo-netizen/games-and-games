@@ -65,7 +65,10 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Nado do jogador: boia na onda, fôlego, correnteza, afogamento; NPC nadando boia
 - [x] Lancha acompanha a onda (arfagem e balanço), encalha no raso; carro afoga o motor
 - [~] Teste `water_test` no CI e fotos; falta conferir o visual numa GPU de verdade
-- [ ] Salva-vidas resgatando, bandeira por condição, ligar condição do mar ao clima
+- [x] Salva-vidas resgatando (jogador e moradores; reanimação na areia), bandeira por condição e no retorno, condição do mar ligada ao clima sem salto nas ondas
+- [x] Moradores no mar: entram andando, ficam no raso, fogem da onda grande, o retorno leva, quem sabe nada de lado, saem com bandeira vermelha
+- [x] Molhado: roupa escurece até onde a água chegou e seca (sol mais rápido, chuva não), pistola falha, celular estraga; fôlego na HUD
+- [~] Clima básico (`Weather`): sol, nublado, chuva, temporal, ressaca; chuva molha o chão (`cv_wet`). Falta o visual da chuva e do céu nublado
 - [ ] Rios com correnteza, lagos e piscinas; embaixo d'água; surf usando a mesma onda
 - [ ] Deformação da lataria por região e peças que soltam
 

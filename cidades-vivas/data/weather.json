@@ -1,0 +1,15 @@
+{
+ "_doc": "Clima (cap. 12.4 e 22). Lido por scripts/world/weather.gd. O tempo muda de tantas em tantas horas de jogo; o vento decide o mar (data/water.json, condicoes) e a chuva molha o chão e as roupas (cv_wet). Ressaca é um evento à parte: swell de tempestade longe, com ou sem vento aqui.",
+ "estados": {
+  "sol": {"nome": "Sol", "vento": [2.0, 6.0], "chuva": 0.0, "peso": 5.0},
+  "nublado": {"nome": "Nublado", "vento": [4.0, 9.0], "chuva": 0.0, "peso": 3.0},
+  "chuva": {"nome": "Chuva", "vento": [6.0, 11.0], "chuva": 0.6, "peso": 1.4},
+  "temporal": {"nome": "Temporal", "vento": [11.0, 17.0], "chuva": 1.0, "peso": 0.35}
+ },
+ "inicial": "sol",
+ "troca_horas": [3.0, 8.0],
+ "mar_por_vento": [[0.0, "calmo"], [4.5, "normal"], [10.0, "agitado"], [14.5, "ressaca"]],
+ "ressaca": {"chance_por_troca": 0.05, "horas": [12.0, 36.0]},
+ "transicao_mar_s": 90.0,
+ "secar_chao_s": 240.0
+}

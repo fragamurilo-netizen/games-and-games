@@ -64,6 +64,30 @@
   "Esqueci o protetor!",
   "Olha o mate!"
  ],
+ "salva_vidas_resgate": [
+  "Segura em mim e não briga com a água.",
+  "Calma, eu tô com você. Respira.",
+  "Deixa o corpo boiar, eu te levo."
+ ],
+ "salva_vidas_apito": [
+  "Sai da água! Bandeira vermelha!",
+  "Ô, sai do retorno! Nada de lado!",
+  "Hoje o mar tá de ressaca, fica na areia."
+ ],
+ "salva_vidas_reanima": [
+  "Volta... isso. Respira, respira.",
+  "Vira de lado, põe a água para fora.",
+  "Fica deitado. A ambulância já foi chamada."
+ ],
+ "resgatado": [
+  "Achei que não voltava mais.",
+  "A corrente me puxou do nada.",
+  "Obrigado, moço. Obrigado mesmo."
+ ],
+ "fuga_onda": [
+  "Vem onda!",
+  "Olha a série!"
+ ],
  "mercado": [
   "Tudo caro, meu Deus.",
   "Cadê o arroz?",

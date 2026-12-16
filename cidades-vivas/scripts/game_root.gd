@@ -60,6 +60,8 @@ func _ready() -> void:
 	crime.setup(self)
 	fx = Fx.new()
 	world.add_child(fx)
+	Weather.build(self, rng.randi())
+	BeachSafety.build(world, city, sim, self)
 	camera = CameraRig.new()
 	world.add_child(camera)
 	player = Player.new()
@@ -311,6 +313,8 @@ func place_name(p: Vector3) -> String:
 
 func on_player_down(kind: String) -> void:
 	if _down:
+		return
+	if kind == "afogado" and BeachSafety.current and BeachSafety.current.revive_player():
 		return
 	_down = true
 	if player.mode == Player.DRIVE:

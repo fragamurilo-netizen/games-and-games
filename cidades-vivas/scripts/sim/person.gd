@@ -48,6 +48,7 @@ var away_until := 0.0
 var wait_since := 0.0
 var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
+var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
 
 
 func full_name() -> String:
