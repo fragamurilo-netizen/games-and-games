@@ -49,6 +49,9 @@ const M_METAL := 6
 const M_CLOTH := 7
 
 const RING := 16
+## Camada de desenho dos corpos (11): o sangue do chão não pinta quem está em pé, e o ferimento
+## (decalque preso ao osso) só pinta o corpo.
+const BODY_LAYER := 1 << 10
 
 static var _mat: ShaderMaterial
 static var _mat_wear: ShaderMaterial
@@ -296,6 +299,7 @@ static func assemble(r: Dictionary) -> Node3D:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
+	mi.layers = BODY_LAYER
 	var face: Dictionary = r.get("face", {})
 	for k: String in face:
 		mi.set_instance_shader_parameter(k, face[k])

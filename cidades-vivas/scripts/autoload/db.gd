@@ -24,6 +24,9 @@ var actions: Dictionary = {}        # catálogo do ActionGate (data/actions.json
 var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var street: Dictionary = {}          # acabamento de rua: calçada por lote, meio-fio, rampas (data/rua.json)
+var weapons: Dictionary = {}        # armas por id (data/weapons.json, "armas")
+var arms: Dictionary = {}           # o arquivo inteiro: calibres, munição, mods, resistência, violência, regiões
+var calibres: Dictionary = {}
 var buildings: Dictionary = {}
 var cities: Dictionary = {}
 var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
@@ -57,6 +60,9 @@ func load_all() -> void:
 	loot = _read("loot.json", {})
 	surfaces = _read("surfaces.json", {})
 	street = _read("rua.json", {})
+	arms = _read("weapons.json", {})
+	weapons = _by_id(arms.get("armas", []))
+	calibres = _by_id(arms.get("calibres", []))
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
 	# catálogos extras: data/objects/*.json e data/vehicles/*.json somam aos arquivos principais

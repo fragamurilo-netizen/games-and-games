@@ -19,6 +19,7 @@ var sim: SimWorld
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
+var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões (cap. 4.3)
 var player: Player
 var camera: CameraRig
 var hud: Hud
@@ -94,6 +95,8 @@ func _ready() -> void:
 	crime.setup(self)
 	fx = Fx.new()
 	world.add_child(fx)
+	gore = GoreFx.new()
+	world.add_child(gore)
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
 	Atmosphere.build(world, sky)
@@ -181,7 +184,9 @@ func _inputs() -> void:
 		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
 		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "camera_vista": [KEY_V], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
-		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
+		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9], "arma_prox": [KEY_TAB],
+		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
 	}
 	for a in keys:
@@ -229,7 +234,8 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var mouse := get_viewport().get_mouse_position()
-	player.aim_point = camera.ground_point(mouse, player.global_position.y)
+	if not player.aim_lock:
+		player.aim_point = camera.ground_point(mouse, player.global_position.y)
 	# binóculo: a câmera vai até onde o mouse aponta
 	if player.binoculars:
 		var off := player.aim_point - player.global_position
@@ -431,7 +437,7 @@ func on_player_down(kind: String) -> void:
 				del = b
 		where = del.entrance_world if del else city.spawn
 		msg = "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost
-		player.ammo = mini(player.ammo, 12)
+		player.confiscate_weapons()
 	else:
 		var cost := int(Game.money * 0.1)
 		Game.add_money(-cost)

@@ -144,6 +144,38 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   adulto são só entre adultos. `SimWorld.hurt/kill`, os ataques do jogador e a intimidade
   do casal passam por ele. O `check` testa todas as ações com todas as idades de 0 a 17.
 
+## Armas, ferimentos e gore (`scripts/combat/`)
+
+- Catálogo em `data/weapons.json`: 120 armas inventadas (brancas, contundentes, revólveres,
+  pistolas, espingardas, submetralhadoras, fuzis, pesadas, artesanais, não letais, arremesso e
+  explosivos), calibres, tipos de munição, acessórios, `resistencia` dos materiais, regiões do
+  corpo e o menu `violencia` (contida, realista, brutal; `config.json` → `violencia`).
+- `weapon.gd` (`Weapon`): estado da arma na mão (carregador, modo semi/auto/rajada/bomba/
+  ferrolho, trava, desgaste, recuo acumulado, recarga, nº de série).
+- `ballistics.gd` (`Ballistics`): tiro (dispersão, projéteis da espingarda, queda com a
+  distância, penetração por material, quem está atrás também leva), golpe corpo a corpo pelo
+  osso que a lâmina alcança e explosão com obstáculo e membros arrancados.
+- `wounds.gd` (`Wounds`): acerto pelo esqueleto (cápsula por osso), 14 regiões, ferimento,
+  sangramento, manca/erra a mira/desmaia, ferido grave que cai e sangra (`SimWorld.wound_down`),
+  integridade de 13 pontos de corte. Tudo passa pelo `ActionGate`: ações `tiro`, `golpe_arma`,
+  `explosao`, `desmembrar` e `sangue_persistente` nunca atingem criança nem adolescente.
+- `dismember.gd` (`Dismember`): corta a malha com pele (corpo e roupa), passa o peso para o osso
+  pai, fecha o toco com tampa (pele, carne, gordura, osso, medula) e solta a parte como
+  `RigidBody3D` posada como estava. O membro perdido fica gravado na `Person` e volta cortado
+  quando o corpo é refeito.
+- `gore_fx.gd` (`GoreFx`, nó `game.gore`): gotas com física que viram decalques (respingo,
+  escorrido na parede, poça que cresce, rastro), sangue que seca com as horas, furo de bala por
+  material, faísca, poeira, cápsulas no chão, jato do toco, explosão, fumaça. Os corpos ficam na
+  camada de desenho 11 (`HumanBuilder.BODY_LAYER`): o sangue do chão não pinta quem está de pé,
+  e o ferimento preso ao osso só pinta o corpo.
+- `held_weapon.gd`, `weapon_mesh.gd`: arma na mão (cano para onde mira, clarão, luz) e modelos
+  procedurais de todas as armas. `thrown.gd` e `fire_area.gd`: arremesso com pavio e fogo no chão.
+- Animação (`HumanAnimator`): `hold`/`aiming`/`aim_pitch` por empunhadura e as ações `disparo`,
+  `bombear`, `ferrolho`, `recarregar`, `destravar`, `corte`, `estocada`, `golpe_duplo`,
+  `arremessar`, `reacao_*`; poses `agonia`, `rastejar` e `choque`; `limp` manca.
+- Jogador: 1 a 9 e Tab trocam a arma, botão esquerdo atira (segurar no automático), direito
+  mira com calma, X recarrega/destrava, V troca o modo de tiro. O policial usa a mesma balística.
+
 ## Física
 
 - Motor: **Jolt** (`project.godot`). Camadas: 1 mundo, 2 atores, 3 veículos, 4 portas,
@@ -188,6 +220,8 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `check` | scripts, dados, `ActionGate` por idade, cidade, trânsito por 3 min, moradores por 3 h (CI) |
 | `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
+| `combat_test` | catálogo, gatilho, tiro por osso, menores protegidos, desmembramento, penetração, explosão, hemorragia (CI) |
+| `combat_shots [--out=]` | fotos das armas, da mira, do tiro, do braço arrancado, do facão e da granada |
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
 | `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, contorno de carro quebrado, buzina, madrugada (CI) |

@@ -59,6 +59,7 @@ var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo
 var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
 var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
 var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
+var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
 var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 

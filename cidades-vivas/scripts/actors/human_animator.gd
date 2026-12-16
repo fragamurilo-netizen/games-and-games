@@ -21,6 +21,22 @@ var dodge := 0.0               # desvio de ombro ao passar por alguém: -1 (esqu
 var action := ""               # ação curta por cima da pose (soco, aceno)
 var action_t := 0.0
 var action_side := 1.0         # de que lado veio o golpe (cambalear, esbarrao)
+var action_len := 0.6
+## Arma na mão (GDD cap. 4.2): empunhadura da ficha ("pistola", "revolver", "fuzil", "smg",
+## "espingarda", "faca", "facao", "machado", "machado_curto", "taco", "duas_maos_peso",
+## "motosserra", "arremesso", "spray", "punho"); "" = mãos livres.
+var hold := ""
+var aiming := false
+var aim_pitch := 0.0           # graus (+ = mira para cima)
+var recoil := 1.0              # força do coice da arma atual (escala da ficha)
+var limp := 0.0                # 0..1: perna ferida (manca)
+var arm_hurt := 0.0            # 0..1: braço ferido (a mira treme)
+
+## Duração das ações curtas por cima da pose (s).
+const ACTION_LEN := {"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.18, "bombear": 0.55,
+	"ferrolho": 0.8, "recarregar": 2.0, "corte": 0.5, "estocada": 0.38, "golpe_duplo": 0.85,
+	"arremessar": 0.7, "serrar": 0.3, "reacao_cabeca": 0.5, "reacao_peito": 0.55, "reacao_barriga": 0.8,
+	"reacao_costas": 0.55, "reacao_braco": 0.5, "reacao_perna": 0.7, "destravar": 0.9}
 var t := 0.0
 var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
 var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
@@ -91,10 +107,12 @@ static func getup_offset(p: String, H: float) -> float:
 
 
 ## `side` (cambalear, esbarrao): de que lado veio o golpe, 1 = esquerda (+X), -1 = direita.
-func play_action(a: String, side := 1.0) -> void:
+## `length`: duração da ação em s (padrão em ACTION_LEN).
+func play_action(a: String, side := 1.0, length := -1.0) -> void:
 	action = a
 	action_t = 0.0
 	action_side = side
+	action_len = length if length > 0.0 else float(ACTION_LEN.get(a, 0.6))
 
 
 func update(delta: float) -> void:
@@ -109,7 +127,7 @@ func update(delta: float) -> void:
 	_phase = fposmod(_phase + delta * speed / maxf(stride, 0.1), 1.0)
 	if action != "":
 		action_t += delta
-		if action_t > 0.6:
+		if action_t > action_len:
 			action = ""
 	var tgt := _compute(pose)
 	var rots: Array = tgt[0]
@@ -309,12 +327,52 @@ func _compute(p: String) -> Array:
 			_arm(r, 1, 70, -10, 40)
 			_arm(r, -1, 55, -10, 70 + 15 * sin(t * 1.5))
 			_head(r, -25)
+		"agonia":
+			# ferido grave no chão: aperta o ferimento, dobra e estica as pernas, vira a cabeça
+			root = _lie(r, "caido", hip)
+			var w := sin(t * 0.9 + _var * 5.0)
+			_arm(r, 1, 35, 10, 115, 0, 70)
+			_arm(r, -1, 40 + 35 * maxf(sin(t * 0.45), 0.0), 25, 50 + 30 * w)
+			_leg(r, 1, 30 + 25 * w, 45 + 35 * w, 10)
+			_leg(r, -1, 10 - 8 * w, 15 + 10 * w, 15)
+			r[B.CABECA] = qy(30 * sin(t * 0.35)) * qx(-10 - 8 * w)
+			r[B.PEITO] = r[B.PEITO] * qx(-4 * absf(sin(t * 2.4)))
+		"rastejar":
+			root = _prone(r, hip)
+			var a2 := t * 1.6
+			_arm(r, 1, 150 + 25 * sin(a2), 30, 60 + 45 * maxf(sin(a2), 0.0))
+			_arm(r, -1, 150 + 25 * sin(a2 + PI), 30, 60 + 45 * maxf(sin(a2 + PI), 0.0))
+			_leg(r, 1, -4 + 12 * maxf(sin(a2 + PI), 0.0), 18 + 30 * maxf(sin(a2 + PI), 0.0), -30, 10)
+			_leg(r, -1, 2, 6 + 10 * maxf(sin(a2), 0.0), -30, 3)
+			r[B.CABECA] = qx(-25)
+			root += Vector3(0.012 * H * sin(a2), 0, 0)
+		"choque":
+			# de pé, em choque: curvado, segura o toco ou o ferimento, treme
+			_stand(r)
+			var tr := sin(t * 31.0) * 1.6
+			r[B.COLUNA] = qx(18 + tr)
+			r[B.PEITO] = r[B.PEITO] * qx(10)
+			_arm(r, 1, 45, 5, 105 + tr, 0, 65)
+			_arm(r, -1, 40, 5, 100 - tr, 0, 60)
+			_leg(r, 1, 12, 22)
+			_leg(r, -1, 8, 18)
+			_head(r, 20 + tr)
+			root = Vector3(0, -0.035 * H, -0.02 * H)
 		"fora":
 			_stand(r)
 		_:
 			_stand(r)
 			_head(r)
+	if hold != "" and p in ["em_pe", "andar", "correr", "esgueirar", "encolhido", "choque"]:
+		_weapon_layer(r)
+	if limp > 0.0 and p in ["andar", "correr", "esgueirar"]:
+		var ph := sin(_phase * TAU)
+		r[B.RAIZ] = r[B.RAIZ] * qz(7.0 * limp * ph)
+		r[B.COLUNA] = r[B.COLUNA] * qz(-5.0 * limp * ph)
+		root.y -= 0.025 * H * limp * maxf(ph, 0.0)
 	# ações curtas por cima
+	if action != "" and _action_layer(r):
+		return [r, root]
 	if action == "soco":
 		var k := sin(clampf(action_t / 0.35, 0.0, 1.0) * PI)
 		_arm(r, -1, 20 + 70 * k, 6, 100 * (1.0 - k))
@@ -641,3 +699,164 @@ func _lean_back(r: Array) -> Vector3:
 	_head(r, -4 + sway * 2.0)
 	_breath(r)
 	return Vector3(0, 0, 0.04 * H + lean_off)
+
+
+# ------------------------------------------------------------------ armas
+
+## Braços e tronco segurando a arma (por cima do andar, da corrida e do parado).
+func _weapon_layer(r: Array) -> void:
+	var pitch := clampf(aim_pitch, -50.0, 50.0)
+	var shake := arm_hurt * 3.0 * sin(t * 17.0)
+	match hold:
+		"pistola", "revolver", "spray":
+			if aiming:
+				_arm(r, -1, 84 + pitch + shake, 0, 12, 0, 14)
+				_arm(r, 1, 78 + pitch + shake, 0, 42, 0, 28)
+				r[B.PEITO] = r[B.PEITO] * qy(-6)
+				r[B.MAO_E] = qz(-25)
+				_head(r, -pitch * 0.6)
+			else:
+				_arm(r, -1, 30, 4, 35, 0, 12)
+		"fuzil", "smg", "espingarda":
+			if aiming:
+				_arm(r, -1, 48 + pitch * 0.8 + shake, -8, 98, 0, 30)
+				_arm(r, 1, 74 + pitch + shake, 0, 32, 0, 42)
+				r[B.PEITO] = r[B.PEITO] * qy(-18)
+				r[B.COLUNA] = r[B.COLUNA] * qy(-6)
+				r[B.CABECA] = r[B.CABECA] * qy(16) * qz(-6)
+				_head(r, -pitch * 0.6)
+			else:
+				# arma atravessada no peito, cano para baixo
+				_arm(r, -1, 22, -6, 80, 0, 22)
+				_arm(r, 1, 42, 0, 72, 0, 48)
+				r[B.PEITO] = r[B.PEITO] * qy(-8)
+		"faca", "machado_curto", "punho":
+			_arm(r, -1, 22, 6, 62, 0, 6)
+		"facao", "taco":
+			_arm(r, -1, 12, 8, 38, 0, 4)
+		"machado", "duas_maos_peso", "motosserra":
+			_arm(r, -1, 38, 0, 62, 0, 30)
+			_arm(r, 1, 42, 0, 55, 0, 38)
+		"arremesso":
+			_arm(r, -1, 26, 8, 70, 0, 10)
+
+
+## Ações de combate (disparo, recarga, golpes, arremesso, reação ao tiro). Devolve true se tratou.
+func _action_layer(r: Array) -> bool:
+	var u := clampf(action_t / maxf(action_len, 0.01), 0.0, 1.0)
+	var k := sin(u * PI)
+	match action:
+		"disparo":
+			# coice: os braços sobem e voltam, o tronco cede
+			var kick := (1.0 - u) * (1.0 - u) * recoil
+			r[B.BRACO_D] = qx(-9.0 * kick) * r[B.BRACO_D]
+			r[B.BRACO_E] = qx(-7.0 * kick) * r[B.BRACO_E]
+			r[B.ANTEBRACO_D] = r[B.ANTEBRACO_D] * qx(-6.0 * kick)
+			r[B.PEITO] = r[B.PEITO] * qx(-3.0 * kick)
+			r[B.CABECA] = r[B.CABECA] * qx(-2.0 * kick)
+		"bombear", "ferrolho", "destravar":
+			if action == "bombear":
+				_arm(r, 1, 74 - 18 * k, 0, 32 + 38 * k, 0, 42)
+			else:
+				_arm(r, -1, 60 + 14 * k, -8, 110 + 25 * k, 0, 40 + 20 * k)
+		"recarregar":
+			if hold == "revolver":
+				# abre o tambor, vira o cano para cima, põe uma por uma
+				_arm(r, -1, 55, 0, 95, 0, 40)
+				_arm(r, 1, 45 + 10 * sin(action_t * 9.0), 0, 100, 0, 55)
+				r[B.MAO_D] = qx(40)
+				_head(r, 28)
+			elif hold in ["espingarda"] and action_len > 1.5:
+				# cartucho por cartucho no tubo
+				_arm(r, -1, 48, -8, 98, 0, 30)
+				var c := fmod(action_t, 0.55) / 0.55
+				_arm(r, 1, 30 + 30 * c, 15 - 15 * c, 80, 0, 20 + 25 * c)
+				_head(r, 22)
+			else:
+				# tira o carregador vazio, busca outro na cintura, encaixa, puxa o ferrolho
+				var arm_fwd := 30.0
+				var arm_in := 10.0
+				var elb := 60.0
+				if u < 0.3:
+					var q := u / 0.3
+					arm_fwd = lerpf(70.0, 5.0, q)
+					arm_in = lerpf(40.0, 8.0, q)
+					elb = lerpf(40.0, 75.0, q)
+				elif u < 0.65:
+					var q2 := (u - 0.3) / 0.35
+					arm_fwd = lerpf(5.0, 62.0, q2)
+					arm_in = lerpf(8.0, 42.0, q2)
+					elb = lerpf(75.0, 70.0, q2)
+				else:
+					var q3 := (u - 0.65) / 0.35
+					arm_fwd = 62.0 + 8.0 * sin(q3 * PI)
+					arm_in = 42.0
+					elb = 70.0 - 30.0 * sin(q3 * PI)
+				if hold in ["fuzil", "smg", "espingarda"]:
+					_arm(r, -1, 30, -6, 85, 0, 28)
+				else:
+					_arm(r, -1, 50, 0, 70, 0, 25)
+				_arm(r, 1, arm_fwd, 0, elb, 0, arm_in)
+				_head(r, 25)
+		"corte":
+			var e := smoothstep(0.0, 1.0, clampf((u - 0.25) / 0.45, 0.0, 1.0))
+			var wind := smoothstep(0.0, 1.0, clampf(u / 0.25, 0.0, 1.0)) * (1.0 - e)
+			_arm(r, -1, lerpf(35.0, 145.0, wind) * (1.0 - e) + 35.0 * e, lerpf(10.0, 45.0, wind) * (1.0 - e) - 15.0 * e, lerpf(60.0, 50.0, wind) * (1.0 - e) + 10.0 * e, 0, 45.0 * e)
+			r[B.PEITO] = r[B.PEITO] * qy(28.0 * wind - 32.0 * e)
+			r[B.COLUNA] = r[B.COLUNA] * qx(10.0 * e)
+		"estocada":
+			var e2 := smoothstep(0.25, 0.55, u) * (1.0 - smoothstep(0.7, 1.0, u))
+			var pull := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.25, 0.5, u))
+			_arm(r, -1, 20.0 - 10.0 * pull + 68.0 * e2, 4, 95.0 * (1.0 - e2) + 5.0, 0, 12)
+			r[B.PEITO] = r[B.PEITO] * qy(15.0 * pull - 20.0 * e2)
+			r[B.COLUNA] = r[B.COLUNA] * qx(12.0 * e2)
+		"golpe_duplo":
+			var e3 := smoothstep(0.0, 1.0, clampf((u - 0.35) / 0.35, 0.0, 1.0))
+			var up := smoothstep(0.0, 1.0, clampf(u / 0.35, 0.0, 1.0)) * (1.0 - e3)
+			var f := 40.0 + 125.0 * up - 10.0 * e3
+			_arm(r, -1, f, 5, 45.0 * up + 10.0, 0, 30)
+			_arm(r, 1, f - 6.0, 5, 50.0 * up + 15.0, 0, 38)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-12.0 * up + 28.0 * e3)
+			r[B.PEITO] = r[B.PEITO] * qx(-6.0 * up + 10.0 * e3)
+		"serrar":
+			r[B.COLUNA] = r[B.COLUNA] * qx(6.0 * sin(action_t * 40.0))
+		"arremessar":
+			var e4 := smoothstep(0.0, 1.0, clampf((u - 0.4) / 0.3, 0.0, 1.0))
+			var back := smoothstep(0.0, 1.0, clampf(u / 0.4, 0.0, 1.0)) * (1.0 - e4)
+			_arm(r, -1, 30.0 + 120.0 * back + 30.0 * e4, 35.0 * back, 95.0 * back + 15.0, 0, 20.0 * e4)
+			_arm(r, 1, 50.0 + 20.0 * back, 10, 40)
+			r[B.PEITO] = r[B.PEITO] * qy(35.0 * back - 30.0 * e4)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-8.0 * back + 14.0 * e4)
+		"reacao_cabeca":
+			r[B.CABECA] = r[B.CABECA] * qx(-30.0 * k) * qz(10.0 * k)
+			r[B.PESCOCO] = r[B.PESCOCO] * qx(-12.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-8.0 * k)
+		"reacao_peito":
+			r[B.PEITO] = r[B.PEITO] * qx(-16.0 * k) * qy(12.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-6.0 * k)
+			_arm(r, 1, 20 + 30 * k, 30 * k, 40 * k)
+			_head(r, 12 * k)
+		"reacao_barriga":
+			r[B.COLUNA] = r[B.COLUNA] * qx(30.0 * k)
+			r[B.PEITO] = r[B.PEITO] * qx(14.0 * k)
+			_arm(r, 1, 40 * k, 0, 100 * k, 0, 65 * k)
+			_arm(r, -1, 38 * k, 0, 95 * k, 0, 60 * k)
+			_leg(r, 1, 18 * k, 30 * k)
+			_leg(r, -1, 10 * k, 22 * k)
+		"reacao_costas":
+			r[B.PEITO] = r[B.PEITO] * qx(-22.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-10.0 * k)
+			_head(r, -18 * k)
+			_arm(r, 1, -20 * k, 30 * k, 20 * k)
+			_arm(r, -1, -20 * k, 30 * k, 20 * k)
+		"reacao_braco":
+			_arm(r, -1, 10 + 30 * k, 40 * k, 70 * k, 0, 30 * k)
+			_arm(r, 1, 35 * k, 0, 100 * k, 0, 70 * k)
+			r[B.PEITO] = r[B.PEITO] * qy(-18.0 * k)
+		"reacao_perna":
+			_leg(r, -1, 25 * k, 55 * k)
+			r[B.RAIZ] = r[B.RAIZ] * qz(-8.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(14.0 * k)
+		_:
+			return false
+	return true
