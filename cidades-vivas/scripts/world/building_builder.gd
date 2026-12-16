@@ -22,6 +22,9 @@ class Ctx:
 	var b: Building
 	var index: WorldIndex
 	var stage := 0                 # montagem em fatias (build_begin / build_step)
+	var sub := 0                   # dentro do andar: 0 começa, 1 paredes por faixas, 2 fecha
+	var wz := 0                    # próxima fileira de paredes
+	var fnode: Node3D
 	var placements: Array = []
 	var pi := 0
 	var plan: Plan
@@ -102,15 +105,39 @@ static func build_begin(def: Dictionary, lot: Dictionary, bid: int, index: World
 static func build_step(c: Ctx, furniture_chunk := 1 << 30) -> bool:
 	var n_fl := c.b.plan.floors.size()
 	if c.stage < n_fl:
-		_build_one_floor(c, c.stage)
-		c.stage += 1
+		# cada andar em três tempos; as paredes, em faixas de fileiras (andar de prédio grande
+		# passava de 0,1 s num passo só)
+		if c.sub == 0:
+			_begin_floor(c, c.stage)
+			c.sub = 1
+			c.wz = 0
+		elif c.sub == 1:
+			var z1 := mini(c.wz + WALL_ROWS, c.plan.d)
+			_build_walls(c, c.wz, z1)
+			c.wz = z1
+			if c.wz >= c.plan.d:
+				c.sub = 2
+		else:
+			_finish_floor(c, c.fnode)
+			c.sub = 0
+			c.stage += 1
 		return true
+	# depois dos andares, cada parte é um passo (prédio alto: nenhum passo segura o quadro)
 	if c.stage == n_fl:
 		if c.b.entrance_world == Vector3.ZERO:
 			_open_front_entrance(c)
 		_build_stairs(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 1:
 		_build_roof(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 2:
 		_build_extras(c)
+		c.stage += 1
+		return true
+	if c.stage == n_fl + 3:
 		_register_rooms_units(c, c.index)
 		c.placements = _furniture_placements(c)
 		c.pi = 0
@@ -122,7 +149,10 @@ static func build_step(c: Ctx, furniture_chunk := 1 << 30) -> bool:
 	return c.pi < c.placements.size()
 
 
-static func _build_one_floor(c: Ctx, fi: int) -> void:
+const WALL_ROWS := 6
+
+
+static func _begin_floor(c: Ctx, fi: int) -> void:
 	c.fi = fi
 	c.yb = c.b.plan.floor_y(fi)
 	c.walls = MeshBatch.new()
@@ -135,8 +165,11 @@ static func _build_one_floor(c: Ctx, fi: int) -> void:
 	fnode.name = "andar_%d" % fi
 	c.b.add_child(fnode)
 	c.b.floor_nodes.append(fnode)
+	c.fnode = fnode
 	_build_floor_tiles(c)
-	_build_walls(c)
+
+
+static func _finish_floor(c: Ctx, fnode: Node3D) -> void:
 	_build_floor_collision(c)
 	_emit_mesh(fnode, c.walls, "paredes", c.b.bid, c.yb, true)
 	_emit_mesh(fnode, c.trims, "acabamentos", c.b.bid, c.yb, true)
@@ -156,7 +189,7 @@ static func _build_one_floor(c: Ctx, fi: int) -> void:
 		shape.backface_collision = true
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
-		cs.name = "paredes_%d" % fi
+		cs.name = "paredes_%d" % c.fi
 		c.body.add_child(cs)
 	_build_doors(c, fnode)
 	_build_room_lights(c, fnode)
@@ -363,13 +396,13 @@ static func _piece(c: Ctx, x: int, z: int, axis: int, a: float, bnd: float, rang
 			_coll_box(c, Vector3(center.x, (ya + yt) * 0.5, center.z), Vector3(absf(size.x) + (0.0 if axis == 0 else 0.0), yt - ya, absf(size.z)))
 
 
-static func _build_walls(c: Ctx) -> void:
+static func _build_walls(c: Ctx, z_from := 0, z_to := -1) -> void:
 	var p := c.plan
 	var fi := c.fi
 	var y0 := c.yb - (0.15 if fi > 0 else 0.0)
 	var top := c.yb + Plan.WALL_H
 	var ht := T * 0.5
-	for z in p.d:
+	for z in range(z_from, p.d if z_to < 0 else z_to):
 		for x in p.w:
 			var k := p.kind(fi, x, z)
 			if not (k in Plan.WALLISH):
@@ -754,7 +787,22 @@ static func _build_roof(c: Ctx) -> void:
 			mx = Vector2i(max(mx.x, cv.x), max(mx.y, cv.y))
 		var rect_full: bool = cells.size() == (mx.x - mn.x + 1) * (mx.y - mn.y + 1)
 		var this_kind := kind_r if (fi == p.floors.size() - 1 and rect_full) else "laje"
-		if this_kind == "laje":
+		if this_kind == "laje" and rect_full:
+			# laje retangular inteira: uma placa e quatro platibandas compridas (prédio alto tem
+			# centenas de células por andar: caixa por célula travava a montagem)
+			var a0 := p.cell_center(mn.x, mn.y) - Vector3(0.5, 0, 0.5)
+			var a1 := p.cell_center(mx.x, mx.y) + Vector3(0.5, 0, 0.5)
+			var mid := (a0 + a1) * 0.5
+			var sz := a1 - a0
+			batch.box_at(Vector3(mid.x, y + 0.08, mid.z), Vector3(sz.x, 0.16, sz.z), m_laje)
+			for e in [[Vector3(0, 0, -1), sz.x], [Vector3(0, 0, 1), sz.x], [Vector3(-1, 0, 0), sz.z], [Vector3(1, 0, 0), sz.z]]:
+				var dv: Vector3 = e[0]
+				var ln: float = e[1]
+				var cpos := Vector3(mid.x + dv.x * (sz.x * 0.5 - 0.06), 0, mid.z + dv.z * (sz.z * 0.5 - 0.06))
+				var size := Vector3(ln if dv.x == 0 else 0.12, 0.55, ln if dv.z == 0 else 0.12)
+				batch.box_at(cpos + Vector3(0, y + 0.16 + 0.275, 0), size, m_fac2)
+				batch.box_at(cpos + Vector3(0, y + 0.16 + 0.57, 0), size + Vector3(0.04 if dv.x != 0 else 0.0, 0.04, 0.04 if dv.z != 0 else 0.0), m_top2)
+		elif this_kind == "laje":
 			# laje: placa sobre as células, platibanda na borda
 			for cv in cells:
 				var cc := p.cell_center(cv.x, cv.y)
