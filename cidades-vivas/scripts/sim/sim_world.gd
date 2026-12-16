@@ -27,6 +27,7 @@ var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
 var _last_min := -1.0
 var _cursor := 0
+var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
 
 
@@ -90,7 +91,7 @@ func _make_household(b: Building, u: String) -> void:
 			double += 1
 		else:
 			single += 1
-	var surname: String = _pick(DB.names.get("sobrenomes", ["Silva"]))
+	var surname: String = _family_name()
 	var hh := {"id": households.size(), "bid": b.bid, "unit": u, "members": [], "name": surname}
 	households.append(hh)
 	var roll := rng.randf()
@@ -126,7 +127,7 @@ func _make_household(b: Building, u: String) -> void:
 		var a := _make_person("m" if rng.randf() < 0.5 else "f", rng.randi_range(19, 75), surname, null, null)
 		members = [a]
 		if single + double * 2 >= 2 and rng.randf() < 0.35:
-			var b2 := _make_person("m" if rng.randf() < 0.5 else "f", clampi(a.age + rng.randi_range(-4, 4), 19, 40), _pick(DB.names.get("sobrenomes", ["Souza"])), null, null)
+			var b2 := _make_person("m" if rng.randf() < 0.5 else "f", clampi(a.age + rng.randi_range(-4, 4), 19, 40), _family_name(), null, null)
 			_link(a, b2, "amigo", 0.6)
 			_link(b2, a, "amigo", 0.6)
 			members.append(b2)
@@ -144,16 +145,83 @@ func _link(a: Person, b: Person, tipo: String, afeto: float) -> void:
 		b.rel[a.id] = {"tipo": tipo, "afeto": afeto}
 
 
+# ---------------------------------------------------------------- nomes
+## Sobrenome da família: um só, ou o da mãe e o do pai ("Souza Lima"), às vezes com "de"/"dos".
+func _family_name() -> String:
+	var pool: Array = DB.names.get("sobrenomes", ["Silva"])
+	var parts: Dictionary = DB.names.get("particulas", {})
+	var a: String = _pick(pool)
+	if rng.randf() < 0.4:
+		var b: String = _pick(pool)
+		if b != a:
+			if parts.has(a) and rng.randf() < 0.5:
+				a = parts[a]
+			return "%s %s" % [a, b]
+	if parts.has(a) and rng.randf() < 0.3:
+		return parts[a]
+	return a
+
+
+## Nome da época em que a pessoa nasceu (Enzo e Valentina são crianças; Sebastião e Benedita, avós).
+func _first_name(sex: String, age: int) -> String:
+	var gens: Dictionary = DB.names.get("geracoes", {}).get(sex, {})
+	var g := "crianca" if age < 14 else ("jovem" if age < 30 else ("adulto" if age < 55 else "idoso"))
+	# um pouco de mistura entre gerações vizinhas, como na vida
+	if rng.randf() < 0.15:
+		var order := ["crianca", "jovem", "adulto", "idoso"]
+		var i := clampi(order.find(g) + (1 if rng.randf() < 0.5 else -1), 0, 3)
+		g = order[i]
+	var pool: Array = gens.get(g, DB.names.get(sex, ["Ana"]))
+	return _pick(pool)
+
+
+## Apelido: pelo nome (Zé, Duda), pelo corpo (Alemão, Magrão, Baixinha) ou "Seu"/"Dona" para os mais velhos.
+## Nem todo mundo tem; precisa do p.looks já montado.
+func _nickname(p: Person) -> String:
+	var lk: Dictionary = p.looks
+	if p.age >= 62 and rng.randf() < 0.55:
+		var short: String = p.first.get_slice(" ", 0)
+		return ("Seu " if p.sex == "m" else "Dona ") + short
+	var by_name: Variant = DB.names.get("apelidos", {}).get(p.first, null)
+	if p.age >= 14:
+		var jeito: Dictionary = DB.names.get("apelidos_jeito", {})
+		var kinds: Array = []
+		if lk["cabelo_cor"] in ["#c49a5a", "#e2c27e"]:
+			kinds.append("loiro")
+		if lk["cabelo_cor"] == "#8a3b1f":
+			kinds.append("ruivo")
+		var tall := 1.84 if p.sex == "m" else 1.72
+		var short_h := 1.62 if p.sex == "m" else 1.52
+		if p.age >= 18 and lk["altura"] >= tall:
+			kinds.append("alto_magro" if lk["peso"] < 0.35 else "alto")
+		if p.age >= 18 and lk["altura"] <= short_h:
+			kinds.append("baixo")
+		if lk["musculo"] > 0.75:
+			kinds.append("forte")
+		if lk["cabelo"] == "careca":
+			kinds.append("careca")
+		if lk.get("barba", "nenhuma") == "cheia":
+			kinds.append("barbudo")
+		if not kinds.is_empty() and rng.randf() < 0.3:
+			var opts: Array = jeito.get(_pick(kinds), {}).get(p.sex, [])
+			if not opts.is_empty():
+				var nk: String = _pick(opts)
+				# apelido de jeito é marca da pessoa: no máximo dois iguais na cidade
+				if int(_body_nicks.get(nk, 0)) < 2:
+					_body_nicks[nk] = int(_body_nicks.get(nk, 0)) + 1
+					return nk
+	if by_name != null and rng.randf() < 0.6:
+		return by_name if by_name is String else String(_pick(by_name))
+	return ""
+
+
 func _make_person(sex: String, age: int, surname: String, pa: Person, pb: Person) -> Person:
 	var p := Person.new()
 	p.id = people.size()
 	p.sex = sex
 	p.age = age
-	p.first = _pick(DB.names.get(sex, ["Ana"]))
+	p.first = _first_name(sex, age)
 	p.last = surname
-	var nicks: Dictionary = DB.names.get("apelidos", {})
-	if nicks.has(p.first) and rng.randf() < 0.6:
-		p.nick = nicks[p.first]
 	var lk: Dictionary = DB.looks
 	var skin: String = _pick(lk["pele"])
 	var hair_col: String = _pick(lk["cabelo_cor"])
@@ -186,6 +254,7 @@ func _make_person(sex: String, age: int, surname: String, pa: Person, pb: Person
 		"musculo": clampf(rng.randfn(0.35 if sex == "f" else 0.45, 0.18), 0.0, 1.0),
 		"barba": _pick(lk["barba"]) if sex == "m" and age >= 18 else "nenhuma",
 	}
+	p.nick = _nickname(p)
 	_dress(p.looks, "social" if age > 60 and rng.randf() < 0.4 else "casual")
 	if rng.randf() < 0.12 and age > 14:
 		p.looks["chinelo"] = true

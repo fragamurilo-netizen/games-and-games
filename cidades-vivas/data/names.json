@@ -1,108 +1,508 @@
 {
+ "_doc": "Nomes por sexo e geração (o morador recebe um nome da época em que nasceu). 'm' e 'f' são a lista geral, usada se faltar a geração. Sobrenome da família: um ou dois (pai e mãe), às vezes com 'de'/'dos'. Apelido: pelo nome, pelo jeito do corpo ou, para os mais velhos, 'Seu'/'Dona'.",
  "m": [
-  "João",
-  "Pedro",
-  "Lucas",
-  "Gabriel",
-  "Rafael",
-  "Matheus",
-  "Gustavo",
-  "Felipe",
-  "Bruno",
-  "Thiago",
-  "Diego",
-  "Rodrigo",
-  "André",
-  "Carlos",
-  "Eduardo",
-  "Marcelo",
-  "Ricardo",
-  "Paulo",
-  "Antônio",
-  "José",
-  "Francisco",
-  "Luiz",
-  "Fernando",
-  "Daniel",
-  "Vinícius",
-  "Caio",
-  "Leonardo",
+  "Miguel",
   "Arthur",
   "Heitor",
+  "Théo",
   "Davi",
+  "Gael",
   "Bernardo",
-  "Miguel",
-  "Enzo",
+  "Ravi",
+  "Gabriel",
+  "Noah",
   "Samuel",
+  "Benício",
+  "Enzo",
+  "Lorenzo",
+  "Joaquim",
+  "Bento",
+  "Pedro Henrique",
+  "João Miguel",
+  "Isaac",
+  "Lucca",
+  "Nicolas",
+  "Murilo",
+  "Anthony",
+  "Matteo",
+  "Henrique",
+  "Vicente",
+  "Antônio",
+  "Bryan",
+  "Caleb",
+  "Erick",
+  "Lucas",
+  "Matheus",
+  "Guilherme",
+  "Gustavo",
+  "Felipe",
+  "Vinícius",
+  "Pedro",
+  "João Vitor",
+  "Kauã",
+  "Kauê",
+  "Caio",
   "Igor",
+  "Thiago",
+  "Rafael",
+  "Leonardo",
+  "Eduardo",
+  "Diego",
   "Renan",
+  "Wesley",
+  "Luan",
+  "Ryan",
+  "Breno",
+  "Yuri",
+  "Iago",
+  "Davi Lucas",
+  "Cauã",
+  "Arthur Henrique",
+  "Maicon",
+  "Jonathan",
+  "Rodrigo",
+  "Fábio",
+  "Anderson",
+  "Alexandre",
+  "Marcelo",
+  "Fernando",
+  "Ricardo",
+  "André",
+  "Leandro",
+  "Rogério",
   "Wellington",
   "Jefferson",
-  "Cláudio",
-  "Sérgio",
+  "Cléber",
+  "Daniel",
+  "Márcio",
+  "Fabrício",
+  "Alessandro",
+  "Robson",
+  "Edson",
+  "Adriano",
+  "Júlio César",
+  "Luiz Fernando",
+  "Marcos Paulo",
+  "Juliano",
+  "Cristiano",
+  "Émerson",
+  "Washington",
+  "Reinaldo",
+  "Claudinei",
+  "Valdir",
+  "José",
+  "João",
+  "Francisco",
+  "Sebastião",
   "Raimundo",
   "Severino",
-  "Edson",
-  "Márcio",
-  "Otávio",
-  "Murilo",
-  "Nicolas",
-  "Benício",
-  "Henrique",
-  "Joaquim"
+  "Manoel",
+  "Geraldo",
+  "Benedito",
+  "Osvaldo",
+  "Waldemar",
+  "Nelson",
+  "Arlindo",
+  "Orlando",
+  "Aparecido",
+  "Lourival",
+  "Expedito",
+  "Jair",
+  "Zacarias",
+  "Alcides",
+  "Hermes",
+  "Otacílio",
+  "Juvenal",
+  "Belmiro",
+  "Durval",
+  "Abílio",
+  "Agenor",
+  "Amaro"
  ],
  "f": [
-  "Maria",
-  "Ana",
-  "Juliana",
-  "Fernanda",
-  "Camila",
-  "Amanda",
-  "Bruna",
-  "Larissa",
+  "Helena",
+  "Alice",
+  "Laura",
+  "Maria Alice",
+  "Valentina",
+  "Heloísa",
+  "Maria Clara",
+  "Maria Cecília",
+  "Lorena",
+  "Lívia",
+  "Cecília",
+  "Aurora",
+  "Antonella",
+  "Maitê",
+  "Manuela",
+  "Sophia",
+  "Isis",
+  "Elisa",
+  "Liz",
+  "Melissa",
+  "Maya",
+  "Ayla",
+  "Esther",
+  "Olívia",
+  "Agatha",
+  "Clara",
+  "Pietra",
+  "Rebeca",
+  "Isabelly",
+  "Mariah",
+  "Ana Júlia",
+  "Maria Eduarda",
   "Beatriz",
-  "Mariana",
-  "Patrícia",
-  "Aline",
+  "Larissa",
   "Letícia",
   "Gabriela",
+  "Júlia",
+  "Mariana",
+  "Isabela",
+  "Yasmin",
+  "Bruna",
+  "Camila",
+  "Amanda",
+  "Rafaela",
+  "Nathália",
+  "Bianca",
+  "Vitória",
+  "Giovanna",
+  "Ana Clara",
+  "Thaís",
+  "Kamilly",
+  "Emanuelly",
+  "Sabrina",
+  "Raíssa",
+  "Luana",
+  "Tainá",
+  "Stephany",
+  "Jéssica",
+  "Thamires",
+  "Ingrid",
+  "Juliana",
+  "Fernanda",
+  "Patrícia",
+  "Aline",
   "Vanessa",
   "Priscila",
   "Renata",
   "Carla",
-  "Sandra",
   "Adriana",
   "Luciana",
   "Simone",
   "Cláudia",
   "Tatiane",
-  "Jéssica",
-  "Rafaela",
-  "Isabela",
-  "Manuela",
-  "Helena",
-  "Alice",
-  "Laura",
-  "Valentina",
-  "Sophia",
-  "Lívia",
-  "Cecília",
-  "Heloísa",
-  "Luana",
+  "Daniela",
+  "Kátia",
+  "Andréa",
+  "Elaine",
+  "Cristiane",
+  "Viviane",
+  "Fabiana",
+  "Sílvia",
+  "Márcia",
+  "Rosana",
+  "Gisele",
+  "Michele",
   "Débora",
+  "Elisângela",
   "Rosângela",
+  "Valéria",
+  "Josiane",
+  "Maria",
   "Francisca",
   "Antônia",
   "Raimunda",
   "Tereza",
+  "Benedita",
+  "Sebastiana",
+  "Aparecida",
+  "Conceição",
   "Joana",
-  "Vitória",
-  "Yasmin",
-  "Lorena",
-  "Clara",
-  "Eduarda",
-  "Nathália"
+  "Lourdes",
+  "Neide",
+  "Zélia",
+  "Iracema",
+  "Dalva",
+  "Cleide",
+  "Odete",
+  "Jandira",
+  "Glória",
+  "Dirce",
+  "Nair",
+  "Ivone",
+  "Celeste",
+  "Djanira",
+  "Zuleica",
+  "Amélia",
+  "Iolanda",
+  "Penha",
+  "Cida",
+  "Socorro"
  ],
+ "geracoes": {
+  "m": {
+   "crianca": [
+    "Miguel",
+    "Arthur",
+    "Heitor",
+    "Théo",
+    "Davi",
+    "Gael",
+    "Bernardo",
+    "Ravi",
+    "Gabriel",
+    "Noah",
+    "Samuel",
+    "Benício",
+    "Enzo",
+    "Lorenzo",
+    "Joaquim",
+    "Bento",
+    "Pedro Henrique",
+    "João Miguel",
+    "Isaac",
+    "Lucca",
+    "Nicolas",
+    "Murilo",
+    "Anthony",
+    "Matteo",
+    "Henrique",
+    "Vicente",
+    "Antônio",
+    "Bryan",
+    "Caleb",
+    "Erick"
+   ],
+   "jovem": [
+    "Lucas",
+    "Gabriel",
+    "Matheus",
+    "Guilherme",
+    "Gustavo",
+    "Felipe",
+    "Vinícius",
+    "Pedro",
+    "João Vitor",
+    "Kauã",
+    "Kauê",
+    "Caio",
+    "Igor",
+    "Thiago",
+    "Rafael",
+    "Leonardo",
+    "Eduardo",
+    "Diego",
+    "Renan",
+    "Wesley",
+    "Luan",
+    "Ryan",
+    "Breno",
+    "Yuri",
+    "Iago",
+    "Davi Lucas",
+    "Cauã",
+    "Arthur Henrique",
+    "Maicon",
+    "Jonathan"
+   ],
+   "adulto": [
+    "Rodrigo",
+    "Fábio",
+    "Anderson",
+    "Alexandre",
+    "Marcelo",
+    "Fernando",
+    "Ricardo",
+    "André",
+    "Leandro",
+    "Rogério",
+    "Wellington",
+    "Jefferson",
+    "Cléber",
+    "Daniel",
+    "Márcio",
+    "Fabrício",
+    "Alessandro",
+    "Robson",
+    "Edson",
+    "Adriano",
+    "Júlio César",
+    "Luiz Fernando",
+    "Marcos Paulo",
+    "Juliano",
+    "Cristiano",
+    "Émerson",
+    "Washington",
+    "Reinaldo",
+    "Claudinei",
+    "Valdir"
+   ],
+   "idoso": [
+    "José",
+    "João",
+    "Antônio",
+    "Francisco",
+    "Sebastião",
+    "Raimundo",
+    "Severino",
+    "Manoel",
+    "Geraldo",
+    "Benedito",
+    "Joaquim",
+    "Osvaldo",
+    "Waldemar",
+    "Nelson",
+    "Arlindo",
+    "Orlando",
+    "Aparecido",
+    "Lourival",
+    "Expedito",
+    "Jair",
+    "Zacarias",
+    "Alcides",
+    "Hermes",
+    "Otacílio",
+    "Juvenal",
+    "Belmiro",
+    "Durval",
+    "Abílio",
+    "Agenor",
+    "Amaro"
+   ]
+  },
+  "f": {
+   "crianca": [
+    "Helena",
+    "Alice",
+    "Laura",
+    "Maria Alice",
+    "Valentina",
+    "Heloísa",
+    "Maria Clara",
+    "Maria Cecília",
+    "Lorena",
+    "Lívia",
+    "Cecília",
+    "Aurora",
+    "Antonella",
+    "Maitê",
+    "Manuela",
+    "Sophia",
+    "Isis",
+    "Elisa",
+    "Liz",
+    "Melissa",
+    "Maya",
+    "Ayla",
+    "Esther",
+    "Olívia",
+    "Agatha",
+    "Clara",
+    "Pietra",
+    "Rebeca",
+    "Isabelly",
+    "Mariah"
+   ],
+   "jovem": [
+    "Ana Júlia",
+    "Maria Eduarda",
+    "Beatriz",
+    "Larissa",
+    "Letícia",
+    "Gabriela",
+    "Júlia",
+    "Mariana",
+    "Isabela",
+    "Yasmin",
+    "Bruna",
+    "Camila",
+    "Amanda",
+    "Rafaela",
+    "Nathália",
+    "Bianca",
+    "Vitória",
+    "Giovanna",
+    "Ana Clara",
+    "Thaís",
+    "Kamilly",
+    "Emanuelly",
+    "Sabrina",
+    "Raíssa",
+    "Luana",
+    "Tainá",
+    "Stephany",
+    "Jéssica",
+    "Thamires",
+    "Ingrid"
+   ],
+   "adulto": [
+    "Juliana",
+    "Fernanda",
+    "Patrícia",
+    "Aline",
+    "Vanessa",
+    "Priscila",
+    "Renata",
+    "Carla",
+    "Adriana",
+    "Luciana",
+    "Simone",
+    "Cláudia",
+    "Tatiane",
+    "Daniela",
+    "Kátia",
+    "Andréa",
+    "Elaine",
+    "Cristiane",
+    "Viviane",
+    "Fabiana",
+    "Sílvia",
+    "Márcia",
+    "Rosana",
+    "Gisele",
+    "Michele",
+    "Débora",
+    "Elisângela",
+    "Rosângela",
+    "Valéria",
+    "Josiane"
+   ],
+   "idoso": [
+    "Maria",
+    "Francisca",
+    "Antônia",
+    "Raimunda",
+    "Tereza",
+    "Benedita",
+    "Sebastiana",
+    "Aparecida",
+    "Conceição",
+    "Joana",
+    "Lourdes",
+    "Neide",
+    "Zélia",
+    "Iracema",
+    "Dalva",
+    "Cleide",
+    "Odete",
+    "Jandira",
+    "Glória",
+    "Dirce",
+    "Nair",
+    "Ivone",
+    "Celeste",
+    "Djanira",
+    "Zuleica",
+    "Amélia",
+    "Iolanda",
+    "Penha",
+    "Cida",
+    "Socorro"
+   ]
+  }
+ },
  "sobrenomes": [
   "Silva",
   "Santos",
@@ -153,22 +553,281 @@
   "Pires",
   "Brandão",
   "Siqueira",
-  "Bezerra"
+  "Bezerra",
+  "Medeiros",
+  "Nogueira",
+  "Guimarães",
+  "Sampaio",
+  "Bittencourt",
+  "Wanderley",
+  "Albuquerque",
+  "Fontes",
+  "Prado",
+  "Queiroz",
+  "Macedo",
+  "Coelho",
+  "Peixoto",
+  "Viana",
+  "Aguiar",
+  "Leite",
+  "Rezende",
+  "Toledo",
+  "Assis",
+  "Bastos",
+  "Moraes",
+  "Paiva",
+  "Xavier",
+  "Fagundes",
+  "Amorim",
+  "Lacerda",
+  "Sales",
+  "Diniz",
+  "Matos",
+  "Holanda",
+  "Couto",
+  "Valadares",
+  "Bueno",
+  "Cordeiro",
+  "Figueiredo",
+  "Magalhães",
+  "Pacheco",
+  "Quintana",
+  "Sarmento",
+  "Tenório",
+  "Ventura",
+  "Nakamura",
+  "Yamamoto",
+  "Rossi",
+  "Bianchi",
+  "Schmidt",
+  "Müller",
+  "Haddad",
+  "Abdalla",
+  "Kowalski"
  ],
+ "particulas": {
+  "Santos": "dos Santos",
+  "Souza": "de Souza",
+  "Oliveira": "de Oliveira",
+  "Jesus": "de Jesus",
+  "Assis": "de Assis",
+  "Moraes": "de Moraes",
+  "Paula": "de Paula",
+  "Anjos": "dos Anjos",
+  "Reis": "dos Reis"
+ },
  "apelidos": {
-  "José": "Zé",
-  "Francisco": "Chico",
-  "Antônio": "Tonho",
-  "Raimundo": "Mundinho",
-  "Severino": "Biu",
-  "Eduardo": "Dudu",
-  "Rafael": "Rafa",
-  "Gabriela": "Gabi",
-  "Fernanda": "Nanda",
-  "Patrícia": "Paty",
-  "Luiz": "Lula",
-  "Carlos": "Carlinhos",
-  "Juliana": "Ju",
-  "Isabela": "Bela"
+  "José": [
+   "Zé",
+   "Zé Carlos"
+  ],
+  "Francisco": [
+   "Chico"
+  ],
+  "Antônio": [
+   "Tonho"
+  ],
+  "Severino": [
+   "Biu"
+  ],
+  "Sebastião": [
+   "Tião",
+   "Bastião"
+  ],
+  "Benedito": [
+   "Dito"
+  ],
+  "Aparecido": [
+   "Cido"
+  ],
+  "Eduardo": [
+   "Dudu",
+   "Du"
+  ],
+  "Rafael": [
+   "Rafa"
+  ],
+  "Rodrigo": [
+   "Digão"
+  ],
+  "Fernando": [
+   "Nando"
+  ],
+  "Alexandre": [
+   "Xande",
+   "Alê"
+  ],
+  "Guilherme": [
+   "Gui"
+  ],
+  "Leonardo": [
+   "Léo"
+  ],
+  "Gustavo": [
+   "Guga",
+   "Gu"
+  ],
+  "Felipe": [
+   "Lipe"
+  ],
+  "Vinícius": [
+   "Vini"
+  ],
+  "Wellington": [
+   "Tom"
+  ],
+  "Jefferson": [
+   "Jeff"
+  ],
+  "Roberto": [
+   "Beto"
+  ],
+  "Cristiano": [
+   "Cris"
+  ],
+  "Pedro Henrique": [
+   "PH"
+  ],
+  "João Vitor": [
+   "JV"
+  ],
+  "Gabriel": [
+   "Biel"
+  ],
+  "Daniel": [
+   "Dani"
+  ],
+  "Maria Eduarda": [
+   "Duda"
+  ],
+  "Maria Alice": [
+   "Malu"
+  ],
+  "Maria Cecília": [
+   "Ciça"
+  ],
+  "Gabriela": [
+   "Gabi"
+  ],
+  "Fernanda": [
+   "Nanda",
+   "Fê"
+  ],
+  "Patrícia": [
+   "Paty"
+  ],
+  "Juliana": [
+   "Ju"
+  ],
+  "Isabela": [
+   "Bela",
+   "Isa"
+  ],
+  "Mariana": [
+   "Mari"
+  ],
+  "Beatriz": [
+   "Bia"
+  ],
+  "Camila": [
+   "Mila"
+  ],
+  "Rafaela": [
+   "Rafa"
+  ],
+  "Vitória": [
+   "Vivi"
+  ],
+  "Giovanna": [
+   "Gio"
+  ],
+  "Valentina": [
+   "Tina",
+   "Val"
+  ],
+  "Heloísa": [
+   "Helô"
+  ],
+  "Cecília": [
+   "Ciça"
+  ],
+  "Luciana": [
+   "Lu"
+  ],
+  "Renata": [
+   "Rê"
+  ],
+  "Priscila": [
+   "Pri"
+  ],
+  "Daniela": [
+   "Dani"
+  ],
+  "Cristiane": [
+   "Cris"
+  ],
+  "Viviane": [
+   "Vivi"
+  ],
+  "Valéria": [
+   "Val"
+  ],
+  "Tatiane": [
+   "Tati"
+  ],
+  "Fabiana": [
+   "Fabi"
+  ],
+  "Francisca": [
+   "Chica"
+  ],
+  "Aparecida": [
+   "Cida"
+  ]
+ },
+ "apelidos_jeito": {
+  "_doc": "Apelidos pelo corpo, sorteados às vezes no lugar do apelido do nome. São os que adultos usam de verdade, sem deboche. m = masculino, f = feminino.",
+  "loiro": {
+   "m": [
+    "Alemão",
+    "Galego"
+   ],
+   "f": [
+    "Galega"
+   ]
+  },
+  "ruivo": {
+   "m": [
+    "Ruivo"
+   ],
+   "f": [
+    "Ruiva"
+   ]
+  },
+  "alto_magro": {
+   "m": [
+    "Magrão"
+   ]
+  },
+  "alto": {
+   "m": [
+    "Grandão"
+   ]
+  },
+  "baixo": {
+   "m": [
+    "Baixinho"
+   ]
+  },
+  "careca": {
+   "m": [
+    "Careca"
+   ]
+  },
+  "barbudo": {
+   "m": [
+    "Barba"
+   ]
+  }
  }
 }

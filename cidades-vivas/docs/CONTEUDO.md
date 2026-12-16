@@ -66,3 +66,15 @@ semáforo) e `spawn_jogador`.
 
 Listas por situação (`cumprimento`, `trabalho`, `panico`, `conversa_casal`…). Basta
 acrescentar frases.
+
+## Nomes (`data/names.json`)
+
+- `geracoes.m` / `geracoes.f`: nomes por época (`crianca` até 13 anos, `jovem` até 29, `adulto`
+  até 54, `idoso` daí em diante). O morador sorteia da sua geração, com um pouco de mistura.
+  `m` e `f` são a lista geral, usada se faltar a geração.
+- `sobrenomes`: a família leva um ou dois (o da mãe e o do pai); `particulas` diz quais ganham
+  "de"/"dos" (`Souza` → `de Souza`).
+- `apelidos`: nome → lista de apelidos (`José` → Zé, Zezinho). Quem tem 62 anos ou mais às
+  vezes vira "Seu"/"Dona" + nome.
+- `apelidos_jeito`: apelidos pelo corpo (loiro, ruivo, alto, baixo, forte, careca, barbudo),
+  por sexo. Cada um aparece no máximo duas vezes na cidade.
