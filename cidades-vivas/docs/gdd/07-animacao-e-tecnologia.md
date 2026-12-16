@@ -91,3 +91,31 @@ acesso a lugar adulto passa por ele. Regras fixas, sem opção de menu que desli
   que citam eventos da simulação), músicas de compositores com licença livre ou
   encomendadas.
 - Ambiente por bairro (cap. 1.2) e por hora: grilo no campo, culto no domingo, baile ao longe.
+
+## 7.7 NPCs extremamente realistas
+
+**Aparência**
+- **Pele** com shader de subsuperfície (luz atravessa orelha e nariz), poros, oleosidade,
+  manchas, pelos finos, rubor quando sente vergonha, calor ou desejo, suor no esforço e no
+  calor, arrepio no frio, palidez quando ferido, olheira de quem dormiu mal.
+- **Olhos** com córnea refletiva, pupila que dilata no escuro e com droga, lágrima, olho
+  vermelho de quem chorou ou fumou, movimento sacádico (pequenos saltos naturais do olhar).
+- **Cabelo** em mechas com física leve, que molha, desarruma com vento e com sexo, fica
+  oleoso sem banho; barba que cresce dia a dia.
+- **Roupa** com dobras, manchas, suor nas axilas, molhada colando no corpo.
+- **Corpo** com respiração visível (mais rápida correndo ou com medo), barriga e peito que
+  se mexem, músculo que contrai no esforço.
+
+**Comportamento**
+- **Microexpressões** pela emoção (cap. 2.3): o sorriso falso não chega aos olhos, a raiva
+  contida aperta a mandíbula, o mentiroso desvia o olhar.
+- **Olhar social**: as pessoas olham quem fala, desviam de estranho encarando, encaram
+  quem é bonito ou estranho, olham o celular quando ficam sem graça.
+- **Gestos de conversa** pelo sotaque e personalidade: brasileiro fala com as mãos; o
+  tímido cruza os braços; o extrovertido toca no braço do outro.
+- **Hábitos pessoais** sorteados: roer unha, mexer no cabelo, balançar a perna, estalar
+  os dedos, ajeitar o óculos. Cada morador tem dois ou três, sempre os mesmos.
+- **Fadiga e estado**: fim de expediente anda arrastado; com fome fica irritado; bêbado
+  perde o equilíbrio; ferido protege a parte machucada.
+- **Nada de repetição visível**: o diretor de animação evita que duas pessoas lado a lado
+  façam o mesmo clipe no mesmo instante (variação de tempo, velocidade e espelho).

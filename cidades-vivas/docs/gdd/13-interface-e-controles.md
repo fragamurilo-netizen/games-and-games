@@ -68,3 +68,56 @@ correndo, olhar do NPC). Opção de acessibilidade liga indicadores extras.
   opção: são fixas.
 - Legendas com nome de quem fala, tamanho e fundo; daltonismo; mira assistida; tempo de
   reação maior em minijogos; texto ampliado.
+
+## 13.7 Acabamento de primeira (régua: os melhores jogos AAA; identidade própria)
+
+A referência é o **nível de polimento** dos melhores jogos de mundo aberto atuais. A
+**identidade visual é nossa**: Brasil, litoral, pôr do sol de Porto Aurora, nada copiado.
+
+**Identidade**
+- Direção de arte "**Costa Verde**": fotografia de fim de tarde, tipografia condensada
+  forte (Barlow Condensed) com texto corrido em Barlow, acentos coral `#ff6b4a` e
+  verde-água `#3cc8c0`, fundo escuro com vidro fosco. Ícones desenhados em traço único
+  próprio, nunca de pacote genérico.
+- Tela inicial e de pausa com **fotografias do próprio mundo** (modo foto) em vez de menu
+  sobre fundo chapado; títulos grandes, muito espaço vazio, hierarquia clara.
+
+**O que é proibido (cara de "feito às pressas")**
+- Botões cinza padrão do motor, bordas de 1 px sem intenção, sombras pesadas, gradientes
+  aleatórios, emojis, fontes misturadas, texto centralizado em tudo, ícones de tamanhos
+  diferentes, painéis que aparecem sem animação, tooltips que piscam, listas sem espaço.
+- Números sem formato (sempre `R$ 1.250,00`, `14:35`, `3,2 km`).
+- Qualquer tela sem estado de foco para controle e teclado.
+
+**Movimento**
+- Toda transição de interface anima (entrada 180–240 ms com desaceleração; saída mais
+  rápida); nada pula. Números de dinheiro rolam até o valor; estrelas pulsam ao subir.
+- O HUD **respira** com o jogo: some parado, volta em ação, escurece em cena íntima e em
+  cinemática.
+
+**Interface no mundo (diegética) sempre que possível**
+- O celular é um objeto na mão do personagem e a tela dele é a interface.
+- O GPS no carro aparece no painel e no minimapa ao mesmo tempo.
+- Placas, letreiros, cartazes e o rádio informam; o HUD só completa.
+
+**Processo de qualidade**
+- Cada tela passa por **revisão por foto** (tool `preview_ui`, a criar) em 1080p, 1440p e
+  4K, em teclado e controle, antes de entrar.
+- Guia de estilo de interface em `docs/ESTILO.md` com medidas, espaçamentos (grade de 8 px),
+  tamanhos de fonte, cores, estados (normal, foco, pressionado, desativado) e animações.
+- Teste com pessoas: alguém que nunca jogou precisa achar o celular, o mapa e a roda de
+  interação sem ajuda.
+
+## 13.8 Game design como primor
+
+Princípios que valem para todo sistema:
+- **Uma regra, muitas histórias**: preferir sistemas que se combinam a conteúdo escrito
+  uma vez.
+- **Ler o mundo, não o HUD**: o jogador entende o que está acontecendo pelo comportamento
+  das pessoas e das coisas.
+- **Toda ação tem resposta**: visual, sonora e social, imediata e depois.
+- **Profundidade sem fricção**: o básico em um clique; o avançado para quem procura.
+- **Respeito ao tempo do jogador**: nada de tarefa repetida sem motivo, deslocamento longo
+  sempre com opção (táxi, ônibus, viagem rápida pela rodoviária ou aeroporto).
+- **Testar jogando**: cada marco termina com sessões de jogo gravadas e uma lista de
+  atritos corrigidos antes do próximo.

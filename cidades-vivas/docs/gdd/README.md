@@ -26,9 +26,14 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 10 | [10-transporte.md](10-transporte.md) | trânsito inteligente, transporte público, veículos do jogador, estradas |
 | 11 | [11-elenco.md](11-elenco.md) | personagens da história por cidade e arcos secundários |
 | 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
-| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, tempo, salvar, opções |
+| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, salvar, opções, acabamento de primeira |
 | 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
 | 15 | [15-atividades.md](15-atividades.md) | mais de 3.500 atividades: sinuca, surf, esportes, cavalos, fazenda, ofícios, lazer |
+| 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~85 armas, tiroteio |
+| 17 | [17-veiculos-e-ruas.md](17-veiculos-e-ruas.md) | veículos com ocupantes reais, 150 modelos, ruas detalhadas |
+| 18 | [18-inventario-e-drogas.md](18-inventario-e-drogas.md) | inventário físico, drogas, dependência, tráfico |
+| 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes, diretor da cidade, ~250 acontecimentos |
+| 20 | [20-interacao.md](20-interacao.md) | modelo de interação com pessoas e mundo: conversa, físico, ordens, objetos |
 
 ## Visão em uma frase
 
