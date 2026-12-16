@@ -739,6 +739,8 @@ func _attack() -> void:
 				game.crime.commit("homicidio" if r.get("morto", false) and r.get("dano", 0.0) > 0.0 else "agressao", global_position, (p as Person).id)
 			game.sim.scare(global_position, 8.0, "briga", true)
 			return
+		if game.get("wildlife") and game.wildlife and game.wildlife.melee(self, w.reach() + 0.3, float(it.get("dano", 10))):
+			return
 	else:
 		# punhos: briga sem arma (o ActionGate deixa adolescente brigar, nunca morrer)
 		var best: NpcBody = null
@@ -981,6 +983,14 @@ func _find_interaction() -> Array:
 			if weapon == "pe_de_cabra":
 				return ["E  Arrombar a porta (segure)", func() -> void: _break_door(d)]
 			return ["Trancada  ·  2 pé de cabra", Callable()]
+	# bicho morto do lado: carnear (a carne vai para a caixa de isopor)
+	if game.get("wildlife") and game.wildlife:
+		var dead: Animal = game.wildlife.dead_near(pos, 2.4)
+		if dead:
+			return ["E  Carnear %s" % dead.display_name.to_lower(), func() -> void:
+				var msg: String = game.wildlife.carve(dead, fishing.cooler)
+				if msg != "":
+					game.hud.toast(msg, "dinheiro")]
 	# seu cavalo do lado: escovar
 	var hz := _nearest_horse(2.4)
 	if hz and hz.owner_kind == "jogador" and hz.mode != Horse.RIDDEN:

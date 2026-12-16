@@ -378,6 +378,10 @@
    "cinto": true,
    "chapeu": "bone"
   },
+  "campo": {"blusa": ["camisa", "camisa_curta", "camiseta", "camiseta_longa"], "calca": ["calca_jeans", "calca_jeans", "bermuda"], "cores_blusa": ["#c8b48a", "#7a5c3e", "#b03a2e", "#4d6a8a", "#e8e0cc", "#6e7f4f", "#a7733f"], "cores_calca": ["#34495e", "#5b4a3a", "#283747", "#6b5a43"], "calcado": ["#4a3423", "#2b1d12", "#1c1c1c"], "chapeu": "bone"},
+  "trilha": {"blusa": ["camiseta", "camiseta_longa", "moletom"], "calca": ["calca_jeans", "bermuda", "legging", "calca_moletom"], "cores_blusa": ["#2e7d6b", "#d35400", "#34495e", "#7f8c8d", "#c0392b", "#f1c40f", "#5d6d7e"], "cores_calca": ["#3b3f44", "#5d6d7e", "#6b5a43", "#1c1f23"], "calcado": ["#4a3423", "#3b3b3b", "#6b4a2b"]},
+  "caca": {"blusa": ["camiseta_longa", "camisa"], "calca": ["calca_jeans"], "cores_blusa": ["#4b5a32", "#5c6440", "#6b5a43", "#3f4a2b"], "cores_calca": ["#3f4a2b", "#4a3f2e", "#34392b"], "calcado": ["#2b1d12"], "chapeu": "bone"},
+  "assassino": {"blusa": ["moletom", "camiseta_longa"], "calca": ["calca_jeans", "calca_moletom"], "cores_blusa": ["#1c1f23", "#2b2b2b", "#3b3f44", "#4a3f2e"], "cores_calca": ["#1c1f23", "#2b2b2b", "#283747"], "calcado": ["#0f0f0f", "#2b1d12"]},
   "vigilante": {
    "blusa": [
     "farda"
