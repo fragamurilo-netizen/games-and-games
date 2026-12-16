@@ -23,6 +23,14 @@ var t := 0.0
 var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
 var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
 var lean_off := 0.0            # quanto o quadril vai para a frente (+) ou para trás (-) até o apoio
+## Bicicleta, skate e surf (ver BikeRide, SkateRide, SurfRide): quem anda põe aqui o estado.
+var crank := 0.0               # ângulo do pedivela (rad); 0 = pedal esquerdo embaixo
+var ride_bb := Vector3(0, 0.3, 0.15)   # movimento central no corpo (y, z) e raio do pedivela em x
+var crank_r := 0.17
+var bars := Vector3(0, 0.94, 0.58)     # pegada do guidão no corpo (y, z); x = meia largura
+var ride_crouch := 0.0         # 0..1 o quanto dobra os joelhos (skate, surf, bike em pé)
+var ride_lean := 0.0           # graus de inclinação do tronco para dentro da curva
+var push_phase := 0.0          # 0..1 ciclo da remada do skate ou da braçada na prancha
 var _phase := 0.0
 var _blend := 1.0
 var _fade := 0.25
@@ -51,6 +59,8 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 func set_pose(p: String, fade := 0.25) -> void:
 	if p == pose:
 		return
+	if pose.begins_with("skate") or pose.begins_with("surf"):
+		look = 0.0
 	_from_rot = _cur_rot.duplicate()
 	_from_root = _cur_root
 	pose = p
@@ -307,6 +317,19 @@ func _compute(p: String) -> Array:
 			_head(r, -25)
 		"fora":
 			_stand(r)
+		"pedalar", "pedalar_em_pe", "bike_parado", "bike_solto":
+			root = _pedal(r, p)
+		"skate", "skate_remar", "skate_freio", "skate_ar":
+			root = _skate(r, p)
+		"surf_remar", "surf_sentado", "surf_em_pe", "surf_furar":
+			root = _surf(r, p)
+		"caldo":
+			r[B.RAIZ] = qx(fmod(pose_t * 260.0, 360.0)) * qz(30.0 * sin(pose_t * 3.1))
+			_arm(r, 1, 120 + 50 * sin(pose_t * 5.0), 60, 40)
+			_arm(r, -1, 90 + 60 * sin(pose_t * 4.3 + 1.0), 70, 60)
+			_leg(r, 1, 40 + 30 * sin(pose_t * 3.7), 70)
+			_leg(r, -1, 20 + 30 * sin(pose_t * 4.1 + 2.0), 50)
+			root = Vector3(0, -float(j.get("hip", 0.9)) * 0.5, 0)
 		_:
 			_stand(r)
 			_head(r)
@@ -617,3 +640,140 @@ func _lean_back(r: Array) -> Vector3:
 	_head(r, -4 + sway * 2.0)
 	_breath(r)
 	return Vector3(0, 0, 0.04 * H + lean_off)
+
+
+# ------------------------------------------------------------------ bicicleta, skate e surf
+
+## Perna por cinemática inversa no plano do corpo (y, z): leva o tornozelo até `foot` (no corpo),
+## com o quadril já deslocado por `root`. Devolve o quanto faltou para alcançar (m).
+func _leg_ik(r: Array, side: int, root: Vector3, foot: Vector3, foot_pitch := 0.0, out := 3.0) -> float:
+	var a := float(j.get("hip", 0.9)) - float(j.get("knee", 0.5))
+	var bl := float(j.get("knee", 0.5)) - float(j.get("ankle", 0.07))
+	var hip_p := Vector3(0, float(j.get("hip", 0.9)), 0) + root
+	var dy := foot.y - hip_p.y
+	var dz := foot.z - hip_p.z
+	var d0 := sqrt(dy * dy + dz * dz)
+	var d := clampf(d0, 0.08, a + bl - 0.002)
+	var phi := atan2(dz, -dy)
+	var th1 := phi + acos(clampf((a * a + d * d - bl * bl) / (2.0 * a * d), -1.0, 1.0))
+	var knee := PI - acos(clampf((a * a + bl * bl - d * d) / (2.0 * a * bl), -1.0, 1.0))
+	_leg(r, side, rad_to_deg(th1), rad_to_deg(knee), foot_pitch - rad_to_deg(th1 - knee) * 0.6, out)
+	return maxf(d0 - (a + bl), 0.0)
+
+
+func _pedal(r: Array, p: String) -> Vector3:
+	## Sentado no selim com os pés nos pedais (a perna segue o pedal por IK), tronco inclinado até
+	## o guidão. Em pé ("pedalar_em_pe") o quadril sobe e o corpo balança com a pedalada; parado
+	## um pé vai ao chão.
+	var leg := float(j.get("hip", 0.9)) - float(j.get("ankle", 0.07))
+	var low := ride_bb.y - crank_r
+	var reach := sqrt(maxf(pow(leg * 0.985, 2.0) - pow(ride_bb.z, 2.0), 0.0))
+	var hip_y := minf(seat_h + 0.03 * H, low + reach)
+	var standing := p == "pedalar_em_pe"
+	if standing:
+		hip_y = low + leg * 0.97
+	var root := Vector3(0, hip_y - float(j.get("hip", 0.9)), -0.02 if not standing else 0.08)
+	if standing:
+		root.x = 0.03 * sin(crank)
+	for side: int in [1, -1]:
+		var ang := crank + (0.0 if side == 1 else PI)
+		var foot := Vector3(0, ride_bb.y - crank_r * cos(ang), ride_bb.z - crank_r * sin(ang))
+		if p == "bike_parado" and side == -1:
+			foot = Vector3(0, 0.06, ride_bb.z + 0.1)
+			root.x = -0.04
+		_leg_ik(r, side, root, foot, 0.0, 6.0)
+	var lean := 32.0 if not standing else 38.0
+	r[B.COLUNA] = qx(lean * 0.6) * qz(ride_lean * 0.3 + (6.0 * sin(crank) if standing else 0.0))
+	r[B.PEITO] = qx(lean * 0.4)
+	var arm_f := 62.0 if not standing else 52.0
+	if p == "bike_solto":
+		_arm(r, 1, 8, 12, 20)
+		_arm(r, -1, 8, 12, 20)
+	else:
+		_arm(r, 1, arm_f, 14, 24, 0, 6)
+		_arm(r, -1, arm_f, 14, 24, 0, 6)
+	_head(r, -(lean - 6.0))
+	_breath(r, 1.6)
+	return root
+
+
+func _skate(r: Array, p: String) -> Vector3:
+	## De lado em cima do shape (o corpo já vem girado 90° pelo lugar do skate): pés abertos ao
+	## longo da prancha, joelhos dobrados, braços para equilibrar. Remando, o pé de trás desce e
+	## empurra o chão; no ar encolhe as pernas.
+	var c := ride_crouch
+	match p:
+		"skate_ar":
+			c = 1.0
+		"skate_freio":
+			c = 0.35
+	var hip := float(j.get("hip", 0.9))
+	var knee := 18.0 + 70.0 * c
+	var fwd := 8.0 + 40.0 * c
+	var drop := hip * (0.03 + 0.2 * c)
+	_leg(r, 1, fwd, knee, -fwd * 0.6, 13.0)
+	if p == "skate_remar":
+		# o pé de trás (direito) vai ao chão atrás do shape e empurra
+		var ph := push_phase * TAU
+		var push := 0.5 - 0.5 * cos(ph)
+		_leg(r, -1, 10.0 - 25.0 * sin(ph), 8.0 + 30.0 * (1.0 - push), 5.0, 14.0 + 22.0 * push)
+		r[B.RAIZ] = qy(38) * qz(-4.0 * push)
+		drop = hip * 0.06
+	elif p == "skate_freio":
+		_leg(r, -1, -6, 4, 10, 30)
+		r[B.RAIZ] = qy(25)
+	else:
+		_leg(r, -1, fwd, knee, -fwd * 0.6, 13.0)
+		r[B.RAIZ] = qz(-ride_lean * 0.25)
+	r[B.COLUNA] = r[B.COLUNA] * qx(10.0 + 18.0 * c) * qz(ride_lean * 0.5)
+	_arm(r, 1, 18 + 10 * c, 55 + 6 * sin(t * 1.3), 20)
+	_arm(r, -1, 14 + 10 * c, 45 - 6 * sin(t * 1.1), 26)
+	look = deg_to_rad(65.0)
+	_head(r, 8)
+	_breath(r)
+	return Vector3(0, -drop, 0)
+
+
+func _surf(r: Array, p: String) -> Vector3:
+	var hip := float(j.get("hip", 0.9))
+	match p:
+		"surf_remar", "surf_furar":
+			# deitado na prancha, braçada alternada por baixo dela, cabeça levantada
+			var dive := p == "surf_furar"
+			r[B.RAIZ] = qx(90.0 + (22.0 if dive else 0.0))
+			var ph := push_phase * TAU
+			if dive:
+				_arm(r, 1, 95, 18, 70)
+				_arm(r, -1, 95, 18, 70)
+			else:
+				_arm(r, 1, 95 + 80 * sin(ph), 16, 18 + 25 * maxf(cos(ph), 0.0))
+				_arm(r, -1, 95 + 80 * sin(ph + PI), 16, 18 + 25 * maxf(cos(ph + PI), 0.0))
+			_leg(r, 1, -6, 12 + 8 * sin(ph * 2.0), 30)
+			_leg(r, -1, -6, 12 - 8 * sin(ph * 2.0), 30)
+			r[B.PEITO] = qx(-12)
+			r[B.CABECA] = qx(-40)
+			return Vector3(0, 0.12 - hip, 0)
+		"surf_sentado":
+			_leg(r, 1, 55, 70, 10, 24)
+			_leg(r, -1, 55, 70, 10, 24)
+			_arm(r, 1, 18, 14, 50)
+			_arm(r, -1, 18, 14, 50)
+			r[B.COLUNA] = qx(-4)
+			look = sin(t * 0.3) * 0.6
+			_head(r, -4)
+			_breath(r)
+			return Vector3(0, 0.04 - hip, -0.02)
+		_:
+			# em pé de lado: base larga, joelhos dobrados, braço da frente apontando a linha
+			var c := 0.45 + 0.5 * ride_crouch
+			var knee := 30.0 + 70.0 * c
+			var fwd := 14.0 + 40.0 * c
+			_leg(r, 1, fwd, knee, -fwd * 0.6, 17.0)
+			_leg(r, -1, fwd * 0.9, knee * 0.95, -fwd * 0.5, 17.0)
+			r[B.RAIZ] = qz(-ride_lean * 0.3)
+			r[B.COLUNA] = qx(12.0 + 22.0 * c) * qz(ride_lean * 0.6)
+			_arm(r, 1, 30, 70 + 8 * sin(t * 1.7), 18)
+			_arm(r, -1, 26, 40 - 8 * sin(t * 1.5), 34)
+			look = deg_to_rad(70.0)
+			_head(r, 6)
+			return Vector3(0, -hip * (0.05 + 0.22 * c), 0)

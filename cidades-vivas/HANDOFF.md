@@ -496,3 +496,41 @@ O que falta, além dos itens 2 a 6 acima:
 Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
+
+## Bicicleta, skate e surf · branch `claude/project-thread-lxbvun` (base main)
+
+Pedido do Murilo (16/12): mecânica de surf, skate e bicicleta; pistas de skate funcionais em
+alguns lugares do mapa, corrimãos ("os ferros") para grind e ondas para o surf.
+
+Feito:
+- `scripts/vehicles/bike_ride.gd` (BikeRide): potência da perna (passeio 130 W, em pé 480 W)
+  contra ladeira, rolamento por chão e ar; marchas automáticas pela cadência; fôlego (o mesmo
+  `Swimmer.stamina`); inclinação na curva, derrapagem, freio, pé no chão, bunny hop; batida
+  joga o ciclista. Teste: plano ~24 km/h, em pé ~39 km/h, subida 8% ~6 km/h, areia trava.
+- `scripts/vehicles/skate_ride.gd` (SkateRide): remada, rolamento, areia/lama travam, curva
+  pelo peso, tremedeira em velocidade, ollie, kickflip, voo saindo da borda da rampa (`_lip`),
+  grind (50-50/5-0/boardslide) nas linhas de `SkatePark.lines` com equilíbrio em A/D.
+- `scripts/actors/surf_ride.gd` (SurfRide): prancha na superfície do `Ocean` (gravidade pela
+  inclinação da água, arrasto pela `velocity_at`, quilha), remar, furar onda (C), levantar
+  (Espaço) só com a face empurrando e a prancha na velocidade da onda, manobras, tubo, vaca,
+  borda, caldo, nota da onda. Teste: remada ~1,4 m/s; surfista automático fica ~6 s em pé.
+- `scripts/world/skate_park.gd` (SkatePark): acha terreno plano e livre na grade do `Nav` e
+  monta pistas de `data/rides.json` "pistas" (banco, funbox, caixote, corrimão, rampinha);
+  registra meio-fio dos quarteirões como borda de grind.
+- `scripts/world/ride_spots.gd` (RideSpots): bicicleta/skate/prancha do jogador na porta de
+  casa, bicicletas compartilhadas (R$ 8), aluguel de pranchas nos postos de salva-vidas (R$ 40),
+  skate largado (levar é furto).
+- Jogador (`player.gd`): modos SURF e FALLEN, carregar prancha, queda com levantar,
+  prompts; poses novas no `human_animator.gd` (pedalar com IK no pedal, skate, surf, caldo);
+  HUD mostra marcha/cadência/W e dados da onda. Veículos novos em `data/vehicles/leves.json`.
+- Teste: `godot --headless --path . -- --tool=ride_test [--so=bike|skate|surf] [--verbose]`.
+
+Falta / próximos passos:
+- `ride_test`: o teste da ladeira do skate está com o chão do teste errado (o raio começa
+  dentro da caixa inclinada); e o voo da rampinha ainda não passa (ajustar layout/limiar).
+- Picos de surf: aumentar swell numa faixa (bancada/laje) por `data/rides.json`; nas praias do
+  mapa grande ler `mundo.json` "praias" (pontos a cada 24 m) — o fio do mapa definiu o formato.
+- Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
+- Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
+- Colocar `ride_test` no workflow do CI; fotos (preview) da bicicleta, skate, prancha e pista.
+- Números com vírgula nos textos (hoje "6.0 m").

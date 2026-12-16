@@ -64,6 +64,11 @@ var _spin := 0.0               # giro extra de uma batida fora do centro (rad/s)
 var _coast := Vector3.ZERO     # sem motorista e empurrado: desliza até parar
 var _smoke: GPUParticles3D     # fumaça do motor quando a lataria está ruim
 var _smoke_h := 100.0
+## Bicicleta e skate andam pela perna (BikeRide/SkateRide); prancha é carregada e vai para a
+## água com o jogador (SurfRide). O jogador preenche ride_jump/ride_sprint antes de drive().
+var ride: RefCounted
+var ride_jump := false
+var ride_sprint := false
 
 
 func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
@@ -90,6 +95,8 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 		clearance = h * 0.1
 	else:
 		clearance = clampf(parts.wheel_r * 0.85, 0.05, 0.42) if parts.wheel_r > 0.0 else 0.2
+		if def.get("classe", "") == "skate":
+			clearance = 0.08    # rodinha + truck: emenda de calçada passa; meio-fio (15 cm) não
 		top = maxf(h * 0.85, clearance + 0.7)
 	bs.size = Vector3(width * 0.96, top - clearance, length * 0.97)
 	cs.shape = bs
@@ -103,6 +110,15 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	chassis.setup(self)
 	damage = BodyDamage.new()
 	damage.setup(self)
+	match def.get("classe", ""):
+		"bicicleta":
+			ride = BikeRide.new()
+			ride.setup(self)
+		"skate":
+			ride = SkateRide.new()
+			ride.setup(self)
+		"prancha":
+			cs.disabled = true     # prancha é pega na mão, não é obstáculo
 	set_mode(PARKED)
 	set_physics_process(false)
 
@@ -115,6 +131,21 @@ func set_mode(m: int) -> void:
 	else:
 		collision_layer = LAYER_VEHICLE
 		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER else 0
+
+
+func is_board() -> bool:
+	return def.get("classe", "") == "prancha"
+
+
+## Sem motor: bicicleta, skate e prancha (não têm lataria nem fumaça; quem cai é quem vai em cima).
+func is_light() -> bool:
+	return def.get("classe", "") in ["bicicleta", "skate", "prancha"]
+
+
+## Pulo (bunny hop, ollie): sai do chão com `vz` m/s para cima e cai pela gravidade.
+func hop(vz: float) -> void:
+	_vy = vz
+	global_position.y += 0.02
 
 
 func is_boat() -> bool:
@@ -184,7 +215,7 @@ func _process(delta: float) -> void:
 ## Motor batido solta fumaça: cinza abaixo de 45% de lataria, preta abaixo de 20% (em zero o
 ## motor não liga mais).
 func _update_smoke() -> void:
-	if is_boat() or two_wheels() and kind != "moto":
+	if is_boat() or is_light():
 		return
 	var lvl := 0 if health > 45.0 else (1 if health > 20.0 else 2)
 	if lvl == 0:
@@ -230,6 +261,10 @@ func _update_smoke() -> void:
 
 func drive(delta: float, throttle: float, brake: float, steer_in: float, handbrake: bool) -> void:
 	## Física de arcade. throttle/brake 0..1, steer_in -1..1 (positivo = esquerda).
+	if ride:
+		ride.drive(delta, throttle, brake, steer_in, ride_jump, ride_sprint)
+		ride_jump = false
+		return
 	var vmax := max_speed()
 	var accel := float(def.get("acel", 7.0))
 	var brk := float(def.get("freio", 14.0))
@@ -542,7 +577,7 @@ func _follow_ground(delta: float) -> void:
 		gy = (hit["position"] as Vector3).y
 	var y := global_position.y
 	var hs := Vector2(velocity.x, velocity.z).length()
-	if gy < y - (0.06 + hs * delta * 0.4) or _vy < -0.5:
+	if gy < y - (0.06 + hs * delta * 0.4) or _vy < -0.5 or _vy > 0.0:
 		# no ar
 		_vy -= G * delta
 		y += _vy * delta

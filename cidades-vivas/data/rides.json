@@ -1,0 +1,308 @@
+{
+ "_doc": "Bicicleta, skate e surf (GDD cap. 10, 15 e 17). Lido por scripts/vehicles/bike_ride.gd, skate_ride.gd e scripts/actors/surf_ride.gd. Unidades SI: m, s, kg, W, N.",
+ "bicicleta": {
+  "_doc": "Potência de quem pedala contra gravidade, rolamento e ar. Fôlego é o mesmo do nado (Swimmer.stamina).",
+  "massa_ciclista": 75,
+  "potencia_passeio_w": 130,
+  "potencia_forte_w": 480,
+  "forca_max_n": 520,
+  "limiar_w": 150,
+  "gasto_por_kj": 0.04,
+  "volta_folego_s": 0.06,
+  "cda_sentado": 0.48,
+  "cda_em_pe": 0.5,
+  "rolamento": {
+   "pavimento": 0.006,
+   "rocha": 0.016,
+   "terra": 0.022,
+   "areia_molhada": 0.05,
+   "areia": 0.2,
+   "lama": 0.12
+  },
+  "freio_g": 0.62,
+  "esterco_max": 0.72,
+  "esterco_rapido": 0.12,
+  "derrapa_g": 0.92,
+  "pe_no_chao_ms": 0.8,
+  "pulo_ms": 2.5,
+  "queda_batida_ms": 2.6,
+  "marchas": [
+   0.9,
+   1.1,
+   1.35,
+   1.65,
+   2.0,
+   2.4,
+   2.85,
+   3.35
+  ],
+  "cadencia_alvo_rpm": 85,
+  "cadencia_forte_rpm": 102,
+  "roda_m": 0.34
+ },
+ "skate": {
+  "_doc": "Remada com o pé, rolamento das rodinhas, ladeira, curva no shape, ollie e kickflip. Chão de areia, lama e terra fofa trava a roda.",
+  "massa_skatista": 72,
+  "remada_s": 0.78,
+  "remada_forte_s": 0.56,
+  "remada_vel": 4.3,
+  "remada_forte_vel": 5.6,
+  "remada_ganho": 0.42,
+  "gasto_remada": 0.006,
+  "rolamento": {
+   "pavimento": 0.016,
+   "rocha": 0.05,
+   "terra": 0.09
+  },
+  "trava": [
+   "areia",
+   "areia_molhada",
+   "lama"
+  ],
+  "cda": 0.5,
+  "freio_pe": 2.3,
+  "curva_raio_min": 1.3,
+  "curva_raio_rapido": 7.0,
+  "derrapa_g": 0.85,
+  "cai_curva_g": 1.15,
+  "tremedeira_ms": 8.5,
+  "cai_tremedeira_ms": 11.5,
+  "ollie_ms": 2.75,
+  "kickflip_s": 0.42,
+  "pouso_max_ms": 4.6,
+  "queda_batida_ms": 1.1,
+  "grind": {
+   "_doc": "corrimão (ferro) e borda (caixote, meio-fio): encaixa pousando em cima alinhado (50-50) ou atravessado (boardslide); A/D equilibram; Espaço sai com ollie",
+   "alcance_m": 0.38,
+   "angulo_reto": 35,
+   "angulo_atravessado": 55,
+   "atrito_ferro": 0.7,
+   "atrito_borda": 1.5,
+   "equilibrio_deriva": 1.1,
+   "equilibrio_controle": 2.6,
+   "meio_fio": true
+  }
+ },
+ "surf": {
+  "_doc": "A prancha anda na superfície do Ocean: a gravidade puxa ladeira abaixo na face da onda, a água arrasta pela velocidade relativa (velocity_at traz a onda e a corrente) e a quilha segura o lado. Pegar a onda é chegar à velocidade da onda na face antes da crista passar.",
+  "remada": 1.55,
+  "remada_forte": 2.35,
+  "gasto_remada": 0.012,
+  "gasto_remada_forte": 0.03,
+  "arrasto_deitado": 0.75,
+  "arrasto_em_pe": 0.06,
+  "arrasto_quadrado_em_pe": 0.012,
+  "quilha": 5.5,
+  "peso_face_deitado": 0.55,
+  "levantar_vel_frac": 0.72,
+  "levantar_ladeira": 0.5,
+  "perde_onda_ms": 1.25,
+  "perde_onda_s": 0.6,
+  "giro_em_pe": 2.6,
+  "raio_min": 2.6,
+  "cai_curva_g": 1.5,
+  "vaca_quebra": 0.6,
+  "vaca_angulo_graus": 28,
+  "vaca_ladeira": 0.42,
+  "caldo_s": 1.2,
+  "caldo_por_m": 1.6,
+  "joelhinho_espuma": 0.4,
+  "furar_s": 2.4,
+  "furar_ar": 0.08,
+  "entra_m": 0.6,
+  "sai_m": 0.45,
+  "sai_em_pe_m": 0.32,
+  "bombear": 0.9,
+  "agachar_freia": 0.9
+ },
+ "pontos": {
+  "_doc": "Onde ficam as bicicletas, skates e pranchas. Relativos ao spawn da fatia (x, z). 'aluguel' cobra ao pegar; 'dono' -2 é do jogador.",
+  "casa_do_jogador": [
+   "bicicleta",
+   "skate",
+   "prancha"
+  ],
+  "estacao_bicicleta": {
+   "nome": "Bicicletas compartilhadas",
+   "preco": 8,
+   "at": [
+    8.0,
+    1.5
+   ],
+   "n": 4,
+   "tipo": "bicicleta_urbana"
+  },
+  "aluguel_prancha": {
+   "nome": "Aluguel de pranchas",
+   "preco": 40,
+   "tipos": [
+    "prancha",
+    "prancha_fun",
+    "pranchao"
+   ]
+  },
+  "skates_soltos": [
+   [
+    -6.0,
+    1.2
+   ]
+  ]
+ },
+ "pistas": {
+  "_doc": "Pistas de skate montadas pelo SkatePark num terreno plano e livre (sem prédio, rua, areia nem objeto), escolhido perto da orla e das praças. Peças em metros no sistema da pista (x de lado, z para a frente, centro no meio). Rampas ficam abaixo de 30 graus.",
+  "quantas": 3,
+  "distancia_min": 45,
+  "modelos": [
+   {
+    "id": "grande",
+    "nome": "Pista de skate da orla",
+    "tam": [
+     26,
+     16
+    ],
+    "pecas": [
+     {
+      "tipo": "banco",
+      "x": 0,
+      "z": -5.9,
+      "larg": 12,
+      "alt": 1.1,
+      "rampa": 2.8,
+      "deck": 1.4,
+      "rot": 180
+     },
+     {
+      "tipo": "banco",
+      "x": 0,
+      "z": 5.9,
+      "larg": 12,
+      "alt": 1.1,
+      "rampa": 2.8,
+      "deck": 1.4,
+      "rot": 0
+     },
+     {
+      "tipo": "funbox",
+      "x": 0,
+      "z": 0,
+      "larg": 3.2,
+      "alt": 0.45,
+      "rampa": 1.7,
+      "topo": 3.0,
+      "rot": 0,
+      "corrimao_descida": true
+     },
+     {
+      "tipo": "caixote",
+      "x": -9,
+      "z": 0,
+      "larg": 0.55,
+      "alt": 0.32,
+      "comp": 5.0,
+      "rot": 0
+     },
+     {
+      "tipo": "corrimao",
+      "x": 8.5,
+      "z": 0,
+      "alt": 0.34,
+      "comp": 6.0,
+      "rot": 0
+     },
+     {
+      "tipo": "rampinha",
+      "x": 5.5,
+      "z": -2.6,
+      "larg": 1.6,
+      "alt": 0.42,
+      "rampa": 1.5,
+      "rot": 180
+     },
+     {
+      "tipo": "corrimao",
+      "x": -5.0,
+      "z": 3.2,
+      "alt": 0.3,
+      "comp": 4.0,
+      "rot": 90
+     }
+    ]
+   },
+   {
+    "id": "media",
+    "nome": "Pista de skate da praça",
+    "tam": [
+     16,
+     12
+    ],
+    "pecas": [
+     {
+      "tipo": "banco",
+      "x": 0,
+      "z": -3.9,
+      "larg": 8,
+      "alt": 0.9,
+      "rampa": 2.3,
+      "deck": 1.1,
+      "rot": 180
+     },
+     {
+      "tipo": "funbox",
+      "x": 0,
+      "z": 1.4,
+      "larg": 2.6,
+      "alt": 0.42,
+      "rampa": 1.5,
+      "topo": 2.4,
+      "rot": 0,
+      "corrimao_descida": false
+     },
+     {
+      "tipo": "caixote",
+      "x": -5.5,
+      "z": 1.5,
+      "larg": 0.5,
+      "alt": 0.3,
+      "comp": 4.0,
+      "rot": 0
+     },
+     {
+      "tipo": "corrimao",
+      "x": 5.5,
+      "z": 1.5,
+      "alt": 0.32,
+      "comp": 4.5,
+      "rot": 0
+     }
+    ]
+   },
+   {
+    "id": "pico",
+    "nome": "Pico de rua",
+    "tam": [
+     9,
+     4
+    ],
+    "pecas": [
+     {
+      "tipo": "caixote",
+      "x": -2.2,
+      "z": 0,
+      "larg": 0.5,
+      "alt": 0.32,
+      "comp": 3.6,
+      "rot": 90
+     },
+     {
+      "tipo": "corrimao",
+      "x": 2.4,
+      "z": 0,
+      "alt": 0.3,
+      "comp": 3.6,
+      "rot": 90
+     }
+    ]
+   }
+  ]
+ }
+}

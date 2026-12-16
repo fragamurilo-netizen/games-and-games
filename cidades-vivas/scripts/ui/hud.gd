@@ -608,10 +608,28 @@ func _process(_delta: float) -> void:
 	health_bar.value = p.health
 	(health_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("58d68d") if p.health > 35 else Color("ff4d5a")
 	var air: float = p.swim.breath if p.swim.state == Swimmer.DIVE else p.swim.stamina
-	breath_bar.visible = p.swim.state != Swimmer.DRY or p.swim.stamina < 0.99 or p.swim.breath < 0.99
+	breath_bar.visible = p.mode == Player.SURF or p.mode == Player.DRIVE and p.vehicle and p.vehicle.ride != null or p.swim.state != Swimmer.DRY or p.swim.stamina < 0.99 or p.swim.breath < 0.99
 	breath_bar.value = air
 	(breath_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("ff4d5a") if air <= 0.25 else (Color("a9dcf5") if p.swim.state == Swimmer.DIVE else Color("5dade2"))
-	if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
+	if p.mode == Player.DRIVE and is_instance_valid(p.vehicle) and p.vehicle.ride:
+		lbl_speed.text = "%d" % int(absf(p.vehicle.speed) * 3.6)
+		lbl_unit.text = "KM/H  ·  " + String(p.vehicle.def.get("nome", "")).to_upper()
+		lbl_weapon.text = ""
+		if p.vehicle.ride is BikeRide:
+			var br := p.vehicle.ride as BikeRide
+			lbl_ammo.text = "Marcha %s  ·  %d rpm  ·  %d W" % [br.gear_label(), int(br.cadence), int(br.power)]
+		else:
+			lbl_ammo.text = "Tremendo" if (p.vehicle.ride as SkateRide).wobble > 0.2 else ""
+	elif p.mode == Player.SURF:
+		lbl_speed.text = "%d" % int(p.surf.vel.length() * 3.6)
+		lbl_unit.text = "KM/H  ·  " + (String(p.board.def.get("nome", "")).to_upper() if p.board else "PRANCHA")
+		lbl_weapon.text = ""
+		var info: Dictionary = p.surf.ride_info()
+		if p.surf.state == SurfRide.STAND and not info.is_empty():
+			lbl_ammo.text = "%.0f s em pé  ·  %d manobras%s" % [float(info["t"]), int(info["turns"]), ("  ·  TUBO" if p.surf.in_tube else "")]
+		else:
+			lbl_ammo.text = "Onda a %.1f m/s" % p.surf.wave_speed
+	elif p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
 		lbl_speed.text = "%d" % int(absf(p.vehicle.speed) * 3.6)
 		lbl_unit.text = "KM/H  ·  " + String(p.vehicle.def.get("nome", "")).to_upper()
 		lbl_weapon.text = ""

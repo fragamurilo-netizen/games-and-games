@@ -24,6 +24,7 @@ var hud: Hud
 var doors: Array = []
 var rng := RandomNumberGenerator.new()
 var loose_vehicles: Array = []
+var rides: RideSpots               ## bicicletas, skates e pranchas soltos no mundo; pistas de skate
 var _lamp_pool: Array = []
 var _light_t := 0.0
 var _cut: Building
@@ -93,6 +94,10 @@ func _ready() -> void:
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
 	BeachSafety.build(world, city, sim, self)
+	rides = RideSpots.new()
+	rides.name = "BicicletasSkatesPranchas"
+	world.add_child(rides)
+	rides.setup(self)
 	camera = CameraRig.new()
 	world.add_child(camera)
 	player = Player.new()
@@ -335,6 +340,10 @@ func all_vehicles() -> Array:
 			out.append(v)
 	if region_traffic:
 		out.append_array(region_traffic.vehicles())
+	if rides:
+		for v: Vehicle in rides.vehicles:
+			if is_instance_valid(v):
+				out.append(v)
 	return out
 
 

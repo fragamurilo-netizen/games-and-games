@@ -61,8 +61,8 @@ func setup(vehicle: Vehicle) -> void:
 	if zs.size() >= 2:
 		var zf: float = zs.max()
 		var zr: float = zs.min()
-		a = maxf(zf, 0.3)
-		b = maxf(-zr, 0.3)
+		a = maxf(zf, 0.1)
+		b = maxf(-zr, 0.1)
 	track = maxf(v.width - 0.26, 0.3)
 	cg_h = float(v.def.get("alt", 1.45)) * 0.38
 	if v.two_wheels():
