@@ -218,3 +218,55 @@ def streams(f, order, rcv, acc, thresh, stop):
     W = f.shape[1]
     idx, st = _trace_streams(order, rcv, acc.ravel(), thresh.ravel().astype(np.float64), stop.ravel(), W)
     return [idx[a:b] for a, b in zip(st[:-1], st[1:]) if b - a >= 2]
+
+
+@njit(cache=True)
+def route(h, extra, goal, sj, si, res, gmax, k_grade):
+    """Caminho de menor custo (Dijkstra, 8 vizinhos) de (sj, si) até o primeiro ponto de "goal".
+    O custo de cada passo cresce com o quadrado da rampa (estrada boa contorna o morro, faz
+    serpentina na serra) e muito acima de gmax (aí só com corte ou túnel); "extra" multiplica o
+    custo por célula (água, cidade, mata fechada; <1 para reaproveitar via que já existe).
+    Devolve os índices (j, i) do caminho, do começo ao fim (vazio se não achou)."""
+    H, W = h.shape
+    dist = np.full((H, W), np.inf)
+    prev = np.full((H, W), -1, dtype=np.int64)
+    dist[sj, si] = 0.0
+    heap = [(0.0, sj * W + si)]
+    end = -1
+    while heap:
+        d, k = heapq.heappop(heap)
+        j = k // W
+        i = k - j * W
+        if d > dist[j, i]:
+            continue
+        if goal[j, i]:
+            end = k
+            break
+        for n in range(8):
+            jj = j + DZ[n]
+            ii = i + DX[n]
+            if jj < 0 or ii < 0 or jj >= H or ii >= W:
+                continue
+            L = DL[n] * res
+            gr = abs(h[jj, ii] - h[j, i]) / L
+            c = 1.0 + k_grade * (gr / gmax) ** 2
+            if gr > gmax:
+                c += 25.0 * (gr - gmax) / gmax
+            nd = d + L * c * extra[jj, ii]
+            if nd < dist[jj, ii]:
+                dist[jj, ii] = nd
+                prev[jj, ii] = k
+                heapq.heappush(heap, (nd, jj * W + ii))
+    if end < 0:
+        return np.zeros((0, 2), dtype=np.int64)
+    out = []
+    k = end
+    while k >= 0:
+        out.append(k)
+        k = prev[k // W, k - (k // W) * W]
+    res_a = np.zeros((len(out), 2), dtype=np.int64)
+    for t in range(len(out)):
+        kk = out[len(out) - 1 - t]
+        res_a[t, 0] = kk // W
+        res_a[t, 1] = kk - (kk // W) * W
+    return res_a

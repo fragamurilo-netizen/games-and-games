@@ -214,6 +214,16 @@ class CityPlan:
                     small = np.concatenate([[False], sizes < 90000.0])
                     m &= ~small[lab]
                 dm[~m] = 0
+                # a cidade para atrás da areia: praia de verdade na frente da orla (menos porto,
+                # pátio industrial, palafita e aeroporto, que vão até a água)
+                if "beach_w" in self.info:
+                    shore_ok = np.ones(g.shape(), bool)
+                    for did in ids:
+                        if self.districts[did - 1]["estilo"] in ("porto", "industrial", "palafitas", "aeroporto"):
+                            shore_ok[dm == did] = False
+                    cut = (self.info["d_land"] < self.info["beach_w"]) & (h < 5.0) & (slope < 0.25) & shore_ok & ~keep_pa
+                    m &= ~cut
+                    dm[~m] = 0
             self.district_map[m] = dm[m]
             self.city_mask |= m
             self.cities.append({"id": c["id"], "nome": c["nome"], "ordem": c.get("ordem", 0), "mask": m, "def": c, "ids": ids})
