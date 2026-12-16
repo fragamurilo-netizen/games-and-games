@@ -23,6 +23,7 @@ var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var buildings: Dictionary = {}
 var cities: Dictionary = {}
+var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
 var errors: PackedStringArray = []
 
 
@@ -52,6 +53,16 @@ func load_all() -> void:
 	surfaces = _read("surfaces.json", {})
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
+	# catálogos extras: data/objects/*.json e data/vehicles/*.json somam aos arquivos principais
+	surfaces.merge(_read("surfaces_interiores.json", {}))
+	objects.merge(_read_list_dir("objects"))
+	vehicles.merge(_read_list_dir("vehicles"))
+	interiors.clear()
+	var di := DirAccess.open(DATA + "/interiors")
+	if di:
+		for f in di.get_files():
+			if f.ends_with(".json"):
+				interiors[f.get_basename()] = _read("interiors/" + f, {})
 
 
 func cfg(path: String, fallback: Variant = null) -> Variant:
@@ -129,6 +140,20 @@ func _read_dir(sub: String) -> Dictionary:
 		elif data is Array:
 			for e in data:
 				out[e["id"]] = e
+	return out
+
+
+func _read_list_dir(sub: String) -> Dictionary:
+	## Pasta de catálogos: cada arquivo é uma lista de entradas com "id" (como objects.json).
+	var out := {}
+	var d := DirAccess.open(DATA + "/" + sub)
+	if d == null:
+		return out
+	var files := d.get_files()
+	files.sort()
+	for f in files:
+		if f.ends_with(".json"):
+			out.merge(_by_id(_read(sub + "/" + f, [])), true)
 	return out
 
 

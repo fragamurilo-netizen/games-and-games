@@ -139,7 +139,7 @@ func _add_building(b: Building) -> void:
 func _block_object(o: Dictionary) -> void:
 	var def: Dictionary = DB.objects.get(o["def"], {})
 	var tam: Array = def.get("tam", [])
-	if tam.size() < 2 or "piso" in o["tags"]:
+	if tam.size() < 2 or "piso" in o["tags"] or not def.get("bloqueia", true):
 		return
 	var sx := float(tam[0]) * 0.5 - 0.2
 	var sz := float(tam[1]) * 0.5 - 0.2

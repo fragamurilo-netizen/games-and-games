@@ -367,5 +367,370 @@
    17
   ],
   "escola": true
+ },
+ {
+  "id": "balconista_farmacia",
+  "nome": "Balconista de farmácia",
+  "atividade": "trabalhar_caixa",
+  "turno": [
+   8,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 95,
+  "uniforme": "mercado",
+  "idade": [
+   18,
+   60
+  ]
+ },
+{
+  "id": "farmaceutico",
+  "nome": "Farmacêutico",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   12,
+   20
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   0
+  ],
+  "salario": 210,
+  "uniforme": "social",
+  "idade": [
+   23,
+   68
+  ]
+ },
+{
+  "id": "cabeleireiro",
+  "nome": "Cabeleireira",
+  "atividade": "atender_salao",
+  "turno": [
+   9,
+   19
+  ],
+  "dias": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 130,
+  "uniforme": "",
+  "idade": [
+   18,
+   70
+  ]
+ },
+{
+  "id": "manicure",
+  "nome": "Manicure",
+  "atividade": "atender_salao",
+  "turno": [
+   9,
+   18
+  ],
+  "dias": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 90,
+  "uniforme": "",
+  "idade": [
+   17,
+   70
+  ]
+ },
+{
+  "id": "barbeiro",
+  "nome": "Barbeiro",
+  "atividade": "atender_barbearia",
+  "turno": [
+   9,
+   20
+  ],
+  "dias": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 130,
+  "uniforme": "",
+  "idade": [
+   18,
+   72
+  ]
+ },
+{
+  "id": "chapeiro",
+  "nome": "Chapeiro",
+  "atividade": "trabalhar_forno",
+  "turno": [
+   10,
+   22
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   0
+  ],
+  "salario": 100,
+  "uniforme": "padaria",
+  "idade": [
+   18,
+   62
+  ]
+ },
+{
+  "id": "atendente_lanchonete",
+  "nome": "Atendente de lanchonete",
+  "atividade": "trabalhar_caixa",
+  "turno": [
+   10,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   0
+  ],
+  "salario": 85,
+  "uniforme": "padaria",
+  "idade": [
+   17,
+   55
+  ]
+ },
+{
+  "id": "vendedor_loja",
+  "nome": "Vendedora de loja",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   9,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 100,
+  "uniforme": "social",
+  "idade": [
+   17,
+   60
+  ]
+ },
+{
+  "id": "acougueiro",
+  "nome": "Açougueiro",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   7,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 120,
+  "uniforme": "padeiro",
+  "idade": [
+   18,
+   66
+  ]
+ },
+{
+  "id": "atendente_loterica",
+  "nome": "Atendente de lotérica",
+  "atividade": "trabalhar_caixa",
+  "turno": [
+   8,
+   17
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 100,
+  "uniforme": "social",
+  "idade": [
+   18,
+   60
+  ]
+ },
+{
+  "id": "recepcionista",
+  "nome": "Recepcionista",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   8,
+   17
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "salario": 110,
+  "uniforme": "social",
+  "idade": [
+   18,
+   60
+  ]
+ },
+{
+  "id": "analista",
+  "nome": "Analista de escritório",
+  "atividade": "trabalhar_mesa",
+  "turno": [
+   9,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "salario": 220,
+  "uniforme": "social",
+  "idade": [
+   21,
+   64
+  ]
+ },
+{
+  "id": "gerente_escritorio",
+  "nome": "Gerente",
+  "atividade": "trabalhar_mesa",
+  "turno": [
+   8.5,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "salario": 360,
+  "uniforme": "social",
+  "idade": [
+   28,
+   68
+  ]
+ },
+{
+  "id": "zelador",
+  "nome": "Zelador",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   7,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 95,
+  "uniforme": "",
+  "idade": [
+   22,
+   70
+  ]
+ },
+{
+  "id": "estoquista",
+  "nome": "Estoquista",
+  "atividade": "repor_prateleira",
+  "turno": [
+   7,
+   16
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 95,
+  "uniforme": "",
+  "idade": [
+   18,
+   58
+  ]
+ },
+{
+  "id": "sacristao",
+  "nome": "Zelador da igreja",
+  "atividade": "trabalhar_balcao",
+  "turno": [
+   6,
+   14
+  ],
+  "dias": [
+   0,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "salario": 70,
+  "uniforme": "",
+  "idade": [
+   30,
+   78
+  ]
  }
 ]

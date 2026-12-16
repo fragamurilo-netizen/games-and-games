@@ -57,7 +57,12 @@ func _generate() -> void:
 	# casa do jogador: o apartamento mais perto do ponto de partida
 	var best_d := INF
 	for b: Building in res.buildings:
-		if b.kind != "apartamentos":
+		# planta gerada que já reservou a casa do jogador (mobiliada para quem mora sozinho)
+		if b.def.has("unidade_jogador") and b.units.has(String(b.def["unidade_jogador"])):
+			player_home = {"bid": b.bid, "unit": String(b.def["unidade_jogador"])}
+			best_d = -1.0
+	for b: Building in res.buildings:
+		if b.kind != "apartamentos" or best_d < 0.0:
 			continue
 		for u in b.units:
 			if (b.units[u]["beds"] as Array).is_empty():
@@ -83,6 +88,10 @@ func _generate() -> void:
 
 
 func _make_household(b: Building, u: String) -> void:
+	var fam: Dictionary = b.def.get("familias", {}).get(u, {})
+	if not fam.is_empty():
+		_make_planned_household(b, u, fam)
+		return
 	var beds: Array = b.units[u]["beds"]
 	var double := 0
 	var single := 0
@@ -132,6 +141,55 @@ func _make_household(b: Building, u: String) -> void:
 			_link(b2, a, "amigo", 0.6)
 			members.append(b2)
 	for p: Person in members:
+		p.household = hh["id"]
+		p.home_bid = b.bid
+		p.home_unit = u
+		hh["members"].append(p.id)
+		p.money = rng.randi_range(20, 400) if p.is_adult() else rng.randi_range(0, 30)
+
+
+func _make_planned_household(b: Building, u: String, fam: Dictionary) -> void:
+	## Família que o gerador de interiores já planejou (cap. 45): a casa foi mobiliada para
+	## exatamente estas pessoas (camas, berço, brinquedos, remédios do avô...).
+	var surname: String = _family_name()
+	var hh := {"id": households.size(), "bid": b.bid, "unit": u, "members": [], "name": surname, "plano": fam}
+	households.append(hh)
+	var plan_members: Array = fam.get("membros", [])
+	var members: Array = []
+	var parents: Array = []
+	for m: Dictionary in plan_members:
+		var role := String(m.get("papel", "morador"))
+		var sex := String(m.get("sexo", "m"))
+		var age := int(m.get("idade", 30))
+		var pa: Person = parents[0] if parents.size() > 0 and role in ["filho", "filha"] else null
+		var pb: Person = parents[1] if parents.size() > 1 and role in ["filho", "filha"] else null
+		if role == "morador" and fam.get("tipo", "") in ["amigos", "estudantes"] and not members.is_empty():
+			surname = _family_name()
+		var p := _make_person(sex, age, surname, pa, pb)
+		if role in ["conjuge_a", "conjuge_b", "mae"]:
+			parents.append(p)
+		members.append([role, p])
+	for i in members.size():
+		var ri: String = members[i][0]
+		var pi: Person = members[i][1]
+		for j in members.size():
+			if i == j:
+				continue
+			var rj: String = members[j][0]
+			var pj: Person = members[j][1]
+			if ri in ["conjuge_a", "conjuge_b"] and rj in ["conjuge_a", "conjuge_b"]:
+				_link(pi, pj, "conjuge", rng.randf_range(0.45, 0.95))
+			elif ri in ["conjuge_a", "conjuge_b", "mae"] and rj in ["filho", "filha"]:
+				_link(pi, pj, "filho" if pj.sex == "m" else "filha", 0.85)
+				_link(pj, pi, "pai" if pi.sex == "m" else "mae", 0.8)
+			elif ri in ["filho", "filha"] and rj in ["filho", "filha"]:
+				_link(pi, pj, "irmao" if pj.sex == "m" else "irma", 0.6)
+			elif ri == "avo" or rj == "avo":
+				_link(pi, pj, "familia", 0.7)
+			elif ri == "morador" and rj == "morador":
+				_link(pi, pj, "amigo", 0.6)
+	for e in members:
+		var p: Person = e[1]
 		p.household = hh["id"]
 		p.home_bid = b.bid
 		p.home_unit = u

@@ -11,6 +11,7 @@ const SILL := 0.95
 const HEAD := 2.15
 const VIT_SILL := 0.35
 const VIT_HEAD := 2.55
+const BASC_SILL := 1.6
 const DOOR_W := 0.86
 const BASE_H := 0.45
 
@@ -345,7 +346,7 @@ static func _build_walls(c: Ctx) -> void:
 			var w := p.is_wallish(fi, x - 1, z)
 			var n := p.is_wallish(fi, x, z - 1)
 			var s := p.is_wallish(fi, x, z + 1)
-			var opening := k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE
+			var opening := k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE or k == Plan.BASC
 			if opening:
 				var axis := 0 if (e or w) else 1
 				_opening(c, x, z, k, axis, y0, top)
@@ -408,7 +409,7 @@ static func _grade(c: Ctx, x: int, z: int, along_x: bool, y0: float, top: float)
 
 
 static func _is_open_kind(k: int) -> bool:
-	return k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE
+	return k == Plan.DOOR or k == Plan.WINDOW or k == Plan.VITRINE or k == Plan.GATE or k == Plan.BASC
 
 
 static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: float) -> void:
@@ -435,9 +436,11 @@ static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: 
 			for sg: float in [-1.0, 1.0]:
 				var pc := cc + axis_v * sg * 0.47
 				c.trims.box(Transform3D(Basis(Vector3.UP, yaw), Vector3(pc.x, yb + (MURO_H + 0.2) * 0.5, pc.z)), Vector3(0.08, MURO_H + 0.2, T + 0.06), c.m_fac)
-		Plan.WINDOW, Plan.VITRINE:
-			var s0 := SILL if k == Plan.WINDOW else VIT_SILL
-			var s1 := HEAD if k == Plan.WINDOW else VIT_HEAD
+		Plan.WINDOW, Plan.VITRINE, Plan.BASC:
+			var s0 := SILL if k == Plan.WINDOW else (VIT_SILL if k == Plan.VITRINE else BASC_SILL)
+			var s1 := HEAD if k != Plan.VITRINE else VIT_HEAD
+			if k == Plan.BASC:
+				k = Plan.WINDOW
 			_piece(c, x, z, axis, -0.5, 0.5, [[y0, yb + s0], [yb + s1, top]], false, false, true)
 			var mid := Vector3(cc.x, yb + (s0 + s1) * 0.5, cc.z)
 			var gh := s1 - s0
@@ -1054,6 +1057,7 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var at: Array = e.get("at", [0, 0])
 		var local := Vector3(at[0] - p.w * 0.5, p.floor_y(fi), at[1] - p.d * 0.5)
 		var cell := p.local_to_cell(local)
+		local.y += float(e.get("y", 0.0))   # peça em cima de outro móvel (tampo da cômoda, pia...)
 		placements.append({"obj": e["obj"], "local": local, "rot": float(e.get("rot", 0)), "floor": fi, "room": p.room(fi, cell.x, cell.y), "var": e.get("var", -1), "dono": e.get("dono", ""), "seq": ai})
 		ai += 1
 	var default_unit := "casa" if c.b.kind == "residencia" else "publico"
