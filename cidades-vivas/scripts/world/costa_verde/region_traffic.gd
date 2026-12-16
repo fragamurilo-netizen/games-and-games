@@ -84,6 +84,8 @@ class RCar:
 	var acc_t := 0.0
 	var acc := 0.0
 	var resident := -1           # morador dono do carro (viagem de casa para o trabalho), se houver
+	var duty := ""               # "policia" ou "socorro": indo atender um chamado (Responders)
+	var halt := false            # encostou e parou no local do chamado
 
 var game: Node
 var region: RegionSim
@@ -94,7 +96,7 @@ var net: LaneNet
 var cfg: Dictionary = {}
 var time := 0.0
 var poles: SignalPoles
-var stats := {"vermelho": 0, "madrugada": 0, "buzinas": 0, "trocas": 0, "contornos": 0, "batidas": 0, "max_espera": 0.0, "corredor": 0}
+var stats := {"vermelho": 0, "madrugada": 0, "chamado": 0, "buzinas": 0, "trocas": 0, "contornos": 0, "batidas": 0, "max_espera": 0.0, "corredor": 0}
 var _graph: StreetGraph
 var _t := 0.0
 var _slow_t := 0.0
@@ -111,6 +113,7 @@ var _ob_kind := PackedInt32Array()
 var _ob_id := PackedInt32Array()
 var _ob_bucket: Dictionary = {}
 var _sirens: Array = []
+var responders: Responders          ## viatura e ambulância que atendem os chamados dos moradores
 var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
 var _dawn := false
 var _rain := 0.0
@@ -129,6 +132,9 @@ func setup(g: Node, r: RegionSim) -> void:
 	poles = SignalPoles.new()
 	poles.name = "Semaforos"
 	add_child(poles)
+	responders = Responders.new()
+	add_child(responders)
+	responders.setup(g, self)
 
 
 func vehicles() -> Array:
@@ -230,6 +236,8 @@ func _slow_tick(focus: Vector3) -> void:
 		spawned += 1
 	for c: RCar in cars.duplicate():
 		var d := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length()
+		if c.duty != "":
+			continue                     # em chamado: só sai quando termina (Responders)
 		if d > 470.0 or (d > 230.0 and cars.size() > want + 2 and rng.randf() < 0.15) or (c.wait > 45.0 and d > 130.0):
 			_drop(c)
 			c.v.queue_free()
@@ -418,6 +426,9 @@ func _profile(c: RCar) -> void:
 
 func _edge_speed(c: RCar) -> void:
 	c.v0 = minf(net.speed_of(c.a, c.b) * c.k_vel, c.v.max_speed() * 0.9)
+	if c.duty != "":
+		# em chamado: acima do limite, mas no que o carro e a via aguentam
+		c.v0 = minf(net.speed_of(c.a, c.b) * float(cfg.get("atendimento", {}).get("vel_chamado", 1.4)), c.v.max_speed() * 0.95)
 
 
 # ------------------------------------------------------------------ rota
@@ -547,7 +558,8 @@ func _index() -> void:
 	_ob_bucket.clear()
 	for c: RCar in cars:
 		var fwd := c.v.global_transform.basis.z
-		c.oi = _add_ob(c.v.global_position, fwd * c.spd, fwd, c.half_w, c.v.length * 0.5, K_CAR, c.id)
+		# parado no local do chamado conta como obstáculo fixo: os outros contornam
+		c.oi = _add_ob(c.v.global_position, fwd * c.spd, fwd, c.half_w, c.v.length * 0.5, K_STATIC if c.halt else K_CAR, c.id)
 		if c.nj >= 0:
 			if not _toward.has(c.nj):
 				_toward[c.nj] = []
@@ -731,6 +743,16 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		c.gap -= (c.spd - c.lead_v) * dt
 		c.stop_gap -= c.spd * dt
 		c.nj_dist -= c.spd * dt
+	if c.halt:
+		# encostou no local do chamado: freia até parar e fica
+		c.spd = maxf(c.spd - 4.5 * dt, 0.0)
+		c.v.braking = true
+		c.v.speed = c.spd
+		c.v.spin_wheels(c.spd * dt)
+		c.wait = 0.0
+		_advance(c, c.spd * dt)
+		_place(c, dt, near)
+		return
 	# velocidade desejada agora: via, perfil, chuva, curva à frente, manobra
 	var v0 := c.v0 * (1.0 - _rain * float(cfg.get("chuva_vel", 0.22)))
 	var bcomf := float(c.prof.get("freio", 2.4))
@@ -804,9 +826,12 @@ func _sense(c: RCar, near: bool) -> void:
 	var sdt := SCAN_DT
 	# parado atrás de algo que não vai andar
 	var static_lead: bool = c.lead_kind == K_STATIC or (c.lead_kind == K_PLAYER_CAR and absf(c.lead_v) < 0.5)
-	if c.spd < 0.5 and c.gap < 7.0 and (static_lead or c.lead_kind == K_PLAYER):
+	# em chamado, fila parada ou carro encostado na frente também se contorna pela contramão
+	if c.duty != "" and c.lead_kind == K_CAR and c.lead_v < 2.0:
+		static_lead = true
+	if c.spd < (2.5 if c.duty != "" else 0.5) and c.gap < (12.0 if c.duty != "" else 7.0) and (static_lead or c.lead_kind == K_PLAYER):
 		c.blocked += sdt
-	elif c.spd > 1.5 or c.gap > 9.0:
+	elif c.spd > (3.0 if c.duty != "" else 1.5) or c.gap > (14.0 if c.duty != "" else 9.0):
 		c.blocked = 0.0
 	# buzina conforme a paciência
 	c.honk_cd -= sdt
@@ -820,7 +845,7 @@ func _sense(c: RCar, near: bool) -> void:
 			c.shift_target = 0.0
 		elif c.shift_target == 0.0 and absf(c.shift) < 0.15:
 			c.bypass = false
-	elif static_lead and c.blocked > 3.0 and dist_line > 10.0 and c.tu < 0.0:
+	elif static_lead and c.blocked > (0.8 if c.duty != "" else 3.0) and dist_line > 10.0 and c.tu < 0.0:
 		var ds := -(c.lead_hw + c.half_w + 1.0) - maxf(c.shift, 0.0)
 		var side := _scan(c, ds, 60.0)
 		# contramão livre: nada parado em 26 m e, se vem alguém, ele demora mais de 6 s
@@ -838,6 +863,8 @@ func _sense(c: RCar, near: bool) -> void:
 		var fwd := c.v.global_transform.basis.z
 		if rel.length() < 70.0 and rel.dot(fwd) < 4.0 and sv.global_transform.basis.z.dot(fwd) > 0.3 and absf(sv.speed) > 2.0:
 			yield_now = true
+	if c.duty != "":
+		yield_now = false
 	if yield_now != c.yielding and not c.bypass:
 		c.yielding = yield_now
 		c.shift_target = 0.9 if yield_now else 0.0
@@ -950,8 +977,12 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 	if j.ctrl == "semaforo":
 		var st := net.light(j, c.nj_in, time)
 		if st == LaneNet.RED:
-			# de madrugada, parte dos motoristas para, olha e passa
-			if not (_dawn and c.run_red and c.wait > 1.5):
+			# de madrugada, parte dos motoristas para, olha e passa; viatura e ambulância em
+			# chamado diminuem, olham e passam a qualquer hora
+			if c.duty != "":
+				if c.spd > 3.0:
+					return false
+			elif not (_dawn and c.run_red and c.wait > 1.5):
 				return false
 			for o: RCar in coming:
 				if o.nj_in != c.nj_in and _eta(o, j.node) < gap_t + 2.0:
@@ -1120,7 +1151,7 @@ func _start_turn(c: RCar) -> void:
 			_inside[b] = []
 		(_inside[b] as Array).append(c)
 		if j.ctrl == "semaforo" and net.light(j, a, time) == LaneNet.RED and net.light(j, a, time - 1.5) == LaneNet.RED:
-			stats["madrugada" if _dawn and c.run_red else "vermelho"] += 1
+			stats["chamado" if c.duty != "" else ("madrugada" if _dawn and c.run_red else "vermelho")] += 1
 			if OS.has_environment("CV_DEBUG_TRANSITO"):
 				print("  [vermelho] #%d %s vel %.1f nj %d (este %d) nj_dist %.1f stop_gap %.1f perto %s rota %d/%d espera %.1f acc %.1f fase %.1f" % [c.id, c.prof_id, c.spd, c.nj, b, c.nj_dist, c.stop_gap, c.v.global_position.distance_to(region.focus) < FAR, c.ri, c.route.size(), c.wait, c.acc, fposmod(time + j.offset, net.cycle())])
 
