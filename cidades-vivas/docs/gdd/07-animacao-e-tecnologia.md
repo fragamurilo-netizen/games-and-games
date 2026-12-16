@@ -65,8 +65,8 @@ no meio do que fazia. A base (`NpcManager` a ~60 m) é a primeira versão desta 
 **Desempenho**: a simulação de moradores, a fofoca, o trânsito, o fogo e o pathfinding saem
 do GDScript para **C++ via GDExtension** quando passarem do orçamento, mantendo os dados em
 JSON. Meta: 60 qps no PC do dono (a máquina-alvo, ver "Tamanho e máquina-alvo" no README)
-com a qualidade máxima, 30 qps no mínimo no pior ponto. Placa de vídeo média (RTX 3060) com
-1080p fica como referência para as opções gráficas mais baixas, não como teto de qualidade.
+(Ryzen 7 5700X, 32 GB de RAM, RTX 3060) em 1080p com a qualidade máxima, 30 qps no mínimo no
+pior ponto. O tamanho em disco não tem teto; a memória de vídeo da RTX 3060, sim.
 
 ## 7.4 Mundo em células (streaming)
 

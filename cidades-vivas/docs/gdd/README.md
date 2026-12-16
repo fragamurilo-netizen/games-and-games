@@ -191,10 +191,12 @@ Diretriz do dono (16/12/2026): **não ter medo de tamanho.** A ideia é que o jo
   não precisa caber em PC fraco, notebook, console ou celular; opções gráficas para baixo são
   bem-vindas, mas nunca guiam o design.
 - **Configuração da máquina-alvo** (informada pelo dono em 16/12/2026): processador AMD
-  Ryzen 7 5700X (8 núcleos, 16 threads) e 32 GB de RAM. Faltam a placa de vídeo e o espaço
-  livre em disco. Com 16 threads, a simulação em camadas (cap. 7.3) e o streaming (cap. 7.4)
-  devem rodar em várias threads desde cedo; 32 GB de RAM permitem manter mais células e
-  interiores prontos na memória.
+  Ryzen 7 5700X (8 núcleos, 16 threads), 32 GB de RAM e placa de vídeo NVIDIA RTX 3060.
+  O trabalho, os builds e os dados pesados gerados ficam no disco `D:\` do PC, que tem espaço.
+  Com 16 threads, a simulação em camadas (cap. 7.3) e o streaming (cap. 7.4) rodam em várias
+  threads desde cedo; 32 GB de RAM permitem manter mais células e interiores prontos na
+  memória. O limite real na hora de jogar é a memória de vídeo da RTX 3060: o que é carregado
+  de cada vez (texturas, malhas, luz) é medido contra ela.
 - **O que continua valendo:** o jogo tem de rodar liso na máquina-alvo (cap. 7.3, 60 qps),
   sem tela de carregamento no mundo (cap. 7.4) e sem travar ao andar. Tamanho é livre;
   engasgo, não.
