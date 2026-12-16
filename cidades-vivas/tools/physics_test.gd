@@ -55,6 +55,7 @@ func _run() -> void:
 	if sim:
 		await _ragdoll_test(sim)
 		await _nudge_test(sim)
+	await _tire_test()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -357,3 +358,57 @@ func _nudge_test(sim: SimWorld) -> void:
 		_fail("a criança foi empurrada ou derrubada pelo carro")
 	if out[2][3] > 3.0:
 		_fail("o carro passou por dentro da criança")
+
+
+## Pneus e suspensão: curva forte a 60 km/h agarra (pouca deriva); freio de mão na curva faz
+## a traseira escorregar; subir com as rodas da esquerda num degrau de 12 cm inclina a
+## carroceria para a direita e as rodas da esquerda sobem.
+func _tire_test() -> void:
+	var yard := _yard()
+	yard.position = Vector3(-3000, 0, 0)
+	var step := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.0, 0.12, 30.0)
+	cs.shape = bs
+	cs.position = Vector3(1.5, 0.06, 25.0)
+	step.add_child(cs)
+	yard.add_child(step)
+	await get_tree().physics_frame
+	var res := {}
+	for hb: bool in [false, true]:
+		var v := _car(yard, "sedan", yard.position + Vector3(-60.0 if hb else -120.0, 0, 0))
+		await get_tree().physics_frame
+		v.speed = 60.0 / 3.6
+		var mx := 0.0
+		for i in 150:
+			v.drive(1.0 / 60.0, 0.4, 0.0, 1.0, hb and i > 20)
+			await get_tree().physics_frame
+			mx = maxf(mx, v.slip)
+		res[hb] = mx
+		v.queue_free()
+	print("pneus: deriva máx na curva %.2f m/s, com freio de mão %.2f m/s" % [res[false], res[true]])
+	if res[false] > 2.0:
+		_fail("o carro escorrega demais numa curva normal")
+	if res[true] < res[false] * 2.0 or res[true] < 3.0:
+		_fail("o freio de mão não fez a traseira escorregar")
+	var c := _car(yard, "sedan", yard.position + Vector3(0.0, 0, 0))
+	await get_tree().physics_frame
+	for i in 150:
+		c.speed = 15.0 / 3.6
+		c.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+		await get_tree().physics_frame
+	var lw := -INF
+	var rw := INF
+	for i in c._wheel_nodes.size():
+		var y: float = (c._wheel_nodes[i] as Node3D).position.y - (c._wheel_rest[i] as Vector3).y
+		if (c._wheel_rest[i] as Vector3).x > 0.0:
+			lw = maxf(lw, y) if lw > -INF else y
+		else:
+			rw = minf(rw, y)
+	var roll := c.parts.root.rotation.z
+	print("suspensão no degrau: rodas esquerda +%.2f m, direita %+.2f m, carroceria %.3f rad" % [lw, rw, roll])
+	if lw < 0.08 or absf(rw) > 0.03:
+		_fail("as rodas não acompanharam o degrau")
+	if roll < 0.02:
+		_fail("a carroceria não inclinou com as rodas da esquerda no degrau")
