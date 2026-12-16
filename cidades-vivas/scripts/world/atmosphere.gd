@@ -639,7 +639,9 @@ func _update_exposure() -> void:
 	env.tonemap_white = 6.0
 	if cam_attr:
 		cam_attr.exposure_multiplier = 1.0
-		cam_attr.auto_exposure_enabled = bool(q("exposicao_auto", true)) and float(cfg.get("exposicao_auto_liga", 1.0)) > 0.5
+		# só de dia: de noite a automática clareava a cena inteira (noite é escura, quem ilumina
+		# são os postes e as janelas)
+		cam_attr.auto_exposure_enabled = bool(q("exposicao_auto", true)) and float(cfg.get("exposicao_auto_liga", 1.0)) > 0.5 and day > 0.5
 		cam_attr.auto_exposure_scale = float(cfg.get("exposicao_auto_alvo", 0.42))
 		# de noite o olho não pode "clarear" a cena inteira: noite é escura, quem ilumina são os postes
 		cam_attr.auto_exposure_max_sensitivity = lerpf(float(cfg.get("exposicao_auto_max_noite", 110.0)), 320.0, day)
