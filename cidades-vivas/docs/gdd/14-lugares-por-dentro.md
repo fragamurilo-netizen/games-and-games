@@ -111,3 +111,38 @@ apartamento de "base" para operações, túnel de fuga.
   casa de máquinas, telhado, poço de elevador, garagem subterrânea.
 - Cada interior guarda algo que conta uma história: cartas, fotos, contas, diário,
   computador, remédios, esconderijo de dinheiro ou arma, segredo do morador.
+
+## 14.8 Tudo que existe na vida real, distribuído de forma natural
+
+Regra do dono: **tudo que existe na vida real precisa existir no jogo, de forma natural.**
+O gerador de território (cap. 1.9) coloca comércio e serviço pela **demanda real** de
+quem mora e passa por perto, e a economia (cap. 2.10) faz abrir e fechar com o tempo.
+
+Referências de cobertura (ajustadas por classe do bairro e pelo fluxo):
+
+| Serviço | Proporção de partida | Onde aparece |
+|---|---|---|
+| Posto de combustível com conveniência | 1 a cada ~1.500 moradores + saídas de cidade e rodovia a cada ~8 km | avenidas, esquinas grandes, rodovias |
+| Padaria | 1 a cada ~600 moradores | todo bairro residencial |
+| Mercadinho ou minimercado | 1 a cada ~400 moradores | todo bairro; mais na favela |
+| Supermercado | 1 a cada ~3.000 moradores | avenidas com estacionamento |
+| Farmácia | 1 a cada ~1.200 moradores | esquinas e avenidas |
+| Bar e boteco | 1 a cada ~250 moradores | toda parte; mais em bairro D/E |
+| Salão e barbearia | 1 a cada ~500 moradores | toda parte |
+| Igreja ou templo | 1 a cada ~700 moradores | toda parte; muitas pequenas na periferia |
+| Escola | pelo número de crianças do bairro | entrequadras e bairros |
+| Posto de saúde | 1 a cada ~3.000 moradores | bairros |
+| Lotérica, banca, chaveiro, borracharia, oficina, lava-rápido, pet shop, açougue, hortifrúti, papelaria, assistência de celular | pela demanda | como na vida real, em ruas de passagem |
+
+- **Postos de combustível** completos: bombas com frentista, calibrador, troca de óleo,
+  lava-rápido, loja de conveniência 24 h (com pão de queijo, cerveja gelada e caixa que
+  já foi assaltado), estacionamento de caminhões nos de rodovia, banheiro, borracharia ao
+  lado. Preço muda por cidade e por crise.
+- **Conveniências e mercados** funcionam de verdade: estoque nas prateleiras que acaba e
+  é reposto pelo repositor, caixa com fila, preço na etiqueta, promoção, vencido, câmera,
+  segurança, entrega de fornecedor no fundo.
+- **Nada de lugar decorativo**: se existe na fachada, existe por dentro, tem dono,
+  funcionários, horário, clientes e caixa (cap. 14.7 e 21.11).
+- **Checagem**: o `check` mede, por bairro, a distância a pé até padaria, mercado,
+  farmácia, ponto de ônibus e escola, e acusa "deserto de serviço" que não seja
+  intencional (ex.: um condomínio isolado pode ser intencional; registrado no bairro).

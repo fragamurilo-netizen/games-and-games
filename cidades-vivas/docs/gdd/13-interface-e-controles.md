@@ -16,6 +16,21 @@ Jogo só para um jogador, sem modo online e sem suporte a mods (decisão do dono
 - **Modo foto**: câmera livre, profundidade de campo, filtros, hora do dia, esconder HUD.
 - **Cinemáticas** da história usam a mesma câmera com cortes, para não trocar de linguagem.
 
+### Primeira pessoa (opção)
+
+- Tecla (ou menu) alterna entre a câmera isométrica e a **primeira pessoa**, a pé, dentro
+  de veículos, em interiores e em conversas.
+- Na primeira pessoa o jogador vê **o próprio corpo** (mãos, braços, pernas ao olhar para
+  baixo, reflexo no espelho), com balanço natural de cabeça no andar e na corrida, e
+  animações próprias de mãos para abrir porta, pegar objeto, recarregar, dirigir (volante
+  e painel completos), usar o celular.
+- O mundo precisa aguentar o olhar de perto: texturas, rótulos, rostos e interiores são
+  feitos para essa distância (cap. 3 e 7.7), e a regra de interiores fechados (cap. 1.7)
+  continua valendo, porque na primeira pessoa só se vê o que os olhos veem.
+- Mira com retícula discreta, campo de visão ajustável (70°–100°), opção para reduzir
+  enjoo (menos balanço de cabeça).
+- Cenas de intimidade e cinemáticas voltam para a câmera de terceira pessoa.
+
 ## 13.2 Interface
 
 Linguagem visual do `ESTILO.md` (painéis escuros translúcidos, Barlow, coral e verde-água).

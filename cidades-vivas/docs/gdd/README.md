@@ -37,6 +37,13 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos, praia viva, nado, jet ski; regra "nada de placeholder" |
 | 22 | [22-luz-clima-e-agua.md](22-luz-clima-e-agua.md) | dia e noite, iluminação dinâmica, clima por região, mar com ondas que quebram, rios, chuva |
 
+**Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
+[Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
+[Ribeira do Norte](cidades/ribeira-do-norte.md), [Planalto Central](cidades/planalto-central.md)
+e [campo, estradas e vilarejos](cidades/campo-e-estradas.md). Cada um traz história, bairros
+a fundo com população, gente, rotina hora a hora, calendário, acontecimentos típicos,
+interiores marcantes, personagens locais, sons e cores.
+
 ## Visão em uma frase
 
 Um mundo aberto isométrico com **a escala e densidade de um mundo aberto de crime AAA**, a
@@ -44,7 +51,7 @@ Um mundo aberto isométrico com **a escala e densidade de um mundo aberto de cri
 de vida moderno**, **violência crua e física** e uma **vida noturna adulta e provocante** — tudo
 em cinco cidades brasileiras originais.
 
-## Os oito pilares
+## Os nove pilares
 
 1. **Um mapa só, sem fim de mapa.** As cinco cidades ficam num único território contínuo,
    ligadas por rodovias, estradas de terra, zona rural, mata, serra, rio e litoral. Sem tela
@@ -58,17 +65,20 @@ em cinco cidades brasileiras originais.
    hospitais, bancos, motéis, presídios. Gaveta abre, geladeira tem comida, cofre tem senha.
 4. **Ação tem peso.** Um tiro dói, sangra, aleija e mata. Testemunha liga para a polícia,
    viúva chora no velório, o jornal noticia, o bairro passa a ter medo de você.
-5. **Detalhe de perto.** Do poro do rosto ao rótulo do xampu. Câmera isométrica com zoom
+5. **Detalhe de perto.** Do poro do rosto ao rótulo do xampu. Câmera isométrica (ou em primeira pessoa) com zoom
    que chega a meio metro do personagem e continua bonita.
 6. **Desejo é sistema.** Atração, sedução, ciúme, festas e excessos são mecânicas com regras,
    não enfeite. Conteúdo adulto entre adultos, com consentimento simulado.
-7. **Brasil de verdade (inventado).** Sotaques, comida, música, futebol, feriado, chuva de
+7. **Tudo que existe na vida real existe aqui**, de forma natural: posto, conveniência,
+   mercado, lotérica, borracharia, cartório, cada um onde a demanda real o colocaria
+   (cap. 14.8).
+8. **Brasil de verdade (inventado).** Sotaques, comida, música, futebol, feriado, chuva de
    verão, carnaval, ônibus lotado, boteco, culto, baile, condomínio e favela no morro —
    favela feita com respeito e realismo: laje, beco, escadaria, gato de luz, comércio, igreja,
    baile, mototáxi, vizinho que se conhece pelo nome (cap. 1).
    Bairros com cara, gente e regras diferentes: o mesmo crime pesa diferente no condomínio e
    na comunidade.
-8. **Liberdade com consequência.** Santo ou monstro, empresário ou bicheiro: o jogo não julga,
+9. **Liberdade com consequência.** Santo ou monstro, empresário ou bicheiro: o jogo não julga,
    mas a cidade reage e lembra.
 
 ## Réguas de qualidade (o que "nível AAA" quer dizer aqui)
