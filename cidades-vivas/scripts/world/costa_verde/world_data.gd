@@ -1,0 +1,371 @@
+class_name WorldData
+extends RefCounted
+## Dados do mapa inteiro de Costa Verde, gerados por tools/world/bake_world.py:
+##   relevo.dat  (PNG RGBA, 20 m por pixel: altura 16 bits, bioma e bandeiras, bairro)
+##   vias.dat    (ruas, rodovias, estradas de terra, ferrovia; em pedaços, com índice por célula)
+##   predios.dat (prédios gerados; índice por célula)
+##   mundo.json  (bairros, cidades, rios, lagos, nomes, marcos)
+## Tudo aqui é só leitura depois de carregado, então as células podem ser montadas em threads.
+
+const DIR := "res://data/world/"
+const CELL := 250.0
+
+enum { OCEANO, AREIA, PASTO, MATA, CERRADO, CANA, LAVOURA, ROCHA, MANGUE, URBANO, LEITO, AMAZONIA,
+	RESTINGA, PARQUE, CAMPO_ALTO, TERRA, EUCALIPTO, BANANAL }
+const F_VIA := 32
+const F_AGUA := 64
+const F_URB := 128
+## bandeiras por ponto de via
+const V_JUNCTION := 1
+const V_BRIDGE := 2
+const V_TUNNEL := 4
+
+## classes de via (mesmos ids do assador)
+enum { RUA, AVENIDA, VIELA, RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL, PASSARELA }
+const HALF_WIDTH := [4.0, 8.5, 1.6, 6.0, 11.0, 3.6, 3.0, 30.0, 2.8, 1.2]
+const PROFILED := [RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL]
+## ruído fino do chão por bioma (m)
+const MICRO := [0.3, 0.2, 0.8, 1.1, 0.9, 0.35, 0.3, 1.6, 0.12, 0.0, 0.25, 1.1, 0.5, 0.15, 0.9, 0.6, 0.6, 0.6]
+
+var ok := false
+var meta: Dictionary = {}
+var x0 := 0.0
+var z0 := 0.0
+var res := 20.0
+var w := 0
+var h := 0
+var h_min := -100.0
+var h_max := 1900.0
+var sea_level := -0.6
+var relevo: PackedByteArray      # RGBA
+var relevo_img: Image
+var pa_rect := Rect2(-260, -260, 520, 460)
+var pa_terrain: Terrain           # a fatia feita à mão (pode ser null)
+var map_img: Image
+
+var _vias: PackedByteArray
+var _vias_offs := PackedInt32Array()
+var _vias_body := 0
+var _vias_idx: Dictionary = {}
+var _pred: PackedByteArray
+var _pred_n := 0
+var _pred_idx: Dictionary = {}
+var districts: Array = []
+var road_names: Array = []
+
+
+func load_all() -> bool:
+	if not FileAccess.file_exists(DIR + "mundo.json"):
+		push_warning("mapa de Costa Verde não encontrado (rode tools/world/bake_world.py)")
+		return false
+	meta = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mundo.json"))
+	x0 = float(meta["x0"])
+	z0 = float(meta["z0"])
+	res = float(meta["res"])
+	w = int(meta["w"])
+	h = int(meta["h"])
+	h_min = float(meta["h_min"])
+	h_max = float(meta["h_max"])
+	sea_level = float(meta["nivel_mar"])
+	var pr: Array = meta.get("fatia_porto_aurora", [-260, -260, 260, 200])
+	pa_rect = Rect2(pr[0], pr[1], pr[2] - pr[0], pr[3] - pr[1])
+	districts = meta.get("bairros", [])
+	road_names = meta.get("nomes_vias", [])
+	relevo_img = Image.new()
+	if relevo_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "relevo.dat")) != OK:
+		return false
+	relevo = relevo_img.get_data()
+	map_img = Image.new()
+	map_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "mapa.dat"))
+	_load_vias()
+	_load_predios()
+	ok = true
+	return true
+
+
+func _read_index(buf: PackedByteArray, at: int) -> Dictionary:
+	var cx0 := buf.decode_s32(at)
+	var cz0 := buf.decode_s32(at + 4)
+	var cols := buf.decode_s32(at + 8)
+	var rows := buf.decode_s32(at + 12)
+	var nids := buf.decode_u32(at + 16)
+	var p := at + 20
+	var offs := buf.slice(p, p + cols * rows * 4).to_int32_array()
+	p += cols * rows * 4
+	var cnts := PackedInt32Array()
+	cnts.resize(cols * rows)
+	for i in cols * rows:
+		cnts[i] = buf.decode_u16(p + i * 2)
+	p += cols * rows * 2
+	var ids := buf.slice(p, p + nids * 4).to_int32_array()
+	return {"cx0": cx0, "cz0": cz0, "cols": cols, "rows": rows, "offs": offs, "cnts": cnts, "ids": ids}
+
+
+func _load_vias() -> void:
+	_vias = FileAccess.get_file_as_bytes(DIR + "vias.dat")
+	var n := _vias.decode_u32(4)
+	_vias_offs = _vias.slice(8, 8 + n * 4).to_int32_array()
+	var body_len := _vias.decode_u32(8 + n * 4)
+	_vias_body = 12 + n * 4
+	_vias_idx = _read_index(_vias, _vias_body + body_len)
+
+
+func _load_predios() -> void:
+	_pred = FileAccess.get_file_as_bytes(DIR + "predios.dat")
+	_pred_n = _pred.decode_u32(4)
+	_pred_idx = _read_index(_pred, 8 + _pred_n * 24)
+
+
+func _cell_ids(idx: Dictionary, cx: int, cz: int) -> PackedInt32Array:
+	var c := cx - int(idx["cx0"])
+	var r := cz - int(idx["cz0"])
+	if c < 0 or r < 0 or c >= int(idx["cols"]) or r >= int(idx["rows"]):
+		return PackedInt32Array()
+	var k := r * int(idx["cols"]) + c
+	var o: int = idx["offs"][k]
+	var n: int = idx["cnts"][k]
+	return (idx["ids"] as PackedInt32Array).slice(o, o + n)
+
+
+# ------------------------------------------------------------------ relevo
+
+func _px(i: int, j: int) -> int:
+	return (clampi(j, 0, h - 1) * w + clampi(i, 0, w - 1)) * 4
+
+
+func raster_height(x: float, z: float) -> float:
+	var fx := (x - x0) / res
+	var fz := (z - z0) / res
+	var i := int(floor(fx))
+	var j := int(floor(fz))
+	var tx := fx - i
+	var tz := fz - j
+	var a := _hpx(i, j)
+	var b := _hpx(i + 1, j)
+	var c := _hpx(i, j + 1)
+	var d := _hpx(i + 1, j + 1)
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+
+
+func _hpx(i: int, j: int) -> float:
+	var p := _px(i, j)
+	return float((relevo[p] << 8) | relevo[p + 1]) / 65535.0 * (h_max - h_min) + h_min
+
+
+func biome_at(x: float, z: float) -> int:
+	var p := _px(int(round((x - x0) / res)), int(round((z - z0) / res)))
+	return relevo[p + 2] & 31
+
+
+func flags_at(x: float, z: float) -> int:
+	var p := _px(int(round((x - x0) / res)), int(round((z - z0) / res)))
+	return relevo[p + 2] & 0xE0
+
+
+func district_at(x: float, z: float) -> int:
+	var p := _px(int(round((x - x0) / res)), int(round((z - z0) / res)))
+	return relevo[p + 3]
+
+
+func micro_amp(x: float, z: float) -> float:
+	## Amplitude do ruído fino, interpolada entre os 4 pixels (sem degrau na troca de bioma).
+	var fx := (x - x0) / res
+	var fz := (z - z0) / res
+	var i := int(floor(fx))
+	var j := int(floor(fz))
+	var tx := fx - i
+	var tz := fz - j
+	var a := _amp_px(i, j)
+	var b := _amp_px(i + 1, j)
+	var c := _amp_px(i, j + 1)
+	var d := _amp_px(i + 1, j + 1)
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+
+
+func _amp_px(i: int, j: int) -> float:
+	var v := relevo[_px(i, j) + 2]
+	if v & (F_VIA | F_URB):
+		return 0.0
+	return MICRO[v & 31]
+
+
+static func micro_noise(x: float, z: float) -> float:
+	return (_vnoise(x / 7.0, z / 7.0) - 0.5) * 0.45 + (_vnoise(x / 23.0 + 11.0, z / 23.0 - 5.0) - 0.5) * 1.2 + (_vnoise(x / 61.0 - 3.0, z / 61.0 + 7.0) - 0.5) * 1.4
+
+
+static func _vnoise(x: float, z: float) -> float:
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	var ux := fx * fx * (3.0 - 2.0 * fx)
+	var uz := fz * fz * (3.0 - 2.0 * fz)
+	return lerpf(lerpf(_h2(ix, iz), _h2(ix + 1, iz), ux), lerpf(_h2(ix, iz + 1), _h2(ix + 1, iz + 1), ux), uz)
+
+
+static func _h2(x: float, z: float) -> float:
+	var s := sin(x * 127.1 + z * 311.7) * 43758.5453
+	return s - floorf(s)
+
+
+func base_height(x: float, z: float) -> float:
+	## Relevo + ruído fino + emenda com a fatia de Porto Aurora (sem o ajuste fino das vias).
+	var hh := raster_height(x, z) + micro_noise(x, z) * micro_amp(x, z)
+	if pa_terrain:
+		var dx := maxf(maxf(pa_rect.position.x - x, x - pa_rect.end.x), 0.0)
+		var dz := maxf(maxf(pa_rect.position.y - z, z - pa_rect.end.y), 0.0)
+		var d := sqrt(dx * dx + dz * dz)
+		if d < 70.0:
+			var px := clampf(x, pa_rect.position.x, pa_rect.end.x)
+			var pz := clampf(z, pa_rect.position.y, pa_rect.end.y)
+			var ph := pa_terrain.height(px, pz)
+			if d <= 0.0:
+				return ph
+			var t := smoothstep(0.0, 70.0, d)
+			hh = lerpf(ph, hh, t)
+	return hh
+
+
+func height(x: float, z: float) -> float:
+	## Altura final no ponto (com as vias que têm perfil próprio). Para consultas avulsas.
+	var hh := base_height(x, z)
+	var cx := int(floor(x / CELL))
+	var cz := int(floor(z / CELL))
+	for rd: Dictionary in roads_in_cell(cx, cz):
+		if not (int(rd["cls"]) in PROFILED):
+			continue
+		hh = road_blend(rd, x, z, hh)
+	return hh
+
+
+static func road_blend(rd: Dictionary, x: float, z: float, hh: float) -> float:
+	var pts: PackedVector3Array = rd["pts"]
+	var fl: PackedByteArray = rd["flags"]
+	var hw: float = rd["hw"]
+	var best := 1e9
+	var by := 0.0
+	var bridge := false
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var abx := b.x - a.x
+		var abz := b.z - a.z
+		var l2 := abx * abx + abz * abz
+		if l2 < 1e-6:
+			continue
+		var t := clampf(((x - a.x) * abx + (z - a.z) * abz) / l2, 0.0, 1.0)
+		var dx := x - a.x - abx * t
+		var dz := z - a.z - abz * t
+		var d := dx * dx + dz * dz
+		if d < best:
+			best = d
+			by = lerpf(a.y, b.y, t)
+			# ponte ou túnel: o relevo não segue a via
+			bridge = (fl[i] & 6) != 0 and (fl[i + 1] & 6) != 0
+	if bridge:
+		return hh
+	best = sqrt(best)
+	var blend := clampf(absf(hh - by) * 2.0, 14.0, 60.0)
+	var k := smoothstep(hw + 2.5, hw + 2.5 + blend, best)
+	return lerpf(by - 0.02, hh, k)
+
+
+# ------------------------------------------------------------------ vias e prédios
+
+func roads_in_cell(cx: int, cz: int) -> Array:
+	var out: Array = []
+	for id in _cell_ids(_vias_idx, cx, cz):
+		out.append(road(id))
+	return out
+
+
+func road(id: int) -> Dictionary:
+	var p := _vias_body + _vias_offs[id]
+	var cls := _vias.decode_u8(p)
+	var wd := _vias.decode_u8(p + 1) * 2
+	var name_i := _vias.decode_u16(p + 2)
+	var n := _vias.decode_u16(p + 4)
+	var pts := PackedVector3Array()
+	pts.resize(n)
+	var fl := PackedByteArray()
+	fl.resize(n)
+	var q := p + 6
+	for i in n:
+		pts[i] = Vector3(_vias.decode_float(q), _vias.decode_float(q + 8), _vias.decode_float(q + 4))
+		fl[i] = _vias.decode_u8(q + 12)
+		q += 13
+	var hw: float = HALF_WIDTH[cls]
+	if cls == PISTA_AVIAO and wd > 0:
+		hw = wd * 0.5
+	return {"id": id, "cls": cls, "name": road_names[name_i] if name_i < road_names.size() else "", "pts": pts, "flags": fl, "hw": hw}
+
+
+func buildings_in_cell(cx: int, cz: int) -> Array:
+	var out: Array = []
+	for id in _cell_ids(_pred_idx, cx, cz):
+		out.append(building(id))
+	return out
+
+
+func building(id: int) -> Dictionary:
+	var p := 8 + id * 24
+	return {
+		"id": id,
+		"x": _pred.decode_float(p), "z": _pred.decode_float(p + 4),
+		"w": _pred.decode_u16(p + 8) / 10.0, "d": _pred.decode_u16(p + 10) / 10.0,
+		"rot": _pred.decode_u16(p + 12) / 65535.0 * TAU,
+		"floors": _pred.decode_u8(p + 14), "kind": _pred.decode_u8(p + 15), "pal": _pred.decode_u8(p + 16),
+		"flags": _pred.decode_u8(p + 17), "dist": _pred.decode_u16(p + 18), "base": _pred.decode_float(p + 20),
+	}
+
+
+# ------------------------------------------------------------------ nomes
+
+func district_info(x: float, z: float) -> Dictionary:
+	var d := district_at(x, z)
+	if d <= 0 or d > districts.size():
+		return {}
+	return districts[d - 1]
+
+
+func place_name(p: Vector3) -> String:
+	var di := district_info(p.x, p.z)
+	var cx := int(floor(p.x / CELL))
+	var cz := int(floor(p.z / CELL))
+	var best := ""
+	var bd := 1e9
+	for rd: Dictionary in roads_in_cell(cx, cz):
+		if String(rd["name"]) == "":
+			continue
+		for q: Vector3 in rd["pts"]:
+			var d := Vector2(q.x - p.x, q.z - p.z).length()
+			if d < bd:
+				bd = d
+				best = rd["name"]
+	if bd < float(14.0):
+		return best if di.is_empty() else "%s · %s" % [best, di["nome"]]
+	if not di.is_empty():
+		if String(di["cidade"]) == String(di["nome"]):
+			return String(di["nome"])
+		return "%s · %s" % [di["nome"], di["cidade"]]
+	var b := biome_at(p.x, p.z)
+	match b:
+		OCEANO:
+			return "Mar de Costa Verde"
+		AREIA, RESTINGA:
+			return "Praia"
+		MATA, AMAZONIA:
+			return "Mata"
+		CERRADO:
+			return "Cerrado"
+		CANA:
+			return "Canavial"
+		MANGUE:
+			return "Mangue"
+	if best != "":
+		return best
+	return "Costa Verde"
+
+
+func is_water(x: float, z: float) -> bool:
+	return (flags_at(x, z) & F_AGUA) != 0 or biome_at(x, z) == OCEANO
