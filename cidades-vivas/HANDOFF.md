@@ -3,6 +3,8 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+Frente de cavalos e pesca: veja `docs/HANDOFF-cavalos-pesca.md`.
+
 ## Contexto
 
 - Repositório `fragamurilo-netizen/games-and-games`, jogo em `cidades-vivas/` (Godot 4.7.2,

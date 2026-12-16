@@ -23,6 +23,8 @@ var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões 
 var player: Player
 var camera: CameraRig
 var hud: Hud
+var horses: HorseHerds             ## manadas nos pastos e o cavalo do jogador
+var piers: Array = []              ## píeres de pesca da cidade
 var doors: Array = []
 var rng := RandomNumberGenerator.new()
 var loose_vehicles: Array = []
@@ -106,6 +108,8 @@ func _ready() -> void:
 	rides.name = "BicicletasSkatesPranchas"
 	world.add_child(rides)
 	rides.setup(self)
+	FishWater.bind(costa)
+	piers = Pier.build_all(world, city.terrain, cid)
 	camera = CameraRig.new()
 	world.add_child(camera)
 	player = Player.new()
@@ -113,6 +117,10 @@ func _ready() -> void:
 	player.setup(self, _player_looks())
 	player.global_position = _start_point() + Vector3(0, 0.2, 0)
 	camera.set_target(player)
+	horses = HorseHerds.new()
+	world.add_child(horses)
+	horses.setup(self, costa)
+	horses.place_player_horse(player.global_position)
 	camera.zoom = 22.0
 	camera._apply(true)
 	hud = Hud.new()

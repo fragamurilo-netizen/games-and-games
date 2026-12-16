@@ -9,12 +9,15 @@ extends CharacterBody3D
 ## (bunny hop, ollie; no ar de novo = kickflip). Prancha (F pega e carrega): ao entrar no mar o
 ## jogador deita e rema (SurfRide); Espaço levanta na onda, C fura a onda ou agacha no tubo.
 ## Queda (bicicleta, skate): voa, rola no chão e levanta sozinho.
+## A cavalo (F perto de um cavalo): WASD leva o cavalo para onde aponta, Shift sobe o andamento,
+## C desce, Espaço salta, F desmonta; a pé, H assobia para o seu cavalo e E escova. Pescando (E na
+## beira da água): clique arremessa, fisga e recolhe; 1-4 troca a isca; E para de pescar.
 
 signal prompt_changed(text: String)
 signal binoculars_changed(on: bool)
 signal taxi_menu(open: bool, options: Array)
 
-enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN }
+enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH }
 
 const WALK := 1.55
 const RUN := 4.4
@@ -68,6 +71,10 @@ var _fall_getup := false
 var _getup_pos := Vector3.ZERO
 var _jump_q := false              # apertou o pulo neste quadro (bicicleta, skate, prancha)
 var contact := FootContact.new()  # empurrar de propósito, debruçar, encostar
+var horse: Horse                  # montado neste cavalo (modo RIDE)
+var fishing: Fishing              # vara, linha, boia e caixa de isopor (modo FISH)
+var _thrown_t := 0.0                # caído no chão (derrubado do cavalo)
+var _groom_t := 0.0
 
 
 func is_player_actor() -> bool:
@@ -96,6 +103,8 @@ func setup(g: Node, lk: Dictionary) -> void:
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), 1)
 	_init_arsenal()
+	fishing = Fishing.new()
+	g.world.add_child(fishing)
 
 
 func _collide(on: bool) -> void:
@@ -132,6 +141,10 @@ func _physics_process(delta: float) -> void:
 			_surf_tick(delta)
 		FALLEN:
 			_fallen_tick(delta)
+		RIDE:
+			_ride(delta)
+		FISH:
+			_fish(delta)
 		USE, SLEEP:
 			pass
 	_jump_q = false
@@ -146,6 +159,14 @@ var _riding := false
 
 func _ride_body() -> void:
 	## Dirigindo ou de táxi, o protagonista aparece no banco (vidro de verdade: dá para ver).
+	if mode == RIDE and is_instance_valid(horse):
+		if not _riding:
+			_riding = true
+			_body_rest = body.transform
+		body.visible = true
+		body.global_transform = Horse.rider_xform(horse.seat(), body)
+		anim.set_pose(horse.rider_pose(), 0.3)
+		return
 	var v: Vehicle = vehicle if mode == DRIVE else (_taxi if mode == TAXI else null)
 	if v == null or not is_instance_valid(v) or v.parts == null or v.parts.seats.is_empty():
 		if _riding:
@@ -180,6 +201,17 @@ func _ride_body() -> void:
 
 
 func _foot(delta: float) -> void:
+	if _thrown_t > 0.0:
+		# derrubado: fica no chão um instante e levanta
+		_thrown_t -= delta
+		velocity = Vector3(0, -2.0, 0)
+		move_and_slide()
+		anim.set_pose("caido" if _thrown_t > 1.6 else "levantar_costas", 0.2)
+		return
+	_groom_t = maxf(_groom_t - delta, 0.0)
+	if _groom_t > 0.0:
+		anim.set_pose("escovar", 0.25)
+		return
 	var cam: CameraRig = game.camera
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
@@ -304,6 +336,33 @@ func _drive(delta: float) -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("pausar"):
+		return
+	if mode == FISH:
+		if ev.is_action_pressed("interagir") or ev.is_action_pressed("veiculo"):
+			_stop_fishing()
+		elif fishing.handle_input(ev):
+			pass
+		return
+	if mode == RIDE:
+		if ev.is_action_pressed("veiculo"):
+			_dismount()
+		elif ev.is_action_pressed("correr"):
+			horse.gait_up()
+		elif ev.is_action_pressed("agachar"):
+			horse.gait_down()
+		elif ev.is_action_pressed("freio_mao"):
+			horse.jump()
+		return
+	if mode == FOOT and _thrown_t > 0.0:
+		return
+	if ev.is_action_pressed("buzina") and mode == FOOT and game.horses:
+		var msg: String = game.horses.whistle(self)
+		if msg != "":
+			game.hud.toast("Você assobiou. " + msg, "info")
+		anim.play_action("aceno")
+		return
+	if ev.is_action_pressed("veiculo") and mode == FOOT and _horse_first():
+		_mount(_nearest_horse(2.6))
 		return
 	if mode == TAXI:
 		if ev is InputEventKey and ev.pressed and not ev.echo:
@@ -825,6 +884,10 @@ func _update_prompt() -> void:
 			txt = ""
 		TAXI:
 			txt = "Espaço  Pular a viagem     F  Descer" if _taxi_dest != Vector3.ZERO else "1-%d  Escolher destino     F  Descer" % _taxi_options.size()
+		RIDE:
+			txt = "F  Desmontar     Shift/C  Andamento     Espaço  Saltar\n" + (horse.status_text() if is_instance_valid(horse) else "")
+		FISH:
+			txt = "E  Parar de pescar"
 		USE:
 			txt = "E  Levantar"
 		SLEEP:
@@ -833,8 +896,12 @@ func _update_prompt() -> void:
 			var r := _find_interaction()
 			txt = r[0]
 			_act = r[1]
+			if _horse_first():
+				var h := _nearest_horse(2.6)
+				var ftxt := "F  Montar %s" % (h.display_name if h.owner_kind == "jogador" else "o cavalo")
+				txt = ftxt if txt == "" else txt + "     " + ftxt
 			var v := _nearest_vehicle(3.2)
-			if v and txt == "":
+			if v and txt == "" and not _horse_first():
 				txt = "F  " + _vehicle_prompt(v)
 			elif board and txt == "":
 				txt = "F  Largar a prancha     Entre no mar para remar"
@@ -869,6 +936,10 @@ func _find_interaction() -> Array:
 			if weapon == "pe_de_cabra":
 				return ["E  Arrombar a porta (segure)", func() -> void: _break_door(d)]
 			return ["Trancada  ·  2 pé de cabra", Callable()]
+	# seu cavalo do lado: escovar
+	var hz := _nearest_horse(2.4)
+	if hz and hz.owner_kind == "jogador" and hz.mode != Horse.RIDDEN:
+		return ["E  Escovar %s" % hz.display_name, func() -> void: _groom(hz)]
 	# objetos com uso perto
 	var best := {}
 	var bd := 1.6
@@ -881,7 +952,12 @@ func _find_interaction() -> Array:
 			bd = d
 			best = o
 	if best.is_empty():
-		return _pick_prompt(pos)
+		var pk := _pick_prompt(pos)
+		if String(pk[0]) == "" and carrying == null:
+			var w := Fishing.find_spot(self)
+			if not w.is_empty():
+				return ["E  Pescar (%s)" % FishWater.label(String(w["tipo"])), func() -> void: _start_fishing()]
+		return pk
 	var od: Dictionary = DB.objects.get(best["def"], {})
 	var nome: String = od.get("nome", best["def"])
 	var mine: bool = int(best["building"]) == int(game.sim.player_home.get("bid", -2)) and best["unit"] == game.sim.player_home.get("unit", "")
@@ -889,6 +965,8 @@ func _find_interaction() -> Array:
 	var tags: Array = best["tags"]
 	if armed and ("caixa" in tags) and _worker_at(best):
 		return ["E  Anunciar assalto ao caixa", func() -> void: _rob_register(best)]
+	if fishing and not fishing.cooler.is_empty() and _buys_fish(tags) and _worker_at(best):
+		return ["E  Vender os peixes (R$ %d)" % fishing.cooler_value(), func() -> void: _sell_fish()]
 	if ("caixa" in tags or "balcao_padaria" in tags or "balcao_quiosque" in tags or "balcao_bar" in tags) and _worker_at(best):
 		return ["E  Comprar (%s)" % _shop_item(best)["nome"], func() -> void: _buy(best)]
 	if cont != "" and not best.get("looted", false):
@@ -1497,3 +1575,133 @@ func _fallen_tick(delta: float) -> void:
 		anim.set_pose("em_pe", 0.25)
 		anim.shift_root(Vector3(0, 0, HumanAnimator.getup_offset("levantar_costas", anim.H)))
 		mode = FOOT
+
+
+# ------------------------------------------------------------------ cavalos
+
+func _nearest_horse(r: float) -> Horse:
+	if game.horses == null:
+		return null
+	return game.horses.nearest(global_position, r, true)
+
+
+func _horse_first() -> bool:
+	## F monta o cavalo quando ele está mais perto que qualquer veículo.
+	var h := _nearest_horse(2.6)
+	if h == null:
+		return false
+	var v := _nearest_vehicle(3.2)
+	return v == null or h.global_position.distance_to(global_position) < v.global_position.distance_to(global_position) - v.width * 0.5
+
+
+func _mount(h: Horse) -> void:
+	if h == null or not h.can_mount():
+		return
+	if carrying:
+		_drop()
+	binoculars = false
+	horse = h
+	h.mount(self)
+	if not h.threw_rider.is_connected(_on_thrown):
+		h.threw_rider.connect(_on_thrown)
+	if h.owner_kind != "jogador":
+		# cavalo de fazenda: levar é furto de animal (abigeato), se alguém vir
+		game.crime.commit("furto_animal", h.global_position)
+	mode = RIDE
+	_collide(false)
+	game.camera.set_target(h)
+	game.hud.toast("%s · Shift acelera o andamento, C reduz, Espaço salta." % h.display_name, "info")
+
+
+func _dismount(thrown := false) -> void:
+	var h := horse
+	horse = null
+	mode = FOOT
+	_riding = false
+	body.transform = _body_rest
+	_collide(true)
+	if is_instance_valid(h):
+		var side := h.global_transform.basis.x * (1.4 if not thrown else 2.2)
+		var out := h.global_position + side
+		h.dismount()
+		if h.threw_rider.is_connected(_on_thrown):
+			h.threw_rider.disconnect(_on_thrown)
+		global_position = out + Vector3(0, 0.4, 0)
+		rotation.y = h.rotation.y
+	game.camera.set_target(self)
+
+
+func _on_thrown(h: Horse) -> void:
+	if h != horse:
+		return
+	var spd := h.speed
+	_dismount(true)
+	_thrown_t = 2.6
+	health -= float(DB.horses.get("montaria", {}).get("dano_queda", 12.0)) * (1.0 + spd / 6.0)
+	_hurt_t = 0.0
+	game.camera.shake = 0.4
+	game.hud.toast("%s se assustou e derrubou você." % h.display_name, "info")
+	if health <= 0.0:
+		game.on_player_down("queda do cavalo")
+
+
+func _ride(delta: float) -> void:
+	if not is_instance_valid(horse) or horse.mode == Horse.DEAD:
+		_dismount(true)
+		return
+	var cam: CameraRig = game.camera
+	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
+	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
+	horse.ride_input(wish, false)
+	global_position = horse.global_position
+	rotation.y = horse.rotation.y
+
+
+func _groom(h: Horse) -> void:
+	h.groom()
+	_groom_t = 4.0
+	rotation.y = atan2(h.global_position.x - global_position.x, h.global_position.z - global_position.z)
+	game.hud.toast("Você escovou %s. Vínculo %d%%." % [h.display_name, int(round(h.bond * 100.0))], "info")
+
+
+# ------------------------------------------------------------------ pesca
+
+func _start_fishing() -> void:
+	if carrying:
+		_drop()
+	binoculars = false
+	mode = FISH
+	velocity = Vector3.ZERO
+	fishing.begin(self)
+
+
+func _stop_fishing() -> void:
+	fishing.end()
+	mode = FOOT
+
+
+func _fish(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	velocity.y = -0.5 if is_on_floor() else velocity.y - GRAV * delta
+	move_and_slide()
+	# gira devagar com A/D fora da briga, para mirar o arremesso
+	if fishing.state == Fishing.READY or fishing.state == Fishing.CHARGE:
+		var turn := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
+		rotation.y += turn * delta * 1.2
+	fishing.tick(delta)
+	anim.set_pose("pescar_puxar" if fishing.state == Fishing.FIGHT else "pescar", 0.3)
+
+
+func _buys_fish(tags: Array) -> bool:
+	for t: String in DB.fishing.get("compradores", []):
+		if t in tags:
+			return true
+	return false
+
+
+func _sell_fish() -> void:
+	var n := fishing.cooler.size()
+	var v := fishing.sell_all()
+	Game.add_money(v)
+	game.hud.toast("Vendeu %d peixe(s)  +R$ %d" % [n, v], "dinheiro")
