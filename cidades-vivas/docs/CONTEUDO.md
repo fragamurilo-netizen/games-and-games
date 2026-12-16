@@ -99,3 +99,30 @@ acrescentar frases.
   vezes vira "Seu"/"Dona" + nome.
 - `apelidos_jeito`: apelidos pelo corpo (loiro, ruivo, alto, baixo, forte, careca, barbudo),
   por sexo. Cada um aparece no máximo duas vezes na cidade.
+
+## Carros (`data/vehicles.json` e `data/vehicles/frota.json`)
+
+Use um modelo da mesma categoria como ponto de partida. `comp`, `larg`, `alt`, `entre_eixos`
+e `roda` são medidas em metros. A última é o raio externo do pneu. O chassi usa a posição
+das rodas geradas pela malha. A frente fica em +Z e o motorista em +X.
+
+- `perfil` define as quinas e a inclinação lateral dos vidros. Para personalizar a silhueta,
+  use `lateral.low` para a chapa e `lateral.cab` para os quatro pontos da cabine, da frente
+  para trás. Cada ponto contém a fração do comprimento a partir do centro e a fração da altura.
+- `coluna_b` percorre o teto da frente para trás. `coluna_c` percorre o sentido contrário.
+  `painel_traseiro` fecha as janelas laterais atrás do motorista nos furgões.
+- `fileiras`, `lugares_por_fileira` e `assentos` devem concordar. O motorista conta como um lugar.
+  `banco_frente` é o recuo a partir da base do para-brisa e `passo_fileira` é a distância
+  entre fileiras, em metros. O personagem conserva as proporções do próprio esqueleto.
+- `grade` aceita `cromada`, `vertical`, `simples` ou `esportiva`. `led` liga o friso luminoso.
+  A placa é gerada por instância durante a partida e acompanha os para-choques.
+
+Na pasta `cidades-vivas`, use os comandos abaixo para verificar e fotografar os modelos.
+As fotos exigem uma sessão gráfica.
+
+```bash
+bash tools/ci_run.sh vehicle_test --catalogo
+bash tools/ci_run.sh drive_test --so=patio
+godot --path . -- --tool=preview_vehicles --modelos=carros --out=/tmp/frota
+godot --path . -- --tool=preview_vehicles --modelos=cupe_gt,suv_familiar --out=/tmp/detalhes
+```

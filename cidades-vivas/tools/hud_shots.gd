@@ -136,6 +136,12 @@ func _run() -> void:
 		print("velocímetro: máx %d km/h; agora %d km/h, marcha %s, giro %.2f" % [int(top), int(hud.speedo.kmh), hud.speedo.gear, hud.speedo.rpm])
 		if not hud.speedo.visible or top < 5.0:
 			_fail("velocímetro não apareceu ou não marcou")
+		Input.action_press("freio_mao")
+		for frame in 180:
+			if car.can_board():
+				break
+			await get_tree().physics_frame
+		Input.action_release("freio_mao")
 		pl._exit_vehicle()
 		await _frames(5)
 	# câmera inclinada e girada com o mouse

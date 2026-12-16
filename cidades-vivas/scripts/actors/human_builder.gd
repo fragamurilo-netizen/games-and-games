@@ -15,6 +15,8 @@ const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 const Hair = preload("res://scripts/actors/body/hair_mesh.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
+const Hand = preload("res://scripts/actors/body/hand_mesh.gd")
+const Foot = preload("res://scripts/actors/body/foot_mesh.gd")
 
 const RAIZ := Bn.RAIZ
 const COLUNA := Bn.COLUNA
@@ -62,7 +64,36 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://assets/shaders/character.gdshader")
+		_textures(_mat)
 	return _mat
+
+
+const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos"]
+static var _tex_cache: Dictionary = {}
+
+
+## Texturas de detalhe da gente (assets/textures/gente, geradas por tools/content/texturas_gente.py),
+## com mipmaps montados aqui: o PNG importado vem sem eles e de longe o relevo fino viraria chiado.
+static func _textures(m: ShaderMaterial) -> void:
+	if _tex_cache.is_empty():
+		for n: String in TEXTURES:
+			var path := "res://assets/textures/gente/%s.png" % n
+			if not ResourceLoader.exists(path):
+				continue
+			var t: Texture2D = load(path)
+			var img: Image = t.get_image() if t != null else null
+			if img == null or img.is_empty():
+				continue
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			img.generate_mipmaps()
+			_tex_cache[n] = ImageTexture.create_from_image(img)
+	if _tex_cache.size() < TEXTURES.size():
+		return
+	for n: String in TEXTURES:
+		m.set_shader_parameter("tex_" + n, _tex_cache[n])
+	m.set_shader_parameter("use_tex", true)
 
 
 ## Material das peças por cima do corpo (roupa, cabelo, calçado): o mesmo shader, dupla face.
@@ -70,6 +101,7 @@ static func material_wear() -> ShaderMaterial:
 	if _mat_wear == null:
 		_mat_wear = ShaderMaterial.new()
 		_mat_wear.shader = load("res://assets/shaders/character_wear.gdshader")
+		_textures(_mat_wear)
 	return _mat_wear
 
 
@@ -151,11 +183,12 @@ static func all_joints(j: Dictionary) -> Array:
 		g[Bn.SOBRANCELHA_E if s == 1 else Bn.SOBRANCELHA_D] = lm["sobrancelha_%d" % s]
 		g[Bn.BOCA_E if s == 1 else Bn.BOCA_D] = lm["boca_%d" % s]
 		var pe: Vector3 = g[Bn.PE_E if s == 1 else Bn.PE_D]
-		g[Bn.DEDOS_PE_E if s == 1 else Bn.DEDOS_PE_D] = pe + Vector3(0, -pe.y * 0.7, 0.11 * H)
-		var wr: Vector3 = g[Bn.MAO_E if s == 1 else Bn.MAO_D]
+		g[Bn.DEDOS_PE_E if s == 1 else Bn.DEDOS_PE_D] = Foot.toe_joint(j, g, s)
+		var fj: Array = Hand.joints(j, g, s)["f"]
 		for f in 5:
+			var fp: Array = (fj[f] as Dictionary)["p"]
 			for sg in 3:
-				g[Bn.finger(s, f, sg)] = wr + Vector3(0, -0.05 * H - sg * 0.012 * H, 0.01 * H * (2 - f))
+				g[Bn.finger(s, f, sg)] = fp[sg]
 	return g
 
 
@@ -271,9 +304,10 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn)
 	Hair.build(ow, head, j, look, Vn)
 	_hat(ow, j, look)
+	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
-		_hand(ob, j, look, s)
-		_foot(ow, j, look, s)
+		Hand.build(ob, j, look, g, s, Cage.row(Cage.FAM_A, s, 8.0))
+		Foot.build(ob, ow, j, look, g, s, Cage.row(Cage.FAM_L, s, 8.0))
 	ob.normals_from_tris()
 	Head.weld_seam(ob, head)
 	ow.normals_from_tris()
