@@ -52,15 +52,16 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
 - [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
 - [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Ragdoll volta para a animação: levanta de costas ou de bruços (#176)
 - [x] Soco empurra objetos soltos (#161)
 - [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
 - [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
-- [ ] Veículo com suspensão e pneus de verdade (hoje é física de arcade)
-- [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
-- [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
-- [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
-- [ ] Areia, lama e água mudando como se anda e dirige
-- [ ] Deformação da lataria por região e peças que soltam
+- [x] Veículo com suspensão por roda e pneus com deriva e limite de aderência (#176)
+- [x] Pessoas empurradas pelo carro em baixa velocidade; criança e adolescente nunca (#176)
+- [x] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23) (#176)
+- [x] Vidro que quebra, cerca que quebra, hidrante que esguicha (#176)
+- [~] Areia, terra e lama mudando como se anda e dirige (#176); água na frente da água
+- [x] Deformação da lataria por região e peças que soltam (#176)
 
 **Salvar**
 - [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
@@ -138,8 +139,8 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 ## Marco 12 · História "Maré Alta"
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
-- [ ] Unificar caps. 11 e 30 com o material ampliado
-- [ ] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md)
+- [x] Unificar caps. 11 e 30 com o material ampliado (#176)
+- [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
 - [ ] 57 missões, escolhas e 6 finais (cap. 30)
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 
