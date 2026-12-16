@@ -9,10 +9,17 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 global uniform float cv_wet;
 
 uniform sampler2D relevo_tex : filter_nearest, repeat_disable;
+// chão urbano por bairro (índice = bairro do canal A): 0 quintal, 1 favela, 2 gramado, 3 calçado,
+// 4 industrial
+uniform sampler2D district_kind_tex : filter_nearest, repeat_disable;
 uniform vec4 world_rect = vec4(-18000.0, -41000.0, 20.0, 0.0); // x0, z0, metros por pixel
 uniform vec2 world_size = vec2(2001.0, 2451.0);
 uniform float sea_level = -0.6;
 uniform float bump_strength = 1.0;
+// relevo distante (malha grossa do estado inteiro): não desenha onde já há célula carregada
+// nem na fatia feita à mão. x0, z0, x1, z1; desligado quando x1 <= x0.
+uniform vec4 hole_a = vec4(0.0);
+uniform vec4 hole_b = vec4(0.0);
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -62,6 +69,38 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, out float rough)
 			c = mix(c, vec3(0.6, 0.59, 0.56) * (0.9 + 0.1 * fine), slab * 0.8);
 		}
 		h = fine * 0.6 + tuft * 0.4;
+	} else if (b == 101) { // favela e palafita: terra batida, cimento rachado, pouco mato
+		vec3 dirt = mix(vec3(0.56, 0.39, 0.27), vec3(0.45, 0.32, 0.23), mid);
+		float slab = smoothstep(0.48, 0.56, fbm(p * 0.11 + 2.0));
+		vec3 cem = vec3(0.60, 0.58, 0.55) * (0.88 + 0.16 * vnoise(p * 1.7));
+		float crack = smoothstep(0.03, 0.0, abs(vnoise(p * 0.9) - 0.5)) * slab;
+		c = mix(dirt, cem, slab * 0.85) * (0.86 + 0.22 * fine) - crack * 0.12;
+		float weed = smoothstep(0.66, 0.8, fbm(p * 0.21 - 4.0)) * (1.0 - slab);
+		c = mix(c, vec3(0.36, 0.45, 0.2) * (0.8 + 0.3 * fine), weed * 0.7);
+		float stain = smoothstep(0.7, 0.85, vnoise(p * 0.35 + 9.0));
+		c *= 1.0 - stain * 0.18;
+		h = fine * 0.5 + slab * 0.2;
+	} else if (b == 102) { // gramado bem cuidado (casas nobres, campus, eixo, superquadra)
+		c = mix(vec3(0.30, 0.50, 0.17), vec3(0.40, 0.57, 0.21), smoothstep(0.3, 0.7, big));
+		c = mix(c, c * (0.92 + 0.1 * step(0.5, fract((p.x + p.y) / 5.0))), 0.6) * (0.9 + 0.15 * fine);
+		h = fine * 0.4;
+	} else if (b == 103) { // centro: calçamento de concreto em placas e pedra
+		vec2 tile = fract(p / 2.0);
+		float joint = 1.0 - smoothstep(0.0, 0.04, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
+		vec3 base = mix(vec3(0.66, 0.64, 0.6), vec3(0.58, 0.56, 0.52), hash12(floor(p / 2.0)) * 0.7 + mid * 0.3);
+		c = base * (0.92 + 0.1 * fine) - joint * 0.12;
+		float dirt = smoothstep(0.6, 0.85, fbm(p * 0.15));
+		c = mix(c, vec3(0.45, 0.42, 0.37), dirt * 0.35);
+		h = 1.0 - joint;
+		rough = 0.8;
+	} else if (b == 104) { // pátio industrial e de porto: concreto gasto, cascalho, mancha de óleo
+		vec3 conc = mix(vec3(0.57, 0.56, 0.53), vec3(0.47, 0.46, 0.44), mid);
+		float gravel = smoothstep(0.55, 0.7, fbm(p * 0.07 + 11.0));
+		c = mix(conc, vec3(0.5, 0.45, 0.39) * (0.8 + 0.4 * vnoise(p * 6.0)), gravel * 0.8);
+		float oil = smoothstep(0.75, 0.9, vnoise(p * 0.4 - 3.0));
+		c = mix(c, vec3(0.18, 0.17, 0.16), oil * 0.5) * (0.9 + 0.14 * fine);
+		h = fine * 0.4 + gravel * 0.3;
+		rough = 0.85;
 	} else if (b == 3 || b == 11 || b == 16 || b == 17) { // chão de mata e de plantio
 		vec3 litter = vec3(0.30, 0.25, 0.16);
 		vec3 moss = vec3(0.22, 0.33, 0.14);
@@ -127,8 +166,16 @@ ivec2 texel(vec2 p) {
 }
 
 int biome_at(ivec2 t) {
-	float b = texelFetch(relevo_tex, t, 0).b;
-	return int(round(b * 255.0)) & 31;
+	vec4 px = texelFetch(relevo_tex, t, 0);
+	int b = int(round(px.b * 255.0)) & 31;
+	if (b == 9) {
+		int dist = int(round(px.a * 255.0));
+		int k = int(round(texelFetch(district_kind_tex, ivec2(dist, 0), 0).r * 255.0));
+		if (dist > 0 && k > 0) {
+			return 100 + k;
+		}
+	}
+	return b;
 }
 float via_at(ivec2 t) {
 	int v = int(round(texelFetch(relevo_tex, t, 0).b * 255.0));
@@ -140,8 +187,15 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+bool in_hole(vec2 p, vec4 r) {
+	return r.z > r.x && p.x > r.x && p.x < r.z && p.y > r.y && p.y < r.w;
+}
+
 void fragment() {
 	vec2 p = wpos.xz;
+	if (in_hole(p, hole_a) || in_hole(p, hole_b)) {
+		discard;
+	}
 	float big = fbm(p * 0.02);
 	float mid = fbm(p * 0.3);
 	float fine = vnoise(p * 3.5);

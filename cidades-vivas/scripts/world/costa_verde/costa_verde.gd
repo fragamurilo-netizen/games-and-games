@@ -18,6 +18,13 @@ const WATER_COLORS := {
 	"verde": [Color(0.32, 0.52, 0.42), Color(0.08, 0.2, 0.18)],
 	"lago": [Color(0.3, 0.58, 0.6), Color(0.05, 0.2, 0.28)],
 }
+const GROUND_BY_STYLE := {
+	"favela": 1, "palafitas": 1,
+	"mansoes": 2, "casas_nobres": 2, "campus": 2, "superquadra": 2, "eixo": 2, "parque": 2, "alpino": 2, "condominio": 2,
+	"centro_historico": 3, "centro_alto": 3, "orla_alta": 3, "torres": 3,
+	"industrial": 4, "porto": 4, "aeroporto": 4,
+}
+const WATER_MURK := {"barrento": 0.85, "escuro": 0.6, "poluido": 0.75, "verde": 0.35, "lago": 0.15}
 
 var data := WorldData.new()
 var veg := Vegetation.new()
@@ -32,6 +39,10 @@ var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
 var lamp_mesh: Mesh
 var ocean: MeshInstance3D
+var far: MeshInstance3D
+var _map_tex: ImageTexture
+var m_far: ShaderMaterial
+const FAR_STEP := 5            ## relevo distante: 1 vértice a cada 5 pixels (100 m)
 var _shapes_trunk: Dictionary = {}   # raio em cm -> CylinderShape3D
 var stats := {"cells": 0, "ms_build": 0.0, "ms_inst": 0.0}
 
@@ -60,6 +71,7 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 			if n:
 				n.queue_free()
 	_ocean()
+	_far_terrain()
 	_rivers()
 	_lakes()
 	ready_ok = true
@@ -74,33 +86,118 @@ func _materials() -> void:
 	m_terrain.set_shader_parameter("world_rect", Vector4(data.x0, data.z0, data.res, 0.0))
 	m_terrain.set_shader_parameter("world_size", Vector2(data.w, data.h))
 	m_terrain.set_shader_parameter("sea_level", data.sea_level)
+	m_terrain.set_shader_parameter("district_kind_tex", _district_kinds())
 	m_road = ShaderMaterial.new()
 	m_road.shader = load("res://assets/shaders/road.gdshader")
 	m_facade = ShaderMaterial.new()
 	m_facade.shader = load("res://assets/shaders/facade.gdshader")
 
 
+func _district_kinds() -> ImageTexture:
+	## Chão urbano de cada bairro (pelo estilo): 0 quintal, 1 favela, 2 gramado, 3 calçado, 4 pátio.
+	var img := Image.create(256, 1, false, Image.FORMAT_R8)
+	for i in data.districts.size():
+		var k := int(GROUND_BY_STYLE.get(String((data.districts[i] as Dictionary).get("estilo", "")), 0))
+		img.set_pixel(mini(i + 1, 255), 0, Color8(k, 0, 0))
+	return ImageTexture.create_from_image(img)
+
+
 # ------------------------------------------------------------------ água
 
-func _water_mat(kind: String) -> ShaderMaterial:
+func _water_mat(kind: String, flow := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/water.gdshader")
+	m.shader = load("res://assets/shaders/water_world.gdshader")
 	if WATER_COLORS.has(kind):
 		var cc: Array = WATER_COLORS[kind]
 		m.set_shader_parameter("shallow", cc[0])
 		m.set_shader_parameter("deep", cc[1])
 		m.set_shader_parameter("depth_scale", 1.4 if kind in ["barrento", "escuro", "poluido"] else 0.7)
+		m.set_shader_parameter("murk", float(WATER_MURK.get(kind, 0.2)))
 		m.set_shader_parameter("still", 1.0)
+		m.set_shader_parameter("flow", flow)
 	return m
+
+
+func _far_terrain() -> void:
+	## Malha grossa do estado inteiro, por baixo das células: o que está longe da câmera (vista
+	## do alto, mapa, horizonte) nunca fica buraco. Some onde a célula de verdade já chegou.
+	var cols := (data.w - 1) / FAR_STEP + 1
+	var rows := (data.h - 1) / FAR_STEP + 1
+	var verts := PackedVector3Array()
+	verts.resize(cols * rows)
+	var hs := PackedFloat32Array()
+	hs.resize(cols * rows)
+	for j in rows:
+		for i in cols:
+			hs[j * cols + i] = data._hpx(i * FAR_STEP, j * FAR_STEP) - 0.6
+	var norms := PackedVector3Array()
+	norms.resize(cols * rows)
+	var st := data.res * FAR_STEP
+	for j in rows:
+		for i in cols:
+			var k := j * cols + i
+			verts[k] = Vector3(data.x0 + i * st, hs[k], data.z0 + j * st)
+			var hl := hs[j * cols + maxi(i - 1, 0)]
+			var hr := hs[j * cols + mini(i + 1, cols - 1)]
+			var hu := hs[maxi(j - 1, 0) * cols + i]
+			var hd := hs[mini(j + 1, rows - 1) * cols + i]
+			norms[k] = Vector3(hl - hr, 2.0 * st, hu - hd).normalized()
+	var idx := PackedInt32Array()
+	for j in rows - 1:
+		for i in cols - 1:
+			var a := j * cols + i
+			# só onde há terra (fundo do mar fica por conta do plano d'água)
+			if maxf(maxf(hs[a], hs[a + 1]), maxf(hs[a + cols], hs[a + cols + 1])) < data.sea_level - 6.0:
+				continue
+			idx.append_array([a, a + 1, a + cols, a + 1, a + cols + 1, a + cols])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m_far = m_terrain.duplicate() as ShaderMaterial
+	m_far.set_shader_parameter("bump_strength", 0.4)
+	m_far.set_shader_parameter("hole_b", Vector4(data.pa_rect.position.x, data.pa_rect.position.y, data.pa_rect.end.x, data.pa_rect.end.y))
+	am.surface_set_material(0, m_far)
+	far = MeshInstance3D.new()
+	far.name = "relevo_distante"
+	far.mesh = am
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(far)
+
+
+func _update_far_hole(c0: Vector2i) -> void:
+	## Abre o buraco do relevo distante no maior quadrado de células já montadas em volta do foco.
+	var r := -1
+	for rr in R_LOAD + 1:
+		var full := true
+		for dz in range(-rr, rr + 1):
+			for dx in range(-rr, rr + 1):
+				var k := c0 + Vector2i(dx, dz)
+				if not cells.has(k) and _inside(k):
+					full = false
+					break
+			if not full:
+				break
+		if not full:
+			break
+		r = rr
+	if r < 0:
+		m_far.set_shader_parameter("hole_a", Vector4.ZERO)
+		return
+	var cs := WorldData.CELL
+	m_far.set_shader_parameter("hole_a", Vector4((c0.x - r) * cs, (c0.y - r) * cs, (c0.x + r + 1) * cs, (c0.y + r + 1) * cs))
 
 
 func _ocean() -> void:
 	ocean = MeshInstance3D.new()
 	ocean.name = "mar"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(1500, 1500)
-	pm.subdivide_width = 150
-	pm.subdivide_depth = 150
+	pm.size = Vector2(8000, 8000)
+	pm.subdivide_width = 160
+	pm.subdivide_depth = 160
 	ocean.mesh = pm
 	ocean.material_override = _water_mat("mar")
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -114,7 +211,11 @@ func _rivers() -> void:
 	add_child(holder)
 	for r: Dictionary in data.meta.get("rios", []):
 		var pts: Array = r["pts"]
-		var mat := _water_mat(String(r.get("cor", "verde")))
+		var mat := _water_mat(String(r.get("cor", "verde")), 0.8)
+		# metros ao longo do rio (UV.y), para a correnteza andar no sentido da foz
+		var arcs := PackedFloat32Array([0.0])
+		for i in range(1, pts.size()):
+			arcs.append(arcs[i - 1] + Vector2(float(pts[i][0]) - float(pts[i - 1][0]), float(pts[i][1]) - float(pts[i - 1][1])).length())
 		var start := 0
 		while start < pts.size() - 1:
 			var end := mini(start + 40, pts.size() - 1)
@@ -128,8 +229,8 @@ func _rivers() -> void:
 				var hw := float(p[3]) * 0.5 + 1.5
 				var y := maxf(float(p[2]), data.sea_level + 0.04) + 0.02
 				var c := Vector3(float(p[0]), y, float(p[1]))
-				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, 0), Vector2.ZERO)
-				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, 0), Vector2.ZERO)
+				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, arcs[i]), Vector2.ZERO)
+				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, arcs[i]), Vector2.ZERO)
 			for k in end - start:
 				var q := k * 2
 				g.idx.append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
@@ -163,14 +264,14 @@ func _lakes() -> void:
 		for p in poly:
 			g.vert(Vector3(p.x, y, p.y), Vector3.UP, Color.WHITE, p, Vector2.ZERO)
 		for i in range(0, tri.size(), 3):
-			# winding para cima
+			# sentido horário visto de cima (no plano x,z: cruz 2D positiva)
 			var a := poly[tri[i]]
 			var b := poly[tri[i + 1]]
 			var c := poly[tri[i + 2]]
 			if (b - a).cross(c - a) > 0.0:
-				g.idx.append_array([tri[i], tri[i + 2], tri[i + 1]])
-			else:
 				g.idx.append_array([tri[i], tri[i + 1], tri[i + 2]])
+			else:
+				g.idx.append_array([tri[i], tri[i + 2], tri[i + 1]])
 		var mi := MeshInstance3D.new()
 		mi.name = String(l.get("nome", "lago"))
 		mi.mesh = g.to_mesh(mat)
@@ -198,6 +299,7 @@ func preload_around(p: Vector3, radius := 1) -> void:
 			var mm := _multimesh_buffers(wc)
 			stats["ms_build"] += (Time.get_ticks_usec() - t) / 1000.0
 			_instantiate(k, wc, mm)
+	_update_far_hole(c0)
 
 
 func _process(_delta: float) -> void:
@@ -234,6 +336,7 @@ func _process(_delta: float) -> void:
 	for k: Vector2i in cells.keys():
 		if absi(k.x - c0.x) > R_KEEP or absi(k.y - c0.y) > R_KEEP:
 			_free_cell(k)
+	_update_far_hole(c0)
 
 
 func _inside(k: Vector2i) -> bool:
@@ -328,17 +431,14 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	c.body.collision_layer = 1
 	c.body.collision_mask = 0
 	c.root.add_child(c.body)
-	var ns: int = tr["n_side"]
-	var step: float = tr["step"]
-	var hm := HeightMapShape3D.new()
-	hm.map_width = ns
-	hm.map_depth = ns
-	hm.map_data = tr["heights"]
-	var cs := CollisionShape3D.new()
-	cs.shape = hm
-	cs.position = Vector3(wc.ox + WorldData.CELL * 0.5, 0, wc.oz + WorldData.CELL * 0.5)
-	cs.scale = Vector3(step, 1.0, step)
-	c.body.add_child(cs)
+	# relevo como malha de triângulos (sem escala: funciona igual no Godot Physics e no Jolt)
+	var faces: PackedVector3Array = tr["faces"]
+	if not faces.is_empty():
+		var cp := ConcavePolygonShape3D.new()
+		cp.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = cp
+		c.body.add_child(cs)
 	var owner_id := c.body.create_shape_owner(c.body)
 	var first := true
 	for bx: Array in wc.boxes:
@@ -406,6 +506,30 @@ func place_name(p: Vector3) -> String:
 
 func ground_height(x: float, z: float) -> float:
 	return data.height(x, z)
+
+
+func _missing() -> int:
+	## Quantas células em volta do foco ainda faltam montar.
+	var c0 := cell_of(focus)
+	var n := 0
+	for dz in range(-R_LOAD, R_LOAD + 1):
+		for dx in range(-R_LOAD, R_LOAD + 1):
+			var k := c0 + Vector2i(dx, dz)
+			if not cells.has(k) and _inside(k):
+				n += 1
+	return n
+
+
+func stats_text() -> String:
+	var nc := maxi(int(stats["cells"]), 1)
+	return "%d células · montar %.1f ms/célula (thread) · virar nó %.1f ms/célula" % [
+		int(stats["cells"]), float(stats["ms_build"]) / nc, float(stats["ms_inst"]) / nc]
+
+
+func map_texture() -> ImageTexture:
+	if _map_tex == null:
+		_map_tex = ImageTexture.create_from_image(data.map_img)
+	return _map_tex
 
 
 func in_handmade_slice(p: Vector3) -> bool:

@@ -132,6 +132,11 @@ func _terrain(all_roads: Array) -> void:
 				continue
 			var a := j * n + i
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	# colisão: os mesmos triângulos (sem as saias), já em ordem de faces
+	var faces := PackedVector3Array()
+	faces.resize(idx.size())
+	for q in idx.size():
+		faces[q] = verts[idx[q]]
 	# saias nas bordas (escondem frestas entre células de passo diferente)
 	var edges := [[0, 1, 0], [n * (n - 1), 1, 0], [0, n, 1], [n - 1, n, 1]]
 	for e in edges:
@@ -147,7 +152,7 @@ func _terrain(all_roads: Array) -> void:
 			var b := a + stride
 			idx.append_array([a, base + k, b, b, base + k, base + k + 1])
 			idx.append_array([a, b, base + k, b, base + k + 1, base + k])
-	terrain = {"v": verts, "n": norms, "i": idx, "heights": heights, "n_side": n, "step": step}
+	terrain = {"v": verts, "n": norms, "i": idx, "faces": faces, "heights": heights, "n_side": n, "step": step}
 
 
 func grid_h(x: float, z: float) -> float:
@@ -217,6 +222,8 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	# ocupação (plantas não nascem no leito)
 	var s_acc := 0.0
 	for i in np:
+		if fl[i] & WorldData.V_TUNNEL:
+			continue
 		var p := pts[i]
 		var t := _tangent(pts, i)
 		var nn := Vector3(-t.z, 0, t.x)
@@ -262,10 +269,13 @@ func _road(rd: Dictionary, mine: bool) -> void:
 				y = _ground(x, z) + lift
 			roads.vert(Vector3(x, y, z), Vector3.UP, Color.WHITE, Vector2(o, arc), Vector2(cls, float(fl[i] & 1)))
 	for i in np - 1:
+		if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+			continue
 		for c in nc - 1:
 			var a := rows_base + i * nc + c
 			var b := a + nc
-			roads.idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+			# sentido horário visto de cima (a frente no Godot)
+			roads.idx.append_array([a, b, a + 1, a + 1, b, b + 1])
 	# calçadas e meio-fio (não nos cruzamentos)
 	if city and sw > 0.0:
 		var arc2 := 0.0
@@ -336,10 +346,20 @@ func _road(rd: Dictionary, mine: bool) -> void:
 					var pp := p0 + n0 * side * hw * 0.55
 					structs.cyl(Vector3(pp.x, gy, pp.z), 0.8, p0.y - 1.4 - gy, 10, grey, Vector2(S_PLAIN, 30.0), false)
 		boxes.append([Transform3D(Basis(Vector3.UP, atan2(p1.x - p0.x, p1.z - p0.z)), (p0 + p1) * 0.5 + Vector3(0, -0.6, 0)), Vector3((hw + 0.6) * 2.0, 1.3, Vector2(p1.x - p0.x, p1.z - p0.z).length() + 0.5)])
+	# boca de túnel onde a via entra no morro
+	for i in np - 1:
+		var t0 := (fl[i] & WorldData.V_TUNNEL) != 0
+		var t1 := (fl[i + 1] & WorldData.V_TUNNEL) != 0
+		if t0 != t1:
+			var outside := i if t1 else i + 1
+			var inside := i + 1 if t1 else i
+			_portal(pts[outside], pts[inside], hw)
 	# trilhos
 	if cls == WorldData.FERROVIA:
 		var steel := Color("#6d6a66")
 		for i in np - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+				continue
 			var p0 := pts[i]
 			var p1 := pts[i + 1]
 			var n0: Vector3 = normals[i]
@@ -355,6 +375,27 @@ func _road(rd: Dictionary, mine: bool) -> void:
 						Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
 				structs.quad(Vector3(a.x - n0.x * 0.04, y0 + 0.15, a.z - n0.z * 0.04), Vector3(b.x - n1.x * 0.04, y1 + 0.15, b.z - n1.z * 0.04), Vector3(b.x + n1.x * 0.04, y1 + 0.15, b.z + n1.z * 0.04), Vector3(a.x + n0.x * 0.04, y0 + 0.15, a.z + n0.z * 0.04), Vector3.UP, Color("#a9a7a3"),
 					Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+
+
+func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
+	## Boca de túnel: pórtico de concreto virado para fora e o fundo escuro.
+	var dir := Vector3(in_p.x - out_p.x, 0, in_p.z - out_p.z).normalized()
+	var at := out_p + dir * 2.0
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+	var w := hw * 2.0 + 3.0
+	var hh := 7.5 if hw > 4.0 else 6.0
+	var conc := Color("#a8a49b")
+	var xf := Transform3D(basis, Vector3(at.x, at.y, at.z))
+	# paredes laterais, verga e muro de testa até o morro
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5, hh * 0.5, 0)), Vector3(1.5, hh, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.5, hh * 0.5, 0)), Vector3(1.5, hh, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 1.5, 0)), Vector3(w + 6.0, 3.0, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
+	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 6.0, 1.5)), Vector3(w + 14.0, 9.0, 1.0), conc.darkened(0.08), S_STONE, S_LAJE, 30.0, at.y)
+	# fundo escuro (a boca)
+	var back := xf * Vector3(0, 0, 6.0)
+	structs.quad(xf * Vector3(-w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, hh, 6.0), xf * Vector3(-w * 0.5, hh, 6.0),
+		-(basis * Vector3.BACK), Color("#0b0b0c"), Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+	boxes.append([Transform3D(basis, back + Vector3(0, hh * 0.5, 0)), Vector3(w, hh, 1.0)])
 
 
 func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:

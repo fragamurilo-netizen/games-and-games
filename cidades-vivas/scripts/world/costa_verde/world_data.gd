@@ -15,6 +15,10 @@ enum { OCEANO, AREIA, PASTO, MATA, CERRADO, CANA, LAVOURA, ROCHA, MANGUE, URBANO
 const F_VIA := 32
 const F_AGUA := 64
 const F_URB := 128
+## bandeiras por ponto de via
+const V_JUNCTION := 1
+const V_BRIDGE := 2
+const V_TUNNEL := 4
 
 ## classes de via (mesmos ids do assador)
 enum { RUA, AVENIDA, VIELA, RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL, PASSARELA }
@@ -256,7 +260,8 @@ static func road_blend(rd: Dictionary, x: float, z: float, hh: float) -> float:
 		if d < best:
 			best = d
 			by = lerpf(a.y, b.y, t)
-			bridge = (fl[i] & 2) != 0 and (fl[i + 1] & 2) != 0
+			# ponte ou túnel: o relevo não segue a via
+			bridge = (fl[i] & 6) != 0 and (fl[i + 1] & 6) != 0
 	if bridge:
 		return hh
 	best = sqrt(best)

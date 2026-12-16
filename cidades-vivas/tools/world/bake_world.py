@@ -304,14 +304,15 @@ ROAD_CLASSES = {
     "rua": (0, 4.0, 0.16, 6.0),
     "avenida": (1, 8.5, 0.10, 10.0),
     "viela": (2, 1.6, 0.4, 3.0),
-    "rodovia": (3, 6.0, 0.075, 34.0),
-    "rodovia_dupla": (4, 11.0, 0.055, 40.0),
-    "estrada_terra": (5, 3.6, 0.12, 22.0),
-    "ferrovia": (6, 3.0, 0.03, 34.0),
+    "rodovia": (3, 6.0, 0.10, 34.0),
+    "rodovia_dupla": (4, 11.0, 0.08, 40.0),
+    "estrada_terra": (5, 3.6, 0.20, 22.0),
+    "ferrovia": (6, 3.0, 0.045, 34.0),
     "pista_aviao": (7, 30.0, 0.01, 60.0),
-    "vicinal": (8, 2.8, 0.14, 16.0),
+    "vicinal": (8, 2.8, 0.22, 16.0),
     "passarela": (9, 1.2, 0.5, 0.0),
 }
+TUNNEL_CUT = 18.0   # corte mais fundo que isso (m) vira túnel
 PROFILED = {"rodovia", "rodovia_dupla", "estrada_terra", "ferrovia", "pista_aviao", "vicinal"}
 
 
@@ -320,7 +321,9 @@ def road_profile(g, h, water_any, pts, cls, levels_fn):
     ds = np.r_[np.linalg.norm(np.diff(pts, axis=0), axis=1)]
     t = g.sample(h, pts[:, 0], pts[:, 1])
     # média ao longo da via (some o sobe-desce do terreno)
-    sig = max(1.0, 140.0 / max(ds.mean(), 1.0))
+    # estrada de terra e vicinal acompanham mais o terreno; rodovia e trilho são mais retos
+    span = 60.0 if cls in ("estrada_terra", "vicinal") else 140.0
+    sig = max(1.0, span / max(ds.mean(), 1.0))
     y = ndimage.gaussian_filter1d(t, sig, mode="nearest")
     wet = g.nearest(water_any.astype(np.uint8), pts[:, 0], pts[:, 1]) > 0
     # alarga a marcação de ponte para os lados (cabeceiras)
@@ -338,6 +341,10 @@ def road_profile(g, h, water_any, pts, cls, levels_fn):
     above = y - t
     bridge = wet | (above > 9.0)
     flags[bridge] |= 2
+    # corte fundo demais vira túnel (a via passa por baixo do morro, o relevo fica inteiro)
+    tunnel = ~bridge & (-above > TUNNEL_CUT)
+    tunnel = ndimage.binary_closing(tunnel, iterations=2) & ~bridge
+    flags[tunnel] |= 4
     return y, flags
 
 
@@ -349,7 +356,7 @@ def carve_roads(g, h, roads):
         _, hw, _, blend = ROAD_CLASSES[rd["cls"]]
         n = len(rd["pts"])
         acc.add(rd["pts"], {"y": rd["y"], "hw": np.full(n, hw), "blend": np.full(n, blend),
-                            "br": (rd["flags"] & 2).astype(np.float32)}, hw + blend + 40.0)
+                            "br": (rd["flags"] & 6).astype(np.float32)}, hw + blend + 40.0)
     d = acc.d
     near = np.isfinite(d)
     hw = acc.v["hw"]
@@ -359,7 +366,7 @@ def carve_roads(g, h, roads):
     t = smoothstep(hw + 3.0, hw + 3.0 + bw, d)
     br = acc.v["br"] > 0.5
     h2 = np.where(near & ~br, h * t + y * (1 - t), h)
-    corridor = near & (d < hw + 10.0)
+    corridor = near & (d < hw + 10.0) & ~br
     return h2, corridor
 
 
@@ -635,7 +642,8 @@ def main():
     for rd in profiled:
         rd["y"], rd["flags"] = road_profile(g, h, water_any, rd["pts"], rd["cls"], levels_fn)
     h, corridor = carve_roads(g, h, profiled)
-    log("rodovias: %d, perfis e cortes" % len(highways))
+    n_tun = sum(int(((rd["flags"] & 4) > 0).sum()) for rd in profiled)
+    log("rodovias: %d, perfis e cortes (%.1f km de túnel)" % (len(highways), n_tun * 25.0 / 1000.0))
 
     # ruas e prédios das cidades e vilas (sobre o relevo final)
     plan.h = h

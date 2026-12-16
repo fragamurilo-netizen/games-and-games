@@ -3,7 +3,7 @@
 ## Mapa e gráficos
 
 > Prompt para o próximo agente. Siga sozinho, na ordem. Responda e escreva commits em pt-BR.
-> Branch: `claude/project-thread-tyqlwi` (feito em cima da branch da PR 159,
+> Branch: `claude/project-thread-an0np9` (continua a `claude/project-thread-tyqlwi`) (feito em cima da branch da PR 159,
 > `claude/project-thread-hc4tir`). Leia antes `AGENTS.md`, `docs/ARQUITETURA.md` e
 > `docs/gdd/01-mundo-e-cidades.md` (+ `docs/gdd/cidades/*.md`).
 
@@ -49,36 +49,52 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
 - Fachada (`facade.gdshader`): COLOR.rgb parede, COLOR.a = comprimento/100; UV em metros;
   UV2.x = estilo (+32 = face da frente), UV2.y = semente/altura do andar.
 
+### Feito nesta rodada (branch `claude/project-thread-an0np9`, em cima da `tyqlwi`)
+
+- Tudo compila e roda no Godot 4.7.2; `--tool=check` passa ("tudo certo").
+- Vias estavam invisíveis (triângulos virados para baixo) e lagos idem: corrigido o sentido.
+- A Ferrovia de Carga abria um cânion de 370 m em Nova Paulânia. O assador agora marca túnel
+  (bandeira 4 por ponto, `WorldData.V_TUNNEL`) quando o corte passa de 18 m; o relevo não é
+  cavado ali e o jogo desenha boca de túnel (`WorldCell._portal`) e não desenha a via dentro.
+  Rampas máximas mais realistas (rodovia 10%, terra 20%, vicinal 22%, trilho 4,5%). Ainda sobram
+  29,7 km de túnel (quase todo na ferrovia, que sobe a serra): dá para rever o traçado dela no
+  `costa_verde.json` ou aceitar.
+- Mapa reassado com isso (`data/world/*.dat`, `mundo.json`).
+- Relevo distante: malha grossa (100 m) do estado inteiro por baixo das células, some onde já há
+  célula (`hole_a`) e na fatia de PA (`hole_b`). Vista do alto não tem mais buraco.
+- Colisão do relevo virou `ConcavePolygonShape3D` (sem escala; funciona no Jolt).
+- Chão urbano por estilo de bairro (`district_kind_tex` no `terrain_world.gdshader`): favela
+  com terra e cimento, centro calçado, gramado nos bairros nobres, pátio industrial.
+- Água nova `assets/shaders/water_world.gdshader` para rios (correnteza ao longo do leito),
+  lagos e mar aberto: sem as bolinhas repetidas de espuma, Fresnel, turbidez por cor. O
+  `water.gdshader` NÃO foi mexido, porque a frente da água (PR 163, `nni5sv`) reescreve ele.
+- Ligado no `game_root.gd` (só acréscimos): `costa` criado depois do `CityBuilder.build`,
+  foco, postes, `place_name`, tecla M (ação "mapa") abre `StateMap` (`scripts/ui/state_map.gd`:
+  arrastar, zoom no mouse, nomes, rodovias, jogador, ruas e prédios das células de perto).
+- `tools/preview_world.gd`: fotos em vários lugares (`--lugares=`, `--esconder=rios,lagos`) ou
+  `--medir` (tempo por célula, sem tela). Medido: montar 40–65 ms por célula na thread, virar nó
+  5–10 ms na thread principal (ok para 40 m/s).
+
 ### Próximos passos (na ordem)
 
-1. `godot --headless --path . --import` e corrigir erros de parse dos arquivos novos
-   (`costa_verde.gd`, `world_cell.gd`, `vegetation.gd`, `geo_buf.gd`, `world_data.gd` e os 3
-   shaders). Nada disso foi rodado no Godot ainda.
-2. Ligar no `scripts/game_root.gd` (mexer o mínimo; outra thread edita `_update_cut` e a linha
-   do `cv_xray`): depois do `CityBuilder.build`, criar `CostaVerde`, chamar
-   `setup(city.terrain, city.root)` e `preload_around(city.spawn, 1)`; em `_process`, fazer
-   `costa.focus = camera.focus`. Em `_update_lights`, juntar `costa.lights_near(focus, 120)` aos
-   `city.lamps`. Em `place_name`, fora de `costa.in_handmade_slice(p)` usar `costa.place_name(p)`.
-3. Testar com foto (xvfb + Vulkan): criar `tools/preview_world.gd` que monta o mundo, põe a
-   câmera em alguns pontos (centro de PA, borda da fatia, Nova Paulânia, serra, rio Jaraqui,
-   Planalto) e salva PNGs. Conferir emenda com a fatia de PA, ruas sem piscar (z-fight),
-   prédios virados para a rua, plantas fora das ruas, água dos rios/lagos na altura certa.
-4. Medir tempo por célula (`CostaVerde.stats`). Meta: montar sem travar dirigindo a 40 m/s.
-   Se pesar, reduzir densidade de barracos/vielas no `cityplan.py` (estilo `favela`) e de
-   plantas no `vegetacao.json` (`espaco`), e assar de novo. Conferir se `HeightMapShape3D`
-   com escala funciona no Jolt (a outra thread trocou a física para Jolt); se não, usar
-   `ConcavePolygonShape3D` com os triângulos do relevo.
-5. Tela de mapa (tecla M, ação "mapa"): `Control` com `data.map_img`, arrastar e zoom,
-   nomes de `mundo.json`, marcador do jogador. Minimapa do HUD (`scripts/ui/hud.gd`, classe
-   `MiniMap`): fora da fatia de PA, desenhar recorte de `map_img` (mexer o mínimo).
-6. Gráficos: `water.gdshader` (o `costa_verde.gd` já passa `still = 1.0` para rios e lagos;
-   declarar esse uniform e usar menos onda quando 1), espuma na beira, reflexo; `sky_rig.gd`
-   (neblina de distância, cor por hora); conferir a câmera com torres altas (raio-x da fachada).
+1. Rodar o jogo de verdade (`play_test` ou `godot --path .`) e sair da fatia a pé e de carro:
+   conferir que o jogador não cai pelo relevo nas células novas e que a câmera acompanha.
+2. Fotos com `preview_world` em todos os lugares (lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`)
+   depois das correções acima; ainda não foram vistas: água nova, chão por bairro, relevo distante,
+   bocas de túnel.
+3. Minimapa: chamar `StateMap.draw_world(self, game.costa, origin, game.player.global_position)` no
+   `MiniMap._draw` do `hud.gd` logo depois do `draw_set_transform` (antes do `draw_texture` da fatia).
+   A função já existe; falta só essa linha.
+4. Densidade: favelas e barracos estão espalhados demais na grama (pouca viela visível);
+   apertar o estilo `favela` no `cityplan.py` e assar de novo. Mata com poucas árvores por célula
+   (subir densidade em `vegetacao.json`, conferir tempo).
+5. Céu: `sky_rig.gd` (neblina de distância e cor por hora) para esconder a borda do relevo distante.
+6. Quando a PR 163 (água) entrar: o `Ocean` dela cobre a fatia de PA; ligar `hole` do
+   `water_world.gdshader` no mar do `CostaVerde` com o retângulo do mar dela (hoje o
+   `setup` apaga o nó "mar" da fatia, que lá não existe mais).
 7. Atualizar `docs/ARQUITETURA.md`, `docs/ESTILO.md`, `docs/CONTEUDO.md` e marcar no
-   `docs/gdd/PROGRESSO.md` (vem da branch `claude/project-thread-3cxhgm`, PR 161) os itens do
-   Marco 1 "Mundo e streaming" com o número da PR. Só mexer nesses itens.
-8. Antes de pedir revisão, juntar a branch da PR 159 (`claude/project-thread-hc4tir`) e, se
-   já tiver sido juntada, a `main`. Rodar `godot --headless --path . -- --tool=check`.
+   `docs/gdd/PROGRESSO.md` (vem da PR 161) os itens do Marco 1 "Mundo e streaming".
+8. Juntar a branch da PR 159 (`hc4tir`) e, se já entrou, a `main`; rodar `--tool=check`.
 9. Exportar para Windows (o `export_presets.cfg` não vai para o git; o filtro de arquivos
    precisa incluir `*.json,*.dat`) e entregar na pasta da dona
    `C:\Users\fraga\Downloads\CidadesVivas-teste\`.
