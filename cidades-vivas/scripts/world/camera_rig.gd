@@ -200,7 +200,7 @@ func _clear_dist(eye: Vector3, back: Vector3, want: float, snap: bool) -> float:
 		q.shape = sph
 		q.transform = Transform3D(Basis(), eye)
 		q.motion = back * want
-		q.collision_mask = 1   # mundo: paredes, pisos e lajes
+		q.collision_mask = 1 | Door.LAYER_CAMERA   # paredes, pisos, lajes e folha de porta fechada
 		var r := space.cast_motion(q)
 		if r.size() == 2 and r[0] < 1.0:
 			free = maxf(want * r[0], 0.35)

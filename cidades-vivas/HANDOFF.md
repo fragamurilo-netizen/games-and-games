@@ -1043,9 +1043,17 @@ Feito:
   encosta na parede/teto em vez de atravessar, e volta a se afastar devagar quando o caminho abre.
   Vale também na rua (atrás de prédio a câmera se aproxima, como câmera comum de terceira pessoa).
 
+- Porta fechada: cada folha de porta (menos portão de grade) tem um corpo na camada 12
+  ("camera", `Door.LAYER_CAMERA`) que gira junto com a folha. Só a câmera bate nele; fechada, a
+  câmera não recua pela porta para a rua.
+- Teste `tools/indoor_cam_shots.gd` (no CI): põe o jogador no meio de um cômodo e logo atrás da
+  porta da frente fechada, gira a câmera aberta em 8 ângulos e confere que não há recorte nem
+  raio-x, que nada fica entre o olho e a câmera e que a câmera continua dentro da casa; no fim
+  volta para a isométrica e confere que o recorte volta. Sem a camada da porta ele falha.
+  Com `--out=PASTA` e tela (xvfb + Vulkan) salva uma foto por ângulo.
+
 Falta / conferir:
-- Fotos de verificação: aqui na nuvem só há llvmpipe (sem Vulkan) e o `enter_test` não
-  consegue andar até dentro (falha também sem esta mudança, por lentidão). Conferir no PC da
-  Marcia: entrar numa casa, apertar V, girar com Q/R; a câmera não deve sair da casa.
+- Fotos: na nuvem o lavapipe passa de 10 min sem terminar. Rodar no PC
+  (`godot --path . -- --tool=indoor_cam_shots --out=D:/CidadesVivas/fotos/camera`) ou jogar:
+  entrar numa casa, apertar V, girar com Q/R.
 - Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.
-- Porta fechada não está na camada 1 (é a 8, só quando trancada): a câmera não bate nela.
