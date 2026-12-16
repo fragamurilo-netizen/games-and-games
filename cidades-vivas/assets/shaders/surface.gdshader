@@ -261,7 +261,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * scale;
 		float grout = max(seam(dd.x, 0.002, fw), seam(dd.y, 0.002, fw));
-		float detail = clamp(1.0 - fw / scale * 6.0, 0.0, 1.0);
+		float detail = clamp(1.0 - fw / scale * 2.5, 0.0, 1.0);
 		vec2 cf = f - round(f);
 		float rc = length(cf);
 		float petal = smoothstep(0.43, 0.41, rc) - smoothstep(0.31, 0.29, rc);
@@ -289,7 +289,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 dd = min(gf, 1.0 - gf) * bsz;
 		float j = max(seam(dd.x, 0.004, fw), seam(dd.y, 0.004, fw));
 		float r = hash12(bid);
-		float detail = clamp(1.0 - fw * 30.0, 0.0, 1.0);
+		float detail = clamp(1.0 - fw * 14.0, 0.0, 1.0);
 		vec3 paver = mix(ca, cb, r * var) * (0.88 + 0.16 * fbm(uv * 6.0 + r * 9.0));
 		// bordas chanfradas escurecem e o rejunte de areia tem mato em algumas juntas
 		float bevel = 1.0 - smoothstep(0.0, 0.012, min(dd.x, dd.y));
@@ -302,7 +302,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * 0.25;
 		float j = max(seam(dd.x, 0.003, fw), seam(dd.y, 0.003, fw));
-		float detail = clamp(1.0 - fw * 40.0, 0.0, 1.0);
+		float detail = clamp(1.0 - fw * 20.0, 0.0, 1.0);
 		float relief = 0.0;
 		if (scale < 1.5) {
 			vec2 dq = fract(uv / 0.0416) - 0.5;
@@ -361,7 +361,7 @@ float leaf_cover(vec2 uv, float fw, vec2 luv) {
 	float rad = length(luv * 2.0 - 1.0);
 	float edge = smoothstep(1.0, 0.4, rad);
 	vec2 c = floor(uv / 0.15);
-	if (hash12(c + 7.0) > (0.2 + 0.45 * edge) * variation) {
+	if (hash12(c + 7.0) > (0.3 + 0.55 * edge) * variation) {
 		return 0.0;
 	}
 	vec2 o = hash22(c) * 0.6 + 0.2;
@@ -370,7 +370,7 @@ float leaf_cover(vec2 uv, float fw, vec2 luv) {
 	vec2 rp = vec2(cos(a) * lp.x - sin(a) * lp.y, sin(a) * lp.x + cos(a) * lp.y);
 	float e = length(rp / vec2(0.058, 0.027));
 	float clump = fbm(uv * 0.9 + 3.0);
-	return step(e, 1.0) * step(0.38 + (1.0 - edge) * 0.5, clump);
+	return step(e, 1.0) * step(0.3 + (1.0 - edge) * 0.55, clump);
 }
 
 void vertex() {

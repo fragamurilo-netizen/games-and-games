@@ -580,21 +580,21 @@
   "p": "ladrilho_hidraulico",
   "a": "#9b3b2b",
   "b": "#d9c9a3",
-  "s": 0.2,
+  "s": 0.3,
   "r": 0.7
  },
  "ladrilho_hidraulico_amarelo": {
   "p": "ladrilho_hidraulico",
   "a": "#c9a03a",
   "b": "#3a3632",
-  "s": 0.2,
+  "s": 0.3,
   "r": 0.7
  },
  "ladrilho_hidraulico_cinza": {
   "p": "ladrilho_hidraulico",
   "a": "#8e8c86",
   "b": "#5a5853",
-  "s": 0.2,
+  "s": 0.3,
   "r": 0.7
  },
  "intertravado_cinza": {

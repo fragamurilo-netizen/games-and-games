@@ -63,6 +63,7 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	_build_bus(r)
 	_build_parking(r)
 	_build_signals(r)
+	RoadMarking.build(r)
 	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
 		def.get("id", "?"), t1 - t0, t2 - t1, t3 - t2, t4 - t3, Time.get_ticks_msec() - t4,
 		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
