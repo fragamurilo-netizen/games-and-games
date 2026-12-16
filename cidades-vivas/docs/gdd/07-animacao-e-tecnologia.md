@@ -64,7 +64,9 @@ no meio do que fazia. A base (`NpcManager` a ~60 m) é a primeira versão desta 
 
 **Desempenho**: a simulação de moradores, a fofoca, o trânsito, o fogo e o pathfinding saem
 do GDScript para **C++ via GDExtension** quando passarem do orçamento, mantendo os dados em
-JSON. Meta: 60 qps em placa de vídeo média (RTX 3060) com 1080p, 30 qps no mínimo.
+JSON. Meta: 60 qps no PC do dono (a máquina-alvo, ver "Tamanho e máquina-alvo" no README)
+com a qualidade máxima, 30 qps no mínimo no pior ponto. Placa de vídeo média (RTX 3060) com
+1080p fica como referência para as opções gráficas mais baixas, não como teto de qualidade.
 
 ## 7.4 Mundo em células (streaming)
 
@@ -73,6 +75,9 @@ JSON. Meta: 60 qps em placa de vídeo média (RTX 3060) com 1080p, 30 qps no mí
 - Interiores só são montados quando uma passagem é aberta (cap. 1.7), o que também poupa
   memória.
 - Carregamento em segundo plano por thread; nunca tela de carregamento no mundo.
+- **Cache em disco sem teto de tamanho**: células, interiores gerados, luz assada e LODs
+  podem ficar pré-gerados no disco (dezenas de GB são aceitáveis) para carregar mais rápido e
+  com mais detalhe. O limite é a memória na hora de jogar, não o espaço em disco.
 - Hoje a cidade trava ~20 s ao carregar: o streaming resolve, e montar prédios passa a ser
   por célula.
 

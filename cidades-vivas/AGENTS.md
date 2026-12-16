@@ -19,6 +19,9 @@ namoram entre eles, de forma inocente (`docs/gdd/04`, `07` e `42`). Design compl
   Assets externos só CC0 e anotados em `docs/ESTILO.md`.
 - O dono quer gráfico detalhado (nível The Sims 1 / The Precinct / Project Zomboid), nunca
   "low-poly". Quinas arredondadas, normais suaves, padrões nos materiais, contorno leve.
+- Sem medo de tamanho: o jogo pode passar de 50 GB e a máquina-alvo é o PC do dono. Não corte
+  detalhe para economizar disco; dados pesados gerados ficam fora do git
+  (`docs/gdd/README.md`, "Tamanho e máquina-alvo").
 - Nada de `.godot/`, `*.import` nem `build/` no git.
 
 ## Rodar

@@ -126,6 +126,7 @@ em cinco cidades brasileiras originais.
 | Animação | zero "deslize": pés presos ao chão, mãos no objeto | IK de pé e mão em 100% das interações |
 | Atividades | mais de 3.500 atividades e ~120 minijogos | contagem em `activities.json` |
 | Detalhe | 1 objeto interagível por 2 m² em interior mobiliado | contagem automática por planta |
+| Tamanho | sem teto: o jogo pode passar de 50 GB; nada é cortado para caber | ver "Tamanho e máquina-alvo" |
 
 ## Números de escala (metas da versão 1.0)
 
@@ -172,6 +173,32 @@ primeiro e depois nos capítulos.
 | Linhas de ônibus | ~88 urbanas + 9 noturnas, 7 intermunicipais e rurais, 5 rodoviárias | cap. 46 |
 | História | 57 missões, ~60 h, 6 finais | cap. 30 |
 | Microdetalhes com causa | mais de 600 | cap. 34 |
+| Tamanho do jogo instalado | sem teto (passar de 50 GB é esperado) | abaixo |
+| Máquina-alvo | o PC do dono | abaixo |
+
+## Tamanho e máquina-alvo
+
+Diretriz do dono (16/12/2026): **não ter medo de tamanho.** A ideia é que o jogo passe de
+50 GB, e trabalhar só no PC do dono não é problema.
+
+- **Sem teto de disco nem de download.** Nenhuma meta deste GDD é cortada, simplificada ou
+  adiada para o jogo ficar menor. Entre "mais detalhe" e "arquivo menor", vence o detalhe.
+- **Pré-gerar é permitido e bem-vindo.** Malhas, interiores únicos, navegação, luz e sombra
+  assadas, LODs, texturas em alta resolução (4K e acima), animações capturadas, vozes e música
+  podem ser gerados uma vez e gravados em disco, em vez de montados na hora, sempre que isso
+  trouxer qualidade ou carregamento mais rápido. Compressão só onde não se vê nem se ouve.
+- **Máquina-alvo é o PC do dono.** Construir, exportar e testar só nele é aceitável. O jogo
+  não precisa caber em PC fraco, notebook, console ou celular; opções gráficas para baixo são
+  bem-vindas, mas nunca guiam o design. A configuração do PC (processador, placa de vídeo,
+  memória, disco livre) deve ser anotada aqui quando for medida.
+- **O que continua valendo:** o jogo tem de rodar liso na máquina-alvo (cap. 7.3, 60 qps),
+  sem tela de carregamento no mundo (cap. 7.4) e sem travar ao andar. Tamanho é livre;
+  engasgo, não.
+- **Git continua leve.** Dados pesados gerados (cache de células, interiores, luz assada,
+  texturas grandes) não vão para o git: são produzidos por ferramenta em `tools/` no próprio PC
+  ou baixados de um lugar próprio. No git ficam o código, os JSON e as fontes dos assets.
+- **Entrega de testes:** enquanto o executável cabe, segue o zip em partes. Quando passar do
+  razoável, o build passa a ser gerado direto no PC do dono (com `.pck` separado do `.exe`).
 
 ## Glossário
 
