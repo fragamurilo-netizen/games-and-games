@@ -24,7 +24,7 @@ func _run() -> void:
 		_fail("o motor de física tem de ser o Jolt")
 	for oid in DB.objects:
 		var f: Dictionary = DB.objects[oid].get("fisica", {})
-		if not String(f.get("tipo", "")) in ["fixo", "medio", "leve"]:
+		if not String(f.get("tipo", "")) in ["fixo", "medio", "leve", "quebravel"]:
 			_fail("objeto %s sem tipo físico válido" % oid)
 		if float(f.get("massa", 0.0)) <= 0.0:
 			_fail("objeto %s sem massa" % oid)
@@ -56,6 +56,7 @@ func _run() -> void:
 		await _ragdoll_test(sim)
 		await _nudge_test(sim)
 	await _tire_test()
+	await _breakable_test()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -412,3 +413,47 @@ func _tire_test() -> void:
 		_fail("as rodas não acompanharam o degrau")
 	if roll < 0.02:
 		_fail("a carroceria não inclinou com as rodas da esquerda no degrau")
+
+
+## Quebráveis: vidro quebra com soco e com carro devagar; cerca aguenta soco e carro a
+## 10 km/h, quebra a 35 km/h (o carro passa); hidrante quebra a 45 km/h e esguicha água.
+func _breakable_test() -> void:
+	var yard := _yard()
+	yard.position = Vector3(0, 0, 3000)
+	await get_tree().physics_frame
+	var mk := func(obj: String, at: Vector3) -> Breakable:
+		var b := Breakable.make(DB.objects[obj], obj, ObjectBuilder.instantiate(obj, 0), Transform3D(Basis.IDENTITY, at))
+		yard.add_child(b)
+		return b
+	var glass: Breakable = mk.call("painel_vidro", Vector3(-20, 0, 0))
+	var fence: Breakable = mk.call("cerca_madeira", Vector3(0, 0, 0))
+	glass.hit(12.0, glass.global_position + Vector3(0, 1, -1))
+	fence.hit(12.0, fence.global_position + Vector3(0, 1, -1))
+	print("soco: vidro quebrou=%s, cerca quebrou=%s" % [glass.broken_flag, fence.broken_flag])
+	if not glass.broken_flag or fence.broken_flag:
+		_fail("soco deveria quebrar vidro e não a cerca")
+	var cases := [["cerca_madeira", 10.0, false], ["cerca_madeira", 35.0, true], ["painel_vidro", 12.0, true], ["hidrante", 45.0, true]]
+	var x := 20.0
+	for c: Array in cases:
+		var b: Breakable = mk.call(c[0], Vector3(x, 0, 4))
+		var v := _car(yard, "sedan", yard.position + Vector3(x, 0, 0))
+		await get_tree().physics_frame
+		var v0 := float(c[1]) / 3.6
+		v.speed = v0
+		var min_after := v0
+		for i in 90:
+			if not b.broken_flag and i < 60:
+				v.speed = maxf(v.speed, v0 * 0.95)    # mantém a velocidade até chegar
+			v.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+			if b.broken_flag:
+				min_after = minf(min_after, v.speed)
+		print("%s a %.0f km/h: quebrou=%s, carro ficou com %.0f%% da velocidade, passou=%s" % [
+			c[0], c[1], b.broken_flag, (v.speed / v0) * 100.0, v.global_position.z - yard.position.z > 2.4])
+		if b.broken_flag != c[2]:
+			_fail("%s a %.0f km/h: quebrou=%s, esperado %s" % [c[0], c[1], b.broken_flag, c[2]])
+		if c[2] and v.global_position.z - yard.position.z < 2.4:
+			_fail("o carro não passou depois de quebrar %s" % c[0])
+		if c[0] == "hidrante" and not b.is_spraying():
+			_fail("o hidrante quebrado não está esguichando")
+		x += 12.0

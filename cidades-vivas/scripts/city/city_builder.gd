@@ -481,6 +481,12 @@ static func _build_street_furniture(r: Result) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	r.root.add_child(body)
+	# hidrantes: um a cada N postes, um pouco depois do poste (quebram; ver Breakable)
+	var hyd_every := int(arb.get("hidrante_cada_postes", 3))
+	var hyd_holder := Node3D.new()
+	hyd_holder.name = "hidrantes"
+	r.root.add_child(hyd_holder)
+	var lamp_n := 0
 	var add := func(obj: String, p: Vector3, yaw: float, radius: float) -> void:
 		if not groups.has(obj):
 			groups[obj] = []
@@ -508,6 +514,12 @@ static func _build_street_furniture(r: Result) -> void:
 					add.call("poste_luz", Vector3(p.x, CURB_H, p.y), yaw, 0.15)
 					var head := Vector3(p.x, CURB_H, p.y) + Basis(Vector3.UP, yaw) * Vector3(0, 6.8, 1.5)
 					r.lamps.append(head)
+					lamp_n += 1
+					var hp := _road_pt(rd, t + 2.5, lat)
+					if hyd_every > 0 and lamp_n % hyd_every == 0 and not _blocked_point(r, hp, 0.8) \
+							and DB.objects.has("hidrante"):
+						var hxf := Transform3D(Basis(Vector3.UP, yaw), Vector3(hp.x, CURB_H, hp.y))
+						hyd_holder.add_child(Breakable.make(DB.objects["hidrante"], "hidrante", ObjectBuilder.instantiate("hidrante", 0), hxf))
 				t += lamp_every
 			# árvores (não na calçada da praia, onde vão coqueiros)
 			var piso_sul: String = rd.def.get("piso_calcada_sul", "")
@@ -586,6 +598,9 @@ static func _build_props(r: Result) -> void:
 		if loose:
 			prop = PhysProp.make(def, obj, node, xf)
 			holder.add_child(prop)
+		elif Breakable.is_breakable(def):
+			holder.add_child(Breakable.make(def, obj, node, xf))
+			loose = true     # tem a própria colisão
 		else:
 			holder.add_child(node)
 		if def.get("bloqueia", true) and not loose:

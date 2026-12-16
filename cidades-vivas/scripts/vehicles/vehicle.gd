@@ -196,6 +196,15 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		var n := col.get_normal()
 		var head_on := maxf(-fwd.dot(n), 0.0)
 		var impact := absf(speed) * head_on + absf(velocity.dot(n)) * (1.0 - head_on)
+		var hit_obj: Object = col.get_collider()
+		if hit_obj is Breakable and not (hit_obj as Breakable).broken_flag:
+			# cerca, vidro, hidrante: quebra se vier rápido; o carro passa perdendo um pouco
+			var keep_b := (hit_obj as Breakable).car_impact(impact, fwd * signf(speed), mass)
+			if keep_b >= 0.0:
+				speed *= keep_b
+				health -= impact * 0.25 * fragility()
+				crashed.emit(impact * 0.3, hit_obj)
+				continue
 		if impact > 3.0:
 			var other: Object = col.get_collider()
 			var other_mass := 1.0e9

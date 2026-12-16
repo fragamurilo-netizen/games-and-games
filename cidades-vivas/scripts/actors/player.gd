@@ -279,6 +279,13 @@ func _attack() -> void:
 			# soco ou golpe num objeto solto: empurra, derruba, faz voar se for leve
 			var reach := float(it.get("alcance", 1.4))
 			var xf := Transform3D(global_transform.basis, global_position + fwd * (reach * 0.5 + 0.3) + Vector3(0, 0.9, 0))
+			var brk := _breakable_in(xf, Vector3(0.45, 0.9, reach * 0.5 + 0.3))
+			if brk:
+				brk.hit(float(it.get("dano", 10)), global_position)
+				if brk.broken_flag:
+					game.crime.commit("dano_patrimonio", brk.global_position)
+					game.sim.scare(brk.global_position, 8.0, "barulho", true)
+				return
 			for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.45, 0.9, reach * 0.5 + 0.3)):
 				var force := float(it.get("dano", 10)) * (3.2 if p.kind == "leve" else 2.2)
 				p.knock((fwd + Vector3.UP * 0.25).normalized() * force, p.global_position + Vector3(0, p.size.y * 0.7, 0))
@@ -314,12 +321,28 @@ func _attack() -> void:
 					game.crime.commit("homicidio", end, nb.person.id)
 			elif col is Vehicle:
 				(col as Vehicle).health -= 12.0
+			elif col is Breakable:
+				(col as Breakable).hit(float(it.get("dano", 30)), from)
 			elif col and col.has_method("hit"):
 				col.hit(float(it.get("dano", 30)), from)
 				game.crime.commit("ataque_policial", end)
 		game.fx.shot(from, end)
 		game.crime.commit("disparo", global_position)
 		game.sim.scare(global_position, float(it.get("barulho", 45)), "disparo", true)
+
+
+## Vidro, cerca ou hidrante dentro de uma caixa (alcance do golpe).
+func _breakable_in(xf: Transform3D, half: Vector3) -> Breakable:
+	var bs := BoxShape3D.new()
+	bs.size = half * 2.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = bs
+	q.transform = xf
+	q.collision_mask = 1
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if h["collider"] is Breakable and not (h["collider"] as Breakable).broken_flag:
+			return h["collider"]
+	return null
 
 
 # ------------------------------------------------------------------ pegar e arremessar
@@ -729,6 +752,8 @@ func _exit_vehicle(force := false) -> void:
 
 func _on_crash(impact: float, other: Object) -> void:
 	game.camera.shake = clampf(impact * 0.05, 0.1, 0.8)
+	if other is Breakable:
+		game.crime.commit("dano_patrimonio", (other as Breakable).global_position)
 	if other is NpcBody:
 		var nb := other as NpcBody
 		if nb.person.alive() and ActionGate.allows("atropelamento", self, nb.person):
