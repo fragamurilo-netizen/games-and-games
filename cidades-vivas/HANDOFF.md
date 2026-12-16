@@ -973,6 +973,31 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
 
+## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
+
+Feito: `scripts/core/pad.gd` (classe `Pad`) cria as ações no controle ao lado do teclado e guarda
+qual aparelho foi usado por último. Um mapeamento só serve para todos (o Godot 4.7 lê pelo SDL na
+posição do botão); só o rótulo muda (`Pad.style`: "ps", "xbox" ou "nintendo", pelo nome do
+controle; 8BitDo em modo Switch/D-input vira "nintendo", em modo XInput vira "xbox").
+- Analógico esquerdo anda; direito mira a pé (com ajuda de mira de 9° segurando L2/R2), espia no
+  binóculo e gira a câmera no carro/cavalo (ou a pé segurando R1). L3 corre (toque trava até
+  soltar o analógico). R2 atira/acelera, L2 mira/freia. Mapa: Create/Back ou touchpad.
+- Ícones desenhados (`scripts/ui/pad_glyph.gd`) nos avisos, na pausa, no táxi e no mapa; os
+  avisos de player.gd continuam escritos com teclas ("E  Conversar") e `Pad.prompt_key` traduz.
+- Vibração em tiro, dano, batida de carro e queda; luz do DualSense (âmbar, vermelho com pouca
+  vida, vermelho/azul com a polícia atrás) via `Input.set_joy_light`.
+- Menu inicial, opções (foco do Godot), pausa (○/B fecha), mapa, roda de armas (L1 + analógico
+  direito, direcional ← → troca dentro da fatia), táxi (↑↓ e ✕) e pesca (← → troca isca).
+- Teste: `tools/pad_test.gd` (no CI). Fotos: `xvfb-run ... -- --tool=pad_test --out=/tmp/pad`.
+
+Falta (não testado com controle de verdade, só eventos simulados):
+1. Conferir no PC da Marcia com DualSense (USB e Bluetooth) e 8BitDo nos três modos; ajustar
+   zona morta (`Pad.DEAD`), velocidade da câmera e da mira se ficar ruim.
+2. Gatilhos adaptativos e áudio háptico do DualSense: o Godot não expõe; precisaria de GDExtension.
+3. Giroscópio para ajuste fino da mira (`Input.get_joy_gyroscope` existe no 4.7) com opção no menu.
+4. Remapeamento de botões no menu de opções e opção de inverter/sensibilidade do analógico.
+5. Alguns textos ainda citam teclas (ex.: "Esc mostra os comandos" no aviso de boas-vindas).
+
 ## Minimapa detalhado · branch `claude/project-thread-ue0fxw` (PR para a `main`)
 
 Feito:
