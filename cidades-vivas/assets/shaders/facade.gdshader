@@ -31,6 +31,10 @@ global uniform vec4 cv_hide_a7;
 global uniform vec4 cv_hide_b7;
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 varying vec4 vcol;
 
 float hash12(vec2 p) {
@@ -58,6 +62,8 @@ bool hidden_by(vec4 a, vec4 b) {
 }
 
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vcol = COLOR;
 }
@@ -67,13 +73,19 @@ void fragment() {
 		discard;
 	}
 	// visão através do prédio que tapa o jogador (só a pé)
-	if (cv_xray > 0.0 && wpos.y > cv_focus.y + 1.6) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 1.6) {
+		vec3 fwd = normalize(main_fwd);
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
-		if (t < -0.4 && length(v - fwd * t) < cv_xray * 2.2) {
+		// buraco limpo em volta do jogador, com borda suave (pontilhado fino só na borda),
+		// em vez da tela de pontos em cima de tudo
+		float r = length(v - fwd * t);
+		float R = cv_xray * 1.35;
+		if (t < -0.4 && r < R) {
+			float a = smoothstep(R, R * 0.7, r);
 			vec2 px = floor(FRAGCOORD.xy);
-			if (fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0)) < 0.75) {
+			float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
+			if (a > bayer) {
 				discard;
 			}
 		}

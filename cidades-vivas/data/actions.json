@@ -9,6 +9,8 @@
  {"id": "empurrao_carro", "nome": "Empurrão de carro devagar", "categorias": ["dano", "veiculo"]},
  {"id": "explosao", "nome": "Explosão", "categorias": ["dano", "explosao", "letal"]},
  {"id": "fogo", "nome": "Fogo", "categorias": ["dano", "fogo", "letal"]},
+ {"id": "desmembrar", "nome": "Desmembrar (gore)", "categorias": ["dano", "arma", "letal", "gore"]},
+ {"id": "sangue_persistente", "nome": "Sangue que fica no corpo e no chão", "categorias": ["gore"]},
  {"id": "matar", "nome": "Matar", "categorias": ["dano", "letal"]},
  {"id": "assalto", "nome": "Assalto", "categorias": ["ameaca", "crime_pessoa"]},
  {"id": "paquera_jovem", "nome": "Paquera entre adolescentes", "categorias": ["romance_jovem"]},

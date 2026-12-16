@@ -3,6 +3,8 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+Frente de cavalos e pesca: veja `docs/HANDOFF-cavalos-pesca.md`.
+
 ## Contexto
 
 - Repositório `fragamurilo-netizen/games-and-games`, jogo em `cidades-vivas/` (Godot 4.7.2,
@@ -356,8 +358,37 @@ Pedido do Murilo: mapa inteiro com detalhe e realismo extremos, sem limite de ta
   7 cemitérios, 4 rodoviárias. `--tool=check` passa.
 
 Falta refinar: mancha de Nova Paulânia ainda arredondada; bordas de bioma um pouco geométricas;
-campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão; rodovias acabam
-na borda das cidades em vez de virar avenida.
+campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão.
+
+### Feito na rodada praias + estradas (branch `claude/project-thread-mphh09`, base `main` 18ed012)
+
+- Praias: `info["beach_w"]` (55 a 130 m, ruído) no `bake_world.py`; o `cityplan.py` recua a
+  cidade atrás da areia (menos porto/industrial/palafitas/aeroporto). `build_beaches()` grava
+  `praias` no `mundo.json`: `{nome, urbana, pts:[[x,z,nx,nz,w,urb]]}` a cada 24 m (42 praias,
+  112 km, 10 urbanas). Formato combinado com a frente do surf: não mudar.
+- Jogo: `WorldData.beach_points_in_cell()`; `WorldCell._beach()` põe calçadão contínuo, meio-fio,
+  postes, coqueiros, ducha, lixeira, quiosque, posto de guarda-vidas, rede de vôlei, guarda-sóis
+  com cadeira/canga/isopor; praia rural tem coqueiro, canoa perto de vila, tronco, quiosque rústico.
+  Shader `terrain_world.gdshader`: areia seca, pegadas, ondulação, linha de maré e de sargaço,
+  faixa molhada, conchas, restinga.
+- Banhistas: `region_sim.gd` `_plan` manda gente à praia (fim de semana 55%, dia útil 18% no
+  fim da tarde), troca para roupa de praia (`_dress(lk,"praia")`), sempre com parte de cima em
+  mulheres e menores.
+- Estradas: `build_links()` liga cada vila (asfalto se r>=0.3, senão terra) e cada marco
+  (farol, cachoeira, mosteiro...) à malha; rodovia que acabava a menos de 700 m de cidade segue
+  como avenida até o centro. Traçado pelo Dijkstra `terra.route` (custo por rampa ao quadrado,
+  água, mar, cidade). Nome: `_art()` usa do/da para substantivo comum e "de" para nome próprio.
+- Vicinais (estrada de fazenda) não ganham túnel: cortadas 3 pontos antes do primeiro túnel.
+- Pontes de rua sem perfil: `WorldCell._anchor_bridges()` ancora o tabuleiro no chão do jogo nas
+  cabeceiras.
+- `drive_test.gd` desliga o trânsito da região (`region_traffic`) para medir só a via.
+- Bug corrigido em `costa_verde.gd` `_multimesh_buffers`: `(dict[k] as PackedFloat32Array).append`
+  escrevia numa cópia e os grupos de plantas ficavam vazios.
+
+Estado do `drive_test` (16/12, 21:30 UTC): túneis passam. Ainda falham 3 pontes de rua classe 0
+(vias 6997 fora da via 4,1 m; 7011 bate e prende a 54 m; 6374 bate 1 vez) e a fatia
+("bateu (1) ou perdeu lataria (66)"; conferir se já falhava na main antes destas mudanças).
+Próximo: olhar a geometria dessas pontes (`--so=costa` se existir) e fotos com `--ponto=`.
 
 ### Próximos passos (na ordem)
 
@@ -497,6 +528,265 @@ O que falta, além dos itens 2 a 6 acima:
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
 
+## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
+
+**Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
+desmembramento "bem realista, com animações", gore no máximo. **Regra fixa:** arma, morte, sangue
+persistente e desmembramento só em adultos. Ele pediu para liberar adolescentes e isso foi
+recusado: adolescente segue o GDD 4.5 (briga de soco, cai nocauteado). Não reabrir.
+
+**Feito (veja `docs/ARQUITETURA.md`, seção "Armas, ferimentos e gore"):**
+- `data/weapons.json`: 120 armas inventadas, 25 calibres, munição, mods, resistência dos
+  materiais, regiões do corpo e o menu de violência (`config.json` → `violencia`).
+- `scripts/combat/`: `weapon.gd` (estado da arma), `ballistics.gd` (tiro, corpo a corpo,
+  explosão), `wounds.gd` (acerto por osso, ferimento, sangramento, ferido grave, cortes),
+  `dismember.gd` (malha cortada com tampa e parte solta), `gore_fx.gd` (sangue, furos, cápsulas,
+  explosão, fumaça), `held_weapon.gd`, `weapon_mesh.gd`, `thrown.gd`, `fire_area.gd`.
+- Animações novas no `HumanAnimator` (mirar, coice, recarga, golpes, reações, agonia, rastejar,
+  choque, mancar). Jogador com arsenal de teste (1–9, Tab, X recarrega, V modo). Policial usa a
+  mesma balística. `SimWorld.wound_down` (ferido grave). Corpos na camada de desenho 11.
+- `tools/combat_test.gd` (no CI) e `tools/combat_shots.gd` (fotos; com lavapipe leva ~10 min).
+
+**Estado:** `combat_test` e `check` passaram localmente antes do último rebase na main (o Murilo
+pediu para subir sem rodar de novo). Conflito resolvido em `db.gd` (manter `street` e `weapons`).
+
+**Próximos passos, em ordem:**
+1. Fotos: o `combat_shots` centra a câmera no jogador; as vítimas ficam atrás do minimapa.
+   Pôr a câmera num marcador entre jogador e vítimas e tirar close do toco e do braço no chão.
+2. Pose de mira: a de pistola sai com o braço esquerdo cruzado; acertar `_weapon_layer` para as
+   duas mãos se encontrarem na arma (usar a posição do `HeldWeapon` como alvo de IK simples).
+3. ~~Lâminas finas~~ **feito** (espessura mínima 7 mm). Corrigido também: trocar de arma duas vezes
+   seguidas deixava a anterior presa na mão (teste `_swap_test`). Fotos agora enquadram as vítimas.
+4. ~~Moradores armados~~ **feito**: tabela `porte` em `weapons.json` (por emprego e traço, só
+   adultos), `Person.weapon`, `SimWorld._arm_people()`; ao ouvir tiro do jogador, armado corajoso,
+   malandro ou policial revida (`SimWorld.fight_back` → `NpcBody._fight_tick` atira com
+   `Ballistics.fire` no grupo `jogador`). Falta: soldado de facção (cap. 48) e fugir/deitar melhor.
+5. ~~Roda de armas~~ **ligada** (main, PR 187): Tab tocado troca para a próxima arma, Tab segurado abre a roda.
+6. Loja de armas e munição, registro/número de série raspado, perícia recolhendo cápsulas
+   (`GoreFx.casings_near`) e limpeza de sangue (`GoreFx.clean_around`) pela faxina e chuva.
+
+## Interface nova, velocímetro, abertura e câmera · branch `claude/project-thread-fzzode` (base main)
+
+Pedido do Murilo (16/12/2026): UI/UX inspirada no layout do GTA 6 (só a organização da tela,
+nada de logo, nome ou arte), velocímetro nos carros, uma abertura antes de cair no mundo e
+câmera mais fácil de girar e inclinar. Tudo em português, reais e km/h.
+
+Feito:
+- `scripts/ui/hud.gd` reorganizado: vida e fôlego (barrinhas com ícone) e dicas no alto à
+  esquerda; bússola em arco no alto (destino rosa, casa coral); hora, estrelas e dinheiro no
+  alto à direita, com entradas/saídas de dinheiro aparecendo embaixo (toasts "dinheiro");
+  minimapa arredondado embaixo à esquerda com ficha do veículo em cima, rota do GPS em rosa e
+  distância; ações empilhadas embaixo à direita (texto + tecla redonda). API antiga mantida
+  (`toast`, `set_prompt`, `show_person`, `show_taxi_menu`, `mark_taxi`, `dialogue`...).
+- GPS: botão direito no mapa M marca/tira destino (`hud.set_waypoint(pos)`, `Vector3.INF`
+  tira). A rota usa `RoadNet.find_path` do trânsito; fora da rede, linha reta. Táxi também
+  vira destino. Ao chegar (<12 m) o destino some.
+- `scripts/ui/speedometer.gd`: mostrador 240°, faixa vermelha na máxima do veículo,
+  conta-giros e marcha simulados, luzes (farol, freio de mão, sirene, motor).
+- `scripts/ui/weapon_wheel.gd`: segure Tab (0,18 s) → câmera lenta, 8 fatias por categoria,
+  rodinha troca dentro da fatia, solta o Tab equipa. Usa `p.weapon_slots()`/`p.select_weapon()`
+  da frente de armas (branch `claude/project-thread-nouzfw`) se existirem; senão a lista antiga.
+  Arma/munição do canto usam `p.weapon_label()`/`p.ammo_label()` se existirem.
+- `scripts/ui/title_screen.gd`: abertura com a baía desenhada à mão, menu Novo jogo /
+  Continuar (lê `user://save/partida.json`, ainda não existe save) / Opções (tela cheia, VSync,
+  inverter Y, sensibilidade, volume, em `user://opcoes.cfg`) / Sair. `main.gd` ganhou
+  `start_game(opts)`; a frente "Carregar a cidade por partes" vai trocar só o corpo dele pela
+  tela de carregamento. `-- --direto` pula a abertura.
+- `camera_rig.gd`: inclinação variável (-82° a -16°). Segurar Q/R gira contínuo; botão do
+  meio arrastando gira e inclina; PgUp/PgDn e Ctrl+rodinha inclinam; Home ou clique duplo no
+  meio volta ao isométrico.
+- `tools/hud_shots.gd`: fotos e checagens da interface.
+
+Próximos passos:
+- Juntar com a PR de armas quando ela entrar (só conferir `hud.gd` no canto da arma).
+- Save de verdade para o "Continuar". Sons de menu e clique.
+- Minimapa: ícones de lojas/serviços e zoom automático com a velocidade.
+- Controle: ainda não há suporte a controle (gamepad) na câmera nem na roda.
+## Interiores, veículos com gente e interiores acessíveis · branch `claude/project-thread-p1dc07` (PR 173)
+
+**Feito**
+- Interiores únicos e coerentes com a fachada para cada prédio (`scripts/world/interior/`: `interior_gen.gd`, `furnisher.gd`, `household_plan.gd`). Na Costa Verde, o `InteriorStreamer` troca a caixa do mapa pelo prédio de verdade a 12 m: gera em segundo plano com cache em disco e monta em fatias.
+- Frota de 48 modelos com cabine por dentro (`data/vehicles/frota.json`, gerado por `tools/content/frota.py`). Carros refinados: para-choques moldados, faróis e lanternas que dobram a quina, grade, 4 desenhos de roda, vincos, palhetas e rack.
+- `VehicleCrew`: todo veículo andando leva gente da simulação. O jogador aparece ao volante.
+- Interiores acessíveis: 96% dos prédios do mapa já davam para entrar andando. Prédios altos liberados (`MAX_FLOORS` 40). Na montagem, telhado retangular sai numa peça só e as paredes saem por faixas de fileiras (`WALL_ROWS`), e o pico caiu de 189 para ~70 ms.
+- Testes: `vehicle_test`, `interior_test --n=48`, `cv_interior_test` e `enter_test` (anda de verdade da calçada até dentro, arromba se estiver trancado, e sai; `--alto` testa prédios altos). Também `preview_cars` (fotos de cada carro) e `bench_cars` (tempo de montagem).
+
+**Em aberto / próximos passos**
+1. Barraco em morro (`enter_test --n=5`, alvo 4): o jogador para a ~1,5 m da entrada. O piso fica 0,27 m acima da rua e nenhum raio acha obstáculo. Ver a foto (`--out`). A suspeita é a laje/base do prédio ou a borda do terreno. Uma solução provável é pôr degraus na porta principal quando `piso - chão > 0,12` (no `_finish_build` do streamer, como filho do prédio).
+2. Pico de ~70 ms ainda vem dos móveis ou das portas em prédio grande; dá para fatiar mais.
+3. Geração de prédio alto leva ~7 s fora da tela. Tudo bem para prédio raro, mas com muitos juntos no centro a fila de 2 tarefas atrasa os vizinhos. Dá para priorizar o prédio mais perto ou o que tem a porta em frente ao jogador.
+4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
+5. Entrar de carro, garagem e elevador ainda não existem.
+
+## Vida dos moradores e trânsito (PR da branch `claude/project-thread-a69srh`)
+
+Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
+seções "Vida interior dos moradores" e "Trânsito do mapa gerado" do `docs/ARQUITETURA.md`.
+
+Feito:
+- `scripts/life/` (`LifeSystem`, `Mind`) + `data/life/vida.json`: percepção, emoção, memória,
+  opinião, reação por jeito e idade (com teto por acontecimento), ligação para a polícia que
+  vira estrela (`CrimeSystem.reported`), curiosos, socorro, conversa de rua, notícia de boca em
+  boca, fama do jogador, chuva, acontecimentos do dia, agenda pelo jeito. Vale na fatia e no
+  mapa gerado (antes os moradores do mapa gerado não reagiam a nada).
+- `scripts/traffic/flow/` (`LaneNet`, `SignalPoles`) + `region_traffic.gd` reescrito +
+  `data/traffic/fluxo.json`: ver a lista no `ARQUITETURA.md`.
+- `street_graph.gd`: cruzamentos calculados (eram 24 nós de cruzamento em 5x5 células; são 198)
+  e o balde de vizinhança corrigido. **Armadilha do GDScript:** `(dic[k] as PackedInt32Array)
+  .append(x)` não grava nada (o `as` copia). O mesmo padrão ainda existe em
+  `costa_verde.gd` (grupos de plantas, linha ~373) e em `actors/body/wear.gd` (fileiras de
+  gola e cinto): não mexi, são de outras frentes, mas provavelmente estão perdendo dados.
+- `region_sim.gd`: quem está fora da tela roda 1 quadro a cada 8 (`FAR_EVERY`, `Person.sim_t`);
+  o custo caiu de ~45 ms para ~4,5 ms por quadro com 5.700 moradores ativos.
+- `crime.gd`: testemunhas do mapa gerado contam; `reported()`.
+- Testes novos no CI: `traffic_test`, `life_test`, `responders_test`.
+- `scripts/traffic/flow/responders.gd` (`Responders`): viatura e ambulância atendem os chamados
+  dos moradores no mapa gerado, com sirene pelo trânsito, equipe descendo e atendendo, ferido
+  indo ao hospital (ver `ARQUITETURA.md`). No teste a ambulância chegou em ~65 s e a viatura em
+  ~87 s (1 s = 1 min de jogo).
+- O desvio e o esbarrão entre moradores passaram para outra frente ("Fazer moradores desviarem
+  uns dos outros"). O meu rascunho (`Crowd`, não testado) ficou em
+  `/mnt/project-files/vida-e-transito/desvio-rascunho.patch` para ela.
+
+Falta (próximos passos, por ordem de ganho):
+1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
+   `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
+   isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
+2. Carros estacionados no meio-fio das ruas do mapa gerado.
+3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
+   Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
+   rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.
+4. Pedestre atravessar na faixa com o sinal (hoje atravessa pela calçada do grafo e o carro
+   freia para ele) e semáforo de pedestre.
+5. Briga entre moradores, com tudo passando pelo `ActionGate`.
+6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
+7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.
+
+## Moradores que não se atravessam (branch `claude/project-thread-pnvid9`, em cima da `claude/project-thread-a69srh`)
+
+Pedido do dono: moradores desviando uns dos outros, sem ocupar o mesmo espaço, com animação de
+desvio e de esbarrão. Partiu do rascunho que a frente da IA deixou.
+
+Feito:
+- `scripts/life/crowd.gd` (`Crowd`, rodado pelo `LifeSystem._crowd_step` a cada quadro só para
+  quem tem corpo na tela): desvio pela direita de quem vem de frente, contorna parado e caído,
+  quem cruza o caminho de outro cede a vez (`Person.pace` freia o passo), fila atrás de quem
+  parou, separação de quem se encosta, limite para o desvio não sair da linha da rota
+  (`_keep_on_route`: 1,3 m na rua, 0,4 m dentro de prédio), jogador a pé conta como obstáculo.
+- Encontrão (alguém correndo ou dois que se cruzam sem ver): os dois param um instante; quem
+  levou de alguém correndo cambaleia (`bump_hard`), o resto faz o "esbarrao" de ombro
+  (`HumanAnimator`, lado em `action_side`). Falas pelo jeito (`Mind` amabilidade e
+  neuroticismo): desculpa, "tudo bem" ou reclamação (`data/lines.json`: `esbarrao`,
+  `esbarrao_desculpa`, `esbarrao_tudo_bem`). `LifeSystem.say_later` para a resposta.
+- `Person.pace` multiplica o passo em `SimWorld._walk` e `RegionSim._step` (uma linha em cada).
+- Teste: `-- --tool=crowd_test` (uns 40 s; `--so-logica` roda só a parte sem o jogo, em 1 s, a
+  60 quadros por segundo: de frente, parado no caminho, cruzando, corredor, fila, mesmo lugar,
+  multidão de 16). No CI. Fotos das animações: `--tool=crowd_shots --out=pasta` (precisa de tela).
+- Armadilha: sem tela o jogo roda a ~4 quadros por segundo aqui; teste de movimento dentro do
+  jogo fica instável por isso. A lógica é testada fora do jogo; dentro, só a integração.
+
+Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
+
+Falta (por ordem de ganho):
+1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
+   (casal, família de mãos dadas) desviando como um bloco.
+2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na
+   calçada: hoje só gente e o jogador contam.
+3. Encontrão que vira discussão ou briga para quem é esquentado, passando pelo `ActionGate`.
+4. Criança correndo que esbarra em adulto e pede desculpa; idoso que cai com encontrão forte
+   (cuidar das regras de idade).
+5. Som do encontrão.
+## Céu, luz, sombra, névoa e clima (cap. 22) · branch `claude/project-thread-m6taa6`, em cima da main (#177)
+
+**Prompt para o próximo agente:** continue a atmosfera do Cidades Vivas. Leia `docs/gdd/22` e
+`data/atmosphere.json`. Teste: `bash tools/ci_run.sh atmos_test` (tem de dar "atmosfera: tudo
+certo"). Fotos: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan
+--resolution 1600x900 -- --tool=atmos_test --out=/tmp/atmos` (com lavapipe:
+`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`; `--so=nome,nome` tira só algumas;
+`--variantes=a;chave=valor|b;chave=valor` repete as fotos mudando números do JSON).
+
+### O que existe
+- `scripts/world/atmosphere.gd` (`Atmosphere`, `Atmosphere.current`): montada no `game_root` logo
+  depois do `WeatherFx`. Quando existe, `SkyRig.update_sky` passa a conta para ela e o
+  `WeatherFx` deixa de mexer no céu (só cuida das gotas e da chuva na água).
+  - Sol pela latitude (-23°) e pela data (`solar_dir`): nasce a leste (+X), meio-dia ao norte
+    (-Z), quase a pino em dezembro, baixo em junho. Cor e força do sol saem da atmosfera que ele
+    atravessa (`transmittance`, a mesma conta do shader). Lua com fase real (`moon_phase_now`).
+  - Céu: `assets/shaders/sky.gdshader` (Rayleigh + Mie integrados, sol, lua com fase, estrelas,
+    Via Láctea, poluição luminosa, cúmulos e cirros com vento, base escura na chuva, clarão de
+    relâmpago, arco-íris depois da chuva com sol baixo).
+  - Névoa: cor tirada do horizonte do próprio céu (`_update_horizon`). Câmera isométrica usa
+    névoa por profundidade com distância "virtual" (`iso_distancia_virtual`); câmera aberta usa
+    névoa exponencial com perspectiva atmosférica, neblina mais grossa no baixo e volumétrica.
+  - Sombras: cascatas recalculadas a cada quadro para a faixa de profundidade que a câmera vê
+    (`_fit_shadows`), mapa 8192 na alta, filtro suave alto, PCSS pelo diâmetro do sol (0,53°).
+    Sombra de nuvem: 9 decalques de 420 m que andam com o vento. Postes mais perto da câmera
+    fazem sombra (`postes_com_sombra`).
+  - Relâmpago (`strike`): clarão no céu e numa luz direcional, raio desenhado (só a menos de
+    5 km), trovão na fila `thunders` com atraso de distância/343 m/s.
+  - Filtro de cor: tabela 3D 17³ gerada por momento (dourado, hora azul, noite, nublado),
+    `grade()`. Exposição: base por dia/noite + automática (`CameraAttributesPractical`).
+  - Lente (`scripts/world/lens_fx.gd`, `assets/shaders/post/*.glsl`): CompositorEffect na GPU:
+    nitidez, borda colorida no canto, calor no asfalto (só na câmera aberta), vinheta, grão.
+- `scripts/world/weather_audio.gd`: chuva e vento gerados na hora e trovão sintetizado.
+- `Weather`: estado novo `garoa` (ordem em `weather.json`, campo `ordem`), neblina da manhã à
+  parte do tempo (`fog`, decidida às 4 h, mais provável depois de chuva e sem vento, some entre
+  8 h e 10h30), `visibility_m()`, `force_fog()`. Temporal e chuva têm `raios_s`.
+- Vento do clima nas árvores: global `cv_wind` (m/s) no `foliage.gdshader`.
+- `CameraRig.view`: tecla V alterna isométrica e câmera aberta em perspectiva (vê o horizonte, o
+  relevo distante e o céu). Q/R giram 30° nela.
+- Qualidade em `grafico.qualidade` (baixa, media, alta, ultra; padrão alta). Ultra liga SDFGI.
+
+### O que falta (em ordem)
+1. Ajustar os números olhando numa GPU de verdade (o lavapipe é lento e não mostra bem a
+   volumétrica e o SSR): `exposicao_dia`, `sol_forca`, `ambiente_forca`, força da sombra de nuvem.
+2. Clima regional (cap. 22.3): hoje o tempo é um só no mapa todo. Próximo passo é frente fria que
+   atravessa o mapa e neblina mais grossa na serra pela altitude.
+3. Poças de verdade onde o terreno é baixo (hoje `cv_wet` molha tudo igual), gotas no vidro do
+   carro e limpador.
+4. Faróis com cone e poeira na luz (frente dos veículos), sirene pintando as fachadas.
+5. Nuvem volumétrica de verdade (hoje são camadas 2D no céu + decalque de sombra).
+
+### Cuidados
+- O shader do céu e `Atmosphere.scatter/transmittance` são a mesma conta: mudou um, mude o outro.
+- `fixed_hour` do `SkyRig` continua valendo para fotos.
+- Em teste sem `Atmosphere` (ex.: `water_test`), o `WeatherFx` volta a fazer o céu antigo.
+## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
+
+**Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
+desmembramento "bem realista, com animações", gore no máximo. **Regra fixa:** arma, morte, sangue
+persistente e desmembramento só em adultos. Ele pediu para liberar adolescentes e isso foi
+recusado: adolescente segue o GDD 4.5 (briga de soco, cai nocauteado). Não reabrir.
+
+**Feito (veja `docs/ARQUITETURA.md`, seção "Armas, ferimentos e gore"):**
+- `data/weapons.json`: 120 armas inventadas, 25 calibres, munição, mods, resistência dos
+  materiais, regiões do corpo e o menu de violência (`config.json` → `violencia`).
+- `scripts/combat/`: `weapon.gd` (estado da arma), `ballistics.gd` (tiro, corpo a corpo,
+  explosão), `wounds.gd` (acerto por osso, ferimento, sangramento, ferido grave, cortes),
+  `dismember.gd` (malha cortada com tampa e parte solta), `gore_fx.gd` (sangue, furos, cápsulas,
+  explosão, fumaça), `held_weapon.gd`, `weapon_mesh.gd`, `thrown.gd`, `fire_area.gd`.
+- Animações novas no `HumanAnimator` (mirar, coice, recarga, golpes, reações, agonia, rastejar,
+  choque, mancar). Jogador com arsenal de teste (1–9, Tab, X recarrega, V modo). Policial usa a
+  mesma balística. `SimWorld.wound_down` (ferido grave). Corpos na camada de desenho 11.
+- `tools/combat_test.gd` (no CI) e `tools/combat_shots.gd` (fotos; com lavapipe leva ~10 min).
+
+**Estado:** `combat_test` e `check` passaram localmente antes do último rebase na main (o Murilo
+pediu para subir sem rodar de novo). Conflito resolvido em `db.gd` (manter `street` e `weapons`).
+
+**Próximos passos, em ordem:**
+1. Fotos: o `combat_shots` centra a câmera no jogador; as vítimas ficam atrás do minimapa.
+   Pôr a câmera num marcador entre jogador e vítimas e tirar close do toco e do braço no chão.
+2. Pose de mira: a de pistola sai com o braço esquerdo cruzado; acertar `_weapon_layer` para as
+   duas mãos se encontrarem na arma (usar a posição do `HeldWeapon` como alvo de IK simples).
+3. ~~Lâminas finas~~ **feito** (espessura mínima 7 mm). Corrigido também: trocar de arma duas vezes
+   seguidas deixava a anterior presa na mão (teste `_swap_test`). Fotos agora enquadram as vítimas.
+4. ~~Moradores armados~~ **feito**: tabela `porte` em `weapons.json` (por emprego e traço, só
+   adultos), `Person.weapon`, `SimWorld._arm_people()`; ao ouvir tiro do jogador, armado corajoso,
+   malandro ou policial revida (`SimWorld.fight_back` → `NpcBody._fight_tick` atira com
+   `Ballistics.fire` no grupo `jogador`). Falta: soldado de facção (cap. 48) e fugir/deitar melhor.
+5. Roda de armas fica com a frente da interface: `player.weapon_slots()` e `select_weapon()`.
+6. Loja de armas e munição, registro/número de série raspado, perícia recolhendo cápsulas
+   (`GoreFx.casings_near`) e limpeza de sangue (`GoreFx.clean_around`) pela faxina e chuva.
 ## Bicicleta, skate e surf · branch `claude/project-thread-lxbvun` (base main)
 
 Pedido do Murilo (16/12): mecânica de surf, skate e bicicleta; pistas de skate funcionais em
@@ -540,3 +830,96 @@ Falta / próximos passos:
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
 - Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+
+Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
+parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
+sofisticados conforme a região.
+
+**Feito**
+- `scripts/world/interior/civic_gen.gd` (classe `CivicGen`): plantas de 17 usos novos dentro do
+  `InteriorGen` (que chama `CivicGen.build` quando `CivicGen.handles(uso)`): escola, creche,
+  faculdade, posto_saude (UBS), upa, hospital, bombeiros, delegacia, base_policia, batalhao,
+  hotel, pousada, supermercado, atacarejo, salas_comerciais, kitnets, apartamentos_alto.
+  Esqueleto comum: corredor no eixo comprido, duas faixas de salas, escada enclausurada numa
+  ponta da faixa A (pé, 5 degraus e topo dentro da caixa; o pé fica onde o `nav.gd` espera).
+  Porte por classe/rede (pública × particular), suítes (quarto + banheiro + entradinha), celas
+  com grade (`X` na planta, `C_GRADE`), garagem de viaturas com `veiculos` no def (viatura fica
+  fora: o teto de 2,85 m não cabe o caminhão), hotel com `diaria` no def, empregos por prédio.
+- `apartamentos` com `padrao` = `kitnets` ou `alto` no spec vira o uso correspondente.
+- Catálogo: `tools/content/objetos_servicos.py` → `data/objects/servicos.json` (96 móveis);
+  `tools/content/interiores_servicos.py` → `data/interiors/*.servicos.json` (cômodos, arranjos,
+  programas das salas comerciais e acabamentos); `data/surfaces_servicos.json`. O `DB` junta
+  `X.servicos.json` em `X`. Os dois scripts validam ids de móvel e superfície.
+- Teste: `godot --headless --path . -- --tool=civic_test [--v] [--uso=hotel] [--dump=/tmp/x.json]`
+  (alcance a pé desde a porta da rua passando pelas escadas, cômodos e móveis obrigatórios,
+  unicidade, mesma semente = mesmo prédio).
+
+**Estado do teste**: `civic_test` passa inteiro (46 prédios, ~40 s) e já roda na verificação do
+GitHub. Ajustes que vieram dele: escada virou caixa própria (antes abria buraco no corredor),
+hall do prédio alto com 7 fileiras e portas sociais dos dois apartamentos, divisa das suítes
+vira parede antes da porta, quitinete de até 40 m² usa a planta de sala-quarto
+(`layout_unit(..., {"kitnet": true})`), escola térrea sempre com sala de aula. No mobiliador, as
+fileiras (carteiras, gôndolas, bancos) agora são montadas de uma vez e o caminho é conferido no
+fim (`_rows` → `_rows_pass`, `_fits_direct`): a faculdade de 4 andares caiu de 15 s para 2 s.
+Fileiras de carteira usam corredor de 0,62 m e passagem central (senão a busca de caminho recusa).
+
+**Ligado ao mapa** (`scripts/world/costa_verde/civic_plan.gd`, `data/world/servicos.json`):
+`CivicPlan.of(data, InteriorStreamer.REGIONS)` lê o `predios.dat` uma vez (~0,5 s), estima os
+moradores por bairro e escolhe, por cota, quais prédios viram posto, creche, mercado, base
+comunitária (por bairro) e UPA, hospital, bombeiros, delegacia, batalhão, atacarejo, hotel,
+faculdade (por cidade); pousada em vila/serra/litoral. Todo `campus` é escola (pública ou
+particular pela classe do bairro). Nomes sérios e sem repetir na cidade ("UBS …", "Hospital
+Municipal Dra. …", "3ª Delegacia de Polícia", "Escola Estadual Professora …"), sobrenomes que
+soam como piada ficam de fora. No streamer: `spec_for` → `_civic_spec` põe uso, nome, rede e
+letreiro (cores por uso em `SIGNS`); torre e lâmina entram; prédio de morar vira quitinete
+(bairro D/E, centro velho) ou alto padrão (bairro A); lado máximo de 70 m só para serviço.
+Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]` (na verificação).
+Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
+costas): mercado e atacarejo cheios.
+
+**Próximos passos**
+1. (feito) `civic_test` passando e na verificação do GitHub.
+2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
+3. (feito, ver acima) Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
+   quais prédios viram serviço, por cotas por população (UBS 1/12 mil, UPA e hospital ≥1 por
+   cidade, bombeiros 1/60 mil, delegacia 1/50 mil, batalhão 1 por cidade >100 mil, base
+   comunitária 1 por favela, hotel 2–6 por cidade, pousada em vila/serra/litoral, supermercado
+   1/10 mil, atacarejo 1/100 mil, creche 1/8 mil); `campus` (kind 13) = escola. No
+   `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
+   `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
+   distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
+4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
+   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
+   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
+## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
+
+Pedido do Murilo (2026-12-16): o jogo tem de rodar liso com o mapa inteiro (~343 mil prédios,
+milhares de moradores) e acabar com a espera de ~20 s ao abrir. Branch em cima da `main` (#177)
+com a PR 179 (IA dos moradores, `a69srh`) juntada, porque as duas mexem em `region_sim.gd`.
+Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Person.sim_t`), o
+`region_traffic.gd` e `scripts/life/`; esta frente fica com `_bodies`, `_ground`, `_refresh`,
+`_activate`, o orçamento por quadro, `traffic.gd` da fatia e a abertura.
+
+### Feito
+- `tools/perf_test.gd`: mede a abertura por etapa e os quadros parado e andando.
+  `godot --headless --path . -- --tool=perf_test [--quadros=400] [--etapas] [--limite=50]`.
+- `game_root.gd`: abertura dividida em etapas (`_stage`), com `stage_ms`, sinais `progress` e
+  `ready_to_play`. Com `staged = true` antes do `add_child`, monta um quadro por etapa e fica
+  desligada até terminar. Sem isso (ferramentas e testes), continua montando tudo de uma vez.
+
+### Medições (headless, container Linux, 2026-12-16)
+- Main + PR 179: abertura 17,7 s (trânsito 8,5 s, cidade 3,9 s, células 1,2 s, jogador 1,0 s);
+  quadro médio 72 ms parado, 77 ms andando. 5.732 moradores do mapa ativos.
+- Desligar o `RegionSim` derrubava o quadro de 120 para 20 ms na main antes da PR 179.
+
+### Próximos passos (na ordem)
+1. `RegionSim`: corpos (`_bodies`) sem varrer os 5.700 todo 0,15 s (grade espacial por célula),
+   chão por raio só para quem tem corpo, `_activate` de célula espalhado em vários quadros.
+2. `traffic.gd`: reaproveitar o visual de carro por tipo e cor (VehicleBuilder é da frente dos
+   veículos: só cache por fora, sem mudar o desenho); estacionados distantes sem física.
+3. `scripts/ui/loading_screen.gd` e `main.gd.start_game(opts)` (contrato com a frente da
+   interface: a tela de título só chama `start_game`).
+4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
+5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.

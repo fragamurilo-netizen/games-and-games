@@ -29,6 +29,7 @@ var _last_min := -1.0
 var _cursor := 0
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
+var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
 
 
 func setup(r: CityBuilder.Result, n: Nav) -> void:
@@ -84,6 +85,7 @@ func _generate() -> void:
 	_make_social()
 	for p: Person in people:
 		_place_at_home(p)
+	_arm_people()
 	print("população: %d pessoas em %d casas, %d com emprego (%d ms)" % [people.size(), households.size(), people.filter(func(q: Person) -> bool: return q.job != "" and q.job != "estudante").size(), Time.get_ticks_msec() - t0])
 
 
@@ -510,7 +512,7 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
-	var spd := (RUN if p.running else WALK) * (1.0 if p.on_screen else FAR_MULT)
+	var spd := (RUN if p.running else WALK) * (p.pace if p.on_screen else FAR_MULT)
 	if p.on_screen and p.bid < 0:
 		# na rua: areia fofa e lama deixam o passo mais lento (como o do jogador)
 		spd *= float(Terrain.ground_at(Vector3(p.pos.x, -1000.0, p.pos.z)).get("andar", 1.0))
@@ -808,6 +810,9 @@ func _arrive(p: Person) -> void:
 		p.running = false
 		p.label = "Escondido"
 		return
+	if g.has("then"):
+		apply_then(p, g["then"])
+		return
 	var aid: String = g.get("act", "")
 	if aid == "esperar_onibus":
 		p.state = Person.WAIT
@@ -889,6 +894,25 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		p.label = ad.get("nome", aid)
 	p.goal["min_until"] = Clock.minutes + minf(mins, 15.0)
 	p.act_until = Clock.minutes + mins
+
+
+## Depois de uma reação (LifeSystem): fica parado na pose pedida por um tempo, olhando para o
+## que chamou a atenção. `then` = {pose, label, mins, face}; vazio = segue a vida.
+func apply_then(p: Person, then: Dictionary) -> void:
+	p.running = false
+	if then.is_empty():
+		p.state = Person.IDLE
+		return
+	p.goal = {"act": "reacao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.pose = String(then.get("pose", "em_pe"))
+	p.seat = 0.0
+	p.label = String(then.get("label", ""))
+	p.act_until = Clock.minutes + float(then.get("mins", 5.0))
+	if then.has("face"):
+		var to: Vector3 = then["face"] - p.pos
+		if Vector2(to.x, to.z).length() > 0.05:
+			p.yaw = atan2(to.x, to.z)
 
 
 func _finish(p: Person) -> void:
@@ -1033,6 +1057,10 @@ func _come_back(p: Person, where := Vector3.INF) -> void:
 # ------------------------------------------------------------------ violência e medo
 
 func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void:
+	if life:
+		# com o LifeSystem cada pessoa percebe e reage do jeito dela (na fatia e no mapa gerado)
+		life.stimulus(kind, pos, {"radius": radius, "by_player": by_player})
+		return
 	for p: Person in people:
 		if p.state == Person.DEAD or p.state == Person.AWAY or p.state == Person.RIDE:
 			continue
@@ -1044,8 +1072,24 @@ func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void
 		if by_player:
 			crime_seen.emit(p, kind, pos)
 			p.remember(Clock.minutes, "Viu um(a) %s" % kind)
+		if kind == "disparo" and by_player and p.weapon != "" and p.is_adult() and (brave or "malandro" in p.traits or p.job in ["vigilante", "policial", "policial_noite", "delegado"]):
+			fight_back(p, pos)
+			continue
 		if not brave or d < 6.0:
 			flee(p, pos)
+
+
+## Saca a arma e revida contra quem atirou (GDD 16.2). O corpo na tela (NpcBody) mira e atira.
+func fight_back(p: Person, at: Vector3) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "revidar", "pos": at, "bid": -1, "floor": 0}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 3.0
+	p.pose = "em_pe"
+	p.running = false
+	p.label = "Revidando"
+	p.say(_line("agredido"), 2.0)
 
 
 func flee(p: Person, from: Vector3) -> void:
@@ -1081,6 +1125,8 @@ func hurt(p: Person, dmg: float, from: Vector3, by_player := true, action := "so
 		return 0.0
 	var applied := ActionGate.cap_damage(p, p.health, dmg)
 	p.health -= applied
+	if life and applied > 0.0:
+		life.stimulus("agressao", p.pos, {"by_player": by_player, "victim": p.id})
 	if p.health <= 0.0:
 		kill(p, by_player)
 	elif p.health <= 1.0 and ActionGate.band(p.age) == "adolescente":
@@ -1102,6 +1148,41 @@ func fall_down(p: Person, minutes := 4.0) -> void:
 	p.seat = 0.0
 	p.running = false
 	p.label = "Caído"
+
+
+## Quem anda armado (GDD 16.3, `porte` em data/weapons.json): só adultos, por emprego e traço.
+func _arm_people() -> void:
+	var porte: Dictionary = DB.arms.get("porte", {})
+	for p: Person in people:
+		if not p.is_adult():
+			continue
+		var spec: Dictionary = (porte.get("empregos", {}) as Dictionary).get(p.job, porte.get("padrao", {}))
+		for t in p.traits:
+			var ts: Dictionary = (porte.get("tracos", {}) as Dictionary).get(t, {})
+			if ts.size() > 0 and rng.randf() < float(ts.get("chance", 0.0)):
+				spec = {"chance": 1.0, "armas": ts["armas"]}
+		var list: Array = spec.get("armas", [])
+		if list.size() > 0 and rng.randf() < float(spec.get("chance", 0.0)):
+			p.weapon = String(list[rng.randi() % list.size()])
+
+
+## Ferido grave (tiro, facada, membro perdido): cai, sangra, rasteja e pede ajuda até ser
+## socorrido ou morrer (GDD cap. 4.3). Quem decide a morte é o sangramento (`Wounds`).
+func wound_down(p: Person) -> void:
+	if not ActionGate.allows("tiro", {"age": 30}, p):
+		knock_out(p)
+		return
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "ferido_grave", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 600.0
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Ferido grave"
+	p.fear = 1.0
+	p.say(_line("agredido"), 4.0)
 
 
 ## Cai e fica um tempo no chão; depois levanta com pouca vida e vai embora.

@@ -31,6 +31,10 @@ uniform float emission_strength = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 varying vec3 wnrm;
 
 float hash12(vec2 p) {
@@ -98,7 +102,7 @@ vec2 voronoi(vec2 p) {
 }
 
 // Devolve albedo (rgb) e altura (a). rough_out e ao_out por inout.
-vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
+vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_out) {
 	vec3 ca = color_a.rgb;
 	vec3 cb = color_b.rgb;
 	float h = 0.5;
@@ -170,9 +174,27 @@ vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
 		float j = max(seam(dd.x, 0.006, fw), seam(dd.y, 0.006, fw));
 		float r = hash12(cell);
 		float sp = hash12(floor(uv * 120.0));
-		col = ca * (0.92 + 0.1 * r * var) * (0.94 + 0.08 * sp) * (0.92 + 0.12 * fbm(uv * 1.5));
+		float detail = clamp(1.0 - fw * 25.0, 0.0, 1.0);
+		col = ca * (0.9 + 0.14 * r * var) * (0.94 + 0.08 * sp * detail) * (0.9 + 0.14 * fbm(uv * 1.5));
+		// placa velha escurece e mancha (água de ar-condicionado, ferrugem, terra)
+		col *= 1.0 - 0.12 * smoothstep(0.6, 0.85, fbm(uv * 0.5 + r * 7.0)) * var;
+		// trinca fina em algumas placas
+		if (r > 1.0 - 0.28 * var) {
+			vec2 vo = voronoi(uv * 2.2 / scale + r * 13.0);
+			float crack = (1.0 - smoothstep(0.0, 0.025 + fw * 2.0, vo.x)) * smoothstep(0.35, 0.6, fbm(uv * 1.7 + r));
+			col *= 1.0 - crack * 0.45 * detail;
+			h -= crack * 0.5;
+		}
+		// chiclete pisado (pontinhos escuros espalhados)
+		vec2 gc = floor(uv * 5.0);
+		vec2 go = hash22(gc);
+		float gum = step(0.93, hash12(gc + 3.3)) * (1.0 - smoothstep(0.012, 0.012 + fw, length(fract(uv * 5.0) - go) / 5.0));
+		col = mix(col, ca * 0.45, gum * detail * min(var, 1.0));
+		// quina lascada
+		float chip = step(0.8, hash12(cell + 5.1)) * smoothstep(0.08, 0.02, length(min(f, 1.0 - f))) ;
+		col = mix(col, ca * 0.7, chip * 0.6);
 		col = mix(col, cb, j);
-		h = (1.0 - j) * 0.8 + sp * 0.2;
+		h += (1.0 - j) * 0.8 + sp * 0.2 * detail - chip * 0.4;
 	} else if (pattern == 7) { // areia
 		vec2 w = uv + vec2(fbm(uv * 0.4) * 3.0, 0.0);
 		float rip = sin(w.y * 7.0 + fbm(uv * 1.3) * 5.0) * 0.5 + 0.5;
@@ -217,8 +239,11 @@ vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
 		float wave = sin(q.x * 0.9 + sin(q.y * 0.55) * 2.2);
 		float band = smoothstep(0.28 - fw * 20.0, 0.42 + fw * 20.0, sin(q.y * 0.42 + wave * 1.4));
 		band *= 0.85;
-		vec3 sc = mix(ca, cb, band) * (0.9 + 0.16 * v.y);
-		col = mix(sc * 0.72, sc, stone);
+		vec3 sc = mix(ca, cb, band) * (0.86 + 0.24 * v.y);
+		vec3 sand = vec3(0.42, 0.38, 0.31);
+		col = mix(mix(sc * 0.6, sand, 0.35), sc, stone);
+		// pedra solta ou afundada aqui e ali
+		col *= 1.0 - 0.18 * smoothstep(0.7, 0.9, fbm(uv * 0.8)) * var;
 		h = stone;
 	} else if (pattern == 13) { // carpete
 		float n = hash12(floor(uv * 260.0));
@@ -234,19 +259,135 @@ vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
 		float n2 = fbm(uv * 12.0);
 		col = ca * (0.9 + 0.15 * n * var) * (0.97 + 0.06 * n2);
 		h = n2 * 0.4;
+	} else if (pattern == 16) { // ladrilho hidráulico: quatro ladrilhos formam a flor
+		vec2 q = uv / scale;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		vec2 dd = min(f, 1.0 - f) * scale;
+		float grout = max(seam(dd.x, 0.002, fw), seam(dd.y, 0.002, fw));
+		float detail = clamp(1.0 - fw / scale * 2.5, 0.0, 1.0);
+		vec2 cf = f - round(f);
+		float rc = length(cf);
+		float petal = smoothstep(0.43, 0.41, rc) - smoothstep(0.31, 0.29, rc);
+		float core = smoothstep(0.16, 0.14, rc);
+		float diamond = smoothstep(0.2, 0.18, abs(f.x - 0.5) + abs(f.y - 0.5));
+		float motif = clamp(petal + core + diamond, 0.0, 1.0) * detail;
+		float r = hash12(cell);
+		// desgaste: o desenho some onde mais se pisa e a peça trincada é trocada por outra lisa
+		float worn = smoothstep(0.55, 0.85, fbm(uv * 0.9)) * 0.6 * var;
+		vec3 base = ca * (0.9 + 0.14 * r);
+		col = mix(base, cb * (0.9 + 0.1 * r), motif * (1.0 - worn));
+		col = mix(col, ca * 0.8, step(0.97, r) * 0.7);
+		col = mix(col, vec3(0.35, 0.33, 0.3), grout * detail);
+		rough_out = mix(0.55, 0.9, worn);
+		h = (1.0 - grout) * 0.8 + motif * 0.05;
+	} else if (pattern == 17) { // piso intertravado (tijolinho de concreto, trama de cesto)
+		vec2 q = uv / 0.2;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		bool hor = mod(cell.x + cell.y, 2.0) < 1.0;
+		vec2 g = hor ? vec2(f.x, f.y * 2.0) : vec2(f.x * 2.0, f.y);
+		vec2 bid = cell * 2.0 + (hor ? vec2(0.0, floor(f.y * 2.0)) : vec2(floor(f.x * 2.0), 0.0));
+		vec2 gf = fract(g);
+		vec2 bsz = hor ? vec2(0.2, 0.1) : vec2(0.1, 0.2);
+		vec2 dd = min(gf, 1.0 - gf) * bsz;
+		float j = max(seam(dd.x, 0.004, fw), seam(dd.y, 0.004, fw));
+		float r = hash12(bid);
+		float detail = clamp(1.0 - fw * 14.0, 0.0, 1.0);
+		vec3 paver = mix(ca, cb, r * var) * (0.88 + 0.16 * fbm(uv * 6.0 + r * 9.0));
+		// bordas chanfradas escurecem e o rejunte de areia tem mato em algumas juntas
+		float bevel = 1.0 - smoothstep(0.0, 0.012, min(dd.x, dd.y));
+		paver *= 1.0 - bevel * 0.25 * detail;
+		vec3 joint = mix(vec3(0.33, 0.29, 0.22), vec3(0.18, 0.26, 0.1), step(0.75, fbm(uv * 3.0)));
+		col = mix(paver, joint, j * detail);
+		h = (1.0 - j) * 0.7 + (1.0 - bevel) * 0.3;
+	} else if (pattern == 18) { // piso tátil: 1 alerta (bolinhas), 2 e 3 direcional (barras em x / z)
+		vec2 q = uv / 0.25;
+		vec2 f = fract(q);
+		vec2 dd = min(f, 1.0 - f) * 0.25;
+		float j = max(seam(dd.x, 0.003, fw), seam(dd.y, 0.003, fw));
+		float detail = clamp(1.0 - fw * 20.0, 0.0, 1.0);
+		float relief = 0.0;
+		if (scale < 1.5) {
+			vec2 dq = fract(uv / 0.0416) - 0.5;
+			relief = smoothstep(0.32, 0.22, length(dq));
+		} else {
+			float a = scale < 2.5 ? uv.y : uv.x;
+			relief = smoothstep(0.32, 0.18, abs(fract(a / 0.0833) - 0.5)) * step(0.06, min(f.x, f.y) * 0.25 + 0.03);
+		}
+		relief *= detail;
+		float r = hash12(floor(q));
+		col = ca * (0.88 + 0.12 * r) * (0.92 + 0.12 * relief);
+		col *= 1.0 - 0.2 * smoothstep(0.55, 0.85, fbm(uv * 0.7)) * var;
+		col = mix(col, ca * 0.5, j * detail);
+		h = relief * 0.9 + (1.0 - j) * 0.1;
+	} else if (pattern == 19 || pattern == 20) { // meio-fio de granito (20 = pintado de amarelo ou branco)
+		float fleck = hash12(floor(uv * 140.0));
+		float detail = clamp(1.0 - fw * 30.0, 0.0, 1.0);
+		vec3 gran = vec3(0.36, 0.355, 0.34) * (0.82 + 0.3 * fleck * detail) * (0.9 + 0.15 * fbm(uv * 3.0));
+		if (pattern == 19) {
+			gran = ca * (0.82 + 0.3 * fleck * detail) * (0.9 + 0.15 * fbm(uv * 3.0));
+		}
+		col = gran;
+		if (pattern == 20) {
+			float peel = smoothstep(0.5, 0.62, fbm(uv * 4.0) + 0.25 * var - 0.1);
+			col = mix(ca * (0.85 + 0.15 * fbm(uv * 9.0)), gran, peel);
+			rough_out = mix(0.55, 0.85, peel);
+		}
+		if (vert > 0.5) {
+			// juntas a cada metro e encardido na base, onde a água da sarjeta bate
+			float jj = abs(fract(uv.x) - 0.5) * 2.0;
+			float joint = seam(1.0 - jj, 0.004, fw);
+			col = mix(col, vec3(0.1, 0.1, 0.095), joint * 0.8);
+			float grime = smoothstep(0.07, 0.0, uv.y) * (0.6 + 0.4 * fbm(vec2(uv.x * 3.0, 1.0)));
+			col = mix(col, vec3(0.12, 0.11, 0.08), grime * 0.75);
+			h = (1.0 - joint) * 0.6 + fleck * 0.2;
+		} else {
+			h = fleck * 0.3;
+		}
+	} else if (pattern == 21) { // folhas secas espalhadas (recorte: o fragment descarta o vazio)
+		vec2 c = floor(uv / 0.15);
+		vec2 o = hash22(c) * 0.6 + 0.2;
+		float r = hash12(c + 2.0);
+		vec3 leaf = mix(ca, cb, r) * (0.8 + 0.3 * hash12(c + 5.0));
+		vec2 lp = (fract(uv / 0.15) - o) * 0.15;
+		float vein = 1.0 - smoothstep(0.0, 0.002 + fw, abs(lp.x * 0.7 + lp.y * 0.7));
+		col = leaf * (1.0 - vein * 0.25);
+		h = 0.5;
+		rough_out = 0.95;
 	}
 	return vec4(col, h);
 }
 
+float leaf_cover(vec2 uv, float fw, vec2 luv) {
+	// folha elíptica girada em cada célula; o monte rareia do centro do recorte (UV) para a borda,
+	// então o quadrado que carrega as folhas nunca aparece como quadrado
+	float rad = length(luv * 2.0 - 1.0);
+	float edge = smoothstep(1.0, 0.4, rad);
+	vec2 c = floor(uv / 0.15);
+	if (hash12(c + 7.0) > (0.3 + 0.55 * edge) * variation) {
+		return 0.0;
+	}
+	vec2 o = hash22(c) * 0.6 + 0.2;
+	vec2 lp = (fract(uv / 0.15) - o) * 0.15;
+	float a = hash12(c + 1.0) * 6.2831;
+	vec2 rp = vec2(cos(a) * lp.x - sin(a) * lp.y, sin(a) * lp.x + cos(a) * lp.y);
+	float e = length(rp / vec2(0.058, 0.027));
+	float clump = fbm(uv * 0.9 + 3.0);
+	return step(e, 1.0) * step(0.3 + (1.0 - edge) * 0.55, clump);
+}
+
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
 	// Recorte de paredes do prédio onde está o foco (jogador ou binóculo).
-	if (cut_mode == 1 && abs(building_id - cv_cut_building) < 0.5) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cut_mode == 1 && shadow_pass < 0.5 && abs(building_id - cv_cut_building) < 0.5) {
+		vec3 fwd = normalize(main_fwd);
 		vec2 f2 = normalize(fwd.xz);
 		float side = dot(wpos.xz - cv_focus.xz, f2);
 		if (side < 0.6 && wpos.y > base_y + cv_cut_height) {
@@ -254,8 +395,8 @@ void fragment() {
 		}
 	}
 	// Raio-x pontilhado entre a câmera e o foco.
-	if (cut_mode >= 1 && cv_xray > 0.0 && wpos.y > cv_focus.y + 0.25) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+	if (cut_mode >= 1 && cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 0.25) {
+		vec3 fwd = normalize(main_fwd);
 		vec3 v = wpos - cv_focus;
 		float t = dot(v, fwd);
 		if (t < -0.4) {
@@ -293,17 +434,21 @@ void fragment() {
 		B = vec3(0.0, 1.0, 0.0);
 	}
 	float fw = max(length(fwidth(uv)), 1e-5);
+	float vert = an.y > 0.6 ? 0.0 : 1.0;
+	if (pattern == 21 && leaf_cover(uv, fw, UV) < 0.5) {
+		discard;
+	}
 	float r0 = rough;
 	float ao = 1.0;
-	vec4 s0 = surf(uv, fw, r0, ao);
+	vec4 s0 = surf(uv, fw, vert, r0, ao);
 	vec3 albedo = s0.rgb;
 	if (bump > 0.0) {
 		float e = max(fw * 0.6, 0.004);
 		float rx = r0;
 		float ry = r0;
 		float a1 = 1.0;
-		float hx = surf(uv + vec2(e, 0.0), fw, rx, a1).a;
-		float hy = surf(uv + vec2(0.0, e), fw, ry, a1).a;
+		float hx = surf(uv + vec2(e, 0.0), fw, vert, rx, a1).a;
+		float hy = surf(uv + vec2(0.0, e), fw, vert, ry, a1).a;
 		float k = bump * 0.012 / e;
 		k *= clamp(1.0 - fw * 30.0, 0.15, 1.0);
 		vec3 nb = normalize(n - (T * (hx - s0.a) + B * (hy - s0.a)) * k);

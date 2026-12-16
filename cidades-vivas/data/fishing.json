@@ -1,0 +1,63 @@
+{
+ "_sobre": "Pesca (cap. 12.3 e 15 do GDD). Cada peixe diz em que água vive (mar, alto_mar, mangue, rio, lago), as horas em que mais come, o peso (kg), o preço na venda (R$/kg), a força na briga, a raridade e as iscas que aceita. 'alto_mar' é água do mar com mais de 12 m de fundo (ponta de píer longo, costão fundo). As iscas trocam com 1-4 enquanto pesca. Os píeres de madeira ficam em 'pieres'.",
+ "iscas": [
+  {"id": "camarao", "nome": "Camarão"},
+  {"id": "minhoca", "nome": "Minhoca"},
+  {"id": "massa", "nome": "Massa de pão com milho"},
+  {"id": "artificial", "nome": "Isca artificial (meia-água)"}
+ ],
+ "peixes": [
+  {"id": "tainha", "nome": "Tainha", "aguas": ["mar", "mangue"], "horas": "dia", "peso": [0.5, 3.0], "preco_kg": 22, "forca": 0.8, "raridade": 6, "iscas": ["massa", "camarao"]},
+  {"id": "pescada", "nome": "Pescada-amarela", "aguas": ["mar", "mangue"], "horas": "noite", "peso": [0.6, 5.0], "preco_kg": 34, "forca": 1.0, "raridade": 5, "iscas": ["camarao"]},
+  {"id": "corvina", "nome": "Corvina", "aguas": ["mar"], "horas": "qualquer", "peso": [0.4, 3.5], "preco_kg": 26, "forca": 1.0, "raridade": 6, "iscas": ["camarao", "minhoca"]},
+  {"id": "robalo", "nome": "Robalo-flecha", "aguas": ["mar", "mangue", "rio"], "horas": "madrugada", "peso": [1.0, 12.0], "preco_kg": 55, "forca": 1.6, "raridade": 2, "iscas": ["camarao", "artificial"]},
+  {"id": "robalo_peva", "nome": "Robalo-peva", "aguas": ["mangue", "mar"], "horas": "madrugada", "peso": [0.4, 2.5], "preco_kg": 42, "forca": 1.2, "raridade": 4, "iscas": ["camarao", "artificial"]},
+  {"id": "sargo", "nome": "Sargo", "aguas": ["mar"], "horas": "dia", "peso": [0.3, 1.8], "preco_kg": 24, "forca": 1.1, "raridade": 5, "iscas": ["camarao"]},
+  {"id": "carapeba", "nome": "Carapeba", "aguas": ["mar", "mangue"], "horas": "dia", "peso": [0.2, 1.2], "preco_kg": 20, "forca": 0.7, "raridade": 7, "iscas": ["camarao", "minhoca"]},
+  {"id": "bagre_mar", "nome": "Bagre-do-mar", "aguas": ["mar", "mangue"], "horas": "noite", "peso": [0.3, 3.0], "preco_kg": 12, "forca": 0.9, "raridade": 8, "iscas": ["camarao", "minhoca", "massa"]},
+  {"id": "xareu", "nome": "Xaréu", "aguas": ["mar", "alto_mar"], "horas": "dia", "peso": [2.0, 15.0], "preco_kg": 18, "forca": 2.0, "raridade": 2, "iscas": ["artificial", "camarao"]},
+  {"id": "anchova", "nome": "Anchova", "aguas": ["mar", "alto_mar"], "horas": "madrugada", "peso": [1.0, 6.0], "preco_kg": 30, "forca": 1.5, "raridade": 3, "iscas": ["artificial"]},
+  {"id": "linguado", "nome": "Linguado", "aguas": ["mar"], "horas": "noite", "peso": [0.5, 4.0], "preco_kg": 60, "forca": 0.9, "raridade": 2, "iscas": ["camarao"]},
+  {"id": "baiacu", "nome": "Baiacu", "aguas": ["mar", "mangue"], "horas": "qualquer", "peso": [0.2, 0.8], "preco_kg": 0, "forca": 0.5, "raridade": 6, "iscas": ["camarao", "minhoca", "massa"], "descarte": "Baiacu é venenoso: volta para a água."},
+  {"id": "cavala", "nome": "Cavala", "aguas": ["alto_mar"], "horas": "dia", "peso": [2.0, 12.0], "preco_kg": 38, "forca": 1.8, "raridade": 5, "iscas": ["artificial", "camarao"]},
+  {"id": "dourado_mar", "nome": "Dourado-do-mar", "aguas": ["alto_mar"], "horas": "dia", "peso": [3.0, 20.0], "preco_kg": 45, "forca": 2.2, "raridade": 3, "iscas": ["artificial"]},
+  {"id": "garoupa", "nome": "Garoupa", "aguas": ["alto_mar"], "horas": "qualquer", "peso": [2.0, 25.0], "preco_kg": 70, "forca": 2.0, "raridade": 2, "iscas": ["camarao"]},
+  {"id": "olho_de_boi", "nome": "Olho-de-boi", "aguas": ["alto_mar"], "horas": "dia", "peso": [5.0, 40.0], "preco_kg": 40, "forca": 2.6, "raridade": 1, "iscas": ["artificial"]},
+  {"id": "badejo", "nome": "Badejo", "aguas": ["alto_mar"], "horas": "noite", "peso": [2.0, 18.0], "preco_kg": 65, "forca": 1.9, "raridade": 2, "iscas": ["camarao", "artificial"]},
+  {"id": "tucunare", "nome": "Tucunaré", "aguas": ["rio", "lago"], "horas": "dia", "peso": [0.8, 6.0], "preco_kg": 35, "forca": 1.7, "raridade": 3, "iscas": ["artificial"]},
+  {"id": "traira", "nome": "Traíra", "aguas": ["rio", "lago"], "horas": "noite", "peso": [0.5, 4.0], "preco_kg": 18, "forca": 1.3, "raridade": 6, "iscas": ["artificial", "minhoca"]},
+  {"id": "tilapia", "nome": "Tilápia", "aguas": ["lago", "rio"], "horas": "dia", "peso": [0.3, 2.5], "preco_kg": 16, "forca": 0.9, "raridade": 9, "iscas": ["massa", "minhoca"]},
+  {"id": "lambari", "nome": "Lambari", "aguas": ["rio", "lago"], "horas": "dia", "peso": [0.03, 0.15], "preco_kg": 25, "forca": 0.3, "raridade": 10, "iscas": ["massa", "minhoca"]},
+  {"id": "piau", "nome": "Piau", "aguas": ["rio"], "horas": "dia", "peso": [0.3, 2.0], "preco_kg": 20, "forca": 1.0, "raridade": 6, "iscas": ["massa", "minhoca"]},
+  {"id": "pacu", "nome": "Pacu", "aguas": ["rio", "lago"], "horas": "dia", "peso": [1.0, 8.0], "preco_kg": 28, "forca": 1.6, "raridade": 3, "iscas": ["massa"]},
+  {"id": "curimbata", "nome": "Curimbatá", "aguas": ["rio"], "horas": "qualquer", "peso": [0.5, 4.0], "preco_kg": 14, "forca": 1.1, "raridade": 5, "iscas": ["massa", "minhoca"]},
+  {"id": "dourado_rio", "nome": "Dourado", "aguas": ["rio"], "horas": "dia", "peso": [2.0, 18.0], "preco_kg": 48, "forca": 2.4, "raridade": 1, "iscas": ["artificial", "minhoca"]},
+  {"id": "pintado", "nome": "Pintado", "aguas": ["rio"], "horas": "noite", "peso": [3.0, 30.0], "preco_kg": 52, "forca": 2.1, "raridade": 1, "iscas": ["minhoca"]},
+  {"id": "jau", "nome": "Jaú", "aguas": ["rio"], "horas": "noite", "peso": [10.0, 60.0], "preco_kg": 30, "forca": 3.0, "raridade": 0.3, "iscas": ["minhoca"]},
+  {"id": "tambaqui", "nome": "Tambaqui", "aguas": ["lago", "rio"], "horas": "dia", "peso": [2.0, 15.0], "preco_kg": 26, "forca": 1.8, "raridade": 2, "iscas": ["massa"]},
+  {"id": "carpa", "nome": "Carpa", "aguas": ["lago"], "horas": "qualquer", "peso": [1.0, 10.0], "preco_kg": 15, "forca": 1.5, "raridade": 4, "iscas": ["massa", "minhoca"]},
+  {"id": "acara", "nome": "Acará", "aguas": ["lago", "rio", "mangue"], "horas": "dia", "peso": [0.1, 0.6], "preco_kg": 14, "forca": 0.6, "raridade": 7, "iscas": ["minhoca", "massa"]}
+ ],
+ "lixo": [
+  {"nome": "Chinelo velho", "chance": 0.03},
+  {"nome": "Sacola plástica", "chance": 0.04},
+  {"nome": "Galho", "chance": 0.03}
+ ],
+ "regras": {
+  "arremesso_min": 6.0,
+  "arremesso_max": 30.0,
+  "espera_media": 16.0,
+  "bonus_hora": 2.2,
+  "bonus_isca": 2.5,
+  "bonus_chuva": 1.3,
+  "janela_fisgar": 0.95,
+  "linha_max": 48.0,
+  "recolher": 2.4,
+  "fundo_alto_mar": 12.0,
+  "caixa_kg": 40.0
+ },
+ "compradores": ["balcao_quiosque", "balcao_bar", "caixa"],
+ "pieres": [
+  {"nome": "Píer da Aurora", "cidade": "porto_aurora", "x": 120.0, "z0": 50.0, "comprimento": 100.0, "largura": 2.8}
+ ]
+}

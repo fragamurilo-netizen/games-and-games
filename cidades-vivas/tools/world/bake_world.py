@@ -592,6 +592,227 @@ def gen_vicinais(src, g, h, info, block, rng, nz, highways):
     return out
 
 
+BEACH_STEP = 24.0
+BEACH_NAMES = ["do Cação", "do Robalo", "da Tainha", "da Garoupa", "da Pedra Branca", "da Areia Fina", "do Coqueiral", "das Pitangueiras",
+               "do Guaiamum", "da Ventania", "do Mar Manso", "da Ponta Grossa", "do Saco Fundo", "da Barra Velha", "do Canto Escuro",
+               "do Caraguatá", "do Estaleiro", "dos Pescadores", "do Cambucá", "das Ostras", "das Canoas", "do Remanso", "do Gravatá",
+               "do Jacaré", "do Pontal", "das Conchas Brancas", "Vermelha", "Brava", "Mansa", "do Meio", "do Cascalho", "da Figueira",
+               "do Sapê", "das Gaivotas Velhas", "do Ingá", "da Restinga", "do Maciço", "das Garças", "do Peixe-Galo", "da Cruz",
+               "do Sambaqui", "do Arraial", "da Aroeira", "do Cardume", "da Caravela", "do Ouriço", "das Tartarugas", "do Mero",
+               "da Enseada Pequena", "do Pirá", "das Andorinhas", "do Sargaço", "da Jangada", "do Siri", "das Amendoeiras"]
+
+
+def build_beaches(g, h, info, biome, plan, rng):
+    """Praias para o jogo pôr guarda-sol, quiosque, salva-vidas, barco e coqueiro: cada praia é uma
+    linha de pontos na beira d'água (de 24 em 24 m) com a direção da terra e a largura da areia."""
+    sand = biome == AREIA
+    lab, n = ndimage.label(sand)
+    if n == 0:
+        return []
+    gz, gx = np.gradient(ndimage.gaussian_filter(info["d_land"], 2.0))
+    shore = sand & (info["d_land"] <= g.res * 1.5)
+    city = plan.city_mask
+    out = []
+    names_used = set()
+    sizes = ndimage.sum(sand, lab, np.arange(1, n + 1))
+    for k in range(1, n + 1):
+        if sizes[k - 1] * g.res * g.res < 6000.0:
+            continue
+        jj, ii = np.nonzero(shore & (lab == k))
+        if len(ii) < 4:
+            continue
+        # um ponto por bloco de 24 m, encadeado pelo vizinho mais perto
+        key = np.stack([np.floor(g.xs[ii] / BEACH_STEP), np.floor(g.zs[jj] / BEACH_STEP)], axis=1)
+        _, first = np.unique(key, axis=0, return_index=True)
+        ii, jj = ii[first], jj[first]
+        pts = np.stack([g.xs[ii], g.zs[jj]], axis=1)
+        order = [int(np.argmin(pts[:, 0] + pts[:, 1] * 0.001))]
+        left = set(range(len(pts))) - set(order)
+        while left:
+            last = pts[order[-1]]
+            cand = np.array(sorted(left))
+            d = np.hypot(pts[cand, 0] - last[0], pts[cand, 1] - last[1])
+            m = int(np.argmin(d))
+            if d[m] > BEACH_STEP * 4:
+                break
+            order.append(int(cand[m]))
+            left.discard(int(cand[m]))
+        rec = []
+        urb = 0
+        for o in order:
+            i, j = ii[o], jj[o]
+            nx, nzv = gx[j, i], gz[j, i]
+            ln = math.hypot(nx, nzv)
+            if ln < 1e-6:
+                continue
+            nx, nzv = nx / ln, nzv / ln
+            # largura: anda terra adentro enquanto for areia
+            w = 0.0
+            while w < 220.0:
+                px, pz = g.xs[i] + nx * (w + 5.0), g.zs[j] + nzv * (w + 5.0)
+                ci, cj = int(round((px - g.x0) / g.res)), int(round((pz - g.z0) / g.res))
+                if not (0 <= ci < g.w and 0 <= cj < g.h) or biome[cj, ci] != AREIA:
+                    break
+                w += 5.0
+            if w < 12.0:
+                continue
+            bx, bz = g.xs[i] + nx * (w + 25.0), g.zs[j] + nzv * (w + 25.0)
+            ci, cj = int(round((bx - g.x0) / g.res)), int(round((bz - g.z0) / g.res))
+            u = 1 if (0 <= ci < g.w and 0 <= cj < g.h and city[cj, ci]) else 0
+            urb += u
+            rec.append([round(float(g.xs[i]), 1), round(float(g.zs[j]), 1), round(float(nx), 3), round(float(nzv), 3), round(w, 1), u])
+        if len(rec) < 4:
+            continue
+        # nome: o bairro de praia mais perto, senão um nome de praia
+        mid = rec[len(rec) // 2]
+        nome = ""
+        for dd in plan.districts:
+            if dd["nome"].startswith("Praia") and math.hypot(dd["c"][0] - mid[0], dd["c"][1] - mid[1]) < 2500.0 and dd["nome"] not in names_used:
+                nome = dd["nome"]
+                break
+        if not nome:
+            pool = [x for x in BEACH_NAMES if ("Praia " + x) not in names_used]
+            nome = "Praia " + (pool[int(rng.integers(len(pool)))] if pool else "Comprida %d" % len(out))
+        names_used.add(nome)
+        out.append({"nome": nome, "urbana": urb > len(rec) * 0.4, "pts": rec})
+    return out
+
+
+_FEM = {"ponte", "pista", "prainha", "praia", "cachoeira", "serra", "aldeia", "usina", "ilha",
+        "ponta", "fazenda", "vila", "lagoa", "barra", "costa", "mata", "pedra", "casa", "igreja",
+        "capela", "torre", "mina", "estação", "fonte", "gruta", "represa", "enseada", "colônia"}
+_MASC = {"farol", "mosteiro", "observatório", "encontro", "garimpo", "morro", "porto", "rio",
+         "sítio", "engenho", "forte", "mirante", "pico", "vale", "planalto", "capim-santo", "saco",
+         "pontal", "arraial", "quilombo", "convento", "seminário", "cais", "posto", "alto"}
+
+
+def _art(nome):
+    """Artigo certo para "Estrada ___ X": substantivo comum leva do/da; nome próprio de lugar
+    (Itaúna, Santa Rita, Boa Esperança) leva "de", como se fala."""
+    w = nome.split()[0].lower()
+    if w in _FEM:
+        return "da"
+    if w in _MASC:
+        return "do"
+    return "de"
+
+
+def build_links(src, g, h, info, plan, water_any, highways, rng):
+    """Liga o que estava solto: cada vila e cada lugar marcado (farol, cachoeira, mosteiro,
+    garimpo, aldeia...) ganha estrada até a rodovia mais perto, e cada rodovia que chega numa
+    cidade continua como avenida até o centro. O traçado é o de menor custo sobre o relevo
+    (contorna morro, faz serpentina na serra, cruza rio só onde precisa); o perfil depois decide
+    ponte, corte e túnel."""
+    res = g.res
+    hs = ndimage.gaussian_filter(h, 1.0)
+    roadm = np.zeros(g.shape(), bool)
+
+    def mark(pts):
+        ix = np.clip(np.rint((pts[:, 0] - g.x0) / res).astype(int), 0, g.w - 1)
+        iz = np.clip(np.rint((pts[:, 1] - g.z0) / res).astype(int), 0, g.h - 1)
+        roadm[iz, ix] = True
+
+    for hw in highways:
+        if hw["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra"):
+            mark(resample(hw["pts"], res * 0.5))
+    extra = np.ones(g.shape(), np.float64)
+    extra[water_any] = 14.0
+    extra[info["ocean"]] = 1e4
+    extra[plan.city_mask] = 1.8
+    extra[info["wpa"] > 0.3] = 1e4
+
+    def go(c, goal, gmax, city_ok=False, margin=2500.0):
+        jj, ii = np.nonzero(goal)
+        if len(jj) == 0:
+            return None
+        gx, gz = g.xs[ii], g.zs[jj]
+        k = int(np.argmin(np.hypot(gx - c[0], gz - c[1])))
+        x0, x1 = min(c[0], gx[k]) - margin, max(c[0], gx[k]) + margin
+        z0, z1 = min(c[1], gz[k]) - margin, max(c[1], gz[k]) + margin
+        c0, c1 = max(0, int((x0 - g.x0) / res)), min(g.w, int((x1 - g.x0) / res) + 1)
+        r0, r1 = max(0, int((z0 - g.z0) / res)), min(g.h, int((z1 - g.z0) / res) + 1)
+        ex = extra[r0:r1, c0:c1].copy()
+        if city_ok:
+            ex[plan.city_mask[r0:r1, c0:c1]] = 1.0
+            ex[roadm[r0:r1, c0:c1]] = 1.0
+        else:
+            ex[roadm[r0:r1, c0:c1]] = 0.35
+        sj = int(np.clip(round((c[1] - g.z0) / res), r0, r1 - 1)) - r0
+        si = int(np.clip(round((c[0] - g.x0) / res), c0, c1 - 1)) - c0
+        path = terra.route(hs[r0:r1, c0:c1], ex, goal[r0:r1, c0:c1], sj, si, res, gmax, 5.0)
+        if len(path) < 3:
+            return None
+        pts = np.stack([g.xs[path[:, 1] + c0], g.zs[path[:, 0] + r0]], axis=1).astype(np.float64)
+        # tira o serrilhado da grade: média móvel e reamostragem
+        for _ in range(3):
+            pts[1:-1] = (pts[:-2] + pts[1:-1] * 2.0 + pts[2:]) * 0.25
+        return resample(pts, 25.0)
+
+    links = []
+    for v in src["vilas"]:
+        c = km([v["c"]])[0]
+        jj, ii = np.nonzero(roadm)
+        if len(jj) and np.hypot(g.xs[ii] - c[0], g.zs[jj] - c[1]).min() < 350.0:
+            continue
+        cls = "rodovia" if v["r"] >= 0.3 else "estrada_terra"
+        pts = go(c, roadm, 0.09 if cls == "rodovia" else 0.16)
+        if pts is None:
+            continue
+        nome = ("Acesso a %s" % v["nome"]) if cls == "rodovia" else ("Estrada %s %s" % (_art(v["nome"]), v["nome"]))
+        links.append({"nome": nome, "cls": cls, "pts": pts})
+        mark(pts)
+    for m in src["marcos"]:
+        if m.get("tipo") == "plataforma":
+            continue
+        c = km([m["c"]])[0]
+        ci, cj = int(round((c[0] - g.x0) / res)), int(round((c[1] - g.z0) / res))
+        if not (0 <= ci < g.w and 0 <= cj < g.h) or info["ocean"][cj, ci]:
+            continue
+        jj, ii = np.nonzero(roadm)
+        if len(jj) and np.hypot(g.xs[ii] - c[0], g.zs[jj] - c[1]).min() < 250.0:
+            continue
+        pts = go(c, roadm, 0.18)
+        if pts is None:
+            continue
+        links.append({"nome": "Estrada %s %s" % (_art(m["nome"]), m["nome"]), "cls": "estrada_terra", "pts": pts})
+        mark(pts)
+    # rodovia que chega na cidade continua como avenida até o miolo
+    n_av = 0
+    for city in plan.cities:
+        cdef = city["def"]
+        if cdef is None:
+            continue
+        target = np.zeros(g.shape(), bool)
+        for av in cdef.get("avenidas", []):
+            p = catmull(km(av["pontos"]), 10.0)
+            ix = np.clip(np.rint((p[:, 0] - g.x0) / res).astype(int), 0, g.w - 1)
+            iz = np.clip(np.rint((p[:, 1] - g.z0) / res).astype(int), 0, g.h - 1)
+            target[iz, ix] = True
+        for did in city["ids"][:3]:
+            d = plan.districts[did - 1]["c"]
+            i0, j0 = int(round((d[0] - g.x0) / res)), int(round((d[1] - g.z0) / res))
+            target[max(0, j0 - 2):j0 + 3, max(0, i0 - 2):i0 + 3] = True
+        target &= ~info["ocean"]
+        cm = city["mask"]
+        for hw in highways:
+            if hw["cls"] not in ("rodovia", "rodovia_dupla", "estrada_terra"):
+                continue
+            for end in (hw["pts"][0], hw["pts"][-1]):
+                ei, ej = int(round((end[0] - g.x0) / res)), int(round((end[1] - g.z0) / res))
+                r = int(700.0 / res)
+                win = cm[max(0, ej - r):ej + r + 1, max(0, ei - r):ei + r + 1]
+                if not win.any():
+                    continue
+                pts = go(end, target, 0.08, city_ok=True, margin=1500.0)
+                if pts is None or len(pts) < 3:
+                    continue
+                cdef.setdefault("avenidas", []).append({"nome": hw["nome"], "pontos": (pts / 1000.0).tolist()})
+                n_av += 1
+    log("ligações: %d estradas novas (%.0f km), %d entradas de cidade" % (
+        len(links), sum(np.linalg.norm(np.diff(l["pts"], axis=0), axis=1).sum() for l in links) / 1000.0, n_av))
+    return links
+
+
 def slope_of(h, g):
     gz, gx = np.gradient(h, g.res)
     return np.hypot(gx, gz)
@@ -737,7 +958,7 @@ def build_biomes(src, g, nz, h, info, river_acc, water_lr, city_urban, park_mask
     mang = (h < sea + 1.6) & info["land"] & (info["d_land"] < 900) & np.isfinite(d) & (d < hw + 900)
     b = np.where(mang, MANGUE, b)
     # praia
-    bw = 55.0 + 60.0 * (nz.fbm(X / 900.0, Z / 900.0, 2) * 0.5 + 0.5)
+    bw = info["beach_w"]
     beach = info["land"] & (info["d_land"] < bw) & (h < 5.0) & (slope < 0.25)
     b = np.where(beach, AREIA, b)
     b = np.where(beach & (h > 3.0) & (info["d_land"] > bw * 0.7), RESTINGA, b)
@@ -824,6 +1045,8 @@ def main():
     log("relevo base")
     h = erode_terrain(src, g, nz, h, info, rng)
 
+    # largura da praia (a mesma para o bioma e para a cidade, que para atrás da areia)
+    info["beach_w"] = (55.0 + 75.0 * (nz.fbm(info["X"] / 900.0, info["Z"] / 900.0, 2) * 0.5 + 0.5)).astype(np.float32)
     # cidades: contornos e bairros (antes dos rios: o plano urbano é aplainado)
     plan = cityplan.CityPlan(src, g, nz, rng, info, PA_RECT)
     main_roads = [catmull(km(r["pontos"]), 25.0) for r in src["rodovias"] if r["classe"] in ("rodovia", "rodovia_dupla", "estrada_terra")]
@@ -878,11 +1101,25 @@ def main():
             if e["tipo"] == "pista_aviao":
                 a, b = km([e["de"]])[0], km([e["ate"]])[0]
                 highways.append({"nome": e["nome"], "cls": "pista_aviao", "pts": resample(np.array([a, b]), 25.0), "largura": e["largura"]})
+    highways += build_links(src, g, h, info, plan, water_any, highways, rng)
     block = (water_any | plan.city_mask.astype(bool) | (info["wpa"] > 0.3)).astype(np.uint8)
     vic = gen_vicinais(src, g, h, info, block, rng, nz, [r for r in highways if r["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra")])
     profiled = highways + vic
     for rd in profiled:
         rd["y"], rd["flags"] = road_profile(g, h, water_any, rd["pts"], rd["cls"], levels_fn)
+    # estrada vicinal não tem túnel: onde precisaria, ela acaba antes (é ramal de fazenda)
+    kept = []
+    for rd in profiled:
+        if rd["cls"] == "vicinal" and (rd["flags"] & 4).any():
+            k = int(np.argmax((rd["flags"] & 4) > 0)) - 3
+            if k < 8:
+                continue
+            for key in ("pts", "y", "flags"):
+                rd[key] = rd[key][:k]
+        kept.append(rd)
+    kept_ids = {id(r) for r in kept}
+    vic = [r for r in vic if id(r) in kept_ids]
+    profiled = kept
     h, corridor = carve_roads(g, h, profiled)
     n_tun = sum(int(((rd["flags"] & 4) > 0).sum()) for rd in profiled)
     log("rodovias: %d, perfis e cortes (%.1f km de túnel)" % (len(highways), n_tun * 25.0 / 1000.0))
@@ -935,6 +1172,9 @@ def main():
     urban, parks = plan.urban_masks(streets, buildings)
     biome, flags = build_biomes(src, g, nz, h, info, river_acc, water_lr, urban, parks, corridor, rng, plan=plan, creek_acc=creek_acc)
     log("biomas")
+    beaches = build_beaches(g, h, info, biome, plan, rng)
+    log("praias: %d (%.1f km de areia, %d urbanas)" % (len(beaches), sum(len(b["pts"]) for b in beaches) * BEACH_STEP / 1000.0,
+                                                    sum(1 for b in beaches if b["urbana"])))
 
     # ---- saída: relevo
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1023,6 +1263,7 @@ def main():
         "rodovias": [{"id": r.get("id", ""), "nome": r["nome"], "cls": r["cls"], "c": [round(float(v), 1) for v in r["pts"][len(r["pts"]) // 2]]} for r in highways],
         "areas": [{"tipo": a["tipo"], "c": [round(a["x"], 1), round(a["z"], 1)], "w": round(a["w"], 1), "d": round(a["d"], 1),
                    "rot": round(a["rot"], 3), "bairro": a["dist"]} for a in plan.areas],
+        "praias": beaches,
         "contagem": {"predios": len(buildings), "vias": len(chunks)},
     }
     if not args.rapido:

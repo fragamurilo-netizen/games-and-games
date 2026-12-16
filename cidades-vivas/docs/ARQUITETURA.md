@@ -29,6 +29,17 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
   avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
   árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
+- Rua por cima disso, tudo regrado por `data/rua.json`:
+  `city/road_surface.gd` (`RoadSurface`, malha do asfalto com coordenadas da própria rua para o
+  shader `rua.gdshader`: trilha de pneu, sarjeta, remendos, trincas, poças; tinta gasta pela
+  idade da rua), `city/street_dressing.gd` (`StreetDressing`: calçada por lote, meio-fio,
+  rampas com colisão inclinada, piso tátil, bocas de lobo, golas, folhas e capim),
+  `city/road_marking.gd` (`RoadMarking`: PARE, setas, vagas, área de ônibus, lombada da escola,
+  nariz dos canteiros) e `city/street_props.gd` (`StreetProps`: fiação entre os postes, ramais,
+  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba) e
+  `city/backyard_fill.gd` (`BackyardFill`: o miolo de cada quarteirão é repartido entre os
+  prédios e vira quintal, com muro de divisa, piso, edícula, árvore, varal e tanque; muros e
+  edículas entram como sólidos na `Nav` por `Result.nav_blocks`).
 - Água (cap. 12.5/22.4): `world/ocean.gd` (`Ocean`, mar com ondas que refratam e quebram, maré,
   retornos, empuxo `floater.gd`, lancha e carro na água; `blend_to` troca o mar aos poucos),
   `actors/swimmer.gd` (nado, fôlego, afogamento, roupa e pistola molhadas, reboque),
@@ -36,8 +47,10 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   Parâmetros em `data/water.json`; teste `tools/water_test.gd`.
 - Clima: `world/weather.gd` (`Weather`, `data/weather.json`): sol, nublado, chuva, temporal e
   ressaca; o vento decide o mar e a chuva liga `cv_wet`.
-- Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, madeira…, com
-  recorte de parede e raio-x perto do jogador), `glass`, `water`, `terrain`, `foliage`,
+- Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, ladrilho
+  hidráulico, intertravado, piso tátil, granito, madeira…, com recorte de parede e raio-x perto
+  do jogador), `rua` (asfalto e tinta de faixa), `glass`, `water`, `terrain`, `foliage` (copa,
+  palmeira e capim),
   `character` e `outline` (contorno leve de "maquete").
 
 ## Gente
@@ -54,6 +67,74 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   cima ligadas pelas escadas. Rua custa caro; faixa de pedestre é barata.
 - `actors/npc_manager.gd` dá corpo (`npc_body.gd`) a quem está a ~60 m da câmera.
 
+## Vida interior dos moradores (`scripts/life/`)
+
+- `life/life_system.gd` (`LifeSystem`, `game.life`) fica por cima da rotina (SimWorld na fatia,
+  RegionSim no mapa gerado) e vale para os dois. Dados em `data/life/vida.json`.
+- **Perceber:** `life.stimulus(tipo, pos, {radius, by_player, victim})`. Chegam aqui o
+  `SimWorld.scare` (tiro, assalto, arrombamento, barulho), o `SimWorld.hurt` (agressão), a morte
+  de alguém (`person_died`) e o `Bus.noise` (buzina, batida). Cada pessoa no alcance ouve e/ou
+  vê (visão para a frente, sono e parede reduzem), do mais perto para o mais longe.
+- **Multidão:** `life/crowd.gd` (`Crowd`, em `life.crowd`, rodado a cada quadro só para quem
+  tem corpo na tela). Desvio pela direita de quem vem de frente (`Person.dodge` vira o ombro no
+  `HumanAnimator`), contorno de parado e caído, ceder a vez ao cruzar (só vê quem está no campo
+  de visão: quem vem pelo lado pega de surpresa), fila atrás de quem parou, separação de quem se
+  encosta, desvio limitado à linha da rota (`_keep_on_route`) e o jogador a pé como obstáculo.
+  `Person.pace` (0..1) freia o passo em `SimWorld._walk` e `RegionSim._step`. Encontrão: os dois
+  perdem o passo (`Person.bump`, `bump_side`, `bump_hard`; o `NpcBody` toca "esbarrao" de ombro
+  ou "cambalear") e falam pelo jeito (desculpa, "tudo bem" ou reclamação). Teste: `crowd_test`
+  (a parte de lógica roda sem o jogo a 60 quadros por segundo; `--so-logica` roda só ela).
+- **Sentir e lembrar:** `life/mind.gd` (`Mind`, em `Person.mind`, criada só quando precisa):
+  jeito em seis eixos (fixo por pessoa, puxado pelos traços), emoções com meia-vida, memória com
+  peso (o que marcou fica), opinião sobre conhecidos e sobre o jogador.
+- **Reagir:** a resposta é sorteada pelos pesos de `estimulos.*.respostas`, multiplicados pelo
+  jeito: fugir, abaixar, olhar, filmar, chegar perto, ligar para a polícia ou para o socorro,
+  socorrer, mandar parar, proteger a criança da casa, correr para um adulto. Cada resposta tem
+  prioridade e teto por acontecimento. Quem liga para a polícia depois de ver o jogador chama
+  `CrimeSystem.reported`. A reação usa os estados que já existiam (`flee`, `ACT` com pose) e o
+  gancho `SimWorld.apply_then` (andar até um ponto e ficar lá numa pose).
+- **Regras de idade:** criança só usa as respostas de `LifeSystem.CHILD_OK` (nunca se aproxima
+  do perigo); resposta `so_adulto` nunca sai para menor de 18. Aqui ninguém fere ninguém: dano
+  continua só em `SimWorld.hurt`, pelo `ActionGate`.
+- **Conviver:** vizinhos e colegas que se cruzam na rua se cumprimentam ou param para conversar;
+  na conversa cada um conta o que mais marcou e o outro passa a saber de ouvir falar (a opinião
+  sobre o jogador corre de boca em boca). Com fama ruim, as pessoas evitam o jogador.
+- **Dia a dia:** acontecimentos sorteados por pessoa e por dia (`eventos`), com sorteio fixo.
+  `LifeSystem.extend_plan` acrescenta à agenda do `RegionSim._plan` a missa de domingo, a
+  caminhada cedo, a saída à noite e o futebol, conforme o jeito de cada um (`agenda`).
+- A ficha da pessoa ganhou "Sente", "Pensa em" e "De você" (`LifeSystem.dossier`).
+- Teste: `tools/life_test.gd` (CI).
+
+## Trânsito do mapa gerado (`scripts/traffic/flow/` + `region_traffic.gd`)
+
+- `world/costa_verde/street_graph.gd`: além de ligar as pontas, agora calcula onde as ruas se
+  cruzam (o gerador traça cada rua como uma linha solta) e onde uma ponta encosta em outra (T).
+  Vértices a menos de 13 m de um cruzamento saem, para o trecho de chegada ficar reto.
+- `traffic/flow/lane_net.gd` (`LaneNet`): faixas por sentido e hierarquia de cada classe de via,
+  raio e linha de retenção de cada cruzamento e quem manda nele: semáforo (duas fases por eixo,
+  onda verde), preferencial (a via menor tem PARE e espera brecha) ou livre (preferência de quem
+  vem pela direita). `traffic/flow/signal_poles.gd` desenha os semáforos perto do jogador.
+- `world/costa_verde/region_traffic.gd` (`RegionTraffic`): cada carro tem rota (A*), perfil de
+  motorista (`data/traffic/fluxo.json`: calmo, normal, apressado, agressivo, idoso, aprendiz;
+  a idade e os traços de quem dirige pesam), modelo IDM, curva suave dentro do cruzamento, troca
+  de faixa (ultrapassar, virar, voltar para a direita), brecha para entrar e para virar à
+  esquerda, não fecha o cruzamento, contorna carro parado pela contramão, buzina, abre para
+  sirene, moto no corredor, mais devagar na chuva e na curva, vermelho tratado como PARE por
+  parte dos motoristas de madrugada. A quantidade segue a hora (`por_hora`) e o tipo de veículo
+  segue a via. O que o motorista enxerga é o que está no caminho dele (`_scan`): carro,
+  destroço, jogador, pedestre. Todo carro leva gente (`VehicleCrew._staff`).
+- Teste: `tools/traffic_test.gd` (CI).
+- `flow/responders.gd` (`Responders`, `region_traffic.responders`): atende o sinal
+  `LifeSystem.emergency_call`. Viatura ("policia") ou ambulância ("socorro") nasce a 240–420 m,
+  vem pela rota com sirene (`RCar.duty`: acima do limite, passa o vermelho devagar depois de
+  olhar, contorna fila pela contramão; os outros encostam), encosta perto do local (`RCar.halt`,
+  vira obstáculo fixo e o trânsito contorna), a equipe desce (gente da `VehicleCrew`): PM
+  conversa com quem ligou e os outros vigiam; socorrista corre até a vítima e se abaixa. Ferido
+  espera no chão; leve levanta, grave vai para o hospital (`AWAY`), morto fica com óbito
+  constatado. A equipe volta, embarca, a sirene desliga e o carro segue no trânsito comum.
+  Chamados a menos de 90 m viram um só. Números em `fluxo.json`, "atendimento". Teste:
+  `tools/responders_test.gd` (CI).
+
 ## Regras por idade (`ActionGate`)
 
 - `core/action_gate.gd`: ponto único que decide se uma ação (catálogo em `data/actions.json`)
@@ -62,6 +143,38 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   fogo, explosão nem veículo, e só namora outro adolescente; sedução, sexo, nudez e lugar
   adulto são só entre adultos. `SimWorld.hurt/kill`, os ataques do jogador e a intimidade
   do casal passam por ele. O `check` testa todas as ações com todas as idades de 0 a 17.
+
+## Armas, ferimentos e gore (`scripts/combat/`)
+
+- Catálogo em `data/weapons.json`: 120 armas inventadas (brancas, contundentes, revólveres,
+  pistolas, espingardas, submetralhadoras, fuzis, pesadas, artesanais, não letais, arremesso e
+  explosivos), calibres, tipos de munição, acessórios, `resistencia` dos materiais, regiões do
+  corpo e o menu `violencia` (contida, realista, brutal; `config.json` → `violencia`).
+- `weapon.gd` (`Weapon`): estado da arma na mão (carregador, modo semi/auto/rajada/bomba/
+  ferrolho, trava, desgaste, recuo acumulado, recarga, nº de série).
+- `ballistics.gd` (`Ballistics`): tiro (dispersão, projéteis da espingarda, queda com a
+  distância, penetração por material, quem está atrás também leva), golpe corpo a corpo pelo
+  osso que a lâmina alcança e explosão com obstáculo e membros arrancados.
+- `wounds.gd` (`Wounds`): acerto pelo esqueleto (cápsula por osso), 14 regiões, ferimento,
+  sangramento, manca/erra a mira/desmaia, ferido grave que cai e sangra (`SimWorld.wound_down`),
+  integridade de 13 pontos de corte. Tudo passa pelo `ActionGate`: ações `tiro`, `golpe_arma`,
+  `explosao`, `desmembrar` e `sangue_persistente` nunca atingem criança nem adolescente.
+- `dismember.gd` (`Dismember`): corta a malha com pele (corpo e roupa), passa o peso para o osso
+  pai, fecha o toco com tampa (pele, carne, gordura, osso, medula) e solta a parte como
+  `RigidBody3D` posada como estava. O membro perdido fica gravado na `Person` e volta cortado
+  quando o corpo é refeito.
+- `gore_fx.gd` (`GoreFx`, nó `game.gore`): gotas com física que viram decalques (respingo,
+  escorrido na parede, poça que cresce, rastro), sangue que seca com as horas, furo de bala por
+  material, faísca, poeira, cápsulas no chão, jato do toco, explosão, fumaça. Os corpos ficam na
+  camada de desenho 11 (`HumanBuilder.BODY_LAYER`): o sangue do chão não pinta quem está de pé,
+  e o ferimento preso ao osso só pinta o corpo.
+- `held_weapon.gd`, `weapon_mesh.gd`: arma na mão (cano para onde mira, clarão, luz) e modelos
+  procedurais de todas as armas. `thrown.gd` e `fire_area.gd`: arremesso com pavio e fogo no chão.
+- Animação (`HumanAnimator`): `hold`/`aiming`/`aim_pitch` por empunhadura e as ações `disparo`,
+  `bombear`, `ferrolho`, `recarregar`, `destravar`, `corte`, `estocada`, `golpe_duplo`,
+  `arremessar`, `reacao_*`; poses `agonia`, `rastejar` e `choque`; `limp` manca.
+- Jogador: 1 a 9 e Tab trocam a arma, botão esquerdo atira (segurar no automático), direito
+  mira com calma, X recarrega/destrava, V troca o modo de tiro. O policial usa a mesma balística.
 
 ## Física
 
@@ -98,7 +211,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   proximidade (pessoa, porta, móvel, gaveta, balcão).
 - `sim/crime.gd` + `actors/cop.gd`: crimes de `crimes.json`, testemunhas no raio, estrelas,
   viatura com sirene, policiais que perseguem pelo `Nav`, prendem ou atiram.
-- `ui/hud.gd`: minimapa, relógio, dinheiro, estrelas, avisos, teclas, dossiê, táxi, pausa.
+- `ui/hud.gd`: minimapa com GPS, bússola, vida/fôlego, relógio, dinheiro, estrelas, avisos, ações, dossiê, táxi, pausa. `ui/speedometer.gd` (velocímetro), `ui/weapon_wheel.gd` (roda de armas, Tab), `ui/title_screen.gd` (abertura e opções).
 
 ## Testes (`tools/`)
 
@@ -107,7 +220,12 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `check` | scripts, dados, `ActionGate` por idade, cidade, trânsito por 3 min, moradores por 3 h (CI) |
 | `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
+| `combat_test` | catálogo, gatilho, tiro por osso, menores protegidos, desmembramento, penetração, explosão, hemorragia (CI) |
+| `combat_shots [--out=]` | fotos das armas, da mira, do tiro, do braço arrancado, do facão e da granada |
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
+| `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, contorno de carro quebrado, buzina, madrugada (CI) |
+| `responders_test` | chamado de socorro e de polícia: veículo chega com sirene, equipe desce, ferido vai ao hospital, equipe embarca e sirene desliga; chamados do mesmo lugar juntados (CI) |
+| `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |

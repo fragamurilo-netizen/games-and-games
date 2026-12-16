@@ -16,8 +16,8 @@ const VERSION := 1               # mude quando o algoritmo mudar: invalida as pl
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
-enum { C_VOID, C_ROOM, C_WALL, C_DOOR, C_MAIN, C_WIN, C_BASC, C_VIT, C_MURO, C_GATE, C_HOLE }
-const CODE_CH := [" ", "?", "#", "D", "P", "W", "B", "V", "M", "G", "^"]
+enum { C_VOID, C_ROOM, C_WALL, C_DOOR, C_MAIN, C_WIN, C_BASC, C_VIT, C_MURO, C_GATE, C_HOLE, C_GRADE }
+const CODE_CH := [" ", "?", "#", "D", "P", "W", "B", "V", "M", "G", "^", "X"]
 
 # lados da grade (frente da rua = S = +z, última linha)
 enum { S, N, E, W }
@@ -56,7 +56,7 @@ class Grid:
 
 	func wallish(x: int, z: int) -> bool:
 		var c := at(x, z)
-		return c == C_WALL or c == C_DOOR or c == C_MAIN or c == C_WIN or c == C_BASC or c == C_VIT or c == C_MURO or c == C_GATE
+		return c == C_WALL or c == C_DOOR or c == C_MAIN or c == C_WIN or c == C_BASC or c == C_VIT or c == C_MURO or c == C_GATE or c == C_GRADE
 
 	func fill_room(r: Rect2i, rid_: int) -> void:
 		for z in range(r.position.y, r.end.y):
@@ -118,6 +118,9 @@ class Ctx:
 	var hours: Array = []
 	var days: Array = []
 	var player_unit := ""
+	var cond_extra: Dictionary = {}   # condições do prédio para as regras de mobília (predio, rede, porte)
+	var vehicles: Array = []          # viaturas paradas na frente (bombeiros, batalhão)
+	var extras_meta: Dictionary = {}  # dados de serviço (diária do hotel...)
 
 	func grid(fi: int) -> Grid:
 		return grids[fi]
@@ -188,7 +191,7 @@ static func _cache_path(spec: Dictionary) -> String:
 				files.sort()
 				for f in files:
 					parts.append(FileAccess.get_md5(dir + "/" + f))
-		for f in ["interior_gen.gd", "furnisher.gd", "household_plan.gd"]:
+		for f in ["interior_gen.gd", "furnisher.gd", "household_plan.gd", "civic_gen.gd"]:
 			parts.append(FileAccess.get_md5("res://scripts/world/interior/" + f))
 		parts.append(FileAccess.get_md5("res://data/objects.json"))
 		_data_tag = "-".join(parts).md5_text().substr(0, 12)
@@ -238,6 +241,14 @@ static func generate(spec: Dictionary) -> Dictionary:
 		c.forced[k] = m
 	c.forced_door = int(spec.get("porta", -1))
 	var uso := String(spec.get("uso", "casa"))
+	if uso == "apartamentos" and String(spec.get("padrao", "")) in ["kitnets", "alto"]:
+		uso = "kitnets" if String(spec["padrao"]) == "kitnets" else "apartamentos_alto"
+	if CivicGen.handles(uso):
+		CivicGen.build(c, uso)
+		_finishes(c)
+		CivicGen.finishes(c)
+		Furnisher.furnish(c)
+		return _to_def(c)
 	match uso:
 		"casa", "sobrado", "chale", "sitio", "mansao":
 			_house(c, uso)
@@ -505,7 +516,7 @@ static func layout_unit(c: Ctx, fi: int, region: Rect2i, entry_side: int, entry_
 	var prog := _unit_program(c, hp, U * V, opts)
 	var made: Array = []
 	# kitnet: sala-quarto, cozinha num canto e banheiro
-	if U * V < 26 or U < 5 or V < 5:
+	if bool(opts.get("kitnet", false)) or U * V < 26 or U < 5 or V < 5:
 		return _layout_kitnet(c, fi, fr, prog, hp, unit, entry_u)
 	var back: Array = []      # [{tipo, area, grupo}]
 	for gq: Dictionary in prog["quartos"]:
@@ -1951,6 +1962,13 @@ static func _to_def(c: Ctx) -> Dictionary:
 		out["dias"] = c.days
 	if not c.tags.is_empty():
 		out["tags"] = c.tags
+	if not c.vehicles.is_empty():
+		out["veiculos"] = c.vehicles
+	for mk in c.extras_meta:
+		out[mk] = c.extras_meta[mk]
+	if c.cond_extra.has("predio"):
+		out["gerado"]["predio"] = c.cond_extra["predio"]
+		out["gerado"]["rede"] = c.cond_extra.get("rede", "")
 	return out
 
 
@@ -1962,6 +1980,14 @@ static func _default_name(c: Ctx) -> String:
 			return "Comércio"
 		"escritorio":
 			return "Edifício comercial"
+		"escola":
+			return "Escola"
+		"saude":
+			return "Unidade de saúde"
+		"hotel":
+			return "Hotel"
+		"servico":
+			return "Serviço público"
 	return "Casa"
 
 
