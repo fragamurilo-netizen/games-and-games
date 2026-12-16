@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert_wrap;
 global uniform vec3 cv_focus;
 global uniform float cv_xray;
 
-uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV)
+uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV), 2 touceira de capim (usa UV)
 uniform vec4 leaf_a : source_color = vec4(0.22, 0.42, 0.16, 1.0);
 uniform vec4 leaf_b : source_color = vec4(0.45, 0.6, 0.2, 1.0);
 uniform float wind = 1.0;
@@ -63,6 +63,16 @@ void fragment() {
 		n = vn3(wpos * 3.2) * 0.6 + vn3(wpos * 9.0) * 0.4;
 		float rim = 1.0 - abs(dot(NORMAL, VIEW));
 		alpha = step(rim * 0.9, n + 0.25);
+	} else if (mode == 2) {
+		// capim: lâminas finas que afinam para a ponta, mais altas no meio da touceira
+		float nb = 6.0;
+		float bi = floor(UV.x * nb);
+		float mid = 1.0 - abs(UV.x - 0.5) * 1.2;
+		float hgt = (0.3 + 0.7 * h2(vec2(bi, 3.7))) * mid;
+		float bend = (h2(vec2(bi, 8.1)) - 0.5) * 0.6 * UV.y;
+		float across = abs(fract(UV.x * nb + bend) - 0.5) * 2.0;
+		alpha = step(UV.y, hgt) * step(across, (1.0 - UV.y / max(hgt, 0.01)) * 0.9 + 0.2);
+		n = h2(vec2(bi, 1.3)) * 0.7 + UV.y * 0.3;
 	} else {
 		float along = UV.y;
 		float across = abs(UV.x - 0.5) * 2.0;
