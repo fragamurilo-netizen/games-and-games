@@ -1,0 +1,172 @@
+shader_type spatial;
+// Vias do mapa: asfalto com desgaste, remendos e trincas; faixas por tipo de via (rodovia com
+// eixo amarelo e bordas brancas, avenida com faixas tracejadas, rua sem pintura), estrada de terra
+// com trilhas de pneu, ferrovia (brita e dormentes), pista de pouso, calçada (cimento, ladrilho
+// hidráulico ou pedra portuguesa em ondas) e meio-fio.
+// UV = (metros para o lado do eixo, metros ao longo); UV2 = (classe, cruzamento).
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+global uniform float cv_wet;
+global uniform float cv_night;
+
+varying vec3 wpos;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += a * vnoise(p);
+		p = p * 2.03 + vec2(17.1, 9.3);
+		a *= 0.5;
+	}
+	return v;
+}
+float line(float x, float c, float w) {
+	return 1.0 - smoothstep(w * 0.5 - 0.02, w * 0.5 + 0.02, abs(x - c));
+}
+float dash(float s, float on, float period) {
+	return step(fract(s / period), on / period);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	int cls = int(UV2.x + 0.5);
+	float x = UV.x;
+	float s = UV.y;
+	float junction = clamp(UV2.y, 0.0, 1.0);
+	vec2 p = wpos.xz;
+	float fine = vnoise(p * 6.0);
+	float mid = fbm(p * 0.25);
+	vec3 col;
+	float rough = 0.85;
+	float h = fine * 0.3;
+	float paint_mask = 1.0 - smoothstep(0.1, 0.6, junction);
+	float worn = 0.75 + 0.25 * smoothstep(0.3, 0.7, vnoise(vec2(s * 0.2, x)));
+
+	if (cls == 20) { // calçada
+		float region = hash12(floor(p / 160.0));
+		if (region < 0.5) { // placas de cimento
+			vec2 g = fract(vec2(x, s) / vec2(1.2, 1.2));
+			float joint = 1.0 - smoothstep(0.0, 0.04, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
+			col = vec3(0.68, 0.67, 0.63) * (0.88 + 0.2 * fine) - joint * 0.12;
+			h = 1.0 - joint;
+		} else if (region < 0.78) { // pedra portuguesa em ondas
+			float wave = sin(s * 0.55 + sin(x * 0.9) * 1.5);
+			float stones = vnoise(p * 9.0);
+			col = mix(vec3(0.12, 0.12, 0.12), vec3(0.88, 0.87, 0.83), step(0.0, wave + x * 0.15));
+			col *= 0.85 + 0.25 * stones;
+			h = stones;
+		} else { // ladrilho hidráulico
+			vec2 g = fract(vec2(x, s) / 0.4);
+			float flower = smoothstep(0.25, 0.2, length(g - 0.5));
+			col = mix(vec3(0.62, 0.32, 0.24), vec3(0.85, 0.72, 0.42), flower) * (0.85 + 0.2 * fine);
+			h = flower;
+		}
+		col = mix(col, col * 0.7, smoothstep(0.55, 0.8, mid) * 0.5); // sujeira
+	} else if (cls == 21) { // meio-fio
+		col = vec3(0.72, 0.71, 0.68) * (0.85 + 0.2 * fine);
+		h = fine;
+	} else if (cls == 5 || cls == 8) { // terra
+		vec3 dirt = cls == 5 ? vec3(0.60, 0.42, 0.28) : vec3(0.56, 0.45, 0.32);
+		col = dirt * (0.85 + 0.25 * mid);
+		float rut = line(x, -1.15, 0.7) + line(x, 1.15, 0.7);
+		col = mix(col, col * 0.82, rut * 0.6);
+		if (cls == 8) col = mix(col, vec3(0.42, 0.52, 0.24), line(x, 0.0, 0.9) * 0.7); // capim no meio
+		float pebble = step(0.86, vnoise(p * 14.0));
+		col = mix(col, vec3(0.7, 0.66, 0.6), pebble * 0.4);
+		float puddle = smoothstep(0.62, 0.7, fbm(p * 0.4)) * cv_wet;
+		col = mix(col, col * 0.5, puddle);
+		rough = mix(0.95, 0.15, puddle);
+		h = fine * 0.6 + rut * 0.3;
+	} else if (cls == 6) { // ferrovia: brita e dormentes
+		float gravel = vnoise(p * 18.0);
+		col = vec3(0.48, 0.46, 0.43) * (0.75 + 0.4 * gravel);
+		float sleeper = step(fract(s / 0.62), 0.36) * step(abs(x), 1.35);
+		col = mix(col, vec3(0.30, 0.24, 0.18) * (0.8 + 0.3 * fine), sleeper);
+		h = gravel * 0.6 + sleeper * 0.4;
+	} else if (cls == 2 || cls == 9) { // viela cimentada e passarela de madeira
+		if (cls == 9) {
+			float plank = abs(fract(s / 0.25) - 0.5);
+			col = vec3(0.46, 0.35, 0.24) * (0.8 + 0.3 * fine) * (0.85 + 0.3 * smoothstep(0.0, 0.08, plank));
+		} else {
+			col = vec3(0.58, 0.57, 0.53) * (0.8 + 0.3 * mid);
+			float crack = smoothstep(0.02, 0.0, abs(fbm(p * 0.8) - 0.5));
+			col *= 1.0 - crack * 0.4;
+		}
+		h = fine;
+	} else { // asfalto
+		float agg = vnoise(p * 22.0);
+		vec3 asph = vec3(0.17, 0.17, 0.18) * (0.85 + 0.3 * agg);
+		float age = hash12(floor(p / 200.0));
+		asph = mix(asph, vec3(0.28, 0.28, 0.27) * (0.85 + 0.3 * agg), age * 0.7);
+		float patch_m = smoothstep(0.66, 0.7, fbm(p * 0.12 + 13.0));
+		asph = mix(asph, vec3(0.12, 0.12, 0.13) * (0.9 + 0.2 * agg), patch_m * 0.8);
+		float crack = smoothstep(0.015, 0.0, abs(fbm(p * 0.7) - 0.5)) * smoothstep(0.4, 0.7, age);
+		asph *= 1.0 - crack * 0.5;
+		// marcas de pneu (faixas mais escuras onde passam as rodas)
+		float lane_w = 3.5;
+		float track = 0.5 + 0.5 * cos((abs(x) - lane_w * 0.5) / lane_w * 6.2831 * 2.0);
+		asph *= 1.0 - track * 0.05;
+		col = asph;
+		vec3 white = vec3(0.92, 0.92, 0.88) * worn;
+		vec3 yellow = vec3(0.95, 0.72, 0.12) * worn;
+		float hw = 0.0;
+		if (cls == 1) { // avenida: eixo amarelo duplo, faixas brancas tracejadas
+			float yl = line(x, -0.12, 0.12) + line(x, 0.12, 0.12);
+			col = mix(col, yellow, yl * paint_mask);
+			float wl = (line(x, 4.0, 0.12) + line(x, -4.0, 0.12)) * dash(s, 3.0, 9.0);
+			col = mix(col, white, wl * paint_mask);
+		} else if (cls == 3) { // rodovia simples
+			float yl = (line(x, -0.12, 0.12) + line(x, 0.12, 0.12)) * mix(1.0, dash(s, 4.0, 12.0), step(0.5, hash12(floor(vec2(s / 300.0, 1.0)))));
+			col = mix(col, yellow, yl * paint_mask);
+			col = mix(col, white, (line(x, 3.7, 0.15) + line(x, -3.7, 0.15)) * paint_mask);
+			col = mix(col, col * 1.25, step(3.85, abs(x)) * 0.5); // acostamento mais claro
+		} else if (cls == 4) { // pista dupla
+			col = mix(col, yellow, (line(x, -0.25, 0.15) + line(x, 0.25, 0.15)) * paint_mask);
+			col = mix(col, white, (line(x, 3.9, 0.15) + line(x, -3.9, 0.15)) * dash(s, 4.0, 12.0) * paint_mask);
+			col = mix(col, white, (line(x, 7.6, 0.18) + line(x, -7.6, 0.18)) * paint_mask);
+			col = mix(col, col * 1.25, step(7.8, abs(x)) * 0.5);
+		} else if (cls == 7) { // pista de pouso
+			col = mix(vec3(0.42, 0.42, 0.41), vec3(0.36, 0.36, 0.35), agg) * (0.9 + 0.15 * mid);
+			col = mix(col, white, line(x, 0.0, 0.9) * dash(s, 30.0, 50.0));
+			col = mix(col, white, line(abs(x), 27.0, 0.9));
+			col = mix(col, vec3(0.12), smoothstep(0.6, 0.9, fbm(vec2(x * 0.5, s * 0.05))) * step(abs(x), 6.0) * 0.4); // borracha
+		}
+		rough = mix(0.9, 0.25, cv_wet);
+		col *= 1.0 - cv_wet * 0.2;
+		h = agg * 0.4;
+	}
+	vec3 dpdx = dFdx(VERTEX);
+	vec3 dpdy = dFdy(VERTEX);
+	float dhx = dFdx(h);
+	float dhy = dFdy(h);
+	vec3 r1 = cross(dpdy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+	vec3 nb = abs(det) * NORMAL - grad * 0.05;
+	float l2 = dot(nb, nb);
+	if (l2 > 1e-24) {
+		vec3 bn = nb * inversesqrt(l2);
+		if (dot(bn, NORMAL) > 0.2) {
+			NORMAL = bn;
+		}
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	SPECULAR = 0.35;
+}
