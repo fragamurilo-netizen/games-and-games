@@ -46,6 +46,11 @@ var _rng := RandomNumberGenerator.new()
 var _follow_to: Node3D
 var _ride_min := 0.0
 var _water_slow := 1.0
+var _stuck_t := 0.0
+var _frozen := false
+var _ground_t := 0.0
+var _detour_t := 0.0
+var _detour_dir := 1.0
 
 
 func setup(lk: Dictionary, at: Vector3, yaw: float, owner_k := "fazenda") -> void:
@@ -143,7 +148,28 @@ func _physics_process(delta: float) -> void:
 	anim.update(delta)
 
 
+func _ground_below() -> float:
+	## Altura do chão com colisão embaixo do cavalo (até 200 m acima ou abaixo), ou INF.
+	return HorseHerds.ground_at(get_world_3d(), global_position)
+
+
 func _move(delta: float) -> void:
+	# longe da câmera o mapa ainda não tem chão: fica parado esperando, e quando o chão aparece
+	# (célula montada) pousa nele
+	if not is_on_floor() and _jump_t < 0.0:
+		_ground_t -= delta
+		if _ground_t <= 0.0:
+			_ground_t = 0.5
+			var gy := _ground_below()
+			if gy == INF:
+				_frozen = true
+			elif _frozen or global_position.y < gy - 0.3:
+				global_position.y = gy + 0.05
+				_frozen = false
+				velocity = Vector3.ZERO
+		if _frozen:
+			speed = 0.0
+			return
 	var fwd := Vector3(sin(heading), 0, cos(heading))
 	var hv := fwd * speed * _water_slow
 	velocity.x = hv.x
@@ -163,6 +189,13 @@ func _move(delta: float) -> void:
 			if not test_move(t2, fwd * 0.25):
 				global_position += up + fwd * 0.2
 				return
+		# preso num obstáculo sem cavaleiro: contorna pelo lado mais aberto
+		if mode != RIDDEN:
+			_stuck_t += get_physics_process_delta_time()
+			if _stuck_t > 0.4 and _detour_t <= 0.0:
+				_detour_t = 1.6
+				var n := get_wall_normal()
+				_detour_dir = signf(fwd.cross(n).y) if absf(fwd.cross(n).y) > 0.05 else (1.0 if _rng.randf() < 0.5 else -1.0)
 		# bateu de frente: perde a velocidade
 		var hit_n := get_wall_normal()
 		if hit_n.dot(fwd) < -0.6 and Vector2(before.x, before.z).length() > 6.0 and mode == RIDDEN:
@@ -173,10 +206,7 @@ func _move(delta: float) -> void:
 		if _jump_t > 0.85:
 			_jump_t = -1.0
 			anim.set_state("andar")
-	# caiu no vazio (célula do mapa ainda sem chão): segura no lugar
-	if global_position.y < -60.0:
-		global_position = home + Vector3(0, 2, 0)
-		velocity = Vector3.ZERO
+
 
 
 func _water_check() -> float:
@@ -193,6 +223,11 @@ func _turn_toward(dir: Vector3, delta: float, rate: float) -> float:
 	if dir.length() < 0.05:
 		return 0.0
 	var want := atan2(dir.x, dir.z)
+	if _detour_t > 0.0 and mode != RIDDEN:
+		_detour_t -= delta
+		want += _detour_dir * 1.25
+	if not is_on_wall():
+		_stuck_t = maxf(_stuck_t - delta, 0.0)
 	var diff := wrapf(want - heading, -PI, PI)
 	var step := clampf(diff, -rate * delta, rate * delta)
 	heading = wrapf(heading + step, -PI, PI)
