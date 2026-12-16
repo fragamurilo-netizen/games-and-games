@@ -52,6 +52,7 @@ var _pred_n := 0
 var _pred_idx: Dictionary = {}
 var districts: Array = []
 var road_names: Array = []
+var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
 func load_all() -> bool:
@@ -79,6 +80,7 @@ func load_all() -> bool:
 	map_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "mapa.dat"))
 	_load_vias()
 	_load_predios()
+	_index_areas()
 	ok = true
 	return true
 
@@ -317,6 +319,32 @@ func building(id: int) -> Dictionary:
 		"floors": _pred.decode_u8(p + 14), "kind": _pred.decode_u8(p + 15), "pal": _pred.decode_u8(p + 16),
 		"flags": _pred.decode_u8(p + 17), "dist": _pred.decode_u16(p + 18), "base": _pred.decode_float(p + 20),
 	}
+
+
+# ------------------------------------------------------------------ áreas (praças, campos...)
+
+func _index_areas() -> void:
+	## Cada área entra em todas as células que ela toca (a célula do centro é a que desenha).
+	_areas_idx.clear()
+	var id := 0
+	for a: Dictionary in meta.get("areas", []):
+		var c: Array = a["c"]
+		var area := {"id": id, "tipo": String(a["tipo"]), "x": float(c[0]), "z": float(c[1]), "w": float(a["w"]), "d": float(a["d"]),
+			"rot": float(a["rot"]), "dist": int(a.get("bairro", 0))}
+		id += 1
+		var r := 0.5 * sqrt(float(area["w"]) * float(area["w"]) + float(area["d"]) * float(area["d"]))
+		var c0 := Vector2i(int(floor((float(area["x"]) - r) / CELL)), int(floor((float(area["z"]) - r) / CELL)))
+		var c1 := Vector2i(int(floor((float(area["x"]) + r) / CELL)), int(floor((float(area["z"]) + r) / CELL)))
+		for j in range(c0.y, c1.y + 1):
+			for i in range(c0.x, c1.x + 1):
+				var k := Vector2i(i, j)
+				if not _areas_idx.has(k):
+					_areas_idx[k] = []
+				(_areas_idx[k] as Array).append(area)
+
+
+func areas_in_cell(cx: int, cz: int) -> Array:
+	return _areas_idx.get(Vector2i(cx, cz), [])
 
 
 # ------------------------------------------------------------------ nomes

@@ -714,6 +714,11 @@ class MiniMap:
 		var c := size * 0.5 + Vector2(0, 30)
 		var pp: Vector2 = _to_map(game.player.global_position)
 		draw_set_transform(c, ang, Vector2(scale_px, scale_px))
+		# o estado inteiro por baixo (mapa de Costa Verde + ruas das células de perto)
+		var costa: CostaVerde = game.get("costa")
+		if costa:
+			var ppos: Vector3 = game.player.global_position
+			StateMap.draw_world(self, costa, Vector2(ppos.x, ppos.z), ppos)
 		draw_texture(tex, -pp)
 		# pontos de ônibus
 		for st: Dictionary in game.city.bus_stops:

@@ -706,11 +706,11 @@ def build_biomes(src, g, nz, h, info, river_acc, water_lr, city_urban, park_mask
     pcz = (qi * 0 + qj + 0.5 + (q2 - 0.5) * 0.2) * S
     pr = S * (0.36 + 0.10 * q3)
     dpv = np.hypot(X - pcx, Z - pcz)
-    cell_ok = ndimage.minimum_filter(((reg == 2) | (reg == 4)) & (sl_s < 0.06) & (city_d > 500.0), size=int(2 * S / res) | 1)
-    pivot = cell_ok & (q1 * 0.37 + q3 * 0.63 < 0.42) & (dpv < pr)
+    cell_ok = ndimage.uniform_filter((((reg == 2) | (reg == 4)) & (sl_s < 0.09) & (city_d > 400.0) & ~water_lr).astype(np.float32), size=int(1.4 * S / res) | 1) > 0.9
+    pivot = cell_ok & (q1 * 0.37 + q3 * 0.63 < 0.55) & (dpv < pr)
     wedge = np.arctan2(Z - pcz, X - pcx) + q2 * 6.28
     b = np.where(pivot, np.where((np.floor(wedge / (math.pi / 2)) % 2 == 0) | (q3 < 0.6), LAVOURA, TERRA), b)
-    b = np.where(cell_ok & (q1 * 0.37 + q3 * 0.63 < 0.42) & (dpv >= pr) & (dpv < pr + 26.0), CERRADO, b)
+    b = np.where(cell_ok & (q1 * 0.37 + q3 * 0.63 < 0.55) & (dpv >= pr) & (dpv < pr + 26.0), CERRADO, b)
     # relevo manda: encosta forte fica com mata; topo de morro guarda capão
     wild = nz.fbm(X / 1100.0 + 3.0, Z / 1100.0 + 1.0, 3)
     forest = MATA
@@ -728,7 +728,7 @@ def build_biomes(src, g, nz, h, info, river_acc, water_lr, city_urban, park_mask
     b = np.where(cil & ~amz, MATA, b)
     if creek_acc is not None:
         dc = creek_acc.d
-        cilc = np.isfinite(dc) & (dc < 34.0 + 46.0 * (nz.fbm(X / 260.0 + 4.0, Z / 260.0, 2) + 0.55))
+        cilc = np.isfinite(dc) & (dc < 24.0 + 34.0 * (nz.fbm(X / 260.0 + 4.0, Z / 260.0, 2) + 0.5))
         b = np.where(cilc & ~amz, MATA, b)
     # campos de altitude e rocha
     b = np.where((h > 1300) & (info["mtn"] > 0.3) & (slope < 0.5), CAMPO_ALTO, b)
@@ -905,6 +905,23 @@ def main():
     cnt = Counter(plan.districts[b["dist"] - 1]["cidade"] if b["dist"] else "campo" for b in buildings)
     log("por cidade: " + ", ".join("%s %d" % kv for kv in cnt.most_common()))
 
+    # campo de futebol e pátio de rodoviária são planos: o chão é nivelado debaixo deles
+    flat = [a for a in plan.areas if a["tipo"] in ("campo_terra", "campo_grama", "rodoviaria")]
+    for a in flat:
+        r = 0.5 * math.hypot(a["w"], a["d"]) + 3 * g.res
+        c0 = max(0, int((a["x"] - r - g.x0) / g.res))
+        c1 = min(g.w, int((a["x"] + r - g.x0) / g.res) + 2)
+        r0 = max(0, int((a["z"] - r - g.z0) / g.res))
+        r1 = min(g.h, int((a["z"] + r - g.z0) / g.res) + 2)
+        sub = Grid(g.xs[c0], g.zs[r0], g.xs[c1 - 1], g.zs[r1 - 1], g.res)
+        grown = dict(a, w=a["w"] + 2 * g.res, d=a["d"] + 2 * g.res)
+        m = ndimage.gaussian_filter(sub.mask_array([rect_poly(grown)], scale=4), 0.7)
+        if m.max() <= 0.05:
+            continue
+        m = np.clip(m / max(m.max(), 1e-6) * 1.15, 0, 1)
+        win = h[r0:r1, c0:c1]
+        level = float((win * m).sum() / m.sum())
+        h[r0:r1, c0:c1] = np.where(water_any[r0:r1, c0:c1], win, win * (1 - m) + level * m)
     if args.despejo:
         import pickle
         with open(args.despejo, "wb") as f:
