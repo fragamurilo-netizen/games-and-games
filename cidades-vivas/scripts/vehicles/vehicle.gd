@@ -38,6 +38,10 @@ var _wheel_angle := 0.0
 var _siren_t := 0.0
 var _water_check := 0.0
 var terrain: Terrain           # para lancha
+var mass := 1300.0             # kg (data/vehicles.json, "massa")
+var _pitch := 0.0              # balanço da carroceria (frente baixa ao frear, traseira ao acelerar)
+var _roll := 0.0               # inclinação para fora da curva
+var _last_speed := 0.0
 
 
 func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
@@ -50,6 +54,7 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	is_bus = service == "onibus"
 	is_taxi = kind == "taxi"
 	is_police = kind == "viatura"
+	mass = float(vdef.get("massa", 1300.0))
 	name = "%s_%d" % [kind, get_instance_id()]
 	parts = VehicleBuilder.build(vdef, col, extra)
 	add_child(parts.root)
@@ -81,6 +86,10 @@ func is_boat() -> bool:
 
 func two_wheels() -> bool:
 	return def.get("classe", "") in ["moto", "bicicleta", "skate"]
+
+
+func fragility() -> float:
+	return float(def.get("fragil", {"moto": 1.8, "bicicleta": 2.5, "skate": 2.5, "onibus": 0.5, "barco": 1.0}.get(def.get("classe", ""), 1.0)))
 
 
 func max_speed() -> float:
@@ -177,19 +186,71 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		if Ocean.current:
 			# água: freia pela profundidade, afoga o motor no fundo (cap. 12.5)
 			speed *= Ocean.current.car_step(self, delta)
-	# batidas
+	# batidas: o dano vem da energia do impacto (½·m·v², só a parte contra a superfície);
+	# bater de frente para quase tudo, raspar de lado perde pouco
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var n := col.get_normal()
-		var impact := absf(velocity.dot(n)) + absf(speed) * maxf(-fwd.dot(n), 0.0)
+		var head_on := maxf(-fwd.dot(n), 0.0)
+		var impact := absf(speed) * head_on + absf(velocity.dot(n)) * (1.0 - head_on)
 		if impact > 3.0:
-			speed *= 0.4
-			health -= impact * 1.2
-			crashed.emit(impact, col.get_collider())
+			var other: Object = col.get_collider()
+			var other_mass := 1.0e9
+			if other is Vehicle:
+				other_mass = (other as Vehicle).mass
+			elif other is CharacterBody3D:
+				other_mass = 80.0
+			# parte da velocidade que sobra depende de quem é mais pesado
+			var keep := clampf(1.0 - other_mass / (other_mass + mass), 0.0, 0.9)
+			speed *= lerpf(0.15 + keep * 0.6, 0.85, 1.0 - head_on)
+			# dano cresce com o quadrado da velocidade (energia por kg); moto e bicicleta
+			# são mais frágeis que carro, ônibus é mais robusto
+			health -= clampf(impact * impact * 0.06 * fragility(), 0.0, 100.0)
+			crashed.emit(impact, other)
+	_push_loose_props(delta, fwd)
 	var moved := (global_position - before).dot(fwd)
 	spin_wheels(moved)
+	if not is_boat():
+		_body_motion(delta)
+
+
+## Objetos soltos na frente (lixeira, vaso, cone): o carro não para neles como num muro.
+## Leve: é arremessado e o carro quase não sente. Médio: é empurrado e o carro perde velocidade.
+func _push_loose_props(_delta: float, fwd: Vector3) -> void:
+	if absf(speed) < 0.6:
+		return
+	var h := float(def.get("alt", 1.45))
+	var ahead := fwd * signf(speed) * (length * 0.5 + 0.2)
+	var xf := Transform3D(global_transform.basis, global_position + ahead * 0.5 + Vector3(0, h * 0.4, 0))
+	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(width * 0.5, h * 0.4, length * 0.5 + 0.25)):
+		if p.linear_velocity.length() > absf(speed) * 0.8:
+			continue   # já está voando à frente
+		var v := absf(speed)
+		var dir := (fwd * signf(speed) + (p.global_position - global_position).normalized() * 0.4)
+		dir.y = 0.0
+		dir = dir.normalized()
+		var up := 0.35 if p.kind == "leve" else 0.12
+		p.knock((dir * 1.25 + Vector3.UP * up) * v * p.mass, p.global_position + Vector3(0, p.size.y * 0.75, 0))
+		speed *= clampf(1.0 - p.mass / (p.mass + mass) * 1.6, 0.4, 1.0)
+		health -= p.mass * v * 0.002
+		crashed.emit(v * 0.3, p)
+
+
+## Balanço da carroceria: mola simples entre a aceleração e a inclinação visual.
+func _body_motion(delta: float) -> void:
+	var acc := (speed - _last_speed) / maxf(delta, 0.0001)
+	_last_speed = speed
+	var lat := speed * absf(speed) * tan(steer) / maxf(length * 0.62, 0.5) * 0.1
 	if two_wheels():
+		_pitch = lerpf(_pitch, 0.0, clampf(delta * 8.0, 0.0, 1.0))
 		parts.root.rotation.z = lerpf(parts.root.rotation.z, -steer * clampf(speed / 10.0, 0.0, 1.0) * 0.6, delta * 6.0)
+		parts.root.rotation.x = 0.0
+		return
+	var soft := 1.0 if kind != "onibus" else 0.6
+	_pitch = lerpf(_pitch, clampf(acc * 0.006, -0.06, 0.045) * soft, clampf(delta * 6.0, 0.0, 1.0))
+	_roll = lerpf(_roll, clampf(lat * 0.01, -0.07, 0.07) * soft, clampf(delta * 5.0, 0.0, 1.0))
+	parts.root.rotation.x = -_pitch
+	parts.root.rotation.z = _roll
 
 
 func _settle_height(delta: float) -> void:

@@ -111,7 +111,7 @@ func _run() -> void:
 		pl.global_position = Vector3(sp.x, g.city.terrain.height(sp.x, sp.z) + 0.1, sp.z)
 		g.camera.zoom = 16.0
 		g.camera.set_target(pl)
-		await _frames(90)
+		await _frames(240)
 		var surf := oc.height_at(pl.global_position.x, pl.global_position.z)
 		print("mar: nadando=%s, pés %.2f, água %.2f, fôlego %.2f" % [pl.swim.state == Swimmer.SWIM, pl.global_position.y, surf, pl.swim.stamina])
 		if pl.swim.state != Swimmer.SWIM:

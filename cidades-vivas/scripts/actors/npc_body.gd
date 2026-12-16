@@ -15,6 +15,11 @@ var _uniform := false
 var _last_pos := Vector3.ZERO
 var _speed := 0.0
 var hidden_by_cut := false
+var ragdoll: Ragdoll                 # montado só quando o corpo cai (golpe forte, carro, morte)
+var _rag_t := 0.0
+var _cap: CollisionShape3D
+const MAX_RAGDOLLS := 14
+static var _active_ragdolls := 0
 
 
 func setup(p: Person, s: SimWorld) -> void:
@@ -31,6 +36,7 @@ func setup(p: Person, s: SimWorld) -> void:
 	cs.shape = cap
 	cs.position = Vector3(0, h * 0.5, 0)
 	add_child(cs)
+	_cap = cs
 	head_h = h
 	_rebuild()
 	global_position = p.pos
@@ -39,6 +45,8 @@ func setup(p: Person, s: SimWorld) -> void:
 
 
 func _rebuild() -> void:
+	_end_ragdoll(false)
+	ragdoll = null
 	if body:
 		body.queue_free()
 	_uniform = person.in_uniform
@@ -55,6 +63,9 @@ func has_key_for(building: Node, unit: String) -> bool:
 
 func _process(delta: float) -> void:
 	var p := person
+	if ragdoll and ragdoll.active:
+		_ragdoll_tick(delta)
+		return
 	if p.in_uniform != _uniform:
 		_rebuild()
 	var target := p.pos
@@ -87,10 +98,81 @@ func _process(delta: float) -> void:
 	anim.update(delta)
 
 
+## Derruba o corpo: liga o ragdoll e segura a pessoa no chão enquanto ele cai e rola.
+func knock_down(impulse: Vector3) -> void:
+	if ragdoll == null:
+		if _active_ragdolls >= MAX_RAGDOLLS:
+			anim.set_pose("caido", 0.15)
+			return
+		var kg := 45.0 + float(person.looks.get("peso", 0.4)) * 60.0
+		if not person.is_adult():
+			kg *= 0.7
+		ragdoll = Ragdoll.build(body.get_node("esqueleto"), kg)
+	if not ragdoll.active:
+		_active_ragdolls += 1
+	ragdoll.start(impulse)
+	_rag_t = 0.0
+	_cap.disabled = true
+	if person.alive() and person.goal.get("act", "") != "nocaute":
+		sim.fall_down(person, 4.0)
+
+
+func _ragdoll_tick(delta: float) -> void:
+	_rag_t += delta
+	var pel := ragdoll.pelvis_position()
+	# a pessoa da simulação acompanha onde o corpo foi parar
+	person.pos = Vector3(pel.x, person.pos.y, pel.z)
+	if not person.alive():
+		if _rag_t > 6.0 and ragdoll.speed() < 0.15:
+			_end_ragdoll(true)
+		return
+	var lying: bool = person.goal.get("act", "") in ["nocaute", "caido_chao"]
+	if _rag_t > 2.2 and ragdoll.speed() < 0.4 or _rag_t > 6.0:
+		if lying and person.goal.get("act", "") == "nocaute":
+			_end_ragdoll(true)
+		elif _rag_t > 2.2:
+			_end_ragdoll(true)
+
+
+## Desliga o ragdoll e devolve o corpo à animação, deitado onde caiu.
+func _end_ragdoll(settle: bool) -> void:
+	if ragdoll == null or not ragdoll.active:
+		return
+	var pel := ragdoll.pelvis_position()
+	ragdoll.stop()
+	_active_ragdolls = maxi(_active_ragdolls - 1, 0)
+	_cap.disabled = false
+	if settle:
+		person.pos = Vector3(pel.x, person.pos.y, pel.z)
+		global_position = person.pos
+		_last_pos = person.pos
+		anim.set_pose("morto" if not person.alive() else "caido", 0.01)
+		anim.update(0.016)
+
+
+func _exit_tree() -> void:
+	if ragdoll and ragdoll.active:
+		_active_ragdolls = maxi(_active_ragdolls - 1, 0)
+
+
 static func Sim_speed(p: Person) -> float:
 	return SimWorld.RUN if p.running else SimWorld.WALK
 
 
-func hit(dmg: float, from: Vector3, action := "soco") -> void:
-	sim.hurt(person, dmg, from, true, action)
-	anim.play_action("soco")
+func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -> void:
+	var was_alive := person.alive()
+	var applied := sim.hurt(person, dmg, from, true, action)
+	if applied <= 0.0:
+		return
+	# cai de verdade (ragdoll): carro, objeto arremessado, golpe forte, nocaute ou morte
+	var strong := applied >= 18.0 or action in ["atropelamento", "arremesso", "tiro"]
+	var down: bool = not person.alive() or person.goal.get("act", "") == "nocaute"
+	if strong or down or (was_alive and not person.alive()):
+		var dir := global_position - from
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.01 else -global_transform.basis.z
+		if impulse == Vector3.ZERO:
+			impulse = (dir * 2.2 + Vector3.UP * 0.6) * minf(applied, 60.0) * 1.2
+		knock_down(impulse)
+	else:
+		anim.play_action("cambalear")

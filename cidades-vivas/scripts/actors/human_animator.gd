@@ -258,6 +258,13 @@ func _compute(p: String) -> Array:
 		var k := sin(clampf(action_t / 0.35, 0.0, 1.0) * PI)
 		_arm(r, -1, 20 + 70 * k, 6, 100 * (1.0 - k))
 		r[B.PEITO] = r[B.PEITO] * qy(-20 * k)
+	elif action == "cambalear":
+		# esbarrão: tronco joga para o lado, braços abrem para se equilibrar
+		var k3 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
+		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3) * qx(-8 * k3)
+		_arm(r, 1, 10 + 35 * k3, 40 * k3, 20)
+		_arm(r, -1, 10 + 35 * k3, 40 * k3, 20)
+		_head(r, 10 * k3)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		_arm(r, -1, 30 * k2, 130 * k2, 40 + 30 * sin(action_t * 20.0))

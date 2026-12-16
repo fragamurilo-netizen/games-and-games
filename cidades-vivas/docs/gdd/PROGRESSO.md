@@ -46,11 +46,17 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Núcleo da simulação em C++
 
 **Física e colisão** (cap. 1.6 e 7.2)
-- [~] Jolt como motor de física, com massa e tipo físico por objeto
-- [~] Objetos leves e médios que tombam, voam e rolam
-- [~] Carro empurra objetos e sofre dano pela energia do impacto
-- [~] Balanço da carroceria (frenagem, aceleração e curva)
-- [~] Não atravessar gente: esbarrão e empurrão
+- [x] Jolt como motor de física, com massa e tipo físico por objeto (#161)
+- [x] Objetos leves e médios que tombam, voam e rolam (#161)
+- [x] Carro arremessa ou empurra objetos e sofre dano pela velocidade do impacto (#161)
+- [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
+- [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
+- [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Soco empurra objetos soltos (#161)
+- [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
+- [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
+- [ ] Veículo com suspensão e pneus de verdade (hoje é física de arcade)
+- [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
 - [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
 - [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
 - [~] Areia, lama e água mudando como se anda e dirige (água feita: andar no raso, nadar, carro afoga; falta areia e lama)
@@ -79,7 +85,8 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Esqueleto de 65 ossos
 - [ ] Captura própria + motion matching
 - [ ] IK de pés e mãos
-- [ ] Ragdoll ativo
+- [x] Ragdoll básico: soco forte, atropelamento, tiro e arremesso derrubam o corpo (#161)
+- [ ] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado)
 - [ ] Rosto e emoções
 - [ ] Criador de personagem
 - [ ] Corpo que muda (cap. 27)
@@ -143,6 +150,9 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Planalto Central completa (aviões, cerrado, canaviais)
 
 ## Marco 12 · História "Maré Alta"
+- [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
+- [ ] Unificar caps. 11 e 30 com o material ampliado
+- [ ] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md)
 - [ ] 57 missões, escolhas e 6 finais (cap. 30)
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 
