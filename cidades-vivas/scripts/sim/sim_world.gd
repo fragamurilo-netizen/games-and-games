@@ -29,6 +29,7 @@ var _last_min := -1.0
 var _cursor := 0
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
+var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
 
 
 func setup(r: CityBuilder.Result, n: Nav) -> void:
@@ -808,6 +809,9 @@ func _arrive(p: Person) -> void:
 		p.running = false
 		p.label = "Escondido"
 		return
+	if g.has("then"):
+		apply_then(p, g["then"])
+		return
 	var aid: String = g.get("act", "")
 	if aid == "esperar_onibus":
 		p.state = Person.WAIT
@@ -889,6 +893,25 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		p.label = ad.get("nome", aid)
 	p.goal["min_until"] = Clock.minutes + minf(mins, 15.0)
 	p.act_until = Clock.minutes + mins
+
+
+## Depois de uma reação (LifeSystem): fica parado na pose pedida por um tempo, olhando para o
+## que chamou a atenção. `then` = {pose, label, mins, face}; vazio = segue a vida.
+func apply_then(p: Person, then: Dictionary) -> void:
+	p.running = false
+	if then.is_empty():
+		p.state = Person.IDLE
+		return
+	p.goal = {"act": "reacao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.pose = String(then.get("pose", "em_pe"))
+	p.seat = 0.0
+	p.label = String(then.get("label", ""))
+	p.act_until = Clock.minutes + float(then.get("mins", 5.0))
+	if then.has("face"):
+		var to: Vector3 = then["face"] - p.pos
+		if Vector2(to.x, to.z).length() > 0.05:
+			p.yaw = atan2(to.x, to.z)
 
 
 func _finish(p: Person) -> void:
@@ -1033,6 +1056,10 @@ func _come_back(p: Person, where := Vector3.INF) -> void:
 # ------------------------------------------------------------------ violência e medo
 
 func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void:
+	if life:
+		# com o LifeSystem cada pessoa percebe e reage do jeito dela (na fatia e no mapa gerado)
+		life.stimulus(kind, pos, {"radius": radius, "by_player": by_player})
+		return
 	for p: Person in people:
 		if p.state == Person.DEAD or p.state == Person.AWAY or p.state == Person.RIDE:
 			continue
@@ -1081,6 +1108,8 @@ func hurt(p: Person, dmg: float, from: Vector3, by_player := true, action := "so
 		return 0.0
 	var applied := ActionGate.cap_damage(p, p.health, dmg)
 	p.health -= applied
+	if life and applied > 0.0:
+		life.stimulus("agressao", p.pos, {"by_player": by_player, "victim": p.id})
 	if p.health <= 0.0:
 		kill(p, by_player)
 	elif p.health <= 1.0 and ActionGate.band(p.age) == "adolescente":

@@ -1,0 +1,1123 @@
+{
+ "_comentario": "Vida interior dos moradores (LifeSystem + Mind). Personalidade em seis eixos de 0 a 1 (o traço da pessoa puxa cada eixo), emoções que sobem com o que acontece e somem com o tempo (meia-vida em minutos de jogo), o que cada acontecimento provoca (até onde se ouve e se vê, o que se sente, o que fica na memória, o que muda na opinião sobre quem fez) e as respostas possíveis com o peso de cada uma: o peso é multiplicado por (1 + k x (eixo - 0,5) x 2) para cada eixo em 'jeito'. Criança só usa respostas marcadas com 'crianca'. Resposta 'so_adulto' nunca é escolhida por menor de 18. Em 'respostas', 'teto' é o máximo de pessoas que escolhem aquela resposta num mesmo acontecimento.",
+ "eixos": [
+  "abertura",
+  "disciplina",
+  "extroversao",
+  "amabilidade",
+  "neuroticismo",
+  "coragem"
+ ],
+ "tracos": {
+  "extrovertido": {
+   "extroversao": 0.3,
+   "abertura": 0.1
+  },
+  "caseiro": {
+   "extroversao": -0.25
+  },
+  "preguicoso": {
+   "disciplina": -0.28
+  },
+  "atleta": {
+   "disciplina": 0.25,
+   "coragem": 0.1
+  },
+  "guloso": {
+   "disciplina": -0.1
+  },
+  "limpinho": {
+   "disciplina": 0.2
+  },
+  "boemio": {
+   "extroversao": 0.2,
+   "disciplina": -0.2,
+   "abertura": 0.15
+  },
+  "romantico": {
+   "amabilidade": 0.2,
+   "abertura": 0.1
+  },
+  "nerd": {
+   "abertura": 0.25,
+   "extroversao": -0.1
+  },
+  "praiano": {
+   "abertura": 0.1,
+   "neuroticismo": -0.1
+  },
+  "corajoso": {
+   "coragem": 0.35,
+   "neuroticismo": -0.15
+  },
+  "medroso": {
+   "coragem": -0.35,
+   "neuroticismo": 0.2
+  },
+  "honesto": {
+   "amabilidade": 0.15,
+   "disciplina": 0.15
+  },
+  "malandro": {
+   "amabilidade": -0.2,
+   "disciplina": -0.15,
+   "coragem": 0.1
+  },
+  "estressado": {
+   "neuroticismo": 0.3,
+   "amabilidade": -0.1
+  }
+ },
+ "emocoes": {
+  "medo": {
+   "nome": "com medo",
+   "meia_vida": 12
+  },
+  "raiva": {
+   "nome": "com raiva",
+   "meia_vida": 25
+  },
+  "tristeza": {
+   "nome": "triste",
+   "meia_vida": 600
+  },
+  "alegria": {
+   "nome": "alegre",
+   "meia_vida": 180
+  },
+  "susto": {
+   "nome": "assustado",
+   "meia_vida": 4
+  },
+  "curiosidade": {
+   "nome": "curioso",
+   "meia_vida": 8
+  },
+  "estresse": {
+   "nome": "estressado",
+   "meia_vida": 240
+  }
+ },
+ "estimulos": {
+  "disparo": {
+   "nome": "tiros",
+   "ouve": 70,
+   "ve": 40,
+   "prioridade": 5,
+   "emocoes": {
+    "medo": 0.9,
+    "susto": 0.8
+   },
+   "memoria": {
+    "texto": "Ouviu tiros em {lugar}",
+    "texto_viu": "Viu alguém atirando em {lugar}",
+    "peso": 0.9,
+    "valencia": -0.9,
+    "conta": "teve tiro em {lugar}"
+   },
+   "opiniao": -0.5,
+   "respostas": [
+    {
+     "id": "fugir",
+     "peso": 5.0,
+     "jeito": {
+      "coragem": -0.8,
+      "neuroticismo": 0.6
+     },
+     "crianca": 6.0
+    },
+    {
+     "id": "abaixar",
+     "peso": 2.0,
+     "jeito": {
+      "neuroticismo": 0.5
+     },
+     "dist_max": 25,
+     "crianca": 2.0
+    },
+    {
+     "id": "procurar_responsavel",
+     "peso": 0.0,
+     "crianca": 5.0
+    },
+    {
+     "id": "proteger",
+     "peso": 3.5,
+     "so_adulto": true
+    },
+    {
+     "id": "ligar_policia",
+     "peso": 1.2,
+     "jeito": {
+      "disciplina": 0.6,
+      "coragem": 0.4
+     },
+     "dist_min": 18,
+     "so_adulto": true
+    },
+    {
+     "id": "filmar",
+     "peso": 0.35,
+     "jeito": {
+      "coragem": 0.9,
+      "abertura": 0.5
+     },
+     "dist_min": 25,
+     "so_adulto": true
+    }
+   ]
+  },
+  "assalto": {
+   "nome": "um assalto",
+   "ouve": 10,
+   "ve": 22,
+   "prioridade": 4,
+   "emocoes": {
+    "medo": 0.7,
+    "susto": 0.5
+   },
+   "memoria": {
+    "texto": "Ouviu gritos de assalto em {lugar}",
+    "texto_viu": "Viu um assalto em {lugar}",
+    "peso": 0.8,
+    "valencia": -0.8,
+    "conta": "assaltaram uma pessoa em {lugar}"
+   },
+   "opiniao": -0.45,
+   "respostas": [
+    {
+     "id": "fugir",
+     "peso": 3.5,
+     "jeito": {
+      "coragem": -0.8
+     },
+     "crianca": 5.0
+    },
+    {
+     "id": "procurar_responsavel",
+     "peso": 0.0,
+     "crianca": 4.0
+    },
+    {
+     "id": "proteger",
+     "peso": 3.0,
+     "so_adulto": true
+    },
+    {
+     "id": "ligar_policia",
+     "peso": 2.2,
+     "jeito": {
+      "disciplina": 0.5,
+      "amabilidade": 0.4
+     },
+     "dist_min": 9,
+     "so_adulto": true
+    },
+    {
+     "id": "olhar",
+     "peso": 1.0,
+     "jeito": {
+      "coragem": 0.6
+     },
+     "dist_min": 10
+    },
+    {
+     "id": "filmar",
+     "peso": 0.5,
+     "jeito": {
+      "coragem": 0.8
+     },
+     "dist_min": 12,
+     "so_adulto": true
+    }
+   ]
+  },
+  "agressao": {
+   "nome": "uma agressão",
+   "ouve": 12,
+   "ve": 24,
+   "prioridade": 4,
+   "emocoes": {
+    "medo": 0.5,
+    "susto": 0.5,
+    "raiva": 0.2
+   },
+   "memoria": {
+    "texto": "Ouviu uma briga em {lugar}",
+    "texto_viu": "Viu uma pessoa ser agredida em {lugar}",
+    "peso": 0.7,
+    "valencia": -0.7,
+    "conta": "bateram numa pessoa em {lugar}"
+   },
+   "opiniao": -0.4,
+   "respostas": [
+    {
+     "id": "fugir",
+     "peso": 2.5,
+     "jeito": {
+      "coragem": -0.9
+     },
+     "crianca": 5.0
+    },
+    {
+     "id": "procurar_responsavel",
+     "peso": 0.0,
+     "crianca": 4.0
+    },
+    {
+     "id": "proteger",
+     "peso": 3.0,
+     "so_adulto": true
+    },
+    {
+     "id": "olhar",
+     "peso": 1.6,
+     "dist_min": 6
+    },
+    {
+     "id": "ligar_policia",
+     "peso": 1.6,
+     "jeito": {
+      "disciplina": 0.5,
+      "amabilidade": 0.5
+     },
+     "dist_min": 8,
+     "so_adulto": true
+    },
+    {
+     "id": "repreender",
+     "peso": 0.9,
+     "jeito": {
+      "coragem": 1.0,
+      "amabilidade": 0.3
+     },
+     "dist_min": 4,
+     "so_adulto": true
+    },
+    {
+     "id": "filmar",
+     "peso": 0.8,
+     "jeito": {
+      "abertura": 0.4
+     },
+     "dist_min": 8,
+     "so_adulto": true
+    }
+   ]
+  },
+  "morte": {
+   "nome": "uma morte",
+   "ouve": 0,
+   "ve": 26,
+   "prioridade": 5,
+   "emocoes": {
+    "medo": 0.7,
+    "tristeza": 0.5,
+    "susto": 0.7
+   },
+   "memoria": {
+    "texto": "",
+    "texto_viu": "Viu uma pessoa morta em {lugar}",
+    "peso": 1.0,
+    "valencia": -1.0,
+    "conta": "mataram uma pessoa em {lugar}"
+   },
+   "opiniao": -0.8,
+   "respostas": [
+    {
+     "id": "fugir",
+     "peso": 3.0,
+     "jeito": {
+      "coragem": -0.8
+     },
+     "crianca": 6.0
+    },
+    {
+     "id": "procurar_responsavel",
+     "peso": 0.0,
+     "crianca": 5.0
+    },
+    {
+     "id": "proteger",
+     "peso": 3.0,
+     "so_adulto": true
+    },
+    {
+     "id": "ligar_policia",
+     "peso": 2.5,
+     "jeito": {
+      "disciplina": 0.4
+     },
+     "dist_min": 6,
+     "so_adulto": true
+    },
+    {
+     "id": "socorrer",
+     "peso": 1.2,
+     "jeito": {
+      "amabilidade": 0.9,
+      "coragem": 0.7
+     },
+     "so_adulto": true,
+     "sem_perigo": true
+    },
+    {
+     "id": "olhar",
+     "peso": 1.0,
+     "dist_min": 8,
+     "so_adulto": true
+    }
+   ]
+  },
+  "arrombamento": {
+   "nome": "um arrombamento",
+   "ouve": 14,
+   "ve": 20,
+   "prioridade": 3,
+   "emocoes": {
+    "medo": 0.3,
+    "curiosidade": 0.4
+   },
+   "memoria": {
+    "texto": "Ouviu um arrombamento em {lugar}",
+    "texto_viu": "Viu alguém arrombando uma porta em {lugar}",
+    "peso": 0.6,
+    "valencia": -0.5,
+    "conta": "arrombaram uma porta em {lugar}"
+   },
+   "opiniao": -0.3,
+   "respostas": [
+    {
+     "id": "olhar",
+     "peso": 2.0
+    },
+    {
+     "id": "ligar_policia",
+     "peso": 2.0,
+     "jeito": {
+      "disciplina": 0.6
+     },
+     "so_adulto": true
+    },
+    {
+     "id": "fugir",
+     "peso": 1.0,
+     "jeito": {
+      "coragem": -0.9
+     },
+     "crianca": 3.0
+    },
+    {
+     "id": "ignorar",
+     "peso": 1.0,
+     "crianca": 1.0
+    }
+   ]
+  },
+  "barulho": {
+   "nome": "um barulho",
+   "ouve": 14,
+   "ve": 14,
+   "prioridade": 2,
+   "emocoes": {
+    "susto": 0.4,
+    "curiosidade": 0.3
+   },
+   "memoria": {
+    "texto": "",
+    "texto_viu": "Viu alguém quebrando coisas em {lugar}",
+    "peso": 0.35,
+    "valencia": -0.3
+   },
+   "opiniao": -0.15,
+   "respostas": [
+    {
+     "id": "olhar",
+     "peso": 3.0,
+     "crianca": 2.0
+    },
+    {
+     "id": "fugir",
+     "peso": 0.8,
+     "jeito": {
+      "coragem": -1.0,
+      "neuroticismo": 0.6
+     },
+     "crianca": 1.5
+    },
+    {
+     "id": "reclamar",
+     "peso": 0.8,
+     "jeito": {
+      "amabilidade": -0.6
+     },
+     "so_adulto": true
+    },
+    {
+     "id": "ignorar",
+     "peso": 1.5,
+     "crianca": 1.0
+    }
+   ]
+  },
+  "buzina": {
+   "nome": "uma buzina",
+   "ouve": 16,
+   "ve": 0,
+   "prioridade": 1,
+   "emocoes": {
+    "susto": 0.15,
+    "estresse": 0.05
+   },
+   "respostas": [
+    {
+     "id": "olhar",
+     "peso": 1.0,
+     "dist_max": 12,
+     "crianca": 1.0
+    },
+    {
+     "id": "reclamar",
+     "peso": 0.25,
+     "jeito": {
+      "neuroticismo": 0.8,
+      "amabilidade": -0.6
+     },
+     "dist_max": 9,
+     "so_adulto": true
+    },
+    {
+     "id": "ignorar",
+     "peso": 4.0,
+     "crianca": 3.0
+    }
+   ]
+  },
+  "batida": {
+   "nome": "uma batida de carro",
+   "ouve": 50,
+   "ve": 35,
+   "prioridade": 3,
+   "emocoes": {
+    "susto": 0.6,
+    "curiosidade": 0.6
+   },
+   "memoria": {
+    "texto": "Ouviu uma batida de carro em {lugar}",
+    "texto_viu": "Viu uma batida de carro em {lugar}",
+    "peso": 0.55,
+    "valencia": -0.4,
+    "conta": "teve uma batida feia em {lugar}"
+   },
+   "opiniao": -0.2,
+   "respostas": [
+    {
+     "id": "aproximar",
+     "peso": 2.2,
+     "jeito": {
+      "abertura": 0.6,
+      "extroversao": 0.4
+     },
+     "dist_max": 45,
+     "so_adulto": true
+    },
+    {
+     "id": "olhar",
+     "peso": 2.5,
+     "crianca": 3.0
+    },
+    {
+     "id": "socorrer",
+     "peso": 1.0,
+     "jeito": {
+      "amabilidade": 0.9,
+      "coragem": 0.4
+     },
+     "dist_max": 30,
+     "so_adulto": true
+    },
+    {
+     "id": "ligar_socorro",
+     "peso": 1.3,
+     "jeito": {
+      "disciplina": 0.5,
+      "amabilidade": 0.4
+     },
+     "so_adulto": true
+    },
+    {
+     "id": "filmar",
+     "peso": 0.9,
+     "jeito": {
+      "abertura": 0.4
+     },
+     "dist_max": 30,
+     "so_adulto": true
+    },
+    {
+     "id": "afastar",
+     "peso": 0.8,
+     "jeito": {
+      "coragem": -0.8
+     },
+     "dist_max": 10,
+     "crianca": 2.0
+    },
+    {
+     "id": "ignorar",
+     "peso": 1.2,
+     "dist_min": 25,
+     "crianca": 1.0
+    }
+   ]
+  },
+  "chuva": {
+   "nome": "a chuva",
+   "ouve": 0,
+   "ve": 0,
+   "prioridade": 1,
+   "emocoes": {
+    "estresse": 0.1
+   },
+   "respostas": [
+    {
+     "id": "abrigar",
+     "peso": 3.0,
+     "crianca": 3.0
+    },
+    {
+     "id": "ignorar",
+     "peso": 1.0,
+     "jeito": {
+      "abertura": 0.5
+     },
+     "crianca": 1.0
+    }
+   ]
+  }
+ },
+ "sinonimos": {
+  "vidro": "barulho",
+  "tiro": "disparo",
+  "homicidio": "morte",
+  "acidente": "batida"
+ },
+ "respostas": {
+  "fugir": {
+   "prioridade": 5
+  },
+  "afastar": {
+   "prioridade": 3,
+   "rotulo": "Saindo de perto",
+   "distancia": 14
+  },
+  "abaixar": {
+   "prioridade": 4,
+   "pose": "encolhido",
+   "rotulo": "Abaixado, com medo",
+   "dura": [
+    6,
+    14
+   ],
+   "fala": "medo"
+  },
+  "olhar": {
+   "prioridade": 1,
+   "pose": "em_pe",
+   "rotulo": "Olhando o que aconteceu",
+   "dura": [
+    3,
+    7
+   ]
+  },
+  "filmar": {
+   "prioridade": 2,
+   "pose": "celular",
+   "rotulo": "Filmando com o celular",
+   "dura": [
+    10,
+    24
+   ],
+   "teto": 5
+  },
+  "aproximar": {
+   "prioridade": 2,
+   "pose": "em_pe",
+   "rotulo": "Vendo o que aconteceu",
+   "dura": [
+    18,
+    50
+   ],
+   "anel": [
+    6,
+    10
+   ],
+   "fala": "curioso",
+   "teto": 9
+  },
+  "ligar_policia": {
+   "prioridade": 3,
+   "pose": "celular",
+   "rotulo": "Ligando para a polícia",
+   "dura": [
+    8,
+    12
+   ],
+   "chamado": "policia",
+   "fala": "ligar_policia",
+   "teto": 3
+  },
+  "ligar_socorro": {
+   "prioridade": 3,
+   "pose": "celular",
+   "rotulo": "Chamando o socorro",
+   "dura": [
+    8,
+    12
+   ],
+   "chamado": "socorro",
+   "fala": "ligar_socorro",
+   "teto": 2
+  },
+  "socorrer": {
+   "prioridade": 4,
+   "pose": "agachado",
+   "rotulo": "Socorrendo",
+   "dura": [
+    25,
+    55
+   ],
+   "chamado": "socorro",
+   "fala": "socorrer",
+   "corre": true,
+   "teto": 2
+  },
+  "repreender": {
+   "prioridade": 2,
+   "pose": "em_pe",
+   "rotulo": "Mandando parar",
+   "dura": [
+    3,
+    6
+   ],
+   "fala": "repreender",
+   "teto": 2
+  },
+  "reclamar": {
+   "prioridade": 1,
+   "pose": "em_pe",
+   "rotulo": "Reclamando",
+   "dura": [
+    2,
+    4
+   ],
+   "fala": "reclamar"
+  },
+  "proteger": {
+   "prioridade": 5,
+   "pose": "em_pe",
+   "rotulo": "Protegendo a criança",
+   "dura": [
+    3,
+    5
+   ],
+   "fala": "proteger",
+   "corre": true
+  },
+  "procurar_responsavel": {
+   "prioridade": 5,
+   "rotulo": "Correndo para um adulto"
+  },
+  "abrigar": {
+   "prioridade": 1,
+   "rotulo": "Fugindo da chuva"
+  },
+  "ignorar": {
+   "prioridade": 0
+  }
+ },
+ "falas": {
+  "medo": [
+   "Meu Deus do céu...",
+   "Fica abaixado!",
+   "Não levanta, não levanta."
+  ],
+  "curioso": [
+   "O que foi que houve?",
+   "Alguém se machucou?",
+   "Foi feio isso aí."
+  ],
+  "ligar_policia": [
+   "Alô, polícia? Preciso de uma viatura aqui.",
+   "Tem que chamar a polícia. Tô ligando.",
+   "Alô? É uma emergência."
+  ],
+  "ligar_socorro": [
+   "Alô, é do SAMU? Teve um acidente aqui.",
+   "Tô chamando a ambulância.",
+   "Precisa de socorro aqui, rápido."
+  ],
+  "socorrer": [
+   "Calma, não se mexe. Já chamei ajuda.",
+   "Você tá me ouvindo? Fica comigo.",
+   "Alguém me ajuda aqui!"
+  ],
+  "repreender": [
+   "Ei! Solta ele!",
+   "Para com isso! Vou chamar a polícia!",
+   "Covardia isso aí!"
+  ],
+  "reclamar": [
+   "Precisa disso tudo?",
+   "Que falta de respeito.",
+   "Calma aí, ô."
+  ],
+  "proteger": [
+   "Vem cá, fica atrás de mim!",
+   "Vem, vem, vamos sair daqui!",
+   "Não olha, vem comigo."
+  ],
+  "crianca_medo": [
+   "Mãe!",
+   "Pai!",
+   "Eu quero ir pra casa!"
+  ],
+  "chuva": [
+   "Lá vem água.",
+   "Vai cair o mundo.",
+   "Esqueci o guarda-chuva."
+  ],
+  "evita_jogador": [
+   "É ele. Vamos embora.",
+   "Não chega perto de mim.",
+   "Eu sei o que você fez."
+  ],
+  "gosta_jogador": [
+   "Opa, tudo certo?",
+   "E aí, beleza?",
+   "Bom te ver."
+  ],
+  "cumprimento": [
+   "Bom dia!",
+   "Opa, tudo bem?",
+   "E aí, como vai?",
+   "Fala, vizinho."
+  ],
+  "cumprimento_noite": [
+   "Boa noite!",
+   "Boa noite, tudo certo?"
+  ],
+  "papo": [
+   "E a família, como tá?",
+   "Esse calor não dá trégua.",
+   "Tá tudo caro, viu.",
+   "Semana puxada essa.",
+   "Viu o jogo ontem?",
+   "Você viu como subiu o aluguel?"
+  ],
+  "papo_resposta": [
+   "Pois é.",
+   "Nem me fala.",
+   "É assim mesmo.",
+   "Verdade.",
+   "Sério?",
+   "Tô sabendo."
+  ],
+  "fofoca": [
+   "Você soube? {texto}.",
+   "Deixa eu te contar: {texto}.",
+   "Fiquei sabendo que {texto}."
+  ],
+  "fofoca_resposta": [
+   "Sério? Que absurdo.",
+   "Não acredito.",
+   "Esse bairro já foi mais tranquilo.",
+   "Tem que tomar cuidado."
+  ],
+  "despedida": [
+   "Vou indo, até mais.",
+   "Bom te ver. Abraço.",
+   "Depois a gente se fala."
+  ]
+ },
+ "conversa": {
+  "raio": 2.4,
+  "dura": [
+   14,
+   40
+  ],
+  "espera_par": 900,
+  "espera": 45,
+  "chance_conhecido": 0.75,
+  "chance_estranho": 0.04
+ },
+ "jogador": {
+  "raio": 5.0,
+  "evita": -0.45,
+  "gosta": 0.45,
+  "espera": 60
+ },
+ "eventos": [
+  {
+   "id": "aumento",
+   "chance": 0.01,
+   "precisa": {
+    "emprego": true,
+    "adulto": true
+   },
+   "texto": "Recebeu um aumento no trabalho",
+   "dinheiro": [
+    150,
+    600
+   ],
+   "emocoes": {
+    "alegria": 0.7
+   },
+   "peso": 0.6,
+   "valencia": 0.8
+  },
+  {
+   "id": "bronca",
+   "chance": 0.03,
+   "precisa": {
+    "emprego": true,
+    "adulto": true
+   },
+   "texto": "Levou uma bronca do chefe",
+   "emocoes": {
+    "estresse": 0.6,
+    "raiva": 0.3
+   },
+   "peso": 0.35,
+   "valencia": -0.4
+  },
+  {
+   "id": "conta",
+   "chance": 0.035,
+   "precisa": {
+    "adulto": true
+   },
+   "texto": "Recebeu uma conta que não esperava",
+   "dinheiro": [
+    -220,
+    -40
+   ],
+   "emocoes": {
+    "estresse": 0.6
+   },
+   "peso": 0.4,
+   "valencia": -0.5
+  },
+  {
+   "id": "briga_casa",
+   "chance": 0.025,
+   "precisa": {
+    "mora_com": true,
+    "idade_min": 13
+   },
+   "texto": "Discutiu em casa",
+   "emocoes": {
+    "raiva": 0.5,
+    "tristeza": 0.3
+   },
+   "peso": 0.4,
+   "valencia": -0.5
+  },
+  {
+   "id": "gripe",
+   "chance": 0.02,
+   "precisa": {},
+   "texto": "Acordou gripado",
+   "emocoes": {
+    "estresse": 0.3
+   },
+   "necessidades": {
+    "energia": -0.3,
+    "conforto": -0.3
+   },
+   "peso": 0.3,
+   "valencia": -0.3
+  },
+  {
+   "id": "boa_noticia",
+   "chance": 0.02,
+   "precisa": {
+    "idade_min": 10
+   },
+   "texto": "Recebeu uma boa notícia da família",
+   "emocoes": {
+    "alegria": 0.6
+   },
+   "peso": 0.4,
+   "valencia": 0.6
+  },
+  {
+   "id": "nota",
+   "chance": 0.04,
+   "precisa": {
+    "estudante": true
+   },
+   "texto": "Tirou nota boa na prova",
+   "emocoes": {
+    "alegria": 0.6
+   },
+   "peso": 0.35,
+   "valencia": 0.6
+  },
+  {
+   "id": "nota_ruim",
+   "chance": 0.035,
+   "precisa": {
+    "estudante": true
+   },
+   "texto": "Foi mal na prova",
+   "emocoes": {
+    "tristeza": 0.4,
+    "estresse": 0.3
+   },
+   "peso": 0.3,
+   "valencia": -0.4
+  },
+  {
+   "id": "dormiu_mal",
+   "chance": 0.06,
+   "precisa": {
+    "idade_min": 6
+   },
+   "texto": "Dormiu mal esta noite",
+   "emocoes": {
+    "estresse": 0.3
+   },
+   "necessidades": {
+    "energia": -0.25
+   },
+   "peso": 0.15,
+   "valencia": -0.2
+  },
+  {
+   "id": "saudade",
+   "chance": 0.025,
+   "precisa": {
+    "idade_min": 60
+   },
+   "texto": "Passou o dia com saudade de quem já se foi",
+   "emocoes": {
+    "tristeza": 0.5
+   },
+   "peso": 0.3,
+   "valencia": -0.4
+  },
+  {
+   "id": "achou_dinheiro",
+   "chance": 0.006,
+   "precisa": {
+    "idade_min": 8
+   },
+   "texto": "Achou dinheiro no bolso de uma roupa velha",
+   "dinheiro": [
+    10,
+    50
+   ],
+   "emocoes": {
+    "alegria": 0.4
+   },
+   "peso": 0.2,
+   "valencia": 0.4
+  },
+  {
+   "id": "time_ganhou",
+   "chance": 0.035,
+   "precisa": {
+    "idade_min": 8
+   },
+   "texto": "O time ganhou ontem",
+   "emocoes": {
+    "alegria": 0.5
+   },
+   "peso": 0.2,
+   "valencia": 0.5
+  },
+  {
+   "id": "time_perdeu",
+   "chance": 0.035,
+   "precisa": {
+    "idade_min": 8
+   },
+   "texto": "O time perdeu ontem",
+   "emocoes": {
+    "raiva": 0.3,
+    "tristeza": 0.2
+   },
+   "peso": 0.2,
+   "valencia": -0.3
+  }
+ ],
+ "agenda": {
+  "missa": {
+   "dia": 0,
+   "inicio": 510,
+   "dura": [
+    60,
+    80
+   ],
+   "chance": 0.3,
+   "chance_idoso": 0.55,
+   "predio": "igreja",
+   "rotulo": "igreja",
+   "raio_celulas": 2
+  },
+  "caminhada": {
+   "inicio": 345,
+   "dura": [
+    30,
+    45
+   ],
+   "eixo": "disciplina",
+   "minimo": 0.62,
+   "area": "praca",
+   "rotulo": "Caminhando na praça",
+   "raio": 800,
+   "idade": [
+    16,
+    75
+   ]
+  },
+  "noite_fora": {
+   "dias": [
+    5,
+    6
+   ],
+   "inicio": 1180,
+   "dura": [
+    70,
+    150
+   ],
+   "eixo": "extroversao",
+   "minimo": 0.6,
+   "predio": "comercio",
+   "rotulo": "comércio",
+   "idade": [
+    18,
+    60
+   ]
+  },
+  "futebol_domingo": {
+   "dia": 0,
+   "inicio": 600,
+   "dura": [
+    80,
+    110
+   ],
+   "eixo": "extroversao",
+   "minimo": 0.45,
+   "area": "campo",
+   "rotulo": "Jogando bola",
+   "raio": 1200,
+   "idade": [
+    12,
+    50
+   ],
+   "sexo": "m"
+  }
+ }
+}

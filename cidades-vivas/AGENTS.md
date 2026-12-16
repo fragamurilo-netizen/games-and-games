@@ -51,6 +51,8 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan 
   (`game.rng`, `game.sim`): escreva o tipo.
 - Números de JSON chegam como `float`: `1 in [1.0]` é falso. Compare com `int(x) == y`.
 - Frente dos personagens e veículos é +Z; esquerda é +X. Trânsito é mão direita.
+- `(dic[k] as PackedInt32Array).append(x)` não grava: o `as` devolve uma cópia. Guarde `Array`
+  comum dentro de `Dictionary`/`Array`, ou leia, altere e grave de volta.
 
 ## Mapa do código
 
