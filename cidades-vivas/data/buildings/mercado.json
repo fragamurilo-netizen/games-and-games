@@ -1,0 +1,260 @@
+{
+ "id": "mercado",
+ "nome": "Mercado",
+ "tipo": "comercio",
+ "tags": [
+  "mercado",
+  "compras"
+ ],
+ "_planta": "18 x 14 m. Estoque e banheiros no fundo; loja com gôndolas em corredores, freezers e dois caixas.",
+ "andares": [
+  [
+   "##################",
+   "#e1ee2ee3eee#b4b5#",
+   "#eeeeeeeeeee#bbbb#",
+   "#eeeeeeeeeee#bbbb#",
+   "######D#######D###",
+   "#llllllllllllllll#",
+   "#6llAlllBlllClll7#",
+   "#lllallljlllcllll#",
+   "Wllllllllllllllll#",
+   "#9llDlllElllFllllW",
+   "#llldlllglllflll8#",
+   "#lll!llllllll@lll#",
+   "#llllllllllllllll#",
+   "##VVVV#P##P#VVVV##"
+  ]
+ ],
+ "comodos": {
+  "e": {
+   "tipo": "estoque"
+  },
+  "b": {
+   "tipo": "banheiro"
+  },
+  "l": {
+   "tipo": "loja",
+   "piso": "porcelanato",
+   "parede": "tinta_branca"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "prateleira_mercado",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "2": {
+   "obj": "prateleira_mercado",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "3": {
+   "obj": "prateleira_mercado",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "4": {
+   "obj": "vaso_sanitario",
+   "encostar": "N"
+  },
+  "5": {
+   "obj": "pia_banheiro",
+   "encostar": "N"
+  },
+  "6": {
+   "obj": "prateleira_mercado",
+   "encostar": "W",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "9": {
+   "obj": "prateleira_mercado",
+   "encostar": "W",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "A": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "a": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "B": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "j": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "C": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "c": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "D": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "d": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "E": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "g": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "F": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 180
+  },
+  "f": {
+   "obj": "prateleira_mercado",
+   "off": [
+    0.5,
+    -0.2
+   ],
+   "rot": 0
+  },
+  "7": {
+   "obj": "freezer_mercado",
+   "encostar": "E",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "8": {
+   "obj": "freezer_mercado",
+   "encostar": "E",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "!": {
+   "obj": "caixa_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 0
+  },
+  "@": {
+   "obj": "caixa_mercado",
+   "off": [
+    0.5,
+    0.2
+   ],
+   "rot": 0
+  }
+ },
+ "horario": [
+  7,
+  22
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "caixa_mercado",
+   "vagas": 1
+  },
+  {
+   "job": "caixa_mercado_tarde",
+   "vagas": 1
+  },
+  {
+   "job": "repositor",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_branco",
+  "base": "granito_cinza",
+  "tipo_telhado": "laje",
+  "letreiro": "MERCADO BOM PREÇO",
+  "letreiro_fundo": "#1e6b3a",
+  "letreiro_cor": "#fff3c4",
+  "toldo": [
+   "#1e8449",
+   "#f4d03f"
+  ],
+  "toldo_largura": 14.0,
+  "caixilho": "aluminio"
+ }
+}

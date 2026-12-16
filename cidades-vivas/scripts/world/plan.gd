@@ -2,15 +2,15 @@ class_name Plan
 extends RefCounted
 ## Lê a planta em texto de um prédio (data/buildings/*.json). Cada caractere é 1 m x 1 m:
 ##   #  parede        D  porta         P  porta principal (letreiro em cima, entrada dos NPCs)
-##   W  janela        V  vitrine       M  muro baixo      G  portão
+##   W  janela        V  vitrine       M  muro baixo      G  portão      X  grade (cela)
 ##   ^  vão (escada vinda de baixo)    espaço = fora do lote
 ##   letra minúscula = cômodo (definido em "comodos")
 ##   qualquer outro (1-9, !, @, $, %, &, *, +, =, ?, <, >) = âncora de móvel (definida em "mobilia")
 ## As paredes são finas e passam pelo meio da célula, ligando-se às vizinhas.
 
-enum { VOID, ROOM, WALL, DOOR, WINDOW, VITRINE, MURO, GATE, HOLE }
+enum { VOID, ROOM, WALL, DOOR, WINDOW, VITRINE, MURO, GATE, HOLE, GRADE }
 
-const WALLISH := [WALL, DOOR, WINDOW, VITRINE, MURO, GATE]
+const WALLISH := [WALL, DOOR, WINDOW, VITRINE, MURO, GATE, GRADE]
 const FLOOR_H := 3.0
 const GROUND_Y := 0.16
 const WALL_H := 2.85
@@ -75,6 +75,8 @@ func parse(def: Dictionary) -> void:
 						k[i] = GATE
 					"^":
 						k[i] = HOLE
+					"X":
+						k[i] = GRADE
 					_:
 						k[i] = ROOM
 						if room_defs.has(ch):

@@ -1,0 +1,171 @@
+{
+ "id": "padaria",
+ "nome": "Padaria",
+ "tipo": "comercio",
+ "tags": [
+  "padaria",
+  "comida",
+  "cafe"
+ ],
+ "_planta": "14 x 11 m. Forno e cozinha no fundo, estoque, banheiro; salão com balcão-vitrine, caixa e mesinhas.",
+ "andares": [
+  [
+   "##############",
+   "#k12kk#e3e#b4#",
+   "#kkkkk#eee#5b#",
+   "#kkkkk#eee#bb#",
+   "###D#####D##D#",
+   "#ssssssssssss#",
+   "#6ss7sss8ssss#",
+   "Wssssssssssss#",
+   "#s9ssssss!sssW",
+   "#ssssssssss@s#",
+   "##VVV#P#VVVV##"
+  ]
+ ],
+ "comodos": {
+  "k": {
+   "tipo": "cozinha_industrial"
+  },
+  "e": {
+   "tipo": "estoque"
+  },
+  "b": {
+   "tipo": "banheiro"
+  },
+  "s": {
+   "tipo": "salao",
+   "piso": "ladrilho_xadrez",
+   "parede": "tinta_amarelo",
+   "barrado": {
+    "sup": "azulejo_hidraulico",
+    "altura": 1.1
+   }
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "forno_padaria",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "2": {
+   "obj": "bancada_pia",
+   "encostar": "N",
+   "off": [
+    1.2,
+    0
+   ]
+  },
+  "3": {
+   "obj": "prateleira_mercado",
+   "encostar": "N"
+  },
+  "4": {
+   "obj": "vaso_sanitario",
+   "encostar": "N"
+  },
+  "5": {
+   "obj": "pia_banheiro",
+   "encostar": "W"
+  },
+  "6": {
+   "obj": "prateleira_mercado",
+   "encostar": "W",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "7": {
+   "obj": "balcao_padaria",
+   "off": [
+    0.5,
+    -0.1
+   ],
+   "rot": 0
+  },
+  "8": {
+   "obj": "caixa_balcao",
+   "off": [
+    0.5,
+    -0.1
+   ],
+   "rot": 0
+  },
+  "9": {
+   "obj": "mesa_cafe",
+   "off": [
+    0,
+    0.2
+   ],
+   "rot": 90
+  },
+  "!": {
+   "obj": "mesa_cafe",
+   "off": [
+    0,
+    0.2
+   ],
+   "rot": 90
+  },
+  "@": {
+   "obj": "planta_vaso",
+   "encostar": "SE"
+  }
+ },
+ "mobilia_extra": [
+  {
+   "obj": "mesa_cafe",
+   "at": [
+    5.0,
+    9.0
+   ],
+   "rot": 90
+  }
+ ],
+ "horario": [
+  5.5,
+  21
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "padeiro",
+   "vagas": 1
+  },
+  {
+   "job": "atendente_padaria",
+   "vagas": 1
+  },
+  {
+   "job": "caixa_padaria",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_amarelo",
+  "base": "granito_preto",
+  "tipo_telhado": "laje",
+  "letreiro": "PADARIA AURORA",
+  "letreiro_fundo": "#7b2d1e",
+  "letreiro_cor": "#ffe3b0",
+  "toldo": [
+   "#a33a2a",
+   "#f3e7d3"
+  ],
+  "toldo_largura": 11.0,
+  "caixilho": "aluminio"
+ }
+}

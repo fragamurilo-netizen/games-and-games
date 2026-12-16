@@ -1,0 +1,116 @@
+extends Node
+## Verificação rápida (roda no CI): carrega todos os scripts, confere os dados (plantas, móveis,
+## superfícies, empregos, cidades) e monta a cidade inteira sem tela.
+## godot --headless --path . -- --tool=check
+
+var _fails := 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _fail(msg: String) -> void:
+	_fails += 1
+	printerr("FALHA: " + msg)
+
+
+func _run() -> void:
+	for e in DB.errors:
+		_fail("dados: " + e)
+	_check_scripts("res://scripts")
+	_check_scripts("res://tools")
+	_check_data()
+	var only_data := "--so-dados" in OS.get_cmdline_user_args()
+	if not only_data:
+		for cid in DB.cities:
+			var holder := Node3D.new()
+			add_child(holder)
+			var t0 := Time.get_ticks_msec()
+			var res := CityBuilder.build(DB.cities[cid], holder)
+			print("cidade %s montada em %d ms" % [cid, Time.get_ticks_msec() - t0])
+			if res.net.entries.is_empty() or res.net.exits.is_empty():
+				_fail("%s: rede viária sem entradas/saídas" % cid)
+			for ln in res.bus_lines:
+				if (ln["path"] as Array).is_empty():
+					_fail("%s: linha de ônibus %s sem caminho" % [cid, ln["id"]])
+				for st in ln["stops"]:
+					if int(st["edge"]) < 0:
+						_fail("%s: ponto %s fora da rota" % [cid, st["name"]])
+			for b: Building in res.buildings:
+				if b.entrance_world == Vector3.ZERO:
+					_fail("%s: prédio %s sem entrada" % [cid, b.name])
+			holder.queue_free()
+	if _fails > 0:
+		printerr("%d falha(s)" % _fails)
+		get_tree().quit(1)
+	else:
+		print("tudo certo")
+		get_tree().quit(0)
+
+
+func _check_scripts(dir: String) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			var s: Script = load(dir + "/" + f)
+			if s == null or not s.can_instantiate() and not (s as GDScript).is_tool() and s.get_instance_base_type() == "":
+				_fail("script não carrega: %s/%s" % [dir, f])
+	for sub in d.get_directories():
+		_check_scripts(dir + "/" + sub)
+
+
+func _check_data() -> void:
+	for oid in DB.objects:
+		var o: Dictionary = DB.objects[oid]
+		for a in o.get("atividades", []):
+			if not DB.activities.has(a):
+				_fail("objeto %s: atividade desconhecida %s" % [oid, a])
+	for bid in DB.buildings:
+		var def: Dictionary = DB.buildings[bid]
+		var p := Plan.from_def(def)
+		for e in p.errors:
+			_fail("prédio %s: %s" % [bid, e])
+		for ch in def.get("mobilia", {}):
+			var m: Dictionary = def["mobilia"][ch]
+			if not DB.objects.has(m.get("obj", "")):
+				_fail("prédio %s: móvel desconhecido %s" % [bid, m.get("obj", "")])
+		for e in def.get("mobilia_extra", []):
+			if not DB.objects.has(e.get("obj", "")):
+				_fail("prédio %s: móvel desconhecido %s" % [bid, e.get("obj", "")])
+		for j in def.get("empregos", []):
+			if not DB.jobs.has(j.get("job", "")):
+				_fail("prédio %s: emprego desconhecido %s" % [bid, j.get("job", "")])
+		for k in ["parede", "base", "telhado", "caixilho", "porta"]:
+			var v: Variant = def.get("fachada", {}).get(k, null)
+			if v is String and not (v as String).begins_with("#") and not DB.surfaces.has(v):
+				_fail("prédio %s: superfície desconhecida %s" % [bid, v])
+		for ch in def.get("comodos", {}):
+			var rd: Dictionary = def["comodos"][ch]
+			for k in ["piso", "parede"]:
+				var v: Variant = rd.get(k, null)
+				if v is String and not (v as String).begins_with("#") and not DB.surfaces.has(v):
+					_fail("prédio %s cômodo %s: superfície desconhecida %s" % [bid, ch, v])
+	for cid in DB.cities:
+		var c: Dictionary = DB.cities[cid]
+		for lot in c.get("lotes", []):
+			if not DB.buildings.has(lot.get("predio", "")):
+				_fail("cidade %s: prédio desconhecido %s" % [cid, lot.get("predio", "")])
+			var par: Variant = lot.get("fachada", {}).get("parede", null)
+			if par is String and not DB.surfaces.has(par):
+				_fail("cidade %s: superfície desconhecida %s" % [cid, par])
+		for o in c.get("objetos", []):
+			if not DB.objects.has(o.get("obj", "")):
+				_fail("cidade %s: objeto desconhecido %s" % [cid, o.get("obj", "")])
+		for q in c.get("quadras", []):
+			for k in ["miolo", "piso_calcada", "piso_caminho"]:
+				var v: String = q.get(k, "")
+				if v != "" and not DB.surfaces.has(v):
+					_fail("cidade %s quadra %s: superfície desconhecida %s" % [cid, q["id"], v])
+	for jid in DB.jobs:
+		var j: Dictionary = DB.jobs[jid]
+		for a in j.get("atividades", []):
+			if not DB.activities.has(a):
+				_fail("emprego %s: atividade desconhecida %s" % [jid, a])

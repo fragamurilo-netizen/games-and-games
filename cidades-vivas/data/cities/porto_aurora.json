@@ -1,0 +1,1628 @@
+{
+ "id": "porto_aurora",
+ "nome": "Porto Aurora",
+ "ordem": 1,
+ "_sobre": "Cidade litorânea inspirada nas orlas de Santos e do Rio: avenida beira-mar com canteiro de palmeiras, calçadão de pedra portuguesa, grade de quarteirões entre dois morros, farol no costão.",
+ "spawn_jogador": [
+  4.0,
+  42.0
+ ],
+ "ruas": [
+  {
+   "id": "beira_mar",
+   "nome": "Av. Beira-Mar",
+   "de": [
+    -250,
+    30
+   ],
+   "ate": [
+    250,
+    30
+   ],
+   "faixas": [
+    2,
+    2
+   ],
+   "largura_faixa": 3.4,
+   "canteiro": 3.0,
+   "estacionamento": 0.0,
+   "calcada": 4.0,
+   "velocidade": 16.7,
+   "semaforo": true,
+   "prioridade": 3,
+   "calcada_sul": 9.0,
+   "piso_calcada_sul": "pedra_portuguesa"
+  },
+  {
+   "id": "gaivotas",
+   "nome": "Rua das Gaivotas",
+   "de": [
+    -100,
+    -45
+   ],
+   "ate": [
+    100,
+    -45
+   ],
+   "faixas": [
+    1,
+    1
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 0.0,
+   "estacionamento": 2.3,
+   "calcada": 3.0,
+   "velocidade": 13.9,
+   "semaforo": false,
+   "prioridade": 1
+  },
+  {
+   "id": "farol",
+   "nome": "Rua do Farol",
+   "de": [
+    -100,
+    -125
+   ],
+   "ate": [
+    100,
+    -125
+   ],
+   "faixas": [
+    1,
+    1
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 0.0,
+   "estacionamento": 2.3,
+   "calcada": 3.0,
+   "velocidade": 13.9,
+   "semaforo": false,
+   "prioridade": 1
+  },
+  {
+   "id": "tamandare",
+   "nome": "Rua Almirante Tamandaré",
+   "de": [
+    -100,
+    -125
+   ],
+   "ate": [
+    -100,
+    30
+   ],
+   "faixas": [
+    1,
+    1
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 0.0,
+   "estacionamento": 2.3,
+   "calcada": 3.0,
+   "velocidade": 13.9,
+   "semaforo": false,
+   "prioridade": 1
+  },
+  {
+   "id": "palmeiras",
+   "nome": "Av. das Palmeiras",
+   "de": [
+    -35,
+    -250
+   ],
+   "ate": [
+    -35,
+    30
+   ],
+   "faixas": [
+    2,
+    2
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 2.0,
+   "estacionamento": 0.0,
+   "calcada": 3.0,
+   "velocidade": 15.3,
+   "semaforo": true,
+   "prioridade": 2
+  },
+  {
+   "id": "pescadores",
+   "nome": "Rua dos Pescadores",
+   "de": [
+    35,
+    -125
+   ],
+   "ate": [
+    35,
+    30
+   ],
+   "faixas": [
+    2,
+    0
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 0.0,
+   "estacionamento": 2.3,
+   "calcada": 3.0,
+   "velocidade": 13.9,
+   "semaforo": false,
+   "prioridade": 1,
+   "_mao": "única, sentido praia"
+  },
+  {
+   "id": "marechal",
+   "nome": "Rua Marechal Rondon",
+   "de": [
+    100,
+    -125
+   ],
+   "ate": [
+    100,
+    30
+   ],
+   "faixas": [
+    1,
+    1
+   ],
+   "largura_faixa": 3.3,
+   "canteiro": 0.0,
+   "estacionamento": 2.3,
+   "calcada": 3.0,
+   "velocidade": 13.9,
+   "semaforo": false,
+   "prioridade": 1
+  }
+ ],
+ "quadras": [
+  {
+   "id": "S1",
+   "ret": [
+    -94.4,
+    -39.4,
+    -42.6,
+    21.7
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 4.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "grama_aparada"
+  },
+  {
+   "id": "S2",
+   "ret": [
+    -27.4,
+    -39.4,
+    29.4,
+    21.7
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 4.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "cimento_quintal"
+  },
+  {
+   "id": "S3",
+   "ret": [
+    40.6,
+    -39.4,
+    94.4,
+    21.7
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 4.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "grama_aparada"
+  },
+  {
+   "id": "N1",
+   "ret": [
+    -94.4,
+    -119.4,
+    -42.6,
+    -50.6
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 3.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "grama_aparada",
+   "quadras_esporte": [
+    {
+     "ret": [
+      -81.5,
+      -93.0,
+      -55.5,
+      -79.0
+     ],
+     "piso": "quadra_cimento"
+    }
+   ]
+  },
+  {
+   "id": "N2",
+   "ret": [
+    -27.4,
+    -119.4,
+    29.4,
+    -50.6
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 3.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "grama_aparada",
+   "praca": true,
+   "caminhos": [
+    [
+     -24.4,
+     -87.0,
+     26.4,
+     -83.0
+    ],
+    [
+     -1.0,
+     -116.4,
+     3.0,
+     -53.6
+    ],
+    [
+     -8.0,
+     -94.0,
+     10.0,
+     -76.0
+    ]
+   ],
+   "piso_caminho": "pedra_portuguesa",
+   "quadras_esporte": [
+    {
+     "ret": [
+      9.0,
+      -112.5,
+      24.0,
+      -87.5
+     ],
+     "piso": "quadra_cimento"
+    }
+   ]
+  },
+  {
+   "id": "N3",
+   "ret": [
+    40.6,
+    -119.4,
+    94.4,
+    -50.6
+   ],
+   "calcada": {
+    "N": 3.0,
+    "S": 3.0,
+    "E": 3.0,
+    "W": 3.0
+   },
+   "miolo": "grama_aparada"
+  },
+  {
+   "id": "calcadao",
+   "ret": [
+    -250,
+    38.3,
+    250,
+    47.3
+   ],
+   "calcada": {
+    "N": 9.0,
+    "S": 0,
+    "E": 0,
+    "W": 0
+   },
+   "miolo": "pedra_portuguesa",
+   "piso_calcada": "pedra_portuguesa",
+   "borda_sul": "mureta"
+  },
+  {
+   "id": "av_oeste",
+   "ret": [
+    -250,
+    17.7,
+    -105.6,
+    21.7
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 4.0,
+    "E": 0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "av_leste",
+   "ret": [
+    105.6,
+    17.7,
+    250,
+    21.7
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 4.0,
+    "E": 0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "oeste_tamandare",
+   "ret": [
+    -108.6,
+    -133.6,
+    -105.6,
+    17.7
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 0,
+    "E": 3.0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "leste_marechal",
+   "ret": [
+    105.6,
+    -133.6,
+    108.6,
+    17.7
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 0,
+    "E": 0,
+    "W": 3.0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "norte_farol_o",
+   "ret": [
+    -105.6,
+    -133.6,
+    -42.6,
+    -130.6
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 3.0,
+    "E": 0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "norte_farol_l",
+   "ret": [
+    -27.4,
+    -133.6,
+    105.6,
+    -130.6
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 3.0,
+    "E": 0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "palmeiras_no",
+   "ret": [
+    -45.6,
+    -250,
+    -42.6,
+    -133.6
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 0,
+    "E": 3.0,
+    "W": 0
+   },
+   "miolo": ""
+  },
+  {
+   "id": "palmeiras_ne",
+   "ret": [
+    -27.4,
+    -250,
+    -24.4,
+    -133.6
+   ],
+   "calcada": {
+    "N": 0,
+    "S": 0,
+    "E": 0,
+    "W": 3.0
+   },
+   "miolo": ""
+  }
+ ],
+ "lotes": [
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    -82.4,
+    10.3
+   ],
+   "rot": 0,
+   "fachada": {
+    "parede": "reboco_azul",
+    "letreiro": "EDIFÍCIO NETUNO",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Netuno"
+  },
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    -62.9,
+    10.3
+   ],
+   "rot": 0,
+   "fachada": {
+    "parede": "reboco_branco",
+    "letreiro": "EDIFÍCIO CORAL",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Coral"
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -83.9,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_creme"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -68.9,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_salmao"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -53.9,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_verde"
+   }
+  },
+  {
+   "predio": "padaria",
+   "pos": [
+    -17.4,
+    11.8
+   ],
+   "rot": 0
+  },
+  {
+   "predio": "bar",
+   "pos": [
+    -2.4,
+    11.8
+   ],
+   "rot": 0
+  },
+  {
+   "predio": "mercado",
+   "pos": [
+    14.6,
+    10.3
+   ],
+   "rot": 0
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -16.9,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_branco"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -1.9,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_amarelo"
+   }
+  },
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    15.6,
+    -29.0
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_salmao",
+    "letreiro": "EDIFÍCIO MARÉ ALTA",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Maré Alta"
+  },
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    52.6,
+    10.3
+   ],
+   "rot": 0,
+   "fachada": {
+    "parede": "reboco_cinza",
+    "letreiro": "EDIFÍCIO ATLÂNTICO",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Atlântico"
+  },
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    72.1,
+    10.3
+   ],
+   "rot": 0,
+   "fachada": {
+    "parede": "reboco_creme",
+    "letreiro": "EDIFÍCIO BRISA",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Brisa"
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    53.6,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_azul"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    68.6,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_cinza"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    83.6,
+    -28.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_terracota"
+   }
+  },
+  {
+   "predio": "escola",
+   "pos": [
+    -68.5,
+    -62.0
+   ],
+   "rot": 0
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -83.9,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_creme"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -68.9,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_salmao"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    -53.9,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_verde"
+   }
+  },
+  {
+   "predio": "delegacia",
+   "pos": [
+    52.6,
+    -61.0
+   ],
+   "rot": 0
+  },
+  {
+   "predio": "predio_apartamentos",
+   "pos": [
+    72.1,
+    -61.0
+   ],
+   "rot": 0,
+   "fachada": {
+    "parede": "reboco_verde",
+    "letreiro": "EDIFÍCIO FAROL",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Farol"
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    53.6,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_branco"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    68.6,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_amarelo"
+   }
+  },
+  {
+   "predio": "casa_terrea",
+   "pos": [
+    83.6,
+    -108.5
+   ],
+   "rot": 180,
+   "fachada": {
+    "parede": "reboco_azul"
+   }
+  },
+  {
+   "predio": "quiosque",
+   "pos": [
+    -62.0,
+    50.5
+   ],
+   "rot": 0,
+   "nome": "Quiosque Maresia"
+  },
+  {
+   "predio": "quiosque",
+   "pos": [
+    58.0,
+    50.5
+   ],
+   "rot": 0,
+   "nome": "Quiosque do Alemão",
+   "letreiro": "QUIOSQUE DO ALEMÃO",
+   "fachada": {
+    "letreiro_fundo": "#b03a2e"
+   }
+  }
+ ],
+ "objetos": [
+  {
+   "obj": "banco_praca",
+   "at": [
+    -5.5,
+    -94.6
+   ],
+   "rot": 180
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    -8.6,
+    -91.5
+   ],
+   "rot": 270
+  },
+  {
+   "obj": "poste_luz",
+   "at": [
+    -8.5,
+    -94.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "lixeira",
+   "at": [
+    -2.2,
+    -95.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    7.5,
+    -94.6
+   ],
+   "rot": 180
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    10.6,
+    -91.5
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "poste_luz",
+   "at": [
+    10.5,
+    -94.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "lixeira",
+   "at": [
+    4.2,
+    -95.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    -5.5,
+    -75.4
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    -8.6,
+    -78.5
+   ],
+   "rot": 270
+  },
+  {
+   "obj": "poste_luz",
+   "at": [
+    -8.5,
+    -75.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "lixeira",
+   "at": [
+    -2.2,
+    -74.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    7.5,
+    -75.4
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "banco_praca",
+   "at": [
+    10.6,
+    -78.5
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "poste_luz",
+   "at": [
+    10.5,
+    -75.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "lixeira",
+   "at": [
+    4.2,
+    -74.5
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "canteiro_flores",
+   "at": [
+    1.0,
+    -85.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "balanco",
+   "at": [
+    -15.0,
+    -101.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "escorregador",
+   "at": [
+    -9.0,
+    -103.0
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "balanco",
+   "at": [
+    -17.0,
+    -94.0
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "trave_futebol",
+   "at": [
+    16.5,
+    -112.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "trave_futebol",
+   "at": [
+    16.5,
+    -87.8
+   ],
+   "rot": 180
+  },
+  {
+   "obj": "cesta_basquete",
+   "at": [
+    9.7,
+    -100.0
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "cesta_basquete",
+   "at": [
+    23.3,
+    -100.0
+   ],
+   "rot": 270
+  },
+  {
+   "obj": "mesa_piquenique",
+   "at": [
+    -14.0,
+    -68.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "mesa_piquenique",
+   "at": [
+    -8.0,
+    -68.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "mesa_piquenique",
+   "at": [
+    -2.0,
+    -68.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -19.0,
+    -87.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -19.0,
+    -79.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -11.0,
+    -63.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_ipe",
+   "at": [
+    9.0,
+    -63.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    21.0,
+    -79.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    21.0,
+    -61.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -21.0,
+    -61.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_ipe",
+   "at": [
+    13.0,
+    -91.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_ipe",
+   "at": [
+    -5.0,
+    -109.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    7.0,
+    -77.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -5.0,
+    -77.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_ipe",
+   "at": [
+    -13.0,
+    -89.0
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cesta_basquete",
+   "at": [
+    -80.8,
+    -86.0
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "cesta_basquete",
+   "at": [
+    -56.2,
+    -86.0
+   ],
+   "rot": 270
+  },
+  {
+   "obj": "trave_futebol",
+   "at": [
+    -77.5,
+    -86.0
+   ],
+   "rot": 90
+  },
+  {
+   "obj": "trave_futebol",
+   "at": [
+    -59.5,
+    -86.0
+   ],
+   "rot": 270
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -12,
+    -10
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    0,
+    -8
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    12,
+    -10
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    -6,
+    -4
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    18,
+    -6
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arbusto",
+   "at": [
+    87.4,
+    13.7
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "arvore_copa",
+   "at": [
+    85.4,
+    9.7
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "torre_salva_vidas",
+   "at": [
+    0,
+    69.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "torre_salva_vidas",
+   "at": [
+    -140,
+    69.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "torre_salva_vidas",
+   "at": [
+    140,
+    69.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "rede_volei",
+   "at": [
+    -105,
+    65.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "rede_volei",
+   "at": [
+    92,
+    63.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "barras_exercicio",
+   "at": [
+    -20,
+    53.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "barras_exercicio",
+   "at": [
+    24,
+    53.3
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -129.5,
+    69.34
+   ],
+   "rot": 0,
+   "cor": 1
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    134.23,
+    71.24
+   ],
+   "rot": 270,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    16.26,
+    72.99
+   ],
+   "rot": 270,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -20.03,
+    61.34
+   ],
+   "rot": 0,
+   "cor": 0
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -72.34,
+    62.87
+   ],
+   "rot": 0,
+   "cor": 5
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -34.95,
+    66.86
+   ],
+   "rot": 180,
+   "cor": 3
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    169.88,
+    69.52
+   ],
+   "rot": 0,
+   "cor": 5
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    19.53,
+    65.97
+   ],
+   "rot": 270,
+   "cor": 1
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    128.0,
+    72.56
+   ],
+   "rot": 180,
+   "cor": 0
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    118.25,
+    67.2
+   ],
+   "rot": 270,
+   "cor": 3
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -139.17,
+    75.56
+   ],
+   "rot": 270,
+   "cor": 0
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -25.35,
+    74.14
+   ],
+   "rot": 270,
+   "cor": 3
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    141.7,
+    65.44
+   ],
+   "rot": 270,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    144.92,
+    68.97
+   ],
+   "rot": 0,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -93.66,
+    63.36
+   ],
+   "rot": 0,
+   "cor": 5
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    7.89,
+    72.03
+   ],
+   "rot": 270,
+   "cor": 3
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -121.58,
+    75.45
+   ],
+   "rot": 0,
+   "cor": 5
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    68.24,
+    72.09
+   ],
+   "rot": 180,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -33.29,
+    77.27
+   ],
+   "rot": 270,
+   "cor": 3
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -22.76,
+    66.01
+   ],
+   "rot": 180,
+   "cor": 0
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    -158.74,
+    71.79
+   ],
+   "rot": 270,
+   "cor": 4
+  },
+  {
+   "obj": "guarda_sol",
+   "at": [
+    145.17,
+    67.06
+   ],
+   "rot": 90,
+   "cor": 2
+  },
+  {
+   "obj": "farol",
+   "at": [
+    -232,
+    96
+   ],
+   "rot": 0
+  }
+ ],
+ "onibus": [
+  {
+   "id": "12",
+   "nome": "12 · Orla – Centro",
+   "cor": "#e67e22",
+   "intervalo": 150,
+   "rota": [
+    [
+     -250,
+     30
+    ],
+    [
+     100,
+     30
+    ],
+    [
+     100,
+     -125
+    ],
+    [
+     -35,
+     -125
+    ],
+    [
+     -35,
+     -250
+    ]
+   ],
+   "pontos": [
+    {
+     "at": [
+      6,
+      39.7
+     ],
+     "rot": 0,
+     "nome": "Orla · Praça do Mar"
+    },
+    {
+     "at": [
+      107.2,
+      -82
+     ],
+     "rot": 90,
+     "nome": "Rua Marechal · Delegacia"
+    },
+    {
+     "at": [
+      8,
+      -132.2
+     ],
+     "rot": 180,
+     "nome": "Rua do Farol"
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "nome": "21 · Centro – Orla",
+   "cor": "#2e86c1",
+   "intervalo": 150,
+   "rota": [
+    [
+     -35,
+     -250
+    ],
+    [
+     -35,
+     30
+    ],
+    [
+     -250,
+     30
+    ]
+   ],
+   "pontos": [
+    {
+     "at": [
+      -44.2,
+      -84
+     ],
+     "rot": 270,
+     "nome": "Av. das Palmeiras · Praça"
+    },
+    {
+     "at": [
+      -68,
+      19.5
+     ],
+     "rot": 180,
+     "nome": "Orla · Ed. Coral"
+    }
+   ]
+  }
+ ],
+ "relevo": {
+  "nivel_mar": -0.6,
+  "praia": {
+   "z_areia": 47.3,
+   "z_agua": 96.0,
+   "fundo": -7.0
+  },
+  "morros": [
+   {
+    "c": [
+     -210,
+     -120
+    ],
+    "r": 120,
+    "h": 46
+   },
+   {
+    "c": [
+     -200,
+     -10
+    ],
+    "r": 70,
+    "h": 22
+   },
+   {
+    "c": [
+     -232,
+     98
+    ],
+    "r": 30,
+    "h": 11,
+    "rocha": true
+   },
+   {
+    "c": [
+     215,
+     -110
+    ],
+    "r": 110,
+    "h": 38
+   },
+   {
+    "c": [
+     210,
+     0
+    ],
+    "r": 60,
+    "h": 16
+   },
+   {
+    "c": [
+     0,
+     -235
+    ],
+    "r": 90,
+    "h": 28
+   },
+   {
+    "c": [
+     -120,
+     -230
+    ],
+    "r": 80,
+    "h": 30
+   },
+   {
+    "c": [
+     130,
+     -230
+    ],
+    "r": 80,
+    "h": 26
+   }
+  ],
+  "limites": [
+   -260,
+   -260,
+   260,
+   200
+  ]
+ },
+ "arborizacao": {
+  "arvore_cada": 18.0,
+  "poste_cada": 26.0,
+  "palmeira_canteiro_cada": 14.0,
+  "coqueiro_calcadao_cada": 16.0
+ },
+ "estacionamento": {
+  "ocupacao": 0.45,
+  "vaga": 6.0
+ },
+ "transito": {
+  "carros": 34,
+  "taxis": 4,
+  "verde": 18.0,
+  "amarelo": 3.0,
+  "vermelho_total": 2.0
+ }
+}

@@ -1,7 +1,7 @@
 extends Node
 ## Entrada do jogo. Sem argumentos, monta a cidade e começa a partida. Com "-- --tool=NOME", roda
 ## a ferramenta tools/NOME.gd (testes, sondas, fotos) já com os autoloads carregados:
-##   godot --headless --path . -- --tool=check_scripts
+##   godot --headless --path . -- --tool=check
 
 
 func _ready() -> void:
@@ -9,8 +9,8 @@ func _ready() -> void:
 		if a.begins_with("--tool="):
 			var path := "res://tools/%s.gd" % a.substr(7)
 			var s: Script = load(path)
-			if s == null:
-				push_error("ferramenta não encontrada: " + path)
+			if s == null or not s.can_instantiate():
+				push_error("ferramenta não encontrada ou com erro: " + path)
 				get_tree().quit(2)
 				return
 			var n: Node = s.new()

@@ -1,0 +1,58 @@
+[
+ {
+  "id": "fome",
+  "nome": "Fome",
+  "decai": 0.062,
+  "cor": "#f2a65a",
+  "peso": 1.25,
+  "sono": 0.35
+ },
+ {
+  "id": "energia",
+  "nome": "Energia",
+  "decai": 0.048,
+  "cor": "#f6d36b",
+  "peso": 1.2,
+  "sono": 0.0
+ },
+ {
+  "id": "bexiga",
+  "nome": "Bexiga",
+  "decai": 0.1,
+  "cor": "#7fc6d6",
+  "peso": 1.4,
+  "sono": 0.3
+ },
+ {
+  "id": "higiene",
+  "nome": "Higiene",
+  "decai": 0.04,
+  "cor": "#8fd3b6",
+  "peso": 0.8,
+  "sono": 0.5
+ },
+ {
+  "id": "diversao",
+  "nome": "Diversão",
+  "decai": 0.055,
+  "cor": "#e88bb8",
+  "peso": 0.75,
+  "sono": 0.2
+ },
+ {
+  "id": "social",
+  "nome": "Social",
+  "decai": 0.04,
+  "cor": "#b49cf2",
+  "peso": 0.7,
+  "sono": 0.2
+ },
+ {
+  "id": "conforto",
+  "nome": "Conforto",
+  "decai": 0.06,
+  "cor": "#9fb7e8",
+  "peso": 0.55,
+  "sono": 0.0
+ }
+]

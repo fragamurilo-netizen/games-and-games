@@ -1,0 +1,170 @@
+{
+ "cumprimento": [
+  "Bom dia!",
+  "E aí, tudo bem?",
+  "Opa!",
+  "Fala!",
+  "Boa tarde!",
+  "Oi, sumido!",
+  "Tudo joia?"
+ ],
+ "cumprimento_noite": [
+  "Boa noite!",
+  "Noite boa, hein?",
+  "Ainda acordado?"
+ ],
+ "acordar": [
+  "Mais cinco minutinhos...",
+  "Que sono...",
+  "Bora que hoje tem trabalho."
+ ],
+ "dormir": [
+  "Boa noite, gente.",
+  "Amanhã acordo cedo.",
+  "Ufa, cama."
+ ],
+ "fome": [
+  "Tô morrendo de fome.",
+  "Bateu uma fome agora.",
+  "O que tem pra comer?"
+ ],
+ "banheiro": [
+  "Licença, preciso ir ao banheiro.",
+  "Já volto!"
+ ],
+ "trabalho": [
+  "Mais um dia de luta.",
+  "Ô, trânsito.",
+  "O chefe tá de olho hoje."
+ ],
+ "padaria": [
+  "Me vê seis pãezinhos, por favor.",
+  "Um pingado e um pão na chapa!",
+  "Saiu fornada nova?"
+ ],
+ "padaria_trab": [
+  "Pão quentinho saindo!",
+  "Quem é o próximo?",
+  "Vai mais alguma coisa?"
+ ],
+ "bar": [
+  "Desce mais uma!",
+  "Viu o jogo ontem?",
+  "Aqui é tudo amigo.",
+  "Fecha a conta aí."
+ ],
+ "bar_trab": [
+  "Mais uma gelada?",
+  "A cozinha fecha às onze.",
+  "Pendura não, hein!"
+ ],
+ "praia": [
+  "Que mar lindo hoje.",
+  "Bora dar um mergulho?",
+  "Esqueci o protetor!",
+  "Olha o mate!"
+ ],
+ "mercado": [
+  "Tudo caro, meu Deus.",
+  "Cadê o arroz?",
+  "Aceita cartão?"
+ ],
+ "escola": [
+  "Professora, posso ir ao banheiro?",
+  "Que horas é o recreio?",
+  "Esqueci o dever!"
+ ],
+ "aula": [
+  "Abram o livro na página 42.",
+  "Silêncio, turma!",
+  "Quem fez a lição?"
+ ],
+ "conversa": [
+  "Você soube da novidade?",
+  "Rapaz, nem te conto...",
+  "Tá quente hoje, né?",
+  "Como vai a família?",
+  "O ônibus atrasou de novo.",
+  "Vai ter festa sábado.",
+  "O preço da gasolina, hein?",
+  "Meu filho passou na prova!"
+ ],
+ "conversa_casal": [
+  "Te amo, viu?",
+  "Vamos ver um filme hoje?",
+  "Você viu minha chave?",
+  "O que a gente janta?"
+ ],
+ "panico": [
+  "Socorro!",
+  "Corre, gente!",
+  "Tá maluco?!",
+  "Chama a polícia!",
+  "Meu Deus!"
+ ],
+ "luto": [
+  "Não acredito...",
+  "Por quê?",
+  "Ele era tão bom..."
+ ],
+ "invasor": [
+  "Ei! O que você tá fazendo na minha casa?!",
+  "Sai daqui! Vou chamar a polícia!",
+  "Ladrão! Ladrão!"
+ ],
+ "assaltado": [
+  "Tá bom, tá bom, leva tudo!",
+  "Não atira, por favor!",
+  "Calma, calma..."
+ ],
+ "policia_ordem": [
+  "Parado! Polícia!",
+  "Mão na cabeça!",
+  "Encosta na parede!",
+  "Larga a arma!"
+ ],
+ "policia_paz": [
+  "Tudo tranquilo por aqui?",
+  "Bom dia, cidadão.",
+  "Circulando, pessoal."
+ ],
+ "taxi": [
+  "Pra onde vamos?",
+  "Chegamos! Boa noite.",
+  "Ar ligado, tá?"
+ ],
+ "onibus": [
+  "Esse ônibus demora...",
+  "Passa no centro?",
+  "Lotado de novo."
+ ],
+ "atropelado": [
+  "Ai! Olha por onde anda!",
+  "Tá cego?!"
+ ],
+ "agredido": [
+  "Ai! Qual é a tua?!",
+  "Para com isso!",
+  "Vou te processar!"
+ ],
+ "elogio": [
+  "Obrigado! Você também.",
+  "Que gentil!",
+  "Ah, para..."
+ ],
+ "insulto": [
+  "Fala isso de novo!",
+  "Folgado!",
+  "Vai catar coquinho!"
+ ],
+ "paquera": [
+  "Hum... quem sabe um dia?",
+  "Você é engraçado.",
+  "Me liga amanhã."
+ ],
+ "vizinho": [
+  "Bom dia, vizinho!",
+  "O cachorro do 102 não para de latir.",
+  "Viu que vão asfaltar a rua?"
+ ]
+}

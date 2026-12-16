@@ -1,0 +1,72 @@
+[
+ {
+  "id": "invasao",
+  "nome": "Invasão de domicílio",
+  "estrelas": 1,
+  "raio": 9,
+  "grave": false
+ },
+ {
+  "id": "arrombamento",
+  "nome": "Arrombamento",
+  "estrelas": 1,
+  "raio": 14,
+  "grave": false
+ },
+ {
+  "id": "furto",
+  "nome": "Furto",
+  "estrelas": 1,
+  "raio": 8,
+  "grave": false
+ },
+ {
+  "id": "roubo_veiculo",
+  "nome": "Roubo de veículo",
+  "estrelas": 2,
+  "raio": 16,
+  "grave": false
+ },
+ {
+  "id": "agressao",
+  "nome": "Agressão",
+  "estrelas": 1,
+  "raio": 14,
+  "grave": false
+ },
+ {
+  "id": "assalto",
+  "nome": "Assalto à mão armada",
+  "estrelas": 2,
+  "raio": 14,
+  "grave": true
+ },
+ {
+  "id": "disparo",
+  "nome": "Disparo de arma de fogo",
+  "estrelas": 2,
+  "raio": 40,
+  "grave": true
+ },
+ {
+  "id": "atropelamento",
+  "nome": "Atropelamento",
+  "estrelas": 1,
+  "raio": 20,
+  "grave": false
+ },
+ {
+  "id": "homicidio",
+  "nome": "Homicídio",
+  "estrelas": 3,
+  "raio": 30,
+  "grave": true
+ },
+ {
+  "id": "ataque_policial",
+  "nome": "Ataque a policial",
+  "estrelas": 4,
+  "raio": 40,
+  "grave": true
+ }
+]

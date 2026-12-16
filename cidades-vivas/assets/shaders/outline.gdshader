@@ -1,11 +1,11 @@
 shader_type spatial;
 // Pós-processo de "maquete": linha fina e escura nas quinas e silhuetas (profundidade e normal),
-// leve vinheta. Fica num quadrado colado na câmera (ver CameraRig).
-render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+// leve vinheta. Fica num quadrado colado na câmera (ver CameraRig). Não lê a cor da tela: só
+// desenha a linha por cima (com transparência), para não apagar água, vidro e outros transparentes.
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float strength = 0.45;
 uniform float depth_k = 0.06;
 uniform float normal_k = 0.45;
@@ -42,9 +42,10 @@ void fragment() {
 	float edge_d = smoothstep(depth_k * 0.5, depth_k * 2.0, de / max(d0 * 0.02, 0.5));
 	float edge_n = smoothstep(normal_k * 0.6, normal_k * 1.6, ne);
 	float edge = clamp(max(edge_d, edge_n), 0.0, 1.0);
-	vec3 col = texture(screen_tex, uv).rgb;
-	col = mix(col, line_color * (0.4 + 0.6 * col), edge * strength);
 	vec2 c = uv - 0.5;
-	col *= 1.0 - vignette * dot(c, c) * 1.6;
-	ALBEDO = col;
+	float vig = clamp(vignette * dot(c, c) * 1.6, 0.0, 1.0);
+	float a_line = edge * strength;
+	float a = 1.0 - (1.0 - a_line) * (1.0 - vig);
+	ALBEDO = mix(vec3(0.0), line_color, a_line / max(a, 0.001));
+	ALPHA = a;
 }

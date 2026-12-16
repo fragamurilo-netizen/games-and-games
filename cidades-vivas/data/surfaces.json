@@ -569,8 +569,8 @@
  },
  "pedra_portuguesa": {
   "p": "pedra_portuguesa",
-  "a": "#ece6d8",
-  "b": "#2f2d2b",
+  "a": "#ebe5d6",
+  "b": "#3b3835",
   "s": 1.0
  },
  "areia": {
@@ -645,6 +645,75 @@
   "p": "cimento",
   "a": "#c8653a",
   "r": 0.6
+ },
+ "laminado_escuro": {
+  "p": "madeira",
+  "a": "#7d5a3c",
+  "b": "#4a3220",
+  "s": 1.0,
+  "r": 0.45
+ },
+ "granilite": {
+  "p": "concreto",
+  "a": "#b9b4a8",
+  "b": "#7c776d",
+  "s": 0.35,
+  "r": 0.35
+ },
+ "pintura_faixa_azul": {
+  "p": "reboco",
+  "a": "#2f5f9e"
+ },
+ "palha": {
+  "p": "madeira",
+  "a": "#c8a565",
+  "b": "#7d6235",
+  "s": 4.0,
+  "r": 0.95
+ },
+ "madeira_ripada": {
+  "p": "madeira",
+  "a": "#b07a4a",
+  "b": "#6b4426",
+  "s": 2.0,
+  "r": 0.6
+ },
+ "cimento": {
+  "p": "cimento",
+  "a": "#9c978d"
+ },
+ "grama_aparada": {
+  "p": "grama",
+  "a": "#5b8a3a",
+  "b": "#86a347",
+  "s": 0.8
+ },
+ "quadra_cimento": {
+  "p": "cimento",
+  "a": "#3f7a62",
+  "r": 0.7
+ },
+ "tinta_faixa_branca": {
+  "p": "cimento",
+  "a": "#e9e7df",
+  "r": 0.6
+ },
+ "tinta_faixa_amarela": {
+  "p": "cimento",
+  "a": "#e0b52c",
+  "r": 0.6
+ },
+ "asfalto_gasto": {
+  "p": "asfalto",
+  "a": "#46484b",
+  "b": "#2f3134",
+  "r": 0.92
+ },
+ "canteiro_terra": {
+  "p": "areia",
+  "a": "#5d4632",
+  "b": "#3f2f22",
+  "s": 0.6
  },
  "comodos": {
   "sala": {

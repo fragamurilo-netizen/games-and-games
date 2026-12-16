@@ -112,6 +112,8 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 			c.body.add_child(cs)
 		_build_doors(c, fnode)
 		_build_room_lights(c, fnode)
+	if b.entrance_world == Vector3.ZERO:
+		_open_front_entrance(c)
 	_build_stairs(c)
 	_build_roof(c)
 	_build_extras(c)
@@ -341,6 +343,9 @@ static func _build_walls(c: Ctx) -> void:
 				var axis := 0 if (e or w) else 1
 				_opening(c, x, z, k, axis, y0, top)
 				continue
+			if k == Plan.GRADE:
+				_grade(c, x, z, (e or w), y0, top)
+				continue
 			var h_top := c.yb + MURO_H if k == Plan.MURO else top
 			var ranges := [[y0, h_top]]
 			var segs := int(e) + int(w) + int(n) + int(s)
@@ -377,6 +382,22 @@ static func _build_walls(c: Ctx) -> void:
 					c.trims.box_at(Vector3(cc.x + (0.25 if e and not w else (-0.25 if w and not e else 0.0)), h_top + 0.03, cc.z), Vector3(1.0 if (e and w) else 0.5 + ht, 0.06, T + 0.08), c.m_sill)
 				if n or s:
 					c.trims.box_at(Vector3(cc.x, h_top + 0.03, cc.z + (0.25 if s and not n else (-0.25 if n and not s else 0.0))), Vector3(T + 0.08, 0.06, 1.0 if (n and s) else 0.5 + ht), c.m_sill)
+
+
+static func _grade(c: Ctx, x: int, z: int, along_x: bool, y0: float, top: float) -> void:
+	## Grade de cela: barras verticais do chão ao teto, com travessas.
+	var cc := c.plan.cell_center(x, z)
+	var axis_v := Vector3.RIGHT if along_x else Vector3.BACK
+	var m := Mats.surface("metal_escuro", 1)
+	for i in 8:
+		var t := -0.5 + (i + 0.5) / 8.0
+		var p := cc + axis_v * t
+		c.trims.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, y0, p.z)), 0.016, 0.016, top - y0, m, Color.WHITE, 6, false)
+	for yy in [y0 + 0.04, c.yb + 1.1, top - 0.05]:
+		var size := Vector3(1.0, 0.05, 0.05) if along_x else Vector3(0.05, 0.05, 1.0)
+		c.trims.box_at(Vector3(cc.x, yy, cc.z), size, m)
+	var size2 := Vector3(1.0, top - y0, 0.08) if along_x else Vector3(0.08, top - y0, 1.0)
+	_coll_box(c, Vector3(cc.x, (y0 + top) * 0.5, cc.z), size2)
 
 
 static func _is_open_kind(k: int) -> bool:
@@ -451,7 +472,10 @@ static func _build_doors(c: Ctx, fnode: Node3D) -> void:
 			d.position = p.cell_center(x, z) + Vector3(0, c.yb, 0)
 			d.rotation.y = 0.0 if axis == 0 else PI * 0.5
 			var gate := k == Plan.GATE
-			d.setup(DOOR_W if not gate else 0.94, HEAD - 0.02 if not gate else MURO_H, c.m_leaf if not gate else c.m_metal, c.m_metal, gate)
+			# porta no meio de uma grade (cela) vira porta de barras de ferro
+			var bars := gate or p.kind(c.fi, x + 1, z) == Plan.GRADE or p.kind(c.fi, x - 1, z) == Plan.GRADE \
+					or p.kind(c.fi, x, z + 1) == Plan.GRADE or p.kind(c.fi, x, z - 1) == Plan.GRADE
+			d.setup(DOOR_W if not gate else 0.94, HEAD - 0.02 if not gate else MURO_H, c.m_leaf if not bars else c.m_metal, c.m_metal, bars)
 			# abre para o lado de dentro (cômodo não externo)
 			d.swing_sign = 1.0 if (not sb["ext"]) else -1.0
 			if sa["ext"] != sb["ext"]:
@@ -489,6 +513,34 @@ static func _build_doors(c: Ctx, fnode: Node3D) -> void:
 				c.b.set_meta("main_door_axis", axis)
 
 
+static func _open_front_entrance(c: Ctx) -> void:
+	## Prédio sem porta (quiosque, varanda aberta): entrada pela célula aberta mais central da frente.
+	var p := c.plan
+	var best := Vector2i(-1, -1)
+	var best_d := 1e9
+	for z in p.d:
+		for x in p.w:
+			if p.kind(0, x, z) != Plan.ROOM or p.kind(0, x, z + 1) != Plan.VOID:
+				continue
+			var near_anchor := false
+			for a in p.anchors:
+				if a["floor"] == 0 and absi(a["x"] - x) < 2 and a["z"] == z:
+					near_anchor = true
+			var d := absf(x + 0.5 - p.w * 0.5) - z * 10.0 + (50.0 if near_anchor else 0.0)
+			if d < best_d:
+				best_d = d
+				best = Vector2i(x, z)
+	if best.x < 0:
+		return
+	var xf := c.b.world_xf()
+	var center := p.cell_center(best.x, best.y) + Vector3(0, p.floor_y(0), 0)
+	c.b.entrance_world = xf * (center + Vector3(0, 0, 1.3))
+	c.b.entrance_inside = xf * (center - Vector3(0, 0, 0.3))
+	c.b.set_meta("main_door_local", center)
+	c.b.set_meta("main_door_out", Vector3.BACK)
+	c.b.set_meta("main_door_axis", 0)
+
+
 static func _door_side(c: Ctx, cell: Vector2i) -> Dictionary:
 	var k := c.plan.kind(c.fi, cell.x, cell.y)
 	var default_unit := "casa" if c.b.kind == "residencia" else "publico"
@@ -496,7 +548,7 @@ static func _door_side(c: Ctx, cell: Vector2i) -> Dictionary:
 		return {"ext": true, "void": true, "unit": ""}
 	if k == Plan.ROOM:
 		var rd := _cell_room_def(c, cell.x, cell.y)
-		return {"ext": rd.get("externo", false), "void": false, "unit": rd.get("unidade", default_unit)}
+		return {"ext": rd.get("externo", false), "void": false, "unit": Building.unit_name(rd, c.fi, c.b.kind)}
 	return {"ext": true, "void": false, "unit": ""}
 
 
@@ -544,7 +596,7 @@ static func _build_room_lights(c: Ctx, fnode: Node3D) -> void:
 			l.light_specular = 0.2
 			l.visible = false
 			fnode.add_child(l)
-			c.b.room_lights.append({"light": l, "floor": c.fi, "unit": rd.get("unidade", "")})
+			c.b.room_lights.append({"light": l, "floor": c.fi, "unit": Building.unit_name(rd, c.fi, c.b.kind)})
 
 
 # ---------------------------------------------------------------- escadas e telhado
@@ -689,11 +741,75 @@ static func _build_roof(c: Ctx) -> void:
 				_gable_roof(batch, a, bnd, y0, rh, along_x, m_tile, m_under, m_fac2, eave)
 			else:
 				_hip_roof(batch, a, bnd, y0, rh, along_x, m_tile, m_under)
+	if kind_r == "laje" or not c.def.get("andares", []).is_empty():
+		_roof_clutter(c, batch)
 	var mi := MeshInstance3D.new()
 	mi.name = "cobertura"
 	mi.mesh = batch.commit()
 	roof.add_child(mi)
 	mi.set_instance_shader_parameter("building_id", float(c.b.bid))
+
+
+static func _roof_clutter(c: Ctx, batch: MeshBatch) -> void:
+	## Laje de cima com caixa d'água, casa de máquinas, condensadoras de ar e antena — o que se vê
+	## de verdade nos telhados brasileiros vistos do alto.
+	var p := c.plan
+	var top := p.floors.size() - 1
+	var kind_r: String = c.fac.get("tipo_telhado", "laje")
+	if kind_r != "laje":
+		return
+	var cells := _roof_cells(c, top)
+	if cells.size() < 6:
+		return
+	var set := {}
+	for cv in cells:
+		set[cv] = true
+	var inner: Array = []
+	for cv in cells:
+		var ok := true
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				if not set.has(cv + Vector2i(dx, dz)):
+					ok = false
+		if ok:
+			inner.append(cv)
+	if inner.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(c.def.get("id", "")) ^ (c.b.bid * 7919)
+	var y := p.floor_y(top) + Plan.WALL_H + 0.16
+	var m_tank := Mats.painted(Color(0.18, 0.42, 0.72), 0.45)
+	var m_white := Mats.surface("plastico_branco") if DB.surfaces.has("plastico_branco") else Mats.painted(Color(0.92, 0.92, 0.9), 0.5)
+	var m_grill := Mats.surface("metal_escuro")
+	var m_fac := Mats.surface(c.fac.get("parede", "reboco_creme"), 0)
+	var pick := func() -> Vector3:
+		var cv: Vector2i = inner[rng.randi() % inner.size()]
+		return p.cell_center(cv.x, cv.y) + Vector3(0, y, 0)
+	if p.floors.size() >= 2:
+		# casa de máquinas / reservatório
+		var pos: Vector3 = pick.call()
+		batch.box_at(pos + Vector3(0, 1.1, 0), Vector3(3.2, 2.2, 2.4), m_fac)
+		batch.box_at(pos + Vector3(0, 2.25, 0), Vector3(3.4, 0.1, 2.6), Mats.surface("cimento_liso", 0))
+		batch.box_at(pos + Vector3(0.9, 0.95, 1.21), Vector3(0.8, 1.9, 0.04), Mats.surface("metal_escuro", 0))
+		# antena
+		var ap: Vector3 = pick.call()
+		batch.cyl(Transform3D(Basis.IDENTITY, ap), 0.025, 0.02, 2.6, m_grill, Color.WHITE, 6)
+		for k in 4:
+			batch.box_at(ap + Vector3(0, 1.6 + k * 0.25, 0), Vector3(0.9 - k * 0.15, 0.02, 0.02), m_grill)
+	# caixas d'água de fibra
+	var tanks := 1 if p.floors.size() >= 2 else rng.randi_range(1, 2)
+	for k in tanks:
+		var pos: Vector3 = pick.call()
+		batch.cyl(Transform3D(Basis.IDENTITY, pos), 0.62, 0.72, 0.95, m_tank, Color.WHITE, 16)
+		batch.cyl(Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.95, 0)), 0.76, 0.3, 0.18, m_tank, Color.WHITE, 16)
+	# condensadoras de ar-condicionado
+	var acs := rng.randi_range(0, 3) if c.b.kind != "residencia" else rng.randi_range(0, 1)
+	for k in acs:
+		var pos: Vector3 = pick.call()
+		var yaw := rng.randi_range(0, 3) * PI * 0.5
+		var bs := Basis(Vector3.UP, yaw)
+		batch.box(Transform3D(bs, pos + Vector3(0, 0.33, 0)), Vector3(0.85, 0.62, 0.32), m_white)
+		batch.cyl(Transform3D(bs * Basis(Vector3.RIGHT, PI * 0.5), pos + bs * Vector3(-0.12, 0.33, 0.17)), 0.22, 0.22, 0.015, m_grill, Color.WHITE, 16)
 
 
 static func _slab(batch: MeshBatch, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, top: Material, under: Material, th := 0.06) -> void:
@@ -727,7 +843,7 @@ static func _gable_roof(batch: MeshBatch, a: Vector3, b: Vector3, y0: float, rh:
 			var gk := Vector3(gx, yr - 0.02, zm)
 			batch.quad(gi, gj, gk, gk, Vector3(signf(gx - (a.x + b.x) * 0.5), 0, 0), m_wall)
 		# cumeeira
-		batch.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(b.x, yr + 0.07, zm)), 0.09, 0.09, b.x - a.x, m_tile, Color(0.85, 0.85, 0.85), 8, true)
+		batch.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(a.x, yr + 0.07, zm)), 0.09, 0.09, b.x - a.x, m_tile, Color(0.85, 0.85, 0.85), 8, true)
 	else:
 		var xm := (a.x + b.x) * 0.5
 		_slab(batch, Vector3(a.x, ys, a.z), Vector3(a.x, ys, b.z), Vector3(xm, yr, b.z), Vector3(xm, yr, a.z), m_tile, m_under, 0.07)
@@ -850,7 +966,7 @@ static func _register_rooms_units(c: Ctx, index: WorldIndex) -> void:
 				var key := "%d:%s" % [fi, ch]
 				var rd: Dictionary = c.room_defs.get(ch, {})
 				if not c.b.rooms.has(key):
-					c.b.rooms[key] = {"tipo": rd.get("tipo", "sala"), "unit": rd.get("unidade", default_unit), "floor": fi, "cells": [], "externo": rd.get("externo", false)}
+					c.b.rooms[key] = {"tipo": rd.get("tipo", "sala"), "unit": Building.unit_name(rd, fi, c.b.kind), "floor": fi, "cells": [], "externo": rd.get("externo", false)}
 				c.b.rooms[key]["cells"].append(Vector2i(x, z))
 	for key in c.b.rooms:
 		var r: Dictionary = c.b.rooms[key]
@@ -868,6 +984,46 @@ static func _register_rooms_units(c: Ctx, index: WorldIndex) -> void:
 			c.b.units[d.unit]["doors"].append(d)
 
 
+static func _anchor_rot(m: Dictionary) -> float:
+	## Sem "rot", um móvel encostado olha para longe da parede.
+	if m.has("rot"):
+		return float(m["rot"])
+	var e: String = m.get("encostar", "")
+	if e.begins_with("N"):
+		return 0.0
+	if e.begins_with("S"):
+		return 180.0
+	if e.begins_with("W"):
+		return 90.0
+	if e.begins_with("E"):
+		return 270.0
+	return 0.0
+
+
+static func _wall_offset(m: Dictionary, rot: float) -> Vector3:
+	## "encostar": "N", "S", "E", "W" ou combinações ("NE"): calcula o deslocamento para o móvel
+	## ficar colado na parede daquele lado da célula (paredes finas no meio da célula vizinha).
+	var e: String = m.get("encostar", "")
+	if e == "":
+		return Vector3.ZERO
+	var def: Dictionary = DB.objects.get(m.get("obj", ""), {})
+	var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
+	var r := deg_to_rad(rot)
+	var ex := absf(tam[0] * cos(r)) + absf(tam[1] * sin(r))
+	var ez := absf(tam[0] * sin(r)) + absf(tam[1] * cos(r))
+	var gap := 1.0 - T * 0.5   # do centro da célula até a face da parede vizinha
+	var o := Vector3.ZERO
+	if "N" in e:
+		o.z = -(gap - ez * 0.5)
+	if "S" in e:
+		o.z = gap - ez * 0.5
+	if "W" in e:
+		o.x = -(gap - ex * 0.5)
+	if "E" in e:
+		o.x = gap - ex * 0.5
+	return o
+
+
 static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 	var p := c.plan
 	var furn: Dictionary = c.def.get("mobilia", {})
@@ -876,9 +1032,10 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 	var ai := 0
 	for a in p.anchors:
 		var m: Dictionary = furn[a["ch"]]
-		var off := DB.v3(m.get("off", [0, 0]))
+		var rot := _anchor_rot(m)
+		var off := DB.v3(m.get("off", [0, 0])) + _wall_offset(m, rot)
 		var local := p.cell_center(a["x"], a["z"]) + off + Vector3(0, p.floor_y(a["floor"]), 0)
-		placements.append({"obj": m["obj"], "local": local, "rot": float(m.get("rot", 0)), "floor": a["floor"], "room": a["room"], "var": m.get("var", -1), "dono": m.get("dono", ""), "seq": ai})
+		placements.append({"obj": m["obj"], "local": local, "rot": rot, "floor": a["floor"], "room": a["room"], "var": m.get("var", -1), "dono": m.get("dono", ""), "seq": ai})
 		ai += 1
 	for e in c.def.get("mobilia_extra", []):
 		var fi: int = e.get("andar", 0)
@@ -924,7 +1081,7 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 			node.add_child(l)
 			c.b.room_lights.append({"light": l, "floor": fi, "unit": ""})
 		var rd: Dictionary = c.room_defs.get(pl["room"], {})
-		var unit: String = rd.get("unidade", default_unit)
+		var unit: String = Building.unit_name(rd, fi, c.b.kind)
 		var gxf := xf * Transform3D(Basis(Vector3.UP, yaw), pl["local"])
 		var uid := index.add_object(pl["obj"], gxf, c.b, unit, pl["room"], fi, vi, node)
 		c.b.object_uids.append(uid)

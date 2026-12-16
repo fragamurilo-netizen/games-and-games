@@ -49,12 +49,14 @@ func locate(world_pos: Vector3) -> Dictionary:
 	var r := plan.room(fi, c.x, c.y)
 	var rd: Dictionary = def.get("comodos", {}).get(r, {})
 	if rd.get("externo", false):
-		return {"inside": false, "floor": fi, "room": r, "unit": rd.get("unidade", "casa")}
-	return {"inside": true, "floor": fi, "room": r, "unit": rd.get("unidade", _default_unit())}
+		return {"inside": false, "floor": fi, "room": r, "unit": unit_name(rd, fi, kind)}
+	return {"inside": true, "floor": fi, "room": r, "unit": unit_name(rd, fi, kind)}
 
 
-func _default_unit() -> String:
-	return "casa" if kind == "residencia" else "publico"
+static func unit_name(rd: Dictionary, fi: int, building_kind: String) -> String:
+	## Nome da unidade do cômodo; "{andar}01" vira 101, 201... (apartamentos).
+	var u: String = rd.get("unidade", "casa" if building_kind == "residencia" else "publico")
+	return u.replace("{andar}", str(fi + 1))
 
 
 func set_cut(level: int) -> void:

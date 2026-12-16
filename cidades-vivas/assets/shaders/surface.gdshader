@@ -211,10 +211,11 @@ vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
 		col = ca * (0.9 + 0.15 * br);
 		h = br * 0.3;
 	} else if (pattern == 12) { // pedra portuguesa em ondas
-		vec2 v = voronoi(uv / (0.07 * scale));
+		vec2 v = voronoi(uv / 0.07);
 		float stone = smoothstep(0.02, 0.08 + fw * 8.0, v.x);
-		float wave = sin(uv.x * 0.9 + sin(uv.y * 0.55) * 2.2) ;
-		float band = smoothstep(-0.15, 0.15, sin(uv.y * 0.42 + wave * 1.4));
+		vec2 q = uv * (4.3 / scale);
+		float wave = sin(q.x * 0.9 + sin(q.y * 0.55) * 2.2);
+		float band = smoothstep(-0.12 - fw * 20.0, 0.12 + fw * 20.0, sin(q.y * 0.42 + wave * 1.4));
 		vec3 sc = mix(ca, cb, band) * (0.85 + 0.25 * v.y);
 		col = mix(sc * 0.55, sc, stone);
 		h = stone;
