@@ -177,7 +177,7 @@ roxo e azul das hortênsias, madeira escura, pedra cinza.
 - Araucárias com pinhões caídos na calçada (as pessoas catam).
 - Fila de turistas na chocolateria no fim de semana; ninguém na segunda.
 - Vacas leiteiras no acostamento da Linha Bonita.
-- Luzes de Natal em todas as casas de novembro a janeiro (multa da prefeitura para quem não enfeita, costume local).
+- Luzes de Natal em todas as casas de novembro a janeiro (quem não enfeita ouve dos vizinhos).
 
 **Comida e bebida local**: fondue de queijo e de chocolate, truta grelhada, café colonial
 com 40 itens, cuca de banana, pinhão cozido na chapa, vinho colonial de garrafão, chocolate
