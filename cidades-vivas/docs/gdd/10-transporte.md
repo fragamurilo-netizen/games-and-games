@@ -23,7 +23,7 @@ Base atual: faixas, semáforo com onda verde, PARE, IDM, A*, ônibus, táxis. Ex
 
 | Modo | Onde | Detalhe |
 |---|---|---|
-| **Ônibus urbano** | todas | linhas com número e nome, horário de pico lotado (gente em pé, segurando a barra), cobrador ou catraca, ponto final com fiscal, ônibus que quebra |
+| **Ônibus urbano** | todas | rede completa no cap. 46: linhas com número e nome, itinerário, quadro de horários, baias e terminais, horário de pico lotado (gente em pé, segurando a barra), cobrador ou catraca, ponto final com fiscal, ônibus que quebra |
 | **Metrô** | Nova Paulânia, Planalto | estações entráveis, catraca, plataforma, trem com interior, horário, lotação, artista no vagão, ambulante |
 | **Trem metropolitano** | Nova Paulânia ↔ periferia | mais velho, mais cheio, surfista de trem (perigoso) |
 | **BRT** | Planalto | corredor exclusivo, estações-tubo |
@@ -31,7 +31,7 @@ Base atual: faixas, semáforo com onda verde, PARE, IDM, A*, ônibus, táxis. Ex
 | **Mototáxi** | favelas, Ribeira | colete numerado, sobe o morro |
 | **Teleférico** | Porto Aurora, Serra Azul | cabines, vista |
 | **Barco-recreio e balsa** | Ribeira, litoral | redes, horário, carros na balsa |
-| **Ônibus intermunicipal** | rodoviárias | passagem, poltrona, parada em posto de estrada |
+| **Ônibus intermunicipal** | rodoviárias | passagem, poltrona, plataforma numerada, parada em posto de estrada (cap. 46.8) |
 | **Avião** | aeroportos | cap. 1.8 |
 | **Aplicativo de carro** | todas | NPCs motoristas e passageiros; jogador pode trabalhar |
 

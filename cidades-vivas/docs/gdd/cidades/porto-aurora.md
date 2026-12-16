@@ -85,7 +85,7 @@ indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças
 o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
 vazia ou cheia saem desse fluxo, não de sorteio.
 
-**Transporte**: 6 linhas de ônibus urbanas + 2 intermunicipais, teleférico, balsa para a Ilha, ciclovia na orla.
+**Transporte**: 12 linhas de ônibus urbanas + 2 noturnas, rodoviária na Vila Ferroviária com linhas para as outras quatro cidades (cap. 46), teleférico, balsa para a Ilha, ciclovia na orla.
 **Saúde**: Santa Casa de Porto Aurora e Hospital do Porto (2), 4 UPAs. **Polícia**: 1º a 4º DP, 1 batalhão da PM, 1 base da Guarda. **Bombeiros**: 1 quartel e 1 posto avançado no porto.
 
 **Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):

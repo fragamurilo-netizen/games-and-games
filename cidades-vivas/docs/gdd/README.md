@@ -59,6 +59,8 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 42 | [42-amor-e-traicao.md](42-amor-e-traicao.md) | vida amorosa dos moradores: perfil afetivo, namoro, vida a dois, traição e sua logística, desconfiança, descoberta, separação; o jogador nos dois lados |
 | 43 | [43-mente-dos-moradores.md](43-mente-dos-moradores.md) | IA a fundo: crenças e o que cada um sabe, planejar e resolver problemas, conversa, segredo e mentira, manias, aprendizado, a vida em anos, grupos, medo, trânsito, a mente no corpo |
 | 44 | [44-ia-avancada.md](44-ia-avancada.md) | IA avançada: emoção em três tempos, moral e dilemas, como cada um vê o protagonista, negociação, donos de negócio, crime planejado por NPCs, cada idade, bichos, rede do bairro, camada de linguagem local opcional, metas de qualidade |
+| 45 | [45-casas-que-fazem-sentido.md](45-casas-que-fazem-sentido.md) | casas que fazem sentido: sete camadas (prédio, planta, reformas, instalações, mobília, vida, estado), épocas e regiões, regras de coerência, apartamentos distintos |
+| 46 | [46-onibus-e-rodoviarias.md](46-onibus-e-rodoviarias.md) | ônibus com itinerário e horário, pontos, baias, corredores, terminais, quem trabalha, rodoviárias e linhas intermunicipais |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -162,6 +164,7 @@ primeiro e depois nos capítulos.
 | Modalidades esportivas | mais de 40, 19 clubes | cap. 40 |
 | Rádios / canais de TV / músicas | 10 / 5 / ~400, todas originais | cap. 38 |
 | Aplicativos do celular | 21 | cap. 31 |
+| Linhas de ônibus | ~88 urbanas + 9 noturnas, 7 intermunicipais e rurais, 5 rodoviárias | cap. 46 |
 | História | 57 missões, ~60 h, 6 finais | cap. 30 |
 | Microdetalhes com causa | mais de 600 | cap. 34 |
 

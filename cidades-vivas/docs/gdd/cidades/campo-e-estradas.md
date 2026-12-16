@@ -11,7 +11,7 @@ moradores cada) e ~1.800 sítios, chácaras e fazendas espalhados somam os outro
 |---|---|---|---|
 | **Rodovia Litorânea (CV-101)** | Porto Aurora ↔ Nova Paulânia | pista simples beira-mar, túneis na rocha, mirantes | Posto Mirante, restaurante Pé de Serra, vila de Itaúna, pedágio do Túnel |
 | **Estrada da Serra (CV-230)** | Nova Paulânia ↔ Serra Azul | sinuosa, curvas fechadas, neblina, precipícios | Curva do Diabo, venda de pinhão, motel Estrela da Serra, posto Serrano |
-| **Rodovia dos Bandeirantes Novos (CV-050)** | Nova Paulânia ↔ Planalto | pista dupla, pedágios, caminhões | Posto Rei da Estrada (24 h, restaurante de caminhoneiro, borracharia, hotel), balança, base da rodoviária |
+| **Rodovia dos Tropeiros (CV-050)** | Nova Paulânia ↔ Planalto | pista dupla, pedágios, caminhões | Posto Rei da Estrada (24 h, restaurante de caminhoneiro, borracharia, hotel), balança, base da rodoviária |
 | **BR-090** | Planalto ↔ Cerrado do Buriti | reta longa no cerrado | vilarejo Buriti Alto, garimpo velho, assentamento Terra Nova |
 | **BR-417** | Cerrado ↔ Ribeira do Norte | estrada de terra em parte, balsa no rio Jaraqui | Porto da Balsa (vila), ponte inacabada |
 | **Ferrovia de Carga** | Planalto ↔ Nova Paulânia ↔ porto de Porto Aurora | trens de minério, cana e contêineres | pátios de manobra, passagens de nível |

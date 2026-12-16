@@ -64,7 +64,7 @@ indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças
 o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
 vazia ou cheia saem desse fluxo, não de sorteio.
 
-**Transporte**: 3 linhas de ônibus, teleférico, ônibus de turismo, rodoviária.
+**Transporte**: 5 linhas de ônibus + 1 turística, teleférico, ônibus de turismo, rodoviária.
 **Saúde**: Hospital Serrano (1), 1 UPA. **Polícia**: 1 DP, 1 companhia da PM. **Bombeiros**: 1 quartel.
 
 **Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):

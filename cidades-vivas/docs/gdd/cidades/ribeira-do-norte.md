@@ -72,7 +72,7 @@ indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças
 o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
 vazia ou cheia saem desse fluxo, não de sorteio.
 
-**Transporte**: 12 linhas de ônibus, barcos-recreio, balsa, canoas de linha nos igarapés, hidroavião.
+**Transporte**: 12 linhas de ônibus + 1 noturna, rodoviária junto ao Cais, barcos-recreio, balsa, canoas de linha nos igarapés, hidroavião.
 **Saúde**: Hospital do Rio e Hospital Militar (2), 3 UPAs, posto flutuante. **Polícia**: 4 DPs, 1 batalhão, PF no porto, polícia fluvial. **Bombeiros**: 1 quartel + 1 base fluvial.
 
 **Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):

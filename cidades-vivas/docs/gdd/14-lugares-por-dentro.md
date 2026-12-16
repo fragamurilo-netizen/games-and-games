@@ -2,7 +2,8 @@
 
 Catálogo dos interiores que o jogo precisa ter. Regra do dono: **todo interior é único,
 explorável, realista e coerente com o prédio visto de fora.** O catálogo abaixo lista os
-*tipos*; cada prédio do mapa ganha o seu interior próprio (seção 14.7).
+*tipos*; cada prédio do mapa ganha o seu interior próprio (seção 14.7). A lógica que faz
+cada casa ter sentido (época, reformas, quem mora, estado) está no cap. 45.
 
 ## 14.1 Moradias
 

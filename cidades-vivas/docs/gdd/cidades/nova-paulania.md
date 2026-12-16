@@ -53,7 +53,7 @@ Cidade grande de verdade: **72 km²**. **143.700 moradores**. **19.500 prédios*
 | **Penha do Rosário** | C | 5.600 | bairro antigo de comércio na avenida, igreja no alto, metrô |
 | **Vila Esperança Leste** | D | 6.200 | conjuntos habitacionais, estação final do metrô, terminal de ônibus |
 | **Conjunto Horizonte** | D/E | 6.800 | conjuntos enormes, bailes, igrejas, longe de tudo |
-| **Vila Formosa** | C | 4.100 | casas térreas, cemitério enorme, feiras |
+| **Vila Serena** | C | 4.100 | casas térreas, cemitério enorme, feiras |
 
 ### Zona Zona Norte · 22.300 moradores
 
@@ -69,7 +69,7 @@ Cidade grande de verdade: **72 km²**. **143.700 moradores**. **19.500 prédios*
 | Bairro | Classe | Moradores | Caráter e destaques |
 |---|---|---|---|
 | **Largo dos Pinheirais** | B | 4.300 | restaurantes, startups, largo com feira, metrô |
-| **Barra Funda Velha** | C | 4.000 | estação, mercado da Lapa, comércio, escolas de samba |
+| **Várzea dos Trilhos** | C | 4.000 | estação de trem, rodoviária, mercado municipal, comércio, escolas de samba |
 | **Cidade Universitária** | B/C | 2.200 | universidade estadual, moradia estudantil, raia olímpica |
 | **Jardim Instituto** | C | 4.400 | instituto de pesquisa, casas e prédios médios, feira |
 | **Vila Ipê** | D/E | 4.600 | favela em encosta perto da universidade |
@@ -99,7 +99,7 @@ indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças
 o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
 vazia ou cheia saem desse fluxo, não de sorteio.
 
-**Transporte**: 2 linhas de metrô (8 + 9 estações), 1 linha de trem metropolitano, 34 linhas de ônibus, corredores exclusivos, aeroporto.
+**Transporte**: 2 linhas de metrô (8 + 9 estações), 1 linha de trem metropolitano, 34 linhas de ônibus + 3 troncais + 4 noturnas, corredores exclusivos, Terminal Rodoviário dos Trilhos (40 plataformas), aeroporto.
 **Saúde**: Hospital das Clínicas Paulano, Hospital Imperial (privado), Hospital Leste, Hospital da Zona Norte (4), 12 UPAs. **Polícia**: 12 DPs, 3 batalhões, base da tropa de elite, sede da Polícia Civil. **Bombeiros**: 4 quartéis.
 
 **Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):

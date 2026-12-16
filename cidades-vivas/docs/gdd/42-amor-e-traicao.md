@@ -273,7 +273,7 @@ dizia "sem envolvimento", e o ciúme volta mesmo sem regra quebrada no papel. Os
 terapia de casal e se separam como amigos. Seis meses depois ele vai ao casamento dela.
 
 **Estrada entre Planalto Central e Ribeira do Norte, doze anos.** Valdemar Pinto, 52 anos,
-caminhoneiro, tem família em Planalto (Neide e dois filhos adultos) e outra em Ribeira
+caminhoneiro, tem família em Planalto (Edileuza e dois filhos adultos) e outra em Ribeira
 (Joelma e uma filha de 8 anos). Ele morre num acidente na BR (cap. 10). As duas mulheres se
 conhecem no velório. A briga pela pensão e pela casa vai parar no fórum (cap. 36), e a
 notícia sai no jornal da capital.

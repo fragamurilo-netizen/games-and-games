@@ -20,12 +20,12 @@ jogo jogável a cada passo, crescendo a partir de Porto Aurora.
 | 1 | **Fundação técnica** | streaming por células e por andar, simulação em camadas em C++, `ActionGate`, interiores que só aparecem ao abrir, gerador de interiores únicos coerentes com a fachada, colisão em tudo (Jolt), salvar e carregar o mundo | 1.7, 7.3–7.5, 14.7, 23, 32 |
 | 2 | **Corpo e movimento** | esqueleto de 65 ossos, captura própria + motion matching, IK de pés e mãos, ragdoll ativo, rosto e emoções, criador de personagem, corpo que muda, primeira pessoa | 3.1, 7.1, 7.7, 13.1, 26, 27 |
 | 3 | **Vida funda** | decisão em quatro camadas, planejador do dia, memória e fofoca, relações, família e gerações, economia doméstica, trabalhos de verdade, acontecimentos naturais com diretor, mente a fundo (crenças, conversa, segredos), amor e traição, camada de linguagem local opcional | 2, 19, 25, 33, 42, 43, 44 |
-| 4 | **Porto Aurora completa** | gerador de território, as 6 zonas e 22 bairros, serviços do dia a dia, casa do protagonista, celular, comprar e possuir, trânsito realista, praia viva | 1.9, 10, 14.8, 17, 21.10, 24, 29, 31, cidade 1 |
+| 4 | **Porto Aurora completa** | gerador de território, as 6 zonas e 22 bairros, serviços do dia a dia, casa do protagonista, celular, comprar e possuir, trânsito realista, rede de ônibus com itinerário e rodoviária, casas que fazem sentido, praia viva | 1.9, 10, 45, 46, 14.8, 17, 21.10, 24, 29, 31, cidade 1 |
 | 5 | **Violência e emergências** | lutas e armas, dano por região, sangue persistente, desmembramento, SAMU, polícia, bombeiros, fogo que se alastra, destruição | 4, 16 |
 | 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas realistas não explícitas, sete pecados, vícios e drogas | 5, 18 |
 | 7 | **Crime fundo** | facções, favela com tráfico, investigação, justiça e vida civil, presídio, assaltos planejados | 4.8–4.11, 21.7, 36 |
 | 8 | **Atividades e esporte** | os ~120 minijogos, clubes, futebol jogável e assistido, eventos com público | 15, 28, 40 |
-| 9 | **Primeira estrada e a serra** | Rodovia Litorânea e Estrada da Serra, vilarejos do Vale, Serra Azul completa, cavernas | cidade 3, campo |
+| 9 | **Primeira estrada e a serra** | Rodovia Litorânea e Estrada da Serra, vilarejos do Vale, primeiras linhas intermunicipais, Serra Azul completa, cavernas | 46.8, cidade 3, campo |
 | 10 | **Metrópole** | Nova Paulânia completa (7 zonas, 32 bairros), metrô, aeroporto, Paulânia Arena, reality | cidade 2, 21.1 |
 | 11 | **Norte e capital** | Ribeira do Norte e Planalto Central completas, rio com cheia, barcos, aviões, cerrado, canaviais | cidades 4 e 5 |
 | 12 | **História "Maré Alta"** | 57 missões, escolhas, 6 finais; modos Vida Livre, Assumir morador, Dinastia e Observador | 6, 11, 30 |

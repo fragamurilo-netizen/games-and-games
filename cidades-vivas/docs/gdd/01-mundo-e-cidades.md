@@ -14,7 +14,7 @@ ficam a milhares de km), e o jogo assume isso: o estado é um "Brasil compacto".
               |                            \
    PLANALTO CENTRAL ---- BR-090 ---- cerrado, soja, garimpo velho
      (capital, lago)                    |
-              |  rodovia dos Bandeirantes Novos (pista dupla, pedágio)
+              |  rodovia dos Tropeiros (pista dupla, pedágio)
               |                         |
         NOVA PAULÂNIA ------------- canaviais, polo industrial, aeroporto regional
        (metrópole)  \                   |
@@ -73,7 +73,7 @@ morro, a polícia demora, mas o "dono" do morro manda alguém primeiro.
 ## 1.3 A favela (comunidade) realista
 
 Presente em Porto Aurora (Morro do Farol), Nova Paulânia (Jardim Esperança e Vila Ipê),
-Planalto (Cidade Estrutural do Sol, a "Estrutural") e Ribeira (palafitas do Igarapé Seco).
+Planalto (Vila do Aterro, sobre o antigo lixão) e Ribeira (palafitas do Igarapé Seco).
 Feita com o mesmo cuidado que o bairro rico, sem caricatura.
 
 **Espaço**
@@ -186,7 +186,7 @@ de bois.
 | **Eixo Cívico** | prédios modernistas | palácios, congresso, ministérios, catedral de concreto |
 | **Ala Sul e Ala Norte** | superquadras com pilotis | comércio de quadra, tesourinhas, blocos de 6 andares |
 | **Margem Sul do Lago** | mansões à beira do lago | festas de políticos e lobistas, lanchas, segurança pesada |
-| **Estrutural do Sol** | cidade-satélite e favela | lixão desativado, cooperativa de reciclagem, forró |
+| **Vila do Aterro** | cidade-satélite e favela | lixão desativado, cooperativa de reciclagem, forró |
 | **Setor de Clubes** | clubes à beira do lago | eventos, casamento de rico, cassino de fachada |
 
 Marcos: arena esportiva, torre de TV com mirante, aeroporto, quartel, ponte estaiada.

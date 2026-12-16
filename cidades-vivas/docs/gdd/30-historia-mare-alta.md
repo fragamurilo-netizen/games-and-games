@@ -108,7 +108,7 @@ que ele sabia?**
 | 50 | Procuradora | Procuradoria | Dra. Celina Andrade | delação: proteção em troca do caderno inteiro |
 | 51 | Coronel Moura | Residência Quintela | Coronel Moura | o homem que faz o serviço sujo, e talvez o que empurrou Ciro |
 | 52 | Deputada Raquel | Assembleia | Raquel Moura | a oposição quer o caderno para a eleição |
-| 53 | Estrutural | Estrutural do Sol | Dona Neide | a milícia e o voto comprado; quem paga é quem tem menos |
+| 53 | Aterro | Vila do Aterro | Dona Neide | a milícia e o voto comprado; quem paga é quem tem menos |
 | 54 | Operação | Margem Sul do Lago | PF, Moura | a Federal invade a mansão; você está dentro |
 | 55 | **Escolha final** | — | — | delatar, chantagear, assumir o lugar de Quintela, ou destruir o caderno |
 

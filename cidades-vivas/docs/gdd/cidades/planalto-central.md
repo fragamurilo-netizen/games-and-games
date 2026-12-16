@@ -13,7 +13,7 @@ azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de tod
   em 4 anos; acampamentos de obra viram as primeiras cidades-satélite.
 - **1962–1990**: eixos, superquadras, palácios modernistas; ministérios e órgãos
   estaduais; elite política no Margem Sul do Lago.
-- **1990–2026**: crescimento desordenado da Estrutural do Sol sobre o antigo lixão;
+- **1990–2026**: crescimento desordenado da Vila do Aterro sobre o antigo lixão;
   lobby, licitação e corrupção; o Escritório do Lago se forma.
 
 ## 2a. A cidade inteira: 4 zonas e 16 bairros
@@ -43,8 +43,8 @@ Cidade grande de verdade: **42 km²**. **59.200 moradores**. **10.200 prédios**
 
 | Bairro | Classe | Moradores | Caráter e destaques |
 |---|---|---|---|
-| **Estrutural do Sol** | E | 6.400 | antigo lixão, cooperativa, forró |
-| **Águas Claras do Cerrado** | C | 5.800 | cidade-satélite verticalizada, metrô, comércio forte |
+| **Vila do Aterro** | E | 6.400 | antigo lixão, cooperativa, forró |
+| **Vertentes do Cerrado** | C | 5.800 | cidade-satélite verticalizada, metrô, comércio forte |
 | **Cidade dos Candangos** | D | 8.200 | a mais populosa, feira enorme, cultura nordestina, rap |
 | **Buritizal** | D | 5.200 | conjuntos, BRT, igrejas, praças |
 | **Vila dos Servidores** | C | 3.600 | cidade-satélite de classe média, feira, parque |
@@ -112,7 +112,7 @@ demanda de cada bairro pedir.
 - **Acontecimentos**: festa de lobistas, jantar de acordo, iate com convidados no lago,
   acidente de lancha, operação da Federal em mansão, escândalo de traição.
 
-### Estrutural do Sol (E)
+### Vila do Aterro (E)
 - Cidade-satélite e favela sobre o antigo lixão: cooperativa de reciclagem, casas de
   alvenaria crua, ruas de terra vermelha, forró de sábado, feira, igrejas, escola, posto
   de saúde, BRT para o centro.
@@ -130,7 +130,7 @@ demanda de cada bairro pedir.
 
 Trânsito de carros oficiais às 8h; servidores almoçam no comércio de quadra; reuniões
 até as 19h; jantares de negócio no Margem Sul do Lago; a cidade esvazia no fim de semana, exceto o
-eixo rodoviário e os clubes; na Estrutural, a vida corre no ritmo da reciclagem e do BRT.
+eixo rodoviário e os clubes; na Vila do Aterro, a vida corre no ritmo da reciclagem e do BRT.
 
 ## 4. Calendário
 
@@ -150,7 +150,7 @@ Eixo (enorme, viva 24 h), sede da Polícia Federal, Complexo Penal do Cerrado, c
 |---|---|
 | Deputada Raquel Moura (45) | oposição, investiga licitações |
 | Lobista Fábio Kessler (50) | intermediário de tudo, mora num hotel |
-| Dona Neide (62) | presidenta da cooperativa da Estrutural |
+| Dona Neide (62) | presidenta da cooperativa da Vila do Aterro |
 | Ten.-Cel. Augusto Prado (54) | primo de Heitor Prado, comandante da PM |
 | Caio Valadares (31) | sobrinho de Rodolfo, assessor parlamentar com segredos |
 | Jornalista Tereza Lins (58) | colunista política, sabe de tudo há 30 anos |
@@ -158,7 +158,7 @@ Eixo (enorme, viva 24 h), sede da Polícia Federal, Complexo Penal do Cerrado, c
 ## 7. Sons e cores
 
 Silêncio do cerrado, vento seco, cigarras, helicópteros oficiais, sirene de batedores,
-forró na Estrutural. Cores: céu azul enorme, terra vermelha, branco do concreto, verde
+forró na Vila do Aterro. Cores: céu azul enorme, terra vermelha, branco do concreto, verde
 do lago, laranja das queimadas.
 
 ## 8. Detalhes próprios de Planalto Central
