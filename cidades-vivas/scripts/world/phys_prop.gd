@@ -14,6 +14,11 @@ var kind := "leve"
 var home := Transform3D.IDENTITY
 var size := Vector3.ONE
 var knocked := false
+var index: WorldIndex               # se o objeto tem vagas de uso (cadeira, mesa), elas
+var index_uid := -1                 # deixam de valer quando ele é derrubado
+var _thrower: Node
+var _hit_done: Array = []
+var _speed_prev := 0.0              # velocidade antes do choque (o sinal chega depois dele)
 
 
 static func make(def: Dictionary, obj: String, visual: Node3D, xf: Transform3D) -> PhysProp:
@@ -26,13 +31,20 @@ static func make(def: Dictionary, obj: String, visual: Node3D, xf: Transform3D) 
 	var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 	p.size = Vector3(float(tam[0]), float(tam[2]) if tam.size() > 2 else 0.8, float(tam[1]))
 	p.collision_layer = LAYER_PROP
-	p.collision_mask = 1 | 2 | 4 | 8 | 32 | LAYER_PROP
+	p.collision_mask = 1 | 2 | 4 | 8 | 32 | LAYER_PROP | 128
 	p.transform = xf
 	p.home = xf
 	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(maxf(p.size.x * 0.92, 0.08), maxf(p.size.y, 0.08), maxf(p.size.z * 0.92, 0.08))
-	cs.shape = bs
+	if def.get("bloqueia", true):
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(maxf(p.size.x * 0.92, 0.08), maxf(p.size.y, 0.08), maxf(p.size.z * 0.92, 0.08))
+		cs.shape = bs
+	else:
+		# objeto que não bloqueia a passagem (guarda-sol, banqueta): só o miolo tem corpo
+		var cy := CylinderShape3D.new()
+		cy.radius = 0.12
+		cy.height = maxf(p.size.y, 0.2)
+		cs.shape = cy
 	cs.position = Vector3(0, p.size.y * 0.5, 0)
 	p.add_child(cs)
 	# centro de massa um pouco abaixo do meio: tomba, mas não fica de pé à toa
@@ -54,9 +66,18 @@ static func make(def: Dictionary, obj: String, visual: Node3D, xf: Transform3D) 
 
 ## Empurrão vindo de fora (carro, pessoa, explosão): solta o objeto e aplica o impulso num
 ## ponto um pouco acima do centro, para ele girar e tombar em vez de deslizar.
+func display_name() -> String:
+	return String(DB.objects.get(obj_id, {}).get("nome", obj_id))
+
+
 func knock(impulse: Vector3, at_world := Vector3.INF) -> void:
 	if freeze:
 		freeze = false
+	if not knocked and index and index_uid >= 0:
+		# derrubado: ninguém senta nem usa até alguém arrumar (as vagas ficam ocupadas)
+		for s in index.objects[index_uid]["slots"]:
+			if int(s["user"]) == -1:
+				s["user"] = -3
 	knocked = true
 	sleeping = false
 	var off := Vector3(0, size.y * 0.7, 0)
@@ -66,12 +87,62 @@ func knock(impulse: Vector3, at_world := Vector3.INF) -> void:
 	apply_impulse(impulse, off)
 
 
+## Arremessado por alguém: o primeiro corpo em que bater rápido leva o golpe (e pode cair).
+func thrown_by(thrower: Node) -> void:
+	_thrower = thrower
+	_hit_done.clear()
+	contact_monitor = true
+	max_contacts_reported = 4
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
+	set_physics_process(true)
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if is_instance_valid(self):
+			set_deferred("contact_monitor", false)
+			set_physics_process(false)
+			_thrower = null)
+
+
+func _ready() -> void:
+	set_physics_process(false)
+
+
+func _physics_process(_delta: float) -> void:
+	_speed_prev = linear_velocity.length()
+
+
+func _on_body_entered(other: Node) -> void:
+	if _thrower == null or other == _thrower or other in _hit_done:
+		return
+	var v := maxf(linear_velocity.length(), _speed_prev)
+	if v < 3.5:
+		return
+	_hit_done.append(other)
+	var dmg := clampf(mass * v * 0.18, 4.0, 45.0)
+	var from := global_position - linear_velocity.normalized()
+	var g: Node = _thrower.get("game")
+	if other is NpcBody:
+		var nb := other as NpcBody
+		if not nb.person.alive():
+			return
+		var dir := (nb.global_position - from)
+		dir.y = 0.0
+		nb.hit(dmg, from, "arremesso", dir.normalized() * v * mass * 0.5 + Vector3.UP * mass * 1.5)
+		if g and ActionGate.allows("arremesso", _thrower, nb.person):
+			g.crime.commit("homicidio" if not nb.person.alive() else "agressao", global_position, nb.person.id)
+	elif other.has_method("hit") and not other is NpcBody:
+		other.call("hit", dmg, from)
+		if g and other is Cop:
+			g.crime.commit("ataque_policial", global_position)
+	linear_velocity *= 0.35
+
+
 func moved_from_home() -> float:
 	return global_position.distance_to(home.origin)
 
 
 static func is_loose(def: Dictionary) -> bool:
-	return String(def.get("fisica", {}).get("tipo", "fixo")) in ["leve", "medio"] and def.get("slots", []).is_empty()
+	return String(def.get("fisica", {}).get("tipo", "fixo")) in ["leve", "medio"]
 
 
 ## Todos os objetos soltos que encostam numa caixa (centro, meia-medida, rotação).

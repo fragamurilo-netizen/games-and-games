@@ -32,6 +32,7 @@ func _run() -> void:
 		if float(DB.vehicles[vid].get("massa", 0.0)) <= 0.0:
 			_fail("veículo %s sem massa" % vid)
 	# a cidade monta objetos soltos
+	var sim: SimWorld = null
 	for cid in DB.cities:
 		var holder := Node3D.new()
 		add_child(holder)
@@ -40,10 +41,19 @@ func _run() -> void:
 		print("cidade %s: %d objetos soltos" % [cid, n])
 		if n == 0:
 			_fail("%s: nenhum objeto solto na cidade" % cid)
-		holder.queue_free()
-		res = null
+		if sim == null:
+			var nav := Nav.new()
+			nav.build(res)
+			sim = SimWorld.new()
+			add_child(sim)
+			Clock.paused = true
+			sim.setup(res, nav)
+		holder.visible = false
+		holder.position = Vector3(0, -500, 0)   # a cidade sai do caminho do pátio de teste
 	await get_tree().physics_frame
 	await _yard_test()
+	if sim:
+		await _ragdoll_test(sim)
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -191,3 +201,65 @@ func _yard_test() -> void:
 func _settle(frames: int) -> void:
 	for i in frames:
 		await get_tree().physics_frame
+
+
+func _ragdoll_test(sim: SimWorld) -> void:
+	## Ragdoll: um adulto atingido por uma lixeira arremessada cai de verdade; uma criança
+	## atingida pela mesma lixeira não se machuca nem cai (ActionGate).
+	var yard := _yard()
+	yard.position = Vector3(2000, 0, 0)
+	await get_tree().physics_frame
+	var adult: Person = null
+	var child: Person = null
+	for p: Person in sim.people:
+		if adult == null and p.is_adult() and p.alive():
+			adult = p
+		elif child == null and p.age <= ActionGate.CHILD_MAX:
+			child = p
+	var thrower := Node.new()
+	add_child(thrower)
+	var results := {}
+	for who: Person in [adult, child]:
+		if who == null:
+			continue
+		var local := Vector3(0.0 if who == adult else 20.0, 0, 10)
+		var at := yard.position + local
+		who.pos = at
+		who.state = Person.IDLE
+		var nb := NpcBody.new()
+		yard.add_child(nb)
+		nb.setup(who, sim)
+		nb.set_process(false)
+		nb.global_position = at
+		await get_tree().physics_frame
+		var h0 := who.health
+		var bin := _prop(yard, "lixeira", local + Vector3(0, 0.6, -4))
+		await get_tree().physics_frame
+		bin.knock(Vector3.ZERO)
+		bin.linear_velocity = Vector3(0, 1.5, 13)
+		bin.thrown_by(thrower)
+		var p0 := Vector3.ZERO
+		for i in 240:
+			await get_tree().physics_frame
+			if nb.ragdoll and nb.ragdoll.active:
+				if p0 == Vector3.ZERO:
+					p0 = nb.ragdoll.pelvis_position()
+				nb._ragdoll_tick(1.0 / 60.0)
+		var fell := nb.ragdoll != null
+		var pel := nb.ragdoll.pelvis_position() if fell else Vector3.ZERO
+		results[who.id] = [h0 - who.health, fell, pel]
+		print("%s (%d anos): perdeu %.0f de vida, ragdoll=%s, quadril em y=%.2f, andou %.1f m" % [
+			who.first, who.age, h0 - who.health, fell, pel.y, Vector2(pel.x - at.x, pel.z - at.z).length() if fell else 0.0])
+		if who == adult:
+			if not fell:
+				_fail("o adulto atingido não caiu em ragdoll")
+			elif pel.y > 0.5 or pel.y < -0.5:
+				_fail("o ragdoll não ficou no chão (quadril em y=%.2f)" % pel.y)
+			elif Vector2(pel.x - at.x, pel.z - at.z).length() > 8.0:
+				_fail("o ragdoll voou longe demais")
+			if who.health >= h0:
+				_fail("o adulto atingido não perdeu vida")
+		else:
+			if who.health < h0 or fell:
+				_fail("a criança foi ferida ou derrubada pelo objeto")
+		nb.queue_free()

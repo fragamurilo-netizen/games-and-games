@@ -582,8 +582,10 @@ static func _build_props(r: Result) -> void:
 		var node := ObjectBuilder.instantiate(obj, vi)
 		node.transform = xf
 		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
 		if loose:
-			holder.add_child(PhysProp.make(def, obj, node, xf))
+			prop = PhysProp.make(def, obj, node, xf)
+			holder.add_child(prop)
 		else:
 			holder.add_child(node)
 		if def.get("bloqueia", true) and not loose:
@@ -603,7 +605,10 @@ static func _build_props(r: Result) -> void:
 			cs.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, hgt * 0.5, 0))
 			body.add_child(cs)
 		if def.get("slots", []).size() > 0 or def.get("atividades", []).size() > 0:
-			r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			var uid := r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			if prop:
+				prop.index = r.index
+				prop.index_uid = uid
 		if def.has("luz_rua"):
 			var lr: Dictionary = def["luz_rua"]
 			r.lamps.append(xf * DB.v3(lr["t"]) + Vector3(0, float(lr["t"][1]), 0))

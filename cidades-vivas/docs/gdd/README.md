@@ -48,6 +48,8 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 28 | [28-assistir-e-observar.md](28-assistir-e-observar.md) | ir ao jogo do começo ao fim, partida lance a lance, tudo que se pode assistir, observar e seguir moradores; modo Observador (viver normal) |
 | 29 | [29-comprar-e-possuir.md](29-comprar-e-possuir.md) | comprar casas, carros, motos, barcos, aviões, hangares e muito mais; como se compra, papelada, onde guardar |
 | 30 | [30-historia-mare-alta.md](30-historia-mare-alta.md) | a história completa: 57 missões, escolhas, 6 finais, amostras de diálogo |
+| 30a | [historia/mare-alta-elenco.md](historia/mare-alta-elenco.md) | Maré Alta: elenco ampliado (enviado pela Marcia) |
+| 30b | [historia/mare-alta-campanha.md](historia/mare-alta-campanha.md) | Maré Alta: catálogo da campanha (enviado pela Marcia) |
 | 31 | [31-celular.md](31-celular.md) | celular funcional: aparelho, 21 aplicativos, interface Aurora OS |
 | 32 | [32-regras-de-realismo.md](32-regras-de-realismo.md) | regras de realismo do mundo aberto e os testes que as guardam |
 | 33 | [33-simulacao-a-fundo.md](33-simulacao-a-fundo.md) | como cada morador decide, planeja, lembra, gasta e comete crime; economia; um dia na vida de 4 moradores |

@@ -1732,7 +1732,7 @@
  {
   "id": "poltrona",
   "nome": "Poltrona",
-  "fisica": {"tipo": "fixo", "massa": 25},
+  "fisica": {"tipo": "medio", "massa": 25},
   "tam": [
    0.85,
    0.85,
@@ -4675,7 +4675,7 @@
  {
   "id": "mesa_cafe",
   "nome": "Mesa de café com duas cadeiras",
-  "fisica": {"tipo": "fixo", "massa": 20},
+  "fisica": {"tipo": "medio", "massa": 20},
   "tam": [
    0.7,
    1.5,
@@ -6720,7 +6720,7 @@
  {
   "id": "banqueta",
   "nome": "Banqueta alta",
-  "fisica": {"tipo": "fixo", "massa": 6},
+  "fisica": {"tipo": "leve", "massa": 6},
   "tam": [
    0.42,
    0.42,
@@ -6784,7 +6784,7 @@
  {
   "id": "mesa_bar",
   "nome": "Mesa de bar com cadeiras de plástico",
-  "fisica": {"tipo": "fixo", "massa": 30},
+  "fisica": {"tipo": "medio", "massa": 30},
   "tam": [
    1.6,
    1.6,
@@ -8307,7 +8307,7 @@
  {
   "id": "carteira_escolar",
   "nome": "Carteira escolar",
-  "fisica": {"tipo": "fixo", "massa": 12},
+  "fisica": {"tipo": "leve", "massa": 12},
   "tam": [
    0.6,
    0.85,
@@ -10263,7 +10263,7 @@
  {
   "id": "guarda_sol",
   "nome": "Guarda-sol com cadeiras",
-  "fisica": {"tipo": "fixo", "massa": 8},
+  "fisica": {"tipo": "leve", "massa": 8},
   "tam": [
    2.2,
    2.2,
