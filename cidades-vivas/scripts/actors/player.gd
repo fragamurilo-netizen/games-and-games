@@ -217,7 +217,7 @@ func _foot(delta: float) -> void:
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := (SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)) * _ground_walk(delta)
+	var spd := (SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") and not (aim and _firearm()) else WALK)) * _ground_walk(delta)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
@@ -604,6 +604,17 @@ func _weapon_tick(delta: float) -> void:
 ## na cabeça), ou na altura do peito no chão vazio.
 func _aim_target() -> Vector3:
 	var t := aim_point + Vector3(0, 1.15, 0)
+	var best := _aim_body()
+	if best:
+		var h := best.head_h
+		if best.ragdoll and best.ragdoll.active:
+			return best.ragdoll.pelvis_position() + Vector3(0, 0.1, 0)
+		t = best.global_position + Vector3(0, h * (0.9 if aim else 0.72), 0)
+	return t
+
+
+## Quem está sob a mira (a pessoa mais perto do ponto do cursor, até 0,9 m), ou null.
+func _aim_body() -> NpcBody:
 	var best: NpcBody = null
 	var bd := 0.9
 	for nb: NpcBody in game.npcs.bodies.values():
@@ -611,12 +622,37 @@ func _aim_target() -> Vector3:
 		if d < bd:
 			bd = d
 			best = nb
-	if best:
-		var h := best.head_h
-		if best.ragdoll and best.ragdoll.active:
-			return best.ragdoll.pelvis_position() + Vector3(0, 0.1, 0)
-		t = best.global_position + Vector3(0, h * (0.9 if aim else 0.72), 0)
-	return t
+	return best
+
+
+## Tudo que a mira na tela precisa saber (hud_crosshair.gd). `tipo` é "fogo", "arremesso" ou ""
+## (soco e arma branca não têm mira). `dispersao` em graus, `recarga` 0..1 ou -1.
+func aim_info() -> Dictionary:
+	if mode != FOOT or binoculars or carrying or not arsenal.has(weapon):
+		return {"tipo": ""}
+	var w: Weapon = arsenal[weapon]
+	if w.is_throw():
+		return {"tipo": "arremesso", "alvo": aim_point, "de": global_position + Vector3(0, 1.5, 0),
+			"alcance": 28.0, "mirando": aim}
+	if not w.is_firearm():
+		return {"tipo": ""}
+	var wd: Wounds = get_meta("dano") if has_meta("dano") else null
+	var nb := _aim_body()
+	var from := held.muzzle() if held and is_instance_valid(held) else global_position + Vector3(0, 1.38, 0)
+	return {
+		"tipo": "fogo",
+		"alvo": _aim_target(),
+		"chao": aim_point,
+		"de": from,
+		"pessoa": nb,
+		"crianca": nb != null and nb.person != null and nb.person.is_child(),
+		"dispersao": w.spread(clampf(_speed / RUN, 0.0, 1.0), aim, wd.arm_hurt if wd else 0.0, 0.55),
+		"chumbo": w.pellets() > 1,
+		"mirando": aim,
+		"recarga": (1.0 - w.reload_t / maxf(w.reload_len, 0.01)) if w.reloading() else -1.0,
+		"travada": w.jammed,
+		"vazia": w.mag <= 0,
+	}
 
 
 func _shoot(w: Weapon) -> void:

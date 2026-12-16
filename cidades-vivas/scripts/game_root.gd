@@ -316,6 +316,13 @@ func _process(delta: float) -> void:
 		camera.offset = camera.offset.lerp(off.limit_length(75.0), clampf(delta * 3.0, 0.0, 1.0))
 		camera.zoom = 11.0
 		hud.show_person(_person_under_mouse(mouse))
+	elif player.aim and player.mode == Player.FOOT and player.call("_firearm"):
+		# mirando com arma de fogo: a câmera adianta um pouco para o lado do alvo
+		var off2 := player.aim_point - player.global_position
+		off2.y = 0
+		camera.offset = camera.offset.lerp((off2 * 0.35).limit_length(7.0), clampf(delta * 4.0, 0.0, 1.0))
+		if hud.dossier.visible:
+			hud.show_person(null)
 	else:
 		camera.offset = camera.offset.lerp(Vector3.ZERO, clampf(delta * 5.0, 0.0, 1.0))
 		if hud.dossier.visible:
