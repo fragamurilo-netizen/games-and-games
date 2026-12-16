@@ -648,6 +648,7 @@ func _shoot(w: Weapon) -> void:
 	if not killed:
 		game.crime.commit("disparo", global_position)
 	game.sim.scare(global_position, w.noise(), "disparo", true)
+	Bus.noise.emit(global_position, w.noise(), "disparo", self)
 	if w.mode() == "bomba" and w.mag > 0:
 		anim.play_action("bombear")
 	elif w.mode() == "ferrolho" and w.mag > 0:
