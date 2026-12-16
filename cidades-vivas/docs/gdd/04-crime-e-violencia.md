@@ -122,6 +122,7 @@ bombeiros apagam. O que queima fica **carbonizado** (material troca para versão
 - Prédios grandes não caem inteiros (escopo e desempenho), mas perdem fachada, janelas,
   andares queimados e ficam interditados pela Defesa Civil até a reforma (obra acontece
   com operários reais durante dias de jogo).
+- Detalhe completo do que quebra, desabamentos e limites no cap. 47.
 - Todo dano tem **reparo pela cidade**: vidraceiro, pedreiro, pintor, seguradora. O mundo
   se recupera aos poucos e lembra (placa "em reforma", memória dos moradores).
 
@@ -153,6 +154,9 @@ Hoje: `crimes.json` com 10 crimes, testemunhas e estrelas. Expansão:
   que trabalha para o bicho.
 
 ## 4.10 Facções e mundo do crime
+
+As três facções do tráfico, o mapa de territórios, as guerras e os bandidos sem facção
+estão no cap. 48.
 
 | Grupo | Onde | Negócio | Estilo |
 |---|---|---|---|

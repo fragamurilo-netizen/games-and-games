@@ -30,7 +30,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, salvar, opções, acabamento de primeira |
 | 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
 | 15 | [15-atividades.md](15-atividades.md) | mais de 3.500 atividades: sinuca, surf, esportes, cavalos, fazenda, ofícios, lazer |
-| 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~85 armas, tiroteio |
+| 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~120 armas (brancas, fogo, motosserra, explosivos), tiroteio |
 | 17 | [17-veiculos-e-ruas.md](17-veiculos-e-ruas.md) | veículos com ocupantes reais, 150 modelos, ruas detalhadas |
 | 18 | [18-inventario-e-drogas.md](18-inventario-e-drogas.md) | inventário físico, drogas, dependência, tráfico |
 | 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes e naturais, diretor da cidade, ~10 mil tipos de acontecimento |
@@ -61,6 +61,9 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 44 | [44-ia-avancada.md](44-ia-avancada.md) | IA avançada: emoção em três tempos, moral e dilemas, como cada um vê o protagonista, negociação, donos de negócio, crime planejado por NPCs, cada idade, bichos, rede do bairro, camada de linguagem local opcional, metas de qualidade |
 | 45 | [45-casas-que-fazem-sentido.md](45-casas-que-fazem-sentido.md) | casas que fazem sentido: sete camadas (prédio, planta, reformas, instalações, mobília, vida, estado), épocas e regiões, regras de coerência, apartamentos distintos |
 | 46 | [46-onibus-e-rodoviarias.md](46-onibus-e-rodoviarias.md) | ônibus com itinerário e horário, pontos, baias, corredores, terminais, quem trabalha, rodoviárias e linhas intermunicipais |
+| 47 | [47-mapa-destrutivel.md](47-mapa-destrutivel.md) | mapa destrutível: o que quebra e como, desabamentos, luz, água e gás, feridos e desabrigados, reparo pela cidade, limites |
+| 48 | [48-faccoes-e-bandidos.md](48-faccoes-e-bandidos.md) | as três facções (Comando da Maré, Sindicato do Asfalto, Os Barqueiros), mapa de territórios, guerras, bandidos sem facção |
+| 49 | [49-pobreza-rua-e-lixo.md](49-pobreza-rua-e-lixo.md) | pobreza no espaço, lixo de verdade, população de rua, catadores, trabalho na rua, cena de uso, ocupações e despejos |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -156,10 +159,12 @@ primeiro e depois nos capítulos.
 | Tipos de acontecimento natural | ~10 mil | cap. 19 |
 | Clipes de animação | ~2.400 base + variantes | cap. 7.1, 26 |
 | Modelos de veículo | 150 | cap. 17 |
-| Armas | ~85 | cap. 16 |
+| Armas | ~120 + qualquer objeto improvisado | cap. 16 |
 | Itens de inventário | ~900 | cap. 18 |
 | Objetos de construção e decoração | 1.500 | cap. 3 |
 | Crimes | 45 | cap. 4.8 |
+| Facções do tráfico / outros grupos do crime | 3 / 4 | cap. 48 |
+| População de rua | ~400 adultos, todos com ficha | cap. 49 |
 | Doenças | ~60 | cap. 35 |
 | Modalidades esportivas | mais de 40, 19 clubes | cap. 40 |
 | Rádios / canais de TV / músicas | 10 / 5 / ~400, todas originais | cap. 38 |
