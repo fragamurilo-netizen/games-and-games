@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 	npcs.focus = focus
 	traffic.focus = focus
 	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
-	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode == Player.FOOT else 0.0)
+	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode in [Player.FOOT, Player.USE, Player.SLEEP] else 0.0)
 	_update_cut()
 	_light_t -= delta
 	if _light_t <= 0.0:
@@ -186,7 +186,8 @@ func _person_under_mouse(mouse: Vector2) -> Person:
 func _update_cut() -> void:
 	var info := city.index.building_at(player.global_position + Vector3(0, 0.3, 0))
 	var b: Building = info["building"]
-	var inside: bool = b != null and bool(info["inside"]) and player.mode == Player.FOOT
+	# sentado, deitado ou usando um móvel o jogador continua dentro: o recorte não pode sumir
+	var inside: bool = b != null and bool(info["inside"]) and player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
 	if inside:
 		var fi: int = info["floor"]
 		if _cut != b:
