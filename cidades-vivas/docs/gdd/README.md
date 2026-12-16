@@ -46,6 +46,8 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 30 | [30-historia-mare-alta.md](30-historia-mare-alta.md) | a história completa: 57 missões, escolhas, 6 finais, amostras de diálogo |
 | 31 | [31-celular.md](31-celular.md) | celular funcional: aparelho, 21 aplicativos, interface Aurora OS |
 | 32 | [32-regras-de-realismo.md](32-regras-de-realismo.md) | regras de realismo do mundo aberto e os testes que as guardam |
+| 33 | [33-simulacao-a-fundo.md](33-simulacao-a-fundo.md) | como cada morador decide, planeja, lembra, gasta e comete crime; economia; um dia na vida de 4 moradores |
+| 34 | [34-microdetalhes.md](34-microdetalhes.md) | mais de 600 microdetalhes com causa: rua, casa, comércio, pessoas, praia, morro, campo, noite |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
