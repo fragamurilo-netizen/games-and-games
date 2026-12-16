@@ -45,12 +45,16 @@ func _run() -> void:
 	if _staged:
 		print("  maior bloco sem desenhar: %d ms" % int(g.stage_max_block_ms))
 	var still: Dictionary = await _measure(_frames, Vector3.ZERO)
+	if g.region:
+		print("  fila de famílias: %d prédios" % g.region._jobs.size())
 	_report("parado", still)
 	var moving := {}
 	if g.costa:
 		# atravessa o mapa gerado a ~70 km/h (19 m/s) a partir de onde o jogador está
 		moving = await _measure(_frames, Vector3(19.0, 0, 6.0))
 		_report("andando", moving)
+		var after: Dictionary = await _measure(_frames, Vector3.ZERO)
+		_report("parado2", after)
 	var bad := float(still["avg"]) > _limit or t_open > 60000
 	if g.region:
 		print("  moradores ativos: %d (perto %d, agenda %d), custo médio %.2f ms" % [

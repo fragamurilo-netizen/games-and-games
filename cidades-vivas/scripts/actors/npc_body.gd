@@ -500,6 +500,7 @@ func _fight_tick(delta: float) -> void:
 		if GoreFx.current:
 			GoreFx.current.add_child(_tracer(from, r["fim"]))
 		sim.scare(global_position, 30.0, "disparo", false)
+		Bus.noise.emit(global_position, 30.0, "disparo", self)
 
 
 static func _tracer(a: Vector3, b: Vector3) -> MeshInstance3D:

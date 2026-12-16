@@ -60,6 +60,7 @@ var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memóri
 var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
 var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
 var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
+var sim_f := 0                      # quadro da última passada (RegionSim: tempo real acumulado de quem está longe)
 var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 

@@ -399,6 +399,15 @@
     "#0f0f0f"
    ],
    "cinto": true
-  }
+  },
+  "saude": {"blusa": ["camisa"], "calca": ["calca_social"], "cores_blusa": ["#f7f9fa"], "cores_calca": ["#e9eef1", "#c9d6df"], "calcado": ["#f2f3f4", "#1c1c1c"]},
+  "enfermagem": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#7fb7a8", "#8fb3d1", "#f2f3f4"], "cores_calca": ["#7fb7a8", "#8fb3d1", "#f2f3f4"], "calcado": ["#f2f3f4"]},
+  "agente_saude": {"blusa": ["camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#2e86c1"], "cores_calca": ["#2c3e50"], "calcado": ["#1c1c1c"], "chapeu": "bone"},
+  "merendeira": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#ffffff"], "cores_calca": ["#ffffff"], "calcado": ["#ecf0f1"], "chapeu": "touca_branca"},
+  "creche": {"blusa": ["camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#f5b041", "#58d68d", "#5dade2"], "cores_calca": ["#2c3e50"], "calcado": ["#ecf0f1", "#1c1c1c"]},
+  "limpeza": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#5d6d7e"], "cores_calca": ["#34495e"], "calcado": ["#1c1c1c"]},
+  "policia_civil": {"blusa": ["camisa", "camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#1c2833", "#566573", "#f2f3f4"], "cores_calca": ["#212f3d"], "calcado": ["#17202a"], "cinto": true},
+  "hotel": {"blusa": ["camisa", "blusa_social"], "calca": ["calca_social", "saia_social"], "cores_blusa": ["#1c2833"], "cores_calca": ["#1c2833"], "calcado": ["#0f0f0f"]},
+  "camareira": {"blusa": ["camisa_polo"], "calca": ["calca_social"], "cores_blusa": ["#a9cce3", "#d5dbdb"], "cores_calca": ["#2c3e50"], "calcado": ["#ecf0f1"]}
  }
 }

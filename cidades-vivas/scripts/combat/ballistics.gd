@@ -200,6 +200,8 @@ static func material_of(col: Object, p: Vector3, _dir: Vector3) -> String:
 		if absf(lp.x) > 0.6 and lp.y < 0.55:
 			return "pneu" if absf(lp.z) > L * 0.28 else "porta_carro"
 		return "porta_carro" if lp.y < 1.0 else "vidro"
+	if col is Horse:
+		return "carne"
 	if col is Breakable:
 		match (col as Breakable).mode:
 			"vidro", "vitrine", "janela":
@@ -223,6 +225,10 @@ static func _hit_object(col: Object, p: Vector3, n: Vector3, dir: Vector3, dmg: 
 		var v := col as Vehicle
 		v.health -= dmg * 0.25 * (2.0 if mat == "motor" else 1.0)
 		v.damage_at(p, n, 1.0 + dmg * 0.03)
+	elif col is Horse:
+		(col as Horse).hurt(dmg, p - dir, by_player)
+		if GoreFx.current:
+			GoreFx.current.spray(p, dir, dmg * 0.3, "perfuracao")
 	elif col is Breakable:
 		(col as Breakable).hit(dmg, p - dir, by_player)
 	elif col is PhysProp:
@@ -392,6 +398,8 @@ static func explode(world: World3D, at: Vector3, def: Dictionary, actor: Variant
 		elif col is Vehicle:
 			(col as Vehicle).health -= dmg * k * 0.6
 			(col as Vehicle).damage_at(at, -dir, 2.0 + k * 6.0)
+		elif col is Horse:
+			(col as Horse).hurt(dmg * k, at, bool(ActionGate.who(actor)["player"]))
 		elif col is Breakable:
 			(col as Breakable).hit(dmg * k * 2.0, at, bool(ActionGate.who(actor)["player"]))
 		elif col is PhysProp:
