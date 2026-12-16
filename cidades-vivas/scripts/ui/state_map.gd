@@ -30,7 +30,8 @@ func setup(g: Node, cv: CostaVerde) -> void:
 	game = g
 	costa = cv
 	name = "MapaDoEstado"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# pai é um CanvasLayer: âncoras E margens, senão o tamanho fica 0 e o mapa sai cortado no canto
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -74,6 +75,8 @@ static func _v2(a: Array) -> Vector2:
 
 func open() -> void:
 	visible = true
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
 	var p: Vector3 = game.player.global_position
 	center = Vector2(p.x, p.z)
 	zoom = 0.08
@@ -92,6 +95,12 @@ func _input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("mapa") or ev.is_action_pressed("pausar"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_SIZE_CHANGED and visible:
+		size = get_viewport_rect().size
+		queue_redraw()
 
 
 func _gui_input(ev: InputEvent) -> void:

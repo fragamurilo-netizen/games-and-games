@@ -39,6 +39,12 @@ func _run() -> void:
 	var pl: Player = g.player
 	await _frames(40)
 	await _shot("01_rua")
+	if g.state_map:
+		g.state_map.open()
+		await _frames(5)
+		await _shot("00_mapa_estado")
+		assert(g.state_map.size.x > 100.0 and g.state_map.size.y > 100.0, "mapa do estado sem tamanho")
+		g.state_map.close()
 	# anda um pouco (entrada simulada)
 	Input.action_press("mover_frente")
 	await _frames(30)
