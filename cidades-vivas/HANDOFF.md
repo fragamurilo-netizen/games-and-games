@@ -534,3 +534,34 @@ Falta (próximos passos, por ordem de ganho):
 5. Briga entre moradores, com tudo passando pelo `ActionGate`.
 6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
 7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.
+
+## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
+
+Pedido do Murilo (2026-12-16): o jogo tem de rodar liso com o mapa inteiro (~343 mil prédios,
+milhares de moradores) e acabar com a espera de ~20 s ao abrir. Branch em cima da `main` (#177)
+com a PR 179 (IA dos moradores, `a69srh`) juntada, porque as duas mexem em `region_sim.gd`.
+Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Person.sim_t`), o
+`region_traffic.gd` e `scripts/life/`; esta frente fica com `_bodies`, `_ground`, `_refresh`,
+`_activate`, o orçamento por quadro, `traffic.gd` da fatia e a abertura.
+
+### Feito
+- `tools/perf_test.gd`: mede a abertura por etapa e os quadros parado e andando.
+  `godot --headless --path . -- --tool=perf_test [--quadros=400] [--etapas] [--limite=50]`.
+- `game_root.gd`: abertura dividida em etapas (`_stage`), com `stage_ms`, sinais `progress` e
+  `ready_to_play`. Com `staged = true` antes do `add_child`, monta um quadro por etapa e fica
+  desligada até terminar. Sem isso (ferramentas e testes), continua montando tudo de uma vez.
+
+### Medições (headless, container Linux, 2026-12-16)
+- Main + PR 179: abertura 17,7 s (trânsito 8,5 s, cidade 3,9 s, células 1,2 s, jogador 1,0 s);
+  quadro médio 72 ms parado, 77 ms andando. 5.732 moradores do mapa ativos.
+- Desligar o `RegionSim` derrubava o quadro de 120 para 20 ms na main antes da PR 179.
+
+### Próximos passos (na ordem)
+1. `RegionSim`: corpos (`_bodies`) sem varrer os 5.700 todo 0,15 s (grade espacial por célula),
+   chão por raio só para quem tem corpo, `_activate` de célula espalhado em vários quadros.
+2. `traffic.gd`: reaproveitar o visual de carro por tipo e cor (VehicleBuilder é da frente dos
+   veículos: só cache por fora, sem mudar o desenho); estacionados distantes sem física.
+3. `scripts/ui/loading_screen.gd` e `main.gd.start_game(opts)` (contrato com a frente da
+   interface: a tela de título só chama `start_game`).
+4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
+5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
