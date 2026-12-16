@@ -68,5 +68,12 @@
   "estrelas": 4,
   "raio": 40,
   "grave": true
+ },
+ {
+  "id": "dano",
+  "nome": "Dano ao patrimônio",
+  "estrelas": 1,
+  "raio": 14,
+  "grave": false
  }
 ]

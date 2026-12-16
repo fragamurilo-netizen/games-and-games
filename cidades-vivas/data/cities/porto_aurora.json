@@ -1431,6 +1431,566 @@
     96
    ],
    "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -205.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -203.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -201.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -199.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -197.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -195.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -189.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -187.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -185.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -183.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -181.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -179.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -173.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -171.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -169.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -167.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -165.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -163.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -157.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -155.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -153.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    -151.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    41.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    43.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    45.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    47.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    49.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    51.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    57.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    59.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    61.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    63.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    65.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    67.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    73.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    75.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    77.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    79.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    81.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    83.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    89.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    91.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    93.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    95.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    97.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    99.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    173.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    175.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    177.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    179.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    181.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    183.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    189.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    191.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    193.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    195.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    197.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    199.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    205.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    207.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    209.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    211.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    213.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    215.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    221.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    223.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    225.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    227.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    229.0,
+    50.2
+   ],
+   "rot": 0
+  },
+  {
+   "obj": "cerca_madeira",
+   "at": [
+    231.0,
+    50.2
+   ],
+   "rot": 0
   }
  ],
  "onibus": [

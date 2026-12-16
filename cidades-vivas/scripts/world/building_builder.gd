@@ -40,6 +40,7 @@ class Ctx:
 	var m_leaf: Material
 	var m_metal: Material
 	var glass_mat: Material
+	var panes: Array = []          # vitrines quebráveis deste andar: [Transform3D, Vector3]
 
 
 static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex) -> Building:
@@ -87,6 +88,7 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 		c.trims = MeshBatch.new()
 		c.floors = MeshBatch.new()
 		c.glass = MeshBatch.new()
+		c.panes = []
 		c.coll = PackedVector3Array()
 		var fnode := Node3D.new()
 		fnode.name = "andar_%d" % fi
@@ -102,6 +104,11 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 			var g := _emit_mesh(fnode, c.glass, "vidros", bid, c.yb, true)
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			b.glass_meshes.append(g)
+		for pn: Array in c.panes:
+			# vitrine: vidro de verdade, sólido até quebrar (Breakable)
+			var bk := Breakable.pane(pn[0], pn[1], c.glass_mat)
+			fnode.add_child(bk)
+			b.breakables.append(bk)
 		if c.coll.size() > 0:
 			var shape := ConcavePolygonShape3D.new()
 			shape.set_faces(c.coll)
@@ -434,7 +441,12 @@ static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: 
 			_piece(c, x, z, axis, -0.5, 0.5, [[y0, yb + s0], [yb + s1, top]], false, false, true)
 			var mid := Vector3(cc.x, yb + (s0 + s1) * 0.5, cc.z)
 			var gh := s1 - s0
-			c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
+			if k == Plan.VITRINE:
+				c.panes.append([Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012)])
+			else:
+				c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
+				# o vidro da janela também é sólido (ninguém nem nada atravessa a vidraça)
+				_coll_box(c, mid, Vector3(1.0, gh, 0.06) if axis == 0 else Vector3(0.06, gh, 1.0))
 			# caixilho: moldura + travessa
 			var fm := c.m_frame
 			var fd := 0.05
