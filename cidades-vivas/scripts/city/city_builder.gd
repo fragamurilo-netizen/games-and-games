@@ -35,6 +35,7 @@ class Result:
 	var pole_lines: Array = []       # [[Transform3D]] postes de um lado de uma rua, em ordem (fiação)
 	var occupied: Array = []         # Vector2 de coisas no chão da calçada (bocas de lobo, mobiliário)
 	var humps: Array = []            # lombadas pintadas: {road, t}
+	var nav_blocks: Array = []       # Rect2 sólidos para quem anda a pé (muros e edículas dos quintais)
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
@@ -62,6 +63,7 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t4 := Time.get_ticks_msec()
 	_build_street_furniture(r)
 	_build_props(r)
+	BackyardFill.build(r)
 	StreetDressing.build(r)
 	_build_bus(r)
 	_build_parking(r)

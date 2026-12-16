@@ -1,0 +1,464 @@
+{
+ "id": "casa_estreita",
+ "gerar": {
+  "uso": "casa",
+  "classes": [
+   "C",
+   "D",
+   "D",
+   "C"
+  ],
+  "_doc": "Cada lote com este prédio ganha planta e interior próprios (InteriorGen), com este tamanho e fachada."
+ },
+ "nome": "Casa",
+ "tipo": "residencia",
+ "_planta": "10 x 14 m, térrea de laje com caixa d'água, a casa de autoconstrução que enche os bairros. Planta-base; cada lote gera a sua.",
+ "andares": [
+  [
+   "MMMMMMMMMM",
+   "M一一一一一一一一M",
+   "M##B###W##",
+   "M#丄丄#丅丅丅丅#",
+   "M#丄丄#丅丅丅丅#",
+   "M#丄丄D丅丅丅丅#",
+   "M#丄丄#丅丅丅丅#",
+   "M######D##",
+   "M#丂丂丂D七七七#",
+   "M#丂丂丂#七七七W",
+   "M#丂丂丂#七七七#",
+   "M##W##PW##",
+   "M丁丁丁丁丁丁丁丁M",
+   "MMMMGMMMMM"
+  ]
+ ],
+ "comodos": {
+  "一": {
+   "externo": true,
+   "piso": "cimento_quintal",
+   "tipo": "quintal",
+   "unidade": "casa"
+  },
+  "丁": {
+   "externo": true,
+   "piso": "pedra_portuguesa",
+   "tipo": "garagem",
+   "unidade": "casa"
+  },
+  "丂": {
+   "barrado": {
+    "altura": 1.5,
+    "sup": "azulejo_branco"
+   },
+   "luz": "#f4f0e6",
+   "parede": "tinta_verde_agua",
+   "piso": "ceramica_bege",
+   "tipo": "cozinha",
+   "unidade": "casa"
+  },
+  "七": {
+   "luz": "#ffd7a8",
+   "parede": "tinta_verde_agua",
+   "piso": "cimento_vermelho",
+   "tipo": "sala",
+   "unidade": "casa"
+  },
+  "丄": {
+   "barrado": {
+    "altura": 2.85,
+    "sup": "azulejo_branco"
+   },
+   "luz": "#f4f0e6",
+   "parede": "tinta_rosa",
+   "piso": "ceramica_bege",
+   "sem_rodape": true,
+   "tipo": "banheiro",
+   "unidade": "casa"
+  },
+  "丅": {
+   "luz": "#ffd7a8",
+   "parede": "tinta_rosa",
+   "piso": "cimento_vermelho",
+   "tipo": "quarto_casal",
+   "unidade": "casa"
+  }
+ },
+ "mobilia": {},
+ "mobilia_extra": [
+  {
+   "andar": 0,
+   "at": [
+    8.305,
+    0.865
+   ],
+   "obj": "tanque",
+   "rot": 0.0,
+   "var": 11
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.88,
+    1.38
+   ],
+   "obj": "varal_chao",
+   "rot": 180.0,
+   "var": 25
+  },
+  {
+   "andar": 0,
+   "at": [
+    0.865,
+    1.855
+   ],
+   "obj": "cadeira_plastico",
+   "rot": 90.0,
+   "var": 34
+  },
+  {
+   "andar": 0,
+   "at": [
+    0.715,
+    0.83
+   ],
+   "obj": "caixa_ferramentas",
+   "rot": 90.0,
+   "var": 28
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.44,
+    11.83
+   ],
+   "obj": "bicicleta_parada",
+   "rot": 90.0,
+   "var": 18
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.53,
+    10.62
+   ],
+   "dono": "m2",
+   "obj": "colchao_chao",
+   "rot": 90.0,
+   "var": 30
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.53,
+    8.82
+   ],
+   "dono": "m3",
+   "obj": "colchao_chao",
+   "rot": 90.0,
+   "var": 12
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.9,
+    7.89
+   ],
+   "obj": "fogao",
+   "rot": 90.0,
+   "var": 48
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.38,
+    9.88
+   ],
+   "obj": "mesa_redonda_2",
+   "rot": 180.0,
+   "var": 3
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.432,
+    9.768
+   ],
+   "obj": "filtro_barro",
+   "rot": 182.9,
+   "var": 56,
+   "y": 0.78
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.412,
+    10.11
+   ],
+   "obj": "garrafa_termica",
+   "rot": 197.9,
+   "var": 37,
+   "y": 0.78
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.595,
+    8.78
+   ],
+   "obj": "calendario_parede",
+   "rot": 90.0,
+   "var": 18
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.53,
+    9.62
+   ],
+   "dono": "m4",
+   "obj": "colchao_chao",
+   "rot": 90.0,
+   "var": 18
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.78,
+    7.815
+   ],
+   "obj": "rack_tv_tubo",
+   "rot": 0.0,
+   "var": 15
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.605,
+    9.88
+   ],
+   "obj": "quadro_paisagem",
+   "rot": 90.0,
+   "var": 49
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.73,
+    11.395
+   ],
+   "obj": "quadro_mar",
+   "rot": 180.0,
+   "var": 13
+  },
+  {
+   "andar": 0,
+   "at": [
+    9.395,
+    10.98
+   ],
+   "obj": "quadro_abstrato",
+   "rot": 270.0,
+   "var": 1
+  },
+  {
+   "andar": 0,
+   "at": [
+    9.39,
+    10.19
+   ],
+   "obj": "relogio_parede",
+   "rot": 270.0,
+   "var": 6
+  },
+  {
+   "andar": 0,
+   "at": [
+    9.36,
+    9.5
+   ],
+   "obj": "cortina",
+   "rot": 270.0,
+   "var": 51
+  },
+  {
+   "andar": 0,
+   "at": [
+    7.5,
+    11.36
+   ],
+   "obj": "cortina",
+   "rot": 180.0,
+   "var": 28
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.065,
+    3.055
+   ],
+   "obj": "chuveiro_box",
+   "rot": 90.0,
+   "var": 7
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.94,
+    7.19
+   ],
+   "obj": "vaso_sanitario",
+   "rot": 90.0,
+   "var": 18
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.08,
+    2.83
+   ],
+   "obj": "pia_banheiro",
+   "rot": 0.0,
+   "var": 42
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.735,
+    3.755
+   ],
+   "obj": "chuveiro_eletrico",
+   "rot": 90.0,
+   "var": 11
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.645,
+    6.73
+   ],
+   "obj": "toalheiro",
+   "rot": 90.0,
+   "var": 35
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.53,
+    2.6
+   ],
+   "obj": "espelho_parede",
+   "rot": 0.0,
+   "var": 9
+  },
+  {
+   "andar": 0,
+   "at": [
+    3.13,
+    4.88
+   ],
+   "obj": "tapete_banheiro",
+   "rot": 90.0,
+   "var": 4
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.01,
+    3.63
+   ],
+   "dono": "m0,m1",
+   "obj": "cama_casal",
+   "rot": 0.0,
+   "var": 17
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.85,
+    6.88
+   ],
+   "obj": "guarda_roupa_2p",
+   "rot": 90.0,
+   "var": 30
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.98,
+    2.75
+   ],
+   "obj": "sapateira",
+   "rot": 0.0,
+   "var": 35
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.08,
+    2.84
+   ],
+   "obj": "comoda",
+   "rot": 0.0,
+   "var": 0
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.071,
+    2.763
+   ],
+   "obj": "tv_quarto",
+   "rot": 0.0,
+   "var": 13,
+   "y": 0.86
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.98,
+    4.98
+   ],
+   "obj": "ventilador_teto",
+   "rot": 0.0,
+   "var": 20
+  },
+  {
+   "andar": 0,
+   "at": [
+    8.73,
+    2.605
+   ],
+   "obj": "quadro_flores",
+   "rot": 0.0,
+   "var": 48
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.455,
+    2.605
+   ],
+   "obj": "quadro_casamento",
+   "rot": 0.0,
+   "var": 15
+  },
+  {
+   "andar": 0,
+   "at": [
+    9.131,
+    2.758
+   ],
+   "obj": "biblia_aberta",
+   "rot": 351.2,
+   "var": 36,
+   "y": 0.9
+  }
+ ],
+ "escadas": [],
+ "fachada": {
+  "parede": "reboco_salmao",
+  "base": "granito_cinza",
+  "tipo_telhado": "laje",
+  "porta": "metal_escuro",
+  "caixilho": "aluminio"
+ }
+}
