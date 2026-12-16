@@ -838,6 +838,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 	# --- pescoço
 	var NN: Array = ids["N"]
 	var neck_r: float = 0.033 * H * (1.0 + mr * 0.25 + maxf(gf - 0.3, 0.0) * 0.6) * lerpf(1.0, 0.87, fdev) * (1.0 + 0.06 * kid)
+	var neck_top: float = 0.033 * H * (1.0 + maxf(gf - 0.3, 0.0) * 0.25) * lerpf(1.0, 0.87, fdev) * (1.0 + 0.06 * kid)
 	var nz := kyph * H * 0.034
 	var chin: float = j["chin"]
 	var neck_y: float = j["neck"]
@@ -847,7 +848,8 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			var th := TAU * float(k) / K
 			var sn := sin(th)
 			var cs := cos(th)
-			var rr := neck_r * (0.97 if r == 1 else 1.0)
+			# o topo do pescoço (embaixo do maxilar) engrossa menos com músculo e gordura que a base
+			var rr := neck_r if r == 0 else lerpf(neck_r, neck_top, 0.65) * 0.97
 			var p: Vector3
 			if r == 0:
 				p = Vector3(sn * rr, (neck_y + chin) * 0.5 + 0.004 * H - cs * 0.006 * H, -0.006 * H + nz + cs * rr * (1.0 if cs > 0.0 else 1.04))

@@ -161,6 +161,72 @@ func grid(rows: Array, closed: bool, lod_ok := true) -> void:
 	_grid_lod(rows, closed, 4, 4, 2)
 
 
+## Grade grande com o mesmo sentido em todos os triângulos (decidido uma vez pelo primeiro
+## quadrado, como `tri` faria): bem mais rápida que `grid`. LODs pulando 2 e 4 linhas/colunas.
+func grid_fast(rows: Array, closed: bool) -> void:
+	var nr := rows.size()
+	if nr < 2:
+		return
+	var nc: int = (rows[0] as PackedInt32Array).size()
+	var r0: PackedInt32Array = rows[nr / 2 - 1] if nr > 2 else rows[0]
+	var r1: PackedInt32Array = rows[nr / 2] if nr > 2 else rows[1]
+	var a := r0[0]
+	var b := r1[0]
+	var c := r0[1]
+	var fn := (verts[b] - verts[a]).cross(verts[c] - verts[a])
+	var flip := fn.dot(norms[a] + norms[b] + norms[c]) > 0.0
+	for lv in 3:
+		var st := 1 << lv
+		var rr := PackedInt32Array()
+		for r in range(0, nr, st):
+			rr.append(r)
+		if rr[rr.size() - 1] != nr - 1:
+			rr.append(nr - 1)
+		var cc := PackedInt32Array()
+		var sc := st
+		if closed and (nc % sc != 0 or nc < sc * 3):
+			sc = 1
+		for k in range(0, nc, sc):
+			cc.append(k)
+		if not closed and cc[cc.size() - 1] != nc - 1:
+			cc.append(nc - 1)
+		var ncc := cc.size() if closed else cc.size() - 1
+		var out := PackedInt32Array()
+		out.resize((rr.size() - 1) * ncc * 6)
+		var w := 0
+		for i in rr.size() - 1:
+			var ra: PackedInt32Array = rows[rr[i]]
+			var rb: PackedInt32Array = rows[rr[i + 1]]
+			for k in ncc:
+				var c0 := cc[k]
+				var c1 := cc[(k + 1) % cc.size()]
+				var p0 := ra[c0]
+				var p1 := rb[c0]
+				var p2 := ra[c1]
+				var p3 := rb[c1]
+				if flip:
+					out[w] = p0
+					out[w + 1] = p2
+					out[w + 2] = p1
+					out[w + 3] = p2
+					out[w + 4] = p3
+					out[w + 5] = p1
+				else:
+					out[w] = p0
+					out[w + 1] = p1
+					out[w + 2] = p2
+					out[w + 3] = p2
+					out[w + 4] = p1
+					out[w + 5] = p3
+				w += 6
+		if lv == 0:
+			idx.append_array(out)
+		elif lv == 1:
+			lod1.append_array(out)
+		else:
+			lod2.append_array(out)
+
+
 func _grid_lod(rows: Array, closed: bool, sr: int, sc: int, mask: int) -> void:
 	var nr := rows.size()
 	var nc: int = (rows[0] as PackedInt32Array).size()

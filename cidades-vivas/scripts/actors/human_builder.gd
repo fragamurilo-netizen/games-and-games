@@ -272,6 +272,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		_hand(ob, j, look, s)
 		_foot(ow, j, look, s)
 	ob.normals_from_tris()
+	Head.weld_seam(ob, head)
 	ow.normals_from_tris()
 	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": {0.012 * H: ob.lod1, 0.03 * H: ob.lod2}, "wear": false}]
 	if ow.verts.size() > 0:

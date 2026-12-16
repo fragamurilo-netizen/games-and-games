@@ -2,7 +2,7 @@ extends Node
 ## Vitrine da anatomia: gente de todas as idades e corpos lado a lado, de frente, de lado e de
 ## perto, para conferir o visual (fotos em PNG).
 ## xvfb-run godot --path . --rendering-driver vulkan -- --tool=preview_anatomy --out=/tmp/anatomia
-## Opções: --so=corpo|rosto|cabeca|maos|ficha (só uma parte), --quem=5,6 (monta só essas pessoas;
+## Opções: --cabelo=careca (troca o corte de todos, para ver a cabeça), --so=corpo|rosto|cabeca|maos|ficha (só uma parte), --quem=5,6 (monta só essas pessoas;
 ## com cabeca e ficha: cada uma sozinha, em vários ângulos), --pose=em_pe (pose de todos),
 ## --roupa=intima (adultos só de roupa de baixo, para conferir o corpo; menores ficam vestidos)
 
@@ -11,6 +11,7 @@ var _only := ""
 var _pose := "em_pe"
 var _who: Array = []
 var _strip := ""
+var _hair := ""
 
 const ROW := [
 	{"nome": "bebê", "sexo": "m", "idade": 1, "peso": 0.4, "blusa": "camiseta", "cor_blusa": "#f5cba7", "calca": "short", "cor_calca": "#5dade2", "cabelo": "curto", "cabelo_cor": "#7a5232", "pele": "#e8bfa0"},
@@ -44,6 +45,8 @@ func _ready() -> void:
 			_pose = a.substr(7)
 		elif a.begins_with("--roupa="):
 			_strip = a.substr(8)
+		elif a.begins_with("--cabelo="):
+			_hair = a.substr(9)
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -54,6 +57,15 @@ func _run() -> void:
 	var sky := SkyRig.new()
 	sky.fixed_hour = 10.5
 	world.add_child(sky)
+	# foto de perto: a sombra do sol do jogo cobre 140 m e fica em blocos no rosto
+	for ch in sky.get_children():
+		if ch is DirectionalLight3D:
+			var dl := ch as DirectionalLight3D
+			dl.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			dl.directional_shadow_max_distance = 14.0
+			dl.shadow_bias = 0.02
+			dl.shadow_normal_bias = 0.6
+			dl.shadow_blur = 1.5
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(80, 80)
@@ -80,6 +92,8 @@ func _run() -> void:
 		var p: Dictionary = ROW[i].duplicate(true)
 		if not p.has("altura"):
 			p["altura"] = Anatomy.height_for(p["sexo"], float(p["idade"]), 0.0)
+		if _hair != "":
+			p["cabelo"] = _hair
 		if _strip == "intima" and int(p["idade"]) >= 18:
 			p["blusa"] = "nenhuma"
 			p["calca"] = "nenhuma"
@@ -132,6 +146,8 @@ func _run() -> void:
 			_aim(cam, Vector3(xs[k], float(heights[k]) * 0.92, 0), Vector3(0.35, 0.1, 1.0), 0.42)
 			await _shot("%s/rosto_%d.png" % [_out, ids[k]])
 	if _only == "cabeca" or _only == "ficha":
+		if OS.get_cmdline_user_args().has("--sem_lod"):
+			get_viewport().mesh_lod_threshold = 0.0
 		for k in nodes.size():
 			for q in nodes.size():
 				(nodes[q] as Node3D).visible = q == k
