@@ -58,6 +58,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 41 | [41-referencias.md](41-referencias.md) | referências e inspirações: jogos, cinema, séries, livros, música, arquitetura, dados reais; regras de uso |
 | 42 | [42-amor-e-traicao.md](42-amor-e-traicao.md) | vida amorosa dos moradores: perfil afetivo, namoro, vida a dois, traição e sua logística, desconfiança, descoberta, separação; o jogador nos dois lados |
 | 43 | [43-mente-dos-moradores.md](43-mente-dos-moradores.md) | IA a fundo: crenças e o que cada um sabe, planejar e resolver problemas, conversa, segredo e mentira, manias, aprendizado, a vida em anos, grupos, medo, trânsito, a mente no corpo |
+| 44 | [44-ia-avancada.md](44-ia-avancada.md) | IA avançada: emoção em três tempos, moral e dilemas, como cada um vê o protagonista, negociação, donos de negócio, crime planejado por NPCs, cada idade, bichos, rede do bairro, camada de linguagem local opcional, metas de qualidade |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),

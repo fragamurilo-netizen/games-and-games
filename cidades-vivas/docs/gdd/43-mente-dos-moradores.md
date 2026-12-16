@@ -10,6 +10,8 @@ escolhe uma ação. Este capítulo vai mais fundo:
 - como age em grupo, com medo e no trânsito;
 - como tudo isso aparece no corpo.
 
+O cap. 44 continua daqui: emoção, moral, negócios, idades, bichos e linguagem.
+
 ## 43.1 Princípios
 
 1. **Todo gesto tem motivo.** Nenhum morador faz algo que não saberia explicar se alguém
