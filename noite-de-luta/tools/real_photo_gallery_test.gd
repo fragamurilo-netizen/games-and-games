@@ -109,6 +109,14 @@ func _initialize() -> void:
 	var again := RealPhotos._photo_hair_rule(styled, {"scanh": "x~cabelo:1"})
 	_check(not with_hair.has("scanh") and with_hair.has("scan") and again.has("scanh") and styled.look0.portrait_keys == ["sh_c"], "Cabelo da foto e penteado do editor")
 	_check("scanh" in PhotoModel.HAND_MADE_KEYS and PhotoModel.applicable_keys({"scanh": "x~cabelo:1"}).has("scanh"), "Cabelo da foto no visual feito à mão")
+	# 3.29: corpo escaneado (atlas por peça, etiqueta "chave~corpo:hora:peças").
+	var corner := BodyScan.uv("tronco", -1.0, -0.08)
+	var leg_end := BodyScan.uv("perna_e", 1.0, 1.03)
+	_check(BodyScan.bits_of("x~corpo:123:5") == 5 and BodyScan.bits_of("x~corpo:123") == 0 and BodyScan.count_parts(1 | 2) == 3
+		and corner.is_equal_approx(Vector2(0.5 / BodyScan.AW, 0.5 / BodyScan.AH)) and leg_end.is_equal_approx(Vector2(495.5 / BodyScan.AW, 319.5 / BodyScan.AH)), "Corpo escaneado: atlas e etiqueta")
+	var empty_photo := Image.create(300, 600, false, Image.FORMAT_RGBA8)
+	_check(BodyScan.build(empty_photo).get("atlas") == null, "Corpo escaneado: foto sem atleta não dá atlas")
+	_check("scanb" in PhotoModel.HAND_MADE_KEYS and PhotoModel.applicable_keys({"scanb": "x~corpo:1:3"}).has("scanb"), "Corpo da foto no visual feito à mão")
 	_check(not G.allowed(G.ESPN_HEADSHOTS + "x.png", true) and G.allowed(G.espn_url("Rafa", "Coral"), false), "ESPN: endereços")
 	var listing := '<a href="/fighter/Bruno-Luz-12">x</a><a href="/fighter/Rafa-Coral-224511">y</a>'
 	_check(G.sherdog_pages(listing, key) == [G.SHERDOG + "/fighter/Rafa-Coral-224511"], "Sherdog: ficha pelo nome")

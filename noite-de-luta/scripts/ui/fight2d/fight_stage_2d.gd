@@ -11172,14 +11172,49 @@ func _walk_tag(p: float, i: int) -> String:
 	return I18n.t("CAMINHADA") if ep < 0.25 else (I18n.t("REVISTA") if ep < 0.5 else I18n.t("APRESENTAÇÃO"))
 
 
-## Retratos da ficha técnica do UFC: dois recortes (FightKit.cutout) postos por cima do painel,
-## nos lados de cada canto, só enquanto a ficha está na tela.
+## Retratos da ficha técnica: dois recortes (FightKit.cutout) postos por cima do painel do UFC,
+## nos lados de cada canto, só enquanto a ficha está na tela. Desde a 3.29 as outras ligas também
+## (em cima da ficha, sobre a coluna de cada um) e a faixa da caminhada de cada um; o recorte é o
+## retrato escaneado pelas fotos quando o atleta tem.
 func _tick_tape_pics() -> void:
-	var k := _tape_k() if _ufc() and replay.is_empty() else 0.0
-	if k <= 0.0:
+	var ufc := _ufc()
+	var k := 0.0
+	if replay.is_empty() and (ufc or (_tv_mark() != null and _tape.size() >= 2)):
+		k = _tape_k()
+	var walker := -1
+	var wk := 0.0
+	if k <= 0.0 and replay.is_empty() and _walk_on():
+		walker = _wk.who()
+		var lt := _wk.local_t()
+		wk = smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
+	if (k <= 0.0 and wk <= 0.0) or not _make_tape_pics():
 		for pc: Control in _tape_pics:
 			pc.visible = false
 		return
+	var slots: Array = []
+	if k > 0.0:
+		slots = UfcTv.tale_slots(size.x, size.y, _U, k) if ufc else _broadcast.tape_slots(size.x, size.y, k, 6)
+	for i in _tape_pics.size():
+		var pc: Control = _tape_pics[i]
+		var sl := Rect2()
+		var a := 0.0
+		if k > 0.0:
+			sl = slots[i]
+			a = k
+		elif i == walker:
+			sl = UfcTv.super_slot(size.x, size.y, _U, wk, true) if ufc else _broadcast.lower_slot(size.x, size.y, wk, false)
+			a = smoothstep(0.35, 1.0, wk)
+		pc.visible = a > 0.0
+		if not pc.visible:
+			continue
+		var side := minf(sl.size.x, sl.size.y)
+		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
+		pc.size = Vector2(side, side)
+		pc.modulate.a = clampf(a * 1.5, 0.0, 1.0)
+
+
+## Os dois recortes, feitos na primeira vez que aparecem. Falso sem mundo ou sem os retratos.
+func _make_tape_pics() -> bool:
 	if _tape_pics.is_empty() and _wld != null and _fgt.size() == 2 and Engine.get_main_loop().root.has_node("Portraits"):
 		# Carregado na hora: as ferramentas com --script (sem autoloads) também compilam o palco.
 		var kit: GDScript = load("res://scripts/ui/fight_kit.gd")
@@ -11188,15 +11223,7 @@ func _tick_tape_pics() -> void:
 			pc.custom_minimum_size = Vector2.ZERO
 			add_child(pc)
 			_tape_pics.append(pc)
-	var slots := UfcTv.tale_slots(size.x, size.y, _U, k)
-	for i in _tape_pics.size():
-		var pc: Control = _tape_pics[i]
-		var sl: Rect2 = slots[i]
-		var side := minf(sl.size.x, sl.size.y)
-		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
-		pc.size = Vector2(side, side)
-		pc.modulate.a = clampf(k * 1.5, 0.0, 1.0)
-		pc.visible = true
+	return _tape_pics.size() == 2
 
 
 ## Quanto a ficha técnica está na tela (na encarada).

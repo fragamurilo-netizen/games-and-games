@@ -261,7 +261,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	if hand_made(f):
 		# 3.27: escanear pelas fotos no aparelho vem depois da edição e vale por cima dela.
 		var scanned := PhotoModel.stored(key)
-		if not scanned.has("scan"):
+		if not (scanned.has("scan") or scanned.has("scanb")):
 			return f.look
 		var edited := f.look.duplicate()
 		edited.merge(PhotoModel.applicable_keys(scanned), true)

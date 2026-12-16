@@ -219,6 +219,16 @@ static func _secs(clk: String) -> int:
 
 ## `d`: {"tag", "name", "nick", "line", "nat", "rank", "side"}. Entra da esquerda, a faixa
 ## abrindo primeiro e o texto depois, como a placa da TV. `k`: 0 fora, 1 no lugar.
+## 3.29: onde fica o retrato (o rosto escaneado, quando há) em pé sobre a ponta da faixa do nome.
+## Mesmas medidas de `name_super`.
+static func super_slot(w: float, h: float, u: float, k: float, walk: bool) -> Rect2:
+	var pw := minf(w - u * 0.8, u * (10.6 if walk else 9.6))
+	var x0 := u * (0.4 if walk else 0.3)
+	var y0 := h - u * (0.45 + 0.56 + 1.05 + 0.48)
+	var side := u * 3.0
+	return Rect2(x0 + pw * smoothstep(0.0, 0.6, k) - side - u * 0.1, y0 - side, side, side)
+
+
 static func name_super(ci: CanvasItem, w: float, h: float, u: float, k: float, mark: Texture2D, d: Dictionary, painter: FlagView) -> void:
 	if k <= 0.0:
 		return

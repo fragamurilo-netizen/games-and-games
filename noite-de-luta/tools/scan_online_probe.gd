@@ -61,6 +61,7 @@ func _initialize() -> void:
 		var best_img: Image = null
 		var best := {}
 		var stance: Image = null
+		var stances: Array[Image] = []
 		var shown: Image = null
 		var shown_m := {}
 		for it: Dictionary in items:
@@ -80,6 +81,7 @@ func _initialize() -> void:
 					inks.append(ink)
 				if stance == null:
 					stance = img
+				stances.append(img)
 			elif not m.is_empty():
 				m["degraus"] = FaceScan.blockiness(img, m.rect)
 				print("  %s/%s: virado %.2f, degraus %.2f, nota %.2f" % [it.source, it.kind, m.turn, m.degraus, FaceScan.photo_score(m)])
@@ -120,6 +122,19 @@ func _initialize() -> void:
 				if ink.size() > most.size():
 					most = ink
 			model["ink"] = InkScan.merged(PhotoModel.base_look(f, w).get("ink", {}), most)
+		# 3.29: o corpo da foto de corpo inteiro (tronco, braços e pernas que a pose mostra).
+		# Como a tela: cada foto de corpo inteiro tenta, fica a que mostrou mais peças.
+		var body := {}
+		for img: Image in stances:
+			var got_body := BodyScan.build(img)
+			if got_body.get("atlas") != null and (body.is_empty() or BodyScan.count_parts(int(got_body.bits)) > BodyScan.count_parts(int(body.bits))):
+				body = got_body
+		if not body.is_empty():
+			model["scanb"] = "%s:%d" % [FaceScan.store(key + "~corpo", body.atlas), int(body.bits)]
+			print("  corpo da foto: %d peças (%s)" % [BodyScan.count_parts(int(body.bits)), body.get("tom", "")])
+		elif not stances.is_empty():
+			FaceScan.erase(key + "~corpo")
+			print("  corpo da foto: a pose não deixa (%d fotos)" % stances.size())
 		model = PhotoModel.for_fighter(f, model)
 		var age := w.age_of(f)
 		var before := PhotoModel.base_look(f, w)

@@ -36,6 +36,8 @@ var _bodies: Array = []
 var _best_face: Image
 var _best_measure := {}
 var _inks: Array = []
+## 3.29: o corpo escaneado de cada foto de corpo inteiro ({atlas, bits, n}); fica o de mais peças.
+var _body_scans: Array = []
 var _info_job: Job
 var _info_text := ""
 
@@ -465,6 +467,7 @@ func _model_from_photos() -> void:
 	_measures.clear()
 	_bodies.clear()
 	_inks.clear()
+	_body_scans.clear()
 	_best_face = null
 	_best_measure = {}
 	var first := _fighter.first
@@ -515,6 +518,7 @@ func _measure_photo(img: Image, item: Dictionary) -> void:
 	var bodies := []
 	var full := String(item.get("kind", "")) == "body"
 	var inks := []
+	var scans := []
 	var seed_value := _fighter.face_seed
 	var age := world().age_of(_fighter) if world() != null else 28
 	var female := _fighter.is_female()
@@ -530,7 +534,12 @@ func _measure_photo(img: Image, item: Dictionary) -> void:
 				bodies.append(study)
 			var ink := InkScan.ink_from(img, seed_value, age, female)
 			if not ink.is_empty():
-				inks.append(ink))
+				inks.append(ink)
+			# 3.29: a pele do corpo (tronco, braços e pernas que a pose deixa ver).
+			var body := BodyScan.build(img)
+			if body.get("atlas") != null:
+				body["n"] = BodyScan.count_parts(int(body.bits))
+				scans.append(body))
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
@@ -538,6 +547,7 @@ func _measure_photo(img: Image, item: Dictionary) -> void:
 		return
 	_bodies.append_array(bodies)
 	_inks.append_array(inks)
+	_body_scans.append_array(scans)
 	if m.is_empty():
 		return
 	m["item"] = item
@@ -594,6 +604,15 @@ func _offer_model() -> void:
 	# os pontos dela. Primeiro uma prévia; só fica de vez ao aplicar.
 	var skin: Image = null
 	var scanned_hair: Image = null
+	# 3.29: o corpo da foto de corpo inteiro que mostrou mais peças (tronco pesa mais).
+	var scanned_body: Image = null
+	var body_bits := 0
+	for b: Dictionary in _body_scans:
+		if scanned_body == null or int(b.n) > BodyScan.count_parts(body_bits):
+			scanned_body = b.atlas
+			body_bits = int(b.bits)
+	if scanned_body != null:
+		model["scanb"] = "%s:%d" % [FaceScan.store(key + "~previa~corpo", scanned_body), body_bits]
 	if _best_face != null and not _best_measure.is_empty():
 		_model_text = I18n.t("Escaneando o rosto…")
 		var shaped := PhotoModel.look_with(_fighter, world(), model)
@@ -629,6 +648,19 @@ func _offer_model() -> void:
 		col.add_child(caption)
 		faces.add_child(col)
 	box.add_child(faces)
+	if scanned_body != null:
+		# 3.29: o corpo antes e depois, embaixo dos rostos.
+		var bodies := UIKit.hbox(UITokens.S2)
+		bodies.alignment = BoxContainer.ALIGNMENT_CENTER
+		for look: Dictionary in [PhotoModel.base_look(_fighter, world()), PhotoModel.look_with(_fighter, world(), model)]:
+			var body := BodyView.new()
+			body.set_fighter(world(), _fighter)
+			body.look = look
+			body.ref_cm = _fighter.height_cm + 4
+			body.custom_minimum_size = Vector2(200, 240)
+			body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bodies.add_child(body)
+		box.add_child(bodies)
 	var used := UIKit.hbox(UITokens.S1)
 	var shown := _measures.duplicate()
 	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.quality) > float(b.quality))
@@ -653,6 +685,8 @@ func _offer_model() -> void:
 		parts.append(I18n.t("rosto escaneado"))
 	if scanned_hair != null:
 		parts.append(I18n.t("cabelo da foto"))
+	if scanned_body != null:
+		parts.append(I18n.t("corpo da foto"))
 	if model.has("hs") or model.has("bd"):
 		parts.append(I18n.t("cabelo e barba"))
 	if new_ink > 0:
@@ -675,17 +709,25 @@ func _offer_model() -> void:
 		else:
 			model.erase("scanh")
 			FaceScan.erase(key + "~cabelo")
-		FaceScan.erase(key + "~previa")
-		FaceScan.erase(key + "~previa~cabelo")
+		if scanned_body != null:
+			model["scanb"] = "%s:%d" % [FaceScan.store(key + "~corpo", scanned_body), body_bits]
+		else:
+			model.erase("scanb")
+			FaceScan.erase(key + "~corpo")
+		_erase_previews(key)
 		PhotoModel.store(key, model)
 		UIManager.close_modal()
 		UIManager.toast(I18n.t("Atleta escaneado pelas fotos."), UIColors.GREEN)
 		_show_batch()))
 	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", func():
-		FaceScan.erase(key + "~previa")
-		FaceScan.erase(key + "~previa~cabelo")
+		_erase_previews(key)
 		UIManager.close_modal()))
 	UIManager.show_modal(box)
+
+
+static func _erase_previews(key: String) -> void:
+	for suffix: String in ["~previa", "~previa~cabelo", "~previa~corpo"]:
+		FaceScan.erase(key + suffix)
 
 
 static func _changed_axes(model: Dictionary) -> int:
@@ -703,6 +745,7 @@ func _undo_model() -> void:
 	PhotoModel.store(key, {})
 	FaceScan.erase(key)
 	FaceScan.erase(key + "~cabelo")
+	FaceScan.erase(key + "~corpo")
 	UIManager.toast(I18n.t("Escaneamento removido."))
 	_show_batch()
 

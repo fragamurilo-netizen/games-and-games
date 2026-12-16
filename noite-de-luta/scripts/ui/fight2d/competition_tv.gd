@@ -287,6 +287,19 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 
 
 ## Placa de nome, resultado e entrevista. Reserva a parte central da imagem para o atleta.
+## 3.29: onde fica o retrato em pé sobre a ponta da faixa de `lower`.
+func lower_slot(w: float, h: float, progress: float, right: bool) -> Rect2:
+	var u := minf(w / 12.8, h / 9.6)
+	var pw := minf(w * 0.68, 9.1 * u)
+	var ph := 2.04 * u
+	var box := Rect2(w - pw - u * 0.28 if right else u * 0.28, h - ph - u * 0.28, pw, ph)
+	if not AppSettings.reduce_motion:
+		box.position.x += (pw + u * 0.31) * (1.0 - progress) * (1 if right else -1)
+	var side := u * 2.9
+	var x := box.position.x + u * 0.1 if right else box.end.x - side - u * 0.1
+	return Rect2(x, box.position.y - side, side, side)
+
+
 func lower(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D, side: int,
 		right: bool, tag: String, name: String, line: String) -> void:
 	if progress <= 0:
@@ -338,6 +351,21 @@ func lower(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D,
 
 ## A ficha reaproveita a tipografia e o recorte do placar. O título e os nomes têm
 ## colunas independentes para o logo não encostar nos sobrenomes em telas estreitas.
+## 3.29: onde ficam os dois retratos (o rosto escaneado, quando há) em cima da ficha, sobre a
+## coluna de cada um. Mesmas medidas do cartão de `tape`.
+func tape_slots(w: float, h: float, progress: float, n_rows: int) -> Array:
+	var u := minf(w / 12.8, h / 9.6)
+	var width := minf(w * 0.94, u * 11.9)
+	var height := u * (1.0 + 0.51 * n_rows)
+	var card := Rect2((w - width) * 0.5, h - height - u * 0.2, width, height)
+	if not AppSettings.reduce_motion:
+		card.position.y += (1.0 - progress) * (height + u * 0.23)
+	var side := u * 2.3
+	var top := card.position.y - side
+	return [Rect2(card.position.x + width * 0.17 - side * 0.5, top, side, side),
+		Rect2(card.end.x - width * 0.17 - side * 0.5, top, side, side)]
+
+
 func tape(ci: CanvasItem, w: float, h: float, progress: float, mark: Texture2D, names: Array, rows: Array) -> void:
 	if rows.is_empty() or progress <= 0:
 		return
