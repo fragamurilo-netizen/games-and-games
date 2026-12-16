@@ -32,7 +32,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~85 armas, tiroteio |
 | 17 | [17-veiculos-e-ruas.md](17-veiculos-e-ruas.md) | veículos com ocupantes reais, 150 modelos, ruas detalhadas |
 | 18 | [18-inventario-e-drogas.md](18-inventario-e-drogas.md) | inventário físico, drogas, dependência, tráfico |
-| 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes, diretor da cidade, ~250 acontecimentos |
+| 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes e naturais, diretor da cidade, ~10 mil tipos de acontecimento |
 | 20 | [20-interacao.md](20-interacao.md) | modelo de interação com pessoas e mundo: conversa, físico, ordens, objetos |
 | 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos, praia viva, nado, jet ski; regra "nada de placeholder" |
 

@@ -34,7 +34,7 @@ perto do jogador sem forçar o absurdo:
 - Mantém uma **taxa por bairro** calibrada pelo perfil do bairro (cap. 1.2), visível no
   painel de depuração.
 
-## 19.3 Catálogo de acontecimentos (amostra de ~250 tipos)
+## 19.3 Catálogo de acontecimentos (amostra; meta de ~10 mil tipos, seção 19.6)
 
 **Crime e confusão**: assalto a pedestre, a ônibus, a loja, a banco; arrastão na praia;
 sequestro-relâmpago; perseguição policial; tiroteio entre facções; operação policial com
@@ -73,3 +73,40 @@ pode distorcer o fato (cap. 2.6).
 Ajudar, filmar, roubar no meio da confusão, separar a briga, salvar o afogado, perseguir o
 assaltante, ser testemunha (e depor, ou não), lucrar (vender água no protesto), ou só
 seguir caminho. O resultado entra na memória de todos os envolvidos.
+
+## 19.6 Como chegar a ~10 mil tipos de acontecimento, todos naturais
+
+Meta do dono: **cerca de 10 mil tipos distintos de acontecimento**, todos nascidos da vida
+da cidade, nenhum "sorteado do nada".
+
+**Natural = tem causa na simulação.** Um acontecimento só ocorre quando as condições dele
+existem de verdade: as pessoas, o motivo, o lugar, a hora e a oportunidade. O diretor
+(19.2) só ajusta o ritmo, nunca cria causa.
+
+**Como os tipos se multiplicam** (`data/events/*.json`, a criar)
+
+| Peça | Quantidade | Exemplos |
+|---|---|---|
+| **Núcleos** (o que acontece) | ~400 | assalto, briga, acidente, pedido de casamento, incêndio, infarto, flagrante, festa, despejo, parto |
+| **Motivos** (por que) | ~60 | dívida, ciúme, vingança, bebida, droga, fome, honra, paixão, inveja, acaso, pressa, doença |
+| **Envolvidos** (relação entre quem participa) | ~40 | estranhos, vizinhos, casal, ex, pais e filhos, chefe e empregado, facções rivais, polícia e suspeito |
+| **Lugares** (tipos de interior e exterior) | ~420 + ruas | bar, ônibus, praia, igreja, estádio, motel, escola, iate |
+| **Desfechos** | ~25 | resolve-se, escala, foge, polícia chega, alguém intervém, ferido, morto, vira fofoca, vira notícia |
+
+Nem toda combinação faz sentido. Cada núcleo declara os motivos, envolvidos e lugares
+**compatíveis** e as regras que mudam o jeito de acontecer (briga de casal no motel é
+diferente da briga de casal no almoço de domingo). Só as combinações coerentes entram na
+conta: a meta é **~10 mil tipos coerentes**, cada um com animações, falas, reações e
+consequências próprias, revisados por amostragem.
+
+**Cadeias**: um acontecimento pode gerar outro (a briga no bar vira vingança três dias
+depois; o acidente vira processo, velório, luto, mudança de casa). As cadeias multiplicam
+as histórias muito além dos 10 mil tipos.
+
+**Qualidade, não só número**
+- Cada tipo tem pelo menos uma "assinatura" visível e sonora para o jogador reconhecer.
+- O `sim_test --dias=30` mede variedade: quantos tipos distintos aconteceram, quanto se
+  repetem, se algum aconteceu sem causa válida (falha o teste).
+- Acontecimentos envolvendo menores seguem as regras do cap. 4.5 e 7.5: eles podem
+  estar em eventos familiares e escolares, nunca como alvo de violência ou em qualquer
+  conteúdo adulto.
