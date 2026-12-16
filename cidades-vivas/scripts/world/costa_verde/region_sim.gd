@@ -522,7 +522,7 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 		p.path = PackedVector3Array([q])
 		p.path_i = 0
 	# na tela anda no passo de verdade; longe da vista a agenda manda (80 m por minuto de jogo)
-	var rem := (RUN if p.running else WALK) * delta
+	var rem := (RUN if p.running else WALK) * delta * (p.pace if p.on_screen else 1.0)   # pace: Crowd
 	if not p.on_screen:
 		rem = maxf(rem * FAR_MULT, 80.0 * dmin * (2.5 if p.running else 1.0))
 	while rem > 0.0 and p.path_i < p.path.size():

@@ -534,3 +534,24 @@ Falta (próximos passos, por ordem de ganho):
 5. Briga entre moradores, com tudo passando pelo `ActionGate`.
 6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
 7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.
+
+## Moradores que não se atravessam (branch `claude/project-thread-pnvid9`, em cima da `claude/project-thread-a69srh`)
+
+Pedido do dono: moradores desviando uns dos outros, sem ocupar o mesmo espaço, com animação de
+desvio e de esbarrão. Partiu do rascunho que a frente da IA deixou.
+
+Feito:
+- `scripts/life/crowd.gd` (`Crowd`, rodado pelo `LifeSystem._crowd_step` a cada quadro só para
+  quem tem corpo na tela): desvio pela direita de quem vem de frente, contorna parado e caído,
+  quem cruza o caminho de outro cede a vez (`Person.pace` freia o passo), fila atrás de quem
+  parou, separação de quem se encosta, limite para o desvio não sair da linha da rota
+  (`_keep_on_route`: 1,3 m na rua, 0,4 m dentro de prédio), jogador a pé conta como obstáculo.
+- Encontrão (alguém correndo ou dois que se cruzam sem ver): os dois param um instante; quem
+  levou de alguém correndo cambaleia (`bump_hard`), o resto faz o "esbarrao" de ombro
+  (`HumanAnimator`, lado em `action_side`). Falas pelo jeito (`Mind` amabilidade e
+  neuroticismo): desculpa, "tudo bem" ou reclamação (`data/lines.json`: `esbarrao`,
+  `esbarrao_desculpa`, `esbarrao_tudo_bem`). `LifeSystem.say_later` para a resposta.
+- `Person.pace` multiplica o passo em `SimWorld._walk` e `RegionSim._step` (uma linha em cada).
+- Teste: `-- --tool=crowd_test` (uns 90 s).
+
+Estado: em desenvolvimento; ver a PR para o que o `crowd_test` ainda acusa.

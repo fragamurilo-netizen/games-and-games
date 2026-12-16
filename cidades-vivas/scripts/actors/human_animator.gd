@@ -17,8 +17,10 @@ var speed := 0.0               # m/s (para o ciclo de passos)
 var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
+var dodge := 0.0               # desvio de ombro ao passar por alguém: -1 (esquerda) a 1 (direita)
 var action := ""               # ação curta por cima da pose (soco, aceno)
 var action_t := 0.0
+var action_side := 1.0         # de que lado veio o golpe (cambalear, esbarrao)
 var t := 0.0
 var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
 var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
@@ -88,9 +90,11 @@ static func getup_offset(p: String, H: float) -> float:
 	return {"levantar_costas": 0.26 * H, "levantar_brucos": -0.06 * H}.get(p, 0.0)
 
 
-func play_action(a: String) -> void:
+## `side` (cambalear, esbarrao): de que lado veio o golpe, 1 = esquerda (+X), -1 = direita.
+func play_action(a: String, side := 1.0) -> void:
 	action = a
 	action_t = 0.0
+	action_side = side
 
 
 func update(delta: float) -> void:
@@ -316,15 +320,35 @@ func _compute(p: String) -> Array:
 		_arm(r, -1, 20 + 70 * k, 6, 100 * (1.0 - k))
 		r[B.PEITO] = r[B.PEITO] * qy(-20 * k)
 	elif action == "cambalear":
-		# esbarrão: tronco joga para o lado, braços abrem para se equilibrar
+		# encontrão forte: tronco joga para o lado oposto ao golpe, braços abrem para se equilibrar
 		var k3 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
-		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3) * qx(-8 * k3)
+		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3 * action_side) * qx(-8 * k3)
 		_arm(r, 1, 10 + 35 * k3, 40 * k3, 20)
 		_arm(r, -1, 10 + 35 * k3, 40 * k3, 20)
 		_head(r, 10 * k3)
+	elif action == "esbarrao":
+		# ombro com ombro: o ombro batido vai para trás (tronco gira para o lado do outro), o
+		# corpo recua meio passo e se inclina para fora, a cabeça vira para quem bateu
+		var s := action_side
+		var k4 := sin(clampf(action_t / 0.5, 0.0, 1.0) * PI)
+		var snap := k4 * k4 * (3.0 - 2.0 * k4)
+		r[B.COLUNA] = r[B.COLUNA] * qy(22 * snap * s) * qz(7 * snap * s) * qx(-5 * snap)
+		r[B.PEITO] = r[B.PEITO] * qy(12 * snap * s)
+		r[B.CABECA] = r[B.CABECA] * qy(25 * snap * s)
+		_arm(r, 1 if s > 0.0 else -1, 18 * snap, 22 * snap, 30 + 25 * snap)
+		root += Vector3(-0.02 * H * snap * s, 0, -0.035 * H * snap)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		_arm(r, -1, 30 * k2, 130 * k2, 40 + 30 * sin(action_t * 20.0))
+	if absf(dodge) > 0.02 and pose in ["andar", "correr"]:
+		# passa de lado (dodge > 0: desvia para a direita, o outro fica à esquerda, +X): o ombro
+		# de dentro recua (tronco gira para o lado do outro), o corpo inclina para fora e a cabeça
+		# olha quem está passando
+		r[B.COLUNA] = r[B.COLUNA] * qy(20 * dodge) * qz(5 * dodge)
+		r[B.PEITO] = r[B.PEITO] * qy(16 * dodge)
+		r[B.CABECA] = r[B.CABECA] * qy(14 * dodge)
+		var inner := 1 if dodge > 0.0 else -1
+		_arm(r, inner, 6, 2, 25)                   # o braço de dentro vem junto ao corpo
 	return [r, root]
 
 

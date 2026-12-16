@@ -33,6 +33,8 @@ var _lines: Array = []                # falas marcadas: [segundo real, Person, t
 var _clock := 0.0
 var _raining := false
 var _place_cache := ""
+var crowd := Crowd.new()               # desvio e encontrão de quem está na tela
+var _seen: Array = []
 var _event_count: Dictionary = {}     # resposta -> quantos já escolheram neste acontecimento
 
 
@@ -410,6 +412,7 @@ func _process(delta: float) -> void:
 				if p.alive() and p.state != Person.FLEE:
 					p.say(String(e[2]), 3.5)
 				_lines.erase(e)
+	_crowd_step(delta)
 	_t -= delta
 	if _t > 0.0:
 		return
@@ -429,6 +432,7 @@ func _process(delta: float) -> void:
 			m.clear_reaction()
 			_reacting.erase(id)
 	var seen := _on_screen()
+	_seen = seen
 	for p: Person in seen:
 		var m := mind(p)
 		if m.day_rolled < Clock.day():
@@ -436,6 +440,20 @@ func _process(delta: float) -> void:
 	_rain(seen)
 	_encounters(seen, now)
 	_player_near(seen, now)
+
+
+func _crowd_step(delta: float) -> void:
+	if _seen.is_empty():
+		return
+	var pp := Vector3.INF
+	if game.player and game.player.vehicle == null:
+		pp = game.player.global_position
+	crowd.step(minf(delta, 0.1), _seen, pp, self)
+
+
+## Fala daqui a `secs` segundos reais (resposta a quem falou antes).
+func say_later(p: Person, text: String, secs: float) -> void:
+	_lines.append([_clock + secs, p, text])
 
 
 func _on_screen() -> Array:
