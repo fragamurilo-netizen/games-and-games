@@ -3,7 +3,7 @@
 ## Mapa e gráficos
 
 > Prompt para o próximo agente. Siga sozinho, na ordem. Responda e escreva commits em pt-BR.
-> Branch: `claude/project-thread-tyqlwi` (feito em cima da branch da PR 159,
+> Branch atual: `claude/project-thread-3i4ohq` (em cima de `claude/project-thread-tyqlwi`, que veio da PR 159,
 > `claude/project-thread-hc4tir`). Leia antes `AGENTS.md`, `docs/ARQUITETURA.md` e
 > `docs/gdd/01-mundo-e-cidades.md` (+ `docs/gdd/cidades/*.md`).
 
@@ -49,39 +49,35 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
 - Fachada (`facade.gdshader`): COLOR.rgb parede, COLOR.a = comprimento/100; UV em metros;
   UV2.x = estilo (+32 = face da frente), UV2.y = semente/altura do andar.
 
+### Feito nesta passada (branch `claude/project-thread-3i4ohq`)
+
+- Passos 1 a 4 e boa parte do 5 e 6: compila, está ligado no `game_root.gd`, `play_test` roda a
+  partida inteira com o mundo novo. `tools/preview_world.gd` tira fotos de lugares do estado e
+  da tela de mapa (`--lugares=mapa,borda,nova_paulania,...`) e mede as células (`--medir`:
+  50 a 290 ms na thread, 6 a 8 ms na principal).
+- Corrigido: asfalto gerado de costas (sumia); cortes de 370 a 850 m de rodovia/ferrovia no
+  morro (gerador agora limita corte a 12 m e aterro a 22 m, `MAX_CUT`/`MAX_FILL`); chão furando
+  as ruas (pontos a cada passo do relevo); fachadas sem janela na parede virada para a câmera
+  (usava a normal de visão); colisão do relevo agora é `ConcavePolygonShape3D`.
+- Tela de mapa (M, `scripts/ui/world_map.gd`), minimapa com recorte do estado fora da fatia.
+- Rios e lagos com `water_calm.gdshader` (o `water.gdshader` é da frente da água, não mexer).
+  Neblina por hora no `sky_rig.gd`.
+
 ### Próximos passos (na ordem)
 
-1. `godot --headless --path . --import` e corrigir erros de parse dos arquivos novos
-   (`costa_verde.gd`, `world_cell.gd`, `vegetation.gd`, `geo_buf.gd`, `world_data.gd` e os 3
-   shaders). Nada disso foi rodado no Godot ainda.
-2. Ligar no `scripts/game_root.gd` (mexer o mínimo; outra thread edita `_update_cut` e a linha
-   do `cv_xray`): depois do `CityBuilder.build`, criar `CostaVerde`, chamar
-   `setup(city.terrain, city.root)` e `preload_around(city.spawn, 1)`; em `_process`, fazer
-   `costa.focus = camera.focus`. Em `_update_lights`, juntar `costa.lights_near(focus, 120)` aos
-   `city.lamps`. Em `place_name`, fora de `costa.in_handmade_slice(p)` usar `costa.place_name(p)`.
-3. Testar com foto (xvfb + Vulkan): criar `tools/preview_world.gd` que monta o mundo, põe a
-   câmera em alguns pontos (centro de PA, borda da fatia, Nova Paulânia, serra, rio Jaraqui,
-   Planalto) e salva PNGs. Conferir emenda com a fatia de PA, ruas sem piscar (z-fight),
-   prédios virados para a rua, plantas fora das ruas, água dos rios/lagos na altura certa.
-4. Medir tempo por célula (`CostaVerde.stats`). Meta: montar sem travar dirigindo a 40 m/s.
-   Se pesar, reduzir densidade de barracos/vielas no `cityplan.py` (estilo `favela`) e de
-   plantas no `vegetacao.json` (`espaco`), e assar de novo. Conferir se `HeightMapShape3D`
-   com escala funciona no Jolt (a outra thread trocou a física para Jolt); se não, usar
-   `ConcavePolygonShape3D` com os triângulos do relevo.
-5. Tela de mapa (tecla M, ação "mapa"): `Control` com `data.map_img`, arrastar e zoom,
-   nomes de `mundo.json`, marcador do jogador. Minimapa do HUD (`scripts/ui/hud.gd`, classe
-   `MiniMap`): fora da fatia de PA, desenhar recorte de `map_img` (mexer o mínimo).
-6. Gráficos: `water.gdshader` (o `costa_verde.gd` já passa `still = 1.0` para rios e lagos;
-   declarar esse uniform e usar menos onda quando 1), espuma na beira, reflexo; `sky_rig.gd`
-   (neblina de distância, cor por hora); conferir a câmera com torres altas (raio-x da fachada).
-7. Atualizar `docs/ARQUITETURA.md`, `docs/ESTILO.md`, `docs/CONTEUDO.md` e marcar no
-   `docs/gdd/PROGRESSO.md` (vem da branch `claude/project-thread-3cxhgm`, PR 161) os itens do
-   Marco 1 "Mundo e streaming" com o número da PR. Só mexer nesses itens.
-8. Antes de pedir revisão, juntar a branch da PR 159 (`claude/project-thread-hc4tir`) e, se
-   já tiver sido juntada, a `main`. Rodar `godot --headless --path . -- --tool=check`.
-9. Exportar para Windows (o `export_presets.cfg` não vai para o git; o filtro de arquivos
-   precisa incluir `*.json,*.dat`) e entregar na pasta da dona
-   `C:\Users\fraga\Downloads\CidadesVivas-teste\`.
+1. Ponte do Rio Aurora (~-3570, -5430): um pedaço do tabuleiro aparece torto/sem asfalto na
+   foto `rio_aurora`; conferir junção de pedaços de via entre células e o salto de altura.
+2. Emenda com a fatia de PA: a mata dos morros da fatia termina num corte reto; o relevo gerado
+   desce dos morros da fatia em 70 m. Suavizar (mata gerada continuando, ou faixa maior).
+3. Rodovias com viaduto de até 22 m acima do chão em serra: ver se fica bom dirigindo; se não,
+   deixar a via acompanhar mais o relevo (`MAX_FILL`) e assar de novo.
+4. Quando juntar a frente da água (`claude/project-thread-nni5sv`): ela troca o mar da cidade por
+   `Ocean` (física). O `CostaVerde.setup` apaga o nó "mar" da fatia e põe um plano de mar que
+   segue a câmera; decidir um só (o `Ocean` aceita `relevo.mar_area` para cobrir o litoral).
+5. Marcar no `docs/gdd/PROGRESSO.md` (vem da PR 161) os itens do Marco 1 "Mundo e streaming".
+6. Instanciar a colisão da célula num quadro separado se der engasgo numa GPU real.
+7. Exportar para Windows (o `export_presets.cfg` não vai para o git; o filtro precisa incluir
+   `*.json,*.dat`) e entregar em `C:\Users\fraga\Downloads\CidadesVivas-teste\`.
 
 ### Cuidados
 

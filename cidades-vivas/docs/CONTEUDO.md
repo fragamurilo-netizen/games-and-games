@@ -78,3 +78,13 @@ acrescentar frases.
   vezes vira "Seu"/"Dona" + nome.
 - `apelidos_jeito`: apelidos pelo corpo (loiro, ruivo, alto, baixo, forte, careca, barbudo),
   por sexo. Cada um aparece no máximo duas vezes na cidade.
+
+## Mapa do estado (`data/world/costa_verde.json`)
+
+Geografia escrita à mão, em km: litoral, ilhas, relevo, rios (`largura`, `cor`, `afluente_de`),
+lagos, biomas, as cidades com bairros (`estilo` do bairro manda no tipo de rua e prédio), vilas,
+rodovias, balsas e marcos. Depois de mudar, rode `pip install numpy scipy pillow` e
+`python3 tools/world/bake_world.py` (uns 7 min; `--rapido` para testar sem salvar) e commite os
+`data/world/*.dat` e `mundo.json` gerados. Plantas de cada bioma ficam em
+`data/world/vegetacao.json` (`espaco` controla a densidade). Nome de lugar sério e crível,
+nada copiado de mapa de outro jogo.

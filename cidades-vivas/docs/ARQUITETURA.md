@@ -29,6 +29,15 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
   avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
   árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
+- Mapa do estado de Costa Verde (`world/costa_verde/`): `tools/world/bake_world.py` (Python,
+  offline) assa relevo, rios, lagos, rodovias, ruas e prédios das 5 cidades em `data/world/*.dat`
+  e `mundo.json`. No jogo, `WorldData` lê esses arquivos; `CostaVerde` carrega células de 250 m
+  em volta da câmera (montadas em thread por `WorldCell`, com relevo, vias, prédios, plantas
+  de `vegetation.gd`, postes e colisão por malha côncava), o mar que segue a câmera e rios e
+  lagos. A fatia de Porto Aurora feita à mão continua no meio; o mapa gerado encosta nela.
+  Shaders `terrain_world`, `road`, `facade` e `water_calm` (rio e lago).
+- `ui/world_map.gd`: tela de mapa do estado (tecla M); o minimapa da `hud.gd` mostra o recorte
+  do estado fora da fatia.
 - Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, madeira…, com
   recorte de parede e raio-x perto do jogador), `glass`, `water`, `terrain`, `foliage`,
   `character` e `outline` (contorno leve de "maquete").
@@ -71,3 +80,4 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |
+| `preview_world [--lugares=] [--medir]` | fotos de lugares do estado e da tela de mapa; `--medir` mede o tempo das células |

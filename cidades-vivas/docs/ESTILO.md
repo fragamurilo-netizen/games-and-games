@@ -30,6 +30,15 @@ sem cara de "low-poly" nem de jogo feito às pressas. Tudo com identidade própr
   verde-água `#3cc8c0`.
 - Minimapa arredondado que gira com a câmera; avisos com barra colorida à esquerda; teclas em
   "keycap"; balões de fala brancos sobre as pessoas; dossiê com barras de necessidade.
+- Tela de mapa (M): relevo sombreado, cidades em Barlow Condensed maiúscula com contorno
+  escuro, bairros só de perto, rios e lagos em azul claro, marcador coral do jogador.
+
+## Mundo aberto
+
+- O estado é contínuo: litoral recortado, serra, rios com meandro e várzea, nada de "quadradão".
+- Rios e lagos quase sem onda (`water_calm`), mar com ondas (`water`); neblina leve de
+  distância que muda de cor com a hora.
+- Fachadas geradas com janelas em todas as paredes, luz acesa à noite em parte delas.
 
 ## Assets externos
 
