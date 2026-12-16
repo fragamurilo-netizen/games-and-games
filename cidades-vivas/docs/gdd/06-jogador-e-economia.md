@@ -8,8 +8,11 @@
 | **Vida Livre** | sem história: cria personagem (ou família) e vive como quiser, em qualquer cidade |
 | **Assumir morador** | escolhe qualquer morador do mapa e continua a vida dele (com família, dívidas e inimigos) |
 | **Dinastia** | joga com uma família por gerações; ao morrer, continua com o herdeiro |
+| **Observador** | viver uma vida comum, sem missões empurradas, enquanto o mundo acontece de verdade (cap. 28.5) |
 
 ## 6.2 A história: "Maré Alta"
+
+> Resumo. A história completa, com as 57 missões, está no [cap. 30](30-historia-mare-alta.md).
 
 Original, em cinco capítulos. O jogador cria o protagonista; o passado escolhido muda as
 primeiras missões.
@@ -90,6 +93,8 @@ Sem nível artificial. O personagem progride por:
 - **Rede** (quem você conhece e quanto confiam em você).
 
 ## 6.8 Celular do jogador
+
+> Resumo. O celular completo está no [cap. 31](31-celular.md).
 
 Apps: contatos e mensagens (com NPCs reais), Rolê (rede social), mapa com GPS, banco,
 app de transporte, app de bicos, app de encontros (perfis gerados de moradores reais),

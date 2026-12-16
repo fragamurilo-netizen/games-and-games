@@ -60,10 +60,10 @@ O mundo tem que valer a pena só de olhar:
 - **Binóculos e janelas**: ver o que acontece nas janelas acesas (sem atravessar
   interiores fechados, cap. 1.7), no mar, no morro, no estádio de longe.
 - **Seguir alguém**: escolher qualquer morador e acompanhá-lo discretamente (ou com a
-  câmera de observação, sem o personagem, no modo "Observador") e ver o dia dele: acordar,
+  câmera livre) e ver o dia dele: acordar,
   trabalho, almoço, encontro, volta para casa. A ficha mostra só o que se descobre.
-- **Modo Observador** (opção de menu): câmera livre sem personagem, para passear pela
-  cidade inteira vendo a vida, sem interferir. Ótimo para conferir que tudo está vivo.
+- **Câmera livre** (opção de foto e passeio): câmera sem personagem para olhar a cidade
+  de qualquer ângulo, sem interferir.
 - **Dicas do mundo**: o som e o movimento chamam a atenção para onde há algo acontecendo
   (gente se aglomerando, música, sirene, gritos).
 
@@ -72,3 +72,24 @@ O mundo tem que valer a pena só de olhar:
 Porque nada é encenado para a câmera: o jogo, o culto, a briga e o casamento acontecem
 com ou sem o jogador, com os mesmos moradores, pela mesma simulação (cap. 2, 19, 21.11).
 Assistir é só estar ali.
+
+## 28.5 Modo Observador: viver normal enquanto o mundo acontece
+
+O que o dono chama de **modo Observador** é um jeito de jogar, não uma câmera: o jogador
+**vive uma vida comum** (acorda, trabalha, almoça, volta para casa, vê TV, sai no fim de
+semana) e **o mundo acontece de verdade em volta**, sem missões empurradas, sem marcadores
+chamando, sem nada encenado.
+- Começa no menu como modo de jogo (ao lado de História, Vida Livre, Assumir morador e
+  Dinastia, cap. 6.1), ou a qualquer momento na Vida Livre desligando as sugestões.
+- **Sem condução**: nenhuma missão aparece sozinha; o celular só recebe o que um morador
+  real mandaria (o chefe, a mãe, um amigo, um golpista).
+- **O mundo não espera e não se curva**: o assalto acontece na sua frente ou do outro
+  lado da cidade; o vizinho morre, casa, muda; o time é rebaixado; a enchente vem; o
+  preço do aluguel sobe. Você fica sabendo como uma pessoa comum: vendo, ouvindo,
+  pelo jornal, pela fofoca (cap. 19.4).
+- **Rotina como jogo**: pagar contas, manter o emprego, cuidar da casa e do corpo
+  (cap. 27), fazer amigos, namorar, ter filhos, envelhecer. A graça é a vida em si e o
+  que a cidade traz de surpresa.
+- **Interferir é escolha**: pode intervir em tudo o que vê (cap. 19.5), ou só seguir.
+- O teste de "mundo vivo" do projeto é justamente este: um dia inteiro vivendo normal
+  tem que ter coisas acontecendo que valham a pena, sem nada forçado.
