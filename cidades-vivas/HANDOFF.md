@@ -385,10 +385,21 @@ campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão
 - Bug corrigido em `costa_verde.gd` `_multimesh_buffers`: `(dict[k] as PackedFloat32Array).append`
   escrevia numa cópia e os grupos de plantas ficavam vazios.
 
-Estado do `drive_test` (16/12, 21:30 UTC): túneis passam. Ainda falham 3 pontes de rua classe 0
-(vias 6997 fora da via 4,1 m; 7011 bate e prende a 54 m; 6374 bate 1 vez) e a fatia
-("bateu (1) ou perdeu lataria (66)"; conferir se já falhava na main antes destas mudanças).
-Próximo: olhar a geometria dessas pontes (`--so=costa` se existir) e fotos com `--ponto=`.
+Estado do `drive_test` (16/12, 22:30 UTC): passa inteiro (fatia 590 m sem batida; 3 pontes de rua,
+4 túneis e 14 vias comuns sem batida). Correções desta etapa:
+- O assado punha o tabuleiro inteiro da ponte de rua na altura do vão (até 7 m acima do chão
+  logo no primeiro ponto). `WorldData.anchor_bridges()` (antes `WorldCell._anchor_bridges`) agora
+  limita a rampa a 10% (`BRIDGE_GRADE`) a partir de cada cabeceira, nunca abaixo do chão + 0,4 m,
+  e usa `data.height()` (antes cada célula usava o próprio chão e a mesma ponte saía com duas
+  alturas na divisa). O `drive_test` usa a mesma função para medir "fora da via".
+- `WorldCell._road`: caixa de colisão em rampa no trecho chão→tabuleiro das vias sem perfil.
+- Praias dentro da fatia de Porto Aurora (retângulo + largura + 60 m) não ganham móveis
+  (o quiosque caía em cima da rua da fatia).
+- `drive_test`: sorteio das pontes fixo (`seed(11)`), e desliga moradores e carros do mapa gerado.
+- O `ci_run.sh` ainda marca "erro durante a execução" por vazamento de RID na saída (já
+  acontecia na main); o código de saída do teste é 0.
+Melhoria futura: fazer a rampa já no `bake_world.py` (perfil das pontes de vias sem perfil),
+para o mapa 2D e o jogo baterem.
 
 ### Próximos passos (na ordem)
 

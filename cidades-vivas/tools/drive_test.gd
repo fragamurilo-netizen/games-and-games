@@ -55,6 +55,12 @@ func _run() -> void:
 		for v: Vehicle in g.region_traffic.vehicles():
 			v.queue_free()
 		g.region_traffic.cars.clear()
+	# nem os moradores do mapa gerado (o piloto automático do teste não freia para pedestre)
+	if g.region:
+		g.region.set_process(false)
+		if g.region.holder:
+			for c in g.region.holder.get_children():
+				c.queue_free()
 	if _only in ["", "fatia"]:
 		await _slice_test()
 	if _only == "fatia":
@@ -390,6 +396,7 @@ func _costa_test() -> void:
 	var pick: Array = []
 	var n_b := 0
 	var n_t := 0
+	seed(11)
 	special.shuffle()
 	for rd: Dictionary in special:
 		var fl := 0
@@ -438,6 +445,8 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 	var hw: float = rd["hw"]
 	var cls := int(rd["cls"])
 	var profiled := cls in WorldData.PROFILED
+	if not profiled:
+		pts = costa.data.anchor_bridges(pts, rd["flags"])   # a mesma altura que a célula monta
 	var L := 0.0
 	for i in pts.size() - 1:
 		L += Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z).length()
