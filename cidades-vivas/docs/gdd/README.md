@@ -34,7 +34,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 18 | [18-inventario-e-drogas.md](18-inventario-e-drogas.md) | inventário físico, drogas, dependência, tráfico |
 | 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes, diretor da cidade, ~250 acontecimentos |
 | 20 | [20-interacao.md](20-interacao.md) | modelo de interação com pessoas e mundo: conversa, físico, ordens, objetos |
-| 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, praia de naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos |
+| 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos, praia viva, nado, jet ski; regra "nada de placeholder" |
 
 ## Visão em uma frase
 
@@ -49,7 +49,8 @@ em cinco cidades brasileiras originais.
    ligadas por rodovias, estradas de terra, zona rural, mata, serra, rio e litoral. Sem tela
    de carregamento entre elas: você sai de Porto Aurora de carro e chega em Nova Paulânia
    passando por pedágio, posto, sítio, vilarejo e canavial.
-2. **A cidade vive sem você.** Cada morador tem casa, emprego, família, agenda, humor,
+2. **A cidade vive sem você, e sem figurantes.** Toda pessoa que aparece, em qualquer
+   lugar, é um morador de verdade (cap. 21.11). Cada morador tem casa, emprego, família, agenda, humor,
    dinheiro e memória. Ele acorda, pega o ônibus, briga com o chefe, trai, se apaixona,
    envelhece e morre — perto ou longe da câmera.
 3. **Tudo tem porta.** Todo prédio do mapa pode ser entrado: casas, lojas, escritórios,

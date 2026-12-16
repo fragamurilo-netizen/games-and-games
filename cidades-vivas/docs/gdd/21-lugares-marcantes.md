@@ -107,3 +107,50 @@ Aprofunda os cap. 1.3 e 4.10, com a mesma seriedade:
 Cap. 1.8, mais: voos com passageiros reais, chegada de celebridades com imprensa,
 apreensão de droga na esteira, voo atrasado com passageiros irritados, contrabando no
 hangar de carga, jatinho particular dos ricos, escola de aviação para tirar brevê.
+
+## 21.10 Praia viva, nado, barcos e jet ski
+
+**Gente na praia** (todos moradores reais com ficha, nunca figurante)
+- Chegam com cadeira, guarda-sol, cooler e canga, escolhem lugar pelo grupo (família perto
+  do posto do salva-vidas, jovens perto do quiosque, surfistas no canto das ondas).
+- Fazem de verdade: pegar sol (virando de lado, passando protetor, se queimando quem
+  esquece), entrar no mar, nadar, boiar, pular onda, conversar em roda, jogar frescobol,
+  vôlei, futevôlei e altinha, cochilar, ler, ouvir música, paquerar, comer milho e
+  queijo coalho, tomar cerveja e água de coco, fazer castelo de areia, passear com o
+  cachorro no fim da tarde, correr no calçadão.
+- **Ambulantes** reais com rota pela areia e bordão próprio; **salva-vidas** com turno,
+  apito, bandeira vermelha em mar perigoso e resgate.
+- A praia muda com hora, maré, dia da semana e tempo: lotada no domingo de sol, vazia
+  na chuva, pescadores de madrugada, casais no pôr do sol.
+
+**Nado funcional**
+- Nadar com estilos (crawl, peito, costas, cachorrinho), mergulhar, boiar, fôlego que
+  acaba, câimbra, corrente de retorno que puxa para o fundo, onda que derruba e arrasta.
+- Afogamento real (para qualquer um): pânico, afundar, salva-vidas ou outro banhista
+  resgatando, reanimação na areia.
+- Água com profundidade, visibilidade e temperatura por lugar (mar, rio, cachoeira,
+  piscina); roupa molhada pesa; celular no bolso estraga.
+
+**Barcos e jet ski**
+- Física de água com ondas, vento e corrente; lancha que salta na marola; barco pequeno
+  que vira em mar grosso; âncora, amarração no píer, combustível.
+- **Jet ski** para alugar na praia ou comprar: manobras, reboque de boia, garupa, multa da
+  Capitania por andar perto dos banhistas, acidente real.
+- Banana-boat, passeio de escuna, caiaque, stand-up, vela, pesca de barco; tudo com
+  condutores e passageiros reais.
+
+## 21.11 Regra geral: nada de placeholder
+
+**Tudo que acontece no mundo tem NPC de verdade.** Não existe figurante, multidão de
+enfeite, motorista sem nome, torcida pintada, passageiro fantasma ou banhista decorativo:
+- Cada pessoa vista (na praia, no estádio, no ônibus, no avião, na balada, no reality,
+  na arquibancada) é um morador da simulação com ficha, casa, agenda e memória, que
+  estava ali por um motivo e vai embora para algum lugar.
+- Multidões grandes (estádio de 60 mil, carnaval, réveillon) usam a camada de simulação
+  "Bairro" e "Cidade" (cap. 7.3) para quem está longe da câmera, mas **são as mesmas
+  pessoas**: o torcedor que você vê de perto saiu de casa, pegou o metrô e vai comentar o
+  jogo no trabalho amanhã.
+- Quando a população real não basta para encher um lugar, o lugar fica **mais vazio**, não
+  ganha figurante. A cidade é calibrada (população, agendas, eventos) para encher o que
+  precisa estar cheio.
+- O `check` falha se algum sistema criar uma pessoa ou veículo ocupado sem morador por trás.
