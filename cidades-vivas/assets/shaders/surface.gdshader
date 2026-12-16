@@ -33,6 +33,8 @@ uniform vec4 emission_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 varying vec3 wpos;
 // recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
 // parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+#include "res://assets/shaders/ground.gdshaderinc"
+
 varying vec3 main_fwd;
 varying float shadow_pass;
 varying vec3 wnrm;
@@ -198,17 +200,25 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 	} else if (pattern == 7) { // areia
 		vec2 w = uv + vec2(fbm(uv * 0.4) * 3.0, 0.0);
 		float rip = sin(w.y * 7.0 + fbm(uv * 1.3) * 5.0) * 0.5 + 0.5;
-		float grain = hash12(floor(uv * 200.0));
-		col = ca * (0.93 + 0.08 * rip * var + 0.06 * grain) * (0.95 + 0.1 * fbm(uv * 0.3));
+		float hs = g_sand_h(uv / scale, fw);
+		float grain = g_hash12(floor(uv * 200.0)) * g_detail(fw, 0.01);
+		col = ca * (0.9 + 0.1 * rip * var + 0.12 * hs + 0.06 * grain) * (0.95 + 0.1 * fbm(uv * 0.3));
 		col = mix(col, cb, smoothstep(0.55, 0.75, fbm(uv * 0.12)) * 0.4);
-		h = rip * 0.6 + grain * 0.4;
+		h = hs * 0.7 + rip * 0.3;
 	} else if (pattern == 8) { // grama
-		float n = fbm(uv * 0.6);
-		float blades = hash12(floor(uv * 90.0));
-		float clumps = fbm(uv * 5.0);
-		col = mix(ca, cb, n * var) * (0.8 + 0.3 * blades) * (0.9 + 0.2 * clumps);
-		h = blades * 0.6 + clumps * 0.4;
-		rough_out = 0.95;
+		float r8;
+		vec4 g = g_grass(uv, fw, ca, cb, 0.0, scale, r8);
+		col = g.rgb;
+		h = g.a;
+		rough_out = r8;
+		ao_out = g_ao(G_GRASS, h);
+	} else if (pattern == 22) { // terra com pedrinhas e rachadura
+		float r22;
+		vec4 g = g_dirt(uv / scale, fw, ca, cb, r22);
+		col = g.rgb;
+		h = g.a;
+		rough_out = r22;
+		ao_out = g_ao(G_DIRT, h);
 	} else if (pattern == 9) { // telha
 		float tw = 0.22 * scale;
 		float tl = 0.32 * scale;
@@ -438,6 +448,15 @@ void fragment() {
 	if (pattern == 21 && leaf_cover(uv, fw, UV) < 0.5) {
 		discard;
 	}
+	// parallax nos pisos de chão: o raio da câmera entra na grama, na terra e na areia
+	int gk = pattern == 8 ? G_GRASS : (pattern == 22 ? G_DIRT : (pattern == 7 ? G_SAND : 0));
+	if (gk != 0 && an.y > 0.6 && shadow_pass < 0.5) {
+		vec3 Vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		float glen = gk == G_GRASS ? scale : 1.0;
+		vec2 u0 = gk == G_GRASS ? uv : uv / scale;
+		vec2 u1 = g_pom(gk, u0, Vw, fw, wpos.y, glen, g_pom_amount(fw));
+		uv = gk == G_GRASS ? u1 : u1 * scale;
+	}
 	float r0 = rough;
 	float ao = 1.0;
 	vec4 s0 = surf(uv, fw, vert, r0, ao);
@@ -458,6 +477,11 @@ void fragment() {
 	float wet = cv_wet * clamp(n.y, 0.0, 1.0);
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
+	AO = ao;
+	AO_LIGHT_AFFECT = 0.5;
+	if (pattern == 8) {
+		BACKLIGHT = albedo * 0.3 * s0.a;
+	}
 	ROUGHNESS = mix(r0, 0.12, wet);
 	METALLIC = metal;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

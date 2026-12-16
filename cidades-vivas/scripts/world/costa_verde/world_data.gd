@@ -23,7 +23,11 @@ const BRIDGE_GRADE := 0.10
 
 ## classes de via (mesmos ids do assador)
 enum { RUA, AVENIDA, VIELA, RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL, PASSARELA }
-const HALF_WIDTH := [4.0, 8.5, 1.6, 6.0, 11.0, 3.6, 3.0, 30.0, 2.8, 1.2]
+## Meia largura do leito por classe. Rua: duas faixas de 3 m e vaga de 2,2 m dos dois lados
+## (mudar junto com ROAD_CLASSES em tools/world/bake_world.py e assar o mapa de novo).
+const HALF_WIDTH := [5.2, 8.5, 1.6, 6.0, 11.0, 3.6, 3.0, 30.0, 2.8, 1.2]
+## Largura da calçada de cada lado (só rua e avenida têm calçada; CORRIDOR em cityplan.py).
+const SIDEWALK := [3.0, 3.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const PROFILED := [RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL]
 ## ruído fino do chão por bioma (m)
 const MICRO := [0.3, 0.2, 0.8, 1.1, 0.9, 0.35, 0.3, 1.6, 0.12, 0.0, 0.25, 1.1, 0.5, 0.15, 0.9, 0.6, 0.6, 0.6]

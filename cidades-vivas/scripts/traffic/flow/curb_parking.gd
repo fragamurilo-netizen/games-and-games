@@ -4,7 +4,7 @@ extends Node
 ## fixa (a cada ~6,5 m do lado direito de cada mão, longe das esquinas) e tem sorte própria: o
 ## mesmo carro, da mesma cor, está na mesma vaga quando o jogador volta. A lotação segue a hora
 ## e o tipo de via: rua de bairro cheia à noite e mais vazia de dia; avenida, rodovia e estrada
-## de terra sem vaga. Rua de mão dupla tem vaga de um lado só, como de costume, e a mão desse
+## de terra sem vaga. Rua estreita de mão dupla tem vaga de um lado só (a larga, dos dois), e a mão desse
 ## lado anda mais perto do eixo para sobrar espaço (LaneNet.parks). Vaga que muda de ocupada
 ## para livre com a hora só muda longe da vista. São carros de verdade: o jogador pode tomar um, e o trânsito desvia deles.
 ## Números em data/traffic/fluxo.json, "estacionados".

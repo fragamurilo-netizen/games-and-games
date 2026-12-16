@@ -273,6 +273,8 @@
   "vaga_m": 6.5,
   "por_revisao": 6,
   "trancado": 0.7,
-  "faixa_com_vaga": 0.18
+  "faixa_com_vaga": 0.18,
+  "dois_lados_meia_largura": 5.0,
+  "faixa_m": 3.0
  }
 }

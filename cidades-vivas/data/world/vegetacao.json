@@ -60,5 +60,5 @@
     "parque": {"espaco": 14.0, "especies": {"mata_media": 3, "ipe_roxo": 1, "ipe_amarelo": 1, "arvore_rua": 2, "coqueiro": 0.5, "arbusto": 2}, "capim": 0.25},
     "urbano": {"espaco": 26.0, "especies": {"arvore_rua": 3, "mata_media": 1, "coqueiro": 0.6, "bananeira": 0.6, "arbusto": 2}, "capim": 0.12}
   },
-  "rua": {"arvore_cada": 17.0, "poste_cada": 32.0}
+  "rua": {"arvore_cada": 17.0, "poste_cada": 30.0, "poste_esquina": 11.0}
 }

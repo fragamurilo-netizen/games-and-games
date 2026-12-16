@@ -129,6 +129,9 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Poste de concreto com transformador, fiação de média e baixa tensão, cabos de telefonia, ramal até o padrão de cada casa
 - [x] Lixeira de grade, lixeira laranja no poste, orelhão, banca de jornal, frades, placas de trânsito, caçamba de entulho, pingo-de-ouro nos canteiros
 - [x] Quarteirões cheios: lotes nas ruas laterais e nos vãos (sobrado geminado, casa estreita, loja com sobreloja e letreiro, prédio pequeno), miolo repartido em quintais com muro, edícula de laje e caixa d'água, árvore, varal com roupa, tanque e as coisas de cada casa
+- [x] Mapa inteiro: postes de concreto dos dois lados de toda rua e avenida (alternados a cada ~30 m, fora das esquinas, das pontes e das portas), com transformador e lixeira, colisão e poça de luz à noite até onde a vista alcança
+- [x] Mapa inteiro: rua com duas faixas de 3 m e vaga de 2,2 m dos dois lados (10,4 m de leito, calçada de 3 m), eixo amarelo tracejado e marcação das vagas; carros estacionados nos dois meios-fios
+- [ ] Mapa inteiro: meio-fio, faixa de pedestre e calçada por lote como em Porto Aurora
 - [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
 - [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
 

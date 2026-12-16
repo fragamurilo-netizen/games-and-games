@@ -1,6 +1,6 @@
 shader_type spatial;
 // Vias do mapa: asfalto com desgaste, remendos e trincas; faixas por tipo de via (rodovia com
-// eixo amarelo e bordas brancas, avenida com faixas tracejadas, rua sem pintura), estrada de terra
+// eixo amarelo e bordas brancas, avenida com faixas tracejadas, rua com eixo tracejado e faixa de vaga), estrada de terra
 // com trilhas de pneu, ferrovia (brita e dormentes), pista de pouso, calçada (cimento, ladrilho
 // hidráulico ou pedra portuguesa em ondas) e meio-fio.
 // UV = (metros para o lado do eixo, metros ao longo); UV2 = (classe, cruzamento).
@@ -125,7 +125,14 @@ void fragment() {
 		vec3 white = vec3(0.92, 0.92, 0.88) * worn;
 		vec3 yellow = vec3(0.95, 0.72, 0.12) * worn;
 		float hw = 0.0;
-		if (cls == 1) { // avenida: eixo amarelo duplo, faixas brancas tracejadas
+		if (cls == 0) { // rua: eixo amarelo tracejado, faixa de 3 m por mão e vaga junto ao meio-fio
+			float ax = abs(x);
+			col = mix(col, yellow, line(x, 0.0, 0.12) * dash(s, 3.0, 8.0) * paint_mask);
+			col = mix(col, white, line(ax, 3.0, 0.1) * paint_mask * 0.85);
+			float fs = fract(s / 6.5) * 6.5;
+			float tick = line(min(fs, 6.5 - fs), 0.0, 0.1) * step(3.0, ax) * step(ax, 4.9);
+			col = mix(col, white, tick * paint_mask * 0.7);
+		} else if (cls == 1) { // avenida: eixo amarelo duplo, faixas brancas tracejadas
 			float yl = line(x, -0.12, 0.12) + line(x, 0.12, 0.12);
 			col = mix(col, yellow, yl * paint_mask);
 			float wl = (line(x, 4.0, 0.12) + line(x, -4.0, 0.12)) * dash(s, 3.0, 9.0);

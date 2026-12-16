@@ -1124,6 +1124,61 @@ Pendente / ideias seguintes:
 4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
 5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
 
+## Ruas, calçadas, quarteirões e chão (thread "Detalhar ruas, calçadas e cenário")
+
+Feito e na main: PR #178 (asfalto, calçada por lote, meio-fio, rampas, piso tátil, sinalização,
+postes de concreto com fiação, mobiliário), PR #189 (quarteirões cheios: modelos pequenos
+`sobrado_geminado`, `casa_estreita`, `loja_sobreloja`, `predio_pequeno` e quintais no miolo pelo
+`scripts/city/backyard_fill.gd`). PR deste fechamento: chão realista e muro de loja.
+
+Chão realista (`assets/shaders/ground.gdshaderinc`): grama em três escalas de folha alongada
+(sem Voronoi, que deixava cara de calçamento), terra com pedrinhas e rachadura, areia, rocha
+com camadas e fendas tortas, folhiço de mata em três camadas de folhas. Parallax occlusion
+(`g_pom`, até 14 passos, some quando o pixel passa de ~10 cm) e normal por diferença finita
+(`g_normal`). Usado por `terrain.gdshader` (Porto Aurora), `terrain_world.gdshader` (mapa
+inteiro, por bioma: o bioma que mais pesa decide o parallax) e `surface.gdshader` (padrões
+`grama`, `areia` e o novo `terra` = 22). Os nomes do include começam com `g_` e o `out` se
+chama `rgh` (o surface já tem uniform `rough`). Fotos de conferência: `tools/preview_city.gd`
+(`gramado`, `gramado_perto`, `morro`, `areia_perto`) e `preview_world --ponto=nome:x:z:zoom`.
+
+Muro de loja: `BackyardFill` deixa livre a faixa entre fachada e calçada de todo prédio e só
+faz muro de frente em casa (loja, escola e delegacia ficam abertas).
+
+Feito depois (postes e ruas largas, mesma PR 208):
+- **Postes** (`WorldCell._street_poles`): poste de concreto (`poste_concreto`, com transformador e
+  lixeira como em Porto Aurora, `data/rua.json` "mobiliario") dos dois lados de toda rua e
+  avenida, alternados (um lado começa meio vão depois), a cada `poste_cada` = 30 m de cada lado
+  (`data/world/vegetacao.json` "rua"). Pula a esquina (`poste_esquina` = 11 m do meio dos pontos
+  marcados como cruzamento), ponte, túnel e a porta de prédio (2,5 m do meio da fachada). Tem
+  colisão (entra em `trunks`). Nova Paulânia: de ~20 para ~45–95 postes por célula.
+- **Luz à noite**: `GameRoot` agora tem 22 luzes de verdade (eram 14) nos postes mais perto;
+  o resto da rua ganha uma poça de luz no chão (`assets/shaders/lamp_glow.gdshader`, disco
+  aditivo que só aparece com `cv_night`; `CostaVerde.glow_mesh`, posição em `WorldCell.glows`,
+  também nos postes de praça e de praia).
+- **Ruas largas**: rua = 5,2 m de meia largura (duas faixas de 3 m e vaga de 2,2 m dos dois
+  lados), calçada 3,0 m (`WorldData.HALF_WIDTH`, `WorldData.SIDEWALK`, `ROAD_CLASSES` no
+  `bake_world.py`, `CORRIDOR` rua 8,3 no `cityplan.py`). Mapa reassado (ruas 15.003, prédios
+  323 mil; eram 339 mil, as ruas largas comem um pouco dos lotes). Pintura no `road.gdshader`:
+  eixo amarelo tracejado, linha da vaga a 3 m e marca a cada 6,5 m; minimapa igual.
+- **Vagas dos dois lados**: `LaneNet.both_sides` (meia largura ≥ `dois_lados_meia_largura` em
+  `data/traffic/fluxo.json`): as duas mãos estacionam no meio-fio e a faixa fica a 1,5 m do eixo.
+- Fotos: `preview_world --ponto=np_noite:5735:-11299:45:135:21.5`.
+
+Falta (em ordem):
+1. Postes em viela de favela (hoje só rua e avenida têm), com gambiarra de fio.
+2. `drive_test` (parte Costa Verde) falha também na main antes desta mudança: via 10187 (rua
+   íngreme, 27% antes de uma ponte, perto de x 1183 z -2160) e, depois do reassado, via 9973
+   (x 2313 z -3940, 35% numa lombada): o carro a 36 km/h decola e "bate" ao pousar. Não é poste
+   nem caixa; é o relevo das ruas de morro. Suavizar o relevo embaixo das ruas íngremes no
+   assador (ou rampa máxima para rua) resolve.
+3. `life_test` falhou uma vez ("a raiva não caiu pela metade na meia-vida", 0.48): não tem
+   relação com mapa; conferir se é instável.
+4. Conferir numa GPU de verdade a força da poça de luz (`strength` no shader) junto com as
+   luzes reais.
+3. Ruas do mapa ainda sem meio-fio, faixa pintada e calçada com piso por lote (o que Porto
+   Aurora já tem pelo `StreetDressing`/`RoadMarking`); portar para `world_cell.gd`.
+4. `physics_test` falha na main por conteúdo de outra frente: "carrinho_camareira é pegável
+   mas pesa mais que o limite" (não é deste PR).
 ## Mira das armas · PR 202, branch `claude/project-thread-wqspxy` (base main)
 
 Feito:
