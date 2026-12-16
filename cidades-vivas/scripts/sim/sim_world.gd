@@ -513,7 +513,7 @@ func _walk(p: Person, delta: float) -> void:
 	var spd := (RUN if p.running else WALK) * (1.0 if p.on_screen else FAR_MULT)
 	if p.on_screen and p.bid < 0:
 		# na rua: areia fofa e lama deixam o passo mais lento (como o do jogador)
-		spd *= float(Terrain.ground(p.pos.x, p.pos.z).get("anda", 1.0))
+		spd *= float(Terrain.ground_at(Vector3(p.pos.x, -1000.0, p.pos.z)).get("andar", 1.0))
 	var rem := spd * delta
 	while rem > 0.0 and p.path_i < p.path.size():
 		var t := p.path[p.path_i]

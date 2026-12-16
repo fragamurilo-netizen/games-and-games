@@ -94,7 +94,7 @@ não desce; trânsito não desvia do destroço (fica na fila até ele sumir).
 > interior e gente realista já estavam montados em cima dele. Os arquivos de física da #176
 > (`breakable.gd`, `body_damage.gd`, `vehicle.gd`, `player.gd`, `npc_body.gd`, `ragdoll.gd`,
 > `human_animator.gd`, `terrain.gd`, `building_builder.gd`, `objects.json`, `check.gd`,
-> `physics_test.gd`) não entraram; o texto abaixo descreve a versão da #176 e serve de
+> `physics_test.gd`) não entraram, nem as ferramentas de foto `dent_shots` e `getup_shots`, que dependiam deles; o texto abaixo descreve a versão da #176 e serve de
 > referência para trazer o que ela tinha a mais. Os retratos e o GDD da #176 entraram.
 
 Feito na #176 (branch `claude/project-thread-jdv0r3`, empilhada sobre a #161): levantar do
