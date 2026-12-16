@@ -232,6 +232,62 @@ func _run() -> void:
 				var hit := space.intersect_ray(q)
 				if not hit.is_empty():
 					print("   raio a %.1f m bate em %s (%s) em %s" % [hh, hit["collider"], (hit["collider"] as Node).get_path() if hit["collider"] is Node else "", hit["position"]])
+			_steer(pl, b.entrance_world)
+			await _phys(6)
+			for ci in pl.get_slide_collision_count():
+				var col := pl.get_slide_collision(ci)
+				var obj := col.get_collider()
+				print("   encosta em %s normal %s em %s" % [(obj as Node).get_path() if obj is Node else str(obj), col.get_normal(), col.get_position()])
+			print("   entrada %s, binóculo %s, água %s, pos antes/depois %s" % [Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras"), pl.binoculars, pl.swim.update(pl, Vector3.FORWARD, false, 0.0), pl.global_position])
+			var dirv := (b.entrance_world - pl.global_position)
+			dirv.y = 0
+			pl.velocity = dirv.normalized() * 2.0 + Vector3(0, -0.5, 0)
+			var p0 := pl.global_position
+			pl.move_and_slide()
+			var up := Vector3(0, 0.34, 0)
+			var t2 := pl.global_transform.translated(up)
+			print("   na parede %s, sobe livre %s, frente livre %s" % [pl.is_on_wall(), not pl.test_move(pl.global_transform, up), not pl.test_move(t2, dirv.normalized() * 0.18)])
+			print("   move_and_slide manual: %s -> %s, vel %s, colisões %d" % [p0, pl.global_position, pl.velocity, pl.get_slide_collision_count()])
+			for ci in pl.get_slide_collision_count():
+				var cl := pl.get_slide_collision(ci)
+				print("     %s normal %s" % [(cl.get_collider() as Node).get_path(), cl.get_normal()])
+			print("   térreo (porta principal %s):" % [b.plan.main_doors])
+			for row in b.plan.floors[0]:
+				print("     |%s|" % row)
+			var lp := b.world_xf().affine_inverse() * pl.global_position
+			print("   jogador na planta: %s" % lp)
+			var q2 := PhysicsShapeQueryParameters3D.new()
+			var sph := SphereShape3D.new()
+			sph.radius = 0.45
+			q2.shape = sph
+			q2.transform = Transform3D(Basis.IDENTITY, pl.global_position + Vector3(0, 0.25, 0))
+			q2.exclude = [pl.get_rid()]
+			for h: Dictionary in pl.get_world_3d().direct_space_state.intersect_shape(q2, 16):
+				var co: Object = h["collider"]
+				var nm := ""
+				if co is CollisionObject3D:
+					var owner_id := (co as CollisionObject3D).shape_find_owner(int(h["shape"]))
+					var on: Object = (co as CollisionObject3D).shape_owner_get_owner(owner_id)
+					nm = (on as Node).name if on is Node else str(on)
+				print("   toca: %s / %s" % [(co as Node).get_path() if co is Node else co, nm])
+				if co is CollisionObject3D and nm != "":
+					var on2: Node = (co as CollisionObject3D).shape_owner_get_owner((co as CollisionObject3D).shape_find_owner(int(h["shape"])))
+					if on2 is CollisionShape3D:
+						var sh2: Shape3D = (on2 as CollisionShape3D).shape
+						print("     forma %s em %s" % [sh2, (on2 as CollisionShape3D).global_transform.origin])
+						if sh2 is BoxShape3D:
+							print("     caixa %s" % (sh2 as BoxShape3D).size)
+			print("   física ligada %s, pausado %s, process_mode %s, _hurt_t %s" % [pl.is_physics_processing(), get_tree().paused, pl.process_mode, pl.get("_hurt_t")])
+			print("   modo %s, velocidade %s, chão %s, na água %s" % [pl.mode, pl.velocity, Terrain.ground_at(pl.global_position), cv.data.is_water(pl.global_position.x, pl.global_position.z)])
+			_release()
+			for q: Vector3 in [pl.global_position, b.entrance_world]:
+				var c0 := CostaVerde.cell_of(q)
+				for bd2: Dictionary in cv.data.buildings_in_cell(c0.x, c0.y):
+					if int(bd2["id"]) == id:
+						continue
+					var loc := Basis(Vector3.UP, float(bd2["rot"])).inverse() * (q - Vector3(bd2["x"], q.y, bd2["z"]))
+					if absf(loc.x) < float(bd2["w"]) * 0.5 + 0.3 and absf(loc.z) < float(bd2["d"]) * 0.5 + 0.3:
+						print("   ponto %s cai dentro do prédio vizinho %d (tipo %d, %.0f × %.0f m)" % [q, bd2["id"], bd2["kind"], bd2["w"], bd2["d"]])
 			print("   chão no jogador %.2f, na entrada %.2f, piso %.2f" % [cv.data.height(pl.global_position.x, pl.global_position.z), cv.data.height(b.entrance_world.x, b.entrance_world.z), b.entrance_inside.y])
 			_fail("%s: não conseguiu entrar andando (%s); jogador em %s, porta em %s" % [tag, res, pl.global_position, b.entrance_world])
 		elif not (out_ok and outside_ok):
