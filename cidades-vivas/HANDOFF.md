@@ -923,3 +923,24 @@ Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Per
    interface: a tela de título só chama `start_game`).
 4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
+
+## Câmera aberta dentro dos prédios · branch `claude/project-thread-hplq4r` (base main)
+
+Pedido da Marcia: na câmera aberta em perspectiva (tecla V, atrás do jogador) dentro de um
+prédio não precisa enxergar pelas paredes. Na isométrica o recorte continua como era.
+
+Feito:
+- `game_root.gd` `_update_cut()`: com `camera.is_perspective()` e o jogador dentro, não liga o
+  recorte (telhado, andares de cima e `cv_cut_building`) nem o raio-x (`cv_xray` = 0); avisa a
+  câmera com `camera.indoor`.
+- `camera_rig.gd`: dentro de casa a câmera aberta chega perto (até 3,4 m, inclinação -12°, FOV 62,
+  near 0,05) e faz `cast_motion` de uma esfera (raio 0,22, camada 1) do olho do jogador para trás:
+  encosta na parede/teto em vez de atravessar, e volta a se afastar devagar quando o caminho abre.
+  Vale também na rua (atrás de prédio a câmera se aproxima, como câmera comum de terceira pessoa).
+
+Falta / conferir:
+- Fotos de verificação: aqui na nuvem só há llvmpipe (sem Vulkan) e o `enter_test` não
+  consegue andar até dentro (falha também sem esta mudança, por lentidão). Conferir no PC da
+  Marcia: entrar numa casa, apertar V, girar com Q/R; a câmera não deve sair da casa.
+- Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.
+- Porta fechada não está na camada 1 (é a 8, só quando trancada): a câmera não bate nela.
