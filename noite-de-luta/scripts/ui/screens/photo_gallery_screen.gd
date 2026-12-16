@@ -593,6 +593,7 @@ func _offer_model() -> void:
 	# 3.27: o rosto escaneado. A pele da melhor foto vai para o rosto do jogo e o formato segue
 	# os pontos dela. Primeiro uma prévia; só fica de vez ao aplicar.
 	var skin: Image = null
+	var scanned_hair: Image = null
 	if _best_face != null and not _best_measure.is_empty():
 		_model_text = I18n.t("Escaneando o rosto…")
 		var shaped := PhotoModel.look_with(_fighter, world(), model)
@@ -607,6 +608,10 @@ func _offer_model() -> void:
 			if not (got.geo as Dictionary).is_empty():
 				model["geo"] = got.geo
 			model["scan"] = FaceScan.store(key + "~previa", skin)
+			# 3.28: o cabelo da mesma foto, recortado fio a fio, no lugar do corte desenhado.
+			if got.has("cabelo"):
+				scanned_hair = got.cabelo
+				model["scanh"] = FaceScan.store(key + "~previa~cabelo", scanned_hair)
 	var box := UIKit.vbox(UITokens.S2)
 	box.custom_minimum_size.x = minf(560.0, content_width() * 0.9)
 	box.add_child(UIKit.fit_font(UIKit.label(_fighter.display_name(), "Section"), UITokens.F_META))
@@ -646,6 +651,8 @@ func _offer_model() -> void:
 	var parts := [I18n.t("%d fotos") % int(result.combined.count)]
 	if skin != null:
 		parts.append(I18n.t("rosto escaneado"))
+	if scanned_hair != null:
+		parts.append(I18n.t("cabelo da foto"))
 	if model.has("hs") or model.has("bd"):
 		parts.append(I18n.t("cabelo e barba"))
 	if new_ink > 0:
@@ -660,13 +667,23 @@ func _offer_model() -> void:
 		else:
 			model.erase("scan")
 			FaceScan.erase(key)
+		if scanned_hair != null:
+			model["scanh"] = FaceScan.store(key + "~cabelo", scanned_hair)
+			# O escaneamento novo vale sobre o penteado escolhido antes no editor.
+			if _fighter != null and RealPhotos.slug(_fighter.first, _fighter.last) == key:
+				RealPhotos.forget_hair_choice(_fighter)
+		else:
+			model.erase("scanh")
+			FaceScan.erase(key + "~cabelo")
 		FaceScan.erase(key + "~previa")
+		FaceScan.erase(key + "~previa~cabelo")
 		PhotoModel.store(key, model)
 		UIManager.close_modal()
 		UIManager.toast(I18n.t("Atleta escaneado pelas fotos."), UIColors.GREEN)
 		_show_batch()))
 	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", func():
 		FaceScan.erase(key + "~previa")
+		FaceScan.erase(key + "~previa~cabelo")
 		UIManager.close_modal()))
 	UIManager.show_modal(box)
 
@@ -685,6 +702,7 @@ func _undo_model() -> void:
 	var key := RealPhotos.slug(_fighter.first, _fighter.last)
 	PhotoModel.store(key, {})
 	FaceScan.erase(key)
+	FaceScan.erase(key + "~cabelo")
 	UIManager.toast(I18n.t("Escaneamento removido."))
 	_show_batch()
 

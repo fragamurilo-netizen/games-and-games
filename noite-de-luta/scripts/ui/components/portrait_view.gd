@@ -1016,7 +1016,8 @@ func _layer_back() -> void:
 	elif _fm and stage:
 		_stage_background()
 	_projecting = true
-	_back_hair(rng)
+	if not _scan_hair(false):
+		_back_hair(rng)
 	_projecting = false
 
 
@@ -1132,8 +1133,10 @@ func _layer_front() -> void:
 	_brow_scar()
 	if recovery.x != Recovery.NONE:
 		_recovery_marks()
-	# Cabelo da frente
-	if style != FaceGen.H_BALD:
+	# Cabelo da frente (3.28: o cabelo escaneado da foto, quando há, no lugar do corte desenhado)
+	if _scan_hair(true):
+		pass
+	elif style != FaceGen.H_BALD:
 		_front_hair(rng, hair)
 	else:
 		_scalp_shine()
@@ -1173,6 +1176,41 @@ func _scan_skin() -> void:
 			var a := j * (nx + 1) + i
 			idx.append_array(PackedInt32Array([a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1]))
 	_r_tex_tri(idx, pts, cols, uvs, tex)
+
+
+## Cabelo escaneado (3.28, `FaceScan.build_hair`): o cabelo da foto, com transparência fio a fio,
+## na janela larga do rosto e seguindo a projeção da cabeça. Abaixo do queixo vai na camada de trás
+## (o corpo cobre o que cai atrás dos ombros); em cima, na da frente, por cima do rosto. Falso quando
+## o visual não tem cabelo escaneado: aí vale o corte desenhado.
+func _scan_hair(front: bool) -> bool:
+	var tag := String(look.get("scanh", ""))
+	if tag == "":
+		return false
+	var tex := FaceScan.texture(tag)
+	if tex == null:
+		return false
+	var nx := 24
+	var ny := 30
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for j in ny + 1:
+		var tv := float(j) / ny
+		var v := lerpf(FaceScan.HV0, FaceScan.HV1, tv)
+		var low := smoothstep(FaceScan.HAIR_BACK_V.x, FaceScan.HAIR_BACK_V.y, v)
+		var alpha := 1.0 - low if front else low
+		for i in nx + 1:
+			var tu := float(i) / nx
+			pts.append(_px(lerpf(FaceScan.HU0, FaceScan.HU1, tu), v))
+			uvs.append(Vector2(tu, tv))
+			cols.append(Color(1, 1, 1, alpha))
+	var idx := PackedInt32Array()
+	for j in ny:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			idx.append_array(PackedInt32Array([a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1]))
+	_r_tex_tri(idx, pts, cols, uvs, tex)
+	return true
 
 
 ## Sob a mandíbula, o tendão e a laringe ocupam poucos pontos da malha

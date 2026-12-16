@@ -24,11 +24,32 @@ const RENDER := 512
 const SMOOTH := 0.004
 ## Quanto da luz da foto sai (em casas da grade grossa): menor tira mais sombra e brilho de estúdio.
 const LIGHT_SIGMA := 2.6
+## Cabelo escaneado (3.28): janela maior que a do rosto (topete, volume dos lados e cabelo comprido
+## até os ombros), na mesma medida u, v. A textura tem o cabelo da foto com transparência fio a fio.
+const HU0 := -2.1
+const HU1 := 2.1
+const HV0 := -2.1
+const HV1 := 2.3
+const HTW := 288
+const HTH := 384
+const HGW := 29
+const HGH := 35
+## Abaixo desta linha (em v) o cabelo vai para trás do corpo; acima, na frente do rosto.
+const HAIR_BACK_V := Vector2(0.7, 1.05)
+## Menos que isto de cabelo na janela (fração da área) é careca: fica o desenho do jogo.
+const MIN_HAIR := 0.03
+## Faixa do alto do crânio do jogo (o topo fica em v = -1,02), de v = x a v = y, |u| até 0,7.
+const SCALP_V := Vector2(-1.0, -0.8)
+## Parte mínima dessa faixa coberta pelo recorte para trocar o penteado desenhado pelo da foto
+## (medido em 3.28: Amanda 0,21, Islam 0,64, Pereira 1,0; Valentina 0).
+const MIN_SCALP := 0.1
 
 static var _tex: Dictionary = {}
 static var _lock := Mutex.new()
 ## Sondas: pasta onde gravar o retrato de referência.
 static var debug_dir := ""
+## Cobertura do couro cabeludo do último build_hair (para as sondas).
+static var last_hair_cover := 0.0
 
 
 # --- O retrato do jogo como referência -----------------------------------------------------------
@@ -37,6 +58,7 @@ static var debug_dir := ""
 static func neutral_look(look: Dictionary) -> Dictionary:
 	var out := look.duplicate()
 	out.erase("scan")
+	out.erase("scanh")
 	out["portrait_turn"] = 0.0
 	out["portrait_roll"] = 0.0
 	out["portrait_pitch"] = 0.0
@@ -333,6 +355,7 @@ static func scan(host: Node, seed_value: int, eth: int, age: int, look: Dictiona
 	var shaped := look.duplicate()
 	shaped.erase("geo")
 	shaped.erase("scan")
+	shaped.erase("scanh")
 	var ref: Dictionary = await game_reference(host, seed_value, eth, age, shaped)
 	if ref.is_empty():
 		return {}
@@ -354,7 +377,11 @@ static func scan(host: Node, seed_value: int, eth: int, age: int, look: Dictiona
 	var skin := build(photo, pts, ref, beard)
 	if skin == null:
 		return {}
-	return {"geo": geo, "pele": skin, "antes": first, "depois": best}
+	var out := {"geo": geo, "pele": skin, "antes": first, "depois": best}
+	var hair := build_hair(photo, pts, ref)
+	if hair != null:
+		out["cabelo"] = hair
+	return out
 
 
 # --- Deformação (placa fina) ---------------------------------------------------------------------
@@ -364,7 +391,14 @@ static func _kernel(d2: float) -> float:
 
 
 ## Mapa suave de `from` (uv do jogo) para `to` (pixels da foto), amostrado na grade GW × GH.
-static func warp_grid(from: PackedVector2Array, to: PackedVector2Array, weights: PackedFloat32Array = PackedFloat32Array()) -> PackedVector2Array:
+## `win`: [u0, u1, v0, v1, colunas, linhas] da grade (padrão: a janela do rosto).
+static func warp_grid(from: PackedVector2Array, to: PackedVector2Array, weights: PackedFloat32Array = PackedFloat32Array(), win: Array = []) -> PackedVector2Array:
+	var wu0: float = win[0] if win.size() == 6 else U0
+	var wu1: float = win[1] if win.size() == 6 else U1
+	var wv0: float = win[2] if win.size() == 6 else V0
+	var wv1: float = win[3] if win.size() == 6 else V1
+	var gw: int = win[4] if win.size() == 6 else GW
+	var gh: int = win[5] if win.size() == 6 else GH
 	var n := from.size()
 	var size := n + 3
 	var m: Array[PackedFloat64Array] = []
@@ -391,22 +425,22 @@ static func warp_grid(from: PackedVector2Array, to: PackedVector2Array, weights:
 		by[i] = to[i].y
 	var sol := _solve2(m, bx, by)
 	var out := PackedVector2Array()
-	out.resize(GW * GH)
+	out.resize(gw * gh)
 	if sol.is_empty():
 		return PackedVector2Array()
 	var sx: PackedFloat64Array = sol[0]
 	var sy: PackedFloat64Array = sol[1]
-	for gj in GH:
-		var v := lerpf(V0, V1, float(gj) / (GH - 1))
-		for gi in GW:
-			var u := lerpf(U0, U1, float(gi) / (GW - 1))
+	for gj in gh:
+		var v := lerpf(wv0, wv1, float(gj) / (gh - 1))
+		for gi in gw:
+			var u := lerpf(wu0, wu1, float(gi) / (gw - 1))
 			var x := sx[n] + sx[n + 1] * u + sx[n + 2] * v
 			var y := sy[n] + sy[n + 1] * u + sy[n + 2] * v
 			for i in n:
 				var kk := _kernel(Vector2(u, v).distance_squared_to(from[i]))
 				x += sx[i] * kk
 				y += sy[i] * kk
-			out[gj * GW + gi] = Vector2(x, y)
+			out[gj * gw + gi] = Vector2(x, y)
 	return out
 
 
@@ -712,6 +746,175 @@ static func _blur(a: PackedFloat32Array, ch: int, sigma: float) -> void:
 				for d in range(-r, r + 1):
 					s += tmp[(clampi(j + d, 0, LH - 1) * LW + i) * ch + c] * k[d + r]
 				a[(j * LW + i) * ch + c] = s
+
+
+# --- O cabelo -------------------------------------------------------------------------------------
+
+## O cabelo da foto no espaço do rosto (3.28): a mesma deformação da pele, numa janela maior, com a
+## transparência ponto a ponto. A chance de cabelo vem da rede das camadas (`PhotoLayers`, grade
+## presa às pupilas) e a borda fica mais fina pela cor: o que é mais parecido com o fundo ou com a
+## pele do que com o cabelo some. Dentro do rosto, abaixo das sobrancelhas, não entra (sobrancelha,
+## barba e sombra ficam com a pele e o desenho). Null quando não há cabelo (careca).
+static func build_hair(photo: Image, pts: PackedVector2Array, ref: Dictionary) -> Image:
+	if photo == null or photo.is_empty() or pts.size() != FacePoints.COUNT or ref.is_empty():
+		return null
+	var field := PhotoLayers.hair_field(photo, pts)
+	if field.is_empty() or not field.has("hair"):
+		return null
+	var src := photo
+	if src.get_format() != Image.FORMAT_RGBA8:
+		src = photo.duplicate()
+		src.convert(Image.FORMAT_RGBA8)
+	var grid := warp_grid(ref.uv, pts, point_weights(), [HU0, HU1, HV0, HV1, HGW, HGH])
+	if grid.is_empty():
+		return null
+	var data := src.get_data()
+	var w := src.get_width()
+	var h := src.get_height()
+	var prob: PackedFloat32Array = field.p
+	var o: Vector2 = field.o
+	var iod: float = field.iod
+	var cs := cos(float(field.ang))
+	var sn := sin(float(field.ang))
+	var hair_c := PhotoLayers.color_of(field.hair)
+	var bg_c := PhotoLayers.color_of(field.bg)
+	var skin_c := PhotoLayers.color_of(field.skin)
+	var hv := Vector3(hair_c.r, hair_c.g, hair_c.b)
+	var bv := Vector3(bg_c.r, bg_c.g, bg_c.b)
+	var sv := Vector3(skin_c.r, skin_c.g, skin_c.b)
+	# A cor só afina a borda quando o cabelo se separa dela (cabelo preto em fundo escuro não).
+	var hb := hv.distance_to(bv)
+	var hs := hv.distance_to(sv)
+	var wb := smoothstep(0.08, 0.2, hb)
+	var ws := smoothstep(0.08, 0.2, hs)
+	# Exposição: o mesmo ganho que leva a pele da foto ao tom do jogo, pela metade.
+	var game := Vector3.ZERO
+	var n_game := 0
+	var base: PackedFloat32Array = ref.base
+	var uv: PackedVector2Array = ref.uv
+	for q: int in [FacePoints.I[468], FacePoints.I[473]]:
+		var spot := Vector2(uv[q].x, lerpf(uv[q].y, uv[FacePoints.I[4]].y, 0.9))
+		var at := _base_at(spot)
+		game += Vector3(base[at * 3], base[at * 3 + 1], base[at * 3 + 2])
+		n_game += 1
+	game /= maxf(1.0, n_game)
+	var gain := Vector3.ONE
+	for ch in 3:
+		gain[ch] = lerpf(1.0, clampf(game[ch] / maxf(sv[ch], 0.03), 0.75, 1.35), 0.5)
+	var edge: PackedVector2Array = ref.borda
+	var brow := float(ref.sobrancelha)
+	var img := Image.create(HTW, HTH, false, Image.FORMAT_RGBA8)
+	var out := PackedByteArray()
+	out.resize(HTW * HTH * 4)
+	var alpha := PackedFloat32Array()
+	alpha.resize(HTW * HTH)
+	for y in HTH:
+		var gy := float(y) / (HTH - 1) * (HGH - 1)
+		var j := mini(int(gy), HGH - 2)
+		var fy := gy - j
+		var v := lerpf(HV0, HV1, float(y) / (HTH - 1))
+		for x in HTW:
+			var gx := float(x) / (HTW - 1) * (HGW - 1)
+			var i := mini(int(gx), HGW - 2)
+			var fx := gx - i
+			var g := j * HGW + i
+			var p := grid[g].lerp(grid[g + 1], fx).lerp(grid[g + HGW].lerp(grid[g + HGW + 1], fx), fy)
+			if p.x < 0.0 or p.y < 0.0 or p.x > w - 1.0 or p.y > h - 1.0:
+				continue
+			if data[(int(p.y) * w + int(p.x)) * 4 + 3] < 128:
+				continue
+			# Chance de cabelo na grade das camadas (bilinear).
+			var rel := p - o
+			var lu := (rel.x * cs + rel.y * sn) / iod
+			var lv := (-rel.x * sn + rel.y * cs) / iod
+			var cu := (lu - PhotoLayers.U0) / PhotoLayers.STEP
+			var cv := (lv - PhotoLayers.V0) / PhotoLayers.STEP
+			if cu < 0.0 or cv < 0.0 or cu > PhotoLayers.NU - 1.001 or cv > PhotoLayers.NV - 1.001:
+				continue
+			var ci := int(cu)
+			var cj := int(cv)
+			var tu := cu - ci
+			var tv := cv - cj
+			var k0 := cj * PhotoLayers.NU + ci
+			var ph := lerpf(lerpf(prob[k0], prob[k0 + 1], tu), lerpf(prob[k0 + PhotoLayers.NU], prob[k0 + PhotoLayers.NU + 1], tu), tv)
+			var a := smoothstep(0.3, 0.7, ph)
+			if a <= 0.0:
+				continue
+			var c := _bilinear(data, w, h, p.x, p.y)
+			# Borda pela cor: mais perto do fundo (ou da pele) que do cabelo, sai.
+			var dh := c.distance_to(hv)
+			if wb > 0.0:
+				a *= lerpf(1.0, clampf((c.distance_to(bv) - dh) / maxf(hb * 0.5, 0.02) + 0.5, 0.0, 1.0), wb)
+			if ws > 0.0 and ph < 0.85:
+				a *= lerpf(1.0, clampf((c.distance_to(sv) - dh) / maxf(hs * 0.5, 0.02) + 0.5, 0.0, 1.0), ws)
+			# Dentro do rosto, da sobrancelha para baixo, fica a pele.
+			var u := lerpf(HU0, HU1, float(x) / (HTW - 1))
+			var inside := _inside_poly(Vector2(u, v), edge)
+			a *= 1.0 - smoothstep(0.02, 0.12, inside) * smoothstep(brow - 0.08, brow + 0.08, v)
+			if a <= 0.004:
+				continue
+			alpha[y * HTW + x] = a
+			var at := (y * HTW + x) * 4
+			out[at] = clampi(roundi(c.x * gain.x * 255.0), 0, 255)
+			out[at + 1] = clampi(roundi(c.y * gain.y * 255.0), 0, 255)
+			out[at + 2] = clampi(roundi(c.z * gain.z * 255.0), 0, 255)
+	# Só o cabelo ligado ao alto da cabeça: cinturão, luva ou sombra escura no ombro, soltos lá
+	# embaixo, ficam de fora (3.28: o cinturão do Islam virava um tufo no ombro).
+	var reach := PackedByteArray()
+	reach.resize(HTW * HTH)
+	var stack := PackedInt32Array()
+	var top_row := int((0.0 - HV0) / (HV1 - HV0) * HTH)
+	for i in top_row * HTW:
+		if alpha[i] > 0.25:
+			reach[i] = 1
+			stack.append(i)
+	while not stack.is_empty():
+		var i := stack[stack.size() - 1]
+		stack.resize(stack.size() - 1)
+		var x := i % HTW
+		for jn: int in [i - 1 if x > 0 else -1, i + 1 if x < HTW - 1 else -1, i - HTW, i + HTW]:
+			if jn >= 0 and jn < HTW * HTH and reach[jn] == 0 and alpha[jn] > 0.1:
+				reach[jn] = 1
+				stack.append(jn)
+	# A borda fina (abaixo de 0,1) fica se encostar no que foi alcançado.
+	var total := 0.0
+	for i in HTW * HTH:
+		var a := alpha[i]
+		if a <= 0.0:
+			continue
+		if reach[i] == 0:
+			var x := i % HTW
+			var near := (x > 0 and reach[i - 1] == 1) or (x < HTW - 1 and reach[i + 1] == 1) or (i >= HTW and reach[i - HTW] == 1) or (i + HTW < HTW * HTH and reach[i + HTW] == 1)
+			if not near or a > 0.1:
+				continue
+		total += a
+		out[i * 4 + 3] = clampi(roundi(a * 255.0), 0, 255)
+	if total < MIN_HAIR * HTW * HTH:
+		last_hair_cover = 0.0
+		return null
+	# Quanto do alto do crânio do jogo o recorte cobre. Cabelo preso, loiro claro ou rente sai pela
+	# metade, só um tufo solto lá em cima: aí fica o penteado desenhado (3.28: a Valentina ficava
+	# careca com um coque flutuando). Testa alta e risca no meio (Amanda) ainda passam.
+	var cover := 0.0
+	var n_cover := 0
+	for y in HTH:
+		var v := lerpf(HV0, HV1, float(y) / (HTH - 1))
+		if v < SCALP_V.x or v > SCALP_V.y:
+			continue
+		for x in HTW:
+			var u := lerpf(HU0, HU1, float(x) / (HTW - 1))
+			if absf(u) > 0.7 or _inside_poly(Vector2(u, v), edge) < 0.04:
+				continue
+			cover += float(out[(y * HTW + x) * 4 + 3]) / 255.0
+			n_cover += 1
+	cover /= maxf(1.0, n_cover)
+	last_hair_cover = cover
+	if cover < MIN_SCALP:
+		return null
+	img.set_data(HTW, HTH, false, Image.FORMAT_RGBA8, out)
+	# Sem franja preta: a cor de quem é quase transparente vem do vizinho opaco.
+	img.fix_alpha_edges()
+	return img
 
 
 # --- Guardado no aparelho ------------------------------------------------------------------------

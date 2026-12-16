@@ -101,6 +101,14 @@ func _initialize() -> void:
 	var found := {"delt_l": {"m": "fern", "tone": 0, "size": 2}, "chest": {"m": "wings", "tone": 0, "size": 2}, "forearm_r": {"m": "rose", "tone": 0, "size": 2}}
 	var merged := InkScan.merged(had, found)
 	_check(merged.delt_l.m == "rose" and not merged.has("chest") and merged.forearm_r.m == "rose" and merged.pec_r.m == "lion", "Tatuagem da foto soma às que já existem")
+	# 3.28: penteado escolhido no editor tira o cabelo da foto; um novo escaneamento devolve.
+	var styled := Fighter.new()
+	styled.look0 = {"portrait_keys": ["sh_c", "hs"]}
+	var with_hair := RealPhotos._photo_hair_rule(styled, {"scanh": "x~cabelo:1", "scan": "x:1"})
+	RealPhotos.forget_hair_choice(styled)
+	var again := RealPhotos._photo_hair_rule(styled, {"scanh": "x~cabelo:1"})
+	_check(not with_hair.has("scanh") and with_hair.has("scan") and again.has("scanh") and styled.look0.portrait_keys == ["sh_c"], "Cabelo da foto e penteado do editor")
+	_check("scanh" in PhotoModel.HAND_MADE_KEYS and PhotoModel.applicable_keys({"scanh": "x~cabelo:1"}).has("scanh"), "Cabelo da foto no visual feito à mão")
 	_check(not G.allowed(G.ESPN_HEADSHOTS + "x.png", true) and G.allowed(G.espn_url("Rafa", "Coral"), false), "ESPN: endereços")
 	var listing := '<a href="/fighter/Bruno-Luz-12">x</a><a href="/fighter/Rafa-Coral-224511">y</a>'
 	_check(G.sherdog_pages(listing, key) == [G.SHERDOG + "/fighter/Rafa-Coral-224511"], "Sherdog: ficha pelo nome")

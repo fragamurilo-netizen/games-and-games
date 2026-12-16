@@ -757,9 +757,9 @@ static func base_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	return look
 
 
-## No visual feito à mão o escaneamento só traz a pele, o formato e as tatuagens que faltam:
-## corte, barba, cores e proporções conferidos à mão ficam (3.27).
-const HAND_MADE_KEYS := ["scan", "geo", "ink", "fotos", "v"]
+## No visual feito à mão o escaneamento só traz a pele, o cabelo da foto (3.28), o formato e as
+## tatuagens que faltam: corte, barba, cores e proporções conferidos à mão ficam (3.27).
+const HAND_MADE_KEYS := ["scan", "scanh", "geo", "ink", "fotos", "v"]
 
 
 static func for_fighter(f: Fighter, model: Dictionary) -> Dictionary:
@@ -821,7 +821,7 @@ static func count() -> int:
 static func applicable_keys(entry: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in entry:
-		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr", "scan", "geo"]:
+		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr", "scan", "scanh", "geo"]:
 			out[k] = entry[k]
 	return out
 

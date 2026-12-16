@@ -139,6 +139,11 @@ func _initialize() -> void:
 		else:
 			model["geo"] = got.geo
 			model["scan"] = FaceScan.store(key, got.pele)
+			if got.has("cabelo"):
+				model["scanh"] = FaceScan.store(key + "~cabelo", got.cabelo)
+				print("  cabelo da foto escaneado")
+			else:
+				FaceScan.erase(key + "~cabelo")
 		PhotoModel.store(key, model)
 		var changes := FighterInfo.changes(f, data, w)
 		FighterInfo.apply(f, changes)

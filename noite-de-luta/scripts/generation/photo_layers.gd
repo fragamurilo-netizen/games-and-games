@@ -149,6 +149,40 @@ static func _sample(data: PackedByteArray, w: int, h: int, x: float, y: float) -
 
 ## A foto inteira lida na grade. pts são os 60 pontos do FacePoints. Vazio se não der.
 static func analyze(img: Image, pts: PackedVector2Array) -> Dictionary:
+	var g := _read(img, pts)
+	if g.is_empty():
+		return {}
+	var prob := _classify(g.L, g.inside, g.skin, g.bg)
+	var out := descriptors(g.L, prob, g.skin)
+	out["iod"] = g.iod
+	return out
+
+
+## Cabelo ponto a ponto na grade (3.28, para o cabelo escaneado): a chance de cabelo em cada um
+## dos NU × NV pontos, o referencial da grade na foto (origem, ângulo, IOD) e as cores do fundo,
+## da pele e do cabelo em Lab. Vazio se não der.
+static func hair_field(img: Image, pts: PackedVector2Array) -> Dictionary:
+	var g := _read(img, pts)
+	if g.is_empty():
+		return {}
+	var prob := _classify(g.L, g.inside, g.skin, g.bg)
+	var hair := PackedFloat32Array()
+	hair.resize(NU * NV)
+	var top: Array[Vector3] = []
+	for j in NV:
+		var v := V0 + STEP * j
+		for i in NU:
+			var idx := j * NU + i
+			hair[idx] = prob[idx * NC + 1]
+			if v < -0.3 and hair[idx] > 0.55:
+				top.append(g.L[idx])
+	var out := {"p": hair, "o": g.o, "ang": g.ang, "iod": g.iod, "bg": g.bg, "skin": g.skin}
+	if top.size() >= 6:
+		out["hair"] = _median3(top)
+	return out
+
+
+static func _read(img: Image, pts: PackedVector2Array) -> Dictionary:
 	if img == null or img.is_empty() or pts.size() != FacePoints.COUNT or not ready():
 		return {}
 	var a: Vector2 = pts[FacePoints.I[468]]
@@ -218,10 +252,7 @@ static func analyze(img: Image, pts: PackedVector2Array) -> Dictionary:
 			if u >= 0.4 and u <= 1.0:
 				cheeks.append(L[j * NU + i])
 	var skin := _median3(cheeks)
-	var prob := _classify(L, inside, skin, bg)
-	var out := descriptors(L, prob, skin)
-	out["iod"] = iod
-	return out
+	return {"L": L, "inside": inside, "skin": skin, "bg": bg, "o": o, "ang": ang, "iod": iod}
 
 
 static func _classify(L: Array[Vector3], inside: PackedFloat32Array, skin: Vector3, bg: Vector3) -> PackedFloat32Array:

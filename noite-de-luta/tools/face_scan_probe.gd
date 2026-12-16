@@ -120,6 +120,12 @@ func _initialize() -> void:
 			skin.save_png(skin_dir.path_join(key + ".png"))
 		var scanned := shaped.duplicate()
 		scanned["scan"] = tag
+		# 3.28: o cabelo da foto por cima.
+		var with_hair := scanned.duplicate()
+		var hair_img: Image = got.get("cabelo")
+		if hair_img != null:
+			with_hair["scanh"] = FaceScan.store(key + "~cabelo", hair_img)
+		print("  %s: cabelo da foto %s, couro cabeludo coberto %.2f" % [key, "sim" if hair_img != null else "não", FaceScan.last_hair_cover])
 		print("%s: modelo %d ms, escaneamento %d ms" % [key, t1 - t0, t2 - t1])
 		var y := 40 + row * (cell + 8)
 		var x := 8
@@ -128,7 +134,7 @@ func _initialize() -> void:
 		tex.position = Vector2(x, y)
 		sh.add_child(tex)
 		x += cell + 8
-		for look: Dictionary in [before, shaped, scanned]:
+		for look: Dictionary in [before, scanned, with_hair]:
 			var pv := PortraitView.new()
 			pv.stage = false
 			pv.size = Vector2(220, 220)
@@ -143,14 +149,14 @@ func _initialize() -> void:
 		bgc.size = Vector2(cell * 0.8, cell)
 		sh.add_child(bgc)
 		var st := TextureRect.new()
-		st.texture = ImageTexture.create_from_image(skin)
+		st.texture = ImageTexture.create_from_image(hair_img if hair_img != null else skin)
 		st.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		st.position = Vector2(x, y)
 		st.size = Vector2(cell * 0.8, cell)
 		sh.add_child(st)
 		labels.append([Vector2(8, y + cell - 30), "%s %s" % [f.first, f.last]])
 		row += 1
-	var heads := ["Foto", "Retrato na 3.25", "Formato pelas fotos", "Rosto escaneado", "Pele escaneada"]
+	var heads := ["Foto", "Retrato antes", "Escaneado (3.27)", "Cabelo da foto (3.28)", "Cabelo recortado"]
 	for i in heads.size():
 		labels.append([Vector2(8 + i * (cell + 8), 8), heads[i]])
 	var grade: ColorRect = load("res://scripts/autoload/portraits.gd").photo_grade(512, Vector2(3 * (cell + 8), 40 + row * (cell + 8)))

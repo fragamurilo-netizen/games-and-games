@@ -227,6 +227,31 @@ static func hand_made(f: Fighter) -> bool:
 	return f.look.has("ed") and (f.look0.is_empty() or f.look0.has("ed"))
 
 
+## Penteado e cor escolhidos no editor valem mais que o cabelo recortado da foto (3.28).
+const HAIR_KEYS := ["hs", "hc", "hair_taper", "hair_tint"]
+
+
+## Tira o cabelo da foto (`scanh`) quando o jogador escolheu o cabelo no editor.
+static func _photo_hair_rule(f: Fighter, look: Dictionary) -> Dictionary:
+	if not look.has("scanh"):
+		return look
+	var selected: Array = f.look0.get("portrait_keys", [])
+	for k: String in HAIR_KEYS:
+		if k in selected:
+			look.erase("scanh")
+			break
+	return look
+
+
+## Depois de aplicar um novo escaneamento, o cabelo da foto volta a valer sobre o do editor.
+static func forget_hair_choice(f: Fighter) -> void:
+	if f == null or not f.look0.has("portrait_keys"):
+		return
+	var selected: Array = f.look0.portrait_keys
+	for k: String in HAIR_KEYS:
+		selected.erase(k)
+
+
 static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	if not eligible(f, w):
 		return f.look
@@ -240,7 +265,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 			return f.look
 		var edited := f.look.duplicate()
 		edited.merge(PhotoModel.applicable_keys(scanned), true)
-		return edited
+		return _photo_hair_rule(f, edited)
 	var study := profile(key)
 	if study.is_empty():
 		# 3.27: atleta sem estudo à mão (ligas regionais, ONE, PFL): o escaneamento feito no
@@ -250,7 +275,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 			return f.look
 		var mine := f.look.duplicate()
 		mine.merge(own, true)
-		return mine
+		return _photo_hair_rule(f, mine)
 	var out := f.look.duplicate()
 	var seed_value := hash(["retrato", key])
 	out["semente"] = seed_value
@@ -279,7 +304,7 @@ static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 					out[control] = f.look[control]
 				else:
 					out.erase(control)
-	return out
+	return _photo_hair_rule(f, out)
 
 
 ## Eixos do genoma que desenham a cabeça. Os demais são do corpo e continuam

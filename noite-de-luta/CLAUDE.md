@@ -53,6 +53,19 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.28.0 (código 171, `Portraits.VERSION` 69)
+
+Rodada 143 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.27.0.
+
+- O escaneamento recorta o cabelo da foto da pele (`FaceScan.build_hair`,
+  `PhotoLayers.hair_field`) e o retrato desenha o recorte no lugar do
+  penteado (`PortraitView._scan_hair`, `look.scanh`, arquivo em
+  `user://escaneados/`). Careca, rente ou cabelo que cobre menos de 10% do
+  alto do crânio fica com o penteado desenhado.
+- Penteado ou cor escolhidos no editor tiram o cabelo da foto
+  (`RealPhotos._photo_hair_rule`); um novo escaneamento devolve a vez à foto.
+- O boneco da luta 2D continua vetorial: usa estilo e cor, não a textura.
+
 ## O que entrou na 3.27.0 (código 170, `Portraits.VERSION` 68)
 
 Rodada 142 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.26.0.
