@@ -170,3 +170,30 @@ garimpo, palafitas (cada uma diferente), posto da Polícia Federal no porto.
 Motor de barco "rabeta", chuva no telhado de zinco, aves, macacos, toada de boi,
 aparelhagem de festa, buzina da balsa. Cores: verde-escuro da mata, marrom e preto dos
 rios que se encontram, cores fortes das redes e das casas de palafita.
+
+## 8. Detalhes próprios de Ribeira do Norte
+
+**Na rua e na paisagem**
+- Marcas do nível da cheia pintadas nos postes e paredes com o ano ("cheia de 2012").
+- Redes coloridas penduradas em fileira nos barcos-recreio do cais.
+- Canoas com motor rabeta encostadas nas palafitas, cada uma com nome pintado à mão.
+- Chuva das 15h: ruas viram riachos, todo mundo para debaixo das marquises por 40 minutos.
+- Urubus em cima do mercado do peixe; botos aparecendo no porto de manhã cedo.
+- Barracas de tacacá com cuias e fila no fim da tarde.
+- Calor que embaça a câmera ao sair do ar-condicionado.
+- Casas de madeira pintadas em cores fortes (azul, rosa, verde) nos igarapés.
+- Bandeiras dos dois bois (vermelha e azul) nas casas em junho, dividindo ruas inteiras.
+
+**Comida e bebida local**: tambaqui assado, caldeirada de peixe, tacacá, tapioca com
+tucumã e queijo coalho, açaí sem açúcar com farinha, guaraná da Amazônia, café regional,
+peixe frito com baião de dois.
+
+**Marcas e lugares do dia a dia**: barcos da Navegação Jaraqui, ônibus da Viação Rio
+Negro, mercado Cidade Verde, rádio Rio Mar FM (toada de boi e brega).
+
+**Costumes**: "égua!", "maninho"; tomar banho de rio no domingo; respeito ao rio
+(quem não sabe nadar não entra no barco sem colete); rede na varanda para a sesta;
+festa de aparelhagem na sexta.
+
+**Sons e cheiros**: motor rabeta, chuva no telhado de zinco, aves na mata, toada de boi,
+apito da balsa, cheiro de peixe, de terra molhada e de fumaça de lenha.

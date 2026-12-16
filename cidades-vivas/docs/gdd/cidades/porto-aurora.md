@@ -232,3 +232,31 @@ Aquário Municipal, Estádio do Farol (15 mil lugares), terreiro de Mãe Celeste
 Gaivotas, apito de navio, ondas, funk distante à noite, sino da Matriz às 18h, ambulante
 gritando "olha o mate!", motor de barco de pesca. Cores: azul do mar, branco dos prédios
 da orla, coral do pôr do sol, tijolo à vista do morro, verde do Marapé.
+
+## 8. Detalhes próprios de Porto Aurora
+
+**Na rua e na paisagem**
+- Calçadão de pedra portuguesa em ondas pretas e brancas, com trechos afundados e remendados com cimento.
+- Placas de rua azuis com o nome do bairro embaixo e o CEP; as do Centro Velho são de azulejo pintado.
+- Bicicletários de barras de ferro cheios de bikes de entregadores na Orla às 11h e às 19h.
+- Postes de salva-vidas numerados de 1 a 12 com bandeiras (verde, amarela, vermelha) trocadas pela maré.
+- Caranguejos atravessando a rua da Vila dos Pescadores depois da chuva.
+- Navios fundeados no horizonte esperando vaga no porto, luzes acesas à noite.
+- Ferrugem nas grades e nos carros por causa da maresia; tinta descascando nos prédios da Orla.
+- Escadaria das Almas com 212 degraus pintados por artistas do morro, um degrau por morador que morreu jovem.
+- Barracas de pastel e caldo de cana na feira de quarta do Marapé.
+
+**Comida e bebida local**: peixe frito com pirão, caldinho de feijão no quiosque, queijo
+coalho na brasa na areia, sorvete de açaí da Sorveteria Brisa, cerveja Litorânea, café
+com pão na chapa da Padaria Pão da Orla.
+
+**Marcas e lugares do dia a dia**: ônibus da Viação Atlântica (amarelos), táxis brancos
+com faixa azul, rede de farmácias Drogaria Navegantes, mercado Costa Verde, rádio Maré FM
+(pagode e funk), jornal *A Tribuna da Aurora*.
+
+**Costumes**: aplaudir o pôr do sol no calçadão; molhar o pé no mar no réveillon; não
+subir o morro de vidro fechado (sinal de polícia); chamar todo mundo de "parceiro";
+churrasco na laje todo domingo; missa dos pescadores às 5h na Matriz.
+
+**Sons e cheiros**: buzina do navio na entrada do canal, gaivotas, sino das 18h, funk de
+caixa de som portátil na areia, cheiro de maresia e de peixe no cais.

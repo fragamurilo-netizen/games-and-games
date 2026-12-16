@@ -47,3 +47,14 @@ moradores cada) e ~1.800 sítios, chácaras e fazendas espalhados somam os outro
 A cada 8–15 km de rodovia: posto com conveniência (cap. 14.8), borracharia, restaurante
 de estrada (PF, buffet), venda de produtos locais, ponto de ônibus de concreto, capela
 de beira de estrada, motel, ferro-velho, oficina. Tudo com dono e funcionários reais.
+
+## 5. Detalhes próprios do campo
+
+- Placas pintadas à mão: "vende-se mel", "ovos caipira", "pamonha quentinha", "cuidado gado na pista".
+- Porteiras de madeira com mata-burro; cachorro deitado na sombra da porteira.
+- Cruzes de beira de estrada com flores de plástico nas curvas perigosas.
+- Caminhões de cana derrubando colmos na estrada; fumaça doce da usina.
+- Ponto de ônibus de concreto pintado com propaganda de candidato antigo.
+- Vendinha com orelhão desativado, banco de madeira e cerveja gelada no isopor.
+- Poeira vermelha no cerrado, lama na chuva, sol forte refletindo no asfalto quente.
+- Revoadas de maritacas ao amanhecer; sapos e grilos à noite; céu cheio de estrelas.

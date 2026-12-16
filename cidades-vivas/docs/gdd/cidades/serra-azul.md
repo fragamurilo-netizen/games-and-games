@@ -165,3 +165,29 @@ cervejaria Edelweiss, chalés de pousada (cada um diferente), delegacia, hospita
 Vento nas araucárias, sino da igreja de pedra, lareira estalando, cascata, sinos de vento
 dos chalés, música de câmara no festival. Cores: verde-escuro da mata, branco da neblina,
 roxo e azul das hortênsias, madeira escura, pedra cinza.
+
+## 8. Detalhes próprios de Serra Azul
+
+**Na rua e na paisagem**
+- Hortênsias azuis e roxas nos canteiros e nas cercas de madeira.
+- Casas enxaimel com floreiras nas janelas, telhados íngremes, chaminés soltando fumaça.
+- Geada no gramado e nos carros em julho; turistas tirando foto do vidro congelado.
+- Placas bilíngues em português e alemão no Centro Alpino.
+- Neblina que esconde a rua inteira às 7h e se dissolve às 10h.
+- Araucárias com pinhões caídos na calçada (as pessoas catam).
+- Fila de turistas na chocolateria no fim de semana; ninguém na segunda.
+- Vacas leiteiras no acostamento da Linha Bonita.
+- Luzes de Natal em todas as casas de novembro a janeiro (multa da prefeitura para quem não enfeita, costume local).
+
+**Comida e bebida local**: fondue de queijo e de chocolate, truta grelhada, café colonial
+com 40 itens, cuca de banana, pinhão cozido na chapa, vinho colonial de garrafão, chocolate
+quente espesso, cerveja artesanal Edelweiss.
+
+**Marcas e lugares do dia a dia**: ônibus Serrana Turismo, chocolaterias Lenz e Bergmann,
+padaria Konditorei Schmidt, rádio Montanha FM (música clássica e sertaneja).
+
+**Costumes**: cumprimentar todo mundo na rua; fechar o comércio ao meio-dia; desconfiar de
+quem é "de fora"; desfile de Natal com crianças de anjo; missa em alemão uma vez por mês.
+
+**Sons e cheiros**: vento nas araucárias, sinos, lenha estalando, rio correndo nas pedras,
+cheiro de chocolate na Rua Coberta e de eucalipto na estrada.

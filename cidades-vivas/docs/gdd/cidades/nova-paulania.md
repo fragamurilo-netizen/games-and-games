@@ -222,3 +222,32 @@ Clínicas Paulano, Presídio de Segurança Máxima Paulânia II, Sambódromo, Pa
 Buzinas, sirenes, helicópteros, metrô, garoa no asfalto, ambulantes, funk e sertanejo
 de carro, culto ao longe. Cores: cinza, concreto, neon da Vila Bonita, vermelho das
 lanternas, tijolo do Jardim Esperança.
+
+## 8. Detalhes próprios de Nova Paulânia
+
+**Na rua e na paisagem**
+- Garoa fina que deixa o asfalto sempre úmido de manhã; céu cinza por dias.
+- Fios de ônibus elétrico (trólebus) sobre as avenidas do centro.
+- Pichações em prédios altos ("como chegaram lá?") com letras verticais próprias da cidade.
+- Motoboys em fila no corredor da marginal; baú de entrega com logos inventados.
+- Faixa exclusiva de ônibus pintada de vermelho; marronzinhos (agentes de trânsito) multando.
+- Bancas de jornal 24 h na Vila Bonita vendendo de tudo.
+- Fila na porta do Mercadão no sábado de manhã; pastel de bacalhau na mão.
+- Cracolândia (Boca do Centro) com tendas de ONG e viaturas paradas; trabalhadores sociais com colete.
+- Arranha-céus com letreiros no topo acesos à noite; helicópteros pousando no Coroa.
+- Feira de rua em cada bairro num dia da semana, com xepa no fim.
+
+**Comida e bebida local**: sanduíche de mortadela, pastel de feira com caldo de cana,
+pizza no domingo (a cidade tem mais pizzaria que padaria), virado à paulista na segunda,
+comida nordestina na Zona Leste, lámen na Vila Hikari, café coado em copo americano.
+
+**Marcas e lugares do dia a dia**: metrô MetroPaulânia (linhas Azul e Prata), ônibus
+da **Paulânia Transportes** (cores por região), táxis brancos,
+supermercados Pão de Mel e Grande Ofertas, rádio Paulânia News (trânsito a cada 15 minutos).
+
+**Costumes**: "meu", "mano", "da hora"; almoçar em 20 minutos; reclamar do trânsito como
+assunto de abertura; pegar a marginal no feriado e ficar parado; happy hour às quintas;
+pagode no domingo à tarde.
+
+**Sons e cheiros**: buzinas, helicópteros, metrô chegando, ambulantes gritando
+"água, água", cheiro de fritura nas esquinas e de esgoto no rio da marginal.

@@ -160,3 +160,30 @@ Eixo (enorme, viva 24 h), sede da Polícia Federal, Complexo Penal do Cerrado, c
 Silêncio do cerrado, vento seco, cigarras, helicópteros oficiais, sirene de batedores,
 forró na Estrutural. Cores: céu azul enorme, terra vermelha, branco do concreto, verde
 do lago, laranja das queimadas.
+
+## 8. Detalhes próprios de Planalto Central
+
+**Na rua e na paisagem**
+- Céu enorme e azul, sem prédios altos fora do centro; nuvens de chuva visíveis a 30 km.
+- Terra vermelha em tudo na seca: carros, sapatos, barras de calça.
+- Placas de endereço por siglas e números (SQ 12, Bloco C) que confundem quem é de fora.
+- Tesourinhas (trevos de retorno) com pedestres atravessando por baixo.
+- Carros oficiais pretos com placa de bronze e motorista de terno esperando na porta.
+- Ipês floridos (roxo em junho, amarelo em agosto, branco em setembro) pelas superquadras.
+- Umidade de 15% na seca: bacias de água nos escritórios, gente com lábio rachado.
+- Queimadas no horizonte e fumaça cobrindo o pôr do sol em setembro.
+- Feira enorme na Cidade dos Candangos aos domingos, com forró ao vivo.
+
+**Comida e bebida local**: pamonha e galinhada (influência goiana), pequi no arroz (quem
+gosta, adora; quem não gosta, odeia), comida nordestina nas satélites, restaurantes caros
+de lobista no Lago, pastel da rodoviária.
+
+**Marcas e lugares do dia a dia**: metrô MetrôCerrado, BRT Eixo Sul, ônibus Planalto
+Urbano, supermercado Grande Cerrado, rádio Cidade Capital (política o dia inteiro).
+
+**Costumes**: perguntar "você é de onde?" porque ninguém é da cidade; Eixo fechado para
+lazer aos domingos; feriado prolongado esvazia a capital; servidor público almoça 2 horas;
+falar de política em qualquer mesa.
+
+**Sons e cheiros**: silêncio do cerrado, cigarras, sirene de batedores, helicópteros,
+forró de domingo, cheiro de terra seca e de fumaça de queimada.
