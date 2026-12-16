@@ -16,7 +16,7 @@ primeiras missões.
 
 1. **Porto Aurora — "Herança"**. Você chega para enterrar o tio Ciro, dono de um quiosque
    na orla. Descobre que ele devia ao Comando da Maré e guardava um caderno com segredos de
-   meia cidade. Quem quer o caderno: a facção, um delegado e Dodô Valadares, da mansão.
+   meia cidade. Quem quer o caderno: a facção, um delegado e Rodolfo Valadares, da mansão.
 2. **Nova Paulânia — "Concreto"**. O caderno leva ao Sindicato do Asfalto e a uma
    construtora que lava dinheiro. Ascensão na metrópole: empresário, criminoso, ou os dois.
 3. **Serra Azul — "Neblina"**. O cassino do hotel Palácio das Hortênsias e a Liga da

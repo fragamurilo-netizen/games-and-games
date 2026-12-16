@@ -43,7 +43,7 @@ Não é "enchimento". Cada trecho tem motivo para parar:
 
 | Região | Fica entre | O que tem |
 |---|---|---|
-| **Vale do Capim-Santo** | Porto Aurora e Serra Azul | sítios de banana, pesque-pague, alambique de cachaça, festa junina na vila, motel de estrada "Recanto dos Amantes" |
+| **Vale do Capim-Santo** | Porto Aurora e Serra Azul | sítios de banana, pesque-pague, alambique de cachaça, festa junina na vila, Motel Estrela da Serra, na beira da rodovia |
 | **Canaviais de Santa Edwiges** | Nova Paulânia e Planalto | usina de etanol, boias-frias, rodeio, caminhões bitrem, pista de pouso clandestina |
 | **Cerrado do Buriti** | Planalto e Ribeira | fazendas de soja, garimpo abandonado, assentamento, igrejinha, posto 24 h "Rei da Estrada" |
 | **Mata do Jaraqui** | ao redor de Ribeira | trilhas, comunidade ribeirinha, madeireira ilegal, pista de caça, flutuantes |
@@ -130,11 +130,11 @@ Marcos: farol, pier de pesca, teleférico ao morro do mirante, estádio do Auror
 | Bairro | Classe | Cara | Destaques |
 |---|---|---|---|
 | **Avenida Imperial** | A | torres de vidro, sedes de banco | bolsa de valores, edifício Coroa (o mais alto do estado, 58 andares), heliponto |
-| **Centro Histórico** | C/D | prédios art déco, galerias | viaduto do Chá-Mate, Theatro Municipal, cracolândia (tratada com seriedade), mercadão |
-| **Liberdade Nova** | B/C | comércio oriental, lanternas | feira de domingo, karaokê, restaurantes |
+| **Centro Histórico** | C/D | prédios art déco, galerias | Viaduto Imperador, Theatro Municipal, a "Boca do Centro" (cena aberta de uso de drogas, tratada com seriedade), mercadão |
+| **Vila Hikari** | B/C | comércio oriental, lanternas | feira de domingo, karaokê, restaurantes |
 | **Vila Bonita** | B | boêmio, bares e grafite | baladas, estúdios de tatuagem, **casa noturna Velvet 22** |
 | **Jardim Esperança** | E | favela enorme em vale | maior comunidade do estado, baile de rua de 2 mil pessoas |
-| **Morumbi Alto** | A | mansões com muro, seguranças | condomínio Alphaville do Sol, helipontos particulares |
+| **Alto do Jequitibá** | A | mansões com muro, seguranças | condomínio Reserva Jequitibá, helipontos particulares |
 | **Zona Industrial Leste** | D | fábricas, linha de trem | desmanche, galpões, rachas noturnos |
 | **Parque Ibirá-Mirim** | — | parque urbano gigante | lagos, museu, pista de corrida, encontros noturnos |
 

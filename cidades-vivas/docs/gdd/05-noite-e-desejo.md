@@ -12,9 +12,10 @@ só cena. Moradores têm vida sexual de verdade, entre eles e com o jogador.
   `ActionGate`, cap. 7).
 - **Consentimento simulado** em todo passo; recusa é respeitada pelo sistema.
 - **Sem violência sexual**, nunca, em nenhuma forma, nem como tema de missão.
-- **Exibição**: cenas de sexo entre adultos existem e são mostradas com **mosaico** na versão
-  inicial (decisão do dono, dez/2026). Uma opção sem mosaico fica para depois e depende da
-  classificação e das regras da loja onde o jogo for publicado.
+- **Exibição**: cenas de sexo entre adultos são mostradas **de verdade e com realismo, mas sem
+  ser explícitas** (decisão do dono, dez/2026): animação completa e natural do casal, com
+  enquadramento, lençol, roupa, luz e posição de câmera que nunca mostram genitais nem ato
+  explícito. Sem mosaico, porque não há nada a esconder.
 
 ## 5.1 Atração e química
 
@@ -42,10 +43,15 @@ só cena. Moradores têm vida sexual de verdade, entre eles e com o jogador.
 
 - Ativação em cama, sofá, banheira, piscina, carro, motel, praia deserta à noite (com risco
   de flagra e multa por ato obsceno).
-- Apresentação: câmera aproxima, iluminação baixa, animação completa do casal (ou trio) com
-  **mosaico** sobre as partes íntimas, sons e música; depois, roupas no chão, lençol
-  bagunçado, cabelo despenteado. Opções de menu: *Mosaico* (padrão), *Só sugestão* (corte
-  para depois) e *Desligado*.
+- Apresentação: preliminares com beijo, carícia e tirar a roupa (até a roupa íntima ou com o
+  corpo coberto); depois, câmera aproxima, iluminação baixa, e o casal (ou trio) tem uma
+  animação realista de sexo com corpos cobertos por lençol ou enquadrados de forma que nada
+  explícito aparece, com respiração, expressões no rosto, sons e música. No fim, roupas no
+  chão, lençol bagunçado, cabelo despenteado, conversa ou cigarro na cama. Opções de menu:
+  *Realista* (padrão), *Só sugestão* (corte para depois) e *Desligado*.
+- **Animação**: feita com a mesma técnica de interação a dois do cap. 7.1 (pontos de
+  contato, IK de mãos), ajustada a corpos de alturas e pesos diferentes, para não ter
+  atravessamento nem pose de boneco.
 - **NPCs também fazem**: casais da simulação têm vida sexual na própria casa, no motel ou no
   carro, com frequência que depende de desejo, química, rotina e filhos em casa. Com porta
   fechada o jogador não vê (só ouve se estiver perto); ao entrar, flagra, com reação.
@@ -81,7 +87,7 @@ Mansão de festas na **Ilha do Coral** (Porto Aurora), lugar emblemático do lad
 
 - 3 andares, piscina com borda infinita e gruta, jardim tropical, quadra, salão de festas,
   sala de jogos, adega, cinema, suítes temáticas, casa de hóspedes, heliponto, píer.
-- **Dono inicial**: o empresário de entretenimento **Rodolfo "Dodô" Valadares**, 61 anos,
+- **Dono inicial**: o empresário de entretenimento **Rodolfo Valadares**, 61 anos,
   dono da revista masculina *Brasa* e da casa noturna Velvet 22. Personagem original,
   carismático, decadente, endividado com a Liga da Serra.
 - **Festas** semanais (sexta) com convidados VIP da simulação: modelos, jogadores de futebol,

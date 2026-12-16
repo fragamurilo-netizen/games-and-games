@@ -22,6 +22,12 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 6 | [06-jogador-e-economia.md](06-jogador-e-economia.md) | história, carreiras, negócios, dinheiro, progressão, missões |
 | 7 | [07-animacao-e-tecnologia.md](07-animacao-e-tecnologia.md) | animações reais, simulação em camadas, streaming, desempenho |
 | 8 | [08-producao.md](08-producao.md) | marcos, ordem de construção, métricas de "pronto" |
+| 9 | [09-sociedade-e-cultura.md](09-sociedade-e-cultura.md) | sotaques, fé, futebol, música, carnaval, comida, mídia, política, desigualdade |
+| 10 | [10-transporte.md](10-transporte.md) | trânsito inteligente, transporte público, veículos do jogador, estradas |
+| 11 | [11-elenco.md](11-elenco.md) | personagens da história por cidade e arcos secundários |
+| 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
+| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, tempo, salvar, opções |
+| 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | catálogo de ~420 interiores: moradias, comércio, Estado, indústria, submundo |
 
 ## Visão em uma frase
 
@@ -85,11 +91,26 @@ em cinco cidades brasileiras originais.
 Os números saem dos dados (lotes × plantas × moradias), não de sorteio. Ninguém é figurante:
 quem anda na calçada tem ficha completa.
 
+## Tom
+
+**Adulto, sério e pé no chão.** O jogo é feito para adultos e se leva a sério: drama, crime,
+desejo e desigualdade tratados com peso, no tom de um bom filme ou série brasileira policial,
+não de paródia. Humor existe só onde existe na vida (a conversa do bar, a ironia de um
+personagem), nunca como galhofa do jogo com o próprio mundo.
+
+- **Nomes sérios e críveis**: pessoas, ruas, empresas, facções, marcas e lugares soam como
+  nomes reais do Brasil. Nada de trocadilho, nome engraçadinho, sátira de marca ou piada
+  com sexo no nome. Apelidos existem como no Brasil real (Zé, Kaique "Farol"), sem caricatura.
+- **Rádio, TV e anúncios** no mesmo tom: programas e propagandas plausíveis, não sátira.
+- **Violência e sexo** com consequência e emoção, nunca como piada.
+
 ## O que este jogo **não** é
+
+- Não tem modo online nem suporte a mods: é uma experiência para um jogador.
 
 - Não é cópia: nenhum nome, mapa, personagem ou missão de outro jogo.
 - **Sexo só entre adultos.** Moradores têm vida sexual; cenas entre adultos são mostradas
-  com mosaico na versão inicial (cap. 5). Crianças e adolescentes ficam **totalmente fora**
+  de verdade, com realismo, mas sem ser explícitas (cap. 5). Crianças e adolescentes ficam **totalmente fora**
   de qualquer conteúdo sexual, de nudez ou de vida noturna adulta.
 - **Crianças e adolescentes não podem ser mortos nem atacados.** Eles existem na vida
   simulada (escola, família, brincadeira) e são protegidos pelo código (cap. 4.5).

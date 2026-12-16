@@ -20,12 +20,13 @@ Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no
 | 3 | **Porto Aurora completa** | gerador de território, os 7 bairros, Morro do Farol, porto, Ilha do Coral, hospital, bombeiros, SAMU, estádio pequeno |
 | 4 | **Violência de verdade** | dano por região, sangue persistente, desmembramento, fogo que se alastra, destruição de paredes e estruturas leves, dano de veículos |
 | 5 | **Vida funda** | emoções, memória, fofoca, árvore genealógica, ciclo da vida, 60 traços, 160 profissões, os sete pecados |
-| 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas com mosaico |
+| 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas realistas não explícitas |
 | 7 | **Crime fundo** | facções, investigação, justiça, presídio, assaltos planejados |
 | 8 | **Primeira estrada** | Rodovia Litorânea, Vale do Capim-Santo, Serra Azul |
 | 9 | **Metrópole** | Nova Paulânia com aeroporto, metrô, Paulânia Arena, Jardim Esperança |
 | 10 | **Norte e capital** | Ribeira do Norte (barcos, cheia), Planalto Central, cerrado, canaviais |
 | 11 | **História "Maré Alta"** | cinco capítulos, finais, modos Vida Livre, Assumir morador e Dinastia |
+| 11b | **Cultura e campo** | sotaques e falas por molde, fé, futebol estadual, carnaval, TV e rádio, fazendas, animais, desastres |
 | 12 | **Acabamento** | salvar/carregar, opções, acessibilidade, legendas, áudio completo, otimização |
 
 ## 8.3 Métricas de "pronto" por cidade
@@ -51,6 +52,10 @@ Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no
 | `data/fire.json` | propriedades de fogo por material (ou campos em `surfaces.json`) |
 | `data/events.json` | calendário: feriados, jogos, festas, eleições |
 | `data/story/*.json` | capítulos, missões, personagens e ramificações da história |
+| `data/slang.json` | gírias por grupo e geração |
+| `data/clubs.json` | clubes, jogadores, tabela do estadual |
+| `data/animals.json` | espécies, biomas, comportamento |
+| `data/disasters.json` | desastres, gatilhos, efeitos |
 | `data/anims/*.json` | catálogo de animações: clipe, camada, máscara, pontos de contato |
 
 ## 8.5 Riscos
@@ -59,6 +64,6 @@ Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no
 |---|---|
 | Desempenho com milhares de moradores | camadas de simulação + C++ cedo (marco 1), medir sempre |
 | Animação ruim derruba tudo | marco 2 inteiro dedicado; captura própria |
-| Conteúdo sexual e lojas | mosaico por padrão, regras de idade no código, checar regras da loja antes de publicar |
+| Conteúdo sexual e lojas | cenas não explícitas, regras de idade no código, checar regras da loja antes de publicar |
 | Escopo infinito | cada marco jogável; cidade nova só depois da anterior passar nas métricas |
 | Repetição visual | variação por bairro e geração guiada; revisão por fotos em todo PR |
