@@ -31,6 +31,7 @@ var f_body: Font
 var f_med: Font
 var root: Control
 var map: MiniMap
+var map_mat: ShaderMaterial          ## borda do minimapa (pisca vermelho e azul com polícia atrás)
 var map_view: SubViewport
 var map_holder: Control
 var lbl_place: Label
@@ -57,6 +58,10 @@ var dossier: PanelContainer
 var dossier_body: VBoxContainer
 var taxi_panel: PanelContainer
 var taxi_list: VBoxContainer
+var _taxi_pick := 0
+var _prompt_text := ""
+var _pause_grid: GridContainer
+var _pause_hint: Label
 var pause: Control
 var intro: Control
 var bubbles: Control
@@ -175,6 +180,7 @@ func _build_map() -> void:
 uniform vec2 size = vec2(360.0, 214.0);
 uniform float radius = 16.0;
 uniform vec4 border : source_color = vec4(1.0, 1.0, 1.0, 0.18);
+uniform vec4 alert : source_color = vec4(0.0);
 float sd_round(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 void fragment() {
 	vec2 p = (UV - 0.5) * size;
@@ -183,6 +189,8 @@ void fragment() {
 	float inside = 1.0 - smoothstep(-0.8, 0.8, d);
 	float edge = 1.0 - smoothstep(0.0, 1.4, abs(d + 1.2));
 	vec3 rgb = mix(c.rgb, border.rgb, edge * border.a * 3.0);
+	float ring = 1.0 - smoothstep(0.0, 7.0, abs(d + 4.0));
+	rgb = mix(rgb, alert.rgb, ring * alert.a);
 	float vig = smoothstep(0.0, -36.0, d);
 	COLOR = vec4(rgb * mix(0.78, 1.0, vig), max(c.a, 0.93) * inside);
 }"""
@@ -190,6 +198,7 @@ void fragment() {
 	m.shader = sh
 	m.set_shader_parameter("size", MAP_SIZE)
 	tr.material = m
+	map_mat = m
 	map_holder.add_child(tr)
 	# distância até o destino (em cima, à esquerda, dentro do mapa)
 	lbl_dist = label("", f_cond, 26, TXT)
@@ -374,29 +383,72 @@ func _build_pause() -> void:
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 26)
 	col.add_child(sp)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 10)
-	col.add_child(grid)
-	var keys := [
-		["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
-		["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
-		["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
-		["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
-		["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
-		["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
-	]
-	for k: Array in keys:
-		grid.add_child(_keycap(k[0]))
-		var l := label(k[1], f_body, 22, DIM, false)
-		l.custom_minimum_size = Vector2(320, 0)
-		grid.add_child(l)
+	_pause_grid = GridContainer.new()
+	_pause_grid.columns = 4
+	_pause_grid.add_theme_constant_override("h_separation", 22)
+	_pause_grid.add_theme_constant_override("v_separation", 10)
+	col.add_child(_pause_grid)
 	var sp2 := Control.new()
 	sp2.custom_minimum_size = Vector2(0, 30)
 	col.add_child(sp2)
-	var hint := label("Esc para voltar  ·  F10 para sair do jogo", f_med, 26, TXT)
-	col.add_child(hint)
+	_pause_hint = label("", f_med, 26, TXT)
+	col.add_child(_pause_hint)
+	_fill_pause_keys()
+
+
+## Lista de comandos da pausa: do teclado ou do controle, conforme o que está sendo usado.
+func _fill_pause_keys() -> void:
+	for c in _pause_grid.get_children():
+		_pause_grid.remove_child(c)
+		c.queue_free()
+	var keys: Array
+	if Pad.active:
+		keys = [
+			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar (no carro e no cavalo: girar a câmera)"],
+			["pad:ls", "Correr (toque liga até soltar o analógico)"], ["pad:b", "Agachar (sem barulho)"],
+			["pad:a", "Interagir / segure para arrombar"], ["pad:y", "Entrar, roubar ou sair do veículo / montar e desmontar"],
+			["pad:rt", "Bater / atirar / acelerar"], ["pad:lt", "Mirar / frear e ré"],
+			["pad:rb", "Freio de mão / pular / saltar"], ["pad:rb+pad:rstick", "A pé: girar e inclinar a câmera"],
+			["pad:x", "Recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
+			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Modo de tiro / sirene (viatura)"],
+			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
+			["pad:rs", "Câmera de volta ao padrão"], ["pad:touch", "Câmera isométrica ou aberta (R1 + R3 também)"],
+			["pad:back", "Mapa (✕ marca destino, gatilhos dão zoom)"], ["pad:start", "Pausa"],
+			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
+		]
+		_pause_hint.text = "%s ou %s para voltar  ·  F10 para sair do jogo" % [Pad.label("start"), Pad.label("b")]
+	else:
+		keys = [
+			["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
+			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
+			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
+			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
+			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
+			["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
+		]
+		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"
+	for k: Array in keys:
+		_pause_grid.add_child(_keycap(k[0]))
+		var l := label(k[1], f_body, 22, DIM, false)
+		l.custom_minimum_size = Vector2(320, 0)
+		_pause_grid.add_child(l)
+
+
+## O jogador trocou entre teclado e controle: refaz os ícones que estão na tela.
+func on_pad_switched() -> void:
+	set_prompt(_prompt_text)
+	if pause.visible:
+		_fill_pause_keys()
+	if taxi_panel.visible:
+		taxi_highlight(_taxi_pick)
+
+
+## Destaca a linha escolhida no menu do táxi (controle: direcional ↑↓ e ✕).
+func taxi_highlight(i: int) -> void:
+	_taxi_pick = i
+	var rows := taxi_list.get_children().slice(2)
+	for r in rows.size():
+		(rows[r] as CanvasItem).modulate = Color(1, 0.86, 0.35) if Pad.active and r == i else Color.WHITE
 
 
 func _build_intro() -> void:
@@ -429,7 +481,16 @@ func show_intro(city_name: String, sub: String) -> void:
 	tw.tween_property(intro, "modulate:a", 0.0, 1.5)
 
 
-func _keycap(k: String) -> PanelContainer:
+func _keycap(k: String) -> Control:
+	if k.begins_with("pad:"):
+		# botões do controle: "pad:a" ou vários juntos, "pad:ls+pad:b"
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for part in k.split("+"):
+			hb.add_child(PadGlyph.make(part.trim_prefix("pad:"), f_cond, 30.0))
+		return hb
 	var pc := PanelContainer.new()
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(1, 1, 1, 0.08)
@@ -513,6 +574,7 @@ func _ledger_line(text: String) -> void:
 ## Mostra as ações disponíveis, empilhadas no canto de baixo à direita: texto e tecla.
 ## Formato: "F  Sair do veículo     E  Interagir" (dois espaços entre tecla e texto, cinco entre ações).
 func set_prompt(text: String) -> void:
+	_prompt_text = text
 	for c in prompt_box.get_children():
 		prompt_box.remove_child(c)
 		c.queue_free()
@@ -528,7 +590,7 @@ func set_prompt(text: String) -> void:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kv.size() == 2:
 			hb.add_child(label(kv[1].to_upper(), f_med, 23, TXT))
-			hb.add_child(_keycap(kv[0]))
+			hb.add_child(_keycap(Pad.prompt_key(kv[0])))
 		else:
 			hb.add_child(label(part, f_med, 22, DIM))
 		prompt_box.add_child(hb)
@@ -627,9 +689,11 @@ func mark_taxi(t: Vehicle) -> void:
 func show_taxi_menu(open: bool, options: Array) -> void:
 	taxi_panel.visible = open
 	for c in taxi_list.get_children():
+		taxi_list.remove_child(c)
 		c.queue_free()
 	if not open:
 		return
+	_taxi_pick = 0
 	taxi_list.add_child(label("TÁXI  ·  para onde?", f_cond, 34, TXT, false))
 	var bar := ColorRect.new()
 	bar.color = Color("f4d03f")
@@ -642,6 +706,7 @@ func show_taxi_menu(open: bool, options: Array) -> void:
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
 		hb.add_child(_keycap(str(i + 1)))
+		hb.modulate = Color(1, 0.86, 0.35) if Pad.active and i == _taxi_pick else Color.WHITE
 		hb.add_child(label(o["nome"], f_body, 24, TXT, false))
 		var fare := 6 + int(p.global_position.distance_to(o["pos"]) * 0.035)
 		var lf := label("R$ %d" % fare, f_med, 22, DIM, false)
@@ -665,12 +730,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 		else:
 			toggle_pause()
 		get_viewport().set_input_as_handled()
+	elif pause.visible and ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_B:
+		toggle_pause()
+		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("sair") and get_tree().paused:
 		get_tree().quit()
 
 
 func toggle_pause() -> void:
 	pause.visible = not pause.visible
+	if pause.visible:
+		_fill_pause_keys()
 	get_tree().paused = pause.visible
 
 
@@ -858,6 +928,11 @@ func _process(delta: float) -> void:
 	else:
 		lbl_dist.text = ""
 	map.queue_redraw()
+	if map_mat:
+		var alert := Color(0, 0, 0, 0)
+		if int(game.crime.wanted) > 0:
+			alert = Color(1.0, 0.23, 0.29, 0.85) if (Time.get_ticks_msec() / 400) % 2 == 0 else Color(0.23, 0.48, 1.0, 0.85)
+		map_mat.set_shader_parameter("alert", alert)
 	compass.queue_redraw()
 	_update_bubbles()
 
@@ -919,12 +994,27 @@ static func _fmt(v: int) -> String:
 
 class MiniMap:
 	extends Control
+	## Minimapa que gira com a câmera. Por baixo, o mapa do estado com as ruas, calçadas, prédios,
+	## praças e matas desenhadas de perto (StateMap); por cima, carros, ônibus, polícia, ícones dos
+	## serviços (hospital, delegacia, escola, mercado, hotel, bombeiros), nomes das ruas, rota do
+	## GPS e marcas na borda para o destino e a casa quando ficam fora do quadro. Afasta o zoom
+	## dirigindo rápido.
+	const ZOOM_FOOT := 2.1
+	const ZOOM_FAST := 1.0
+	const POI := {
+		"hospital": ["saude", Color("d64545")], "upa": ["saude", Color("d64545")], "posto_saude": ["saude", Color("e06767")],
+		"delegacia": ["policia", Color("2f5fb3")], "batalhao": ["policia", Color("2f5fb3")], "base_policia": ["policia", Color("3d6fc4")],
+		"bombeiros": ["fogo", Color("e0612f")], "escola": ["escola", Color("d39a22")], "creche": ["escola", Color("d39a22")],
+		"faculdade": ["escola", Color("b9861c")], "hotel": ["cama", Color("8a5fb0")], "pousada": ["cama", Color("8a5fb0")],
+		"supermercado": ["carrinho", Color("2e9e6a")], "atacarejo": ["carrinho", Color("2e9e6a")],
+	}
 	var game: Node
 	var tex: ImageTexture
 	var origin := Vector2.ZERO
-	var scale_px := 2.1
+	var scale_px := ZOOM_FOOT
 	var taxi: Vehicle
 	var route := PackedVector3Array()
+	var _cells: Dictionary = {}       # Vector2i -> {"names": [[nome, a, b]], "pois": [[uso, pos]]}
 
 	func build_image() -> void:
 		var nav: Nav = game.nav
@@ -979,6 +1069,48 @@ class MiniMap:
 	func _to_map(p: Vector3) -> Vector2:
 		return Vector2(p.x - origin.x, p.z - origin.y)
 
+	## Nomes de rua (trechos retos compridos) e serviços de uma célula do mapa grande; guardado.
+	func _cell_info(cv: CostaVerde, k: Vector2i) -> Dictionary:
+		if _cells.has(k):
+			return _cells[k]
+		var names: Array = []
+		for rd: Dictionary in cv.data.roads_in_cell(k.x, k.y):
+			var nm := String(rd["name"])
+			if nm == "":
+				continue
+			var pts: PackedVector3Array = rd["pts"]
+			var fl: PackedByteArray = rd["flags"]
+			# junta pontos seguidos enquanto a via segue quase reta
+			var i := 0
+			while i < pts.size() - 1:
+				if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+					i += 1
+					continue
+				var a := Vector2(pts[i].x, pts[i].z)
+				var j := i + 1
+				var dir := (Vector2(pts[j].x, pts[j].z) - a).normalized()
+				while j + 1 < pts.size():
+					var nd := (Vector2(pts[j + 1].x, pts[j + 1].z) - Vector2(pts[j].x, pts[j].z)).normalized()
+					if nd.dot(dir) < 0.985:
+						break
+					j += 1
+				var b := Vector2(pts[j].x, pts[j].z)
+				if a.distance_to(b) > 24.0:
+					names.append([nm, a, b])
+				i = j
+		var pois: Array = []
+		var civic: CivicPlan = CivicPlan._shared if CivicPlan._shared_for == cv.data else null
+		if civic:
+			for bd: Dictionary in cv.data.buildings_in_cell(k.x, k.y):
+				var uso := String(civic.info(int(bd["id"])).get("uso", ""))
+				if POI.has(uso):
+					pois.append([uso, Vector2(float(bd["x"]), float(bd["z"]))])
+		var info := {"names": names, "pois": pois}
+		_cells[k] = info
+		if _cells.size() > 80:
+			_cells.erase(_cells.keys()[0])
+		return info
+
 	func _draw() -> void:
 		if tex == null or game.player == null:
 			return
@@ -986,18 +1118,30 @@ class MiniMap:
 		var cam: CameraRig = game.camera
 		var f := cam.forward_flat()
 		var ang := -PI * 0.5 - atan2(f.z, f.x)
+		# zoom abre com a velocidade (dirigindo rápido dá para ver o próximo cruzamento)
+		var kmh := 0.0
+		var my_car: Vehicle = null
+		if game.player.mode == Player.DRIVE and is_instance_valid(game.player.vehicle):
+			my_car = game.player.vehicle
+			kmh = absf(my_car.speed) * 3.6
+		var zt := lerpf(ZOOM_FOOT, ZOOM_FAST, clampf((kmh - 25.0) / 70.0, 0.0, 1.0))
+		scale_px = lerpf(scale_px, zt, 0.04)
 		var c := size * 0.5 + Vector2(0, 26)
-		var pp: Vector2 = _to_map(game.player.global_position)
+		var ppos: Vector3 = game.player.global_position
+		var pp: Vector2 = _to_map(ppos)
 		draw_set_transform(c, ang, Vector2(scale_px, scale_px))
-		# o estado inteiro por baixo (mapa de Costa Verde + ruas das células de perto)
+		# o estado inteiro por baixo (mapa de Costa Verde + ruas, prédios e matas das células de perto)
 		var costa: CostaVerde = game.get("costa")
 		if costa:
-			var ppos: Vector3 = game.player.global_position
 			StateMap.draw_world(self, costa, Vector2(ppos.x, ppos.z), ppos)
 		draw_texture(tex, -pp)
+		# carros (na cor de cada um), estacionados e andando
+		_draw_cars(pp, ppos, my_car)
 		# pontos de ônibus
 		for st: Dictionary in game.city.bus_stops:
-			draw_circle(_to_map(st["pos"]) - pp, 1.6, Color("3cc8c0"))
+			var sp := _to_map(st["pos"]) - pp
+			draw_circle(sp, 2.4, Color(0, 0, 0, 0.45))
+			draw_circle(sp, 1.8, Color("3cc8c0"))
 		# polícia
 		for car: Vehicle in game.crime.cars:
 			if is_instance_valid(car):
@@ -1007,10 +1151,6 @@ class MiniMap:
 				draw_circle(_to_map(cop.global_position) - pp, 1.8, Color("4d8dff"))
 		if is_instance_valid(taxi):
 			draw_circle(_to_map(taxi.global_position) - pp, 3.2, Color("f4d03f"))
-		var home: Building = game.city.index.building(int(game.sim.player_home.get("bid", -1)))
-		if home:
-			var hp := _to_map(home.entrance_world) - pp
-			draw_rect(Rect2(hp - Vector2(2.5, 2.5), Vector2(5, 5)), Color("ff6b4a"))
 		# rota do GPS: contorno escuro e linha rosa por cima, e o alfinete do destino
 		if route.size() >= 2:
 			var rp := PackedVector2Array()
@@ -1018,25 +1158,242 @@ class MiniMap:
 				rp.append(_to_map(q) - pp)
 			draw_polyline(rp, Color(0.1, 0.02, 0.06, 0.55), 7.0 / scale_px, true)
 			draw_polyline(rp, Hud.ROUTE, 4.6 / scale_px, true)
-			var dp := rp[rp.size() - 1]
-			draw_circle(dp, 3.8, Color(0, 0, 0, 0.5))
-			draw_circle(dp, 3.0, Hud.ROUTE)
-			draw_circle(dp, 1.2, Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var to_screen := func(w: Vector2) -> Vector2: return c + (w - Vector2(ppos.x, ppos.z)).rotated(ang) * scale_px
+		# nomes de rua e ícones dos serviços (sempre em pé, na tela)
+		if costa and costa.ready_ok:
+			_draw_street_names(costa, ppos, to_screen)
+			_draw_pois(costa, ppos, to_screen)
+		# casa e destino: no mapa ou presos na borda apontando para onde estão
+		var home: Building = game.city.index.building(int(game.sim.player_home.get("bid", -1)))
+		if home:
+			_edge_marker(to_screen.call(Vector2(home.entrance_world.x, home.entrance_world.z)), "casa", Color("ff6b4a"))
+		if route.size() >= 2:
+			var dq: Vector3 = route[route.size() - 1]
+			_edge_marker(to_screen.call(Vector2(dq.x, dq.z)), "destino", Hud.ROUTE)
 		# jogador: seta na direção em que olha
 		var yaw: float = game.player.rotation.y
-		if game.player.mode == Player.DRIVE and is_instance_valid(game.player.vehicle):
-			yaw = game.player.vehicle.rotation.y
+		if my_car:
+			yaw = my_car.rotation.y
 		var wd := Vector2(sin(yaw), cos(yaw)).rotated(ang)
 		var side := Vector2(-wd.y, wd.x)
 		var tip := c + wd * 11.0
 		var pts := PackedVector2Array([tip, c - wd * 7.0 + side * 7.0, c - wd * 3.0, c - wd * 7.0 - side * 7.0])
+		draw_circle(c, 15.0, Color(1, 1, 1, 0.10))
 		draw_colored_polygon(pts, Color.WHITE)
 		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.6), 1.5, true)
-		# norte
-		var n := Vector2(0, -1).rotated(ang) * (minf(size.x, size.y) * 0.5 - 16.0) + size * 0.5
-		draw_circle(n, 11.0, Color(0, 0, 0, 0.55))
-		draw_string(game.hud.f_cond, n + Vector2(-5, 7), "N", HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color.WHITE)
+		# pontos cardeais na borda (N em destaque)
+		var rad := minf(size.x, size.y) * 0.5 - 16.0
+		var font: Font = game.hud.f_cond
+		for i in 4:
+			var nm: String = ["N", "L", "S", "O"][i]
+			var dirv := Vector2(0, -1).rotated(ang + i * PI * 0.5)
+			var at := _clamp_to_frame(size * 0.5 + dirv * 400.0, 16.0)
+			if i == 0:
+				at = dirv * rad + size * 0.5
+				draw_circle(at, 11.0, Color(0, 0, 0, 0.55))
+				draw_string(font, at + Vector2(-5, 7), nm, HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color.WHITE)
+			else:
+				draw_circle(at, 8.0, Color(0, 0, 0, 0.35))
+				var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				draw_string(font, at + Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.75))
+		# escala
+		var m := 50.0 if scale_px > 1.5 else 100.0
+		var bar := m * scale_px
+		var b0 := Vector2(size.x - 18.0 - bar, 24.0)
+		draw_line(b0, b0 + Vector2(bar, 0), Color(0, 0, 0, 0.5), 4.0)
+		draw_line(b0, b0 + Vector2(bar, 0), Color(1, 1, 1, 0.85), 2.0)
+		draw_line(b0 + Vector2(0, -4), b0 + Vector2(0, 2), Color(1, 1, 1, 0.85), 2.0)
+		draw_line(b0 + Vector2(bar, -4), b0 + Vector2(bar, 2), Color(1, 1, 1, 0.85), 2.0)
+		var mt := "%d m" % int(m)
+		var mw := font.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string_outline(font, b0 + Vector2(bar - mw, -6), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.6))
+		draw_string(font, b0 + Vector2(bar - mw, -6), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.9))
+
+	func _car_poly(v: Vehicle, pp: Vector2, grow: float) -> PackedVector2Array:
+		var p := _to_map(v.global_position) - pp
+		var bz := v.global_transform.basis.z
+		var fw := Vector2(bz.x, bz.z).normalized()
+		var sd := Vector2(-fw.y, fw.x)
+		var hl := v.length * 0.5 + grow
+		var hw := v.width * 0.5 + grow
+		return PackedVector2Array([p + fw * hl + sd * hw, p + fw * hl - sd * hw, p - fw * hl - sd * hw, p - fw * hl + sd * hw])
+
+	func _draw_cars(pp: Vector2, ppos: Vector3, mine: Vehicle) -> void:
+		var list: Array = []
+		var tr: Traffic = game.get("traffic")
+		if tr:
+			for v: Vehicle in tr.parked:
+				list.append(v)
+			for cr: Traffic.Car in tr.cars:
+				list.append(cr.v)
+		var rt: RegionTraffic = game.get("region_traffic")
+		if rt:
+			for rc: RegionTraffic.RCar in rt.cars:
+				list.append(rc.v)
+		var reach := 260.0 / scale_px * 2.1
+		for v: Vehicle in list:
+			if not is_instance_valid(v) or v == mine or v.is_police or v == taxi:
+				continue
+			var gp := v.global_position
+			if absf(gp.x - ppos.x) > reach or absf(gp.z - ppos.z) > reach:
+				continue
+			draw_colored_polygon(_car_poly(v, pp, 0.35), Color(0, 0, 0, 0.5))
+			var col := v.color
+			if v.is_bus:
+				col = Color("2f9e8f")
+			elif v.is_taxi:
+				col = Color("f4d03f")
+			draw_colored_polygon(_car_poly(v, pp, 0.0), col)
+
+	func _draw_street_names(cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
+		var k0 := CostaVerde.cell_of(ppos)
+		var here := Vector2(ppos.x, ppos.z)
+		var cands: Array = []
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for e: Array in _cell_info(cv, k0 + Vector2i(dx, dz))["names"]:
+					var a: Vector2 = e[1]
+					var b: Vector2 = e[2]
+					var q := Geometry2D.get_closest_point_to_segment(here, a, b)
+					cands.append([q.distance_to(here), e[0], a, b])
+		cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		var font: Font = game.hud.f_med
+		var used := {}
+		var placed: Array = []
+		var view := Rect2(Vector2(18, 18), size - Vector2(36, 36))
+		for cd: Array in cands:
+			if used.size() >= 4:
+				break
+			var nm: String = cd[1]
+			if used.has(nm):
+				continue
+			var sa: Vector2 = to_screen.call(cd[2])
+			var sb: Vector2 = to_screen.call(cd[3])
+			# o pedaço do trecho que aparece no quadro
+			var cut := _clip(sa, sb, view)
+			if cut.is_empty():
+				continue
+			sa = cut[0]
+			sb = cut[1]
+			var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			if sa.distance_to(sb) < w + 12.0:
+				continue
+			var mid := (sa + sb) * 0.5
+			var clash := false
+			for pq: Vector2 in placed:
+				if pq.distance_to(mid) < 60.0:
+					clash = true
+					break
+			if clash or mid.distance_to(size * 0.5 + Vector2(0, 26)) < 22.0:
+				continue
+			var a := (sb - sa).angle()
+			if a > PI * 0.5:
+				a -= PI
+			elif a < -PI * 0.5:
+				a += PI
+			draw_set_transform(mid, a, Vector2.ONE)
+			draw_string_outline(font, Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.05, 0.06, 0.08, 0.75))
+			draw_string(font, Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.95))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			used[nm] = true
+			placed.append(mid)
+
+	static func _clip(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
+		## Recorta o segmento a-b no retângulo r (Liang-Barsky); vazio se fica todo fora.
+		var t0 := 0.0
+		var t1 := 1.0
+		var d := b - a
+		var p := [-d.x, d.x, -d.y, d.y]
+		var q := [a.x - r.position.x, r.end.x - a.x, a.y - r.position.y, r.end.y - a.y]
+		for i in 4:
+			if absf(p[i]) < 1e-6:
+				if q[i] < 0.0:
+					return PackedVector2Array()
+				continue
+			var t: float = q[i] / p[i]
+			if p[i] < 0.0:
+				t0 = maxf(t0, t)
+			else:
+				t1 = minf(t1, t)
+		if t0 > t1:
+			return PackedVector2Array()
+		return PackedVector2Array([a + d * t0, a + d * t1])
+
+	func _draw_pois(cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
+		var k0 := CostaVerde.cell_of(ppos)
+		var view := Rect2(Vector2(10, 10), size - Vector2(20, 20))
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for e: Array in _cell_info(cv, k0 + Vector2i(dx, dz))["pois"]:
+					var sp: Vector2 = to_screen.call(e[1])
+					if view.has_point(sp):
+						_poi_icon(sp, POI[e[0]][0], POI[e[0]][1])
+
+	func _poi_icon(p: Vector2, kind: String, col: Color) -> void:
+		var w := Color(1, 1, 1, 0.96)
+		draw_circle(p + Vector2(0.8, 1.2), 8.0, Color(0, 0, 0, 0.4))
+		draw_circle(p, 7.5, col)
+		draw_arc(p, 7.5, 0, TAU, 24, Color(1, 1, 1, 0.85), 1.3, true)
+		match kind:
+			"saude":
+				draw_rect(Rect2(p - Vector2(1.3, 4.2), Vector2(2.6, 8.4)), w)
+				draw_rect(Rect2(p - Vector2(4.2, 1.3), Vector2(8.4, 2.6)), w)
+			"policia":
+				var star := PackedVector2Array()
+				for i in 10:
+					var r := 4.6 if i % 2 == 0 else 1.9
+					star.append(p + Vector2(0, -r).rotated(i * PI / 5.0))
+				draw_colored_polygon(star, w)
+			"fogo":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4.8), p + Vector2(3.4, 0.2), p + Vector2(2.4, 3.6),
+					p + Vector2(-2.4, 3.6), p + Vector2(-3.4, 0.2), p + Vector2(-1.2, -1.6)]), w)
+			"escola":
+				draw_rect(Rect2(p + Vector2(-4.4, -3.0), Vector2(4.0, 6.0)), w)
+				draw_rect(Rect2(p + Vector2(0.4, -3.0), Vector2(4.0, 6.0)), w)
+			"cama":
+				draw_rect(Rect2(p + Vector2(-4.6, -0.4), Vector2(9.2, 2.6)), w)
+				draw_rect(Rect2(p + Vector2(-4.6, -2.8), Vector2(3.0, 2.2)), w)
+				draw_rect(Rect2(p + Vector2(-4.6, 2.2), Vector2(1.2, 1.6)), w)
+				draw_rect(Rect2(p + Vector2(3.4, 2.2), Vector2(1.2, 1.6)), w)
+			"carrinho":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-4.4, -3.2), p + Vector2(4.4, -3.2), p + Vector2(3.2, 1.2), p + Vector2(-3.0, 1.2)]), w)
+				draw_circle(p + Vector2(-2.2, 3.0), 1.1, w)
+				draw_circle(p + Vector2(2.2, 3.0), 1.1, w)
+
+	func _clamp_to_frame(sp: Vector2, inset: float) -> Vector2:
+		var ctr := size * 0.5
+		var d := sp - ctr
+		var half := ctr - Vector2(inset, inset)
+		var t := 1.0
+		if absf(d.x) > 0.001:
+			t = minf(t, half.x / absf(d.x))
+		if absf(d.y) > 0.001:
+			t = minf(t, half.y / absf(d.y))
+		return ctr + d * t
+
+	func _edge_marker(sp: Vector2, kind: String, col: Color) -> void:
+		## Dentro do quadro: o alfinete (destino) ou a casinha (casa). Fora: preso na borda, com
+		## uma ponta virada para onde está.
+		var inside := Rect2(Vector2(12, 12), size - Vector2(24, 24)).has_point(sp)
+		var at := sp if inside else _clamp_to_frame(sp, 14.0)
+		if not inside:
+			var dir := (sp - at).normalized()
+			var sd := Vector2(-dir.y, dir.x)
+			draw_colored_polygon(PackedVector2Array([at + dir * 13.0, at + dir * 5.0 + sd * 6.0, at + dir * 5.0 - sd * 6.0]), col)
+		if kind == "destino":
+			if inside:
+				draw_colored_polygon(PackedVector2Array([at, at + Vector2(-5, -9), at + Vector2(5, -9)]), col)
+				at += Vector2(0, -12)
+			draw_circle(at, 7.6, Color(0, 0, 0, 0.5))
+			draw_circle(at, 6.4, col)
+			draw_circle(at, 2.4, Color.WHITE)
+		else:
+			draw_circle(at, 7.6, Color(0, 0, 0, 0.5))
+			draw_circle(at, 6.6, col)
+			var wc := Color(1, 1, 1, 0.96)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4.4), at + Vector2(4.4, -0.4), at + Vector2(-4.4, -0.4)]), wc)
+			draw_rect(Rect2(at + Vector2(-3.0, -0.6), Vector2(6.0, 4.2)), wc)
 
 
 class Stars:

@@ -49,10 +49,12 @@ func _process(delta: float) -> void:
 	if not show:
 		return
 	var cam: Camera3D = game.camera.cam
-	var mouse := get_viewport().get_mouse_position()
-	var target := mouse
-	if bool(p.get("aim_lock")):
-		target = cam.unproject_position(_info.get("chao", _info["alvo"]))
+	# o ponto de mira no chão (vem do mouse, do analógico do controle ou das ferramentas de foto)
+	var ground: Vector3 = _info.get("chao", _info["alvo"])
+	if cam.is_position_behind(ground):
+		visible = false
+		return
+	var target := cam.unproject_position(ground)
 	var locked := _info.get("pessoa") != null
 	if locked and not cam.is_position_behind(_info["alvo"]):
 		target = cam.unproject_position(_info["alvo"])

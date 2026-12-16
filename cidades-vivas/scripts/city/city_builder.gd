@@ -40,6 +40,58 @@ class Result:
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t0 := Time.get_ticks_msec()
+	var r := _begin(def, parent)
+	var t1 := Time.get_ticks_msec()
+	_build_terrain(r)
+	var t2 := Time.get_ticks_msec()
+	_build_roads(r)
+	_build_quadras(r)
+	var t3 := Time.get_ticks_msec()
+	_build_buildings(r)
+	var t4 := Time.get_ticks_msec()
+	for step in _finish_steps():
+		step.call(r)
+	_report(r, [t0, t1, t2, t3, t4])
+	return r
+
+
+## O mesmo que `build`, em partes: chama `pause` (uma corrotina, ex.: esperar um quadro) entre
+## as etapas e entre um prédio e outro, para a tela de carregamento continuar desenhando.
+static func build_staged(def: Dictionary, parent: Node3D, pause: Callable) -> Result:
+	var t0 := Time.get_ticks_msec()
+	var r := _begin(def, parent)
+	var t1 := Time.get_ticks_msec()
+	_build_terrain(r)
+	await pause.call()
+	var t2 := Time.get_ticks_msec()
+	_build_roads(r)
+	_build_quadras(r)
+	await pause.call()
+	var t3 := Time.get_ticks_msec()
+	var holder := _buildings_holder(r)
+	var generated := _generate_interiors(r)
+	var li := -1
+	for lot in r.def.get("lotes", []):
+		li += 1
+		_build_lot(r, holder, generated, li, lot)
+		await pause.call()
+	var t4 := Time.get_ticks_msec()
+	for step in _finish_steps():
+		step.call(r)
+		await pause.call()
+	_report(r, [t0, t1, t2, t3, t4])
+	return r
+
+
+## O que vem depois dos prédios (mobiliário, quintais, ônibus, vagas, sinais, faixas), na ordem.
+static func _finish_steps() -> Array[Callable]:
+	return [
+		_build_street_furniture, _build_props, BackyardFill.build, StreetDressing.build, _build_bus,
+		_build_parking, _build_signals, RoadMarking.build, StreetProps.build,
+	]
+
+
+static func _begin(def: Dictionary, parent: Node3D) -> Result:
 	var r := Result.new()
 	r.def = def
 	r.root = Node3D.new()
@@ -53,27 +105,13 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 		r.quadras.append({"id": q["id"], "rect": Rect2(rr[0], rr[1], rr[2] - rr[0], rr[3] - rr[1]), "def": q})
 	var sp: Array = def.get("spawn_jogador", [0, 0])
 	r.spawn = Vector3(sp[0], CURB_H, sp[1])
-	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
-	var t2 := Time.get_ticks_msec()
-	_build_roads(r)
-	_build_quadras(r)
-	var t3 := Time.get_ticks_msec()
-	_build_buildings(r)
-	var t4 := Time.get_ticks_msec()
-	_build_street_furniture(r)
-	_build_props(r)
-	BackyardFill.build(r)
-	StreetDressing.build(r)
-	_build_bus(r)
-	_build_parking(r)
-	_build_signals(r)
-	RoadMarking.build(r)
-	StreetProps.build(r)
-	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
-		def.get("id", "?"), t1 - t0, t2 - t1, t3 - t2, t4 - t3, Time.get_ticks_msec() - t4,
-		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
 	return r
+
+
+static func _report(r: Result, t: Array) -> void:
+	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
+		r.def.get("id", "?"), t[1] - t[0], t[2] - t[1], t[3] - t[2], t[4] - t[3], Time.get_ticks_msec() - t[4],
+		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
 
 
 # ------------------------------------------------------------------ relevo e mar
@@ -418,22 +456,31 @@ static func _court_lines(b: MeshBatch, c: Rect2, y: float) -> void:
 # ------------------------------------------------------------------ prédios
 
 static func _build_buildings(r: Result) -> void:
-	var holder := Node3D.new()
-	holder.name = "predios"
-	r.root.add_child(holder)
+	var holder := _buildings_holder(r)
 	var generated := _generate_interiors(r)
 	var li := -1
 	for lot in r.def.get("lotes", []):
 		li += 1
-		var bdef: Dictionary = generated.get(li, DB.buildings.get(lot["predio"], {}))
-		if bdef.is_empty():
-			push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
-			continue
-		var bid := r.index.buildings.size()
-		var b := BuildingBuilder.build(bdef, lot, bid, r.index)
-		holder.add_child(b)
-		r.index.buildings.append(b)
-		r.buildings.append(b)
+		_build_lot(r, holder, generated, li, lot)
+
+
+static func _buildings_holder(r: Result) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "predios"
+	r.root.add_child(holder)
+	return holder
+
+
+static func _build_lot(r: Result, holder: Node3D, generated: Dictionary, li: int, lot: Dictionary) -> void:
+	var bdef: Dictionary = generated.get(li, DB.buildings.get(lot["predio"], {}))
+	if bdef.is_empty():
+		push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
+		return
+	var bid := r.index.buildings.size()
+	var b := BuildingBuilder.build(bdef, lot, bid, r.index)
+	holder.add_child(b)
+	r.index.buildings.append(b)
+	r.buildings.append(b)
 
 
 static func _generate_interiors(r: Result) -> Dictionary:

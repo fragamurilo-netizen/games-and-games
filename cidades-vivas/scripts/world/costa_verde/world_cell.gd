@@ -175,37 +175,6 @@ func _terrain(all_roads: Array) -> void:
 	terrain = {"v": verts, "n": norms, "i": idx, "faces": faces, "heights": heights, "n_side": n, "step": step}
 
 
-## Rua de cidade sobre córrego: o tabuleiro vem do assador (relevo de 20 m) e a rua em volta
-## segue o chão do jogo (5 m, com ruído fino). Reancora as duas cabeceiras no chão do jogo para
-## não ficar degrau onde o carro bate ou prende.
-func _anchor_bridges(pts: PackedVector3Array, fl: PackedByteArray) -> PackedVector3Array:
-	var out := pts.duplicate()
-	var n_p := pts.size()
-	var i := 0
-	while i < n_p:
-		if (fl[i] & WorldData.V_BRIDGE) == 0:
-			i += 1
-			continue
-		var j := i
-		while j + 1 < n_p and (fl[j + 1] & WorldData.V_BRIDGE) != 0:
-			j += 1
-		var a := i - 1
-		var b := j + 1
-		var a0 := maxi(a, 0)
-		var b0 := mini(b, n_p - 1)
-		var ca := _ground(pts[a].x, pts[a].z) - pts[a].y if a >= 0 else 0.0
-		var cb := _ground(pts[b].x, pts[b].z) - pts[b].y if b < n_p else 0.0
-		var arc := PackedFloat32Array()
-		arc.resize(b0 - a0 + 1)
-		for k in range(a0 + 1, b0 + 1):
-			arc[k - a0] = arc[k - a0 - 1] + Vector2(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z).length()
-		var total := maxf(arc[b0 - a0], 0.01)
-		for k in range(i, j + 1):
-			out[k].y = pts[k].y + lerpf(ca, cb, arc[k - a0] / total)
-		i = j + 1
-	return out
-
-
 ## Trechos de túnel (os dois pontos dentro do morro) das vias que passam pela célula.
 ## Ferrovia fica de fora: carro não anda nos trilhos dentro do morro.
 func _tunnel_segments(all_roads: Array) -> Array:
@@ -318,7 +287,7 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	var profiled := cls in WorldData.PROFILED
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
 	if not profiled:
-		pts = _anchor_bridges(pts, fl)
+		pts = data.anchor_bridges(pts, fl)
 	var sw := 3.5 if cls == WorldData.AVENIDA else (2.4 if cls == WorldData.RUA else 0.0)
 	# ocupação (plantas não nascem no leito)
 	var s_acc := 0.0
@@ -424,6 +393,12 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		_street_furniture(rd, pts, fl, normals, hw, sw)
 	# ponte: tabuleiro, guarda-corpo e pilares
 	for i in np - 1:
+		if ((fl[i] ^ fl[i + 1]) & 2) != 0 and not profiled:
+			# trecho de chão para ponte: rampa com colisão do chão até o tabuleiro (sem isso a
+			# ponta do tabuleiro virava parede quando o barranco ficava abaixo dele)
+			var g0 := pts[i] if (fl[i] & 2) != 0 else Vector3(pts[i].x, _ground(pts[i].x, pts[i].z), pts[i].z)
+			var g1 := pts[i + 1] if (fl[i + 1] & 2) != 0 else Vector3(pts[i + 1].x, _ground(pts[i + 1].x, pts[i + 1].z), pts[i + 1].z)
+			_seg_box(g0, g1, hw * 2.0 + 1.2, 0.05, 1.3, 0.0, 0.0)
 		if (fl[i] & 2) == 0 or (fl[i + 1] & 2) == 0:
 			continue
 		var p0 := pts[i]
