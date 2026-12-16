@@ -64,3 +64,5 @@ jobs:
         run: bash tools/ci_run.sh crowd_test
       - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
         run: bash tools/ci_run.sh responders_test
+      - name: Bicicleta, skate (grind e pista) e surf
+        run: bash tools/ci_run.sh ride_test

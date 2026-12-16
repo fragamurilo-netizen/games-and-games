@@ -805,7 +805,7 @@ func _process(delta: float) -> void:
 	vitals.queue_redraw()
 	var driving := p.mode == Player.DRIVE and is_instance_valid(p.vehicle)
 	speedo.visible = driving
-	weapon_box.visible = not driving and p.mode == Player.FOOT
+	weapon_box.visible = not driving and (p.mode == Player.FOOT or p.mode == Player.SURF)
 	car_card.visible = driving
 	if driving:
 		var v: Vehicle = p.vehicle
@@ -821,6 +821,19 @@ func _process(delta: float) -> void:
 			sub.append("Táxi")
 		sub.append("Lataria %d%%" % int(clampf(v.health, 0, 100)))
 		lbl_car_sub.text = "  ·  ".join(sub)
+		if v.ride is BikeRide:
+			var br := v.ride as BikeRide
+			lbl_car_sub.text = "Marcha %s  ·  %d rpm  ·  %d W" % [br.gear_label(), int(br.cadence), int(br.power)]
+		elif v.ride is SkateRide and (v.ride as SkateRide).wobble > 0.2:
+			lbl_car_sub.text = "Tremendo"
+	elif p.mode == Player.SURF:
+		# surf: a caixa da arma mostra a prancha, a velocidade e a onda
+		lbl_weapon.text = "%s  ·  %d KM/H" % [(String(p.board.def.get("nome", "")).to_upper() if p.board else "PRANCHA"), int(p.surf.vel.length() * 3.6)]
+		var info: Dictionary = p.surf.ride_info()
+		if p.surf.state == SurfRide.STAND and not info.is_empty():
+			lbl_ammo.text = "%.0f s em pé  ·  %d manobras%s" % [float(info["t"]), int(info["turns"]), ("  ·  TUBO" if p.surf.in_tube else "")]
+		else:
+			lbl_ammo.text = "Onda a %.1f m/s" % p.surf.wave_speed
 	else:
 		if p.has_method("weapon_label"):
 			lbl_weapon.text = String(p.call("weapon_label")).to_upper()

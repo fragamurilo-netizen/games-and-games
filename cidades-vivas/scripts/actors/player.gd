@@ -5,12 +5,16 @@ extends CharacterBody3D
 ## veículos (F); chama táxi (T); espia com binóculo (B); bate, atira, assalta (botões do mouse,
 ## 1-3 trocam a arma). Dirigindo: W/S acelera e freia/ré, A/D esterça, Espaço freio de mão,
 ## H buzina, G sirene (viatura). No táxi: escolhe o destino (1-9) e paga a corrida.
+## Bicicleta e skate (F sobe): W pedala/rema, Shift em pé/forte, S freia, A/D curva, Espaço pula
+## (bunny hop, ollie; no ar de novo = kickflip). Prancha (F pega e carrega): ao entrar no mar o
+## jogador deita e rema (SurfRide); Espaço levanta na onda, C fura a onda ou agacha no tubo.
+## Queda (bicicleta, skate): voa, rola no chão e levanta sozinho.
 
 signal prompt_changed(text: String)
 signal binoculars_changed(on: bool)
 signal taxi_menu(open: bool, options: Array)
 
-enum { FOOT, DRIVE, TAXI, USE, SLEEP }
+enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN }
 
 const WALK := 1.55
 const RUN := 4.4
@@ -57,6 +61,12 @@ var swim := Swimmer.new()         # água: andar no raso, nadar, correnteza, afo
 var carrying: PhysProp            # objeto na mão (pegar com E, arremessar com o botão de ataque)
 const CARRY_MAX_KG := 30.0
 const THROW_SPEED := 13.0
+var surf := SurfRide.new()        # prancha no mar
+var board: Vehicle                # prancha carregada debaixo do braço (a pé)
+var _fall_t := 0.0
+var _fall_getup := false
+var _getup_pos := Vector3.ZERO
+var _jump_q := false              # apertou o pulo neste quadro (bicicleta, skate, prancha)
 var contact := FootContact.new()  # empurrar de propósito, debruçar, encostar
 
 
@@ -118,8 +128,13 @@ func _physics_process(delta: float) -> void:
 			_drive(delta)
 		TAXI:
 			global_position = _taxi.global_position
+		SURF:
+			_surf_tick(delta)
+		FALLEN:
+			_fallen_tick(delta)
 		USE, SLEEP:
 			pass
+	_jump_q = false
 	_ride_body()
 	_update_prompt()
 	anim.update(delta)
@@ -154,6 +169,13 @@ func _ride_body() -> void:
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	if float(st.get("h", 0.0)) > 0.0:
 		anim.seat_h = float(st["h"])
+	if mode == DRIVE and v.ride:
+		anim.crank = float(v.ride.get("crank")) if v.ride is BikeRide else 0.0
+		anim.ride_lean = rad_to_deg(float(v.ride.get("lean")))
+		anim.push_phase = float(v.ride.get("push_phase")) if v.ride is SkateRide else 0.0
+		anim.ride_crouch = 0.3 + 0.4 * clampf(absf(v.speed) / 8.0, 0.0, 1.0)
+		anim.set_pose(v.ride.rider_pose(), 0.18)
+		return
 	anim.set_pose("dirigir" if mode == DRIVE else String(st.get("pose", "sentado")), 0.25)
 
 
@@ -166,6 +188,9 @@ func _foot(delta: float) -> void:
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
+	if board and _board_water_ok():
+		_start_surf()
+		return
 	var water := swim.update(self, wish, Input.is_action_pressed("correr"), delta)
 	if water["swim"]:
 		_swim_frame(wish, water, delta)
@@ -181,6 +206,7 @@ func _foot(delta: float) -> void:
 	move_and_slide()
 	_bump(vel_before)
 	_carry_tick()
+	_board_tick()
 	# sobe meio-fio e degrau baixo
 	if is_on_wall() and wish.length() > 0.1:
 		var up := Vector3(0, 0.34, 0)
@@ -267,6 +293,9 @@ func _drive(delta: float) -> void:
 	var thr := Input.get_action_strength("mover_frente")
 	var brk := Input.get_action_strength("mover_tras")
 	var st := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
+	if vehicle.ride:
+		_ride_drive(delta, thr, brk, st)
+		return
 	vehicle.drive(delta, thr, brk, st, Input.is_action_pressed("freio_mao"))
 	global_position = vehicle.global_position
 
@@ -286,9 +315,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev.is_action_pressed("veiculo"):
 			_taxi_leave()
 		return
+	if ev.is_action_pressed("freio_mao") and (mode == SURF or mode == DRIVE and vehicle and vehicle.ride):
+		_jump_q = true
+	if mode == FALLEN:
+		return
 	if ev.is_action_pressed("veiculo"):
 		if mode == DRIVE:
 			_exit_vehicle()
+		elif mode == SURF:
+			game.hud.toast("A prancha está presa no pé pelo leash. Volte para o raso para largar.", "info")
+		elif mode == FOOT and board and _nearest_vehicle(3.2, true) == null:
+			_drop_board()
 		elif mode == FOOT:
 			_try_enter_vehicle()
 	elif ev.is_action_pressed("interagir") and carrying and mode == FOOT:
@@ -768,7 +805,24 @@ func _update_prompt() -> void:
 	_act = Callable()
 	match mode:
 		DRIVE:
-			txt = "F  Sair do veículo" + ("     G  Sirene" if vehicle and vehicle.is_police else "")
+			if vehicle and vehicle.ride is BikeRide:
+				txt = "W  Pedalar     Shift  Em pé     Espaço  Pular     F  Descer"
+			elif vehicle and vehicle.ride is SkateRide and (vehicle.ride as SkateRide).grinding:
+				txt = "A/D  Equilíbrio     Espaço  Sair com ollie"
+			elif vehicle and vehicle.ride is SkateRide:
+				txt = "W  Remar     Espaço  Ollie (de novo no ar: kickflip)     S  Freio     F  Descer"
+			else:
+				txt = "F  Sair do veículo" + ("     G  Sirene" if vehicle and vehicle.is_police else "")
+		SURF:
+			match surf.state:
+				SurfRide.STAND:
+					txt = "A/D  Cavar a borda     W  Bombear     C  Agachar (tubo)"
+				SurfRide.WIPEOUT:
+					txt = "Caldo!"
+				_:
+					txt = "WASD  Remar     Shift  Forte     C  Furar a onda     Espaço  Levantar na onda"
+		FALLEN:
+			txt = ""
 		TAXI:
 			txt = "Espaço  Pular a viagem     F  Descer" if _taxi_dest != Vector3.ZERO else "1-%d  Escolher destino     F  Descer" % _taxi_options.size()
 		USE:
@@ -781,7 +835,9 @@ func _update_prompt() -> void:
 			_act = r[1]
 			var v := _nearest_vehicle(3.2)
 			if v and txt == "":
-				txt = "F  " + ("Pegar o táxi" if v.is_taxi and v.mode == Vehicle.AI else ("Entrar" if not v.locked else "Roubar o veículo"))
+				txt = "F  " + _vehicle_prompt(v)
+			elif board and txt == "":
+				txt = "F  Largar a prancha     Entre no mar para remar"
 	if txt != prompt:
 		prompt = txt
 		prompt_changed.emit(txt)
@@ -1000,10 +1056,12 @@ func wake_if_morning() -> void:
 
 # ------------------------------------------------------------------ veículos
 
-func _nearest_vehicle(r: float) -> Vehicle:
+func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 	var best: Vehicle = null
 	var bd := r
 	for v: Vehicle in game.all_vehicles():
+		if v == board or rideable and not v.is_light():
+			continue
 		var d := v.global_position.distance_to(global_position) - v.width * 0.5
 		if d < bd:
 			bd = d
@@ -1017,6 +1075,18 @@ func _try_enter_vehicle() -> void:
 	var v := _nearest_vehicle(3.2)
 	if v == null:
 		return
+	if v.is_light() and not _pay_rental(v):
+		return
+	if v.is_board():
+		_take_board(v)
+		return
+	if board:
+		_drop_board()
+	if v.is_light() and v.locked:
+		# bicicleta presa no cadeado / skate de alguém: levar é furto
+		game.crime.commit("furto", v.global_position)
+		game.hud.toast("Cadeado cortado. Você levou a %s." % String(v.def.get("nome", "bicicleta")).to_lower() if v.def.get("classe", "") == "bicicleta" else "Você pegou o skate de alguém.", "crime")
+		v.locked = false
 	if v.is_taxi and v.mode == Vehicle.AI:
 		_board_taxi(v)
 		return
@@ -1041,6 +1111,9 @@ func _try_enter_vehicle() -> void:
 	body.visible = false
 	_collide(false)
 	game.camera.set_target(v)
+	if v.ride:
+		v.parts.root.rotation = Vector3.ZERO
+		v.ride.set("stamina", swim.stamina)
 
 
 func _exit_vehicle(force := false) -> void:
@@ -1054,6 +1127,9 @@ func _exit_vehicle(force := false) -> void:
 		vehicle.locked = false
 		if not force and absf(vehicle.speed) > 6.0:
 			health -= 25.0
+		if vehicle.ride:
+			vehicle.set_brake(false)
+			vehicle.parts.root.rotation.z = -0.25 if vehicle.ride is BikeRide else 0.0
 	vehicle = null
 	mode = FOOT
 	body.visible = true
@@ -1166,3 +1242,258 @@ func _taxi_leave() -> void:
 	game.camera.set_target(self)
 	_taxi = null
 	_taxi_dest = Vector3.ZERO
+
+
+# ------------------------------------------------------------------ bicicleta, skate e prancha
+
+func _vehicle_prompt(v: Vehicle) -> String:
+	if v.is_taxi and v.mode == Vehicle.AI:
+		return "Pegar o táxi"
+	if v.is_light():
+		var price := int(v.get_meta("aluguel", 0))
+		var nm := String(v.def.get("nome", "")).to_lower()
+		if price > 0:
+			return "%s %s (R$ %d)" % ["Alugar a" if v.is_board() or v.def.get("classe", "") == "bicicleta" else "Alugar o", nm, price]
+		if v.is_board():
+			return "Pegar a prancha" if not v.locked else "Levar a prancha de alguém"
+		if v.locked:
+			return "Cortar o cadeado e levar" if v.def.get("classe", "") == "bicicleta" else "Levar o skate de alguém"
+		return "Subir na " + nm if v.def.get("classe", "") == "bicicleta" else "Subir no " + nm
+	return "Entrar" if not v.locked else "Roubar o veículo"
+
+
+## Aluguel (bicicleta compartilhada, barraca de pranchas): paga ao pegar; depois é do jogador
+## até ele largar.
+func _pay_rental(v: Vehicle) -> bool:
+	var price := int(v.get_meta("aluguel", 0))
+	if price <= 0:
+		return true
+	if Game.money < price:
+		game.hud.toast("Sem dinheiro: o aluguel custa R$ %d." % price, "crime")
+		return false
+	Game.add_money(-price)
+	v.remove_meta("aluguel")
+	v.locked = false
+	game.hud.toast("%s alugada: R$ %d." % [String(v.def.get("nome", "")), price] if v.is_board() or v.def.get("classe", "") == "bicicleta" else "Alugado: R$ %d." % price, "info")
+	return true
+
+
+func _take_board(v: Vehicle) -> void:
+	if board:
+		_drop_board()
+	if v.locked:
+		game.crime.commit("furto", v.global_position)
+		game.hud.toast("Você levou a prancha de alguém.", "crime")
+		v.locked = false
+	board = v
+	v.set_mode(Vehicle.PARKED)
+	v.driver_id = -2
+	game.hud.toast("%s debaixo do braço. Entre no mar para remar." % String(v.def.get("nome", "Prancha")), "info")
+
+
+func _drop_board() -> void:
+	if board == null:
+		return
+	var b := board
+	board = null
+	b.driver_id = -1
+	var at := global_position + global_transform.basis.x * 0.6
+	var gy := at.y
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.0, 0), at + Vector3(0, -3.0, 0), 1)
+	var hit := space.intersect_ray(q)
+	if hit:
+		gy = (hit["position"] as Vector3).y
+	b.global_transform = Transform3D(Basis(Vector3.UP, rotation.y + PI * 0.5), Vector3(at.x, gy, at.z))
+
+
+## Prancha debaixo do braço direito, em pé ao lado do corpo, acompanhando o passo.
+func _board_tick() -> void:
+	if board == null or not is_instance_valid(board):
+		board = null
+		return
+	var L := float(board.def.get("comp", 1.8))
+	var side := -global_transform.basis.x
+	var f := global_transform.basis.z
+	var hand := global_position + side * 0.3 + Vector3(0, 0.95, 0)
+	# deitada de lado (borda para baixo), bico para a frente
+	var bz := (f + Vector3(0, 0.25, 0)).normalized()
+	var by := side
+	var bx := by.cross(bz).normalized()
+	board.global_transform = Transform3D(Basis(bx, by, bz), hand - by * 0.04 - bz * L * 0.05)
+
+
+func _board_water_ok() -> bool:
+	if Ocean.current == null or not (Water.at(global_position.x, global_position.z) is Ocean):
+		return false
+	return Ocean.current.water_depth_at(global_position.x, global_position.z) > float(DB.rides.get("surf", {}).get("entra_m", 0.6))
+
+
+func _start_surf() -> void:
+	mode = SURF
+	binoculars = false
+	_crouch = false
+	surf.start(board, global_position, rotation.y)
+	surf.stamina = swim.stamina
+	surf.breath = swim.breath
+	_collide(false)
+	swim.state = Swimmer.SWIM
+
+
+func _surf_tick(delta: float) -> void:
+	if board == null or not is_instance_valid(board):
+		_leave_surf()
+		return
+	var cam: CameraRig = game.camera
+	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
+	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
+	var turn := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
+	var fwd := Input.get_action_strength("mover_frente") - Input.get_action_strength("mover_tras")
+	surf.step(delta, wish, turn, fwd, _jump_q, Input.is_action_pressed("correr"), Input.is_action_pressed("agachar"))
+	swim.stamina = surf.stamina
+	swim.breath = surf.breath
+	swim.wet = 1.0
+	swim.wet_h = 2.0
+	var xf := surf.rider_xform()
+	global_position = Vector3(surf.pos.x, xf.origin.y, surf.pos.z)
+	rotation.y = surf.heading
+	body.global_transform = xf
+	anim.ride_lean = rad_to_deg(surf.lean)
+	anim.ride_crouch = surf.crouch
+	anim.push_phase = surf.push_phase
+	anim.set_pose(surf.rider_pose(), 0.3 if surf.state != SurfRide.STAND else 0.22)
+	_speed = surf.vel.length()
+	match surf.event:
+		"dropou":
+			game.hud.toast("Dropou!", "missao")
+		"sem_onda":
+			game.hud.toast("Levantou sem onda: a rabeta afundou.", "info")
+		"atrasou":
+			game.hud.toast("Atrasou: a onda passou por baixo. Reme mais forte antes de levantar.", "info")
+		"de_lado":
+			game.hud.toast("Prancha de lado: aponte para a praia para dropar.", "info")
+		"vaca", "fechou", "borda":
+			game.camera.shake = 0.5
+			game.hud.toast({"vaca": "Vaca! O bico enterrou.", "fechou": "A onda fechou em cima de você.", "borda": "A borda pegou na curva."}[surf.event], "crime")
+	if surf.last_score >= 0.0:
+		if surf.last_score > 0.0:
+			game.hud.toast("Nota da onda: %.1f" % surf.last_score, "missao")
+		surf.last_score = -1.0
+	if surf.breath <= 0.0 and surf.state == SurfRide.WIPEOUT:
+		health -= 6.0 * delta
+		_hurt_t = 0.0
+		if health <= 0.0:
+			game.on_player_down("afogado")
+	if surf.done:
+		_leave_surf()
+
+
+func _leave_surf() -> void:
+	mode = FOOT
+	_collide(true)
+	body.transform = _body_rest if _riding else body.transform
+	body.position = Vector3.ZERO
+	body.rotation = Vector3.ZERO
+	var p := surf.pos
+	var gy := p.y
+	if Ocean.current:
+		gy = maxf(Ocean.current.bed_at(p.x, p.z), gy - 1.2)
+	global_position = Vector3(p.x, gy + 0.05, p.z)
+	velocity = Vector3.ZERO
+	anim.set_pose("em_pe", 0.3)
+
+
+## Bicicleta ou skate: entrada, fôlego, manobras e queda.
+func _ride_drive(delta: float, thr: float, brk: float, st: float) -> void:
+	var v := vehicle
+	v.ride_jump = _jump_q
+	v.ride_sprint = Input.is_action_pressed("correr")
+	v.ride.set("stamina", swim.stamina)
+	v.drive(delta, thr, brk, st, false)
+	swim.stamina = float(v.ride.get("stamina"))
+	global_position = v.global_position
+	if v.ride is SkateRide:
+		var sk := v.ride as SkateRide
+		if sk.trick_done != "":
+			game.hud.toast(sk.trick_done, "missao")
+			sk.trick_done = ""
+	var why := String(v.ride.get("fall"))
+	if why != "":
+		_ride_fall(why, v.global_transform.basis.z * float(v.ride.get("fall_speed")))
+
+
+const FALL_TEXT := {
+	"derrapou": "A roda escorregou na curva.",
+	"bateu": "Bateu e voou por cima.",
+	"travou": "A rodinha travou no chão fofo.",
+	"pedrinha": "Pedrinha na rodinha.",
+	"curva": "Curva fechada demais.",
+	"tremedeira": "Tremedeira: o shape sacudiu e jogou você.",
+	"pouso": "Pousou torto.",
+	"equilibrio": "Perdeu o equilíbrio no grind.",
+}
+
+
+## O ciclista/skatista voa para a frente, rola no chão e levanta. A bicicleta tomba; o skate
+## segue sozinho.
+func _ride_fall(why: String, vel: Vector3) -> void:
+	var v := vehicle
+	var at := v.seat_world()
+	var spd := vel.length()
+	v.set_mode(Vehicle.PARKED)
+	v.driver_id = -1
+	v.locked = false
+	v.set_brake(false)
+	v.velocity = Vector3.ZERO
+	if v.ride is BikeRide:
+		v.parts.root.rotation.z = 1.45 if randf() < 0.5 else -1.45
+		v.speed = 0.0
+	else:
+		v.speed = 0.0
+		v._coast = vel * 0.55
+		v.set_physics_process(true)
+	vehicle = null
+	mode = FALLEN
+	body.visible = true
+	_riding = false
+	body.transform = _body_rest
+	_collide(true)
+	game.camera.set_target(self)
+	global_position = at + Vector3(0, 0.1, 0)
+	velocity = vel * 0.75 + Vector3.UP * minf(spd * 0.35, 3.5)
+	if spd > 0.1:
+		rotation.y = atan2(vel.x, vel.z)
+	_fall_t = 0.0
+	_fall_getup = false
+	anim.set_pose("caido", 0.18)
+	var dmg := clampf((spd - 2.5) * 4.5, 0.0, 70.0)
+	if dmg > 0.0:
+		hurt(dmg, global_position)
+	game.camera.shake = clampf(spd * 0.06, 0.2, 0.8)
+	game.hud.toast(FALL_TEXT.get(why, "Caiu."), "crime")
+
+
+func _fallen_tick(delta: float) -> void:
+	_fall_t += delta
+	if not _fall_getup:
+		if is_on_floor():
+			velocity.y = -0.5
+			var h := Vector3(velocity.x, 0, velocity.z).move_toward(Vector3.ZERO, 7.5 * delta)
+			velocity.x = h.x
+			velocity.z = h.z
+		else:
+			velocity.y -= GRAV * delta
+		move_and_slide()
+		if _fall_t > 0.8 and Vector2(velocity.x, velocity.z).length() < 0.2 and is_on_floor():
+			_fall_getup = true
+			_fall_t = 0.0
+			_getup_pos = global_position
+			anim.set_pose("levantar_costas", 0.25)
+		return
+	if _fall_t >= HumanAnimator.pose_length("levantar_costas"):
+		var off := global_transform.basis.z * HumanAnimator.getup_offset("levantar_costas", anim.H)
+		off.y = 0.0
+		global_position = _getup_pos + off
+		anim.set_pose("em_pe", 0.25)
+		anim.shift_root(Vector3(0, 0, HumanAnimator.getup_offset("levantar_costas", anim.H)))
+		mode = FOOT
