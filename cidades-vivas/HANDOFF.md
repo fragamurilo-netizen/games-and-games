@@ -87,8 +87,28 @@ Pedido do dono: "carros batendo em tudo, física e dano". Achado com `tools/driv
 
 Falta: carro dentro do túnel fica escondido pelo morro (sem recorte); motorista do carro batido
 não desce; trânsito não desvia do destroço (fica na fila até ele sumir).
+## 1. Física (feito: #161 e #176)
 
-## 2. Retratos de diálogo (cap. 20.2 + docs/ESTILO.md)
+> **Na junção na main (2026-12-16):** a #176 e a #166 fizeram as mesmas coisas de física em
+> paralelo. Ficou o código da #166 (mais os ajustes da #169), porque água, veículos com
+> interior e gente realista já estavam montados em cima dele. Os arquivos de física da #176
+> (`breakable.gd`, `body_damage.gd`, `vehicle.gd`, `player.gd`, `npc_body.gd`, `ragdoll.gd`,
+> `human_animator.gd`, `terrain.gd`, `building_builder.gd`, `objects.json`, `check.gd`,
+> `physics_test.gd`) não entraram; o texto abaixo descreve a versão da #176 e serve de
+> referência para trazer o que ela tinha a mais. Os retratos e o GDD da #176 entraram.
+
+Feito na #176 (branch `claude/project-thread-jdv0r3`, empilhada sobre a #161): levantar do
+ragdoll de costas/de bruços (`HumanAnimator` poses `levantar_*`), carro devagar empurra gente
+(`NpcBody.car_nudge`), pneus com deriva e suspensão por roda (`Vehicle._tires`,
+`_suspension`), quebráveis (`scripts/world/breakable.gd`: vitrines do térreo, `painel_vidro`,
+`cerca_madeira`, hidrante que esguicha), piso (`Terrain.surface_at/ground`: areia, terra,
+lama; `relevo.lama` no JSON da cidade), lataria (`scripts/vehicles/body_damage.gd`) e o
+`check` conferindo colisão de cada andar. Fotos: `getup_shots`, `break_shots`, `dent_shots`.
+
+Ideias que ficaram de fora: cerca de madeira ainda não foi colocada no mapa (só existe como
+objeto); água mexendo no andar/dirigir está na frente da água; som de vidro e batida.
+
+## 2. Retratos de diálogo (feito na #176, faltam as artes)
 
 **Decidido pela dona:** busto semi-realista pintado (a primeira opção abaixo). Os retratos
 passaram para outra frente; este item fica registrado só para ela.
@@ -103,12 +123,15 @@ enviar e registrar no GDD:
 Tarefas: escrever subseção "Retrato e caixa de fala" no cap. 20.2 (`docs/gdd/20-interacao.md`)
 e a seção de retratos em `docs/ESTILO.md`; depois implementar a caixa de fala (UI) que lê o
 retrato pelo id do personagem com fallback para silhueta. Moradores comuns sem retrato.
+Caixa de fala pronta (`scripts/ui/dialogue_box.gd`, `hud.dialogue.show_line(id, fala,
+expressao)`), elenco em `data/personagens.json`, GDD 20.2 e `docs/ESTILO.md` "Retratos" com a
+proposta (busto semi-realista pintado). Foi feita uma pergunta à dona sobre o estilo; se ela
+escolher outro, mudar só o texto do 20.2 e do ESTILO. Falta gerar os PNGs em
+`assets/retratos/<id>_<expressao>.png` e ligar a caixa às conversas das missões.
 
 ## 3. Elenco e catálogo "Maré Alta"
 
-Feito: os anexos da Marcia viraram `docs/gdd/historia/mare-alta-elenco.md` (do .docx) e
-`docs/gdd/historia/mare-alta-campanha.md` (do .html); notas no topo dos caps. 11 e 30
-apontam para eles (o material ampliado prevalece); README atualizado.
+Feito: anexos no GDD (#161), caps. 11 e 30 unificados (#176, tabela de mudanças no 11.8).
 Falta:
 1. (Feito) Arquivos no `index.json` da página do GDD, grupo "História", e página republicada.
 2. Unificar caps. 11 e 30 com o material ampliado (nomes, idades, papéis; resolver conflitos
@@ -118,6 +141,12 @@ Falta:
 4. Gerar o exe v4 e avisar a Marcia dos controles novos: E pega/larga (só objetos pegáveis),
    clique arremessa, andar contra um objeto empurra, parado perto de parapeito/parede apoia.
    Itens 2, 3 e 4 desta seção ainda não foram feitos (os créditos acabaram).
+1. Republicar a página do GDD (artifact `9327f8f9-…`): a sessão da #176 não tinha acesso a
+   esse artifact. Arquivos mudados: `gdd/11-elenco.md`, `gdd/20-interacao.md`,
+   `gdd/30-historia-mare-alta.md`, `gdd/PROGRESSO.md`.
+2. Gerar o exe v4 e copiar para `C:\Users\fraga\Downloads\CidadesVivas-teste\v4\` (precisa
+   do computador da dona). Controles novos: E pega/larga e avança a fala, clique arremessa,
+   soco empurra objetos e quebra vidro.
 
 <!-- As tarefas de mapa e de água acrescentam as seções delas abaixo. -->
 # Passagem de trabalho — Cidades Vivas
