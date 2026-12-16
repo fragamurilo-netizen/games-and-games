@@ -301,3 +301,70 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
   de Segurança/Interiores/Física do GDD: são da outra frente.
 - Visual 100% próprio, nada de mapa ou nome copiado. Nomes de lugar sérios e críveis.
 - Não commitar `.godot/`, `*.import`, `build/`.
+
+## Gente realista (anatomia nova) · branch `claude/project-thread-we5vc8`, em cima da v5 (`9enadx`)
+
+Pedido do Eduardo: geometria e anatomia realistas para todo tipo de NPC (idades, corpos, origens).
+O trabalho parou no meio a pedido dele; o PR é rascunho. Continue no mesmo branch.
+
+### O que está pronto (commitado)
+
+- `scripts/actors/body/bones.gd`: esqueleto de **60 ossos** (19 de antes, nos mesmos índices, +
+  mandíbula, olhos, pálpebras, sobrancelhas, cantos da boca, dedos dos pés e 3 falanges por dedo
+  da mão). `human_builder.gd` reexporta as constantes antigas (`HumanBuilder.CABECA` etc.).
+- `body/rig.gd`: proporções por idade (tabelas de 1 a 18 anos), sexo, puberdade, genes, gordura e
+  músculo; `joint_positions` dos 19 ossos principais.
+- `body/anatomy.gd` (`class_name Anatomy`) + `data/anatomy.json`: genes do corpo (21) e do rosto
+  (25), ancestralidade por cidade, cor de pele por melanina, tipo de fio, cor de olho, herança dos
+  pais, curvas de crescimento, encolhimento na velhice, efeito do trabalho. `Anatomy.derive(p)`
+  completa qualquer aparência antiga com uma semente estável. **Ainda não está ligado no
+  `sim_world.gd`** (ver abaixo).
+- `body/body_cage.gd`: corpo contínuo (tronco, pescoço, braços, pernas) por gaiola de ~500 pontos
+  subdividida 2x por Catmull-Clark; topologia, pesos e LODs calculados uma vez (`topo()`, ~0,2 s).
+  Gordura e músculo por região, busto, glúteo, gravidez, folga e caimento da roupa.
+- `body/head_mesh.gd`: cabeça esculpida emendada no anel do pescoço (zíper), 13 linhas-chave +
+  relevo (nariz, lábios, queixo, arcada, maçãs, sulcos), órbitas, globo ocular com íris no shader,
+  pálpebras (a de cima no osso da pálpebra, para piscar), cílios, orelhas. `Head.landmarks(j)` dá a
+  posição dos ossos do rosto.
+- `body/hair_mesh.gd`: calota de cabelo da linha da raiz ao topo, cortina nos cortes compridos,
+  rabo, coque, tranças; liso/ondulado/cacheado/crespo mudam volume e cachos.
+- Roupa em camadas: `MeshOut.set_layers` + `character.gdshader` (material 8) cortam gola, alça,
+  manga, barra, lábios, sobrancelha, barba e couro cabeludo por pixel. Material 9 = pelo curto.
+- Ferramentas: `tools/anatomy_test.gd` (36 pessoas, malha válida; no CI) e
+  `tools/preview_anatomy.gd` (`--so=corpo|rosto|cabeca --quem=5,6`).
+
+### O que falta (em ordem)
+
+1. **Desempenho (urgente antes de juntar):** montar uma pessoa leva ~90 ms aqui no contêiner
+   (corpo ~25, cabeça ~55, cabelo ~10). O `npc_manager` monta até 2 por 0,12 s na thread
+   principal: vai engasgar. Fazer a montagem em segundo plano (`HumanBuilder.build_arrays` já não
+   mexe em nó; `warm_up()` na thread principal; `WorkerThreadPool` no `npc_body.gd`, o corpo antigo
+   fica invisível até chegar) e otimizar `head_mesh.gd` (`_relief` e `_paint` leem o dicionário `q`
+   a cada vértice: tirar para variáveis locais num laço só).
+2. **Mãos com dedos e pés/calçados:** hoje ainda são as peças antigas (`_hand`, `_foot` no
+   `human_builder.gd`). Plano: palma ligada ao anel do pulso (`Cage.row(Cage.FAM_A, lado, 8.0)`,
+   32 pontos), dedos em tubo com 3 falanges nos ossos `Bn.finger(s, f, seg)`, unhas pela camada de
+   cima; pé ligado ao anel do tornozelo (`Cage.row(Cage.FAM_L, lado, 8.0)`, 40 pontos) com tênis,
+   sapato social, chinelo com dedos e bota. Acertar a posição dos ossos dos dedos em `all_joints`.
+3. **Ligar na simulação:** em `sim_world._make_person` usar `Anatomy.generate(rng, sexo, idade,
+   mãe, pai, cidade)` (guardar `corpo`, `rosto`, `textura`, `olhos_cor`, `melanina` na pessoa e
+   manter `altura/peso/musculo/pele/cabelo_cor`); escolher corte com `Anatomy.style_fits`;
+   `_give_job` → `Anatomy.apply_job`; ragdoll do `npc_body` com `Anatomy.kg`.
+4. **Animação do rosto e dos dedos** (`human_animator.gd`): piscar (`PALPEBRA_*`), olhar
+   (`OLHO_*`), mandíbula falando, cantos da boca e sobrancelhas pelo humor; dedos fechando
+   (punho, segurar). Os ossos novos hoje ficam parados (rotação zero).
+5. Retoques visuais vistos nas fotos: sobrancelha fina demais em criança, orelha achatada,
+   leve degrau entre a calota e a cortina do cabelo, chapéus antigos (`_hat`) ainda pelos raios
+   aproximados da cabeça.
+6. Docs: `docs/ARQUITETURA.md` (seção Gente), `docs/ESTILO.md`, GDD cap. 7/27 e
+   `PROGRESSO.md` (Marco 2: esqueleto, rosto) e republicar a página do GDD quando entregar.
+
+### Cuidados
+
+- Pacote (`PackedInt32Array`, `PackedVector3Array`) dentro de `Array` é cópia: `(arr[i] as
+  PackedX).append()` não muda nada. Use `Array` ou monte a fileira e depois anexe.
+- O corpo tem que ser a primeira coisa escrita no `MeshOut` (índices fixos da topologia).
+- Frente +Z, esquerda +X. A cabeça usa unidades da altura da cabeça, origem embaixo do queixo,
+  z = 0 na linha do ouvido (`Head.to_body`/`from_body`).
+- Crianças e adolescentes: corpo sem busto adulto (o `fdev` só cresce na puberdade); nada de
+  conteúdo sexual.
