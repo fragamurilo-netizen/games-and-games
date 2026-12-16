@@ -158,11 +158,20 @@ void fragment() {
 		float spec = smoothstep(0.196, 0.82, albedo.g) * smoothstep(0.271, 0.5, grain);
 		vec3 bounced = vec3(1.0) + vec3(0.88, 1.014, 1.105) * contrast;
 		COLOR.rgb = albedo * tint * bounced * (1.0 + 0.062 * grain) + vec3(0.028 * spec);
+	} else if (textureSize(TEXTURE, 0) == ivec2(512, 320)) {
+		// 3.29: corpo escaneado (BodyScan). O atlas guarda a pele da foto em relação à média dela
+		// (0,5 = igual): o tom e a luz larga são os do corpo desenhado embaixo; músculo, pelo,
+		// veia e tatuagem são os da foto.
+		vec4 photo = texture(TEXTURE, UV);
+		COLOR = vec4(paint.rgb * photo.rgb * 2.0, paint.a * photo.a);
 	}
 }
 """
 ## Fileira do físico (0 a 9) deste corpo; -1 sem relevo assado.
 var _drow := -1
+## 3.29: corpo escaneado pela foto de corpo inteiro (`BodyScan`, `look.scanb`) e as peças que ele cobre.
+var _scan_tex: CanvasTexture
+var _scan_bits := 0
 
 
 ## UV no quadro de detalhe: `col` 0 tronco, 1 braço, 2 perna; `u` de 0 a 1 de uma borda à outra
@@ -227,6 +236,9 @@ func _draw() -> void:
 		_f = FaceGen.features(face_seed, eth, age, look)
 		_key = k
 	_skin = PortraitView.exposed_skin(_f["skin"])
+	var body_tag := String(look.get("scanb", ""))
+	_scan_tex = FaceScan.texture(body_tag) if body_tag != "" else null
+	_scan_bits = BodyScan.bits_of(body_tag) if _scan_tex != null else 0
 	_fill = 1.0 - smoothstep(0.184, 0.69, _skin.get_luminance())
 	_highlight = _skin.lerp(Color("#FFF0E4"), 0.851)
 	# A mesma oleosidade do rosto controla o brilho dos membros e do tronco.
@@ -363,7 +375,7 @@ func _draw() -> void:
 		leg_shapes.append(shape)
 		_tk = (knee_y-cl[0].y)/maxf(1.0,y_ankle+U*0.08-cl[0].y)
 		_limb_mesh(shape[0], shape[1], shape[2], _skin, sx, 5, true)
-		if Wardrobe.outfit(look) not in [5,6]:
+		if Wardrobe.outfit(look) not in [5,6] and _scan_part(5, sx) == "":
 			_leg_ink(inks, shape, sx, y_crotch, knee_y, y_ankle)
 		# Pé
 		var ft := Vector2(ankle_x, feet - U * 0.105)
@@ -439,8 +451,10 @@ func _draw() -> void:
 			_soft(at - Vector2(U * 0.007, U * 0.012), U * 0.018, U * 0.01, Color(_skin.lightened(0.14), 0.36))
 	# Tatuagens do peito antes dos braços (que passam na frente delas); as do ombro vêm com cada
 	# braço e a do pescoço com o pescoço.
-	_chest_hair(cx, chest_w, y_chest, y_waist, U)
-	_torso_ink(inks, cx, rows, sw, y_chest, U)
+	# 3.29: com o tronco escaneado, pelo e tatuagem do peito são os da foto.
+	if not (_scan_bits & BodyScan.bit_of("tronco")):
+		_chest_hair(cx, chest_w, y_chest, y_waist, U)
+		_torso_ink(inks, cx, rows, sw, y_chest, U)
 	# O calção vem antes dos braços: as mãos ficam na frente do pano, ao lado da coxa (por cima
 	# delas o calção parecia colado no corpo).
 	if Wardrobe.outfit(look) not in [5,6]:
@@ -462,8 +476,9 @@ func _draw() -> void:
 		_arm_shadow(shape, sx, U, rows)
 		_te = (j[1].y-float(shape[0][0][0]))/maxf(1.0,j[2].y-float(shape[0][0][0]))
 		_limb_mesh(shape[0], shape[1], shape[2], _skin, sx, 4, true, rows)
-		_arm_vessels(shape, sx, j[0], j[1], j[2], U)
-		_arm_ink(inks, shape, sx, j[0], j[1], j[2], U)
+		if _scan_part(4, sx) == "":
+			_arm_vessels(shape, sx, j[0], j[1], j[2], U)
+			_arm_ink(inks, shape, sx, j[0], j[1], j[2], U)
 		_glove(j[2], float(shape[1][-1][1]), U * anatomy.hands, sx)
 	if fem:
 		_top_fem(cx, rows, ys, y_chest, nw, U, bust)
@@ -723,6 +738,33 @@ func _limb_mesh(rows_x: Array, rows_o: Array, rows_i: Array, base: Color, sx: fl
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colors,uvs,PackedInt32Array(),PackedFloat32Array(),DETAIL.get_rid())
 	else:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colors)
+	var part := _scan_part(tile, sx)
+	if part != "":
+		# 3.29: a pele da foto por cima do braço ou da perna, de uma borda à outra.
+		var suv := PackedVector2Array()
+		var scol := PackedColorArray()
+		for i in rows + 1:
+			var t := float(i) / rows
+			# O deltoide fica desenhado: na foto ele se mistura com o ombro e o tronco.
+			var fade := smoothstep(0.16, 0.3, t) if tile == 4 else 1.0 - smoothstep(0.93, 1.0, t)
+			for k in columns + 1:
+				var across := lerpf(-1.0, 1.0, float(k) / columns)
+				suv.append(BodyScan.uv(part, across, t))
+				# A cor de baixo (com a luz do corpo desenhado) é a base; a foto entra como detalhe.
+				var under := colors[i * (columns + 1) + k]
+				if baked:
+					under = Color(under.r / DETAIL_GAIN, under.g / DETAIL_GAIN, under.b / DETAIL_GAIN, under.a)
+				under.a *= fade * (1.0 - 0.3 * smoothstep(0.84, 1.0, absf(across)))
+				scol.append(under)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, points, scol, suv, PackedInt32Array(), PackedFloat32Array(), _scan_tex.get_rid())
+
+
+## Peça do corpo escaneado que cobre este membro, ou "".
+func _scan_part(tile: int, sx: float) -> String:
+	if _scan_bits == 0 or tile not in [4, 5]:
+		return ""
+	var part := ("braco_" if tile == 4 else "perna_") + ("d" if sx < 0.0 else "e")
+	return part if _scan_bits & BodyScan.bit_of(part) else ""
 
 
 # Apenas cinco grades fixas, sem dados de atleta ou referência à cena.
@@ -1131,6 +1173,21 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			uvs.append(_duv(0, (x + 1.0) * 0.5, uv_y))
 	var triangles := _triangles(height, columns)
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, tint, uvs, PackedInt32Array(), PackedFloat32Array(), DETAIL.get_rid())
+	if _scan_bits & BodyScan.bit_of("tronco"):
+		# 3.29: a pele da foto por cima, presa às mesmas bordas (x) e alturas (clavícula a cós).
+		var suv := PackedVector2Array()
+		var scol := PackedColorArray()
+		for i in height + 1:
+			var y := lerpf(y0, y1, float(i) / height)
+			var v := inverse_lerp(clavicle, waistband, y)
+			var fade := smoothstep(-0.07, 0.03, v) * (1.0 - smoothstep(1.04, 1.1, v))
+			for k in columns + 1:
+				var x := lerpf(-1.0, 1.0, float(k) / columns)
+				suv.append(BodyScan.uv("tronco", x, v))
+				var under := tint[i * (columns + 1) + k]
+				scol.append(Color(under.r / DETAIL_GAIN, under.g / DETAIL_GAIN, under.b / DETAIL_GAIN,
+					under.a * fade * (1.0 - 0.3 * smoothstep(0.86, 1.0, absf(x)))))
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), triangles, pts, scol, suv, PackedInt32Array(), PackedFloat32Array(), _scan_tex.get_rid())
 
 
 ## Primeira altura entre `y0` e `y1` em que o tronco tem pelo menos `half_w` de meia largura.
