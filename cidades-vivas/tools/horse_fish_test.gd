@@ -96,8 +96,8 @@ func _run() -> void:
 	_check(d1 < 6.0, "cavalo chegou perto (%.1f m → %.1f m)" % [d0, d1])
 	g.camera.zoom = 9.0
 	await _shot("01_cavalo_chegou")
-	# monta (no pasto do cavalo, campo aberto para galopar)
-	var pasture := hh.player_horse_home()
+	# monta num pasto aberto perto do piquete do cavalo (o piquete é cercado: não dá para galopar)
+	var pasture := hh.open_pasture_near(hh.player_horse_home(), 6000.0) if hh.player_horse_home() != Vector3.INF else Vector3.INF
 	if pasture != Vector3.INF and g.costa:
 		g.costa.preload_around(pasture, 1)
 		mine.global_position = Vector3(pasture.x, HorseHerds.ground_at(mine.get_world_3d(), pasture) + 0.3, pasture.z)
@@ -155,22 +155,43 @@ func _run() -> void:
 	await _frames(20)
 	await _shot("05_escovar")
 	await _frames(130)
-	# manadas: vai até um pasto grande (célula quase toda de pasto) e espera as células
-	var home := _big_pasture(hh.player_horse_home() if hh.player_horse_home() != Vector3.INF else pl.global_position)
+	# assobio de perto, com o cavalo fechado no piquete dele: sai pela porteira
+	var mp: Dictionary = hh._player_paddock
+	if not mp.is_empty() and g.costa:
+		var mc := Vector3(float(mp["x"]), 0, float(mp["z"]))
+		g.costa.preload_around(mc, 1)
+		await _frames(30)
+		mine.global_position = Vector3(mc.x, HorseHerds.ground_at(mine.get_world_3d(), mc) + 0.3, mc.z)
+		mine.mode = Horse.FREE
+		var out := HorseHerds.paddock_gate(mp, 25.0)
+		pl.global_position = Vector3(out.x, HorseHerds.ground_at(pl.get_world_3d(), out) + 0.5, out.z)
+		await _frames(10)
+		hh.whistle(pl)
+		for i in 20:
+			await _frames(30)
+			if mine.mode != Horse.FOLLOW:
+				break
+		_check(not HorseHerds.in_paddock(mine.global_position, mp) and mine.global_position.distance_to(pl.global_position) < 8.0,
+			"assobio tira o cavalo do piquete pela porteira (%.1f m do jogador)" % mine.global_position.distance_to(pl.global_position))
+	# cavalos nos piquetes: vai até o piquete com cavalos mais perto e espera as células
+	var pq := hh.nearest_paddock_with_horses(hh.player_horse_home() if hh.player_horse_home() != Vector3.INF else pl.global_position, 6000.0)
+	var home := Vector3(float(pq["x"]), 0, float(pq["z"])) if not pq.is_empty() else Vector3.INF
 	if home != Vector3.INF and g.costa:
 		g.costa.preload_around(home, 1)
-		pl.global_position = Vector3(home.x, HorseHerds.ground_at(pl.get_world_3d(), home) + 0.5, home.z)
+		var gate := HorseHerds.paddock_gate(pq, 4.0)
+		pl.global_position = Vector3(gate.x, HorseHerds.ground_at(pl.get_world_3d(), gate) + 0.5, gate.z)
 		hh._t = 0.0
 		await _frames(90)
 		var wild := 0
 		for h: Horse in hh.all_horses():
-			if h != mine and h.global_position.distance_to(home) < 500.0:
+			if h != mine and HorseHerds.in_paddock(h.global_position, pq):
 				wild += 1
-		_check(wild > 0, "manadas nos pastos perto (%d cavalos soltos)" % wild)
+		print("  piquete em %s com %d cavalo(s) previsto(s)" % [home, int(pq["cavalos"])])
+		_check(wild > 0, "cavalos dentro do piquete (%d)" % wild)
 		if wild > 0:
 			var near := hh.nearest(home, 600.0)
 			for h: Horse in hh.all_horses():
-				if h != mine:
+				if h != mine and HorseHerds.in_paddock(h.global_position, pq):
 					near = h
 					break
 			g.camera.set_target(near)
@@ -179,7 +200,7 @@ func _run() -> void:
 			await _shot("06_manada")
 			Bus.noise.emit(near.global_position + Vector3(8, 0, 0), 45.0, "disparo", pl)
 			await _frames(5)
-			_check(near.mode == Horse.FLEE, "tiro espanta o cavalo solto")
+			_check(near.mode == Horse.FLEE, "tiro espanta o cavalo do piquete")
 			# bala de verdade (Ballistics) acerta o cavalo: perde vida
 			var victim: Horse = null
 			for h: Horse in hh.all_horses():
@@ -275,27 +296,6 @@ func _run() -> void:
 		pl._sell_fish()
 		_check(Game.money > money0 and f.cooler.is_empty(), "vende o peixe (+R$ %d)" % (Game.money - money0))
 	_end()
-
-
-func _big_pasture(from: Vector3) -> Vector3:
-	if g.costa == null:
-		return Vector3.INF
-	var c0: Vector2i = CostaVerde.cell_of(from)
-	for r in range(0, 40):
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if maxi(absi(dx), absi(dz)) != r:
-					continue
-				var k := c0 + Vector2i(dx, dz)
-				var n := 0
-				for i in 16:
-					var px := float(k.x) * 250.0 + (float(i % 4) + 0.5) * 62.5
-					var pz := float(k.y) * 250.0 + (float(i / 4) + 0.5) * 62.5
-					if g.costa.data.biome_at(px, pz) == WorldData.PASTO and g.costa.data.flags_at(px, pz) == 0:
-						n += 1
-				if n >= 15:
-					return Vector3(float(k.x) * 250.0 + 125.0, 0, float(k.y) * 250.0 + 125.0)
-	return Vector3.INF
 
 
 func _wait_state(f: Fishing, states: Array, max_frames: int) -> bool:
