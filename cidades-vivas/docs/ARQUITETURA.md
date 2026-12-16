@@ -1,0 +1,73 @@
+# Arquitetura
+
+Tudo é montado em tempo de execução a partir de `data/`. A partida (`scripts/game_root.gd`)
+liga os sistemas abaixo; cada um pode rodar sozinho numa ferramenta de `tools/`.
+
+```
+DB (data/*.json) ──► CityBuilder ──► Result: terreno, ruas, prédios, objetos, ônibus, vagas
+                         │                └─► WorldIndex: objetos com vagas de uso, prédios, pontos
+                         ├─► RoadNet ──► Traffic (carros, táxis, viaturas, ônibus)
+                         └─► Nav (caminhos a pé) ──► SimWorld (moradores) ──► NpcManager (corpos)
+Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minimapa, dossiê, avisos)
+```
+
+## Autoloads
+
+| Nome | Arquivo | Papel |
+|---|---|---|
+| `DB` | `scripts/autoload/db.gd` | Lê todos os JSON; `cfg("a.b")` lê `config.json` |
+| `Clock` | `scripts/autoload/clock.gd` | Tempo de jogo (1 s real = 1 min), `boost` para dormir |
+| `Bus` | `scripts/autoload/bus.gd` | Sinais globais (aviso, barulho, crime, dinheiro) |
+| `Game` | `scripts/autoload/game.gd` | Dinheiro e estrelas da partida |
+
+## Mundo
+
+- `world/plan.gd` lê a planta em texto (1 caractere = 1 m) de `data/buildings/*.json`.
+- `world/building_builder.gd` levanta paredes finas, pisos por cômodo, portas de verdade
+  (`door.gd`, abrem sozinhas para quem tem a chave), janelas, escadas, telhado, letreiro,
+  toldo e os móveis (`object_builder.gd`, receitas em `data/objects.json`).
+- `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
+  avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
+  árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
+- Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, madeira…, com
+  recorte de parede e raio-x perto do jogador), `glass`, `water`, `terrain`, `foliage`,
+  `character` e `outline` (contorno leve de "maquete").
+
+## Gente
+
+- `actors/human_builder.gd` gera o corpo com esqueleto de 19 ossos a partir de altura, idade,
+  sexo, peso e músculo, com rosto, cabelo, barba, roupa, chapéu e calçado.
+  `human_animator.gd` faz as poses (andar, correr, sentar, deitar, trabalhar, mirar, binóculo…).
+- `sim/sim_world.gd` + `sim/person.gd`: moradores gerados das moradias (casais, filhos, idosos,
+  solteiros), empregos das vagas dos prédios, escola, amizades, necessidades
+  (`needs.json`), traços (`traits.json`), escolha de atividade por utilidade
+  (`activities.json`), turnos (`jobs.json`), ônibus para quem trabalha fora, conversa,
+  namoro do casal, medo, fuga, ferimento e luto. Roda para todo mundo, perto ou longe.
+- `sim/nav.gd`: grade de 1 m da cidade (térreo dos prédios incluso) + grades dos andares de
+  cima ligadas pelas escadas. Rua custa caro; faixa de pedestre é barata.
+- `actors/npc_manager.gd` dá corpo (`npc_body.gd`) a quem está a ~60 m da câmera.
+
+## Veículos
+
+- `vehicles/vehicle_builder.gd`: carroceria por seções (planta arredondada, perfil lateral,
+  cabine com caída, caixas de roda recortadas), ônibus, moto, bicicleta, skate e lancha.
+- `traffic/road_net.gd`: faixas e conversões, conflitos, semáforos com onda verde, PARE,
+  troca de faixa e A*. `traffic/traffic.gd`: modelo de motorista (IDM), ônibus nas linhas,
+  táxis atendendo chamado. `vehicles/vehicle.gd`: física de arcade do jogador.
+
+## Jogador, crime e interface
+
+- `actors/player.gd`: a pé, dirigindo, no táxi, usando móvel, dormindo. Interações por
+  proximidade (pessoa, porta, móvel, gaveta, balcão).
+- `sim/crime.gd` + `actors/cop.gd`: crimes de `crimes.json`, testemunhas no raio, estrelas,
+  viatura com sirene, policiais que perseguem pelo `Nav`, prendem ou atiram.
+- `ui/hud.gd`: minimapa, relógio, dinheiro, estrelas, avisos, teclas, dossiê, táxi, pausa.
+
+## Testes (`tools/`)
+
+| Ferramenta | O que confere |
+|---|---|
+| `check` | scripts, dados, cidade, trânsito por 3 min, moradores por 3 h (CI) |
+| `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
+| `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
+| `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |
