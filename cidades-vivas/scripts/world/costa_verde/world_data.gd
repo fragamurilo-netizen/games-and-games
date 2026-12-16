@@ -52,6 +52,8 @@ var _pred_n := 0
 var _pred_idx: Dictionary = {}
 var districts: Array = []
 var road_names: Array = []
+var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
+var beaches: Array = []               # [{nome, urbana}] na ordem do mundo.json
 var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
@@ -81,6 +83,7 @@ func load_all() -> bool:
 	_load_vias()
 	_load_predios()
 	_index_areas()
+	_index_beaches()
 	ok = true
 	return true
 
@@ -341,6 +344,55 @@ func _index_areas() -> void:
 				if not _areas_idx.has(k):
 					_areas_idx[k] = []
 				(_areas_idx[k] as Array).append(area)
+
+
+func _index_beaches() -> void:
+	## Cada ponto de praia (beira d'água a cada 24 m, com a direção da terra e a largura da areia)
+	## entra na célula onde está.
+	_beach_idx.clear()
+	beaches.clear()
+	var bi := 0
+	for b: Dictionary in meta.get("praias", []):
+		beaches.append({"nome": String(b["nome"]), "urbana": bool(b["urbana"])})
+		var pts: Array = b["pts"]
+		# largura e direção suavizadas (o calçadão e a linha de quiosques não fazem degrau)
+		var sw := PackedFloat32Array()
+		var snx := PackedFloat32Array()
+		var snz := PackedFloat32Array()
+		for i in pts.size():
+			var aw := 0.0
+			var ax := 0.0
+			var az := 0.0
+			var cnt := 0.0
+			for k in range(maxi(i - 3, 0), mini(i + 4, pts.size())):
+				var q2: Array = pts[k]
+				aw += float(q2[4])
+				ax += float(q2[2])
+				az += float(q2[3])
+				cnt += 1.0
+			var ln := maxf(Vector2(ax, az).length(), 0.001)
+			sw.append(aw / cnt)
+			snx.append(ax / ln)
+			snz.append(az / ln)
+		var list: Array = []
+		for i in pts.size():
+			var q: Array = pts[i]
+			var pt := {"x": float(q[0]), "z": float(q[1]), "nx": snx[i], "nz": snz[i], "w": sw[i],
+				"urb": int(q[5]) == 1, "i": i, "praia": bi}
+			list.append(pt)
+		for i in list.size():
+			var pt: Dictionary = list[i]
+			if i + 1 < list.size():
+				pt["next"] = list[i + 1]
+			var k := Vector2i(int(floor(pt["x"] / CELL)), int(floor(pt["z"] / CELL)))
+			if not _beach_idx.has(k):
+				_beach_idx[k] = []
+			(_beach_idx[k] as Array).append(pt)
+		bi += 1
+
+
+func beach_points_in_cell(cx: int, cz: int) -> Array:
+	return _beach_idx.get(Vector2i(cx, cz), [])
 
 
 func areas_in_cell(cx: int, cz: int) -> Array:

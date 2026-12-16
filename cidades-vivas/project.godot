@@ -148,6 +148,10 @@ cv_night={
 "type": "float",
 "value": 0.0
 }
+cv_wind={
+"type": "float",
+"value": 3.0
+}
 cv_wet={
 "type": "float",
 "value": 0.0

@@ -10,6 +10,7 @@ var world_env: WorldEnvironment
 var sky_mat: ProceduralSkyMaterial
 var night := 0.0
 var fixed_hour := -1.0   ## para capturas de tela: força uma hora
+var atmos: Atmosphere    ## quando existe, ela calcula céu, sol, lua, névoa e filtro (cap. 22)
 
 
 func _ready() -> void:
@@ -76,6 +77,9 @@ func _process(_delta: float) -> void:
 
 func update_sky() -> void:
 	var h := fixed_hour if fixed_hour >= 0.0 else Clock.hour_f()
+	if atmos:
+		atmos.update(h)
+		return
 	var theta := (h - 6.0) / 12.0 * PI
 	var s := Vector3(cos(theta), sin(theta) * 0.88, -sin(theta) * 0.42).normalized()
 	var sh := s.y

@@ -1,0 +1,447 @@
+{
+ "_doc": "Tipos de cômodo dos prédios de serviço (mesmo formato de comodos.json).",
+ "circulacao": {
+  "min": 1,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "circulacao_saude": {
+  "min": 1,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f2f8ff"
+ },
+ "circulacao_hotel": {
+  "min": 1,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe6c4"
+ },
+ "entrada": {
+  "min": 1,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#ffe6c4"
+ },
+ "secretaria": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_professores": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "coordenacao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "refeitorio": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "cantina": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#fff1d6"
+ },
+ "biblioteca": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#fff1d6"
+ },
+ "almoxarifado": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "auditorio": {
+  "min": 6,
+  "janela": "nao",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "sala_aula": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_aula_faculdade": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "sala_informatica": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "laboratorio": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f2f8ff"
+ },
+ "sala_artes": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#fff1d6"
+ },
+ "bercario": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#ffe6c4"
+ },
+ "fraldario": {
+  "min": 2,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f6ff"
+ },
+ "banheiro_infantil": {
+  "min": 2,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f6ff"
+ },
+ "sala_infantil": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#fff1d6"
+ },
+ "recepcao_saude": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#f2f8ff"
+ },
+ "sala_vacina": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "farmacia_posto": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "curativo": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "consultorio_odonto": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f2f8ff"
+ },
+ "administracao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "triagem": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "raio_x": {
+  "min": 4,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#e8f0ff"
+ },
+ "sala_emergencia": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f6faff"
+ },
+ "observacao": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "pronto_socorro": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f6faff"
+ },
+ "repouso_plantao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe6c4"
+ },
+ "expurgo": {
+  "min": 2,
+  "janela": "nao",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f6ff"
+ },
+ "vestiario": {
+  "min": 2,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 2,
+  "luz": "#f2f6ff"
+ },
+ "rouparia": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "preparo_cirurgico": {
+  "min": 2,
+  "janela": "nao",
+  "molhado": true,
+  "privado": 2,
+  "luz": "#f6faff"
+ },
+ "centro_cirurgico": {
+  "min": 4,
+  "janela": "nao",
+  "privado": 3,
+  "luz": "#f6faff"
+ },
+ "uti": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f2f8ff"
+ },
+ "posto_enfermagem": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "enfermaria": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#f2f8ff"
+ },
+ "quarto_internacao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe6c4"
+ },
+ "garagem_viaturas": {
+  "min": 4,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "vestiario_epi": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_radio": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "comando": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "alojamento": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#ffe6c4"
+ },
+ "plantao": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
+ "cartorio": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_delegado": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 2,
+  "luz": "#fff1d6"
+ },
+ "identificacao": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "interrogatorio": {
+  "min": 3,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f6f2e6"
+ },
+ "armaria": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 3,
+  "luz": "#eef6ff"
+ },
+ "cela": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#e8e2d0"
+ },
+ "investigacao": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "arquivo": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "estoque_provas": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 3,
+  "luz": "#eef6ff"
+ },
+ "sala_comando_base": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_operacoes": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "lobby_hotel": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "bagageiro": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#fff1d6"
+ },
+ "bar_hotel": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffd8a0"
+ },
+ "restaurante": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "quarto_hotel": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffe2b8"
+ },
+ "suite_hotel": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 3,
+  "luz": "#ffe2b8"
+ },
+ "cafe_pousada": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "camara_fria": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#e8f4ff"
+ },
+ "producao_acougue": {
+  "min": 3,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f8ff"
+ },
+ "producao_padaria": {
+  "min": 3,
+  "janela": "basculante",
+  "privado": 1,
+  "luz": "#fff1d6"
+ },
+ "doca": {
+  "min": 4,
+  "janela": "nao",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "sala_comercial": {
+  "min": 3,
+  "janela": "sim",
+  "privado": 1,
+  "luz": "#eef6ff"
+ },
+ "salao_festas": {
+  "min": 4,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#ffe2b8"
+ },
+ "escada": {
+  "min": 2,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ }
+}

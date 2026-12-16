@@ -3,7 +3,7 @@ extends RefCounted
 ## Monta veículos a partir de data/vehicles.json: carroceria pelo perfil lateral (hatch, sedã,
 ## SUV, picape, táxi, viatura, ônibus), cabine de vidro com colunas e teto, rodas com pneu e
 ## calota, faróis, lanternas, para-choques, retrovisores, placa Mercosul, maçanetas e frisos.
-## Também moto, bicicleta, skate e lancha. Frente do veículo = +Z (igual às pessoas).
+## Também moto, bicicleta (com pedivela que gira), skate, prancha de surfe e lancha. Frente do veículo = +Z (igual às pessoas).
 ## Rodas ficam em nós separados (para girar); luzes têm materiais próprios (freio, farol, sirene).
 
 const GLASS_COL := Color(0.1, 0.13, 0.17)
@@ -48,6 +48,8 @@ class Parts:
 	## lugares de quem vai dentro: {p: Vector3 (chão do lugar, local), h: altura do assento acima
 	## desse chão (0 = em pé), yaw, pose, papel ("motorista", "passageiro", "cobrador"...)}
 	var seats: Array = []
+	var crank: Node3D             # bicicleta: pedivela com os pedais (gira com a pedalada)
+	var bars: Node3D              # bicicleta: guidão e garfo (esterçam)
 
 
 static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
@@ -82,9 +84,11 @@ static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
 		"moto":
 			_moto(p, b, def, color, L, W, H)
 		"bicicleta":
-			_bike(p, b, color, L)
+			_bike(p, b, color, L, String(def.get("estilo", "")))
 		"skate":
-			_skate(p, b, color, L, W)
+			_skate(p, b, color, L, W, float(def.get("rodinha_r", 0.03)))
+		"prancha":
+			_surfboard(p, b, color, L, W, float(def.get("alt", 0.07)))
 		"lancha":
 			_boat(p, b, color, L, W, H)
 		_:
@@ -1694,64 +1698,217 @@ static func _moto(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: floa
 		_seat(p, Vector3(0, 0, -0.45), 0.86, "sentado", "passageiro")
 
 
-static func _bike(p: Parts, b: MeshBatch, color: Color, L: float) -> void:
+static func _bike(p: Parts, b: MeshBatch, color: Color, L: float, estilo := "") -> void:
+	## Quadro diamante com tubos de verdade (superior, inferior, selim, garfo, balancins), selim,
+	## guidão reto (urbana: com cesto e para-lamas; speed: guidão curvo e pneu fino) e pedivela
+	## separado que gira com a pedalada.
 	var paint := Mats.painted(color, 0.3, 0.5)
 	var black := Mats.painted(Color(0.06, 0.06, 0.07), 0.6)
-	var pts := [Vector3(0, 0.34, -0.5), Vector3(0, 0.75, -0.18), Vector3(0, 0.78, 0.38), Vector3(0, 0.34, 0.52)]
-	b.tube(PackedVector3Array([pts[0], pts[1]]), PackedFloat32Array([0.018, 0.018]), paint, Color.WHITE, 6)
-	b.tube(PackedVector3Array([pts[1], pts[2]]), PackedFloat32Array([0.02, 0.02]), paint, Color.WHITE, 6)
-	b.tube(PackedVector3Array([Vector3(0, 0.36, -0.05), pts[1]]), PackedFloat32Array([0.02, 0.02]), paint, Color.WHITE, 6)
-	b.tube(PackedVector3Array([Vector3(0, 0.36, -0.05), pts[2]]), PackedFloat32Array([0.02, 0.02]), paint, Color.WHITE, 6)
-	b.tube(PackedVector3Array([pts[2], pts[3]]), PackedFloat32Array([0.016, 0.016]), paint, Color.WHITE, 6)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.86, -0.2)), Vector3(0.12, 0.05, 0.24), 0.02, black)
-	b.box_at(Vector3(0, 0.98, 0.36), Vector3(0.55, 0.025, 0.025), black)
-	p.wheel_r = 0.34
-	for wz: float in [0.52, -0.5]:
+	var alu := Mats.painted(Color(0.72, 0.73, 0.75), 0.3, 0.8)
+	var R := 0.34
+	var thin := 0.012 if estilo == "speed" else 0.018
+	var bb := Vector3(0, 0.3, -0.05)          # movimento central
+	var seat_top := Vector3(0, 0.78, -0.2)
+	var head_top := Vector3(0, 0.8, 0.36)
+	var head_bot := Vector3(0, 0.62, 0.42)
+	var rear := Vector3(0, R, -0.5)
+	var front := Vector3(0, R, 0.52)
+	var tb := func(a: Vector3, c: Vector3, r: float, m: Material) -> void:
+		b.tube(PackedVector3Array([a, c]), PackedFloat32Array([r, r]), m, Color.WHITE, 8)
+	tb.call(bb, seat_top, 0.019, paint)                       # tubo do selim
+	tb.call(seat_top + Vector3(0, -0.03, 0.02), head_top, 0.017 if estilo != "urbana" else 0.0, paint)
+	if estilo == "urbana":
+		tb.call(bb + Vector3(0, 0.02, 0.04), head_bot + Vector3(0, 0.06, 0), 0.026, paint)   # quadro baixo
+	tb.call(bb, head_bot, 0.022, paint)                       # tubo inferior
+	tb.call(head_top, head_bot, 0.024, paint)                 # caixa de direção
+	for sx: float in [-0.05, 0.05]:
+		tb.call(bb + Vector3(sx, 0, 0), rear + Vector3(sx, 0, 0), 0.011, paint)           # balancim baixo
+		tb.call(seat_top + Vector3(sx * 0.4, -0.04, 0), rear + Vector3(sx, 0, 0), 0.01, paint)   # balancim alto
+	# selim e canote
+	tb.call(seat_top, seat_top + Vector3(0, 0.08, 0.0), 0.013, alu)
+	b.rbox(Transform3D(Basis.IDENTITY, seat_top + Vector3(0, 0.1, 0.02)), Vector3(0.14 if estilo != "speed" else 0.1, 0.045, 0.26), 0.02, black)
+	# raios e aros
+	p.wheel_r = R
+	for wz: float in [front.z, rear.z]:
 		var w := Node3D.new()
 		var wb := MeshBatch.new()
-		var segs := 20
+		var segs := 24
+		var tire := 0.014 if estilo == "speed" else 0.022
 		for k in segs:
 			var a0 := TAU * k / segs
 			var a1 := TAU * (k + 1) / segs
-			var q0 := Vector3(0, sin(a0), cos(a0)) * 0.34
-			var q1 := Vector3(0, sin(a1), cos(a1)) * 0.34
-			wb.tube(PackedVector3Array([q0, q1]), PackedFloat32Array([0.018, 0.018]), black, Color.WHITE, 5)
-		for k in 8:
-			var a := TAU * k / 8.0
-			wb.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, sin(a), cos(a)) * 0.33]), PackedFloat32Array([0.003, 0.003]), Mats.painted(Color(0.7, 0.7, 0.7), 0.3, 0.8), Color.WHITE, 3)
+			wb.tube(PackedVector3Array([Vector3(0, sin(a0), cos(a0)) * R, Vector3(0, sin(a1), cos(a1)) * R]), PackedFloat32Array([tire, tire]), black, Color.WHITE, 6)
+			wb.tube(PackedVector3Array([Vector3(0, sin(a0), cos(a0)) * (R - 0.03), Vector3(0, sin(a1), cos(a1)) * (R - 0.03)]), PackedFloat32Array([0.007, 0.007]), alu, Color.WHITE, 4)
+		for k in 16:
+			var a := TAU * k / 16.0
+			var hub := Vector3(0.025 * (1.0 if k % 2 == 0 else -1.0), 0, 0)
+			wb.tube(PackedVector3Array([hub, Vector3(0, sin(a), cos(a)) * (R - 0.03)]), PackedFloat32Array([0.0018, 0.0018]), alu, Color.WHITE, 3)
+		wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), 0.022, 0.022, 0.07, alu, Color.WHITE, 10)
 		var mi := MeshInstance3D.new()
 		mi.mesh = wb.commit()
 		w.add_child(mi)
 		var holder := Node3D.new()
-		holder.position = Vector3(0, 0.34, wz)
+		holder.position = Vector3(0, R, wz)
 		holder.add_child(w)
 		p.root.add_child(holder)
 		p.wheels.append(w)
 		if wz > 0:
 			p.front_wheels.append(holder)
-	p.seat_driver = Vector3(0, 0.86, -0.2)
+	# guidão e garfo: giram juntos em volta da caixa de direção
+	var bars := Node3D.new()
+	bars.name = "guidao"
+	bars.position = head_top
+	var gb := MeshBatch.new()
+	var fk := front - head_top
+	for sx: float in [-0.045, 0.045]:
+		gb.tube(PackedVector3Array([head_bot - head_top + Vector3(sx * 0.5, 0, 0), fk + Vector3(sx, 0, 0)]), PackedFloat32Array([0.013, 0.01]), paint, Color.WHITE, 6)
+	gb.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, 0.12, -0.02), Vector3(0, 0.14, 0.06)]), PackedFloat32Array([0.014, 0.014, 0.014]), alu, Color.WHITE, 6)
+	var hb := Vector3(0, 0.14, 0.06)
+	if estilo == "speed":
+		for sx: float in [-1.0, 1.0]:
+			gb.tube(PackedVector3Array([hb, hb + Vector3(sx * 0.2, 0, 0), hb + Vector3(sx * 0.21, -0.02, 0.08), hb + Vector3(sx * 0.2, -0.12, 0.06), hb + Vector3(sx * 0.2, -0.14, -0.04)]), PackedFloat32Array([0.012, 0.012, 0.012, 0.012, 0.012]), black, Color.WHITE, 6)
+	else:
+		gb.tube(PackedVector3Array([hb + Vector3(-0.29, 0.0, -0.04), hb + Vector3(-0.1, 0, 0), hb + Vector3(0.1, 0, 0), hb + Vector3(0.29, 0.0, -0.04)]), PackedFloat32Array([0.012, 0.012, 0.012, 0.012]), alu, Color.WHITE, 6)
+		for sx: float in [-1.0, 1.0]:
+			gb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), hb + Vector3(sx * 0.25, 0, -0.03)), 0.017, 0.017, 0.1, black, Color.WHITE, 8)
+	if estilo == "urbana":
+		# cesto na frente e para-lamas
+		gb.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0.2)), Vector3(0.34, 0.2, 0.26), 0.02, Mats.painted(Color(0.12, 0.12, 0.13), 0.5, 0.6))
+		var fender := PackedVector3Array()
+		var fr := PackedFloat32Array()
+		for k in 9:
+			var a := lerpf(0.3, 2.2, k / 8.0)
+			fender.append(fk + Vector3(0, sin(a), cos(a)) * (R + 0.04))
+			fr.append(0.02)
+		gb.tube(fender, fr, paint, Color.WHITE, 6)
+	var gmi := MeshInstance3D.new()
+	gmi.mesh = gb.commit()
+	bars.add_child(gmi)
+	p.root.add_child(bars)
+	p.bars = bars
+	if estilo == "urbana":
+		var rf := PackedVector3Array()
+		var rr := PackedFloat32Array()
+		for k in 9:
+			var a := lerpf(PI - 0.2, PI + 1.7, k / 8.0)
+			rf.append(rear + Vector3(0, -sin(a) * (R + 0.04), cos(a) * (R + 0.04)))
+			rr.append(0.02)
+		b.tube(rf, rr, paint, Color.WHITE, 6)
+		b.rbox(Transform3D(Basis.IDENTITY, rear + Vector3(0, R + 0.08, 0.04)), Vector3(0.14, 0.015, 0.34), 0.008, alu)   # bagageiro
+	# pedivela, coroa e pedais
+	var crank := Node3D.new()
+	crank.name = "pedivela"
+	crank.position = bb
+	var cb := MeshBatch.new()
+	cb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-0.06, 0, 0)), 0.09, 0.09, 0.006, alu, Color.WHITE, 18)
+	for side: float in [1.0, -1.0]:
+		var arm_end := Vector3(side * 0.085, 0, 0)
+		var tip := Vector3(side * 0.085, -0.17 * side, 0)
+		cb.tube(PackedVector3Array([arm_end, tip]), PackedFloat32Array([0.011, 0.009]), alu, Color.WHITE, 6)
+		cb.rbox(Transform3D(Basis.IDENTITY, tip + Vector3(side * 0.05, 0, 0)), Vector3(0.09, 0.018, 0.07), 0.006, black)
+	var cmi := MeshInstance3D.new()
+	cmi.mesh = cb.commit()
+	crank.add_child(cmi)
+	p.root.add_child(crank)
+	p.crank = crank
+	p.seat_driver = seat_top + Vector3(0, 0.12, 0)
 	p.exit_left = Vector3(0.7, 0, 0)
-	_seat(p, Vector3(0, 0, -0.15), 0.84, "dirigir", "motorista")
+	_seat(p, Vector3(0, 0, -0.2), seat_top.y + 0.12, "pedalar", "motorista")
 
 
-static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float) -> void:
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0)), Vector3(0.21, 0.02, 0.8), 0.01, Mats.painted(color, 0.5))
-	b.box_at(Vector3(0, 0.112, 0), Vector3(0.2, 0.004, 0.78), Mats.painted(Color(0.08, 0.08, 0.08), 0.95))
-	p.wheel_r = 0.03
-	for wz: float in [0.28, -0.28]:
+static func _skate(p: Parts, b: MeshBatch, color: Color, L: float, W: float, wr := 0.03) -> void:
+	## Shape com nose e tail levantados, lixa por cima, trucks e rodinhas. Tudo fica num nó só
+	## ("shape") para o kickflip girar a peça inteira debaixo do skatista.
+	var deck := Node3D.new()
+	deck.name = "shape"
+	p.root.add_child(deck)
+	var db := MeshBatch.new()
+	var ply := Mats.painted(color, 0.5)
+	var grip := Mats.painted(Color(0.08, 0.08, 0.08), 0.95)
+	var metal := Mats.painted(Color(0.7, 0.71, 0.72), 0.3, 0.85)
+	var y0 := wr * 2.0 + 0.055
+	var flat := L * 0.62
+	db.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y0, 0)), Vector3(W, 0.014, flat), 0.007, ply)
+	db.box_at(Vector3(0, y0 + 0.0075, 0), Vector3(W - 0.01, 0.002, flat - 0.01), grip)
+	for s: float in [1.0, -1.0]:
+		var kick := Transform3D(Basis(Vector3.RIGHT, -s * 0.32), Vector3(0, y0 + 0.028, s * (flat * 0.5 + L * 0.085)))
+		db.rbox(kick, Vector3(W * 0.96, 0.014, L * 0.19), 0.03, ply)
+		db.box(kick.translated_local(Vector3(0, 0.0075, 0)), Vector3(W * 0.9, 0.002, L * 0.18), grip)
+		# truck
+		var tz := s * L * 0.27
+		db.rbox(Transform3D(Basis.IDENTITY, Vector3(0, y0 - 0.02, tz)), Vector3(0.06, 0.02, 0.07), 0.006, metal)
+		db.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, wr, tz)), 0.009, 0.009, W * 0.92, metal, Color.WHITE, 8)
+		db.tube(PackedVector3Array([Vector3(0, y0 - 0.02, tz), Vector3(0, wr + 0.01, tz)]), PackedFloat32Array([0.014, 0.012]), metal, Color.WHITE, 6)
+	var dmi := MeshInstance3D.new()
+	dmi.mesh = db.commit()
+	deck.add_child(dmi)
+	p.wheel_r = wr
+	for wz: float in [L * 0.27, -L * 0.27]:
 		for s: float in [-1.0, 1.0]:
 			var w := Node3D.new()
 			var wb := MeshBatch.new()
-			wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.0, 0, 0)), 0.03, 0.03, 0.03, Mats.painted(Color(0.95, 0.9, 0.7), 0.5), Color.WHITE, 10)
+			wb.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO), wr, wr, 0.035, Mats.painted(Color(0.95, 0.9, 0.7), 0.5), Color.WHITE, 12)
 			var mi := MeshInstance3D.new()
 			mi.mesh = wb.commit()
 			w.add_child(mi)
-			w.position = Vector3(s * 0.08, 0.03, wz)
-			p.root.add_child(w)
+			var holder := Node3D.new()
+			holder.position = Vector3(s * (W * 0.46), wr, wz)
+			holder.add_child(w)
+			deck.add_child(holder)
 			p.wheels.append(w)
-	p.seat_driver = Vector3(0, 0.12, 0)
+			if wz > 0.0:
+				p.front_wheels.append(holder)
+	# a carroceria (lote comum) fica vazia; um sinal de "pé" ajuda a achar o skate no chão
+	b.box_at(Vector3(0, 0.002, 0), Vector3(0.001, 0.001, 0.001), grip)
+	p.seat_driver = Vector3(0, y0 + 0.01, 0)
 	p.exit_left = Vector3(0.5, 0, 0)
-	_seat(p, Vector3(0, 0.12, 0), 0.0, "em_pe", "motorista")
+	_seat(p, Vector3(0, y0 + 0.01, 0), 0.0, "skate", "motorista", -PI * 0.5)
+
+
+static func _surfboard(p: Parts, b: MeshBatch, color: Color, L: float, W: float, T: float) -> void:
+	## Prancha de surfe: contorno de verdade (bico fino na curta, redondo no pranchão), bordas
+	## arredondadas, longarina, deck com parafina, três quilhas e o leash.
+	var long := L > 2.5
+	var poly := PackedVector2Array()
+	var n := 28
+	var pts_r: Array = []
+	for k in n + 1:
+		var u := float(k) / n              # 0 = rabeta, 1 = bico
+		var wide := sin(PI * clampf(u * 0.9 + 0.06, 0.0, 1.0))
+		var w := W * 0.5 * pow(wide, 0.55 if long else 0.75)
+		if u < 0.08:
+			w = maxf(w, W * 0.5 * (0.62 if long else 0.48) * (0.85 + u))
+		if u > 0.97:
+			w *= (1.0 - u) / 0.03 * (0.4 if not long else 0.8) + (0.0 if not long else 0.15)
+		pts_r.append(Vector2(w, (u - 0.5) * L))
+	for v: Vector2 in pts_r:
+		poly.append(v)
+	for k in range(pts_r.size() - 1, -1, -1):
+		var v: Vector2 = pts_r[k]
+		if v.x > 0.001:
+			poly.append(Vector2(-v.x, v.y))
+	var foam := Mats.painted(color, 0.25, 0.0, 0.6)
+	var xf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, T * 0.5 + 0.01, 0))
+	b.extrude(xf, poly, T, foam, Color.WHITE, T * 0.45)
+	# longarina e deck
+	b.box_at(Vector3(0, T + 0.011, 0), Vector3(0.006, 0.002, L * 0.9), Mats.painted(Color(0.55, 0.42, 0.28), 0.6))
+	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, T + 0.012, -L * 0.36)), Vector3(W * 0.55, 0.008, L * 0.16), 0.004, Mats.painted(Color(0.1, 0.1, 0.11), 0.95))
+	# quilhas (triquilha; pranchão: uma grande)
+	var fin_m := Mats.painted(Color(0.12, 0.13, 0.15), 0.4)
+	var fins: Array = [[0.0, 0.12, 0.16]] if long else [[0.0, 0.07, 0.11], [0.15, 0.1, 0.1], [-0.15, 0.1, 0.1]]
+	for f: Array in fins:
+		var fx := float(f[0]) * W
+		var fz := -L * 0.5 + float(f[1]) * L * 0.5
+		var hgt := float(f[2])
+		var fp := PackedVector2Array([Vector2(-0.05, 0.0), Vector2(0.06, 0.0), Vector2(-0.03, -hgt), Vector2(-0.06, -hgt * 0.9)])
+		var fxf := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(fx, 0.012, fz))
+		b.extrude(fxf, fp, 0.008, fin_m, Color.WHITE, 0.002)
+	# leash enrolado na rabeta
+	b.tube(PackedVector3Array([Vector3(0, T + 0.015, -L * 0.48), Vector3(0.05, T + 0.02, -L * 0.52), Vector3(0.12, 0.02, -L * 0.5), Vector3(0.18, 0.012, -L * 0.42)]), PackedFloat32Array([0.006, 0.006, 0.006, 0.006]), Mats.painted(Color(0.08, 0.08, 0.1), 0.6), Color.WHITE, 5)
+	p.wheel_r = 0.0
+	p.seat_driver = Vector3(0, T + 0.02, 0)
+	p.exit_left = Vector3(0.7, 0, 0)
+	_seat(p, Vector3(0, T + 0.02, 0), 0.0, "surf_em_pe", "motorista", -PI * 0.5)
 
 
 static func _boat(p: Parts, b: MeshBatch, color: Color, L: float, W: float, H: float) -> void:

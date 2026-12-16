@@ -51,6 +51,15 @@ var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
 var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
 var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var dodge := 0.0                    # desviando de alguém: -1 (para a esquerda) a 1 (para a direita); o corpo vira o ombro
+var bump := 0                       # sobe a cada encontrão: o corpo anima (Crowd)
+var bump_side := 1.0                # de que lado veio o encontrão: 1 = esquerda, -1 = direita
+var bump_hard := false              # levou a pancada de alguém correndo: cambaleia
+var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo, na fila, depois do encontrão)
+var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
+var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
+var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
+var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
 var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 

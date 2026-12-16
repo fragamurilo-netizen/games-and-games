@@ -24,8 +24,14 @@ var actions: Dictionary = {}        # catálogo do ActionGate (data/actions.json
 var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var street: Dictionary = {}          # acabamento de rua: calçada por lote, meio-fio, rampas (data/rua.json)
+var weapons: Dictionary = {}        # armas por id (data/weapons.json, "armas")
+var arms: Dictionary = {}           # o arquivo inteiro: calibres, munição, mods, resistência, violência, regiões
+var calibres: Dictionary = {}
 var buildings: Dictionary = {}
 var cities: Dictionary = {}
+var rides: Dictionary = {}          # bicicleta, skate e surf (data/rides.json)
+var horses: Dictionary = {}         # raças, pelagens, nomes e montaria (data/horses.json)
+var fishing: Dictionary = {}        # peixes, iscas, águas e briga (data/fishing.json)
 var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
 var errors: PackedStringArray = []
 
@@ -57,18 +63,34 @@ func load_all() -> void:
 	loot = _read("loot.json", {})
 	surfaces = _read("surfaces.json", {})
 	street = _read("rua.json", {})
+	arms = _read("weapons.json", {})
+	weapons = _by_id(arms.get("armas", []))
+	calibres = _by_id(arms.get("calibres", []))
+	rides = _read("rides.json", {})
+	horses = _read("horses.json", {})
+	fishing = _read("fishing.json", {})
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
 	# catálogos extras: data/objects/*.json e data/vehicles/*.json somam aos arquivos principais
 	surfaces.merge(_read("surfaces_interiores.json", {}))
+	surfaces.merge(_read("surfaces_servicos.json", {}))
 	objects.merge(_read_list_dir("objects"))
 	vehicles.merge(_read_list_dir("vehicles"))
 	interiors.clear()
 	var di := DirAccess.open(DATA + "/interiors")
 	if di:
 		for f in di.get_files():
-			if f.ends_with(".json"):
-				interiors[f.get_basename()] = _read("interiors/" + f, {})
+			if not f.ends_with(".json"):
+				continue
+			# "arranjos.servicos.json" soma ao "arranjos.json" (catálogos de cada frente)
+			var key := f.get_basename().get_slice(".", 0)
+			var part: Variant = _read("interiors/" + f, {})
+			if not part is Dictionary:
+				continue
+			if interiors.has(key):
+				(interiors[key] as Dictionary).merge(part, true)
+			else:
+				interiors[key] = part
 
 
 func cfg(path: String, fallback: Variant = null) -> Variant:

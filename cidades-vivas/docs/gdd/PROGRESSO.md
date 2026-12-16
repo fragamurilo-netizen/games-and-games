@@ -98,11 +98,11 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 ## Marco 3 · Vida funda
 - [ ] Decisão em quatro camadas e planejador do dia
-- [ ] Memória e fofoca
+- [x] Memória e fofoca: base no `LifeSystem` (memória com peso, notícia de boca em boca, fama do jogador). Falta: segredos, mentira, memória de anos
 - [ ] Relações, família e gerações
 - [ ] Economia doméstica e trabalhos de verdade (cap. 25)
 - [ ] Acontecimentos naturais com diretor (cap. 19)
-- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43)
+- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43). Feito: jeito em seis eixos, emoções com meia-vida, percepção (ouvir e ver), reação por jeito e idade, conversa de rua, acontecimentos do dia, agenda pelo jeito
 - [ ] Amor e traição entre adultos (cap. 42)
 - [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
 - [ ] Camada de linguagem local opcional (cap. 44)
@@ -113,7 +113,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Casa do protagonista (cap. 24)
 - [ ] Celular (cap. 31)
 - [ ] Comprar e possuir (cap. 29)
-- [ ] Trânsito realista (cap. 10 e 17)
+- [x] Trânsito realista (cap. 10 e 17): base no mapa gerado (faixas, semáforos, preferencial, perfis de motorista, rota, contorno, buzina, corredor de moto, hora do dia). Falta: viagem do morador no próprio carro, estacionados, ônibus e serviços no mapa gerado, acidente com socorro e guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)

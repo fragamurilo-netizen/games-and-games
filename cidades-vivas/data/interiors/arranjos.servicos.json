@@ -1,0 +1,4291 @@
+{
+ "_doc": "Arranjos dos cômodos de serviço (mesmo formato de arranjos.json).",
+ "escada": [
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "lixeira"
+   ],
+   "onde": "canto",
+   "p": 0.3
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.5
+  }
+ ],
+ "circulacao": [
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cadeira_espera",
+    "banco_espera"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    3
+   ],
+   "se": {
+    "predio": [
+     "escola",
+     "faculdade",
+     "delegacia",
+     "posto_saude",
+     "creche"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "armario_escolar"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    6
+   ],
+   "se": {
+    "predio": [
+     "escola"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "armario_escolar"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    3
+   ],
+   "se": {
+    "predio": [
+     "faculdade"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ],
+   "se": {
+    "predio": [
+     "escola",
+     "faculdade",
+     "creche"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "lixeira"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": [
+    0,
+    2
+   ],
+   "se": {
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6,
+   "se": {
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.2
+  }
+ ],
+ "circulacao_saude": [
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    6
+   ]
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "maca_transporte"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cadeira_rodas"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "suporte_soro"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "parede",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "cartaz_saude"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "painel_senha"
+   ],
+   "onde": "parede_alta",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.0
+  }
+ ],
+ "circulacao_hotel": [
+  {
+   "obj": [
+    "carrinho_camareira"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "quadro_paisagem",
+    "quadro_abstrato",
+    "quadro_mar"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    4
+   ]
+  },
+  {
+   "obj": [
+    "aparador"
+   ],
+   "onde": "parede",
+   "p": 0.4,
+   "se": {
+    "porte": [
+     "luxo"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.6,
+   "se": {
+    "porte": [
+     "simples",
+     "pousada"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "lustre"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "porte": [
+     "luxo"
+    ]
+   }
+  }
+ ],
+ "entrada": [
+  {
+   "obj": [
+    "cabideiro"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "espelho_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.5
+  }
+ ],
+ "secretaria": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    2,
+    3
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "balcao_farmacia"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "impressora"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "copiadora"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_professores": [
+  {
+   "obj": [
+    "mesa_reuniao"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "armario_escolar"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "sofa_2",
+    "poltrona"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "cafeteira"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "caneca_cafe"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    4
+   ]
+  },
+  {
+   "obj": [
+    "livro_aberto"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "coordenacao": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    1,
+    1
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "estante_livros"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "refeitorio": [
+  {
+   "obj": [
+    "mesa_refeitorio"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.1,
+   "max": 14
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "lixeira"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cartaz_saude"
+   ],
+   "onde": "parede_alta",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.0
+  }
+ ],
+ "cantina": [
+  {
+   "obj": [
+    "balcao_merenda"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_lanchonete"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.0,
+   "max": 10
+  },
+  {
+   "obj": [
+    "expositor_bebidas"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.0
+  }
+ ],
+ "biblioteca": [
+  {
+   "obj": [
+    "mesa_professor"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "caixa_balcao"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "estante_biblioteca"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.2,
+   "max": 8
+  },
+  {
+   "obj": [
+    "estante_livros"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    5
+   ]
+  },
+  {
+   "obj": [
+    "mesa_biblioteca"
+   ],
+   "onde": "centro",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "globo_terrestre"
+   ],
+   "onde": "sobre",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "mapa_brasil"
+   ],
+   "onde": "parede_alta",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "almoxarifado": [
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 6
+  },
+  {
+   "obj": [
+    "caixas_mudanca"
+   ],
+   "onde": "canto",
+   "n": [
+    0,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "balde_rodo"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "auditorio": [
+  {
+   "obj": [
+    "cadeira_auditorio"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.7,
+   "max": 24,
+   "olha": "porta"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.2
+  }
+ ],
+ "sala_aula": [
+  {
+   "obj": [
+    "lousa",
+    "lousa_branca"
+   ],
+   "onde": "parede",
+   "chave": "lousa",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_professor"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "carteira_escolar"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.62,
+   "central": true,
+   "max": 40,
+   "olha": "porta",
+   "se": {
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "mesa_dupla_escolar"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.65,
+   "central": true,
+   "max": 16,
+   "olha": "porta",
+   "se": {
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "mapa_brasil"
+   ],
+   "onde": "parede_alta",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "lixeira"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "publica"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.6
+  }
+ ],
+ "sala_aula_faculdade": [
+  {
+   "obj": [
+    "lousa_branca"
+   ],
+   "onde": "parede",
+   "chave": "lousa",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_professor"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "carteira_universitaria"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.62,
+   "central": true,
+   "max": 50,
+   "olha": "porta"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.6
+  }
+ ],
+ "sala_informatica": [
+  {
+   "obj": [
+    "bancada_informatica"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.9,
+   "max": 10,
+   "olha": "porta"
+  },
+  {
+   "obj": [
+    "lousa_branca"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "impressora"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "laboratorio": [
+  {
+   "obj": [
+    "bancada_laboratorio"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.0,
+   "max": 6,
+   "olha": "porta"
+  },
+  {
+   "obj": [
+    "lousa_branca"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "esqueleto_anatomico"
+   ],
+   "onde": "canto",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_artes": [
+  {
+   "obj": [
+    "mesa_biblioteca"
+   ],
+   "onde": "centro",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    2,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "bercario": [
+  {
+   "obj": [
+    "berco"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 0.7,
+   "max": 8
+  },
+  {
+   "obj": [
+    "poltrona_acompanhante"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "trocador_bebe"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "brinquedos"
+   ],
+   "onde": "canto",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "fraldario": [
+  {
+   "obj": [
+    "trocador_bebe"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "toalheiro"
+   ],
+   "onde": "parede_alta"
+  }
+ ],
+ "banheiro_infantil": [
+  {
+   "obj": [
+    "vaso_sanitario"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "toalheiro"
+   ],
+   "onde": "parede_alta"
+  }
+ ],
+ "sala_infantil": [
+  {
+   "obj": [
+    "tatame_infantil"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "mesinha_infantil"
+   ],
+   "onde": "centro",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "caixa_brinquedos"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "brinquedos"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "estante_livros"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ventilador_teto"
+   ],
+   "onde": "teto",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "recepcao_saude": [
+  {
+   "obj": [
+    "balcao_recepcao_hospital"
+   ],
+   "onde": "parede",
+   "chave": "balcao",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.9,
+   "max": 8,
+   "olha": "fundo"
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "painel_senha"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "cartaz_saude"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_vacina": [
+  {
+   "obj": [
+    "geladeira_vacinas"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "maca_consultorio"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "cartaz_saude"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "farmacia_posto": [
+  {
+   "obj": [
+    "balcao_farmacia"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 5
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "curativo": [
+  {
+   "obj": [
+    "maca_consultorio"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "suporte_soro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "consultorio_odonto": [
+  {
+   "obj": [
+    "cadeira_odontologica"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "quadro_formatura"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "administracao": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    2,
+    4
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "copiadora"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ],
+    "rede": [
+     "particular"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "triagem": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "monitor_sinais"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "maca_consultorio"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "raio_x": [
+  {
+   "obj": [
+    "aparelho_raio_x"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "biombo"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_emergencia": [
+  {
+   "obj": [
+    "leito_uti"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 1.0,
+   "max": 4
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "monitor_sinais"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.4
+  }
+ ],
+ "observacao": [
+  {
+   "obj": [
+    "leito_hospitalar"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 0.9,
+   "max": 10
+  },
+  {
+   "obj": [
+    "posto_enfermagem"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "suporte_soro"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "biombo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "poltrona_acompanhante"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.6
+  }
+ ],
+ "pronto_socorro": [
+  {
+   "obj": [
+    "maca_transporte"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 1.0,
+   "max": 6
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "monitor_sinais"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "biombo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "suporte_soro"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.4
+  }
+ ],
+ "repouso_plantao": [
+  {
+   "obj": [
+    "beliche"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "sofa_2",
+    "poltrona"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "tv_quarto"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "ventilador_chao"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  }
+ ],
+ "expurgo": [
+  {
+   "obj": [
+    "tanque"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "balde_rodo"
+   ],
+   "onde": "canto"
+  }
+ ],
+ "vestiario": [
+  {
+   "obj": [
+    "armario_escolar"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "banco_espera"
+   ],
+   "onde": "centro",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "chuveiro_box"
+   ],
+   "onde": "canto",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "pia_banheiro"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "espelho_parede"
+   ],
+   "onde": "parede_alta"
+  }
+ ],
+ "rouparia": [
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "cesto_roupa"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "preparo_cirurgico": [
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  }
+ ],
+ "centro_cirurgico": [
+  {
+   "obj": [
+    "mesa_cirurgica"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "foco_cirurgico"
+   ],
+   "onde": "teto"
+  },
+  {
+   "obj": [
+    "aparelho_anestesia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "monitor_sinais"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  }
+ ],
+ "uti": [
+  {
+   "obj": [
+    "leito_uti"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 1.2,
+   "max": 8
+  },
+  {
+   "obj": [
+    "posto_enfermagem"
+   ],
+   "onde": "parede",
+   "perto_porta": true
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "poltrona_acompanhante"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "lixeira_hospitalar"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "pia_cirurgica"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.4
+  }
+ ],
+ "posto_enfermagem": [
+  {
+   "obj": [
+    "posto_enfermagem"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "armario_medicamentos"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "geladeira"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "carrinho_emergencia"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "enfermaria": [
+  {
+   "obj": [
+    "leito_hospitalar"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 0.9,
+   "max": 4
+  },
+  {
+   "obj": [
+    "poltrona_acompanhante"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "suporte_soro"
+   ],
+   "onde": "canto",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "biombo"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.3
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "quarto_internacao": [
+  {
+   "obj": [
+    "leito_hospitalar"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "poltrona_acompanhante"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "sofa_2",
+    "sofa_cama"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "frigobar"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "quadro_paisagem"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela"
+  }
+ ],
+ "garagem_viaturas": [
+  {
+   "obj": [
+    "armario_epi"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "predio": [
+     "bombeiros"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "mangueiras_parede"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ],
+   "se": {
+    "predio": [
+     "bombeiros"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cilindros_ar"
+   ],
+   "onde": "parede",
+   "p": 0.8,
+   "se": {
+    "predio": [
+     "bombeiros"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cones_sinalizacao"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "bancada_ferramentas"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "pilha_pneus"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.4
+  }
+ ],
+ "vestiario_epi": [
+  {
+   "obj": [
+    "armario_epi"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "banco_espera"
+   ],
+   "onde": "centro",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "cilindros_ar"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_radio": [
+  {
+   "obj": [
+    "mesa_radio"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mapa_area"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "cafeteira"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "comando": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    1,
+    1
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "mapa_area"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "quadro_formatura"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "alojamento": [
+  {
+   "obj": [
+    "beliche"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    4
+   ]
+  },
+  {
+   "obj": [
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "ventilador_chao"
+   ],
+   "onde": "canto",
+   "p": 0.6,
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "tv_quarto"
+   ],
+   "onde": "parede",
+   "p": 0.0
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "plantao": [
+  {
+   "obj": [
+    "balcao_atendimento_policia"
+   ],
+   "onde": "parede",
+   "chave": "balcao",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "banco_espera",
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "detector_metais"
+   ],
+   "onde": "porta",
+   "p": 0.3,
+   "se": {
+    "predio": [
+     "delegacia"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "mural_avisos"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "cartorio": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    2,
+    3
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    4
+   ]
+  },
+  {
+   "obj": [
+    "impressora"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "copiadora"
+   ],
+   "onde": "parede",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_delegado": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    1,
+    1
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "cadeira_espera"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "estante_livros"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "cofre"
+   ],
+   "onde": "canto",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "quadro_formatura"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "identificacao": [
+  {
+   "obj": [
+    "regua_identificacao"
+   ],
+   "onde": "parede_alta",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "interrogatorio": [
+  {
+   "obj": [
+    "mesa_interrogatorio"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "armaria": [
+  {
+   "obj": [
+    "armario_armas"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "cofre"
+   ],
+   "onde": "canto",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "cela": [
+  {
+   "obj": [
+    "beliche_cela",
+    "cama_concreto"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "vaso_inox_cela"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "investigacao": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    2,
+    4
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "quadro_investigacao"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "impressora"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "cafeteira"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "persiana"
+   ],
+   "onde": "janela",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "arquivo": [
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 8
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "centro",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "estoque_provas": [
+  {
+   "obj": [
+    "estante_provas"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "sala_comando_base": [
+  {
+   "obj": [
+    "mesa_escritorio"
+   ],
+   "onde": "parede",
+   "chave": "mesa",
+   "n": [
+    1,
+    2
+   ],
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "cadeira_escritorio"
+   ],
+   "onde": "frente_de",
+   "frente": "mesa"
+  },
+  {
+   "obj": [
+    "computador_mesa",
+    "notebook"
+   ],
+   "onde": "sobre",
+   "sobre": "mesa"
+  },
+  {
+   "obj": [
+    "arquivo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "contas_mesa",
+    "caneca_cafe",
+    "porta_retrato"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "armario_armas"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "mesa_radio"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "sala_operacoes": [
+  {
+   "obj": [
+    "mesa_radio"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "baia_escritorio"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 1.1,
+   "max": 6
+  },
+  {
+   "obj": [
+    "mapa_area"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "lobby_hotel": [
+  {
+   "obj": [
+    "balcao_recepcao_hotel"
+   ],
+   "onde": "parede",
+   "chave": "balcao",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "quadro_chaves"
+   ],
+   "onde": "parede_alta",
+   "sobre": "balcao"
+  },
+  {
+   "obj": [
+    "sofa_couro",
+    "sofa_2",
+    "sofa_3"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "poltrona"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "mesa_centro"
+   ],
+   "onde": "centro",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "carrinho_malas"
+   ],
+   "onde": "canto",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "quadro_abstrato",
+    "quadro_paisagem",
+    "quadro_mar"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "relogio_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.4
+  },
+  {
+   "obj": [
+    "lustre"
+   ],
+   "onde": "teto",
+   "se": {
+    "porte": [
+     "luxo"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.2,
+   "se": {
+    "porte": [
+     "simples",
+     "pousada"
+    ]
+   }
+  }
+ ],
+ "bagageiro": [
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "carrinho_malas"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "mala_viagem"
+   ],
+   "onde": "canto",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "bar_hotel": [
+  {
+   "obj": [
+    "balcao_bar"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "prateleira_bebidas"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "banqueta"
+   ],
+   "onde": "parede",
+   "n": [
+    0,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "mesa_bar"
+   ],
+   "onde": "centro",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "poltrona",
+    "sofa_couro"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "lustre"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "restaurante": [
+  {
+   "obj": [
+    "buffet_cafe"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_restaurante"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.8,
+   "max": 10
+  },
+  {
+   "obj": [
+    "aparador"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "quadro_paisagem",
+    "quadro_mar"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "lustre"
+   ],
+   "onde": "teto",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "porte": [
+     "luxo"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.2,
+   "se": {
+    "porte": [
+     "simples",
+     "pousada"
+    ]
+   }
+  }
+ ],
+ "quarto_hotel": [
+  {
+   "obj": [
+    "cama_hotel_casal",
+    "cama_hotel_king"
+   ],
+   "onde": "parede",
+   "longe_porta": true,
+   "se": {
+    "porte": [
+     "luxo"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cama_hotel_casal",
+    "cama_hotel_solteiro"
+   ],
+   "onde": "parede",
+   "longe_porta": true,
+   "se": {
+    "porte": [
+     "simples",
+     "pousada"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "cama_hotel_solteiro"
+   ],
+   "onde": "parede",
+   "p": 0.35,
+   "se": {
+    "porte": [
+     "simples"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "criado_mudo"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "escrivaninha_hotel"
+   ],
+   "onde": "parede",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "frigobar"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "bancada_malas"
+   ],
+   "onde": "parede",
+   "p": 0.7
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "poltrona"
+   ],
+   "onde": "canto",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "quadro_paisagem",
+    "quadro_mar",
+    "quadro_abstrato"
+   ],
+   "onde": "parede_alta",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "abajur"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  }
+ ],
+ "suite_hotel": [
+  {
+   "obj": [
+    "cama_hotel_king"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "criado_mudo"
+   ],
+   "onde": "parede",
+   "n": [
+    2,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "sofa_couro",
+    "sofa_3"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "poltrona"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "mesa_centro"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "tapete"
+   ],
+   "onde": "centro"
+  },
+  {
+   "obj": [
+    "escrivaninha_hotel"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "frigobar"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  },
+  {
+   "obj": [
+    "quadro_paisagem",
+    "quadro_abstrato"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "abajur"
+   ],
+   "onde": "sobre",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "vaso_flores"
+   ],
+   "onde": "sobre"
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  }
+ ],
+ "cafe_pousada": [
+  {
+   "obj": [
+    "buffet_cafe"
+   ],
+   "onde": "parede",
+   "longe_porta": true
+  },
+  {
+   "obj": [
+    "mesa_restaurante"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.8,
+   "max": 5
+  },
+  {
+   "obj": [
+    "cristaleira"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "quadro_paisagem"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "cortina"
+   ],
+   "onde": "janela"
+  }
+ ],
+ "camara_fria": [
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "paleteira_caixas"
+   ],
+   "onde": "centro",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto"
+  }
+ ],
+ "producao_acougue": [
+  {
+   "obj": [
+    "bancada_pia"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "balcao_refrigerado"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "freezer_horizontal"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "lixeira_cozinha"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "producao_padaria": [
+  {
+   "obj": [
+    "forno_padaria"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "bancada_pia"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "estufa_salgados"
+   ],
+   "onde": "sobre",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.8
+  }
+ ],
+ "doca": [
+  {
+   "obj": [
+    "paleteira_caixas"
+   ],
+   "onde": "fileiras",
+   "eixo": "frente",
+   "corredor": 1.4,
+   "max": 8
+  },
+  {
+   "obj": [
+    "empilhadeira"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    3
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 3.6
+  }
+ ],
+ "salao_festas": [
+  {
+   "obj": [
+    "mesa_restaurante"
+   ],
+   "onde": "fileiras",
+   "eixo": "atravessado",
+   "corredor": 0.9,
+   "max": 8
+  },
+  {
+   "obj": [
+    "aparador"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "geladeira_duplex"
+   ],
+   "onde": "parede"
+  },
+  {
+   "obj": [
+    "sofa_3"
+   ],
+   "onde": "parede",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "tv_parede"
+   ],
+   "onde": "parede_alta",
+   "p": 0.6
+  },
+  {
+   "obj": [
+    "quadro_abstrato"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "lustre"
+   ],
+   "onde": "teto",
+   "p": 0.6
+  }
+ ]
+}

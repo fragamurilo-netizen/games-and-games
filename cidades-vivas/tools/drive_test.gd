@@ -49,6 +49,12 @@ func _run() -> void:
 	await _frames(20)
 	g.player.global_position = Vector3(0, -200, 0)
 	g.player.set_physics_process(false)
+	# sem os carros do mapa gerado (RegionTraffic): o teste é o mundo, não o trânsito
+	if g.region_traffic:
+		g.region_traffic.set_physics_process(false)
+		for v: Vehicle in g.region_traffic.vehicles():
+			v.queue_free()
+		g.region_traffic.cars.clear()
 	if _only in ["", "fatia"]:
 		await _slice_test()
 	if _only == "fatia":

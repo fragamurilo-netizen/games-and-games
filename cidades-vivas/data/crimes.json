@@ -82,5 +82,19 @@
   "estrelas": 1,
   "raio": 14,
   "grave": false
+ },
+ {
+  "id": "furto_animal",
+  "nome": "Furto de animal (abigeato)",
+  "estrelas": 1,
+  "raio": 25,
+  "grave": false
+ },
+ {
+  "id": "maus_tratos_animal",
+  "nome": "Maus-tratos a animal",
+  "estrelas": 1,
+  "raio": 30,
+  "grave": false
  }
 ]

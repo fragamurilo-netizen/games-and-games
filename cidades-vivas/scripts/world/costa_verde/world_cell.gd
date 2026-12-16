@@ -80,6 +80,8 @@ func _run() -> void:
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
 		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
+	for bp: Dictionary in data.beach_points_in_cell(cx, cz):
+		_beach(bp)
 	for rd: Dictionary in all_roads:
 		var home := (rd["pts"] as PackedVector3Array)[0]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
@@ -171,6 +173,37 @@ func _terrain(all_roads: Array) -> void:
 			idx.append_array([a, base + k, b, b, base + k, base + k + 1])
 			idx.append_array([a, b, base + k, b, base + k + 1, base + k])
 	terrain = {"v": verts, "n": norms, "i": idx, "faces": faces, "heights": heights, "n_side": n, "step": step}
+
+
+## Rua de cidade sobre córrego: o tabuleiro vem do assador (relevo de 20 m) e a rua em volta
+## segue o chão do jogo (5 m, com ruído fino). Reancora as duas cabeceiras no chão do jogo para
+## não ficar degrau onde o carro bate ou prende.
+func _anchor_bridges(pts: PackedVector3Array, fl: PackedByteArray) -> PackedVector3Array:
+	var out := pts.duplicate()
+	var n_p := pts.size()
+	var i := 0
+	while i < n_p:
+		if (fl[i] & WorldData.V_BRIDGE) == 0:
+			i += 1
+			continue
+		var j := i
+		while j + 1 < n_p and (fl[j + 1] & WorldData.V_BRIDGE) != 0:
+			j += 1
+		var a := i - 1
+		var b := j + 1
+		var a0 := maxi(a, 0)
+		var b0 := mini(b, n_p - 1)
+		var ca := _ground(pts[a].x, pts[a].z) - pts[a].y if a >= 0 else 0.0
+		var cb := _ground(pts[b].x, pts[b].z) - pts[b].y if b < n_p else 0.0
+		var arc := PackedFloat32Array()
+		arc.resize(b0 - a0 + 1)
+		for k in range(a0 + 1, b0 + 1):
+			arc[k - a0] = arc[k - a0 - 1] + Vector2(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z).length()
+		var total := maxf(arc[b0 - a0], 0.01)
+		for k in range(i, j + 1):
+			out[k].y = pts[k].y + lerpf(ca, cb, arc[k - a0] / total)
+		i = j + 1
+	return out
 
 
 ## Trechos de túnel (os dois pontos dentro do morro) das vias que passam pela célula.
@@ -284,6 +317,8 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		return
 	var profiled := cls in WorldData.PROFILED
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
+	if not profiled:
+		pts = _anchor_bridges(pts, fl)
 	var sw := 3.5 if cls == WorldData.AVENIDA else (2.4 if cls == WorldData.RUA else 0.0)
 	# ocupação (plantas não nascem no leito)
 	var s_acc := 0.0
@@ -1140,6 +1175,175 @@ func _area(a: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ plantas
+
+# ------------------------------------------------------------------ praia
+
+const UMBRELLA := ["#e74c3c", "#f4d03f", "#2e86c1", "#ffffff", "#27ae60", "#e67e22", "#8e44ad", "#16a085"]
+
+
+func _beach(bp: Dictionary) -> void:
+	## Um trecho de 24 m de praia: calçadão e postes atrás (na cidade), coqueiros, quiosque,
+	## posto de salva-vidas, chuveiro, lixeira, rede de vôlei, guarda-sóis com cadeiras; na praia de
+	## vila e de fora, canoas de pescador puxadas na areia e tronco trazido pelo mar.
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(int(bp["praia"]) * 100003 + int(bp["i"]))
+	var i := int(bp["i"])
+	var p0 := Vector3(float(bp["x"]), 0, float(bp["z"]))
+	var nn := Vector3(float(bp["nx"]), 0, float(bp["nz"]))
+	var tt := Vector3(-nn.z, 0, nn.x)
+	var w: float = bp["w"]
+	var urb: bool = bp["urb"]
+	var seed_v := fmod(float(i) * 0.6180339 + float(bp["praia"]) * 0.31, 1.0) * 0.98
+	var face := atan2(-nn.x, -nn.z)        # de frente para o mar
+	var basis := Basis(Vector3.UP, face)
+	var at := func(dn: float, dt: float) -> Vector3:
+		var q: Vector3 = p0 + nn * dn + tt * dt
+		q.y = _ground(q.x, q.z)
+		return q
+	if urb:
+		# calçadão de pedra portuguesa com meio-fio do lado da areia
+		var nx: Variant = bp.get("next")
+		if nx != null and bool(nx["urb"]):
+			var q1 := Vector3(float(nx["x"]), 0, float(nx["z"])) + Vector3(float(nx["nx"]), 0, float(nx["nz"])) * float(nx["w"])
+			var q0 := p0 + nn * w
+			if q0.distance_to(q1) < 45.0:
+				var n1 := Vector3(float(nx["nx"]), 0, float(nx["nz"]))
+				_strip(q0 + nn * 3.0, q1 + n1 * 3.0, 6.0, Color("#ebe6da"), S_STONE, seed_v, 0.12)
+				_fence(q0 + nn * 0.1, q1 + n1 * 0.1, 0.25, 0.3, Color("#cfc9bb"), S_PLAIN, seed_v, false)
+		if i % 2 == 0:
+			var lp: Vector3 = at.call(w + 5.4, 0.0)
+			lamps.append(Transform3D(Basis(Vector3.UP, face + PI), lp + Vector3(0, 0.1, 0)))
+			lights.append(lp + Vector3(0, 6.4, 0))
+		if r.randf() < 0.75:
+			_plant("coqueiro", at.call(w - 4.0, r.randf_range(-9.0, 9.0)), r.randf_range(0.85, 1.15))
+		if i % 5 == 2:
+			# chuveiro e lixeira
+			var sp: Vector3 = at.call(w - 2.5, 4.0)
+			structs.cyl(sp, 0.05, 2.3, 6, Color("#b8bec4"), Vector2(S_METAL, 30.0 + seed_v), false)
+			facades.box(Transform3D(basis, sp + Vector3(0, 2.25, 0)), Vector3(0.12, 0.08, 0.5), Color("#b8bec4"), S_METAL, S_METAL, seed_v)
+			facades.box(Transform3D(basis, sp + Vector3(0, 0.03, 0)), Vector3(1.2, 0.06, 1.2), Color("#d6d1c6"), S_PLAIN, S_PLAIN, seed_v)
+			var lx: Vector3 = at.call(w - 1.0, -5.0)
+			structs.cyl(lx, 0.28, 0.9, 8, Color("#2e7d4f"), Vector2(S_PLAIN, 30.0 + seed_v))
+		if i % 8 == 4:
+			_kiosk(at.call(w - 9.0, 0.0), basis, seed_v, r)
+		elif i % 15 == 9:
+			_lifeguard(at.call(w * 0.55, 0.0), basis, seed_v)
+		elif i % 19 == 12 and w > 45.0:
+			# rede de vôlei
+			var c: Vector3 = at.call(w * 0.5, 0.0)
+			for s: float in [-1.0, 1.0]:
+				var pp: Vector3 = at.call(w * 0.5, s * 4.8)
+				structs.cyl(pp, 0.05, 2.5, 6, Color("#e9e9e4"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+			facades.box(Transform3D(Basis(Vector3.UP, face + PI * 0.5), c + Vector3(0, 2.05, 0)), Vector3(9.4, 0.9, 0.02), Color("#f2f2ee"), S_GRID, S_GRID, seed_v)
+		# guarda-sóis com cadeiras: mais perto da água no meio da faixa
+		var n_u := r.randi_range(0, 4) if w > 30.0 else 0
+		for k in n_u:
+			var dn := r.randf_range(0.3, 0.72) * w
+			var dt := r.randf_range(-11.0, 11.0)
+			_umbrella(at.call(dn, dt), basis, Color(UMBRELLA[r.randi() % UMBRELLA.size()]), r, seed_v)
+	else:
+		if r.randf() < 0.35:
+			_plant("coqueiro", at.call(w - r.randf_range(2.0, 10.0), r.randf_range(-10.0, 10.0)), r.randf_range(0.8, 1.2))
+		var vila := _near_village(p0)
+		if vila and r.randf() < 0.3:
+			_canoe(at.call(r.randf_range(8.0, minf(w * 0.6, 30.0)), r.randf_range(-9.0, 9.0)), face + r.randf_range(-0.25, 0.25), r, seed_v)
+		elif r.randf() < 0.08:
+			var lg: Vector3 = at.call(r.randf_range(4.0, 14.0), r.randf_range(-9.0, 9.0))
+			facades.box(Transform3D(Basis(Vector3.UP, r.randf() * TAU), lg + Vector3(0, 0.15, 0)), Vector3(0.35, 0.3, r.randf_range(2.0, 4.5)), Color("#8a7660"), S_WOOD, S_WOOD, seed_v)
+		if vila and i % 10 == 5:
+			_kiosk(at.call(w - 8.0, 0.0), basis, seed_v, r, true)
+
+
+func _near_village(p: Vector3) -> bool:
+	var di := data.district_info(p.x, p.z)
+	if di.is_empty():
+		# fora da cidade: vila de pescador se houver casa a menos de 300 m
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				if not data.buildings_in_cell(int(floor(p.x / CELL)) + dx, int(floor(p.z / CELL)) + dz).is_empty():
+					return true
+		return false
+	return true
+
+
+func _umbrella(q: Vector3, basis: Basis, col: Color, r: RandomNumberGenerator, seed_v: float) -> void:
+	var tilt := Basis(Vector3.UP, r.randf() * TAU)
+	structs.cyl(q, 0.025, 2.25, 5, Color("#d9d4c8"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+	# copa: dois discos (cima e franja) para ler como guarda-sol de longe
+	structs.cyl(q + Vector3(0, 2.05, 0), 1.15, 0.16, 10, col, Vector2(S_PLAIN, 30.0 + seed_v))
+	structs.cyl(q + Vector3(0, 2.2, 0), 0.6, 0.12, 10, col.lightened(0.15), Vector2(S_PLAIN, 30.0 + seed_v))
+	for s: float in [-1.0, 1.0]:
+		if r.randf() < 0.25:
+			continue
+		var off := (tilt * Vector3(s * 0.75, 0, 0.9))
+		var c := q + off
+		c.y = _ground(c.x, c.z)
+		var cb := basis * Basis(Vector3.UP, r.randf_range(-0.3, 0.3))
+		var chair: Color = [Color("#ffffff"), Color("#2e86c1"), Color("#e74c3c"), Color("#f4d03f")][r.randi() % 4]
+		facades.box(Transform3D(cb, c + Vector3(0, 0.25, 0)), Vector3(0.55, 0.06, 0.6), chair, S_PLAIN, S_PLAIN, seed_v)
+		facades.box(Transform3D(cb, c + cb * Vector3(0, 0.5, 0.32)), Vector3(0.55, 0.55, 0.06), chair, S_PLAIN, S_PLAIN, seed_v)
+	if r.randf() < 0.4:
+		# canga e caixa de isopor
+		var g := q + tilt * Vector3(-0.9, 0, -1.2)
+		g.y = _ground(g.x, g.z)
+		facades.box(Transform3D(tilt, g + Vector3(0, 0.015, 0)), Vector3(1.0, 0.02, 1.7), Color(UMBRELLA[r.randi() % UMBRELLA.size()]).darkened(0.1), S_PLAIN, S_PLAIN, seed_v)
+		facades.box(Transform3D(tilt, g + tilt * Vector3(0.9, 0.2, 0.5)), Vector3(0.55, 0.38, 0.38), Color("#f4f4f0"), S_PLAIN, S_PLAIN, seed_v)
+
+
+func _kiosk(q: Vector3, basis: Basis, seed_v: float, r: RandomNumberGenerator, rustic := false) -> void:
+	## Quiosque: balcão virado para a areia, cobertura, mesas com guarda-sol na frente.
+	var g := q.y
+	var wall := Color("#e9e1cc") if not rustic else Color("#8a6a48")
+	var roof := Color("#3f6f8f") if not rustic else Color("#9c8257")
+	facades.box(Transform3D(basis, q + Vector3(0, 1.4, 0)), Vector3(5.0, 2.8, 3.6), wall, S_WOOD if rustic else S_SHOP, S_PLAIN, seed_v, g, true, S_SHOP)
+	facades.gable(Transform3D(basis, q + Vector3(0, 2.8, 0)), 6.4, 5.0, 1.0, 0.7, roof, S_ZINCO if not rustic else S_TELHA, seed_v, true)
+	facades.box(Transform3D(basis, q + basis * Vector3(0, 0.55, -2.1)), Vector3(4.6, 1.1, 0.5), wall.darkened(0.15), S_WOOD, S_WOOD, seed_v)
+	boxes.append([Transform3D(basis, q + Vector3(0, 1.4, 0)), Vector3(5.0, 2.8, 4.2)])
+	for k in (2 if rustic else 4):
+		var tq := q + basis * Vector3(-4.5 + k * 3.0, 0, -5.5 - r.randf_range(0.0, 1.5))
+		tq.y = _ground(tq.x, tq.z)
+		structs.cyl(tq, 0.45, 0.74, 8, Color("#f2f2ee") if not rustic else Color("#7a5a3c"), Vector2(S_PLAIN, 30.0 + seed_v))
+		for s: float in [-1.0, 1.0]:
+			var cq := tq + basis * Vector3(s * 0.8, 0, 0)
+			facades.box(Transform3D(basis, cq + Vector3(0, 0.22, 0)), Vector3(0.42, 0.44, 0.42), Color("#f2f2ee") if not rustic else Color("#7a5a3c"), S_PLAIN, S_PLAIN, seed_v)
+		if not rustic:
+			_umbrella_pole_only(tq, Color(UMBRELLA[r.randi() % UMBRELLA.size()]), seed_v)
+
+
+func _umbrella_pole_only(q: Vector3, col: Color, seed_v: float) -> void:
+	structs.cyl(q + Vector3(0, 0.74, 0), 0.025, 1.6, 5, Color("#d9d4c8"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+	structs.cyl(q + Vector3(0, 2.2, 0), 1.2, 0.16, 10, col, Vector2(S_PLAIN, 30.0 + seed_v))
+
+
+func _lifeguard(q: Vector3, basis: Basis, seed_v: float) -> void:
+	## Posto de salva-vidas: casinha elevada sobre pilares, escada, bandeira.
+	var red := Color("#c0392b")
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var pp := q + basis * Vector3(sx * 1.0, 0, sz * 1.0)
+			pp.y = _ground(pp.x, pp.z) - 0.3
+			structs.cyl(pp, 0.09, 3.0, 6, Color("#d9d4c8"), Vector2(S_PLAIN, 30.0 + q.x), false)
+	facades.box(Transform3D(basis, q + Vector3(0, 3.6, 0)), Vector3(2.4, 1.9, 2.4), Color("#f4f1e8"), S_PLASTER, S_PLAIN, seed_v, q.y + 2.65, false)
+	facades.box(Transform3D(basis, q + Vector3(0, 3.4, 0)), Vector3(2.45, 0.35, 2.45), red, S_PLAIN, S_PLAIN, seed_v)
+	facades.gable(Transform3D(basis, q + Vector3(0, 4.55, 0)), 3.0, 3.0, 0.6, 0.3, red, S_ZINCO, seed_v, true)
+	facades.box(Transform3D(basis, q + basis * Vector3(0, 1.4, -1.9) + Vector3(0, 0, 0)), Vector3(0.7, 0.08, 2.4), Color("#d9d4c8"), S_WOOD, S_WOOD, seed_v)
+	var fp := q + basis * Vector3(1.6, 0, 0)
+	structs.cyl(fp, 0.03, 5.6, 5, Color("#d9d4c8"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+	facades.box(Transform3D(basis, fp + basis * Vector3(0.45, 5.2, 0)), Vector3(0.9, 0.55, 0.02), red, S_PLAIN, S_PLAIN, seed_v)
+	boxes.append([Transform3D(basis, q + Vector3(0, 2.0, 0)), Vector3(2.4, 4.0, 2.4)])
+
+
+func _canoe(q: Vector3, yaw: float, r: RandomNumberGenerator, seed_v: float) -> void:
+	## Canoa de pescador puxada na areia, de proa para o mar.
+	var b := Basis(Vector3.UP, yaw)
+	var hull: Color = [Color("#2f6f8f"), Color("#c0392b"), Color("#e9e4d6"), Color("#2e7d4f"), Color("#d4ac0d")][r.randi() % 5]
+	var L := r.randf_range(4.5, 6.5)
+	facades.box(Transform3D(b, q + Vector3(0, 0.28, 0)), Vector3(1.25, 0.5, L), hull, S_WOOD, S_WOOD, seed_v)
+	facades.box(Transform3D(b, q + b * Vector3(0, 0.33, L * 0.5 + 0.35)), Vector3(0.7, 0.4, 0.7), hull, S_WOOD, S_WOOD, seed_v)
+	facades.box(Transform3D(b, q + Vector3(0, 0.52, 0)), Vector3(1.05, 0.04, L - 0.4), Color("#6b5640"), S_WOOD, S_WOOD, seed_v)
+	facades.box(Transform3D(b, q + b * Vector3(0, 0.55, 0.3)), Vector3(1.1, 0.06, 0.28), Color("#8a7660"), S_WOOD, S_WOOD, seed_v)
+	boxes.append([Transform3D(b, q + Vector3(0, 0.35, 0)), Vector3(1.3, 0.7, L)])
+
 
 func _plant(sp: String, p: Vector3, s: float) -> void:
 	# a fatia feita à mão tem as plantas dela (lavoura em fileira nascia em cima das ruas de lá)

@@ -367,11 +367,17 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 			var sj := clampi(int((xf.origin.z - wc.oz) / sub_size), 0, SUB - 1)
 			var g := sj * SUB + si
 			if not groups.has(g):
-				groups[g] = PackedFloat32Array()
-			var b := xf.basis
-			var o := xf.origin
-			(groups[g] as PackedFloat32Array).append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
-		out[sp] = groups
+				groups[g] = []
+			(groups[g] as Array).append(xf)
+		var packed := {}
+		for g: int in groups:
+			var arr := PackedFloat32Array()
+			for t: Transform3D in groups[g]:
+				var b := t.basis
+				var o := t.origin
+				arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+			packed[g] = arr
+		out[sp] = packed
 	var lb := PackedFloat32Array()
 	for xf: Transform3D in wc.lamps:
 		var b := xf.basis

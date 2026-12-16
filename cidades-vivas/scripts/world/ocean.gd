@@ -57,6 +57,7 @@ var chop_w: Array = []
 var chop_a: Array = []
 var chop_d: Array = []
 var rips: Array = []                    # [{o: Vector2, s: Vector2, w, len, v}]
+var peaks: Array = []                   # picos de surf [Vector4(x, z, raio, ganho)] (water.json "picos")
 var wakes: Array = []                   # [Vector4(x, z, idade, força)]
 var _wake_i := 0
 
@@ -97,6 +98,7 @@ func setup(tr: Terrain, def: Dictionary = {}) -> void:
 	var t0 := Time.get_ticks_msec()
 	_bake()
 	_place_rips()
+	_place_peaks()
 	_build_meshes()
 	_build_body()
 	for i in MAX_WAKES:
@@ -376,8 +378,30 @@ func rip_mask(p: Vector2) -> float:
 
 
 func _set_mod(p: Vector2) -> float:
-	## Variação ao longo da crista (ondas não são réguas).
-	return 0.82 + 0.18 * sin(0.031 * p.x + 0.6 * sin(0.013 * p.y) + 0.07 * t) + 0.1 * sin(0.057 * p.x - 0.023 * p.y - 0.11 * t)
+	## Variação ao longo da crista (ondas não são réguas) e os picos de surf.
+	var m := 0.82 + 0.18 * sin(0.031 * p.x + 0.6 * sin(0.013 * p.y) + 0.07 * t) + 0.1 * sin(0.057 * p.x - 0.023 * p.y - 0.11 * t)
+	for pk: Vector4 in peaks:
+		var d := p - Vector2(pk.x, pk.y)
+		m *= 1.0 + pk.w * exp(-d.dot(d) / (pk.z * pk.z))
+	return m
+
+
+## Picos de surf (cap. 15): bancada de areia ou laje na frente da praia que concentra a onda.
+## water.json "picos": [{x, ganho, raio, profundidade}] — o pico fica onde o fundo chega na
+## profundidade pedida descendo a praia em x. Até 4 picos.
+func _place_peaks() -> void:
+	peaks.clear()
+	for pd: Dictionary in cfg.get("picos", []):
+		if peaks.size() >= 4:
+			break
+		var x := float(pd.get("x", 0.0))
+		var want := float(pd.get("profundidade", 2.4))
+		var z := area.position.y
+		while z < area.end.y:
+			if _sample(x, z).x >= want:
+				peaks.append(Vector4(x, z, float(pd.get("raio", 26.0)), float(pd.get("ganho", 0.35))))
+				break
+			z += 1.0
 
 
 func _shoal(w: float, d: float) -> float:
@@ -650,6 +674,11 @@ func _push_uniforms() -> void:
 	m.set_shader_parameter("rips", rv)
 	m.set_shader_parameter("rip_p", rp)
 	m.set_shader_parameter("rip_count", rips.size())
+	var pk := PackedVector4Array()
+	for i in 4:
+		pk.append(peaks[i] if i < peaks.size() else Vector4(0, 0, 1, 0))
+	m.set_shader_parameter("peaks", pk)
+	m.set_shader_parameter("peak_count", peaks.size())
 	_push_waves()
 
 

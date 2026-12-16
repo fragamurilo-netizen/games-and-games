@@ -36,19 +36,37 @@ jobs:
         run: bash tools/ci_run.sh check
       - name: Física da água (ondas, maré, retorno, empuxo, nado, lancha)
         run: bash tools/ci_run.sh water_test
+      - name: Céu, luz, névoa e clima (sol pela data, lua, neblina, raio e trovão, filtro)
+        run: bash tools/ci_run.sh atmos_test
       - name: Um dia inteiro da cidade
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)
         run: bash tools/ci_run.sh play_test
       - name: Física (Jolt, objetos soltos, batidas)
         run: bash tools/ci_run.sh physics_test
+      - name: Armas (catálogo, gatilho, tiro, penetração, explosão, desmembramento e proteção de menores)
+        run: bash tools/ci_run.sh combat_test
       - name: Anatomia (corpo, cabeça e cabelo de gente de todas as idades)
         run: bash tools/ci_run.sh anatomy_test
       - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
         run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
       - name: Interiores (planta única por prédio, sem repetir, coerente com a fachada)
         run: bash tools/ci_run.sh interior_test --n=48
+      - name: Prédios de serviço por dentro (escola, saúde, polícia, hotel, mercado)
+        run: bash tools/ci_run.sh civic_test
+      - name: Prédios de serviço no mapa (cotas, nomes, amostra montável)
+        run: bash tools/ci_run.sh civic_map_test
       - name: Prédios de Costa Verde por dentro ao chegar perto
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)
         run: bash tools/ci_run.sh vehicle_test
+      - name: Trânsito do mapa gerado (faixas, semáforos, preferencial, contorno, buzina)
+        run: bash tools/ci_run.sh traffic_test
+      - name: Vida dos moradores (reação, memória, conversa, notícia de boca em boca, agenda)
+        run: bash tools/ci_run.sh life_test
+      - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
+        run: bash tools/ci_run.sh crowd_test
+      - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
+        run: bash tools/ci_run.sh responders_test
+      - name: Bicicleta, skate (grind e pista) e surf
+        run: bash tools/ci_run.sh ride_test
