@@ -36,8 +36,14 @@ PR para a `main`. Responda sempre em português do Brasil.
 Veja a lista "Pendente" no fim deste arquivo (atualizada a cada etapa).
 
 ## Pendente
-- Ajustar o `horse_fish_test` (eventos chegam 1–2 quadros depois) e pôr no CI.
-- Pasto do Sereno: exigir uma área de pasto de verdade (não um pixel solto no meio da cidade).
-- Assobio: escolher um ponto de chegada sem prédio no caminho.
-- Pescar de barco (lancha parada), pesca de rede/arpão, moradores pescando, peixaria de verdade.
-- Cavalo: ferrar, alimentar com item, carroça, rodeio/vaquejada, Jockey (GDD cap. 15).
+- Feito e testado (16/12): `tools/horse_fish_test.gd` passa e está no CI (`verificar-cidades-vivas.yml`);
+  `check` e `play_test` continuam passando. Fotos em `/mnt/project-files/cavalos-pesca/` do projeto.
+- Os eventos de entrada simulados chegam no quadro de processo, não no de física: nos testes, espere
+  `process_frame` depois de `Input.parse_input_event`.
+- O pasto do Sereno é o pasto aberto mais perto do começo (8 de 9 pontos a cada 40 m); o assobio traz
+  o cavalo de qualquer distância para um ponto a 18–48 m com chão de terra e caminho livre.
+- Chão do mapa grande: use `HorseHerds.ground_at()` (ignora telhado e copa; o raio bate em prédio da
+  mesma célula). Cavalo sem chão montado embaixo fica congelado até a célula aparecer.
+- Próximos: pescar de barco (lancha parada), rede/arpão/caranguejo no mangue, moradores pescando e
+  cavalgando (RegionSim), peixaria/colônia de pescadores, ferrar e alimentar com item, carroça, rodeio,
+  vaquejada, Jockey com apostas (GDD cap. 15), cavalo atropelado por carro, mais píeres pelo litoral.

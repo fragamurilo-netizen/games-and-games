@@ -115,6 +115,7 @@ func _build() -> void:
 		world.add_child(interiors)
 		interiors.setup(costa, city.index)
 		interiors.built.connect(func(b: Building) -> void: doors.append_array(b.doors))
+		interiors.built.connect(CivicService.on_built)
 		interiors.dropped.connect(func(b: Building) -> void:
 			for d in b.doors:
 				doors.erase(d))
@@ -509,6 +510,36 @@ func place_name(p: Vector3) -> String:
 	return String(city.def.get("nome", ""))
 
 
+func _civic_down(kind: String) -> Dictionary:
+	## Fora da fatia feita à mão: preso vai para a delegacia (ou batalhão) mais perto, quem apagou
+	## acorda no hospital ou UPA mais perto. Público não cobra; particular cobra a conta.
+	if costa == null or interiors == null or interiors.civic == null:
+		return {}
+	var p := player.global_position
+	if costa.data.pa_rect.has_point(Vector2(p.x, p.z)):
+		return {}
+	var preso := kind == "preso"
+	var e := CivicService.nearest(costa.data, interiors.civic, p, ["delegacia", "batalhao"] if preso else ["hospital", "upa"])
+	if e.is_empty():
+		return {}
+	var porta: Vector3 = e["porta"]
+	costa.preload_around(porta, 1)
+	porta.y = costa.ground_height(porta.x, porta.z) + 0.5
+	var msg := ""
+	if preso:
+		var cost := int(Game.money * 0.2)
+		Game.add_money(-cost)
+		player.ammo = mini(player.ammo, 12)
+		msg = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [String(e["nome"]), cost]
+	elif String(e["rede"]) == "publica":
+		msg = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % String(e["nome"])
+	else:
+		var cost := maxi(int(Game.money * 0.1), mini(Game.money, 350))
+		Game.add_money(-cost)
+		msg = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [String(e["nome"]), cost]
+	return {"porta": porta, "msg": msg}
+
+
 func on_player_down(kind: String) -> void:
 	if _down:
 		return
@@ -519,7 +550,11 @@ func on_player_down(kind: String) -> void:
 		player._exit_vehicle(true)
 	var where: Vector3
 	var msg := ""
-	if kind == "preso":
+	var civ := _civic_down(kind)
+	if not civ.is_empty():
+		where = civ["porta"]
+		msg = civ["msg"]
+	elif kind == "preso":
 		var cost := int(Game.money * 0.2)
 		Game.add_money(-cost)
 		var del: Building = null
@@ -538,7 +573,7 @@ func on_player_down(kind: String) -> void:
 	crime.clear()
 	Clock.advance(6 * 60.0)
 	player.health = 100.0
-	player.global_position = sidewalk_near(where)
+	player.global_position = where if not civ.is_empty() else sidewalk_near(where)
 	player.velocity = Vector3.ZERO
 	camera.set_target(player)
 	hud.toast(msg, "crime")
