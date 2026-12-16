@@ -41,6 +41,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 25 | [25-trabalhos.md](25-trabalhos.md) | trabalhos de verdade: contratação, expediente jogável, 40 profissões detalhadas, economia do trabalho |
 | 26 | [26-animacoes-para-tudo.md](26-animacoes-para-tudo.md) | catálogo de animações: água, mergulho, trilha, camping, cotidiano, esporte; gente fazendo cada possibilidade |
 | 27 | [27-corpo-que-muda.md](27-corpo-que-muda.md) | metabolismo, peso, músculo, academia, cabelo e barba que crescem, aparência que muda; protagonista e NPCs |
+| 28 | [28-assistir-e-observar.md](28-assistir-e-observar.md) | ir ao jogo do começo ao fim, partida lance a lance, tudo que se pode assistir, observar e seguir moradores |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
