@@ -189,8 +189,13 @@ Diretriz do dono (16/12/2026): **não ter medo de tamanho.** A ideia é que o jo
   trouxer qualidade ou carregamento mais rápido. Compressão só onde não se vê nem se ouve.
 - **Máquina-alvo é o PC do dono.** Construir, exportar e testar só nele é aceitável. O jogo
   não precisa caber em PC fraco, notebook, console ou celular; opções gráficas para baixo são
-  bem-vindas, mas nunca guiam o design. A configuração do PC (processador, placa de vídeo,
-  memória, disco livre) deve ser anotada aqui quando for medida.
+  bem-vindas, mas nunca guiam o design.
+- **Configuração da máquina-alvo** (informada pelo dono em 16/12/2026): 32 GB de RAM e
+  "RX 5700X". Falta confirmar se isso é a placa de vídeo (AMD Radeon RX 5700 XT, 8 GB de
+  memória de vídeo, sem traçado de raios por hardware) ou o processador (AMD Ryzen 7 5700X),
+  e anotar a peça que falta e o espaço livre em disco. Se for a RX 5700 XT, luz e reflexos
+  usam as técnicas do Godot que não dependem de traçado de raios por hardware (SDFGI, VoxelGI,
+  luz assada), e texturas e malhas carregadas de cada vez cabem em 8 GB de vídeo.
 - **O que continua valendo:** o jogo tem de rodar liso na máquina-alvo (cap. 7.3, 60 qps),
   sem tela de carregamento no mundo (cap. 7.4) e sem travar ao andar. Tamanho é livre;
   engasgo, não.
