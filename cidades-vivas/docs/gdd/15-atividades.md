@@ -14,7 +14,7 @@ habilidades, relações e dinheiro (o formato de `activities.json` já é esse).
 | **Atividades sociais** | ~300 interações × contexto | contar fofoca no salão, jogar dominó com os idosos da praça |
 | **Atividades de lugar** | ~600 (cada tipo de interior tem as suas) | comprar fiado na venda, rezar na capela, apostar no bicho |
 | **Minijogos com controle direto** | ~120 | sinuca, surf, futebol, pescar, dançar, montar cavalo |
-| **Eventos com hora marcada** | ~250 tipos | jogo de futebol, culto, baile, leilão de gado, corrida de rua |
+| **Eventos com hora marcada** (calendário, cap. 37) | ~250 tipos | jogo de futebol, culto, baile, leilão de gado, corrida de rua |
 | **Trabalhos jogáveis** | 160 profissões | cap. 6.4 |
 
 Total: **mais de 3.500 atividades distintas** com animação e efeito próprios. Moradores

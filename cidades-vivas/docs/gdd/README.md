@@ -8,6 +8,7 @@ Versão 2.0 · dezembro de 2026 · classificação pretendida: **18 anos**
 Este GDD substitui a visão curta do `ROADMAP.md` e é a referência de design daqui em diante.
 Os jogos citados pelo dono servem só como **régua de ambição** (escala, profundidade, detalhe).
 Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original.
+As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de uso estão no cap. 41.
 
 ## Capítulos
 
@@ -54,6 +55,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 38 | [38-radio-tv-e-musica.md](38-radio-tv-e-musica.md) | 10 rádios, 5 canais de TV, ~400 músicas, trilha sonora |
 | 39 | [39-moda-e-estilo.md](39-moda-e-estilo.md) | 15 estilos por grupo, regras de vestir, moda como sistema |
 | 40 | [40-clubes-e-esportes.md](40-clubes-e-esportes.md) | mais de 40 modalidades, 19 clubes e academias nas cidades, aulas, campeonatos, ranking, carreira |
+| 41 | [41-referencias.md](41-referencias.md) | referências e inspirações: jogos, cinema, séries, livros, música, arquitetura, dados reais; regras de uso |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -132,6 +134,58 @@ A densidade é menor que a de uma capital real (escala de jogo), mas cada rua te
 
 Os números saem dos dados (lotes × plantas × moradias), não de sorteio. Ninguém é figurante:
 quem anda na calçada tem ficha completa.
+
+## Números oficiais (fonte única)
+
+Quando um capítulo citar uma meta, vale o número desta tabela. Se precisar mudar, muda aqui
+primeiro e depois nos capítulos.
+
+| Meta da versão 1.0 | Número | Onde |
+|---|---|---|
+| Território contínuo | ~474 km² (5 cidades + ~260 km² de campo) | cap. 1 |
+| Moradores simulados | ~315 mil, todos com ficha | cap. 2, 7.3 |
+| Prédios / bairros | ~52.500 / 98 | dossiês |
+| Interiores | 100% dos prédios, ~420 tipos, todos únicos | cap. 14 |
+| Profissões | 160 (40 detalhadas com expediente jogável) | cap. 25 |
+| Atividades / minijogos | mais de 3.500 / ~120 | cap. 15 |
+| Tipos de acontecimento natural | ~10 mil | cap. 19 |
+| Clipes de animação | ~2.400 base + variantes | cap. 7.1, 26 |
+| Modelos de veículo | 150 | cap. 17 |
+| Armas | ~85 | cap. 16 |
+| Itens de inventário | ~900 | cap. 18 |
+| Objetos de construção e decoração | 1.500 | cap. 3 |
+| Crimes | 45 | cap. 4.8 |
+| Doenças | ~60 | cap. 35 |
+| Modalidades esportivas | mais de 40, 19 clubes | cap. 40 |
+| Rádios / canais de TV / músicas | 10 / 5 / ~400, todas originais | cap. 38 |
+| Aplicativos do celular | 21 | cap. 31 |
+| História | 57 missões, ~60 h, 6 finais | cap. 30 |
+| Microdetalhes com causa | mais de 600 | cap. 34 |
+
+## Glossário
+
+- **ActionGate**: o ponto único do código que barra qualquer ação de dano, nudez, sedução ou
+  sexo contra menores de 18 anos. Tem teste automático no CI (cap. 7.5).
+- **Camadas de simulação**: Perto (todo quadro), Bairro (4×/s), Cidade (por evento de agenda) e
+  Mundo (1×/h de jogo). O morador muda de camada sem salto (cap. 7.3).
+- **Célula**: quadrado de 256 m que entra e sai da memória conforme o jogador anda; prédios
+  carregam também por andar (cap. 7).
+- **Diretor da cidade**: sistema que dosa o ritmo dos acontecimentos naturais, sem criar gente
+  do nada (cap. 19).
+- **Ficha**: tudo o que um morador é: nome, família, casa, trabalho, agenda, memória, traços.
+- **Gerador de interiores**: monta cada interior a partir da semente do prédio, respeitando
+  janelas, portas, andares e área da fachada (cap. 14.7).
+- **Interior fechado**: o jogador só vê o interior depois de abrir a porta ou a janela; o raio X
+  vale apenas dentro do próprio prédio (cap. 1.7).
+- **Marco**: etapa da produção com entrega jogável e métrica de pronto (cap. 8).
+- **Modo Observador**: viver uma vida comum enquanto o mundo acontece de verdade. Não é câmera
+  livre (cap. 28.5).
+- **Sem placeholder**: regra de que toda pessoa vista no mundo é um morador real da simulação,
+  nunca figurante criado na hora (cap. 21.11).
+- **Zoneamento orgânico**: o gerador de território que distribui bairro rico, pobre, médio,
+  comércio, indústria e campo por regras de vizinhança, não por sorteio (cap. 1.9).
+- **`check`, `sim_test`, `play_test`**: ferramentas sem tela que o CI e a equipe rodam para
+  conferir dados, simulação e jogo (`AGENTS.md`).
 
 ## Tom
 

@@ -82,6 +82,6 @@ interações. Princípios:
 - **Mecânica**: motor, freio, suspensão, combustível, óleo. Carro sem manutenção quebra.
 - **Customização**: oficina, pintura, rebaixar, roda, som automotivo (paredão), insulfilm,
   adesivos, placa.
-- Meta: **70 modelos** inventados (populares, sedãs, picapes, SUVs, esportivos, motos 50–1000 cc,
+- Meta: **150 modelos** inventados (lista completa no cap. 17.2) (populares, sedãs, picapes, SUVs, esportivos, motos 50–1000 cc,
   bicicletas, ônibus, caminhões, vans, kombis, tratores, barcos, lanchas, jet ski, aviões de
   pequeno porte, helicópteros).

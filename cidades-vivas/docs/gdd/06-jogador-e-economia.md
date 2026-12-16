@@ -4,7 +4,7 @@
 
 | Modo | O que é |
 |---|---|
-| **História: "Maré Alta"** | campanha de ~40 h com protagonista criado pelo jogador, cinco capítulos (um por cidade), escolhas que mudam o final |
+| **História: "Maré Alta"** | campanha de ~60 h e 57 missões (cap. 30) com protagonista criado pelo jogador, cinco capítulos (um por cidade), escolhas que mudam o final |
 | **Vida Livre** | sem história: cria personagem (ou família) e vive como quiser, em qualquer cidade |
 | **Assumir morador** | escolhe qualquer morador do mapa e continua a vida dele (com família, dívidas e inimigos) |
 | **Dinastia** | joga com uma família por gerações; ao morrer, continua com o herdeiro |

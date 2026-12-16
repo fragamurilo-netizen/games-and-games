@@ -32,7 +32,7 @@ ombros, pés com dedos, ossos de rosto). Corpos gerados (altura, peso, idade) co
 procedurais; a animação é reajustada ao corpo (retarget) para criança, gordo, alto e idoso
 andarem diferente com a mesma base.
 
-**Catálogo mínimo da versão 1.0**: ~1.800 clipes. Locomoção em 12 estilos, 160 profissões
+**Catálogo mínimo da versão 1.0**: ~2.400 clipes base mais variantes (catálogo no cap. 26). Locomoção em 12 estilos, 160 profissões
 com 3 a 6 ações cada, 40 danças, combate completo, todas as interações com objeto, 80
 interações sociais, entrada e saída de todos os veículos, nadar, escalar muro, pular janela.
 

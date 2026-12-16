@@ -10,31 +10,46 @@ anos, e por isso a ordem abaixo entrega um jogo jogável a cada marco.
 
 ## 8.2 Marcos
 
-Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no PR.
+Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes, fotos no PR e uma
+sessão de jogo gravada. A ordem põe primeiro o que **tudo o mais depende**, e entrega um
+jogo jogável a cada passo, crescendo a partir de Porto Aurora.
 
-| # | Marco | Entrega principal |
-|---|---|---|
-| 0 | **Base** (PR 157/158) | Porto Aurora inicial, prédios por planta, trânsito, moradores, crime, polícia, nomes |
-| 1 | **Fundação técnica** | streaming por células, camadas de simulação, `ActionGate`, interiores só ao abrir, esqueleto de 65 ossos, física Jolt com colisão em tudo |
-| 2 | **Corpo e movimento** | captura própria + motion matching, IK de pés e mãos, ragdoll ativo, rosto com emoção, criador de personagem v1, diversidade de corpos |
-| 3 | **Porto Aurora completa** | gerador de território, os 7 bairros, Morro do Farol, porto, Ilha do Coral, hospital, bombeiros, SAMU, estádio pequeno |
-| 4 | **Violência de verdade** | dano por região, sangue persistente, desmembramento, fogo que se alastra, destruição de paredes e estruturas leves, dano de veículos |
-| 5 | **Vida funda** | emoções, memória, fofoca, árvore genealógica, ciclo da vida, 60 traços, 160 profissões, os sete pecados |
-| 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas realistas não explícitas |
-| 7 | **Crime fundo** | facções, investigação, justiça, presídio, assaltos planejados |
-| 8 | **Primeira estrada** | Rodovia Litorânea, Vale do Capim-Santo, Serra Azul |
-| 9 | **Metrópole** | Nova Paulânia com aeroporto, metrô, Paulânia Arena, Jardim Esperança |
-| 10 | **Norte e capital** | Ribeira do Norte (barcos, cheia), Planalto Central, cerrado, canaviais |
-| 11 | **História "Maré Alta"** | cinco capítulos, finais, modos Vida Livre, Assumir morador e Dinastia |
-| 11a | **Atividades** | minijogos (sinuca, surf, futebol, montaria, fazenda, pesca…), eventos com público, carreiras esportivas |
-| 11b | **Cultura e campo** | sotaques e falas por molde, fé, futebol estadual, carnaval, TV e rádio, fazendas, animais, desastres |
-| 12 | **Acabamento** | salvar/carregar, opções, acessibilidade, legendas, áudio completo, otimização |
+| # | Marco | Entrega principal | Capítulos |
+|---|---|---|---|
+| 0 | **Base** (PR 157/158) | Porto Aurora inicial, prédios por planta, trânsito, moradores, crime, polícia, nomes | — |
+| 1 | **Fundação técnica** | streaming por células e por andar, simulação em camadas em C++, `ActionGate`, interiores que só aparecem ao abrir, gerador de interiores únicos coerentes com a fachada, colisão em tudo (Jolt), salvar e carregar o mundo | 1.7, 7.3–7.5, 14.7, 23, 32 |
+| 2 | **Corpo e movimento** | esqueleto de 65 ossos, captura própria + motion matching, IK de pés e mãos, ragdoll ativo, rosto e emoções, criador de personagem, corpo que muda, primeira pessoa | 3.1, 7.1, 7.7, 13.1, 26, 27 |
+| 3 | **Vida funda** | decisão em quatro camadas, planejador do dia, memória e fofoca, relações, família e gerações, economia doméstica, trabalhos de verdade, acontecimentos naturais com diretor | 2, 19, 25, 33 |
+| 4 | **Porto Aurora completa** | gerador de território, as 6 zonas e 22 bairros, serviços do dia a dia, casa do protagonista, celular, comprar e possuir, trânsito realista, praia viva | 1.9, 10, 14.8, 17, 21.10, 24, 29, 31, cidade 1 |
+| 5 | **Violência e emergências** | lutas e armas, dano por região, sangue persistente, desmembramento, SAMU, polícia, bombeiros, fogo que se alastra, destruição | 4, 16 |
+| 6 | **Noite e desejo** | atração, sedução, vida noturna, motéis, Solar das Gaivotas, cenas realistas não explícitas, sete pecados, vícios e drogas | 5, 18 |
+| 7 | **Crime fundo** | facções, favela com tráfico, investigação, justiça e vida civil, presídio, assaltos planejados | 4.8–4.11, 21.7, 36 |
+| 8 | **Atividades e esporte** | os ~120 minijogos, clubes, futebol jogável e assistido, eventos com público | 15, 28, 40 |
+| 9 | **Primeira estrada e a serra** | Rodovia Litorânea e Estrada da Serra, vilarejos do Vale, Serra Azul completa, cavernas | cidade 3, campo |
+| 10 | **Metrópole** | Nova Paulânia completa (7 zonas, 32 bairros), metrô, aeroporto, Paulânia Arena, reality | cidade 2, 21.1 |
+| 11 | **Norte e capital** | Ribeira do Norte e Planalto Central completas, rio com cheia, barcos, aviões, cerrado, canaviais | cidades 4 e 5 |
+| 12 | **História "Maré Alta"** | 57 missões, escolhas, 6 finais; modos Vida Livre, Assumir morador, Dinastia e Observador | 6, 11, 30 |
+| 13 | **Cultura e mundo** | sotaques e falas por molde, fé, futebol estadual, carnaval, calendário completo, rádios e TV, moda, saúde, natureza, desastres, microdetalhes | 9, 12, 22, 34, 35, 37–39 |
+| 14 | **Acabamento** | interface no padrão do cap. 13.7, opções, acessibilidade, legendas, áudio completo, otimização final | 13 |
+
+## 8.2.1 Primeiro passo
+
+O marco 1 começa por quatro PRs pequenos e testáveis, nesta ordem:
+1. **`ActionGate`** com o teste automático contra menores (cap. 7.5): curto, e protege
+   todo o resto desde o primeiro dia.
+2. **Interiores só ao abrir** e raio-x só dentro do prédio do jogador (cap. 1.7): muda o
+   que já existe e já aparece nas fotos.
+3. **Streaming por células** no Porto Aurora atual, acabando com o travamento de ~20 s ao
+   carregar (cap. 7.4).
+4. **Camadas de simulação** "Perto / Bairro / Cidade" sobre o `SimWorld` atual (cap. 7.3),
+   com o teste de consistência entre camadas (cap. 33.9).
 
 ## 8.3 Métricas de "pronto" por cidade
 
 - 100% dos lotes com planta e interior (o `check` confere).
-- Cada bairro com pelo menos 3 plantas residenciais e 5 comerciais exclusivas.
-- `sim_test --dias=7`: nenhum morador preso em lugar, nenhum dia repetido, todo emprego
+- Todo prédio com interior único gerado ou feito à mão (cap. 14.7), coerente com a fachada.
+- Cada bairro com os serviços do cap. 14.8 e a densidade do cap. 23.4.
+- `sim_test --dias=30`: nenhum morador preso em lugar, nenhum dia repetido, todo emprego
   ocupado ou em processo de contratação, sem fome crônica sem causa.
 - Densidade: ≥ 1 ponto de interesse a cada 40 m de calçada (script de contagem).
 - Desempenho: 60 qps na máquina de referência no pior ponto da cidade (hora do rush).
@@ -63,7 +78,7 @@ Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no
 
 | Risco | Plano |
 |---|---|
-| Desempenho com milhares de moradores | camadas de simulação + C++ cedo (marco 1), medir sempre |
+| Desempenho com ~315 mil moradores simulados | camadas de simulação + C++ cedo (marco 1), medir sempre |
 | Animação ruim derruba tudo | marco 2 inteiro dedicado; captura própria |
 | Conteúdo sexual e lojas | cenas não explícitas, regras de idade no código, checar regras da loja antes de publicar |
 | Escopo infinito | cada marco jogável; cidade nova só depois da anterior passar nas métricas |
