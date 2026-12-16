@@ -34,7 +34,7 @@ func world_xf() -> Transform3D:
 func is_open_at(hour_f: float, weekday: int) -> bool:
 	if hours.size() < 2:
 		return true
-	if days.size() > 0 and not (weekday in days):
+	if days.size() > 0 and not (float(weekday) in days or weekday in days):
 		return false
 	return Clock.in_window(hour_f, float(hours[0]), float(hours[1]))
 

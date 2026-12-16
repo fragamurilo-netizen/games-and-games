@@ -1,1 +1,342 @@
 extends Node
+## A partida: monta a cidade, a navegação, o trânsito, os moradores, o jogador, a câmera, a
+## polícia e a interface, e cuida do que é do mundo inteiro (dia e noite, postes acesos, luz das
+## janelas, recorte do prédio onde o jogador entra, nomes de lugares, morrer e ser preso).
+
+var world: Node3D
+var sky: SkyRig
+var city: CityBuilder.Result
+var nav: Nav
+var traffic: Traffic
+var sim: SimWorld
+var npcs: NpcManager
+var crime: CrimeSystem
+var fx: Fx
+var player: Player
+var camera: CameraRig
+var hud: Hud
+var doors: Array = []
+var rng := RandomNumberGenerator.new()
+var loose_vehicles: Array = []
+var _lamp_pool: Array = []
+var _light_t := 0.0
+var _cut: Building
+var _night := false
+var _down := false
+
+
+func _ready() -> void:
+	_inputs()
+	Game.reset()
+	rng.seed = int(DB.cfg("semente", 2026)) + 5
+	world = Node3D.new()
+	world.name = "Mundo"
+	add_child(world)
+	sky = SkyRig.new()
+	world.add_child(sky)
+	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
+	city = CityBuilder.build(DB.cities[cid], world)
+	for b: Building in city.buildings:
+		for d in b.doors:
+			doors.append(d)
+	nav = Nav.new()
+	nav.build(city)
+	traffic = Traffic.new()
+	traffic.name = "Transito"
+	world.add_child(traffic)
+	traffic.setup(city)
+	sim = SimWorld.new()
+	sim.name = "Moradores"
+	add_child(sim)
+	sim.setup(city, nav)
+	traffic.bus_at_stop.connect(sim.on_bus_at_stop)
+	npcs = NpcManager.new()
+	npcs.name = "Pessoas"
+	world.add_child(npcs)
+	npcs.setup(sim, city.index)
+	crime = CrimeSystem.new()
+	crime.name = "Policia"
+	world.add_child(crime)
+	crime.setup(self)
+	fx = Fx.new()
+	world.add_child(fx)
+	camera = CameraRig.new()
+	world.add_child(camera)
+	player = Player.new()
+	world.add_child(player)
+	player.setup(self, _player_looks())
+	player.global_position = city.spawn + Vector3(0, 0.2, 0)
+	camera.set_target(player)
+	camera.zoom = 22.0
+	camera._apply(true)
+	hud = Hud.new()
+	add_child(hud)
+	hud.setup(self)
+	player.prompt_changed.connect(hud.set_prompt)
+	player.taxi_menu.connect(hud.show_taxi_menu)
+	traffic.taxi_arrived.connect(player.on_taxi_arrived)
+	for i in 14:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.82, 0.58)
+		l.light_energy = 2.2
+		l.omni_range = 15.0
+		l.omni_attenuation = 1.3
+		l.shadow_enabled = false
+		l.visible = false
+		world.add_child(l)
+		_lamp_pool.append(l)
+	Clock.hour_changed.connect(func(_h: int) -> void: player.wake_if_morning())
+	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
+	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
+
+
+func _player_looks() -> Dictionary:
+	var lk: Dictionary = DB.cfg("jogador.aparencia", {})
+	if lk.is_empty():
+		lk = {"sexo": "m", "idade": 31, "altura": 1.79, "peso": 0.38, "musculo": 0.62, "pele": "#c68a63",
+			"cabelo": "curto", "cabelo_cor": "#1b1410", "barba": "rala", "blusa": "camiseta", "cor_blusa": "#1c2833",
+			"calca": "calca_jeans", "cor_calca": "#34495e", "cor_calcado": "#ecf0f1"}
+	return lk
+
+
+func _inputs() -> void:
+	var keys := {
+		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
+		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
+		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
+		"arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+	}
+	for a in keys:
+		if InputMap.has_action(a):
+			continue
+		InputMap.add_action(a)
+		for k in keys[a]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(a, ev)
+	for pair: Array in [["atacar", MOUSE_BUTTON_LEFT], ["mirar", MOUSE_BUTTON_RIGHT]]:
+		if not InputMap.has_action(pair[0]):
+			InputMap.add_action(pair[0])
+			var mb := InputEventMouseButton.new()
+			mb.button_index = pair[1]
+			InputMap.action_add_event(pair[0], mb)
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("girar_esq"):
+		camera.rotate_step(-1)
+	elif ev.is_action_pressed("girar_dir"):
+		camera.rotate_step(1)
+	elif ev is InputEventMouseButton and ev.pressed:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera.zoom_by(0.88)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera.zoom_by(1.14)
+
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	var mouse := get_viewport().get_mouse_position()
+	player.aim_point = camera.ground_point(mouse, player.global_position.y)
+	# binóculo: a câmera vai até onde o mouse aponta
+	if player.binoculars:
+		var off := player.aim_point - player.global_position
+		off.y = 0
+		camera.offset = camera.offset.lerp(off.limit_length(75.0), clampf(delta * 3.0, 0.0, 1.0))
+		camera.zoom = 11.0
+		hud.show_person(_person_under_mouse(mouse))
+	else:
+		camera.offset = camera.offset.lerp(Vector3.ZERO, clampf(delta * 5.0, 0.0, 1.0))
+		if hud.dossier.visible:
+			hud.show_person(null)
+	var focus := camera.focus
+	npcs.focus = focus
+	traffic.focus = focus
+	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode == Player.FOOT else 0.0)
+	_update_cut()
+	_light_t -= delta
+	if _light_t <= 0.0:
+		_light_t = 0.5
+		_update_lights(focus)
+
+
+func _person_under_mouse(mouse: Vector2) -> Person:
+	var from := camera.cam.project_ray_origin(mouse)
+	var dir := camera.cam.project_ray_normal(mouse)
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 600.0, 2)
+	q.exclude = [player.get_rid()]
+	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
+	if hit and hit["collider"] is NpcBody:
+		return (hit["collider"] as NpcBody).person
+	# perdoa a mira: pega quem estiver mais perto do ponto no chão
+	var gp := camera.ground_point(mouse, 0.0)
+	var best: Person = null
+	var bd := 1.6
+	for nb: NpcBody in npcs.bodies.values():
+		var d := Vector2(nb.global_position.x - gp.x, nb.global_position.z - gp.z).length()
+		if d < bd and nb.visible:
+			bd = d
+			best = nb.person
+	return best
+
+
+func _update_cut() -> void:
+	var info := city.index.building_at(player.global_position + Vector3(0, 0.3, 0))
+	var b: Building = info["building"]
+	var inside: bool = b != null and bool(info["inside"]) and player.mode == Player.FOOT
+	if inside:
+		var fi: int = info["floor"]
+		if _cut != b:
+			if _cut:
+				_cut.set_cut(-1)
+			_cut = b
+		b.set_cut(fi)
+		RenderingServer.global_shader_parameter_set("cv_cut_building", float(b.bid))
+		RenderingServer.global_shader_parameter_set("cv_cut_height", b.world_xf().origin.y + b.plan.floor_y(fi) + 1.0)
+		npcs.cut_bid = b.bid
+		npcs.cut_floor = fi
+	elif _cut:
+		_cut.set_cut(-1)
+		_cut = null
+		RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
+		npcs.cut_bid = -1
+
+
+func is_night() -> bool:
+	return sky.night > 0.45
+
+
+func _update_lights(focus: Vector3) -> void:
+	var night := is_night()
+	if night != _night:
+		_night = night
+		traffic.set_night(night)
+		for b: Building in city.buildings:
+			for g in b.glass_meshes:
+				(g as GeometryInstance3D).set_instance_shader_parameter("lit", 1.0 if night else 0.0)
+	# luz de verdade só nos prédios e postes perto da câmera
+	for b: Building in city.buildings:
+		var near := night and b.entrance_world.distance_to(focus) < 55.0
+		for l in b.room_lights:
+			(l["light"] as OmniLight3D).visible = near
+	if not night:
+		for l: OmniLight3D in _lamp_pool:
+			l.visible = false
+		return
+	var lamps: Array = city.lamps.duplicate()
+	lamps.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(focus) < b.distance_squared_to(focus))
+	for i in _lamp_pool.size():
+		var l: OmniLight3D = _lamp_pool[i]
+		if i < lamps.size():
+			l.global_position = (lamps[i] as Vector3) + Vector3(0, -0.3, 0)
+			l.visible = true
+		else:
+			l.visible = false
+
+
+# ------------------------------------------------------------------ serviços para os outros
+
+func all_vehicles() -> Array:
+	var out: Array = []
+	for c: Traffic.Car in traffic.cars:
+		if is_instance_valid(c.v):
+			out.append(c.v)
+	for v: Vehicle in traffic.parked:
+		if is_instance_valid(v):
+			out.append(v)
+	for v: Vehicle in crime.cars:
+		if is_instance_valid(v):
+			out.append(v)
+	return out
+
+
+func destinations() -> Array:
+	var out: Array = []
+	var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+	if home:
+		out.append({"nome": "Casa (%s)" % home.display_name, "pos": home.entrance_world})
+	var seen := {}
+	for b: Building in city.buildings:
+		if b.kind == "residencia" or b.kind == "apartamentos":
+			continue
+		var k := b.display_name
+		if seen.has(k):
+			continue
+		seen[k] = true
+		out.append({"nome": k, "pos": b.entrance_world})
+	out.append({"nome": "Praia (calçadão)", "pos": Vector3(0, 0, 44)})
+	return out.slice(0, 9)
+
+
+func sidewalk_near(p: Vector3) -> Vector3:
+	var c := nav._free_near(nav.grid, nav.cell_of(p), Rect2i(Vector2i.ZERO, nav.size))
+	for r in range(0, 12):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c + Vector2i(dx, dz)
+				if nav.in_grid(q) and not nav.grid.is_point_solid(q) and nav.grid.get_point_weight_scale(q) < 2.0 and nav.bid_map[q.y * nav.size.x + q.x] < 0:
+					var wp := nav.cell_pos(q)
+					wp.y = nav.ground_height(wp) + 0.2
+					return wp
+	return p + Vector3(0, 0.3, 0)
+
+
+func place_name(p: Vector3) -> String:
+	var info := city.index.building_at(p)
+	if info["building"] != null:
+		var b: Building = info["building"]
+		return b.display_name
+	var best := ""
+	var bd := 14.0
+	for rd: RoadNet.Road in city.net.roads.values():
+		var rc := city.net.road_rect(rd).grow(6.0)
+		if rc.has_point(Vector2(p.x, p.z)):
+			var d := rc.get_center().distance_to(Vector2(p.x, p.z)) * 0.0
+			if d < bd:
+				bd = d
+				best = rd.name
+	if best != "":
+		return best
+	if p.z > city.terrain.sand_z:
+		return "Praia de %s" % city.def.get("nome", "")
+	for q in city.quadras:
+		if (q["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
+			return String((q["def"] as Dictionary).get("nome", city.def.get("nome", "")))
+	return String(city.def.get("nome", ""))
+
+
+func on_player_down(kind: String) -> void:
+	if _down:
+		return
+	_down = true
+	if player.mode == Player.DRIVE:
+		player._exit_vehicle(true)
+	var where: Vector3
+	var msg := ""
+	if kind == "preso":
+		var cost := int(Game.money * 0.2)
+		Game.add_money(-cost)
+		var del: Building = null
+		for b: Building in city.buildings:
+			if b.display_name.to_lower().contains("delegacia") or str(b.lot.get("predio", "")) == "delegacia":
+				del = b
+		where = del.entrance_world if del else city.spawn
+		msg = "PRESO · fiança de R$ %d. Solto na manhã seguinte." % cost
+		player.ammo = mini(player.ammo, 12)
+	else:
+		var cost := int(Game.money * 0.1)
+		Game.add_money(-cost)
+		var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
+		where = home.entrance_world if home else city.spawn
+		msg = "VOCÊ APAGOU · acordou em casa, R$ %d a menos." % cost
+	crime.clear()
+	Clock.advance(6 * 60.0)
+	player.health = 100.0
+	player.global_position = sidewalk_near(where)
+	player.velocity = Vector3.ZERO
+	camera.set_target(player)
+	hud.toast(msg, "crime")
+	_down = false

@@ -34,7 +34,15 @@
    70
   ],
   "contexto": "casa",
-  "alvo": "cama"
+  "alvo": "cama",
+  "precisa": {
+   "energia": 0.4
+  },
+  "horario": [
+   12.0,
+   17.0
+  ],
+  "bonus_horario": 1.3
  },
  {
   "id": "intimidade",
@@ -75,7 +83,10 @@
   "ate": "fome",
   "contexto": "casa",
   "alvo": "mesa_refeicao",
-  "usa_despensa": 0.06
+  "usa_despensa": 0.06,
+  "precisa": {
+   "fome": 0.6
+  }
  },
  {
   "id": "lanchar",
@@ -90,7 +101,10 @@
   ],
   "contexto": "casa",
   "alvo": "geladeira",
-  "usa_despensa": 0.03
+  "usa_despensa": 0.03,
+  "precisa": {
+   "fome": 0.7
+  }
  },
  {
   "id": "cozinhar",
@@ -116,7 +130,10 @@
    18.5,
    21.0
   ],
-  "bonus_horario": 0.6
+  "bonus_horario": 0.6,
+  "precisa": {
+   "fome": 0.7
+  }
  },
  {
   "id": "banho",
@@ -133,7 +150,10 @@
   "ate": "higiene",
   "contexto": "casa",
   "alvo": "chuveiro",
-  "privado": true
+  "privado": true,
+  "precisa": {
+   "higiene": 0.55
+  }
  },
  {
   "id": "usar_banheiro",
@@ -149,7 +169,10 @@
   "ate": "bexiga",
   "contexto": "qualquer",
   "alvo": "vaso",
-  "privado": true
+  "privado": true,
+  "precisa": {
+   "bexiga": 0.55
+  }
  },
  {
   "id": "lavar_maos",
@@ -163,7 +186,10 @@
    3
   ],
   "contexto": "qualquer",
-  "alvo": "pia"
+  "alvo": "pia",
+  "precisa": {
+   "higiene": 0.8
+  }
  },
  {
   "id": "assistir_tv",
@@ -195,7 +221,10 @@
   ],
   "ate": "conforto",
   "contexto": "qualquer",
-  "alvo": "assento"
+  "alvo": "assento",
+  "precisa": {
+   "conforto": 0.6
+  }
  },
  {
   "id": "ler",
@@ -245,7 +274,10 @@
    19.5,
    22.0
   ],
-  "bonus_horario": 0.25
+  "bonus_horario": 0.25,
+  "precisa": {
+   "higiene": 0.7
+  }
  },
  {
   "id": "trocar_roupa",
@@ -259,7 +291,10 @@
    5
   ],
   "contexto": "casa",
-  "alvo": "guarda_roupa"
+  "alvo": "guarda_roupa",
+  "precisa": {
+   "conforto": 0.5
+  }
  },
  {
   "id": "conversar",
@@ -350,7 +385,10 @@
   ],
   "contexto": "publico",
   "alvo": "mesa_cafe",
-  "custo": 28
+  "custo": 28,
+  "precisa": {
+   "fome": 0.65
+  }
  },
  {
   "id": "beber",
@@ -451,7 +489,10 @@
    2
   ],
   "contexto": "publico",
-  "alvo": "bebedouro"
+  "alvo": "bebedouro",
+  "precisa": {
+   "fome": 0.8
+  }
  },
  {
   "id": "esperar_onibus",

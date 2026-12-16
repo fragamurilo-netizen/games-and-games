@@ -25,6 +25,7 @@ class Result:
 	var signal_heads: Array = []     # [{inter, axis, lamps: [MeshInstance3D x3]}]
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
+	var crosswalks: Array = []       # Rect2 das faixas de pedestre
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
@@ -236,6 +237,9 @@ static func _build_roads(r: Result) -> void:
 				var t_edge := t0 if end_i == 0 else t1
 				var sgn := 1.0 if end_i == 0 else -1.0
 				_zebra(paint, rd, t_edge + sgn * 0.6, t_edge + sgn * (0.6 + CROSS_W), m_white)
+				var za := _road_pt(rd, t_edge + sgn * 0.6, -rd.half - 0.5)
+				var zb := _road_pt(rd, t_edge + sgn * (0.6 + CROSS_W), rd.half + 0.5)
+				r.crosswalks.append(Rect2(za, Vector2.ZERO).expand(zb))
 				# retenção: só nas faixas que chegam ao cruzamento
 				var direction := -1 if end_i == 0 else 1
 				var n := rd.fwd if direction > 0 else rd.back

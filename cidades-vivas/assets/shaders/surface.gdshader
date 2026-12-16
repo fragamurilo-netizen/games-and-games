@@ -215,9 +215,10 @@ vec4 surf(vec2 uv, float fw, inout float rough_out, inout float ao_out) {
 		float stone = smoothstep(0.02, 0.08 + fw * 8.0, v.x);
 		vec2 q = uv * (4.3 / scale);
 		float wave = sin(q.x * 0.9 + sin(q.y * 0.55) * 2.2);
-		float band = smoothstep(-0.12 - fw * 20.0, 0.12 + fw * 20.0, sin(q.y * 0.42 + wave * 1.4));
-		vec3 sc = mix(ca, cb, band) * (0.85 + 0.25 * v.y);
-		col = mix(sc * 0.55, sc, stone);
+		float band = smoothstep(0.28 - fw * 20.0, 0.42 + fw * 20.0, sin(q.y * 0.42 + wave * 1.4));
+		band *= 0.85;
+		vec3 sc = mix(ca, cb, band) * (0.9 + 0.16 * v.y);
+		col = mix(sc * 0.72, sc, stone);
 		h = stone;
 	} else if (pattern == 13) { // carpete
 		float n = hash12(floor(uv * 260.0));

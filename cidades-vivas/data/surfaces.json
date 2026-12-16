@@ -569,9 +569,10 @@
  },
  "pedra_portuguesa": {
   "p": "pedra_portuguesa",
-  "a": "#ebe5d6",
-  "b": "#3b3835",
-  "s": 1.0
+  "a": "#e6e0d2",
+  "b": "#6a655e",
+  "s": 1.0,
+  "r": 0.95
  },
  "areia": {
   "p": "areia",

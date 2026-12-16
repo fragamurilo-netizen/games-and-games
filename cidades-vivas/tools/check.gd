@@ -41,6 +41,7 @@ func _run() -> void:
 				if b.entrance_world == Vector3.ZERO:
 					_fail("%s: prédio %s sem entrada" % [cid, b.name])
 			_check_traffic(cid, res, holder)
+			_check_people(cid, res)
 			holder.queue_free()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
@@ -69,6 +70,31 @@ func _check_traffic(cid: String, res: CityBuilder.Result, holder: Node3D) -> voi
 		_fail("%s: nenhum ônibus parou no ponto em 3 min" % cid)
 	if stuck > tr.cars.size() / 4:
 		_fail("%s: trânsito travado (%d presos)" % [cid, stuck])
+
+
+func _check_people(cid: String, res: CityBuilder.Result) -> void:
+	## Gera os moradores e vive 3 horas: precisa haver famílias, gente trabalhando e caminhos.
+	var nav := Nav.new()
+	nav.build(res)
+	var sim := SimWorld.new()
+	add_child(sim)
+	Clock.paused = true
+	sim.setup(res, nav)
+	if sim.people.size() < 20 or sim.households.is_empty():
+		_fail("%s: população pequena demais (%d)" % [cid, sim.people.size()])
+	var hours := 3.0
+	for i in int(hours * 60.0 / 0.5):
+		Clock.advance(0.5)
+		sim._process(0.5)
+	var acting := 0
+	for p: Person in sim.people:
+		if p.state == Person.ACT or p.state == Person.AWAY or p.state == Person.WAIT:
+			acting += 1
+	print("moradores %s: %d pessoas, %d casas, %d ocupadas depois de %d h" % [cid, sim.people.size(), sim.households.size(), acting, int(hours)])
+	if acting < sim.people.size() / 3:
+		_fail("%s: moradores parados demais (%d de %d fazendo algo)" % [cid, acting, sim.people.size()])
+	sim.queue_free()
+	Clock.paused = false
 
 
 func _check_scripts(dir: String) -> void:
