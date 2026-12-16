@@ -71,6 +71,21 @@ var ride_jump := false
 var ride_sprint := false
 
 
+static var _serial := 0
+var plate := ""
+
+
+## Permutação do espaço LLLNLNN. Não usa o gerador de sorteios do trânsito.
+static func _next_plate() -> String:
+	_serial += 1
+	var number := (_serial * 7919537 + 32123456) % 456976000
+	var code := ""
+	for base: int in [10, 10, 26, 10, 26, 26, 26]:
+		code = String.chr((65 if base == 26 else 48) + number % base) + code
+		number = floori(float(number) / base)
+	return code
+
+
 func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	def = vdef
 	kind = vdef.get("id", "sedan")
@@ -85,6 +100,13 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	name = "%s_%d" % [kind, get_instance_id()]
 	parts = VehicleCache.build(vdef, col, extra)   # molde reaproveitado (ver vehicle_cache.gd)
 	add_child(parts.root)
+	if def.get("classe") == "carro":
+		plate = _next_plate()
+		for region in ["frente", "tras"]:
+			for piece: Node3D in parts.loose.get(region, []):
+				var label := piece.get_node_or_null("placa") as Label3D
+				if label:
+					label.text = plate
 	# caixa de colisão da carroceria: começa no vão livre (meio-fio, lombada e rampa ficam com as
 	# rodas, não com a lataria) e vai até perto do teto; inclina junto com o chão
 	var cs := CollisionShape3D.new()
@@ -101,6 +123,9 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	bs.size = Vector3(width * 0.96, top - clearance, length * 0.97)
 	cs.shape = bs
 	_shape_center = Vector3(0, (top + clearance) * 0.5, 0)
+	if def.get("classe") == "carro":
+		cs.shape = VehicleBuilder.car_hull(def, Vector3(width, h, length), clearance)
+		_shape_center = Vector3.ZERO
 	cs.position = _shape_center
 	add_child(cs)
 	_shape = cs
@@ -166,6 +191,10 @@ func max_speed() -> float:
 
 func seat_world() -> Vector3:
 	return global_transform * parts.seat_driver
+
+
+func can_board() -> bool:
+	return absf(speed) <= 1.5 and moving_velocity().length_squared() <= 2.25
 
 
 func exit_point() -> Vector3:
@@ -290,7 +319,6 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	set_brake(brake > 0.0 and speed > 0.3 or handbrake)
 	# o chão limita tração e freio (asfalto quase nada; areia e lama patinam e seguram)
 	if not is_boat():
-		damage.tick(delta)
 		if _vy < -0.5:
 			speed = s_in   # no ar a roda não traciona nem freia
 		else:

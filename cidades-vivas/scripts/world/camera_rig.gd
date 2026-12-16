@@ -36,6 +36,11 @@ var shake := 0.0
 ## horizonte, a serra ao longe e o céu (tecla V). Mesmo zoom e mesmo giro nas duas.
 var view := 0
 var _view_k := 0.0              ## 0..1, transição suave entre as duas
+## Dentro de um prédio (avisado pelo GameRoot). Na câmera aberta não há recorte: ela chega perto,
+## fica abaixo do teto e não atravessa parede (as paredes e o teto continuam lá).
+var indoor := false
+var _indoor_k := 0.0
+var _pull := -1.0               ## distância livre até a parede, suavizada (-1 = sem limite)
 
 
 func _ready() -> void:
@@ -135,7 +140,13 @@ func _process(delta: float) -> void:
 	_zoom_cur = lerpf(_zoom_cur, zoom, clampf(delta * 10.0, 0.0, 1.0))
 	shake = move_toward(shake, 0.0, delta * 2.0)
 	_view_k = move_toward(_view_k, float(view), delta * 2.5)
+	_indoor_k = move_toward(_indoor_k, 1.0 if indoor else 0.0, delta * 3.0)
 	_apply(false)
+
+
+## Câmera aberta em perspectiva (atrás do jogador) — é quando o recorte de prédio fica desligado.
+func is_perspective() -> bool:
+	return _view_k > 0.5
 
 
 func _apply(snap: bool) -> void:
@@ -157,12 +168,16 @@ func _apply(snap: bool) -> void:
 		# perspectiva: mais baixa e mais perto quanto menor o zoom; enxerga até o horizonte
 		var zk := clampf((_zoom_cur - zoom_min) / maxf(minf(zoom_max, 70.0) - zoom_min, 1.0), 0.0, 1.0)
 		var pitch := lerpf(-9.0, -32.0, zk)
-		var pb := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
 		var dist := lerpf(5.5, 60.0, zk * zk)
-		var eye := focus + Vector3(0, 1.6, 0)
+		# dentro de casa: ombro do jogador, quase na altura dos olhos, abaixo do teto
+		pitch = lerpf(pitch, -12.0, _indoor_k)
+		dist = lerpf(dist, minf(dist, 3.4), _indoor_k)
+		var pb := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
+		var eye := focus + Vector3(0, lerpf(1.6, 1.55, _indoor_k), 0)
+		dist = _clear_dist(eye, pb.z, dist, snap)
 		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-		cam.fov = 52.0
-		cam.near = 0.15
+		cam.fov = lerpf(52.0, 62.0, _indoor_k)
+		cam.near = lerpf(0.15, 0.05, _indoor_k)
 		cam.far = 16000.0
 		cam.global_transform = Transform3D(pb, eye + pb.z * dist + pb * jitter)
 	else:
@@ -171,6 +186,29 @@ func _apply(snap: bool) -> void:
 		cam.far = maxf(400.0, distance * 3.0)
 		cam.global_transform = Transform3D(basis, focus + back * distance + basis * jitter)
 		cam.size = _zoom_cur
+
+
+## Distância até onde a câmera pode recuar sem entrar em parede, teto ou chão. Aproxima na hora
+## (nunca mostra o outro lado da parede) e se afasta devagar quando o caminho abre.
+func _clear_dist(eye: Vector3, back: Vector3, want: float, snap: bool) -> float:
+	var free := want
+	if is_inside_tree():
+		var space := get_world_3d().direct_space_state
+		var sph := SphereShape3D.new()
+		sph.radius = 0.22
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = sph
+		q.transform = Transform3D(Basis(), eye)
+		q.motion = back * want
+		q.collision_mask = 1 | Door.LAYER_CAMERA   # paredes, pisos, lajes e folha de porta fechada
+		var r := space.cast_motion(q)
+		if r.size() == 2 and r[0] < 1.0:
+			free = maxf(want * r[0], 0.35)
+	if snap or _pull < 0.0 or free < _pull:
+		_pull = free
+	else:
+		_pull = lerpf(_pull, free, clampf(get_process_delta_time() * 4.0, 0.0, 1.0))
+	return minf(_pull, want)
 
 
 func ground_point(screen_pos: Vector2, plane_y := 0.0) -> Vector3:

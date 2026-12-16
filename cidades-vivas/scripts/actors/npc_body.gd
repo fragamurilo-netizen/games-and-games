@@ -205,6 +205,10 @@ func _ride_tick(delta: float) -> void:
 	_cap.disabled = true
 	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	_last_pos = global_position
+	if st.has("ceiling"):
+		anim.sit_in_car(st)
+		anim.update(delta)
+		return
 	var h := float(st.get("h", 0.0))
 	if h > 0.0:
 		anim.seat_h = h

@@ -14,6 +14,9 @@ var j: Dictionary
 var H := 1.72
 var pose := "em_pe"
 var speed := 0.0               # m/s (para o ciclo de passos)
+var _wheel_center := Vector3.ZERO
+var _car_foot_z := 0.0
+var _car_recline := 0.0
 var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
@@ -97,6 +100,26 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	for b: int in [B.Bn.BOCA_E, B.Bn.BOCA_D, B.Bn.SOBRANCELHA_E, B.Bn.SOBRANCELHA_D]:
 		if b < sk.get_bone_count():
 			_face_rest[b] = sk.get_bone_rest(b).origin
+
+
+## O mesmo ajuste para jogador e pedestres. As medidas do esqueleto permanecem
+## em metros. O banco abaixa no trilho e o encosto reclina para quem é alto.
+func sit_in_car(st: Dictionary) -> void:
+	var hip := float(j.get("hip", H * 0.527))
+	var torso := H - hip
+	var ceiling := float(st["ceiling"])
+	var height := float(st["h"])
+	var hip_y := height + H * 0.055
+	var room := ceiling - hip_y
+	var drop := clampf(torso - room, 0.0, minf(0.095, height - 0.075))
+	seat_h = height - drop
+	_car_recline = clampf(rad_to_deg(acos(clampf((room + drop) / torso, 0.0, 1.0))), 8.0, 28.0)
+	_car_foot_z = float(st["foot_z"])
+	_wheel_center = st.get("wheel_center", Vector3.ZERO)
+	speed = 0.0
+	set_pose("car_driver" if st["papel"] == "motorista" else "car_passenger")
+	# A transição a partir da pose em pé atravessaria o teto.
+	_blend = 1.0
 
 
 func set_pose(p: String, fade := 0.25) -> void:
@@ -324,7 +347,7 @@ func _compute(p: String) -> Array:
 	match p:
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
-		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "comer", "balanco":
+		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
@@ -633,6 +656,27 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	return Vector3(sin(a) * 0.006 * H, bob + drop - (0.02 * H if run else 0.0), 0)
 
 
+## Resolve o cotovelo no plano do braço até o aro, sem alongar os ossos.
+func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var shoulder := _rest_root + root
+	var parent := Quaternion.IDENTITY
+	for bone in [B.COLUNA, B.PEITO, arm - 1, arm]:
+		shoulder += parent * sk.get_bone_rest(bone).origin
+		parent *= r[bone]
+	var upper := sk.get_bone_rest(arm + 1).origin
+	var lower := sk.get_bone_rest(arm + 2).origin
+	var wrist := _wheel_center + Vector3(side * 0.175, -0.015, -0.065)
+	var axis := (wrist - shoulder).normalized()
+	var distance := clampf(shoulder.distance_to(wrist), 0.05, upper.length() + lower.length() - 0.001)
+	var along := (upper.length_squared() - lower.length_squared() + distance * distance) / (2.0 * distance)
+	var bend := Vector3(side * 0.3, -1, 0).slide(axis).normalized()
+	var elbow := axis * along + bend * sqrt(maxf(0.0, upper.length_squared() - along * along))
+	r[arm] = Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
+	var forearm := parent * (r[arm] as Quaternion)
+	r[arm + 1] = Quaternion(lower.normalized(), forearm.inverse() * (axis * distance - elbow).normalized())
+
+
 func _sit(r: Array, p: String, hip: float) -> Vector3:
 	var thigh := hip - float(j.get("knee", 0.5))
 	_leg(r, 1, 88, 88, 0, 5)
@@ -643,6 +687,20 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 		_leg(r, -1, 80, 70, 10, 4)
 	var root := Vector3(0, target_hip - hip, -thigh * 0.1)
 	match p:
+		"car_driver", "car_passenger":
+			var driver := p == "car_driver"
+			r[B.COLUNA] = qx(-_car_recline)
+			_head(r, _car_recline * 0.75)
+			# Crianças não precisam esticar as pernas até o piso. Adultos
+			# apoiam os pés à frente do banco, sob o painel ou a fileira anterior.
+			var ankle := float(j.get("ankle", 0.07))
+			var foot := Vector3(0, maxf(ankle, target_hip - thigh), minf(_car_foot_z, thigh * 1.44))
+			for side in [-1, 1]:
+				_leg_ik(r, side, root, foot, 0.0, 4.0)
+				if driver:
+					_hold_wheel(r, side, root)
+				else:
+					_arm(r, side, 28, 9, 55)
 		"sentado_mesa":
 			_arm(r, 1, 48, 8, 78 + 6 * sin(t * 1.3))
 			_arm(r, -1, 48, 8, 80 + 6 * sin(t * 1.1 + 1.0))

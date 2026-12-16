@@ -55,6 +55,8 @@ var districts: Array = []
 var road_names: Array = []
 var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
 var beaches: Array = []               # [{nome, urbana}] na ordem do mundo.json
+var wilds: Wilds                     # lagoas, cabanas, acampamentos, cavernas, povoados, trilhas (campo.json)
+var _mtn_cfg: Dictionary = {}
 var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
@@ -85,6 +87,10 @@ func load_all() -> bool:
 	_load_predios()
 	_index_areas()
 	_index_beaches()
+	wilds = Wilds.new()
+	wilds.setup(self)
+	_mtn_cfg = wilds.mtn
+	print("[costa_verde] campo: %s em %.0f ms" % [str(wilds.counts) + str(wilds.dbg), wilds.ms_index])
 	ok = true
 	return true
 
@@ -195,6 +201,41 @@ func _amp_px(i: int, j: int) -> float:
 	return MICRO[v & 31]
 
 
+## Serra mais real: cristas e ravinas (ruído em crista) que crescem com a altura e com a
+## inclinação. Some perto de via, cidade e água (a máscara é interpolada entre os pixels).
+func mountain_detail(x: float, z: float, rh: float) -> float:
+	if _mtn_cfg.is_empty():
+		return 0.0
+	var a0 := float(_mtn_cfg.get("altura_min", 140.0))
+	if rh < a0:
+		return 0.0
+	var fx := (x - x0) / res
+	var fz := (z - z0) / res
+	var i := int(floor(fx))
+	var j := int(floor(fz))
+	var tx := fx - i
+	var tz := fz - j
+	var m := lerpf(lerpf(_mtn_px(i, j), _mtn_px(i + 1, j), tx), lerpf(_mtn_px(i, j + 1), _mtn_px(i + 1, j + 1), tx), tz)
+	if m <= 0.001:
+		return 0.0
+	var ha := _hpx(i, j)
+	var slope := maxf(absf(_hpx(i + 1, j) - ha), absf(_hpx(i, j + 1) - ha)) / res
+	var alt := smoothstep(a0, float(_mtn_cfg.get("altura_cheia", 650.0)), rh)
+	var flat := float(_mtn_cfg.get("base_plana", 0.3))
+	var amp := float(_mtn_cfg.get("amplitude", 15.0)) * alt * (flat + (1.0 - flat) * clampf(slope / 0.35, 0.0, 1.0)) * m
+	return Wilds.ridged(x, z) * amp
+
+
+func _mtn_px(i: int, j: int) -> float:
+	var v := relevo[_px(i, j) + 2]
+	if v & (F_VIA | F_URB | F_AGUA):
+		return 0.0
+	match v & 31:
+		MATA, ROCHA, CAMPO_ALTO, AMAZONIA, CERRADO, PASTO, TERRA, EUCALIPTO:
+			return 1.0
+	return 0.0
+
+
 static func micro_noise(x: float, z: float) -> float:
 	return (_vnoise(x / 7.0, z / 7.0) - 0.5) * 0.45 + (_vnoise(x / 23.0 + 11.0, z / 23.0 - 5.0) - 0.5) * 1.2 + (_vnoise(x / 61.0 - 3.0, z / 61.0 + 7.0) - 0.5) * 1.4
 
@@ -216,7 +257,10 @@ static func _h2(x: float, z: float) -> float:
 
 func base_height(x: float, z: float) -> float:
 	## Relevo + ruído fino + emenda com a fatia de Porto Aurora (sem o ajuste fino das vias).
-	var hh := raster_height(x, z) + micro_noise(x, z) * micro_amp(x, z)
+	var rh := raster_height(x, z)
+	var hh := rh + micro_noise(x, z) * micro_amp(x, z) + mountain_detail(x, z, rh)
+	if wilds:
+		hh = wilds.carve(x, z, hh)
 	if pa_terrain:
 		var dx := maxf(maxf(pa_rect.position.x - x, x - pa_rect.end.x), 0.0)
 		var dz := maxf(maxf(pa_rect.position.y - z, z - pa_rect.end.y), 0.0)

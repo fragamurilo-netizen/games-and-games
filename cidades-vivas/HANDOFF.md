@@ -988,6 +988,86 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
 
+## Campo, mata, bichos e cavalos (branch `claude/project-thread-8sni8l`)
+
+Pedido da Marcia: animais, casas de campo, cabanas no mato, lagoas, cachoeiras, acampamentos,
+povoados, NPCs nesses lugares (trilheiros, caçadores, assassinos), montanhas mais reais, mata
+densa, cavernas; depois "cavalos nos lugares certos" (estavam soltos no meio do pasto).
+
+Feito (código novo em `scripts/world/costa_verde/wilds.gd`, `wild_builder.gd`,
+`scripts/actors/animal.gd`, `animal_builder.gd`, `wildlife.gd`; dados em `data/world/campo.json`
+e `data/animais.json`):
+- `Wilds` (em `WorldData.wilds`): sorteio fixo por célula, ao carregar (~1,6 s): 669 lagoas,
+  722 cabanas (22% abandonadas), ~206 casas de campo na beira de estrada rural, 357
+  acampamentos (perto de água), 716 cavernas (lapas nas encostas), 401 mirantes nos picos, 141
+  cachoeiras (trechos íngremes dos rios, fora de cidade), 19 povoados (casas, capela, venda,
+  bar, escola, pracinha, postes), 413 piquetes de cavalo e ~3.500 trilhas ligando tudo.
+  `Wilds.carve` mexe no relevo: cova das lagoas, platô das construções, leito em degraus das
+  cachoeiras (o trecho do rio vira poços planos + quedas; `river_skip` tira esse trecho da fita
+  do rio em `CostaVerde._rivers`).
+- Serras: `WorldData.mountain_detail` (cristas e ravinas por ruído em crista, cresce com altura
+  e inclinação, some perto de via/cidade/água). Pedras soltas nas encostas (`WildBuilder.scree`).
+- Mata: `vegetacao.json` com sub-bosque (samambaias, xaxim, palmito, bromélia, tronco caído,
+  toco, cipoal), densidade variando por ruído (mata fechada e clareiras). Formas novas em
+  `Vegetation._build` (samambaia, tronco_caido, toco).
+- Desempenho: colisão de troncos e caixas da célula repartida em corpos de até 48 formas
+  (Jolt refazia o composto a cada forma): célula de mata foi de ~320 ms para ~18 ms na thread
+  principal.
+- Cavalos: `HorseHerds._spawn_cell` agora só põe cavalos dentro dos piquetes cercados (cerca de
+  3 tábuas, porteira, baia coberta, cocho, feno); o cavalo do jogador fica no piquete mais perto.
+- Bichos (`Wildlife` em `game.wildlife`): 16 espécies (capivara, veado, tatu, quati,
+  cachorro-do-mato, onça-parda, onça-pintada, anta, javali, jacaré, gado, galinha, cachorro,
+  garça, urubu, arara). Fogem, pastam, deitam; onça caça outros bichos e ataca gente de perto à
+  noite ou provocada; javali e jacaré atacam feridos/encurralados; cachorro late; garça voa no
+  susto; urubu e arara planam. Tiro (`Ballistics` chama `Animal.hit`) e golpe
+  (`Wildlife.melee`); matar silvestre protegido = crime "caca_ilegal", criação = maus-tratos.
+  "E  Carnear" põe a carne na caixa de isopor (vende junto com o peixe).
+- Lagoas servem para pescar (`FishWater.sample`).
+
+Falta (próximo agente):
+1. **NPCs do campo** (não começou): `campo.json` já tem "gente" (morador_campo, povoado,
+   campista, trilheiro, caçador, assassino) com rótulos, estilos de roupa (adicionados em
+   `appearance.json`: campo, trilha, caca, assassino), armas e falas. Ideia: no
+   `RegionSim._activate`, popular os lugares de `wilds.sites_in_cell` (famílias nas casas de
+   campo/cabanas/povoados; campistas no acampamento; trilheiros andando pelas `wilds.trails`;
+   caçadores com espingarda atirando em bichos via `wildlife.near` + `Animal.hit`; assassino na
+   cabana abandonada/caverna que persegue adultos e o jogador). Usar `ActionGate` em tudo
+   (assassino nunca mira criança; adolescente só desmaia). `_plan` precisa de um ramo para
+   `p.get_meta("papel")` e `_next` precisa de caminho em linha reta fora das ruas.
+2. (Feito em 16/12, 2ª rodada) Main juntada (conflito em `horse_herds.gd`: ficou o piquete
+   desta frente + `_track`, `ground_at` e `_open_pasture` da main). `horse_fish_test` passa:
+   o cavalo do jogador mora num piquete cercado, então o teste galopa num pasto aberto perto
+   (`HorseHerds.open_pasture_near`) e confere os cavalos dentro do piquete mais perto
+   (`nearest_paddock_with_horses`, `in_paddock`). Assobio de perto com o cavalo fechado no
+   piquete agora tira ele pela porteira (`paddock_gate`). Os outros passos ficam com o CI.
+   Atenção: o sorteio do `Wilds` muda um pouco de uma partida para outra (piquetes 410–418),
+   então não dá para fixar coordenada de piquete em teste.
+3. Fotos e ajuste visual: preview_world com `--ponto=nome:x:z:zoom` (lugares perto do começo:
+   acampamento -5166,-888; cabana 383,-4968; lagoa -4548,-1626; caverna 2281,-4361; casa de campo
+   -1930,-4606; mirante 2156,-5719; povoado -6024,1298; piquete -4992,291; cachoeira
+   681,-4011). Pedras (`rocha`) ficam com cara de bola; trilha poderia ter shader próprio.
+4. Interior das cabanas/casas de campo/povoados (os prédios sintéticos têm id -1 e o
+   `InteriorStreamer` não monta interior para eles).
+5. Bichos não aparecem no mapa do estado nem no minimapa; onça/javali não têm som.
+
+## Noite com chuva: contornos claros e chiado (branch `claude/project-thread-1303zd`, base main)
+
+Sintoma (foto da v7, 21:30, garoa, câmera aberta): contorno claro em volta de tudo (árvores,
+fios e prédios parecendo arame), árvores como manchas escuras, chão com chiado.
+
+- Causa: a nitidez do filtro de lente (`assets/shaders/post/lens.glsl`) somava até ±0,08 de
+  brilho fixo nas quinas. De dia isso é pouco; de noite a cena inteira tem brilho ~0,02, então
+  cada quina (e a linha escura do `outline.gdshader`) ganhava um halo claro do tamanho da cena,
+  e a textura do chão molhado virava chiado. O grão também subia 2,5x à noite e 1,6x no escuro.
+- Correção: limite da nitidez proporcional ao brilho local (no máximo ~10%); grão à noite
+  1,4x (era 2,5x) e no escuro 1,15x (era 1,6x).
+- Segunda causa (achada depois): a linha do `outline.gdshader` tinha cor fixa 0,06, que à noite
+  fica MAIS clara que o fundo (~0,02) e a exposição automática ainda aumenta. Agora a cor da
+  linha cai para 10% com `cv_night` e a força para 60%. Conferido com cena pequena no lavapipe:
+  com `cv_night=0` as caixas ganham contorno lilás claro; com `cv_night=1` o contorno some.
+- Falta: conferir no jogo inteiro, à noite com chuva, no PC da Marcia. Se ainda sobrar brilho,
+  olhar o SSIL/volumétrica com chuva.
+
 ## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
 
 Feito: `scripts/core/pad.gd` (classe `Pad`) cria as ações no controle ao lado do teclado e guarda
@@ -1043,3 +1123,32 @@ Pendente / ideias seguintes:
    de florestas entrar; ícones de loja/posto de gasolina quando houver uso para eles no CivicPlan.
 4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
 5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
+
+## Câmera aberta dentro dos prédios · branch `claude/project-thread-hplq4r` (base main)
+
+Pedido da Marcia: na câmera aberta em perspectiva (tecla V, atrás do jogador) dentro de um
+prédio não precisa enxergar pelas paredes. Na isométrica o recorte continua como era.
+
+Feito:
+- `game_root.gd` `_update_cut()`: com `camera.is_perspective()` e o jogador dentro, não liga o
+  recorte (telhado, andares de cima e `cv_cut_building`) nem o raio-x (`cv_xray` = 0); avisa a
+  câmera com `camera.indoor`.
+- `camera_rig.gd`: dentro de casa a câmera aberta chega perto (até 3,4 m, inclinação -12°, FOV 62,
+  near 0,05) e faz `cast_motion` de uma esfera (raio 0,22, camada 1) do olho do jogador para trás:
+  encosta na parede/teto em vez de atravessar, e volta a se afastar devagar quando o caminho abre.
+  Vale também na rua (atrás de prédio a câmera se aproxima, como câmera comum de terceira pessoa).
+
+- Porta fechada: cada folha de porta (menos portão de grade) tem um corpo na camada 12
+  ("camera", `Door.LAYER_CAMERA`) que gira junto com a folha. Só a câmera bate nele; fechada, a
+  câmera não recua pela porta para a rua.
+- Teste `tools/indoor_cam_shots.gd` (no CI): põe o jogador no meio de um cômodo e logo atrás da
+  porta da frente fechada, gira a câmera aberta em 8 ângulos e confere que não há recorte nem
+  raio-x, que nada fica entre o olho e a câmera e que a câmera continua dentro da casa; no fim
+  volta para a isométrica e confere que o recorte volta. Sem a camada da porta ele falha.
+  Com `--out=PASTA` e tela (xvfb + Vulkan) salva uma foto por ângulo.
+
+Falta / conferir:
+- Fotos: na nuvem o lavapipe passa de 10 min sem terminar. Rodar no PC
+  (`godot --path . -- --tool=indoor_cam_shots --out=D:/CidadesVivas/fotos/camera`) ou jogar:
+  entrar numa casa, apertar V, girar com Q/R.
+- Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.

@@ -7,6 +7,9 @@ extends Node3D
 signal opened(by: Node)
 
 const LAYER_DOOR := 8   # camada 4 ("portas")
+## Camada 12 ("camera"): só a câmera aberta bate nela. A folha fechada segura a câmera dentro de
+## casa (senão ela recua pela porta e mostra a rua); aberta, a folha gira junto e sai do caminho.
+const LAYER_CAMERA := 1 << 11
 
 var building: Node            ## Building dono
 var unit := ""                ## unidade (casa, apto 101...) ou "" para porta pública
@@ -45,6 +48,8 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 		_leaf_cache[key] = mi.mesh
 	_leaf_pivot.add_child(mi)
 	_setup_bodies(w, h)
+	if not gate:   # portão de grade deixa ver através
+		_setup_camera_stop(w, h)
 
 
 func _leaf_mesh(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate: bool) -> ArrayMesh:
@@ -93,6 +98,19 @@ func _setup_bodies(w: float, h: float) -> void:
 	_area.body_entered.connect(_on_enter)
 	_area.body_exited.connect(_on_exit)
 	_update_blocker()
+
+
+func _setup_camera_stop(w: float, h: float) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = LAYER_CAMERA
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(w, h, 0.06)
+	cs.shape = bs
+	cs.position = Vector3(w * 0.5, h * 0.5, 0)
+	body.add_child(cs)
+	_leaf_pivot.add_child(body)
 
 
 func set_locked(v: bool) -> void:

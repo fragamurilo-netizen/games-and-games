@@ -17,6 +17,8 @@ signal prompt_changed(text: String)
 signal binoculars_changed(on: bool)
 signal taxi_menu(open: bool, options: Array)
 
+var _walk_shape: CapsuleShape3D
+
 enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH }
 
 const WALK := 1.55
@@ -52,6 +54,7 @@ var _use_obj := -1
 var _use_slot := -1
 var _taxi: Vehicle
 var _taxi_dest := Vector3.ZERO
+var _arrival_fare := 0
 var _taxi_start := Vector3.ZERO
 var _taxi_options: Array = []
 var _taxi_pick := 0               # destino marcado no controle (direcional ↑↓, ✕ confirma)
@@ -97,6 +100,7 @@ func setup(g: Node, lk: Dictionary) -> void:
 	floor_snap_length = 0.35
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
+	_walk_shape = cap
 	cap.radius = 0.3
 	cap.height = float(lk.get("altura", 1.75))
 	cs.shape = cap
@@ -194,6 +198,9 @@ func _ride_body() -> void:
 	var st: Dictionary = seats[si]
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	if st.has("ceiling"):
+		anim.sit_in_car(st)
+		return
 	if float(st.get("h", 0.0)) > 0.0:
 		anim.seat_h = float(st["h"])
 	if mode == DRIVE and v.ride:
@@ -739,6 +746,8 @@ func _attack() -> void:
 				game.crime.commit("homicidio" if r.get("morto", false) and r.get("dano", 0.0) > 0.0 else "agressao", global_position, (p as Person).id)
 			game.sim.scare(global_position, 8.0, "briga", true)
 			return
+		if game.get("wildlife") and game.wildlife and game.wildlife.melee(self, w.reach() + 0.3, float(it.get("dano", 10))):
+			return
 	else:
 		# punhos: briga sem arma (o ActionGate deixa adolescente brigar, nunca morrer)
 		var best: NpcBody = null
@@ -981,6 +990,14 @@ func _find_interaction() -> Array:
 			if weapon == "pe_de_cabra":
 				return ["E  Arrombar a porta (segure)", func() -> void: _break_door(d)]
 			return ["Trancada  ·  2 pé de cabra", Callable()]
+	# bicho morto do lado: carnear (a carne vai para a caixa de isopor)
+	if game.get("wildlife") and game.wildlife:
+		var dead: Animal = game.wildlife.dead_near(pos, 2.4)
+		if dead:
+			return ["E  Carnear %s" % dead.display_name.to_lower(), func() -> void:
+				var msg: String = game.wildlife.carve(dead, fishing.cooler)
+				if msg != "":
+					game.hud.toast(msg, "dinheiro")]
 	# seu cavalo do lado: escovar
 	var hz := _nearest_horse(2.4)
 	if hz and hz.owner_kind == "jogador" and hz.mode != Horse.RIDDEN:
@@ -1183,6 +1200,48 @@ func wake_if_morning() -> void:
 
 # ------------------------------------------------------------------ veículos
 
+## Mede até a porta do lado em que a pessoa está, com passagem até a maçaneta.
+func _door_distance(v: Vehicle) -> float:
+	var local := v.to_local(global_position)
+	if absf(local.x) < v.width * 0.42 or absf(local.y) > 0.65 or not v.can_board():
+		return INF
+	var door := Vector3(signf(local.x) * v.width * 0.5, 0, v.parts.exit_left.z)
+	var d := local.distance_to(door)
+	if d > 1.4:
+		return INF
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP,
+		v.to_global(door) + Vector3.UP, collision_mask, [get_rid(), v.get_rid()])
+	return d if get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else INF
+
+
+## Confere chão, passagem e espaço para a cápsula inteira antes de soltar o jogador.
+func _car_exit(v: Vehicle, passenger := false) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _walk_shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	for side: float in ([-1.0, 1.0] if passenger else [1.0, -1.0]):
+		var door := v.parts.exit_left
+		door.x *= side
+		var point := v.to_global(door)
+		var floor_ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.55,
+			point + Vector3.DOWN * 0.85, 1, [v.get_rid(), get_rid()])
+		var ground := space.intersect_ray(floor_ray)
+		if ground.is_empty() or ground.normal.y < cos(floor_max_angle):
+			continue
+		var feet: Vector3 = ground.position + Vector3.UP * 0.06
+		var start := v.to_global(Vector3(side * v.width * 0.45, 0.9, door.z))
+		var path := PhysicsRayQueryParameters3D.create(start, feet + Vector3.UP * 0.9,
+			collision_mask, [get_rid(), v.get_rid()])
+		if not space.intersect_ray(path).is_empty():
+			continue
+		query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (_walk_shape.height * 0.5))
+		if space.intersect_shape(query, 1).is_empty():
+			return feet
+	return Vector3.INF
+
+
 func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 	var best: Vehicle = null
 	var bd := r
@@ -1190,6 +1249,10 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 		if v == board or rideable and not v.is_light():
 			continue
 		var d := v.global_position.distance_to(global_position) - v.width * 0.5
+		if v.def.get("classe") == "carro":
+			if d > r:
+				continue
+			d = _door_distance(v)
 		if d < bd:
 			bd = d
 			best = v
@@ -1197,11 +1260,11 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 
 
 func _try_enter_vehicle() -> void:
-	if carrying:
-		_drop()
 	var v := _nearest_vehicle(3.2)
 	if v == null:
 		return
+	if carrying:
+		_drop()
 	if v.is_light() and not _pay_rental(v):
 		return
 	if v.is_board():
@@ -1246,14 +1309,22 @@ func _try_enter_vehicle() -> void:
 func _exit_vehicle(force := false) -> void:
 	var out := global_position + Vector3(2.0, 0, 0)
 	if is_instance_valid(vehicle):
-		out = vehicle.exit_point()
+		out = vehicle.exit_point() + Vector3.UP * 0.3
+		if vehicle.def.get("classe") == "carro":
+			if not force and not vehicle.can_board():
+				game.hud.toast("Reduza a velocidade para sair.", "info")
+				return
+			var safe := _car_exit(vehicle)
+			if safe.is_finite():
+				out = safe
+			elif not force:
+				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
+				return
 		vehicle.set_mode(Vehicle.PARKED)
 		vehicle.velocity = Vector3.ZERO
 		vehicle.speed = 0.0
 		vehicle.driver_id = -1
 		vehicle.locked = false
-		if not force and absf(vehicle.speed) > 6.0:
-			health -= 25.0
 		if vehicle.ride:
 			vehicle.set_brake(false)
 			vehicle.parts.root.rotation.z = -0.25 if vehicle.ride is BikeRide else 0.0
@@ -1261,7 +1332,7 @@ func _exit_vehicle(force := false) -> void:
 	mode = FOOT
 	body.visible = true
 	_collide(true)
-	global_position = out + Vector3(0, 0.3, 0)
+	global_position = out
 	game.camera.set_target(self)
 
 
@@ -1336,9 +1407,7 @@ func _fare() -> int:
 
 
 func _taxi_finish() -> void:
-	var fare := _fare()
-	Game.add_money(-mini(fare, Game.money))
-	game.hud.toast("Corrida: R$ %d" % fare, "dinheiro")
+	_arrival_fare = _fare()
 	_taxi_leave()
 
 
@@ -1348,6 +1417,7 @@ func _taxi_skip() -> void:
 	var fare := 6 + int((_taxi_start.distance_to(_taxi_dest)) * 0.035)
 	Game.add_money(-mini(fare, Game.money))
 	game.hud.toast("Corrida: R$ %d" % fare, "dinheiro")
+	_arrival_fare = 0
 	game.traffic.free_taxi(_taxi)
 	mode = FOOT
 	body.visible = true
@@ -1360,10 +1430,21 @@ func _taxi_skip() -> void:
 
 
 func _taxi_leave() -> void:
-	taxi_menu.emit(false, [])
 	if is_instance_valid(_taxi):
+		if not _taxi.can_board():
+			game.hud.toast("Espere o táxi parar.", "info")
+			return
+		var safe := _car_exit(_taxi, true)
+		if not safe.is_finite():
+			game.hud.toast("As duas portas estão bloqueadas.", "info")
+			return
 		game.traffic.free_taxi(_taxi)
-		global_position = _taxi.exit_point() + Vector3(0, 0.3, 0)
+		global_position = safe
+	if _arrival_fare > 0:
+		Game.add_money(-mini(_arrival_fare, Game.money))
+		game.hud.toast("Corrida: R$ %d" % _arrival_fare, "dinheiro")
+		_arrival_fare = 0
+	taxi_menu.emit(false, [])
 	mode = FOOT
 	body.visible = true
 	_collide(true)

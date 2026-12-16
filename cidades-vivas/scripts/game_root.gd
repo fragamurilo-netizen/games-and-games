@@ -23,7 +23,8 @@ var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões 
 var player: Player
 var camera: CameraRig
 var hud: Hud
-var horses: HorseHerds             ## manadas nos pastos e o cavalo do jogador
+var horses: HorseHerds             ## cavalos nos piquetes e o cavalo do jogador
+var wildlife: Wildlife             ## bichos do campo e do mato (data/animais.json)
 var piers: Array = []              ## píeres de pesca da cidade
 var doors: Array = []
 var rng := RandomNumberGenerator.new()
@@ -193,6 +194,10 @@ func _build() -> void:
 	world.add_child(horses)
 	horses.setup(self, costa)
 	horses.place_player_horse(player.global_position)
+	if costa:
+		wildlife = Wildlife.new()
+		world.add_child(wildlife)
+		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
 	await _stage("jogador", "interface")
@@ -364,7 +369,6 @@ func _process(delta: float) -> void:
 		interiors.focus = player.global_position
 		interiors.night = is_night()
 	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
-	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode in [Player.FOOT, Player.USE, Player.SLEEP] else 0.0)
 	_update_cut()
 	_light_t -= delta
 	if _light_t <= 0.0:
@@ -462,7 +466,12 @@ func _update_cut() -> void:
 	var b: Building = info["building"]
 	# sentado, deitado ou usando um móvel o jogador continua dentro: o recorte não pode sumir
 	var inside: bool = b != null and bool(info["inside"]) and player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
-	if inside:
+	camera.indoor = inside
+	# câmera aberta (V) dentro de casa é uma câmera comum: paredes e teto ficam, nada de raio-x
+	var persp := camera.is_perspective()
+	var xray := player.mode in [Player.FOOT, Player.USE, Player.SLEEP] and not (persp and inside)
+	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if xray else 0.0)
+	if inside and not persp:
 		var fi: int = info["floor"]
 		if _cut != b:
 			if _cut:
