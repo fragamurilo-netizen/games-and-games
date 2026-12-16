@@ -53,6 +53,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 37 | [37-calendario.md](37-calendario.md) | o ano inteiro mês a mês nas cinco cidades e o que ele muda na simulação |
 | 38 | [38-radio-tv-e-musica.md](38-radio-tv-e-musica.md) | 10 rádios, 5 canais de TV, ~400 músicas, trilha sonora |
 | 39 | [39-moda-e-estilo.md](39-moda-e-estilo.md) | 15 estilos por grupo, regras de vestir, moda como sistema |
+| 40 | [40-clubes-e-esportes.md](40-clubes-e-esportes.md) | mais de 40 modalidades, 19 clubes e academias nas cidades, aulas, campeonatos, ranking, carreira |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
