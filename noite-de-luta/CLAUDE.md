@@ -53,6 +53,25 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.27.0 (código 170, `Portraits.VERSION` 68)
+
+Rodada 142 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.26.0.
+
+- Fotos online → **Escanear atleta pelas fotos**: busca as fotos, mede no
+  aparelho e mostra Antes / Escaneado. A pele da melhor foto vai para o rosto
+  do jogo (`FaceScan`, `look.scan`, arquivo em `user://escaneados/`, nunca no
+  save nem no APK) e o formato segue os pontos dela (`look.geo`). Retrato
+  oficial vale mais; foto ampliada, pixelada ou virada fica de fora.
+- Tatuagens pela foto de corpo inteiro sem fundo da ESPN (`InkScan`): tinta
+  cercada de pele, calibrada em 20 atletas conferidos. Entra só onde o
+  visual não tem peça (`InkScan.merged`).
+- Visual feito à mão (`RealPhotos.hand_made`) recebe só pele, formato e
+  tatuagens que faltam; corte e barba seguem a foto da pele.
+- A busca de fotos cobre ONE, KSW, Oktagon, ACA, RIZIN e PFL (ESPN, Sherdog,
+  ONE, Wiki). **Buscar dados do lutador** traz da ESPN apelido, altura,
+  envergadura, nascimento e base (`FighterInfo`).
+- Teste com a internet de verdade: `tools/scan_online_probe.gd` (Xvfb).
+
 ## O que entrou na 3.26.0 (código 169)
 
 Rodada 141 do HANDOFF, branch `claude/project-thread-caiqsp`, sobre a 3.25.1.

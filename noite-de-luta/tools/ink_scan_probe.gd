@@ -11,7 +11,7 @@ func _initialize() -> void:
 			out = a.substr(6)
 	if out != "":
 		DirAccess.make_dir_recursive_absolute(out)
-	InkScan.debug = true
+	InkScan.debug = false
 	var dirs := DirAccess.get_directories_at(folder)
 	dirs.sort()
 	for key: String in dirs:
@@ -27,7 +27,10 @@ func _initialize() -> void:
 			var line := ""
 			for slot: String in report:
 				var r: Dictionary = report[slot]
-				line += " %s[p%.2f e%.2f t%.2f%s]" % [slot, r.pele, r.escuro, r.tinta, (" " + String(r.m)) if r.has("m") else ""]
+				if slot == "corpo":
+					line = " CORPO %.3f" % r.frac + line
+					continue
+				line += " %s[c%.2f a%.2f t%.2f%s]" % [slot, r.get("cerco", 0.0), r.get("area", 0.0), r.tinta, (" " + String(r.m)) if r.has("m") else ""]
 			print("%s (%d ms): %s\n   %s" % [key, Time.get_ticks_msec() - t, JSON.stringify(ink), line])
 			if out != "":
 				var zones := InkScan.zones(img)

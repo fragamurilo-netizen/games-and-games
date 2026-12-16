@@ -222,17 +222,35 @@ static func use_baked(on: bool) -> void:
 
 ## A ficha antiga também recebe o retrato. Nunca gravar esta cópia no lutador,
 ## no save nem no rig. Respeitar edições e o elenco do jogador.
+## Visual feito à mão (de fábrica ou no editor, sem original sorteado guardado).
+static func hand_made(f: Fighter) -> bool:
+	return f.look.has("ed") and (f.look0.is_empty() or f.look0.has("ed"))
+
+
 static func portrait_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 	if not eligible(f, w):
 		return f.look
 	# Um visual importado ou uma edição sem original guardado já é uma
 	# interpretação completa do jogador.
-	if f.look.has("ed") and (f.look0.is_empty() or f.look0.has("ed")):
-		return f.look
 	var key := slug(f.first, f.last)
+	if hand_made(f):
+		# 3.27: escanear pelas fotos no aparelho vem depois da edição e vale por cima dela.
+		var scanned := PhotoModel.stored(key)
+		if not scanned.has("scan"):
+			return f.look
+		var edited := f.look.duplicate()
+		edited.merge(PhotoModel.applicable_keys(scanned), true)
+		return edited
 	var study := profile(key)
 	if study.is_empty():
-		return f.look
+		# 3.27: atleta sem estudo à mão (ligas regionais, ONE, PFL): o escaneamento feito no
+		# aparelho entra por cima do visual sorteado, com a mesma semente.
+		var own := PhotoModel.applicable_keys(PhotoModel.stored(key))
+		if own.is_empty():
+			return f.look
+		var mine := f.look.duplicate()
+		mine.merge(own, true)
+		return mine
 	var out := f.look.duplicate()
 	var seed_value := hash(["retrato", key])
 	out["semente"] = seed_value
@@ -849,4 +867,47 @@ static func wanted(include_directory := true) -> Array:
 			if not seen.has(row[2]):
 				seen[row[2]] = true
 				out.append(row.duplicate())
+		# 3.27: todos os lugares reais do jogo, não só o UFC: elenco do ONE, KSW, Oktagon, ACA,
+		# RIZIN e quem tem a carreira das outras ligas (PFL e regionais). Busca pela ESPN e Sherdog.
+		for row: Array in league_names():
+			if not seen.has(row[2]):
+				seen[row[2]] = true
+				out.append(row.duplicate())
 	return out
+
+
+static var _league_rows: Array = []
+
+
+## [[nome, sobrenome, chave]] de quem está nas outras ligas de verdade do jogo.
+static func league_names() -> Array:
+	if _league_rows.is_empty():
+		var seen := {}
+		var cats: Dictionary = DataDB._load(RealWorld.REGIONAL).get("categorias", {})
+		for div: String in cats:
+			for e: Variant in cats[div]:
+				if e is Dictionary:
+					_league_row(String(e.get("nome", "")), String(e.get("sobrenome", "")), seen)
+		var careers: Dictionary = DataDB._load("res://data/world/lutas_ligas.json")
+		for k: String in careers:
+			if "|" in k:
+				_league_row(k.get_slice("|", 0), k.get_slice("|", 1), seen)
+	return _league_rows
+
+
+static func _league_row(first: String, last: String, seen: Dictionary) -> void:
+	var k := slug(first, last)
+	if k == "" or seen.has(k):
+		return
+	seen[k] = true
+	_league_rows.append([first, last, k])
+
+
+## Atleta das outras ligas, sem ficha oficial de UFC, PFL ou ONE no catálogo de fotos.
+static func from_other_league(key: String) -> bool:
+	if official_source(key) != "":
+		return false
+	for row: Array in league_names():
+		if row[2] == key:
+			return true
+	return false

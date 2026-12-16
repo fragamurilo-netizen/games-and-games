@@ -31,6 +31,13 @@ var _model_job: Job
 var _model_text := ""
 var _measures: Array = []
 var _bodies: Array = []
+## 3.27: a melhor foto de frente (para tirar a pele do rosto) e as tatuagens achadas nas fotos
+## de corpo inteiro. A foto fica só na memória desta tela.
+var _best_face: Image
+var _best_measure := {}
+var _inks: Array = []
+var _info_job: Job
+var _info_text := ""
 
 
 func setup(p: Dictionary) -> void:
@@ -63,6 +70,7 @@ func _set_target(input: String) -> void:
 func on_hide() -> void:
 	_stop(false)
 	_stop_model(false)
+	_stop_info(false)
 
 
 func refresh() -> void:
@@ -395,10 +403,15 @@ func _show_batch() -> void:
 		if is_instance_valid(_model_job):
 			_batch.add_child(UIKit.menu_row("close", I18n.t("Parar modelagem"), _model_text, _stop_model))
 		else:
-			var sub := I18n.t("Modelado com %d fotos") % int(stored.fotos) if stored.has("fotos") else I18n.t("UFC, PFL, ONE, ESPN, Sherdog e Wiki")
-			_batch.add_child(UIKit.menu_row("palette", I18n.t("Modelar boneco pelas fotos"), sub, _model_from_photos))
+			var sub := I18n.t("Escaneado com %d fotos") % int(stored.fotos) if stored.has("fotos") else I18n.t("Rosto, cabelo, barba, corpo e tatuagens")
+			_batch.add_child(UIKit.menu_row("palette", I18n.t("Escanear atleta pelas fotos"), sub, _model_from_photos))
 			if not stored.is_empty():
-				_batch.add_child(UIKit.menu_row("close", I18n.t("Desfazer modelo das fotos"), "", _undo_model))
+				_batch.add_child(UIKit.menu_row("close", I18n.t("Desfazer escaneamento"), "", _undo_model))
+	if _fighter != null and _applicable():
+		if is_instance_valid(_info_job):
+			_batch.add_child(UIKit.menu_row("close", I18n.t("Parar busca de dados"), _info_text, _stop_info))
+		else:
+			_batch.add_child(UIKit.menu_row("search", I18n.t("Buscar dados do lutador"), I18n.t("Apelido, altura, envergadura, idade e base"), _find_info))
 	if _applicable():
 		var saved := RealPhotos.credit_for(_name, "")
 		if not saved.is_empty():
@@ -451,6 +464,9 @@ func _model_from_photos() -> void:
 	_model_job = client
 	_measures.clear()
 	_bodies.clear()
+	_inks.clear()
+	_best_face = null
+	_best_measure = {}
 	var first := _fighter.first
 	var last := _fighter.last
 	var hint := _hint
@@ -470,7 +486,7 @@ func _model_from_photos() -> void:
 		if client != _model_job:
 			return
 		for row: Dictionary in rows:
-			if row.kind in ["portrait", "body", "archive"] and items.size() < 18:
+			if row.kind in ["portrait", "body", "archive"] and items.size() < 20:
 				items.append(row)
 	for i in items.size():
 		if client != _model_job:
@@ -486,8 +502,9 @@ func _model_from_photos() -> void:
 		return
 	_model_job = null
 	client.queue_free()
+	_model_text = ""
 	_show_batch()
-	_offer_model()
+	await _offer_model()
 
 
 func _measure_photo(img: Image, item: Dictionary) -> void:
@@ -497,22 +514,36 @@ func _measure_photo(img: Image, item: Dictionary) -> void:
 	var m := {}
 	var bodies := []
 	var full := String(item.get("kind", "")) == "body"
+	var inks := []
+	var seed_value := _fighter.face_seed
+	var age := world().age_of(_fighter) if world() != null else 28
+	var female := _fighter.is_female()
 	var task := WorkerThreadPool.add_task(func():
 		m.merge(PhotoModel.measure(img))
-		# Corpo inteiro recortado (UFC, PFL): as guias de corpo do editor medem o porte.
+		if not m.is_empty() and not full:
+			m["degraus"] = FaceScan.blockiness(img, m.rect)
+		# Corpo inteiro recortado (UFC, PFL, ESPN): as guias de corpo do editor medem o porte
+		# e, desde a 3.27, as tatuagens saem sozinhas da mesma foto (InkScan).
 		if full:
 			var study := Study.new(img, true)
 			if study.assess().valid:
-				bodies.append(study))
+				bodies.append(study)
+			var ink := InkScan.ink_from(img, seed_value, age, female)
+			if not ink.is_empty():
+				inks.append(ink))
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
 	if not is_inside_tree():
 		return
 	_bodies.append_array(bodies)
+	_inks.append_array(inks)
 	if m.is_empty():
 		return
 	m["item"] = item
+	if not full and FaceScan.photo_score(m) > 0.0 and (_best_face == null or FaceScan.photo_score(m) > FaceScan.photo_score(_best_measure)):
+		_best_face = img
+		_best_measure = m
 	# Miniatura recortada no rosto, para mostrar quais fotos entraram.
 	var r: Rect2 = m.rect
 	var side := r.size.x * 1.7
@@ -534,7 +565,7 @@ static func _source_name(source: String) -> String:
 func _offer_model() -> void:
 	if _fighter == null or not is_inside_tree():
 		return
-	var result := PhotoModel.model_for(_fighter, _measures, world())
+	var result := PhotoModel.model_for(_fighter, _measures, world(), _best_measure)
 	if result.is_empty():
 		UIManager.toast(I18n.t("Nenhuma foto com o rosto de frente. Tente de novo mais tarde ou use o editor de referência."), UIColors.RED)
 		return
@@ -544,13 +575,44 @@ func _offer_model() -> void:
 		for k: String in physique:
 			if k.begins_with("an_"):
 				model[k] = physique[k]
+	model = PhotoModel.for_fighter(_fighter, model)
 	var age := world().age_of(_fighter)
+	var key := RealPhotos.slug(_fighter.first, _fighter.last)
+	# 3.27: tatuagens da foto de corpo inteiro (a que achou mais peças), só onde ainda não há.
+	var new_ink := 0
+	if not _inks.is_empty():
+		var most: Dictionary = _inks[0]
+		for ink: Dictionary in _inks:
+			if ink.size() > most.size():
+				most = ink
+		var had := InkStudio.clean(PhotoModel.base_look(_fighter, world()).get("ink", {}))
+		var merged := InkScan.merged(had, most)
+		new_ink = merged.size() - had.size()
+		if new_ink > 0:
+			model["ink"] = merged
+	# 3.27: o rosto escaneado. A pele da melhor foto vai para o rosto do jogo e o formato segue
+	# os pontos dela. Primeiro uma prévia; só fica de vez ao aplicar.
+	var skin: Image = null
+	if _best_face != null and not _best_measure.is_empty():
+		_model_text = I18n.t("Escaneando o rosto…")
+		var shaped := PhotoModel.look_with(_fighter, world(), model)
+		var beard := 0.0
+		if result.combined.has("camadas") and (result.combined.camadas as Dictionary).has("barba") and not _fighter.is_female():
+			beard = clampf(PhotoLayers._beard_amount(result.combined.camadas.barba).x * 1.6, 0.0, 1.0)
+		var got: Dictionary = await FaceScan.scan(self, _fighter.face_seed, _fighter.eth, age, shaped, _best_face, _best_measure.points, beard)
+		if not is_inside_tree() or _fighter == null:
+			return
+		if not got.is_empty():
+			skin = got.pele
+			if not (got.geo as Dictionary).is_empty():
+				model["geo"] = got.geo
+			model["scan"] = FaceScan.store(key + "~previa", skin)
 	var box := UIKit.vbox(UITokens.S2)
 	box.custom_minimum_size.x = minf(560.0, content_width() * 0.9)
 	box.add_child(UIKit.fit_font(UIKit.label(_fighter.display_name(), "Section"), UITokens.F_META))
 	var faces := UIKit.hbox(UITokens.S2)
 	faces.alignment = BoxContainer.ALIGNMENT_CENTER
-	for pair: Array in [[I18n.t("Antes"), PhotoModel.base_look(_fighter, world())], [I18n.t("Pelas fotos"), PhotoModel.look_with(_fighter, world(), model)]]:
+	for pair: Array in [[I18n.t("Antes"), PhotoModel.base_look(_fighter, world())], [I18n.t("Escaneado"), PhotoModel.look_with(_fighter, world(), model)]]:
 		var col := UIKit.vbox(UITokens.S1)
 		var view := PortraitView.new()
 		view.stage = false
@@ -581,17 +643,31 @@ func _offer_model() -> void:
 	rail.custom_minimum_size.y = 72
 	rail.add_child(used)
 	box.add_child(rail)
-	box.add_child(UIKit.label(I18n.t("%d fotos medidas · %d traços ajustados") % [int(result.combined.count), _changed_axes(model)], "Meta", true))
-	var key := RealPhotos.slug(_fighter.first, _fighter.last)
+	var parts := [I18n.t("%d fotos") % int(result.combined.count)]
+	if skin != null:
+		parts.append(I18n.t("rosto escaneado"))
+	if model.has("hs") or model.has("bd"):
+		parts.append(I18n.t("cabelo e barba"))
+	if new_ink > 0:
+		parts.append(I18n.t("%d tatuagens") % new_ink)
+	box.add_child(UIKit.label("  ·  ".join(parts), "Meta", true))
 	box.add_child(UIKit.button(I18n.t("Aplicar no retrato e no boneco"), "PrimaryButton", func():
 		var kept := PhotoModel.stored(key)
-		if kept.has("ink"):
+		if kept.has("ink") and not model.has("ink"):
 			model["ink"] = kept.ink
+		if skin != null:
+			model["scan"] = FaceScan.store(key, skin)
+		else:
+			model.erase("scan")
+			FaceScan.erase(key)
+		FaceScan.erase(key + "~previa")
 		PhotoModel.store(key, model)
 		UIManager.close_modal()
-		UIManager.toast(I18n.t("Rosto modelado pelas fotos."), UIColors.GREEN)
+		UIManager.toast(I18n.t("Atleta escaneado pelas fotos."), UIColors.GREEN)
 		_show_batch()))
-	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", UIManager.close_modal))
+	box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", func():
+		FaceScan.erase(key + "~previa")
+		UIManager.close_modal()))
 	UIManager.show_modal(box)
 
 
@@ -606,8 +682,10 @@ static func _changed_axes(model: Dictionary) -> int:
 func _undo_model() -> void:
 	if _fighter == null:
 		return
-	PhotoModel.store(RealPhotos.slug(_fighter.first, _fighter.last), {})
-	UIManager.toast(I18n.t("Modelo das fotos removido."))
+	var key := RealPhotos.slug(_fighter.first, _fighter.last)
+	PhotoModel.store(key, {})
+	FaceScan.erase(key)
+	UIManager.toast(I18n.t("Escaneamento removido."))
 	_show_batch()
 
 
@@ -622,3 +700,69 @@ func _ink_from(texture: ImageTexture) -> void:
 			entry["ink"] = ink
 			PhotoModel.store(key, entry)
 			UIManager.toast(I18n.t("Tatuagem aplicada no boneco."), UIColors.GREEN)})
+
+
+# --- Dados do lutador na internet (3.27) ------------------------------------------------------
+
+func _stop_info(show := true) -> void:
+	var old := _info_job
+	_info_job = null
+	if is_instance_valid(old):
+		old.cancel()
+		old.queue_free()
+	if show and is_inside_tree():
+		_show_batch()
+
+
+## Busca a ficha do atleta (ESPN) e mostra o que muda na ficha do jogo antes de aplicar.
+func _find_info() -> void:
+	if _fighter == null or is_instance_valid(_info_job):
+		return
+	var client := Job.new()
+	add_child(client)
+	_info_job = client
+	_info_text = I18n.t("Procurando na ESPN…")
+	_show_batch()
+	var data: Dictionary = await client.info(_fighter.first, _fighter.last)
+	if client != _info_job:
+		return
+	_info_job = null
+	client.queue_free()
+	if not is_inside_tree():
+		return
+	_show_batch()
+	if data.is_empty():
+		UIManager.toast(I18n.t("Nenhuma ficha achada na internet para este atleta."), UIColors.RED)
+		return
+	_offer_info(data)
+
+
+func _offer_info(data: Dictionary) -> void:
+	var f := _fighter
+	var w := world()
+	var changes := FighterInfo.changes(f, data, w)
+	var box := UIKit.vbox(UITokens.S2)
+	box.custom_minimum_size.x = minf(560.0, content_width() * 0.9)
+	box.add_child(UIKit.fit_font(UIKit.label(f.display_name(), "Section"), UITokens.F_META))
+	for row: Array in FighterInfo.rows(f, data, w):
+		var line := UIKit.hbox(UITokens.S2)
+		var label := UIKit.label(row[0], "Caps")
+		label.custom_minimum_size.x = 130
+		line.add_child(label)
+		var value := UIKit.label(row[1], "Body" if not row[2] else "Section")
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(value)
+		box.add_child(line)
+	if changes.is_empty():
+		box.add_child(UIKit.label(I18n.t("A ficha do jogo já está igual."), "Meta", true))
+		box.add_child(UIKit.button(I18n.t("Fechar"), "GhostButton", UIManager.close_modal))
+	else:
+		box.add_child(UIKit.button(I18n.t("Aplicar na ficha"), "PrimaryButton", func():
+			FighterInfo.apply(f, changes)
+			UIManager.close_modal()
+			UIManager.toast(I18n.t("Ficha atualizada pela internet."), UIColors.GREEN)
+			_show_batch()))
+		box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", UIManager.close_modal))
+	if String(data.get("pagina", "")) != "":
+		box.add_child(UIKit.button(I18n.t("Abrir a ficha na ESPN"), "GhostButton", func(): OS.shell_open(String(data.pagina))))
+	UIManager.show_modal(box)

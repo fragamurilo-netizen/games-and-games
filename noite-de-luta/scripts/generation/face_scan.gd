@@ -145,12 +145,81 @@ static func _bilinear(data: PackedByteArray, w: int, h: int, x: float, y: float)
 		data[a + 2] * w00 + data[a + 6] * w10 + data[b + 2] * w01 + data[b + 6] * w11) / 255.0
 
 
-## Quão boa a foto é para tirar a pele: de frente, grande e nítida.
+## Pupilas a pelo menos esta distância (pixels da foto): menos que isso a pele sai pixelada.
+const MIN_EYES_PX := 44.0
+
+
+static func sharp_enough(pts: PackedVector2Array) -> bool:
+	return pts.size() == FacePoints.COUNT and pts[FacePoints.I[468]].distance_to(pts[FacePoints.I[473]]) >= MIN_EYES_PX
+
+
+## Peso de cada fonte para a pele: o retrato oficial (fundo liso, luz de estúdio, de frente) vale
+## mais; o Sherdog amplia fotos pequenas e a Wiki traz foto de evento, de óculos ou de lado.
+const SOURCE_WEIGHT := {"local": 1.0, "ufc": 1.0, "espn": 1.0, "pfl": 0.95, "one": 0.95, "sherdog": 0.45, "wiki": 0.4}
+## Foto ampliada de uma menor: degraus de mesma largura na grade. Acima disso, fica pixelada.
+const MAX_BLOCKS := 1.75
+## Rosto mais virado que isso estica o lado de trás na pele.
+const MAX_TURN := 0.22
+
+
+## Quão boa a foto é para tirar a pele: de frente, grande, nítida, sem degraus e de fonte boa.
+## Zero quando não serve (o escaneamento fica só no formato).
 static func photo_score(m: Dictionary) -> float:
 	if m.is_empty():
 		return 0.0
 	var r: Rect2 = m.rect
-	return float(m.quality) * clampf(r.size.x / 160.0, 0.3, 1.5) * (1.0 - clampf(absf(float(m.turn)) * 2.0, 0.0, 0.7))
+	if not sharp_enough(m.get("points", PackedVector2Array())) or absf(float(m.turn)) > MAX_TURN:
+		return 0.0
+	if float(m.get("degraus", 1.0)) > MAX_BLOCKS:
+		return 0.0
+	var item: Dictionary = m.get("item", {})
+	var weight: float = SOURCE_WEIGHT.get(String(item.get("source", "")), 0.6)
+	if String(item.get("kind", "")) == "archive":
+		weight *= 0.6
+	return weight * float(m.quality) * clampf(r.size.x / 160.0, 0.3, 1.5) * (1.0 - clampf(absf(float(m.turn)) * 2.0, 0.0, 0.7))
+
+
+## Degraus de ampliação no rosto: a maior concentração da diferença entre vizinhos numa mesma
+## fase de 2 a 8 pixels (1,0 numa foto nativa; 2 ou mais numa foto pequena ampliada).
+static func blockiness(img: Image, rect: Rect2) -> float:
+	var r := Rect2i(rect.grow(rect.size.x * 0.1)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if r.size.x < 24 or r.size.y < 24:
+		return 1.0
+	var crop := img.get_region(r)
+	crop.convert(Image.FORMAT_L8)
+	var w := crop.get_width()
+	var h := crop.get_height()
+	var data := crop.get_data()
+	var gx := PackedFloat32Array()
+	gx.resize(w - 1)
+	var gy := PackedFloat32Array()
+	gy.resize(h - 1)
+	for y in h:
+		for x in w:
+			var v := data[y * w + x]
+			if x > 0:
+				gx[x - 1] += absf(v - data[y * w + x - 1])
+			if y > 0:
+				gy[y - 1] += absf(v - data[(y - 1) * w + x])
+	var best := 1.0
+	for g: PackedFloat32Array in [gx, gy]:
+		for k in range(2, 9):
+			var n := g.size() / k * k
+			if n < k * 3:
+				continue
+			var phase := PackedFloat32Array()
+			phase.resize(k)
+			var total := 0.0
+			for i in n:
+				phase[i % k] += g[i]
+				total += g[i]
+			if total <= 0.0:
+				continue
+			var top := 0.0
+			for v in phase:
+				top = maxf(top, v)
+			best = maxf(best, top / (total / k))
+	return best
 
 
 # --- Formato direto da foto ------------------------------------------------------------------------
@@ -259,6 +328,8 @@ static func misfit(pts: PackedVector2Array, ref: Dictionary) -> float:
 ## fica a que aproxima), desenha a referência e monta a pele. `beard` de 0 a 1 é quanta barba a
 ## foto tem. Devolve {geo, pele: Image, antes, depois} ou vazio.
 static func scan(host: Node, seed_value: int, eth: int, age: int, look: Dictionary, photo: Image, pts: PackedVector2Array, beard := 0.0) -> Dictionary:
+	if not sharp_enough(pts):
+		return {}
 	var shaped := look.duplicate()
 	shaped.erase("geo")
 	shaped.erase("scan")
@@ -280,7 +351,7 @@ static func scan(host: Node, seed_value: int, eth: int, age: int, look: Dictiona
 		best = miss
 		geo = next
 		ref = again
-	var skin := build(photo, pts, ref)
+	var skin := build(photo, pts, ref, beard)
 	if skin == null:
 		return {}
 	return {"geo": geo, "pele": skin, "antes": first, "depois": best}
@@ -415,7 +486,9 @@ static func _inside_poly(p: Vector2, poly: PackedVector2Array) -> float:
 
 ## Monta a pele: `photo` e os 60 pontos dela, mais a referência do jogo (`game_reference`).
 ## Devolve uma imagem RGBA de TW × TH no espaço do rosto, ou null.
-static func build(photo: Image, pts: PackedVector2Array, ref: Dictionary) -> Image:
+## `beard`: 0 a 1. Com barba cheia, a boca e o queixo da foto saem e ficam os do jogo, que a barba
+## desenhada cobre por cima (3.27: sorriso e lábio da foto vazavam vermelhos no meio da barba).
+static func build(photo: Image, pts: PackedVector2Array, ref: Dictionary, beard := 0.0) -> Image:
 	if photo == null or photo.is_empty() or pts.size() != FacePoints.COUNT or ref.is_empty():
 		return null
 	var src := photo
@@ -541,6 +614,7 @@ static func build(photo: Image, pts: PackedVector2Array, ref: Dictionary) -> Ima
 	_blur(skin_lo, 1, 0.8)
 	var brow := float(ref.sobrancelha)
 	var asp := float(ref.get("aspecto", 1.0))
+	var shave := clampf((beard - 0.3) / 0.4, 0.0, 1.0) * 0.85
 	for j in LH:
 		var v := lerpf(V0, V1, (j + 0.5) / LH)
 		for i in LW:
@@ -556,6 +630,7 @@ static func build(photo: Image, pts: PackedVector2Array, ref: Dictionary) -> Ima
 					near = minf(near, Vector2(u - uv[q].x, (v - uv[q].y) * asp).length_squared())
 				ring = maxf(ring, smoothstep(0.13, 0.2, sqrt(near)))
 			a *= lerpf(1.0, smoothstep(0.25, 0.6, skin_lo[j * LW + i]), ring)
+			a *= 1.0 - shave * smoothstep(nose.y + 0.04, nose.y + 0.16, v)
 			mask[j * LW + i] = a
 	_blur(mask, 1, 0.7)
 	# O tom médio do rosto escaneado fica igual ao do rosto do jogo (o corpo e o pescoço são dele).

@@ -90,6 +90,26 @@ func photo(url: String) -> Image:
 	return img
 
 
+## 3.27: a ficha do atleta na internet (ESPN). Vazio quando não acha ou sem rede.
+func info(first: String, last: String) -> Dictionary:
+	var key := RealPhotos.slug(first, last)
+	if key == "":
+		return {}
+	var found := await _bytes(Catalog.espn_url(first, last), false)
+	if stopped or found.is_empty():
+		return {}
+	var id := Catalog.espn_id(found.get_string_from_utf8(), key)
+	if id == "":
+		return {}
+	var raw := await _bytes(Catalog.ESPN_ATHLETE + id, false)
+	if stopped or raw.is_empty():
+		return {}
+	var out := Catalog.espn_info(raw.get_string_from_utf8())
+	if not out.is_empty():
+		out["pagina"] = "https://www.espn.com/mma/fighter/_/id/" + id
+	return out
+
+
 func search(source: String, first: String, last: String, hint := "") -> Array:
 	var key := RealPhotos.slug(first, last)
 	if key == "" or (source != "ufc" and RealPhotos.HOMONYMS.has(key)):

@@ -165,7 +165,21 @@ static func colors(img: Image, pts: PackedVector2Array) -> Dictionary:
 # --- Várias fotos ----------------------------------------------------------------------------
 
 ## Consenso das fotos boas: mediana ponderada por proporção, com espalhamento para o peso.
-static func combine(measures: Array) -> Dictionary:
+## Corte e barba mudam com o tempo: foto de arquivo, do Sherdog ou da Wiki costuma ser antiga
+## (3.27: Khamzat ganhava cabelo de uma foto velha). O retrato oficial manda.
+const OLD_SOURCES := ["sherdog", "wiki"]
+
+
+static func _current(m: Dictionary) -> float:
+	var item: Dictionary = m.get("item", {})
+	if String(item.get("kind", "")) == "archive" or String(item.get("source", "")) in OLD_SOURCES:
+		return 0.3
+	return 1.0
+
+
+## `lead`: a foto que dá a pele do rosto escaneado (3.27). O corte e a barba saem só dela, para o
+## cabelo desenhado não brigar com a cabeça da foto (careca na foto, cabelo no jogo).
+static func combine(measures: Array, lead: Dictionary = {}) -> Dictionary:
 	var good: Array = []
 	for m: Dictionary in measures:
 		if not m.is_empty() and float(m.quality) >= MIN_QUALITY:
@@ -207,8 +221,12 @@ static func combine(measures: Array) -> Dictionary:
 	for m: Dictionary in good:
 		if m.has("camadas"):
 			layers.append(m.camadas)
-			lw.append(float(m.quality))
-	if not layers.is_empty():
+			lw.append(float(m.quality) * _current(m))
+	# A foto da pele manda sozinha no corte e na barba: a média com um retrato de outra época
+	# (Khamzat careca na ESPN e de cabelo no UFC.com) desenhava cabelo sobre a cabeça raspada.
+	if lead.has("camadas"):
+		out["camadas"] = PhotoLayers.combine([lead.camadas], [1.0])
+	elif not layers.is_empty():
 		out["camadas"] = PhotoLayers.combine(layers, lw)
 	return out
 
@@ -653,10 +671,10 @@ static func styling(combined: Dictionary, female: bool, study: Dictionary, curre
 # --- Juntando tudo -------------------------------------------------------------------------------
 
 ## Do conjunto de fotos ao modelo do atleta: só as chaves que mudam (an_*, sk, hc, bd, ey).
-static func model_for(f: Fighter, measures: Array, w: GameWorld = null) -> Dictionary:
+static func model_for(f: Fighter, measures: Array, w: GameWorld = null, lead: Dictionary = {}) -> Dictionary:
 	if f == null or not ready():
 		return {}
-	var combined := combine(measures)
+	var combined := combine(measures, lead)
 	if combined.is_empty():
 		return {}
 	var key := RealPhotos.slug(f.first, f.last)
@@ -726,6 +744,8 @@ static func hair_from(layers: Dictionary, female: bool, look: Dictionary) -> Dic
 
 ## O retrato sem o modelo guardado: medir de novo parte do estudo e não acumula.
 static func base_look(f: Fighter, w: GameWorld = null) -> Dictionary:
+	if RealPhotos.hand_made(f):
+		return f.look.duplicate()
 	var key := RealPhotos.slug(f.first, f.last)
 	var look := RealPhotos.portrait_look(f, w).duplicate()
 	var study := RealPhotos.study(key)
@@ -735,6 +755,21 @@ static func base_look(f: Fighter, w: GameWorld = null) -> Dictionary:
 		else:
 			look.erase(k)
 	return look
+
+
+## No visual feito à mão o escaneamento só traz a pele, o formato e as tatuagens que faltam:
+## corte, barba, cores e proporções conferidos à mão ficam (3.27).
+const HAND_MADE_KEYS := ["scan", "geo", "ink", "fotos", "v"]
+
+
+static func for_fighter(f: Fighter, model: Dictionary) -> Dictionary:
+	if not RealPhotos.hand_made(f):
+		return model
+	var out := {}
+	for k: String in HAND_MADE_KEYS:
+		if model.has(k):
+			out[k] = model[k]
+	return out
 
 
 ## O retrato como ficaria com este modelo (prévia antes de aplicar).
@@ -786,7 +821,7 @@ static func count() -> int:
 static func applicable_keys(entry: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in entry:
-		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr"]:
+		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr", "scan", "geo"]:
 			out[k] = entry[k]
 	return out
 

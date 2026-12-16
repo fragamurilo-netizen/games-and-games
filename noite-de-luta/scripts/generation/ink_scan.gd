@@ -12,10 +12,14 @@ const ROWS := 200
 const MIN_SKIN := 0.55
 ## Quanta tinta a região precisa ter para valer uma tatuagem.
 const MIN_INK := 0.045
+## Tinta cercada de pele que a região precisa ter, e quanto dela precisa ser corpo.
+const MIN_HELD := 0.12
+const MIN_AREA := 0.35
 static var debug := false
 
 
 ## Regiões do corpo na foto: {zona_lado: Rect2 em fração da imagem}. Vazio sem silhueta de pé.
+## Sem pescoço: na foto de pé ele cai no queixo, na barba e no cabelo preso.
 static func zones(photo: Image) -> Dictionary:
 	if photo == null or photo.is_empty() or photo.detect_alpha() == Image.ALPHA_NONE:
 		return {}
@@ -78,8 +82,6 @@ static func zones(photo: Image) -> Dictionary:
 	out["delt_l"] = rect.call(sh.y - sw * 0.2, sh.y, y_sh - unit * 0.25, y_sh + unit * 0.75)
 	out["pec_r"] = rect.call(sh.x + sw * 0.2, cx, y_sh - unit * 0.1, y_sh + unit * 0.75)
 	out["pec_l"] = rect.call(cx, sh.y - sw * 0.2, y_sh - unit * 0.1, y_sh + unit * 0.75)
-	out["neck_r"] = rect.call(cx - sw * 0.16, cx, y_sh - unit * 0.62, y_sh - unit * 0.22)
-	out["neck_l"] = rect.call(cx, cx + sw * 0.16, y_sh - unit * 0.62, y_sh - unit * 0.22)
 	# Tronco abaixo do peito: o trecho mais largo da linha (os braços são trechos à parte).
 	var ty: int = at.call(0.345)
 	var torso: Vector2i = widest.call(ty)
@@ -115,6 +117,173 @@ static func zones(photo: Image) -> Dictionary:
 			box = r if box.size == Vector2.ZERO else box.merge(r)
 		if box.size.y >= unit * 0.4:
 			out["calf_" + ("r" if side < 0 else "l")] = rect.call(box.position.x, box.end.x, box.position.y, box.end.y)
+	return out
+
+
+## Mapa da tinta cercada de pele (3.27, calibrado em 20 atletas da ESPN conferidos à mão, 19 certos):
+## pele é o tom do tronco em qualquer luz; a área do corpo é a pele com os buracos fechados; tinta é o
+## escuro que sai do tom de pele DENTRO dessa área. Sombra de músculo escurece sem mudar o tom;
+## cinturão, bermuda e camiseta encostam no fundo e não ficam cercados de pele.
+## Devolve {w, h, ink, area, frac}: `frac` é a tinta do tronco (15% a 44% da altura).
+const MAP_ROWS := 400
+const SKIN_CHROMA := 0.05
+const INK_DARK := 0.85
+const BODY_INK := 0.14
+
+
+static func ink_map(photo: Image) -> Dictionary:
+	if photo == null or photo.is_empty() or photo.detect_alpha() == Image.ALPHA_NONE:
+		return {}
+	var img := photo.duplicate() as Image
+	var k := float(MAP_ROWS) / img.get_height()
+	var w := maxi(8, int(img.get_width() * k))
+	var h := MAP_ROWS
+	img.resize(w, h, Image.INTERPOLATE_BILINEAR)
+	img.convert(Image.FORMAT_RGBA8)
+	var data := img.get_data()
+	var n := w * h
+	var on := PackedByteArray()
+	on.resize(n)
+	var lum := PackedFloat32Array()
+	lum.resize(n)
+	var ch := PackedVector3Array()
+	ch.resize(n)
+	var top := -1
+	var bottom := -1
+	for i in n:
+		var r := data[i * 4] / 255.0
+		var g := data[i * 4 + 1] / 255.0
+		var b := data[i * 4 + 2] / 255.0
+		var s := r + g + b + 0.001
+		lum[i] = s / 3.0
+		ch[i] = Vector3(r, g, b) / s
+		if data[i * 4 + 3] > 127:
+			on[i] = 1
+			var y := i / w
+			if top < 0:
+				top = y
+			bottom = y
+	if top < 0 or bottom - top < h * 0.5:
+		return {}
+	var height := bottom - top
+	var y0 := top + int(height * 0.15)
+	var y1 := top + int(height * 0.44)
+	# Tom de pele: a metade mais clara do tronco.
+	var lv := PackedFloat32Array()
+	for i in range(y0 * w, y1 * w):
+		if on[i]:
+			lv.append(lum[i])
+	if lv.size() < 200:
+		return {}
+	lv.sort()
+	var thr := lv[lv.size() / 2]
+	var cr := PackedFloat32Array()
+	var cg := PackedFloat32Array()
+	var cb := PackedFloat32Array()
+	var ll := PackedFloat32Array()
+	for i in range(y0 * w, y1 * w):
+		if on[i] and lum[i] > thr:
+			cr.append(ch[i].x)
+			cg.append(ch[i].y)
+			cb.append(ch[i].z)
+			ll.append(lum[i])
+	for arr: PackedFloat32Array in [cr, cg, cb, ll]:
+		arr.sort()
+	var m := cr.size() / 2
+	var tone := Vector3(cr[m], cg[m], cb[m])
+	var lt := ll[m]
+	var skin := PackedByteArray()
+	skin.resize(n)
+	for i in n:
+		if on[i] and ch[i].distance_to(tone) < SKIN_CHROMA and lum[i] > 0.45 * lt:
+			skin[i] = 1
+	var area := _fill_holes(_erode(_erode(_dilate(_dilate(skin, w, h), w, h), w, h), w, h), w, h)
+	var ink := PackedByteArray()
+	ink.resize(n)
+	var a_sum := 0
+	var i_sum := 0
+	for i in n:
+		if not (area[i] and on[i]):
+			area[i] = 0
+			continue
+		if not skin[i] and lum[i] < INK_DARK * lt:
+			ink[i] = 1
+		if i >= y0 * w and i < y1 * w:
+			a_sum += 1
+			i_sum += ink[i]
+	return {"w": w, "h": h, "ink": ink, "area": area, "frac": float(i_sum) / maxf(1.0, a_sum)}
+
+
+## Tinta numa região (fração da imagem) do mapa: [tinta / área, área / região].
+static func ink_in(map: Dictionary, region: Rect2) -> Vector2:
+	var w: int = map.w
+	var h: int = map.h
+	var r := Rect2i(Rect2(region.position * Vector2(w, h), region.size * Vector2(w, h))).intersection(Rect2i(0, 0, w, h))
+	if r.size.x <= 0 or r.size.y <= 0:
+		return Vector2.ZERO
+	var ink: PackedByteArray = map.ink
+	var area: PackedByteArray = map.area
+	var a := 0
+	var t := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var i := y * w + x
+			a += area[i]
+			t += ink[i]
+	return Vector2(float(t) / maxf(1.0, a), float(a) / (r.size.x * r.size.y))
+
+
+static func _dilate(src: PackedByteArray, w: int, h: int) -> PackedByteArray:
+	var out := src.duplicate()
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			if src[i]:
+				continue
+			if (x > 0 and src[i - 1]) or (x < w - 1 and src[i + 1]) or (y > 0 and src[i - w]) or (y < h - 1 and src[i + w]):
+				out[i] = 1
+	return out
+
+
+static func _erode(src: PackedByteArray, w: int, h: int) -> PackedByteArray:
+	var out := src.duplicate()
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			if not src[i]:
+				continue
+			if x == 0 or x == w - 1 or y == 0 or y == h - 1 or not src[i - 1] or not src[i + 1] or not src[i - w] or not src[i + w]:
+				out[i] = 0
+	return out
+
+
+## Fecha os buracos: o que o fundo, entrando pela borda, não alcança vira área.
+static func _fill_holes(src: PackedByteArray, w: int, h: int) -> PackedByteArray:
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var stack := PackedInt32Array()
+	for x in w:
+		for i: int in [x, (h - 1) * w + x]:
+			if not src[i] and not seen[i]:
+				seen[i] = 1
+				stack.append(i)
+	for y in h:
+		for i: int in [y * w, y * w + w - 1]:
+			if not src[i] and not seen[i]:
+				seen[i] = 1
+				stack.append(i)
+	while not stack.is_empty():
+		var i := stack[stack.size() - 1]
+		stack.resize(stack.size() - 1)
+		var x := i % w
+		for j: int in [i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1, i - w, i + w]:
+			if j >= 0 and j < w * h and not src[j] and not seen[j]:
+				seen[j] = 1
+				stack.append(j)
+	var out := PackedByteArray()
+	out.resize(w * h)
+	for i in w * h:
+		out[i] = 0 if seen[i] else 1
 	return out
 
 
@@ -180,6 +349,10 @@ static func ink_from(photo: Image, seed_value: int, age: int, female: bool, prev
 	var skin := _skin(photo, chest)
 	if skin.a == 0.0:
 		return {}
+	var map := ink_map(photo)
+	if map.is_empty():
+		return {}
+	report["corpo"] = {"frac": map.frac}
 	var engine := Study.new()
 	var seen := {}
 	for slot: String in found:
@@ -187,8 +360,11 @@ static func ink_from(photo: Image, seed_value: int, age: int, female: bool, prev
 		var cover := _cover(photo, region, skin)
 		var zone := slot.get_slice("_", 0)
 		var side := 1.0 if slot.ends_with("_l") else -1.0
-		var row := {"pele": cover.x, "escuro": cover.y, "tinta": 0.0}
+		var held := ink_in(map, region)
+		var row := {"pele": cover.x, "escuro": cover.y, "tinta": 0.0, "cerco": held.x, "area": held.y}
 		report[slot] = row
+		if float(map.frac) < BODY_INK or held.y < MIN_AREA or held.x < MIN_HELD:
+			continue
 		if cover.x < MIN_SKIN or (female and zone in InkStudio.COVERED):
 			continue
 		var t1 := Time.get_ticks_msec()
@@ -236,3 +412,19 @@ static func ink_from(photo: Image, seed_value: int, age: int, female: bool, prev
 		var s: Dictionary = seen[slot]
 		out = Study.propose(out, s.zone, s.side, s.spec, female)
 	return out
+
+
+## As tatuagens achadas entram só onde o visual ainda não tem peça escolhida: o que veio do estudo
+## à mão ou do editor fica (3.27: Charles, Topuria e Pereira perdiam as mangas desenhadas).
+static func merged(current: Variant, found: Dictionary) -> Dictionary:
+	var out := InkStudio.clean(current)
+	var taken := func(slot: String) -> bool: return out.has(slot) and String(out[slot].get("m", "none")) != "none"
+	for slot: String in InkStudio.clean(found):
+		if taken.call(slot):
+			continue
+		if slot == "chest" and (taken.call("pec_l") or taken.call("pec_r") or taken.call("sternum")):
+			continue
+		if (slot.begins_with("pec") or slot == "sternum") and taken.call("chest"):
+			continue
+		out[slot] = found[slot]
+	return InkStudio.clean(out)
