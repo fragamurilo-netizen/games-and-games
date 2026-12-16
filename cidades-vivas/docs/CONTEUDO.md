@@ -75,6 +75,14 @@ energia, lixeira de grade, orelhão, banca, frades, placas, caçamba). Os objeto
 `intertravado`, `piso_tatil` com `s` 1 alerta, 2 barras em x e 3 barras em z, `granito`,
 `meio_fio_pintado`, `folhas`).
 
+Quintais (`quintais` em `rua.json`): o miolo do quarteirão é repartido entre os prédios (o
+lote vai até o meio da quadra; os da rua lateral têm a vez primeiro). Lá se escolhem altura dos
+muros, cores (`muros`), pisos por tipo de prédio (`pisos`, `pisos_comercio`, `pisos_publico`),
+edícula (`edicula`: chance, tamanhos, paredes, caixa d'água), árvores, varal, tanque e as
+coisas sorteadas do quintal (`coisas`, `coisas_comercio`, com peso). Para encher uma quadra,
+ponha lotes com os modelos pequenos (`sobrado_geminado`, `casa_estreita`, `loja_sobreloja`,
+`predio_pequeno`); cada lote ganha planta, interior e fachada próprios.
+
 ## Falas (`data/lines.json`)
 
 Listas por situação (`cumprimento`, `trabalho`, `panico`, `conversa_casal`…). Basta

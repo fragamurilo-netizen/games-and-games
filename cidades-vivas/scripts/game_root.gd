@@ -180,8 +180,9 @@ func _inputs() -> void:
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
 		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
-		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9], "arma_prox": [KEY_TAB],
+		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_V], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
 	}
 	for a in keys:
 		if InputMap.has_action(a):
@@ -203,13 +204,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
 		state_map.open()
 		get_viewport().set_input_as_handled()
-	elif ev.is_action_pressed("girar_esq"):
-		camera.rotate_step(-1)
-	elif ev.is_action_pressed("girar_dir"):
-		camera.rotate_step(1)
+	elif ev.is_action_pressed("camera_padrao"):
+		camera.reset_view()
+	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
+		camera.orbit((ev as InputEventMouseMotion).relative)
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
+			camera.reset_view()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.ctrl_pressed:
+			camera.tilt(-4.0)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.ctrl_pressed:
+			camera.tilt(4.0)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera.zoom_by(0.88)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera.zoom_by(1.14)

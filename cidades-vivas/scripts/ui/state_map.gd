@@ -21,6 +21,7 @@ var center := Vector2.ZERO
 var f_title: Font
 var f_body: Font
 var _hover := ""
+var _rpress := Vector2.INF       # onde o botão direito desceu (clique sem arrastar marca destino)
 var _labels: Array = []          # [texto, Vector2 mundo, tipo]
 
 static var _cell_meshes: Dictionary = {}   # Vector2i -> ArrayMesh 2D (ruas e prédios)
@@ -104,6 +105,13 @@ func _notification(what: int) -> void:
 
 
 func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+		var rb := ev as InputEventMouseButton
+		if rb.pressed:
+			_rpress = rb.position
+		elif _rpress != Vector2.INF and rb.position.distance_to(_rpress) < 6.0:
+			_toggle_waypoint(rb.position)
+			_rpress = Vector2.INF
 	if ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
 		var k := 1.0
@@ -155,10 +163,11 @@ func _draw() -> void:
 						draw_mesh(mesh, null)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_labels()
+	_draw_waypoint()
 	_draw_player()
 	# barra de baixo
 	draw_rect(Rect2(0, size.y - 46, size.x, 46), Color(0.03, 0.04, 0.05, 0.8))
-	draw_string(f_body, Vector2(28, size.y - 17), "Arraste para mover  ·  Roda do mouse aproxima  ·  M ou Esc fecha", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.86, 0.86))
+	draw_string(f_body, Vector2(28, size.y - 17), "Arraste para mover  ·  Roda do mouse aproxima  ·  Botão direito marca o destino  ·  M ou Esc fecha", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.86, 0.86))
 	if _hover != "":
 		draw_string(f_title, Vector2(size.x - 28, size.y - 15), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5, 22, Color(1, 1, 1))
 	draw_string(f_title, Vector2(28, 52), "ESTADO DE COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1))
@@ -208,6 +217,34 @@ func _draw_labels() -> void:
 			at.y -= 10
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 5, Color(0, 0, 0, 0.6))
 		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+
+
+## Botão direito sem arrastar: marca o destino do GPS ali (ou tira, se clicar perto dele).
+func _toggle_waypoint(sp: Vector2) -> void:
+	var hud: Node = game.get("hud")
+	if hud == null or not hud.has_method("set_waypoint"):
+		return
+	var cur: Vector3 = hud.get("waypoint")
+	if cur != Vector3.INF and _to_screen(Vector2(cur.x, cur.z)).distance_to(sp) < 14.0:
+		hud.call("set_waypoint", Vector3.INF)
+	else:
+		var w := _to_world(sp)
+		hud.call("set_waypoint", Vector3(w.x, 0.0, w.y))
+	queue_redraw()
+
+
+func _draw_waypoint() -> void:
+	var hud: Node = game.get("hud")
+	if hud == null:
+		return
+	var wp: Vector3 = hud.get("waypoint")
+	if wp == Vector3.INF:
+		return
+	var sp := _to_screen(Vector2(wp.x, wp.z))
+	var col := Color("ff5d8f")
+	draw_colored_polygon(PackedVector2Array([sp, sp + Vector2(-9, -16), sp + Vector2(9, -16)]), col)
+	draw_circle(sp + Vector2(0, -20), 11.0, col)
+	draw_circle(sp + Vector2(0, -20), 4.0, Color.WHITE)
 
 
 func _draw_player() -> void:

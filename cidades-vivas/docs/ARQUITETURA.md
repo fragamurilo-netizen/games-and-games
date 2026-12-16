@@ -36,7 +36,10 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   rampas com colisão inclinada, piso tátil, bocas de lobo, golas, folhas e capim),
   `city/road_marking.gd` (`RoadMarking`: PARE, setas, vagas, área de ônibus, lombada da escola,
   nariz dos canteiros) e `city/street_props.gd` (`StreetProps`: fiação entre os postes, ramais,
-  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba).
+  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba) e
+  `city/backyard_fill.gd` (`BackyardFill`: o miolo de cada quarteirão é repartido entre os
+  prédios e vira quintal, com muro de divisa, piso, edícula, árvore, varal e tanque; muros e
+  edículas entram como sólidos na `Nav` por `Result.nav_blocks`).
 - Água (cap. 12.5/22.4): `world/ocean.gd` (`Ocean`, mar com ondas que refratam e quebram, maré,
   retornos, empuxo `floater.gd`, lancha e carro na água; `blend_to` troca o mar aos poucos),
   `actors/swimmer.gd` (nado, fôlego, afogamento, roupa e pistola molhadas, reboque),
@@ -140,7 +143,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   proximidade (pessoa, porta, móvel, gaveta, balcão).
 - `sim/crime.gd` + `actors/cop.gd`: crimes de `crimes.json`, testemunhas no raio, estrelas,
   viatura com sirene, policiais que perseguem pelo `Nav`, prendem ou atiram.
-- `ui/hud.gd`: minimapa, relógio, dinheiro, estrelas, avisos, teclas, dossiê, táxi, pausa.
+- `ui/hud.gd`: minimapa com GPS, bússola, vida/fôlego, relógio, dinheiro, estrelas, avisos, ações, dossiê, táxi, pausa. `ui/speedometer.gd` (velocímetro), `ui/weapon_wheel.gd` (roda de armas, Tab), `ui/title_screen.gd` (abertura e opções).
 
 ## Testes (`tools/`)
 

@@ -289,5 +289,143 @@
    4.0
   ],
   "pe_de_poste": 2
+ },
+ "quintais": {
+  "_doc": "Miolo de quarteirão: o que sobra entre os prédios vira quintal do vizinho mais perto (o lote segue até o meio da quadra), com muro de divisa, piso, edícula de laje com caixa d'água, árvore de fundo de quintal, varal e as coisas de cada um. Lojas ganham pátio de serviço; escola e delegacia, pátio cimentado com árvore.",
+  "muro_divisa_h": 1.9,
+  "muro_frente_h": 2.1,
+  "espessura": 0.14,
+  "portao_min": 3.0,
+  "sem_dono_alem_de": 14.0,
+  "muros": {
+   "reboco_cinza": 3,
+   "tinta_branca": 2,
+   "tinta_areia": 2,
+   "reboco_creme": 1.5,
+   "tinta_verde_agua": 0.7,
+   "tinta_terracota": 0.7,
+   "tinta_amarelo": 0.5,
+   "tinta_azul_claro": 0.5,
+   "tijolo_aparente": 1.2
+  },
+  "pisos": {
+   "cimento_quintal": 4,
+   "grama": 2.2,
+   "terra": 1.2,
+   "ceramica_antiderrapante": 1.6,
+   "calcada_queimado": 1.0,
+   "ceramica_bege": 0.6
+  },
+  "pisos_comercio": {
+   "cimento_quintal": 2,
+   "cimento_liso": 1,
+   "calcada_cimento_velho": 1
+  },
+  "pisos_publico": {
+   "cimento_liso": 1,
+   "grama": 1
+  },
+  "edicula": {
+   "chance": 0.6,
+   "area_min": 34,
+   "tam": [
+    [
+     3.0,
+     4.0
+    ],
+    [
+     3.6,
+     5.0
+    ],
+    [
+     2.6,
+     3.2
+    ],
+    [
+     4.0,
+     6.0
+    ]
+   ],
+   "altura": 2.75,
+   "caixa_dagua": 0.85,
+   "paredes": {
+    "tinta_branca": 2,
+    "tinta_areia": 2,
+    "reboco_cinza": 2,
+    "tinta_verde_agua": 1,
+    "tinta_rosa": 1,
+    "tinta_amarelo": 1,
+    "tijolo_aparente": 1.5
+   }
+  },
+  "arvores": {
+   "m2_por_arvore": 38,
+   "max": 3,
+   "tipos": {
+    "arvore_copa": 3,
+    "arbusto": 2,
+    "coqueiro": 0.6,
+    "arvore_ipe": 0.3
+   },
+   "escala": [
+    0.55,
+    0.85
+   ]
+  },
+  "varal": {
+   "chance": 0.65,
+   "comp": [
+    3.0,
+    5.5
+   ],
+   "altura": 1.75,
+   "roupas": [
+    "#e74c3c",
+    "#3498db",
+    "#f1c40f",
+    "#ecf0f1",
+    "#2ecc71",
+    "#9b59b6",
+    "#e67e22",
+    "#1abc9c",
+    "#34495e",
+    "#fd79a8",
+    "#ffffff"
+   ]
+  },
+  "tanque": 0.7,
+  "coisas": {
+   "churrasqueira": 1.2,
+   "casinha_cachorro": 1.4,
+   "mesa_plastico": 1.0,
+   "piscina_plastico": 0.6,
+   "pilha_tijolos": 0.8,
+   "entulho": 0.6,
+   "carrinho_mao": 0.6,
+   "saco_cimento": 0.5,
+   "botijao_gas": 0.7,
+   "bicicleta_parada": 0.6,
+   "vaso_planta_grande": 1.2,
+   "planta_lata": 1.4,
+   "brinquedos": 0.6,
+   "cadeira_plastico": 1.0,
+   "varal_chao": 0.5
+  },
+  "coisas_n": [
+   1,
+   4
+  ],
+  "coisas_comercio": {
+   "paleteira_caixas": 1,
+   "botijao_gas": 1,
+   "entulho": 0.6,
+   "carrinho_mao": 0.5,
+   "pilha_tijolos": 0.4,
+   "planta_lata": 0.5
+  },
+  "coisas_comercio_n": [
+   1,
+   3
+  ]
  }
 }
