@@ -23,7 +23,8 @@ var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões 
 var player: Player
 var camera: CameraRig
 var hud: Hud
-var horses: HorseHerds             ## manadas nos pastos e o cavalo do jogador
+var horses: HorseHerds             ## cavalos nos piquetes e o cavalo do jogador
+var wildlife: Wildlife             ## bichos do campo e do mato (data/animais.json)
 var piers: Array = []              ## píeres de pesca da cidade
 var doors: Array = []
 var rng := RandomNumberGenerator.new()
@@ -174,6 +175,10 @@ func _build() -> void:
 	world.add_child(horses)
 	horses.setup(self, costa)
 	horses.place_player_horse(player.global_position)
+	if costa:
+		wildlife = Wildlife.new()
+		world.add_child(wildlife)
+		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
 	await _stage("jogador", "interface")

@@ -923,3 +923,59 @@ Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Per
    interface: a tela de título só chama `start_game`).
 4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
+
+## Campo, mata, bichos e cavalos (branch `claude/project-thread-8sni8l`)
+
+Pedido da Marcia: animais, casas de campo, cabanas no mato, lagoas, cachoeiras, acampamentos,
+povoados, NPCs nesses lugares (trilheiros, caçadores, assassinos), montanhas mais reais, mata
+densa, cavernas; depois "cavalos nos lugares certos" (estavam soltos no meio do pasto).
+
+Feito (código novo em `scripts/world/costa_verde/wilds.gd`, `wild_builder.gd`,
+`scripts/actors/animal.gd`, `animal_builder.gd`, `wildlife.gd`; dados em `data/world/campo.json`
+e `data/animais.json`):
+- `Wilds` (em `WorldData.wilds`): sorteio fixo por célula, ao carregar (~1,6 s): 669 lagoas,
+  722 cabanas (22% abandonadas), ~206 casas de campo na beira de estrada rural, 357
+  acampamentos (perto de água), 716 cavernas (lapas nas encostas), 401 mirantes nos picos, 141
+  cachoeiras (trechos íngremes dos rios, fora de cidade), 19 povoados (casas, capela, venda,
+  bar, escola, pracinha, postes), 413 piquetes de cavalo e ~3.500 trilhas ligando tudo.
+  `Wilds.carve` mexe no relevo: cova das lagoas, platô das construções, leito em degraus das
+  cachoeiras (o trecho do rio vira poços planos + quedas; `river_skip` tira esse trecho da fita
+  do rio em `CostaVerde._rivers`).
+- Serras: `WorldData.mountain_detail` (cristas e ravinas por ruído em crista, cresce com altura
+  e inclinação, some perto de via/cidade/água). Pedras soltas nas encostas (`WildBuilder.scree`).
+- Mata: `vegetacao.json` com sub-bosque (samambaias, xaxim, palmito, bromélia, tronco caído,
+  toco, cipoal), densidade variando por ruído (mata fechada e clareiras). Formas novas em
+  `Vegetation._build` (samambaia, tronco_caido, toco).
+- Desempenho: colisão de troncos e caixas da célula repartida em corpos de até 48 formas
+  (Jolt refazia o composto a cada forma): célula de mata foi de ~320 ms para ~18 ms na thread
+  principal.
+- Cavalos: `HorseHerds._spawn_cell` agora só põe cavalos dentro dos piquetes cercados (cerca de
+  3 tábuas, porteira, baia coberta, cocho, feno); o cavalo do jogador fica no piquete mais perto.
+- Bichos (`Wildlife` em `game.wildlife`): 16 espécies (capivara, veado, tatu, quati,
+  cachorro-do-mato, onça-parda, onça-pintada, anta, javali, jacaré, gado, galinha, cachorro,
+  garça, urubu, arara). Fogem, pastam, deitam; onça caça outros bichos e ataca gente de perto à
+  noite ou provocada; javali e jacaré atacam feridos/encurralados; cachorro late; garça voa no
+  susto; urubu e arara planam. Tiro (`Ballistics` chama `Animal.hit`) e golpe
+  (`Wildlife.melee`); matar silvestre protegido = crime "caca_ilegal", criação = maus-tratos.
+  "E  Carnear" põe a carne na caixa de isopor (vende junto com o peixe).
+- Lagoas servem para pescar (`FishWater.sample`).
+
+Falta (próximo agente):
+1. **NPCs do campo** (não começou): `campo.json` já tem "gente" (morador_campo, povoado,
+   campista, trilheiro, caçador, assassino) com rótulos, estilos de roupa (adicionados em
+   `appearance.json`: campo, trilha, caca, assassino), armas e falas. Ideia: no
+   `RegionSim._activate`, popular os lugares de `wilds.sites_in_cell` (famílias nas casas de
+   campo/cabanas/povoados; campistas no acampamento; trilheiros andando pelas `wilds.trails`;
+   caçadores com espingarda atirando em bichos via `wildlife.near` + `Animal.hit`; assassino na
+   cabana abandonada/caverna que persegue adultos e o jogador). Usar `ActionGate` em tudo
+   (assassino nunca mira criança; adolescente só desmaia). `_plan` precisa de um ramo para
+   `p.get_meta("papel")` e `_next` precisa de caminho em linha reta fora das ruas.
+2. Rodar `tools/ci_run.sh` com play_test, horse_fish_test, drive_test e sim_test (só o `check`
+   rodou; ele dá os mesmos avisos de vazamento ao sair que a main dá aqui).
+3. Fotos e ajuste visual: preview_world com `--ponto=nome:x:z:zoom` (lugares perto do começo:
+   acampamento -5166,-888; cabana 383,-4968; lagoa -4548,-1626; caverna 2281,-4361; casa de campo
+   -1930,-4606; mirante 2156,-5719; povoado -6024,1298; piquete -4992,291; cachoeira
+   681,-4011). Pedras (`rocha`) ficam com cara de bola; trilha poderia ter shader próprio.
+4. Interior das cabanas/casas de campo/povoados (os prédios sintéticos têm id -1 e o
+   `InteriorStreamer` não monta interior para eles).
+5. Bichos não aparecem no mapa do estado nem no minimapa; onça/javali não têm som.

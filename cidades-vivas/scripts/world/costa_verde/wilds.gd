@@ -744,7 +744,9 @@ func _waterfalls(wd: Dictionary) -> void:
 			var drop := float(a[2]) - float(b[2])
 			var seg: Array = pts[i + 1]
 			arc += Vector2(float(seg[0]) - float(a[0]), float(seg[1]) - float(a[1])).length()
-			if drop >= drop_min and drop / maxf(run, 1.0) >= slope_min and arc - last_at > gap and float(b[2]) > data.sea_level + 2.0 \
+			var urban := data.flags_at(float(a[0]), float(a[1])) & WorldData.F_URB or data.flags_at(float(b[0]), float(b[1])) & WorldData.F_URB \
+					or data._cell_ids(data._pred_idx, int(floor(float(a[0]) / CELL)), int(floor(float(a[1]) / CELL))).size() > 3
+			if not urban and drop >= drop_min and drop / maxf(run, 1.0) >= slope_min and arc - last_at > gap and float(b[2]) > data.sea_level + 2.0 \
 					and not data.pa_rect.grow(500.0).has_point(Vector2(float(a[0]), float(a[1]))):
 				var r := _r(i, nm, 9311)
 				var dirv := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized()

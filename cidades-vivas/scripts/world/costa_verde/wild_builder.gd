@@ -51,7 +51,7 @@ static func _reserve(c: WorldCell, s: Dictionary) -> void:
 	match String(s["tipo"]):
 		"povoado":
 			for h: Dictionary in s["casas"]:
-				c._occ_rect(h["x"], h["z"], float(h["w"]) + 4.0, float(h["d"]) + 4.0, h["rot"])
+				c._occ_rect(h["x"], h["z"], float(h["w"]) + 14.0, float(h["d"]) + 12.0, h["rot"])
 		"lagoa":
 			var rr: float = float(s["r"]) * 1.35
 			c._occ_rect(x, z, rr * 2.0 * float(s["sx"]), rr * 2.0 / float(s["sx"]), -float(s["rot"]))

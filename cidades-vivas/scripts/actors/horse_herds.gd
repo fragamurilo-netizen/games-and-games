@@ -1,7 +1,8 @@
 class_name HorseHerds
 extends Node3D
-## Cavalos do mapa (cap. 12.2): manadas nos pastos, no cerrado e nos campos de altitude, sorteadas
-## por célula de 250 m de forma fixa (a mesma manada está sempre no mesmo pasto), com corpo só
+## Cavalos do mapa (cap. 12.2): ficam nos piquetes cercados (com baia, cocho e feno) atrás dos
+## sítios, celeiros e casas de campo, sorteados de forma fixa (os mesmos cavalos estão sempre no
+## mesmo piquete), com corpo só
 ## perto da câmera. Também cuida do cavalo do jogador (fica no pasto mais perto do começo e vem
 ## no assobio) e espanta os cavalos com tiro e barulho (Bus.noise).
 
@@ -64,7 +65,9 @@ func place_player_horse(start: Vector3) -> void:
 	var lk := HorseBuilder.roll(rng, String(d.get("raca", "mangalarga_marchador")), {
 		"nome": d.get("nome", "Sereno"), "pelagem": d.get("pelagem", "castanho"), "marca": d.get("marca", "estrela"),
 		"cernelha": float(d.get("cernelha", 1.54)), "sela": true, "calcado": 1, "vinculo": float(d.get("vinculo", 0.35))})
-	var home := _nearest_pasture(start, 6000.0)
+	var home := _nearest_paddock(start, 6000.0)
+	if home == Vector3.INF:
+		home = _nearest_pasture(start, 6000.0)
 	_player_home = home
 	var at := start + Vector3(4.0, 0, -3.0)
 	if home != Vector3.INF and costa:
@@ -135,49 +138,37 @@ func _cell_rng(k: Vector2i) -> RandomNumberGenerator:
 
 
 func _spawn_cell(k: Vector2i) -> Array:
+	## Cavalos ficam nos piquetes cercados das fazendas, sítios e casas de campo (Wilds), cada
+	## um com a sua baia, e não soltos no meio do pasto.
 	var out: Array = []
-	if _biome_ids.is_empty():
+	if costa.data.wilds == null:
 		return out
-	var r := _cell_rng(k)
-	var x0 := float(k.x) * WorldData.CELL
-	var z0 := float(k.y) * WorldData.CELL
-	# quanto da célula é de cada bioma com cavalo (16 amostras)
-	var count: Dictionary = {}
-	for i in 16:
-		var px := x0 + (float(i % 4) + 0.5) * WorldData.CELL / 4.0
-		var pz := z0 + (float(i / 4) + 0.5) * WorldData.CELL / 4.0
-		var bi := costa.data.biome_at(px, pz)
-		if _biome_ids.has(bi) and costa.data.flags_at(px, pz) & (WorldData.F_URB | WorldData.F_AGUA) == 0:
-			count[bi] = int(count.get(bi, 0)) + 1
-	var area_km2 := WorldData.CELL * WorldData.CELL / 1e6
-	for bi: int in count:
-		var bd: Dictionary = DB.horses["biomas"][_biome_ids[bi]]
-		var expect := float(bd.get("manadas_km2", 0.5)) * area_km2 * float(count[bi]) / 16.0
-		var herds := int(expect) + (1 if r.randf() < fposmod(expect, 1.0) else 0)
-		for hi in herds:
-			var c := _find_spot(r, x0, z0, bi)
-			if c == Vector3.INF:
-				continue
-			var sz: Array = bd.get("tamanho", [2, 4])
-			var n := r.randi_range(int(sz[0]), int(sz[1]))
-			var breed := _pick_breed(r, bd.get("racas", {"srd": 1}))
-			var saddled := r.randf() < float(DB.horses.get("selados_chance", 0.25))
-			for i in n:
-				if horses.size() >= MAX_HORSES:
-					break
-				var p := c + Vector3(r.randf_range(-9, 9), 0, r.randf_range(-9, 9))
-				if costa.data.flags_at(p.x, p.z) & (WorldData.F_VIA | WorldData.F_AGUA | WorldData.F_URB) != 0:
-					continue
-				p.y = _ground_y(p)
-				var b2 := breed if r.randf() < 0.75 else _pick_breed(r, bd.get("racas", {"srd": 1}))
-				var lk := HorseBuilder.roll(r, b2, {"sela": saddled and i == 0})
-				var h := Horse.new()
-				add_child(h)
-				h.setup(lk, p, r.randf() * TAU)
-				h.home = c
-				h.home_r = 22.0
-				horses.append(h)
-				out.append(h)
+	for s: Dictionary in costa.data.wilds.sites_in_cell(k.x, k.y):
+		if s["tipo"] != "piquete" or costa.data.wilds.home_cell(s) != k:
+			continue
+		var r := RandomNumberGenerator.new()
+		r.seed = int(s["semente"]) * 13 + 5
+		var bas := Basis(Vector3.UP, float(s["rot"]))
+		var c := Vector3(float(s["x"]), 0, float(s["z"]))
+		var hw := float(s["w"]) * 0.5 - 3.0
+		var hd := float(s["d"]) * 0.5 - 3.0
+		var bname: String = _biome_ids.get(costa.data.biome_at(c.x, c.z), "pasto")
+		var bd: Dictionary = (DB.horses.get("biomas", {}) as Dictionary).get(bname, (DB.horses.get("biomas", {}) as Dictionary).get("pasto", {}))
+		var breed := _pick_breed(r, bd.get("racas", {"srd": 1}))
+		for i in int(s["cavalos"]):
+			if horses.size() >= MAX_HORSES:
+				break
+			var p := c + bas * Vector3(r.randf_range(-hw, hw), 0, r.randf_range(-hd + 4.0, hd))
+			p.y = _ground_y(p)
+			var b2 := breed if r.randf() < 0.7 else _pick_breed(r, bd.get("racas", {"srd": 1}))
+			var lk := HorseBuilder.roll(r, b2, {"sela": i == 0 and r.randf() < float(DB.horses.get("selados_chance", 0.25))})
+			var h := Horse.new()
+			add_child(h)
+			h.setup(lk, p, r.randf() * TAU)
+			h.home = c
+			h.home_r = maxf(minf(hw, hd) * 0.8, 4.0)
+			horses.append(h)
+			out.append(h)
 	return out
 
 
@@ -222,6 +213,20 @@ func _nearest_pasture(from: Vector3, max_r: float) -> Vector3:
 				return p
 		ring += 1
 	return Vector3.INF
+
+
+func _nearest_paddock(from: Vector3, max_r: float) -> Vector3:
+	if costa == null or costa.data.wilds == null:
+		return Vector3.INF
+	var best := Vector3.INF
+	var bd := max_r
+	for s: Dictionary in costa.data.wilds.sites_near(from, max_r, "piquete"):
+		var p := Vector3(float(s["x"]), 0, float(s["z"]))
+		var d := p.distance_to(Vector3(from.x, 0, from.z))
+		if d < bd:
+			bd = d
+			best = p
+	return best
 
 
 func _ground_y(p: Vector3) -> float:

@@ -31,6 +31,7 @@ var buildings: Dictionary = {}
 var cities: Dictionary = {}
 var rides: Dictionary = {}          # bicicleta, skate e surf (data/rides.json)
 var horses: Dictionary = {}         # raças, pelagens, nomes e montaria (data/horses.json)
+var animals: Dictionary = {}        # bichos do campo e do mato (data/animais.json)
 var fishing: Dictionary = {}        # peixes, iscas, águas e briga (data/fishing.json)
 var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
 var errors: PackedStringArray = []
@@ -68,6 +69,7 @@ func load_all() -> void:
 	calibres = _by_id(arms.get("calibres", []))
 	rides = _read("rides.json", {})
 	horses = _read("horses.json", {})
+	animals = _read("animais.json", {})
 	fishing = _read("fishing.json", {})
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
