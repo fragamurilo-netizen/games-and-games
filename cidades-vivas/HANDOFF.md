@@ -26,50 +26,36 @@ português do Brasil.
   só entre NPCs adolescentes, diferença máx. 2 anos, nunca com adulto nem com o jogador.
 - Arte original sempre (nada copiado de outros jogos).
 
-## 1. Física (feito na #161, falta o resto)
+## 1. Física (feito: #161 e #176)
 
-Feito: Jolt, `PhysProp` (objetos soltos congelados até levar impacto), carro empurra objetos
-e toma dano por velocidade, balanço da carroceria, esbarrão faz cambalear, ragdoll básico
-(`scripts/actors/ragdoll.gd`, 12 ossos físicos, até 14 ao mesmo tempo), soco empurra objetos,
-pegar (E) / largar (E) / arremessar (clique) até 30 kg, objeto arremessado machuca e derruba
-adulto e passa reto por criança. Testes em `tools/physics_test.gd`.
+Feito na #176 (branch `claude/project-thread-jdv0r3`, empilhada sobre a #161): levantar do
+ragdoll de costas/de bruços (`HumanAnimator` poses `levantar_*`), carro devagar empurra gente
+(`NpcBody.car_nudge`), pneus com deriva e suspensão por roda (`Vehicle._tires`,
+`_suspension`), quebráveis (`scripts/world/breakable.gd`: vitrines do térreo, `painel_vidro`,
+`cerca_madeira`, hidrante que esguicha), piso (`Terrain.surface_at/ground`: areia, terra,
+lama; `relevo.lama` no JSON da cidade), lataria (`scripts/vehicles/body_damage.gd`) e o
+`check` conferindo colisão de cada andar. Fotos: `getup_shots`, `break_shots`, `dent_shots`.
 
-Falta (em ordem):
-1. Ragdoll ativo: blend do ragdoll de volta para a animação de levantar (hoje o corpo
-   "teleporta" para a pose em pé depois de ~2,2 s). Animação de levantar de bruços/de costas
-   (`Ragdoll.face_up()` já diz qual).
-2. Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento acima do limite).
-3. Veículo com suspensão e pneus de verdade (`VehicleBody3D` ou raycast próprio).
-4. Quebráveis: vidro, cerca, hidrante que esguicha.
-5. Areia, lama e água alterando andar e dirigir.
-6. Deformação de lataria por região e peças que soltam.
-7. Colisão em tudo, com o `check` percorrendo cada andar.
+Ideias que ficaram de fora: cerca de madeira ainda não foi colocada no mapa (só existe como
+objeto); água mexendo no andar/dirigir está na frente da água; som de vidro e batida.
 
-## 2. Retratos de diálogo (cap. 20.2 + docs/ESTILO.md)
+## 2. Retratos de diálogo (feito na #176, faltam as artes)
 
-A Marcia quer: ao falar com personagens da história, aparece **retrato + fala**. Ela perguntou
-**qual estilo gráfico usar para gerar os retratos** e ainda não recebeu resposta. Proposta a
-enviar e registrar no GDD:
-- Busto semi-realista pintado, vista 3/4, luz quente, fundo da cidade desfocado.
-- Expressões por personagem: neutra, feliz, brava, triste (mínimo).
-- Moldura na paleta da UI (coral, teal, painel escuro); 512×512 PNG; nome do arquivo
-  `retratos/<id_personagem>_<expressao>.png`.
-Tarefas: escrever subseção "Retrato e caixa de fala" no cap. 20.2 (`docs/gdd/20-interacao.md`)
-e a seção de retratos em `docs/ESTILO.md`; depois implementar a caixa de fala (UI) que lê o
-retrato pelo id do personagem com fallback para silhueta. Moradores comuns sem retrato.
+Caixa de fala pronta (`scripts/ui/dialogue_box.gd`, `hud.dialogue.show_line(id, fala,
+expressao)`), elenco em `data/personagens.json`, GDD 20.2 e `docs/ESTILO.md` "Retratos" com a
+proposta (busto semi-realista pintado). Foi feita uma pergunta à dona sobre o estilo; se ela
+escolher outro, mudar só o texto do 20.2 e do ESTILO. Falta gerar os PNGs em
+`assets/retratos/<id>_<expressao>.png` e ligar a caixa às conversas das missões.
 
 ## 3. Elenco e catálogo "Maré Alta"
 
-Feito: os anexos da Marcia viraram `docs/gdd/historia/mare-alta-elenco.md` (do .docx) e
-`docs/gdd/historia/mare-alta-campanha.md` (do .html); notas no topo dos caps. 11 e 30
-apontam para eles (o material ampliado prevalece); README atualizado.
+Feito: anexos no GDD (#161), caps. 11 e 30 unificados (#176, tabela de mudanças no 11.8).
 Falta:
-1. (Feito) Arquivos no `index.json` da página do GDD, grupo "História", e página republicada.
-2. Unificar caps. 11 e 30 com o material ampliado (nomes, idades, papéis; resolver conflitos
-   a favor do material da Marcia, conferindo as regras de idade acima).
-3. Atualizar o corpo da PR #161 (ragdoll, pegar/arremessar, soco em objetos, novos objetos
-   soltos, docs Maré Alta).
-4. Gerar o exe v4 e avisar a Marcia dos controles novos: E pega/larga, clique arremessa,
-   soco empurra objetos.
+1. Republicar a página do GDD (artifact `9327f8f9-…`): a sessão da #176 não tinha acesso a
+   esse artifact. Arquivos mudados: `gdd/11-elenco.md`, `gdd/20-interacao.md`,
+   `gdd/30-historia-mare-alta.md`, `gdd/PROGRESSO.md`.
+2. Gerar o exe v4 e copiar para `C:\Users\fraga\Downloads\CidadesVivas-teste\v4\` (precisa
+   do computador da dona). Controles novos: E pega/larga e avança a fala, clique arremessa,
+   soco empurra objetos e quebra vidro.
 
 <!-- As tarefas de mapa e de água acrescentam as seções delas abaixo. -->
