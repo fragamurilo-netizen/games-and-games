@@ -1,0 +1,863 @@
+{
+ "id": "loja_sobreloja",
+ "gerar": {
+  "uso": "loja",
+  "classes": [
+   "C",
+   "C",
+   "D"
+  ],
+  "_doc": "Cada lote com este prédio ganha planta e interior próprios (InteriorGen), com este tamanho e fachada."
+ },
+ "nome": "Loja",
+ "tipo": "comercio",
+ "_planta": "10 x 13 m, loja embaixo (salão, estoque, banheiro) e a casa do dono em cima. Planta-base; cada lote gera a sua.",
+ "tags": [
+  "loja",
+  "compras"
+ ],
+ "andares": [
+  [
+   "########B#",
+   "#丁丁丁丁丁#丂丂#",
+   "#丁丁丁丁丁#丂丂#",
+   "#丁丁丁丁丁#丂丂#",
+   "#D######D#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#一一一一一一一一#",
+   "#VVVVPVVV#"
+  ],
+  [
+   "##W##W####",
+   "#丆丆#丄丄丄#七#",
+   "#丆丆#丄丄丄#七#",
+   "#丆丆#丄丄丄#七#",
+   "#丆丆#丄丄丄#七#",
+   "#丆丆D丄丄丄#七#",
+   "#丆丆#丄丄丄#七#",
+   "#丆丆#丄丄丄#^#",
+   "#丆丆#丄丄丄D^#",
+   "####丄丄丄#^#",
+   "#丅丅D丄丄丄#^#",
+   "#丅丅#丄丄丄#^#",
+   "##B##W####"
+  ]
+ ],
+ "comodos": {
+  "一": {
+   "luz": "#f2f6ff",
+   "parede": "tinta_off_white",
+   "piso": "granilite",
+   "tipo": "loja",
+   "unidade": "publico"
+  },
+  "丁": {
+   "luz": "#f2f6ff",
+   "parede": "tinta_cinza",
+   "piso": "piso_industrial",
+   "tipo": "estoque",
+   "unidade": "restrito"
+  },
+  "丂": {
+   "barrado": {
+    "altura": 2.85,
+    "sup": "azulejo_azul"
+   },
+   "luz": "#f2f6ff",
+   "parede": "tinta_verde_agua",
+   "piso": "azulejo_hidraulico",
+   "sem_rodape": true,
+   "tipo": "banheiro_publico",
+   "unidade": "publico"
+  },
+  "七": {
+   "luz": "#ffe2b8",
+   "parede": "tinta_amarelo",
+   "piso": "granilite",
+   "tipo": "corredor",
+   "unidade": "201"
+  },
+  "丄": {
+   "luz": "#ffd7a8",
+   "parede": "tinta_amarelo",
+   "piso": "granilite",
+   "tipo": "sala",
+   "unidade": "201"
+  },
+  "丅": {
+   "barrado": {
+    "altura": 2.85,
+    "sup": "azulejo_verde"
+   },
+   "luz": "#f4f0e6",
+   "parede": "tinta_areia",
+   "piso": "ceramica_vermelha",
+   "sem_rodape": true,
+   "tipo": "banheiro",
+   "unidade": "201"
+  },
+  "丆": {
+   "barrado": {
+    "altura": 1.5,
+    "sup": "azulejo_verde"
+   },
+   "luz": "#f4f0e6",
+   "parede": "papel_parede_floral",
+   "piso": "ceramica_vermelha",
+   "tipo": "cozinha",
+   "unidade": "201"
+  }
+ },
+ "mobilia": {},
+ "mobilia_extra": [
+  {
+   "andar": 0,
+   "at": [
+    0.99,
+    11.68
+   ],
+   "obj": "guiche_loterica",
+   "rot": 90.0,
+   "var": 24
+  },
+  {
+   "andar": 0,
+   "at": [
+    0.865,
+    9.08
+   ],
+   "obj": "banco_espera",
+   "rot": 90.0,
+   "var": 34
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.18,
+    4.89
+   ],
+   "obj": "cadeira_espera",
+   "rot": 0.0,
+   "var": 28
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.68,
+    5.19
+   ],
+   "obj": "mesa_escritorio",
+   "rot": 0.0,
+   "var": 18
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.841,
+    5.334
+   ],
+   "obj": "bilhete_aposta",
+   "rot": 16.4,
+   "var": 24,
+   "y": 0.75
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.19,
+    4.61
+   ],
+   "obj": "relogio_parede",
+   "rot": 0.0,
+   "var": 42
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.053,
+    5.887
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 45
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.053,
+    8.5
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 34
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.053,
+    11.113
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 60
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.0,
+    5.887
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 10
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.0,
+    8.5
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 48
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.0,
+    11.113
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 30
+  },
+  {
+   "andar": 0,
+   "at": [
+    7.947,
+    5.887
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 50
+  },
+  {
+   "andar": 0,
+   "at": [
+    3.755,
+    4.685
+   ],
+   "obj": "extintor",
+   "rot": 0.0,
+   "var": 21
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.005,
+    4.595
+   ],
+   "obj": "quadro_alvara",
+   "rot": 0.0,
+   "var": 35
+  },
+  {
+   "andar": 0,
+   "at": [
+    0.685,
+    8.905
+   ],
+   "obj": "camera_seguranca",
+   "rot": 90.0,
+   "var": 50
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.63,
+    4.595
+   ],
+   "obj": "foto_fundador",
+   "rot": 0.0,
+   "var": 14
+  },
+  {
+   "andar": 0,
+   "at": [
+    1.08,
+    0.815
+   ],
+   "obj": "estante_aco",
+   "rot": 0.0,
+   "var": 0
+  },
+  {
+   "andar": 0,
+   "at": [
+    2.48,
+    0.815
+   ],
+   "obj": "estante_aco",
+   "rot": 0.0,
+   "var": 45
+  },
+  {
+   "andar": 0,
+   "at": [
+    3.68,
+    0.815
+   ],
+   "obj": "estante_aco",
+   "rot": 0.0,
+   "var": 20
+  },
+  {
+   "andar": 0,
+   "at": [
+    4.68,
+    0.815
+   ],
+   "obj": "estante_aco",
+   "rot": 0.0,
+   "var": 57
+  },
+  {
+   "andar": 0,
+   "at": [
+    5.68,
+    0.815
+   ],
+   "obj": "estante_aco",
+   "rot": 0.0,
+   "var": 45
+  },
+  {
+   "andar": 0,
+   "at": [
+    0.815,
+    2.68
+   ],
+   "obj": "estante_aco",
+   "rot": 90.0,
+   "var": 21
+  },
+  {
+   "andar": 0,
+   "at": [
+    3.48,
+    2.48
+   ],
+   "obj": "luminaria_tubo",
+   "rot": 0.0,
+   "var": 6
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.355,
+    1.355
+   ],
+   "obj": "relogio_ponto",
+   "rot": 270.0,
+   "var": 50
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.94,
+    0.99
+   ],
+   "obj": "vaso_sanitario",
+   "rot": 90.0,
+   "var": 36
+  },
+  {
+   "andar": 0,
+   "at": [
+    9.08,
+    0.83
+   ],
+   "obj": "pia_banheiro",
+   "rot": 0.0,
+   "var": 14
+  },
+  {
+   "andar": 0,
+   "at": [
+    7.53,
+    0.6
+   ],
+   "obj": "espelho_parede",
+   "rot": 0.0,
+   "var": 0
+  },
+  {
+   "andar": 0,
+   "at": [
+    6.645,
+    1.13
+   ],
+   "obj": "toalheiro",
+   "rot": 90.0,
+   "var": 50
+  },
+  {
+   "andar": 1,
+   "at": [
+    8.98,
+    0.75
+   ],
+   "obj": "sapateira",
+   "rot": 0.0,
+   "var": 50
+  },
+  {
+   "andar": 1,
+   "at": [
+    4.54,
+    7.08
+   ],
+   "dono": "m0,m1",
+   "obj": "cama_casal_box",
+   "rot": 90.0,
+   "var": 37
+  },
+  {
+   "andar": 1,
+   "at": [
+    4.655,
+    1.065
+   ],
+   "obj": "sofa_couro",
+   "rot": 0.0,
+   "var": 7
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.815,
+    3.43
+   ],
+   "obj": "tv_rack",
+   "rot": 90.0,
+   "var": 43
+  },
+  {
+   "andar": 1,
+   "at": [
+    6.38,
+    6.38
+   ],
+   "obj": "mesa_centro_vidro",
+   "rot": 270.0,
+   "var": 16
+  },
+  {
+   "andar": 1,
+   "at": [
+    6.53,
+    0.8
+   ],
+   "obj": "cristaleira",
+   "rot": 0.0,
+   "var": 43
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.765,
+    11.78
+   ],
+   "obj": "estante_trofeus",
+   "rot": 90.0,
+   "var": 59
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.78,
+    9.18
+   ],
+   "obj": "aparador",
+   "rot": 90.0,
+   "var": 26
+  },
+  {
+   "andar": 1,
+   "at": [
+    5.88,
+    4.63
+   ],
+   "obj": "mesa_jantar_4",
+   "rot": 90.0,
+   "var": 28
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.605,
+    7.13
+   ],
+   "obj": "quadro_flores",
+   "rot": 90.0,
+   "var": 58
+  },
+  {
+   "andar": 1,
+   "at": [
+    4.33,
+    0.605
+   ],
+   "obj": "quadro_mar",
+   "rot": 0.0,
+   "var": 50
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.605,
+    9.18
+   ],
+   "obj": "quadro_abstrato",
+   "rot": 90.0,
+   "var": 11
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.605,
+    8.28
+   ],
+   "obj": "quadro_paisagem",
+   "rot": 90.0,
+   "var": 2
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.61,
+    6.39
+   ],
+   "obj": "relogio_parede",
+   "rot": 90.0,
+   "var": 54
+  },
+  {
+   "andar": 1,
+   "at": [
+    5.855,
+    4.524
+   ],
+   "obj": "biblia_aberta",
+   "rot": 74.6,
+   "var": 10,
+   "y": 0.76
+  },
+  {
+   "andar": 1,
+   "at": [
+    7.405,
+    10.38
+   ],
+   "obj": "bandeira_time",
+   "rot": 270.0,
+   "var": 0
+  },
+  {
+   "andar": 1,
+   "at": [
+    5.883,
+    4.893
+   ],
+   "obj": "porta_retrato",
+   "rot": 93.0,
+   "var": 57,
+   "y": 0.76
+  },
+  {
+   "andar": 1,
+   "at": [
+    6.528,
+    6.578
+   ],
+   "obj": "controle_remoto",
+   "rot": 282.9,
+   "var": 7,
+   "y": 0.42
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.823,
+    9.573
+   ],
+   "obj": "livro_aberto",
+   "rot": 98.0,
+   "var": 13,
+   "y": 0.8
+  },
+  {
+   "andar": 1,
+   "at": [
+    3.775,
+    8.928
+   ],
+   "obj": "jornal",
+   "rot": 171.4,
+   "var": 28,
+   "y": 0.8
+  },
+  {
+   "andar": 1,
+   "at": [
+    5.543,
+    4.624
+   ],
+   "obj": "caneca_cafe",
+   "rot": 79.5,
+   "var": 14,
+   "y": 0.76
+  },
+  {
+   "andar": 1,
+   "at": [
+    1.065,
+    10.055
+   ],
+   "obj": "chuveiro_box",
+   "rot": 90.0,
+   "var": 9
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.94,
+    12.19
+   ],
+   "obj": "vaso_sanitario",
+   "rot": 90.0,
+   "var": 48
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.815,
+    11.18
+   ],
+   "obj": "gabinete_banheiro",
+   "rot": 90.0,
+   "var": 42
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.735,
+    11.955
+   ],
+   "obj": "chuveiro_eletrico",
+   "rot": 90.0,
+   "var": 15
+  },
+  {
+   "andar": 1,
+   "at": [
+    1.93,
+    9.645
+   ],
+   "obj": "toalheiro",
+   "rot": 0.0,
+   "var": 50
+  },
+  {
+   "andar": 1,
+   "at": [
+    2.38,
+    0.9
+   ],
+   "obj": "bancada_pia",
+   "rot": 0.0,
+   "var": 23
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.9,
+    9.09
+   ],
+   "obj": "fogao",
+   "rot": 90.0,
+   "var": 53
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.95,
+    5.14
+   ],
+   "obj": "geladeira",
+   "rot": 90.0,
+   "var": 32
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.88,
+    3.78
+   ],
+   "obj": "armario_cozinha",
+   "rot": 90.0,
+   "var": 20
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.76,
+    3.83
+   ],
+   "obj": "armario_aereo",
+   "rot": 90.0,
+   "var": 60
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.76,
+    0.77
+   ],
+   "obj": "botijao_gas",
+   "rot": 0.0,
+   "var": 47
+  },
+  {
+   "andar": 1,
+   "at": [
+    1.88,
+    6.63
+   ],
+   "obj": "mesa_cozinha_formica",
+   "rot": 270.0,
+   "var": 26
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.819,
+    4.079
+   ],
+   "obj": "filtro_barro",
+   "rot": 91.6,
+   "var": 58,
+   "y": 0.92
+  },
+  {
+   "andar": 1,
+   "at": [
+    1.915,
+    6.424
+   ],
+   "obj": "liquidificador",
+   "rot": 256.9,
+   "var": 46,
+   "y": 0.78
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.787,
+    3.799
+   ],
+   "obj": "garrafa_termica",
+   "rot": 97.8,
+   "var": 15,
+   "y": 0.92
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.844,
+    5.265
+   ],
+   "obj": "cafeteira",
+   "rot": 91.1,
+   "var": 8,
+   "y": 1.75
+  },
+  {
+   "andar": 1,
+   "at": [
+    2.901,
+    0.92
+   ],
+   "obj": "escorredor_louca",
+   "rot": 0.0,
+   "var": 2,
+   "y": 0.92
+  },
+  {
+   "andar": 1,
+   "at": [
+    1.079,
+    5.14
+   ],
+   "obj": "potes_mantimentos",
+   "rot": 90.0,
+   "var": 7,
+   "y": 1.75
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.794,
+    3.488
+   ],
+   "obj": "caneca_cafe",
+   "rot": 91.9,
+   "var": 42,
+   "y": 0.92
+  },
+  {
+   "andar": 1,
+   "at": [
+    0.78,
+    0.595
+   ],
+   "obj": "calendario_parede",
+   "rot": 0.0,
+   "var": 46
+  },
+  {
+   "andar": 1,
+   "at": [
+    2.5,
+    0.64
+   ],
+   "obj": "cortina",
+   "rot": 0.0,
+   "var": 25
+  }
+ ],
+ "escadas": [
+  {
+   "andar": 0,
+   "comp": 5,
+   "de": [
+    8,
+    11
+   ],
+   "dir": "N",
+   "larg": 0.9
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_branco",
+  "base": "granito_preto",
+  "tipo_telhado": "laje",
+  "caixilho": "aluminio",
+  "porta": "metal_escuro"
+ }
+}

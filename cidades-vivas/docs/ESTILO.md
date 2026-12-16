@@ -11,6 +11,13 @@ sem cara de "low-poly" nem de jogo feito às pressas. Tudo com identidade própr
 - Materiais por padrão procedural no shader `surface` (azulejo, tijolo, reboco, madeira,
   pedra portuguesa, piso, carpete, telha…), com bump, variação e sujeira leve; cores em
   `data/surfaces.json`.
+- Rua brasileira de verdade: asfalto com trilha de pneu, mancha de óleo, remendo e trinca
+  selada, sarjeta de concreto com folha e limo; tinta das faixas gasta pela idade da rua.
+  Calçada que muda de lote em lote (cimento velho, ladrilho hidráulico, pedra portuguesa,
+  granito, intertravado, calçada verde), meio-fio caiado ou de granito, amarelo nas esquinas,
+  rampa rebaixada com piso tátil, boca de lobo, gola de árvore com tronco caiado, capim nas
+  juntas. Poste de concreto duplo T com transformador e o emaranhado de fios e cabos,
+  padrão de energia nas casas, lixeira de grade, orelhão, banca, frades e placas.
 - Contorno fino de "maquete" (`outline.gdshader`) e oclusão de ambiente.
 - Interiores só aparecem depois de abertos (porta, janela, buraco). Recorte do prédio onde o
   jogador está (andar de cima some) e raio-x curto em volta dele só dentro desse prédio.

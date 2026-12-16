@@ -8,7 +8,8 @@ extends RefCounted
 const PATTERNS := {
 	"liso": 0, "reboco": 1, "tijolo": 2, "ceramica": 3, "madeira": 4, "asfalto": 5, "concreto": 6,
 	"areia": 7, "grama": 8, "telha": 9, "tecido": 10, "metal": 11, "pedra_portuguesa": 12,
-	"carpete": 13, "couro": 14, "cimento": 15,
+	"carpete": 13, "couro": 14, "cimento": 15, "ladrilho_hidraulico": 16, "intertravado": 17,
+	"piso_tatil": 18, "granito": 19, "meio_fio_pintado": 20, "folhas": 21,
 }
 
 static var _cache: Dictionary = {}

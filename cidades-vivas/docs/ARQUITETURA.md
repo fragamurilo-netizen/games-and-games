@@ -29,6 +29,17 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
   avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
   árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
+- Rua por cima disso, tudo regrado por `data/rua.json`:
+  `city/road_surface.gd` (`RoadSurface`, malha do asfalto com coordenadas da própria rua para o
+  shader `rua.gdshader`: trilha de pneu, sarjeta, remendos, trincas, poças; tinta gasta pela
+  idade da rua), `city/street_dressing.gd` (`StreetDressing`: calçada por lote, meio-fio,
+  rampas com colisão inclinada, piso tátil, bocas de lobo, golas, folhas e capim),
+  `city/road_marking.gd` (`RoadMarking`: PARE, setas, vagas, área de ônibus, lombada da escola,
+  nariz dos canteiros) e `city/street_props.gd` (`StreetProps`: fiação entre os postes, ramais,
+  padrão de energia, lixeiras, orelhão, banca, frades, placas e caçamba) e
+  `city/backyard_fill.gd` (`BackyardFill`: o miolo de cada quarteirão é repartido entre os
+  prédios e vira quintal, com muro de divisa, piso, edícula, árvore, varal e tanque; muros e
+  edículas entram como sólidos na `Nav` por `Result.nav_blocks`).
 - Água (cap. 12.5/22.4): `world/ocean.gd` (`Ocean`, mar com ondas que refratam e quebram, maré,
   retornos, empuxo `floater.gd`, lancha e carro na água; `blend_to` troca o mar aos poucos),
   `actors/swimmer.gd` (nado, fôlego, afogamento, roupa e pistola molhadas, reboque),
@@ -36,8 +47,10 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   Parâmetros em `data/water.json`; teste `tools/water_test.gd`.
 - Clima: `world/weather.gd` (`Weather`, `data/weather.json`): sol, nublado, chuva, temporal e
   ressaca; o vento decide o mar e a chuva liga `cv_wet`.
-- Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, madeira…, com
-  recorte de parede e raio-x perto do jogador), `glass`, `water`, `terrain`, `foliage`,
+- Shaders: `surface` (padrões procedurais: tijolo, azulejo, pedra portuguesa, ladrilho
+  hidráulico, intertravado, piso tátil, granito, madeira…, com recorte de parede e raio-x perto
+  do jogador), `rua` (asfalto e tinta de faixa), `glass`, `water`, `terrain`, `foliage` (copa,
+  palmeira e capim),
   `character` e `outline` (contorno leve de "maquete").
 
 ## Gente

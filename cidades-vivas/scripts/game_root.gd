@@ -115,8 +115,8 @@ func _ready() -> void:
 	for i in 14:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.82, 0.58)
-		l.light_energy = 2.2
-		l.omni_range = 15.0
+		l.light_energy = 2.6
+		l.omni_range = 16.5
 		l.omni_attenuation = 1.3
 		l.shadow_enabled = false
 		l.visible = false
