@@ -606,9 +606,9 @@ func _update_fog(rain: float, fogw: float) -> void:
 		env.fog_sky_affect = clampf(fogw * 1.2 + rain * 0.7, 0.0, 1.0)
 		# neblina mais grossa no baixo (vale, beira-mar de manhã)
 		env.fog_height = ground + lerpf(80.0, 25.0, fogw)
-		env.fog_height_density = 0.004 + fogw * 0.05
+		env.fog_height_density = float(cfg.get("neblina_baixa", 0.0006)) + fogw * 0.05
 		env.volumetric_fog_length = 220.0
-		env.volumetric_fog_density = (0.006 + fogw * 0.03 + rain * 0.01) if env.volumetric_fog_enabled else 0.0
+		env.volumetric_fog_density = (float(cfg.get("volumetrica_limpo", 0.0015)) + fogw * 0.03 + rain * 0.008) if env.volumetric_fog_enabled else 0.0
 		env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 	env.volumetric_fog_emission = Color(0, 0, 0)
 	if env.volumetric_fog_enabled and iso:
