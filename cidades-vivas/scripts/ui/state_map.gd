@@ -184,11 +184,23 @@ func _draw() -> void:
 		var c1 := CostaVerde.cell_of(Vector3(b.x, 0, b.y))
 		if (c1.x - c0.x + 1) * (c1.y - c0.y + 1) <= 120:
 			draw_set_transform(size * 0.5 - center * zoom, 0.0, Vector2(zoom, zoom))
+			# no máximo algumas células novas por quadro (cada uma leva alguns ms para montar)
+			var budget := 6
+			var pending := false
 			for cz in range(c0.y, c1.y + 1):
 				for cx in range(c0.x, c1.x + 1):
-					var mesh := cell_mesh(costa, Vector2i(cx, cz))
-					if mesh:
-						draw_mesh(mesh, null)
+					var k := Vector2i(cx, cz)
+					var got: Variant = cached_cell_mesh(k)
+					if got is bool:
+						if budget <= 0:
+							pending = true
+							continue
+						budget -= 1
+						got = cell_mesh(costa, k)
+					if got:
+						draw_mesh(got, null)
+			if pending:
+				queue_redraw.call_deferred()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_labels()
 	_draw_waypoint()
@@ -318,46 +330,137 @@ func _draw_scale() -> void:
 
 # ------------------------------------------------------------------ células (ruas e prédios em 2D)
 
+## Cores do mapa de perto (minimapa e mapa do estado com zoom): asfalto escuro com calçada clara,
+## faixas pintadas, faixa de pedestre, trilhos, telhados por tipo de prédio com sombra e piscina,
+## praças, campos, cemitérios e copas de árvore nas matas.
+const ASPHALT := [Color("6a6e75"), Color("5e626a"), Color("b3ab9e"), Color("575b62"), Color("50545b"),
+	Color("a88c68"), Color("8b857c"), Color("5b5f65"), Color("94826a"), Color("d2cdc2")]
+const SIDEWALK := Color("d9d3c6")
+const CURB := Color("a29c90")
+const SHOULDER := Color("8e8f8b")
+const BRIDGE := Color("3b3f45")
+const PAINT_W := Color(0.96, 0.96, 0.93, 0.92)
+const PAINT_Y := Color(0.98, 0.78, 0.25, 0.95)
+const SHADOW := Color(0, 0, 0, 0.24)
+const SHADOW_OFF := Vector2(1.4, 1.9)
+## telhado por tipo de prédio ("tipos_predio" do mundo.json)
+const ROOF := {
+	"casa": Color("b5694b"), "sobrado": Color("a65f47"), "predio": Color("8e949c"), "torre": Color("7c8693"),
+	"comercio": Color("9aa6a7"), "barraco": Color("9c7f69"), "bloco": Color("a49e93"), "galpao": Color("aab2b7"),
+	"conteineres": Color("b5573f"), "mansao": Color("6d7e89"), "chale": Color("7b5b45"), "enxaimel": Color("8d503b"),
+	"igreja": Color("d9d0be"), "campus": Color("bcae93"), "lamina": Color("7f8b9a"), "ministerio": Color("cbc4b4"),
+	"palacio": Color("dbd4c2"), "terminal": Color("a9b1b6"), "hangar": Color("9ba4a9"), "estadio": Color("b9bdb6"),
+	"sitio": Color("a3694c"), "celeiro": Color("8f4132"), "posto": Color("e2e2de"), "palafita": Color("8f765a"),
+	"usina": Color("8b9090"),
+}
+const PITCHED := ["casa", "sobrado", "chale", "enxaimel", "sitio", "celeiro", "mansao", "barraco", "palafita", "igreja"]
+const RIBBED := ["galpao", "hangar", "terminal", "usina"]
+const FLAT_TOP := ["predio", "torre", "bloco", "lamina", "comercio", "ministerio", "campus"]
+## telhado dos prédios de serviço (CivicPlan), forte para achar de longe
+const CIVIC_ROOF := {
+	"hospital": Color("eceae6"), "upa": Color("eceae6"), "posto_saude": Color("e6e3de"),
+	"delegacia": Color("3f5a86"), "batalhao": Color("3a5079"), "base_policia": Color("466394"),
+	"bombeiros": Color("b8453a"), "creche": Color("d9b44a"), "faculdade": Color("c9a24a"), "escola": Color("d4ad48"),
+	"hotel": Color("8a6aa3"), "pousada": Color("9a7bb0"), "supermercado": Color("d98a3d"), "atacarejo": Color("cf7d33"),
+}
+## copas por bioma: [espaço médio entre árvores (m), raio mínimo, raio máximo, cor]
+static var TREES := {
+	WorldData.MATA: [8.0, 3.0, 4.8, Color("2f5a2a")], WorldData.AMAZONIA: [7.0, 3.4, 5.4, Color("28522a")],
+	WorldData.PARQUE: [14.0, 2.8, 4.2, Color("3d6b33")], WorldData.EUCALIPTO: [6.5, 1.8, 2.6, Color("4a6b3c")],
+	WorldData.BANANAL: [6.5, 1.9, 2.6, Color("5c7f33")], WorldData.MANGUE: [7.5, 2.2, 3.4, Color("3e5d3a")],
+	WorldData.RESTINGA: [13.0, 1.8, 2.8, Color("5b7444")], WorldData.CERRADO: [15.0, 2.0, 3.6, Color("667a42")],
+	WorldData.PASTO: [38.0, 2.6, 4.0, Color("466e35")], WorldData.CAMPO_ALTO: [34.0, 1.8, 2.6, Color("5a7046")],
+	WorldData.LAVOURA: [60.0, 2.4, 3.6, Color("4b6f37")], WorldData.CANA: [70.0, 2.4, 3.4, Color("4b6f37")],
+}
+const MAX_CELL_MESHES := 600
+
+
+## Triângulos coloridos de uma camada (metros x, z).
+class Tris:
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+
+	func tri(a: Vector2, b: Vector2, d: Vector2, col: Color) -> void:
+		v.append(a)
+		v.append(b)
+		v.append(d)
+		c.append(col)
+		c.append(col)
+		c.append(col)
+
+	func quad(a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+		tri(a, b, d, col)
+		tri(a, d, e, col)
+
+	## Retângulo de centro p e meio-eixos ux, uz.
+	func box(p: Vector2, ux: Vector2, uz: Vector2, col: Color) -> void:
+		quad(p - ux - uz, p + ux - uz, p + ux + uz, p - ux + uz, col)
+
+	## Faixa de a até b com meia largura hw.
+	func seg(a: Vector2, b: Vector2, hw: float, col: Color) -> void:
+		var t := b - a
+		var l := t.length()
+		if l < 0.01:
+			return
+		var n := Vector2(-t.y, t.x) / l * hw
+		quad(a - n, a + n, b + n, b - n, col)
+
+	func disc(p: Vector2, r: float, col: Color, sides := 8) -> void:
+		var prev := p + Vector2(r, 0)
+		for i in range(1, sides + 1):
+			var q := p + Vector2(r, 0).rotated(TAU * i / sides)
+			tri(p, prev, q, col)
+			prev = q
+
+	func ring(p: Vector2, r: float, hw: float, col: Color, sides := 20) -> void:
+		var prev := p + Vector2(r, 0)
+		for i in range(1, sides + 1):
+			var q := p + Vector2(r, 0).rotated(TAU * i / sides)
+			seg(prev, q, hw, col)
+			prev = q
+
+	## Contorno de um retângulo (linhas de campo, muretas).
+	func frame(p: Vector2, ux: Vector2, uz: Vector2, hw: float, col: Color) -> void:
+		var k := [p - ux - uz, p + ux - uz, p + ux + uz, p - ux + uz]
+		for i in 4:
+			seg(k[i], k[(i + 1) % 4], hw, col)
+
+	func add(o: Tris) -> void:
+		v.append_array(o.v)
+		c.append_array(o.c)
+
+
+static func _rnd(i: int, j: int, s: int) -> float:
+	return float(hash(Vector3i(i, j, s)) & 0xFFFF) / 65535.0
+
+
+static func cached_cell_mesh(k: Vector2i) -> Variant:
+	## A malha da célula se já foi feita (pode ser null: célula vazia); false se ainda não.
+	return _cell_meshes[k] if _cell_meshes.has(k) else false
+
+
 static func cell_mesh(cv: CostaVerde, k: Vector2i) -> ArrayMesh:
-	## Malha 2D (metros x, z) com as vias e os prédios gerados da célula; feita uma vez e guardada.
+	## Malha 2D (metros x, z) com o que tem na célula, em camadas: chão (copas, praças, campos),
+	## calçada, meio-fio, asfalto, pintura, sombra e telhados. Feita uma vez e guardada.
 	if _cell_meshes.has(k):
 		return _cell_meshes[k]
-	var verts := PackedVector2Array()
-	var cols := PackedColorArray()
-	for rd: Dictionary in cv.data.roads_in_cell(k.x, k.y):
-		var pts: PackedVector3Array = rd["pts"]
-		var fl: PackedByteArray = rd["flags"]
-		var hw: float = rd["hw"]
-		var col: Color = ROAD_COL[int(rd["cls"]) % ROAD_COL.size()]
-		for i in pts.size() - 1:
-			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
-				continue
-			var a := Vector2(pts[i].x, pts[i].z)
-			var b := Vector2(pts[i + 1].x, pts[i + 1].z)
-			var t := (b - a).normalized()
-			var n := Vector2(-t.y, t.x) * hw
-			# estica um pouco nas pontas para não abrir fresta nas curvas
-			a -= t * hw * 0.5
-			b += t * hw * 0.5
-			verts.append_array([a - n, a + n, b + n, a - n, b + n, b - n])
-			for q in 6:
-				cols.append(col)
-	for bd: Dictionary in cv.data.buildings_in_cell(k.x, k.y):
-		var c := Vector2(float(bd["x"]), float(bd["z"]))
-		if CostaVerde.cell_of(Vector3(c.x, 0, c.y)) != k:
-			continue
-		var rot: float = bd["rot"]
-		# Basis(UP, rot): X local vai para (cos, -sin) e Z local para (sin, cos) no plano x,z
-		var ux := Vector2(cos(rot), -sin(rot)) * float(bd["w"]) * 0.5
-		var uz := Vector2(sin(rot), cos(rot)) * float(bd["d"]) * 0.5
-		var p0 := c - ux - uz
-		var p1 := c + ux - uz
-		var p2 := c + ux + uz
-		var p3 := c - ux + uz
-		verts.append_array([p0, p1, p2, p0, p2, p3])
-		var shade := BUILDING_COL.lightened(clampf(float(bd["floors"]) * 0.025, 0.0, 0.35))
-		for q in 6:
-			cols.append(shade)
+	var d := cv.data
+	var ground := Tris.new()
+	var casing := Tris.new()
+	var curb := Tris.new()
+	var asphalt := Tris.new()
+	var paint := Tris.new()
+	var shade := Tris.new()
+	var roofs := Tris.new()
+	_cell_trees(d, k, ground)
+	_cell_areas(d, k, ground)
+	_cell_roads(d, k, casing, curb, asphalt, paint)
+	_cell_buildings(d, k, shade, roofs)
+	var all := Tris.new()
+	for t: Tris in [ground, casing, curb, asphalt, paint, shade, roofs]:
+		all.add(t)
+	var verts := all.v
+	var cols := all.c
 	var mesh: ArrayMesh = null
 	if not verts.is_empty():
 		var arr := []
@@ -367,21 +470,379 @@ static func cell_mesh(cv: CostaVerde, k: Vector2i) -> ArrayMesh:
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_cell_meshes[k] = mesh
-	if _cell_meshes.size() > 600:
+	if _cell_meshes.size() > MAX_CELL_MESHES:
 		_cell_meshes.erase(_cell_meshes.keys()[0])
 	return mesh
 
 
-static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: Vector3) -> void:
+static func _cell_trees(d: WorldData, k: Vector2i, out: Tris) -> void:
+	## Copas de árvore nos biomas de mata, num sorteio fixo por célula: sombra, copa e brilho.
+	var step := 6.0
+	var n := int(WorldData.CELL / step)
+	var x0 := k.x * WorldData.CELL
+	var z0 := k.y * WorldData.CELL
+	var shadows := Tris.new()
+	var tops := Tris.new()
+	var shine := Tris.new()
+	for j in n:
+		for i in n:
+			var gx := k.x * n + i
+			var gz := k.y * n + j
+			var x := x0 + (i + _rnd(gx, gz, 1)) * step
+			var z := z0 + (j + _rnd(gx, gz, 2)) * step
+			var b := d.biome_at(x, z)
+			if not TREES.has(b):
+				continue
+			if (d.flags_at(x, z) & (WorldData.F_AGUA | WorldData.F_URB)) != 0:
+				continue
+			var sp: Array = TREES[b]
+			var keep := minf(1.0, step * step / (float(sp[0]) * float(sp[0])))
+			if _rnd(gx, gz, 3) > keep:
+				continue
+			var r := lerpf(sp[1], sp[2], _rnd(gx, gz, 4))
+			var col: Color = (sp[3] as Color).lightened((_rnd(gx, gz, 5) - 0.5) * 0.16)
+			var p := Vector2(x, z)
+			shadows.disc(p + Vector2(r * 0.3, r * 0.4), r, Color(0.05, 0.1, 0.04, 0.35), 6)
+			tops.disc(p, r, col, 7)
+			shine.disc(p - Vector2(r * 0.3, r * 0.3), r * 0.45, col.lightened(0.14), 5)
+	out.add(shadows)
+	out.add(tops)
+	out.add(shine)
+
+
+static func _cell_areas(d: WorldData, k: Vector2i, out: Tris) -> void:
+	## Praças (piso, grama, caminhos e chafariz), campos com as linhas, cemitérios com as covas.
+	for a: Dictionary in d.areas_in_cell(k.x, k.y):
+		var c := Vector2(float(a["x"]), float(a["z"]))
+		if CostaVerde.cell_of(Vector3(c.x, 0, c.y)) != k:
+			continue
+		var rot: float = a["rot"]
+		var ax := Vector2(cos(rot), -sin(rot))
+		var az := Vector2(sin(rot), cos(rot))
+		var hw: float = float(a["w"]) * 0.5
+		var hd: float = float(a["d"]) * 0.5
+		match String(a["tipo"]):
+			"praca":
+				var path := Color("dbd1b8")
+				out.box(c, ax * hw, az * hd, Color("cfc5ad"))
+				out.box(c, ax * maxf(hw - 1.6, 0.5), az * maxf(hd - 1.6, 0.5), Color("86ad62"))
+				out.seg(c - ax * hw, c + ax * hw, 1.1, path)
+				out.seg(c - az * hd, c + az * hd, 1.1, path)
+				out.seg(c - ax * hw - az * hd, c + ax * hw + az * hd, 0.8, path)
+				out.seg(c + ax * hw - az * hd, c - ax * hw + az * hd, 0.8, path)
+				var rr := minf(hw, hd)
+				out.disc(c, rr * 0.24, path, 12)
+				out.disc(c, rr * 0.11, Color("7fb6cf"), 10)
+			"campo_grama", "campo_terra":
+				var grama := String(a["tipo"]) == "campo_grama"
+				out.box(c, ax * hw, az * hd, Color("6aa24f") if grama else Color("b88e5f"))
+				if grama:
+					# faixas de corte da grama
+					var nst := int(hw / 4.0)
+					for s in range(-nst, nst, 2):
+						out.box(c + ax * (s * 4.0 + 2.0), ax * 2.0, az * hd, Color("74ab58"))
+				var line := Color(1, 1, 1, 0.85)
+				var iw := maxf(hw - 2.0, 1.0)
+				var idp := maxf(hd - 2.0, 1.0)
+				var along_x := iw >= idp
+				out.frame(c, ax * iw, az * idp, 0.18, line)
+				if along_x:
+					out.seg(c - az * idp, c + az * idp, 0.18, line)
+				else:
+					out.seg(c - ax * iw, c + ax * iw, 0.18, line)
+				out.ring(c, minf(iw, idp) * 0.22, 0.18, line)
+			"cemiterio":
+				out.box(c, ax * hw, az * hd, Color("a6b293"))
+				out.frame(c, ax * hw, az * hd, 0.35, Color("c9c3b6"))
+				out.seg(c - az * hd, c + az * hd, 1.2, Color("d4ccb9"))
+				var cols := int((hw - 3.0) / 2.6)
+				var rows := int((hd - 3.0) / 3.6)
+				for rj in range(-rows, rows + 1):
+					for ri in range(-cols, cols + 1):
+						if absi(ri) == 0:
+							continue
+						out.box(c + ax * (ri * 2.6) + az * (rj * 3.6), ax * 0.55, az * 1.1, Color("d7d2c8"))
+			"escola":
+				out.box(c, ax * hw, az * hd, Color("cdc4b0"))
+				# quadra poliesportiva num canto do pátio
+				var qw := minf(hw * 0.45, 9.0)
+				var qd := minf(hd * 0.45, 15.0)
+				var qc := c + ax * (hw - qw - 1.5) + az * (hd - qd - 1.5)
+				out.box(qc, ax * qw, az * qd, Color("4f8a6a"))
+				out.frame(qc, ax * (qw - 0.6), az * (qd - 0.6), 0.12, Color(1, 1, 1, 0.85))
+				out.seg(qc - ax * (qw - 0.6), qc + ax * (qw - 0.6), 0.12, Color(1, 1, 1, 0.85))
+			"rodoviaria":
+				out.box(c, ax * hw, az * hd, Color("9d9f9c"))
+				var bays := int(hw / 4.0)
+				for s in range(-bays, bays + 1):
+					out.seg(c + ax * (s * 4.0) - az * hd * 0.2, c + ax * (s * 4.0) + az * hd * 0.6, 0.12, PAINT_W)
+			_:
+				out.box(c, ax * hw, az * hd, Color("b9b3a5"))
+
+
+static func _jkey(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x * 2.0), roundi(p.z * 2.0))
+
+
+static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asphalt: Tris, paint: Tris) -> void:
+	var roads := d.roads_in_cell(k.x, k.y)
+	# em cada cruzamento: meia largura (com calçada) das vias que chegam nele, por via
+	var junc := {}
+	for rd: Dictionary in roads:
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		for i in pts.size():
+			if (fl[i] & WorldData.V_JUNCTION) != 0:
+				var key := _jkey(pts[i])
+				if not junc.has(key):
+					junc[key] = []
+				(junc[key] as Array).append([int(rd["id"]), float(rd["hw"])])
+	for rd: Dictionary in roads:
+		var cls := int(rd["cls"])
+		var hw: float = rd["hw"]
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		var col: Color = ASPHALT[cls % ASPHALT.size()]
+		var edge := 0.0
+		var edge_col := CURB
+		match cls:
+			WorldData.RUA, WorldData.AVENIDA:
+				edge = 2.4
+				edge_col = SIDEWALK
+			WorldData.RODOVIA, WorldData.RODOVIA_DUPLA, WorldData.PISTA_AVIAO:
+				edge = 1.6
+				edge_col = SHOULDER
+			WorldData.ESTRADA_TERRA, WorldData.VICINAL:
+				edge = 0.9
+				edge_col = col.darkened(0.16)
+			WorldData.VIELA:
+				edge = 0.5
+			WorldData.FERROVIA:
+				edge = 1.0
+				edge_col = Color("9a948a")
+			WorldData.PASSARELA:
+				edge = 0.3
+				edge_col = Color("8f8a80")
+		var segs: Array = []      # [a, b] sem túnel
+		for i in pts.size() - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+				continue
+			var a := Vector2(pts[i].x, pts[i].z)
+			var b := Vector2(pts[i + 1].x, pts[i + 1].z)
+			segs.append([a, b])
+			var bridge := (fl[i] & fl[i + 1] & WorldData.V_BRIDGE) != 0
+			var ec := BRIDGE if bridge else edge_col
+			var ew := edge + (0.9 if bridge else 0.0)
+			casing.seg(a, b, hw + ew, ec)
+			casing.disc(b, hw + ew, ec)
+			if i == 0 or (fl[i] & WorldData.V_TUNNEL) != 0:
+				casing.disc(a, hw + ew, ec)
+			if cls == WorldData.RUA or cls == WorldData.AVENIDA:
+				curb.seg(a, b, hw + 0.35, CURB)
+				curb.disc(b, hw + 0.35, CURB)
+				curb.disc(a, hw + 0.35, CURB)
+			asphalt.seg(a, b, hw, col)
+			asphalt.disc(b, hw, col)
+			asphalt.disc(a, hw, col)
+		if segs.is_empty():
+			continue
+		# onde a pintura para: perto dos cruzamentos (raio = via mais larga que cruza + calçada)
+		var stops: Array = []
+		var cross_at: Array = []
+		for i in pts.size():
+			if (fl[i] & WorldData.V_JUNCTION) == 0:
+				continue
+			var other := 0.0
+			for e: Array in junc.get(_jkey(pts[i]), []):
+				if int(e[0]) != int(rd["id"]):
+					other = maxf(other, float(e[1]))
+			if other <= 0.0:
+				continue
+			var p := Vector2(pts[i].x, pts[i].z)
+			stops.append([p, other + 3.0])
+			# faixa de pedestre logo antes do cruzamento, nas duas pontas de rua e avenida
+			if cls == WorldData.RUA or cls == WorldData.AVENIDA:
+				for nb in [i - 1, i + 1]:
+					if nb < 0 or nb >= pts.size():
+						continue
+					var q := Vector2(pts[nb].x, pts[nb].z)
+					var t := q - p
+					var dist := other + 2.4 + 1.8
+					if t.length() > dist + 2.0:
+						cross_at.append([p + t.normalized() * dist, t.normalized()])
+		match cls:
+			WorldData.RUA:
+				_stripe(paint, segs, 0.0, 0.14, 3.0, 3.0, PAINT_W, stops)
+			WorldData.AVENIDA:
+				_stripe(paint, segs, 0.32, 0.12, 1.0, 0.0, PAINT_Y, stops)
+				_stripe(paint, segs, -0.32, 0.12, 1.0, 0.0, PAINT_Y, stops)
+				_stripe(paint, segs, hw * 0.5, 0.12, 3.0, 4.0, PAINT_W, stops)
+				_stripe(paint, segs, -hw * 0.5, 0.12, 3.0, 4.0, PAINT_W, stops)
+			WorldData.RODOVIA:
+				_stripe(paint, segs, 0.0, 0.15, 4.0, 6.0, PAINT_Y, stops)
+				_stripe(paint, segs, hw - 0.4, 0.12, 1.0, 0.0, PAINT_W, stops)
+				_stripe(paint, segs, -hw + 0.4, 0.12, 1.0, 0.0, PAINT_W, stops)
+			WorldData.RODOVIA_DUPLA:
+				_stripe(paint, segs, 0.0, 1.5, 1.0, 0.0, Color("7d8a6a"), stops)
+				_stripe(paint, segs, hw * 0.55, 0.12, 4.0, 6.0, PAINT_W, stops)
+				_stripe(paint, segs, -hw * 0.55, 0.12, 4.0, 6.0, PAINT_W, stops)
+				_stripe(paint, segs, hw - 0.4, 0.12, 1.0, 0.0, PAINT_W, stops)
+				_stripe(paint, segs, -hw + 0.4, 0.12, 1.0, 0.0, PAINT_W, stops)
+			WorldData.PISTA_AVIAO:
+				_stripe(paint, segs, 0.0, 0.5, 10.0, 8.0, PAINT_W, [])
+				_stripe(paint, segs, hw - 1.0, 0.3, 1.0, 0.0, PAINT_W, [])
+				_stripe(paint, segs, -hw + 1.0, 0.3, 1.0, 0.0, PAINT_W, [])
+			WorldData.ESTRADA_TERRA, WorldData.VICINAL:
+				_stripe(paint, segs, hw * 0.45, 0.35, 1.0, 0.0, col.darkened(0.13), stops)
+				_stripe(paint, segs, -hw * 0.45, 0.35, 1.0, 0.0, col.darkened(0.13), stops)
+			WorldData.FERROVIA:
+				_stripe(paint, segs, 0.0, 1.3, 0.2, 1.0, Color("5b4a3c"), [], true)
+				_stripe(paint, segs, 0.72, 0.09, 1.0, 0.0, Color("3a3a3c"), [])
+				_stripe(paint, segs, -0.72, 0.09, 1.0, 0.0, Color("3a3a3c"), [])
+		for cw: Array in cross_at:
+			var p: Vector2 = cw[0]
+			var t: Vector2 = cw[1]
+			var n := Vector2(-t.y, t.x)
+			var s := -hw + 0.7
+			while s <= hw - 0.7:
+				paint.box(p + n * s, t * 1.5, n * 0.28, PAINT_W)
+				s += 1.0
+
+
+static func _stripe(out: Tris, segs: Array, off: float, hw: float, on: float, gap: float, col: Color, stops: Array, across := false) -> void:
+	## Pinta ao longo da via, deslocado "off" para a direita do eixo: traços de "on" metros com
+	## "gap" de intervalo (gap 0 = linha contínua, feita em pedaços). Não pinta dentro dos "stops"
+	## ([centro, raio], os cruzamentos). across = barrinhas de través (dormentes).
+	var acc := 0.0
+	var period := on + gap
+	for sg: Array in segs:
+		var a: Vector2 = sg[0]
+		var b: Vector2 = sg[1]
+		var l := a.distance_to(b)
+		if l < 0.01:
+			continue
+		var t := (b - a) / l
+		var n := Vector2(-t.y, t.x)
+		var s := fposmod(-acc, period) if gap > 0.0 else 0.0
+		var len_on := on if gap > 0.0 else minf(3.0, l)
+		var step := period if gap > 0.0 else len_on
+		while s < l:
+			var e := minf(s + len_on, l)
+			var pa := a + t * s + n * off
+			var pb := a + t * e + n * off
+			var mid := (pa + pb) * 0.5
+			var blocked := false
+			for st: Array in stops:
+				if mid.distance_to(st[0]) < float(st[1]):
+					blocked = true
+					break
+			if not blocked:
+				if across:
+					out.box(mid, n * hw, t * (e - s) * 0.5, col)
+				else:
+					out.seg(pa, pb, hw, col)
+			s += step
+		acc += l
+
+
+static func _cell_buildings(d: WorldData, k: Vector2i, shade: Tris, roofs: Tris) -> void:
+	var kinds: Array = d.meta.get("tipos_predio", [])
+	# o plano de serviços só é lido se já foi feito (quem faz é o InteriorStreamer, com as regiões)
+	var civic: CivicPlan = CivicPlan._shared if CivicPlan._shared_for == d else null
+	for bd: Dictionary in d.buildings_in_cell(k.x, k.y):
+		var c := Vector2(float(bd["x"]), float(bd["z"]))
+		if CostaVerde.cell_of(Vector3(c.x, 0, c.y)) != k:
+			continue
+		var id := int(bd["id"])
+		var ki := int(bd["kind"])
+		var kind: String = kinds[ki] if ki < kinds.size() else "casa"
+		var rot: float = bd["rot"]
+		# Basis(UP, rot): X local vai para (cos, -sin) e Z local para (sin, cos) no plano x,z
+		var ax := Vector2(cos(rot), -sin(rot))
+		var az := Vector2(sin(rot), cos(rot))
+		var hw := float(bd["w"]) * 0.5
+		var hd := float(bd["d"]) * 0.5
+		var floors := int(bd["floors"])
+		var jit := _rnd(id, 0, 7) - 0.5
+		var uso := ""
+		if civic:
+			uso = String(civic.info(id).get("uso", ""))
+		var col: Color
+		if CIVIC_ROOF.has(uso):
+			col = CIVIC_ROOF[uso]
+		else:
+			col = ROOF.get(kind, BUILDING_COL)
+			col = col.lightened(jit * 0.14) if jit > 0.0 else col.darkened(-jit * 0.14)
+			col = col.lightened(clampf(floors * 0.012, 0.0, 0.16))
+		# sombra: mais comprida nos prédios altos
+		var so := SHADOW_OFF * (1.0 + minf(float(floors), 25.0) * 0.22)
+		shade.box(c + so, ax * hw, az * hd, SHADOW)
+		if (int(bd["flags"]) & 1) != 0:
+			# piscina no fundo do lote (mesmo lugar da piscina 3D do WorldCell)
+			var pc := c - az * (hd + 3.5)
+			roofs.box(pc, ax * (hw * 0.55 * 0.5 + 0.5), az * 2.5, Color("e3e7e6"))
+			roofs.box(pc, ax * (hw * 0.55 * 0.5), az * 2.0, Color("3aa6c9"))
+		roofs.box(c, ax * hw, az * hd, col.darkened(0.32))
+		var ins := clampf(minf(hw, hd) * 0.12, 0.25, 0.9)
+		var iw := maxf(hw - ins, 0.2)
+		var idp := maxf(hd - ins, 0.2)
+		if kind in PITCHED:
+			# duas águas: cumeeira no lado comprido, uma metade no sol e a outra na sombra
+			var lx := ax * iw if hw >= hd else az * idp
+			var sx := az * idp if hw >= hd else ax * iw
+			roofs.box(c - sx * 0.5, lx, sx * 0.5, col.lightened(0.10))
+			roofs.box(c + sx * 0.5, lx, sx * 0.5, col.darkened(0.10))
+			roofs.seg(c - lx, c + lx, 0.16, col.lightened(0.28))
+		elif kind in RIBBED:
+			roofs.box(c, ax * iw, az * idp, col)
+			# telha ondulada: frisos ao longo do lado curto
+			var long_ax := ax if hw >= hd else az
+			var short_ax := az if hw >= hd else ax
+			var lh := maxf(hw, hd) - ins
+			var sh := minf(hw, hd) - ins
+			var nr := mini(int(lh / 1.4), 40)
+			for r in range(-nr, nr + 1):
+				var o := c + long_ax * (r * lh / maxf(nr, 1))
+				roofs.seg(o - short_ax * sh, o + short_ax * sh, 0.1, col.darkened(0.12))
+		else:
+			roofs.box(c, ax * iw, az * idp, col)
+			if kind in FLAT_TOP and minf(hw, hd) > 4.0:
+				# laje com mureta, casa de máquinas e aparelhos de ar
+				roofs.frame(c, ax * (iw - 0.4), az * (idp - 0.4), 0.12, col.darkened(0.12))
+				var m := c + ax * (iw * 0.35 * signf(jit + 0.001)) - az * (idp * 0.3)
+				var ms := minf(hw, hd) * 0.22
+				roofs.box(m + Vector2(0.6, 0.8), ax * ms, az * ms * 0.8, Color(0, 0, 0, 0.18))
+				roofs.box(m, ax * ms, az * ms * 0.8, col.lightened(0.16))
+				for u in 3:
+					var up := c - ax * (iw * 0.5) + ax * (u * 1.6) + az * (idp * 0.45)
+					roofs.box(up, ax * 0.5, az * 0.5, col.lightened(0.3))
+		match uso:
+			"hospital", "upa", "posto_saude":
+				var cs := minf(hw, hd) * 0.4
+				roofs.box(c, ax * cs, az * cs * 0.3, Color("d23b3b"))
+				roofs.box(c, ax * cs * 0.3, az * cs, Color("d23b3b"))
+			"delegacia", "batalhao", "base_policia", "bombeiros":
+				roofs.frame(c, ax * (iw - 0.5), az * (idp - 0.5), 0.25, Color(1, 1, 1, 0.7))
+
+
+static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: Vector3, radius := 1) -> void:
 	## Para o minimapa (que já desenha em metros, relativo a "origin"): fundo do mapa do estado e
-	## as ruas e prédios das células em volta de "center". Ainda não ligado no hud.gd.
+	## as ruas, prédios, praças e matas das células em volta de "center".
 	if cv == null or not cv.ready_ok:
 		return
 	var d := cv.data
 	ci.draw_texture_rect(cv.map_texture(), Rect2(Vector2(d.x0, d.z0) - origin, Vector2(d.w, d.h) * d.res), false)
 	var c0 := CostaVerde.cell_of(center)
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var mesh := cell_mesh(cv, c0 + Vector2i(dx, dz))
-			if mesh:
-				ci.draw_mesh(mesh, null, Transform2D(0.0, -origin))
+	var budget := 2
+	for dz in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var k := c0 + Vector2i(dx, dz)
+			var got: Variant = cached_cell_mesh(k)
+			if got is bool:
+				# a célula do jogador sempre sai; as outras entram aos poucos
+				if budget <= 0 and (dx != 0 or dz != 0):
+					continue
+				budget -= 1
+				got = cell_mesh(cv, k)
+			if got:
+				ci.draw_mesh(got, null, Transform2D(0.0, -origin))
