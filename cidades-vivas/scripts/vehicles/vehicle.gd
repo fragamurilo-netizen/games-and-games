@@ -47,6 +47,7 @@ var _roll := 0.0               # inclinação para fora da curva
 var _last_speed := 0.0
 var _yaw_rate := 0.0           # rad/s (pneus)
 var grip := 1.0                # atrito do chão debaixo do carro
+var damage: BodyDamage         # amassados e peças soltas (criado na primeira batida)
 var _ground: Dictionary = {}   # piso atual (Terrain.GROUND)
 var slip := 0.0                # velocidade lateral (m/s): derrapando quando passa de ~1,5
 # suspensão por roda (só visual; a colisão continua sendo a caixa do carro)
@@ -225,6 +226,11 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 			# dano cresce com o quadrado da velocidade (energia por kg); moto e bicicleta
 			# são mais frágeis que carro, ônibus é mais robusto
 			health -= clampf(impact * impact * 0.06 * fragility(), 0.0, 100.0)
+			# lataria: amassa onde bateu (e o outro carro também)
+			var now := Time.get_ticks_msec() * 0.001
+			dent(col.get_position(), n, impact, now)
+			if other is Vehicle:
+				(other as Vehicle).dent(col.get_position(), -n, impact * 0.8, now)
 			crashed.emit(impact, other)
 		elif absf(speed) > 0.3 and col.get_collider() is NpcBody:
 			# empurra para a frente e para o lado em que a pessoa está, para ela sair do caminho
@@ -237,6 +243,13 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	spin_wheels(moved)
 	if not is_boat():
 		_body_motion(delta)
+
+
+## Amassa a lataria no ponto (mundo); a normal aponta para dentro deste carro.
+func dent(at: Vector3, normal: Vector3, impact: float, now: float) -> void:
+	if damage == null:
+		damage = BodyDamage.new(self)
+	damage.hit(at, normal, impact, now)
 
 
 ## Pneus (modelo de bicicleta): cada eixo gera força lateral pelo ângulo de deriva, com

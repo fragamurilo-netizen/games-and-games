@@ -177,6 +177,13 @@ func _yard_test() -> void:
 		_fail("dano no muro a 50 km/h fora do esperado (%.0f)" % c3.health)
 	if c1.health < 95.0:
 		_fail("a lixeira amassou o carro demais (%.0f)" % c1.health)
+	# lataria: o carro do muro amassou na frente e o para-choque caiu; o do vaso não perdeu peça
+	var dm: BodyDamage = c3.damage
+	print("lataria no muro: %d amassados, frente %.0f, peças soltas %s" % [dm.dents if dm else 0, dm.region["frente"] if dm else 0.0, dm.dropped.keys() if dm else []])
+	if dm == null or dm.dents == 0 or float(dm.region["frente"]) <= 0.0:
+		_fail("o carro bateu no muro e a frente não amassou")
+	elif not dm.dropped.has("para_choque_frente"):
+		_fail("o para-choque da frente não soltou a 50 km/h no muro")
 	# moto se machuca mais que o sedã no mesmo muro
 	var yard2 := _yard()
 	yard2.position = Vector3(1000, 0, 0)
