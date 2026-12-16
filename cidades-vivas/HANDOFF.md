@@ -764,3 +764,66 @@ Falta / próximos passos:
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
 - Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+
+Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
+parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
+sofisticados conforme a região.
+
+**Feito**
+- `scripts/world/interior/civic_gen.gd` (classe `CivicGen`): plantas de 17 usos novos dentro do
+  `InteriorGen` (que chama `CivicGen.build` quando `CivicGen.handles(uso)`): escola, creche,
+  faculdade, posto_saude (UBS), upa, hospital, bombeiros, delegacia, base_policia, batalhao,
+  hotel, pousada, supermercado, atacarejo, salas_comerciais, kitnets, apartamentos_alto.
+  Esqueleto comum: corredor no eixo comprido, duas faixas de salas, escada enclausurada numa
+  ponta da faixa A (pé, 5 degraus e topo dentro da caixa; o pé fica onde o `nav.gd` espera).
+  Porte por classe/rede (pública × particular), suítes (quarto + banheiro + entradinha), celas
+  com grade (`X` na planta, `C_GRADE`), garagem de viaturas com `veiculos` no def (viatura fica
+  fora: o teto de 2,85 m não cabe o caminhão), hotel com `diaria` no def, empregos por prédio.
+- `apartamentos` com `padrao` = `kitnets` ou `alto` no spec vira o uso correspondente.
+- Catálogo: `tools/content/objetos_servicos.py` → `data/objects/servicos.json` (96 móveis);
+  `tools/content/interiores_servicos.py` → `data/interiors/*.servicos.json` (cômodos, arranjos,
+  programas das salas comerciais e acabamentos); `data/surfaces_servicos.json`. O `DB` junta
+  `X.servicos.json` em `X`. Os dois scripts validam ids de móvel e superfície.
+- Teste: `godot --headless --path . -- --tool=civic_test [--v] [--uso=hotel] [--dump=/tmp/x.json]`
+  (alcance a pé desde a porta da rua passando pelas escadas, cômodos e móveis obrigatórios,
+  unicidade, mesma semente = mesmo prédio).
+
+**Estado do teste**: `civic_test` passa inteiro (46 prédios, ~40 s) e já roda na verificação do
+GitHub. Ajustes que vieram dele: escada virou caixa própria (antes abria buraco no corredor),
+hall do prédio alto com 7 fileiras e portas sociais dos dois apartamentos, divisa das suítes
+vira parede antes da porta, quitinete de até 40 m² usa a planta de sala-quarto
+(`layout_unit(..., {"kitnet": true})`), escola térrea sempre com sala de aula. No mobiliador, as
+fileiras (carteiras, gôndolas, bancos) agora são montadas de uma vez e o caminho é conferido no
+fim (`_rows` → `_rows_pass`, `_fits_direct`): a faculdade de 4 andares caiu de 15 s para 2 s.
+Fileiras de carteira usam corredor de 0,62 m e passagem central (senão a busca de caminho recusa).
+
+**Ligado ao mapa** (`scripts/world/costa_verde/civic_plan.gd`, `data/world/servicos.json`):
+`CivicPlan.of(data, InteriorStreamer.REGIONS)` lê o `predios.dat` uma vez (~0,5 s), estima os
+moradores por bairro e escolhe, por cota, quais prédios viram posto, creche, mercado, base
+comunitária (por bairro) e UPA, hospital, bombeiros, delegacia, batalhão, atacarejo, hotel,
+faculdade (por cidade); pousada em vila/serra/litoral. Todo `campus` é escola (pública ou
+particular pela classe do bairro). Nomes sérios e sem repetir na cidade ("UBS …", "Hospital
+Municipal Dra. …", "3ª Delegacia de Polícia", "Escola Estadual Professora …"), sobrenomes que
+soam como piada ficam de fora. No streamer: `spec_for` → `_civic_spec` põe uso, nome, rede e
+letreiro (cores por uso em `SIGNS`); torre e lâmina entram; prédio de morar vira quitinete
+(bairro D/E, centro velho) ou alto padrão (bairro A); lado máximo de 70 m só para serviço.
+Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]` (na verificação).
+Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
+costas): mercado e atacarejo cheios.
+
+**Próximos passos**
+1. (feito) `civic_test` passando e na verificação do GitHub.
+2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
+3. (feito, ver acima) Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
+   quais prédios viram serviço, por cotas por população (UBS 1/12 mil, UPA e hospital ≥1 por
+   cidade, bombeiros 1/60 mil, delegacia 1/50 mil, batalhão 1 por cidade >100 mil, base
+   comunitária 1 por favela, hotel 2–6 por cidade, pousada em vila/serra/litoral, supermercado
+   1/10 mil, atacarejo 1/100 mil, creche 1/8 mil); `campus` (kind 13) = escola. No
+   `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
+   `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
+   distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
+4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
+   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
+   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
