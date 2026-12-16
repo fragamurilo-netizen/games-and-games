@@ -410,8 +410,11 @@ static func _build_buildings(r: Result) -> void:
 	var holder := Node3D.new()
 	holder.name = "predios"
 	r.root.add_child(holder)
+	var generated := _generate_interiors(r)
+	var li := -1
 	for lot in r.def.get("lotes", []):
-		var bdef: Dictionary = DB.buildings.get(lot["predio"], {})
+		li += 1
+		var bdef: Dictionary = generated.get(li, DB.buildings.get(lot["predio"], {}))
 		if bdef.is_empty():
 			push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
 			continue
@@ -420,6 +423,62 @@ static func _build_buildings(r: Result) -> void:
 		holder.add_child(b)
 		r.index.buildings.append(b)
 		r.buildings.append(b)
+
+
+static func _generate_interiors(r: Result) -> Dictionary:
+	## Lotes cujo prédio-modelo tem "gerar" ganham planta e interior únicos (cap. 45): mesmo
+	## tamanho, andares e fachada do modelo, semente própria (cidade + lote). As plantas saem em
+	## paralelo, uma por núcleo, porque mobiliar uma casa inteira leva ~0,1 s.
+	var specs: Array = []
+	var lis: Array = []
+	var spawn: Array = r.def.get("spawn_jogador", [0, 0])
+	var best_apt := -1
+	var best_d := INF
+	var li := -1
+	for lot in r.def.get("lotes", []):
+		li += 1
+		var base: Dictionary = DB.buildings.get(lot["predio"], {})
+		var gen: Dictionary = base.get("gerar", {})
+		if gen.is_empty() or lot.get("planta_fixa", false):
+			continue
+		var floors: Array = base.get("andares", [[]])
+		var rows: Array = floors[0]
+		var seed := absi(hash("%s:%d:%s" % [r.def.get("id", "?"), li, lot["predio"]])) % 2147483000 + 1
+		var classes: Array = gen.get("classes", ["C"])
+		var spec := {"semente": seed, "w": String(rows[0]).length(), "d": rows.size(), "andares": floors.size(),
+			"uso": gen.get("uso", "casa"), "classe": lot.get("classe", classes[seed % classes.size()]),
+			"clima": r.def.get("clima", "quente"), "regiao": r.def.get("regiao", "litoral"),
+			"fachada": base.get("fachada", {}), "id": "%s_%d" % [lot["predio"], li], "nome": lot.get("nome", base.get("nome", ""))}
+		if spec["uso"] == "apartamentos":
+			var pos: Array = lot.get("pos", [0, 0])
+			var dd := Vector2(float(pos[0]), float(pos[1])).distance_to(Vector2(float(spawn[0]), float(spawn[1])))
+			if dd < best_d:
+				best_d = dd
+				best_apt = specs.size()
+		specs.append(spec)
+		lis.append(li)
+	if specs.is_empty():
+		return {}
+	# o jogador mora sozinho no 101 do prédio mais perto de onde começa (SimWorld escolhe o mesmo)
+	if best_apt >= 0:
+		specs[best_apt]["unidade_jogador"] = "101"
+	var t0 := Time.get_ticks_msec()
+	Furnisher.prepare()
+	var results: Array = []
+	var fresh := 0
+	for i in specs.size():
+		var d: Dictionary = InteriorGen.cached(specs[i])
+		if d.is_empty():
+			d = InteriorGen.generate(specs[i])
+			InteriorGen.store(specs[i], d)
+			fresh += 1
+		results.append(d)
+	var out := {}
+	for i in specs.size():
+		if results[i] is Dictionary and not (results[i] as Dictionary).is_empty():
+			out[lis[i]] = results[i]
+	print("interiores: %d prédios com planta própria, %d gerados agora (%d ms)" % [out.size(), fresh, Time.get_ticks_msec() - t0])
+	return out
 
 
 # ------------------------------------------------------------------ arborização, postes e mobiliário

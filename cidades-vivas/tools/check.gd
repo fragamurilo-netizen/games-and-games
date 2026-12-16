@@ -78,7 +78,7 @@ func _check_collision(cid: String, res: CityBuilder.Result) -> void:
 							floors_ok += 1
 						else:
 							holes.append("%s andar %d (%d,%d): sem piso" % [b.display_name, fi, x, z])
-					elif k in [Plan.WALL, Plan.WINDOW, Plan.VITRINE, Plan.MURO, Plan.GRADE]:
+					elif k in [Plan.WALL, Plan.WINDOW, Plan.VITRINE, Plan.MURO, Plan.GRADE, Plan.BASC]:
 						# atravessa a parede na perpendicular, na altura do peito (muro: da cintura)
 						var along_x := pl.is_wallish(fi, x - 1, z) or pl.is_wallish(fi, x + 1, z)
 						var along_z := pl.is_wallish(fi, x, z - 1) or pl.is_wallish(fi, x, z + 1)

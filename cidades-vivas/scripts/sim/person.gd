@@ -4,7 +4,7 @@ extends RefCounted
 ## onde trabalha ou estuda, como está (necessidades, humor, medo) e o que está fazendo agora.
 ## Só dados: o corpo na tela (NpcBody) só aparece quando ela está perto da câmera.
 
-enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT }
+enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT, RIDE }
 
 var id := 0
 var first := ""
@@ -50,6 +50,8 @@ var wait_since := 0.0
 var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
 var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
+var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 
 func full_name() -> String:

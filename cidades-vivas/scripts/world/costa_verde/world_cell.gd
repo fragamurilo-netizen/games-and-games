@@ -132,11 +132,23 @@ func _terrain(all_roads: Array) -> void:
 				continue
 			var a := j * n + i
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
-	# colisão: os mesmos triângulos (sem as saias), já em ordem de faces
+	# colisão: os mesmos triângulos (sem as saias), já em ordem de faces; o morro em cima de um
+	# túnel fica sem colisão no corredor da via (o túnel tem chão, paredes e teto próprios)
+	var tun := _tunnel_segments(all_roads)
 	var faces := PackedVector3Array()
 	faces.resize(idx.size())
-	for q in idx.size():
-		faces[q] = verts[idx[q]]
+	var nfc := 0
+	for q in range(0, idx.size(), 3):
+		var a := verts[idx[q]]
+		var b := verts[idx[q + 1]]
+		var c := verts[idx[q + 2]]
+		if not tun.is_empty() and _in_tunnel(tun, (a + b + c) / 3.0):
+			continue
+		faces[nfc] = a
+		faces[nfc + 1] = b
+		faces[nfc + 2] = c
+		nfc += 3
+	faces.resize(nfc)
 	# saias nas bordas (escondem frestas entre células de passo diferente)
 	var edges := [[0, 1, 0], [n * (n - 1), 1, 0], [0, n, 1], [n - 1, n, 1]]
 	for e in edges:
@@ -153,6 +165,54 @@ func _terrain(all_roads: Array) -> void:
 			idx.append_array([a, base + k, b, b, base + k, base + k + 1])
 			idx.append_array([a, b, base + k, b, base + k + 1, base + k])
 	terrain = {"v": verts, "n": norms, "i": idx, "faces": faces, "heights": heights, "n_side": n, "step": step}
+
+
+## Trechos de túnel (os dois pontos dentro do morro) das vias que passam pela célula.
+## Ferrovia fica de fora: carro não anda nos trilhos dentro do morro.
+func _tunnel_segments(all_roads: Array) -> Array:
+	var out: Array = []
+	for rd: Dictionary in all_roads:
+		if int(rd["cls"]) == WorldData.FERROVIA:
+			continue
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		for i in pts.size() - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
+				out.append([pts[i], pts[i + 1], float(rd["hw"])])
+	return out
+
+
+## O ponto está no corredor de um túnel, na altura da via ou acima (é morro por cima dela)?
+static func _in_tunnel(tun: Array, p: Vector3) -> bool:
+	for t: Array in tun:
+		var a: Vector3 = t[0]
+		var b: Vector3 = t[1]
+		var abx := b.x - a.x
+		var abz := b.z - a.z
+		var l2 := abx * abx + abz * abz
+		if l2 < 1e-6:
+			continue
+		var k := clampf(((p.x - a.x) * abx + (p.z - a.z) * abz) / l2, 0.0, 1.0)
+		var dx := p.x - a.x - abx * k
+		var dz := p.z - a.z - abz * k
+		var hw: float = t[2]
+		if dx * dx + dz * dz < (hw + 2.5) * (hw + 2.5) and p.y > lerpf(a.y, b.y, k) - 0.3:
+			return true
+	return false
+
+
+## Caixa inclinada ao longo de um trecho de via (de p0 a p1), com o topo `top` acima da linha
+## da via e `h` de altura, deslocada `side` metros para o lado. Para tabuleiro de ponte, chão e
+## parede de túnel e guarda-corpo: emendam sem degrau mesmo na rampa.
+func _seg_box(p0: Vector3, p1: Vector3, width: float, top: float, h: float, side := 0.0, extra := 0.5) -> void:
+	var d := p1 - p0
+	var flat := Vector2(d.x, d.z).length()
+	if flat < 0.05:
+		return
+	var pitch := atan2(d.y, flat)
+	var basis := Basis(Vector3.UP, atan2(d.x, d.z)) * Basis(Vector3.RIGHT, -pitch)
+	var mid := (p0 + p1) * 0.5 + basis * Vector3(side, top - h * 0.5, 0.0)
+	boxes.append([Transform3D(basis, mid), Vector3(width, h, d.length() + extra)])
 
 
 func grid_h(x: float, z: float) -> float:
@@ -232,12 +292,21 @@ func _road(rd: Dictionary, mine: bool) -> void:
 			_occ_mark(p.x + nn.x * k, p.z + nn.z * k)
 			k += 1.6
 		if i < np - 1:
+			# ao longo do trecho inteiro (a cada 1,5 m), não só nas pontas: sem isso nasciam
+			# árvores (com tronco de colisão) no meio das vias de trechos longos
 			var q := pts[i + 1]
-			var mid := (p + q) * 0.5
-			var kk := -hw - sw
-			while kk <= hw + sw:
-				_occ_mark(mid.x + nn.x * kk, mid.z + nn.z * kk)
-				kk += 1.6
+			var seg_l := Vector2(q.x - p.x, q.z - p.z).length()
+			var steps := maxi(int(ceil(seg_l / 1.5)), 1)
+			var tq := _tangent(pts, i + 1)
+			var nq := Vector3(-tq.z, 0, tq.x)
+			for st in range(1, steps):
+				var f := float(st) / steps
+				var mid := p.lerp(q, f)
+				var nm := nn.lerp(nq, f).normalized()
+				var kk := -hw - sw - 1.0
+				while kk <= hw + sw + 1.0:
+					_occ_mark(mid.x + nm.x * kk, mid.z + nm.z * kk)
+					kk += 1.6
 	if not mine:
 		return
 	var cols: PackedFloat32Array
@@ -345,7 +414,34 @@ func _road(rd: Dictionary, mine: bool) -> void:
 				for side: float in [-1.0, 1.0]:
 					var pp := p0 + n0 * side * hw * 0.55
 					structs.cyl(Vector3(pp.x, gy, pp.z), 0.8, p0.y - 1.4 - gy, 10, grey, Vector2(S_PLAIN, 30.0), false)
-		boxes.append([Transform3D(Basis(Vector3.UP, atan2(p1.x - p0.x, p1.z - p0.z)), (p0 + p1) * 0.5 + Vector3(0, -0.6, 0)), Vector3((hw + 0.6) * 2.0, 1.3, Vector2(p1.x - p0.x, p1.z - p0.z).length() + 0.5)])
+		# tabuleiro inclinado com a via (caixas niveladas faziam degraus de até 2 m na rampa da
+		# ponte) e guarda-corpo dos dois lados (o carro não cai da ponte)
+		_seg_box(p0, p1, (hw + 0.6) * 2.0, 0.05, 1.3)
+		for side: float in [-1.0, 1.0]:
+			_seg_box(p0, p1, 0.35, 1.0, 1.1, side * (hw + 0.42), 0.3)
+	# túnel: chão, paredes e teto, e o morro por cima preenchido em caixas (o relevo ficou sem
+	# colisão no corredor, ver _in_tunnel)
+	if cls != WorldData.FERROVIA:
+		for i in np - 1:
+			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) == 0:
+				continue
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			_seg_box(p0, p1, (hw + 2.6) * 2.0, 0.05, 1.3)
+			for side: float in [-1.0, 1.0]:
+				_seg_box(p0, p1, 1.0, 7.5, 8.0, side * (hw + 1.7), 0.3)
+			var d := p1 - p0
+			var flat := Vector2(d.x, d.z).length()
+			var yaw := atan2(d.x, d.z)
+			var nseg := maxi(int(ceil(flat / 5.0)), 1)
+			for k in nseg:
+				var f := (k + 0.5) / nseg
+				var c := p0.lerp(p1, f)
+				var roof := c.y + 7.0
+				var surf := _ground(c.x, c.z) - 0.1
+				if surf - roof < 0.4:
+					surf = roof + 0.4
+				boxes.append([Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, (roof + surf) * 0.5, c.z)), Vector3((hw + 6.0) * 2.0, surf - roof, flat / nseg + 0.4)])
 	# boca de túnel onde a via entra no morro
 	for i in np - 1:
 		var t0 := (fl[i] & WorldData.V_TUNNEL) != 0
@@ -392,10 +488,9 @@ func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
 	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 1.5, 0)), Vector3(w + 6.0, 3.0, 3.0), conc, S_PLAIN, S_LAJE, 30.0, at.y)
 	facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, hh + 6.0, 1.5)), Vector3(w + 14.0, 9.0, 1.0), conc.darkened(0.08), S_STONE, S_LAJE, 30.0, at.y)
 	# fundo escuro (a boca)
-	var back := xf * Vector3(0, 0, 6.0)
 	structs.quad(xf * Vector3(-w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, 0, 6.0), xf * Vector3(w * 0.5, hh, 6.0), xf * Vector3(-w * 0.5, hh, 6.0),
 		-(basis * Vector3.BACK), Color("#0b0b0c"), Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
-	boxes.append([Transform3D(basis, back + Vector3(0, hh * 0.5, 0)), Vector3(w, hh, 1.0)])
+	# sem caixa de colisão no fundo: o túnel é de passar (chão, paredes e teto em _road)
 
 
 func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
@@ -756,6 +851,9 @@ func _stadium(xf: Transform3D, w: float, d: float, seed_v: float) -> void:
 # ------------------------------------------------------------------ plantas
 
 func _plant(sp: String, p: Vector3, s: float) -> void:
+	# a fatia feita à mão tem as plantas dela (lavoura em fileira nascia em cima das ruas de lá)
+	if data.pa_rect.grow(4.0).has_point(Vector2(p.x, p.z)):
+		return
 	if not plants.has(sp):
 		plants[sp] = []
 	(plants[sp] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
