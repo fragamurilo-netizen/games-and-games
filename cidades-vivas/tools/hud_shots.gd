@@ -1,10 +1,14 @@
 extends Node
 ## Fotos da interface: abertura, HUD a pé com destino marcado e avisos, dirigindo com o
-## velocímetro e a rota do GPS, roda de armas aberta e câmera inclinada. Sem --out só confere
-## que nada quebra (velocímetro marca, rota existe, roda abre e fecha, câmera inclina).
+## velocímetro e a rota do GPS, roda de armas aberta, câmera inclinada e a mira das armas (chão
+## vazio, mirando, pessoa, espingarda, recarga, parede no caminho, carro no caminho, granada perto e
+## além do alcance). Sem --out só confere que nada quebra (velocímetro marca, rota existe, roda
+## abre e fecha, câmera inclina, mira aparece, parede vira X, granada tem arco).
 ##   xvfb-run godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=hud_shots --out=/tmp/hud
+## Com --so_mira pula direto para as fotos da mira.
 
 var _out := ""
+var _only_aim := false
 var g: Node
 
 
@@ -12,6 +16,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
+		elif a == "--so_mira":
+			_only_aim = true
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
@@ -35,6 +41,15 @@ func _fail(msg: String) -> void:
 
 
 func _run() -> void:
+	if _only_aim:
+		g = load("res://scripts/game_root.gd").new()
+		g.name = "Jogo"
+		add_child(g)
+		await _frames(40)
+		await _crosshair(g.player, g.hud)
+		print("fotos da mira ok")
+		get_tree().quit()
+		return
 	# abertura sozinha
 	var title := TitleScreen.new()
 	add_child(title)
@@ -149,5 +164,178 @@ func _run() -> void:
 		await _frames(5)
 		await _shot("06_mapa_destino")
 		g.state_map.close()
+		await _frames(3)
+	await _crosshair(pl, hud)
 	print("fotos da interface ok")
 	get_tree().quit()
+
+
+# ------------------------------------------------------------------ mira das armas
+
+## Primeira coisa num raio horizontal (a 1,2 m do chão) a partir de `o`, em 24 direções, que
+## satisfaz `ok(colisor, material)` entre 3 e `max_d` metros. [ponto, direção] ou [].
+func _find_cover(o: Vector3, max_d: float, ok: Callable) -> Array:
+	var space: PhysicsDirectSpaceState3D = (g.player as Player).get_world_3d().direct_space_state
+	var best: Array = []
+	var bd := INF
+	for i in 24:
+		var a := TAU * i / 24.0
+		var d := Vector3(sin(a), 0, cos(a))
+		var from := o + Vector3(0, 1.2, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * max_d, Ballistics.MASK_SHOT & ~2)
+		q.exclude = [(g.player as Player).get_rid()]
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var p: Vector3 = hit["position"]
+		var dist := from.distance_to(p)
+		if dist < 3.0 or dist >= bd:
+			continue
+		if ok.call(hit["collider"], Ballistics.material_of(hit["collider"], p, d)):
+			bd = dist
+			best = [p, d]
+	return best
+
+
+func _aim_at(pl: Player, p: Vector3, aim: bool) -> void:
+	pl.aim = aim
+	pl.aim_point = Vector3(p.x, pl.global_position.y, p.z)
+	var f := pl.aim_point - pl.global_position
+	if f.length() > 0.1:
+		pl.rotation.y = atan2(f.x, f.z)
+	await _frames(20)
+
+
+## Enquadra o jogador e o ponto `p` juntos (câmera no meio, afastada o bastante).
+func _frame(pl: Player, p: Vector3) -> void:
+	if _mid == null:
+		_mid = Node3D.new()
+		g.add_child(_mid)
+	_mid.global_position = pl.global_position.lerp(Vector3(p.x, pl.global_position.y, p.z), 0.5)
+	g.camera.set_target(_mid)
+	g.camera.zoom = maxf(14.0, pl.global_position.distance_to(p) * 1.05)
+
+
+var _mid: Node3D
+
+
+func _crosshair(pl: Player, hud: Hud) -> void:
+	var ch: HudCrosshair = hud.crosshair
+	Clock.paused = true
+	pl.aim_lock = true
+	g.camera.set_target(pl)
+	g.camera.zoom = 14.0
+	pl.give_weapon("pst_tapajos_t9", false)
+	pl.give_weapon("esp_cruzeiro_bomba", false)
+	pl.give_weapon("granada", false)
+	pl._set_weapon("pst_tapajos_t9")
+	var o := pl.global_position
+	var fwd := Vector3(0, 0, 1)
+	# 1. chão vazio, andando sem mirar; depois mirando (linha do cano e distância)
+	await _aim_at(pl, o + fwd * 7.0, false)
+	await _shot("07_mira_chao")
+	if not ch.visible or String(ch._info.get("tipo", "")) != "fogo":
+		_fail("mira não apareceu com a pistola na mão")
+	var gap_free := ch._gap
+	await _aim_at(pl, o + fwd * 7.0, true)
+	await _shot("08_mira_mirando")
+	print("mira: abertura %.1f px solta, %.1f px mirando" % [gap_free, ch._gap])
+	if ch._gap >= gap_free:
+		_fail("mirar não fechou a mira")
+	# 2. alguém na mira (adulto parado a 6 m)
+	# o adulto visível mais perto, na rua (fora de prédio e de veículo)
+	var nb: NpcBody = null
+	var nd := INF
+	for i in 40:
+		for b: NpcBody in g.npcs.bodies.values():
+			var dd := b.global_position.distance_to(o)
+			if b.is_visible_in_tree() and b.person.is_adult() and b.person.alive() and b.person.bid < 0 and dd < nd:
+				nd = dd
+				nb = b
+		if nb:
+			break
+		await _frames(5)
+	if nb:
+		var tp := o + Vector3(1.5, 0, 6.0)
+		nb.person.pos = tp
+		nb.person.state = Person.ACT
+		nb.person.goal = {"act": "parado", "bid": -1, "floor": 0}
+		nb.person.pose = "em_pe"
+		nb.person.path = PackedVector3Array()
+		nb.person.yaw = PI
+		nb.person.act_until = Clock.minutes + 600.0
+		nb.global_position = tp
+		await _frames(10)
+		await _aim_at(pl, nb.global_position, true)
+		await _shot("09_mira_pessoa")
+		if ch._info.get("pessoa") == null:
+			_fail("mira não prendeu na pessoa (a %.1f m do ponto)" % Vector2(nb.global_position.x - pl.aim_point.x, nb.global_position.z - pl.aim_point.z).length())
+		nb.person.pos = o + Vector3(-30, 0, -30)
+		nb.global_position = nb.person.pos
+	# 3. espingarda (anel) sem mirar
+	pl._set_weapon("esp_cruzeiro_bomba")
+	await _aim_at(pl, o + fwd * 8.0, false)
+	await _shot("10_mira_espingarda")
+	if not bool(ch._info.get("chumbo", false)):
+		_fail("espingarda não virou anel")
+	# 4. recarregando (metade)
+	pl._set_weapon("pst_tapajos_t9")
+	var w: Weapon = pl.arsenal["pst_tapajos_t9"]
+	w.reload_len = 2.0
+	w.reload_t = 1.0
+	await _aim_at(pl, o + fwd * 7.0, false)
+	w.reload_t = 1.0
+	await _frames(1)
+	await _shot("11_mira_recarga")
+	if float(ch._info.get("recarga", -1.0)) < 0.0:
+		_fail("arco de recarga não apareceu")
+	w.reload_t = 0.0
+	# 5. parede (alvenaria) entre o cano e o alvo: X onde a bala para
+	var wall := _find_cover(o, 45.0, func(c: Object, m: String) -> bool: return m in ["alvenaria", "concreto"] and not c is Vehicle)
+	if wall.is_empty():
+		print("mira: nenhuma parede perto do começo, foto da parede pulada")
+	else:
+		_frame(pl, wall[0])
+		await _aim_at(pl, (wall[0] as Vector3) + (wall[1] as Vector3) * 3.0, true)
+		await _shot("12_mira_parede")
+		print("mira parede: bloqueio %s" % str(ch._info.get("bloqueio")))
+		if ch._info.get("bloqueio", Vector3.INF) == Vector3.INF:
+			_fail("parede no caminho não virou X")
+		g.camera.set_target(pl)
+		g.camera.zoom = 14.0
+	# 6. carro no caminho: vidro e lataria a bala atravessa (anéis), motor segura (X)
+	var car: Vehicle = null
+	var cd := INF
+	for v: Vehicle in g.traffic.parked:
+		if is_instance_valid(v) and v.global_position.distance_to(o) < cd:
+			cd = v.global_position.distance_to(o)
+			car = v
+	if car:
+		var side := car.global_transform.basis.x.normalized()
+		pl.global_position = car.global_position + side * 5.0
+		await _frames(5)
+		await _aim_at(pl, car.global_position - side * 4.0, true)
+		await _shot("13_mira_carro")
+		print("carro a %.1f m, de %s para %s" % [cd, str(ch._info.get("de")), str(ch._info.get("alvo"))])
+		print("mira carro: atravessa %d, bloqueio %s" % [(ch._info.get("atravessa", []) as Array).size(), str(ch._info.get("bloqueio"))])
+		pl.global_position = o
+		g.camera.set_target(pl)
+		g.camera.zoom = 14.0
+		await _frames(5)
+	# 7. granada: arco e círculo; além do alcance, vermelho no alcance máximo
+	pl._set_weapon("granada")
+	await _aim_at(pl, o + fwd * 9.0, false)
+	await _shot("14_mira_granada")
+	if String(ch._info.get("tipo", "")) != "arremesso" or (ch._info.get("arco", PackedVector3Array()) as PackedVector3Array).size() < 3:
+		_fail("granada sem arco na mira")
+	var gw: Weapon = pl.arsenal["granada"]
+	_frame(pl, o + fwd * gw.reach())
+	await _aim_at(pl, o + fwd * (gw.reach() + 15.0), false)
+	await _shot("15_mira_granada_longe")
+	if not bool(ch._info.get("longe", false)):
+		_fail("granada além do alcance não ficou vermelha")
+	var land: Vector3 = ch._info["alvo"]
+	print("granada: cai a %.1f m (alcance %.1f m), parede %s" % [Vector2(land.x - o.x, land.z - o.z).length(), gw.reach(), str(ch._info.get("parede"))])
+	pl.aim_lock = false
+	pl.aim = false
+	Clock.paused = false

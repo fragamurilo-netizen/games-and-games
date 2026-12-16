@@ -1124,6 +1124,42 @@ Pendente / ideias seguintes:
 4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
 5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
 
+## Mira das armas · PR 202, branch `claude/project-thread-wqspxy` (base main)
+
+Feito:
+- `scripts/ui/hud_crosshair.gd` (`HudCrosshair`, filho do `Hud` antes da roda de armas): mira
+  na tela com arma de fogo ou de arremesso; esconde a setinha do mouse enquanto aparece.
+  Segue `player.aim_point` projetado na tela, então serve para mouse, controle e ferramentas
+  com `aim_lock`.
+- Abertura dos traços = dispersão real (`Weapon.spread`) convertida em pixels na distância do
+  alvo; espingarda vira anel. Com alguém sob a mira (`Player._aim_body`, 0,9 m do ponto) fica
+  vermelha, desliza para o ponto do tiro e marca a pessoa com cantoneiras; criança em cinza.
+- Mirando (botão direito): linha tracejada do cano ao alvo, distância em metros, câmera
+  adianta até 7 m para o alvo (`game_root._process`) e não corre (`Player._foot`).
+- Arco de recarga, aviso "TRAVADA · X" / "VAZIA · X". Granada: círculo de 1,8 m onde cai,
+  preso no alcance (`Weapon.reach`, o mesmo limite de `_throw_weapon`) e vermelho além dele.
+- `Player.aim_info()` junta tudo que a mira lê.
+- Opções (tela de abertura, `TitleScreen`): "Tamanho da mira" (`mira_tamanho`, 0,6 a 1,8),
+  "Cor da mira" (`mira_cor`: branco, verde, amarelo, ciano, rosa; preso numa pessoa continua
+  vermelho) e "Linha do cano ao mirar" (`mira_linha`). A mira lê em `HudCrosshair.apply_options`.
+- Arremesso: o arco de verdade desenhado no mundo (`Player._throw_arc`, a parábola com a mesma
+  saída e velocidade do arremesso, `Player._throw_launch`, usado pelos dois). Termina na primeira
+  coisa que o objeto toca; se for parede, um X âmbar no lugar do círculo.
+- Algo no caminho do cano: `Ballistics.preview` refaz o caminho do tiro com a mesma penetração
+  por material, sem efeito. X âmbar só onde a bala para (alvenaria, motor); anel âmbar pequeno
+  onde ela atravessa (vidro, cerca, lataria, poste fino).
+
+Testado: `check` passou. `hud_shots --so_mira` (só a parte da mira) tira as fotos 07 a 15:
+chão vazio, mirando (abre 15 px, fecha 10 px), pessoa (vermelha com cantoneiras), espingarda
+(anel), recarga (arco âmbar), parede no caminho (X), carro no caminho (anel onde passa pelo
+vidro), granada perto e além do alcance (arco e círculo vermelho). Sem `--out` só confere.
+
+Próximos passos:
+1. Num lugar aberto, a granada além do alcance às vezes cai antes (o arco bate em algo do
+   cenário no caminho); conferir no jogo se o arremesso real cai no mesmo ponto da prévia.
+2. Opções da mira dentro do jogo (hoje só na tela de abertura, porque o menu de pausa não tem
+   opções).
+
 ## Câmera aberta dentro dos prédios · branch `claude/project-thread-hplq4r` (base main)
 
 Pedido da Marcia: na câmera aberta em perspectiva (tecla V, atrás do jogador) dentro de um
