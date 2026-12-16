@@ -104,6 +104,21 @@ func _run() -> void:
 	await _shot("06_policia")
 	print("procurado: %d estrelas, %d policiais, %d viaturas" % [g.crime.wanted, g.crime.cops.size(), g.crime.cars.size()])
 	g.crime.clear()
+	# mar: cai na água funda, tem de nadar e boiar na onda
+	if g.city.ocean:
+		var oc: Ocean = g.city.ocean
+		var sp := Vector3(10, 0, g.city.terrain.water_z + 60.0)
+		pl.global_position = Vector3(sp.x, g.city.terrain.height(sp.x, sp.z) + 0.1, sp.z)
+		g.camera.zoom = 16.0
+		g.camera.set_target(pl)
+		await _frames(240)
+		var surf := oc.height_at(pl.global_position.x, pl.global_position.z)
+		print("mar: nadando=%s, pés %.2f, água %.2f, fôlego %.2f" % [pl.swim.state == Swimmer.SWIM, pl.global_position.y, surf, pl.swim.stamina])
+		if pl.swim.state != Swimmer.SWIM:
+			printerr("ERROR: jogador na água funda não está nadando")
+		await _shot("08_mar")
+		pl.global_position = g.sidewalk_near(Vector3(0, 0, 30))
+		await _frames(10)
 	# noite
 	Clock.advance(fposmod(21.0 - Clock.hour_f(), 24.0) * 60.0)
 	pl.global_position = g.sidewalk_near(Vector3(-35, 0, 22))

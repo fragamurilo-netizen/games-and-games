@@ -59,7 +59,20 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
 - [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
 - [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
-- [ ] Areia, lama e água mudando como se anda e dirige
+- [~] Areia, lama e água mudando como se anda e dirige (água feita: andar no raso, nadar, carro afoga; falta areia e lama)
+
+**Água** (cap. 12.5 e 22.4) — PR da física da água
+- [x] Ondas com refração pelo fundo, empinamento, quebra na arrebentação e séries de ondas
+- [x] Espraiamento na areia, maré pelo relógio do jogo, faixa molhada acompanhando a maré
+- [x] Correntes de retorno (faixa escura sem espuma) e corrente ao longo da praia
+- [x] Espuma da quebra, da espuma que sobra, da beira e do rastro; cáustica e cor pela profundidade
+- [x] Condições do mar: calmo, normal, agitado, ressaca (`data/water.json`)
+- [x] Empuxo (`Floater`): madeira e isopor boiam, metal afunda, onda e corrente levam
+- [x] Nado do jogador: boia na onda, fôlego, correnteza, afogamento; NPC nadando boia
+- [x] Lancha acompanha a onda (arfagem e balanço), encalha no raso; carro afoga o motor
+- [~] Teste `water_test` no CI e fotos; falta conferir o visual numa GPU de verdade
+- [ ] Salva-vidas resgatando, bandeira por condição, ligar condição do mar ao clima
+- [ ] Rios com correnteza, lagos e piscinas; embaixo d'água; surf usando a mesma onda
 - [ ] Deformação da lataria por região e peças que soltam
 
 **Salvar**

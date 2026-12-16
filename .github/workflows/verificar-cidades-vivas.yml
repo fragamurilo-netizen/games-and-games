@@ -34,6 +34,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scripts, dados, cidade, trânsito e moradores
         run: bash tools/ci_run.sh check
+      - name: Física da água (ondas, maré, retorno, empuxo, nado, lancha)
+        run: bash tools/ci_run.sh water_test
       - name: Um dia inteiro da cidade
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)

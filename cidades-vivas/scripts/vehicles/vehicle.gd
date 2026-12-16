@@ -183,6 +183,9 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	else:
 		move_and_slide()
 		_settle_height(delta)
+		if Ocean.current:
+			# água: freia pela profundidade, afoga o motor no fundo (cap. 12.5)
+			speed *= Ocean.current.car_step(self, delta)
 	# batidas: o dano vem da energia do impacto (½·m·v², só a parte contra a superfície);
 	# bater de frente para quase tudo, raspar de lado perde pouco
 	for i in get_slide_collision_count():
@@ -261,6 +264,16 @@ func _settle_height(delta: float) -> void:
 
 
 func _boat_move(delta: float) -> void:
+	if Ocean.current:
+		# casco segue a onda, corrente leva, encalha no raso, rastro de espuma
+		var r := Ocean.current.boat_step(self, velocity, delta)
+		if r["stop"]:
+			speed = 0.0
+			velocity = Vector3.ZERO
+			return
+		parts.root.rotation.x = float(r["pitch"]) * -1.0 - clampf(speed / max_speed(), 0.0, 1.0) * 0.12
+		parts.root.rotation.z = float(r["roll"])
+		return
 	var nxt := global_position + velocity * delta
 	if terrain and terrain.height(nxt.x, nxt.z) > terrain.sea_level - 0.35:
 		speed = 0.0

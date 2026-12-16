@@ -1,0 +1,28 @@
+{
+ "_doc": "Física da água (cap. 12.5 e 22.4). Lido por scripts/world/ocean.gd. Distâncias em metros, tempos em segundos reais, maré em horas de jogo.",
+ "condicoes": {
+  "calmo": {"swell_altura": 0.45, "swell_periodo": 8.0, "vento": 3.0},
+  "normal": {"swell_altura": 1.1, "swell_periodo": 9.5, "vento": 6.5},
+  "agitado": {"swell_altura": 1.8, "swell_periodo": 11.0, "vento": 11.0},
+  "ressaca": {"swell_altura": 2.8, "swell_periodo": 13.0, "vento": 16.0}
+ },
+ "condicao_inicial": "normal",
+ "vento_direcao_graus": 200,
+ "mare": {"amplitude": 0.45, "periodo_horas": 12.42, "fase_horas": 2.0},
+ "grade_m": 4.0,
+ "malha_perto_m": 192,
+ "malha_perto_passo": 1.0,
+ "retornos": [
+  {"x": -95, "largura": 9, "comprimento": 85, "velocidade": 0.95},
+  {"x": 120, "largura": 11, "comprimento": 70, "velocidade": 0.8}
+ ],
+ "nado": {
+  "profundidade_nado": 1.2,
+  "profundidade_pe": 0.95,
+  "velocidade": 1.05,
+  "velocidade_rapida": 1.85,
+  "folego_s": 150,
+  "dano_afogando": 9.0
+ },
+ "densidades": {"_doc": "kg/m³ por tipo físico; objeto sem tipo usa massa/volume da colisão", "madeira": 600, "plastico": 300, "isopor": 40, "borracha": 1100, "vidro": 2500, "metal": 7800, "corpo": 985, "agua": 1025}
+}
