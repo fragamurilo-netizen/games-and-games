@@ -23,6 +23,7 @@ var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var buildings: Dictionary = {}
 var cities: Dictionary = {}
+var characters: Dictionary = {}     # elenco da história (data/personagens.json): retrato e nome na fala
 var errors: PackedStringArray = []
 
 
@@ -47,6 +48,7 @@ func load_all() -> void:
 	vehicles = _by_id(_read("vehicles.json", []))
 	lines = _read("lines.json", {})
 	crimes = _by_id(_read("crimes.json", []))
+	characters = _by_id(_read("personagens.json", []))
 	actions = _by_id(_read("actions.json", []))
 	loot = _read("loot.json", {})
 	surfaces = _read("surfaces.json", {})
