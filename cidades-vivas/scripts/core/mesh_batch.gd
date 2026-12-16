@@ -55,6 +55,15 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Mater
 	_tri_idx(s, i0, i2, i3, n)
 
 
+func tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, mat: Material, col := Color.WHITE) -> void:
+	## Triângulo solto (abas de rampa, recortes); n é para onde a face olha.
+	var s := _s(mat)
+	var i0 := _vert(s, a, n, col)
+	var i1 := _vert(s, b, n, col)
+	var i2 := _vert(s, c, n, col)
+	_tri_idx(s, i0, i1, i2, n)
+
+
 func box(xf: Transform3D, size: Vector3, mat: Material, col := Color.WHITE, skip_bottom := false) -> void:
 	var h := size * 0.5
 	var basis := xf.basis

@@ -29,6 +29,9 @@ class Result:
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
 	var hydrant_spots: Array = []    # Transform3D dos hidrantes da calçada (viram Breakable)
 	var breakables: Array = []       # Breakable (vitrines, cercas, hidrantes)
+	var ramp_points: Array = []      # Vector2 no meio-fio, na ponta de cada faixa de pedestre
+	var curb_sides: Array = []       # StreetDressing.CurbSide: lados das quadras com rampas e trechos
+	var street_items: Dictionary = {} # objeto -> [Transform3D] (postes, árvores, palmeiras da rua)
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
@@ -56,6 +59,7 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t4 := Time.get_ticks_msec()
 	_build_street_furniture(r)
 	_build_props(r)
+	StreetDressing.build(r)
 	_build_bus(r)
 	_build_parking(r)
 	_build_signals(r)
@@ -149,10 +153,9 @@ static func _build_roads(r: Result) -> void:
 	var net := r.net
 	var asph := MeshBatch.new()
 	var paint := MeshBatch.new()
-	var m_asph := Mats.surface("asfalto")
-	var m_asph2 := Mats.surface("asfalto_gasto")
-	var m_white := Mats.surface("tinta_faixa_branca")
-	var m_yellow := Mats.surface("tinta_faixa_amarela")
+	var road_surf := RoadSurface.new()
+	var c_white := Color(0.93, 0.93, 0.89)
+	var c_yellow := Color(0.96, 0.74, 0.13)
 	var m_curb := Mats.surface("meio_fio")
 	var m_grass := Mats.surface("grama_aparada")
 	var body := StaticBody3D.new()
@@ -164,13 +167,18 @@ static func _build_roads(r: Result) -> void:
 		var d := rd.dir()
 		var right := Vector2(-d.y, d.x)
 		var segs := _segments(net, rd)
+		# tinta gasta conforme a idade do asfalto (avenida recapeada tem faixa mais viva)
+		var wear := 0.12 + 0.42 * RoadSurface.road_age(rd)
+		var m_white := RoadSurface.paint_mat(c_white, wear)
+		var m_yellow := RoadSurface.paint_mat(c_yellow, wear * 0.8)
+		var m_zebra := RoadSurface.paint_mat(c_white, minf(wear + 0.1, 0.62))
 		for sg in segs:
 			var t0: float = sg["t0"]
 			var t1: float = sg["t1"]
 			var p0 := rd.a + d * t0
 			var p1 := rd.a + d * t1
 			var rect := Rect2(p0 - right * rd.half, Vector2.ZERO).expand(p0 + right * rd.half).expand(p1 - right * rd.half).expand(p1 + right * rd.half)
-			_rect_quad(asph, rect, 0.0, m_asph)
+			road_surf.segment(rd, t0, t1)
 			_box_collider(body, rect, -0.3, 0.0)
 			# linhas de faixa
 			var len_s := t1 - t0
@@ -216,10 +224,14 @@ static func _build_roads(r: Result) -> void:
 					continue
 				var t_edge := t0 if end_i == 0 else t1
 				var sgn := 1.0 if end_i == 0 else -1.0
-				_zebra(paint, rd, t_edge + sgn * 0.6, t_edge + sgn * (0.6 + CROSS_W), m_white)
+				_zebra(paint, rd, t_edge + sgn * 0.6, t_edge + sgn * (0.6 + CROSS_W), m_zebra)
 				var za := _road_pt(rd, t_edge + sgn * 0.6, -rd.half - 0.5)
 				var zb := _road_pt(rd, t_edge + sgn * (0.6 + CROSS_W), rd.half + 0.5)
 				r.crosswalks.append(Rect2(za, Vector2.ZERO).expand(zb))
+				# rampas rebaixadas nas duas pontas da faixa (montadas pelo StreetDressing)
+				var tcw := t_edge + sgn * (0.6 + CROSS_W * 0.5)
+				for ramp_side: float in [-1.0, 1.0]:
+					r.ramp_points.append(_road_pt(rd, tcw, rd.half * ramp_side))
 				# retenção: só nas faixas que chegam ao cruzamento
 				var direction := -1 if end_i == 0 else 1
 				var n := rd.fwd if direction > 0 else rd.back
@@ -230,10 +242,17 @@ static func _build_roads(r: Result) -> void:
 					_paint_rect(paint, rd, ts - 0.2, ts + 0.2, o0 * direction, o1 * direction, m_white)
 	# cruzamentos
 	for it: RoadNet.Inter in net.inters:
-		_rect_quad(asph, it.rect(), 0.0, m_asph2)
+		var age := 0.0
+		for rid in it.roads:
+			age = maxf(age, RoadSurface.road_age(net.roads[rid]))
+		road_surf.junction(it.rect(), age)
 		_box_collider(body, it.rect(), -0.3, 0.0)
+	var rs := MeshInstance3D.new()
+	rs.name = "asfalto"
+	rs.mesh = road_surf.commit()
+	r.root.add_child(rs)
 	var mi := MeshInstance3D.new()
-	mi.name = "asfalto"
+	mi.name = "canteiros"
 	mi.mesh = asph.commit()
 	r.root.add_child(mi)
 	var pm := MeshInstance3D.new()
@@ -309,6 +328,10 @@ static func _raised(b: MeshBatch, rect: Rect2, h: float, m_side: Material, m_top
 # ------------------------------------------------------------------ quarteirões
 
 static func _build_quadras(r: Result) -> void:
+	## Miolo, praças e quadras de esporte. Meio-fio, calçadas por lote e rampas ficam com o
+	## StreetDressing (depois dos prédios); aqui só se prepara onde vão as rampas, para a
+	## colisão do bloco já sair com o vão delas.
+	StreetDressing.prepare(r)
 	var b := MeshBatch.new()
 	var m_curb := Mats.surface("meio_fio")
 	var body := StaticBody3D.new()
@@ -316,7 +339,8 @@ static func _build_quadras(r: Result) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	r.root.add_child(body)
-	for q in r.quadras:
+	for qi in r.quadras.size():
+		var q: Dictionary = r.quadras[qi]
 		var rect: Rect2 = q["rect"]
 		var qd: Dictionary = q["def"]
 		var c: Dictionary = qd.get("calcada", {})
@@ -324,36 +348,16 @@ static func _build_quadras(r: Result) -> void:
 		var cs := float(c.get("S", 0))
 		var ce := float(c.get("E", 0))
 		var cw := float(c.get("W", 0))
-		var m_side := Mats.surface(qd.get("piso_calcada", "calcada"))
 		var x0 := rect.position.x
 		var z0 := rect.position.y
 		var x1 := rect.end.x
 		var z1 := rect.end.y
 		var h := CURB_H
-		# laterais (meio-fio)
-		b.quad(Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1), Vector3.BACK, m_curb)
-		b.quad(Vector3(x1, 0, z0), Vector3(x0, 0, z0), Vector3(x0, h, z0), Vector3(x1, h, z0), Vector3.FORWARD, m_curb)
-		b.quad(Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3.RIGHT, m_curb)
-		b.quad(Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0), Vector3.LEFT, m_curb)
-		# pedra do meio-fio (faixa de 15 cm no topo da borda)
 		var k := 0.15
-		_rect_quad(b, Rect2(x0, z0, x1 - x0, k), h, m_curb)
-		_rect_quad(b, Rect2(x0, z1 - k, x1 - x0, k), h, m_curb)
-		_rect_quad(b, Rect2(x0, z0 + k, k, z1 - z0 - 2 * k), h, m_curb)
-		_rect_quad(b, Rect2(x1 - k, z0 + k, k, z1 - z0 - 2 * k), h, m_curb)
 		var ix0 := x0 + maxf(cw, k)
 		var iz0 := z0 + maxf(cn, k)
 		var ix1 := x1 - maxf(ce, k)
 		var iz1 := z1 - maxf(cs, k)
-		# calçadas (anel)
-		if cn > 0.0:
-			_rect_quad(b, Rect2(x0 + k, z0 + k, x1 - x0 - 2 * k, cn - k), h, m_side)
-		if cs > 0.0:
-			_rect_quad(b, Rect2(x0 + k, z1 - cs, x1 - x0 - 2 * k, cs - k), h, m_side)
-		if cw > 0.0:
-			_rect_quad(b, Rect2(x0 + k, iz0, cw - k, iz1 - iz0), h, m_side)
-		if ce > 0.0:
-			_rect_quad(b, Rect2(x1 - ce, iz0, ce - k, iz1 - iz0), h, m_side)
 		# miolo
 		var miolo: String = qd.get("miolo", "")
 		if miolo != "" and ix1 > ix0 and iz1 > iz0:
@@ -371,7 +375,7 @@ static func _build_quadras(r: Result) -> void:
 			_rect_quad(b, court.grow(1.0), h + 0.003, Mats.surface("cimento_liso"))
 			_rect_quad(b, court, h + 0.004, Mats.surface(qe.get("piso", "quadra_cimento")))
 			_court_lines(b, court, h + 0.006)
-		_box_collider(body, rect, 0.0, h)
+		StreetDressing.quadra_collision(r, body, qi)
 		r.walk_rects.append(rect)
 	var mi := MeshInstance3D.new()
 	mi.name = "quarteiroes"
@@ -582,6 +586,7 @@ static func _build_street_furniture(r: Result) -> void:
 					var p := _road_pt(rd, t, 0.0)
 					add.call("palmeira", Vector3(p.x, 0.2, p.y), rng.randf() * TAU, 0.25)
 					t += palm_every
+	r.street_items = groups
 	for obj in groups:
 		_multimesh(r.root, "rua_" + obj, ObjectBuilder.mesh_for(obj, 0), groups[obj])
 	# lâmpadas acesas à noite (o brilho; a luz de verdade vem do StreetLights)

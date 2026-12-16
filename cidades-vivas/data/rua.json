@@ -1,0 +1,54 @@
+{
+ "_doc": "Acabamento da rua (StreetDressing). Calçada à brasileira: cada lote calça o seu trecho, então a calçada muda de piso de casa em casa. 'calcada.por_tipo' sorteia, com peso, o piso do trecho de cada prédio pelo 'tipo' dele; '@verde' é calçada verde (grama na faixa de serviço e no acesso, cimento na faixa livre) e '@servico:<piso>' é o piso com uma faixa de cimento junto ao meio-fio. Trechos sem dono usam 'sem_dono' (ou o 'piso_calcada' da quadra); quadra com praça usa 'praca'. Tipos em 'tatil' ganham linha de piso tátil direcional e alerta na porta. 'meio_fio' escolhe a pedra por prioridade da rua; 'proibido' pinta de amarelo as esquinas e a frente dos prédios públicos. Rampas rebaixadas saem em toda ponta de faixa de pedestre; bocas de lobo a cada 'boca_lobo_cada' metros; golas de terra nas árvores da calçada, parte delas com o tronco caiado; folhas secas debaixo das copas.",
+ "calcada": {
+  "por_tipo": {
+   "residencia": [["calcada_cimento_velho", 3], ["ladrilho_hidraulico_vermelho", 2], ["ladrilho_hidraulico_amarelo", 1], ["ladrilho_hidraulico_cinza", 1], ["pedra_portuguesa", 1], ["calcada_queimado", 1], ["ceramica_antiderrapante", 1], ["@verde", 2]],
+   "apartamentos": [["pedra_portuguesa", 2], ["granito_calcada", 2], ["@servico:intertravado_cinza", 2], ["ceramica_antiderrapante", 1], ["ladrilho_hidraulico_cinza", 1], ["@servico:granito_calcada", 1]],
+   "comercio": [["ceramica_antiderrapante", 2], ["ladrilho_hidraulico_amarelo", 1], ["granito_calcada", 1], ["calcada_queimado", 2], ["intertravado_vermelho", 1]],
+   "publico": [["intertravado_cinza", 2], ["intertravado_vermelho", 1]]
+  },
+  "sem_dono": "calcada",
+  "praca": "intertravado_vermelho",
+  "faixa_servico": "calcada_cimento_velho",
+  "faixa_servico_largura": 0.7,
+  "verde_grama": "grama_aparada",
+  "verde_faixa_livre": "calcada_cimento_velho",
+  "verde_faixa_livre_largura": 1.3,
+  "junta": "#3b3935",
+  "tatil": ["publico"],
+  "tatil_direcional_x": "piso_tatil_direcional_x",
+  "tatil_direcional_z": "piso_tatil_direcional_z",
+  "tatil_alerta": "piso_tatil_alerta",
+  "tatil_distancia_meio_fio": 1.45
+ },
+ "meio_fio": {
+  "avenida": "meio_fio_granito",
+  "rua": [["meio_fio_branco", 3], ["meio_fio", 2]],
+  "sem_rua": "meio_fio",
+  "proibido": "meio_fio_amarelo",
+  "esquina": 5.5
+ },
+ "rampa": {
+  "piso": "calcada_queimado",
+  "alerta": "piso_tatil_alerta"
+ },
+ "boca_lobo_cada": 38.0,
+ "boca_lobo_esquina": 9.0,
+ "boca_lobo_tampa": "calcada_queimado",
+ "grelha": "metal_escuro",
+ "breu": "#0c0c0b",
+ "gola": {
+  "terra": "terra_gola",
+  "borda": "meio_fio",
+  "lado": 1.1
+ },
+ "caiacao": {
+  "chance": 0.45,
+  "cor": "#ebe9e1"
+ },
+ "folhas": {
+  "arvores": {"arvore_copa": "folhas_secas", "arvore_ipe": "flores_ipe"},
+  "raio": 2.2,
+  "sarjeta": 0.4
+ }
+}
