@@ -534,3 +534,18 @@ Próximos passos:
 - Save de verdade para o "Continuar". Sons de menu e clique.
 - Minimapa: ícones de lojas/serviços e zoom automático com a velocidade.
 - Controle: ainda não há suporte a controle (gamepad) na câmera nem na roda.
+## Interiores, veículos com gente e interiores acessíveis · branch `claude/project-thread-p1dc07` (PR 173)
+
+**Feito**
+- Interiores únicos e coerentes com a fachada para cada prédio (`scripts/world/interior/`: `interior_gen.gd`, `furnisher.gd`, `household_plan.gd`). Na Costa Verde, o `InteriorStreamer` troca a caixa do mapa pelo prédio de verdade a 12 m: gera em segundo plano com cache em disco e monta em fatias.
+- Frota de 48 modelos com cabine por dentro (`data/vehicles/frota.json`, gerado por `tools/content/frota.py`). Carros refinados: para-choques moldados, faróis e lanternas que dobram a quina, grade, 4 desenhos de roda, vincos, palhetas e rack.
+- `VehicleCrew`: todo veículo andando leva gente da simulação. O jogador aparece ao volante.
+- Interiores acessíveis: 96% dos prédios do mapa já davam para entrar andando. Prédios altos liberados (`MAX_FLOORS` 40). Na montagem, telhado retangular sai numa peça só e as paredes saem por faixas de fileiras (`WALL_ROWS`), e o pico caiu de 189 para ~70 ms.
+- Testes: `vehicle_test`, `interior_test --n=48`, `cv_interior_test` e `enter_test` (anda de verdade da calçada até dentro, arromba se estiver trancado, e sai; `--alto` testa prédios altos). Também `preview_cars` (fotos de cada carro) e `bench_cars` (tempo de montagem).
+
+**Em aberto / próximos passos**
+1. Barraco em morro (`enter_test --n=5`, alvo 4): o jogador para a ~1,5 m da entrada. O piso fica 0,27 m acima da rua e nenhum raio acha obstáculo. Ver a foto (`--out`). A suspeita é a laje/base do prédio ou a borda do terreno. Uma solução provável é pôr degraus na porta principal quando `piso - chão > 0,12` (no `_finish_build` do streamer, como filho do prédio).
+2. Pico de ~70 ms ainda vem dos móveis ou das portas em prédio grande; dá para fatiar mais.
+3. Geração de prédio alto leva ~7 s fora da tela. Tudo bem para prédio raro, mas com muitos juntos no centro a fila de 2 tarefas atrasa os vizinhos. Dá para priorizar o prédio mais perto ou o que tem a porta em frente ao jogador.
+4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
+5. Entrar de carro, garagem e elevador ainda não existem.
