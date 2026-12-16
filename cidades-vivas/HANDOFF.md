@@ -16,7 +16,9 @@ português do Brasil.
   página do GDD (artifact `9327f8f9-e134-46f4-a708-89126b4fdc3e`; fonte em `index.html` +
   `index.json` + `gdd/*.md`, marked via cdn.jsdelivr).
 - Entregar exe Windows: export preset "Windows" (embed_pck), zip, partes de 20 MB, copiar
-  para `C:\Users\fraga\Downloads\CidadesVivas-teste\vN\` (última entregue: v3; próxima v4). Página do GDD: última versão 1797425496-b230.
+  para `D:\CidadesVivas\builds\vN\` (desde 16/12/2026 todo o desenvolvimento fica em
+  `D:\CidadesVivas\`: código em `codigo\`, builds em `builds\`, dados pesados em `dados-gerados\`;
+  as versões antigas ficaram em `C:\Users\fraga\Downloads\CidadesVivas-teste\`) (última entregue: v3; próxima v4). Página do GDD: última versão 1797425496-b230.
 
 ## Regras que não mudam (ActionGate, cap. 7.5)
 
