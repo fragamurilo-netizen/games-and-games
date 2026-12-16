@@ -249,7 +249,7 @@ Números do último assado (~400 s em resolução cheia): 16 rodovias, ~6.100 ru
 ~255 mil prédios (115 mil barracos, 52 mil casas, 31 mil palafitas...). Por cidade: Nova Paulânia
 88 mil, Ribeira do Norte 63 mil, Porto Aurora 58 mil, Planalto Central 31 mil, Serra Azul 11 mil.
 
-Para assar de novo: `pip install numpy scipy pillow` e
+Para assar de novo: `pip install numpy scipy pillow numba` e
 `python3 tools/world/bake_world.py` (rápido, sem saída: `--rapido`; só imagem: `--preview`).
 A imagem com nomes sai em `/tmp/mapa_nomes.png`.
 
@@ -290,6 +290,43 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
 - `tools/preview_world.gd`: fotos em vários lugares (`--lugares=`, `--esconder=rios,lagos`) ou
   `--medir` (tempo por célula, sem tela). Medido: montar 40–65 ms por célula na thread, virar nó
   5–10 ms na thread principal (ok para 40 m/s).
+
+### Feito na rodada do mapa detalhado (branch `claude/project-thread-mphh09`, em cima da `an0np9`)
+
+Pedido do Murilo: mapa inteiro com detalhe e realismo extremos, sem limite de tamanho ou escopo.
+
+- **Relevo com erosão fluvial** (`tools/world/terra.py`, numba): o relevo autoral vira "alvo" e a
+  erosão (stream-power implícito com relaxação, priority-flood, D8 sorteado) cava vales e
+  espigões até o equilíbrio. `IT` e `KDT` no ambiente mudam iterações e força.
+- **Córregos** tirados da vazão acumulada (`build_creeks`): 175 (672 km), com nome
+  ("Córrego/Ribeirão ..."), leito cavado e mata ciliar.
+- **Ruas por campo de direções** (`tools/world/streets.py`, numba): linhas de fluxo espaçadas
+  seguindo curva de nível, margem d'água, avenidas autorais e ângulo do bairro. Pontes sobre
+  córrego e rio (bandeira 2 por ponto), fecho de anel, sem espiral. `_grid_lines` do
+  `cityplan.py` ficou sem uso.
+- **Mancha urbana orgânica**: distância com ruído e fita ao longo das rodovias, bairros por
+  Voronoi distorcido, encosta íngreme fica de fora.
+- **Nomes de rua** (`tools/world/nomes.py` + `data/names.json`): gente com título, santos, datas,
+  árvores, aves, pedras, estados; becos e travessas na favela. ~7 mil nomes.
+- **Áreas** (`areas` no `mundo.json`, `WorldData.areas_in_cell`, `WorldCell._area`): praças
+  (coreto, chafariz ou monumento, bancos, postes), campos de terra e de grama com traves,
+  cemitérios murados com capela e túmulos (terreno reservado ANTES de traçar as ruas, em
+  `_reserve`), escolas muradas, rodoviárias. O relevo é nivelado embaixo de campo e rodoviária.
+- **Campo**: glebas com talhões retangulares girados, pivôs centrais, desmate em espinha de peixe
+  na Amazônia, vicinais com três gerações de ramal, cerca de arame ao longo das estradas rurais
+  (`_rural_fence`).
+- Minimapa ligado ao mapa do estado (`hud.gd`, uma linha). `preview_world` ganhou
+  `--ponto=nome:x:z:zoom[:yaw[:hora]]`. `tools/world/zoom.py` desenha planta de perto a partir de
+  `--despejo arquivo.pkl` do assador.
+- Nomes reais trocados: a avenida da orla de Porto Aurora virou "Av. Almirante Teodoro Brandão";
+  em `costa_verde.json` saíram Conselheiro Nébias, Ana Costa, Vinte e Três de Maio, Radial Leste,
+  Eixo Monumental e Eixo Rodoviário.
+- Último assado (~370 s): 15.115 ruas, 343 mil prédios, 332 praças, 147 escolas, 29 campos,
+  7 cemitérios, 4 rodoviárias. `--tool=check` passa.
+
+Falta refinar: mancha de Nova Paulânia ainda arredondada; bordas de bioma um pouco geométricas;
+campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão; rodovias acabam
+na borda das cidades em vez de virar avenida.
 
 ### Próximos passos (na ordem)
 
