@@ -448,12 +448,7 @@ func _crowd_step(delta: float) -> void:
 	var pp := Vector3.INF
 	if game.player and game.player.vehicle == null:
 		pp = game.player.global_position
-	crowd.step(minf(delta, 0.1), _seen, pp, self)
-
-
-## Fala daqui a `secs` segundos reais (resposta a quem falou antes).
-func say_later(p: Person, text: String, secs: float) -> void:
-	_lines.append([_clock + secs, p, text])
+	crowd.step(minf(delta, 0.25), _seen, pp, self)
 
 
 func _on_screen() -> Array:

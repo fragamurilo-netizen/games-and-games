@@ -27,6 +27,7 @@ const MAX_OFF_IN := 0.4        ## dentro de prédio (corredor, porta)
 const HOLD := 0.55             ## s parado depois do encontrão
 const YIELD_T := 1.8           ## s: cruzando, se o encontro é antes disso quem chega depois cede
 const PACE_RATE := 3.0         ## quão rápido o passo muda (por s)
+const VIEW_COS := 0.35         ## cosseno da metade do campo de visão para ceder a vez (~70°)
 
 var stats := {"desvios": 0, "esbarroes": 0, "separados": 0, "cedeu": 0, "desculpas": 0, "reclamou": 0}
 var _hold: Dictionary = {}     # id -> segundo em que solta
@@ -117,7 +118,8 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 					var qf := _fwd(q)
 					var facing := qf.dot(fwd)
 					# cruzando: quem chega depois ao ponto de encontro diminui e deixa passar
-					if q_moving and facing > -0.5 and facing < 0.6 and dist < look + 1.5:
+					# (só vê quem está à frente: quem vem pelo lado, de fora da vista, pega de surpresa)
+					if q_moving and facing > -0.5 and facing < 0.6 and dist < look + 1.5 and ahead > dist * VIEW_COS:
 						var v := fwd * spd - qf * _speed(q)
 						var vv := v.length_squared()
 						if vv > 0.01:
@@ -282,4 +284,4 @@ func _talk(hitter: Person, hit: Person, hard: bool, life: Node) -> void:
 		stats["reclamou"] += 1
 	if text != "":
 		# responde um instante depois de ouvir a desculpa (ou do susto)
-		life.say_later(hit, text, 0.7 if sorry else 0.25)
+		life._say_later(hit, text, 0.7 if sorry else 0.25)

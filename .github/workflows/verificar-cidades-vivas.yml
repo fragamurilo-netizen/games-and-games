@@ -56,3 +56,5 @@ jobs:
         run: bash tools/ci_run.sh traffic_test
       - name: Vida dos moradores (reação, memória, conversa, notícia de boca em boca, agenda)
         run: bash tools/ci_run.sh life_test
+      - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
+        run: bash tools/ci_run.sh crowd_test

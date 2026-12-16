@@ -323,8 +323,8 @@ func _compute(p: String) -> Array:
 		# encontrão forte: tronco joga para o lado oposto ao golpe, braços abrem para se equilibrar
 		var k3 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3 * action_side) * qx(-8 * k3)
-		_arm(r, 1, 10 + 35 * k3, 40 * k3, 20)
-		_arm(r, -1, 10 + 35 * k3, 40 * k3, 20)
+		_arm(r, 1, 8 + 14 * k3, 6 + 34 * k3, 25 + 30 * k3)
+		_arm(r, -1, 8 + 14 * k3, 6 + 34 * k3, 25 + 30 * k3)
 		_head(r, 10 * k3)
 	elif action == "esbarrao":
 		# ombro com ombro: o ombro batido vai para trás (tronco gira para o lado do outro), o
@@ -335,7 +335,7 @@ func _compute(p: String) -> Array:
 		r[B.COLUNA] = r[B.COLUNA] * qy(22 * snap * s) * qz(7 * snap * s) * qx(-5 * snap)
 		r[B.PEITO] = r[B.PEITO] * qy(12 * snap * s)
 		r[B.CABECA] = r[B.CABECA] * qy(25 * snap * s)
-		_arm(r, 1 if s > 0.0 else -1, 18 * snap, 22 * snap, 30 + 25 * snap)
+		_arm(r, 1 if s > 0.0 else -1, 4 + 6 * snap, 6 + 10 * snap, 20 + 30 * snap)
 		root += Vector3(-0.02 * H * snap * s, 0, -0.035 * H * snap)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)

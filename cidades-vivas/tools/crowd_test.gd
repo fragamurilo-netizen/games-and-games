@@ -64,6 +64,11 @@ func _stand(p: Person, at: Vector3) -> void:
 
 func _run() -> void:
 	var t_start := Time.get_ticks_msec()
+	_unit()
+	if OS.get_cmdline_user_args().has("--so-logica"):
+		print("%s em %d ms" % ["ok" if _fails == 0 else "%d FALHAS" % _fails, Time.get_ticks_msec() - t_start])
+		get_tree().quit(0 if _fails == 0 else 1)
+		return
 	g = load("res://scripts/game_root.gd").new()
 	g.name = "Jogo"
 	add_child(g)
@@ -79,7 +84,9 @@ func _run() -> void:
 	for p: Person in life._on_screen():
 		if p.is_adult() and p.ride.is_empty() and p.swim.is_empty() and p.state != Person.FLEE and g.npcs.bodies.has(p.id):
 			pool.append(p)
-	print("%d adultos com corpo na tela" % pool.size())
+	var f0 := Engine.get_process_frames()
+	await _secs(2.0)
+	print("%d adultos com corpo na tela; %.1f quadros por segundo" % [pool.size(), (Engine.get_process_frames() - f0) / 2.0])
 	if pool.size() < 4:
 		_fail("menos de 4 adultos na tela para o teste")
 		get_tree().quit(1)
@@ -89,103 +96,19 @@ func _run() -> void:
 	var b: Person = pool[1]
 	var st: Dictionary = life.crowd.stats
 
-	# a) dois andando de frente na mesma linha: cada um desvia para a sua direita e passam
-	_send(a, c + Vector3(-6, 0, 0), c + Vector3(6, 0, 0), false)
-	_send(b, c + Vector3(6, 0, 0), c + Vector3(-6, 0, 0), false)
-	var dodges0 := int(st["desvios"])
-	var bumps0 := int(st["esbarroes"])
-	var closest := 99.0
-	var lean := 0.0
-	var side_a := 0.0
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 9000 and a.pos.x < b.pos.x + 1.0:
-		await get_tree().process_frame
-		if _flat(a, b) < closest:
-			closest = _flat(a, b)
-			side_a = a.pos.z - c.z
-		lean = maxf(lean, absf(a.dodge))
-	var nba: NpcBody = g.npcs.bodies.get(a.id)
-	print("de frente: passaram a %.2f m, %d desvios, ombro até %.2f, quem ia para leste foi %.2f m para o lado, encontrões %d" % [closest, int(st["desvios"]) - dodges0, lean, side_a, int(st["esbarroes"]) - bumps0])
-	if a.pos.x < b.pos.x:
-		_fail("os dois que vinham de frente não conseguiram passar um pelo outro")
-	if closest < 0.55:
-		_fail("os dois que vinham de frente chegaram a %.2f m (um por dentro do outro)" % closest)
-	if int(st["desvios"]) - dodges0 < 2 or lean < 0.25:
-		_fail("não houve desvio de verdade (nem ombro virado)")
-	if side_a < 0.05:
-		_fail("quem ia para leste não desviou para a própria direita (+Z)")
-	if int(st["esbarroes"]) != bumps0:
-		_fail("dois andando de frente se esbarraram em vez de desviar")
-
-	# b) alguém parado no caminho: quem anda dá a volta e o parado fica onde está
-	_send(a, c + Vector3(-6, 0, 0), c + Vector3(6, 0, 0), false)
-	_stand(b, c)
-	var b0 := b.pos
-	closest = 99.0
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 9000 and a.pos.x < c.x + 2.0:
-		await get_tree().process_frame
-		closest = minf(closest, _flat(a, b))
-	print("parado no caminho: passou a %.2f m; o parado saiu %.2f m do lugar" % [closest, b0.distance_to(b.pos)])
-	if a.pos.x < c.x + 2.0:
-		_fail("quem andava ficou preso atrás de quem estava parado")
-	if closest < 0.55:
-		_fail("quem andava passou por dentro de quem estava parado (%.2f m)" % closest)
-
-	# c) dois andando que se cruzam em ângulo reto: um cede a vez, sem encontrão
-	var yield0 := int(st["cedeu"])
-	bumps0 = int(st["esbarroes"])
-	_send(a, c + Vector3(-5, 0, 0), c + Vector3(6, 0, 0), false)
-	_send(b, c + Vector3(0, 0, -5), c + Vector3(0, 0, 6), false)
-	closest = 99.0
-	var slowest := 1.0
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 8000 and (a.pos.x < c.x + 3.0 or b.pos.z < c.z + 3.0):
-		await get_tree().process_frame
-		closest = minf(closest, _flat(a, b))
-		slowest = minf(slowest, minf(a.pace, b.pace))
-	print("cruzando: %d cedeu, passo mais lento %.2f, mínimo %.2f m, encontrões %d" % [int(st["cedeu"]) - yield0, slowest, closest, int(st["esbarroes"]) - bumps0])
-	if int(st["cedeu"]) == yield0 or slowest > 0.8:
-		_fail("quem cruzava o caminho do outro não cedeu a vez")
-	if closest < 0.55:
-		_fail("os dois que se cruzavam entraram um no outro (%.2f m)" % closest)
-	if int(st["esbarroes"]) != bumps0:
-		_fail("dois andando que se cruzaram se esbarraram")
-	if a.pos.x < c.x + 3.0 or b.pos.z < c.z + 3.0:
-		_fail("os dois que se cruzavam ficaram travados")
-
-	# d) alguém correndo cruza com quem vem andando de lado: encontrão; o pedestre cambaleia
-	var bump_a := a.bump
+	# encontrão no jogo: o corpo anima
 	var bump_b := b.bump
-	bumps0 = int(st["esbarroes"])
-	var lead := 3.0 * SimWorld.RUN / SimWorld.WALK
-	_send(a, c + Vector3(-lead, 0, 0), c + Vector3(lead + 6.0, 0, 0), true)
-	_send(b, c + Vector3(0, 0, -3.0), c + Vector3(0, 0, 9.0), false)
-	closest = 99.0
-	var said := ""
-	var held := false
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 5000:
-		await get_tree().process_frame
-		closest = minf(closest, _flat(a, b))
-		if b.line != "" and said == "":
-			said = b.line
-		if b.bump != bump_b and b.pace < 0.05:
-			held = true
+	_send(a, c + Vector3(-1.0, 0, 0), c + Vector3(6, 0, 0), true)
+	_stand(b, c + Vector3(-0.5, 0, 0))
+	life.crowd._cool.clear()
+	life.crowd._bump(a, b, true, false, life)
+	await _secs(1.0)
 	var nb: NpcBody = g.npcs.bodies.get(b.id)
-	print("encontrão: %d (corredor %d, pedestre %d, pedestre cambaleou %s, parou %s), mínimo %.2f m, pedestre disse \"%s\"" % [int(st["esbarroes"]) - bumps0, a.bump - bump_a, b.bump - bump_b, b.bump_hard, held, closest, said])
-	if b.bump == bump_b or a.bump == bump_a:
-		_fail("corredor cruzou com pedestre e não houve encontrão")
-	if not b.bump_hard:
-		_fail("o pedestre atingido pelo corredor não cambaleou")
-	if not held:
-		_fail("o pedestre não perdeu o passo depois do encontrão")
-	if said == "":
-		_fail("quem levou o encontrão não disse nada")
+	print("encontrão no jogo: pedestre cambaleou %s, corpo animou %s" % [b.bump_hard, nb != null and nb._bump == b.bump])
+	if b.bump == bump_b or not b.bump_hard:
+		_fail("quem levou o encontrão de alguém correndo não cambaleou")
 	if nb == null or nb._bump != b.bump:
 		_fail("o corpo não animou o encontrão")
-	if closest < 0.3:
-		_fail("no encontrão um entrou no outro (%.2f m)" % closest)
 
 	# e) cada um do seu jeito: o educado pede desculpa e o calmo aceita; o grosso não pede e o
 	#    nervoso reclama
@@ -205,8 +128,11 @@ func _run() -> void:
 		life.crowd._cool.clear()
 		life.crowd._bump(a, b, true, true, life)
 		var la := a.line
-		await _secs(1.2)
-		var lb := b.line
+		var lb := ""
+		var tw := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - tw < 2500 and lb == "":
+			await get_tree().process_frame
+			lb = b.line
 		var ok_a: bool = (la == "") if pair[3] == "" else la in DB.lines.get(pair[3], [])
 		var ok_b: bool = lb in DB.lines.get(pair[4], [])
 		print("jeito (amabilidade %.2f / %.2f): quem bateu disse \"%s\", quem levou respondeu \"%s\"" % [pair[0], pair[1], la, lb])
@@ -214,41 +140,6 @@ func _run() -> void:
 			_fail("a resposta ao encontrão não bateu com o jeito (esperado %s / %s)" % [pair[3], pair[4]])
 	ma.axes = keep_a
 	mb.axes = keep_b
-
-	# f) um em cima do outro (como quem sai pela mesma porta): são afastados
-	_stand(a, c + Vector3(0.05, 0, 0))
-	_stand(b, c)
-	await _secs(1.5)
-	print("mesmo lugar: depois de 1,5 s estão a %.2f m" % _flat(a, b))
-	if _flat(a, b) < 0.55:
-		_fail("dois no mesmo lugar não foram afastados (%.2f m)" % _flat(a, b))
-
-	# g) multidão: 10 pessoas indo e vindo na mesma calçada
-	var crowd: Array = pool.slice(0, mini(pool.size(), 10))
-	for i in crowd.size():
-		var e := i % 2 == 0
-		var z := c.z + float(i % 3) * 0.35 - 0.35
-		var x0 := c.x + (-7.0 if e else 7.0) + float(i / 2) * (-1.3 if e else 1.3)
-		_send(crowd[i], Vector3(x0, c.y, z), Vector3(c.x + (9.0 if e else -9.0), c.y, z), false)
-	var worst := 99.0
-	var arrived := 0
-	t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 14000:
-		await get_tree().process_frame
-		for i in crowd.size():
-			for j in range(i + 1, crowd.size()):
-				var x: Person = crowd[i]
-				var y: Person = crowd[j]
-				if x.state == Person.WALK and y.state == Person.WALK:
-					worst = minf(worst, _flat(x, y))
-	for p: Person in crowd:
-		if p.state != Person.WALK:
-			arrived += 1
-	print("multidão: %d pessoas, menor distância entre dois andando %.2f m, %d chegaram em 14 s" % [crowd.size(), worst, arrived])
-	if worst < 0.4:
-		_fail("na multidão dois ficaram um dentro do outro (%.2f m)" % worst)
-	if arrived < crowd.size() - 1:
-		_fail("a multidão travou: só %d de %d chegaram" % [arrived, crowd.size()])
 
 	# h) na rua inteira: ninguém de pé dentro de ninguém
 	await _secs(4.0)
@@ -269,3 +160,198 @@ func _run() -> void:
 		_fail("%d pares de moradores ocupando o mesmo lugar" % inside)
 	print("%s em %d ms" % ["ok" if _fails == 0 else "%d FALHAS" % _fails, Time.get_ticks_msec() - t_start])
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+# ------------------------------------------------------------------ sem o jogo, a 60 quadros por segundo
+
+const DT := 1.0 / 60.0
+
+
+func _u_person(id: int, from: Vector3, to: Vector3, run := false) -> Person:
+	var p := Person.new()
+	p.id = id
+	p.age = 30
+	p.pos = from
+	p.bid = -1
+	p.pose = "andar"
+	p.state = Person.WALK
+	p.running = run
+	p.path = PackedVector3Array([from, to])
+	p.path_i = 1
+	p.yaw = atan2(to.x - from.x, to.z - from.z)
+	return p
+
+
+func _u_stand(id: int, at: Vector3) -> Person:
+	var p := Person.new()
+	p.id = id
+	p.age = 30
+	p.pos = at
+	p.state = Person.ACT
+	p.pose = "em_pe"
+	return p
+
+
+func _u_walk(p: Person, dt: float) -> void:
+	## O mesmo passo do RegionSim._step (na tela).
+	if p.state != Person.WALK and p.state != Person.FLEE:
+		return
+	var rem := (SimWorld.RUN if p.running else SimWorld.WALK) * dt * p.pace
+	while rem > 0.0 and p.path_i < p.path.size():
+		var t := p.path[p.path_i]
+		var d := t - p.pos
+		d.y = 0
+		var dist := d.length()
+		if dist > 0.05:
+			p.yaw = atan2(d.x, d.z)
+		if dist <= rem:
+			p.pos = Vector3(t.x, p.pos.y, t.z)
+			p.path_i += 1
+			rem -= dist
+		else:
+			p.pos += d / dist * rem
+			rem = 0.0
+	if p.path_i >= p.path.size():
+		p.state = Person.ACT
+		p.pose = "em_pe"
+
+
+## Roda até `secs` segundos (ou até todos chegarem); `watch(t)` a cada quadro. Devolve o menor
+## afastamento entre quaisquer dois.
+func _u_run(cr: Crowd, people: Array, secs: float, watch := Callable()) -> float:
+	var worst := 99.0
+	var t := 0.0
+	while t < secs:
+		cr.step(DT, people, Vector3.INF, null)
+		for p: Person in people:
+			_u_walk(p, DT)
+		for i in people.size():
+			for j in range(i + 1, people.size()):
+				worst = minf(worst, _flat(people[i], people[j]))
+		if watch.is_valid():
+			watch.call(t)
+		t += DT
+		if t > 1.0 and people.all(func(p: Person) -> bool: return p.state != Person.WALK and p.state != Person.FLEE):
+			break
+	return worst
+
+
+func _unit() -> void:
+	# a) de frente: cada um desvia para a sua direita (quem vai para +X vai para +Z) e passam
+	var cr := Crowd.new()
+	var a := _u_person(1, Vector3(-6, 0, 0), Vector3(6, 0, 0))
+	var b := _u_person(2, Vector3(6, 0, 0), Vector3(-6, 0, 0))
+	var info := {"side": 0.0, "lean": 0.0}
+	var w := _u_run(cr, [a, b], 20.0, func(_t: float) -> void:
+		if absf(a.pos.x - b.pos.x) < 0.5:
+			info["side"] = a.pos.z
+		info["lean"] = maxf(float(info["lean"]), absf(a.dodge)))
+	print("de frente: menor distância %.2f m, quem ia para +X passou a %.2f m para o lado, ombro até %.2f, %s" % [w, info["side"], info["lean"], cr.stats])
+	if a.state == Person.WALK or b.state == Person.WALK:
+		_fail("os dois que vinham de frente não chegaram")
+	if w < 0.6:
+		_fail("de frente chegaram a %.2f m" % w)
+	if float(info["side"]) < 0.1:
+		_fail("quem ia para +X não desviou para a própria direita (+Z)")
+	if float(info["lean"]) < 0.25:
+		_fail("não virou o ombro ao desviar")
+	if int(cr.stats["esbarroes"]) > 0:
+		_fail("de frente se esbarraram em vez de desviar")
+
+	# b) parado no caminho: dá a volta, o parado fica onde está
+	cr = Crowd.new()
+	a = _u_person(1, Vector3(-6, 0, 0), Vector3(6, 0, 0))
+	b = _u_stand(2, Vector3.ZERO)
+	w = _u_run(cr, [a, b], 20.0)
+	print("parado no caminho: menor distância %.2f m, o parado saiu %.2f m" % [w, b.pos.length()])
+	if a.state == Person.WALK:
+		_fail("ficou preso atrás de quem estava parado")
+	if w < 0.6:
+		_fail("passou por dentro de quem estava parado (%.2f m)" % w)
+
+	# c) cruzando em ângulo reto, chegando juntos: um cede a vez, sem encontrão
+	cr = Crowd.new()
+	a = _u_person(1, Vector3(-5, 0, 0), Vector3(6, 0, 0))
+	b = _u_person(2, Vector3(0, 0, -5), Vector3(0, 0, 6))
+	var slow := {"v": 1.0}
+	w = _u_run(cr, [a, b], 20.0, func(_t: float) -> void: slow["v"] = minf(float(slow["v"]), minf(a.pace, b.pace)))
+	print("cruzando: menor distância %.2f m, passo mais lento %.2f, %s" % [w, slow["v"], cr.stats])
+	if a.state == Person.WALK or b.state == Person.WALK:
+		_fail("os dois que se cruzavam travaram")
+	if int(cr.stats["cedeu"]) == 0 or float(slow["v"]) > 0.8:
+		_fail("ninguém cedeu a vez ao cruzar")
+	if w < 0.6 or int(cr.stats["esbarroes"]) > 0:
+		_fail("os dois que se cruzavam se encostaram (%.2f m, %d encontrões)" % [w, int(cr.stats["esbarroes"])])
+
+	# d) corredor cruza com pedestre: encontrão, os dois perdem o passo, o pedestre cambaleia
+	cr = Crowd.new()
+	var lead := 5.0 * SimWorld.RUN / SimWorld.WALK
+	a = _u_person(1, Vector3(-lead, 0, 0), Vector3(8, 0, 0), true)
+	b = _u_person(2, Vector3(0, 0, -5), Vector3(0, 0, 6))
+	var stop := {"v": false}
+	w = _u_run(cr, [a, b], 20.0, func(_t: float) -> void:
+		if b.bump > 0 and b.pace < 0.05:
+			stop["v"] = true)
+	print("corredor: encontrões %d, pedestre cambaleou %s, parou %s, menor distância %.2f m" % [int(cr.stats["esbarroes"]), b.bump_hard, stop["v"], w])
+	if b.bump == 0 or not b.bump_hard:
+		_fail("corredor cruzou com pedestre sem encontrão (ou o pedestre não cambaleou)")
+	if not stop["v"]:
+		_fail("o pedestre não perdeu o passo depois do encontrão")
+	if w < 0.3:
+		_fail("no encontrão um entrou no outro (%.2f m)" % w)
+	if a.state == Person.WALK or b.state == Person.WALK:
+		_fail("depois do encontrão não seguiram caminho")
+
+	# e) fila: atrás de quem parou na calçada, espera e depois contorna; ninguém entra em ninguém
+	cr = Crowd.new()
+	var lot: Array = []
+	for i in 4:
+		lot.append(_u_person(10 + i, Vector3(-4.0 - i * 0.9, 0, 0), Vector3(8, 0, 0)))
+	lot.append(_u_stand(20, Vector3(0.5, 0, 0)))
+	w = _u_run(cr, lot, 40.0)
+	print("fila atrás de quem parou: menor distância %.2f m, %s" % [w, cr.stats])
+	if w < 0.55:
+		_fail("na fila um entrou no outro (%.2f m)" % w)
+	for p: Person in lot:
+		if p.state == Person.WALK:
+			_fail("a fila travou atrás de quem parou")
+			break
+
+	# f) dois no mesmo lugar (saindo pela mesma porta): são afastados
+	cr = Crowd.new()
+	a = _u_stand(1, Vector3(0.02, 0, 0))
+	b = _u_stand(2, Vector3.ZERO)
+	_u_run(cr, [a, b], 1.5)
+	print("mesmo lugar: afastados a %.2f m" % _flat(a, b))
+	if _flat(a, b) < 0.55:
+		_fail("dois no mesmo lugar não foram afastados")
+
+	# g) multidão: 16 pessoas indo e vindo na mesma calçada
+	cr = Crowd.new()
+	var many: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in 16:
+		var e := i % 2 == 0
+		var z := r.randf_range(-0.6, 0.6)
+		var x0 := (-8.0 if e else 8.0) + float(i / 2) * (-1.1 if e else 1.1)
+		var p := _u_person(100 + i, Vector3(x0, 0, z), Vector3(12.0 if e else -12.0, 0, z))
+		p.path = PackedVector3Array([Vector3(x0, 0, 0), Vector3(12.0 if e else -12.0, 0, 0)])
+		many.append(p)
+	var ww := {"v": 99.0}
+	_u_run(cr, many, 60.0, func(_t: float) -> void:
+		for i in many.size():
+			for j in range(i + 1, many.size()):
+				var x: Person = many[i]
+				var y: Person = many[j]
+				if x.state == Person.WALK and y.state == Person.WALK:
+					ww["v"] = minf(float(ww["v"]), _flat(x, y)))
+	var done := 0
+	for p: Person in many:
+		if p.state != Person.WALK:
+			done += 1
+	print("multidão: %d de %d chegaram, menor distância andando %.2f m, %s" % [done, many.size(), ww["v"], cr.stats])
+	if done < many.size():
+		_fail("a multidão travou: %d de %d chegaram" % [done, many.size()])
+	if float(ww["v"]) < 0.45:
+		_fail("na multidão dois ficaram um dentro do outro (%.2f m)" % ww["v"])

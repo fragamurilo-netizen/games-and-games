@@ -552,6 +552,20 @@ Feito:
   neuroticismo): desculpa, "tudo bem" ou reclamação (`data/lines.json`: `esbarrao`,
   `esbarrao_desculpa`, `esbarrao_tudo_bem`). `LifeSystem.say_later` para a resposta.
 - `Person.pace` multiplica o passo em `SimWorld._walk` e `RegionSim._step` (uma linha em cada).
-- Teste: `-- --tool=crowd_test` (uns 90 s).
+- Teste: `-- --tool=crowd_test` (uns 40 s; `--so-logica` roda só a parte sem o jogo, em 1 s, a
+  60 quadros por segundo: de frente, parado no caminho, cruzando, corredor, fila, mesmo lugar,
+  multidão de 16). No CI. Fotos das animações: `--tool=crowd_shots --out=pasta` (precisa de tela).
+- Armadilha: sem tela o jogo roda a ~4 quadros por segundo aqui; teste de movimento dentro do
+  jogo fica instável por isso. A lógica é testada fora do jogo; dentro, só a integração.
 
-Estado: em desenvolvimento; ver a PR para o que o `crowd_test` ainda acusa.
+Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
+
+Falta (por ordem de ganho):
+1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
+   (casal, família de mãos dadas) desviando como um bloco.
+2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na
+   calçada: hoje só gente e o jogador contam.
+3. Encontrão que vira discussão ou briga para quem é esquentado, passando pelo `ActionGate`.
+4. Criança correndo que esbarra em adulto e pede desculpa; idoso que cai com encontrão forte
+   (cuidar das regras de idade).
+5. Som do encontrão.
