@@ -629,7 +629,7 @@ Próximos passos:
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
-## Vida dos moradores e trânsito (PR da branch `claude/project-thread-a69srh`)
+## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
 seções "Vida interior dos moradores" e "Trânsito do mapa gerado" do `docs/ARQUITETURA.md`.
@@ -654,16 +654,26 @@ Feito:
 - `scripts/traffic/flow/responders.gd` (`Responders`): viatura e ambulância atendem os chamados
   dos moradores no mapa gerado, com sirene pelo trânsito, equipe descendo e atendendo, ferido
   indo ao hospital (ver `ARQUITETURA.md`). No teste a ambulância chegou em ~65 s e a viatura em
-  ~87 s (1 s = 1 min de jogo).
-- O desvio e o esbarrão entre moradores passaram para outra frente ("Fazer moradores desviarem
-  uns dos outros"). O meu rascunho (`Crowd`, não testado) ficou em
-  `/mnt/project-files/vida-e-transito/desvio-rascunho.patch` para ela.
+  ~87 s (1 s = 1 min de jogo). A central sorteia 8 pontos de partida e manda o de rota mais
+  curta: no mapa gerado, perto em linha reta pode ser 1 km de carro.
+- `scripts/traffic/flow/curb_parking.gd` (`CurbParking`, `region_traffic.parking`): carros
+  estacionados no meio-fio em volta do jogador, um carro fixo por vaga (mesma cor e modelo quando
+  volta), lotação por hora (rua de bairro mais cheia à noite). Rua de mão dupla tem vaga de um
+  lado só (`LaneNet.parks`) e a mão desse lado anda mais perto do eixo
+  (`estacionados.faixa_com_vaga`). Avenida e rodovia não têm vaga. São `Vehicle` PARKED de
+  verdade: o jogador pode tomar e o trânsito desvia. Teste dentro do `traffic_test`.
+- O desvio e o esbarrão entre moradores ficaram com outra frente (PR 185, já na main, `Crowd` e
+  `tools/crowd_test.gd`).
+- Atenção: o trecho "contorno de carro quebrado" do `traffic_test` falhou em 2 de 5 rodadas
+  (o carro parou atrás e não saiu pela contramão). Não achei a causa: nas rodadas com log
+  (`CV_DEBUG_TRANSITO=1`) passou. Se falhar no CI, comece por aí.
 
 Falta (próximos passos, por ordem de ganho):
 1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
    `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
    isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
-2. Carros estacionados no meio-fio das ruas do mapa gerado.
+2. Carro estacionado saindo da vaga e morador chegando e estacionando (hoje as vagas são
+   fixas; a ligação com o item 1 é natural: o carro do morador mora numa vaga perto de casa).
 3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
    Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
    rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.

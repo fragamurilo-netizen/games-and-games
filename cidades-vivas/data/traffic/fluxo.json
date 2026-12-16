@@ -255,5 +255,24 @@
    600,
    2880
   ]
+ },
+ "estacionados": {
+  "_doc": "Carros parados no meio-fio do mapa gerado (CurbParking). lotacao: classe da via -> [dia, noite]; sem a classe, não estaciona.",
+  "lotacao": {
+   "0": [
+    0.42,
+    0.7
+   ],
+   "8": [
+    0.12,
+    0.2
+   ]
+  },
+  "raio": 150,
+  "fora_da_vista": 95,
+  "vaga_m": 6.5,
+  "por_revisao": 6,
+  "trancado": 0.7,
+  "faixa_com_vaga": 0.18
  }
 }
