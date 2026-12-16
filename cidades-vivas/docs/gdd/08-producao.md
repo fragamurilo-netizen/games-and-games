@@ -52,7 +52,9 @@ O marco 1 começa por quatro PRs pequenos e testáveis, nesta ordem:
 - `sim_test --dias=30`: nenhum morador preso em lugar, nenhum dia repetido, todo emprego
   ocupado ou em processo de contratação, sem fome crônica sem causa.
 - Densidade: ≥ 1 ponto de interesse a cada 40 m de calçada (script de contagem).
-- Desempenho: 60 qps na máquina de referência no pior ponto da cidade (hora do rush).
+- Desempenho: 60 qps na máquina-alvo (o PC do dono) no pior ponto da cidade (hora do rush).
+  Tamanho em disco não entra na conta de "pronto": não há teto (README, "Tamanho e
+  máquina-alvo").
 - Testes do `ActionGate` contra menores: 100% bloqueados.
 
 ## 8.4 Formato de dados novos (resumo)
@@ -79,6 +81,7 @@ O marco 1 começa por quatro PRs pequenos e testáveis, nesta ordem:
 | Risco | Plano |
 |---|---|
 | Desempenho com ~315 mil moradores simulados | camadas de simulação + C++ cedo (marco 1), medir sempre |
+| Build e dados com dezenas de GB | dados pesados gerados por ferramenta no PC do dono, fora do git; `.pck` separado; entrega gerada no próprio PC |
 | Animação ruim derruba tudo | marco 2 inteiro dedicado; captura própria |
 | Conteúdo sexual e lojas | cenas não explícitas, regras de idade no código, checar regras da loja antes de publicar |
 | Escopo infinito | cada marco jogável; cidade nova só depois da anterior passar nas métricas |
