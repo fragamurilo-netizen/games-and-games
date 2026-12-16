@@ -403,8 +403,10 @@ static func _torso(o: Out, j: Dictionary, lk: Dictionary) -> void:
 			bust = (0.018 + fat * 0.03) * H * j["mat"] * maxf(0.0, 1.0 - absf(y - float(j["chest"])) / (0.045 * H))
 		var butt: float = (0.012 + fem * 0.008 + fat * 0.02) * H * maxf(0.0, 1.0 - absf(y - float(j["hip"]) + 0.01 * H) / (0.045 * H))
 		var shoulder_y: float = float(j["shoulder"])
-		var sh_bones_e := [[PEITO, 0.55], [OMBRO_E, 0.25], [BRACO_E, 0.2]]
-		var sh_bones_d := [[PEITO, 0.55], [OMBRO_D, 0.25], [BRACO_D, 0.2]]
+		# o lado do tronco no ombro fica por dentro da junta do braço: se seguir o braço, sobe quando
+		# o braço desce e vira uma aba em cima do ombro; segue só o peito e a clavícula
+		var sh_bones_e := [[PEITO, 0.7], [OMBRO_E, 0.3]]
+		var sh_bones_d := [[PEITO, 0.7], [OMBRO_D, 0.3]]
 		var extra := func(v: Vector2, _c: Vector3) -> Vector3:
 			var off := Vector3.ZERO
 			if v.y > 0.0 and bust > 0.0:
@@ -762,19 +764,23 @@ static func _arm(o: Out, j: Dictionary, lk: Dictionary, s: int) -> void:
 	var el: Vector3 = g[b0 + 1]
 	var wr: Vector3 = g[b0 + 2]
 	var arm_k: float = (1.0 + (j["mu"] - 0.3) * 0.9) * (1.0 + maxf(j["wt"] - 0.4, 0.0) * 0.9) * lerpf(1.0, 0.85, j["fem"]) * j["child_w"]
-	var top_in := sh + Vector3(-0.025 * H * s, 0.012 * H, 0)
-	var pts := [top_in, sh + Vector3(0.004 * H * s, -0.01 * H, 0), sh.lerp(el, 0.35), sh.lerp(el, 0.7), el, el.lerp(wr, 0.3), el.lerp(wr, 0.7), wr]
-	var radii := [0.038, 0.034, 0.03, 0.026, 0.022, 0.024, 0.019, 0.015]
+	# O braço começa num domo pequeno (o deltoide) que fica rente ao alto do tronco. Antes o primeiro
+	# anel era largo e inclinado para fora, e a borda dele passava acima do ombro como uma aba.
+	var top := sh + Vector3(-0.006 * H * s, 0.016 * H, 0)
+	var pts := [top, sh + Vector3(0.002 * H * s, 0.004 * H, 0), sh + Vector3(0.004 * H * s, -0.01 * H, 0), sh.lerp(el, 0.35), sh.lerp(el, 0.7), el, el.lerp(wr, 0.3), el.lerp(wr, 0.7), wr]
+	var radii := [0.018, 0.032, 0.034, 0.03, 0.026, 0.022, 0.024, 0.019, 0.015]
 	for i in radii.size():
 		radii[i] = float(radii[i]) * H * arm_k
 	var ob := OMBRO_E if s == 1 else OMBRO_D
-	var bones := [[[ob, 0.5], [b0, 0.5]], [[b0, 1.0]], [[b0, 1.0]], [[b0, 1.0]], [[b0, 0.5], [b0 + 1, 0.5]], [[b0 + 1, 1.0]], [[b0 + 1, 1.0]], [[b0 + 1, 0.6], [b0 + 2, 0.4]]]
+	var bones := [[[ob, 0.6], [PEITO, 0.25], [b0, 0.15]], [[ob, 0.35], [b0, 0.65]], [[b0, 1.0]], [[b0, 1.0]], [[b0, 1.0]], [[b0, 0.5], [b0 + 1, 0.5]], [[b0 + 1, 1.0]], [[b0 + 1, 1.0]], [[b0 + 1, 0.6], [b0 + 2, 0.4]]]
 	var sleeve_end: float = lk["sleeve_end"]
 	var paint := func(pos: Vector3, _v: Vector2) -> Array:
 		if pos.y > sleeve_end and lk["top"] not in ["regata", "nenhuma"]:
 			return [lk["top_col"], lk["top_mat"]]
 		return [lk["skin"], M_SKIN]
-	_limb(o, pts, radii, bones, paint, Vector3.BACK, 2.0, 0.95)
+	var ends: Array = _limb(o, pts, radii, bones, paint, Vector3.BACK, 2.0, 0.95)
+	var top_pc: Array = paint.call(top, Vector2.ZERO)
+	_cap(o, ends[0], top + Vector3(0.002 * H * s, 0.008 * H * arm_k, 0), Vector3.UP, bones[0], top_pc[0], top_pc[1])
 	# bainha da manga
 	if sleeve_end < 90.0 and lk["top"] not in ["regata", "nenhuma"]:
 		var t := 0.0
@@ -789,8 +795,12 @@ static func _arm(o: Out, j: Dictionary, lk: Dictionary, s: int) -> void:
 		var cpos := a.lerp(b, t)
 		var dir := (b - a).normalized()
 		var rr := lerpf(0.03, 0.02, t) * H * arm_k * 1.25 if bb == b0 else 0.02 * H * arm_k * 1.25
-		var r0: PackedInt32Array = _ring(o, cpos + dir * 0.012 * H, Vector3.RIGHT, Vector3.BACK, rr, rr, 2.0, 0.0, [[bb, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [lk["top_col"], lk["top_mat"]])
-		var r1: PackedInt32Array = _ring(o, cpos - dir * 0.012 * H, Vector3.RIGHT, Vector3.BACK, rr * 0.96, rr * 0.96, 2.0, 0.03, [[bb, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [lk["top_col"], lk["top_mat"]])
+		# o anel da bainha fica de frente para o braço (o braço desce aberto; um anel deitado
+		# cortava o braço na diagonal e virava uma aba saindo do ombro)
+		var hz := (Vector3.BACK - dir * Vector3.BACK.dot(dir)).normalized()
+		var hx := hz.cross(dir).normalized()
+		var r0: PackedInt32Array = _ring(o, cpos + dir * 0.012 * H, hx, hz, rr, rr, 2.0, 0.0, [[bb, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [lk["top_col"], lk["top_mat"]])
+		var r1: PackedInt32Array = _ring(o, cpos - dir * 0.012 * H, hx, hz, rr * 0.96, rr * 0.96, 2.0, 0.03, [[bb, 1.0]], func(_p: Vector3, _v: Vector2) -> Array: return [lk["top_col"], lk["top_mat"]])
 		_stitch(o, r1, r0)
 
 

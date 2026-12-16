@@ -105,7 +105,15 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.08 * bump_strength);
+	// mesma proteção do personagem: normal degenerada vira NaN e estoura em brilho branco
+	vec3 nb = abs(det) * NORMAL - grad * 0.08 * bump_strength;
+	float l2 = dot(nb, nb);
+	if (l2 > 1e-24) {
+		vec3 bn = nb * inversesqrt(l2);
+		if (dot(bn, NORMAL) > 0.2) {
+			NORMAL = bn;
+		}
+	}
 
 	ALBEDO = col;
 	ROUGHNESS = rough;

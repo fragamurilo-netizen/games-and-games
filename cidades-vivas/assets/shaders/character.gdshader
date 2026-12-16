@@ -29,7 +29,7 @@ void vertex() {
 
 void fragment() {
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float rough = 0.7;
 	float h = 0.0;
 	float spec = 0.5;
@@ -96,7 +96,17 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.012);
+	// Relevo pela derivada da tela. Na borda da silhueta (det perto de zero) e quando a pessoa fica
+	// pequena na tela a conta degenera e a normal vira zero ou NaN: a luz estoura e o brilho da tela
+	// espalha uma bola branca. Nesses casos fica a normal lisa da malha.
+	vec3 nb = abs(det) * NORMAL - grad * 0.012;
+	float l2 = dot(nb, nb);
+	if (fade > 0.0 && l2 > 1e-24) {
+		vec3 bn = nb * inversesqrt(l2);
+		if (dot(bn, NORMAL) > 0.3) {
+			NORMAL = normalize(mix(NORMAL, bn, fade));
+		}
+	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = spec;

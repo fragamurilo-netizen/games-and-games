@@ -81,6 +81,11 @@ func _run() -> void:
 	rig.yaw_deg = 100.0
 	rig._apply(true)
 	await _shot("%s/poses_lado.png" % _out)
+	# distância de jogo: confere se nada estoura em brilho quando a pessoa fica pequena na tela
+	rig.zoom = 26.0
+	rig.yaw_deg = 45.0
+	rig._apply(true)
+	await _shot("%s/longe.png" % _out)
 	get_tree().quit()
 
 
