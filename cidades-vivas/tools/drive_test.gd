@@ -118,11 +118,60 @@ func _run_car(v: Vehicle, kmh: float, frames: int, steer := 0.0) -> Array:
 	return hits
 
 
+func _door_and_damage_test(yard: Node3D) -> void:
+	var at := Vector3(5050, 0, 5000)
+	var car := _car(yard, "fastback_turbo", at, PI * 0.5, Vehicle.PARKED)
+	var pl := Player.new()
+	pl.process_mode = Node.PROCESS_MODE_DISABLED
+	pl.collision_mask = 1 | Vehicle.LAYER_VEHICLE
+	pl._walk_shape = CapsuleShape3D.new()
+	pl._walk_shape.radius = 0.3
+	pl._walk_shape.height = 1.75
+	yard.add_child(pl)
+	pl.global_position = car.exit_point()
+	await _frames(2)
+	if pl._door_distance(car) >= 1.0 or pl._car_exit(car).distance_to(pl.global_position) > 0.12:
+		_fail("porta livre do motorista não reconhecida")
+	car.speed = 5.0
+	if is_finite(pl._door_distance(car)):
+		_fail("aceitou entrada em movimento")
+	car.speed = 0.0
+	for side: float in [1.0, -1.0]:
+		var wall := car.to_global(Vector3(side * (car.width * 0.5 + 0.25), 1, 0))
+		_box(yard, Vector3(4, 2, 0.1), Transform3D(Basis.IDENTITY, wall))
+		await _frames(2)
+		var exit := pl._car_exit(car)
+		if side > 0 and (not exit.is_finite() or car.to_local(exit).x >= 0 or is_finite(pl._door_distance(car))):
+			_fail("parede na porta do motorista não desviou a saída para o outro lado")
+		if side < 0 and exit.is_finite():
+			_fail("aceitou saída com as duas portas bloqueadas")
+	var point := car.to_global(Vector3(car.width * 0.49, 0.65, 0))
+	var original := car.parts.body.mesh
+	for i in 3:
+		car.damage_at(point, -car.global_basis.x, 4.0)
+	if car.damage.dents != 1 or float(car.damage.region.esquerda) != 4.0 or original == car.parts.body.mesh:
+		_fail("contato contínuo deve amassar só uma vez e preservar o molde")
+	car.damage_at(car.to_global(Vector3(0, 0.55, car.length * 0.49)), -car.global_basis.z, 6.0)
+	if car.damage.dents != 2:
+		_fail("impacto frontal ignorado após batida lateral")
+	var bumper: Node3D = car.parts.loose.frente[0]
+	var twin := _car(yard, car.kind, at + Vector3(10, 0, 0), 0.0, Vehicle.PARKED)
+	if twin.plate == car.plate or twin.parts.body.mesh == car.parts.body.mesh:
+		_fail("o mesmo modelo deve ter placa e danos independentes")
+	car.damage_at(car.to_global(Vector3(0, 0.55, car.length * 0.49)), -car.global_basis.z, 18.0)
+	if not bumper.get_parent() is RigidBody3D or (bumper.get_node("placa") as Label3D).text != car.plate:
+		_fail("a placa não acompanhou o para-choque solto")
+	twin.queue_free()
+	pl.queue_free()
+	car.queue_free()
+
+
 func _yard_tests() -> void:
 	var yard := Node3D.new()
 	add_child(yard)
 	yard.position = Vector3(5000, 0, 5000)
 	_box(yard, Vector3(600, 1, 600), Transform3D(Basis.IDENTITY, Vector3(5000, -0.5, 5000)))
+	await _door_and_damage_test(yard)
 	# meio-fio de 15 cm com calçada larga, atravessado em diagonal a 25 km/h
 	_box(yard, Vector3(40, 0.15, 8), Transform3D(Basis.IDENTITY, Vector3(5000, 0.075, 5020)))
 	var c1 := _car(yard, "sedan", Vector3(4990, 0, 5005), deg_to_rad(35.0))
