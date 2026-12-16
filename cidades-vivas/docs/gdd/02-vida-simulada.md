@@ -108,7 +108,8 @@ empurrar, dar tapa, chorar no ombro, pedir desculpa, terminar namoro, pedir em c
 
 **Ciúme e traição**: quem tem companheiro e flerta com outro arrisca ser visto; a fofoca
 pode chegar ao parceiro; consequências vão de briga a término, separação com divisão de bens,
-vingança, ou, em quem é violento, crime passional (o jogo trata com peso).
+vingança, ou, em quem é violento, crime passional (o jogo trata com peso). O sistema completo
+de amor, vida a dois, traição, descoberta e separação está no cap. 42.
 
 ## 2.8 Ciclo da vida e gerações
 

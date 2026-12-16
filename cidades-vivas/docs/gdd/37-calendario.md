@@ -11,7 +11,7 @@ todo ano com variação (o carnaval muda de data; a final do estadual tem times 
 | **Março** | calor, chuvas | início do estadual, imposto de renda | campeonato de surf (pré) | Grande Prêmio no autódromo | colheita da uva, festa do vinho | cheia alta | volta do Congresso estadual |
 | **Abril** | ameno | Páscoa (chocolate, procissão), Tiradentes | campeonato de surf | Marcha evangélica | Páscoa alemã, chocolate em alta | Festival de Ópera | aniversário da capital (21) |
 | **Maio** | ameno | Dia das Mães (comércio lotado), Dia do Trabalho | festa da Colônia Z-3 | Parada da Diversidade | início do frio | cheia no pico, palafitas ilhadas | começo da seca |
-| **Junho** | frio no sul, seca no centro | **festas juninas**, Copa do estado | Festa Junina do Marapé | quermesses, festa da Vila Hikari | Festa do Pinhão, geada | **Festival dos Bois** (3 noites) | ipês roxos, festa junina nas satélites |
+| **Junho** | frio no sul, seca no centro | **festas juninas**, **Dia dos Namorados** (12; restaurante lotado, motel com fila), Copa do estado | Festa Junina do Marapé | quermesses, festa da Vila Hikari | Festa do Pinhão, geada | **Festival dos Bois** (3 noites) | ipês roxos, festa junina nas satélites |
 | **Julho** | frio | férias escolares | pipas nos morros | Noite Cultural (24 h de shows) | **Festival de Inverno**, alta temporada | vazante começa | seca forte, umidade baixa |
 | **Agosto** | frio e seco | Dia dos Pais, final do 1º turno | Regata da Ilha (prep.) | Festival das Lanternas (Vila Hikari) | fim da temporada | praias de rio aparecem | ipês amarelos, queimadas |
 | **Setembro** | primavera | Independência (7), desfiles | Regata da Ilha | Primavera nos parques | Festa das Flores | Círio fluvial (prep.) | desfile cívico, queimadas no pico |

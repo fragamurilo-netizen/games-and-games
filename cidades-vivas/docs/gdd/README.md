@@ -39,7 +39,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 22 | [22-luz-clima-e-agua.md](22-luz-clima-e-agua.md) | dia e noite, iluminação dinâmica, clima por região, mar com ondas que quebram, rios, chuva |
 | 23 | [23-altura-densidade-e-detalhe.md](23-altura-densidade-e-detalhe.md) | a cidade em 3D: subsolo, andares, telhados, elevados; favela vertical; densidade por volume; robustez |
 | 24 | [24-casa-do-protagonista.md](24-casa-do-protagonista.md) | apartamento 1104 do Mirante da Maré: planta, cômodo por cômodo, interações; casas do elenco |
-| 25 | [25-trabalhos.md](25-trabalhos.md) | trabalhos de verdade: contratação, expediente jogável, 40 profissões detalhadas, economia do trabalho |
+| 25 | [25-trabalhos.md](25-trabalhos.md) | trabalhos de verdade: contratação, expediente jogável, 41 profissões detalhadas, economia do trabalho |
 | 26 | [26-animacoes-para-tudo.md](26-animacoes-para-tudo.md) | catálogo de animações: água, mergulho, trilha, camping, cotidiano, esporte; gente fazendo cada possibilidade |
 | 27 | [27-corpo-que-muda.md](27-corpo-que-muda.md) | metabolismo, peso, músculo, academia, cabelo e barba que crescem, aparência que muda; protagonista e NPCs |
 | 28 | [28-assistir-e-observar.md](28-assistir-e-observar.md) | ir ao jogo do começo ao fim, partida lance a lance, tudo que se pode assistir, observar e seguir moradores; modo Observador (viver normal) |
@@ -56,6 +56,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 39 | [39-moda-e-estilo.md](39-moda-e-estilo.md) | 15 estilos por grupo, regras de vestir, moda como sistema |
 | 40 | [40-clubes-e-esportes.md](40-clubes-e-esportes.md) | mais de 40 modalidades, 19 clubes e academias nas cidades, aulas, campeonatos, ranking, carreira |
 | 41 | [41-referencias.md](41-referencias.md) | referências e inspirações: jogos, cinema, séries, livros, música, arquitetura, dados reais; regras de uso |
+| 42 | [42-amor-e-traicao.md](42-amor-e-traicao.md) | vida amorosa dos moradores: perfil afetivo, namoro, vida a dois, traição e sua logística, desconfiança, descoberta, separação; o jogador nos dois lados |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -146,7 +147,7 @@ primeiro e depois nos capítulos.
 | Moradores simulados | ~315 mil, todos com ficha | cap. 2, 7.3 |
 | Prédios / bairros | ~52.500 / 98 | dossiês |
 | Interiores | 100% dos prédios, ~420 tipos, todos únicos | cap. 14 |
-| Profissões | 160 (40 detalhadas com expediente jogável) | cap. 25 |
+| Profissões | 160 (41 detalhadas com expediente jogável) | cap. 25 |
 | Atividades / minijogos | mais de 3.500 / ~120 | cap. 15 |
 | Tipos de acontecimento natural | ~10 mil | cap. 19 |
 | Clipes de animação | ~2.400 base + variantes | cap. 7.1, 26 |
@@ -180,6 +181,8 @@ primeiro e depois nos capítulos.
 - **Marco**: etapa da produção com entrega jogável e métrica de pronto (cap. 8).
 - **Modo Observador**: viver uma vida comum enquanto o mundo acontece de verdade. Não é câmera
   livre (cap. 28.5).
+- **Perfil afetivo**: parte da ficha de cada adulto com orientação, apego, modelo de relação,
+  ciúme, valor da fidelidade e discrição; decide como ama, trai e desconfia (cap. 42.1).
 - **Sem placeholder**: regra de que toda pessoa vista no mundo é um morador real da simulação,
   nunca figurante criado na hora (cap. 21.11).
 - **Zoneamento orgânico**: o gerador de território que distribui bairro rico, pobre, médio,

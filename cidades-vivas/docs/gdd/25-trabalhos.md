@@ -18,7 +18,7 @@ colegas reais, tarefas reais e consequências reais**, e o jogador pode exercer 
 - **Vida de trabalho**: colega que vira amigo ou amante, chefe abusivo, fofoca de copa,
   greve, acidente de trabalho, processo trabalhista, festa de fim de ano.
 
-## 25.2 Trabalhos com jogabilidade própria (amostra de 40 das 160 profissões)
+## 25.2 Trabalhos com jogabilidade própria (amostra de 41 das 160 profissões)
 
 | Trabalho | Onde | Tarefas jogáveis |
 |---|---|---|
@@ -52,6 +52,7 @@ colegas reais, tarefas reais e consequências reais**, e o jogador pode exercer 
 | Bombeiro | quartel | incêndio, resgate, desencarceramento, alagamento |
 | Policial militar | batalhão | patrulha, abordagem, ocorrências reais, prisão, corrupção opcional |
 | Investigador | delegacia | casos reais da simulação, provas, interrogatório |
+| Detetive particular | escritório próprio | campana, seguir carro, foto de longe, relatório de traição ou de golpe (cap. 42) |
 | Gari | coleta | rota do caminhão, pendurado atrás, recolher lixo real dos bairros |
 | Jornalista | TV, jornal | apurar fatos reais, entrevistar, publicar, ser ameaçado |
 | Cabeleireiro e barbeiro | salões | cortes com estilo (muda o cabelo do cliente de verdade), fofoca |
