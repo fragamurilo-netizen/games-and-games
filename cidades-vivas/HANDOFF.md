@@ -972,3 +972,34 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 3. Jogador (~15 ms): ver o que roda todo quadro no `player.gd` (frente da física/veículos).
 4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
+
+## Minimapa detalhado · branch `claude/project-thread-ue0fxw` (PR para a `main`)
+
+Feito:
+- `scripts/ui/state_map.gd`, `cell_mesh()`: o desenho de perto de cada célula de 250 m (usado
+  pelo minimapa e pelo mapa do estado com zoom) agora tem camadas: copas de árvore por bioma
+  (mata, amazônia, parque, eucalipto, mangue, cerrado, pasto...), praças (piso, grama, caminhos,
+  chafariz), campos com as linhas, cemitérios com covas, pátio de escola com quadra, rodoviária;
+  calçada, meio-fio, asfalto escuro, pintura (tracejado, faixa dupla amarela, faixas de rolamento,
+  acostamento, canteiro central, trilhos com dormentes, marcas de pneu na terra), faixa de
+  pedestre antes dos cruzamentos, ponte mais escura; prédios com sombra (maior quanto mais
+  andares), telhado por tipo (duas águas com cumeeira, galpão ondulado, laje com mureta, casa
+  de máquinas e ar), piscina, e telhado colorido nos prédios de serviço (cruz vermelha na saúde).
+  O mapa do estado monta no máximo 6 células novas por quadro; o minimapa 2 (a do jogador sempre).
+- `scripts/ui/hud.gd`, `MiniMap`: carros na cor de cada um (estacionados, trânsito da fatia e
+  do mapa grande), ônibus e táxi; ícones de serviço (saúde, polícia, bombeiros, escola, hotel,
+  mercado) vindos do `CivicPlan`; nomes de rua girados ao longo da via (até 4, sem sobrepor);
+  casa e destino presos na borda quando saem do quadro; pontos cardeais N/L/S/O; barra de escala;
+  zoom que abre dirigindo rápido (2,1 → 1,0 px/m); borda pisca vermelho/azul com polícia atrás.
+- `tools/minimap_shots.gd`: fotos do minimapa em Porto Aurora, Canto do Forte, um bairro de
+  outra cidade, mata e procurado (`--out=/tmp/mm`).
+
+Pendente / ideias seguintes:
+1. O fundo (mapa assado a 20 m por pixel) ainda fica borrado entre os prédios; dá para pintar o
+   chão urbano por lote (quintal, muro) ou assar o `mapa.dat` com mais resolução.
+2. A fatia feita à mão (`MiniMap.build_image`, 1 px/m) não ganhou os mesmos detalhes; hoje a
+   fatia quase não aparece porque o jogo começa no mapa grande.
+3. Rios e lagos de perto (margem desenhada), cachoeiras, trilhas e acampamentos quando a frente
+   de florestas entrar; ícones de loja/posto de gasolina quando houver uso para eles no CivicPlan.
+4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
+5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
