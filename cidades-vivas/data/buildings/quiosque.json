@@ -1,0 +1,72 @@
+{
+ "id": "quiosque",
+ "nome": "Quiosque",
+ "tipo": "comercio",
+ "tags": [
+  "quiosque",
+  "bebida",
+  "comida"
+ ],
+ "_planta": "7 x 5 m. Cozinha aberta para a areia com balcão na frente.",
+ "andares": [
+  [
+   "#######",
+   "#kk1kk#",
+   "#2kkkk#",
+   "#kkkkk#",
+   "#kk3kk#"
+  ]
+ ],
+ "comodos": {
+  "k": {
+   "tipo": "cozinha_industrial"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "geladeira",
+   "encostar": "N"
+  },
+  "2": {
+   "obj": "fogao",
+   "encostar": "W"
+  },
+  "3": {
+   "obj": "balcao_quiosque",
+   "off": [
+    0.5,
+    0.15
+   ],
+   "rot": 0
+  }
+ },
+ "horario": [
+  8,
+  22
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "quiosqueiro",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "madeira_ripada",
+  "base": "cimento",
+  "tipo_telhado": "duas_aguas",
+  "telhado": "palha",
+  "letreiro": "QUIOSQUE PÉ NA AREIA",
+  "letreiro_fundo": "#0f6c74",
+  "letreiro_cor": "#fff6d8",
+  "caixilho": "madeira_clara"
+ }
+}

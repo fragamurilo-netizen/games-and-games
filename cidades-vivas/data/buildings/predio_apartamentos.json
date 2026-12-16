@@ -1,0 +1,262 @@
+{
+ "id": "predio_apartamentos",
+ "nome": "Edifício residencial",
+ "tipo": "apartamentos",
+ "_planta": "18 x 14 m, 3 andares, 2 apartamentos por andar (101/102 ... 301/302) e escada em L no hall comum.",
+ "andares": [
+  [
+   "###W##########W###",
+   "#q1q2q#yyyy#rBrAr#",
+   "Wqqqqq#yyyy#rrrrrW",
+   "#3qqqq#yyyy#rrrrC#",
+   "#qqqqq#yyyy#rrrrr#",
+   "##D####yyyy####D##",
+   "#ss#b5#yyyy#Fh#tt#",
+   "#8sDbb#yyyy#hhDtJ#",
+   "#ss#76#yyyy#HI#tt#",
+   "#ss####yyyy####tt#",
+   "#9ss+sDyyyyDtQttK#",
+   "#0csss#yyyy#tttkL#",
+   "#c&s*s#yyyy#tOtNk#",
+   "###W#W##P###W#W###"
+  ],
+  [
+   "###W##########W###",
+   "#q1q2q#yyyy#rBrAr#",
+   "Wqqqqq#yyyy#rrrrrW",
+   "#3qqqq#yyyy#rrrrC#",
+   "#qqqqq#yyyy#rrrrr#",
+   "##D####yyyy####D##",
+   "#ss#b5#yyyy#Fh#tt#",
+   "#8sDbb#yy^y#hhDtJ#",
+   "#ss#76#yy^y#HI#tt#",
+   "#ss####yy^y####tt#",
+   "#9ss+sDyy^yDtQttK#",
+   "#0csss#yy^y#tttkL#",
+   "#c&s*s#yyyy#tOtNk#",
+   "###W#W##WW##W#W###"
+  ],
+  [
+   "###W##########W###",
+   "#q1q2q#yyyy#rBrAr#",
+   "Wqqqqq#yyyy#rrrrrW",
+   "#3qqqq#yyyy#rrrrC#",
+   "#qqqqq#yyyy#rrrrr#",
+   "##D####yyyy####D##",
+   "#ss#b5#yyyy#Fh#tt#",
+   "#8sDbb#y^yy#hhDtJ#",
+   "#ss#76#y^yy#HI#tt#",
+   "#ss####y^yy####tt#",
+   "#9ss+sDy^yyDtQttK#",
+   "#0csss#y^yy#tttkL#",
+   "#c&s*s#yyyy#tOtNk#",
+   "###W#W##WW##W#W###"
+  ]
+ ],
+ "comodos": {
+  "q": {
+   "tipo": "quarto_casal",
+   "unidade": "{andar}01"
+  },
+  "b": {
+   "tipo": "banheiro",
+   "unidade": "{andar}01"
+  },
+  "s": {
+   "tipo": "sala",
+   "unidade": "{andar}01"
+  },
+  "c": {
+   "tipo": "cozinha",
+   "unidade": "{andar}01"
+  },
+  "r": {
+   "tipo": "quarto",
+   "unidade": "{andar}02"
+  },
+  "h": {
+   "tipo": "banheiro",
+   "unidade": "{andar}02",
+   "barrado": {
+    "sup": "azulejo_azul",
+    "altura": 2.85
+   }
+  },
+  "t": {
+   "tipo": "sala",
+   "unidade": "{andar}02",
+   "piso": "laminado_claro",
+   "parede": "tinta_verde_agua"
+  },
+  "k": {
+   "tipo": "cozinha",
+   "unidade": "{andar}02",
+   "piso": "ceramica_cinza"
+  },
+  "y": {
+   "tipo": "hall",
+   "unidade": "comum"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "cama_casal",
+   "encostar": "N",
+   "off": [
+    0.5,
+    0
+   ]
+  },
+  "2": {
+   "obj": "criado_mudo",
+   "encostar": "N",
+   "off": [
+    0.3,
+    0
+   ]
+  },
+  "3": {
+   "obj": "guarda_roupa",
+   "encostar": "W",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "5": {
+   "obj": "chuveiro_box",
+   "encostar": "NE"
+  },
+  "6": {
+   "obj": "vaso_sanitario",
+   "encostar": "E"
+  },
+  "7": {
+   "obj": "pia_banheiro",
+   "encostar": "S"
+  },
+  "8": {
+   "obj": "mesa_cafe",
+   "encostar": "W",
+   "rot": 0
+  },
+  "9": {
+   "obj": "fogao",
+   "encostar": "W"
+  },
+  "0": {
+   "obj": "bancada_pia",
+   "encostar": "W",
+   "off": [
+    0,
+    0.25
+   ]
+  },
+  "&": {
+   "obj": "geladeira",
+   "encostar": "S"
+  },
+  "*": {
+   "obj": "sofa_3",
+   "encostar": "S"
+  },
+  "+": {
+   "obj": "tv_parede",
+   "encostar": "N"
+  },
+  "A": {
+   "obj": "cama_casal",
+   "encostar": "N",
+   "off": [
+    -0.5,
+    0
+   ]
+  },
+  "B": {
+   "obj": "criado_mudo",
+   "encostar": "N",
+   "off": [
+    -0.3,
+    0
+   ]
+  },
+  "C": {
+   "obj": "guarda_roupa",
+   "encostar": "E",
+   "off": [
+    0,
+    0.5
+   ]
+  },
+  "F": {
+   "obj": "chuveiro_box",
+   "encostar": "NW"
+  },
+  "H": {
+   "obj": "vaso_sanitario",
+   "encostar": "W"
+  },
+  "I": {
+   "obj": "pia_banheiro",
+   "encostar": "S"
+  },
+  "J": {
+   "obj": "mesa_cafe",
+   "encostar": "E",
+   "rot": 0
+  },
+  "K": {
+   "obj": "fogao",
+   "encostar": "E"
+  },
+  "L": {
+   "obj": "bancada_pia",
+   "encostar": "E",
+   "off": [
+    0,
+    0.25
+   ]
+  },
+  "N": {
+   "obj": "geladeira",
+   "encostar": "S"
+  },
+  "O": {
+   "obj": "sofa_3",
+   "encostar": "S"
+  },
+  "Q": {
+   "obj": "tv_parede",
+   "encostar": "N"
+  }
+ },
+ "escadas": [
+  {
+   "andar": 0,
+   "de": [
+    9,
+    11
+   ],
+   "dir": "N",
+   "comp": 5,
+   "larg": 0.95
+  },
+  {
+   "andar": 1,
+   "de": [
+    8,
+    7
+   ],
+   "dir": "S",
+   "comp": 5,
+   "larg": 0.95
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_azul",
+  "base": "granito_cinza",
+  "tipo_telhado": "laje",
+  "caixilho": "aluminio_branco",
+  "porta": "madeira_porta_branca"
+ }
+}

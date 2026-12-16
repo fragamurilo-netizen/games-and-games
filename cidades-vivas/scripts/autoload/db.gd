@@ -1,0 +1,139 @@
+extends Node
+## Banco de dados do jogo. Lê tudo o que está em data/ (JSON) e guarda por id. Nada de conteúdo
+## mora no código: NPCs, móveis, prédios, cidades, veículos, empregos e falas vêm daqui.
+## Para criar conteúdo novo basta acrescentar JSON (ver docs/CONTEUDO.md).
+
+const DATA := "res://data"
+
+var config: Dictionary = {}
+var needs: Array = []                 # lista ordenada (a ordem é a do painel)
+var need_ids: PackedStringArray = []
+var activities: Dictionary = {}
+var objects: Dictionary = {}
+var items: Dictionary = {}
+var jobs: Dictionary = {}
+var traits: Dictionary = {}
+var names: Dictionary = {}
+var looks: Dictionary = {}
+var vehicles: Dictionary = {}
+var lines: Dictionary = {}
+var crimes: Dictionary = {}
+var loot: Dictionary = {}
+var surfaces: Dictionary = {}
+var buildings: Dictionary = {}
+var cities: Dictionary = {}
+var errors: PackedStringArray = []
+
+
+func _init() -> void:
+	load_all()
+
+
+func load_all() -> void:
+	errors.clear()
+	config = _read("config.json", {})
+	needs = _read("needs.json", [])
+	need_ids.clear()
+	for n in needs:
+		need_ids.append(n["id"])
+	activities = _by_id(_read("activities.json", []))
+	objects = _by_id(_read("objects.json", []))
+	items = _by_id(_read("items.json", []))
+	jobs = _by_id(_read("jobs.json", []))
+	traits = _by_id(_read("traits.json", []))
+	names = _read("names.json", {})
+	looks = _read("appearance.json", {})
+	vehicles = _by_id(_read("vehicles.json", []))
+	lines = _read("lines.json", {})
+	crimes = _by_id(_read("crimes.json", []))
+	loot = _read("loot.json", {})
+	surfaces = _read("surfaces.json", {})
+	buildings = _read_dir("buildings")
+	cities = _read_dir("cities")
+
+
+func cfg(path: String, fallback: Variant = null) -> Variant:
+	## Lê config com caminho "a.b.c".
+	var cur: Variant = config
+	for k in path.split("."):
+		if cur is Dictionary and (cur as Dictionary).has(k):
+			cur = cur[k]
+		else:
+			return fallback
+	return cur
+
+
+func need(id: String) -> Dictionary:
+	for n in needs:
+		if n["id"] == id:
+			return n
+	return {}
+
+
+func line(context: String, rng: RandomNumberGenerator = null) -> String:
+	var arr: Array = lines.get(context, [])
+	if arr.is_empty():
+		return ""
+	if rng:
+		return arr[rng.randi() % arr.size()]
+	return arr[randi() % arr.size()]
+
+
+static func col(v: Variant, fallback := Color.WHITE) -> Color:
+	if v is Color:
+		return v
+	if v is String and (v as String).length() > 0:
+		return Color.from_string(v, fallback)
+	if v is Array and (v as Array).size() >= 3:
+		return Color(v[0], v[1], v[2], v[3] if v.size() > 3 else 1.0)
+	return fallback
+
+
+static func v3(a: Variant, fallback := Vector3.ZERO) -> Vector3:
+	if a is Array:
+		match (a as Array).size():
+			2: return Vector3(a[0], 0.0, a[1])
+			3: return Vector3(a[0], a[1], a[2])
+	return fallback
+
+
+func _read(file: String, fallback: Variant) -> Variant:
+	var path := DATA + "/" + file
+	if not FileAccess.file_exists(path):
+		errors.append("faltando: " + path)
+		return fallback
+	var txt := FileAccess.get_file_as_string(path)
+	var j := JSON.new()
+	if j.parse(txt) != OK:
+		errors.append("%s:%d %s" % [path, j.get_error_line(), j.get_error_message()])
+		push_error("JSON inválido em %s linha %d: %s" % [path, j.get_error_line(), j.get_error_message()])
+		return fallback
+	return j.data
+
+
+func _read_dir(sub: String) -> Dictionary:
+	var out := {}
+	var d := DirAccess.open(DATA + "/" + sub)
+	if d == null:
+		return out
+	var files := d.get_files()
+	files.sort()
+	for f in files:
+		if not f.ends_with(".json"):
+			continue
+		var data: Variant = _read(sub + "/" + f, null)
+		if data is Dictionary:
+			out[data.get("id", f.get_basename())] = data
+		elif data is Array:
+			for e in data:
+				out[e["id"]] = e
+	return out
+
+
+func _by_id(arr: Variant) -> Dictionary:
+	var out := {}
+	if arr is Array:
+		for e in arr:
+			if e is Dictionary and e.has("id"):
+				out[e["id"]] = e
+	return out

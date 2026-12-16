@@ -1,0 +1,107 @@
+[
+ {
+  "id": "punhos",
+  "nome": "Punhos",
+  "tipo": "arma",
+  "dano": 12,
+  "alcance": 1.4,
+  "cadencia": 0.55,
+  "corpo_a_corpo": true
+ },
+ {
+  "id": "pistola",
+  "nome": "Pistola",
+  "tipo": "arma",
+  "dano": 34,
+  "alcance": 45,
+  "cadencia": 0.28,
+  "municao": 12,
+  "barulho": 45,
+  "preco": 2800
+ },
+ {
+  "id": "pe_de_cabra",
+  "nome": "Pé de cabra",
+  "tipo": "ferramenta",
+  "dano": 18,
+  "alcance": 1.6,
+  "cadencia": 0.7,
+  "corpo_a_corpo": true,
+  "arromba": 0.5,
+  "preco": 60
+ },
+ {
+  "id": "binoculo",
+  "nome": "Binóculo",
+  "tipo": "ferramenta",
+  "preco": 180
+ },
+ {
+  "id": "celular",
+  "nome": "Celular",
+  "tipo": "valor",
+  "valor": 900
+ },
+ {
+  "id": "joias",
+  "nome": "Joias",
+  "tipo": "valor",
+  "valor": 1500
+ },
+ {
+  "id": "notebook",
+  "nome": "Notebook",
+  "tipo": "valor",
+  "valor": 2200
+ },
+ {
+  "id": "relogio",
+  "nome": "Relógio",
+  "tipo": "valor",
+  "valor": 450
+ },
+ {
+  "id": "pao_frances",
+  "nome": "Pão francês",
+  "tipo": "comida",
+  "fome": 0.18,
+  "preco": 2
+ },
+ {
+  "id": "coxinha",
+  "nome": "Coxinha",
+  "tipo": "comida",
+  "fome": 0.3,
+  "preco": 7
+ },
+ {
+  "id": "cafe",
+  "nome": "Café",
+  "tipo": "comida",
+  "fome": 0.05,
+  "energia": 0.12,
+  "preco": 5
+ },
+ {
+  "id": "agua_coco",
+  "nome": "Água de coco",
+  "tipo": "comida",
+  "fome": 0.1,
+  "preco": 8
+ },
+ {
+  "id": "cerveja",
+  "nome": "Cerveja",
+  "tipo": "comida",
+  "fome": 0.05,
+  "diversao": 0.15,
+  "preco": 9
+ },
+ {
+  "id": "marmita",
+  "nome": "Marmita",
+  "tipo": "comida",
+  "fome": 0.6,
+  "preco": 22
+ }
+]

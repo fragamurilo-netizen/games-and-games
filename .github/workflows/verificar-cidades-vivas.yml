@@ -1,0 +1,40 @@
+name: Verificar Cidades Vivas
+# Roda em cada PR e em cada push na main que mexa no jogo. Falha se algum script não compilar, se
+# um dado (JSON) estiver quebrado, se a cidade não montar, se o trânsito travar, se os moradores
+# ficarem parados ou se a partida der erro de script nos primeiros segundos.
+on:
+  pull_request:
+    paths: ['cidades-vivas/**', '.github/workflows/verificar-cidades-vivas.yml']
+  push:
+    branches: [main]
+    paths: ['cidades-vivas/**', '.github/workflows/verificar-cidades-vivas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verificar-cv-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cidades-vivas
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.local/bin/godot
+          key: godot-4.7.2-linux-x86_64
+      - name: Preparar o Godot
+        run: |
+          bash tools/setup_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Scripts, dados, cidade, trânsito e moradores
+        run: bash tools/ci_run.sh check
+      - name: Um dia inteiro da cidade
+        run: bash tools/ci_run.sh sim_test --horas=24
+      - name: Partida (sem tela)
+        run: bash tools/ci_run.sh play_test
