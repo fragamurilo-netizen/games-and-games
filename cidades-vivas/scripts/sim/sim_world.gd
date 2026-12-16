@@ -223,37 +223,30 @@ func _make_person(sex: String, age: int, surname: String, pa: Person, pb: Person
 	p.first = _first_name(sex, age)
 	p.last = surname
 	var lk: Dictionary = DB.looks
-	var skin: String = _pick(lk["pele"])
-	var hair_col: String = _pick(lk["cabelo_cor"])
-	if pa and pb:
-		# filho puxa a pele e o cabelo dos pais
-		var ca := Color(pa.looks["pele"])
-		var cb := Color(pb.looks["pele"])
-		skin = "#" + ca.lerp(cb, rng.randf_range(0.3, 0.7)).to_html(false)
-		hair_col = (pa if rng.randf() < 0.5 else pb).looks["cabelo_cor"]
-		if (hair_col == "#b8b4ad" or hair_col == "#dcdad6"):
-			hair_col = "#3d2a1d"
-	elif age > 58 and rng.randf() < 0.7:
+	# corpo, rosto, pele, cabelo e olhos saem da anatomia: genes herdados dos pais (ou da mistura
+	# da cidade, para quem funda uma família), altura pela curva da idade
+	var both := pa != null and pb != null
+	var gen := Anatomy.generate(rng, sex, age, pa.looks if both else {}, pb.looks if both else {}, str(DB.cfg("cidade_inicial", "")))
+	var natural: String = gen["cabelo_cor"]
+	var hair_col := natural
+	if age > 58 and rng.randf() < 0.7:
 		hair_col = "#b8b4ad" if rng.randf() < 0.5 else "#dcdad6"
-	var h: float
-	if age < 18:
-		h = clampf(0.78 + age * 0.062 + rng.randf_range(-0.05, 0.05), 0.8, 1.8)
-	elif sex == "m":
-		h = clampf(rng.randfn(1.73, 0.07), 1.58, 1.95)
-	else:
-		h = clampf(rng.randfn(1.61, 0.065), 1.48, 1.82)
-	if age > 70:
-		h -= 0.03
+	# corte que combina com o fio da pessoa
 	var hairs: Array = lk["cabelo_m" if sex == "m" else "cabelo_f"]
 	var hair: String = _pick(hairs)
+	for tries in 8:
+		if Anatomy.style_fits(hair, gen["textura"]):
+			break
+		hair = _pick(hairs)
+	if not Anatomy.style_fits(hair, gen["textura"]):
+		hair = "curto" if sex == "m" else "medio"
 	if sex == "m" and age > 45 and rng.randf() < 0.3:
 		hair = "careca"
-	p.looks = {
-		"sexo": sex, "idade": age, "altura": h, "pele": skin, "cabelo": hair, "cabelo_cor": hair_col,
-		"peso": clampf(rng.randfn(0.45 + (0.12 if age > 40 else 0.0), 0.18), 0.05, 1.0),
-		"musculo": clampf(rng.randfn(0.35 if sex == "f" else 0.45, 0.18), 0.0, 1.0),
+	p.looks = gen
+	p.looks.merge({
+		"sexo": sex, "idade": age, "cabelo": hair, "cabelo_cor": hair_col, "cabelo_cor_natural": natural,
 		"barba": _pick(lk["barba"]) if sex == "m" and age >= 18 else "nenhuma",
-	}
+	}, true)
 	p.nick = _nickname(p)
 	_dress(p.looks, "social" if age > 60 and rng.randf() < 0.4 else "casual")
 	if rng.randf() < 0.12 and age > 14:
@@ -326,6 +319,11 @@ func _give_job(p: Person, job: String, bid: int) -> void:
 	p.job = job
 	p.work_bid = bid
 	var jd: Dictionary = DB.jobs.get(job, {})
+	# o trabalho marca o corpo (uma vez só por pessoa, no começo do jogo)
+	if not p.looks.has("corpo_do_trabalho"):
+		Anatomy.apply_job(p.looks, job)
+		p.looks["corpo_do_trabalho"] = job
+		p.looks_rev += 1
 	var uni: String = jd.get("uniforme", "")
 	if uni != "":
 		p.work_looks = p.looks.duplicate()
