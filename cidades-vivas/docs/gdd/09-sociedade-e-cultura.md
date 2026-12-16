@@ -37,7 +37,7 @@ abaixo é sistema, com dados em JSON e efeito na vida dos moradores.
 ## 9.3 Futebol
 
 - **Campeonato Estadual de Costa Verde** com 12 clubes inventados (ex.: Aurora F.C.,
-  Paulânia Esporte Clube, Ferroviário Paulano, Serrano, Rio Negro dos Barqueiros, Planalto
+  Paulânia Esporte Clube, Ferroviário Paulano, Serrano, Jaraqui Esporte Clube, Planalto
   Capital), tabela, rodadas no fim de semana e quarta à noite, rebaixamento.
 - Jogadores são moradores com atributos, salário, vida pessoal, festa e escândalo.
 - **Torcida** é traço de identidade: camisa no corpo, bandeira na janela, briga no bar,
