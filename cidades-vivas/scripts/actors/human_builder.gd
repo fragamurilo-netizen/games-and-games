@@ -64,7 +64,36 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://assets/shaders/character.gdshader")
+		_textures(_mat)
 	return _mat
+
+
+const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos"]
+static var _tex_cache: Dictionary = {}
+
+
+## Texturas de detalhe da gente (assets/textures/gente, geradas por tools/content/texturas_gente.py),
+## com mipmaps montados aqui: o PNG importado vem sem eles e de longe o relevo fino viraria chiado.
+static func _textures(m: ShaderMaterial) -> void:
+	if _tex_cache.is_empty():
+		for n: String in TEXTURES:
+			var path := "res://assets/textures/gente/%s.png" % n
+			if not ResourceLoader.exists(path):
+				continue
+			var t: Texture2D = load(path)
+			var img: Image = t.get_image() if t != null else null
+			if img == null or img.is_empty():
+				continue
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			img.generate_mipmaps()
+			_tex_cache[n] = ImageTexture.create_from_image(img)
+	if _tex_cache.size() < TEXTURES.size():
+		return
+	for n: String in TEXTURES:
+		m.set_shader_parameter("tex_" + n, _tex_cache[n])
+	m.set_shader_parameter("use_tex", true)
 
 
 ## Material das peças por cima do corpo (roupa, cabelo, calçado): o mesmo shader, dupla face.
@@ -72,6 +101,7 @@ static func material_wear() -> ShaderMaterial:
 	if _mat_wear == null:
 		_mat_wear = ShaderMaterial.new()
 		_mat_wear.shader = load("res://assets/shaders/character_wear.gdshader")
+		_textures(_mat_wear)
 	return _mat_wear
 
 

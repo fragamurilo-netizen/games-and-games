@@ -30,6 +30,18 @@ instance uniform vec4 face_j = vec4(15.5, 17.5, 8.0, 0.6);
 // k = (raio da esfera das pálpebras, quanto a linha dos lábios sobe para os lados)
 instance uniform vec4 face_k = vec4(0.076, 0.1, 0.0, 0.0);
 
+// Texturas de detalhe (tools/content/texturas_gente.py): RG = relevo, B = cavidade, A = cor.
+// Ladrilhos repetidos pela coordenada de padrão (UV2, em metros); tamanhos em TILE_*.
+uniform sampler2D tex_pele : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_malha : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_jeans : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_tecido : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_moletom : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_couro : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cabelo : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cachos : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_tex = false;
+
 varying flat int mid;
 varying flat int lay;
 varying vec4 lt;
@@ -63,76 +75,92 @@ void vertex() {
 }
 
 // Superfície de cada material: mexe na cor e dá aspereza, especular e relevo (h).
-void surf(int m, vec2 uv, float fw, inout vec3 c, out float rough, out float spec, out float h, out float rim) {
+// Lê o ladrilho com as derivadas de fora (o material muda por triângulo; dentro do if não há derivada).
+vec4 dtx(sampler2D t, vec2 uv, vec2 tile, vec2 dx, vec2 dy) {
+	if (!use_tex) {
+		return vec4(0.5, 0.5, 1.0, 0.5);
+	}
+	return textureGrad(t, uv / tile, dx / tile, dy / tile);
+}
+
+// Aplica o ladrilho: relevo fino em dn (x ao longo de u, y ao longo de v), cor e cavidade.
+void apply_tx(vec4 tx, float k_n, float k_a, float k_c, inout vec3 c, inout vec2 dn) {
+	dn += (tx.rg * 2.0 - 1.0) * k_n;
+	c *= (1.0 + (tx.a - 0.5) * 2.0 * k_a) * mix(1.0 - k_c, 1.0, tx.b);
+}
+
+void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float rough, out float spec, out float h, out float rim, out vec2 dn) {
 	rough = 0.7;
 	spec = 0.5;
 	h = 0.0;
 	rim = 0.0;
+	dn = vec2(0.0);
 	// dobras largas do tecido (só roupa): mais na horizontal, como em cintura, cotovelo e joelho
 	float fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
 		float tone = vnoise(uv * 7.0);
-		float pore = vnoise(uv * 380.0);
-		float fine = vnoise(vec2(uv.x * 60.0, uv.y * 140.0));
+		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
-		rough = 0.5 - 0.08 * tone;
-		spec = 0.35;
-		h = pore * 0.01 * fd(2400.0, fw) + fine * 0.012 * fd(880.0, fw);
+		apply_tx(tx, 0.55, 0.35, 0.18, c, dn);
+		// pele não é plástico: brilho baixo e espalhado, menos ainda no fundo dos poros
+		rough = 0.6 - 0.06 * tone + 0.12 * (1.0 - tx.b);
+		spec = 0.3 * mix(0.6, 1.0, tx.b);
 		rim = 0.12;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras
-		float f = fd(1300.0, fw);
-		float rib = sin(uv.x * 1300.0);
-		float fib = vnoise(uv * 160.0);
-		c *= 0.965 + 0.035 * rib * f + 0.05 * (vnoise(uv * 14.0) - 0.5) + 0.03 * (fib - 0.5) * fd(1000.0, fw);
+		vec4 tx = dtx(tex_malha, uv, vec2(0.055), dx, dy);
+		c *= 0.97 + 0.05 * (vnoise(uv * 14.0) - 0.5);
+		apply_tx(tx, 1.2, 0.6, 0.45, c, dn);
 		rough = 0.93;
 		spec = 0.2;
-		h = rib * 0.06 * f + fold * 1.1;
+		h = fold * 1.1;
 	} else if (m == 2) {
 		// jeans: sarja diagonal fina, fio irregular na vertical e desbotado
-		float f = fd(1700.0, fw);
-		float t = sin((uv.x + uv.y) * 1700.0);
-		float slub = vnoise(vec2(uv.x * 220.0, uv.y * 7.0));
+		vec4 tx = dtx(tex_jeans, uv, vec2(0.032), dx, dy);
 		float bleach = vnoise(uv * 5.0);
-		c *= (0.95 + 0.06 * t * f) * (0.88 + 0.24 * bleach) * (0.95 + 0.08 * slub * fd(1400.0, fw));
+		// desbotado: mais claro onde o tecido dobra e gasta
+		c *= (0.88 + 0.24 * bleach) * (1.0 + 0.18 * smoothstep(0.55, 1.0, fold));
+		apply_tx(tx, 1.0, 0.75, 0.3, c, dn);
 		rough = 0.95;
 		spec = 0.2;
-		h = t * 0.07 * f + fold * 1.3;
+		h = fold * 1.3;
 	} else if (m == 3) {
 		// couro / calçado
+		vec4 tx = dtx(tex_couro, uv, vec2(0.05), dx, dy);
 		float n = vnoise(uv * 50.0);
 		c *= 0.95 + 0.06 * n;
-		rough = 0.38;
+		apply_tx(tx, 0.6, 0.3, 0.3, c, dn);
+		rough = 0.38 + 0.25 * (1.0 - tx.b);
 		spec = 0.55;
 		h = n * 0.2;
 	} else if (m == 4) {
 		// cabelo: fios ao longo do comprimento
 		// mechas largas suaves + fios finos (somem de longe)
-		float s = vnoise(vec2(uv.x * 170.0, uv.y * 5.0));
-		float s2 = vnoise(vec2(uv.x * 1100.0, uv.y * 14.0));
+		vec4 tx = dtx(tex_cabelo, uv, vec2(0.22, 0.45), dx, dy);
 		float s3 = vnoise(vec2(uv.x * 45.0, uv.y * 2.0));
-		c *= (0.72 + 0.34 * s + 0.2 * (s2 - 0.5) * fd(6000.0, fw)) * (0.86 + 0.28 * s3);
-		rough = 0.6;
-		spec = 0.36;
-		h = s * 0.55 + s3 * 0.5 + s2 * 0.16 * fd(6000.0, fw);
+		c *= 0.86 + 0.28 * s3;
+		apply_tx(tx, 1.1, 0.8, 0.7, c, dn);
+		rough = 0.5;
+		spec = 0.4;
+		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
-		float k1 = vnoise(uv * 240.0);
+		vec4 tx = dtx(tex_cachos, uv, vec2(0.12), dx, dy);
 		float k2 = vnoise(uv * 75.0);
-		float k3 = vnoise(uv * 900.0);
-		c *= (0.62 + 0.5 * k1) * (0.82 + 0.3 * k2) * (0.9 + 0.2 * k3 * fd(5600.0, fw));
+		c *= 0.82 + 0.3 * k2;
+		apply_tx(tx, 0.9, 0.7, 0.6, c, dn);
 		rough = 0.74;
 		spec = 0.26;
-		h = k1 * 0.6 * fd(1500.0, fw) + k2 * 0.9;
+		h = k2 * 0.9;
 	} else if (m == 9) {
 		// pelo curto (sobrancelha, barba, raspado): fosco, fios finos
-		float s1 = vnoise(vec2(uv.x * 900.0, uv.y * 300.0));
+		vec4 tx = dtx(tex_cabelo, uv, vec2(0.012, 0.03), dx, dy);
 		float s2 = vnoise(uv * 120.0);
-		c *= 0.82 + 0.3 * s1 * fd(5600.0, fw) + 0.1 * s2;
+		c *= 0.9 + 0.1 * s2;
+		apply_tx(tx, 0.4, 0.5, 0.4, c, dn);
 		rough = 0.78;
 		spec = 0.28;
-		h = s1 * 0.03 * fd(5600.0, fw);
 	} else if (m == 5) {
 		// olho: UV2 = direção no olho (x, y); íris e pupila desenhadas aqui, a cor da íris vem do vértice
 		float r = length(uv);
@@ -167,22 +195,26 @@ void surf(int m, vec2 uv, float fw, inout vec3 c, out float rough, out float spe
 		spec = 0.55;
 	} else if (m == 13) {
 		// moletom / lã: felpudo, sem brilho
-		float fz = vnoise(uv * 420.0);
-		c *= 0.93 + 0.1 * (fz - 0.5) * fd(2600.0, fw) + 0.06 * (vnoise(uv * 11.0) - 0.5);
+		vec4 tx = dtx(tex_moletom, uv, vec2(0.05), dx, dy);
+		c *= 0.96 + 0.06 * (vnoise(uv * 11.0) - 0.5);
+		apply_tx(tx, 0.7, 0.4, 0.25, c, dn);
 		rough = 0.98;
 		spec = 0.12;
-		h = fz * 0.05 * fd(2600.0, fw) + fold * 1.5;
+		h = fold * 1.5;
 		rim = 0.2;
 	} else if (m == 14) {
 		// elastano (banho, legging): liso, brilho suave, quase sem dobra
+		vec4 tx = dtx(tex_malha, uv, vec2(0.012), dx, dy);
 		c *= 0.97 + 0.04 * (vnoise(uv * 20.0) - 0.5);
+		apply_tx(tx, 0.3, 0.15, 0.15, c, dn);
 		rough = 0.5;
 		spec = 0.45;
 		h = fold * 0.25;
 	} else {
 		// tecido liso (camisa, farda, saia): trama fina e dobras
-		float n = vnoise(uv * 300.0);
-		c *= 0.96 + 0.04 * (vnoise(uv * 30.0) - 0.5) + 0.03 * (n - 0.5) * fd(1900.0, fw);
+		vec4 tx = dtx(tex_tecido, uv, vec2(0.028), dx, dy);
+		c *= 0.96 + 0.04 * (vnoise(uv * 30.0) - 0.5);
+		apply_tx(tx, 0.8, 0.4, 0.35, c, dn);
 		rough = 0.84;
 		spec = 0.25;
 		h = fold * 0.9;
@@ -458,6 +490,10 @@ void fragment() {
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float fw = length(fwidth(puv));
 	float fade = clamp(1.0 - fw * 140.0, 0.0, 1.0);
+	vec2 pdx = dFdx(puv);
+	vec2 pdy = dFdy(puv);
+	vec3 vdx = dFdx(VERTEX);
+	vec3 vdy = dFdy(VERTEX);
 	int m = mid == 10 ? 0 : mid;
 	float hpx = length(fwidth(lt.xyz));
 	float edge = 1.0;
@@ -523,7 +559,8 @@ void fragment() {
 	float spec;
 	float h;
 	float rim;
-	surf(m, puv, fw, c, rough, spec, h, rim);
+	vec2 dn;
+	surf(m, puv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
 	if (mid == 10) {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
 	}
@@ -576,6 +613,30 @@ void fragment() {
 		if (dot(bn, NORMAL) > 0.3) {
 			NORMAL = normalize(mix(NORMAL, bn, fade));
 		}
+	}
+	// relevo fino das texturas pelo referencial tirado das derivadas (sem tangente na malha)
+	vec3 p2 = cross(vdy, NORMAL);
+	vec3 p1 = cross(NORMAL, vdx);
+	vec3 tt = p2 * pdx.x + p1 * pdy.x;
+	vec3 bb = p2 * pdx.y + p1 * pdy.y;
+	float tmax = max(dot(tt, tt), dot(bb, bb));
+	if (tmax > 1e-30 && dot(dn, dn) > 1e-8) {
+		float im = inversesqrt(tmax);
+		tt *= im;
+		bb *= im;
+		vec3 nn = normalize(NORMAL + (tt * dn.x + bb * dn.y));
+		if (dot(nn, NORMAL) > 0.2) {
+			NORMAL = nn;
+		}
+		if (m == 4 || m == 9) {
+			// cabelo: brilho esticado de través dos fios
+			TANGENT = normalize(tt);
+			BINORMAL = normalize(bb);
+			ANISOTROPY = 0.6;
+		}
+	}
+	if (m == 0) {
+		SSS_STRENGTH = 0.3;
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
