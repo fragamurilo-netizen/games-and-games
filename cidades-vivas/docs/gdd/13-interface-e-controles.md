@@ -70,7 +70,7 @@ correndo, olhar do NPC). Opção de acessibilidade liga indicadores extras.
 
 - Salvamento manual em casa, em hotel ou em qualquer cama alugada; automático a cada
   hora de jogo e ao trocar de cidade.
-- O save guarda **o mundo inteiro**: os ~34 mil moradores com memória, relações, saúde e
+- O save guarda **o mundo inteiro**: os ~315 mil moradores com memória, relações, saúde e
   bens, prédios danificados, sangue não limpo, lojas abertas e fechadas, preços,
   territórios. Formato binário compactado com versão (para atualizações do jogo).
 

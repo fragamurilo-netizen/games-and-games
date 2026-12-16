@@ -95,7 +95,7 @@ Mansão de festas na **Ilha do Coral** (Porto Aurora), lugar emblemático do lad
 - **Arco do jogador**: ser convidado → frequentar → fazer parte do círculo → herdar,
   comprar, tomar ou incendiar a mansão. Como dono, o jogador organiza as festas (convidados,
   tema, música, bebida, segurança) e colhe fama, contatos e segredos.
-- Versões regionais: retiro no Alto da Neblina (Serra Azul) e mansão no Lago Sul
+- Versões regionais: retiro no Alto da Neblina (Serra Azul) e mansão no Margem Sul do Lago
   (Planalto), cada uma com seu anfitrião e seus segredos.
 
 ## 5.6 Os sete pecados

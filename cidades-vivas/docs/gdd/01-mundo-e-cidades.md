@@ -37,7 +37,7 @@ ficam a milhares de km), e o jogo assume isso: o estado é um "Brasil compacto".
   linhas de ônibus intermunicipais com rodoviária em cada cidade, balsa no rio, voos entre os
   aeroportos, helicóptero, barco pela costa.
 
-### Zona rural e entre-cidades (~80 km²)
+### Zona rural e entre-cidades (~260 km²)
 
 Não é "enchimento". Cada trecho tem motivo para parar:
 
@@ -107,7 +107,10 @@ Feita com o mesmo cuidado que o bairro rico, sem caricatura.
 
 ### Porto Aurora — litoral (cidade 1, base já feita)
 
-Área 9 km² · 5.500 moradores · clima quente e úmido, chuva de verão no fim da tarde.
+> Resumo. A cidade inteira, com todas as zonas e bairros, está no dossiê
+> [`cidades/porto-aurora.md`](cidades/porto-aurora.md); o mesmo vale para as outras quatro.
+
+Área 34 km² · 48.300 moradores · 22 bairros · clima quente e úmido, chuva de verão no fim da tarde.
 Inspiração: orlas de Santos e do Rio, sem copiar traçado.
 
 | Bairro | Classe | Cara | Destaques |
@@ -125,7 +128,7 @@ Marcos: farol, pier de pesca, teleférico ao morro do mirante, estádio do Auror
 
 ### Nova Paulânia — metrópole (cidade 2)
 
-Área 16 km² · 12.000 moradores · garoa, céu cinza, trânsito pesado das 7 às 10 e das 17 às 20.
+Área 72 km² · 143.700 moradores · 32 bairros · garoa, céu cinza, trânsito pesado das 7 às 10 e das 17 às 20.
 
 | Bairro | Classe | Cara | Destaques |
 |---|---|---|---|
@@ -144,7 +147,7 @@ rio poluído, autódromo.
 
 ### Serra Azul — montanha (cidade 3)
 
-Área 12 km² (70% mata) · 3.000 moradores · frio, neblina de manhã, geada no inverno.
+Área 30 km² (60% mata) · 14.500 moradores · 12 bairros · frio, neblina de manhã, geada no inverno.
 
 | Bairro | Cara | Destaques |
 |---|---|---|
@@ -159,7 +162,7 @@ represa com usina.
 
 ### Ribeira do Norte — rio e floresta (cidade 4)
 
-Área 11 km² · 4.500 moradores · calor, chuva torrencial diária, cheia e vazante (o nível do
+Área 36 km² · 37.400 moradores · 16 bairros · calor, chuva torrencial diária, cheia e vazante (o nível do
 rio muda ao longo do ano e redesenha ruas).
 
 | Bairro | Cara | Destaques |
@@ -176,13 +179,13 @@ de bois.
 
 ### Planalto Central — capital (cidade 5)
 
-Área 10 km² · 7.000 moradores · seca de junho a setembro (ar seco, queimadas), chuva no verão.
+Área 42 km² · 59.200 moradores · 16 bairros · seca de junho a setembro (ar seco, queimadas), chuva no verão.
 
 | Bairro | Cara | Destaques |
 |---|---|---|
-| **Eixo Monumental** | prédios modernistas | palácios, congresso, ministérios, catedral de concreto |
-| **Asa Sul e Asa Norte** | superquadras com pilotis | comércio de quadra, tesourinhas, blocos de 6 andares |
-| **Lago Sul** | mansões à beira do lago | festas de políticos e lobistas, lanchas, segurança pesada |
+| **Eixo Cívico** | prédios modernistas | palácios, congresso, ministérios, catedral de concreto |
+| **Ala Sul e Ala Norte** | superquadras com pilotis | comércio de quadra, tesourinhas, blocos de 6 andares |
+| **Margem Sul do Lago** | mansões à beira do lago | festas de políticos e lobistas, lanchas, segurança pesada |
 | **Estrutural do Sol** | cidade-satélite e favela | lixão desativado, cooperativa de reciclagem, forró |
 | **Setor de Clubes** | clubes à beira do lago | eventos, casamento de rico, cassino de fachada |
 
@@ -252,7 +255,7 @@ desfile), igreja e terreiro (cultos com horário), praia (salva-vidas, ambulante
 
 ## 1.9 Um mundão só, orgânico e inteligente
 
-**Tamanho**: meta de **~140 km² de terra contínua** (mais mar e rio navegáveis em volta),
+**Tamanho**: meta de **~474 km² de terra contínua** (mais mar e rio navegáveis em volta),
 acima do que os maiores mundos abertos urbanos lançados até hoje oferecem. Se for preciso
 crescer, o modelo abaixo deixa acrescentar território sem refazer o que existe.
 

@@ -85,12 +85,12 @@ em cinco cidades brasileiras originais.
 
 | Área | Régua | Como medimos |
 |---|---|---|
-| Escala | um território contínuo de ~140 km² (5 cidades + campo) | km² com conteúdo, não vazio |
+| Escala | um território contínuo de ~474 km² (5 cidades + campo) | km² com conteúdo, não vazio |
 | Colisão | tudo que se vê bate: poste, banca, cerca, carro, gente | nenhum objeto atravessável no `check` |
 | NPC ciente | morador reage ao que vê, ao lugar, à hora e a quem você é | cap. 2, "Percepção" |
 | Densidade | nenhuma rua sem motivo para parar | ≥ 1 ponto de interesse a cada 40 m de calçada |
 | Interiores | 100% dos prédios entráveis, todos únicos e coerentes com a fachada | `check` confere janelas, portas, andares e área |
-| População | ~34 mil moradores simulados no total | todos com nome, casa, agenda e memória |
+| População | ~315 mil moradores simulados no total | todos com nome, casa, agenda e memória |
 | Vida | moradores passam 7 dias sem repetir o mesmo dia | `sim_test --dias=7` mede variedade |
 | Violência | dano por região do corpo, sangramento, ragdoll ativo | 14 regiões de impacto, 6 tipos de ferimento |
 | Animação | zero "deslize": pés presos ao chão, mãos no objeto | IK de pé e mão em 100% das interações |
@@ -99,14 +99,18 @@ em cinco cidades brasileiras originais.
 
 ## Números de escala (metas da versão 1.0)
 
-| Cidade | Área | Moradores | Prédios | Veículos ativos | Lojas e serviços |
+| Cidade | Área | Moradores | Prédios | Zonas / bairros | Veículos ativos |
 |---|---|---|---|---|---|
-| Porto Aurora | 9 km² | 5.500 | 1.400 | 600 | 180 |
-| Nova Paulânia | 16 km² | 12.000 | 2.600 | 1.600 | 420 |
-| Serra Azul | 12 km² (muita mata) | 3.000 | 700 | 250 | 90 |
-| Ribeira do Norte | 11 km² (rio + mata) | 4.500 | 950 | 300 + 180 barcos | 120 |
-| Planalto Central | 10 km² | 7.000 | 1.300 | 900 | 160 |
-| Campo, estradas e vilarejos | ~80 km² (rodovias, sítios, mata, litoral) | 2.500 | 600 | caminhões, ônibus de linha, tratores | postos, pedágios, vendas, motéis, fazendas |
+| Porto Aurora | 34 km² | 48.300 | 8.600 | 6 / 22 | 2.500 |
+| Nova Paulânia | 72 km² | 143.700 | 19.500 | 7 / 32 | 9.000 |
+| Serra Azul | 30 km² (60% mata) | 14.500 | 3.600 | 4 / 12 | 900 |
+| Ribeira do Norte | 36 km² + rio | 37.400 | 7.600 | 5 / 16 | 1.800 + 900 barcos |
+| Planalto Central | 42 km² | 59.200 | 10.200 | 4 / 16 | 4.000 |
+| Campo, estradas e vilarejos | ~260 km² | 12.000 | 3.000 | 9 vilarejos + 30 povoados | caminhões, ônibus, tratores |
+| **Total** | **~474 km²** | **~315 mil** | **~52.500** | **98 bairros** | |
+
+São cidades grandes de verdade, com zonas e dezenas de bairros cada, não um bairro só.
+A densidade é menor que a de uma capital real (escala de jogo), mas cada rua tem vida.
 
 Os números saem dos dados (lotes × plantas × moradias), não de sorteio. Ninguém é figurante:
 quem anda na calçada tem ficha completa.

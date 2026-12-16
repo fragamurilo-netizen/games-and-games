@@ -36,7 +36,7 @@ fazer: ver dois velhos jogando dominó é o convite para sentar junto.
   praia, basquete de rua, tênis, skate em pista e na rua, patins, ciclismo (estrada e
   trilha), corrida de rua e maratona, natação (piscina, mar, travessia), canoagem no rio,
   remo, escalada na serra, rapel na cachoeira, parapente na serra, mergulho, pesca
-  esportiva, golfe no clube do Lago Sul, boxe, jiu-jítsu, muay thai, capoeira (roda com
+  esportiva, golfe no clube do Margem Sul do Lago, boxe, jiu-jítsu, muay thai, capoeira (roda com
   berimbau), academia (musculação por grupo muscular), crossfit, ioga, dança de salão.
 - Esportes a motor: racha de rua, kart, autódromo, motocross, rally de terra, corrida de
   lancha, jet ski.

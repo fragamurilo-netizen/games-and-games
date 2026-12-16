@@ -42,7 +42,7 @@ aprofunda o que aparece espalhado nos outros capítulos.
 | **Casa Prado** | Nova Paulânia | Heitor Albuquerque Prado | cofre, adega, coleção de arte com obra roubada |
 | **Retiro da Neblina** | Serra Azul | família Brandt | festas privadas de inverno, túnel para o cassino |
 | **Palacete do Rio** | Ribeira | Comandante Jurandir Lobo | píer privado, hangar de hidroavião |
-| **Residência Quintela** | Planalto (Lago Sul) | Senador Quintela | reuniões secretas, sala de pânico, segurança armada |
+| **Residência Quintela** | Planalto (Margem Sul do Lago) | Senador Quintela | reuniões secretas, sala de pânico, segurança armada |
 
 Todas compráveis, invadíveis, herdáveis e anfitriãs de festa com convidados da simulação.
 

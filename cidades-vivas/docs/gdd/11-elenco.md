@@ -53,7 +53,7 @@ morrer fora da história, a trama se adapta (cap. 6.2).
 |---|---|---|---|
 | **Senador Álvaro Quintela** | 66 | cabeça do Escritório do Lago | todos os fios levam a ele |
 | **Dra. Celina Andrade** | 52 | procuradora federal | quer derrubar o Escritório; precisa de delator |
-| **Thiago Quintela** | 34 | filho do senador, festeiro do Lago Sul | elo fraco: vícios e dívidas |
+| **Thiago Quintela** | 34 | filho do senador, festeiro do Margem Sul do Lago | elo fraco: vícios e dívidas |
 | **Coronel Moura** | 59 | segurança do senador, ex-militar | faz o serviço sujo |
 
 ## 11.6 Arcos secundários (exemplos, ~60 no total)

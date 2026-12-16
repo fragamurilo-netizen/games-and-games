@@ -2,7 +2,7 @@
 
 > "Tudo que acontece no estado foi decidido aqui. Ou comprado aqui."
 
-**Área** 10 km² · **Moradores** 7.000 · **Prédios** 1.300 · **Fundada** em 1962 como
+**Área** 42 km² · **Moradores** 59.200 · **Prédios** 10.200 · **Fundada** em 1962 como
 capital planejada do estado · **Clima** seca de junho a setembro (umidade de 15%, céu
 azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de todo o país
 (gente de toda parte) · **Time** Planalto Capital E.C. (amarelo e azul).
@@ -12,13 +12,84 @@ azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de tod
 - **1955–1962**: capital planejada em forma de cruz; operários de todo o estado constroem
   em 4 anos; acampamentos de obra viram as primeiras cidades-satélite.
 - **1962–1990**: eixos, superquadras, palácios modernistas; ministérios e órgãos
-  estaduais; elite política no Lago Sul.
+  estaduais; elite política no Margem Sul do Lago.
 - **1990–2026**: crescimento desordenado da Estrutural do Sol sobre o antigo lixão;
   lobby, licitação e corrupção; o Escritório do Lago se forma.
 
-## 2. Bairros a fundo
+## 2a. A cidade inteira: 4 zonas e 16 bairros
 
-### Eixo Monumental (governo) · 300 moradores, 3.000 servidores de outros bairros
+Cidade grande de verdade: **42 km²**. **59.200 moradores**. **10.200 prédios** (todos com interior único, cap. 14.7). Cada bairro tem ruas, comércio, serviços (cap. 14.8), escola, igreja, gente, rotina e acontecimentos próprios. Os bairros-âncora da seção 2b são descritos a fundo; os demais seguem o mesmo padrão nos dados (`data/districts/`).
+
+
+### Zona Plano Piloto · 16.900 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Eixo Cívico** | — | 600 | palácios, Assembleia, secretarias, Catedral, torre de TV |
+| **Ala Sul** | B | 6.200 | superquadras SQ 1 a SQ 30, comércio de quadra, igrejinha |
+| **Ala Norte** | B | 6.000 | superquadras, universidade, hospital regional |
+| **Setor Comercial e Bancário** | — | 300 | bancos, hotéis, shoppings, rodoviária do Eixo |
+| **Setores Novos** | A | 3.800 | bairros novos de prédios caros, parques |
+
+### Zona Lago · 6.600 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Margem Sul do Lago** | A+ | 2.600 | mansões com píer, Residência Quintela |
+| **Margem Norte do Lago** | A | 2.400 | casas de alto padrão, clubes, península |
+| **Setor de Clubes e Militar** | B | 1.600 | clubes, Clube Equinócio, quartel, hípica |
+
+### Zona Cidades-satélite · 33.600 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Estrutural do Sol** | E | 6.400 | antigo lixão, cooperativa, forró |
+| **Águas Claras do Cerrado** | C | 5.800 | cidade-satélite verticalizada, metrô, comércio forte |
+| **Cidade dos Candangos** | D | 8.200 | a mais populosa, feira enorme, cultura nordestina, rap |
+| **Buritizal** | D | 5.200 | conjuntos, BRT, igrejas, praças |
+| **Vila dos Servidores** | C | 3.600 | cidade-satélite de classe média, feira, parque |
+| **Morada do Sol** | E | 4.400 | favela horizontal enorme, ruas de terra, sem saneamento |
+
+### Zona Entorno rural · 2.100 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Núcleo Rural das Hortas** | C | 900 | chácaras de hortaliças, feira do produtor |
+| **Vila Velha do Planalto** | D | 1.200 | cidade antiga anterior à capital, casario colonial, festa do Divino |
+
+
+## 2c. A cidade funcionando como cidade
+
+**Fluxo diário**: os moradores cruzam a cidade de verdade. De manhã, as zonas
+residenciais e periféricas se esvaziam rumo aos centros de emprego (centro, porto,
+indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças); à tarde
+o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
+vazia ou cheia saem desse fluxo, não de sorteio.
+
+**Transporte**: 1 linha de metrô (10 estações), BRT, 18 linhas de ônibus, rodoviária do Eixo, aeroporto.
+**Saúde**: Hospital de Base, Hospital das Forças Armadas, Hospital Regional da Ala Norte (3), 5 UPAs. **Polícia**: 6 DPs, 2 batalhões, sede da PF, polícia legislativa. **Bombeiros**: 2 quartéis.
+
+**Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):
+
+| Tipo | Quantidade na cidade |
+|---|---|
+| Postos de combustível | ~39 |
+| Padarias | ~99 |
+| Mercadinhos | ~148 |
+| Supermercados | ~20 |
+| Farmácias | ~49 |
+| Bares e botecos | ~237 |
+| Salões e barbearias | ~118 |
+| Igrejas e templos | ~85 |
+| Postos de saúde | ~20 |
+| Escolas | ~54 |
+
+Mais as lojas, oficinas, escritórios, clínicas, academias, hotéis e todo o resto que a
+demanda de cada bairro pedir.
+
+## 2b. Bairros-âncora a fundo
+
+### Eixo Cívico (governo)
 - Palácio do Governo, Assembleia Legislativa (cúpula), Tribunal de Justiça, 12 secretarias
   em blocos iguais por fora e diferentes por dentro, Catedral de concreto e vidro, torre
   de TV com mirante e feira de artesanato embaixo, esplanada para protestos.
@@ -27,21 +98,21 @@ azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de tod
 - **Acontecimentos**: sessão de votação, protesto que vira confronto, prisão de político
   pela Federal ao amanhecer, delação, posse, coletiva de imprensa.
 
-### Asa Sul e Asa Norte (B) · 2.200 moradores
+### Ala Sul e Ala Norte (B)
 - Superquadras com blocos de 6 andares sobre pilotis, parquinho, comércio local de quadra
   (padaria, farmácia, restaurante, bar), entrequadras com escola e igreja, tesourinhas
-  (trevos de retorno), eixão (fecha aos domingos para lazer).
+  (trevos de retorno), eixo rodoviário (fecha aos domingos para lazer).
 - **Gente**: servidores, professores universitários, estudantes, militares, aposentados.
-- **Acontecimentos**: eixão de domingo, festa na quadra, furto de carro, assalto na
+- **Acontecimentos**: eixo rodoviário de domingo, festa na quadra, furto de carro, assalto na
   parada de ônibus à noite, briga de condomínio por vaga.
 
-### Lago Sul (A+) · 900 moradores
+### Margem Sul do Lago (A+)
 - Mansões à beira do lago com píer, lanchas, quadras, piscinas; **Residência Quintela**;
   clubes; restaurantes caros; seguranças em toda esquina; ponte estaiada.
 - **Acontecimentos**: festa de lobistas, jantar de acordo, iate com convidados no lago,
   acidente de lancha, operação da Federal em mansão, escândalo de traição.
 
-### Estrutural do Sol (E) · 2.400 moradores
+### Estrutural do Sol (E)
 - Cidade-satélite e favela sobre o antigo lixão: cooperativa de reciclagem, casas de
   alvenaria crua, ruas de terra vermelha, forró de sábado, feira, igrejas, escola, posto
   de saúde, BRT para o centro.
@@ -49,7 +120,7 @@ azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de tod
 - **Acontecimentos**: chuva que vira lamaçal, queimada no lixão, ação da Milícia Bom
   Pastor cobrando "segurança", eleição com compra de voto, forró com briga, operação.
 
-### Setor de Clubes e Militar · 1.200 moradores
+### Setor de Clubes e Militar
 - Clubes à beira do lago (Clube Equinócio, clube militar, iate clube), cassino de fachada
   ("clube de pôquer"), quartel, vilas militares, hípica.
 - **Acontecimentos**: casamento de rico, desfile militar, treino de tiro, noite no
@@ -58,8 +129,8 @@ azul, queimadas), chuva forte de novembro a março · **Sotaque** mistura de tod
 ## 3. Rotina
 
 Trânsito de carros oficiais às 8h; servidores almoçam no comércio de quadra; reuniões
-até as 19h; jantares de negócio no Lago Sul; a cidade esvazia no fim de semana, exceto o
-eixão e os clubes; na Estrutural, a vida corre no ritmo da reciclagem e do BRT.
+até as 19h; jantares de negócio no Margem Sul do Lago; a cidade esvazia no fim de semana, exceto o
+eixo rodoviário e os clubes; na Estrutural, a vida corre no ritmo da reciclagem e do BRT.
 
 ## 4. Calendário
 

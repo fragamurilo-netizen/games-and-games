@@ -1,6 +1,9 @@
 # Dossiê: campo, estradas e vilarejos
 
-~80 km² entre as cidades · 2.500 moradores · 600 prédios · tudo contínuo com as cidades.
+~260 km² entre as cidades · 12.000 moradores · 3.000 prédios · tudo contínuo com as cidades.
+
+Os 9 vilarejos principais abaixo somam 2.500 moradores; outros ~30 povoados (de 20 a 120
+moradores cada) e ~1.800 sítios, chácaras e fazendas espalhados somam os outros 9.500.
 
 ## 1. Rodovias
 

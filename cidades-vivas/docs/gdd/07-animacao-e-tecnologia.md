@@ -45,14 +45,19 @@ interações sociais, entrada e saída de todos os veículos, nadar, escalar mur
   ocupantes (cinto, airbag, ferimento conforme velocidade).
 - Pessoas como cápsulas com empurrão físico entre si; ragdoll ativo em contato forte.
 
-## 7.3 Simulação em camadas (para caber 34 mil moradores)
+## 7.3 Simulação em camadas (para caber ~315 mil moradores)
 
 | Camada | Quem | Frequência | O que roda |
 |---|---|---|---|
-| **Perto** | até ~150 pessoas a ~80 m da câmera | todo quadro | corpo, animação completa, percepção, física |
-| **Bairro** | ~2.000 na célula e vizinhas | 4×/s | posição no `Nav`, necessidades, conversas, percepção simples |
-| **Cidade** | todos da cidade atual | 1×/min de jogo | agenda, deslocamentos, trabalho, economia |
-| **Mundo** | quem está em outras cidades | 1×/h de jogo | vida resumida: estatística do dia, eventos grandes (casou, morreu, preso) |
+| **Perto** | até ~250 pessoas a ~80 m da câmera | todo quadro | corpo, animação completa, percepção, física |
+| **Bairro** | ~6.000 na célula e vizinhas | 4×/s | posição no `Nav`, necessidades, conversas, percepção simples |
+| **Cidade** | todos da cidade atual (até ~144 mil) | por evento de agenda | agenda planejada, trajetos calculados por horário (não passo a passo), trabalho, economia, relações |
+| **Mundo** | quem está nas outras cidades e no campo | 1×/h de jogo | vida resumida: estatística do dia, eventos grandes (casou, morreu, preso, mudou) |
+
+Na camada **Cidade** ninguém é atualizado a cada quadro: cada morador tem um plano do dia
+com horários (sai de casa às 6h40, chega ao trabalho às 7h25) e só é recalculado quando
+algo muda o plano. Assim 144 mil pessoas custam pouco, e quem é promovido para "Bairro"
+aparece exatamente onde o plano dizia que estaria.
 
 Promoção e rebaixamento entre camadas são **sem salto**: quem entra no raio "Perto" já está
 no meio do que fazia. A base (`NpcManager` a ~60 m) é a primeira versão desta tabela.

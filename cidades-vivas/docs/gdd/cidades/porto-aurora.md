@@ -2,7 +2,7 @@
 
 > "A cidade que acorda com o mar e dorme com o baile."
 
-**Área** 9 km² · **Moradores** 5.500 · **Prédios** 1.400 (todos com interior) · **Fundada**
+**Área** 34 km² · **Moradores** 48.300 · **Prédios** 8.600 (todos com interior) · **Fundada**
 em 1712 como vila de pescadores e porto de açúcar · **Clima** quente e úmido, chuva de
 verão no fim da tarde · **Sotaque** litorâneo carioca-paulista, chiado leve · **Time**
 Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos Navegantes.
@@ -19,9 +19,96 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **2010–2026**: plataforma de petróleo no horizonte traz dinheiro novo; gentrificação do
   Centro Velho começa; Comando da Maré domina o Morro do Farol.
 
-## 2. Bairros a fundo
+## 2a. A cidade inteira: 6 zonas e 22 bairros
 
-### Orla da Aurora (A/B) · 1.300 moradores
+Cidade grande de verdade: **34 km²**. **48.300 moradores**. **8.600 prédios** (todos com interior único, cap. 14.7). Cada bairro tem ruas, comércio, serviços (cap. 14.8), escola, igreja, gente, rotina e acontecimentos próprios. Os bairros-âncora da seção 2b são descritos a fundo; os demais seguem o mesmo padrão nos dados (`data/districts/`).
+
+
+### Zona Orla e Sul · 12.600 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Orla da Aurora** | A/B | 5.200 | avenida beira-mar, prédios de 12–20 andares, quiosques, hotel Atlântico Palace |
+| **Canto do Forte** | A | 1.800 | ponta rochosa com o forte em ruínas, restaurantes finos, prédios de alto padrão |
+| **Gaivotas** | B | 3.000 | prédios de 8 andares de classe média, comércio de rua, academia, escola particular |
+| **Praia das Conchas** | B/C | 2.600 | praia de família, casas antigas e prédios baixos, feira de artesanato no domingo |
+
+### Zona Centro · 6.100 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Centro Velho** | C | 2.400 | casarões coloniais, prefeitura, matriz, mercado, cortiços, camelôs |
+| **Vila Nova do Porto** | C/D | 2.200 | sobrados operários, oficinas, igrejas evangélicas, bares de sinuca |
+| **Largo do Rosário** | C | 1.500 | praça com igreja barroca, comércio popular, terminal de ônibus urbano |
+
+### Zona Porto e Norte · 5.900 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Porto e Armazéns** | C/D | 900 | terminal de contêineres, alfândega, Armazém 9, bar Âncora |
+| **Vila Ferroviária** | D | 2.000 | casas de ferroviários ao longo da linha, pátio de manobras, ferro-velho |
+| **Estuário** | D/E | 1.800 | palafitas no mangue, catadores de caranguejo, valão, igreja de madeira |
+| **Distrito Naval** | C | 1.200 | estaleiro, base da Marinha, conjuntos de sargentos, clube naval |
+
+### Zona Morros · 10.200 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Morro do Farol** | D/E | 4.500 | favela maior, farol, baile de sexta, Comando da Maré |
+| **Morro de São Bento** | D | 2.400 | morro mais antigo e calmo, escadarias, igreja no alto, vista do porto |
+| **Morro da Caixa d'Água** | D/E | 1.700 | ocupação recente, barracos, disputa entre facção e milícia |
+| **Vila Progresso** | D | 1.600 | pé de morro urbanizado, feira, quadra, posto de saúde |
+
+### Zona Zona Norte residencial · 11.400 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Jardim Marapé** | B | 3.200 | casas com quintal, praça do coreto, escola estadual |
+| **Jardim Atlântico** | B/C | 2.800 | loteamento dos anos 70, ruas largas, supermercado, igreja grande |
+| **Bela Vista** | C | 2.400 | bairro de trabalhadores, campo de várzea, padaria em cada esquina |
+| **Conjunto Mar Azul** | D | 3.000 | conjunto habitacional de blocos de 4 andares, comércio improvisado nos térreos |
+
+### Zona Ilhas e Leste · 2.100 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Ilha do Coral** | A | 800 | condomínios, marina, Solar das Gaivotas |
+| **Ponta Dourada** | A | 600 | casas de veraneio de luxo, píeres privados |
+| **Vila dos Pescadores** | D | 700 | colônia Z-3, barcos na areia, festa de Iemanjá |
+
+
+## 2c. A cidade funcionando como cidade
+
+**Fluxo diário**: os moradores cruzam a cidade de verdade. De manhã, as zonas
+residenciais e periféricas se esvaziam rumo aos centros de emprego (centro, porto,
+indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças); à tarde
+o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
+vazia ou cheia saem desse fluxo, não de sorteio.
+
+**Transporte**: 6 linhas de ônibus urbanas + 2 intermunicipais, teleférico, balsa para a Ilha, ciclovia na orla.
+**Saúde**: Santa Casa de Porto Aurora e Hospital do Porto (2), 4 UPAs. **Polícia**: 1º a 4º DP, 1 batalhão da PM, 1 base da Guarda. **Bombeiros**: 1 quartel e 1 posto avançado no porto.
+
+**Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):
+
+| Tipo | Quantidade na cidade |
+|---|---|
+| Postos de combustível | ~32 |
+| Padarias | ~80 |
+| Mercadinhos | ~121 |
+| Supermercados | ~16 |
+| Farmácias | ~40 |
+| Bares e botecos | ~193 |
+| Salões e barbearias | ~97 |
+| Igrejas e templos | ~69 |
+| Postos de saúde | ~16 |
+| Escolas | ~44 |
+
+Mais as lojas, oficinas, escritórios, clínicas, academias, hotéis e todo o resto que a
+demanda de cada bairro pedir.
+
+## 2b. Bairros-âncora a fundo
+
+### Orla da Aurora (A/B)
 - **Ruas**: Av. Almirante Saldanha da Gama (beira-mar, 3 faixas por sentido, canteiro com
   ciclovia), Rua Almirante Barroso, Rua Professora Iracema Lacerda.
 - **Prédios**: Edifício Maison Netuno, Mirante da Maré, Princesa do Atlântico, Solar do
@@ -35,7 +122,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **Acontecimentos típicos**: furto de celular na areia, arrastão raro no feriado,
   ressaca no calçadão, campeonato de surf, show de réveillon, corrida de rua no domingo.
 
-### Centro Velho (C) · 900 moradores
+### Centro Velho (C)
 - **Ruas**: paralelepípedo, Rua do Comércio, Largo da Matriz, Rua dos Armadores, Beco do
   Sal.
 - **Prédios**: Prefeitura (casarão de 1870), Igreja Matriz dos Navegantes, Mercado
@@ -46,7 +133,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **Acontecimentos**: fiscalização recolhendo camelô, missa e procissão, despejo de
   cortiço, roubo a joalheria, inauguração de bar descolado, protesto na prefeitura.
 
-### Porto e Armazéns (C/D) · 400 moradores (e 1.500 trabalhadores de fora)
+### Porto e Armazéns (C/D)
 - **Lugares**: terminal de contêineres com 3 guindastes, alfândega, sindicato dos
   estivadores, armazéns 1 a 14 (o Armazém 9 vira rave no sábado), oficinas navais,
   posto de caminhoneiros, bar Âncora (24 h), pensões baratas, prostíbulo discreto.
@@ -55,7 +142,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **Acontecimentos**: chegada de navio, apreensão de droga em contêiner, greve, acidente
   com guindaste, briga no bar Âncora, contrabando na madrugada.
 
-### Morro do Farol (D/E) · 1.600 moradores
+### Morro do Farol (D/E)
 - **Geografia**: encosta de 80 m de altura entre o porto e a orla, com o farol no topo e
   vista para tudo. Uma rua principal (Estrada do Farol) onde sobe kombi e moto; o resto
   é beco e escadaria (Escadaria das Almas com 212 degraus).
@@ -72,7 +159,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
   facção rival, enterro de soldado, festa de aniversário na laje, culto, deslizamento
   na chuva forte, falta de água, gato de luz que pega fogo.
 
-### Jardim Marapé (B) · 800 moradores
+### Jardim Marapé (B)
 - Casas térreas e sobrados com quintal, ruas arborizadas com nomes de flores.
 - Escola estadual Professor Aníbal Freire, Igreja São Judas, padaria Flor do Marapé,
   praça com coreto (forró de sábado), feira de quarta, clínica, academia, oficina.
@@ -80,7 +167,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **Acontecimentos**: festa junina da escola, assalto a residência, briga de vizinho por
   barulho, velório em casa, a dona da padaria resistindo à milícia.
 
-### Ilha do Coral (A) · 300 moradores
+### Ilha do Coral (A)
 - Ligada por ponte com guarita. Condomínios Reserva do Coral e Ponta Dourada, marina com
   40 barcos, Iate Clube Aurora, **Solar das Gaivotas** (mansão de festas), ruínas da
   fortaleza, praia privada de fato (mas pública por lei, o que gera atrito).
@@ -89,7 +176,7 @@ Aurora Futebol Clube (alvinegro, "o Farol") · **Padroeira** Nossa Senhora dos N
 - **Acontecimentos**: festa de sexta no Solar, regata, assalto a mansão, escândalo de
   traição, lancha que bate no píer, chegada de helicóptero.
 
-### Vila dos Pescadores (D) · 200 moradores
+### Vila dos Pescadores (D)
 - Casas baixas na areia, barcos puxados no rancho, Colônia de Pescadores Z-3, peixaria
   cooperativa, bar do Mestre Joca, roda de capoeira no domingo, festa de Iemanjá em 2 de
   fevereiro.

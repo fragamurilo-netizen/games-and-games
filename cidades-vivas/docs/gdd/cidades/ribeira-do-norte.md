@@ -2,8 +2,8 @@
 
 > "Aqui o rio manda. A gente só mora."
 
-**Área** 11 km² (mais 25 km de rio navegável e mata) · **Moradores** 4.500 · **Prédios**
-950 · **Fundada** em 1669 como forte português no encontro dos rios · **Clima** quente e
+**Área** 36 km² (mais 25 km de rio navegável e mata) · **Moradores** 37.400 · **Prédios**
+7.600 · **Fundada** em 1669 como forte português no encontro dos rios · **Clima** quente e
 úmido, chuva torrencial diária, cheia de março a junho, vazante de setembro a novembro ·
 **Sotaque** nortista, "égua", "maninho" · **Time** Rio Negro dos Barqueiros (preto e
 branco).
@@ -17,23 +17,99 @@ branco).
 - **1970–2026**: zona franca com fábricas de eletrônicos; palafitas nos igarapés;
   rotas fluviais de madeira, garimpo e droga dominadas por Os Barqueiros.
 
-## 2. Bairros a fundo
+## 2a. A cidade inteira: 5 zonas e 16 bairros
 
-### Cais do Porto (C/D) · 800 moradores
+Cidade grande de verdade: **36 km²**. **37.400 moradores**. **7.600 prédios** (todos com interior único, cap. 14.7). Cada bairro tem ruas, comércio, serviços (cap. 14.8), escola, igreja, gente, rotina e acontecimentos próprios. Os bairros-âncora da seção 2b são descritos a fundo; os demais seguem o mesmo padrão nos dados (`data/districts/`).
+
+
+### Zona Centro e Porto · 10.500 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Cais do Porto** | C/D | 2.400 | barcos-recreio, mercado do peixe, balsa |
+| **Centro da Borracha** | B/C | 2.600 | Teatro de Ópera, palacetes, catedral |
+| **Ribeirinha Velha** | C | 3.200 | bairro antigo à beira do rio, ponte, bares, estaleiros |
+| **Praça dos Bois** | C | 2.300 | escolas de samba, comércio, ruas de terra batida antigas |
+
+### Zona Igarapés · 10.900 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Igarapé Seco** | E | 4.600 | palafitas, pontes de madeira, canoas |
+| **Igarapé das Lavadeiras** | D/E | 3.600 | igarapé poluído, casas de madeira, conflito de facções |
+| **Ladeira do Rio** | D | 2.700 | bairro de ladeira sobre o rio, porto de canoas |
+
+### Zona Zona Industrial e Leste · 9.800 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Distrito Industrial** | C/D | 2.800 | fábricas de eletrônicos e motos |
+| **Conjunto Novo Norte** | D | 4.400 | conjuntos habitacionais enormes, feira, terminal |
+| **Ocupação Terra Firme** | D/E | 2.600 | ocupação, igrejas, campos de terra |
+
+### Zona Zona Oeste e Lago · 4.400 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Flutuantes do Lago** | A/B | 700 | casas e bares que boiam, Balsa Lua Cheia |
+| **Praia do Lago** | A/B | 2.500 | praia de rio, prédios altos, calçadão, hotéis |
+| **Cachoeiras do Jaraqui** | B/C | 1.200 | cachoeiras, chácaras, balneários, motéis |
+
+### Zona Mata do Jaraqui · 1.800 moradores
+
+| Bairro | Classe | Moradores | Caráter e destaques |
+|---|---|---|---|
+| **Comunidades ribeirinhas** | D | 1.100 | Santa Rita, Boa Esperança, pesca manejada |
+| **Aldeia Yawará** | — | 400 | território protegido, entrada só como visitante convidado |
+| **Frentes de garimpo e madeira** | — | 300 | balsas de garimpo, madeireira ilegal |
+
+
+## 2c. A cidade funcionando como cidade
+
+**Fluxo diário**: os moradores cruzam a cidade de verdade. De manhã, as zonas
+residenciais e periféricas se esvaziam rumo aos centros de emprego (centro, porto,
+indústria, governo, zona nobre onde trabalham porteiros, diaristas, seguranças); à tarde
+o fluxo inverte; à noite as zonas boêmias enchem. O trânsito, os ônibus lotados e a rua
+vazia ou cheia saem desse fluxo, não de sorteio.
+
+**Transporte**: 12 linhas de ônibus, barcos-recreio, balsa, canoas de linha nos igarapés, hidroavião.
+**Saúde**: Hospital do Rio e Hospital Militar (2), 3 UPAs, posto flutuante. **Polícia**: 4 DPs, 1 batalhão, PF no porto, polícia fluvial. **Bombeiros**: 1 quartel + 1 base fluvial.
+
+**Comércio e serviços do dia a dia** (pela regra do cap. 14.8, antes do ajuste por bairro):
+
+| Tipo | Quantidade na cidade |
+|---|---|
+| Postos de combustível | ~25 |
+| Padarias | ~62 |
+| Mercadinhos | ~94 |
+| Supermercados | ~12 |
+| Farmácias | ~31 |
+| Bares e botecos | ~150 |
+| Salões e barbearias | ~75 |
+| Igrejas e templos | ~53 |
+| Postos de saúde | ~12 |
+| Escolas | ~34 |
+
+Mais as lojas, oficinas, escritórios, clínicas, academias, hotéis e todo o resto que a
+demanda de cada bairro pedir.
+
+## 2b. Bairros-âncora a fundo
+
+### Cais do Porto (C/D)
 - Porto de barcos-recreio com redes coloridas, balsa para carros, mercado do peixe
   (tambaqui, pirarucu, jaraqui), feira da banana, ambulantes de tacacá, estaleiros
   artesanais, pensões, bares de cais, agências de passagem de barco.
 - **Acontecimentos**: chegada de barco lotado, briga no cais, roubo de carga, barco que
   afunda, apreensão de madeira, venda de peixe de madrugada.
 
-### Centro da Borracha (B/C) · 700 moradores
+### Centro da Borracha (B/C)
 - Teatro de Ópera do Jaraqui (cúpula colorida), Palacete Rosa (museu), praça com coreto
   de ferro, catedral, prefeitura, casarões degradados ou restaurados, comércio de rua,
   sorveterias de frutas da região.
 - **Acontecimentos**: festival de ópera, protesto, assalto a turista, desabamento de
   casarão velho na chuva.
 
-### Igarapé Seco (E) · 1.400 moradores
+### Igarapé Seco (E)
 - Palafitas sobre o igarapé ligadas por pontes de madeira e passarelas; canoas como
   transporte; casas que ficam ilhadas na cheia e no seco na vazante; igrejas, mercadinhos
   flutuantes, escola de madeira, campo de futebol que vira lago na cheia.
@@ -41,18 +117,18 @@ branco).
   incêndio que se espalha pelas palafitas, guerra de facção pela rota, festa de
   aniversário em casa flutuante, pesca de madrugada.
 
-### Distrito Industrial (C/D) · 900 moradores
+### Distrito Industrial (C/D)
 - Fábricas de celulares, motos e eletrodomésticos com turnos 24 h, ônibus fretados,
   conjuntos habitacionais, restaurantes populares, shopping pequeno.
 - **Acontecimentos**: demissão, greve, roubo de carga de eletrônicos, acidente de moto.
 
-### Flutuantes do Lago (A/B) · 400 moradores
+### Flutuantes do Lago (A/B)
 - Casas, restaurantes e bares que boiam no lago, ligados por lanchas; **Balsa Lua
   Cheia** (festa flutuante); hotel flutuante Jaraqui; marina de lanchas rápidas.
 - **Acontecimentos**: festa no rio, lancha que bate à noite, afogamento, encontro de
   negócios de Os Barqueiros, turistas estrangeiros.
 
-### Mata do Jaraqui e comunidades · 300 moradores
+### Mata do Jaraqui e comunidades
 - Comunidades ribeirinhas a montante (Santa Rita, Boa Esperança), aldeia indígena Yawará
   (território protegido; entrada só como visitante convidado, com regras), madeireira
   ilegal, balsas de garimpo, trilhas, pesca de pirarucu manejada, encontro das águas.
