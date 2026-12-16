@@ -632,8 +632,12 @@ func aim_info() -> Dictionary:
 		return {"tipo": ""}
 	var w: Weapon = arsenal[weapon]
 	if w.is_throw():
-		return {"tipo": "arremesso", "alvo": aim_point, "de": global_position + Vector3(0, 1.5, 0),
-			"alcance": 28.0, "mirando": aim}
+		# o mesmo limite de _throw_weapon: mais longe que o alcance, cai no alcance
+		var flat := Vector3(aim_point.x - global_position.x, 0, aim_point.z - global_position.z)
+		var far := flat.length() > w.reach()
+		var land := global_position + flat.limit_length(w.reach()) if far else aim_point
+		land.y = aim_point.y
+		return {"tipo": "arremesso", "alvo": land, "longe": far, "mirando": aim}
 	if not w.is_firearm():
 		return {"tipo": ""}
 	var wd: Wounds = get_meta("dano") if has_meta("dano") else null

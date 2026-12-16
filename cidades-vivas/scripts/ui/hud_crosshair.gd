@@ -10,7 +10,8 @@ extends Control
 ##     distância em metros.
 ##   · recarregando, um arco em volta da mira mostra quanto falta; travada ou vazia, um aviso
 ##     curto embaixo.
-##   · arremesso: um círculo no chão onde a granada cai, vermelho se passar do alcance.
+##   · arremesso: um círculo no chão onde a granada cai; com o cursor além do alcance ele para
+##     no alcance máximo e fica vermelho.
 ## Lê tudo de `Player.aim_info()`.
 
 const WHITE := Color(0.97, 0.97, 0.95)
@@ -173,8 +174,7 @@ func _draw_gun() -> void:
 func _draw_throw() -> void:
 	var cam: Camera3D = game.camera.cam
 	var alvo: Vector3 = _info["alvo"]
-	var from: Vector3 = _info["de"]
-	var far := Vector2(alvo.x - from.x, alvo.z - from.z).length() > float(_info["alcance"])
+	var far := bool(_info["longe"])
 	var col := HOT if far else WHITE
 	# elipse no chão: projeta um círculo de 1,8 m (o raio de estilhaço perto)
 	var pts := PackedVector2Array()
@@ -190,7 +190,7 @@ func _draw_throw() -> void:
 	_line(c + Vector2(-6, 0), c + Vector2(6, 0), col, 1.6)
 	_line(c + Vector2(0, -6), c + Vector2(0, 6), col, 1.6)
 	if far:
-		_tag(c + Vector2(0, 26.0), "LONGE DEMAIS", HOT)
+		_tag(c + Vector2(0, 26.0), "ALCANCE MÁXIMO", HOT)
 
 
 func _tag(at: Vector2, text: String, col: Color, centered := true) -> void:
