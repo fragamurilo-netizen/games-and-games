@@ -377,7 +377,7 @@ func _build_pause() -> void:
 	var keys := [
 		["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
 		["F", "Entrar, roubar ou sair do veículo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
-		["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"],
+		["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
 		["1 2 3", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
 		["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
 		["Esc", "Pausa"],

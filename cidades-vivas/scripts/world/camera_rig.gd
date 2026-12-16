@@ -32,6 +32,10 @@ var distance := 90.0
 var offset := Vector3.ZERO      ## deslocamento extra (binóculo)
 var outline: MeshInstance3D
 var shake := 0.0
+## 0 = isométrica (padrão); 1 = câmera aberta em perspectiva atrás do jogador, que mostra o
+## horizonte, a serra ao longe e o céu (tecla V). Mesmo zoom e mesmo giro nas duas.
+var view := 0
+var _view_k := 0.0              ## 0..1, transição suave entre as duas
 
 
 func _ready() -> void:
@@ -68,7 +72,12 @@ func set_target(n: Node3D) -> void:
 
 
 func rotate_step(dir: int) -> void:
-	yaw_deg += 90.0 * dir
+	yaw_deg += (90.0 if view == 0 else 30.0) * dir
+
+
+func toggle_view() -> void:
+	view = 1 - view
+	_apply(false)
 
 
 ## Gira e inclina pelo arrasto do mouse (pixels).
@@ -125,6 +134,7 @@ func _process(delta: float) -> void:
 		rotated.emit(deg_to_rad(_yaw_cur))
 	_zoom_cur = lerpf(_zoom_cur, zoom, clampf(delta * 10.0, 0.0, 1.0))
 	shake = move_toward(shake, 0.0, delta * 2.0)
+	_view_k = move_toward(_view_k, float(view), delta * 2.5)
 	_apply(false)
 
 
@@ -141,8 +151,26 @@ func _apply(snap: bool) -> void:
 	if shake > 0.0:
 		jitter = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.15
 	global_position = focus
-	cam.global_transform = Transform3D(basis, focus + back * distance + basis * jitter)
-	cam.size = _zoom_cur
+	if snap:
+		_view_k = float(view)
+	if _view_k > 0.5:
+		# perspectiva: mais baixa e mais perto quanto menor o zoom; enxerga até o horizonte
+		var zk := clampf((_zoom_cur - zoom_min) / maxf(minf(zoom_max, 70.0) - zoom_min, 1.0), 0.0, 1.0)
+		var pitch := lerpf(-9.0, -32.0, zk)
+		var pb := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
+		var dist := lerpf(5.5, 60.0, zk * zk)
+		var eye := focus + Vector3(0, 1.6, 0)
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = 52.0
+		cam.near = 0.15
+		cam.far = 16000.0
+		cam.global_transform = Transform3D(pb, eye + pb.z * dist + pb * jitter)
+	else:
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.near = 1.0
+		cam.far = maxf(400.0, distance * 3.0)
+		cam.global_transform = Transform3D(basis, focus + back * distance + basis * jitter)
+		cam.size = _zoom_cur
 
 
 func ground_point(screen_pos: Vector2, plane_y := 0.0) -> Vector3:
