@@ -1019,8 +1019,14 @@ Falta (próximo agente):
    cabana abandonada/caverna que persegue adultos e o jogador). Usar `ActionGate` em tudo
    (assassino nunca mira criança; adolescente só desmaia). `_plan` precisa de um ramo para
    `p.get_meta("papel")` e `_next` precisa de caminho em linha reta fora das ruas.
-2. Rodar `tools/ci_run.sh` com play_test, horse_fish_test, drive_test e sim_test (só o `check`
-   rodou; ele dá os mesmos avisos de vazamento ao sair que a main dá aqui).
+2. (Feito em 16/12, 2ª rodada) Main juntada (conflito em `horse_herds.gd`: ficou o piquete
+   desta frente + `_track`, `ground_at` e `_open_pasture` da main). `horse_fish_test` passa:
+   o cavalo do jogador mora num piquete cercado, então o teste galopa num pasto aberto perto
+   (`HorseHerds.open_pasture_near`) e confere os cavalos dentro do piquete mais perto
+   (`nearest_paddock_with_horses`, `in_paddock`). Assobio de perto com o cavalo fechado no
+   piquete agora tira ele pela porteira (`paddock_gate`). Os outros passos ficam com o CI.
+   Atenção: o sorteio do `Wilds` muda um pouco de uma partida para outra (piquetes 410–418),
+   então não dá para fixar coordenada de piquete em teste.
 3. Fotos e ajuste visual: preview_world com `--ponto=nome:x:z:zoom` (lugares perto do começo:
    acampamento -5166,-888; cabana 383,-4968; lagoa -4548,-1626; caverna 2281,-4361; casa de campo
    -1930,-4606; mirante 2156,-5719; povoado -6024,1298; piquete -4992,291; cachoeira
