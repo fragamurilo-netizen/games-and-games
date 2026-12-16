@@ -579,7 +579,7 @@ func _update_route(delta: float) -> void:
 		var p: Player = game.player
 		if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
 			hint = p.vehicle.global_transform.basis.z
-		var a := net.nearest_lane(pp, 40.0, hint)
+		var a := net.nearest_lane(pp, 90.0, hint)
 		var b := net.nearest_lane(dest, 80.0)
 		if int(a[0]) >= 0 and int(b[0]) >= 0:
 			var path := net.find_path(int(a[0]), int(b[0]))

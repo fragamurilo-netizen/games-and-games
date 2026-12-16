@@ -97,15 +97,28 @@ func _run() -> void:
 		await _frames(5)
 		pl._try_enter_vehicle()
 		car.set_lights(true)
+		# põe o carro numa faixa comprida e livre, apontado para frente (+Z é a frente)
+		for e: RoadNet.Edge in g.traffic.net.edges:
+			if e.kind == 0 and e.length > 90.0 and e.vehicles.is_empty():
+				var a := e.pts[0]
+				var b := e.pts[e.pts.size() - 1]
+				var dir := (b - a).normalized()
+				car.global_transform = Transform3D(Basis.looking_at(-dir), a + dir * 6.0 + Vector3(0, 0.05, 0))
+				pl.global_position = car.global_position
+				g.camera.set_target(pl)
+				break
+		await _frames(5)
 		var top := 0.0
 		# acelera de verdade (o Player lê a entrada e dirige o carro)
 		Input.action_press("mover_frente")
-		for i in 150:
+		for i in 240:
 			top = maxf(top, hud.speedo.kmh)
 			await get_tree().process_frame
-		Input.action_release("mover_frente")
+			if hud.speedo.kmh > 45.0:
+				break
 		await _shot("03_dirigindo")
-		print("velocímetro: %d km/h, marcha %s, giro %.2f" % [int(hud.speedo.kmh), hud.speedo.gear, hud.speedo.rpm])
+		Input.action_release("mover_frente")
+		print("velocímetro: máx %d km/h; agora %d km/h, marcha %s, giro %.2f" % [int(top), int(hud.speedo.kmh), hud.speedo.gear, hud.speedo.rpm])
 		if not hud.speedo.visible or top < 5.0:
 			_fail("velocímetro não apareceu ou não marcou")
 		pl._exit_vehicle()
