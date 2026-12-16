@@ -10,7 +10,7 @@
  "ruas": [
   {
    "id": "beira_mar",
-   "nome": "Av. Beira-Mar",
+   "nome": "Av. Almirante Saldanha da Gama",
    "de": [
     -250,
     30
@@ -35,7 +35,7 @@
   },
   {
    "id": "gaivotas",
-   "nome": "Rua das Gaivotas",
+   "nome": "Rua Professora Iracema Lacerda",
    "de": [
     -100,
     -45
@@ -58,7 +58,7 @@
   },
   {
    "id": "farol",
-   "nome": "Rua do Farol",
+   "nome": "Rua do Farol Velho",
    "de": [
     -100,
     -125
@@ -81,7 +81,7 @@
   },
   {
    "id": "tamandare",
-   "nome": "Rua Almirante Tamandaré",
+   "nome": "Rua Almirante Barroso",
    "de": [
     -100,
     -125
@@ -104,7 +104,7 @@
   },
   {
    "id": "palmeiras",
-   "nome": "Av. das Palmeiras",
+   "nome": "Av. Conselheiro Aurélio Viana",
    "de": [
     -35,
     -250
@@ -127,7 +127,7 @@
   },
   {
    "id": "pescadores",
-   "nome": "Rua dos Pescadores",
+   "nome": "Rua Colônia de Pescadores Z-3",
    "de": [
     35,
     -125
@@ -151,7 +151,7 @@
   },
   {
    "id": "marechal",
-   "nome": "Rua Marechal Rondon",
+   "nome": "Rua Marechal Cândido Rondon",
    "de": [
     100,
     -125
@@ -471,11 +471,11 @@
    "rot": 0,
    "fachada": {
     "parede": "reboco_azul",
-    "letreiro": "EDIFÍCIO NETUNO",
+    "letreiro": "ED. MAISON NETUNO",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Netuno"
+   "nome": "Edifício Maison Netuno"
   },
   {
    "predio": "predio_apartamentos",
@@ -486,11 +486,11 @@
    "rot": 0,
    "fachada": {
     "parede": "reboco_branco",
-    "letreiro": "EDIFÍCIO CORAL",
+    "letreiro": "RESIDENCIAL RECANTO DO CORAL",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Coral"
+   "nome": "Residencial Recanto do Coral"
   },
   {
    "predio": "casa_terrea",
@@ -580,11 +580,11 @@
    "rot": 180,
    "fachada": {
     "parede": "reboco_salmao",
-    "letreiro": "EDIFÍCIO MARÉ ALTA",
+    "letreiro": "ED. MIRANTE DA MARÉ",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Maré Alta"
+   "nome": "Edifício Mirante da Maré"
   },
   {
    "predio": "predio_apartamentos",
@@ -595,11 +595,11 @@
    "rot": 0,
    "fachada": {
     "parede": "reboco_cinza",
-    "letreiro": "EDIFÍCIO ATLÂNTICO",
+    "letreiro": "ED. PRINCESA DO ATLÂNTICO",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Atlântico"
+   "nome": "Edifício Princesa do Atlântico"
   },
   {
    "predio": "predio_apartamentos",
@@ -610,11 +610,11 @@
    "rot": 0,
    "fachada": {
     "parede": "reboco_creme",
-    "letreiro": "EDIFÍCIO BRISA",
+    "letreiro": "RESIDENCIAL BRISA DO MAR",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Brisa"
+   "nome": "Residencial Brisa do Mar"
   },
   {
    "predio": "casa_terrea",
@@ -707,11 +707,11 @@
    "rot": 0,
    "fachada": {
     "parede": "reboco_verde",
-    "letreiro": "EDIFÍCIO FAROL",
+    "letreiro": "ED. SOLAR DO FAROL",
     "letreiro_fundo": "#2b2b2b",
     "letreiro_cor": "#e8e0c8"
    },
-   "nome": "Edifício Farol"
+   "nome": "Edifício Solar do Farol"
   },
   {
    "predio": "casa_terrea",
@@ -753,7 +753,7 @@
     50.5
    ],
    "rot": 0,
-   "nome": "Quiosque Maresia"
+   "nome": "Quiosque Pé na Areia"
   },
   {
    "predio": "quiosque",
@@ -1436,7 +1436,7 @@
  "onibus": [
   {
    "id": "12",
-   "nome": "12 · Orla – Centro",
+   "nome": "12 · Orla – Centro Histórico",
    "cor": "#e67e22",
    "intervalo": 150,
    "rota": [
@@ -1468,7 +1468,7 @@
       39.7
      ],
      "rot": 0,
-     "nome": "Orla · Praça do Mar"
+     "nome": "Orla · Praça Iemanjá"
     },
     {
      "at": [
@@ -1476,7 +1476,7 @@
       -82
      ],
      "rot": 90,
-     "nome": "Rua Marechal · Delegacia"
+     "nome": "Rua Marechal · 4º DP"
     },
     {
      "at": [
@@ -1484,13 +1484,13 @@
       -132.2
      ],
      "rot": 180,
-     "nome": "Rua do Farol"
+     "nome": "Rua do Farol Velho"
     }
    ]
   },
   {
    "id": "21",
-   "nome": "21 · Centro – Orla",
+   "nome": "21 · Centro Histórico – Orla",
    "cor": "#2e86c1",
    "intervalo": 150,
    "rota": [
@@ -1514,7 +1514,7 @@
       -84
      ],
      "rot": 270,
-     "nome": "Av. das Palmeiras · Praça"
+     "nome": "Av. Conselheiro · Praça da Matriz"
     },
     {
      "at": [
@@ -1522,7 +1522,7 @@
       19.5
      ],
      "rot": 180,
-     "nome": "Orla · Ed. Coral"
+     "nome": "Orla · Recanto do Coral"
     }
    ]
   }
