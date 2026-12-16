@@ -1,0 +1,772 @@
+{
+ "_doc": "Superfícies do mundo. p = padrão (liso, reboco, tijolo, ceramica, madeira, asfalto, concreto, areia, grama, telha, tecido, metal, pedra_portuguesa, carpete, couro, cimento); a/b = cores; s = escala; r = aspereza; m = metal; bump = relevo; v = variação. 'comodos' traz o acabamento padrão de cada tipo de cômodo.",
+ "reboco_creme": {
+  "p": "reboco",
+  "a": "#e8d9bb",
+  "s": 1.0
+ },
+ "reboco_branco": {
+  "p": "reboco",
+  "a": "#efece4"
+ },
+ "reboco_terracota": {
+  "p": "reboco",
+  "a": "#c9714f"
+ },
+ "reboco_azul": {
+  "p": "reboco",
+  "a": "#7fa7bd"
+ },
+ "reboco_verde": {
+  "p": "reboco",
+  "a": "#9fb88f"
+ },
+ "reboco_amarelo": {
+  "p": "reboco",
+  "a": "#e8c66a"
+ },
+ "reboco_rosa": {
+  "p": "reboco",
+  "a": "#e3a59a"
+ },
+ "reboco_cinza": {
+  "p": "reboco",
+  "a": "#a9aaa6"
+ },
+ "reboco_salmao": {
+  "p": "reboco",
+  "a": "#eaa982"
+ },
+ "tijolo_aparente": {
+  "p": "tijolo",
+  "a": "#a9553a",
+  "b": "#cfc4b2",
+  "s": 1.0
+ },
+ "tijolo_claro": {
+  "p": "tijolo",
+  "a": "#c98b62",
+  "b": "#ddd4c4"
+ },
+ "pastilha_azul": {
+  "p": "ceramica",
+  "a": "#3f6f8f",
+  "b": "#d9dde0",
+  "s": 0.05,
+  "r": 0.3
+ },
+ "pastilha_bege": {
+  "p": "ceramica",
+  "a": "#cdb894",
+  "b": "#e9e3d6",
+  "s": 0.05,
+  "r": 0.3
+ },
+ "soco_pedra": {
+  "p": "cimento",
+  "a": "#8b857b",
+  "v": 1.6
+ },
+ "granito_cinza": {
+  "p": "cimento",
+  "a": "#8d8c88",
+  "r": 0.35
+ },
+ "granito_preto": {
+  "p": "cimento",
+  "a": "#2d2d30",
+  "r": 0.25
+ },
+ "marmore_branco": {
+  "p": "cimento",
+  "a": "#e7e3dc",
+  "r": 0.25
+ },
+ "cimento_liso": {
+  "p": "cimento",
+  "a": "#b3afa6"
+ },
+ "cimento_quintal": {
+  "p": "concreto",
+  "a": "#a7a399",
+  "b": "#77736b",
+  "s": 1.0
+ },
+ "laje_manta": {
+  "p": "cimento",
+  "a": "#6f6b66",
+  "v": 1.5
+ },
+ "tinta_branca": {
+  "p": "reboco",
+  "a": "#ece8df",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_areia": {
+  "p": "reboco",
+  "a": "#dccbaa",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_verde_agua": {
+  "p": "reboco",
+  "a": "#a9cfc4",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_azul_claro": {
+  "p": "reboco",
+  "a": "#a8c2d6",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_rosa": {
+  "p": "reboco",
+  "a": "#e8c3bd",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_amarelo": {
+  "p": "reboco",
+  "a": "#f0dc9b",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_cinza": {
+  "p": "reboco",
+  "a": "#bdbdb7",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_terracota": {
+  "p": "reboco",
+  "a": "#c98a6b",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_lilas": {
+  "p": "reboco",
+  "a": "#c4b4d6",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "tinta_escura": {
+  "p": "reboco",
+  "a": "#3b4048",
+  "s": 0.6,
+  "bump": 0.4
+ },
+ "azulejo_branco": {
+  "p": "ceramica",
+  "a": "#f1f0ea",
+  "b": "#c9c6bd",
+  "s": 0.15,
+  "r": 0.2
+ },
+ "azulejo_verde": {
+  "p": "ceramica",
+  "a": "#8fc1a9",
+  "b": "#e4e6df",
+  "s": 0.15,
+  "r": 0.2
+ },
+ "azulejo_azul": {
+  "p": "ceramica",
+  "a": "#6d9ec4",
+  "b": "#e4e6df",
+  "s": 0.15,
+  "r": 0.2
+ },
+ "azulejo_hidraulico": {
+  "p": "ceramica",
+  "a": "#d7c7a4",
+  "b": "#7a5c3b",
+  "s": 0.2,
+  "r": 0.35,
+  "v": 3.0
+ },
+ "ceramica_bege": {
+  "p": "ceramica",
+  "a": "#d4c3a3",
+  "b": "#a99c86",
+  "s": 0.45,
+  "r": 0.4
+ },
+ "ceramica_cinza": {
+  "p": "ceramica",
+  "a": "#a7a59f",
+  "b": "#7b7973",
+  "s": 0.6,
+  "r": 0.4
+ },
+ "ceramica_branca": {
+  "p": "ceramica",
+  "a": "#e7e5df",
+  "b": "#bdbab2",
+  "s": 0.6,
+  "r": 0.3
+ },
+ "porcelanato": {
+  "p": "ceramica",
+  "a": "#cfcbc3",
+  "b": "#b5b0a6",
+  "s": 0.9,
+  "r": 0.18
+ },
+ "ladrilho_xadrez": {
+  "p": "ceramica",
+  "a": "#e8e4da",
+  "b": "#3a3a3a",
+  "s": 0.3,
+  "r": 0.3,
+  "v": 6.0
+ },
+ "taco_mel": {
+  "p": "madeira",
+  "a": "#a96f3b",
+  "b": "#6e4421",
+  "s": 0.6,
+  "r": 0.5
+ },
+ "taco_escuro": {
+  "p": "madeira",
+  "a": "#6b4428",
+  "b": "#3c2414",
+  "s": 0.6,
+  "r": 0.5
+ },
+ "laminado_claro": {
+  "p": "madeira",
+  "a": "#c9a77c",
+  "b": "#8a6a45",
+  "s": 1.0,
+  "r": 0.45
+ },
+ "carpete_cinza": {
+  "p": "carpete",
+  "a": "#7a7c80"
+ },
+ "carpete_azul": {
+  "p": "carpete",
+  "a": "#3e5a7a"
+ },
+ "piso_borracha": {
+  "p": "cimento",
+  "a": "#3a3d42",
+  "r": 0.9
+ },
+ "piso_industrial": {
+  "p": "cimento",
+  "a": "#9d9a92",
+  "v": 1.4
+ },
+ "rodape_branco": {
+  "p": "liso",
+  "a": "#efece6",
+  "r": 0.4
+ },
+ "rodape_madeira": {
+  "p": "madeira",
+  "a": "#7a4f2e",
+  "b": "#4d3019"
+ },
+ "madeira_porta": {
+  "p": "madeira",
+  "a": "#8a5a34",
+  "b": "#5a3720",
+  "s": 3.0,
+  "r": 0.45
+ },
+ "madeira_porta_branca": {
+  "p": "liso",
+  "a": "#efede7",
+  "r": 0.35
+ },
+ "madeira_batente": {
+  "p": "madeira",
+  "a": "#7a4c2c",
+  "b": "#4b2d18",
+  "s": 3.0,
+  "r": 0.5
+ },
+ "madeira_forro": {
+  "p": "madeira",
+  "a": "#9a6b41",
+  "b": "#6b4527",
+  "s": 1.4
+ },
+ "madeira_movel": {
+  "p": "madeira",
+  "a": "#9b6a40",
+  "b": "#5c3a1f",
+  "s": 2.0,
+  "r": 0.45
+ },
+ "madeira_clara": {
+  "p": "madeira",
+  "a": "#c8a378",
+  "b": "#8b6b47",
+  "s": 2.0,
+  "r": 0.45
+ },
+ "madeira_escura": {
+  "p": "madeira",
+  "a": "#5a3a22",
+  "b": "#2e1d10",
+  "s": 2.0,
+  "r": 0.4
+ },
+ "madeira_branca": {
+  "p": "liso",
+  "a": "#ece9e2",
+  "r": 0.35
+ },
+ "mdf_cinza": {
+  "p": "liso",
+  "a": "#8e8f8d",
+  "r": 0.45
+ },
+ "mdf_preto": {
+  "p": "liso",
+  "a": "#262628",
+  "r": 0.4
+ },
+ "aluminio_branco": {
+  "p": "liso",
+  "a": "#e9e9e6",
+  "r": 0.35,
+  "m": 0.2
+ },
+ "aluminio": {
+  "p": "metal",
+  "a": "#b9bcbf",
+  "r": 0.35,
+  "m": 0.8
+ },
+ "inox": {
+  "p": "metal",
+  "a": "#c8cacc",
+  "r": 0.25,
+  "m": 0.9
+ },
+ "metal_escuro": {
+  "p": "metal",
+  "a": "#3a3c3f",
+  "r": 0.45,
+  "m": 0.7
+ },
+ "metal_verde": {
+  "p": "liso",
+  "a": "#2f5e4a",
+  "r": 0.45,
+  "m": 0.5
+ },
+ "metal_vermelho": {
+  "p": "liso",
+  "a": "#b23a30",
+  "r": 0.4,
+  "m": 0.4
+ },
+ "metal_amarelo": {
+  "p": "liso",
+  "a": "#e3b23c",
+  "r": 0.4,
+  "m": 0.4
+ },
+ "plastico_branco": {
+  "p": "liso",
+  "a": "#f1f1ee",
+  "r": 0.3
+ },
+ "plastico_preto": {
+  "p": "liso",
+  "a": "#1d1e20",
+  "r": 0.35
+ },
+ "plastico_vermelho": {
+  "p": "liso",
+  "a": "#c0392b",
+  "r": 0.35
+ },
+ "plastico_azul": {
+  "p": "liso",
+  "a": "#2f6db3",
+  "r": 0.35
+ },
+ "plastico_amarelo": {
+  "p": "liso",
+  "a": "#f2c230",
+  "r": 0.35
+ },
+ "plastico_verde": {
+  "p": "liso",
+  "a": "#2e8b57",
+  "r": 0.35
+ },
+ "loucas": {
+  "p": "liso",
+  "a": "#f4f3ef",
+  "r": 0.12
+ },
+ "tela_desligada": {
+  "p": "liso",
+  "a": "#0e1013",
+  "r": 0.1
+ },
+ "tela_azul": {
+  "p": "liso",
+  "a": "#2b5d8a",
+  "r": 0.1,
+  "e": 0.8,
+  "ec": "#6fb7ff"
+ },
+ "couro_marrom": {
+  "p": "couro",
+  "a": "#6b3f25",
+  "r": 0.5
+ },
+ "couro_preto": {
+  "p": "couro",
+  "a": "#232325",
+  "r": 0.45
+ },
+ "tecido_cinza": {
+  "p": "tecido",
+  "a": "#7d7f84"
+ },
+ "tecido_grafite": {
+  "p": "tecido",
+  "a": "#45484d"
+ },
+ "tecido_mostarda": {
+  "p": "tecido",
+  "a": "#c79a3a"
+ },
+ "tecido_verde": {
+  "p": "tecido",
+  "a": "#56735a"
+ },
+ "tecido_azul": {
+  "p": "tecido",
+  "a": "#3d5f86"
+ },
+ "tecido_vinho": {
+  "p": "tecido",
+  "a": "#7a2e3a"
+ },
+ "tecido_bege": {
+  "p": "tecido",
+  "a": "#cdbb9c"
+ },
+ "tecido_terracota": {
+  "p": "tecido",
+  "a": "#b0603f"
+ },
+ "lencol_branco": {
+  "p": "tecido",
+  "a": "#eeeae3",
+  "s": 2.0
+ },
+ "lencol_azul": {
+  "p": "tecido",
+  "a": "#9db7cf",
+  "s": 2.0
+ },
+ "lencol_rosa": {
+  "p": "tecido",
+  "a": "#e6b9b5",
+  "s": 2.0
+ },
+ "lencol_verde": {
+  "p": "tecido",
+  "a": "#a8c4a1",
+  "s": 2.0
+ },
+ "lencol_estampado": {
+  "p": "tecido",
+  "a": "#d4a35f",
+  "s": 2.0
+ },
+ "colchao": {
+  "p": "tecido",
+  "a": "#e8e2d4",
+  "s": 3.0
+ },
+ "folha_verde": {
+  "p": "liso",
+  "a": "#3f6f35",
+  "r": 0.7
+ },
+ "terra_vaso": {
+  "p": "areia",
+  "a": "#4d3626",
+  "b": "#3a281b"
+ },
+ "pao": {
+  "p": "liso",
+  "a": "#c98b45",
+  "r": 0.8
+ },
+ "comida": {
+  "p": "liso",
+  "a": "#d9a05b",
+  "r": 0.7
+ },
+ "livros": {
+  "p": "liso",
+  "a": "#9b4a3b",
+  "r": 0.7
+ },
+ "lousa_verde": {
+  "p": "liso",
+  "a": "#2e4a3a",
+  "r": 0.8
+ },
+ "feltro_verde": {
+  "p": "tecido",
+  "a": "#2f7a4a",
+  "s": 4.0
+ },
+ "asfalto": {
+  "p": "asfalto",
+  "a": "#3d3f43",
+  "b": "#2c2e31",
+  "r": 0.92
+ },
+ "asfalto_novo": {
+  "p": "asfalto",
+  "a": "#2f3134",
+  "b": "#26282a",
+  "r": 0.9
+ },
+ "faixa_branca": {
+  "p": "liso",
+  "a": "#e8e6df",
+  "r": 0.7
+ },
+ "faixa_amarela": {
+  "p": "liso",
+  "a": "#e2b437",
+  "r": 0.7
+ },
+ "calcada": {
+  "p": "concreto",
+  "a": "#b9b4a8",
+  "b": "#8b877e",
+  "s": 1.0
+ },
+ "calcada_ladrilho": {
+  "p": "ceramica",
+  "a": "#a99f8f",
+  "b": "#7b7468",
+  "s": 0.4,
+  "r": 0.8
+ },
+ "meio_fio": {
+  "p": "cimento",
+  "a": "#c7c3ba"
+ },
+ "pedra_portuguesa": {
+  "p": "pedra_portuguesa",
+  "a": "#ece6d8",
+  "b": "#2f2d2b",
+  "s": 1.0
+ },
+ "areia": {
+  "p": "areia",
+  "a": "#e3cf9f",
+  "b": "#cdb47f"
+ },
+ "areia_molhada": {
+  "p": "areia",
+  "a": "#b9a272",
+  "b": "#9e8a60"
+ },
+ "grama": {
+  "p": "grama",
+  "a": "#557a35",
+  "b": "#7d9a3d"
+ },
+ "grama_seca": {
+  "p": "grama",
+  "a": "#7d8a45",
+  "b": "#a59c58"
+ },
+ "terra": {
+  "p": "areia",
+  "a": "#7a5a3c",
+  "b": "#5e4430"
+ },
+ "rocha": {
+  "p": "concreto",
+  "a": "#77736c",
+  "b": "#55524d",
+  "s": 2.2
+ },
+ "telha_ceramica": {
+  "p": "telha",
+  "a": "#b25a37",
+  "b": "#5c4b3a"
+ },
+ "telha_escura": {
+  "p": "telha",
+  "a": "#7a4a35",
+  "b": "#4b4038"
+ },
+ "telha_cinza": {
+  "p": "telha",
+  "a": "#73767a",
+  "b": "#4b4d50"
+ },
+ "tronco": {
+  "p": "madeira",
+  "a": "#6e5039",
+  "b": "#4b3625",
+  "s": 0.5
+ },
+ "tronco_palmeira": {
+  "p": "madeira",
+  "a": "#8d7a5c",
+  "b": "#5d503d",
+  "s": 0.3
+ },
+ "quadra_azul": {
+  "p": "cimento",
+  "a": "#3b6f9a",
+  "r": 0.6
+ },
+ "quadra_verde": {
+  "p": "cimento",
+  "a": "#3f7d55",
+  "r": 0.6
+ },
+ "quadra_laranja": {
+  "p": "cimento",
+  "a": "#c8653a",
+  "r": 0.6
+ },
+ "comodos": {
+  "sala": {
+   "piso": "taco_mel",
+   "parede": "tinta_areia"
+  },
+  "quarto": {
+   "piso": "laminado_claro",
+   "parede": "tinta_azul_claro"
+  },
+  "quarto_casal": {
+   "piso": "taco_mel",
+   "parede": "tinta_rosa"
+  },
+  "quarto_crianca": {
+   "piso": "laminado_claro",
+   "parede": "tinta_amarelo"
+  },
+  "cozinha": {
+   "piso": "ceramica_bege",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_branco",
+    "altura": 1.5
+   }
+  },
+  "banheiro": {
+   "piso": "ceramica_branca",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_verde",
+    "altura": 2.85
+   },
+   "sem_rodape": true
+  },
+  "lavanderia": {
+   "piso": "ceramica_cinza",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_branco",
+    "altura": 1.5
+   }
+  },
+  "corredor": {
+   "piso": "ceramica_bege",
+   "parede": "tinta_branca"
+  },
+  "hall": {
+   "piso": "granito_cinza",
+   "parede": "tinta_cinza"
+  },
+  "escada": {
+   "piso": "granito_cinza",
+   "parede": "tinta_branca"
+  },
+  "varanda": {
+   "piso": "ceramica_cinza",
+   "parede": "tinta_branca"
+  },
+  "quintal": {
+   "piso": "cimento_quintal",
+   "externo": true
+  },
+  "jardim": {
+   "piso": "grama",
+   "externo": true
+  },
+  "garagem": {
+   "piso": "cimento_quintal",
+   "externo": true
+  },
+  "loja": {
+   "piso": "porcelanato",
+   "parede": "tinta_branca"
+  },
+  "salao": {
+   "piso": "ladrilho_xadrez",
+   "parede": "tinta_branca"
+  },
+  "estoque": {
+   "piso": "piso_industrial",
+   "parede": "tinta_cinza"
+  },
+  "cozinha_industrial": {
+   "piso": "ceramica_cinza",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_branco",
+    "altura": 2.2
+   }
+  },
+  "escritorio": {
+   "piso": "carpete_cinza",
+   "parede": "tinta_branca"
+  },
+  "sala_aula": {
+   "piso": "ceramica_bege",
+   "parede": "tinta_verde_agua",
+   "barrado": {
+    "sup": "tinta_cinza",
+    "altura": 1.1
+   }
+  },
+  "cela": {
+   "piso": "cimento_liso",
+   "parede": "tinta_cinza"
+  },
+  "recepcao": {
+   "piso": "porcelanato",
+   "parede": "tinta_cinza"
+  },
+  "patio": {
+   "piso": "cimento_quintal",
+   "externo": true
+  },
+  "bar": {
+   "piso": "azulejo_hidraulico",
+   "parede": "tinta_terracota",
+   "barrado": {
+    "sup": "tijolo_aparente",
+    "altura": 1.2
+   }
+  }
+ }
+}

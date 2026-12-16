@@ -1,0 +1,7 @@
+{
+  "versao": "0.1.0",
+  "semente": 2026,
+  "tempo": {"minutos_por_segundo": 1.0, "inicio": {"ano": 2026, "mes": 3, "dia": 2, "hora": 7, "minuto": 0}},
+  "grafico": {"ssil": true, "contorno": true},
+  "jogador": {"dinheiro_inicial": 350}
+}
