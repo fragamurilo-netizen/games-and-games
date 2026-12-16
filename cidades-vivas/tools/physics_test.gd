@@ -24,7 +24,7 @@ func _run() -> void:
 		_fail("o motor de física tem de ser o Jolt")
 	for oid in DB.objects:
 		var f: Dictionary = DB.objects[oid].get("fisica", {})
-		if not String(f.get("tipo", "")) in ["fixo", "medio", "leve"]:
+		if not String(f.get("tipo", "")) in ["fixo", "medio", "leve", "quebravel"]:
 			_fail("objeto %s sem tipo físico válido" % oid)
 		if float(f.get("massa", 0.0)) <= 0.0:
 			_fail("objeto %s sem massa" % oid)
@@ -54,6 +54,10 @@ func _run() -> void:
 	await _yard_test()
 	if sim:
 		await _ragdoll_test(sim)
+		await _nudge_test(sim)
+	await _tire_test()
+	await _breakable_test()
+	await _ground_test()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -173,6 +177,13 @@ func _yard_test() -> void:
 		_fail("dano no muro a 50 km/h fora do esperado (%.0f)" % c3.health)
 	if c1.health < 95.0:
 		_fail("a lixeira amassou o carro demais (%.0f)" % c1.health)
+	# lataria: o carro do muro amassou na frente e o para-choque caiu; o do vaso não perdeu peça
+	var dm: BodyDamage = c3.damage
+	print("lataria no muro: %d amassados, frente %.0f, peças soltas %s" % [dm.dents if dm else 0, dm.region["frente"] if dm else 0.0, dm.dropped.keys() if dm else []])
+	if dm == null or dm.dents == 0 or float(dm.region["frente"]) <= 0.0:
+		_fail("o carro bateu no muro e a frente não amassou")
+	elif not dm.dropped.has("para_choque_frente"):
+		_fail("o para-choque da frente não soltou a 50 km/h no muro")
 	# moto se machuca mais que o sedã no mesmo muro
 	var yard2 := _yard()
 	yard2.position = Vector3(1000, 0, 0)
@@ -259,7 +270,228 @@ func _ragdoll_test(sim: SimWorld) -> void:
 				_fail("o ragdoll voou longe demais")
 			if who.health >= h0:
 				_fail("o adulto atingido não perdeu vida")
+			if fell and who.alive():
+				await _getup_test(nb, who)
 		else:
 			if who.health < h0 or fell:
 				_fail("a criança foi ferida ou derrubada pelo objeto")
 		nb.queue_free()
+
+
+## Depois do ragdoll o corpo fica na pose de caído (de costas ou de bruços) sem sair do lugar
+## e, quando a pessoa volta a andar, levanta em quadros-chave antes de seguir.
+func _getup_test(nb: NpcBody, who: Person) -> void:
+	for i in 600:
+		if not nb.ragdoll.active:
+			break
+		nb._ragdoll_tick(1.0 / 60.0)
+		await get_tree().physics_frame
+	if nb.ragdoll.active:
+		_fail("o ragdoll não soltou o corpo")
+		return
+	var lying := nb.anim.pose
+	if lying not in ["caido", "caido_brucos"]:
+		_fail("depois do ragdoll a pose deveria ser de caído, veio %s" % lying)
+	var at := nb.global_position
+	who.state = Person.IDLE
+	who.pose = "em_pe"
+	who.goal = {}
+	nb._process(1.0 / 60.0)
+	var getting := nb.anim.pose
+	var expect := "levantar_brucos" if lying == "caido_brucos" else "levantar_costas"
+	if getting != expect:
+		_fail("ao voltar a andar deveria %s, veio %s" % [expect, getting])
+	var t := 0.0
+	while t < HumanAnimator.GETUP_TIME + 0.5:
+		nb._process(1.0 / 30.0)
+		t += 1.0 / 30.0
+	if nb.anim.pose != "em_pe":
+		_fail("terminou de levantar mas a pose é %s" % nb.anim.pose)
+	if (nb.global_position - at).length() > 0.05:
+		_fail("o corpo andou enquanto levantava")
+	print("levantar: caído %s -> %s -> %s" % [lying, getting, nb.anim.pose])
+
+
+## Carro devagar: a 3 km/h empurra o adulto para o lado sem dano; a 8 km/h (abaixo do
+## atropelamento) derruba com pouco dano; criança nunca é empurrada nem derrubada.
+func _nudge_test(sim: SimWorld) -> void:
+	var yard := _yard()
+	yard.position = Vector3(3000, 0, 0)
+	await get_tree().physics_frame
+	var adults: Array = []
+	var child: Person = null
+	for p: Person in sim.people:
+		if adults.size() < 2 and p.is_adult() and p.alive() and p.goal.get("act", "") not in ["caido_chao", "nocaute"]:
+			adults.append(p)
+		elif child == null and p.age <= ActionGate.CHILD_MAX and p.alive():
+			child = p
+	if adults.size() < 2 or child == null:
+		_fail("faltou gente para o teste do carro devagar")
+		return
+	var cases := [[adults[0], 3.0, 0.0], [adults[1], 8.0, 10.0], [child, 3.0, 20.0]]
+	var out := []
+	for c: Array in cases:
+		var who: Person = c[0]
+		var at := yard.position + Vector3(c[2], 0, 4.5)
+		who.pos = at
+		who.state = Person.IDLE
+		who.goal = {}
+		var nb := NpcBody.new()
+		yard.add_child(nb)
+		nb.setup(who, sim)
+		nb.set_process(false)
+		nb.global_position = at
+		var v := _car(yard, "sedan", yard.position + Vector3(c[2], 0, 0))
+		var gate := Node.new()
+		add_child(gate)
+		v.nudged.connect(func(o: Object, push: Vector3, spd: float) -> void:
+			var n := o as NpcBody
+			if n and ActionGate.allows("atropelamento", gate, n.person):
+				n.car_nudge(push, spd, v.global_position, 1.0 / 60.0))
+		await get_tree().physics_frame
+		var h0 := who.health
+		for i in 240:
+			v.speed = float(c[1]) / 3.6
+			v.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+		var moved := Vector2(nb.global_position.x - at.x, nb.global_position.z - at.z).length()
+		var fell := nb.ragdoll != null
+		print("carro a %.0f km/h em %s (%d anos): andou %.1f m, caiu=%s, perdeu %.0f de vida" % [
+			c[1], who.first, who.age, moved, fell, h0 - who.health])
+		out.append([moved, fell, h0 - who.health, v.global_position.z - yard.position.z])
+	if out[0][0] < 0.5 or out[0][1] or out[0][2] > 0.0:
+		_fail("a 3 km/h o adulto deveria ser empurrado, sem cair nem perder vida")
+	if not out[1][1] or out[1][2] <= 0.0 or out[1][2] > 20.0:
+		_fail("a 8 km/h o adulto deveria cair com pouco dano")
+	if out[2][0] > 0.05 or out[2][1] or out[2][2] > 0.0:
+		_fail("a criança foi empurrada ou derrubada pelo carro")
+	if out[2][3] > 3.0:
+		_fail("o carro passou por dentro da criança")
+
+
+## Pneus e suspensão: curva forte a 60 km/h agarra (pouca deriva); freio de mão na curva faz
+## a traseira escorregar; subir com as rodas da esquerda num degrau de 12 cm inclina a
+## carroceria para a direita e as rodas da esquerda sobem.
+func _tire_test() -> void:
+	var yard := _yard()
+	yard.position = Vector3(-3000, 0, 0)
+	var step := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.0, 0.12, 30.0)
+	cs.shape = bs
+	cs.position = Vector3(1.5, 0.06, 25.0)
+	step.add_child(cs)
+	yard.add_child(step)
+	await get_tree().physics_frame
+	var res := {}
+	for hb: bool in [false, true]:
+		var v := _car(yard, "sedan", yard.position + Vector3(-60.0 if hb else -120.0, 0, 0))
+		await get_tree().physics_frame
+		v.speed = 60.0 / 3.6
+		var mx := 0.0
+		for i in 150:
+			v.drive(1.0 / 60.0, 0.4, 0.0, 1.0, hb and i > 20)
+			await get_tree().physics_frame
+			mx = maxf(mx, v.slip)
+		res[hb] = mx
+		v.queue_free()
+	print("pneus: deriva máx na curva %.2f m/s, com freio de mão %.2f m/s" % [res[false], res[true]])
+	if res[false] > 2.0:
+		_fail("o carro escorrega demais numa curva normal")
+	if res[true] < res[false] * 2.0 or res[true] < 3.0:
+		_fail("o freio de mão não fez a traseira escorregar")
+	var c := _car(yard, "sedan", yard.position + Vector3(0.0, 0, 0))
+	await get_tree().physics_frame
+	for i in 150:
+		c.speed = 15.0 / 3.6
+		c.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+		await get_tree().physics_frame
+	var lw := -INF
+	var rw := INF
+	for i in c._wheel_nodes.size():
+		var y: float = (c._wheel_nodes[i] as Node3D).position.y - (c._wheel_rest[i] as Vector3).y
+		if (c._wheel_rest[i] as Vector3).x > 0.0:
+			lw = maxf(lw, y) if lw > -INF else y
+		else:
+			rw = minf(rw, y)
+	var roll := c.parts.root.rotation.z
+	print("suspensão no degrau: rodas esquerda +%.2f m, direita %+.2f m, carroceria %.3f rad" % [lw, rw, roll])
+	if lw < 0.08 or absf(rw) > 0.03:
+		_fail("as rodas não acompanharam o degrau")
+	if roll < 0.02:
+		_fail("a carroceria não inclinou com as rodas da esquerda no degrau")
+
+
+## Quebráveis: vidro quebra com soco e com carro devagar; cerca aguenta soco e carro a
+## 10 km/h, quebra a 35 km/h (o carro passa); hidrante quebra a 45 km/h e esguicha água.
+func _breakable_test() -> void:
+	var yard := _yard()
+	yard.position = Vector3(0, 0, 3000)
+	await get_tree().physics_frame
+	var mk := func(obj: String, at: Vector3) -> Breakable:
+		var b := Breakable.make(DB.objects[obj], obj, ObjectBuilder.instantiate(obj, 0), Transform3D(Basis.IDENTITY, at))
+		yard.add_child(b)
+		return b
+	var glass: Breakable = mk.call("painel_vidro", Vector3(-20, 0, 0))
+	var fence: Breakable = mk.call("cerca_madeira", Vector3(0, 0, 0))
+	glass.hit(12.0, glass.global_position + Vector3(0, 1, -1))
+	fence.hit(12.0, fence.global_position + Vector3(0, 1, -1))
+	print("soco: vidro quebrou=%s, cerca quebrou=%s" % [glass.broken_flag, fence.broken_flag])
+	if not glass.broken_flag or fence.broken_flag:
+		_fail("soco deveria quebrar vidro e não a cerca")
+	var cases := [["cerca_madeira", 10.0, false], ["cerca_madeira", 35.0, true], ["painel_vidro", 12.0, true], ["hidrante", 45.0, true]]
+	var x := 20.0
+	for c: Array in cases:
+		var b: Breakable = mk.call(c[0], Vector3(x, 0, 4))
+		var v := _car(yard, "sedan", yard.position + Vector3(x, 0, 0))
+		await get_tree().physics_frame
+		var v0 := float(c[1]) / 3.6
+		v.speed = v0
+		var min_after := v0
+		for i in 90:
+			if not b.broken_flag and i < 60:
+				v.speed = maxf(v.speed, v0 * 0.95)    # mantém a velocidade até chegar
+			v.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+			if b.broken_flag:
+				min_after = minf(min_after, v.speed)
+		print("%s a %.0f km/h: quebrou=%s, carro ficou com %.0f%% da velocidade, passou=%s" % [
+			c[0], c[1], b.broken_flag, (v.speed / v0) * 100.0, v.global_position.z - yard.position.z > 2.4])
+		if b.broken_flag != c[2]:
+			_fail("%s a %.0f km/h: quebrou=%s, esperado %s" % [c[0], c[1], b.broken_flag, c[2]])
+		if c[2] and v.global_position.z - yard.position.z < 2.4:
+			_fail("o carro não passou depois de quebrar %s" % c[0])
+		if c[0] == "hidrante" and not b.is_spraying():
+			_fail("o hidrante quebrado não está esguichando")
+		x += 12.0
+
+
+## Piso: acelerando 3 s, o carro no asfalto vai mais longe que na terra, e na terra mais que
+## na lama; o passo a pé na lama é mais curto.
+func _ground_test() -> void:
+	var prev := Terrain.current
+	var t := Terrain.new()
+	t.setup({"limites": [5900, 5900, 6100, 6100], "praia": {"z_areia": 99999.0, "z_agua": 99999.0}, "lama": [{"c": [6040, 6000], "r": 30}]}, [Rect2(5985, 5900, 10, 200)])
+	var yard := _yard()
+	yard.position = Vector3(6000, 0, 5960)
+	await get_tree().physics_frame
+	var lanes := {"asfalto": 5990.0, "terra": 6080.0, "lama": 6040.0}
+	var dist := {}
+	for k: String in lanes:
+		var v := _car(yard, "sedan", Vector3(lanes[k], 0, 5975))
+		await get_tree().physics_frame
+		var z0 := v.global_position.z
+		for i in 180:
+			v.drive(1.0 / 60.0, 1.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+		print("  %s: %.0f km/h" % [k, v.speed * 3.6])
+		dist[k] = v.global_position.z - z0
+		v.queue_free()
+	print("piso: em 3 s o carro andou %.0f m no asfalto, %.0f m na terra, %.0f m na lama (piso %s / %s / %s)" % [
+		dist["asfalto"], dist["terra"], dist["lama"], t.surface_at(5990, 6000), t.surface_at(6080, 6000), t.surface_at(6040, 6000)])
+	if not (dist["asfalto"] > dist["terra"] and dist["terra"] > dist["lama"] * 1.3 and dist["lama"] > 3.0):
+		_fail("o piso não mudou o carro como esperado")
+	if float(Terrain.ground(6040, 6000)["anda"]) >= 0.8:
+		_fail("andar na lama deveria ser mais lento")
+	Terrain.current = prev

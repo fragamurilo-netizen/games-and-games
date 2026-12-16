@@ -11438,7 +11438,7 @@
  {
   "id": "hidrante",
   "nome": "Hidrante",
-  "fisica": {"tipo": "fixo", "massa": 120},
+  "fisica": {"tipo": "quebravel", "quebra": "hidrante", "resiste": 24, "massa": 120},
   "tam": [
    0.35,
    0.35,
@@ -11868,5 +11868,7 @@
    }
   ],
   "valor": 0
- }
+ },
+ {"id": "cerca_madeira", "nome": "Cerca de madeira", "fisica": {"tipo": "quebravel", "quebra": "cerca", "resiste": 16, "massa": 35}, "tam": [2.0, 0.12, 1.1], "tags": ["cerca"], "atividades": [], "slots": [], "partes": [{"f": "rbox", "t": [-0.95, 0.55, 0], "s": [0.09, 1.1, 0.09], "m": "madeira_escura", "r": 0.01}, {"f": "rbox", "t": [0.95, 0.55, 0], "s": [0.09, 1.1, 0.09], "m": "madeira_escura", "r": 0.01}, {"f": "box", "t": [0, 0.3, -0.055], "s": [1.9, 0.08, 0.025], "m": "madeira_clara"}, {"f": "box", "t": [0, 0.82, -0.055], "s": [1.9, 0.08, 0.025], "m": "madeira_clara"}, {"f": "rbox", "t": [-0.8, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [-0.6, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [-0.4, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [-0.2, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [0.0, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [0.2, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [0.4, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [0.6, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}, {"f": "rbox", "t": [0.8, 0.5, 0.0], "s": [0.11, 0.95, 0.022], "m": "madeira_clara", "r": 0.006}], "valor": 0},
+ {"id": "painel_vidro", "nome": "Painel de vidro", "fisica": {"tipo": "quebravel", "quebra": "vidro", "resiste": 6, "massa": 25}, "tam": [1.4, 0.06, 1.9], "tags": ["vidro"], "atividades": [], "slots": [], "partes": [{"f": "box", "t": [0, 0.03, 0], "s": [1.44, 0.06, 0.07], "m": "aluminio"}, {"f": "box", "t": [0, 1.87, 0], "s": [1.44, 0.06, 0.07], "m": "aluminio"}, {"f": "box", "t": [-0.7, 0.95, 0], "s": [0.05, 1.9, 0.07], "m": "aluminio"}, {"f": "box", "t": [0.7, 0.95, 0], "s": [0.05, 1.9, 0.07], "m": "aluminio"}, {"f": "glass", "t": [0, 0.95, 0], "s": [1.36, 1.78, 0.012]}], "valor": 0}
 ]

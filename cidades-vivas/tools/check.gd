@@ -41,6 +41,9 @@ func _run() -> void:
 			for b: Building in res.buildings:
 				if b.entrance_world == Vector3.ZERO:
 					_fail("%s: prédio %s sem entrada" % [cid, b.name])
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			_check_collision(cid, res)
 			_check_traffic(cid, res, holder)
 			_check_people(cid, res)
 			holder.queue_free()
@@ -284,3 +287,73 @@ func _check_harm_in_sim(cid: String, sim: SimWorld) -> void:
 		if grown.alive():
 			_fail("%s: dano em adulto não funciona" % cid)
 	print("proteção por idade %s: criança %.0f de vida, adolescente %s" % [cid, child.health, teen.label])
+
+
+## Colisão em tudo: em cada prédio, andar por andar, cada cômodo tem piso sólido, cada parede
+## bloqueia na altura do corpo, janela e vitrine bloqueiam abaixo do peitoril, muro e grade
+## bloqueiam; e cada objeto que "bloqueia" tem corpo. Falha aponta prédio, andar e célula.
+func _check_collision(cid: String, res: CityBuilder.Result) -> void:
+	var space := get_viewport().world_3d.direct_space_state
+	var sph := SphereShape3D.new()
+	sph.radius = 0.1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sph
+	q.collision_mask = 1
+	var solid := func(at: Vector3) -> bool:
+		q.transform = Transform3D(Basis.IDENTITY, at)
+		return not space.intersect_shape(q, 1).is_empty()
+	var cells := 0
+	var bad := 0
+	for b: Building in res.buildings:
+		var xf := b.global_transform
+		var p := b.plan
+		var bname := String(b.def.get("id", b.name))
+		var shown := 0
+		for fi in p.floors.size():
+			var fy := p.floor_y(fi)
+			for z in p.d:
+				for x in p.w:
+					var k := p.kind(fi, x, z)
+					var c := p.cell_center(x, z)
+					var msg := ""
+					match k:
+						Plan.ROOM:
+							var from := xf * (c + Vector3(0, fy + 1.0, 0))
+							var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -1.4, 0), 1))
+							if hit.is_empty():
+								msg = "cômodo sem piso"
+						Plan.WALL:
+							if not solid.call(xf * (c + Vector3(0, fy + 1.4, 0))):
+								msg = "parede sem colisão"
+						Plan.WINDOW, Plan.MURO, Plan.GRADE:
+							if not solid.call(xf * (c + Vector3(0, fy + 0.5, 0))):
+								msg = "janela/muro/grade sem colisão embaixo"
+						Plan.VITRINE:
+							if not solid.call(xf * (c + Vector3(0, fy + 0.2, 0))) and not solid.call(xf * (c + Vector3(0, fy + 1.2, 0))):
+								msg = "vitrine sem colisão"
+						_:
+							continue
+					cells += 1
+					if msg != "":
+						bad += 1
+						if shown < 6:
+							_fail("%s: %s, andar %d, célula (%d, %d): %s" % [cid, bname, fi, x, z, msg])
+						shown += 1
+		if shown > 6:
+			_fail("%s: %s tem mais %d células sem colisão" % [cid, bname, shown - 6])
+	# objetos da cidade que bloqueiam passagem (bancos, postes, quebráveis...)
+	q.collision_mask = 1 | 64
+	var objs := 0
+	for o in res.def.get("objetos", []):
+		var od: Dictionary = DB.objects.get(o["obj"], {})
+		if od.is_empty() or not od.get("bloqueia", true):
+			continue
+		var tam: Array = od.get("tam", [0.5, 0.5, 0.5])
+		var hgt := minf(float(tam[2]) if tam.size() > 2 else 1.0, 2.0)
+		var at := Vector3(o["at"][0], CityBuilder.ground_y(res, Vector2(o["at"][0], o["at"][1])) + hgt * 0.5, o["at"][1])
+		objs += 1
+		if not solid.call(at):
+			bad += 1
+			_fail("%s: objeto %s em (%.1f, %.1f) sem colisão" % [cid, o["obj"], at.x, at.z])
+	print("colisão %s: %d objetos da cidade conferidos" % [cid, objs])
+	print("colisão %s: %d células conferidas em %d prédios, %d sem colisão" % [cid, cells, res.buildings.size(), bad])

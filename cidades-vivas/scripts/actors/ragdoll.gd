@@ -125,4 +125,51 @@ func speed() -> float:
 
 ## Barriga para cima ou para baixo (para levantar do jeito certo).
 func face_up() -> bool:
-	return (bones[B.PEITO] as PhysicalBone3D).global_transform.basis.z.y < 0.0
+	return (bones[B.PEITO] as PhysicalBone3D).global_transform.basis.z.y > 0.0
+
+
+## Direção (no chão) do quadril para o peito: para onde a cabeça ficou.
+func head_direction() -> Vector3:
+	var d := (bones[B.PEITO] as PhysicalBone3D).global_position - pelvis_position()
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
+
+
+## Transformação de cada osso no mundo, lida dos corpos físicos (antes de desligar o ragdoll).
+func bone_world_transforms() -> Dictionary:
+	var out := {}
+	for bi: int in bones:
+		var pb: PhysicalBone3D = bones[bi]
+		out[bi] = pb.global_transform * pb.body_offset.affine_inverse()
+	return out
+
+
+## Converte a pose do ragdoll (no mundo) em rotações locais por osso e deslocamento do quadril,
+## no referencial atual do esqueleto. Ossos sem corpo físico (pescoço, ombros, mãos, pés)
+## mantêm a rotação que já tinham.
+func local_pose(world: Dictionary, cur_rots: Array) -> Array:
+	var inv := sk.global_transform.affine_inverse()
+	var n := B.BONE_NAMES.size()
+	var glob: Array = []
+	glob.resize(n)
+	var rots: Array = []
+	rots.resize(n)
+	var root := Vector3.ZERO
+	for i in n:
+		var par: int = B.BONE_PARENT[i]
+		var rest := sk.get_bone_rest(i)
+		var parent_g: Transform3D = glob[par] if par >= 0 else Transform3D.IDENTITY
+		var g: Transform3D
+		if world.has(i):
+			g = inv * (world[i] as Transform3D)
+			g.basis = g.basis.orthonormalized()
+			var local_b := parent_g.basis.inverse() * g.basis
+			rots[i] = local_b.get_rotation_quaternion()
+			if i == B.RAIZ:
+				root = g.origin - rest.origin
+		else:
+			var q: Quaternion = cur_rots[i] if i < cur_rots.size() and cur_rots[i] is Quaternion else Quaternion.IDENTITY
+			rots[i] = q
+			g = parent_g * Transform3D(Basis(q), rest.origin)
+		glob[i] = g
+	return [rots, root]

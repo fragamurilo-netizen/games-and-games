@@ -40,6 +40,7 @@ class Ctx:
 	var m_leaf: Material
 	var m_metal: Material
 	var glass_mat: Material
+	var panes: Array = []      # vitrines do térreo que quebram: [Transform3D da base, largura, altura]
 
 
 static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex) -> Building:
@@ -88,6 +89,7 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 		c.floors = MeshBatch.new()
 		c.glass = MeshBatch.new()
 		c.coll = PackedVector3Array()
+		c.panes = []
 		var fnode := Node3D.new()
 		fnode.name = "andar_%d" % fi
 		b.add_child(fnode)
@@ -110,6 +112,8 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 			cs.shape = shape
 			cs.name = "paredes_%d" % fi
 			c.body.add_child(cs)
+		for pn: Array in c.panes:
+			fnode.add_child(Breakable.glass_pane(pn[0], pn[1], pn[2], c.glass_mat))
 		_build_doors(c, fnode)
 		_build_room_lights(c, fnode)
 	if b.entrance_world == Vector3.ZERO:
@@ -434,7 +438,10 @@ static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: 
 			_piece(c, x, z, axis, -0.5, 0.5, [[y0, yb + s0], [yb + s1, top]], false, false, true)
 			var mid := Vector3(cc.x, yb + (s0 + s1) * 0.5, cc.z)
 			var gh := s1 - s0
-			c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
+			if k == Plan.VITRINE and c.fi == 0:
+				c.panes.append([Transform3D(Basis(Vector3.UP, yaw), Vector3(cc.x, yb + s0, cc.z)), 1.0, gh])
+			else:
+				c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
 			# caixilho: moldura + travessa
 			var fm := c.m_frame
 			var fd := 0.05
@@ -1065,6 +1072,10 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 			var lxf := Transform3D(Basis(Vector3.UP, yaw), pl["local"])
 			prop = PhysProp.make(def, pl["obj"], node, lxf)
 			c.b.floor_nodes[fi].add_child(prop)
+		elif Breakable.is_breakable(def):
+			# quebrável: tem a própria colisão (some quando quebra)
+			c.b.floor_nodes[fi].add_child(Breakable.make(def, pl["obj"], node, Transform3D(Basis(Vector3.UP, yaw), pl["local"])))
+			loose = true
 		else:
 			c.b.floor_nodes[fi].add_child(node)
 		var size := DB.v3(def.get("tam", [0.5, 0.5, 0.5]))

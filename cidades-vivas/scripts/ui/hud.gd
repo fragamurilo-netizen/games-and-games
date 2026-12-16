@@ -42,6 +42,7 @@ var taxi_list: VBoxContainer
 var pause: Control
 var intro: Control
 var bubbles: Control
+var dialogue: DialogueBox             # retrato + fala dos personagens da história
 var _bubble_pool: Array = []
 var _money_shown := -1
 var _dossier_id := -1
@@ -71,6 +72,9 @@ func setup(g: Node) -> void:
 	_build_taxi()
 	_build_pause()
 	_build_intro()
+	dialogue = DialogueBox.new()
+	root.add_child(dialogue)
+	dialogue.setup(f_cond, f_body, f_med)
 	Bus.money_changed.connect(func(_m: int) -> void: _bump_money())
 
 
@@ -437,6 +441,13 @@ func show_taxi_menu(open: bool, options: Array) -> void:
 		lf.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		hb.add_child(lf)
 		taxi_list.add_child(hb)
+
+
+func _input(ev: InputEvent) -> void:
+	# com a caixa de fala aberta, interagir avança a fala (e não abre porta nem pega objeto)
+	if dialogue and dialogue.visible and ev.is_action_pressed("interagir"):
+		dialogue.advance()
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
