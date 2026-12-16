@@ -44,15 +44,20 @@ void main() {
 	if (p.sharpen > 0.001) {
 		vec3 nb = texture(src, uv + duv + vec2(inv.x, 0.0)).rgb + texture(src, uv + duv - vec2(inv.x, 0.0)).rgb
 			+ texture(src, uv + duv + vec2(0.0, inv.y)).rgb + texture(src, uv + duv - vec2(0.0, inv.y)).rgb;
-		vec3 d = col - nb * 0.25;
-		// limita para não criar halo em volta de luz forte
-		col = max(col + clamp(d, -0.08, 0.08) * p.sharpen * 2.0, vec3(0.0));
+		vec3 avg = nb * 0.25;
+		vec3 d = col - avg;
+		// limite proporcional ao brilho da vizinhança: um limite fixo (0.08) virava contorno claro
+		// em volta de tudo à noite, quando a cena inteira tem brilho perto de 0.02, e realçava o
+		// ruído do chão molhado. Assim a nitidez muda no máximo uns 10% do brilho local.
+		vec3 lim = max(avg, col) * 0.2 + vec3(0.0005);
+		col = max(col + clamp(d, -lim, lim) * p.sharpen * 2.0, vec3(0.0));
 	}
 	float r = length(c * vec2(p.size.x / p.size.y, 1.0)) / 0.9;
 	col *= 1.0 - p.vignette * smoothstep(0.35, 1.1, r);
 	float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	float g = hash(vec2(px) + fract(p.time * 13.7) * 100.0) - 0.5;
-	float amt = p.grain * mix(1.6, 0.4, clamp(lum, 0.0, 1.0));
+	// mais grão no escuro, mas sem virar chiado (à noite o grão já vem maior do Atmosphere)
+	float amt = p.grain * mix(1.15, 0.4, clamp(lum * 4.0, 0.0, 1.0));
 	col *= 1.0 + g * amt;
 	imageStore(color_image, px, vec4(col, base.a));
 }
