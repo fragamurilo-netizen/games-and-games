@@ -208,7 +208,7 @@ prédio. Elas são medidas pelo número e pela força das relações. Isso impor
 O inspetor (cap. 43.16) mostra a rede de cada bairro como um mapa. No jogo, o protagonista
 descobre essas pessoas como na vida, conversando.
 
-## 44.10 Camada de linguagem local (opcional)
+## 44.10 Camada de linguagem local (opcional, aprovada)
 
 **Contexto.** Em 2025 o inZOI passou a usar um modelo de linguagem pequeno rodando no
 próprio PC (NVIDIA ACE) para alguns moradores pensarem e planejarem em texto livre. Desde então
@@ -236,8 +236,9 @@ simulação já decidiu.
 - **Voz**: as falas geradas aparecem em legenda. Voz sintetizada só com vozes próprias,
   gravadas por atores contratados que autorizaram esse uso.
 
-**Situação**: decisão para o dono confirmar antes do marco 3 (cap. 8). O jogo é desenhado
-para funcionar inteiro sem essa camada.
+**Situação**: aprovada pelo dono (dez/2026) como opção no menu (*Conversa livre*). Entra no
+marco 3 (cap. 8), depois que as falas montadas e o `ActionGate` estiverem prontos. O jogo
+continua desenhado para funcionar inteiro sem essa camada.
 
 ## 44.11 Como saber se a IA está boa
 
