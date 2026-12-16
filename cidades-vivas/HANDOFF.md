@@ -16,7 +16,9 @@ português do Brasil.
   página do GDD (artifact `9327f8f9-e134-46f4-a708-89126b4fdc3e`; fonte em `index.html` +
   `index.json` + `gdd/*.md`, marked via cdn.jsdelivr).
 - Entregar exe Windows: export preset "Windows" (embed_pck), zip, partes de 20 MB, copiar
-  para `C:\Users\fraga\Downloads\CidadesVivas-teste\vN\` (última entregue: v3; próxima v4). Página do GDD: última versão 1797425496-b230.
+  para `D:\CidadesVivas\builds\vN\` (desde 16/12/2026 todo o desenvolvimento fica em
+  `D:\CidadesVivas\`: código em `codigo\`, builds em `builds\`, dados pesados em `dados-gerados\`;
+  as versões antigas ficaram em `C:\Users\fraga\Downloads\CidadesVivas-teste\`) (última entregue: v3; próxima v4). Página do GDD: última versão 1797425496-b230.
 
 ## Regras que não mudam (ActionGate, cap. 7.5)
 
@@ -85,8 +87,28 @@ Pedido do dono: "carros batendo em tudo, física e dano". Achado com `tools/driv
 
 Falta: carro dentro do túnel fica escondido pelo morro (sem recorte); motorista do carro batido
 não desce; trânsito não desvia do destroço (fica na fila até ele sumir).
+## 1. Física (feito: #161 e #176)
 
-## 2. Retratos de diálogo (cap. 20.2 + docs/ESTILO.md)
+> **Na junção na main (2026-12-16):** a #176 e a #166 fizeram as mesmas coisas de física em
+> paralelo. Ficou o código da #166 (mais os ajustes da #169), porque água, veículos com
+> interior e gente realista já estavam montados em cima dele. Os arquivos de física da #176
+> (`breakable.gd`, `body_damage.gd`, `vehicle.gd`, `player.gd`, `npc_body.gd`, `ragdoll.gd`,
+> `human_animator.gd`, `terrain.gd`, `building_builder.gd`, `objects.json`, `check.gd`,
+> `physics_test.gd`) não entraram, nem as ferramentas de foto `dent_shots` e `getup_shots`, que dependiam deles; o texto abaixo descreve a versão da #176 e serve de
+> referência para trazer o que ela tinha a mais. Os retratos e o GDD da #176 entraram.
+
+Feito na #176 (branch `claude/project-thread-jdv0r3`, empilhada sobre a #161): levantar do
+ragdoll de costas/de bruços (`HumanAnimator` poses `levantar_*`), carro devagar empurra gente
+(`NpcBody.car_nudge`), pneus com deriva e suspensão por roda (`Vehicle._tires`,
+`_suspension`), quebráveis (`scripts/world/breakable.gd`: vitrines do térreo, `painel_vidro`,
+`cerca_madeira`, hidrante que esguicha), piso (`Terrain.surface_at/ground`: areia, terra,
+lama; `relevo.lama` no JSON da cidade), lataria (`scripts/vehicles/body_damage.gd`) e o
+`check` conferindo colisão de cada andar. Fotos: `getup_shots`, `break_shots`, `dent_shots`.
+
+Ideias que ficaram de fora: cerca de madeira ainda não foi colocada no mapa (só existe como
+objeto); água mexendo no andar/dirigir está na frente da água; som de vidro e batida.
+
+## 2. Retratos de diálogo (feito na #176, faltam as artes)
 
 **Decidido pela dona:** busto semi-realista pintado (a primeira opção abaixo). Os retratos
 passaram para outra frente; este item fica registrado só para ela.
@@ -101,12 +123,15 @@ enviar e registrar no GDD:
 Tarefas: escrever subseção "Retrato e caixa de fala" no cap. 20.2 (`docs/gdd/20-interacao.md`)
 e a seção de retratos em `docs/ESTILO.md`; depois implementar a caixa de fala (UI) que lê o
 retrato pelo id do personagem com fallback para silhueta. Moradores comuns sem retrato.
+Caixa de fala pronta (`scripts/ui/dialogue_box.gd`, `hud.dialogue.show_line(id, fala,
+expressao)`), elenco em `data/personagens.json`, GDD 20.2 e `docs/ESTILO.md` "Retratos" com a
+proposta (busto semi-realista pintado). Foi feita uma pergunta à dona sobre o estilo; se ela
+escolher outro, mudar só o texto do 20.2 e do ESTILO. Falta gerar os PNGs em
+`assets/retratos/<id>_<expressao>.png` e ligar a caixa às conversas das missões.
 
 ## 3. Elenco e catálogo "Maré Alta"
 
-Feito: os anexos da Marcia viraram `docs/gdd/historia/mare-alta-elenco.md` (do .docx) e
-`docs/gdd/historia/mare-alta-campanha.md` (do .html); notas no topo dos caps. 11 e 30
-apontam para eles (o material ampliado prevalece); README atualizado.
+Feito: anexos no GDD (#161), caps. 11 e 30 unificados (#176, tabela de mudanças no 11.8).
 Falta:
 1. (Feito) Arquivos no `index.json` da página do GDD, grupo "História", e página republicada.
 2. Unificar caps. 11 e 30 com o material ampliado (nomes, idades, papéis; resolver conflitos
@@ -116,6 +141,12 @@ Falta:
 4. Gerar o exe v4 e avisar a Marcia dos controles novos: E pega/larga (só objetos pegáveis),
    clique arremessa, andar contra um objeto empurra, parado perto de parapeito/parede apoia.
    Itens 2, 3 e 4 desta seção ainda não foram feitos (os créditos acabaram).
+1. Republicar a página do GDD (artifact `9327f8f9-…`): a sessão da #176 não tinha acesso a
+   esse artifact. Arquivos mudados: `gdd/11-elenco.md`, `gdd/20-interacao.md`,
+   `gdd/30-historia-mare-alta.md`, `gdd/PROGRESSO.md`.
+2. Gerar o exe v4 e copiar para `C:\Users\fraga\Downloads\CidadesVivas-teste\v4\` (precisa
+   do computador da dona). Controles novos: E pega/larga e avança a fala, clique arremessa,
+   soco empurra objetos e quebra vidro.
 
 <!-- As tarefas de mapa e de água acrescentam as seções delas abaixo. -->
 # Passagem de trabalho — Cidades Vivas
@@ -249,7 +280,7 @@ Números do último assado (~400 s em resolução cheia): 16 rodovias, ~6.100 ru
 ~255 mil prédios (115 mil barracos, 52 mil casas, 31 mil palafitas...). Por cidade: Nova Paulânia
 88 mil, Ribeira do Norte 63 mil, Porto Aurora 58 mil, Planalto Central 31 mil, Serra Azul 11 mil.
 
-Para assar de novo: `pip install numpy scipy pillow` e
+Para assar de novo: `pip install numpy scipy pillow numba` e
 `python3 tools/world/bake_world.py` (rápido, sem saída: `--rapido`; só imagem: `--preview`).
 A imagem com nomes sai em `/tmp/mapa_nomes.png`.
 
@@ -291,6 +322,43 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
   `--medir` (tempo por célula, sem tela). Medido: montar 40–65 ms por célula na thread, virar nó
   5–10 ms na thread principal (ok para 40 m/s).
 
+### Feito na rodada do mapa detalhado (branch `claude/project-thread-mphh09`, em cima da `an0np9`)
+
+Pedido do Murilo: mapa inteiro com detalhe e realismo extremos, sem limite de tamanho ou escopo.
+
+- **Relevo com erosão fluvial** (`tools/world/terra.py`, numba): o relevo autoral vira "alvo" e a
+  erosão (stream-power implícito com relaxação, priority-flood, D8 sorteado) cava vales e
+  espigões até o equilíbrio. `IT` e `KDT` no ambiente mudam iterações e força.
+- **Córregos** tirados da vazão acumulada (`build_creeks`): 175 (672 km), com nome
+  ("Córrego/Ribeirão ..."), leito cavado e mata ciliar.
+- **Ruas por campo de direções** (`tools/world/streets.py`, numba): linhas de fluxo espaçadas
+  seguindo curva de nível, margem d'água, avenidas autorais e ângulo do bairro. Pontes sobre
+  córrego e rio (bandeira 2 por ponto), fecho de anel, sem espiral. `_grid_lines` do
+  `cityplan.py` ficou sem uso.
+- **Mancha urbana orgânica**: distância com ruído e fita ao longo das rodovias, bairros por
+  Voronoi distorcido, encosta íngreme fica de fora.
+- **Nomes de rua** (`tools/world/nomes.py` + `data/names.json`): gente com título, santos, datas,
+  árvores, aves, pedras, estados; becos e travessas na favela. ~7 mil nomes.
+- **Áreas** (`areas` no `mundo.json`, `WorldData.areas_in_cell`, `WorldCell._area`): praças
+  (coreto, chafariz ou monumento, bancos, postes), campos de terra e de grama com traves,
+  cemitérios murados com capela e túmulos (terreno reservado ANTES de traçar as ruas, em
+  `_reserve`), escolas muradas, rodoviárias. O relevo é nivelado embaixo de campo e rodoviária.
+- **Campo**: glebas com talhões retangulares girados, pivôs centrais, desmate em espinha de peixe
+  na Amazônia, vicinais com três gerações de ramal, cerca de arame ao longo das estradas rurais
+  (`_rural_fence`).
+- Minimapa ligado ao mapa do estado (`hud.gd`, uma linha). `preview_world` ganhou
+  `--ponto=nome:x:z:zoom[:yaw[:hora]]`. `tools/world/zoom.py` desenha planta de perto a partir de
+  `--despejo arquivo.pkl` do assador.
+- Nomes reais trocados: a avenida da orla de Porto Aurora virou "Av. Almirante Teodoro Brandão";
+  em `costa_verde.json` saíram Conselheiro Nébias, Ana Costa, Vinte e Três de Maio, Radial Leste,
+  Eixo Monumental e Eixo Rodoviário.
+- Último assado (~370 s): 15.115 ruas, 343 mil prédios, 332 praças, 147 escolas, 29 campos,
+  7 cemitérios, 4 rodoviárias. `--tool=check` passa.
+
+Falta refinar: mancha de Nova Paulânia ainda arredondada; bordas de bioma um pouco geométricas;
+campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão; rodovias acabam
+na borda das cidades em vez de virar avenida.
+
 ### Próximos passos (na ordem)
 
 1. Rodar o jogo de verdade (`play_test` ou `godot --path .`) e sair da fatia a pé e de carro:
@@ -321,3 +389,110 @@ A imagem com nomes sai em `/tmp/mapa_nomes.png`.
   de Segurança/Interiores/Física do GDD: são da outra frente.
 - Visual 100% próprio, nada de mapa ou nome copiado. Nomes de lugar sérios e críveis.
 - Não commitar `.godot/`, `*.import`, `build/`.
+
+## Gente realista (anatomia nova) · branch `claude/project-thread-we5vc8`, em cima da v5 (`9enadx`)
+
+Pedido do Eduardo: geometria e anatomia realistas para todo tipo de NPC (idades, corpos, origens).
+O trabalho parou no meio a pedido dele; o PR é rascunho. Continue no mesmo branch.
+
+### O que está pronto (commitado)
+
+- `scripts/actors/body/bones.gd`: esqueleto de **60 ossos** (19 de antes, nos mesmos índices, +
+  mandíbula, olhos, pálpebras, sobrancelhas, cantos da boca, dedos dos pés e 3 falanges por dedo
+  da mão). `human_builder.gd` reexporta as constantes antigas (`HumanBuilder.CABECA` etc.).
+- `body/rig.gd`: proporções por idade (tabelas de 1 a 18 anos), sexo, puberdade, genes, gordura e
+  músculo; `joint_positions` dos 19 ossos principais.
+- `body/anatomy.gd` (`class_name Anatomy`) + `data/anatomy.json`: genes do corpo (21) e do rosto
+  (25), ancestralidade por cidade, cor de pele por melanina, tipo de fio, cor de olho, herança dos
+  pais, curvas de crescimento, encolhimento na velhice, efeito do trabalho. `Anatomy.derive(p)`
+  completa qualquer aparência antiga com uma semente estável. **Ainda não está ligado no
+  `sim_world.gd`** (ver abaixo).
+- `body/body_cage.gd`: corpo contínuo (tronco, pescoço, braços, pernas) por gaiola de ~500 pontos
+  subdividida 2x por Catmull-Clark; topologia, pesos e LODs calculados uma vez (`topo()`, ~0,2 s).
+  Gordura e músculo por região, busto, glúteo, gravidez, folga e caimento da roupa.
+- `body/head_mesh.gd`: cabeça esculpida emendada no anel do pescoço (zíper), 13 linhas-chave +
+  relevo (nariz, lábios, queixo, arcada, maçãs, sulcos), órbitas, globo ocular com íris no shader,
+  pálpebras (a de cima no osso da pálpebra, para piscar), cílios, orelhas. `Head.landmarks(j)` dá a
+  posição dos ossos do rosto.
+- `body/hair_mesh.gd`: calota de cabelo da linha da raiz ao topo, cortina nos cortes compridos,
+  rabo, coque, tranças; liso/ondulado/cacheado/crespo mudam volume e cachos.
+- Roupa em camadas: `MeshOut.set_layers` + `character.gdshader` (material 8) cortam gola, alça,
+  manga, barra, lábios, sobrancelha, barba e couro cabeludo por pixel. Material 9 = pelo curto.
+- Ferramentas: `tools/anatomy_test.gd` (36 pessoas, malha válida; no CI) e
+  `tools/preview_anatomy.gd` (`--so=corpo|rosto|cabeca --quem=5,6`).
+
+### O que falta (em ordem)
+
+1. **Desempenho (urgente antes de juntar):** montar uma pessoa leva ~90 ms aqui no contêiner
+   (corpo ~25, cabeça ~55, cabelo ~10). O `npc_manager` monta até 2 por 0,12 s na thread
+   principal: vai engasgar. Fazer a montagem em segundo plano (`HumanBuilder.build_arrays` já não
+   mexe em nó; `warm_up()` na thread principal; `WorkerThreadPool` no `npc_body.gd`, o corpo antigo
+   fica invisível até chegar) e otimizar `head_mesh.gd` (`_relief` e `_paint` leem o dicionário `q`
+   a cada vértice: tirar para variáveis locais num laço só).
+2. **Mãos com dedos e pés/calçados:** hoje ainda são as peças antigas (`_hand`, `_foot` no
+   `human_builder.gd`). Plano: palma ligada ao anel do pulso (`Cage.row(Cage.FAM_A, lado, 8.0)`,
+   32 pontos), dedos em tubo com 3 falanges nos ossos `Bn.finger(s, f, seg)`, unhas pela camada de
+   cima; pé ligado ao anel do tornozelo (`Cage.row(Cage.FAM_L, lado, 8.0)`, 40 pontos) com tênis,
+   sapato social, chinelo com dedos e bota. Acertar a posição dos ossos dos dedos em `all_joints`.
+3. **Ligar na simulação:** em `sim_world._make_person` usar `Anatomy.generate(rng, sexo, idade,
+   mãe, pai, cidade)` (guardar `corpo`, `rosto`, `textura`, `olhos_cor`, `melanina` na pessoa e
+   manter `altura/peso/musculo/pele/cabelo_cor`); escolher corte com `Anatomy.style_fits`;
+   `_give_job` → `Anatomy.apply_job`; ragdoll do `npc_body` com `Anatomy.kg`.
+4. **Animação do rosto e dos dedos** (`human_animator.gd`): piscar (`PALPEBRA_*`), olhar
+   (`OLHO_*`), mandíbula falando, cantos da boca e sobrancelhas pelo humor; dedos fechando
+   (punho, segurar). Os ossos novos hoje ficam parados (rotação zero).
+5. Retoques visuais vistos nas fotos: sobrancelha fina demais em criança, orelha achatada,
+   leve degrau entre a calota e a cortina do cabelo, chapéus antigos (`_hat`) ainda pelos raios
+   aproximados da cabeça.
+6. Docs: `docs/ARQUITETURA.md` (seção Gente), `docs/ESTILO.md`, GDD cap. 7/27 e
+   `PROGRESSO.md` (Marco 2: esqueleto, rosto) e republicar a página do GDD quando entregar.
+
+### Cuidados
+
+- Pacote (`PackedInt32Array`, `PackedVector3Array`) dentro de `Array` é cópia: `(arr[i] as
+  PackedX).append()` não muda nada. Use `Array` ou monte a fileira e depois anexe.
+- O corpo tem que ser a primeira coisa escrita no `MeshOut` (índices fixos da topologia).
+- Frente +Z, esquerda +X. A cabeça usa unidades da altura da cabeça, origem embaixo do queixo,
+  z = 0 na linha do ouvido (`Head.to_body`/`from_body`).
+- Crianças e adolescentes: corpo sem busto adulto (o `fdev` só cresce na puberdade); nada de
+  conteúdo sexual.
+
+### Continuação (2026-12-16) · branch `claude/project-thread-s5owp6`, em cima do `we5vc8`
+
+Pedido novo do dono: personagens realistas de verdade, com a arte do The Sims 2 como régua
+mínima (só referência, nada copiado); corpo montado nu e roupas como peças separadas por cima;
+cada pessoa envelhece, engorda, emagrece, fica forte e troca de roupa. **O resultado ainda não
+chegou nessa régua** e o dono parou o trabalho aqui. Sem PR aberto para este branch.
+
+Pronto e commitado neste branch (em cima do que está descrito acima):
+
+- **Item 1 feito:** montagem em segundo plano (`HumanBuilder.build_arrays`/`finish`,
+  `WorkerThreadPool` no `npc_body.gd`/`npc_manager.gd`, `Person.looks_rev` para remontar).
+- **Corpo nu + roupas em cascas:** `body/wear.gd` + `data/clothes.json` (`DB.clothes`). O corpo e a
+  cabeça ficam na superfície 0 (`character.gdshader`); roupa, cabelo, calçado e chapéu na
+  superfície 1 (`character_wear.gdshader`, sem descarte de face). O corpo não tem genitália
+  modelada para ninguém; menor de 18 sempre recebe uma roupa de baixo justa que não sai; o
+  `preview_anatomy --roupa=intima` só despe adultos.
+- **Rosto:** pele da cabeça é o material 10; `CUSTOM0.xyz` leva a posição de repouso na cabeça em
+  medida real e o shader pinta tudo por pixel (`face_paint` em `character.gdshaderinc`, uniformes
+  por instância `face_a..face_k` montados em `Head._face_params`). A fenda do olho é recortada por
+  pixel com a mesma conta de `Head.lid_edges`; a pele assenta na esfera das pálpebras (`_orbits`).
+- **Cabelo:** bordas desfiadas por pixel (bit 1024), mechas (`_locks`), franja (`_fringe`), risca
+  no meio, material cacheado (15).
+- `preview_anatomy`: `--cabelo=X`, `--roupa=intima`, `--sem_lod`.
+
+O que falta, além dos itens 2 a 6 acima:
+
+- **Forma da cabeça (o pior ponto hoje):** perfil reto, mandíbula sem ângulo, nuca sem
+  arredondado, crânio em bulbo, têmpora afundada, olhos pequenos e arregalados, orelha em placa.
+  As 12 linhas-chave em superelipse (`KEYS`) + relevo por gaussianas (`_sculpt`) não dão conta.
+  Caminho que eu ia tentar: esculpir a cabeça como união suave de volumes (crânio, maxilar,
+  mandíbula com gônio, maçãs, nariz, lábios, queixo) numa ferramenta fora do jogo, amostrar na
+  mesma grade (fileiras × 64 colunas) e gravar a base e os deltas por sexo, idade, gordura e gene
+  num arquivo; em jogo, só somar os deltas. Olhos, pintura, ossos e cabelo continuam iguais.
+- Cabelo curto e liso comprido ainda com ar de capacete; franja do "chanel" deixa pele à mostra.
+- Gola da camisa com recorte estranho; alça do sutiã aparece na gola; pele com brilho de plástico.
+
+Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
+`sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
+Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.

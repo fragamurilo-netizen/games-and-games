@@ -10,7 +10,7 @@
  "ruas": [
   {
    "id": "beira_mar",
-   "nome": "Av. Almirante Saldanha da Gama",
+   "nome": "Av. Almirante Teodoro Brandão",
    "de": [
     -250,
     30
@@ -2088,6 +2088,7 @@
   }
  ],
  "relevo": {
+  "lama": [{"c": [-140, 10], "r": 7}, {"c": [-133, 21], "r": 4}],
   "nivel_mar": -0.6,
   "praia": {
    "z_areia": 47.3,

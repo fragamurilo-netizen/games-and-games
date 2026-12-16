@@ -50,7 +50,7 @@ professores reais, alunos que são moradores, aulas com horário, campeonatos e 
 | Nova Paulânia | **Pista de Skate do Ibirá** e BMX | skate, BMX, patins | cultura de rua, campeonato anual |
 | Serra Azul | **Golf & Country Club Hortênsias** | golfe, tênis, hipismo | hóspedes do Palácio e famílias da Liga |
 | Serra Azul | **Clube Alpino de Montanhismo** | escalada, rapel, trail run, parapente | aventureiros |
-| Ribeira do Norte | **Clube Náutico Rio Negro** | remo, canoagem, natação no rio, lancha | tradição do rio |
+| Ribeira do Norte | **Clube Náutico do Jaraqui** | remo, canoagem, natação no rio, lancha | tradição do rio |
 | Ribeira do Norte | **Academia Jaraqui de Jiu-Jítsu** | jiu-jítsu, judô | forte tradição local |
 | Planalto Central | **Clube do Lago** (Setor de Clubes) | vela, tênis, beach tennis, squash, natação | políticos e servidores graduados |
 | Planalto Central | **Hípica do Planalto** | hipismo, polo a cavalo | militares e elite |

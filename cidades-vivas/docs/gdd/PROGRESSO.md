@@ -52,14 +52,16 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
 - [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
 - [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Ragdoll volta para a animação: levanta de costas ou de bruços (#166)
 - [x] Soco empurra objetos soltos (#161)
 - [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
 - [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
-- [ ] Veículo com suspensão e pneus de verdade (hoje é física de arcade)
-- [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
-- [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
-- [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
-- [~] Areia, lama e água mudando como se anda e dirige (água feita: andar no raso, nadar, carro afoga; falta areia e lama)
+- [x] Veículo com suspensão por roda e pneus com deriva e limite de aderência (#166)
+- [x] Pessoas empurradas pelo carro em baixa velocidade (#166)
+- [x] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23) (#166, #169)
+- [x] Vidro que quebra, cerca que quebra, hidrante que esguicha (#166)
+- [~] Areia, lama e água mudando como se anda e dirige (água feita; areia e lama em #166)
+- [x] Deformação da lataria por região e peças que soltam (#166, #169)
 
 **Água** (cap. 12.5 e 22.4) — PR da física da água
 - [x] Ondas com refração pelo fundo, empinamento, quebra na arrebentação e séries de ondas
@@ -76,7 +78,6 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Molhado: roupa escurece até onde a água chegou e seca (sol mais rápido, chuva não), pistola falha, celular estraga; fôlego na HUD
 - [~] Clima básico (`Weather`): sol, nublado, chuva, temporal, ressaca; chuva molha o chão (`cv_wet`). Falta o visual da chuva e do céu nublado
 - [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
-- [ ] Deformação da lataria por região e peças que soltam
 
 **Salvar**
 - [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
@@ -167,8 +168,8 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 ## Marco 12 · História "Maré Alta"
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
-- [ ] Unificar caps. 11 e 30 com o material ampliado
-- [ ] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md)
+- [x] Unificar caps. 11 e 30 com o material ampliado (#176)
+- [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
 - [ ] 57 missões, escolhas e 6 finais (cap. 30)
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 

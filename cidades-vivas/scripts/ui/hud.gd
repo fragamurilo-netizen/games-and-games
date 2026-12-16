@@ -43,6 +43,7 @@ var taxi_list: VBoxContainer
 var pause: Control
 var intro: Control
 var bubbles: Control
+var dialogue: DialogueBox             # retrato + fala dos personagens da história
 var _bubble_pool: Array = []
 var _money_shown := -1
 var _dossier_id := -1
@@ -72,6 +73,9 @@ func setup(g: Node) -> void:
 	_build_taxi()
 	_build_pause()
 	_build_intro()
+	dialogue = DialogueBox.new()
+	root.add_child(dialogue)
+	dialogue.setup(f_cond, f_body, f_med)
 	Bus.money_changed.connect(func(_m: int) -> void: _bump_money())
 
 
@@ -453,6 +457,13 @@ func show_taxi_menu(open: bool, options: Array) -> void:
 		taxi_list.add_child(hb)
 
 
+func _input(ev: InputEvent) -> void:
+	# com a caixa de fala aberta, interagir avança a fala (e não abre porta nem pega objeto)
+	if dialogue and dialogue.visible and ev.is_action_pressed("interagir"):
+		dialogue.advance()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("pausar"):
 		if taxi_panel.visible and game.player.mode == Player.TAXI:
@@ -489,6 +500,9 @@ func show_person(p: Person) -> void:
 		job_name = String(jd.get("nome", p.job))
 	if p.job == "" and p.age >= 62:
 		job_name = "Aposentad" + ("o" if p.sex == "m" else "a")
+	var region: RegionSim = game.region if p.has_meta("regiao") else null
+	if p.has_meta("regiao") and jd.is_empty() and p.job != "" and p.job != "aposentado":
+		job_name = p.job.capitalize() if p.job != "estudante" else "Estudante"
 	var sub := "%d anos  ·  %s  ·  %.2f m" % [p.age, job_name, float(p.looks.get("altura", 1.7))]
 	if p.nick != "":
 		sub = "\"%s\"  ·  " % p.nick + sub
@@ -497,10 +511,12 @@ func show_person(p: Person) -> void:
 	bar.color = Color(1, 1, 1, 0.1)
 	bar.custom_minimum_size = Vector2(0, 1)
 	dossier_body.add_child(bar)
-	var b: Building = game.city.index.building(p.home_bid)
+	var b: Building = game.city.index.building(p.home_bid) if p.home_bid >= 0 else null
 	var home := "—"
 	if b:
 		home = b.display_name + ("" if p.home_unit == "casa" else " · ap %s" % p.home_unit)
+	elif p.has_meta("endereco"):
+		home = String(p.get_meta("endereco")) + ("" if p.home_unit == "casa" else " · ap %s" % p.home_unit)
 	_row("Mora", home)
 	var fam: Array = []
 	var friends := 0
@@ -514,6 +530,10 @@ func show_person(p: Person) -> void:
 			fam.append("%s (%s%s)" % [o.first, tl[tipo], ", falecid" + ("o" if o.sex == "m" else "a") if not o.alive() else ""])
 		elif tipo == "amigo":
 			friends += 1
+	if region and p.has_meta("regiao"):
+		var ft := region.family_text(p)
+		if ft != "":
+			fam = [ft]
 	_row("Família", ", ".join(fam) if not fam.is_empty() else "mora sozinho" if p.sex == "m" else "mora sozinha")
 	_row("Amigos", "%d  ·  conhece %d pessoas" % [friends, p.rel.size()])
 	var tn: Array = []
@@ -732,6 +752,11 @@ class MiniMap:
 		var c := size * 0.5 + Vector2(0, 30)
 		var pp: Vector2 = _to_map(game.player.global_position)
 		draw_set_transform(c, ang, Vector2(scale_px, scale_px))
+		# o estado inteiro por baixo (mapa de Costa Verde + ruas das células de perto)
+		var costa: CostaVerde = game.get("costa")
+		if costa:
+			var ppos: Vector3 = game.player.global_position
+			StateMap.draw_world(self, costa, Vector2(ppos.x, ppos.z), ppos)
 		draw_texture(tex, -pp)
 		# pontos de ônibus
 		for st: Dictionary in game.city.bus_stops:
