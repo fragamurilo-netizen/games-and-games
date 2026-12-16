@@ -183,14 +183,16 @@ func _run() -> void:
 			# bala de verdade (Ballistics) acerta o cavalo: perde vida
 			var victim: Horse = null
 			for h: Horse in hh.all_horses():
-				if h != mine and h != near and h.mode != Horse.DEAD:
+				if h != mine and h != near and h.mode != Horse.DEAD and h.is_on_floor() and not h._frozen and h.global_position.distance_to(near.global_position) < 200.0:
 					victim = h
 					break
 			if victim:
 				var hp0 := victim.health
 				var at := victim.global_position + Vector3(0, 1.1 * victim.s, 0)
-				var from := at + Vector3(6, 0.3, 0)
-				Ballistics.trace(pl.get_world_3d(), from, (at - from).normalized(), 20.0, 10.0, 30.0, 0.0, "bala", "tiro", pl)
+				var from := at + Vector3(0.8, 3.0, 0.2)
+				var tr := Ballistics.trace(pl.get_world_3d(), from, (at - from).normalized(), 20.0, 10.0, 30.0, 0.0, "bala", "tiro", pl)
+				for hit: Dictionary in tr.get("acertos", []):
+					print("    bala: %s em %s" % [hit.get("tipo", "?"), hit.get("alvo", null)])
 				_check(victim.health < hp0, "bala acerta o cavalo (%.0f → %.0f de vida)" % [hp0, victim.health])
 			await _frames(60)
 			await _shot("07_manada_fugindo")
