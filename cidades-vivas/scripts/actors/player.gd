@@ -122,6 +122,8 @@ func has_key_for(building: Node, unit: String) -> bool:
 	if b == null:
 		return false
 	var home: Dictionary = game.sim.player_home
+	if CivicService.has_key(b, unit):
+		return true
 	return b.bid == int(home.get("bid", -2)) and (unit == home.get("unit", "") or unit == "" or unit == "comum")
 
 
@@ -684,6 +686,7 @@ func _shoot(w: Weapon) -> void:
 	if not killed:
 		game.crime.commit("disparo", global_position)
 	game.sim.scare(global_position, w.noise(), "disparo", true)
+	Bus.noise.emit(global_position, w.noise(), "disparo", self)
 	if w.mode() == "bomba" and w.mag > 0:
 		anim.play_action("bombear")
 	elif w.mode() == "ferrolho" and w.mag > 0:
@@ -1009,6 +1012,10 @@ func _find_interaction() -> Array:
 		return ["E  Anunciar assalto ao caixa", func() -> void: _rob_register(best)]
 	if fishing and not fishing.cooler.is_empty() and _buys_fish(tags) and _worker_at(best):
 		return ["E  Vender os peixes (R$ %d)" % fishing.cooler_value(), func() -> void: _sell_fish()]
+	# hospital, hotel, mercado e delegacia dos prédios de serviço
+	var cs := CivicService.prompt(self, best, idx)
+	if not cs.is_empty():
+		return cs
 	if ("caixa" in tags or "balcao_padaria" in tags or "balcao_quiosque" in tags or "balcao_bar" in tags) and _worker_at(best):
 		return ["E  Comprar (%s)" % _shop_item(best)["nome"], func() -> void: _buy(best)]
 	if cont != "" and not best.get("looted", false):

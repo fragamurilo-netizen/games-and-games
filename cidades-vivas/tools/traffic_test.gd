@@ -160,6 +160,8 @@ func _run() -> void:
 		_fail("carro parado por %.0f s" % float(tr.stats["max_espera"]))
 	g.camera.zoom = 46.0
 	await _shot("01_pico")
+	# 2b) carros estacionados no meio-fio: fixos por vaga, fora da faixa, longe das esquinas
+	await _parking()
 	# 3) carro quebrado no meio da faixa: o de trás contorna
 	var c0: RegionTraffic.RCar = null
 	var t_find := Time.get_ticks_msec()
@@ -202,6 +204,9 @@ func _run() -> void:
 				break
 			if c0.spd < 0.3 and c0.v.global_position.distance_to(wp) < 12.0:
 				stopped = true
+			if OS.has_environment("CV_DEBUG_TRANSITO") and Engine.get_physics_frames() % 120 == 0:
+				var sd: Array = tr._scan(c0, -(c0.lead_hw + c0.half_w + 1.0), 60.0)
+				print("  [contorno] vel %.1f gap %.1f tipo %d bloqueado %.1f nj_dist %.1f bypass %s desvio %.1f lado %s" % [c0.spd, c0.gap, c0.lead_kind, c0.blocked, c0.nj_dist, c0.bypass, c0.shift, sd])
 			var dn := c0.v.global_position.distance_to(wp)
 			if dn < d0:
 				d0 = dn
@@ -257,3 +262,57 @@ func _run() -> void:
 	print("%s em %d ms" % ["ok" if _fails == 0 else "%d FALHAS" % _fails, Time.get_ticks_msec() - t0])
 	get_tree().quit(0 if _fails == 0 else 1)
 
+
+
+func _parking() -> void:
+	var pk: CurbParking = tr.parking
+	var vs: Array = pk.vehicles()
+	print("estacionados: %d carros em %d vagas perto (%s)" % [vs.size(), int(pk.stats["vagas"]), pk.stats])
+	if vs.size() < 5:
+		_fail("quase nenhum carro estacionado nas ruas (%d)" % vs.size())
+		return
+	var bad_lane := 0
+	var bad_corner := 0
+	var close := 0
+	for k: Variant in pk.spots.keys():
+		var v: Vehicle = pk.spots[k]
+		var key: Vector3i = k
+		var a := key.x
+		var b := key.y
+		var rel := v.global_position - tr._graph.pos[a]
+		var d := tr.net.dir(a, b)
+		var lat := rel.dot(LaneNet.right_of(d))
+		var s := rel.dot(d)
+		var lane_edge := tr.net.lane_off(a, b, 0) + (tr.net.lane_w(a, b) * 0.5 if tr.net.lanes(a, b) > 1 else 1.1)
+		if lat - v.width * 0.5 < lane_edge:
+			bad_lane += 1
+		for n: int in [a, b]:
+			if tr.net.is_junction(n) and tr._graph.pos[n].distance_to(v.global_position) < tr.net.radius(n) + 3.0:
+				bad_corner += 1
+		for w: Vehicle in vs:
+			if w != v and w.global_position.distance_to(v.global_position) < 3.0:
+				close += 1
+	print("        invadindo a faixa %d, na esquina %d, colados %d" % [bad_lane, bad_corner, close])
+	if bad_lane > 0:
+		_fail("%d carros estacionados invadem a faixa" % bad_lane)
+	if bad_corner > 0:
+		_fail("%d carros estacionados na esquina" % bad_corner)
+	if close > 0:
+		_fail("%d pares de carros estacionados um em cima do outro" % (close / 2))
+	# a mesma vaga tem o mesmo carro quando o jogador volta
+	var before := {}
+	for k: Variant in pk.spots.keys():
+		before[k] = [(pk.spots[k] as Vehicle).kind, (pk.spots[k] as Vehicle).global_position]
+	pk.clear()
+	pk._t = 0.0
+	for i in 40:
+		pk._t = 0.0
+		pk.update(0.1, tr.region.focus)
+		pk._t = 0.0
+	var same := 0
+	for k: Variant in before:
+		if pk.spots.has(k) and is_instance_valid(pk.spots[k]) and (pk.spots[k] as Vehicle).kind == before[k][0] and (pk.spots[k] as Vehicle).global_position.distance_to(before[k][1]) < 0.3:
+			same += 1
+	print("        de volta: %d de %d vagas com o mesmo carro" % [same, before.size()])
+	if same < before.size() * 0.9:
+		_fail("as vagas não guardam o mesmo carro (%d de %d)" % [same, before.size()])

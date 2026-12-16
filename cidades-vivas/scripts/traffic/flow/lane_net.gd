@@ -30,6 +30,7 @@ var g_side := 15.0
 var t_yellow := 3.0
 var t_allred := 2.0
 var _lane_min := 2.6
+var _park_cls: Dictionary = {}       # classe da via -> true se pode ter estacionamento de um lado
 
 
 func build(g: StreetGraph, c: Dictionary) -> void:
@@ -41,6 +42,9 @@ func build(g: StreetGraph, c: Dictionary) -> void:
 	t_yellow = float(sg.get("amarelo", 3.0))
 	t_allred = float(sg.get("vermelho_geral", 2.0))
 	_lane_min = float(c.get("faixa_min", 2.6))
+	_park_cls.clear()
+	for k in (c.get("estacionados", {}) as Dictionary).get("lotacao", {}):
+		_park_cls[int(k)] = true
 	var cand: Array = []
 	for n: int in g.car_nodes:
 		var nb := g.car_neighbors(n)
@@ -156,9 +160,29 @@ func lane_w(a: int, b: int) -> float:
 func lane_off(a: int, b: int, lane: int) -> float:
 	var n := lanes(a, b)
 	if n == 1:
+		if parks(a, b):
+			# rua com carro parado do lado direito desta mão: a faixa anda para perto do eixo
+			return graph.hw_of(a, b) * float(cfg.get("estacionados", {}).get("faixa_com_vaga", 0.22))
 		return graph.lane_offset(a, b)
 	var w := lane_w(a, b)
 	return graph.hw_of(a, b) * 0.96 - w * (float(clampi(lane, 0, n - 1)) + 0.5)
+
+
+## Esta mão (a->b) tem vagas no meio-fio da direita? Ruas de mão dupla estreitas têm
+## estacionamento de um lado só, o mesmo ao longo da rua toda (escolhido pela direção dela), e
+## a mão do lado das vagas anda mais perto do eixo.
+func parks(a: int, b: int) -> bool:
+	if not _park_cls.has(graph.cls_of(a, b)) or lanes(a, b) > 1:
+		return false
+	var d := dir(a, b)
+	return d.x + d.z * 0.37 > 0.0
+
+
+## Distância do eixo ao centro do carro estacionado nesta mão (0 se não tem vaga).
+func curb_off(a: int, b: int, half_w: float) -> float:
+	if not parks(a, b):
+		return 0.0
+	return graph.hw_of(a, b) * 0.98 - half_w - 0.08
 
 
 func length(a: int, b: int) -> float:

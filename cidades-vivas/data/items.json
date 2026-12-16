@@ -112,5 +112,8 @@
   "tipo": "comida",
   "fome": 0.6,
   "preco": 22
- }
+ },
+ {"id": "compras_mercado", "nome": "Compras do mês (sacolas)", "tipo": "comida", "fome": 0.5, "preco": 180},
+ {"id": "compras_rapidas", "nome": "Pão, leite e café", "tipo": "comida", "fome": 0.25, "preco": 32},
+ {"id": "fardo_atacado", "nome": "Fardos no atacado", "tipo": "comida", "fome": 0.5, "preco": 240}
 ]

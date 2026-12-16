@@ -47,6 +47,7 @@ var stage_ms: Dictionary = {}                  ## etapa -> ms (para medir a aber
 var stage_max_block_ms := 0.0                  ## maior tempo sem desenhar um quadro, em etapas
 var _st_t := 0
 var _st_i := 0
+var _blk_t := 0
 const STAGE_COUNT := 16
 const STAGE_LABELS := {
 	"cidade": "Erguendo Porto Aurora", "mapa": "Abrindo o mapa da Costa Verde",
@@ -70,12 +71,21 @@ func _stage(done: String, next: String) -> void:
 	var now := Time.get_ticks_msec()
 	var ms := now - _st_t
 	stage_ms[done] = float(stage_ms.get(done, 0.0)) + ms
-	stage_max_block_ms = maxf(stage_max_block_ms, ms)
+	stage_max_block_ms = maxf(stage_max_block_ms, now - maxi(_blk_t, _st_t))
 	_st_i += 1
 	if staged:
 		progress.emit(clampf(float(_st_i) / STAGE_COUNT, 0.0, 1.0), String(STAGE_LABELS.get(next, "")))
 		await get_tree().process_frame
 	_st_t = Time.get_ticks_msec()
+	_blk_t = _st_t
+
+
+func _frame() -> void:
+	## Pausa de um quadro no meio de uma etapa longa (só em etapas); conta para o maior bloco.
+	var now := Time.get_ticks_msec()
+	stage_max_block_ms = maxf(stage_max_block_ms, now - _blk_t)
+	await get_tree().process_frame
+	_blk_t = Time.get_ticks_msec()
 
 
 func _build() -> void:
@@ -90,7 +100,10 @@ func _build() -> void:
 	world.add_child(sky)
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
 	await _stage("inicio", "cidade")
-	city = CityBuilder.build(DB.cities[cid], world)
+	if staged:
+		city = await CityBuilder.build_staged(DB.cities[cid], world, _frame)
+	else:
+		city = CityBuilder.build(DB.cities[cid], world)
 	for b: Building in city.buildings:
 		for d in b.doors:
 			doors.append(d)
@@ -106,6 +119,7 @@ func _build() -> void:
 		world.add_child(interiors)
 		interiors.setup(costa, city.index)
 		interiors.built.connect(func(b: Building) -> void: doors.append_array(b.doors))
+		interiors.built.connect(CivicService.on_built)
 		interiors.dropped.connect(func(b: Building) -> void:
 			for d in b.doors:
 				doors.erase(d))
@@ -143,6 +157,7 @@ func _build() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
+		region.prime(city.spawn, 250.0)    # famílias de perto já prontas; o resto entra aos poucos
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
@@ -580,6 +595,36 @@ func place_name(p: Vector3) -> String:
 	return String(city.def.get("nome", ""))
 
 
+func _civic_down(kind: String) -> Dictionary:
+	## Fora da fatia feita à mão: preso vai para a delegacia (ou batalhão) mais perto, quem apagou
+	## acorda no hospital ou UPA mais perto. Público não cobra; particular cobra a conta.
+	if costa == null or interiors == null or interiors.civic == null:
+		return {}
+	var p := player.global_position
+	if costa.data.pa_rect.has_point(Vector2(p.x, p.z)):
+		return {}
+	var preso := kind == "preso"
+	var e := CivicService.nearest(costa.data, interiors.civic, p, ["delegacia", "batalhao"] if preso else ["hospital", "upa"])
+	if e.is_empty():
+		return {}
+	var porta: Vector3 = e["porta"]
+	costa.preload_around(porta, 1)
+	porta.y = costa.ground_height(porta.x, porta.z) + 0.5
+	var msg := ""
+	if preso:
+		var cost := int(Game.money * 0.2)
+		Game.add_money(-cost)
+		player.ammo = mini(player.ammo, 12)
+		msg = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [String(e["nome"]), cost]
+	elif String(e["rede"]) == "publica":
+		msg = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % String(e["nome"])
+	else:
+		var cost := maxi(int(Game.money * 0.1), mini(Game.money, 350))
+		Game.add_money(-cost)
+		msg = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [String(e["nome"]), cost]
+	return {"porta": porta, "msg": msg}
+
+
 func on_player_down(kind: String) -> void:
 	if _down:
 		return
@@ -590,7 +635,11 @@ func on_player_down(kind: String) -> void:
 		player._exit_vehicle(true)
 	var where: Vector3
 	var msg := ""
-	if kind == "preso":
+	var civ := _civic_down(kind)
+	if not civ.is_empty():
+		where = civ["porta"]
+		msg = civ["msg"]
+	elif kind == "preso":
 		var cost := int(Game.money * 0.2)
 		Game.add_money(-cost)
 		var del: Building = null
@@ -609,7 +658,7 @@ func on_player_down(kind: String) -> void:
 	crime.clear()
 	Clock.advance(6 * 60.0)
 	player.health = 100.0
-	player.global_position = sidewalk_near(where)
+	player.global_position = where if not civ.is_empty() else sidewalk_near(where)
 	player.velocity = Vector3.ZERO
 	camera.set_target(player)
 	hud.toast(msg, "crime")

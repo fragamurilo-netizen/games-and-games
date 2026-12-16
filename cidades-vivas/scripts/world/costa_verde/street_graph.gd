@@ -264,6 +264,22 @@ func nearest(p: Vector3, for_car := false, max_r := 160.0) -> int:
 	return best
 
 
+## Nós de carro a até `r` metros de `p` (pelos baldes, sem varrer o grafo inteiro).
+func nodes_near(p: Vector3, r: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var b0 := Vector2i(floori((p.x - r) / BUCKET), floori((p.z - r) / BUCKET))
+	var b1 := Vector2i(floori((p.x + r) / BUCKET), floori((p.z + r) / BUCKET))
+	for bz in range(b0.y, b1.y + 1):
+		for bx in range(b0.x, b1.x + 1):
+			var arr: Variant = _bucket.get(Vector2i(bx, bz))
+			if arr == null:
+				continue
+			for n: int in arr:
+				if Vector2(pos[n].x - p.x, pos[n].z - p.z).length_squared() < r * r and not astar.get_point_connections(n).is_empty():
+					out.append(n)
+	return out
+
+
 func walk_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	## Caminho a pé pela calçada da direita. Se não houver ligação, vai reto.
 	var out := PackedVector3Array()

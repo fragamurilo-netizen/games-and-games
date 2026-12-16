@@ -385,10 +385,21 @@ campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão
 - Bug corrigido em `costa_verde.gd` `_multimesh_buffers`: `(dict[k] as PackedFloat32Array).append`
   escrevia numa cópia e os grupos de plantas ficavam vazios.
 
-Estado do `drive_test` (16/12, 21:30 UTC): túneis passam. Ainda falham 3 pontes de rua classe 0
-(vias 6997 fora da via 4,1 m; 7011 bate e prende a 54 m; 6374 bate 1 vez) e a fatia
-("bateu (1) ou perdeu lataria (66)"; conferir se já falhava na main antes destas mudanças).
-Próximo: olhar a geometria dessas pontes (`--so=costa` se existir) e fotos com `--ponto=`.
+Estado do `drive_test` (16/12, 22:30 UTC): passa inteiro (fatia 590 m sem batida; 3 pontes de rua,
+4 túneis e 14 vias comuns sem batida). Correções desta etapa:
+- O assado punha o tabuleiro inteiro da ponte de rua na altura do vão (até 7 m acima do chão
+  logo no primeiro ponto). `WorldData.anchor_bridges()` (antes `WorldCell._anchor_bridges`) agora
+  limita a rampa a 10% (`BRIDGE_GRADE`) a partir de cada cabeceira, nunca abaixo do chão + 0,4 m,
+  e usa `data.height()` (antes cada célula usava o próprio chão e a mesma ponte saía com duas
+  alturas na divisa). O `drive_test` usa a mesma função para medir "fora da via".
+- `WorldCell._road`: caixa de colisão em rampa no trecho chão→tabuleiro das vias sem perfil.
+- Praias dentro da fatia de Porto Aurora (retângulo + largura + 60 m) não ganham móveis
+  (o quiosque caía em cima da rua da fatia).
+- `drive_test`: sorteio das pontes fixo (`seed(11)`), e desliga moradores e carros do mapa gerado.
+- O `ci_run.sh` ainda marca "erro durante a execução" por vazamento de RID na saída (já
+  acontecia na main); o código de saída do teste é 0.
+Melhoria futura: fazer a rampa já no `bake_world.py` (perfil das pontes de vias sem perfil),
+para o mapa 2D e o jogo baterem.
 
 ### Próximos passos (na ordem)
 
@@ -612,13 +623,13 @@ Próximos passos:
 - Testes: `vehicle_test`, `interior_test --n=48`, `cv_interior_test` e `enter_test` (anda de verdade da calçada até dentro, arromba se estiver trancado, e sai; `--alto` testa prédios altos). Também `preview_cars` (fotos de cada carro) e `bench_cars` (tempo de montagem).
 
 **Em aberto / próximos passos**
-1. Barraco em morro (`enter_test --n=5`, alvo 4): o jogador para a ~1,5 m da entrada. O piso fica 0,27 m acima da rua e nenhum raio acha obstáculo. Ver a foto (`--out`). A suspeita é a laje/base do prédio ou a borda do terreno. Uma solução provável é pôr degraus na porta principal quando `piso - chão > 0,12` (no `_finish_build` do streamer, como filho do prédio).
+1. Barraco em morro (`enter_test --n=5`, alvo 4: prédio 320330, "Escadaria Santa Clara", no Morro do Farol): o jogador para a ~2 m da porta principal, pelo lado de fora. Quando falha, o `enter_test` imprime um diagnóstico. O que bloqueia é a colisão `paredes_0` do próprio prédio (ConcavePolygon), com normal virada para a rua. Ela tem mais de 34 cm, porque o degrau automático do jogador sobe livre mas não consegue avançar. Fica fora da planta do térreo, cuja porta "P" está na última fileira (8×10, sem folga em volta). A planta e a caixa do mapa não estão alinhadas nesse caso. Próximos passos: (a) ver onde `_build_floor_collision`/paredes põem faces fora da planta (base/embasamento até o chão no terreno inclinado?); (b) pôr degraus na porta principal quando `piso - chão > 0,15`.
 2. Pico de ~70 ms ainda vem dos móveis ou das portas em prédio grande; dá para fatiar mais.
 3. Geração de prédio alto leva ~7 s fora da tela. Tudo bem para prédio raro, mas com muitos juntos no centro a fila de 2 tarefas atrasa os vizinhos. Dá para priorizar o prédio mais perto ou o que tem a porta em frente ao jogador.
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
-## Vida dos moradores e trânsito (PR da branch `claude/project-thread-a69srh`)
+## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
 seções "Vida interior dos moradores" e "Trânsito do mapa gerado" do `docs/ARQUITETURA.md`.
@@ -643,16 +654,26 @@ Feito:
 - `scripts/traffic/flow/responders.gd` (`Responders`): viatura e ambulância atendem os chamados
   dos moradores no mapa gerado, com sirene pelo trânsito, equipe descendo e atendendo, ferido
   indo ao hospital (ver `ARQUITETURA.md`). No teste a ambulância chegou em ~65 s e a viatura em
-  ~87 s (1 s = 1 min de jogo).
-- O desvio e o esbarrão entre moradores passaram para outra frente ("Fazer moradores desviarem
-  uns dos outros"). O meu rascunho (`Crowd`, não testado) ficou em
-  `/mnt/project-files/vida-e-transito/desvio-rascunho.patch` para ela.
+  ~87 s (1 s = 1 min de jogo). A central sorteia 8 pontos de partida e manda o de rota mais
+  curta: no mapa gerado, perto em linha reta pode ser 1 km de carro.
+- `scripts/traffic/flow/curb_parking.gd` (`CurbParking`, `region_traffic.parking`): carros
+  estacionados no meio-fio em volta do jogador, um carro fixo por vaga (mesma cor e modelo quando
+  volta), lotação por hora (rua de bairro mais cheia à noite). Rua de mão dupla tem vaga de um
+  lado só (`LaneNet.parks`) e a mão desse lado anda mais perto do eixo
+  (`estacionados.faixa_com_vaga`). Avenida e rodovia não têm vaga. São `Vehicle` PARKED de
+  verdade: o jogador pode tomar e o trânsito desvia. Teste dentro do `traffic_test`.
+- O desvio e o esbarrão entre moradores ficaram com outra frente (PR 185, já na main, `Crowd` e
+  `tools/crowd_test.gd`).
+- Atenção: o trecho "contorno de carro quebrado" do `traffic_test` falhou em 2 de 5 rodadas
+  (o carro parou atrás e não saiu pela contramão). Não achei a causa: nas rodadas com log
+  (`CV_DEBUG_TRANSITO=1`) passou. Se falhar no CI, comece por aí.
 
 Falta (próximos passos, por ordem de ganho):
 1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
    `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
    isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
-2. Carros estacionados no meio-fio das ruas do mapa gerado.
+2. Carro estacionado saindo da vaga e morador chegando e estacionando (hoje as vagas são
+   fixas; a ligação com o item 1 é natural: o carro do morador mora numa vaga perto de casa).
 3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
    Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
    rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.
@@ -830,7 +851,7 @@ Falta / próximos passos:
 - Pistas de skate no mapa grande: ler `mundo.json` "areas" tipo "praca" (w > 40 = grande).
 - Moradores andando de bicicleta/skate e surfando (hoje só o jogador).
 - Fotos (preview) da bicicleta, skate, prancha e pista; tirar prints de depuração do teste.
-## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR #184 já na `main`; 2ª etapa em PR nova)
 
 Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
 parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
@@ -878,6 +899,25 @@ Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]
 Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
 costas): mercado e atacarejo cheios.
 
+**Funcional** (2ª etapa, nova PR a partir da `main` depois que a #184 entrou pela #190):
+`scripts/world/civic_service.gd` (classe `CivicService`, textos e valores em
+`data/world/servicos_uso.json`). O `player.gd` pergunta ao `CivicService.prompt` antes da compra
+comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.built` →
+`CivicService.on_built` e chama `_civic_down` no `on_player_down`.
+- Saúde (`atendimento_saude`): hospital, UPA e posto atendem e curam; SUS de graça com espera que
+  depende da gravidade, particular cobra a consulta (R$ 350) e espera pouco.
+- Hotel e pousada (`recepcao_hotel`): portas `quarto_*` nascem trancadas; a diária do def aluga um
+  quarto e a chave abre só ele até o meio-dia seguinte (`CivicService.rentals`).
+- Mercado (`mercado` + `caixa`): no horário, o caixa com funcionário vende as compras do mês,
+  o atacarejo vende fardo e o autoatendimento vende a compra pequena (itens novos em `items.json`).
+- Delegacia (`atendimento_policia`): registrar ocorrência ou se entregar quando procurado.
+- Quem apaga fora da fatia feita à mão acorda no hospital ou UPA mais perto (público não cobra);
+  preso vai para a delegacia ou batalhão mais perto.
+- Empregos: `tools/content/empregos_servicos.py` acrescenta 40 empregos em `data/jobs.json` e
+  9 uniformes em `data/appearance.json` (anexa sem reformatar); `vida.json` → `empregos` ganhou
+  os usos de serviço; no `region_sim._work_in` (fio da IA) o tipo do prédio vem do `CivicPlan`.
+- `civic_map_test` monta hotel, hospital, UPA, mercado, atacarejo e delegacia e confere tudo isso.
+
 **Próximos passos**
 1. (feito) `civic_test` passando e na verificação do GitHub.
 2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
@@ -889,39 +929,48 @@ costas): mercado e atacarejo cheios.
    `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
    `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
    distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
-4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
-   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
-   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
+   def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
-Pedido do Murilo (2026-12-16): o jogo tem de rodar liso com o mapa inteiro (~343 mil prédios,
-milhares de moradores) e acabar com a espera de ~20 s ao abrir. Branch em cima da `main` (#177)
-com a PR 179 (IA dos moradores, `a69srh`) juntada, porque as duas mexem em `region_sim.gd`.
-Combinado com a frente da IA: ela fica com o laço escalonado (`FAR_EVERY`, `Person.sim_t`), o
-`region_traffic.gd` e `scripts/life/`; esta frente fica com `_bodies`, `_ground`, `_refresh`,
-`_activate`, o orçamento por quadro, `traffic.gd` da fatia e a abertura.
+Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
+moradores) e acabar com a espera ao abrir. Primeira parte na #186, segunda na PR 199.
+Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o comportamento
+(`_step`, `_plan`, `pace`, `scripts/life/`, `region_traffic.gd`); esta frente fica com o laço de
+`_process`, `_bodies`, `_refresh`, a fila de famílias, o `traffic.gd` da fatia e a abertura.
 
 ### Feito
-- `tools/perf_test.gd`: mede a abertura por etapa e os quadros parado e andando.
-  `godot --headless --path . -- --tool=perf_test [--quadros=400] [--etapas] [--limite=50]`.
-- `game_root.gd`: abertura dividida em etapas (`_stage`), com `stage_ms`, sinais `progress` e
-  `ready_to_play`. Com `staged = true` antes do `add_child`, monta um quadro por etapa e fica
-  desligada até terminar. Sem isso (ferramentas e testes), continua montando tudo de uma vez.
+- `tools/perf_test.gd` (`--etapas`, `--quadros=N`, `--limite=ms`): abertura por etapa, quadros
+  parado / andando / parado de novo, fila de famílias, moldes de carro.
+- `game_root.gd`: `_stage` entre as etapas; `staged = true` monta uma etapa por quadro
+  (`progress`, `ready_to_play`, `stage_ms`, `stage_max_block_ms`). Sem isso, tudo de uma vez.
+- `main.start_game` + `scripts/ui/loading_screen.gd`: tela de carregamento por cima da partida
+  em etapas; espera as células (`CostaVerde._missing`) e as famílias a < 120 m
+  (`RegionSim.near_jobs`), no máximo 4 s, e some.
+- `CityBuilder.build_staged`: a fatia em partes (um quadro por etapa e por prédio).
+- `VehicleCache` (`vehicle.gd` chama no lugar do `VehicleBuilder.build`): molde por modelo,
+  guardado como `PackedScene`, cor trocada nas cores dos vértices (marcadora `MARK`), freio e
+  farol com material próprio por carro. Montar leva 50–120 ms; a cópia ~1 ms.
+- `RegionSim`: níveis (perto todo quadro; longe em rodízio com `orcamento_agenda_ms`, tempo
+  acumulado em `Person.sim_f`/`sim_t`); células ativas + anel preparado (`raio_preparo`) com
+  fila de prédios por distância (`orcamento_familias_ms`); `prime(pos, raio)` na abertura;
+  corpos em outra thread (`HumanBuilder.start`, `_finish_bodies`).
 
-### Medições (headless, container Linux, 2026-12-16)
-- Main + PR 179: abertura 17,7 s (trânsito 8,5 s, cidade 3,9 s, células 1,2 s, jogador 1,0 s);
-  quadro médio 72 ms parado, 77 ms andando. 5.732 moradores do mapa ativos.
-- Desligar o `RegionSim` derrubava o quadro de 120 para 20 ms na main antes da PR 179.
+### Medições (headless, container Linux)
+- Abertura: 17,7 s → ~10 s de uma vez (trânsito 8,5 → 2,3 s). Em etapas a tela não congela;
+  o maior bloco agora é um prédio da fatia ou o relevo (~1 s).
+- Moradores do mapa: 13 ms → 2 ms por quadro; trocar de célula travava ~2 s, agora não trava.
+- Depois da 2ª rodada de frentes (main cdb78e71), jogo assentado ~55–65 ms por quadro. Ganho ao
+  desligar cada sistema: SimWorld da fatia (`Moradores`) ~45 ms, `Transito` ~21 ms,
+  `TransitoDoEstado` ~21 ms, `Jogador` ~15 ms, `MoradoresDoEstado` ~6–15 ms, `Vida` ~10 ms.
 
 ### Próximos passos (na ordem)
-1. `RegionSim`: corpos (`_bodies`) sem varrer os 5.700 todo 0,15 s (grade espacial por célula),
-   chão por raio só para quem tem corpo, `_activate` de célula espalhado em vários quadros.
-2. `traffic.gd`: reaproveitar o visual de carro por tipo e cor (VehicleBuilder é da frente dos
-   veículos: só cache por fora, sem mudar o desenho); estacionados distantes sem física.
-3. `scripts/ui/loading_screen.gd` e `main.gd.start_game(opts)` (contrato com a frente da
-   interface: a tela de título só chama `start_game`).
-4. Fatia de Porto Aurora (`CityBuilder.build`, ~4 s) montada em partes.
+1. SimWorld da fatia (`sim_world.gd`, ~45 ms): mesmo esquema de níveis do RegionSim (perto
+   todo quadro, longe em rodízio com orçamento). Combinar antes com a frente da IA.
+2. `traffic.gd` da fatia: carros longe da câmera sem física e com passo espaçado.
+3. Jogador (~15 ms): ver o que roda todo quadro no `player.gd` (frente da física/veículos).
+4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
 
 ## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
