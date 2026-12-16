@@ -154,6 +154,11 @@ func _process(delta: float) -> void:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
+	if p.state == Person.ACT and p.goal.get("act", "") == "revidar":
+		_fight_tick(delta)
+		pose = "em_pe"
+	elif held and weapon_def.size() > 0 and p.weapon != "" and String(weapon_def.get("id", "")) == p.weapon and p.goal.get("act", "") != "revidar":
+		arm_with("")      # guarda a arma de volta
 	if p.state == Person.ACT and p.goal.get("act", "") == "ferido_grave":
 		pose = "rastejar" if _down_pose == "caido_brucos" and fmod(Time.get_ticks_msec() * 0.001 + p.id, 14.0) < 5.0 else ("caido_brucos" if _down_pose == "caido_brucos" else "agonia")
 	elif p.alive() and has_meta("dano") and (get_meta("dano") as Wounds).shock > 0.5 and p.state != Person.FLEE:
@@ -439,3 +444,68 @@ func arm_with(weapon_id: String) -> void:
 		anim.hold = String(weapon_def.get("empunhadura", "")) if weapon_def.size() > 0 else ""
 	if body:
 		held = HeldWeapon.equip(body, weapon_def)
+
+
+var _gun: Weapon
+var _gun_rng := RandomNumberGenerator.new()
+
+
+## Revidando: saca a arma do morador, vira para o jogador e atira (a mesma balística de todos).
+func _fight_tick(delta: float) -> void:
+	if person.weapon == "" or not person.is_adult():
+		return
+	if weapon_def.get("id", "") != person.weapon:
+		arm_with(person.weapon)
+		_gun = Weapon.make(person.weapon, _gun_rng)
+		_gun_rng.seed = person.id * 7 + 3
+	var pl: Node3D = get_tree().get_first_node_in_group("jogador") if is_inside_tree() else null
+	var target: Vector3 = person.goal.get("pos", global_position)
+	if pl:
+		target = pl.global_position
+	var to := target - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		person.yaw = atan2(to.x, to.z)
+	anim.aiming = true
+	var from := held.muzzle() if held else global_position + Vector3(0, 1.4, 0)
+	var aim_at := target + Vector3(0, 1.2, 0)
+	anim.aim_pitch = rad_to_deg(atan2(aim_at.y - from.y, Vector2(aim_at.x - from.x, aim_at.z - from.z).length()))
+	if held:
+		held.place(aim_at - from, true, global_transform.basis.z)
+	if _gun == null:
+		return
+	_gun.tick(delta)
+	if _gun.is_melee():
+		return
+	if _gun.reload_len > 0.0 and not _gun.reloading():
+		_gun.finish_reload(99)
+		_gun.reload_len = 0.0
+	elif _gun.mag <= 0 and not _gun.reloading():
+		anim.play_action("recarregar", _gun.start_reload(99))
+		return
+	if _gun.pull(true, _gun_rng) == 1:
+		_gun.pull(false, _gun_rng)
+		_gun.cool = maxf(_gun.cool, _gun_rng.randf_range(0.5, 1.2))
+		var spread := 3.5 + to.length() * 0.15 + _gun.bloom
+		var r := Ballistics.fire(_gun, self, {"age": person.age}, from, (aim_at - from).normalized(), spread, _gun_rng, [get_rid()])
+		if held:
+			held.flash_now()
+		anim.play_action("disparo")
+		if GoreFx.current:
+			GoreFx.current.add_child(_tracer(from, r["fim"]))
+		sim.scare(global_position, 30.0, "disparo", false)
+
+
+static func _tracer(a: Vector3, b: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.85, 0.5)
+	im.surface_begin(Mesh.PRIMITIVE_LINES, m)
+	im.surface_add_vertex(a)
+	im.surface_add_vertex(b)
+	im.surface_end()
+	mi.mesh = im
+	mi.ready.connect(func() -> void: mi.get_tree().create_timer(0.06).timeout.connect(mi.queue_free))
+	return mi

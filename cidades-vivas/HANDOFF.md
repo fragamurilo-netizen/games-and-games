@@ -525,8 +525,10 @@ pediu para subir sem rodar de novo). Conflito resolvido em `db.gd` (manter `stre
 2. Pose de mira: a de pistola sai com o braço esquerdo cruzado; acertar `_weapon_layer` para as
    duas mãos se encontrarem na arma (usar a posição do `HeldWeapon` como alvo de IK simples).
 3. Lâminas finas demais nos modelos (`_blade` em `weapon_mesh.gd`): engrossar e conferir de frente.
-4. Moradores armados pelo GDD 16.3 (`NpcBody.arm_with`), soldado de facção e segurança
-   atirando com `Ballistics.fire`, reação a tiro perto (16.2: corre, deita, revida).
+4. ~~Moradores armados~~ **feito**: tabela `porte` em `weapons.json` (por emprego e traço, só
+   adultos), `Person.weapon`, `SimWorld._arm_people()`; ao ouvir tiro do jogador, armado corajoso,
+   malandro ou policial revida (`SimWorld.fight_back` → `NpcBody._fight_tick` atira com
+   `Ballistics.fire` no grupo `jogador`). Falta: soldado de facção (cap. 48) e fugir/deitar melhor.
 5. Roda de armas fica com a frente da interface: `player.weapon_slots()` e `select_weapon()`.
 6. Loja de armas e munição, registro/número de série raspado, perícia recolhendo cápsulas
    (`GoreFx.casings_near`) e limpeza de sangue (`GoreFx.clean_around`) pela faxina e chuva.

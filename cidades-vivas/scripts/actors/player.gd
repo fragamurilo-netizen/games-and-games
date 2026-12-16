@@ -69,6 +69,7 @@ func setup(g: Node, lk: Dictionary) -> void:
 	game = g
 	looks = lk
 	name = "Jogador"
+	add_to_group("jogador")
 	collision_layer = LAYER_ACTOR
 	collision_mask = 1 | 2 | 4 | 8 | 32 | PhysProp.LAYER_PROP   # não atravessa gente nem objeto solto
 	floor_max_angle = deg_to_rad(50)

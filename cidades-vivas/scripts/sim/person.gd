@@ -51,6 +51,7 @@ var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
 var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
 var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
 var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 

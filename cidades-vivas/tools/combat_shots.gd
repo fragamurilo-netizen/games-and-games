@@ -64,8 +64,12 @@ func _run() -> void:
 		nb.person.yaw = PI
 		nb.person.act_until = Clock.minutes + 600.0
 		nb.global_position = nb.person.pos
-	g.camera.zoom = 5.5
-	g.camera.set_target(pl)
+	# a câmera olha para o meio entre o atirador e as vítimas
+	var mid := Node3D.new()
+	g.add_child(mid)
+	mid.global_position = pl.global_position.lerp(base, 0.6)
+	g.camera.zoom = 6.5
+	g.camera.set_target(mid)
 	await _frames(30)
 	# 1. pistola na mira
 	pl._set_weapon("pst_tapajos_t9")
@@ -118,6 +122,8 @@ func _run() -> void:
 		pl.aim = false
 		pl.global_position = t2.global_position + Vector3(0, 0.05, -1.0)
 		pl.rotation.y = 0.0
+		mid.global_position = t2.global_position
+		g.camera.zoom = 4.0
 		await _frames(10)
 		var fac: Weapon = pl.arsenal["facao"]
 		for k in 6:
@@ -133,6 +139,8 @@ func _run() -> void:
 	if people.size() > 3:
 		var t3: NpcBody = people[3]
 		pl.global_position = t3.global_position + Vector3(0, 0.05, -7.0)
+		mid.global_position = pl.global_position.lerp(t3.global_position, 0.6)
+		g.camera.set_target(mid)
 		g.camera.zoom = 9.0
 		await _frames(20)
 		Ballistics.explode(pl.get_world_3d(), t3.global_position + Vector3(0.8, 0.1, -0.5), DB.weapons["granada"], pl, pl)

@@ -84,6 +84,7 @@ func _generate() -> void:
 	_make_social()
 	for p: Person in people:
 		_place_at_home(p)
+	_arm_people()
 	print("população: %d pessoas em %d casas, %d com emprego (%d ms)" % [people.size(), households.size(), people.filter(func(q: Person) -> bool: return q.job != "" and q.job != "estudante").size(), Time.get_ticks_msec() - t0])
 
 
@@ -1044,8 +1045,24 @@ func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void
 		if by_player:
 			crime_seen.emit(p, kind, pos)
 			p.remember(Clock.minutes, "Viu um(a) %s" % kind)
+		if kind == "disparo" and by_player and p.weapon != "" and p.is_adult() and (brave or "malandro" in p.traits or p.job in ["vigilante", "policial", "policial_noite", "delegado"]):
+			fight_back(p, pos)
+			continue
 		if not brave or d < 6.0:
 			flee(p, pos)
+
+
+## Saca a arma e revida contra quem atirou (GDD 16.2). O corpo na tela (NpcBody) mira e atira.
+func fight_back(p: Person, at: Vector3) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "revidar", "pos": at, "bid": -1, "floor": 0}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 3.0
+	p.pose = "em_pe"
+	p.running = false
+	p.label = "Revidando"
+	p.say(_line("agredido"), 2.0)
 
 
 func flee(p: Person, from: Vector3) -> void:
@@ -1102,6 +1119,22 @@ func fall_down(p: Person, minutes := 4.0) -> void:
 	p.seat = 0.0
 	p.running = false
 	p.label = "Caído"
+
+
+## Quem anda armado (GDD 16.3, `porte` em data/weapons.json): só adultos, por emprego e traço.
+func _arm_people() -> void:
+	var porte: Dictionary = DB.arms.get("porte", {})
+	for p: Person in people:
+		if not p.is_adult():
+			continue
+		var spec: Dictionary = (porte.get("empregos", {}) as Dictionary).get(p.job, porte.get("padrao", {}))
+		for t in p.traits:
+			var ts: Dictionary = (porte.get("tracos", {}) as Dictionary).get(t, {})
+			if ts.size() > 0 and rng.randf() < float(ts.get("chance", 0.0)):
+				spec = {"chance": 1.0, "armas": ts["armas"]}
+		var list: Array = spec.get("armas", [])
+		if list.size() > 0 and rng.randf() < float(spec.get("chance", 0.0)):
+			p.weapon = String(list[rng.randi() % list.size()])
 
 
 ## Ferido grave (tiro, facada, membro perdido): cai, sangra, rasteja e pede ajuda até ser

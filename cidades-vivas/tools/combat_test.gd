@@ -46,6 +46,15 @@ func _run() -> void:
 		holder.visible = false
 		holder.position = Vector3(0, -500, 0)
 		break
+	var armed := 0
+	for p: Person in _sim.people:
+		if p.weapon != "":
+			armed += 1
+			if not p.is_adult():
+				_fail("menor armado: %s, %d anos" % [p.first, p.age])
+			if not DB.weapons.has(p.weapon):
+				_fail("arma de morador desconhecida: %s" % p.weapon)
+	print("moradores armados: %d de %d" % [armed, _sim.people.size()])
 	var gore := GoreFx.new()
 	add_child(gore)
 	_yard = Node3D.new()

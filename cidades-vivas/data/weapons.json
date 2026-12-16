@@ -442,6 +442,127 @@
    "efeito": "manca"
   }
  },
+ "porte": {
+  "_doc": "Quem anda armado (GDD cap. 16.3): por emprego e por traço, só adultos. chance 0..1; armas sorteadas da lista. Policial conta a folga (em serviço a arma vem do uniforme).",
+  "padrao": {
+   "chance": 0.02,
+   "armas": [
+    "faca_cozinha",
+    "canivete",
+    "rev_cruzeiro_38"
+   ]
+  },
+  "empregos": {
+   "vigilante": {
+    "chance": 1.0,
+    "armas": [
+     "rev_cruzeiro_38",
+     "pst_tapajos_t9c",
+     "rev_ac_38_inox"
+    ]
+   },
+   "policial": {
+    "chance": 0.6,
+    "armas": [
+     "pst_tapajos_t9",
+     "pst_tapajos_t40"
+    ]
+   },
+   "policial_noite": {
+    "chance": 0.6,
+    "armas": [
+     "pst_tapajos_t9",
+     "pst_tapajos_t40"
+    ]
+   },
+   "delegado": {
+    "chance": 0.8,
+    "armas": [
+     "pst_tapajos_t9",
+     "pst_ac_9_aco"
+    ]
+   },
+   "padeiro": {
+    "chance": 0.12,
+    "armas": [
+     "rev_cruzeiro_38",
+     "pst_guapore_g380"
+    ]
+   },
+   "quiosqueiro": {
+    "chance": 0.15,
+    "armas": [
+     "rev_cruzeiro_38c",
+     "facao"
+    ]
+   },
+   "acougueiro": {
+    "chance": 0.2,
+    "armas": [
+     "faca_acougueiro",
+     "rev_serrana_32"
+    ]
+   },
+   "atendente_loterica": {
+    "chance": 0.15,
+    "armas": [
+     "rev_cruzeiro_38"
+    ]
+   },
+   "bartender": {
+    "chance": 0.1,
+    "armas": [
+     "rev_cruzeiro_38c",
+     "taco_madeira"
+    ]
+   },
+   "taxista": {
+    "chance": 0.08,
+    "armas": [
+     "rev_cruzeiro_38c",
+     "chave_roda"
+    ]
+   },
+   "caminhoneiro": {
+    "chance": 0.15,
+    "armas": [
+     "rev_cruzeiro_38",
+     "facao"
+    ]
+   },
+   "motorista_caminhao": {
+    "chance": 0.12,
+    "armas": [
+     "rev_cruzeiro_38",
+     "facao"
+    ]
+   },
+   "marinheiro": {
+    "chance": 0.1,
+    "armas": [
+     "peixeira",
+     "faca_tatica"
+    ]
+   }
+  },
+  "tracos": {
+   "malandro": {
+    "chance": 0.08,
+    "armas": [
+     "canivete_mola",
+     "pst_sr_32_antiga",
+     "art_garrucha"
+    ]
+   },
+   "corajoso": {
+    "chance": 0.03,
+    "armas": [
+     "rev_cruzeiro_38",
+     "taco_madeira"
+    ]
+   }
+  }
+ },
  "armas": [
   {
    "id": "faca_cozinha",

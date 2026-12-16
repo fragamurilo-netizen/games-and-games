@@ -685,8 +685,8 @@ func _weapon_layer(r: Array) -> void:
 	match hold:
 		"pistola", "revolver", "spray":
 			if aiming:
-				_arm(r, -1, 86 + pitch + shake, 0, 10, 0, 16)
-				_arm(r, 1, 80 + pitch + shake, 0, 28, 0, 40)
+				_arm(r, -1, 84 + pitch + shake, 0, 12, 0, 14)
+				_arm(r, 1, 78 + pitch + shake, 0, 42, 0, 28)
 				r[B.PEITO] = r[B.PEITO] * qy(-6)
 				r[B.MAO_E] = qz(-25)
 				_head(r, -pitch * 0.6)
