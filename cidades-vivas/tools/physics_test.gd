@@ -259,7 +259,43 @@ func _ragdoll_test(sim: SimWorld) -> void:
 				_fail("o ragdoll voou longe demais")
 			if who.health >= h0:
 				_fail("o adulto atingido não perdeu vida")
+			if fell and who.alive():
+				await _getup_test(nb, who)
 		else:
 			if who.health < h0 or fell:
 				_fail("a criança foi ferida ou derrubada pelo objeto")
 		nb.queue_free()
+
+
+## Depois do ragdoll o corpo fica na pose de caído (de costas ou de bruços) sem sair do lugar
+## e, quando a pessoa volta a andar, levanta em quadros-chave antes de seguir.
+func _getup_test(nb: NpcBody, who: Person) -> void:
+	for i in 600:
+		if not nb.ragdoll.active:
+			break
+		nb._ragdoll_tick(1.0 / 60.0)
+		await get_tree().physics_frame
+	if nb.ragdoll.active:
+		_fail("o ragdoll não soltou o corpo")
+		return
+	var lying := nb.anim.pose
+	if lying not in ["caido", "caido_brucos"]:
+		_fail("depois do ragdoll a pose deveria ser de caído, veio %s" % lying)
+	var at := nb.global_position
+	who.state = Person.IDLE
+	who.pose = "em_pe"
+	who.goal = {}
+	nb._process(1.0 / 60.0)
+	var getting := nb.anim.pose
+	var expect := "levantar_brucos" if lying == "caido_brucos" else "levantar_costas"
+	if getting != expect:
+		_fail("ao voltar a andar deveria %s, veio %s" % [expect, getting])
+	var t := 0.0
+	while t < HumanAnimator.GETUP_TIME + 0.5:
+		nb._process(1.0 / 30.0)
+		t += 1.0 / 30.0
+	if nb.anim.pose != "em_pe":
+		_fail("terminou de levantar mas a pose é %s" % nb.anim.pose)
+	if (nb.global_position - at).length() > 0.05:
+		_fail("o corpo andou enquanto levantava")
+	print("levantar: caído %s -> %s -> %s" % [lying, getting, nb.anim.pose])

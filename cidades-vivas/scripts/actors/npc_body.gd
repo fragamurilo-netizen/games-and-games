@@ -18,6 +18,8 @@ var hidden_by_cut := false
 var ragdoll: Ragdoll                 # montado só quando o corpo cai (golpe forte, carro, morte)
 var _rag_t := 0.0
 var _cap: CollisionShape3D
+var face_down := false               # caiu de bruços (decide a pose no chão e o jeito de levantar)
+var _getup := 0.0                    # segundos que ainda faltam para terminar de levantar
 const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
 
@@ -75,6 +77,13 @@ func _process(delta: float) -> void:
 	_last_pos = target
 	rotation.y = lerp_angle(rotation.y, p.yaw, clampf(delta * 10.0, 0.0, 1.0))
 	var pose := p.pose
+	if _getup > 0.0:
+		_getup -= delta
+		# levantando: o corpo fica onde caiu; a pessoa da simulação espera
+		p.pos = global_position
+		_last_pos = p.pos
+		anim.update(delta)
+		return
 	match p.state:
 		Person.WALK:
 			pose = "andar"
@@ -86,8 +95,22 @@ func _process(delta: float) -> void:
 			pose = "celular" if p.id % 3 == 0 else "em_pe"
 		Person.IDLE:
 			pose = "em_pe"
-	if p.fear > 0.6 and p.state == Person.ACT:
+	if p.fear > 0.6 and p.state == Person.ACT and pose != "caido":
 		pose = "encolhido"
+	if face_down and pose in ["caido", "morto"]:
+		pose = pose + "_brucos"
+	if anim.pose in ["caido", "caido_brucos"] and pose not in ["caido", "caido_brucos", "morto", "morto_brucos"] \
+			and p.alive():
+		# estava no chão e agora vai fazer outra coisa: levanta antes, do jeito que caiu
+		anim.set_pose("levantar_brucos" if face_down else "levantar_costas", 0.2)
+		_getup = HumanAnimator.GETUP_TIME
+		face_down = false
+		p.pos = global_position
+		_last_pos = p.pos
+		anim.update(delta)
+		return
+	if pose not in ["caido_brucos", "morto_brucos", "caido", "morto"]:
+		face_down = false
 	anim.set_pose(pose, 0.3)
 	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
 	if p.seat > 0.0:
@@ -98,6 +121,7 @@ func _process(delta: float) -> void:
 
 ## Derruba o corpo: liga o ragdoll e segura a pessoa no chão enquanto ele cai e rola.
 func knock_down(impulse: Vector3) -> void:
+	_getup = 0.0
 	if ragdoll == null:
 		if _active_ragdolls >= MAX_RAGDOLLS:
 			anim.set_pose("caido", 0.15)
@@ -132,19 +156,34 @@ func _ragdoll_tick(delta: float) -> void:
 			_end_ragdoll(true)
 
 
-## Desliga o ragdoll e devolve o corpo à animação, deitado onde caiu.
+## Desliga o ragdoll e devolve o corpo à animação, deitado onde caiu. A animação começa da
+## pose exata em que a física deixou o corpo e se ajeita até a pose de caído (de costas ou de
+## bruços), virada para onde o corpo ficou; depois a pessoa levanta do jeito certo.
 func _end_ragdoll(settle: bool) -> void:
 	if ragdoll == null or not ragdoll.active:
 		return
 	var pel := ragdoll.pelvis_position()
+	var world := ragdoll.bone_world_transforms()
+	var up := ragdoll.face_up()
+	var head_dir := ragdoll.head_direction()
 	ragdoll.stop()
 	_active_ragdolls = maxi(_active_ragdolls - 1, 0)
 	_cap.disabled = false
 	if settle:
+		face_down = not up
+		# de costas a cabeça fica para trás do corpo (-Z); de bruços, para a frente (+Z)
+		var fwd := head_dir if face_down else -head_dir
+		var yaw := atan2(fwd.x, fwd.z) if fwd.length() > 0.01 else rotation.y
 		person.pos = Vector3(pel.x, person.pos.y, pel.z)
+		person.yaw = yaw
 		global_position = person.pos
+		rotation.y = yaw
 		_last_pos = person.pos
-		anim.set_pose("morto" if not person.alive() else "caido", 0.01)
+		var p := "morto" if not person.alive() else "caido"
+		if face_down:
+			p += "_brucos"
+		var snap := ragdoll.local_pose(world, anim.current_rotations())
+		anim.blend_from(snap[0], snap[1], p, 0.6)
 		anim.update(0.016)
 
 
