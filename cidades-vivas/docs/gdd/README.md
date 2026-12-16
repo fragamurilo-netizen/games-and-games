@@ -28,6 +28,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
 | 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, tempo, salvar, opções |
 | 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
+| 15 | [15-atividades.md](15-atividades.md) | mais de 3.500 atividades: sinuca, surf, esportes, cavalos, fazenda, ofícios, lazer |
 
 ## Visão em uma frase
 
@@ -75,6 +76,7 @@ em cinco cidades brasileiras originais.
 | Vida | moradores passam 7 dias sem repetir o mesmo dia | `sim_test --dias=7` mede variedade |
 | Violência | dano por região do corpo, sangramento, ragdoll ativo | 14 regiões de impacto, 6 tipos de ferimento |
 | Animação | zero "deslize": pés presos ao chão, mãos no objeto | IK de pé e mão em 100% das interações |
+| Atividades | mais de 3.500 atividades e ~120 minijogos | contagem em `activities.json` |
 | Detalhe | 1 objeto interagível por 2 m² em interior mobiliado | contagem automática por planta |
 
 ## Números de escala (metas da versão 1.0)

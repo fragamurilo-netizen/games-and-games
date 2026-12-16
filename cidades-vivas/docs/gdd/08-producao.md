@@ -26,6 +26,7 @@ Cada marco termina com o `check`, o `sim_test` e o `play_test` verdes e fotos no
 | 9 | **Metrópole** | Nova Paulânia com aeroporto, metrô, Paulânia Arena, Jardim Esperança |
 | 10 | **Norte e capital** | Ribeira do Norte (barcos, cheia), Planalto Central, cerrado, canaviais |
 | 11 | **História "Maré Alta"** | cinco capítulos, finais, modos Vida Livre, Assumir morador e Dinastia |
+| 11a | **Atividades** | minijogos (sinuca, surf, futebol, montaria, fazenda, pesca…), eventos com público, carreiras esportivas |
 | 11b | **Cultura e campo** | sotaques e falas por molde, fé, futebol estadual, carnaval, TV e rádio, fazendas, animais, desastres |
 | 12 | **Acabamento** | salvar/carregar, opções, acessibilidade, legendas, áudio completo, otimização |
 
