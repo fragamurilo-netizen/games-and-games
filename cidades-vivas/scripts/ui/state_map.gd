@@ -607,7 +607,7 @@ static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asp
 		var edge_col := CURB
 		match cls:
 			WorldData.RUA, WorldData.AVENIDA:
-				edge = 2.4
+				edge = WorldData.SIDEWALK[cls]
 				edge_col = SIDEWALK
 			WorldData.RODOVIA, WorldData.RODOVIA_DUPLA, WorldData.PISTA_AVIAO:
 				edge = 1.6
@@ -667,12 +667,12 @@ static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asp
 						continue
 					var q := Vector2(pts[nb].x, pts[nb].z)
 					var t := q - p
-					var dist := other + 2.4 + 1.8
+					var dist: float = other + float(WorldData.SIDEWALK[cls]) + 1.8
 					if t.length() > dist + 2.0:
 						cross_at.append([p + t.normalized() * dist, t.normalized()])
 		match cls:
 			WorldData.RUA:
-				_stripe(paint, segs, 0.0, 0.14, 3.0, 3.0, PAINT_W, stops)
+				_stripe(paint, segs, 0.0, 0.14, 3.0, 5.0, PAINT_Y, stops)
 			WorldData.AVENIDA:
 				_stripe(paint, segs, 0.32, 0.12, 1.0, 0.0, PAINT_Y, stops)
 				_stripe(paint, segs, -0.32, 0.12, 1.0, 0.0, PAINT_Y, stops)

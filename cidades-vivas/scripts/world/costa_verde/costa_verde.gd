@@ -38,6 +38,8 @@ var m_terrain: ShaderMaterial
 var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
 var lamp_mesh: Mesh
+var glow_mesh: Mesh                    ## disco no chão que acende à noite embaixo dos postes
+var _pole_meshes: Dictionary = {}      ## id do poste -> Mesh
 var ocean: MeshInstance3D
 var far: MeshInstance3D
 var _map_tex: ImageTexture
@@ -64,6 +66,7 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	veg.build_meshes()
 	_materials()
 	lamp_mesh = ObjectBuilder.mesh_for("poste_luz", 0)
+	glow_mesh = _make_glow_mesh()
 	# o mar da fatia vira o mar do estado inteiro
 	if city_root:
 		for nm in ["mar"]:
@@ -339,6 +342,23 @@ func _process(_delta: float) -> void:
 	_update_far_hole(c0)
 
 
+func _pole_mesh(obj: String) -> Mesh:
+	if not _pole_meshes.has(obj):
+		_pole_meshes[obj] = ObjectBuilder.mesh_for(obj, 0) if DB.objects.has(obj) else lamp_mesh
+	return _pole_meshes[obj]
+
+
+static func _make_glow_mesh() -> Mesh:
+	## Luz de poste vista de longe: só as luzes de verdade mais perto da câmera (pool do
+	## GameRoot) iluminam; o resto da rua ganha esta poça de luz somada ao chão, que some de dia.
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(22.0, 22.0)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://assets/shaders/lamp_glow.gdshader")
+	pm.material = sm
+	return pm
+
+
 func _inside(k: Vector2i) -> bool:
 	var x := k.x * WorldData.CELL
 	var z := k.y * WorldData.CELL
@@ -384,7 +404,23 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 		var o := xf.origin
 		lb.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
 	out["__postes"] = {0: lb}
+	for obj: String in wc.poles:
+		out["__poste:" + obj] = {0: _pack(wc.poles[obj])}
+	# poça de luz no chão embaixo de cada poste (só aparece à noite, pelo shader)
+	var gl: Array = []
+	for g: Vector3 in wc.glows:
+		gl.append(Transform3D(Basis.IDENTITY, g + Vector3(0, 0.12, 0)))
+	out["__brilho"] = {0: _pack(gl)}
 	return out
+
+
+static func _pack(xfs: Array) -> PackedFloat32Array:
+	var arr := PackedFloat32Array()
+	for t: Transform3D in xfs:
+		var b := t.basis
+		var o := t.origin
+		arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+	return arr
 
 
 func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
@@ -414,7 +450,15 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		_mesh(c.root, "predios", wc.facades.to_mesh(m_facade), true)
 	# plantas
 	for sp: String in mm:
-		var mesh: Mesh = lamp_mesh if sp == "__postes" else veg.meshes.get(sp)
+		var mesh: Mesh
+		if sp == "__postes":
+			mesh = lamp_mesh
+		elif sp == "__brilho":
+			mesh = glow_mesh
+		elif sp.begins_with("__poste:"):
+			mesh = _pole_mesh(sp.substr(8))
+		else:
+			mesh = veg.meshes.get(sp)
 		if mesh == null:
 			continue
 		var groups: Dictionary = mm[sp]
@@ -429,7 +473,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			m.buffer = buf
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = m
-			if sp in NO_SHADOW:
+			if sp in NO_SHADOW or sp == "__brilho":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			c.root.add_child(mmi)
 	# colisão: relevo, prédios, troncos

@@ -161,6 +161,9 @@ func lane_off(a: int, b: int, lane: int) -> float:
 	var n := lanes(a, b)
 	if n == 1:
 		if parks(a, b):
+			if both_sides(a, b):
+				# rua larga: faixa de 3 m de cada lado do eixo, vaga entre a faixa e o meio-fio
+				return float(cfg.get("estacionados", {}).get("faixa_m", 3.0)) * 0.5
 			# rua com carro parado do lado direito desta mão: a faixa anda para perto do eixo
 			return graph.hw_of(a, b) * float(cfg.get("estacionados", {}).get("faixa_com_vaga", 0.22))
 		return graph.lane_offset(a, b)
@@ -174,8 +177,15 @@ func lane_off(a: int, b: int, lane: int) -> float:
 func parks(a: int, b: int) -> bool:
 	if not _park_cls.has(graph.cls_of(a, b)) or lanes(a, b) > 1:
 		return false
+	if both_sides(a, b):
+		return true
 	var d := dir(a, b)
 	return d.x + d.z * 0.37 > 0.0
+
+
+## Rua larga o bastante para vaga dos dois lados (as duas mãos têm vaga no meio-fio da direita).
+func both_sides(a: int, b: int) -> bool:
+	return graph.hw_of(a, b) >= float(cfg.get("estacionados", {}).get("dois_lados_meia_largura", 5.0))
 
 
 ## Distância do eixo ao centro do carro estacionado nesta mão (0 se não tem vaga).

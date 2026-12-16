@@ -63,7 +63,7 @@ FLOORS_BY_STYLE = {
     ("torres", "torre"): (20, 58), ("centro_historico", "predio"): (4, 9),
 }
 FLAT = {"favela": 0.25, "palafitas": 0.55, "chales": 0.45, "mansoes": 0.5, "condominio": 0.6, "parque": 0.5}
-CORRIDOR = {"rua": 6.5, "avenida": 12.0, "viela": 2.2, "passarela": 1.6}
+CORRIDOR = {"rua": 8.3, "avenida": 12.0, "viela": 2.2, "passarela": 1.6}
 
 
 @njit(cache=True)

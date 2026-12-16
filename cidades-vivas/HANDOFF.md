@@ -1049,18 +1049,30 @@ chama `rgh` (o surface já tem uniform `rough`). Fotos de conferência: `tools/p
 Muro de loja: `BackyardFill` deixa livre a faixa entre fachada e calçada de todo prédio e só
 faz muro de frente em casa (loja, escola e delegacia ficam abertas).
 
-Falta (próximo passo óbvio, em ordem):
-1. **Postes nas ruas do mapa inteiro** (`world_cell.gd` `_street_furniture`): conferi
-   Nova Paulânia de dia e de noite e quase não aparece poste; à noite a rua fica sem luz. Pôr
-   poste de concreto dos dois lados alternados a cada ~30 m, nunca no cruzamento nem na
-   porta de prédio, braço para a rua, e ligar a luz de verdade (o `lights` da célula entra no
-   `StreetLights`? conferir `costa_verde.gd` `lights_near` e quem usa).
-2. **Ruas do mapa inteiro mais largas com faixa de vaga**: `HALF_WIDTH` em
-   `world_data.gd` (rua 4,0 m de meia largura = 8 m de leito) não cabe duas faixas de 3 m e
-   vaga de 2,2 m. Subir rua para ~5,2 e calçada 2,4 → 3,0 exige mudar `ROAD_CLASSES` em
-   `tools/world/bake_world.py` e `CORRIDOR` em `tools/world/cityplan.py` e gerar o mapa de novo
-   (`data/world/*.dat`). A frente de mata/animais também gera o mapa: puxe a main antes.
-   Depois disso, carros estacionados nas ruas do mapa (hoje só Porto Aurora tem vaga).
+Feito depois (postes e ruas largas, mesma PR 208):
+- **Postes** (`WorldCell._street_poles`): poste de concreto (`poste_concreto`, com transformador e
+  lixeira como em Porto Aurora, `data/rua.json` "mobiliario") dos dois lados de toda rua e
+  avenida, alternados (um lado começa meio vão depois), a cada `poste_cada` = 30 m de cada lado
+  (`data/world/vegetacao.json` "rua"). Pula a esquina (`poste_esquina` = 11 m do meio dos pontos
+  marcados como cruzamento), ponte, túnel e a porta de prédio (2,5 m do meio da fachada). Tem
+  colisão (entra em `trunks`). Nova Paulânia: de ~20 para ~45–95 postes por célula.
+- **Luz à noite**: `GameRoot` agora tem 22 luzes de verdade (eram 14) nos postes mais perto;
+  o resto da rua ganha uma poça de luz no chão (`assets/shaders/lamp_glow.gdshader`, disco
+  aditivo que só aparece com `cv_night`; `CostaVerde.glow_mesh`, posição em `WorldCell.glows`,
+  também nos postes de praça e de praia).
+- **Ruas largas**: rua = 5,2 m de meia largura (duas faixas de 3 m e vaga de 2,2 m dos dois
+  lados), calçada 3,0 m (`WorldData.HALF_WIDTH`, `WorldData.SIDEWALK`, `ROAD_CLASSES` no
+  `bake_world.py`, `CORRIDOR` rua 8,3 no `cityplan.py`). Mapa reassado (ruas 15.003, prédios
+  323 mil; eram 339 mil, as ruas largas comem um pouco dos lotes). Pintura no `road.gdshader`:
+  eixo amarelo tracejado, linha da vaga a 3 m e marca a cada 6,5 m; minimapa igual.
+- **Vagas dos dois lados**: `LaneNet.both_sides` (meia largura ≥ `dois_lados_meia_largura` em
+  `data/traffic/fluxo.json`): as duas mãos estacionam no meio-fio e a faixa fica a 1,5 m do eixo.
+- Fotos: `preview_world --ponto=np_noite:5735:-11299:45:135:21.5`.
+
+Falta (em ordem):
+1. Postes em viela de favela (hoje só rua e avenida têm), com gambiarra de fio.
+2. Conferir numa GPU de verdade a força da poça de luz (`strength` no shader) junto com as
+   luzes reais.
 3. Ruas do mapa ainda sem meio-fio, faixa pintada e calçada com piso por lote (o que Porto
    Aurora já tem pelo `StreetDressing`/`RoadMarking`); portar para `world_cell.gd`.
 4. `physics_test` falha na main por conteúdo de outra frente: "carrinho_camareira é pegável

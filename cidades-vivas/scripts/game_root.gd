@@ -207,7 +207,8 @@ func _build() -> void:
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
 	await _stage("interface", "luzes")
-	for i in 14:
+	# luzes de poste de verdade perto da câmera (o resto da rua usa a poça de luz do CostaVerde)
+	for i in 22:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.82, 0.58)
 		l.light_energy = 2.6
