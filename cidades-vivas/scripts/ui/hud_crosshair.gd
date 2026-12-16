@@ -8,18 +8,29 @@ extends Control
 ##     fica em cinza (não dá para atacar criança).
 ##   · mirando (botão direito): fica mais nítida, aparece a linha do cano até o alvo e a
 ##     distância em metros.
-##   · parede, carro ou poste entre o cano e o alvo: um X âmbar onde a bala bate primeiro.
+##   · algo entre o cano e o alvo: um X âmbar onde a bala para de verdade (parede, motor, poste)
+##     e um anel pequeno onde ela só atravessa (vidro, cerca, lataria), pela mesma penetração do
+##     tiro (`Ballistics.preview`).
 ##   · recarregando, um arco em volta da mira mostra quanto falta; travada ou vazia, um aviso
 ##     curto embaixo.
-##   · arremesso: um círculo no chão onde a granada cai; com o cursor além do alcance ele para
-##     no alcance máximo e fica vermelho.
-## Lê tudo de `Player.aim_info()`.
+##   · arremesso: o arco da granada no mundo (a parábola que ela faz de verdade) e um círculo no
+##     chão onde ela cai; com o cursor além do alcance ele para no alcance máximo e fica
+##     vermelho; se o arco bate numa parede antes, um X âmbar marca onde.
+## Lê tudo de `Player.aim_info()`. Tamanho, cor e linha do cano vêm das Opções (`TitleScreen`).
 
 const WHITE := Color(0.97, 0.97, 0.95)
 const HOT := Color("ff4d5a")
 const GREY := Color(0.62, 0.64, 0.66)
 const AMBER := Color("f5b041")
 const SHADOW := Color(0, 0, 0, 0.7)
+## Cores que dá para escolher nas Opções (a cor de "preso numa pessoa" continua vermelha).
+const COLORS := {
+	"branco": Color(0.97, 0.97, 0.95),
+	"verde": Color("5cf08a"),
+	"amarelo": Color("ffe14d"),
+	"ciano": Color("4de3ff"),
+	"rosa": Color("ff7ad9"),
+}
 
 var game: Node
 var font: Font
@@ -28,6 +39,9 @@ var _pos := Vector2.ZERO  # centro atual (suavizado quando prende numa pessoa)
 var _lock := 0.0          # 0..1, quanto está preso numa pessoa
 var _info: Dictionary = {}
 var _hid_mouse := false
+var base_col := WHITE     # cor da mira sem ninguém na mira (Opções: mira_cor)
+var scale_k := 1.0        # tamanho da mira (Opções: mira_tamanho)
+var barrel_line := true   # linha do cano ao mirar (Opções: mira_linha)
 
 
 func setup(g: Node, f: Font) -> void:
@@ -36,6 +50,14 @@ func setup(g: Node, f: Font) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	apply_options(TitleScreen.load_options())
+
+
+## Lê tamanho, cor e linha do cano das opções salvas.
+func apply_options(o: Dictionary) -> void:
+	base_col = COLORS.get(String(o.get("mira_cor", "branco")), WHITE)
+	scale_k = clampf(float(o.get("mira_tamanho", 1.0)), 0.5, 2.0)
+	barrel_line = bool(o.get("mira_linha", true))
 
 
 func _process(delta: float) -> void:
@@ -88,7 +110,7 @@ func _spread_px(cam: Camera3D) -> float:
 	var r := dist * tan(deg_to_rad(float(_info["dispersao"])))
 	var side := cam.global_transform.basis.x
 	var px := cam.unproject_position(alvo).distance_to(cam.unproject_position(alvo + side * r))
-	return clampf(px, 7.0, 220.0)
+	return clampf(px, 7.0 * scale_k, 220.0)
 
 
 func _draw() -> void:
@@ -103,7 +125,7 @@ func _draw() -> void:
 func _col() -> Color:
 	if bool(_info.get("crianca", false)):
 		return GREY
-	return WHITE.lerp(HOT, _lock)
+	return base_col.lerp(HOT, _lock)
 
 
 func _line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
@@ -116,11 +138,11 @@ func _draw_gun() -> void:
 	var aiming := bool(_info["mirando"])
 	var col := _col()
 	col.a = 1.0 if aiming else 0.85
-	var w := 2.4 if aiming else 2.0
-	var tick := 11.0 if aiming else 9.0
+	var w := (2.4 if aiming else 2.0) * scale_k
+	var tick := (11.0 if aiming else 9.0) * scale_k
 	var cam: Camera3D = game.camera.cam
-	# linha do cano até o alvo, só mirando com calma
-	if aiming:
+	# linha do cano até o alvo, só mirando com calma (dá para desligar nas Opções)
+	if aiming and barrel_line:
 		var from: Vector3 = _info["de"]
 		if not cam.is_position_behind(from):
 			var a := cam.unproject_position(from)
@@ -141,8 +163,8 @@ func _draw_gun() -> void:
 	else:
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
 			_line(c + d * _gap, c + d * (_gap + tick), col, w)
-	draw_circle(c, 2.6, SHADOW)
-	draw_circle(c, 1.6, col)
+	draw_circle(c, 2.6 * scale_k, SHADOW)
+	draw_circle(c, 1.6 * scale_k, col)
 	# cantoneiras em volta de quem está na mira
 	if _lock > 0.01:
 		var nb: Node3D = _info.get("pessoa")
@@ -159,19 +181,24 @@ func _draw_gun() -> void:
 				var sy := 1.0 if corner.y < r.get_center().y else -1.0
 				_line(corner, corner + Vector2(l * sx, 0), bc, 1.6)
 				_line(corner, corner + Vector2(0, l * sy), bc, 1.6)
-	# algo no caminho do cano: um X âmbar onde a bala vai bater primeiro
+	# o que está no caminho do cano: anel pequeno onde a bala atravessa, X onde ela para
+	for tp: Vector3 in _info.get("atravessa", []):
+		if not cam.is_position_behind(tp):
+			var a2 := cam.unproject_position(tp)
+			if a2.distance_to(c) > 6.0:
+				draw_arc(a2, 4.5, 0.0, TAU, 16, SHADOW, 3.2, true)
+				draw_arc(a2, 4.5, 0.0, TAU, 16, Color(AMBER.r, AMBER.g, AMBER.b, 0.75), 1.4, true)
 	var blk: Vector3 = _info.get("bloqueio", Vector3.INF)
 	if blk != Vector3.INF and not cam.is_position_behind(blk):
 		var b := cam.unproject_position(blk)
 		if b.distance_to(c) > 6.0:
-			_line(b + Vector2(-6, -6), b + Vector2(6, 6), AMBER, 2.2)
-			_line(b + Vector2(-6, 6), b + Vector2(6, -6), AMBER, 2.2)
-		# recarga: arco que se completa
+			_x(b, 6.0, AMBER, 2.2)
+	# recarga: arco que se completa
 	var rl := float(_info["recarga"])
-	var ring := _gap + tick + 7.0
+	var ring := _gap + tick + 7.0 * scale_k
 	if rl >= 0.0:
-		draw_arc(c, ring, 0.0, TAU, 48, Color(1, 1, 1, 0.18), 3.0, true)
-		draw_arc(c, ring, -PI * 0.5, -PI * 0.5 + TAU * rl, 48, AMBER, 3.0, true)
+		draw_arc(c, ring, 0.0, TAU, 48, Color(1, 1, 1, 0.18), 3.0 * scale_k, true)
+		draw_arc(c, ring, -PI * 0.5, -PI * 0.5 + TAU * rl, 48, AMBER, 3.0 * scale_k, true)
 	elif bool(_info["travada"]):
 		_tag(c + Vector2(0, ring + 14.0), "TRAVADA  ·  X", AMBER)
 	elif bool(_info["vazia"]):
@@ -185,7 +212,25 @@ func _draw_throw() -> void:
 	var cam: Camera3D = game.camera.cam
 	var alvo: Vector3 = _info["alvo"]
 	var far := bool(_info["longe"])
-	var col := HOT if far else WHITE
+	var col := HOT if far else base_col
+	# o arco no mundo: a parábola que o objeto faz, tracejada, mais forte perto de onde cai
+	var arc: PackedVector3Array = _info.get("arco", PackedVector3Array())
+	var sp := PackedVector2Array()
+	for q3 in arc:
+		if cam.is_position_behind(q3):
+			sp.clear()
+			break
+		sp.append(cam.unproject_position(q3))
+	for i in range(0, sp.size() - 1, 2):
+		var k := float(i) / maxf(sp.size() - 1.0, 1.0)
+		var ac := Color(col.r, col.g, col.b, 0.35 + 0.5 * k)
+		draw_line(sp[i], sp[i + 1], SHADOW, 3.4 * scale_k, true)
+		draw_line(sp[i], sp[i + 1], ac, 1.6 * scale_k, true)
+	if bool(_info.get("parede", false)):
+		# bate numa parede antes de chegar ao chão: um X onde bate, sem círculo
+		if not cam.is_position_behind(alvo):
+			_x(cam.unproject_position(alvo), 7.0, AMBER, 2.2)
+		return
 	# elipse no chão: projeta um círculo de 1,8 m (o raio de estilhaço perto)
 	var pts := PackedVector2Array()
 	for i in 33:
@@ -194,13 +239,19 @@ func _draw_throw() -> void:
 		if cam.is_position_behind(q):
 			return
 		pts.append(cam.unproject_position(q))
-	draw_polyline(pts, SHADOW, 3.6, true)
-	draw_polyline(pts, Color(col.r, col.g, col.b, 0.85), 1.8, true)
+	draw_polyline(pts, SHADOW, 3.6 * scale_k, true)
+	draw_polyline(pts, Color(col.r, col.g, col.b, 0.85), 1.8 * scale_k, true)
 	var c := cam.unproject_position(alvo)
-	_line(c + Vector2(-6, 0), c + Vector2(6, 0), col, 1.6)
-	_line(c + Vector2(0, -6), c + Vector2(0, 6), col, 1.6)
+	var t6 := 6.0 * scale_k
+	_line(c + Vector2(-t6, 0), c + Vector2(t6, 0), col, 1.6 * scale_k)
+	_line(c + Vector2(0, -t6), c + Vector2(0, t6), col, 1.6 * scale_k)
 	if far:
 		_tag(c + Vector2(0, 26.0), "ALCANCE MÁXIMO", HOT)
+
+
+func _x(at: Vector2, r: float, col: Color, w: float) -> void:
+	_line(at + Vector2(-r, -r), at + Vector2(r, r), col, w)
+	_line(at + Vector2(-r, r), at + Vector2(r, -r), col, w)
 
 
 func _tag(at: Vector2, text: String, col: Color, centered := true) -> void:

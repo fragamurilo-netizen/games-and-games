@@ -672,26 +672,31 @@ func aim_info() -> Dictionary:
 		# o mesmo limite de _throw_weapon: mais longe que o alcance, cai no alcance
 		var flat := Vector3(aim_point.x - global_position.x, 0, aim_point.z - global_position.z)
 		var far := flat.length() > w.reach()
-		var land := global_position + flat.limit_length(w.reach()) if far else aim_point
-		land.y = aim_point.y
-		return {"tipo": "arremesso", "alvo": land, "longe": far, "mirando": aim}
+		var arc := _throw_arc(w)
+		return {"tipo": "arremesso", "alvo": arc["fim"], "arco": arc["pontos"], "parede": arc["parede"], "longe": far, "mirando": aim}
 	if not w.is_firearm():
 		return {"tipo": ""}
 	var wd: Wounds = get_meta("dano") if has_meta("dano") else null
 	var nb := _aim_body()
 	var from := held.muzzle() if held and is_instance_valid(held) else global_position + Vector3(0, 1.38, 0)
 	var tgt := _aim_target()
-	# o que está no caminho do cano até o alvo (parede, carro, poste), sem contar gente
+	# o que está no caminho do cano até o alvo: onde a bala para de verdade (parede, motor, poste)
+	# e por onde ela passa (vidro, cerca, lataria), com a mesma penetração do tiro, sem contar gente
 	var block := Vector3.INF
-	var q := PhysicsRayQueryParameters3D.create(from, tgt, Ballistics.MASK_SHOT & ~2)
-	q.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit and (hit["position"] as Vector3).distance_to(tgt) > 0.4:
-		block = hit["position"]
+	var seg := tgt - from
+	var pv := Ballistics.preview(get_world_3d(), from, seg.normalized(), seg.length(), w.penetration(), [get_rid()])
+	var stop: Vector3 = pv["para"]
+	if stop != Vector3.INF and stop.distance_to(tgt) > 0.4:
+		block = stop
+	var thru: Array = []
+	for tp: Vector3 in pv["atravessa"]:
+		if tp.distance_to(tgt) > 0.4 and (block == Vector3.INF or from.distance_to(tp) < from.distance_to(block)):
+			thru.append(tp)
 	return {
 		"tipo": "fogo",
 		"alvo": tgt,
 		"bloqueio": block,
+		"atravessa": thru,
 		"chao": aim_point,
 		"de": from,
 		"pessoa": nb,
@@ -821,14 +826,9 @@ func _attack() -> void:
 		break
 
 
-## Arremessa granada, coquetel, pedra ou garrafa na direção do cursor, num arco que chega lá.
-func _throw_weapon(w: Weapon) -> void:
-	if int(reserve.get(weapon, 0)) <= 0:
-		game.hud.toast("Acabou: %s" % w.nome(), "info")
-		return
-	reserve[weapon] = int(reserve[weapon]) - 1
-	_cool = 1.0
-	anim.play_action("arremessar")
+## De onde sai e com que velocidade sai o arremesso: [from, vel]. Usado pelo arremesso de
+## verdade e pela prévia da mira (`aim_info`), para os dois darem o mesmo arco.
+func _throw_launch(w: Weapon) -> Array:
 	var from := global_position + Vector3(0, 1.7, 0) + global_transform.basis.z * 0.3
 	var to := aim_point
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
@@ -839,7 +839,50 @@ func _throw_weapon(w: Weapon) -> void:
 	var v2 := g * dist * dist / (2.0 * cos(ang) * cos(ang) * maxf(dist * tan(ang) - dy, 0.3))
 	var spd := clampf(sqrt(maxf(v2, 1.0)), 4.0, 26.0)
 	var dir := flat.normalized() if flat.length() > 0.01 else global_transform.basis.z
-	Thrown.launch(w.def, from, dir * cos(ang) * spd + Vector3.UP * sin(ang) * spd, self, self)
+	return [from, dir * cos(ang) * spd + Vector3.UP * sin(ang) * spd]
+
+
+## O arco do arremesso no mundo: pontos da parábola (com a gravidade do projeto) até a primeira
+## coisa que o objeto toca ou até cair abaixo do chão mirado. {pontos, fim, parede}.
+func _throw_arc(w: Weapon) -> Dictionary:
+	var l := _throw_launch(w)
+	var p: Vector3 = l[0]
+	var v: Vector3 = l[1]
+	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	var space := get_world_3d().direct_space_state
+	var pts := PackedVector3Array([p])
+	var floor_y := aim_point.y
+	var dt := 0.04
+	for i in 120:
+		var nv := v + Vector3.DOWN * g * dt
+		var np := p + (v + nv) * 0.5 * dt
+		var q := PhysicsRayQueryParameters3D.create(p, np, 1 | 4 | 32 | 64 | 128)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit:
+			pts.append(hit["position"])
+			return {"pontos": pts, "fim": hit["position"], "parede": (hit["normal"] as Vector3).y < 0.6}
+		if np.y <= floor_y and nv.y < 0.0:
+			var t := (p.y - floor_y) / maxf(p.y - np.y, 0.0001)
+			var land := p.lerp(np, clampf(t, 0.0, 1.0))
+			pts.append(land)
+			return {"pontos": pts, "fim": land, "parede": false}
+		p = np
+		v = nv
+		pts.append(p)
+	return {"pontos": pts, "fim": p, "parede": false}
+
+
+## Arremessa granada, coquetel, pedra ou garrafa na direção do cursor, num arco que chega lá.
+func _throw_weapon(w: Weapon) -> void:
+	if int(reserve.get(weapon, 0)) <= 0:
+		game.hud.toast("Acabou: %s" % w.nome(), "info")
+		return
+	reserve[weapon] = int(reserve[weapon]) - 1
+	_cool = 1.0
+	anim.play_action("arremessar")
+	var l := _throw_launch(w)
+	Thrown.launch(w.def, l[0], l[1], self, self)
 	if int(reserve[weapon]) <= 0:
 		weapons.erase(weapon)
 		arsenal.erase(weapon)

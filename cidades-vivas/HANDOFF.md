@@ -1124,15 +1124,23 @@ Feito:
 - Arco de recarga, aviso "TRAVADA · X" / "VAZIA · X". Granada: círculo de 1,8 m onde cai,
   preso no alcance (`Weapon.reach`, o mesmo limite de `_throw_weapon`) e vermelho além dele.
 - `Player.aim_info()` junta tudo que a mira lê.
+- Opções (tela de abertura, `TitleScreen`): "Tamanho da mira" (`mira_tamanho`, 0,6 a 1,8),
+  "Cor da mira" (`mira_cor`: branco, verde, amarelo, ciano, rosa; preso numa pessoa continua
+  vermelho) e "Linha do cano ao mirar" (`mira_linha`). A mira lê em `HudCrosshair.apply_options`.
+- Arremesso: o arco de verdade desenhado no mundo (`Player._throw_arc`, a parábola com a mesma
+  saída e velocidade do arremesso, `Player._throw_launch`, usado pelos dois). Termina na primeira
+  coisa que o objeto toca; se for parede, um X âmbar no lugar do círculo.
+- Algo no caminho do cano: `Ballistics.preview` refaz o caminho do tiro com a mesma penetração
+  por material, sem efeito. X âmbar só onde a bala para (alvenaria, motor); anel âmbar pequeno
+  onde ela atravessa (vidro, cerca, lataria, poste fino).
 
-Testado: `check` passou; `combat_shots` sem erro de script e a foto 01 mostra a mira presa
-no alvo. A foto da granada não enquadrou a mira (a câmera da ferramenta olha para outro lugar),
-então o círculo do arremesso ainda não foi conferido em foto.
+Testado: `check` passou. `hud_shots --so_mira` (só a parte da mira) tira as fotos 07 a 15:
+chão vazio, mirando (abre 15 px, fecha 10 px), pessoa (vermelha com cantoneiras), espingarda
+(anel), recarga (arco âmbar), parede no caminho (X), carro no caminho (anel onde passa pelo
+vidro), granada perto e além do alcance (arco e círculo vermelho). Sem `--out` só confere.
 
 Próximos passos:
-1. Foto própria da mira em `tools/hud_shots.gd` (chão vazio, pessoa, espingarda, recarga, granada).
-2. Opção nas configurações para tamanho/cor da mira e para desligar a linha do cano.
-3. Arco do arremesso desenhado no mundo (parábola), não só o círculo no chão.
-4. Feito depois: parede, carro ou poste entre o cano e o alvo aparece como um X âmbar onde a
-   bala bate primeiro (raio com `Ballistics.MASK_SHOT` sem a camada de gente). Falta conferir
-   em foto e talvez ignorar coisas que a bala atravessa (vidro, cerca).
+1. Num lugar aberto, a granada além do alcance às vezes cai antes (o arco bate em algo do
+   cenário no caminho); conferir no jogo se o arremesso real cai no mesmo ponto da prévia.
+2. Opções da mira dentro do jogo (hoje só na tela de abertura, porque o menu de pausa não tem
+   opções).
