@@ -35,6 +35,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 19 | [19-cidade-acontecendo.md](19-cidade-acontecendo.md) | eventos emergentes e naturais, diretor da cidade, ~10 mil tipos de acontecimento |
 | 20 | [20-interacao.md](20-interacao.md) | modelo de interação com pessoas e mundo: conversa, físico, ordens, objetos |
 | 21 | [21-lugares-marcantes.md](21-lugares-marcantes.md) | reality show, naturismo, mansões, iates, hotéis, motéis, festas, favela, futebol, aeroportos, praia viva, nado, jet ski; regra "nada de placeholder" |
+| 22 | [22-luz-clima-e-agua.md](22-luz-clima-e-agua.md) | dia e noite, iluminação dinâmica, clima por região, mar com ondas que quebram, rios, chuva |
 
 ## Visão em uma frase
 
