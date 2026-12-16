@@ -13,6 +13,9 @@ const LAYER_VEHICLE := 4
 const LAYER_TRAFFIC := 32
 
 signal crashed(impact: float, other: Object)
+## Encostou devagar numa pessoa (abaixo da velocidade de atropelamento): quem dirige decide se
+## a pessoa é empurrada, cambaleia ou cai (ActionGate).
+signal nudged(other: Object, push: Vector3, speed: float)
 
 var def: Dictionary = {}
 var kind := ""
@@ -204,6 +207,12 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 			# são mais frágeis que carro, ônibus é mais robusto
 			health -= clampf(impact * impact * 0.06 * fragility(), 0.0, 100.0)
 			crashed.emit(impact, other)
+		elif absf(speed) > 0.3 and col.get_collider() is NpcBody:
+			# empurra para a frente e para o lado em que a pessoa está, para ela sair do caminho
+			var to_p := (col.get_collider() as Node3D).global_position - global_position
+			var push := -n + lateral * signf(to_p.dot(lateral) + 0.001) * 0.7
+			push.y = 0.0
+			nudged.emit(col.get_collider(), push.normalized(), absf(speed))
 	_push_loose_props(delta, fwd)
 	var moved := (global_position - before).dot(fwd)
 	spin_wheels(moved)

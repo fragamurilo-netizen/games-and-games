@@ -19,6 +19,7 @@ var ragdoll: Ragdoll                 # montado só quando o corpo cai (golpe for
 var _rag_t := 0.0
 var _cap: CollisionShape3D
 var face_down := false               # caiu de bruços (decide a pose no chão e o jeito de levantar)
+var _shove_frame := -1
 var _getup := 0.0                    # segundos que ainda faltam para terminar de levantar
 const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
@@ -194,6 +195,43 @@ func _exit_tree() -> void:
 
 static func Sim_speed(p: Person) -> float:
 	return SimWorld.RUN if p.running else SimWorld.WALK
+
+
+## Empurrão lento (carro em baixa velocidade, multidão): a pessoa é deslocada para fora do
+## caminho e cambaleia, sem dano. Devolve false se o corpo está caído (ragdoll).
+func shove(push: Vector3) -> bool:
+	if ragdoll and ragdoll.active or _getup > 0.0 or not person.alive():
+		return false
+	if _shove_frame == Engine.get_physics_frames():
+		return true      # já foi empurrada neste quadro (várias colisões do mesmo carro)
+	_shove_frame = Engine.get_physics_frames()
+	push.y = 0.0
+	person.pos = global_position + push
+	global_position = person.pos
+	_last_pos = person.pos
+	if anim.action == "":
+		anim.play_action("cambalear")
+	return true
+
+
+## Carro encostando abaixo da velocidade de atropelamento (quem chama já passou pelo
+## ActionGate). Até ~5 km/h a pessoa é empurrada para o lado e reclama; entre ~5 e ~11 km/h
+## cai de leve, com pouco dano. Devolve "empurrado", "caiu" ou "".
+func car_nudge(push: Vector3, spd: float, from: Vector3, dt: float) -> String:
+	if not person.alive():
+		return ""
+	if spd < 1.5:
+		if not shove(push * (spd * dt * 1.15 + 0.004)):
+			return ""
+		if person.line == "":
+			person.say(sim._line("empurrado_carro"), 2.5)
+		person.fear = maxf(person.fear, 0.3)
+		return "empurrado"
+	if ragdoll and ragdoll.active:
+		return ""
+	var kg := 70.0
+	hit(spd * 2.0, from, "atropelamento", push * spd * kg * 0.8 + Vector3.UP * spd * kg * 0.15)
+	return "caiu"
 
 
 func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -> void:

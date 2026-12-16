@@ -54,6 +54,7 @@ func _run() -> void:
 	await _yard_test()
 	if sim:
 		await _ragdoll_test(sim)
+		await _nudge_test(sim)
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -299,3 +300,60 @@ func _getup_test(nb: NpcBody, who: Person) -> void:
 	if (nb.global_position - at).length() > 0.05:
 		_fail("o corpo andou enquanto levantava")
 	print("levantar: caído %s -> %s -> %s" % [lying, getting, nb.anim.pose])
+
+
+## Carro devagar: a 3 km/h empurra o adulto para o lado sem dano; a 8 km/h (abaixo do
+## atropelamento) derruba com pouco dano; criança nunca é empurrada nem derrubada.
+func _nudge_test(sim: SimWorld) -> void:
+	var yard := _yard()
+	yard.position = Vector3(3000, 0, 0)
+	await get_tree().physics_frame
+	var adults: Array = []
+	var child: Person = null
+	for p: Person in sim.people:
+		if adults.size() < 2 and p.is_adult() and p.alive() and p.goal.get("act", "") not in ["caido_chao", "nocaute"]:
+			adults.append(p)
+		elif child == null and p.age <= ActionGate.CHILD_MAX and p.alive():
+			child = p
+	if adults.size() < 2 or child == null:
+		_fail("faltou gente para o teste do carro devagar")
+		return
+	var cases := [[adults[0], 3.0, 0.0], [adults[1], 8.0, 10.0], [child, 3.0, 20.0]]
+	var out := []
+	for c: Array in cases:
+		var who: Person = c[0]
+		var at := yard.position + Vector3(c[2], 0, 4.5)
+		who.pos = at
+		who.state = Person.IDLE
+		who.goal = {}
+		var nb := NpcBody.new()
+		yard.add_child(nb)
+		nb.setup(who, sim)
+		nb.set_process(false)
+		nb.global_position = at
+		var v := _car(yard, "sedan", yard.position + Vector3(c[2], 0, 0))
+		var gate := Node.new()
+		add_child(gate)
+		v.nudged.connect(func(o: Object, push: Vector3, spd: float) -> void:
+			var n := o as NpcBody
+			if n and ActionGate.allows("atropelamento", gate, n.person):
+				n.car_nudge(push, spd, v.global_position, 1.0 / 60.0))
+		await get_tree().physics_frame
+		var h0 := who.health
+		for i in 240:
+			v.speed = float(c[1]) / 3.6
+			v.drive(1.0 / 60.0, 0.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+		var moved := Vector2(nb.global_position.x - at.x, nb.global_position.z - at.z).length()
+		var fell := nb.ragdoll != null
+		print("carro a %.0f km/h em %s (%d anos): andou %.1f m, caiu=%s, perdeu %.0f de vida" % [
+			c[1], who.first, who.age, moved, fell, h0 - who.health])
+		out.append([moved, fell, h0 - who.health, v.global_position.z - yard.position.z])
+	if out[0][0] < 0.5 or out[0][1] or out[0][2] > 0.0:
+		_fail("a 3 km/h o adulto deveria ser empurrado, sem cair nem perder vida")
+	if not out[1][1] or out[1][2] <= 0.0 or out[1][2] > 20.0:
+		_fail("a 8 km/h o adulto deveria cair com pouco dano")
+	if out[2][0] > 0.05 or out[2][1] or out[2][2] > 0.0:
+		_fail("a criança foi empurrada ou derrubada pelo carro")
+	if out[2][3] > 3.0:
+		_fail("o carro passou por dentro da criança")

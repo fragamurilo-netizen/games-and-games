@@ -700,6 +700,8 @@ func _try_enter_vehicle() -> void:
 	v.set_lights(game.is_night())
 	if not v.crashed.is_connected(_on_crash):
 		v.crashed.connect(_on_crash)
+	if not v.nudged.is_connected(_on_nudge):
+		v.nudged.connect(_on_nudge)
 	mode = DRIVE
 	body.visible = false
 	_collide(false)
@@ -733,6 +735,18 @@ func _on_crash(impact: float, other: Object) -> void:
 			var kg := 70.0
 			nb.hit(impact * 9.0, global_position, "atropelamento", vehicle.velocity * kg * 0.55 + Vector3.UP * impact * kg * 0.25 if vehicle else Vector3.ZERO)
 			game.crime.commit("homicidio" if not nb.person.alive() else "atropelamento", nb.global_position, nb.person.id)
+
+
+## Carro do jogador encostando devagar numa pessoa (ver NpcBody.car_nudge).
+func _on_nudge(other: Object, push: Vector3, spd: float) -> void:
+	var nb := other as NpcBody
+	if nb == null or not nb.person.alive() or not ActionGate.allows("atropelamento", self, nb.person):
+		return
+	var r := nb.car_nudge(push, spd, global_position, get_physics_process_delta_time())
+	if is_instance_valid(vehicle):
+		vehicle.speed *= 0.97 if r == "empurrado" else (0.8 if r == "caiu" else 1.0)
+	if r == "caiu":
+		game.crime.commit("atropelamento", nb.global_position, nb.person.id)
 
 
 # ------------------------------------------------------------------ táxi
