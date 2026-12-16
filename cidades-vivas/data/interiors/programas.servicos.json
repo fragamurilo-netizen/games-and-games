@@ -1,0 +1,1279 @@
+{
+ "_doc": "Programas das lojas grandes e das salas comerciais (mesmo formato de programas.json).",
+ "supermercado": {
+  "nome": "Supermercado",
+  "horario": [
+   7,
+   22
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "porcelanato",
+  "parede": "tinta_branca",
+  "empregos": [
+   {
+    "job": "caixa_mercado",
+    "vagas": 3
+   },
+   {
+    "job": "repositor",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "checkout_mercado"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 1.2,
+    "max": 6,
+    "olha": "fundo"
+   },
+   {
+    "obj": [
+     "caixa_autoatendimento"
+    ],
+    "onde": "parede",
+    "n": [
+     0,
+     2
+    ],
+    "perto_porta": true,
+    "se": {
+     "classe": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "carrinhos_mercado"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "cestas_mercado"
+    ],
+    "onde": "canto",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "expositor_refrigerado"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "balcao_frios"
+    ],
+    "onde": "parede",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "balcao_padaria"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "banca_hortifruti"
+    ],
+    "onde": "centro",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "balanca_mercado"
+    ],
+    "onde": "parede",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "ilha_congelados"
+    ],
+    "onde": "centro",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "gondola_alta"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 1.6,
+    "max": 16
+   },
+   {
+    "obj": [
+     "expositor_bebidas"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "prateleira_mercado"
+    ],
+    "onde": "parede",
+    "n": "encher",
+    "max": 8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 3.0
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "quadro_alvara"
+    ],
+    "onde": "parede_alta"
+   }
+  ]
+ },
+ "atacarejo": {
+  "nome": "Atacarejo",
+  "horario": [
+   7,
+   21
+  ],
+  "dias": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "piso": "piso_industrial",
+  "parede": "bloco_concreto",
+  "empregos": [
+   {
+    "job": "caixa_mercado",
+    "vagas": 3
+   },
+   {
+    "job": "repositor",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "checkout_mercado"
+    ],
+    "onde": "fileiras",
+    "eixo": "atravessado",
+    "corredor": 1.3,
+    "max": 8,
+    "olha": "fundo"
+   },
+   {
+    "obj": [
+     "carrinhos_mercado"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ],
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "porta_palete"
+    ],
+    "onde": "fileiras",
+    "eixo": "frente",
+    "corredor": 2.6,
+    "max": 14
+   },
+   {
+    "obj": [
+     "ilha_congelados"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "expositor_refrigerado"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "paleteira_caixas"
+    ],
+    "onde": "centro",
+    "n": [
+     1,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "empilhadeira"
+    ],
+    "onde": "canto",
+    "p": 0.7
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 3.6
+   },
+   {
+    "obj": [
+     "extintor"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "camera_seguranca"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     2,
+     4
+    ]
+   }
+  ]
+ },
+ "sala_advocacia": {
+  "nome": "Escritório de advocacia",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "advogado",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     1,
+     2
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "estante_livros"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "quadro_formatura"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "ar_condicionado"
+    ],
+    "onde": "parede_alta",
+    "se": {
+     "clima": [
+      "quente"
+     ]
+    }
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   }
+  ]
+ },
+ "sala_contabilidade": {
+  "nome": "Escritório de contabilidade",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "contador",
+    "vagas": 2
+   },
+   {
+    "job": "auxiliar_escritorio",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     2,
+     4
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     4
+    ]
+   },
+   {
+    "obj": [
+     "impressora"
+    ],
+    "onde": "sobre"
+   },
+   {
+    "obj": [
+     "calendario_parede"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_dentista": {
+  "nome": "Consultório odontológico",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "dentista",
+    "vagas": 1
+   },
+   {
+    "job": "recepcionista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "cadeira_odontologica"
+    ],
+    "onde": "centro"
+   },
+   {
+    "obj": [
+     "armario_medicamentos"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "pia_cirurgica"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa"
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "perto_porta": true
+   },
+   {
+    "obj": [
+     "quadro_formatura"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_psicologia": {
+  "nome": "Consultório de psicologia",
+  "horario": [
+   9,
+   20
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "psicologo",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "poltrona"
+    ],
+    "onde": "parede",
+    "n": [
+     2,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "sofa_2",
+     "sofa_couro"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "mesa_centro"
+    ],
+    "onde": "centro",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "estante_livros"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "vaso_planta_grande"
+    ],
+    "onde": "canto"
+   },
+   {
+    "obj": [
+     "quadro_abstrato"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "abajur"
+    ],
+    "onde": "sobre"
+   },
+   {
+    "obj": [
+     "cortina"
+    ],
+    "onde": "janela"
+   }
+  ]
+ },
+ "sala_imobiliaria": {
+  "nome": "Imobiliária",
+  "horario": [
+   9,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "corretor_imoveis",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     2,
+     3
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "mural_avisos"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "quadro_paisagem"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_medica": {
+  "nome": "Consultório médico",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "medico",
+    "vagas": 1
+   },
+   {
+    "job": "recepcionista",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "maca_consultorio"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "biombo"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "pia_banheiro"
+    ],
+    "onde": "parede",
+    "p": 0.6
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "quadro_formatura"
+    ],
+    "onde": "parede_alta",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_estetica": {
+  "nome": "Clínica de estética",
+  "horario": [
+   9,
+   19
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "esteticista",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "maca_consultorio"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_cabeleireiro"
+    ],
+    "onde": "parede",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "armario_aco"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "vaso_planta_grande"
+    ],
+    "onde": "canto"
+   },
+   {
+    "obj": [
+     "espelho_parede"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "cortina"
+    ],
+    "onde": "janela"
+   }
+  ]
+ },
+ "sala_seguros": {
+  "nome": "Corretora de seguros",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "corretor_seguros",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     1,
+     3
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_engenharia": {
+  "nome": "Escritório de engenharia",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "engenheiro",
+    "vagas": 2
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     2,
+     3
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "mesa_reuniao"
+    ],
+    "onde": "centro",
+    "p": 0.5
+   },
+   {
+    "obj": [
+     "estante_aco"
+    ],
+    "onde": "parede"
+   },
+   {
+    "obj": [
+     "impressora"
+    ],
+    "onde": "parede",
+    "p": 0.0
+   },
+   {
+    "obj": [
+     "mapa_area"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "persiana"
+    ],
+    "onde": "janela",
+    "p": 0.8
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ },
+ "sala_despachante": {
+  "nome": "Despachante",
+  "horario": [
+   8,
+   18
+  ],
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "empregos": [
+   {
+    "job": "despachante",
+    "vagas": 1
+   },
+   {
+    "job": "auxiliar_escritorio",
+    "vagas": 1
+   }
+  ],
+  "loja": [
+   {
+    "obj": [
+     "mesa_escritorio"
+    ],
+    "onde": "parede",
+    "chave": "mesa",
+    "n": [
+     2,
+     2
+    ],
+    "longe_porta": true
+   },
+   {
+    "obj": [
+     "cadeira_escritorio"
+    ],
+    "onde": "frente_de",
+    "frente": "mesa"
+   },
+   {
+    "obj": [
+     "computador_mesa",
+     "notebook"
+    ],
+    "onde": "sobre",
+    "sobre": "mesa"
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "contas_mesa",
+     "caneca_cafe",
+     "porta_retrato"
+    ],
+    "onde": "sobre",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "cadeira_espera"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     3
+    ]
+   },
+   {
+    "obj": [
+     "arquivo"
+    ],
+    "onde": "parede",
+    "n": [
+     1,
+     2
+    ]
+   },
+   {
+    "obj": [
+     "mural_avisos"
+    ],
+    "onde": "parede_alta"
+   },
+   {
+    "obj": [
+     "luminaria_tubo"
+    ],
+    "onde": "teto",
+    "grade": 2.8
+   }
+  ]
+ }
+}

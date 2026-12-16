@@ -114,6 +114,7 @@ static func furnish(c: InteriorGen.Ctx) -> void:
 		unit_types[rm.unit][rm.tipo] = true
 	var base := {"classe": c.cls, "epoca": c.era, "clima": c.climate, "regiao": c.region,
 		"fe": String(c.spec.get("fe", ["catolica", "evangelica"][c.rng.randi() % 2] if c.tags.has("igreja") else "nenhuma"))}
+	base.merge(c.cond_extra, true)
 	var conds := {}
 	for u in c.units:
 		var hp: HouseholdPlan = c.units[u]["plano"]

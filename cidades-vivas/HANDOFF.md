@@ -496,3 +496,53 @@ O que falta, além dos itens 2 a 6 acima:
 Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
+
+## Prédios de serviço por dentro · branch `claude/project-thread-fddi3x` (PR para a `main`)
+
+Pedido do Murilo: escolas, hospitais, bombeiros, polícia, hotéis, prédios, apartamentos, casas,
+parques e mercados com interiores diferentes e funcionais, maiores ou menores, mais simples ou
+sofisticados conforme a região.
+
+**Feito**
+- `scripts/world/interior/civic_gen.gd` (classe `CivicGen`): plantas de 17 usos novos dentro do
+  `InteriorGen` (que chama `CivicGen.build` quando `CivicGen.handles(uso)`): escola, creche,
+  faculdade, posto_saude (UBS), upa, hospital, bombeiros, delegacia, base_policia, batalhao,
+  hotel, pousada, supermercado, atacarejo, salas_comerciais, kitnets, apartamentos_alto.
+  Esqueleto comum: corredor no eixo comprido, duas faixas de salas, escada enclausurada numa
+  ponta da faixa A (pé, 5 degraus e topo dentro da caixa; o pé fica onde o `nav.gd` espera).
+  Porte por classe/rede (pública × particular), suítes (quarto + banheiro + entradinha), celas
+  com grade (`X` na planta, `C_GRADE`), garagem de viaturas com `veiculos` no def (viatura fica
+  fora: o teto de 2,85 m não cabe o caminhão), hotel com `diaria` no def, empregos por prédio.
+- `apartamentos` com `padrao` = `kitnets` ou `alto` no spec vira o uso correspondente.
+- Catálogo: `tools/content/objetos_servicos.py` → `data/objects/servicos.json` (96 móveis);
+  `tools/content/interiores_servicos.py` → `data/interiors/*.servicos.json` (cômodos, arranjos,
+  programas das salas comerciais e acabamentos); `data/surfaces_servicos.json`. O `DB` junta
+  `X.servicos.json` em `X`. Os dois scripts validam ids de móvel e superfície.
+- Teste: `godot --headless --path . -- --tool=civic_test [--v] [--uso=hotel] [--dump=/tmp/x.json]`
+  (alcance a pé desde a porta da rua passando pelas escadas, cômodos e móveis obrigatórios,
+  unicidade, mesma semente = mesmo prédio).
+
+**Estado do teste (última rodada)**: faltam acertar
+- `apartamentos_alto`: com dois apartamentos por andar o hall não liga num deles em alguns andares;
+- `hospital`: algumas suítes de internação sem porta (mesma causa já corrigida no hotel: divisa
+  com o vizinho precisa virar parede antes da porta da entradinha);
+- `salas_comerciais` estreitas sem porta da rua; `base_policia` com banheiro sem porta;
+- escola/creche térreas pequenas sem lousa/mesinha (arranjo não coube), hotel pequeno sem balcão,
+  pousada 14×12 de um andar sem quarto, hospital de 6 andares estreito sem UTI, delegacia sem cartório;
+- faculdade de 4 andares leva 13 s para gerar (o mobiliador é o gargalo).
+
+**Próximos passos**
+1. Fechar as falhas acima e pôr `civic_test` no `.github/workflows/verificar-cidades-vivas.yml`.
+2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
+3. Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
+   quais prédios viram serviço, por cotas por população (UBS 1/12 mil, UPA e hospital ≥1 por
+   cidade, bombeiros 1/60 mil, delegacia 1/50 mil, batalhão 1 por cidade >100 mil, base
+   comunitária 1 por favela, hotel 2–6 por cidade, pousada em vila/serra/litoral, supermercado
+   1/10 mil, atacarejo 1/100 mil, creche 1/8 mil); `campus` (kind 13) = escola. No
+   `interior_streamer.gd`: USES para campus/torre/lâmina, `spec_for` com uso/nome/rede e
+   `supported()` com lado maior para uso institucional. O fio dos veículos/interiores mexe em
+   distâncias, MAX_FLOORS, portas e entrada/saída do streamer: não mexer nisso.
+4. Funcional: `player.gd` por tag (`atendimento_saude`, `recepcao_hotel` com chave do quarto,
+   `autoatendimento`, `atendimento_policia`), desmaio no mapa → hospital/delegacia mais perto,
+   empregos novos em `data/` e em `vida.json` (o `region_sim` é do fio da IA: só o `_work_in`).
+5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
