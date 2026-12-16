@@ -43,6 +43,7 @@ var stage_ms: Dictionary = {}                  ## etapa -> ms (para medir a aber
 var stage_max_block_ms := 0.0                  ## maior tempo sem desenhar um quadro, em etapas
 var _st_t := 0
 var _st_i := 0
+var _blk_t := 0
 const STAGE_COUNT := 16
 const STAGE_LABELS := {
 	"cidade": "Erguendo Porto Aurora", "mapa": "Abrindo o mapa da Costa Verde",
@@ -66,12 +67,21 @@ func _stage(done: String, next: String) -> void:
 	var now := Time.get_ticks_msec()
 	var ms := now - _st_t
 	stage_ms[done] = float(stage_ms.get(done, 0.0)) + ms
-	stage_max_block_ms = maxf(stage_max_block_ms, ms)
+	stage_max_block_ms = maxf(stage_max_block_ms, now - maxi(_blk_t, _st_t))
 	_st_i += 1
 	if staged:
 		progress.emit(clampf(float(_st_i) / STAGE_COUNT, 0.0, 1.0), String(STAGE_LABELS.get(next, "")))
 		await get_tree().process_frame
 	_st_t = Time.get_ticks_msec()
+	_blk_t = _st_t
+
+
+func _frame() -> void:
+	## Pausa de um quadro no meio de uma etapa longa (só em etapas); conta para o maior bloco.
+	var now := Time.get_ticks_msec()
+	stage_max_block_ms = maxf(stage_max_block_ms, now - _blk_t)
+	await get_tree().process_frame
+	_blk_t = Time.get_ticks_msec()
 
 
 func _build() -> void:
@@ -86,7 +96,10 @@ func _build() -> void:
 	world.add_child(sky)
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
 	await _stage("inicio", "cidade")
-	city = CityBuilder.build(DB.cities[cid], world)
+	if staged:
+		city = await CityBuilder.build_staged(DB.cities[cid], world, _frame)
+	else:
+		city = CityBuilder.build(DB.cities[cid], world)
 	for b: Building in city.buildings:
 		for d in b.doors:
 			doors.append(d)
