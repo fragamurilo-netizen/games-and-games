@@ -100,10 +100,13 @@ func _find(client: Job, first: String, last: String, hint: String) -> bool:
 	if key.is_empty() or slugs.is_empty() or _stop:
 		return false
 	var preferred := RealPhotos.official_source(key)
-	var sources := ["ufc", "pfl", "one", "wiki"]
+	var sources := ["ufc", "pfl", "one", "espn", "sherdog", "wiki"]
 	if preferred != "":
 		sources.erase(preferred)
 		sources.push_front(preferred)
+	elif RealPhotos.from_other_league(key):
+		# 3.27: KSW, Oktagon, ACA, RIZIN e afins: a ficha da ESPN tem o retrato de estúdio.
+		sources = ["espn", "sherdog", "one", "wiki"]
 	var seen := {}
 	for source: String in sources:
 		if _stop or RealPhotos.changed_since(first, last, _started_at):
@@ -117,7 +120,7 @@ func _find(client: Job, first: String, last: String, hint: String) -> bool:
 				if _stop or RealPhotos.changed_since(first, last, _started_at):
 					return FileAccess.file_exists(RealPhotos.path_for(first, last))
 				# A fila nunca escolhe fotos de matérias, duplas ou oponentes.
-				if seen.has(item.url) or item.kind == "event":
+				if seen.has(item.url) or item.kind == "event" or (source == "espn" and item.kind == "body"):
 					continue
 				if source == "wiki" and not RealPhotos.slug(item.url.uri_decode().get_file().replace("_", " "), "").contains(key):
 					continue

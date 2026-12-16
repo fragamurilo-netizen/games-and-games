@@ -32,3 +32,9 @@ Para refazer tudo (Linux, ~1 h): crie um venv com `mediapipe`, `opencv-python-he
    --medidas=ARQUIVO`.
 
 Mudou o desenho do retrato, do cabelo ou da barba? Refaça os passos 3, 4, 6, 7 e 8, nessa ordem.
+
+Escanear pelas fotos (3.27.0) não tem treino novo: `FaceScan` usa os mesmos `pontos.bin` e o detector
+de rosto no retrato do próprio jogo, e `InkScan` tem os limites no código (calibrados em 20 fotos de
+corpo inteiro da ESPN conferidas à mão; `tools/ink_scan_probe.gd -- --fotos=PASTA --out=PASTA2`
+mostra as regiões e a tinta de cada uma). Mudou o desenho do rosto? Confira com
+`tools/face_scan_probe.gd` e `tools/scan_online_probe.gd` antes de entregar.

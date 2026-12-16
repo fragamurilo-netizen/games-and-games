@@ -64,7 +64,43 @@ func _initialize() -> void:
 		{"displayName":"Rafa Coral", "sport":"mma", "image":{"default":G.ESPN_HEADSHOTS + "4705658.png"}, "link":{"web":"https://www.espn.com/mma/fighter/_/id/4705658/rafa-coral"}},
 		{"displayName":"Bruno Luz", "sport":"mma", "image":{"default":G.ESPN_HEADSHOTS + "99.png"}}]}]}
 	var espn_rows := G.espn(JSON.stringify(espn), key)
-	_check(espn_rows.size() == 1 and espn_rows[0].url.ends_with("4705658.png") and espn_rows[0].source == "espn", "ESPN: só o atleta de MMA")
+	_check(espn_rows.size() == 2 and espn_rows[0].url.ends_with("4705658.png") and espn_rows[0].source == "espn" and espn_rows[0].kind == "portrait", "ESPN: só o atleta de MMA")
+	# 3.27: a mesma ficha dá a foto de corpo inteiro sem fundo (tatuagens e porte) e, sem imagem na
+	# busca, o retrato sai do número da ficha.
+	_check(espn_rows[1].kind == "body" and espn_rows[1].url == G.ESPN_STANCE + "4705658.png" and G.allowed(espn_rows[1].url, true), "ESPN: corpo inteiro")
+	var bare := {"results":[{"contents":[{"displayName":"Rafa Coral", "sport":"mma", "image":null, "link":{"web":"https://www.espn.com/mma/fighter/_/id/77/rafa-coral"}}]}]}
+	var bare_rows := G.espn(JSON.stringify(bare), key)
+	_check(bare_rows.size() == 2 and bare_rows[0].url == G.ESPN_HEADSHOTS + "77.png" and G.espn_id(JSON.stringify(bare), key) == "77", "ESPN: retrato pelo número")
+	var card := {"athlete":{"displayName":"Rafa Coral", "nickname":null, "displayHeight":"6' 2\"", "displayReach":"75\"", "displayDOB":"1/5/1994",
+		"stance":{"text":"Southpaw"}, "association":{"name":"Equipe Luz"}, "statsSummary":{"statistics":[{"name":"wins-losses-draws", "displayValue":"15-1-0"}]}}}
+	var data := G.espn_info(JSON.stringify(card))
+	_check(data.get("altura") == 188 and data.get("envergadura") == 191 and data.get("nascimento") == [1994, 5, 1] and data.get("base") == "canhoto"
+		and data.get("cartel") == [15, 1, 0] and not data.has("apelido"), "ESPN: ficha do lutador (%s)" % JSON.stringify(data))
+	# 3.27: a pele do rosto escaneado vem do retrato oficial; foto ampliada ou virada fica fora.
+	var pts := PackedVector2Array()
+	pts.resize(FacePoints.COUNT)
+	pts[FacePoints.I[468]] = Vector2(100, 100)
+	pts[FacePoints.I[473]] = Vector2(160, 100)
+	var face := {"rect": Rect2(60, 50, 140, 160), "points": pts, "turn": 0.05, "quality": 0.9, "item": {"source": "espn", "kind": "portrait"}}
+	var old_photo := face.duplicate()
+	old_photo["item"] = {"source": "sherdog", "kind": "portrait"}
+	var turned := face.duplicate()
+	turned["turn"] = 0.3
+	var blocky := face.duplicate()
+	blocky["degraus"] = 2.2
+	_check(FaceScan.photo_score(face) > FaceScan.photo_score(old_photo) and FaceScan.photo_score(old_photo) > 0.0
+		and FaceScan.photo_score(turned) == 0.0 and FaceScan.photo_score(blocky) == 0.0, "Rosto escaneado: escolha da foto")
+	var grid := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var v := float((x / 4 * 7 + y / 4 * 13) % 17) / 16.0
+			grid.set_pixel(x, y, Color(v, v, v))
+	_check(FaceScan.blockiness(grid, Rect2(4, 4, 56, 56)) > FaceScan.MAX_BLOCKS, "Rosto escaneado: foto ampliada")
+	# Tatuagem achada na foto só entra onde o visual não tem peça.
+	var had := {"delt_l": {"m": "rose", "tone": 0, "size": 2}, "pec_r": {"m": "lion", "tone": 0, "size": 2}}
+	var found := {"delt_l": {"m": "fern", "tone": 0, "size": 2}, "chest": {"m": "wings", "tone": 0, "size": 2}, "forearm_r": {"m": "rose", "tone": 0, "size": 2}}
+	var merged := InkScan.merged(had, found)
+	_check(merged.delt_l.m == "rose" and not merged.has("chest") and merged.forearm_r.m == "rose" and merged.pec_r.m == "lion", "Tatuagem da foto soma às que já existem")
 	_check(not G.allowed(G.ESPN_HEADSHOTS + "x.png", true) and G.allowed(G.espn_url("Rafa", "Coral"), false), "ESPN: endereços")
 	var listing := '<a href="/fighter/Bruno-Luz-12">x</a><a href="/fighter/Rafa-Coral-224511">y</a>'
 	_check(G.sherdog_pages(listing, key) == [G.SHERDOG + "/fighter/Rafa-Coral-224511"], "Sherdog: ficha pelo nome")

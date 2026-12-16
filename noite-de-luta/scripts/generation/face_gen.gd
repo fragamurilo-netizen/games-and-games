@@ -2482,6 +2482,11 @@ static func features_finish(f: Dictionary, seed_value: int, age: int, look: Dict
 			if f.get(k) is float:
 				f[k] = float(f[k]) * clampf(float(fxf[k]), 0.8, 1.25)
 	_proportion_guard(f)
+	# 3.27: comprimento do queixo medido direto na foto (FaceScan.fit_geo); o resto de `geo`
+	# é aplicado no PortraitView.
+	var geo: Variant = look.get("geo")
+	if geo is Dictionary and geo.has("ch"):
+		f["chin_len"] = clampf(float(f.get("chin_len", 0.0)) + clampf(float(geo.ch), -0.15, 0.2), -0.12, 0.3)
 	if not (look.has("an_mouth") or look.has("mt") or (fx is Dictionary and fx.has("mouth_y"))):
 		# A base do nariz e o vermelhão limitam o filtro em conjunto.
 		# Comprimentos extremos eram comuns ao combinar um nariz curto

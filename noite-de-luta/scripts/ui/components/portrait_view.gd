@@ -688,6 +688,9 @@ var _projection := PackedVector2Array()
 const PROJ_COLS := 39
 const PROJ_ROWS := 43
 var _fh := 0.0
+var _geo: Dictionary = {}
+var _geo_v := PackedFloat32Array()
+var _geo_k := PackedFloat32Array()
 var _R := 0.0
 var _fm := false
 var _ff := false
@@ -1058,6 +1061,8 @@ func _layer_front() -> void:
 	_nose()
 	_mouth()
 	var lit_beard := _ml and _s >= 50.0
+	if not lit_beard:
+		_scan_skin()
 	if int(f["beard"]) != FaceGen.B_NONE and not lit_beard:
 		_beard_hairs(rng)
 	if lit_beard:
@@ -1097,6 +1102,7 @@ func _layer_front() -> void:
 		_brow_k = 0.302 if bool(f.get("fem", false)) else 0.366
 		_brows(brng)
 		_brow_k = 1.0
+		_scan_skin()
 		# Os fios da barba vêm depois da luz: com o brilho da pele por cima, a barba virava uma
 		# mancha marrom pontilhada (cara de sujeira) em vez de pelo
 		if int(f["beard"]) != FaceGen.B_NONE:
@@ -1138,6 +1144,35 @@ func _layer_front() -> void:
 		return
 	# Borda
 	_r_arc(_c, _R - 1.0, 0.0, TAU, 64, Color(bg_color.lightened(0.25), 0.6), maxf(1.0, _s * 0.012), true)
+
+
+## Rosto escaneado (3.27, `FaceScan`): a pele tirada da foto do atleta, já no espaço do rosto,
+## por cima dos traços desenhados e por baixo da barba e do cabelo. Segue a projeção da cabeça.
+func _scan_skin() -> void:
+	var tag := String(look.get("scan", ""))
+	if tag == "":
+		return
+	var tex := FaceScan.texture(tag)
+	if tex == null:
+		return
+	var nx := 20
+	var ny := 25
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for j in ny + 1:
+		var tv := float(j) / ny
+		for i in nx + 1:
+			var tu := float(i) / nx
+			pts.append(_px(lerpf(FaceScan.U0, FaceScan.U1, tu), lerpf(FaceScan.V0, FaceScan.V1, tv)))
+			uvs.append(Vector2(tu, tv))
+			cols.append(Color.WHITE)
+	var idx := PackedInt32Array()
+	for j in ny:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			idx.append_array(PackedInt32Array([a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1]))
+	_r_tex_tri(idx, pts, cols, uvs, tex)
 
 
 ## Sob a mandíbula, o tendão e a laringe ocupam poucos pontos da malha
@@ -1266,6 +1301,21 @@ func _setup(c: Vector2, s: float) -> void:
 	_BW = float(f["bridge_w"]) * 1.12
 	# As comissuras ficam para dentro das pupilas na maioria dos rostos.
 	_MW = clampf(float(f["mouth_w"]) * FaceGen.MOUTH_SCALE, 0.292, minf(0.48, _X + 0.05))
+	# 3.27: medidas diretas da foto (`look.geo`, FaceScan.fit_geo) por cima dos traços sorteados.
+	_geo = look.get("geo", {}) if look.get("geo") is Dictionary else {}
+	_geo_v = PackedFloat32Array(_geo.get("hv", []))
+	_geo_k = PackedFloat32Array(_geo.get("hk", []))
+	if _geo_k.size() != _geo_v.size():
+		_geo_v = PackedFloat32Array()
+		_geo_k = PackedFloat32Array()
+	if not _geo.is_empty():
+		_E += clampf(float(_geo.get("e", 0.0)), -0.12, 0.12)
+		_X = clampf(_X * clampf(float(_geo.get("x", 1.0)), 0.8, 1.25), 0.3, 0.56)
+		_EW = clampf(_EW * clampf(float(_geo.get("ew", 1.0)), 0.75, 1.3), 0.13, 0.3)
+		_N = clampf(_N + clampf(float(_geo.get("n", 0.0)), -0.15, 0.15), _E + 0.2, _E + 0.75)
+		_M = clampf(_M + clampf(float(_geo.get("m", 0.0)), -0.15, 0.15), _N + 0.1, 0.9)
+		_NW = clampf(_NW * clampf(float(_geo.get("nw", 1.0)), 0.7, 1.4), 0.14, 0.4)
+		_MW = clampf(_MW * clampf(float(_geo.get("mw", 1.0)), 0.7, 1.4), 0.24, 0.6)
 	_skin = exposed_skin(f["skin"])
 	# Luminância em que o canal mais claro da pele chega a 0,97 (com as curvas de _shade)
 	var lum_max := minf(pow(0.97 / maxf(_skin.r, 0.01), 1.0 / 0.82), minf(0.97 / maxf(_skin.g, 0.01), pow(0.97 / maxf(_skin.b, 0.01), 1.0 / 1.12)))
@@ -1722,7 +1772,20 @@ func _hw(v: float) -> float:
 		var lim := (cw + 0.03 * float(f["cheekbone"])) * lerpf(1.0, 0.856 if not fem else 0.8, smoothstep(0.1, 0.62, v))
 		if w > lim:
 			w = lim + (w - lim) * 0.35
-	return w
+	return w * _geo_width(v)
+
+
+## Multiplicador da meia largura na altura `v` pelas medidas da foto (1 sem elas).
+func _geo_width(v: float) -> float:
+	var n := _geo_v.size()
+	if n == 0:
+		return 1.0
+	if v <= _geo_v[0]:
+		return _geo_k[0]
+	for i in range(1, n):
+		if v <= _geo_v[i]:
+			return lerpf(_geo_k[i - 1], _geo_k[i], (v - _geo_v[i - 1]) / maxf(1e-4, _geo_v[i] - _geo_v[i - 1]))
+	return _geo_k[n - 1]
 
 
 ## Queixo mais comprido (proeminente) ou mais curto (recuado): desloca só a ponta do rosto.
@@ -1740,7 +1803,7 @@ const SKULL_N := 2.35
 func _skull_rx(up: float) -> float:
 	var cranial := lerpf(float(_f["cheek_w"]), float(_f["forehead"]), 0.38)
 	var width := lerpf(float(_f["cheek_w"]), cranial, pow(clampf(up, 0.0, 1.0), 1.6))
-	return width * lerpf(1.0, float(_f.get("temple_width", 1.0)), _g(up - 0.48, 0.28))
+	return width * lerpf(1.0, float(_f.get("temple_width", 1.0)), _g(up - 0.48, 0.28)) * lerpf(_geo_width(-up), 1.0, smoothstep(0.25, 0.7, up))
 
 
 ## Ponto do alto da cabeça no ângulo `a` (de -PI a 0), em unidades do rosto.

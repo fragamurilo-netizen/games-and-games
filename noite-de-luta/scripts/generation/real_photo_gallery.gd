@@ -13,6 +13,9 @@ const LIMIT := 10
 const HOSTS := ["www.ufc.com.br", "www.ufc.com", "ufc.com", "dmxg5wxfqgb4u.cloudfront.net"]
 const ESPN := "https://site.web.api.espn.com/apis/search/v2?"
 const ESPN_HEADSHOTS := "https://a.espncdn.com/i/headshots/mma/players/full/"
+## 3.27: a pose de corpo inteiro recortada da mesma ficha (tatuagens e porte) e a ficha em si.
+const ESPN_STANCE := "https://a.espncdn.com/i/headshots/mma/players/stance/left/"
+const ESPN_ATHLETE := "https://site.web.api.espn.com/apis/common/v3/sports/mma/athletes/"
 const SHERDOG := "https://www.sherdog.com"
 const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"]]
 ## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem.
@@ -67,7 +70,7 @@ static func allowed(url: String, image: bool) -> bool:
 		return false
 	if not image:
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
-				ESPN, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/"]:
+				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/"]:
 			if url.begins_with(root):
 				return true
 		return false
@@ -85,7 +88,7 @@ static func allowed(url: String, image: bool) -> bool:
 		return RealPhotos.is_site_photo(url.replace(PFL_BODY, RealPhotos.PFL_HEADSHOTS))
 	if url.begins_with(ONE_CDN):
 		return true
-	if url.begins_with(ESPN_HEADSHOTS):
+	if url.begins_with(ESPN_HEADSHOTS) or url.begins_with(ESPN_STANCE):
 		return url.get_file().get_basename().is_valid_int()
 	if url.begins_with(SHERDOG + "/image_crop/"):
 		return "/_images/fighter/" in path
@@ -116,7 +119,7 @@ static func _add(items: Array, url: String, source: String, kind: String, link: 
 		return
 	var filename := url.get_slice("?", 0).get_file().to_lower()
 	for item: Dictionary in items:
-		if item.url.get_slice("?", 0).get_file().to_lower() == filename:
+		if item.url.get_slice("?", 0).get_file().to_lower() == filename and item.kind == kind:
 			return
 	items.append({"url": url, "source":source, "kind":kind, "page":link, "credit":credit, "caption":caption})
 
@@ -231,14 +234,107 @@ static func espn(raw: String, key: String) -> Array:
 		if not group is Dictionary or not group.get("contents") is Array:
 			continue
 		for row: Variant in group.contents:
-			if not row is Dictionary or String(row.get("sport", "")) != "mma" or not _matches(String(row.get("displayName", "")), key):
+			if not row is Dictionary or _text(row.get("sport", "")) != "mma" or not _matches(_text(row.get("displayName", "")), key):
 				continue
 			var image: Variant = row.get("image")
-			var url := String(image.get("default", "")) if image is Dictionary else String(image)
+			var url := _text(image.get("default", "")) if image is Dictionary else _text(image)
 			var link: Variant = row.get("link")
-			var web := String(link.get("web", "")) if link is Dictionary else ""
-			_add(out, url, "espn", "portrait", web if web.begins_with("https://www.espn.com/mma/fighter/") else "https://www.espn.com/mma/", "ESPN")
+			var web := _text(link.get("web", "")) if link is Dictionary else ""
+			var page_url := web if web.begins_with("https://www.espn.com/mma/fighter/") else "https://www.espn.com/mma/"
+			# 3.27: sem imagem na busca (atletas das ligas regionais), tenta pelo número da ficha.
+			var found := RegEx.create_from_string("/id/(\\d+)").search(web)
+			var id := found.get_string(1) if found != null else url.get_slice("?", 0).get_file().get_basename()
+			if url == "" and id.is_valid_int():
+				url = ESPN_HEADSHOTS + id + ".png"
+			_add(out, url, "espn", "portrait", page_url, "ESPN")
+			# 3.27: a mesma ficha tem a pose de corpo inteiro, sem fundo.
+			if id.is_valid_int():
+				_add(out, ESPN_STANCE + id + ".png", "espn", "body", page_url, "ESPN")
 	return out
+
+
+## 3.27: o número do atleta na ESPN (a busca acha pelo nome; a ficha vem pelo número).
+static func espn_id(raw: String, key: String) -> String:
+	var answer: Variant = JSON.parse_string(raw)
+	if not answer is Dictionary or not answer.get("results") is Array:
+		return ""
+	for group: Variant in answer.results:
+		if not group is Dictionary or not group.get("contents") is Array:
+			continue
+		for row: Variant in group.contents:
+			if not row is Dictionary or _text(row.get("sport", "")) != "mma" or not _matches(_text(row.get("displayName", "")), key):
+				continue
+			var link: Variant = row.get("link")
+			var web := _text(link.get("web", "")) if link is Dictionary else ""
+			var found := RegEx.create_from_string("/id/(\\d+)").search(web)
+			if found != null:
+				return found.get_string(1)
+	return ""
+
+
+## 3.27: a ficha do atleta na ESPN, no formato da ficha do jogo. Só o que a ficha traz.
+## {apelido, altura (cm), envergadura (cm), nascimento [ano, mês, dia], base ("canhoto"/"destro"),
+##  equipe, cartel [v, d, e], pais (nome), categoria, fonte}.
+static func espn_info(raw: String) -> Dictionary:
+	var answer: Variant = JSON.parse_string(raw)
+	if not answer is Dictionary:
+		return {}
+	var a: Variant = answer.get("athlete", answer)
+	if not a is Dictionary or _text(a.get("displayName", "")) == "":
+		return {}
+	var out := {"nome": _text(a.displayName), "fonte": "ESPN"}
+	var nick := _text(a.get("nickname", "")).strip_edges()
+	if nick != "" and nick.length() <= 40:
+		out["apelido"] = nick
+	var h := _inches(_text(a.get("displayHeight", "")))
+	if h > 0.0:
+		out["altura"] = roundi(h * 2.54)
+	var r := _inches(_text(a.get("displayReach", "")))
+	if r > 0.0:
+		out["envergadura"] = roundi(r * 2.54)
+	var dob := _text(a.get("displayDOB", "")).split("/")
+	# A ficha da ESPN escreve dia/mês/ano (Khamzat Chimaev: 1/5/1994, nascido em 1º de maio).
+	if dob.size() == 3 and dob[2].is_valid_int() and dob[0].is_valid_int() and dob[1].is_valid_int() and int(dob[1]) <= 12:
+		out["nascimento"] = [int(dob[2]), int(dob[1]), int(dob[0])]
+	var stance: Variant = a.get("stance")
+	var stance_text := _text(stance.get("text", "")) if stance is Dictionary else ""
+	if stance_text.to_lower() in ["southpaw", "orthodox", "switch"]:
+		out["base"] = {"southpaw": "canhoto", "orthodox": "destro", "switch": "troca"}[stance_text.to_lower()]
+	var team: Variant = a.get("association")
+	if team is Dictionary and _text(team.get("name", "")) != "":
+		out["equipe"] = _text(team.name)
+	if _text(a.get("citizenship", "")) != "":
+		out["pais"] = _text(a.citizenship)
+	var wc: Variant = a.get("weightClass")
+	if wc is Dictionary and _text(wc.get("text", "")) != "":
+		out["categoria"] = _text(wc.text)
+	var summary: Variant = a.get("statsSummary")
+	if summary is Dictionary and summary.get("statistics") is Array:
+		for st: Variant in summary.statistics:
+			if st is Dictionary and _text(st.get("name", "")) == "wins-losses-draws":
+				var parts := _text(st.get("displayValue", "")).split("-")
+				if parts.size() == 3 and parts[0].is_valid_int() and parts[1].is_valid_int() and parts[2].is_valid_int():
+					out["cartel"] = [int(parts[0]), int(parts[1]), int(parts[2])]
+	return out
+
+
+## Texto de um campo do JSON: null (campo vazio na ESPN) vira "".
+static func _text(v: Variant) -> String:
+	return "" if v == null else str(v)
+
+
+## 6' 2" → 74; 75" → 75.
+static func _inches(text: String) -> float:
+	var t := text.replace("\"", "").strip_edges()
+	if t == "":
+		return 0.0
+	if "'" in t:
+		var ft := t.get_slice("'", 0).strip_edges()
+		var inch := t.get_slice("'", 1).strip_edges()
+		if not ft.is_valid_int():
+			return 0.0
+		return float(int(ft)) * 12.0 + (float(inch) if inch.is_valid_float() else 0.0)
+	return float(t) if t.is_valid_float() else 0.0
 
 
 ## Sherdog: a busca por nome leva à ficha; a ficha tem a foto oficial do atleta.
