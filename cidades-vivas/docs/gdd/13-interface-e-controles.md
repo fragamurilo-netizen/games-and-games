@@ -55,9 +55,95 @@ correndo, olhar do NPC). Opção de acessibilidade liga indicadores extras.
 - **Teclado e mouse** (principal): WASD anda, mouse aponta e mira, clique interage, roda dá
   zoom, Q/E giram câmera, teclas de atalho para celular, mapa, inventário, agachar, correr.
 - **Controle** (suporte completo): analógico esquerdo anda, direito mira e gira câmera,
-  gatilhos atiram e aceleram, roda de interação no botão de ação.
+  gatilhos atiram e aceleram, roda de interação no botão de ação. O **DualSense** (controle
+  do PS5) é controle de primeira classe, com tudo o que ele tem de especial (13.3.1).
 - **Direção**: acelerar, frear, ré, freio de mão, buzina, farol, pisca, câmera de ré.
-- Todas as teclas remapeáveis.
+- Todas as teclas e botões remapeáveis.
+- O jogo inteiro, do menu inicial aos créditos, dá para jogar **só com o controle**, sem
+  tocar no teclado nem no mouse. Nenhuma tela, minijogo ou missão depende do mouse.
+
+### 13.3.1 DualSense
+
+Requisito do dono: o jogo tem de ser jogável com o DualSense, por USB e por Bluetooth, e
+aproveitar o controle em vez de tratá-lo como um controle genérico.
+
+**Reconhecimento e ícones**
+- Ligou o DualSense, o jogo reconhece sozinho e troca **todos** os ícones de botão da tela
+  (dicas, menus, tutoriais, celular) para os símbolos do PlayStation: Xis, Círculo,
+  Quadrado, Triângulo, L1/R1, L2/R2, L3/R3, Create, Options, touchpad e botão PS.
+- Mexeu no teclado ou no mouse, os ícones voltam para as teclas na hora; pegou o controle de
+  novo, voltam para o DualSense. Nada de reiniciar nem de escolher em menu.
+- Controle desconectado no meio do jogo: pausa na hora com o aviso "Controle desconectado".
+- Bateria fraca: aviso discreto no canto, uma vez.
+
+**Mapa padrão (a pé)**
+
+| Botão | Ação |
+|---|---|
+| Analógico esquerdo | andar (inclinação define andar, trotar) |
+| L3 | correr (alterna) |
+| Analógico direito | girar a câmera; com L2, mirar |
+| R3 | centralizar a câmera atrás do personagem |
+| Xis | interagir / confirmar (segurar abre a roda de interação) |
+| Círculo | agachar / cancelar / voltar |
+| Quadrado | golpe, empurrar, pegar do chão |
+| Triângulo | entrar e sair de veículo, chamar táxi (segurar) |
+| L2 | mirar ou guarda alta na luta |
+| R2 | atirar ou golpe forte |
+| L1 / R1 | roda de armas e itens / recarregar |
+| Direcional | atalhos: ↑ celular, ↓ inventário, ← binóculo, → lanterna |
+| Touchpad | toque: mapa; deslizar para os lados: troca de aba no mapa e no celular |
+| Options | pausa e menu |
+| Create | foto (modo foto) |
+
+**Mapa padrão (dirigindo)**: R2 acelera, L2 freia e dá ré, Quadrado é o freio de mão,
+L3 buzina (segurar: sirene em viatura), R3 olha para trás, direcional liga farol e pisca,
+Triângulo sai do veículo, touchpad abre o mapa com a rota.
+
+**Gatilhos adaptáveis** (resistência e vibração do L2 e do R2), com dados por arma e por
+veículo em JSON (`data/items.json` e `data/vehicles.json`, campo `gatilho`):
+- Armas: pistola tem um ponto de resistência e "estalo" no disparo; revólver, gatilho
+  duro e longo; automática vibra no R2 enquanto atira; arma sem munição deixa o R2 frouxo,
+  sem resistência. Faca e soco: R2 leve, com tranco curto no impacto.
+- Veículos: freio (L2) endurece quando a roda trava; acelerador (R2) vibra quando a roda
+  patina na chuva ou na areia; moto e carro velho com resistência diferente de carro novo.
+- Ofícios e atividades: puxar a vara de pesca, remar, puxar o arco, apertar a ferramenta.
+- Opção de intensidade: Desligado, Leve, Normal, Forte.
+
+**Vibração detalhada (háptica)**: o controle "conta" o chão e o mundo.
+- Passos com textura diferente: areia, pedra portuguesa, asfalto, barro, piso de casa.
+- Chuva fina ou forte batendo, trovão próximo, motor ligado e marcha trocando, buraco e
+  quebra-mola, ondas na lancha e no jet ski.
+- Golpe recebido do lado de onde veio; tiro perto; coração acelerado com pouca vida.
+- Celular vibrando no bolso quando chega mensagem ou ligação.
+- Opção de intensidade separada da dos gatilhos.
+
+**Barra de luz**
+- Cor padrão: azul do mar de Porto Aurora; muda com a cidade em que o jogador está.
+- Procurado pela polícia: pisca vermelho e azul no ritmo da sirene, mais rápido com mais
+  estrelas.
+- Pouca vida: pulsa vermelho fraco. Opção para desligar a barra de luz.
+
+**Alto-falante e microfone**
+- Ligação no celular do jogo sai pelo alto-falante do controle, como um telefone de
+  verdade; notificação do celular também (opção: desligar ou mandar para a TV).
+- O microfone do controle não é usado (o jogo não tem online nem comando de voz).
+
+**Giroscópio (opcional)**: mira fina com o movimento do controle, ligada só enquanto o
+L2 estiver apertado, com sensibilidade ajustável. Desligado por padrão.
+
+**Técnico**
+- O Godot lê o DualSense como controle comum (analógicos, botões, gatilhos, touchpad
+  como clique). Gatilhos adaptáveis, háptica detalhada, barra de luz e alto-falante
+  precisam de um módulo próprio (GDExtension) que fala com o controle; o que o Godot da
+  versão em uso já expuser sozinho é usado direto. Conferir isso no marco 1.
+- Todos os efeitos passam por um único `Rumble` / `PadFx` com perfis em JSON
+  (`data/pad_fx.json`): o código pede "passo_areia" ou "gatilho_pistola", nunca valores
+  soltos. Controle comum (Xbox e outros) recebe a versão simples: vibração de dois motores.
+- Por USB tudo funciona; por Bluetooth, o que o sistema permitir (o jogo detecta e avisa
+  no menu de opções quando algum efeito não está disponível).
+- Teste automático: toda ação do jogo tem botão no mapa padrão, nenhum botão tem duas
+  ações no mesmo contexto, e toda tela tem foco navegável pelo direcional.
 
 ## 13.4 Tempo e ritmo
 

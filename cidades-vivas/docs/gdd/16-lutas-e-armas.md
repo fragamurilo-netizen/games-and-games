@@ -115,4 +115,4 @@ em crime, e a perícia liga você ao crime antigo). Número raspado é crime a m
 - **Táticas dos NPCs**: flanquear, avançar em dupla, cercar, recuar ferido, arrastar
   companheiro, pedir reforço pelo rádio, fugir quando o líder cai.
 - **Balística simples**: queda e espalhamento por arma; bala perdida existe e acerta
-  quem estiver na linha (exceto menores, cap. 4.5), gerando investigação.
+  quem estiver na linha (exceto crianças e adolescentes, cap. 4.5), gerando investigação.

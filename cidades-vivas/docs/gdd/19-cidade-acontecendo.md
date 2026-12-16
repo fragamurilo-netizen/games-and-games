@@ -108,5 +108,5 @@ as histórias muito além dos 10 mil tipos.
 - O `sim_test --dias=30` mede variedade: quantos tipos distintos aconteceram, quanto se
   repetem, se algum aconteceu sem causa válida (falha o teste).
 - Acontecimentos envolvendo menores seguem as regras do cap. 4.5 e 7.5: eles podem
-  estar em eventos familiares e escolares, nunca como alvo de violência ou em qualquer
-  conteúdo adulto.
+  estar em eventos familiares e escolares; adolescentes também em brigas de turma (sem
+  morte); nunca em conteúdo adulto.

@@ -12,6 +12,9 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 
 ## Capítulos
 
+**Progresso**: o que já foi feito e o que falta, marco a marco, está em
+[PROGRESSO.md](PROGRESSO.md) (checklist atualizado a cada entrega).
+
 | # | Arquivo | Assunto |
 |---|---|---|
 | 0 | este | visão, pilares, réguas de qualidade, números de escala |
@@ -27,7 +30,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 10 | [10-transporte.md](10-transporte.md) | trânsito inteligente, transporte público, veículos do jogador, estradas |
 | 11 | [11-elenco.md](11-elenco.md) | personagens da história por cidade e arcos secundários |
 | 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
-| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, salvar, opções, acabamento de primeira |
+| 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles (teclado e mouse, controle e DualSense completo), salvar, opções, acabamento de primeira |
 | 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
 | 15 | [15-atividades.md](15-atividades.md) | mais de 3.500 atividades: sinuca, surf, esportes, cavalos, fazenda, ofícios, lazer |
 | 16 | [16-lutas-e-armas.md](16-lutas-e-armas.md) | estilos de luta, NPCs que reagem e lutam, quem anda armado, ~85 armas, tiroteio |
@@ -45,6 +48,8 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 28 | [28-assistir-e-observar.md](28-assistir-e-observar.md) | ir ao jogo do começo ao fim, partida lance a lance, tudo que se pode assistir, observar e seguir moradores; modo Observador (viver normal) |
 | 29 | [29-comprar-e-possuir.md](29-comprar-e-possuir.md) | comprar casas, carros, motos, barcos, aviões, hangares e muito mais; como se compra, papelada, onde guardar |
 | 30 | [30-historia-mare-alta.md](30-historia-mare-alta.md) | a história completa: 57 missões, escolhas, 6 finais, amostras de diálogo |
+| 30a | [historia/mare-alta-elenco.md](historia/mare-alta-elenco.md) | Maré Alta: elenco ampliado (enviado pela Marcia) |
+| 30b | [historia/mare-alta-campanha.md](historia/mare-alta-campanha.md) | Maré Alta: catálogo da campanha (enviado pela Marcia) |
 | 31 | [31-celular.md](31-celular.md) | celular funcional: aparelho, 21 aplicativos, interface Aurora OS |
 | 32 | [32-regras-de-realismo.md](32-regras-de-realismo.md) | regras de realismo do mundo aberto e os testes que as guardam |
 | 33 | [33-simulacao-a-fundo.md](33-simulacao-a-fundo.md) | como cada morador decide, planeja, lembra, gasta e comete crime; economia; um dia na vida de 4 moradores |
@@ -170,8 +175,9 @@ primeiro e depois nos capítulos.
 
 ## Glossário
 
-- **ActionGate**: o ponto único do código que barra qualquer ação de dano, nudez, sedução ou
-  sexo contra menores de 18 anos. Tem teste automático no CI (cap. 7.5).
+- **ActionGate**: o ponto único do código que decide cada ação por faixa de idade: criança
+  intocável, adolescente em briga sem morte e namoro só entre adolescentes, nada de nudez,
+  sedução ou sexo com menores de 18. Tem teste automático no CI (cap. 7.5).
 - **Camadas de simulação**: Perto (todo quadro), Bairro (4×/s), Cidade (por evento de agenda) e
   Mundo (1×/h de jogo). O morador muda de camada sem salto (cap. 7.3).
 - **Célula**: quadrado de 256 m que entra e sai da memória conforme o jogador anda; prédios
@@ -218,6 +224,7 @@ personagem), nunca como galhofa do jogo com o próprio mundo.
 - **Sexo só entre adultos.** Moradores têm vida sexual; cenas entre adultos são mostradas
   de verdade, com realismo, mas sem ser explícitas (cap. 5). Crianças e adolescentes ficam **totalmente fora**
   de qualquer conteúdo sexual, de nudez ou de vida noturna adulta.
-- **Crianças e adolescentes não podem ser mortos nem atacados.** Eles existem na vida
-  simulada (escola, família, brincadeira) e são protegidos pelo código (cap. 4.5).
+- **Crianças não podem ser atacadas; adolescentes brigam, mas nunca morrem.** Eles existem
+  na vida simulada (escola, família, turma, brincadeira) e são protegidos pelo código
+  (cap. 4.5). Adolescentes podem namorar só entre eles, de forma inocente (cap. 42.0).
 - Não tem violência sexual, nunca, em nenhuma forma.

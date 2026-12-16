@@ -173,7 +173,7 @@ assaltar os assaltantes ou só assistir no jornal do dia seguinte.
 | Fase | Como a IA muda |
 |---|---|
 | **Criança** | curiosidade, brincadeira, birra, medo do escuro e de bicho, imitar os pais, obedecer ou não. Fica perto de um adulto responsável, vai à escola, faz amigos. Protegida pelo código: não pode ser atacada e fica fora de todo conteúdo adulto (cap. 4.5). No perigo, os adultos em volta a protegem primeiro |
-| **Adolescente** | turma, celular, rebeldia, escola, primeiro bico, futebol, música, conflito com os pais, vergonha. Fora de romance, sexo, nudez e vida noturna adulta (cap. 5 e 42). Também não pode ser atacado |
+| **Adolescente** | turma, celular, rebeldia, escola, primeiro bico, futebol, música, conflito com os pais, vergonha. primeiro namoro só com outro adolescente (cap. 42.0). Fora de sexo, nudez e vida noturna adulta (cap. 5). Entra em briga, mas nunca morre (cap. 4.5) |
 | **Jovem adulto** | festa, faculdade, primeiro emprego, namoro, sair de casa, arriscar mais |
 | **Adulto** | trabalho, contas, filhos, casa, saúde começando a pesar, menos tempo livre |
 | **Idoso** | rotina firme, praça, dominó, igreja, novela, netos, consultas; memória que falha (esquece a chave, repete a história); solidão; sabedoria e teimosia; alguns com demência, que confunde datas e pessoas |

@@ -1058,11 +1058,19 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var node := ObjectBuilder.instantiate(pl["obj"], vi)
 		node.position = pl["local"]
 		node.rotation.y = yaw
-		c.b.floor_nodes[fi].add_child(node)
+		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
+		if loose:
+			# solto: vira corpo rígido (congelado até alguém esbarrar); sem colisão estática
+			var lxf := Transform3D(Basis(Vector3.UP, yaw), pl["local"])
+			prop = PhysProp.make(def, pl["obj"], node, lxf)
+			c.b.floor_nodes[fi].add_child(prop)
+		else:
+			c.b.floor_nodes[fi].add_child(node)
 		var size := DB.v3(def.get("tam", [0.5, 0.5, 0.5]))
 		var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 		size = Vector3(tam[0], tam[2] if tam.size() > 2 else 0.8, tam[1])
-		if def.get("bloqueia", true):
+		if def.get("bloqueia", true) and not loose:
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = Vector3(max(size.x - 0.06, 0.05), max(size.y, 0.05), max(size.z - 0.06, 0.05))
@@ -1084,6 +1092,9 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var unit: String = Building.unit_name(rd, fi, c.b.kind)
 		var gxf := xf * Transform3D(Basis(Vector3.UP, yaw), pl["local"])
 		var uid := index.add_object(pl["obj"], gxf, c.b, unit, pl["room"], fi, vi, node)
+		if prop:
+			prop.index = index
+			prop.index_uid = uid
 		c.b.object_uids.append(uid)
 		if "cama" in def.get("tags", []) and c.b.units.has(unit):
 			c.b.units[unit]["beds"].append(uid)

@@ -18,6 +18,7 @@ var looks: Dictionary = {}
 var vehicles: Dictionary = {}
 var lines: Dictionary = {}
 var crimes: Dictionary = {}
+var actions: Dictionary = {}        # catálogo do ActionGate (data/actions.json)
 var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var buildings: Dictionary = {}
@@ -46,6 +47,7 @@ func load_all() -> void:
 	vehicles = _by_id(_read("vehicles.json", []))
 	lines = _read("lines.json", {})
 	crimes = _by_id(_read("crimes.json", []))
+	actions = _by_id(_read("actions.json", []))
 	loot = _read("loot.json", {})
 	surfaces = _read("surfaces.json", {})
 	buildings = _read_dir("buildings")

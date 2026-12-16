@@ -82,11 +82,25 @@ Um único ponto do código (`scripts/core/action_gate.gd`, a criar) decide se um
 acontecer entre um ator e um alvo. Toda ação de dano, combate, sedução, intimidade, nudez e
 acesso a lugar adulto passa por ele. Regras fixas, sem opção de menu que desligue:
 
-- Alvo com menos de 18 anos: **nenhum dano, nenhum ataque, nenhuma ação sexual, de nudez ou
-  de sedução**, nenhuma entrada em lugar adulto.
+As idades se dividem em três faixas: **criança** (0 a 12), **adolescente** (13 a 17) e
+**adulto** (18+). O catálogo de ações mora em `data/actions.json`; cada ação tem categorias
+(`dano`, `letal`, `arma`, `briga`, `romance_jovem`, `seducao`, `sexual`, `nudez`,
+`lugar_adulto`...) e o código só pergunta `ActionGate.allows(acao, ator, alvo)`.
+
+- **Criança**: nenhum dano, nenhum ataque, nenhuma ação de romance, sexual, de nudez ou de
+  sedução, nenhuma entrada em lugar adulto.
+- **Adolescente**: briga corporal permitida (cap. 4.5), mas o dano é sempre não letal
+  (`ActionGate.max_damage` deixa a vida em 1 e o adolescente cai nocauteado); armas, fogo,
+  explosão e atropelamento não o atingem. Nada de sedução, sexo, nudez ou lugar adulto.
+  Namoro inocente só com outro adolescente (cap. 42.0).
+- **Adulto**: tudo o que o jogo prevê, com as regras de consentimento.
 - Ação sexual exige dois (ou mais) adultos, conscientes e com consentimento do sistema.
-- Nenhuma ação de violência sexual existe no catálogo.
-- Teste automático (`check`) tenta todas as ações contra menores e falha o CI se uma passar.
+- `romance_jovem` exige dois adolescentes NPCs com no máximo 2 anos de diferença. Adulto e
+  jogador nunca participam.
+- Nenhuma ação de violência sexual existe no catálogo, e o `check` falha se uma aparecer.
+- Teste automático (`check`) tenta todas as ações do catálogo contra pessoas de todas as
+  idades de 0 a 17 e falha o CI se uma ação proibida passar, se um adolescente morrer ou se
+  uma criança perder vida.
 
 ## 7.6 Áudio
 

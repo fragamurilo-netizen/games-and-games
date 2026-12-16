@@ -1,5 +1,9 @@
 # 30. História: "Maré Alta" — missões, personagens e diálogos
 
+> **Material ampliado:** o catálogo da campanha (artigos por missão e arco) está em
+> [historia/mare-alta-campanha.md](historia/mare-alta-campanha.md), e o elenco em
+> [historia/mare-alta-elenco.md](historia/mare-alta-elenco.md). Onde houver diferença, o material ampliado prevalece.
+
 Aprofunda o cap. 6.2. Drama policial adulto e realista, no tom de uma boa série
 brasileira (cap. 0, "Tom"). **57 missões** principais em prólogo, cinco capítulos e
 epílogo, mais os arcos secundários (cap. 11.6) e as missões emergentes (cap. 6.3).

@@ -1,0 +1,155 @@
+# Progresso — o que já foi feito e o que falta
+
+Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
+quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
+
+Última atualização: 16/12/2026.
+
+## Resumo
+
+| Marco | Situação |
+|---|---|
+| 0 · Base | feito (PRs 157 e 158) |
+| 1 · Fundação técnica | em andamento |
+| 2 a 14 | não começados |
+
+## Marco 0 · Base (PRs 157 e 158)
+
+- [x] Porto Aurora inicial: orla, praia, morros, quadras, ruas de mão e contramão (#157)
+- [x] Prédios montados por planta em texto, com interior andável e corte de paredes (#157)
+- [x] Trânsito com ~40 veículos, semáforos, PARE, ônibus nos pontos e táxis (#157)
+- [x] Moradores com família, necessidades, empregos, rotina e relações (#157)
+- [x] Crime, testemunhas, estrelas e polícia (#157)
+- [x] Nomes brasileiros por época e região (#158)
+- [x] GDD completo, 46 capítulos e dossiês das cidades (#159)
+
+## Marco 1 · Fundação técnica
+
+**Segurança e regras**
+- [x] `ActionGate` com catálogo de ações e regras por idade (#161)
+- [x] Teste automático por idade no `check`, 0 a 17 anos (#161)
+
+**Interiores**
+- [x] Interior continua visível ao sentar, deitar ou usar um móvel (#161)
+- [ ] Interiores só aparecem ao abrir a porta (cap. 1.7)
+- [ ] Raio-x só dentro do prédio do jogador
+- [ ] Gerador de interiores únicos coerentes com a fachada (cap. 14.7)
+
+**Mundo e streaming**
+- [ ] Streaming por células (fim do travamento ao carregar) (cap. 7.4)
+- [ ] Streaming por andar
+- [ ] Mapa de Costa Verde inteiro em base (terreno, litoral, rios, rodovias)
+
+**Simulação**
+- [ ] Camadas de simulação Perto / Bairro / Cidade (cap. 7.3)
+- [ ] Teste de consistência entre camadas (cap. 33.9)
+- [ ] Núcleo da simulação em C++
+
+**Física e colisão** (cap. 1.6 e 7.2)
+- [x] Jolt como motor de física, com massa e tipo físico por objeto (#161)
+- [x] Objetos leves e médios que tombam, voam e rolam (#161)
+- [x] Carro arremessa ou empurra objetos e sofre dano pela velocidade do impacto (#161)
+- [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
+- [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
+- [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Soco empurra objetos soltos (#161)
+- [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
+- [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
+- [ ] Veículo com suspensão e pneus de verdade (hoje é física de arcade)
+- [ ] Pessoas empurradas pelo carro em baixa velocidade (hoje só atropelamento)
+- [ ] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23)
+- [ ] Vidro que quebra, cerca que quebra, hidrante que esguicha
+- [ ] Areia, lama e água mudando como se anda e dirige
+- [ ] Deformação da lataria por região e peças que soltam
+
+**Salvar**
+- [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
+
+**Controles**
+- [ ] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1)
+
+## Marco 2 · Corpo e movimento
+- [ ] Esqueleto de 65 ossos
+- [ ] Captura própria + motion matching
+- [ ] IK de pés e mãos
+- [x] Ragdoll básico: soco forte, atropelamento, tiro e arremesso derrubam o corpo (#161)
+- [ ] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado)
+- [ ] Rosto e emoções
+- [ ] Criador de personagem
+- [ ] Corpo que muda (cap. 27)
+- [ ] Primeira pessoa
+
+## Marco 3 · Vida funda
+- [ ] Decisão em quatro camadas e planejador do dia
+- [ ] Memória e fofoca
+- [ ] Relações, família e gerações
+- [ ] Economia doméstica e trabalhos de verdade (cap. 25)
+- [ ] Acontecimentos naturais com diretor (cap. 19)
+- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43)
+- [ ] Amor e traição entre adultos (cap. 42)
+- [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
+- [ ] Camada de linguagem local opcional (cap. 44)
+
+## Marco 4 · Porto Aurora completa
+- [ ] Gerador de território, 6 zonas e 22 bairros
+- [ ] Serviços do dia a dia por bairro
+- [ ] Casa do protagonista (cap. 24)
+- [ ] Celular (cap. 31)
+- [ ] Comprar e possuir (cap. 29)
+- [ ] Trânsito realista (cap. 10 e 17)
+- [ ] Ônibus com itinerário e rodoviária (cap. 46)
+- [ ] Casas que fazem sentido (cap. 45)
+- [ ] Praia viva no nível da régua visual (cap. 21.10)
+
+## Marco 5 · Violência e emergências
+- [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
+- [ ] Lutas e armas (cap. 16)
+- [ ] Dano por região, sangue persistente, desmembramento (só adultos)
+- [ ] SAMU, polícia e bombeiros
+- [ ] Fogo que se alastra e destruição
+
+## Marco 6 · Noite e desejo
+- [ ] Atração, sedução, vida noturna (só adultos)
+- [ ] Motéis, Solar das Gaivotas, cenas não explícitas
+- [ ] Sete pecados, vícios e drogas (cap. 18)
+
+## Marco 7 · Crime fundo
+- [ ] Facções e favela com tráfico
+- [ ] Investigação, justiça e vida civil (cap. 36)
+- [ ] Presídio e assaltos planejados
+
+## Marco 8 · Atividades e esporte
+- [ ] Os ~120 minijogos (cap. 15)
+- [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
+- [ ] Eventos com público
+
+## Marco 9 · Primeira estrada e a serra
+- [ ] Rodovia Litorânea e Estrada da Serra
+- [ ] Vilarejos do Vale e linhas intermunicipais
+- [ ] Serra Azul completa e cavernas
+
+## Marco 10 · Metrópole
+- [ ] Nova Paulânia completa (7 zonas, 32 bairros)
+- [ ] Metrô, aeroporto, Paulânia Arena, reality
+
+## Marco 11 · Norte e capital
+- [ ] Ribeira do Norte completa (rio com cheia, barcos)
+- [ ] Planalto Central completa (aviões, cerrado, canaviais)
+
+## Marco 12 · História "Maré Alta"
+- [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
+- [ ] Unificar caps. 11 e 30 com o material ampliado
+- [ ] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md)
+- [ ] 57 missões, escolhas e 6 finais (cap. 30)
+- [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
+
+## Marco 13 · Cultura e mundo
+- [ ] Sotaques e falas, fé, futebol estadual, carnaval
+- [ ] Calendário completo, rádios e TV, moda, saúde
+- [ ] Natureza, desastres e microdetalhes
+
+## Marco 14 · Acabamento
+- [ ] Interface no padrão do cap. 13.7
+- [ ] Opções, acessibilidade e legendas
+- [ ] DualSense completo: gatilhos, háptica, barra de luz, alto-falante
+- [ ] Áudio completo e otimização final

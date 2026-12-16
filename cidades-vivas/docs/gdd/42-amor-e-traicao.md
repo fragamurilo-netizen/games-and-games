@@ -9,10 +9,31 @@ Este capítulo aprofunda o que os cap. 2.7, 5 e 33.4 já definem. Onde algum del
 raso, vale este.
 
 **Regras que não mudam**
-- **Romance, atração, namoro e sexo só entre adultos (18+).** Crianças e adolescentes têm
-  amizades, família, escola e brigas, mas ficam fora deste sistema inteiro: nunca são alvo,
-  participante nem tema de romance ou desejo. O `ActionGate` (cap. 7.5) barra e o teste do CI
-  confere que nenhum par romântico tem alguém com menos de 18 anos.
+- **Romance adulto, atração, sedução e sexo só entre adultos (18+).** Crianças e
+  adolescentes ficam fora deste sistema inteiro: nunca são alvo, participante nem tema de
+  desejo. O `ActionGate` (cap. 7.5) barra e o teste do CI confere que nenhum par do sistema
+  adulto tem alguém com menos de 18 anos.
+- A única exceção é o **namoro adolescente** (42.0), um sistema à parte e inocente.
+
+## 42.0 Namoro adolescente (só entre eles)
+
+Decisão do dono (dez/2026): adolescentes podem ter romance **entre eles**, no tom de uma
+novela teen ou de um simulador de vida, nunca adulto.
+
+- **Quem**: só dois moradores de 13 a 17 anos, com no máximo 2 anos de diferença. Nenhum
+  adulto participa, e **o jogador nunca é parte** (nem paquera, nem é alvo).
+- **O que existe**: paquera na escola, bilhete e mensagem no celular, "ficar a fim", pedir
+  em namoro, andar de mão dada, abraço, dividir um sorvete, ir juntos à praia ou ao
+  cinema com a turma, selinho no máximo, ciúme, briguinha, terminar e chorar com os amigos.
+- **O que não existe**: nada de nudez, cama, cena íntima, motel, festa adulta, bebida,
+  "noite fora" ou qualquer coisa do cap. 5. Não usa animação, fala nem lugar do sistema
+  adulto; tem catálogo próprio (`romance_jovem` em `data/actions.json`).
+- **Família**: pais podem gostar, implicar ou proibir; irmão mais velho zoa; vira fofoca
+  na escola e no bairro.
+- **Aos 18**: se os dois continuam juntos, o namoro passa para o sistema adulto deste
+  capítulo só a partir do aniversário de 18 dos dois.
+- **Testes**: nenhum par `romance_jovem` com adulto, com o jogador ou com diferença maior que
+  2 anos; nenhuma ação adulta em adolescente (falha o CI na hora).
 - Consentimento simulado em todo passo (cap. 5). Sem violência sexual, nunca.
 - Traição, ciúme e separação são tratados com o peso que têm na vida real, sem piada. Ninguém
   é "o corno" ou "a destruidora de lares" para o jogo: as pessoas é que falam isso umas das
@@ -294,7 +315,8 @@ públicas de comportamento e dados do registro civil (cap. 41.8). Ficam em JSON,
 e variam por idade, classe, religião e cidade.
 
 **Testes** (`sim_test --dias=365`):
-- Nenhum par romântico ou sexual tem alguém com menos de 18 anos (falha o CI na hora).
+- Nenhum par romântico adulto ou sexual tem alguém com menos de 18 anos, e todo namoro
+  adolescente é entre dois adolescentes (falha o CI na hora).
 - Todo caso tem logística possível: os dois estavam livres na agenda, o lugar existe e
   estava aberto, e o trajeto cabe no tempo.
 - Toda descoberta tem uma causa registrada (sinal, fofoca, flagrante); nada é sorteado.

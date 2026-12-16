@@ -1,5 +1,8 @@
 # 11. Elenco
 
+> **Material ampliado:** o elenco completo de Maré Alta (fichas, relações, vozes) está em
+> [historia/mare-alta-elenco.md](historia/mare-alta-elenco.md). Onde houver diferença, o material ampliado prevalece.
+
 Personagens fixos da história, todos originais. Eles **vivem na simulação** como qualquer
 morador (casa, rotina, família, memória), com camadas extras de diálogo e missões. Se um
 morrer fora da história, a trama se adapta (cap. 6.2).

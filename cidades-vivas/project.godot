@@ -42,9 +42,12 @@ window/stretch/aspect="expand"
 3d_physics/layer_3="veiculos"
 3d_physics/layer_4="portas"
 3d_physics/layer_5="agua"
+3d_physics/layer_6="transito"
+3d_physics/layer_7="objetos_soltos"
 
 [physics]
 
+3d/physics_engine="Jolt Physics"
 common/physics_ticks_per_second=60
 3d/default_gravity=19.6
 

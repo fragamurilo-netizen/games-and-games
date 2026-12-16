@@ -581,8 +581,14 @@ static func _build_props(r: Result) -> void:
 		var vi: int = int(p.get("cor", abs(hash("%s%s" % [obj, at])) % 97))
 		var node := ObjectBuilder.instantiate(obj, vi)
 		node.transform = xf
-		holder.add_child(node)
-		if def.get("bloqueia", true):
+		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
+		if loose:
+			prop = PhysProp.make(def, obj, node, xf)
+			holder.add_child(prop)
+		else:
+			holder.add_child(node)
+		if def.get("bloqueia", true) and not loose:
 			var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
@@ -599,7 +605,10 @@ static func _build_props(r: Result) -> void:
 			cs.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, hgt * 0.5, 0))
 			body.add_child(cs)
 		if def.get("slots", []).size() > 0 or def.get("atividades", []).size() > 0:
-			r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			var uid := r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			if prop:
+				prop.index = r.index
+				prop.index_uid = uid
 		if def.has("luz_rua"):
 			var lr: Dictionary = def["luz_rua"]
 			r.lamps.append(xf * DB.v3(lr["t"]) + Vector3(0, float(lr["t"][1]), 0))

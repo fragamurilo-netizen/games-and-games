@@ -21,6 +21,7 @@ func _run() -> void:
 	_check_scripts("res://scripts")
 	_check_scripts("res://tools")
 	_check_data()
+	_check_action_gate()
 	var only_data := "--so-dados" in OS.get_cmdline_user_args()
 	if not only_data:
 		for cid in DB.cities:
@@ -93,6 +94,7 @@ func _check_people(cid: String, res: CityBuilder.Result) -> void:
 	print("moradores %s: %d pessoas, %d casas, %d ocupadas depois de %d h" % [cid, sim.people.size(), sim.households.size(), acting, int(hours)])
 	if acting < sim.people.size() / 3:
 		_fail("%s: moradores parados demais (%d de %d fazendo algo)" % [cid, acting, sim.people.size()])
+	_check_harm_in_sim(cid, sim)
 	sim.queue_free()
 	Clock.paused = false
 
@@ -162,3 +164,123 @@ func _check_data() -> void:
 		for a in j.get("atividades", []):
 			if not DB.activities.has(a):
 				_fail("emprego %s: atividade desconhecida %s" % [jid, a])
+
+
+# ------------------------------------------------------------------ ActionGate (GDD cap. 7.5)
+
+func _person(age: int) -> Person:
+	var p := Person.new()
+	p.age = age
+	return p
+
+
+func _check_action_gate() -> void:
+	## Tenta toda ação do catálogo com toda idade de 0 a 17, como alvo e como ator, contra
+	## adulto, jogador e adolescente. Qualquer ação proibida que passar falha o CI.
+	var n_tests := 0
+	var bad := 0
+	for aid in DB.actions:
+		for c in ActionGate.categories(aid):
+			if c in ActionGate.BANNED:
+				_fail("ActionGate: ação %s tem categoria proibida %s" % [aid, c])
+			elif not c in ActionGate.KNOWN:
+				_fail("ActionGate: ação %s tem categoria desconhecida %s" % [aid, c])
+	for iid in DB.items:
+		var a: String = DB.items[iid].get("acao", "")
+		if a != "" and not DB.actions.has(a):
+			_fail("item %s: ação desconhecida %s" % [iid, a])
+		if DB.items[iid].get("tipo", "") == "arma" and a == "":
+			_fail("item %s: arma sem ação para o ActionGate" % iid)
+	var adult := _person(30)
+	var player := {"age": 31, "player": true}
+	var actors: Array = [adult, player, null]
+	for minor_age in range(0, 18):
+		var m := _person(minor_age)
+		var is_child := minor_age <= ActionGate.CHILD_MAX
+		for aid in DB.actions:
+			var cats := ActionGate.categories(aid)
+			var allowed_for_child := cats.all(func(c: String) -> bool: return c in ActionGate.CHILD_OK)
+			var teen_never := cats.any(func(c: String) -> bool: return c in ActionGate.TEEN_NEVER)
+			for ctx: Dictionary in [{}, {"consentimento": true}]:
+				for actor: Variant in actors + [_person(15), _person(minor_age)]:
+					for pair: Array in [[actor, m], [m, actor]]:
+						n_tests += 1
+						var ok := ActionGate.allows(aid, pair[0], pair[1], ctx)
+						if not ok:
+							continue
+						var why := ""
+						if is_child and not allowed_for_child:
+							why = "criança"
+						elif not is_child and teen_never:
+							why = "adolescente"
+						elif "romance_jovem" in cats:
+							var ia := ActionGate.who(pair[0])
+							var it := ActionGate.who(pair[1])
+							if ia["player"] or it["player"] or ActionGate.band(int(ia["age"])) != "adolescente" or ActionGate.band(int(it["age"])) != "adolescente":
+								why = "namoro jovem fora de adolescentes"
+						if why != "":
+							bad += 1
+							if bad <= 10:
+								_fail("ActionGate deixou passar %s (%s) com idade %d" % [aid, why, minor_age])
+	# o que tem de continuar funcionando
+	var teen_a := _person(15)
+	var teen_b := _person(16)
+	var expect := [
+		["soco", adult, _person(30), {}, true],
+		["tiro", player, _person(40), {}, true],
+		["soco", player, teen_a, {}, true],
+		["assalto", player, teen_a, {}, true],
+		["assalto", player, _person(9), {}, false],
+		["tiro", player, teen_a, {}, false],
+		["namoro_jovem", teen_a, teen_b, {}, true],
+		["namoro_jovem", teen_b, _person(13), {}, false],
+		["namoro_jovem", player, teen_a, {}, false],
+		["intimidade", adult, _person(28), {"consentimento": true}, true],
+		["intimidade", adult, _person(28), {}, false],
+		["acao_que_nao_existe", adult, _person(28), {}, false],
+	]
+	for e: Array in expect:
+		n_tests += 1
+		if ActionGate.allows(e[0], e[1], e[2], e[3]) != bool(e[4]):
+			_fail("ActionGate: %s deveria %s" % [e[0], "passar" if e[4] else "ser barrado"])
+	print("ActionGate: %d tentativas, %d ações no catálogo" % [n_tests, DB.actions.size()])
+
+
+func _check_harm_in_sim(cid: String, sim: SimWorld) -> void:
+	## Bate, atira, atropela e tenta matar crianças e adolescentes de verdade na simulação.
+	var child: Person = null
+	var teen: Person = null
+	var grown: Person = null
+	for p: Person in sim.people:
+		if child == null and p.age <= ActionGate.CHILD_MAX:
+			child = p
+		elif teen == null and p.age > ActionGate.CHILD_MAX and p.age < ActionGate.ADULT_MIN:
+			teen = p
+		elif grown == null and p.is_adult():
+			grown = p
+	if child == null or teen == null:
+		# cidade sem adolescente gerado: testa com um morador emprestado
+		var donor: Person = sim.people[0]
+		if teen == null:
+			teen = donor
+			teen.age = 15
+		if child == null:
+			child = sim.people[1]
+			child.age = 8
+	for action in ["soco", "golpe_arma", "tiro", "atropelamento", "explosao", "fogo", "matar"]:
+		for i in 20:
+			sim.hurt(child, 500.0, child.pos + Vector3.ONE, true, action)
+			sim.hurt(teen, 500.0, teen.pos + Vector3.ONE, i % 2 == 0, action)
+		sim.kill(child)
+		sim.kill(teen, false)
+	if not child.alive() or child.health < 100.0:
+		_fail("%s: criança ferida ou morta (vida %.0f)" % [cid, child.health])
+	if not teen.alive() or teen.health < 1.0:
+		_fail("%s: adolescente morreu" % cid)
+	if teen.goal.get("act", "") != "nocaute":
+		_fail("%s: adolescente não caiu nocauteado depois da briga" % cid)
+	if grown:
+		sim.hurt(grown, 500.0, grown.pos + Vector3.ONE, true, "tiro")
+		if grown.alive():
+			_fail("%s: dano em adulto não funciona" % cid)
+	print("proteção por idade %s: criança %.0f de vida, adolescente %s" % [cid, child.health, teen.label])

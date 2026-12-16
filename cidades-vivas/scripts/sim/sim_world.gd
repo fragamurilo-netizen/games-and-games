@@ -829,6 +829,12 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 
 
 func _finish(p: Person) -> void:
+	if p.goal.get("act", "") == "nocaute":
+		p.health = maxf(p.health, 40.0)
+		p.say(_line("agredido"), 3.0)
+	elif p.goal.get("act", "") == "caido_chao":
+		p.say(_line("agredido"), 3.0)
+		p.fear = maxf(p.fear, 0.7)
 	var jd: Dictionary = DB.jobs.get(p.job, {})
 	if p.goal.get("act", "") == jd.get("atividade", "#"):
 		p.money += int(jd.get("salario", 0))
@@ -916,7 +922,7 @@ func _try_couple_night(p: Person) -> bool:
 		var o: Dictionary = res.index.objects[uid]
 		if int(o["building"]) == p.home_bid and o["unit"] == p.home_unit and (o["slots"] as Array).size() >= 2 and o["slots"][0]["user"] < 0 and o["slots"][1]["user"] < 0:
 			bed = o
-	if bed.is_empty():
+	if bed.is_empty() or not ActionGate.allows("intimidade", p, spouse, {"consentimento": true}):
 		return false
 	_release(spouse)
 	_go_use(p, "intimidade", bed["uid"], 0)
@@ -999,18 +1005,61 @@ func flee(p: Person, from: Vector3) -> void:
 		p.say(_line("panico"), 3.0)
 
 
-func hurt(p: Person, dmg: float, from: Vector3, by_player := true) -> void:
+## Dano numa pessoa. Passa pelo ActionGate: criança não recebe dano nenhum (só se assusta e
+## foge); adolescente nunca morre, cai nocauteado. Devolve o dano aplicado.
+func hurt(p: Person, dmg: float, from: Vector3, by_player := true, action := "soco") -> float:
 	if p.state == Person.DEAD:
-		return
-	p.health -= dmg
+		return 0.0
+	var actor: Variant = {"age": 31, "player": true} if by_player else {"age": 30}
+	if not ActionGate.allows(action, actor, p):
+		p.fear = 1.0
+		if p.goal.get("act", "") != "nocaute":
+			flee(p, from)
+		return 0.0
+	var applied := ActionGate.cap_damage(p, p.health, dmg)
+	p.health -= applied
 	if p.health <= 0.0:
 		kill(p, by_player)
+	elif p.health <= 1.0 and ActionGate.band(p.age) == "adolescente":
+		knock_out(p)
 	else:
 		p.say(_line("agredido"), 3.0)
 		flee(p, from)
+	return applied
+
+
+## Derrubado (empurrão forte, carro, objeto): fica no chão uns instantes e levanta.
+func fall_down(p: Person, minutes := 4.0) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "caido_chao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + minutes
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Caído"
+
+
+## Cai e fica um tempo no chão; depois levanta com pouca vida e vai embora.
+func knock_out(p: Person, minutes := 25.0) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.health = maxf(p.health, 1.0)
+	p.goal = {"act": "nocaute", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + minutes
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Nocauteado"
+	p.line = ""
+	p.remember(Clock.minutes, "Apanhou e desmaiou")
 
 
 func kill(p: Person, by_player := true) -> void:
+	if not ActionGate.allows("matar", {"age": 31, "player": true} if by_player else {"age": 30}, p):
+		return
 	_release(p)
 	p.state = Person.DEAD
 	p.pose = "morto"
