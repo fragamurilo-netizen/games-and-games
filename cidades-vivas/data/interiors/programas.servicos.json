@@ -128,7 +128,9 @@
     "onde": "fileiras",
     "eixo": "frente",
     "corredor": 1.6,
-    "max": 16
+    "max": 160,
+    "quebra": 5,
+    "dupla": true
    },
    {
     "obj": [
@@ -235,7 +237,9 @@
     "onde": "fileiras",
     "eixo": "frente",
     "corredor": 2.6,
-    "max": 14
+    "max": 160,
+    "quebra": 6,
+    "dupla": true
    },
    {
     "obj": [

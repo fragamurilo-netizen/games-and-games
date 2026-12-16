@@ -50,6 +50,8 @@ jobs:
         run: bash tools/ci_run.sh interior_test --n=48
       - name: Prédios de serviço por dentro (escola, saúde, polícia, hotel, mercado)
         run: bash tools/ci_run.sh civic_test
+      - name: Prédios de serviço no mapa (cotas, nomes, amostra montável)
+        run: bash tools/ci_run.sh civic_map_test
       - name: Prédios de Costa Verde por dentro ao chegar perto
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)

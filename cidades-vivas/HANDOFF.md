@@ -531,10 +531,24 @@ fileiras (carteiras, gôndolas, bancos) agora são montadas de uma vez e o camin
 fim (`_rows` → `_rows_pass`, `_fits_direct`): a faculdade de 4 andares caiu de 15 s para 2 s.
 Fileiras de carteira usam corredor de 0,62 m e passagem central (senão a busca de caminho recusa).
 
+**Ligado ao mapa** (`scripts/world/costa_verde/civic_plan.gd`, `data/world/servicos.json`):
+`CivicPlan.of(data, InteriorStreamer.REGIONS)` lê o `predios.dat` uma vez (~0,5 s), estima os
+moradores por bairro e escolhe, por cota, quais prédios viram posto, creche, mercado, base
+comunitária (por bairro) e UPA, hospital, bombeiros, delegacia, batalhão, atacarejo, hotel,
+faculdade (por cidade); pousada em vila/serra/litoral. Todo `campus` é escola (pública ou
+particular pela classe do bairro). Nomes sérios e sem repetir na cidade ("UBS …", "Hospital
+Municipal Dra. …", "3ª Delegacia de Polícia", "Escola Estadual Professora …"), sobrenomes que
+soam como piada ficam de fora. No streamer: `spec_for` → `_civic_spec` põe uso, nome, rede e
+letreiro (cores por uso em `SIGNS`); torre e lâmina entram; prédio de morar vira quitinete
+(bairro D/E, centro velho) ou alto padrão (bairro A); lado máximo de 70 m só para serviço.
+Hoje: 1.688 prédios de serviço no mapa. Teste: `-- --tool=civic_map_test [--v]` (na verificação).
+Mobiliador: fileiras com `quebra` (corredor transversal) e `dupla` (gôndolas e porta-paletes de
+costas): mercado e atacarejo cheios.
+
 **Próximos passos**
 1. (feito) `civic_test` passando e na verificação do GitHub.
 2. Fotos por dentro: `preview_building --gerar=uso:semente:w:d:andares:classe --fotos=dentro`.
-3. Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
+3. (feito, ver acima) Ligar ao mapa: escolher em tempo de execução (os ids do `predios.dat` mudam a cada bake)
    quais prédios viram serviço, por cotas por população (UBS 1/12 mil, UPA e hospital ≥1 por
    cidade, bombeiros 1/60 mil, delegacia 1/50 mil, batalhão 1 por cidade >100 mil, base
    comunitária 1 por favela, hotel 2–6 por cidade, pousada em vila/serra/litoral, supermercado

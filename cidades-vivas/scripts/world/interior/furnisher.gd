@@ -1437,23 +1437,38 @@ static func _rows_pass(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary
 	var ext_v := tam.x if not across else tam.y
 	var door_u: float = (door["p"] as Vector2).dot(u_axis)
 	var placed := 0
+	# "quebra": a cada tantas peças a fileira abre uma passagem (corredor transversal de mercado);
+	# "dupla": fileiras de costas uma para a outra, aos pares (gôndola dupla, porta-palete)
+	var brk := int(rule.get("quebra", 0))
+	var pairs := bool(rule.get("dupla", false))
+	var cols_done := 0
 	if not across:
-		var u := u_min + 0.2
+		var u := u_min + 0.2 + (aisle if pairs else 0.0)
 		while u + ext_u <= u_max - 0.2 and placed < maxn:
 			var col := 0
 			var v := v_start
+			var run := 0
 			while v + ext_v <= v_end and placed < maxn:
 				var cu := u + ext_u * 0.5
 				var cv := v + ext_v * 0.5
 				var p := _uv_to_plan(wall_p, n, u_axis, cu, cv)
-				var it := _row_item(obj, tam, p, it_rot)
+				var it := _row_item(obj, tam, p, it_rot + PI if pairs and cols_done % 2 == 0 else it_rot)
 				if (_fits_center(o, it, tam) if check else _fits_direct(o, it, tam)) and _commit(o, it, false, check):
 					placed += 1
 					col += 1
+					run += 1
 					v += ext_v + 0.02
+					if brk > 0 and run >= brk:
+						run = 0
+						v += aisle
 				else:
+					run = 0
 					v += o.r * 2.0
-			u += (ext_u + aisle) if col > 0 else o.r * 2.0
+			if col > 0:
+				cols_done += 1
+				u += ext_u + (0.02 if pairs and cols_done % 2 == 1 else aisle)
+			else:
+				u += o.r * 2.0
 	else:
 		var v := v_start
 		while v + ext_v <= v_end and placed < maxn:

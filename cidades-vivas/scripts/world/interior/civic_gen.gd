@@ -594,7 +594,16 @@ static func _hospital(c: InteriorGen.Ctx) -> void:
 	for fi in c.nfl:
 		var fa: Array = []
 		var fb: Array = []
-		if fi == 0:
+		if fi == 0 and c.nfl == 1:
+			# hospital térreo (cidade pequena): pronto-socorro, centro cirúrgico e enfermarias no mesmo piso
+			var lobby1 := _it("recepcao_saude", 7, 4)
+			fa = _front(p, lobby1, _shuffle(c, [_it("pronto_socorro", 8, 5, {"unit": "restrito", "dupla": true, "fixo": true}), _it("triagem", 3, 3, {"unit": "restrito"}),
+				_it("farmacia_posto", 3, 3, {"unit": "restrito"}), _it("posto_enfermagem", 3, 3, {"unit": "restrito"})] + _wc_pair(c)), c.rng)
+			fb = _fit([_it("preparo_cirurgico", 3, 2, {"unit": "restrito", "janelas": 0, "fixo": true}),
+				_it("centro_cirurgico", 6, 5, {"unit": "restrito", "liga_anterior": true, "janelas": 0, "fixo": true}),
+				_it("raio_x", 4, 3, {"unit": "restrito", "janelas": 0}), _it("cozinha_industrial", 4, 3, {"unit": "restrito"}),
+				_it("expurgo", 2, 2, {"unit": "restrito", "janelas": 0})], ward, p.fr.U, 8)
+		elif fi == 0:
 			var lobby := _it("recepcao_saude", 9, 5)
 			fa = _front(p, lobby, _shuffle(c, [_it("pronto_socorro", 9, 6, {"unit": "restrito", "dupla": true}), _it("triagem", 3, 3, {"unit": "restrito"}),
 				_it("consultorio", 3, 3, {"unit": "restrito"}), _it("farmacia_posto", 4, 3, {"unit": "restrito"})] + _wc_pair(c)), c.rng)
