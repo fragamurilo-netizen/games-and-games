@@ -50,6 +50,7 @@ var age := 31                     # o protagonista é sempre adulto (ActionGate)
 var carrying: PhysProp            # objeto na mão (pegar com E, arremessar com o botão de ataque)
 const CARRY_MAX_KG := 30.0
 const THROW_SPEED := 13.0
+var contact := FootContact.new()  # empurrar de propósito, debruçar, encostar
 
 
 func is_player_actor() -> bool:
@@ -117,7 +118,7 @@ func _foot(delta: float) -> void:
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)
+	var spd := (SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)) * _ground_walk(delta)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
@@ -157,7 +158,17 @@ func _foot(delta: float) -> void:
 		pose = "esgueirar" if _crouch else ("correr" if _speed > 2.6 else "andar")
 	elif _crouch:
 		pose = "agachado"
-	anim.set_pose(pose, 0.2)
+	if contact.pushing and _speed > 0.05:
+		pose = "empurrar"
+	# parado perto de um apoio: debruça, encosta ou olha a beirada
+	var still := pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
+	var lp := contact.idle(self, still, delta)
+	if lp != "":
+		pose = lp
+		anim.lean_h = float(contact.lean.get("h", 1.0))
+		anim.lean_off = float(contact.lean.get("off", 0.0))
+		rotation.y = lerp_angle(rotation.y, float(contact.lean["yaw"]), clampf(delta * 6.0, 0.0, 1.0))
+	anim.set_pose(pose, 0.35 if lp != "" else 0.2)
 	anim.speed = _speed
 	# segurando E para arrombar
 	if _break_t > 0.0:
@@ -172,6 +183,19 @@ func _foot(delta: float) -> void:
 	# barulho de passos correndo assusta pouco; agachado não faz barulho
 	if _speed > 3.0:
 		_footstep_noise += delta
+
+
+## Areia fofa, lama e terra deixam o passo mais lento (data/config.json, "chao").
+var _ground_t := 0.0
+var _ground_k := 1.0
+
+
+func _ground_walk(delta: float) -> float:
+	_ground_t -= delta
+	if _ground_t <= 0.0:
+		_ground_t = 0.25
+		_ground_k = float(Terrain.ground_at(global_position).get("andar", 1.0))
+	return _ground_k
 
 
 func _drive(delta: float) -> void:
@@ -279,6 +303,13 @@ func _attack() -> void:
 			# soco ou golpe num objeto solto: empurra, derruba, faz voar se for leve
 			var reach := float(it.get("alcance", 1.4))
 			var xf := Transform3D(global_transform.basis, global_position + fwd * (reach * 0.5 + 0.3) + Vector3(0, 0.9, 0))
+			# vidro, cerca ou hidrante bem na frente: o golpe vai nele
+			var rq := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.1, 0), global_position + Vector3(0, 1.1, 0) + fwd * (reach + 0.4), 1)
+			rq.exclude = [get_rid()]
+			var rh := get_world_3d().direct_space_state.intersect_ray(rq)
+			if rh and rh["collider"] is Breakable:
+				(rh["collider"] as Breakable).hit(float(it.get("dano", 10)) * (1.6 if act != "soco" else 1.0), global_position)
+				return
 			for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.45, 0.9, reach * 0.5 + 0.3)):
 				var force := float(it.get("dano", 10)) * (3.2 if p.kind == "leve" else 2.2)
 				p.knock((fwd + Vector3.UP * 0.25).normalized() * force, p.global_position + Vector3(0, p.size.y * 0.7, 0))
@@ -314,6 +345,9 @@ func _attack() -> void:
 					game.crime.commit("homicidio", end, nb.person.id)
 			elif col is Vehicle:
 				(col as Vehicle).health -= 12.0
+				(col as Vehicle).damage_at(end, -dir, 2.0)
+			elif col is Breakable:
+				(col as Breakable).hit(float(it.get("dano", 30)), from)
 			elif col and col.has_method("hit"):
 				col.hit(float(it.get("dano", 30)), from)
 				game.crime.commit("ataque_policial", end)
@@ -389,16 +423,15 @@ func _bump(v: Vector3) -> void:
 	_bump_cool = maxf(_bump_cool - get_physics_process_delta_time(), 0.0)
 	var hv := Vector3(v.x, 0.0, v.z)
 	if hv.length() < 0.3:
+		contact.end_frame()
 		return
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var other: Object = col.get_collider()
 		if other is PhysProp:
-			var p := other as PhysProp
-			var k := 0.9 if p.kind == "leve" else 0.25
-			if hv.length() > 2.6 and p.kind == "leve":
-				k = 1.6
-			p.knock(hv.normalized() * hv.length() * minf(p.mass, 60.0) * k * 0.35, col.get_position())
+			# encostar não mexe; empurrar é andar contra o objeto de propósito (FootContact)
+			if other != carrying:
+				contact.touch_prop(other as PhysProp, col.get_normal(), col.get_position(), hv, get_physics_process_delta_time())
 		elif other is NpcBody and _bump_cool <= 0.0 and hv.length() > 2.6:
 			var nb := other as NpcBody
 			var per := nb.person
@@ -416,6 +449,7 @@ func _bump(v: Vector3) -> void:
 				per.rel[-1] = {"tipo": "conhecido", "afeto": -0.1}
 			else:
 				per.rel[-1]["afeto"] = maxf(float(per.rel[-1]["afeto"]) - 0.05, -1.0)
+	contact.end_frame()
 
 
 func hurt(dmg: float, _from: Vector3) -> void:
@@ -525,7 +559,7 @@ func _pick_prompt(pos: Vector3) -> Array:
 	var bd := 1.6
 	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.9, 0.8, 0.9)):
 		var d := p.global_position.distance_to(pos)
-		if p.mass <= CARRY_MAX_KG and d < bd:
+		if p.pickable and p.mass <= CARRY_MAX_KG and d < bd and p != carrying:
 			bd = d
 			best = p
 	if best == null:
@@ -700,6 +734,8 @@ func _try_enter_vehicle() -> void:
 	v.set_lights(game.is_night())
 	if not v.crashed.is_connected(_on_crash):
 		v.crashed.connect(_on_crash)
+	if not v.pushed_person.is_connected(_on_push_person):
+		v.pushed_person.connect(_on_push_person)
 	mode = DRIVE
 	body.visible = false
 	_collide(false)
@@ -733,6 +769,12 @@ func _on_crash(impact: float, other: Object) -> void:
 			var kg := 70.0
 			nb.hit(impact * 9.0, global_position, "atropelamento", vehicle.velocity * kg * 0.55 + Vector3.UP * impact * kg * 0.25 if vehicle else Vector3.ZERO)
 			game.crime.commit("homicidio" if not nb.person.alive() else "atropelamento", nb.global_position, nb.person.id)
+
+
+## Derrubou alguém empurrando devagar com o carro: é agressão (não atropelamento).
+func _on_push_person(nb: Node, fell: bool) -> void:
+	if fell and mode == DRIVE and nb is NpcBody:
+		game.crime.commit("agressao", (nb as NpcBody).global_position, (nb as NpcBody).person.id)
 
 
 # ------------------------------------------------------------------ táxi

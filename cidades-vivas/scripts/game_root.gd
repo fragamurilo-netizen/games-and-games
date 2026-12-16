@@ -86,6 +86,11 @@ func _ready() -> void:
 		world.add_child(l)
 		_lamp_pool.append(l)
 	Clock.hour_changed.connect(func(_h: int) -> void: player.wake_if_morning())
+	# vidro, cerca ou hidrante quebrado: barulho assusta quem está perto; de propósito é crime
+	Bus.broken.connect(func(pos: Vector3, kind: String, by_player: bool) -> void:
+		sim.scare(pos, 12.0 if kind == "vidro" else 8.0, "barulho", by_player)
+		if by_player:
+			crime.commit("dano", pos))
 	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
 	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
 

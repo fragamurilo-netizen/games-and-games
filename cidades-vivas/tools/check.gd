@@ -41,6 +41,7 @@ func _run() -> void:
 			for b: Building in res.buildings:
 				if b.entrance_world == Vector3.ZERO:
 					_fail("%s: prédio %s sem entrada" % [cid, b.name])
+			await _check_collision(cid, res)
 			_check_traffic(cid, res, holder)
 			_check_people(cid, res)
 			holder.queue_free()
@@ -50,6 +51,71 @@ func _run() -> void:
 	else:
 		print("tudo certo")
 		get_tree().quit(0)
+
+
+## Colisão em tudo (GDD cap. 1.6): percorre cada andar de cada prédio. Todo chão de cômodo
+## tem piso sólido embaixo; toda parede, janela, vitrine, muro e grade barra quem tenta
+## atravessar; toda coisa quebrável e todo objeto solto tem corpo.
+func _check_collision(cid: String, res: CityBuilder.Result) -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_viewport().world_3d.direct_space_state
+	var floors_ok := 0
+	var walls_ok := 0
+	var holes: Array = []
+	for b: Building in res.buildings:
+		var pl: Plan = b.plan
+		for fi in pl.floors.size():
+			var y := pl.floor_y(fi)
+			for z in pl.d:
+				for x in pl.w:
+					var k := pl.kind(fi, x, z)
+					var c := pl.cell_center(x, z)
+					if k == Plan.ROOM:
+						var from := b.to_global(c + Vector3(0, y + 1.2, 0))
+						var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -1.7, 0), 1))
+						if hit:
+							floors_ok += 1
+						else:
+							holes.append("%s andar %d (%d,%d): sem piso" % [b.display_name, fi, x, z])
+					elif k in [Plan.WALL, Plan.WINDOW, Plan.VITRINE, Plan.MURO, Plan.GRADE]:
+						# atravessa a parede na perpendicular, na altura do peito (muro: da cintura)
+						var along_x := pl.is_wallish(fi, x - 1, z) or pl.is_wallish(fi, x + 1, z)
+						var along_z := pl.is_wallish(fi, x, z - 1) or pl.is_wallish(fi, x, z + 1)
+						var dirs: Array = []
+						if along_x or not along_z:
+							dirs.append(Vector3.BACK)
+						if along_z or not along_x:
+							dirs.append(Vector3.RIGHT)
+						var hh := 0.45 if k == Plan.MURO else 1.0
+						var blocked := false
+						for dv: Vector3 in dirs:
+							var a := b.to_global(c - dv * 0.6 + Vector3(0, y + hh, 0))
+							var e := b.to_global(c + dv * 0.6 + Vector3(0, y + hh, 0))
+							if space.intersect_ray(PhysicsRayQueryParameters3D.create(a, e, 1)) or space.intersect_ray(PhysicsRayQueryParameters3D.create(e, a, 1)):
+								blocked = true
+								break
+						if blocked:
+							walls_ok += 1
+						else:
+							holes.append("%s andar %d (%d,%d): %s sem colisão" % [b.display_name, fi, x, z, ["", "", "parede", "", "janela", "vitrine", "muro", "", "", "grade"][k]])
+	var bk_ok := 0
+	for bk: Breakable in res.breakables:
+		if bk.get_child_count() > 0 and bk.collision_layer & 1:
+			bk_ok += 1
+		else:
+			holes.append("quebrável %s sem colisão" % bk.obj_id)
+	for b: Building in res.buildings:
+		bk_ok += b.breakables.size()
+	print("colisão %s: %d pisos, %d paredes/janelas/vitrines/muros, %d quebráveis, %d buracos" % [cid, floors_ok, walls_ok, bk_ok, holes.size()])
+	var kinds_n := {}
+	for h: String in holes:
+		var kk := h.get_slice(": ", h.get_slice_count(": ") - 1)
+		kinds_n[kk] = int(kinds_n.get(kk, 0)) + 1
+	if not holes.is_empty():
+		print("  buracos por tipo: ", kinds_n)
+	for i in mini(holes.size(), 15):
+		_fail("%s: %s" % [cid, holes[i]])
 
 
 func _check_traffic(cid: String, res: CityBuilder.Result, holder: Node3D) -> void:

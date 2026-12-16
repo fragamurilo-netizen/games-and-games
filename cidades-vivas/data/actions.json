@@ -6,6 +6,7 @@
  {"id": "tiro", "nome": "Tiro", "categorias": ["dano", "arma", "letal"]},
  {"id": "arremesso", "nome": "Objeto arremessado", "categorias": ["dano", "arma"]},
  {"id": "atropelamento", "nome": "Atropelamento", "categorias": ["dano", "veiculo", "letal"]},
+ {"id": "empurrao_carro", "nome": "Empurrão de carro devagar", "categorias": ["dano", "veiculo"]},
  {"id": "explosao", "nome": "Explosão", "categorias": ["dano", "explosao", "letal"]},
  {"id": "fogo", "nome": "Fogo", "categorias": ["dano", "fogo", "letal"]},
  {"id": "matar", "nome": "Matar", "categorias": ["dano", "letal"]},

@@ -14,6 +14,8 @@ var kind := "leve"
 var home := Transform3D.IDENTITY
 var size := Vector3.ONE
 var knocked := false
+var pickable := false               # "pegavel" no catálogo: dá para pegar na mão e carregar
+var _pushing := 0.0                 # sendo empurrado (segundos que ainda faltam acompanhar)
 var index: WorldIndex               # se o objeto tem vagas de uso (cadeira, mesa), elas
 var index_uid := -1                 # deixam de valer quando ele é derrubado
 var _thrower: Node
@@ -26,6 +28,7 @@ static func make(def: Dictionary, obj: String, visual: Node3D, xf: Transform3D) 
 	var f: Dictionary = def.get("fisica", {})
 	p.obj_id = obj
 	p.kind = String(f.get("tipo", "leve"))
+	p.pickable = bool(f.get("pegavel", false))
 	p.mass = maxf(float(f.get("massa", 10.0)), 0.5)
 	p.name = "solto_" + obj
 	var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
@@ -105,10 +108,59 @@ func thrown_by(thrower: Node) -> void:
 
 func _ready() -> void:
 	set_physics_process(false)
+	home = global_transform
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_speed_prev = linear_velocity.length()
+	if _pushing > 0.0:
+		_pushing -= delta
+		if _pushing <= 0.0:
+			_settle_after_push()
+
+
+## Empurrado devagar por alguém a pé, de propósito: desliza no chão sem tombar (a força vai
+## na altura do centro de massa). Não estraga o uso do objeto: quando ele para, as vagas
+## (sentar, usar) vão junto para o lugar novo. Se tombar, fica derrubado como numa batida.
+func push(vel: Vector3) -> void:
+	if freeze:
+		freeze = false
+	sleeping = false
+	var v := Vector3(vel.x, 0.0, vel.z)
+	linear_velocity = Vector3(v.x, minf(linear_velocity.y, 0.0), v.z)
+	angular_velocity = Vector3.ZERO
+	# arrastado devagar, desliza em pé (quem empurra segura o objeto)
+	axis_lock_angular_x = true
+	axis_lock_angular_z = true
+	_pushing = 0.6
+	set_physics_process(true)
+
+
+func upright() -> bool:
+	return global_transform.basis.y.dot(Vector3.UP) > 0.85
+
+
+func _settle_after_push() -> void:
+	axis_lock_angular_x = false
+	axis_lock_angular_z = false
+	if _thrower == null:
+		set_physics_process(false)
+	if knocked or index == null or index_uid < 0:
+		return
+	if not upright():
+		knock(Vector3.ZERO)
+		return
+	# as vagas de uso acompanham o objeto (cadeira arrastada continua servindo para sentar)
+	var rec: Dictionary = index.objects[index_uid]
+	var delta_xf := global_transform * home.affine_inverse()
+	var dyaw := delta_xf.basis.get_euler().y
+	for sl: Dictionary in rec["slots"]:
+		sl["use"] = delta_xf * (sl["use"] as Vector3)
+		sl["approach"] = delta_xf * (sl["approach"] as Vector3)
+		sl["yaw"] = float(sl["yaw"]) + dyaw
+	rec["xf"] = global_transform
+	rec["pos"] = global_position
+	home = global_transform
 
 
 func _on_body_entered(other: Node) -> void:

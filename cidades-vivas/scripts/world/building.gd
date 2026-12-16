@@ -14,6 +14,7 @@ var floor_nodes: Array[Node3D] = []
 var roof: Node3D
 var doors: Array = []
 var glass_meshes: Array = []          # MeshInstance3D por andar (para acender à noite)
+var breakables: Array = []            # vitrines quebráveis (Breakable)
 var room_lights: Array = []           # [{light: OmniLight3D, floor: int, unit: String}]
 var units: Dictionary = {}            # unit -> {kind, rooms: [], beds: [], doors: [], household: -1, entrance}
 var rooms: Dictionary = {}            # "andar:char" -> {tipo, unit, floor, cells: [Vector2i], center (global)}

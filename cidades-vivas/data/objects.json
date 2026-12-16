@@ -706,7 +706,7 @@
  {
   "id": "criado_mudo",
   "nome": "Criado-mudo",
-  "fisica": {"tipo": "medio", "massa": 15},
+  "fisica": {"tipo": "medio", "massa": 15, "pegavel": true},
   "tam": [
    0.45,
    0.4,
@@ -2289,7 +2289,7 @@
  {
   "id": "planta_vaso",
   "nome": "Planta em vaso",
-  "fisica": {"tipo": "leve", "massa": 12},
+  "fisica": {"tipo": "leve", "massa": 12, "pegavel": true},
   "tam": [
    0.5,
    0.5,
@@ -2349,7 +2349,7 @@
  {
   "id": "luminaria_chao",
   "nome": "Luminária de chão",
-  "fisica": {"tipo": "leve", "massa": 5},
+  "fisica": {"tipo": "leve", "massa": 5, "pegavel": true},
   "tam": [
    0.4,
    0.4,
@@ -6720,7 +6720,7 @@
  {
   "id": "banqueta",
   "nome": "Banqueta alta",
-  "fisica": {"tipo": "leve", "massa": 6},
+  "fisica": {"tipo": "leve", "massa": 6, "pegavel": true},
   "tam": [
    0.42,
    0.42,
@@ -8307,7 +8307,7 @@
  {
   "id": "carteira_escolar",
   "nome": "Carteira escolar",
-  "fisica": {"tipo": "leve", "massa": 12},
+  "fisica": {"tipo": "leve", "massa": 12, "pegavel": true},
   "tam": [
    0.6,
    0.85,
@@ -9964,7 +9964,7 @@
  {
   "id": "lixeira",
   "nome": "Lixeira",
-  "fisica": {"tipo": "leve", "massa": 14},
+  "fisica": {"tipo": "leve", "massa": 14, "pegavel": true},
   "tam": [
    0.45,
    0.45,
@@ -11438,7 +11438,7 @@
  {
   "id": "hidrante",
   "nome": "Hidrante",
-  "fisica": {"tipo": "fixo", "massa": 120},
+  "fisica": {"tipo": "quebravel", "quebra": "hidrante", "resistencia": 26, "massa": 120},
   "tam": [
    0.35,
    0.35,
@@ -11865,6 +11865,98 @@
     "h": 0.02,
     "m": "metal_vermelho",
     "seg": 14
+   }
+  ],
+  "valor": 0
+ },
+ {
+  "id": "cerca_madeira",
+  "nome": "Cerca de restinga",
+  "fisica": {
+   "tipo": "quebravel",
+   "quebra": "madeira",
+   "resistencia": 14,
+   "massa": 25
+  },
+  "tam": [
+   2.0,
+   0.12,
+   1.05
+  ],
+  "tags": [
+   "cerca"
+  ],
+  "atividades": [],
+  "slots": [],
+  "partes": [
+   {
+    "f": "cyl",
+    "t": [
+     -0.95,
+     0,
+     0
+    ],
+    "r": 0.055,
+    "h": 1.05,
+    "m": "madeira_movel",
+    "seg": 7
+   },
+   {
+    "f": "cyl",
+    "t": [
+     0.95,
+     0,
+     0
+    ],
+    "r": 0.055,
+    "h": 1.05,
+    "m": "madeira_movel",
+    "seg": 7
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.3,
+     0.06
+    ],
+    "s": [
+     2.0,
+     0.1,
+     0.025
+    ],
+    "m": "madeira_movel",
+    "r": 0.008
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.58,
+     0.06
+    ],
+    "s": [
+     2.0,
+     0.1,
+     0.025
+    ],
+    "m": "madeira_movel",
+    "r": 0.008
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.86,
+     0.06
+    ],
+    "s": [
+     2.0,
+     0.1,
+     0.025
+    ],
+    "m": "madeira_movel",
+    "r": 0.008
    }
   ],
   "valor": 0
