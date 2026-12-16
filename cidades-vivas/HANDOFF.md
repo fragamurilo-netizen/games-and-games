@@ -524,7 +524,8 @@ pediu para subir sem rodar de novo). Conflito resolvido em `db.gd` (manter `stre
    Pôr a câmera num marcador entre jogador e vítimas e tirar close do toco e do braço no chão.
 2. Pose de mira: a de pistola sai com o braço esquerdo cruzado; acertar `_weapon_layer` para as
    duas mãos se encontrarem na arma (usar a posição do `HeldWeapon` como alvo de IK simples).
-3. Lâminas finas demais nos modelos (`_blade` em `weapon_mesh.gd`): engrossar e conferir de frente.
+3. ~~Lâminas finas~~ **feito** (espessura mínima 7 mm). Corrigido também: trocar de arma duas vezes
+   seguidas deixava a anterior presa na mão (teste `_swap_test`). Fotos agora enquadram as vítimas.
 4. ~~Moradores armados~~ **feito**: tabela `porte` em `weapons.json` (por emprego e traço, só
    adultos), `Person.weapon`, `SimWorld._arm_people()`; ao ouvir tiro do jogador, armado corajoso,
    malandro ou policial revida (`SimWorld.fight_back` → `NpcBody._fight_tick` atira com

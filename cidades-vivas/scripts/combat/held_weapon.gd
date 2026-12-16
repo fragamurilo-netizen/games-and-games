@@ -22,9 +22,11 @@ static func equip(body: Node3D, weapon_def: Dictionary) -> HeldWeapon:
 	var sk0: Skeleton3D = body.get_node_or_null("esqueleto") if body else null
 	if sk0 == null:
 		return null
-	var old: Node = sk0.get_node_or_null("arma_na_mao")
-	if old:
-		old.queue_free()
+	# tira toda arma que estiver na mão (troca rápida deixava a anterior presa, com nome trocado)
+	for old in sk0.get_children():
+		if old is HeldWeapon:
+			sk0.remove_child(old)
+			old.queue_free()
 	if weapon_def.is_empty():
 		return null
 	var h := HeldWeapon.new()

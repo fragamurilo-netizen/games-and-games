@@ -70,6 +70,7 @@ func _run() -> void:
 	floor_b.add_child(fs)
 	_yard.add_child(floor_b)
 	await get_tree().physics_frame
+	_swap_test()
 	await _shot_test()
 	await _dismember_test()
 	await _penetration_test()
@@ -208,6 +209,21 @@ func _npc(who: Person, local: Vector3) -> NpcBody:
 	nb.anim.update(0.016)
 	nb.set_process(false)
 	return nb
+
+
+## Troca de arma em sequência não pode deixar a anterior presa na mão.
+func _swap_test() -> void:
+	var nb := _npc(_pick(true, false, false, []), Vector3(0, 0, -30))
+	var sk: Skeleton3D = nb.body.get_node("esqueleto")
+	for wid in ["pst_tapajos_t9", "fz_guapore_a556", "facao", "machado"]:
+		HeldWeapon.equip(nb.body, DB.weapons[wid])
+	var n := 0
+	for c in sk.get_children():
+		if c is HeldWeapon:
+			n += 1
+	if n != 1:
+		_fail("troca de arma deixou %d armas na mão" % n)
+	nb.queue_free()
 
 
 func _shot_test() -> void:

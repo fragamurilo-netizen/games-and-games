@@ -394,4 +394,4 @@ static func _blade(b: MeshBatch, base: float, length: float, width: float, mat: 
 	var rev := PackedVector2Array()
 	for i in range(pts.size() - 1, -1, -1):
 		rev.append(pts[i])
-	b.extrude(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, base, 0)), pts, 0.0035, mat, Color.WHITE, 0.001)
+	b.extrude(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, base, 0)), pts, maxf(0.007, width * 0.14), mat, Color.WHITE, 0.001)
