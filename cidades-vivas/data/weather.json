@@ -11,5 +11,6 @@
  "mar_por_vento": [[0.0, "calmo"], [4.5, "normal"], [10.0, "agitado"], [14.5, "ressaca"]],
  "ressaca": {"chance_por_troca": 0.05, "horas": [12.0, 36.0]},
  "transicao_mar_s": 90.0,
- "secar_chao_s": 240.0
+ "secar_chao_s": 240.0,
+ "visual": {"_doc": "WeatherFx: quanto o céu fecha em cada tempo (0..1), gotas em volta da câmera e neblina na chuva", "nuvens": {"sol": 0.05, "nublado": 0.65, "chuva": 0.85, "temporal": 1.0}, "gotas": 6000, "neblina_chuva": 0.012}
 }

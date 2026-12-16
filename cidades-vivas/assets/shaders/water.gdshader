@@ -31,6 +31,11 @@ uniform vec4 rip_p[4];         // largura, comprimento, velocidade
 uniform int rip_count = 0;
 uniform vec4 wakes[32];        // x, z, idade, força
 uniform float wind = 6.5;
+uniform float rain = 0.0;      // 0..1: anéis das gotas na superfície (Weather)
+// Água parada ou de rio (lago, piscina, rio): sem swell nem mapa de fundo; a superfície é a da
+// própria malha, com ondinhas, anéis de chuva e a correnteza arrastando o desenho (`flow`, m/s).
+uniform float still = 0.0;
+uniform vec2 flow = vec2(0.0);
 
 uniform vec4 shallow : source_color = vec4(0.30, 0.80, 0.74, 1.0);
 uniform vec4 deep : source_color = vec4(0.03, 0.20, 0.33, 1.0);
@@ -38,6 +43,8 @@ uniform vec4 murky : source_color = vec4(0.20, 0.36, 0.34, 1.0);
 uniform vec4 sandy : source_color = vec4(0.62, 0.66, 0.50, 1.0);
 uniform vec4 foam_color : source_color = vec4(0.96, 0.98, 0.97, 1.0);
 uniform float depth_scale = 0.42;
+uniform vec3 absorb = vec3(0.46, 0.12, 0.10);     // por metro: o vermelho some primeiro
+uniform float turbidity = 0.42;                    // por metro: quanto antes o fundo some
 
 varying vec3 wpos;
 varying vec3 v_n;
@@ -194,6 +201,20 @@ void vertex() {
 	vec2 p = wp.xz;
 	float t = ocean_time;
 	float st = UV.y;
+	if (still > 0.5) {
+		v_n = vec3(0.0, 1.0, 0.0);
+		v_step = max(st, 1.0);
+		v_bed = 100.0;
+		v_col = 100.0;
+		wpos = wp;
+		v_rest = p;
+		v_break = 0.0;
+		v_zone = 0.0;
+		v_phase = vec2(1.0, 0.0);
+		v_rip = 0.0;
+		v_land = 0.0;
+		v_crest = 0.0;
+	} else {
 	Wave w = eval_wave(p, t, st);
 	vec3 s0 = vec3(p.x + w.off.x, sea_level + tide + w.eta, p.y + w.off.y);
 	float e = clamp(st, 0.5, 2.0);
@@ -212,6 +233,7 @@ void vertex() {
 	v_rip = w.rip;
 	v_land = w.land;
 	v_crest = w.crest;
+	}
 }
 
 float h2(vec2 p) {
@@ -242,6 +264,23 @@ float foam_pattern(vec2 p, float t) {
 	float b = cells(p * 3.1 - vec2(t * 0.09, t * 0.07));
 	return clamp(1.0 - (a * 0.65 + b * 0.45), 0.0, 1.0) * 0.8 + vn(p * 0.7 + t * 0.1) * 0.35;
 }
+vec2 rain_rings(vec2 p, float t) {
+	// cada célula de ~45 cm recebe uma gota por vez: anel que abre e some (inclinação da superfície)
+	vec2 gs = vec2(0.0);
+	for (int l = 0; l < 3; l++) {
+		vec2 q = p * 2.2 + float(l) * vec2(7.31, 3.17);
+		vec2 i = floor(q);
+		vec2 f = fract(q);
+		vec2 c = vec2(h2(i + 3.1 + float(l)), h2(i + 9.7 - float(l))) * 0.6 + 0.2;
+		float ph = fract(t * (1.1 + 0.3 * float(l)) + h2(i + 5.3 + float(l) * 1.9));
+		vec2 d = f - c;
+		float r = length(d);
+		float x = (r - ph * 0.42) / 0.045;
+		float wv = sin(x * 2.6) * exp(-x * x) * (1.0 - ph) * (1.0 - ph);
+		gs += (r > 1e-4 ? d / r : vec2(0.0)) * wv;
+	}
+	return gs;
+}
 float caustic(vec2 p, float t) {
 	float c = 0.0;
 	vec2 q = p * 0.9;
@@ -251,7 +290,7 @@ float caustic(vec2 p, float t) {
 }
 
 void fragment() {
-	float t = ocean_time;
+	float t = still > 0.5 ? TIME : ocean_time;
 	vec2 p = v_rest;
 	// normal: forma grande da malha + ondinhas que a malha não alcança + micro-ondulação
 	vec3 n = v_n;
@@ -265,11 +304,14 @@ void fragment() {
 		g += -a * k * sin(th2) * chop_d[i];
 	}
 	float ripple = 0.025 * clamp(wind / 6.0, 0.3, 2.0);
-	vec2 mp = wpos.xz * 2.3;
+	vec2 mp = (wpos.xz - flow * t) * 2.3;
 	float r0 = vn(mp + vec2(t * 0.9, t * 0.5));
 	float rx = vn(mp + vec2(0.15, 0.0) + vec2(t * 0.9, t * 0.5));
 	float rz = vn(mp + vec2(0.0, 0.15) + vec2(t * 0.9, t * 0.5));
 	g += vec2(rx - r0, rz - r0) / 0.15 * ripple;
+	if (rain > 0.01) {
+		g += rain_rings(wpos.xz, t) * rain * 0.35;
+	}
 	n = normalize(n + vec3(-g.x, 0.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -284,14 +326,22 @@ void fragment() {
 	// coluna de água: a da tela, limitada pela do mapa de fundo (fora do relevo não há chão na tela)
 	float col_depth = min(max(wpos.y - floor_w.y, 0.0), max(v_bed + tide, 0.0) + 0.6);
 	float k = 1.0 - exp(-col_depth * depth_scale);
-
-	vec3 col = mix(shallow.rgb, deep.rgb, k);
-	col = mix(col, murky.rgb, v_rip * 0.55);
-	col = mix(col, sandy.rgb, v_zone * (1.0 - k) * 0.35);
+	// Luz que vem do fundo: atravessa a coluna de água (o caminho é mais longo que a profundidade,
+	// porque a câmera olha de lado), perde primeiro o vermelho (absorção por canal) e some no
+	// espalhamento (turvação). A água é opaca: o fundo entra só por aqui e nunca de novo pela
+	// transparência. Antes entrava duas vezes, e onde o fundo mudava (borda do relevo, piso do mar)
+	// aparecia uma faixa no mar.
+	float path = col_depth * 1.3;
+	vec3 trans = exp(-path * absorb.rgb);
+	float scat = 1.0 - exp(-path * turbidity);
+	scat = clamp(scat + v_rip * 0.35 + v_zone * (1.0 - k) * 0.25, 0.0, 1.0);   // areia em suspensão
+	vec3 body = mix(shallow.rgb, deep.rgb, k);
+	body = mix(body, murky.rgb, v_rip * 0.55);
+	body = mix(body, sandy.rgb, v_zone * (1.0 - k) * 0.35);
 	vec2 refr = SCREEN_UV + n.xz * 0.02 * (1.0 - k);
 	vec3 under = textureLod(screen_tex, refr, 0.0).rgb;
 	under *= 1.0 + caustic(floor_w.xz, t) * (1.0 - k) * (1.0 - v_zone * 0.7) * 0.45;
-	col = mix(under * mix(vec3(1.0), shallow.rgb * 1.25, 0.6), col, clamp(k * 1.3 + 0.12, 0.0, 1.0));
+	vec3 col = mix(under * trans, body, scat);
 
 	// espuma
 	vec2 ph = normalize(v_phase + vec2(1e-5, 0.0));
@@ -318,6 +368,7 @@ void fragment() {
 	float ws = clamp(wind / 12.0, 0.0, 1.0);
 	foam += smoothstep(0.55, 1.0, v_crest) * ws * 0.45 * (1.0 - v_land);
 	foam *= 1.0 - 0.8 * v_rip;
+	foam *= 1.0 - 0.7 * still;          // lago e piscina: só um fio de espuma na beira e no rastro
 	foam = clamp(foam, 0.0, 1.6);
 	float fp = foam_pattern(wpos.xz, t);
 	float foam_v = smoothstep(1.0 - foam * 0.75, 1.15 - foam * 0.75, fp) * min(foam * 1.4, 1.0);
@@ -325,9 +376,12 @@ void fragment() {
 	col = mix(col, foam_color.rgb * (0.86 + 0.14 * fp), foam_v * (0.8 + 0.2 * fp));   // bolhas: a espuma não é chapada
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.07, 0.7, foam_v);
-	SPECULAR = 0.55;
+	// aspereza das ondinhas que nem a malha nem a normal alcançam (Cox-Munk: a inclinação média
+	// cresce com o vento); sem isso o sol vira manchas brancas estouradas em vez de cintilar
+	float micro = 0.5 * pow(0.003 + 0.00512 * wind, 0.25);
+	ROUGHNESS = mix(micro + rain * 0.06, 0.7, foam_v);
+	SPECULAR = 0.36;   // F0 da água ~0,02
 	BACKLIGHT = vec3(0.08, 0.42, 0.36) * v_crest * (1.0 - foam_v) * (1.0 - k * 0.5);
 	float edge = smoothstep(0.0, 0.12, thick) * mix(1.0, 0.55, v_land * (1.0 - foam_v));
-	ALPHA = clamp(0.45 + k * 0.55 + foam_v * 0.6, 0.0, 1.0) * edge;
+	ALPHA = edge;
 }

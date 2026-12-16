@@ -5,7 +5,8 @@ extends RefCounted
 ## · quando uma onda grande vem quebrar perto, saem correndo para a areia e depois voltam;
 ## · no fundo boiam e a corrente leva; no retorno, quem sabe nada de lado (paralelo à praia) e
 ##   sai, quem não sabe nada contra, cansa e começa a se afogar (o salva-vidas vem, `BeachSafety`);
-## · com bandeira vermelha (ou cansados) saem da água e encerram o banho.
+## · com bandeira vermelha (ou cansados) saem da água e encerram o banho;
+## · sem resgate a tempo, adulto morre afogado; criança e adolescente a onda joga para o raso.
 ## Mexe só em `Person.pos`, `yaw` e `swim`; devolve a pose (ou "" quando não está no mar).
 
 const SWIM_D := 1.15
@@ -60,8 +61,17 @@ static func update(p: Person, delta: float) -> String:
 		if st["afogando"]:
 			v *= 0.6
 			st["afog_t"] = float(st["afog_t"]) + delta
-			if float(st["afog_t"]) > 30.0:
-				# sem resgate: a série seguinte joga para o raso, exausto
+			var bs0 := BeachSafety.current
+			var coming: bool = bs0 != null and not bs0.rescue.is_empty() and is_same(bs0.rescue.get("victim"), p)
+			if float(st["afog_t"]) > float(cfg.get("afogar_s", 30.0)) * (2.0 if coming else 1.0):
+				if p.is_adult() and bs0 and bs0.sim:
+					# sem resgate a tempo, adulto morre afogado (decisão da dona); o corpo vai ao fundo
+					p.swim = {}
+					p.label = "Afogado"
+					bs0.sim.kill(p, false)
+					p.pos.y = oc.terrain.height(p.pos.x, p.pos.z)
+					return "morto"
+				# criança e adolescente nunca morrem: a série seguinte joga para o raso, exausto
 				st["afogando"] = false
 				st["fadiga"] = 0.75
 				st["sabe"] = true
@@ -116,3 +126,40 @@ static func update(p: Person, delta: float) -> String:
 	elif pose == "em_pe":
 		p.yaw = lerp_angle(p.yaw, atan2(-shore.x, -shore.z), clampf(delta * 2.0, 0.0, 1.0))
 	return pose
+
+
+static func wet_clothes(nb: Node3D, p: Person, delta: float) -> void:
+	## Roupa do morador na tela: molha até onde a água chegou (mar, rio, piscina) ou inteira na
+	## chuva (na rua), e seca aos poucos como a do jogador (`Swimmer.dry`). Guardado na Person
+	## (meta "molhado" = Vector2(quanto, até que altura)) para não secar só porque saiu da tela.
+	var mw: Vector2 = p.get_meta("molhado", Vector2.ZERO)
+	var wet := mw.x
+	var h := mw.y
+	if p.state != Person.DEAD:
+		var w := Water.at(p.pos.x, p.pos.z)
+		if w and p.bid < 0:
+			var feet: float = nb.global_position.y
+			var above: float = float(w.call("height_at", p.pos.x, p.pos.z)) - feet
+			if above > 0.04:
+				h = maxf(h if wet > 0.05 else 0.0, 2.2 if above > 1.0 else above)
+				wet = 1.0
+	var mc: Dictionary = Water.cfg().get("molhado", {})
+	var rate := 1.0 / maxf(float(mc.get("secar_s", 300.0)), 1.0)
+	var wx := Weather.current
+	if wx and p.bid < 0:
+		if wx.rain > 0.2:
+			wet = maxf(wet, wx.rain * 0.75)
+			h = maxf(h, 2.2)
+			rate = 0.0
+		elif wx.state == "sol":
+			rate *= float(mc.get("secar_sol_mult", 1.8))
+	wet = maxf(wet - delta * rate, 0.0)
+	if wet <= 0.0 and mw == Vector2.ZERO:
+		return
+	p.set_meta("molhado", Vector2(wet, h) if wet > 0.0 else Vector2.ZERO)
+	var body: Variant = nb.get("body")
+	if body is Node:
+		var shown: float = (body as Node).get_meta("molhado_visto", -1.0)
+		if absf(shown - wet) > 0.01 or (wet == 0.0 and shown != 0.0):
+			(body as Node).set_meta("molhado_visto", wet)
+			Swimmer.apply_wet(body, wet, h)

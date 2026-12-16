@@ -3,7 +3,7 @@
 ## Física da água
 
 **Prompt para o próximo agente:** continue a física da água do Cidades Vivas no branch
-`claude/project-thread-7ydhyn` (PR aberta em cima da #163, que está em cima da #161). Leia `AGENTS.md`, `docs/gdd/12` (12.5)
+`claude/project-thread-5oxlcx` (PR aberta em cima da #164, que está em cima da #163 e da #161). Leia `AGENTS.md`, `docs/gdd/12` (12.5)
 e `docs/gdd/22` (22.4). Rode `bash tools/setup_godot.sh` e depois
 `godot --headless --path . -- --tool=water_test` (tem de terminar com "água: tudo certo").
 
@@ -49,24 +49,44 @@ e `docs/gdd/22` (22.4). Rode `bash tools/setup_godot.sh` e depois
   clima aparece ao lado da data.
 - `water_test` cobre tudo isso; fotos do posto com bandeira e de um banhista molhado.
 
+### Feito depois (branch `claude/project-thread-5oxlcx`, PR em cima da #164)
+- Visual da água (`water.gdshader`): a água agora é opaca e o fundo entra só pela refração, com
+  absorção por canal (`absorb`, o vermelho some primeiro) e turvação (`turbidity`). Isso acabou
+  com a **faixa escura na borda do relevo** (o fundo aparecia duas vezes, pela refração e pela
+  transparência). Brilho do sol com aspereza de Cox-Munk pelo vento (sem manchas estouradas),
+  `SPECULAR` 0,36 (F0 da água). Conferido só no lavapipe.
+- Anéis de chuva na água (uniform `rain`, vem do `WeatherFx`) e modo `still` (lago, piscina, rio:
+  sem swell nem mapa de fundo, `flow` arrasta as ondinhas). O `costa_verde.gd` da frente do mapa
+  já passa `still = 1.0`: esse uniform agora existe.
+- `scripts/world/weather_fx.gd` (`WeatherFx`, ligado no `game_root`): roda depois do `SkyRig` e
+  fecha o céu (sol mais fraco, céu cinza, menos saturação), neblina na chuva, gotas em volta da
+  câmera (GPUParticles). Quantidades em `data/weather.json`, campo `visual`.
+- Bandeira com pano de verdade (`flag.gdshader`, plano subdividido que ondula pelo vento).
+- `scripts/world/water.gd` (`Water`): porta única para toda água (`Water.at(x, z)` devolve o
+  `Ocean` ou um `WaterBody`); `Swimmer` e `Floater` usam essa porta. `Ocean.bed_at` e
+  `Ocean.splash_fx` novos.
+- `scripts/world/water_body.gd` (`WaterBody`): piscina (lado raso e fundo), lago (contorno, fundo
+  pela margem ou pelo relevo via `bed_fn`) e rio (linha do centro `[x, z, nível, largura]`, calha
+  e correnteza mais forte no meio). Mesma interface do mar; registra sozinho em `Water`.
+- Mergulho (`Swimmer.DIVE`, segurando "agachar" no fundo): desce até 2,6 m ou perto do fundo, gasta
+  o ar (apneia de 40 s, barra mais clara na HUD), bolhas na superfície; sem ar sobe à força.
+- Moradores: roupa molhada na água e na chuva, secando (`NpcWater.wet_clothes`, meta "molhado"
+  na Person). Afogamento: decisão da dona — **adulto sem resgate a tempo morre afogado**;
+  criança e adolescente a onda joga para o raso (`npc.afogar_s` em `water.json`).
+- `water_test` cobre tudo isso (piscina, lago, rio, mergulho, afogamento, roupa do morador, céu).
+
 ### O que falta (em ordem)
-1. Conferir o visual numa GPU de verdade (só foi visto no lavapipe). Ajustar se preciso: brilho do
-   sol nas ondas (`ROUGHNESS`), espuma na arrebentação, cor rasa/funda, escurecido da roupa
-   molhada (`character.gdshader`, `soak`), pano da bandeira (hoje uma caixa fina; dá para fazer
-   malha com ondulação no vértice).
-2. A borda do relevo (z = 200 em Porto Aurora) aparece como faixa mais escura no mar. Some quando
-   o mapa novo (frente do mapa, branch `claude/project-thread-tyqlwi`) cobrir o mar com relevo;
-   se não sumir, ver GI/SDFGI no `SkyRig`.
-3. Visual do clima: gotas de chuva, anéis da chuva na água (cap. 22.4), céu nublado e neblina no
-   `SkyRig`. Avisar mudança de tempo na TV/rádio quando existirem. Ressaca invadindo o calçadão
-   e quiosques fechando (cap. 12.4).
-4. Moradores: hoje quem se afoga sem salva-vidas é jogado para o raso depois de 30 s (ninguém
-   morre afogado). Decidir com a dona se adulto pode morrer afogado (crianças e adolescentes não).
-   Moradores ainda não molham a roupa (só o jogador).
-5. Rios, lagos e piscinas: a frente do mapa já cria rios e lagos (`costa_verde.gd`, uniform
-   `still` no `water.gdshader`). Falta separar do `Ocean` uma interface comum (altura, fundo,
-   corrente) para o `Swimmer`, o `Floater` e o `NpcWater` funcionarem em qualquer água;
-   embaixo d'água; surf usando a mesma onda (cap. 15).
+1. Conferir numa GPU de verdade: cor rasa/funda (`absorb`, `turbidity`), brilho do sol, anéis de
+   chuva, gotas, céu fechado, pano da bandeira, roupa molhada. Não houve tempo de tirar fotos do
+   que entrou nesta PR (rode `water_test --out=...` com lavapipe e acrescente fotos de chuva).
+2. Ligar os rios e lagos do mapa novo (`costa_verde.gd`, frente do mapa) ao `WaterBody.river` /
+   `WaterBody.lake` para nadar, boiar e a correnteza funcionarem lá; o `flow` do shader hoje é um
+   só por material (rio que faz curva precisaria da direção por vértice).
+3. Ressaca invadindo o calçadão e quiosques fechando (cap. 12.4); aviso do tempo na TV/rádio.
+4. Corpo de afogado: hoje vai ao fundo deitado; boiar depois de um tempo, achado na areia, notícia.
+5. Surf usando a mesma onda (cap. 15): prancha, remar, pegar a onda na zona de quebra
+   (`eval_wave` já dá fase, quebra e inclinação). Mergulho com equipamento, naufrágio, peixes.
+6. Piscinas nos prédios (clube, hotel, casa rica) com `WaterBody.pool` e azulejo no fundo.
 
 ### Cuidado
 - Outras tarefas mexem em física geral, mapa e gráficos: mantenha as mudanças em `player.gd`,

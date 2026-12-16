@@ -1,6 +1,6 @@
 class_name Floater
 extends Node
-## Empuxo de Arquimedes para um RigidBody3D (pai). O `Ocean` põe um em todo corpo rígido que
+## Empuxo de Arquimedes para um RigidBody3D (pai). O `Ocean` (e o `WaterBody`) põe um em todo corpo rígido que
 ## entra na água; dá para pôr à mão também. Pontos de amostra nos cantos de baixo da caixa do
 ## corpo + centro: cada um recebe a força da água deslocada naquele pedaço, então o objeto
 ## tomba, balança na onda e desvira sozinho. Arrasto na água (linear e angular), corrente e o vai
@@ -25,8 +25,7 @@ func _ready() -> void:
 	half = aabb.size * 0.5
 	volume = maxf(aabb.size.x * aabb.size.y * aabb.size.z, 0.0005)
 	var dens: Dictionary = {}
-	if Ocean.current:
-		dens = Ocean.current.cfg.get("densidades", {})
+	dens = Water.cfg().get("densidades", {})
 	if body.has_meta("densidade"):
 		density = float(body.get_meta("densidade"))
 	elif body.has_meta("tipo_fisico") and dens.has(str(body.get_meta("tipo_fisico"))):
@@ -55,10 +54,14 @@ func _shape_aabb() -> AABB:
 
 
 func _physics_process(delta: float) -> void:
-	var oc := Ocean.current
-	if oc == null or body == null or body.freeze:
+	if body == null or body.freeze:
 		return
 	var xf := body.global_transform
+	# mar, rio, lago ou piscina: a mesma conta (Water)
+	var oc: Object = Water.at(xf.origin.x, xf.origin.z)
+	if oc == null:
+		_was_wet = false
+		return
 	var n := points.size()
 	var share := volume / float(n)
 	var span := half.y * 2.0
@@ -67,14 +70,14 @@ func _physics_process(delta: float) -> void:
 	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.81)) * body.gravity_scale
 	for lp: Vector3 in points:
 		var wp := xf * lp
-		var surf := oc.height_at(wp.x, wp.z)
+		var surf: float = oc.height_at(wp.x, wp.z)
 		var depth := surf - (wp.y - half.y * 0.2)
 		if depth <= 0.0:
 			continue
 		var f := clampf(depth / maxf(span, 0.05), 0.0, 1.0)
 		wet += f / float(n)
 		var up := Vector3.UP * (Ocean.RHO * g * share * f)
-		var flow := oc.velocity_at(wp.x, wp.z)
+		var flow: Vector3 = oc.velocity_at(wp.x, wp.z)
 		var pv := body.linear_velocity + body.angular_velocity.cross(wp - xf.origin)
 		var rel := flow - pv
 		var drag := rel * (Ocean.RHO * share * f * 2.2) / maxf(span, 0.1)

@@ -76,10 +76,14 @@ func _make_flag(at: Vector3, rip: bool) -> void:
 	pivot.position.y = 3.05
 	root.add_child(pivot)
 	var cloth := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.02, 0.62, 0.95)
-	cloth.mesh = bm
+	var pm := PlaneMesh.new()               # pano que ondula no vértice (flag.gdshader)
+	pm.orientation = PlaneMesh.FACE_X
+	pm.size = Vector2(0.95, 0.62)
+	pm.subdivide_width = 14
+	pm.subdivide_depth = 6
+	cloth.mesh = pm
 	cloth.position = Vector3(0, 0, 0.5)
+	cloth.set_instance_shader_parameter("flag_phase", float(flags.size()) * 1.37)
 	pivot.add_child(cloth)
 	flags.append({"root": root, "pivot": pivot, "cloth": cloth, "rip": rip})
 
@@ -94,7 +98,19 @@ func _refresh() -> void:
 		if f["rip"]:
 			c = "vermelha"
 			(f["root"] as Node3D).visible = oc.condition != "calmo"
-		(f["cloth"] as MeshInstance3D).material_override = Mats.surface({"a": str(cols.get(c, "#c0392b")), "r": 0.9, "p": "liso"})
+		(f["cloth"] as MeshInstance3D).material_override = _cloth_mat(str(cols.get(c, "#c0392b")))
+
+
+static var _cloth_mats := {}
+
+
+static func _cloth_mat(hex: String) -> ShaderMaterial:
+	if not _cloth_mats.has(hex):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/flag.gdshader")
+		m.set_shader_parameter("cloth_color", Color(hex))
+		_cloth_mats[hex] = m
+	return _cloth_mats[hex]
 
 
 func is_red() -> bool:
@@ -118,7 +134,8 @@ func _flutter(delta: float) -> void:
 		var f: Dictionary = flags[i]
 		var pv: Node3D = f["pivot"]
 		var k := float(i) * 1.37
-		pv.rotation.y = yaw + sin(_t * (1.6 + w * 0.25) + k) * clampf(0.5 - w * 0.025, 0.12, 0.5)
+		pv.rotation.y = yaw + sin(_t * (1.6 + w * 0.25) + k) * clampf(0.5 - w * 0.025, 0.12, 0.5) * 0.5
+		(f["cloth"] as MeshInstance3D).set_instance_shader_parameter("flag_wind", w)
 		# vento fraco: o pano cai junto do mastro
 		pv.rotation.x = clampf(1.2 - w * 0.12, 0.0, 1.1) + sin(_t * 3.1 + k) * 0.05
 
