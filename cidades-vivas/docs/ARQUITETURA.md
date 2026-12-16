@@ -70,10 +70,18 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `data/objects.json` → `"fisica": {"tipo": "fixo|medio|leve", "massa": kg}`. Objetos soltos
   sem vaga de uso viram `world/phys_prop.gd` (RigidBody congelado até alguém bater:
   aí voa, tomba e rola). O chão do carro e a navegação não enxergam a camada 7.
-- `Vehicle`: massa em `data/vehicles.json`; dano pelo quadrado da velocidade do impacto e
-  fragilidade da classe; empurra objetos soltos sem parar neles; balanço da carroceria.
+- `Vehicle`: massa em `data/vehicles.json`. Caixa de colisão começa no vão livre (~85% do raio
+  da roda): meio-fio, lombada e rampa ficam com as rodas, não contam como batida. A altura vem
+  da média do chão sob as rodas (`Chassis.sample`) e a caixa inclina com ele; sem chão embaixo
+  cai com gravidade. Batida (`_resolve_hits`): só contato com normal deitada, uma vez por objeto
+  no quadro, velocidade pela troca de momento (muro não se mexe, carro leve perde mais, pessoa
+  quase nada), giro se bateu fora do centro. Dano = 0,24 × (Δv − 1,5)² × fragilidade da classe.
+  Carro estacionado ou do trânsito que leva batida (`knock`) sai deslizando; o do trânsito vira
+  destroço (`Traffic.wreck`, some longe da câmera depois de 90 s). Fumaça no motor abaixo de 45%.
 - Jogador a pé empurra objetos soltos e não atravessa gente (esbarrão faz cambalear).
-- `tools/physics_test.gd` (CI) confere tudo isso num pátio de teste.
+- `tools/physics_test.gd` (CI) confere tudo isso num pátio de teste; `tools/drive_test.gd` (CI)
+  dirige no pátio (meio-fio, rampa, beirada, raspada, batidas), na fatia e em vias de Costa Verde
+  com ponte e túnel.
 
 ## Veículos
 
@@ -81,7 +89,8 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   cabine com caída, caixas de roda recortadas), ônibus, moto, bicicleta, skate e lancha.
 - `traffic/road_net.gd`: faixas e conversões, conflitos, semáforos com onda verde, PARE,
   troca de faixa e A*. `traffic/traffic.gd`: modelo de motorista (IDM), ônibus nas linhas,
-  táxis atendendo chamado. `vehicles/vehicle.gd`: física de arcade do jogador.
+  táxis atendendo chamado; o sensor à frente (`_probe`) é uma caixa da largura do carro
+  arrastada pelo caminho, nas curvas também. `vehicles/vehicle.gd`: física de arcade do jogador.
 
 ## Jogador, crime e interface
 
@@ -99,5 +108,6 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
+| `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |

@@ -238,9 +238,10 @@ func pushed_by_vehicle(v: Vehicle, dir: Vector3, spd: float) -> void:
 		if side.dot(global_position - v.global_position) < 0.0:
 			side = -side
 		var now0 := Time.get_ticks_msec()
-		if now0 >= _push_next:
+		if now0 >= _push_next or spd > 3.0:
+			# rápido: pula de lado na hora, longe o bastante para o carro passar
 			_push_next = now0 + 700
-			p.pos += side * 0.6
+			p.pos += side * (0.6 + minf(spd * 0.12, 1.6))
 			global_position = p.pos
 			p.fear = maxf(p.fear, 0.6)
 			if p.line == "":

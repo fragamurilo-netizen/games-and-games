@@ -66,6 +66,26 @@ Falta:
 - Resolver conflitos com a PR #163 (água) em `player.gd`, `npc_body.gd` e `vehicle.gd` no merge.
 - Rodar `sim_test --horas=24` e `play_test` (não rodaram neste thread por falta de tempo).
 
+## 1b. Veículos: colisão, chão e batidas (branch `claude/project-thread-6r28am`, PR sobre a v5)
+
+Pedido do dono: "carros batendo em tudo, física e dano". Achado com `tools/drive_test.gd`
+(piloto automático nas faixas) e corrigido:
+- Costa Verde: lavoura em fileira e árvores nasciam no meio das vias (a ocupação só marcava as
+  pontas de cada trecho; agora marca a cada 1,5 m) e até dentro da fatia de PA (`_plant` pula a
+  fatia). Ponte: tabuleiro em caixas niveladas fazia degrau de ~2,4 m a cada 25 m; agora a caixa
+  inclina com a via (`_seg_box`) e tem guarda-corpo com colisão. Túnel: era parede (caixa no
+  fundo da boca + morro); agora o relevo fica sem colisão no corredor (`_in_tunnel`), com chão,
+  paredes e teto, e o morro por cima preenchido em caixas. Ferrovia ficou como estava.
+- `Vehicle`: caixa de colisão a partir do vão livre (meio-fio não é batida), altura e inclinação
+  pelas rodas, queda com gravidade, batida por troca de momento com dano por Δv, `knock` em
+  estacionado/trânsito (desliza; do trânsito vira destroço), giro na batida fora do centro,
+  fumaça no motor. `BodyDamage`: peças soltam por soma de pancadas ≥ 2,5 m/s (raspada não solta).
+- `Traffic._probe`: caixa arrastada pelo caminho (curvas e conversões), enxerga destroços.
+- Criança na frente de carro rápido pula de lado na hora (`NpcBody.pushed_by_vehicle`).
+
+Falta: carro dentro do túnel fica escondido pelo morro (sem recorte); motorista do carro batido
+não desce; trânsito não desvia do destroço (fica na fila até ele sumir).
+
 ## 2. Retratos de diálogo (cap. 20.2 + docs/ESTILO.md)
 
 **Decidido pela dona:** busto semi-realista pintado (a primeira opção abaixo). Os retratos

@@ -41,6 +41,7 @@ var net: RoadNet
 var city: CityBuilder.Result
 var cars: Array = []
 var parked: Array = []           # Vehicle estacionados
+var wrecks: Array = []           # [Vehicle, hora] tirados do trânsito por batida
 var time := 0.0
 var target_cars := 34
 var target_taxis := 4
@@ -49,6 +50,7 @@ var _spawn_t := 0.0
 var _bus_t: Dictionary = {}
 var _signal_state: Dictionary = {}
 var focus := Vector3.ZERO        # onde está a câmera (para checagens caras só por perto)
+var _probe_shapes: Dictionary = {}  # largura (dm) -> BoxShape3D do sensor à frente
 var night := false
 
 
@@ -214,6 +216,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _maintain() -> void:
+	# carro batido some depois de um tempo, longe da câmera (o reboque levou)
+	var keep_w: Array = []
+	for w: Array in wrecks:
+		var wv: Vehicle = w[0]
+		if not is_instance_valid(wv):
+			continue
+		if wv.mode == Vehicle.PARKED and time - float(w[1]) > 90.0 and wv.global_position.distance_to(focus) > 80.0:
+			wv.queue_free()
+			continue
+		keep_w.append(w)
+	wrecks = keep_w
 	var n_car := 0
 	var n_taxi := 0
 	for c: Car in cars:
@@ -438,6 +451,7 @@ func _drive(c: Car, delta: float) -> void:
 		c.gone = true
 		return
 	c.s += c.spd * delta
+	c.v.speed = c.spd
 	c.v.spin_wheels(c.spd * delta)
 	# passa para a próxima aresta
 	while c.s >= e.length:
@@ -510,20 +524,71 @@ func _major_clear(it: RoadNet.Inter, lane: RoadNet.Edge) -> bool:
 
 
 func _probe(c: Car) -> float:
-	## Raio à frente atrás de gente e do carro do jogador.
+	## Caixa da largura do carro arrastada à frente seguindo o caminho (também nas curvas e
+	## conversões) atrás de gente, do carro do jogador, de estacionado fora da vaga e de carro batido.
+	## Devolve a folga até o obstáculo (m).
 	var space := get_world_3d().direct_space_state
-	var fwd := c.v.global_transform.basis.z
-	var from := c.v.global_position + Vector3(0, 0.7, 0) + fwd * (c.v.length * 0.5 + 0.2)
 	var reach := 3.0 + c.spd * 1.6
-	var best := 1e9
-	for lat: float in [-0.6, 0.0, 0.6]:
-		var o := from + c.v.global_transform.basis.x * lat
-		var q := PhysicsRayQueryParameters3D.create(o, o + fwd * reach, 2 | 4)
-		q.exclude = [c.v.get_rid()]
-		var hit := space.intersect_ray(q)
-		if hit:
-			best = minf(best, o.distance_to(hit["position"]) - 1.0)
-	return maxf(best, 0.0)
+	var half := c.v.length * 0.5
+	var key := int(round(c.v.width * 10.0))
+	if not _probe_shapes.has(key):
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(maxf(c.v.width * 0.8, 0.4), 1.0, 0.5)
+		_probe_shapes[key] = bs
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe_shapes[key]
+	q.collision_mask = 2 | 4
+	q.exclude = [c.v.get_rid()]
+	var up := Vector3(0, 0.75, 0)
+	var prev := c.v.global_position + c.v.global_transform.basis.z * (half + 0.3) + up
+	var done := 0.0
+	for k in 3:
+		var p := _path_point(c, c.s + half + 0.3 + reach * float(k + 1) / 3.0) + up
+		var seg := p - prev
+		var L := seg.length()
+		if L < 0.2:
+			continue
+		var dir := seg / L
+		q.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), prev)
+		q.motion = seg
+		var r := space.cast_motion(q)
+		if r[0] < 1.0:
+			return maxf(done + L * float(r[0]) - 0.8, 0.0)
+		done += L
+		prev = p
+	return 1e9
+
+
+## Ponto do caminho planejado a `s` metros do começo da aresta atual (segue para as próximas).
+func _path_point(c: Car, s: float) -> Vector3:
+	var e: RoadNet.Edge = net.edges[c.edge]
+	var k := 0
+	while s > e.length:
+		var nx: int = c.path[k] if k < c.path.size() else (e.next[0] if not e.next.is_empty() else -1)
+		if nx < 0:
+			break
+		s -= e.length
+		e = net.edges[nx]
+		k += 1
+	var p := e.point_at(s)
+	return Vector3(p.x, 0.0, p.z)
+
+
+## Um carro do trânsito levou uma batida: sai do trânsito, desliza com o que sobrou da velocidade
+## e fica parado ali como destroço. Os outros freiam atrás dele (o sensor enxerga a camada 3).
+func wreck(v: Vehicle) -> void:
+	var c := car_of(v)
+	var spd := c.spd if c else 0.0
+	release(v)
+	v.set_mode(Vehicle.PARKED)
+	v.wrecked = true
+	v.driver_id = -1
+	v.locked = false
+	v.set_brake(false)
+	v.siren_on = false
+	v._coast += v.global_transform.basis.z * spd
+	v.speed = 0.0
+	wrecks.append([v, time])
 
 
 func _place(c: Car) -> void:

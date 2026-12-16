@@ -40,6 +40,10 @@ var yaw_rate := 0.0              # rad/s
 var wheelspin := 0.0             # 0..1 (patinando)
 var sliding := 0.0               # 0..1 (pneus além do limite)
 var fixed_ground: Dictionary = {}   # força um tipo de chão (testes); vazio = lê do Terrain
+var has_ground := false          # alguma roda achou chão no último sample
+var ground_y := 0.0              # altura do chão no centro (média das rodas, pesada pelos eixos)
+var ground_pitch := 0.0          # inclinação do chão entre os eixos (+ = frente mais alta)
+var ground_roll := 0.0           # inclinação entre os lados (+ = esquerda mais alta)
 var _dust: GPUParticles3D
 var _sample_t := 0.0
 
@@ -69,27 +73,67 @@ func wheelbase() -> float:
 	return a + b
 
 
-## Lê o chão debaixo de cada roda (raio para baixo) e o tipo de piso.
+## Lê o chão debaixo de cada roda (raio para baixo, a partir do vão livre da carroceria já
+## inclinada) e o tipo de piso. Também acha a altura e a inclinação do chão para o carro seguir.
 func sample(delta: float) -> void:
 	if holders.is_empty() or v.is_boat():
+		has_ground = false
 		return
 	var space := v.get_world_3d().direct_space_state
-	var xf := v.global_transform
-	var y0 := v.global_position.y
-	var gr := 0.0
-	var rl := 0.0
-	var sk := 0.0
-	var n := 0
+	var basis := v.global_transform.basis * v.tilt_basis()
+	var origin := v.global_position
+	var y0 := origin.y
+	var reach_up := v.clearance + 0.05
+	var sum_f := 0.0
+	var sum_r := 0.0
+	var n_f := 0
+	var n_r := 0
+	var sum_l := 0.0
+	var sum_rt := 0.0
+	var n_l := 0
+	var n_rt := 0
 	for i in holders.size():
 		var r: Vector3 = rest[i]
-		var mount := xf * Vector3(r.x, 0.0, r.z)
-		var q := PhysicsRayQueryParameters3D.create(mount + Vector3(0, 0.6, 0), mount + Vector3(0, -0.8, 0), 1)
+		var mount := origin + basis * Vector3(r.x, 0.0, r.z)
+		var q := PhysicsRayQueryParameters3D.create(mount + Vector3(0, reach_up, 0), mount + Vector3(0, -1.0, 0), 1)
 		q.exclude = [v.get_rid()]
 		var hit := space.intersect_ray(q)
 		var off := -0.3
 		if hit:
-			off = clampf((hit["position"] as Vector3).y - y0, -0.3, 0.4)
+			var hy := (hit["position"] as Vector3).y
+			off = clampf(hy - y0, -0.8, 0.8)
+			if is_front[i]:
+				sum_f += hy
+				n_f += 1
+			else:
+				sum_r += hy
+				n_r += 1
+			if r.x > 0.0:
+				sum_l += hy
+				n_l += 1
+			elif r.x < 0.0:
+				sum_rt += hy
+				n_rt += 1
 		offsets[i] = off
+	var xf := v.global_transform
+	var gr := 0.0
+	var rl := 0.0
+	var sk := 0.0
+	var n := 0
+	has_ground = n_f + n_r > 0
+	if has_ground:
+		var L := maxf(a + b, 0.5)
+		if n_f > 0 and n_r > 0:
+			var f := sum_f / n_f
+			var rr := sum_r / n_r
+			ground_y = (f * b + rr * a) / L
+			ground_pitch = clampf(atan2(f - rr, L), -0.6, 0.6)
+		else:
+			ground_y = (sum_f + sum_r) / (n_f + n_r)
+		if n_l > 0 and n_rt > 0 and not v.two_wheels():
+			ground_roll = clampf(atan2(sum_l / n_l - sum_rt / n_rt, maxf(track, 0.3)), -0.5, 0.5)
+		else:
+			ground_roll = 0.0
 	_sample_t -= delta
 	if not fixed_ground.is_empty():
 		grip = float(fixed_ground.get("atrito", 1.0))
@@ -155,6 +199,11 @@ func lateral(speed: float, steer: float, accel: float, handbrake: bool, delta: f
 		slide = maxf(slide, maxf(absf(af), absf(ar)))
 	sliding = clampf((slide - 0.14) / 0.25, 0.0, 1.0)
 	return [v_lat, yaw_rate]
+
+
+## Pancada vertical na mola (aterrissagem, buraco): m/s para baixo.
+func bump(vel: float) -> void:
+	_heave_v += vel
 
 
 ## Mola e amortecedor da carroceria; rodas acompanham o chão. Chamado depois de andar.
