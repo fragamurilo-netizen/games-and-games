@@ -368,3 +368,43 @@ O trabalho parou no meio a pedido dele; o PR é rascunho. Continue no mesmo bran
   z = 0 na linha do ouvido (`Head.to_body`/`from_body`).
 - Crianças e adolescentes: corpo sem busto adulto (o `fdev` só cresce na puberdade); nada de
   conteúdo sexual.
+
+### Continuação (2026-12-16) · branch `claude/project-thread-s5owp6`, em cima do `we5vc8`
+
+Pedido novo do dono: personagens realistas de verdade, com a arte do The Sims 2 como régua
+mínima (só referência, nada copiado); corpo montado nu e roupas como peças separadas por cima;
+cada pessoa envelhece, engorda, emagrece, fica forte e troca de roupa. **O resultado ainda não
+chegou nessa régua** e o dono parou o trabalho aqui. Sem PR aberto para este branch.
+
+Pronto e commitado neste branch (em cima do que está descrito acima):
+
+- **Item 1 feito:** montagem em segundo plano (`HumanBuilder.build_arrays`/`finish`,
+  `WorkerThreadPool` no `npc_body.gd`/`npc_manager.gd`, `Person.looks_rev` para remontar).
+- **Corpo nu + roupas em cascas:** `body/wear.gd` + `data/clothes.json` (`DB.clothes`). O corpo e a
+  cabeça ficam na superfície 0 (`character.gdshader`); roupa, cabelo, calçado e chapéu na
+  superfície 1 (`character_wear.gdshader`, sem descarte de face). O corpo não tem genitália
+  modelada para ninguém; menor de 18 sempre recebe uma roupa de baixo justa que não sai; o
+  `preview_anatomy --roupa=intima` só despe adultos.
+- **Rosto:** pele da cabeça é o material 10; `CUSTOM0.xyz` leva a posição de repouso na cabeça em
+  medida real e o shader pinta tudo por pixel (`face_paint` em `character.gdshaderinc`, uniformes
+  por instância `face_a..face_k` montados em `Head._face_params`). A fenda do olho é recortada por
+  pixel com a mesma conta de `Head.lid_edges`; a pele assenta na esfera das pálpebras (`_orbits`).
+- **Cabelo:** bordas desfiadas por pixel (bit 1024), mechas (`_locks`), franja (`_fringe`), risca
+  no meio, material cacheado (15).
+- `preview_anatomy`: `--cabelo=X`, `--roupa=intima`, `--sem_lod`.
+
+O que falta, além dos itens 2 a 6 acima:
+
+- **Forma da cabeça (o pior ponto hoje):** perfil reto, mandíbula sem ângulo, nuca sem
+  arredondado, crânio em bulbo, têmpora afundada, olhos pequenos e arregalados, orelha em placa.
+  As 12 linhas-chave em superelipse (`KEYS`) + relevo por gaussianas (`_sculpt`) não dão conta.
+  Caminho que eu ia tentar: esculpir a cabeça como união suave de volumes (crânio, maxilar,
+  mandíbula com gônio, maçãs, nariz, lábios, queixo) numa ferramenta fora do jogo, amostrar na
+  mesma grade (fileiras × 64 colunas) e gravar a base e os deltas por sexo, idade, gordura e gene
+  num arquivo; em jogo, só somar os deltas. Olhos, pintura, ossos e cabelo continuam iguais.
+- Cabelo curto e liso comprido ainda com ar de capacete; franja do "chanel" deixa pele à mostra.
+- Gola da camisa com recorte estranho; alça do sutiã aparece na gola; pele com brilho de plástico.
+
+Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
+`sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
+Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
