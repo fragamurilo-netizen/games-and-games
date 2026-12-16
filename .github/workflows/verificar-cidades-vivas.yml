@@ -52,3 +52,5 @@ jobs:
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)
         run: bash tools/ci_run.sh vehicle_test
+      - name: Cavalos e pesca (assobio, montar, andamentos, manadas, píer, fisgar, vender)
+        run: bash tools/ci_run.sh horse_fish_test
