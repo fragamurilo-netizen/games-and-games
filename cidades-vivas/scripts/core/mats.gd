@@ -105,6 +105,23 @@ static func painted(c: Color, rough := 0.5, metal := 0.0, clearcoat := 0.0) -> M
 	return m
 
 
+static func car_paint() -> Material:
+	## Pintura de carro com a cor no vértice: todos os carros dividem o mesmo material (menos
+	## trocas de estado na GPU) e a parte de baixo/caixas de roda saem escuras na mesma malha.
+	if _cache.has("car_paint"):
+		return _cache["car_paint"]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.26
+	m.metallic = 0.3
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.9
+	m.clearcoat_roughness = 0.1
+	_cache["car_paint"] = m
+	return m
+
+
 static func vertex_colored(rough := 0.7) -> Material:
 	var key := "vc|%.2f" % rough
 	if _cache.has(key):

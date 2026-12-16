@@ -40,6 +40,7 @@ func _run() -> void:
 			for b: Building in res.buildings:
 				if b.entrance_world == Vector3.ZERO:
 					_fail("%s: prédio %s sem entrada" % [cid, b.name])
+			_check_traffic(cid, res, holder)
 			holder.queue_free()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
@@ -47,6 +48,27 @@ func _run() -> void:
 	else:
 		print("tudo certo")
 		get_tree().quit(0)
+
+
+func _check_traffic(cid: String, res: CityBuilder.Result, holder: Node3D) -> void:
+	## Simula 3 minutos de trânsito: ônibus têm de parar nos pontos e o trânsito não pode travar.
+	var tr := Traffic.new()
+	holder.add_child(tr)
+	tr.setup(res)
+	tr.focus = Vector3(0, 0, 1e6)
+	var stops := [0]
+	tr.bus_at_stop.connect(func(_b: Vehicle, _s: Dictionary) -> void: stops[0] += 1)
+	for i in 180 * 20:
+		tr._physics_process(0.05)
+	var stuck := 0
+	for c: Traffic.Car in tr.cars:
+		if c.stopped_t > 30.0:
+			stuck += 1
+	print("trânsito %s: %d veículos, %d presos, %d paradas de ônibus" % [cid, tr.cars.size(), stuck, stops[0]])
+	if stops[0] == 0 and not res.bus_lines.is_empty():
+		_fail("%s: nenhum ônibus parou no ponto em 3 min" % cid)
+	if stuck > tr.cars.size() / 4:
+		_fail("%s: trânsito travado (%d presos)" % [cid, stuck])
 
 
 func _check_scripts(dir: String) -> void:

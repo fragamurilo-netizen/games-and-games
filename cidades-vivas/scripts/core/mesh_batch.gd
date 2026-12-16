@@ -287,6 +287,63 @@ func extrude(xf: Transform3D, poly: PackedVector2Array, depth: float, mat: Mater
 				_tri_idx(ss, a, b + 1, a + 1, fn)
 
 
+func loft(rings: Array, mat: Material, closed := true, cap_ends := false, col := Color.WHITE, cols: Array = [], out_hint := Vector3.ZERO) -> void:
+	## Superfície lisa a partir de seções (anéis com o mesmo número de pontos), como casco de
+	## carro, ônibus ou barco. Normais suaves por diferenças entre vizinhos, viradas para fora do
+	## centro de cada seção. cap_ends fecha a primeira e a última seção (frente/traseira).
+	var nr := rings.size()
+	if nr < 2:
+		return
+	var np: int = (rings[0] as PackedVector3Array).size()
+	var s := _s(mat)
+	var base := s["v"].size() as int
+	var cents: Array[Vector3] = []
+	for r: PackedVector3Array in rings:
+		var c := Vector3.ZERO
+		for q in r:
+			c += q
+		cents.append(c / float(np))
+	for k in nr:
+		var r: PackedVector3Array = rings[k]
+		var ra: PackedVector3Array = rings[maxi(k - 1, 0)]
+		var rb: PackedVector3Array = rings[mini(k + 1, nr - 1)]
+		for i in np:
+			var i0 := (i - 1 + np) % np if closed else maxi(i - 1, 0)
+			var i1 := (i + 1) % np if closed else mini(i + 1, np - 1)
+			var tu := r[i1] - r[i0]
+			var tv := rb[i] - ra[i]
+			var n := tu.cross(tv)
+			if n.length_squared() < 1e-10:
+				n = r[i] - cents[k]
+			n = n.normalized()
+			var out := out_hint if out_hint != Vector3.ZERO else r[i] - cents[k]
+			if n.dot(out) < 0.0:
+				n = -n
+			_vert(s, r[i], n, (cols[k] as PackedColorArray)[i] if cols.size() == nr else col)
+	var segs := np if closed else np - 1
+	for k in nr - 1:
+		for i in segs:
+			var j := (i + 1) % np
+			var a := base + k * np + i
+			var b := base + k * np + j
+			var c := base + (k + 1) * np + j
+			var d := base + (k + 1) * np + i
+			var facing: Vector3 = s["n"][a] + s["n"][c]
+			_tri_idx(s, a, b, c, facing)
+			_tri_idx(s, a, c, d, facing)
+	if cap_ends and closed:
+		for e: int in [0, nr - 1]:
+			var r: PackedVector3Array = rings[e]
+			var other: Vector3 = cents[1] if e == 0 else cents[nr - 2]
+			var fn := (cents[e] - other).normalized()
+			var ci := _vert(s, cents[e], fn, col)
+			var rb := s["v"].size() as int
+			for i in np:
+				_vert(s, r[i], fn, col)
+			for i in np:
+				_tri_idx(s, ci, rb + i, rb + (i + 1) % np, fn)
+
+
 static func _area(p: PackedVector2Array) -> float:
 	var a := 0.0
 	for i in p.size():
