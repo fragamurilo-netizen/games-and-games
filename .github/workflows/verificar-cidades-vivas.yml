@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: cidades-vivas
@@ -42,3 +42,5 @@ jobs:
         run: bash tools/ci_run.sh play_test
       - name: Física (Jolt, objetos soltos, batidas)
         run: bash tools/ci_run.sh physics_test
+      - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
+        run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
