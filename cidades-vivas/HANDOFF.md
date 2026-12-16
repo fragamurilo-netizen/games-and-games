@@ -496,3 +496,59 @@ O que falta, além dos itens 2 a 6 acima:
 Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
+
+## Céu, luz, sombra, névoa e clima (cap. 22) · branch `claude/project-thread-m6taa6`, em cima da main (#177)
+
+**Prompt para o próximo agente:** continue a atmosfera do Cidades Vivas. Leia `docs/gdd/22` e
+`data/atmosphere.json`. Teste: `bash tools/ci_run.sh atmos_test` (tem de dar "atmosfera: tudo
+certo"). Fotos: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan
+--resolution 1600x900 -- --tool=atmos_test --out=/tmp/atmos` (com lavapipe:
+`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`; `--so=nome,nome` tira só algumas;
+`--variantes=a;chave=valor|b;chave=valor` repete as fotos mudando números do JSON).
+
+### O que existe
+- `scripts/world/atmosphere.gd` (`Atmosphere`, `Atmosphere.current`): montada no `game_root` logo
+  depois do `WeatherFx`. Quando existe, `SkyRig.update_sky` passa a conta para ela e o
+  `WeatherFx` deixa de mexer no céu (só cuida das gotas e da chuva na água).
+  - Sol pela latitude (-23°) e pela data (`solar_dir`): nasce a leste (+X), meio-dia ao norte
+    (-Z), quase a pino em dezembro, baixo em junho. Cor e força do sol saem da atmosfera que ele
+    atravessa (`transmittance`, a mesma conta do shader). Lua com fase real (`moon_phase_now`).
+  - Céu: `assets/shaders/sky.gdshader` (Rayleigh + Mie integrados, sol, lua com fase, estrelas,
+    Via Láctea, poluição luminosa, cúmulos e cirros com vento, base escura na chuva, clarão de
+    relâmpago, arco-íris depois da chuva com sol baixo).
+  - Névoa: cor tirada do horizonte do próprio céu (`_update_horizon`). Câmera isométrica usa
+    névoa por profundidade com distância "virtual" (`iso_distancia_virtual`); câmera aberta usa
+    névoa exponencial com perspectiva atmosférica, neblina mais grossa no baixo e volumétrica.
+  - Sombras: cascatas recalculadas a cada quadro para a faixa de profundidade que a câmera vê
+    (`_fit_shadows`), mapa 8192 na alta, filtro suave alto, PCSS pelo diâmetro do sol (0,53°).
+    Sombra de nuvem: 9 decalques de 420 m que andam com o vento. Postes mais perto da câmera
+    fazem sombra (`postes_com_sombra`).
+  - Relâmpago (`strike`): clarão no céu e numa luz direcional, raio desenhado (só a menos de
+    5 km), trovão na fila `thunders` com atraso de distância/343 m/s.
+  - Filtro de cor: tabela 3D 17³ gerada por momento (dourado, hora azul, noite, nublado),
+    `grade()`. Exposição: base por dia/noite + automática (`CameraAttributesPractical`).
+  - Lente (`scripts/world/lens_fx.gd`, `assets/shaders/post/*.glsl`): CompositorEffect na GPU:
+    nitidez, borda colorida no canto, calor no asfalto (só na câmera aberta), vinheta, grão.
+- `scripts/world/weather_audio.gd`: chuva e vento gerados na hora e trovão sintetizado.
+- `Weather`: estado novo `garoa` (ordem em `weather.json`, campo `ordem`), neblina da manhã à
+  parte do tempo (`fog`, decidida às 4 h, mais provável depois de chuva e sem vento, some entre
+  8 h e 10h30), `visibility_m()`, `force_fog()`. Temporal e chuva têm `raios_s`.
+- Vento do clima nas árvores: global `cv_wind` (m/s) no `foliage.gdshader`.
+- `CameraRig.view`: tecla V alterna isométrica e câmera aberta em perspectiva (vê o horizonte, o
+  relevo distante e o céu). Q/R giram 30° nela.
+- Qualidade em `grafico.qualidade` (baixa, media, alta, ultra; padrão alta). Ultra liga SDFGI.
+
+### O que falta (em ordem)
+1. Ajustar os números olhando numa GPU de verdade (o lavapipe é lento e não mostra bem a
+   volumétrica e o SSR): `exposicao_dia`, `sol_forca`, `ambiente_forca`, força da sombra de nuvem.
+2. Clima regional (cap. 22.3): hoje o tempo é um só no mapa todo. Próximo passo é frente fria que
+   atravessa o mapa e neblina mais grossa na serra pela altitude.
+3. Poças de verdade onde o terreno é baixo (hoje `cv_wet` molha tudo igual), gotas no vidro do
+   carro e limpador.
+4. Faróis com cone e poeira na luz (frente dos veículos), sirene pintando as fachadas.
+5. Nuvem volumétrica de verdade (hoje são camadas 2D no céu + decalque de sombra).
+
+### Cuidados
+- O shader do céu e `Atmosphere.scatter/transmittance` são a mesma conta: mudou um, mude o outro.
+- `fixed_hour` do `SkyRig` continua valendo para fotos.
+- Em teste sem `Atmosphere` (ex.: `water_test`), o `WeatherFx` volta a fazer o céu antigo.

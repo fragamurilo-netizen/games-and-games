@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert_wrap;
 
 global uniform vec3 cv_focus;
 global uniform float cv_xray;
+global uniform float cv_wind; // vento do clima em m/s (Weather), 0 a ~17
 
 uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV)
 uniform vec4 leaf_a : source_color = vec4(0.22, 0.42, 0.16, 1.0);
@@ -38,8 +39,12 @@ float vn3(vec3 p) {
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float w = COLOR.a; // quanto o vértice balança (0 no tronco, 1 na ponta)
-	float t = TIME * 1.3 + wp.x * 0.15 + wp.z * 0.11;
-	vec3 off = vec3(sin(t) * 0.06 + sin(t * 2.7) * 0.025, 0.0, cos(t * 0.8) * 0.05) * w * wind;
+	// vento do clima: brisa balança pouco, temporal dobra a copa para o lado do vento e chacoalha
+	float wk = clamp(cv_wind / 6.0, 0.25, 3.2);
+	float t = TIME * (1.0 + wk * 0.6) + wp.x * 0.15 + wp.z * 0.11;
+	float gust = 0.6 + 0.4 * sin(TIME * 0.7 + wp.x * 0.02);
+	vec3 lean = vec3(0.9, 0.0, 0.35) * max(wk - 0.8, 0.0) * 0.09 * gust;
+	vec3 off = (vec3(sin(t) * 0.06 + sin(t * 2.7) * 0.025, 0.0, cos(t * 0.8) * 0.05) * wk + lean) * w * wind;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 	wpos = wp;
 	sway_w = w;

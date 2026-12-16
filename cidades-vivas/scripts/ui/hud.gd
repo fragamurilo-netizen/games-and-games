@@ -315,7 +315,7 @@ func _build_pause() -> void:
 	col.add_child(grid)
 	var keys := [
 		["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
-		["F", "Entrar, roubar ou sair do veículo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera"],
+		["F", "Entrar, roubar ou sair do veículo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
 		["Roda", "Zoom"], ["1 2 3", "Punhos, pé de cabra, pistola"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
 		["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina"], ["G", "Sirene (viatura)"], ["Esc", "Pausa"],
 	]

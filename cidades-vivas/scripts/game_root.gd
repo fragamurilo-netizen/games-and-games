@@ -92,6 +92,7 @@ func _ready() -> void:
 	world.add_child(fx)
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
+	Atmosphere.build(world, sky)
 	BeachSafety.build(world, city, sim, self)
 	camera = CameraRig.new()
 	world.add_child(camera)
@@ -175,7 +176,7 @@ func _inputs() -> void:
 	var keys := {
 		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
-		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
+		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "camera_vista": [KEY_V], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
 	}
 	for a in keys:
@@ -202,6 +203,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		camera.rotate_step(-1)
 	elif ev.is_action_pressed("girar_dir"):
 		camera.rotate_step(1)
+	elif ev.is_action_pressed("camera_vista"):
+		camera.toggle_view()
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -316,6 +319,8 @@ func _update_lights(focus: Vector3) -> void:
 		if i < lamps.size():
 			l.global_position = (lamps[i] as Vector3) + Vector3(0, -0.3, 0)
 			l.visible = true
+			# os postes mais perto da câmera projetam sombra (gente e carro sob a luz)
+			l.shadow_enabled = i < (int(Atmosphere.current.q("postes_com_sombra", 4)) if Atmosphere.current else 0)
 		else:
 			l.visible = false
 
