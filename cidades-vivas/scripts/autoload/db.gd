@@ -25,6 +25,8 @@ var loot: Dictionary = {}
 var surfaces: Dictionary = {}
 var buildings: Dictionary = {}
 var cities: Dictionary = {}
+var horses: Dictionary = {}         # raças, pelagens, nomes e montaria (data/horses.json)
+var fishing: Dictionary = {}        # peixes, iscas, águas e briga (data/fishing.json)
 var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
 var errors: PackedStringArray = []
 
@@ -55,6 +57,8 @@ func load_all() -> void:
 	actions = _by_id(_read("actions.json", []))
 	loot = _read("loot.json", {})
 	surfaces = _read("surfaces.json", {})
+	horses = _read("horses.json", {})
+	fishing = _read("fishing.json", {})
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
 	# catálogos extras: data/objects/*.json e data/vehicles/*.json somam aos arquivos principais

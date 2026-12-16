@@ -305,6 +305,43 @@ func _compute(p: String) -> Array:
 			_arm(r, 1, 70, -10, 40)
 			_arm(r, -1, 55, -10, 70 + 15 * sin(t * 1.5))
 			_head(r, -25)
+		"montado", "montado_galope":
+			# a cavalo: pernas abertas em volta do lombo, pés no estribo, mãos nas rédeas
+			var gal := p == "montado_galope"
+			var sw := sin(t * (6.0 if gal else 2.0)) * (3.0 if gal else 1.5)
+			_leg(r, 1, 50 + sw - (12 if gal else 0), 78 + (22 if gal else 0), -14, 24)
+			_leg(r, -1, 50 - sw - (12 if gal else 0), 78 + (22 if gal else 0), -14, 24)
+			_arm(r, 1, 42 + (14 if gal else 0), 10, 72, 0, 10)
+			_arm(r, -1, 42 + (14 if gal else 0), 10, 72, 0, 10)
+			r[B.COLUNA] = qx(22 if gal else 4)
+			r[B.PEITO] = qx(6 if gal else 0)
+			root = Vector3(0, 0.04 * H if gal else 0.0, 0)
+			_head(r, -10 if gal else 2)
+		"pescar":
+			# vara na frente, as duas mãos no cabo, olhando a boia
+			_stand(r)
+			_arm(r, -1, 48, 6, 62, 0, 18)
+			_arm(r, 1, 30, 4, 78, 0, 30)
+			r[B.COLUNA] = r[B.COLUNA] * qx(4)
+			_head(r, 14 + 2 * sin(t * 0.7))
+		"pescar_puxar":
+			# brigando com o peixe: corpo para trás, vara alta, mão esquerda girando a manivela
+			_leg(r, 1, 14, 20, -6, 4)
+			_leg(r, -1, -8, 6, 4, 4)
+			var crank := t * 9.0
+			_arm(r, -1, 95 + 6 * sin(t * 3.0), 6, 40, 0, 12)
+			_arm(r, 1, 55 + 10 * sin(crank), 14 + 8 * cos(crank), 80, 0, 24)
+			r[B.COLUNA] = qx(-12)
+			root = Vector3(0, -0.02 * H, -0.03 * H)
+			_head(r, 6)
+		"escovar":
+			# escovando o cavalo: braço direito em círculos na altura do lombo
+			_stand(r)
+			var c := t * 4.5
+			_arm(r, -1, 70 + 18 * sin(c), 14 + 10 * cos(c), 35, 0, 8)
+			_arm(r, 1, 50, 18, 40, 0, 6)
+			r[B.COLUNA] = r[B.COLUNA] * qx(6)
+			_head(r, 10)
 		"fora":
 			_stand(r)
 		_:
@@ -322,6 +359,14 @@ func _compute(p: String) -> Array:
 		_arm(r, 1, 10 + 35 * k3, 40 * k3, 20)
 		_arm(r, -1, 10 + 35 * k3, 40 * k3, 20)
 		_head(r, 10 * k3)
+	elif action == "lancar":
+		# arremesso da vara: puxa por cima do ombro e solta para a frente
+		var u := clampf(action_t / 0.6, 0.0, 1.0)
+		var back := 1.0 - smoothstep(0.0, 0.35, u)
+		var fwd := smoothstep(0.3, 0.7, u)
+		_arm(r, -1, 150 * back + 60 * fwd, 8, 60 * back + 20 * fwd, 0, 14)
+		_arm(r, 1, 120 * back + 40 * fwd, 10, 70, 0, 26)
+		r[B.COLUNA] = r[B.COLUNA] * qx(-10 * back + 14 * fwd)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		_arm(r, -1, 30 * k2, 130 * k2, 40 + 30 * sin(action_t * 20.0))
