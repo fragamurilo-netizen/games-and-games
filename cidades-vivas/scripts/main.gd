@@ -1,5 +1,6 @@
 extends Node
-## Entrada do jogo. Sem argumentos, monta a cidade e começa a partida. Com "-- --tool=NOME", roda
+## Entrada do jogo. Sem argumentos, mostra a abertura (TitleScreen) e, ao escolher Novo jogo,
+## monta a cidade e começa a partida ("-- --direto" pula a abertura). Com "-- --tool=NOME", roda
 ## a ferramenta tools/NOME.gd (testes, sondas, fotos) já com os autoloads carregados:
 ##   godot --headless --path . -- --tool=check
 
@@ -17,7 +18,21 @@ func _ready() -> void:
 			n.name = "Ferramenta"
 			add_child(n)
 			return
+	# sem ferramenta: abertura com menu; a partida começa quando o jogador escolhe
+	if "--direto" in OS.get_cmdline_user_args():
+		start_game()
+		return
+	var title := TitleScreen.new()
+	title.main = self
+	add_child(title)
+
+
+## Começa a partida. A tela de título chama isto (opts {"continuar": true} para carregar o
+## jogo salvo). A tela de carregamento por partes vai trocar só o corpo desta função.
+func start_game(opts := {}) -> void:
 	var game_scene: Script = load("res://scripts/game_root.gd")
 	var g: Node = game_scene.new()
 	g.name = "Jogo"
+	if not opts.is_empty():
+		g.set_meta("opcoes_inicio", opts)
 	add_child(g)
