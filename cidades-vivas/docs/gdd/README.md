@@ -192,7 +192,9 @@ Diretriz do dono (16/12/2026): **não ter medo de tamanho.** A ideia é que o jo
   bem-vindas, mas nunca guiam o design.
 - **Configuração da máquina-alvo** (informada pelo dono em 16/12/2026): processador AMD
   Ryzen 7 5700X (8 núcleos, 16 threads), 32 GB de RAM e placa de vídeo NVIDIA RTX 3060.
-  O trabalho, os builds e os dados pesados gerados ficam no disco `D:\` do PC, que tem espaço.
+  Todo o desenvolvimento fica em `D:\CidadesVivas\` (~319 GB livres em 16/12/2026): o código
+  (clone do git) em `codigo\`, os builds em `builds\vN\`, os dados pesados gerados em
+  `dados-gerados\` e o cache em `cache\`.
   Com 16 threads, a simulação em camadas (cap. 7.3) e o streaming (cap. 7.4) rodam em várias
   threads desde cedo; 32 GB de RAM permitem manter mais células e interiores prontos na
   memória. O limite real na hora de jogar é a memória de vídeo da RTX 3060: o que é carregado
