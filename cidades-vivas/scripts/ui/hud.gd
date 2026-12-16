@@ -475,6 +475,9 @@ func show_person(p: Person) -> void:
 		job_name = String(jd.get("nome", p.job))
 	if p.job == "" and p.age >= 62:
 		job_name = "Aposentad" + ("o" if p.sex == "m" else "a")
+	var region: RegionSim = game.region if p.has_meta("regiao") else null
+	if p.has_meta("regiao") and jd.is_empty() and p.job != "" and p.job != "aposentado":
+		job_name = p.job.capitalize() if p.job != "estudante" else "Estudante"
 	var sub := "%d anos  ·  %s  ·  %.2f m" % [p.age, job_name, float(p.looks.get("altura", 1.7))]
 	if p.nick != "":
 		sub = "\"%s\"  ·  " % p.nick + sub
@@ -483,10 +486,12 @@ func show_person(p: Person) -> void:
 	bar.color = Color(1, 1, 1, 0.1)
 	bar.custom_minimum_size = Vector2(0, 1)
 	dossier_body.add_child(bar)
-	var b: Building = game.city.index.building(p.home_bid)
+	var b: Building = game.city.index.building(p.home_bid) if p.home_bid >= 0 else null
 	var home := "—"
 	if b:
 		home = b.display_name + ("" if p.home_unit == "casa" else " · ap %s" % p.home_unit)
+	elif p.has_meta("endereco"):
+		home = String(p.get_meta("endereco")) + ("" if p.home_unit == "casa" else " · ap %s" % p.home_unit)
 	_row("Mora", home)
 	var fam: Array = []
 	var friends := 0
@@ -500,6 +505,10 @@ func show_person(p: Person) -> void:
 			fam.append("%s (%s%s)" % [o.first, tl[tipo], ", falecid" + ("o" if o.sex == "m" else "a") if not o.alive() else ""])
 		elif tipo == "amigo":
 			friends += 1
+	if region and p.has_meta("regiao"):
+		var ft := region.family_text(p)
+		if ft != "":
+			fam = [ft]
 	_row("Família", ", ".join(fam) if not fam.is_empty() else "mora sozinho" if p.sex == "m" else "mora sozinha")
 	_row("Amigos", "%d  ·  conhece %d pessoas" % [friends, p.rel.size()])
 	var tn: Array = []

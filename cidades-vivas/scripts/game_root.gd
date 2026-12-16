@@ -8,6 +8,8 @@ var sky: SkyRig
 var city: CityBuilder.Result
 var costa: CostaVerde              ## o resto do estado em volta da fatia feita à mão (pode ser null)
 var state_map: StateMap
+var region: RegionSim              ## moradores do mapa gerado (fora da fatia)
+var region_traffic: RegionTraffic  ## carros nas ruas geradas
 var nav: Nav
 var traffic: Traffic
 var sim: SimWorld
@@ -63,6 +65,13 @@ func _ready() -> void:
 	npcs.name = "Pessoas"
 	world.add_child(npcs)
 	npcs.setup(sim, city.index)
+	if costa:
+		region = RegionSim.new()
+		add_child(region)
+		region.setup_region(self, costa, world)
+		region_traffic = RegionTraffic.new()
+		add_child(region_traffic)
+		region_traffic.setup(self, region)
 	crime = CrimeSystem.new()
 	crime.name = "Policia"
 	world.add_child(crime)
@@ -74,7 +83,7 @@ func _ready() -> void:
 	player = Player.new()
 	world.add_child(player)
 	player.setup(self, _player_looks())
-	player.global_position = city.spawn + Vector3(0, 0.2, 0)
+	player.global_position = _start_point() + Vector3(0, 0.2, 0)
 	camera.set_target(player)
 	camera.zoom = 22.0
 	camera._apply(true)
@@ -101,6 +110,36 @@ func _ready() -> void:
 	Clock.hour_changed.connect(func(_h: int) -> void: player.wake_if_morning())
 	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
 	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
+
+
+func _start_point() -> Vector3:
+	## "mundo.inicio" no config: "mapa" começa numa praça do mapa gerado de Porto Aurora, perto da
+	## fatia feita à mão; "fatia" começa no ponto de sempre.
+	if costa == null or String(DB.cfg("mundo.inicio", "fatia")) != "mapa":
+		return city.spawn
+	var best := Vector3.INF
+	var bd := INF
+	var ref := city.spawn
+	for a: Dictionary in costa.data.meta.get("areas", []):
+		if String(a["tipo"]) != "praca":
+			continue
+		var c: Array = a["c"]
+		var q := Vector3(float(c[0]), 0, float(c[1]))
+		if costa.data.pa_rect.grow(80.0).has_point(Vector2(q.x, q.z)):
+			continue
+		var d := q.distance_to(ref)
+		if d < bd:
+			bd = d
+			best = q
+	if best == Vector3.INF:
+		return city.spawn
+	costa.preload_around(best, 1)
+	best.y = costa.ground_height(best.x, best.z) + 0.5
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(best + Vector3(0, 40, 0), best - Vector3(0, 40, 0), 1))
+	if hit:
+		best.y = (hit["position"] as Vector3).y
+	return best
 
 
 func _player_looks() -> Dictionary:
@@ -270,6 +309,8 @@ func all_vehicles() -> Array:
 	for v: Vehicle in crime.cars:
 		if is_instance_valid(v):
 			out.append(v)
+	if region_traffic:
+		out.append_array(region_traffic.vehicles())
 	return out
 
 
