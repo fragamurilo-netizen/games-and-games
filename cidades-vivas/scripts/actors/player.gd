@@ -43,6 +43,7 @@ var _shot_rng := RandomNumberGenerator.new()
 var binoculars := false
 var aim := false
 var aim_point := Vector3.ZERO
+var _tab_ms := 0
 var aim_lock := false             # ferramentas de foto e cenas: o cursor não mexe na mira
 var prompt := ""
 var _act: Callable
@@ -407,9 +408,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 		game.hud.toast("Bííí!", "info")
 	elif ev.is_action_pressed("sirene") and mode == DRIVE and vehicle.is_police:
 		vehicle.siren_on = not vehicle.siren_on
-	elif ev.is_action_pressed("arma_prox") and mode == FOOT:
-		var i := weapons.find(weapon)
-		_set_weapon(weapons[(i + 1) % weapons.size()])
+	elif ev.is_action_pressed("roda_armas"):
+		_tab_ms = Time.get_ticks_msec()
+	elif ev.is_action_released("roda_armas") and mode == FOOT:
+		# toque curto troca para a próxima; segurar abre a roda (weapon_wheel.gd)
+		if Time.get_ticks_msec() - _tab_ms < 180:
+			var i := weapons.find(weapon)
+			_set_weapon(weapons[(i + 1) % weapons.size()])
 	elif ev.is_action_pressed("recarregar") and mode == FOOT:
 		_reload()
 	elif ev.is_action_pressed("modo_tiro") and mode == FOOT and arsenal.has(weapon):

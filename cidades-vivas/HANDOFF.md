@@ -528,6 +528,43 @@ O que falta, além dos itens 2 a 6 acima:
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
 
+## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
+
+**Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
+desmembramento "bem realista, com animações", gore no máximo. **Regra fixa:** arma, morte, sangue
+persistente e desmembramento só em adultos. Ele pediu para liberar adolescentes e isso foi
+recusado: adolescente segue o GDD 4.5 (briga de soco, cai nocauteado). Não reabrir.
+
+**Feito (veja `docs/ARQUITETURA.md`, seção "Armas, ferimentos e gore"):**
+- `data/weapons.json`: 120 armas inventadas, 25 calibres, munição, mods, resistência dos
+  materiais, regiões do corpo e o menu de violência (`config.json` → `violencia`).
+- `scripts/combat/`: `weapon.gd` (estado da arma), `ballistics.gd` (tiro, corpo a corpo,
+  explosão), `wounds.gd` (acerto por osso, ferimento, sangramento, ferido grave, cortes),
+  `dismember.gd` (malha cortada com tampa e parte solta), `gore_fx.gd` (sangue, furos, cápsulas,
+  explosão, fumaça), `held_weapon.gd`, `weapon_mesh.gd`, `thrown.gd`, `fire_area.gd`.
+- Animações novas no `HumanAnimator` (mirar, coice, recarga, golpes, reações, agonia, rastejar,
+  choque, mancar). Jogador com arsenal de teste (1–9, Tab, X recarrega, V modo). Policial usa a
+  mesma balística. `SimWorld.wound_down` (ferido grave). Corpos na camada de desenho 11.
+- `tools/combat_test.gd` (no CI) e `tools/combat_shots.gd` (fotos; com lavapipe leva ~10 min).
+
+**Estado:** `combat_test` e `check` passaram localmente antes do último rebase na main (o Murilo
+pediu para subir sem rodar de novo). Conflito resolvido em `db.gd` (manter `street` e `weapons`).
+
+**Próximos passos, em ordem:**
+1. Fotos: o `combat_shots` centra a câmera no jogador; as vítimas ficam atrás do minimapa.
+   Pôr a câmera num marcador entre jogador e vítimas e tirar close do toco e do braço no chão.
+2. Pose de mira: a de pistola sai com o braço esquerdo cruzado; acertar `_weapon_layer` para as
+   duas mãos se encontrarem na arma (usar a posição do `HeldWeapon` como alvo de IK simples).
+3. ~~Lâminas finas~~ **feito** (espessura mínima 7 mm). Corrigido também: trocar de arma duas vezes
+   seguidas deixava a anterior presa na mão (teste `_swap_test`). Fotos agora enquadram as vítimas.
+4. ~~Moradores armados~~ **feito**: tabela `porte` em `weapons.json` (por emprego e traço, só
+   adultos), `Person.weapon`, `SimWorld._arm_people()`; ao ouvir tiro do jogador, armado corajoso,
+   malandro ou policial revida (`SimWorld.fight_back` → `NpcBody._fight_tick` atira com
+   `Ballistics.fire` no grupo `jogador`). Falta: soldado de facção (cap. 48) e fugir/deitar melhor.
+5. ~~Roda de armas~~ **ligada** (main, PR 187): Tab tocado troca para a próxima arma, Tab segurado abre a roda.
+6. Loja de armas e munição, registro/número de série raspado, perícia recolhendo cápsulas
+   (`GoreFx.casings_near`) e limpeza de sangue (`GoreFx.clean_around`) pela faxina e chuva.
+
 ## Interface nova, velocímetro, abertura e câmera · branch `claude/project-thread-fzzode` (base main)
 
 Pedido do Murilo (16/12/2026): UI/UX inspirada no layout do GTA 6 (só a organização da tela,
