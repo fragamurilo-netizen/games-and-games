@@ -192,3 +192,9 @@ func _by_id(arr: Variant) -> Dictionary:
 			if e is Dictionary and e.has("id"):
 				out[e["id"]] = e
 	return out
+
+
+## Ao fechar: solta os moldes de veículo guardados fora da árvore (VehicleCache), senão o Godot
+## acusa nós, malhas e materiais vazados na saída (e a verificação do GitHub reprova).
+func _exit_tree() -> void:
+	VehicleCache.clear()
