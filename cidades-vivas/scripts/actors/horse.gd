@@ -8,6 +8,7 @@ extends CharacterBody3D
 ## O cavalo do jogador atende ao assobio. Corpo e animação: HorseBuilder e HorseAnimator.
 
 signal threw_rider(h: Horse)
+signal hurt_by_player(h: Horse, at: Vector3)    ## tiro ou explosão do jogador: maus-tratos
 
 enum { FREE, RIDDEN, FOLLOW, FLEE, DEAD }
 
@@ -408,9 +409,11 @@ func feed() -> void:
 	stamina = 1.0
 
 
-func hurt(dmg: float, from: Vector3) -> void:
+func hurt(dmg: float, from: Vector3, by_player := false) -> void:
 	if mode == DEAD:
 		return
+	if by_player:
+		hurt_by_player.emit(self, global_position)
 	health -= dmg
 	if health <= 0.0:
 		die()

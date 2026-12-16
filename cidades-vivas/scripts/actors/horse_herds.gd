@@ -75,7 +75,7 @@ func place_player_horse(start: Vector3) -> void:
 	add_child(mine)
 	mine.setup(lk, at, rng.randf() * TAU, "jogador")
 	mine.home_r = 10.0
-	horses.append(mine)
+	_track(mine)
 
 
 func player_horse_home() -> Vector3:
@@ -176,7 +176,7 @@ func _spawn_cell(k: Vector2i) -> Array:
 				h.setup(lk, p, r.randf() * TAU)
 				h.home = c
 				h.home_r = 22.0
-				horses.append(h)
+				_track(h)
 				out.append(h)
 	return out
 
@@ -231,6 +231,13 @@ func _ground_y(p: Vector3) -> float:
 	if hit:
 		return (hit["position"] as Vector3).y + 0.05
 	return y + 0.1
+
+
+func _track(h: Horse) -> void:
+	horses.append(h)
+	h.hurt_by_player.connect(func(_h: Horse, at: Vector3) -> void:
+		if game and game.crime:
+			game.crime.commit("maus_tratos_animal", at))
 
 
 # ------------------------------------------------------------------ susto

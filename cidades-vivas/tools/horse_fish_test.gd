@@ -167,6 +167,18 @@ func _run() -> void:
 			Bus.noise.emit(near.global_position + Vector3(8, 0, 0), 45.0, "disparo", pl)
 			await _frames(5)
 			_check(near.mode == Horse.FLEE, "tiro espanta o cavalo solto")
+			# bala de verdade (Ballistics) acerta o cavalo: perde vida
+			var victim: Horse = null
+			for h: Horse in hh.all_horses():
+				if h != mine and h != near and h.mode != Horse.DEAD:
+					victim = h
+					break
+			if victim:
+				var hp0 := victim.health
+				var at := victim.global_position + Vector3(0, 1.1 * victim.s, 0)
+				var from := at + Vector3(6, 0.3, 0)
+				Ballistics.trace(pl.get_world_3d(), from, (at - from).normalized(), 20.0, 10.0, 30.0, 0.0, "bala", "tiro", pl)
+				_check(victim.health < hp0, "bala acerta o cavalo (%.0f → %.0f de vida)" % [hp0, victim.health])
 			await _frames(60)
 			await _shot("07_manada_fugindo")
 			g.camera.set_target(pl)
