@@ -1,0 +1,19 @@
+[
+ {"id": "conversar", "nome": "Conversar", "categorias": ["social"]},
+ {"id": "comprar", "nome": "Comprar", "categorias": ["comercio"]},
+ {"id": "soco", "nome": "Soco, chute ou empurrão", "categorias": ["dano", "briga"]},
+ {"id": "golpe_arma", "nome": "Golpe com arma branca ou ferramenta", "categorias": ["dano", "arma", "letal"]},
+ {"id": "tiro", "nome": "Tiro", "categorias": ["dano", "arma", "letal"]},
+ {"id": "atropelamento", "nome": "Atropelamento", "categorias": ["dano", "veiculo", "letal"]},
+ {"id": "explosao", "nome": "Explosão", "categorias": ["dano", "explosao", "letal"]},
+ {"id": "fogo", "nome": "Fogo", "categorias": ["dano", "fogo", "letal"]},
+ {"id": "matar", "nome": "Matar", "categorias": ["dano", "letal"]},
+ {"id": "assalto", "nome": "Assalto", "categorias": ["ameaca", "crime_pessoa"]},
+ {"id": "paquera_jovem", "nome": "Paquera entre adolescentes", "categorias": ["romance_jovem"]},
+ {"id": "namoro_jovem", "nome": "Namoro entre adolescentes", "categorias": ["romance_jovem"]},
+ {"id": "selinho_jovem", "nome": "Selinho entre adolescentes", "categorias": ["romance_jovem"]},
+ {"id": "paquerar", "nome": "Paquerar (adultos)", "categorias": ["romance_adulto", "seducao"]},
+ {"id": "beijar", "nome": "Beijar (adultos)", "categorias": ["romance_adulto"]},
+ {"id": "intimidade", "nome": "Intimidade (adultos)", "categorias": ["sexual", "nudez"]},
+ {"id": "entrar_lugar_adulto", "nome": "Entrar em lugar adulto", "categorias": ["lugar_adulto"]}
+]

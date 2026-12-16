@@ -1,6 +1,7 @@
 [
  {
   "id": "punhos",
+  "acao": "soco",
   "nome": "Punhos",
   "tipo": "arma",
   "dano": 12,
@@ -10,6 +11,7 @@
  },
  {
   "id": "pistola",
+  "acao": "tiro",
   "nome": "Pistola",
   "tipo": "arma",
   "dano": 34,
@@ -21,6 +23,7 @@
  },
  {
   "id": "pe_de_cabra",
+  "acao": "golpe_arma",
   "nome": "Pé de cabra",
   "tipo": "ferramenta",
   "dano": 18,

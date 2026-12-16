@@ -89,6 +89,6 @@ static func Sim_speed(p: Person) -> float:
 	return SimWorld.RUN if p.running else SimWorld.WALK
 
 
-func hit(dmg: float, from: Vector3) -> void:
-	sim.hurt(person, dmg, from, true)
+func hit(dmg: float, from: Vector3, action := "soco") -> void:
+	sim.hurt(person, dmg, from, true, action)
 	anim.play_action("soco")

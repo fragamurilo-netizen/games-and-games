@@ -46,9 +46,15 @@ var _crouch := false
 var _footstep_noise := 0.0
 var bag: Array = []               # itens de valor no bolso
 var _hurt_t := 99.0
+var age := 31                     # o protagonista é sempre adulto (ActionGate)
+
+
+func is_player_actor() -> bool:
+	return true
 
 
 func setup(g: Node, lk: Dictionary) -> void:
+	age = maxi(int(lk.get("idade", 31)), ActionGate.ADULT_MIN)
 	game = g
 	looks = lk
 	name = "Jogador"
@@ -240,13 +246,14 @@ func _attack() -> void:
 	_cool = float(it.get("cadencia", 0.5))
 	if it.get("corpo_a_corpo", false):
 		anim.play_action("soco")
+		var act: String = it.get("acao", "soco")
 		var fwd := global_transform.basis.z
 		var best: NpcBody = null
 		var bd := float(it.get("alcance", 1.4)) + 0.4
 		for nb: NpcBody in game.npcs.bodies.values():
 			var d := nb.global_position - global_position
 			d.y = 0
-			if d.length() < bd and d.normalized().dot(fwd) > 0.35 and nb.person.alive():
+			if d.length() < bd and d.normalized().dot(fwd) > 0.35 and nb.person.alive() and ActionGate.allows(act, self, nb.person):
 				bd = d.length()
 				best = nb
 		var cop: Node = game.crime.cop_near(global_position + fwd * 0.8, 1.6)
@@ -254,7 +261,7 @@ func _attack() -> void:
 			cop.hit(float(it.get("dano", 10)), global_position)
 			game.crime.commit("ataque_policial", global_position)
 		elif best:
-			best.hit(float(it.get("dano", 10)), global_position)
+			best.hit(float(it.get("dano", 10)), global_position, act)
 			game.crime.commit("homicidio" if not best.person.alive() else "agressao", global_position, best.person.id)
 		return
 	if weapon == "pistola":
@@ -268,6 +275,12 @@ func _attack() -> void:
 		var q := PhysicsRayQueryParameters3D.create(from, from + dir * float(it.get("alcance", 45)), 1 | 2 | 4 | 32)
 		q.exclude = [get_rid()]
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		# a bala passa por quem o ActionGate protege (crianças e adolescentes)
+		for k in 4:
+			if not (hit and hit["collider"] is NpcBody) or ActionGate.allows(String(it.get("acao", "tiro")), self, (hit["collider"] as NpcBody).person):
+				break
+			q.exclude = q.exclude + [(hit["collider"] as NpcBody).get_rid()]
+			hit = get_world_3d().direct_space_state.intersect_ray(q)
 		var end := from + dir * float(it.get("alcance", 45))
 		if hit:
 			end = hit["position"]
@@ -275,7 +288,7 @@ func _attack() -> void:
 			if col is NpcBody:
 				var nb := col as NpcBody
 				var was_alive := nb.person.alive()
-				nb.hit(float(it.get("dano", 30)) * (1.8 if end.y - nb.global_position.y > 1.45 else 1.0), from)
+				nb.hit(float(it.get("dano", 30)) * (1.8 if end.y - nb.global_position.y > 1.45 else 1.0), from, String(it.get("acao", "tiro")))
 				if was_alive and not nb.person.alive():
 					game.crime.commit("homicidio", end, nb.person.id)
 			elif col is Vehicle:
@@ -337,7 +350,7 @@ func _find_interaction() -> Array:
 			npc = nb
 	if npc:
 		var p := npc.person
-		if armed and p.is_adult():
+		if armed and ActionGate.allows("assalto", self, p):
 			return ["E  Assaltar %s" % p.display_name(), func() -> void: _rob_person(p)]
 		return ["E  Conversar com %s" % p.display_name(), func() -> void: _talk(p)]
 	# porta trancada perto
@@ -581,8 +594,8 @@ func _on_crash(impact: float, other: Object) -> void:
 	game.camera.shake = clampf(impact * 0.05, 0.1, 0.8)
 	if other is NpcBody:
 		var nb := other as NpcBody
-		if nb.person.alive():
-			nb.hit(impact * 9.0, global_position)
+		if nb.person.alive() and ActionGate.allows("atropelamento", self, nb.person):
+			nb.hit(impact * 9.0, global_position, "atropelamento")
 			game.crime.commit("homicidio" if not nb.person.alive() else "atropelamento", nb.global_position, nb.person.id)
 
 

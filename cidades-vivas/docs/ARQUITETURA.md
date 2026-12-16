@@ -47,6 +47,15 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   cima ligadas pelas escadas. Rua custa caro; faixa de pedestre é barata.
 - `actors/npc_manager.gd` dá corpo (`npc_body.gd`) a quem está a ~60 m da câmera.
 
+## Regras por idade (`ActionGate`)
+
+- `core/action_gate.gd`: ponto único que decide se uma ação (catálogo em `data/actions.json`)
+  pode acontecer entre ator e alvo. Criança (até 12) só recebe ações sociais; adolescente
+  (13 a 17) briga sem morte e cai nocauteado (`SimWorld.knock_out`), não é atingido por arma,
+  fogo, explosão nem veículo, e só namora outro adolescente; sedução, sexo, nudez e lugar
+  adulto são só entre adultos. `SimWorld.hurt/kill`, os ataques do jogador e a intimidade
+  do casal passam por ele. O `check` testa todas as ações com todas as idades de 0 a 17.
+
 ## Veículos
 
 - `vehicles/vehicle_builder.gd`: carroceria por seções (planta arredondada, perfil lateral,
@@ -67,7 +76,8 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 
 | Ferramenta | O que confere |
 |---|---|
-| `check` | scripts, dados, cidade, trânsito por 3 min, moradores por 3 h (CI) |
+| `check` | scripts, dados, `ActionGate` por idade, cidade, trânsito por 3 min, moradores por 3 h (CI) |
 | `sim_test --horas=N` | agenda da cidade hora a hora, custo dos caminhos (CI) |
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
+| `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |
