@@ -203,6 +203,7 @@ static func build(r: CityBuilder.Result) -> void:
 		for u: float in s.ramps:
 			_ramp(r, st, s, u, solid)
 	_trees(r, st, solid, decal, grass_rects, holes_q)
+	_weeds(r, st)
 	var mi := MeshInstance3D.new()
 	mi.name = "calcadas"
 	mi.mesh = solid.commit()
@@ -612,3 +613,75 @@ static func _uv_quad(b: MeshBatch, part: Rect2, full: Rect2, y: float, mat: Mate
 	for q: Vector2 in pts:
 		uvs.append((q - full.position) / full.size)
 	b.quad(Vector3(pts[0].x, y, pts[0].y), Vector3(pts[1].x, y, pts[1].y), Vector3(pts[2].x, y, pts[2].y), Vector3(pts[3].x, y, pts[3].y), Vector3.UP, mat, Color.WHITE, uvs)
+
+
+# ------------------------------------------------------------------ mato
+
+static func _weeds(r: CityBuilder.Result, st: Dictionary) -> void:
+	## Touceiras de capim onde o concreto encontra outra coisa: pé do meio-fio (rua velha tem
+	## mais), junta da calçada com o muro dos lotes, pé dos postes e das gola das árvores.
+	var cfg: Dictionary = st.get("mato", {})
+	if cfg.is_empty():
+		return
+	var mats := [
+		Mats.foliage(DB.col(cfg.get("verde_a", "#3d5a22")), DB.col(cfg.get("verde_b", "#8fa24a")), 2),
+		Mats.foliage(DB.col(cfg.get("seco_a", "#6d6a36")), DB.col(cfg.get("seco_b", "#b8a75c")), 2),
+	]
+	var gutter_step: Array = cfg.get("sarjeta_passo", [0.6, 3.2])
+	var wall_step: Array = cfg.get("muro_passo", [0.8, 4.0])
+	var wall_chance := float(cfg.get("muro_chance", 0.55))
+	var b := MeshBatch.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(r.def.get("id", "")) + "|mato")
+	for s: CurbSide in r.curb_sides:
+		var rd := _road_at(r, s.p((s.u0 + s.u1) * 0.5, -1.0))
+		if rd != null:
+			var dens := 0.35 + RoadSurface.road_age(rd)
+			var ramp_iv: Array = []
+			for ru: float in s.ramps:
+				ramp_iv.append([ru - RAMP_HALF - RAMP_WING - 0.2, ru + RAMP_HALF + RAMP_WING + 0.2])
+			var u := s.u0 + rng.randf_range(0.5, 3.0)
+			while u < s.u1 - 0.5:
+				if not _inside(ramp_iv, u) and r.net.on_road(s.p3(u, -1.0, 0.0)):
+					_tuft(b, mats[rng.randi() % 2], s.p3(u, -0.06 - rng.randf() * 0.06, 0.0), rng, 1.0)
+				u += rng.randf_range(float(gutter_step[0]), float(gutter_step[1])) / dens
+		for sg: Dictionary in s.segs:
+			if sg["owner"] == null:
+				continue
+			var ve := float(sg["ve"])
+			var u2 := float(sg["u0"]) + rng.randf_range(0.3, 2.0)
+			while u2 < float(sg["u1"]) - 0.3:
+				if rng.randf() < wall_chance:
+					_tuft(b, mats[rng.randi() % 2], s.p3(u2, ve + 0.3, H), rng, 0.85)
+				u2 += rng.randf_range(float(wall_step[0]), float(wall_step[1]))
+	var per_pole := int(cfg.get("pe_de_poste", 2))
+	for k: String in r.street_items:
+		if not (k.begins_with("poste") or k.begins_with("arvore")):
+			continue
+		for xf: Transform3D in r.street_items[k]:
+			for i in rng.randi_range(0, per_pole):
+				var ang := rng.randf() * TAU
+				var rad := rng.randf_range(0.22, 0.42)
+				_tuft(b, mats[rng.randi() % 2], xf.origin + Vector3(cos(ang) * rad, 0.004, sin(ang) * rad), rng, 0.8)
+	if b.is_empty():
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "mato"
+	mi.mesh = b.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.root.add_child(mi)
+
+
+static func _tuft(b: MeshBatch, mat: Material, p: Vector3, rng: RandomNumberGenerator, scale: float) -> void:
+	var w := rng.randf_range(0.3, 0.6) * scale
+	var h := rng.randf_range(0.18, 0.38) * scale
+	var yaw := rng.randf() * PI
+	var shade := rng.randf()
+	var cols := PackedColorArray([Color(shade, 0.35, 0, 0), Color(shade, 0.35, 0, 0), Color(shade, 1, 0, 1), Color(shade, 1, 0, 1)])
+	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	for k in 2:
+		var ang := yaw + k * PI * 0.5
+		var dv := Vector3(cos(ang), 0, sin(ang)) * w * 0.5
+		var a := p - dv
+		var c := p + dv
+		b.quad_cols(a, c, c + Vector3(0, h, 0), a + Vector3(0, h, 0), Vector3.UP, mat, cols, uvs)

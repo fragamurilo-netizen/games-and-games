@@ -55,6 +55,17 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Mater
 	_tri_idx(s, i0, i2, i3, n)
 
 
+func quad_cols(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Material, cols: PackedColorArray, uvs: PackedVector2Array) -> void:
+	## Como quad, mas com cor e UV por vértice (capim: pé escuro e parado, ponta clara que balança).
+	var s := _s(mat)
+	var i0 := _vert(s, a, n, cols[0], uvs[0])
+	var i1 := _vert(s, b, n, cols[1], uvs[1])
+	var i2 := _vert(s, c, n, cols[2], uvs[2])
+	var i3 := _vert(s, d, n, cols[3], uvs[3])
+	_tri_idx(s, i0, i1, i2, n)
+	_tri_idx(s, i0, i2, i3, n)
+
+
 func tri(a: Vector3, b: Vector3, c: Vector3, n: Vector3, mat: Material, col := Color.WHITE) -> void:
 	## Triângulo solto (abas de rampa, recortes); n é para onde a face olha.
 	var s := _s(mat)

@@ -1,5 +1,5 @@
 {
- "_doc": "Acabamento da rua (StreetDressing). Calçada à brasileira: cada lote calça o seu trecho, então a calçada muda de piso de casa em casa. 'calcada.por_tipo' sorteia, com peso, o piso do trecho de cada prédio pelo 'tipo' dele; '@verde' é calçada verde (grama na faixa de serviço e no acesso, cimento na faixa livre) e '@servico:<piso>' é o piso com uma faixa de cimento junto ao meio-fio. Trechos sem dono usam 'sem_dono' (ou o 'piso_calcada' da quadra); quadra com praça usa 'praca'. Tipos em 'tatil' ganham linha de piso tátil direcional e alerta na porta. 'meio_fio' escolhe a pedra por prioridade da rua; 'proibido' pinta de amarelo as esquinas e a frente dos prédios públicos. Rampas rebaixadas saem em toda ponta de faixa de pedestre; bocas de lobo a cada 'boca_lobo_cada' metros; golas de terra nas árvores da calçada, parte delas com o tronco caiado; folhas secas debaixo das copas. 'sinalizacao' (RoadMarking): texto do PARE antes da retenção, seta a tantos metros da retenção nas pistas de duas faixas ou mais, área de ônibus com texto, lombada com aviso perto dos prédios marcados e cores do nariz dos canteiros. 'mobiliario' (StreetProps e arborização): poste de concreto (com transformador a cada tantos e lixeira laranja em outros), fiação de média e baixa tensão e cabos de telefonia entre os postes, ramal até o padrão de energia de cada casa, lixeira de grade na frente das casas, orelhão perto do comércio e dos prédios públicos, banca de jornal na praça e no calçadão, frades na frente das lojas, placas de velocidade, de proibido estacionar, de lombada e de escola, e caçamba de entulho numa vaga.",
+ "_doc": "Acabamento da rua (StreetDressing). Calçada à brasileira: cada lote calça o seu trecho, então a calçada muda de piso de casa em casa. 'calcada.por_tipo' sorteia, com peso, o piso do trecho de cada prédio pelo 'tipo' dele; '@verde' é calçada verde (grama na faixa de serviço e no acesso, cimento na faixa livre) e '@servico:<piso>' é o piso com uma faixa de cimento junto ao meio-fio. Trechos sem dono usam 'sem_dono' (ou o 'piso_calcada' da quadra); quadra com praça usa 'praca'. Tipos em 'tatil' ganham linha de piso tátil direcional e alerta na porta. 'meio_fio' escolhe a pedra por prioridade da rua; 'proibido' pinta de amarelo as esquinas e a frente dos prédios públicos. Rampas rebaixadas saem em toda ponta de faixa de pedestre; bocas de lobo a cada 'boca_lobo_cada' metros; golas de terra nas árvores da calçada, parte delas com o tronco caiado; folhas secas debaixo das copas. 'sinalizacao' (RoadMarking): texto do PARE antes da retenção, seta a tantos metros da retenção nas pistas de duas faixas ou mais, área de ônibus com texto, lombada com aviso perto dos prédios marcados e cores do nariz dos canteiros. 'mobiliario' (StreetProps e arborização): poste de concreto (com transformador a cada tantos e lixeira laranja em outros), fiação de média e baixa tensão e cabos de telefonia entre os postes, ramal até o padrão de energia de cada casa, lixeira de grade na frente das casas, orelhão perto do comércio e dos prédios públicos, banca de jornal na praça e no calçadão, frades na frente das lojas, placas de velocidade, de proibido estacionar, de lombada e de escola, e caçamba de entulho numa vaga. 'mato': touceiras de capim no pé do meio-fio (mais em rua velha), na junta da calçada com o muro dos lotes e no pé de postes e árvores.",
  "calcada": {
   "por_tipo": {
    "residencia": [
@@ -271,6 +271,23 @@
   "placa_lombada": "placa_lombada",
   "placa_escola": "placa_escola",
   "cacamba": "cacamba_entulho",
-  "cacambas": 1
+  "cacambas": 1,
+  "canteiro_planta": "touceira_moreia"
+ },
+ "mato": {
+  "verde_a": "#3d5a22",
+  "verde_b": "#8fa24a",
+  "seco_a": "#6d6a36",
+  "seco_b": "#b8a75c",
+  "sarjeta_passo": [
+   0.6,
+   3.2
+  ],
+  "muro_chance": 0.55,
+  "muro_passo": [
+   0.8,
+   4.0
+  ],
+  "pe_de_poste": 2
  }
 }

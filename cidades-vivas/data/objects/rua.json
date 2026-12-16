@@ -4515,5 +4515,39 @@
    }
   ],
   "valor": 0
+ },
+ {
+  "id": "touceira_moreia",
+  "nome": "Bola de pingo-de-ouro",
+  "fisica": {
+   "tipo": "fixo",
+   "massa": 10
+  },
+  "tam": [
+   0.9,
+   0.9,
+   0.8
+  ],
+  "tags": [
+   "planta"
+  ],
+  "atividades": [],
+  "slots": [],
+  "partes": [
+   {
+    "f": "copa",
+    "t": [
+     0,
+     0.42,
+     0
+    ],
+    "raio": 0.55,
+    "n": 4,
+    "a": "#5b8a2a",
+    "b": "#b9c63e",
+    "semente": 12
+   }
+  ],
+  "valor": 0
  }
 ]

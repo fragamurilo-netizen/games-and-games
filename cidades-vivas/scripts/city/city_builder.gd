@@ -611,6 +611,14 @@ static func _build_street_furniture(r: Result) -> void:
 				while t < float(sg["t1"]) - CROSS_W - 3.0:
 					var p := _road_pt(rd, t, 0.0)
 					add.call("palmeira", Vector3(p.x, 0.2, p.y), rng.randf() * TAU, 0.25)
+					# touceiras entre uma palmeira e outra
+					var plant := str(mob.get("canteiro_planta", ""))
+					if plant != "" and DB.objects.has(plant):
+						for k in 3:
+							var tk := t + palm_every * (0.3 + 0.2 * k)
+							if tk < float(sg["t1"]) - CROSS_W - 3.0:
+								var pk := _road_pt(rd, tk, (rd.median * 0.5 - 0.55) * (1.0 if k % 2 == 0 else -1.0))
+								add.call(plant, Vector3(pk.x, 0.2, pk.y), rng.randf() * TAU, 0.0)
 					t += palm_every
 	r.street_items = groups
 	for obj in groups:
